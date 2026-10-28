@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 自有App队列与steer恢复在两版实际CLI各13组通过，刷新保留新稿且无重发；核心复审与全量无vendor验收继续"
+description: "2026-10-28 按旧Web实际行为收尾全量自有React+TS；队列与steer两版实测通过，Mini、侧聊、快照清理和整体验收继续"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -29,6 +29,9 @@ sources:
     author: agent:jarvis
   - id: react-ts-owned-tools-developer-20261028
     resource: conversation://codex/01a18113-eb06-76a1-bee9-11ef5d713459
+    author: agent:jarvis
+  - id: react-ts-baseline-web-scope-audit-20261028
+    resource: conversation://codex/01a181ab-80d7-7ea2-b5ab-588c6b58a84b
     author: agent:jarvis
   - id: owner-sidebar-copy-models-20261028
     resource: conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e
@@ -112,6 +115,8 @@ sources:
 首批验收后，本人进一步要求持续推进直到完成，并澄清这里的会话指独立 Codex 会话，同时询问应设置目标还是由 manager 通知唤起 leader。2026-10-28 11:24，Jarvis 已在原 leader 对话创建 active Goal：覆盖现有 Web 产品界面及共享组件的 React + TypeScript 文件迁移、真实入口接入、必要验证与独立审阅，整体清单关闭后交付可审查的本地来源和完整 PR 材料；各批完成后继续下一批。原 manager 已通过 `codex exec resume` 恢复，负责盘点剩余范围并复用原开发与审阅 Codex 会话。主控以 Goal 持续监督，manager 提供状态和交付；本次没有配置额外唤醒脚本或定时任务。远端发布、合并及正式部署仍按既有授权边界执行。[本人的持续推进要求及本次 Goal](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 同轮本人进一步修改 Goal，明确最终交付为全量自有前端：启动入口、React 树、应用状态、界面和交互均由自有 React + TypeScript 源码维护，保留现有功能、数据和使用体验；通用第三方库经包管理使用，Codex CLI/daemon 作为外部协议后端。最终删除整个 `vendor/codex-app/` 后，干净检出仍须完成安装、构建、启动、测试和完整功能验收，部署包不含快照代码且没有加载或回退路径。该标准取代旧阶段复用原 App React/store/runtime 的架构约束；下文快照函数接管的验证为历史阶段成果。[当前 Goal 来源](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+2026-10-28，Leader 根据冻结基线 `8fd428bf` 的实际桥接链、README 和 H 的完整消费者审计，裁定本轮按已有 Web 行为收尾：F00–F23 逐项交代自有入口、条件门控、参数路由、真实加载/失败/重试/空态和局部宿主动作。旧 Web 的 Workspace Agent 业务请求受 HTTP 白名单限制，本地自动化调度、CRUD 和 inbox 持久接口未接通；G 新建的账号 HTTP、云 Agent 写服务及生产账本，以及 D 新建的自动化 CRUD、生产调度和旧数据库迁移，保留独立来源，后续启用时继续处理各自审阅意见。已有插件、skills、app 读取、账号状态、配置、本地及 SSH 项目仍须真实接入；Mini、临时侧聊属于已有功能，必须恢复实际入口和生命周期。已进入集成分支的新增局部功能照实际变更验证，读取失败保留真实失败状态。这是 Jarvis 基于证据作出的工程范围判断，用户的全量自有源码及无快照验收目标继续有效。[Leader 裁定](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[基线审计](conversation://codex/01a181ab-80d7-7ea2-b5ab-588c6b58a84b)
 
 Leader 已保留各工作树提交和未提交现场，停止五个按旧目标运行的 exec，并在原 Manager 会话恢复新目标。Manager 仍为 Sol/max，开发和独立审阅仍为 Terra/max；先建立并审阅自有入口、路由、状态/服务和既有数据兼容方案，复用已迁出的功能逻辑并并行实现。协调目录的 `yard-standalone-renderer-manager-task.md` 是本轮目标交接入口；优先走通自有页面启动、协议读会话、消息与输入的完整路径，再关闭全部功能清单与快照依赖。
 
