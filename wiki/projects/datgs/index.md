@@ -8,7 +8,7 @@
 ## 文档
 
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 前端按导出稿讨论白色界面与空间工作区；后端收束交接，纠正为独立 Codex 对话协作，两个 Skill 改放 AI4SS 私有目录
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 白色界面与自然滚动对话；区分空间工作区和项目共享 Sandbox，建议项目页头打开项目文件、在对话左侧预览，具体样式待确认
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 白色与自然滚动对话；本人提出空间入口动画收进左上 Logo，左侧改为项目工作区并采用竖向 Tab；目录、已打开文件及对话的具体组合待看稿
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
