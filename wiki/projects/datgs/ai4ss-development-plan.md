@@ -67,7 +67,7 @@ FE0 [PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-fr
 
 | 时机 | 要做什么 | 当前状态 |
 | --- | --- | --- |
-| 现在 | 交样式预览并修复实际问题，按依赖推进后端 | 正式组合fc4bd714已更新预览并通过桌面/手机检查；C/G1已合入，A PR931及G2 PR932待审，B/E/D设计全部通过，F1并发复审通过、隔离与取消传播继续；FE0 PR1291待审，FE2修三处滚动恢复，FE3热缓存修复复审通过、FE1/3交付PR中 |
+| 现在 | 交样式预览并修复实际问题，按依赖推进后端 | 正式组合fc4bd714已更新预览并通过桌面/手机检查；C/G1已合入，A PR931及G2 PR932待审，B/E/D设计全部通过，F1继续取消传播和预处理隔离复核；FE0 PR1291保持待审，FE1 PR1293及FE3 PR1292已交付待审，FE2继续修滚动边界 |
 | 边界确定后 | 复制前端共享会话组件并建设 AI4SS 页面；在后端既有会话服务接入确定的 DARPA 增量 | 共同接口确定后按依赖并行 |
 | 按功能接入 | 第 2—8 项会话、配置、运行、历史、文件、子智能体、上下文 | 已决定范围按依赖开发和验收，第 9 项工具待调研后决定 |
 | 首批完成前 | 第 10 项产品页面接入；选定 PR 的真实流程验收 | 等依赖功能可用 |
@@ -100,6 +100,8 @@ A 最终复核通过后，manager 按既有临时集成授权普通 merge `6ea65
 随后临时组合 G2 `096d09e1`，后端集成为 `19bb34fb`。按项目测试技能事前展示真实用例后，执行两类 AI4SS 能力选择、Skill收窄、动态角色、长结果归档及既有 Chat 中英文回归，实际31项通过、2项失败：两项新子图测试手工构造的配置缺 `tool_entries_by_thread`，正式编排入口已提供该字段。作者只适配这两项测试配置，修后仅复跑失败用例；模型/会话仓储使用替身，不记作真实模型质量或完整业务验收。
 
 G2 测试适配最终 `0d6a609715304b3807b032ba17b1d0e8b50d4224` 仅一文件两行配置；manager核对差异并普通merge到 `5750f7ca`，两项失败用例复跑实际2项通过，用时2.78秒，连同此前有效31项构成33个通过场景。G2独立复审对原实现096d通过30项，另行检查了实际系统消息装配，真实模型自主读取归档及交接质量待后续验证。已安排作者交付面向develop的独立PR，不自动合并。
+
+G2 的真实模型验证入口已完成只读盘点：仓库没有现成 AI4SS 双任务 Eval CLI，可复用现有 AI4SS 项目/任务创建、附件解析、会话启动、事件流和执行树 API。待独立后端、数据库、Redis及Sandbox就绪后，用合成收入文档检查100万元到120万元的文件归因与20%增长，再检查超过500字的调研归档由主助手实际读取并交给写作、复核角色。既有模型连通性、工具参数与学术审验用例不覆盖这两条AI4SS旅程；本轮没有发起真实模型调用，也没有新增评测框架。
 
 前端正式组合 `db36b1ff` 的专项 TS5.7.3 用时9.98秒、实际 ai4ss 构建121.05秒通过。Next仍跳过全仓类型验证，既有 Arco 图标导出警告保留；两者分开记录。FE2 `89a84035` 独立快照62项定向测试、5项身份/路径复现及公开接口类型检查通过。后续滚动修复单独提交 `9059d517`，待固定组合和增量审阅，不提前替换在线预览。
 
@@ -188,9 +190,9 @@ B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b
 | 工作 | 依赖与当前状态 |
 | --- | --- |
 | FE0 构建与共享边界 | [原 FE0](conversation://codex/01a18264-0897-7ea3-8977-cb935e6046a4) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-foundation`，分支 `user/tangshaokun/ai4ss-foundation`。配置依赖来源 `c6e77916` 已通过[新独立审阅](conversation://codex/01a18310-1557-7311-9833-c70f5b02ca78)，后续迟到401修复 `17a7bfa3acac1b82c88df45d46a58f2a0a6fcede` 已推送并更新[PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1291)；按本人决定继续待审未合并。10项回归通过，固定增量复核未发现新阻断，平台无冲突、尚需审阅批准，工作树干净。专项TS5.7.3和实际构建通过；全仓既有类型诊断单列。正式来源保留占位+Toaster，临时组合由 manager 接线 |
-| FE1 白色页面与应用布局 | [原执行者](conversation://codex/01a1826d-997d-7ce2-a34f-692614a597bc) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-pages`，分支 `user/tangshaokun/ai4ss-pages`。[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 已固定 `d8943b8053f202a4c3e63af84d5bc6f9b5f389fb`，35项实际hook/表单组合回归通过，区分创建成功与自动导航、保留新草稿、请求与凭据归属及链接上下文；[同一增量独立审阅者](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15)复审中。固定组合TS/正式构建通过，真实账号/后端联调待完成，干净停编未推送 |
+| FE1 白色页面与应用布局 | [原执行者](conversation://codex/01a1826d-997d-7ce2-a34f-692614a597bc) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-pages`，分支 `user/tangshaokun/ai4ss-pages`。[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 已推送 `d8943b8053f202a4c3e63af84d5bc6f9b5f389fb`，交付[PR #1293](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1293)，目标develop、无冲突、待审未合并。35项实际hook/表单组合回归通过，创建与自动导航、新草稿、请求和凭据归属及链接上下文增量已通过[独立复审](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15)。manager固定组合TS/正式构建通过；来源入口依赖FE0/FE2/FE3，真实账号和后端联调待完成，干净停编 |
 | FE2 共享会话迁入 | [原执行者](conversation://codex/01a18271-a2b2-7bc0-8568-912489261cff) 已停止编辑；[新接续对话](conversation://codex/01a182e4-0e4b-78b0-8b69-aeccba647180) 在原树 `worktrees/datgs-frontend/agent-conversation`、分支 `user/tangshaokun/agent-conversation` 固定身份续体与路径上下文修复 `89a84035dc7a21dfd683eae4454f16eea166663d`，85项通过，[独立增量复审](conversation://codex/01a18338-3a56-7440-aa09-fa8c2d78587d)已通过（62项定向+5项独立复现、公开类型检查）。后续滚动意图修复 `9059d5177c5e70f52ac9b33c274a8eaf4081c2dd`，97项全套通过、FE2定向类型0诊断、单独复审中；干净停编未推送。真实PDF Range、E/D后端与最终固定组合待验收 |
-| FE3 项目文件与预览 | [原执行者](conversation://codex/01a18271-d25c-7da3-878d-b3501b75fe05) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-project-workspace`，分支 `user/tangshaokun/ai4ss-project-workspace`。[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 已固定 `0d546c1b5bff62a81c996ed705e813121e18e71d`，24项本地及7项真实Reader组合测试通过；点击即取得导航归属，刷新后处理缺失/无扩展名/歧义，窄屏自然重排并保留对话。[同一增量独立审阅者](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15)复审中，作者组合曾使用可变FE2源码，manager固定组合和真实F1联调仍需验证；干净停编未推送 |
+| FE3 项目文件与预览 | [原执行者](conversation://codex/01a18271-d25c-7da3-878d-b3501b75fe05) 已停止编辑；原树 `worktrees/datgs-frontend/ai4ss-project-workspace`，分支 `user/tangshaokun/ai4ss-project-workspace`。[新修复者](conversation://codex/01a18307-e439-7771-91e3-f72fdf0853c4) 已推送 `825d41837966e3406f392182832aac74f01a2410`，交付[PR #1292](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1292)，目标develop、无冲突、待审未合并。24项本地及8项真实Reader组合通过；热缓存相对路径修复经[独立复审](conversation://codex/01a182e2-8b6d-7bb1-8f7c-395a20820f15)8项Reader/缓存及3项无上下文场景通过。点击取得导航归属，刷新处理缺失/无扩展名/歧义；固定正式组合和桌面/手机演示页面通过，真实F1联调待完成，干净停编 |
 | FE4 业务接入与联合验收 | 创建 Research 任务取得 thread_id、对话分类、共享 Sandbox、权限及真实交付。跟随对应后端能力逐项联调，尚未完成 |
 
 Manager 继续独占后端临时集成分支；前端需要组合验收时在其独立仓库内建立对应临时集成工作树并记录前后端来源组合。执行者仍向各自仓库 develop 提独立 PR，前端分支不得与后端分支混合处理。远端合并与共享服务更新仍按授权边界执行。
