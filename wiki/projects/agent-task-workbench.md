@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 侧栏状态重叠、代码复制与 6.1 模型列表修复已交付 PR #3；正式服务仍为 2586e412，待批准合并上线"
+description: "2026-10-28 PR #3 已合入并部署 8fd428bf：修复侧栏状态重叠、代码复制与 6.1 模型列表；正式 HTTP、HTTPS 及真实模型菜单验收通过"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -87,9 +87,13 @@ sources:
 
 Jarvis 复现并修复了三处问题：触屏下项目动作常显，但折叠项目的状态与动作仍占同一个网格单元，现改为并排；代码块调用的 `AppHost.clipboard.writeText` 未实现，现接入访问端浏览器剪贴板，并处理旧 API 回退和失败通知；固定界面的模型配置使用了旧白名单，现按后端 `model/list` 的 `hidden` 字段决定可见性，原始配置响应和上游编译资源保持原样。
 
-真实 `0.163.0` daemon 已返回可见的 `gpt-6.1-sol`、`gpt-6.1-terra`；旧网页菜单将它们过滤掉，旧配置白名单中确实没有这两个名称。修复不需要升级后端。独立分支 `user/tangshaokun/sidebar-copy-models` 从 `origin/main@2586e412` 开始，提交 `d1520747` 已推送并交付 [PR #3](https://github.com/Krual-T/codex-yard/pull/3)，PR 与 push CI 均通过。类型检查、140 项普通测试通过；固定 App `26.1013.40934` 的隔离 Chromium 页面完成 9 项验收，包括平板横竖屏布局、实际剪贴板内容及失败提示、两款 6.1 模型可选及刷新后保留选择。随后在独立浏览器中替换修复后的入口 bundle，连接现有 daemon，确认真实账号菜单同时显示两款 6.1 模型。平板检查为触屏模拟，未重启正式服务。
+真实 `0.163.0` daemon 已返回可见的 `gpt-6.1-sol`、`gpt-6.1-terra`；旧网页菜单将它们过滤掉，旧配置白名单中确实没有这两个名称。修复不需要升级后端。独立分支 `user/tangshaokun/sidebar-copy-models` 从 `origin/main@2586e412` 开始，提交 `d1520747` 已推送并交付 [PR #3](https://github.com/Krual-T/codex-yard/pull/3)，PR 与 push CI 均通过。类型检查、140 项普通测试通过；固定 App `26.1013.40934` 的隔离 Chromium 页面完成 9 项验收，包括平板横竖屏布局、实际剪贴板内容及失败提示、两款 6.1 模型可选及刷新后保留选择。随后在独立浏览器中替换修复后的入口 bundle，连接现有 daemon，确认真实账号菜单同时显示两款 6.1 模型。平板检查为触屏模拟。
 
-实际账号验收中，自动化曾误点“试用 6.1”引导按钮，把默认模型改为 `gpt-6.1-sol/low`；已通过官方配置接口恢复原来的 `gpt-6-astra/max` 并重新读取确认。后续菜单复查拦截配置写入。证据归档到独立仓库忽略目录 `.local/sidebar-copy-models-delivery/`；任务工作树已正常回收，主题分支与远端提交保留。PR 尚未合并，正式 8765 仍运行 `2586e412`，合并与服务更新等待本人明确授权。
+实际账号验收中，自动化曾误点“试用 6.1”引导按钮，把默认模型改为 `gpt-6.1-sol/low`；已通过官方配置接口恢复原来的 `gpt-6-astra/max` 并重新读取确认。后续菜单复查拦截配置写入。证据归档到独立仓库忽略目录 `.local/sidebar-copy-models-delivery/`；开发任务工作树已正常回收，主题分支与远端提交保留。
+
+本人随后明确要求“合并 更新服务”。2026-10-28 09:38（北京时间），PR #3 以普通 merge 合入 `main@8fd428bf`，合并树与已验收的 `d1520747` 一致，[main CI](https://github.com/Krual-T/codex-yard/actions/runs/40616291772) 也通过。09:41 正式 8765 从 `2586e412` 更新到 `8fd428bf`，网页 PID 为 `1552212`。操作前确认无其他活跃 Yard 任务、待处理业务请求或交互终端，在既有重型锁与重启锁内准备旧版回退工作树、离线安装锁定依赖并构建，只替换网页进程；原数据目录、Chrome 配置、代理与两台 SSH 主机登记保留，共享 daemon `847336` 及工具宿主 `847944` 的启动标识不变。
+
+正式 HTTP、Tailscale HTTPS 的健康入口、首页修复样式和两份宿主 bundle 均核对通过。隔离 Chromium 直接加载正式 HTTPS 页面，实际菜单显示 `6.1 Sol`、`6.1 Terra`，无页面异常；本次复验拦截对话与配置写入，前后读取确认默认模型仍为 `gpt-6-astra/max`。部署版本与进程保存在独立仓库 `.local/deployment.json`，上线证据与菜单截图归档到上述验收目录。
 
 ## 2026-10-28 旧会话标题与平板侧栏
 
