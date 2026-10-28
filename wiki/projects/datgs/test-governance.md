@@ -1,13 +1,16 @@
 ---
 type: Note
 title: DATGS 自动化测试与团队门禁治理
-description: 四项测试简化已实现并形成 120 条用例清单；真实提交门禁通过治理 121 项和业务 3355 项，已提交，正在执行推送门禁
+description: PR 925 已交付静态 pre-commit、移除 pre-push、显式按影响测试和 ISTQB 用例清单；CI 后置，模块目录归属已盘点、存量尚未搬迁
 tags: [work, datgs, testing, pytest, quality-gate]
 status: stable
 generated:
   by: process:codex
   at: 2026-10-24T10:55:26+08:00
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925
+    author: agent:jarvis
+    title: 2026-10-28 测试治理交付，来源 6da5a68f，目标 develop
   - resource: command://ssh/fayu-dev-tsk/2026-10-28-shutdown-real-processes
     author: agent:jarvis
     title: 本人授权改用真实 Gunicorn 与 Python 子进程，主控实施、独立复审及 3 项和 14 项定向验证
@@ -55,9 +58,9 @@ sources:
 
 | 目标 | 交付时要确认的结果 |
 | --- | --- |
-| 按改动选择测试 | commit 按暂存改动、push 按 PR 累计改动及全部引用更新确定范围，选中的测试实际执行；真实失败能阻止提交或推送 |
+| 按改动选择测试 | 保留暂存、工作树和累计改动的影响分析，由显式 affected 入口执行相关测试并传播失败；commit 仅静态检查，删除 pre-push Hook |
 | 去掉重复登记 | 退役 behavior TOML、marker 及有效消费者；业务用例继续由需求和实际测试表达，保留原有业务验证 |
-| 取消固定手动预跑 | Hook 启用时自动执行门禁；手动入口用于排查或未安装 Hook 的情况，完整回归入口保留 |
+| 消除重复验证 | commit 只做静态检查，push 恢复普通 Git 推送；开发时只补仍有必要的目标验证，复用仍适用的结果；完整回归入口保留，PR CI 后置 |
 | 复用 DARPA 测试方法 | 将 ISTQB CTFL 的场景设计与覆盖判断接入 DATGS 测试 Skill，并使用 DATGS 的实际入口和例子 |
 
 同日，本人补充两项要求：本次退役的旧测试机制连同无用配置、兼容分支及有效文档入口一起删除；测试前先列完整的真实用例 Checklist，供本人逐项核对。用例写清规则来源、身份与数据前提、真实操作和输入、预期结果及状态/副作用、验证入口与依赖边界，覆盖本次范围内适用的正常、拒绝、边界和失败恢复场景。用户核对状态与测试执行结果分别记录。既有需求、方案或任务说明承载清单，不另建登记系统；当前已启动测试的清单如实标为补记。
@@ -68,14 +71,17 @@ sources:
 
 本次交付包括 Skill 及 references、behavior 登记的全部有效消费者、按改动选测与 Hook、相关治理回归；保留业务断言、DOC001 和按需 Testcontainers。进度以实施对话实际提交及执行结果为准，下面的基线检查保留为实施前证据。
 
-### 10 月 28 日可审查成果与剩余阻塞
+### 10 月 28 日交付状态
 
-实现位于 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/simplify-test-governance`，分支 `user/tangshaokun/simplify-test-governance`，最终目标为 `develop`。真实提交门禁已通过，实现提交为 `6a0981d0848111561ee624a0384982599a18d511`，其后的 `f2bd5b19` 仅补最终执行记录。重新抓取的 origin/develop 仍为 `9b99620ff4ae873df941331a52e52d1155aa2ae5`，**正在执行真实推送门禁，尚未形成 PR**。累计范围为 204 个文件、3120 行新增、3953 行删除，主工作区保持原样。
+已推送并创建 [PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925)，来源 `user/tangshaokun/simplify-test-governance@6da5a68f`，目标 `develop@9b99620ff4ae873df941331a52e52d1155aa2ae5`。工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/simplify-test-governance`，本轮累计 206 文件、3255 行新增、4018 行删除；已跟踪工作区干净，主工作区保持原样。四个提交分别为 `6a0981d0` 初始治理实现、`f2bd5b19` 执行记录、`37e4997a` 代理网络路径、`6da5a68f` 轻量 Hook 与显式测试。最新真实 commit 仅运行静态检查，普通 push 成功且未启动测试。独立代码审阅无阻断；尚未合并或部署，工作树与忽略的原始日志保留供 PR 修订。
 
-已实现按源码和 fixture 依赖选测、真实 commit/push Hook 回归，退役 37 份 behavior TOML 与 555 处 marker，迁入 ISTQB CTFL v4.0.1 方法和测试前完整用例要求。`docs/experience/20261028_test_governance_simplification_checklist.md` 含 120 个用户核对框，全部留空；历史部分为补记，后续修法在运行前列出。必要修正包括既有测试前提与当前正式合同对齐，以及 Python 3.11 下共享配置的 `typing_extensions.TypedDict` 兼容修复；共享配置使实际影响范围扩展至 329 个测试文件。
+已实现按源码和 fixture 依赖显式选测、静态 commit 与普通 push 的真实 Git 回归，退役 pre-push、push profile、37 份 behavior TOML 与 555 处 marker，迁入 ISTQB CTFL v4.0.1 方法和测试前完整用例要求。`docs/experience/20261028_test_governance_simplification_checklist.md` 含 121 个用户核对框，全部留空；历史部分为补记，后续修法在运行前列出。必要修正包括既有测试前提与当前正式合同对齐，以及 Python 3.11 下共享配置的 `typing_extensions.TypedDict` 兼容修复；共享配置使当时的实际业务回归范围扩展至 329 个测试文件。本人明确要求复用仍适用的已测结果，轻量 Hook 修订未重新运行 3355 项业务测试。
 
 | 已核对的运行 | 实际结果与边界 |
 | --- | --- |
+| 轻量 Hook 与显式选测 | 两份治理文件 38 passed / 45.89 秒；参数边界收紧后定向 8 passed / 6.24 秒。两轮有重叠，分别记录；日志 light-hooks-governance.log、light-hooks-arguments.log。最新真实 commit 静态检查通过、push 成功 |
+| 代理拓扑修订的真实提交门禁 | 治理 121 passed / 59.74 秒；仅选择代理文件，4 passed / 129.94 秒，形成 37e4997a。seed 3867625857 与首次推送业务阶段相同；完整日志 `.test-impact/proxy-bridge-commit.log` |
+| 首次真实推送门禁 | 治理 121 passed / 56.10 秒；严格收集 3476/3493、17 deselected / 5.60 秒；业务 3354 passed、1 failed、17 deselected / 1923.18 秒，push 退出 1。唯一失败为代理 HTTP 参数连接重置，日志 `.test-impact/push-gate.log` |
 | gate-6 完整提交门禁 | 治理 121 passed / 45.62 秒；严格收集 3476/3493、17 deselected / 5.96 秒；业务 3355 passed、17 deselected / 1765.78 秒。真实 git commit 退出 0，形成 6a0981d0；严格收集不另计通过数 |
 | gate-4 治理阶段 | 121 passed，38.39 秒；规则检查通过 |
 | 严格收集 | 3493 项发现、3476 项选中、17 deselected，10.41 秒；收集不计通过 |
@@ -107,7 +113,7 @@ sources:
 
 gate-5 的两处失败来自另一条测试资源回收问题：`test_concurrent_app_start_is_rejected` 已完成第二次启动拒绝、原 PID 保持及原实例存活的断言，但 finally 等待 PID 1071078 退出超过 5 秒；随后权限用例的失败精确指向同一 PID 的 Popen ResourceWarning。主控仅给首实例增加独立会话，将 try/finally 提前覆盖启动后的全部操作，finally 清理测试自有 PGID 并 wait 回收；保留原三个断言，生产 supervisor 和权限测试不变。原独立审阅者确认修法与目录锁合同一致，SIGINT、SIGTERM 和超时关停仍由既有专门用例验证。修后组合结果见上表，日志 `.test-impact/supervisor-cleanup-and-permission.log`。
 
-完整提交结果见 `.test-impact/commit-gate-6.log`；文档补记提交由 Hook 判断为纯说明文档，仅执行暂存 diff 检查，未重复业务测试。已启动真实 push Hook，日志 `.test-impact/push-gate.log`，按分支相对 develop 的累计差异执行。此前一次代理连接 RST 和更早的附件迁移 ResourceWarning 仍未定因；完整 `ci`、外部真实服务/模型及多 PR 组合验收未运行。
+历史完整提交结果见 `.test-impact/commit-gate-6.log`，首次推送失败记录见 `.test-impact/push-gate.log`；后续代理四项修订已通过，最新政策删除 pre-push 并复用仍适用的结果。此前宿主端口路径的代理连接 RST 和更早的附件迁移 ResourceWarning 仍未独立定因；完整 `ci` 入口、外部真实服务/模型及多 PR 组合验收未运行。
 
 ### 10 月 28 日：按通用底座和应用查看测试
 
@@ -115,7 +121,29 @@ gate-5 的两处失败来自另一条测试资源回收问题：`test_concurrent
 
 现有 `app/modules/agent/AGENTS.md` 要求 `harness/` 不依赖 `applications/`、`sessions/` 或 `bootstrap.py`；会话、Sandbox、附件属于底座外围的共享能力，Chat、审验、写作、AI4SS 各自承载业务。测试目前以 unit、integration、api、system 为第一层，`agent_runtime` 内仍混有应用专属用例。根 `tests/conftest.py` 的 `pytest_configure` 每次注册所有应用，共享 `config.py` 也引用审验助手与写作体裁，存在实际跨应用依赖。
 
-主控建议按“通用底座 → 各应用 → 必要的跨模块流程”展示 Checklist，再让测试目录和公共准备范围服从同一边界；底座内部保留 harness 与会话、Sandbox 等职责，单元、集成和 API 作为验证方式。[pytest 已有按目录限定 fixture 的机制](https://docs.pytest.org/en/stable/reference/fixtures.html)，可复用现有能力。当前按依赖选测机制仍按真实引用确定范围；模块与装配整理作为后续讨论项，本次未搬迁目录或修改应用注册。
+本人随后给出 `support/`、`harness/{unit,integration/api}`、`apps/{ai4ss,review}/{unit,integration/api}` 与 `e2e/` 的模块优先目录草图。采用该方向；按现有生产边界补充 `shared/` 容纳会话、Sandbox、附件、用户权限及数据库等公共模块，`governance/` 保留测试工具本身的回归。`support/` 只放复用的准备和清理工具，业务 fixture 就近放在对应应用 conftest，e2e 留给完整用户流程。[pytest 已有按目录限定 fixture 的机制](https://docs.pytest.org/en/stable/reference/fixtures.html)，无需另建框架。
+
+已由独立审阅者只读盘点 329 个测试文件：review、write 各归对应应用；research 已有源码归属为 AI4SS，迁入 apps/ai4ss；聊天、学术检索、调查与演示文稿工具归 apps/chat；现存 autowrite、commerce、qt、knowledge 继续保留自身应用。agent_runtime 混有多应用，必须逐文件按断言对象分配，只有通用执行、工具管理、重试和上下文归 harness。会话和上传 API、持久化归 shared/sessions；附件与 Sandbox 分别归 shared/attachments 和 shared/sandbox。system 中的启停、脚本和运行依赖测试归对应模块 integration，保留 process/docker 标记；不改名成 e2e。
+
+目录搬迁需同步分组命令、baseline 路径、跨测试导入及 Path(__file__) 相对路径。根 conftest 的全局应用装配还有两个收集期消费者：test_dynamic_subagent_model_routing 与 test_tool_localization 在参数生成时读取注册表。迁移时须先让这两个入口显式完成原生产装配，其余依赖者改为请求 fixture，才能收敛全局装配而不漏收集用例。共享数据库、Redis、身份设施仍保留一份。当前先交付轻量 Hook 与规范，目录搬迁和 fixture 收敛接续处理；尚未移动存量文件。
+
+影响分析与目录组织分别承担实际依赖与查找职责：Git diff 确定 changed files，Python import 反向依赖及 fixture 使用关系找消费者；删除、重命名结合历史源码。conftest 变化覆盖其作用域，运行依赖与 Pytest 配置变化按公共范围处理。动态加载、运行时配置等静态关系不足时在报告列出 unknowns，由显式 --test 补真实消费者，不依靠手工登记模块表推断覆盖。
+
+### 10 月 28 日：成熟项目的 Hook、CI 与目录参考
+
+本人要求跳过已经测试过的部分，并提出“commit 低成本静态检查、push 可选快速测试、PR CI 统一回归、集成环境验证组合”的分工，要求核对 FastAPI 等维护项目的实际做法。核对后本人明确选择“先缩轻本地 Hook，CI 后置”，进一步明确删除 pre-push；已落实到 PR #925。模块优先目录方向已写入 Skill，存量搬迁尚未实施。以下为当日读取官方仓库的对照依据。
+
+| 项目与固定版本 | 本地提交与 CI | 测试目录实例 |
+| --- | --- | --- |
+| FastAPI `79cab5bed28b24d92c185d236feb33f5783dfeb3` | [提交配置](https://github.com/fastapi/fastapi/blob/79cab5bed28b24d92c185d236feb33f5783dfeb3/.pre-commit-config.yaml) 包括 Ruff、类型及文件检查；[CI](https://github.com/fastapi/fastapi/blob/79cab5bed28b24d92c185d236feb33f5783dfeb3/.github/workflows/test.yml) 在 PR、主分支 push 和定时任务运行系统/Python/依赖矩阵，并按路径判断测试任务是否需要执行 | [tests](https://github.com/fastapi/fastapi/tree/79cab5bed28b24d92c185d236feb33f5783dfeb3/tests) 按功能组织，如 `test_dependency_cache.py`、`test_request_params/`、`test_tutorial/`，另有性能目录 |
+| Pydantic AI `ca2e78a9c192d55203f1e993ac280c877f0f611e` | [贡献规则](https://github.com/pydantic/pydantic-ai/blob/ca2e78a9c192d55203f1e993ac280c877f0f611e/AGENTS.md#when-to-verify) 明确本地针对性验证，仓库级类型、测试、覆盖率交给 CI；[提交配置](https://github.com/pydantic/pydantic-ai/blob/ca2e78a9c192d55203f1e993ac280c877f0f611e/.pre-commit-config.yaml) 主要为静态检查，也有定向 CLI 帮助输出校验；[CI](https://github.com/pydantic/pydantic-ai/blob/ca2e78a9c192d55203f1e993ac280c877f0f611e/.github/workflows/ci.yml) 根据改动分类，并区分 PR 与 merge queue 的矩阵范围 | [tests](https://github.com/pydantic/pydantic-ai/tree/ca2e78a9c192d55203f1e993ac280c877f0f611e/tests) 分为 `harness/`、客户端 `clai2/`、`models/`、`graph/`、`evals/`、`durable_exec/` 等 |
+| pytest `a7b2446ee41a7298d3a0bc22c52f3b8bacae1566` | [提交配置](https://github.com/pytest-dev/pytest/blob/a7b2446ee41a7298d3a0bc22c52f3b8bacae1566/.pre-commit-config.yaml) 为 Ruff、类型、拼写及文档规则；[CI](https://github.com/pytest-dev/pytest/blob/a7b2446ee41a7298d3a0bc22c52f3b8bacae1566/.github/workflows/test.yml) 构建包并执行多系统/Python/插件矩阵 | [testing](https://github.com/pytest-dev/pytest/tree/a7b2446ee41a7298d3a0bc22c52f3b8bacae1566/testing) 包括 `python/`、`logging/`、`io/`、`plugins_integration/` 与功能测试文件 |
+
+应用级参考为 FastAPI 官方全栈模板 `f4bcfaba7c85be3c6332cc74a20819f586dcdbc6`：[后端 CI](https://github.com/fastapi/full-stack-fastapi-template/blob/f4bcfaba7c85be3c6332cc74a20819f586dcdbc6/.github/workflows/test-backend.yml) 启动 PostgreSQL、迁移并测试；[Playwright CI](https://github.com/fastapi/full-stack-fastapi-template/blob/f4bcfaba7c85be3c6332cc74a20819f586dcdbc6/.github/workflows/playwright.yml) 已在 PR 阶段构建组合、运行浏览器测试并上传报告。因此关键端到端流程可以进入 PR CI，发布前再验证部署与具体环境。
+
+主控判断：上述分工适合 DATGS。当前 commit 与 push 同时执行较大回归偏重；先前只去掉固定手动预跑，没有消除两个 Hook 之间的重复。建议 commit 保留格式、静态和测试规则检查，worktree 按改动执行相关测试，push 不重复仍适用的结果，长期由 PR CI 统一验收。此前远端 CI 被明确后置，当前只有本地 `ci` 命令；过渡期仍需在 PR 留下对应代码版本和测试范围，合入前完成必要回归。目录以通用底座和各应用为主、跨模块流程另列，避免每个应用重复验证相同底座合同。
+
+复用结果应核对测试本身、被测实现、共享 fixture、依赖和环境是否仍适用；变化或已知失败需要重跑对应范围。统一 CI 验证提交与受控环境，和本地相同来源的重复运行承担不同责任。没有把当前实现描述为已具备自动结果复用缓存，也未为本轮新增缓存登记系统。
 
 ## 2026-10-27 AI4SS 开工时重提测试分工
 
