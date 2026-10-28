@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 正式 ai4ss 组合构建及专项类型检查通过，隔离演示预览可访问；A 修复提交复审，FE1/FE3 与 FE2 继续修复目录及滚动；本人决定 G1 PR928 保持待审
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-28 已逐项核对 Windows 原版32项默认／44项完整目录；Yard现用4项、分支12项未上线，共享常驻宿主及同名配置覆盖仍待修复
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-28 自有App队列与steer恢复在两版实际CLI各13组通过，刷新保留新稿且无重发；核心复审与全量无vendor验收继续
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 新 Sol max manager 接管，旧对话完成当前阶段后更换；A/G1/F1 独立复审和 B/E/D 设计修订已启动，优先正式 ai4ss 空间与项目预览，组合构建及联合验收待完成
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 已核对 10 月 27 日晚间与陈泽的完整会议：默认项目与共享 Sandbox、对话及任务视窗、五类任务先共用交互、撰写后置；保留早期资料依据
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
