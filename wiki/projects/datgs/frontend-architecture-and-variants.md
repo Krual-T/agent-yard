@@ -181,6 +181,14 @@ DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `conten
 
 G1 先迁入完整资源包及注册、清单、引用与运行目录复制验证，可独立推进。G2 在应用装配 C 后调整 AI4SS 定义及公共 Prompt 装配；文件说明随 F、异步工具说明与协同 Skill 启用随 D。各角色只收到其实际工具和 Skill 的说明，旧同步角色继续按原能力使用。验收检查最终渲染 Prompt、角色资源范围和代表任务行为；源码冲突与实际模型行为验证分别记录。
 
+### 上下文用量与整理状态（2026-10-28）
+
+**复用方向已定，待接入与验收。** 本人要求直接复用 DARPA，并提醒上下文压缩此前已同步 DATGS。本轮复核确认 DATGS 已有 `ContextCompactMiddleware`，包括原文保留、摘要校验及 running/completed/failed/cancelled 事件；已有压缩机制和目标模型配置继续使用。
+
+本次补齐后端到前端的展示链：DATGS 的 `token_usage.py` 已记录模型用量，但尚未发布 `agent_context_usage`；当前 Projector 和公开合同尚未消费整理事件，持久化分发也未保存每线程容量。按 DARPA 接入真实用量发布、版本化投影、每线程用量/整理状态持久化，以及实时、历史和快照恢复；前端随后复用 DARPA 的用量与整理状态组件。主子线程分别统计，百分比按实际生效的整理阈值计算。
+
+该增量已交给 manager，优先纳入既有投影 B 和恢复 E 的职责，避免重复实现；压缩算法、模型选择及现行预算适配不重新开发，本轮不扩展手动整理 API。阈值差异作为现有配置事实保留，不把本次复用决定记成重新确认了某个统一数值。源码依据为 DATGS `9b88a1b1` 的 `harness/middleware/context_compact.py:332`、`token_usage.py:130`、`public_projection/projector.py:78`、`events.py` 和 `sessions/public_event_dispatcher.py`，DARPA `2c2317f8` 的用量发布、presentation 和 sessions 恢复链。
+
 ### 运行依赖、配色和并行顺序
 
 固定源码版本中，DARPA 为 Next 16.0.8 / React 19.2.1 / Tailwind 4，DATGS 为 Next 13.2.4 / React 18.2.0 / Tailwind 3。依赖版本与构建隔离需结合实际复制范围确定；共享对象是 Agent 会话模块，AI4SS 的应用入口负责自身页面组合。若采用独立应用构建，需要单独管理依赖、锁文件、TypeScript/Tailwind 配置和构建产物，并处理 DATGS 根 tsconfig 全仓库通配的扫描范围。共享模块的目录、应用构建、登录和路由接入仍需实施清单与验证；部署安排和现有客户迁移时间尚未确定。

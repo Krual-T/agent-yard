@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 后端按确认项滚动派发；manager 临时集成分支已合入应用装配，开发 Agent 各自向云效 develop 提 PR；继续讨论上下文管理
+description: manager 维护临时集成，开发 Agent 各自提云效 PR；上下文压缩已同步，新增用量与整理状态展示链复用 DARPA 并纳入投影和恢复
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -45,7 +45,7 @@ sources:
 
 # AI4SS 开发 Checklist
 
-**现在：第 0 项测试治理 PR #925 已合入；工具注册、版本化投影、应用装配、运行中输入、停止继续及历史恢复已确认并派发。无需 OSS 交付明确复用 DARPA，公共 Prompt 和调研、协同 Skill 迁入已增量派发。应用装配已通过独立审阅，PR #927 待合入 develop，manager 已合入开发机上的临时集成分支；后续开发 Agent 各自向云效提 PR。主控继续讨论上下文管理，前端布局与组件约定暂后，尚未完成联合业务验收。**
+**现在：第 0 项测试治理 PR #925 已合入；工具注册、版本化投影、应用装配、运行中输入、停止继续及历史恢复已确认并派发。无需 OSS 交付明确复用 DARPA，公共 Prompt 和调研、协同 Skill 迁入已增量派发。上下文压缩此前已同步，本轮补用量与整理状态展示链，已交 manager 接入投影和恢复任务。应用装配 PR #927 待合入 develop，manager 已合入开发机上的临时集成分支；开发 Agent 各自向云效提 PR。跨对话工具等剩余边界继续讨论，前端布局与组件约定暂后，尚未完成联合业务验收。**
 
 2026-10-28：按本人决定，commit 仅静态检查，删除 pre-push，开发时显式按影响验证，CI 后置。[PR #925](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925) 的测试治理与目录迁移已进入 `origin/develop@d229f33e`；本轮刷新远端引用并核对合入状态，未重复运行业务测试。证据与执行入口统一见[测试治理交付状态](test-governance.md#10-月-28-日交付状态)。
 
@@ -79,13 +79,14 @@ sources:
 
 | 工作 | 执行者与工作树 | 依赖和当前状态 |
 | --- | --- | --- |
-| 工具注册与 Agent 工具解析 | `backend_manager/protocol_audit`；远端 `worktrees/datgs-backend/tool-entry-identity`，分支 `user/tangshaokun/tool-entry-identity` | A：提交 `fdc396af`，独立 Terra max 代码审阅中；基线 `develop@d229f33e` |
+| 工具注册与 Agent 工具解析 | `backend_manager/protocol_audit`；远端 `worktrees/datgs-backend/tool-entry-identity`，分支 `user/tangshaokun/tool-entry-identity` | A：提交 `fdc396af` 独立审阅发现历史回填问题，修正中；基线 `develop@d229f33e` |
 | 应用上下文与中间件装配 | `backend_manager/increment_audit`；远端 `worktrees/datgs-backend/application-runtime-assembly`，分支 `user/tangshaokun/application-runtime-assembly` | C：`9b88a1b1` 已通过独立审阅及修订复审；[PR #927](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/927) 目标 `develop@d229f33e`，未合入 |
 | 双版本投影 | manager 复用远端 `worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol` | 先准备版本与存储方案，依赖工具解析的改动待前置合入 `develop` 后同步 |
 | 消息队列、运行中输入与停止继续 | manager 已纳入 D 项；远端 `worktrees/datgs-backend/agent-input-control`，分支 `user/tangshaokun/agent-input-control` | 设计快照 `e1347071`，尚无产品代码；依赖 A/C 装配及 B→E 的会话事件输出 |
 | 历史、快照与断线恢复 | 远端 `worktrees/datgs-backend/session-history-recovery`，分支 `user/tangshaokun/session-history-recovery` | E：设计快照 `d9df075d`，与 B/D 一起独立审阅；B 后实施 E，D 再接入 E |
 | 文件读取与无需 OSS 的交付 | manager 已纳入 F，独立树 `worktrees/datgs-backend/workspace-file-delivery` | F1 文件服务可独立推进，F2 工具/投影接入依赖 A/B；方案准备中，尚无产品改动 |
-| 公共 Prompt 与通用 Skill | manager 已纳入 G，执行者与独立工作树由其安排 | 下一空闲槽先执行 G1 资源迁入；G2 依赖 C，文件与异步说明分别随 F/D 启用 |
+| 公共 Prompt 与通用 Skill | manager 已启动 Terra max 执行 G1，独立树 `worktrees/datgs-backend/general-research-skills` | G1 迁入两个完整资源包及针对性装配验证；G2 依赖 C，文件与异步说明分别随 F/D 启用 |
+| 上下文用量与整理状态 | 已增量派发 manager，优先纳入 B/E 既有职责 | 复用已同步的压缩机制，补公开事件、持久化及历史/快照恢复；前端随后复用显示组件 |
 
 上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。各项完成后由 manager 安排 Terra max 独立审阅并交付 PR。C 的最终报告为 85 个不同的定向测试通过，正常静态 Hook 通过；独立审阅发现的子 Agent 上下文构造失败/取消遗留 RUNNING 轮次问题已修复并复审。验证使用真实运行图与装配、替代模型及持久化等外部依赖；尚未覆盖真实数据库、真实模型和 A/C 联合验证。A 的分组通过结果存在重叠，不合计为总用例数。B 设计提交为 `554a45db`。
 
@@ -102,7 +103,7 @@ Manager 随后按本人新要求建立临时分支 `user/tangshaokun/ai4ss-integ
 | 运行交互 | 默认排队、立即引导、撤回后再次编辑；停止与继续 | 已执行历史的编辑重发、澄清回答、失败恢复及运行约束 |
 | 异步子智能体 | 采用异步后台执行与消息盒子；应用上下文/中间件装配；取消传播和同次恢复；保留同步调用 | 并发额度、失败恢复和未确认的权限边界 |
 | 文件与交付 | 保留项目共享与授权，无需 OSS 的文件引用、读取、预览下载复用 DARPA；补含图 Markdown 本地资源下载 | 已交 manager 实施；上传配置本轮不改，目录显示名称留待前端 |
-| 上下文管理 | 复用已有整理能力的方向 | 用量与整理状态、自动/手动触发及失败行为；与已确定的应用上下文构造分开讨论 |
+| 上下文管理 | 已有压缩继续复用；DARPA 用量、整理状态及后端持久化/恢复链接入 B/E | 已增量派发；本轮不新增手动整理或重新制定模型预算 |
 | 跨对话工具 | 首批三个只读工具 `list_projects`、`list_threads`、`read_thread` | 权限、参数、分页及输出预算 |
 
 本表记录当前讨论状态；下方十项清单保留整体开发范围与验收入口，不把未讨论的前端条目插入当前后端议程。
@@ -192,8 +193,8 @@ Manager 随后按本人新要求建立临时分支 `user/tangshaokun/ai4ss-integ
 
 #### 8. 上下文容量：何时提醒、何时整理
 
-- [ ] **决定**：容量展示、自动/手动整理触发值、可配置位置及整理失败后的行为。
-- [ ] **开发**：复制 DARPA 上下文用量和整理能力，接入会话状态与 UI。
+- [x] **决定复用范围**：按[上下文用量与整理状态](frontend-architecture-and-variants.md#上下文用量与整理状态2026-10-28)接入 DARPA 展示链，保留此前已同步的压缩机制及现行模型配置。
+- [ ] **开发**：补用量发布、版本化投影、持久化和历史/快照恢复，前端复用 DARPA 组件；已作为 B/E 增量派发。
 - [ ] **验收**：用量和整理状态可以查看；整理完成或失败后，会话按约定继续或提示处理。
 
 #### 9. 三个只读跨对话工具
