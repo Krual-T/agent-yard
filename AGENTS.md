@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-28 固定 App 编译资源与 CLI 独立部署已合入并上线 2586e412；HTTP、HTTPS 与页面输入验收通过，保留原数据和共享后端
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-28 侧栏状态重叠、代码复制与 6.1 模型列表修复已交付 PR #3；正式服务仍为 2586e412，待批准合并上线
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 第 0 项测试治理已交付 PR 925；通用会话复制仍待逐项决策，测试目录采用模块优先方向、存量尚未搬迁
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 已核对 10 月 27 日晚间与陈泽的完整会议：默认项目与共享 Sandbox、对话及任务视窗、五类任务先共用交互、撰写后置；保留早期资料依据
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-27 核对 App 对话工具、collaboration 子智能体工具及本机 0.163.0 daemon 与 0.164.0 CLI 协议，逐项列出参数、返回、状态、副作用和证据缺口
