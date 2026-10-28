@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-29 双版CLI的目标、审批、设置字段合并及本地/SSH文件保护局部通过；已核实临时侧聊协议限制，整合和无vendor验收继续"
+description: "2026-10-29 独立分支已删除完整App快照并通过类型检查；真实终端四组合通过，最终整合与无vendor干净验收继续"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -109,6 +109,10 @@ sources:
 当前主线是复刻 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-26，原版编译界面跑通后，本人明确逐模块转换为 React + TypeScript。2026-10-27 正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
+
+2026-10-29，Leader在独立 `react-ts-migration-standalone` 分支提交 `dd7c38e0ee1f8781e556c3c995ef7ff5c05bf7b0`，删除整个 `vendor/codex-app/` 的20,209个跟踪文件，工作树约592 MiB；删除前无该目录内的本地改动或额外文件，删除后类型检查通过、工作树干净，可从Git历史恢复。直接父 `f9e6f69c` 已退休最后两项无产品消费者的快照oracle，实际npm test/pretest构建427/427通过；目录删除后的完整测试仍在排队，最终新检出安装、构建、实际npm start、完整页面及分发验收尚未运行。Manager仍在整合共享源和叶子，Goal保持active，没有推送、远端PR、Yard主分支合入或部署。[Leader本地提交与验收](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+同一父冻结的真实TerminalHost经CLI0.164.0与0.163.0-alpha.10.2各本地/一次性真实回环SSH，四组合各七组通过：工作目录与Unicode、同一shell复用、内核PTY尺寸、Ctrl+C、shell及后台任务关闭、显式重开与退出码、原CLI断开后无输入重放及子进程清理。验证使用原stdio适配器、同一物理机及全新配置，无真实模型推理；页面终端显示/隐藏、快捷键及整页SSH消费仍开放。另已关闭无App验收的环境阻塞：bwrap隐藏桌面安装时Chrome网络被本机AppArmor叠加策略拒绝，改用临时只读Chrome别名及命名空间内包装入口后，两个独立新profile均实际HTTP200且DOM精确匹配，临时目录清理成功；系统安全配置和个人浏览器配置未改。这只是环境控制，最终Yard无vendor验收继续。[Leader终端与环境证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 2026-10-29，Leader 在干净冻结 `3e4c6296` 复验实际自有 App、宿主和两版 CLI：0.164.0 官方一次性 daemon 与 0.163.0-alpha.10.2 Unix listener 的暂停目标各13组、普通命令审批各11组通过，均 errors=[]。目标富编辑、精确存盘及刷新保持暂停，跨连接冲突保留本页稿，确认清除没有新增 turn；审批经页面明确确认，真实 CLI 唯一命令精确输出后刷新无重放。后续冻结 `6d15b819` 的设置 controller 经两版真实 CLI 各四项通过：外部收紧 sandbox 后旧 Save 不写，Reload 保留未编辑字段，同字段冲突保留稿，只改模型时保留外部 effort。model/list 使用合成目录，实际配置读写及 TOML 由 CLI 完成。冻结文件宿主 `2ad745a0` 的两版 CLI × 本地/一次性 SSH 四组合各七项通过，包含 BOM/混合换行、原 pending ID/无第二写、跨合法 cwd/别名查询原请求、相同目标 guard 成功，以及别名改指字节相同另一文件时拒绝保存且没有写入。[Leader 实际复验](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
