@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 PR #3 已合入并部署 8fd428bf：修复侧栏状态重叠、代码复制与 6.1 模型列表；正式 HTTP、HTTPS 及真实模型菜单验收通过"
+description: "2026-10-28 React + TS 首批本地迁移：共享相对时间、用户消息折叠已接入原页面；Sol max 管理，Terra max 并行开发及独立审阅；正式服务仍为 8fd428bf"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -11,6 +11,15 @@ sources:
     author: human:tang-shaokun
   - id: react-ts-migration-manager-20261028
     resource: conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1
+    author: agent:jarvis
+  - id: react-ts-time-developer-20261028
+    resource: conversation://codex/01a18050-069e-75c2-a28b-cba881ac993e
+    author: agent:jarvis
+  - id: react-ts-message-developer-20261028
+    resource: conversation://codex/01a18050-069c-7b53-9ed6-bda8520e31ea
+    author: agent:jarvis
+  - id: react-ts-independent-reviewer-20261028
+    resource: conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355
     author: agent:jarvis
   - id: owner-sidebar-copy-models-20261028
     resource: conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e
@@ -94,6 +103,18 @@ sources:
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
 本批从独立工作树和隔离验证开始，先形成可审阅的本地提交与 PR 草稿；正式服务仍运行 `8fd428bf`。协调入口为当前对话工作区中的 `yard-migration-status.md`，由 manager 持续更新会话、分工、成果与验证状态。迁移完成情况以实际接管与验收结果为准。
+
+Manager 实际创建了[时间组件开发对话](conversation://codex/01a18050-069e-75c2-a28b-cba881ac993e)、[消息组件开发对话](conversation://codex/01a18050-069c-7b53-9ed6-bda8520e31ea)和[独立审阅对话](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)，均为 `gpt-6.1-terra / max`；manager 为 `gpt-6.1-sol / max`。模型与推理强度已从实际会话回执核对。两路开发各用独立工作树；manager 统一持有构建、资源服务和原版函数接入边界，读 diff 后聚合成果。
+
+首批聚合来源为本地 `8b9eba17`：`src/renderer/shared/relative-time.tsx` 接管通用相对时间展示，`src/renderer/messages/collapsible-user-message-content.tsx` 接管用户消息折叠正文。通过固定资源中两个准确函数边界的响应适配接入，原版 React、时钟、国际化、测量、打印、搜索及业务状态继续复用；`vendor/codex-app/26.1013.40934/` 原件和声明保持原样。文件归属与后续边界写入独立仓库 `docs/react-typescript-migration.md`。侧栏 PR 状态徽标仅保留来源分支候选，本批未收入。
+
+桌面 1440px、平板 800px 的固定原版完整页面已验证两个自有组件实际挂载，以及消息展开/折叠、打印后恢复、代码复制和刷新，共 10 项通过。默认侧栏行隐藏时间，时间组件由原版会话悬浮卡触发；其他页面的 `relative`、`elapsed` 等契约另有测试。现有侧栏、复制、模型菜单及触屏行为的两组回归共 21 项通过，均使用合成后端。候选类型检查及 146 项普通测试通过、无跳过。另在隔离 home、端口和浏览器中启动真实 CLI `0.164.0` 后端，通过加载、实际模型菜单及刷新检查；配置的提供方不要求 OpenAI 登录，此轮没有发送模型对话。
+
+独立审阅发现改写入口沿用一年缓存时可能与新版组件包错配，以及函数替换范围会覆盖相邻代码的问题。Manager 已按原位反馈修订：实际改写模块使用 `no-store`，原样哈希资源继续长期缓存；函数起止边界只替换目标函数，并校验唯一匹配。Leader 要求删去额外源码哈希，并将共享时间组件从 `sidebar` 归入 `shared`。本批的 `v2` 资源命名空间用于避开正式 `v1` 的旧缓存；早期 `v2` 中间提交未发布。
+
+从 `8b9eba17` 另建干净验证工作树，在 bwrap 中用空目录遮蔽 `/usr/lib/chatgpt` 和 `/opt`，核对桌面启动器及资源不可访问后，构建、上述 10 项组件页面验收和真实 CLI `0.164.0` 的 4 项只读页面检查均通过、无页面异常。独立复核确认函数边界问题关闭、新缓存策略有效，并注明曾访问未发布旧 `v2` 中间态的同源浏览器仍可能保有旧缓存。正式基线及实例使用 `v1`，leader 核对最终差异和验证证据后接受本批代码，按首次 `v1` 到 `v2` 的交付范围收口。CLI 观察器记录的是外层 HTTP 方法，验证报告按隔离 home 中的实际页面与菜单操作说明范围，不将其写成完整内层 RPC 审计。
+
+本批交付为本地来源提交与协调目录中的 `yard-migration-pr-draft.md`，未推送、发布 PR、合入或部署。开发、审阅和 manager 工作树保留以备后续审阅修订；正式服务仍为 `8fd428bf`。本批完成两个组件的源码接管，项目列表、会话状态、Markdown、输入框等仍按后续批次处理。
 
 ## 2026-10-28 侧栏状态、代码复制与模型列表
 
