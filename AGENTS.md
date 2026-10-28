@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-28 React + TS 持续迁移：B03/B04 本地聚合 f64204d3，167 项测试及两档实页通过；输入控制、助手消息和设置继续并行，整体目标保持 active
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 测试治理已合入；工具注册、双投影及应用上下文/中间件装配已定，按确认一项即派发滚动推进，其余功能继续讨论
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 测试治理已合入；工具投影、应用装配、运行中输入及停止继续已定并派发，继续逐项讨论七项后端功能
 - [AI4SS 产品逻辑与白色 UI 使用导览](wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md) — 已核对 10 月 27 日晚间与陈泽的完整会议：默认项目与共享 Sandbox、对话及任务视窗、五类任务先共用交互、撰写后置；保留早期资料依据
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 2026-10-27 核对 App 对话工具、collaboration 子智能体工具及本机 0.163.0 daemon 与 0.164.0 CLI 协议，逐项列出参数、返回、状态、副作用和证据缺口
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->

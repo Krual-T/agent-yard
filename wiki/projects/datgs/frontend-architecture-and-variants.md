@@ -113,11 +113,13 @@ DATGS 已有 API 的请求、响应和错误语义，以及已有线程、Turn�
 
 版本参数采用 `AgentSessionConfig.presentation_version: Literal["v1", "v2"]`，缺省 `v1`，AI4SS 创建会话时显式选择 `v2`，通过已有 JSON 配置保存。DATGS `sessions/bootstrap.py` 已有 `build_projector` 工厂，`AgentSessionRunCoordinator` 在运行、恢复和终结时创建投影器；`AgentRuntimeOrchestrator` 输出内部事件。沿已有 `AgentRuntimeRequest.session_config` 将版本交给协调器及投影选择入口，实时、重连、历史与详情输出读取同一选择，子会话继承。持久化保留双版本所需的公开事实，字段裁剪留在输出边界；存量会话未来切换版本时再确定升级范围与时机。
 
-DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，对齐 DARPA；事件入口对齐 `event_projector.py` / `EventProjector`。新旧协议共享状态处理和相同投影实现，差异按版本选择，覆盖通用工具和应用工具。该模块约定已确认，其他后端功能继续讨论，manager 仍暂停，尚未修改产品代码。
+DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，对齐 DARPA；事件入口对齐 `event_projector.py` / `EventProjector`。新旧协议共享状态处理和相同投影实现，差异按版本选择，覆盖通用工具和应用工具。该模块约定已确认并派发，实施及验收状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
+
+实施收口沿用 DARPA 现有会话前缀下的 `GET /threads/{thread_id}/cells/{cell_id}/details`，`offset=0`、`limit=20` 且上限 20，复用权限与分页合同，输出读取会话保存的版本。该项由主控按已确认迁入范围确定并告知 manager；若字段或可见范围影响旧模块行为，需回报具体差异。
 
 ### 消息盒子与中间件接入（2026-10-28）
 
-**应用装配方向已决定，待开发与验收。** 本人要求消息盒子与异步子智能体一起接入，并提出沿用上下文构造器按应用提供不同构造方式的思路；在主控说明共用应用入口、保留各自执行时机后，明确确认该方向。运行中输入交互随后确认，见下一节；停止与恢复等行为继续逐项讨论。
+**应用装配方向已决定，待开发与验收。** 本人要求消息盒子与异步子智能体一起接入，并提出沿用上下文构造器按应用提供不同构造方式的思路；在主控说明共用应用入口、保留各自执行时机后，明确确认该方向。运行中输入和停止恢复随后确认，见后两节。
 
 DATGS `d229f33e` 已有扩展入口：`harness/application.py` 的 `RuntimeApplication.main_middlewares(bundle)` 返回主 Agent 中间件，`SubagentPreparation.middleware` 返回子 Agent 中间件；`harness/orchestrator.py:587` 和同步 `spawn_agent_tool.py:1050` 分别接入。写作和审验已有实际实现，AI4SS 当前使用默认 `RuntimeApplication`。接入可以复用这套应用装配，不需要另建通用中间件注册框架。
 
@@ -127,7 +129,7 @@ DARPA 的 `harness/runtime_context/context_builder.py` 定义 `ContextBuilder.bu
 
 已确认的接入方向：整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑，复用 DATGS 的 `RuntimeApplication` 作为应用装配入口。迁入 `ContextBuilder` 时由该入口提供上下文策略；中间件继续用已有构造方法，为其补齐当前运行的 control 等所需依赖，由 AI4SS 应用选择消息中间件。`sessions/bootstrap.py` 将现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为异步主子运行注入各自身份绑定的 control；中间件按每次运行创建。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions。Harness 消费应用提供的策略与中间件，`presentation_version` 继续只选择输出投影。
 
-DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败通知走同一消息盒子。停止与继续联动仍待确认，当前建议是显式停止后不因子任务通知自行唤醒。开发验收需覆盖主子消息隔离、投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。本人随后授权每确认一项即派发：已定装配可先实施，依赖未定行为的接入等对应讨论收口；实施状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
+DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败通知走同一消息盒子。停止与继续按下文已确认合同接入。开发验收需覆盖主子消息隔离、投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。本人随后授权每确认一项即派发，实施状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
 
 ### 运行中输入与待发送队列（2026-10-28）
 
@@ -135,7 +137,15 @@ DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败
 
 前端普通发送显式传 `delivery="after_current"`；引导把对应消息切为 `immediate`，在下次模型调用前送入，等待当前模型和工具调用结束。再次编辑先撤回，成功后把文字和附件恢复到输入框，修改后使用新消息 ID 发送；已进入执行的消息不允许撤回。后端沿用 DARPA 的消息与待输入接口，`SendAgentMessageRequest` 默认 `immediate`，前端显式表达排队选择；`UpdatePendingInputRequest` 只改变投递方式，正文编辑复用撤回重填。
 
-源码依据为 DARPA 后端 `sessions/schemas.py`、`sessions/api.py`、`sessions/service.py` 的 `update_pending_input` 和 `sessions/repositories/agent_message_repository.py`；前端 `hooks/use-agent-chat.ts:528`、`hooks/use-chat-input.ts`、`components/agent-chat/message-delivery.tsx`。确认后已向 backend manager 增量派发后端存储、投递控制和接口接入；前端组件由主控继续对接。停止恢复和直接向子 Agent 输入的权限另行讨论。
+源码依据为 DARPA 后端 `sessions/schemas.py`、`sessions/api.py`、`sessions/service.py` 的 `update_pending_input` 和 `sessions/repositories/agent_message_repository.py`；前端 `hooks/use-agent-chat.ts:528`、`hooks/use-chat-input.ts`、`components/agent-chat/message-delivery.tsx`。确认后已向 backend manager 增量派发后端存储、投递控制和接口接入；前端组件由主控继续对接。直接向子 Agent 输入的权限另行讨论。
+
+### 停止与继续（2026-10-28）
+
+**已决定，待开发与验收。** 本人明确选择沿用 DARPA 的停止与继续行为：停止当前 Agent 及仍执行的后代，单独停止子 Agent 只影响该分支；保存历史、上下文和已生成文件，已完成子任务的结果保留。AI4SS 新链路沿用 `cancelled`，界面显示“已停止”并提供“继续”；DATGS 既有消费者的 `paused` 合同按兼容约定保留。
+
+继续时按同次 `stop_scope` 恢复相应轮次及后代，复用已完成子任务结果。显式停止后，子任务完成通知不自动唤醒父任务。`after_current` 消息随停止取消，继续时不自动恢复；已绑定当前轮次、尚未公开投递的 `immediate` 用户输入保留，供继续、编辑或撤回。
+
+源码依据为 DARPA `sessions/agent_control.py` 的 `cancel_agent`、`continue_tree` 和 `notify_parent_completion`，以及 `sessions/repositories/agent_message_repository.py` 的 `accept_continuation`、`cancel_queued`、`claim_next_turn`。该项已增量派发 backend manager，接入时一并处理 DATGS 业务终结钩子与 `ResearchDomainRunGuard` 的释放和重新获取；开发验收覆盖停止期间创建后代、通知到达、原轮继续和排队消息状态。
 
 ### 运行依赖、配色和并行顺序
 
