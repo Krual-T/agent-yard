@@ -69,7 +69,15 @@ sources:
 
 当前协作方式：Jarvis 担任 leader，前端直接与本人交流；后端 manager 使用 `gpt-6.1-sol / max`，执行会话使用 `gpt-6.1-terra / max`，独立任务并行，有功能依赖的任务串行。本人先要求暂缓 manager，随后明确调整为“每讨论好了一个点就可以布置下去”。已确认事项立即交给 manager 实施，其余事项由主控继续讨论后增量派发；不再等待全部后端范围一起收口。
 
-此前 `/root/backend_manager` 及两个核查子会话在暂缓期间全部停止，仅完成只读核查、刷新远端引用与创建空工作树，没有产品改动。现已通过 `followup_task` 恢复原 manager，派发工具注册、版本化投影及应用上下文/中间件装配；要求按真实依赖拆分 Terra max 执行与审阅，交付独立 PR，未授权自动合并或更新共享服务。后端保留 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol`，原基线 `d229f33e`。当前为已派发状态，具体子任务与成果等待 manager 回报，未定行为保持待讨论。
+此前 `/root/backend_manager` 及两个核查子会话在暂缓期间全部停止，仅完成只读核查、刷新远端引用与创建空工作树，没有产品改动。现已通过 `followup_task` 恢复原 manager，派发工具注册、版本化投影及应用上下文/中间件装配；按真实依赖拆分 Terra max 执行与审阅，交付独立 PR，未授权自动合并或更新共享服务。manager 回报已恢复 Sol max 管理、两个既有 Terra max 执行会话，当前分工如下；尚无实施验收结论。
+
+| 工作 | 执行者与工作树 | 依赖和当前状态 |
+| --- | --- | --- |
+| 工具注册与 Agent 工具解析 | `backend_manager/protocol_audit`；远端 `worktrees/datgs-backend/tool-entry-identity`，分支 `user/tangshaokun/tool-entry-identity` | 已派发，基线 `develop@d229f33e` |
+| 应用上下文与中间件装配 | `backend_manager/increment_audit`；远端 `worktrees/datgs-backend/application-runtime-assembly`，分支 `user/tangshaokun/application-runtime-assembly` | 与工具注册并行，基线 `develop@d229f33e`；重叠文件由 manager 协调 |
+| 双版本投影 | manager 复用远端 `worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol` | 先准备版本与存储方案，依赖工具解析的改动待前置合入 `develop` 后同步 |
+
+上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。各项完成后由 manager 安排 Terra max 独立审阅并交付 PR。消息盒子的具体运行行为继续讨论后派发，当前未启用新的异步执行。
 
 ## 当前开工方向（2026-10-27）
 
