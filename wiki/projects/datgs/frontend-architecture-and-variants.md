@@ -20,7 +20,7 @@ sources:
   - resource: git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5
     title: 2026-10-27 核查研究业务扩展和会话事件的 DATGS 后端
   - resource: git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
-    title: 2026-10-27 核查执行、公开事件和文件归属；10 月 28 日补查消息盒子、中间件与协调器装配
+    title: 2026-10-27 核查执行、公开事件和文件归属；10 月 28 日补查消息盒子、中间件、ContextBuilder 与应用装配
   - resource: git://datgs-frontend/b8c97f35fc977e257de057d5cff84df4f7ad5b06
     title: 本次核查的 DATGS origin/develop
   - resource: git://darpa_fullstack/ddc38db5adb785e8b4d42171e45855124cad599c
@@ -117,13 +117,15 @@ DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，�
 
 ### 消息盒子与中间件接入（2026-10-28）
 
-**讨论中。** 本人要求消息盒子与异步子智能体一起接入，并提出通过中间件送入消息，询问现有 harness 是否允许应用追加中间件。
+**讨论中。** 本人要求消息盒子与异步子智能体一起接入，并提出通过中间件送入消息，询问现有 harness 是否允许应用追加中间件；随后提出沿用上下文构造器按应用提供不同构造方式的思路。
 
 DATGS `d229f33e` 已有扩展入口：`harness/application.py` 的 `RuntimeApplication.main_middlewares(bundle)` 返回主 Agent 中间件，`SubagentPreparation.middleware` 返回子 Agent 中间件；`harness/orchestrator.py:587` 和同步 `spawn_agent_tool.py:1050` 分别接入。写作和审验已有实际实现，AI4SS 当前使用默认 `RuntimeApplication`。接入可以复用这套应用装配，不需要另建通用中间件注册框架。
 
 DARPA `2c2317f8` 的消息盒子分工明确：`sessions/models/agent_message_model.py` 与 repository 保存 `queued/delivered/cancelled` 消息，`sessions/agent_control.py` 实现发送、领取、确认和父子通知，协调器负责启动排队任务；`harness/agent_control.py` 定义运行接口，`harness/middleware/agent_mailbox.py` 在 `abefore_model` 领取消息并按消息 ID 去重，在模型调用包装层确认已加入运行状态的消息。bootstrap 为当前运行创建 `AgentSessionAgentControl` 并注入编排器，编排器在收到该依赖时加入消息中间件。
 
-Jarvis 建议整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑；DATGS `sessions/bootstrap.py` 现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为 AI4SS 异步主子运行注入各自身份绑定的 control。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions，依赖由装配入口接起。是否启用异步能力由应用运行装配决定，`presentation_version` 继续只选择输出投影。
+DARPA 的 `harness/runtime_context/context_builder.py` 定义 `ContextBuilder.build(context, assistant_id, tools) -> tuple[str, ...]`，`ModelContextFactory.build_system_prompt` 调用并校验其返回文本，再与角色 Prompt 组合；`AgentApplication.context_builder` 选择实现，bootstrap 显式注入。该策略在组装本次运行的业务提示词时使用，消息中间件在每次模型调用前消费新消息。两者都可由应用选择，分别保留文本构造和运行钩子的职责。
+
+Jarvis 据此收紧接入建议：整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑，复用 DATGS 的 `RuntimeApplication` 作为应用装配入口。迁入 `ContextBuilder` 时由该入口提供上下文策略；中间件继续用已有构造方法，为其补齐当前运行的 control 等所需依赖，由 AI4SS 应用选择消息中间件。`sessions/bootstrap.py` 将现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为异步主子运行注入各自身份绑定的 control；中间件按每次运行创建。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions。Harness 消费应用提供的策略与中间件，`presentation_version` 继续只选择输出投影。此建议仍待本人确认。
 
 沿用 DARPA 的投递时机：运行中 `immediate` 消息在下次模型调用前送入，`after_current` 等本轮结束；空闲 Agent 由协调器启动后读取，子任务完成/失败通知走同一消息盒子。停止与继续联动仍待确认，当前建议是显式停止后不因子任务通知自行唤醒。开发验收需覆盖主子消息隔离、上述投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。以上仅完成源码核查，未运行迁入测试，未启动 manager。
 
