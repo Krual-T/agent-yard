@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 按旧Web实际行为收尾全量自有React+TS；队列与steer两版实测通过，Mini、侧聊、快照清理和整体验收继续"
+description: "2026-10-29 目标、普通命令审批及文件保存经双版实际CLI局部复验；Mini、侧聊、恢复修订和无vendor整体验收继续"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -108,7 +108,9 @@ sources:
 
 当前主线是复刻 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-26，原版编译界面跑通后，本人明确逐模块转换为 React + TypeScript。2026-10-27 正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
 
-## 2026-10-28 React + TypeScript 并行迁移
+## React + TypeScript 并行迁移（2026-10-28 起）
+
+2026-10-29，Leader 在干净冻结 `3e4c6296` 上复验实际自有 App、宿主和两版 CLI：0.164.0 官方一次性 daemon 与 0.163.0-alpha.10.2 Unix listener 的暂停目标各13组、普通命令审批各11组通过，均 errors=[]。目标富编辑沿原 Ctrl+End/Enter 三段断言通过，精确存盘、整页刷新保持暂停，跨连接更新时保留本页未保存稿，确认清除没有新增 turn；审批由页面明确确认，真实 CLI 唯一命令精确输出后刷新无重放。两版 CLI 各本地及一次性真实 SSH 的文件保存四组也通过，核对 BOM/混合换行、pending 原操作 ID、没有第二次写入及陈旧重试冲突。全部使用临时配置和本地脚本 provider，没有个人账号、共享 daemon 或真实模型推理。文件协议组直接走 stdio，父晚到回调和文件恢复的路径/跨页/退出问题仍按独立裁决修订；完整审批模式、Mini、临时侧聊、其余功能聚合和整个 vendor 删除后的干净验收继续，当前 Goal 保持 active。[Leader 实际复验](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 本人认为 Yard 可以开始按文件整理为 React + TypeScript，并明确要求并行推进：Jarvis 担任 leader，另开一个 manager 对话负责管理多个开发对话；manager 使用 `gpt-6.1-sol / max`，manager 创建的开发对话使用 `gpt-6.1-terra / max`。[本人要求](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
