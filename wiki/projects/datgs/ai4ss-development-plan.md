@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 测试治理已合入；工具注册、协议版本与全工具投影已定，继续讨论其他后端功能及前端约定，manager 暂缓
+description: 测试治理已合入；工具注册、双投影及应用上下文/中间件装配已定，按确认一项即派发滚动推进，其余功能继续讨论
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -65,9 +65,11 @@ sources:
 
 本人已确认工具注册与投影模块的约定：注册表按原函数身份保存工具，单个 Agent 最终工具名唯一；协议参数采用会话配置中的 `presentation_version`，默认 `v1`、AI4SS 显式 `v2`；投影覆盖全部工具，目录对齐 `presentation`。具体行为、装配测试场景与源码依据统一见[工具注册与投影选择](frontend-architecture-and-variants.md#工具注册与投影选择2026-10-28)。其他后端功能继续逐项讨论。
 
-拟定协作方式：Jarvis 担任 leader，前端直接与本人交流；后端 manager 使用 `gpt-6.1-sol / max`，执行会话使用 `gpt-6.1-terra / max`，独立任务并行，有功能依赖的任务串行。**本人随后明确先敲定后端具体功能与修改方向，暂缓启动 manager 推进。** 该层级保留为后续安排，不表示现在启动开发。
+本人随后确认[应用上下文与中间件装配方向](frontend-architecture-and-variants.md#消息盒子与中间件接入2026-10-28)：同一 `RuntimeApplication` 提供上下文策略和中间件，harness 负责组装、执行；消息盒子随异步能力一起迁入，当前可先实施已定装配，输入与停止恢复等行为继续讨论。
 
-主控此前提前启动了 `/root/backend_manager` 及两个核查子会话；收到纠正后全部停止。仅完成只读核查、刷新远端引用、创建空工作树；没有产品代码或文档修改、提交、推送、PR、依赖安装、测试执行、服务操作或数据修改。后端保留 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol`，基线 `d229f33e`。下一步由主控与本人逐项讨论，范围明确后再恢复分工。
+当前协作方式：Jarvis 担任 leader，前端直接与本人交流；后端 manager 使用 `gpt-6.1-sol / max`，执行会话使用 `gpt-6.1-terra / max`，独立任务并行，有功能依赖的任务串行。本人先要求暂缓 manager，随后明确调整为“每讨论好了一个点就可以布置下去”。已确认事项立即交给 manager 实施，其余事项由主控继续讨论后增量派发；不再等待全部后端范围一起收口。
+
+此前 `/root/backend_manager` 及两个核查子会话在暂缓期间全部停止，仅完成只读核查、刷新远端引用与创建空工作树，没有产品改动。现已通过 `followup_task` 恢复原 manager，派发工具注册、版本化投影及应用上下文/中间件装配；要求按真实依赖拆分 Terra max 执行与审阅，交付独立 PR，未授权自动合并或更新共享服务。后端保留 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/agent-conversation-protocol`，分支 `user/tangshaokun/agent-conversation-protocol`，原基线 `d229f33e`。当前为已派发状态，具体子任务与成果等待 manager 回报，未定行为保持待讨论。
 
 ## 当前开工方向（2026-10-27）
 
@@ -117,6 +119,7 @@ sources:
 
 #### 3. 助手配置：每个应用能使用什么能力
 
+- [x] **决定应用装配方向**：同一应用入口提供上下文策略和中间件，采用已确认的[装配约定](frontend-architecture-and-variants.md#消息盒子与中间件接入2026-10-28)；开发及验收待执行。
 - [ ] **决定**：模型、工具/Skill 白名单、知识库与量化库范围；默认配置由谁提供、允许哪些覆盖。
 - [ ] **开发**：复用 DARPA 装配机制，接入 DATGS 任务类型和权限；保留写作、审验及研究业务扩展。
 - [ ] **验收**：各任务获得正确助手与资源；越权资源和未启用工具不可使用。

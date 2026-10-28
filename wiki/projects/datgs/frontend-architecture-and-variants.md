@@ -117,7 +117,7 @@ DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，�
 
 ### 消息盒子与中间件接入（2026-10-28）
 
-**讨论中。** 本人要求消息盒子与异步子智能体一起接入，并提出通过中间件送入消息，询问现有 harness 是否允许应用追加中间件；随后提出沿用上下文构造器按应用提供不同构造方式的思路。
+**应用装配方向已决定，待开发与验收。** 本人要求消息盒子与异步子智能体一起接入，并提出沿用上下文构造器按应用提供不同构造方式的思路；在主控说明共用应用入口、保留各自执行时机后，明确确认该方向。输入交互、停止与恢复等行为继续逐项讨论。
 
 DATGS `d229f33e` 已有扩展入口：`harness/application.py` 的 `RuntimeApplication.main_middlewares(bundle)` 返回主 Agent 中间件，`SubagentPreparation.middleware` 返回子 Agent 中间件；`harness/orchestrator.py:587` 和同步 `spawn_agent_tool.py:1050` 分别接入。写作和审验已有实际实现，AI4SS 当前使用默认 `RuntimeApplication`。接入可以复用这套应用装配，不需要另建通用中间件注册框架。
 
@@ -125,9 +125,9 @@ DARPA `2c2317f8` 的消息盒子分工明确：`sessions/models/agent_message_mo
 
 DARPA 的 `harness/runtime_context/context_builder.py` 定义 `ContextBuilder.build(context, assistant_id, tools) -> tuple[str, ...]`，`ModelContextFactory.build_system_prompt` 调用并校验其返回文本，再与角色 Prompt 组合；`AgentApplication.context_builder` 选择实现，bootstrap 显式注入。该策略在组装本次运行的业务提示词时使用，消息中间件在每次模型调用前消费新消息。两者都可由应用选择，分别保留文本构造和运行钩子的职责。
 
-Jarvis 据此收紧接入建议：整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑，复用 DATGS 的 `RuntimeApplication` 作为应用装配入口。迁入 `ContextBuilder` 时由该入口提供上下文策略；中间件继续用已有构造方法，为其补齐当前运行的 control 等所需依赖，由 AI4SS 应用选择消息中间件。`sessions/bootstrap.py` 将现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为异步主子运行注入各自身份绑定的 control；中间件按每次运行创建。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions。Harness 消费应用提供的策略与中间件，`presentation_version` 继续只选择输出投影。此建议仍待本人确认。
+已确认的接入方向：整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑，复用 DATGS 的 `RuntimeApplication` 作为应用装配入口。迁入 `ContextBuilder` 时由该入口提供上下文策略；中间件继续用已有构造方法，为其补齐当前运行的 control 等所需依赖，由 AI4SS 应用选择消息中间件。`sessions/bootstrap.py` 将现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为异步主子运行注入各自身份绑定的 control；中间件按每次运行创建。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions。Harness 消费应用提供的策略与中间件，`presentation_version` 继续只选择输出投影。
 
-沿用 DARPA 的投递时机：运行中 `immediate` 消息在下次模型调用前送入，`after_current` 等本轮结束；空闲 Agent 由协调器启动后读取，子任务完成/失败通知走同一消息盒子。停止与继续联动仍待确认，当前建议是显式停止后不因子任务通知自行唤醒。开发验收需覆盖主子消息隔离、上述投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。以上仅完成源码核查，未运行迁入测试，未启动 manager。
+DARPA 的投递时机为：运行中 `immediate` 消息在下次模型调用前送入，`after_current` 等本轮结束；空闲 Agent 由协调器启动后读取，子任务完成/失败通知走同一消息盒子。输入交互和停止与继续联动仍待确认，当前建议是显式停止后不因子任务通知自行唤醒。开发验收需覆盖主子消息隔离、上述投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。本人随后授权每确认一项即派发：已定装配可先实施，依赖未定行为的接入等对应讨论收口；实施状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
 
 ### 运行依赖、配色和并行顺序
 
