@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-28 自有App两版实际CLI各13组通过，队列回执丢失及刷新恢复无重发；审批、调度与全量无vendor验收继续"
+description: "2026-10-28 自有App队列与steer恢复在两版实际CLI各13组通过，刷新保留新稿且无重发；核心复审与全量无vendor验收继续"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -141,7 +141,9 @@ Chrome 接入前，Leader 在固定参考页面实际调用旧批注转换和归
 
 2026-10-28，Leader在冻结 `80a09a61` 的真实自有App复现首页新稿串入已创建thread，Manager在 `3d36bf2d` 修正；后续 `2746d18d` 持久绑定发送尝试、queue/steer的原clientId、动作和目标turn。Leader对干净冻结2746接CLI0.164官方daemon及0.163 Unix listener，各13组通过、零错误、各7次loopback脚本响应：实际Chrome里两次扣留真实queue/add成功回执并断开页面连接，刷新后原请求和新稿都保留；只读核对既能确认仍在队列的请求，也能在消费后的持久历史找到精确clientId，两次明确提交恰好两条消息，无重发。原历史/流式、首发、目标轮分叉、归档/回读、首页隔离及三档布局仍通过。实际Chrome组合输入与可信Enter保留中文且未发送；CDP结束事件isTrusted=false及空白控件对照均保留，未声称物理OS输入法。一次性daemon/helper已清理，无真实推理、个人账号或共享服务改动；0.163首次仅等待重型锁超时，材料保留，后续同来源通过。[Leader实证](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
-此前冻结80a09a61的既有thread缓存组9项通过：原样no-store下Chrome Back重新加载恢复；仅在一次性浏览器覆盖临时响应为no-cache后，实际App同heap、pageshow.persisted=true并重建宿主连接，无turn重放，正式策略未改。C对文件f78c复审仍需修改，涉及路径围栏、关闭期间草稿、原RPC迟到终态与存储冲突恢复；Leader另一个只读会话对调度010a复审需修改，涉及旧库nullable nominal、规则起点/时区、当前到期项和未发送的一次性任务、lease及迟到交错，原heartbeat权限省略和请求绑定已静态接受。Manager及原开发会话继续修订、接入；App steer未知的实际CLI验收、审批、自动化/技能/账号与产品页及完整无vendor交付仍开。[协调来源](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)、[文件复审](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)、[调度复审](conversation://codex/01a1828a-946f-7292-afea-313762997307)
+同一冻结2746的实际App steer恢复也在两版CLI各13组通过、零错误、各6次脚本响应：扣留真实steer成功回执并断开页面socket，确认实际IDB已提交的新稿后刷新，原clientId、动作与expectedTurnId完整保留，核对在同一持久turn找到唯一消息；关闭恢复提示及再次刷新均保留新稿，无重发。驱动首次未等草稿提交、未限定本次恢复区域及普通发送未等UI清理的失败材料保留，修正后按实际状态等待，产品未因探针修改。C对2746核心v8的正式复审仍需修改：未取得本次attempt的调用可能改写另一页在途状态、空上下文与解析后的参数需冻结、Chrome批注按原稿revision恢复清理，以及可省略分页末游标的契约；Manager已读完整报告并继续修订。局部真实通过与这些剩余问题分别保留。[Leader实证与监督](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[核心复审](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)
+
+此前冻结80a09a61的既有thread缓存组9项通过：原样no-store下Chrome Back重新加载恢复；仅在一次性浏览器覆盖临时响应为no-cache后，实际App同heap、pageshow.persisted=true并重建宿主连接，无turn重放，正式策略未改。C对文件f78c复审仍需修改，涉及路径围栏、关闭期间草稿、原RPC迟到终态与存储冲突恢复；Leader另一个只读会话对调度010a复审需修改，涉及旧库nullable nominal、规则起点/时区、当前到期项和未发送的一次性任务、lease及迟到交错，原heartbeat权限省略和请求绑定已静态接受。Manager及原开发会话继续修订、接入；目标面板及审批的实际CLI整页验收、自动化/技能/账号与产品页、完整无vendor交付仍开。[协调来源](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)、[文件复审](conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355)、[调度复审](conversation://codex/01a1828a-946f-7292-afea-313762997307)
 
 [Manager 对话](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1) 已通过官方 Codex CLI 启动，保留持久对话历史，工作树为独立仓库的 `worktrees/codex-yard/react-ts-migration-manager`，分支为 `user/tangshaokun/react-ts-migration-manager`，基线为当时刚获取的 `origin/main@8fd428bf`。Jarvis 将首批范围定为核实模块边界、分配互不冲突的文件所有权，再交付实际进入页面并完成行为验收的 React + TS 组件。Manager 负责分派、跟进、审阅和共享入口接入；leader 负责范围决策及最终验收。该安排属于本次任务，后续不自动外推为所有开发任务的固定模型与层级。
 
