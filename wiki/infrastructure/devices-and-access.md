@@ -6,11 +6,17 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-26T19:23:16+08:00
+  at: 2026-10-28T13:09:23+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: official-browser-migration-request
+    resource: conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a
+    author: human:tang-shaokun
+  - id: official-browser-migration-verification
+    resource: command://local/2026-10-28-browser-extension-migration
+    author: agent:jarvis
   - id: xiaoxin-ssh-and-campus-login-review
     resource: command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review
     author: system:remote
@@ -218,9 +224,11 @@ Unattended-Upgrade::Origins-Pattern {
 
 ## 本机浏览器自动化
 
-- 当前 LifeKernel 主机已安装 Kimi WebBridge，连接汤少坤日常使用且已登录的本机 Chrome。Jarvis 可在真实登录会话中导航、读取页面与截图；该能力不等于获得手机浏览器数据，也不自动同步手机端状态。
+- 2026-10-28，按汤少坤要求安装 OpenAI 官方 ChatGPT Chrome 扩展（`hehggadaopoacecdllhhajmbjkdcmajg`），由 Codex 的 `browser:control-in-app-browser` 连接本机真实 Chrome。桌面 App 已识别扩展；卸载 Kimi 后，官方工具仍成功打开并读取 IANA 网页。该入口可使用本机 Chrome 的既有登录会话。[安装与卸载请求](conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a) [本机验证](command://local/2026-10-28-browser-extension-migration)
+- 同日已移除 Kimi Chrome 扩展（`fldmhceldgbpfpkbgopacenieobmligc`），执行官方卸载命令停止并删除 `~/.kimi-webbridge/`，并移走 Codex、Claude Code、OpenClaw 三处 `kimi-webbridge` 技能。确认 daemon 进程已退出，`127.0.0.1:10086` 已停止监听。卸载前的本地组件与技能保存在 `/home/Shaokun.Tang/.local/share/kimi-webbridge-uninstall-20261028-DNMesr/`（权限 `0700`）；恢复时 Chrome 扩展需重新安装。
+- 本机已有 X11 桌面与 `xdotool`，可模拟鼠标点击并截图；本次已据此完成官方扩展安装确认和 Kimi 扩展卸载。日常网页操作使用官方 Browser 工具。
 - 2026-09-06，汤少坤明确授权：浏览器连接失败时，Jarvis 应先检查 Chrome 是否启动；未启动则自行打开 Chrome 并重试连接，不把启动浏览器这一步交回用户。该授权不扩展网站外部写入权限。[来源](conversation://lifekernel/2026-09-06-chrome-start-recovery)
-- 已用小红书收藏页完成只读验证：可以读取收藏列表、打开具体笔记，并解析正文、作者、标签、发布时间、互动信息和页面图片。动态页面 token、Cookie、密码、验证码和原始截图不进入长期知识。
+- 此前使用 Kimi WebBridge 完成过小红书收藏页只读验证，可读取收藏列表、具体笔记的正文、作者、标签、发布时间、互动信息和页面图片。官方扩展本次验证范围为公开网页导航与读取。动态页面 token、Cookie、密码、验证码和原始截图不进入长期知识。
 - 默认只对汤少坤明确要求的网站和任务使用该能力。只读导航、页面解析和截图可以直接执行；点赞、评论、关注、发布、收藏变更、提交表单及其他外部状态修改仍须逐次确认，不绕过验证码或平台风控。
 
 ## Codex 远程会话访问 Windows 本地网页

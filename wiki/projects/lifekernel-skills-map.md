@@ -1,12 +1,16 @@
 ---
 type: Capability Map
 title: LifeKernel 技能地图与整理建议
-description: 35 个 Skill 的历史盘点与整理候选；2026-10-28 协作编排扩展为子智能体与独立会话两种模式
+description: 历史 Skill 盘点与整理候选；2026-10-28 协作编排扩展，浏览器入口迁至官方扩展
 tags: [lifekernel, skills, organization]
 status: stable
 generated:
   by: agent:jarvis
+  at: 2026-10-28T13:09:23+08:00
 sources:
+  - id: official-browser-migration-20261028
+    resource: conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a
+    author: human:tang-shaokun
   - id: orchestration-modes-20261028
     resource: conversation://codex/01a17e0d-6fef-7ec0-94f7-31864b79cdae
     author: human:tang-shaokun
@@ -71,6 +75,8 @@ Jarvis 当前建议：把 `research`、`ai-writing-rules`、`output-style`、`pr
 
 来源与维护记录继续保留。飞书已采用官方单入口，新增与更新由官方更新流程纳入；更新时效见下文。`evolve-life-kernel` 已于 2026-10-19 按本人要求退役，依据见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。
 
+2026-10-28，按本人要求卸载 Kimi WebBridge，真实浏览器入口迁至 OpenAI 官方扩展；当前配置、验证结果与恢复位置见[设备与访问](../infrastructure/devices-and-access.md#本机浏览器自动化)。下方 10 月 26 日的数量和 Kimi 条目保留为卸载前的历史盘点。
+
 ## 2026-10-28：协作编排的两种模式
 
 按本人确认的方向，[协作编排](../../.agents/skills/orchestrate-subagents/SKILL.md)扩展为子智能体与 Codex 独立会话两种模式；本轮保留 `orchestrate-subagents` 技能 ID。委派信息筛选、权限、分工和验收共用；两种模式的操作与跟进方式分别按需读取，另附 DATGS 交接的 bad case、好示例及完整改写。
@@ -129,7 +135,7 @@ Jarvis 当前建议：把 `research`、`ai-writing-rules`、`output-style`、`pr
 
 - **思考、调研与表达**：`find-methodology` 已有事实核查、横纵分析、双层解释，与 `research` 和 `output-style` 存在直接重叠；此前五项内化方案仍是候选。`ai-writing-rules` 负责文字内容质量，`output-style` 负责解释方式，`visualize` 负责宿主中的交互可视化产物。
 - **文件读取与文件制作**：`read-local-documents` 适合文字提取、摘要和检索；Word、PDF、PPT 与表格技能分别处理格式、编辑、公式和视觉验证。`markdown-to-pdf` 保存本人的指定排版，`excel-live-control` 面向已打开的 Excel 会话。
-- **两套浏览器入口**：Browser 集成与 Kimi WebBridge 都能操作网页，依赖的浏览器连接和会话不同。应按用户指定浏览器、当前连接与目标页面选择；本次盘点没有改变两者的优先级或启用状态。
+- **浏览器入口**：当前使用官方 Browser 集成连接真实 Chrome，连接方式以[设备与访问](../infrastructure/devices-and-access.md#本机浏览器自动化)为准；Kimi 已于 2026-10-28 退役。
 - **前端四项**：分别负责视觉设计、组件结构、性能和界面规范检查，可同时服务同一任务的不同部分。是否进一步收成一个前端入口，需结合实际触发与维护来源另行判断。
 - **技能作者工具**：`skill-creator` 处理通用 Skill，`template-creator` 从参考产物提炼可复用模板，`skill-installer` 负责安装已有 Skill，三者产出不同。
 
