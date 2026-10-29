@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-29 整棵 App 快照已删除；本人要求先禁用 Mini，当前按停用 Mini/Pets 支线推进主界面集成与最终无 App 干净验收"
+description: "2026-10-29 迁移分支已禁用 Mini/Pets 并通过五组浏览器检查；继续主界面 React + TS 集成与最终无 App 干净验收，尚未部署"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -113,7 +113,7 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-2026-10-29，本人询问 Mini 是否与 Pets 有关，并明确表示“要不先禁用了吧 我不想要这个功能”。本轮按先禁用与宠物入口联动的 Mini/Pets、停止该支线开发的范围推进，保留既有草稿和状态；主界面迁移和独立临时侧聊继续。原 Mini 布局会话已确认停止且未新增改动，Manager 正在落实实际入口禁用；旧 Goal 的“全量保留”文字不再要求启用 Mini。[本人最新决定及执行](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+2026-10-29，本人询问 Mini 是否与 Pets 有关，并明确表示“要不先禁用了吧 我不想要这个功能”。本轮先禁用与宠物入口联动的 Mini/Pets，停止该支线开发，保留既有草稿和状态；主界面迁移和独立临时侧聊继续。原 Mini 布局会话已停止且未新增改动。Manager 已以本地提交 `1d6d266e` 移除实际挂载、顶部 Mini 按钮、Pets 设置入口和主输入的 Mini 租约；类型检查及五组浏览器检查通过，覆盖会话切换保存/还原主稿、旧启用配置与真实宿主通知、1280/800/390 三种宽度、主输入唯一发送及原 Mini 草稿/指针/偏好保留。检查使用实际自有页面和宿主、隔离合成协议 peer；Root 已读取源码和结果。当前运行服务未更新，完整迁移尚未完成；旧 Goal 的“全量保留”文字不再要求启用 Mini。此前下方涉及 Mini 整页集成的记录只保留历史来源。[本人最新决定及执行](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 Manager 集成分支已删除整棵 `vendor/codex-app/`，继续收拢主界面、原连接绑定、队列编辑、注入恢复、临时侧聊和条件产品路由。此前上午的 `c3cea61b` 曾通过 typecheck/build、自有 App 27 组及完整测试586/586、0跳过；随后 `8c2c12a9` 的完整741项为735通过、5失败、1跳过。这些是历史冻结证据，后续已有新的修复和集成，不代表当前失败数量。原公开入口与完整测试仍须在同一个最终来源统一验收，叶子通过不关闭实际父页面。最终新检出安装、无 App 环境、实际 npm start、完整主界面功能和分发验收尚未闭合；Goal 保持 active，仅交付本地提交和 PR 材料，没有推送、远端 PR、Yard 主分支合入或部署。[Leader 实读的集成与审阅证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[Manager](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)
 
