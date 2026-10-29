@@ -7,6 +7,9 @@ status: stable
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a182ca-8654-78b1-962f-33b630e1a27b
+    author: human:tang-shaokun
+    title: 2026-10-29 要求 AI4SS 暂不携带 Skill 和子智能体，不修改其他应用的三个共享角色提示词；核对 DARPA 的 Prompt 目录
   - resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
     author: human:tang-shaokun
     title: 2026-10-28 确认工具注册、版本化投影、消息装配、输入控制及历史恢复；明确无需 OSS 交付，并要求调研、协同 Skill 迁入 AI4SS 自己的 skills 目录
@@ -167,7 +170,11 @@ DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `conten
 
 ### 公共 Prompt 与通用 Skill（2026-10-28）
 
-**已决定，待开发与验收。** 本人要求迁入 DARPA 的共享规则 Prompt，以及调研、智能体协同等通用 Skill，并认为当前 AI4SS Prompt 有问题。按 DARPA `2c2317f8` 的公共用户沟通、输出格式、Skill 使用和子智能体使用规则组织公共部分，保留 AI4SS 项目上下文、学术澄清与交付收尾等业务约束。
+**当前决定（2026-10-29）：AI4SS 的 general/academic 两类主助手暂不携带任何 Skill 或子智能体；不修改其他应用的共享角色提示词。** 本人检查 G2 #932 对 Chat 研究、写作、复核三个专业角色的六份中英文提示词修改后，明确要求先恢复这些修改，并清空 AI4SS 自身挂载的 Skill 与子智能体。运行装配应移除相应工具和使用指引，实际能力解析需确认空白名单不回退为全部启用。G1 已合入的应用私有资源暂保留，当前不挂载；实施状态统一见[开发清单](ai4ss-development-plan.md)。
+
+同日核对 Prompt 目录：DARPA `2c2317f8` 将 `working_with_user.md` 放在 `app/modules/agent/harness/prompts/shared/zh/`，由 `harness/prompts/__init__.py` 的 `WORKING_WITH_USER_PROMPT` 常量供角色显式引用。DATGS AI4SS 的主助手定义使用 `Path(__file__).parents[3] / "prompts/{runtime_language}/working_with_user.md"`，实际指向 `applications/ai4ss/prompts/zh/working_with_user.md`，属于应用内副本，路径有效。本轮保留此应用隔离位置，不迁移到所有应用共享目录。
+
+**此前方案（2026-10-28，Skill/子智能体启用部分已由上述决定替代）：** 本人要求迁入 DARPA 的共享规则 Prompt，以及调研、智能体协同等通用 Skill，并认为当前 AI4SS Prompt 有问题。原方案按 DARPA `2c2317f8` 的公共用户沟通、输出格式、Skill 使用和子智能体使用规则组织公共部分，保留 AI4SS 项目上下文、学术澄清与交付收尾等业务约束。
 
 本轮源码核对发现以下具体适配点：
 
