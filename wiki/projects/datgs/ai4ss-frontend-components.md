@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000已部署a1ace36e，常驻空间由0.5秒灰色画布扩张遮挡并反向露出；含两类示例文档和融合右栏，本人确认UI暂时固定，转向后端接入
+description: 5000的a1ace36e已获本人暂时接受；继续真实会话接线，前端架构按React技能审阅，保留Presenter继承与组件组合，处理旧v1协议差异
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd
     author: human:tang-shaokun
-    title: 2026-10-29 UI验收；纠正空间工作区包含Dashboard、文档向右推开、统一项目画布及项目切换返回入口
+    title: 2026-10-29 UI验收与10月30日前端架构要求；空间工作区和项目画布关系、复用DARPA工具展示、遵循React技能
   - resource: /home/Shaokun.Tang/.codex/attachments/daa450ab-4568-4b28-a9e0-6320aa0ececc/codex-clipboard-11d7c362-3c24-4bbb-9054-968469206620.jpg
     title: 2026-10-29 本人提供的首页视觉基准；浅灰画布、热点日历和趋势等卡片、研究输入区与最新项目层次
   - resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
@@ -55,6 +55,14 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 当前5000为组合a1ace36e，来源0b17d03e、目标develop@13fed6bf；正式ai4ss构建99.73秒与类型检查10.28秒通过，18个静态资源和API代理200，后端5006未重启。已含空间/项目各3份内存示例文档、融合右栏及展开态无顶栏占位，最新63项AI4SS与类型检查通过；先前25项项目工作区和9项真实Reader通过，各组不相加。新机制保持空间导航和文档原位，通过实心前景画布改变左/上边界完成遮挡与露出：主动画500ms、内容320ms、完成兜底600ms；项目上边移至54px并保留白底入口、右/下外边距及小圆角。本人查看后确认前端暂时这样，停止新增视觉调整，接续后端与真实对话。旧版录屏、侧栏上收方案及此前独立复核作为历史证据保留。
 
 独立审阅已收束，示例与真实文件分路读取、跨空间预览清理及跨项目标签隔离/恢复通过。另保留两项后续问题：隔离IAB中点击折叠文件图标会命中悬停后立即出现的关闭按钮，相关样式早于示例改动，普通桌面浏览器未复现；受控帧回调测试中，用户在过渡完成后主动移焦，待执行回焦可能覆盖用户选择，普通浏览器尚未观察到。两项均未据此修改已固定UI，证据及两条定点测试保存在 `/tmp/ai4ss-contract-review.e94p6Lur/review-evidence.md`。自建测试服务、转发与隔离快照已清理，5000未受影响。
+
+## 前端架构约束（2026-10-30）
+
+本人明确要求前端架构清晰、遵循React技能。manager已读取并应用 `vercel-react-best-practices` 与 `vercel-composition-patterns`，实施者与独立审阅者按同一要求接续；当前版本为React 18.2、Next 13.2.4和TypeScript 4.4.4，采用适用规则，保留现有版本。
+
+源码已核实：DARPA的工具展示代码已迁入 `src/agent-conversation/`。纯TypeScript的 `ToolPresenter` 是工具展示基类，`FilePresenter`、`SourcePresenter` 及具体工具Presenter沿用继承；注册表按工具选择Presenter与View，未知工具使用通用展示。React界面采用组件组合，Presenter负责摘要、详情、动作等展示数据，请求、流恢复和会话状态由既有控制层或Hook持有。新工具沿注册表接入，避免向消息组件堆叠工具分支；不为形式统一增加Provider、包装层或布尔模式。
+
+独立架构审阅正在固定验收组合a1ace36e上核对组件边界、状态归属、异步请求与订阅清理和实际渲染影响，结论按具体可触发问题给出。FE4准备另已确认旧v1兼容缺口：旧status不含 `pending_inputs`，当前消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。FE4负责在协议入口按真实版本处理，保留旧线程版本和数据，新建任务显式v2。此处尚为待实施事项，当前5000仍是已接受的UI构建，后端联调未完成。
 
 ## 10月28日布局形成过程
 
