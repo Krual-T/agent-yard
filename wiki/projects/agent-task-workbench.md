@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-29 同环境对照确认迁移版正常 UI 有偏差，正在按原版还原；Mini/Pets 已禁用，整体验收未完成、尚未部署"
+description: "2026-10-30 自有 React + TS 迁移继续收口，首轮完整验收失败后的定向修订已集成；文档产物接线待完成，Mini/Pets 禁用，尚未统一验收与部署"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: leader-final-clean-run-and-resource-recovery-20261030
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: agent:jarvis
   - id: owner-ui-parity-question-20261029
     resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
     author: human:tang-shaokun
@@ -119,11 +122,15 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
+**2026-10-30 06:56 的当前状态**：Goal仍active。Manager以原独立Codex会话（6.1 Sol/max）管理原开发会话（6.1 Terra/max）并行实施；重型检查因资源占用串行执行。首轮新检出、离线安装和类型检查已通过，但固定 `2a98120c773d5198373b1b1a6c00b229230b7cc2` 的完整测试实际exit1：1797项，1764通过、30失败、3取消、0跳过。后续启动、内部27项、十个公开入口未进入，九组最终CLI也未执行。不能以历史绿色检查概括为整体完成。输入测试父预算、真实daemon home与连接代次、Mini故障观察和工具历史契约等定向修订已各自验证，并由Manager接入；新的唯一最终候选尚未冻结。
+
+剩余既知产物消费正在原会话并行收口：原live工作簿/演示文稿的正文引用、末尾行和宿主不可用标签，以及受 `637432221` 当前评估控制的Sites行。Leader已在隔离原Web中实际验证Sheet/Slide行及点击反馈，并通过原SDK真实HTTP评估路径分别验证Sites开关true有行/精确URL动作、false无行；只用合成历史和受控配置，未访问真实站点、账号或模型。最小恢复沿原受限配置服务、现有来源保护和URL动作，不新增文档或云后端。Mini/Pets仍禁用并保留数据，Main/独立临时侧聊保留；没有推送、远端PR、Yard主分支合入或部署。详细失败及原页材料保留本会话协调目录的 `standalone-leader-final-clean-2a98120c-v1.log`、`standalone-leader-original-live-artifact-report.md` 和 `standalone-leader-original-appgen-report.md`。[本轮实际结果及实施裁决](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
 2026-10-29 下午，本人追问“UI还是和之前一模一样对吧 没有改变别的什么吧”。保留原 UI 与操作体验是既有迁移目标，用户没有授权界面改版。Leader 先前将变化概括为异常恢复提示，随后亲看截图确认侧栏、输入区、顶部、首页和消息正文也有正常布局变化，已明确纠正并撤回原3–5小时估时。15:23完成原版 `bf1ac091` 与候选 `a766cca6` 的同环境对照：同Chrome、1280×900、en-US/light、相同合成项目与已有回复，首页和对话共四场景正常加载、无页面异常；确认原340px侧栏被改为260px，原紧凑输入卡变为常驻多行表单，另有标题、搜索、Goal区块及文案差异。原 Manager（6.1 Sol/max）已沿原独立会话组织侧栏与输入区恢复，Leader负责原图对照；保留已完成状态、协议及持久恢复逻辑，恢复原版正常 UI 后再冻结整体验收。Mini/Pets继续禁用，正式服务没有部署本轮改动。对照使用合成socket和账号数据，未将其记作实际CLI或全量验收；内部材料为协调目录 `standalone-leader-ui-parity-controlled-report.md` 及 `standalone-leader-ui-parity-pnEVyL/result.json`。[本人追问、Leader纠正与实证](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 2026-10-29，本人询问 Mini 是否与 Pets 有关，并明确表示“要不先禁用了吧 我不想要这个功能”。本轮先禁用与宠物入口联动的 Mini/Pets，停止该支线开发，保留既有草稿和状态；主界面迁移和独立临时侧聊继续。原 Mini 布局会话已停止且未新增改动。Manager 已以本地提交 `1d6d266e` 移除实际挂载、顶部 Mini 按钮、Pets 设置入口和主输入的 Mini 租约；类型检查及五组浏览器检查通过，覆盖会话切换保存/还原主稿、旧启用配置与真实宿主通知、1280/800/390 三种宽度、主输入唯一发送及原 Mini 草稿/指针/偏好保留。检查使用实际自有页面和宿主、隔离合成协议 peer；Root 已读取源码和结果。当前运行服务未更新，完整迁移尚未完成；旧 Goal 的“全量保留”文字不再要求启用 Mini。此前下方涉及 Mini 整页集成的记录只保留历史来源。[本人最新决定及执行](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
-Manager 集成分支已删除整棵 `vendor/codex-app/`，继续收拢主界面、原连接绑定、队列编辑、注入恢复、临时侧聊和条件产品路由。此前上午的 `c3cea61b` 曾通过 typecheck/build、自有 App 27 组及完整测试586/586、0跳过；随后 `8c2c12a9` 的完整741项为735通过、5失败、1跳过。这些是历史冻结证据，后续已有新的修复和集成，不代表当前失败数量。原公开入口与完整测试仍须在同一个最终来源统一验收，叶子通过不关闭实际父页面。最终新检出安装、无 App 环境、实际 npm start、完整主界面功能和分发验收尚未闭合；Goal 保持 active，仅交付本地提交和 PR 材料，没有推送、远端 PR、Yard 主分支合入或部署。[Leader 实读的集成与审阅证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[Manager](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)
+10月29日的历史集成节点：Manager分支已删除整棵 `vendor/codex-app/`，当时继续收拢主界面、原连接绑定、队列编辑、注入恢复、临时侧聊和条件产品路由。此前上午的 `c3cea61b` 曾通过 typecheck/build、自有 App 27 组及完整测试586/586、0跳过；随后 `8c2c12a9` 的完整741项为735通过、5失败、1跳过。这些是历史冻结证据，后续已有新的修复和集成，不代表当前失败数量。原公开入口与完整测试仍须在同一个最终来源统一验收，叶子通过不关闭实际父页面。最终新检出安装、无 App 环境、实际 npm start、完整主界面功能和分发验收尚未闭合；Goal 保持 active，仅交付本地提交和 PR 材料，没有推送、远端 PR、Yard 主分支合入或部署。[Leader 实读的集成与审阅证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[Manager](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)
 
 快照删除来源为Leader独立 `react-ts-migration-standalone` 的 `dd7c38e0ee1f8781e556c3c995ef7ff5c05bf7b0`：20,209个跟踪文件、工作树约592 MiB，删除前无目录内本地改动或额外文件，可从Git历史恢复；直接父 `f9e6f69c` 已退休最后两个无产品消费者的快照oracle。该冻结的typecheck及npm test/pretest构建427/427、0失败/跳过通过，使用已有node_modules且未隐藏桌面安装；这是删除当时的历史证据。[Leader本地提交与验收](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
