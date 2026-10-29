@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 10月29日按本人新UI稿校准首页；顶部红色我的空间切换、空间工作区向上收起、移除当前空间下拉与文件栏抓手及展开按钮，研究线索允许示例数据
+description: 10月29日新稿与反馈已交付UI修订PR1297并组合部署5000；红色空间选择弹窗、工作区上收、移除文件栏控件，独立审阅继续
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -42,7 +42,9 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 
 空间资料的源码核实：空间为 `research_domain`，`resource_scope.kb_ids/qt_ids` 保存绑定知识库和量化库；知识库文档通过现有 `GET /algorag/kbs/{kb_id}/docs` 与ALGORAG同步。界面层级可展开为“空间资料 → 知识库 → 文档”，文档再进入预览；当前SpaceWorkspace仍为占位。项目Sandbox文件保留项目归属。本轮先保持真实层级和诚实空态，后续接入沿用资源权限。
 
-[UI独立实施](conversation://codex/01a186ae-6511-7d01-b392-a48ecdfeffcd)在开发机 `worktrees/datgs-frontend/ai4ss-ui-polish`、分支 `user/tangshaokun/ai4ss-ui-polish` 接续，目标develop。正式入口#1296单独保留，manager负责组合验证；尚未交付本轮修订或替换5000在线版本。
+[UI独立实施](conversation://codex/01a186ae-6511-7d01-b392-a48ecdfeffcd)已在开发机 `worktrees/datgs-frontend/ai4ss-ui-polish`、分支 `user/tangshaokun/ai4ss-ui-polish` 交付[PR#1297](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1297)，固定来源f7e33186，目标develop@568d7fa8。空间选择、首页卡片与输入区、上收动画和文件栏两处删除均已实现；矩形上传区和知识库文档列表保留待接入状态。研究线索显示“示例数据”，空间与项目继续读后端。
+
+本人随后要求先更新5000查看。manager将UI来源与独立入口#1296组合为8a7cfbd2，经专项TS与正式 `ai4ss` 构建后部署[5000](http://182.92.185.42:5000/ai4ss)，后端5006保持原版本。75项作者测试通过，桌面/手机浏览器验证使用模拟接口和对话面板替身；manager已检查截图与部署资源。[独立UI审阅](conversation://codex/01a186d5-a4d1-78e3-bacf-0c8d695feb37)继续，尚未完成完整业务联调。构建、部署来源与回退位置见[开发Checklist](ai4ss-development-plan.md#当前ui部署2026-10-29-1657)。
 
 ## 10月28日布局形成过程
 
@@ -145,7 +147,7 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 | 空间首页 | `SpaceHome` | 研究页面 | 研究线索、研究发起区、最新项目与撰写占位 |
 | 研究发起区 | `ResearchLauncher` | 空间首页 | 任务类型、需求输入、附件和引用；发起默认项目 |
 | 项目工作页 | `ProjectPage` | 研究页面 | 项目页头、常驻会话面板、右侧导航与按需任务视窗 |
-| 项目工作区 | `ProjectWorkspace` | 应用框架的左侧区域 | 同一个容器包含竖向文件栏、项目目录、文件预览与抓手 |
+| 项目工作区 | `ProjectWorkspace` | 应用框架的左侧区域 | 同一个容器包含竖向文件栏、项目目录与文件预览 |
 | 竖向文件页签栏 | `FileTabRail` | 项目工作区 | 每个已打开文件一个小图标；悬停展开文件名，保留键盘和触屏入口 |
 | 项目目录 | `ProjectFileTree` | 项目工作区 | 真实 Sandbox 目录；切换对话沿用，切换项目更换根目录；顶部入口与浮层形式待确认 |
 | 会话面板 | `ConversationPanel` | 项目工作页 | 始终显示消息流、待发送队列、输入区和用量；组合通用会话能力 |
