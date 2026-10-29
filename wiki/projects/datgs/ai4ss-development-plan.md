@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: UI暂定，React架构审阅发现跨标签身份代次不一致已交修；B2142b5dc仍有四项恢复与停止边界待修，迁移执行准备完成，E/D和FE4按依赖接续
+description: UI暂定，React架构修复25ee757f已通过独立复核待合入；B2142b5dc的四项恢复与停止边界继续修复，迁移执行准备完成，E/D和FE4按依赖接续
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -72,7 +72,7 @@ sources:
 
 # AI4SS 开发 Checklist
 
-**现在：[前端5000](http://182.92.185.42:5000/ai4ss)固定组合a1ace36e，来源0b17d03e；本人暂时接受UI，要求前端架构清晰并遵循React技能。独立架构审阅发现空间层与会话层跨标签身份代次不一致，已交#1297原作者修复。B#935最新来源2142b5dc通过原取消红测，但独立复核仍发现四项孤儿恢复、无checkpointer取消、新消息停止确认和CLI初始化边界，作者继续修复。共享库最终迁移链隔离验证和实际目标执行准备均已完成，尚未执行；旧会话公开操作的停止确认影响需纳入上线安排。E/D与FE4只读准备完成，E等待B进入develop、D等待B/E；FE4同时等待UI#1297进入develop。F1/F2后置。[后端5006](http://182.92.185.42:5006/docs)仍为develop@d4578879，未重启。**
+**现在：[前端5000](http://182.92.185.42:5000/ai4ss)固定组合a1ace36e，来源0b17d03e；本人暂时接受UI，要求前端架构清晰并遵循React技能。#1297新增25ee757f统一空间与会话身份源，作者回归及独立4/20项复核通过，等待远端合入授权，5000尚未包含此身份修复。B#935最新来源2142b5dc通过原取消红测，但独立复核仍发现四项孤儿恢复、无checkpointer取消、新消息停止确认和CLI初始化边界，作者继续修复。共享库最终迁移链隔离验证和实际目标执行准备均已完成，尚未执行；旧会话公开操作的停止确认影响需纳入上线安排。E/D与FE4只读准备完成，E等待B进入develop、D等待B/E；FE4同时等待UI#1297进入develop。F1/F2后置。[后端5006](http://182.92.185.42:5006/docs)仍为develop@d4578879，未重启。**
 
 B/E/D 的设计已全部通过，B开始实施，E/D保留原设计并等待运行依赖，依赖为 A → B → E → D、C → D。本人要求 AI4SS 暂不携带 Skill/子智能体、不影响其他应用，并明确公共 Prompt 应放 harness。G2 [PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932) 据此修订为 `b09bb3833e0221894d72e47e2030334bfd60bf74`，已合入 `d4578879`。general/academic 的 Skill 和子智能体均为空，没有创建/派发工具；八类学术任务只保留任务要求。公共沟通、输出规则放在 `harness/prompts/shared/zh/` 并由两个助手显式引用，业务规则留在各自主提示。Chat 产品目录及全局 bootstrap 相对目标的净差异为零。manager此前只拉取已合入的develop并部署，没有执行远端PR合并。
 
@@ -104,7 +104,7 @@ F1 [PR #933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-back
 | B：双版本投影、工具摘要详情、上下文用量展示 | A/C均已合入，实施条件满足 | [新独立执行者](conversation://codex/01a186ad-5d2a-7680-acfc-7d0ee9f775cd)复用后端 `agent-conversation-protocol` 树与分支，普通merge最新develop后按已通过设计22f45760实施并提独立PR |
 | E：历史、快照、断线恢复 | A已满足，等待B运行代码合入 | 原设计执行者已接续只读核对目标与B的新投影、停止事实及迁移差异；保留 `session-history-recovery` 树和已通过设计97a4bb9a，B进入develop后普通merge再实施 |
 | D：输入队列、引导、停止与继续 | C/A已满足，等待B/E运行代码合入 | 保留 `agent-input-control` 树和已通过设计9afacc8d，按依赖接续 |
-| 前端首页与空间工作区修订 | FE0/FE2/FE3/FE1及正式入口#1296均已合入 | [UI执行者](conversation://codex/01a186ae-6511-7d01-b392-a48ecdfeffcd)在#1297固定0b17d03e，组合a1ace36e已部署5000；本人确认暂时固定UI，[独立增量审阅](conversation://codex/01a186d5-a4d1-78e3-bacf-0c8d695feb37)收束已发现问题和自建测试现场 |
+| 前端首页与空间工作区修订 | FE0/FE2/FE3/FE1及正式入口#1296均已合入 | [UI执行者](conversation://codex/01a186ae-6511-7d01-b392-a48ecdfeffcd)在#1297追加25ee757f身份状态修复，66项AI4SS、125项会话及类型检查通过，独立4项空间/组合及20项会话身份复核通过；5000仍为来源0b17d03e的组合a1ace36e，等待远端合入授权 |
 | FE4：真实研究发起与会话联合验收 | 空间/项目基础接口已在；v2创建依赖B，会话级events依赖E，首次加载所需agents和正常发送messages均依赖D | 原FE2执行者已接续只读核对禁用入口与现有请求，后端就绪后负责FE4应用接线；FE2#1294已迁入DARPA控制与渲染，F1不列为基础研究流程前置 |
 | F1/F2：文件引用、无OSS增强预览下载与转换 | F1仍WIP有冲突，F2依赖A/B/F1 | 按本人要求后置，本轮不修冲突或合入 |
 
@@ -163,7 +163,7 @@ E设计执行者只读准备完成，接续负责E；B作者完成D只读准备�
 | 前端 [#1292](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1292) · FE3 | 【Feat】建立 AI4SS 项目文件工作区 | 文件目录、标签切换、预览下载及对话链接定位 | 已合入，合并提交bde407ce |
 | 前端 [#1293](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1293) · FE1 | 【Feat】建立 AI4SS 研究空间与项目页面 | 白色首页、空间与项目创建切换，把会话和文件区组合为应用 | 已合入，合并提交568d7fa8 |
 | 前端 [#1296](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1296) · 入口 | 【Feat】接入 AI4SS 正式页面入口 | 将正式/ai4ss占位页接到AI4SSApp，保留Toaster | 来源5984ef20，已由外部合入develop@015d760b；已部署 |
-| 前端 [#1297](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1297) · UI修订 | 首页、空间工作区与项目文件栏验收修订 | 对齐UI稿，修正输入区和连续画布、空间/项目切换与完整工作区及文档展开 | 来源0b17d03e已组合a1ace36e部署5000，本人确认前端暂时固定；未远端合并 |
+| 前端 [#1297](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1297) · UI修订 | 首页、空间工作区与项目文件栏验收修订 | 对齐UI稿，修正输入区和连续画布、空间/项目切换与完整工作区及文档展开，统一空间和会话身份 | 最新25ee757f身份修复已通过作者和独立定向验证；5000仍为旧来源0b17d03e的组合a1ace36e，UI暂定；等待远端合入授权 |
 
 后端后续主链为 B → E → D，B已接续实施，E/D仍只有通过审阅的设计。F1文件增强按本人要求后置，F2的工具文件引用与交付事实持久化仍依赖A/B/F1。
 

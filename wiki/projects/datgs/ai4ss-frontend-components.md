@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000的a1ace36e已获本人暂时接受；继续真实会话接线，前端架构按React技能审阅，保留Presenter继承与组件组合，处理旧v1协议差异
+description: 5000保留已接受UI；按React技能保留Presenter与组件组合，25ee757f统一空间和会话身份并通过独立复核，等待合入，FE4继续处理协议接线
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -62,7 +62,9 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 
 源码已核实：DARPA的工具展示代码已迁入 `src/agent-conversation/`。纯TypeScript的 `ToolPresenter` 是工具展示基类，`FilePresenter`、`SourcePresenter` 及具体工具Presenter沿用继承；注册表按工具选择Presenter与View，未知工具使用通用展示。React界面采用组件组合，Presenter负责摘要、详情、动作等展示数据，请求、流恢复和会话状态由既有控制层或Hook持有。新工具沿注册表接入，避免向消息组件堆叠工具分支；不为形式统一增加Provider、包装层或布尔模式。
 
-固定验收组合a1ace36e的独立架构审阅已收束，保留现有Presenter与单会话控制器边界；确认一处身份归属问题：`useAuthSession.ts:13` 外层按当前token是否变化更新generation，`agent-conversation/lib/auth.ts:44` 内层另按storage事件oldValue/newValue更新revision。另一标签快速写B再写回A、事件处理时当前token已回到A，外层不变而内层失效，`ConversationPanel:27` 会停在“选择研究对话”。该结论为源码链路确认，尚未实测。已交#1297原实施者复用现有 `useAuthIdentity` / `isAuthIdentityCurrent` 统一来源，保留generation/isCurrent消费者接口，并把pageshow检查并入共享观察逻辑；先补真实空间页与会话组件的事件顺序回归，再修复和独立增量复核。共享观察对同标签变化仍依赖250ms轮询，极快同标签A→B→A为已有覆盖边界，本轮不据此重写全站鉴权。
+固定验收组合a1ace36e的独立架构审阅已收束，保留现有Presenter与单会话控制器边界；确认一处身份归属问题：`useAuthSession.ts:13` 外层按当前token是否变化更新generation，`agent-conversation/lib/auth.ts:44` 内层另按storage事件oldValue/newValue更新revision。另一标签快速写B再写回A、事件处理时当前token已回到A，外层不变而内层失效，`ConversationPanel:27` 会停在“选择研究对话”。初步结论来自源码链路，随后实施者在真实空间页与ConversationPanel的组合测试中复现。
+
+#1297已推送身份修复 `25ee757f36cf92f086ffe01e7c18d2564f410893`：复用现有 `useAuthIdentity` / `isAuthIdentityCurrent` 统一来源，删除空间层独立身份ref/state、监听与轮询；generation/isCurrent接口保留，pageshow检查并入共享观察逻辑。原组合红测转绿，覆盖重新载入原对话、旧请求中止及迟到结果隔离；pageshow、共享订阅及最后卸载清理通过，AI4SS66项、会话125项及现有版本专项类型检查通过，各组不相加。manager已实读两处产品改动，独立四文件增量复核通过：4项空间/组合及20项会话身份响应/迟到结果用例通过，未发现新身份归属问题。测试使用模拟接口，未进行真实后端联调；隔离快照和测试配置已清理。UI外观未改，当前5000仍为a1ace36e，尚未部署该身份修复或远端合并。共享观察对同标签变化仍依赖250ms轮询，极快同标签A→B→A为已有覆盖边界，本轮未据此重写全站鉴权。
 
 FE4准备另已确认旧v1兼容缺口：旧status不含 `pending_inputs`，当前消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。FE4负责在协议入口按真实版本处理，保留旧线程版本和数据，新建任务显式v2。此处尚为待实施事项，当前5000仍是已接受的UI构建，后端联调未完成。
 
