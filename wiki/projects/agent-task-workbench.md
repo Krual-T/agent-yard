@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-29 整棵App快照已删除；后续集成全量仍有5项失败和1项跳过，Mini、侧聊、原公开入口及最终无App干净验收继续"
+description: "2026-10-29 迁移分支已禁用 Mini/Pets 并通过五组浏览器检查；继续主界面 React + TS 集成与最终无 App 干净验收，尚未部署"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-disable-mini-20261029
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: human:tang-shaokun
   - id: owner-standalone-renderer-goal-20261028
     resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
     author: human:tang-shaokun
@@ -110,7 +113,9 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-截至2026-10-29上午，Manager集成分支已删除整棵 `vendor/codex-app/`。最近一组完整绿色冻结为 `c3cea61b`：typecheck/build、实际自有App的27组检查及完整测试586/586、0跳过通过。后续 `8c2c12a9` 的typecheck/build和App27组通过，但完整741项为735通过、5失败、1跳过；失败涉及Mini协议夹具和四个输入消费者，跳过项是宿主未提供pet静态资源，均保持开放。原会话正在修订和接线输入富链接、同线程主/Mini消息编辑使用权、完整宿主持久状态、真实侧聊及条件产品路由；原公开脚本仍须在同一最终来源统一验收。独立审阅发现的真实交错沿原store/controller修订，不能用叶子通过关闭父页面。最终新检出安装、无App环境、实际npm start、完整功能和分发验收尚未执行；Goal保持active，仅交付本地提交和PR材料，没有推送、远端PR、Yard主分支合入或部署。[Leader实读的集成与审阅证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[Manager](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)
+2026-10-29，本人询问 Mini 是否与 Pets 有关，并明确表示“要不先禁用了吧 我不想要这个功能”。本轮先禁用与宠物入口联动的 Mini/Pets，停止该支线开发，保留既有草稿和状态；主界面迁移和独立临时侧聊继续。原 Mini 布局会话已停止且未新增改动。Manager 已以本地提交 `1d6d266e` 移除实际挂载、顶部 Mini 按钮、Pets 设置入口和主输入的 Mini 租约；类型检查及五组浏览器检查通过，覆盖会话切换保存/还原主稿、旧启用配置与真实宿主通知、1280/800/390 三种宽度、主输入唯一发送及原 Mini 草稿/指针/偏好保留。检查使用实际自有页面和宿主、隔离合成协议 peer；Root 已读取源码和结果。当前运行服务未更新，完整迁移尚未完成；旧 Goal 的“全量保留”文字不再要求启用 Mini。此前下方涉及 Mini 整页集成的记录只保留历史来源。[本人最新决定及执行](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+Manager 集成分支已删除整棵 `vendor/codex-app/`，继续收拢主界面、原连接绑定、队列编辑、注入恢复、临时侧聊和条件产品路由。此前上午的 `c3cea61b` 曾通过 typecheck/build、自有 App 27 组及完整测试586/586、0跳过；随后 `8c2c12a9` 的完整741项为735通过、5失败、1跳过。这些是历史冻结证据，后续已有新的修复和集成，不代表当前失败数量。原公开入口与完整测试仍须在同一个最终来源统一验收，叶子通过不关闭实际父页面。最终新检出安装、无 App 环境、实际 npm start、完整主界面功能和分发验收尚未闭合；Goal 保持 active，仅交付本地提交和 PR 材料，没有推送、远端 PR、Yard 主分支合入或部署。[Leader 实读的集成与审阅证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[Manager](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)
 
 快照删除来源为Leader独立 `react-ts-migration-standalone` 的 `dd7c38e0ee1f8781e556c3c995ef7ff5c05bf7b0`：20,209个跟踪文件、工作树约592 MiB，删除前无目录内本地改动或额外文件，可从Git历史恢复；直接父 `f9e6f69c` 已退休最后两个无产品消费者的快照oracle。该冻结的typecheck及npm test/pretest构建427/427、0失败/跳过通过，使用已有node_modules且未隐藏桌面安装；这是删除当时的历史证据。[Leader本地提交与验收](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
