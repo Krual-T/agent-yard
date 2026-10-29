@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 5000已更新a1ace36e并由本人确认暂时固定UI；接续B→E→D及FE4，B取消时序收尾、最终迁移链隔离验证与E实施准备并行推进
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 本人确认5000的a1ace36e暂时固定；B101ad6e1仍有checkpoint先于等待投影的取消P1待修；迁移隔离验证通过，E/D与FE4只读准备完成，按关键路径接续
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000已部署a1ace36e，常驻空间由0.5秒灰色画布扩张遮挡并反向露出；含两类示例文档和融合右栏，本人确认UI暂时固定，转向后端接入
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
