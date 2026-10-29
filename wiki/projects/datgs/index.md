@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - G2 已合入、公共 Prompt 归入 harness；F1 随目标前进再次冲突并保持草稿；15:08 已交新 manager 接管部署与清理
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 正式 ai4ss 已部署到前端5000、后端5006；四个前端PR已合入，入口补丁1296待审；清理11个闲置工作树，文件增强后置
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 本人已认可白色前端整体样式作为开发基准，交由新 manager 统筹前后端；对话常驻、右侧导航与知识素材、左侧悬停文件 Tab 与同容器预览已定，目录与视觉细节随开发调试
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
