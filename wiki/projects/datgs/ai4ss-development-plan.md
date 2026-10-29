@@ -213,6 +213,8 @@ FE1 此前发现 FE2 内部滚动布局与自然整页滚动冲突，现已由 F
 
 FE2 原冻结安装确认 TS4.4.4 无法解析既有 d3、tailwind-merge、parse5 及新增 Radix/micromark 声明。FE0 最终统一 TS5.7.3，保持 React18、Next13.2.4 和 Tailwind3，明确声明 jsdom，固定 sonner/swr/Radix Slot 等版本；间接 use-sync-external-store 从1.2.2变为1.7.0。作者固定 FE1/2/3 源码接最终依赖的专项类型检查通过，全仓仍有589项诊断、写作模块43项；Next 仍 ignoreBuildErrors=true，实际构建通过与类型检查分别记录。FE0 南网重定向单项失败已在 origin/develop 复现；真实账号、Portal 和完整应用浏览器验收待完成。组合树首次离线冻结安装因 sonner 缓存缺失停止，npm registry 直连 HTTP200 后改在线冻结安装，没有改锁文件或共享依赖目录。
 
+2026-10-29 09:03（Asia/Shanghai）按本人追问核查四个前端PR的冲突与旧客户端影响：云效#1291—1294均为UNDER_REVIEW/NO_CONFLICT，目标develop仍为77aec745，远端来源SHA与上述记录一致。FE1/FE2/FE3均新增独立目录及对应测试；共享改动集中于FE0，包括全仓TS与依赖锁、Tailwind扩展、全局样式引入、登录platform选择及共用requestJson的迟到401处理。AI4SS主题选择器限定于html[data-custom="ai4ss"]，既有Tailwind颜色映射未覆盖；旧aiforss配置及注册键保留。manager在正式组合a9d90597运行既有check-customer-parity.js，对照目标77aec745，20个旧客户的运行配置、默认路由、账号平台、权限及3种前缀/3种内存构建参数场景全部通过。该检查比较配置与参数，未执行20个客户的实际构建或完整浏览器业务流程；旧客户端完整业务回归仍待完成，FE0按本人决定继续待审。
+
 主控创建 C 的 PR #927 时，目标为 `develop@d229f33e`、来源 `9b88a1b1`，共 2 个提交/12 个文件，工作树干净；后续合入状态见本轮交接。
 
 Manager 随后按本人新要求建立临时分支 `user/tangshaokun/ai4ss-integration`，工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/ai4ss-integration`。最初从 `origin/develop@d229f33e` 以 `--no-ff` 合入 C，集成提交 `8541381ce4ac8803b41c286412d826563ce15492`；当时工作树干净并复用 C 的 85 项有效结果。
