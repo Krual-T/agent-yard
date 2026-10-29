@@ -7,8 +7,8 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 正式 ai4ss 已部署到前端5000、后端5006；四个前端PR已合入，入口补丁1296待审；清理11个闲置工作树，文件增强后置
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 本人已认可白色前端整体样式作为开发基准，交由新 manager 统筹前后端；对话常驻、右侧导航与知识素材、左侧悬停文件 Tab 与同容器预览已定，目录与视觉细节随开发调试
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B的A/C前置已解除并启动独立实施，UI按10月29日新稿并行修订；E待B、D待B/E，F1/F2后置；5000/5006保持在线
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 10月29日按本人新UI稿校准首页；顶部红色我的空间切换、空间工作区向上收起、移除当前空间下拉与文件栏抓手及展开按钮，研究线索允许示例数据
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
