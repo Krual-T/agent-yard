@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 首版UI修订已部署5000；本人进一步明确空间工作区包含Dashboard、两类工作区文档均向右推开预览，项目切换与返回入口及连续上收动画待本轮修订
+description: 5000已更新固定输入区、项目切换返回和连续画布；完整空间工作区包含Dashboard、两类文档均向右推开预览与整层上收正在继续修订
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -46,9 +46,9 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 
 [UI独立实施](conversation://codex/01a186ae-6511-7d01-b392-a48ecdfeffcd)已在开发机 `worktrees/datgs-frontend/ai4ss-ui-polish`、分支 `user/tangshaokun/ai4ss-ui-polish` 交付[PR#1297](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1297)，固定来源f7e33186，目标develop@568d7fa8。空间选择、首页卡片与输入区、上收动画和文件栏两处删除均已实现；矩形上传区和知识库文档列表保留待接入状态。研究线索显示“示例数据”，空间与项目继续读后端。
 
-本人随后要求先更新5000查看。manager将UI来源与独立入口#1296组合为8a7cfbd2，经专项TS与正式 `ai4ss` 构建后部署[5000](http://182.92.185.42:5000/ai4ss)，后端5006保持原版本。75项作者测试通过，桌面/手机浏览器验证使用模拟接口和对话面板替身；manager已检查截图与部署资源。[独立UI审阅](conversation://codex/01a186d5-a4d1-78e3-bacf-0c8d695feb37)继续，尚未完成完整业务联调。构建、部署来源与回退位置见[开发Checklist](ai4ss-development-plan.md#当前ui部署2026-10-29-1657)。
+本人随后要求先更新5000查看。首版8a7cfbd2部署后，固定01eb14fc又修订输入区高度/滚动、项目切换返回、目录去内框与连续画布，manager组合5478f5ee，经专项TS与正式 `ai4ss` 构建后更新[5000](http://182.92.185.42:5000/ai4ss)，后端5006保持原版本。入口#1296已由外部合入develop@015d760b。作者该批14项组合测试通过，桌面/手机浏览器验证使用模拟接口和对话面板替身；manager已检查截图与部署资源。[独立UI审阅](conversation://codex/01a186d5-a4d1-78e3-bacf-0c8d695feb37)继续，尚未完成完整业务联调。构建、部署来源与回退位置见[开发Checklist](ai4ss-development-plan.md#当前ui部署2026-10-29-1743)。
 
-上述后续反馈正在同一作者和PR修订，尚未更新5000。本人实际点击认为当前上收不明显、不柔顺；manager已暂停只针对左侧导航的动画修法，改按包含Dashboard的完整空间工作区调整。过渡保留退出工作面的几何，向上平移收起后接续项目画布，去掉scaleY压扁文字；减少动态效果时直接切换。空间资料当前仍待接入真实知识库文档，复用既有接口，不伪造文件或引入后置F1增强。
+完整工作区与文档预览这批仍在同一作者和PR修订，尚未更新5000。本人实际点击认为当前上收不明显、不柔顺；manager按包含Dashboard的完整空间工作区调整。过渡保留退出工作面的几何，向上平移收起后接续项目画布，去掉scaleY压扁文字；减少动态效果时直接切换。空间资料复用resource_scope.kb_ids和既有ALGORAG接口，真实知识库列表及可支持格式原件预览正在接入；已看到隔离浏览器模拟文档的导航/预览/Dashboard并列画面，尚待连续过渡和固定来源验收。独立审阅发现的跨空间新建项目草稿残留也在该批修复；未引入后置F1增强。
 
 ## 10月28日布局形成过程
 
