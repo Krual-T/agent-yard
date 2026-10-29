@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - UI暂定并要求前端架构遵循React技能；B2142b5dc修复投影前取消，独立复核与无checkpointer回归待收束；迁移执行准备完成，E/D和FE4按依赖接续
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - UI暂定，React架构审阅发现跨标签身份代次不一致已交修；B2142b5dc仍有四项恢复与停止边界待修，迁移执行准备完成，E/D和FE4按依赖接续
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000的a1ace36e已获本人暂时接受；继续真实会话接线，前端架构按React技能审阅，保留Presenter继承与组件组合，处理旧v1协议差异
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
