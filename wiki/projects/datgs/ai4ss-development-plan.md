@@ -73,6 +73,30 @@ FE0 [PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-fr
 | 首批完成前 | 第 10 项产品页面接入；选定 PR 的真实流程验收 | 等依赖功能可用 |
 | 后续 | 专属任务界面、撰写、更多跨对话动作、完整 Docker 编排 | 后置；其余扩展另定范围 |
 
+## 待审 PR、命名与合入顺序（2026-10-29 13:41）
+
+本轮 AI4SS 有 7 个待审 PR，均指向各自仓库的 `develop`。本次读取云效，7 个均为 `UNDER_REVIEW` / `NO_CONFLICT`，审阅门禁尚未全部满足；远端来源提交与下方任务表记录一致。C [#927](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/927)、G1 [#928](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/928) 已为 `MERGED`。
+
+命名依据为开发机仓库的 `.agents/skills/fayu-team/generate-pr/SKILL.md`：中文标题以 `【Feat】`、`【Opt】`、`【BugFix】`、`【Refactor】` 或 `【Chore】` 开头。本轮 #931、#933、#1294 需改标题，其他 4 个标题已符合前缀和中文说明规则。下表为建议名称，本次未修改云效标题、来源分支或执行合并。
+
+| 仓库 / PR | 规范标题（需改处为建议） | 做什么 | 合入位置与前置 |
+| --- | --- | --- | --- |
+| 后端 [#931](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/931) · A | 【BugFix】修复工具身份解析与公开投影恢复 | 区分不同 Agent 实际授权的工具，修复历史展示回填及恢复时的身份解析和并发保护 | 后端优先；进入 develop 后启动 B 实施 |
+| 后端 [#932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932) · G2 | 【Feat】接入 AI4SS 同步研究与子任务协作 Prompt | 启用 AI4SS 调研和协作 Skill，装配主助手与研究、写作、复核角色的指引 | C/G1 已满足，功能可独立合入；建议接在 #931 后，真实模型质量待验证 |
+| 后端 [#933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933) · F1 | 【Feat】支持工作区本地文件预览、下载与文档转换 | 无 OSS 时读取和交付文件，打包含图 Markdown，导出 Word/PDF 及生成 Office 预览 | 继续候选，收束现有验收边界后再决定合入；按 Linux 后端验收 |
+| 前端 [#1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1291) · FE0 | 【Feat】建立 AI4SS 前端客户基础与独立构建 | 客户配置、主题、依赖及构建入口，保持 TS4.4.4；当前正式入口为占位页 | 前端第 1 个，按本人原决定仍保持待审 |
+| 前端 [#1294](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1294) · FE2 | 【Feat】迁入通用 Agent 会话与自然页面滚动 | 复用 DARPA 会话面板、流式消息、历史导航、身份隔离和文件 Reader | 前端第 2 个，依赖 FE0；现标题误用 `【Feature】` |
+| 前端 [#1292](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1292) · FE3 | 【Feat】建立 AI4SS 项目文件工作区 | 文件目录、标签切换、预览下载及对话链接定位 | 前端第 3 个，复用 FE2 的 Reader 和文件接口 |
+| 前端 [#1293](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1293) · FE1 | 【Feat】建立 AI4SS 研究空间与项目页面 | 白色首页、空间与项目创建切换，把会话和文件区组合为应用 | 前端第 4 个，依赖 FE0/FE2/FE3 |
+
+后端推荐先 #931 → #932；F1 单独收束候选验收。G2 无须等待 A 才能装配，上述先后反映优先解除 B 的实施阻塞。运行代码的后续主链仍为 A → B → E → D，B/E/D 当前只有通过审阅的设计，尚无运行实现 PR。F2 的工具文件引用与交付事实持久化还依赖 A/B/F1。
+
+前端顺序为 #1291 → #1294 → #1292 → #1293，随后补正式 `/ai4ss` 页面接入 `AI4SSApp` 的独立交付。已实读 FE0 来源页面仍为占位，以及 FE1 应用对 FE2 会话和 FE3 工作区的导入。两个仓库可分别推进，真实前后端验收随对应后端能力完成。
+
+本次 fetch 后，后端目标仍为 `e2dc996c2913b94f9058d2868edd024a9414685c`；前端目标已由 `77aec745` 推进到 `c8a055639e3f8fbc72881f5e2131a83e406387d9`，新增 5 个提交，来自已合并 #1295 的南网用户行为与会话日志界面。20 个文件变更，包清单、两份锁、Next/全局 TS/Tailwind 配置未变；四个前端来源均落后 5 个提交。此前 TS4.4.4 固定组合与正式构建结果仍对应旧目标基线，合入前应按顺序同步最新 develop 并验证受影响部分，本次未重跑构建。
+
+同次云效盘点另有 4 个未合并 PR，属于其他或历史任务，尚未纳入本轮合入链：后端 #930 专报审验 V2 意图澄清、#906 南网模型流与子智能体超时（目标 `nanwang/develop-pgsql`）、#825 旧 AI4SS Wiki、#739 旧 AI4SS 前序成果与跳步骤。它们需要各自的范围、重叠及验收核对，本次未改名或排序。全仓未合并共 11 个，不将这 4 个混入本轮 7 个交付。
+
 ## 10 月 28 日：先确定范围与前端约定
 
 ### 独立全栈 manager 接手（2026-10-28 晚间）
