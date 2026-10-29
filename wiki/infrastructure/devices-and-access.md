@@ -6,11 +6,14 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-28T13:09:23+08:00
+  at: 2026-10-29T08:37:01+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: pad6-linux-key-login-verification
+    resource: command://ssh/pad6/2026-10-29-linux-key-login
+    author: agent:jarvis
   - id: official-browser-migration-request
     resource: conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a
     author: human:tang-shaokun
@@ -171,6 +174,7 @@ sources:
 | 当前 LifeKernel 主机 | `Shaokun` | Linux | `100.92.227.64` | 本地系统主机名为 `Shaokun.Tang-ThinkPad`，硬件为 Lenovo ThinkPad T14 Gen 1；LifeKernel 当前运行于此主机。 |
 | Fayu 开发服务器上的 Tailscale relay | `ts-relay-krual-bj` | Linux 容器 | `100.99.136.0` | 运行在可通过 SSH 别名 `fayu-dev-tsk` 访问的 Fayu 开发服务器上；它是该宿主机里的 `tailscale-relay-krual` 容器，不是另一台设备。 |
 | 汤少坤的 Windows 设备 | `Krual-XiaoXinPro-14-AHP9` | Windows | `100.72.215.86` | 汤少坤确认这是自己的设备；具体型号与用途尚未说明。 |
+| Pad6 的 Termux 环境 | `pad6-clash` | Android / Termux | `100.115.42.124` | 2026-10-29 从 Windows 的 `pad6` 配置恢复访问入口，并从 LifeKernel 主机验证 SSH 登录。 |
 | 汤少坤的手机 | `iphone183` | iOS | `100.91.111.72` | 汤少坤明确确认这是自己的手机。 |
 
 以上节点清单由汤少坤确认应纳入 LifeKernel；`ts-relay-krual-bj` 与 `fayu-dev-tsk` 的同机映射、个人 Windows 设备和 `iphone183` 的归属来自汤少坤本人说明。[来源](conversation://lifekernel/2026-08-13-device-inventory) 远端运行态核对进一步确认：`fayu-dev-tsk` 指向的宿主机正在运行名为 `tailscale-relay-krual` 的 `tailscale/tailscale:v1.98.10` 容器，其 Tailscale 主机名和 IP 分别是 `ts-relay-krual-bj` 与 `100.99.136.0`。[来源](command://ssh/fayu-dev-tsk/2026-08-13)
@@ -181,6 +185,7 @@ sources:
 | --- | --- | --- | --- | --- |
 | 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。 |
 | 汤少坤的 Windows 设备 | `Krual-XiaoXinPro-14-AHP9` | Windows | `XiaoXin`、`Krual-XiaoXinPro-14-AHP9` → `Krual@100.72.215.86` | 2026-10-26 已通过独立密钥连接并核对主机与用户，保留 `IdentitiesOnly yes` 和严格主机密钥校验。校园网 exe 的源码、计划任务与改进状态见 [Windows 校园网记录](windows-hhu-autologin.md)。[配置来源](command://ssh-config/2026-10-23-XiaoXin) [连接核验](command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review) |
+| Pad6 的 Termux 环境 | `localhost` | Android / Termux | `pad6` → `u0_a340@100.115.42.124:8022` | 2026-10-29 将 Windows 已有别名同步到 LifeKernel 主机，使用独立身份文件 `~/.ssh/id_ed25519_pad6`；主机公钥沿用 Windows 固定记录，启用严格校验。已通过 `BatchMode=yes` 验证 Linux 登录成功；Windows 原有授权保留。[核验](command://ssh/pad6/2026-10-29-linux-key-login) |
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
