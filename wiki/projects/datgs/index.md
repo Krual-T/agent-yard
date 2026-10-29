@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 5000已部署完整空间工作区并完成UI独立复核；B935持久停止与暂停修复8d89772c复审中，旧等待会话升级兼容另补，共享库部署仍阻塞
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 5000已部署完整空间工作区并完成UI独立复核；B935旧会话升级实验通过、等待兼容ffeae1d7复审中，关停数据库短暂故障修复中，共享库部署仍阻塞
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000已部署完整空间工作区含Dashboard、整层上收和两类文档预览；下载解析及折叠目录焦点修复de287aae独立复核完成，真实账号验收继续
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
