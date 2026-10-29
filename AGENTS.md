@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — C、G1 已合入，A/G2 PR待审；B/E/D设计全部通过，F1候选PR待范围确认；正式前端预览已更新，FE0保持待审
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-29 独立分支删除完整App快照后构建及427项测试通过；真实终端四组合通过，最终功能整合与干净验收继续
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-29 整棵App快照已删除；后续集成全量仍有5项失败和1项跳过，Mini、侧聊、原公开入口及最终无App干净验收继续
 - [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 当前需求收敛12项跨端对话工具，分支已实现未上线；Yard与SSH共用daemon，Linux App本地入口仍有独立后台，需统一运行入口和常驻工具挂载
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->

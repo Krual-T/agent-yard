@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-29 独立分支删除完整App快照后构建及427项测试通过；真实终端四组合通过，最终功能整合与干净验收继续"
+description: "2026-10-29 整棵App快照已删除；后续集成全量仍有5项失败和1项跳过，Mini、侧聊、原公开入口及最终无App干净验收继续"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -110,7 +110,9 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-2026-10-29，Leader在独立 `react-ts-migration-standalone` 分支提交 `dd7c38e0ee1f8781e556c3c995ef7ff5c05bf7b0`，删除整个 `vendor/codex-app/` 的20,209个跟踪文件，工作树约592 MiB；删除前无该目录内的本地改动或额外文件，可从Git历史恢复。直接父 `f9e6f69c` 已退休最后两项无产品消费者的快照oracle；删除后的dd7来源类型检查、实际npm test/pretest构建427/427通过，0失败、0跳过、退出0，工作树干净且临时配置清理成功。这一组使用已有node_modules，桌面安装没有隐藏；最终新检出安装、无App环境、实际npm start、完整页面及分发验收尚未运行。Manager仍在整合共享源和叶子，Goal保持active，没有推送、远端PR、Yard主分支合入或部署。[Leader本地提交与验收](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+截至2026-10-29上午，Manager集成分支已删除整棵 `vendor/codex-app/`。最近一组完整绿色冻结为 `c3cea61b`：typecheck/build、实际自有App的27组检查及完整测试586/586、0跳过通过。后续 `8c2c12a9` 的typecheck/build和App27组通过，但完整741项为735通过、5失败、1跳过；失败涉及Mini协议夹具和四个输入消费者，跳过项是宿主未提供pet静态资源，均保持开放。原会话正在修订和接线输入富链接、同线程主/Mini消息编辑使用权、完整宿主持久状态、真实侧聊及条件产品路由；原公开脚本仍须在同一最终来源统一验收。独立审阅发现的真实交错沿原store/controller修订，不能用叶子通过关闭父页面。最终新检出安装、无App环境、实际npm start、完整功能和分发验收尚未执行；Goal保持active，仅交付本地提交和PR材料，没有推送、远端PR、Yard主分支合入或部署。[Leader实读的集成与审阅证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)、[Manager](conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1)
+
+快照删除来源为Leader独立 `react-ts-migration-standalone` 的 `dd7c38e0ee1f8781e556c3c995ef7ff5c05bf7b0`：20,209个跟踪文件、工作树约592 MiB，删除前无目录内本地改动或额外文件，可从Git历史恢复；直接父 `f9e6f69c` 已退休最后两个无产品消费者的快照oracle。该冻结的typecheck及npm test/pretest构建427/427、0失败/跳过通过，使用已有node_modules且未隐藏桌面安装；这是删除当时的历史证据。[Leader本地提交与验收](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 同一父冻结的真实TerminalHost经CLI0.164.0与0.163.0-alpha.10.2各本地/一次性真实回环SSH，四组合各七组通过：工作目录与Unicode、同一shell复用、内核PTY尺寸、Ctrl+C、shell及后台任务关闭、显式重开与退出码、原CLI断开后无输入重放及子进程清理。验证使用原stdio适配器、同一物理机及全新配置，无真实模型推理；页面终端显示/隐藏、快捷键及整页SSH消费仍开放。另已关闭无App验收的环境阻塞：bwrap隐藏桌面安装时Chrome网络被本机AppArmor叠加策略拒绝，改用临时只读Chrome别名及命名空间内包装入口后，两个独立新profile均实际HTTP200且DOM精确匹配，临时目录清理成功；系统安全配置和个人浏览器配置未改。这只是环境控制，最终Yard无vendor验收继续。[Leader终端与环境证据](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
