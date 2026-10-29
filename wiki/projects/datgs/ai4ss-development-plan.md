@@ -90,7 +90,7 @@ F1 [PR #933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-back
 
 | 时机 | 要做什么 | 当前状态 |
 | --- | --- | --- |
-| 现在 | 本人验收正式AI4SS前端UI，按反馈继续修订 | 5000为4cbc9894；入口#1296已合入，UI#1297固定de287aae独立增量复核完成；11个闲置树已回收 |
+| 现在 | 本人验收正式AI4SS前端UI，按反馈继续修订 | 5000为4cbc9894；入口#1296已合入，UI#1297固定de287aae独立增量复核完成；12个闲置树已回收 |
 | 接续实施 | B双版本投影 → E历史与恢复 → D运行中输入、队列、停止继续 | 三份设计已通过，B前置已满足并启动，E/D等待对应运行能力进入develop |
 | 对应后端可用时 | 创建研究任务、接入真实会话并逐项联调 | 前端FE4未完成，真实账号和完整业务流程未验收 |
 | 后置 | F1/F2文件增强、专属任务界面、撰写、更多跨对话动作、完整Docker编排 | F1继续WIP；AI4SS当前不携带Skill或子智能体 |
@@ -171,7 +171,7 @@ B已推送并交付[PR#935](https://codeup.aliyun.com/650e8d2192108620057189c1/d
 - 前端已交付树：`agent-conversation`、`ai4ss-foundation`、`ai4ss-project-workspace`、`ai4ss-pages`。
 - 旧组合树：后端 `ai4ss-integration`、前端 `ai4ss-integration` 和 `ai4ss-ts44-validation`。
 
-需保留的忽略文件、预览脚本/日志和G1只读测试缓存清理残留已移入 `/home/tsk/projects/datgs/.dev/worktree-archive/cleanup-20261029-NVl4J5`。后端B/E/D设计树、F1 WIP、其他未交付或含未知数据的树保持原样；前端 `agent-conversation-page-flow` 有独立未交付成果与运行占用，保留。新 `ai4ss-ui-entry` 树保留供#1296后续修订。
+需保留的忽略文件、预览脚本/日志和G1只读测试缓存清理残留已移入 `/home/tsk/projects/datgs/.dev/worktree-archive/cleanup-20261029-NVl4J5`。后端B/E/D设计树、F1 WIP、其他未交付或含未知数据的树保持原样；前端 `agent-conversation-page-flow` 有独立未交付成果与运行占用，保留。#1296合入后，19:41另核实 `ai4ss-ui-entry@5984ef20` 已进入develop、没有未提交或忽略内容、进程cwd或容器挂载，正常git worktree remove回收162MB；原分支与提交保留，可恢复。本任务共回收12个树，当前UI作者及验收树仍需使用而保留。
 
 ## 上一manager交接快照（2026-10-29 15:08，历史）
 
