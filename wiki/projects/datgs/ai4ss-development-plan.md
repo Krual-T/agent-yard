@@ -18,6 +18,8 @@ sources:
     title: UI固定提交f7e33186独立审阅，按本人要求先部署已构建组合供验收
   - resource: conversation://codex/01a186cc-6e03-7272-a3d5-b57fb6cf3344
     title: B公开协议阶段5176d401独立审阅，运行归属和上下文用量仍由作者接续
+  - resource: conversation://codex/01a186e6-36ec-7361-890b-c3f150f584b8
+    title: B运行归属a784e1d3独立审阅发现三处问题，用量迁移1a322d87继续增量审阅
   - resource: conversation://codex/01a1867c-b424-7e83-9e42-6d83a63b059c
     title: 正式AI4SS入口独立实施，提交5984ef20并交付前端PR1296
   - resource: conversation://codex/01a18684-00d9-7ea1-acdc-cc10f10104f6
@@ -103,10 +105,14 @@ F1 [PR #933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-back
 | E：历史、快照、断线恢复 | A已满足，等待B运行代码合入 | 保留 `session-history-recovery` 树和已通过设计97a4bb9a，B进入develop后接续 |
 | D：输入队列、引导、停止与继续 | C/A已满足，等待B/E运行代码合入 | 保留 `agent-input-control` 树和已通过设计9afacc8d，按依赖接续 |
 | 前端首页与空间工作区修订 | FE0/FE2/FE3/FE1均已合入 | [UI执行者](conversation://codex/01a186ae-6511-7d01-b392-a48ecdfeffcd)交付#1297，固定f7e33186；已与入口组合部署5000，[独立审阅](conversation://codex/01a186d5-a4d1-78e3-bacf-0c8d695feb37)继续 |
-| FE4：真实研究发起与会话联合验收 | 空间/项目基础接口已在；v2创建依赖B，统一历史事件与运行控制依赖E/D | 随各自后端合同逐项接入；文件增强不列为基础研究流程的前置 |
+| FE4：真实研究发起与会话联合验收 | 空间/项目基础接口已在；v2创建依赖B，会话级events依赖E，首次加载所需agents和正常发送messages均依赖D | 完整接通随B→E→D交付；FE2#1294已迁入DARPA控制与渲染，FE4完成应用接线与联合验收，F1不列为基础研究流程前置 |
 | F1/F2：文件引用、无OSS增强预览下载与转换 | F1仍WIP有冲突，F2依赖A/B/F1 | 按本人要求后置，本轮不修冲突或合入 |
 
 两个新执行者均须核实实际 `gpt-6.1-terra / max`，各自独占任务文件，保留并适配其他开发者的改动；测试与依赖在任务树隔离。5000/5006供本人继续验收，执行者不得操作在线主检出、服务、共享数据库或迁移标记。独立PR、独立审阅、远端合并和部署分别记录，manager保留集成与验证职责。
+
+本人继续验收5000后，新增输入框固定高度/内部滚动、统一项目画布、项目切换与返回Dashboard入口，并纠正空间工作区应包含Dashboard。当前只上收左栏的动画不符合体验；同一UI作者已暂停该修法，按[最新包含关系](ai4ss-frontend-components.md#当前组件包含关系)调整完整工作面的上收和两类文档向右推开。该批修订尚未部署，在线仍为8a7cfbd2。manager核对实际OpenAPI与前端调用：当前5006缺少会话级events、agents、messages、cancel；前端refreshSession会读取agents，正常发送使用messages，因此完整基础会话也等待D，不能将其仅视作运行控制增强。
+
+B阶段来源已固定：公开协议5176d401、运行归属a784e1d3、用量与迁移 `1a322d8703ce0c7899baf274175ee85bea034052`。后者在隔离PG验证20261019_0001→20261029_0001、空库→head及schema check通过，未操作共享数据库。运行归属独立审阅已复现一处P1（quiesce在旧执行仍运行时确认静止并清取消信号）和两处P2（旧可空run_id的历史重发受阻、已完成回合取消被错误受理），同一作者正在修复；用量增量交同一审阅者继续核对。B尚未完整交付PR或部署，E/D的准入状态不变。
 
 ## PR 用途、命名与合入顺序（2026-10-29）
 
