@@ -215,6 +215,8 @@ FE2 原冻结安装确认 TS4.4.4 无法解析既有 d3、tailwind-merge、parse
 
 2026-10-29 09:03（Asia/Shanghai）按本人追问核查四个前端PR的冲突与旧客户端影响：云效#1291—1294均为UNDER_REVIEW/NO_CONFLICT，目标develop仍为77aec745，远端来源SHA与上述记录一致。FE1/FE2/FE3均新增独立目录及对应测试；共享改动集中于FE0，包括全仓TS与依赖锁、Tailwind扩展、全局样式引入、登录platform选择及共用requestJson的迟到401处理。AI4SS主题选择器限定于html[data-custom="ai4ss"]，既有Tailwind颜色映射未覆盖；旧aiforss配置及注册键保留。manager在正式组合a9d90597运行既有check-customer-parity.js，对照目标77aec745，20个旧客户的运行配置、默认路由、账号平台、权限及3种前缀/3种内存构建参数场景全部通过。该检查比较配置与参数，未执行20个客户的实际构建或完整浏览器业务流程；旧客户端完整业务回归仍待完成，FE0按本人决定继续待审。
 
+2026-10-29 09:29（Asia/Shanghai）本人追问能否改用兼容的类型声明、担心破坏式更新。manager修正此前对全仓TS升级过于确定的建议：兼容声明及较小版本升级应纳入方案比较。仅在远端组合树a9d90597做内存解析对照，未安装依赖、修改源码或锁文件、生成构建文件。TS4.4.4解析当前@types/d3-dispatch 3.0.7有10项语法诊断，改读3.0.3发布声明后为0；npm官方ts4.4标签也指向3.0.3。目标develop锁内原已是3.0.7。当前AI4SS导入闭包在TS4.4.4下还有Radix、React Query、micromark、parse5、tailwind-merge声明和5个会话模块源码文件的语法诊断；TS4.9.5对同一未改依赖树的语法诊断仅余d3声明。上述为语法解析实验，兼容组合的完整类型检查、构建及旧客户端业务回归尚待完成。自有源码可采用旧版支持的等价类型语法；第三方声明优先比较兼容发布版本，自带声明的库还需核对运行版本和API。全仓TS5.7.3仍是已验证AI4SS构建的候选，尚未裁定其与更小调整方案的取舍；FE0继续待审未合并。
+
 主控创建 C 的 PR #927 时，目标为 `develop@d229f33e`、来源 `9b88a1b1`，共 2 个提交/12 个文件，工作树干净；后续合入状态见本轮交接。
 
 Manager 随后按本人新要求建立临时分支 `user/tangshaokun/ai4ss-integration`，工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/ai4ss-integration`。最初从 `origin/develop@d229f33e` 以 `--no-ff` 合入 C，集成提交 `8541381ce4ac8803b41c286412d826563ce15492`；当时工作树干净并复用 C 的 85 项有效结果。
