@@ -1,11 +1,17 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-29 迁移分支已禁用 Mini/Pets 并通过五组浏览器检查；继续主界面 React + TS 集成与最终无 App 干净验收，尚未部署"
+description: "2026-10-29 同环境对照确认迁移版正常 UI 有偏差，正在按原版还原；Mini/Pets 已禁用，整体验收未完成、尚未部署"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-ui-parity-question-20261029
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: human:tang-shaokun
+  - id: leader-ui-parity-controlled-comparison-20261029
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: agent:jarvis
   - id: owner-disable-mini-20261029
     resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
     author: human:tang-shaokun
@@ -112,6 +118,8 @@ sources:
 当前主线是复刻 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-26，原版编译界面跑通后，本人明确逐模块转换为 React + TypeScript。2026-10-27 正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
+
+2026-10-29 下午，本人追问“UI还是和之前一模一样对吧 没有改变别的什么吧”。保留原 UI 与操作体验是既有迁移目标，用户没有授权界面改版。Leader 先前将变化概括为异常恢复提示，随后亲看截图确认侧栏、输入区、顶部、首页和消息正文也有正常布局变化，已明确纠正并撤回原3–5小时估时。15:23完成原版 `bf1ac091` 与候选 `a766cca6` 的同环境对照：同Chrome、1280×900、en-US/light、相同合成项目与已有回复，首页和对话共四场景正常加载、无页面异常；确认原340px侧栏被改为260px，原紧凑输入卡变为常驻多行表单，另有标题、搜索、Goal区块及文案差异。原 Manager（6.1 Sol/max）已沿原独立会话组织侧栏与输入区恢复，Leader负责原图对照；保留已完成状态、协议及持久恢复逻辑，恢复原版正常 UI 后再冻结整体验收。Mini/Pets继续禁用，正式服务没有部署本轮改动。对照使用合成socket和账号数据，未将其记作实际CLI或全量验收；内部材料为协调目录 `standalone-leader-ui-parity-controlled-report.md` 及 `standalone-leader-ui-parity-pnEVyL/result.json`。[本人追问、Leader纠正与实证](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
 2026-10-29，本人询问 Mini 是否与 Pets 有关，并明确表示“要不先禁用了吧 我不想要这个功能”。本轮先禁用与宠物入口联动的 Mini/Pets，停止该支线开发，保留既有草稿和状态；主界面迁移和独立临时侧聊继续。原 Mini 布局会话已停止且未新增改动。Manager 已以本地提交 `1d6d266e` 移除实际挂载、顶部 Mini 按钮、Pets 设置入口和主输入的 Mini 租约；类型检查及五组浏览器检查通过，覆盖会话切换保存/还原主稿、旧启用配置与真实宿主通知、1280/800/390 三种宽度、主输入唯一发送及原 Mini 草稿/指针/偏好保留。检查使用实际自有页面和宿主、隔离合成协议 peer；Root 已读取源码和结果。当前运行服务未更新，完整迁移尚未完成；旧 Goal 的“全量保留”文字不再要求启用 Mini。此前下方涉及 Mini 整页集成的记录只保留历史来源。[本人最新决定及执行](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 

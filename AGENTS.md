@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-29 迁移分支已禁用 Mini/Pets 并通过五组浏览器检查；继续主界面 React + TS 集成与最终无 App 干净验收，尚未部署
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-29 同环境对照确认迁移版正常 UI 有偏差，正在按原版还原；Mini/Pets 已禁用，整体验收未完成、尚未部署
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — G2 已合入、公共 Prompt 归入 harness；F1 随目标前进再次冲突并保持草稿；15:08 已交新 manager 接管部署与清理
 - [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 十二项同名常驻工具已合并部署，指定AI4SS旧会话恢复；新会话、Yard跨端及三客户端验证通过，Windows真实GUI仍待验收
