@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — UI暂定并要求前端架构遵循React技能；B2142b5dc修复投影前取消，独立复核与无checkpointer回归待收束；迁移执行准备完成，E/D和FE4按依赖接续
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — UI暂定，React架构审阅发现跨标签身份代次不一致已交修；B2142b5dc仍有四项恢复与停止边界待修，迁移执行准备完成，E/D和FE4按依赖接续
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000的a1ace36e已获本人暂时接受；继续真实会话接线，前端架构按React技能审阅，保留Presenter继承与组件组合，处理旧v1协议差异
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-29 同环境对照确认迁移版正常 UI 有偏差，正在按原版还原；Mini/Pets 已禁用，整体验收未完成、尚未部署
 - [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由

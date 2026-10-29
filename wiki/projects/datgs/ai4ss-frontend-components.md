@@ -62,7 +62,9 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 
 源码已核实：DARPA的工具展示代码已迁入 `src/agent-conversation/`。纯TypeScript的 `ToolPresenter` 是工具展示基类，`FilePresenter`、`SourcePresenter` 及具体工具Presenter沿用继承；注册表按工具选择Presenter与View，未知工具使用通用展示。React界面采用组件组合，Presenter负责摘要、详情、动作等展示数据，请求、流恢复和会话状态由既有控制层或Hook持有。新工具沿注册表接入，避免向消息组件堆叠工具分支；不为形式统一增加Provider、包装层或布尔模式。
 
-独立架构审阅正在固定验收组合a1ace36e上核对组件边界、状态归属、异步请求与订阅清理和实际渲染影响，结论按具体可触发问题给出。FE4准备另已确认旧v1兼容缺口：旧status不含 `pending_inputs`，当前消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。FE4负责在协议入口按真实版本处理，保留旧线程版本和数据，新建任务显式v2。此处尚为待实施事项，当前5000仍是已接受的UI构建，后端联调未完成。
+固定验收组合a1ace36e的独立架构审阅已收束，保留现有Presenter与单会话控制器边界；确认一处身份归属问题：`useAuthSession.ts:13` 外层按当前token是否变化更新generation，`agent-conversation/lib/auth.ts:44` 内层另按storage事件oldValue/newValue更新revision。另一标签快速写B再写回A、事件处理时当前token已回到A，外层不变而内层失效，`ConversationPanel:27` 会停在“选择研究对话”。该结论为源码链路确认，尚未实测。已交#1297原实施者复用现有 `useAuthIdentity` / `isAuthIdentityCurrent` 统一来源，保留generation/isCurrent消费者接口，并把pageshow检查并入共享观察逻辑；先补真实空间页与会话组件的事件顺序回归，再修复和独立增量复核。共享观察对同标签变化仍依赖250ms轮询，极快同标签A→B→A为已有覆盖边界，本轮不据此重写全站鉴权。
+
+FE4准备另已确认旧v1兼容缺口：旧status不含 `pending_inputs`，当前消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。FE4负责在协议入口按真实版本处理，保留旧线程版本和数据，新建任务显式v2。此处尚为待实施事项，当前5000仍是已接受的UI构建，后端联调未完成。
 
 ## 10月28日布局形成过程
 
