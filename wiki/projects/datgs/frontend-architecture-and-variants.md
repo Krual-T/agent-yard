@@ -174,6 +174,8 @@ DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `conten
 
 同日核对 Prompt 目录：DARPA `2c2317f8` 将 `working_with_user.md` 放在 `app/modules/agent/harness/prompts/shared/zh/`，由 `harness/prompts/__init__.py` 的 `WORKING_WITH_USER_PROMPT` 常量供角色显式引用。DATGS AI4SS 原主助手定义使用 `Path(__file__).parents[3] / "prompts/{runtime_language}/working_with_user.md"`，实际指向 `applications/ai4ss/prompts/zh/working_with_user.md`，路径可正确读取。本人进一步指出问题是目录归属，通用 Prompt 应放 harness。当前按此修订：公共沟通、输出等规则归入 harness 并显式引用；AI4SS 项目共享、实际文件路径、澄清和交付等业务规则留在应用内。不改其他应用的角色模板或引用，也不自动给全部应用注入新增规则。
 
+该范围已在 G2 `b09bb383` 实施并推送，#932 随后已合入 develop@d4578879：公共文件为 `harness/prompts/shared/zh/working_with_user.md`、`output_format.md`，经 `harness/prompts/__init__.py` 常量引用；业务规则直接合入两个主提示，应用内同名副本和上述 `parents[3]` 引用已移除。两类入口的 Skill、子智能体为空，没有创建/派发工具；AI4SS 八类学术任务不再传专家 ID，保留任务要求。Chat 产品目录与全局 bootstrap 相对目标净差异为零。具体来源、验证、量化表能力边界及新 manager 接续现场见[开发清单](ai4ss-development-plan.md)。
+
 **此前方案（2026-10-28，Skill/子智能体启用部分已由上述决定替代）：** 本人要求迁入 DARPA 的共享规则 Prompt，以及调研、智能体协同等通用 Skill，并认为当前 AI4SS Prompt 有问题。原方案按 DARPA `2c2317f8` 的公共用户沟通、输出格式、Skill 使用和子智能体使用规则组织公共部分，保留 AI4SS 项目上下文、学术澄清与交付收尾等业务约束。
 
 本轮源码核对发现以下具体适配点：

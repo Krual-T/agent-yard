@@ -1,15 +1,22 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: C、G1、A 已合入；G2 按本人要求清空 AI4SS Skill 与子智能体，F1 冲突已解决；前端四个原 PR 继续待审
+description: G2 已合入、公共 Prompt 归入 harness；F1 随目标前进再次冲突并保持草稿；15:08 已交新 manager 接管部署与清理
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd
+    author: agent:jarvis
+    title: 2026-10-29 新 manager 接管工作树清理与 5000/5006 部署，通知本对话只保存进度并停止产品操作
   - resource: conversation://codex/01a182ca-8654-78b1-962f-33b630e1a27b
     author: human:tang-shaokun
-    title: 2026-10-28 接管前后端开发；旧对话完成当前工作后更换为新对话，保留已有成果
+    title: 2026-10-28 接管前后端开发；10 月 29 日要求 AI4SS 暂不携带 Skill/子智能体、不修改其他应用，公共 Prompt 放 harness
+  - resource: git://datgs-backend/b09bb3833e0221894d72e47e2030334bfd60bf74
+    title: 2026-10-29 G2 最终单助手范围与共享 Prompt 归位，已同步 develop@f91df5c6
+  - resource: git://datgs-backend/bff1f1d8775345dde0f2f8f2e8eb53bcab8f1ba7
+    title: 2026-10-29 F1 同步 develop@5217ca6f，保留双方架构 CHANGELOG 并消除 PR 冲突
   - resource: conversation://codex/01a1825d-1282-7e11-8b5e-873b3d974211
     author: human:tang-shaokun
     title: 2026-10-28 启动独立全栈 manager；确认 LifeKernel 对话通过 SSH 在开发机实施，前端使用正式 ai4ss.ts 构建并保留 mock 配置
@@ -51,11 +58,15 @@ sources:
 
 # AI4SS 开发 Checklist
 
-**现在（2026-10-29）：C、G1、A 已合入 develop；已核实 A [PR #931](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/931) 的合并提交为 `5217ca6ffb9f49f7ffe77ee79bc0820853307231`，B 的代码前置已解除。**
+**现在（2026-10-29 15:08 交接快照）：本对话只保存进度，已停止新增派发、产品编辑、集成、构建和服务操作，由[新 manager](conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd)接管清理与部署。C、G1、A、G2 均已合入；G2 #932 的合并提交为 `d457887994809c4fa156f296d82622a5fe1aaaee`。F1 #933 随目标前进再次出现冲突，保持 WIP，尚未接续处理。**
 
-B/E/D 的设计已全部通过，运行代码按 A → B → E → D、C → D 推进。本人随后要求 AI4SS 清空 Skill 和子智能体，并明确不影响其他应用。G2 [PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932) 正在原来源分支按此范围修订：general/academic 都不挂载 Skill、静态或动态子智能体，移除相应工具和指引，恢复本 PR 对 Chat 三个共享专业角色提示词的修改。本人进一步明确通用 Prompt 应放 harness；公共沟通、输出等规则按 DARPA 归入 harness 并显式引用，AI4SS 特有业务规则留在应用内。此前 `0d6a6097` 的独立复审及 A 组合33项结果属于旧协作范围，新范围另行验证。
+B/E/D 的设计已全部通过，运行代码按 A → B → E → D、C → D 推进。本人要求 AI4SS 暂不携带 Skill/子智能体、不影响其他应用，并明确公共 Prompt 应放 harness。G2 [PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932) 已据此修订并推送 `b09bb3833e0221894d72e47e2030334bfd60bf74`，同步 develop@f91df5c6。general/academic 的 Skill 和子智能体均为空，没有创建/派发工具；八类学术任务只保留任务要求，不再把专家 ID 注入模型。公共沟通、输出规则放在 `harness/prompts/shared/zh/` 并由两个助手显式引用；业务规则留在各自主提示，原 `parents[3]` 引用和应用内同名副本已删除。Chat 产品目录及全局 bootstrap 相对目标的净差异为零。旧批准曾随修订清空；最终复查云效已为 `MERGED`，合并提交 d4578879，本 manager 未执行合并或部署。
 
-F1 [候选 PR #933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933) 已按本人要求解决与最新 develop 的冲突并推送 `bff1f1d8775345dde0f2f8f2e8eb53bcab8f1ba7`，云效确认 `NO_CONFLICT`、仍待审。普通 merge 同步 A 后，仅架构 CHANGELOG 同一位置需要手工保留双方记录，F1 运行代码保持 `87d650be` 的内容；5项工作区演示预览路由用例及正常提交静态门禁通过，影响选测计划无未知项。既有 A/G2/F1 组合6项真实预览结果保留其原来源边界。按现有 Linux 后端服务器验收；进一步安全实验已停止，后续限定静态防护及普通文档验证，F1 继续保持候选。
+G2 定向回归249项通过，其后针对当前实现补测46项、会话准备容器10项、同步最新目标后补测35项，各组有重叠，不相加。容器用例覆盖八类学术任务、自由对话及运行锁释放；模型入口使用替身，真实模型行为尚未验收。普通入口保留授权量化表查询；学术入口当前没有直接查询绑定量化表的工具，需以可读数据文件或结果完成分析。
+
+既有后端临时集成 `9480c632` 仍包含旧 G2 多助手方案，本轮没有更新或部署该组合；其测试记录保留原来源边界，后续组合验收采用新的单助手范围。
+
+F1 [候选 PR #933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933) 曾解决 develop@5217ca6f 的冲突并推送 `bff1f1d8775345dde0f2f8f2e8eb53bcab8f1ba7`。仅架构 CHANGELOG 同一位置需要手工保留双方记录，F1 运行代码保持 `87d650be` 的内容；5项工作区演示预览路由用例及正常提交静态门禁通过，影响选测计划无未知项。目标前进到 f91df5c6 时仍无冲突，随后 G2 合入至 d4578879，最新云效为 `UNDER_DEV / HAS_CONFLICT`、ahead18/behind15。已按交接要求停止，新增冲突尚未定位或解决；来源仍干净，保留 WIP。PR 正文已补齐此前冲突修复、来源和 Linux 验收范围记录；既有组合验证保留原来源边界，F1 继续保持候选。
 
 前端[隔离演示预览](http://127.0.0.1:6841/ai4ss) 已运行正式组合 `a9d90597`：FE0 `17a7bfa3`、FE2运行代码 `0e529c87`、FE3 `825d4183`、FE1 `d8943b80`。专项TS5.7.3用时9.56秒、实际ai4ss构建98.36秒通过；部署前后1440/390宽真实Chromium检查通过，Windows和开发端均HTTP200。目录、相对和对话文件链接可用，文件阅读不抢位，手机从下方任务导航返回后消息继续跟随。FE2头部焦点修复的6项独立定向复现通过，已交付[PR #1294](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1294)。预览使用演示数据，真实业务联调待完成。
 
@@ -69,7 +80,7 @@ FE0 [PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-fr
 
 | 时机 | 要做什么 | 当前状态 |
 | --- | --- | --- |
-| 现在 | 交样式预览并修复实际问题，按依赖推进后端 | 前端四个原 PR 继续待审，TS4.4.4 固定组合与演示预览记录见下方。后端 C/G1/A 已合入；G2 正按本人要求收窄为 AI4SS 不挂载 Skill/子智能体、恢复共享 Chat 提示词；F1 冲突已解决并推送 bff1f1d8、云效无冲突，仍为候选；B/E/D 设计通过，B 代码前置已解除 |
+| 现在 | 新 manager 接管部署、预览关闭与工作树清理 | 本对话已停止产品工作；C/G1/A/G2 已合入，F1 bff1f1d8 保持 WIP 且随目标前进再次冲突。现场和未交付内容见下方交接表；前端合入与部署实时状态交新 manager 核对，本页保留前一阶段记录 |
 | 边界确定后 | 复制前端共享会话组件并建设 AI4SS 页面；在后端既有会话服务接入确定的 DARPA 增量 | 共同接口确定后按依赖并行 |
 | 按功能接入 | 第 2—8 项会话、配置、运行、历史、文件、子智能体、上下文 | 已决定范围按依赖开发和验收，第 9 项工具待调研后决定 |
 | 首批完成前 | 第 10 项产品页面接入；选定 PR 的真实流程验收 | 等依赖功能可用 |
@@ -77,27 +88,45 @@ FE0 [PR #1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-fr
 
 ## PR 用途、命名与合入顺序（2026-10-29）
 
-13:41 首次盘点有 7 个未合并 PR，均指向各自仓库的 `develop`。随后云效确认 A #931 已合入，当前剩下后端 #932/#933 及前端四个 PR。C [#927](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/927)、G1 [#928](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/928) 也已合入。#933 因 A 进入目标产生的冲突已解决；#932 正在按本人新要求修订来源，合入前按最终来源复核。
+13:41 首次盘点有 7 个未合并 PR，均指向各自仓库的 `develop`。随后 A #931、G2 #932 已合入；C #927、G1 #928 也已合入。15:06 复查 #933 随目标前进再次冲突并保持 WIP。前端四个 PR 的下表状态为上一阶段记录，交新 manager 核对其最新合入情况。
 
-命名依据为开发机仓库的 `.agents/skills/fayu-team/generate-pr/SKILL.md`：中文标题以 `【Feat】`、`【Opt】`、`【BugFix】`、`【Refactor】` 或 `【Chore】` 开头。首次盘点建议修正 #931、#933、#1294；本轮冲突修复时 #933 的云效标题已符合规则。G2 作者会按最终单助手范围重写原 PR 标题与说明；前端 #1294 的命名建议仍保留。
+命名依据为开发机仓库的 `.agents/skills/fayu-team/generate-pr/SKILL.md`：中文标题以 `【Feat】`、`【Opt】`、`【BugFix】`、`【Refactor】` 或 `【Chore】` 开头。首次盘点建议修正 #931、#933、#1294；#933 当前保留 WIP 标记，其中文标题使用 `【Feat】`。#932 已按最终单助手范围重写标题与说明；前端 #1294 的命名建议仍保留。
 
 | 仓库 / PR | 规范标题（需改处为建议） | 做什么 | 合入位置与前置 |
 | --- | --- | --- | --- |
 | 后端 [#931](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/931) · A | 【BugFix】修复工具身份解析与公开投影恢复 | 区分不同 Agent 实际授权的工具，修复历史展示回填及恢复时的身份解析和并发保护 | 已合入 develop@5217ca6f，B 的前置已解除 |
-| 后端 [#932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932) · G2 | 按 AI4SS 单助手范围重写中 | 通用 Prompt 按 DARPA 归入 harness，AI4SS 业务规则留在应用内；清空两类主助手的 Skill/子智能体，恢复共享 Chat 角色提示词 | 原分支修订与定向验证中，完成后重新核对差异；暂不合并 |
-| 后端 [#933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933) · F1 | 【Feat】支持工作区本地文件预览、下载与文档转换 | 无 OSS 时读取和交付文件，打包含图 Markdown，导出 Word/PDF 及生成 Office 预览 | bff1f1d8 已同步最新 develop 并消除冲突；继续候选，按 Linux 后端验收 |
+| 后端 [#932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932) · G2 | 【Refactor】调整 AI4SS 单助手与公共 Prompt 装配 | 通用 Prompt 归入 harness，业务规则留在 AI4SS；清空两类主助手的 Skill/子智能体，Chat 产品代码净差异为零 | b09bb383 已合入，云效 MERGED，合并提交 d4578879 |
+| 后端 [#933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933) · F1 | WIP:【Feat】支持工作区本地文件预览、下载与文档转换 | 无 OSS 时读取和交付文件，打包含图 Markdown，导出 Word/PDF 及生成 Office 预览 | bff1f1d8 已解决先前冲突；d4578879 进入目标后重新 HAS_CONFLICT，保留 WIP、交新 manager 接续 |
 | 前端 [#1291](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1291) · FE0 | 【Feat】建立 AI4SS 前端客户基础与独立构建 | 客户配置、主题、依赖及构建入口，保持 TS4.4.4；当前正式入口为占位页 | 前端第 1 个，按本人原决定仍保持待审 |
 | 前端 [#1294](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1294) · FE2 | 【Feat】迁入通用 Agent 会话与自然页面滚动 | 复用 DARPA 会话面板、流式消息、历史导航、身份隔离和文件 Reader | 前端第 2 个，依赖 FE0；现标题误用 `【Feature】` |
 | 前端 [#1292](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1292) · FE3 | 【Feat】建立 AI4SS 项目文件工作区 | 文件目录、标签切换、预览下载及对话链接定位 | 前端第 3 个，复用 FE2 的 Reader 和文件接口 |
 | 前端 [#1293](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1293) · FE1 | 【Feat】建立 AI4SS 研究空间与项目页面 | 白色首页、空间与项目创建切换，把会话和文件区组合为应用 | 前端第 4 个，依赖 FE0/FE2/FE3 |
 
-后端 #931 已合入，后续主链为 B → E → D，B/E/D 当前只有通过审阅的设计。#932 按新范围重新交付；F1 单独收束候选验收，两者由本人分别决定合入。F2 的工具文件引用与交付事实持久化还依赖 A/B/F1。
+后端 #931、#932 已合入，后续主链为 B → E → D，B/E/D 当前只有通过审阅的设计。F1 继续候选，由新 manager 接续当前冲突及验收。F2 的工具文件引用与交付事实持久化还依赖 A/B/F1。
 
 前端顺序为 #1291 → #1294 → #1292 → #1293，随后补正式 `/ai4ss` 页面接入 `AI4SSApp` 的独立交付。已实读 FE0 来源页面仍为占位，以及 FE1 应用对 FE2 会话和 FE3 工作区的导入。两个仓库可分别推进，真实前后端验收随对应后端能力完成。
 
-最新 fetch 的后端目标为 `5217ca6ffb9f49f7ffe77ee79bc0820853307231`。前端目标已由 `77aec745` 推进到 `c8a055639e3f8fbc72881f5e2131a83e406387d9`，新增 5 个提交，来自已合并 #1295 的南网用户行为与会话日志界面。20 个文件变更，包清单、两份锁、Next/全局 TS/Tailwind 配置未变；四个前端来源均落后 5 个提交。此前 TS4.4.4 固定组合与正式构建结果仍对应旧目标基线，合入前应按顺序同步最新 develop 并验证受影响部分，本次未重跑构建。
+15:08 只读检查后端现有远端跟踪引用为 `d457887994809c4fa156f296d82622a5fe1aaaee`，与 #932 合并提交一致；此前 f91df5c6 已包含 #930 专报 V2。本轮未再 fetch 或操作产品分支。前端最后一次盘点基线为 c8a05563，随后合入情况由新 manager 刷新；此前 TS4.4.4 固定组合与正式构建结果保留其原版本范围，本轮未重跑构建。
 
-同次云效盘点另有 4 个未合并 PR，属于其他或历史任务，尚未纳入本轮合入链：后端 #930 专报审验 V2 意图澄清、#906 南网模型流与子智能体超时（目标 `nanwang/develop-pgsql`）、#825 旧 AI4SS Wiki、#739 旧 AI4SS 前序成果与跳步骤。它们需要各自的范围、重叠及验收核对，本次未改名或排序。全仓未合并共 11 个，不将这 4 个混入本轮 7 个交付。
+## 新 manager 接续与现场（2026-10-29 15:08）
+
+[新 manager](conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd) 通知接管闲置工作树清理、关闭 AI4SS 6841/6842 演示预览，并拉取前后端 develop 部署到 5000/5006，准备前端 UI 验收。本对话只完成 Wiki 保存，停止派发和全部产品写入、集成、构建及服务操作；G2 执行者已完成停编，没有再唤醒其他执行者，也不跨对话回信。
+
+下面为只读快照，开发机路径统一相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`：
+
+| 工作树 / 现场 | 版本与占用 | 未交付或保留内容 |
+| --- | --- | --- |
+| `worktrees/datgs-backend/ai4ss-prompt-skills` | b09bb383，跟踪文件干净，G2 执行者已结束 | #932 已合入 d4578879，无未提交产品代码；真实模型表现未验证 |
+| `worktrees/datgs-backend/workspace-file-delivery` | bff1f1d8，跟踪文件干净 | #933 WIP 且 HAS_CONFLICT；新增冲突尚未处理，F1/F2 和完整业务验收仍按既有边界 |
+| `worktrees/datgs-backend/ai4ss-integration` | 9480c632，跟踪文件干净 | 仍含旧 G2 多助手方案，未同步新单助手实现，不作为当前部署来源 |
+| `worktrees/datgs-frontend/ai4ss-integration` | 6fe5d943f8489659878f0bffbbe163e2a50ddc93，跟踪文件干净 | 6841、6851 进程的 cwd；保留演示构建和数据服务，等待新 manager 关闭并核查回收 |
+| `worktrees/datgs-frontend/ai4ss-ts44-validation` | 6842 进程的 cwd | 本轮只确认占用，未另查 Git 现场，交新 manager 核对 |
+
+15:06—15:08 开发机监听：6841 PID `132067`、6842 PID `1146801`、演示数据6851 PID `3548204`，进程名均为 MainThread；本次 ss 未见开发机5000/5006监听。当前本机仍有 SSH 回环转发：6841 PID `3233969`、6842 PID `3429320`。本轮没有停止这些进程，也未重启共享服务或 MCP daemon。
+
+LifeKernel 记录树为 `/home/Shaokun.Tang/Projects/LifeKernel/worktrees/lifekernel/ai4ss-fullstack-manager`；仅保存本页、架构约定及生成索引，提交并合入本地 main 后停止。main 中其他主题的三份未提交修改保持原样。开发机临时 `/tmp/ai4ss-pr-update.N9qvFl/body-933.md` 仅为已写入 PR 的正文副本，尚未清理。
+
+13:41 同次盘点另有 4 个其他或历史 PR：#930、#906、#825、#739，当时全仓未合并共11个。随后 #930 专报 V2 已合入。剩余 #906 南网模型流与子智能体超时（目标 `nanwang/develop-pgsql`）、#825 旧 AI4SS Wiki、#739 旧 AI4SS 前序成果与跳步骤仍不混入本轮合入链；本次未改名或排序。
 
 ## 10 月 28 日：先确定范围与前端约定
 
@@ -127,7 +156,7 @@ A 最终复核通过后，manager 按既有临时集成授权普通 merge `6ea65
 
 G2 测试适配最终 `0d6a609715304b3807b032ba17b1d0e8b50d4224` 仅一文件两行配置；manager核对差异并普通merge到 `5750f7ca`，两项失败用例复跑实际2项通过，用时2.78秒，连同此前有效31项构成33个通过场景。G2独立复审对原实现096d通过30项，另行检查了实际系统消息装配，真实模型自主读取归档及交接质量待后续验证。已安排作者交付面向develop的独立PR，不自动合并。
 
-G2 的真实模型验证入口已完成只读盘点：仓库没有现成 AI4SS 双任务 Eval CLI，可复用现有 AI4SS 项目/任务创建、附件解析、会话启动、事件流和执行树 API。待独立后端、数据库、Redis及Sandbox就绪后，用合成收入文档检查100万元到120万元的文件归因与20%增长，再检查超过500字的调研归档由主助手实际读取并交给写作、复核角色。既有模型连通性、工具参数与学术审验用例不覆盖这两条AI4SS旅程；本轮没有发起真实模型调用，也没有新增评测框架。
+旧 G2 多助手方案曾完成真实模型验证入口的只读盘点：仓库没有现成 AI4SS 双任务 Eval CLI，可复用项目/任务创建、附件解析、会话启动、事件流和执行树 API。当时规划用合成收入文档检查100万元到120万元的文件归因与20%增长，并检查超过500字的调研归档读取和角色交接；这些真实模型旅程尚未执行，也没有新增评测框架。当前单助手方案的真实任务与引用表现后续按新范围验收。
 
 F1 Linux候选 `87d650be6f32e6fd0d19bfff2c2050a0b15ba5e2` 已普通merge到后端临时集成 `6156160f3bd6773faef00ca741efe37f85529799`；两份CHANGELOG冲突按日期保留A/G2/F1各自记录，运行代码无手工冲突修改。按事前用例清单选测正式ASGI应用、测试应用工厂注入的账号、独占PostgreSQL及真实隔离LibreOffice：正常PDF、转换/复制/响应发送中的断连或取消、共享预览6项全部通过，用时37.83秒。F1独立复核已通过取消传播17项、图片预处理11项及演示路由静态增量；最后清理修复原样8次OSError测试通过，延后测试观察者100毫秒会因PDF已正确清理而误报。作者以测试专用 `08e969c7a912488f0af54d7b44d0388c5b19fe24` 增加事件握手：先确认PDF存在，再释放发送错误或取消；新版两项用例在旧生产快照0f68因残留失败、在87通过。独立静态复审确认观察竞态已消除，清理断言仍位于测试自身兜底清理之前。manager普通merge该测试提交后为 `9480c6323002f1fe0d9f519a4a290c71ff9d4a70`，仅测试文件4行差异、运行代码未变，沿用有效组合结果。来源08已推送并交付[候选PR #933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933)，目标develop@e2dc996c，17个提交、33个文件、+4289/-423、无冲突。平台范围及完整安全验证仍待完成；来源树干净停编，未合并或部署。
 
@@ -206,9 +235,9 @@ B/E/D 已另派[独立设计审阅](conversation://codex/01a18272-0d94-7330-b72b
 | 双版本投影 | [设计修订](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711)、[新独立复审](conversation://codex/01a182f9-04b1-7432-9606-c130a9c88310)；远端 `worktrees/datgs-backend/agent-conversation-protocol` | B：第四版设计 `22f45760c7aa5b8360fb7c4f71aabfe9e008bfc9` 独立复审通过，干净停编；未写运行代码，A 已进入 develop，实施前置解除 |
 | 消息队列、运行中输入与停止继续 | [设计修订](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711)、[新独立复审](conversation://codex/01a182f9-04b1-7432-9606-c130a9c88310)；远端 `worktrees/datgs-backend/agent-input-control` | D：最终设计 `9afacc8d51720b5d8744ac0b64697325c0bc1ed9` 独立复审通过，干净停编；自动孤儿终结和既有stop_scope同事务持久登记，扫描器可接力消息对账。未写运行代码，实施依赖C/A/B/E |
 | 历史、快照与断线恢复 | [设计修订](conversation://codex/01a182d7-6cbb-7530-a93c-3a7a57e67711)、[新独立复审](conversation://codex/01a182f9-04b1-7432-9606-c130a9c88310)；远端 `worktrees/datgs-backend/session-history-recovery` | E：第四版设计 `97a4bb9ad08dc484e26113b2a493c48734b204c6` 独立复审通过，干净停编；503/410与暂停合同保留，未写运行代码，实施依赖A/B |
-| 文件读取与无需 OSS 的交付 | [新 F1 修复](conversation://codex/01a182f0-9f94-7900-8c73-676e1a91f0f3)、[原独立复审](conversation://codex/01a182d3-c789-7141-8abb-57a89c012912)、[受限专项复审](conversation://codex/01a182d3-68c6-7f00-9a15-e37bba909c9b)；远端 `worktrees/datgs-backend/workspace-file-delivery` | F1 最新来源 `bff1f1d8775345dde0f2f8f2e8eb53bcab8f1ba7` 已推送到[候选 PR #933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933)，同步 develop@5217ca6f 并解决架构 CHANGELOG 冲突；云效 `UNDER_REVIEW / NO_CONFLICT`，ahead18/behind0。F1 运行代码未变，演示预览路由5项及正常提交静态门禁通过；影响选测计划346项、未知项0，仅为计划，未执行346项。既有独立复核及临时组合真实转换结果见下方历史。按现有 Linux 后端验收；完整安全验证仍未完成，后续限定静态防护及普通文档验证。来源树干净，未合并/部署，继续候选。F2 依赖 A/B/F1 |
+| 文件读取与无需 OSS 的交付 | [新 F1 修复](conversation://codex/01a182f0-9f94-7900-8c73-676e1a91f0f3)、[原独立复审](conversation://codex/01a182d3-c789-7141-8abb-57a89c012912)、[受限专项复审](conversation://codex/01a182d3-68c6-7f00-9a15-e37bba909c9b)；远端 `worktrees/datgs-backend/workspace-file-delivery` | 来源 `bff1f1d8775345dde0f2f8f2e8eb53bcab8f1ba7` 已推送。此前解决5217ca6f的架构 CHANGELOG 冲突，F1运行代码未变，5项预览路由和正常提交门禁通过；影响计划346项、未知项0，仅为计划。15:06最新云效为 `UNDER_DEV / HAS_CONFLICT`、ahead18/behind15，来源干净，已停止继续编辑并交新 manager。按 Linux 候选范围继续验收；完整安全验证及F2仍保留原边界，未合并/部署 |
 | 调研与协同 Skill | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)、[通过的独立复审](conversation://codex/01a182d3-68c6-7f00-9a15-e37bba909c9b)；远端 `worktrees/datgs-backend/general-research-skills` | G1：本人已合入 [PR #928](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/928)，实际 develop 合并提交 `e2dc996c` 包含来源 `2302e735`；独立3项、作者65+38项通过；本地集成已同步 |
-| AI4SS Prompt 装配与公共资源归位 | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)；远端 `worktrees/datgs-backend/ai4ss-prompt-skills`，分支 `user/tangshaokun/ai4ss-prompt-skills` | G2：[PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932) 正按本人新要求修订：两类 AI4SS 主助手清空 Skill/静态及动态子智能体，移除相应工具和指引，恢复本 PR 对共享 Chat 角色模板及 CHANGELOG 的修改。公共 Prompt 按 DARPA 放 harness 并显式引用，应用业务规则留在 AI4SS；普通工具/模型保留，检查空白名单、实际模型上下文和 Chat 普通/VIP 能力。此前 0d6a6097 的审阅与测试属于已被收窄的旧范围，修订完成后更新实际来源与验证 |
+| AI4SS Prompt 装配与公共资源归位 | [新 G 执行者](conversation://codex/01a182e2-0446-7582-8755-292e42c0dd40)；远端 `worktrees/datgs-backend/ai4ss-prompt-skills`，分支 `user/tangshaokun/ai4ss-prompt-skills` | 来源 `b09bb3833e0221894d72e47e2030334bfd60bf74` 已进入[PR #932](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/932)，25文件+409/-471；最终云效 MERGED，合并提交 d4578879。两类入口 Skill/子智能体均为空，无创建/派发工具，公共 Prompt 归 harness，八类任务不传专家 ID；Chat 产品目录和全局 bootstrap 净差异为零。249/46/10/35项各组通过且有重叠，10项为独立容器会话准备测试。真实模型未验证，学术入口无直接量化表查询工具。已删除失效多助手设计、应用共享副本及专用 runtime，Git历史可恢复；本 manager 未合并或部署 |
 | 上下文用量与整理状态 | 已增量派发 manager，优先纳入 B/E 既有职责 | 复用已同步的压缩机制，补公开事件、持久化及历史/快照恢复；前端随后复用显示组件 |
 
 上述远端路径相对 `fayu-dev-tsk:/home/tsk/projects/datgs/`。新 manager 及执行者均按独立 Codex 对话接续。C 的最终报告为 85 个不同的定向测试通过，正常静态 Hook 通过；独立审阅发现的子 Agent 上下文构造失败/取消遗留 RUNNING 轮次问题已修复并复审。验证使用真实运行图与装配、替代模型及持久化等外部依赖；未覆盖真实数据库、真实模型和 A/C 联合验证。
