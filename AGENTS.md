@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 5000已部署完整空间工作区、文档下载和焦点修复，UI独立复核收尾；B935终态与压缩修复0d875e9d复审中，等待输入同源竞态已确认并修订，共享库部署仍阻塞
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 5000已部署完整空间工作区并完成UI独立复核；B935持久停止与暂停修复8d89772c复审中，旧等待会话升级兼容另补，共享库部署仍阻塞
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-29 同环境对照确认迁移版正常 UI 有偏差，正在按原版还原；Mini/Pets 已禁用，整体验收未完成、尚未部署
 - [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 - [Codex 跨对话与子智能体工具全景及调用契约](wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md) — 十二项同名常驻工具已合并部署，指定AI4SS旧会话恢复；新会话、Yard跨端及三客户端验证通过，Windows真实GUI仍待验收
