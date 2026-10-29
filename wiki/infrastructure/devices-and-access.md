@@ -6,11 +6,17 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-29T08:37:01+08:00
+  at: 2026-10-29T10:40:00+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: linux-app-shared-daemon-request
+    resource: conversation://lifekernel/2026-10-29-linux-app-shared-daemon
+    author: human:tang-shaokun
+  - id: linux-app-shared-daemon-verification
+    resource: command://local/2026-10-29-linux-app-shared-daemon
+    author: agent:jarvis
   - id: pad6-linux-key-login-verification
     resource: command://ssh/pad6/2026-10-29-linux-key-login
     author: agent:jarvis
@@ -244,8 +250,10 @@ Unattended-Upgrade::Origins-Pattern {
 
 ## 访问与数据边界
 
-- 2026-10-12，Linux App `chatgpt` 已从 `26.803.81509` 升级至 `26.1007.21434`，内置后端为 `0.162.0-alpha.17.2`。升级后曾撤销临时 CLI 启动覆盖，但汤少坤随后明确要求仍保留覆盖并升级独立 CLI，因此当前选择是让桌面端使用独立 CLI，不因 App 内置后端已支持 Astra 而自动撤销覆盖。[App 升级验证](command://dpkg-and-model-list/2026-10-12-codex-app-upgrade) [本人要求](conversation://lifekernel/2026-10-12-retain-cli-override)
-- 按上述要求，已恢复 `/home/Shaokun.Tang/.local/share/applications/chatgpt.desktop`，`Exec` 为 `/usr/bin/env CODEX_CLI_PATH=/home/Shaokun.Tang/.local/bin/codex /usr/bin/chatgpt %U`，桌面入口解析确认命中此文件；独立 CLI 通过官方 npm 包 `@openai/codex` 从 `0.156.0` 升至当次 `latest` 稳定版 `0.162.1`，未选择 alpha，`model/list` 实测包含可见的 `gpt-6-astra`。本次未重启 App 或既有后台进程，待完全退出后从应用菜单打开才会使用新的启动设置；直接运行 `chatgpt` 不自动继承该桌面覆盖。未修改其他 SSH 主机的 CLI。版本和列表仅为当次快照，后续应实时核验，接口验证不代替重启后 UI 验收。[初次批准](conversation://lifekernel/2026-10-12-codex-cli-path) [初次验证](command://desktop-app-info/2026-10-12-codex-cli-path) [CLI 升级验证](command://npm-and-model-list/2026-10-12-codex-cli-upgrade)
+- 2026-10-29，汤少坤要求 Linux App 使用本地项目时直接连接 Yard 所用的本机共享 daemon，并明确允许撤销 `CODEX_CLI_PATH`。菜单入口 `~/.local/share/applications/chatgpt.desktop` 和开机自启动 `~/.config/autostart/chatgpt.desktop` 已统一调用 `~/.local/bin/chatgpt-shared-daemon`；[启动器源码](../../scripts/desktop/chatgpt-shared-daemon.sh)先清除 `CODEX_CLI_PATH`、`CODEX_APP_SERVER_FORCE_CLI`，通过独立 CLI 的 `app-server daemon start` 确保后台存在，再设置 `CODEX_APP_SERVER_WS_URL=ws+unix://localhost${CODEX_HOME:-$HOME/.codex}/app-server-control/app-server-control.sock:/rpc` 打开 App。保留 `--password-store=kwallet5`；本地项目仍属于 `local`，无需回环 SSH，既有 SSH 项目保持各自远程连接。直接执行 `/usr/bin/chatgpt` 不经过此启动器。[本人要求](conversation://lifekernel/2026-10-29-linux-app-shared-daemon)
+- 当日已实际启动 Linux App `26.1013.40934`：本地连接日志为 `transport=websocket`、初始化成功并报告 `0.164.0`；Unix socket 对端确认是 Yard 使用的原 daemon PID `1870678`，后台进程及监听 socket 未重启。App 启动日志曾记录一次内置 CLI 的短暂启动，稳定后无 App 独立持有的本地 app-server。脚本语法、两个 desktop 文件及已安装脚本与仓库源码一致性检查通过。原菜单和自启动文件备份在 `~/.local/share/lifekernel/backups/codex-shared-daemon.Ye9KvB/`，分别为 `menu.desktop`、`autostart.desktop`；恢复这两个文件后完全退出并重新打开 App 即回到旧入口。未操作真实对话或修改 MCP 配置。冷启动尚未验收；当次 `daemon start` 返回 `alreadyRunning`，正在运行的版本是 `0.164.0`，受管安装副本记录为 `0.163.0`，本次未升级或重启忙碌中的共享后台。[连接与进程核验](command://local/2026-10-29-linux-app-shared-daemon)
+- 2026-10-12，Linux App `chatgpt` 从 `26.803.81509` 升级至 `26.1007.21434`，内置后端为 `0.162.0-alpha.17.2`。升级后曾撤销临时 CLI 启动覆盖，但汤少坤随后明确要求仍保留覆盖并升级独立 CLI，当时选择让桌面端使用独立 CLI；2026-10-29 已按上述新要求改为直接连接共享 daemon。[App 升级验证](command://dpkg-and-model-list/2026-10-12-codex-app-upgrade) [本人要求](conversation://lifekernel/2026-10-12-retain-cli-override)
+- 2026-10-12 按当时要求恢复了 `/home/Shaokun.Tang/.local/share/applications/chatgpt.desktop` 的 `CODEX_CLI_PATH=/home/Shaokun.Tang/.local/bin/codex` 覆盖；独立 CLI 通过官方 npm 包 `@openai/codex` 从 `0.156.0` 升至当次 `latest` 稳定版 `0.162.1`，未选择 alpha，`model/list` 实测包含可见的 `gpt-6-astra`。该次未重启 App 或既有后台，也未修改其他 SSH 主机的 CLI。版本和列表仅为当次快照；当时的桌面启动覆盖已由上述共享 daemon 入口替代。[初次批准](conversation://lifekernel/2026-10-12-codex-cli-path) [初次验证](command://desktop-app-info/2026-10-12-codex-cli-path) [CLI 升级验证](command://npm-and-model-list/2026-10-12-codex-cli-upgrade)
 - `DT-Home` 是当前 LifeKernel 主机的本机回环 SSH 别名，等价目标为 `Shaokun.Tang@localhost`。2026-09-09 已配置独立身份文件与 `IdentitiesOnly yes`，解决 SSH Agent 提交过多密钥导致的 `Too many authentication failures`；认证材料只保留在本机 `~/.ssh/`，不进入 LifeKernel Git。
 - 汤少坤日常在实验室通过 Codex 的远程连接使用这台主机，回宿舍后直接使用该主机。此前从远程入口切回本地入口时，会话会被原连接宿主锁定，无法顺畅接续；2026-09-09 确认的绕过方式是让宿舍端也通过 `DT-Home` 回环 SSH 使用同一台主机，使两地都落在同一远程宿主身份下并共享会话。[来源](conversation://lifekernel/2026-09-09-codex-cross-location-session-workaround)
 - 该绕法不会自动迁移历史侧栏归属。2026-09-09 实查时，共享状态库包含 267 条未归档的 LifeKernel 用户会话；一次上限为 50 条的任务查询中，已能同时从 `local` 与 `DT-Home` 读取至少 22 条相同会话。但 `.codex-global-state.json` 的 `thread-project-assignments` 和 `sidebar-project-thread-orders` 只把 3 条分配给新的 `DT-Home / LifeKernel` 项目；`remote-project-connection-backfill-completed` 已为 `true`，因此旧会话没有在新增该远程项目后再次自动回填。侧栏只显示 3 条是项目归属缺失，不是会话没有共享，也不是固定的三条展示上限。Codex 同时从两个宿主入口枚举同一路径和会话时还可能重复显示，但这不代表底层存在两份 LifeKernel 仓库。[来源](command://codex-app-state/2026-09-09)

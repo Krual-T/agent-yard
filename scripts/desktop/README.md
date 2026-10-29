@@ -56,3 +56,11 @@ node scripts/desktop/vscode-traffic-lights.mjs /usr/share/code/resources/app OUT
 本机原样式、原清单、私人设置备份与脚本位于 `/home/Shaokun.Tang/.local/share/lifekernel/backups/vscode-traffic-lights.wt8uFB/`，最终生成物在其 `final/` 子目录。`install.sh` 与 `restore.sh` 均经 `pkexec /bin/sh` 执行，先核对目标仍是预期版本。回退脚本恢复样式和清单；设置中重置 `window.controlsStyle` 即恢复默认按钮模式。不要整份覆盖之后可能已变更的用户设置。
 
 隔离窗口验证了浅色和深色主题、800px 窄窗口、最小化、最大化、还原和关闭。绿色图标按本人反馈改为斜向展开标记。正式安装后已使用本人原设置打开空窗口，确认红黄绿与菜单、搜索框处于同一行，且未增加 KDE 标题行。
+
+## Codex App 连接本机共享 daemon
+
+`chatgpt-shared-daemon.sh` 用于 DT-Home 上的 Linux App：清除 `CODEX_CLI_PATH` 与强制 CLI 传输设置，确保共享 daemon 已启动，然后经稳定控制 socket 直接连接。App 的本地项目仍使用本地宿主；保留 KWallet 密码存储和传入的 deep link 参数。已有后台会复用，脚本不主动更新或重启它。
+
+已安装为 `~/.local/bin/chatgpt-shared-daemon`。菜单文件 `~/.local/share/applications/chatgpt.desktop` 的 `Exec` 为 `/home/Shaokun.Tang/.local/bin/chatgpt-shared-daemon %U`，开机自启动 `~/.config/autostart/chatgpt.desktop` 使用同一路径且不带 `%U`。直接执行 `/usr/bin/chatgpt` 不会应用这项配置。
+
+此路径已在 App `26.1013.40934` 和正在运行的 CLI `0.164.0` 上验证 WebSocket 初始化与实际 socket 对端。冷启动、后续 App 版本需另行验证。安装记录和原启动文件的回退入口见[设备与访问](../../wiki/infrastructure/devices-and-access.md#访问与数据边界)。

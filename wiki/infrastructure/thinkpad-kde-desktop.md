@@ -6,7 +6,7 @@ tags: [infrastructure, thinkpad, kde, plasma, chrome, fcitx5, hhu]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-10-26T19:23:16+08:00
+  at: 2026-10-29T10:40:00+08:00
 sources:
   - id: hhu-self-session-enable-approval
     resource: conversation://codex/01a177c0-64c2-7422-8ccd-b70a285125e4
@@ -329,7 +329,7 @@ KDE Plasma 5.27 的 X11 后端只管理枚举到的第一个触控板；本机 `
 | Snap 主题提示 | Snapd 查询显示 GTK `Breeze`、鼠标 `breeze_cursors`、声音 `freedesktop` 均为 `installed`；图标 `breeze`、`breeze-dark` 为 `available`，尚未安装。09:18 的补装尝试返回 `access denied`，09:33 切换深色图标后再次提示缺失。 | 补装 `icon-theme-breeze`，随后检查 Firefox 等 Snap 的 `icon-themes` 内容连接及主题 API；该包已通过 Snapd 商店查询确认存在、使用 strict confinement。主要影响 Snap 外观。 |
 | HHU 自动登录 | 2026-10-19 唤醒后、2026-10-21 09:11 连接后均曾实际认证成功。本人确认主要问题是使用中突然没网但 Wi-Fi 仍连接。 | 2026-10-21 09:37 已安装事件补充、30 秒兜底及有限重试；真实 timer 连续运行和模拟受限事件触发已验证，详见下节。`hhu-login.service` 为 oneshot，执行后 `inactive` 正常；旧 monitor 继续停用。 |
 | HHU 文件权限 | 原认证配置为 `0644`，登录目录及脚本归普通用户所有，root 服务执行该脚本。 | 2026-10-21 已把目录、脚本及配置收归 root，配置限制为 `0600`、目录为 `0700`；实机权限核验通过，原权限保留在本次备份中。 |
-| ChatGPT 自启动 | 原菜单入口带有本人要求的 `CODEX_CLI_PATH`，自启动入口曾缺少该覆盖。 | 两个入口现均保留 `/home/Shaokun.Tang/.local/bin/codex` 的 CLI 覆盖并使用 `--password-store=kwallet5`；当前进程未重启，实际后端可执行路径和版本仍需重启后验收。 |
+| ChatGPT 自启动 | 菜单与自启动的 CLI 覆盖已于 2026-10-29 按本人新要求撤销，改为共享 daemon 启动器。 | 本地 App 已实际连到 Yard 的后台，保留 `kwallet5`；当前配置、验证边界和回退见[设备与访问](devices-and-access.md#访问与数据边界)。 |
 
 钱包选择机制见 [Chromium 官方文档](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md)。Snap 弹窗的检测和安装行为见 [Canonical 主题监测代码](https://github.com/canonical/snapd-desktop-integration/blob/main/src/sdi-theme-monitor.c)。
 
