@@ -7,8 +7,8 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - UI修订PR1297已与正式入口组合部署5000，独立审阅继续；B实施中，E待B、D待B/E，F1/F2后置，后端5006保持develop版本
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 首版UI修订已部署5000；本人进一步明确空间工作区包含Dashboard、两类工作区文档均向右推开预览，项目切换与返回入口及连续上收动画待本轮修订
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 5000已更新输入区、项目切换返回和统一画布；完整空间层及文档推开继续修订，入口1296已合入；B修复独立复审中，E/D按依赖接续
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000已更新固定输入区、项目切换返回和连续画布；完整空间工作区包含Dashboard、两类文档均向右推开预览与整层上收正在继续修订
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
