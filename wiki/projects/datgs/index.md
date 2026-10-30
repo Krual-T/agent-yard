@@ -7,8 +7,9 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B8023893a已实施统一收尾与PG撤权，核心复核及写作两项复验通过，PR935仍待合入判定；UI1302和数据库939已合入，E/D与FE4仍待B
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B的PR935已合入且普通DATGS已部署，v1定向验证通过并保留既有整组限制；FE4按DARPA接口与mock并行推进，AI4SS/v2实机验收延期
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 10月30日原目录原.env已恢复5000/5006普通DATGS供v1兼容验证；AI4SS与v2实机验收延期，UI约定及来源保留
+* [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 以 DARPA 已迁入的会话客户端为基础，盘点 Research、恢复和暂停差异，用同一套 HTTP/SSE 样例推进 FE4
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入；按固定presentation_version保留v1接续，原目录原.env已部署普通DATGS至5000/5006，v2与真实SSE回放延期
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30 UI反馈PR1307已合入develop：左右分区、连续切换、任务新建图标与展开红点、共用六选项、滚动与边界细线；69项测试通过，未部署

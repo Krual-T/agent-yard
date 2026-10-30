@@ -1,0 +1,1589 @@
+{
+  "meta": {
+    "kind": "designed_mock_examples",
+    "date": "2026-10-30",
+    "provenance": "DARPA schema、已有 Redis 快照测试和 DATGS E/D 已审设计的合成样例",
+    "darpa_backend": "2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6",
+    "frontend": "a1ace36e5c60a8603dfe821bbae3a194bbfbba56",
+    "e_design": "97a4bb9ad08dc484e26113b2a493c48734b204c6",
+    "d_design": "9afacc8d51720b5d8744ac0b64697325c0bc1ed9",
+    "cursor_note": "mock-cursor-* 是样例中的不透明游标；真实请求原样使用后端返回值",
+    "scenario_note": "scenarios 中的字符串引用用于选择本文件对象；mock 仅将对应 status、agents、history 对象作为 GET 响应，按步骤切换状态。每个场景独立重置。"
+  },
+  "createTask": {
+    "request": {
+      "method": "POST",
+      "path": "/research-domains/50000000-0000-4000-8000-000000000001/projects/60000000-0000-4000-8000-000000000001/tasks",
+      "body": {"task_type_key": "literature_review", "name": "文献综述示例", "presentation_version": "v2"}
+    },
+    "status": 201,
+    "body": {
+      "code": 200,
+      "status": "success",
+      "msg": "success",
+      "data": {
+        "id": "10000000-0000-4000-8000-000000000001",
+        "domain_id": "50000000-0000-4000-8000-000000000001",
+        "research_project_id": "60000000-0000-4000-8000-000000000001",
+        "task_type_key": "literature_review",
+        "task_type_version": 1,
+        "assistant_id": "ai4ss_academic",
+        "user_id": "example-user",
+        "name": "文献综述示例",
+        "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+        "resource_frozen_at": null,
+        "create_time": "2026-10-30T10:00:00+08:00",
+        "update_time": "2026-10-30T10:00:00+08:00"
+      }
+    }
+  },
+  "sessionSnapshot": {
+    "id": "mock-cursor-01",
+    "event": "session_snapshot",
+    "data": {
+      "root": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "running",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      },
+      "invocations": [],
+      "events": [
+        {
+          "type": "cell_state",
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "turn_id": "20000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "data": {
+            "cell_id": "30000000-0000-4000-8000-000000000002",
+            "position": 1,
+            "kind": "message",
+            "status": "completed",
+            "status_message": null,
+            "duration_ms": 0,
+            "payload": {"role": "assistant", "content": "正在生成", "reasoning_content": null}
+          }
+        }
+      ]
+    }
+  },
+  "liveEvents": [
+    {
+      "id": "mock-cursor-02",
+      "event": "cell_delta",
+      "data": {
+        "type": "cell_delta",
+        "thread_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "data": {"cell_id": "30000000-0000-4000-8000-000000000002", "position": 1, "field": "content", "delta": "结果"}
+      }
+    },
+    {
+      "id": "mock-cursor-03",
+      "event": "cell_state",
+      "data": {
+        "type": "cell_state",
+        "thread_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "data": {
+          "cell_id": "30000000-0000-4000-8000-000000000002",
+          "position": 1,
+          "kind": "message",
+          "status": "completed",
+          "status_message": null,
+          "duration_ms": 2000,
+          "payload": {"role": "assistant", "content": "正在生成结果", "reasoning_content": null}
+        }
+      }
+    },
+    {
+      "id": "mock-cursor-04",
+      "event": "stream_end",
+      "data": {
+        "type": "stream_end",
+        "thread_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "data": {"status": "completed", "status_message": null, "duration_ms": 2000}
+      }
+    }
+  ],
+  "statusRunning": {
+    "name": "文献综述示例",
+    "state": "running",
+    "turn_id": "20000000-0000-4000-8000-000000000001",
+    "revision": 1,
+    "turn_seq": 1,
+    "status_message": null,
+    "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+    "pending_inputs": []
+  },
+  "agents": {
+    "agents": [
+      {
+        "agent_id": "10000000-0000-4000-8000-000000000001",
+        "parent_agent_id": null,
+        "assistant_id": "ai4ss_academic",
+        "display_name": "研究助手",
+        "description": null,
+        "state": "running",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "pending_messages": 0,
+        "latest_result": null,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+      }
+    ]
+  },
+  "queuedInput": {
+    "request": {"content": "请补充近期文献。", "msg_id": "40000000-0000-4000-8000-000000000001", "delivery": "after_current", "attachment_ids": []},
+    "status": 202,
+    "body": {
+      "message_id": "40000000-0000-4000-8000-000000000001",
+      "thread_id": "10000000-0000-4000-8000-000000000001",
+      "content": "请补充近期文献。",
+      "delivery": "after_current",
+      "state": "queued",
+      "turn_id": null,
+      "revision": null,
+      "sender_agent_id": null,
+      "sender_kind": "user",
+      "attachments": []
+    }
+  },
+  "guideInput": {
+    "request": {"delivery": "immediate"},
+    "status": 200,
+    "body": {
+      "message_id": "40000000-0000-4000-8000-000000000001",
+      "thread_id": "10000000-0000-4000-8000-000000000001",
+      "content": "请补充近期文献。",
+      "delivery": "immediate",
+      "state": "queued",
+      "turn_id": "20000000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "sender_agent_id": null,
+      "sender_kind": "user",
+      "attachments": []
+    }
+  },
+  "withdrawInput": {
+    "status": 200,
+    "body": {
+      "message_id": "40000000-0000-4000-8000-000000000001",
+      "thread_id": "10000000-0000-4000-8000-000000000001",
+      "content": "请补充近期文献。",
+      "delivery": "after_current",
+      "state": "cancelled",
+      "turn_id": null,
+      "revision": null,
+      "sender_agent_id": null,
+      "sender_kind": "user",
+      "attachments": []
+    }
+  },
+  "inputsChangedEvent": {"type": "inputs_changed", "thread_id": "10000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "data": {}},
+  "waitingQuestion": {
+    "cell_id": "30000000-0000-4000-8000-000000000003",
+    "turn_id": "20000000-0000-4000-8000-000000000001",
+    "position": 2,
+    "revision": 1,
+    "kind": "tool_execution",
+    "status": "waiting_for_input",
+    "status_message": null,
+    "duration_ms": 0,
+    "deleted_at": null,
+    "create_time": "2026-10-30T10:00:01+08:00",
+    "update_time": "2026-10-30T10:00:01+08:00",
+    "payload": {
+      "tool_name": "ask_user_question",
+      "zh_name": "向用户提问",
+      "input": {
+        "questions": [
+          {
+            "question": "这次综述重点关注哪一方面？",
+            "header": "综述重点",
+            "multi_select": false,
+            "options": [
+              {"label": "研究方法", "description": "比较现有研究方法。", "selected": false},
+              {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+              {"label": "其他", "description": "", "selected": false}
+            ]
+          }
+        ]
+      },
+      "output": null,
+      "child_thread_id": null
+    }
+  },
+  "cancelAgent": {"status": 200, "body": {"agent_id": "10000000-0000-4000-8000-000000000001", "state": "cancelled"}},
+  "continueTurn": {
+    "request": {"expected_revision": 1},
+    "status": 202,
+    "body": {"thread_id": "10000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "state": "pending"}
+  },
+  "pausedToolEvent": {
+    "type": "cell_state",
+    "thread_id": "10000000-0000-4000-8000-000000000001",
+    "turn_id": "20000000-0000-4000-8000-000000000001",
+    "revision": 1,
+    "data": {
+      "cell_id": "30000000-0000-4000-8000-000000000003",
+      "position": 2,
+      "kind": "tool_execution",
+      "status": "paused",
+      "status_message": null,
+      "duration_ms": 0,
+      "payload": {
+        "tool_name": "ask_user_question",
+        "zh_name": "向用户提问",
+        "input": {
+          "questions": [
+            {
+              "question": "这次综述重点关注哪一方面？",
+              "header": "综述重点",
+              "multi_select": false,
+              "options": [
+                {"label": "研究方法", "description": "比较现有研究方法。", "selected": false},
+                {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+                {"label": "其他", "description": "", "selected": false}
+              ]
+            }
+          ]
+        },
+        "output": null,
+        "child_thread_id": null
+      }
+    }
+  },
+  "recovering": {
+    "status": 503,
+    "headers": {"Content-Type": "application/json", "Retry-After": "2"},
+    "body": {"error": {"code": "stream_recovering", "message": "Session event stream is recovering", "details": {}}}
+  },
+  "expired": {"status": 410, "body": {"error": {"code": "stream_expired", "message": "Session event stream expired", "details": {}}}},
+  "revisionConflict": {"status": 409, "body": {"error": {"code": "revision_conflict", "message": "Revision conflict", "details": {}}}},
+  "resumeQuestion": {
+    "request": {
+      "cell_id": "30000000-0000-4000-8000-000000000003",
+      "questions": [
+        {
+          "question": "这次综述重点关注哪一方面？",
+          "header": "综述重点",
+          "multi_select": false,
+          "options": [
+            {"label": "研究方法", "description": "比较现有研究方法。", "selected": true},
+            {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+            {"label": "其他", "description": "", "selected": false}
+          ]
+        }
+      ]
+    },
+    "status": 202,
+    "body": {"thread_id": "10000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "state": "pending"}
+  },
+  "sessionStates": {
+    "running": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "running",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "running",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": null,
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "running",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "queued": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "running",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": [
+          {
+            "message_id": "40000000-0000-4000-8000-000000000001",
+            "thread_id": "10000000-0000-4000-8000-000000000001",
+            "content": "请补充近期文献。",
+            "delivery": "after_current",
+            "state": "queued",
+            "turn_id": null,
+            "revision": null,
+            "sender_agent_id": null,
+            "sender_kind": "user",
+            "attachments": []
+          }
+        ]
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "running",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 1,
+            "latest_result": null,
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "running",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "guided": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "running",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": [
+          {
+            "message_id": "40000000-0000-4000-8000-000000000001",
+            "thread_id": "10000000-0000-4000-8000-000000000001",
+            "content": "请补充近期文献。",
+            "delivery": "immediate",
+            "state": "queued",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "sender_agent_id": null,
+            "sender_kind": "user",
+            "attachments": []
+          }
+        ]
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "running",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 1,
+            "latest_result": null,
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "running",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "completed": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "completed",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "completed",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成结果",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "completed",
+            "status_message": null,
+            "duration_ms": 2000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成结果", "reasoning_content": null}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "cancelled": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "cancelled",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "cancelled",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "cancelled",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成", "reasoning_content": null}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "pending": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "pending",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "pending",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "pending",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成", "reasoning_content": null}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "waiting": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "waiting_for_input",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "waiting_for_input",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成结果",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "waiting_for_input",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成结果", "reasoning_content": null}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000003",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 2,
+                "revision": 1,
+                "kind": "tool_execution",
+                "status": "waiting_for_input",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:01+08:00",
+                "payload": {
+                  "tool_name": "ask_user_question",
+                  "zh_name": "向用户提问",
+                  "input": {
+                    "questions": [
+                      {
+                        "question": "这次综述重点关注哪一方面？",
+                        "header": "综述重点",
+                        "multi_select": false,
+                        "options": [
+                          {"label": "研究方法", "description": "比较现有研究方法。", "selected": false},
+                          {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+                          {"label": "其他", "description": "", "selected": false}
+                        ]
+                      }
+                    ]
+                  },
+                  "output": null,
+                  "child_thread_id": null
+                }
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "paused": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "paused",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "paused",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成结果",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "paused",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成结果", "reasoning_content": null}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000003",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 2,
+                "revision": 1,
+                "kind": "tool_execution",
+                "status": "paused",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:01+08:00",
+                "payload": {
+                  "tool_name": "ask_user_question",
+                  "zh_name": "向用户提问",
+                  "input": {
+                    "questions": [
+                      {
+                        "question": "这次综述重点关注哪一方面？",
+                        "header": "综述重点",
+                        "multi_select": false,
+                        "options": [
+                          {"label": "研究方法", "description": "比较现有研究方法。", "selected": false},
+                          {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+                          {"label": "其他", "description": "", "selected": false}
+                        ]
+                      }
+                    ]
+                  },
+                  "output": null,
+                  "child_thread_id": null
+                }
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "pendingAfterResume": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "pending",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "pending",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成结果",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "pending",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成结果", "reasoning_content": null}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000003",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 2,
+                "revision": 1,
+                "kind": "tool_execution",
+                "status": "waiting_for_input",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:01+08:00",
+                "payload": {
+                  "tool_name": "ask_user_question",
+                  "zh_name": "向用户提问",
+                  "input": {
+                    "questions": [
+                      {
+                        "question": "这次综述重点关注哪一方面？",
+                        "header": "综述重点",
+                        "multi_select": false,
+                        "options": [
+                          {"label": "研究方法", "description": "比较现有研究方法。", "selected": false},
+                          {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+                          {"label": "其他", "description": "", "selected": false}
+                        ]
+                      }
+                    ]
+                  },
+                  "output": null,
+                  "child_thread_id": null
+                }
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "pendingAfterPause": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "pending",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "pending",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成结果",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "pending",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成结果", "reasoning_content": null}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000003",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 2,
+                "revision": 1,
+                "kind": "tool_execution",
+                "status": "paused",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:01+08:00",
+                "payload": {
+                  "tool_name": "ask_user_question",
+                  "zh_name": "向用户提问",
+                  "input": {
+                    "questions": [
+                      {
+                        "question": "这次综述重点关注哪一方面？",
+                        "header": "综述重点",
+                        "multi_select": false,
+                        "options": [
+                          {"label": "研究方法", "description": "比较现有研究方法。", "selected": false},
+                          {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+                          {"label": "其他", "description": "", "selected": false}
+                        ]
+                      }
+                    ]
+                  },
+                  "output": null,
+                  "child_thread_id": null
+                }
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    },
+    "runningAfterContinue": {
+      "status": {
+        "name": "文献综述示例",
+        "state": "running",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "turn_seq": 1,
+        "status_message": null,
+        "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5},
+        "pending_inputs": []
+      },
+      "agents": {
+        "agents": [
+          {
+            "agent_id": "10000000-0000-4000-8000-000000000001",
+            "parent_agent_id": null,
+            "assistant_id": "ai4ss_academic",
+            "display_name": "研究助手",
+            "description": null,
+            "state": "running",
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "revision": 1,
+            "pending_messages": 0,
+            "latest_result": "正在生成",
+            "status_message": null,
+            "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+          }
+        ]
+      },
+      "history": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "running",
+            "status_message": null,
+            "duration_ms": 1000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成", "reasoning_content": null}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      }
+    }
+  },
+  "continueEvents": [
+    {
+      "id": "mock-continue-1",
+      "event": "turn_state",
+      "data": {
+        "type": "turn_state",
+        "thread_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "data": {"status": "pending", "status_message": null, "duration_ms": 1000, "turn_seq": 1}
+      }
+    },
+    {
+      "id": "mock-continue-2",
+      "event": "turn_state",
+      "data": {
+        "type": "turn_state",
+        "thread_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "data": {"status": "running", "status_message": null, "duration_ms": 1000, "turn_seq": 1}
+      }
+    }
+  ],
+  "inputsChangedFrame": {
+    "id": "mock-inputs-01",
+    "event": "inputs_changed",
+    "data": {"type": "inputs_changed", "thread_id": "10000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "data": {}}
+  },
+  "pausedEvents": [
+    {
+      "id": "mock-paused-01",
+      "event": "cell_state",
+      "data": {
+        "type": "cell_state",
+        "thread_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "data": {
+          "cell_id": "30000000-0000-4000-8000-000000000003",
+          "position": 2,
+          "kind": "tool_execution",
+          "status": "paused",
+          "status_message": null,
+          "duration_ms": 0,
+          "payload": {
+            "tool_name": "ask_user_question",
+            "zh_name": "向用户提问",
+            "input": {
+              "questions": [
+                {
+                  "question": "这次综述重点关注哪一方面？",
+                  "header": "综述重点",
+                  "multi_select": false,
+                  "options": [
+                    {"label": "研究方法", "description": "比较现有研究方法。", "selected": false},
+                    {"label": "应用场景", "description": "比较实际应用。", "selected": false},
+                    {"label": "其他", "description": "", "selected": false}
+                  ]
+                }
+              ]
+            },
+            "output": null,
+            "child_thread_id": null
+          }
+        }
+      }
+    },
+    {
+      "id": "mock-paused-02",
+      "event": "stream_end",
+      "data": {
+        "type": "stream_end",
+        "thread_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "20000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "data": {"status": "paused", "status_message": null, "duration_ms": 1000}
+      }
+    }
+  ],
+  "recoverySnapshot": {
+    "id": "mock-new-snapshot-01",
+    "event": "session_snapshot",
+    "data": {
+      "root": {
+        "thread": {
+          "thread_id": "10000000-0000-4000-8000-000000000001",
+          "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"},
+          "context_usage": {"input_tokens": 4200, "context_limit_tokens": 100000, "used_percentage": 5}
+        },
+        "turns": [
+          {
+            "turn_id": "20000000-0000-4000-8000-000000000001",
+            "turn_seq": 1,
+            "revision": 1,
+            "status": "completed",
+            "status_message": null,
+            "duration_ms": 2000,
+            "cells": [
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000001",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 0,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 0,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:00+08:00",
+                "update_time": "2026-10-30T10:00:00+08:00",
+                "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}
+              },
+              {
+                "cell_id": "30000000-0000-4000-8000-000000000002",
+                "turn_id": "20000000-0000-4000-8000-000000000001",
+                "position": 1,
+                "revision": 1,
+                "kind": "message",
+                "status": "completed",
+                "status_message": null,
+                "duration_ms": 2000,
+                "deleted_at": null,
+                "create_time": "2026-10-30T10:00:01+08:00",
+                "update_time": "2026-10-30T10:00:02+08:00",
+                "payload": {"role": "assistant", "content": "正在生成结果", "reasoning_content": null}
+              }
+            ]
+          }
+        ],
+        "next_cursor": null,
+        "has_more": false
+      },
+      "invocations": [],
+      "events": []
+    }
+  },
+  "threadBusy": {"status": 409, "body": {"error": {"code": "thread_busy", "message": "Thread stop is still finalizing", "details": {}}}},
+  "initialInputCancelled": {"status": 409, "body": {"error": {"code": "assistant_turn_rejected", "message": "Initial input was cancelled", "details": {"reason": "initial_input_cancelled"}}}},
+  "scenarios": {
+    "textCompletion": {
+      "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
+      "steps": [
+        {"send": "sessionSnapshot"},
+        {
+          "send": "liveEvents",
+          "thenGet": {"status": "sessionStates.completed.status", "agents": "sessionStates.completed.agents", "turns": "sessionStates.completed.history"}
+        }
+      ]
+    },
+    "queuedThenGuided": {
+      "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
+      "steps": [
+        {
+          "operation": "POST messages",
+          "response": "queuedInput",
+          "thenGet": {"status": "sessionStates.queued.status", "agents": "sessionStates.queued.agents", "turns": "sessionStates.queued.history"}
+        },
+        {
+          "operation": "PATCH inputs/{message_id}",
+          "response": "guideInput",
+          "thenGet": {"status": "sessionStates.guided.status", "agents": "sessionStates.guided.agents", "turns": "sessionStates.guided.history"},
+          "send": "inputsChangedFrame"
+        }
+      ]
+    },
+    "queuedThenWithdrawn": {
+      "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
+      "steps": [
+        {
+          "operation": "POST messages",
+          "response": "queuedInput",
+          "thenGet": {"status": "sessionStates.queued.status", "agents": "sessionStates.queued.agents", "turns": "sessionStates.queued.history"}
+        },
+        {
+          "operation": "DELETE inputs/{message_id}",
+          "response": "withdrawInput",
+          "thenGet": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
+          "send": "inputsChangedFrame"
+        }
+      ]
+    },
+    "cancelledThenContinued": {
+      "precondition": "初始输入已被 Checkpoint 采用，停止收尾完成，且 expected_revision 和同次停止范围匹配。",
+      "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
+      "send": "sessionSnapshot",
+      "steps": [
+        {
+          "operation": "POST cancel",
+          "response": "cancelAgent",
+          "thenGet": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"}
+        },
+        {
+          "operation": "POST turns/{turn_id}/continue",
+          "response": "continueTurn",
+          "thenGet": {"status": "sessionStates.pending.status", "agents": "sessionStates.pending.agents", "turns": "sessionStates.pending.history"}
+        },
+        {
+          "send": "continueEvents",
+          "thenGet": {
+            "status": "sessionStates.runningAfterContinue.status",
+            "agents": "sessionStates.runningAfterContinue.agents",
+            "turns": "sessionStates.runningAfterContinue.history"
+          }
+        }
+      ]
+    },
+    "waitingThenResumed": {
+      "start": {"status": "sessionStates.waiting.status", "agents": "sessionStates.waiting.agents", "turns": "sessionStates.waiting.history"},
+      "steps": [
+        {
+          "operation": "POST turns/{turn_id}/resume",
+          "response": "resumeQuestion",
+          "thenGet": {
+            "status": "sessionStates.pendingAfterResume.status",
+            "agents": "sessionStates.pendingAfterResume.agents",
+            "turns": "sessionStates.pendingAfterResume.history"
+          },
+          "note": "202 仅确认接收；原问题 Cell 保留到后续 cell_state 更新，不在接收时伪造工具完成。"
+        }
+      ]
+    },
+    "pausedThenContinued": {
+      "start": {"status": "sessionStates.paused.status", "agents": "sessionStates.paused.agents", "turns": "sessionStates.paused.history"},
+      "send": "pausedEvents",
+      "steps": [
+        {
+          "operation": "POST turns/{turn_id}/continue",
+          "response": "continueTurn",
+          "thenGet": {
+            "status": "sessionStates.pendingAfterPause.status",
+            "agents": "sessionStates.pendingAfterPause.agents",
+            "turns": "sessionStates.pendingAfterPause.history"
+          },
+          "note": "继续后维持相同 turn/revision，暂停 Cell 保留到后续 cell_state 更新。"
+        }
+      ]
+    },
+    "recoveringThenReconnected": {
+      "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
+      "send": "sessionSnapshot",
+      "steps": [
+        {"operation": "GET events", "response": "recovering", "repeat": 6, "note": "持续保留原游标；超过原四次上限仍按 Retry-After 可取消重试。"},
+        {
+          "operation": "GET events with saved cursor",
+          "send": "liveEvents",
+          "thenGet": {"status": "sessionStates.completed.status", "agents": "sessionStates.completed.agents", "turns": "sessionStates.completed.history"}
+        }
+      ]
+    },
+    "expiredThenReplaced": {
+      "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
+      "send": "sessionSnapshot",
+      "steps": [
+        {"operation": "GET events with old cursor", "response": "expired"},
+        {
+          "operation": "GET events without cursor",
+          "send": "recoverySnapshot",
+          "thenGet": {"status": "sessionStates.completed.status", "agents": "sessionStates.completed.agents", "turns": "sessionStates.completed.history"},
+          "note": "新快照将 running/前缀替换为 completed/完整文本，验证旧内容被替换且没有重复追加。"
+        }
+      ]
+    },
+    "continueWhileStopping": {
+      "start": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"},
+      "steps": [
+        {
+          "operation": "POST turns/{turn_id}/continue",
+          "response": "threadBusy",
+          "thenGet": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"}
+        }
+      ]
+    },
+    "continueWithCancelledInitialInput": {
+      "start": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"},
+      "steps": [
+        {
+          "operation": "POST turns/{turn_id}/continue",
+          "response": "initialInputCancelled",
+          "thenGet": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"},
+          "note": "保留取消状态并提示重新发送；新发送必须生成新的 msg_id。"
+        }
+      ]
+    }
+  }
+}
