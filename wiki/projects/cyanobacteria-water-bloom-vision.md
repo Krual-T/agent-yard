@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；2026-10-20 分类源码已恢复，4161 张全量复测完成，独立数据划分待重建
+description: 蓝藻项目范围与交付状态；2026-10-30 新增轻重分级需求，缺少分级标签；分类源码已恢复，独立划分待重建
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: segmentation-visual-grading-request-20261030
+    resource: conversation://lifekernel/2026-10-30-mae-segmentation-visual-grading
+    author: human:tang-shaokun
   - id: research-ideas-thesis-relation-reflection-20261026
     resource: ../logs/days/2026/10/2026-10-20/reflection.md
     author: human:tang-shaokun
@@ -169,6 +172,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+**2026-10-30，汤少坤转述合作方新增轻重分级需求。** 现有蓝藻分割使用背景／蓝藻二值标签，合作方希望进一步区分比较不明显的“轻度蓝藻”和比较明显的“重度蓝藻”。本人表示当前缺少对应分级数据，要求先讨论解决办法；最初以 `0 / 0.5 / 1` 描述三个等级，随后提出可用 `0 / 1 / 2` 类别编号。轻重的具体标注标准、现有原图可覆盖的轻度样例、补标或补采范围与最终训练方案尚未确定；此前分割阶段基本完成的状态适用于原二值任务。[本人说明](conversation://lifekernel/2026-10-30-mae-segmentation-visual-grading)
 
 **2026-10-15，最终 MAE 的 V2 原图测试已完成。** 本人要求测试训练好的 MAE，并明确先测既有 502 张测试集。固定 `router-ties-20261007/router/router.pt`（SigLIP2、5+12 轮）和原三个专家／pooled，输入不做场景增强，沿用 896 中心区域。按 V2 `masks_v2` 标注，完整 test 的 MAE 前景 IoU／mIoU 为 56.02%／65.98%，pooled 为 56.74%／66.53%。其中 141 张与 V1 train、32 张与 V1 validation、5 张与旧 V1 test 重叠；排除全部 V1 日期后的 324 张／14 日期，MAE 为 53.48%／66.52%，pooled 为 54.76%／67.50%，未显示路由收益。
 
