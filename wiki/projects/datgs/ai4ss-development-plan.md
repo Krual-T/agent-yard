@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
     author: human:tang-shaokun
-    title: 2026-10-30 要求提前盘点接口，直接复用DARPA，用实际协议样例设计mock并行推进前端
+    title: 2026-10-30 要求提前盘点接口、复用DARPA并用mock并行推进前端；10月31日明确原任务无需新消息即可继续
   - resource: conversation://codex/01a18aa1-0605-7e70-acb0-a38898bcd961
     author: human:tang-shaokun
     title: 2026-10-30 要求恢复数据库版本管理并开始实施；独立工作树补正式迁移及隔离验证
@@ -87,6 +87,8 @@ sources:
 ## 前端按接口与 mock 并行开发（2026-10-30）
 
 本人要求提前盘点、设计接口，能够复用 DARPA 的部分直接复用；后端未就绪时，参考 DARPA 的真实数据结构和样例设计 mock，持续推进前端。FE4 的接口接线和交互开发与后端并行，真实联调按端点就绪逐项完成。
+
+2026-10-31 本人补充停止与继续的行为要求：允许不发送任何新消息，直接继续原任务。D 与 FE4 接续时，将该要求纳入停止、继续的设计与验收。
 
 本轮已只读比较开发机上的 DARPA 与 AI4SS 客户端，核对 E/D 已审设计，形成[前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md)和[JSON 样例](ai4ss-api-examples.json)。通用会话请求、类型、解析器和控制器直接使用已迁入的 `src/agent-conversation/`；待补差异包括 Research 创建显式 v2、两处订阅对恢复中 503 的可取消退避、DATGS 的暂停状态及继续被拒绝时的提示。具体端点、响应、连续场景和固定源码依据统一维护在该约定中。
 
