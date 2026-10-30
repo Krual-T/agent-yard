@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 2026-10-30记录页面疑似滚动、边界细线及AI4SS入口切换缺少联动；附四张截图，入口表述待确认，暂不修改
+description: 2026-10-30 UI反馈：疑似滚动、边界细线、入口联动及Dashboard隐藏研究/撰写切换；附五张截图，暂不修改
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
-    title: 2026-10-30要求记录滚动与边界细线问题；随后反馈AI4SS Logo与项目态按钮缺少联动，请协助组织表述，具体期望尚未明确
+    title: 2026-10-30持续收集UI反馈，要求先记录；入口联动表述待确认，Dashboard不显示研究/撰写切换
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ca4fa35d-fa4c-47ad-b7c4-1998199f6932.png?versionId=15262d71-7209-40ab-93cb-e3d01ff37f33
     author: human:tang-shaokun
     title: 截图1，空间资料预览与Dashboard并列，红框标出容器交界处
@@ -22,6 +22,9 @@ sources:
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-a2bb3d36-ef46-455e-81d8-0746c525c710.png?versionId=f15f582d-c112-45b4-8f40-6677a270d4de
     author: human:tang-shaokun
     title: 截图4，进入项目后，左上角变为红底白字AI4SS按钮
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-40ad293a-b3a6-4c65-93ce-96d4177a0afb.png?versionId=db7e0b3e-5e0a-4a4a-8156-04f0e6a2d736
+    author: human:tang-shaokun
+    title: 截图5，红框标出Dashboard右上角的研究/撰写切换，本人要求此处不显示
   - resource: https://m1.material.io/motion/choreography.html
     title: Material Design关于切换连续性的设计参考，通过共享元素帮助用户追踪前后状态的关系
 ---
@@ -62,6 +65,14 @@ Jarvis倾向先保持Logo的字形、大小和锚点位置一致，让空间收�
 
 状态：已记录本人反馈与候选表述，待进一步明确；未修改页面代码。
 
+## 4. Dashboard不显示“研究 / 撰写”切换
+
+本人明确要求Dashboard不要出现截图5右上角红框内的“研究 / 撰写”分段切换控件，标注位置为图片的x=95.9%、y=2.9%。
+
+目标：Dashboard页头隐藏整个“研究 / 撰写”切换控件。
+
+状态：要求已明确，待实施；本轮仅记录。
+
 ## 截图依据
 
 ### 截图1：完整页面及红框标注
@@ -86,6 +97,12 @@ Jarvis倾向先保持Logo的字形、大小和锚点位置一致，让空间收�
 
 ![本人截图4：项目页面左上角的红底白字AI4SS按钮](/home/Shaokun.Tang/.codex/attachments/05ebb302-d737-4fb0-9872-f33b97c6e0a1/codex-clipboard-a2bb3d36-ef46-455e-81d8-0746c525c710.png)
 
-[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-a2bb3d36-ef46-455e-81d8-0746c525c710.png?versionId=f15f582d-c112-45b4-8f40-6677a270d4de)。图片预览使用本次会话附件路径；跨设备回查以归档版本为准。
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-a2bb3d36-ef46-455e-81d8-0746c525c710.png?versionId=f15f582d-c112-45b4-8f40-6677a270d4de)。
+
+### 截图5：Dashboard右上角待隐藏的切换控件
+
+![本人截图5：红框标出的Dashboard研究/撰写切换控件](/home/Shaokun.Tang/.codex/attachments/ade42af6-e5fa-46e0-af77-455c26a34ce8/codex-clipboard-40ad293a-b3a6-4c65-93ce-96d4177a0afb.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-40ad293a-b3a6-4c65-93ce-96d4177a0afb.png?versionId=db7e0b3e-5e0a-4a4a-8156-04f0e6a2d736)。图片预览使用本次会话附件路径；跨设备回查以归档版本为准。
 
 相关约定见[AI4SS前端页面与组件约定](ai4ss-frontend-components.md)。
