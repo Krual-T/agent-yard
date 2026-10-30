@@ -1,13 +1,16 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 5010与5016已停；防御性写作交接修正PR946已合入nanwang/develop，4536待更新与长文复核
+description: 5010与5016已停；PR946已合入并部署4536，运行0e3096e8，报告效果由本人验证
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-30T21:25:28+08:00
+  at: 2026-10-30T21:46:39+08:00
 sources:
+  - id: writing-handoff-deployment-request
+    resource: conversation://codex/01a18cb1-551c-71e3-b2f3-72e8c5bd972b
+    author: human:tang-shaokun
   - id: writing-handoff-pr946
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/946
     author: project:datgs-backend
@@ -35,7 +38,8 @@ sources:
 - 相关 78 项测试中 72 项通过；6 项既有失败已在基线复现，分别为 4 项调查助手模型身份旧预期和 2 项旧文风原句断言。四种真实能力包装配场景通过，全部角色各收到一份共享语言规则。
 - 实际 `deepseek-flash` 固定材料对照覆盖综合、初稿、审验、主控交接、返修五阶段串接。新版最终稿去除样本外推自辩和无关统计警示，保留自报、样本范围、许可义务和技术差距。旧式强制警示直接传给单角色的压力样例仍有残留；本轮未执行完整搜索、真实文件写入或长文流程，PR 已披露验证范围。
 - 任务工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，分支 `user/tangshaokun/nanwang-writing-handoff`；模型验证输入、输出及脚本保留在忽略目录 `runtime/`，工作树保留供后续复核。
-- 本轮只合入代码，未更新或重启 4536。其运行版本仍以排查时的 `2c88aa52` 为已确认现场；部署后需另做真实长文验证。
+- 本人随后要求部署 4536，并明确选择等待现有两项研究任务结束后切换；报告效果由本人验证。21:46 已将 API 与 Celery 更新为 `nanwang/backend:arm64-writing-handoff-20261030-0e3096e8`，运行修订为 `0e3096e8`。镜像中 17 个运行文件与合入源码逐字节一致，公网登录页与 API 返回 200，五个 worker 就绪，原配置及其他 12 个服务保留。
+- 部署目录：`/srv/nanwang-arm/writing-handoff-20261030-0e3096e8/`。实际 Compose 配置为 `.local/desired.json`，`.local/original.json` 保留旧镜像 `2c88aa52` 的回滚配置；敏感环境配置仅保存在该机受限目录。首次切换因环境变量列表顺序比较触发自动回退，确认键值一致并修正为映射比较后完成部署。前端与数据库没有更新，未发起新的报告测试。
 
 ## 2026-10-30 4536 研究写作样本排查
 
