@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 4536运行PR948；de0报告已交付，现讨论按专业研究职责重写各角色Prompt，赋予综合与主笔分析责任并约束主控预设
+description: 4536运行PR948；已授权按专业研究职责重构Prompt、提PR合并部署并复用旧请求实跑，实施记录见研究职责页面
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
@@ -53,6 +53,8 @@ sources:
 ---
 
 # DATGS 南网独立开发环境
+
+当前任务：汤少坤已授权落实职责重构、提 PR、合并部署并启动对照研究，要求严格复用前版用户请求与确认条件。完整决策、控制变量及实施进度统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
 
 ## 2026-10-31 按专业研究职责重构 Prompt 的讨论
 
