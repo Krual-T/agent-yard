@@ -7,6 +7,12 @@ status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: git://datgs-frontend/42b479b27801216849026a70fbd68bb850dfaaf1
+    title: 2026-10-29 空间层新增useAuthSession，按最终token变化判断身份与重建页面
+  - resource: git://datgs-frontend/3d604eb54a829ba52609f6aeb5128abfc778c1d6
+    title: 2026-10-29 通用对话新增共享身份版本和动作隔离，storage事件可使原身份失效
+  - resource: git://datgs-frontend/a1ace36e5c60a8603dfe821bbae3a194bbfbba56
+    title: 2026-10-30 只读对照旧模块的_app、useStorage、请求与退出链路，以及AI4SS原测试的对话替身
   - resource: git://datgs-frontend/bf661fd05d28ea1c94e2a314fb0679ab197ac667
     title: 2026-10-30 只读核对远端develop，确认PR1297及25ee757f身份修复已合入；5000主检出仍为a1ace36e
   - resource: conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd
@@ -69,6 +75,16 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 #1297的身份修复 `25ee757f36cf92f086ffe01e7c18d2564f410893` 已于10月30日随PR合入远端 `develop@bf661fd05d28ea1c94e2a314fb0679ab197ac667`，本次通过远端引用、实际提交及祖先关系核实。修复复用现有 `useAuthIdentity` / `isAuthIdentityCurrent` 统一来源，删除空间层独立身份ref/state、监听与轮询；generation/isCurrent接口保留，pageshow检查并入共享观察逻辑。原组合红测转绿，覆盖重新载入原对话、旧请求中止及迟到结果隔离；pageshow、共享订阅及最后卸载清理通过，AI4SS66项、会话125项及现有版本专项类型检查通过，各组不相加。manager已实读两处产品改动，独立四文件增量复核通过：4项空间/组合及20项会话身份响应/迟到结果用例通过，未发现新身份归属问题。测试使用模拟接口，未进行真实后端联调；隔离快照和测试配置已清理。UI外观未改，5000对应主检出仍为a1ace36e，尚未更新该身份修复。共享观察对同标签变化仍依赖250ms轮询，极快同标签A→B→A为已有覆盖边界，本轮未据此重写全站鉴权。
 
 FE4准备另已确认旧v1兼容缺口：旧status不含 `pending_inputs`，当前消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。FE4负责在协议入口按真实版本处理，保留旧线程版本和数据，新建任务显式v2。此处尚为待实施事项，当前5000仍是已接受的UI构建，后端联调未完成。
+
+### 身份隔离的来源与旧模块对照（2026-10-30）
+
+只读核对开发机主检出a1ace36e与修复25ee757f：旧模块通过 `_app.tsx` 首次加载时的 `checkLogin()` 读取 `/users/me`，将用户资料与权限写入全局Redux；公共请求从 `LOGIN_TOKEN_KEY` 读取token。Navbar、顶部导航、侧栏及审验入口退出时均清除token，再用 `window.location.href` 整页跳转登录页，当前页面状态随之重建。旧 `utils/useStorage.ts` 只在挂载时读取值，修改时更新当前Hook实例，没有订阅跨标签storage变化；现有旧链路对跨标签实时切换仍有覆盖缺口。
+
+AI4SS的两套身份隔离分别进入两个提交：42b479b2于10月29日00:13给空间层新增 `useAuthSession`；3d604eb5于01:02给通用对话新增 `AuthIdentity`、共享订阅及revision。空间层比较最终token，对话层也记录已发生的storage切换，组合时保留两套独立判定。快速写入B又恢复原A凭证后，空间保留原选择，对话却使原选择失效，由此停在“选择研究对话”。该现象体现了两层对登录生命周期的判断差异。
+
+原 `AI4SSApp.test.tsx` 直接将 `ConversationPanel` 替换为只回显threadId的组件；`research-auth.integration.test.tsx` 验证的是空间Hook及请求归属。两者均未覆盖真实空间页与真实对话身份判断的组合。25ee757f新增的 `auth-ownership.integration.test.tsx` 保留真实两层身份逻辑、替换API与无关展示，覆盖跨标签A→B→A、旧请求中止、新历史加载及迟到旧结果隔离。
+
+本次讨论的工程建议是复用现有共享身份快照与revision，使空间、对话及异步回写使用相同判定；登录、退出主动通知共享订阅，可进一步处理同标签250ms轮询的间隙。即时通知尚未实施，旧模块也尚未整体接入该身份订阅。
 
 ## 10月28日布局形成过程
 
