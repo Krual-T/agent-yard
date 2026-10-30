@@ -1,12 +1,19 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: PR1308已合入77b7b821，10月30日22:41按正式ai4ss重打包启动5000；5006保持原后端，真实业务验收待完成
+description: 10月31日FE4与E/D临时集成已部署5000/5006；Dashboard自动创建未命名项目，真实UI、前端114项及后端54项定向验证通过
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
+    author: human:tang-shaokun
+    title: 2026-10-31授权前后端子智能体并行开发、PR后临时集成部署及先UI后定向测试；要求Dashboard创建未命名项目并考虑过渡
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309
+    title: FE4真实会话接线与Dashboard创建流程，运行代码9309f491，验收文档提交1ff54662
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950
+    title: E/D历史恢复、双队列及暂停继续，最终来源6330404b，包含测试装配与验收记录
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
     title: 2026-10-30 要求将侧栏、Logo及画布联动改用Motion；随后授权合并PR1308、关闭5000并重新打包启动
@@ -58,6 +65,24 @@ sources:
 ---
 
 # AI4SS 前端页面与组件约定
+
+## 10月31日FE4与E/D临时集成
+
+本轮按本人授权，在开发机原目录、原环境文件上，以两个仓库各自的 `user/tangshaokun/ai4ss-integration-20261031` 普通merge组合验收。正式PR仍独立，未合入远端develop。以下为10月31日实际部署，后面的10月30日及更早内容保留为历史。
+
+| 运行对象 | 来源与集成 | 部署及核验 |
+| --- | --- | --- |
+| 前端5000 | PR1309 `1ff546622ce1fbb793fca75c8c1d5195e3b556f6`，基线develop `77b7b821`，集成 `d777b3604859580463e41cdb08d810da4f0f82c9` | 正式ai4ss构建208.21秒通过，构建时运行代码为`9309f491`、集成`79e8e05f`；末次仅同步文档。`scripts/dev.sh start frontend`启动，`/ai4ss`返回200 |
+| 后端5006 | PR950 `6330404b715fdb2f1a8a71152f337ae41c801226`，基线develop `e6a93f72`，集成 `02146712119353e492a6af7eac77f3e1b6540e55` | 完整后端由原脚本启动，运行产品代码包含`678f685c`锁等待修复；后续仅同步测试与文档，没有再次重启。`/internal/deployment`返回true |
+| 共享数据库 | 从`20261030_0002`沿正式Alembic链升级 | `upgrade head`及`current --check-heads`通过，唯一head为`20261031_0002`；不批量修改旧运行状态 |
+
+构建只使用 `NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`，未使用会覆盖环境文件的`yarn build`。前端`.env.local`和后端`.env`校验值前后相同。服务仍由既有`scripts/dev.sh`与各自锁管理。前端当前构建日志为原目录`.dev/ai4ss-integration-build-20261031-02.log`，启动日志为`.dev/ai4ss-integration-frontend-20261031-02.log`；后端启动日志为`.dev/ai4ss-integration-backend-20261031-03.log`，应用日志为`logs/2026-10-31/datgs_2026-10-31.log`。
+
+前端原`77b7b821`构建备份在`.dev/ai4ss-build-before-20261031`，首次FE4构建备份在`.dev/ai4ss-build-before-I03-20261031`；这些是前端构建回退位置，数据库当前版本单独记录在上表。后端源码仍可从原分支与提交恢复。
+
+Dashboard入口由前端串联现有Research接口：先创建标题为“未命名”的项目，再创建任务并发送首条消息。后端继续负责资源持久化、授权及会话创建，不增加组合端点。创建中显示“正在创建研究...”并阻止重复提交；首条消息被接收后，沿现有Motion进入项目。失败保留草稿及已取得的项目、任务和消息ID；创建响应未知时刷新列表，避免盲目重复POST。项目内新建对话沿用当前项目。
+
+Chrome实际使用已有登录及专用空间完成了Dashboard创建、澄清回答、双队列、撤回、采用前后暂停、空输入继续、刷新恢复及第二条用户Cell定点重发；详细操作与三个缺陷的修复证据见[UI问题记录](ai4ss-ui-issues.md#10月31日集成验收)。前端类型检查、两组114项及后端54项定向测试通过；首次失败和补测范围、最终命令与证明边界统一见[开发Checklist](ai4ss-development-plan.md#前后端并行实施与集中验收2026-10-31)。本人仍可从[5000页面](http://182.92.185.42:5000/ai4ss)检查视觉与过渡体验。
 
 ## 10月30日服务暂停与普通 DATGS 恢复
 
@@ -134,7 +159,7 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 
 #1297的身份修复 `25ee757f36cf92f086ffe01e7c18d2564f410893` 已于10月30日随PR合入远端 `develop@bf661fd05d28ea1c94e2a314fb0679ab197ac667`，本次通过远端引用、实际提交及祖先关系核实。修复复用现有 `useAuthIdentity` / `isAuthIdentityCurrent` 统一来源，删除空间层独立身份ref/state、监听与轮询；generation/isCurrent接口保留，pageshow检查并入共享观察逻辑。原组合红测转绿，覆盖重新载入原对话、旧请求中止及迟到结果隔离；pageshow、共享订阅及最后卸载清理通过，AI4SS66项、会话125项及现有版本专项类型检查通过，各组不相加。manager已实读两处产品改动，独立四文件增量复核通过：4项空间/组合及20项会话身份响应/迟到结果用例通过，未发现新身份归属问题。测试使用模拟接口，未进行真实后端联调；隔离快照和测试配置已清理。UI外观未改，5000对应主检出仍为a1ace36e，尚未更新该身份修复。共享观察对同标签变化仍依赖250ms轮询，极快同标签A→B→A为已有覆盖边界，本轮未据此重写全站鉴权。
 
-FE4准备另已确认旧v1兼容缺口：旧status不含 `pending_inputs`，当前消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。FE4负责在协议入口按真实版本处理，保留旧线程版本和数据，新建任务显式v2。此处尚为待实施事项，当前5000仍是已接受的UI构建，后端联调未完成。
+FE4准备时确认旧v1兼容缺口：旧status不含 `pending_inputs`，消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。10月31日PR1309已在协议入口补齐旧字段默认值，按持久化版本选择v1创建、revision暂停及v2消息/继续操作，保留旧线程版本和数据，新建任务显式v2。客户端定向验证已执行，当前部署及真实联调见本文10月31日记录。
 
 ### 身份隔离的来源与旧模块对照（2026-10-30）
 

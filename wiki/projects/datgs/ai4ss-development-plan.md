@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: PR935已合入；前后端子智能体并行实施FE4与E/D，分别提PR后由主控集成部署5000/5006，先UI端到端再按模块测试
+description: FE4与E/D已交付PR1309/950并临时部署5000/5006；真实UI、前端114项与后端54项定向验证通过，正式PR待审，F1/F2后置
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -85,7 +85,7 @@ sources:
 
 数据库修复的最新核对与交付状态见[数据库版本管理修复](#数据库版本管理修复2026-10-30)，下方上午盘点保留当时状态。
 
-运行结束协议及版本兼容已沿用 [B PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 交付，最终来源 `d5710e95`。按持久化展示版本保留 v1 原有接续合同，v2 使用强收尾准入；普通客户端的定向测试和隔离真实模型 UI 对话通过，既有完整分支回归及退出限制仍保留。收尾回查 PR 已由外部合入 `develop@e6a93f72`，本审查会话未执行远端合并。用户指定的原目录、原 `.env` 曾部署普通DATGS至5000/5006，验证范围见[会话兼容记录](ai4ss-harness-lifecycle-review.md)。随后UI会话按本人要求合入Motion的PR1308，并以正式AI4SS重新构建启动5000，后端5006保持运行；当前版本与健康验证统一见[组件及部署约定](ai4ss-frontend-components.md#合入与5000部署10月30日2241)。后端E/D可基于已合入的B按原依赖接续；FE4按下方接口与mock约定并行开发，v2真实业务验收和SSE录制回放仍后置。
+运行结束协议及版本兼容已沿用 [B PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 交付，最终来源 `d5710e95`。按持久化展示版本保留v1原有接续合同，v2使用强收尾准入；收尾回查确认PR已由外部合入`develop@e6a93f72`，本会话未执行该远端合并。此前普通客户端验证及既有完整分支回归限制见[会话兼容记录](ai4ss-harness-lifecycle-review.md)。10月31日FE4与E/D已并行交付独立PR，并完成临时集成的真实UI验收；当前运行版本与健康验证统一见[组件及部署约定](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)。F1/F2与独立SSE录制回放产物继续后置。
 
 ## 前后端并行实施与集中验收（2026-10-31）
 
@@ -96,11 +96,11 @@ sources:
 - 子智能体禁止运行测试。两边提交PR后，主控将来源拉入各仓库的临时集成分支，重新部署5000/5006；先检查UI基础操作及真实端到端流程，记录错误、复现步骤、对应请求和实际结果，再按受影响模块选择必要测试。
 - PR交付、临时集成部署、验收和远端合并分别记录；本轮授权包含临时集成部署，正式PR合并继续由本人决定。F1/F2保持后置。
 
-前端已提交[PR #1309](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309)，当前来源 `1abe21ef744efd8d21a8dd370f9ae8dc4b19deaa`，仅完成静态差异检查，未运行测试或构建。本人随后补充Dashboard入口：前端先创建“未命名”项目，再建任务和发送首条消息；创建期间显示加载状态，消息被接收后用现有Motion进入项目，失败保留草稿与资源ID。项目内新建对话沿用当前项目，后端继续使用现有Research接口。
+前端已提交[PR #1309](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309)，最终来源`1ff54662`，已测运行代码为`9309f491`；后端已提交[PR #950](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950)，最终来源`6330404b`，首次选测为`e4ab5fad`、补测为`28870ac2`，最后仅更新验收文档。Dashboard按本人补充要求，由前端串联既有接口：先建“未命名”项目，再建任务、发送首条消息；创建期间显示加载状态，消息被接收后用现有Motion进入项目，失败保留草稿与已取得的资源ID。创建响应未知时刷新列表，避免盲目重建。项目内新建对话沿用当前项目，后端负责持久化与授权。
 
 实施前已核对两个远端基线及当前5000/5006进程，共享库位于单一迁移head `20261030_0002`。本人随后要求直接启动Chrome，现已启动并连通浏览器控制；UI交互结果以后续部署版本的实际操作为准。
 
-本轮验收场景如下，当前均待执行。UI使用获准开发实例上的实际账号与专用验收项目，消息内容使用合成研究材料。自动化部分复用隔离PostgreSQL/Redis及现有fixture，执行目标待PR最终差异确认。
+本轮验收场景如下，事前已展示完整Checklist，未要求等待逐项批准。UI使用获准开发实例上的实际账号与专用空间“AI4SS集成验收1031”，消息内容使用合成研究材料。基础UI现已执行，自动化由主控在其后运行，使用隔离PostgreSQL/Redis与现有fixture；测试状态另记在表后。
 
 | 场景与规则来源 | 操作和依赖 | 预期公开结果与状态 | 验证入口 |
 | --- | --- | --- | --- |
@@ -116,6 +116,30 @@ sources:
 
 实际问题在[UI问题记录](ai4ss-ui-issues.md)中记录操作、预期、实际响应、前后端来源和修复状态；通过、失败及未执行分别标注。
 
+本轮真实UI通过Dashboard自动创建项目、项目内新对话、澄清表单恢复、完成后追问、双队列引导、撤回持久生效、初始输入采用前后暂停、空输入继续、运行中刷新/切换与第二条用户Cell定点重发。UI共发现并修复三项问题：首次API启动缺失模块、运行中入队的短暂根锁竞争、错误反馈仅有短时toast。每项复现、修复版本和回读证据见[集成验收问题记录](ai4ss-ui-issues.md#10月31日集成验收)。
+
+10月31日04:15起，主控在两份PR来源工作树运行定向自动化；子智能体没有运行测试、构建或部署。以下为实际结果，测试输出保存在对应工作树`.dev/ai4ss-validation-20261031/`：
+
+| 验证范围 | 实际结果与证明边界 |
+| --- | --- |
+| 前端专项类型检查 | `yarn typecheck:ai4ss`通过，11.45秒 |
+| Research API客户端、空间状态、Dashboard及身份组合 | 4个指定文件57项通过，Vitest 30.70秒；包含创建响应未知、首条失败重试、已有项目新对话与切换身份隔离，使用模拟API |
+| 共享会话客户端与组件 | 5个指定文件57项通过，Vitest 9.16秒；包含503退避与取消、游标处理、v1状态与暂停、草稿、附件通知、持续错误反馈、迟到结果隔离及队列滚动，使用模拟传输 |
+| 后端首轮选测 | `e4ab5fad`上`uv run pytest`选19个文件或node入口，展开51项：42通过、3失败、6装配错误，72.64秒。通过项包括迁移2项、Inbox8项、事件恢复6项、发布8项及已选v1接续；其结果继续适用 |
+| 后端定向补测 | `28870ac2`仅修订测试替身和恢复断言，12项通过，41.89秒：原9项失败/错误场景转绿，另加显式revision继续、成员本人资料读取、真实Redis配置更新三个条件。与保留的42项不重叠，最终54项通过；没有全量或重复运行已通过场景 |
+
+前端实际命令如下；两组不重叠，共114项，并非全量测试：
+
+```bash
+yarn typecheck:ai4ss
+yarn test:run --threads=false --config src/components/ai4ss/vitest.config.ts src/components/ai4ss/research.test.ts src/components/ai4ss/useResearchSpace.test.tsx src/components/ai4ss/AI4SSApp.test.tsx src/components/ai4ss/auth-ownership.integration.test.tsx
+yarn test:run --threads=false --config src/agent-conversation/vitest.config.ts src/agent-conversation/__tests__/event-resume.test.ts src/agent-conversation/__tests__/thread-status.test.ts src/agent-conversation/__tests__/chat-input.test.tsx src/agent-conversation/__tests__/upload-notification.test.tsx src/agent-conversation/__tests__/conversation-panel-scroll.test.tsx
+```
+
+后端选测范围为Inbox与事件恢复、发布器，owner-fence中四/五题恢复及六组旧版接续/停止确认，resume传输19/20题边界，正式pause/continue路由、历史归属拒绝，两条迁移，Research显式版本/非法版本/跨用户拒绝及批书resume消费者。完整首次命令保存在后端PR最终验证说明中。四题服务测试验证真实PG/Redis下的恢复准入和结果；19题只证明通用传输schema上限，不扩写成完整旧版十九题模型执行已通过。模型输出质量、完整SSE录制回放和F1/F2未纳入本轮自动化。
+
+补测修订仅涉及测试装配与证明方式：共享身份fixture和RecordingCoordinator补齐真实Dispatcher，pause/continue替身准确接收`expected_revision`；四题恢复通过实际Runtime请求核对原thread/turn/revision和新run身份，并确认完成时active/stopped均已合法清空。产品代码没有为测试失败改变收尾规则。补测另选择共享fixture的默认只读认证消费者与显式Redis会话配置消费者，二者均通过。日志文件为`backend-selected.log`与`backend-retest.log`；没有将首次失败隐藏成一次全绿。
+
 ## 前端按接口与 mock 并行开发（2026-10-30）
 
 本人要求提前盘点、设计接口，能够复用 DARPA 的部分直接复用；后端未就绪时，参考 DARPA 的真实数据结构和样例设计 mock，持续推进前端。FE4 的接口接线和交互开发与后端并行，真实联调按端点就绪逐项完成。
@@ -126,7 +150,7 @@ sources:
 
 接续 FE4 时，使用符合实际 HTTP/SSE 协议的样例驱动原客户端、状态和组件，完成研究发起、会话创建、历史恢复、输入队列和停止继续的前端接线。后端 B → E → D 的实现依赖保留；B 提供 v2 创建与公开投影、E 提供历史和事件恢复、D 提供基础收发与运行控制，各自就绪后接真实服务验收。
 
-该接口准备阶段完成范围为接口盘点与mock数据设计，应用接线和页面mock运行尚未实施。5000曾按用户要求恢复普通DATGS，之后在UI会话重新切为正式AI4SS，当前运行状态见文首；v2真实业务验收与F1/F2仍后置。
+该接口准备阶段最初只完成接口盘点与mock数据设计。10月31日FE4已完成应用接线并与E/D真实联调，UI结果和定向测试见上方集中验收记录；F1/F2仍后置。
 
 ## 10月30日上午状态快照
 
