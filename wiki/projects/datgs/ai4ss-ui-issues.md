@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 2026-10-30反馈页面疑似多余纵向滚动及容器边界细线；附两张本人截图，本轮仅记录、暂不修改
+description: 2026-10-30记录页面疑似滚动、边界细线及AI4SS入口切换缺少联动；附四张截图，入口表述待确认，暂不修改
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,13 +9,21 @@ generated:
 sources:
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
-    title: 2026-10-30要求先将AI4SS页面滚动与容器边界细线问题记入文档，引用所给图片，暂不修改
+    title: 2026-10-30要求记录滚动与边界细线问题；随后反馈AI4SS Logo与项目态按钮缺少联动，请协助组织表述，具体期望尚未明确
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ca4fa35d-fa4c-47ad-b7c4-1998199f6932.png?versionId=15262d71-7209-40ab-93cb-e3d01ff37f33
     author: human:tang-shaokun
     title: 截图1，空间资料预览与Dashboard并列，红框标出容器交界处
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-5d00c59d-7dae-407c-91c4-ca72e05d1770.png?versionId=325c9e97-6bca-4a47-9d28-8400cf03336a
     author: human:tang-shaokun
     title: 截图2，容器边缘细线的局部图
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-825b2063-b827-4456-9e7c-34f7eeb73adb.png?versionId=8b58892b-d6e7-49b6-8b2e-40e82f1dd17c
+    author: human:tang-shaokun
+    title: 截图3，空间展开态，左上角为深色AI4SS Logo
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-a2bb3d36-ef46-455e-81d8-0746c525c710.png?versionId=f15f582d-c112-45b4-8f40-6677a270d4de
+    author: human:tang-shaokun
+    title: 截图4，进入项目后，左上角变为红底白字AI4SS按钮
+  - resource: https://m1.material.io/motion/choreography.html
+    title: Material Design关于切换连续性的设计参考，通过共享元素帮助用户追踪前后状态的关系
 ---
 
 # AI4SS UI 问题记录
@@ -36,6 +44,24 @@ sources:
 
 状态：待处理。后续按这两张图定位并去掉对应细线，具体样式来源尚未排查。
 
+## 3. AI4SS Logo与项目态入口缺少联动（表述待确认）
+
+本人指出：点击项目后，左上角AI4SS变成另一种样式，“感觉两个组件没有联动”，并表示尚不清楚自己具体想要什么，请Jarvis协助表述。
+
+截图3中，AI4SS是空间侧栏顶部较大的深色Logo；截图4中，它变成整页左上角较小的红底白字按钮，字号、位置及周围布局均有变化。切换过程的具体节奏尚未复核。
+
+Jarvis的初步理解：本人可能在意入口在两种状态间的视觉连续性，希望能辨认出它与空间展开、收起的关系。具体样式和动效仍待本人确认。
+
+可先采用以下候选表述：
+
+> 空间工作区与项目工作区切换时，左上角AI4SS应让人感觉是同一个入口在切换状态。Logo的字形、尺寸、位置和交互反馈需要协调，其状态变化应与空间侧栏收起、项目画布展开同步；返回空间时沿对应过程恢复。
+
+Jarvis倾向先保持Logo的字形、大小和锚点位置一致，让空间收起后留下的标识自然承担重新展开空间的入口。若保留红色底块，其出现也应衔接整个切换过程。这是待讨论建议，尚未成为已确认设计。
+
+设计参考：[Material的连续性说明](https://m1.material.io/motion/choreography.html)建议通过切换前后保留的共享元素维持清楚的视觉焦点。
+
+状态：已记录本人反馈与候选表述，待进一步明确；未修改页面代码。
+
 ## 截图依据
 
 ### 截图1：完整页面及红框标注
@@ -48,6 +74,18 @@ sources:
 
 ![本人截图2：容器边缘细线局部](/home/Shaokun.Tang/.codex/attachments/f40bbfac-4499-4c28-ab10-af5ca6798552/codex-clipboard-5d00c59d-7dae-407c-91c4-ca72e05d1770.png)
 
-[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-5d00c59d-7dae-407c-91c4-ca72e05d1770.png?versionId=325c9e97-6bca-4a47-9d28-8400cf03336a)。图片预览使用本次会话附件路径；跨设备回查以归档版本为准。
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-5d00c59d-7dae-407c-91c4-ca72e05d1770.png?versionId=325c9e97-6bca-4a47-9d28-8400cf03336a)。
+
+### 截图3：空间展开态的AI4SS Logo
+
+![本人截图3：空间侧栏顶部的AI4SS Logo](/home/Shaokun.Tang/.codex/attachments/d6f4a2be-8e66-46b2-8b43-92255cd62b14/codex-clipboard-825b2063-b827-4456-9e7c-34f7eeb73adb.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-825b2063-b827-4456-9e7c-34f7eeb73adb.png?versionId=8b58892b-d6e7-49b6-8b2e-40e82f1dd17c)。
+
+### 截图4：项目态的AI4SS入口
+
+![本人截图4：项目页面左上角的红底白字AI4SS按钮](/home/Shaokun.Tang/.codex/attachments/05ebb302-d737-4fb0-9872-f33b97c6e0a1/codex-clipboard-a2bb3d36-ef46-455e-81d8-0746c525c710.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-a2bb3d36-ef46-455e-81d8-0746c525c710.png?versionId=f15f582d-c112-45b4-8f40-6677a270d4de)。图片预览使用本次会话附件路径；跨设备回查以归档版本为准。
 
 相关约定见[AI4SS前端页面与组件约定](ai4ss-frontend-components.md)。
