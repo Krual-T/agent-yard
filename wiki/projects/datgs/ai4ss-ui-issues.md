@@ -1,12 +1,18 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 2026-10-30 UI反馈及Motion迁移已合入，77b7b821按正式ai4ss重新构建启动5000；页面与资源通过，本人视觉验收待完成
+description: UI与Motion迁移已部署77b7b821；本人新增项目文件侧栏位置与操作逻辑反馈，标题旁入口及右栏页签交互提案待确认
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
+    author: human:tang-shaokun
+    title: 2026-10-30 不希望项目文件侧栏放在当前位置，要求重新设计操作逻辑并可视化
+  - resource: /home/Shaokun.Tang/.codex/attachments/d5e191ee-09bc-49ae-be5e-e1ed738ca475/codex-clipboard-64fdde9d-d8aa-4960-80d7-3ec8623a6083.png
+    author: human:tang-shaokun
+    title: 项目页截图，红框圈出项目画布左缘的文件夹入口与窄侧栏
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
     title: 2026-10-30持续收集UI反馈；确认左右分区、每个任务标题行新建对话及展开红点、项目初始页六选项，授权按记录修改；随后要求联动动画改用Motion
@@ -152,6 +158,16 @@ Jarvis此前将反馈理解为Logo的视觉连续性，建议先统一字形、�
 - 使用现有Vite模拟数据场景与独立Chromium，检查双向画布连续性、同一Logo节点、任务图标和展开节点、文档预览状态保持及四档窗口宽度，无浏览器运行错误。通用对话使用测试替身，未验证真实后端发送，未执行生产构建。
 
 本次默认桌面空间栏展开280px、收窄88px，窄屏为200px、72px；画布顶边统一留12px。这些数值为本次实现选择，仍可依据本人视觉验收调整。
+
+## 8. 项目文件入口与操作逻辑重新讨论
+
+2026-10-30，本人提供新的项目页截图，红框圈出项目画布左缘的文件夹图标与窄侧栏，表示不太想将侧栏放在这里，感觉操作逻辑有问题，要求 Jarvis 设计操作方式并可视化。该反馈重新打开第3条中项目文件导航的具体位置讨论；替代位置尚未由本人确认。
+
+Jarvis 当前建议在项目标题旁放带文字的“项目文件”入口，按需展开列表；选择文件后在左侧打开预览，对话保留在右侧。对话里的成果卡片直接进入同一预览，预览顶部切换文档；明确点击“加入本轮材料”或输入区“引用材料”后，文件才进入下一条消息的材料选择。关闭预览保留输入草稿和所选材料，移除引用保留项目文件。项目文件归当前项目，空间资料继续保持空间归属。
+
+另提供“右栏文件页签”备选，将项目文件与任务放在同一栏切换。当前倾向标题旁入口，因为它保持任务列表可见，并让文件归属跟随项目标题；如果本人后续希望把所有辅助操作集中在右边，再考虑页签方案。上述均为 Jarvis 的提案，未作为已确认产品要求。
+
+本轮交互示例使用合成项目文件，演示列表、并排阅读、直接引用、预览关闭后的状态保留及入口位置对比；没有接入真实项目接口，也未修改或部署前端。会话可视化源文件位于 `/home/Shaokun.Tang/.codex/visualizations/2026/10/30/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc/project-file-navigation.html`。
 
 ## 截图依据
 
