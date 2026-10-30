@@ -7,8 +7,9 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B8023893a已实施统一收尾与PG撤权，核心复核及写作两项复验通过，PR935仍待合入判定；UI1302和数据库939已合入，E/D与FE4仍待B
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 前端按DARPA接口与mock样例并行推进FE4，真实联调逐项等待B/E/D；PR935合入判定与既有后端验证限制另行处理
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000与5006按本人要求暂时关闭；已接受UI和后续修复来源保留，恢复服务时重新核对部署版本
+* [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 以 DARPA 已迁入的会话客户端为基础，盘点 Research、恢复和暂停差异，用同一套 HTTP/SSE 样例推进 FE4
 * [AI4SS 会话结束流程与 Harness 业务边界审阅](ai4ss-harness-lifecycle-review.md) - 统一收尾与PG原子撤权已实施，核心独立复核通过；8023893a最后两项写作单独复验通过，PR935仍保留整组及退出验证限制
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30 UI反馈进入实施：左右分区、双向切换连续性、任务标题行新建对话与红色展开节点、项目初始页复用六选项；另含滚动与边界细线，附十张截图
