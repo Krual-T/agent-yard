@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - UI25ee757f复核通过待合入；B0e5a3029复核发现两处运行问题及一处测试兼容问题，原作者继续修复；E/D与FE4仍待依赖，5000/5006未更新
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - UI25ee757f复核通过待合入；B3fe99280修复两处运行及一处测试兼容问题并进入原审阅者增量复核；E/D与FE4仍待依赖，5000/5006未更新
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000保留已接受UI；按React技能保留Presenter与组件组合，25ee757f统一空间和会话身份并通过独立复核，等待合入，FE4继续处理协议接线
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
