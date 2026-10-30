@@ -1,13 +1,22 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 4536已部署PR947（1da68301）；台风报告定位到调研综合及审验返修两条防御性表达链路
+description: 4536已部署PR948（8bb45b4e）；调研按独立问题委派，综合角色统一维护产物合同
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-30T23:23:20+08:00
+  at: 2026-10-31T00:26:55+08:00
 sources:
+  - id: research-delegation-deployment
+    resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-pr948-deployment
+    author: agent:jarvis
+  - id: research-delegation-pr948
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/948
+    author: project:datgs-backend
+  - id: typhoon-debce-live-trace
+    resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-debce32b
+    author: agent:jarvis
   - id: factual-templates-deployment
     resource: command://ssh/datgs-nanwang-policy-test/2026-10-30-pr947-deployment
     author: agent:jarvis
@@ -38,6 +47,17 @@ sources:
 ---
 
 # DATGS 南网独立开发环境
+
+## 2026-10-31 独立问题委派与综合合同归位
+
+汤少坤要求从 Skill 残留诱导、主控委派分工两个方向修改，提 PR 后直接合并部署。[PR #948](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/948) 于 00:19 合入 `nanwang/develop`，来源提交 `93bf4fa5`，合并提交 `8bb45b4e`，基线为 PR #947 的 `1da68301`。
+
+- 新会话 `debce32b-98cb-48d7-b4bb-bf17b7a47252` 确认加载 PR #947 的共享语言规则与新版方法论。23:37 主控四项调研委派仍统一要求“证据缺口”；23:53 综合委派重新指定“结论边界与证据缺口”章节和“禁止直接排名”；综合报告第 15 行将比较警示写入核心结论。00:08 写作委派继续要求“只能分别陈述”，初稿随后出现“不作合并、换算或跨案排序”。
+- 残留诱导来自 Skill 概述、Standard 补调收尾及调研完成回复；报告合同分散在 Skill、方法论与综合角色，主控又在动态委派中重写。本轮删除两条研究 Skill 和方法论中的重复模板与集中缺口交接要求，综合角色维护唯一产物合同。主控按完整独立问题交接用途、用户要求与真实材料路径，由研究、综合角色形成判断；方向发现和来源保留在文件，完成回复返回路径及引用校验结果。同步覆盖政研与调查研究，借鉴皮书的分工，未修改皮书模块。
+- 四组正式能力包装配通过；相关测试 79 项通过、6 项为已记录的旧预期失败。另一个旧集成测试引用基线已删除的 `summarization_observed` 模块，无法收集。未新增模型调用，完整成文效果由本人在部署后的新会话验证。
+- 本人随后明确要求直接中断。日志确认该回合于 00:21:25 取消，尚未进入正文审验与返修；部署前全实例研究回合、五个 worker 和队列已空闲。00:26 完成 API、Celery 切换，运行镜像为 `nanwang/backend:arm64-research-delegation-20261031-8bb45b4e`，修订为 `8bb45b4ea814ed26270a2d4ee9e8f9deedcb9061`。两容器各 12 个改动文件与合入源码逐字节一致，公网登录页和 API 返回 200，五个 worker 就绪，环境、挂载、资源配置及其他 12 个服务保持原状态。
+- 部署目录 `/srv/nanwang-arm/research-delegation-20261031-8bb45b4e/`，`.local/original.json` 保存 PR #947 的回滚配置。敏感配置只在测试机受限目录，前端和数据库没有更新。开发仍复用 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，分支 `user/tangshaokun/nanwang-research-delegation`，源码干净；忽略目录中的配置、验证产物继续保留。
+- 本轮 sandbox_id 与会话 ID 相同，研究材料在 `/srv/nanwang-arm/pgsql-20261021/runtime/sandboxes/debce32b-98cb-48d7-b4bb-bf17b7a47252/workspace/报告/台风电网韧性_20261030/`。日志位于 `daily-raw-logs-20261022/live-4536/state/session-logs/<sandbox_id>/`，主执行文件为 `1793374603779193483-84372f44-6d9a-4978-a923-785096f04c4e.jsonl`。可读追踪记录在当前会话可视化目录 `nanwang-live-debce-trace.md`，原始日志与附件不入 Git。
 
 ## 2026-10-30 台风报告实跑与固定限制栏目删除
 
