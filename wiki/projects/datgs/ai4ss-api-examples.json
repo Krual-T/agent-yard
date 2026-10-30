@@ -316,6 +316,28 @@
     "body": {"thread_id": "10000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "state": "pending"}
   },
   "sessionStates": {
+    "cancelledBeforeInitialAdoption": {
+      "status": {"name": "文献综述示例", "state": "cancelled", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "turn_seq": 1, "status_message": null, "context_usage": null, "pending_inputs": []},
+      "agents": {"agents": [{"agent_id": "10000000-0000-4000-8000-000000000001", "parent_agent_id": null, "assistant_id": "ai4ss_academic", "display_name": "研究助手", "description": null, "state": "cancelled", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "pending_messages": 1, "latest_result": null, "status_message": null, "context_usage": null}]},
+      "history": {
+        "thread": {"thread_id": "10000000-0000-4000-8000-000000000001", "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"}, "context_usage": null},
+        "turns": [{"turn_id": "20000000-0000-4000-8000-000000000001", "turn_seq": 1, "revision": 1, "status": "cancelled", "status_message": null, "duration_ms": 0, "cells": [
+          {"cell_id": "30000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 0, "revision": 1, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 0, "deleted_at": null, "create_time": "2026-10-30T10:00:00+08:00", "update_time": "2026-10-30T10:00:00+08:00", "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}}
+        ]}],
+        "next_cursor": null, "has_more": false
+      }
+    },
+    "pendingBeforeInitialAdoption": {
+      "status": {"name": "文献综述示例", "state": "pending", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "turn_seq": 1, "status_message": null, "context_usage": null, "pending_inputs": []},
+      "agents": {"agents": [{"agent_id": "10000000-0000-4000-8000-000000000001", "parent_agent_id": null, "assistant_id": "ai4ss_academic", "display_name": "研究助手", "description": null, "state": "pending", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "pending_messages": 1, "latest_result": null, "status_message": null, "context_usage": null}]},
+      "history": {
+        "thread": {"thread_id": "10000000-0000-4000-8000-000000000001", "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"}, "context_usage": null},
+        "turns": [{"turn_id": "20000000-0000-4000-8000-000000000001", "turn_seq": 1, "revision": 1, "status": "pending", "status_message": null, "duration_ms": 0, "cells": [
+          {"cell_id": "30000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 0, "revision": 1, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 0, "deleted_at": null, "create_time": "2026-10-30T10:00:00+08:00", "update_time": "2026-10-30T10:00:00+08:00", "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}}
+        ]}],
+        "next_cursor": null, "has_more": false
+      }
+    },
     "running": {
       "status": {
         "name": "文献综述示例",
@@ -1440,6 +1462,61 @@
     }
   },
   "threadBusy": {"status": 409, "body": {"error": {"code": "thread_busy", "message": "Thread stop is still finalizing", "details": {}}}},
+  "initialInputDelivery": {
+    "queued": {"messages": [{"message_id": "30000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请整理相关研究方向。", "delivery": "immediate", "state": "queued", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []}]},
+    "delivered": {"messages": [{"message_id": "30000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请整理相关研究方向。", "delivery": "immediate", "state": "delivered", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []}]}
+  },
+  "mixedQueue": {
+    "sendB": {
+      "request": {"msg_id": "40000000-0000-4000-8000-000000000002", "content": "优先比较研究方法。", "delivery": "after_current", "attachment_ids": []},
+      "status": 202,
+      "body": {"message_id": "40000000-0000-4000-8000-000000000002", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "优先比较研究方法。", "delivery": "after_current", "state": "queued", "turn_id": null, "revision": null, "sender_agent_id": null, "sender_kind": "user", "attachments": []}
+    },
+    "guideB": {
+      "request": {"delivery": "immediate"}, "status": 200,
+      "body": {"message_id": "40000000-0000-4000-8000-000000000002", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "优先比较研究方法。", "delivery": "immediate", "state": "queued", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []}
+    },
+    "afterGuidance": {"messages": [
+      {"message_id": "30000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请整理相关研究方向。", "delivery": "immediate", "state": "delivered", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []},
+      {"message_id": "40000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请补充近期文献。", "delivery": "after_current", "state": "queued", "turn_id": null, "revision": null, "sender_agent_id": null, "sender_kind": "user", "attachments": []},
+      {"message_id": "40000000-0000-4000-8000-000000000002", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "优先比较研究方法。", "delivery": "immediate", "state": "queued", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []}
+    ]},
+    "afterAdoption": {"messages": [
+      {"message_id": "30000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请整理相关研究方向。", "delivery": "immediate", "state": "delivered", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []},
+      {"message_id": "40000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请补充近期文献。", "delivery": "after_current", "state": "queued", "turn_id": null, "revision": null, "sender_agent_id": null, "sender_kind": "user", "attachments": []},
+      {"message_id": "40000000-0000-4000-8000-000000000002", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "优先比较研究方法。", "delivery": "immediate", "state": "delivered", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []}
+    ]},
+    "statusAfterAdoption": {"name": "文献综述示例", "state": "running", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "turn_seq": 1, "status_message": null, "context_usage": null, "pending_inputs": [
+      {"message_id": "40000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请补充近期文献。", "delivery": "after_current", "state": "queued", "turn_id": null, "revision": null, "sender_agent_id": null, "sender_kind": "user", "attachments": []}
+    ]},
+    "nextTurn": {"messages": [
+      {"message_id": "30000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请整理相关研究方向。", "delivery": "immediate", "state": "delivered", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []},
+      {"message_id": "40000000-0000-4000-8000-000000000001", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "请补充近期文献。", "delivery": "after_current", "state": "delivered", "turn_id": "20000000-0000-4000-8000-000000000002", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []},
+      {"message_id": "40000000-0000-4000-8000-000000000002", "thread_id": "10000000-0000-4000-8000-000000000001", "content": "优先比较研究方法。", "delivery": "immediate", "state": "delivered", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 1, "sender_agent_id": null, "sender_kind": "user", "attachments": []}
+    ]}
+  },
+  "resendSecondUser": {
+    "request": {"content": "只比较研究方法，不讨论应用场景。", "msg_id": "40000000-0000-4000-8000-000000000003", "expected_revision": 1, "edited_from_message_id": "40000000-0000-4000-8000-000000000002", "attachment_ids": []},
+    "status": 202,
+    "body": {"thread_id": "10000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "revision": 2, "state": "pending"},
+    "before": {
+      "thread": {"thread_id": "10000000-0000-4000-8000-000000000001", "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"}, "context_usage": null},
+      "turns": [{"turn_id": "20000000-0000-4000-8000-000000000001", "turn_seq": 1, "revision": 1, "status": "completed", "status_message": null, "duration_ms": 2000, "cells": [
+        {"cell_id": "30000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 0, "revision": 1, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 0, "deleted_at": null, "create_time": "2026-10-30T10:00:00+08:00", "update_time": "2026-10-30T10:00:00+08:00", "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}},
+        {"cell_id": "30000000-0000-4000-8000-000000000002", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 1, "revision": 1, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 1000, "deleted_at": null, "create_time": "2026-10-30T10:00:01+08:00", "update_time": "2026-10-30T10:00:01+08:00", "payload": {"role": "assistant", "content": "先按方法梳理。", "reasoning_content": null}},
+        {"cell_id": "40000000-0000-4000-8000-000000000002", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 2, "revision": 1, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 0, "deleted_at": null, "create_time": "2026-10-30T10:00:02+08:00", "update_time": "2026-10-30T10:00:02+08:00", "payload": {"role": "user", "content": "优先比较研究方法。", "attachments": []}},
+        {"cell_id": "30000000-0000-4000-8000-000000000003", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 3, "revision": 1, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 1000, "deleted_at": null, "create_time": "2026-10-30T10:00:03+08:00", "update_time": "2026-10-30T10:00:03+08:00", "payload": {"role": "assistant", "content": "以下同时比较方法与应用。", "reasoning_content": null}}
+      ]}], "next_cursor": null, "has_more": false
+    },
+    "after": {
+      "thread": {"thread_id": "10000000-0000-4000-8000-000000000001", "config": {"assistant_id": "ai4ss_academic", "use_search": false, "presentation_version": "v2"}, "context_usage": null},
+      "turns": [{"turn_id": "20000000-0000-4000-8000-000000000001", "turn_seq": 1, "revision": 2, "status": "pending", "status_message": null, "duration_ms": 0, "cells": [
+        {"cell_id": "30000000-0000-4000-8000-000000000001", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 0, "revision": 2, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 0, "deleted_at": null, "create_time": "2026-10-30T10:00:00+08:00", "update_time": "2026-10-30T10:00:00+08:00", "payload": {"role": "user", "content": "请整理相关研究方向。", "attachments": []}},
+        {"cell_id": "30000000-0000-4000-8000-000000000002", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 1, "revision": 2, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 1000, "deleted_at": null, "create_time": "2026-10-30T10:00:01+08:00", "update_time": "2026-10-30T10:00:01+08:00", "payload": {"role": "assistant", "content": "先按方法梳理。", "reasoning_content": null}},
+        {"cell_id": "40000000-0000-4000-8000-000000000003", "turn_id": "20000000-0000-4000-8000-000000000001", "position": 2, "revision": 2, "kind": "message", "status": "completed", "status_message": null, "duration_ms": 0, "deleted_at": null, "create_time": "2026-10-30T10:01:00+08:00", "update_time": "2026-10-30T10:01:00+08:00", "payload": {"role": "user", "content": "只比较研究方法，不讨论应用场景。", "attachments": []}}
+      ]}], "next_cursor": null, "has_more": false
+    }
+  },
   "scenarios": {
     "textCompletion": {
       "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
@@ -1576,14 +1653,37 @@
     },
     "continueBeforeInitialAdoption": {
       "precondition": "正常暂停发生在初始输入进入 Checkpoint 之前；停止收尾已完成，原始输入未被用户主动撤回。",
-      "start": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"},
+      "start": {"status": "sessionStates.cancelledBeforeInitialAdoption.status", "agents": "sessionStates.cancelledBeforeInitialAdoption.agents", "turns": "sessionStates.cancelledBeforeInitialAdoption.history", "messages": "initialInputDelivery.queued"},
       "steps": [
         {
           "operation": "POST turns/{turn_id}/continue",
           "response": "continueTurn",
-          "thenGet": {"status": "sessionStates.pending.status", "agents": "sessionStates.pending.agents", "turns": "sessionStates.pending.history"},
-          "note": "继续请求仅传 expected_revision；原初始输入使用原消息 ID 恢复投递，保持原 turn_id 和 revision。"
+          "thenGet": {"status": "sessionStates.pendingBeforeInitialAdoption.status", "agents": "sessionStates.pendingBeforeInitialAdoption.agents", "turns": "sessionStates.pendingBeforeInitialAdoption.history", "messages": "initialInputDelivery.queued"},
+          "note": "继续仅传 expected_revision；原输入保持同一消息ID、turn和revision。已有公开用户Cell，因此pending_inputs为空，pending_messages仍为1。"
+        },
+        {
+          "transition": "原输入被Checkpoint持久采用并完成同轮确认",
+          "send": "inputsChangedFrame", "thenGet": {"messages": "initialInputDelivery.delivered"},
+          "note": "queued变为delivered，消息ID不变；不会因用户点击继续而提前确认投递。"
         }
+      ]
+    },
+    "laterGuidedInputBypassesNextTurn": {
+      "precondition": "当前轮运行中，初始输入已确认；A先到，B后到。",
+      "start": {"status": "sessionStates.running.status", "turns": "sessionStates.running.history"},
+      "steps": [
+        {"operation": "POST messages（A）", "response": "queuedInput"},
+        {"operation": "POST messages（B）", "response": "mixedQueue.sendB"},
+        {"operation": "PATCH inputs/40000000-0000-4000-8000-000000000002", "response": "mixedQueue.guideB", "send": "inputsChangedFrame", "thenGet": {"messages": "mixedQueue.afterGuidance"}},
+        {"transition": "当前轮下一次模型调用前，B被Checkpoint持久采用并确认", "thenGet": {"status": "mixedQueue.statusAfterAdoption", "messages": "mixedQueue.afterAdoption"}, "note": "B沿用原ID并在当前轮delivered；A仍为after_current且queued。"},
+        {"transition": "当前轮结束后启动下一轮，采用并确认A", "thenGet": {"messages": "mixedQueue.nextTurn"}, "note": "A绑定后续turn，保持原消息ID。"}
+      ]
+    },
+    "resendTargetsSecondUserCell": {
+      "precondition": "最新轮当前revision包含两条用户Cell，选择第二条重发；原运行已完成并停止。",
+      "start": {"turns": "resendSecondUser.before"},
+      "steps": [
+        {"operation": "POST turns/{turn_id}/resend", "response": "resendSecondUser", "thenGet": {"turns": "resendSecondUser.after"}, "note": "revision升至2，目标前用户及助手Cell保留原ID和position；目标换用新msg_id。旧目标及其后缀不出现在当前revision历史中。"}
       ]
     }
   }
