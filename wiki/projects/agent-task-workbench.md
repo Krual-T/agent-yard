@@ -1,11 +1,20 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 自有React+TS迁移及无App同源验收完成；b9完整1822/1822、页面27、公开10、CLI九组通过；Mini/Pets禁用，仅本地交付"
+description: "2026-10-30 自有React+TS迁移验收完成；b9已推送PR6并部署8765，页面和12工具正常；Mini/Pets禁用，PR待合入main"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-push-and-deploy-20261030
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: human:tang-shaokun
+  - id: leader-owned-renderer-deployment-20261030
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: agent:jarvis
+  - id: owned-renderer-pr
+    resource: https://github.com/Krual-T/codex-yard/pull/6
+    author: agent:jarvis
   - id: leader-owned-renderer-final-acceptance-20261030
     resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
     author: agent:jarvis
@@ -128,7 +137,11 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-**2026-10-30 的最终状态**：自有React+TypeScript迁移及无App同源验收完成，交付可审查的本地提交和PR材料；未推送、发布远端PR、合入Yard main或部署。本人指出独立Manager会话的消息积在队列，明确要求Jarvis直接操作并调用当前对话的子智能体；本轮据此停用独立会话调度，Root直接负责集成与最终验收，6.1 Terra/max子智能体负责窄修及只读核对。交付来源为 `b9b12ed8fc8faf3eefb014a274cb1c3582a81116`，分支 `user/tangshaokun/public-verifier-menu-state`，位于独立仓库的 `worktrees/codex-yard/settings-controls-parity`，源码保持干净。
+**2026-10-30 的最终状态**：自有React+TypeScript迁移及无App同源验收完成；本人随后要求“推送并部署”，已推送主题分支、创建[PR #6](https://github.com/Krual-T/codex-yard/pull/6)，并部署到正式8765。交付来源为 `b9b12ed8fc8faf3eefb014a274cb1c3582a81116`，分支 `user/tangshaokun/public-verifier-menu-state`，位于独立仓库的 `worktrees/codex-yard/settings-controls-parity`，源码保持干净；PR尚未合入Yard main。本人此前指出独立Manager会话的消息积在队列，明确要求Jarvis直接操作并调用当前对话的子智能体；最终验收由Root直接负责，6.1 Terra/max子智能体负责窄修及只读核对，此后停用独立会话调度。
+
+14:32 CST正式服务切换为上述b9，进程为2077229，运行目录即验收来源工作树；该工作树和依赖正在运行及被工具配置引用，须保留。沿用原数据目录与固定工具socket，共享daemon1870678未重启。HTTP及Tailscale HTTPS均返回200，CLI为0.164.0，本地和两个已登记SSH host恢复，12工具目录与只读调用正常；14:36的隔离无头Chrome实开HTTPS页面，自有React根、输入区及native-host连接正常，Mini/Pets入口缺席，页面异常和失败资源均为0，未提交会话输入。部署材料保存在本会话协调目录的 `yard-migration-deployment-result.json`、`yard-migration-deployment-browser-result.json`。
+
+部署同时把已核实的旧 `codex_app` 注册中args/cwd迁移到该工作树的 `lib/owned-tools-adapter.ts`，其余环境、审批及超时选项保留；私有配置备份位于Codex home的backups目录，未进入Git。未全局reload MCP或中断已加载对话，新建及冷恢复会话采用自有适配器，已加载会话保留原transport并能连接更新后的固定socket。原main源码和依赖保持原样，作为此次Web进程部署的回退来源。
 
 本轮b9新检出在隐藏桌面安装、loopback网络及可丢弃身份环境中通过353依赖离线安装、类型检查、构建、实际启动与12工具配置dry-run，内部27项和十个公开入口全部通过，分发为682文件/0快照。普通完整 `npm test` 为1822/1822通过、0失败/取消/跳过，耗时约19分钟；整轮实收exit0、ok=true、fixtureRemoved=true，隔离环境已清理。证据保留在协调目录 `standalone-clean-evidence-Gae3c4`，统一日志为 `standalone-leader-final-clean-b9b12ed8-v2.log`，交付说明为 `yard-migration-pr-draft.md`。公开终端包含本地11项和实际loopback SSH 13项，未使用物理远程机或真实推理。
 
@@ -445,8 +458,8 @@ Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未
 
 ## 访问与数据
 
-正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。最新运行提交与进程保存在独立仓库 `.local/deployment.json`，本轮复验结果见上节；拆分前记录保存在[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。`rendererVersion:26.1013.40934` 表示固定原版资源，自有宿主更新后仍保持此值；实际部署同时核对来源提交、进程及功能。启动与配置见[独立仓库 README](https://github.com/Krual-T/codex-yard/blob/main/README.zh-CN.md)。
+正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。最新运行提交与进程保存在独立仓库 `.local/deployment.json`，本轮复验结果见上节；拆分前记录保存在[整改交付](../../projects/agents-workbench/docs/official-repair-delivery.md)。`rendererVersion:26.1013.40934` 保留为历史原版UI参照版本，当前前端使用自有React+TypeScript源码；实际部署同时核对来源提交、进程及功能。启动与配置见[此次部署来源的 README](https://github.com/Krual-T/codex-yard/blob/b9b12ed8fc8faf3eefb014a274cb1c3582a81116/README.zh-CN.md)。
 
-工作台只监听回环地址，沿用已有 Tailscale 转发。旧 `.local/projects.json` 恢复项目入口；新宿主状态存于 `.local/native-state.json`，无项目对话目录位于 `.local/workspaces/`；浏览器草稿使用当前来源的 localStorage，真实历史由 Codex 保存。服务更新保留用户数据、现有 daemon、桌面 App 和工具宿主。
+工作台只监听回环地址，沿用已有 Tailscale 转发。旧 `.local/projects.json` 恢复项目入口；新宿主状态存于 `.local/native-state.json`，无项目对话目录位于 `.local/workspaces/`；浏览器草稿由自有IndexedDB存储并保留既有数据迁移，真实历史由Codex保存。服务更新保留用户数据、现有daemon和桌面App，工具宿主与Web进程同步切换并使用原固定socket。
 
 任务工作树 `worktrees/agents-workbench/plugin-catalog` 保留供继续对齐和本地验收证据使用。独立的[三页 UI 原型](../../projects/agents-workbench-prototype/README.md)只保留为任务分发与 Agent 观察的早期构想，不代表实际调度已实现。
