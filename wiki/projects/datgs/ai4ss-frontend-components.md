@@ -1,12 +1,14 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000保留已接受UI；按React技能保留Presenter与组件组合，25ee757f统一空间和会话身份并通过独立复核，等待合入，FE4继续处理协议接线
+description: 5000保留已接受UI；25ee757f统一空间和会话身份并随1297合入develop@bf661fd0，5000待部署；FE4继续处理协议接线
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: git://datgs-frontend/bf661fd05d28ea1c94e2a314fb0679ab197ac667
+    title: 2026-10-30 只读核对远端develop，确认PR1297及25ee757f身份修复已合入；5000主检出仍为a1ace36e
   - resource: conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd
     author: human:tang-shaokun
     title: 2026-10-29 UI验收与10月30日前端架构要求；空间工作区和项目画布关系、复用DARPA工具展示、遵循React技能
@@ -64,7 +66,7 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 
 固定验收组合a1ace36e的独立架构审阅已收束，保留现有Presenter与单会话控制器边界；确认一处身份归属问题：`useAuthSession.ts:13` 外层按当前token是否变化更新generation，`agent-conversation/lib/auth.ts:44` 内层另按storage事件oldValue/newValue更新revision。另一标签快速写B再写回A、事件处理时当前token已回到A，外层不变而内层失效，`ConversationPanel:27` 会停在“选择研究对话”。初步结论来自源码链路，随后实施者在真实空间页与ConversationPanel的组合测试中复现。
 
-#1297已推送身份修复 `25ee757f36cf92f086ffe01e7c18d2564f410893`：复用现有 `useAuthIdentity` / `isAuthIdentityCurrent` 统一来源，删除空间层独立身份ref/state、监听与轮询；generation/isCurrent接口保留，pageshow检查并入共享观察逻辑。原组合红测转绿，覆盖重新载入原对话、旧请求中止及迟到结果隔离；pageshow、共享订阅及最后卸载清理通过，AI4SS66项、会话125项及现有版本专项类型检查通过，各组不相加。manager已实读两处产品改动，独立四文件增量复核通过：4项空间/组合及20项会话身份响应/迟到结果用例通过，未发现新身份归属问题。测试使用模拟接口，未进行真实后端联调；隔离快照和测试配置已清理。UI外观未改，当前5000仍为a1ace36e，尚未部署该身份修复或远端合并。共享观察对同标签变化仍依赖250ms轮询，极快同标签A→B→A为已有覆盖边界，本轮未据此重写全站鉴权。
+#1297的身份修复 `25ee757f36cf92f086ffe01e7c18d2564f410893` 已于10月30日随PR合入远端 `develop@bf661fd05d28ea1c94e2a314fb0679ab197ac667`，本次通过远端引用、实际提交及祖先关系核实。修复复用现有 `useAuthIdentity` / `isAuthIdentityCurrent` 统一来源，删除空间层独立身份ref/state、监听与轮询；generation/isCurrent接口保留，pageshow检查并入共享观察逻辑。原组合红测转绿，覆盖重新载入原对话、旧请求中止及迟到结果隔离；pageshow、共享订阅及最后卸载清理通过，AI4SS66项、会话125项及现有版本专项类型检查通过，各组不相加。manager已实读两处产品改动，独立四文件增量复核通过：4项空间/组合及20项会话身份响应/迟到结果用例通过，未发现新身份归属问题。测试使用模拟接口，未进行真实后端联调；隔离快照和测试配置已清理。UI外观未改，5000对应主检出仍为a1ace36e，尚未更新该身份修复。共享观察对同标签变化仍依赖250ms轮询，极快同标签A→B→A为已有覆盖边界，本轮未据此重写全站鉴权。
 
 FE4准备另已确认旧v1兼容缺口：旧status不含 `pending_inputs`，当前消息投递组件直接调用其filter会渲染失败；旧历史字段与v2轮次状态也有差异。FE4负责在协议入口按真实版本处理，保留旧线程版本和数据，新建任务显式v2。此处尚为待实施事项，当前5000仍是已接受的UI构建，后端联调未完成。
 
