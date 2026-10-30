@@ -7,9 +7,9 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B9746820e已实施统一收尾与PG撤权，核心独立复核通过、最终回归中；UI1302和数据库939已合入，5000待更新，E/D与FE4仍待B
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B8023893a已实施统一收尾与PG撤权，核心复核通过，过载阻塞两项复验暂不建议合入；UI1302和数据库939已合入，E/D与FE4仍待B
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000保留已接受UI；身份及PR1302画布动画修复已合入develop@b4b2a5d4，5000待部署；FE4继续接线
-* [AI4SS 会话结束流程与 Harness 业务边界审阅](ai4ss-harness-lifecycle-review.md) - 用户已确认并实施统一收尾与PG原子撤权，核心a3c36f04独立复核通过；9746820e已同步develop，最终受影响回归进行中
+* [AI4SS 会话结束流程与 Harness 业务边界审阅](ai4ss-harness-lifecycle-review.md) - 统一收尾与PG原子撤权已实施，核心独立复核通过；8023893a修正消费者测试准备，过载阻塞最后两项复验，PR935待验
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30 UI反馈：滚动、边界细线、空间栏与项目画布归属、Dashboard模式切换及返回空帧；附七张截图，新布局解读待确认，暂不修改
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
