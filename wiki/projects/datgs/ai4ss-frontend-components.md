@@ -1,12 +1,15 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000保留已接受UI；身份及PR1302画布动画修复已合入develop@b4b2a5d4，5000待部署；FE4继续接线
+description: 5000与5006按本人要求暂时关闭；已接受UI和后续修复来源保留，恢复服务时重新核对部署版本
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18bd3-7ae4-7b72-9e30-1811ae8e6b10
+    author: human:tang-shaokun
+    title: 2026-10-30 要求关闭AI4SS前后端以释放南网前端生产构建资源
   - resource: conversation://codex/01a18ba1-80b8-7383-aff4-c84d47255d63
     author: human:tang-shaokun
     title: 2026-10-30 要求画布切换移除减少动态效果的跳过逻辑，随后明确授权合并PR1302
@@ -43,6 +46,10 @@ sources:
 ---
 
 # AI4SS 前端页面与组件约定
+
+## 10月30日开发服务暂停
+
+本人要求关闭 AI4SS 前后端，为南网前端重新生产构建释放资源。5000、5006 及后端所属后台任务进程已优雅退出，代码、构建产物和数据保留；详情见[本次开发机部署记录](nanwang/worktree.md#2026-10-30-研究写作独立测试实例)。下文的 5000 版本与验证结果描述暂停前的部署现场，恢复服务时重新核对。
 
 ## 10月30日待处理UI反馈
 

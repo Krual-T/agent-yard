@@ -8,7 +8,7 @@
 ## 文档
 
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B9746820e已实施统一收尾与PG撤权，核心独立复核通过、最终回归中；UI1302和数据库939已合入，5000待更新，E/D与FE4仍待B
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000保留已接受UI；身份及PR1302画布动画修复已合入develop@b4b2a5d4，5000待部署；FE4继续接线
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000与5006按本人要求暂时关闭；已接受UI和后续修复来源保留，恢复服务时重新核对部署版本
 * [AI4SS 会话结束流程与 Harness 业务边界审阅](ai4ss-harness-lifecycle-review.md) - 用户已确认并实施统一收尾与PG原子撤权，核心a3c36f04独立复核通过；9746820e已同步develop，最终受影响回归进行中
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30 UI反馈：滚动、边界细线、空间栏与项目画布归属、Dashboard模式切换及返回空帧；附七张截图，新布局解读待确认，暂不修改

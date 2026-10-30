@@ -1,13 +1,16 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 恢复南网开发后端的 worktree、独立环境、测试机依赖隧道、服务管理及达梦单连接限制
+description: 恢复南网开发机5010与5016隔离实例、工作树、服务管理和历史测试机依赖
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: lifekernel-continuity/1
-  at: 2026-09-29T15:01:18+08:00
+  at: 2026-10-30T18:00:00+08:00
 sources:
+  - id: direct-writing-deployment
+    resource: conversation://codex/01a18bd3-7ae4-7b72-9e30-1811ae8e6b10
+    author: human:tang-shaokun
   - id: owner-worktree-request
     resource: conversation://lifekernel/2026-09-29-datgs-nanwang-worktree
     author: human:tang-shaokun
@@ -17,6 +20,23 @@ sources:
 ---
 
 # DATGS 南网独立开发环境
+
+## 2026-10-30 研究写作独立测试实例
+
+汤少坤要求在开发机部署本轮防御性写作改动，指定前端 5010、后端 5016；模型输出回归由本人测试。下方 9 月 29 日与 10 月 10 日条目保留当时现场，恢复本轮实例时使用本节入口。
+
+- 后端工作树：`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-direct-writing`，分支 `user/tangshaokun/nanwang-direct-writing`，提交 `a433d4cc`；[PR #942](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/942) 指向 `nanwang/develop`，创建时未合并。
+- 改动覆盖 `policy_research` 与 `survey` 的共享语言、上游证据表达、主笔成文和审验，包含动态角色的共享规则继承。最终版本通过四种资源装配场景、语法检查及代码审阅，未执行模型质量回归。
+- API 用户服务 `datgs-nanwang-direct-writing-api.service` 与沙箱任务服务 `datgs-nanwang-direct-writing-sandbox.service` 运行于本轮工作树；17:57 随对象存储配置重启到上述提交，监听 `0.0.0.0:5016`，本机 `/openapi.json` 返回 200。旧端口 16006 已释放。
+- 前端工作树：`/home/tsk/projects/datgs/worktrees/datgs-frontend/nanwang-direct-writing`，来源 `origin/develop@6ffb86f6`，源码无修改；使用既有 `southnet` 客户配置，生产构建约 118 秒成功。`datgs-nanwang-direct-writing-frontend.service` 管理同名容器，通过 `node write.js --start southnet` 以生产模式监听 `0.0.0.0:5010`，代理 `/api` 到本机 5016。
+- 登录页 `/nwdec/login`、政研页 `/nwdec/chat/policy_research`、调查页 `/nwdec/chat/survey` 以及 `/api/openapi.json`、`/nwdec/api/openapi.json` 均返回 200；代理响应确认来自本实例。只做页面与服务健康检查，未登录、上传或发起最终版本的模型回归。
+- 公网 5010、5016 连接超时，未修改防火墙或安全组。在用户电脑通过 SSH 或 VS Code 转发 5010 后访问 `http://localhost:5010/nwdec/login`；SSH 命令为 `ssh -N -L 5010:127.0.0.1:5010 fayu-dev-tsk`，只需转发前端端口。
+- 本轮使用自有 PostgreSQL 25436、Redis 26386 和独立运行目录。联网搜索、RAG 未接入，主仓库现有 Tavily 配置与南网要求的独立搜索服务协议不同；本轮实例用于已有材料的写作测试。
+- 附件解析服务 `datgs-nanwang-direct-writing-uploads-fast.service`、`datgs-nanwang-direct-writing-uploads-heavy.service` 各并发 1，连接本轮独立 Redis，已确认 ready。Word/PDF 导出所需 Pandoc 与中文字体已安装，实际上传、导出与模型输出由本人测试。
+- 图片存储复用开发机现用 OSS 开发 bucket，已验证只读连通性及公开读取 ACL；本实例使用独立的 `agent_runtime/nanwang-direct-writing` 和 `deliverables/nanwang-direct-writing` 前缀，配置保存在受限 `.env`。
+- 生产构建曾触发 3 GB 容器内存上限。本人随后明确要求关闭 DCF 前后端与 AI4SS，并重新构建；AI4SS 的 5000、5006 及所属后台任务进程已优雅停止，代码、构建产物和数据保留。DCF 名下 DATGS 前后端当时无运行进程；独立 RAG 4007 保留。释放资源后可用内存约 11 GB，本轮生产构建调整为 2 核、7 GB 内存，未关闭其他项目服务或测试。
+- 配置与测试账号保存在后端工作树忽略目录及根 `.env`，权限 600；账号为 `nanwang_prompt_dev`，凭据文件为 `runtime/dev-instance/account.json`。密码与密钥不进入 Wiki 或 Git。
+- 前后端工作树用于运行服务，继续保留。重启前核对本实例活跃任务；实时健康与运行版本需重新查询。
 
 ## 2026-10-10 develop 开发前后端启动与兼容调整
 
