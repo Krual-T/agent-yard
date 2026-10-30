@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 10月30日画布动画迁移Motion的PR1308待合入；5000/5006运行普通DATGS，AI4SS与v2专门验收延期
+description: PR1308已合入77b7b821，10月30日22:41按正式ai4ss重打包启动5000；5006保持原后端，真实业务验收待完成
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -9,11 +9,13 @@ generated:
 sources:
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
-    title: 2026-10-30 讨论动画库后要求按建议将侧栏、Logo及画布联动改用Motion
+    title: 2026-10-30 要求将侧栏、Logo及画布联动改用Motion；随后授权合并PR1308、关闭5000并重新打包启动
+  - resource: git://datgs-frontend/77b7b821da76056868cdbef167a09d88576f1b14
+    title: 授权后以普通merge合入PR1308，合并结果与已验证来源无文件差异；22:41原目录按ai4ss构建启动5000
   - resource: git://datgs-frontend/8a9d12f25d4d293c2ba7d1d583d39f2bf32ee55f
     title: Motion接管布局与内容交接，保留常驻节点和状态，TypeScript更新至4.9.5
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1308
-    title: Motion迁移PR1308；69项AI4SS测试、专项类型检查、正式构建及隔离浏览器验证通过，尚未合入或部署
+    title: Motion迁移PR1308；69项AI4SS测试、专项类型检查、正式构建及隔离浏览器验证通过，随后授权合并并部署5000
   - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
     author: human:tang-shaokun
     title: 2026-10-30 要求优先运行普通DATGS，使用原开发目录集成分支和原.env，AI4SS及v2以后验证
@@ -61,7 +63,7 @@ sources:
 
 本人先要求关闭 AI4SS 前后端，为南网前端重新生产构建释放资源。5000、5006 及后端所属后台任务进程当时已优雅退出，代码、构建产物和数据保留；详情见[当时的开发机部署记录](nanwang/worktree.md#2026-10-30-研究写作独立测试实例)。
 
-随后本人要求验证后端 PR935 对现有客户端的影响，并指定原开发目录、原 `.env` 和集成分支部署。当前 5000 已恢复普通 `datgs` customer，前端来源 `aeca20ba`；5006 后端集成 `ccb9a299` 包含 PR935 最终修复，已与实际合入后的 develop 核对无文件差异。普通构建及相关前端 39 项测试通过；AI4SS/v2 实机验收延期。运行版本、健康验证及完整边界统一见[会话兼容与部署记录](ai4ss-harness-lifecycle-review.md)。下文早期的 5000 版本描述按各自记录时点读取。
+随后本人要求验证后端 PR935 对现有客户端的影响，并指定原开发目录、原 `.env` 和集成分支部署。当时5000恢复普通 `datgs` customer，前端来源 `aeca20ba`；5006后端集成 `ccb9a299` 包含 PR935 最终修复，已与实际合入后的 develop 核对无文件差异。普通构建及相关前端39项测试通过，验证边界见[会话兼容与部署记录](ai4ss-harness-lifecycle-review.md)。此后本人在本UI会话要求合并Motion改动，并关闭5000重新按AI4SS打包启动；当前5000已切为正式`ai4ss`，详情见下方Motion部署记录。下文早期的5000版本描述按各自记录时点读取。
 
 ## 10月30日UI反馈与实施
 
@@ -71,11 +73,19 @@ sources:
 
 本人讨论动画库选择后，要求按建议直接修改空间侧栏、AI4SS入口及Dashboard与项目画布的联动。此次复用仓库已有Framer Motion 12.5.0，简单悬停继续使用CSS；该选择适用于本轮AI4SS联动动画。
 
-已交付[PR#1308](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1308)，来源`8a9d12f2`，基于`develop@aeca20ba`，尚未合入或部署。左右尺寸由Motion的`layout`处理，同一右侧画布内交接Dashboard与项目内容，删除手工边界坐标测量及四段CSS关键帧。同一Logo、空间文档预览与项目内容保留挂载，任务草稿往返后保留。继续使用500ms过渡、重复点击保护、inert与焦点交接及600ms完成兜底；按本人先前要求，系统开启减少动态效果时仍播放这段切换。
+已交付[PR#1308](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1308)，来源`8a9d12f2`，基于`develop@aeca20ba`。本人随后授权合并与部署，已通过普通merge合入`develop@77b7b821`，云效回查为`MERGED`，合并结果与已验证来源无文件差异。左右尺寸由Motion的`layout`处理，同一右侧画布内交接Dashboard与项目内容，删除手工边界坐标测量及四段CSS关键帧。同一Logo、空间文档预览与项目内容保留挂载，任务草稿往返后保留。继续使用500ms过渡、重复点击保护、inert与焦点交接及600ms完成兜底；按本人先前要求，系统开启减少动态效果时仍播放这段切换。
 
 现有Motion声明使用TypeScript 4.4.4无法解析的类型导出语法，开发依赖锁定更新为4.9.5，未新增运行时动画依赖。AI4SS与custom-config专项类型检查、11个文件69项AI4SS测试通过。写作专项仍有旧组件属性、VFile依赖类型和请求选项错误；同一4.9.5编译器检查未修改的目标基线，错误集合相同。
 
-AI4SS正式生产构建通过（209.36秒），隔离生产实例`/ai4ss`返回HTTP 200。模拟数据浏览器场景往返及减少动态效果两种设置共四次采样，约521–533ms正常完成，未采到两层同时不可见；1920、1366、760、390四档宽度无整页溢出，无运行错误或Motion动画警告。通用对话使用既有测试替身，真实后端发送及本人视觉验收仍待完成。构建保留图标导出和大SVG警告，Next构建跳过类型检查的既有设置未变，专项检查另行执行。此次未变更5000/5006普通DATGS实例。
+PR准备阶段的AI4SS正式生产构建通过（209.36秒），隔离生产实例`/ai4ss`返回HTTP 200。模拟数据浏览器场景往返及减少动态效果两种设置共四次采样，约521–533ms正常完成，未采到两层同时不可见；1920、1366、760、390四档宽度无整页溢出，无运行错误或Motion动画警告。通用对话使用既有测试替身，真实后端发送及本人视觉验收仍待完成。构建保留图标导出和大SVG警告，Next构建跳过类型检查的既有设置未变，专项检查另行执行。
+
+### 合入与5000部署（10月30日22:41）
+
+实际操作位于`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`，保留`user/tangshaokun/pr935-client-integration`部署分支，快进至`77b7b821`。先核对活跃任务、5000连接、原目录修改与既有服务锁，通过PID和启动时间确认`dev.sh`管理的旧前端，再关闭该实例；在同一前端锁下安装锁定依赖，重新执行专项类型检查（10.76秒）与`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`（200.67秒），均通过。原`.env`、`.env.local`、`.env.production`和`.env.development`逐文件内容比对保持原样。
+
+随后通过既有`./scripts/dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动，进程环境明确选用`NEXT_PUBLIC_CUSTOM=ai4ss`、`DATGS_DIST_DIR=.next-customers/ai4ss`。5000前端PID为`2656949`，22:41:14启动，监督进程`2656889`，日志`/home/tsk/projects/datgs/.dev/ai4ss-motion-5000.log`。本机与公网`/ai4ss`均返回200，页面buildId与本次产物一致，18个脚本和样式资源返回200且内容与产物相同；`/api/openapi.json`为200，未登录`/api/users/me`为401。独立Chromium未登录访问后正常跳至`/login?redirect=%2Fai4ss`，标题AI4SS、账号密码输入与Go!按钮正常呈现，无JS运行异常。后端5006未重启，仍为此前`ccb9a299`集成实例。合并用隔离工作树已回收，分支与提交保留。
+
+入口为[AI4SS页面](http://182.92.185.42:5000/ai4ss)，已有本地转发时使用`http://localhost:5000/ai4ss`。本轮完成UI部署，真实v2业务与SSE录制回放仍按原计划后续验收。
 
 ## 10月30日画布动画修复
 

@@ -46,8 +46,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 10月30日画布动画迁移Motion的PR1308待合入；5000/5006运行普通DATGS，AI4SS与v2专门验收延期
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — B的PR935已合入且普通DATGS已部署，v1定向验证通过并保留既有整组限制；FE4按DARPA接口与mock并行推进，AI4SS/v2实机验收延期
+- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1308已合入77b7b821，10月30日22:41按正式ai4ss重打包启动5000；5006保持原后端，真实业务验收待完成
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — B的PR935与UI的PR1308已合入；5000按AI4SS重新构建启动，5006保持运行；FE4并行开发，v2真实业务与SSE回放待完成
 - [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 4536运行PR946并追踪台风报告；PR947已合入，删除固定限制栏目，待任务结束切换
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；2026-10-30 新增轻重分级需求，缺少分级标签；分类源码已恢复，独立划分待重建
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->

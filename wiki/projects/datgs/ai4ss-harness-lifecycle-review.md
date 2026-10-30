@@ -1,7 +1,7 @@
 ---
 type: Technical Design
 title: DATGS 会话结束流程与客户端版本兼容
-description: PR935已合入；按固定presentation_version保留v1接续，原目录原.env已部署普通DATGS至5000/5006，v2与真实SSE回放延期
+description: PR935已合入并保留v1接续；原目录后端5006继续运行，5000随后切回AI4SS UI，v2与真实SSE回放延期
 tags: [datgs, ai4ss, harness, architecture, lifecycle]
 status: draft
 generated:
@@ -34,7 +34,7 @@ sources:
     title: Redis 租约有效期、续租及按所有者释放
 ---
 
-2026-10-30。用户确认实施统一运行收尾后，进一步要求保护 AI4SS 之外的现有客户端。当前协议按会话创建时固定的 `presentation_version` 分流：`v1` 保留原接续、重发、恢复、取消和删除条件，缺失版本默认 `v1`；`v2` 使用最终状态与空 `active_run_id` 的强收尾条件。两版都保留 run/revision/最新 Turn 的写入隔离。兼容修改提交为 `7e7fae0c`，[PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 已合入。已按用户要求使用原开发目录和原 `.env`，在 5000/5006 部署普通 DATGS。用户当前优先验证普通客户端，AI4SS/v2 实机验收及两份真实 SSE 流的录制回放延期；详细要求保存在后端 `app/modules/agent/sessions/TODOS.md`。代码、运行和验证范围见文末。
+2026-10-30。用户确认实施统一运行收尾后，进一步要求保护 AI4SS 之外的现有客户端。当前协议按会话创建时固定的 `presentation_version` 分流：`v1` 保留原接续、重发、恢复、取消和删除条件，缺失版本默认 `v1`；`v2` 使用最终状态与空 `active_run_id` 的强收尾条件。两版都保留 run/revision/最新 Turn 的写入隔离。兼容修改提交为 `7e7fae0c`，[PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 已合入。曾按用户要求使用原开发目录和原 `.env`，在5000/5006部署普通DATGS并验证v1客户端。随后用户在UI会话要求合并Motion改动、重新按AI4SS打包启动5000，前端已切回AI4SS，后端5006保持运行；当前部署统一见[Motion部署记录](ai4ss-frontend-components.md#合入与5000部署10月30日2241)。v2业务验收及两份真实SSE流的录制回放仍延期，详细要求保存在后端`app/modules/agent/sessions/TODOS.md`。代码与原兼容验证范围见文末。
 
 **统一运行结束流程：先等待实际执行与必要清理退出，继续持有执行租约，然后在一个 PostgreSQL 事务里写最终状态并清空 `active_run_id`。** v2 的下一次操作依据这次持久提交判断是否可以接续；v1 的接续继续遵守原合同。旧运行失去本次资格后，迟到写入仍会被拒绝。
 
