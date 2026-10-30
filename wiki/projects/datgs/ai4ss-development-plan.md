@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: UI25ee757f随1297合入develop@bf661fd0，5000待部署；B3fe99280完成与取消竞争仍阻塞新消息；E/D与FE4待依赖；数据库修复939待合入执行
+description: UI25ee757f随1297合入develop@bf661fd0，5000待部署；B3fe99280完成与取消竞争仍阻塞新消息；E/D与FE4待依赖；数据库939已合入并核验30无漂移
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -171,7 +171,9 @@ E设计执行者只读准备完成，接续负责E；B作者完成D只读准备�
 
 任务已交付[后端PR #939](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/939)，来源 `34dba4f00f2850a71051cf7ebf379d80277a6f0f`，目标 `develop@248f40af624e0f2f47946c6af0dd84795a5d0ca4`。工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/database-schema-reconcile`，分支 `user/tangshaokun/database-schema-reconcile`。新增正式迁移 `20261030_0001` 承接29，纳管已有wiki、目录归属、报告快照和导出元数据，恢复用户主键、约束名与时间精度；保留历史内容，不重跑审验回填。模型与迁移同步，预检按真实迁移图及配置schema判断升级资格，取消按日期跳过迁移的行为。
 
-60项定向测试通过，包含15项真实PG修复/回滚/降级/跨schema、3项既有迁移、16项版本预检、6项部署流程、9项相关API和11项产物路径/报告发布回归。干净29参考库和共享库完整结构副本均已真实升级至30，`alembic check` 无漂移；独立审阅与正常提交门禁通过。完整纯结构快照、隔离验证现场保存在开发机 `/tmp/datgs-schema-reconcile.nVuJbfb6/`，不含业务数据。提PR时尚未合入、执行共享库迁移或重启5006，已向本人请求最终合入与执行确认；B的并行0002/0003后续合入需收敛唯一head。
+60项定向测试通过，包含15项真实PG修复/回滚/降级/跨schema、3项既有迁移、16项版本预检、6项部署流程、9项相关API和11项产物路径/报告发布回归。干净29参考库和共享库完整结构副本均已真实升级至30，`alembic check` 无漂移；独立审阅与正常提交门禁通过。完整纯结构快照、隔离验证现场保存在开发机 `/tmp/datgs-schema-reconcile.nVuJbfb6/`，不含业务数据。
+
+本人先答复保留PR、暂不执行，随后确认已自行合并并明确要求支持迁移。刷新远端确认 #939 已合入 `develop@9aa56f1a2e6cb8ebb588ebe412cead5604741919`，其文件树与已验证来源一致。14:10只读检查发现共享库已经是 `20261030_0001`，主键、约束名、四列时间精度已对齐且废弃函数已不存在，完成时间早于本轮读取；本任务不认领此前的实际DDL执行。14:11从合并后的代码真实运行 `alembic upgrade head`，没有待执行迁移；`current --check-heads` 与 `alembic check` 通过，相关八表记录数前后一致。原生dotenv配置加载下的部署预检返回0，数据库与代码均为30；5006的OpenAPI返回200，本轮未重启服务。执行与核对入口见开发机同目录 `run-live-migration.py` 与 `LIVE_RESULT.md`。完成后核对无进程或容器使用，正常回收数据库修复工作树；源码已保存在远端develop，分支和隔离证据保留，需要复用脚本时先恢复对应源码路径及环境。B的并行0002/0003后续合入仍需收敛唯一head。
 
 ## PR 用途、命名与合入顺序（2026-10-29）
 
