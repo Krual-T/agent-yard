@@ -1,6 +1,6 @@
 # AGENTS Web 工作台（历史副本）
 
-2026-10-27 已独立为 **[Codex Yard](https://github.com/Krual-T/codex-yard)**，以 MIT 公开发布。后续开发入口为 `/home/Shaokun.Tang/Projects/codex-yard`，先读独立仓库的 `AGENTS.md`；8765 网页已运行其 `749c3ef` 版本。本目录保留拆分前源码和内部验收记录，下面的启动说明对应历史部署。
+2026-10-27 独立发布为 **[Codex Yard](https://github.com/Krual-T/codex-yard)**，2026-10-30 按本人要求迁回 LifeKernel，当前开发入口是 [`../codex-yard/`](../codex-yard/)。先读该模块的 `AGENTS.md`，日常提交归 LifeKernel。本目录保留拆分前源码和内部验收记录，下面的启动说明对应历史部署。
 
 当前运行数据仍在本目录 `.local/`，Chrome 配置仍读取 `.local/chrome.env`；不要删除或用新实例覆盖这些数据。实际运行信息见[项目记录](../../wiki/projects/agent-task-workbench.md#2026-10-27-独立发布与品牌)。
 

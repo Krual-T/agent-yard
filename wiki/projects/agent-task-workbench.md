@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 PR6已关闭，8765恢复main@bf1ac091原版JS快照；23个工作树已回收，保留存量工具运行目录"
+description: "2026-10-30 按本人要求迁回 LifeKernel/projects/codex-yard 统一维护，保留原版JS快照和独立仓库main历史；继续排查SSH新增与固定"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-maintain-yard-in-lifekernel-20261030
+    resource: conversation://codex/01a18bb1-ddd6-7cd0-aecc-8bc23768e68c
+    author: human:tang-shaokun
   - id: owner-close-pr-clean-worktrees-restore-snapshot-20261030
     resource: conversation://codex/01a18b8f-c7b7-72f3-886e-944dab3a3f06
     author: human:tang-shaokun
@@ -139,7 +142,13 @@ sources:
 
 # Codex Yard（原 AgentWorkbench）
 
-当前主线是保留 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照。项目于2026-10-27正式独立为 [Codex Yard](https://github.com/Krual-T/codex-yard)，开发入口是 DT-Home 的 `/home/Shaokun.Tang/Projects/codex-yard`，目标分支为 `origin/main`；先读该仓库 `AGENTS.md`。LifeKernel 的 `projects/agents-workbench/` 保留拆分前的源码与内部验收记录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+当前主线是保留 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照，随后要求将 Codex Yard 迁回 LifeKernel 直接维护。开发入口为 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard`，遵循 LifeKernel 开发协作规则及该模块 `AGENTS.md`，最终分支为 LifeKernel 本地 `main`。项目曾于2026-10-27独立发布为 [Codex Yard](https://github.com/Krual-T/codex-yard)，独立仓库保留发布历史。`projects/agents-workbench/` 保留拆分前源码、内部验收记录与当前实例的固定数据目录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 迁回 LifeKernel 维护（2026-10-30，当前）
+
+本人反馈 Codex Yard 无法添加 SSH、无法固定，随后明确要求把仓库挪到 LifeKernel 维护。源码、测试、说明、许可证与运行必需的固定资源从独立仓库 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c` 通过 Git subtree 导入 `projects/codex-yard/`，完整 `main` 历史随导入保留。日常开发改用 LifeKernel 分支、工作树与本地提交；独立仓库的其他主题分支继续保留。
+
+迁入代码在隐藏 `/usr/lib/chatgpt` 和 `/opt` 的隔离环境中完成离线依赖安装、宿主构建、类型检查与全部154项普通测试，0失败、0跳过。当前继续排查 SSH 新增与固定操作，迁移本身保留原版界面资源。运行状态、依赖、凭据和私人验收材料仍由模块忽略规则管理，真实会话与固定数据目录保留。
 
 ## 原版快照恢复与工作树清理（2026-10-30，当前）
 

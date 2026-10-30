@@ -1,12 +1,19 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000保留已接受UI；25ee757f统一空间和会话身份并随1297合入develop@bf661fd0，5000待部署；FE4继续处理协议接线
+description: 5000保留已接受UI；身份及PR1302画布动画修复已合入develop@b4b2a5d4，5000待部署；FE4继续接线
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18ba1-80b8-7383-aff4-c84d47255d63
+    author: human:tang-shaokun
+    title: 2026-10-30 要求画布切换移除减少动态效果的跳过逻辑，随后明确授权合并PR1302
+  - resource: git://datgs-frontend/b4b2a5d452d19c39a6d8f8255578bc811a3eeeee
+    title: 2026-10-30 以普通merge将PR1302来源合入develop，远端引用及祖先关系核验通过
+  - resource: git://datgs-frontend/1a87b1d705f2ea8582f087aa3fc04aadc595be6b
+    title: 2026-10-30 PR1302移除画布动画的系统偏好判断、变化监听及CSS禁用规则，67项AI4SS测试和类型检查通过
   - resource: git://datgs-frontend/42b479b27801216849026a70fbd68bb850dfaaf1
     title: 2026-10-29 空间层新增useAuthSession，按最终token变化判断身份与重建页面
   - resource: git://datgs-frontend/3d604eb54a829ba52609f6aeb5128abfc778c1d6
@@ -39,7 +46,15 @@ sources:
 
 ## 10月30日待处理UI反馈
 
-本人新增反馈已单独收录在[UI问题记录](ai4ss-ui-issues.md)，附两张本人截图；按本轮要求仅记录，暂不修改。
+本人新增反馈已单独收录在[UI问题记录](ai4ss-ui-issues.md)，附本人截图；AI4SS入口切换的候选表述待确认，按本轮要求暂不修改。
+
+## 10月30日画布动画修复
+
+本人在Windows Chrome / Edge的 `localhost:5000/ai4ss` 反馈点击项目后左侧与顶部边界动画消失，随后确认已关闭系统动态效果，并明确要求这段画布切换始终播放，无需判断系统是否要求减少动态效果。只读核对5000实际JS与CSS，动画仍在，`prefers-reduced-motion: reduce` 会同时触发JS跳过与CSS禁用。
+
+已从远端 `develop@c8bcaaff` 独立交付[PR#1302](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1302)，来源 `1a87b1d7`。删除进入过渡时的系统偏好判断、偏好变化时提前结束的监听，以及对应CSS禁用规则；进入项目与返回空间均保留500ms主动画、重复点击保护、完成后的状态与焦点交接及600ms完成兜底。AI4SS共11个文件、67项测试与专项类型检查通过，覆盖减少动态效果开关两种状态。尚未实机浏览器复验。本次要求限于空间与项目画布过渡。
+
+10月30日本人明确授权合并后，在隔离工作树以普通 `--no-ff` merge将来源合入远端 `develop@b4b2a5d4`，原目标为 `c8bcaaff`。合并结果与已测来源没有文件差异，远端引用及来源祖先关系核验通过。本次未部署5000，主检出仍为 `a1ace36e`。
 
 ## 10月29日验收反馈与当前实施
 

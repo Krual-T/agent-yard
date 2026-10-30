@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: B9746820e已实施统一收尾与PG撤权，核心独立复核通过、最终回归中；UI1297和数据库939已合入，5000待更新，E/D与FE4仍待B
+description: B9746820e已实施统一收尾与PG撤权，核心独立复核通过、最终回归中；UI1302和数据库939已合入，5000待更新，E/D与FE4仍待B
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
