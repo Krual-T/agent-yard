@@ -1,7 +1,7 @@
 ---
 type: Technical Design
 title: AI4SS 会话结束流程与 Harness 业务边界审阅
-description: 基于后端3fe99280审查完成与取消竞争、运行资格撤销和共享层业务耦合；仅方案，未实施
+description: 用户已确认并实施统一收尾与PG原子撤权，核心a3c36f04独立复核通过；9746820e已同步develop，最终受影响回归进行中
 tags: [datgs, ai4ss, harness, architecture, lifecycle]
 status: draft
 generated:
@@ -12,9 +12,11 @@ verified:
 sources:
   - resource: conversation://codex/01a18aa1-b467-7aa0-8415-96eaffcfe99a
     author: human:tang-shaokun
-    title: 2026-10-30 要求解释停止确认，审查业务耦合并给出结束流程的最佳方案
+    title: 2026-10-30 要求解释停止确认、审查业务耦合并给出最佳方案，随后确认按方案实施
   - resource: git://datgs-backend/3fe99280bd2a7cbf34c4ac37e66e757255710112
     title: 待合入B分支源码及现有测试，只读核对
+  - resource: git://datgs-backend/a3c36f04912ef3e51be69ade4b6884d4f8496a2d
+    title: 统一运行收尾与原子撤权实施提交，独立源码复核通过
   - resource: https://docs.python.org/3.11/library/asyncio-task.html
     title: Python 3.11 取消与任务等待
   - resource: https://docs.python.org/3.11/reference/expressions.html#asynchronous-generator-iterator-methods
@@ -23,7 +25,7 @@ sources:
     title: Redis 租约有效期、续租及按所有者释放
 ---
 
-2026-10-30。用户要求 AI4SS 业务与通用 Harness 解耦，并排查其他业务耦合。本页记录代码事实和 Jarvis 的工程建议；产品代码、数据库和服务均未修改。独立初审提出的四项契约缺口已修订并通过定向复核，无剩余设计阻断项；产品实施与回归测试仍待执行，建议尚未经用户确认。
+2026-10-30。用户要求 AI4SS 业务与通用 Harness 解耦，并排查其他业务耦合，随后确认按本页方案实施。第一阶段运行收尾、准入、恢复及直接相关应用生命周期已完成代码修改，核心提交通过独立源码复核；同步最新 develop 后的最终受影响回归正在执行。沿用原 B PR #935，本轮未合并 PR、部署服务或升级共享数据库。实施进展见文末；权限、工具、展示和派发政策迁移仍按后续独立阶段处理。
 
 **建议采用统一的运行结束流程：先等待实际执行与必要清理退出，继续持有执行租约，然后在一个 PostgreSQL 事务里写最终状态并清空 `active_run_id`。** 下一次操作依据这次持久提交判断是否可以接续。这样可以替代 B 分支新增的 `stopped_run_id`，同时让旧执行失去继续写入的资格。
 
@@ -33,9 +35,9 @@ sources:
 
 开发机 `fayu-dev-tsk`；仓库工作树 `/home/tsk/projects/datgs/worktrees/datgs-backend/agent-conversation-protocol`；分支 `user/tangshaokun/agent-conversation-protocol`；固定提交 `3fe99280bd2a7cbf34c4ac37e66e757255710112`，检查时工作树干净。[B PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 尚未合入、部署。本文中的源代码定位均为该开发机工作树内路径。
 
-覆盖 `harness/`、`sessions/`、共享配置和 bootstrap，以及 AI4SS、Review、Write 的相关消费者。已阅读相关现有测试；本次未运行产品测试或操作共享 PG/Redis。项目规则将执行引擎放在 `harness/`，跨应用会话、持久化、运行控制放在 `sessions/`，业务实现放在 `applications/`。本方案沿用该分工。
+覆盖 `harness/`、`sessions/`、共享配置和 bootstrap，以及 AI4SS、Review、Write 的相关消费者。初次审阅以固定提交及现有测试为证据；实施阶段的实际验证另见文末。项目规则将执行引擎放在 `harness/`，跨应用会话、持久化、运行控制放在 `sessions/`，业务实现放在 `applications/`。本方案沿用该分工。
 
-**目前为什么会卡住**
+**原实现为什么会卡住**
 
 通用协调器 `_run_segment()` 先提交 Turn 的 `completed`、发送 `stream_end`，外层 `_cleanup_run()` 随后停止辅助任务、等待可选生命周期回调、释放 owner，最后保存停止确认。当前代码允许 PostgreSQL 已完成而 Redis segment 仍为 running 的窗口。
 
@@ -120,9 +122,9 @@ flowchart TD
 
 **业务耦合排查结果**
 
-纯 `harness/` 没有显式导入 `applications/`、`sessions/`。真实耦合仍包含以下八类，不能仅靠 import 扫描判断边界。
+初次审阅时，纯 `harness/` 没有显式导入 `applications/`、`sessions/`，排查仍识别出以下八类业务耦合。本轮移除运行请求的 `domain_id` 及研究专用 Sandbox 判断，应用传入明确的 `sandbox_id`；其余政策及数据边界按后续独立阶段处理。
 
-| 位置与当前行为 | 修正归属 |
+| 初次排查的位置与行为 | 修正归属 |
 | --- | --- |
 | `AgentRuntimeRequest.domain_id`及研究专用Sandbox判断；Session扩展按非空domain固定选择research | AI4SS提供确定的sandbox_id和隐藏上下文；按应用身份选择已有扩展 |
 | 共享config反向导入Review、Write；审验职责、体裁、Copilot策略及write_feedback_revision进入核心请求/上下文 | 应用拥有业务输入及默认策略，Harness消费已解析能力；保留公开字段和历史序列化兼容 |
@@ -163,6 +165,19 @@ flowchart TD
 8. 必需回调失败、关闭超时、PG提交前后崩溃：不得伪造退出事实，恢复幂等且有明确结果。
 9. AI4SS、Chat、Review、Write 的直接消费者：业务策略移动前后公开合同、工具能力和权限保持一致。
 
-上述为实施验收要求，尚未执行。当前证据包括固定提交源码、已有测试及一项Python 3.11退出顺序对照实验。
+上述为实施验收要求，实际执行与未验证事项见下方实施记录。最初设计证据包括固定提交源码、已有测试及一项 Python 3.11 退出顺序对照实验。
 
 独立初审认可统一收尾、复用写资格和现有扩展接口的方向，要求补齐取消原因传播、所属子Turn资格撤销、在途等待持续复读PG、应用故障恢复边界四项合同。修订后定向复核通过，确认四项合同和关联验收场景闭合，未发现新阻断项；这一结论是设计审阅通过，不代表产品实现或回归测试已经通过。
+
+**实施记录（2026-10-30）**
+
+开发位置与分支沿用上文。核心实现 `a3c36f04` 独立源码复核通过；随后普通同步 `develop@753fcbf0`，当前来源 `9746820e`。两次正常提交静态门禁通过。
+
+- 协调器传播真实取消或失败原因并关闭执行流、等待受管子任务退出，随后停止取消监听；应用清理及 PG 提交期间继续续租。必需清理失败时保留原 request 与运行资格重试，超过关停截止后不补交完成。
+- 仓储一次事务提交最终状态和时长，撤销根及同 run 子孙的资格，保留独立子 run；旧写入及根结束后的子资格创建被拒绝。准入、在途等待和新认领均依据 PG 并持锁复核。
+- 最终持久提交后只投递已有终态事件，按旧身份清理 Redis。残留取消、owner 或 segment 不阻塞已撤权回合；后续段初始化终止同 revision 旧订阅读取。
+- 等待输入提交窗口的取消按既有流程清理 checkpoint；暂停和普通等待保留 checkpoint。通用 owner 与应用资源认领都补偿“已生效但响应被取消”的窗口，保留原始取消原因。
+- AI4SS Brief 和领域租约、Review 额度释放保留在应用生命周期；恢复 CLI 要求原执行已退出及应用清理声明，不重建原业务对象。历史 `stopped_run_id` 列保留，正常结束不再写第二份停止确认。
+- 无 DDL 的 `20261030_0002` 汇合已提交的 `20261029_0003` 和 `20261030_0001`，旧迁移不变；已确认唯一 head，隔离升级及漂移验证纳入最终回归。
+
+阶段性定向验证覆盖真实 PG/Redis/LangGraph 的等待取消、嵌套子任务、清理重试、租约丢失、关停、启动失败与 CLI。最后一组启动取消及生命周期回归为 29 项通过；其中 6 个新例先因 Redis owner 或 PG active 残留失败，修正后全部通过。各组有重叠，不相加。最终受影响回归正在执行，结果待更新。
