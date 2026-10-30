@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 主对话直接带子智能体收尾；b9同源安装、启动、页面27项、公开10入口及分发通过，实际CLI九组分次通过，完整测试运行中；Mini/Pets禁用、未部署"
+description: "2026-10-30 自有React+TS迁移及无App同源验收完成；b9完整1822/1822、页面27、公开10、CLI九组通过；Mini/Pets禁用，仅本地交付"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -128,9 +128,13 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-**2026-10-30 11:58 的当前状态**：Goal仍active，最后一轮普通完整测试正在运行。本人指出独立Manager会话的消息积在队列，明确要求Jarvis直接操作并调用当前对话的子智能体；本轮据此停用独立会话调度，Root直接负责集成与最终验收，6.1 Terra/max子智能体负责窄修及只读核对。冻结来源为 `b9b12ed8fc8faf3eefb014a274cb1c3582a81116`，分支 `user/tangshaokun/public-verifier-menu-state`，位于独立仓库的 `worktrees/codex-yard/settings-controls-parity`。
+**2026-10-30 的最终状态**：自有React+TypeScript迁移及无App同源验收完成，交付可审查的本地提交和PR材料；未推送、发布远端PR、合入Yard main或部署。本人指出独立Manager会话的消息积在队列，明确要求Jarvis直接操作并调用当前对话的子智能体；本轮据此停用独立会话调度，Root直接负责集成与最终验收，6.1 Terra/max子智能体负责窄修及只读核对。交付来源为 `b9b12ed8fc8faf3eefb014a274cb1c3582a81116`，分支 `user/tangshaokun/public-verifier-menu-state`，位于独立仓库的 `worktrees/codex-yard/settings-controls-parity`，源码保持干净。
 
-本轮b9新检出在隐藏桌面安装、loopback网络及可丢弃身份环境中通过353依赖离线安装、类型检查、构建、实际启动与12工具配置dry-run，内部27项和十个公开入口全部通过，分发为682文件/0快照。公开终端包含本地11项和实际loopback SSH 13项，未使用物理远程机或真实推理。九组实际CLI采用相同b9的原八组成功与缓存单组复验组合通过，已由只读子智能体核对；原矩阵失败保留。缓存测试原来等待已删除的界面标记，现通过真实host连接事件和回答文本确认就绪。默认no-store路径实际重载；真实BFCache与同heap恢复是在隔离Chrome改no-cache响应头后验证，两条路径均恢复host且没有增加provider请求。新首页草稿的BFCache身份未覆盖，普通导航及文档重载由独立navigation组覆盖。CLI为0.164.0配本地scripted provider，环境均已清理，完整测试的终态与本轮fresh环境清理仍待收取。
+本轮b9新检出在隐藏桌面安装、loopback网络及可丢弃身份环境中通过353依赖离线安装、类型检查、构建、实际启动与12工具配置dry-run，内部27项和十个公开入口全部通过，分发为682文件/0快照。普通完整 `npm test` 为1822/1822通过、0失败/取消/跳过，耗时约19分钟；整轮实收exit0、ok=true、fixtureRemoved=true，隔离环境已清理。证据保留在协调目录 `standalone-clean-evidence-Gae3c4`，统一日志为 `standalone-leader-final-clean-b9b12ed8-v2.log`，交付说明为 `yard-migration-pr-draft.md`。公开终端包含本地11项和实际loopback SSH 13项，未使用物理远程机或真实推理。
+
+九组实际CLI采用相同b9的原八组成功与缓存单组复验组合通过，已由只读子智能体核对；原矩阵失败保留，正式组合回执为协调目录 `standalone-leader-final-cli-acceptance.md`。缓存测试原来等待已删除的界面标记，现通过真实host连接事件和回答文本确认就绪。默认no-store路径实际重载；真实BFCache与同heap恢复是在隔离Chrome改no-cache响应头后验证，两条路径均恢复host且没有增加provider请求。新首页草稿的BFCache身份未覆盖，普通导航及文档重载由独立navigation组覆盖。CLI为0.164.0配本地scripted provider，九组环境均已清理。
+
+### 迁移过程与历史证据
 
 旧3ff完整测试为1822项、1817通过/3失败/2取消/0跳过，发现提及输入光标前提和侧聊父组100秒总预算问题。测试修订明确末尾选区、当前焦点键盘输入及输入法拒绝覆盖，侧聊父组预算改150秒，原两个父组定向34/34通过；随后完整轮Mini父组18个通过子项已耗115秒，将其120秒总预算改180秒形成b9。上述收尾改动均限验收脚本和测试，未改产品界面或逻辑。失败和部分运行结果在协调目录保留。
 
