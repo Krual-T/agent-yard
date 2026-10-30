@@ -1,13 +1,16 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 5010与5016已停；4536样本确认新写作规则已加载，编辑指令经综合、审验与返修进入正式正文
+description: 5010与5016已停；防御性写作交接修正PR946已合入nanwang/develop，4536待更新与长文复核
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-30T20:35:32+08:00
+  at: 2026-10-30T21:25:28+08:00
 sources:
+  - id: writing-handoff-pr946
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/946
+    author: project:datgs-backend
   - id: policy-writing-case-investigation
     resource: command://ssh/datgs-nanwang-policy-test/2026-10-30-policy-research-47bb6f72
     author: agent:jarvis
@@ -23,6 +26,16 @@ sources:
 ---
 
 # DATGS 南网独立开发环境
+
+## 2026-10-30 防御性写作交接修正已合入
+
+按汤少坤“从上往下改 Prompt，提 PR 合进去”的要求，[PR #946](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/946) 已于 21:25 以 merge commit 合入 `nanwang/develop`。来源提交 `965e9b1f`，合并提交 `0e3096e8`，基线为此前 PR #942 的合并提交 `2c88aa52`。
+
+- 政研与调查链路同步修改共享语言、调研、综合、主笔、审验、主控及研究方法。上游候选结论用事实属性表达范围和条件；主控区分用户原始要求与上游自行生成的编辑要求；审验和返修删除编辑口吻，保留法律义务、真实技术限制、关键反证及实质条件。
+- 相关 78 项测试中 72 项通过；6 项既有失败已在基线复现，分别为 4 项调查助手模型身份旧预期和 2 项旧文风原句断言。四种真实能力包装配场景通过，全部角色各收到一份共享语言规则。
+- 实际 `deepseek-flash` 固定材料对照覆盖综合、初稿、审验、主控交接、返修五阶段串接。新版最终稿去除样本外推自辩和无关统计警示，保留自报、样本范围、许可义务和技术差距。旧式强制警示直接传给单角色的压力样例仍有残留；本轮未执行完整搜索、真实文件写入或长文流程，PR 已披露验证范围。
+- 任务工作树为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，分支 `user/tangshaokun/nanwang-writing-handoff`；模型验证输入、输出及脚本保留在忽略目录 `runtime/`，工作树保留供后续复核。
+- 本轮只合入代码，未更新或重启 4536。其运行版本仍以排查时的 `2c88aa52` 为已确认现场；部署后需另做真实长文验证。
 
 ## 2026-10-30 4536 研究写作样本排查
 
