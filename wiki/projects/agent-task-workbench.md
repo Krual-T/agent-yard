@@ -1,11 +1,17 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 自有 React + TS 已通过1821项完整测试和实际启动；页面验收发现远程断线请求风暴，正在最小修复，Mini/Pets 禁用，尚未完成统一验收或部署"
+description: "2026-10-30 主对话直接带子智能体收尾；3ff页面27项与公开10入口通过，完整测试发现两处测试前提问题，f1修订34项定向通过，最终同源验收继续；Mini/Pets禁用、未部署"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: leader-owned-renderer-final-acceptance-20261030
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: agent:jarvis
+  - id: owner-use-current-thread-subagents-20261030
+    resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
+    author: human:tang-shaokun
   - id: leader-final-clean-run-and-resource-recovery-20261030
     resource: conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a
     author: agent:jarvis
@@ -122,7 +128,11 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-**2026-10-30 09:00 的当前状态**：Goal仍active。Manager以原独立Codex会话（6.1 Sol/max）管理原开发会话（6.1 Terra/max）并行实施；重型检查因主机资源占用串行执行。固定 `40405160dcafb46a6622579a85aceaa1d5f2e33c` 在隐藏桌面安装、loopback网络及可丢弃身份环境中，已完成新检出、353依赖离线安装、类型检查、构建和普通 `npm test`：1821项全部通过，0失败、取消、跳过；实际 `npm start` 与12工具配置dry-run也通过，个人配置未改、旧无效snapshot保留。后续内部页面验收发现远程主机不可用时出现读取反馈风暴，最高观察到remote待返回请求80999及IndexedDB待完成事务21815，原断线错误断言超时，失败收集本身也被存储队列阻塞。Leader已保留完整测试成功与真实失败材料，精确停止并清理专用失败环境；Manager沿原模块负责最小修复，Root不双改生产。内部27项、公开十入口、最终九组CLI和分发检查尚未全部完成，未称整体验收通过。
+**2026-10-30 11:00 的当前状态**：Goal仍active。本人指出独立Manager会话的消息积在队列，明确要求Jarvis直接操作并调用当前对话的子智能体；本轮据此停用独立会话调度，Root直接负责集成与最终验收，6.1 Terra/max子智能体负责窄修及只读核对。最终冻结来源为 `f1ab19adbbdba014f8ba5d7b83fa43ce864cbace`，分支 `user/tangshaokun/public-verifier-menu-state`，位于独立仓库的 `worktrees/codex-yard/settings-controls-parity`。最新三笔只修验收脚本和测试：跳过已选中标签的重复导航；提及输入前明确设置并检查末尾选区、使用当前焦点键盘输入并补输入法拒绝覆盖；侧聊父组25个通过用例已耗97.7秒，将其总预算从100秒调至150秒。未修改产品逻辑或界面。
+
+旧 `3ff6ade6ea31607c4a6875f55d3abc0ef8a319a1` 的同一新检出在隐藏桌面安装、loopback网络及可丢弃身份环境中通过353依赖离线安装、类型检查、构建、实际启动与12工具配置dry-run；无观察器的原内部27项与十个公开入口全部通过，errors=[]，构建和分发检查为682文件/0快照。终端分别通过本地11项和实际loopback SSH 13项，专用服务已清理，未使用物理远程机或真实推理。该轮普通完整测试实际为1822项、1817通过/3失败/2取消/0跳过：提及用例输入位置为!ABC而期望ABC!，侧聊父组总100秒超时连带取消末两项，原失败结果保留。修订后的f1已在新检出原两个父组定向34/34、0失败/取消/跳过且环境清理成功；新一整轮安装、页面、公开、分发、普通完整测试及九组实际CLI正按门禁执行，尚未称统一验收完成。
+
+此前固定 `40405160dcafb46a6622579a85aceaa1d5f2e33c` 在隐藏桌面安装、loopback网络及可丢弃身份环境中通过普通 `npm test` 1821项、0失败/取消/跳过，实际启动与12工具配置dry-run也通过。随后页面验收发现远程主机不可用时读取反馈风暴，最高观察到remote待返回请求80999及IndexedDB待完成事务21815；失败环境已保留证据并清理。`f4809de3cf1c385c94b56cca7af4b880417da271` 对真实daemon代次与状态去重、断线时撤销旧侧栏证据后，原App断线及跨页侧栏检查通过，并新增一项回归。公开入口的受控配置、地址输入、菜单状态、旧定位器及终端断线夹具也已分别修订、局部原检查通过；局部绿色不代替最终统一验收。个人配置和数据未改。
 
 原live工作簿/演示文稿的正文引用、末尾行和宿主不可用标签，以及受原SDK当前完整profile评估控制的Sites行已接入该来源；Main/真实child的live整页5组、Sites Main/child/Summary整页6组均有固定来源的独立成功记录。Leader在隔离原Web验证了Sheet/Slide的原宿主缺能力反馈，并通过原SDK真实HTTP受控评估验证Sites正反开关及精确URL；未访问真实站点、账号或模型。Mermaid活动流更新重置视图的一行组件映射修复已包含在404，旧Mini测试前提修订不启用功能。Mini/Pets仍禁用并保留数据，Main/独立临时侧聊保留；没有推送、远端PR、Yard主分支合入或部署。详细成功与失败材料保留本会话协调目录的 `standalone-leader-final-clean-40405160-v1.log`、`standalone-leader-404-remote-disconnect-report.md` 和原页对照报告。[本轮实际结果及实施裁决](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
