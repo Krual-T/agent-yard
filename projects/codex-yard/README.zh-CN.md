@@ -4,6 +4,8 @@
 
 [English](README.md)
 
+2026-10-30 起在 LifeKernel 的 `projects/codex-yard/` 统一维护。独立仓库 `main` 截至 `bf1ac091` 的历史已通过 Git subtree 导入，日常开发使用 LifeKernel 的分支和提交。
+
 通过浏览器继续使用本机和 SSH 主机上的 Codex 会话，在同一工作台查看文件、使用终端、操作 Chrome 和查看交互可视化。
 
 部署机准备好 Node.js 和 Codex CLI，完成登录后即可启动。固定版本的网页界面与 Node 工具适配器已纳入 Git，位于 `vendor/codex-app/26.1013.40934/`；普通 clone 即可取得，构建和启动无需安装桌面 App 或另行下载 App 资源包。
@@ -38,11 +40,10 @@ npm install -g @openai/codex@0.164.0
 codex login
 ```
 
-然后：
+在 LifeKernel 检出目录执行：
 
 ```bash
-git clone https://github.com/Krual-T/codex-yard.git
-cd codex-yard
+cd projects/codex-yard
 npm ci
 npm start
 ```

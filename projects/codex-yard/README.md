@@ -4,6 +4,8 @@
 
 [简体中文](README.zh-CN.md)
 
+Maintained in the LifeKernel repository at `projects/codex-yard/` since 2026-10-30. The standalone repository's `main` history through `bf1ac091` was imported with Git subtree. Day-to-day changes use LifeKernel branches and commits.
+
 A self-hosted browser workspace for Codex. Continue local and SSH-hosted conversations, inspect files, use terminals, and work with Chrome from one interface.
 
 Install Node.js and Codex CLI, sign in, and start the workspace. The fixed web interface and Node tool adapter are checked into Git under `vendor/codex-app/26.1013.40934/`. A normal clone contains the runtime resources, with no desktop App installation or App package download during build or startup.
@@ -43,11 +45,10 @@ npm install -g @openai/codex@0.164.0
 codex login
 ```
 
-Then:
+From your LifeKernel checkout:
 
 ```bash
-git clone https://github.com/Krual-T/codex-yard.git
-cd codex-yard
+cd projects/codex-yard
 npm ci
 npm start
 ```

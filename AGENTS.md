@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-30 PR6已关闭，8765恢复main@bf1ac091原版JS快照；23个工作树已回收，保留存量工具运行目录
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-30 按本人要求迁回 LifeKernel/projects/codex-yard 统一维护，保留原版JS快照和独立仓库main历史；继续排查SSH新增与固定
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — UI25ee757f随1297合入develop@bf661fd0，5000待部署；B3fe99280完成与取消竞争仍阻塞新消息；E/D与FE4待依赖；数据库939已合入并核验30无漂移
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000保留已接受UI；25ee757f统一空间和会话身份并随1297合入develop@bf661fd0，5000待部署；FE4继续处理协议接线
 - [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由

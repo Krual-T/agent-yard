@@ -90,6 +90,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 项目指令、开发协作规则、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/development.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。开发协作正文按本人 2026 年 10 月 19 日要求在 LifeKernel 统一维护，用户级 `AGENTS.md` 仅提供读取入口，其他主机使用同步部署副本。[本人要求](conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204)
 - LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
+- Codex Yard 源码、测试、说明与运行必需的固定界面和工具适配器快照：`projects/codex-yard/`。2026-10-30 按本人要求迁回 LifeKernel 统一维护，独立仓库 `main` 历史随源码导入；模块 `.local/`、依赖、凭据与私人验收材料继续忽略。[维护位置决定](../projects/agent-task-workbench.md)
 - 项目级 Codex 配置、固定上游模型目录与已启用的 Jarvis 提示词资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。包括为保持 Jarvis 指令优先级所需的版本化模型兼容覆盖、固定上游 baseline、当前带版本号的提示词、稳定激活软链接、`CHANGELOG.md` 和来源声明；精确旧版本与差异由 Git 历史保存，不含原始回答批量转储。
 - 有明确消费者且不含密钥的共享配置，放在消费者所属模块并进入 Git；无消费者的配置直接删除，不为保留目录而保留。
 - 有持续用途的研究报告、分析和结论进入 `wiki/research/`；保留来源、适用日期与验证边界，不因迁移自动升级为已人工复核。`research/` 当前仍保存活跃实验代码和配套资料，原始资料的对象存储迁移另行筛选实施。
