@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 自有 React + TS 迁移继续收口，首轮完整验收失败后的定向修订已集成；文档产物接线待完成，Mini/Pets 禁用，尚未统一验收与部署"
+description: "2026-10-30 自有 React + TS 已通过1821项完整测试和实际启动；页面验收发现远程断线请求风暴，正在最小修复，Mini/Pets 禁用，尚未完成统一验收或部署"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -122,9 +122,11 @@ sources:
 
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
-**2026-10-30 06:56 的当前状态**：Goal仍active。Manager以原独立Codex会话（6.1 Sol/max）管理原开发会话（6.1 Terra/max）并行实施；重型检查因资源占用串行执行。首轮新检出、离线安装和类型检查已通过，但固定 `2a98120c773d5198373b1b1a6c00b229230b7cc2` 的完整测试实际exit1：1797项，1764通过、30失败、3取消、0跳过。后续启动、内部27项、十个公开入口未进入，九组最终CLI也未执行。不能以历史绿色检查概括为整体完成。输入测试父预算、真实daemon home与连接代次、Mini故障观察和工具历史契约等定向修订已各自验证，并由Manager接入；新的唯一最终候选尚未冻结。
+**2026-10-30 09:00 的当前状态**：Goal仍active。Manager以原独立Codex会话（6.1 Sol/max）管理原开发会话（6.1 Terra/max）并行实施；重型检查因主机资源占用串行执行。固定 `40405160dcafb46a6622579a85aceaa1d5f2e33c` 在隐藏桌面安装、loopback网络及可丢弃身份环境中，已完成新检出、353依赖离线安装、类型检查、构建和普通 `npm test`：1821项全部通过，0失败、取消、跳过；实际 `npm start` 与12工具配置dry-run也通过，个人配置未改、旧无效snapshot保留。后续内部页面验收发现远程主机不可用时出现读取反馈风暴，最高观察到remote待返回请求80999及IndexedDB待完成事务21815，原断线错误断言超时，失败收集本身也被存储队列阻塞。Leader已保留完整测试成功与真实失败材料，精确停止并清理专用失败环境；Manager沿原模块负责最小修复，Root不双改生产。内部27项、公开十入口、最终九组CLI和分发检查尚未全部完成，未称整体验收通过。
 
-剩余既知产物消费正在原会话并行收口：原live工作簿/演示文稿的正文引用、末尾行和宿主不可用标签，以及受 `637432221` 当前评估控制的Sites行。Leader已在隔离原Web中实际验证Sheet/Slide行及点击反馈，并通过原SDK真实HTTP评估路径分别验证Sites开关true有行/精确URL动作、false无行；只用合成历史和受控配置，未访问真实站点、账号或模型。最小恢复沿原受限配置服务、现有来源保护和URL动作，不新增文档或云后端。Mini/Pets仍禁用并保留数据，Main/独立临时侧聊保留；没有推送、远端PR、Yard主分支合入或部署。详细失败及原页材料保留本会话协调目录的 `standalone-leader-final-clean-2a98120c-v1.log`、`standalone-leader-original-live-artifact-report.md` 和 `standalone-leader-original-appgen-report.md`。[本轮实际结果及实施裁决](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+原live工作簿/演示文稿的正文引用、末尾行和宿主不可用标签，以及受原SDK当前完整profile评估控制的Sites行已接入该来源；Main/真实child的live整页5组、Sites Main/child/Summary整页6组均有固定来源的独立成功记录。Leader在隔离原Web验证了Sheet/Slide的原宿主缺能力反馈，并通过原SDK真实HTTP受控评估验证Sites正反开关及精确URL；未访问真实站点、账号或模型。Mermaid活动流更新重置视图的一行组件映射修复已包含在404，旧Mini测试前提修订不启用功能。Mini/Pets仍禁用并保留数据，Main/独立临时侧聊保留；没有推送、远端PR、Yard主分支合入或部署。详细成功与失败材料保留本会话协调目录的 `standalone-leader-final-clean-40405160-v1.log`、`standalone-leader-404-remote-disconnect-report.md` 和原页对照报告。[本轮实际结果及实施裁决](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
+
+最终验收的历史失败保留：首轮 `2a98120c` 为1797项、1764通过、30失败、3取消、0跳过，exit1；后续fd8在已知Mini夹具竞态失败后主动停止，未记全量通过；b5为1820项、1819通过、1失败、0取消/跳过，唯一Mermaid失败已回归并在404修复。404整轮外层最初在UI阶段意外exit143，信号来源未确认；同源码已通过的完整测试和启动记录保留，恢复后实际确认上述远程断线风暴。旧轮结果没有替代新候选必须完成的验证。
 
 2026-10-29 下午，本人追问“UI还是和之前一模一样对吧 没有改变别的什么吧”。保留原 UI 与操作体验是既有迁移目标，用户没有授权界面改版。Leader 先前将变化概括为异常恢复提示，随后亲看截图确认侧栏、输入区、顶部、首页和消息正文也有正常布局变化，已明确纠正并撤回原3–5小时估时。15:23完成原版 `bf1ac091` 与候选 `a766cca6` 的同环境对照：同Chrome、1280×900、en-US/light、相同合成项目与已有回复，首页和对话共四场景正常加载、无页面异常；确认原340px侧栏被改为260px，原紧凑输入卡变为常驻多行表单，另有标题、搜索、Goal区块及文案差异。原 Manager（6.1 Sol/max）已沿原独立会话组织侧栏与输入区恢复，Leader负责原图对照；保留已完成状态、协议及持久恢复逻辑，恢复原版正常 UI 后再冻结整体验收。Mini/Pets继续禁用，正式服务没有部署本轮改动。对照使用合成socket和账号数据，未将其记作实际CLI或全量验收；内部材料为协调目录 `standalone-leader-ui-parity-controlled-report.md` 及 `standalone-leader-ui-parity-pnEVyL/result.json`。[本人追问、Leader纠正与实证](conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a)
 
