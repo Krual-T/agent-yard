@@ -49,6 +49,6 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 - [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 恢复南网开发机5010与5016隔离实例、工作树、服务管理和历史测试机依赖
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-30 已迁入 LifeKernel/projects/codex-yard；8765已部署cf69495a，SSH新增与聊天固定修复上线，正式HTTPS及两台SSH验证通过
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000与5006按本人要求暂时关闭；已接受UI和后续修复来源保留，恢复服务时重新核对部署版本
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — B9746820e已实施统一收尾与PG撤权，核心独立复核通过、最终回归中；UI1302和数据库939已合入，5000待更新，E/D与FE4仍待B
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — B8023893a已实施统一收尾与PG撤权，核心复核及写作两项复验通过，PR935仍待合入判定；UI1302和数据库939已合入，E/D与FE4仍待B
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
