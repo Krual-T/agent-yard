@@ -1,13 +1,19 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 5010与5016已停；PR946已合入并部署4536，运行0e3096e8，报告效果由本人验证
+description: 4536运行PR946并追踪台风报告；PR947已合入，删除固定限制栏目，待任务结束切换
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-30T21:46:39+08:00
+  at: 2026-10-30T22:37:08+08:00
 sources:
+  - id: factual-templates-pr947
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/947
+    author: project:datgs-backend
+  - id: typhoon-live-trace
+    resource: command://ssh/datgs-nanwang-policy-test/2026-10-30-policy-research-085479a6
+    author: agent:jarvis
   - id: writing-handoff-deployment-request
     resource: conversation://codex/01a18cb1-551c-71e3-b2f3-72e8c5bd972b
     author: human:tang-shaokun
@@ -29,6 +35,16 @@ sources:
 ---
 
 # DATGS 南网独立开发环境
+
+## 2026-10-30 台风报告实跑与固定限制栏目删除
+
+本人开始会话 `085479a6-ad07-4a1b-b532-305c61e73897`，要求边追踪边修改模板，并进一步要求激进删除防御性写作诱导。[PR #947](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/947) 已于 22:37 合入 `nanwang/develop`，来源提交 `ccddbf02`，合并提交 `1da68301`，基线为 PR #946 的 `0e3096e8`。
+
+- 本轮实跑确认研究计划、调研产物中的数据使用警示进入综合报告：第 32 行核心结论出现“不能直接构成恢复能力排名”，第 443 行“共同条件”出现“只能表述为……不能作为……结论”。22:37 尚在绘图，正文及审验结果待观察。
+- 本轮修改 21 个源文件，直接删除固定的信息局限、材料方法边界、共同条件、数据限制及“最重要限制”摘要要求；同步更新两条链路的主控、调研、综合、主笔、审验和实际启用的 Quick/Standard/Deep 方法论。共享规则要求在接收环节删除编辑指令和泛化免责，网页轻量阅读改为提取事实。引用、法规义务、技术条件及真实反证继续按事实呈现。
+- 相关 71 项现有测试中 65 项通过，6 项为 PR #946 已记录的基线失败；四组正式能力包装配、阅读模块语法检查、差异检查通过。未新增模型调用，新版实际成文效果由后续新会话验证。
+- 复用 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，本轮分支为 `user/tangshaokun/nanwang-factual-templates`，工作树源码干净，忽略目录保留验证产物。4536 继续运行 `0e3096e8`，当前任务结束前暂缓切换。
+- 本轮 sandbox_id 与会话 ID 相同，产物在 `/srv/nanwang-arm/pgsql-20261021/runtime/sandboxes/085479a6-ad07-4a1b-b532-305c61e73897/workspace/报告/台风灾害电网韧性_20261030/`；增量观察记录在 PR #946 部署目录的 `.local/observe-085/`。本地可读追踪记录在当前会话可视化目录 `nanwang-live-085-trace.md`，原始日志与附件不入 Git。
 
 ## 2026-10-30 防御性写作交接修正已合入
 
