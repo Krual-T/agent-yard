@@ -1,12 +1,15 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: UI与Motion迁移已部署77b7b821；本人新增项目文件侧栏位置与操作逻辑反馈，标题旁入口及右栏页签交互提案待确认
+description: 10月31日已部署FE4与E/D临时集成，真实UI通过创建、双队列、撤回、暂停继续及定点重发；发现的启动、锁竞争和错误反馈问题已修复
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
+    author: human:tang-shaokun
+    title: 2026-10-31要求前后端并行开发、PR后临时集成部署5000/5006，先UI端到端后按模块测试
   - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
     author: human:tang-shaokun
     title: 2026-10-30 不希望项目文件侧栏放在当前位置，要求重新设计操作逻辑并可视化
@@ -62,7 +65,35 @@ sources:
 
 记录日期：2026-10-30。页面：[AI4SS](http://localhost:5000/ai4ss)。
 
-本人起初要求先记录问题并引用所给图片。2026-10-30补充截图8至10后，明确授权根据记录直接开始修改；本次已交付[PR#1307](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307)，收尾回查时该PR已合入develop，代码和验证情况见第7节。本人随后要求联动动画改用Motion，另交付PR1308；最后明确授权合并、关闭5000并重新打包启动。当前5000已运行正式AI4SS，来源`77b7b821`，本人可继续视觉验收。实现与当前部署统一见[Motion迁移记录](ai4ss-frontend-components.md#10月30日画布动画迁移至motion)。
+本人起初要求先记录问题并引用所给图片。2026-10-30补充截图8至10后，明确授权根据记录直接开始修改；已交付[PR#1307](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307)，收尾回查时该PR已合入develop，代码和验证情况见第7节。本人随后要求联动动画改用Motion，另交付PR1308并授权合并部署。10月30日22:41的版本为`77b7b821`；10月31日FE4与E/D已按本轮授权部署临时集成，当前运行来源统一见[组件及部署约定](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)。
+
+## 10月31日集成验收
+
+本轮首次部署的前端来源为[PR #1309](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309) `e1324f8f`，后端来源为[PR #950](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950) `bdb7c9dc`，临时集成提交分别为 `6a2bf4e5`、`1e4a616d`。下表问题修订后，UI验收的前端运行代码为 `9309f491`，后端为 `678f685c`。最后仅同步测试、验收文档，未重复构建或重启；两份PR最终来源与集成提交统一见[当前部署](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)，均未合入远端develop。
+
+| 编号 | 操作与预期 | 实际结果及证据 | 状态 |
+| --- | --- | --- | --- |
+| I01 | 按原环境启动5006，API正常提供服务 | 2026-10-31 03:41，四个API worker因 `ModuleNotFoundError: No module named 'app.modules.agent.harness.message_metadata'` 启动失败，5006连接被拒绝。证据：开发机后端 `logs/2026-10-31/datgs_2026-10-31.log` | `05c397ec`改用现有 `app.shared.datetime_utils`；集成 `66b99a09` 于03:46完成启动，API及5000页面健康检查通过 |
+| I02 | 模型流式回复期间发送after_current，消息应入队 | 同一v2线程在03:48:41和03:48:50两次收到 `409 thread_busy`。根锁正被流式发布、心跳或扫描短暂占用，messages默认不等待锁；没有进入Inbox。线程 `ae19e9bf-28b6-4b34-b00e-943db32ce6b2` | `678f685c`令发送与引导/撤回等待根锁；部署后运行中入队、引导及撤回均成功，D/A2/B2/W2场景通过 |
+| I03 | 发送失败后，保留草稿并提供可回看的错误反馈 | I02后输入恢复；4秒后完整DOM中无持续错误提示。源码使用已挂载的sonner短时toast，现有证据不能证明toast从未出现 | `9309f491`保留toast并增加输入区会话绑定的持续错误提示，已构建部署；主控定向组件/控制器测试通过错误保留、重试清除与迟到错误隔离 |
+
+前端AI4SS构建已通过；共享库已升级至单一head `20261031_0002`。两份原环境文件校验值未变。Chrome使用已有登录和专用空间“AI4SS集成验收1031”，输入均为合成材料。先完成下表UI验收，再由主控运行定向自动化测试；具体命令、数量和证明边界统一记入[开发Checklist](ai4ss-development-plan.md#前后端并行实施与集中验收2026-10-31)。
+
+| 已执行场景 | 实际结果 |
+| --- | --- |
+| Dashboard发起研究设计 | 显示“正在创建研究”，随后进入“未命名”项目；只有一个研究任务，thread配置为v2、助手为ai4ss_academic，首条消息202并最终delivered |
+| 真实ask_user与resume | 展示一题澄清表单，选择回答后resume返回202，原轮继续并完成 |
+| 完成后追问、采用前暂停 | 原轮完成并撤销active_run_id后，追问202；立即暂停返回200，原输入仍queued，轮状态cancelled，UI显示已暂停，无自动开跑 |
+| 暂停后刷新并直接继续 | 重新进入同一项目和对话后历史、队列及继续入口恢复；空输入点击继续202，沿用turn `4707b774-08c7-4eb4-a8fe-69ab7b1bfb23`、revision 1及消息 `23d744e6-05f7-46a8-a3f2-8f216a06992c`，最终delivered并得到回复 |
+| 单用户Cell编辑重发 | UI编辑该追问并重新执行，新消息 `ed206048-e8f8-4a67-95dc-b42f3ebd71f7`、同turn revision 2，得到新回复；前一轮历史与旧revision记录保留 |
+| 运行中双队列与引导 | D执行真实bash等待时发送A2、B2，将B2改为引导。B2沿用 `ba67d81b-004b-4140-8012-874f0d4cc2e7`，在D原轮 `012fcdb9-b962-4264-9cc2-08fd66a37210` revision 1采用；较早的A2保留ID，在下一轮 `c95b16dd-ceb1-40df-9c95-bd96ba09f408`采用 |
+| 撤回后暂停、继续 | W2通过队列删除，Inbox `fbc58090-89a3-49d9-8815-cb0654a22a8e`保持cancelled；D暂停并继续、A2完成后，其公开用户Cell数量仍为0 |
+| 初始输入采用后暂停、空输入继续 | D真实工具执行期间暂停，B2与A2队列保留；直接继续原turn/revision，模型实际输出“引导B2已采用”，工具结果为1031，然后A2另开下一轮 |
+| 运行中刷新、切换与历史分页 | 刷新后重新进入项目和对话，已收到内容、工具状态和队列恢复；切换两条会话后内容归属正确，“查看更早的对话”可加载旧轮次 |
+| 项目内新建对话 | 在同一个“未命名”项目新建知识加工对话，沿用当前项目；最终同项目有研究设计与知识加工两条会话，没有额外创建项目 |
+| 第二条用户Cell定点重发 | E轮 `83b6a4b4-a833-4caa-a398-f9a80fb4b5e9`中首条 `f7b68e14-e1a5-4df7-bdab-abec99edc3b5`与引导F3均已采用；UI编辑第二条，新消息 `c3aea34c-0746-439a-9332-1fb7640c9b8b`进入同轮revision 2。首条输入及先前工具记录保留，模型正确回答首条中的“松树731”；旧F3仍保留在revision 1 |
+
+以上最后一次浏览器错误/警告回读为空。动画验收只确认创建状态、忙碌保护和进入项目的交接路径，主观流畅度仍由本人查看当前5000判断。
 
 ## 1. 页面疑似出现多余的纵向滚动
 
