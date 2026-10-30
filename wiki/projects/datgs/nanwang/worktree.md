@@ -1,13 +1,16 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 2026-10-30已按本人要求关闭5010、5016及配套worker；独立数据库、测试数据和部署现场保留
+description: 5010与5016已停；4536样本确认新写作规则已加载，编辑指令经综合、审验与返修进入正式正文
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
-  by: lifekernel-continuity/1
-  at: 2026-10-30T19:35:25+08:00
+  by: agent:jarvis
+  at: 2026-10-30T20:35:32+08:00
 sources:
+  - id: policy-writing-case-investigation
+    resource: command://ssh/datgs-nanwang-policy-test/2026-10-30-policy-research-47bb6f72
+    author: agent:jarvis
   - id: direct-writing-deployment
     resource: conversation://codex/01a18bd3-7ae4-7b72-9e30-1811ae8e6b10
     author: human:tang-shaokun
@@ -20,6 +23,15 @@ sources:
 ---
 
 # DATGS 南网独立开发环境
+
+## 2026-10-30 4536 研究写作样本排查
+
+汤少坤提供 4536 测试入口，要求追踪防御性写作的产生阶段。访问身份已登记在[设备与访问](../../../infrastructure/devices-and-access.md)。目标会话 `47bb6f72-e2aa-4277-8dc0-626ec8938524` 的主题为我国高端电力芯片产业链，运行于 19:21—20:05；sandbox 日志与挂载确认 `sandbox_id` 和会话 ID 相同。沙箱位于 `/srv/nanwang-arm/pgsql-20261021/runtime/sandboxes/<sandbox_id>/`，报告材料在 `workspace/报告/高端电力芯片产业链_20261030/`。
+
+- API 镜像 `nanwang/backend:arm64-develop-live-20261030-2c88aa52`；主控与八个子任务的实际模型请求均包含本轮共享直述规则，综合、主笔、审验和主控也分别加载了此前修改的角色规则。请求模型名均为 `deepseek-flash`。
+- 本轮排查判断：研究小结中的编辑指令经综合材料集中、主控委派强化，部分进入主笔正文。综合报告第 207 行的“不得据此写……”，变成初稿第 185 行“不能写成……”。审验第 140 行评价“处理正确，不改”；主控返修委派要求“可不修改”的条目保留原文，并保留全部已有口径限定；二稿及正式交付第 179 行继续保留该句。
+- 主控收尾进行了局部正文阅读、禁用句式、字数与引用检查，仍未纠正这类编辑指令。正式输出与第二稿逐字节一致。诊断指向交接与语义审验的执行偏差；建议优先修正“保留全部限定”的委派要求，并用这条传播链校准综合、主笔和审验。
+- 主要日志：`/srv/nanwang-arm/daily-raw-logs-20261022/live-4536/state/session-logs/<sandbox_id>/1793359348172485983-f0731e0e-423d-473f-93a4-3e6e8d43782f.jsonl`。本轮只读定位，未修改业务代码或部署。
 
 ## 2026-10-30 研究写作独立测试实例
 

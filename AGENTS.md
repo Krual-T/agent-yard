@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；2026-10-30 新增轻重分级需求，缺少分级标签；分类源码已恢复，独立划分待重建
-- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 2026-10-30已按本人要求关闭5010、5016及配套worker；独立数据库、测试数据和部署现场保留
+- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 5010与5016已停；4536样本确认新写作规则已加载，编辑指令经综合、审验与返修进入正式正文
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-30 已迁入 LifeKernel/projects/codex-yard；8765已部署cf69495a，SSH新增与聊天固定修复上线，正式HTTPS及两台SSH验证通过
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000与5006按本人要求暂时关闭；已接受UI和后续修复来源保留，恢复服务时重新核对部署版本
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
