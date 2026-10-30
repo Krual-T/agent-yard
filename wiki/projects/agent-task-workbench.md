@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 已迁入 LifeKernel/projects/codex-yard 统一维护；SSH新增与聊天固定修复通过157项测试及真实CLI页面验收，8765待更新"
+description: "2026-10-30 已迁入 LifeKernel/projects/codex-yard；8765已部署cf69495a，SSH新增与聊天固定修复上线，正式HTTPS及两台SSH验证通过"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -9,6 +9,9 @@ sources:
   - id: owner-maintain-yard-in-lifekernel-20261030
     resource: conversation://codex/01a18bb1-ddd6-7cd0-aecc-8bc23768e68c
     author: human:tang-shaokun
+  - id: yard-ssh-pins-deployment-20261030
+    resource: conversation://codex/01a18bb1-ddd6-7cd0-aecc-8bc23768e68c
+    author: agent:jarvis
   - id: owner-close-pr-clean-worktrees-restore-snapshot-20261030
     resource: conversation://codex/01a18b8f-c7b7-72f3-886e-944dab3a3f06
     author: human:tang-shaokun
@@ -150,11 +153,15 @@ sources:
 
 迁入基线在隐藏 `/usr/lib/chatgpt` 和 `/opt` 的隔离环境中完成离线依赖安装、宿主构建、类型检查与全部154项普通测试，0失败、0跳过。迁移保留原版界面资源，运行状态、依赖、凭据和私人验收材料仍由模块忽略规则管理，真实会话与固定数据目录保留。
 
-迁入已合入 LifeKernel 本地 `main`。原独立检出及完整 `.git` 归档到 `/home/Shaokun.Tang/.local/share/lifekernel/backups/codex-yard-standalone-20261030`，包含其他分支与 reflog；旧 `/home/Shaokun.Tang/Projects/codex-yard` 路径通过符号链接继续指向新模块，支持既有工具配置与已加载会话。迁址保留服务进程2096312，cwd已变为 LifeKernel 下的新目录，未重启8765或共享daemon1870678；数据目录继续使用 `projects/agents-workbench/.local`。
+迁入已合入 LifeKernel 本地 `main`。原独立检出及完整 `.git` 归档到 `/home/Shaokun.Tang/.local/share/lifekernel/backups/codex-yard-standalone-20261030`，包含其他分支与 reflog；旧 `/home/Shaokun.Tang/Projects/codex-yard` 路径通过符号链接继续指向新模块，支持既有工具配置与已加载会话。迁址当时保留服务进程2096312，cwd变为 LifeKernel 下的新目录，未重启8765或共享daemon1870678；数据目录继续使用 `projects/agents-workbench/.local`。
 
 本轮修复 `7c686415` 补齐 SSH 发现和连接目录保存、向原版界面声明连接能力，并接入侧栏 `pinnedThreads` 服务。SSH 配置保存到 Yard 数据目录，新增后直接用于现有传输；发现支持服务器 SSH config 的 Include。聊天固定与原对话工具共用 `pinned-thread-ids`，支持取消固定、排序及跨页面更新。
 
-最终源码在无桌面安装环境中通过类型检查和全部157项测试，0失败、0跳过。固定 App UI `26.1013.40934` 的隔离 Chromium 页面，分别使用合成后端与实际 CLI `0.164.0`，均完成固定、刷新保留、取消固定、SSH发现、手动新增、刷新保留及选择别名连接，页面异常为0。实际CLI使用本机脚本提供方生成一轮合成历史；SSH传输为本机测试流，未访问实体远程机。私人证据入口为新模块的 `.local/ssh-pins-20261030/`。8765仍运行原 `bf1ac091`，修复尚未部署。
+最终源码在无桌面安装环境中通过类型检查和全部157项测试，0失败、0跳过。固定 App UI `26.1013.40934` 的隔离 Chromium 页面，分别使用合成后端与实际 CLI `0.164.0`，均完成固定、刷新保留、取消固定、SSH发现、手动新增、刷新保留及选择别名连接，页面异常为0。实际CLI使用本机脚本提供方生成一轮合成历史；SSH传输为本机测试流，未访问实体远程机。私人证据入口为新模块的 `.local/ssh-pins-20261030/`。
+
+本人随后明确回复“更新”。16:24（UTC+8），正式8765从 `bf1ac091` 更新到 LifeKernel `main@cf69495a468cabcf6d60e798bed36688dfafd07d`，网页进程变为2130715，运行目录为上述新模块；共享daemon1870678及固定数据目录保留。更新沿用双锁流程，已备份部署元数据和状态，并准备原归档源码作为回退来源。运行版本记录为新模块的 `.local/deployment.json`。
+
+16:30的在线验收中，HTTP与Tailscale HTTPS正常；正式页面加载新版固定适配器，固定列表、SSH发现及连接能力接口正常。隔离Chromium实开正式HTTPS页面并打开SSH手动添加表单，页面异常和本站资源加载失败均为0；两台已登记SSH主机均通过只读 `thread/list` 验证。在线检查保留原连接目录、固定列表和会话内容。部署与验收回执分别位于 `.local/ssh-pins-20261030/deployment/deployment-result.json` 和同目录的 `online-result.json`。
 
 ## 原版快照恢复与工作树清理（2026-10-30，迁址前）
 
