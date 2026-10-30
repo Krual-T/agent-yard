@@ -8,11 +8,11 @@
 ## 文档
 
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B的PR935已合入且普通DATGS已部署，v1定向验证通过并保留既有整组限制；FE4按DARPA接口与mock并行推进，AI4SS/v2实机验收延期
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 10月30日原目录原.env已恢复5000/5006普通DATGS供v1兼容验证；AI4SS与v2实机验收延期，UI约定及来源保留
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 10月30日画布动画迁移Motion的PR1308待合入；5000/5006运行普通DATGS，AI4SS与v2专门验收延期
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 以 DARPA 已迁入的会话客户端为基础，盘点 Research、恢复和暂停差异，用同一套 HTTP/SSE 样例推进 FE4
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入；按固定presentation_version保留v1接续，原目录原.env已部署普通DATGS至5000/5006，v2与真实SSE回放延期
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
-* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30 UI反馈PR1307已合入develop：左右分区、连续切换、任务新建图标与展开红点、共用六选项、滚动与边界细线；69项测试通过，未部署
+* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30 UI反馈PR1307已合入，联动动画改用Motion另交PR1308；左右分区、任务入口、六选项及滚动边界已修复，AI4SS专门验收待完成
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 2026-10-27 明确迁入 DARPA 的通用 Agent 会话能力，AI4SS 独立组织产品 UI；记录共享边界、命名建议与 v2 接口适配

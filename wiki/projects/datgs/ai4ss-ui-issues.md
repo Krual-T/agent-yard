@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 2026-10-30 UI反馈PR1307已合入develop：左右分区、连续切换、任务新建图标与展开红点、共用六选项、滚动与边界细线；69项测试通过，未部署
+description: 2026-10-30 UI反馈PR1307已合入，联动动画改用Motion另交PR1308；左右分区、任务入口、六选项及滚动边界已修复，AI4SS专门验收待完成
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
-    title: 2026-10-30持续收集UI反馈；确认左右分区，纠正为每个任务标题行提供新建对话，展开节点标红并去掉箭头，项目初始页复用六选项；最后授权按记录开始修改
+    title: 2026-10-30持续收集UI反馈；确认左右分区、每个任务标题行新建对话及展开红点、项目初始页六选项，授权按记录修改；随后要求联动动画改用Motion
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ca4fa35d-fa4c-47ad-b7c4-1998199f6932.png?versionId=15262d71-7209-40ab-93cb-e3d01ff37f33
     author: human:tang-shaokun
     title: 截图1，空间资料预览与Dashboard并列，红框标出容器交界处
@@ -56,7 +56,7 @@ sources:
 
 记录日期：2026-10-30。页面：[AI4SS](http://localhost:5000/ai4ss)。
 
-本人起初要求先记录问题并引用所给图片。2026-10-30补充截图8至10后，明确授权根据记录直接开始修改；本次已交付[PR#1307](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307)，收尾回查时该PR已合入develop。代码和验证情况见第7节，尚未部署，5000、5006继续暂停；本人视觉验收待恢复服务后进行。
+本人起初要求先记录问题并引用所给图片。2026-10-30补充截图8至10后，明确授权根据记录直接开始修改；本次已交付[PR#1307](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307)，收尾回查时该PR已合入develop。代码和验证情况见第7节，该UI会话未部署。此后5000、5006恢复普通DATGS，AI4SS专门验收延期，运行状态见[组件约定](ai4ss-frontend-components.md#10月30日服务暂停与普通-datgs-恢复)。本人随后要求联动动画改用Motion，已另交付PR1308，详情见[Motion迁移记录](ai4ss-frontend-components.md#10月30日画布动画迁移至motion)。
 
 ## 1. 页面疑似出现多余的纵向滚动
 
@@ -129,7 +129,7 @@ Jarvis此前将反馈理解为Logo的视觉连续性，建议先统一字形、�
 
 设计依据仍为[Material的连续性说明](https://m1.material.io/motion/choreography.html)：保留共享表面与视觉参照，让内容交接跟随表面的运动。
 
-状态：已在PR1307中实施。模拟数据浏览器场景往返逐帧采样，两个方向均未发现两层内容同时不可见；空间文档预览往返后保持打开。该结果来自隔离测试场景，正式部署体验仍待本人验收。
+状态：已在PR1307中实施。模拟数据浏览器场景往返逐帧采样，两个方向均未发现两层内容同时不可见；空间文档预览往返后保持打开。该结果来自隔离测试场景，正式部署体验仍待本人验收。后续按本人要求将联动迁移至Motion，沿用这套双向交接规则；实现、编译器更新和验证统一见[Motion迁移记录](ai4ss-frontend-components.md#10月30日画布动画迁移至motion)。
 
 ## 6. 每个任务的新建对话入口、展开节点与项目初始页六选项
 
@@ -147,7 +147,7 @@ Jarvis此前将反馈理解为Logo的视觉连续性，建议先统一字形、�
 ## 7. 交付与验证
 
 - 开发位置：`fayu-dev-tsk`，来源分支`user/tangshaokun/ai4ss-ui-continuity`；实现提交`70b2fa9e`，普通merge同步`develop@51e03797`后来源提交为`72082ef2`。相对目标的差异仅含本次7个AI4SS文件。
-- [PR#1307](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307)交付后，21:13回查已合入`develop@aeca20ba`。合并结果与已验证来源`72082ef2`无文件差异，来源祖先关系核验通过。本会话未执行合并，尚未部署，5000与5006保持暂停。
+- [PR#1307](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307)交付后，21:13回查已合入`develop@aeca20ba`。合并结果与已验证来源`72082ef2`无文件差异，来源祖先关系核验通过。本会话未执行合并，当时未部署且5000与5006暂停；此后运行状态见上方组件约定。
 - `yarn typecheck:ai4ss`通过；AI4SS共11个测试文件、69项测试通过，覆盖新入口与共享六选项、既有身份隔离、焦点交接、重复点击及过渡完成行为。
 - 使用现有Vite模拟数据场景与独立Chromium，检查双向画布连续性、同一Logo节点、任务图标和展开节点、文档预览状态保持及四档窗口宽度，无浏览器运行错误。通用对话使用测试替身，未验证真实后端发送，未执行生产构建。
 

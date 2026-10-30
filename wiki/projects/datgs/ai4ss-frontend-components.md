@@ -1,12 +1,19 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 10月30日原目录原.env已恢复5000/5006普通DATGS供v1兼容验证；AI4SS与v2实机验收延期，UI约定及来源保留
+description: 10月30日画布动画迁移Motion的PR1308待合入；5000/5006运行普通DATGS，AI4SS与v2专门验收延期
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
+    author: human:tang-shaokun
+    title: 2026-10-30 讨论动画库后要求按建议将侧栏、Logo及画布联动改用Motion
+  - resource: git://datgs-frontend/8a9d12f25d4d293c2ba7d1d583d39f2bf32ee55f
+    title: Motion接管布局与内容交接，保留常驻节点和状态，TypeScript更新至4.9.5
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1308
+    title: Motion迁移PR1308；69项AI4SS测试、专项类型检查、正式构建及隔离浏览器验证通过，尚未合入或部署
   - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
     author: human:tang-shaokun
     title: 2026-10-30 要求优先运行普通DATGS，使用原开发目录集成分支和原.env，AI4SS及v2以后验证
@@ -60,6 +67,16 @@ sources:
 
 本人新增反馈已单独收录在[UI问题记录](ai4ss-ui-issues.md)，附十张本人截图。左右分区布局已确认，后续以该记录第3条为准；“新建对话”已纠正为每个任务标题行的图标入口，时间线节点标红表示展开，移除展开箭头，项目初始页复用Dashboard六个任务选项。本人授权后已交付[PR#1307](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307)，来源`72082ef2`，同时处理双向空帧、整页滚动、边界细线和Dashboard模式切换。专项类型检查、69项AI4SS测试及四档宽度的模拟数据浏览器场景通过。任务图标可打开对应类型草稿，实际发起仍等待FE4后端接入。21:13收尾回查PR已合入`develop@aeca20ba`，合并结果与已测来源无文件差异；该UI会话未执行合并，当时尚未部署，5000、5006仍暂停。此后普通 DATGS 恢复见上节，AI4SS专门验收仍延期。详细验证边界以问题记录第7节为准。
 
+## 10月30日画布动画迁移至Motion
+
+本人讨论动画库选择后，要求按建议直接修改空间侧栏、AI4SS入口及Dashboard与项目画布的联动。此次复用仓库已有Framer Motion 12.5.0，简单悬停继续使用CSS；该选择适用于本轮AI4SS联动动画。
+
+已交付[PR#1308](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1308)，来源`8a9d12f2`，基于`develop@aeca20ba`，尚未合入或部署。左右尺寸由Motion的`layout`处理，同一右侧画布内交接Dashboard与项目内容，删除手工边界坐标测量及四段CSS关键帧。同一Logo、空间文档预览与项目内容保留挂载，任务草稿往返后保留。继续使用500ms过渡、重复点击保护、inert与焦点交接及600ms完成兜底；按本人先前要求，系统开启减少动态效果时仍播放这段切换。
+
+现有Motion声明使用TypeScript 4.4.4无法解析的类型导出语法，开发依赖锁定更新为4.9.5，未新增运行时动画依赖。AI4SS与custom-config专项类型检查、11个文件69项AI4SS测试通过。写作专项仍有旧组件属性、VFile依赖类型和请求选项错误；同一4.9.5编译器检查未修改的目标基线，错误集合相同。
+
+AI4SS正式生产构建通过（209.36秒），隔离生产实例`/ai4ss`返回HTTP 200。模拟数据浏览器场景往返及减少动态效果两种设置共四次采样，约521–533ms正常完成，未采到两层同时不可见；1920、1366、760、390四档宽度无整页溢出，无运行错误或Motion动画警告。通用对话使用既有测试替身，真实后端发送及本人视觉验收仍待完成。构建保留图标导出和大SVG警告，Next构建跳过类型检查的既有设置未变，专项检查另行执行。此次未变更5000/5006普通DATGS实例。
+
 ## 10月30日画布动画修复
 
 本人在Windows Chrome / Edge的 `localhost:5000/ai4ss` 反馈点击项目后左侧与顶部边界动画消失，随后确认已关闭系统动态效果，并明确要求这段画布切换始终播放，无需判断系统是否要求减少动态效果。只读核对5000实际JS与CSS，动画仍在，`prefers-reduced-motion: reduce` 会同时触发JS跳过与CSS禁用。
@@ -99,7 +116,7 @@ Manager选用浅红底、红字与图标的“我的空间”按钮，打开带�
 
 ## 前端架构约束（2026-10-30）
 
-本人明确要求前端架构清晰、遵循React技能。manager已读取并应用 `vercel-react-best-practices` 与 `vercel-composition-patterns`，实施者与独立审阅者按同一要求接续；当前版本为React 18.2、Next 13.2.4和TypeScript 4.4.4，采用适用规则，保留现有版本。
+本人明确要求前端架构清晰、遵循React技能。manager已读取并应用 `vercel-react-best-practices` 与 `vercel-composition-patterns`，实施者与独立审阅者按同一要求接续；架构核对时为React 18.2、Next 13.2.4和TypeScript 4.4.4，采用适用于React 18的规则。随后Motion迁移PR1308将TypeScript更新为4.9.5，原因与验证见上方迁移记录。
 
 源码已核实：DARPA的工具展示代码已迁入 `src/agent-conversation/`。纯TypeScript的 `ToolPresenter` 是工具展示基类，`FilePresenter`、`SourcePresenter` 及具体工具Presenter沿用继承；注册表按工具选择Presenter与View，未知工具使用通用展示。React界面采用组件组合，Presenter负责摘要、详情、动作等展示数据，请求、流恢复和会话状态由既有控制层或Hook持有。新工具沿注册表接入，避免向消息组件堆叠工具分支；不为形式统一增加Provider、包装层或布尔模式。
 
