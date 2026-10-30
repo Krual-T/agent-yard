@@ -18,12 +18,13 @@ import { projectRoot, rendererRoot, rendererVersion } from '../../lib/app-resour
 import { record, publicConfig, readMethods, writeMethods } from './protocol.ts';
 import type { HostMessage, ObjectValue } from './protocol.ts';
 import { createThreadProjects } from './thread-projects.ts';
+import { createThreadPins } from './thread-pins.ts';
 import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
 import { rendererAssets as assets } from './renderer-assets.ts';
 import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
-import { loadHostCatalog, publicHost } from './hosts.ts';
+import { discoverSshAliases, loadHostCatalog, publicHost, savedSshHosts } from './hosts.ts';
 import type { HostCatalog } from './hosts.ts';
 import { createSshProxyStream } from './ssh.ts';
 import type { HostPaths } from './ssh.ts';
@@ -44,7 +45,7 @@ import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
 import type { ChromeRequest } from '../browser-reuse/protocol.ts';
 import { adaptVisualizationModule, visualizationSandboxPolicy, webRendererPrefix } from './visualizations.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -108,6 +109,11 @@ export async function createNativeWorkbench(options: Options = {}) {
   settings['default-workspace-full-view'] ??= true;
   const catalog = options.hostCatalog ?? await loadHostCatalog(codexHome);
   const sshHosts = new Map(catalog.hosts.map(host => [host.hostId, host]));
+  if (Object.hasOwn(globals, 'codex-managed-remote-connections')) {
+    catalog.hosts = savedSshHosts(globals['codex-managed-remote-connections'], sshHosts);
+    sshHosts.clear();
+    for (const host of catalog.hosts) sshHosts.set(host.hostId, host);
+  }
   const hostPaths = new Map<string, HostPaths>([['local', { homeDirectory: homedir(), codexHome }]]);
   const fileConnections = new Map<string, CodexConnection>();
   const files = createFiles({ dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand,
@@ -154,6 +160,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
   const threadProjects = createThreadProjects(globals, persist, broadcast, validHost);
+  const threadPins = createThreadPins(globals, persist, broadcast);
   const petOverlay = createPetOverlay(globals, settings, persist, broadcast);
   const petAssets = createPetAssets(codexHome);
   function remoteProfiles() {
@@ -204,7 +211,10 @@ export async function createNativeWorkbench(options: Options = {}) {
       }));
       return [...local, ...remote];
     },
-    async persistGlobals(keys) { await persist(); broadcast({ type: 'global-state-updated', keys }); },
+    async persistGlobals(keys) {
+      await persist(); broadcast({ type: 'global-state-updated', keys });
+      if (keys.includes('pinned-thread-ids')) broadcast({ type: 'pinned-threads-updated' });
+    },
     async setMembership(threadId, hostId, project, cwd) {
       await threadProjects('setMembership', { threadId, hostId, projectless: project === null, assignment: project === null ? null :
         project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });
@@ -568,6 +578,35 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
       case 'chrome-connections': return chromeClients.connections(params as unknown as ConnectionRequest);
       case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };
+      case 'discover-remote-ssh-connections': return { sshAliases: await discoverSshAliases(options.sshConfigPath) };
+      case 'save-codex-managed-remote-ssh-connections': {
+        const hosts = savedSshHosts(params.remoteConnections, sshHosts);
+        const key = 'codex-managed-remote-connections', previous = globals[key];
+        globals[key] = hosts;
+        try { await persist(); }
+        catch (error) { if (globals[key] === hosts) { if (previous === undefined) delete globals[key]; else globals[key] = previous; } throw error; }
+        const next = new Map(hosts.map(host => [host.hostId, host]));
+        const changed = [...sshHosts].filter(([id, old]) => {
+          const host = next.get(id);
+          return !host || old.sshAlias !== host.sshAlias || old.sshHost !== host.sshHost || old.sshPort !== host.sshPort || old.identity !== host.identity;
+        });
+        catalog.hosts = hosts;
+        sshHosts.clear();
+        for (const host of hosts) sshHosts.set(host.hostId, host);
+        const closing: Promise<unknown>[] = [];
+        for (const [id] of changed) {
+          for (const [page, connections] of clients) {
+            const connection = connections.get(id);
+            connections.delete(id);
+            closing.push((terminals.get(page)?.closeHost(id) ?? Promise.resolve()).finally(() => connection?.close()));
+            send(page, { type: 'codex-app-server-connection-changed', hostId: id, transport: 'websocket', state: 'disconnected' });
+          }
+          fileConnections.get(id)?.close(); fileConnections.delete(id); hostPaths.delete(id);
+        }
+        broadcast({ type: 'shared-object-updated', key: 'remote_ssh_connections', value: remoteProfiles() });
+        await Promise.all(closing);
+        return { remoteConnections: remoteProfiles() };
+      }
       case 'set-remote-connection-auto-connect': {
         if (!sshHosts.has(hostId) || typeof params.autoConnect !== 'boolean') throw new Error('需要 SSH 主机和连接状态');
         globals['remote-connection-auto-connect-by-host-id'] = {
@@ -595,6 +634,9 @@ export async function createNativeWorkbench(options: Options = {}) {
         return { state: connection?.connected ? 'connected' : connection?.connecting ? 'connecting' : 'disconnected', error: connection?.lastError ?? null };
       }
       case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
+      case 'list-pinned-threads': return threadPins.list();
+      case 'set-thread-pinned': return threadPins.set(params);
+      case 'set-pinned-threads-order': return threadPins.setOrder(params);
       case 'custom-avatars': return typeof params.avatarId === 'string' ? petAssets.loadAvatar(params.avatarId) : petAssets.load();
       case 'terminal': return terminals.get(client)!.request(params.operation as TerminalOperation, params.args as unknown[]);
       case 'queued-follow-up-send-lock-acquire':

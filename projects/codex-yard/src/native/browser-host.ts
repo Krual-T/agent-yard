@@ -192,6 +192,11 @@ window.addEventListener('message', async event => {
     getThreadStartProjectId(value: ProjectAssignment) { return requestThreadProjects('getThreadStartProjectId', value); }
     updateProjectlessThread(value: ProjectlessThreadUpdate) { return requestThreadProjects('updateProjectlessThread', value); }
   }
+  class PinnedThreads extends original.Eot {
+    list(value?: unknown) { return requestHost('list-pinned-threads', value ?? {}); }
+    set(value: unknown) { return requestHost('set-thread-pinned', value); }
+    setOrder(value: unknown) { return requestHost('set-pinned-threads-order', value); }
+  }
   class HttpFetch extends original.Eot {
     private readonly transport = new BrowserHttpFetch();
     fetch(id: string, request: HttpRequest) { return this.transport.fetch(id, request); }
@@ -224,7 +229,7 @@ window.addEventListener('message', async event => {
   const browserService = chromeRpcService(original.Eot);
   const visualizations = visualizationService(original.Eot, requestHost);
   class AppHost extends original.Eot {
-    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), clipboard: new Clipboard(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, visualizations, requestUserInputAutoResolution: {} }; }
+    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), clipboard: new Clipboard(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), pinnedThreads: new PinnedThreads(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, visualizations, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());

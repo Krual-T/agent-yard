@@ -61,7 +61,10 @@ const sessionKeys = ['model', 'model_provider', 'model_reasoning_effort', 'profi
   'sandbox_mode', 'service_tier', 'approvals_reviewer', 'default_permissions'];
 export function publicConfig(result: unknown) {
   const config = record(record(result).config);
-  return { config: Object.fromEntries(sessionKeys.filter(key => key in config).map(key => [key, config[key]])), origins: {}, layers: null };
+  // The renderer gates its Connections page on this capability. Yard owns the
+  // SSH transport and catalog; advertising it does not edit the CLI's config.
+  return { config: { ...Object.fromEntries(sessionKeys.filter(key => key in config).map(key => [key, config[key]])),
+    features: { remote_connections: true } }, origins: {}, layers: null };
 }
 
 export const readMethods = new Set([

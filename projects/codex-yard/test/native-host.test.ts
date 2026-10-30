@@ -61,6 +61,74 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   return { root, fake, app, connect };
 }
 
+test('SSH settings save new hosts, publish them to other pages, route connections immediately and retain the catalog after restart', async t => {
+  const seen: string[] = [];
+  let socketPath = '';
+  const sshStream: typeof createSshProxyStream = host => { seen.push(host.sshHost); return createConnection(socketPath); };
+  const h = await fixture(t, undefined, undefined, { sshStream });
+  socketPath = h.fake.socketPath;
+  const first = await h.connect(), second = await h.connect();
+  let sequence = 0;
+  async function host(endpoint: string, body: unknown = {}) {
+    const requestId = 'ssh-save-' + ++sequence;
+    first.send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(body) });
+    return first.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+  }
+  const profile = { hostId: 'remote-ssh-codex-managed:fixture', displayName: 'Fixture host', alias: null,
+    hostname: 'user@fixture.example', sshPort: 2222, identity: '/server-only/key' };
+  const saved = await host('save-codex-managed-remote-ssh-connections', { remoteConnections: [profile] });
+  assert.equal(saved.responseType, 'success');
+  assert.equal(saved.body.remoteConnections[0].hostId, profile.hostId);
+  assert.equal(saved.body.remoteConnections[0].identity, null);
+  await second.until(message => message.type === 'shared-object-updated' && message.key === 'remote_ssh_connections' && message.value.length === 1);
+  assert.equal((await host('set-remote-connection-auto-connect', { hostId: profile.hostId, autoConnect: true })).body.state, 'connected');
+  assert.deepEqual(seen, ['user@fixture.example']);
+  assert.equal((await host('save-codex-managed-remote-ssh-connections', { remoteConnections: saved.body.remoteConnections })).responseType, 'success');
+  assert.equal(JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals['codex-managed-remote-connections'][0].identity, '/server-only/key');
+  for (const bad of [{ ...profile, hostname: '-Fbad' }, { ...profile, sshPort: 0 }]) {
+    assert.equal((await host('save-codex-managed-remote-ssh-connections', { remoteConnections: [bad] })).responseType, 'error');
+  }
+  assert.equal((await host('refresh-remote-connections')).body.remoteConnections.length, 1);
+  assert.deepEqual((await first.rpc(90, 'thread/list', {}, profile.hostId)).result.data, []);
+  await assert.rejects(readFile(join(h.root, 'codex/.codex-global-state.json')), { code: 'ENOENT' });
+  await host('save-codex-managed-remote-ssh-connections', { remoteConnections: [{ ...profile, hostname: 'other.fixture' }] });
+  await first.rpc(91, 'thread/list', {}, profile.hostId);
+  assert.deepEqual(seen, ['user@fixture.example', 'other.fixture']);
+  await host('save-codex-managed-remote-ssh-connections', { remoteConnections: [] });
+  assert.equal((await host('refresh-remote-connections')).body.remoteConnections.length, 0);
+  assert.ok((await first.rpc(92, 'thread/list', {}, profile.hostId)).error);
+  await host('save-codex-managed-remote-ssh-connections', { remoteConnections: [profile] });
+  await h.app.close();
+  const restarted = await createNativeWorkbench({ socketPath, codexHome: join(h.root, 'codex'), dataDir: join(h.root, 'data'),
+    workspace: h.root, renderer: join(h.root, 'renderer'), adapterPath: join(h.root, 'renderer/renderer.json'), port: 0, sshStream,
+    hostCatalog: { hosts: [], projects: [], assignments: {} } });
+  try {
+    const status = await (await fetch(restarted.url + '/api/status')).json();
+    assert.ok(status.hosts.some((host: { hostId: string }) => host.hostId === profile.hostId));
+  } finally { await restarted.close(); }
+});
+
+test('sidebar pins persist, notify other pages, preserve concurrent additions during reorder and reject invalid orders', async t => {
+  const h = await fixture(t), first = await h.connect(), second = await h.connect();
+  let sequence = 0;
+  async function host(endpoint: string, body: unknown = {}) {
+    const requestId = 'pin-' + ++sequence;
+    first.send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(body) });
+    return first.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+  }
+  assert.deepEqual((await host('list-pinned-threads')).body.threadIds, []);
+  await host('set-thread-pinned', { threadId: 'a', pinned: true });
+  await second.until(message => message.type === 'pinned-threads-updated');
+  await host('set-thread-pinned', { threadId: 'b', pinned: true, beforeThreadId: null });
+  await host('set-thread-pinned', { threadId: 'new', pinned: true });
+  await host('set-pinned-threads-order', { threadIds: ['b', 'a'], movedThreadId: 'b' });
+  assert.deepEqual((await host('list-pinned-threads')).body.threadIds, ['b', 'a', 'new']);
+  assert.equal((await host('set-pinned-threads-order', { threadIds: ['a', 'a'] })).responseType, 'error');
+  assert.equal((await host('set-thread-pinned', { threadId: '', pinned: true })).responseType, 'error');
+  await host('set-thread-pinned', { threadId: 'a', pinned: false });
+  assert.deepEqual(JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals['pinned-thread-ids'], ['b', 'new']);
+});
+
 test('the renderer file endpoints browse and read real bytes, preserve empty directories and reject traversal', async t => {
   const h = await fixture(t), client = await h.connect();
   const root = join(h.root, '项目'), empty = join(root, '空目录'), text = join(root, '中文.txt'), binary = join(root, 'binary');
@@ -822,6 +890,7 @@ test('native config and authentication replies never include provider secrets or
   const config = await client.rpc(1, 'config/read');
   assert.equal(config.result.config.model, 'fixture-model');
   assert.equal(config.result.config.profile, 'work');
+  assert.deepEqual(config.result.config.features, { remote_connections: true });
   assert.doesNotMatch(JSON.stringify(config), /provider-secret|mcp-secret|profile-secret|secret-layer/);
   assert.equal((await client.rpc(2, 'getAuthStatus')).result.authToken, null);
   const unknown = await client.rpc(3, 'config/value/write', { keyPath: 'model', value: 'changed' });
