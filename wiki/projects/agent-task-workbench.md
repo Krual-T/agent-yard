@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 b9已推送PR6并部署8765；本人反馈UI体验明显退步，体验保真待重新对照验收；Mini/Pets禁用"
+description: "2026-10-30 b9已推送PR6并部署8765；本人反馈UI退步，正重新考虑原版JS快照路线；Mini/Pets禁用"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -138,6 +138,8 @@ sources:
 ## React + TypeScript 并行迁移（2026-10-28 起）
 
 **2026-10-30 部署后的体验反馈**：本人明确反馈最新 Codex Yard 的 UI 体验与此前编译 JS 的原版快照“差距太大了”，并询问 React 使用 TS 还是 JS。UI 与操作体验保真重新列为待验收项。Jarvis 本轮只读核对部署来源的源码与迁移说明，确认原组件注入方案已退休，自有入口接管页面树、样式、路由和应用状态；初步判断体验偏差主要与重建细节及体验验收覆盖有关。当前源码已将侧栏恢复至340px；具体仍存的视觉、交互差异及性能瓶颈，需以原快照逐场景对照确认。下述技术交付证据继续保留。
+
+本人随后考虑直接复用编译好的原版 JS，询问其与手写 JS 的关系，以及是否有必要全量用 TS 重写。技术路线正在重新评估，尚未决定回退或变更部署。
 
 **2026-10-30 的最终状态**：自有React+TypeScript迁移及无App同源验收完成；本人随后要求“推送并部署”，已推送主题分支、创建[PR #6](https://github.com/Krual-T/codex-yard/pull/6)，并部署到正式8765。交付来源为 `b9b12ed8fc8faf3eefb014a274cb1c3582a81116`，分支 `user/tangshaokun/public-verifier-menu-state`，位于独立仓库的 `worktrees/codex-yard/settings-controls-parity`，源码保持干净；PR尚未合入Yard main。本人此前指出独立Manager会话的消息积在队列，明确要求Jarvis直接操作并调用当前对话的子智能体；最终验收由Root直接负责，6.1 Terra/max子智能体负责窄修及只读核对，此后停用独立会话调度。
 
