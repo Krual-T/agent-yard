@@ -1,12 +1,12 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 4536已部署PR951（aed12d39）；42bc3ae9按原请求复跑，6c3已完成并原生导出，详情见研究职责页面
+description: 4536部署PR951（aed12d39）；42bc最终报告和内容比较已飞书交付，原稿整体更好，委派与因果审验问题见研究职责页面
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T02:44:00+08:00
+  at: 2026-10-31T04:50:00+08:00
 sources:
   - id: typhoon-de0-complete-trace
     resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-de0c33cf
@@ -54,7 +54,7 @@ sources:
 
 # DATGS 南网独立开发环境
 
-当前进度：研究职责重构的 PR #949 已完成对照运行，最终稿已原生导出；随后主控委派契约修订通过 PR #951 合入并部署 4536，新会话 `42bc3ae9-b60a-49fc-9d18-4a15d35630c5` 复用原请求和运行配置继续对照。完整决策、合并部署、控制变量及追踪入口统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+当前进度：研究职责重构 PR #949 与委派契约修订 PR #951 的两轮对照运行均已完成，最终 DOCX 和内容比较已飞书交付。4536 运行 PR #951 合并修订 `aed12d39`。最新 `42bc3ae9` 整体内容质量低于原 1 稿，主控实际委派仍固定框架和排序，下游事实与因果审验存在缺陷。完整结论、控制变量差异、合并部署与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
 
 ## 2026-10-31 按专业研究职责重构 Prompt 的讨论
 
