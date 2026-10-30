@@ -7,7 +7,7 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - UI25ee757f随1297合入develop@bf661fd0，5000待部署；B3fe99280完成与取消竞争仍阻塞新消息，暂不建议合入；E/D与FE4后端依赖待就绪
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - UI25ee757f随1297合入develop@bf661fd0，5000待部署；B3fe99280完成与取消竞争仍阻塞新消息；E/D与FE4待依赖；数据库修复939待合入执行
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000保留已接受UI；25ee757f统一空间和会话身份并随1297合入develop@bf661fd0，5000待部署；FE4继续处理协议接线
 * [AI4SS 会话结束流程与 Harness 业务边界审阅](ai4ss-harness-lifecycle-review.md) - 基于后端3fe99280审查完成与取消竞争、运行资格撤销和共享层业务耦合；仅方案，未实施
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
