@@ -8,8 +8,8 @@
 ## 文档
 
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B8023893a已实施统一收尾与PG撤权，核心复核及写作两项复验通过，PR935仍待合入判定；UI1302和数据库939已合入，E/D与FE4仍待B
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000与5006按本人要求暂时关闭；已接受UI和后续修复来源保留，恢复服务时重新核对部署版本
-* [AI4SS 会话结束流程与 Harness 业务边界审阅](ai4ss-harness-lifecycle-review.md) - 统一收尾与PG原子撤权已实施，核心独立复核通过；8023893a最后两项写作单独复验通过，PR935仍保留整组及退出验证限制
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 10月30日原目录原.env已恢复5000/5006普通DATGS供v1兼容验证；AI4SS与v2实机验收延期，UI约定及来源保留
+* [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入；按固定presentation_version保留v1接续，原目录原.env已部署普通DATGS至5000/5006，v2与真实SSE回放延期
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30 UI反馈PR1307已合入develop：左右分区、连续切换、任务新建图标与展开红点、共用六选项、滚动与边界细线；69项测试通过，未部署
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop

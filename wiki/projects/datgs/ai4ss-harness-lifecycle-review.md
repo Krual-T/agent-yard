@@ -1,7 +1,7 @@
 ---
 type: Technical Design
-title: AI4SS 会话结束流程与 Harness 业务边界审阅
-description: 统一收尾与PG原子撤权已实施，核心独立复核通过；8023893a最后两项写作单独复验通过，PR935仍保留整组及退出验证限制
+title: DATGS 会话结束流程与客户端版本兼容
+description: PR935已合入；按固定presentation_version保留v1接续，原目录原.env已部署普通DATGS至5000/5006，v2与真实SSE回放延期
 tags: [datgs, ai4ss, harness, architecture, lifecycle]
 status: draft
 generated:
@@ -10,6 +10,13 @@ verified:
   by: agent:technical-design-reviewer
   at: 2026-10-30T11:55:26+08:00
 sources:
+  - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
+    author: human:tang-shaokun
+    title: 2026-10-30 确认按事件版本保留旧客户端接续行为，优先验证普通DATGS，v2及真实SSE录制回放延期
+  - resource: git://datgs-backend/7e7fae0c
+    title: 按持久化展示版本区分准入，保留v1客户端合同及所有版本的精确运行写入隔离
+  - resource: git://datgs-backend/d5710e950c9ab4d60573a8f7f93368d4fb17a979
+    title: PR935最终来源，已同步develop并提交真实SSE回放TODO；合入后的develop与原目录部署文件一致
   - resource: conversation://codex/01a18aa1-b467-7aa0-8415-96eaffcfe99a
     author: human:tang-shaokun
     title: 2026-10-30 要求解释停止确认、审查业务耦合并给出最佳方案，随后确认按方案实施
@@ -27,15 +34,15 @@ sources:
     title: Redis 租约有效期、续租及按所有者释放
 ---
 
-2026-10-30。用户要求 AI4SS 业务与通用 Harness 解耦，并排查其他业务耦合，随后确认按本页方案实施。第一阶段运行收尾、准入、恢复及直接相关应用生命周期已完成代码修改，核心提交通过独立源码复核。最终来源为 `8023893a`；整 B 分支回归发现的消费者测试准备已修正，最后两项写作用例已单独复验通过。原整组失败及 Docker 退出仍有验证限制，暂不建议合入。沿用原 B PR #935，本轮未合并 PR、部署服务或升级共享数据库。实施和验证边界见文末；权限、工具、展示和派发政策迁移仍按后续独立阶段处理。
+2026-10-30。用户确认实施统一运行收尾后，进一步要求保护 AI4SS 之外的现有客户端。当前协议按会话创建时固定的 `presentation_version` 分流：`v1` 保留原接续、重发、恢复、取消和删除条件，缺失版本默认 `v1`；`v2` 使用最终状态与空 `active_run_id` 的强收尾条件。两版都保留 run/revision/最新 Turn 的写入隔离。兼容修改提交为 `7e7fae0c`，[PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 已合入。已按用户要求使用原开发目录和原 `.env`，在 5000/5006 部署普通 DATGS。用户当前优先验证普通客户端，AI4SS/v2 实机验收及两份真实 SSE 流的录制回放延期；详细要求保存在后端 `app/modules/agent/sessions/TODOS.md`。代码、运行和验证范围见文末。
 
-**建议采用统一的运行结束流程：先等待实际执行与必要清理退出，继续持有执行租约，然后在一个 PostgreSQL 事务里写最终状态并清空 `active_run_id`。** 下一次操作依据这次持久提交判断是否可以接续。这样可以替代 B 分支新增的 `stopped_run_id`，同时让旧执行失去继续写入的资格。
+**统一运行结束流程：先等待实际执行与必要清理退出，继续持有执行租约，然后在一个 PostgreSQL 事务里写最终状态并清空 `active_run_id`。** v2 的下一次操作依据这次持久提交判断是否可以接续；v1 的接续继续遵守原合同。旧运行失去本次资格后，迟到写入仍会被拒绝。
 
 取消监听可以在本轮执行结果确定后停止。会话 owner 的续租应持续到必要收尾与最终提交完成。两者承担不同职责，不宜一起在收尾之前取消。
 
 **检查范围与证据版本**
 
-开发机 `fayu-dev-tsk`；仓库工作树 `/home/tsk/projects/datgs/worktrees/datgs-backend/agent-conversation-protocol`；分支 `user/tangshaokun/agent-conversation-protocol`；固定提交 `3fe99280bd2a7cbf34c4ac37e66e757255710112`，检查时工作树干净。[B PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 尚未合入、部署。本文中的源代码定位均为该开发机工作树内路径。
+初次审阅位置：开发机 `fayu-dev-tsk`；仓库工作树 `/home/tsk/projects/datgs/worktrees/datgs-backend/agent-conversation-protocol`；分支 `user/tangshaokun/agent-conversation-protocol`；固定提交 `3fe99280bd2a7cbf34c4ac37e66e757255710112`，检查时工作树干净、PR 尚未合入或部署。本文中的源代码定位对应这一审阅现场；最终来源、合入及原目录部署记录见文末。
 
 覆盖 `harness/`、`sessions/`、共享配置和 bootstrap，以及 AI4SS、Review、Write 的相关消费者。初次审阅以固定提交及现有测试为证据；实施阶段的实际验证另见文末。项目规则将执行引擎放在 `harness/`，跨应用会话、持久化、运行控制放在 `sessions/`，业务实现放在 `applications/`。本方案沿用该分工。
 
@@ -85,7 +92,9 @@ flowchart TD
 
 保留当前竞争规则：主执行已返回有效结果时，结果优先；取消先被执行进程处理时，等待执行退出后以取消结果收尾。晚到的取消仅指向旧 run，最终状态一旦提交即不可被它改写。取消 API 的“已接收”仍表示请求已提交，实际结果以最终持久状态为准。
 
-**持久状态与准入**
+**持久状态与版本准入**
+
+版本读取锁内保存的 Thread 配置，创建后固定，缺失按 v1；它表示客户端协议合同。v1 保留旧 Segment、waiting Cell、取消和静止确认条件，包括终态留有旧 active ID、PG 仍 running 但已进入等待输入的旧数据。v1 新运行可以按旧合同认领，旧 run 的精确身份校验仍有效。v2 使用下表的强收尾条件，正常发消息、重发、恢复、删除和新认领均在仓储锁内复核。
 
 | PostgreSQL | 含义与允许操作 |
 | --- | --- |
@@ -96,9 +105,9 @@ flowchart TD
 
 结束事务以 `thread_id/turn_id/revision/expected_run_id` 校验当前执行，写最终状态并清空资格。已有 `lock_current_run()` 和 `update_status()` 的精确身份条件可以复用。所有会话写入继续要求相同资格，因此清空之后 R1 的迟到写入会失败。
 
-`append_turn()`、替换 revision 和 `claim_run()` 应在原有线程/Turn 行锁事务里复核上述条件。resume/continue 的状态切换与新 run 认领合并为一次条件写入。准入仍分别执行权限、消息幂等、waiting Cell、checkpoint 和 abandon 校验。
+`append_turn()`、替换 revision 和 `claim_run()` 在原有线程/Turn 行锁事务里按已保存版本复核条件。resume/continue 的状态切换与新 run 认领合并为一次条件写入。准入仍分别执行权限、消息幂等、waiting Cell、checkpoint 和 abandon 校验。
 
-`wait_for_previous_run()`、`quiesce()`、`request_cancel()` 以 PG 的当前资格和状态为准。等待函数在原超时预算内持续复读匹配地址的 PG 状态与资格：匹配 Turn/revision、状态可接续且资格为空时结束等待；R1仍活跃时继续等待；资格已换或revision变化时返回冲突；资源不存在时按现有错误处理。不能读一次 PG 后继续进入旧 `wait_until_quiescent()`。已经持久收尾的旧 run 不再被 Redis 的 cancel、owner 或旧 segment 否决，实际准入事务仍须复核条件。Redis 不可用时，新任务需要 Redis 本身的启动条件，依旧可返回依赖故障；“遗留旧状态”和“基础设施不可用”分别处理。
+v2 的 `wait_for_previous_run()`、`quiesce()`、`request_cancel()` 以 PG 的当前资格和状态为准。等待函数在原超时预算内持续复读匹配地址的 PG 状态与资格：匹配 Turn/revision、状态可接续且资格为空时结束等待；R1仍活跃时继续等待；资格已换或revision变化时返回冲突；资源不存在时按现有错误处理。已经持久收尾的旧 run 不再被 Redis 的 cancel、owner 或旧 segment 否决，实际准入事务仍须复核条件。v1 保留旧 Segment/owner/取消与静止标记的判断及原错误码；新协调器发起的等待取消清理仍使用实际 PG 收尾确认。Redis 不可用时，新任务仍受 Redis 启动依赖限制。
 
 结束事务直接返回已持久化的终态事件，随后仅投递 Redis。不能清空资格后再调用旧 Dispatcher 重做同一次数据库持久化。保留 PostgreSQL-first 顺序和现有快照恢复合同。
 
@@ -111,9 +120,9 @@ flowchart TD
 - 必需清理尚未退出或发生错误：不撤销资格，不发布成功完成；原进程在时使用原 request，在当前执行及既有关闭预算内重试可重试清理。回调只在实际成功后记为完成，保证重复调用不会跳过失败步骤。仍无法完成时保留可定位的原 run。
 - 续租丢失：停止未完成工作并等待退出，禁止继续作为正常 owner 提交；身份已被替换时旧事务条件失败。
 - 最终 PG 提交前进程崩溃：保留 active ID。现有恢复 CLI 只负责部署侧确认执行已停止、必要 checkpoint 清理及会话终结；它重建的请求不含原 `run_lifecycle`，不能宣称重放了应用收尾。应用必需释放或补偿由应用完成并纳入恢复声明，未完成时保留资格。AI4SS 当时使用的 Brief 版本不得用当前版本冒充。租约过期本身不确认原执行已停止，不新增通用业务恢复框架。
-- PG 提交后进程崩溃或 Redis 投递失败：最终状态和空资格已经持久保存，下一轮按 PG 准入；旧 Redis 清理只能按旧 run/owner 比较后删除或更新，不能触碰新 run。
+- PG 提交后进程崩溃或 Redis 投递失败：最终状态和空资格已经持久保存，v2 下一轮按 PG 准入，v1 沿用原接续条件；旧 Redis 清理只能按旧 run/owner 比较后删除或更新，不能触碰新 run。
 - API 等待旧 run 时可能持有 Redis thread mutation lock。最终提交复用短暂的 PG 行锁/CAS，不能再申请这个被等待方持有的 Redis 锁，否则形成互等。
-- 旧终态且 active ID非空：停止旧worker、确认已退出后按精确身份恢复，保留原结果并清空资格；不能按终态批量推定已清理。已有 `stopped_run_id==active_run_id` 的确认可用作证据。部署前核对B迁移是否已在其他环境执行；已执行迁移不改写历史。
+- v2 旧终态且 active ID非空：停止旧worker、确认已退出后按精确身份恢复，保留原结果并清空资格；不能按终态批量推定已清理。已有 `stopped_run_id==active_run_id` 的确认可用作证据。v1 保留原操作合同。部署前核对B迁移是否已在其他环境执行；已执行迁移不改写历史。
 - 恢复的重复调用：当前资格已空时返回“当前已收尾，无需处理”，不为旧 run 再生成终态事件；当前资格已换或revision变化时拒绝旧恢复。清空后不再声称仅靠当前Turn行验证了某个历史run的停止事实。公开历史不暴露active ID；工具attempt仍保存run ID。
 
 **为什么选择复用 active_run_id**
@@ -171,9 +180,9 @@ flowchart TD
 
 独立初审认可统一收尾、复用写资格和现有扩展接口的方向，要求补齐取消原因传播、所属子Turn资格撤销、在途等待持续复读PG、应用故障恢复边界四项合同。修订后定向复核通过，确认四项合同和关联验收场景闭合，未发现新阻断项；这一结论是设计审阅通过，不代表产品实现或回归测试已经通过。
 
-**实施记录（2026-10-30）**
+**第一阶段实施记录（2026-10-30，版本兼容调整前）**
 
-开发位置与分支沿用上文。核心实现 `a3c36f04` 独立源码复核通过；随后普通同步 `develop@753fcbf0`，再以 `d606d4ac`、`8023893a` 修正消费者测试准备，当前来源为 `8023893a38a7fb1e535b347f93d5ae42151ebb16`。正常提交静态门禁通过。
+开发位置与分支沿用上文。核心实现 `a3c36f04` 独立源码复核通过；随后普通同步 `develop@753fcbf0`，再以 `d606d4ac`、`8023893a` 修正消费者测试准备，该阶段来源为 `8023893a38a7fb1e535b347f93d5ae42151ebb16`。正常提交静态门禁通过。以下为该阶段记录；全版本 PG 准入已由上文的 v1/v2 合同替代。
 
 - 协调器传播真实取消或失败原因并关闭执行流、等待受管子任务退出，随后停止取消监听；应用清理及 PG 提交期间继续续租。必需清理失败时保留原 request 与运行资格重试，超过关停截止后不补交完成。
 - 仓储一次事务提交最终状态和时长，撤销根及同 run 子孙的资格，保留独立子 run；旧写入及根结束后的子资格创建被拒绝。准入、在途等待和新认领均依据 PG 并持锁复核。
@@ -194,4 +203,32 @@ flowchart TD
 
 验证仍有明确限制：原取消竞争用例在整组曾失败，主进程超时退出前没有输出其原始堆栈，后续单项及前后 20 场景通过，原整组失败未再次复现。CLI 单项在原预算下通过，组合曾超时；子进程导入和启动测量受宿主负载影响，CLI 和 ready 等待预算均保持原值。
 
-17:13:57 的宿主快照为 8 核、load 148.47/66.85/32.05，诊断 Python 出现 D 状态、只读 SSH 也阻塞。当时已停止新增测试并回收自建诊断进程；17:48 仅按本人要求补验上述两项，不根据过载测量调整超时。最终来源未重跑完整分支，当前保持待验结论，暂不建议合入。诊断日志保留在开发机原工作树及测试修复工作树的 `.test-impact/`。
+17:13:57 的宿主快照为 8 核、load 148.47/66.85/32.05，诊断 Python 出现 D 状态、只读 SSH 也阻塞。当时已停止新增测试并回收自建诊断进程；17:48 仅按本人要求补验上述两项，不根据过载测量调整超时。该阶段来源未重跑完整分支，保留整组与退出验证限制。诊断日志保留在开发机原工作树及测试修复工作树的 `.test-impact/`。
+
+**版本兼容实施与普通客户端验证（2026-10-30）**
+
+用户指出，原客户端用户在界面上看到一轮完成后，应保持原有的接续体验。兼容修复 `7e7fae0c` 将准入按已持久化、创建后固定的 Thread 展示版本分流，缺失按 v1。版本同时用于服务层和仓储持锁认领，覆盖旧终态保留 active ID、PG running 但 Segment/Cell 已等待输入的原合同。写入仍校验精确 run、revision 和最新 Turn，统一收尾继续适用于两版。同步 develop `098acf81` 后，最终来源为 `d5710e95`；正常提交静态门禁通过。
+
+定向验证各组有重叠，不相加：
+
+| 范围 | 实际结果 |
+| --- | --- |
+| 最终提交仓储、协调/恢复准入、生命周期恢复 | 分组为 62、30、14 项通过 |
+| 运行身份隔离全文件 | 首轮 195 通过、1 失败；测试替身补齐旧协议的 `get_interrupts` 后，该失败项单独通过 |
+| Service、清理、等待取消、Write、展示与意图 | 首轮 123 通过、7 失败；强收尾 fixture 显式设 v2 后，7 项及配置 HTTP 6 项重跑共 13 通过 |
+| 同步后的公共会话 HTTP | 15 项通过，覆盖 v1 SSE、过期错误、历史/状态、删除、暂停/继续；冲突涉及的报告版本与迁移另 7 项通过 |
+| 原目录普通 DATGS 前端 | `build:customer datgs` 成功；会话请求、审验服务与暂停头部三个文件 39 项通过 |
+
+隔离真实生产装配使用合成账号和真实模型，通过普通 UI 登录、首轮回答、立即追问、重新生成和刷新历史；持久历史符合有效 v1 合同，最后一轮 revision 2、completed、busy=false。普通聊天、撰写和审验入口未见 JS 异常。完整真实写作/审验旅程本轮未执行。普通前端另 7 文件基础组为 47 通过、1 失败：旧断言缺少 develop 已增加的 `external_agent_ids=[]`，保留该失败记录；构建存在既有图标导出 warning，构建配置跳过全站 lint/typecheck。完整命令与分组限制记录在 PR 描述中。
+
+用户已明确延期两份完整真实 v1/v2 SSE 流的录制、入 Git 与回放。本轮未录制；后续验收要求已提交至 `app/modules/agent/sessions/TODOS.md`，覆盖生产解析器、真实组件、状态与按钮，以及分块、工具详情和不同屏幕宽度。AI4SS/v2 实机界面由用户之后验证。
+
+**原开发目录部署与合入（2026-10-30）**
+
+最终按用户纠正后的要求，在 `fayu-dev-tsk:/home/tsk/projects/datgs/` 原开发目录部署集成分支 `user/tangshaokun/pr935-client-integration`，直接使用原 `.env`。后端 `datgs-backend@ccb9a299` 普通合入最终来源 `d5710e95` 与 develop `098acf81`，经既有 `scripts/dev.sh` 启动 5006 API 和配套后台进程。前端 `datgs-frontend@aeca20ba` 在原目录构建普通 `datgs` customer，经同一脚本启动 5000，API 代理至 5006；原前端 `.env` 与 `.env.local` 比对保持原样。
+
+入口为 [普通 DATGS 登录页](http://182.92.185.42:5000/login)。公网登录页、5006 OpenAPI 和 5000 API 代理均返回 200，未登录受保护接口返回 401；已目视检查普通登录页，无 JS 异常。原环境真实用户登录后的完整业务旅程未执行，前述真实模型交互发生在隔离实例。隔离 5020/5189 服务、测试 PG/Redis 容器及匿名卷已回收，原 5000/5006 保持运行。
+
+原数据库从 `20261030_0001` 正常升级至唯一 head `20261030_0002`：新增 nullable `thread.context_usage` JSONB 与 `public_turn.stopped_run_id` VARCHAR(36)，然后执行无 DDL 合流。`alembic current --check-heads`、`alembic check` 通过，独立只读复核列定义和原 14,731 条 Turn 保留；没有 stamp、批量终结或重写历史配置。
+
+收尾回查 PR935 已由外部合入，本会话未执行远端合并。远端 `develop@e6a93f72` 与最终来源 `d5710e95`、已部署集成 `ccb9a299` 的全部 Git 跟踪文件均无差异，因此部署包含实际合入结果。
