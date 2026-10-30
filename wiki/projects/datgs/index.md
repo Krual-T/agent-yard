@@ -7,9 +7,9 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - B的PR935与UI的PR1308已合入；5000按AI4SS重新构建启动，5006保持运行；FE4并行开发，v2真实业务与SSE回放待完成
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - PR935已合入；前后端子智能体并行实施FE4与E/D，分别提PR后由主控集成部署5000/5006，先UI端到端再按模块测试
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - PR1308已合入77b7b821，10月30日22:41按正式ai4ss重打包启动5000；5006保持原后端，真实业务验收待完成
-* [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 以 DARPA 已迁入的会话客户端为基础，盘点 Research、恢复和暂停差异，用同一套 HTTP/SSE 样例推进 FE4
+* [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端，明确双逻辑队列、无新消息继续与resend；前后端分别交PR后由主控集成验收
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；原目录后端5006继续运行，5000随后切回AI4SS UI，v2与真实SSE回放延期
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - UI与Motion迁移已部署77b7b821；本人新增项目文件侧栏位置与操作逻辑反馈，标题旁入口及右栏页签交互提案待确认

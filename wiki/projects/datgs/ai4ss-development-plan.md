@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: B的PR935与UI的PR1308已合入；5000按AI4SS重新构建启动，5006保持运行；FE4并行开发，v2真实业务与SSE回放待完成
+description: PR935已合入；前后端子智能体并行实施FE4与E/D，分别提PR后由主控集成部署5000/5006，先UI端到端再按模块测试
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -12,7 +12,7 @@ sources:
     title: 2026-10-30 确认按版本兼容旧客户端，要求原目录原.env部署普通DATGS，AI4SS/v2和真实SSE录制回放延期
   - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
     author: human:tang-shaokun
-    title: 2026-10-30 要求提前盘点接口、复用DARPA并用mock并行推进前端；10月31日明确原任务无需新消息即可继续
+    title: 2026-10-30要求接口复用与mock并行推进；10月31日确认输入控制语义，授权子智能体并行实施、PR后部署与集中验收
   - resource: conversation://codex/01a18aa1-0605-7e70-acb0-a38898bcd961
     author: human:tang-shaokun
     title: 2026-10-30 要求恢复数据库版本管理并开始实施；独立工作树补正式迁移及隔离验证
@@ -86,6 +86,17 @@ sources:
 数据库修复的最新核对与交付状态见[数据库版本管理修复](#数据库版本管理修复2026-10-30)，下方上午盘点保留当时状态。
 
 运行结束协议及版本兼容已沿用 [B PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 交付，最终来源 `d5710e95`。按持久化展示版本保留 v1 原有接续合同，v2 使用强收尾准入；普通客户端的定向测试和隔离真实模型 UI 对话通过，既有完整分支回归及退出限制仍保留。收尾回查 PR 已由外部合入 `develop@e6a93f72`，本审查会话未执行远端合并。用户指定的原目录、原 `.env` 曾部署普通DATGS至5000/5006，验证范围见[会话兼容记录](ai4ss-harness-lifecycle-review.md)。随后UI会话按本人要求合入Motion的PR1308，并以正式AI4SS重新构建启动5000，后端5006保持运行；当前版本与健康验证统一见[组件及部署约定](ai4ss-frontend-components.md#合入与5000部署10月30日2241)。后端E/D可基于已合入的B按原依赖接续；FE4按下方接口与mock约定并行开发，v2真实业务验收和SSE录制回放仍后置。
+
+## 前后端并行实施与集中验收（2026-10-31）
+
+本人确认本轮接口讨论已经清晰，要求用子智能体同时开发前后端。实施沿用[接口约定](ai4ss-frontend-contract.md)：一个Inbox按 `next_step/next_turn` 形成双逻辑队列，对外保留 `immediate/after_current`；正常暂停后无需新消息即可继续；resend按目标用户Cell保留编辑前输入，并以新revision重跑。
+
+- 后端由子智能体接续 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/session-history-recovery`，基于 `origin/develop@e6a93f72` 实现E与D，交付一个后端PR。
+- 前端由子智能体在 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-live-conversation`、分支 `user/tangshaokun/ai4ss-live-conversation` 实现FE4，基线 `origin/develop@77b7b821`，交付独立前端PR。
+- 子智能体禁止运行测试。两边提交PR后，主控将来源拉入各仓库的临时集成分支，重新部署5000/5006；先检查UI基础操作及真实端到端流程，记录错误、复现步骤、对应请求和实际结果，再按受影响模块选择必要测试。
+- PR交付、临时集成部署、验收和远端合并分别记录；本轮授权包含临时集成部署，正式PR合并继续由本人决定。F1/F2保持后置。
+
+实施前已核对两个远端基线及当前5000/5006进程。浏览器连接准备阶段返回“没有可用浏览器”，已请本人连接；代码开发和部署准备继续推进，UI交互结果以后续实际操作为准。
 
 ## 前端按接口与 mock 并行开发（2026-10-30）
 

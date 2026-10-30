@@ -1,14 +1,15 @@
 {
   "meta": {
     "kind": "designed_mock_examples",
-    "date": "2026-10-30",
-    "provenance": "DARPA schema、已有 Redis 快照测试和 DATGS E/D 已审设计的合成样例",
+    "date": "2026-10-31",
+    "provenance": "DARPA schema、已有 Redis 快照测试、DATGS E/D 设计及10月31日确认的暂停继续语义的合成样例",
     "darpa_backend": "2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6",
     "frontend": "a1ace36e5c60a8603dfe821bbae3a194bbfbba56",
     "e_design": "97a4bb9ad08dc484e26113b2a493c48734b204c6",
     "d_design": "9afacc8d51720b5d8744ac0b64697325c0bc1ed9",
     "cursor_note": "mock-cursor-* 是样例中的不透明游标；真实请求原样使用后端返回值",
-    "scenario_note": "scenarios 中的字符串引用用于选择本文件对象；mock 仅将对应 status、agents、history 对象作为 GET 响应，按步骤切换状态。每个场景独立重置。"
+    "scenario_note": "scenarios 中的字符串引用用于选择本文件对象；mock 仅将对应 status、agents、history 对象作为 GET 响应，按步骤切换状态。每个场景独立重置。",
+    "queue_names": {"next_step": "immediate", "next_turn": "after_current"}
   },
   "createTask": {
     "request": {
@@ -1439,7 +1440,6 @@
     }
   },
   "threadBusy": {"status": 409, "body": {"error": {"code": "thread_busy", "message": "Thread stop is still finalizing", "details": {}}}},
-  "initialInputCancelled": {"status": 409, "body": {"error": {"code": "assistant_turn_rejected", "message": "Initial input was cancelled", "details": {"reason": "initial_input_cancelled"}}}},
   "scenarios": {
     "textCompletion": {
       "start": {"status": "sessionStates.running.status", "agents": "sessionStates.running.agents", "turns": "sessionStates.running.history"},
@@ -1574,14 +1574,15 @@
         }
       ]
     },
-    "continueWithCancelledInitialInput": {
+    "continueBeforeInitialAdoption": {
+      "precondition": "正常暂停发生在初始输入进入 Checkpoint 之前；停止收尾已完成，原始输入未被用户主动撤回。",
       "start": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"},
       "steps": [
         {
           "operation": "POST turns/{turn_id}/continue",
-          "response": "initialInputCancelled",
-          "thenGet": {"status": "sessionStates.cancelled.status", "agents": "sessionStates.cancelled.agents", "turns": "sessionStates.cancelled.history"},
-          "note": "保留取消状态并提示重新发送；新发送必须生成新的 msg_id。"
+          "response": "continueTurn",
+          "thenGet": {"status": "sessionStates.pending.status", "agents": "sessionStates.pending.agents", "turns": "sessionStates.pending.history"},
+          "note": "继续请求仅传 expected_revision；原初始输入使用原消息 ID 恢复投递，保持原 turn_id 和 revision。"
         }
       ]
     }
