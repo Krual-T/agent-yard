@@ -81,6 +81,22 @@ sources:
 
 # 提问前判断记录
 
+## 2026-10-30 · AI4SS 升级后旧对话的续接与维护窗口
+
+记录时间：2026-10-30 10:31（Asia/Shanghai）；会话来源：[旧对话续接问题上下文](conversation://codex/01a18aa0-7d70-7ff1-8b0f-8307fb29ae02)。写于询问升级维护约束之前。
+
+**准备提出的问题：** 本次升级能否接受一次短暂维护，暂停发起新任务、等待运行任务收尾，并确认共享后端的旧执行实例及进程外工具全部停止或隔离？
+
+**当前结论：** 建议保留旧对话的历史、协议版本和等待输入现场，采用一次受控升级补齐旧运行的停止记录，同时完成前端 v1 适配。可复用现有按单个运行恢复的 CLI；批量筛选、重复执行和完整公开操作的升级验收仍待实现与验证。维护窗口时长尚未测算。该建议是待讨论方案，本轮仅收集上下文，未修改产品、执行共享库恢复或重启服务。
+
+**关键依据：** 开发机候选固定为 `agent-conversation-protocol@3fe99280bd2a7cbf34c4ac37e66e757255710112`。旧版正常完成仍保留 `active_run_id`；新 `wait_for_previous_run` 会在追加、重发、恢复和删除等操作前确认旧运行停止，历史缺少 `stopped_run_id`，旧 Redis 值 `1` 也不满足新确认要求。当前恢复 CLI 要求操作者先确认部署侧静止，再按 thread/turn/revision/run 精确补记；普通等待输入会保留 checkpoint。旧版升级实验使用真实隔离 PostgreSQL、Redis 和旧服务生成两条 completed、一条 waiting，迁移后确认恢复前操作被拒绝，逐条 CLI 恢复后重发、删除及原 checkpoint 回答成功；模型使用替身，该实验未覆盖旧对话全部公开操作。新前端的旧协议 status 缺少 `pending_inputs` 时会把 undefined 传入调用 filter 的组件，FE4 的版本适配尚未实施。共享会话服务同时被其他应用使用，维护范围需覆盖这些实际执行者。
+
+**证据入口：** [AI4SS 开发记录](datgs/ai4ss-development-plan.md)、[前端协议兼容缺口](datgs/ai4ss-frontend-components.md#前端架构约束2026-10-30)；远端源码 `/home/tsk/projects/datgs/worktrees/datgs-backend/agent-conversation-protocol/{app/modules/agent/sessions/agent_session_run_coordinator.py,scripts/recover_agent_session_run.py}`；升级实验 `/tmp/datgs-legacy-upgrade.dx8CHZ/{seed.py,verify.py}`。经典迁移方法参考 [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)，等待线程的状态兼容约束参考 [LangGraph Graph migrations](https://docs.langchain.com/oss/python/langgraph/graph-api#graph-migrations)。
+
+**不确定性与改判条件：** 现有只读聚合覆盖多个应用，保留运行身份的条数不等于实际需要恢复的会话数；真实受影响范围和维护约束尚未确认。若必须持续接收任务且新旧执行者并存，需要先设计可靠的旧执行者隔离，再讨论在线迁移。候选另有已完成与取消交错导致新消息被阻塞的问题，仍须独立修复并复核；补旧记录不替代该项修复。
+
+**回答后：** 待用户回答。
+
 ## 2026-10-29 · AI4SS 空间与项目切换的动效主次
 
 记录时间：2026-10-29 21:40（Asia/Shanghai）；会话来源：[AI4SS 全栈管理与 UI 验收](conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd)。写于本轮方案选择问题发出前；结论形成于本人指出运动元素可能过多、原描述只是大概想法之后。
