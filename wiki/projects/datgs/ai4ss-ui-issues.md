@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 2026-10-30 UI反馈：左右分区布局已确认，新增对话按钮、项目初始页复用六个任务选项；另含滚动、边界细线、Dashboard模式切换与空帧，附七张截图，暂不修改
+description: 2026-10-30 UI反馈进入实施：左右分区、双向切换连续性、任务标题行新建对话与红色展开节点、项目初始页复用六选项；另含滚动与边界细线，附十张截图
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
-    title: 2026-10-30持续收集UI反馈，要求先记录；确认左右分区及项目文件导航归属，新增对话按钮和项目初始页复用六个任务选项；Dashboard隐藏研究/撰写切换，画布双向连续过渡待设计
+    title: 2026-10-30持续收集UI反馈；确认左右分区，纠正为每个任务标题行提供新建对话，展开节点标红并去掉箭头，项目初始页复用六选项；最后授权按记录开始修改
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ca4fa35d-fa4c-47ad-b7c4-1998199f6932.png?versionId=15262d71-7209-40ab-93cb-e3d01ff37f33
     author: human:tang-shaokun
     title: 截图1，空间资料预览与Dashboard并列，红框标出容器交界处
@@ -31,6 +31,15 @@ sources:
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ac45f647-0aad-43f2-bc18-506b8b59017b.png?versionId=848ba905-5990-4755-9d1f-979b9ae7d6ba
     author: human:tang-shaokun
     title: 截图7，本人用左右两个红框和从目录图标指向右侧的箭头表达新布局构想，请Jarvis协助描述
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-a5c1354d-6e7a-4b79-92fd-e817df1449a1.png?versionId=3429a91c-d5c0-4db0-9d24-f97bb14c30f6
+    author: human:tang-shaokun
+    title: 截图8，项目任务分组，每组原有新建对话文字入口及时间线节点
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-9fc55990-b72d-44f2-a259-fad34eb8e267.png?versionId=f154a355-3102-402a-ac91-27156183e4b0
+    author: human:tang-shaokun
+    title: 截图9，每个任务上方新建对话入口的图标参考
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-13345afe-efd5-4642-b1ea-ed101f8e7560.png?versionId=e6faefd7-bb5b-42d1-b44e-09cf1330d597
+    author: human:tang-shaokun
+    title: 截图10，要求去掉的任务分组右侧展开箭头
   - resource: https://m1.material.io/motion/choreography.html
     title: Material Design关于切换连续性的设计参考，通过共享元素帮助用户追踪前后状态的关系
 ---
@@ -39,7 +48,7 @@ sources:
 
 记录日期：2026-10-30。页面：[AI4SS](http://localhost:5000/ai4ss)。
 
-本人要求：先记录问题并引用所给图片，暂不修改。本轮未开展浏览器复现、原因排查或UI修复。
+本人起初要求先记录问题并引用所给图片。2026-10-30补充截图8至10后，明确授权根据记录直接开始修改；以下需求进入实施，代码与验证进展在本页更新。
 
 ## 1. 页面疑似出现多余的纵向滚动
 
@@ -114,17 +123,18 @@ Jarvis此前将反馈理解为Logo的视觉连续性，建议先统一字形、�
 
 状态：双向连续切换的要求已记录，以上编排为Jarvis建议；未修改页面代码。
 
-## 6. 项目新建对话入口与初始页的六个任务选项
+## 6. 每个任务的新建对话入口、展开节点与项目初始页六选项
 
-本人补充要求：增加“新建对话”按钮；点击项目后进入的空白初始页，像Dashboard一样在输入区上方展示六个任务选项，直接复用已有组件。
+本人最初补充需要“新建对话”按钮，随后用截图8至10纠正入口范围：放在每个任务分组上方。每组任务标题行提供截图9所示的新建对话图标入口，替换当前展开列表中的“＋ 新建对话”文字行。点击后在对应任务类型下开始新对话。
 
-- 项目工作区提供明确可见的“新建对话”按钮。
+- 每个任务分组的标题行提供独立“新建对话”入口，图标参考截图9；该入口与分组展开操作分开，具有明确的悬停说明与可访问名称。
+- 时间线节点用红色表示该任务组已展开，收起时恢复灰色；移除截图10中的右侧展开箭头，保留点击任务标题行与键盘展开、收起操作。
 - 点击项目后，尚未选择研究对话的初始页（参见截图4、截图7）展示六个任务选项：**问题发现、文献综述、研究设计、知识加工、模拟仿真、快速写作**。
 - 直接复用Dashboard现有任务选项组件与定义，名称、顺序、图标、选中态及可用状态保持同步。
 
-预期入口关系：进入项目或点击“新建对话”后，可以在当前项目画布中选择任务类型，并通过输入区开始新对话。按钮具体位置、默认选中项与对话创建时机留待实施时确定。
+预期入口关系：进入项目初始页后选择任务类型，通过输入区开始新对话；每个任务分组的新建入口直接指定该组任务类型。具体对话创建时机沿用既有业务行为，实施时核对。
 
-状态：需求已记录，待实施；本轮仅更新文档。
+状态：已按本人纠正更新，开始实施。
 
 ## 截图依据
 
@@ -169,5 +179,23 @@ Jarvis此前将反馈理解为Logo的视觉连续性，建议先统一字形、�
 ![本人截图7：左右区域分别圈红框，箭头从文件夹图标指向右侧区域](/home/Shaokun.Tang/.codex/attachments/a76ee982-5a4d-405a-a088-ead472b842fc/codex-clipboard-ac45f647-0aad-43f2-bc18-506b8b59017b.png)
 
 [原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ac45f647-0aad-43f2-bc18-506b8b59017b.png?versionId=848ba905-5990-4755-9d1f-979b9ae7d6ba)。图片预览使用本次会话附件路径；跨设备回查以归档版本为准。
+
+### 截图8：各任务分组原有的新建对话入口
+
+![本人截图8：任务时间线、分组标题及组内新建对话文字行](/home/Shaokun.Tang/.codex/attachments/a2488fbe-04e7-4de3-bd69-b56d9f57a9e2/codex-clipboard-a5c1354d-6e7a-4b79-92fd-e817df1449a1.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-a5c1354d-6e7a-4b79-92fd-e817df1449a1.png?versionId=3429a91c-d5c0-4db0-9d24-f97bb14c30f6)。
+
+### 截图9：新建对话图标参考
+
+![本人截图9：方框内笔形的新建对话图标](/home/Shaokun.Tang/.codex/attachments/9257d56f-e77e-4d18-9f68-9db56bdc6727/codex-clipboard-9fc55990-b72d-44f2-a259-fad34eb8e267.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-9fc55990-b72d-44f2-a259-fad34eb8e267.png?versionId=f154a355-3102-402a-ac91-27156183e4b0)。
+
+### 截图10：移除任务分组右侧展开箭头
+
+![本人截图10：任务项数旁现有的右侧展开箭头](/home/Shaokun.Tang/.codex/attachments/58214e11-68f6-4033-876d-70c7e766d45b/codex-clipboard-13345afe-efd5-4642-b1ea-ed101f8e7560.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-13345afe-efd5-4642-b1ea-ed101f8e7560.png?versionId=e6faefd7-bb5b-42d1-b44e-09cf1330d597)。
 
 相关约定见[AI4SS前端页面与组件约定](ai4ss-frontend-components.md)。
