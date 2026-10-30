@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 4536已部署PR949（9695860c）；新会话6c3a5836复用旧请求与确认条件开展对照研究，详情见研究职责页面
+description: 4536已部署PR951（aed12d39）；42bc3ae9按原请求复跑，6c3已完成并原生导出，详情见研究职责页面
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
@@ -54,7 +54,7 @@ sources:
 
 # DATGS 南网独立开发环境
 
-当前进度：研究职责重构已通过 PR #949 合入并部署 4536，新会话 `6c3a5836-731f-4731-868f-ebb46b851664` 复用前版用户请求、确认条件和运行配置开展对照研究。完整决策、合并部署、控制变量及追踪入口统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+当前进度：研究职责重构的 PR #949 已完成对照运行，最终稿已原生导出；随后主控委派契约修订通过 PR #951 合入并部署 4536，新会话 `42bc3ae9-b60a-49fc-9d18-4a15d35630c5` 复用原请求和运行配置继续对照。完整决策、合并部署、控制变量及追踪入口统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
 
 ## 2026-10-31 按专业研究职责重构 Prompt 的讨论
 

@@ -1,13 +1,15 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: PR949已合并并部署4536；新会话6c3a5836复用de0原请求、确认条件和配置，研究职责与实际能力描述已同步
+description: PR951已合入aed12d39并部署4536；42bc3ae9按同一原请求复跑，6c3最终稿已原生导出，继续到最终内容比较与交付
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T02:44:00+08:00
+  at: 2026-10-31T03:59:00+08:00
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/951
+    author: project:datgs-backend
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/949
     author: project:datgs-backend
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-pr949-controlled-replay
@@ -21,6 +23,12 @@ sources:
 # 南网研究智能体专业职责重构
 
 ## 当前授权与进度
+
+03:54，委派契约修订通过 [PR #951](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/951) 合入 `nanwang/develop`。来源 `ca7c64a4d25ba57abb8e0176e3c63c3b19ede8f4`，目标基线 `9695860c`，以 merge commit 合并为 `aed12d396a9fe3d91152e079c3564520b77501c0`。只修改政研与调查的主控、综合、主笔、审验八份 Markdown，60 行新增、117 行删除。独立审阅无阻塞；四组正式能力包装配通过；93 项相关测试中 87 通过、6 项与前轮一致的旧预期失败。两项离线装配在进程级加载示例配置及公开测试占位值后通过，未修改持久环境配置。源码已推送，工作树保留后续验证现场。
+
+03:58，4536 API 和 Celery 已切换到 `nanwang/backend:arm64-delegation-contract-20261031-aed12d39`，各八个修改文件与合入源码逐字节一致，API 健康、五个工作进程就绪。切换前研究回合与队列空闲；环境、资源与挂载原样保留，其他十二个服务没有改变。发布目录 `/srv/nanwang-arm/delegation-contract-20261031-aed12d39/`，`.local/original.json` 保存 PR949 回滚配置。
+
+新对照会话 [`42bc3ae9-b60a-49fc-9d18-4a15d35630c5`](http://39.107.193.134:4536/nwdec/chat/policy_research?id=42bc3ae9-b60a-49fc-9d18-4a15d35630c5) 已通过正式接口创建，回合 `89e7fb74-a324-4654-bf78-88f666b5090e`，消息 `85c92456-29a4-45e8-b9ed-fcb183da0877`。初始请求与配置直接复用 de0 基准，待出现澄清后填回同一确认条件。持续追踪到最终稿原生 DOCX、原稿内容比较及已授权飞书交付；运行期间只观察，不追加写作提示或反馈外部核验结果。
 
 03:40 前后，汤少坤指出主控委派持续追加限制，并授权“改完可以按这次的路径再提 pr 重新部署再次尝试看看”。继续在原开发主机与工作树，基于 PR949 合并修订 `9695860c` 新建分支 `user/tangshaokun/nanwang-delegation-contract`。本轮聚焦主控与接收角色的委派契约：原样传递用户问题、确认条件、独立研究任务、材料路径与交付接口；具体论点、排序、分析框架和行文由专业角色依据材料形成。删除主控完整交接单中自拟结论、风格与决策卡的必填要求，接收角色区分用户真实约束与主控分析。同步政研和调查，复用原角色与接口。随后提 PR、直接合并部署，按同一原始请求、配置和确认条件再次实跑，持续到最终 DOCX、内容比较与交付。
 
