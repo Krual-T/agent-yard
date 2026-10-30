@@ -11,6 +11,7 @@
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000保留已接受UI；25ee757f统一空间和会话身份并随1297合入develop@bf661fd0，5000待部署；FE4继续处理协议接线
 * [AI4SS 会话结束流程与 Harness 业务边界审阅](ai4ss-harness-lifecycle-review.md) - 基于后端3fe99280审查完成与取消竞争、运行资格撤销和共享层业务耦合；仅方案，未实施
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
+* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 2026-10-30反馈页面疑似多余纵向滚动及容器边界细线；附两张本人截图，本轮仅记录、暂不修改
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 2026-10-27 明确迁入 DARPA 的通用 Agent 会话能力，AI4SS 独立组织产品 UI；记录共享边界、命名建议与 v2 接口适配
