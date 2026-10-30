@@ -54,7 +54,7 @@ FE4 直接使用这些函数、类型和控制器，补充下表已确认的目�
 
 引导操作将同一消息的 `delivery` 从 `after_current` 改成 `immediate`，保留 `message_id`。运行中领取 `immediate` 时，前面的 `after_current` 不阻塞它。助手输出和工具结果继续进入历史。
 
-队列由 `status.pending_inputs` 返回，`inputs_changed` 通知前端刷新；`GET messages` 提供输入投递记录。`delivered` 表示消息已进入上下文或 Checkpoint。正常暂停保留恢复原任务所需输入，用户主动撤回的输入继续保持撤回。
+队列由 `status.pending_inputs` 返回，`inputs_changed` 通知前端刷新；`GET messages` 提供输入投递记录。`delivered` 表示输入已被 Checkpoint 持久采用，并完成同轮消息确认。正常暂停保留恢复原任务所需输入，用户主动撤回的输入继续保持撤回。
 
 ## FE4 使用的 HTTP 接口
 
@@ -84,6 +84,8 @@ Research 创建使用 `POST /research-domains/{domain_id}/projects/{project_id}/
 ```
 
 返回 `data.id` 作为会话 ID，`data.config.presentation_version` 应为 `v2`。沿现有空间与项目创建函数完成归属，保持任务类型的既有可用范围；mock 覆盖已支持的 `literature_review`，不据此开放新的任务类型。
+
+Dashboard 发起研究时，前端依次调用现有接口创建名为“未命名”的项目、创建任务、提交首条消息。项目内新建对话直接使用当前项目。后端负责资源持久化和权限校验。创建期间显示加载状态，收到首条消息接受响应后再执行现有 Motion 过渡并进入项目。失败保留草稿，复用已成功取得的项目、任务 ID；首消息沿用原 `msg_id`。创建响应未知时刷新资源列表，提示查看已创建资源，不自动再次 POST 创建。
 
 ## SSE、状态与错误处理
 
