@@ -1,13 +1,17 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: 已授权修改、提PR合并部署4536并复用旧请求实跑；固定测试输入，按专业研究责任重写现有角色
+description: PR949已合并并部署4536；新会话6c3a5836复用de0原请求、确认条件和配置，研究职责与实际能力描述已同步
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T02:17:00+08:00
+  at: 2026-10-31T02:44:00+08:00
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/949
+    author: project:datgs-backend
+  - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-pr949-controlled-replay
+    author: agent:jarvis
   - resource: conversation://codex/01a18cb1-551c-71e3-b2f3-72e8c5bd972b
     author: human:tang-shaokun
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-de0c33cf
@@ -18,9 +22,31 @@ sources:
 
 ## 当前授权与进度
 
+最新交付要求：汤少坤在新会话启动后补充，等本轮完成，将最终 DOCX 与分析结果交付，并和最初 1 开头原稿全面比较，明确哪份更好；评价覆盖事实、论证、分析深度、建议价值、结构与可读性，防御性写作仅为其中一维。任务持续到真实最终稿导出、比较与交付，运行期间只观察。
+
 2026-10-31，汤少坤明确要求先记录防止上下文压缩遗忘，随后开始修改、提 PR、部署，并按前几版用户请求启动研究任务。此前已有直接合并部署授权，本次连续执行到测试任务实际启动。验证要求原话：“控制变量不要私自改 prompt”。这里的测试输入复用此前用户请求原文与确认条件；业务角色 Prompt 按本轮已讨论方案修改，测试阶段不添加额外引导、不临时调整角色 Prompt 或模型配置。
 
-当前处于实施准备。开发主机 `fayu-dev-tsk`，拟复用 `/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`；读取适用规则并同步 `origin/nanwang/develop` 后建立本次主题分支。部署目标为 `datgs-nanwang-policy-test` 的 4536，当前版本 PR948 / `8bb45b4e`。测试基准会话为 `de0c33cf-ae5e-4bb3-9dbe-6981e2099f60`，启动前从真实记录恢复原始用户消息及澄清回答，核对模型、搜索与来源配置。新任务采用独立会话和沙箱，避免继承旧研究材料。
+已完成修改、独立审阅、PR 合并和 4536 部署，已创建独立研究会话并提交原确认条件。开发主机 `fayu-dev-tsk`，工作树 `/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，主题分支 `user/tangshaokun/nanwang-research-judgment`。基线为 `8bb45b4e`，来源提交 `80bdc7dec4284489efe94a5410c886eb76b34e5e`，PR #949 于 02:38 以 merge commit 合入 `nanwang/develop`，合并修订 `9695860c4c3433e4d85dad2340c5e59411816f09`。
+
+本轮共修改 39 个文件：政研与调查的 16 个角色 Prompt、7 个研究 Skill/方法论、14 个子角色能力描述及 2 份经验文档。审阅发现 `description` 会经 `ModelContextFactory.render_subagents_context` 写入主控实际可见的 `<available_subagents>`，原简介仍将研究定位为收集材料、将综合定位为共识与空白清单，因此同步这层入口文本。主笔服从主控临时措辞、定量角色无条件生成脚本与表、主控预定图形结构等相邻冲突也已修正。
+
+验证结果：7 个相关测试文件为 75 通过、6 个既有旧预期失败（4 个调查模型身份、2 个旧文案原句）；四组正式能力包装配覆盖政研 7 角色、调查 9 角色及各自搜索开关，全部通过。14 个能力描述经正式渲染入口确认生效，Ruff 与差异检查通过，独立审阅无剩余阻塞。开发工作树源码已提交且干净，忽略目录保留运行配置、基线测试和部署验证产物，供此次对照研究继续复核。
+
+## 4536 部署与受控复跑
+
+02:42 已将测试机 API、Celery 切换到 `nanwang/backend:arm64-research-judgment-20261031-9695860c`。两个容器各 37 个运行文件与合并源码逐字节一致，API 返回 200，五个任务工作进程就绪；原环境、资源、挂载及其他 12 个服务保持原状态。切换前研究回合、队列与工作进程均空闲。部署目录 `/srv/nanwang-arm/research-judgment-20261031-9695860c/`，`.local/original.json` 保留 PR948 的回滚配置；敏感配置仅保存在测试机受限目录。
+
+新对照会话为 [`6c3a5836-731f-4731-868f-ebb46b851664`](http://39.107.193.134:4536/nwdec/chat/policy_research?id=6c3a5836-731f-4731-868f-ebb46b851664)，回合 `ece6d19f-1eaa-40c3-903d-dff5c7818f32`，消息 `3f95bc32-13ea-4e69-9aeb-fd7b6687f04a`。通过正式创建接口提交，独立会话不继承旧材料。基准为最近一轮 `de0c33cf-ae5e-4bb3-9dbe-6981e2099f60`；三轮旧会话的初始请求逐字相同，但澄清不同，本轮只沿用 de0 条件。
+
+初始请求原文：
+
+> 近年来国内外重大台风灾害暴露出哪些电网韧性问题？请分析典型事故的风险传导过程，总结电网防灾能力建设的重点方向。
+
+原确认条件为制定电网防灾能力建设规划；设备设施本体抗灾能力、电网结构与运行韧性、灾害风险传导与连锁影响、应急抢修与恢复能力四项全选；国内外并重，以近年重大台风为主。新澄清选项与原版不同，02:44 通过原生“其他”字段逐字填回 de0 已选标签和说明，保留新题面及选项，仅修改选择状态和允许自由填写的说明，未添加新的写作引导。
+
+只读比对确认新旧 owner、完整 config、domain_id、完整 user payload 相同。配置为 `model_profile=v4-flash-256k`、`use_search=true`，知识库、数据集、外部智能体及附件均为空，`genre=null`。首次真实模型请求为 `deepseek-flash`、`max_completion_tokens=32768`、`stream=true`、thinking disabled，与基准一致；没有额外采样参数。实际 system 消息包含新版主控判断职责及 6 个子角色的能力描述。澄清回答已落库且与基准已选标签和说明逐字一致，回合进入 running，并发启动设备本体、网架结构与恢复、应急恢复与标准制度、风险传导链条四个研究方向。后续成文质量按实际产物评估，测试过程中不再热改 Prompt。
+
+追踪入口：沙箱 `/srv/nanwang-arm/pgsql-20261021/runtime/sandboxes/6c3a5836-731f-4731-868f-ebb46b851664/`；日志 `daily-raw-logs-20261022/live-4536/state/session-logs/6c3a5836-731f-4731-868f-ebb46b851664/1793385742593568458-161769a5-a15d-4390-aaa7-7323e130d3e0.jsonl`，第 14 行为首次真实模型请求。重放脚本、基准快照及答案暂存本机 `/tmp/nanwang-request-replay.srzsIq/`，测试机答案在本次部署 `.local/answers-6c3a5836.json`；均不进入 Git。
 
 ## 已确定的修改方向
 
@@ -42,7 +68,7 @@ sources:
 
 先完成目标项目要求的装配、相关测试与差异审阅，再提 PR、合并到 `nanwang/develop` 并部署 4536。保留旧镜像和回滚配置；切换前检查当前实例任务及部署占用，依据现有授权处理。部署后核对真实运行版本、改动文件、API 与工作进程。
 
-实跑沿用旧版用户请求与确认内容，尽量保持模型及运行选项一致。记录检索实时性与模型随机性带来的自然差异。先确认研究任务实际启动、运行新版职责，随后按原有追踪方式查看委派、综合、初稿、审验和最终稿中的判断形成与偏差。词频辅助定位，验收关注事实、论证、材料取舍和建议。用户本轮要求启动任务；完成情况与后续产物据实际运行状态报告。
+实跑沿用旧版用户请求与确认内容，模型及运行选项已核实一致。记录检索实时性与模型随机性带来的自然差异。研究任务已实际启动并运行新版职责，随后按原有追踪方式查看委派、综合、初稿、审验和最终稿中的判断形成与偏差。词频辅助定位，验收关注事实、论证、材料取舍和建议。最终稿使用产品原生导出链路生成带脚注 DOCX，排版调整保留系统正文；分析意见单独交付。
 
 ## 依据与恢复入口
 
