@@ -14,7 +14,7 @@
 
 ## 当前功能与后续方向
 
-当前支持共享 daemon 会话、本机与已登记 SSH 项目、工作区标签、历史恢复、待发消息、图片粘贴、临时侧聊、文件、终端、Chrome 配对和元素引用，以及聊天中的交互 HTML 可视化。
+当前支持共享 daemon 会话、本机与 SSH 项目、SSH 连接发现和新增、侧栏聊天置顶、工作区标签、历史恢复、待发消息、图片粘贴、临时侧聊、文件、终端、Chrome 配对和元素引用，以及聊天中的交互 HTML 可视化。
 
 后续方向是多任务工作台：协助理清和分配需求，集中查看各 Agent 的工作与进度，通过生产者—消费者队列分发任务。任务 dashboard 和调度仍属于待开发功能。
 
@@ -60,6 +60,8 @@ npm start
 
 原版界面会访问外部配置和事件服务，模型请求仍使用 Codex 中配置的提供方。网络需要代理时，可设置标准 `HTTPS_PROXY` 与 `NO_PROXY`。
 
+在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接和聊天置顶保存在数据目录的 `native-state.json`，刷新页面或重启服务后继续保留；侧栏与对话工具共用同一份置顶列表。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
+
 ## 开发验证
 
 ```bash
@@ -75,6 +77,8 @@ npm run test:app-tools
 ```
 
 `scripts/verify-*.ts` 中的完整界面验收脚本需要 CLI 后端，部分会创建真实测试对话或执行命令，运行前应检查其配置。CI 只执行普通测试。
+
+`npm run test:host-preferences:ui` 在临时浏览器和数据目录中验证 SSH 新增与聊天置顶，默认使用合成后端。可通过 `AGENTS_TEST_CODEX_SOCKET`、`AGENTS_TEST_CODEX_HOME` 和 `AGENTS_TEST_THREAD_ID` 接入可丢弃的 CLI 夹具；测试聊天需命名为 `SSH and pin fixture` 且已有一轮完成的对话。SSH 传输仍使用本机测试流。`AGENTS_TEST_CHROMIUM` 指定 Chromium，`AGENTS_TEST_CONFIGURATION_SNAPSHOT` 可提供兼容的匿名功能配置快照。
 
 会话历史由 Codex 保存；网页草稿保存在浏览器；运行状态与自有宿主的构建产物位于 Git 忽略的 `.local/`。固定 App 资源位于 Git 跟踪的 `vendor/codex-app/`。仓库不附带个人账号数据或功能配置快照。
 

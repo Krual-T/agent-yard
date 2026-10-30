@@ -15,6 +15,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 ## Current capabilities
 
 - Continue conversations through the existing Codex daemon, including registered SSH hosts.
+- Discover and add SSH profiles in Settings → Connections, and pin chats from the sidebar menu.
 - Use project navigation, workspace tabs, conversation history, queued messages, image attachments, and temporary side chats.
 - Browse files and use terminals through Codex's existing host interfaces.
 - Pair an existing Chrome browser, navigate pages, and attach selected elements to a conversation.
@@ -67,6 +68,8 @@ For remote access, set `AGENTS_PUBLIC_ORIGIN` to the exact HTTPS origin and use 
 
 The original interface contacts external configuration and event services. Normal Codex requests also use your configured model provider. A private network does not make model execution offline. Set standard proxy variables only if your network requires them.
 
+SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles and chat pins are saved in Yard's `native-state.json` under the data directory, and survive browser reloads and server restarts. The sidebar and conversation tools share the same pin list. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
+
 ## Development
 
 ```bash
@@ -82,6 +85,8 @@ npm run test:app-tools
 ```
 
 Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend and may create real test conversations or execute commands. Inspect a script's configuration before running it against your own account. GitHub CI runs the portable tests, not these live checks.
+
+`npm run test:host-preferences:ui` checks SSH addition and sidebar pins in a disposable browser and data directory. It uses a synthetic backend by default; `AGENTS_TEST_CODEX_SOCKET`, `AGENTS_TEST_CODEX_HOME` and `AGENTS_TEST_THREAD_ID` can select a disposable CLI fixture. The fixture chat must be named `SSH and pin fixture` and contain a completed turn. SSH transport stays on a loopback test stream. `AGENTS_TEST_CHROMIUM` selects Chromium; `AGENTS_TEST_CONFIGURATION_SNAPSHOT` can supply a compatible anonymous configuration snapshot.
 
 | Directory | Purpose |
 | --- | --- |

@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 按本人要求迁回 LifeKernel/projects/codex-yard 统一维护，保留原版JS快照和独立仓库main历史；继续排查SSH新增与固定"
+description: "2026-10-30 已迁入 LifeKernel/projects/codex-yard 统一维护；SSH新增与聊天固定修复通过157项测试及真实CLI页面验收，8765待更新"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -148,17 +148,23 @@ sources:
 
 本人反馈 Codex Yard 无法添加 SSH、无法固定，随后明确要求把仓库挪到 LifeKernel 维护。源码、测试、说明、许可证与运行必需的固定资源从独立仓库 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c` 通过 Git subtree 导入 `projects/codex-yard/`，完整 `main` 历史随导入保留。日常开发改用 LifeKernel 分支、工作树与本地提交；独立仓库的其他主题分支继续保留。
 
-迁入代码在隐藏 `/usr/lib/chatgpt` 和 `/opt` 的隔离环境中完成离线依赖安装、宿主构建、类型检查与全部154项普通测试，0失败、0跳过。当前继续排查 SSH 新增与固定操作，迁移本身保留原版界面资源。运行状态、依赖、凭据和私人验收材料仍由模块忽略规则管理，真实会话与固定数据目录保留。
+迁入基线在隐藏 `/usr/lib/chatgpt` 和 `/opt` 的隔离环境中完成离线依赖安装、宿主构建、类型检查与全部154项普通测试，0失败、0跳过。迁移保留原版界面资源，运行状态、依赖、凭据和私人验收材料仍由模块忽略规则管理，真实会话与固定数据目录保留。
 
-## 原版快照恢复与工作树清理（2026-10-30，当前）
+迁入已合入 LifeKernel 本地 `main`。原独立检出及完整 `.git` 归档到 `/home/Shaokun.Tang/.local/share/lifekernel/backups/codex-yard-standalone-20261030`，包含其他分支与 reflog；旧 `/home/Shaokun.Tang/Projects/codex-yard` 路径通过符号链接继续指向新模块，支持既有工具配置与已加载会话。迁址保留服务进程2096312，cwd已变为 LifeKernel 下的新目录，未重启8765或共享daemon1870678；数据目录继续使用 `projects/agents-workbench/.local`。
+
+本轮修复 `7c686415` 补齐 SSH 发现和连接目录保存、向原版界面声明连接能力，并接入侧栏 `pinnedThreads` 服务。SSH 配置保存到 Yard 数据目录，新增后直接用于现有传输；发现支持服务器 SSH config 的 Include。聊天固定与原对话工具共用 `pinned-thread-ids`，支持取消固定、排序及跨页面更新。
+
+最终源码在无桌面安装环境中通过类型检查和全部157项测试，0失败、0跳过。固定 App UI `26.1013.40934` 的隔离 Chromium 页面，分别使用合成后端与实际 CLI `0.164.0`，均完成固定、刷新保留、取消固定、SSH发现、手动新增、刷新保留及选择别名连接，页面异常为0。实际CLI使用本机脚本提供方生成一轮合成历史；SSH传输为本机测试流，未访问实体远程机。私人证据入口为新模块的 `.local/ssh-pins-20261030/`。8765仍运行原 `bf1ac091`，修复尚未部署。
+
+## 原版快照恢复与工作树清理（2026-10-30，迁址前）
 
 [PR #6](https://github.com/Krual-T/codex-yard/pull/6) 已关闭，最终远端来源为 `5ac300415e4d1b8f92cb7896c992b418effea3a8`，分支与提交保留；关联 CI `41017091032` 已取消。清理前停止了原迁移对话正在等待 CI 的这一轮，其 Goal 已为空。
 
-正式8765已从迁移版b9恢复至 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c`，进程为2096312，运行目录为独立仓库主目录。重建前后均核对固定数据目录、工具socket及共享daemon1870678；daemon、真实会话历史与个人数据保留。原版源码类型检查及构建通过，HTTP与Tailscale HTTPS正常，本地及两个已登记SSH host正常，12工具目录与只读调用正常。隔离无头Chrome实开正式HTTPS页面，确认原版JS模块加载、输入区可见，页面异常及失败资源均为0；未提交模型输入。
+正式8765从迁移版b9恢复至 `bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c`，进程为2096312，回退时运行目录为独立仓库主目录，随后迁址见上节。重建前后均核对固定数据目录、工具socket及共享daemon1870678；daemon、真实会话历史与个人数据保留。原版源码类型检查及构建通过，HTTP与Tailscale HTTPS正常，本地及两个已登记SSH host正常，12工具目录与只读调用正常。隔离无头Chrome实开正式HTTPS页面，确认原版JS模块加载、输入区可见，页面异常及失败资源均为0；未提交模型输入。
 
 独立仓库的23个附加Git工作树均已正常回收，当前仅保留主检出，各主题分支与提交仍可恢复。六组非构建验证材料移入主仓库 `.local/snapshot-rollback-20261030/evidence/`。存量会话保存了迁移版工具适配器路径，其进程仅依赖已加载的Node内置模块；适配器源码及正在使用的lib目录已迁到该归档下的独立运行目录，并以原路径的符号链接支持这些会话后续启动工具。该别名为本机Git exclude精确忽略项，未保留完整工作树或依赖目录。
 
-用户配置的 `codex_app` args/cwd 已恢复为主仓库内固定的 `vendor/native-app-tools/26.1013.40934/server.mjs`，其余环境与审批设置保留；备份在Codex home的backups目录。未全局reload MCP或重启daemon。回退、浏览器及清理证据分别在归档内的 `deployment-result.json`、`browser-result.json`、`worktree-recovery.json`，运行版本权威记录仍为独立仓库 `.local/deployment.json`。
+用户配置的 `codex_app` args/cwd 已恢复为主仓库内固定的 `vendor/native-app-tools/26.1013.40934/server.mjs`，其余环境与审批设置保留；备份在Codex home的backups目录。未全局reload MCP或重启daemon。回退、浏览器及清理证据分别在归档内的 `deployment-result.json`、`browser-result.json`、`worktree-recovery.json`；迁址后运行版本权威记录为 `projects/codex-yard/.local/deployment.json`。
 
 ## React + TypeScript 并行迁移（2026-10-28至30日，已停止）
 
