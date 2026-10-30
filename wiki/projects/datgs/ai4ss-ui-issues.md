@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 2026-10-30 UI反馈：滚动、边界细线、入口联动、Dashboard隐藏研究/撰写切换及返回空帧与双向过渡；附六张截图，暂不修改
+description: 2026-10-30 UI反馈：滚动、边界细线、空间栏与项目画布归属、Dashboard模式切换及返回空帧；附七张截图，新布局解读待确认，暂不修改
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
-    title: 2026-10-30持续收集UI反馈，要求先记录；入口联动表述待确认，Dashboard隐藏研究/撰写切换；返回时观察到空帧，要求统一考虑画布双向切换
+    title: 2026-10-30持续收集UI反馈，要求先记录；补充左右分区与目录箭头的标注图，请协助表述；Dashboard隐藏研究/撰写切换，画布双向连续过渡待设计
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ca4fa35d-fa4c-47ad-b7c4-1998199f6932.png?versionId=15262d71-7209-40ab-93cb-e3d01ff37f33
     author: human:tang-shaokun
     title: 截图1，空间资料预览与Dashboard并列，红框标出容器交界处
@@ -28,6 +28,9 @@ sources:
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-451b9a5c-8d67-4d47-bd95-1fd33fb3f237.png?versionId=8da18ac8-484d-43eb-a199-fddde391e8ff
     author: human:tang-shaokun
     title: 截图6，从项目返回Dashboard时左侧导航已恢复、右侧画布内容为空的中间状态
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ac45f647-0aad-43f2-bc18-506b8b59017b.png?versionId=848ba905-5990-4755-9d1f-979b9ae7d6ba
+    author: human:tang-shaokun
+    title: 截图7，本人用左右两个红框和从目录图标指向右侧的箭头表达新布局构想，请Jarvis协助描述
   - resource: https://m1.material.io/motion/choreography.html
     title: Material Design关于切换连续性的设计参考，通过共享元素帮助用户追踪前后状态的关系
 ---
@@ -50,23 +53,29 @@ sources:
 
 状态：待处理。后续按这两张图定位并去掉对应细线，具体样式来源尚未排查。
 
-## 3. AI4SS Logo与项目态入口缺少联动（表述待确认）
+## 3. 空间栏与项目画布的布局关系（新图解读待确认）
 
 本人指出：点击项目后，左上角AI4SS变成另一种样式，“感觉两个组件没有联动”，并表示尚不清楚自己具体想要什么，请Jarvis协助表述。
 
 截图3中，AI4SS是空间侧栏顶部较大的深色Logo；截图4中，它变成整页左上角较小的红底白字按钮，字号、位置及周围布局均有变化。切换过程的具体节奏尚未复核。
 
-Jarvis的初步理解：本人可能在意入口在两种状态间的视觉连续性，希望能辨认出它与空间展开、收起的关系。具体样式和动效仍待本人确认。
+Jarvis此前将反馈理解为Logo的视觉连续性，建议先统一字形、大小和锚点位置，并与空间收起、画布展开协调。该建议未成为已确认设计。
 
-可先采用以下候选表述：
+本人随后提供截图7：左侧窄区域与右侧大区域分别用红框圈出，一支箭头从文件夹目录图标指向右侧区域，要求协助描述自己的构想。
 
-> 空间工作区与项目工作区切换时，左上角AI4SS应让人感觉是同一个入口在切换状态。Logo的字形、尺寸、位置和交互反馈需要协调，其状态变化应与空间侧栏收起、项目画布展开同步；返回空间时沿对应过程恢复。
+### 根据截图7的暂定理解
 
-Jarvis倾向先保持Logo的字形、大小和锚点位置一致，让空间收起后留下的标识自然承担重新展开空间的入口。若保留红色底块，其出现也应衔接整个切换过程。这是待讨论建议，尚未成为已确认设计。
+- 页面形成左右两列：左列是常驻的空间栏，AI4SS始终位于该列顶部；Dashboard时展开，进入项目时收窄，返回时再展开。
+- 右列承载完整项目工作区，包括项目文件导航、文档预览、对话和右侧任务。箭头暂按“把项目目录与文件栏移到右侧画布内部左缘”解读，其范围还需本人核对。
+- 右侧红框覆盖整列高度，可能也包含让画布从页面顶部完整展开的意图；是否取消现有为AI4SS留出的顶部横向空白，尚未得到文字确认。
 
-设计参考：[Material的连续性说明](https://m1.material.io/motion/choreography.html)建议通过切换前后保留的共享元素维持清楚的视觉焦点。
+候选需求表述：
 
-状态：已记录本人反馈与候选表述，待进一步明确；未修改页面代码。
+> 页面统一采用左侧空间栏与右侧工作画布的布局。空间栏始终保留，AI4SS固定在空间栏顶部；进入项目时空间栏收窄，返回Dashboard时重新展开。项目自己的目录入口与文件导航归入右侧项目画布，由对应工作区管理。两列的尺寸变化与画布内容交接协调进行。
+
+以上是Jarvis对标注图的解读。箭头可能仅指目录入口，也可能指整个项目文件栏；目前不据此改写已经确认的产品布局。图意核对后，再统一第5条的双向切换编排与画布边界变化。
+
+状态：已保存新图与候选表述，待核对箭头范围和具体布局；未修改页面代码。
 
 ## 4. Dashboard不显示“研究 / 撰写”切换
 
@@ -139,6 +148,12 @@ Jarvis倾向先保持Logo的字形、大小和锚点位置一致，让空间收�
 
 ![本人截图6：空间导航已恢复，右侧画布内容为空](/home/Shaokun.Tang/.codex/attachments/170913cc-d914-4567-8b35-2cf10dccad5b/codex-clipboard-451b9a5c-8d67-4d47-bd95-1fd33fb3f237.png)
 
-[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-451b9a5c-8d67-4d47-bd95-1fd33fb3f237.png?versionId=8da18ac8-484d-43eb-a199-fddde391e8ff)。图片预览使用本次会话附件路径；跨设备回查以归档版本为准。
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-451b9a5c-8d67-4d47-bd95-1fd33fb3f237.png?versionId=8da18ac8-484d-43eb-a199-fddde391e8ff)。
+
+### 截图7：左右两列及项目目录归属的新构想
+
+![本人截图7：左右区域分别圈红框，箭头从文件夹图标指向右侧区域](/home/Shaokun.Tang/.codex/attachments/a76ee982-5a4d-405a-a088-ead472b842fc/codex-clipboard-ac45f647-0aad-43f2-bc18-506b8b59017b.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-ac45f647-0aad-43f2-bc18-506b8b59017b.png?versionId=848ba905-5990-4755-9d1f-979b9ae7d6ba)。图片预览使用本次会话附件路径；跨设备回查以归档版本为准。
 
 相关约定见[AI4SS前端页面与组件约定](ai4ss-frontend-components.md)。
