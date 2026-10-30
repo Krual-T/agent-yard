@@ -124,6 +124,10 @@ B已推送并交付[PR#935](https://codeup.aliyun.com/650e8d2192108620057189c1/d
 
 505e6ff4独立复核确认原红测转绿、后台交接、新owner隔离和耗尽日志身份正确，但预算仍有两个P2：首次停止事实PG写入及等待后台完成未受10秒约束，一个run阻塞会阻止另一个健康run重试；超时取消后的Redis锁释放同样可能超时。证据保留在fayu-dev-tsk:/tmp/ai4ss-review-505e6ff-c2pbosWs/tests/shared/sessions/integration/test_review_shutdown_budget.py，已交作者在WAITING增量后修复。
 
+### 旧对话兼容范围（2026-10-30）
+
+本人明确说明：AI4SS 没有需要保留的旧对话，若有则属于应清理的测试数据。AI4SS 本身不安排业务旧对话迁移；清理须定位到明确属于 AI4SS 的测试数据，本轮未执行删除。旧会话兼容风险涉及共用同一后端的其他客户端与应用，真实历史数据继续保留。停止确认位于公共 AgentSessionService/RunCoordinator，公共会话入口与写作入口均会调用；旧客户端即使不更新前端，升级其所连接的共享后端后仍可能受到影响。前述跨应用聚合不作为 AI4SS 旧对话数量。来源：[本人纠正与范围讨论](conversation://codex/01a18aa0-7d70-7ff1-8b0f-8307fb29ae02)。
+
 旧会话升级是实际共享消费者：独立只读核实develop@d4578879的POST /agent-sessions/turns及write/api.py:411共用服务，正常完成保留非空active_run_id；旧值1标记在lifecycle清理前写入，TTL7200，故不自动作为新停止证明。等待兼容增量ffeae1d7已推送：受限CLI确认停止后只补同一run事实，正常等待保留状态/checkpoint，取消或放弃意图沿原流程处理；两种意图同时存在时保留放弃意图。作者相关隔离回归24项通过，独立增量复核中。
 
 ffeae1d7独立复核另确认取消意图的问题：公开回合已cancelled，但真实LangGraph checkpoint仍有待决工具，随后新消息跳过清理，留下没有对应结果的工具调用，Segment存在/缺失均复现。修复2170326b已独立提交并推送：确认旧run停止、原身份且持有线程锁后复用discard_pending，在共有孤儿收尾及受限运维中先补取消工具结果并清除continuation，再终结公开回合；无取消及abandon的等待语义继续保留。作者相关57项、真实CLI子进程与PG checkpoint两项通过，CLI测试仅替换模型provider，提交钩子通过；已交原审阅者增量复核。
