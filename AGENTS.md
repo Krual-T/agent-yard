@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — UI25ee757f随1297合入develop@bf661fd0，5000待部署；B3fe99280完成与取消竞争仍阻塞新消息；E/D与FE4待依赖；数据库修复939待合入执行
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-30 主对话直接带子智能体收尾；3ff页面27项与公开10入口通过，完整测试发现两处测试前提问题，f1修订34项定向通过，最终同源验收继续；Mini/Pets禁用、未部署
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 2026-10-30 自有React+TS迁移及无App同源验收完成；b9完整1822/1822、页面27、公开10、CLI九组通过；Mini/Pets禁用，仅本地交付
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000保留已接受UI；25ee757f统一空间和会话身份并随1297合入develop@bf661fd0，5000待部署；FE4继续处理协议接线
 - [提问前判断记录](wiki/projects/lifekernel-pre-question-judgments.md) — 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
