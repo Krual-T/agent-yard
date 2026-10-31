@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: Motion与问题生成修复PR1321待审；文件预览PR933待修两项兼容回归，数据环境隔离待处理
+description: Motion与问题生成修复PR1321已部署5000@3b6ee413；文件预览PR933待修两项兼容回归，数据环境隔离待处理
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -10,10 +10,10 @@ sources:
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     title: 2026-11-01审查PR933旧客户端兼容性；三类旧文档PDF导出由200变422，macOS原件传输使用Linux专属路径
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321
-    title: 2026-11-01零点交付Motion工作区同步与问题生成提示修复，来源cbd78cbb；81项回归、类型检查和199.35秒正式构建通过，尚未合入部署
+    title: Motion工作区同步与问题生成提示修复，来源cbd78cbb；81项回归及类型检查通过，11月1日按本人授权合入develop@3b6ee413并部署5000
   - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
     author: human:tang-shaokun
-    title: 2026-10-31反馈Dashboard进入项目卡顿、返回闪动与生成问题时缺少思考提示，要求排查并统一使用Motion
+    title: 2026-10-31反馈Dashboard切换卡顿及问题生成缺少提示，要求统一Motion；11月1日授权合并、部署develop并清理工作树
   - resource: git://datgs-frontend/cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe
     title: Motion统一工作区和内容面板布局、Logo平移缩放，补齐持续思考与问题工具运行提示；81项定向回归及类型检查通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
@@ -422,9 +422,13 @@ PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确
 
 生成问题有两处可复现的提示空档：正文仍标记为`is_streaming`时，“正在思考”会被隐藏，而模型可能正在继续生成工具参数；`ask_user_question`处于`running`时又被计入活动工具，但专用视图没有运行提示，输入未齐时可返回空内容。修复使运行中的线程持续保留思考提示，问题工具运行时显示“正在整理问题”，完成生成后交给既有等待回答卡片。
 
-实施位置为`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-motion-thinking`，分支`user/tangshaokun/ai4ss-motion-thinking`，来源`cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe`。81个不同的定向回归通过：应用组合28项、工作区视图与控制器25项、会话滚动／问答／进度28项；其中新增7项进度测试，3项在基线失败、修改后通过。AI4SS专项类型检查通过，正式`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建199.35秒通过，保留既有policy-simulation的Arco图标导出警告。11月1日00:00交付[PR1321](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321)，目标`develop@569d6905`，状态`UNDER_REVIEW`、ahead1／behind0，尚未合入部署。
+实施位置为`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-motion-thinking`，分支`user/tangshaokun/ai4ss-motion-thinking`，来源`cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe`。81个不同的定向回归通过：应用组合28项、工作区视图与控制器25项、会话滚动／问答／进度28项；其中新增7项进度测试，3项在基线失败、修改后通过。AI4SS专项类型检查通过，正式`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建199.35秒通过，保留既有policy-simulation的Arco图标导出警告。
 
-桌面浏览器使用模拟业务接口验证边界同步，未据此给出帧率结论。浏览器随后连接持续超时，窄屏视觉复验与真实后端生成问题的完整旅程未完成。浏览器夹具保留`measure-motion`和`progress`参数，方便后续复验。临时Vite服务与SSH隧道已停止，任务工作树保留供继续验收和修订。5000与5006未在本轮更新。
+11月1日交付[PR1321](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321)后，本人明确授权合并、部署develop并清理工作树。云效合并API返回405，随后在独立合并工作树以普通`--no-ff`合并并正常推送至`develop@3b6ee4138f2a930c8c8f5a96ac899ae96f2cb9e7`，云效确认`MERGED`。合并结果与已测来源无文件差异；00:20前已完成5000正式构建及部署，页面、18个静态资源、API代理与公网入口验证通过。运行版本、备份与日志见[当前部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+
+桌面浏览器使用模拟业务接口验证边界同步，未据此给出帧率结论。浏览器随后连接持续超时，窄屏视觉复验与真实后端生成问题的完整旅程未完成；本次部署未重复浏览器旅程。浏览器夹具保留`measure-motion`和`progress`参数，方便后续复验。临时Vite服务与SSH隧道已停止，5006保持原运行进程。
+
+部署验证后，确认两个任务工作树没有未交付修改、进程占用或容器挂载；修复树的忽略内容仅为依赖和构建产物。已用`git worktree remove`回收`ai4ss-motion-thinking`与`ai4ss-pr1321-merge`，保留对应分支、提交及远端成果，可重新创建工作树。
 
 ## 截图依据
 
