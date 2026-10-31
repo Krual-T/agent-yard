@@ -7,8 +7,8 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 前端PR1309、1310、1316已合入develop并部署5000；连体侧栏与研究管理组合185项选测通过，5006保持既有版本
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - Dashboard恢复、切换闪回修复及无可见线条的内容区拖宽已交PR1317，72项选测与正式构建通过；5000仍为bea97de2
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 前端PR1317已合入并部署5000，恢复Dashboard、修正闪回并支持内容区拖宽；72项选测及构建通过，5006保持原版本
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - PR1317已合入15ae5114并部署5000，恢复Dashboard、修正切换闪回，内容区边界可拖宽且不加线；72项选测及构建通过
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口

@@ -1,14 +1,14 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: Dashboard恢复、切换闪回修复及无可见线条的内容区拖宽已交PR1317，72项选测与正式构建通过；5000仍为bea97de2
+description: PR1317已合入15ae5114并部署5000，恢复Dashboard、修正切换闪回，内容区边界可拖宽且不加线；72项选测及构建通过
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317
-    title: Dashboard恢复与透明边界拖宽，来源ee4037c5；72项选测、类型检查、正式构建及模拟接口浏览器验证通过，等待合并部署授权
+    title: Dashboard恢复与透明边界拖宽，来源ee4037c5；72项选测与浏览器验证通过，按本人确认合入15ae5114并于17:30部署5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1316
     title: 连体页签与通高内容工作区，最终来源97dfe9b5；185项定向测试、类型检查、正式构建及四档宽度夹具UI通过，已合入并部署5000
   - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
@@ -95,7 +95,9 @@ sources:
 
 修复在开发机独立工作树`worktrees/datgs-frontend/ai4ss-dashboard-transition`、分支`user/tangshaokun/ai4ss-dashboard-transition`实施，基线为`origin/develop@bea97de2`，交付[PR1317](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317)、来源`ee4037c5c52850805661ceeaef7a022272366b85`。浏览器逐帧复现返回首页时项目画布已淡出又短暂恢复不透明；在Motion原生透明度动画结束回调中同步完成React隐藏状态后，闪回消失。面板宽度移除CSS重复过渡，由Motion负责展开／收起动画，拖动时立即跟随指针。内容区默认352px、较窄桌面312px，拖动下限260px、上限820px并按窗口收紧，为研究画布预留约480px；宽度在页签往返和收起重开后保留，800px及以下继续上下排列。边界为透明8px命中区域，支持指针捕获、取消及键盘调整。
 
-修复通过72项定向测试（应用／空间组件34、项目工作区29、真实Reader组合9）、专项类型检查10.14秒和正式构建201.46秒，buildId为`BmHzE7CDx0152GGLVbTUD`。模拟接口浏览器夹具覆盖1600／1024／820／760／320px、项目和空间文件拖宽、收起重开、键盘与草稿保留；边界背景透明、边框0px，逐帧采样无淡出后闪回、无空白帧或反向位移，无pageerror。截图：[恢复的Dashboard](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/dashboard-restored.png)、[拖宽后的内容区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/preview-resized.png)。未新增真实登录后端旅程。PR已推送，新增修复的合并与5000更新待本人确认；5000仍为下文的`bea97de2`。
+修复通过72项定向测试（应用／空间组件34、项目工作区29、真实Reader组合9）、专项类型检查10.14秒和正式构建201.46秒，主题构建buildId为`BmHzE7CDx0152GGLVbTUD`。模拟接口浏览器夹具覆盖1600／1024／820／760／320px、项目和空间文件拖宽、收起重开、键盘与草稿保留；边界背景透明、边框0px，逐帧采样无淡出后闪回、无空白帧或反向位移，无pageerror。截图：[恢复的Dashboard](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/dashboard-restored.png)、[拖宽后的内容区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/preview-resized.png)。未新增真实登录后端旅程。
+
+本人选择“合并并更新5000”后，PR通过官方入口以普通merge合入`develop@15ae5114885699f8fe5c81cbc80084286b7aab02`，合并结果与已测来源没有文件差异。开发机原目录快进到此提交，原frontend锁下正式AI4SS构建193.87秒通过；17:30原脚本启动5000，页面、18个静态资源、API代理和公网页面均200，页面与产物buildId同为`IQm9R-rHsAw8noQ7zxXQU`。前端四份既有环境文件与后端`.env`逐文件cmp保持原样，5006主PID及`f6326c45`运行版本保持。任务工作树与测试服务已回收，远端主题分支和提交保留；部署日志与回退产物见下表。
 
 新稿：[连体页签与通高内容区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/ai4ss-connected-tabs.html)。[原三版对比](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/ai4ss-sidebar-studies.html)保留历史；两者均为示例内容。
 
@@ -113,13 +115,15 @@ sources:
 
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
-| 前端5000 | 已合入PR1309、1310、1316，原目录`develop@bea97de2ee6ac3f9dc899ef9e05747455871c9bf` | 正式AI4SS构建199.80秒通过，页面与产物buildId同为`LIPpNX1HNh9x1kwbXuA0_`；`/ai4ss`、18个静态资源和`/api/internal/deployment`均200，公网入口200。最终组合185项选测及四档宽度夹具UI通过，范围见上节 |
+| 前端5000 | 已合入PR1309、1310、1316及修复PR1317，原目录`develop@15ae5114885699f8fe5c81cbc80084286b7aab02` | 17:30部署。正式AI4SS构建193.87秒通过，页面与产物buildId同为`IQm9R-rHsAw8noQ7zxXQU`；`/ai4ss`、18个静态资源和`/api/internal/deployment`均200，公网入口200。本次修复72项选测与五档宽度夹具UI通过，前三份PR组合此前185项通过，范围不相加 |
 | 后端5006 | 原PR950 `d7937cff`、PR952 `5721aca6955f3a5dcc5fd875a6d1301bc029eb00`保留，新增普通merge PR953 `16725bb5f87448b53481645c04028363e57b3bae`，HEAD `f6326c4561b21e0377e162a47bd40f0379d91ec9` | 原脚本以`--api-only`重启，OpenAPI200；既有冻结任务开关、新任务搜索及授权上限UI通过，随后六函数18项PG/Redis选测通过57.20秒。此前项目DELETE的六函数10项对应`d8d2c636`，未因搜索改动重复运行 |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
 
 重启前核对同项目活跃任务、进程与锁，并检查Redis实时run owner及项目协调租约均为0；未将历史数据库`active_run_id`当作在线活动证据。停止前端后，在既有frontend锁下执行`NEXT_PUBLIC_CUSTOM=ai4ss DATGS_DIST_DIR=.next-customers/ai4ss NEXT_PUBLIC_SERVER_URL=/api BACKEND_PROXY_TARGET=http://localhost:5006 yarn build:custom`；随后用`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。前端`.env.local`与后端`.env`逐文件cmp保持原样，没有使用会覆盖配置的`yarn build`。
 
-当前侧栏部署日志为`/home/tsk/projects/datgs/.dev/ai4ss-sidebar-build-20261031.log`和`ai4ss-sidebar-frontend-20261031.log`；部署前产物保存在`.dev/ai4ss-sidebar-20261031.EhPDSt/build-before`，原集成分支`02998b8d`仍可恢复。停止受管理的旧前端后，在原frontend锁下构建，原脚本启动新supervisor `1254720`；5006的gunicorn主PID `498767`保持不变。前端既有环境文件与后端`.env`逐文件cmp保持原样，原目录仅保留既有`.env.local`未提交修改。
+当前修复部署日志为`/home/tsk/projects/datgs/.dev/ai4ss-dashboard-build-20261031.log`和`ai4ss-dashboard-frontend-20261031.log`；原脚本supervisor为`1359879`，启动token为`1763083277`，5000进程为`1359928`。部署前`bea97de2`产物和既有配置备份保存在`.dev/ai4ss-dashboard-20261031.LOnafe/`，其中产物为`build-before`。5006的gunicorn主PID `498767`保持不变；原前端目录仅保留既有`.env.local`未提交修改。
+
+此前连体侧栏部署日志为`ai4ss-sidebar-{build,frontend}-20261031.log`，buildId为`LIPpNX1HNh9x1kwbXuA0_`，旧supervisor为`1254720`。更早产物保存在`.dev/ai4ss-sidebar-20261031.EhPDSt/build-before`，原集成分支`02998b8d`仍可恢复。
 
 此前管理首轮日志为`ai4ss-ui-management-{build,frontend,backend,typecheck,front-tests,back-tests}.log`，buildId为`wqx6BMMwFO3fm_JIOrnys`；视觉补改为`ai4ss-ui-management-build-02.log`、`ai4ss-ui-management-frontend-02.log`，旧搜索与滚动为`ai4ss-search-scroll-{build,frontend,backend,typecheck,front-tests,kernel-tests,back-tests}.log`，buildId为`NZrd8qwj4-Wh5_FK7hj2a`。该组合曾通过类型检查及105+33项选测，与最终185项有重叠，不相加。选择管理继续复用`ManagedSelector`；空间编辑携带revision、项目编辑/删除携带version，冲突保留草稿并要求显式载入新版本。删除当前项目回空间首页，删除当前空间选择剩余空间或展示空状态，迟到请求按身份和空间归属处理。
 
