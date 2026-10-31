@@ -1,12 +1,15 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 管理视觉、联网搜索及长对话独立滚动已部署验收；前端138项和后端18项增量选测通过，五份PR待审
+description: 前端PR1309、1310、1316已合入develop并部署5000；连体侧栏与研究管理组合185项选测通过，5006保持既有版本
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
+    author: human:tang-shaokun
+    title: 2026-10-31确认连体页签侧栏实施后，授权合并三个前端PR并重新部署5000；最终组合与运行版本见组件约定
   - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
     author: human:tang-shaokun
     title: 2026-10-30 确认按版本兼容旧客户端，要求原目录原.env部署普通DATGS，AI4SS/v2和真实SSE录制回放延期
@@ -106,7 +109,8 @@ sources:
 | 当前验收 | 补齐真实材料与成果旅程 | 真实模型已完成“任务G生成并交付文件→同项目新任务H通过工具读取成果”，读出未在H输入中提供的校验词“青桐842”、60/50/83.33%。附件上传和附件重发仍待Chrome文件访问权限，文件预览另见下一行 |
 | 明确后置 | F1/F2文件读取、预览、下载与交付增强 | 实际点击交付文件后预览返回`Not Found`：前端请求通用`/workspace/files/{file_id}/preview`，当前后端尚无此路由，F1 PR933包含该能力但未部署；不作为FE4文件名编码错误处理 |
 | 待补证据 | 真实失败运行的UI retry、完整SSE录制回放 | 当前会话配置没有局部故障触发入口；普通请求拒绝或工具失败不能证明真实failed后的retry。SSE独立录制回放仍按既有安排后置 |
-| 交付收尾 | 五份正式PR审查与合入 | FE4/E/D的PR1309/950、管理视觉的PR1310/952及搜索PR953保留独立来源；临时集成部署不等于远端develop已合入，正式合入仍由本人决定 |
+| 已合入并部署 | 连体页签、通高内容区与现有研究功能兼容 | 本人授权合并前端PR1309、1310、1316，5000已更新为正式develop；最终组合185项定向测试、专项类型检查、正式构建及四档宽度夹具UI通过，实际SHA与部署证据见[左侧栏实施记录](ai4ss-frontend-components.md#10月31日左侧栏设计迭代) |
+| 交付收尾 | 后端独立PR的后续合入 | 前端1309、1310、1316已按本人授权合入；后端950、952、953继续按各自PR跟进，本次未操作后端合入或重启5006 |
 | 后续产品开发 | 五类任务专属界面、撰写与知识素材等 | 目前五类研究沿用共享对话；独立撰写、知识素材和Dashboard真实研究线索仍需后续开发。三个跨对话只读工具的契约尚待确认，AI4SS产品当前不启用Skill或子智能体 |
 
 追加验收的问题、证据和修订结果统一见[UI问题记录](ai4ss-ui-issues.md#10月31日集成验收)。

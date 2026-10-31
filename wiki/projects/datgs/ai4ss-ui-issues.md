@@ -93,7 +93,7 @@ sources:
 
 ## 10月31日集成验收
 
-本轮首次部署的前端来源为[PR #1309](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309) `e1324f8f`，后端来源为[PR #950](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950) `bdb7c9dc`，临时集成提交分别为 `6a2bf4e5`、`1e4a616d`。I01至I03修订后的首批UI运行代码为 `9309f491`、`678f685c`。随后独立审查及真实续验又发现I05至I12，在原PR修订、重新部署后接续验证。两份PR当前来源与集成提交统一见[当前部署](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)，均未合入远端develop。
+本轮首次部署的前端来源为[PR #1309](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309) `e1324f8f`，后端来源为[PR #950](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950) `bdb7c9dc`，临时集成提交分别为 `6a2bf4e5`、`1e4a616d`。I01至I03修订后的首批UI运行代码为 `9309f491`、`678f685c`。随后独立审查及真实续验又发现I05至I12，在原PR修订、重新部署后接续验证。当时两份PR均未合入远端develop；前端1309随后与1310、1316按本人授权合入并部署5000，最新运行来源统一见[当前部署](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)。
 
 | 编号 | 操作与预期 | 实际结果及证据 | 状态 |
 | --- | --- | --- | --- |
@@ -279,7 +279,7 @@ Jarvis 当前建议在项目标题旁放带文字的“项目文件”入口，�
 
 ## 12. 空间项目管理与视觉统一验收（2026-10-31）
 
-前端PR1310与后端PR952分别交付后，主控将它们与既有PR1309、PR950普通merge到临时分支，重新构建并部署5000/5006。运行SHA、日志与环境核验统一见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，选测命令和数量见[开发Checklist](ai4ss-development-plan.md#空间项目管理与视觉统一的集中验证)。四份正式PR均未由本会话合入远端develop。
+前端PR1310与后端PR952分别交付后，主控将它们与既有PR1309、PR950普通merge到临时分支，重新构建并部署5000/5006；当时四份正式PR均未由该会话合入develop。前端1309、1310随后与连体侧栏1316按本人新授权合入并重新部署5000，5006保持原组合。最新运行SHA、日志与环境核验见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，本节选测命令和数量见[开发Checklist](ai4ss-development-plan.md#空间项目管理与视觉统一的集中验证)。
 
 Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲、乙两个项目。全部输入为合成验收内容，结束时经真实UI删除本轮空间和项目，既有“AI4SS集成验收1031”及其两个项目保留。
 
