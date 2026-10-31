@@ -12,6 +12,7 @@ import { installChromeWebviews } from '../browser-reuse/webview.tsx';
 import type { BrowserRenderer } from '../browser-reuse/webview.tsx';
 import type { ChromeElementComment } from '../browser-reuse/protocol.ts';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
+import { installMobileInput } from './mobile-input.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -36,6 +37,7 @@ interface RendererApplication {
 }
 
 performance.mark('workbench-entry');
+installMobileInput();
 // Sidebar row drags capture touch pointers before native scrolling can start.
 // Keep touch taps (click) and the rows' actual buttons, while leaving mouse and
 // keyboard drag behavior with the original renderer.

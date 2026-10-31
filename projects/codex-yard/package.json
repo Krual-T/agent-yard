@@ -28,6 +28,7 @@
     "test:visualizations": "node --use-env-proxy scripts/verify-visualizations.ts",
     "test:tabs:ui": "node --use-env-proxy scripts/verify-workspace-tabs.ts",
     "test:tablet:ui": "node --use-env-proxy scripts/verify-tablet-sidebar.ts",
+    "test:mobile-input:ui": "node --use-env-proxy scripts/verify-mobile-input.ts",
     "test:sidebar-copy-models:ui": "node --use-env-proxy scripts/verify-sidebar-copy-models.ts",
     "test:host-preferences:ui": "node --use-env-proxy scripts/verify-host-preferences.ts",
     "test:new-chat:ui": "node --use-env-proxy scripts/verify-new-chat.ts",

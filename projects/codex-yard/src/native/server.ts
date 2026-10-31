@@ -96,7 +96,10 @@ export async function createNativeWorkbench(options: Options = {}) {
     .replaceAll('./assets/', webRendererPrefix + '/assets/')
     .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
       .map(path => `<link rel="modulepreload" crossorigin href="${path}">`).join('') +
-      `<link rel="stylesheet" crossorigin href="${assets.applicationStyle}"></head>`)
+      // Bubble padding, radius and width are CSS-module variables. Load them
+      // before the first user message, including optimistic/new conversations.
+      [assets.applicationStyle, assets.userMessageStyle]
+        .map(path => `<link rel="stylesheet" crossorigin href="${path}">`).join('') + '</head>')
     .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"'));
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);

@@ -90,6 +90,8 @@ Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend
 
 `npm run test:new-chat:ui` checks that a project's first message opens its conversation and appears while backend creation is still pending. Set `AGENTS_NEW_CHAT_ENTRY=global` to exercise the sidebar's top New chat button, or also set `AGENTS_NEW_CHAT_KEY=Control+Enter` to verify the renderer's background-send shortcut stays on the new-chat page. It uses a synthetic backend by default and supports the same disposable CLI variables; the selected CLI fixture must have a completed assistant message containing exactly `Previous conversation response`.
 
+`npm run test:mobile-input:ui` checks touch entry without composer autofocus, tap-to-type, keyboard resize and scroll, draft preservation, message bubble spacing and wrapping, and desktop focus. It uses four phone/tablet viewport sizes with synthetic `VisualViewport` events in Chromium. It supports the same disposable CLI variables; the selected fixture must be named `Mobile chat`, with a completed reply `Mobile fixture response` and a user message starting with `长消息换行`. Physical Android Chrome and iPhone Safari keyboards still need device validation.
+
 | Directory | Purpose |
 | --- | --- |
 | `src/native/` | Browser bridge, HTTP/WebSocket host, files, terminals, preferences, visualizations |
