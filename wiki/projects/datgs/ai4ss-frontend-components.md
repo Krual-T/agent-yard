@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 示例清理PR1320、视觉PR1318及Conflict提示PR1319待合入；运行环境隔离仍待处理，5000/5006未更新
+description: 视觉PR1318已合入2ebb1641并部署5000；提示PR1319与示例清理PR1320待合入，运行环境隔离仍待处理
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -10,7 +10,9 @@ sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
     title: 移除空间项目示例与首页演示卡片，来源fa8e5b36；80项选测、类型检查和正式构建通过，未合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318
-    title: 工作区与问答视觉、Logo连续过渡和站点图标，来源1b7bdfd7；118项选测、类型检查、构建与浏览器验证通过，待确认合入及更新5000
+    title: 工作区与问答视觉、Logo连续过渡和站点图标，来源1b7bdfd7；118项选测、类型检查、构建与浏览器验证通过，按本人确认合入2ebb1641并部署5000
+  - resource: git://datgs-frontend/2ebb1641e0f9c4d598e2b0436756763c0423e60b
+    title: 2026-10-31普通merge合入PR1318，云效确认MERGED；21:49完成正式构建并更新5000，18个静态资源与代理验证通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317
     title: Dashboard恢复与透明边界拖宽，来源ee4037c5；72项选测与浏览器验证通过，按本人确认合入15ae5114并于17:30部署5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1316
@@ -85,9 +87,9 @@ sources:
 
 ## 10月31日晚间移除临时示例（PR1320待合入）
 
-本人要求去掉项目示例并一并清理其他示例，更新此前为验收侧栏和预览而加入mock内容的安排。正式AI4SS入口已在独立PR1320中移除空间／项目各3份内存文档及首页6张演示卡片，文档与项目继续读取真实接口；研究线索尚无真实业务接入，显示“暂未开放”。80项定向回归、类型检查及正式构建通过，本轮没有可用浏览器连接，未做视觉复验。实施与验证依据统一见[示例清理记录](ai4ss-ui-issues.md#18-清理临时示例文档与首页演示数据2026-10-31)。PR1318、1319、1320均待合入，5000/5006本轮未更新。
+本人要求去掉项目示例并一并清理其他示例，更新此前为验收侧栏和预览而加入mock内容的安排。正式AI4SS入口已在独立PR1320中移除空间／项目各3份内存文档及首页6张演示卡片，文档与项目继续读取真实接口；研究线索尚无真实业务接入，显示“暂未开放”。80项定向回归、类型检查及正式构建通过，本轮没有可用浏览器连接，未做视觉复验。实施与验证依据统一见[示例清理记录](ai4ss-ui-issues.md#18-清理临时示例文档与首页演示数据2026-10-31)。PR1319、1320仍待合入；本人随后确认的PR1318已合入并更新5000，示例清理尚未部署。
 
-## 10月31日晚间视觉与问答补充（PR1318待合入）
+## 10月31日晚间视觉与问答补充（PR1318已部署）
 
 本人在PR1317部署后继续明确以下方向，细分割线要求以本轮最新反馈为准：
 
@@ -97,13 +99,13 @@ sources:
 - AI4SS等待用户回答时，问题卡片隐藏暂停按钮，右侧对应对话增加“待回答”小标签。卡片使用输入框的半透明白底、细边框及软阴影；提交按钮红底白字，禁用时中性灰，选中标记使用品牌红。
 - 网页来源显示站点favicon，覆盖摘要图标组与展开来源列表，避免全部显示相同地球图标。
 
-本轮在开发机独立工作树`worktrees/datgs-frontend/ai4ss-workspace-surfaces`实施，分支`user/tangshaokun/ai4ss-workspace-surfaces`，基线`origin/develop@15ae5114`。两笔提交`c16e7d36`、`1b7bdfd7e0e10d4ab8f08543ea71d3ef40fdf144`已推送并交付[PR1318](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318)，待本人确认合入及更新5000。Logo改为同一Motion节点连续动画；待回答标签复用现有线程运行状态回调，忽略已切走线程和旧身份的回调，提交恢复运行后清除标签。默认DATGS等待状态的暂停入口保留。
+本轮在开发机独立工作树`worktrees/datgs-frontend/ai4ss-workspace-surfaces`实施，分支`user/tangshaokun/ai4ss-workspace-surfaces`，基线`origin/develop@15ae5114`。两笔提交`c16e7d36`、`1b7bdfd7e0e10d4ab8f08543ea71d3ef40fdf144`已推送并交付[PR1318](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318)，随后按本人“合并并更新5000”的确认完成交付。Logo改为同一Motion节点连续动画；待回答标签复用现有线程运行状态回调，忽略已切走线程和旧身份的回调，提交恢复运行后清除标签。默认DATGS等待状态的暂停入口保留。
 
 favicon问题已核实为前端调用的后端图标路由在当前5006不存在。现改为浏览器直接加载来源站点的`/favicon.ico`，限定HTTP/S、使用`no-referrer`并按站点去重；图标缺失或加载失败时回退为地球。Python与GitHub图标在浏览器实际加载，图片错误后的回退通过；仅在自定义路径提供图标的站点仍会使用回退图标。
 
 118项不同的定向测试通过：应用与空间组件35、项目工作区29、真实Reader组合9、共享问答／图标／滚动／通知45。专项类型检查8.91秒，正式AI4SS构建112.34秒，主题buildId为`TcFuRrduSKGovx0_wxp4l`。模拟业务接口的浏览器夹具覆盖1600／1024／820／760／320px的工作区配色、Logo往返、对齐细线、拖动与键盘、草稿保留；问题卡片覆盖提交、其他意见、运行后标签清除及窄屏内部滚动。逐帧切换无闪回、空白帧或反向位移，无pageerror。构建保留既有policy-simulation的Arco图标导入警告，真实登录后端全旅程未扩展。
 
-截图：[工作区与阅读区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/workspace-surfaces-preview.png)、[通透问题卡与红色提交按钮](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/interaction-question-ready.png)。截至交付，5000仍运行已部署的`develop@15ae5114`，5006保持原版本；测试服务与隧道收尾后停止，PR工作树保留供审阅修订。
+截图：[工作区与阅读区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/workspace-surfaces-preview.png)、[通透问题卡与红色提交按钮](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/interaction-question-ready.png)。测试服务与隧道已收尾。云效合并接口返回405后，在隔离工作树执行普通merge并推送develop，云效确认PR为`MERGED`；合并结果与已验证来源无文件差异。实施与合入工作树在确认无进程或容器占用后已回收，分支及提交保留。最新运行版本、构建与健康检查见[当前部署](#空间项目管理与视觉统一当前)，5006保持原版本。
 
 ## 10月31日左侧栏设计迭代
 
@@ -137,19 +139,21 @@ favicon问题已核实为前端调用的后端图标路由在当前5006不存在
 
 ### 空间项目管理与视觉统一（当前）
 
-10月31日晚间只读核对确认，后端PR950、952、953已由其他会话合入`develop@6d8479b5`；5006仍运行下表的`f6326c45`，本会话没有合并或重启后端。研究发起中文占用提示交付前端PR1319，当前与视觉PR1318均待合入；随后运行失败已定位为5006与另一台6007共用PG、Redis锁域分离，见[故障记录与环境修正建议](ai4ss-ui-issues.md#17-研究发起显示conflict随后运行失败2026-10-31)。
+10月31日晚间只读核对确认，后端PR950、952、953已由其他会话合入`develop@6d8479b5`；5006仍运行下表的`f6326c45`，本会话没有合并或重启后端。视觉PR1318已按本人确认合入并部署5000；研究发起中文占用提示PR1319、示例清理PR1320仍待合入。运行失败已定位为5006与另一台6007共用PG、Redis锁域分离，见[故障记录与环境修正建议](ai4ss-ui-issues.md#17-研究发起显示conflict随后运行失败2026-10-31)。
 
 本人在反馈集中记录后明确授权“开始改”，并补充项目图标、左侧导航、上传区、输入用量视觉、联网搜索及长对话高度问题。前后端各自在独立工作树提交PR，子智能体未运行测试、类型检查、构建、迁移或部署。主控此前在开发机原目录普通merge至两个仓库同名临时分支`user/tangshaokun/ai4ss-ui-management-integration-20261031`，保留FE4与E/D修订；旧前端组合为`02998b8d`。本次侧栏会话按本人新授权合入前端1309、1310、1316并更新5000；后端950、952、953保留独立PR，5006继续运行原组合。
 
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
-| 前端5000 | 已合入PR1309、1310、1316及修复PR1317，原目录`develop@15ae5114885699f8fe5c81cbc80084286b7aab02` | 17:30部署。正式AI4SS构建193.87秒通过，页面与产物buildId同为`IQm9R-rHsAw8noQ7zxXQU`；`/ai4ss`、18个静态资源和`/api/internal/deployment`均200，公网入口200。本次修复72项选测与五档宽度夹具UI通过，前三份PR组合此前185项通过，范围不相加 |
+| 前端5000 | 已合入PR1309、1310、1316、1317及视觉PR1318，原目录`develop@2ebb1641e0f9c4d598e2b0436756763c0423e60b` | 21:49部署。正式AI4SS构建192.51秒通过，页面与产物buildId同为`DgUtX6cPXnD-jG9n2uWV_`；18个静态资源均200且逐文件内容与产物一致，`/ai4ss`、`/api/internal/deployment`、`/api/openapi.json`及公网入口均200。来源118项不同选测、类型检查与五档宽度夹具UI此前通过；本次部署未重复浏览器旅程 |
 | 后端5006 | 原PR950 `d7937cff`、PR952 `5721aca6955f3a5dcc5fd875a6d1301bc029eb00`保留，新增普通merge PR953 `16725bb5f87448b53481645c04028363e57b3bae`，HEAD `f6326c4561b21e0377e162a47bd40f0379d91ec9` | 原脚本以`--api-only`重启，OpenAPI200；既有冻结任务开关、新任务搜索及授权上限UI通过，随后六函数18项PG/Redis选测通过57.20秒。此前项目DELETE的六函数10项对应`d8d2c636`，未因搜索改动重复运行 |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
 
 重启前核对同项目活跃任务、进程与锁，并检查Redis实时run owner及项目协调租约均为0；未将历史数据库`active_run_id`当作在线活动证据。停止前端后，在既有frontend锁下执行`NEXT_PUBLIC_CUSTOM=ai4ss DATGS_DIST_DIR=.next-customers/ai4ss NEXT_PUBLIC_SERVER_URL=/api BACKEND_PROXY_TARGET=http://localhost:5006 yarn build:custom`；随后用`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。前端`.env.local`与后端`.env`逐文件cmp保持原样，没有使用会覆盖配置的`yarn build`。
 
-当前修复部署日志为`/home/tsk/projects/datgs/.dev/ai4ss-dashboard-build-20261031.log`和`ai4ss-dashboard-frontend-20261031.log`；原脚本supervisor为`1359879`，启动token为`1763083277`，5000进程为`1359928`。部署前`bea97de2`产物和既有配置备份保存在`.dev/ai4ss-dashboard-20261031.LOnafe/`，其中产物为`build-before`。5006的gunicorn主PID `498767`保持不变；原前端目录仅保留既有`.env.local`未提交修改。
+本次PR1318部署沿用`.dev/ai4ss-integration.lock`和`frontend.lock`，停止前复查部署检查返回true、同实例进程与原supervisor启动token。日志为`/home/tsk/projects/datgs/.dev/ai4ss-pr1318-20261031.sfC2vl/{build,start}.log`；原脚本supervisor为`2009549`，启动token为`1764644187`，5000进程为`2009594`。前版`15ae5114`构建保存在该目录的`build-before/`，四份前端环境文件在`config/`，构建后逐文件cmp保持原样。5006的gunicorn主PID `498767`及四个worker保持不变；原前端目录仅保留既有`.env.local`未提交修改。
+
+此前PR1317部署日志为`/home/tsk/projects/datgs/.dev/ai4ss-dashboard-build-20261031.log`和`ai4ss-dashboard-frontend-20261031.log`，buildId为`IQm9R-rHsAw8noQ7zxXQU`，旧supervisor为`1359879`。更早`bea97de2`产物和配置备份保存在`.dev/ai4ss-dashboard-20261031.LOnafe/`。
 
 此前连体侧栏部署日志为`ai4ss-sidebar-{build,frontend}-20261031.log`，buildId为`LIPpNX1HNh9x1kwbXuA0_`，旧supervisor为`1254720`。更早产物保存在`.dev/ai4ss-sidebar-20261031.EhPDSt/build-before`，原集成分支`02998b8d`仍可恢复。
 
