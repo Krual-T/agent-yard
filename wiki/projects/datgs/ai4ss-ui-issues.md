@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: FE4与E/D续验修复I05至I12；真实UI通过成果跨任务读取、计时暂停重发及同页跨重启事件恢复，附件权限与F1预览缺口保留
+description: 新增我的空间双向箭头入口、两个选择弹窗布局及编辑删除待办，仅记录待统一修改；保留FE4与E/D实际验收及未覆盖项
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,7 +9,10 @@ generated:
 sources:
   - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
     author: human:tang-shaokun
-    title: 2026-10-31要求前后端并行开发、PR后临时集成部署5000/5006，先UI端到端后按模块测试
+    title: 2026-10-31要求前后端并行开发与集中验收；随后要求仅记录空间和项目管理、弹窗及图标反馈，最后统一修改
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-f5daa1ba-09c7-4772-ac78-05523410382e.png?versionId=15355627-b6a4-46a4-b80b-d8ff86b20ee9
+    author: human:tang-shaokun
+    title: 2026-10-31双向箭头图标参考，要求我的空间入口采用切换项目的按钮样式
   - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
     author: human:tang-shaokun
     title: 2026-10-30 不希望项目文件侧栏放在当前位置，要求重新设计操作逻辑并可视化
@@ -216,6 +219,17 @@ Jarvis 当前建议在项目标题旁放带文字的“项目文件”入口，�
 
 本轮交互示例使用合成项目文件，演示列表、并排阅读、直接引用、预览关闭后的状态保留及入口位置对比；没有接入真实项目接口，也未修改或部署前端。会话可视化源文件位于 `/home/Shaokun.Tang/.codex/visualizations/2026/10/30/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc/project-file-navigation.html`。
 
+## 9. 空间与项目选择、管理入口（仅记录，待统一修改）
+
+2026-10-31，本人指出空间、项目的编辑与删除尚未接入前端，并明确当前“我的空间”和“切换项目”两个弹窗的列表形式都不合适。随后提供截图11，要求将“我的空间”入口换成“切换项目”使用的双向箭头图标按钮。
+
+- **空间与项目管理**：补齐两类对象的编辑、删除入口及业务接线。
+- **两个选择弹窗**：“我的空间”和“切换项目”的列表形式都需重新考虑。替代布局尚未确定，未确认采用卡片、平铺或其他方案。
+- **空间切换入口**：“我的空间”采用截图11的双向箭头图标按钮；该入口仍用于切换空间。
+- **实施时机**：本人明确要求“你先记录下来，不用改，最后统一一起改”。以上新增反馈先集中记录，本轮未修改前后端代码、构建或部署，也未运行测试。
+
+同日只读核查：前端来源`e04b0ec7`的`SpaceSelector.tsx`、`ProjectSelector.tsx`和`research.ts`没有更新、删除接线；后端集成`8ce94fb2`已提供空间编辑及删除、项目编辑及归档接口，尚无独立项目删除接口。空间更新需携带`revision`，项目更新及归档需携带`version`，当前前端类型尚未保留这两个字段。后续统一实施时需补齐这些契约，并明确项目删除的行为。现有空间删除会连带归档所属项目并标记所属会话删除，确认界面需准确说明影响范围。
+
 ## 截图依据
 
 ### 截图1：完整页面及红框标注
@@ -277,5 +291,11 @@ Jarvis 当前建议在项目标题旁放带文字的“项目文件”入口，�
 ![本人截图10：任务项数旁现有的右侧展开箭头](/home/Shaokun.Tang/.codex/attachments/58214e11-68f6-4033-876d-70c7e766d45b/codex-clipboard-13345afe-efd5-4642-b1ea-ed101f8e7560.png)
 
 [原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-30/codex-clipboard-13345afe-efd5-4642-b1ea-ed101f8e7560.png?versionId=e6faefd7-bb5b-42d1-b44e-09cf1330d597)。
+
+### 截图11：空间切换入口的双向箭头图标参考
+
+![本人截图11：现有切换项目的双向箭头图标，要求我的空间入口采用同样的图标按钮](/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/uploads/pick-mUjNWq/clipboard-f5daa1ba-09c7-4772-ac78-05523410382e.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-f5daa1ba-09c7-4772-ac78-05523410382e.png?versionId=15355627-b6a4-46a4-b80b-d8ff86b20ee9)。跨设备回查以该归档版本为准。
 
 相关约定见[AI4SS前端页面与组件约定](ai4ss-frontend-components.md)。
