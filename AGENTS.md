@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 归档修复已通过真实CLI验证，待更新8765；本人确认使用Ctrl+Enter，该快捷键后台发送并停留原页，Enter可立即切入会话
-- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1319/1320已部署5000；文件预览PR933完成59项验证待合入部署，数据环境隔离待处理
+- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — Motion与问题生成修复PR1321待审；文件预览PR933待修两项兼容回归，数据环境隔离待处理
+- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 开发机已回收10个后端旧工作树，新增nanwang-develop跟踪7f984e34；PR958主笔Pro已部署4536
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 提示PR1319与示例清理PR1320已部署5000@569d6905；页面、18个资源及代理验证通过，运行环境隔离仍待处理
-- [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 已明确各类任务采用专属交互；待讨论建议为项目组织任务工作台，共用资料、成果和研究状态
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
