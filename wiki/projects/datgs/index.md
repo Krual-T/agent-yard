@@ -8,7 +8,7 @@
 ## 文档
 
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 管理视觉、联网搜索及长对话独立滚动已部署验收；前端138项和后端18项增量选测通过，五份PR待审
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000/5006已部署管理视觉、联网搜索及独立滚动；真实UI和前端138项、后端18项增量选测通过，五份PR待审
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 连体页签侧栏PR1316待审，69项选测及正式构建通过；5000/5006仍运行既有管理、搜索与独立滚动组合
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
