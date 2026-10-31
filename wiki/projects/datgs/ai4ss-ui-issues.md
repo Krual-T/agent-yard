@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1319/1320已部署5000；文件预览PR933待修两项兼容回归，数据环境隔离待处理
+description: Motion与问题生成修复PR1321待审；文件预览PR933待修两项兼容回归，数据环境隔离待处理
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,6 +9,13 @@ generated:
 sources:
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     title: 2026-11-01审查PR933旧客户端兼容性；三类旧文档PDF导出由200变422，macOS原件传输使用Linux专属路径
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321
+    title: 2026-11-01零点交付Motion工作区同步与问题生成提示修复，来源cbd78cbb；81项回归、类型检查和199.35秒正式构建通过，尚未合入部署
+  - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
+    author: human:tang-shaokun
+    title: 2026-10-31反馈Dashboard进入项目卡顿、返回闪动与生成问题时缺少思考提示，要求排查并统一使用Motion
+  - resource: git://datgs-frontend/cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe
+    title: Motion统一工作区和内容面板布局、Logo平移缩放，补齐持续思考与问题工具运行提示；81项定向回归及类型检查通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
     title: 文件预览修复候选18a66fe8，普通merge同步develop@6d8479b5；中文Markdown、项目权限及转换等59项通过，未合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
@@ -406,6 +413,18 @@ PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确
 本轮在临时合成Sandbox中，以目标分支的`WorkspaceService`实现与候选公开服务方法对照，使用真实Pandoc/XeLaTeX：Markdown、TXT、JSON、PNG、PDF五类默认读取除Markdown MIME外响应字段值一致；普通Markdown两版PDF均200且包含正文；CSS `url()`、stylesheet、`srcset`三个样例目标均200并包含正文、候选均422。对照使用候选工作树的共享依赖，没有启动HTTP或浏览器，也没有验证真实旧客户端全旅程。复现脚本留在本机会话临时目录`/tmp/datgs-pr933-review.Y8zIXJ/review_legacy.py`，不作为长期运行入口。既有59项未重复运行；本轮结果按上述对照分别记录。
 
 旧Workspace的DOCX/PDF导出和演示文稿预览新增`bwrap`及用户命名空间要求；开发、测试、生产宿主均能定位`bwrap`，本轮真实转换只在开发机运行。`publish_artifact`未取得URL时改为失败并跳过旧registry，有效OSS发布合同保留。当前审查未修改后端或前端源码、合入PR、发布评审评论或启停服务。
+
+## 20. Dashboard切换错位与问题生成状态空档（2026-10-31反馈，11月1日交付）
+
+本人反馈从Dashboard进入项目时动画卡顿、返回首页闪动，提出排查CSS与Motion是否冲突并统一使用Motion；同时反馈生成问题时缺少“正在思考”，页面像卡住。
+
+核对5000对应的`develop@569d6905`及真实页面计算样式，画布和面板CSS过渡时长为0秒。左侧工作区是普通`aside`，CSS立即在280px与416px间切换；右侧画布通过Motion布局动画逐步移动，造成两边边界不同步。既有浏览器夹具逐帧采样中，进入项目时最大重叠134.49px，返回首页时最大空隙136px。修复后外侧工作区、内容面板和右侧画布统一使用Motion布局投影，内容子节点使用位置投影，Logo用平移与缩放代替逐帧变更字号、宽度与定位；拖动时关闭左侧布局缓动。修改后桌面往返采样的边界误差均低于0.001px。
+
+生成问题有两处可复现的提示空档：正文仍标记为`is_streaming`时，“正在思考”会被隐藏，而模型可能正在继续生成工具参数；`ask_user_question`处于`running`时又被计入活动工具，但专用视图没有运行提示，输入未齐时可返回空内容。修复使运行中的线程持续保留思考提示，问题工具运行时显示“正在整理问题”，完成生成后交给既有等待回答卡片。
+
+实施位置为`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-motion-thinking`，分支`user/tangshaokun/ai4ss-motion-thinking`，来源`cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe`。81个不同的定向回归通过：应用组合28项、工作区视图与控制器25项、会话滚动／问答／进度28项；其中新增7项进度测试，3项在基线失败、修改后通过。AI4SS专项类型检查通过，正式`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建199.35秒通过，保留既有policy-simulation的Arco图标导出警告。11月1日00:00交付[PR1321](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321)，目标`develop@569d6905`，状态`UNDER_REVIEW`、ahead1／behind0，尚未合入部署。
+
+桌面浏览器使用模拟业务接口验证边界同步，未据此给出帧率结论。浏览器随后连接持续超时，窄屏视觉复验与真实后端生成问题的完整旅程未完成。浏览器夹具保留`measure-motion`和`progress`参数，方便后续复验。临时Vite服务与SSH隧道已停止，任务工作树保留供继续验收和修订。5000与5006未在本轮更新。
 
 ## 截图依据
 
