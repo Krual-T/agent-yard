@@ -48,7 +48,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1322整页Motion过渡与导航修复已合入develop@e85c6a67并部署5000，页面、18个静态资源与API代理验证通过；PR933兼容及环境隔离待处理
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000已部署develop@e85c6a67，包含PR1322整页Motion过渡与导航修复；页面、18个静态资源与API代理验证通过，运行环境隔离仍待处理
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 触屏输入与气泡修复已部署8765@c1df179a；正式HTTPS布局验证通过，Android Chrome与iPhone Safari待真机验收
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单
 - [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 开发机已回收10个后端旧工作树，新增nanwang-develop跟踪7f984e34；PR958主笔Pro已部署4536
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
