@@ -1,12 +1,12 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 主笔V4 Pro的PR958已合入7f984e34；镜像与回滚配置就绪，等待4536在途研究结束再切换
+description: PR958主笔V4 Pro已部署4536；按授权中断在途任务，e6059cf1正在按原请求复跑
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T13:51:00+08:00
+  at: 2026-10-31T17:22:00+08:00
 sources:
   - id: typhoon-de0-complete-trace
     resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-de0c33cf
@@ -54,7 +54,7 @@ sources:
 
 # DATGS 南网独立开发环境
 
-当前进度：主笔V4 Pro的PR958已合入7f984e34，36个相关场景通过，实际Pro服务调用成功。基于4536当前815080fd构建的新镜像已核验，回滚配置已保全，等待在途研究任务结束后切换，随后按原用户请求完整复跑。Prompt不改，正式Pro使用既有配置。此前309c报告及内容比较已飞书交付；隔离实验按本人纠正未运行即停止。完整结论、控制变量差异、运行与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+当前进度：主笔V4 Pro的PR958已合入7f984e34，并于17:18部署4536。本人本轮改为授权直接中断，在途9条研究通过原生接口取消后切换，API、五个工作进程与运行文件核对通过。新会话e6059cf1已沿用原请求及确认条件启动，Prompt保持原样。此前309c报告及内容比较已飞书交付；隔离实验按本人纠正未运行即停止。完整结论、配置差异、运行与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
 
 ## 2026-10-31 按专业研究职责重构 Prompt 的讨论
 
