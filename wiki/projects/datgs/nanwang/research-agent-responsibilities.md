@@ -6,7 +6,7 @@ tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T17:22:00+08:00
+  at: 2026-10-31T17:38:00+08:00
 sources:
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-pr958-deployment
     author: agent:jarvis
@@ -39,6 +39,8 @@ sources:
 17:12，汤少坤明确要求“直接中断吧 然后部署并测试就可以了”，替代本次发布的等待安排。17:15，通过原生取消接口停止当时仍运行的9条根研究，均返回202；随后全实例研究回合、五个工作进程和队列空闲检查通过。保留已有会话记录、研究材料和沙箱文件。
 
 17:18，4536的API与Celery已切换为`nanwang/backend:arm64-writer-v4-pro-20261031-7f984e34`。API健康入口、五个工作进程、环境/挂载/资源保留检查通过；两个容器的manager文件均与合并源码逐字节一致，其他12个服务保持原容器。随后按原请求创建正式复跑会话[`e6059cf1-ff6e-4327-b438-685d581df02b`](http://39.107.193.134:4536/nwdec/chat/policy_research?id=e6059cf1-ff6e-4327-b438-685d581df02b)，回合`f8b911cf-d98d-4a44-8aa0-62a9e1ac6206`，消息`7833765b-4fb0-4d75-b912-a61237e2b7d7`。本轮澄清改问用途、研究范围和组织逻辑；通过三项“其他”填回de0原用途、案例范围及四项分析重点，原生resume已接受。保留当前题面及选项，不添加新的文风或组织结构要求。答案在`/tmp/nanwang-request-replay.srzsIq/answers-e6059cf1.json`，测试机发布目录`.local/`保留同名文件。接下来追踪实际模型和最终成稿，按既有口径比较原1稿与Flash稿并交付DOCX。
+
+17:23初始核验通过：新旧请求逐字、完整config、owner、assistant/domain/附件一致；三项澄清实际落库与提交文件相同，description分别逐字保留原选项标签与说明。三路调研于17:32全部完成，综合于17:36:29完成。17:36:40主笔子线程`ed44a494-4407-58fe-bde6-47a5efa4f004`启动，真实主体HTTP请求确认为`deepseek-v4-pro`、max_completion_tokens=65536、stream=true、thinking disabled；主控和调研实际仍为deepseek-flash/32768。运行凭据在`/tmp/nanwang-observe-e6059cf1.1fR68i/`，包含完整委派、完成方向稿、综合稿和去除HTTP/鉴权信息的首主笔请求。主控仍预写中心论点、排序及三类缺证说明要求，已保留来源，待最终稿评价实际取舍；运行期间不反馈分析意见或修改Prompt。
 
 16:22，[PR #958](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/958)已合入`nanwang/develop`，来源`6dcee2b8338603465b51e38e4048c38dcb4fe022`，合并`7f984e3464c2de544706f8aaba93c09db3d2bc08`，基线`815080fd915be95a2587af974e5089c9dda0bea2`。3文件119行新增、7行删除，运行代码仅manager的主笔路由6行新增；36个相关场景具备通过结果，独立审阅、Ruff、格式和差异检查通过。既有调查测试同步修正已存在的共用附录及get_search_results预期。16:16实际调用测试机既有Pro服务成功，返回模型为deepseek-v4-pro，仅8输入/2输出token的可用性探测，没有修改研究会话。
 
