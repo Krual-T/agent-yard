@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "2026-10-30 已迁入 LifeKernel/projects/codex-yard；8765已部署cf69495a，SSH新增与聊天固定修复上线，正式HTTPS及两台SSH验证通过"
+description: "已在LifeKernel维护；10月31日确认关闭主机连接开关会隐藏已有远程项目，开启后datgs及历史会话恢复显示"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: yard-remote-project-visibility-20261031
+    resource: conversation://codex/01a19292-39d9-7ed2-b242-72a3ed32e3ce
+    author: agent:jarvis
   - id: owner-maintain-yard-in-lifekernel-20261030
     resource: conversation://codex/01a18bb1-ddd6-7cd0-aecc-8bc23768e68c
     author: human:tang-shaokun
@@ -146,6 +149,12 @@ sources:
 # Codex Yard（原 AgentWorkbench）
 
 当前主线是保留 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照，随后要求将 Codex Yard 迁回 LifeKernel 直接维护。开发入口为 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard`，遵循 LifeKernel 开发协作规则及该模块 `AGENTS.md`，最终分支为 LifeKernel 本地 `main`。项目曾于2026-10-27独立发布为 [Codex Yard](https://github.com/Krual-T/codex-yard)，独立仓库保留发布历史。`projects/agents-workbench/` 保留拆分前源码、内部验收记录与当前实例的固定数据目录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 远程项目隐藏与重复添加提示（2026-10-31）
+
+本人反馈侧栏看不到 `fayu-dev-tsk` 的 `datgs`，再次添加时提示该远程项目已经存在。只读核对确认：Yard 已保存 `/home/tsk/projects/datgs` 的项目登记，SSH 可访问且目录存在；当时该主机的连接开关为关闭（`autoConnect=false`）。固定 UI 会依据这个开关筛选可见远程项目，主机的实时 `Connected` 状态与该开关分别显示。
+
+排查期间开关转为开启。独立浏览器页面随后确认侧栏恢复 `datgs`、`darpa_fullstack` 和 `datgs-backend`，并显示历史会话。遇到“已有项目但侧栏不可见”时，先检查 Settings → Connections 中对应主机的连接开关；开启后取消重复创建表单，回到 Home 使用原项目。本轮通过现有配置恢复显示，未变更产品源码或部署。
 
 ## 迁回 LifeKernel 维护（2026-10-30，当前）
 

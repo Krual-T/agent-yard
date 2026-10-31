@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 已在LifeKernel维护；10月31日确认关闭主机连接开关会隐藏已有远程项目，开启后datgs及历史会话恢复显示
 - [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — 文件预览PR933完成59项验证待合入部署；视觉PR1318已部署，PR1319/1320已合入待部署，数据环境隔离待处理
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 提示PR1319与示例清理PR1320已合入待部署；5000仍运行视觉版2ebb1641，运行环境隔离仍待处理
 - [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 已明确各类任务采用专属交互；待讨论建议为项目组织任务工作台，共用资料、成果和研究状态
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — Conflict提示PR1319与示例清理PR1320已合入待部署；5000仍为2ebb1641，5006与6007数据环境仍需隔离
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
