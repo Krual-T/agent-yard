@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 文件预览PR933完成59项验证待合入部署；视觉PR1318已部署，PR1319/1320和数据环境隔离待处理
+description: 文件预览PR933完成59项验证待合入部署；视觉PR1318已部署，PR1319/1320已合入待部署，数据环境隔离待处理
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -10,9 +10,9 @@ sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
     title: 文件预览修复候选18a66fe8，普通merge同步develop@6d8479b5；中文Markdown、项目权限及转换等59项通过，未合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
-    title: 删除空间项目各3份内存示例及首页6张演示卡片，来源fa8e5b36，80项选测、类型检查和正式构建通过，未合入部署
+    title: 删除空间项目各3份内存示例及首页6张演示卡片，最终08a146e3合入569d6905；99项组合选测、类型检查与正式构建通过，待部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319
-    title: 研究发起409复用中文原因提示，来源3739fa10；真实组件和HTTP错误解析组合回归及相关选测60项通过，待合入
+    title: 研究发起409复用中文原因提示，最终4245e060合入28935eba；同步视觉版后18项选测与类型检查通过，待部署
   - resource: command://ssh/datgs-backend-test/2026-10-31T17:57:29+08:00
     title: 6007日志同线程扫描与5006的PublicationFenceLost时间对应；共用datgs_test/public，Redis缓存库分别33与42
   - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
@@ -364,7 +364,9 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 
 开发机从`origin/develop@6d8479b5`创建独立后端诊断工作树，真实隔离PostgreSQL／Redis实验5项通过，22.34秒：单锁域首条消息采用及3个并发快照正常；双Redis命名空间共用PG时精确复现围栏拒绝，消息仍queued、原run owner仍有效；失效／被替换owner两项仍拒绝迟到写入。双域用例验证事故机制，未把预期拒绝当作修复。主控已实读诊断脚本及结果；README、脚本、结果日志逐文件cmp后保存在`fayu-dev-tsk:/home/tsk/projects/datgs/.dev/ai4ss-fence-diagnosis-20261031.73Yo8Z/`，诊断工作树已回收，原基线分支保留，无后端产品代码改动、提交或PR。
 
-建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。当前围栏保护保持，未为此改写后端锁架构，未修改另一台测试服务或业务数据。环境修正与后续服务更新须按共享服务规则协调。PR1319仍待合入；PR1318随后已部署5000，当前版本见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。5006继续运行`f6326c45`，本轮未重启。
+本人随后要求合并PR1319、1320。PR1319在原任务树普通merge同步`develop@2ebb1641`，最终来源`4245e0606ab9ce001863120b99d300e7ba4c6964`；研究发起组合与错误映射18项选测、类型检查10.18秒通过，以普通merge合入`28935eba0c6ccdad96224908a1a7e059e00b6eb0`，云效确认`MERGED`。5000尚未部署该修改。
+
+建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。当前围栏保护保持，未为此改写后端锁架构，未修改另一台测试服务或业务数据。环境修正与后续服务更新须按共享服务规则协调。PR1318已部署5000，当前版本见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。5006继续运行`f6326c45`，本轮未重启。
 
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 
@@ -374,7 +376,9 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 
 80个不同回归场景通过：AI4SS应用27项、页面组件4项、知识库9项、空间原件阅读2项，项目目录状态和交互29项，真实Reader9项。原来依赖示例的场景已改为知识库文档及真实Reader，覆盖分页、跨空间清理、目录失败重试、真实文件切换、无对话及空目录。初次空间原件场景失败于jsdom的Blob缺少text方法，改用支持该接口的测试Blob后两项通过，产品阅读代码未为此改动。最后专项类型检查10.42秒通过；正式`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建202.58秒通过，日志位于开发机`.dev/ai4ss-remove-examples-{tests,reader,workspace,real-reader,typecheck,build}.log`。本轮浏览器没有可用连接，未做视觉复验，自动测试使用接口夹具。
 
-交付时PR状态为`UNDER_REVIEW`，ahead1/behind0。PR1320与提示PR1319仍待合入，工作树保留用于PR修订。本人随后确认的视觉PR1318已合入并更新5000；本次部署不包含示例清理，5006保持原版本。
+本人随后要求合并两份PR。PR1320在原任务树普通merge同步已含视觉PR1318和中文提示PR1319的`develop@28935eba`，最终来源`08a146e33906afedd8636533399d8ba537f14dc3`；自动合并的应用、文件目录和样式差异经实读，无新增兼容修补。最终99项不同选测通过：应用／组件／知识库／真实空间阅读及研究发起61项、项目工作区29项、真实Reader9项；类型检查10.31秒、正式AI4SS构建136.83秒通过。日志位于开发机`.dev/ai4ss-pr1320-merge-{tests,workspace,reader,typecheck,build}.log`，未新增浏览器复验。
+
+PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确认`MERGED`，合并结果与已测最终来源无文件差异。两个原任务树与合入工作树在核对无未提交内容、进程或容器占用后已回收，分支及提交保留。5000原目录仍为`2ebb1641`，supervisor保持`2009549`，页面200；两份PR本轮只合入，尚未部署。
 
 ## 19. 打开成果文件显示Not Found（2026-10-31）
 
