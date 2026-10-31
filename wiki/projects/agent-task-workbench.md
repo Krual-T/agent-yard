@@ -1,11 +1,17 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "触屏输入与气泡修复已部署8765@c1df179a；正式HTTPS布局验证通过，Android Chrome与iPhone Safari待真机验收"
+description: "本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-yard-compact-and-interface-audit-20261101
+    resource: conversation://codex/01a192de-df5f-75d0-a328-d3117c3f58ff
+    author: human:tang-shaokun
+  - id: yard-native-controls-validation-20261101
+    resource: conversation://codex/01a192de-df5f-75d0-a328-d3117c3f58ff
+    author: agent:jarvis
   - id: owner-yard-mobile-input-and-bubble-20261101
     resource: conversation://codex/01a192de-df5f-75d0-a328-d3117c3f58ff
     author: human:tang-shaokun
@@ -165,11 +171,23 @@ sources:
 
 隔离浏览器复现触屏首页和已有对话的自动聚焦。固定 UI 的外层布局内联使用 `100svh`，输入适配在自有 `mobile-input.ts` 中阻止触屏进入页面时的编辑器自动聚焦，并保留直接点击、Tab 和编辑区内控件的聚焦；同时按 `VisualViewport.height` 和 `offsetTop` 调整页面与外层布局，使输入区和发送按钮跟随可视区域，缩放时保留浏览器的放大与平移。气泡原样式由延迟加载的 CSS 模块提供，普通加载用例的留白正常；此次将该样式提前放入初始 HTML，确保首条及新对话消息的留白、圆角和宽度及时生效。上游资源保持原样。
 
-代码提交 `553e4449` 已合入 LifeKernel 本地 `main`。离线依赖安装、类型检查及157项普通测试通过；隐藏 `/usr/lib/chatgpt` 与 `/opt` 后完成独立宿主构建和验证。App UI 为 `26.1013.40934`，真实 CLI 为 `0.164.0`，使用本机临时脚本提供方与可丢弃会话，完成1280×800、800×1280、390×844、844×390四档触屏及桌面回归，20项检查通过，页面异常为0。覆盖进入对话、点击输入、模拟键盘伸缩与滚动、草稿保留、发送、气泡留白与长文本换行。验收使用 Chromium 和合成 `VisualViewport` 事件，Android Chrome 与 iPhone Safari 的实际软键盘仍待真机验收。私人截图、结果与复验脚本保存在 `projects/codex-yard/.local/mobile-input-20261101/`。
+代码提交 `553e4449` 已合入 LifeKernel 本地 `main`。离线依赖安装、类型检查及157项普通测试通过；隐藏 `/usr/lib/chatgpt` 与 `/opt` 后完成独立宿主构建和验证。App UI 为 `26.1013.40934`，真实 CLI 为 `0.164.0`，使用本机临时脚本提供方与可丢弃会话，完成1280×800、800×1280、390×844、844×390四档触屏及桌面回归，20项检查通过，页面异常为0。覆盖进入对话、点击输入、模拟键盘伸缩与滚动、草稿保留、发送、气泡留白与长文本换行。该轮使用 Chromium 和合成 `VisualViewport` 事件，未覆盖实体软键盘。私人截图、结果与复验脚本保存在 `projects/codex-yard/.local/mobile-input-20261101/`。
 
 11月1日04:01，本人再次发送截图反馈键盘仍挡住输入框。只读核对确认正式服务仍为 `ba8ec299`，HTTP与HTTPS返回的脚本均未包含新输入适配；随后本人明确要求“部署一下最新版本吧”。04:08（UTC+8），正式8765更新到 LifeKernel `main@c1df179adb752865d2ff1e3f03681881c9b5b143`，网页进程2536540，共享 daemon1870678的进程启动标识保持不变。部署前核对同项目任务、后端活动、进程和锁，确认另一活跃任务使用AI4SS独立服务；按既有双锁流程备份原状态和旧构建产物，保留原配置与固定数据目录。
 
-部署后本机HTTP和正式Tailscale HTTPS均返回新键盘适配、外层布局样式、提前加载的气泡样式及原归档适配。正式HTTPS触屏首页验证通过：输入框未自动聚焦，将可视高度模拟为460px后，输入框和发送按钮均处于可见区域；页面异常和本站资源失败均为0。原页面需刷新后加载本次更新，Android Chrome与iPhone Safari的实际软键盘效果仍待本人验收。运行版本保存在模块 `.local/deployment.json`，部署、回退产物与在线验证证据位于上述私人目录的 `deployment/`。
+部署后本机HTTP和正式Tailscale HTTPS均返回新键盘适配、外层布局样式、提前加载的气泡样式及原归档适配。正式HTTPS触屏首页验证通过：输入框未自动聚焦，将可视高度模拟为460px后，输入框和发送按钮均处于可见区域；页面异常和本站资源失败均为0。本人随后回复“可以了”，确认当前使用设备上的更新效果；iPhone Safari尚无单独的真机验收记录。运行版本保存在模块 `.local/deployment.json`，该次部署、回退产物与在线验证证据位于上述私人目录的 `deployment/`。
+
+## 压缩命令与宿主接口排查（2026-11-01）
+
+本人确认键盘更新可用后反馈 `/compact` 无法使用，并要求继续排查其他漏接。正式宿主的拒绝记录包含 `thread/compact/start`；固定原版界面实际发出该请求，CLI `0.164.0` 的协议也支持它，Yard 的写操作转发名单遗漏了登记。
+
+代码提交 `fe420a14` 共补齐18个接口，沿用本机或所选SSH主机的现有连接：手动压缩、会话搜索与内容定位、时间线、文件搜索及搜索会话、Skills启停、配置单值写入与MCP重载、后台终端清理、会话记忆开关与元数据、当前轮设置、账号额度读取和应用详情/安装状态读取。保留原生错误、游标和进度事件；无参数请求保持原始格式，写请求断连后报告结果待确认且不重发。配置读取继续隐藏凭据及提供方/MCP环境变量。原版界面会在回复进行中禁用手动压缩，需等当前回复结束再执行。
+
+对照固定资源的实际调用、CLI生成的协议、转发名单、浏览器宿主服务和线上拒绝记录，确认其余缺口包括插件安装/搜索/分享及OAuth、MCP小部件与资源调用、原生文件暂存清理与监听、登录和全局记忆管理、远程控制与实时语音、Git/工作树、自动化/收件箱、外部配置导入及自定义Agent发现等。部分入口受平台、账号和功能开关限制。完整接口、影响与边界保存在项目的[宿主接口覆盖记录](../../projects/codex-yard/docs/host-interface-coverage.md)，后续补接以该清单为入口。
+
+类型检查及172项普通测试通过；隐藏桌面安装后，固定App UI `26.1013.40934` 配合可丢弃的真实CLI `0.164.0` 和本机脚本提供方，验证原版 `/compact` 菜单只发送一次请求并收到 `contextCompaction` 完成事件。通过同一页面的浏览器桥接验证实际会话/内容搜索、文件搜索及通知、Skills和配置写入、MCP重载、后台清理与会话控制，页面异常为0。SSH路由、原生错误及断连不重放由隔离后端测试覆盖；账号提供方返回、实体远程主机及其余未接入能力未在该轮验收。
+
+04:36（UTC+8），正式8765更新为 LifeKernel `main@ab2917374fd83ef2f992e7648af87429270c94ca`，网页进程2548664，共享daemon1870678保持原启动标识。部署前确认同项目任务、后端活动、子进程和锁，保留另一活跃AI4SS任务；按既有双锁流程备份状态与旧产物。本机HTTP和Tailscale HTTPS均验证会话搜索，以及对已确认不存在的临时ID执行压缩时收到CLI原生错误，证明请求已送达后端，未压缩任何用户会话；键盘、气泡和归档适配资源仍正常。正式HTTPS触屏页面的未自动聚焦与460px合成可视区域检查通过，页面异常和本站资源失败均为0。私人协议审计、真实CLI结果、部署和在线证据保存在 `projects/codex-yard/.local/native-controls-20261101/`。
 
 ## 归档失败与首次发送排查（2026-10-31—11-01）
 
