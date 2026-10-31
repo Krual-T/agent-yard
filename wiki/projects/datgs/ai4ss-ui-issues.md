@@ -1,21 +1,21 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1322已实现整页Motion过渡与导航显示修复，72项回归、构建及四档宽度逐帧验证通过，待合入部署；PR933兼容及环境隔离待处理
+description: PR1322整页Motion过渡与导航修复已合入develop@e85c6a67并部署5000，页面、18个静态资源与API代理验证通过；PR933兼容及环境隔离待处理
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322
-    title: 整页Motion过渡与隐藏显示修复，来源a0334109；72项回归、类型检查、正式构建和四档宽度逐帧验证通过，未合入部署
+    title: 整页Motion过渡与隐藏显示修复，来源a0334109；72项回归及四档宽度逐帧验证通过，11月1日按本人授权合入e85c6a67并部署5000
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     title: 2026-11-01审查PR933旧客户端兼容性；三类旧文档PDF导出由200变422，macOS原件传输使用Linux专属路径
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321
     title: Motion工作区同步与问题生成提示修复，来源cbd78cbb；81项回归及类型检查通过，11月1日按本人授权合入develop@3b6ee413并部署5000
   - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
     author: human:tang-shaokun
-    title: 2026-10-31要求修复切换与问题生成提示并统一Motion；11月1日反馈工作区先折叠或突然出现、空间／项目入口持续缺失，随后确认整页过渡方案并要求开始改
+    title: 2026-10-31要求修复切换与问题生成提示并统一Motion；11月1日反馈工作区先折叠或突然出现、空间／项目入口持续缺失，确认整页过渡方案并要求实现，随后明确合入并部署
   - resource: git://datgs-frontend/cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe
     title: Motion统一工作区和内容面板布局、Logo平移缩放，补齐持续思考与问题工具运行提示；81项定向回归及类型检查通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
@@ -438,13 +438,15 @@ PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确
 
 显示回归另已准备修复。独立Chromium对当前5000构建使用模拟API，并以开发机既有Vite夹具对照，均复现返回首页后目录持续为零尺寸；实际残留样式为`translate3d(-140px, -450px, 0px) scale(0, 0)`，即使元素已解除`hidden`也未恢复。截图中的导航使用相同的`hidden`与无条件`layout="position"`组合。本次在`ProjectWorkspaceView.tsx`六处按可见性启停Motion布局测量，覆盖导航、内容面板、空间目录与预览、项目目录与预览。
 
-显示修复`9a447255`先交[PR1322](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322)，初版53项回归与四档宽度各三轮往返通过。本人确认方案后，继续在开发机同一分支`user/tangshaokun/ai4ss-workspace-visibility`实现整体过渡，基线仍为`origin/develop@3b6ee413`，最新提交`a03341096ffcc0a5f0fee1c9766731fee48eb0fc`已推送，PR标题更新为“统一AI4SS整页切换并修复工作区导航消失”，待合入部署。
+显示修复`9a447255`先交[PR1322](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322)，初版53项回归与四档宽度各三轮往返通过。本人确认方案后，继续在开发机同一分支`user/tangshaokun/ai4ss-workspace-visibility`实现整体过渡，基线为`origin/develop@3b6ee413`，最终来源`a03341096ffcc0a5f0fee1c9766731fee48eb0fc`，PR标题更新为“统一AI4SS整页切换并修复工作区导航消失”。
 
 两个常驻页面容器各自包含侧栏与正文，单个Motion进度驱动320ms透明度与12px轻移。过渡期间停用内部布局动画，项目退场时保留页签、面板宽度和当前预览。项目文件控制器与研究会话保持单实例，首页／项目分别保留目录与空间文档选择；目录快照按项目、对话和版本识别，切换页签时保留已经加载的内容。隐藏节点继续按可见状态退出布局测量，当前页之外的完整页面设为`inert`。
 
-最终72项不同的回归通过：应用29、空间工作区与文档原件5、项目状态／视图／控制器29、真实文件阅读器组合9；AI4SS类型检查通过。`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`正式构建212.02秒通过，buildId为`mmAbHOVBEZzSrLYc30Edo`，保留既有policy-simulation Arco图标导入警告。独立Chromium使用模拟接口，在1440、1024、780、390px各完成两轮往返逐帧采样：面板宽度稳定、入场透明度连续、退场后无闪回，实际点击页签、收起展开、键盘调宽和项目预览均通过。1440与390px另外验证空间文档每个已打开页面仅加载一次、预览与研究草稿在收起后往返保留、“正在整理问题”可见。没有扩展真实后端问答验收，也没有更新5000；运行版本仍为`3b6ee413`。
+最终72项不同的回归通过：应用29、空间工作区与文档原件5、项目状态／视图／控制器29、真实文件阅读器组合9；AI4SS类型检查通过。`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`正式构建212.02秒通过，buildId为`mmAbHOVBEZzSrLYc30Edo`，保留既有policy-simulation Arco图标导入警告。独立Chromium使用模拟接口，在1440、1024、780、390px各完成两轮往返逐帧采样：面板宽度稳定、入场透明度连续、退场后无闪回，实际点击页签、收起展开、键盘调宽和项目预览均通过。1440与390px另外验证空间文档每个已打开页面仅加载一次、预览与研究草稿在收起后往返保留、“正在整理问题”可见；真实后端问答验收范围保持原状。
 
-本轮Vite与SSH隧道已停止，修复工作树已回收；分支和远端PR来源保留，可恢复。交互示意保存在当前会话的可视化目录，作为讨论材料。
+本人随后明确“合入并部署”。云效合并API返回405后，在独立合并工作树以普通`--no-ff`合并并正常推送至`develop@e85c6a6740f9691f08c58c32aef8be15cb91dcbe`，云效确认`MERGED`；合并结果与上述已验证来源无文件差异。11月1日04:38完成原5000实例部署，正式构建197.71秒通过，页面、18个静态资源、API代理和公网入口验证通过。具体运行版本、配置备份和恢复位置见[当前部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，5006进程保持原样。
+
+本轮Vite与SSH隧道已停止，修复工作树`ai4ss-workspace-visibility`及合入工作树`ai4ss-pr1322-merge`均已回收；回收前确认没有未交付文件、进程或容器挂载占用，分支和远端成果保留，可恢复。交互示意保存在当前会话的可视化目录，作为讨论材料。
 
 ## 截图依据
 
