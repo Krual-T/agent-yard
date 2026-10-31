@@ -197,6 +197,14 @@ window.addEventListener('message', async event => {
     set(value: unknown) { return requestHost('set-thread-pinned', value); }
     setOrder(value: unknown) { return requestHost('set-pinned-threads-order', value); }
   }
+  class ManagedWorktrees extends original.Eot {
+    // The renderer registers cleanup intent before calling thread/archive or
+    // thread/unarchive. Yard uses externally managed folders, so acknowledge
+    // these hooks without scheduling filesystem cleanup; the daemon owns the
+    // actual archive operation and reports its result to the renderer.
+    async registerThreadArchive() {}
+    async registerThreadUnarchive() {}
+  }
   class HttpFetch extends original.Eot {
     private readonly transport = new BrowserHttpFetch();
     fetch(id: string, request: HttpRequest) { return this.transport.fetch(id, request); }
@@ -229,7 +237,7 @@ window.addEventListener('message', async event => {
   const browserService = chromeRpcService(original.Eot);
   const visualizations = visualizationService(original.Eot, requestHost);
   class AppHost extends original.Eot {
-    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), clipboard: new Clipboard(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), pinnedThreads: new PinnedThreads(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, visualizations, requestUserInputAutoResolution: {} }; }
+    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), clipboard: new Clipboard(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), pinnedThreads: new PinnedThreads(), managedWorktrees: new ManagedWorktrees(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, visualizations, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());
