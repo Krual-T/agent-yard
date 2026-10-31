@@ -1,17 +1,19 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 前端PR1309、1310、1316已合入develop并部署5000；连体侧栏及研究管理组合185项选测通过，5006保持既有版本
+description: Dashboard恢复、切换闪回修复及无可见线条的内容区拖宽已交PR1317，72项选测与正式构建通过；5000仍为bea97de2
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317
+    title: Dashboard恢复与透明边界拖宽，来源ee4037c5；72项选测、类型检查、正式构建及模拟接口浏览器验证通过，等待合并部署授权
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1316
     title: 连体页签与通高内容工作区，最终来源97dfe9b5；185项定向测试、类型检查、正式构建及四档宽度夹具UI通过，已合入并部署5000
   - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
     author: human:tang-shaokun
-    title: 2026-10-31确认连体页签与通高内容区，要求右推目录、空间在上项目在下及精简对齐分割线；授权实施后要求合并三个前端PR并重新部署5000
+    title: 2026-10-31确认连体页签、右推目录与精简对齐分割线，授权合并三个前端PR并部署5000；随后纠正Dashboard应保留旧样式，并要求内容区边界可拖宽但不加线
   - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
     author: human:tang-shaokun
     title: 2026-10-31授权前后端子智能体并行开发、PR后临时集成部署及先UI后定向测试；要求Dashboard创建未命名项目并考虑过渡
@@ -88,6 +90,12 @@ sources:
 - 模块分割线能去掉就去掉；确需保留时对齐，避免多层横线和错层线头。此项为本人本轮明确补充。
 
 已确认交互：固定空间／项目页签显示目录页，打开文件后选中分割线下的文件页签，在同一个通高内容区显示阅读页；目录与阅读状态通过页签往返，内容面板收起与展开时推动右侧布局。关闭当前文件回到所属目录，关闭后台文件保留当前页面，切换侧栏内容保留研究对话与草稿。“内容区／内容面板”作为交流用名；整体曾暂称“资料工作区”，尚未正式定名。
+
+部署后本人进一步明确：首页Dashboard保留原来的完整空间导航，包括大号AI4SS、空间／对话入口、资料上传区与空间项目树；连体竖向页签用于项目工作区及打开文件的阅读状态。本人同时反馈切换会闪一下，并要求白色内容区与灰色研究画布之间的边界可以左右拖动，保持现有外观，不增加可见分割线。
+
+修复在开发机独立工作树`worktrees/datgs-frontend/ai4ss-dashboard-transition`、分支`user/tangshaokun/ai4ss-dashboard-transition`实施，基线为`origin/develop@bea97de2`，交付[PR1317](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317)、来源`ee4037c5c52850805661ceeaef7a022272366b85`。浏览器逐帧复现返回首页时项目画布已淡出又短暂恢复不透明；在Motion原生透明度动画结束回调中同步完成React隐藏状态后，闪回消失。面板宽度移除CSS重复过渡，由Motion负责展开／收起动画，拖动时立即跟随指针。内容区默认352px、较窄桌面312px，拖动下限260px、上限820px并按窗口收紧，为研究画布预留约480px；宽度在页签往返和收起重开后保留，800px及以下继续上下排列。边界为透明8px命中区域，支持指针捕获、取消及键盘调整。
+
+修复通过72项定向测试（应用／空间组件34、项目工作区29、真实Reader组合9）、专项类型检查10.14秒和正式构建201.46秒，buildId为`BmHzE7CDx0152GGLVbTUD`。模拟接口浏览器夹具覆盖1600／1024／820／760／320px、项目和空间文件拖宽、收起重开、键盘与草稿保留；边界背景透明、边框0px，逐帧采样无淡出后闪回、无空白帧或反向位移，无pageerror。截图：[恢复的Dashboard](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/dashboard-restored.png)、[拖宽后的内容区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/preview-resized.png)。未新增真实登录后端旅程。PR已推送，新增修复的合并与5000更新待本人确认；5000仍为下文的`bea97de2`。
 
 新稿：[连体页签与通高内容区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/ai4ss-connected-tabs.html)。[原三版对比](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/ai4ss-sidebar-studies.html)保留历史；两者均为示例内容。
 
