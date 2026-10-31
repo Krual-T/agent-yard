@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "触屏输入与气泡适配已合入main待更新；正式8765仍为ba8ec299，Android Chrome与iPhone Safari待真机验收"
+description: "触屏输入与气泡修复已部署8765@c1df179a；正式HTTPS布局验证通过，Android Chrome与iPhone Safari待真机验收"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
@@ -167,7 +167,9 @@ sources:
 
 代码提交 `553e4449` 已合入 LifeKernel 本地 `main`。离线依赖安装、类型检查及157项普通测试通过；隐藏 `/usr/lib/chatgpt` 与 `/opt` 后完成独立宿主构建和验证。App UI 为 `26.1013.40934`，真实 CLI 为 `0.164.0`，使用本机临时脚本提供方与可丢弃会话，完成1280×800、800×1280、390×844、844×390四档触屏及桌面回归，20项检查通过，页面异常为0。覆盖进入对话、点击输入、模拟键盘伸缩与滚动、草稿保留、发送、气泡留白与长文本换行。验收使用 Chromium 和合成 `VisualViewport` 事件，Android Chrome 与 iPhone Safari 的实际软键盘仍待真机验收。私人截图、结果与复验脚本保存在 `projects/codex-yard/.local/mobile-input-20261101/`。
 
-本次尚未更新正式8765或共享 daemon；正式运行版本沿用下节记录的 `ba8ec299`。
+11月1日04:01，本人再次发送截图反馈键盘仍挡住输入框。只读核对确认正式服务仍为 `ba8ec299`，HTTP与HTTPS返回的脚本均未包含新输入适配；随后本人明确要求“部署一下最新版本吧”。04:08（UTC+8），正式8765更新到 LifeKernel `main@c1df179adb752865d2ff1e3f03681881c9b5b143`，网页进程2536540，共享 daemon1870678的进程启动标识保持不变。部署前核对同项目任务、后端活动、进程和锁，确认另一活跃任务使用AI4SS独立服务；按既有双锁流程备份原状态和旧构建产物，保留原配置与固定数据目录。
+
+部署后本机HTTP和正式Tailscale HTTPS均返回新键盘适配、外层布局样式、提前加载的气泡样式及原归档适配。正式HTTPS触屏首页验证通过：输入框未自动聚焦，将可视高度模拟为460px后，输入框和发送按钮均处于可见区域；页面异常和本站资源失败均为0。原页面需刷新后加载本次更新，Android Chrome与iPhone Safari的实际软键盘效果仍待本人验收。运行版本保存在模块 `.local/deployment.json`，部署、回退产物与在线验证证据位于上述私人目录的 `deployment/`。
 
 ## 归档失败与首次发送排查（2026-10-31—11-01）
 
