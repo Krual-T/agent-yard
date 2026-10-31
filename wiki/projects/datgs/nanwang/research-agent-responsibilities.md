@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: PR954的309c已完成；防御性限制仍影响规划排序，原稿更适合作底稿，正准备只换V4 Pro主笔重写
+description: PR954的309c已交付；本人要求正式主笔换V4 Pro，经PR合并部署后复跑，路由已改、回归进行中
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
@@ -32,7 +32,7 @@ sources:
 
 ## 当前授权与进度
 
-15:31，汤少坤新增要求“把主笔换成v4 pro再写一轮试试看”。本轮按只更换主笔模型执行对照，保留309c的Flash最终稿、上游材料与原始写作委派，不追加风格引导，也不更换主控或研究员。已核实普通policy-research会话在AssistantManager中强制所有角色使用Flash，主笔定义里的Pro会被覆盖；dataset-test的pro-flash-combo会同时更换主控，因而正在准备从原写作起点隔离重放主笔的路径。尚未启动Pro写作，未改持久配置或部署。
+15:31，汤少坤新增要求“把主笔换成v4 pro再写一轮试试看”，随后明确纠正：“为啥是隔离的？直接改了提pr合并重新部署就好了”。按本人的正式发布路径继续，隔离实验停止，未执行dry-run或任何Pro模型请求；其原材料快照与一次性runner仅保留为准备记录。正式开发仍在fayu-dev-tsk的`/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，新分支`user/tangshaokun/nanwang-writer-v4-pro`基于最新`origin/nanwang/develop@815080fd915be95a2587af974e5089c9dda0bea2`。本次只改统一模型路由，使policy-research/writer与survey/writer使用既有nanwang/deepseek-v4-pro，其余普通角色继续Flash256k，dataset-test档位保持原样；Prompt不改。路由补丁已落，相关正式bundle测试正在进行，随后提PR、直接合并部署并沿用原用户请求及确认条件完整复跑。正式Pro复用既有65536输出上限与524288上下文，Flash为32768与262144，作为模型配置差异记录；此前32768控制是已放弃的隔离实验设计。16:09实查4536已由其他发布更新到`arm64-refresh-20261031-815080fd`，将以实际当前版本为部署基底；仍按本人最后一次“等现有任务结束”选择检查业务占用。
 
 309c已于14:13:24完成，最新回合为`c418776e-b114-41b6-85a8-47b970f8628f`。正式稿`outputs/台风灾害电网韧性评估与防灾能力建设方向.md`及原生带脚注DOCX已交付：内容比较于15:44:18、DOCX于15:52:51通过work-report机器人发送给本人，消息分别为`om_x100b616d8be5f0b0ceae6b114314425`、`om_x100b616dabf590b0b4c7731c30d14ec`。DOCX的120页已全部查看，正文汉字序列、13张表逐格文本、291条脚注核对一致，4图完整；交付版只修复图3的尺寸和图片段落keepNext，正文及脚注未变，原生未修版保留在`/tmp/nanwang-export-309c5f5e.LT1B8y/`。正文33840汉字，八组词41次、每万字12.12；原稿8947汉字、34次、38.00。逐句分类中新稿13次命中在明确限制/免责句段、13次在混合句段、15次在正常条件/事实句段；关键词以外仍有“不进入投资优先序”“定位限于”等。最终保留强中弱分档决定投资、运行控制先积累数据、微网定位限制，并新增共享数据范围与跨部门期限限制。内容判断仍以原1稿为较好的规划底稿；新稿的接援、水务恢复和发电车协同更细，关键因果、成本效果和72小时90%等量化目标缺少充分推导。完整比较见[PR954报告与原稿_防御性表述比较](/home/Shaokun.Tang/.codex/visualizations/2026/10/30/01a18cb1-551c-71e3-b2f3-72e8c5bd972b/nanwang-309c-report/PR954报告与原稿_防御性表述比较.md)。
 
