@@ -34,6 +34,8 @@ sources:
 
 测试镜像 `nanwang/backend:arm64-delegation-method-20261031-6f9eed81` 已构建，11 个运行文件与合并源码逐字节一致。发布目录 `/srv/nanwang-arm/delegation-method-20261031-6f9eed81/`，受限 `.local/original.json` 为 PR951 回滚配置，prepare 完成，尚未 apply。4536 当前仍运行 PR951；调查会话 `ff2512bf-974c-421e-9f18-88596d719a74` 及子会话 `5c00fc2b-7173-5629-ac7b-fb6f8ea05607` 自 10:48/11:01 启动并持续产生日志，正在等其结束。Celery 空闲快照不代表研究结束，未改任务状态或中断。验证与 helper 保留远程工作树 ignored `runtime/delegation-method-review/`、`runtime/delegation-method-deploy/`；本机发布暂存 `/tmp/nanwang-method-release.1d4gPw/`，helper 副本 `/tmp/nanwang-delegation-method-prep.WkHF4x/`。工作树继续保留试跑现场。
 
+11:32，汤少坤对本次切换明确回复“继续等待现有任务结束”。数据分析子任务 `520054d2-fe4d-5c4a-83ca-7f0badb087ce` 已于 11:31:33 完成，根回合仍在运行。按本次明确选择继续只读等待，全部研究回合与队列空闲后自动部署并开展同请求测试，无需再次确认。
+
 10:55，汤少坤明确授权“开始改 改完继续提pr并部署测试”。复用开发机 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，抓取最新 `nanwang/develop` 后，从 `aed12d396a9fe3d91152e079c3564520b77501c0` 建立 `user/tangshaokun/nanwang-delegation-method`。本轮优先在主控原语义位置教会具体委派方法及少量完整示例：从用户问题拆互补研究方向，区分并行与依赖，交接真实需求、材料和成果接口，疑点转为具体补查，返修说明具体问题与依据。同步清理下游固定返回缺口或边界栏目的诱因，专业角色自主形成答案、论证与修法；保留真实来源核验与用户明确要求。先用固定真实材料检查实际模型的委派行为，再提 PR、直接合并部署 4536，沿用原始请求与模型配置测试；不在运行中追加引导。已有 PR951 交付保持原样。
 
 11:08，本轮 11 文件已修改、独立源码审阅无剩余阻塞，PR 尚未创建。主控增加问题拆分及调研、综合、写作、补查和返修示例；两套研究员取消例行 T0—T3 信源评级，改为按主张选择和核实来源；共用中文 `document-reading-contract` 取消固定阅读边界、限制和支持状态栏目，保留关键原文、位置及核验动作。该 Skill 还被通用研究员和写作研究专家使用，未发现代码依赖旧栏目。综合以问题组织论证，阶段摘要按实际需要交接具体工作；主笔保留分析责任，审验先核实决定核心结论的事实与推理。正式装配与既有回归、三个真实阶段的同模型委派对照正在准备和执行，部署等待验证结果。
