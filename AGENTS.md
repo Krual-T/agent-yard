@@ -49,6 +49,6 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000/5006已部署管理视觉、联网搜索及独立滚动；真实UI和前端138项、后端18项增量选测通过，五份PR待审
 - [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 已明确各类任务采用专属交互；待讨论建议为项目组织任务工作台，共用资料、成果和研究状态
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 管理视觉、联网搜索及长对话独立滚动已部署验收；前端138项和后端18项增量选测通过，五份PR待审
-- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 原调查自然结束后，4536已部署PR954（6f9eed81）；309c按原请求和确认条件试跑，委派与内容质量继续追踪
+- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 4536已部署PR954（6f9eed81）；309c在主笔阶段被所属账号取消，防御性分析与中断稿已保全
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

@@ -1,12 +1,12 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: PR954已部署4536，309c按原请求运行；本人要求聚焦防御性表述，四路委派及产物仍有固定缺口，继续追踪最终稿
+description: PR954已部署4536；309c委派与产物仍有防御性限制，13:43被所属账号取消，尚无最终稿
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T13:17:00+08:00
+  at: 2026-10-31T13:51:00+08:00
 sources:
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-309c5f5e
     author: agent:jarvis
@@ -31,6 +31,8 @@ sources:
 # 南网研究智能体专业职责重构
 
 ## 当前授权与进度
+
+13:43:47，309c会话所属账号通过本回合revision 1的cancel接口发出取消请求，接口返回202，约0.39秒后主运行记录run_cancelled，主笔也停止。API与Celery自11:50:54持续运行、restart_count=0；日志未进一步识别实际操作者或客户端。Jarvis未执行取消，已向汤少坤确认是否本人在页面停止，当前保留取消状态，没有恢复或重跑。结构图约13:41完成，主笔只写到第三章中段，尚无正式outputs、最终DOCX或本轮最终比较，也未飞书发送。本次中断稿已出现“研究的适用边界”、强中弱三档决定投资优先序及“待补数据项，不进入投资优先序”；这些仅记为中断时所见。来源记录为追踪根目录`trace/cancellation-source.md`，中断稿为`trace/artifacts/draft-cancelled-1343.md`，首次四路委派完整输入已保存为`trace/first-four-spawn.model-request.json`和配对checkpoint。分析入口见下文。
 
 12:23，汤少坤进一步要求“专注于最终防御性表述”。本轮 309c 继续完成真实运行、原生 DOCX 导出及交付；评估重点收窄到最终稿的防御性句子和栏目、必要技术条件与多余限制的区分、与原稿的同口径统计及语义对照。暂停扩展其他内容质量核查，已完成的阶段笔记保留；传播追踪只用于解释最终仍存在的表述，不把已被删除的中间问题当最终缺陷。
 
