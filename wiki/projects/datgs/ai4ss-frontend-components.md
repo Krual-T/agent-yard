@@ -1,12 +1,14 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 视觉PR1318及Conflict提示PR1319待合入；运行失败定位为5006与6007共用PG却分用Redis锁，数据环境待隔离，服务未变
+description: 示例清理PR1320、视觉PR1318及Conflict提示PR1319待合入；运行环境隔离仍待处理，5000/5006未更新
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
+    title: 移除空间项目示例与首页演示卡片，来源fa8e5b36；80项选测、类型检查和正式构建通过，未合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318
     title: 工作区与问答视觉、Logo连续过渡和站点图标，来源1b7bdfd7；118项选测、类型检查、构建与浏览器验证通过，待确认合入及更新5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317
@@ -80,6 +82,10 @@ sources:
 ---
 
 # AI4SS 前端页面与组件约定
+
+## 10月31日晚间移除临时示例（PR1320待合入）
+
+本人要求去掉项目示例并一并清理其他示例，更新此前为验收侧栏和预览而加入mock内容的安排。正式AI4SS入口已在独立PR1320中移除空间／项目各3份内存文档及首页6张演示卡片，文档与项目继续读取真实接口；研究线索尚无真实业务接入，显示“暂未开放”。80项定向回归、类型检查及正式构建通过，本轮没有可用浏览器连接，未做视觉复验。实施与验证依据统一见[示例清理记录](ai4ss-ui-issues.md#18-清理临时示例文档与首页演示数据2026-10-31)。PR1318、1319、1320均待合入，5000/5006本轮未更新。
 
 ## 10月31日晚间视觉与问答补充（PR1318待合入）
 

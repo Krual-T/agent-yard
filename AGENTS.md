@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 视觉PR1318及Conflict提示PR1319待合入；运行失败定位为5006与6007共用PG却分用Redis锁，数据环境待隔离，服务未变
+- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 示例清理PR1320、视觉PR1318及Conflict提示PR1319待合入；运行环境隔离仍待处理，5000/5006未更新
 - [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 已明确各类任务采用专属交互；待讨论建议为项目组织任务工作台，共用资料、成果和研究状态
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 视觉PR1318与Conflict提示PR1319待合入，后者60项回归通过；运行失败需隔离5006与6007数据环境，服务保持原版本
 - [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — PR958主笔Pro已部署4536，e6059cf1报告及内容比较已飞书交付；原1稿仍较优，Pro优于上轮Flash

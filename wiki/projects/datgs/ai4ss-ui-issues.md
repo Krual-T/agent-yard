@@ -1,19 +1,21 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 研究发起Conflict已修PR1319；运行失败定位为5006与6007共用PG却分用Redis锁；PR1318视觉与1319均待合入，服务未变
+description: 示例文档及首页演示数据清理交付PR1320，80项选测、类型与构建通过；PR1318/1319/1320待合入，运行环境隔离仍待处理
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
+    title: 删除空间项目各3份内存示例及首页6张演示卡片，来源fa8e5b36，80项选测、类型检查和正式构建通过，未合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319
     title: 研究发起409复用中文原因提示，来源3739fa10；真实组件和HTTP错误解析组合回归及相关选测60项通过，待合入
   - resource: command://ssh/datgs-backend-test/2026-10-31T17:57:29+08:00
     title: 6007日志同线程扫描与5006的PublicationFenceLost时间对应；共用datgs_test/public，Redis缓存库分别33与42
   - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
     author: human:tang-shaokun
-    title: 2026-10-31完成Dashboard与拖宽修复后，追加白底工作区、品牌红Logo与流光、可拖细线、通透问题卡、待回答标签及站点图标
+    title: 2026-10-31完成Dashboard与拖宽修复后追加视觉反馈，随后要求去掉截图中的项目示例并一并清理其他示例
   - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
     author: human:tang-shaokun
     title: 2026-10-31要求前后端并行与集中验收；反馈集中记录后授权开始修改，并补充项目图标、左侧导航和上传区视觉
@@ -361,6 +363,16 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 开发机从`origin/develop@6d8479b5`创建独立后端诊断工作树，真实隔离PostgreSQL／Redis实验5项通过，22.34秒：单锁域首条消息采用及3个并发快照正常；双Redis命名空间共用PG时精确复现围栏拒绝，消息仍queued、原run owner仍有效；失效／被替换owner两项仍拒绝迟到写入。双域用例验证事故机制，未把预期拒绝当作修复。主控已实读诊断脚本及结果；README、脚本、结果日志逐文件cmp后保存在`fayu-dev-tsk:/home/tsk/projects/datgs/.dev/ai4ss-fence-diagnosis-20261031.73Yo8Z/`，诊断工作树已回收，原基线分支保留，无后端产品代码改动、提交或PR。
 
 建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。当前围栏保护保持，未为此改写后端锁架构，未修改另一台测试服务或业务数据。环境修正与后续服务更新须按共享服务规则协调。前端1318、1319均待合入；5000继续运行`15ae5114`，5006继续运行`f6326c45`，未重启。
+
+## 18. 清理临时示例文档与首页演示数据（2026-10-31）
+
+本人指出项目目录中的研究方案、阶段分析、成果草稿已可移除，要求查找其余示例一并清理。此要求更新10月29日为验收预览临时加入示例的安排。
+
+[PR1320](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320)从`origin/develop@15ae5114885699f8fe5c81cbc80084286b7aab02`独立交付，来源`fa8e5b360637efebe7c1a409e05ee31ac6fdadb9`，开发机工作树为`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-remove-examples`，分支`user/tangshaokun/ai4ss-remove-examples`。空间3份示例、项目3份示例和首页日历热点、趋势图、综述、待办、推荐选题、领域动态6张硬编码卡片均移除，删除示例正文、注入及预览分支、专用字段和无用样式。研究线索保留“暂未开放”提示；知识库、项目工作区、阅读及下载继续使用现有真实接口，无数据、未选择对话及读取失败各保留对应状态。没有删除业务文件；被移除的前端示例仍可从Git历史恢复。
+
+80个不同回归场景通过：AI4SS应用27项、页面组件4项、知识库9项、空间原件阅读2项，项目目录状态和交互29项，真实Reader9项。原来依赖示例的场景已改为知识库文档及真实Reader，覆盖分页、跨空间清理、目录失败重试、真实文件切换、无对话及空目录。初次空间原件场景失败于jsdom的Blob缺少text方法，改用支持该接口的测试Blob后两项通过，产品阅读代码未为此改动。最后专项类型检查10.42秒通过；正式`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建202.58秒通过，日志位于开发机`.dev/ai4ss-remove-examples-{tests,reader,workspace,real-reader,typecheck,build}.log`。本轮浏览器没有可用连接，未做视觉复验，自动测试使用接口夹具。
+
+PR状态为`UNDER_REVIEW`，ahead1/behind0；与视觉PR1318、提示PR1319各自独立，均尚未合入。本轮未修改环境或重启5000/5006，前端工作树保留用于PR修订。
 
 ## 截图依据
 
