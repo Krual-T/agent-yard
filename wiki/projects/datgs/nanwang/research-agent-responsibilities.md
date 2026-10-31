@@ -1,13 +1,17 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: PR958主笔V4 Pro已部署4536；按本人授权中断9条研究，e6059cf1沿用原请求与确认条件复跑
+description: PR958主笔Pro已部署；e6059cf1最终DOCX与比较已飞书交付，原1稿仍较优，Pro返修后限制及因果问题仍在
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T17:38:00+08:00
+  at: 2026-10-31T18:08:00+08:00
 sources:
+  - resource: command://lark-cli/im/messages-send/om_x100b616f929a3ca4ce4df86a183e6c1
+    author: agent:jarvis
+  - resource: command://lark-cli/im/messages-send/om_x100b616f97afcc70cd051e5e3172870
+    author: agent:jarvis
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-pr958-deployment
     author: agent:jarvis
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/958
@@ -35,6 +39,12 @@ sources:
 # 南网研究智能体专业职责重构
 
 ## 当前授权与进度
+
+本轮e6059cf1于17:55:38.511068完成，主控及七个子任务均completed。正式`outputs/台风灾害电网韧性问题与防灾能力建设重点研究报告.md`与Pro返修稿逐字节一致。原生带脚注DOCX共32页，正文12310汉字序列、1张表逐格及110处引用/110条非空脚注核对通过，全部页面已查看；本轮无图片，交付文件与原生下载一致，未做内容或版式修改。内容比较于18:06:14、DOCX于18:07:01通过work-report机器人发给本人，消息分别为`om_x100b616f97afcc70cd051e5e3172870`、`om_x100b616f929a3ca4ce4df86a183e6c1`。交付目录为本会话可视化根的`nanwang-pro-writer-report/`，QA在`/tmp/nanwang-export-e6059cf1.wlnnes/`。
+
+本人在运行期间要求“现在看看初稿效果怎么样”，已单独保留[初稿评价](/home/Shaokun.Tang/.codex/visualizations/2026/10/30/01a18cb1-551c-71e3-b2f3-72e8c5bd972b/nanwang-pro-writer-report/Pro初稿_内容评价.md)。初稿10387正文汉字、八词12次、每万11.55；最终12310汉字、19次、每万15.43，新增3处“不能据此”。新增命中包含必要口径说明，不能全记成坏句。最终仍保留缺公开黑启动记录→只能过程指标、三类资料补齐前统一按核验/试点立项、微网推广门槛等规则。原1稿仍是相对较好的正式规划底稿，本轮Pro稿优于上一轮Flash的集中性与部分取舍；原稿自身也需修订。
+
+最终内容已逐阶段核对：返修拆开了初稿混在一起的受淹、外电中断、油料时限，改正日本临时接续方式；波多黎各“单一南北走廊”的错误中心依据、约37小时被写成24小时、新排序方法与表内次序不符等问题仍在。方向/综合中的资金解释未进入Pro初稿，Flash审验和主控要求补回后，最终第76行写入“11个月中联邦资助与重建程序占相当部分时间”；已核GAO-20-141将初期服务恢复与后续长期重建分开。2017官方联合报告第16页也明确两条南北走廊及三个环网。完整[内容比较](/home/Shaokun.Tang/.codex/visualizations/2026/10/30/01a18cb1-551c-71e3-b2f3-72e8c5bd972b/nanwang-pro-writer-report/Pro报告与原稿及Flash稿_内容比较.md)包含原始来源、具体行号和初稿/最终稿区别。模型切换已生效，主控预设与审验返修仍影响最终结论；本轮未进一步修改Prompt。
 
 17:12，汤少坤明确要求“直接中断吧 然后部署并测试就可以了”，替代本次发布的等待安排。17:15，通过原生取消接口停止当时仍运行的9条根研究，均返回202；随后全实例研究回合、五个工作进程和队列空闲检查通过。保留已有会话记录、研究材料和沙箱文件。
 

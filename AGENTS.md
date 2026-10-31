@@ -49,6 +49,6 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1317已合入15ae5114并部署5000，恢复Dashboard、修正切换闪回，内容区边界可拖宽且不加线；72项选测及构建通过
 - [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 已明确各类任务采用专属交互；待讨论建议为项目组织任务工作台，共用资料、成果和研究状态
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 前端PR1317已合入并部署5000，恢复Dashboard、修正闪回并支持内容区拖宽；72项选测及构建通过，5006保持原版本
-- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 主笔V4 Pro的PR958已合入7f984e34；镜像与回滚配置就绪，等待4536在途研究结束再切换
+- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — PR958主笔Pro已部署4536，e6059cf1报告及内容比较已飞书交付；原1稿仍较优，Pro优于上轮Flash
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

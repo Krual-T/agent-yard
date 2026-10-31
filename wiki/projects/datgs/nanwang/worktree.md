@@ -1,12 +1,12 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: PR958主笔V4 Pro已部署4536；按授权中断在途任务，e6059cf1正在按原请求复跑
+description: PR958主笔Pro已部署4536，e6059cf1报告及内容比较已飞书交付；原1稿仍较优，Pro优于上轮Flash
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T17:22:00+08:00
+  at: 2026-10-31T18:08:00+08:00
 sources:
   - id: typhoon-de0-complete-trace
     resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-de0c33cf
@@ -54,7 +54,7 @@ sources:
 
 # DATGS 南网独立开发环境
 
-当前进度：主笔V4 Pro的PR958已合入7f984e34，并于17:18部署4536。本人本轮改为授权直接中断，在途9条研究通过原生接口取消后切换，API、五个工作进程与运行文件核对通过。新会话e6059cf1已沿用原请求及确认条件启动，Prompt保持原样。此前309c报告及内容比较已飞书交付；隔离实验按本人纠正未运行即停止。完整结论、配置差异、运行与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+当前进度：主笔V4 Pro的PR958已合入7f984e34，并于17:18部署4536。本人本轮改为授权直接中断，在途9条研究通过原生接口取消后切换，API、五个工作进程与运行文件核对通过。新会话e6059cf1沿用原请求及确认条件，于17:55:38完成；初稿、返修均实调Pro，Prompt保持原样。32页原生最终DOCX与内容比较已于18:06—18:07飞书交付。当前选择仍以原1稿作规划底稿，本轮Pro优于上轮Flash，返修后的限制与核心因果问题仍在。完整结论、配置差异、运行与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
 
 ## 2026-10-31 按专业研究职责重构 Prompt 的讨论
 
