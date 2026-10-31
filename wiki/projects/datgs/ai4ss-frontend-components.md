@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 10月31日FE4与E/D临时集成已部署5000/5006；Dashboard自动创建未命名项目，真实UI、前端114项及后端54项定向验证通过
+description: 5000/5006运行FE4与E/D续验修订；未命名项目、计时暂停重发及同页跨重启恢复通过，前端40项与后端27项选测通过
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -11,9 +11,9 @@ sources:
     author: human:tang-shaokun
     title: 2026-10-31授权前后端子智能体并行开发、PR后临时集成部署及先UI后定向测试；要求Dashboard创建未命名项目并考虑过渡
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309
-    title: FE4真实会话接线与Dashboard创建流程，运行代码9309f491，验收文档提交1ff54662
+    title: FE4真实会话接线与Dashboard创建流程，含迟到失败与创建保护修订；续验版本见部署表
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950
-    title: E/D历史恢复、双队列及暂停继续，最终来源6330404b，包含测试装配与验收记录
+    title: E/D历史恢复、双队列及暂停继续，含计时、上下文与v1恢复兼容修订；续验版本见部署表
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
     title: 2026-10-30 要求将侧栏、Logo及画布联动改用Motion；随后授权合并PR1308、关闭5000并重新打包启动
@@ -72,17 +72,17 @@ sources:
 
 | 运行对象 | 来源与集成 | 部署及核验 |
 | --- | --- | --- |
-| 前端5000 | PR1309 `1ff546622ce1fbb793fca75c8c1d5195e3b556f6`，基线develop `77b7b821`，集成 `d777b3604859580463e41cdb08d810da4f0f82c9` | 正式ai4ss构建208.21秒通过，构建时运行代码为`9309f491`、集成`79e8e05f`；末次仅同步文档。`scripts/dev.sh start frontend`启动，`/ai4ss`返回200 |
-| 后端5006 | PR950 `6330404b715fdb2f1a8a71152f337ae41c801226`，基线develop `e6a93f72`，集成 `02146712119353e492a6af7eac77f3e1b6540e55` | 完整后端由原脚本启动，运行产品代码包含`678f685c`锁等待修复；后续仅同步测试与文档，没有再次重启。`/internal/deployment`返回true |
+| 前端5000 | PR1309 `e04b0ec7f2d5c37197e2e84ec27cf624be618789`，基线develop `77b7b821`，集成 `174a784c03cc1da1e5331490cabf1a56bdf98413` | 正式ai4ss构建189.97秒通过。`scripts/dev.sh start frontend`启动，`/ai4ss`返回200；真实UI创建保护与同页跨后端重启M通过；类型检查及40项选测通过 |
+| 后端5006 | PR950 `d7937cff54d879665a70d136857c5297389cf984`，基线develop `e6a93f72`，集成 `8ce94fb29276a21ef219ccad2f71eb999af50b78` | 完整后端由原脚本重新启动，运行产品代码为`ee8011f4`；末次仅合入测试装配修订，产品无diff，不重复重启。`/openapi.json`返回200；`/internal/deployment=true`仅表示当时可部署、无活动业务。真实UI计时、暂停继续、普通重发及最终前端跨重启M通过，后端增量27个不同场景通过 |
 | 共享数据库 | 从`20261030_0002`沿正式Alembic链升级 | `upgrade head`及`current --check-heads`通过，唯一head为`20261031_0002`；不批量修改旧运行状态 |
 
-构建只使用 `NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`，未使用会覆盖环境文件的`yarn build`。前端`.env.local`和后端`.env`校验值前后相同。服务仍由既有`scripts/dev.sh`与各自锁管理。前端当前构建日志为原目录`.dev/ai4ss-integration-build-20261031-02.log`，启动日志为`.dev/ai4ss-integration-frontend-20261031-02.log`；后端启动日志为`.dev/ai4ss-integration-backend-20261031-03.log`，应用日志为`logs/2026-10-31/datgs_2026-10-31.log`。
+构建只使用 `NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`，未使用会覆盖环境文件的`yarn build`。前端`.env.local`和后端`.env`校验值前后相同。服务仍由既有`scripts/dev.sh`与各自锁管理。前端当前构建日志为原目录`.dev/ai4ss-review-build-20261031-03.log`，启动日志为`.dev/ai4ss-review-frontend-20261031-03.log`；后端本次重启日志为`.dev/ai4ss-review-backend-20261031-04.log`，应用日志为`logs/2026-10-31/datgs_2026-10-31.log`。
 
-前端原`77b7b821`构建备份在`.dev/ai4ss-build-before-20261031`，首次FE4构建备份在`.dev/ai4ss-build-before-I03-20261031`；这些是前端构建回退位置，数据库当前版本单独记录在上表。后端源码仍可从原分支与提交恢复。
+前端原`77b7b821`构建备份在`.dev/ai4ss-build-before-20261031`，首次FE4构建备份在`.dev/ai4ss-build-before-I03-20261031`，审查前构建另存`.dev/ai4ss-build-before-review-20261031`，I12前的`02f01b03`构建位于`.dev/ai4ss-build-before-I12-20261031`，首轮I12修订`e11bbfb1`构建位于`.dev/ai4ss-build-before-I12-idle-20261031`；这些是前端构建回退位置，数据库当前版本单独记录在上表。后端源码仍可从原分支与提交恢复。一次临时部署命令的锁随后台进程继承，主控已用原脚本停止该轮服务并释放；后续部署使用`flock --close`，已确认服务启动后部署锁可重新取得。
 
 Dashboard入口由前端串联现有Research接口：先创建标题为“未命名”的项目，再创建任务并发送首条消息。后端继续负责资源持久化、授权及会话创建，不增加组合端点。创建中显示“正在创建研究...”并阻止重复提交；首条消息被接收后，沿现有Motion进入项目。失败保留草稿及已取得的项目、任务和消息ID；创建响应未知时刷新列表，避免盲目重复POST。项目内新建对话沿用当前项目。
 
-Chrome实际使用已有登录及专用空间完成了Dashboard创建、澄清回答、双队列、撤回、采用前后暂停、空输入继续、刷新恢复及第二条用户Cell定点重发；详细操作与三个缺陷的修复证据见[UI问题记录](ai4ss-ui-issues.md#10月31日集成验收)。前端类型检查、两组114项及后端54项定向测试通过；首次失败和补测范围、最终命令与证明边界统一见[开发Checklist](ai4ss-development-plan.md#前后端并行实施与集中验收2026-10-31)。本人仍可从[5000页面](http://182.92.185.42:5000/ai4ss)检查视觉与过渡体验。
+Chrome实际使用已有登录及专用空间完成了Dashboard创建、澄清回答、双队列、撤回、采用前后暂停、空输入继续、刷新恢复及第二条用户Cell定点重发；随后补验真实成果跨任务读取、活动计时及同页跨后端重启恢复。详细操作与I01至I12修复证据见[UI问题记录](ai4ss-ui-issues.md#10月31日集成验收)。首批114/54项及后续增量选测分别按来源记录，首次失败、补测范围、最终命令与证明边界统一见[开发Checklist](ai4ss-development-plan.md#独立审查及真实续验后的增量验证)。本人仍可从[5000页面](http://182.92.185.42:5000/ai4ss)检查视觉与过渡体验。
 
 ## 10月30日服务暂停与普通 DATGS 恢复
 

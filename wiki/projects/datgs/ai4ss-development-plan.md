@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: FE4与E/D已交付PR1309/950并临时部署5000/5006；真实UI、前端114项与后端54项定向验证通过，正式PR待审，F1/F2后置
+description: FE4与E/D续验修复8项并部署5000/5006；同页跨重启恢复、前端40项及后端27项选测通过，正式PR待审且F1/F2后置
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -87,6 +87,43 @@ sources:
 
 运行结束协议及版本兼容已沿用 [B PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935) 交付，最终来源 `d5710e95`。按持久化展示版本保留v1原有接续合同，v2使用强收尾准入；收尾回查确认PR已由外部合入`develop@e6a93f72`，本会话未执行该远端合并。此前普通客户端验证及既有完整分支回归限制见[会话兼容记录](ai4ss-harness-lifecycle-review.md)。10月31日FE4与E/D已并行交付独立PR，并完成临时集成的真实UI验收；当前运行版本与健康验证统一见[组件及部署约定](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)。F1/F2与独立SSE录制回放产物继续后置。
 
+## 当前待办（2026-10-31续验）
+
+基础会话集成完成后，AI4SS仍有下列工作。本人追问“没有任务了？”后，主控接续既有验收，并让子智能体独立审查两份产品PR；子智能体继续禁止运行测试、构建、迁移和部署。
+
+| 推进顺序 | 剩余任务 | 已核实状态与范围 |
+| --- | --- | --- |
+| 本轮已完成 | 修复八项续验问题I05至I12并补齐增量验证 | 前端`e04b0ec7`修复迟到失败丢稿、创建期间输入丢失及跨重启不再收事件；后端产品`ee8011f4`修复Inbox计时、压缩继续/重发、v1冷恢复和通用JSON查询500。创建保护、真实计时/暂停继续/普通重发及原页面跨重启M通过；前端40项通过，后端保留15项与`d7937cff`补测12项，共27个不同场景通过。后者仅修测试装配，不重启服务 |
+| 当前验收 | 补齐真实材料与成果旅程 | 真实模型已完成“任务G生成并交付文件→同项目新任务H通过工具读取成果”，读出未在H输入中提供的校验词“青桐842”、60/50/83.33%。附件上传和附件重发仍待Chrome文件访问权限，文件预览另见下一行 |
+| 明确后置 | F1/F2文件读取、预览、下载与交付增强 | 实际点击交付文件后预览返回`Not Found`：前端请求通用`/workspace/files/{file_id}/preview`，当前后端尚无此路由，F1 PR933包含该能力但未部署；不作为FE4文件名编码错误处理 |
+| 待补证据 | 真实失败运行的UI retry、完整SSE录制回放 | 当前会话配置没有局部故障触发入口；普通请求拒绝或工具失败不能证明真实failed后的retry。SSE独立录制回放仍按既有安排后置 |
+| 交付收尾 | 两份正式PR审查与合入 | 独立审查与修订在原来源分支进行；临时集成部署不等于远端develop已合入，正式合入仍由本人决定 |
+| 后续产品开发 | 五类任务专属界面、撰写与知识素材等 | 目前五类研究沿用共享对话；独立撰写、知识素材和Dashboard真实研究线索仍需后续开发。三个跨对话只读工具的契约尚待确认，AI4SS产品当前不启用Skill或子智能体 |
+
+追加验收的问题、证据和修订结果统一见[UI问题记录](ai4ss-ui-issues.md#10月31日集成验收)。
+
+### 续验的用例Checklist
+
+本表在追加自动化执行前整理；表示待执行场景，不代替本人勾选或执行结果。来源为I05—I10的独立审查与已确认的消息、暂停继续、定点重发合同。前端使用真实组件和延迟请求替身；后端使用会话所有者、隔离PostgreSQL/Redis和真实服务/协调器，模型流使用可控替身。完整真实模型与文件旅程另按UI记录判断。
+
+| 场景及实际条件 | 公开操作、预期结果与禁止副作用 | 验证入口和证明边界 |
+| --- | --- | --- |
+| A发送→切B→回A→原请求失败；失败前A又有新正文/附件；账号已切换或组件卸载 | 失败正文与附件回到原会话，保留新稿且附件去重；B与新账号不接收旧数据，卸载实例不写React状态 | 前端`chat-input.test.tsx`，组件/控制器层；不宣称真实网络故障注入 |
+| Dashboard/项目首条创建在途、创建失败、创建成功 | 创建期间文本和类别禁用；失败恢复编辑并保留原稿；成功进入已有创建结果，不丢失途中输入 | 前端`SpaceHome.test.tsx`与实际5000UI；原创建幂等及ID复用结果仍引用前轮证据 |
+| 快照后依次EOF、fetch断网、502、普通503、reader断流；410游标失效；408与429（Retry-After 45秒）；401/403/404/422；非法JSON、非法快照、缺失body；等待时切线程、账号或卸载 | 超过4次临时失败仍沿成功游标恢复、旧/新Cell各一份；410清游标重快照；遵守长退避；永久HTTP与协议错误停止；身份变化取消旧请求和重试计时器 | `event-resume.test.ts`真实fetch/ReadableStream与控制器、可控时钟；原4条解析/游标用例一并作为受影响消费者。真实UI已先证明旧页跨重启不恢复、切换会话后持久历史正常 |
+| reader不结束也不报错且45秒无字节；每15秒收到注释心跳并持续超过45秒；取消或换身份时仍在等待read | 无字节到期主动取消该次请求并沿原游标重连；注释重置传输活跃计时且不推进事件游标；status成功不重置SSE时钟；清理旧timer、listener与reader | I12首轮修复真实UI未通过后补充的同一模块场景；心跳依据为当前FastAPI0.135.4实现，不新增业务heartbeat协议 |
+| 已收到403响应头但错误body持续挂起 | 45秒保护仍结束等待，保留已知403并停止重连；不把永久拒绝访问降为可恢复网络故障 | I12半开修订独立复核发现，追加同一`event-resume.test.ts`回归源码，仍在主控运行之前列出 |
+| Inbox新运行固定两秒；运行两秒后cancelled或waiting_for_input，等待一分钟再运行三秒 | 原轮公开耗时分别为两秒、五秒；等待不计入，不重复生成用户Cell | `test_agent_message_inbox.py`三个计时节点中的正常/累计场景，真实PG与固定时钟 |
+| 新修订已由新run领取，旧owner或旧revision激活 | 拒绝旧身份，pending状态、当前owner、开始时间和累计耗时不变 | 同文件旧身份节点，真实PG；不扩大为Redis租约证明 |
+| 初始delivered后被压缩；queued且Checkpoint仍有原ID；queued且无原ID也无摘要 | 无新消息继续；前两者续跑原上下文，最后一种按原ID首次采用，不重复投递正文 | `test_public_event_owner_fence.py`继续窗口节点，真实PG/Redis/DeltaChannel与协调器 |
+| 初始queued、原ID缺失且Checkpoint含摘要 | 继续返回结构化409；不清paused、不认领新run，不改Turn、Inbox或Checkpoint | 同文件新增拒绝场景；摘要不能证明本次输入是否已采用 |
+| 重发目标被压缩移除或摘要已覆盖后文；queued目标缺失且有摘要 | 重发在停止运行、升revision、写Inbox前明确409，原历史和运行均不变 | `test_agent_session_service.py`真实前缀节点，真实PG/Redis/DeltaChannel，运行投递为替身 |
+| queued目标确未采用且无摘要；目标在旧摘要之后新增、真实前缀可确定 | 原定点重发被接受，保持既有新消息ID及新revision语义 | 同一真实前缀节点的允许参数，不证明历史Checkpoint重建 |
+| v1历史completed/failed/cancelled保留active_run_id、旧owner消失、冷session | 新建后继轮实际完成，并在Redis发布completed；旧终态与旧run身份不被伪造清理 | `test_public_event_owner_fence.py`冷会话节点，真实PG/Redis与协调器 |
+| v1 running/paused；v2 completed/cancelled仍有active_run_id | 恢复owner集合继续保留这些身份，兼容过滤不放松原屏障 | 同文件owner集合节点，真实PG；不证明运维恢复过程 |
+| 真实模型的通用JSON配置列、缺省v1与显式v2 | 恢复owner查询可以构造并在PostgreSQL执行，保留各版本过滤语义，发送消息不因JSON表达式抛500 | 上述两个owner集合节点与修复部署后的实际UI重试；I11已先由真实UI发现 |
+| 既有owner过期后重发/删除、多个等待周期计时、完成/提问后重发且Redis段存在或缺失 | 复用原规则，等待旧worker停止，剔除等待时间，合法重发可用 | 按新fixture/guard实际影响选既有两个节点及完成/提问后的四个resend参数；不整文件重跑 |
+
 ## 前后端并行实施与集中验收（2026-10-31）
 
 本人确认本轮接口讨论已经清晰，要求用子智能体同时开发前后端。实施沿用[接口约定](ai4ss-frontend-contract.md)：一个Inbox按 `next_step/next_turn` 形成双逻辑队列，对外保留 `immediate/after_current`；正常暂停后无需新消息即可继续；resend按目标用户Cell保留编辑前输入，并以新revision重跑。
@@ -96,7 +133,7 @@ sources:
 - 子智能体禁止运行测试。两边提交PR后，主控将来源拉入各仓库的临时集成分支，重新部署5000/5006；先检查UI基础操作及真实端到端流程，记录错误、复现步骤、对应请求和实际结果，再按受影响模块选择必要测试。
 - PR交付、临时集成部署、验收和远端合并分别记录；本轮授权包含临时集成部署，正式PR合并继续由本人决定。F1/F2保持后置。
 
-前端已提交[PR #1309](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309)，最终来源`1ff54662`，已测运行代码为`9309f491`；后端已提交[PR #950](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950)，最终来源`6330404b`，首次选测为`e4ab5fad`、补测为`28870ac2`，最后仅更新验收文档。Dashboard按本人补充要求，由前端串联既有接口：先建“未命名”项目，再建任务、发送首条消息；创建期间显示加载状态，消息被接收后用现有Motion进入项目，失败保留草稿与已取得的资源ID。创建响应未知时刷新列表，避免盲目重建。项目内新建对话沿用当前项目，后端负责持久化与授权。
+首批交付前端[PR #1309](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309)来源`1ff54662`，当时已测运行代码为`9309f491`；后端[PR #950](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950)来源`6330404b`，首次选测为`e4ab5fad`、补测为`28870ac2`，最后仅更新验收文档。后续独立审查与修订继续保留在这两份PR，当前版本见[部署记录](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)。Dashboard按本人补充要求，由前端串联既有接口：先建“未命名”项目，再建任务、发送首条消息；创建期间显示加载状态，消息被接收后用现有Motion进入项目，失败保留草稿与已取得的资源ID。创建响应未知时刷新列表，避免盲目重建。项目内新建对话沿用当前项目，后端负责持久化与授权。
 
 实施前已核对两个远端基线及当前5000/5006进程，共享库位于单一迁移head `20261030_0002`。本人随后要求直接启动Chrome，现已启动并连通浏览器控制；UI交互结果以后续部署版本的实际操作为准。
 
@@ -118,7 +155,7 @@ sources:
 
 本轮真实UI通过Dashboard自动创建项目、项目内新对话、澄清表单恢复、完成后追问、双队列引导、撤回持久生效、初始输入采用前后暂停、空输入继续、运行中刷新/切换与第二条用户Cell定点重发。UI共发现并修复三项问题：首次API启动缺失模块、运行中入队的短暂根锁竞争、错误反馈仅有短时toast。每项复现、修复版本和回读证据见[集成验收问题记录](ai4ss-ui-issues.md#10月31日集成验收)。
 
-10月31日04:15起，主控在两份PR来源工作树运行定向自动化；子智能体没有运行测试、构建或部署。以下为实际结果，测试输出保存在对应工作树`.dev/ai4ss-validation-20261031/`：
+10月31日04:15起，主控在两份PR来源工作树运行首批定向自动化；子智能体没有运行测试、构建或部署。以下结果对应上述首批来源，后续新增修订另记增量验证，不能将这些数量直接外推至新SHA。测试输出保存在对应工作树`.dev/ai4ss-validation-20261031/`：
 
 | 验证范围 | 实际结果与证明边界 |
 | --- | --- |
@@ -139,6 +176,37 @@ yarn test:run --threads=false --config src/agent-conversation/vitest.config.ts s
 后端选测范围为Inbox与事件恢复、发布器，owner-fence中四/五题恢复及六组旧版接续/停止确认，resume传输19/20题边界，正式pause/continue路由、历史归属拒绝，两条迁移，Research显式版本/非法版本/跨用户拒绝及批书resume消费者。完整首次命令保存在后端PR最终验证说明中。四题服务测试验证真实PG/Redis下的恢复准入和结果；19题只证明通用传输schema上限，不扩写成完整旧版十九题模型执行已通过。模型输出质量、完整SSE录制回放和F1/F2未纳入本轮自动化。
 
 补测修订仅涉及测试装配与证明方式：共享身份fixture和RecordingCoordinator补齐真实Dispatcher，pause/continue替身准确接收`expected_revision`；四题恢复通过实际Runtime请求核对原thread/turn/revision和新run身份，并确认完成时active/stopped均已合法清空。产品代码没有为测试失败改变收尾规则。补测另选择共享fixture的默认只读认证消费者与显式Redis会话配置消费者，二者均通过。日志文件为`backend-selected.log`与`backend-retest.log`；没有将首次失败隐藏成一次全绿。
+
+### 独立审查及真实续验后的增量验证
+
+I05至I12在原PR接续修订，通过独立静态复核后由主控重新部署。真实UI先完成I任务创建保护、J计时、K暂停与空输入继续、K2普通定点重发；最终前端`e04b0ec7`保持同一页面跨完整后端重启，M输入与实际答复各出现一次，access确认带游标events连接200。G/H实际成果交付与跨任务读取、附件上传阻塞、F1预览缺口及首轮I12复验失败均保留在[问题记录](ai4ss-ui-issues.md#10月31日集成验收)。压缩后继续或定点重发遇到不可确定上下文时明确409，不等于已实现历史Checkpoint重建，合同见[压缩后的上下文边界](ai4ss-frontend-contract.md#压缩后的继续与定点重发)。
+
+以下选测均由主控在真实UI之后首次执行，子智能体未运行测试。来源工作树与日志目录沿用上文，不将首批114/54项与本次重叠场景相加。
+
+| 来源及范围 | 实际结果 |
+| --- | --- |
+| 前端`e04b0ec7`专项类型检查 | `yarn typecheck:ai4ss`通过，Yarn报告10.52秒 |
+| 同来源草稿与事件恢复 | `chat-input.test.tsx`12项、`event-resume.test.ts`24项，共36通过，Vitest4.14秒；覆盖超4次断流、45秒无字节、15秒注释心跳及已知403错误body挂起 |
+| 同来源创建保护 | `SpaceHome.test.tsx`4项通过，Vitest3.12秒；与上组不重叠，本次前端40项 |
+| 后端`ee8011f4`初次增量 | 27项中23通过、4失败，Pytest57.65秒。三个v1冷恢复参数在回查旧轮时得到None；queued且有摘要的继续场景未抛预期409。作者与独立审阅分别确认：旧轮误用仅查最新轮的接口；DeltaChannel不支持fixture使用的`REMOVE_ALL_MESSAGES`，原输入实际上未被压缩移除。修订限定测试，补验受同类fixture影响的继续4项、冷恢复3项与重发5项，其余15项复用 |
+| 后端`d7937cff`装配修订与补测 | 两份测试改用生产压缩同款`Overwrite`并断言真实Checkpoint前提，旧轮按主键查PG；独立静态复核通过，产品相对`ee8011f4`无diff。上述12项补测全部通过，Pytest39.74秒；与保留15项合计27个不同场景通过，不将两次执行写成单次27全绿 |
+
+```bash
+yarn typecheck:ai4ss
+yarn test:run --threads=false --config src/agent-conversation/vitest.config.ts src/agent-conversation/__tests__/chat-input.test.tsx src/agent-conversation/__tests__/event-resume.test.ts
+yarn test:run --threads=false --config src/components/ai4ss/vitest.config.ts src/components/ai4ss/SpaceHome.test.tsx
+```
+
+后端补测只运行三个受影响函数，展开12项：
+
+```bash
+uv run pytest -q \
+tests/shared/sessions/integration/test_public_event_owner_fence.py::test_mailbox_continue_uses_durable_adoption_and_queued_checkpoint_window \
+tests/shared/sessions/integration/test_public_event_owner_fence.py::test_v1_cold_session_ignores_historical_terminal_run_and_publishes_next_completion \
+tests/shared/sessions/integration/test_agent_session_service.py::test_v2_resend_requires_real_prefix_and_rejects_compacted_target_without_side_effects
+```
+
+前端日志为`frontend-review-typecheck.log`、`frontend-review-conversation.log`和`frontend-review-launcher.log`；后端为`backend-review-selected.log`和`backend-review-retest.log`。后端初次选择Inbox三个计时/owner节点，owner-fence中的继续采用窗口、v1冷恢复与v1/v2 owner边界三个节点，service真实前缀重发节点；另选旧worker停止确认、多等待周期计时，以及Redis段存在/缺失下completed/waiting后的四个resend参数。全部使用隔离PostgreSQL/Redis与可控Runtime，不通过修改共享业务数据制造状态。
 
 ## 前端按接口与 mock 并行开发（2026-10-30）
 
@@ -624,12 +692,14 @@ F 的审阅还需裁定依赖适配：来源 `workspace/resources.py` 使用 `ma
 - [x] **确定前端整体样式基准**：以10月29日本人新白色UI稿校准，空间工作区向上收起、左侧悬停文件Tab与同容器预览、常驻对话、右侧导航和知识素材；沿[前端组件约定](ai4ss-frontend-components.md)修订。
 - [x] **初建产品页面**：真实前端仓库的空间、项目、会话与文件页面已在独立PR交付，正式组合a9d90597构建和桌面/手机演示检查通过，预览已部署；业务验收待后端联调。
 - [x] **决定空间切换入口**：顶部增加偏红的“我的空间”，本人授权manager选择交互，采用空间选择弹窗；删除侧栏“当前空间”下拉。
-- [ ] **决定**：首页创建默认项目的时机、默认名和自动命名触发；手动改名后停止自动命名的具体处理。
+- [x] **决定首页项目创建**：Dashboard提交首条研究输入时先创建“未命名”项目，再建任务并发送消息；失败复用已取得资源，FE4已实现并真实UI验收。
+- [ ] **决定自动命名**：自动命名触发时机，以及手动改名后停止自动命名的具体处理。
 - [ ] **决定**：任务未选择时的提交行为；普通对话的入口/归属；新建对话按钮和旁侧任务视窗的打开入口。
 - [ ] **调试细节与剩余决定**：目录入口暂按竖栏顶部浮出建议实现；精确尺寸、动画和配色细调，中文目录名与实际路径变更仍待决定。五类任务共用首期交互。
 - [x] **开发正式配置与页面**：旧演示配置已保留为 `ai4ss-mock.ts`，正式 `ai4ss.ts`、主题、空间与项目页面、任务导航及文件工作区已交付FE0—FE3独立PR，状态见上方任务表。
 - [x] **组合前端组件**：共享会话、整页滚动、子智能体任务视窗与白色主题已在正式临时组合接线；类型检查、实际构建和演示页面交互验证通过。
-- [ ] **接入真实业务**：基础研究流程随B/E/D合同接入创建、输入、流式重连和登录失效处理；附件、文件引用与增强预览下载随后随F1/F2联调。
+- [x] **接入基础研究业务**：FE4已随B/E/D合同接入创建、输入、流式重连和登录失效处理，临时集成真实UI与定向验证已执行；新增审查问题在原PR继续修订。
+- [ ] **接入材料与成果完整旅程**：附件、文件引用与增强预览下载随后随F1/F2联调；同项目跨任务实际读取已通过，通用预览因未部署F1返回404。
 - [ ] **验收**：从首页进入默认项目并开展任一研究任务；切换项目可恢复对话和文件；用户无需按固定顺序完成五类任务。
 
 ### 实施与并行关系
@@ -646,7 +716,7 @@ F 的审阅还需裁定依赖适配：来源 `workspace/resources.py` 使用 `ma
 ### 首批联合验收
 
 - [x] 在临时集成分支记录前后端来源和组合，使用允许的验收实例：前端a9d90597为演示数据预览；后端9480c632保留A/G2/F1组合与独占PostgreSQL/真实转换验证记录。真实模型旅程另行验收。
-- [ ] 使用真实模型走通：创建空间/项目 → 任务 A 上传材料、分析并交付 → 同项目任务 B 读取成果继续处理。
+- [ ] 使用真实模型走通：创建空间/项目 → 任务 A 上传材料、分析并交付 → 同项目任务 B 读取成果继续处理。10月31日G/H已通过实际生成、交付和另一任务读取；上传、预览下载尚未通过，完整旅程保持未完成。
 - [ ] 刷新恢复历史、运行状态、文件与交付记录；验证跨项目和无关用户的访问边界。
 - [ ] 确认迁入影响到的原 DATGS 功能和旧数据仍可使用，修复回来源 PR。
 
