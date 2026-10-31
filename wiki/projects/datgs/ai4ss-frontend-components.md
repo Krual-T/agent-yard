@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000/5006运行FE4与E/D续验修订；未命名项目、计时暂停重发及同页跨重启恢复通过，前端40项与后端27项选测通过
+description: 5000/5006已部署管理视觉、联网搜索及独立滚动；真实UI和前端138项、后端18项增量选测通过，五份PR待审
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -14,6 +14,12 @@ sources:
     title: FE4真实会话接线与Dashboard创建流程，含迟到失败与创建保护修订；续验版本见部署表
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950
     title: E/D历史恢复、双队列及暂停继续，含计时、上下文与v1恢复兼容修订；续验版本见部署表
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1310
+    title: 空间项目管理、输入用量视觉、搜索及独立滚动；最新来源见部署表
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/952
+    title: 带版本检查的真实项目删除与会话软删除，来源5721aca6
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/953
+    title: 空闲冻结任务的搜索开关，保留材料与运行身份，来源16725bb5
   - resource: conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3
     author: human:tang-shaokun
     title: 2026-10-30 要求将侧栏、Logo及画布联动改用Motion；随后授权合并PR1308、关闭5000并重新打包启动
@@ -68,7 +74,25 @@ sources:
 
 ## 10月31日FE4与E/D临时集成
 
-本轮按本人授权，在开发机原目录、原环境文件上，以两个仓库各自的 `user/tangshaokun/ai4ss-integration-20261031` 普通merge组合验收。正式PR仍独立，未合入远端develop。以下为10月31日实际部署，后面的10月30日及更早内容保留为历史。
+### 空间项目管理与视觉统一（当前）
+
+本人在反馈集中记录后明确授权“开始改”，并补充项目图标、左侧导航、上传区、输入用量视觉、联网搜索及长对话高度问题。前后端各自在独立工作树提交PR，子智能体未运行测试、类型检查、构建、迁移或部署。主控在开发机原目录普通merge至两个仓库同名临时分支`user/tangshaokun/ai4ss-ui-management-integration-20261031`，保留此前FE4与E/D修订。正式PR1309、950、1310、952、953仍独立，未由本会话合入远端develop。
+
+| 运行对象 | 来源及组合提交 | 部署与验证 |
+| --- | --- | --- |
+| 前端5000 | PR1309 `e45f28d0615eeef76aa5661825968e413012da81`与PR1310 `13c9def8781cf18c0616c061655e29c64c6868da`依次普通merge，HEAD `02998b8d8494c70e0ae5260d7e7105fe76c9747d` | 正式AI4SS构建117.67秒通过，页面与产物buildId一致、健康入口200。真实搜索与长滚动UI、类型检查11.44秒、六文件105项和滚动三文件33项通过；固定来源及组合独立静态PASS。此前管理75项对应`a45a99de`，与本轮105重叠，不相加；纯视觉补改`c3552207→0f8a884d`另有构建118.73秒及真实UI |
+| 后端5006 | 原PR950 `d7937cff`、PR952 `5721aca6955f3a5dcc5fd875a6d1301bc029eb00`保留，新增普通merge PR953 `16725bb5f87448b53481645c04028363e57b3bae`，HEAD `f6326c4561b21e0377e162a47bd40f0379d91ec9` | 原脚本以`--api-only`重启，OpenAPI200；既有冻结任务开关、新任务搜索及授权上限UI通过，随后六函数18项PG/Redis选测通过57.20秒。此前项目DELETE的六函数10项对应`d8d2c636`，未因搜索改动重复运行 |
+| 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
+
+重启前核对同项目活跃任务、进程与锁，并检查Redis实时run owner及项目协调租约均为0；未将历史数据库`active_run_id`当作在线活动证据。停止前端后，在既有frontend锁下执行`NEXT_PUBLIC_CUSTOM=ai4ss DATGS_DIST_DIR=.next-customers/ai4ss NEXT_PUBLIC_SERVER_URL=/api BACKEND_PROXY_TARGET=http://localhost:5006 yarn build:custom`；随后用`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。前端`.env.local`与后端`.env`逐文件cmp保持原样，没有使用会覆盖配置的`yarn build`。
+
+本次首轮日志统一位于`/home/tsk/projects/datgs/.dev/ai4ss-ui-management-{build,frontend,backend,typecheck,front-tests,back-tests}.log`，当时页面buildId与产物同为`wqx6BMMwFO3fm_JIOrnys`。纯视觉补改日志为`ai4ss-ui-management-build-02.log`和`ai4ss-ui-management-frontend-02.log`；当前搜索与滚动日志为`ai4ss-search-scroll-{build,frontend,backend,typecheck,front-tests,kernel-tests,back-tests}.log`，页面与产物buildId同为`NZrd8qwj4-Wh5_FK7hj2a`。原目录仍保留前端既有`.env.local`工作区修改，未提交。选择管理模块已复用同一个`ManagedSelector`；空间编辑携带revision、项目编辑/删除携带version，冲突保留草稿并要求显式载入新版本。当前项目删除回空间首页，当前空间删除选择剩余空间或展示空状态，迟到请求按身份和空间归属处理。
+
+本轮输入与导航视觉仅由AI4SS作用域样式覆盖通用组件：三处输入区共用半透明材质、中性聚焦、红色主按钮及白色图标；用量圆环与百分比红色，hover浮层为浅色细边框和柔和阴影。左右项目统一文档线框且移除粉红底块，侧栏及上传区调整层级与留白。联网搜索已接入空间授权与任务持久开关；AI4SS显式使用消息容器滚动，右栏与输入框固定，默认DATGS页滚动保留。资料上传业务仍未接入。逐项UI结果见[本轮验收](ai4ss-ui-issues.md#12-空间项目管理与视觉统一验收2026-10-31)、[长滚动](ai4ss-ui-issues.md#13-长对话带动右栏一起滚动已修复)及[搜索](ai4ss-ui-issues.md#14-联网搜索入口与持久开关)；命令与验证范围见[集中验证](ai4ss-development-plan.md#联网搜索与独立滚动的增量验证)。页面仍为[5000 AI4SS](http://182.92.185.42:5000/ai4ss)，有本地转发时使用`http://localhost:5000/ai4ss`。
+
+### FE4与E/D续验（本轮之前）
+
+此前按本人授权，在开发机原目录、原环境文件上，以两个仓库各自的`user/tangshaokun/ai4ss-integration-20261031`普通merge组合验收。以下表格和日志是本轮管理改版前的历史快照，当前部署以上节为准。
 
 | 运行对象 | 来源与集成 | 部署及核验 |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: FE4/E/D前端40项、后端27项选测通过；空间项目选择管理及会话输入区反馈仅记录待统一修改，正式PR待审且F1/F2后置
+description: 管理视觉、联网搜索及长对话独立滚动已部署验收；前端138项和后端18项增量选测通过，五份PR待审
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -12,7 +12,13 @@ sources:
     title: 2026-10-30 确认按版本兼容旧客户端，要求原目录原.env部署普通DATGS，AI4SS/v2和真实SSE录制回放延期
   - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
     author: human:tang-shaokun
-    title: 2026-10-30要求接口复用与mock并行推进；10月31日确认输入控制语义，授权子智能体并行实施、PR后部署与集中验收
+    title: 2026-10-30要求接口复用与mock并行；10月31日授权前后端子智能体及PR后集中验收，反馈集中记录后授权管理与视觉统一实施
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1310
+    title: 空间项目卡片选择与管理、输入区及导航上传区视觉统一
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/952
+    title: 真实项目删除与所属会话软删除，无新迁移
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/953
+    title: 空闲冻结任务只切搜索开关，保留材料配置和运行屏障
   - resource: conversation://codex/01a18aa1-0605-7e70-acb0-a38898bcd961
     author: human:tang-shaokun
     title: 2026-10-30 要求恢复数据库版本管理并开始实施；独立工作树补正式迁移及隔离验证
@@ -94,14 +100,79 @@ sources:
 | 推进顺序 | 剩余任务 | 已核实状态与范围 |
 | --- | --- | --- |
 | 本轮已完成 | 修复八项续验问题I05至I12并补齐增量验证 | 前端`e04b0ec7`修复迟到失败丢稿、创建期间输入丢失及跨重启不再收事件；后端产品`ee8011f4`修复Inbox计时、压缩继续/重发、v1冷恢复和通用JSON查询500。创建保护、真实计时/暂停继续/普通重发及原页面跨重启M通过；前端40项通过，后端保留15项与`d7937cff`补测12项，共27个不同场景通过。后者仅修测试装配，不重启服务 |
-| UI收集（待统一） | 空间与项目选择、管理入口及会话输入区 | 本人要求10月31日新增反馈先记录，最后统一修改；图标、两个弹窗布局及编辑/删除接口缺口见[UI问题记录第9条](ai4ss-ui-issues.md#9-空间与项目选择管理入口仅记录待统一修改)，输入区通透感、红色暂停按钮与方块可见性、聚焦红线原因见[第10条](ai4ss-ui-issues.md#10-会话输入区质感暂停按钮与聚焦红线仅记录待统一修改) |
+| 统一改版已部署 | 空间项目选择管理、会话输入及左栏上传区视觉 | 本人授权“开始改”后交付PR1310/952，并与原FE4/E/D临时集成部署；真实UI创建编辑、双窗口冲突保稿、删除回退及暂停空输入继续通过。主控随后完成前端类型检查、75项及后端10项选测；[实施与视觉反馈](ai4ss-ui-issues.md#12-空间项目管理与视觉统一验收2026-10-31) |
+| 已部署验收 | 联网搜索入口及持久开关 | 空间授权和任务选择共同控制，已有冻结空闲任务可切换。PR953/1310/1309组合真实UI已验证跨重载持久化、运行锁、8网页搜索及官方页面读取；相关前端与后端选测通过，详见[第14条](ai4ss-ui-issues.md#14-联网搜索入口与持久开关) |
+| 已部署验收 | 长对话独立滚动 | 同40项长回复复验通过，消息区独立滚动，右栏固定在81.39–899px、输入框留在视口；跟随、手动阅读、回最新、目录定位和分页锚点UI及33项滚动选测通过，证据见[第13条](ai4ss-ui-issues.md#13-长对话带动右栏一起滚动已修复) |
 | 当前验收 | 补齐真实材料与成果旅程 | 真实模型已完成“任务G生成并交付文件→同项目新任务H通过工具读取成果”，读出未在H输入中提供的校验词“青桐842”、60/50/83.33%。附件上传和附件重发仍待Chrome文件访问权限，文件预览另见下一行 |
 | 明确后置 | F1/F2文件读取、预览、下载与交付增强 | 实际点击交付文件后预览返回`Not Found`：前端请求通用`/workspace/files/{file_id}/preview`，当前后端尚无此路由，F1 PR933包含该能力但未部署；不作为FE4文件名编码错误处理 |
 | 待补证据 | 真实失败运行的UI retry、完整SSE录制回放 | 当前会话配置没有局部故障触发入口；普通请求拒绝或工具失败不能证明真实failed后的retry。SSE独立录制回放仍按既有安排后置 |
-| 交付收尾 | 两份正式PR审查与合入 | 独立审查与修订在原来源分支进行；临时集成部署不等于远端develop已合入，正式合入仍由本人决定 |
+| 交付收尾 | 五份正式PR审查与合入 | FE4/E/D的PR1309/950、管理视觉的PR1310/952及搜索PR953保留独立来源；临时集成部署不等于远端develop已合入，正式合入仍由本人决定 |
 | 后续产品开发 | 五类任务专属界面、撰写与知识素材等 | 目前五类研究沿用共享对话；独立撰写、知识素材和Dashboard真实研究线索仍需后续开发。三个跨对话只读工具的契约尚待确认，AI4SS产品当前不启用Skill或子智能体 |
 
 追加验收的问题、证据和修订结果统一见[UI问题记录](ai4ss-ui-issues.md#10月31日集成验收)。
+
+### 空间项目管理与视觉统一的集中验证
+
+前后端独立来源及实际运行SHA统一见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。以下是管理首轮`a45a99de/d8d2c636`的历史验证，后续搜索与滚动见下一节。主控先完成真实Chrome UI，再执行选测；子智能体只编写场景和静态审查，未运行测试、类型检查、构建、迁移或部署。没有运行全量测试，也没有把早前FE4/E/D的40/27项直接计为本轮结果。
+
+| 验证 | 命令与范围 | 结果 |
+| --- | --- | --- |
+| 前端AI4SS专项类型 | `yarn typecheck:ai4ss` | 通过，10.64秒 |
+| 前端管理与应用组合 | `yarn vitest run --config src/components/ai4ss/vitest.config.ts src/components/ai4ss/research.test.ts src/components/ai4ss/useResearchSpace.test.tsx src/components/ai4ss/selectors.test.tsx src/components/ai4ss/AI4SSApp.test.tsx` | 四文件75项通过：11/32/7/25，运行26.38秒。包含新增管理场景、在途创建期间管理禁用，以及原FE4组合行为；保留既有Motion的CSS变量测试DOM警告 |
+| 后端删除与相关既有行为 | 在`tests/apps/ai4ss/integration/api/test_research.py`下以`uv run --no-sync pytest -q`选择下面六函数 | 10项通过，37.33秒；真实PG/Redis测试设施，未改业务数据或新增迁移 |
+
+后端准确节点为：
+
+```text
+test_project_delete_hides_history_and_soft_deletes_all_owned_threads
+test_project_delete_rejects_conflicts_without_cascade
+test_project_delete_status_cannot_bypass_versioned_delete
+test_archive_preserves_history_but_rejects_new_task
+test_domain_delete_hides_projects_and_tasks
+test_archived_project_cannot_start_run_and_releases_lock
+```
+
+这些后端用例覆盖所属根/子/孙会话删除、删除后项目/任务/运行不可访问、兄弟项目保留、版本/权限/运行中冲突不产生级联副作用、禁止PATCH绕过版本化DELETE，以及原归档与空间删除行为。真实UI另验证了空间和项目两类409保留草稿、取消删除、当前对象删除后的页面回退；具体观察与视觉计算样式只在[本轮UI验收](ai4ss-ui-issues.md#12-空间项目管理与视觉统一验收2026-10-31)维护。
+
+### 联网搜索与独立滚动的增量验证
+
+正式前端来源为PR1310 `13c9def8`及PR1309 `e45f28d0`，后端为PR953 `16725bb5`；与前轮管理/E/D普通merge的组合分别为`02998b8d`、`f6326c45`。独立静态审查覆盖固定来源和前端组合，结论PASS，无需本人裁决项。正式构建117.67秒通过并部署5000/5006；主控完成[搜索](ai4ss-ui-issues.md#14-联网搜索入口与持久开关)和[长对话](ai4ss-ui-issues.md#13-长对话带动右栏一起滚动已修复)真实UI后，再执行下表。来源未变化，完成后未重复构建或测试。
+
+| 验证 | 范围与结果 |
+| --- | --- |
+| AI4SS专项类型 | `yarn typecheck:ai4ss`通过，11.44秒 |
+| 研究应用与搜索 | 六文件105项通过，27.88秒；research 17、useResearchSpace 42、selectors 9、AI4SSApp 25、SpaceHome 6、ResearchSearchControl 6 |
+| 滚动内核与接线 | 三文件33项通过，6.40秒；新container 4、viewport 3、原page滚动26 |
+| 搜索资源与运行屏障 | 六函数18项通过，57.20秒；真实PG/Redis验证空闲冻结切换、同值重试、材料对象保留、权限/空间上限及未完成交接拒绝，另含原资源冻结/更新/收窄行为 |
+
+前端准确命令：
+
+```bash
+yarn vitest run --config src/components/ai4ss/vitest.config.ts \
+  src/components/ai4ss/research.test.ts \
+  src/components/ai4ss/useResearchSpace.test.tsx \
+  src/components/ai4ss/selectors.test.tsx \
+  src/components/ai4ss/AI4SSApp.test.tsx \
+  src/components/ai4ss/SpaceHome.test.tsx \
+  src/components/ai4ss/ResearchSearchControl.test.tsx
+yarn vitest run --config src/agent-conversation/vitest.config.ts \
+  src/agent-conversation/__tests__/conversation-container-scroll.test.tsx \
+  src/agent-conversation/__tests__/conversation-viewport.test.tsx \
+  src/agent-conversation/__tests__/conversation-scroll.test.tsx
+```
+
+后端以`uv run --no-sync pytest -q`选择以下准确节点：
+
+```text
+tests/apps/ai4ss/integration/api/test_search_control.py::test_frozen_idle_task_toggles_search_without_rewriting_materials
+tests/apps/ai4ss/integration/api/test_search_control.py::test_frozen_task_rejects_material_changes_while_toggling_search
+tests/apps/ai4ss/integration/api/test_search_control.py::test_search_toggle_rejects_unauthorized_scope_or_unsettled_run_without_writes
+tests/apps/ai4ss/integration/api/test_research.py::test_runtime_preparation_freezes_resources_and_releases_lease
+tests/apps/ai4ss/integration/api/test_research.py::test_resource_updates_use_config_without_snapshot
+tests/apps/ai4ss/integration/api/test_research.py::test_domain_resource_removal_limits_task_config
+```
+
+本轮前端105与33属于不同文件，共138项；早前75与本轮105重叠，不叠加。后端删除首轮10项没有因无关搜索修改而重复运行。日志统一见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)；测试通过不代表既有测试DOM动画警告已消除。主子会话隔离和默认page兼容由定向组件/Hook场景验证，实际AI4SS UI只使用当前产品允许的单智能体任务。
 
 ### 续验的用例Checklist
 
