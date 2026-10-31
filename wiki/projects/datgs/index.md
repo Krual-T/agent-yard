@@ -7,12 +7,12 @@
 
 ## 文档
 
-* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 前端PR1317已合入并部署5000，恢复Dashboard、修正闪回并支持内容区拖宽；72项选测及构建通过，5006保持原版本
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - PR1317已合入15ae5114并部署5000，恢复Dashboard、修正切换闪回，内容区边界可拖宽且不加线；72项选测及构建通过
+* [AI4SS 开发 Checklist](ai4ss-development-plan.md) - 前端PR1318统一工作区、问答视觉与站点图标，118项选测及构建通过待合入；5000仍为PR1317，5006保持原版本
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - PR1318待合入，统一工作区与红色Logo、可拖细线、通透问答与待回答标签，恢复站点图标；118项选测通过，5000仍为15ae5114
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
-* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 管理与输入用量视觉、联网搜索和长对话独立滚动已部署并经真实UI验收；资料上传业务仍未接入
+* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1318修正工作区配色、Logo过渡、待回答视觉及来源图标，118项选测通过待合入；5000仍运行PR1317，资料上传业务未接入
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 2026-10-27 明确迁入 DARPA 的通用 Agent 会话能力，AI4SS 独立组织产品 UI；记录共享边界、命名建议与 v2 接口适配

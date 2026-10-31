@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: 前端PR1317已合入并部署5000，恢复Dashboard、修正闪回并支持内容区拖宽；72项选测及构建通过，5006保持原版本
+description: 前端PR1318统一工作区、问答视觉与站点图标，118项选测及构建通过待合入；5000仍为PR1317，5006保持原版本
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
     author: human:tang-shaokun
-    title: 2026-10-31确认连体侧栏并合并三个前端PR；随后纠正Dashboard样式、要求无分割线拖宽，确认合并修复PR1317并更新5000
+    title: 2026-10-31完成侧栏与Dashboard部署后，追加工作区配色、品牌红Logo与流光、可拖细线、通透问题卡、待回答标签及站点图标
   - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
     author: human:tang-shaokun
     title: 2026-10-30 确认按版本兼容旧客户端，要求原目录原.env部署普通DATGS，AI4SS/v2和真实SSE录制回放延期
@@ -110,6 +110,7 @@ sources:
 | 明确后置 | F1/F2文件读取、预览、下载与交付增强 | 实际点击交付文件后预览返回`Not Found`：前端请求通用`/workspace/files/{file_id}/preview`，当前后端尚无此路由，F1 PR933包含该能力但未部署；不作为FE4文件名编码错误处理 |
 | 待补证据 | 真实失败运行的UI retry、完整SSE录制回放 | 当前会话配置没有局部故障触发入口；普通请求拒绝或工具失败不能证明真实failed后的retry。SSE独立录制回放仍按既有安排后置 |
 | 已合入并部署 | 连体页签、Dashboard恢复、闪回修复及内容区拖宽 | 前端PR1309、1310、1316合入后，按本人新增确认合并修复PR1317并于17:30更新5000；修复72项选测、类型检查、正式构建及五档宽度夹具UI通过。原三PR组合此前185项通过，范围不相加；实际SHA与部署证据见[左侧栏实施记录](ai4ss-frontend-components.md#10月31日左侧栏设计迭代) |
+| 独立PR待合入 | 工作区配色、Logo过渡、问答视觉与站点图标 | [PR1318](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318)来源1b7bdfd7，118项不同选测、类型检查、正式构建及浏览器验证通过；等待本人确认合入和更新5000。最新方向与验证见[晚间视觉与问答补充](ai4ss-frontend-components.md#10月31日晚间视觉与问答补充pr1318待合入) |
 | 交付收尾 | 后端独立PR的后续合入 | 前端1309、1310、1316、1317已按本人授权合入；后端950、952、953继续按各自PR跟进，本次未操作后端合入或重启5006 |
 | 后续产品开发 | 五类任务专属界面、撰写与知识素材等 | 目前五类研究沿用共享对话；独立撰写、知识素材和Dashboard真实研究线索仍需后续开发。三个跨对话只读工具的契约尚待确认，AI4SS产品当前不启用Skill或子智能体 |
 

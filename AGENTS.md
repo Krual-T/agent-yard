@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1317已合入15ae5114并部署5000，恢复Dashboard、修正切换闪回，内容区边界可拖宽且不加线；72项选测及构建通过
+- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1318待合入，统一工作区与红色Logo、可拖细线、通透问答与待回答标签，恢复站点图标；118项选测通过，5000仍为15ae5114
 - [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 已明确各类任务采用专属交互；待讨论建议为项目组织任务工作台，共用资料、成果和研究状态
-- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 前端PR1317已合入并部署5000，恢复Dashboard、修正闪回并支持内容区拖宽；72项选测及构建通过，5006保持原版本
+- [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — 前端PR1318统一工作区、问答视觉与站点图标，118项选测及构建通过待合入；5000仍为PR1317，5006保持原版本
 - [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — PR958主笔Pro已部署4536，e6059cf1报告及内容比较已飞书交付；原1稿仍较优，Pro优于上轮Flash
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

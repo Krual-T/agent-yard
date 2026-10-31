@@ -1,19 +1,21 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: PR1317已合入15ae5114并部署5000，恢复Dashboard、修正切换闪回，内容区边界可拖宽且不加线；72项选测及构建通过
+description: PR1318待合入，统一工作区与红色Logo、可拖细线、通透问答与待回答标签，恢复站点图标；118项选测通过，5000仍为15ae5114
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318
+    title: 工作区与问答视觉、Logo连续过渡和站点图标，来源1b7bdfd7；118项选测、类型检查、构建与浏览器验证通过，待确认合入及更新5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317
     title: Dashboard恢复与透明边界拖宽，来源ee4037c5；72项选测与浏览器验证通过，按本人确认合入15ae5114并于17:30部署5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1316
     title: 连体页签与通高内容工作区，最终来源97dfe9b5；185项定向测试、类型检查、正式构建及四档宽度夹具UI通过，已合入并部署5000
   - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
     author: human:tang-shaokun
-    title: 2026-10-31确认连体页签、右推目录与精简对齐分割线，授权合并三个前端PR并部署5000；随后纠正Dashboard应保留旧样式，并要求内容区边界可拖宽但不加线
+    title: 2026-10-31确认连体侧栏并完成PR1317部署；晚间要求纯白工作区、品牌红Logo与流光、浅灰阅读区和可拖细线，以及通透问题卡、待回答标签和真实站点图标
   - resource: conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89
     author: human:tang-shaokun
     title: 2026-10-31授权前后端子智能体并行开发、PR后临时集成部署及先UI后定向测试；要求Dashboard创建未命名项目并考虑过渡
@@ -79,6 +81,24 @@ sources:
 
 # AI4SS 前端页面与组件约定
 
+## 10月31日晚间视觉与问答补充（PR1318待合入）
+
+本人在PR1317部署后继续明确以下方向，细分割线要求以本轮最新反馈为准：
+
+- Dashboard左侧工作区纯白；项目竖向导航也使用白底，目录及文档阅读区沿用研究对话的浅灰色。选中页签与反向圆角连接同色内容面。
+- 内容区和对话区之间增加一条通高细线，并沿用该边界拖动调宽。保留8px操作区域和键盘调整，细线与画布边缘对齐。
+- 首页与项目Logo统一品牌红，切换时保留连续缩放和移动；正在搜索、阅读等处理状态的流光也使用品牌红。
+- AI4SS等待用户回答时，问题卡片隐藏暂停按钮，右侧对应对话增加“待回答”小标签。卡片使用输入框的半透明白底、细边框及软阴影；提交按钮红底白字，禁用时中性灰，选中标记使用品牌红。
+- 网页来源显示站点favicon，覆盖摘要图标组与展开来源列表，避免全部显示相同地球图标。
+
+本轮在开发机独立工作树`worktrees/datgs-frontend/ai4ss-workspace-surfaces`实施，分支`user/tangshaokun/ai4ss-workspace-surfaces`，基线`origin/develop@15ae5114`。两笔提交`c16e7d36`、`1b7bdfd7e0e10d4ab8f08543ea71d3ef40fdf144`已推送并交付[PR1318](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318)，待本人确认合入及更新5000。Logo改为同一Motion节点连续动画；待回答标签复用现有线程运行状态回调，忽略已切走线程和旧身份的回调，提交恢复运行后清除标签。默认DATGS等待状态的暂停入口保留。
+
+favicon问题已核实为前端调用的后端图标路由在当前5006不存在。现改为浏览器直接加载来源站点的`/favicon.ico`，限定HTTP/S、使用`no-referrer`并按站点去重；图标缺失或加载失败时回退为地球。Python与GitHub图标在浏览器实际加载，图片错误后的回退通过；仅在自定义路径提供图标的站点仍会使用回退图标。
+
+118项不同的定向测试通过：应用与空间组件35、项目工作区29、真实Reader组合9、共享问答／图标／滚动／通知45。专项类型检查8.91秒，正式AI4SS构建112.34秒，主题buildId为`TcFuRrduSKGovx0_wxp4l`。模拟业务接口的浏览器夹具覆盖1600／1024／820／760／320px的工作区配色、Logo往返、对齐细线、拖动与键盘、草稿保留；问题卡片覆盖提交、其他意见、运行后标签清除及窄屏内部滚动。逐帧切换无闪回、空白帧或反向位移，无pageerror。构建保留既有policy-simulation的Arco图标导入警告，真实登录后端全旅程未扩展。
+
+截图：[工作区与阅读区](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/workspace-surfaces-preview.png)、[通透问题卡与红色提交按钮](/home/Shaokun.Tang/.codex/visualizations/2026/10/31/01a19030-af9b-71c3-b7c2-1d6bd8447983/interaction-question-ready.png)。截至交付，5000仍运行已部署的`develop@15ae5114`，5006保持原版本；测试服务与隧道收尾后停止，PR工作树保留供审阅修订。
+
 ## 10月31日左侧栏设计迭代
 
 本人比较三版可交互草图后选择第二版“轻量文件栏”，查看连体页签稿后明确“对，就是这样，开始改”。本轮按以下方向实施并独立交付PR1316；本人随后要求合并三个前端PR、重新部署5000，现已完成。
@@ -91,7 +111,7 @@ sources:
 
 已确认交互：固定空间／项目页签显示目录页，打开文件后选中分割线下的文件页签，在同一个通高内容区显示阅读页；目录与阅读状态通过页签往返，内容面板收起与展开时推动右侧布局。关闭当前文件回到所属目录，关闭后台文件保留当前页面，切换侧栏内容保留研究对话与草稿。“内容区／内容面板”作为交流用名；整体曾暂称“资料工作区”，尚未正式定名。
 
-部署后本人进一步明确：首页Dashboard保留原来的完整空间导航，包括大号AI4SS、空间／对话入口、资料上传区与空间项目树；连体竖向页签用于项目工作区及打开文件的阅读状态。本人同时反馈切换会闪一下，并要求白色内容区与灰色研究画布之间的边界可以左右拖动，保持现有外观，不增加可见分割线。
+部署后本人进一步明确：首页Dashboard保留原来的完整空间导航，包括大号AI4SS、空间／对话入口、资料上传区与空间项目树；连体竖向页签用于项目工作区及打开文件的阅读状态。本人同时反馈切换会闪一下，最初要求白色内容区与灰色研究画布之间的边界可以左右拖动、保持外观且不增加可见分割线。此项为PR1317的历史要求，晚间已改为上节的浅灰阅读区与可见细线。
 
 修复在开发机独立工作树`worktrees/datgs-frontend/ai4ss-dashboard-transition`、分支`user/tangshaokun/ai4ss-dashboard-transition`实施，基线为`origin/develop@bea97de2`，交付[PR1317](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317)、来源`ee4037c5c52850805661ceeaef7a022272366b85`。浏览器逐帧复现返回首页时项目画布已淡出又短暂恢复不透明；在Motion原生透明度动画结束回调中同步完成React隐藏状态后，闪回消失。面板宽度移除CSS重复过渡，由Motion负责展开／收起动画，拖动时立即跟随指针。内容区默认352px、较窄桌面312px，拖动下限260px、上限820px并按窗口收紧，为研究画布预留约480px；宽度在页签往返和收起重开后保留，800px及以下继续上下排列。边界为透明8px命中区域，支持指针捕获、取消及键盘调整。
 
