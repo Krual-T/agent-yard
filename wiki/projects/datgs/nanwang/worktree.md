@@ -6,8 +6,11 @@ tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T23:49:00+08:00
+  at: 2026-11-01T00:15:00+08:00
 sources:
+  - id: backend-unpushed-changes-verification
+    resource: command://ssh/fayu-dev-tsk/2026-11-01-unpushed-backend-documents
+    author: agent:jarvis
   - id: backend-worktree-cleanup-request
     resource: conversation://codex/01a19299-8e3f-7d73-8ce7-f38d91ac4642
     author: human:tang-shaokun
@@ -76,6 +79,8 @@ sources:
 | `worktrees/datgs-backend/agent-input-control` | 设计文档分支仍有仅在本地的提交，HEAD 为 `9afacc8d` |
 | `worktrees/datgs-backend/agent-runtime-todos` | `e126950a` 待办文档提交尚未保存到远端 |
 | `worktrees/datgs-backend/workspace-file-delivery` | PR933 仍为 `UNDER_DEV`，保留后续修订及部署验证现场，HEAD 为 `18a66fe8` |
+
+11月1日本人追问未推送内容，刷新远端后核对了两条分支的实际差异：`agent-input-control` 仅新增341行 `docs/design/AGENT_RUNTIME_INPUTS.md` 和11行设计变更记录，内容为AI4SS运行中输入、排队与撤回、停止继续、孤儿恢复、异步子任务和研究树租约设计，文档最后核对日期为10月29日、状态为待确认；`agent-runtime-todos` 的 `e126950a` 仅新增10行 `app/modules/agent/harness/TODOS.md`，保存10月29日讨论的工具装配、子任务依赖中间件、子任务工具识别及独占工具调用策略四项待评估问题。两条分支均为文档改动，本次继续保留原提交与工作树。
 
 表中相对目录均以 `/home/tsk/projects/datgs/` 为根。已回收的任务树是 `agent-conversation-protocol`、`ai4ss-project-management`、`ai4ss-search-control`、`nanwang-writing-handoff`、`refactor-domain-routers`、`remove-affected-test-runner`、`run-finalization-test-compat`、`session-history-recovery`、`simplify-test-governance`，以及临时树 `/tmp/datgs-legacy-upgrade.dx8CHZ/old`。全部提交已在 `origin/develop` 或 `origin/nanwang/develop` 可达；原本地分支保留。`nanwang-writing-handoff` 回收时实际分支为 `user/tangshaokun/nanwang-writer-v4-pro@6dcee2b8`。
 

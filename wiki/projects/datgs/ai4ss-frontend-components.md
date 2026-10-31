@@ -7,6 +7,11 @@ status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19299-8e3f-7d73-8ce7-f38d91ac4642
+    author: human:tang-shaokun
+    title: 2026-11-01要求解释未推送改动，并清理前端闲置工作树
+  - resource: command://ssh/fayu-dev-tsk/2026-11-01-frontend-worktree-cleanup
+    title: 回收4个前端工作树，保留本地分支并归档PR草稿和日志；现场同时进行PR1321交付
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
     title: 移除空间项目示例与首页演示卡片，最终来源08a146e3；99项组合选测、类型检查和正式构建通过，已合入569d6905并部署5000
   - resource: command://ssh/fayu-dev-tsk/2026-10-31T23:30:50+08:00
@@ -86,6 +91,23 @@ sources:
 ---
 
 # AI4SS 前端页面与组件约定
+
+## 2026-11-01 前端工作树回收
+
+本人要求清理前端闲置工作树。开发仓库为 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`，开始时共8个工作树。已正常通过 `git worktree remove` 回收以下4个目录，本地分支和提交保留：
+
+| 已回收目录（相对 `/home/tsk/projects/datgs/worktrees/datgs-frontend/`） | 分支及回收提交 |
+| --- | --- |
+| `ai4ss-live-conversation` | `user/tangshaokun/ai4ss-live-conversation@e45f28d0` |
+| `ai4ss-project-management` | `user/tangshaokun/ai4ss-project-management@50be4408` |
+| `ai4ss-ui-acceptance` | `user/tangshaokun/ai4ss-ui-acceptance@a1ace36e` |
+| `ai4ss-ui-polish` | `user/tangshaokun/sse-version-replay@2b938c20` |
+
+三棵主题树的提交已进入远端develop；旧验收树只有9个本地自动合并提交，所有非合并来源均在远端可达，`--remerge-diff` 未发现独有冲突解决。四树均无未提交源码、进程、容器挂载、启动配置或保留树依赖引用。未跟踪的PR正文与忽略的草稿、回执、验证日志已归档到 `/home/tsk/projects/datgs/.worktree-archives/frontend-20261101.OydwtU/`，各树对应 `<目录名>.tar`；归档逐个通过 `tar --compare`，目录权限700、归档权限600。依赖与构建缓存按可重建产物回收。`ai4ss-live-conversation` 的未跟踪正文同时以 `ai4ss-live-conversation-frontend-pr-body.md` 保留在归档目录。
+
+保留主工作区及其已有 `.env.local` 修改；`agent-conversation-page-flow@6631a014` 仍有本地独有功能提交及运行中的Node/esbuild，保留源码与依赖。该提交涉及12个文件（469行新增、40行删除），为共享会话增加 `contained/page` 两种布局，支持整页滚动、消息跟随、历史导航定位及子任务面板适配，包含相应测试和README。`nanwang-direct-writing` 继续被3个已停止的前端/构建容器挂载，并被南网用户服务固定引用，本次保留。
+
+检查开始时 `ai4ss-motion-thinking@cbd78cbb` 的PR1321处于 `UNDER_REVIEW`，因此保留。清理期间另一轮交付新增了 `ai4ss-pr1321-merge@3b6ee413`，主树同步到同一提交，00:21查询PR已为 `MERGED`；本轮保留这两个交付目录，不接管其构建、部署和后续回收。此时工作树登记共5个，无待清理的失效登记，5000的 `/ai4ss` 返回HTTP200。本轮没有启停服务，实际部署版本由对应部署记录维护。
 
 ## 10月31日晚间移除临时示例（PR1320已部署）
 
