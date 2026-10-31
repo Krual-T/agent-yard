@@ -1,12 +1,12 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: PR954的309c已交付；本人要求正式主笔换V4 Pro，经PR合并部署后复跑，路由已改、回归进行中
+description: 主笔V4 Pro的PR958已合并7f984e34，镜像与回滚配置已备好，等待4536在途任务结束后部署复跑
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T15:42:00+08:00
+  at: 2026-10-31T16:31:00+08:00
 sources:
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-309c5f5e
     author: agent:jarvis
@@ -31,6 +31,10 @@ sources:
 # 南网研究智能体专业职责重构
 
 ## 当前授权与进度
+
+16:22，[PR #958](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/958)已合入`nanwang/develop`，来源`6dcee2b8338603465b51e38e4048c38dcb4fe022`，合并`7f984e3464c2de544706f8aaba93c09db3d2bc08`，基线`815080fd915be95a2587af974e5089c9dda0bea2`。3文件119行新增、7行删除，运行代码仅manager的主笔路由6行新增；36个相关场景具备通过结果，独立审阅、Ruff、格式和差异检查通过。既有调查测试同步修正已存在的共用附录及get_search_results预期。16:16实际调用测试机既有Pro服务成功，返回模型为deepseek-v4-pro，仅8输入/2输出token的可用性探测，没有修改研究会话。
+
+新镜像`nanwang/backend:arm64-writer-v4-pro-20261031-7f984e34`已基于实际refresh-815080fd构建；单个manager运行文件与最终合并源码逐字节相同。部署目录`/srv/nanwang-arm/writer-v4-pro-20261031-7f984e34/`，`.local/original.json`保全当前回滚配置，prepare已通过，尚未apply或启动新研究。实际SOURCE来自当前compose标签：`/srv/nanwang-arm/latest-refresh-4536-20261031/.local/desired.json`。16:29仍有16根研究任务与持续子任务活动，按本人最后一次“等现有任务结束”选择继续监控；五worker与队列虽空闲，不能代替业务完成。占用快照在`/tmp/nanwang-writer-pro-occupancy.NUzIbk/`。部署宿主使用python3；离线镜像文件核验使用--network none，避免默认Docker网络启动问题。PR附件工具本机不可用，已保留真实PR链接。
 
 15:31，汤少坤新增要求“把主笔换成v4 pro再写一轮试试看”，随后明确纠正：“为啥是隔离的？直接改了提pr合并重新部署就好了”。按本人的正式发布路径继续，隔离实验停止，未执行dry-run或任何Pro模型请求；其原材料快照与一次性runner仅保留为准备记录。正式开发仍在fayu-dev-tsk的`/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，新分支`user/tangshaokun/nanwang-writer-v4-pro`基于最新`origin/nanwang/develop@815080fd915be95a2587af974e5089c9dda0bea2`。本次只改统一模型路由，使policy-research/writer与survey/writer使用既有nanwang/deepseek-v4-pro，其余普通角色继续Flash256k，dataset-test档位保持原样；Prompt不改。路由补丁已落，相关正式bundle测试正在进行，随后提PR、直接合并部署并沿用原用户请求及确认条件完整复跑。正式Pro复用既有65536输出上限与524288上下文，Flash为32768与262144，作为模型配置差异记录；此前32768控制是已放弃的隔离实验设计。16:09实查4536已由其他发布更新到`arm64-refresh-20261031-815080fd`，将以实际当前版本为部署基底；仍按本人最后一次“等现有任务结束”选择检查业务占用。
 
