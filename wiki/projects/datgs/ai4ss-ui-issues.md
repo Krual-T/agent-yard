@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 新增我的空间双向箭头入口、两个选择弹窗布局及编辑删除待办，仅记录待统一修改；保留FE4与E/D实际验收及未覆盖项
+description: 空间与项目入口、选择弹窗、编辑删除及输入区质感、暂停按钮、焦点红线反馈仅记录待统一修改；保留FE4与E/D验收边界
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -13,6 +13,12 @@ sources:
   - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-f5daa1ba-09c7-4772-ac78-05523410382e.png?versionId=15355627-b6a4-46a4-b80b-d8ff86b20ee9
     author: human:tang-shaokun
     title: 2026-10-31双向箭头图标参考，要求我的空间入口采用切换项目的按钮样式
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-627e1ef0-f7a1-4778-8601-077de4491498.png?versionId=33813a9d-890a-4fb3-8b42-12cdb8dde785
+    author: human:tang-shaokun
+    title: 截图12，会话输入框不如六个任务胶囊通透，暂停按钮倾向红色且中心方块看不清
+  - resource: s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-6b428c74-1dc6-4771-b69d-2ddafbfabf79.png?versionId=85f8677e-74eb-4fa5-a701-260fd276a7e7
+    author: human:tang-shaokun
+    title: 截图13，点击会话输入框后在正文区与工具栏之间出现红线，要求查明原因
   - resource: conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc
     author: human:tang-shaokun
     title: 2026-10-30 不希望项目文件侧栏放在当前位置，要求重新设计操作逻辑并可视化
@@ -230,6 +236,22 @@ Jarvis 当前建议在项目标题旁放带文字的“项目文件”入口，�
 
 同日只读核查：前端来源`e04b0ec7`的`SpaceSelector.tsx`、`ProjectSelector.tsx`和`research.ts`没有更新、删除接线；后端集成`8ce94fb2`已提供空间编辑及删除、项目编辑及归档接口，尚无独立项目删除接口。空间更新需携带`revision`，项目更新及归档需携带`version`，当前前端类型尚未保留这两个字段。后续统一实施时需补齐这些契约，并明确项目删除的行为。现有空间删除会连带归档所属项目并标记所属会话删除，确认界面需准确说明影响范围。
 
+## 10. 会话输入区质感、暂停按钮与聚焦红线（仅记录，待统一修改）
+
+2026-10-31，本人继续提供截图12、13，反馈以下三项：
+
+- **输入框质感**：会话输入框与此前六个任务选择胶囊按钮不一致，缺少通透感。后续统一输入区与胶囊的背景、边缘及阴影质感，具体透明度尚未确定。
+- **暂停按钮**：本人倾向改为红色，并指出中心方块看不清。后续使按钮及方块清晰可辨，操作继续沿用保留进度、允许无新消息继续运行的暂停语义。
+- **聚焦红线**：点击输入框后，正文区与底部工具栏之间出现横向红线，需要消除该视觉异常；同时保留可辨识的焦点反馈。
+
+只读核查位置为`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`，分支`user/tangshaokun/ai4ss-integration-20261031`，提交`174a784c`。源码结论如下，未作为浏览器计算样式复验结果：
+
+- `ai4ss.module.css:131`的任务胶囊使用半透明白色`#ffffffb5`，首页发起输入区`:134`也采用半透明白色；通用会话`chat-composer.tsx:103`则使用实心`bg-background`，AI4SS主题该值为`#ffffff`，两处材质设置不同。
+- `ai4ss.module.css:24`为页面内所有`textarea:focus-visible`设置红色描边，优先级高于通用会话输入框`:154`的`outline-none`。输入框外容器`:103`设置`overflow-hidden`；依据这组样式与截图，红色焦点描边在外侧被裁切、下边缘仍显示在工具栏上方，可解释截图13的红线。
+- `chat-composer.tsx:196`为动作按钮设置深色底和白色前景，暂停方块`:203`使用`bg-current`继承前景；`ai4ss.module.css:21`的`.app button { color: inherit; }`优先级更高，会覆盖按钮的白色前景，使方块与深色底色重合。统一修改时需处理覆盖来源，不能只换按钮背景色。
+
+实施时机沿用第9条：先记录，最后统一调整。本轮仅查看截图、只读核查源码和保存反馈，没有修改前后端代码、构建、部署或运行测试。
+
 ## 截图依据
 
 ### 截图1：完整页面及红框标注
@@ -297,5 +319,17 @@ Jarvis 当前建议在项目标题旁放带文字的“项目文件”入口，�
 ![本人截图11：现有切换项目的双向箭头图标，要求我的空间入口采用同样的图标按钮](/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/uploads/pick-mUjNWq/clipboard-f5daa1ba-09c7-4772-ac78-05523410382e.png)
 
 [原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-f5daa1ba-09c7-4772-ac78-05523410382e.png?versionId=15355627-b6a4-46a4-b80b-d8ff86b20ee9)。跨设备回查以该归档版本为准。
+
+### 截图12：会话输入框与暂停按钮
+
+![本人截图12：白色会话输入框，右下角深色暂停按钮的中心方块难以辨认](/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/uploads/pick-3m9zq8/clipboard-627e1ef0-f7a1-4778-8601-077de4491498.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-627e1ef0-f7a1-4778-8601-077de4491498.png?versionId=33813a9d-890a-4fb3-8b42-12cdb8dde785)。跨设备回查以该归档版本为准。
+
+### 截图13：输入框聚焦后的红线
+
+![本人截图13：输入框获得焦点后，在正文与底部工具栏之间出现横向红线](/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/uploads/pick-glgl97/clipboard-6b428c74-1dc6-4771-b69d-2ddafbfabf79.png)
+
+[原图归档](s3://lifekernel/data/wiki/ai4ss/ui-feedback/2026-10-31/clipboard-6b428c74-1dc6-4771-b69d-2ddafbfabf79.png?versionId=85f8677e-74eb-4fa5-a701-260fd276a7e7)。跨设备回查以该归档版本为准。
 
 相关约定见[AI4SS前端页面与组件约定](ai4ss-frontend-components.md)。
