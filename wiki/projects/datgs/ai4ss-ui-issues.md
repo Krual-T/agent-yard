@@ -1,12 +1,16 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1318修正工作区配色、Logo过渡、待回答视觉及来源图标，118项选测通过待合入；5000仍运行PR1317，资料上传业务未接入
+description: 研究发起Conflict已修PR1319；运行失败定位为5006与6007共用PG却分用Redis锁；PR1318视觉与1319均待合入，服务未变
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319
+    title: 研究发起409复用中文原因提示，来源3739fa10；真实组件和HTTP错误解析组合回归及相关选测60项通过，待合入
+  - resource: command://ssh/datgs-backend-test/2026-10-31T17:57:29+08:00
+    title: 6007日志同线程扫描与5006的PublicationFenceLost时间对应；共用datgs_test/public，Redis缓存库分别33与42
   - resource: conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983
     author: human:tang-shaokun
     title: 2026-10-31完成Dashboard与拖宽修复后，追加白底工作区、品牌红Logo与流光、可拖细线、通透问题卡、待回答标签及站点图标
@@ -345,6 +349,18 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 本人晚间继续反馈工作区存在灰白色差、项目切换缺少Logo动画，要求首页Logo和处理流光使用品牌红；阅读区改为对话配色，交界允许增加可拖细线。问题卡片隐藏等待状态的暂停按钮，右侧对话增加“待回答”，卡片和提交按钮统一为输入框的通透视觉与品牌红。来源图标全为地球的原因已定位为当前后端缺少favicon路由，改从站点直接加载并保留失败回退。
 
 修复已交付[PR1318](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318)，118项定向测试、类型检查、正式构建和模拟业务接口浏览器验证通过，等待确认合入及更新5000。最新版要求、来源、验证与限制统一见[晚间视觉与问答补充](ai4ss-frontend-components.md#10月31日晚间视觉与问答补充pr1318待合入)。
+
+## 17. 研究发起显示Conflict，随后运行失败（2026-10-31）
+
+本人截图中发起“正在测试子智能体的相关工具 看看是否能使用异步子智能体”时先显示`Conflict`，随后对话出现`执行失败：Agent run failed`。两处来自不同阶段。
+
+17:56:36至17:56:54，同空间原研究仍在运行，新建任务接口连续返回409。后端`RESEARCH_DOMAIN_BUSY`响应只含错误码和details；发起区直接使用Error.message，回退显示HTTP状态`Conflict`。修复复用已有`researchMutationMessage`，给出空间占用、暂停或等待后重试的中文反馈，保留草稿与显式重试。[PR1319](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319)来源`3739fa1037a588678ed573b958676aff43cb082d`、基线`develop@15ae5114`。新增回归先准确复现原始英文提示；修复后真实ResearchLauncher、useResearchSpace及HTTP错误解析组合验证通过：409时不发送消息，解除占用后手动重试只创建一个任务并发送一次首条消息。相关选测60项、专项类型检查10.74秒通过；接口使用模拟HTTP，未调用业务模型。
+
+17:57:11创建成功后，两次运行分别于17:57:14.900和17:57:29.287在消息采用／领取阶段触发`PublicationFenceLost`，模型调用尚未开始，用量均为0。线程分别为`c6582b46-c135-4f88-b4be-601d803b9cb5`和`37af73a6-70af-46a1-9755-0f6fc27179b6`。`fayu-dev-tsk`的5006与`datgs-backend-test`的6007同时扫描共享`datgs_test/public`的消息队列，Redis缓存分别为42和33号库。6007看不到5006的运行锁，却能推进同一PG线程的变更序号，导致5006后续写入被围栏拒绝。直接证据为测试服务器`/root/datgs-backend/app.log:902`（17:57:14.894）及`:978`（17:57:29.234）的同线程扫描，与5006错误日志时间对应；测试服务器随后因缺少运行owner抛`AgentSessionStreamRecovering`。
+
+开发机从`origin/develop@6d8479b5`创建独立后端诊断工作树，真实隔离PostgreSQL／Redis实验5项通过，22.34秒：单锁域首条消息采用及3个并发快照正常；双Redis命名空间共用PG时精确复现围栏拒绝，消息仍queued、原run owner仍有效；失效／被替换owner两项仍拒绝迟到写入。双域用例验证事故机制，未把预期拒绝当作修复。主控已实读诊断脚本及结果；README、脚本、结果日志逐文件cmp后保存在`fayu-dev-tsk:/home/tsk/projects/datgs/.dev/ai4ss-fence-diagnosis-20261031.73Yo8Z/`，诊断工作树已回收，原基线分支保留，无后端产品代码改动、提交或PR。
+
+建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。当前围栏保护保持，未为此改写后端锁架构，未修改另一台测试服务或业务数据。环境修正与后续服务更新须按共享服务规则协调。前端1318、1319均待合入；5000继续运行`15ae5114`，5006继续运行`f6326c45`，未重启。
 
 ## 截图依据
 
