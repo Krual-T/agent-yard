@@ -1,12 +1,12 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: PR951已合入并部署4536；42bc最终DOCX与内容比较已飞书交付，原稿整体更好，主控强制框架与事实因果审验仍待改进
+description: PR951对照交付完成；新一轮已授权修改主控委派方法，补具体示例并将疑点转为补查，随后PR合并部署4536同请求验证
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T09:39:00+08:00
+  at: 2026-10-31T10:55:00+08:00
 sources:
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-42bc3ae9
     author: agent:jarvis
@@ -27,6 +27,8 @@ sources:
 # 南网研究智能体专业职责重构
 
 ## 当前授权与进度
+
+10:55，汤少坤明确授权“开始改 改完继续提pr并部署测试”。复用开发机 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，抓取最新 `nanwang/develop` 后，从 `aed12d396a9fe3d91152e079c3564520b77501c0` 建立 `user/tangshaokun/nanwang-delegation-method`。本轮优先在主控原语义位置教会具体委派方法及少量完整示例：从用户问题拆互补研究方向，区分并行与依赖，交接真实需求、材料和成果接口，疑点转为具体补查，返修说明具体问题与依据。同步清理下游固定返回缺口或边界栏目的诱因，专业角色自主形成答案、论证与修法；保留真实来源核验与用户明确要求。先用固定真实材料检查实际模型的委派行为，再提 PR、直接合并部署 4536，沿用原始请求与模型配置测试；不在运行中追加引导。已有 PR951 交付保持原样。
 
 03:54，委派契约修订通过 [PR #951](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/951) 合入 `nanwang/develop`。来源 `ca7c64a4d25ba57abb8e0176e3c63c3b19ede8f4`，目标基线 `9695860c`，以 merge commit 合并为 `aed12d396a9fe3d91152e079c3564520b77501c0`。只修改政研与调查的主控、综合、主笔、审验八份 Markdown，60 行新增、117 行删除。独立审阅无阻塞；四组正式能力包装配通过；93 项相关测试中 87 通过、6 项与前轮一致的旧预期失败。两项离线装配在进程级加载示例配置及公开测试占位值后通过，未修改持久环境配置。源码已推送，工作树保留后续验证现场。
 
