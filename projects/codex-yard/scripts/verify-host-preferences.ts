@@ -60,6 +60,7 @@ try {
   context.setDefaultTimeout(10000);
   page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
+  await page.addLocatorHandler(page.getByRole('button', { name: /^(Continue with current model|继续使用当前模型)$/ }), async button => { await button.click(); });
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id), { waitUntil: 'commit' });
   const row = page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: name }).first();
   await row.waitFor({ timeout: 60000 });
@@ -76,16 +77,25 @@ try {
   await assertEventually(async () => !(await pins()).includes(id), 'Unpin action must persist');
   checks.push('The original sidebar unpins the same chat');
 
-  await row.getByRole('button', { name: 'Archive chat', exact: true }).click();
+  await row.hover();
+  await row.getByRole('button', { name: /^(Archive chat|归档聊天)$/ }).click();
+  if (process.env.AGENTS_LIFECYCLE_ACTIVE === '1') {
+    await page.getByRole('button', { name: /^(Stop and archive|停止并归档)$/ }).click();
+    checks.push('A running chat asks for confirmation before it is stopped and archived');
+  }
   await assertEventually(async () => (await inspection.request('thread/list', { archived: true, limit: 100 })).data.some(thread => thread.id === id),
     'Sidebar archive must reach the daemon and persist');
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/archive'), { waitUntil: 'commit' });
   await page.getByText(name, { exact: true }).waitFor({ timeout: 60000 });
   await page.screenshot({ path: join(output, 'archived-after-reload.png') });
   checks.push('The original sidebar archives the chat in the daemon and the archive page retains it after reload');
-  await page.getByRole('button', { name: 'Unarchive', exact: true }).click();
+  await page.getByRole('button', { name: /^(Unarchive|取消归档|取消归档聊天)$/ }).click();
   await assertEventually(async () => (await inspection.request('thread/list', { archived: false, limit: 100 })).data.some(thread => thread.id === id),
     'Unarchive must restore the chat in the daemon');
+  if (process.env.AGENTS_LIFECYCLE_ACTIVE === '1') {
+    const { thread } = await inspection.request('thread/read', { threadId: id, includeTurns: true });
+    assert.equal(thread.turns.at(-1)?.status, 'interrupted', 'Archiving a running chat must stop its turn');
+  }
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id), { waitUntil: 'commit' });
   await row.waitFor({ timeout: 60000 });
   await page.screenshot({ path: join(output, 'restored-chat.png') });
