@@ -1,12 +1,12 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: PR954已合入6f9eed81并备好测试镜像，等待4536在途调查结束切换；当前仍PR951，委派行为与完整复跑见研究职责页面
+description: 原调查自然结束后，4536已部署PR954（6f9eed81）；309c按原请求和确认条件试跑，委派与内容质量继续追踪
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T11:24:00+08:00
+  at: 2026-10-31T11:59:00+08:00
 sources:
   - id: typhoon-de0-complete-trace
     resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-de0c33cf
@@ -54,7 +54,7 @@ sources:
 
 # DATGS 南网独立开发环境
 
-当前进度：指导主控委派的 PR #954 已合入 `6f9eed81`，新镜像与 PR951 回滚配置已就绪，等待 4536 在途调查结束后切换，再从空白会话按原请求试跑。4536 尚在运行 PR #951 的 `aed12d39`。此前 PR #949、#951 两轮最终 DOCX 和内容比较已飞书交付，最新 `42bc3ae9` 整体内容质量低于原 1 稿。固定材料验证观察到新候选的方向与综合改善，旧历史返修仍继承框架；完整结论、控制变量差异、合并部署与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+当前进度：指导主控委派的 PR #954 已合入 `6f9eed81`，按本人“继续等待现有任务结束”的选择，原调查自然完成后于 11:52:52 部署 4536，API 和五个工作进程就绪。新会话 `309c5f5e` 已按原请求启动并提交原确认条件，继续观察至成稿与内容比较。此前 PR #949、#951 两轮最终 DOCX 和内容比较已飞书交付，`42bc3ae9` 整体内容质量低于原 1 稿。固定材料验证观察到新候选的方向与综合改善，旧历史返修仍继承框架；完整结论、控制变量差异、合并部署与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
 
 ## 2026-10-31 按专业研究职责重构 Prompt 的讨论
 

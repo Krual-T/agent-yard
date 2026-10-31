@@ -1,13 +1,15 @@
 ---
 type: Note
 title: 南网研究智能体专业职责重构
-description: PR954已合入6f9eed81，镜像与回滚配置就绪，等待4536在途调查结束后切换；固定材料下方向与综合改善，旧历史返修仍继承框架
+description: PR954已合入6f9eed81并部署4536；309c按原请求启动、原条件澄清后运行，正在观察实际委派及最终内容质量
 tags: [work, datgs, nanwang, prompts, research]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T11:24:00+08:00
+  at: 2026-10-31T11:59:00+08:00
 sources:
+  - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-309c5f5e
+    author: agent:jarvis
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/954
     author: project:datgs-backend
   - resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-42bc3ae9
@@ -32,9 +34,11 @@ sources:
 
 11:24，[PR #954](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/954) 已以 merge commit 合入 `nanwang/develop`，来源 `b199f0d1bb38615eba3e47a84cc14599c2209e58`，合并修订 `6f9eed81b13b99c2c4563abce1f6c468a1b11d7a`，11 文件新增 173 行、删除 139 行。99 项相关既有用例中 93 通过、6 项沿用既有失败（4 项旧模型预期、2 项旧文案原句预期），两项离线装配在进程级公开占位配置下通过；32 角色正式装配及共用精读 Skill 四类消费者搜索开关共 8 组通过，独立审阅无剩余阻塞。16 组固定场景共 17 次真实模型请求保留完整输入及输出：方向委派和综合委派改善，旧历史返修仍继承审验的三元命题、统一案例结构与机制框架，未判整体通过；r1/r2 显式要求局限章节的控制项保留用户要求。实际 system 已核对加载，综合和返修历史分别约 30 万、42 万字符，多次含旧委派与审验预设，无 assistant prefill；工具 schema 未发现冲突条款。后续从空白会话沿用原请求和模型配置验证全部新版角色共同运行的效果，不热改运行中 Prompt。
 
-测试镜像 `nanwang/backend:arm64-delegation-method-20261031-6f9eed81` 已构建，11 个运行文件与合并源码逐字节一致。发布目录 `/srv/nanwang-arm/delegation-method-20261031-6f9eed81/`，受限 `.local/original.json` 为 PR951 回滚配置，prepare 完成，尚未 apply。4536 当前仍运行 PR951；调查会话 `ff2512bf-974c-421e-9f18-88596d719a74` 及子会话 `5c00fc2b-7173-5629-ac7b-fb6f8ea05607` 自 10:48/11:01 启动并持续产生日志，正在等其结束。Celery 空闲快照不代表研究结束，未改任务状态或中断。验证与 helper 保留远程工作树 ignored `runtime/delegation-method-review/`、`runtime/delegation-method-deploy/`；本机发布暂存 `/tmp/nanwang-method-release.1d4gPw/`，helper 副本 `/tmp/nanwang-delegation-method-prep.WkHF4x/`。工作树继续保留试跑现场。
+11:52:52，4536 的 API、Celery 已切换为 `nanwang/backend:arm64-delegation-method-20261031-6f9eed81`，两容器各 11 个运行文件与合并源码逐字节一致，公开 API 返回 200，五个任务工作进程就绪。环境、资源、挂载原样保留，其他十二个服务未变；没有迁移数据库或改模型配置。发布目录 `/srv/nanwang-arm/delegation-method-20261031-6f9eed81/`，受限 `.local/original.json` 为 PR951 回滚配置。验证与 helper 保留远程工作树 ignored `runtime/delegation-method-review/`、`runtime/delegation-method-deploy/`；本机发布暂存 `/tmp/nanwang-method-release.1d4gPw/`，helper 副本 `/tmp/nanwang-delegation-method-prep.WkHF4x/`。工作树继续保留试跑现场。
 
-11:32，汤少坤对本次切换明确回复“继续等待现有任务结束”。数据分析子任务 `520054d2-fe4d-5c4a-83ca-7f0badb087ce` 已于 11:31:33 完成，根回合仍在运行。按本次明确选择继续只读等待，全部研究回合与队列空闲后自动部署并开展同请求测试，无需再次确认。
+11:32，汤少坤对本次切换明确回复“继续等待现有任务结束”。调查会话 `ff2512bf-974c-421e-9f18-88596d719a74` 自 10:48 启动，随后自然完成分析、写作、审验和返修，根回合于 11:48:42 结束，全部九个回合完成。11:49:33 全实例没有运行或待执行回合；部署入口持有既有锁并再次检查业务状态、工作进程和队列空闲后切换。没有中断或改写任务状态。
+
+11:53，通过正式接口启动新会话 [`309c5f5e-51d9-4960-ba8c-41075b375589`](http://39.107.193.134:4536/nwdec/chat/policy_research?id=309c5f5e-51d9-4960-ba8c-41075b375589)，回合 `168c1734-ab57-44c6-a000-1853045518e2`，消息 `cafdb0b8-ff5e-4b97-8d60-a18fd76bb63f`。原始请求与配置直接复用 de0 基准；实际首轮模型为 deepseek-flash、max_completion_tokens 32768、thinking disabled、stream true，没有新增 temperature、top_p 或 seed。真实 system 23419 字符，r3 主控正式渲染正文精确出现一次。主控先澄清用途、案例范围和交付形式；约 11:59 通过原回合 resume 回答。用途和案例的“其他”逐字采用基准选项及说明，四项原分析重点一并置入用途回答；交付选择完整专题研究报告，对应用户持续交付要求。新旧问题结构不同，完整对话历史不相同，这一差异单列；没有增加内容质量或文风引导。答案及追踪根目录 `/tmp/nanwang-observe-309c5f5e.Z0FNLj/`，继续只读观察到最终 DOCX、内容比较和飞书交付。
 
 10:55，汤少坤明确授权“开始改 改完继续提pr并部署测试”。复用开发机 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-writing-handoff`，抓取最新 `nanwang/develop` 后，从 `aed12d396a9fe3d91152e079c3564520b77501c0` 建立 `user/tangshaokun/nanwang-delegation-method`。本轮优先在主控原语义位置教会具体委派方法及少量完整示例：从用户问题拆互补研究方向，区分并行与依赖，交接真实需求、材料和成果接口，疑点转为具体补查，返修说明具体问题与依据。同步清理下游固定返回缺口或边界栏目的诱因，专业角色自主形成答案、论证与修法；保留真实来源核验与用户明确要求。先用固定真实材料检查实际模型的委派行为，再提 PR、直接合并部署 4536，沿用原始请求与模型配置测试；不在运行中追加引导。已有 PR951 交付保持原样。
 
