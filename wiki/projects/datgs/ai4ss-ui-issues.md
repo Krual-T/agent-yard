@@ -1,19 +1,21 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: Motion与问题生成修复PR1321已部署5000@3b6ee413；文件预览PR933待修两项兼容回归，数据环境隔离待处理
+description: 工作区隐藏回归PR1322待审；本人反馈切换先折叠与突然出现，整体过渡已有示意；PR933兼容及环境隔离待处理
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322
+    title: 隐藏节点退出Motion布局测量，修复显示后零缩放残留；来源9a447255，53项回归与类型检查、四档宽度各三轮浏览器操作通过，未合入部署
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     title: 2026-11-01审查PR933旧客户端兼容性；三类旧文档PDF导出由200变422，macOS原件传输使用Linux专属路径
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321
     title: Motion工作区同步与问题生成提示修复，来源cbd78cbb；81项回归及类型检查通过，11月1日按本人授权合入develop@3b6ee413并部署5000
   - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
     author: human:tang-shaokun
-    title: 2026-10-31反馈Dashboard切换卡顿及问题生成缺少提示，要求统一Motion；11月1日授权合并、部署develop并清理工作树
+    title: 2026-10-31要求修复切换与问题生成提示并统一Motion；11月1日授权部署后反馈工作区先折叠或突然出现，截图中空间／项目入口在动画结束后仍缺失
   - resource: git://datgs-frontend/cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe
     title: Motion统一工作区和内容面板布局、Logo平移缩放，补齐持续思考与问题工具运行提示；81项定向回归及类型检查通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
@@ -429,6 +431,16 @@ PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确
 桌面浏览器使用模拟业务接口验证边界同步，未据此给出帧率结论。浏览器随后连接持续超时，窄屏视觉复验与真实后端生成问题的完整旅程未完成；本次部署未重复浏览器旅程。浏览器夹具保留`measure-motion`和`progress`参数，方便后续复验。临时Vite服务与SSH隧道已停止，5006保持原运行进程。
 
 部署验证后，确认两个任务工作树没有未交付修改、进程占用或容器挂载；修复树的忽略内容仅为依赖和构建产物。已用`git worktree remove`回收`ai4ss-motion-thinking`与`ai4ss-pr1321-merge`，保留对应分支、提交及远端成果，可重新创建工作树。
+
+### 11月1日续验：整体过渡建议与隐藏回归
+
+本人进一步明确不舒服的时序：项目返回首页时工作区先折叠，首页进入项目时工作区突然出现。随后补充截图中的“空间 / 项目”入口消失，并确认动画结束后仍然缺失。当前代码中`showHome`立即将左侧切为`space`并隐藏项目页签，右侧项目画面继续执行0.5秒淡出；进入项目时左侧内容同样立即切换。Jarvis建议把首页与项目各作为完整画面交接，侧栏与主内容同步淡入淡出，退场期间保持布局尺寸；手动收起保留独立操作。已制作约320ms、12px轻移的交互示意，浏览器验证往返操作和360px布局；此为建议，尚未改动产品的整体过渡流程。
+
+显示回归另已准备修复。独立Chromium对当前5000构建使用模拟API，并以开发机既有Vite夹具对照，均复现返回首页后目录持续为零尺寸；实际残留样式为`translate3d(-140px, -450px, 0px) scale(0, 0)`，即使元素已解除`hidden`也未恢复。截图中的导航使用相同的`hidden`与无条件`layout="position"`组合。本次在`ProjectWorkspaceView.tsx`六处按可见性启停Motion布局测量，覆盖导航、内容面板、空间目录与预览、项目目录与预览。
+
+修复分支`user/tangshaokun/ai4ss-workspace-visibility`基于`develop@3b6ee413`，提交`9a447255`，已交[PR1322](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322)，状态`UNDER_REVIEW`。应用组合28项、工作区视图7项及控制器18项共53项通过，AI4SS类型检查通过。浏览器使用模拟接口，在1440、1024、780、390px各完成三轮往返，并实际操作空间／项目页签、收起与展开、打开与重开项目文件预览，检查最终非零尺寸及可点击状态；原目录零缩放残留消失。未进行完整生产构建或部署，5000仍为`3b6ee413`。这次浏览器补验覆盖工作区显示，不扩展为真实问答生成链路验收。
+
+本轮Vite与SSH隧道已停止，修复工作树已回收；分支和远端PR来源保留，可恢复。交互示意保存在当前会话的可视化目录，作为讨论材料。
 
 ## 截图依据
 
