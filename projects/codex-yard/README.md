@@ -105,6 +105,7 @@ Runtime state, host build output, and generated Chrome companion packages live i
 
 ## Known limits
 
+- See [host interface coverage](docs/host-interface-coverage.md) for connected conversation/search/settings controls and the remaining native host gaps.
 - Compatibility depends on private desktop interfaces and the pinned renderer version.
 - Full desktop parity, Git/worktree operations, and general automation are incomplete.
 - Existing sessions owned by a separate stdio backend may require coordination before another client can continue them.

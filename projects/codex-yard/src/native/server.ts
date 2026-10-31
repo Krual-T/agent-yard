@@ -521,6 +521,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     if ((message.type === 'mcp-request' || message.type === 'thread-prewarm-start') && message.request) {
       const { method, id } = message.request;
       const params = { ...message.request.params };
+      let requestParams = message.request.params == null ? message.request.params : params;
       if (fileMethods.has(method)) {
         if (method === 'fs/createDirectory' || method === 'fs/writeFile') await connectedFor(client, connections, hostId);
         const result = await files.rpc(method, params, hostId, hostPaths.get(hostId)?.codexHome);
@@ -535,12 +536,18 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       if (hostId === 'local' && (method === 'thread/start' || method === 'thread/fork')) {
         params.config = { ...record(params.config), ...hostTools.config };
+        requestParams = params;
       }
       if (hostId === 'local' && method === 'thread/resume') {
         const loaded = await connection.request('thread/loaded/list', {});
-        if (!loaded.data.some(id => id === params.threadId)) params.config = { ...record(params.config), ...hostTools.config };
+        if (!loaded.data.some(id => id === params.threadId)) {
+          params.config = { ...record(params.config), ...hostTools.config };
+          requestParams = params;
+        }
       }
-      let result = await connection.request(method, params, { mutating: writeMethods.has(method) });
+      // Parameterless RPCs such as config/mcpServer/reload accept null or an
+      // omitted params field. Preserve that wire contract instead of sending {}.
+      let result = await connection.request(method, requestParams, { mutating: writeMethods.has(method) });
       if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
       if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
       if (method === 'config/read') result = publicConfig(result);

@@ -52,7 +52,7 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
       return messages.find(predicate)!;
     }
     function send(message: unknown) { socket.send(JSON.stringify(message)); }
-    async function rpc(id: number, method: string, params = {}, hostId = 'local') {
+    async function rpc(id: number, method: string, params: Record<string, unknown> | null = {}, hostId = 'local') {
       send({ type: 'mcp-request', hostId, request: { id, method, params } });
       return (await until(message => message.type === 'mcp-response' && message.hostId === hostId && message.message.id === id)).message;
     }
@@ -893,9 +893,9 @@ test('native config and authentication replies never include provider secrets or
   assert.deepEqual(config.result.config.features, { remote_connections: true });
   assert.doesNotMatch(JSON.stringify(config), /provider-secret|mcp-secret|profile-secret|secret-layer/);
   assert.equal((await client.rpc(2, 'getAuthStatus')).result.authToken, null);
-  const unknown = await client.rpc(3, 'config/value/write', { keyPath: 'model', value: 'changed' });
+  const unknown = await client.rpc(3, 'account/logout');
   assert.match(unknown.error.message, /尚未接入/);
-  assert.equal(h.fake.calls('config/value/write').length, 0);
+  assert.equal(h.fake.calls('account/logout').length, 0);
 });
 
 test('native prewarming, notifications and approval answers use the real RPC bridge once', async t => {
@@ -907,6 +907,10 @@ test('native prewarming, notifications and approval answers use the real RPC bri
   const params = h.fake.calls('thread/start')[0].params;
   assert.ok(record(record(record(params.config)['mcp_servers.codex_app']).env).CODEX_APP_TOOLS_PIPE_PATH);
   assert.doesNotMatch(JSON.stringify(started), /CODEX_APP_TOOLS_PIPE_PATH/);
+  client.send({ type: 'thread-prewarm-start', hostId: 'local', request: { id: 'prewarm-omitted', method: 'thread/start' } });
+  const parameterless = (await client.until(message => message.type === 'mcp-response' && message.message.id === 'prewarm-omitted')).message;
+  assert.ok(parameterless.result.thread.id);
+  assert.ok(record(record(record(h.fake.calls('thread/start')[1]!.params.config)['mcp_servers.codex_app']).env).CODEX_APP_TOOLS_PIPE_PATH);
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: started.result.thread.id, delta: 'streamed' } });
   assert.equal((await client.until(message => message.method === 'item/agentMessage/delta')).params.delta, 'streamed');
   h.fake.send({ id: 'approval', method: 'item/commandExecution/requestApproval', params: { threadId: started.result.thread.id } });
@@ -946,10 +950,154 @@ test('official model config batches preserve profile targets, backend errors and
   assert.equal(h.fake.calls('config/batchWrite').length, 1);
 });
 
-test('lost turn and model config write replies report uncertainty without replaying', async t => {
+test('manual compaction preserves the selected host, progress events and backend errors', async t => {
+  const remoteRoot = await mkdtemp('/tmp/aw-compact-remote-'), remote = await createFakeCodex(remoteRoot);
+  t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:compact-fixture';
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Compact fixture', sshAlias: 'fixture', sshHost: 'fixture', sshPort: null, identity: null }], projects: [], assignments: {} },
+    sshStream: () => createConnection(remote.socketPath),
+  });
+  const client = await h.connect(), params = { threadId: 'same-thread-id' };
+  for (const backend of [h.fake, remote]) backend.handlers.set('thread/compact/start', received => {
+    assert.deepEqual(received, params); return {};
+  });
+  assert.deepEqual((await client.rpc(1, 'thread/compact/start', params, hostId)).result, {});
+  assert.equal(remote.calls('thread/compact/start').length, 1);
+  assert.equal(h.fake.calls('thread/compact/start').length, 0);
+  const progress = { ...params, turnId: 'compact-turn', item: { type: 'contextCompaction', id: 'compact-item' } };
+  for (const method of ['item/started', 'item/completed']) {
+    remote.send({ method, params: progress });
+    const event = await client.until(message => message.type === 'mcp-notification' && message.method === method);
+    assert.equal(event.hostId, hostId);
+    assert.deepEqual(event.params, progress);
+  }
+  assert.deepEqual((await client.rpc(2, 'thread/compact/start', params)).result, {});
+  assert.equal(h.fake.calls('thread/compact/start').length, 1);
+  assert.equal(remote.calls('thread/compact/start').length, 1);
+  remote.handlers.set('thread/compact/start', () => {
+    throw Object.assign(new Error('Fixture compaction rejected'), { code: -32600, data: { kind: 'threadBusy' } });
+  });
+  const rejected = await client.rpc(3, 'thread/compact/start', params, hostId);
+  assert.deepEqual(rejected.error, { code: -32600, message: 'Fixture compaction rejected', data: { kind: 'threadBusy' } });
+  assert.equal(h.fake.calls('thread/compact/start').length, 1);
+});
+
+test('search, account and app reads preserve native cursors, match locations and host selection', async t => {
+  const remoteRoot = await mkdtemp('/tmp/aw-search-remote-'), remote = await createFakeCodex(remoteRoot);
+  t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:search-fixture';
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Search fixture', sshAlias: 'fixture', sshHost: 'fixture', sshPort: null, identity: null }], projects: [], assignments: {} },
+    sshStream: () => createConnection(remote.socketPath),
+  });
+  const client = await h.connect();
+  const scenarios = [
+    ['thread/search', { searchTerm: '中文', cursor: 'page-2', archived: true, limit: 5 }, { data: [{ thread: { id: 'remote-match' } }], nextCursor: 'page-3' }],
+    ['thread/searchOccurrences', { threadId: 'same-id', searchTerm: '中文', limit: 5 }, { data: [{ itemId: 'remote-item', start: 4, end: 6 }], nextCursor: 'next-match' }],
+    ['thread/timeline/list', { threadId: 'same-id', cursor: 'older', limit: 10 }, { data: [{ type: 'contextCompaction', id: 'remote-compaction' }], nextCursor: null }],
+    ['account/rateLimits/read', {}, { rateLimits: { primary: { usedPercent: 42 } }, rateLimitsByLimitId: {} }],
+    ['app/read', { appIds: ['fixture-app'], includeTools: true }, { apps: [{ id: 'fixture-app', tools: [{ name: 'fixture-tool' }] }] }],
+    ['app/installed', { forceRefresh: true }, { apps: [{ id: 'fixture-app', callable: true }] }],
+    ['fuzzyFileSearch', { query: '中文', roots: ['/remote/workspace'], cancellationToken: 'fixture' }, { files: [{ path: '/remote/workspace/中文.ts' }] }],
+  ] as const;
+  let id = 0;
+  for (const [method, params, result] of scenarios) {
+    remote.handlers.set(method, received => { assert.deepEqual(received, params); return result; });
+    assert.deepEqual((await client.rpc(++id, method, params, hostId)).result, result);
+    assert.equal(remote.calls(method).length, 1);
+    assert.equal(h.fake.calls(method).length, 0);
+  }
+});
+
+test('file search sessions forward native query updates and completion notifications', async t => {
+  const h = await fixture(t), client = await h.connect(), sessionId = 'search-session';
+  for (const [id, method, params] of [
+    [1, 'fuzzyFileSearch/sessionStart', { sessionId, roots: [h.root] }],
+    [2, 'fuzzyFileSearch/sessionUpdate', { sessionId, query: '中文' }],
+    [3, 'fuzzyFileSearch/sessionStop', { sessionId }],
+  ] as const) {
+    h.fake.handlers.set(method, received => { assert.deepEqual(received, params); return {}; });
+    assert.deepEqual((await client.rpc(id, method, params)).result, {});
+    assert.equal(h.fake.calls(method).length, 1);
+    if (id !== 2) continue;
+    for (const event of [
+      { method: 'fuzzyFileSearch/sessionUpdated', params: { sessionId, query: '中文', files: [{ path: h.root + '/中文.ts' }] } },
+      { method: 'fuzzyFileSearch/sessionCompleted', params: { sessionId } },
+    ]) {
+      h.fake.send(event);
+      const notification = await client.until(message => message.type === 'mcp-notification' && message.method === event.method);
+      assert.equal(notification.hostId, 'local');
+      assert.deepEqual(notification.params, event.params);
+    }
+  }
+});
+
+test('session and settings controls retain native payloads, null params, host isolation and errors', async t => {
+  const remoteRoot = await mkdtemp('/tmp/aw-settings-remote-'), remote = await createFakeCodex(remoteRoot);
+  t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:settings-fixture';
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Settings fixture', sshAlias: 'fixture', sshHost: 'fixture', sshPort: null, identity: null }], projects: [], assignments: {} },
+    sshStream: () => createConnection(remote.socketPath),
+  });
+  const reloadMessages: Record<string, unknown>[] = [];
+  remote.handlers.set('initialize', (params, { socket }) => {
+    socket.on('message', bytes => {
+      const message = record(JSON.parse(String(bytes)));
+      if (message.method === 'config/mcpServer/reload') reloadMessages.push(message);
+    });
+    return remote.defaultResult('initialize', params);
+  });
+  const client = await h.connect();
+  const scenarios = [
+    ['config/value/write', { keyPath: 'mcp_servers.fixture.enabled', value: false, mergeStrategy: 'upsert', expectedVersion: 'fixture-version', filePath: '/remote/config.toml' }],
+    ['config/mcpServer/reload', null],
+    ['skills/config/write', { path: '/remote/skills/fixture/SKILL.md', enabled: false }],
+    ['thread/backgroundTerminals/clean', { threadId: 'same-id' }],
+    ['thread/memoryMode/set', { threadId: 'same-id', mode: 'disabled' }],
+    ['thread/metadata/update', { threadId: 'same-id', gitInfo: { branch: 'fixture' } }],
+    ['turn/settings/update', { threadId: 'same-id', turnId: 'same-turn', approvalsReviewer: 'user' }],
+  ] as const;
+  let id = 0;
+  for (const [method, params] of scenarios) {
+    remote.handlers.set(method, received => {
+      if (params !== null) assert.deepEqual(received, params);
+      return { native: method };
+    });
+    assert.deepEqual((await client.rpc(++id, method, params, hostId)).result, { native: method });
+    assert.equal(remote.calls(method).length, 1);
+    assert.equal(h.fake.calls(method).length, 0);
+  }
+  assert.equal(reloadMessages[0]?.params, null);
+  // JSON omits undefined params, as the pinned renderer does for this method.
+  remote.handlers.set('config/mcpServer/reload', () => ({}));
+  client.send({ type: 'mcp-request', hostId, request: { id: 'reload-omitted', method: 'config/mcpServer/reload' } });
+  assert.deepEqual((await client.until(message => message.type === 'mcp-response' && message.message.id === 'reload-omitted')).message.result, {});
+  assert.equal(Object.hasOwn(reloadMessages[1]!, 'params'), false);
+  remote.handlers.set('config/value/write', () => {
+    throw Object.assign(new Error('Fixture version conflict'), { code: -32600, data: { kind: 'versionConflict' } });
+  });
+  assert.deepEqual((await client.rpc(++id, 'config/value/write', scenarios[0][1], hostId)).error,
+    { code: -32600, message: 'Fixture version conflict', data: { kind: 'versionConflict' } });
+  assert.equal(h.fake.calls('config/value/write').length, 0);
+});
+
+test('lost session and settings write replies report uncertainty without replaying', async t => {
   for (const [method, params] of [
     ['turn/start', { threadId: 'test', input: [] }],
     ['config/batchWrite', { edits: [{ keyPath: 'model', value: 'fixture-model', mergeStrategy: 'upsert' }], filePath: null, expectedVersion: null, reloadUserConfig: true }],
+    ['thread/compact/start', { threadId: 'test' }],
+    ['config/value/write', { keyPath: 'mcp_servers.fixture.enabled', value: false, mergeStrategy: 'upsert' }],
+    ['config/mcpServer/reload', null],
+    ['skills/config/write', { path: '/fixture/SKILL.md', enabled: false }],
+    ['thread/backgroundTerminals/clean', { threadId: 'test' }],
+    ['thread/memoryMode/set', { threadId: 'test', mode: 'disabled' }],
+    ['thread/metadata/update', { threadId: 'test', gitInfo: { branch: 'fixture' } }],
+    ['turn/settings/update', { threadId: 'test', turnId: 'turn', approvalsReviewer: 'user' }],
+    ['fuzzyFileSearch/sessionStart', { sessionId: 'search', roots: ['/fixture'] }],
+    ['fuzzyFileSearch/sessionUpdate', { sessionId: 'search', query: 'test' }],
+    ['fuzzyFileSearch/sessionStop', { sessionId: 'search' }],
   ] as const) await t.test(method, async t => {
     const h = await fixture(t), client = await h.connect();
     h.fake.handlers.set(method, (_params, { socket }) => { socket.terminate(); });
