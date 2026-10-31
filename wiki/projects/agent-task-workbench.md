@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "已在LifeKernel维护；10月31日确认关闭主机连接开关会隐藏已有远程项目，开启后datgs及历史会话恢复显示"
+description: "归档修复已通过真实CLI验证，待更新8765；本人确认使用Ctrl+Enter，该快捷键后台发送并停留原页，Enter可立即切入会话"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: yard-archive-and-first-send-20261031
+    resource: conversation://codex/01a19292-39d9-7ed2-b242-72a3ed32e3ce
+    author: agent:jarvis
   - id: yard-remote-project-visibility-20261031
     resource: conversation://codex/01a19292-39d9-7ed2-b242-72a3ed32e3ce
     author: agent:jarvis
@@ -149,6 +152,14 @@ sources:
 # Codex Yard（原 AgentWorkbench）
 
 当前主线是保留 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照，随后要求将 Codex Yard 迁回 LifeKernel 直接维护。开发入口为 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard`，遵循 LifeKernel 开发协作规则及该模块 `AGENTS.md`，最终分支为 LifeKernel 本地 `main`。项目曾于2026-10-27独立发布为 [Codex Yard](https://github.com/Krual-T/codex-yard)，独立仓库保留发布历史。`projects/agents-workbench/` 保留拆分前源码、内部验收记录与当前实例的固定数据目录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 归档失败与首次发送排查（2026-10-31—11-01）
+
+本人反馈当前会话归档时报 `Failed to archive conversation`。固定 App UI `26.1013.40934` 会在调用 `thread/archive` 前调用宿主的 `managedWorktrees.registerThreadArchive`；Yard 缺少这个服务，导致归档请求尚未发送就抛出异常。已在项目自有 `thread-archives.ts` 适配固定版本资源：宿主没有工作树管理服务时跳过清理登记，继续走原版后端归档和恢复流程。工作目录由外部管理，不调度文件清理，也不启用其他工作树功能。上游资源文件保持原样；资源命名空间更新为 `/web-renderer-v2`，使已有浏览器加载新适配。
+
+同一隔离浏览器用例修复前复现红色失败提示，修复后归档、刷新查看归档列表、取消归档恢复侧栏均通过。类型检查与157项普通测试通过；真实 CLI `0.164.0` 配合本机脚本提供方通过已结束会话和运行中会话的归档、恢复，以及已有置顶/SSH设置回归，页面异常为0。运行中会话需要确认“停止并归档”。未操作当前真实会话的归档状态，正式8765尚未更新。私人证据保存到 `projects/codex-yard/.local/conversation-lifecycle-20261031/`。
+
+本人另反馈本机和远程新对话都出现“首次发送后不立即进入会话，也看不到消息”，并说明没有排队。隔离验证中，项目入口、顶部 New chat 入口的普通 Enter 均可切入会话并显示消息；暂缓后端创建回执时，页面先显示临时会话与用户消息；真实 CLI 的首次发送也通过。另复现 Ctrl+Enter 会在后台发送、保持新建页且不显示会话正文，符合固定界面的 `composer.submitInBackground` 快捷键逻辑。11月1日本人确认当时按的是 Ctrl+Enter。该现象已定位到后台发送快捷键；使用 Enter 或发送按钮即可立即进入对话，保留原有快捷键行为。
 
 ## 远程项目隐藏与重复添加提示（2026-10-31）
 

@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
+import { CodexConnection } from '../lib/codex.ts';
 import type { createSshProxyStream } from '../src/native/ssh.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
@@ -43,6 +44,8 @@ const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root,
   codexHome: process.env.AGENTS_TEST_CODEX_HOME ?? join(root, 'codex'),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, sshConfigPath, sshStream,
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+const inspection = new CodexConnection(process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath);
+await inspection.connect();
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
   headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const checks: string[] = [], errors: string[] = [];
@@ -57,6 +60,7 @@ try {
   context.setDefaultTimeout(10000);
   page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
+  await page.addLocatorHandler(page.getByRole('button', { name: /^(Continue with current model|继续使用当前模型)$/ }), async button => { await button.click(); });
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id), { waitUntil: 'commit' });
   const row = page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: name }).first();
   await row.waitFor({ timeout: 60000 });
@@ -72,6 +76,30 @@ try {
   await page.getByRole('menuitem', { name: /^(Unpin|Unpin thread|Unpin chat|取消置顶|取消置顶聊天)$/ }).click();
   await assertEventually(async () => !(await pins()).includes(id), 'Unpin action must persist');
   checks.push('The original sidebar unpins the same chat');
+
+  await row.hover();
+  await row.getByRole('button', { name: /^(Archive chat|归档聊天)$/ }).click();
+  if (process.env.AGENTS_LIFECYCLE_ACTIVE === '1') {
+    await page.getByRole('button', { name: /^(Stop and archive|停止并归档)$/ }).click();
+    checks.push('A running chat asks for confirmation before it is stopped and archived');
+  }
+  await assertEventually(async () => (await inspection.request('thread/list', { archived: true, limit: 100 })).data.some(thread => thread.id === id),
+    'Sidebar archive must reach the daemon and persist');
+  await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/archive'), { waitUntil: 'commit' });
+  await page.getByText(name, { exact: true }).waitFor({ timeout: 60000 });
+  await page.screenshot({ path: join(output, 'archived-after-reload.png') });
+  checks.push('The original sidebar archives the chat in the daemon and the archive page retains it after reload');
+  await page.getByRole('button', { name: /^(Unarchive|取消归档|取消归档聊天)$/ }).click();
+  await assertEventually(async () => (await inspection.request('thread/list', { archived: false, limit: 100 })).data.some(thread => thread.id === id),
+    'Unarchive must restore the chat in the daemon');
+  if (process.env.AGENTS_LIFECYCLE_ACTIVE === '1') {
+    const { thread } = await inspection.request('thread/read', { threadId: id, includeTurns: true });
+    assert.equal(thread.turns.at(-1)?.status, 'interrupted', 'Archiving a running chat must stop its turn');
+  }
+  await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id), { waitUntil: 'commit' });
+  await row.waitFor({ timeout: 60000 });
+  await page.screenshot({ path: join(output, 'restored-chat.png') });
+  checks.push('The original archive page restores the chat to the sidebar');
 
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/settings/connections/ssh'), { waitUntil: 'commit' });
   await page.getByRole('button', { name: /^(添加|Add)$/ }).last().click({ timeout: 60000 });
@@ -105,7 +133,7 @@ try {
   throw error;
 } finally {
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
-  await browser.close(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true });
+  await browser.close(); inspection.close(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true });
   console.log(JSON.stringify(report));
 }
 
