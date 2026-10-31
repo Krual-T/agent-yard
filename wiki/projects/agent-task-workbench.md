@@ -1,11 +1,17 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "归档修复已部署8765@ba8ec299；Ctrl+Enter后台发送并停留原页，Enter可立即切入会话"
+description: "触屏输入与气泡适配已合入main待更新；正式8765仍为ba8ec299，Android Chrome与iPhone Safari待真机验收"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-yard-mobile-input-and-bubble-20261101
+    resource: conversation://codex/01a192de-df5f-75d0-a328-d3117c3f58ff
+    author: human:tang-shaokun
+  - id: yard-mobile-input-validation-20261101
+    resource: conversation://codex/01a192de-df5f-75d0-a328-d3117c3f58ff
+    author: agent:jarvis
   - id: yard-archive-and-first-send-20261031
     resource: conversation://codex/01a19292-39d9-7ed2-b242-72a3ed32e3ce
     author: agent:jarvis
@@ -152,6 +158,16 @@ sources:
 # Codex Yard（原 AgentWorkbench）
 
 当前主线是保留 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照，随后要求将 Codex Yard 迁回 LifeKernel 直接维护。开发入口为 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard`，遵循 LifeKernel 开发协作规则及该模块 `AGENTS.md`，最终分支为 LifeKernel 本地 `main`。项目曾于2026-10-27独立发布为 [Codex Yard](https://github.com/Krual-T/codex-yard)，独立仓库保留发布历史。`projects/agents-workbench/` 保留拆分前源码、内部验收记录与当前实例的固定数据目录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 触屏键盘与消息气泡（2026-11-01）
+
+本人反馈两个输入问题：进入页面或对话时自动弹出键盘；主动输入时输入框被键盘挡住，看不到正在输入的内容。期望点击输入框后再弹键盘，输入区始终留在键盘上方。本人说明使用安卓 Chrome，有时使用 iPhone 17 Safari；后续截图另反馈用户消息气泡异常，图中文字几乎贴住气泡左右边缘。
+
+隔离浏览器复现触屏首页和已有对话的自动聚焦。固定 UI 的外层布局内联使用 `100svh`，输入适配在自有 `mobile-input.ts` 中阻止触屏进入页面时的编辑器自动聚焦，并保留直接点击、Tab 和编辑区内控件的聚焦；同时按 `VisualViewport.height` 和 `offsetTop` 调整页面与外层布局，使输入区和发送按钮跟随可视区域，缩放时保留浏览器的放大与平移。气泡原样式由延迟加载的 CSS 模块提供，普通加载用例的留白正常；此次将该样式提前放入初始 HTML，确保首条及新对话消息的留白、圆角和宽度及时生效。上游资源保持原样。
+
+代码提交 `553e4449` 已合入 LifeKernel 本地 `main`。离线依赖安装、类型检查及157项普通测试通过；隐藏 `/usr/lib/chatgpt` 与 `/opt` 后完成独立宿主构建和验证。App UI 为 `26.1013.40934`，真实 CLI 为 `0.164.0`，使用本机临时脚本提供方与可丢弃会话，完成1280×800、800×1280、390×844、844×390四档触屏及桌面回归，20项检查通过，页面异常为0。覆盖进入对话、点击输入、模拟键盘伸缩与滚动、草稿保留、发送、气泡留白与长文本换行。验收使用 Chromium 和合成 `VisualViewport` 事件，Android Chrome 与 iPhone Safari 的实际软键盘仍待真机验收。私人截图、结果与复验脚本保存在 `projects/codex-yard/.local/mobile-input-20261101/`。
+
+本次尚未更新正式8765或共享 daemon；正式运行版本沿用下节记录的 `ba8ec299`。
 
 ## 归档失败与首次发送排查（2026-10-31—11-01）
 
