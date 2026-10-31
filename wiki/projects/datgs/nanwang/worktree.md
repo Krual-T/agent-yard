@@ -1,13 +1,19 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: PR958主笔Pro已部署4536，e6059cf1报告及内容比较已飞书交付；原1稿仍较优，Pro优于上轮Flash
+description: 开发机已回收10个后端旧工作树，新增nanwang-develop跟踪7f984e34；PR958主笔Pro已部署4536
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-31T18:08:00+08:00
+  at: 2026-10-31T23:49:00+08:00
 sources:
+  - id: backend-worktree-cleanup-request
+    resource: conversation://codex/01a19299-8e3f-7d73-8ce7-f38d91ac4642
+    author: human:tang-shaokun
+  - id: backend-worktree-cleanup-verification
+    resource: command://ssh/fayu-dev-tsk/2026-10-31-backend-worktree-cleanup
+    author: agent:jarvis
   - id: typhoon-de0-complete-trace
     resource: command://ssh/datgs-nanwang-policy-test/2026-10-31-policy-research-de0c33cf
     author: agent:jarvis
@@ -55,6 +61,29 @@ sources:
 # DATGS 南网独立开发环境
 
 当前进度：主笔V4 Pro的PR958已合入7f984e34，并于17:18部署4536。本人本轮改为授权直接中断，在途9条研究通过原生接口取消后切换，API、五个工作进程与运行文件核对通过。新会话e6059cf1沿用原请求及确认条件，于17:55:38完成；初稿、返修均实调Pro，Prompt保持原样。32页原生最终DOCX与内容比较已于18:06—18:07飞书交付。当前选择仍以原1稿作规划底稿，本轮Pro优于上轮Flash，返修后的限制与核心因果问题仍在。完整结论、配置差异、运行与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+
+## 2026-10-31 后端工作树清理与当前南网入口
+
+本人要求清理开发机后端工作树，并建立当前南网 develop 的工作树。新入口为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-develop`，检出本地 `nanwang/develop`、跟踪 `origin/nanwang/develop`。完成时两者均为 `7f984e3464c2de544706f8aaba93c09db3d2bc08`，源码干净，领先与落后提交数均为 0。本轮准备了源码检出；新树的 `.env`、依赖与运行服务尚未配置。
+
+后端共从 15 个工作树回收 10 个、增加上述 1 个，最终保留 6 个（包含主工作区）。回收前核对源码和未跟踪内容、远端成果、进程、Docker 挂载、服务配置及保留树的依赖引用。下表为当时保留原因，继续清理前应重新核对现场。
+
+| 保留目录 | 原因 |
+| --- | --- |
+| `/home/tsk/projects/datgs/datgs-backend` | 主工作区，运行后端服务并被容器挂载 |
+| `worktrees/datgs-backend/nanwang-develop` | 本轮新建的南网 develop 工作树 |
+| `worktrees/datgs-backend/nanwang-direct-writing` | 运行中的 `sandbox-session-f40fcffd` 挂载其运行目录，现有用户服务也引用该树 |
+| `worktrees/datgs-backend/agent-input-control` | 设计文档分支仍有仅在本地的提交，HEAD 为 `9afacc8d` |
+| `worktrees/datgs-backend/agent-runtime-todos` | `e126950a` 待办文档提交尚未保存到远端 |
+| `worktrees/datgs-backend/workspace-file-delivery` | PR933 仍为 `UNDER_DEV`，保留后续修订及部署验证现场，HEAD 为 `18a66fe8` |
+
+表中相对目录均以 `/home/tsk/projects/datgs/` 为根。已回收的任务树是 `agent-conversation-protocol`、`ai4ss-project-management`、`ai4ss-search-control`、`nanwang-writing-handoff`、`refactor-domain-routers`、`remove-affected-test-runner`、`run-finalization-test-compat`、`session-history-recovery`、`simplify-test-governance`，以及临时树 `/tmp/datgs-legacy-upgrade.dx8CHZ/old`。全部提交已在 `origin/develop` 或 `origin/nanwang/develop` 可达；原本地分支保留。`nanwang-writing-handoff` 回收时实际分支为 `user/tangshaokun/nanwang-writer-v4-pro@6dcee2b8`。
+
+忽略的验证材料、配置和锁文件先按树归档至开发机 `/home/tsk/projects/datgs/.worktree-archives/backend-20261031.VNKxQx/`，文件名为 `<任务名>.tar`；临时树对应 `legacy-upgrade-old.tar`。归档排除可重建的虚拟环境和缓存，逐个通过 `tar --compare`，目录权限 700、归档权限 600。恢复时先从保留的分支或提交重建工作树，再恢复对应归档。
+
+`git worktree remove` 对两棵树遇到只读目录权限问题，登记已移除，剩余目录随后完整移入同一归档目录的 `nanwang-writing-handoff-residual/` 和 `agent-conversation-protocol-residual/`，未强制删除；后者仍含虚拟环境等残留。这些残留可另行回收，恢复源码优先使用分支与 tar 归档。两处引用 `agent-conversation-protocol/uv.lock` 的任务树先行回收，锁文件真实内容已归档；`/tmp/pytest-of-tsk/pytest-4346/` 中指向已回收虚拟环境的旧夹具链接已失效，检查时没有进程使用。
+
+本轮没有重启共享服务，完成后开发机 5006 的 `/openapi.json` 返回 HTTP 200。下方旧记录中的工作树路径反映当时现场；继续南网源码工作使用本节的新入口。
 
 ## 2026-10-31 按专业研究职责重构 Prompt 的讨论
 
