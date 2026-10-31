@@ -1,7 +1,7 @@
 ---
 type: Technical Design
 title: AI4SS 前端接口复用与 mock 开发约定
-description: 复用DARPA会话客户端，明确双逻辑队列、无新消息继续与resend；前后端分别交PR后由主控集成验收
+description: 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 tags: [work, datgs, ai4ss, darpa, frontend, api, mock]
 status: draft
 generated:
@@ -27,6 +27,8 @@ sources:
 # AI4SS 前端接口复用与 mock 开发约定
 
 2026-10-31。本人要求前后端按预先明确的接口并行开发；能够复用 DARPA 的部分直接复用，后端未就绪时用符合实际协议的 mock 数据继续开发。本文供 FE4 与后端 E/D 共同接续，内部实现由对应代码仓库的设计负责。本人已授权子智能体同时开发前后端，各自提交 PR；主控在临时集成分支部署5000/5006后验收。
+
+10月31日续验：前后端现已分别交付PR1309与PR950，并临时集成部署；下文最初盘点中的“尚未接入”描述保留当时依据。当前运行版本见[部署记录](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)，实际通过、失败及未覆盖场景见[UI问题记录](ai4ss-ui-issues.md#10月31日集成验收)。压缩后的安全拒绝与断流恢复约定随本轮修订补充如下。
 
 ## 已有基础与本次取舍
 
@@ -87,6 +89,12 @@ Research 创建使用 `POST /research-domains/{domain_id}/projects/{project_id}/
 
 Dashboard 发起研究时，前端依次调用现有接口创建名为“未命名”的项目、创建任务、提交首条消息。项目内新建对话直接使用当前项目。后端负责资源持久化和权限校验。创建期间显示加载状态，收到首条消息接受响应后再执行现有 Motion 过渡并进入项目。失败保留草稿，复用已成功取得的项目、任务 ID；首消息沿用原 `msg_id`。创建响应未知时刷新资源列表，提示查看已创建资源，不自动再次 POST 创建。
 
+### 压缩后的继续与定点重发
+
+正常暂停继续仍无需新消息。后端PR950续验修订优先使用持久Inbox的`delivered`事实；即使初始输入已被上下文整理移除，也从原Checkpoint继续。仅对`queued`检查采用窗口：原ID还在Checkpoint时继续；原ID缺失且没有摘要时，按原ID首次投递。若原ID缺失但已有摘要，无法确认是否已经采用，返回`409 assistant_turn_rejected`、`details.reason=continue_context_unavailable`，保持暂停、原轮次、Inbox和Checkpoint不变。
+
+定点重发必须能确定目标之前的真实前缀。已采用目标被压缩移除、摘要可能包含目标及其后文，或`queued`目标ID缺失但已有摘要时，返回`409 assistant_turn_rejected`、`details.reason=edit_context_unavailable`；拒绝发生在停止原运行、增加revision或写Inbox之前。真正未采用且无摘要的输入、以及旧摘要之后才新增且前缀确定的输入仍可重发。本轮未实现历史Checkpoint重建；这些拒绝不能记作重发成功或普通新消息追加。
+
 ## SSE、状态与错误处理
 
 首次请求显式传 `include_tree=false&history_limit=3`，接收 `event: session_snapshot`。data 为 `{root,invocations,events}`，root 与分页历史共用结构。先替换快照，再按顺序处理增量；运行中快照允许同时包含尚未形成持久完整 Cell 的文本前缀。DARPA 真实 Redis 快照测试以“正在”“生成”得到前缀“正在生成”，续接只收到“结果”，本次样例沿用这段文本。
@@ -96,7 +104,10 @@ Dashboard 发起研究时，前端依次调用现有接口创建名为“未命�
 | 场景 | 前端动作与状态保证 |
 | --- | --- |
 | 正常续接 | 只在完整帧成功处理后保存 SSE id；携带最后成功游标重连。游标为后端生成的不透明字符串；`Last-Event-ID` 优先于 query cursor |
-| `503 stream_recovering` | 保留游标，按 `Retry-After` 持续可取消退避；无效或缺少响应头时从 2 秒开始，指数基准最大 30 秒，服务端要求更长时遵守其值；不计入原四次失败上限 |
+| `503 stream_recovering` | 保留游标，按 `Retry-After` 持续可取消退避；无效或缺少响应头时从 2 秒开始，指数基准最大 30 秒，服务端要求更长时遵守其值 |
+| 临时事件连接故障 | 网络断线、EOF、5xx、408和429持续可取消退避，保留最后成功游标；不因累计4次失败永久终止。只有fetch/read传输边界的异常归为网络错误，协议解析和状态回调错误不据此无限重试 |
+| 事件连接无字节 | 当前后端每15秒发送`: ping`注释心跳；45秒无任何非空原始字节则取消该次订阅，沿最后成功游标重连。注释续期但不推进游标，status轮询不能替代SSE活跃事实；换会话、身份变化或卸载清理旧请求和计时器 |
+| 永久事件请求错误 | 401/403/404等不可恢复4xx停止订阅并提示；410仍单独执行下行的重快照。切换会话、身份变化与卸载取消等待和旧流 |
 | `410 stream_expired` | 清除旧游标，重新请求快照，使用新快照替换旧状态 |
 | 切换任务、身份改变或卸载 | 中止旧请求、流和重试计时器，迟到结果不得更新新会话 |
 | `pending/running/pausing/paused` | 按目标状态显示。暂停工具显示暂停；未知工具状态保留未知信息。paused 可继续，failed 使用 retry，pausing 期间保持原轮约束 |
