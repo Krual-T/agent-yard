@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 待讨论建议：空间组织项目和共享资料，项目内收为研究、资料、成果，明确保存、采用、收藏与共享的区别
+- [AI4SS 围绕研究工作的功能模块建议](wiki/research/ai4ss/2026-10-31-product-modules.md) — 已明确各类任务采用专属交互；待讨论建议为项目组织任务工作台，共用资料、成果和研究状态
 - [AI4SS 开发 Checklist](wiki/projects/datgs/ai4ss-development-plan.md) — FE4/E/D前端40项、后端27项选测通过；空间项目选择管理及会话输入区反馈仅记录待统一修改，正式PR待审且F1/F2后置
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000/5006运行FE4与E/D续验修订；未命名项目、计时暂停重发及同页跨重启恢复通过，前端40项与后端27项选测通过
 - [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — PR954已合入6f9eed81并备好测试镜像，等待4536在途调查结束切换；当前仍PR951，委派行为与完整复跑见研究职责页面
