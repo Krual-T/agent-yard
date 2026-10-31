@@ -1,12 +1,14 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 视觉PR1318已合入并部署5000；提示PR1319及示例清理PR1320待合入，运行环境隔离仍待处理
+description: 文件预览PR933完成59项验证待合入部署；视觉PR1318已部署，PR1319/1320和数据环境隔离待处理
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
+    title: 文件预览修复候选18a66fe8，普通merge同步develop@6d8479b5；中文Markdown、项目权限及转换等59项通过，未合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
     title: 删除空间项目各3份内存示例及首页6张演示卡片，来源fa8e5b36，80项选测、类型检查和正式构建通过，未合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319
@@ -109,7 +111,7 @@ sources:
 | I01 | 按原环境启动5006，API正常提供服务 | 2026-10-31 03:41，四个API worker因 `ModuleNotFoundError: No module named 'app.modules.agent.harness.message_metadata'` 启动失败，5006连接被拒绝。证据：开发机后端 `logs/2026-10-31/datgs_2026-10-31.log` | `05c397ec`改用现有 `app.shared.datetime_utils`；集成 `66b99a09` 于03:46完成启动，API及5000页面健康检查通过 |
 | I02 | 模型流式回复期间发送after_current，消息应入队 | 同一v2线程在03:48:41和03:48:50两次收到 `409 thread_busy`。根锁正被流式发布、心跳或扫描短暂占用，messages默认不等待锁；没有进入Inbox。线程 `ae19e9bf-28b6-4b34-b00e-943db32ce6b2` | `678f685c`令发送与引导/撤回等待根锁；部署后运行中入队、引导及撤回均成功，D/A2/B2/W2场景通过 |
 | I03 | 发送失败后，保留草稿并提供可回看的错误反馈 | I02后输入恢复；4秒后完整DOM中无持续错误提示。源码使用已挂载的sonner短时toast，现有证据不能证明toast从未出现 | `9309f491`保留toast并增加输入区会话绑定的持续错误提示，已构建部署；主控定向组件/控制器测试通过错误保留、重试清除与迟到错误隔离 |
-| I04 | 真实生成的项目交付文件可打开预览 | 续验G在05:59通过工具写入并交付`outputs/材料交付验收1031G结果（2）.md`；点击链接后打开真实文件tab，预览返回`Not Found`。前端`api.ts:416`请求通用`/workspace/files/{file_id}/preview`，当前后端`workspace/api.py`未注册该路由 | 后置F1的契约缺口，PR933来源`bff1f1d8`已包含通用preview路由。当前不改FE4文件名编码，不将目录默认折叠误记为空目录 |
+| I04 | 真实生成的项目交付文件可打开预览 | 续验G在05:59交付真实Markdown后，文件tab打开但预览返回`Not Found`；本人晚间再次提供中文成果截图。前端请求通用`/workspace/files/{file_id}/preview`，当前后端未注册该路由 | 已接续F1 PR933并通过定向验证，尚未合入或更新5006；最新依据见[文件预览修复](#19-打开成果文件显示not-found2026-10-31) |
 | I05 | 切回原会话后，迟到的发送失败仍恢复该输入及附件 | 独立审查前端`1ff54662`：A发送→切B→响应前切回A→失败，`use-chat-input.ts:123`因generation变化只写Map，未更新当前A的React草稿；随后缓存可能被空稿或新稿覆盖 | 前端`02f01b03`修复当前A状态与原会话缓存的合并，保留新稿并去重附件；通过独立静态复核。组件层延迟请求验证见增量测试记录，不宣称真实UI故障注入 |
 | I06 | 创建对话期间保留用户输入 | 独立审查前端`1ff54662`：项目内首条消息创建期间文本框仍可编辑，提交成功后Launcher卸载，期间新增输入丢失；`ResearchLauncher.tsx:66`及`AI4SSApp.tsx:201` | 前端`02f01b03`统一禁用创建中的文本与类别，失败保留原稿；通过独立静态复核。真实I任务已确认创建时文本框及五个任务类别均禁用，最终完成 |
 | I07 | Inbox启动与继续的回合记录实际耗时 | 独立审查后端`6330404b`：`agent_message_repository.activate_turn`直接置running，未维护`active_started_at`；mailbox分支绕过原计时写入。续验G/H的真实UI均显示“用时0秒” | 后端`ee8011f4`包含复用原`update_status`的修复，保留owner/revision屏障，不回填历史。真实J显示24秒，K暂停继续后显示1分10秒；固定时钟及真实PG的活动段验证见增量测试 |
@@ -373,6 +375,16 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 80个不同回归场景通过：AI4SS应用27项、页面组件4项、知识库9项、空间原件阅读2项，项目目录状态和交互29项，真实Reader9项。原来依赖示例的场景已改为知识库文档及真实Reader，覆盖分页、跨空间清理、目录失败重试、真实文件切换、无对话及空目录。初次空间原件场景失败于jsdom的Blob缺少text方法，改用支持该接口的测试Blob后两项通过，产品阅读代码未为此改动。最后专项类型检查10.42秒通过；正式`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建202.58秒通过，日志位于开发机`.dev/ai4ss-remove-examples-{tests,reader,workspace,real-reader,typecheck,build}.log`。本轮浏览器没有可用连接，未做视觉复验，自动测试使用接口夹具。
 
 交付时PR状态为`UNDER_REVIEW`，ahead1/behind0。PR1320与提示PR1319仍待合入，工作树保留用于PR修订。本人随后确认的视觉PR1318已合入并更新5000；本次部署不包含示例清理，5006保持原版本。
+
+## 19. 打开成果文件显示Not Found（2026-10-31）
+
+本人提供“蓝藻水华遥感语义分割选题规划.md”的截图：点击交付链接后左侧文件页签已经打开，正文区域显示`Not Found`。已实读前端`WorkspaceFileReader`与`api.ts`，其正文请求为通用`/preview`；5006对应路由实测404，既有`/download`路由对未认证请求返回401。当前运行后端尚未包含F1，错误由预览接口未部署触发。
+
+复用开发机`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/workspace-file-delivery`、分支`user/tangshaokun/workspace-file-delivery`及[PR933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933)。来源`18a66fe8d7e2de04b43eb45cc9b40c0ce9cdcdb1`普通merge同步`origin/develop@6d8479b5f77656fa49c4dd125ffb5e2b7b9dd62e`，解决应用装配与两份CHANGELOG冲突；CORS保留文件范围、ETag、报告版本和Retry-After。主机未登记Markdown MIME导致原件下载合同失败，现对Markdown明确返回`text/markdown`。下载名测试改为解析Content-Disposition后验证attachment和文件名，兼容标准的filename/filename*两种表示。
+
+本轮59个不同场景通过：文件目录、原件、预览、Range和路径边界39项，转换、写作消费者与发布失败20项。首轮39项中38通过、1失败；修复MIME后补测17项全部通过，与保留结果合并为39项，未重复累计。补测47.89秒，转换补验94.96秒。新增中文Markdown/TXT × preview/download场景使用正式应用、隔离PostgreSQL/Redis和临时文件，验证完整UTF-8正文、前端version参数、同项目跨任务共享、跨项目和无关用户拒绝。转换使用真实Pandoc、PDF引擎、LibreOffice或draw.io Docker。独立静态复核无阻塞；正常提交静态门禁通过，保留既有可读性warning。准确测试入口和既有取消清理证据在PR正文维护。
+
+本轮没有修改前端或环境，没有合入PR或启停5000/5006。PR继续保留候选状态，原工作树供后续修订和部署验收使用；共享服务更新按开发协作规则等待本人确认。部署后仍需在原会话点击该文件验证实际显示；F2工具引用与交付持久化继续独立后置。
 
 ## 截图依据
 
