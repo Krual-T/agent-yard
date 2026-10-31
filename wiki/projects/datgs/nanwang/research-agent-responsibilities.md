@@ -32,6 +32,8 @@ sources:
 
 ## 当前授权与进度
 
+12:23，汤少坤进一步要求“专注于最终防御性表述”。本轮 309c 继续完成真实运行、原生 DOCX 导出及交付；评估重点收窄到最终稿的防御性句子和栏目、必要技术条件与多余限制的区分、与原稿的同口径统计及语义对照。暂停扩展其他内容质量核查，已完成的阶段笔记保留；传播追踪只用于解释最终仍存在的表述，不把已被删除的中间问题当最终缺陷。
+
 11:24，[PR #954](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/954) 已以 merge commit 合入 `nanwang/develop`，来源 `b199f0d1bb38615eba3e47a84cc14599c2209e58`，合并修订 `6f9eed81b13b99c2c4563abce1f6c468a1b11d7a`，11 文件新增 173 行、删除 139 行。99 项相关既有用例中 93 通过、6 项沿用既有失败（4 项旧模型预期、2 项旧文案原句预期），两项离线装配在进程级公开占位配置下通过；32 角色正式装配及共用精读 Skill 四类消费者搜索开关共 8 组通过，独立审阅无剩余阻塞。16 组固定场景共 17 次真实模型请求保留完整输入及输出：方向委派和综合委派改善，旧历史返修仍继承审验的三元命题、统一案例结构与机制框架，未判整体通过；r1/r2 显式要求局限章节的控制项保留用户要求。实际 system 已核对加载，综合和返修历史分别约 30 万、42 万字符，多次含旧委派与审验预设，无 assistant prefill；工具 schema 未发现冲突条款。后续从空白会话沿用原请求和模型配置验证全部新版角色共同运行的效果，不热改运行中 Prompt。
 
 11:52:52，4536 的 API、Celery 已切换为 `nanwang/backend:arm64-delegation-method-20261031-6f9eed81`，两容器各 11 个运行文件与合并源码逐字节一致，公开 API 返回 200，五个任务工作进程就绪。环境、资源、挂载原样保留，其他十二个服务未变；没有迁移数据库或改模型配置。发布目录 `/srv/nanwang-arm/delegation-method-20261031-6f9eed81/`，受限 `.local/original.json` 为 PR951 回滚配置。验证与 helper 保留远程工作树 ignored `runtime/delegation-method-review/`、`runtime/delegation-method-deploy/`；本机发布暂存 `/tmp/nanwang-method-release.1d4gPw/`，helper 副本 `/tmp/nanwang-delegation-method-prep.WkHF4x/`。工作树继续保留试跑现场。
