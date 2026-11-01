@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — 编辑气泡无框展开、红色重新执行与回车提交已合入PR1326并部署5000；间歇503的跨环境锁冲突继续保留，层级交互稿待验收
 - [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](wiki/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) — 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
-- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — 5000与5006已更新中文工作区及HTML图表版本，部署来源见组件记录；间歇503的跨环境锁冲突继续保留，层级交互稿待验收
-- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 11月1日12:17已部署中文工作区与HTML图表版本；5000为develop@c664d94d，5006为eb309254，页面、18个资源与API代理验证通过
+- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 11月1日5000已部署编辑气泡与回车提交修复develop@fae46fef，5006仍为eb309254；89项回归、正式构建及18个资源验证通过
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

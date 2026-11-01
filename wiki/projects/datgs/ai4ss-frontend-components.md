@@ -1,12 +1,19 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 11月1日12:17已部署中文工作区与HTML图表版本；5000为develop@c664d94d，5006为eb309254，页面、18个资源与API代理验证通过
+description: 11月1日5000已部署编辑气泡与回车提交修复develop@fae46fef，5006仍为eb309254；89项回归、正式构建及18个资源验证通过
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1326
+    title: 编辑气泡与回车提交，03f52471经普通merge合入develop@fae46fef；89项回归、类型检查、浏览器夹具及正式AI4SS构建通过
+  - resource: conversation://codex/01a19544-a79f-73a1-b65d-f0cdaabd23bf
+    author: human:tang-shaokun
+    title: 2026-11-01要求AI4SS编辑气泡无框展开、红色重新执行与回车发送，随后明确修复完合入并重新部署5000
+  - resource: command://ssh/fayu-dev-tsk/2026-11-01T12:54:23+08:00
+    title: 5000更新fae46fef；隔离构建200.78秒通过，18个静态资源与产物逐文件一致，新编辑样式已服务，环境文件逐一cmp保持原样
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T12:17:25+08:00
     title: 5000更新c664d94d，5006更新eb309254；隔离构建208.40秒通过，18个静态资源与产物逐文件一致，环境配置逐一cmp保持原样
   - resource: conversation://codex/01a194e5-9fcf-7b91-9555-41be045fa748
@@ -258,11 +265,13 @@ favicon问题已核实为前端调用的后端图标路由在当前5006不存在
 
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
-| 前端5000 | 已合入PR1325，原目录`develop@c664d94d9988418095f26d03f7e05fd611297873` | 11月1日12:17部署验证通过。独立工作树正式AI4SS构建208.40秒通过，页面与产物buildId同为`rjTLDHCptYiGDonsnp3K4`；18个JS/CSS资源均200且逐文件内容与产物一致，`/ai4ss`、`/api/openapi.json`及公网入口均200，未登录`/api/users/me`为401。该合并内容与此前141项相关回归、专项类型检查及构建通过的来源9c6f45d1一致 |
+| 前端5000 | 已合入PR1326，原目录`develop@fae46fefcbd2f8756856e1603ea6aeaff96cecb9` | 11月1日12:54部署验证通过。独立工作树正式AI4SS构建200.78秒通过，页面与产物buildId同为`fWiIXA6naBS2Yyn0czzYO`；18个JS/CSS资源均200且逐文件内容与产物一致，新编辑气泡样式已提供。`/ai4ss`、`/api/openapi.json`均200，未登录`/api/users/me`为401，浏览器公网入口正常。89项回归、专项类型检查及真实组件夹具验证通过，范围见[编辑气泡修复](ai4ss-ui-issues.md#23-编辑气泡重新执行配色与回车提交2026-11-01) |
 | 后端5006 | 原目录`develop@eb3092542e4deba0601842db0f2b9157b6ee09f7`，已含PR959的中文应用布局与HTML图表导出 | 11月1日通过原脚本保持`--api-only`模式更新；App为56838，Gunicorn为56931，四个API worker为56943/56944/56945/56950。12:17直接与经5000代理的OpenAPI均200，已注册文件preview路由；应用及导出验收见[实施记录](ai4ss-sandbox-layout-and-html-export.md#实施范围与验证出口) |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
 
-本次中文布局与HTML图表部署前核对同项目任务进展、部署检查及实时Redis，运行owner与mutation锁均为0；保持现有`.dev/ai4ss-integration.lock`和前端PID/启动token校验。前端在`worktrees/datgs-frontend/ai4ss-cn-deploy`独立构建，沿用主工作区生产配置，构建期间旧5000继续运行；成功后停止已核实的旧supervisor，取得`frontend.lock`，快进主工作区并移入新产物，再经原`dev.sh start frontend`入口启动。新supervisor为67079，5000进程为67125。日志、环境副本及前版产物保存在`.dev/ai4ss-cn-release-20261101.stRYWn/`，四份前端环境文件和后端`.env`逐一cmp保持原样，原有`.env.local`修改保留。此次没有执行数据库迁移或触发新的模型任务；已知跨环境锁冲突继续按[问题17](ai4ss-ui-issues.md#11月1日发送503复查)处理。
+本次编辑气泡与回车修复按本人“修复完就合入重新部署5000”的授权交付。PR1326经云效普通merge进入上述版本，合并内容与已验证来源`03f52471`无文件差异。部署前核对同项目活跃任务、业务部署检查、进程与既有服务锁；在`worktrees/datgs-frontend/ai4ss-message-editor`使用原环境的副本隔离打包，旧5000继续运行。随后在`.dev/ai4ss-integration.lock`下核验旧supervisor的PID、启动token和frontend锁，停止旧实例、快进主工作区并移入新产物，经原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。新supervisor为`155132`，启动token为`1770058125`，5000进程为`155152`。日志、环境副本及前版`c664d94d`产物保存在`.dev/ai4ss-message-editor-release-20261101.WCq37F/`；四份前端环境文件与后端`.env`逐一cmp保持原样，主目录保留原有`.env.local`修改，5006进程保持不变。
+
+此前中文布局与HTML图表版本`c664d94d`于11月1日12:17部署，隔离构建208.40秒通过，buildId为`rjTLDHCptYiGDonsnp3K4`。当时日志、环境副本及前版产物保存在`.dev/ai4ss-cn-release-20261101.stRYWn/`，supervisor为67079，5000进程为67125；运行owner与mutation锁检查均为0，前后端环境文件逐一cmp保持原样。已知跨环境锁冲突继续按[问题17](ai4ss-ui-issues.md#11月1日发送503复查)处理。
 
 此前11月1日11:45后端更新前核对了同项目活跃对话、独立测试进程与服务锁，5006的Redis运行owner和mutation锁均为0。原目录干净，旧`f6326c45`没有未进入远端develop的非合并提交；优雅停止旧API后切换develop并快进，使用`dev.sh start backend --api-only --backend-port 5006`启动。`uv sync`补齐tinycss2及其依赖，后端`.env`与部署前副本逐字比对保持原样；当时前端5000进程`4059422`继续运行。该次App PID为`4180022`，Gunicorn为`4180135`，四个worker为`4180162/4180164/4180168/4180171`。启停日志、环境与旧uv.lock副本位于开发机`.dev/backend-develop-20261101.07mWe2/`，旧集成分支与提交保留。该次没有运行新的模型任务或执行数据库迁移；会话发布503的环境冲突仍按[问题17](ai4ss-ui-issues.md#11月1日发送503复查)处理。
 

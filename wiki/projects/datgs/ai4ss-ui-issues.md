@@ -1,12 +1,17 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 5000与5006已更新中文工作区及HTML图表版本，部署来源见组件记录；间歇503的跨环境锁冲突继续保留，层级交互稿待验收
+description: 编辑气泡无框展开、红色重新执行与回车提交已合入PR1326并部署5000；间歇503的跨环境锁冲突继续保留，层级交互稿待验收
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19544-a79f-73a1-b65d-f0cdaabd23bf
+    author: human:tang-shaokun
+    title: 2026-11-01要求AI4SS编辑气泡无框展开、重新执行沿用问答按钮配色及回车发送，随后授权合入并重新部署5000
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1326
+    title: 编辑气泡与回车提交，来源03f52471已普通merge合入develop@fae46fef；89项回归、专项类型检查和真实组件浏览器夹具通过
   - resource: conversation://codex/01a1952e-355a-7bb2-99a1-b224fa8ff15a
     author: human:tang-shaokun
     title: 2026-11-01要求排查图片预览与会话发布错误，随后授权切最新代码部署5006并清理后端工作树；Chrome原图复验通过
@@ -551,6 +556,16 @@ Jarvis根据截图判断：空间名“蓝藻分割”和项目名“未命名�
 **当前页头建议：研究方向名 › 当前项目名。** 交互稿将项目页头合为一行，研究方向用浅色、当前项目用深色；移除独立返回箭头、双向切换按钮、类型副标题和头部文档图标。点击研究方向名返回其Dashboard；Jarvis将项目名本身设为同方向项目列表入口，用悬停底色和文字提示说明切换动作。Dashboard保留研究空间标题，其他区域沿用现有布局。单行路径来自本人的明确建议，名称点击的具体交互仍待本人验收。
 
 前一版已对照原图查看两种场景，验证Dashboard六张卡片、项目进入与归属返回、项目页左侧资料范围切换；约1024px容器保留三列卡片，约306px窄屏往返均无横向溢出。本轮查看单行页头及较长项目名，验证通过项目名称菜单切换、返回所属方向Dashboard。修订稿为当前待验收建议，本轮未修改产品代码。
+
+## 23. 编辑气泡、重新执行配色与回车提交（2026-11-01）
+
+本人要求“重新执行”沿用此前问答提交按钮的配色；编辑用户消息时去掉文本框边框与拖拽角，让灰色气泡展开并随文本增高。输入区按Enter直接提交，Shift+Enter保留换行。
+
+[PR1326](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1326)已实现并普通merge合入`develop@fae46fefcbd2f8756856e1603ea6aeaff96cecb9`，来源`03f52471`。AI4SS样式将普通气泡和编辑态统一为20px圆角、浅灰底；编辑态展开到对话宽度，输入区透明无框，取消按钮白底，重新执行复用品牌红`#e7505d`与白字，禁用态为中性灰。编辑消息及首页、项目内研究发起区补齐Enter提交、中文输入法组合保护及连续回车防重；已有对话输入区保留原有键盘行为。
+
+8个文件共89项定向回归、AI4SS专项类型检查通过。浏览器使用真实MessageList、ChatComposer及ResearchLauncher组件的隔离夹具，验证编辑区无边框及拖拽角、自动增高、按钮配色，以及三处Enter提交与Shift+Enter换行；夹具使用合成数据，不发起真实模型任务。[编辑态效果图](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-desktop.png)。正式AI4SS构建200.78秒通过，已于11月1日更新5000；运行版本、静态资源和代理检查统一见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+
+部署后在已登录的5000真实对话中进入编辑并取消，确认展开后的气泡宽704px，内外边框均为0，拖拽关闭，重新执行为品牌红底白字；未提交修改或触发模型。[5000实际效果](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-5000.png)。
 
 ## 截图依据
 
