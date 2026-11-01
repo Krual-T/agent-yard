@@ -1,12 +1,21 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000已部署develop@e85c6a67，包含PR1322整页Motion过渡与导航修复；页面、18个静态资源与API代理验证通过，运行环境隔离仍待处理
+description: 5000运行develop@e85c6a67；对话与项目预览支持HTML图表，生成规则和空间资料预览尚未统一
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
+    author: human:tang-shaokun
+    title: 2026-11-01要求核查AI4SS图片和表格是否像DARPA一样使用HTML标记；只读比较前后端源码
+  - resource: git://datgs-frontend/e85c6a6740f9691f08c58c32aef8be15cb91dcbe
+    title: 对话与项目Markdown复用WorkspaceMarkdown并启用HTML，空间资料DocumentReader仅启用remark-gfm
+  - resource: git://datgs-backend/f6326c4561b21e0377e162a47bd40f0379d91ec9
+    title: AI4SS通用研究仍要求Markdown图片语法，公共输出规则未要求HTML图表，write/edit未接入caption_check
+  - resource: git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
+    title: DARPA公共输出规则要求figure/figcaption与table/caption，write/edit返回图表结构和题注检查
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322
     title: 整页Motion过渡与导航显示修复，来源a0334109；72项回归与四档宽度逐帧验证通过，按本人授权合入e85c6a67并部署5000
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T04:38:28+08:00
@@ -99,6 +108,22 @@ sources:
 ---
 
 # AI4SS 前端页面与组件约定
+
+## 2026-11-01 图片、表格与HTML展示核查
+
+本人询问AI4SS是否遵循DARPA的HTML图表格式。本轮在开发机只读核对AI4SS前端`e85c6a67`、5006对应后端`f6326c45`，对照DARPA前端`f7f211ef`与后端`2c2317f8`。对话与项目Markdown预览已经具备同样的HTML渲染能力；生成规范和空间资料预览仍有缺口。
+
+| 环节 | 当前机制与依据 |
+| --- | --- |
+| 对话正文 | `src/agent-conversation/components/agent-chat/message-list.tsx:215`进入`WorkspaceMarkdown`，后者在`:225`传入`allowHtml`与`enableMath`。`components/ui/markdown.tsx:76`启用`rehype-raw`与`rehype-sanitize`，schema保留`figure`、`figcaption`、`caption`，`:132`至`:134`统一图片与题注样式，表题在上。该核心文件与DARPA的差异仅为导入路径和类型适配 |
+| 项目Markdown预览 | `components/agent-chat/workspace-file-reader.tsx:51`同样使用`WorkspaceMarkdown`；HTML图片走`WorkspaceImage`，工作区图片通过当前会话鉴权读取，公网图片使用HTTP(S)地址，再交由`ZoomableImage`展示 |
+| 空间资料Markdown预览 | `src/components/ai4ss/SpaceDocumentPreview.tsx:59`使用通用`DocumentReader`；`src/agent-conversation/components/document-reader/document-reader.tsx:47`仅配置`remark-gfm`，没有HTML解析插件，因此内嵌HTML显示为标签文本。DARPA通用`DocumentReader`也保留相同限制，DARPA项目Markdown通过专用阅读分支启用HTML |
+| AI4SS生成规范 | 两个主助手均挂载公共`OUTPUT_FORMAT_PROMPT`，但其`harness/prompts/shared/zh/output_format.md`仅有表达与引用规则。通用研究`applications/ai4ss/assistants/main/general/prompts/zh/main.md:248`仍要求Markdown图片链接，`:257`明确示例为`![Figure X](OSS_URL)`；没有DARPA的HTML结构、非空题注和图表连续编号要求 |
+| 文件写入反馈 | AI4SS使用`harness/tools/registrants/sandbox_file_ops.py`，`write/edit`成功返回路径，尚未进行图表题注检查。DARPA的`tools/write.py:143`与`tools/edit.py:175`调用`check_markdown_captions`，保存后通过`caption_check`返回问题位置，交由模型修正 |
+
+DARPA对应规范位于`app/modules/agent/harness/prompts/shared/zh/output_format.md:13`：图片使用`figure/img/figcaption`且图题在下，表格使用`table/caption/thead/tbody`且`caption`为首个子元素；两类分别连续编号。AI4SS前端仍接受Markdown图片和管道表格，不会自动为其补齐这些HTML结构与题注。
+
+本轮为源码和调用链核查，没有运行真实模型任务或修改产品。HTML默认转义行为同时核对了已安装react-markdown的README及[官方HTML说明](https://github.com/remarkjs/react-markdown#appendix-a-html-in-markdown)。
 
 ## 2026-11-01 前端工作树回收
 
