@@ -1,12 +1,17 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: PR1324文件搜索、500ms连续推移与输入去框已合入develop@34345545，11月1日11:09部署5000；页面、18个资源及API代理验证通过
+description: 前端PR1324已部署5000；后端11月1日更新develop@16070afa，原会话图片预览恢复；部署来源与组件约定见正文
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:46:11+08:00
+    title: 按本人授权将5006从f6326c45更新到develop@16070afa，四个API worker正常启动，原图片预览200，后端.env逐字比对保持原样
+  - resource: conversation://codex/01a1952e-355a-7bb2-99a1-b224fa8ff15a
+    author: human:tang-shaokun
+    title: 2026-11-01要求排查图片预览及会话发布失败，随后明确切最新代码重新部署并清理后端闲置工作树
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1324
     title: 文件搜索、500ms连续推移与输入去框，来源6f89cb59；71项回归及类型检查通过，按本人授权普通merge合入develop@34345545并部署5000
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:09:08+08:00
@@ -240,13 +245,15 @@ favicon问题已核实为前端调用的后端图标路由在当前5006不存在
 
 11月1日后续，文件搜索、500ms连续推移和两处输入去框已交付PR1324，来源`6f89cb59`通过71项定向回归、专项类型检查、正式构建及模拟接口浏览器验证。本人明确授权“合入并部署”后，经云效官方流程普通merge进入`develop@34345545`，合并结果与已验证来源无文件差异；11:09已更新原5000实例。实现和验证范围见[问题记录第21节](ai4ss-ui-issues.md#21-项目目录搜索与首页项目推移感2026-11-01)。
 
-本人在反馈集中记录后明确授权“开始改”，并补充项目图标、左侧导航、上传区、输入用量视觉、联网搜索及长对话高度问题。前后端各自在独立工作树提交PR，子智能体未运行测试、类型检查、构建、迁移或部署。主控此前在开发机原目录普通merge至两个仓库同名临时分支`user/tangshaokun/ai4ss-ui-management-integration-20261031`，保留FE4与E/D修订；旧前端组合为`02998b8d`。本次侧栏会话按本人新授权合入前端1309、1310、1316并更新5000；后端950、952、953保留独立PR，5006继续运行原组合。
+本人在反馈集中记录后明确授权“开始改”，并补充项目图标、左侧导航、上传区、输入用量视觉、联网搜索及长对话高度问题。前后端各自在独立工作树提交PR，子智能体未运行测试、类型检查、构建、迁移或部署。主控此前在开发机原目录普通merge至两个仓库同名临时分支`user/tangshaokun/ai4ss-ui-management-integration-20261031`，保留FE4与E/D修订；旧前端组合为`02998b8d`。侧栏会话随后按本人授权合入前端1309、1310、1316并更新5000，当时5006保留原组合。11月1日本人再次明确要求切最新代码重新部署，5006现已更新到下表的develop版本。
 
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
 | 前端5000 | 已合入PR1309、1310、1316至1324，原目录`develop@34345545f0f11b31d82a161ac5aac47152d544ae` | 11月1日11:09部署。正式AI4SS构建214.56秒通过，页面与产物buildId同为`-ZdOW8LYxE3rAjBjVT4yb`；18个静态资源均200且逐文件内容与产物一致，`/ai4ss`、`/api/internal/deployment`、`/api/openapi.json`及公网入口均200，未登录`/api/users/me`为401。合并结果与已通过71项回归、类型检查及浏览器验证的来源6f89cb59无文件差异 |
-| 后端5006 | 原PR950 `d7937cff`、PR952 `5721aca6955f3a5dcc5fd875a6d1301bc029eb00`保留，新增普通merge PR953 `16725bb5f87448b53481645c04028363e57b3bae`，HEAD `f6326c4561b21e0377e162a47bd40f0379d91ec9` | 原脚本以`--api-only`重启，OpenAPI200；既有冻结任务开关、新任务搜索及授权上限UI通过，随后六函数18项PG/Redis选测通过57.20秒。此前项目DELETE的六函数10项对应`d8d2c636`，未因搜索改动重复运行 |
+| 后端5006 | 原目录`develop@16070afa4becfefdd7ec681241d309331d730127`，已含PR933文件预览与原集成版本的全部非合并提交 | 11月1日11:45通过原脚本以`--api-only`启动，11:46四个API worker完成启动，OpenAPI及5000页面200。Chrome原会话的图片预览返回200并成功解码，详见[图片复验](ai4ss-ui-issues.md#11月1日5006部署与图片复验) |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
+
+11月1日后端更新前核对了同项目活跃对话、独立测试进程与服务锁，5006的Redis运行owner和mutation锁均为0。原目录干净，旧`f6326c45`没有未进入远端develop的非合并提交；优雅停止旧API后切换develop并快进，使用`dev.sh start backend --api-only --backend-port 5006`启动。`uv sync`补齐tinycss2及其依赖，后端`.env`与部署前副本逐字比对保持原样；前端5000进程`4059422`继续运行。新App PID为`4180022`，Gunicorn为`4180135`，四个worker为`4180162/4180164/4180168/4180171`。启停日志、环境与旧uv.lock副本位于开发机`.dev/backend-develop-20261101.07mWe2/`，旧集成分支与提交保留。此次没有运行新的模型任务或执行数据库迁移；会话发布503的环境冲突仍按[问题17](ai4ss-ui-issues.md#11月1日发送503复查)处理。
 
 此前空间项目管理首轮部署时，重启前核对同项目活跃任务、进程与锁，并检查Redis实时run owner及项目协调租约均为0；未将历史数据库`active_run_id`当作在线活动证据。停止前端后，在既有frontend锁下执行`NEXT_PUBLIC_CUSTOM=ai4ss DATGS_DIST_DIR=.next-customers/ai4ss NEXT_PUBLIC_SERVER_URL=/api BACKEND_PROXY_TARGET=http://localhost:5006 yarn build:custom`；随后用`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。前端`.env.local`与后端`.env`逐文件cmp保持原样，没有使用会覆盖配置的`yarn build`。
 

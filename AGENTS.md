@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](wiki/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) — 中文应用布局与HTML图表导出已实现并验证；后端沿F1来源提交PR959，前端PR1325，均待合入，本次尚未部署
-- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1324文件搜索、500ms连续推移与输入去框已合入develop@34345545，11月1日11:09部署5000；页面、18个资源及API代理验证通过
-- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1324文件搜索、500ms连续推移与输入去框已合入34345545并部署5000；本人要求保留Dashboard＋项目布局，倾向研究方向名＞当前项目名，单行路径交互稿待验收
+- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 前端PR1324已部署5000；后端11月1日更新develop@16070afa，原会话图片预览恢复；部署来源与组件约定见正文
+- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — 后端5006已部署16070afa，图片预览恢复；发送503的跨环境锁冲突待处理；前端PR1324已部署，层级交互稿待验收
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

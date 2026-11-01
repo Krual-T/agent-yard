@@ -1,12 +1,17 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1324文件搜索、500ms连续推移与输入去框已合入34345545并部署5000；本人要求保留Dashboard＋项目布局，倾向研究方向名＞当前项目名，单行路径交互稿待验收
+description: 后端5006已部署16070afa，图片预览恢复；发送503的跨环境锁冲突待处理；前端PR1324已部署，层级交互稿待验收
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1952e-355a-7bb2-99a1-b224fa8ff15a
+    author: human:tang-shaokun
+    title: 2026-11-01要求排查图片预览与会话发布错误，随后授权切最新代码部署5006并清理后端工作树；Chrome原图复验通过
+  - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:46:11+08:00
+    title: 原图片preview由404恢复200，浏览器成功解码1116×570；5006已更新develop@16070afa，清理1棵后端工作树
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1324
     title: 项目文件搜索、连续推移与无框输入，来源6f89cb59；71项定向回归、类型检查及浏览器验证通过，已普通merge合入34345545并于11月1日11:09部署5000
   - resource: conversation://codex/01a194f7-91e9-7741-aea3-3566a2e45754
@@ -139,7 +144,7 @@ sources:
 | I01 | 按原环境启动5006，API正常提供服务 | 2026-10-31 03:41，四个API worker因 `ModuleNotFoundError: No module named 'app.modules.agent.harness.message_metadata'` 启动失败，5006连接被拒绝。证据：开发机后端 `logs/2026-10-31/datgs_2026-10-31.log` | `05c397ec`改用现有 `app.shared.datetime_utils`；集成 `66b99a09` 于03:46完成启动，API及5000页面健康检查通过 |
 | I02 | 模型流式回复期间发送after_current，消息应入队 | 同一v2线程在03:48:41和03:48:50两次收到 `409 thread_busy`。根锁正被流式发布、心跳或扫描短暂占用，messages默认不等待锁；没有进入Inbox。线程 `ae19e9bf-28b6-4b34-b00e-943db32ce6b2` | `678f685c`令发送与引导/撤回等待根锁；部署后运行中入队、引导及撤回均成功，D/A2/B2/W2场景通过 |
 | I03 | 发送失败后，保留草稿并提供可回看的错误反馈 | I02后输入恢复；4秒后完整DOM中无持续错误提示。源码使用已挂载的sonner短时toast，现有证据不能证明toast从未出现 | `9309f491`保留toast并增加输入区会话绑定的持续错误提示，已构建部署；主控定向组件/控制器测试通过错误保留、重试清除与迟到错误隔离 |
-| I04 | 真实生成的项目交付文件可打开预览 | 续验G在05:59交付真实Markdown后，文件tab打开但预览返回`Not Found`；本人晚间再次提供中文成果截图。前端请求通用`/workspace/files/{file_id}/preview`，当前后端未注册该路由 | 已接续F1 PR933并通过定向验证，尚未合入或更新5006；最新依据见[文件预览修复](#19-打开成果文件显示not-found2026-10-31) |
+| I04 | 真实生成的项目交付文件可打开预览 | 续验G在05:59交付真实Markdown后，文件tab打开但预览返回`Not Found`；本人晚间再次提供中文成果截图。前端请求通用`/workspace/files/{file_id}/preview`，当时后端未注册该路由 | PR933已合入并于11月1日部署5006，Chrome原图片预览200且成功解码；中文Markdown的实际点击仍保留原验收边界，见[文件预览修复](#19-打开成果文件显示not-found2026-10-31) |
 | I05 | 切回原会话后，迟到的发送失败仍恢复该输入及附件 | 独立审查前端`1ff54662`：A发送→切B→响应前切回A→失败，`use-chat-input.ts:123`因generation变化只写Map，未更新当前A的React草稿；随后缓存可能被空稿或新稿覆盖 | 前端`02f01b03`修复当前A状态与原会话缓存的合并，保留新稿并去重附件；通过独立静态复核。组件层延迟请求验证见增量测试记录，不宣称真实UI故障注入 |
 | I06 | 创建对话期间保留用户输入 | 独立审查前端`1ff54662`：项目内首条消息创建期间文本框仍可编辑，提交成功后Launcher卸载，期间新增输入丢失；`ResearchLauncher.tsx:66`及`AI4SSApp.tsx:201` | 前端`02f01b03`统一禁用创建中的文本与类别，失败保留原稿；通过独立静态复核。真实I任务已确认创建时文本框及五个任务类别均禁用，最终完成 |
 | I07 | Inbox启动与继续的回合记录实际耗时 | 独立审查后端`6330404b`：`agent_message_repository.activate_turn`直接置running，未维护`active_started_at`；mailbox分支绕过原计时写入。续验G/H的真实UI均显示“用时0秒” | 后端`ee8011f4`包含复用原`update_status`的修复，保留owner/revision屏障，不回填历史。真实J显示24秒，K暂停继续后显示1分10秒；固定时钟及真实PG的活动段验证见增量测试 |
@@ -394,7 +399,13 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 
 本人随后要求合并PR1319、1320。PR1319在原任务树普通merge同步`develop@2ebb1641`，最终来源`4245e0606ab9ce001863120b99d300e7ba4c6964`；研究发起组合与错误映射18项选测、类型检查10.18秒通过，以普通merge合入`28935eba0c6ccdad96224908a1a7e059e00b6eb0`，云效确认`MERGED`。本人再要求重新部署后，该修改已于23:30随PR1320更新5000。
 
-建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。当前围栏保护保持，未为此改写后端锁架构，未修改另一台测试服务或业务数据。环境修正与后续服务更新须按共享服务规则协调。PR1318已部署5000，当前版本见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。5006继续运行`f6326c45`，本轮未重启。
+建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。当前围栏保护保持，未为此改写后端锁架构，未修改另一台测试服务或业务数据。环境修正与后续服务更新须按共享服务规则协调。前后端当前版本见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，10月31日诊断时5006仍为`f6326c45`。
+
+### 11月1日发送503复查
+
+本人截图中的`The session publication is temporarily unavailable`对应11:36:21的`POST /agent-sessions/threads/1aa6e0f7-c1d5-4b84-91d9-009c19c08a0d/messages`返回503。日志中的正文为“正在测试 生成一个图片我看看”；调用在`_launch_mailbox → save_runtime_config → _guard_mutation`抛出`PublicationFenceLost`。测试机6007的日志也在11:42持续扫描同一线程并触发围栏错误。实读两边配置，仍共用`datgs_test/public`，Redis缓存库分别为42与33，与10月31日已复现的跨环境协调冲突一致。
+
+本轮按本人最新指令更新5006的代码并保留原`.env`，6007及两边数据库、Redis配置保持原状。该环境冲突仍待处理；本轮没有再次发送消息或声称发送503已恢复。图片预览的404单独由缺失路由触发，复验结果见下文。
 
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 
@@ -410,7 +421,7 @@ PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确
 
 ## 19. 打开成果文件显示Not Found（2026-10-31）
 
-本人提供“蓝藻水华遥感语义分割选题规划.md”的截图：点击交付链接后左侧文件页签已经打开，正文区域显示`Not Found`。已实读前端`WorkspaceFileReader`与`api.ts`，其正文请求为通用`/preview`；5006对应路由实测404，既有`/download`路由对未认证请求返回401。当前运行后端尚未包含F1，错误由预览接口未部署触发。
+本人提供“蓝藻水华遥感语义分割选题规划.md”的截图：点击交付链接后左侧文件页签已经打开，正文区域显示`Not Found`。10月31日实读前端`WorkspaceFileReader`与`api.ts`，其正文请求为通用`/preview`；5006对应路由实测404，既有`/download`路由对未认证请求返回401。当时后端尚未包含F1，错误由预览接口未部署触发；11月1日部署与图片复验见本节末尾。
 
 复用开发机`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/workspace-file-delivery`、分支`user/tangshaokun/workspace-file-delivery`及[PR933](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933)。来源`18a66fe8d7e2de04b43eb45cc9b40c0ce9cdcdb1`普通merge同步`origin/develop@6d8479b5f77656fa49c4dd125ffb5e2b7b9dd62e`，解决应用装配与两份CHANGELOG冲突；CORS保留文件范围、ETag、报告版本和Retry-After。主机未登记Markdown MIME导致原件下载合同失败，现对Markdown明确返回`text/markdown`。下载名测试改为解析Content-Disposition后验证attachment和文件名，兼容标准的filename/filename*两种表示。
 
@@ -456,6 +467,14 @@ Linux部署下，Mac浏览器沿用同一HTTP合同；转换仍要求服务端�
 PR没有Git合并冲突。原标题带WIP，移除后云效转为`UNDER_REVIEW`，合并API仍返回405；随后在独立合并树普通`--no-ff`合并并正常推送，最终`develop@16070afa4becfefdd7ec681241d309331d730127`，云效确认`MERGED`。结果与已测来源无文件差异，保留此前回归范围；后端新版本部署独立执行。
 
 核对两个任务工作树没有未交付内容、运行进程或容器挂载后，已回收开发机`workspace-file-delivery`和`pr933-merge`；原主题分支与提交保留，可从已合入来源恢复。忽略目录中仅有虚拟环境、工具缓存和旧路径残留的字节码。
+
+#### 11月1日5006部署与图片复验
+
+本人提供线程`6b548747-8b84-4b78-ab4c-c0100f77611d`中的图片预览URL，再次确认运行中的5006仍为旧集成版本，OpenAPI仅有原件下载和PPT预览，通用`/preview`返回`404 {"detail":"Not Found"}`。本人随后明确要求“切最新代码并重新部署然后清理后端没用的worktree”。后端现已更新并完成启动，准确来源、进程、日志和配置保持情况统一见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+
+11:46:11在本人原有Chrome页面点击文件预览“重试”，相同文件`wf_71659b396c978289d5afd4d9bbe97a4dd899b981e4e63cead6a794b7280ab32a`、原version参数的请求返回200，`image.png`实际解码为1116×570并显示。匿名请求现返回401，鉴权仍生效；本轮验证使用已有登录，没有重发研究消息。截图：[恢复后的图片预览](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a1952e-355a-7bb2-99a1-b224fa8ff15a/ai4ss-image-preview-restored.png)。
+
+后端工作树清理共回收1棵：`worktrees/datgs-backend/nanwang-develop`干净、HEAD等于远端`origin/nanwang/develop@7f984e34`，没有未跟踪数据、进程、容器或服务引用，已通过`git worktree remove`正常回收，分支与提交保留。其余4棵保留：`agent-input-control`有12个未推送文档提交；`agent-runtime-todos`有1个未推送提交；`ai4ss-sandbox-layout`仍有另一任务的开发改动和测试；`nanwang-direct-writing`含环境与运行数据，并被容器、用户服务引用。本轮没有丢弃这些成果或运行配置。
 
 ## 20. Dashboard切换错位与问题生成状态空档（2026-10-31反馈，11月1日交付）
 
