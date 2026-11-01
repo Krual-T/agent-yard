@@ -8,7 +8,7 @@
 ## 文档
 
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - Conflict提示PR1319与示例清理PR1320已部署5000@569d6905；5006与6007数据环境仍需隔离
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - Dashboard六张mock卡片恢复已交PR1323待合入；首页与项目的空间目录数据相同，5000仍运行develop@e85c6a67
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - PR1323恢复Dashboard六张mock卡片、精简侧栏标题层级并统一红色文档图标；本人合入develop@40a54d23，11月1日10:09已部署5000并验证
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
