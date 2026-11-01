@@ -1,19 +1,25 @@
 ---
 type: Design Draft
 title: AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
-description: 待确认设计；AI4SS使用项目资料下的工作区、交付区和上传文件，按应用初始化并兼容英文路径，接入HTML图表规范和完整导出
+description: 中文应用布局与HTML图表导出已实现并验证；后端沿F1来源提交PR959，前端PR1325，均待合入，本次尚未部署
 tags: [work, datgs, ai4ss, sandbox, export, technical-design]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959
+    title: F1来源分支上的中文布局与HTML图表增量；功能a86478d7，普通合并develop@16070afa后来源22e66960
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325
+    title: 中文文件路径、HTML图表预览与下载格式；来源9c6f45d1，合并develop@34345545后141项回归、类型检查及正式构建通过
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
+    title: F1文件服务已于2026-11-01合入develop@16070afa；本次继续沿workspace-file-delivery来源分支交付后续增量
   - resource: conversation://codex/01a194e5-9fcf-7b91-9555-41be045fa748
     author: human:tang-shaokun
     title: 2026-11-01要求按应用初始化sandbox、AI4SS中文目录、DARPA式HTML图表和导出兼容；补充指定项目资料下工作区、交付区、上传文件
   - resource: git://datgs-backend/6d8479b5f77656fa49c4dd125ffb5e2b7b9dd62e
     title: develop源码基线；与联调分支f6326c45文件内容一致
   - resource: git://datgs-backend/18a66fe8d7e2de04b43eb45cc9b40c0ce9cdcdb1
-    title: 在途workspace-file-delivery的F1实现，含preview、md-bundle与隔离资源导出，尚未合入develop
+    title: 设计时在途workspace-file-delivery的F1实现，含preview、md-bundle与隔离资源导出；后续已由PR933合入develop
   - resource: git://datgs-frontend/40a54d23d26843982a2974587086acd2842594a3
     title: 前端develop，项目与对话复用HTML阅读器，空间资料使用另一条阅读链
   - resource: git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
@@ -22,15 +28,15 @@ sources:
 
 # AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
 
-状态：待确认。最后源码核对：2026-11-01。本文交付技术设计，尚未修改 DATGS 产品代码或部署服务。
+状态：2026-11-01 实施与定向验收完成，后端 [PR #959](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959) 和前端 [PR #1325](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325) 均待合入，本次尚未部署共享服务。本人明确说“开始改”，随后同意直接合到 F1；本次已在开发机独立工作树实施。F1 #933 在实施期间由本人合入 develop，后端增量已推送到其原来源分支 `user/tangshaokun/workspace-file-delivery@22e66960`；前端来源为 `user/tangshaokun/ai4ss-sandbox-layout@9c6f45d1`。
 
-## 目标与当前依据
+## 目标与设计时依据
 
 每个应用拥有自己的 Sandbox 布局和初始化行为。AI4SS 的模型、工具和 Bash 默认使用 `/项目资料/工作区`、`/项目资料/交付区`、`/项目资料/上传文件`；业务目录与新产物使用中文语义名称。AI4SS 新生成的图片和表格采用 DARPA 的 HTML 结构，在预览、Markdown 打包、Word、PDF 和整包导出中保留图片、表格、题注与引用。
 
 宿主存储、文件身份和权限仍沿用现有机制。Chat、Write、Review 使用原有默认布局、Prompt 和导出行为。历史 AI4SS 文件原名可读写，既有链接继续有效。本设计中的“全面中文”覆盖应用使用的主目录、默认业务目录及新产物；`/mnt/skills`、附件内部 `originals`、搜索账本等机器路径保留当前协议。
 
-开发机为 `fayu-dev-tsk`，仓库为 `/home/tsk/projects/datgs/datgs-backend` 与同级 `datgs-frontend`。后端主工作区 HEAD 为联调分支 `f6326c45`，其文件内容与 `origin/develop@6d8479b5` 一致。前端基线为 `develop@40a54d23`。
+开发机为 `fayu-dev-tsk`，仓库为 `/home/tsk/projects/datgs/datgs-backend` 与同级 `datgs-frontend`。设计时后端主工作区 HEAD 为联调分支 `f6326c45`，其文件内容与 `origin/develop@6d8479b5` 一致；前端基线为 `develop@40a54d23`。下表保存设计前的源码依据，当前行为以本页交付状态与仓库架构文档为准。
 
 | 已核实事实 | 源码位置，后端默认相对 datgs-backend |
 | --- | --- |
@@ -82,7 +88,7 @@ flowchart LR
 
 ## 中文主路径与公共路径兼容
 
-AI4SS 容器保留现有 `/assistant/*` 挂载，并把同一宿主区域额外挂载到上述中文主路径。两组路径操作同一份文件；量化数据的两组挂载都保持只读。使用 Docker 的 bind mount 列表表达同一 source 的多个 destination，避免现有按宿主路径作为键的 volumes 字典覆盖其中一个挂载。其他应用保持现有挂载集合。
+AI4SS 容器保留现有 `/assistant/*` 挂载，并把同一宿主区域额外挂载到上述中文主路径；中文父目录下的旧英文 sibling 同时提供同源别名，使旧 Bash `../outputs`、`../uploads`、`../sql_data` 可继续使用。各组路径操作同一份文件，量化数据全部只读。使用 Docker 的 bind mount 列表表达同一 source 的多个 destination，避免现有按宿主路径作为键的 volumes 字典覆盖其中一个挂载。其他应用保持现有挂载集合。
 
 路径解析先把中文路径、旧英文绝对路径、相对路径解析为 `(area, relative_path)`，再进行现有访问校验和宿主路径解析。AI4SS 的工具结果统一按当前布局返回路径，例如 `../交付区/行业分析.md`；普通工作区文件返回 `报告/行业分析.md`。历史 `../outputs/...`、`../uploads/...`、`/assistant/workspace/...` 继续指向同一文件。非 AI4SS 的默认解析和返回格式保持原样。
 
@@ -129,7 +135,7 @@ AI4SS 容器保留现有 `/assistant/*` 挂载，并把同一宿主区域额外�
 
 ### 先复用在途文件交付能力
 
-`workspace-file-delivery@18a66fe8` 已有 `/preview`、`md-bundle`、公开资源收集、临时副本与隔离导出，尚未进入上述 develop 基线。前端已经调用 `/preview`，因此本项实施以该能力合入最终分支为依赖，在主题分支同步后扩展；不复制其实现，不接管其未提交修改。
+设计时 `workspace-file-delivery@18a66fe8` 已有 `/preview`、`md-bundle`、公开资源收集、临时副本与隔离导出。实施先普通 merge 该 F1 来源，再同步其 `c238ccd0`；随后 #933 已合入 `develop@16070afa`。本项继续沿 F1 来源分支扩展，共用已有文件服务。
 
 HTML 图表仍需本项处理。已在开发机用真实 Pandoc 3.8.2 经 stdin 验证：当前 Markdown reader 将示例图表读为 RawBlock/RawInline，没有生成原生 Image 或 Table；转 LaTeX 后只剩题注与散开的单元格。HTML reader 可生成原生图表结构。Pandoc 对 raw HTML 的目标格式处理见[官方说明](https://pandoc.org/MANUAL.html#extension-raw_html)。
 
@@ -143,7 +149,7 @@ HTML 图表仍需本项处理。已在开发机用真实 Pandoc 3.8.2 经 stdin 
 
 现有图片完整性和私有发布图片读取主要用于 DOCX，PDF 按以下明确改动接入：Workspace 的 AI4SS PDF 请求也设置已有 `require_complete_images`、发布图片前缀和已验证线程范围；`DocumentExportService._options` 允许这些已有字段传给 PDF；`PandocConverter.convert` 按该请求标志为 DOCX/PDF 建立 Image AST，调用受限的 `load_published_images`，再由 `write_image_resources` 写入转换临时目录。两种格式都使用现有隔离转换路径，资源获取警告导致本次导出失败。`validate_docx_images` 继续只检查 DOCX 中的实际嵌图，其他应用 PDF 请求维持默认行为。
 
-Markdown 原件下载保留源格式。`md-bundle` 直接复用 F1 已有的 `document_references` 和 `rewrite_markdown_image_urls`，把 Markdown 图片与 HTML `img.src` 改写为包内相对路径，保留 figure、table、caption 原文语义，包含本地图片。本项只补充中文路径解析和最终归档地址映射，不新增收集器或重写器。ZIP 内 Markdown 根据文档和资源的最终归档成员路径计算地址，ZIP 内 Word 走上述转换链。HTML 源码示例保留原文，不被当成配图抓取。
+Markdown 原件下载保留源格式。F1 的最新 `md-bundle` 合同是将本地图片上传 OSS，把 Markdown 图片与 HTML `img.src` 改写为上传后的 URL，返回 `.md`，保留 figure、table、caption 原文语义。本项复用 `document_references` 和 `rewrite_markdown_image_urls`，补充中文路径解析。整包下载仍返回 ZIP，其中 Markdown 根据文档和资源的最终归档成员路径计算相对地址；ZIP 内 Word 走上述转换链。HTML 源码示例保留原文，不被当成配图抓取。
 
 接口继续复用：
 
@@ -159,13 +165,13 @@ Markdown 原件下载保留源格式。`md-bundle` 直接复用 F1 已有的 `do
 
 项目与对话继续复用 `WorkspaceMarkdown`；扩展其路径解析以支持中文根目录，保留已有 sanitize schema 中 figure、figcaption、caption 及表格样式。空间资料预览只在 AI4SS 的 Markdown 分支接入同样的 HTML 解析、清理和图表样式；普通 `DocumentReader` 的默认行为保持原样，已有 OSS 图片继续通过现有地址读取。
 
-项目文件的下载入口补充 Markdown、带图片的 Markdown 包、Word、PDF 选择，调用现有下载 URL 参数。默认取原件，已有其他应用的下载入口保持当前行为。前端格式可见性以文件类型和后端支持为依据。
+项目文件的下载入口补充 Markdown 原件、含图片的 Markdown、Word、PDF 选择，调用现有下载 URL 参数。含图片的 Markdown 为上传图片后的 `.md`；整包仍使用独立 ZIP 接口。默认取原件，已有其他应用的下载入口保持当前行为。前端格式可见性以文件类型和后端支持为依据。
 
 本项不扩展聊天消息下载和旧 Conversation 导出；这些使用另一条入口，未包含在“Sandbox 文件导出”范围。源文件与文件归档的全部支持格式都纳入此次验收。
 
 ## 实施范围与验证出口
 
-实现分成两个可审阅的主题：应用布局及路径传播；AI4SS 图表规则、反馈、预览和文件导出。两者在同一目标分支组合验收后才视为完整交付。F1 文件交付能力先进入最终分支，再按开发规则普通 merge 同步依赖。本文只交付方案，不操作在途分支、服务或数据库。
+实现包含应用布局及路径传播，以及 AI4SS 图表规则、反馈、预览和文件导出。后端增量沿 F1 来源分支提交，前端配套 PR 单独交付；两者分别同步最新 develop 并验证，合入与部署由后续明确授权执行。
 
 发布时先确认中文与英文路径读取、预览及所有文件导出格式均已可用，再启用 AI4SS 新的生成规则。需要撤销生成规则时，保留中文地址读取、双路径挂载与 HTML 导出能力，已有新格式文件继续可读；直接切回缺少这些读取能力的旧后端会使已生成的中文图片地址和 HTML 图表失效。宿主目录与历史源稿无需改名或批量改写。此处约定撤销边界，不新增运行开关或迁移任务。
 
@@ -183,10 +189,12 @@ Markdown 原件下载保留源格式。`md-bundle` 直接复用 F1 已有的 `do
 
 优先扩展现有测试：`tests/shared/document/unit/test_pandoc_converter.py`、`tests/shared/document/integration/test_document_image_export.py`、`tests/shared/sessions/integration/api/test_workspace_image_export.py`，以及 F1 的 `test_workspace_file_delivery.py`。路径与代际验证沿用现有 Sandbox 测试。前端扩展真实 Reader、workspace-links 与 AI4SS 项目集成用例。模型行为使用 AI4SS 通用研究和学术研究各一条真实任务，核对实际路径、图表结构、工具反馈与最终下载。
 
-目前仅完成源码核查和 Pandoc 解析小试验，以上实现验收尚未执行。实现后将稳定事实进入 DATGS 的 `SANDBOX_WORKSPACE_AND_PUBLIC_NAMING.md`、`RESEARCH_MODULE.md` 与文档导出架构说明。
+实现和隔离验收已完成：新 HTTP 下载组合 18 项通过，覆盖真实 Word/PDF/Word ZIP 图表、原件、含图 Markdown、Markdown ZIP、稳定文件身份、同项目跨任务图片和跨项目拒绝；真实 Docker/Redis 布局 11 项通过，初始化 API 6 项与文件/文档工具 11 项通过；共享消费者 151 项与新增消息投影 2 项通过。最终 HTML/转换器回归 24 项通过，覆盖空格与 Tab 缩进的列表、引用块，以及真实隔离 Word/PDF。前端同步最新基线后的 141 项相关测试、专项类型检查和正式构建通过。各范围有重叠，数量不累计。稳定事实已进入 DATGS 的 `SANDBOX_WORKSPACE_AND_PUBLIC_NAMING.md`、`RESEARCH_MODULE.md` 与文档导出架构说明。
+
+真实模型各一条覆盖 AI4SS 通用研究与学术研究的正式 Prompt 装配、中文路径及 HTML 输出；工具保存和下载由独立集成测试验证。对象存储使用隔离内存适配器；生产 OSS、目标实例原会话的浏览器验收与本次服务部署尚未执行。
 
 ## 设计审阅
 
 2026-11-01，`technical_design_reviewer` 只读核查本文及上述仓库来源，初审结论为需修改。按裁决修正任务列表初始化、唯一显式图题、PDF 图片准备、公开路径投影与 F1 归档地址复用后，原审阅者定向复审通过，无剩余实质设计问题，无用户必须决定的事项。复审同时确认发布与撤销生成规则时的历史读取边界。设计通过独立技术审阅，实施验收仍按上表执行。
 
-用户明确指定的三条主路径已纳入设计；其余名称、接口扩展和兼容方式均为本方案建议，尚未经用户确认实施。
+用户明确指定的三条主路径和应用拥有初始化职责已按本人授权实施。独立实现审阅逐项修正并复核路径相对优先级、循环导入、消息最终投影、历史图片链接、跨任务图片归属、旧 Bash 相对挂载及 HTML 容器缩进。2026-11-01 最终定向复核通过：真实 Pandoc 保持 Tab 列表中图片、题注和续文的列表归属，局部 HTML 解析回调保留原规则和 silent 语义；授权边界、挂载及 TeX 隔离无剩余阻断问题。
