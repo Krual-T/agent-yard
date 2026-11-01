@@ -7,6 +7,9 @@ status: stable
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
+    author: human:tang-shaokun
+    title: 2026-11-01 评审后端 PR933，明确 md-bundle 应上传本地图片到 OSS 并下载改写图片地址后的 Markdown
   - resource: conversation://codex/01a182ca-8654-78b1-962f-33b630e1a27b
     author: human:tang-shaokun
     title: 2026-10-29 要求 AI4SS 暂不携带 Skill 和子智能体，不修改其他应用的三个共享角色提示词；明确通用 Prompt 应按 DARPA 放在 harness
@@ -160,11 +163,11 @@ DARPA `2c2317f8` 的 `sessions/api.py` 历史接口、`service.py:365` 的 `subs
 
 ### 文件与无需 OSS 的交付（2026-10-28）
 
-**已决定，待开发与验收。** 本人明确要求“无需 OSS 交付复用 DARPA 的即可”。沿用 DATGS 项目共享 Sandbox 和现有授权，迁入 DARPA 的本地文件引用、按需读取、预览与下载；已可用的 OSS 发布和学术交付行为保留。上传额度、重名规则本轮不改，目录显示名称留待前端讨论。
+**已决定，待开发与验收；Markdown 下载方向于 2026-11-01 纠正。** 本人此前明确要求“无需 OSS 交付复用 DARPA 的即可”。沿用 DATGS 项目共享 Sandbox 和现有授权，迁入 DARPA 的本地文件引用、按需读取、预览与下载；已可用的 OSS 发布和学术交付行为保留。上传额度、重名规则本轮不改，目录显示名称留待前端讨论。
 
 DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `content.type=file`、`file_id`，outputs 下文件标记 `delivery=True`；写文件工具可显式包含交付标记。接入保留 DATGS 已有文件 ID 算法和写作应用的目录映射、可见性规则。文件身份由原始路径解析，不能从已经截短的展示标签反推。旧 `ArtifactModel.url` 为非空，新的本地文件交付直接使用文件引用，保留旧 URL 发布消费者，无需另建交付登记体系。
 
-源码存在一项需要随迁入补齐的差异：DARPA 的含图 Markdown 下载在图片存储关闭时返回 503；DOCX/PDF 已通过本地资源物化加载图片，另有原件与资源打包入口。接入复用这些本地能力：关闭 OSS 且包含本地图片时，下载 ZIP，包内保留 Markdown 和资源的相对目录；没有本地资源时仍下载 Markdown。响应文件名和 MIME 与实际内容一致，验证本地图片预览、原件/资源下载和 DOCX/PDF 导出。
+**Markdown 下载的当前要求（2026-11-01，本人明确）：** `format=md-bundle` 遇到本地图片时，将图片上传 OSS，并将 Markdown 中的图片地址替换为上传后的 URL，下载结果仍为 `.md`。旧记录中的自动返回 ZIP 方向已被本次说明替代；PR933 当前实现的资源 ZIP 需要据此调整。本地文件读取与预览继续沿用 Sandbox 能力，DOCX/PDF 可复用本地资源物化加载图片的能力。PR933 的具体兼容问题见[旧客户端兼容审查](ai4ss-ui-issues.md#pr933旧客户端兼容审查2026-11-01)。
 
 实施拆分为 F1 文件服务与预览下载、F2 工具与投影引用：F1 可独立推进；F2 依赖工具注册 A 和投影 B，解析器由 bootstrap 注入 projector。后续与 E/D 联合验证实时输出、刷新历史和异步任务产物。实施状态见[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)。
 
