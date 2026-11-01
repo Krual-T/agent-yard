@@ -1,12 +1,21 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 前端PR1324已部署5000；后端11月1日更新develop@16070afa，原会话图片预览恢复；部署来源与组件约定见正文
+description: 11月1日12:17已部署中文工作区与HTML图表版本；5000为develop@c664d94d，5006为eb309254，页面、18个资源与API代理验证通过
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-11-01T12:17:25+08:00
+    title: 5000更新c664d94d，5006更新eb309254；隔离构建208.40秒通过，18个静态资源与产物逐文件一致，环境配置逐一cmp保持原样
+  - resource: conversation://codex/01a194e5-9fcf-7b91-9555-41be045fa748
+    author: human:tang-shaokun
+    title: 应用中文Sandbox与HTML图表实现验收后，明确要求重新提PR、合入并重新部署5000和5006
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325
+    title: 中文路径解析、空间HTML预览及项目文件下载格式，已合入develop@c664d94d
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959
+    title: 应用自建中文工作区及HTML图表原生导出，沿F1来源合入develop@eb309254
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:46:11+08:00
     title: 按本人授权将5006从f6326c45更新到develop@16070afa，四个API worker正常启动，原图片预览200，后端.env逐字比对保持原样
   - resource: conversation://codex/01a1952e-355a-7bb2-99a1-b224fa8ff15a
@@ -152,9 +161,9 @@ sources:
 
 ## 2026-11-01 图片、表格与HTML展示核查
 
-本人询问AI4SS是否遵循DARPA的HTML图表格式。本轮在开发机只读核对AI4SS前端`e85c6a67`、5006对应后端`f6326c45`，对照DARPA前端`f7f211ef`与后端`2c2317f8`。对话与项目Markdown预览已经具备同样的HTML渲染能力；生成规范和空间资料预览仍有缺口。
+本人询问AI4SS是否遵循DARPA的HTML图表格式。设计前在开发机只读核对AI4SS前端`e85c6a67`、5006对应后端`f6326c45`，对照DARPA前端`f7f211ef`与后端`2c2317f8`。当时对话与项目Markdown预览已经具备同样的HTML渲染能力，生成规范和空间资料预览存在缺口。后续PR959与PR1325已接通生成规范、空间HTML预览和题注反馈，并已部署；当前机制见[中文布局及HTML图表实施记录](ai4ss-sandbox-layout-and-html-export.md)。下表保留设计前的核查依据。
 
-| 环节 | 当前机制与依据 |
+| 环节 | 当时机制与依据 |
 | --- | --- |
 | 对话正文 | `src/agent-conversation/components/agent-chat/message-list.tsx:215`进入`WorkspaceMarkdown`，后者在`:225`传入`allowHtml`与`enableMath`。`components/ui/markdown.tsx:76`启用`rehype-raw`与`rehype-sanitize`，schema保留`figure`、`figcaption`、`caption`，`:132`至`:134`统一图片与题注样式，表题在上。该核心文件与DARPA的差异仅为导入路径和类型适配 |
 | 项目Markdown预览 | `components/agent-chat/workspace-file-reader.tsx:51`同样使用`WorkspaceMarkdown`；HTML图片走`WorkspaceImage`，工作区图片通过当前会话鉴权读取，公网图片使用HTTP(S)地址，再交由`ZoomableImage`展示 |
@@ -164,7 +173,7 @@ sources:
 
 DARPA对应规范位于`app/modules/agent/harness/prompts/shared/zh/output_format.md:13`：图片使用`figure/img/figcaption`且图题在下，表格使用`table/caption/thead/tbody`且`caption`为首个子元素；两类分别连续编号。AI4SS前端仍接受Markdown图片和管道表格，不会自动为其补齐这些HTML结构与题注。
 
-本轮为源码和调用链核查，没有运行真实模型任务或修改产品。HTML默认转义行为同时核对了已安装react-markdown的README及[官方HTML说明](https://github.com/remarkjs/react-markdown#appendix-a-html-in-markdown)。
+该次为源码和调用链核查，没有运行真实模型任务或修改产品。HTML默认转义行为同时核对了已安装react-markdown的README及[官方HTML说明](https://github.com/remarkjs/react-markdown#appendix-a-html-in-markdown)。
 
 ## 2026-11-01 前端工作树回收
 
@@ -245,15 +254,17 @@ favicon问题已核实为前端调用的后端图标路由在当前5006不存在
 
 11月1日后续，文件搜索、500ms连续推移和两处输入去框已交付PR1324，来源`6f89cb59`通过71项定向回归、专项类型检查、正式构建及模拟接口浏览器验证。本人明确授权“合入并部署”后，经云效官方流程普通merge进入`develop@34345545`，合并结果与已验证来源无文件差异；11:09已更新原5000实例。实现和验证范围见[问题记录第21节](ai4ss-ui-issues.md#21-项目目录搜索与首页项目推移感2026-11-01)。
 
-本人在反馈集中记录后明确授权“开始改”，并补充项目图标、左侧导航、上传区、输入用量视觉、联网搜索及长对话高度问题。前后端各自在独立工作树提交PR，子智能体未运行测试、类型检查、构建、迁移或部署。主控此前在开发机原目录普通merge至两个仓库同名临时分支`user/tangshaokun/ai4ss-ui-management-integration-20261031`，保留FE4与E/D修订；旧前端组合为`02998b8d`。侧栏会话随后按本人授权合入前端1309、1310、1316并更新5000，当时5006保留原组合。11月1日本人再次明确要求切最新代码重新部署，5006现已更新到下表的develop版本。
+本人在反馈集中记录后明确授权“开始改”，并补充项目图标、左侧导航、上传区、输入用量视觉、联网搜索及长对话高度问题。前后端各自在独立工作树提交PR，子智能体未运行测试、类型检查、构建、迁移或部署。主控此前在开发机原目录普通merge至两个仓库同名临时分支`user/tangshaokun/ai4ss-ui-management-integration-20261031`，保留FE4与E/D修订；旧前端组合为`02998b8d`。侧栏会话随后按本人授权合入前端1309、1310、1316并更新5000，当时5006保留原组合。11月1日本人再次明确要求重新部署5000和5006，最新运行来源如下表。
 
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
-| 前端5000 | 已合入PR1309、1310、1316至1324，原目录`develop@34345545f0f11b31d82a161ac5aac47152d544ae` | 11月1日11:09部署。正式AI4SS构建214.56秒通过，页面与产物buildId同为`-ZdOW8LYxE3rAjBjVT4yb`；18个静态资源均200且逐文件内容与产物一致，`/ai4ss`、`/api/internal/deployment`、`/api/openapi.json`及公网入口均200，未登录`/api/users/me`为401。合并结果与已通过71项回归、类型检查及浏览器验证的来源6f89cb59无文件差异 |
-| 后端5006 | 原目录`develop@16070afa4becfefdd7ec681241d309331d730127`，已含PR933文件预览与原集成版本的全部非合并提交 | 11月1日11:45通过原脚本以`--api-only`启动，11:46四个API worker完成启动，OpenAPI及5000页面200。Chrome原会话的图片预览返回200并成功解码，详见[图片复验](ai4ss-ui-issues.md#11月1日5006部署与图片复验) |
+| 前端5000 | 已合入PR1325，原目录`develop@c664d94d9988418095f26d03f7e05fd611297873` | 11月1日12:17部署验证通过。独立工作树正式AI4SS构建208.40秒通过，页面与产物buildId同为`rjTLDHCptYiGDonsnp3K4`；18个JS/CSS资源均200且逐文件内容与产物一致，`/ai4ss`、`/api/openapi.json`及公网入口均200，未登录`/api/users/me`为401。该合并内容与此前141项相关回归、专项类型检查及构建通过的来源9c6f45d1一致 |
+| 后端5006 | 原目录`develop@eb3092542e4deba0601842db0f2b9157b6ee09f7`，已含PR959的中文应用布局与HTML图表导出 | 11月1日通过原脚本保持`--api-only`模式更新；App为56838，Gunicorn为56931，四个API worker为56943/56944/56945/56950。12:17直接与经5000代理的OpenAPI均200，已注册文件preview路由；应用及导出验收见[实施记录](ai4ss-sandbox-layout-and-html-export.md#实施范围与验证出口) |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
 
-11月1日后端更新前核对了同项目活跃对话、独立测试进程与服务锁，5006的Redis运行owner和mutation锁均为0。原目录干净，旧`f6326c45`没有未进入远端develop的非合并提交；优雅停止旧API后切换develop并快进，使用`dev.sh start backend --api-only --backend-port 5006`启动。`uv sync`补齐tinycss2及其依赖，后端`.env`与部署前副本逐字比对保持原样；前端5000进程`4059422`继续运行。新App PID为`4180022`，Gunicorn为`4180135`，四个worker为`4180162/4180164/4180168/4180171`。启停日志、环境与旧uv.lock副本位于开发机`.dev/backend-develop-20261101.07mWe2/`，旧集成分支与提交保留。此次没有运行新的模型任务或执行数据库迁移；会话发布503的环境冲突仍按[问题17](ai4ss-ui-issues.md#11月1日发送503复查)处理。
+本次中文布局与HTML图表部署前核对同项目任务进展、部署检查及实时Redis，运行owner与mutation锁均为0；保持现有`.dev/ai4ss-integration.lock`和前端PID/启动token校验。前端在`worktrees/datgs-frontend/ai4ss-cn-deploy`独立构建，沿用主工作区生产配置，构建期间旧5000继续运行；成功后停止已核实的旧supervisor，取得`frontend.lock`，快进主工作区并移入新产物，再经原`dev.sh start frontend`入口启动。新supervisor为67079，5000进程为67125。日志、环境副本及前版产物保存在`.dev/ai4ss-cn-release-20261101.stRYWn/`，四份前端环境文件和后端`.env`逐一cmp保持原样，原有`.env.local`修改保留。此次没有执行数据库迁移或触发新的模型任务；已知跨环境锁冲突继续按[问题17](ai4ss-ui-issues.md#11月1日发送503复查)处理。
+
+此前11月1日11:45后端更新前核对了同项目活跃对话、独立测试进程与服务锁，5006的Redis运行owner和mutation锁均为0。原目录干净，旧`f6326c45`没有未进入远端develop的非合并提交；优雅停止旧API后切换develop并快进，使用`dev.sh start backend --api-only --backend-port 5006`启动。`uv sync`补齐tinycss2及其依赖，后端`.env`与部署前副本逐字比对保持原样；当时前端5000进程`4059422`继续运行。该次App PID为`4180022`，Gunicorn为`4180135`，四个worker为`4180162/4180164/4180168/4180171`。启停日志、环境与旧uv.lock副本位于开发机`.dev/backend-develop-20261101.07mWe2/`，旧集成分支与提交保留。该次没有运行新的模型任务或执行数据库迁移；会话发布503的环境冲突仍按[问题17](ai4ss-ui-issues.md#11月1日发送503复查)处理。
 
 此前空间项目管理首轮部署时，重启前核对同项目活跃任务、进程与锁，并检查Redis实时run owner及项目协调租约均为0；未将历史数据库`active_run_id`当作在线活动证据。停止前端后，在既有frontend锁下执行`NEXT_PUBLIC_CUSTOM=ai4ss DATGS_DIST_DIR=.next-customers/ai4ss NEXT_PUBLIC_SERVER_URL=/api BACKEND_PROXY_TARGET=http://localhost:5006 yarn build:custom`；随后用`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。前端`.env.local`与后端`.env`逐文件cmp保持原样，没有使用会覆盖配置的`yarn build`。
 

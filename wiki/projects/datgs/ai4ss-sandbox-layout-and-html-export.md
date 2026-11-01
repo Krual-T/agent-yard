@@ -1,12 +1,14 @@
 ---
 type: Design Draft
 title: AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
-description: 中文应用布局与HTML图表导出已实现并验证；后端PR959合入develop@eb309254，前端PR1325合入c664d94d，本次尚未部署
+description: 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
 tags: [work, datgs, ai4ss, sandbox, export, technical-design]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-11-01T12:17:25+08:00
+    title: 按本人要求重新部署5000和5006；页面、18个静态资源、API代理与公网验证通过，运行来源见组件部署记录
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959
     title: 2026-11-01经本人授权普通合并至develop@eb309254；F1来源22e66960，目标16070afa，功能a86478d7
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325
@@ -28,7 +30,7 @@ sources:
 
 # AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
 
-状态：2026-11-01 实施与定向验收完成，后端 [PR #959](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959) 已合入 `develop@eb309254`，前端 [PR #1325](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325) 已合入 `develop@c664d94d`，本次尚未部署共享服务。本人明确说“开始改”，随后同意直接合到 F1，并在交付后要求“重新提pr了吗 提一下然后合入”；本轮按该授权完成平台审批及 `no-fast-forward` 合并。F1 #933 在实施期间由本人合入 develop，后端增量使用其原来源分支 `user/tangshaokun/workspace-file-delivery@22e66960`，合并前目标为 `16070afa`；前端来源为 `user/tangshaokun/ai4ss-sandbox-layout@9c6f45d1`，合并前目标为 `34345545`。
+状态：2026-11-01 实施与定向验收完成，后端 [PR #959](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959) 已合入 `develop@eb309254`，前端 [PR #1325](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325) 已合入 `develop@c664d94d`，随后按本人要求重新部署 5000 与 5006；运行来源与部署验证统一见[组件及部署记录](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)。本人明确说“开始改”，随后同意直接合到 F1，并在交付后要求“重新提pr了吗 提一下然后合入”；本轮按该授权完成平台审批及 `no-fast-forward` 合并。F1 #933 在实施期间由本人合入 develop，后端增量使用其原来源分支 `user/tangshaokun/workspace-file-delivery@22e66960`，合并前目标为 `16070afa`；前端来源为 `user/tangshaokun/ai4ss-sandbox-layout@9c6f45d1`，合并前目标为 `34345545`。
 
 ## 目标与设计时依据
 
@@ -171,7 +173,7 @@ Markdown 原件下载保留源格式。F1 的最新 `md-bundle` 合同是将本�
 
 ## 实施范围与验证出口
 
-实现包含应用布局及路径传播，以及 AI4SS 图表规则、反馈、预览和文件导出。后端增量沿 F1 来源分支提交，前端配套 PR 单独交付；两者分别同步最新 develop 并验证，已按本人 2026-11-01 的明确授权合入各自 develop，本次未部署共享服务。
+实现包含应用布局及路径传播，以及 AI4SS 图表规则、反馈、预览和文件导出。后端增量沿 F1 来源分支提交，前端配套 PR 单独交付；两者分别同步最新 develop 并验证，已按本人 2026-11-01 的明确授权合入各自 develop，并按后续授权更新 5000 与 5006。
 
 合入前两个 PR 的来源与目标提交均与此前验收一致，平台无冲突、无未解决评论，审批通过后正常合并。合入后重新抓取远端 develop，确认两个合并提交已进入目标历史，文件树与各自已验证的来源提交完全一致。
 
@@ -193,7 +195,7 @@ Markdown 原件下载保留源格式。F1 的最新 `md-bundle` 合同是将本�
 
 实现和隔离验收已完成：新 HTTP 下载组合 18 项通过，覆盖真实 Word/PDF/Word ZIP 图表、原件、含图 Markdown、Markdown ZIP、稳定文件身份、同项目跨任务图片和跨项目拒绝；真实 Docker/Redis 布局 11 项通过，初始化 API 6 项与文件/文档工具 11 项通过；共享消费者 151 项与新增消息投影 2 项通过。最终 HTML/转换器回归 24 项通过，覆盖空格与 Tab 缩进的列表、引用块，以及真实隔离 Word/PDF。前端同步最新基线后的 141 项相关测试、专项类型检查和正式构建通过。各范围有重叠，数量不累计。稳定事实已进入 DATGS 的 `SANDBOX_WORKSPACE_AND_PUBLIC_NAMING.md`、`RESEARCH_MODULE.md` 与文档导出架构说明。
 
-真实模型各一条覆盖 AI4SS 通用研究与学术研究的正式 Prompt 装配、中文路径及 HTML 输出；工具保存和下载由独立集成测试验证。对象存储使用隔离内存适配器；生产 OSS、目标实例原会话的浏览器验收与本次服务部署尚未执行。
+真实模型各一条覆盖 AI4SS 通用研究与学术研究的正式 Prompt 装配、中文路径及 HTML 输出；工具保存和下载由独立集成测试验证。对象存储使用隔离内存适配器。5000 与 5006 已完成部署及页面、资源和 API 代理验证；生产 OSS 与目标实例原会话的浏览器业务验收尚未执行。
 
 ## 设计审阅
 

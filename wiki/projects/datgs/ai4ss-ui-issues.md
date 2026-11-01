@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 后端5006已部署16070afa，图片预览恢复；间歇503已定位跨环境锁冲突，11:53重试运行成功；前端PR1324已部署，层级交互稿待验收
+description: 5000与5006已更新中文工作区及HTML图表版本，部署来源见组件记录；间歇503的跨环境锁冲突继续保留，层级交互稿待验收
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
