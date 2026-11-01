@@ -13,7 +13,7 @@
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](ai4ss-sandbox-layout-and-html-export.md) - 待确认设计；AI4SS使用项目资料下的工作区、交付区和上传文件，按应用初始化并兼容英文路径，接入HTML图表规范和完整导出
-* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1324文件搜索、500ms连续推移与输入去框已合入34345545并部署5000；空间与项目层级已制作常驻空间、专注项目两版交互稿，方案待确认
+* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1324文件搜索、500ms连续推移与输入去框已合入34345545并部署5000；本人明确保留Dashboard＋项目布局，空间类型与项目归属的页头修订稿待验收
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 2026-10-27 明确迁入 DARPA 的通用 Agent 会话能力，AI4SS 独立组织产品 UI；记录共享边界、命名建议与 v2 接口适配
