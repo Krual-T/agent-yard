@@ -1,12 +1,15 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 本人反馈项目目录顶部空白、首页与项目切换缺少推移感；已核实目录无搜索、切换为320ms淡化及12px轻移，改版建议待确认
+description: 本人反馈研究空间与项目难以区分，另有目录顶部空白及切换推移感问题；类型标识、所属空间路径与导航文案建议待确认
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a194f7-91e9-7741-aea3-3566a2e45754
+    author: human:tang-shaokun
+    title: 2026-11-01提供空间首页和项目页两张截图，反馈空间（研究方向）与项目视觉上难以区分，要求审查视觉语言
   - resource: conversation://codex/01a194b8-ccc7-78a2-9229-7792d7134042
     author: human:tang-shaokun
     title: 2026-11-01部署PR1323后，本人询问目录顶部是否需要文件搜索栏，并反馈首页与项目切换过快、缺少推过去推回来的感觉
@@ -462,6 +465,16 @@ PR1323部署后，本人提供“上传文件／工作区／成果”目录截�
 动画来源为PR1322的`a0334109`：`AI4SSApp.tsx:25`把整页切换时长设为0.32秒，`:52`至`:55`用同一个Motion进度驱动透明度和12px横移，切换期间传入`animateLayout={false}`并停用画布内部布局动画。此前版本的Motion默认时长为0.5秒，画布位置和尺寸由布局动画连续变化。PR1323的差异没有调整这段动效参数。当前方案的整体交接较短，几何位移也较小，与本人反馈的推移感变弱一致；本轮未重新测量浏览器帧率。
 
 Jarvis建议在项目目录顶部加入轻量“搜索项目文件”输入框，与收起按钮同排；先按文件名匹配，结果保留所在目录或路径，点击沿用已有预览。动效建议以约450–500ms的画布边界连续移动为主，左栏与Logo同步变化，内容在途中短暂交接，保留已有往返不闪回和状态保留修复。[Motion布局动画](https://motion.dev/docs/react-layout-animations)支持协调位置和尺寸变化；这里的具体时长和方案是Jarvis建议。本轮只做源码诊断和讨论，没有修改或部署产品代码。后续实现以本人确认的方向为准。
+
+## 22. 研究空间与项目的视觉层级混淆（2026-11-01）
+
+本人提供空间首页与项目页截图，明确空间对应研究方向，并反馈两者视觉上有些分辨不出区别。本轮请求为界面分析。依据为[空间首页截图](/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/uploads/pick-AmarBV/clipboard-e9e77cfb-043a-49a7-918c-ae8e6b356963.png)和[项目页截图](/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local/uploads/pick-O5Fnlr/clipboard-87c11d2a-1fcb-484f-9ccb-3caaef07cd82.png)，原图仍位于当前附件路径。
+
+Jarvis根据截图判断：空间名“蓝藻分割”和项目名“未命名”在主内容顶部采用近似字重、同样的双向切换箭头，标题没有类型说明；进入项目后，页头缺少所属空间名称。左侧“空间／项目”页签呈现为同级入口，容易掩盖空间包含项目的关系。“未命名”进一步削弱项目识别。
+
+建议把身份和归属集中到主内容页头：空间首页用小字“研究空间”配空间名；项目页用可返回的所属空间路径配“项目”类型和项目名。项目图标复用已确认的红色文档图标，空间采用有区别的容器图标；双向箭头继续表达同类对象切换，并明确各自切换范围。左侧页签可用“空间导航／项目文件”表达面板用途，空间导航仍包含资料、项目和知识素材。未命名项目至少显示“未命名项目”。[Carbon面包屑规范](https://www.carbondesignsystem.com/building-blocks/core/components/breadcrumb/guidelines)提供了显示当前位置、父级关系与向上返回的通用依据。
+
+以上为Jarvis建议，尚未成为本人确认的改版要求。沿用第9节已确认的切换控件习惯，并遵循PR1323将项目名集中到主内容页头的安排；本轮没有修改产品代码或进行交互复验。
 
 ## 截图依据
 
