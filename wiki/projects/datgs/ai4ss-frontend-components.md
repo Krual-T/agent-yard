@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: Dashboard六张mock卡片恢复已交PR1323待合入；首页与项目的空间目录数据相同，5000仍运行develop@e85c6a67
+description: PR1323恢复Dashboard六张mock卡片、精简空间和项目侧栏标题层级并统一红色文档图标；67项回归与浏览器验证通过，待合入部署
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -9,9 +9,9 @@ generated:
 sources:
   - resource: conversation://codex/01a194b8-ccc7-78a2-9229-7792d7134042
     author: human:tang-shaokun
-    title: 2026-11-01要求恢复Dashboard mock，并核对首页与项目里的空间工作区区别
+    title: 2026-11-01要求恢复Dashboard mock；随后确认去掉工作区眉题、空间外层折叠和重复项目名，并统一两处项目图标
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1323
-    title: 恢复Dashboard六张研究线索卡片及响应式样式，来源c5aa49f3；39项回归、类型检查及浏览器夹具通过，未合入部署
+    title: 恢复Dashboard六张卡片并精简工作区侧栏，来源c0aceb4d含c5aa49f3；67项回归、类型检查及浏览器夹具通过，未合入部署
   - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
     author: human:tang-shaokun
     title: 2026-11-01要求核查AI4SS图片和表格是否像DARPA一样使用HTML标记；只读比较前后端源码
@@ -114,22 +114,30 @@ sources:
 
 # AI4SS 前端页面与组件约定
 
-## 2026-11-01 Dashboard mock恢复与空间工作区对照
+## 2026-11-01 Dashboard mock恢复与工作区侧栏简化
 
 本人要求恢复Dashboard的mock。此前PR1320清理临时示例时，提交`fa8e5b36`同时移除了首页六张研究线索卡片及样式，页面因此只显示“研究线索暂未开放”。本轮按当前要求恢复原来的热点日历、热词趋势、自选命题跟踪、我的待办、推荐选题和领域动态，保留“示例数据”标记与固定示例日期；最新项目继续使用真实接口。空间／项目的示例文档清理安排保持原状。
 
-开发位置为`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-dashboard-mock`，来源分支`user/tangshaokun/ai4ss-dashboard-mock`，基线`origin/develop@e85c6a67`，提交`c5aa49f3`。已交[PR1323](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1323)，状态`UNDER_REVIEW`，尚未合并或更新5000。三个既有测试文件共39项回归和`yarn typecheck:ai4ss`通过；浏览器使用原有模拟接口夹具确认六张卡片、首页／项目往返、草稿保留及窄屏两列／单列布局，无横向溢出和控制台error。本轮没有运行生产构建或真实后端研究任务。[恢复后的首页截图（模拟接口夹具）](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a194b8-ccc7-78a2-9229-7792d7134042/dashboard-mock-restored.png)。
-
 本人同时询问首页与项目里的“空间工作区”有何区别。源码`AI4SSApp.tsx`的两处目录都复用`SpaceWorkspace`，传入同一个`research.domain`、`research.projects`和创建／打开回调；项目页的“空间”仍展示当前空间下的所有项目，旁边“项目”页签展示当前项目的文件。两处目录的展开状态各自保存在组件实例中。
 
-| 对照项 | 首页 | 项目里的空间页签 |
+本人随后明确要求开始修改，已在同一PR落实以下约定：
+
+- 去掉可见的“空间工作区／项目工作区”灰色眉题。空间名保留为普通固定标题，取消它作为外层可收起节点的设计；“空间资料／我的项目／知识素材”三组直接展示，各自折叠。
+- 项目面板不再重复显示项目名，直接从文件目录开始；收起按钮放在右上角，不保留整行标题占位。项目名继续由右侧研究页头展示，文件预览仍保留文件名和路径。
+- 首页与项目内空间目录中的项目入口统一使用红色文档图标。上传区沿用各自既有呈现，尚未要求统一。
+
+| 调整后的呈现（PR1323候选） | 首页 | 项目里的空间页签 |
 | --- | --- | --- |
-| 导航与布局 | 大Logo、空间／对话切换、完整空间树 | 窄竖栏与可收起、拖宽的内容面板，空间名放在面板标题 |
+| 导航与布局 | 大Logo、空间／对话切换，固定空间名下直接展示三组目录 | 窄竖栏与可收起、拖宽的内容面板，固定空间名下直接展示三组目录 |
 | 上传区 | 图标配“添加空间资料／上传功能即将开放” | 浅色大块上传区，显示“文档上传待接入” |
-| 项目图标 | 红色文档图标 | 灰色文件夹图标 |
+| 项目图标 | 红色文档图标 | 相同红色文档图标 |
 | 数据与业务操作 | 当前空间的资料、项目及创建／打开入口 | 与首页使用相同数据和操作 |
 
-Jarvis建议统一两处上传区样式、文案与项目图标，保留适应项目研究布局的收起和拖宽能力；这是本轮分析建议，尚无本人确认的改版要求，本轮未修改工作区呈现。
+开发位置为`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-dashboard-mock`，来源分支`user/tangshaokun/ai4ss-dashboard-mock`，基线`origin/develop@e85c6a67`。mock恢复提交为`c5aa49f3`，侧栏修订提交为`c0aceb4d9c8f11b62d64641a01131851daee2e6c`；已推送并更新[PR1323](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1323)，状态`UNDER_REVIEW`，尚未合并或更新5000。
+
+最终版本的六个既有测试文件共67项回归和`yarn typecheck:ai4ss`通过。浏览器使用原有模拟接口夹具确认六张卡片、三组直接目录、两处相同的SVG文档图标与红色，面板收起重开、项目文件打开关闭及首页往返草稿保留正常；CSS视口1455／691／291px下目录首行与收起按钮无重叠、页面无横向溢出，控制台无error。mock卡片窄屏两列／单列布局在恢复阶段已验证。本轮没有运行生产构建或真实后端研究任务。
+
+截图均来自模拟接口夹具：[首页](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a194b8-ccc7-78a2-9229-7792d7134042/workspace-home.png)、[项目内空间目录](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a194b8-ccc7-78a2-9229-7792d7134042/workspace-space.png)、[无重复标题的项目目录](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a194b8-ccc7-78a2-9229-7792d7134042/workspace-project.png)。
 
 ## 2026-11-01 图片、表格与HTML展示核查
 
