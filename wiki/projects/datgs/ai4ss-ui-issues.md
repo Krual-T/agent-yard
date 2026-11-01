@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 后端5006已部署16070afa，图片预览恢复；发送503的跨环境锁冲突待处理；前端PR1324已部署，层级交互稿待验收
+description: 后端5006已部署16070afa，图片预览恢复；间歇503已定位跨环境锁冲突，11:53重试运行成功；前端PR1324已部署，层级交互稿待验收
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -12,6 +12,8 @@ sources:
     title: 2026-11-01要求排查图片预览与会话发布错误，随后授权切最新代码部署5006并清理后端工作树；Chrome原图复验通过
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:46:11+08:00
     title: 原图片preview由404恢复200，浏览器成功解码1116×570；5006已更新develop@16070afa，清理1棵后端工作树
+  - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:53:29+08:00
+    title: 截图会话重试返回202，revision2成功采用消息并调用模型，11:54:11进入waiting_for_input；6007同期仍争抢同一线程并报PublicationFenceLost
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1324
     title: 项目文件搜索、连续推移与无框输入，来源6f89cb59；71项定向回归、类型检查及浏览器验证通过，已普通merge合入34345545并于11月1日11:09部署5000
   - resource: conversation://codex/01a194f7-91e9-7741-aea3-3566a2e45754
@@ -405,7 +407,11 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 
 本人截图中的`The session publication is temporarily unavailable`对应11:36:21的`POST /agent-sessions/threads/1aa6e0f7-c1d5-4b84-91d9-009c19c08a0d/messages`返回503。日志中的正文为“正在测试 生成一个图片我看看”；调用在`_launch_mailbox → save_runtime_config → _guard_mutation`抛出`PublicationFenceLost`。测试机6007的日志也在11:42持续扫描同一线程并触发围栏错误。实读两边配置，仍共用`datgs_test/public`，Redis缓存库分别为42与33，与10月31日已复现的跨环境协调冲突一致。
 
-本轮按本人最新指令更新5006的代码并保留原`.env`，6007及两边数据库、Redis配置保持原状。该环境冲突仍待处理；本轮没有再次发送消息或声称发送503已恢复。图片预览的404单独由缺失路由触发，复验结果见下文。
+按本人指令更新5006的代码并保留原`.env`，6007及两边数据库、Redis配置保持原状。11:50至11:52，5006仍多次在同一线程启动时触发围栏拒绝。图片预览的404由缺失路由触发，部署后的复验结果见下文。
+
+本人随后反馈“刚刚还不行，现在又可以了”。只读日志与数据库确认：11:53:29.558，该线程的`POST /turns/acf21e8f-d121-438a-9afe-dd61284168db/retry`返回202，revision从1变成2；11:53:30.993状态为running，11:53:33、11:53:38及11:53:57均有成功模型用量记录，11:54:11.682进入waiting_for_input。原消息`81f84fce-aae2-49a4-afc9-c8c4d16a5248`随重试被取消，新消息`4e42cd55-c88d-4348-8512-db9e7bb2c762`于11:53:30.448变为delivered。源码中首次发送经`_launch_mailbox`领取队列，重试经`retry_turn → resend_turn`替换修订并直接调用`_begin_and_start`；这次新运行由5006成功启动，队列采用后该消息退出后台扫描候选。
+
+6007在11:53:30.307仍对同一线程报`PublicationFenceLost`，同期另一个线程持续报同类错误；两台服务的进程仍分别是11:45与11:25启动的原进程。此次恢复符合跨环境并发争抢造成的间歇性失败，环境隔离仍待处理。5006原始证据位于`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend/logs/2026-11-01/datgs_2026-11-01.log`（首次503约4045／4253行、重试与模型调用约6827—6858行）；6007证据位于`datgs-backend-test:/root/datgs-backend/app.log`（同期争抢约12384—12464行）。本次排查没有发送测试消息、修改配置或重启服务。
 
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 
