@@ -20,7 +20,7 @@ sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322
     title: 整页Motion过渡与隐藏显示修复，来源a0334109；72项回归及四档宽度逐帧验证通过，11月1日按本人授权合入e85c6a67并部署5000
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
-    title: 2026-11-01审查PR933旧客户端兼容性；三类旧文档PDF导出由200变422，macOS原件传输使用Linux专属路径
+    title: 2026-11-01审查并修订PR933；修复旧文档装饰导致导出422，含图Markdown上传OSS，表格题注按DARPA对齐；macOS后端原件传输问题保留
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321
     title: Motion工作区同步与问题生成提示修复，来源cbd78cbb；81项回归及类型检查通过，11月1日按本人授权合入develop@3b6ee413并部署5000
   - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
@@ -29,7 +29,9 @@ sources:
   - resource: git://datgs-frontend/cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe
     title: Motion统一工作区和内容面板布局、Logo平移缩放，补齐持续思考与问题工具运行提示；81项定向回归及类型检查通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
-    title: 文件预览修复候选18a66fe8，普通merge同步develop@6d8479b5；中文Markdown、项目权限及转换等59项通过，未合入部署
+    title: 文件预览与下载修订候选c238ccd0，已同步develop@6d8479b5；含图Markdown、旧客户端回归及DARPA样式验证通过，未合入部署
+  - resource: git://datgs-backend/c238ccd0b1eb7faf5ce89414dee216612d31f649
+    title: 2026-11-01修复含图Markdown下载、CSS装饰导出回归及SVG转换工具可见性，统一三线表和9pt题注
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
     title: 删除空间项目各3份内存示例及首页6张演示卡片，最终08a146e3合入569d6905；99项组合选测、类型检查与正式构建通过，已部署5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319
@@ -425,6 +427,16 @@ PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确
 本轮在临时合成Sandbox中，以目标分支的`WorkspaceService`实现与候选公开服务方法对照，使用真实Pandoc/XeLaTeX：Markdown、TXT、JSON、PNG、PDF五类默认读取除Markdown MIME外响应字段值一致；普通Markdown两版PDF均200且包含正文；CSS `url()`、stylesheet、`srcset`三个样例目标均200并包含正文、候选均422。对照使用候选工作树的共享依赖，没有启动HTTP或浏览器，也没有验证真实旧客户端全旅程。复现脚本留在本机会话临时目录`/tmp/datgs-pr933-review.Y8zIXJ/review_legacy.py`，不作为长期运行入口。既有59项未重复运行；本轮结果按上述对照分别记录。
 
 旧Workspace的DOCX/PDF导出和演示文稿预览新增`bwrap`及用户命名空间要求；开发、测试、生产宿主均能定位`bwrap`，本轮真实转换只在开发机运行。`publish_artifact`未取得URL时改为失败并跳过旧registry，有效OSS发布合同保留。当前审查未修改后端或前端源码、合入PR、发布评审评论或启停服务。
+
+#### 11月1日修订结果
+
+本人确认保留`preview`和`presentation-preview`两个接口，并授权按[Markdown与样式要求](frontend-architecture-and-variants.md#文件与无需-oss-的交付2026-10-28)修订。开发机原工作树提交`c238ccd0b1eb7faf5ce89414dee216612d31f649`已推送PR933；推送前重新抓取，目标仍为`origin/develop@6d8479b5`。修复图片采集器在`images_only`过滤之前拒绝CSS、stylesheet和srcset的错误；这些装饰继续交由原转换流程处理，实际本地图片仍校验公开范围、路径和授权。
+
+`md-bundle`已改为上传本地图片并返回改写URL的`.md`，复用现有发布能力、根会话图片key及完整性合同；不修改原稿。旧客户端默认读取、原件/`md`和`docx/word/pdf`调用保留。PNG、SVG及使用非标准扩展名的PNG下载后再次导出Word均通过；SVG回读允许既有图片key，并将已安装的`rsvg-convert`纳入转换隔离的只读挂载。表格和题注的相关Word属性与DARPA公开服务产物对照一致，脚注后处理不再重复覆盖这些样式。
+
+本次分组验证：Workspace交付、预处理和发布合同54项；旧HTTP文件接口、图片导出及API合同29项；旧装饰文档DOCX/PDF及非法图片12项；Word样式、引用、配置、Pandoc及审验报告38项，分别通过。旧消息导出和图片回读另27项通过；三种图片的Markdown→Word场景全部通过，SVG首轮失败修复后单独补测。分组存在交集，不累计总数。OSS使用内存存储；转换使用真实Pandoc、XeLaTeX和bwrap。正常提交静态门禁通过，具体入口与既有59项证据范围在PR正文维护。
+
+Linux部署下，Mac浏览器沿用同一HTTP合同；转换仍要求服务端具备`bwrap`及可用用户命名空间。前述macOS本地后端的原件响应问题尚未修复，保留候选限制。未合入或部署，真实OSS和目标实例原会话点击仍待验收；原工作树继续保留供候选修订与验收。
 
 ## 20. Dashboard切换错位与问题生成状态空档（2026-10-31反馈，11月1日交付）
 

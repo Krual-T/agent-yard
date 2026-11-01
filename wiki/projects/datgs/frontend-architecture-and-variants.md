@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     author: human:tang-shaokun
-    title: 2026-11-01 评审后端 PR933，明确 md-bundle 应上传本地图片到 OSS 并下载改写图片地址后的 Markdown
+    title: 2026-11-01 评审并授权修订后端PR933；md-bundle上传本地图片到OSS后下载Markdown，保留两个预览接口，表格和题注与DARPA对齐
   - resource: conversation://codex/01a182ca-8654-78b1-962f-33b630e1a27b
     author: human:tang-shaokun
     title: 2026-10-29 要求 AI4SS 暂不携带 Skill 和子智能体，不修改其他应用的三个共享角色提示词；明确通用 Prompt 应按 DARPA 放在 harness
@@ -163,11 +163,13 @@ DARPA `2c2317f8` 的 `sessions/api.py` 历史接口、`service.py:365` 的 `subs
 
 ### 文件与无需 OSS 的交付（2026-10-28）
 
-**已决定，待开发与验收；Markdown 下载方向于 2026-11-01 纠正。** 本人此前明确要求“无需 OSS 交付复用 DARPA 的即可”。沿用 DATGS 项目共享 Sandbox 和现有授权，迁入 DARPA 的本地文件引用、按需读取、预览与下载；已可用的 OSS 发布和学术交付行为保留。上传额度、重名规则本轮不改，目录显示名称留待前端讨论。
+**当前要求已确认，F1 在 PR933 修订，待合入与验收；F2 独立后置。** 本人此前明确要求“无需 OSS 交付复用 DARPA 的即可”。沿用 DATGS 项目共享 Sandbox 和现有授权，迁入 DARPA 的本地文件引用、按需读取、预览与下载；已可用的 OSS 发布和学术交付行为保留。上传额度、重名规则本轮不改，目录显示名称留待前端讨论。
 
 DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `content.type=file`、`file_id`，outputs 下文件标记 `delivery=True`；写文件工具可显式包含交付标记。接入保留 DATGS 已有文件 ID 算法和写作应用的目录映射、可见性规则。文件身份由原始路径解析，不能从已经截短的展示标签反推。旧 `ArtifactModel.url` 为非空，新的本地文件交付直接使用文件引用，保留旧 URL 发布消费者，无需另建交付登记体系。
 
-**Markdown 下载的当前要求（2026-11-01，本人明确）：** `format=md-bundle` 遇到本地图片时，将图片上传 OSS，并将 Markdown 中的图片地址替换为上传后的 URL，下载结果仍为 `.md`。旧记录中的自动返回 ZIP 方向已被本次说明替代；PR933 当前实现的资源 ZIP 需要据此调整。本地文件读取与预览继续沿用 Sandbox 能力，DOCX/PDF 可复用本地资源物化加载图片的能力。PR933 的具体兼容问题见[旧客户端兼容审查](ai4ss-ui-issues.md#pr933旧客户端兼容审查2026-11-01)。
+**Markdown 下载的当前要求（2026-11-01，本人明确）：** `format=md-bundle` 遇到本地图片时，将图片上传 OSS，并将 Markdown 中的图片地址替换为上传后的 URL，下载结果仍为 `.md`。旧记录中的自动返回 ZIP 方向已被本次说明替代。PR933已据此修订；本地文件读取与预览继续沿用Sandbox能力，DOCX/PDF使用经过授权的本地资源副本加载图片。
+
+**预览与文档样式（2026-11-01，本人明确）：** 保留`preview`和`presentation-preview`，本轮无需统一接口；表格和题注与DARPA对齐。候选采用居中三线表，顶/底线1.5pt、表头下线0.75pt；图片及表格题注居中、零缩进、加粗、不斜体、9pt。PR933具体修订、旧客户端兼容范围和验证边界见[审查与修订结果](ai4ss-ui-issues.md#pr933旧客户端兼容审查2026-11-01)。
 
 实施拆分为 F1 文件服务与预览下载、F2 工具与投影引用：F1 可独立推进；F2 依赖工具注册 A 和投影 B，解析器由 bootstrap 注入 projector。后续与 E/D 联合验证实时输出、刷新历史和异步任务产物。实施状态见[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)。
 
