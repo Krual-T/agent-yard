@@ -20,7 +20,7 @@ sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322
     title: 整页Motion过渡与隐藏显示修复，来源a0334109；72项回归及四档宽度逐帧验证通过，11月1日按本人授权合入e85c6a67并部署5000
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
-    title: 2026-11-01审查并修订PR933；修复旧文档装饰导致导出422，含图Markdown上传OSS，表格题注按DARPA对齐；macOS后端原件传输问题保留
+    title: 2026-11-01审查并修订PR933；本人随后授权配置DATGS test环境并合入，追问WIP及合并冲突；macOS后端原件传输问题保留
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321
     title: Motion工作区同步与问题生成提示修复，来源cbd78cbb；81项回归及类型检查通过，11月1日按本人授权合入develop@3b6ee413并部署5000
   - resource: conversation://codex/01a1929d-34a3-7583-9e63-901d4491f5b8
@@ -29,7 +29,12 @@ sources:
   - resource: git://datgs-frontend/cbd78cbbaf27a05cf1bc84f77ebe2f36cdfb3abe
     title: Motion统一工作区和内容面板布局、Logo平移缩放，补齐持续思考与问题工具运行提示；81项定向回归及类型检查通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933
-    title: 文件预览与下载修订候选c238ccd0，已同步develop@6d8479b5；含图Markdown、旧客户端回归及DARPA样式验证通过，未合入部署
+    title: 文件预览与兼容导出来源c238ccd0已普通merge合入develop@16070afa；test系统环境及隔离转换验收通过，应用尚未部署
+  - resource: command://ssh/datgs-backend-test/2026-11-01-pr933-runtime
+    author: agent:jarvis
+    title: 安装系统导出依赖并以候选代码验证隔离Word、PDF及Office预览；6007原进程保留，OpenAPI返回200
+  - resource: https://raw.githubusercontent.com/latex3/latex2e/release-2021-11-15/required/graphics/graphicx.dtx
+    title: LaTeX官方graphicx 1.2d源码，支持Pandoc图片alt参数；在test的TEXMFLOCAL安装标准包
   - resource: git://datgs-backend/c238ccd0b1eb7faf5ce89414dee216612d31f649
     title: 2026-11-01修复含图Markdown下载、CSS装饰导出回归及SVG转换工具可见性，统一三线表和9pt题注
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320
@@ -436,7 +441,21 @@ PR1320以普通merge合入`569d6905831a02c9ed4d66d5f533798c33f9acd7`，云效确
 
 本次分组验证：Workspace交付、预处理和发布合同54项；旧HTTP文件接口、图片导出及API合同29项；旧装饰文档DOCX/PDF及非法图片12项；Word样式、引用、配置、Pandoc及审验报告38项，分别通过。旧消息导出和图片回读另27项通过；三种图片的Markdown→Word场景全部通过，SVG首轮失败修复后单独补测。分组存在交集，不累计总数。OSS使用内存存储；转换使用真实Pandoc、XeLaTeX和bwrap。正常提交静态门禁通过，具体入口与既有59项证据范围在PR正文维护。
 
-Linux部署下，Mac浏览器沿用同一HTTP合同；转换仍要求服务端具备`bwrap`及可用用户命名空间。前述macOS本地后端的原件响应问题尚未修复，保留候选限制。未合入或部署，真实OSS和目标实例原会话点击仍待验收；原工作树继续保留供候选修订与验收。
+Linux部署下，Mac浏览器沿用同一HTTP合同；转换仍要求服务端具备`bwrap`及可用用户命名空间。前述macOS本地后端的原件响应问题尚未修复。真实OSS和目标实例原会话点击仍待验收；后续环境准备与合入状态见下节。
+
+#### 11月1日test环境与合入
+
+本人明确要求准备DATGS test环境后合入PR933。目标为`datgs-backend-test:/root/datgs-backend`，实机系统为Alibaba Cloud Linux 3。原有`bwrap 0.4.0`及用户命名空间可用，未修改内核配置；`uv sync`负责Python依赖，外部转换工具另行安装。本轮保留运行中的Python环境和应用源码，系统环境准备如下：
+
+- `/usr/local/bin/pandoc`安装与开发机相同的3.8.2静态程序；通过DNF事务16新增XeLaTeX、xeCJK、LaTeX所需包、librsvg2-tools和poppler-utils，共205个新包。
+- 从测试机仓库现有字体安装宋体到`/usr/local/share/fonts/datgs/simsun.ttc`并更新字体缓存。
+- 发行版缺少`ctexhook.sty`，安装开发机已使用的CTEX 2.5.10文件到`/usr/share/texlive/texmf-local/tex/latex/ctex/`。Pandoc图片alt参数触发旧graphicx的keyval错误，从LaTeX官方release-2021-11-15源码生成标准graphicx 1.2d，安装到同一TEXMFLOCAL的`tex/latex/graphics/`，保留发行版原文件；更新TeX索引并生成xelatex格式。
+
+以来源`c238ccd0`的候选代码及临时本地资源，通过公开转换器方法在真实bwrap隔离中验证：Word含中文、PNG、SVG、三线表和9pt题注；PDF含中文、两类图片、表格和脚注；原有LibreOffice完成DOCX隔离预览，全部通过。脚本、候选副本、安装日志和文档产物在`/tmp/datgs-pr933-runtime.NJE4g9/`，最终结果见`verify-runtime.log`。这轮没有向真实OSS写入，也没有验证目标业务会话的HTTP下载全旅程。6007主进程PID保持`1529243`，`/openapi.json`返回200；部署目录仍为`6d8479b5`，应用代码未部署或重启。
+
+PR没有Git合并冲突。原标题带WIP，移除后云效转为`UNDER_REVIEW`，合并API仍返回405；随后在独立合并树普通`--no-ff`合并并正常推送，最终`develop@16070afa4becfefdd7ec681241d309331d730127`，云效确认`MERGED`。结果与已测来源无文件差异，保留此前回归范围；后端新版本部署独立执行。
+
+核对两个任务工作树没有未交付内容、运行进程或容器挂载后，已回收开发机`workspace-file-delivery`和`pr933-merge`；原主题分支与提交保留，可从已合入来源恢复。忽略目录中仅有虚拟环境、工具缓存和旧路径残留的字节码。
 
 ## 20. Dashboard切换错位与问题生成状态空档（2026-10-31反馈，11月1日交付）
 

@@ -11,6 +11,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: datgs-test-system-verification-20261101
+    resource: command://ssh/datgs-backend-test/2026-11-01-pr933-runtime
+    author: agent:jarvis
   - id: nanwang-policy-test-owner-request
     resource: conversation://lifekernel/2026-10-30-nanwang-policy-writing-investigation
     author: human:tang-shaokun
@@ -200,7 +203,7 @@ sources:
 | Pad6 的 Termux 环境 | `localhost` | Android / Termux | `pad6` → `u0_a340@100.115.42.124:8022` | 2026-10-29 将 Windows 已有别名同步到 LifeKernel 主机，使用独立身份文件 `~/.ssh/id_ed25519_pad6`；主机公钥沿用 Windows 固定记录，启用严格校验。已通过 `BatchMode=yes` 验证 Linux 登录成功；Windows 原有授权保留。[核验](command://ssh/pad6/2026-10-29-linux-key-login) |
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
-| DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 8 | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。 |
+| DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 3（OpenAnolis Edition） | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。2026-11-01根据`/etc/os-release`实机核对并更正系统版本；导出环境与服务状态见[PR933记录](../projects/datgs/ai4ss-ui-issues.md#11月1日test环境与合入)。 |
 | DARPA 测试服务器 | `iZ2ze38ip49hhur2qkh9cgZ` | Alibaba Cloud Linux 3 | `darpa-test` → `root@123.56.234.128:22`；内网 `172.31.254.225:22` | 2026-10-18 按汤少坤要求登记，连接信息来自刘洋的飞书私聊。LifeKernel 主机与 Fayu 开发机各自使用独立 ED25519 密钥，均已验证无交互公钥登录；开发机也已通过内网登录同一主机。 |
 | DATGS 南网测试服务器 | `iZbp1h7aq22bg74lqyuxd8Z` | Linux，x86_64 | `datgs-nanwang-test` → `root@47.98.132.245` | 2026-09-29 按汤少坤要求从旧地址 `39.107.193.134` 切换。LifeKernel 主机和 Fayu 开发机均已更新别名并验证各自 ED25519 公钥登录；前端端口 4520，部署目录 `/srv/nanwang-c86`。开发环境依赖与受限隧道见[南网开发环境](../projects/datgs/nanwang/worktree.md)。 |
 | DATGS 南网研究写作测试服务器 | `iZ2ze98ugdu3u84t2wiot4Z` | Linux | `datgs-nanwang-policy-test` → `root@39.107.193.134` | 2026-10-30 本人提供用于排查 4536 研究会话；LifeKernel 主机已新增独立别名并复用既有密钥验证无交互公钥登录。运行数据位于 `/srv/nanwang-arm/`；原 `datgs-nanwang-test` 别名保留原指向。案例与沙箱位置见[排查记录](../projects/datgs/nanwang/worktree.md#2026-10-30-4536-研究写作样本排查)。 |
