@@ -1,20 +1,20 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1324实现项目文件搜索、500ms连续推移及两处输入去框，待合入部署；空间与项目层级已制作常驻空间、专注项目两版交互稿，方案待确认
+description: PR1324文件搜索、500ms连续推移与输入去框已合入34345545并部署5000；空间与项目层级已制作常驻空间、专注项目两版交互稿，方案待确认
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1324
-    title: 项目文件搜索、连续推移与无框输入，来源6f89cb59；71项定向回归、类型检查、AI4SS正式构建及浏览器模拟接口验证通过，未合入部署
+    title: 项目文件搜索、连续推移与无框输入，来源6f89cb59；71项定向回归、类型检查及浏览器验证通过，已普通merge合入34345545并于11月1日11:09部署5000
   - resource: conversation://codex/01a194f7-91e9-7741-aea3-3566a2e45754
     author: human:tang-shaokun
     title: 2026-11-01提供空间首页和项目页两张截图，反馈空间（研究方向）与项目视觉上难以区分，要求审查视觉语言
   - resource: conversation://codex/01a194b8-ccc7-78a2-9229-7792d7134042
     author: human:tang-shaokun
-    title: 2026-11-01要求实现目录搜索和连续推移；随后明确移除搜索及问题卡片其他意见的焦点框，并讨论适当的聚焦提示
+    title: 2026-11-01要求实现目录搜索和连续推移；随后明确移除搜索及问题卡片其他意见的焦点框，讨论适当的聚焦提示，并授权合入部署
   - resource: git://datgs-frontend/40a54d23d26843982a2974587086acd2842594a3
     title: 只读复核项目目录未实现文件搜索；场景切换沿用PR1322的320ms透明度和12px位移，切换期间停用内部布局动画
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322
@@ -486,7 +486,7 @@ PR1323部署后，本人提供“上传文件／工作区／成果”目录截�
 
 71项不同的定向回归通过：应用30、组件4、空间工作区3、首页6、项目视图10、文件控制器18；`yarn typecheck:ai4ss`通过，`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`正式构建211.98秒通过，保留既有policy-simulation的Arco图标导入警告。浏览器使用模拟接口验证搜索、预览、Esc清空、面板收起及键盘调宽、首页往返保留搜索和宽度；逐帧样本确认画布左边界280px到416px及反向单调移动，调宽至约436px后也连续回到280px。691px和291px窄屏无横向溢出；两处文本输入的outline均为none，问题切换保留其他意见草稿，控制台无error。本轮未运行真实后端研究任务。
 
-PR1324尚未合入或部署；5000当前仍为PR1323的`40a54d23`，运行信息见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+本人随后授权“合入并部署”。PR1324已通过云效官方流程普通merge进入`develop@34345545f0f11b31d82a161ac5aac47152d544ae`，状态为`MERGED`，合并结果与已验证来源`6f89cb59`无文件差异。11月1日11:09完成原5000实例部署，正式构建214.56秒通过；页面与18个静态资源逐文件匹配，API代理及公网入口验证通过。实际运行版本、环境核验、日志和回退位置见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 ## 22. 研究空间与项目的视觉层级混淆（2026-11-01）
 
