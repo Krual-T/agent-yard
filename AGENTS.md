@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1324实现项目文件搜索、500ms连续推移及两处输入去框，71项回归与正式构建通过，待合入部署；空间与项目视觉层级建议仍待确认
+- [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](wiki/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) — 待确认设计；AI4SS使用项目资料下的工作区、交付区和上传文件，按应用初始化并兼容英文路径，接入HTML图表规范和完整导出
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1323恢复Dashboard六张mock卡片、精简侧栏标题层级并统一红色文档图标；本人合入develop@40a54d23，11月1日10:09已部署5000并验证
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单
-- [DATGS 南网独立开发环境](wiki/projects/datgs/nanwang/worktree.md) — 开发机已回收10个后端旧工作树，新增nanwang-develop跟踪7f984e34；PR958主笔Pro已部署4536
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
