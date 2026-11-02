@@ -7,6 +7,7 @@
 
 ## 文档
 
+* [AI4SS 开发同步（2026年11月2日）](2026-11-02-development-sync.md) - 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - AI4SS分阶段功能开发与验收清单；最新运行版本及Redis配置以部署记录和问题记录为准
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000为develop@fae46fef；11月2日5006保持eb309254并改用test的Redis31/32/33，重启及接口检查通过
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
