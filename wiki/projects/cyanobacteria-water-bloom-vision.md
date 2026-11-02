@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；2026-10-30 新增轻重分级需求，缺少分级标签；分类源码已恢复，独立划分待重建
+description: 蓝藻项目范围与交付状态；11月2日准备Luna颜色辅助三类标注，不可辨认反光归背景；轻重标准待确认
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: luna-annotation-request-20261102
+    resource: conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790
+    author: human:tang-shaokun
   - id: segmentation-visual-grading-request-20261030
     resource: conversation://lifekernel/2026-10-30-mae-segmentation-visual-grading
     author: human:tang-shaokun
@@ -172,6 +175,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+**2026-11-02，汤少坤希望使用 GPT-6 Luna 沿颜色分区的方法辅助标注，并要求做好前置准备，让模型只需简单操作即可识别内容；本人明确不可辨认的反光区域可以归背景类。** Jarvis 据此准备固定颜色候选区域、编号图、JSON 类别选择和掩膜导出工具；轻重外观标准及参考样例仍是待本人确认的提案。具体操作与交接范围见[Luna 标注准备](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 
 **2026-10-30，汤少坤转述合作方新增轻重分级需求。** 现有蓝藻分割使用背景／蓝藻二值标签，合作方希望进一步区分比较不明显的“轻度蓝藻”和比较明显的“重度蓝藻”。本人表示当前缺少对应分级数据，要求先讨论解决办法；最初以 `0 / 0.5 / 1` 描述三个等级，随后提出可用 `0 / 1 / 2` 类别编号。轻重的具体标注标准、现有原图可覆盖的轻度样例、补标或补采范围与最终训练方案尚未确定；此前分割阶段基本完成的状态适用于原二值任务。[本人说明](conversation://lifekernel/2026-10-30-mae-segmentation-visual-grading)
 
