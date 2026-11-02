@@ -1,12 +1,17 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 11月2日5006已对齐test的Redis31/32/33并重启，跨机锁互斥及接口检查通过；完整首发生成待复验，层级交互稿待验收
+description: 右栏任务独立滚动与固定知识素材已交付PR1327，待合入部署；5006 Redis已对齐test，完整生成待复验
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19aac-3d6f-7162-bfc1-798f1cbacba6
+    author: human:tang-shaokun
+    title: 2026-11-02要求项目右侧任务对话列表独立滚动，底部知识素材保持固定
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1327
+    title: 固定知识素材并限制任务列表滚动，来源659692ea；类型检查、4项既有组件测试及32条模拟对话浏览器验证通过
   - resource: conversation://codex/01a19aa9-8627-7e51-af53-c31ec5bb86b7
     author: human:tang-shaokun
     title: 2026-11-02指出文件预览右上工具栏不好看，要求探索其他图标与UI样式
@@ -589,6 +594,16 @@ Jarvis根据截图判断：空间名“蓝藻分割”和项目名“未命名�
 Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa9-8627-7e51-af53-c31ec5bb86b7/ai4ss-toolbar-directions.html)：轻量文字式、紧凑胶囊式、纯图标分组式、文件页签式。延续白色界面、浅灰阅读区与少量品牌红；下载入口合并下拉提示，收起与关闭分开表达。候选图标包括`Download`、`ArrowDownToLine`、`FileDown`、`PanelLeftClose`、`ChevronsLeft`和`X`。
 
 Jarvis当前推荐轻量文字式，保留“下载”文字、用细分隔线区分文件下载与视图操作，并将关闭放在最右；文件页签式则把关闭放到文件标题旁。上述均为待本人选择的设计建议，本轮只制作交互对照稿。
+
+## 25. 项目右侧任务列表独立滚动与知识素材固定（2026-11-02）
+
+本人提供项目右侧栏截图，明确上方任务对话列表应与下方知识素材分离：滚动时只移动任务列表，知识素材固定在侧栏底部。原图为[本人附件](/home/Shaokun.Tang/.codex/attachments/6499caf1-fea8-46e9-b548-4e50f4c531c9/codex-clipboard-8a83dd57-7650-4350-b38b-3bb8e8d45f53.png)。
+
+`ConversationNavigator`已将任务列表和知识素材渲染为相邻区域，但`.navigator`最外层使用`overflow: auto`，长列表会带动整栏滚动。修复将滚动放到占据剩余高度的`.categoryList`，外层约束溢出，并为任务标题和知识素材保留空间。窄屏原有26%高度会使任务列表压缩到0px；本次将底部任务栏调整为至少180px、占用36%高度，并缩小留白，恢复可操作的列表区域。
+
+实施位于`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-navigator-scroll`，分支`user/tangshaokun/ai4ss-navigator-scroll`，基线`origin/develop@fae46fef`。仅修改`ai4ss.module.css`，来源`659692ea`已推送并交付[PR1327](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1327)，尚未合入或部署。
+
+`yarn typecheck:ai4ss`与现有4项页面组件测试通过。复用真实AI4SS组件与隔离接口夹具，临时提供32条模拟对话；1844×891、1366×600、760×600和390×844窗口下完成布局核对。桌面滚动到底时列表移动2082px，760px宽窗口键盘滚动2996px，390px宽窗口键盘滚动1951px；知识素材位置均保持固定，侧栏外层与整页未随列表滚动。窄屏列表修复后保留约107px可用高度。模拟输入已从提交中移除，本轮未发起真实模型任务。保存效果截图时浏览器连接超时，未生成修复截图；正式构建与5000部署尚未执行。
 
 ## 截图依据
 
