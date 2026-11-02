@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 编辑气泡无框展开、红色重新执行与回车提交已合入PR1326并部署5000；间歇503的跨环境锁冲突继续保留，层级交互稿待验收
+description: 11月2日5006已对齐test的Redis31/32/33并重启，跨机锁互斥及接口检查通过；完整首发生成待复验，层级交互稿待验收
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -14,7 +14,9 @@ sources:
     title: 编辑气泡与回车提交，来源03f52471已普通merge合入develop@fae46fef；89项回归、专项类型检查和真实组件浏览器夹具通过
   - resource: conversation://codex/01a1952e-355a-7bb2-99a1-b224fa8ff15a
     author: human:tang-shaokun
-    title: 2026-11-01要求排查图片预览与会话发布错误，随后授权切最新代码部署5006并清理后端工作树；Chrome原图复验通过
+    title: 2026-11-01要求排查图片预览与会话发布错误并更新5006；11月2日明确选择将开发机Redis配置对齐test
+  - resource: command://ssh/fayu-dev-tsk/2026-11-02T13:10:00+08:00
+    title: Redis逻辑库40/41/42改为31/32/33，5006重启；后端与前端代理200，跨机同key锁互斥验证通过
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:46:11+08:00
     title: 原图片preview由404恢复200，浏览器成功解码1116×570；5006已更新develop@16070afa，清理1棵后端工作树
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T11:53:29+08:00
@@ -406,7 +408,7 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 
 本人随后要求合并PR1319、1320。PR1319在原任务树普通merge同步`develop@2ebb1641`，最终来源`4245e0606ab9ce001863120b99d300e7ba4c6964`；研究发起组合与错误映射18项选测、类型检查10.18秒通过，以普通merge合入`28935eba0c6ccdad96224908a1a7e059e00b6eb0`，云效确认`MERGED`。本人再要求重新部署后，该修改已于23:30随PR1320更新5000。
 
-建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。当前围栏保护保持，未为此改写后端锁架构，未修改另一台测试服务或业务数据。环境修正与后续服务更新须按共享服务规则协调。前后端当前版本见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，10月31日诊断时5006仍为`f6326c45`。
+此前建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。11月2日本人选择将5006的Redis配置对齐test，实施结果见下文。现有围栏保护保留，未改写后端锁架构。前后端当前版本见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，10月31日诊断时5006仍为`f6326c45`。
 
 ### 11月1日发送503复查
 
@@ -417,6 +419,16 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 本人随后反馈“刚刚还不行，现在又可以了”。只读日志与数据库确认：11:53:29.558，该线程的`POST /turns/acf21e8f-d121-438a-9afe-dd61284168db/retry`返回202，revision从1变成2；11:53:30.993状态为running，11:53:33、11:53:38及11:53:57均有成功模型用量记录，11:54:11.682进入waiting_for_input。原消息`81f84fce-aae2-49a4-afc9-c8c4d16a5248`随重试被取消，新消息`4e42cd55-c88d-4348-8512-db9e7bb2c762`于11:53:30.448变为delivered。源码中首次发送经`_launch_mailbox`领取队列，重试经`retry_turn → resend_turn`替换修订并直接调用`_begin_and_start`；这次新运行由5006成功启动，队列采用后该消息退出后台扫描候选。
 
 6007在11:53:30.307仍对同一线程报`PublicationFenceLost`，同期另一个线程持续报同类错误；两台服务的进程仍分别是11:45与11:25启动的原进程。此次恢复符合跨环境并发争抢造成的间歇性失败，环境隔离仍待处理。5006原始证据位于`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend/logs/2026-11-01/datgs_2026-11-01.log`（首次503约4045／4253行、重试与模型调用约6827—6858行）；6007证据位于`datgs-backend-test:/root/datgs-backend/app.log`（同期争抢约12384—12464行）。本次排查没有发送测试消息、修改配置或重启服务。
+
+### 11月2日对齐test的Redis
+
+本人明确要求“简单点吧，把我们的Redis端口换成test的”。实时核对两端已经连接同一Redis实例、同为6379端口，差异是开发机broker/result/cache使用40/41/42，test使用31/32/33。按本人选择，仅将开发机三项逻辑库改成31/32/33；PostgreSQL仍为`datgs_test/public`，没有实施schema隔离、清空旧Redis库或修改test配置。
+
+重启前核对同项目任务、主工作区、进程及既有部署锁，两端Redis均没有有效运行owner或会话mutation锁。5006按原入口以`--api-only`模式优雅重启，源码仍为`develop@eb309254`；具体进程和配置备份位置见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。后端OpenAPI、5000的API代理及AI4SS页面均返回200。以唯一临时key验证：开发机在33号库取得锁，test读取到同一值且再次`SET NX`被拒绝，随后按值校验删除测试key。
+
+重启后的应用日志观察中未出现`PublicationFenceLost`或`MutationLockLost`；`AgentSessionStreamRecovering`在切换前后均存在，当天00:00已经开始记录，本轮没有清理这些持久运行状态。
+
+本轮验证了配置对齐、服务健康及跨机锁互斥，没有发送真实模型消息；完整首发生成、跨机文件与Sandbox访问仍需业务复验。现有“消息入库后启动异常可能返回503”的接口语义未在本轮修改。
 
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 

@@ -1,7 +1,7 @@
 ---
 type: Work Plan
 title: AI4SS 开发 Checklist
-description: Conflict提示PR1319与示例清理PR1320已部署5000@569d6905；5006与6007数据环境仍需隔离
+description: AI4SS分阶段功能开发与验收清单；最新运行版本及Redis配置以部署记录和问题记录为准
 tags: [work, datgs, ai4ss, darpa, planning]
 status: draft
 generated:
