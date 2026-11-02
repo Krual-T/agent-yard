@@ -593,7 +593,11 @@ Jarvis根据截图判断：空间名“蓝藻分割”和项目名“未命名�
 
 Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa9-8627-7e51-af53-c31ec5bb86b7/ai4ss-toolbar-directions.html)：轻量文字式、紧凑胶囊式、纯图标分组式、文件页签式。延续白色界面、浅灰阅读区与少量品牌红；下载入口合并下拉提示，收起与关闭分开表达。候选图标包括`Download`、`ArrowDownToLine`、`FileDown`、`PanelLeftClose`、`ChevronsLeft`和`X`。
 
-Jarvis当前推荐轻量文字式，保留“下载”文字、用细分隔线区分文件下载与视图操作，并将关闭放在最右；文件页签式则把关闭放到文件标题旁。上述均为待本人选择的设计建议，本轮只制作交互对照稿。
+本人随后明确倾向轻量文字式，并要求去掉标题下方常驻的“交付区 / 选题规划”；文件位置改为悬停左侧文件页签或顶部文件标题时展示，两处可以同时保留。本人不喜欢`PanelLeftClose`收起图标，要求更换。
+
+[轻量文字式细化稿](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa9-8627-7e51-af53-c31ec5bb86b7/ai4ss-toolbar-refined.html)去掉常驻路径，两处悬停均展示完整文件位置；提供双折线`ChevronsLeft`、箭头靠左边界`ArrowLeftToLine`、单折线配“收起”文字三种候选，收起后保留左侧文件页签。Jarvis当前推荐双折线；具体图标仍待本人选择，当前成果为交互设计稿。
+
+本人继续提供下载菜单参考图，明确要求沿其布局并使用AI4SS品牌色：菜单依次为Markdown（`.md`）、“Word / PDF 引用”开关、Word（`.docx`）和PDF（`.pdf`）。细化稿据此采用白底圆角浮层、左侧文档图标与右侧格式后缀，开关开启态、悬停及键盘聚焦高亮使用品牌红`#e7505d`；引用开关的交互状态只影响Word／PDF的示意选择。
 
 ## 25. 项目右侧任务列表独立滚动与知识素材固定（2026-11-02）
 
