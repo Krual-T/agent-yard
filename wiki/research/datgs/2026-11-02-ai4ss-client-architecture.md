@@ -87,7 +87,9 @@ AI4SS入口为`src/pages/ai4ss/index.tsx:4`，挂载`AI4SSApp`和Toaster。`AI4S
 
 DARPA的`frontend/components/agent-chat/agent-chat-page.tsx:27`已提供Sidebar、MessageList、Composer及工具展示替换接口。DATGS旧`ChatContainer.tsx:67`也支持输入、空白页和`presentationAdapter`。迁入代码保留了内部组件，新的`ConversationPanel`主要提供文件和状态回调、输入附加控制，公开组合能力有所收缩。
 
-**共享模块混入应用文案和通知。** `conversation-panel.tsx:55,100,112,137`固定“研究助手”“研究对话”“开始研究”等呈现；`use-agent-chat.ts:4,69`直接调用Sonner。应用切换文案或错误呈现方式时需要修改共享模块。建议由展示组件提供应用文案，并根据核心状态显示错误和通知。
+**共享模块混入应用文案、客户判断和通知。** `conversation-panel.tsx:55,100,112,137`固定“研究助手”“研究对话”“开始研究”等呈现；`conversation-input.tsx:40`直接按`NEXT_PUBLIC_CUSTOM === "ai4ss"`决定澄清面板是否提供停止操作；`use-agent-chat.ts:4,69`和`use-history-pagination.ts:67`直接调用Sonner。应用切换文案、澄清操作或错误呈现方式时需要修改共享模块。
+
+展示组件负责应用文案；澄清停止动作通过可选回调传入，AI4SS保持当前不传入的行为，其他消费者按现状传入。主Hook和历史分页Hook的原通知出口统一通过应用提供的`onError({ threadId, message })`报告，继续核对发起身份及会话归属；应用调用现有Sonner或Arco。现有`commandError`保留输入区错误用途。主Hook返回的`error`目前仅来自该字段（`:966`），加载、订阅和上传的部分失败依赖通知回报，因此移动通知代码时必须覆盖这些出口。
 
 **页面在同步会话派生状态。** `AI4SSApp.tsx:56`至`:57`维护`workspaceVersions`和`threadStates`，通过`:151`至`:159`接收面板回调；项目文件和会话导航再消费它们。这些副本各有用途：文件代次按项目保留，线程状态用于任务列表。当前仍然只有一个会话控制器。调整时让当前会话状态直接来自同一控制器，项目保留策略和其他线程的摘要缓存继续由对应模块维护。
 
@@ -98,16 +100,16 @@ DARPA的`frontend/components/agent-chat/agent-chat-page.tsx:27`已提供Sidebar�
 ```mermaid
 flowchart TB
   AI[AI4SS展示：布局、主题、动画] -->|组合| UI[共享消息、输入、工具和阅读组件]
-  Legacy[既有DATGS展示] -->|保留展示投影后接入| UI
+  Legacy[既有DATGS组件与展示投影] -->|读取公共状态、调用动作| C[共享会话控制器]
   AI -->|发起研究与管理资源| R[研究业务模块]
-  UI -->|读取状态、调用动作| C[共享会话控制器]
+  UI -->|读取状态、调用动作| C
   R -->|创建任务后发送首条消息| CAPI[共享会话API]
   C -->|执行请求与恢复| CAPI
   CAPI -->|使用| H[宿主身份与HTTP服务]
   R -->|使用| H
 ```
 
-图表示目标依赖方向；既有DATGS接入是建议，当前仍运行原控制器。两个展示界面使用相同实现，各自当前会话拥有独立运行实例。
+图表示目标依赖方向；既有DATGS接入是建议，当前仍运行原控制器并保留自己的组件。两个展示界面使用相同运行实现，各自当前会话拥有独立运行实例。
 
 组件设计采用已有Hook控制状态、视图组件接收状态与动作、应用组合视图的方式。共享运行逻辑保持单一实现，每个当前会话容器只创建一次控制器。消息、输入、子任务、文件刷新使用同一份状态和动作。React官方说明每次调用自定义Hook都会创建独立状态与Effect，因此多个子组件各自调用`useAgentChat`会分别创建运行状态和订阅。[React说明](https://react.dev/learn/reusing-logic-with-custom-hooks)
 
@@ -118,13 +120,24 @@ flowchart TB
 | 现有对象 | 调整后的归属与用法 |
 | --- | --- |
 | `src/agent-conversation/` | 继续作为已存在的共享会话模块；核心最终命名由用户决定，本报告不发起目录或包重命名 |
-| `useAgentChat`、`useChatInput`、协议与历史纯函数 | 保留主体实现，公开受控会话用法与必要类型；核心返回状态、动作和错误，展示负责通知 |
-| `MessageList`、`ConversationInput`、工具与子任务组件 | 公开现有组件和实际需要的展示扩展接口，应用直接组合 |
+| `useAgentChat`、`useChatInput`、协议与历史纯函数 | 保留主体实现，公开受控会话用法与必要类型；接收应用组装的配置和上传上下文，提供明确的暂停与取消操作；主Hook和历史Hook通过应用错误回调报告原通知，应用负责URL和通知组件 |
+| `MessageList`、`ConversationInput`、工具与子任务组件 | 公开现有组件和实际需要的展示扩展接口，应用直接组合；组合面板实际使用的`ConversationViewport`、`ToolDisplayProvider`、`SubagentWorkspace`、目录选择器与相关类型一并提供公开入口 |
 | `ConversationPanel` | 其中的研究文案、应用布局与任务面板组合进入AI4SS展示目录；使用上层创建的共享控制器，保持一次实例 |
 | `research.ts`、`useResearchSpace.ts`、`space-knowledge.ts` | 从视图目录归入研究业务位置，例如`src/applications/ai4ss/`；保留接口、版本控制、创建和缓存行为 |
 | `AI4SSApp` | 保留布局、动画和视图选择；当前会话的状态与动作从公开Hook取得，项目及任务操作来自研究模块 |
 | `ProjectWorkspaceController`与`state.ts` | 保留按项目管理文件页签的用途；继续调用共享资源函数，复用共享文件类型；界面选择和目录展开状态保留在工作区 |
-| 旧DATGS运行Hook与服务 | 将通用能力接至同一共享实现；展示模型投影、客户助手选择、额度及业务流程保留在旧应用边界 |
+| 旧DATGS运行Hook与服务 | 将重复的通用能力接至同一共享实现；现有配置、上传会话、路由helper和展示投影继续复用；`agentSessionService`中的审验、报告下载等业务接口及其消费者继续保留 |
+
+### 旧DATGS接入必须承接的行为
+
+现有迁入Hook具备公共运行的主体能力，旧客户端接入还需要以下具体参数与动作。它们均由当前正常用法触发，实施时应直接纳入公共操作和应用组合。
+
+| 已有差异及依据 | 归属与处理 |
+| --- | --- |
+| `runtime/agentSessionRuntime.helpers.ts:30`构造`kb_list`、`qt_list`、`dataset_ids`、`external_agent_ids`、`model_profile`；迁入Hook`:597`主要构造`assistant_id`、`persona_id`、`use_search`和`knowledge_scope` | 应用复用现有helper构造配置快照，公共控制器接收并发送该快照；共享配置类型覆盖两类当前字段。助手、客户和资源选择规则由业务模块维护 |
+| 旧helper`:59,90`在首次发送和重发携带`upload_session_id`，`agentSessionAttachmentService.ts:466,486`支持会话创建前上传；迁入Hook`:514`要求先有线程，其API`:165,212`未声明上传会话字段 | 复用旧上传会话服务，公共发送及重发操作接收附件和`upload_session_id`。AI4SS继续使用已创建研究任务后的上传流程 |
+| 旧运行Hook`:910`使用revision的`/cancel`；迁入Hook`:774`对v1使用`/pause`、对v2使用线程`/cancel` | 公共控制器提供含义明确的取消和暂停动作，复用API`:238`已有的revision`cancelTurn`。旧停止入口保持revision取消，迁入历史v1保持轮次暂停，AI4SS v2保持线程取消 |
+| 旧`chatRuntime.helpers.ts:47`写入`?id=`并处理`new`和特定客户的`assistant_id`；迁入Hook`:409,507,627,932`直接读写`?thread=` | URL读取与更新归应用容器；公共控制器接收线程选择并返回当前线程。旧页面根据返回的线程ID继续调用已有路由helper，AI4SS继续使用自己的选择状态 |
 
 Research首条发送当前由`useResearchSpace`调用同一`sendAgentMessage`，已经复用网络能力。保留这个业务流程：它在会话面板挂载之前取得项目和任务，保存消息ID并处理创建结果未知；不为统一入口额外创建临时会话控制器。
 
@@ -136,13 +149,14 @@ Research首条发送当前由`useResearchSpace`调用同一`sendAgentMessage`，
 
 1. AI4SS、既有聊天展示依赖同一个会话客户端实现；单个会话容器只创建一个主控制器。必要的子智能体历史订阅仍由既有子任务模块负责。
 2. 当前会话保留流式、断线游标恢复、历史分页、暂停继续、队列、定点重发、附件及身份切换行为；展示组件不直接解析SSE或自行重试命令。
-3. 研究创建继续显式选择v2；历史会话按保存的版本运行。旧v1的轮次暂停和继续语义、现有消息ID及revision语义保持可回归验证。
+3. 研究创建继续显式选择v2；历史会话按保存的版本运行。旧DATGS停止入口保持revision`/cancel`；迁入历史v1保持`/pause`与原继续语义；AI4SS v2保持线程取消、继续和重试。消息ID及revision语义保持可回归验证。
 4. 首条发送结果未知时继续复用原任务与消息ID；项目或任务创建结果未知时保留输入并查询列表。界面切换和迟到失败继续遵守原会话归属。
 5. 同项目切换对话保留已打开文件；不同项目及身份隔离；文件目录、相对链接、中文显示路径与真实路径、下载格式沿用已有资源逻辑。
-6. 旧客户的URL、输入和空白页替换、助手与资源选择、权限和额度、澄清及文件预览下载保持当前行为。共享依赖继续适配React18与Next13，框架升级独立处理。
+6. 旧客户的首次创建和历史恢复继续使用原URL；知识库、量化、数据集、外部Agent及模型配置按原载荷发送；会话创建前附件及重发保留原上传会话。输入和空白页替换、权限和额度、澄清及文件预览下载保持当前行为。共享依赖继续适配React18与Next13，框架升级独立处理。
+7. 主Hook与历史分页的原通知出口经应用错误回调显示；加载、订阅、上传、分页及运行命令失败都有对应反馈，身份和会话切换继续阻止旧操作影响当前界面。
 
 实施顺序按依赖确定：公开现有核心与组件接口，分离AI4SS业务和呈现，再合并HTTP/SSE公共实现并接入旧展示。每次验证针对实际接入的消费者；最终交付以两个展示入口共用核心、上述行为通过为准。
 
 ## 审阅与状态
 
-本报告为只读分析及结构建议，没有修改DATGS或DARPA应用源码，没有创建产品PR或变更服务。独立审阅状态将在本节更新。
+本报告为只读分析及结构建议，没有修改DATGS或DARPA应用源码，没有创建产品PR或变更服务。独立审阅已实读固定基线；修订后的旧客户端配置、上传、停止、URL、错误出口及目标依赖图，经原审阅者复核第90—162行后通过。通过范围为结构分析和建议文档；运行时兼容性仍需在实际实施时验证。
