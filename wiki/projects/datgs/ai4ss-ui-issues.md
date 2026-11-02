@@ -1,18 +1,20 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 右栏滚动PR1327与页签动画／对话管理／带描述创建PR1328已合入9b9caa41并部署5000，141项组合回归及资源验证通过
+description: PR1327与1328已合入9b9caa41并部署5000；页签移动背景遮挡图标的后续修复PR1329待合入部署，14项回归及浏览器验证通过
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329
+    title: 修复页签滑动背景遮挡图标与文字，来源da3a6a65；14项既有回归、类型检查及快速切换浏览器验证通过，待合入部署
   - resource: conversation://codex/01a19acb-5414-7962-954e-012ad3882505
     author: human:tang-shaokun
     title: 2026-11-02授权检查两个PR隐性冲突、合并并重启5000；两PR已合入9b9caa41，组合回归与部署验证通过
   - resource: conversation://codex/01a19aa2-27cd-77b0-881a-4625d01e488b
     author: human:tang-shaokun
-    title: 2026-11-02要求圆角对齐、页签连续移动、逐条对话菜单及创建按钮白字，并指出创建描述缺失和项目创建交互
+    title: 2026-11-02要求圆角对齐、页签连续移动、逐条对话菜单及创建按钮白字，并指出创建描述缺失和项目创建交互；部署后反馈页签显示异常
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1328
     title: 圆角与页签过渡、对话管理及带描述创建，原来源64dd6997；同步PR1327后以2b58bd21合入develop@9b9caa41并部署5000
   - resource: conversation://codex/01a19aac-3d6f-7162-bfc1-798f1cbacba6
@@ -630,6 +632,12 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 127项不同的定向回归、AI4SS专项类型检查及正式构建通过，构建耗时233.05秒，保留既有policy-simulation的Arco图标导出警告。真实组件的隔离浏览器场景使用合成数据，验证圆角边界、页签逐帧位置连续变化、标题保存成功及失败、删除取消与确认、删除最后一条后的界面，以及空间描述和项目研究目标创建后在卡片中显示。两个创建按钮的计算样式均为`#e7505d`背景与`#fff`文字。
 
 [项目创建弹窗](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-project.png)、[空间创建表单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-space.png)、[逐条对话菜单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-conversation-menu.png)。本人随后授权合并两个前端PR并重启5000；来源通过普通merge同步已含PR1327的develop至`2b58bd21`，再合入`develop@9b9caa41`，云效确认`MERGED`。正式结果与已验证组合无文件差异，5000已更新；组合验证和运行依据见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+
+### 页签滑动背景遮挡的后续修复
+
+本人在部署后补充空间／项目页签显示异常的截图。在5000快速往返切换复现：选中按钮的`z-index: 1`建立层叠上下文，移动背景经过相邻页签时会盖住其图标和文字。后续修复仅调整`project-workspace.module.css`的三处层级设置：页签列表使用`isolation: isolate`，选中按钮不再独占上层，共享移动背景为`z-index: 0`，沿用已有图标与文字的`z-index: 1`。
+
+已交付[PR1329](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329)，目标`develop@9b9caa41`，来源`da3a6a65`，分支`user/tangshaokun/ai4ss-tab-highlight-alignment`。AI4SS类型检查、既有项目工作区视图与状态14项测试通过；真实组件的隔离浏览器场景验证快速来回切换时图标与文字可见，背景位置连续变化，最终选中项与背景上下边界重合。[修复后截图](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-tab-fixed.png)。本次未执行合并或部署，5000仍为`9b9caa41`。
 
 ## 截图依据
 
