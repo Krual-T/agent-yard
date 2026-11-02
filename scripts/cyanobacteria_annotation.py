@@ -157,7 +157,7 @@ def prepare(args):
     print(json.dumps({"pack": str(args.out), "regions": len(regions), "pages": len(pages)}))
 
 
-def validate_decisions(task, decision):
+def validate_decisions(task, decision, *, allow_review=False):
     if task.get("schema") != SCHEMA or decision.get("schema") != SCHEMA:
         raise ValueError("Unsupported task or decision schema")
     if decision.get("image") != task["image"]:
@@ -174,13 +174,32 @@ def validate_decisions(task, decision):
             seen.add(rid)
     if seen != expected:
         raise ValueError(f"Unassigned region IDs: {sorted(expected - seen)}")
-    if decision["review"]:
+    if decision["review"] and not allow_review:
         raise ValueError(f"Resolve review regions before export: {decision['review']}")
     glare = decision.get("glare_background")
     if not isinstance(glare, list) or any(type(v) is not int for v in glare):
         raise ValueError("glare_background must be a list of integer region IDs")
     if len(glare) != len(set(glare)) or not set(glare) <= set(decision["background"]):
         raise ValueError("glare_background IDs must be unique and assigned to background")
+
+
+def preview_decisions(pack, decision, out):
+    """Render pending regions in purple without exporting a training mask."""
+    task = read_json(pack / "task.json")
+    validate_decisions(task, decision, allow_review=True)
+    with Image.open(pack / "region-ids.png") as source:
+        ids = np.asarray(source).astype(np.uint16)
+    with Image.open(pack / "image.png") as source:
+        rgb = np.asarray(source.convert("RGB"))
+    lookup = np.zeros(int(ids.max()) + 1, dtype=np.uint8)
+    for key, value in CLASS_KEYS.items():
+        lookup[decision[key]] = value
+    lookup[decision["review"]] = 3
+    palette = np.vstack((PALETTE, [170, 80, 230])).astype(np.uint8)
+    pixels = (rgb.astype(float) * .65 + palette[lookup[ids]].astype(float) * .35).astype(np.uint8)
+    im = Image.fromarray(pixels)
+    im.thumbnail((1920, 1440))
+    im.save(out)
 
 
 def export(args):

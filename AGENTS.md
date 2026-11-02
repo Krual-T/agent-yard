@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；11月2日准备Luna颜色辅助三类标注，不可辨认反光归背景；轻重标准待确认
+- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；11月2日按本人要求准备V1全部1200张双Luna标注审核，存疑分流；轻重标准仍为草案
 - [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1327与1328已合入9b9caa41并部署5000；页签移动背景遮挡图标的后续修复PR1329待合入部署，14项回归及浏览器验证通过
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1327与1328已合入develop@9b9caa41并部署5000，组合141项回归、类型检查、构建与资源验证通过；5006保持eb309254
 - [AI4SS 开发同步（2026年11月2日）](wiki/projects/datgs/2026-11-02-development-sync.md) — 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
