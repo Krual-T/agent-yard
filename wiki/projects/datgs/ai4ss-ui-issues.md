@@ -1,17 +1,20 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 右栏滚动PR1327、圆角与页签动画／对话菜单／带描述创建PR1328均待合入部署；5006锁已对齐test，完整生成待复验
+description: 右栏滚动PR1327与页签动画／对话管理／带描述创建PR1328已合入9b9caa41并部署5000，141项组合回归及资源验证通过
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19acb-5414-7962-954e-012ad3882505
+    author: human:tang-shaokun
+    title: 2026-11-02授权检查两个PR隐性冲突、合并并重启5000；两PR已合入9b9caa41，组合回归与部署验证通过
   - resource: conversation://codex/01a19aa2-27cd-77b0-881a-4625d01e488b
     author: human:tang-shaokun
     title: 2026-11-02要求圆角对齐、页签连续移动、逐条对话菜单及创建按钮白字，并指出创建描述缺失和项目创建交互
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1328
-    title: 圆角与页签过渡、对话管理及带描述创建，来源64dd6997；127项回归、类型检查、正式构建与隔离浏览器验证通过，待合入部署
+    title: 圆角与页签过渡、对话管理及带描述创建，原来源64dd6997；同步PR1327后以2b58bd21合入develop@9b9caa41并部署5000
   - resource: conversation://codex/01a19aac-3d6f-7162-bfc1-798f1cbacba6
     author: human:tang-shaokun
     title: 2026-11-02要求项目右侧任务对话列表独立滚动，底部知识素材保持固定
@@ -610,9 +613,9 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 
 `ConversationNavigator`已将任务列表和知识素材渲染为相邻区域，但`.navigator`最外层使用`overflow: auto`，长列表会带动整栏滚动。修复将滚动放到占据剩余高度的`.categoryList`，外层约束溢出，并为任务标题和知识素材保留空间。窄屏原有26%高度会使任务列表压缩到0px；本次将底部任务栏调整为至少180px、占用36%高度，并缩小留白，恢复可操作的列表区域。
 
-实施位于`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-navigator-scroll`，分支`user/tangshaokun/ai4ss-navigator-scroll`，基线`origin/develop@fae46fef`。仅修改`ai4ss.module.css`，来源`659692ea`已推送并交付[PR1327](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1327)，尚未合入或部署。
+实施位于`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-navigator-scroll`，分支`user/tangshaokun/ai4ss-navigator-scroll`，基线`origin/develop@fae46fef`。仅修改`ai4ss.module.css`，来源`659692ea`交付[PR1327](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1327)。本人随后授权检查隐性冲突、合并并重启5000，已普通merge合入`develop@3f316b6d`，并随PR1328组合版本`9b9caa41`部署；云效确认`MERGED`。
 
-`yarn typecheck:ai4ss`与现有4项页面组件测试通过。复用真实AI4SS组件与隔离接口夹具，临时提供32条模拟对话；1844×891、1366×600、760×600和390×844窗口下完成布局核对。桌面滚动到底时列表移动2082px，760px宽窗口键盘滚动2996px，390px宽窗口键盘滚动1951px；知识素材位置均保持固定，侧栏外层与整页未随列表滚动。窄屏列表修复后保留约107px可用高度。模拟输入已从提交中移除，本轮未发起真实模型任务。保存效果截图时浏览器连接超时，未生成修复截图；正式构建与5000部署尚未执行。
+首次交付时，`yarn typecheck:ai4ss`与现有4项页面组件测试通过。复用真实AI4SS组件与隔离接口夹具，临时提供32条模拟对话；1844×891、1366×600、760×600和390×844窗口下完成布局核对。桌面滚动到底时列表移动2082px，760px宽窗口键盘滚动2996px，390px宽窗口键盘滚动1951px；知识素材位置均保持固定，侧栏外层与整页未随列表滚动。窄屏列表修复后保留约107px可用高度。模拟输入已从提交中移除，本轮未发起真实模型任务。当时保存截图连接超时；后续与PR1328的组合验证补齐了长列表末项菜单、弹窗和窄屏操作，141项回归、正式构建及5000部署均已完成，见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 ## 26. 圆角与页签过渡、对话管理及创建描述（2026-11-02）
 
@@ -626,7 +629,7 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 
 127项不同的定向回归、AI4SS专项类型检查及正式构建通过，构建耗时233.05秒，保留既有policy-simulation的Arco图标导出警告。真实组件的隔离浏览器场景使用合成数据，验证圆角边界、页签逐帧位置连续变化、标题保存成功及失败、删除取消与确认、删除最后一条后的界面，以及空间描述和项目研究目标创建后在卡片中显示。两个创建按钮的计算样式均为`#e7505d`背景与`#fff`文字。
 
-[项目创建弹窗](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-project.png)、[空间创建表单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-space.png)、[逐条对话菜单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-conversation-menu.png)。本轮已推送来源分支并提交PR，待合入；5000未更新。
+[项目创建弹窗](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-project.png)、[空间创建表单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-space.png)、[逐条对话菜单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-conversation-menu.png)。本人随后授权合并两个前端PR并重启5000；来源通过普通merge同步已含PR1327的develop至`2b58bd21`，再合入`develop@9b9caa41`，云效确认`MERGED`。正式结果与已验证组合无文件差异，5000已更新；组合验证和运行依据见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 ## 截图依据
 
