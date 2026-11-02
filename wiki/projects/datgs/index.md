@@ -17,7 +17,7 @@
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1327与1328已合入9b9caa41并部署5000；页签遮挡修复PR1329及文件工具栏与下载菜单PR1330待合入部署，相关回归与浏览器验证通过
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
-* [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 2026-10-27 明确迁入 DARPA 的通用 Agent 会话能力，AI4SS 独立组织产品 UI；记录共享边界、命名建议与 v2 接口适配
+* [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - 11月2日再次明确AI4SS负责展示、底层共享尚未命名的核心；源码分析确认两套客户端并存，组件公开边界待整理
 * [DATGS 图像理解能力设计](image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
 * [DATGS 皮书学术检索与统一搜索账本设计](pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
 * [DATGS 项目制领域模型收口](project-domain-model.md) - 恢复 Research Field、Project、Thread、Task 与 Sandbox 的已确认目标关系，以及当前 AI4SS 实现的偏差

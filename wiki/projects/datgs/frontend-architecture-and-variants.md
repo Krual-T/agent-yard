@@ -1,12 +1,17 @@
 ---
 type: Note
 title: DATGS 前端架构、版本组织与 DARPA 复用边界
-description: 2026-10-27 明确迁入 DARPA 的通用 Agent 会话能力，AI4SS 独立组织产品 UI；记录共享边界、命名建议与 v2 接口适配
+description: 11月2日再次明确AI4SS负责展示、底层共享尚未命名的核心；源码分析确认两套客户端并存，组件公开边界待整理
 tags: [work, datgs, darpa, frontend, architecture]
 status: stable
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19c40-083d-78b3-a1d2-2e9eaf1f76fe
+    author: human:tang-shaokun
+    title: 2026-11-02要求分析AI4SS结构与重复实现，明确采用组件设计模式、AI4SS负责展示、底层共用尚未命名的核心
+  - resource: ../../research/datgs/2026-11-02-ai4ss-client-architecture.md
+    title: 对照DATGS两套客户端和DARPA组件入口的只读源码分析及结构建议
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     author: human:tang-shaokun
     title: 2026-11-01 评审并授权修订后端PR933；md-bundle上传本地图片到OSS后下载Markdown，保留两个预览接口，表格和题注与DARPA对齐
@@ -61,13 +66,15 @@ sources:
 
 # DATGS 前端架构、版本组织与 DARPA 复用边界
 
-2026-10-27，汤少坤明确以 DARPA 原代码迁入建设 DATGS 共用的 Agent 会话能力，AI4SS 按自身产品需求组织整体 UI；当前正在讨论职责边界、独立命名与具体迁入方式。本页保留 10 月 26 日的架构比较和已实施客户配置整理，并在下面记录最新方向。
+2026-11-02，汤少坤再次明确前端采用组件设计模式，AI4SS负责展示，底层共用一套核心，核心名称尚未确定。此前10月27日已确认DATGS内统一底层、DARPA独立维护，并要求复制DARPA的现有会话实现。
+
+当前已有迁入的`src/agent-conversation/`，AI4SS的消息、历史、事件和文件能力正在复用它；普通DATGS仍使用原会话客户端。共享组件的公开入口、研究业务与展示的边界以及两套客户端的归并建议见[11月2日源码分析](../../research/datgs/2026-11-02-ai4ss-client-architecture.md)。报告中的结构调整为Jarvis建议，尚未实施；目录已有名称不代表用户已确认核心最终名称。
 
 现有客户的首批内部整理范围：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。同日另提出下方 AI4SS 专项方向，允许讨论前后端共同演进；该专项的实施范围与架构仍在梳理。
 
 ## 统一底层、业务与界面边界（2026-10-27）
 
-**本人已确认：DATGS 内各应用统一底层，DARPA 保持独立；复制 DARPA 的现有 Agent 会话实现，明确不要重写。AI4SS 的整体 UI 有较大差异，DARPA 提供其中具体与 AI 对话过程的通用基础设施。** 共享能力需要使用独立于 AI4SS 的名称。AI4SS 作为首个接入应用，拥有自己的产品界面、业务流程和配色；下列命名与接入方式为 Jarvis 的建议，尚未执行代码迁入。
+**本人已确认：DATGS 内各应用统一底层，DARPA 保持独立；复制 DARPA 的现有 Agent 会话实现，明确不要重写。AI4SS 的整体 UI 有较大差异，DARPA 提供其中具体与 AI 对话过程的通用基础设施。** 共享能力需要使用独立于 AI4SS 的名称。以下记录10月27日的命名和迁入方案；现有实现与11月2日的展示边界要求见本页开头。
 
 Jarvis 建议能力域名称为 **Agent Conversation（Agent 会话）**，共享模块标识为 `agent-conversation`，名称尚待本人采纳。其内部包含会话运行逻辑及可组合的会话 UI，AI4SS、写作、审验等应用依赖并组合这些能力。公共模块消费会话身份、消息、运行状态、工具与资源等通用信息；AI4SS 的空间、项目、任务选择及研究页面由应用层组织，经现有业务服务提供已授权的会话上下文。后端沿用 `sessions` 和 `agent-sessions` 等现有领域名称，v2 表达接口版本。
 
