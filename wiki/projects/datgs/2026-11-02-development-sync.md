@@ -24,11 +24,15 @@ sources:
     title: 与陈泽会议确认的产品顺序，以及资料与知识沉淀的未决边界
   - resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019
     title: 只读核对10月26日至11月1日开发群消息，作为团队工作背景
+  - resource: https://lawftech.feishu.cn/wiki/HbP1wmq5aiFLnbkHrsRcVcYDnEb
+    title: 本人指定的会前文档；简版开发进展与后续安排已追加并回读确认，revision79
 ---
 
 # AI4SS 开发同步（2026年11月2日）
 
 用于11月2日14:00与同事同步。上周按北京时间10月26日—11月1日统计；今天的环境调整另列。开发事实来自已有专项记录及其关联PR、部署和实际验收证据，本次补读开发群作背景核对。后续安排为会前建议，尚未形成团队承诺。
+
+11月2日本人指定[飞书会前文档](https://lawftech.feishu.cn/wiki/HbP1wmq5aiFLnbkHrsRcVcYDnEb)，并要求不用PR、不赘述待验收项。已在该页原有决策讨论之后追加简版，包含上周开发进展、会前环境更新及后续工作安排；写入revision79后回读确认。本页保留准备阶段的详细依据。
 
 ## 可以直接这样开场
 
