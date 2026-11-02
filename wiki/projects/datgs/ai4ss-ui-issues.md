@@ -7,6 +7,9 @@ status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19aa9-8627-7e51-af53-c31ec5bb86b7
+    author: human:tang-shaokun
+    title: 2026-11-02指出文件预览右上工具栏不好看，要求探索其他图标与UI样式
   - resource: conversation://codex/01a19544-a79f-73a1-b65d-f0cdaabd23bf
     author: human:tang-shaokun
     title: 2026-11-01要求AI4SS编辑气泡无框展开、重新执行沿用问答按钮配色及回车发送，随后授权合入并重新部署5000
@@ -578,6 +581,14 @@ Jarvis根据截图判断：空间名“蓝藻分割”和项目名“未命名�
 8个文件共89项定向回归、AI4SS专项类型检查通过。浏览器使用真实MessageList、ChatComposer及ResearchLauncher组件的隔离夹具，验证编辑区无边框及拖拽角、自动增高、按钮配色，以及三处Enter提交与Shift+Enter换行；夹具使用合成数据，不发起真实模型任务。[编辑态效果图](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-desktop.png)。正式AI4SS构建200.78秒通过，已于11月1日更新5000；运行版本、静态资源和代理检查统一见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 部署后在已登录的5000真实对话中进入编辑并取消，确认展开后的气泡宽704px，内外边框均为0，拖拽关闭，重新执行为品牌红底白字；未提交修改或触发模型。[5000实际效果](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-5000.png)。
+
+## 24. 文件预览工具栏图标与样式（2026-11-02）
+
+本人用红框标出文件预览右上角的下载、下拉、关闭及收起操作，反馈“不太好看”，要求探索其他图标和UI样式。
+
+Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa9-8627-7e51-af53-c31ec5bb86b7/ai4ss-toolbar-directions.html)：轻量文字式、紧凑胶囊式、纯图标分组式、文件页签式。延续白色界面、浅灰阅读区与少量品牌红；下载入口合并下拉提示，收起与关闭分开表达。候选图标包括`Download`、`ArrowDownToLine`、`FileDown`、`PanelLeftClose`、`ChevronsLeft`和`X`。
+
+Jarvis当前推荐轻量文字式，保留“下载”文字、用细分隔线区分文件下载与视图操作，并将关闭放在最右；文件页签式则把关闭放到文件标题旁。上述均为待本人选择的设计建议，本轮只制作交互对照稿。
 
 ## 截图依据
 
