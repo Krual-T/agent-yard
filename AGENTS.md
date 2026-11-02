@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 准备复用 DARPA 知识库代码，讨论知识库分类、语义 Wiki 与领域本体；产品模型尚待确认
+- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — v2 已明确服务研究空间，空间内多个项目共享资料；计划复用 DARPA，内容类型与 Wiki 本体按实际材料逐步设计
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；11月2日准备Luna颜色辅助三类标注，不可辨认反光归背景；轻重标准待确认
 - [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1327与1328已合入9b9caa41并部署5000；页签遮挡修复PR1329及文件工具栏与下载菜单PR1330待合入部署，相关回归与浏览器验证通过
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1327与1328已合入develop@9b9caa41并部署5000，组合141项回归、类型检查、构建与资源验证通过；5006保持eb309254
