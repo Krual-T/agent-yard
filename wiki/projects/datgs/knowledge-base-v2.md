@@ -25,6 +25,14 @@ sources:
     resource: conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58
     author: agent:jarvis
     title: 库用途模板、Wiki 对象和带条件的研究结论建议，待本人讨论
+  - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
+    title: WeKnora 创建入口源码，2026-11-02 读取 main
+  - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
+    title: WeKnora 知识库类型与能力判定源码，2026-11-02 读取 main
+  - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/indexing_strategy.go
+    title: WeKnora 索引能力配置源码，2026-11-02 读取 main
+  - resource: https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md
+    title: WeKnora Wiki 官方文档，2026-11-02 读取 main
 ---
 
 # DATGS 知识库 v2
@@ -43,6 +51,19 @@ sources:
 - DARPA 后端：`fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，当前检出 `main@2c2317f8`。`app/modules/knowledge/management/schemas.py` 的 `KnowledgeBaseCreate` 与 `KnowledgeBaseView` 接受 `document / darpa / faq`，配置包含 `wiki_enabled`。
 - DARPA `wiki/wiki_models.py` 已有归属于知识库的 Wiki 目录和页面；页面包含类型、别名、原始文档与分段引用、入链与出链、metadata。`wiki/wiki_schemas.py` 已有页面创建与更新、版本检查和修订查看的数据结构。
 - 这些代码可作为材料管理和 Wiki 编辑的复用候选；DATGS 迁入时的接口、鉴权、队列、存储与领域模型适配仍需专项检查。现有通用 metadata 与链接字段本身没有确定 v2 的领域语义。
+
+## WeKnora 设计参考（2026-11-02）
+
+本轮查询官方仓库，主干提交为 `d9c1cf65f0d8ad56e11a1c6340b635e4fede107c`。以下是源码与文档核对结果，未运行该版本。
+
+- **实际建库入口：** [前端编辑器](https://github.com/Tencent/WeKnora/blob/d9c1cf65f0d8ad56e11a1c6340b635e4fede107c/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue#L28)提供 `document` 与 `faq` 两个类型选项。[后端类型](https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go)和 API 文档仍列有 `document / faq / wiki`；Wiki 的实际启用条件是 `indexing_strategy.wiki_enabled`。
+- **文档库：** 管理文件、网页与手写 Markdown，解析为知识条目和分块；库统一保存模型、分块、存储与索引配置。
+- **FAQ 库：** 维护标准问、相似问、反例问与答案，可批量导入，并配置问题匹配和回答策略。每个 FAQ 条目复用一条 `chunk_type=faq` 的 Chunk，归属库内聚合的 FAQ Knowledge。[官方 FAQ 说明](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/17-faq.md)
+- **能力组合：** [IndexingStrategy](https://github.com/Tencent/WeKnora/blob/main/internal/types/indexing_strategy.go)分别控制向量、关键词、Wiki 生成和知识图谱抽取。普通默认值开启向量与关键词，关闭 Wiki 与图谱；文档库可同时开启多种能力。
+- **Wiki 内容：** 页面类型包括源文档摘要 `summary`、实体 `entity`、概念 `concept`、索引 `index`、综合分析 `synthesis` 和对比 `comparison`。后两类由 Agent 按任务创建。页面保留别名、原文和分块引用、入出链与版本，支持人工编辑和回滚。[Wiki 说明](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md)
+- **两种关系图：** Wiki 图展示页面链接；独立知识图谱管线从原文抽取实体和关系，使用 Neo4j。两者分别配置。[图谱说明](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/09-knowledge-graph.md)
+
+对 DATGS 的启示：区分内容类型、Wiki 页面类型、领域对象类型和可组合能力；本页的研究、案例等用途模板仍是 DATGS 的候选产品设计，不能当作 WeKnora 已有的库类型。
 
 ## 本轮建议，待讨论
 
@@ -106,6 +127,18 @@ Wiki 编辑器据对象类型展示属性和可用关系；普通综述页可引
 原始资料、Wiki 陈述和关系查询使用一致的权限范围。资料发生实质更新时，定位依赖它的页面和关系，提示重新核查。回答同时利用语义关联与原文引用；推导出的结论标明推导依据。
 
 术语和概念组织可参考 W3C SKOS 的首选名称、别名、上下位和相关概念；具体业务中的“使用”“支持”“反驳”等关系按领域定义。本轮尚未确定存储方案、推理语言或新增数据库。
+
+## WeKnora 设计参考（2026-11-02）
+
+本轮按本人提问核对 Tencent/WeKnora 官方 `main` 的源码与文档；以下是读取时的状态，未核对某个部署实例。
+
+- **创建入口提供两类：** `KnowledgeBaseEditorModal.vue` 的类型单选项为 `document` 与 `faq`。文档库管理文件、网页和手写内容；FAQ 库管理标准问、相似问、反例问及答案，支持专门的命中与回答策略。
+- **后端定义三类：** `knowledgebase.go` 同时定义 `document / faq / wiki`。Wiki 实际启用由 `IndexingStrategy.WikiEnabled` 判定，因此界面可以给文档库开启 Wiki。[创建入口源码](https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue)、[后端类型与能力判定](https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go)
+- **索引能力独立组合：** 向量、关键词、Wiki 和知识图谱分别配置；默认向量与关键词开启，Wiki 与图谱关闭。知识库同时管理资料、分块和模型等处理配置；同一资料可进入多条已启用的处理路径。[索引策略源码](https://github.com/Tencent/WeKnora/blob/main/internal/types/indexing_strategy.go)
+- **Wiki 页面有六类：** `summary / entity / concept / index / synthesis / comparison`，分别表达源文档摘要、实体、概念、索引、综合分析和对比。页面保存来源、分块引用、别名和入出链，支持编辑、修订与回滚；页面链接图用于浏览关联。[Wiki 文档](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md)
+- **实体关系图谱单独配置：** 图谱抽取使用关系类型、示例及领域指令，并通过 Neo4j 支持关联检索。它与 Wiki 页面链接图分别维护。[知识图谱文档](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/09-knowledge-graph.md)
+
+对 DATGS 的参考判断：可以复用其“内容管理类型与处理能力分别配置”的设计；空间归属与跨项目共享继续以本人已确认模型为准。WeKnora 的上述能力是参考事实，尚未决定迁入它的代码或照搬类型。
 
 ## 待明确的关键范围
 

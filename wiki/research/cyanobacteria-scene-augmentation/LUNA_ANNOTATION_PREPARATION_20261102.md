@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 用固定颜色候选区域降低 Luna 的标注操作量；不可辨认反光归背景已由本人确定，轻重外观标准及示例待本人确认
+description: V1全部1200张原图使用双Luna生产者消费者预标注；完整场景识别干扰，串行审核通过或存疑，轻重标准仍为草案
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
@@ -23,11 +23,70 @@ sources:
   - id: luna-draft-pilot
     resource: file:///home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/luna-annotation/pilot-luna/
     author: process:codex-gpt-6-luna
+  - id: v1-inventory
+    resource: file:///home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-annotation-source.json
+    author: process:codex-gpt-6-luna
+  - id: dual-agent-method
+    resource: https://docs.cvat.ai/docs/qa-analytics/manual-qa/
+    author: CVAT
 ---
 
 # 蓝藻三类标注：Luna 前置准备与操作指令
 
 2026-11-02，汤少坤希望使用 **GPT-6 Luna（`gpt-6-luna`）**，沿颜色分区的方法辅助标注，前置准备应让它通过简单操作完成识别。本人明确：**反光区域如果无法识别，可以归背景类。** 这条规则已确定；下述轻重外观标准和示例由 Jarvis 提议，等待本人确认。
+
+## V1 全量双 Luna 流程
+
+同日，本人进一步要求双子智能体串行审核，结果为“通过／存疑”，采用生产者—消费者流程处理全量，并明确数据范围为 **V1**。本次批次保留原始分辨率、完整场景与既有划分；此前 8 张 V2 水面裁图保留为方法开发历史。
+
+入口：[cyanobacteria_pipeline.py](../../../scripts/cyanobacteria_pipeline.py)。完整标注与审核口径统一保存到 [cyanobacteria_annotation_rules.md](../../../scripts/cyanobacteria_annotation_rules.md)，复制为批次 `RULES.md`，当前版本为 `cyanobacteria-visual-draft-20261102-r2`。r2 使用逐编号固定字段表，轻重语义标准沿用；初跑规则保留为批次 `RULES.20261102-r1.md`，实际请求各自记录使用版本。
+
+V1 只读实查为 **1200 张、6,217,809,920 字节**，原目录 `/data1/tsk/cyanobacteria_mae/蓝藻-分割/v1/dataset/images`。固定 `splits/v1-date-group-s42` 的 train／val／test 为 821／186／193，原清单无重复、漏分及日期泄漏。远端图像与旧标签保持原样；本次工作副本与生成结果放在会话产物目录，均不进入 Git。
+
+```text
+V1 完整原图 → 编号任务包 → Luna 标注员 → 待审核队列 → Luna 审核员
+                                                        ├─ pass → 原尺寸 0/1/2 掩膜
+                                                        └─ suspect → 原稿、编号、依据与建议
+```
+
+两个角色均固定为 `gpt-6-luna`，每张图使用独立的 Codex CLI 上下文，实际附上图片内容并要求结构化 JSON。标注员给每个编号的固定字段选择背景／轻度／重度／不可辨反光／存疑，所有字段均为输出 schema 的必填项；程序据此生成标准类别与反光列表。同图先标后审，跨图可重叠执行；在途上限为两张。SQLite 保存领取、原稿、审核结论和错误，后台 supervisor 持续消费直至任务耗尽。模型调用失败会留下错误并停止领取，便于修复后续跑；语义存疑会正常分流并继续下一张。
+
+审核员拥有原始图片与独立角色指令，先自行判断，再比较原稿。相同模型的两次判断可能共享偏差，结果保留为预标注。通过后的来源说明仍明确 `human_review=pending`、`rules_status=draft`。
+
+### 每名 Luna 实际收到的内容
+
+| 输入 | 标注员 | 审核员 |
+| --- | --- | --- |
+| 完整 RGB 场景预览 `scene.jpg`，最长边不超过 1600，保留岸上与所有干扰 | 附图 | 附图 |
+| 带区域编号总览 `overview.jpg`，最长边不超过 1920 | 附图 | 附图 |
+| `task.json` 列出的全部 `regions-XX.jpg`，每页 12 个区域、原色和高亮并排 | 附图 | 附图 |
+| 同批冻结的参考样例提案 | 附图 | 附图 |
+| 标注叠加图：背景灰、轻度黄、重度红、存疑紫 | — | 附图 |
+| 完整 `RULES.md`、区域清单、原图名、范围和模板 | 提示词正文 | 提示词正文 |
+| 标注员的结构化 JSON 原稿 | — | 提示词正文 |
+
+工作包的 `image.png` 与 `region-ids.png` 保留输入原像素尺寸，模型接收上表所列的可读预览与卡片，最终掩膜回填到这些既定像素区域。旧掩膜不作为新类别依据。首次 V1 实测有 38 个候选编号、4 页区域卡片，标注员实际附 7 张图，审核员附 8 张。精确图片路径、规则版本和模型配置保存为 `*-request.json`，输入元数据保存为 `producer-input.json`／`reviewer-input.json`。
+
+岸上植被、建筑、船只、设施、明确倒影等归背景。难分的浮草、藻体、水色或阴影进入存疑；编号同时跨岸线与水面、同时含藻体与背景或不同等级时，也进入存疑。不可辨反光依本人规则归背景，另存反光位置。完整细则以批次规则文件为准。
+
+### 启动、进度与续跑
+
+```bash
+uv run --script scripts/cyanobacteria_pipeline.py init \
+  --images /绝对路径/V1原图目录 --splits /绝对路径/原始划分目录 \
+  --centers /绝对路径/冻结颜色中心.json --reference /绝对路径/参考图.jpg \
+  --dataset V1 --out /绝对路径/新批次
+uv run --script scripts/cyanobacteria_pipeline.py run --run /绝对路径/新批次 --detach
+uv run --script scripts/cyanobacteria_pipeline.py status --run /绝对路径/新批次
+```
+
+`stop --run 批次` 在当前调用完成后停止领取；再次 `run` 继续原队列。模型调用失败的任务先用 `retry --run 批次 --job 编号` 恢复，再运行。审核已通过而导出中断时，重启自动补导出，失败原因保存在任务中。已完成的通过与存疑结论保持原样。
+
+`summary.json` 随每次审核更新；`status` 或批次结束时生成完整 `manifest.jsonl`、`accepted.jsonl` 和 `suspect.jsonl`。通过清单只包含已经导出掩膜的记录，保留原 train／val／test 归属；存疑清单保存原稿、具体编号与理由。`all_reviewed=true` 表示全部图已得到通过或存疑结论；完整 `status` 中的 `pending_exports=0` 表示通过项导出齐备。人工确认口径和抽查在正式训练发布前完成。
+
+本批次位于 `/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-dual-luna/`。执行快照保存在其 `tool/`，供长任务运行。已创建 1200 张队列并启动后台；运行情况以实时队列及汇总为准。
+
+首张 V1 原图已完成两次真实 Luna 调用：标注员将 31/38 个编号保留复核，审核员判 `suspect`。主要依据是均匀泛绿但缺少稳定可辨藻体，以及近岸设施、阴影和反光混合；该图没有导出可用掩膜。该结果验证了存疑分流。全量初跑中出现漏填编号与反光字段冲突，当前 r2 使用每个编号一个必填字段、五选一的格式；程序生成互斥类别及反光子集，旧请求和回复保持原样。针对性工程验证共 11 项，覆盖并发领取、在途上限、领取恢复、禁止自审、未解决项阻止通过、通过后原尺寸掩膜、导出中断恢复、导出错误持久化、来源清单与既有划分并存、固定编号表转换及漏填／未知选择拒绝。
 
 ## 标注目标与当前标准
 
@@ -52,11 +111,11 @@ sources:
 3. **局部编号。** 将颜色组与 SLIC 局部分区取交集，生成区域编号。一个编号可能含若干颜色相近的小片，须查看全部高亮位置。区域 0 表示水域外。
 4. **阅读材料。** 每张图提供完整 RGB、带编号总览、每页 12 个区域的放大卡片、区域清单，以及待填写 JSON。卡片左边保留原色，右边压暗区域外的内容。
 
-每张图默认约 12 个空间分区，和颜色分组相交后最多约三倍数量。混合区域进入 `review`；准备方对该图增加分区数量、复核新编号图后再交给 Luna。新增区域的语义仍需看 RGB 判断。
+单张准备命令默认约 12 个空间分区，全量 pipeline 默认约 24 个，和颜色分组相交后最多约三倍数量。混合区域进入 `review`；后续可对存疑图增加分区数量、复核新编号图后重新标注。新增区域的语义仍需看 RGB 判断。
 
 ## 给 Luna 的直接指令
 
-以下指令用于标注口径和示例确认后的执行。启动时附上当前任务包路径；各包 `task.json`、`overview.jpg`、`region_pages` 与模板均已准备好。
+全量批次使用上方链接的完整规则文件。下列是早期单张交接的简版示例，补齐干扰物细则时以完整规则文件为准。各包 `task.json`、`overview.jpg`、`region_pages` 与模板均已准备好。
 
 ```text
 你负责蓝藻 RGB 图像的三类预标注。每次只处理一个任务包。
