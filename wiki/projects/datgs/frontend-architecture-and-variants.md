@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS 前端架构、版本组织与 DARPA 复用边界
-description: 11月2日再次明确AI4SS负责展示、底层共享尚未命名的核心；源码分析确认两套客户端并存，组件公开边界待整理
+description: AI4SS负责展示、底层共享尚未命名的核心；按必要性保留v1到v2协议差异，只合并契约相同的通用能力
 tags: [work, datgs, darpa, frontend, architecture]
 status: stable
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a19c40-083d-78b3-a1d2-2e9eaf1f76fe
     author: human:tang-shaokun
-    title: 2026-11-02要求分析AI4SS结构与重复实现，明确采用组件设计模式、AI4SS负责展示、底层共用尚未命名的核心
+    title: 2026-11-02明确组件化与共享核心，并强调区分v1到v2事件升级的必要改动和多余实现
   - resource: ../../research/datgs/2026-11-02-ai4ss-client-architecture.md
     title: 对照DATGS两套客户端和DARPA组件入口的只读源码分析及结构建议
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
@@ -66,9 +66,9 @@ sources:
 
 # DATGS 前端架构、版本组织与 DARPA 复用边界
 
-2026-11-02，汤少坤再次明确前端采用组件设计模式，AI4SS负责展示，底层共用一套核心，核心名称尚未确定。此前10月27日已确认DATGS内统一底层、DARPA独立维护，并要求复制DARPA的现有会话实现。
+2026-11-02，汤少坤再次明确前端采用组件设计模式，AI4SS负责展示，底层共用一套核心，核心名称尚未确定。同日进一步强调：需要判断两套实现的必要性，保留v1事件升级到v2事件所需的变化，区分其与不必要的重复实现。此前10月27日已确认DATGS内统一底层、DARPA独立维护，并要求复制DARPA的现有会话实现。
 
-当前已有迁入的`src/agent-conversation/`，AI4SS的消息、历史、事件和文件能力正在复用它；普通DATGS仍使用原会话客户端。共享组件的公开入口、研究业务与展示的边界以及两套客户端的归并建议见[11月2日源码分析](../../research/datgs/2026-11-02-ai4ss-client-architecture.md)。报告中的结构调整为Jarvis建议，尚未实施；目录已有名称不代表用户已确认核心最终名称。
+当前已有迁入的`src/agent-conversation/`，AI4SS的消息、历史、事件和文件能力正在复用它；普通DATGS仍使用原会话客户端。两套运行路径承载了实际订阅、状态及命令语义差异；共享核心可以保留必要版本实现，通用能力按契约逐项复用。具体证据、组件边界和后续归并条件见[11月2日源码分析](../../research/datgs/2026-11-02-ai4ss-client-architecture.md)。报告中的结构调整为Jarvis建议，尚未实施；目录已有名称不代表用户已确认核心最终名称。
 
 现有客户的首批内部整理范围：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。同日另提出下方 AI4SS 专项方向，允许讨论前后端共同演进；该专项的实施范围与架构仍在梳理。
 

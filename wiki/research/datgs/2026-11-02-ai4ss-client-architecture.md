@@ -1,7 +1,7 @@
 ---
 type: Research Report
 title: AI4SS 前端结构、重复实现与组件边界分析
-description: 只读核查两套会话客户端、共享组件入口及研究业务归属，建议基于现有迁入代码统一核心并让AI4SS组合展示
+description: 区分协议升级所需实现、业务展示差异与通用能力重复；共享核心保留必要版本语义，AI4SS组合展示
 tags: [datgs, ai4ss, frontend, architecture, components]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a19c40-083d-78b3-a1d2-2e9eaf1f76fe
     author: human:tang-shaokun
-    title: 要求分析AI4SS与现有客户端的设计差异和重复实现，明确采用组件设计模式、AI4SS负责展示、底层共享一套尚未命名的核心
+    title: 要求分析AI4SS与现有客户端的设计差异和重复实现，采用组件设计模式；进一步明确按必要性区分v1到v2协议升级与多余改动
   - resource: git://datgs-frontend/9b9caa41e20ea133c1d43d2d5eed540e8384160c
     title: Fayu开发机共享检出的已提交源码，本轮分析基线
   - resource: git://darpa_fullstack/f7f211ef8a2db8fb0342e98b4724b9a7d1286e23
@@ -20,13 +20,15 @@ sources:
     title: React官方关于Hook逻辑复用与独立状态实例的说明
   - resource: https://martinfowler.com/eaaDev/SeparatedPresentation.html
     title: 展示逻辑与领域逻辑分离及依赖方向
+  - resource: https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream
+    title: WHATWG定义SSE分帧规则，业务事件载荷在其上解释
 ---
 
 # AI4SS 前端结构、重复实现与组件边界分析
 
-当前代码已经具备可复用的会话与文件能力，但普通DATGS和AI4SS分别使用两套会话客户端。AI4SS依赖的共享入口又包含研究文案和固定页面组合，组件公开边界尚不完整。建议以已经迁入的代码为基础统一会话能力，将研究业务与界面组合分开维护，让AI4SS展示目录负责布局、主题和交互呈现。
+当前普通DATGS和AI4SS分别使用两套会话客户端，其中混合了必要的协议升级、业务差异和可合并的通用实现。应先按契约和状态语义判断每部分的必要性；共享核心承载必要的版本实现和公共能力，AI4SS组合展示。已有组件入口中的研究文案、客户判断和固定页面组合需要回到应用边界。
 
-2026年11月2日，用户明确要求采用组件设计模式，AI4SS负责展示，底层共用一套核心；核心名称尚未确定。本报告中的模块组织和调整方案是Jarvis的建议，尚未实施。
+2026年11月2日，用户明确要求采用组件设计模式，AI4SS负责展示，底层共用一套核心；核心名称尚未确定。随后强调区分两套实现的必要性，例如v1事件升级到v2事件需要的改动应予保留。下文据此修正初版将两套控制器整体归为重复维护、直接要求归并的判断。模块组织和调整方案是Jarvis的建议，尚未实施。
 
 ## 核查范围
 
@@ -67,19 +69,34 @@ AI4SS入口为`src/pages/ai4ss/index.tsx:4`，挂载`AI4SSApp`和Toaster。`AI4S
 
 项目文件通过`ProjectWorkspace.tsx:14`组合核心的目录、路径查找、下载和`WorkspaceFileReader`。控制器维护按项目保存的已打开文件和目录状态。AI4SS与DARPA的工作区生命周期确有差异：DARPA的`use-chat-workspace.ts:17`在切换线程时重置面板，AI4SS要求同一项目切换对话时保留文件。因此AI4SS保留独立的项目工作区视图和项目选择状态有明确用途。
 
-## 重复实现与已有复用
+## 先判断协议升级与实现差异的必要性
+
+判断单位是具体职责、输入输出和状态变化。两份代码承担不同契约时，保留其差异；承担相同契约且行为一致时，复用同一实现。迁移期间两条运行路径并存具有兼容价值，不能仅凭文件数量认定其中一条多余。
+
+| 已核实的变化 | 必要性与边界 |
+| --- | --- |
+| 旧`agentSessionService.ts:455`订阅指定`thread/turn/revision`，旧运行Hook`:369,438`按该地址保存游标并过滤事件；迁入`api.ts:535,565`订阅线程并接收`session_snapshot` | 订阅范围、恢复起点和快照处理有真实契约差异，保留对应运行逻辑。不能只替换URL或共用旧的按轮次过滤规则 |
+| 旧`types/agentSession.ts:479,521`声明三类事件；迁入`lib/agent/types.ts:250,255,265`增加`context_usage`、`turn_state`、`inputs_changed`，Hook`:314`至`:341`处理轮次、输入和线程状态 | 新事件及其状态归并属于迁入协议能力所需实现。旧状态模型未覆盖这些职责，不能以复用为由删除新处理 |
+| 迁入Hook`:178`读取`presentation_version`，`:583`对v2发送排队消息，`:783`按版本取消或暂停，`:824`按状态继续或重试 | 这些版本分支承载实际发送和运行语义，应保留。迁入Hook本身也支持v1，故“旧目录=v1、新目录=v2”不能作为全目录裁决依据 |
+| 原始SSE的`id/event/data`、换行和空行分帧 | 两个parser都处理这项传输职责，与业务载荷的版本相分离，可复用同一实现；保留版本事件解码、快照处理及游标归属的差异 |
+
+SSE分帧由[WHATWG规范](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream)定义。源码显示两条路径均消费该格式，因此分帧是可共享部分；线程快照、事件载荷及恢复策略继续遵循各自契约。这是根据规范与源码作出的职责划分。
+
+当前结论是保留有依据的协议变化，先整理与协议无关的重复实现和组件边界。是否进一步归并两个运行Hook，需要先证明旧客户的正常及恢复行为均可由同一实现承接；本报告不将其设为本次整理的前置条件，也不另造协议注册框架。
+
+## 可共享部分、必要差异与已有复用
 
 | 对象 | 源码依据 | 判断与处理建议 |
 | --- | --- | --- |
-| 两套会话运行控制器 | `components/agent-chat/Chat/hooks/useAgentSessionRuntime.ts:142`与`agent-conversation/hooks/use-agent-chat.ts:75`；旧`ChatContainer.tsx:214`和新`conversation-panel.tsx:42`分别调用 | 两边独立处理历史、订阅、发送和恢复，构成长期重复维护。以迁入模块承接统一能力，旧页面保留自己的展示投影和客户规则 |
+| 两套会话运行控制器 | `components/agent-chat/Chat/hooks/useAgentSessionRuntime.ts:142`与`agent-conversation/hooks/use-agent-chat.ts:75`；旧`ChatContainer.tsx:214`和新`conversation-panel.tsx:42`分别调用 | 两者包含上节列出的必要协议差异。保留现有运行路径，逐项抽取契约一致的能力；暂不要求旧页面切换至迁入Hook |
 | 两套HTTP请求及错误类型 | `services/apiRequest.ts:20,73,90`与`agent-conversation/lib/agent/api.ts:30,51,71` | 相同的基础职责有两份实现。沿现有`apiRequest`合并基础请求与错误读取，保留新增的身份检查、Retry-After、校验错误、FormData和下载要求；按业务协议保留各自的响应解包 |
-| 两套SSE帧解析器 | `components/agent-chat/Chat/runtime/agentSessionSse.ts:28`与`agent-conversation/lib/agent/protocol.ts:44` | 字段与帧解析重复，行为已经有差异：旧`finish`会处理末尾未以空行结束的内容，新`finish`清理未完成帧。合并需要覆盖已有消费者和结束语义；事件版本解码继续按协议处理 |
+| 两套SSE帧解析器 | `components/agent-chat/Chat/runtime/agentSessionSse.ts:28`与`agent-conversation/lib/agent/protocol.ts:44` | 原始字段与分帧职责重复，适合复用；旧`finish`处理末尾未空行结束的内容，新`finish`清理未完成帧。按标准与真实服务端契约确定结束行为并回归两个消费者；业务事件解码与归并保持必要差异 |
 | 文件读取、下载与路径解析 | `components/ai4ss/project-workspace/ProjectWorkspace.tsx:2`至`:30`直接使用共享实现 | 已经复用。项目文件页签和连体侧栏属于实际界面需求，保留其展示逻辑 |
 | 身份与请求头 | `components/ai4ss/useAuthSession.ts:2`包装`agent-conversation/lib/auth.ts`；后者`:1,82`使用`buildAgentSessionRequestHeaders` | 已经共用身份；token与platform请求头也复用DATGS既有入口。身份观察模块属于宿主公共能力，建议整理其公开归属，继续保留当前身份隔离机制 |
 | 项目文件类型 | `project-workspace/state.ts:3`与`agent-conversation/lib/agent/types.ts:311`重复声明相同文件字段 | 可以用共享类型限定`type: 'file'`，减少字段维护。项目页签状态继续归项目工作区 |
 | 研究空间和任务管理 | `components/ai4ss/research.ts:103`与`useResearchSpace.ts:20,319` | 这部分承载真实研究业务，包括版本检查、创建结果未知和资源范围。应独立于视图目录维护，继续复用现有实现 |
 
-两套基础组件和阅读器也存在于旧DATGS与迁入模块中。当前有Arco/Less和Radix/Tailwind两种界面体系，阅读器的资源来源也有差别；本轮不据此要求全面替换旧组件。统一会话、身份和资源接口后，分别按实际格式支持和调用者合并实现。
+两套基础组件和阅读器也存在于旧DATGS与迁入模块中。当前有Arco/Less和Radix/Tailwind两种界面体系，阅读器的资源来源也有差别；按实际消费者保留必要差异，只对相同契约的组件和资源操作合并实现。
 
 ## 组件边界具体缺在哪里
 
@@ -100,18 +117,22 @@ DARPA的`frontend/components/agent-chat/agent-chat-page.tsx:27`已提供Sidebar�
 ```mermaid
 flowchart TB
   AI[AI4SS展示：布局、主题、动画] -->|组合| UI[共享消息、输入、工具和阅读组件]
-  Legacy[既有DATGS组件与展示投影] -->|读取公共状态、调用动作| C[共享会话控制器]
+  Legacy[既有DATGS组件与展示投影] -->|读取状态、调用动作| Old[旧应用运行组合：含现有轮次协议路径]
   AI -->|发起研究与管理资源| R[研究业务模块]
-  UI -->|读取状态、调用动作| C
-  R -->|创建任务后发送首条消息| CAPI[共享会话API]
-  C -->|执行请求与恢复| CAPI
-  CAPI -->|使用| H[宿主身份与HTTP服务]
-  R -->|使用| H
+  UI -->|读取状态、调用动作| New[迁入运行路径与版本分支]
+  subgraph Core[共享核心：保留必要协议差异]
+    New
+    H[宿主身份、HTTP与原始SSE分帧]
+    New -->|按新契约请求与订阅| H
+  end
+  Old -->|按原契约请求与订阅| H
+  R -->|创建任务后发送首条消息| API[既有共享会话API]
+  API -->|使用| H
 ```
 
-图表示目标依赖方向；既有DATGS接入是建议，当前仍运行原控制器并保留自己的组件。两个展示界面使用相同运行实现，各自当前会话拥有独立运行实例。
+图表示职责方向与复用目标；原始SSE与HTTP归并尚未实施。共享核心承载迁入的运行实现及按职责归并的公共能力。旧应用运行组合继续位于应用边界，保留现有轮次订阅、游标和恢复行为；客户配置、URL、展示投影及业务通知继续由旧应用维护。核心内部保留必要的版本语义。
 
-组件设计采用已有Hook控制状态、视图组件接收状态与动作、应用组合视图的方式。共享运行逻辑保持单一实现，每个当前会话容器只创建一次控制器。消息、输入、子任务、文件刷新使用同一份状态和动作。React官方说明每次调用自定义Hook都会创建独立状态与Effect，因此多个子组件各自调用`useAgentChat`会分别创建运行状态和订阅。[React说明](https://react.dev/learn/reusing-logic-with-custom-hooks)
+组件设计采用已有Hook控制状态、视图组件接收状态与动作、应用组合视图的方式。每个当前会话容器只创建一次所选运行路径的控制器，消息、输入、子任务、文件刷新使用同一份状态和动作。React官方说明每次调用自定义Hook都会创建独立状态与Effect，因此多个子组件各自调用`useAgentChat`会分别创建运行状态和订阅。[React说明](https://react.dev/learn/reusing-logic-with-custom-hooks)
 
 当前主要消费者能在同一个应用容器中直接组合，公开现有Hook、类型和组件即可完成状态传递。深层组件确需跨层共享时再使用Context；本次建议不新增状态容器、注册框架或独立包。展示对领域保持单向依赖，与[Separated Presentation](https://martinfowler.com/eaaDev/SeparatedPresentation.html)的原则一致。
 
@@ -120,17 +141,17 @@ flowchart TB
 | 现有对象 | 调整后的归属与用法 |
 | --- | --- |
 | `src/agent-conversation/` | 继续作为已存在的共享会话模块；核心最终命名由用户决定，本报告不发起目录或包重命名 |
-| `useAgentChat`、`useChatInput`、协议与历史纯函数 | 保留主体实现，公开受控会话用法与必要类型；接收应用组装的配置和上传上下文，提供明确的暂停与取消操作；主Hook和历史Hook通过应用错误回调报告原通知，应用负责URL和通知组件 |
+| `useAgentChat`、`useChatInput`、协议与历史纯函数 | 保留主体实现及必要版本分支，公开受控会话用法与必要类型；主Hook和历史Hook通过应用错误回调报告原通知，应用负责URL和通知组件。后续实际接入旧消费者时，再承接其完整配置、上传上下文及取消语义 |
 | `MessageList`、`ConversationInput`、工具与子任务组件 | 公开现有组件和实际需要的展示扩展接口，应用直接组合；组合面板实际使用的`ConversationViewport`、`ToolDisplayProvider`、`SubagentWorkspace`、目录选择器与相关类型一并提供公开入口 |
 | `ConversationPanel` | 其中的研究文案、应用布局与任务面板组合进入AI4SS展示目录；使用上层创建的共享控制器，保持一次实例 |
 | `research.ts`、`useResearchSpace.ts`、`space-knowledge.ts` | 从视图目录归入研究业务位置，例如`src/applications/ai4ss/`；保留接口、版本控制、创建和缓存行为 |
 | `AI4SSApp` | 保留布局、动画和视图选择；当前会话的状态与动作从公开Hook取得，项目及任务操作来自研究模块 |
 | `ProjectWorkspaceController`与`state.ts` | 保留按项目管理文件页签的用途；继续调用共享资源函数，复用共享文件类型；界面选择和目录展开状态保留在工作区 |
-| 旧DATGS运行Hook与服务 | 将重复的通用能力接至同一共享实现；现有配置、上传会话、路由helper和展示投影继续复用；`agentSessionService`中的审验、报告下载等业务接口及其消费者继续保留 |
+| 旧DATGS运行Hook与服务 | 保留旧应用运行Hook及其轮次订阅、配置、上传会话、路由helper和展示投影；只将契约一致的基础能力接至共享实现；`agentSessionService`中的审验、报告下载等业务接口及其消费者继续保留 |
 
-### 旧DATGS接入必须承接的行为
+### 后续归并旧运行路径的兼容条件
 
-现有迁入Hook具备公共运行的主体能力，旧客户端接入还需要以下具体参数与动作。它们均由当前正常用法触发，实施时应直接纳入公共操作和应用组合。
+如果后续决定归并旧运行路径，必须同时承接前述订阅、快照、游标与状态语义，以及以下配置和动作。它们均由当前正常用法触发；仅扩充参数和改换展示投影不足以证明旧控制器可以替换。以下是该归并的条件，不要求本轮组件整理同时实施。
 
 | 已有差异及依据 | 归属与处理 |
 | --- | --- |
@@ -141,13 +162,13 @@ flowchart TB
 
 Research首条发送当前由`useResearchSpace`调用同一`sendAgentMessage`，已经复用网络能力。保留这个业务流程：它在会话面板挂载之前取得项目和任务，保存消息ID并处理创建结果未知；不为统一入口额外创建临时会话控制器。
 
-统一实现后，旧界面仍需要从公共Cell/Turn状态生成原消息与工具展示。转换使用已有`publicCells`、展示投影及`presentationAdapter`中适用的函数；转换只消费公共状态，避免另起一条事件订阅。投影及旧界面不再成为共享服务的导入来源。
+后续若使用公共运行状态承接旧界面，转换应复用已有`publicCells`、展示投影及`presentationAdapter`中适用的函数；转换只消费状态，避免另起一条事件订阅。组件整理期间继续保留原投影和订阅路径。
 
 ### 重要行为和验收条件
 
 本次整理的完成条件包括：
 
-1. AI4SS、既有聊天展示依赖同一个会话客户端实现；单个会话容器只创建一个主控制器。必要的子智能体历史订阅仍由既有子任务模块负责。
+1. 共享核心按职责公开能力，必要版本实现继续有效；本次归并的公共能力由实际消费者共同复用。单个会话容器只创建一个主控制器，必要的子智能体历史订阅仍由既有子任务模块负责。两个运行Hook整体归并另按上述兼容条件裁决。
 2. 当前会话保留流式、断线游标恢复、历史分页、暂停继续、队列、定点重发、附件及身份切换行为；展示组件不直接解析SSE或自行重试命令。
 3. 研究创建继续显式选择v2；历史会话按保存的版本运行。旧DATGS停止入口保持revision`/cancel`；迁入历史v1保持`/pause`与原继续语义；AI4SS v2保持线程取消、继续和重试。消息ID及revision语义保持可回归验证。
 4. 首条发送结果未知时继续复用原任务与消息ID；项目或任务创建结果未知时保留输入并查询列表。界面切换和迟到失败继续遵守原会话归属。
@@ -155,8 +176,8 @@ Research首条发送当前由`useResearchSpace`调用同一`sendAgentMessage`，
 6. 旧客户的首次创建和历史恢复继续使用原URL；知识库、量化、数据集、外部Agent及模型配置按原载荷发送；会话创建前附件及重发保留原上传会话。输入和空白页替换、权限和额度、澄清及文件预览下载保持当前行为。共享依赖继续适配React18与Next13，框架升级独立处理。
 7. 主Hook与历史分页的原通知出口经应用错误回调显示；加载、订阅、上传、分页及运行命令失败都有对应反馈，身份和会话切换继续阻止旧操作影响当前界面。
 
-实施顺序按依赖确定：公开现有核心与组件接口，分离AI4SS业务和呈现，再合并HTTP/SSE公共实现并接入旧展示。每次验证针对实际接入的消费者；最终交付以两个展示入口共用核心、上述行为通过为准。
+实施顺序按依赖确定：标明必要协议差异，公开已有核心与组件接口，分离AI4SS业务和呈现，合并契约一致的HTTP及原始SSE能力。保留现有运行路径；进一步归并由消费者兼容性决定。每次验证针对实际受影响的消费者和版本，确保公共能力复用且必要行为仍成立。
 
 ## 审阅与状态
 
-本报告为只读分析及结构建议，没有修改DATGS或DARPA应用源码，没有创建产品PR或变更服务。独立审阅已实读固定基线；修订后的旧客户端配置、上传、停止、URL、错误出口及目标依赖图，经原审阅者复核第90—162行后通过。通过范围为结构分析和建议文档；运行时兼容性仍需在实际实施时验证。
+本报告为只读分析及结构建议，没有修改DATGS或DARPA应用源码，没有创建产品PR或变更服务。上一版的配置、上传、停止、URL和错误出口曾通过独立复核；本轮重写的必要性判断、依赖图和归并条件也经原审阅者核查固定源码，并在调整旧应用组合归属后通过定向复审。通过范围为文档分析与建议，运行时兼容性需在实际实施时验证。
