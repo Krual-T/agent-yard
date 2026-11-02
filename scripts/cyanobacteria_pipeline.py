@@ -31,6 +31,7 @@ import cyanobacteria_annotation as annotation
 
 AUDIT_SCHEMA = "cyanobacteria-audit/v1"
 RULES = Path(__file__).with_name("cyanobacteria_annotation_rules.md")
+RULES_VERSION = "cyanobacteria-visual-draft-20261102-r2"
 ACTIVE = ("pending", "annotating", "awaiting_review", "reviewing")
 
 
@@ -115,7 +116,7 @@ def init(args):
         references.append(name)
     settings = {"schema": "cyanobacteria-pipeline/v1", "created_at": now(),
                 "dataset": args.dataset, "model": "gpt-6-luna", "reasoning_effort": "medium", "rules_status": "draft",
-                "rules_version": "cyanobacteria-visual-draft-20261102", "regions": args.regions,
+                "rules_version": RULES_VERSION, "producer_output_format": "region_assignments", "regions": args.regions,
                 "max_inflight": 2, "references": references, "source_manifest": source_document,
                 "scope": "all listed images; agent-approved preannotations pending human standards review"}
     dump(args.out / "run.json", settings)
@@ -126,21 +127,22 @@ def init(args):
             source = {**metadata.get(source["image"], {}), **source}
             db.execute("INSERT INTO jobs(id,item,status,updated_at) VALUES (?,?,?,?)",
                        (index, json.dumps(source, ensure_ascii=False), "pending", now()))
-    dump(args.out / "producer.schema.json", output_schema("producer"))
-    dump(args.out / "reviewer.schema.json", output_schema("reviewer"))
     report(SimpleNamespace(run=args.out))
 
 
-def output_schema(role):
-    integer_ids = {"type": "array", "items": {"type": "integer"}}
+def output_schema(role, task):
+    region_keys = [str(r["id"]) for r in task["regions"]]
+    integer_ids = {"type": "array", "items": {"type": "integer", "enum": [r["id"] for r in task["regions"]]}}
+    image_name = {"type": "string", "enum": [task["image"]]}
     if role == "producer":
-        properties = {"schema": {"type": "string", "enum": [annotation.SCHEMA]},
-                      "image": {"type": "string"},
-                      **{key: integer_ids for key in (*annotation.CLASS_KEYS, "glare_background", "review")},
+        choice = {"type": "string", "enum": [*annotation.CLASS_KEYS, "glare_background", "review"]}
+        properties = {"image": image_name,
+                      "assignments": {"type": "object", "additionalProperties": False,
+                                      "properties": {key: choice for key in region_keys}, "required": region_keys},
                       "note": {"type": "string"}}
     else:
         properties = {"schema": {"type": "string", "enum": [AUDIT_SCHEMA]},
-                      "image": {"type": "string"}, "verdict": {"type": "string", "enum": ["pass", "suspect"]},
+                      "image": image_name, "verdict": {"type": "string", "enum": ["pass", "suspect"]},
                       "issues": {"type": "array", "items": {"type": "object", "additionalProperties": False,
                                  "properties": {"regions": integer_ids, "reason": {"type": "string"}},
                                  "required": ["regions", "reason"]}}, "note": {"type": "string"}}
@@ -194,8 +196,10 @@ def claim(run, role, worker):
     inputs = {"state": "ready", "job_id": job_id, "role": role, "image": task["image"],
               "pack": str(pack.resolve()), "metadata": item, "task": task,
               "images": [str(p.resolve()) for p in images], "rules": str((run / "RULES.md").resolve()),
-              "template": annotation.read_json(pack / "labels.template.json")}
+              "template": {"image": task["image"],
+                           "assignments": {str(r["id"]): "review" for r in task["regions"]}, "note": ""}}
     if role == "reviewer":
+        inputs.pop("template")
         inputs["producer_labels"] = json.loads(row["labels"])
     dump(job / f"{role}-input.json", inputs)
     return inputs
@@ -223,21 +227,22 @@ def submit(run, job_id, worker, decision):
                    (json.dumps(decision, ensure_ascii=False), now(), row["id"]))
 
 
-def retain_omitted_regions(task, answer):
-    """Unanswered IDs remain uncertain; preserve the model's raw reply separately."""
-    keys = (*annotation.CLASS_KEYS, "review")
-    if any(not isinstance(answer.get(key), list) or any(type(i) is not int for i in answer[key]) for key in keys):
-        annotation.validate_decisions(task, answer, allow_review=True)
-    present = [i for key in keys for i in answer[key]]
-    expected = {r["id"] for r in task["regions"]}
-    if len(present) != len(set(present)) or not set(present) <= expected:
-        annotation.validate_decisions(task, answer, allow_review=True)
-    missing = sorted(expected - set(present))
-    corrected = {**answer, "review": [*answer["review"], *missing]}
-    if missing:
-        corrected["note"] = (answer.get("note", "") + f" [程序补记：模型漏填编号 {missing}，已转入 review。]").strip()
-    annotation.validate_decisions(task, corrected, allow_review=True)
-    return corrected, missing
+def decode_assignments(task, answer):
+    """One required key per region makes glare an exclusive, unambiguous choice."""
+    assignments = answer.get("assignments")
+    expected = {str(r["id"]) for r in task["regions"]}
+    if not isinstance(assignments, dict) or set(assignments) != expected:
+        raise ValueError("Assignment keys must match all task region IDs exactly")
+    labels = {"schema": annotation.SCHEMA, "image": answer.get("image"),
+              **{key: [] for key in (*annotation.CLASS_KEYS, "glare_background", "review")}, "note": answer.get("note", "")}
+    for key, choice in assignments.items():
+        if choice not in (*annotation.CLASS_KEYS, "glare_background", "review"):
+            raise ValueError(f"Unknown class choice for region {key}")
+        labels[choice].append(int(key))
+        if choice == "glare_background":
+            labels["background"].append(int(key))
+    annotation.validate_decisions(task, labels, allow_review=True)
+    return labels
 
 
 def validate_audit(task, labels, audit):
@@ -347,6 +352,8 @@ def invoke_model(run, inputs, role, executable, timeout):
     job = run / "jobs" / f"{inputs['job_id']:06d}"
     attempt = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     result = job / f"{role}-{attempt}.json"
+    schema_file = job / f"{role}.schema.json"
+    dump(schema_file, output_schema(role, inputs["task"]))
     rules = (run / "RULES.md").read_text(encoding="utf-8")
     prompt = (f"你是独立的蓝藻图像{'标注员' if role == 'producer' else '审核员'}。"
               "本次实际附上 input.images 中按顺序列出的全部图片。逐张查看图片，依照下列规则完成一个任务。"
@@ -357,19 +364,20 @@ def invoke_model(run, inputs, role, executable, timeout):
                "-c", "mcp_servers.node_repl.enabled=false", "-c", "mcp_servers.cua_repl.enabled=false",
                "-c", "mcp_servers.codex_app.enabled=false",
                "--skip-git-repo-check", "--cd", str(job.resolve()), "--color", "never", "--json",
-               "--output-schema", str((run / f"{role}.schema.json").resolve()),
+               "--output-schema", str(schema_file.resolve()),
                "--output-last-message", str(result.resolve())]
     for path in inputs["images"]:
         command.extend(["--image", path])
     command.append("-")
     dump(job / f"{role}-{attempt}-request.json", {"model": "gpt-6-luna", "role": role,
          "reasoning_effort": "medium", "images": inputs["images"],
-         "rules_version": config(run)["rules_version"], "started_at": now()})
+         "rules_version": config(run)["rules_version"], "output_schema": str(schema_file.resolve()), "started_at": now()})
     with (job / f"{role}-{attempt}.events.jsonl").open("w") as events, (job / f"{role}-{attempt}.stderr.log").open("w") as errors:
         process = subprocess.run(command, input=prompt, text=True, stdout=events, stderr=errors, timeout=timeout)
     if process.returncode:
         raise RuntimeError(f"Codex {role} exited {process.returncode}; see {job / f'{role}-{attempt}.stderr.log'}")
-    return annotation.read_json(result)
+    answer = annotation.read_json(result)
+    return decode_assignments(inputs["task"], answer) if role == "producer" else answer
 
 
 def run_workers(args):
@@ -412,9 +420,6 @@ def run_workers(args):
                     job_id = inputs["job_id"]
                     answer = invoke_model(args.run, inputs, role, args.codex, args.timeout)
                     if role == "producer":
-                        answer, omitted = retain_omitted_regions(inputs["task"], answer)
-                        dump(args.run / "jobs" / f"{job_id:06d}" / "producer-validation.json",
-                             {"omitted_ids_moved_to_review": omitted, "raw_model_reply_preserved": True})
                         submit(args.run, job_id, worker_id, answer)
                     else:
                         audit_job(args.run, job_id, worker_id, answer)

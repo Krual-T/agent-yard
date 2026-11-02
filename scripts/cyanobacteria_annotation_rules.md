@@ -1,6 +1,6 @@
 # 蓝藻三类外观预标注规则
 
-规则版本：`cyanobacteria-visual-draft-20261102`。适用 RGB 图像的外观分级。轻重标准和参考图仍为提案，所有输出保持预标注状态。
+规则版本：`cyanobacteria-visual-draft-20261102-r2`。适用 RGB 图像的外观分级。轻重标准和参考图仍为提案，所有输出保持预标注状态。r2 将模型操作简化为逐编号填写固定字段表，语义标准沿用。
 
 ## 先识别物体，再判断藻体
 
@@ -26,9 +26,9 @@
 
 每次只处理一张图。实际查看 `input.json` 的全部 `images`，顺序为完整 RGB 场景、编号总览、全部区域卡片、共享参考图。卡片左侧保留原色，右侧高亮目标编号。查看后才填写结果。
 
-每个编号恰好归入 `background`、`light`、`heavy`、`review` 之一。`glare_background` 是 `background` 的子集。保留模板的 `schema` 与 `image`。`note` 简述关键依据及存疑原因。
+使用任务的 `template`，给 `assignments` 中每个编号的固定字段选择一个值：`background`、`light`、`heavy`、`glare_background`、`review`。`glare_background` 表示按用户规则归背景的不可辨反光。每个字段必填，保持 `image` 原名。`note` 简述关键依据及存疑原因。
 
-输出为 JSON 对象，字段为：`schema`、`image`、`background`、`light`、`heavy`、`glare_background`、`review`、`note`。所有编号列表均为整数数组。
+模型只输出 `image`、`assignments`、`note`。程序据固定字段表生成 `producer.json` 中的 `background`、`light`、`heavy`、`glare_background`、`review` 整数列表，并给不可辨反光同时写入背景列表。审核员读取这个标准化原稿。
 
 ## 审核员收到与输出什么
 

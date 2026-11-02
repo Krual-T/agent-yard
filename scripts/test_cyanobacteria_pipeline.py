@@ -158,26 +158,26 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual([item["split"] for item in items], ["train", "val", "test"])
         self.assertTrue(all(item["camera"] == "DJI" for item in items))
 
-    def test_model_omission_becomes_review_and_cannot_pass(self):
+    def test_fixed_region_choices_convert_to_standard_labels(self):
         inputs = pipeline.claim(self.run, "producer", "p")
-        raw = self.labels(inputs["image"])
-        raw["light"] = []
-        corrected, omitted = pipeline.retain_omitted_regions(inputs["task"], raw)
-        self.assertEqual(omitted, [2])
-        self.assertEqual(raw["review"], [])
-        self.assertEqual(corrected["review"], [2])
-        pipeline.submit(self.run, 1, "p", corrected)
+        raw = {"image": inputs["image"], "assignments": {"1": "glare_background", "2": "review", "3": "heavy"}, "note": ""}
+        labels = pipeline.decode_assignments(inputs["task"], raw)
+        self.assertEqual(labels["background"], [1])
+        self.assertEqual(labels["glare_background"], [1])
+        self.assertEqual(labels["review"], [2])
+        pipeline.submit(self.run, 1, "p", labels)
         reviewed = pipeline.claim(self.run, "reviewer", "r")
         with self.assertRaisesRegex(ValueError, "Resolve review"):
             pipeline.audit_job(self.run, 1, "r", self.audit(reviewed["image"]))
 
-    def test_omission_repair_keeps_duplicate_and_unknown_ids_as_errors(self):
+    def test_fixed_choices_require_all_known_regions_and_single_classes(self):
         task = annotation.read_json(self.packs / "0" / "task.json")
-        for values in ([1, 2], [99]):
-            raw = self.labels(task["image"])
-            raw["light"] = values
-            with self.assertRaisesRegex(ValueError, "Unknown or duplicated"):
-                pipeline.retain_omitted_regions(task, raw)
+        schema = pipeline.output_schema("producer", task)
+        self.assertEqual(set(schema["properties"]["assignments"]["required"]), {"1", "2", "3"})
+        for choices in ({"1": "background"}, {"1": "background", "2": "light", "99": "heavy"},
+                        {"1": "background", "2": "light", "3": "invalid"}):
+            with self.assertRaises(ValueError):
+                pipeline.decode_assignments(task, {"image": task["image"], "assignments": choices, "note": ""})
 
 
 if __name__ == "__main__":
