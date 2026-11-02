@@ -1,12 +1,17 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 右栏任务独立滚动与固定知识素材已交付PR1327，待合入部署；5006 Redis已对齐test，完整生成待复验
+description: 右栏滚动PR1327、圆角与页签动画／对话菜单／带描述创建PR1328均待合入部署；5006锁已对齐test，完整生成待复验
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a19aa2-27cd-77b0-881a-4625d01e488b
+    author: human:tang-shaokun
+    title: 2026-11-02要求圆角对齐、页签连续移动、逐条对话菜单及创建按钮白字，并指出创建描述缺失和项目创建交互
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1328
+    title: 圆角与页签过渡、对话管理及带描述创建，来源64dd6997；127项回归、类型检查、正式构建与隔离浏览器验证通过，待合入部署
   - resource: conversation://codex/01a19aac-3d6f-7162-bfc1-798f1cbacba6
     author: human:tang-shaokun
     title: 2026-11-02要求项目右侧任务对话列表独立滚动，底部知识素材保持固定
@@ -608,6 +613,20 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 实施位于`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-navigator-scroll`，分支`user/tangshaokun/ai4ss-navigator-scroll`，基线`origin/develop@fae46fef`。仅修改`ai4ss.module.css`，来源`659692ea`已推送并交付[PR1327](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1327)，尚未合入或部署。
 
 `yarn typecheck:ai4ss`与现有4项页面组件测试通过。复用真实AI4SS组件与隔离接口夹具，临时提供32条模拟对话；1844×891、1366×600、760×600和390×844窗口下完成布局核对。桌面滚动到底时列表移动2082px，760px宽窗口键盘滚动2996px，390px宽窗口键盘滚动1951px；知识素材位置均保持固定，侧栏外层与整页未随列表滚动。窄屏列表修复后保留约107px可用高度。模拟输入已从提交中移除，本轮未发起真实模型任务。保存效果截图时浏览器连接超时，未生成修复截图；正式构建与5000部署尚未执行。
+
+## 26. 圆角与页签过渡、对话管理及创建描述（2026-11-02）
+
+本人要求左侧项目文件栏的上下圆角与右侧画布对齐；空间／项目页签切换时选中背景连续移动。右侧每条对话需要三点菜单，可编辑标题或删除。随后指出创建按钮文字应为白色、沿用Agent提问按钮样式，创建时缺少描述，并询问项目创建是否采用弹窗。
+
+已交付[PR1328](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1328)，目标`develop@fae46fef`，来源`64dd6997`。实施位置为`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-sidebar-conversation-menu`，分支`user/tangshaokun/ai4ss-sidebar-conversation-menu`。
+
+- 文件栏左上、左下采用8px圆角，与右侧画布顶底边对齐；页签选中背景及连接反弧复用Motion共享元素，以320ms连续移动。
+- 每条对话增加「⋯」菜单。编辑标题弹窗失败时保留输入；删除需确认，成功后更新所属项目列表，删除当前对话时选择剩余对话，删空后显示研究发起区。删除沿用研究接口的空间运行锁，忙碌时提示暂停或稍后重试。
+- 新建项目由侧栏内联表单改为弹窗，填写名称及选填研究目标；空间创建表单增加选填描述。分别保存至后端已有`objective`和`description`字段。创建按钮直接复用Agent提问按钮的品牌红底白字样式，失败保留表单内容。
+
+127项不同的定向回归、AI4SS专项类型检查及正式构建通过，构建耗时233.05秒，保留既有policy-simulation的Arco图标导出警告。真实组件的隔离浏览器场景使用合成数据，验证圆角边界、页签逐帧位置连续变化、标题保存成功及失败、删除取消与确认、删除最后一条后的界面，以及空间描述和项目研究目标创建后在卡片中显示。两个创建按钮的计算样式均为`#e7505d`背景与`#fff`文字。
+
+[项目创建弹窗](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-project.png)、[空间创建表单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-create-space.png)、[逐条对话菜单](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-conversation-menu.png)。本轮已推送来源分支并提交PR，待合入；5000未更新。
 
 ## 截图依据
 
