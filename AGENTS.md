@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；11月2日按本人要求准备V1全部1200张双Luna标注审核，存疑分流；轻重标准仍为草案
-- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1327与1328已合入9b9caa41并部署5000；页签移动背景遮挡图标的后续修复PR1329待合入部署，14项回归及浏览器验证通过
-- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — PR1327与1328已合入develop@9b9caa41并部署5000，组合141项回归、类型检查、构建与资源验证通过；5006保持eb309254
-- [AI4SS 开发同步（2026年11月2日）](wiki/projects/datgs/2026-11-02-development-sync.md) — 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
+- [DATGS 前端架构、版本组织与 DARPA 复用边界](wiki/projects/datgs/frontend-architecture-and-variants.md) — 11月2日再次明确AI4SS负责展示、底层共享尚未命名的核心；源码分析确认两套客户端并存，组件公开边界待整理
+- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — v2 已明确服务研究空间，空间内多个项目共享资料；计划复用 DARPA，内容类型与 Wiki 本体按实际材料逐步设计
+- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1327与1328已合入9b9caa41并部署5000；页签遮挡修复PR1329及文件工具栏与下载菜单PR1330待合入部署，相关回归与浏览器验证通过
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

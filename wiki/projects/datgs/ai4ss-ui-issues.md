@@ -1,12 +1,14 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1327与1328已合入9b9caa41并部署5000；页签移动背景遮挡图标的后续修复PR1329待合入部署，14项回归及浏览器验证通过
+description: PR1327与1328已合入9b9caa41并部署5000；页签遮挡修复PR1329及文件工具栏与下载菜单PR1330待合入部署，相关回归与浏览器验证通过
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1330
+    title: 轻量文件工具栏、双折线收起、路径悬停及品牌红下载菜单，来源7866ab88；76项回归、类型检查、正式构建与真实组件浏览器验证通过，待合入部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329
     title: 修复页签滑动背景遮挡图标与文字，来源da3a6a65；14项既有回归、类型检查及快速切换浏览器验证通过，待合入部署
   - resource: conversation://codex/01a19acb-5414-7962-954e-012ad3882505
@@ -24,7 +26,7 @@ sources:
     title: 固定知识素材并限制任务列表滚动，来源659692ea；类型检查、4项既有组件测试及32条模拟对话浏览器验证通过
   - resource: conversation://codex/01a19aa9-8627-7e51-af53-c31ec5bb86b7
     author: human:tang-shaokun
-    title: 2026-11-02指出文件预览右上工具栏不好看，要求探索其他图标与UI样式
+    title: 2026-11-02确认轻量文字式、路径悬停、品牌色下载菜单与小圆角，随后要求开始实现
   - resource: conversation://codex/01a19544-a79f-73a1-b65d-f0cdaabd23bf
     author: human:tang-shaokun
     title: 2026-11-01要求AI4SS编辑气泡无框展开、重新执行沿用问答按钮配色及回车发送，随后授权合入并重新部署5000
@@ -605,9 +607,13 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 
 本人随后明确倾向轻量文字式，并要求去掉标题下方常驻的“交付区 / 选题规划”；文件位置改为悬停左侧文件页签或顶部文件标题时展示，两处可以同时保留。本人不喜欢`PanelLeftClose`收起图标，要求更换。
 
-[轻量文字式细化稿](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa9-8627-7e51-af53-c31ec5bb86b7/ai4ss-toolbar-refined.html)去掉常驻路径，两处悬停均展示完整文件位置；提供双折线`ChevronsLeft`、箭头靠左边界`ArrowLeftToLine`、单折线配“收起”文字三种候选，收起后保留左侧文件页签。Jarvis当前推荐双折线；具体图标仍待本人选择，当前成果为交互设计稿。
+[轻量文字式细化稿](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa9-8627-7e51-af53-c31ec5bb86b7/ai4ss-toolbar-refined.html)去掉常驻路径，两处悬停均展示完整文件位置；提供双折线`ChevronsLeft`、箭头靠左边界`ArrowLeftToLine`、单折线配“收起”文字三种候选，收起后保留左侧文件页签。本人随后以“就是这样，开始改”确认当前细化稿，实施采用默认的双折线收起。
 
 本人继续提供下载菜单参考图，明确要求沿其布局并使用AI4SS品牌色：菜单依次为Markdown（`.md`）、“Word / PDF 引用”开关、Word（`.docx`）和PDF（`.pdf`）。细化稿据此采用白底浮层、左侧文档图标与右侧格式后缀，开关开启态、悬停及键盘聚焦高亮使用品牌红`#e7505d`；引用开关的交互状态只影响Word／PDF的示意选择。本人随后指出圆角应与整体界面协调、当前菜单过圆；细化稿将菜单外框由17px收紧到8px，内部选项及工具栏按钮统一4px，预览外框同步8px。
+
+已在开发机独立主题分支`user/tangshaokun/ai4ss-file-toolbar`实现并提交[PR1330](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1330)，来源`7866ab88eff50398ba565e206e3c270008cc6117`，基线与目标为`develop@9b9caa41`。标题下方常驻路径移除，标题与文件页签通过原生悬停提示展示完整位置；下载合并为文字按钮，右侧依次为双折线收起与关闭。菜单采用上述品牌色及8px／4px圆角，引用开关贯通现有`include_footnotes`接口，仅作用于Word和PDF，并在菜单底部分组保留Markdown（含图片）。一并修复菜单内Esc经React Portal事件冒泡连带收起预览的问题，关闭菜单后恢复下载按钮焦点。
+
+76项相关回归、`yarn typecheck:ai4ss`及正式AI4SS构建通过，最终构建109.79秒，保留既有policy-simulation的Arco图标导出警告。真实AI4SSApp浏览器夹具使用合成数据，验证8px外框、4px选项、`#e7505d`开关及高亮、Word关闭引用与PDF开启引用的实际请求参数、820px面板与355px视口布局、Esc仅关闭菜单、收起保留页签及关闭返回项目目录。尚未合入或部署。
 
 ## 25. 项目右侧任务列表独立滚动与知识素材固定（2026-11-02）
 
