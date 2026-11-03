@@ -9,6 +9,7 @@
 * [codex-hooks](codex-hooks/)
 * [codex-usage](codex-usage/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
+* [cyanobacteria-second-module](cyanobacteria-second-module/)
 * [darpa](darpa/)
 * [datgs](datgs/)
 * [deerflow](deerflow/)
