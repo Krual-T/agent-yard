@@ -26,6 +26,9 @@ sources:
   - id: v1-inventory
     resource: file:///home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-annotation-source.json
     author: process:codex-gpt-6-luna
+  - id: v1-runtime
+    resource: file:///home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-dual-luna/
+    author: process:codex
   - id: dual-agent-method
     resource: https://docs.cvat.ai/docs/qa-analytics/manual-qa/
     author: CVAT
@@ -87,6 +90,12 @@ uv run --script scripts/cyanobacteria_pipeline.py status --run /绝对路径/新
 本批次位于 `/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-dual-luna/`。执行快照保存在其 `tool/`，供长任务运行。已创建 1200 张队列并启动后台；运行情况以实时队列及汇总为准。
 
 首张 V1 原图已完成两次真实 Luna 调用：标注员将 31/38 个编号保留复核，审核员判 `suspect`。主要依据是均匀泛绿但缺少稳定可辨藻体，以及近岸设施、阴影和反光混合；该图没有导出可用掩膜。该结果验证了存疑分流。全量初跑中出现漏填编号与反光字段冲突，当前 r2 使用每个编号一个必填字段、五选一的格式；程序生成互斥类别及反光子集，旧请求和回复保持原样。针对性工程验证共 11 项，覆盖并发领取、在途上限、领取恢复、禁止自审、未解决项阻止通过、通过后原尺寸掩膜、导出中断恢复、导出错误持久化、来源清单与既有划分并存、固定编号表转换及漏填／未知选择拒绝。
+
+### 2026-11-03 运行复查
+
+北京时间 09:21 实查 SQLite：1200 张中 **386 张完成双角色审核（32.2%）**，其中通过 7、存疑 379；另有 5 张待审或正在审核、809 张尚未开始。原 supervisor 在 08:14 因第 390 张审核调用超过 300 秒而退出；此前第 98、196、215 张出现审核结论与字段矛盾，均被程序拒绝。09:20 已将这四项重新入审核队列并恢复后台，将本次调用超时上限改为 600 秒，保留已有通过和存疑结果。
+
+上述 7 张通过项均已导出，类别全部为背景，尚无通过审核的轻度或重度样本。379 张存疑中，333 张在标注阶段已有 `review` 编号；审核记录反复出现岸线／反光混合、均匀泛绿水面缺少可辨藻体、轻重难以确定，也存在审核员对规则或叠加图的解释矛盾。当前流程能积累待复核证据，可用三类标注的产出仍很低；后续处理须结合分区细化、口径确认和人工抽查。该快照来自批次队列、逐图原稿及审核记录；后续数量以实时队列为准。
 
 ## 标注目标与当前标准
 
