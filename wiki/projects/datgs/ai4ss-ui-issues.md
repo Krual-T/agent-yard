@@ -9,6 +9,13 @@ generated:
 sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342
     title: 分别声明选中背景的左上与左下圆角，修复Motion布局动画把简写首个半径扩展到四角导致的白色缺口；来源d4f7e39c，待合入部署
+  - resource: command://ssh/fayu-dev-tsk/2026-11-03T21:21:23+08:00-mailbox-query-plans
+    author: agent:jarvis
+    title: 以开发机配置连接datgs_test/public，在只读事务和5秒语句超时内核查表索引及两条候选查询的EXPLAIN ANALYZE BUFFERS
+  - resource: https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE
+    title: PostgreSQL官方说明SKIP LOCKED适用于多个消费者访问队列表
+  - resource: https://www.postgresql.org/docs/current/sql-notify.html
+    title: PostgreSQL官方说明事务提交后通知及通过表保存消息数据
   - resource: command://ssh/fayu-dev-tsk/2026-11-03-mailbox-cross-service
     author: agent:jarvis
     title: 只读确认同事4006服务与本方服务均尝试启动d626e773线程；本方17:03发送503及后续持续错误，未读取同事配置
@@ -466,6 +473,18 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 这次已确认的设计缺口是后台消费者启动和候选范围缺少应用、实例边界。同事的项目及配置目录当前不可读，所用PostgreSQL、Redis逻辑库和完整异常栈尚未核实；10月31日的双Redis协调冲突可作为排查依据，不能直接写成本次已经确认的配置原因。
 
 Jarvis建议：由AI4SS应用显式声明消息能力，并让明确承担该应用任务的实例启动相应后台调度；能力检查应位于领取和修改共享状态之前。独立开发环境应同时隔离消息数据与协调状态；同一逻辑集群的消费者则共享完整的数据库、Redis及运行资源。保留围栏保护。本轮未修改产品代码、配置或服务状态，建议尚未实施。
+
+### 11月3日扫描成本及queue、steer语义复核
+
+21:21通过开发机现有配置连接`datgs_test/public`（PostgreSQL 16.10），在只读事务内执行两条实际候选SQL的`EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)`，语句超时5秒。消息表45条，状态为delivered的40条、cancelled的3条、queued的2条；线程及公开轮次各约1.5万条。启动候选查询执行0.030毫秒，恢复候选查询执行4.465毫秒，均返回0条且没有磁盘读取。恢复查询对线程表顺序扫描，3行通过过滤、14766行被过滤，共命中1577个共享缓存页。该结果描述当前缓存命中且无有效候选时的数据库执行成本；不包含网络、启动准备、锁等待和模型运行，也没有模拟大规模负载。
+
+当前查询成本小，源码仍存在重复工作：每个API worker各自扫描；暂停或已有active_run的线程只要还有queued消息，就可能再次进入`dispatcher.mutation`，先递增`mutation_fence`再在领取阶段返回。候选逐个处理，启动入口使用`wait=True`且没有传入等待超时，一个线程的长等待会推迟后续候选。`LIMIT 100`限制返回数量，未设置轮转顺序，也不保证只扫描100行。消息索引是`(thread_id, state, create_time)`；全局查询只按state筛选的效率应依据实际规模和计划判断。
+
+本人随后指出应区分queue和steer，追问重启后是否自动处理及消息存储位置。后端消息逐条保存在`agent_sessions_message`：`content`是正文，`thread_id`是接收线程，`delivery`区分`immediate`与`after_current`，`state`统一使用queued/delivered/cancelled，`turn_id`和`revision`记录绑定轮次。`original_delivery`保留原请求值供幂等检查。`agent_sessions_thread.runtime_config`保存调度上下文及paused标记。前端`0c27bc41`分别将两种delivery展示为“下一步输入”和“下一轮任务”；二者发送后都可以处于queued状态。
+
+现有实现同时承担运行中输入和持久化调度。运行者在下一次模型调用前只领取immediate消息及本轮initial_message；after_current等待后续轮次。服务重启后，后台仍会尝试启动满足领取条件的剩余消息；paused、waiting_for_input或仍有active_run等条件会阻止新轮次启动。旧run遗留状态进入独立恢复检查，符合安全条件后核对checkpoint、收尾并暂停，不会仅凭queued消息直接续跑原run。
+
+`immediate`目前未限定为只服务当前运行：空闲且满足条件时可由`claim_next_turn`启动新轮次；正常完成后的`SessionAgentMailbox.settle`调用`requeue_unadopted`，将该轮尚未采用消息的turn_id/revision清空，之后可能由扫描器启动下一轮。因此delivery表达消费时机，尚未形成严格steer的生命周期约束。Jarvis建议先明确queue的跨重启消费规则，以及steer是否只能绑定当前轮次、未采用时如何处理，再收敛调度方案；用户尚未作出新产品决策，本轮未修改产品实现。
 
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 
