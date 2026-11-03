@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；旧范围三组按局部视觉浓重感分级，双Luna串行审核、人工采纳，通过单图、中文备注，V1全量继续暂停
+description: 蓝藻项目范围与交付状态；3090项目内Gradio双Luna标注复核、独立并发，通过单图、中文备注，历史10张保留，V1全量暂停
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -175,6 +175,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+2026-11-03，本人进一步明确标注工具必须在 **3090 开发，优先 Python＋Gradio，与蓝藻项目放在一起**。源码、独立环境、测试和服务已迁入该机项目的 `tools/luna_annotation`；历史 10 张及 1 张人工采纳记录保留。入口、输入输出契约和验证边界统一见[Luna 标注准备](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#当前开发与审核入口3090-项目内-gradio)。旧全量和重评估消费者继续暂停。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 
 **2026-11-03，汤少坤暂停 V1 全量 Luna 标注，并要求调整为旧二值标注范围内只聚三组颜色，范围外固定背景，模型仅将三组映射为 0/1/2；改好后先用 10 张查看效果，可并发。** 随后明确两名 Luna 串行生产、两个队列：第二名审核通过／存疑时均给完整提案，HTML 每次只复核一张，人工采纳其中一人或停放待重评估；暂不启动重评估消费者，并发按标注、审核分别配置。本人进一步确认反光不能将仍可辨的藻体直接降为背景，轻重按局部视觉浓重感综合判断；要求通过项只展示一张、存疑项对比两份方案、备注使用中文，并说明模型实际收到的图片、返回 Schema 与程序制图过程。完整口径、输入输出契约和纠错记录见[Luna 标注准备](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)。当前只有人工采纳后才导出最终三类掩膜，旧全量继续暂停；具体轻重样例继续人工复核。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 

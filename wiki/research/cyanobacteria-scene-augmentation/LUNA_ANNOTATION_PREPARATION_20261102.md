@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 旧范围三组映射0/1/2，按局部视觉浓重感分级；明确双Luna图片附件、JSON Schema与程序制图，通过单图、存疑双方案、中文备注
+description: 3090项目内Python与Gradio双Luna标注审核；旧范围三组映射0/1/2，明确图片附件与Schema，通过单图、存疑双方案、中文备注，全量暂停
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
@@ -47,11 +47,33 @@ sources:
 
 2026-11-02，汤少坤希望使用 **GPT-6 Luna（`gpt-6-luna`）**，沿颜色分区的方法辅助标注，前置准备应让它通过简单操作完成识别。本人明确：**反光区域如果无法识别，可以归背景类。** 2026-11-03，本人确认轻重按“藻体的局部视觉浓重感”综合判断，并再次要求通过项只展示一张、备注使用中文；具体样例仍由本人逐张复核。
 
+## 当前开发与审核入口：3090 项目内 Gradio
+
+2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。父训练项目仍没有 Git 仓库，本工具目录单独维护 Git，已集成到本地 `main`，初版 `9297372`、卡片修复 `107eb14`；开发分支为 `user/tangshaokun/luna-annotation-gradio`。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
+
+服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。批次位于 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/pilot-10-human-review`；服务器绑定 `127.0.0.1:7860`，通过 SSH 转发访问 [Gradio 人工复核页](http://127.0.0.1:8772/)。启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
+
+10 张历史结果已迁移，正式队列仍为 **1 已采纳、9 待复核、0 待重评估**，机器通过 4、存疑 6。实际并发配置为标注 2、审核 2，模型 supervisor 停止；页面改并发不会启动它。迁移核对了 10 张原图 SHA-256、当前材料路径、机器与人工队列内容，以及第一份人工采纳的 5 个导出文件哈希。原请求、历史规则和已采纳文件保持原样，旧路径元数据另存 `history/pre-migration-to-3090/`。
+
+Gradio 复用原 SQLite 队列和像素制图逻辑，33 项工程测试通过。在独立副本完成了通过项单图、存疑项四预览、采纳标注员、采纳审核员、停放、卡片按需加载与两个并发独立配置的浏览器验证；正式队列没有被这些测试采纳。每五秒只轮询计数，切换图片时清空旧详情；无待评图片时可手动刷新。页面可展开本张实际图片清单、角色规则版本与两个完整 Schema。
+
+### 3090 单张实调与卡片歧义修复
+
+`r4-integration-one` 用通用 r4 规则重新评估 `DJI_20250408140742_0072_V.jpeg`，标注和审核分别实际附 4、5 张图片，没有加入 C=2 的本人答案。标注员给 A/B/C=1/1/0；审核员维持该映射但判存疑，理由把 C 卡片大部分描述为暗色水面。该结论仍与本人确认的 C=2 冲突，不能视为图像质量验收通过。首次审核在 180 秒超时并终止进程组，单独重试审核、放宽到 600 秒后返回完整中文提案，进入独立人工队列，没有替换正式 10 张。
+
+检查实际卡片可见：C 组原色像素主要位于角落，原卡片右侧的大片暗色实际上是人为压暗的非 C 区域。模型对 C 的暗水描述与这些排除区域相符，主控据此判断存在将非组区域误认成组内容的输入歧义；这不证明全部判级误差都由卡片引起。新卡片格式 `original-and-isolated-rgb/v2` 让非本组区域统一为浅灰，仅当前组保持原色，图上标明 `gray = excluded`；任务中的中文 `card_guide` 说明这些像素不代表水面、藻体或反光，不参与判级。移除右侧人为边缘染色，保留组内原始 RGB；原尺寸图和组 ID 不变，分级 Prompt 不变。
+
+新材料对照批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/r4-card-v2-integration-one`，材料格式与未变更的规则、原图／组 ID 哈希记录在 `material-change.json`。历史 10 张继续保留旧卡片及旧模型原文，Gradio 的卡片说明明确历史暗色也是排除区域。
+
+**15:56，新卡片双 Luna 实调完成：两者均为 A/B/C=1/2/1，审核 `pass`。** 标注员已将 C 定位到右上方可辨藻体，未再将大片排除区域作为暗水；但轻度 1 仍与本人确认的 C=2 冲突。因此调用、结构化返回和串行入队验证通过，**该图的轻重判级回归未通过**，两模型一致不能代表正确。两次隔离实调各为 1 待人工复核、0 采纳，没有导出最终掩膜，结束后写入 `STOP`。各批次 `integration-validation.json` 和正式 10 张批次的 `model-call-validation.json` 记录工程与判级的不同结论。V1 全量继续暂停，不因这次机器通过而恢复。
+
+工具交付后已回收 3090 的开发工作树，保留 `main`、主题分支和提交；正式 Gradio 从固定工具目录运行。测试副本的服务与 SSH 转发已停止。
+
 ## 当前流程：旧范围内三组映射
 
 2026-11-03，汤少坤看过旧流程的存疑分区后提出：**直接根据之前的标注范围聚类，其他区域设置为背景；模型只需判断三个颜色组分别是 0、1 还是 2。** 随后要求改好 pipeline，用 10 张查看效果，并提出并发运行。该要求取代下文旧流程的全图 SLIC 局部编号方法；原 1200 张批次继续暂停。
 
-实现复用原有标注、流水线与人工审核脚本，以及 SQLite 领取、串行审核和导出门禁。当前规则为 [cyanobacteria_masked_color_rules.md](../../../scripts/cyanobacteria_masked_color_rules.md)，版本 `cyanobacteria-masked-color-20261103-r4`。r4 使用本人确认的局部视觉浓重感，取消以稀疏／致密为主判据，通用提示词不包含待评图片的预设答案。输入是 V1 完整原图与同名旧二值掩膜，保留原尺寸像素网格：
+实现复用原有标注、流水线与人工审核逻辑，以及 SQLite 领取、串行审核和导出门禁。当前规则为 3090 工具目录的 `cyanobacteria_masked_color_rules.md`，版本 `cyanobacteria-masked-color-20261103-r4`；[迁移前规则快照](../../../scripts/cyanobacteria_masked_color_rules.md)保留在 LifeKernel。r4 使用本人确认的局部视觉浓重感，取消以稀疏／致密为主判据，通用提示词不包含待评图片的预设答案。输入是 V1 完整原图与同名旧二值掩膜，保留原尺寸像素网格：
 
 1. **旧掩膜非零处为候选范围，范围外固定 0。** 校验两图尺寸、EXIF 方向及二值编码，不缩放旧标签；接受灰度 0/1 或 0/255，拒绝空候选范围。旧标注的遗漏与边界误差会继承，本轮不扩展原范围。
 2. **仅在候选内逐图拟合 Lab a*b* 的 K=3。** 固定 seed `20261103`，最多采样 60000 个前景像素，程序回填全部原尺寸像素。三个组按平均归一化 ExG 排成 A/B/C，保存本图中心与拟合信息；不再切 SLIC、连通块或局部 R 编号。实际颜色不足三种时只保留存在的组。
@@ -72,7 +94,7 @@ sources:
                          └─ 待重评估 → 仅持久保存，消费者禁用
 ```
 
-审核服务入口为 [cyanobacteria_review.py](../../../scripts/cyanobacteria_review.py)，页面为 [cyanobacteria_review.html](../../../scripts/cyanobacteria_review.html)。通过且类别及反光列表一致时，默认只加载**一张标注图**，提供“采纳此标注”；原图、聚类、旧范围与全部卡片点击后加载。存疑项展示当前场景、A/B/C 聚类、两份方案、组到类别的映射及审核依据，共四张预览，可分别采纳 A/B。切换时释放旧图，每五秒只刷新计数；当前没有待评图片时才自动取得新任务。点击任一决议后持久化并进入下一张，重复或过期提交会拒绝。
+审核入口为 3090 工具目录的 `app.py`（Gradio）；原 [HTTP 脚本](../../../scripts/cyanobacteria_review.py)和[HTML](../../../scripts/cyanobacteria_review.html)仅为迁移前实现。通过且类别及反光列表一致时，默认只加载**一张标注图**，提供“采纳此标注”；原图、聚类、旧范围与全部卡片点击后加载。存疑项展示当前场景、A/B/C 聚类、两份方案、组到类别的映射及审核依据，共四张预览，可分别采纳 A/B。每五秒只刷新计数。点击任一决议后持久化并进入下一张，重复或过期提交会拒绝。
 
 采纳记录保存所选角色、备注、时间和版本，导出掩膜、反光背景掩膜及来源说明，并更新 `accepted.jsonl`。即使机器判存疑也可由人工采纳其中一份方案。待重评估项只记录在 SQLite，不导出、不调用模型。原稿、第二份方案和机器审核原文全部保留。机器 `all_reviewed=true` 与人工 `human_counts.pending=0` 分别表示机器环节和人工环节完成。
 
@@ -80,16 +102,17 @@ sources:
 
 ### 如何调用 GPT-6 Luna
 
-脚本通过 Python `subprocess` 启动**本机已登录的 Codex CLI**；本次没有另接 OpenAI API，也不在源码中保存 API key。每张图、每个角色分别执行一次 `codex exec`，固定 `--model gpt-6-luna`、medium、`--ephemeral`、只读沙箱，关闭应用及本次无关 MCP。图片逐项作为真实 `--image` 附件传入，冻结的 `RULES.md`、任务元数据和角色材料从标准输入传入；`--output-schema` 限定完整 JSON，`--output-last-message` 保存原始回复。调用形式如下，实际附件列表见每次请求文件：
+脚本通过 Python `subprocess` 启动 **3090 已登录的 Codex CLI**；使用其既有模型服务配置，不在源码或 Gradio 中保存 API key。每张图、每个角色分别执行一次 `codex exec`，固定 `--model gpt-6-luna`、medium、`--ephemeral`、只读沙箱，关闭应用及无关 MCP。服务器未配置桌面 MCP，不能添加缺少 transport 的 `mcp_servers.<名称>.enabled=false` 表；3090 实现使用整表覆盖 `-c 'mcp_servers={}'`。图片逐项作为真实 `--image` 附件传入，冻结的 `RULES.md`、任务元数据和角色材料从标准输入传入；`--output-schema` 限定完整 JSON，`--output-last-message` 保存原始回复。新 r4 审核调用形式如下，实际附件列表见每次请求文件：
 
 ```bash
 codex exec --model gpt-6-luna --sandbox read-only --ephemeral \
   -c 'model_reasoning_effort="medium"' \
+  -c 'mcp_servers={}' --disable apps \
   --output-schema /任务目录/reviewer.schema.json \
   --output-last-message /任务目录/本次审核.json \
   --image /任务目录/scene.jpg --image /任务目录/bloom-range.jpg \
   --image /任务目录/groups.jpg --image /任务包/regions-01.jpg \
-  --image /批次目录/reference-01.jpg --image /任务目录/draft-overlay.png -
+  --image /任务目录/draft-overlay.png -
 ```
 
 程序校验完整组映射、值域、反光必须属于背景、审核结论和依据的一致性。r3 新输出的备注、审核理由须含中文；纯英文会被拒绝并保留调用记录。通过时两份方案的类别及反光列表必须一致；需要改任何一项应判存疑，防止单图界面隐藏分歧。每次调用留存请求元数据、实际图片路径、规则版本、schema、原始回复和事件日志。超时终止该调用的整个进程组；图片失败单独保留并可 `retry`，其他图片继续。两个角色上下文分离，但同模型可能共享偏差，仍需人工选择。
@@ -105,7 +128,7 @@ codex exec --model gpt-6-luna --sandbox read-only --ephemeral \
 | 1 | `scene.jpg` | 保留完整场景的原色预览，最长 1600×1200；原尺寸原图另外保存在任务包 |
 | 2 | `bloom-range.jpg` | 原图与旧二值候选范围的对照，预览最长 1920×1440 |
 | 3 | `groups.jpg` | 带 A/B/C 的聚类总览，预览最长 1920×1440，人工颜色只用于定位 |
-| 4 | `regions-01.jpg` | 全部三组卡片合在一页，每组左侧原色、右侧保留该组并压暗其他内容 |
+| 4 | `regions-01.jpg` | 全部三组卡片合在一页，每组左侧完整原色；新版右侧仅该组保持原色，浅灰为非组区域，历史卡片采用压暗非组区域 |
 | 旧试跑第 5 张 | `reference-01.jpg` | 未经本人确认的草案样例，r4 新批次默认不再附上 |
 | 审核额外一张 | `draft-overlay.png` | 程序按原稿映射生成的叠加预览；审核员还收到原稿 JSON |
 
@@ -113,9 +136,9 @@ codex exec --model gpt-6-luna --sandbox read-only --ephemeral \
 
 ### 返回 Schema 与实际 JSON
 
-Schema 由 [output_schema](../../../scripts/cyanobacteria_pipeline.py) 根据每张任务的实际组名生成，调用前写入 `producer.schema.json`／`reviewer.schema.json`，通过 `--output-schema` 传给 Codex CLI。所有对象都禁止额外字段，列出的字段全部必填；`image` 锁定本图文件名，`assignments` 恰好覆盖实际组名且值为整数 0/1/2，反光组名只能来自这些组。下列是**格式示例，不是某张图片的标注结果**。
+Schema 由 3090 工具的 `cyanobacteria_pipeline.output_schema` 根据每张任务的实际组名生成，调用前写入 `producer.schema.json`／`reviewer.schema.json`，通过 `--output-schema` 传给 Codex CLI；[LifeKernel 旧实现快照](../../../scripts/cyanobacteria_pipeline.py)保留作历史。所有对象都禁止额外字段，列出的字段全部必填；`image` 锁定本图文件名，`assignments` 恰好覆盖实际组名且值为整数 0/1/2，反光组名只能来自这些组。下列是**格式示例，不是某张图片的标注结果**。
 
-本轮导出的完整 Schema 与中文格式示例保存在 `v1-human-review-contract-r4/`，相邻 `v1-human-review-tool-r4/` 为新版执行快照。31 项工程测试通过，示例也经实际解析、语义与中文校验函数检查。r4 本轮未调用模型或重跑 10 张；既有人工队列继续保留原始 r1/r2 与单张 r3 纠错结果，页面仍可复核。原记录中的规则、请求和本人已采纳的第一张导出均保留，未以 r4 追溯覆盖。
+迁移前导出的完整 Schema 与中文示例保存在 ThinkPad 的 `v1-human-review-contract-r4/`，相邻 `v1-human-review-tool-r4/` 为历史执行快照。当前完整 Schema 可在 Gradio 展开查看，示例位于 3090 工具 `README.md`。既有 10 张继续保留原始 r1/r2 与单张 r3 纠错结果，未以 r4 追溯覆盖；新 Prompt 的图像质量需另行验证。
 
 标注员返回：
 
@@ -163,25 +186,9 @@ Schema 由 [output_schema](../../../scripts/cyanobacteria_pipeline.py) 根据每
 
 例如某像素的组编号属于 C，选定方案 C=2，程序将该像素写为 2；组编号 0 的范围外像素始终写 0。JSON Schema 管结构，程序另外验证组名完整性、反光属于背景、中文备注和通过时两方案一致。工程校验通过后才交给人工，最终类别判断仍由看图复核完成。
 
-### 每名 Luna 实际接收的图片
+### 历史：迁移前的试跑入口
 
-本次三组试跑每图标注员附 5 张、审核员附 6 张：完整场景 `scene.jpg`、原图与旧候选范围并排的 `bloom-range.jpg`、只带 A/B/C 的 `groups.jpg`、包含全部三组原色及高亮卡片的 `regions-01.jpg`、同批参考样例草案；审核员额外收到 `draft-overlay.png`。完整规则、组清单和元数据进入提示词，审核员同时收到原稿。场景预览限制在 1600×1200，其余总览限制在 1920×1440；原尺寸原图与组掩膜保存在任务包中用于回填和人工放大。
-
-模型输出示例为 `{"image":"原图名","assignments":{"A":0,"B":1,"C":2},"glare_background_groups":["A"],"note":""}`。程序将组名转换为内部像素编号，审核原文仍保留组名。轻重外观标准与参考样例继续为草案，候选范围由旧标签确定并不等于旧标签能决定轻重。
-
-```bash
-uv run --script scripts/cyanobacteria_pipeline.py init \
-  --images /绝对路径/本批原图 --bloom-masks /绝对路径/旧二值掩膜 \
-  --source-manifest /绝对路径/本批来源.json --reference /绝对路径/参考图.jpg \
-  --producer-workers 2 --reviewer-workers 2 --dataset V1 --out /绝对路径/新批次
-uv run --script scripts/cyanobacteria_pipeline.py run --run /绝对路径/新批次 --timeout 600 --detach
-uv run --script scripts/cyanobacteria_review.py serve --run /绝对路径/新批次 --port 8770
-# 也可在审核页面分别保存；只传一项时保留另一阶段的配置
-uv run --script scripts/cyanobacteria_pipeline.py configure --run /绝对路径/新批次 \
-  --producer-workers 3 --reviewer-workers 1
-```
-
-当前人工复核批次为 `v1-human-review-pilot-10/`，最初沿用同 10 张图及真实 Luna 原稿，以 `producer-origin.json` 标明来源，另调用 10 次审核员生成 r2 第二方案。最初模型执行快照为相邻 `v1-human-review-tool/`，随后审核服务快照为 `v1-human-review-tool-r2/`；当前执行与服务快照为 `v1-human-review-tool-r3/`，新增本人的反光纠错。页面为 `http://127.0.0.1:8770/`。原始 10 张试跑、旧审核和 1200 张暂停批次均保留。人工操作测试使用独立队列，正式队列的采纳由本人执行。
+ThinkPad 的 `v1-human-review-pilot-10/` 最初沿用同 10 张图及真实 Luna 原稿，以 `producer-origin.json` 标明来源，另调用 10 次审核员生成 r2 第二方案。执行快照依次为相邻 `v1-human-review-tool/`、`v1-human-review-tool-r2/`、`v1-human-review-tool-r3/`；r3 增加本人的反光纠错。当时页面为 `http://127.0.0.1:8770/`，现已停止并迁到上文 3090 Gradio。原始试跑、旧审核和 1200 张暂停批次均保留。人工操作测试使用独立队列，正式队列的采纳由本人执行。
 
 **11:08，10 次新审核全部完成，无调用错误：机器判通过 4、存疑 6，其中 5 张的第二方案与原稿类别映射不同。** 所有图片仍为待人工复核，已采纳 0、待重评估 0，没有生成正式训练掩膜；有效并发配置为标注 2、审核 2。第 8 张已不再仅因普通水面未被旧掩膜覆盖而判存疑，但第 2 张仍维持 `1/2/0` 并通过，此前对 C 被判反光背景的视觉疑问没有因此消除。机器结论仍不代表标注准确率。
 
