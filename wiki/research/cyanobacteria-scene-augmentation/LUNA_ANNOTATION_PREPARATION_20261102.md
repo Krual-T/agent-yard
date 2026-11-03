@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: V1全部1200张原图使用双Luna生产者消费者预标注；完整场景识别干扰，串行审核通过或存疑，轻重标准仍为草案
+description: V1全量旧流程已暂停；改为旧二值范围内仅三组颜色映射0/1/2，双Luna标注审核，10张诊断试跑采用2标注加2审核并发
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
@@ -32,13 +32,50 @@ sources:
   - id: dual-agent-method
     resource: https://docs.cvat.ai/docs/qa-analytics/manual-qa/
     author: CVAT
+  - id: masked-color-owner-request-20261103
+    resource: conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790
+    author: human:tang-shaokun
+  - id: masked-color-pilot-10
+    resource: file:///home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-masked-color-pilot-10/
+    author: process:codex
 ---
 
 # 蓝藻三类标注：Luna 前置准备与操作指令
 
 2026-11-02，汤少坤希望使用 **GPT-6 Luna（`gpt-6-luna`）**，沿颜色分区的方法辅助标注，前置准备应让它通过简单操作完成识别。本人明确：**反光区域如果无法识别，可以归背景类。** 这条规则已确定；下述轻重外观标准和示例由 Jarvis 提议，等待本人确认。
 
-## V1 全量双 Luna 流程
+## 当前流程：旧范围内三组映射
+
+2026-11-03，汤少坤看过旧流程的存疑分区后提出：**直接根据之前的标注范围聚类，其他区域设置为背景；模型只需判断三个颜色组分别是 0、1 还是 2。** 随后要求改好 pipeline，用 10 张查看效果，并提出并发运行。该要求取代下文旧流程的全图 SLIC 局部编号方法；原 1200 张批次继续暂停。
+
+实现复用原有两个脚本及 SQLite 领取、串行审核和导出门禁。新规则为 [cyanobacteria_masked_color_rules.md](../../../scripts/cyanobacteria_masked_color_rules.md)，版本 `cyanobacteria-masked-color-draft-20261103-r1`。输入是 V1 完整原图与同名旧二值掩膜，保留原尺寸像素网格：
+
+1. **旧掩膜非零处为候选范围，范围外固定 0。** 校验两图尺寸、EXIF 方向及二值编码，不缩放旧标签；接受灰度 0/1 或 0/255，拒绝空候选范围。旧标注的遗漏与边界误差会继承，本轮不扩展原范围。
+2. **仅在候选内逐图拟合 Lab a*b* 的 K=3。** 固定 seed `20261103`，最多采样 60000 个前景像素，程序回填全部原尺寸像素。三个组按平均归一化 ExG 排成 A/B/C，保存本图中心与拟合信息；不再切 SLIC、连通块或局部 R 编号。实际颜色不足三种时只保留存在的组。
+3. **Luna 给 A/B/C 分别填 0/1/2。** 同一组可以包含多个不连通片，多个组可以同类，不强制每图三类齐全。旧范围内仍可判 0；无法辨认藻体的反光归背景并另记组名。组内难以统一时先给提案、写明疑点，由审核员判存疑，不增加分组。
+4. **另一个独立 Luna 上下文审核。** 同图先标注再审，跨图并行。审核只给 `pass` 或 `suspect`，存疑引用 A/B/C 及可见依据。范围外的岸上目标、同组不连通，或不同物体都可归 0，本身不再触发存疑。通过才导出原尺寸 0/1/2；结果仍为人工确认前的预标注。
+
+旧运行总并发为 2：1 个标注员、1 个审核员，在途上限 2。新参数 `init --parallel-pairs 2` 建立 2 个标注 worker 与 2 个审核 worker，最多 4 次同时模型调用、在途上限 4；每个 worker 有独立领取身份，防止重复领取和自审。实际模型仍全部为 `gpt-6-luna`、medium。
+
+### 每名 Luna 实际接收的图片
+
+本次三组试跑每图标注员附 5 张、审核员附 6 张：完整场景 `scene.jpg`、原图与旧候选范围并排的 `bloom-range.jpg`、只带 A/B/C 的 `groups.jpg`、包含全部三组原色及高亮卡片的 `regions-01.jpg`、同批参考样例草案；审核员额外收到 `draft-overlay.png`。完整规则、组清单和元数据进入提示词，审核员同时收到原稿。场景预览限制在 1600×1200，其余总览限制在 1920×1440；原尺寸原图与组掩膜保存在任务包中用于回填和人工放大。
+
+模型输出示例为 `{"image":"原图名","assignments":{"A":0,"B":1,"C":2},"glare_background_groups":["A"],"note":""}`。程序将组名转换为内部像素编号，审核原文仍保留组名。轻重外观标准与参考样例继续为草案，候选范围由旧标签确定并不等于旧标签能决定轻重。
+
+```bash
+uv run --script scripts/cyanobacteria_pipeline.py init \
+  --images /绝对路径/本批原图 --bloom-masks /绝对路径/旧二值掩膜 \
+  --source-manifest /绝对路径/本批来源.json --reference /绝对路径/参考图.jpg \
+  --parallel-pairs 2 --dataset V1-masked-color-pilot-10 --out /绝对路径/新批次
+uv run --script scripts/cyanobacteria_pipeline.py run --run /绝对路径/新批次 --timeout 600 --detach
+```
+
+10 张试跑目录为 `/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-masked-color-pilot-10/`，执行快照另存相邻 `v1-masked-color-pilot-tool/`。选择旧任务 #1、12、22、26、59、196、215、292、316、388，覆盖岸边、反光及明显藻带，均为此前存疑图，用于前后对照，不代表随机验证集。原 train/test 归属保留；其中的 test 图本轮用于方案诊断，后续不能充当未打开的独立评测。
+
+工程检查共 17 项通过，包括旧队列合同与失败恢复、新三组的确定性和范围一致性、非法范围拒绝、组到类别的映射与反光约束、审核引用、原尺寸导出以及 2＋2 并发交接。运行、逐图结果与可视化以本批 `summary.json`、`manifest.jsonl` 和 `review/` 为准。
+
+## 历史：已暂停的 V1 全量双 Luna 流程
 
 同日，本人进一步要求双子智能体串行审核，结果为“通过／存疑”，采用生产者—消费者流程处理全量，并明确数据范围为 **V1**。本次批次保留原始分辨率、完整场景与既有划分；此前 8 张 V2 水面裁图保留为方法开发历史。
 
@@ -109,11 +146,11 @@ uv run --script scripts/cyanobacteria_pipeline.py status --run /绝对路径/新
 | 1 | 轻度可见蓝藻 | 可辨认的稀疏颗粒、薄层或较淡藻丝，水面底色仍明显透出；使用同一组跨图参考样例 | Jarvis 提议，待确认 |
 | 2 | 重度可见蓝藻 | 较致密、连续、明显的绿色藻带、藻膜或聚积斑，符合参考样例 | Jarvis 提议，待确认 |
 
-有反光但藻体仍清楚的局部，照常判 1 或 2。均匀泛绿且缺少可辨认藻体、或者轻重边界拿不准时放入 `review`，由本人统一口径。`review` 是工作状态，训练掩膜仍只有三类。
+有反光但藻体仍清楚的局部，照常判 1 或 2。旧局部编号流程对难判区域使用 `review`；当前三组流程给出三类提案并由独立审核判 `suspect`，疑点写入 note 和审核依据。训练掩膜仍只有三类。
 
 在当前约定下，背景类包含不可辨认的反光水面。面积统计应同时报告这一规则及对应像素比例。程序额外导出 `glare-background.png` 保存这些位置，供复核使用，主掩膜中的值保持 0。
 
-## 程序先准备什么
+## 历史准备方法：水面范围与 SLIC 局部编号
 
 实现入口：[cyanobacteria_annotation.py](../../../scripts/cyanobacteria_annotation.py)。脚本通过 `uv run --script` 使用独立依赖，不调用模型。
 
@@ -124,7 +161,7 @@ uv run --script scripts/cyanobacteria_pipeline.py status --run /绝对路径/新
 
 单张准备命令默认约 12 个空间分区，全量 pipeline 默认约 24 个，和颜色分组相交后最多约三倍数量。混合区域进入 `review`；后续可对存疑图增加分区数量、复核新编号图后重新标注。新增区域的语义仍需看 RGB 判断。
 
-## 给 Luna 的直接指令
+## 历史：局部编号的直接指令
 
 全量批次使用上方链接的完整规则文件。下列是早期单张交接的简版示例，补齐干扰物细则时以完整规则文件为准。各包 `task.json`、`overview.jpg`、`region_pages` 与模板均已准备好。
 
@@ -164,7 +201,7 @@ note 用一句话说明待复核原因；没有问题写空字符串。
 }
 ```
 
-## 执行命令
+## 历史：局部编号的单图命令
 
 在 LifeKernel 仓库根运行。下列 `/绝对路径/` 是需要替换的参数，输出目录须为新目录。
 
@@ -189,7 +226,7 @@ uv run --script scripts/cyanobacteria_annotation.py export \
 
 程序检查编号覆盖、重复与未知编号、图片对应关系、反光子集及待复核状态；通过后输出灰度 `mask.png`（值 0/1/2）、`overlay.png`、`glare-background.png`、标注决策和来源说明。结果状态标为 `preannotation_pending_human_review`。
 
-## 本次交接范围
+## 历史：8 张裁图交接
 
 产物位于 `/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/luna-annotation/`。包含上次 8 张水面裁图的任务包、冻结颜色中心、参考样例提案和启动文件。
 

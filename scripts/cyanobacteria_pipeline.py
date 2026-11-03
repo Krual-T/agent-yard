@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["numpy==2.3.4", "pillow==12.0.0", "scikit-image==0.26.0"]
+# dependencies = ["numpy==2.3.4", "pillow==12.0.0", "scipy==1.18.1", "scikit-image==0.26.0"]
 # ///
 """Durable, two-role cyanobacteria preannotation with the existing Codex CLI.
 
@@ -32,6 +32,8 @@ import cyanobacteria_annotation as annotation
 AUDIT_SCHEMA = "cyanobacteria-audit/v1"
 RULES = Path(__file__).with_name("cyanobacteria_annotation_rules.md")
 RULES_VERSION = "cyanobacteria-visual-draft-20261102-r2"
+MASKED_RULES = Path(__file__).with_name("cyanobacteria_masked_color_rules.md")
+MASKED_RULES_VERSION = "cyanobacteria-masked-color-draft-20261103-r1"
 ACTIVE = ("pending", "annotating", "awaiting_review", "reviewing")
 
 
@@ -64,6 +66,12 @@ def config(run):
 
 
 def init(args):
+    bloom_masks = getattr(args, "bloom_masks", None)
+    parallel_pairs = getattr(args, "parallel_pairs", 1)
+    if parallel_pairs < 1:
+        raise ValueError("--parallel-pairs must be positive")
+    if bloom_masks and args.packs:
+        raise ValueError("--bloom-masks requires --images; prepared packs already own their pixel scope")
     if args.packs:
         sources = [{"pack": str(p.resolve()), "image": annotation.read_json(p / "task.json")["image"]}
                    for p in sorted(args.packs.iterdir()) if (p / "task.json").is_file()]
@@ -73,6 +81,12 @@ def init(args):
                    if p.is_file() and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]
     if not sources:
         raise ValueError("No source images or prepared task packs found")
+    if bloom_masks:
+        for source in sources:
+            mask = bloom_masks / (Path(source["image"]).stem + ".png")
+            if not mask.is_file():
+                raise ValueError(f"Missing legacy bloom mask: {mask}")
+            source["bloom_mask"] = str(mask.resolve())
     source_document = annotation.read_json(args.source_manifest) if args.source_manifest else {}
     metadata = {item["image"]: item for item in source_document.get("items", [])}
     if args.splits:
@@ -95,14 +109,14 @@ def init(args):
             raise ValueError("Split lists and local image names must match exactly")
     if metadata and set(metadata) != {item["image"] for item in sources}:
         raise ValueError("Source manifest and local image names must match exactly")
-    if not args.packs and not args.centers:
-        raise ValueError("--centers is required when preparing source images")
+    if not args.packs and not args.centers and not bloom_masks:
+        raise ValueError("--centers is required for spatial regions; use --bloom-masks for three color groups")
     for path in args.reference:
         with Image.open(path) as im:
             im.verify()
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "jobs").mkdir()
-    shutil.copyfile(RULES, args.out / "RULES.md")
+    shutil.copyfile(MASKED_RULES if bloom_masks else RULES, args.out / "RULES.md")
     if args.splits:
         (args.out / "splits").mkdir()
         for split in ("train", "val", "test"):
@@ -116,8 +130,11 @@ def init(args):
         references.append(name)
     settings = {"schema": "cyanobacteria-pipeline/v1", "created_at": now(),
                 "dataset": args.dataset, "model": "gpt-6-luna", "reasoning_effort": "medium", "rules_status": "draft",
-                "rules_version": RULES_VERSION, "producer_output_format": "region_assignments", "regions": args.regions,
-                "max_inflight": 2, "references": references, "source_manifest": source_document,
+                "rules_version": MASKED_RULES_VERSION if bloom_masks else RULES_VERSION,
+                "annotation_mode": "masked-color-groups" if bloom_masks else "spatial-regions",
+                "producer_output_format": "color_group_classes" if bloom_masks else "region_assignments", "regions": 3 if bloom_masks else args.regions,
+                "producer_workers": parallel_pairs, "reviewer_workers": parallel_pairs,
+                "max_inflight": 2 * parallel_pairs, "references": references, "source_manifest": source_document,
                 "scope": "all listed images; agent-approved preannotations pending human standards review"}
     dump(args.out / "run.json", settings)
     with database(args.out) as db:
@@ -131,21 +148,29 @@ def init(args):
 
 
 def output_schema(role, task):
+    masked = task.get("annotation_mode") == "masked-color-groups"
+    groups = [r["color_group"] for r in task["regions"]] if masked else None
     region_keys = [str(r["id"]) for r in task["regions"]]
     integer_ids = {"type": "array", "items": {"type": "integer", "enum": [r["id"] for r in task["regions"]]}}
     image_name = {"type": "string", "enum": [task["image"]]}
     if role == "producer":
-        choice = {"type": "string", "enum": [*annotation.CLASS_KEYS, "glare_background", "review"]}
+        keys = groups if masked else region_keys
+        choice = {"type": "integer", "enum": [0, 1, 2]} if masked else {
+            "type": "string", "enum": [*annotation.CLASS_KEYS, "glare_background", "review"]}
         properties = {"image": image_name,
                       "assignments": {"type": "object", "additionalProperties": False,
-                                      "properties": {key: choice for key in region_keys}, "required": region_keys},
+                                      "properties": {key: choice for key in keys}, "required": keys},
                       "note": {"type": "string"}}
+        if masked:
+            properties["glare_background_groups"] = {"type": "array", "items": {"type": "string", "enum": groups}}
     else:
+        issue_key = "groups" if masked else "regions"
+        issue_ids = {"type": "array", "items": {"type": "string", "enum": groups}} if masked else integer_ids
         properties = {"schema": {"type": "string", "enum": [AUDIT_SCHEMA]},
                       "image": image_name, "verdict": {"type": "string", "enum": ["pass", "suspect"]},
                       "issues": {"type": "array", "items": {"type": "object", "additionalProperties": False,
-                                 "properties": {"regions": integer_ids, "reason": {"type": "string"}},
-                                 "required": ["regions", "reason"]}}, "note": {"type": "string"}}
+                                 "properties": {issue_key: issue_ids, "reason": {"type": "string"}},
+                                 "required": [issue_key, "reason"]}}, "note": {"type": "string"}}
     return {"type": "object", "additionalProperties": False, "properties": properties, "required": list(properties)}
 
 
@@ -178,26 +203,39 @@ def claim(run, role, worker):
     if not pack.exists():
         with tempfile.TemporaryDirectory(dir=job, prefix="prepare-") as staging:
             prepared = Path(staging) / "pack"
-            annotation.prepare(SimpleNamespace(image=Path(item["source"]), centers=run / "centers.json",
-                                               roi=None, water_mask=None, regions=config(run)["regions"], out=prepared))
+            if "bloom_mask" in item:
+                annotation.prepare_masked_colors(SimpleNamespace(image=Path(item["source"]),
+                    bloom_mask=Path(item["bloom_mask"]), out=prepared))
+            else:
+                annotation.prepare(SimpleNamespace(image=Path(item["source"]), centers=run / "centers.json",
+                                                   roi=None, water_mask=None, regions=config(run)["regions"], out=prepared))
             prepared.rename(pack)
     task = annotation.read_json(pack / "task.json")
     # Keep native pixel geometry in the pack; attach legible scene/context previews.
     with Image.open(pack / "image.png") as im:
         im.thumbnail((1600, 1200))
         im.convert("RGB").save(job / "scene.jpg", quality=95)
-    with Image.open(pack / "overview.jpg") as im:
-        im.thumbnail((1920, 1440))
-        im.save(job / "overview.jpg", quality=95)
-    images = [job / "scene.jpg", job / "overview.jpg", *[pack / p for p in task["region_pages"]],
-              *[run / p for p in config(run)["references"]]]
+    images = [job / "scene.jpg"]
+    previews = [task[k] for k in ("scope_preview", "group_overview") if k in task] or ["overview.jpg"]
+    for name in previews:
+        with Image.open(pack / name) as im:
+            im.thumbnail((1920, 1440))
+            im.save(job / name, quality=95)
+        images.append(job / name)
+    images.extend([*[pack / p for p in task["region_pages"]],
+                   *[run / p for p in config(run)["references"]]])
     if role == "reviewer":
         images.append(job / "draft-overlay.png")
+    masked = task.get("annotation_mode") == "masked-color-groups"
+    keys = [r["color_group"] if masked else str(r["id"]) for r in task["regions"]]
     inputs = {"state": "ready", "job_id": job_id, "role": role, "image": task["image"],
               "pack": str(pack.resolve()), "metadata": item, "task": task,
               "images": [str(p.resolve()) for p in images], "rules": str((run / "RULES.md").resolve()),
               "template": {"image": task["image"],
-                           "assignments": {str(r["id"]): "review" for r in task["regions"]}, "note": ""}}
+                           "assignments": {key: 0 if masked else "review" for key in keys}, "note": ""}}
+    if masked:
+        inputs["template"]["glare_background_groups"] = []
+        inputs["group_ids"] = {r["color_group"]: r["id"] for r in task["regions"]}
     if role == "reviewer":
         inputs.pop("template")
         inputs["producer_labels"] = json.loads(row["labels"])
@@ -229,6 +267,25 @@ def submit(run, job_id, worker, decision):
 
 def decode_assignments(task, answer):
     """One required key per region makes glare an exclusive, unambiguous choice."""
+    if task.get("annotation_mode") == "masked-color-groups":
+        by_group = {r["color_group"]: r["id"] for r in task["regions"]}
+        assignments = answer.get("assignments")
+        if not isinstance(assignments, dict) or set(assignments) != set(by_group):
+            raise ValueError("Assignments must match all available A/B/C groups exactly")
+        glare = answer.get("glare_background_groups")
+        if not isinstance(glare, list) or len(glare) != len(set(glare)) or any(g not in by_group for g in glare):
+            raise ValueError("Invalid glare_background_groups")
+        labels = {"schema": annotation.SCHEMA, "image": answer.get("image"),
+                  **{key: [] for key in (*annotation.CLASS_KEYS, "glare_background", "review")},
+                  "group_assignments": assignments, "note": answer.get("note", "")}
+        key_by_value = {value: key for key, value in annotation.CLASS_KEYS.items()}
+        for group, value in assignments.items():
+            if type(value) is not int or value not in key_by_value:
+                raise ValueError(f"Group {group} requires class 0, 1, or 2")
+            labels[key_by_value[value]].append(by_group[group])
+        labels["glare_background"] = [by_group[group] for group in glare]
+        annotation.validate_decisions(task, labels, allow_review=True)
+        return labels
     assignments = answer.get("assignments")
     expected = {str(r["id"]) for r in task["regions"]}
     if not isinstance(assignments, dict) or set(assignments) != expected:
@@ -243,6 +300,21 @@ def decode_assignments(task, answer):
             labels["background"].append(int(key))
     annotation.validate_decisions(task, labels, allow_review=True)
     return labels
+
+
+def decode_group_audit(task, answer):
+    """Preserve the model's group references while reusing queue/export validation."""
+    by_group = {r["color_group"]: r["id"] for r in task["regions"]}
+    issues = answer.get("issues")
+    if not isinstance(issues, list):
+        raise ValueError("Audit requires an issues list")
+    converted = []
+    for issue in issues:
+        groups = issue.get("groups")
+        if not isinstance(groups, list) or any(g not in by_group for g in groups):
+            raise ValueError("Audit contains unknown A/B/C groups")
+        converted.append({**issue, "regions": [by_group[g] for g in groups]})
+    return {**answer, "issues": converted}
 
 
 def validate_audit(task, labels, audit):
@@ -377,7 +449,9 @@ def invoke_model(run, inputs, role, executable, timeout):
     if process.returncode:
         raise RuntimeError(f"Codex {role} exited {process.returncode}; see {job / f'{role}-{attempt}.stderr.log'}")
     answer = annotation.read_json(result)
-    return decode_assignments(inputs["task"], answer) if role == "producer" else answer
+    if role == "producer":
+        return decode_assignments(inputs["task"], answer)
+    return decode_group_audit(inputs["task"], answer) if inputs["task"].get("annotation_mode") == "masked-color-groups" else answer
 
 
 def run_workers(args):
@@ -389,7 +463,7 @@ def run_workers(args):
         dump(args.run / "runner.json", {"pid": process.pid, "started_at": now(), "command": command})
         print(json.dumps({"pid": process.pid, "log": str(args.run / "runner.log")}))
         return
-    # A single supervisor per run; two model roles overlap across different images.
+    # A single supervisor per run; each image keeps its producer -> reviewer order.
     import fcntl
     with (args.run / "runner.lock").open("a") as lock:
         try:
@@ -403,8 +477,9 @@ def run_workers(args):
             publish(args.run, job_id)
         stop = threading.Event()
 
-        def worker(role):
-            worker_id = f"luna-{role}"
+        def worker(role, index):
+            # Keep the original first-worker name so older interrupted queues resume.
+            worker_id = f"luna-{role}" if index == 1 else f"luna-{role}-{index}"
             while not stop.is_set():
                 if (args.run / "STOP").exists():
                     stop.set()
@@ -435,8 +510,11 @@ def run_workers(args):
                     if isinstance(error, (RuntimeError, OSError, subprocess.TimeoutExpired)):
                         stop.set()
 
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            futures = [pool.submit(worker, role) for role in ("producer", "reviewer")]
+        settings = config(args.run)
+        workers = [(role, index + 1) for role in ("producer", "reviewer")
+                   for index in range(settings.get(f"{role}_workers", 1))]
+        with ThreadPoolExecutor(max_workers=len(workers)) as pool:
+            futures = [pool.submit(worker, role, index) for role, index in workers]
             try:
                 for future in futures:
                     future.result()
@@ -454,11 +532,14 @@ def main():
     source.add_argument("--packs", type=Path)
     source.add_argument("--images", type=Path)
     initialize.add_argument("--centers", type=Path)
+    initialize.add_argument("--bloom-masks", type=Path, help="Legacy binary PNG masks; fit only three color groups inside nonzero pixels")
     initialize.add_argument("--source-manifest", type=Path)
     initialize.add_argument("--splits", type=Path, help="Existing train.txt, val.txt and test.txt; preserved without repartitioning")
     initialize.add_argument("--dataset", default="development")
     initialize.add_argument("--reference", action="append", type=Path, default=[])
     initialize.add_argument("--regions", type=int, default=24)
+    initialize.add_argument("--parallel-pairs", type=int, default=1,
+                            help="Producer and reviewer workers per role; 2 allows up to 4 concurrent model calls")
     initialize.add_argument("--out", type=Path, required=True)
     initialize.set_defaults(action=init)
     for name in ("next", "submit", "audit", "status", "retry", "stop", "run"):
