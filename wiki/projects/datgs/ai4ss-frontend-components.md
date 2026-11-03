@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: PR1342已合入develop@81cdb475并部署5000，修复页签滑动露白；AI4SS隔离构建及19个线上资源验证通过，原环境与5006进程保持
+description: 5000运行页签零间距与hover叠层预览8ddf9208，尚未提PR；隔离构建、浏览器及19个线上资源核验通过，原环境与5006进程保持
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
@@ -9,7 +9,11 @@ generated:
 sources:
   - resource: conversation://codex/01a1a174-f0e5-74e1-8759-f68800590412
     author: human:tang-shaokun
-    title: 2026-11-03确认页签白块仅在滑动中出现，授权合并修复并重新部署5000
+    title: 2026-11-03授权合并圆角露白修复；随后要求紧贴页签与hover叠层先部署5000预览，确认效果后提PR
+  - resource: git://datgs-frontend/8ddf9208fe1b3d6f2523cf83d377ee386e1c544a
+    title: 基于origin/develop@542ba124的页签样式预览，仅改一份CSS，尚未合入；共享源码目录仍为develop@81cdb475
+  - resource: command://ssh/fayu-dev-tsk/2026-11-03-tab-hover-preview-5000
+    title: AI4SS构建200.63秒通过，buildId为gIwM_fIA46jIc8n-FpkFH；5000进程240364，19个线上资源逐文件一致，配置与5006进程保持
   - resource: git://datgs-frontend/81cdb475571eece0c0ca4b20d0ade416bef05a30
     title: PR1342来源d4f7e39c经普通merge合入develop，合并树与来源一致，云效回查MERGED
   - resource: command://ssh/fayu-dev-tsk/2026-11-03-pr1342-5000
@@ -288,13 +292,17 @@ favicon问题已核实为前端调用的后端图标路由在当前5006不存在
 
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
-| 前端5000 | 已合入PR1342，原目录`develop@81cdb475571eece0c0ca4b20d0ade416bef05a30` | 11月3日21:46前后重新部署并验证通过。正式AI4SS隔离构建206.42秒通过，继续使用TypeScript4.4.4；页面与产物buildId同为`fmKCyB_SrY05XTTKUJhtm`。19个JS/CSS均200且内容与产物逐文件一致，实际AI4SS脚本含圆角修复；本机及公网`/ai4ss`、代理`/api/openapi.json`均200，未登录`/api/users/me`为401 |
+| 前端5000 | 预览来源`user/tangshaokun/ai4ss-tab-hover@8ddf9208fe1b3d6f2523cf83d377ee386e1c544a`，基线`origin/develop@542ba124`；共享源码目录仍为`develop@81cdb475`，尚未提PR | 11月3日晚更新为紧贴页签与hover叠层预览。正式AI4SS隔离构建200.63秒通过，继续使用TypeScript4.4.4；页面与产物buildId同为`gIwM_fIA46jIc8n-FpkFH`。19个JS/CSS均200且内容与产物逐文件一致，线上CSS含本次hover轮廓；本机及公网`/ai4ss`、代理`/api/openapi.json`均200，未登录`/api/users/me`为401 |
 | 后端5006 | 原目录`develop@eb3092542e4deba0601842db0f2b9157b6ee09f7`，已含PR959的中文应用布局与HTML图表导出 | 11月2日13:10通过原脚本以`--api-only`重启，Redis已对齐test的31/32/33；App为3624305，Gunicorn为3624559，四个API worker为3624608/3624609/3624610/3624614。后端、5000代理OpenAPI和AI4SS页面均200；应用及导出验收见[实施记录](ai4ss-sandbox-layout-and-html-export.md#实施范围与验证出口) |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
 
-11月3日晚本人授权合并页签滑动露白修复并重新部署5000。PR1342来源`d4f7e39c`，目标基线`0c27bc41`；云效合并接口返回405后，沿用普通Git merge合入`81cdb475`，合并树与已验证来源无文件差异，yx回查为`MERGED`。圆角机制、14项既有回归、专项类型检查及浏览器动画采样见[修复记录](ai4ss-ui-issues.md#滑动期间右侧圆角露白2026-11-03)。
+11月3日晚本人要求先预览紧贴页签和hover叠层效果，确认后提PR。候选来源`8ddf9208`在独立工作树从最新`origin/develop@542ba124`实施并构建，仅包含一份页签CSS改动。共享目录源码仍保留`develop@81cdb475`，服务改为加载候选构建；启动脚本、Next配置、包清单及锁文件在两来源间一致，沿用现有配套依赖。交互意图、轮廓和层级验证见[预览记录](ai4ss-ui-issues.md#紧贴页签与hover叠层预览2026-11-03)。
 
-本轮在独立工作树复制原环境和依赖，使用`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建，旧5000持续提供服务。切换前同项目其他活跃任务已结束、业务部署检查返回true；在既有集成锁及frontend锁下核验旧supervisor的PID与启动token，快进原目录并移入预构建产物及配套依赖，再经原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。新supervisor为`146239`，启动token为`1790542655`，5000进程为`146287`。四份前端环境文件及后端`.env`逐字cmp保持原样，原目录保留既有`.env.local`和`.env.production`本地差异；5006六个进程的PID及启动时间保持。部署日志、核验JSON、配置副本及前版`0c27bc41`的构建和依赖保存在开发机权限受限目录`.dev/ai4ss-tab-corners-release-20261103.cibtiV/`，配置不进入Git。
+切换前复查同项目任务：另一个活跃任务仅进行后端设计分析，业务部署接口返回true；在既有集成锁及frontend锁下核验旧supervisor的PID和启动token，替换构建并通过原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。新supervisor为`240302`，启动token为`1790764084`，5000进程为`240364`。四份前端环境文件及后端`.env`逐字cmp保持原样，5006六个进程的PID与启动时间保持。部署日志、核验JSON、配置副本及前版`81cdb475`构建保存在开发机权限受限目录`.dev/ai4ss-tab-hover-preview-20261103.wgIVGr/`；主题工作树保留用于验收后的修订与PR准备。
+
+此前11月3日晚本人授权合并页签滑动露白修复并重新部署5000。PR1342来源`d4f7e39c`，目标基线`0c27bc41`；云效合并接口返回405后，沿用普通Git merge合入`81cdb475`，合并树与已验证来源无文件差异，yx回查为`MERGED`。圆角机制、14项既有回归、专项类型检查及浏览器动画采样见[修复记录](ai4ss-ui-issues.md#滑动期间右侧圆角露白2026-11-03)。
+
+PR1342部署时在独立工作树复制原环境和依赖，使用`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建，旧5000持续提供服务。切换前同项目其他活跃任务已结束、业务部署检查返回true；在既有集成锁及frontend锁下核验旧supervisor的PID与启动token，快进原目录并移入预构建产物及配套依赖，再经原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。当时supervisor为`146239`，启动token为`1790542655`，5000进程为`146287`。四份前端环境文件及后端`.env`逐字cmp保持原样，原目录保留既有`.env.local`和`.env.production`本地差异；5006六个进程的PID及启动时间保持。该轮部署日志、核验JSON、配置副本及前版`0c27bc41`的构建和依赖保存在开发机权限受限目录`.dev/ai4ss-tab-corners-release-20261103.cibtiV/`，配置不进入Git。
 
 此前11月3日本人授权合并架构重构并从最新develop重新部署。PR1339来源为`2eb56827`，目标为`a7eb2884`；云效合并接口返回405，沿用普通Git merge进入`0c27bc41`，合并树与已验证来源无文件差异，yx回查状态为`MERGED`。组件及协议验证见[最终结构与验证](../../research/datgs/2026-11-03-ai4ss-target-structure.md#最终验证与交付边界)。
 

@@ -1,12 +1,17 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1342修复页签滑动圆角露白，已合入develop@81cdb475并部署5000；14项回归、浏览器及19个线上资源验证通过
+description: 页签零间距与同轮廓hover已以8ddf9208预览部署5000；选中背景覆盖相邻反圆角，待本人确认后提PR
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1a174-f0e5-74e1-8759-f68800590412
+    author: human:tang-shaokun
+    title: 11月3日以浏览器紧贴页签为参考，明确关注hover与选中态的形状和间距；要求先部署5000看效果，确认后提PR
+  - resource: git://datgs-frontend/8ddf9208fe1b3d6f2523cf83d377ee386e1c544a
+    title: 单CSS文件实现零间距、共用反弧轮廓及背景叠层；基线origin/develop@542ba124，已提交到开发机主题分支，尚未提PR
   - resource: conversation://codex/01a1a0cf-92af-7443-af16-ac936193fb30
     author: human:tang-shaokun
     title: 11月3日明确steer即immediate，与after_current共两种消息；提出轮次结束检查队列并要求对照DSH、Pi、Codex
@@ -711,6 +716,14 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 在`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-tab-corners`、分支`user/tangshaokun/ai4ss-tab-corners`仅修改`ProjectWorkspaceView.tsx`一行，改为分别声明左上、左下12px圆角。来源`d4f7e39c`、基线`origin/develop@0c27bc41`，已推送并交付[PR1342](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342)，目标为`develop`。AI4SS类型检查与现有页签视图、状态14项测试通过；浏览器临时放慢动画，确认正向、反向及中途再次切换时右上、右下均为`0px`，灰色接缝连续。临时复现服务和隧道已回收。
 
 本人随后明确要求“合并并重新部署5000”。PR经普通Git merge合入`develop@81cdb475`，云效回查为`MERGED`，合并树与已验证来源一致。11月3日21:46前后已完成5000更新，实际AI4SS脚本含分别声明的左侧圆角；19个线上JS/CSS与新构建逐文件一致，页面及API代理核验通过。运行版本、配置保持及部署备份见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+
+### 紧贴页签与hover叠层预览（2026-11-03）
+
+本人指出hover与选中态的形状差异、标签间距过大，并提供浏览器三标签截图：最右边为选中项，中间为hover。随后强调三个标签紧贴，希望借鉴共用反圆角轮廓、通过选中项较高层级遮挡相邻hover圆角的效果；选中页签与内容区的连续连接沿用。本人明确要求先改造并部署5000看效果，确认后再提PR。
+
+在`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-tab-hover`、分支`user/tangshaokun/ai4ss-tab-hover`实施，基线`origin/develop@542ba124`、来源`8ddf9208`。仅修改`project-workspace.module.css`：标签gap由16px改为0，保留12px左圆角与14px反弧；hover和选中背景共用反弧绘制规则。hover反弧为层级1，选中背景为2，图标、文字和关闭按钮为3，按钮本身继续不建立独立层叠上下文，移动背景因此始终位于前景内容下方。
+
+真实组件配合同版生产全局样式验证正向和反向hover、键盘切换、文件页签及关闭后的焦点回退；两主标签分别为59px高，前一个bottom与后一个top均为145px，零间距成立。5000实际页面复核同样的边界及遮挡效果。[线上预览截图](/home/Shaokun.Tang/.codex/visualizations/2026/11/03/01a1a174-f0e5-74e1-8759-f68800590412/ai4ss-tab-hover-preview.jpg)。正式AI4SS构建200.63秒通过，19个线上JS/CSS与产物逐文件一致。当前作为预览运行，尚未提PR或合入develop；主题工作树保留，便于本人验收后继续修订或提交PR。实际运行来源与恢复备份见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 ## 截图依据
 
