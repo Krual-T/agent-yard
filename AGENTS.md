@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 12月开题、MAE第一创新点的导师反馈与第二模块独立选题需求
 - [DATGS 前端架构、版本组织与 DARPA 复用边界](wiki/projects/datgs/frontend-architecture-and-variants.md) — AI4SS沿用既有Page与组件模式、原TypeScript版本和现有界面；相同逻辑复用，同语义异协议通过v2升级或原地兼容收敛
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；11月2日按本人要求准备V1全部1200张双Luna标注审核，存疑分流；轻重标准仍为草案
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — v2 已明确服务研究空间，空间内多个项目共享资料；计划复用 DARPA，内容类型与 Wiki 本体按实际材料逐步设计
-- [AI4SS UI 问题记录](wiki/projects/datgs/ai4ss-ui-issues.md) — PR1327与1328已合入9b9caa41并部署5000；页签遮挡修复PR1329及文件工具栏与下载菜单PR1330待合入部署，相关回归与浏览器验证通过
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

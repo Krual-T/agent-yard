@@ -23,7 +23,7 @@
 * [Fayu 周报：2026-10-26 当周](fayu-weekly-2026-10-26.md) - 已写入公司周报的34项工作与47个本人PR，下周计划按本人修改保留AI4SS和DATGS四项
 * [Fayu 工作计划](fayu-work-plans.md) - 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
-* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - MAE 第一创新点的导师反馈、第二点独立性要求与开题约束
+* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 12月开题、MAE第一创新点的导师反馈与第二模块独立选题需求
 * [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 * [LifeKernel 演进 Skill 效果评估与退役](lifekernel-evolution-effectiveness.md) - 保存量化流程的效果核查、本人未感受到收益的反馈与 2026-10-19 退役决定
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
