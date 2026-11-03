@@ -1,14 +1,14 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1342修复空间／项目页签滑动时右侧圆角露白，14项回归、类型检查及浏览器验证通过；待合入部署
+description: PR1342修复页签滑动圆角露白，已合入develop@81cdb475并部署5000；14项回归、浏览器及19个线上资源验证通过
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342
-    title: 分别声明选中背景的左上与左下圆角，修复Motion布局动画把简写首个半径扩展到四角导致的白色缺口；来源d4f7e39c，待合入部署
+    title: 分别声明左上与左下圆角修复滑动露白，来源d4f7e39c；已合入develop@81cdb475并于11月3日部署5000
   - resource: command://ssh/fayu-dev-tsk/2026-11-03T21:21:23+08:00-mailbox-query-plans
     author: agent:jarvis
     title: 以开发机配置连接datgs_test/public，在只读事务和5秒语句超时内核查表索引及两条候选查询的EXPLAIN ANALYZE BUFFERS
@@ -689,7 +689,9 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 
 本人补充红框截图，并确认白块只在空间／项目页签的滑动动画中出现。真实组件配合同版生产全局样式复现：静止时右上、右下为直角，Motion布局动画将`borderRadius: '12px 0 0 12px'`转换为四角共用的百分比半径，采样值约为`21.43% / 20.34%`，使右侧两角露出白底。项目安装版本的圆角校正实现用`parseFloat`读取该简写的首个半径，与运行时结果一致。
 
-在`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-tab-corners`、分支`user/tangshaokun/ai4ss-tab-corners`仅修改`ProjectWorkspaceView.tsx`一行，改为分别声明左上、左下12px圆角。来源`d4f7e39c`、基线`origin/develop@0c27bc41`，已推送并交付[PR1342](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342)，目标为`develop`。AI4SS类型检查与现有页签视图、状态14项测试通过；浏览器临时放慢动画，确认正向、反向及中途再次切换时右上、右下均为`0px`，灰色接缝连续。本次没有合并或重启5000。临时复现服务、隧道及前端任务工作树已回收，远端来源分支和提交保留。
+在`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-tab-corners`、分支`user/tangshaokun/ai4ss-tab-corners`仅修改`ProjectWorkspaceView.tsx`一行，改为分别声明左上、左下12px圆角。来源`d4f7e39c`、基线`origin/develop@0c27bc41`，已推送并交付[PR1342](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342)，目标为`develop`。AI4SS类型检查与现有页签视图、状态14项测试通过；浏览器临时放慢动画，确认正向、反向及中途再次切换时右上、右下均为`0px`，灰色接缝连续。临时复现服务和隧道已回收。
+
+本人随后明确要求“合并并重新部署5000”。PR经普通Git merge合入`develop@81cdb475`，云效回查为`MERGED`，合并树与已验证来源一致。11月3日21:46前后已完成5000更新，实际AI4SS脚本含分别声明的左侧圆角；19个线上JS/CSS与新构建逐文件一致，页面及API代理核验通过。运行版本、配置保持及部署备份见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 ## 截图依据
 

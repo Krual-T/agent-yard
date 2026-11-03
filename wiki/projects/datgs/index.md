@@ -9,12 +9,12 @@
 
 * [AI4SS 开发同步（2026年11月2日）](2026-11-02-development-sync.md) - 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
 * [AI4SS 开发 Checklist](ai4ss-development-plan.md) - AI4SS分阶段功能开发与验收清单；最新运行版本及Redis配置以部署记录和问题记录为准
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - PR1339已合入develop@0c27bc41并部署5000，AI4SS隔离构建和19个静态资源验证通过，保持TypeScript4.4.4及原环境；5006未重启
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - PR1342已合入develop@81cdb475并部署5000，修复页签滑动露白；AI4SS隔离构建及19个线上资源验证通过，原环境与5006进程保持
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](ai4ss-sandbox-layout-and-html-export.md) - 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
-* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1342修复空间／项目页签滑动时右侧圆角露白，14项回归、类型检查及浏览器验证通过；待合入部署
+* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1342修复页签滑动圆角露白，已合入develop@81cdb475并部署5000；14项回归、浏览器及19个线上资源验证通过
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - AI4SS沿用既有Page与组件模式、原TypeScript版本和现有界面；相同逻辑复用，同语义异协议通过v2升级或原地兼容收敛
