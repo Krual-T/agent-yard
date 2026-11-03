@@ -81,7 +81,7 @@ sources:
 
 11月3日PR1339第一阶段`f611aa8f`完成Page组合、部分services/types归位及HTTP/SSE共享，恢复TypeScript 4.4.4。当时仍保留顶层迁入目录和两条运行路径；这一阶段的证据见[原分析与实施记录](../../research/datgs/2026-11-02-ai4ss-client-architecture.md#实施结果2026-11-03)。
 
-同日本人追问`agent-conversation`为何仍在，并明确授权按最终目标修改。后续完整重构已移除顶层`src/agent-conversation/`，代码归入既有目录；AI4SS与普通DATGS共用`components/agent-chat/hooks/useAgentSessionRuntime.ts`，各自组合和定制UI，保留必要的revision/thread协议处理。普通客户端的`useChatSession`只承担业务适配和展示投影，不另存时间线。完整前后目录、迁移与验证见[目标目录及实施结果](../../research/datgs/2026-11-03-ai4ss-target-structure.md)。仍通过原PR1339交付，未合并或部署；核心最终产品名未确定，也未新增独立核心包。
+同日本人追问`agent-conversation`为何仍在，并明确授权按最终目标修改。后续完整重构已移除顶层`src/agent-conversation/`，代码归入既有目录；AI4SS与普通DATGS共用`components/agent-chat/hooks/useAgentSessionRuntime.ts`，各自组合和定制UI，保留必要的revision/thread协议处理。普通客户端的`useChatSession`只承担业务适配和展示投影，不另存时间线。完整前后目录、迁移与验证见[目标目录及实施结果](../../research/datgs/2026-11-03-ai4ss-target-structure.md)。本人随后授权合并和重启，PR1339已合入并部署5000，实际版本以[当前部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)为准；核心最终产品名未确定，也未新增独立核心包。
 
 现有客户的首批内部整理范围：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。同日另提出下方 AI4SS 专项方向，允许讨论前后端共同演进；该专项的实施范围与架构仍在梳理。
 
