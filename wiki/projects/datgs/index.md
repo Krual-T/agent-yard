@@ -14,7 +14,7 @@
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](ai4ss-sandbox-layout-and-html-export.md) - 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
-* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1329页签遮挡与PR1330文件工具栏、下载菜单已合入，并随11月3日develop@0c27bc41部署5000；相关回归与浏览器验证通过
+* [AI4SS UI 问题记录](ai4ss-ui-issues.md) - PR1342修复空间／项目页签滑动时右侧圆角露白，14项回归、类型检查及浏览器验证通过；待合入部署
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - AI4SS沿用既有Page与组件模式、原TypeScript版本和现有界面；相同逻辑复用，同语义异协议通过v2升级或原地兼容收敛

@@ -1,12 +1,14 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1329页签遮挡与PR1330文件工具栏、下载菜单已合入，并随11月3日develop@0c27bc41部署5000；相关回归与浏览器验证通过
+description: PR1342修复空间／项目页签滑动时右侧圆角露白，14项回归、类型检查及浏览器验证通过；待合入部署
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342
+    title: 分别声明选中背景的左上与左下圆角，修复Motion布局动画把简写首个半径扩展到四角导致的白色缺口；来源d4f7e39c，待合入部署
   - resource: command://ssh/fayu-dev-tsk/2026-11-03-mailbox-cross-service
     author: agent:jarvis
     title: 只读确认同事4006服务与本方服务均尝试启动d626e773线程；本方17:03发送503及后续持续错误，未读取同事配置
@@ -663,6 +665,12 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 已交付[PR1329](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329)，目标`develop@9b9caa41`，来源`da3a6a65`，分支`user/tangshaokun/ai4ss-tab-highlight-alignment`。AI4SS类型检查、既有项目工作区视图与状态14项测试通过；真实组件的隔离浏览器场景验证快速来回切换时图标与文字可见，背景位置连续变化，最终选中项与背景上下边界重合。[修复后截图](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-tab-fixed.png)。本次未执行合并或部署，5000仍为`9b9caa41`。
 
 11月3日补记：云效已确认PR1329为`MERGED`，来源已包含在最新develop，并随本轮5000部署上线；实际版本及核验见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。上段为原交付时点状态。
+
+### 滑动期间右侧圆角露白（2026-11-03）
+
+本人补充红框截图，并确认白块只在空间／项目页签的滑动动画中出现。真实组件配合同版生产全局样式复现：静止时右上、右下为直角，Motion布局动画将`borderRadius: '12px 0 0 12px'`转换为四角共用的百分比半径，采样值约为`21.43% / 20.34%`，使右侧两角露出白底。项目安装版本的圆角校正实现用`parseFloat`读取该简写的首个半径，与运行时结果一致。
+
+在`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-tab-corners`、分支`user/tangshaokun/ai4ss-tab-corners`仅修改`ProjectWorkspaceView.tsx`一行，改为分别声明左上、左下12px圆角。来源`d4f7e39c`、基线`origin/develop@0c27bc41`，已推送并交付[PR1342](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342)，目标为`develop`。AI4SS类型检查与现有页签视图、状态14项测试通过；浏览器临时放慢动画，确认正向、反向及中途再次切换时右上、右下均为`0px`，灰色接缝连续。本次没有合并或重启5000。临时复现服务、隧道及前端任务工作树已回收，远端来源分支和提交保留。
 
 ## 截图依据
 
