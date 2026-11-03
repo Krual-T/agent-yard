@@ -303,6 +303,14 @@ Wiki 编辑器据对象类型展示属性和可用关系；普通综述页可引
 
 对 DATGS 的参考判断：可以复用其“内容管理类型与处理能力分别配置”的设计；空间归属与跨项目共享继续以本人已确认模型为准。WeKnora 的上述能力是参考事实，尚未决定迁入它的代码或照搬类型。
 
+### WeKnora 的单条知识模型（2026-11-03 补查）
+
+文档资料以 `Knowledge` 为管理条目，每条保存自己的 `id`、`knowledge_base_id`、`type`、`file_type`、`source`、`channel` 与 metadata。当前创建路径使用 `file`、`url`、`file_url`、`passage`、`manual`，FAQ 另有 `faq` 容器。常规接口由创建入口决定类型；普通更新请求提供标题、描述及 custom_metadata，没有任意改写类型的字段。同一个文档库可容纳不同导入类型，FAQ 库仍执行自己的导入约束。[Knowledge 模型](https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledge.go)、[创建路径](https://github.com/Tencent/WeKnora/blob/main/internal/application/service/knowledge_create.go)、[更新请求](https://github.com/Tencent/WeKnora/blob/main/internal/handler/knowledge.go)
+
+PDF 与 Excel 上传均创建 `type=file` 的条目，分别用 `file_type` 表达格式。Wiki 页面有独立的 `WikiPage`／`wiki_pages` 模型，通过 `source_refs` 引用 Knowledge，另以 `page_type` 区分摘要、实体、概念、综合等；FAQ 的单条问答保存在 FAQ 类型的 Chunk 中，由 FAQ Knowledge 容器管理。[Wiki 模型](https://github.com/Tencent/WeKnora/blob/main/internal/types/wiki_page.go)、[FAQ 实现](https://github.com/Tencent/WeKnora/blob/main/internal/application/service/knowledge_faq.go)
+
+对 v2 的含义：可在条目层表达用户提出的文本／数据／Wiki 内容形态，并保留独立来源关系；现有 Knowledge.type 主要描述导入类型，需要另行明确三种内容形态与 Knowledge、WikiPage 的对应。统一入口下的存储复用方式仍随详细设计决定。
+
 ## 待明确的关键范围
 
 空间归属与多个项目共享资料已经明确，知识组织方向已获本人原则上认可。2026-11-03 的当前优先事项是复用 DARPA 的数据库基础并沿用 Celery。知识素材的内容范围、项目候选素材保存到空间的动作，以及项目侧引用方式继续讨论；数据库与任务复用调查见上文。此前询问首批建库实例的记录保留在提问前判断页。
