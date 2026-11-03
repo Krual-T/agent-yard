@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 页签零间距与同轮廓hover已以8ddf9208预览部署5000；选中背景覆盖相邻反圆角，待本人确认后提PR
+description: 页签零间距与同轮廓hover预览已获本人确认，PR1344来源65144f58；14项回归与类型检查通过，云效评审门禁尚未通过
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -9,9 +9,11 @@ generated:
 sources:
   - resource: conversation://codex/01a1a174-f0e5-74e1-8759-f68800590412
     author: human:tang-shaokun
-    title: 11月3日以浏览器紧贴页签为参考，明确关注hover与选中态的形状和间距；要求先部署5000看效果，确认后提PR
+    title: 11月3日以浏览器紧贴页签为参考，明确关注hover与选中态的形状和间距；验收5000预览后要求提PR、清理工作树并用最新develop重新构建部署
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344
+    title: 同步origin/develop@04082468后以65144f58交付，仅改一份CSS；类型检查与14项回归通过，REVIEWER_APPROVED_CHECK未通过，合并接口返回405
   - resource: git://datgs-frontend/8ddf9208fe1b3d6f2523cf83d377ee386e1c544a
-    title: 单CSS文件实现零间距、共用反弧轮廓及背景叠层；基线origin/develop@542ba124，已提交到开发机主题分支，尚未提PR
+    title: 单CSS文件实现零间距、共用反弧轮廓及背景叠层；原预览基线origin/develop@542ba124，后续已同步最新目标并交付PR1344
   - resource: conversation://codex/01a1a0cf-92af-7443-af16-ac936193fb30
     author: human:tang-shaokun
     title: 11月3日明确steer即immediate，与after_current共两种消息；提出轮次结束检查队列并要求对照DSH、Pi、Codex
@@ -725,7 +727,9 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 
 在`fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-tab-hover`、分支`user/tangshaokun/ai4ss-tab-hover`实施，基线`origin/develop@542ba124`、来源`8ddf9208`。仅修改`project-workspace.module.css`：标签gap由16px改为0，保留12px左圆角与14px反弧；hover和选中背景共用反弧绘制规则。hover反弧为层级1，选中背景为2，图标、文字和关闭按钮为3，按钮本身继续不建立独立层叠上下文，移动背景因此始终位于前景内容下方。
 
-真实组件配合同版生产全局样式验证正向和反向hover、键盘切换、文件页签及关闭后的焦点回退；两主标签分别为59px高，前一个bottom与后一个top均为145px，零间距成立。5000实际页面复核同样的边界及遮挡效果。[线上预览截图](/home/Shaokun.Tang/.codex/visualizations/2026/11/03/01a1a174-f0e5-74e1-8759-f68800590412/ai4ss-tab-hover-preview.jpg)。正式AI4SS构建200.63秒通过，19个线上JS/CSS与产物逐文件一致。当前作为预览运行，尚未提PR或合入develop；主题工作树保留，便于本人验收后继续修订或提交PR。实际运行来源与恢复备份见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+真实组件配合同版生产全局样式验证正向和反向hover、键盘切换、文件页签及关闭后的焦点回退；两主标签分别为59px高，前一个bottom与后一个top均为145px，零间距成立。5000实际页面复核同样的边界及遮挡效果。[线上预览截图](/home/Shaokun.Tang/.codex/visualizations/2026/11/03/01a1a174-f0e5-74e1-8759-f68800590412/ai4ss-tab-hover-preview.jpg)。预览版AI4SS构建200.63秒通过，19个线上JS/CSS与产物逐文件一致。
+
+本人随后确认“可以了”，要求提PR、清理工作树，并用最新develop重新构建部署。主题分支通过普通merge同步`origin/develop@04082468`至`65144f58`，相对目标仅有上述CSS的11行新增、9行删除；AI4SS类型检查及既有页签视图、状态14项测试通过，已推送并交付[PR1344](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344)。云效状态为`UNDER_REVIEW`，`REVIEWER_APPROVED_CHECK`未通过，合并接口返回405“该状态下的评审不允许合并”。本轮保留PR待评审，5000已按最新develop重新构建部署；实际运行来源、回收结果与预览恢复备份见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 ## 截图依据
 
