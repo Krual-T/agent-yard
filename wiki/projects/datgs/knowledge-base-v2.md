@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: v2 已明确服务研究空间，空间内多个项目共享资料；计划复用 DARPA，内容类型与 Wiki 本体按实际材料逐步设计
+description: 已完成 DARPA 复用与 Celery 基础设计的飞书文档及独立审阅；一空间一个共享库，业务分类与本体继续确定
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -33,6 +33,10 @@ sources:
     resource: command://ssh/fayu-dev-tsk/2026-11-03-kb-v2-celery-inspection
     author: agent:jarvis
     title: 只读核查 DARPA 当前模型与保留的 Celery 实现，以及 DATGS 数据库、空间与任务接点
+  - id: foundation-design-20261103
+    resource: https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f
+    author: agent:jarvis
+    title: DATGS 知识库 v2：数据与 Celery 基础设计，已完成技术与阅读审阅，待实施
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -54,6 +58,20 @@ sources:
 同日继续讨论时，本人表示尚未想清楚 AI4SS 空间资料与加工后知识素材各自的构成，需要先形成清晰规划。[本轮说明](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
 
 2026-11-03，本人对上一轮知识库、Wiki、本体与 metadata 的分工，以及一个空间默认一个共享知识库的建议表示“感觉没问题”；同时明确业务关系尚未完全理清，希望优先准备数据库基础，询问能否直接复用 DARPA 的代码。本人记得 DARPA 有 Celery 实现，明确要求采用 Celery，与 DATGS 现有队列保持一致。该回应表示原则上认可组织方向，具体业务类型、字段和操作流程仍需确定；源码取用范围由本轮调查核实。[本人反馈](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
+
+同日，本人要求将设计写成飞书文档，逻辑清晰，并在写完后检查人类可读性，明确读者理解方案所需的信息。[本人要求](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
+
+## 当前技术设计（2026-11-03）
+
+完整设计见飞书：[DATGS 知识库 v2：数据与 Celery 基础设计](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f)。文档从资料场景说明空间归属、知识库／Wiki／metadata／本体分工，再给出数据、处理流程、接口、失败恢复、代码迁入与验收要求。
+
+本轮由独立技术审阅者实读两端源码，另一名审阅者仅依据正文检查读者能否理解；修订后均通过。这是设计审阅结论，尚未实施应用代码、迁移或部署，也未执行运行及故障测试。方案中的具体行为属于拟实施设计，尚未由本人逐项审定。
+
+- 一个空间最多一个有效库，实体库首次使用时初始化为空库；空间内项目共享，项目 Agent 接入另行交付。历史 ALGORAG 资料搬迁与前端资料管理界面不在此次后端设计范围。
+- 从 DARPA 当前通用代码及保留的 Celery 实现迁入 13 张实际使用的表，排除 `wiki_page_issues`；在 DATGS 编写自己的 Alembic revision。资料元信息、Wiki 与待办由 PostgreSQL 管理，文件由 OSS 保存，检索使用可重建的 Elasticsearch 索引。
+- 适配包括空间唯一归属、字符串用户身份全链路、提交结果核对、正文可用性、Wiki 来源快照与人工内容保护，以及外部清理的可重试任务。自动 Wiki 开关只控制生成，人工页面与已有内容保持可读；重新分块后的失效引用明确提示，并保留有效原件入口。
+
+业务分类、人工资料目录、自定义字段界面、项目成果保存动作和领域本体继续由产品确定；本设计提供当前后端基础与明确的实施验收要求。
 
 ## 源码复用依据
 
@@ -122,7 +140,7 @@ Wiki 用于组织和阅读这些知识；其中主题页可以综合多份资料
 
 本人继续询问三者的角色、是否一个空间一个知识库，以及能否用 metadata 组织原始文件目录。以下组织方向于 2026-11-03 获本人原则上认可；具体字段与业务流程继续讨论。
 
-建议一个研究空间默认对应一个逻辑知识库，创建空间时自动建立；空间内各项目按需要引用库中的内容。知识库负责内容归属、访问范围、版本、来源与检索，包含来源资料和整理后的知识。产品入口可以沿用“空间资料”，其中提供“资料”和“Wiki”视图。逻辑知识库描述业务管理范围，具体数据库与索引配置在技术设计时决定。
+建议一个研究空间默认对应一个逻辑知识库，空间内各项目按需要引用库中的内容。早期建议随空间创建实体库；当前技术设计采用首次使用时按需初始化，共享范围仍归属于空间。知识库负责内容归属、访问范围、版本、来源与检索，包含来源资料和整理后的知识。产品入口可以沿用“空间资料”，其中提供“资料”和“Wiki”视图。
 
 | 概念 | 主要职责 | 示例 |
 | --- | --- | --- |
