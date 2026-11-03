@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: v2 已明确服务研究空间，空间内多个项目共享资料；计划复用 DARPA，内容类型与 Wiki 本体按实际材料逐步设计
+description: 已完成 DARPA 复用与 Celery 基础设计的飞书文档及独立审阅；一空间一个共享库，业务分类与本体继续确定
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -25,6 +25,18 @@ sources:
     resource: conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58
     author: agent:jarvis
     title: 库用途模板、Wiki 对象和带条件的研究结论建议，待本人讨论
+  - id: owner-foundation-direction-20261103
+    resource: conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58
+    author: human:tang-shaokun
+    title: 原则上认可空间知识组织方向，优先准备数据库基础，明确使用 Celery
+  - id: celery-foundation-inspection-20261103
+    resource: command://ssh/fayu-dev-tsk/2026-11-03-kb-v2-celery-inspection
+    author: agent:jarvis
+    title: 只读核查 DARPA 当前模型与保留的 Celery 实现，以及 DATGS 数据库、空间与任务接点
+  - id: foundation-design-20261103
+    resource: https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f
+    author: agent:jarvis
+    title: DATGS 知识库 v2：数据与 Celery 基础设计，已完成技术与阅读审阅，待实施
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -45,6 +57,22 @@ sources:
 
 同日继续讨论时，本人表示尚未想清楚 AI4SS 空间资料与加工后知识素材各自的构成，需要先形成清晰规划。[本轮说明](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
 
+2026-11-03，本人对上一轮知识库、Wiki、本体与 metadata 的分工，以及一个空间默认一个共享知识库的建议表示“感觉没问题”；同时明确业务关系尚未完全理清，希望优先准备数据库基础，询问能否直接复用 DARPA 的代码。本人记得 DARPA 有 Celery 实现，明确要求采用 Celery，与 DATGS 现有队列保持一致。该回应表示原则上认可组织方向，具体业务类型、字段和操作流程仍需确定；源码取用范围由本轮调查核实。[本人反馈](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
+
+同日，本人要求将设计写成飞书文档，逻辑清晰，并在写完后检查人类可读性，明确读者理解方案所需的信息。[本人要求](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
+
+## 当前技术设计（2026-11-03）
+
+完整设计见飞书：[DATGS 知识库 v2：数据与 Celery 基础设计](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f)。文档从资料场景说明空间归属、知识库／Wiki／metadata／本体分工，再给出数据、处理流程、接口、失败恢复、代码迁入与验收要求。
+
+本轮由独立技术审阅者实读两端源码，另一名审阅者仅依据正文检查读者能否理解；修订后均通过。这是设计审阅结论，尚未实施应用代码、迁移或部署，也未执行运行及故障测试。方案中的具体行为属于拟实施设计，尚未由本人逐项审定。
+
+- 一个空间最多一个有效库，实体库首次使用时初始化为空库；空间内项目共享，项目 Agent 接入另行交付。历史 ALGORAG 资料搬迁与前端资料管理界面不在此次后端设计范围。
+- 从 DARPA 当前通用代码及保留的 Celery 实现迁入 13 张实际使用的表，排除 `wiki_page_issues`；在 DATGS 编写自己的 Alembic revision。资料元信息、Wiki 与待办由 PostgreSQL 管理，文件由 OSS 保存，检索使用可重建的 Elasticsearch 索引。
+- 适配包括空间唯一归属、字符串用户身份全链路、提交结果核对、正文可用性、Wiki 来源快照与人工内容保护，以及外部清理的可重试任务。自动 Wiki 开关只控制生成，人工页面与已有内容保持可读；重新分块后的失效引用明确提示，并保留有效原件入口。
+
+业务分类、人工资料目录、自定义字段界面、项目成果保存动作和领域本体继续由产品确定；本设计提供当前后端基础与明确的实施验收要求。
+
 ## 源码复用依据
 
 以下为 2026-11-02 的只读源码快照。本轮未移植代码或验证迁移兼容性。
@@ -53,6 +81,30 @@ sources:
 - DARPA 后端：`fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，当前检出 `main@2c2317f8`。`app/modules/knowledge/management/schemas.py` 的 `KnowledgeBaseCreate` 与 `KnowledgeBaseView` 接受 `document / darpa / faq`，配置包含 `wiki_enabled`。
 - DARPA `wiki/wiki_models.py` 已有归属于知识库的 Wiki 目录和页面；页面包含类型、别名、原始文档与分段引用、入链与出链、metadata。`wiki/wiki_schemas.py` 已有页面创建与更新、版本检查和修订查看的数据结构。
 - 这些代码可作为材料管理和 Wiki 编辑的复用候选；DATGS 迁入时的接口、鉴权、队列、存储与领域模型适配仍需专项检查。现有通用 metadata 与链接字段本身没有确定 v2 的领域语义。
+
+### 数据库与 Celery 复用核查（2026-11-03）
+
+本轮通过两个独立的只读源码调查分别核查两端。DARPA 工作区为 `main@2c2317f8`，与本地缓存的 `origin/main` 一致；DATGS 工作区为 `develop@eb3092542e4d`，缓存的 `origin/develop@328dbcaf7b19` 多 15 次提交，知识库、数据库、迁移、Celery、存储与 AI4SS 接点在这两个 DATGS 提交之间无变化。两端工作区均干净。本轮未抓取远端、迁入应用代码、连接业务数据库或运行测试。
+
+**取用建议：** 从当前 DARPA 提交复用通用模型、仓储、知识处理服务和保留的 Celery 实现，接入 DATGS 已有基础设施。DARPA 当前 `app/core/celery/dispatch.py` 的 `CeleryTaskDispatcher` 实现现行任务接口；`app/modules/knowledge/tasks/celery_tasks.py` 仍注册文档、Wiki、FAQ、索引和维护任务，调用参数与当前服务吻合。默认 API 组装和导入流程已选择 Taskiq，迁入时显式使用 DATGS 的 Celery 入口。历史 `084c2b93` 是 Taskiq 生产接管提交 `95e992c9` 的直接父提交，可参考其完整 Celery 组装；`49b6f270` 是独立 Celery 文档执行功能的明确提交。
+
+| 结构 | DARPA 当前表与源码 |
+| --- | --- |
+| 知识库、文档、分块与处理记录 | `knowledge_bases`、`knowledges`、`chunks`、`chunk_revisions`、`knowledge_processing_spans`，见 `app/modules/knowledge/persistence/models.py` |
+| 资源、绑定、审计与任务恢复 | `resources`、`audit_logs`、`resource_bindings`、`task_pending_ops`、`task_dead_letters`，见 `persistence/models.py` 和 `persistence/platform_models.py` |
+| Wiki 内容与修订 | `wiki_folders`、`wiki_pages`、`wiki_page_revisions`、`wiki_page_issues`，见 `wiki/wiki_models.py` 和 `wiki/issues/wiki_issue_models.py` |
+
+上述 14 个表名在 DATGS 当前源码模型中均无同名表。上述四份 ORM 文件与 `49b6f270` 相比没有变化；当前服务包含后续的续跑去重、转换进程清理、取消状态保留，以及文档执行超时和 FAQ 重放改进。来源信息保存在文档的 `source/channel/metadata`、资源绑定及 Wiki 的 `source_refs/chunk_refs`。文档队列仓储通过 PostgreSQL 事务锁、领取令牌、心跳和重新领取管理任务状态。
+
+DATGS 接入需要处理以下已核实边界：
+
+- **数据库与身份：** 复用 DATGS `app/core/db/base.py` 的 `Base`、`DatabaseResources` 及 `with_async_session`，按写入语义选用现有无重试入口；新模型通过 `app/models.py` 注册。研究空间 `research_domain.id` 是 PostgreSQL UUID，空间外键需保持同一类型。DARPA 库模型尚无空间字段，库名当前全局有效唯一，`creator_user_id` 指向 DARPA 的 `user_account.id`；DATGS 的用户表为 `user`，主键类型为 `String(36)`，迁入时将用户外键及引用列改接这份定义，并增加空间归属与相应唯一范围。
+- **Celery 与存储：** DATGS 已有 `celery_app.async_task`、每进程 asyncio Runner、数据库与 OSS 生命周期。知识任务接入其注册与调度入口，原件访问适配现有 `ObjectStorage`。DARPA 的完整 Celery 初始化还会组装其 Agent、附件和 Sandbox，需要选取知识库实际依赖的资源。
+- **已有知识库：** DATGS 的旧 KB/Doc 操作主要经 `/algorag` 转发，本地 `chunk` 表与 DARPA 的 `chunks` 名称不同。`research_project_wiki` 保存每项目的 `algorag_kb_id`；现有 `permissions.kb_ids`、`resource_scope` 与任务 `config.kb_list` 也承担旧资源权限。v2 的本地 ID 需要明确接入空间权限与检索，保留已有 ID 的含义。
+- **迁移历史：** 依据当前模型在 DATGS 的迁移链新增 revision；本轮核查的源码末端为 `20261031_0002`。DARPA `0046` 包含旧结构的重命名、复制与删除，`0047` 读取 DARPA 模型配置，`0049` 转换 DARPA 类型及任务配置；这些历史升级脚本按其原数据库前置状态编写。
+- **领域关系：** `persistence/material_relations.py` 查询 `sam_opportunity`、`darpa_program_sam_mapping` 和 `darpa_program`。DATGS 的空间归属使用现有 `research_domain`；DARPA 的项目、公告专属关系按实际复用范围取舍。
+
+因此，资料与 Wiki 的存储、版本、来源和任务恢复可以基于已有实现推进；知识素材分类及具体领域本体继续由业务确定。实施验证可复用 DATGS 的空库迁移与结构漂移测试，以及 Celery prefork 数据库往返测试，并覆盖资料处理、重复投递、失败恢复和空间权限。上述仅为已定位的验证入口，本轮尚未执行。
 
 ## 本轮建议，待讨论
 
@@ -86,9 +138,9 @@ Wiki 用于组织和阅读这些知识；其中主题页可以综合多份资料
 
 ### 知识库、Wiki、本体与目录的分工建议（本会话）
 
-本人继续询问三者的角色、是否一个空间一个知识库，以及能否用 metadata 组织原始文件目录。以下为本会话的暂定建议，尚未获本人确认。
+本人继续询问三者的角色、是否一个空间一个知识库，以及能否用 metadata 组织原始文件目录。以下组织方向于 2026-11-03 获本人原则上认可；具体字段与业务流程继续讨论。
 
-建议一个研究空间默认对应一个逻辑知识库，创建空间时自动建立；空间内各项目按需要引用库中的内容。知识库负责内容归属、访问范围、版本、来源与检索，包含来源资料和整理后的知识。产品入口可以沿用“空间资料”，其中提供“资料”和“Wiki”视图。逻辑知识库描述业务管理范围，具体数据库与索引配置在技术设计时决定。
+建议一个研究空间默认对应一个逻辑知识库，空间内各项目按需要引用库中的内容。早期建议随空间创建实体库；当前技术设计采用首次使用时按需初始化，共享范围仍归属于空间。知识库负责内容归属、访问范围、版本、来源与检索，包含来源资料和整理后的知识。产品入口可以沿用“空间资料”，其中提供“资料”和“Wiki”视图。
 
 | 概念 | 主要职责 | 示例 |
 | --- | --- | --- |
@@ -204,6 +256,6 @@ Wiki 编辑器据对象类型展示属性和可用关系；普通综述页可引
 
 ## 待明确的关键范围
 
-空间归属与多个项目共享资料已经明确。当前待讨论的是知识素材的内容范围、项目候选素材保存到空间的动作，以及项目侧素材列表的引用方式。本人尚无清晰内容规划，先用具体例子核对上述模型，再以真实材料调整类型与加工流程。此前询问首批建库实例的记录保留在提问前判断页。
+空间归属与多个项目共享资料已经明确，知识组织方向已获本人原则上认可。2026-11-03 的当前优先事项是复用 DARPA 的数据库基础并沿用 Celery。知识素材的内容范围、项目候选素材保存到空间的动作，以及项目侧引用方式继续讨论；数据库与任务复用调查见上文。此前询问首批建库实例的记录保留在提问前判断页。
 
 初次讨论与本轮提问前判断及后续回应统一记录在[提问前判断记录](../lifekernel-pre-question-judgments.md)。
