@@ -1,7 +1,7 @@
 ---
 type: Technical Design
 title: AI4SS 消息盒子按轮次接续设计
-description: 消息到达定向唤醒、轮次收尾后接续；模块、调用链、事务与独立恢复入口已通过技术审阅，待实现
+description: 消息到达定向唤醒、轮次收尾后接续；取消全库扫描与独立补偿进程，异常退出后保留消息并由显式操作恢复，待实现
 tags: [work, datgs, ai4ss, agent-runtime, mailbox]
 status: stable
 generated:
@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: conversation://codex/01a1a0cf-92af-7443-af16-ac936193fb30
     author: human:tang-shaokun
-    title: 2026-11-03明确immediate与after_current两种消息，要求改为轮次结束接续并写清模块和调用链
+    title: 2026-11-03明确immediate与after_current两种消息，要求轮次结束接续；随后质疑独立补偿进程，要求直接参考Pi、DSH、Codex简化
   - resource: git://datgs-backend/f336d72d88bcda778cacf744faed5b577bfbaf3b
     title: 开发机origin/develop固定基线；本设计核查的Session、Mailbox、运行协调、仓储及测试
   - resource: git://codex/966932124/codex-rs/tui/src/chatwidget/turn_runtime.rs
@@ -22,7 +22,7 @@ sources:
 
 # AI4SS 消息盒子按轮次接续设计
 
-日期：2026-11-03。状态：技术审阅通过，待实现与验证。源码基线是 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend` 的 `origin/develop@f336d72d88bcda778cacf744faed5b577bfbaf3b`；当前服务目录仍为 `develop@eb309254`，实施时从最新目标分支创建任务工作树。
+初稿日期：2026-11-03；本次修订：2026-11-04。状态：删去独立补偿并补清显式恢复后，定向技术复核通过；产品代码尚未修改。源码基线是 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend` 的 `origin/develop@f336d72d88bcda778cacf744faed5b577bfbaf3b`；实施时从最新目标分支创建任务工作树。
 
 ## 1. 要改成什么
 
@@ -32,7 +32,9 @@ sources:
 
 按线程调度继续放在 `AgentSessionService`，运行和取消继续交给 `AgentSessionRunCoordinator`。这里的专用调度职责由现有会话组件承担。每个运行的执行归属继续由 PostgreSQL 的 `active_run_id`、Redis owner 和根线程 mutation 保证，首期无需新增常驻 Agent 执行服务或 Celery 任务队列。
 
-API 的启动流程移除每两秒全库扫描。单独提供显式启动的补偿进程，启动后分页检查一次、随后每轮间隔30秒补偿，处理遗漏启动和安全的旧run收尾。正常轮次接续直接发生在完成路径中。
+API 的启动流程移除每两秒全库扫描，正常接续完全由消息到达和轮次完成触发。服务器异常退出后消息仍保存在数据库，重启服务不会自动消费历史队列。用户显式发送、继续或重试时，仅操作指定线程；遗留运行占用按现有恢复流程处理。
+
+这里采用会话内事件驱动的消费循环：Pi在准备结束时调用 `getFollowUpMessages`，有输入便继续外层循环；DSH通过 `kick` 的轮次循环和inbox检查接续；已核查的Codex CLI通过完成事件调用 `maybe_send_next_queued_input`。DATGS直接复用已有完成回调表达相同触发关系，同时保留多API进程共享会话所需的现有互斥。
 
 本次产品验收聚焦AI4SS；共享消息能力继续覆盖已进入inbox的根线程v2会话。现有 `/messages` 也接受普通根线程v2，仓库测试覆盖 `default/domain_id=None`，因此不增加AI4SS助手ID或domain限定。v1请求继续使用原链路。
 
@@ -65,14 +67,13 @@ POST /agent-sessions/{thread_id}/messages
 | 文件／模块 | 具体改动 |
 | --- | --- |
 | `sessions/bootstrap.py` | 删除自动启动 `scan_mailboxes()` 的语句。创建Service后绑定现有 `coordinator.run_successor_launcher`，回调按request.thread_id调用Service的定向启动入口。 |
-| `sessions/agent_session_service.py` | 入队提交并退出mutation后，定向调用 `_launch_mailbox`；待处理消息由after_current改为immediate后也触发一次。该入口检查closing、空队列，随后在mutation内重新领取。将扫描拆成有限、可重复调用的补偿操作。 |
+| `sessions/agent_session_service.py` | 入队提交并退出mutation后，定向调用 `_launch_mailbox`；待处理消息由after_current改为immediate后也触发一次。该入口检查closing、空队列，随后在mutation内重新领取。删除 `scan_mailboxes` 及其独占使用的全局恢复代码。 |
 | `sessions/agent_session_run_coordinator.py` | 在旧Runtime完全退出、领域资源释放后收集已采用消息ID；将消息收尾参数传入最终持久化。完成提交、Redis结束及owner释放后再调用successor。在最终登记及创建运行Task前复核closing。 |
 | `sessions/public_event_dispatcher.py`（含 `StoreSink`） | 在现有 `finish_run` 链中透传消息收尾参数；持久化完成后发布inputs_changed及结束事件。继续使用原mutation、fence和公开事件协议。 |
 | `sessions/repositories/agent_session_repository.py` | 扩展已有 `finish_run`：在一次数据库事务内完成inbox收尾、最终状态写入和active_run_id清空。 |
-| `sessions/repositories/agent_message_repository.py` | 把现有acknowledge／requeue逻辑整理成仓储内部可复用实现，供正常模型确认及最终收尾使用；给补偿候选查询补稳定排序、分页及现有准入过滤。 |
+| `sessions/repositories/agent_message_repository.py` | 把现有acknowledge／requeue逻辑整理成仓储内部可复用实现，供正常模型确认及最终收尾使用；删除扫描器独占使用的 `launch_candidates`、`orphan_candidates`。 |
 | `sessions/agent_mailbox.py`、`harness/agent_mailbox.py` | 最终收尾职责进入Repository后，删除现有 `settle` 方法及Protocol声明；保留claim_messages、acknowledge_messages和activate。 |
-| 新增 `scripts/run_agent_mailbox_recovery.py` | 显式启动补偿进程；复用现有应用初始化和关闭流程，在持续运行的asyncio事件循环中做分页补偿，并承载由它补偿启动的运行。 |
-| `tests/shared/sessions/`及直接相关AI4SS测试 | 补充接续、最终提交、并发入队、关闭和恢复场景；测试位置见第8节。 |
+| `tests/shared/sessions/`及直接相关AI4SS测试 | 补充接续、最终提交、并发入队、关闭，以及重启不消费历史队列的场景；测试位置见第8节。 |
 
 以上 `sessions/` 指 `app/modules/agent/sessions/`。HTTP路由、两种delivery、公开响应结构、消息表和前端发送协议继续复用。`harness/middleware/agent_mailbox.py` 的模型前注入机制继续复用。
 
@@ -152,7 +153,7 @@ Coordinator对根线程v2的已完成收尾触发定向检查，最终是否能�
 | `agent_sessions_thread` | runtime_config存initial_message_id、当前消息轮次及paused等运行上下文；mutation_fence、pending_publication继续保证公开写入次序。 |
 | `agent_sessions_public_turn` | active_run_id记录正在占用该轮次的run；最后状态与撤销运行写入权继续在finish_run提交。 |
 
-本次没有新增表、状态枚举或消息副本。现有消息索引 `(thread_id, state, create_time)` 供定向消费使用；补偿规模增大后再依据查询计划决定索引。
+本次没有新增表、状态枚举或消息副本。现有消息索引 `(thread_id, state, create_time)` 供定向消费使用。
 
 ### 5.2 最终收尾必须与撤销运行占用同事务
 
@@ -160,7 +161,7 @@ Coordinator对根线程v2的已完成收尾触发定向检查，最终是否能�
 
 Repository在现有根线程fence和当前run身份校验后，在同一注入AsyncSession内完成：确认该thread/turn/revision的已采用消息；按原规则在completed时解除未采用消息的轮次绑定；保存最终状态并清空active_run_id。期间使用仓储内部实现复用现有确认逻辑，业务层不创建或传递AsyncSession。
 
-这个顺序保证：**其他请求能领取下一轮时，旧轮次的inbox已经整理完成。** 如果事务回滚，旧active_run_id和inbox状态一起保留；如果提交成功但响应丢失，按PG状态判断结果，补偿进程处理遗漏接续。
+这个顺序保证：**其他请求能领取下一轮时，旧轮次的inbox已经整理完成。** 如果事务回滚，旧active_run_id和inbox状态一起保留；如果提交成功但响应丢失，按PG状态判断结果。进程退出或完成回调失败留下的queued消息保留到下一次显式操作，不承诺无人操作时自动恢复执行。
 
 delivered继续表示已经纳入模型输入，不表示模型成功回答。未采用immediate按已有completed收尾规则重新排队，不另加消息类型或生命周期政策。
 
@@ -171,64 +172,45 @@ delivered继续表示已经纳入模型输入，不表示模型成功回答。�
 - 入队先提交：旧run尚在，第一次尝试可以返回；旧run完成后再检查队列。
 - 结束先提交：结束后的检查可能看到空队列；随后入队提交会再次尝试。
 - 两次尝试并发：`claim_next_turn`在锁内复核active_run_id和pending轮次，胜者启动，另一方退出。
-- 进程在入队提交后、尝试启动前退出：持久消息仍为queued，由独立补偿入口发现。
+- 进程在入队提交后、尝试启动前退出：持久消息仍为queued；重启不会主动消费，用户再次显式操作该线程时才重新尝试。
 
 预检查只减少无效启动尝试，权威判断始终在锁内领取。实现时不得把“预检查无运行”当成启动授权。
 
 多个服务共用PG数据时，必须共用同一Redis缓存实例、逻辑库和key前缀。现有PublicationFenceLost围栏保留；事件接续改变调度时机，跨服务互斥仍依赖这项部署约束。
 
-## 6. 补偿与故障恢复
+## 6. 进程退出后如何处理
 
-API bootstrap不启动扫描。运维显式运行独立补偿入口，默认在指定部署实例运行一份；开发者启动普通API不会扫描并启动别人的排队线程。
+启动API只初始化资源。历史queued消息和旧run状态保留在PostgreSQL，重启、打开页面和读取历史均不触发模型执行。消息到达、轮次完成及用户显式继续／重试只处理相应thread，不查询其他线程的启动候选。
 
-补偿进程复用现有应用初始化，完整配置LLM、附件、SessionExtension、数据库、Redis和Coordinator；不监听HTTP。具体入口为：
+没有遗留运行占用时，重新发送消息（包括同一msg_id的幂等重试）或将待处理输入改为immediate，会定向尝试领取该线程的队列。存在遗留active_run_id时，新消息可以入队，领取继续等待旧运行收敛；仅Redis owner过期不足以判定外部工具已经停止。
 
-```text
-app.core.settings.load_settings()
-  → app.main.create_app(settings)
-  → async with app.router.lifespan_context(app)
-  → resources = app.state.resources
-  → coordinator = resources.agent_session_run_coordinator
-  → AgentSessionService(redis_store=coordinator.redis_store,
-                        run_coordinator=coordinator,
-                        background_task_starter=resources.start_background_task)
-  → 在持续事件循环中执行分页补偿
-```
+运维先确认旧执行器和外部工具停止，并完成领域资源清理，再运行 `scripts/recover_agent_session_run.py`。该脚本记录 `--application-cleanup-statement` 等前置清理声明、收敛旧run，不启动队列。恢复后，paused／cancelled的v2轮次走 `continue_turn`，failed走 `retry_turn`，waiting_for_input走原 `resume_turn`。已完成轮次的队列由再次发送或修改待处理输入触发。消息采用状态继续由既有继续逻辑及本设计的最终收尾确认。
 
-`AppResources`尚无Service字段，重建一个轻量Service即可，继续使用同一个Coordinator、数据库和Redis资源。拟提供命令 `uv run python -m scripts.run_agent_mailbox_recovery`，使用指定部署的同一套配置。
+删除 `scan_mailboxes` 后，同时删除仅由它调用的 `_recover_mailbox_orphan` 及两条全局候选查询。具体删除前核对最新分支的全部调用者，保留其他显式入口依赖的停止确认、领域资源释放和消息确认代码。普通API承担当前请求及已启动任务的生命周期，不承担无人操作时全库接管会话的职责。
 
-进程持续运行直到退出，补偿唤醒的Agent可正常运行。SIGTERM使循环退出lifespan，由现有生命周期先关闭Session Coordinator，再关闭checkpointer及其余资源。现有Celery async_task在单次协程返回后停止驱动事件循环，不用于包装 `_launch_mailbox` 后立即返回。
-
-补偿每次分页完整遍历两类候选，采用thread_id稳定排序和游标，每页100条。候选按根线程v2、未删除、已有inbox限定，不按AI4SS domain_id收窄。领取前重新校验现有paused、当前轮次及active_run_id条件；过滤仅减少无效候选，不代替领取。
-
-1. **遗漏启动**：queued消息满足现有领取准入时，定向调用 `_launch_mailbox`；模型启动后仍由完成回调正常接续。
-2. **旧run失主**：复用 `_recover_mailbox_orphan`。owner消失并且存在PG stopped_run_id或Redis停止确认时，核对checkpoint、释放领域资源、暂停线程并收敛旧run。单独的owner超时不触发模型重跑。
-
-每轮补偿结束后等待30秒再开始下一轮，正常消息由定向触发立即尝试启动。每个候选的锁获取使用有限等待，单个候选失败记录后继续其他候选；分页游标不会因同一条阻塞记录反复返回而停住。显式运维恢复脚本 `recover_agent_session_run.py`继续处理需要人工证明旧进程及外部副作用已停止的情形。
-
-现有状态政策保持：正常completed整理剩余输入后接续；paused与waiting_for_input阻断新轮；failed/cancelled是否可领取下一条沿用现有claim_next_turn及paused规则，不在本次另定失败队列策略。
+正常completed整理剩余输入后接续；paused与waiting_for_input阻断新轮；failed/cancelled是否可领取下一条沿用现有claim_next_turn及paused规则。异常退出后自动执行属于另一个产品承诺，本次设计不引入相应后台进程、定时任务或扫描开关。
 
 ## 7. 按什么顺序实施
 
 1. 先实现最终收尾的单事务：Repository内部复用消息确认，Dispatcher透传，Coordinator收集ID；删除重复的mailbox.settle。
 2. 再绑定successor，调整到完整收尾后调用，覆盖inbox运行及普通v2结束时已有排队消息的情况；在Coordinator最终登记及spawn之前补closing门禁。
 3. 调整发送和修改待处理输入的定向触发；验证两种消息、并发和重试继续链路。
-4. 增加补偿入口、分页及有限锁等待；复用应用资源生命周期。
-5. 删除API bootstrap两秒扫描及旧无限循环，更新相关启动说明和现有Session变更记录。
-6. 在隔离PG/Redis环境验证后交付一个PR。上线覆盖共用同一PG会话命名空间的全部API实例，确认旧 `scan_mailboxes` 全部停用，再启动一份补偿进程；只更新单台会保留其他旧实例的全库调度。回滚时恢复旧API版本并停掉新补偿入口。
+4. 删除API bootstrap两秒扫描及扫描器独占使用的Service／Repository方法，更新现有Session变更记录。
+5. 在隔离PG/Redis环境验证后交付一个PR。上线覆盖共用同一PG会话命名空间的全部API实例，确认旧 `scan_mailboxes` 全部停用；只更新单台会保留其他旧实例的全库调度。回滚通过恢复原API版本完成。
 
 ## 8. 怎样验证
 
 | 场景 | 必须观察到的结果 |
 | --- | --- |
-| 运行A期间加入after_current B、C | A结束后B立即由完成路径启动，B结束后C启动；测试中禁止调用补偿查询。 |
+| 运行A期间加入after_current B、C | A结束后B立即由完成路径启动，B结束后C启动；没有后台扫描参与。 |
 | 挂有mailbox的A运行中加入immediate I | 下一次模型输入包含I，I只确认一次，不为I强行另建并行run。 |
 | 普通未挂mailbox的v2运行收到追加输入 | 保持当前运行方式，completed收尾解除未采用输入绑定，后继轮次消费，不因删除扫描而遗漏。 |
 | 空闲线程收到新消息／将待处理输入改为immediate | 定向启动，无需扫描器参与。 |
 | 入队和A最终提交分别抢先／两个API同时尝试 | 排队消息最终被处理，每个turn只存在一个有效active_run_id和执行owner。 |
 | 最终收尾事务中途失败 | 消息状态、绑定与active_run_id一起回滚；不存在已释放运行占用而消息尚未整理的状态。 |
-| 入队提交后模拟进程退出；最终提交后模拟接续回调失败 | 分页补偿找到遗留消息并启动；不会再次执行已经delivered的输入。 |
-| 超过100个候选，首批存在暂停／被占用线程 | 游标继续推进，后续可运行线程得到补偿；每个候选有限等待。 |
+| 入队提交后模拟进程退出；最终提交后模拟接续回调失败 | queued消息保留；重启API不消费，之后对该线程的显式操作可再次尝试；已经delivered的输入不重复执行。 |
+| 原执行器退出并遗留active_run_id | 新消息只入队；确认执行器停止、完成领域清理并执行单run人工恢复后，显式继续原轮次，完成后接续排队输入。 |
+| 启动另一台普通API，数据库已有其他线程的排队消息 | 没有全局候选扫描、后台启动或因调度主动修改其他线程的mutation_fence。 |
 | 暂停、waiting_for_input、停止确认缺失、owner丢失、优雅关闭 | 保持现有准入与安全恢复规则；closing后不启动新的模型运行。 |
 | prepare挂起期间开始关闭／owner认领挂起期间开始关闭 | 最终登记及spawn前复核closing，两种时序均不创建新的模型运行Task；准备资源、owner及运行占用按未启动路径收敛。 |
 | v1普通聊天、写作／审验及AI4SS重试继续 | 现有行为不回退；普通API启动没有全库扫描任务，带inbox的v2可正常接续。 |
@@ -241,4 +223,6 @@ app.core.settings.load_settings()
 
 初审以2026-11-03的216行初稿和固定后端基线为对象，结论为需修改：要求限定当前轮immediate注入的适用范围，并明确Coordinator最终spawn处的关闭门禁。两项已按裁决修订；同时补全PublicTurn实表、恢复初始化路径和全部共享实例停用旧扫描的上线条件。
 
-同一独立审阅者对242行修订稿的第1、3、4.1、4.2、4.4、5.1、6、7、8、9节定向复核，结论为通过，未发现新增实质设计问题。技术裁决无须用户补充决定。审阅基于固定源码，未执行pytest、故障注入、应用进程启停或部署验证。
+同一独立审阅者对此前242行修订稿定向复核，结论为通过。随后本人质疑新增补偿进程的复杂度，要求直接参考Pi、DSH、Codex；本页已移除该进程及全局恢复扫描，明确进程重启后由显式操作处理历史队列。
+
+2026-11-04对223行删减稿的定向初审确认正常接续成立，要求补清显式恢复契约：人工脚本只记录已经完成的领域清理声明并收敛旧run，不执行领域清理或启动队列。第6节已写明前置清理及各状态的既有继续入口，第8节补充相应验收。同一审阅者对228行修订稿的第5.1、6、8、9节复核通过，无剩余设计阻断项。产品实现、pytest、故障注入、应用启停与部署均未执行。

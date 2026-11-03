@@ -12,7 +12,7 @@
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000已从最新develop@04082468重新构建部署，19个线上资源与API核验通过；hover改造PR1344待评审，主题工作树已回收
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
-* [AI4SS 消息盒子按轮次接续设计](ai4ss-mailbox-event-driven-design.md) - 消息到达定向唤醒、轮次收尾后接续；模块、调用链、事务与独立恢复入口已通过技术审阅，待实现
+* [AI4SS 消息盒子按轮次接续设计](ai4ss-mailbox-event-driven-design.md) - 消息到达定向唤醒、轮次收尾后接续；取消全库扫描与独立补偿进程，异常退出后保留消息并由显式操作恢复，待实现
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
 * [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](ai4ss-sandbox-layout-and-html-export.md) - 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
 * [AI4SS UI 问题记录](ai4ss-ui-issues.md) - 页签零间距与同轮廓hover预览已获本人确认，PR1344来源65144f58；14项回归与类型检查通过，云效评审门禁尚未通过
