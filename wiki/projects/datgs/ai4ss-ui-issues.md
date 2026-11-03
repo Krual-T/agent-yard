@@ -7,6 +7,17 @@ status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1a0cf-92af-7443-af16-ac936193fb30
+    author: human:tang-shaokun
+    title: 11月3日明确steer即immediate，与after_current共两种消息；提出轮次结束检查队列并要求对照DSH、Pi、Codex
+  - resource: https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/src/agent.ts
+    title: 11月3日读取DSH上游驱动；followup入next-turn，kick循环turn，轮次结束检查inbox后继续
+  - resource: https://github.com/earendil-works/pi/blob/b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6/packages/agent/src/agent-loop.ts
+    title: Pi沿用10月15日调研固定版本；模型与工具循环结束后检查getFollowUpMessages并继续外层循环
+  - resource: https://developers.openai.com/codex/app-server/
+    title: Codex官方协议区分turn/start、turn/steer及turn/completed事件
+  - resource: git://codex/966932124/codex-rs/tui/src/chatwidget/turn_runtime.rs
+    title: 本地Codex CLI源码on_task_complete调用maybe_send_next_queued_input，空闲时提交一条排队消息
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342
     title: 分别声明左上与左下圆角修复滑动露白，来源d4f7e39c；已合入develop@81cdb475并于11月3日部署5000
   - resource: command://ssh/fayu-dev-tsk/2026-11-03T21:21:23+08:00-mailbox-query-plans
@@ -484,7 +495,15 @@ Jarvis建议：由AI4SS应用显式声明消息能力，并让明确承担该应
 
 现有实现同时承担运行中输入和持久化调度。运行者在下一次模型调用前只领取immediate消息及本轮initial_message；after_current等待后续轮次。服务重启后，后台仍会尝试启动满足领取条件的剩余消息；paused、waiting_for_input或仍有active_run等条件会阻止新轮次启动。旧run遗留状态进入独立恢复检查，符合安全条件后核对checkpoint、收尾并暂停，不会仅凭queued消息直接续跑原run。
 
-`immediate`目前未限定为只服务当前运行：空闲且满足条件时可由`claim_next_turn`启动新轮次；正常完成后的`SessionAgentMailbox.settle`调用`requeue_unadopted`，将该轮尚未采用消息的turn_id/revision清空，之后可能由扫描器启动下一轮。因此delivery表达消费时机，尚未形成严格steer的生命周期约束。Jarvis建议先明确queue的跨重启消费规则，以及steer是否只能绑定当前轮次、未采用时如何处理，再收敛调度方案；用户尚未作出新产品决策，本轮未修改产品实现。
+空闲且满足条件时，`immediate`可由`claim_next_turn`启动新轮次；正常完成后的`SessionAgentMailbox.settle`调用`requeue_unadopted`，将该轮尚未采用消息的turn_id/revision清空，之后可能由扫描器启动下一轮。
+
+### 11月3日按轮次接续队列与三家实现对照
+
+本人明确steer就是`immediate`，与`after_current`共两种消息，要求不再扩展解释；主要疑问是专用调度器能否在一轮结束时检查并接续队列。先前提出额外划分steer生命周期的建议撤回，后续按这两种投递时机讨论。
+
+回查既有调研并读取源码：DSH上游`agent.ts`的`followup`投递到next-turn，`kick`执行`while (await this.turn()) {}`，轮次写入turn/end后检查inbox，有待处理消息便继续；运行中immediate由next-step边界领取。Pi沿用10月15日调研固定版本`b06c1f2c`，`agent-loop.ts`在模型／工具循环准备停止时调用`getFollowUpMessages`，有消息则continue外层循环；steering在运行边界领取。Codex本地CLI固定`966932124`，`turn_runtime.rs::on_task_complete`调用`maybe_send_next_queued_input`，该方法空闲时取一条排队输入发起下一轮；官方App Server提供turn/start、turn/steer和turn/completed。这里核实的是CLI源码及公开协议，桌面端内部队列实现未单独核实。
+
+Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队唤醒消费者；运行中immediate在下一模型步骤领取，after_current在当前轮次正常结束并完成收尾后领取；没有后续消息则进入空闲。使用异步循环或完成回调接续即可。专用调度器负责消费归属，每个线程同一时刻由一个消费者处理；启动恢复及故障接管另外处理，可保留低频恢复检查。入队唤醒与检查空队列转空闲的交界需要协调，避免遗漏唤醒。本轮仅核查与建议，未修改后端实现。
 
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 
