@@ -12,7 +12,7 @@
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
-* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目范围与交付状态；旧范围内三组映射0/1/2，双Luna完整提案后逐张HTML人工选择，两阶段并发独立可调，重评只停放，V1全量暂停
+* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目范围与交付状态；旧范围三组按局部视觉浓重感分级，双Luna串行审核、人工采纳，通过单图、中文备注，V1全量继续暂停
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [Fayu 业务与系统架构整理](fayu-business-architecture.md) - 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界

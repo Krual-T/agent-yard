@@ -35,7 +35,7 @@ AUDIT_SCHEMA = "cyanobacteria-audit/v1"
 RULES = Path(__file__).with_name("cyanobacteria_annotation_rules.md")
 RULES_VERSION = "cyanobacteria-visual-draft-20261102-r2"
 MASKED_RULES = Path(__file__).with_name("cyanobacteria_masked_color_rules.md")
-MASKED_RULES_VERSION = "cyanobacteria-masked-color-draft-20261103-r2"
+MASKED_RULES_VERSION = "cyanobacteria-masked-color-20261103-r4"
 ACTIVE = ("pending", "annotating", "awaiting_review", "reviewing")
 _SCHEMA_READY = set()
 _SCHEMA_LOCK = threading.Lock()
@@ -188,6 +188,7 @@ def init(args):
                 "annotation_mode": "masked-color-groups" if masked_mode else "spatial-regions",
                 "producer_output_format": "color_group_classes" if masked_mode else "region_assignments", "regions": 3 if masked_mode else args.regions,
                 "reviewer_proposals": masked_mode, "human_review_required": masked_mode,
+                "require_chinese_notes": masked_mode,
                 "reevaluation_consumer_enabled": False,
                 "producer_workers": worker_counts["producer"], "reviewer_workers": worker_counts["reviewer"],
                 "max_inflight": max(1, sum(worker_counts.values())), "references": references, "source_manifest": source_document,
@@ -317,6 +318,8 @@ def owned_job(db, job_id, role, worker):
 
 
 def submit(run, job_id, worker, decision):
+    if config(run).get("require_chinese_notes"):
+        validate_chinese_notes(decision.get("note", ""))
     with database(run) as db:
         row = owned_job(db, job_id, "producer", worker)
         job = run / "jobs" / f"{job_id:06d}"
@@ -406,6 +409,16 @@ def validate_audit(task, labels, audit):
         raise ValueError("Suspect audit requires at least one issue")
 
 
+def validate_chinese_notes(*texts):
+    for value in texts:
+        if not isinstance(value, str) or (value.strip() and not re.search(r"[\u3400-\u9fff]", value)):
+            raise ValueError("备注与审核理由必须使用中文")
+
+
+def proposals_match(first, second):
+    return all(set(first[key]) == set(second[key]) for key in (*annotation.CLASS_KEYS, "glare_background"))
+
+
 def audit_job(run, job_id, worker, audit):
     settings = config(run)
     reviewer_labels = audit.get("reviewer_labels")
@@ -419,6 +432,11 @@ def audit_job(run, job_id, worker, audit):
             if reviewer_labels is None:
                 raise ValueError("Reviewer must provide a complete proposal, including for suspect images")
             annotation.validate_decisions(inputs["task"], reviewer_labels)
+            if audit["verdict"] == "pass" and not proposals_match(labels, reviewer_labels):
+                raise ValueError("审核通过时两份方案的类别与反光列表必须一致；需要修改时应判存疑")
+            if settings.get("require_chinese_notes"):
+                validate_chinese_notes(audit.get("note", ""), reviewer_labels.get("note", ""),
+                                       *(issue["reason"] for issue in audit["issues"]))
             dump(job / "reviewer-proposal.json", reviewer_labels)
             annotation.preview_decisions(Path(inputs["pack"]), reviewer_labels, job / "reviewer-overlay.png")
         saved_audit = {key: value for key, value in audit.items() if key != "reviewer_labels"}
@@ -463,14 +481,15 @@ def proposal_for_human(task, labels):
     return {"assignments": labels.get("group_assignments") or {by_id[rid]: value
                 for key, value in annotation.CLASS_KEYS.items() for rid in labels[key]},
             "glare_background_groups": [by_id[rid] for rid in labels["glare_background"]],
-            "note": labels.get("note", "")}
+            "note": labels.get("note_zh") or labels.get("note", "")}
 
 
 def human_next(run):
     ensure_schema(run)
     with database(run) as db:
         row = db.execute("SELECT j.*,h.revision FROM human_queue h JOIN jobs j ON j.id=h.job_id "
-                         "WHERE h.status='pending' ORDER BY j.id LIMIT 1").fetchone()
+                         "WHERE h.status='pending' AND j.status IN ('pass','suspect') "
+                         "AND j.reviewer_labels IS NOT NULL ORDER BY j.id LIMIT 1").fetchone()
     if row is None:
         return None
     job = run / "jobs" / f"{row['id']:06d}"
@@ -478,10 +497,12 @@ def human_next(run):
     pack, task = Path(inputs["pack"]), inputs["task"]
     audit = json.loads(row["audit"])
     item = json.loads(row["item"])
+    producer, reviewer = json.loads(row["labels"]), json.loads(row["reviewer_labels"])
     return {"job_id": row["id"], "revision": row["revision"], "image": item["image"], "split": item.get("split"),
             "verdict": audit["verdict"], "issues": audit["issues"], "note": audit.get("note", ""),
-            "producer": proposal_for_human(task, json.loads(row["labels"])),
-            "reviewer": proposal_for_human(task, json.loads(row["reviewer_labels"])),
+            "proposals_agree": proposals_match(producer, reviewer),
+            "producer": proposal_for_human(task, producer),
+            "reviewer": proposal_for_human(task, reviewer),
             "assets": {"original": str((pack / "image.png").resolve()), "scene": str((job / "scene.jpg").resolve()),
                        "groups": str((job / task["group_overview"]).resolve()),
                        "scope": str((job / task["scope_preview"]).resolve()),
@@ -636,10 +657,11 @@ def invoke_model(run, inputs, role, executable, timeout):
     schema_file = job / f"{role}.schema.json"
     dump(schema_file, output_schema(role, inputs["task"], reviewer_proposals=inputs.get("reviewer_proposals", False)))
     rules = (run / "RULES.md").read_text(encoding="utf-8")
+    model_inputs = {key: value for key, value in inputs.items() if key != "template"}
     prompt = (f"你是独立的蓝藻图像{'标注员' if role == 'producer' else '审核员'}。"
               "本次实际附上 input.images 中按顺序列出的全部图片。逐张查看图片，依照下列规则完成一个任务。"
               "仅返回符合输出 schema 的 JSON。任务材料已经齐全，直接分析图片并完成输出。\n\n"
-              + rules + "\n\n任务材料：\n" + json.dumps(inputs, ensure_ascii=False))
+              + rules + "\n\n任务材料：\n" + json.dumps(model_inputs, ensure_ascii=False))
     command = [executable, "exec", "--model", "gpt-6-luna", "--sandbox", "read-only", "--ephemeral",
                "-c", 'model_reasoning_effort="medium"', "--disable", "apps",
                "-c", "mcp_servers.node_repl.enabled=false", "-c", "mcp_servers.cua_repl.enabled=false",

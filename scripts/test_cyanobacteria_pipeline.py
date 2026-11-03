@@ -5,7 +5,9 @@
 """Exercise queue handoff, independent review, and accepted-mask gating."""
 
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from pathlib import Path
+import json
 import os
 import signal
 import subprocess
@@ -372,7 +374,7 @@ class MaskedColorTests(unittest.TestCase):
         self.assertFalse((run / "jobs/000001/accepted").exists())
         reviewed = pipeline.claim(run, "reviewer", "r1")
         audit = pipeline.decode_group_audit(reviewed["task"], {"schema": pipeline.AUDIT_SCHEMA, "image": reviewed["image"],
-                    "verdict": "pass", "issues": [], "note": "Visible grades agree", "proposal": {k: v for k, v in raw.items() if k != "image"}})
+                    "verdict": "pass", "issues": [], "note": "可见等级一致", "proposal": {k: v for k, v in raw.items() if k != "image"}})
         pipeline.audit_job(run, 1, "r1", audit)
         self.assertFalse((run / "jobs/000001/accepted").exists())
         with self.assertRaisesRegex(ValueError, "Human selection"):
@@ -393,14 +395,70 @@ class MaskedColorTests(unittest.TestCase):
                                      splits=None, centers=None, reference=[], regions=24, parallel_pairs=1,
                                      dataset="test", out=run))
         first = pipeline.claim(run, "producer", "p")
-        raw = {"image": first["image"], "assignments": {"A": 0, "B": 1, "C": 2}, "glare_background_groups": [], "note": "first"}
+        raw = {"image": first["image"], "assignments": {"A": 0, "B": 1, "C": 2}, "glare_background_groups": [], "note": "第一份方案"}
         pipeline.submit(run, 1, "p", pipeline.decode_assignments(first["task"], raw))
         second = pipeline.claim(run, "reviewer", "r")
         audit = {"schema": pipeline.AUDIT_SCHEMA, "image": first["image"], "verdict": "suspect",
-                 "issues": [{"groups": ["A", "B", "C"], "reason": "Alternative grades"}], "note": "second",
-                 "proposal": {"assignments": {"A": 2, "B": 0, "C": 1}, "glare_background_groups": ["B"], "note": "corrected"}}
+                 "issues": [{"groups": ["A", "B", "C"], "reason": "等级需要调整"}], "note": "第二份方案",
+                 "proposal": {"assignments": {"A": 2, "B": 0, "C": 1}, "glare_background_groups": ["B"], "note": "已调整等级"}}
         pipeline.audit_job(run, 1, "r", pipeline.decode_group_audit(second["task"], audit))
         return run
+
+    def test_chinese_notes_are_required_at_both_queue_handoffs(self):
+        run = self.reviewable_run("language")
+        with pipeline.database(run) as db:
+            row = db.execute("SELECT * FROM jobs WHERE id=1").fetchone()
+            first = json.loads(row["labels"])
+            audit = json.loads(row["audit"])
+            db.execute("UPDATE jobs SET status='annotating' WHERE id=1")
+        first["note"] = "Visible algae"
+        with self.assertRaisesRegex(ValueError, "中文"):
+            pipeline.submit(run, 1, "p", first)
+        first["note"] = "可辨认藻体，局部反光不改变等级"
+        pipeline.submit(run, 1, "p", first)
+        inputs = pipeline.claim(run, "reviewer", "r")
+        for field in ("note", "reason", "proposal_note"):
+            bad = deepcopy(audit)
+            if field == "reason":
+                bad["issues"][0]["reason"] = "Different grades"
+            elif field == "proposal_note":
+                bad["proposal"]["note"] = "Corrected grades"
+            else:
+                bad["note"] = "Needs review"
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "中文"):
+                pipeline.audit_job(run, 1, "r", pipeline.decode_group_audit(inputs["task"], bad))
+        pipeline.audit_job(run, 1, "r", pipeline.decode_group_audit(inputs["task"], audit))
+
+    def test_passing_audit_requires_matching_classes_and_glare(self):
+        run = self.reviewable_run("matching")
+        with pipeline.database(run) as db:
+            first = json.loads(db.execute("SELECT labels FROM jobs WHERE id=1").fetchone()[0])
+            db.execute("UPDATE jobs SET status='reviewing' WHERE id=1")
+        inputs = annotation.read_json(run / "jobs/000001/reviewer-input.json")
+        for assignments, glare in (({"A": 2, "B": 0, "C": 1}, ["B"]),
+                                   (first["group_assignments"], ["A"])):
+            audit = {"schema": pipeline.AUDIT_SCHEMA, "image": first["image"], "verdict": "pass", "issues": [], "note": "通过",
+                     "proposal": {"assignments": assignments, "glare_background_groups": glare, "note": "审核方案"}}
+            with self.subTest(assignments=assignments, glare=glare), self.assertRaisesRegex(ValueError, "必须一致"):
+                pipeline.audit_job(run, 1, "r", pipeline.decode_group_audit(inputs["task"], audit))
+        audit["proposal"] = {"assignments": first["group_assignments"], "glare_background_groups": [], "note": "一致"}
+        pipeline.audit_job(run, 1, "r", pipeline.decode_group_audit(inputs["task"], audit))
+        self.assertTrue(pipeline.human_next(run)["proposals_agree"])
+
+    def test_reprocessing_item_is_not_presented_as_ready_for_human_selection(self):
+        run = self.reviewable_run("reprocessing")
+        with pipeline.database(run) as db:
+            db.execute("UPDATE jobs SET status='annotating',audit=NULL,reviewer_labels=NULL WHERE id=1")
+        self.assertIsNone(pipeline.human_next(run))
+
+    def test_chinese_display_translation_preserves_original_note(self):
+        run = self.reviewable_run("translation")
+        with pipeline.database(run) as db:
+            labels = json.loads(db.execute("SELECT labels FROM jobs WHERE id=1").fetchone()[0])
+            labels.update(note="Original English evidence", note_zh="原始证据的中文译文")
+            db.execute("UPDATE jobs SET labels=? WHERE id=1", (json.dumps(labels),))
+        self.assertEqual(pipeline.human_next(run)["producer"]["note"], "原始证据的中文译文")
+        self.assertEqual(labels["note"], "Original English evidence")
 
     def test_human_can_adopt_either_complete_proposal_and_exports_selected_pixels(self):
         for choice, lookup in (("producer", [0, 0, 1, 2]), ("reviewer", [0, 2, 0, 1])):

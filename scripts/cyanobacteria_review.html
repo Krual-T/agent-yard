@@ -79,6 +79,8 @@
     .tag--re-evaluate { background: var(--red-soft); color: var(--red); }
     .utilities { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
     .preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+    .preview-grid[data-mode="pass"] { grid-template-columns: minmax(0, 1fr); }
+    .preview-grid[data-mode="pass"] .media-button img { height: clamp(260px, 54vh, 640px); }
     .preview-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--white); box-shadow: var(--shadow); }
     .preview-head { min-height: 39px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 11px; border-bottom: 1px solid #e5eae7; }
     .preview-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
@@ -201,6 +203,7 @@
           </div>
           <div class="utilities">
             <button id="open-original" class="button button--quiet" type="button">查看原图</button>
+            <button id="open-groups" class="button button--quiet" type="button">查看聚类</button>
             <button id="open-scope" class="button button--quiet" type="button">查看旧掩膜范围</button>
             <button id="open-cards" class="button button--quiet" type="button">查看全部区域卡片</button>
           </div>
@@ -210,23 +213,23 @@
           <span class="legend-item"><span class="legend-swatch legend-swatch--1" aria-hidden="true"></span>1 轻度</span>
           <span class="legend-item"><span class="legend-swatch legend-swatch--2" aria-hidden="true"></span>2 重度</span>
         </div>
-        <div class="preview-grid">
-          <section class="preview-panel">
+        <div class="preview-grid" id="previews">
+          <section class="preview-panel" id="scene-panel">
             <div class="preview-head"><div class="preview-title">当前场景 <small>预览</small></div></div>
             <button class="media-button" type="button" data-zoom="scene" aria-label="放大查看当前场景"><img id="img-scene" alt="当前图像场景"></button>
           </section>
-          <section class="preview-panel">
+          <section class="preview-panel" id="groups-panel">
             <div class="preview-head"><div class="preview-title">A/B/C 分组 <small>颜色组，不代表类别</small></div></div>
             <button class="media-button" type="button" data-zoom="groups" aria-label="放大查看 A B C 分组"><img id="img-groups" alt="A B C 颜色组总览"></button>
           </section>
           <section class="preview-panel preview-panel--proposal">
-            <div class="preview-head"><div class="preview-title"><span class="letter letter--a">A</span>第一份方案</div><span id="verdict-a" class="tag">标注员</span></div>
+            <div class="preview-head"><div class="preview-title"><span class="letter letter--a" id="proposal-a-letter">A</span><span id="proposal-a-title">第一份方案</span></div><span id="verdict-a" class="tag">标注员</span></div>
             <button class="media-button" type="button" data-zoom="proposal_a" aria-label="放大查看第一份方案"><img id="img-proposal-a" alt="第一份三类方案预览"></button>
             <div class="map" id="map-a"></div>
             <div class="proposal-meta"><p id="note-a"></p><p id="glare-a"></p></div>
             <div class="proposal-actions"><button class="button button--accept" data-decision="adopt_a" type="button">采纳方案 A</button></div>
           </section>
-          <section class="preview-panel preview-panel--proposal">
+          <section class="preview-panel preview-panel--proposal" id="proposal-b-panel">
             <div class="preview-head"><div class="preview-title"><span class="letter letter--b">B</span>第二份方案</div><span id="verdict-b" class="tag">审核员</span></div>
             <button class="media-button" type="button" data-zoom="proposal_b" aria-label="放大查看第二份方案"><img id="img-proposal-b" alt="第二份三类方案预览"></button>
             <div class="map" id="map-b"></div>
@@ -315,10 +318,10 @@
         chip.append(groupLabel, classValue); node.append(chip);
       }
     }
-    function showProposal(prefix, proposal, verdict = "") {
+    function showProposal(prefix, proposal, verdict = "", loadImage = true) {
       const suffix = prefix === "a" ? "proposal_a" : "proposal_b";
       const imgId = prefix === "a" ? "#img-proposal-a" : "#img-proposal-b";
-      setImage(imgId, ui.item.assets[suffix], `方案 ${prefix.toUpperCase()} 预览`);
+      setImage(imgId, loadImage ? ui.item.assets[suffix] : null, `方案 ${prefix.toUpperCase()} 预览`);
       renderMap(ui.$(`#map-${prefix}`), proposal?.assignments);
       ui.$(`#note-${prefix}`).textContent = proposal?.note ? `备注：${proposal.note}` : "";
       const glare = proposal?.glare_background_groups || [];
@@ -362,10 +365,16 @@
       verdictNode.textContent = verdict === "suspect" ? "B 标记存疑" : verdict === "pass" ? "B 初审通过" : verdict;
       verdictNode.className = "tag" + (verdict === "suspect" ? " tag--suspect" : verdict === "pass" ? " tag--pass" : "");
       ui.$("#job-revision").textContent = `修订 ${item.revision}`;
-      setImage("#img-scene", item.assets.scene, "当前图像场景");
-      setImage("#img-groups", item.assets.groups, "A B C 颜色组总览");
-      showProposal("a", item.producer, "已提交");
-      showProposal("b", item.reviewer, verdict === "suspect" ? "审核存疑" : "已审核");
+      const single = verdict === "pass" && item.proposals_agree === true;
+      ui.$("#previews").dataset.mode = single ? "pass" : "suspect";
+      for (const selector of ["#scene-panel", "#groups-panel", "#proposal-b-panel"]) ui.$(selector).hidden = single;
+      setImage("#img-scene", single ? null : item.assets.scene, "当前图像场景");
+      setImage("#img-groups", single ? null : item.assets.groups, "A B C 颜色组总览");
+      ui.$("#proposal-a-title").textContent = single ? "审核通过的标注" : "第一份方案";
+      ui.$("#proposal-a-letter").hidden = single;
+      ui.$('[data-decision="adopt_a"]').textContent = single ? "采纳此标注" : "采纳方案 A";
+      showProposal("a", item.producer, single ? "双方案一致" : "已提交");
+      showProposal("b", item.reviewer, verdict === "suspect" ? "审核存疑" : "已审核", !single);
       renderIssues(item.issues || item.reviewer?.issues || [], item.note || item.reviewer?.note || "");
     }
     async function refresh() {
@@ -447,6 +456,7 @@
       ui.$(selector).addEventListener("input", event => { event.currentTarget.dataset.dirty = "true"; });
     });
     ui.$("#open-original").addEventListener("click", () => openImage("原始分辨率图像", ui.item?.assets.original));
+    ui.$("#open-groups").addEventListener("click", () => openImage("A/B/C 颜色组聚类", ui.item?.assets.groups));
     ui.$("#open-scope").addEventListener("click", () => openImage("旧掩膜候选范围", ui.item?.assets.scope));
     ui.$("#open-cards").addEventListener("click", openCards);
     ui.$$("[data-zoom]").forEach(button => button.addEventListener("click", () => {
