@@ -7,6 +7,11 @@ status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-11-03-mailbox-cross-service
+    author: agent:jarvis
+    title: 只读确认同事4006服务与本方服务均尝试启动d626e773线程；本方17:03发送503及后续持续错误，未读取同事配置
+  - resource: git://datgs-backend/f336d72d88bcda778cacf744faed5b577bfbaf3b
+    title: 核查全局消息扫描启动、全库候选查询及PublicationFenceLost的数据库围栏条件
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1330
     title: 轻量文件工具栏、双折线收起、路径悬停及品牌红下载菜单，来源7866ab88；76项回归、类型检查与浏览器验证通过，已合入并于11月3日部署5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329
@@ -449,6 +454,16 @@ Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲�
 重启后的应用日志观察中未出现`PublicationFenceLost`或`MutationLockLost`；`AgentSessionStreamRecovering`在切换前后均存在，当天00:00已经开始记录，本轮没有清理这些持久运行状态。
 
 本轮验证了配置对齐、服务健康及跨机锁互斥，没有发送真实模型消息；完整首发生成、跨机文件与Sandbox访问仍需业务复验。现有“消息入库后启动异常可能返回503”的接口语义未在本轮修改。
+
+### 11月3日其他开发服务进入同一消息调度
+
+本人提供17:42:55的同事服务日志：`_launch_mailbox`尝试启动线程`d626e773-6ea2-4b49-960c-468d88adf95f`并报`PublicationFenceLost`。开发机只读进程检查确认，对应API进程监听4006。本方日志`datgs-backend/logs/2026-11-03/datgs_2026-11-03.log`在17:03:23已记录同一线程的`_launch_mailbox → save_runtime_config → _guard_mutation`围栏异常，首次发送返回503；后续至17:59仍有该线程的启动失败记录。两边服务都实际进入了同一线程的调度。
+
+后端`develop@f336d72d`的实际边界：`sessions/bootstrap.py:80`在每个API实例初始化时启动`scan_mailboxes`；扫描每两秒查询全库排队消息和恢复候选，候选查询未限定应用或开发实例。`_launch_mailbox`先进入`dispatcher.mutation`并领取消息，后执行会话版本及运行权限检查。`mutation`在PostgreSQL递增根线程的`mutation_fence`，数据库后续写入发现代次或发布身份变化时抛`PublicationFenceLost`。旧应用默认v1和请求内未挂载消息中间件，均未限制这条全局后台路径。
+
+这次已确认的设计缺口是后台消费者启动和候选范围缺少应用、实例边界。同事的项目及配置目录当前不可读，所用PostgreSQL、Redis逻辑库和完整异常栈尚未核实；10月31日的双Redis协调冲突可作为排查依据，不能直接写成本次已经确认的配置原因。
+
+Jarvis建议：由AI4SS应用显式声明消息能力，并让明确承担该应用任务的实例启动相应后台调度；能力检查应位于领取和修改共享状态之前。独立开发环境应同时隔离消息数据与协调状态；同一逻辑集群的消费者则共享完整的数据库、Redis及运行资源。保留围栏保护。本轮未修改产品代码、配置或服务状态，建议尚未实施。
 
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 
