@@ -6,8 +6,13 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import os
+import signal
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -200,6 +205,41 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len({row["producer"] for row in rows}), 2)
         self.assertEqual(len({row["reviewer"] for row in rows}), 2)
         self.assertTrue(all(row["producer"] != row["reviewer"] for row in rows))
+
+    def test_timeout_stops_the_wrapper_and_its_active_child(self):
+        root = Path(self.temp.name)
+        heartbeat, pidfile = root / "heartbeat", root / "child.pid"
+        child = ("import time\nfrom pathlib import Path\np=Path(" + repr(str(heartbeat)) + ")\n"
+                 "while True:\n p.write_text(str(time.monotonic_ns()))\n time.sleep(.02)\n")
+        wrapper = ("import subprocess,sys,time\nfrom pathlib import Path\n"
+                   "p=subprocess.Popen([sys.executable,'-c'," + repr(child) + "])\n"
+                   "Path(" + repr(str(pidfile)) + ").write_text(str(p.pid))\n"
+                   "time.sleep(30)\n")
+        try:
+            with (root / "events").open("w") as events, (root / "errors").open("w") as errors:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    pipeline.run_model_process([sys.executable, "-c", wrapper], "", events, errors, .5)
+            before = heartbeat.read_text()
+            time.sleep(.15)
+            self.assertEqual(heartbeat.read_text(), before)
+        finally:
+            if pidfile.exists():
+                try:
+                    os.kill(int(pidfile.read_text()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+    def test_one_image_timeout_does_not_stop_remaining_images(self):
+        def model(run, inputs, role, executable, timeout):
+            if role == "producer" and inputs["job_id"] == 1:
+                raise subprocess.TimeoutExpired("model", timeout)
+            return self.labels(inputs["image"]) if role == "producer" else self.audit(inputs["image"])
+
+        with patch.object(pipeline, "invoke_model", side_effect=model):
+            pipeline.run_workers(SimpleNamespace(run=self.run, detach=False, codex="unused", timeout=30))
+        with pipeline.database(self.run) as db:
+            statuses = [row[0] for row in db.execute("SELECT status FROM jobs ORDER BY id")]
+        self.assertEqual(statuses, ["error_producer", "pass", "pass"])
 
 
 class MaskedColorTests(unittest.TestCase):

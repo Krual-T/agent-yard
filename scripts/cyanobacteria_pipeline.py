@@ -14,9 +14,11 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -420,6 +422,22 @@ def progress(run):
     dump(run / "summary.json", summary)
 
 
+def run_model_process(command, prompt, events, errors, timeout):
+    # Codex can be a Node wrapper with a native child; terminate the whole call.
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=events, stderr=errors,
+                          text=True, start_new_session=True) as process:
+        try:
+            process.communicate(prompt, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.communicate()
+            raise
+        return process.returncode
+
+
 def invoke_model(run, inputs, role, executable, timeout):
     job = run / "jobs" / f"{inputs['job_id']:06d}"
     attempt = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
@@ -445,9 +463,9 @@ def invoke_model(run, inputs, role, executable, timeout):
          "reasoning_effort": "medium", "images": inputs["images"],
          "rules_version": config(run)["rules_version"], "output_schema": str(schema_file.resolve()), "started_at": now()})
     with (job / f"{role}-{attempt}.events.jsonl").open("w") as events, (job / f"{role}-{attempt}.stderr.log").open("w") as errors:
-        process = subprocess.run(command, input=prompt, text=True, stdout=events, stderr=errors, timeout=timeout)
-    if process.returncode:
-        raise RuntimeError(f"Codex {role} exited {process.returncode}; see {job / f'{role}-{attempt}.stderr.log'}")
+        returncode = run_model_process(command, prompt, events, errors, timeout)
+    if returncode:
+        raise RuntimeError(f"Codex {role} exited {returncode}; see {job / f'{role}-{attempt}.stderr.log'}")
     answer = annotation.read_json(result)
     if role == "producer":
         return decode_assignments(inputs["task"], answer)
@@ -507,7 +525,8 @@ def run_workers(args):
                         db.execute(f"UPDATE jobs SET status=?,error=?,updated_at=? WHERE status=? AND {role}=?",
                                    (f"error_{role}", str(error), now(), state, worker_id))
                     print(json.dumps({"job": job_id, "role": role, "error": str(error)}), flush=True)
-                    if isinstance(error, (RuntimeError, OSError, subprocess.TimeoutExpired)):
+                    # An image timeout stays retryable while other images continue.
+                    if isinstance(error, (RuntimeError, OSError)):
                         stop.set()
 
         settings = config(args.run)
