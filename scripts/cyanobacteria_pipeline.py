@@ -6,7 +6,7 @@
 """Durable, two-role cyanobacteria preannotation with the existing Codex CLI.
 
 SQLite owns job state. Models receive actual image attachments and frozen rules.
-Only agent-approved jobs export 0/1/2 masks; suspect jobs preserve their drafts.
+Masked-color jobs preserve both proposals and export 0/1/2 masks after human selection.
 """
 
 import argparse
@@ -35,8 +35,10 @@ AUDIT_SCHEMA = "cyanobacteria-audit/v1"
 RULES = Path(__file__).with_name("cyanobacteria_annotation_rules.md")
 RULES_VERSION = "cyanobacteria-visual-draft-20261102-r2"
 MASKED_RULES = Path(__file__).with_name("cyanobacteria_masked_color_rules.md")
-MASKED_RULES_VERSION = "cyanobacteria-masked-color-draft-20261103-r1"
+MASKED_RULES_VERSION = "cyanobacteria-masked-color-draft-20261103-r2"
 ACTIVE = ("pending", "annotating", "awaiting_review", "reviewing")
+_SCHEMA_READY = set()
+_SCHEMA_LOCK = threading.Lock()
 
 
 def now():
@@ -63,8 +65,49 @@ def dump(path, value):
     temporary.replace(path)
 
 
+def ensure_schema(run):
+    key = str(run.resolve())
+    with _SCHEMA_LOCK:
+        if key in _SCHEMA_READY:
+            return
+        with database(run) as db:
+            db.execute("BEGIN IMMEDIATE")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(jobs)")}
+            if "reviewer_labels" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN reviewer_labels TEXT")
+            db.execute("CREATE TABLE IF NOT EXISTS runtime_settings (key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS human_queue (job_id INTEGER PRIMARY KEY,status TEXT NOT NULL,"
+                       "choice TEXT,note TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 0,"
+                       "updated_at TEXT NOT NULL,export_path TEXT)")
+        _SCHEMA_READY.add(key)
+
+
 def config(run):
-    return annotation.read_json(run / "run.json")
+    settings = annotation.read_json(run / "run.json")
+    ensure_schema(run)
+    with database(run) as db:
+        settings.update({row[0]: json.loads(row[1]) for row in db.execute("SELECT key,value FROM runtime_settings")})
+    return settings
+
+
+def configure_workers(run, producer_workers=None, reviewer_workers=None):
+    ensure_schema(run)
+    proposed = {"producer_workers": producer_workers, "reviewer_workers": reviewer_workers}
+    for value in proposed.values():
+        if value is not None and (type(value) is not int or not 0 <= value <= 16):
+            raise ValueError("Worker counts must be integers between 0 and 16")
+    with database(run) as db:
+        db.execute("BEGIN IMMEDIATE")
+        settings = annotation.read_json(run / "run.json")
+        settings.update({row[0]: json.loads(row[1]) for row in db.execute("SELECT key,value FROM runtime_settings")})
+        for key, value in proposed.items():
+            if value is not None:
+                settings[key] = value
+        settings["max_inflight"] = max(1, settings.get("producer_workers", 1) + settings.get("reviewer_workers", 1))
+        for key in ("producer_workers", "reviewer_workers", "max_inflight"):
+            db.execute("INSERT INTO runtime_settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                       (key, json.dumps(settings.get(key, 1))))
+    return {key: settings[key] for key in ("producer_workers", "reviewer_workers", "max_inflight")}
 
 
 def init(args):
@@ -83,6 +126,15 @@ def init(args):
                    if p.is_file() and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]
     if not sources:
         raise ValueError("No source images or prepared task packs found")
+    modes = {annotation.read_json(Path(item["pack"]) / "task.json").get("annotation_mode", "spatial-regions")
+             for item in sources if "pack" in item}
+    if len(modes) > 1:
+        raise ValueError("Prepared packs must use the same annotation mode")
+    masked_mode = bool(bloom_masks) or modes == {"masked-color-groups"}
+    worker_counts = {role: getattr(args, f"{role}_workers", None) for role in ("producer", "reviewer")}
+    worker_counts = {role: parallel_pairs if value is None else value for role, value in worker_counts.items()}
+    if any(type(value) is not int or not 0 <= value <= 16 for value in worker_counts.values()):
+        raise ValueError("Worker counts must be integers between 0 and 16")
     if bloom_masks:
         for source in sources:
             mask = bloom_masks / (Path(source["image"]).stem + ".png")
@@ -118,7 +170,7 @@ def init(args):
             im.verify()
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "jobs").mkdir()
-    shutil.copyfile(MASKED_RULES if bloom_masks else RULES, args.out / "RULES.md")
+    shutil.copyfile(MASKED_RULES if masked_mode else RULES, args.out / "RULES.md")
     if args.splits:
         (args.out / "splits").mkdir()
         for split in ("train", "val", "test"):
@@ -132,12 +184,14 @@ def init(args):
         references.append(name)
     settings = {"schema": "cyanobacteria-pipeline/v1", "created_at": now(),
                 "dataset": args.dataset, "model": "gpt-6-luna", "reasoning_effort": "medium", "rules_status": "draft",
-                "rules_version": MASKED_RULES_VERSION if bloom_masks else RULES_VERSION,
-                "annotation_mode": "masked-color-groups" if bloom_masks else "spatial-regions",
-                "producer_output_format": "color_group_classes" if bloom_masks else "region_assignments", "regions": 3 if bloom_masks else args.regions,
-                "producer_workers": parallel_pairs, "reviewer_workers": parallel_pairs,
-                "max_inflight": 2 * parallel_pairs, "references": references, "source_manifest": source_document,
-                "scope": "all listed images; agent-approved preannotations pending human standards review"}
+                "rules_version": MASKED_RULES_VERSION if masked_mode else RULES_VERSION,
+                "annotation_mode": "masked-color-groups" if masked_mode else "spatial-regions",
+                "producer_output_format": "color_group_classes" if masked_mode else "region_assignments", "regions": 3 if masked_mode else args.regions,
+                "reviewer_proposals": masked_mode, "human_review_required": masked_mode,
+                "reevaluation_consumer_enabled": False,
+                "producer_workers": worker_counts["producer"], "reviewer_workers": worker_counts["reviewer"],
+                "max_inflight": max(1, sum(worker_counts.values())), "references": references, "source_manifest": source_document,
+                "scope": "all listed images; both masked-color proposals require human selection before export"}
     dump(args.out / "run.json", settings)
     with database(args.out) as db:
         db.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY, item TEXT NOT NULL, status TEXT NOT NULL, "
@@ -149,7 +203,7 @@ def init(args):
     report(SimpleNamespace(run=args.out))
 
 
-def output_schema(role, task):
+def output_schema(role, task, *, reviewer_proposals=False):
     masked = task.get("annotation_mode") == "masked-color-groups"
     groups = [r["color_group"] for r in task["regions"]] if masked else None
     region_keys = [str(r["id"]) for r in task["regions"]]
@@ -173,10 +227,16 @@ def output_schema(role, task):
                       "issues": {"type": "array", "items": {"type": "object", "additionalProperties": False,
                                  "properties": {issue_key: issue_ids, "reason": {"type": "string"}},
                                  "required": [issue_key, "reason"]}}, "note": {"type": "string"}}
+        if masked and reviewer_proposals:
+            proposal = output_schema("producer", task)
+            proposal["properties"].pop("image")
+            proposal["required"].remove("image")
+            properties["proposal"] = proposal
     return {"type": "object", "additionalProperties": False, "properties": properties, "required": list(properties)}
 
 
 def claim(run, role, worker):
+    ensure_schema(run)
     source_state, active_state, owner = ("pending", "annotating", "producer") if role == "producer" else (
         "awaiting_review", "reviewing", "reviewer")
     with database(run) as db:
@@ -235,6 +295,7 @@ def claim(run, role, worker):
               "images": [str(p.resolve()) for p in images], "rules": str((run / "RULES.md").resolve()),
               "template": {"image": task["image"],
                            "assignments": {key: 0 if masked else "review" for key in keys}, "note": ""}}
+    inputs["reviewer_proposals"] = config(run).get("reviewer_proposals", False)
     if masked:
         inputs["template"]["glare_background_groups"] = []
         inputs["group_ids"] = {r["color_group"]: r["id"] for r in task["regions"]}
@@ -316,7 +377,12 @@ def decode_group_audit(task, answer):
         if not isinstance(groups, list) or any(g not in by_group for g in groups):
             raise ValueError("Audit contains unknown A/B/C groups")
         converted.append({**issue, "regions": [by_group[g] for g in groups]})
-    return {**answer, "issues": converted}
+    result = {**answer, "issues": converted}
+    if "proposal" in answer:
+        if not isinstance(answer["proposal"], dict):
+            raise ValueError("Reviewer must provide a complete proposal")
+        result["reviewer_labels"] = decode_assignments(task, {"image": task["image"], **answer["proposal"]})
+    return result
 
 
 def validate_audit(task, labels, audit):
@@ -341,20 +407,131 @@ def validate_audit(task, labels, audit):
 
 
 def audit_job(run, job_id, worker, audit):
+    settings = config(run)
+    reviewer_labels = audit.get("reviewer_labels")
     with database(run) as db:
         row = owned_job(db, job_id, "reviewer", worker)
         job = run / "jobs" / f"{job_id:06d}"
         inputs = annotation.read_json(job / "reviewer-input.json")
         labels = json.loads(row["labels"])
         validate_audit(inputs["task"], labels, audit)
-        dump(job / "reviewer.json", audit)
-        db.execute("UPDATE jobs SET audit=?,status=?,error=NULL,updated_at=? WHERE id=?",
-                   (json.dumps(audit, ensure_ascii=False), audit["verdict"], now(), job_id))
-    if audit["verdict"] == "pass":
+        if settings.get("reviewer_proposals"):
+            if reviewer_labels is None:
+                raise ValueError("Reviewer must provide a complete proposal, including for suspect images")
+            annotation.validate_decisions(inputs["task"], reviewer_labels)
+            dump(job / "reviewer-proposal.json", reviewer_labels)
+            annotation.preview_decisions(Path(inputs["pack"]), reviewer_labels, job / "reviewer-overlay.png")
+        saved_audit = {key: value for key, value in audit.items() if key != "reviewer_labels"}
+        dump(job / "reviewer.json", saved_audit)
+        db.execute("UPDATE jobs SET audit=?,reviewer_labels=?,status=?,error=NULL,updated_at=? WHERE id=?",
+                   (json.dumps(saved_audit, ensure_ascii=False), json.dumps(reviewer_labels, ensure_ascii=False) if reviewer_labels else None,
+                    audit["verdict"], now(), job_id))
+        if settings.get("human_review_required"):
+            db.execute("INSERT OR IGNORE INTO human_queue(job_id,status,updated_at) VALUES (?,'pending',?)", (job_id, now()))
+    if audit["verdict"] == "pass" and not settings.get("human_review_required"):
         publish(run, job_id)
 
 
+def runner_active(run):
+    import fcntl
+    path = run / "runner.lock"
+    if not path.exists():
+        return False
+    with path.open() as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        fcntl.flock(lock, fcntl.LOCK_UN)
+    return False
+
+
+def human_status(run):
+    settings = config(run)
+    with database(run) as db:
+        counts = dict(db.execute("SELECT status,COUNT(*) FROM human_queue GROUP BY status"))
+        machine_counts = dict(db.execute("SELECT status,COUNT(*) FROM jobs GROUP BY status"))
+    return {"counts": {key: counts.get(key, 0) for key in ("pending", "accepted", "re_evaluate")},
+            "machine_counts": machine_counts, "total": sum(machine_counts.values()),
+            "settings": {key: settings.get(key, 1) for key in ("producer_workers", "reviewer_workers", "max_inflight")},
+            "model": settings["model"], "rules_version": settings["rules_version"],
+            "reevaluation_consumer_enabled": False, "runner_active": runner_active(run)}
+
+
+def proposal_for_human(task, labels):
+    by_id = {r["id"]: r["color_group"] for r in task["regions"]}
+    return {"assignments": labels.get("group_assignments") or {by_id[rid]: value
+                for key, value in annotation.CLASS_KEYS.items() for rid in labels[key]},
+            "glare_background_groups": [by_id[rid] for rid in labels["glare_background"]],
+            "note": labels.get("note", "")}
+
+
+def human_next(run):
+    ensure_schema(run)
+    with database(run) as db:
+        row = db.execute("SELECT j.*,h.revision FROM human_queue h JOIN jobs j ON j.id=h.job_id "
+                         "WHERE h.status='pending' ORDER BY j.id LIMIT 1").fetchone()
+    if row is None:
+        return None
+    job = run / "jobs" / f"{row['id']:06d}"
+    inputs = annotation.read_json(job / "reviewer-input.json")
+    pack, task = Path(inputs["pack"]), inputs["task"]
+    audit = json.loads(row["audit"])
+    item = json.loads(row["item"])
+    return {"job_id": row["id"], "revision": row["revision"], "image": item["image"], "split": item.get("split"),
+            "verdict": audit["verdict"], "issues": audit["issues"], "note": audit.get("note", ""),
+            "producer": proposal_for_human(task, json.loads(row["labels"])),
+            "reviewer": proposal_for_human(task, json.loads(row["reviewer_labels"])),
+            "assets": {"original": str((pack / "image.png").resolve()), "scene": str((job / "scene.jpg").resolve()),
+                       "groups": str((job / task["group_overview"]).resolve()),
+                       "scope": str((job / task["scope_preview"]).resolve()),
+                       "proposal_a": str((job / "draft-overlay.png").resolve()),
+                       "proposal_b": str((job / "reviewer-overlay.png").resolve()),
+                       "cards": [str((pack / name).resolve()) for name in task["region_pages"]]}}
+
+
+def human_decide(run, job_id, choice, note="", revision=0):
+    if choice not in ("producer", "reviewer", "re_evaluate") or not isinstance(note, str) or len(note) > 4000:
+        raise ValueError("Choose producer, reviewer, or re_evaluate and provide a note of at most 4000 characters")
+    ensure_schema(run)
+    settings = config(run)
+    with database(run) as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT j.*,h.status AS human_status,h.revision FROM jobs j "
+                         "JOIN human_queue h ON h.job_id=j.id WHERE j.id=?", (job_id,)).fetchone()
+        if row is None or row["human_status"] != "pending" or row["revision"] != revision:
+            raise ValueError("This image was already reviewed or its revision changed; refresh the page")
+        export_path = None
+        if choice != "re_evaluate":
+            job = run / "jobs" / f"{job_id:06d}"
+            inputs = annotation.read_json(job / "reviewer-input.json")
+            decision = json.loads(row["labels"] if choice == "producer" else row["reviewer_labels"])
+            with tempfile.TemporaryDirectory(dir=job, prefix="human-export-") as staging:
+                out = Path(staging) / "accepted"
+                labels_path = Path(staging) / "labels.json"
+                dump(labels_path, decision)
+                annotation.export(SimpleNamespace(pack=Path(inputs["pack"]), labels=labels_path, out=out))
+                provenance = annotation.read_json(out / "provenance.json")
+                provenance.update({"status": "human_accepted", "human_review": "accepted_by_operator", "selected_proposal": choice,
+                                   "human_note": note, "human_decision_at": now(), "dataset": settings["dataset"],
+                                   "rules_status": settings["rules_status"], "rules_version": settings["rules_version"],
+                                   "source_metadata": json.loads(row["item"]), "producer": row["producer"],
+                                   "reviewer": row["reviewer"], "agent_review": row["status"]})
+                dump(out / "provenance.json", provenance)
+                target = job / "human-accepted"
+                out.rename(target)
+                export_path = str(target.resolve())
+        status = "re_evaluate" if choice == "re_evaluate" else "accepted"
+        db.execute("UPDATE human_queue SET status=?,choice=?,note=?,revision=revision+1,updated_at=?,export_path=? WHERE job_id=?",
+                   (status, choice, note, now(), export_path, job_id))
+    report(SimpleNamespace(run=run))
+    return {"job_id": job_id, "status": status, "choice": choice, "revision": revision + 1,
+            "export_ready": export_path is not None}
+
+
 def publish(run, job_id):
+    if config(run).get("human_review_required"):
+        raise ValueError("Human selection is required; use the human review queue to export a proposal")
     job = run / "jobs" / f"{job_id:06d}"
     with database(run) as db:
         row = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
@@ -382,8 +559,10 @@ def publish(run, job_id):
 
 
 def report(args):
+    settings = config(args.run)
     with database(args.run) as db:
         rows = [dict(row) for row in db.execute("SELECT * FROM jobs ORDER BY id")]
+        human = {row["job_id"]: dict(row) for row in db.execute("SELECT * FROM human_queue")}
     counts = {}
     manifest = []
     for row in rows:
@@ -391,17 +570,26 @@ def report(args):
         item = json.loads(row["item"])
         job = args.run / "jobs" / f"{row['id']:06d}"
         pack = Path(item["pack"]) if "pack" in item else job / "pack"
-        export_ready = row["status"] == "pass" and (job / "accepted" / "mask.png").is_file()
+        human_row = human.get(row["id"], {})
+        output = Path(human_row["export_path"]) if human_row.get("export_path") else job / "accepted"
+        export_ready = (human_row.get("status") == "accepted" if settings.get("human_review_required") else row["status"] == "pass") and (output / "mask.png").is_file()
         manifest.append({"job_id": row["id"], "image": item["image"], "split": item.get("split"),
                          "image_path": str((pack / "image.png").resolve()), "export_ready": export_ready,
                          "status": row["status"], "source": item,
-                         "mask": str((job / "accepted" / "mask.png").resolve()) if export_ready else None,
+                         "mask": str((output / "mask.png").resolve()) if export_ready else None,
+                         "human_status": human_row.get("status"), "human_choice": human_row.get("choice"),
+                         "human_note": human_row.get("note"),
+                         "selected_labels": json.loads(row["reviewer_labels"] if human_row.get("choice") == "reviewer" else row["labels"])
+                                            if human_row.get("status") == "accepted" else None,
                          "labels": json.loads(row["labels"]) if row["labels"] else None,
+                         "reviewer_labels": json.loads(row["reviewer_labels"]) if row["reviewer_labels"] else None,
                          "audit": json.loads(row["audit"]) if row["audit"] else None, "error": row["error"]})
     summary = {"total": len(rows), "counts": counts, "finished": not any(k in ACTIVE for k in counts),
                "all_reviewed": counts.get("pass", 0) + counts.get("suspect", 0) == len(rows),
-               "pending_exports": sum(r["status"] == "pass" and not r["export_ready"] for r in manifest),
-               "rules_status": config(args.run)["rules_status"], "updated_at": now()}
+               "pending_exports": sum((r["human_status"] == "accepted" if settings.get("human_review_required") else r["status"] == "pass")
+                                      and not r["export_ready"] for r in manifest),
+               "human_counts": {key: sum(row["status"] == key for row in human.values()) for key in ("pending", "accepted", "re_evaluate")},
+               "reevaluation_consumer_enabled": False, "rules_status": settings["rules_status"], "updated_at": now()}
     dump(args.run / "summary.json", summary)
     for name, selected in (("manifest", manifest), ("accepted", [r for r in manifest if r["export_ready"]]),
                            ("suspect", [r for r in manifest if r["status"] == "suspect"])):
@@ -415,9 +603,12 @@ def progress(run):
     """Refresh the small progress file after each review; full manifests on request/end."""
     with database(run) as db:
         counts = dict(db.execute("SELECT status,COUNT(*) FROM jobs GROUP BY status"))
+        human_counts = dict(db.execute("SELECT status,COUNT(*) FROM human_queue GROUP BY status"))
     total = sum(counts.values())
     summary = {"total": total, "counts": counts, "finished": not any(k in ACTIVE for k in counts),
                "all_reviewed": counts.get("pass", 0) + counts.get("suspect", 0) == total,
+               "human_counts": {key: human_counts.get(key, 0) for key in ("pending", "accepted", "re_evaluate")},
+               "reevaluation_consumer_enabled": False,
                "rules_status": config(run)["rules_status"], "updated_at": now()}
     dump(run / "summary.json", summary)
 
@@ -443,7 +634,7 @@ def invoke_model(run, inputs, role, executable, timeout):
     attempt = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     result = job / f"{role}-{attempt}.json"
     schema_file = job / f"{role}.schema.json"
-    dump(schema_file, output_schema(role, inputs["task"]))
+    dump(schema_file, output_schema(role, inputs["task"], reviewer_proposals=inputs.get("reviewer_proposals", False)))
     rules = (run / "RULES.md").read_text(encoding="utf-8")
     prompt = (f"你是独立的蓝藻图像{'标注员' if role == 'producer' else '审核员'}。"
               "本次实际附上 input.images 中按顺序列出的全部图片。逐张查看图片，依照下列规则完成一个任务。"
@@ -489,16 +680,20 @@ def run_workers(args):
         except BlockingIOError as error:
             raise ValueError("This run already has an active supervisor") from error
         (args.run / "STOP").unlink(missing_ok=True)
+        settings = config(args.run)
         with database(args.run) as db:
             passed = [row[0] for row in db.execute("SELECT id FROM jobs WHERE status='pass'")]
-        for job_id in passed:
-            publish(args.run, job_id)
+        if not settings.get("human_review_required"):
+            for job_id in passed:
+                publish(args.run, job_id)
         stop = threading.Event()
 
         def worker(role, index):
             # Keep the original first-worker name so older interrupted queues resume.
             worker_id = f"luna-{role}" if index == 1 else f"luna-{role}-{index}"
             while not stop.is_set():
+                if index > config(args.run).get(f"{role}_workers", 1):
+                    return
                 if (args.run / "STOP").exists():
                     stop.set()
                     return
@@ -529,13 +724,30 @@ def run_workers(args):
                     if isinstance(error, (RuntimeError, OSError)):
                         stop.set()
 
-        settings = config(args.run)
-        workers = [(role, index + 1) for role in ("producer", "reviewer")
-                   for index in range(settings.get(f"{role}_workers", 1))]
-        with ThreadPoolExecutor(max_workers=len(workers)) as pool:
-            futures = [pool.submit(worker, role, index) for role, index in workers]
+        with ThreadPoolExecutor(max_workers=32) as pool:
+            futures = {}
             try:
-                for future in futures:
+                while not stop.is_set():
+                    if (args.run / "STOP").exists():
+                        stop.set()
+                        break
+                    with database(args.run) as db:
+                        active = db.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('pending','annotating','awaiting_review','reviewing')").fetchone()[0]
+                    if not active:
+                        stop.set()
+                        break
+                    settings = config(args.run)
+                    for key, future in list(futures.items()):
+                        if future.done():
+                            future.result()
+                            del futures[key]
+                    for role in ("producer", "reviewer"):
+                        for index in range(1, settings.get(f"{role}_workers", 1) + 1):
+                            key = (role, index)
+                            if key not in futures:
+                                futures[key] = pool.submit(worker, role, index)
+                    stop.wait(.25)
+                for future in futures.values():
                     future.result()
             except KeyboardInterrupt:
                 stop.set()
@@ -559,9 +771,11 @@ def main():
     initialize.add_argument("--regions", type=int, default=24)
     initialize.add_argument("--parallel-pairs", type=int, default=1,
                             help="Producer and reviewer workers per role; 2 allows up to 4 concurrent model calls")
+    initialize.add_argument("--producer-workers", type=int, help="Annotation concurrency, 0 pauses new claims")
+    initialize.add_argument("--reviewer-workers", type=int, help="Review concurrency, 0 pauses new claims")
     initialize.add_argument("--out", type=Path, required=True)
     initialize.set_defaults(action=init)
-    for name in ("next", "submit", "audit", "status", "retry", "stop", "run"):
+    for name in ("next", "submit", "audit", "status", "retry", "stop", "run", "configure"):
         command = commands.add_parser(name)
         command.add_argument("--run", type=Path, required=True)
         if name in ("next", "submit", "audit"):
@@ -576,6 +790,9 @@ def main():
             command.add_argument("--codex", default="codex")
             command.add_argument("--timeout", type=int, default=300)
             command.add_argument("--detach", action="store_true")
+        if name == "configure":
+            command.add_argument("--producer-workers", type=int)
+            command.add_argument("--reviewer-workers", type=int)
     args = parser.parse_args()
     if args.command == "init" and args.regions < 1:
         parser.error("--regions must be positive")
@@ -589,6 +806,8 @@ def main():
             action(args.run, args.job, args.worker, annotation.read_json(args.result))
         elif args.command == "status":
             report(args)
+        elif args.command == "configure":
+            print(json.dumps(configure_workers(args.run, args.producer_workers, args.reviewer_workers)))
         elif args.command == "stop":
             dump(args.run / "STOP", {"requested_at": now(), "behavior": "finish current calls, then stop claiming"})
             print("Stop requested; current image calls will finish before workers exit")

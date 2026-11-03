@@ -1,7 +1,7 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 旧二值范围内三组颜色映射0/1/2，2标注加2审核并发；10张真实试跑完成，Luna判3通过7存疑，旧全量保持暂停
+description: 旧范围内三组映射0/1/2，双Luna各给完整方案，经逐张HTML人工采纳后导出；两阶段并发独立可调，重评队列只停放，旧全量暂停
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
@@ -38,6 +38,9 @@ sources:
   - id: masked-color-pilot-10
     resource: file:///home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-masked-color-pilot-10/
     author: process:codex
+  - id: human-review-pilot-10
+    resource: file:///home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-human-review-pilot-10/
+    author: process:codex
 ---
 
 # 蓝藻三类标注：Luna 前置准备与操作指令
@@ -48,14 +51,48 @@ sources:
 
 2026-11-03，汤少坤看过旧流程的存疑分区后提出：**直接根据之前的标注范围聚类，其他区域设置为背景；模型只需判断三个颜色组分别是 0、1 还是 2。** 随后要求改好 pipeline，用 10 张查看效果，并提出并发运行。该要求取代下文旧流程的全图 SLIC 局部编号方法；原 1200 张批次继续暂停。
 
-实现复用原有两个脚本及 SQLite 领取、串行审核和导出门禁。新规则为 [cyanobacteria_masked_color_rules.md](../../../scripts/cyanobacteria_masked_color_rules.md)，版本 `cyanobacteria-masked-color-draft-20261103-r1`。输入是 V1 完整原图与同名旧二值掩膜，保留原尺寸像素网格：
+实现复用原有两个脚本及 SQLite 领取、串行审核和导出门禁。当前规则为 [cyanobacteria_masked_color_rules.md](../../../scripts/cyanobacteria_masked_color_rules.md)，版本 `cyanobacteria-masked-color-draft-20261103-r2`。r2 要求审核员给出完整替代方案，并明确旧蓝藻范围不等于全水域范围。输入是 V1 完整原图与同名旧二值掩膜，保留原尺寸像素网格：
 
 1. **旧掩膜非零处为候选范围，范围外固定 0。** 校验两图尺寸、EXIF 方向及二值编码，不缩放旧标签；接受灰度 0/1 或 0/255，拒绝空候选范围。旧标注的遗漏与边界误差会继承，本轮不扩展原范围。
 2. **仅在候选内逐图拟合 Lab a*b* 的 K=3。** 固定 seed `20261103`，最多采样 60000 个前景像素，程序回填全部原尺寸像素。三个组按平均归一化 ExG 排成 A/B/C，保存本图中心与拟合信息；不再切 SLIC、连通块或局部 R 编号。实际颜色不足三种时只保留存在的组。
 3. **Luna 给 A/B/C 分别填 0/1/2。** 同一组可以包含多个不连通片，多个组可以同类，不强制每图三类齐全。旧范围内仍可判 0；无法辨认藻体的反光归背景并另记组名。组内难以统一时先给提案、写明疑点，由审核员判存疑，不增加分组。
-4. **另一个独立 Luna 上下文审核。** 同图先标注再审，跨图并行。审核只给 `pass` 或 `suspect`，存疑引用 A/B/C 及可见依据。范围外的岸上目标、同组不连通，或不同物体都可归 0，本身不再触发存疑。通过才导出原尺寸 0/1/2；结果仍为人工确认前的预标注。
+4. **另一个独立 Luna 上下文审核并给出第二份方案。** 同图先标注再审，跨图并行。审核结论为 `pass` 或 `suspect`，存疑引用 A/B/C 及可见依据；两种结论都必须附完整 `proposal`。范围外的岸上目标、同组不连通，或不同物体都可归 0，本身不再触发存疑。两份方案一起进入人工队列，人工选择后才导出原尺寸 0/1/2；机器通过本身不触发最终导出。
 
-旧运行总并发为 2：1 个标注员、1 个审核员，在途上限 2。新参数 `init --parallel-pairs 2` 建立 2 个标注 worker 与 2 个审核 worker，最多 4 次同时模型调用、在途上限 4；每个 worker 有独立领取身份，防止重复领取和自审。实际模型仍全部为 `gpt-6-luna`、medium。
+旧全量运行总并发为 2：1 个标注员、1 个审核员，在途上限 2。第一轮三组试跑使用 2 标注＋2 审核。当前两个阶段分别用 `--producer-workers` 和 `--reviewer-workers` 配置，各允许 0～16；每个 worker 有独立领取身份，防止重复领取和自审。实际模型全部为 `gpt-6-luna`、medium。
+
+### 串行队列与人工选择
+
+2026-11-03，本人进一步要求：审核存疑时仍应给出认为正确的标注；两名 Luna 串行生产，第二名同时消费原稿、生产审核方案。本人通过 HTML 每次只复核一张，采纳其中一人或加入待重评估队列；暂不启动重评估消费者，并要求两阶段并发可分别配置。
+
+```text
+输入待办 → Luna 标注 A → 队列一：待机器审核
+                         ↓ Luna 审核 B：通过/存疑＋完整方案
+                       队列二：待人工复核
+                         ├─ 采纳 A 或 B → 导出原尺寸 0/1/2
+                         └─ 待重评估 → 仅持久保存，消费者禁用
+```
+
+审核服务入口为 [cyanobacteria_review.py](../../../scripts/cyanobacteria_review.py)，页面为 [cyanobacteria_review.html](../../../scripts/cyanobacteria_review.html)。页面同时展示当前场景、A/B/C 聚类、两份方案、组到类别的映射和审核依据。默认只加载当前任务的四张预览；原始大图、旧范围与全部卡片点击后加载，切换时释放旧图。每五秒只刷新计数；当前没有待评图片时才自动取得新任务。点击任一决议后持久化并进入下一张，重复或过期提交会拒绝。
+
+采纳记录保存所选角色、备注、时间和版本，导出掩膜、反光背景掩膜及来源说明，并更新 `accepted.jsonl`。即使机器判存疑也可由人工采纳其中一份方案。待重评估项只记录在 SQLite，不导出、不调用模型。原稿、第二份方案和机器审核原文全部保留。机器 `all_reviewed=true` 与人工 `human_counts.pending=0` 分别表示机器环节和人工环节完成。
+
+页面的两个“保存”按钮只更新各自阶段，并发配置保存到 SQLite，运行中的 supervisor 持续读取。设为 0 停止该阶段领取新任务，已有调用完成后退出；再改为正数可由仍运行的 supervisor 恢复。两阶段都为 0 时保持等待。已处理完模型任务、已停止或带 `STOP` 的运行不会因修改并发自动重启，仍须执行 `run`。在途任务上限为 `max(1, 标注并发 + 审核并发)`，审核暂停时可阻止标注无限堆积。
+
+### 如何调用 GPT-6 Luna
+
+脚本通过 Python `subprocess` 启动**本机已登录的 Codex CLI**；本次没有另接 OpenAI API，也不在源码中保存 API key。每张图、每个角色分别执行一次 `codex exec`，固定 `--model gpt-6-luna`、medium、`--ephemeral`、只读沙箱，关闭应用及本次无关 MCP。图片逐项作为真实 `--image` 附件传入，冻结的 `RULES.md`、任务元数据和角色材料从标准输入传入；`--output-schema` 限定完整 JSON，`--output-last-message` 保存原始回复。调用形式如下，实际附件列表见每次请求文件：
+
+```bash
+codex exec --model gpt-6-luna --sandbox read-only --ephemeral \
+  -c 'model_reasoning_effort="medium"' \
+  --output-schema /任务目录/reviewer.schema.json \
+  --output-last-message /任务目录/本次审核.json \
+  --image /任务目录/scene.jpg --image /任务目录/bloom-range.jpg \
+  --image /任务目录/groups.jpg --image /任务包/regions-01.jpg \
+  --image /批次目录/reference-01.jpg --image /任务目录/draft-overlay.png -
+```
+
+程序校验完整组映射、值域、反光必须属于背景、审核结论和依据的一致性。每次调用留存请求元数据、实际图片路径、规则版本、schema、原始回复和事件日志。超时终止该调用的整个进程组；图片失败单独保留并可 `retry`，其他图片继续。两个角色上下文分离，但同模型可能共享偏差，仍需人工选择。
 
 ### 每名 Luna 实际接收的图片
 
@@ -67,17 +104,29 @@ sources:
 uv run --script scripts/cyanobacteria_pipeline.py init \
   --images /绝对路径/本批原图 --bloom-masks /绝对路径/旧二值掩膜 \
   --source-manifest /绝对路径/本批来源.json --reference /绝对路径/参考图.jpg \
-  --parallel-pairs 2 --dataset V1-masked-color-pilot-10 --out /绝对路径/新批次
+  --producer-workers 2 --reviewer-workers 2 --dataset V1 --out /绝对路径/新批次
 uv run --script scripts/cyanobacteria_pipeline.py run --run /绝对路径/新批次 --timeout 600 --detach
+uv run --script scripts/cyanobacteria_review.py serve --run /绝对路径/新批次 --port 8770
+# 也可在审核页面分别保存；只传一项时保留另一阶段的配置
+uv run --script scripts/cyanobacteria_pipeline.py configure --run /绝对路径/新批次 \
+  --producer-workers 3 --reviewer-workers 1
 ```
+
+当前人工复核试跑另建 `v1-human-review-pilot-10/`，沿用下述同 10 张图及其真实 Luna 原稿，以 `producer-origin.json` 标明原批次、r1 规则和请求来源；只重新调用 10 次审核员生成 r2 完整第二方案。模型执行快照为相邻 `v1-human-review-tool/`，最终审核服务快照为 `v1-human-review-tool-r2/`，后者补齐人工采纳后的来源状态与规则版本记录，模型提示词不变。页面为 `http://127.0.0.1:8770/`。原 10 张试跑、原审核和 1200 张暂停批次均保留。人工采纳等页面测试使用独立 `v1-human-review-browser-test/`，正式 10 张的选择留给本人。
+
+**11:08，10 次新审核全部完成，无调用错误：机器判通过 4、存疑 6，其中 5 张的第二方案与原稿类别映射不同。** 所有图片仍为待人工复核，已采纳 0、待重评估 0，没有生成正式训练掩膜；有效并发配置为标注 2、审核 2。第 8 张已不再仅因普通水面未被旧掩膜覆盖而判存疑，但第 2 张仍维持 `1/2/0` 并通过，此前对 C 被判反光背景的视觉疑问没有因此消除。机器结论仍不代表标注准确率。
+
+本轮 27 项工程测试通过，覆盖独立并发配置和运行中恢复、人工选择任一完整方案、存疑也能人工采纳、过期提交拒绝、重评仅停放、导出门禁和 HTTP 资源访问边界。浏览器在隔离队列实际完成采纳 A、采纳 B、待重评估，保存后的状态为 2 已采纳、1 待重评估，刷新仍保留；正式队列没有执行这些操作。桌面与窄屏检查均只含当前图的四张预览，原图和卡片按需加载，状态轮询不重载图片。
+
+10 张逐像素检查通过：每张 4032×3024，三组并集严格等于旧二值候选范围，两份方案均完整且只有 0/1/2，范围外为 0，两个叠加预览均与相应方案逐像素一致。隔离队列采纳 A/B 后的原尺寸掩膜与选定方案完全一致，待重评估未导出。证据保存于本批 `validation.json`、`engineering-tests.log` 和 `review-desktop.png`／`review-mobile.png`；实际原始调用留存在各任务目录。
 
 10 张试跑目录为 `/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790/v1-masked-color-pilot-10/`，执行快照另存相邻 `v1-masked-color-pilot-tool/`。选择旧任务 #1、12、22、26、59、196、215、292、316、388，覆盖岸边、反光及明显藻带，均为此前存疑图，用于前后对照，不代表随机验证集。原 train/test 归属保留；其中的 test 图本轮用于方案诊断，后续不能充当未打开的独立评测。
 
-工程检查共 19 项通过，包括旧队列合同与失败恢复、新三组的确定性和范围一致性、非法范围拒绝、组到类别的映射与反光约束、审核引用、原尺寸导出、旧领取身份续跑、2＋2 并发交接、超时停止包装器及其子进程，以及单图超时后继续其他图。运行、逐图结果与可视化以本批 `summary.json`、`manifest.jsonl` 和 `review/` 为准。
+第一轮工程检查共 19 项通过，包括旧队列合同与失败恢复、新三组的确定性和范围一致性、非法范围拒绝、组到类别的映射与反光约束、审核引用、原尺寸导出、旧领取身份续跑、2＋2 并发交接、超时停止包装器及其子进程，以及单图超时后继续其他图。该轮运行、逐图结果与可视化以本批 `summary.json`、`manifest.jsonl` 和 `review/` 为准。
 
 试跑发现 CLI 包装器超时退出后，底层原生进程仍存活。已回收本批遗留进程，并将模型调用改为独立进程组，超时时终止整组；单图超时记录为可重试错误，不再停止其他图。修正后的执行快照为相邻 `v1-masked-color-pilot-tool-r2/`，图像、聚类和判级规则不变，首次超时的请求与错误保留。该运行修正不自动重启旧全量批次。
 
-### 10 张试跑结果
+### 历史：第一轮 10 张试跑结果（r1）
 
 北京时间 10:41 全部完成：**Luna 判通过 3、存疑 7**，`all_reviewed=true`、`pending_exports=0`，无未解决的调用错误。共 22 次请求，其中两次首次标注超时，重试后共得到 20 份有效标注／审核回复。旧全量仍保持 8 通过、383 存疑、1 待审、808 未开始，`STOP` 保留。
 

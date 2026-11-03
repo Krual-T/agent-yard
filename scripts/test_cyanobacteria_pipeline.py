@@ -241,6 +241,30 @@ class PipelineTests(unittest.TestCase):
             statuses = [row[0] for row in db.execute("SELECT status FROM jobs ORDER BY id")]
         self.assertEqual(statuses, ["error_producer", "pass", "pass"])
 
+    def test_live_settings_resume_paused_stages_without_restarting_supervisor(self):
+        pipeline.configure_workers(self.run, producer_workers=0, reviewer_workers=0)
+        called = threading.Event()
+
+        def model(run, inputs, role, executable, timeout):
+            called.set()
+            return self.labels(inputs["image"]) if role == "producer" else self.audit(inputs["image"])
+
+        thread = threading.Thread(target=pipeline.run_workers,
+                                  args=(SimpleNamespace(run=self.run, detach=False, codex="unused", timeout=30),))
+        with patch.object(pipeline, "invoke_model", side_effect=model):
+            thread.start()
+            try:
+                self.assertFalse(called.wait(.15))
+                pipeline.configure_workers(self.run, producer_workers=2, reviewer_workers=1)
+                self.assertTrue(called.wait(3))
+                thread.join(5)
+                self.assertFalse(thread.is_alive())
+            finally:
+                (self.run / "STOP").touch()
+                thread.join(5)
+        with pipeline.database(self.run) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM jobs WHERE status='pass'").fetchone()[0], 3)
+
 
 class MaskedColorTests(unittest.TestCase):
     def setUp(self):
@@ -347,9 +371,85 @@ class MaskedColorTests(unittest.TestCase):
         pipeline.submit(run, 1, "p1", pipeline.decode_assignments(inputs["task"], raw))
         self.assertFalse((run / "jobs/000001/accepted").exists())
         reviewed = pipeline.claim(run, "reviewer", "r1")
-        pipeline.audit_job(run, 1, "r1", {"schema": pipeline.AUDIT_SCHEMA, "image": reviewed["image"],
-                                         "verdict": "pass", "issues": [], "note": "Visible grades agree"})
-        self.assertTrue((run / "jobs/000001/accepted/mask.png").is_file())
+        audit = pipeline.decode_group_audit(reviewed["task"], {"schema": pipeline.AUDIT_SCHEMA, "image": reviewed["image"],
+                    "verdict": "pass", "issues": [], "note": "Visible grades agree", "proposal": {k: v for k, v in raw.items() if k != "image"}})
+        pipeline.audit_job(run, 1, "r1", audit)
+        self.assertFalse((run / "jobs/000001/accepted").exists())
+        with self.assertRaisesRegex(ValueError, "Human selection"):
+            pipeline.publish(run, 1)
+        self.assertEqual(pipeline.human_next(run)["producer"]["assignments"], raw["assignments"])
+        pipeline.human_decide(run, 1, "producer", revision=0)
+        self.assertTrue((run / "jobs/000001/human-accepted/mask.png").is_file())
+
+    def reviewable_run(self, name):
+        root = self.root / name
+        images, masks = root / "images", root / "masks"
+        images.mkdir(parents=True)
+        masks.mkdir()
+        (images / self.image.name).symlink_to(self.image)
+        (masks / self.image.name).symlink_to(self.mask)
+        run = root / "run"
+        pipeline.init(SimpleNamespace(packs=None, images=images, bloom_masks=masks, source_manifest=None,
+                                     splits=None, centers=None, reference=[], regions=24, parallel_pairs=1,
+                                     dataset="test", out=run))
+        first = pipeline.claim(run, "producer", "p")
+        raw = {"image": first["image"], "assignments": {"A": 0, "B": 1, "C": 2}, "glare_background_groups": [], "note": "first"}
+        pipeline.submit(run, 1, "p", pipeline.decode_assignments(first["task"], raw))
+        second = pipeline.claim(run, "reviewer", "r")
+        audit = {"schema": pipeline.AUDIT_SCHEMA, "image": first["image"], "verdict": "suspect",
+                 "issues": [{"groups": ["A", "B", "C"], "reason": "Alternative grades"}], "note": "second",
+                 "proposal": {"assignments": {"A": 2, "B": 0, "C": 1}, "glare_background_groups": ["B"], "note": "corrected"}}
+        pipeline.audit_job(run, 1, "r", pipeline.decode_group_audit(second["task"], audit))
+        return run
+
+    def test_human_can_adopt_either_complete_proposal_and_exports_selected_pixels(self):
+        for choice, lookup in (("producer", [0, 0, 1, 2]), ("reviewer", [0, 2, 0, 1])):
+            with self.subTest(choice=choice):
+                run = self.reviewable_run(choice)
+                item = pipeline.human_next(run)
+                self.assertNotEqual(item["producer"]["assignments"], item["reviewer"]["assignments"])
+                self.assertEqual(pipeline.human_status(run)["counts"]["pending"], 1)
+                result = pipeline.human_decide(run, 1, choice, "operator note", item["revision"])
+                self.assertTrue(result["export_ready"])
+                job = run / "jobs/000001"
+                ids = np.asarray(Image.open(job / "pack/region-ids.png"))
+                mask = np.asarray(Image.open(job / "human-accepted/mask.png"))
+                np.testing.assert_array_equal(mask, np.asarray(lookup, dtype=np.uint8)[ids])
+                self.assertIsNone(pipeline.human_next(run))
+                provenance = annotation.read_json(job / "human-accepted/provenance.json")
+                self.assertEqual(provenance["selected_proposal"], choice)
+                self.assertEqual(provenance["status"], "human_accepted")
+                self.assertEqual(provenance["rules_version"], pipeline.config(run)["rules_version"])
+                with self.assertRaisesRegex(ValueError, "already reviewed"):
+                    pipeline.human_decide(run, 1, "producer", revision=0)
+                manifest = pipeline.report(SimpleNamespace(run=run))
+                self.assertEqual(manifest["human_counts"]["accepted"], 1)
+
+    def test_re_evaluation_is_parked_without_starting_a_consumer(self):
+        run = self.reviewable_run("park")
+        with patch.object(pipeline, "invoke_model") as invoke:
+            result = pipeline.human_decide(run, 1, "re_evaluate", "uncertain", revision=0)
+            invoke.assert_not_called()
+        self.assertEqual(result["status"], "re_evaluate")
+        self.assertFalse(result["export_ready"])
+        self.assertIsNone(pipeline.human_next(run))
+        status = pipeline.human_status(run)
+        self.assertEqual(status["counts"], {"pending": 0, "accepted": 0, "re_evaluate": 1})
+        self.assertFalse(status["reevaluation_consumer_enabled"])
+        self.assertFalse((run / "jobs/000001/human-accepted").exists())
+
+    def test_independent_worker_settings_persist_and_can_pause_both_stages(self):
+        run = self.reviewable_run("settings")
+        self.assertEqual(pipeline.configure_workers(run, producer_workers=3, reviewer_workers=1),
+                         {"producer_workers": 3, "reviewer_workers": 1, "max_inflight": 4})
+        pipeline.configure_workers(run, reviewer_workers=0)
+        self.assertEqual(pipeline.config(run)["producer_workers"], 3)
+        self.assertEqual(pipeline.config(run)["reviewer_workers"], 0)
+        pipeline.configure_workers(run, producer_workers=0)
+        self.assertEqual(pipeline.human_status(run)["settings"]["max_inflight"], 1)
+        for invalid in (-1, 17, True, 1.5):
+            with self.assertRaises(ValueError):
+                pipeline.configure_workers(run, producer_workers=invalid)
 
 
 if __name__ == "__main__":
