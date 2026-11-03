@@ -18,6 +18,8 @@ sources:
     title: 最终运行结构及复核修正；补齐跨客户端澄清恢复、普通Chat身份生命周期、晚到操作和原错误恢复
   - resource: git://datgs-frontend/2eb56827073a98202cad8f6ab558ba0058dbb042
     title: PR1339最终交付来源；更新最终验证及旧测试断言
+  - resource: git://datgs-frontend/0c27bc41dad92995091eea283ccf68f1a4326837
+    title: 11月3日按本人授权普通merge合入develop，并用于5000最新AI4SS构建和部署
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1339
     title: AI4SS与共享对话能力按既有Page及组件模式收敛的交付PR
   - resource: 2026-11-02-ai4ss-client-architecture.md
@@ -235,7 +237,7 @@ AI4SS首条消息的业务顺序仍为：`ResearchLauncher → useResearchSpace 
 4. 允许应用替换消息、输入和工具展示，替换UI后仍由同一控制器执行动作；应用A定制界面不会改变应用B的默认界面。默认组件原DOM和视觉行为保持，并做同尺寸截图对照。
 5. 使用AI4SS开始前确认的TypeScript 4.4.4；沿用Pages Router、React18与Next13。现有依赖声明兼容处理保留，构建、专项类型、组件及协议回归通过；存量基线失败单独报告。
 
-目录归位及运行归并后重新验证，并按最终来源更新PR1339；第一阶段测试与截图不自动覆盖后续修改。产品实例未合并或部署。
+目录归位及运行归并后已重新验证，并按最终来源更新PR1339；第一阶段测试与截图不自动覆盖后续修改。随后本人授权合入并重启5000，已完成，实际运行版本及环境核验以[当前部署记录](../../projects/datgs/ai4ss-frontend-components.md#空间项目管理与视觉统一当前)为准。
 
 ## 独立审阅
 
@@ -249,4 +251,19 @@ AI4SS首条消息的业务顺序仍为：`ResearchLauncher → useResearchSpace 
 - 22个客户配置与`develop@a7eb2884`一致；CSS、Less和主题文件没有改动。同一浏览器、数据、交互与1694×828截图下，首页、项目、文件预览、工具/澄清四场景像素差异均为0；该界面对照来源为`9df0bda9`，后续修正仅涉及原客户端兼容及说明。
 - 扩大旧客户端、审验及写作回归：1570项中1521项通过、49项失败；基线1567项中1517项通过、50项失败，当前失败均已存在于基线。写作专项43条类型诊断与基线一致。Next沿用跳过全仓类型检查的既有构建配置，专项通过不代表全仓类型检查通过。
 
-最终交付来源为`2eb56827073a98202cad8f6ab558ba0058dbb042`，目标为`develop@a7eb2884b001a5e06435e3291d6c0fa583092018`，使用普通同步且无额外合并提交。测试及界面对照使用HTTP/SSE fixture，真实模型和后端长任务不在本次验收范围。代码通过原PR1339交付，未合并或部署。
+最终交付来源为`2eb56827073a98202cad8f6ab558ba0058dbb042`，目标为`develop@a7eb2884b001a5e06435e3291d6c0fa583092018`。随后本人授权合入，普通merge产生`0c27bc41dad92995091eea283ccf68f1a4326837`，合并树与最终来源一致，云效确认PR1339为`MERGED`。5000已按最新develop重新构建并重启，详情见[当前部署](../../projects/datgs/ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。测试及界面对照使用HTTP/SSE fixture，真实模型和后端长任务不在本次验收范围。
+
+## 11月3日合入与环境清理
+
+本人同时授权用yx清理远端`user/tangshaokun/`分支和开发机闲置worktree。逐项核对分支头、长期分支包含关系、保护标记与开放PR后，通过yx删除已交付的前端29个、后端56个分支；回查前端该前缀为0、后端保留19个。后端这19个尚未被develop、main或现有长期客户分支包含，保留原引用，不将其自动视为废弃。
+
+回收了已进入develop的前端`nanwang-direct-writing`和本轮`ai4ss-architecture-release`两个工作树，并清理前者绑定的三个已退出前端/构建容器；未删除卷，Git本地分支和提交保留。其余注册工作树如下：
+
+| 保留工作树（相对`datgs/worktrees/`） | 原因 |
+| --- | --- |
+| `datgs-frontend/agent-conversation-page-flow` | 含未进入长期分支的提交，4178夹具进程仍运行 |
+| `datgs-backend/agent-input-control` | 含未确认交付的本地提交 |
+| `datgs-backend/agent-runtime-todos` | 含未确认交付的本地提交 |
+| `datgs-backend/nanwang-direct-writing` | 未合入的来源、运行配置与沙箱数据仍保留，并有运行中容器绑定 |
+
+逐分支操作清单、保留原因和最终回查保存在开发机本轮部署目录的`branch-cleanup.json`、`worktree-cleanup.json`、`cleanup-verified.json`，部署目录由[当前部署记录](../../projects/datgs/ai4ss-frontend-components.md#空间项目管理与视觉统一当前)统一维护。本轮未修改或重启5006。

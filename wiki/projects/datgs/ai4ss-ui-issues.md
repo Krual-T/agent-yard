@@ -1,16 +1,16 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: PR1327与1328已合入9b9caa41并部署5000；页签遮挡修复PR1329及文件工具栏与下载菜单PR1330待合入部署，相关回归与浏览器验证通过
+description: PR1329页签遮挡与PR1330文件工具栏、下载菜单已合入，并随11月3日develop@0c27bc41部署5000；相关回归与浏览器验证通过
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
   by: agent:jarvis
 sources:
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1330
-    title: 轻量文件工具栏、双折线收起、路径悬停及品牌红下载菜单，来源7866ab88；76项回归、类型检查、正式构建与真实组件浏览器验证通过，待合入部署
+    title: 轻量文件工具栏、双折线收起、路径悬停及品牌红下载菜单，来源7866ab88；76项回归、类型检查与浏览器验证通过，已合入并于11月3日部署5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329
-    title: 修复页签滑动背景遮挡图标与文字，来源da3a6a65；14项既有回归、类型检查及快速切换浏览器验证通过，待合入部署
+    title: 修复页签滑动背景遮挡图标与文字，来源da3a6a65；14项既有回归、类型检查及快速切换浏览器验证通过，已合入并于11月3日部署5000
   - resource: conversation://codex/01a19acb-5414-7962-954e-012ad3882505
     author: human:tang-shaokun
     title: 2026-11-02授权检查两个PR隐性冲突、合并并重启5000；两PR已合入9b9caa41，组合回归与部署验证通过
@@ -615,6 +615,8 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 
 76项相关回归、`yarn typecheck:ai4ss`及正式AI4SS构建通过，最终构建109.79秒，保留既有policy-simulation的Arco图标导出警告。真实AI4SSApp浏览器夹具使用合成数据，验证8px外框、4px选项、`#e7505d`开关及高亮、Word关闭引用与PDF开启引用的实际请求参数、820px面板与355px视口布局、Esc仅关闭菜单、收起保留页签及关闭返回项目目录。尚未合入或部署。
 
+11月3日补记：云效已确认PR1330为`MERGED`，来源已包含在最新develop，并随本轮5000部署上线；实际版本及核验见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。上段保留原交付时点的验证记录。
+
 ## 25. 项目右侧任务列表独立滚动与知识素材固定（2026-11-02）
 
 本人提供项目右侧栏截图，明确上方任务对话列表应与下方知识素材分离：滚动时只移动任务列表，知识素材固定在侧栏底部。原图为[本人附件](/home/Shaokun.Tang/.codex/attachments/6499caf1-fea8-46e9-b548-4e50f4c531c9/codex-clipboard-8a83dd57-7650-4350-b38b-3bb8e8d45f53.png)。
@@ -644,6 +646,8 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 本人在部署后补充空间／项目页签显示异常的截图。在5000快速往返切换复现：选中按钮的`z-index: 1`建立层叠上下文，移动背景经过相邻页签时会盖住其图标和文字。后续修复仅调整`project-workspace.module.css`的三处层级设置：页签列表使用`isolation: isolate`，选中按钮不再独占上层，共享移动背景为`z-index: 0`，沿用已有图标与文字的`z-index: 1`。
 
 已交付[PR1329](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329)，目标`develop@9b9caa41`，来源`da3a6a65`，分支`user/tangshaokun/ai4ss-tab-highlight-alignment`。AI4SS类型检查、既有项目工作区视图与状态14项测试通过；真实组件的隔离浏览器场景验证快速来回切换时图标与文字可见，背景位置连续变化，最终选中项与背景上下边界重合。[修复后截图](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19aa2-27cd-77b0-881a-4625d01e488b/ai4ss-tab-fixed.png)。本次未执行合并或部署，5000仍为`9b9caa41`。
+
+11月3日补记：云效已确认PR1329为`MERGED`，来源已包含在最新develop，并随本轮5000部署上线；实际版本及核验见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。上段为原交付时点状态。
 
 ## 截图依据
 
