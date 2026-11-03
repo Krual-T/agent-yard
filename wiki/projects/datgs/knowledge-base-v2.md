@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 已完成 DARPA 复用与 Celery 基础设计的飞书文档及独立审阅；一空间一个共享库，业务分类与本体继续确定
+description: v2 明确替代旧知识库与量化库；已核实 DARPA、WeKnora 的类型及量化能力差异，统一内容与 Wiki 操作设计继续细化
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -36,7 +36,11 @@ sources:
   - id: foundation-design-20261103
     resource: https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f
     author: agent:jarvis
-    title: DATGS 知识库 v2：数据与 Celery 基础设计，已完成技术与阅读审阅，待实施
+    title: DATGS 知识库 v2：数据与 Celery 基础设计，文档与 Wiki 基础已审阅，整体替换范围已修订
+  - id: owner-replacement-scope-20261103
+    resource: conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58
+    author: human:tang-shaokun
+    title: 明确弃用现有知识库和量化库，要求解释库类型及 Wiki CRUD、入口和生成机制
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -45,6 +49,8 @@ sources:
     title: WeKnora 索引能力配置源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md
     title: WeKnora Wiki 官方文档，2026-11-02 读取 main
+  - resource: https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_analysis.go
+    title: WeKnora 按资料 ID 执行 DuckDB 分析，2026-11-03 读取 main
 ---
 
 # DATGS 知识库 v2
@@ -61,17 +67,37 @@ sources:
 
 同日，本人要求将设计写成飞书文档，逻辑清晰，并在写完后检查人类可读性，明确读者理解方案所需的信息。[本人要求](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
 
+随后本人指出设计尚未讲清 Wiki 由谁 CRUD、有哪些操作入口、怎样生成，以及一个空间的知识库是否包含 Wiki、文档和量化数据；并明确“打算弃用现有的知识库和量化库”。因此 v2 的目标覆盖现有 ALGORAG 知识库与 QT 量化库两者的职责，不能将继续依赖 QT 作为默认方案。本人记得 DARPA 参考 WeKnora，要求进一步核对库类型。[本人纠正](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
+
 ## 当前技术设计（2026-11-03）
 
 完整设计见飞书：[DATGS 知识库 v2：数据与 Celery 基础设计](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f)。文档从资料场景说明空间归属、知识库／Wiki／metadata／本体分工，再给出数据、处理流程、接口、失败恢复、代码迁入与验收要求。
 
-本轮由独立技术审阅者实读两端源码，另一名审阅者仅依据正文检查读者能否理解；修订后均通过。这是设计审阅结论，尚未实施应用代码、迁移或部署，也未执行运行及故障测试。方案中的具体行为属于拟实施设计，尚未由本人逐项审定。
+首轮独立技术与阅读审阅通过，覆盖文档、Wiki 与 Celery 基础。本人随后明确同时替代量化库，并指出 Wiki 业务流程仍不清楚，首轮结论不再表述为整体替换方案完备。文档已按新范围修订，新增[统一知识库与 Wiki 维护章节](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f#doxcn6w4usNH3ZKLUSBHIXkws4v)，经独立技术局部复核通过；量化详细设计与旧资料迁移仍待完成。尚未实施应用代码、迁移或部署，也未执行运行及故障测试。具体设计取舍尚未由本人逐项审定。
 
-- 一个空间最多一个有效库，实体库首次使用时初始化为空库；空间内项目共享，项目 Agent 接入另行交付。历史 ALGORAG 资料搬迁与前端资料管理界面不在此次后端设计范围。
+- 一个空间最多一个有效库，首次使用时按需初始化。建议统一管理文档、量化数据集与 Wiki，空间内项目共享。前端、Agent、量化处理和旧资料搬迁属于完整替换所需工作，首次建空库只完成基础服务初始化。
 - 从 DARPA 当前通用代码及保留的 Celery 实现迁入 13 张实际使用的表，排除 `wiki_page_issues`；在 DATGS 编写自己的 Alembic revision。资料元信息、Wiki 与待办由 PostgreSQL 管理，文件由 OSS 保存，检索使用可重建的 Elasticsearch 索引。
 - 适配包括空间唯一归属、字符串用户身份全链路、提交结果核对、正文可用性、Wiki 来源快照与人工内容保护，以及外部清理的可重试任务。自动 Wiki 开关只控制生成，人工页面与已有内容保持可读；重新分块后的失效引用明确提示，并保留有效原件入口。
 
-业务分类、人工资料目录、自定义字段界面、项目成果保存动作和领域本体继续由产品确定；本设计提供当前后端基础与明确的实施验收要求。
+业务分类、人工资料目录、自定义字段界面、项目成果保存动作和领域本体继续由产品确定。数据集身份、结构与计算资源、查询接口、分析结果引用及切换验收需要继续细化；v2 新契约不以 `qt_id`／`qt_file_id` 作为领域身份。
+
+### Wiki 维护与库类型的修订（2026-11-03）
+
+本轮建议用户通过空间 Wiki 编辑器直接维护，或在项目对话中明确委托 Agent 整理、更新页面；开启自动 Wiki 后，Celery 根据资料处理事件生成导读与条目。三条入口共用空间权限、版本检查和修订服务。普通研究对话不自动写成共享 Wiki；人工或受托 Agent 维护的正文受后台更新保护。这是拟采用的产品流程。
+
+保护复用 `last_edit_source`：仅 `pipeline` 页面接受自动更新，`user`、`agent`、`revert` 页面保留正文和原编辑来源，来源删除时撤销失效引用。DARPA Agent 新建页面当前经人工创建入口标为 `user`，v2 迁入需明确写为 `agent`，并对已有页面写入强制版本检查。旧 QT 中独立的表格规范化、Parquet 转换与 DuckDB 执行代码仅列为后续迁用候选，适配 v2 资料身份、权限和生命周期后再取用。
+
+DARPA `main@2c2317f8` 的实际类型与能力：
+
+| 维度 | 已核实行为 |
+| --- | --- |
+| 库类型 | `document` 为普通资料，`darpa` 为带项目和公告关联的专用交付包，`faq` 为标准问答；数据库枚举没有量化类型 |
+| Wiki | 由库配置开关控制；专用 DARPA 交付导入当前要求关闭 Wiki |
+| 量化数据 | CSV／Excel 转 Markdown 后进入分块与检索；在知识模块、Agent 工具与依赖检查范围内，未提供 typed 数据表、DuckDB 分析或 SQL 查询工具。`extract_config` 指向 tags／nodes／relations，启用时被校验拒绝 |
+| 操作入口 | Wiki REST 服务当前要求超级管理员；工具已注册但既有 Assistant 白名单未开放；前端尚无 Wiki 页面阅读与 CRUD 界面。迁入须改接空间权限、Agent 工具与编辑器 |
+| 自动生成 | 当前文档有效文本分块 → 提取实体／概念 → 生成导读和条目 → 按同库完全相同 slug 聚合各来源贡献。已有 Wiki 不进入生成 Prompt；ingest 与 finalize 使用同一生成器和同类文本输入，finalize 不消费后生成的摘要分块 |
+
+依据为 DARPA 的 `core/domain.py`、`management/schemas.py`、`ingestion/repository.py`、`documents/parsing/providers/spreadsheet_reader.py`、`wiki/wiki_router.py`、`wiki/generation/` 和 Agent 工具定义。跨资料的比较、矛盾分析与量化解释需通过显式研究任务查阅资料、实际计算并保存综合页面。以上为源码读取结果，未执行模型或导入任务。
 
 ## 源码复用依据
 
@@ -251,6 +277,8 @@ Wiki 编辑器据对象类型展示属性和可用关系；普通综述页可引
 - **索引能力独立组合：** 向量、关键词、Wiki 和知识图谱分别配置；默认向量与关键词开启，Wiki 与图谱关闭。知识库同时管理资料、分块和模型等处理配置；同一资料可进入多条已启用的处理路径。[索引策略源码](https://github.com/Tencent/WeKnora/blob/main/internal/types/indexing_strategy.go)
 - **Wiki 页面有六类：** `summary / entity / concept / index / synthesis / comparison`，分别表达源文档摘要、实体、概念、索引、综合分析和对比。页面保存来源、分块引用、别名和入出链，支持编辑、修订与回滚；页面链接图用于浏览关联。[Wiki 文档](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md)
 - **实体关系图谱单独配置：** 图谱抽取使用关系类型、示例及领域指令，并通过 Neo4j 支持关联检索。它与 Wiki 页面链接图分别维护。[知识图谱文档](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/09-knowledge-graph.md)
+
+2026-11-03 补查当前官方 `main`：创建入口与后端类型仍符合上述说明。量化能力以资料为入口，`data_schema` 按 `knowledge_id` 读取 CSV／Excel 结构，`data_analysis` 以 DuckDB 执行只读 SQL；没有另设量化库类型。该执行路径尚未在当前 DARPA 知识模块中提供，替代 DATGS 旧量化库需要补齐相应能力。[数据结构工具](https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_schema.go)、[数据分析工具](https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_analysis.go)
 
 对 DATGS 的参考判断：可以复用其“内容管理类型与处理能力分别配置”的设计；空间归属与跨项目共享继续以本人已确认模型为准。WeKnora 的上述能力是参考事实，尚未决定迁入它的代码或照搬类型。
 

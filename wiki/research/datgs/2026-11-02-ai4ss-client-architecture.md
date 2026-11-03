@@ -207,6 +207,8 @@ Research首条发送当前由`useResearchSpace`调用同一`sendAgentMessage`，
 
 ## 实施结果（2026-11-03）
 
+以下记录第一阶段`f611aa8f`。本人随后授权按最终目标继续修改，目录归位、两个客户端共用主控制器及新一轮验证记录在[目标目录与最终实施](2026-11-03-ai4ss-target-structure.md)，最新状态以该页为准。
+
 已在开发机独立分支`user/tangshaokun/ai4ss-client-architecture`完成并推送`f611aa8fa2682f4efab0ef51c3e9a60925056cd6`，创建[PR #1339](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1339)。创建时目标为`develop@a7eb2884b001a5e06435e3291d6c0fa583092018`，来源领先1提交、落后0提交，状态为待评审；未合并或部署，共享检出及其环境文件未修改。
 
 - `AI4SSApp`移入既有`pages/ai4ss/index.tsx`，由`AI4SSPage`组织页面；`ResearchConversation`留在AI4SS组件目录，通过核心公开入口组合现有Hook、消息、输入、工具及子智能体组件，保持一次主控制器。

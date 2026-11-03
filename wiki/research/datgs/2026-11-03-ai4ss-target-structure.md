@@ -1,9 +1,9 @@
 ---
 type: Technical Design
 title: AI4SS 与共享对话能力的目标目录及迁移清单
-description: 对照AI4SS引入前、迁入后和PR1339，明确移除顶层agent-conversation、沿既有目录复用核心及定制客户端UI的目标
+description: 对照AI4SS引入前与迁入后的目录，记录PR1339移除顶层agent-conversation、共享运行能力及定制客户端UI的最终实现
 tags: [datgs, ai4ss, frontend, architecture, components]
-status: draft
+status: stable
 generated:
   by: agent:jarvis
 sources:
@@ -13,7 +13,13 @@ sources:
   - resource: git://datgs-frontend/77aec74536bd3a6bf8bc8d2bdea6d3ebe9120618
     title: AI4SS开始前的源码、工程组织及TypeScript 4.4.4声明
   - resource: git://datgs-frontend/f611aa8fa2682f4efab0ef51c3e9a60925056cd6
-    title: PR1339已提交实现；仍保留顶层agent-conversation及两条运行路径
+    title: PR1339第一阶段；当时仍保留顶层agent-conversation及两条运行路径
+  - resource: git://datgs-frontend/8dbd958d1cfba16a49ce81c209a906b45c48317d
+    title: 最终运行结构及复核修正；补齐跨客户端澄清恢复、普通Chat身份生命周期、晚到操作和原错误恢复
+  - resource: git://datgs-frontend/2eb56827073a98202cad8f6ab558ba0058dbb042
+    title: PR1339最终交付来源；更新最终验证及旧测试断言
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1339
+    title: AI4SS与共享对话能力按既有Page及组件模式收敛的交付PR
   - resource: 2026-11-02-ai4ss-client-architecture.md
     title: 协议与业务差异、PR1339实施和验证结果
   - resource: ../../projects/datgs/frontend-architecture-and-variants.md
@@ -22,13 +28,13 @@ sources:
 
 # AI4SS 与共享对话能力的目标目录及迁移清单
 
-这份文档区分已实现和目标。PR1339完成了第一步职责整理，仍保留`src/agent-conversation/`，没有达到本文的最终目录和运行能力收敛目标。本文是依据当前要求提出的具体方案，尚未实施。
+本文记录前后结构与最终实现。PR1339第一阶段`f611aa8f`只做职责整理；本人随后明确授权按最终目标修改，`9df0bda9`完成目录与主控制器收敛，`d3a37d4a`及`8dbd958d`补齐独立复核发现的旧契约。顶层`src/agent-conversation/`已删除，产品交付仍使用原PR1339。
 
 目标是移除顶层`src/agent-conversation/`，把可用代码按项目既有的`pages`、`components`、组件内`hooks/runtime`、`services`、`types`、`utils`归位。AI4SS用Page组合自己的界面，普通DATGS保留自己的界面；两者共用对话状态与动作，必要协议差异由原有能力升级或兼容承接。共享核心是这些能力的合称，目前不新增核心产品名、独立包或一套顶层目录。
 
 ## 源码范围与项目原有习惯
 
-只读核查开发机`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`的Git对象；本轮不修改产品源码。对照三个固定版本：AI4SS前`77aec745`、PR前`a7eb2884`、PR1339来源`f611aa8f`。共享检出的`.env.local`已有修改，未读取或改动。
+设计时只读核查开发机`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`的Git对象，对照AI4SS前`77aec745`、PR前`a7eb2884`及第一阶段`f611aa8f`。实施位于同机独立工作树`/home/tsk/projects/datgs/worktrees/datgs-frontend/ai4ss-client-architecture`、分支`user/tangshaokun/ai4ss-client-architecture`。共享检出的`.env.local`已有修改，未读取或改动。
 
 项目原本采用Pages Router。`pages/chat/project_workspace/index.tsx`的`ProjectWorkspacePage`组合就近的`ProjectOverview`及`useProjectOverview`，请求和公共类型分别来自`services`及`types`。组件业务Hook可就近维护，共用Hook也可放在已有`components/agent-chat/hooks/`，无需把所有Hook强制迁到`src/hooks/`。
 
@@ -102,7 +108,7 @@ src/
 
 由此出现两条运行链：普通DATGS调用原`useAgentSessionRuntime → agentSessionService`，AI4SS调用`useAgentChat → agent-conversation/lib/agent/api`。其中既有必要的快照、队列、事件与命令升级，也有重复HTTP、SSE、类型和工程入口。迁入现有实现本身有复用价值，接入后的组织方式还需要适应宿主。
 
-## 3. PR1339实际做到哪里
+## 3. PR1339第一阶段：f611aa8f
 
 | 已有文件 | PR1339的实际结果 |
 | --- | --- |
@@ -113,9 +119,9 @@ src/
 | `agent-conversation`内其他组件、Hook、API、类型 | 大部分仍在原目录；增加公开导出，没有完成按宿主目录归位 |
 | 两个运行Hook | 两者仍独立运行；没有完成共同状态和动作的接管 |
 
-因此，这个PR是阶段性整理。已有界面保持和基础验证的结果见原分析报告；不能把这些结果等同于最终目录及多客户端共用运行核心已实现。
+该提交属于阶段性整理，结果见原分析报告。后续最终实现另以`9df0bda9`和`d3a37d4a`及本轮验证为依据。
 
-## 4. 最终目标目录：待实施
+## 4. 最终目录：已落实
 
 下面给出确定的职责去向。新增的具体文件名用于落实迁移；原业务文件和样式继续使用。
 
@@ -139,6 +145,8 @@ src/
 │   │   │   ├── ChatContainer.tsx               # 组合共享运行能力与原客户业务
 │   │   │   ├── ChatMessage.tsx、ChatInputStandard.tsx、…
 │   │   │   ├── components/ChatShell.tsx、ChatComposerSlot.tsx、…
+│   │   │   ├── hooks/useChatSession.ts         # 原客户配置、路由、通知与业务适配
+│   │   │   ├── runtime/publicCells.ts         # 原消息展示投影，不持有时间线
 │   │   │   └── presentation.ts、chatRuntime.helpers.ts、…
 │   │   ├── Conversation/                      # 迁入的可组合UI，保留当前AI4SS外观
 │   │   │   ├── MessageList.tsx、ConversationInput.tsx、ChatComposer.tsx
@@ -167,7 +175,8 @@ src/
 │   └── ai4ssKnowledgeService.ts               # AI4SS资料请求
 ├── types/
 │   ├── agentSession.ts                        # 公共会话状态、配置、动作与版本事件
-│   ├── agentWorkspace.ts                      # 文件资源及链接上下文类型
+│   ├── agentWorkspace.ts                      # 文件资源类型
+│   ├── knowledgeDocument.ts                   # 原知识资料展示类型
 │   └── ai4ss.ts                               # 研究业务类型
 ├── utils/
 │   ├── sse.ts                                 # 一份SSE分帧
@@ -195,7 +204,7 @@ src/
 | `pages/ai4ss/index.tsx`、`ResearchConversation.tsx`、原`ChatContainer.tsx` | 两个客户端都调用同一公共运行入口；各自选择UI、文案、路由和业务配置，不在核心内按客户号判断布局 |
 | `agent-conversation/index.ts`及顶层目录 | 所有调用者改到上述实际模块入口；归位、能力接管及回归完成后删除，避免留下同名空壳继续维护两套工程层次 |
 
-目录移动和运行归并分开提交验证。先把现有实现归位，保持原行为；再收敛运行能力和调用者。最终只保留一个公共主控制器，真实协议的不同处理继续存在。不能在删除原运行Hook时丢掉它承载的配置、上传、取消及恢复语义。
+实施先验证目录归位后的行为，再完成运行能力和调用者收敛，以最终来源提交为交付依据。最终只保留一个公共主控制器，真实协议的不同处理继续存在。原运行Hook承载的配置、上传、取消及恢复语义由公共能力与应用适配共同承接。
 
 ## 6. v1/v2与客户端UI分别怎样演进
 
@@ -226,8 +235,18 @@ AI4SS首条消息的业务顺序仍为：`ResearchLauncher → useResearchSpace 
 4. 允许应用替换消息、输入和工具展示，替换UI后仍由同一控制器执行动作；应用A定制界面不会改变应用B的默认界面。默认组件原DOM和视觉行为保持，并做同尺寸截图对照。
 5. 使用AI4SS开始前确认的TypeScript 4.4.4；沿用Pages Router、React18与Next13。现有依赖声明兼容处理保留，构建、专项类型、组件及协议回归通过；存量基线失败单独报告。
 
-目录归位后的PR应根据最终来源更新说明并重新验证；PR1339此前的测试与截图结果不自动覆盖后续运行归并。本轮仅交付方案，没有修改PR来源或部署实例。
+目录归位及运行归并后重新验证，并按最终来源更新PR1339；第一阶段测试与截图不自动覆盖后续修改。产品实例未合并或部署。
 
 ## 独立审阅
 
-2026年11月3日，独立技术设计审阅者只读核对三个固定源码版本和本文。补齐订阅方式与停止动作选择、审验/写作的公共函数消费者及旧文件API接入后，通过定向复审，无需用户裁决的未决事项。通过范围为目标结构与迁移设计；目标尚未实施，本轮没有运行产品测试。
+2026年11月3日，独立技术设计审阅者先核对设计的三个固定源码版本，补齐订阅方式与停止动作、审验/写作消费者和旧文件API接入后通过方案复审。实施复核针对`9df0bda9`发现等待澄清退出后的历史恢复、普通Chat换身份后的生命周期两项遗漏，以及一处说明承诺过宽；`d3a37d4a`修复并补充行为回归。后续`8dbd958d`隔离旧发送、澄清、停止和分组保存的晚到副作用，修正共享`AgentApiError`在旧适配层的提示及历史恢复，完成定向复审，结论为通过。审阅只读代码和测试源码，不替代产品测试、PR评审或部署验收。
+
+## 最终验证与交付边界
+
+- 公共会话及旧文件接口兼容：20个测试文件、223项通过。实际原Chat与AI4SS消费者覆盖配置、上传会话、旧URL、revision取消/重发、未知提交结果重试、跨身份在途响应及组件替换；`revision_conflict`通过真实共享服务与旧适配层验证提示及重新读取历史。
+- AI4SS页面147项、Reader组件14项通过；TypeScript 4.4.4的AI4SS与客户配置检查通过。原版本依据`77aec745:package.json`确认，未用当前lock推断。
+- 独立复核修正后的AI4SS、DATGS两套生产构建均通过；共享能力测试与类型检查针对同一最终代码，最后一次提交仅更新说明及旧源码匹配测试中的依赖数组断言。
+- 22个客户配置与`develop@a7eb2884`一致；CSS、Less和主题文件没有改动。同一浏览器、数据、交互与1694×828截图下，首页、项目、文件预览、工具/澄清四场景像素差异均为0；该界面对照来源为`9df0bda9`，后续修正仅涉及原客户端兼容及说明。
+- 扩大旧客户端、审验及写作回归：1570项中1521项通过、49项失败；基线1567项中1517项通过、50项失败，当前失败均已存在于基线。写作专项43条类型诊断与基线一致。Next沿用跳过全仓类型检查的既有构建配置，专项通过不代表全仓类型检查通过。
+
+最终交付来源为`2eb56827073a98202cad8f6ab558ba0058dbb042`，目标为`develop@a7eb2884b001a5e06435e3291d6c0fa583092018`，使用普通同步且无额外合并提交。测试及界面对照使用HTTP/SSE fixture，真实模型和后端长任务不在本次验收范围。代码通过原PR1339交付，未合并或部署。

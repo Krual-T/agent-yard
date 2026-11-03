@@ -13,7 +13,7 @@ sources:
   - resource: ../../research/datgs/2026-11-02-ai4ss-client-architecture.md
     title: 对照DATGS两套客户端和DARPA组件入口的源码分析、结构建议及PR1339实施结果
   - resource: ../../research/datgs/2026-11-03-ai4ss-target-structure.md
-    title: 11月3日按本人追问列出前后目录和迁移清单；移除顶层agent-conversation并收敛共享运行能力的目标方案，待实施
+    title: 11月3日的前后目录、迁移清单与最终实施；移除顶层agent-conversation并收敛共享运行能力
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     author: human:tang-shaokun
     title: 2026-11-01 评审并授权修订后端PR933；md-bundle上传本地图片到OSS后下载Markdown，保留两个预览接口，表格和题注与DARPA对齐
@@ -79,9 +79,9 @@ sources:
 
 此前10月27日已确认DATGS内统一底层、DARPA独立维护，并要求复制DARPA的现有会话实现。当前约束要求迁入代码适应DATGS既有工程模式。
 
-当前已有迁入的`src/agent-conversation/`，AI4SS的消息、历史、事件和文件能力正在复用它；普通DATGS仍使用原会话客户端。两套运行路径承载了实际订阅、状态及命令语义差异，同语义能力仍待归并。11月3日PR1339完成第一阶段Page组合、应用展示与核心公开边界、部分services/types归位及HTTP/SSE共享，恢复TypeScript 4.4.4并保持现有界面；PR仍保留顶层迁入目录和两条运行路径。具体证据、验证边界和归并条件见[源码分析与实施结果](../../research/datgs/2026-11-02-ai4ss-client-architecture.md#实施结果2026-11-03)，该交付未授权合并或部署。
+11月3日PR1339第一阶段`f611aa8f`完成Page组合、部分services/types归位及HTTP/SSE共享，恢复TypeScript 4.4.4。当时仍保留顶层迁入目录和两条运行路径；这一阶段的证据见[原分析与实施记录](../../research/datgs/2026-11-02-ai4ss-client-architecture.md#实施结果2026-11-03)。
 
-同日本人追问`agent-conversation`为何仍在，要求看到引入前、现状及最终目录树，并说明按项目习惯具体升级、新增和移除哪些文件。[目标目录与迁移清单](../../research/datgs/2026-11-03-ai4ss-target-structure.md)据此提出：移除顶层`src/agent-conversation/`，代码归入已有工程层次；AI4SS及原客户端分别组合UI，共用主会话状态与动作，保留必要协议处理。该方案待实施，不将此前阶段性PR描述为完整重构已完成。核心最终产品名仍未确定。
+同日本人追问`agent-conversation`为何仍在，并明确授权按最终目标修改。后续完整重构已移除顶层`src/agent-conversation/`，代码归入既有目录；AI4SS与普通DATGS共用`components/agent-chat/hooks/useAgentSessionRuntime.ts`，各自组合和定制UI，保留必要的revision/thread协议处理。普通客户端的`useChatSession`只承担业务适配和展示投影，不另存时间线。完整前后目录、迁移与验证见[目标目录及实施结果](../../research/datgs/2026-11-03-ai4ss-target-structure.md)。仍通过原PR1339交付，未合并或部署；核心最终产品名未确定，也未新增独立核心包。
 
 现有客户的首批内部整理范围：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。同日另提出下方 AI4SS 专项方向，允许讨论前后端共同演进；该专项的实施范围与架构仍在梳理。
 
