@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 已明确上传文件与对话两条来源、文本／数据／Wiki 三种形态；v2 替代旧知识库和量化库，统一共享与来源追溯
+description: 上传为空间资料、收藏为知识素材，上传和Agent对话维护Wiki并展示为知识网络；资料与数据的管理模型仍待确认
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -49,6 +49,10 @@ sources:
     resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
     author: human:tang-shaokun
     title: 知识素材同时包含完整成果与提炼条目，后续计划将 Sandbox 产出收藏到知识素材
+  - id: owner-workflows-and-data-model-question-20261104
+    resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
+    author: human:tang-shaokun
+    title: 明确上传、收藏、Agent维护Wiki及知识网络四条流程，并讨论将数据文件统一作为资料管理
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -81,18 +85,22 @@ sources:
 
 ## 当前知识组织模型（2026-11-04）
 
-来源与内容形态分别表达；一空间一个共享库的方向继续沿用。以下六格给出例子，具体名称、自动沉淀时机与引用接口仍需按产品流程落实。
+一空间一个共享库的方向继续沿用。11月4日本人进一步明确下表中的四条流程，并询问底层应将文档、数据、Wiki并列建模，还是参考WeKnora将数据文件统一作为文档资料。管理模型尚在讨论，本文区分本人已明确的流程与Jarvis的建议。[本人说明](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
-飞书[知识按来源和内容形态组织](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f#doxcn5pGotEKCaohkRUhWCNHSUd)已按此重写并通过独立产品语义审阅；量化与对话来源的存储、接口支持仍待详细设计。
+| 用户行为 | 归属或入口 | Wiki与知识网络 |
+| --- | --- | --- |
+| 上传文件 | 空间资料 | 根据上传内容更新Wiki |
+| 收藏Sandbox产出 | 知识素材 | 本人尚未明确收藏是否自动更新Wiki |
+| 与Agent对话 | 项目会话 | 由Agent维护Wiki |
+| 浏览知识网络 | 知识网络 | 展示Wiki |
 
-| 来源 | 文本形态 | 数据形态 | Wiki 形态 |
-| --- | --- | --- | --- |
-| 上传文件 | 论文、政策、访谈记录 | 统计表、调查数据 | 从文件生成的资料导读、概念页、指标说明 |
-| 对话沉淀 | 保存的研究笔记、报告 | 实际产生并保存的清洗数据、统计结果表 | 保存的方法页、专题综述、研究结论 |
+11月3日飞书[知识按来源和内容形态组织](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f#doxcn5pGotEKCaohkRUhWCNHSUd)曾按上传／对话来源和文本／数据／Wiki形态重写，并通过当时的独立产品语义审阅；本轮的新流程和以下管理模型建议尚未同步该文档。量化与对话来源的存储、接口支持仍待详细设计。
 
-**知识素材范围与收藏设想（2026-11-04，本人说明）：** 本人对“完整成果、提炼条目、两者都有”的问题选择“两者都有”，确认知识素材同时包含整篇综述、研究方案、分析表格等完整阶段成果，以及可独立选用的观点、证据、方法条目；并提出后续增加收藏功能，将某个 Sandbox 中选定的产出收藏到知识素材。收藏当前属于后续功能设想，本轮未要求实施。收藏后的项目／空间使用范围、与原文件的版本关系、条目提炼与 Wiki 生成时机仍待讨论。完整成果与提炼条目表达复用粒度，继续沿用文本／数据／Wiki 的内容形态。[本人反馈](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
+**知识素材范围与收藏设想（2026-11-04，本人说明）：** 本人对“完整成果、提炼条目、两者都有”的问题选择“两者都有”，确认知识素材同时包含整篇综述、研究方案、分析表格等完整阶段成果，以及可独立选用的观点、证据、方法条目；并提出后续增加收藏功能，将某个Sandbox中选定的产出收藏到知识素材。收藏当前属于后续功能设想，本轮未要求实施。收藏后的项目／空间使用范围、与原文件的版本关系及条目提炼时机仍待讨论。完整成果与提炼条目表达复用粒度。[本人反馈](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
-**Jarvis 的命名建议：** 若保留“空间材料／知识素材”两个入口，分别展示上传材料与对话沉淀；两者使用同库内容记录，Wiki 视图汇集两条路径的页面。这一名称映射属于建议，尚未由本人逐项确认。知识素材在该建议中可以是文本、数据或 Wiki；早期按加工阶段解释这两个名称的方案保留为历史背景。
+**管理模型建议（Jarvis，待本人确认）：** 统一管理资料记录，PDF、Word、Markdown、CSV、Excel等文件共用身份、空间归属、来源和生命周期；Wiki使用独立页面与链接模型。空间资料和知识素材提供按上传、收藏行为组织的产品入口。数据文件保留原文件和表格结构，并提供预览、字段识别及实际计算能力；按内容分流处理，不为数据文件另设并列库类型。本轮WeKnora核查依据见[参考实现](#weknora-的单条知识模型2026-11-03-补查)。
+
+**Wiki与知识网络建议（Jarvis，待本人确认）：** 上传解析后更新Wiki；收藏内容复用同一资料处理与Wiki更新流程；对话Agent根据研究进展维护概念、方法与结论页。知识网络以Wiki页面为节点、页面链接为边，点击节点可读正文及来源。收藏后自动更新Wiki、具体维护触发时机及关系类型尚属建议。
 
 **引用与保存建议：** 每项内容保留空间归属、形态、创建方式和来源引用。页面可同时引用多份文件、多段对话及分析产物；各视图引用同一内容身份，原件继续保留。对话来源需定位项目、会话、消息与产物，全文对话仍作为上下文维护。当前采用显式保存或委托 Agent 保存的入口；“对话会产生 Wiki”尚未约定全自动提取的时机。Wiki 手工创建无文件或对话依据时记录为人工编写，保留作者，不伪造引用。上述属于设计建议，相关持久化与权限接口尚待细化。
 
@@ -118,7 +126,7 @@ sources:
 - 从 DARPA 当前通用代码及保留的 Celery 实现迁入 13 张实际使用的表，排除 `wiki_page_issues`；在 DATGS 编写自己的 Alembic revision。资料元信息、Wiki 与待办由 PostgreSQL 管理，文件由 OSS 保存，检索使用可重建的 Elasticsearch 索引。
 - 适配包括空间唯一归属、字符串用户身份全链路、提交结果核对、正文可用性、Wiki 来源快照与人工内容保护，以及外部清理的可重试任务。自动 Wiki 开关只控制生成，人工页面与已有内容保持可读；重新分块后的失效引用明确提示，并保留有效原件入口。
 
-知识来源与三种内容形态已经明确；主题分类、人工资料目录、自定义字段界面、具体保存动作和领域本体继续由产品确定。数据集身份、结构与计算资源、查询接口、分析结果引用、对话出处与入库契约及切换验收需要继续细化；v2 新契约不以 `qt_id`／`qt_file_id` 作为领域身份。
+11月3日设计记录了当时明确的知识来源与三种内容形态；11月4日本人重新讨论资料与数据的管理模型，当前建议见上文。主题分类、人工资料目录、自定义字段界面、具体保存动作和领域本体继续由产品确定。表格结构与计算资源、查询接口、分析结果引用、对话出处与入库契约及切换验收需要继续细化；v2新契约不以`qt_id`／`qt_file_id`作为领域身份。
 
 ### Wiki 维护与库类型的修订（2026-11-03）
 
@@ -317,7 +325,7 @@ Wiki 编辑器据对象类型展示属性和可用关系；普通综述页可引
 - **Wiki 页面有六类：** `summary / entity / concept / index / synthesis / comparison`，分别表达源文档摘要、实体、概念、索引、综合分析和对比。页面保存来源、分块引用、别名和入出链，支持编辑、修订与回滚；页面链接图用于浏览关联。[Wiki 文档](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md)
 - **实体关系图谱单独配置：** 图谱抽取使用关系类型、示例及领域指令，并通过 Neo4j 支持关联检索。它与 Wiki 页面链接图分别维护。[知识图谱文档](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/09-knowledge-graph.md)
 
-2026-11-03 补查当前官方 `main`：创建入口与后端类型仍符合上述说明。量化能力以资料为入口，`data_schema` 按 `knowledge_id` 读取 CSV／Excel 结构，`data_analysis` 以 DuckDB 执行只读 SQL；没有另设量化库类型。该执行路径尚未在当前 DARPA 知识模块中提供，替代 DATGS 旧量化库需要补齐相应能力。[数据结构工具](https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_schema.go)、[数据分析工具](https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_analysis.go)
+2026-11-03补查官方`main`：创建入口与后端类型仍符合上述说明。量化能力以资料为入口，`data_schema`按`knowledge_id`读取CSV／Excel结构，`data_analysis`以DuckDB执行只读SQL；没有另设量化库类型。2026-11-04重新读取这两个工具的官方源码，确认统一资料ID和按格式计算的设计仍然存在；本轮未运行工具。11月3日的DARPA源码核查尚未发现这条执行路径，替代DATGS旧量化库需要补齐相应能力。[数据结构工具](https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_schema.go)、[数据分析工具](https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_analysis.go)
 
 对 DATGS 的参考判断：可以复用其“内容管理类型与处理能力分别配置”的设计；空间归属与跨项目共享继续以本人已确认模型为准。WeKnora 的上述能力是参考事实，尚未决定迁入它的代码或照搬类型。
 
@@ -327,10 +335,12 @@ Wiki 编辑器据对象类型展示属性和可用关系；普通综述页可引
 
 PDF 与 Excel 上传均创建 `type=file` 的条目，分别用 `file_type` 表达格式。Wiki 页面有独立的 `WikiPage`／`wiki_pages` 模型，通过 `source_refs` 引用 Knowledge，另以 `page_type` 区分摘要、实体、概念、综合等；FAQ 的单条问答保存在 FAQ 类型的 Chunk 中，由 FAQ Knowledge 容器管理。[Wiki 模型](https://github.com/Tencent/WeKnora/blob/main/internal/types/wiki_page.go)、[FAQ 实现](https://github.com/Tencent/WeKnora/blob/main/internal/application/service/knowledge_faq.go)
 
-对 v2 的含义：可在条目层表达用户提出的文本／数据／Wiki 内容形态，并保留独立来源关系；现有 Knowledge.type 主要描述导入类型，需要另行明确三种内容形态与 Knowledge、WikiPage 的对应。统一入口下的存储复用方式仍随详细设计决定。
+2026-11-04重新读取官方`main`的`knowledge.go`、`knowledge_create.go`、`wiki_page.go`及Wiki文档：文件创建路径使用`Type: "file"`和具体`FileType`，Wiki页面仍使用独立身份、正文、修订和来源引用。Wiki文档说明其页面链接图与另行抽取实体关系的知识图谱分别维护。本轮仅核查源码与文档，未执行导入、计算或生成。[创建路径](https://github.com/Tencent/WeKnora/blob/main/internal/application/service/knowledge_create.go)、[Wiki模型](https://github.com/Tencent/WeKnora/blob/main/internal/types/wiki_page.go)、[Wiki文档](https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md)
+
+对v2的当前建议：采用统一资料与独立Wiki页面模型，来源行为、文件格式与可用能力分别表达，数据读取和计算按实际场景接入。具体管理建议与本人已明确的流程统一见[当前知识组织模型](#当前知识组织模型2026-11-04)，尚未形成新的实施授权。
 
 ## 待明确的关键范围
 
-空间归属与多个项目共享资料已经明确，知识组织方向已获本人原则上认可。2026-11-03 的当前优先事项是复用 DARPA 的数据库基础并沿用 Celery。知识素材的内容范围、项目候选素材保存到空间的动作，以及项目侧引用方式继续讨论；数据库与任务复用调查见上文。此前询问首批建库实例的记录保留在提问前判断页。
+空间归属与多个项目共享资料已经明确；11月4日又明确上传为空间资料、收藏为知识素材、上传和对话Agent维护Wiki、知识网络展示Wiki。本人此前要求优先复用DARPA数据库基础并沿用Celery。统一资料与数据计算的管理方案仍是Jarvis的建议，收藏后的共享范围、版本关系、Wiki维护时机及项目侧引用方式继续讨论；本轮没有实施应用代码或同步外部设计文档。
 
 初次讨论与本轮提问前判断及后续回应统一记录在[提问前判断记录](../lifekernel-pre-question-judgments.md)。
