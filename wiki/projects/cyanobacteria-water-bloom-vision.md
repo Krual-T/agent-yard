@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；A/B新版V1运行中，首批30张打回样本经Terra max重评，74张待重评图已生成反光优先两阶段预览
+description: 蓝藻项目范围与交付状态；7860已支持A/B/T人工轻重定级，涂选反光T后重新聚类，最终保持原标注范围
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -178,6 +178,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+**2026-11-04，本人要求保持原标注范围，改用人工选择 A/B/T 轻重。** 自动反光两阶段聚类效果一般，现已在 7860 加入涂选 T、排除 T 后重新聚类及逐组定级；既有打回项可直接处理，最终轻重并集严格保持原标注。操作方法、范围约束、正式更新与验证边界统一见[人工定级与暂时排除 T](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#人工定级与暂时排除-t2026-11-04)。
 
 **2026-11-04，本人要求 Jarvis 主导 Terra max 重评打回样本，并限定反光优先两阶段聚类只用于“待重评估”图片。** 首批冻结的 30 张已逐图重评；随后锁定的 74 张均已生成两阶段对照。原人工决定保留，轻重提案与分组效果仍交人工确认；#260 仍可见残余光照干扰。逐图建议、范围口径、实现与验证边界见[待重评复核与两阶段试验](../research/cyanobacteria-scene-augmentation/TERRA_REASSESSMENT_RETURNED_20261104.md)。
 
