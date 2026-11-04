@@ -45,6 +45,10 @@ sources:
     resource: conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58
     author: human:tang-shaokun
     title: 知识来源为用户上传文件和对话产生知识，两者都产生 Wiki；内容类型分文本、数据和 Wiki
+  - id: owner-material-granularity-and-favorites-20261104
+    resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
+    author: human:tang-shaokun
+    title: 知识素材同时包含完整成果与提炼条目，后续计划将 Sandbox 产出收藏到知识素材
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -75,7 +79,7 @@ sources:
 
 同日继续明确知识组织模型：从来源看，知识来自用户上传的文件与对话产生的知识，两条路径都产生 Wiki 页面；从本人所称的“物理类型”看，分文本、数据与 Wiki。本文将后一维度称为“内容形态”，以区分文件存储格式和内容使用方式。[本人定义](conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58)
 
-## 当前知识组织模型（2026-11-03）
+## 当前知识组织模型（2026-11-04）
 
 来源与内容形态分别表达；一空间一个共享库的方向继续沿用。以下六格给出例子，具体名称、自动沉淀时机与引用接口仍需按产品流程落实。
 
@@ -85,6 +89,8 @@ sources:
 | --- | --- | --- | --- |
 | 上传文件 | 论文、政策、访谈记录 | 统计表、调查数据 | 从文件生成的资料导读、概念页、指标说明 |
 | 对话沉淀 | 保存的研究笔记、报告 | 实际产生并保存的清洗数据、统计结果表 | 保存的方法页、专题综述、研究结论 |
+
+**知识素材范围与收藏设想（2026-11-04，本人说明）：** 本人对“完整成果、提炼条目、两者都有”的问题选择“两者都有”，确认知识素材同时包含整篇综述、研究方案、分析表格等完整阶段成果，以及可独立选用的观点、证据、方法条目；并提出后续增加收藏功能，将某个 Sandbox 中选定的产出收藏到知识素材。收藏当前属于后续功能设想，本轮未要求实施。收藏后的项目／空间使用范围、与原文件的版本关系、条目提炼与 Wiki 生成时机仍待讨论。完整成果与提炼条目表达复用粒度，继续沿用文本／数据／Wiki 的内容形态。[本人反馈](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
 **Jarvis 的命名建议：** 若保留“空间材料／知识素材”两个入口，分别展示上传材料与对话沉淀；两者使用同库内容记录，Wiki 视图汇集两条路径的页面。这一名称映射属于建议，尚未由本人逐项确认。知识素材在该建议中可以是文本、数据或 Wiki；早期按加工阶段解释这两个名称的方案保留为历史背景。
 
