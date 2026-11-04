@@ -1,19 +1,21 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 5000已从最新develop@04082468重新构建部署，19个线上资源与API核验通过；hover改造PR1344待评审，主题工作树已回收
+description: 5000已更新develop@565bb7b5，含已合入PR1344；生产构建及19个资源、API代理核验通过，5006保持72e42226
 tags: [work, datgs, ai4ss, frontend, components]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-11-04-frontend-5000-redeploy
+    title: 本人要求重新部署5000；14:16更新develop@565bb7b5，AI4SS构建213.85秒通过，19个资源逐文件一致，配置及5006进程保持
   - resource: command://ssh/fayu-dev-tsk/2026-11-04-mailbox-5006
     title: 本人要求重新部署5006；12:51更新develop@72e42226，四个API worker、后端及5000代理检查通过，环境文件逐字不变
   - resource: conversation://codex/01a1a174-f0e5-74e1-8759-f68800590412
     author: human:tang-shaokun
     title: 2026-11-03授权合并圆角露白修复；随后确认紧贴页签与hover叠层预览，要求提PR、回收工作树并以最新develop重新构建部署5000
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344
-    title: 页签hover改造来源65144f58，仅改一份CSS；类型检查与14项回归通过，REVIEWER_APPROVED_CHECK未通过，保留UNDER_REVIEW
+    title: 页签hover改造来源65144f58；11月3日交付时评审门禁未通过，11月4日回查已MERGED，并随565bb7b5部署5000
   - resource: command://ssh/fayu-dev-tsk/2026-11-03-develop-04082468-5000
     title: 最新develop隔离构建206.40秒通过，buildId为NM-9TATt7GBEnk9yGmLt6；5000进程328173，19个资源逐文件一致，环境与5006进程保持；未含PR1344
   - resource: git://datgs-frontend/8ddf9208fe1b3d6f2523cf83d377ee386e1c544a
@@ -298,13 +300,19 @@ favicon问题已核实为前端调用的后端图标路由在当前5006不存在
 
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
-| 前端5000 | 共享源码与构建均为`develop@04082468452b81319381f401fdd1723d16f347df`，部署前已重新抓取并确认等于`origin/develop`；hover改造PR1344待评审，尚未包含 | 11月3日晚按本人要求从最新develop重新打包，AI4SS隔离构建206.40秒通过，继续使用TypeScript4.4.4；页面与产物buildId同为`NM-9TATt7GBEnk9yGmLt6`。19个JS/CSS均200且内容与产物逐文件一致；本机及公网`/ai4ss`、代理`/api/openapi.json`均200，未登录`/api/users/me`为401 |
+| 前端5000 | 共享源码与构建均为`develop@565bb7b5d26d5e5995a3ba1b5a9290b83fd34674`，切换前重新抓取确认等于`origin/develop`；已包含PR1344的hover改造 | 11月4日14:16完成更新，AI4SS隔离构建213.85秒通过，继续使用TypeScript4.4.4；页面与产物buildId同为`1fmJ5oerWsChJiOdmX6i3`。19个JS/CSS均200且内容与产物逐文件一致；`/ai4ss`与代理`/api/openapi.json`均200，未登录`/api/users/me`为401，部署检查返回true |
 | 后端5006 | 原目录`develop@72e42226aa0d0756cd4ec7b6ee3821c382611ac0`，已含PR973的消息及轮次事件接续 | 11月4日12:51通过原脚本以`--api-only`重启，继续使用Redis31/32/33；App为2352530，Gunicorn为2352793，四个API worker为2352804/2352806/2352813/2352815。后端及5000代理OpenAPI均200，业务部署检查返回true；`.env`逐字不变，实施验证见[消息盒子设计](ai4ss-mailbox-event-driven-design.md#11-2026-11-04部署5006) |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
 
+11月4日本人要求重新部署前端5000。核查同项目活跃任务、构建进程、原目录修改及部署接口后，从最新`origin/develop@565bb7b5`创建隔离工作树`worktrees/datgs-frontend/frontend-5000-redeploy-20261104`，复制既有环境与独立依赖，通过`NEXT_PUBLIC_SERVER_URL=/api BACKEND_PROXY_TARGET=http://localhost:5006 yarn build:customer ai4ss`构建，旧5000持续服务。包清单、锁文件、启动脚本与Next配置均未变化；沿用TypeScript4.4.4，保留既有policy-simulation图标导出警告。
+
+构建成功后，在既有集成锁和frontend锁下核验旧supervisor的PID及启动token，停止原实例，将共享目录从`04082468`快进到`565bb7b5`并移入新构建，再通过原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。新supervisor为`2561425`，启动token为`1796480446`，5000进程为`2561495`。四份前端环境文件与后端`.env`逐一cmp保持原样，原目录保留既有`.env.local`和`.env.production`本地差异；5006的App、Gunicorn及四个worker的PID与启动时间均未改变。本轮验证部署和资源一致性，未新增真实模型任务或重复浏览器交互验收。
+
+本轮日志、核验JSON、环境副本及旧`04082468`构建保存在开发机权限受限目录`.dev/frontend-5000-redeploy-20261104.x68xrZ/`；配置仅作运行备份，不进入Git。云效回查PR1344已为MERGED，本次没有执行PR合并。交付后确认隔离工作树没有进程或容器占用、环境副本已备份，再正常回收；主题分支与提交保留。
+
 11月4日本人要求重新部署5006。部署前云效已确认PR973为MERGED，`origin/develop@72e42226`与已通过434项回归的来源`8d211597`文件树一致。核对同项目任务、原目录及业务占用后，在既有集成锁内优雅停止旧API，原目录从`eb309254`快进，使用`./scripts/dev.sh start backend --api-only --backend-port 5006`启动。重启前Redis运行owner、线程mutation及项目协调租约均为0；未执行数据库迁移或新的模型任务，前端5000进程保持。原后端`.env`与备份逐字cmp一致，启动脚本完成原有uv sync检查。日志、原环境、旧uv.lock与重启前api.log保存在开发机权限受限目录`.dev/backend-mailbox-20261104.4vd7hP/`，这些运行资料不进入Git；旧提交`eb309254`保留。
 
-11月3日晚本人确认紧贴页签与hover叠层预览，要求提PR、清理工作树，并用最新develop重新构建部署。来源通过普通merge同步`origin/develop@04082468`至`65144f58`，仅保留一份CSS差异，类型检查与14项既有页签测试通过，已交付[PR1344](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344)。云效`REVIEWER_APPROVED_CHECK`未通过，合并接口返回405，PR仍为`UNDER_REVIEW`；本轮按当前最新develop部署，运行版本未包含该hover改造。交互意图及轮廓验证见[页签记录](ai4ss-ui-issues.md#紧贴页签与hover叠层预览2026-11-03)。
+11月3日晚本人确认紧贴页签与hover叠层预览，要求提PR、清理工作树，并用最新develop重新构建部署。来源通过普通merge同步`origin/develop@04082468`至`65144f58`，仅保留一份CSS差异，类型检查与14项既有页签测试通过，交付[PR1344](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344)。当时云效`REVIEWER_APPROVED_CHECK`未通过，合并接口返回405，PR为`UNDER_REVIEW`，该次部署未包含hover改造；11月4日已确认合入并更新，当前版本见上表。交互意图及轮廓验证见[页签记录](ai4ss-ui-issues.md#紧贴页签与hover叠层预览2026-11-03)。
 
 隔离构建期间旧5000继续提供预览。切换前确认同项目其他任务已结束、业务部署接口返回true，在既有集成锁及frontend锁下核验旧supervisor的PID和启动token，快进共享目录至`04082468`并移入预构建产物，再通过原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。新supervisor为`328150`，启动token为`1790969966`，5000进程为`328173`。启动脚本、Next配置、包清单及锁文件未改变，沿用原配套依赖；四份前端环境文件和后端`.env`逐字比较保持原样，5006六个进程的PID与启动时间保持，共享目录保留既有`.env.local`及`.env.production`本地修改。
 

@@ -1,7 +1,7 @@
 ---
 type: Issue Log
 title: AI4SS UI 问题记录
-description: 页签零间距与同轮廓hover预览已获本人确认，PR1344来源65144f58；14项回归与类型检查通过，云效评审门禁尚未通过
+description: 页签零间距与同轮廓hover已随PR1344合入并部署5000；当前前端565bb7b5、后端72e42226，部署及资源核验通过
 tags: [work, datgs, ai4ss, frontend, ui]
 status: draft
 generated:
@@ -740,6 +740,8 @@ Jarvis制作了[四种局部对照稿](/home/Shaokun.Tang/.codex/visualizations/
 真实组件配合同版生产全局样式验证正向和反向hover、键盘切换、文件页签及关闭后的焦点回退；两主标签分别为59px高，前一个bottom与后一个top均为145px，零间距成立。5000实际页面复核同样的边界及遮挡效果。[线上预览截图](/home/Shaokun.Tang/.codex/visualizations/2026/11/03/01a1a174-f0e5-74e1-8759-f68800590412/ai4ss-tab-hover-preview.jpg)。预览版AI4SS构建200.63秒通过，19个线上JS/CSS与产物逐文件一致。
 
 本人随后确认“可以了”，要求提PR、清理工作树，并用最新develop重新构建部署。主题分支通过普通merge同步`origin/develop@04082468`至`65144f58`，相对目标仅有上述CSS的11行新增、9行删除；AI4SS类型检查及既有页签视图、状态14项测试通过，已推送并交付[PR1344](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344)。云效状态为`UNDER_REVIEW`，`REVIEWER_APPROVED_CHECK`未通过，合并接口返回405“该状态下的评审不允许合并”。本轮保留PR待评审，5000已按最新develop重新构建部署；实际运行来源、回收结果与预览恢复备份见[当前部署](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+
+11月4日后续本人要求重新部署5000。回查PR1344已为MERGED，本次从最新develop重新构建并更新，已包含上述hover改造；页面、静态资源及API代理核验通过，后端进程和配置保持原样。当前版本、构建及回退资料统一见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，前段保留首次交付时的评审状态。
 
 ## 截图依据
 
