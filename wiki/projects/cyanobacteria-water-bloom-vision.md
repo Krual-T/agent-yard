@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；本人已认可A/B两组轻重试跑，V1新版全量已启动，保留原划分、共用参考图与逐图人工确认
+description: 蓝藻项目范围与交付状态；A/B新版V1运行中，首批30张打回样本经Terra max重评，74张待重评图已生成反光优先两阶段预览
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: returned-terra-and-glare-request-20261104
+    resource: conversation://codex/01a1a437-19b1-72b3-8ec5-bed0b551d488
+    author: human:tang-shaokun
   - id: luna-annotation-request-20261102
     resource: conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790
     author: human:tang-shaokun
@@ -175,6 +178,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+**2026-11-04，本人要求 Jarvis 主导 Terra max 重评打回样本，并限定反光优先两阶段聚类只用于“待重评估”图片。** 首批冻结的 30 张已逐图重评；随后锁定的 74 张均已生成两阶段对照。原人工决定保留，轻重提案与分组效果仍交人工确认；#260 仍可见残余光照干扰。逐图建议、范围口径、实现与验证边界见[待重评复核与两阶段试验](../research/cyanobacteria-scene-augmentation/TERRA_REASSESSMENT_RETURNED_20261104.md)。
 
 **2026-11-04，本人认可打回样本的 A/B 两组轻重试跑，已启动新版 V1 全量。** 两组各选轻度或重度，旧范围外固定背景；标注员和评审共用已采纳的轻重参考图，输入明确各组的明暗和绿度。保留原日期划分，17 张试跑结果已复用；上一版人工决定和原批次继续保留作对照。当前批次、运行状态、审核入口与复用核验见[V1 两组全量](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#v1-两组全量已认可试跑并启动2026-11-04)。
 
