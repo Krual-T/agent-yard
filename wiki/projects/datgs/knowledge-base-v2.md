@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 已完成数据库字段对照；最新讨论倾向保留原文件、由Agent在Sandbox分析，取消强制Parquet及专用数据表的建议待确认
+description: 已形成完整数据库对照与15表设计建议；上传、收藏和Wiki流程已明确，收藏共享及保存版本政策待确认
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -57,10 +57,6 @@ sources:
     resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
     author: human:tang-shaokun
     title: 要求完整列出DARPA与WeKnora对应数据库表，解释每个字段及使用流程，并给出判断；明确不要MVP裁剪
-  - id: owner-file-analysis-question-20261104
-    resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
-    author: human:tang-shaokun
-    title: 提出数据不采用Parquet、按普通文本保存并让模型读取文件分析是否更好，尚在讨论
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -106,7 +102,7 @@ sources:
 
 **知识素材范围与收藏设想（2026-11-04，本人说明）：** 本人对“完整成果、提炼条目、两者都有”的问题选择“两者都有”，确认知识素材同时包含整篇综述、研究方案、分析表格等完整阶段成果，以及可独立选用的观点、证据、方法条目；并提出后续增加收藏功能，将某个Sandbox中选定的产出收藏到知识素材。收藏当前属于后续功能设想，本轮未要求实施。收藏后的项目／空间使用范围、与原文件的版本关系及条目提炼时机仍待讨论。完整成果与提炼条目表达复用粒度。[本人反馈](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
-**管理模型建议（Jarvis，待本人确认）：** 统一管理资料记录，PDF、Word、Markdown、CSV、Excel等文件共用身份、空间归属、来源和生命周期；Wiki使用独立页面与链接模型。空间资料和知识素材提供按上传、收藏行为组织的产品入口。数据文件保留原格式，预览与字段说明可由文件提取，Agent 在 Sandbox 中加载文件、执行计算；具体建议见下方“数据分析方式的后续讨论”。不为数据文件另设并列库类型。本轮WeKnora核查依据见[参考实现](#weknora-的单条知识模型2026-11-03-补查)。
+**管理模型建议（Jarvis，待本人确认）：** 统一管理资料记录，PDF、Word、Markdown、CSV、Excel等文件共用身份、空间归属、来源和生命周期；Wiki使用独立页面与链接模型。空间资料和知识素材提供按上传、收藏行为组织的产品入口。数据文件保留原文件和表格结构，并提供预览、字段识别及实际计算能力；按内容分流处理，不为数据文件另设并列库类型。本轮WeKnora核查依据见[参考实现](#weknora-的单条知识模型2026-11-03-补查)。
 
 **Wiki与知识网络建议（Jarvis，待本人确认）：** 上传解析后更新Wiki；收藏内容复用同一资料处理与Wiki更新流程；对话Agent根据研究进展维护概念、方法与结论页。知识网络以Wiki页面为节点、页面链接为边，点击节点可读正文及来源。收藏后自动更新Wiki、具体维护触发时机及关系类型尚属建议。
 
@@ -124,25 +120,13 @@ sources:
 
 这些是会议中的产品场景与方向，具体回流规则、条目粒度与自动生成时机仍待讨论。10月26日的核查依据及边界统一见[产品逻辑核查](../../research/ai4ss/2026-10-27-product-logic/调研报告.md#会议带来的关键解释)。本轮先用跨对话写报告的场景讨论知识素材的复用粒度；[提问前判断](../lifekernel-pre-question-judgments.md#2026-11-04--ai4ss-知识素材的复用粒度)保存当前建议及改判条件。
 
-## 数据库对照与设计讨论（2026-11-04）
+## 当前数据库设计与对照（2026-11-04）
 
 本人本轮要求完整比较 DARPA 与 WeKnora 的对应数据库表，逐字段解释用途、逐表解释读写过程，并明确“不需要 MVP”。本轮交付见[数据库设计与完整字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/调研报告.md)，原始结构分别保存在 [DARPA 字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md)和 [WeKnora 字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/weknora字段手册.md)。
 
-本轮源码基线为 DARPA `2c2317f8`、WeKnora `e3fb2335`、DATGS `72e42226`。首版设计建议在 DARPA 14 张基础表上增加 `knowledge_data_tables`，统一资料身份并保留 DATGS 现有 Parquet、字段说明和多文件查询能力；收藏记录保存项目、会话或 Sandbox 来源；Wiki 修订补齐来源历史。两份上游实现的当前 Wiki revision 都未完整保存来源引用，这项差异已在设计中说明。该版已通过静态设计审阅，原始字段事实继续以两份手册为准；数据分析方案在下方后续讨论中重新评估，15 表方案未获本人最终确认。
+本轮源码基线为 DARPA `2c2317f8`、WeKnora `e3fb2335`、DATGS `72e42226`。Jarvis 的设计建议是在 DARPA 14 张基础表上增加 `knowledge_data_tables`，统一资料身份并保留 DATGS 现有 Parquet、字段说明和多文件查询能力；收藏记录保存项目、会话或 Sandbox 来源；Wiki 修订补齐来源历史。两份上游实现的当前 Wiki revision 都未完整保存来源引用，这项差异已在设计中说明。具体字段、约束与业务流程以该设计文档为权威，不在此重复。
 
 收藏保存副本、同空间可检索以及收藏自动更新 Wiki 属于本次建议，尚未由本人逐项确认。当前工作是设计与源码核查，未实施应用迁移、修改业务数据库或部署。11月3日飞书文档保留为此前基础设计，本轮完整数据库建议尚未同步到飞书。
-
-### 数据分析方式的后续讨论（2026-11-04）
-
-本人提出：“数据感觉不要 Parquet 比较好，就是作为普通文本存储，让模型自行读取文件进行数据分析，这样会不会好一点？”这是对原设计的讨论和倾向，尚未确认数据格式、执行方式或要求直接实施。
-
-Jarvis 调整建议：取消上传时强制规范化为 Parquet，采用原文件管理与分析时读取的方式。CSV 保留 CSV，Excel 等文件保留原格式；模型查阅说明和样本，实际统计由 Sandbox 内的 Python、R 或 DuckDB 执行。当前源码的 AI4SS 通用研究助手已有 `bash/read` 工具入口；旧量化目录的提示词仍要求使用 SQL 工具，实施时需同步替换文件接入、访问范围和工具约定。此处核实的是静态入口，未验证运行环境的分析依赖与吞吐能力。
-
-这一职责划分下，建议撤出 `knowledge_data_tables`，以已有 14 张知识库基础表承接文件身份、资源、检索和 Wiki。文件原件保存在对象存储，通过 `knowledges`、`resources`、`resource_bindings` 关联；字段含义、单位、调查范围及样本摘要可作为资料说明和检索分块。分析来源仍保存实际输入资源、代码及参数和结果，收藏与 Wiki 引用继续持有对应资源。文件说明随输入资源对应，读取时复核实际结构；旧 QT 的字段说明与代码本有保存价值，不因取消 Parquet 而丢弃。
-
-代价是分析任务承担类型识别、缺失值规则、清洗与加载开销；重复分析时保存并复用脚本。若产品进一步要求跨项目统一编辑字段类型、持久 SQL 数据接口，或真实测量显示反复加载大文件成为瓶颈，再评估独立数据实体与派生缓存。Parquet 可作为任务中的可选计算产物，用户上传的 Parquet 同样可按普通文件接收。取消强制转换和是否需要独立数据表分别由计算成本与产品能力决定。本轮没有修订完整字段契约或实施代码。
-
-直接读文件的能力参考 [pandas Excel 读取](https://pandas.pydata.org/docs/reference/api/pandas.read_excel.html)与 [DuckDB CSV 读取](https://duckdb.org/docs/stable/data/csv/overview.html)；Parquet 的列式存储、压缩及批量读取用途见[官方说明](https://parquet.apache.org/docs/overview/)。这些说明支持方案可行性，本轮未进行两种方案的性能对比。
 
 ### 此前的基础设计（2026-11-03）
 
