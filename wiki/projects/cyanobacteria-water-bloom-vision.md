@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；7860已支持A/B/T人工轻重定级，涂选反光T后重新聚类，最终保持原标注范围
+description: 蓝藻项目范围与交付状态；7860统一为A/B最终分级表，套用模型后可逐组修改，高亮与预览本地绘制，反光T保留原范围
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -178,6 +178,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+**2026-11-04，本人明确高频标注需求：高亮 A/B、选任一模型方案，或改其中一组／两组。** 7860 已统一为一份可编辑的最终分级与一个保存按钮，反光工具和模型依据折叠；高亮与等级预览在浏览器绘制，隐藏画布改为按需准备，原尺寸标注范围保持不变。交互口径、提速数据与验证边界见[统一最终分级与交互提速](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#统一最终分级与交互提速2026-11-04)。
 
 **2026-11-04，本人要求保持原标注范围，改用人工选择 A/B/T 轻重。** 自动反光两阶段聚类效果一般，现已在 7860 加入涂选 T、排除 T 后重新聚类及逐组定级；既有打回项可直接处理，最终轻重并集严格保持原标注。操作方法、范围约束、正式更新与验证边界统一见[人工定级与暂时排除 T](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#人工定级与暂时排除-t2026-11-04)。
 

@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；7860已支持A/B/T人工轻重定级，涂选反光T后重新聚类，最终保持原标注范围
+- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；7860统一为A/B最终分级表，套用模型后可逐组修改，高亮与预览本地绘制，反光T保留原范围
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 14张基础表管理原格式文件，Agent在Sandbox分析；六组29个目标用例逐例可视化，Wiki删页规则待补
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000已更新develop@565bb7b5，含已合入PR1344；生产构建及19个资源、API代理核验通过，5006保持72e42226
 - [AI4SS 消息盒子按轮次接续设计](wiki/projects/datgs/ai4ss-mailbox-event-driven-design.md) — 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
