@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 已形成完整数据库对照与15表设计建议；上传、收藏和Wiki流程已明确，收藏共享及保存版本政策待确认
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000已更新develop@565bb7b5，含已合入PR1344；生产构建及19个资源、API代理核验通过，5006保持72e42226
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；本人已认可A/B两组轻重试跑，V1新版全量已启动，保留原划分、共用参考图与逐图人工确认
 - [AI4SS 消息盒子按轮次接续设计](wiki/projects/datgs/ai4ss-mailbox-event-driven-design.md) — 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
-- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 上传为空间资料、收藏为知识素材，上传和Agent对话维护Wiki并展示为知识网络；资料与数据的管理模型仍待确认
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

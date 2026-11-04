@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 上传为空间资料、收藏为知识素材，上传和Agent对话维护Wiki并展示为知识网络；资料与数据的管理模型仍待确认
+description: 已形成完整数据库对照与15表设计建议；上传、收藏和Wiki流程已明确，收藏共享及保存版本政策待确认
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -53,6 +53,10 @@ sources:
     resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
     author: human:tang-shaokun
     title: 明确上传、收藏、Agent维护Wiki及知识网络四条流程，并讨论将数据文件统一作为资料管理
+  - id: owner-complete-schema-comparison-20261104
+    resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
+    author: human:tang-shaokun
+    title: 要求完整列出DARPA与WeKnora对应数据库表，解释每个字段及使用流程，并给出判断；明确不要MVP裁剪
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -116,7 +120,15 @@ sources:
 
 这些是会议中的产品场景与方向，具体回流规则、条目粒度与自动生成时机仍待讨论。10月26日的核查依据及边界统一见[产品逻辑核查](../../research/ai4ss/2026-10-27-product-logic/调研报告.md#会议带来的关键解释)。本轮先用跨对话写报告的场景讨论知识素材的复用粒度；[提问前判断](../lifekernel-pre-question-judgments.md#2026-11-04--ai4ss-知识素材的复用粒度)保存当前建议及改判条件。
 
-## 当前技术设计（2026-11-03）
+## 当前数据库设计与对照（2026-11-04）
+
+本人本轮要求完整比较 DARPA 与 WeKnora 的对应数据库表，逐字段解释用途、逐表解释读写过程，并明确“不需要 MVP”。本轮交付见[数据库设计与完整字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/调研报告.md)，原始结构分别保存在 [DARPA 字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md)和 [WeKnora 字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/weknora字段手册.md)。
+
+本轮源码基线为 DARPA `2c2317f8`、WeKnora `e3fb2335`、DATGS `72e42226`。Jarvis 的设计建议是在 DARPA 14 张基础表上增加 `knowledge_data_tables`，统一资料身份并保留 DATGS 现有 Parquet、字段说明和多文件查询能力；收藏记录保存项目、会话或 Sandbox 来源；Wiki 修订补齐来源历史。两份上游实现的当前 Wiki revision 都未完整保存来源引用，这项差异已在设计中说明。具体字段、约束与业务流程以该设计文档为权威，不在此重复。
+
+收藏保存副本、同空间可检索以及收藏自动更新 Wiki 属于本次建议，尚未由本人逐项确认。当前工作是设计与源码核查，未实施应用迁移、修改业务数据库或部署。11月3日飞书文档保留为此前基础设计，本轮完整数据库建议尚未同步到飞书。
+
+### 此前的基础设计（2026-11-03）
 
 完整设计见飞书：[DATGS 知识库 v2：数据与 Celery 基础设计](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f)。文档从资料场景说明空间归属、知识库／Wiki／metadata／本体分工，再给出数据、处理流程、接口、失败恢复、代码迁入与验收要求。
 
