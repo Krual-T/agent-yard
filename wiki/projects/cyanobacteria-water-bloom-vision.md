@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；V1全量新版标注已在3090启动，旧测试队列清理，Gradio逐图复核、独立并发，采纳持久保存后批量生成标签
+description: 蓝藻项目范围与交付状态；V1全量新版标注的机器处理已完成，继续Gradio逐图人工复核，采纳持久保存后批量生成标签
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -176,7 +176,7 @@ sources:
 
 ### 分割数据与历史实验
 
-2026-11-03，本人明确标注工具必须在 **3090 开发，优先 Python＋Gradio，与蓝藻项目放在一起**。源码、独立环境、测试和服务位于该机项目的 `tools/luna_annotation`。本人随后确认前期批次均为测试，要求清空旧队列、不保留批次记录，并开始 V1 全量；已按当前三组方法新建全量队列，首批结果进入人工复核页。采纳仅保存决定与方案快照，原尺寸训练标签显式批量生成；关闭页面不丢决定，后台独立运行。入口、运行配置、空范围处理及验证边界统一见[Luna 标注准备](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#当前开发与审核入口3090-项目内-gradio)。待重评估消费者仍关闭。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
+2026-11-03，本人明确标注工具必须在 **3090 开发，优先 Python＋Gradio，与蓝藻项目放在一起**。源码、独立环境、测试和服务位于该机项目的 `tools/luna_annotation`。本人随后确认前期批次均为测试，要求清空旧队列、不保留批次记录，并开始 V1 全量；已按当前三组方法新建全量队列。**2026-11-04 核验，全量机器标注与审核已结束，当前继续人工逐图复核。** 采纳仅保存决定与方案快照，原尺寸训练标签显式批量生成；关闭页面不丢决定。完成时间、人工进度、导出情况、入口和验证边界统一见[Luna 标注准备](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#当前开发与审核入口3090-项目内-gradio)。待重评估消费者仍关闭。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 
 **2026-11-03，汤少坤先暂停旧 V1 全量 Luna 标注，调整为旧二值标注范围内只聚三组颜色，范围外固定背景，模型仅将三组映射为 0/1/2；改好后先用 10 张查看效果，可并发。** 随后明确两名 Luna 串行生产、两个队列：第二名审核通过／存疑时均给完整提案，HTML 每次只复核一张，人工采纳其中一人或停放待重评估；暂不启动重评估消费者，并发按标注、审核分别配置。本人进一步确认反光不能将仍可辨的藻体直接降为背景，轻重按局部视觉浓重感综合判断；要求通过项只展示一张、存疑项对比两份方案、备注使用中文，并说明模型实际收到的图片、返回 Schema 与程序制图过程。完整口径、输入输出契约和纠错记录见[Luna 标注准备](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)。这一方法现用于新版 V1 全量，具体轻重样例继续人工复核。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 
