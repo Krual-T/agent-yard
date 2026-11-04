@@ -1,0 +1,1921 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>AI4SS 知识库 · 用例图与场景分析</title>
+<style>
+:root{--ink:#203548;--muted:#596a77;--line:#dce3e7;--paper:#f6f5f1;--card:#fff;--accent:#245d81;--soft:#edf3f7;--gold:#946222;--gold-bg:#fff5e3;--nav:#182e40;--nav-text:#d5e0e7}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif}a{color:var(--accent);text-underline-offset:3px}button,input,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #deab4c;outline-offset:3px}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(27px,3vw,40px);line-height:1.3;letter-spacing:-.6px;margin-bottom:16px}h2{font-size:21px;line-height:1.4}h3{font-size:16px}p{margin-bottom:14px}ul,ol{padding-left:22px;margin-top:8px}li{margin-bottom:8px}code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{font-size:.88em;overflow-wrap:anywhere}button{border:1px solid var(--line);border-radius:7px;padding:7px 13px;color:var(--ink);background:white}button:hover{border-color:#8fa9ba;background:#f3f7fa}.skip{position:absolute;top:-60px;left:15px;z-index:10;background:#fff;padding:8px 16px}.skip:focus{top:10px}.shell{display:grid;grid-template-columns:285px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--nav);color:var(--nav-text);padding:26px 19px 30px}.wordmark{font-size:13px;letter-spacing:2px;color:#a9becb;margin-bottom:6px}.nav-title{font-size:20px;color:#fff;margin-bottom:21px}.sidebar label{display:block;font-size:12px;color:#b2c4d0;margin-bottom:5px}.sidebar input,.sidebar select{width:100%;min-height:38px;border:1px solid #466073;border-radius:6px;padding:7px 9px;background:#223c50;color:white;font-size:13px}.sidebar input::placeholder{color:#a8bbc8}.filters{display:grid;gap:12px;margin-bottom:16px}.filter-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#b9cbd7;margin:14px 0}.sidebar button{padding:3px 7px;font-size:12px;color:#c5d7e2;background:transparent;border-color:#496073}.nav-link{display:flex;gap:10px;align-items:flex-start;color:var(--nav-text);padding:8px 10px;text-decoration:none;border-radius:6px;font-size:13px;line-height:1.5;margin-bottom:2px}.nav-link:hover{background:#24445a;color:#fff}.nav-link[aria-current=page]{background:#eaf1f5;color:#183448}.nav-id{font:11px/1.8 ui-monospace,Consolas,monospace;opacity:.8;white-space:nowrap}.nav-group{font-size:11px;letter-spacing:1px;margin:22px 10px 7px;color:#9db4c4}.nav-group a{color:inherit;text-decoration:none}.nav-group a:hover{color:#fff}.gap-dot{color:#e7bd6d}.nav-empty{font-size:13px;padding:18px 10px;color:#d0dce3}.main{min-width:0;padding:36px clamp(20px,4vw,64px) 50px;max-width:1480px;width:100%;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:35px;font-size:12px;color:var(--muted)}.topline a{text-decoration:none}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{font-size:12px}.eyebrow{font:12px/1.7 ui-monospace,Consolas,monospace;letter-spacing:1.4px;color:var(--accent);margin-bottom:12px}.lead{font-size:16px;color:#526572;max-width:920px}.stats{display:flex;gap:28px;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0;margin:24px 0}.stat strong{font:600 28px/1.2 ui-monospace,Consolas,monospace;margin-right:9px;color:var(--ink)}.stat span{font-size:13px;color:var(--muted)}.surface{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:24px;margin-bottom:22px}.muted{color:var(--muted)}.small{font-size:13px}.legend{display:flex;gap:13px 24px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);padding:12px 0}.legend-item{display:flex;align-items:center;gap:8px}.sample-line{display:inline-block;width:32px;border-top:1.5px solid #536a7d}.sample-line.dashed{border-top-style:dashed}.sample-line.optional{border-color:#9c7133}.group-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.group-tabs a{display:block;text-decoration:none;padding:7px 12px;border:1px solid var(--line);background:white;border-radius:7px;font-size:13px}.group-tabs a[aria-current=page]{background:var(--nav);color:white;border-color:var(--nav)}.group-tabs small{opacity:.7;margin-left:7px}.diagram-scroll{overflow-x:auto;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:9px}.diagram-scroll svg{display:block;min-width:820px;width:100%;height:auto}.diagram-scroll.group svg{min-width:650px;max-height:770px}.diagram-scroll svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.diagram-scroll svg a:hover ellipse{fill:#dae9f3;stroke:#245d81}.scroll-hint{font-size:12px;color:var(--muted);margin-top:5px}figure{margin:16px 0 10px}figcaption{color:var(--muted);font-size:12px;margin-top:9px}.overview-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}.case-tile{display:block;background:#f7f9fa;text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:13px 16px;color:var(--ink)}.case-tile:hover{border-color:#8ea9bb}.case-tile .mono{font-size:11px;color:var(--accent);margin-right:9px}.case-tile .small{display:block;color:var(--muted);margin-top:5px}.badge{display:inline-block;font-size:11px;line-height:1.7;padding:3px 9px;border-radius:5px;border:1px solid #cbd9e2;color:#345c76;background:#eef4f8;vertical-align:middle}.badge.confirmed{background:#edf5ef;border-color:#c5d9cb;color:#3b6446}.badge.ops{background:#f2f1f7;border-color:#d6d0e1;color:#635477}.badge.gap{background:var(--gold-bg);border-color:#dec48e;color:#81561d}.case-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0 19px;font-size:12px;color:var(--muted)}.policy-note{background:var(--gold-bg);border-left:3px solid #bc8a37;border-radius:0 7px 7px 0;padding:13px 17px;font-size:13px;margin:18px 0}.policy-note p:last-child{margin-bottom:0}.two-col{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin:24px 0}.two-col>.surface{margin-bottom:0}.flow li::marker{font-weight:600;color:var(--accent)}.table-wrap{max-width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}th{color:#4a6274;font-weight:600;background:#f5f8fa}td:first-child{min-width:170px}td code{line-height:1.7}.refs{font-size:12px;color:var(--muted);line-height:1.9;margin-top:17px}.contract{background:#edf4f7;border-radius:7px;padding:14px 17px;margin-top:18px}.contract p{margin-bottom:0}.relation-list{font-size:12px;color:var(--muted);margin-top:8px;padding-left:20px}.relation-list li{margin-bottom:3px}details{margin:18px 0}summary{cursor:pointer;font-size:14px;color:#355a72}details[open]>summary{margin-bottom:12px}pre{padding:18px;border:1px solid var(--line);border-radius:7px;background:#f5f7f8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65}.source-tools{margin-top:10px}.pager{display:flex;justify-content:space-between;gap:12px;margin:26px 0}.pager a{max-width:48%;text-decoration:none;font-size:13px}.pager span{display:block;font-size:11px;color:var(--muted)}.coverage{display:flex;gap:7px;flex-wrap:wrap}.coverage a{font-size:12px;padding:4px 8px;background:#eef3f6;border-radius:4px;text-decoration:none}.footer{border-top:1px solid var(--line);padding-top:18px;margin-top:36px;font-size:12px;color:var(--muted)}.footer p{margin-bottom:7px}.toast{position:fixed;bottom:22px;right:22px;z-index:20;background:#183448;color:#fff;border-radius:7px;padding:10px 16px;max-width:calc(100vw - 44px);box-shadow:0 4px 20px #18344822}.toast:empty{display:none}.boundary-note{margin-top:16px;font-size:13px;color:var(--muted)}.policy-table td:first-child{min-width:45px}.check-table td:first-child{min-width:70px}.case-head{scroll-margin-top:16px}.case-count{font-size:12px;color:var(--muted)}.mobile-nav{display:none}
+@media(min-width:1500px){.main{padding-left:65px;padding-right:65px}}
+@media(max-width:1000px){.shell{grid-template-columns:245px minmax(0,1fr)}.sidebar{padding:22px 13px}.main{padding:28px 24px}.two-col{grid-template-columns:1fr}.overview-cases{grid-template-columns:1fr}.topline{margin-bottom:25px}.toolbar button{padding:6px 9px}.surface{padding:20px}}
+@media(max-width:720px){.shell{display:block}.sidebar{position:relative;height:auto;padding:17px 20px}.wordmark{display:inline-block;margin:0 12px 0 0;font-size:11px}.nav-title{display:inline;font-size:17px}.filters{grid-template-columns:1.4fr 1fr;margin-top:15px;margin-bottom:3px;gap:10px}.filter-meta{margin:7px 0 0}#case-nav{max-height:260px;overflow-y:auto;display:none}.sidebar[data-expanded=true] #case-nav{display:block}.mobile-nav{display:block;margin-top:9px}.main{padding:23px 17px 35px}.topline{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:25px}.stats{gap:15px}.stat strong{font-size:23px}.stat span{font-size:12px}.surface{padding:17px}.group-tabs{gap:6px}.group-tabs a{font-size:12px;padding:6px 9px}.case-meta{gap:7px}.two-col{gap:15px;margin:20px 0}.diagram-scroll svg{min-width:820px}.diagram-scroll.group svg{min-width:650px}.toolbar{gap:6px}.pager{align-items:flex-start}.policy-note{padding:11px 13px}h2{font-size:19px}.case-tile{padding:11px 13px}}
+@media print{body{background:white;font-size:11pt}.shell{display:block}.sidebar,.topline,.toolbar,.group-tabs,.pager,.source-tools,.toast,.footer,details.source{display:none!important}.main{padding:0;max-width:none}.surface{break-inside:avoid;border-radius:0;box-shadow:none;padding:14px}.two-col{display:block}.two-col>.surface{margin-bottom:15px}.diagram-scroll{overflow:visible;border:0}.diagram-scroll svg,.diagram-scroll.group svg{min-width:0;max-height:none}.case-head{break-after:avoid}figure{break-inside:avoid}.policy-note{background:#fff8ee}.scroll-hint{display:none}a{color:inherit;text-decoration:none}.stats{margin:12px 0}h1{font-size:25pt}.overview-cases{display:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-content">跳到用例内容</a>
+<div class="shell">
+<aside class="sidebar" aria-label="用例导航">
+<div class="wordmark">AI4SS / KNOWLEDGE</div>
+<p class="nav-title">用例与系统边界</p>
+<div class="filters">
+<div><label for="search">查找用例</label><input id="search" type="search" placeholder="名称、编号、原件、权限…" autocomplete="off"></div>
+<div><label for="basis-filter">依据状态</label><select id="basis-filter"><option value="all">全部状态</option><option value="confirmed">本人已明确的目标</option><option value="design">设计支撑</option><option value="ops">运维支撑</option><option value="gap">待补设计</option></select></div>
+</div>
+<div class="filter-meta"><span id="nav-count" aria-live="polite"></span><button id="clear-filters" type="button">清空筛选</button></div>
+<button class="mobile-nav" id="toggle-nav" type="button" aria-expanded="false" aria-controls="case-nav">展开用例目录</button>
+<nav id="case-nav" aria-label="全部用例"></nav>
+</aside>
+<main class="main" id="main-content" tabindex="-1">
+<div class="topline"><span>产品与工程共读 · 2026-11-04</span><div class="toolbar"><a href="#overview">分组总览</a><button type="button" id="download-all">下载全部 PlantUML</button><button type="button" id="print-current">打印当前视图</button></div></div>
+<div id="content"></div>
+<footer class="footer">
+<p>依据：<a href="调研报告.md">14 表总设计</a> · <a href="用例分析.md">分析目录与判断</a> · <a href="用例图.puml" download>PlantUML 文件</a></p>
+<p>本材料描述目标行为；运行验收留在实施阶段。页面离线可用，图与源码在本机生成。</p>
+<p>图形语法：<a href="https://plantuml.com/use-case-diagram" target="_blank" rel="noreferrer">PlantUML 官方文档</a> · <a href="https://www.omg.org/spec/UML/2.5.1/About-UML" target="_blank" rel="noreferrer">OMG UML 2.5.1</a></p>
+</footer>
+</main>
+</div>
+<div class="toast" role="status" aria-live="polite" id="toast"></div>
+<script id="use-case-data" type="application/json">{
+  "date": "2026-11-04",
+  "boundary": "AI4SS 知识库 v2（含 Agent、Sandbox 和后台处理）",
+  "actors": [
+    {
+      "id": "researcher",
+      "name": "研究用户",
+      "description": "已获得当前空间访问权限的用户；编辑、删除和恢复操作继续核验对应写权限。"
+    },
+    {
+      "id": "operator",
+      "name": "授权运维人员",
+      "description": "执行配置、故障恢复、审计与迁移；权限沿用现有管理入口，身份不自动授予全部空间访问权。"
+    }
+  ],
+  "groups": [
+    {
+      "id": "ingest",
+      "name": "资料进入",
+      "description": "让原始文件与研究产出成为带来源、可处理的知识资料。"
+    },
+    {
+      "id": "manage",
+      "name": "资料维护",
+      "description": "查阅、整理、补充说明，并跟进资料处理结果。"
+    },
+    {
+      "id": "research",
+      "name": "研究使用",
+      "description": "找证据、做问答、读原件分析，并跨项目复用。"
+    },
+    {
+      "id": "wiki",
+      "name": "Wiki 与知识网络",
+      "description": "把研究认识保存为页面，浏览关联、修订历史并处理问题。"
+    },
+    {
+      "id": "lifecycle",
+      "name": "启停与删除",
+      "description": "控制可检索内容，停止新使用并保留已有证据。"
+    },
+    {
+      "id": "operations",
+      "name": "运维支撑",
+      "description": "配置处理能力，恢复任务，核对审计、资源与历史迁移。"
+    }
+  ],
+  "policies": [
+    {
+      "id": "P1",
+      "title": "收藏的版本关系",
+      "text": "总设计建议保存收藏时的内容副本；再次保存形成新条目。用户尚未逐项确认。"
+    },
+    {
+      "id": "P2",
+      "title": "收藏的共享范围",
+      "text": "总设计建议收藏进入所属空间、按空间既有权限检索；普通 Sandbox 文件仍归项目。用户尚未逐项确认。"
+    },
+    {
+      "id": "P3",
+      "title": "收藏后更新 Wiki",
+      "text": "总设计建议收藏复用资料解析与 Wiki 更新流程。用户明确的“上传同时更新 Wiki”继续成立。"
+    },
+    {
+      "id": "P4",
+      "title": "对话维护 Wiki 的触发时机",
+      "text": "用户明确 Agent 维护 Wiki。总设计以显式委托或明确研究任务中的保存动作为入口；普通对话的全自动提炼时机仍待确定。"
+    },
+    {
+      "id": "P5",
+      "title": "取消收藏的含义",
+      "text": "总设计建议按删除该知识素材处理，保留原 Sandbox 文件及已有历史证据；尚未约定个人置星层。"
+    },
+    {
+      "id": "P6",
+      "title": "主动删除 Wiki 的后续规则",
+      "text": "源项目已有按版本软删除页面；AI4SS 总设计尚需补齐已删页历史访问与恢复、slug 保留、后续自动生成是否重建该页的规则。UC22 是待补设计用例。"
+    }
+  ],
+  "cases": [
+    {
+      "id": "UC01",
+      "group": "ingest",
+      "title": "上传空间资料",
+      "basis": "confirmed",
+      "actor": "researcher",
+      "goal": "把论文、报告、访谈记录或数据原件加入当前空间，随后可检索并更新 Wiki。",
+      "pre": "当前空间可写；文件格式与大小满足实际接收能力；上传请求具有稳定的 ingest_request_id。",
+      "steps": [
+        "选择空间并上传文件，可附标题、说明。",
+        "服务端核对空间权限与请求身份，保存不可变原件、资料记录和资源绑定。",
+        "数据库登记持久处理任务，返回“已保存，等待解析”；此时授权原件已可获取。",
+        "后台生成文本说明、分块和索引，再执行 Wiki 后处理；界面分别显示两个阶段。",
+        "Wiki 更新或已登记受保护页面的维护问题后，本次处理结束。"
+      ],
+      "alternatives": [
+        "同请求重试返回同一资料；同请求 ID 改变内容返回冲突。",
+        "上传未完成的临时资源可被回收；解析或 Wiki 失败保留原件并显示失败阶段。",
+        "数据保留原格式；Excel 发现所有可读工作表，预览样本明确标注范围。"
+      ],
+      "post": "保存成功具有稳定资料 ID 与原件；处理完成、处理失败和待维护页面均有明确状态。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "保存原件与来源"
+        },
+        {
+          "kind": "include",
+          "label": "登记解析与 Wiki 任务"
+        }
+      ],
+      "data": [
+        [
+          "knowledge_bases / knowledges",
+          "定位空间库，创建 space_resource 资料与处理状态。"
+        ],
+        [
+          "resources / resource_bindings",
+          "登记原件、说明与派生产物，并保存各自使用关系。"
+        ],
+        [
+          "task_pending_ops / knowledge_processing_spans",
+          "保存待办和阶段记录，驱动异步处理。"
+        ],
+        [
+          "chunks / wiki_pages / wiki_page_revisions",
+          "处理完成后发布检索内容、Wiki 和修订。"
+        ],
+        [
+          "audit_logs",
+          "记录上传操作和结果。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.1—§5.3",
+        "总设计 §7.1"
+      ],
+      "checks": [
+        1,
+        2,
+        7,
+        11
+      ],
+      "policies": [],
+      "accept": "接口返回已保存后可按权限获取原件；解析和 Wiki 的完成状态分别可见，重复请求不新增条目。"
+    },
+    {
+      "id": "UC02",
+      "group": "ingest",
+      "title": "收藏 Sandbox 完整成果",
+      "basis": "confirmed",
+      "actor": "researcher",
+      "goal": "把当前项目中的报告、图表、数据或其他完整产出保存为可复用的知识素材。",
+      "pre": "来源项目属于当前空间，用户可读取选定 Sandbox 文件或 Artifact，并可向空间保存素材。",
+      "steps": [
+        "在成果或 Sandbox 文件上选择收藏，明确目标空间和所选文件。",
+        "服务端核对项目、会话和路径范围，取得用户选择时的实际内容。",
+        "保存或复用不可变成果资源，登记 knowledge_material 及项目、会话、选定文件等来源。",
+        "存在真实执行快照时连同输入、代码和结果保存；普通文件保留其实际文件出处。",
+        "按推荐政策继续解析、索引和 Wiki 更新，素材列表提供独立访问入口。"
+      ],
+      "alternatives": [
+        "原文件随后修改或 Sandbox 清理时，已收藏内容继续使用保存时的资源。",
+        "源文件不可读或属于其他空间时拒绝保存；重试沿用请求身份。",
+        "缺少执行快照的文件仍可普通收藏，详情如实展示可追溯范围。"
+      ],
+      "post": "形成带来源的独立素材；副本、共享及自动 Wiki 行为采用设计建议，等待产品政策确认。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "保存成果与来源快照"
+        },
+        {
+          "kind": "include",
+          "label": "登记知识素材"
+        },
+        {
+          "kind": "extend",
+          "label": "保存计算执行依据",
+          "when": "存在真实 execution"
+        }
+      ],
+      "data": [
+        [
+          "knowledges",
+          "创建 knowledge_material，保存 origin_project_id 与 origin_context。"
+        ],
+        [
+          "resources / resource_bindings",
+          "绑定成果原件及实际采用的输入、脚本和结果。"
+        ],
+        [
+          "artifact / agent_sessions_public_cell",
+          "核对源成果、cell 和具体 run；这些是 DATGS 既有表。"
+        ],
+        [
+          "task_pending_ops / audit_logs",
+          "保存后处理任务及收藏操作。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.2",
+        "总设计 §7.2"
+      ],
+      "checks": [
+        1,
+        2,
+        3,
+        10
+      ],
+      "policies": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "accept": "收藏后修改源文件，素材仍能读取保存时的内容；执行出处保持与当次 cell/run 一致。"
+    },
+    {
+      "id": "UC03",
+      "group": "ingest",
+      "title": "保存提炼的知识条目",
+      "basis": "confirmed",
+      "actor": "researcher",
+      "goal": "把观点、证据、方法或研究经验保存成能单独检索和选用的条目。",
+      "pre": "用户明确保存内容或委托 Agent 保存；引用的资料、对话或成果位于当前授权范围。",
+      "steps": [
+        "选定资料摘录、对话选段或成果中的内容，填写独立标题与正文。",
+        "服务端核对可用来源，保存原始选段及其定位；新写笔记记录实际作者。",
+        "把条目正文保存为 Markdown 原件，创建 knowledge_material。",
+        "建立来源所需的资源绑定，并登记解析及推荐的 Wiki 后处理。"
+      ],
+      "alternatives": [
+        "来源对话后来被编辑，条目仍展示保存时的 excerpt 和证据资源。",
+        "无外部依据的作者笔记记录为 authored_note，保留作者；不填造引用。",
+        "同请求重复提交返回原条目；用户主动再次保存使用新请求身份。"
+      ],
+      "post": "条目具有自己的身份、正文和来源，可独立列举、检索和引用。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "保存正文与实际来源"
+        },
+        {
+          "kind": "include",
+          "label": "登记知识素材"
+        }
+      ],
+      "data": [
+        [
+          "knowledges",
+          "记录 knowledge_material 及 conversation_excerpt / authored_note 等来源类型。"
+        ],
+        [
+          "resources / resource_bindings",
+          "保存条目正文、采用的原件和证据。"
+        ],
+        [
+          "agent_sessions_public_cell",
+          "提供会话导航位置；证据以保存时摘录为准。"
+        ],
+        [
+          "task_pending_ops / audit_logs",
+          "登记处理与操作记录。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.2",
+        "总设计 §7.2—§7.3"
+      ],
+      "checks": [
+        1,
+        2,
+        10
+      ],
+      "policies": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "accept": "选段可独立搜索，来源内容改变后仍能展示保存时的文本及依据。"
+    },
+    {
+      "id": "UC04",
+      "group": "ingest",
+      "title": "更正资料或条目内容",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "保存经过修正的新内容，同时让既有研究保留当时采用的版本。",
+      "pre": "用户可读取旧资料并向同空间保存；更正对象是原件或正文，标题和说明调整分别使用 UC07、UC08。",
+      "steps": [
+        "打开待更正资料，上传修正版文件或提交新的条目正文。",
+        "保存新的不可变原件和新的 Knowledge，来源指向此前的 source_knowledge_id。",
+        "新资料独立解析、索引并更新 Wiki。",
+        "在详情中展示新旧关系；是否删除旧条目另按删除用例处理。"
+      ],
+      "alternatives": [
+        "新版本解析失败时保留其原件和错误，旧证据继续可查。",
+        "旧条目被常规删除后，已有历史引用仍指向实际采用的资源。"
+      ],
+      "post": "新旧内容拥有独立身份；新内容不会改写历史引用所采用的原件。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "保存新原件与新资料"
+        },
+        {
+          "kind": "include",
+          "label": "记录此前资料来源"
+        }
+      ],
+      "data": [
+        [
+          "knowledges",
+          "新增记录，并在 origin_context.source_knowledge_id 连接旧资料。"
+        ],
+        [
+          "resources / resource_bindings",
+          "新内容取得新资源，已有证据绑定继续保护旧资源。"
+        ],
+        [
+          "task_pending_ops / chunks",
+          "只对新内容产生处理及检索结果。"
+        ],
+        [
+          "wiki_page_revisions",
+          "保存 Wiki 已采用内容的历史依据。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.2",
+        "总设计 §7.5"
+      ],
+      "checks": [
+        6,
+        10,
+        11
+      ],
+      "policies": [],
+      "accept": "更正后新资料可用；旧 Wiki 修订仍能打开当时的原件和选段。"
+    },
+    {
+      "id": "UC05",
+      "group": "manage",
+      "title": "浏览与筛选资料",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "在空间资料和知识素材入口找到当前研究需要的内容。",
+      "pre": "用户具有当前空间读取权限。",
+      "steps": [
+        "进入当前空间的资料或素材入口。",
+        "按 collection、来源项目和资料目录筛选列表，查看名称、格式、说明与处理状态。",
+        "选择条目进入详情，或把选定身份带入项目研究。"
+      ],
+      "alternatives": [
+        "授权范围变化或条目已删除时，刷新后的列表排除该对象。",
+        "尚在解析和处理失败的条目仍显示真实状态；检索可用性另行提示。"
+      ],
+      "post": "用户得到权限范围内的当前资料集合与稳定身份。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "查询授权资料列表"
+        },
+        {
+          "kind": "extend",
+          "label": "按来源项目筛选",
+          "when": "选择项目条件"
+        }
+      ],
+      "data": [
+        [
+          "knowledge_bases / knowledges",
+          "沿空间定位资料，按 collection、origin_project_id、folder_path 等筛选。"
+        ],
+        [
+          "research_project",
+          "解释来源项目；不据此另建一套素材身份。"
+        ]
+      ],
+      "refs": [
+        "总设计 §3",
+        "总设计 §5.2",
+        "总设计 §7.2"
+      ],
+      "checks": [
+        2
+      ],
+      "policies": [],
+      "accept": "同一空间资料的身份在两个产品入口和项目引用中保持一致，跨空间资料不可见。"
+    },
+    {
+      "id": "UC06",
+      "group": "manage",
+      "title": "阅读资料与获取原件",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "查看内容、说明和证据位置，按权限取得真实原件。",
+      "pre": "资料或有效历史引用可访问；所需物理资源处于可读状态。",
+      "steps": [
+        "打开资料详情，查看说明、原格式、来源和处理状态。",
+        "读取可用的解析预览与真实 source_locators；未提供坐标时展示引用选段及原件入口。",
+        "需要时下载原件；服务端按资源绑定、权限和资源状态解析实际存储位置。"
+      ],
+      "alternatives": [
+        "索引未完成或说明解析失败时，已保存原件仍可按权限读取。",
+        "来源条目已删除但存在授权历史引用时，从该引用查看保留证据并提示来源状态。",
+        "权限已撤销或物理资源不可读时拒绝访问；签名 URL 的有效期不承担长期身份。"
+      ],
+      "post": "用户阅读或取得其有权访问的实际版本，界面明确预览和原件的区别。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "读取说明与来源位置"
+        },
+        {
+          "kind": "extend",
+          "label": "下载实际原件",
+          "when": "用户选择下载"
+        }
+      ],
+      "data": [
+        [
+          "knowledges / chunks",
+          "提供说明、预览、引用选段与原件定位。"
+        ],
+        [
+          "resources / resource_bindings",
+          "验证资源仍由当前对象或授权历史引用持有，解析 object key。"
+        ],
+        [
+          "wiki_page_revisions",
+          "为历史证据读取提供当时的引用上下文。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.2—§5.4",
+        "总设计 §6"
+      ],
+      "checks": [
+        2,
+        11,
+        14
+      ],
+      "policies": [],
+      "accept": "解析失败后原件仍可读；访问被撤销后，即使旧路径仍存在，也拒绝新的读取。"
+    },
+    {
+      "id": "UC07",
+      "group": "manage",
+      "title": "编辑资料说明并关联代码本",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "补充调查范围、单位、统计口径和字段含义，让后续研究按正确说明使用数据。",
+      "pre": "资料可写；可引用的代码本或说明资源属于当前空间和授权范围。",
+      "steps": [
+        "编辑 description，或关联、替换 data_description 说明资源。",
+        "同一业务操作保存新说明，将资料置为 unprocessed，并登记重新处理。",
+        "旧说明分块暂时退出检索和 Wiki 输入，后台按新的完整说明快照解析。",
+        "成功后发布新说明；旧引用继续保留当时采用的代码本和内容。"
+      ],
+      "alternatives": [
+        "description 文本未变、只更换代码本时，同样拒绝旧解析及旧 Wiki 结果提交。",
+        "受人工或 Agent 保护的 Wiki 页面保持原内容并登记待维护问题。",
+        "重解析失败时新说明和失败状态可见，原件保持可读。"
+      ],
+      "post": "当前说明及其派生内容一致；历史计算仍可查其原有说明依据。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "保存说明并登记重解析"
+        },
+        {
+          "kind": "extend",
+          "label": "关联或替换代码本",
+          "when": "提交说明资源"
+        }
+      ],
+      "data": [
+        [
+          "knowledges / resources / resource_bindings",
+          "保存 description、说明原件及 data_description 关系。"
+        ],
+        [
+          "task_pending_ops / knowledge_processing_spans",
+          "登记重解析并保存完整 source_snapshot。"
+        ],
+        [
+          "chunks / wiki_pages / wiki_page_issues",
+          "刷新可用说明，保护已有编辑并提示维护。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.3—§5.5",
+        "总设计 §7.5"
+      ],
+      "checks": [
+        9,
+        11
+      ],
+      "policies": [],
+      "accept": "仅替换代码本也会使旧结果失效；新旧说明分别与实际采用它们的研究证据对应。"
+    },
+    {
+      "id": "UC08",
+      "group": "manage",
+      "title": "整理资料目录与名称",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "按研究习惯组织资料，便于查找和复用。",
+      "pre": "资料属于当前空间且可写。",
+      "steps": [
+        "选择资料，修改显示标题或调整 folder_path。",
+        "服务端验证空间与路径约束并保存管理属性。",
+        "列表和目录按新属性展示；已保存引用继续使用其原有身份与标题快照。"
+      ],
+      "alternatives": [
+        "改名不改变资料 ID 和对象存储位置。",
+        "若需要改变原件内容，转入 UC04；若修改解释口径，转入 UC07。"
+      ],
+      "post": "目录和显示信息更新，资料与历史证据身份保持稳定。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "更新标题或目录属性"
+        }
+      ],
+      "data": [
+        [
+          "knowledges",
+          "读取和修改标题、folder_path 等管理属性。"
+        ],
+        [
+          "audit_logs",
+          "记录整理动作及操作者。"
+        ]
+      ],
+      "refs": [
+        "总设计 §4（资料目录）",
+        "总设计 §5.2",
+        "DARPA 字段手册 §3"
+      ],
+      "checks": [
+        2
+      ],
+      "policies": [],
+      "accept": "移动或改名后，原有项目引用和原件下载仍可通过同一资料 ID 使用。"
+    },
+    {
+      "id": "UC09",
+      "group": "manage",
+      "title": "跟进处理状态并重试",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "知道资料处理到哪一步，并让失败的解析或 Wiki 后处理继续完成。",
+      "pre": "用户可读取资料；发起重试还须具有相应写权限。",
+      "steps": [
+        "查看原件保存、主解析和 Wiki 后处理的阶段与错误。",
+        "选定失败阶段请求重试，服务端核对当前状态和已有持久操作。",
+        "后台重新领取任务，记录本次 attempt，并重新验证当前原件与说明输入。",
+        "完成后更新状态；详情继续展示原资料身份和历次错误。"
+      ],
+      "alternatives": [
+        "任务仍在正常运行时返回当前状态，重复点击不复制资料。",
+        "通知丢失或进程退出时，由持久任务恢复；旧领取者失去提交权。",
+        "Wiki 的人工内容保护问题可成为待维护 issue；它不使整份资料永久失败。"
+      ],
+      "post": "资料状态可解释，重试有明确范围和结果，原件保持不变。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "查看处理阶段与错误"
+        },
+        {
+          "kind": "extend",
+          "label": "重试失败阶段",
+          "when": "失败且有操作权限"
+        }
+      ],
+      "data": [
+        [
+          "knowledges / knowledge_processing_spans",
+          "展示当前状态、阶段耗时、attempt 与失败原因。"
+        ],
+        [
+          "task_pending_ops / task_dead_letters",
+          "管理可重试操作，达到限额后转入运维恢复。"
+        ],
+        [
+          "wiki_page_issues / audit_logs",
+          "展示需维护问题，并记录重试操作。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.5",
+        "总设计 §7.1、§7.5"
+      ],
+      "checks": [
+        5,
+        7,
+        11
+      ],
+      "policies": [],
+      "accept": "重试成功后仍是同一资料；重试记录、旧失败和当前处理结果能分别解释。"
+    },
+    {
+      "id": "UC10",
+      "group": "research",
+      "title": "检索资料并核对证据",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "围绕研究问题找到可用片段，并核对其原始出处。",
+      "pre": "当前空间可读；检索范围由服务端按用户和任务权限确定。",
+      "steps": [
+        "输入问题或关键词，限定空间内所需资料。",
+        "系统从完成且启用的资料中检索，并用数据库当前状态和修订验证索引命中。",
+        "返回片段、资料身份、内容修订、引用选段及可用原件位置。",
+        "需要核实时打开证据或原件，得到用于回答、Wiki 或研究任务的引用。"
+      ],
+      "alternatives": [
+        "索引迟到或资料刚被禁用、删除时，当前验证排除失效命中。",
+        "没有可靠坐标时展示实际选段和原件入口。",
+        "解析未完成的资料可直接读取授权原件，检索入口说明其状态。"
+      ],
+      "post": "检索返回的内容处于当前允许使用状态，引用可以追溯到实际证据。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "检索并验证当前片段"
+        },
+        {
+          "kind": "extend",
+          "label": "打开引用证据",
+          "when": "用户需要核实来源"
+        }
+      ],
+      "data": [
+        [
+          "knowledges / chunks",
+          "验证启用、完成、删除与 content_revision 状态，返回引用。"
+        ],
+        [
+          "resources / resource_bindings",
+          "提供实际原件的授权读取。"
+        ],
+        [
+          "Elasticsearch（外部索引）",
+          "提供关键词与向量命中，最终有效性以数据库验证为准。"
+        ]
+      ],
+      "refs": [
+        "总设计 §4、§5.5",
+        "总设计 §6"
+      ],
+      "checks": [
+        2,
+        5,
+        11,
+        12
+      ],
+      "policies": [],
+      "accept": "旧索引晚到时仍能检索新版本，旧版本命中被过滤；证据跳转保持原文件坐标语义。"
+    },
+    {
+      "id": "UC11",
+      "group": "research",
+      "title": "基于资料开展研究问答",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "在项目对话中结合空间资料得到带依据的解释、比较和研究建议。",
+      "pre": "项目、会话和所选资料属于当前授权空间与运行范围。",
+      "steps": [
+        "在项目对话提出问题，可明确所选资料或素材。",
+        "Agent 读取已授权资料说明与证据，组织回答并保留所采用的来源。",
+        "回答需要实际计算时，进入原件分析能力；需要核实时打开证据。",
+        "用户可以继续追问，或明确要求把有价值的内容保存成素材或 Wiki。"
+      ],
+      "alternatives": [
+        "资料不足、互相矛盾或计算失败时，回答标明具体缺口和已知依据。",
+        "普通对话继续保存在会话；保存素材与写入共享 Wiki 使用各自明确入口。"
+      ],
+      "post": "研究回答及其对话位置可查；需要长期复用的内容按用户选择保存。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "读取授权资料与证据"
+        },
+        {
+          "kind": "extend",
+          "label": "执行原文件分析",
+          "when": "问题需要真实计算"
+        },
+        {
+          "kind": "extend",
+          "label": "保存本轮研究认识",
+          "when": "用户明确委托保存"
+        }
+      ],
+      "data": [
+        [
+          "knowledges / chunks",
+          "提供说明和检索证据。"
+        ],
+        [
+          "agent_sessions_thread / agent_sessions_public_turn / agent_sessions_public_cell",
+          "记录项目对话、可见回答与工具结果，均为既有表。"
+        ],
+        [
+          "wiki_pages / knowledges",
+          "仅在相应保存用例中写入 Wiki 或独立素材。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.2—§5.4",
+        "总设计 §7.3—§7.4"
+      ],
+      "checks": [
+        2,
+        10
+      ],
+      "policies": [
+        "P4"
+      ],
+      "accept": "回答中的文件与对话依据可回查；用户选择保存时能取得已持久化的真实内容。"
+    },
+    {
+      "id": "UC12",
+      "group": "research",
+      "title": "分析单文件或多文件数据",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "从真实数据完成清洗、统计、关联、绘图或建模，并保留所需计算依据。",
+      "pre": "输入文件可读、来源已保存；Sandbox 具备实际格式的读取依赖和资源条件。 本用例以需要持久引用的研究计算为主路径；临时探索沿用普通 Bash。",
+      "steps": [
+        "用户在项目研究任务中明确分析问题和所需数据。",
+        "Agent 调用 prepare_knowledge_files，取得原件与代码本的只读路径；整批准备完成后发布挂载。",
+        "按实际文件选择工作表、表头、范围、单位与关联键，编写 Python 或 R 分析脚本，必要时使用 DuckDB。",
+        "需要持久引用的执行通过 bash.analysis 固定原件、代码本、工作区输入与脚本，以 cell_id/run_id 组合隔离输出。",
+        "运行成功且所声明结果全部存在后，封存结果和 execution，展示计算范围与结论。"
+      ],
+      "alternatives": [
+        "部分文件下载失败时保留原有挂载，不发布缺失的成功路径；运行占用时可稍后重试。",
+        "编码、缺少依赖或计算失败时记录本次错误，修正后启动新 run。",
+        "资源撤权后拒绝新的文件读取；已运行任务持有原输入直到结束。",
+        "同一 run 多个 cell 的同名结果分别隔离；输出缺失会报告错误。"
+      ],
+      "post": "得到真实分析结果与实际输入、代码、读取范围、输出的记录；原件保持只读。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "准备授权原件与说明"
+        },
+        {
+          "kind": "include",
+          "label": "执行分析并保存依据"
+        },
+        {
+          "kind": "extend",
+          "label": "收藏分析成果",
+          "when": "用户选择长期复用"
+        }
+      ],
+      "data": [
+        [
+          "knowledges / resources / resource_bindings",
+          "解析输入，固定原件、说明、脚本及结果资源，维护 Sandbox/cell 绑定。"
+        ],
+        [
+          "agent_sessions_public_cell",
+          "持久化具体 cell/run 的 execution。"
+        ],
+        [
+          "artifact",
+          "承接选择发布的成果；使用既有展示能力。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.2—§5.3",
+        "总设计 §7.4"
+      ],
+      "checks": [
+        4,
+        10,
+        13,
+        14,
+        16
+      ],
+      "policies": [],
+      "accept": "多工作表和多文件均按脚本实际读取；第二次执行没有生成的同名文件不会复用前次结果。"
+    },
+    {
+      "id": "UC13",
+      "group": "research",
+      "title": "在另一项目复用空间知识",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "在同一研究方向的新项目中继续使用已有资料、方法或阶段成果。",
+      "pre": "两个项目属于同一空间；用户和当前 Agent 运行对所选内容具有访问权限。",
+      "steps": [
+        "在目标项目查找空间资料或知识素材，按来源项目辨别出处。",
+        "选择既有 Knowledge 作为研究输入，继续使用同一内容身份和来源。",
+        "Agent 按目标项目的实际运行权限读取说明、原件或证据。",
+        "新任务的分析和结论保存其实际输入引用，需要时形成新的素材或 Wiki 内容。"
+      ],
+      "alternatives": [
+        "普通 Sandbox 文件仍按原项目归属访问；进入空间素材的内容按收藏政策复用。",
+        "跨空间或超出目标运行范围的引用被拒绝；访问权限变化后新的读取重新验证。"
+      ],
+      "post": "新项目获得有出处的研究输入，无需为使用行为另造一份资料副本。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "选用已有空间资料"
+        },
+        {
+          "kind": "include",
+          "label": "核对目标任务访问范围"
+        }
+      ],
+      "data": [
+        [
+          "research_project / research_domain",
+          "核对目标项目与空间关系。"
+        ],
+        [
+          "knowledges",
+          "沿用资料身份和 origin_project_id。"
+        ],
+        [
+          "resource_bindings / agent_sessions_public_cell",
+          "为目标运行使用的资源建立必要绑定并记录实际输入。"
+        ]
+      ],
+      "refs": [
+        "总设计 §1、§3",
+        "总设计 §5.3"
+      ],
+      "checks": [
+        2,
+        14
+      ],
+      "policies": [
+        "P2"
+      ],
+      "accept": "同空间项目能在其权限内使用保存的素材；项目变化不改变来源项目和原件身份。"
+    },
+    {
+      "id": "UC14",
+      "group": "research",
+      "title": "追溯成果与计算依据",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "弄清一项素材或 Wiki 结论来自哪份资料、哪段对话和哪次分析。",
+      "pre": "用户可读取目标内容及所引用的具体证据；历史绑定不自动扩大权限。",
+      "steps": [
+        "打开素材或 Wiki 的来源面板，查看采用时的标题、摘录和原文件定位。",
+        "沿资料、会话、turn、cell 导航，并展示保存时的证据快照。",
+        "计算成果同时展示实际 run、命令/脚本、输入资源、代码本、已获得的读取报告和输出。",
+        "通过有效历史绑定读取当时的原件与结果，并提示源条目当前状态。"
+      ],
+      "alternatives": [
+        "当前对话、脚本或 chunk 已变化时，依据已保存快照展示采用时内容。",
+        "没有实际执行快照或读取报告时，明确可提供的文件出处与空缺字段。",
+        "源条目已常规删除时提示状态，授权历史证据继续可读。"
+      ],
+      "post": "读者能区分保存时证据与当前导航位置，理解计算出处的实际完整程度。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "读取来源和内容快照"
+        },
+        {
+          "kind": "extend",
+          "label": "查看计算输入与代码",
+          "when": "存在真实执行记录"
+        }
+      ],
+      "data": [
+        [
+          "knowledges.origin_context / wiki_pages.source_refs",
+          "读取目标内容的来源及执行记录。"
+        ],
+        [
+          "wiki_page_revisions / chunks",
+          "读取历史选段与定位快照，旧 chunk 缺失时使用已保存引用。"
+        ],
+        [
+          "resources / resource_bindings",
+          "提供当时的输入、说明、脚本与结果。"
+        ],
+        [
+          "agent_sessions_public_cell",
+          "提供当前会话导航，历史依据由保存时快照承担。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.2、§5.4",
+        "总设计 §6"
+      ],
+      "checks": [
+        6,
+        10,
+        15
+      ],
+      "policies": [],
+      "accept": "修改会话或脚本后，来源仍能展示保存时实际采用的内容；缺少记录的字段保持未知。"
+    },
+    {
+      "id": "UC15",
+      "group": "wiki",
+      "title": "委托 Agent 维护 Wiki",
+      "basis": "confirmed",
+      "actor": "researcher",
+      "goal": "把研究对话中的认识整理为可持续维护、带证据的空间 Wiki。",
+      "pre": "用户明确委托或研究任务已包含保存目标；Agent 具有页面及来源的读写权限。",
+      "steps": [
+        "用户要求 Agent 新建或更新页面，Agent 读取现有正文、版本和所需证据。",
+        "Agent 组织正文、资料引用、对话摘录及实际计算出处。",
+        "服务端核对来源已持久化且可访问，按 expected_version 保存页面、来源、修订和链接。",
+        "保存记录 last_edit_source=agent，界面展示作者、依据及新版本，知识网络随链接更新。"
+      ],
+      "alternatives": [
+        "当前工具结果尚未形成持久 cell 时，等待其保存后再引用。",
+        "页面版本冲突时重新读取；来源已变化时重新组织依据。",
+        "后续自动资料更新保持此页面内容，并登记待维护问题。"
+      ],
+      "post": "Wiki 获得明确归属及来源的新版本；对话内容是否另存素材由 UC03 决定。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "读取并核对持久证据"
+        },
+        {
+          "kind": "include",
+          "label": "按版本保存页面与来源"
+        }
+      ],
+      "data": [
+        [
+          "wiki_pages / wiki_page_revisions",
+          "保存正文、version、来源和修订，标记 agent 编辑入口。"
+        ],
+        [
+          "resources / resource_bindings",
+          "保护页面及历史采用的原件、脚本和结果。"
+        ],
+        [
+          "agent_sessions_public_cell",
+          "核对已保存对话及具体执行。"
+        ],
+        [
+          "audit_logs / wiki_page_issues",
+          "记录受托维护；后续过期问题按规则保留。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.4—§5.5",
+        "总设计 §7.3"
+      ],
+      "checks": [
+        6,
+        9,
+        10,
+        11
+      ],
+      "policies": [
+        "P4"
+      ],
+      "accept": "保存后的页面可读且来源完整；用户与 Agent 并发修改时出现明确版本冲突。"
+    },
+    {
+      "id": "UC16",
+      "group": "wiki",
+      "title": "人工创建和编辑 Wiki",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "直接整理概念、方法或结论，并控制正文与引用。",
+      "pre": "当前空间可写；更新已有页时已取得其当前 version。",
+      "steps": [
+        "打开 Wiki 编辑器，新建页面或读取现有正文、来源和版本。",
+        "编辑标题、正文和链接，选择实际采用的资料或对话证据。",
+        "服务端验证同库链接、来源权限和 expected_version，在同一操作中保存正文、来源和修订。",
+        "标记人工编辑，更新网络链接，保留原页面稳定 slug。"
+      ],
+      "alternatives": [
+        "无外部依据的人工页面保留作者信息，按实际编写来源展示。",
+        "版本已被其他用户或 Agent 改动时返回冲突，让编辑者基于最新内容处理。",
+        "自动解析后处理继续保留人工正文，并通过 issue 提醒需要维护的部分。"
+      ],
+      "post": "页面形成可追溯的人工修订，正文及其依据保持一致。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "核对版本、来源与链接"
+        },
+        {
+          "kind": "include",
+          "label": "保存人工修订"
+        }
+      ],
+      "data": [
+        [
+          "wiki_pages / wiki_page_revisions",
+          "保存人工正文、version、source_refs、chunk_refs 和 page_metadata。"
+        ],
+        [
+          "resource_bindings",
+          "为当前页和修订保存证据资源的使用关系。"
+        ],
+        [
+          "audit_logs",
+          "记录编辑者与结果。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.4—§5.5"
+      ],
+      "checks": [
+        6,
+        9
+      ],
+      "policies": [],
+      "accept": "人工修改后再次解析来源，正文保持编辑结果，来源变动通过待维护问题提示。"
+    },
+    {
+      "id": "UC17",
+      "group": "wiki",
+      "title": "浏览 Wiki 与知识网络",
+      "basis": "confirmed",
+      "actor": "researcher",
+      "goal": "从概念、方法和结论之间的链接理解空间知识，并阅读页面及来源。",
+      "pre": "用户具有当前空间读取权限。",
+      "steps": [
+        "打开知识网络或 Wiki 目录，读取当前可访问、未删除页面。",
+        "网络以 Wiki 页面为节点，以同库正文链接为边。",
+        "选择节点或链接打开页面，查看正文、关联页面和待维护提示。",
+        "需要核实结论时进入来源与证据查看。"
+      ],
+      "alternatives": [
+        "目录父子关系单独展示；知识网络边按页面正文链接解释。",
+        "已删除或无权访问的节点不进入当前网络。",
+        "支持/反驳/使用方法等带类型关系尚未定义，当前界面按普通页面链接展示。"
+      ],
+      "post": "读者可以沿页面关联阅读知识并核实其出处。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "读取页面与同库链接"
+        },
+        {
+          "kind": "extend",
+          "label": "查阅页面来源",
+          "when": "需要核实依据"
+        }
+      ],
+      "data": [
+        [
+          "wiki_pages",
+          "提供标题、摘要、正文、in_links 和 out_links。"
+        ],
+        [
+          "wiki_folders",
+          "提供独立目录导航。"
+        ],
+        [
+          "wiki_page_issues",
+          "展示待维护问题。"
+        ],
+        [
+          "resources / resource_bindings",
+          "在来源查看时提供实际证据。"
+        ]
+      ],
+      "refs": [
+        "总设计 §1、§4",
+        "总设计 §5.4"
+      ],
+      "checks": [
+        2,
+        6
+      ],
+      "policies": [],
+      "accept": "网络中点击节点能进入对应页面，边可回到实际正文链接；授权变化后节点和读取一并受限。"
+    },
+    {
+      "id": "UC18",
+      "group": "wiki",
+      "title": "整理 Wiki 目录与页面链接",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "组织阅读路径，维护页面之间的联系。",
+      "pre": "用户具备对应页面和目录写权限，目标均属于同一知识库。",
+      "steps": [
+        "新建、改名或移动 Wiki 目录，指定页面当前目录归属。",
+        "通过编辑页面正文维护同库链接，保存时校验当前页面版本。",
+        "系统维护出链和受影响页面的入链，使目录导航与网络同时反映各自变化。"
+      ],
+      "alternatives": [
+        "根目录同名冲突、跨库归属或循环目录移动被拒绝。",
+        "改标题继续使用原 slug；恢复页面历史保留当前目录归属。",
+        "页面并发修改时按版本冲突处理。"
+      ],
+      "post": "目录树与页面关联各自一致，原页面身份与现有证据保持稳定。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "校验同库目录与链接"
+        },
+        {
+          "kind": "include",
+          "label": "保存目录或链接变化"
+        }
+      ],
+      "data": [
+        [
+          "wiki_folders",
+          "保存目录父子关系，并约束同名与循环。"
+        ],
+        [
+          "wiki_pages / wiki_page_revisions",
+          "保存目录归属；正文链接修改按版本形成修订。"
+        ],
+        [
+          "audit_logs",
+          "记录组织与编辑操作。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.4—§5.5"
+      ],
+      "checks": [
+        2,
+        6
+      ],
+      "policies": [],
+      "accept": "禁止循环目录和同级重名；页面链接更新后，反向关联能指向实际来源页面。"
+    },
+    {
+      "id": "UC19",
+      "group": "wiki",
+      "title": "查看并恢复 Wiki 历史",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "了解页面如何变化，必要时恢复此前的正文及其证据。",
+      "pre": "用户可读取页面；恢复操作另须页面写权限和最新 version。",
+      "steps": [
+        "打开页面历史，选择修订查看标题、正文及采用的来源。",
+        "比较选定版本与当前内容，核实引用和计算依据。",
+        "需要恢复时明确选择目标版本，服务端按当前 expected_version 执行恢复。",
+        "保存当前版本后恢复目标正文、来源和元数据，形成新的 revert 版本，并重算页面链接。"
+      ],
+      "alternatives": [
+        "并发编辑导致当前版本变化时拒绝过期恢复请求。",
+        "旧 chunk 已被重新解析移除时，仍用历史选段、定位和资源绑定解释证据。",
+        "恢复保留当前目录归属；原条目删除状态继续如实展示。"
+      ],
+      "post": "历史持续可查；恢复成为新的修订，正文与证据同步恢复。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "读取历史正文与证据"
+        },
+        {
+          "kind": "extend",
+          "label": "恢复选定版本",
+          "when": "有写权限且确认恢复"
+        }
+      ],
+      "data": [
+        [
+          "wiki_page_revisions",
+          "读取旧正文、来源、片段引用和 page_metadata，并保存恢复前当前版本。"
+        ],
+        [
+          "wiki_pages",
+          "按版本保存恢复结果和 last_edit_source=revert，重算链接。"
+        ],
+        [
+          "resources / resource_bindings",
+          "确保恢复后所采用证据仍有有效使用关系。"
+        ],
+        [
+          "audit_logs",
+          "记录目标版本与恢复操作者。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.4—§5.5",
+        "总设计 §7.5"
+      ],
+      "checks": [
+        6,
+        10
+      ],
+      "policies": [],
+      "accept": "恢复后的正文、来源和计算输入属于同一目标版本；目录保留当前管理状态。"
+    },
+    {
+      "id": "UC20",
+      "group": "wiki",
+      "title": "反馈 Wiki 问题",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "指出错误、缺少来源或需要复核的内容，留下可处理的问题记录。",
+      "pre": "用户可读取相关页面并具有该反馈入口的操作权限。",
+      "steps": [
+        "从 Wiki 页面标记问题，描述错误位置、缺失证据或冲突。",
+        "服务端验证页面、空间和反馈权限，保存待处理 issue。",
+        "页面或维护入口展示问题状态，供后续用户或受托 Agent 处理。"
+      ],
+      "alternatives": [
+        "后台发现来源过期时也会登记问题；同页同类型 pending 问题按设计合并。",
+        "反馈不会直接改写正文，读者可继续查看原页面和问题提示。"
+      ],
+      "post": "问题被持久记录，页面内容及现有来源保持原状态。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "登记待处理页面问题"
+        }
+      ],
+      "data": [
+        [
+          "wiki_page_issues",
+          "保存页面 slug、类型、描述及处理状态。"
+        ],
+        [
+          "wiki_pages",
+          "提供页面与空间归属。"
+        ],
+        [
+          "audit_logs",
+          "记录反馈入口和操作者。"
+        ]
+      ],
+      "refs": [
+        "总设计 §3、§5.4",
+        "总设计 §7.3"
+      ],
+      "checks": [
+        2,
+        9
+      ],
+      "policies": [],
+      "accept": "提交后能查到待处理问题；重复的后台过期提示不会无限新增同类 pending 记录。"
+    },
+    {
+      "id": "UC21",
+      "group": "wiki",
+      "title": "修复待维护的 Wiki",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "处理来源变化或用户反馈，使页面正文、引用和问题状态恢复一致。",
+      "pre": "用户或受托 Agent 可编辑页面；可读取当前问题及所需证据。",
+      "steps": [
+        "打开待维护问题，读取页面当前内容、版本和仍有效的来源。",
+        "核对变更或删除的资料，明确需要保留、修正或补充的内容。",
+        "通过人工或受托 Agent 编辑保存新正文与来源版本，再更新问题处理状态。",
+        "页面继续保持实际人工或 Agent 编辑来源，后续自动处理按保护规则执行。"
+      ],
+      "alternatives": [
+        "版本或证据再次变化时重新核对，不提交旧依据。",
+        "暂时缺少证据时保留待处理问题，并给出具体缺口。",
+        "关闭 issue 后页面仍保留人工/Agent 保护属性；pipeline 按该属性处理。"
+      ],
+      "post": "问题有明确处理结果；已修复页面的内容、来源和历史可解释。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "核对问题与当前证据"
+        },
+        {
+          "kind": "include",
+          "label": "保存修订并更新问题"
+        }
+      ],
+      "data": [
+        [
+          "wiki_page_issues",
+          "读取原因，更新处理状态。"
+        ],
+        [
+          "wiki_pages / wiki_page_revisions",
+          "保存正文、来源、作者入口和历史。"
+        ],
+        [
+          "knowledges / resources / resource_bindings",
+          "核对来源有效性，绑定本次实际采用的证据。"
+        ],
+        [
+          "audit_logs",
+          "记录处理与修订。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.4—§5.5"
+      ],
+      "checks": [
+        6,
+        9,
+        11
+      ],
+      "policies": [],
+      "accept": "受保护页面的旧内容由明确维护操作修正；新修订和已处理问题可以互相解释。"
+    },
+    {
+      "id": "UC22",
+      "group": "wiki",
+      "title": "删除 Wiki 页面",
+      "basis": "gap",
+      "actor": "researcher",
+      "goal": "将不再适用的页面移出当前阅读和知识网络，并明确处理其历史与后续生成。",
+      "pre": "建议要求页面写权限和当前 expected_version；下列流程用于补齐设计，尚未作为已定产品契约。",
+      "steps": [
+        "用户选择页面并查看删除影响，包括入链、已有修订和证据。",
+        "建议按当前版本保存删除前正文与来源，再将页面软删除并归档。",
+        "当前网络和普通阅读入口排除该页，更新相关入链视图。",
+        "补齐已删页历史访问、恢复和自动生成重建规则后，才能形成完整验收合同。"
+      ],
+      "alternatives": [
+        "页面已被修改时，建议按既有版本冲突规则处理。",
+        "其他页面可能仍含指向此 slug 的正文链接，界面须有明确的不可用目标处理。",
+        "彻底清除敏感正文与历史涉及另一套删除范围和权限约定。"
+      ],
+      "post": "建议达到当前页下线、证据可解释；P6 未决项明确保留，实施前需补齐。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "保存删除前修订"
+        },
+        {
+          "kind": "include",
+          "label": "下线页面及网络节点"
+        }
+      ],
+      "data": [
+        [
+          "wiki_pages / wiki_page_revisions",
+          "源仓库已有按版本保存修订、软删除并归档的操作。"
+        ],
+        [
+          "wiki_pages.in_links / out_links",
+          "删除后更新当前图视图；正文悬空链接处理需明确。"
+        ],
+        [
+          "resources / resource_bindings",
+          "AI4SS 历史来源与绑定的保留、恢复规则需共同确定。"
+        ],
+        [
+          "audit_logs",
+          "记录页面删除及操作者。"
+        ]
+      ],
+      "refs": [
+        "DARPA 字段手册 §13—§14",
+        "总设计 §5.4（现有网络及历史约束）"
+      ],
+      "checks": [
+        2,
+        6
+      ],
+      "policies": [
+        "P6"
+      ],
+      "accept": "本项先验收补齐后的行为定义，再验证删除、悬空链接、历史读取/恢复和后续生成的一致性。"
+    },
+    {
+      "id": "UC23",
+      "group": "lifecycle",
+      "title": "启用或停用检索分块",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "控制某个片段是否参与检索，保留原文与启停记录。",
+      "pre": "用户可维护该资料；分块仍属于当前有效资料与版本。",
+      "steps": [
+        "查看资料的分块与当前启用状态。",
+        "切换 is_enabled，服务端在状态实际变化时保存前一修订并更新 content_revision。",
+        "登记对应版本的索引同步操作，检索按数据库当前状态验证命中。"
+      ],
+      "alternatives": [
+        "重复设置同一状态保持当前结果；并发或旧版本请求按实际合同返回冲突或最新状态。",
+        "普通文档分块正文保持只读；内容更正通过新资料进行。",
+        "整份重解析可能替换旧 chunks；历史 Wiki 证据依靠已保存快照保持可读。"
+      ],
+      "post": "所选分块按当前状态参与或退出检索，启停变化可追查。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "保存启停修订"
+        },
+        {
+          "kind": "include",
+          "label": "同步当前版本索引"
+        }
+      ],
+      "data": [
+        [
+          "chunks / chunk_revisions",
+          "保存 is_enabled、content_revision 及变更前状态。"
+        ],
+        [
+          "task_pending_ops / audit_logs",
+          "登记索引操作与启停审计。"
+        ],
+        [
+          "Elasticsearch（外部索引）",
+          "写入或清理明确的片段修订，避免影响较新结果。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.5、§7.5",
+        "DARPA 字段手册 §4—§5"
+      ],
+      "checks": [
+        5,
+        12
+      ],
+      "policies": [],
+      "accept": "停用后新的检索排除该分块；迟到索引写入不能使它重新进入有效结果。"
+    },
+    {
+      "id": "UC24",
+      "group": "lifecycle",
+      "title": "删除资料或取消收藏",
+      "basis": "design",
+      "actor": "researcher",
+      "goal": "停止后续使用某条资料或素材，并让已有研究证据按规则保留。",
+      "pre": "用户具有目标条目的删除权限；取消收藏按 P5 的推荐含义解释。",
+      "steps": [
+        "选择资料或素材，查看相关引用与删除影响。",
+        "标记条目删除，停止后续处理、检索和新的原件准备。",
+        "解除条目自己的资源绑定；已有 Wiki、历史修订、计算和运行中任务的绑定继续保护资源。",
+        "所有受影响的当前 Wiki 页面，包括 pipeline 页面，保留正文、来源和历史证据，建立或合并 out_of_date 问题；后续生成输入排除已删除资料。",
+        "无剩余引用的资源进入可重试回收流程；原 Sandbox 文件仍归原项目。"
+      ],
+      "alternatives": [
+        "旧文件路径仍存在时，新的 Bash、read、glob、grep 和宿主文本读取仍按撤销状态拒绝访问。",
+        "已经运行的任务保留开始时输入直至结束，之后更新挂载并解除不再使用的绑定。",
+        "物理存储删除失败时保留 deleting 状态供后台恢复。",
+        "敏感内容彻底清除需单独定义页面和历史清除范围，普通删除不能承担该语义。"
+      ],
+      "post": "当前列表和新研究不再采用该条目；授权历史引用展示采用时证据和来源已删除状态。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "停止新使用并解除本项绑定"
+        },
+        {
+          "kind": "include",
+          "label": "维护已有引用及证据"
+        }
+      ],
+      "data": [
+        [
+          "knowledges / task_pending_ops",
+          "保存删除状态，停止或使旧处理失效。"
+        ],
+        [
+          "resources / resource_bindings",
+          "释放本项持有关系，保留其他有效引用。"
+        ],
+        [
+          "wiki_pages / wiki_page_issues / wiki_page_revisions",
+          "维护受影响页面及历史证据。"
+        ],
+        [
+          "audit_logs",
+          "记录删除范围和操作者。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.4—§5.5",
+        "总设计 §7.2、§7.5"
+      ],
+      "checks": [
+        3,
+        6,
+        9,
+        12,
+        14
+      ],
+      "policies": [
+        "P5"
+      ],
+      "accept": "删除后各类旧路径新读取被拒绝；已保存的授权历史证据保持可读，Sandbox 原文件仍保留。删除自动生成页的唯一来源后，当前页仍保留，并显示来源已删除和待维护提示。"
+    },
+    {
+      "id": "UC25",
+      "group": "operations",
+      "title": "配置空间知识库处理能力",
+      "basis": "ops",
+      "actor": "operator",
+      "goal": "让空间库使用有效的解析、检索和 Wiki 模型配置。",
+      "pre": "使用既有授权管理入口；空间已存在，所用模型配置在 DATGS 中有效。",
+      "steps": [
+        "定位空间库；首次需要时按一空间一个活跃库的约束创建或取得同一记录。",
+        "配置必要的解析、检索和 Wiki 模型标识，映射 DATGS 当前实际模型配置。",
+        "验证 document 库类型和上传必经 Wiki 的约束，再保存配置。",
+        "模型配置变化后按明确处理策略安排需要的重新处理或索引工作。"
+      ],
+      "alternatives": [
+        "并发初始化由活跃空间唯一约束收敛。",
+        "缺少有效 Wiki 模型时返回配置错误，避免把已定上传行为静默关闭。",
+        "配置变更的存量影响需在实际实施中明确；本用例不默认重建全部资料。"
+      ],
+      "post": "空间库配置有效，改变配置产生的存量影响可解释。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "定位唯一空间库"
+        },
+        {
+          "kind": "include",
+          "label": "验证并保存处理配置"
+        }
+      ],
+      "data": [
+        [
+          "knowledge_bases",
+          "保存 domain_id、document 类型和解析/检索/Wiki 配置。"
+        ],
+        [
+          "DATGS 既有模型配置",
+          "解析可用模型标识，替换源仓库默认值。"
+        ],
+        [
+          "task_pending_ops / audit_logs",
+          "按实际影响登记必要操作和配置变更。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.1",
+        "总设计 §9"
+      ],
+      "checks": [
+        2,
+        8
+      ],
+      "policies": [],
+      "accept": "并发首次访问形成一个活跃库；无效模型配置明确失败，上传 Wiki 行为保持已定约束。"
+    },
+    {
+      "id": "UC26",
+      "group": "operations",
+      "title": "诊断并恢复后台任务",
+      "basis": "ops",
+      "actor": "operator",
+      "goal": "让通知丢失、进程退出或重试耗尽的资料任务恢复处理。",
+      "pre": "操作人员具有任务诊断和目标空间所需权限；从持久记录核对真实状态。",
+      "steps": [
+        "检查 pending、处理 span 和 dead letter，确定失败阶段及当前领取权。",
+        "对通知丢失和租约过期任务进行恢复调度，Celery 执行前重新核对对象。",
+        "对重试耗尽任务修复原因后重新提交，复用原业务身份。",
+        "跟进新尝试的结果，并记录处理动作。"
+      ],
+      "alternatives": [
+        "对象已删除、来源已变化或权限不再允许时，旧操作停止提交。",
+        "旧 worker 迟到回写时拒绝其数据库发布，索引写入按版本隔离。",
+        "错误仍存在时保留失败记录，不把登记重试视为处理完成。"
+      ],
+      "post": "任务可继续或具有明确无法继续的原因，资料不会被重复创建。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "核对任务与领取权"
+        },
+        {
+          "kind": "include",
+          "label": "恢复调度或重提失败任务"
+        }
+      ],
+      "data": [
+        [
+          "task_pending_ops / task_dead_letters",
+          "保存持久操作、领取权、失败及重新提交。"
+        ],
+        [
+          "knowledge_processing_spans / knowledges",
+          "解释实际处理阶段和当前有效状态。"
+        ],
+        [
+          "audit_logs",
+          "记录恢复与操作者。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.5",
+        "总设计 §7.5"
+      ],
+      "checks": [
+        5,
+        7,
+        12
+      ],
+      "policies": [],
+      "accept": "数据库已提交但 Celery 通知丢失的任务可恢复；失去领取权的旧 worker 无法覆盖新结果。"
+    },
+    {
+      "id": "UC27",
+      "group": "operations",
+      "title": "查阅操作审计与处理记录",
+      "basis": "ops",
+      "actor": "operator",
+      "goal": "解释谁在何时对资料、页面或任务进行了什么操作。",
+      "pre": "操作人员有相应审计范围；审计读取沿目标知识库验证空间权限。",
+      "steps": [
+        "按知识库、目标对象、请求或操作时间定位审计。",
+        "核对 actor、目标、操作结果与处理 span，查看相关变更的实际来源。",
+        "需要进一步诊断时进入任务、资料详情或 Wiki 历史。"
+      ],
+      "alternatives": [
+        "审计记录引用的业务对象已删除时，保留可解释的身份和操作记录。",
+        "未获授权的空间审计不返回；诊断访问不自动获得原件读取权限。"
+      ],
+      "post": "操作责任与处理经过有据可查，当前权限边界继续有效。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "查询授权范围内审计"
+        },
+        {
+          "kind": "extend",
+          "label": "联查任务或内容历史",
+          "when": "需要定位具体原因"
+        }
+      ],
+      "data": [
+        [
+          "audit_logs",
+          "提供 scope、actor、request_id、operation、details 与结果。"
+        ],
+        [
+          "knowledge_processing_spans",
+          "提供实际阶段与失败信息。"
+        ],
+        [
+          "wiki_page_revisions / task_pending_ops / task_dead_letters",
+          "按需要解释具体内容或任务变化。"
+        ]
+      ],
+      "refs": [
+        "总设计 §3、§5.1",
+        "DARPA 字段手册 §6、§9"
+      ],
+      "checks": [
+        2
+      ],
+      "policies": [],
+      "accept": "可以按请求和对象解释保存、编辑、删除或恢复的操作者及结果，越权审计读取被拒绝。"
+    },
+    {
+      "id": "UC28",
+      "group": "operations",
+      "title": "检查并修复资源回收失败",
+      "basis": "ops",
+      "actor": "operator",
+      "goal": "处理长期临时资源或失败删除，回收无引用文件并保护仍在使用的证据。",
+      "pre": "使用授权维护入口；物理删除前核对具体资源、生命周期及全部有效绑定。",
+      "steps": [
+        "检查过期临时资源和 deleting 状态，确定需要恢复的对象。",
+        "按统一锁顺序核对资源及绑定，仍有引用或已转为 persistent 的资源继续保留。",
+        "无剩余引用时执行删除；存储确认成功或对象已不存在后标记 deleted。",
+        "复用 Celery 执行机制，按总设计补充过期资源扫描与 deleting 资源的幂等删除重试，记录尚未完成的原因。"
+      ],
+      "alternatives": [
+        "新绑定建立与回收竞争时，在同一资源行锁下判定；新绑定只允许 active 资源。",
+        "历史修订或运行中分析仍持有资源时保持可用。",
+        "存储错误时保持 deleting，后续重试继续处理。"
+      ],
+      "post": "无引用资源最终回收；有效历史证据和运行输入继续受到绑定保护。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "核对生命周期及剩余引用"
+        },
+        {
+          "kind": "include",
+          "label": "重试物理删除并记录状态"
+        }
+      ],
+      "data": [
+        [
+          "resources / resource_bindings",
+          "保存 active/deleting/deleted 及引用关系，在资源锁下判定。"
+        ],
+        [
+          "Celery（既有执行机制）",
+          "按总设计补充过期资源扫描与 deleting 资源幂等重试，不新增回收队列表。"
+        ],
+        [
+          "audit_logs",
+          "在显式维护操作中保留必要审计。"
+        ]
+      ],
+      "refs": [
+        "总设计 §5.5",
+        "总设计 §7.5"
+      ],
+      "checks": [
+        12,
+        14
+      ],
+      "policies": [],
+      "accept": "删除失败后状态可恢复；新引用与回收并发时，不会删除仍被有效绑定持有的资源。"
+    },
+    {
+      "id": "UC29",
+      "group": "operations",
+      "title": "迁移并核对历史知识数据",
+      "basis": "ops",
+      "actor": "operator",
+      "goal": "把 ALGORAG 和 QT 旧资料迁到空间知识库，并保留真实身份映射与数据解释。",
+      "pre": "已准备映射、迁移工具、演练环境及回滚方案；真实业务数据执行另外取得授权。",
+      "steps": [
+        "盘点旧知识库、项目/空间关系、权限和文件，建立稳定 ID 映射。",
+        "导入 ALGORAG 文档原件与有效资料内容，区分旧项目 KB 标识和实际 Wiki 页面。",
+        "导入 QT 原件；保留已有 Parquet 的 legacy_data 绑定，把字段含义、单位与转换说明保存为数据说明资源。",
+        "演练新库创建、旧 head 升级及目标结构一致性，核对访问、来源、解析与文件分析链路。",
+        "输出成功、缺失、失败和待处理清单，按核对结果安排业务切换。"
+      ],
+      "alternatives": [
+        "只剩 Parquet 时标为历史派生文件且原件缺失；两者均缺失时记录不完整。",
+        "其他模块仍使用旧能力时，先核对消费者和切换范围。",
+        "真实迁移前出现新数据或权限变化时，更新盘点与映射，保留可恢复路径。"
+      ],
+      "post": "迁入资料及其来源真实可解释；不完整条目明确报告，业务执行状态单独记录。",
+      "nodes": [
+        {
+          "kind": "include",
+          "label": "映射旧身份、文件与权限"
+        },
+        {
+          "kind": "include",
+          "label": "迁移演练并核对结果"
+        }
+      ],
+      "data": [
+        [
+          "research_domain / research_project",
+          "确定空间、项目和旧资源映射。"
+        ],
+        [
+          "knowledge_bases / knowledges / chunks",
+          "承接迁入库、资料及重建后的检索内容。"
+        ],
+        [
+          "resources / resource_bindings",
+          "保留原件、legacy_data 和 data_description。"
+        ],
+        [
+          "旧 ALGORAG / research_project_wiki / qt_file / qt_file_columns",
+          "读取实际历史身份、文件地址和字段说明。"
+        ],
+        [
+          "wiki_pages / task_pending_ops / audit_logs",
+          "按设计重建页面、恢复处理并记录迁移操作。"
+        ]
+      ],
+      "refs": [
+        "总设计 §9",
+        "总设计 §10（8、15）"
+      ],
+      "checks": [
+        8,
+        15
+      ],
+      "policies": [],
+      "accept": "旧 QT 字段说明与原件/派生文件的身份可追溯；缺失材料不被标记为完整迁移成功。"
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const model=JSON.parse(document.getElementById("use-case-data").textContent);
+const header="@startuml PLACEHOLDER\nleft to right direction\nskinparam shadowing false\nskinparam defaultFontName sans-serif\nskinparam backgroundColor white\nskinparam usecaseBackgroundColor #F3F7FA\nskinparam usecaseBorderColor #536A7D\nskinparam actorBorderColor #354A5F\nskinparam ArrowColor #536A7D\nskinparam noteBackgroundColor #FFF7E6\nskinparam noteBorderColor #B88736";
+function pumlCase(c){
+ const a=model.actors.find(a=>a.id===c.actor);
+ const rows=[header.replace("PLACEHOLDER",c.id),`title ${c.id} ${c.title}`,`actor "${a.name}" as A`,`rectangle "AI4SS 知识库 v2" {`,`  usecase "${c.id}\\n${c.title}" as ${c.id}${c.basis==="gap"?" #FFF0D5":""}`];
+ c.nodes.forEach((n,i)=>rows.push(`  usecase "${n.label}" as ${c.id}_S${i+1}`));
+ rows.push("}",`A -- ${c.id}`);
+ c.nodes.forEach((n,i)=>rows.push(n.kind==="include"?`${c.id} ..> ${c.id}_S${i+1} : <<include>>`:`${c.id}_S${i+1} ..> ${c.id} : <<extend>>\\n[${n.when}]`));
+ if(c.policies.length) rows.push(`note bottom of ${c.id}`,`  相关未定政策：${c.policies.join("、")}`,"end note");
+ if(c.basis==="gap") rows.push(`note top of ${c.id}`,`  待补设计：主流程为建议，需补齐 P6`,"end note");
+ rows.push("@enduml");
+ return rows.join("\n");
+}
+function pumlGroup(g){
+ const cs=model.cases.filter(c=>c.group===g.id);
+ const a=model.actors.find(a=>a.id===cs[0].actor);
+ return [header.replace("PLACEHOLDER","GROUP_"+g.id),`title ${g.name}：目标用例视图`,`actor "${a.name}" as A`,`rectangle "AI4SS 知识库 v2 / ${g.name}" {`,...cs.map(c=>`  usecase "${c.id}\\n${c.title}" as ${c.id}${c.basis==="gap"?" #FFF0D5":""}`),"}",...cs.map(c=>`A -- ${c.id}`),"@enduml"].join("\n");
+}
+const basisLabels={confirmed:"本人已明确的目标",design:"设计支撑",ops:"运维支撑",gap:"待补设计"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const list=(items,ordered=false)=>"<"+(ordered?"ol":"ul")+' class="'+(ordered?"flow":"")+'">'+items.map(t=>"<li>"+esc(t)+"</li>").join("")+"</"+(ordered?"ol":"ul")+">";
+const badge=c=>'<span class="badge '+c.basis+'">'+basisLabels[c.basis]+"</span>";
+const actorFor=c=>model.actors.find(a=>a.id===c.actor);
+const groupFor=c=>model.groups.find(g=>g.id===c.group);
+let toastTimer;
+function toast(text){clearTimeout(toastTimer);document.getElementById("toast").textContent=text;toastTimer=setTimeout(()=>{document.getElementById("toast").textContent="";},3500);}
+function wrap(text,max=16){const chars=Array.from(text),out=[];for(let i=0;i<chars.length;i+=max)out.push(chars.slice(i,i+max).join(""));return out;}
+function svgText(lines,x,y,size=16,fill="#203548",weight=400){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" fill="'+fill+'" font-weight="'+weight+'">'+lines.map((line,i)=>'<tspan x="'+x+'" dy="'+(i?24:0)+'">'+esc(line)+"</tspan>").join("")+"</text>";}
+function actorSvg(name,x,y){return '<g fill="none" stroke="#405a6d" stroke-width="2"><circle cx="'+x+'" cy="'+(y-44)+'" r="13"/><path d="M'+x+" "+(y-31)+" V"+(y+12)+" M"+(x-25)+" "+(y-14)+" H"+(x+25)+" M"+x+" "+(y+12)+" L"+(x-21)+" "+(y+43)+" M"+x+" "+(y+12)+" L"+(x+21)+" "+(y+43)+'"/></g>'+svgText(wrap(name,7),x,y+71,15);}
+function caseSvg(c){
+ const a=actorFor(c),ys=c.nodes.length===1?[280]:c.nodes.length===2?[205,355]:[135,280,425];
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="'+c.id+'-svg-title '+c.id+'-svg-desc"><title id="'+c.id+'-svg-title">'+esc(c.id+" "+c.title+"用例图")+'</title><desc id="'+c.id+'-svg-desc">'+esc(a.name+"参与"+c.title+"。"+c.nodes.map(n=>(n.kind==="include"?"必需：":"可选：")+n.label+(n.when?"，条件："+n.when:"")).join("；"))+'</desc><defs><marker id="'+c.id+'-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.4"/></marker></defs><rect x="170" y="28" width="1000" height="500" rx="5" fill="#fbfcfd" stroke="#9aaebc" stroke-width="1.3"/><text x="192" y="58" font-size="14" fill="#536a7d">AI4SS 知识库 v2</text>';
+ out+='<line x1="97" y1="280" x2="235" y2="280" stroke="#536a7d" stroke-width="1.6"/>';
+ c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include",color=isInclude?"#536a7d":"#9c7133";out+='<line x1="'+(isInclude?565:779)+'" y1="'+(isInclude?280:y)+'" x2="'+(isInclude?779:565)+'" y2="'+(isInclude?y:280)+'" stroke="'+color+'" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#'+c.id+'-arrow)"/>';const labelY=(280+y)/2-9;out+='<rect x="615" y="'+(labelY-15)+'" width="118" height="24" rx="5" fill="#fbfcfd"/>'+svgText([isInclude?"«include»":"«extend»"],674,labelY+2,14,color);});
+ out+='<ellipse cx="400" cy="280" rx="165" ry="58" fill="'+(c.basis==="gap"?"#fff1d8":"#e8f0f6")+'" stroke="'+(c.basis==="gap"?"#ab7a2d":"#47708d")+'" stroke-width="1.8"/>'+svgText([c.id],400,263,12,"#536a7d")+svgText(wrap(c.title,17),400,291,18,"#203548",600);
+ c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include";out+='<ellipse cx="955" cy="'+y+'" rx="176" ry="49" fill="'+(isInclude?"#f3f6f8":"#fff7e9")+'" stroke="'+(isInclude?"#879cab":"#b38a48")+'" stroke-width="1.3"'+(isInclude?"":' stroke-dasharray="5 3"')+'/>'+svgText(wrap(n.label,18),955,y+(n.when?-6:6),16);if(n.when)out+=svgText(wrap("["+n.when+"]",22),955,y+19,12,"#8a652d");});
+ out+=actorSvg(a.name,70,280);
+ out+='<text x="192" y="507" font-size="12" fill="#687d8b">关联实线：参与目标。虚线箭头：包含或条件扩展；执行顺序见下方主流程。</text></svg>';return out;
+}
+function groupSvg(g){
+ const cs=model.cases.filter(c=>c.group===g.id),a=actorFor(cs[0]),height=cs.length*92+90,cy=height/2;
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 '+height+'" role="img" aria-labelledby="group-'+g.id+'-title"><title id="group-'+g.id+'-title">'+esc(g.name+"分组用例图")+'</title><rect x="180" y="22" width="690" height="'+(height-44)+'" rx="5" fill="#fbfcfd" stroke="#9aaebc"/><text x="202" y="51" font-size="14" fill="#536a7d">'+esc("AI4SS 知识库 v2 / "+g.name)+'</text>';
+ cs.forEach((c,i)=>{const y=100+i*92;out+='<line x1="104" y1="'+cy+'" x2="300" y2="'+y+'" stroke="#9aadb9" stroke-width="1.2"/>';});
+ out+=actorSvg(a.name,77,cy);
+ cs.forEach((c,i)=>{const y=100+i*92;out+='<a href="#'+c.id+'" aria-label="'+esc(c.id+" "+c.title)+'"><ellipse cx="550" cy="'+y+'" rx="250" ry="35" fill="'+(c.basis==="gap"?"#fff1d8":"#edf3f7")+'" stroke="'+(c.basis==="gap"?"#b58b45":"#8aa2b3")+'"/>'+svgText([c.id],550,y-9,11,"#5e7687")+svgText([c.title+(c.basis==="gap"?" · 待补设计":"")],550,y+15,16)+"</a>";});return out+"</svg>";
+}
+const legend='<div class="legend" aria-label="图例"><span class="legend-item"><i class="sample-line"></i>参与者关联</span><span class="legend-item"><i class="sample-line dashed"></i>«include» 必需行为</span><span class="legend-item"><i class="sample-line dashed optional"></i>«extend» 条件扩展</span></div>';
+function groupFigure(g){return '<figure><div class="diagram-scroll group">'+groupSvg(g)+'</div><div class="scroll-hint">小屏可左右滚动；点击任一椭圆查看该用例。</div><figcaption>分组投影只展示参与者与目标的关联，'+esc(g.name)+'的必要行为与分支见各自独立用例图。</figcaption></figure>';}
+function policiesHtml(ids){if(!ids.length)return "";return '<aside class="policy-note"><strong>相关政策与设计状态</strong>'+ids.map(id=>{const p=model.policies.find(p=>p.id===id);return "<p><b>"+p.id+" · "+esc(p.title)+"</b>："+esc(p.text)+"</p>";}).join("")+"</aside>";}
+function renderOverview(groupId){
+ const g=model.groups.find(g=>g.id===groupId)||model.groups[0],cs=model.cases.filter(c=>c.group===g.id);
+ return '<header><div class="eyebrow">USE CASE ATLAS / '+model.date+'</div><h1>知识库的目标、参与者与边界</h1><p class="lead">围绕上传、收藏、研究和 Wiki 梳理 29 个目标用例。每个用例都配独立图，主流程、失败分支、数据变化与验收依据放在一起阅读。</p><div class="stats"><div class="stat"><strong>24</strong><span>产品用例，含 1 项待补设计</span></div><div class="stat"><strong>05</strong><span>运维支撑</span></div><div class="stat"><strong>06</strong><span>功能分组</span></div><div class="stat"><strong>35</strong><span>可导出用例图</span></div></div></header><section aria-labelledby="group-heading"><h2 id="group-heading">选择分组查看用例关系</h2><div class="group-tabs">'+model.groups.map(x=>'<a href="#group-'+x.id+'"'+(x.id===g.id?' aria-current="page"':"")+">"+esc(x.name)+"<small>"+model.cases.filter(c=>c.group===x.id).length+"</small></a>").join("")+'</div><div class="surface"><div class="eyebrow">'+esc(g.name)+'</div><h2>'+esc(g.description)+'</h2>'+groupFigure(g)+'<div class="overview-cases">'+cs.map(c=>'<a class="case-tile" href="#'+c.id+'"><span class="mono">'+c.id+'</span><strong>'+esc(c.title)+"</strong>"+(c.basis==="gap"?' <span class="badge gap">待补设计</span>':"")+'<span class="small">'+esc(c.goal)+"</span></a>").join("")+"</div></div></section>"+
+ '<section class="surface"><h2>读图与范围</h2>'+legend+'<p>每张独立图突出一个编号目标，右侧小椭圆为支撑行为。<code>include</code> 从目标指向必需行为，<code>extend</code> 从条件扩展指向基础目标；时间顺序由主流程说明。</p><p>系统边界包含知识库、Agent、Sandbox 和后台处理。用户与授权运维人员在边界外。编辑、删除和恢复核对写权限；运维身份继续遵循既有授权范围。</p><p class="boundary-note">依据状态表示目标的来源，不表示所有流程细节均已获本人确认。运维能力可由既有管理入口或脚本承接；图中省略模型与对象存储的技术接口。</p></section>'+
+ '<details class="surface"><summary>查看产品政策与本轮补出的设计缺口</summary><div class="table-wrap"><table class="policy-table"><thead><tr><th>标识</th><th>议题</th><th>当前状态</th></tr></thead><tbody>'+model.policies.map(p=>"<tr><td>"+p.id+"</td><td>"+esc(p.title)+"</td><td>"+esc(p.text)+"</td></tr>").join("")+'</tbody></table></div><p class="small muted" style="margin-top:15px">UC22 主动删除 Wiki 的历史恢复、slug 保留、链接提示和自动重建规则仍需补齐。跨空间搬移、彻底清除敏感历史、带类型关系及全自动对话提炼尚无本轮完整产品契约。</p></details>'+
+ '<details class="surface"><summary>查看与总设计 16 组验收场景的对应</summary><p class="small muted">此处是实施验收的覆盖映射；本轮未运行这些业务测试。</p><div class="table-wrap"><table class="check-table"><thead><tr><th>验收编号</th><th>对应目标用例</th></tr></thead><tbody>'+Array.from({length:16},(_,i)=>'<tr id="check-'+(i+1)+'"><td>§10 · '+(i+1)+'</td><td><div class="coverage">'+model.cases.filter(c=>c.checks.includes(i+1)).map(c=>'<a href="#'+c.id+'">'+c.id+"</a>").join("")+"</div></td></tr>").join("")+"</tbody></table></div></details>";
+}
+function renderCase(c){
+ const group=groupFor(c),index=model.cases.indexOf(c),previous=model.cases[index-1],next=model.cases[index+1];
+ return '<article><header class="case-head"><div class="eyebrow">'+c.id+" / "+esc(group.name)+'</div><h1>'+esc(c.title)+'</h1><p class="lead">'+esc(c.goal)+'</p><div class="case-meta">'+badge(c)+'<span>参与者：'+esc(actorFor(c).name)+'</span><span>系统边界：AI4SS 知识库 v2</span><span class="case-count">'+(index+1)+" / "+model.cases.length+'</span></div><div class="toolbar"><button type="button" data-svg="'+c.id+'">下载当前 SVG</button><button type="button" data-puml="'+c.id+'">下载当前 PlantUML</button><a href="#group-'+c.group+'">回到分组</a></div></header>'+policiesHtml(c.policies)+
+ '<figure><div class="diagram-scroll">'+caseSvg(c)+'</div><div class="scroll-hint">小屏可左右滚动查看完整图。</div><figcaption>'+esc(c.id+"："+actorFor(c).name+"通过“"+c.title+"”达成目标。")+(c.basis==="gap"?"本图主流程为待补齐的建议。":"")+ '</figcaption></figure>'+legend+
+ '<ul class="relation-list">'+c.nodes.map(n=>"<li>"+(n.kind==="include"?"必需行为：":"条件扩展：")+esc(n.label)+(n.when?"；条件为“"+esc(n.when)+"”":"")+"</li>").join("")+'</ul>'+
+ '<div class="two-col"><section class="surface"><h2>主流程</h2>'+list(c.steps,true)+'</section><div><section class="surface"><h2>前置条件</h2><p>'+esc(c.pre)+'</p><h2 style="margin-top:22px">异常与分支</h2>'+list(c.alternatives)+'</section></div></div>'+
+ '<section class="surface"><h2>完成后留下什么</h2><p>'+esc(c.post)+'</p><div class="contract"><strong>验收观察点</strong><p>'+esc(c.accept)+'</p></div></section>'+
+ '<section class="surface"><h2>涉及哪些表，分别承担什么</h2><div class="table-wrap"><table><thead><tr><th>数据对象</th><th>在本用例中的作用</th></tr></thead><tbody>'+c.data.map(d=>"<tr><td><code>"+esc(d[0])+"</code></td><td>"+esc(d[1])+"</td></tr>").join("")+'</tbody></table></div><div class="refs"><div>设计依据：'+c.refs.map(esc).join("；")+'</div><div>对应总设计 §10 验收项：'+c.checks.join("、")+'。此处表示覆盖关系，业务验证留待实施。</div></div></section>'+
+ '<details class="source"><summary>查看可编辑 PlantUML 源码</summary><pre id="puml-source">'+esc(pumlCase(c))+'</pre><div class="source-tools"><button type="button" data-copy="'+c.id+'">复制源码</button></div></details>'+
+ '<nav class="pager" aria-label="相邻用例">'+(previous?'<a href="#'+previous.id+'"><span>上一个 · '+previous.id+'</span>'+esc(previous.title)+"</a>":"<span></span>")+(next?'<a href="#'+next.id+'" style="text-align:right"><span>下一个 · '+next.id+'</span>'+esc(next.title)+"</a>":"<span></span>")+"</nav></article>";
+}
+function filteredCases(){
+ const term=document.getElementById("search").value.trim().toLowerCase(),basis=document.getElementById("basis-filter").value;
+ return model.cases.filter(c=>(basis==="all"||c.basis===basis)&&(!term||JSON.stringify(c).toLowerCase().includes(term)));
+}
+function renderNav(){
+ const cs=filteredCases(),hash=location.hash.slice(1);
+ document.getElementById("nav-count").textContent=cs.length+" / "+model.cases.length+" 个用例";
+ document.getElementById("case-nav").innerHTML='<a class="nav-link" href="#overview"'+(!hash||hash==="overview"||hash.startsWith("group-")?' aria-current="page"':"")+'>分组用例总览</a>'+model.groups.map(g=>{const matches=cs.filter(c=>c.group===g.id);if(!matches.length)return "";return '<div class="nav-group"><a href="#group-'+g.id+'">'+esc(g.name)+" · "+matches.length+"</a></div>"+matches.map(c=>'<a class="nav-link" href="#'+c.id+'"'+(hash===c.id?' aria-current="page"':"")+'><span class="nav-id">'+c.id+'</span><span>'+esc(c.title)+(c.basis==="gap"?' <span class="gap-dot" aria-label="待补设计">●</span>':"")+"</span></a>").join("");}).join("")+(!cs.length?'<p class="nav-empty">没有匹配的用例，可换个词或清空筛选。</p>':"");
+ document.getElementById("clear-filters").disabled=!document.getElementById("search").value&&document.getElementById("basis-filter").value==="all";
+}
+function render(){
+ const hash=decodeURIComponent(location.hash.slice(1)),c=model.cases.find(c=>c.id===hash);
+ document.getElementById("content").innerHTML=c?renderCase(c):renderOverview(hash.startsWith("group-")?hash.slice(6):"ingest");
+ document.title=(c?c.id+" "+c.title:"分组总览")+" · AI4SS 知识库用例";
+ renderNav();
+ if(innerWidth<=720){document.querySelector(".sidebar").dataset.expanded="false";document.getElementById("toggle-nav").setAttribute("aria-expanded","false");document.getElementById("toggle-nav").textContent="展开用例目录";}
+}
+function saveFile(name,text,type){
+ const url=URL.createObjectURL(new Blob([text],{type:type})),a=document.createElement("a");
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("已生成 "+name);
+}
+function allPuml(){return "' AI4SS 知识库 v2：6 张分组图 + 29 张独立目标用例图\n' 由用例图.html 内嵌模型生成；使用离线 PlantUML 渲染器处理，避免向公开渲染服务提交项目资料。\n\n"+model.groups.map(pumlGroup).join("\n\n")+"\n\n"+model.cases.map(pumlCase).join("\n\n")+"\n";}
+document.querySelector(".skip").addEventListener("click",event=>{event.preventDefault();const main=document.getElementById("main-content");main.focus();main.scrollIntoView({block:"start"});});
+document.getElementById("search").addEventListener("input",renderNav);
+document.getElementById("basis-filter").addEventListener("change",renderNav);
+document.getElementById("clear-filters").addEventListener("click",()=>{document.getElementById("search").value="";document.getElementById("basis-filter").value="all";renderNav();});
+document.getElementById("download-all").addEventListener("click",()=>saveFile("ai4ss-use-cases.puml",allPuml(),"text/plain;charset=utf-8"));
+document.getElementById("print-current").addEventListener("click",()=>window.print());
+document.getElementById("toggle-nav").addEventListener("click",()=>{const sidebar=document.querySelector(".sidebar"),next=sidebar.dataset.expanded!=="true";sidebar.dataset.expanded=String(next);document.getElementById("toggle-nav").setAttribute("aria-expanded",String(next));document.getElementById("toggle-nav").textContent=next?"收起用例目录":"展开用例目录";});
+document.addEventListener("click",async event=>{
+ const button=event.target.closest("button");if(!button)return;
+ const id=button.dataset.svg||button.dataset.puml||button.dataset.copy,c=model.cases.find(c=>c.id===id);if(!c)return;
+ if(button.dataset.svg)saveFile(c.id+".svg",caseSvg(c),"image/svg+xml;charset=utf-8");
+ if(button.dataset.puml)saveFile(c.id+".puml",pumlCase(c)+"\n","text/plain;charset=utf-8");
+ if(button.dataset.copy){try{await navigator.clipboard.writeText(pumlCase(c));toast("已复制 "+c.id+" 的 PlantUML 源码");}catch{toast("复制未成功，可直接选中下方源码");}}
+});
+window.addEventListener("hashchange",()=>{render();document.getElementById("main-content").focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"});});
+render();
+</script>
+</body>
+</html>
