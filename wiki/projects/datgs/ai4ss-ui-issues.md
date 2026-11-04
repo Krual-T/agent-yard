@@ -514,6 +514,16 @@ Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队�
 
 本人随后明确要按上述方向改造，要求写清具体模块、改法和调用链。[按轮次接续技术设计](ai4ss-mailbox-event-driven-design.md)复用现有Session／Coordinator，覆盖已有inbox的根线程v2，普通API取消全库扫描。本人授权开始修改后，进一步质疑独立补偿进程并要求直接参考Pi、DSH、Codex简化。Jarvis暂停后端实施，修订为消息到达和轮次完成定向触发；重启后保留历史queued消息，由用户显式操作相应线程时处理。2026年11月4日本人再次明确“开始改”，已交付[后端PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，434项定向回归及独立实现审阅通过，尚未合并或部署；实施详情统一见设计页第10节。共享配置及服务尚未变更。
 
+### 11月4日轮次结束后新消息的展示（已排查，待前端修复）
+
+本人追问轮次结束后发送消息是否仍显示在队列，是否应直接进入对话区。核查开发机最新前端`develop@3cdc6333893c84c0687ab2d674ba6a8383774397`，确认当前已有v2线程会先展示为“下一轮任务”：`useAgentSessionRuntime.ts:676`统一发送`delivery="after_current"`，收到`queued`便写入pendingInputs；其`:149`只给尚未建立线程的发送显示临时用户Cell。`agentSessionEvents.ts:256`的projectPendingInputs只投影pending/running/waiting_for_input轮次中的immediate，排除完成态及after_current；`MessageDelivery.tsx:22`继续将未投影的queued记录展示在队列，active只影响操作按钮。`tests/agent-session/protocol.test.ts:42`的现有断言也明确排除上述两种投影场景。主检出`04082468`与最新develop在这四个相关文件上无差异；未据此断言当前5000部署版本。
+
+后端enqueue返回入队时的消息副本，state为queued；消息被模型输入采用、写成用户Cell并确认delivered后，前端通过cell_state事件和状态刷新转入正常对话展示。PR973保留这份响应契约，因此事件驱动接续改造不会自动补齐该前端展示分支。启动或模型准备慢时，消息会在队列中停留更久。
+
+Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新轮时，应立即在对话区显示该用户消息，保留提交／待执行反馈；已有轮次运行时发送after_current才留在待发送队列。前端应复用临时用户消息展示，以message_id与后续真实Cell合并去重，覆盖迟到queued响应、发送失败、切换线程及身份隔离；消息delivery及delivered采用语义继续沿用。此处采用常见的乐观更新思路，可参考[React官方消息提交示例](https://react.dev/reference/react-dom/components/form#optimistically-updating-form-data)；项目保持React18，不要求引入新版Hook或升级依赖。
+
+本轮完成源码及既有断言核查，未运行浏览器或新增测试，未修改前后端产品代码、共享配置或服务。前端修复尚未实施。
+
 ## 18. 清理临时示例文档与首页演示数据（2026-10-31）
 
 本人指出项目目录中的研究方案、阶段分析、成果草稿已可移除，要求查找其余示例一并清理。此要求更新10月29日为验收预览临时加入示例的安排。
