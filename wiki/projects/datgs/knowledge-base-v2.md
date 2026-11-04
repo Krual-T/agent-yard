@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 已形成完整数据库对照与15表设计建议；上传、收藏和Wiki流程已明确，收藏共享及保存版本政策待确认
+description: 数据库设计调整为14张基础表；数据保留原格式，由Agent在Sandbox分析，收藏与Wiki继续保存来源和历史
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -57,6 +57,10 @@ sources:
     resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
     author: human:tang-shaokun
     title: 要求完整列出DARPA与WeKnora对应数据库表，解释每个字段及使用流程，并给出判断；明确不要MVP裁剪
+  - id: owner-original-file-design-update-20261104
+    resource: conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0
+    author: human:tang-shaokun
+    title: 讨论取消Parquet与专用数据表、由Agent读取文件分析，并要求同步更新总设计与差异对照
   - resource: https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue
     title: WeKnora 创建入口源码，2026-11-02 读取 main
   - resource: https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go
@@ -102,7 +106,7 @@ sources:
 
 **知识素材范围与收藏设想（2026-11-04，本人说明）：** 本人对“完整成果、提炼条目、两者都有”的问题选择“两者都有”，确认知识素材同时包含整篇综述、研究方案、分析表格等完整阶段成果，以及可独立选用的观点、证据、方法条目；并提出后续增加收藏功能，将某个Sandbox中选定的产出收藏到知识素材。收藏当前属于后续功能设想，本轮未要求实施。收藏后的项目／空间使用范围、与原文件的版本关系及条目提炼时机仍待讨论。完整成果与提炼条目表达复用粒度。[本人反馈](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
-**管理模型建议（Jarvis，待本人确认）：** 统一管理资料记录，PDF、Word、Markdown、CSV、Excel等文件共用身份、空间归属、来源和生命周期；Wiki使用独立页面与链接模型。空间资料和知识素材提供按上传、收藏行为组织的产品入口。数据文件保留原文件和表格结构，并提供预览、字段识别及实际计算能力；按内容分流处理，不为数据文件另设并列库类型。本轮WeKnora核查依据见[参考实现](#weknora-的单条知识模型2026-11-03-补查)。
+**当前管理模型方向：** 统一管理资料记录，PDF、Word、Markdown、CSV、Excel等文件共用身份、空间归属、来源和生命周期；Wiki使用独立页面与链接模型。空间资料和知识素材提供按上传、收藏行为组织的产品入口。数据保留原格式，说明和预览进入检索；Agent 在 Sandbox 中读取原件，选择工作表并执行清洗、计算及绘图。取消上传时强制转换 Parquet，不建立独立数据表模型。具体字段、访问和来源契约见下方当前技术设计；各内部实现选择仍属于设计建议。
 
 **Wiki与知识网络建议（Jarvis，待本人确认）：** 上传解析后更新Wiki；收藏内容复用同一资料处理与Wiki更新流程；对话Agent根据研究进展维护概念、方法与结论页。知识网络以Wiki页面为节点、页面链接为边，点击节点可读正文及来源。收藏后自动更新Wiki、具体维护触发时机及关系类型尚属建议。
 
@@ -124,7 +128,9 @@ sources:
 
 本人本轮要求完整比较 DARPA 与 WeKnora 的对应数据库表，逐字段解释用途、逐表解释读写过程，并明确“不需要 MVP”。本轮交付见[数据库设计与完整字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/调研报告.md)，原始结构分别保存在 [DARPA 字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md)和 [WeKnora 字段手册](../../research/ai4ss/2026-11-04-knowledge-schema/weknora字段手册.md)。
 
-本轮源码基线为 DARPA `2c2317f8`、WeKnora `e3fb2335`、DATGS `72e42226`。Jarvis 的设计建议是在 DARPA 14 张基础表上增加 `knowledge_data_tables`，统一资料身份并保留 DATGS 现有 Parquet、字段说明和多文件查询能力；收藏记录保存项目、会话或 Sandbox 来源；Wiki 修订补齐来源历史。两份上游实现的当前 Wiki revision 都未完整保存来源引用，这项差异已在设计中说明。具体字段、约束与业务流程以该设计文档为权威，不在此重复。
+本轮源码基线为 DARPA `2c2317f8`、WeKnora `e3fb2335`、DATGS `72e42226`。总设计已按后续讨论改为适配 DARPA 的 14 张基础表，移除新增 `knowledge_data_tables` 及强制 Parquet 转换。数据原件、说明和分析产物沿用资料与资源身份；Agent 经空间授权取得文件，在 Sandbox 中分析，执行记录保存输入、代码和结果。旧 QT 的原件、已有派生文件、字段解释与转换说明按真实来源迁入。收藏保存项目、会话或 Sandbox 来源，Wiki 修订补齐来源历史。具体字段、约束与业务流程以该设计文档为权威，不在此重复。
+
+14 表版本替代首版“14 张基础表加 1 张数据表”的建议。原始两份字段手册继续表达上游源码事实；总设计同时调整表清单、执行来源、文件接入、业务流程、关系图、迁移与验收要求。用户提出按普通文本存储的简化方向，当前技术定义采用保留原文件格式：CSV 保存 CSV，Excel 保存完整工作簿，文本说明服务检索；模型通过运行程序完成统计。计算中可选的格式转换由具体分析任务决定。
 
 收藏保存副本、同空间可检索以及收藏自动更新 Wiki 属于本次建议，尚未由本人逐项确认。当前工作是设计与源码核查，未实施应用迁移、修改业务数据库或部署。11月3日飞书文档保留为此前基础设计，本轮完整数据库建议尚未同步到飞书。
 
