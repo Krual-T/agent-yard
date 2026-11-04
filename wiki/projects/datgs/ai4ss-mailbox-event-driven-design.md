@@ -1,7 +1,7 @@
 ---
 type: Technical Design
 title: AI4SS 消息盒子按轮次接续设计
-description: 消息到达定向唤醒、轮次收尾后接续；取消全库扫描与独立补偿进程，异常退出后保留消息并由显式操作恢复，待实现
+description: 消息到达与轮次收尾定向接续，移除全库扫描与补偿进程；PR973待合并，434项回归通过
 tags: [work, datgs, ai4ss, agent-runtime, mailbox]
 status: stable
 generated:
@@ -12,6 +12,14 @@ sources:
     title: 2026-11-03明确immediate与after_current两种消息，要求轮次结束接续；随后质疑独立补偿进程，要求直接参考Pi、DSH、Codex简化
   - resource: git://datgs-backend/f336d72d88bcda778cacf744faed5b577bfbaf3b
     title: 开发机origin/develop固定基线；本设计核查的Session、Mailbox、运行协调、仓储及测试
+  - resource: git://datgs-backend/995ea6f45c5c970c1844bf6fba169dd318d4f526
+    title: 2026-11-04事件驱动接续实现；关停准备清理、原子收尾及真实PG/Redis测试
+  - resource: git://datgs-backend/adee1968d5dae4754b7696118ebf22cd32451659
+    title: 2026-11-04显式取消允许重试部分收尾，保留权限和停止证据校验
+  - resource: git://datgs-backend/8d211597846d27280ef7ab9bc12ac20c536dfa17
+    title: 2026-11-04恢复回归等待完整收尾任务，193项非CLI通过
+  - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973
+    title: 按消息和轮次事件接续消息盒子；独立PR973，尚未合并或部署
   - resource: git://codex/966932124/codex-rs/tui/src/chatwidget/turn_runtime.rs
     title: Codex CLI完成事件触发下一条排队输入
   - resource: https://github.com/earendil-works/pi/blob/b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6/packages/agent/src/agent-loop.ts
@@ -22,7 +30,7 @@ sources:
 
 # AI4SS 消息盒子按轮次接续设计
 
-初稿日期：2026-11-03；本次修订：2026-11-04。状态：删去独立补偿并补清显式恢复后，定向技术复核通过；产品代码尚未修改。源码基线是 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend` 的 `origin/develop@f336d72d88bcda778cacf744faed5b577bfbaf3b`；实施时从最新目标分支创建任务工作树。
+初稿日期：2026-11-03；本次修订：2026-11-04。删去独立补偿并补清显式恢复后，定向技术复核通过。本人随后明确“开始改”，实现已交付独立PR973，434项定向回归及实现审阅通过，尚未合并或部署，详见第10节。设计核查基线为 `origin/develop@f336d72d88bcda778cacf744faed5b577bfbaf3b`；实施从更新后的 `origin/develop@b65ced6e1932f0da9f1ba898e44503fab8b6947b` 开始。
 
 ## 1. 要改成什么
 
@@ -40,7 +48,7 @@ API 的启动流程移除每两秒全库扫描，正常接续完全由消息到�
 
 ## 2. 当前调用链和要替换的位置
 
-当前主线：
+改造前调用链：
 
 ```text
 POST /agent-sessions/{thread_id}/messages
@@ -58,11 +66,11 @@ POST /agent-sessions/{thread_id}/messages
   → 每2秒全库launch_candidates → _launch_mailbox
 ```
 
-当前 `run_successor_launcher` 已有注入点，但bootstrap未绑定；收尾代码先调用successor、后调用mailbox.settle。直接绑定回调还不够：消息整理必须完成后才允许后继轮次启动。
+改造前 `run_successor_launcher` 已有注入点，但bootstrap未绑定；收尾代码先调用successor、后调用mailbox.settle。消息整理必须完成后才允许后继轮次启动。
 
 ## 3. 要改哪些模块
 
-下表路径均相对于后端仓库根；“修改”是拟实施内容。
+下表路径均相对于后端仓库根，记录本次改动职责。
 
 | 文件／模块 | 具体改动 |
 | --- | --- |
@@ -217,7 +225,7 @@ delivered继续表示已经纳入模型输入，不表示模型成功回答。�
 
 复用并扩展 `tests/shared/sessions/integration/test_agent_message_inbox.py`、`test_run_finalization_repository.py`、`test_run_cleanup_protocol.py`、`test_cancel_lock_wait.py`、`test_public_event_owner_fence.py` 和相关Service单元测试。执行使用项目现行入口 `uv run pytest <选定路径>`；共享生命周期改动增加直接相关的AI4SS run_lifecycle及重试／继续回归。
 
-以上是实施时的验收条件，尚未作为新实现测试执行。
+以上是验收条件；本次实际执行范围、结果与未验证边界见第10节。
 
 ## 9. 独立审阅
 
@@ -225,4 +233,39 @@ delivered继续表示已经纳入模型输入，不表示模型成功回答。�
 
 同一独立审阅者对此前242行修订稿定向复核，结论为通过。随后本人质疑新增补偿进程的复杂度，要求直接参考Pi、DSH、Codex；本页已移除该进程及全局恢复扫描，明确进程重启后由显式操作处理历史队列。
 
-2026-11-04对223行删减稿的定向初审确认正常接续成立，要求补清显式恢复契约：人工脚本只记录已经完成的领域清理声明并收敛旧run，不执行领域清理或启动队列。第6节已写明前置清理及各状态的既有继续入口，第8节补充相应验收。同一审阅者对228行修订稿的第5.1、6、8、9节复核通过，无剩余设计阻断项。产品实现、pytest、故障注入、应用启停与部署均未执行。
+2026-11-04对223行删减稿的定向初审确认正常接续成立，要求补清显式恢复契约：人工脚本只记录已经完成的领域清理声明并收敛旧run，不执行领域清理或启动队列。第6节已写明前置清理及各状态的既有继续入口，第8节补充相应验收。同一审阅者对228行修订稿的第5.1、6、8、9节复核通过，无剩余设计阻断项。该轮仅审阅设计；后续实施记录如下。
+
+实施独立审阅覆盖`b65ced6e..995ea6f45c5c970c1844bf6fba169dd318d4f526`的8个生产模块，另核查工作区cancel_turn小修及关联测试，结论通过，无阻断项。确认消息整理与运行撤权同事务、旧owner释放后接续、最终spawn前关闭复核、权限重查及v1接续条件保留；取消入口允许部分收尾重试仍受既有停止证据校验。此次审阅为静态实现审阅，没有独立重复执行测试或操作服务。
+
+## 10. 2026-11-04实施与验证
+
+实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/mailbox-event-driven`，主题分支 `user/tangshaokun/mailbox-event-driven`。基线为 `b65ced6e1932f0da9f1ba898e44503fab8b6947b`，实现提交 `995ea6f45c5c970c1844bf6fba169dd318d4f526`，取消重试修复提交 `adee1968d5dae4754b7696118ebf22cd32451659`，恢复测试等待完整收尾的最终提交 `8d211597846d27280ef7ab9bc12ac20c536dfa17`。三笔已推送并创建[PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，目标`develop@b65ced6e1932f0da9f1ba898e44503fab8b6947b`，状态UNDER_REVIEW，尚未执行合并。本次没有修改共享主工作区、业务配置或服务状态。
+
+实现已移除bootstrap的两秒扫描、扫描专用孤儿恢复及两条全局候选查询。发送和修改待处理输入先退出入队mutation，再定向启动；正常接续复用既有successor回调。消息确认、completed时未采用消息解绑、终态和active_run_id清空合并到最终PG事务；普通未挂mailbox的根v2也能接续追加消息。v1及已有paused、waiting、failed/cancelled准入政策继续沿用。
+
+独立代码审查发现下一轮prepare已取得资源后，旧run任务在关停中被取消，会绕过原有`except Exception`收尾。已增加取消分支，以shield等待准备资源或未启动run清理后重抛；覆盖freeze和owner认领响应两个窗口及重复取消。最终spawn前仍有closing复核。
+
+真实CLI回归还发现既有`recover_agent_session_run.py`未加载集中ORM模型注册，独立进程更新会话时找不到`research_project`外键目标。脚本已复用`app.models`注册入口，原失败CLI用例定向复验通过。
+
+围栏回归发现显式取消的部分收尾重试缺口：第一次最终写入失败后，第二次取消被发布流的recovering状态挡在收尾入口之外。修复仅让cancel_turn在原权限检查后进入允许恢复的mutation；Coordinator继续核验确切run、owner和停止证据，其他启动／继续入口保持原准入。定向14项通过，覆盖原失败用例、无有效停止证据、崩溃未确认、权限、错误revision和v1/v2锁等待；与下表重复的用例不另累计。
+
+验证使用隔离的真实PostgreSQL/Redis测试容器、测试身份、LangGraph及Checkpoint；模型、领域扩展与故障屏障使用公开替身边界。
+
+| 实际范围 | 结果 |
+| --- | --- |
+| 消息／运行仓储及最终事务失败整体回滚 | 84通过 |
+| Service、AI4SS及审验运行资源 | 64通过 |
+| 新接续及迁移到真实PG/Redis的生命周期测试 | 20通过 |
+| 真实bootstrap、A→B→C、immediate、普通v2、并发、重启与回调故障后的幂等重发 | 6通过，原5项及新增1项分别执行 |
+| 下一轮准备／owner认领时关停和重复取消 | 4通过 |
+| 运行清理协议 | 15通过 |
+| 写作、无checkpointer清理及取消锁等待 | 32通过，来自首轮选测已通过部分 |
+| Owner围栏、停止确认、人工恢复与重试继续 | 209通过；非CLI 193项480.87秒，CLI 16项382.27秒，串行分组执行 |
+
+共434个不同用例通过，重复执行不累计。新增测试Ruff、测试规则检查、diff检查与正常提交静态门禁通过；存在非阻断的可读性提示。旧测试中已失效的发布流准备、模块注入位置及锁屏障按现有公开边界修正；重发场景等待公开Coordinator.tasks完成，避免仅看到PG撤权时仍与事件发布锁竞争。未通过测试替身绕过真实PG/Redis。围栏组日志、JUnit及exit标记保留在开发机`/tmp/datgs-mailbox-fence.XfjsID/`。
+
+PR交付后确认任务工作树无未交付修改、运行进程或容器挂载，已回收开发机任务工作树；本地及远端主题分支和三笔提交均保留。
+
+尚未合并、部署、重启共享服务或执行负载压测，也没有真实模型调用。部署应覆盖共用该PG会话数据的全部API worker，并统一Redis实例、逻辑库及key前缀；否则旧实例仍会运行扫描器。重启不消费历史queued；异常旧run先确认执行器及工具停止、完成领域清理，再显式恢复。
+
+本轮没有推进后端独立Wiki维护游标；读取时仍停在2026-09-08的`3549a41dca25f2534272f905ef86c9952d4e9cd7`，后续按`$maintain-datgs-wiki`另行维护。
