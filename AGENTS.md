@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [AI4SS 消息盒子按轮次接续设计](wiki/projects/datgs/ai4ss-mailbox-event-driven-design.md) — 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；本人已认可A/B两组轻重试跑，V1新版全量已启动，保留原划分、共用参考图与逐图人工确认
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 上传为空间资料、收藏为知识素材，上传和Agent对话维护Wiki并展示为知识网络；资料与数据的管理模型仍待确认
-- [AI4SS 消息盒子按轮次接续设计](wiki/projects/datgs/ai4ss-mailbox-event-driven-design.md) — 消息到达与轮次收尾定向接续，移除全库扫描与补偿进程；PR973待合并，434项回归通过
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 12月开题、MAE第一创新点的导师反馈与第二模块独立选题需求
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

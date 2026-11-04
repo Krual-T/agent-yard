@@ -7,6 +7,8 @@ status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: command://ssh/fayu-dev-tsk/2026-11-04-mailbox-5006
+    title: 本人要求重新部署5006；12:51更新develop@72e42226，四个API worker、后端及5000代理检查通过，环境文件逐字不变
   - resource: conversation://codex/01a1a174-f0e5-74e1-8759-f68800590412
     author: human:tang-shaokun
     title: 2026-11-03授权合并圆角露白修复；随后确认紧贴页签与hover叠层预览，要求提PR、回收工作树并以最新develop重新构建部署5000
@@ -297,8 +299,10 @@ favicon问题已核实为前端调用的后端图标路由在当前5006不存在
 | 运行对象 | 来源及组合提交 | 部署与验证 |
 | --- | --- | --- |
 | 前端5000 | 共享源码与构建均为`develop@04082468452b81319381f401fdd1723d16f347df`，部署前已重新抓取并确认等于`origin/develop`；hover改造PR1344待评审，尚未包含 | 11月3日晚按本人要求从最新develop重新打包，AI4SS隔离构建206.40秒通过，继续使用TypeScript4.4.4；页面与产物buildId同为`NM-9TATt7GBEnk9yGmLt6`。19个JS/CSS均200且内容与产物逐文件一致；本机及公网`/ai4ss`、代理`/api/openapi.json`均200，未登录`/api/users/me`为401 |
-| 后端5006 | 原目录`develop@eb3092542e4deba0601842db0f2b9157b6ee09f7`，已含PR959的中文应用布局与HTML图表导出 | 11月2日13:10通过原脚本以`--api-only`重启，Redis已对齐test的31/32/33；App为3624305，Gunicorn为3624559，四个API worker为3624608/3624609/3624610/3624614。后端、5000代理OpenAPI和AI4SS页面均200；应用及导出验收见[实施记录](ai4ss-sandbox-layout-and-html-export.md#实施范围与验证出口) |
+| 后端5006 | 原目录`develop@72e42226aa0d0756cd4ec7b6ee3821c382611ac0`，已含PR973的消息及轮次事件接续 | 11月4日12:51通过原脚本以`--api-only`重启，继续使用Redis31/32/33；App为2352530，Gunicorn为2352793，四个API worker为2352804/2352806/2352813/2352815。后端及5000代理OpenAPI均200，业务部署检查返回true；`.env`逐字不变，实施验证见[消息盒子设计](ai4ss-mailbox-event-driven-design.md#11-2026-11-04部署5006) |
 | 共享数据库 | 继续使用唯一head `20261031_0002` | 项目删除复用内部`status='deleted'`，无新模型和迁移 |
+
+11月4日本人要求重新部署5006。部署前云效已确认PR973为MERGED，`origin/develop@72e42226`与已通过434项回归的来源`8d211597`文件树一致。核对同项目任务、原目录及业务占用后，在既有集成锁内优雅停止旧API，原目录从`eb309254`快进，使用`./scripts/dev.sh start backend --api-only --backend-port 5006`启动。重启前Redis运行owner、线程mutation及项目协调租约均为0；未执行数据库迁移或新的模型任务，前端5000进程保持。原后端`.env`与备份逐字cmp一致，启动脚本完成原有uv sync检查。日志、原环境、旧uv.lock与重启前api.log保存在开发机权限受限目录`.dev/backend-mailbox-20261104.4vd7hP/`，这些运行资料不进入Git；旧提交`eb309254`保留。
 
 11月3日晚本人确认紧贴页签与hover叠层预览，要求提PR、清理工作树，并用最新develop重新构建部署。来源通过普通merge同步`origin/develop@04082468`至`65144f58`，仅保留一份CSS差异，类型检查与14项既有页签测试通过，已交付[PR1344](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344)。云效`REVIEWER_APPROVED_CHECK`未通过，合并接口返回405，PR仍为`UNDER_REVIEW`；本轮按当前最新develop部署，运行版本未包含该hover改造。交互意图及轮廓验证见[页签记录](ai4ss-ui-issues.md#紧贴页签与hover叠层预览2026-11-03)。
 

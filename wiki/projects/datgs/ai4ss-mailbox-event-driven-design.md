@@ -1,7 +1,7 @@
 ---
 type: Technical Design
 title: AI4SS 消息盒子按轮次接续设计
-description: 消息到达与轮次收尾定向接续，移除全库扫描与补偿进程；PR973待合并，434项回归通过
+description: 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
 tags: [work, datgs, ai4ss, agent-runtime, mailbox]
 status: stable
 generated:
@@ -19,7 +19,9 @@ sources:
   - resource: git://datgs-backend/8d211597846d27280ef7ab9bc12ac20c536dfa17
     title: 2026-11-04恢复回归等待完整收尾任务，193项非CLI通过
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973
-    title: 按消息和轮次事件接续消息盒子；独立PR973，尚未合并或部署
+    title: 按消息和轮次事件接续消息盒子；PR973已合入develop@72e42226
+  - resource: command://ssh/fayu-dev-tsk/2026-11-04-mailbox-5006
+    title: 本人要求重新部署5006；12:51从eb309254更新到72e42226，四个API worker及后端、5000代理检查通过，环境文件保持原样
   - resource: git://codex/966932124/codex-rs/tui/src/chatwidget/turn_runtime.rs
     title: Codex CLI完成事件触发下一条排队输入
   - resource: https://github.com/earendil-works/pi/blob/b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6/packages/agent/src/agent-loop.ts
@@ -30,7 +32,7 @@ sources:
 
 # AI4SS 消息盒子按轮次接续设计
 
-初稿日期：2026-11-03；本次修订：2026-11-04。删去独立补偿并补清显式恢复后，定向技术复核通过。本人随后明确“开始改”，实现已交付独立PR973，434项定向回归及实现审阅通过，尚未合并或部署，详见第10节。设计核查基线为 `origin/develop@f336d72d88bcda778cacf744faed5b577bfbaf3b`；实施从更新后的 `origin/develop@b65ced6e1932f0da9f1ba898e44503fab8b6947b` 开始。
+初稿日期：2026-11-03；本次修订：2026-11-04。删去独立补偿并补清显式恢复后，定向技术复核通过。本人随后明确“开始改”，实现通过434项定向回归及独立审阅，PR973已合入`develop@72e42226`；本人要求重新部署5006后，12:51完成更新，详见第10、11节。设计核查基线为 `origin/develop@f336d72d88bcda778cacf744faed5b577bfbaf3b`；实施从更新后的 `origin/develop@b65ced6e1932f0da9f1ba898e44503fab8b6947b` 开始。
 
 ## 1. 要改成什么
 
@@ -239,7 +241,7 @@ delivered继续表示已经纳入模型输入，不表示模型成功回答。�
 
 ## 10. 2026-11-04实施与验证
 
-实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/mailbox-event-driven`，主题分支 `user/tangshaokun/mailbox-event-driven`。基线为 `b65ced6e1932f0da9f1ba898e44503fab8b6947b`，实现提交 `995ea6f45c5c970c1844bf6fba169dd318d4f526`，取消重试修复提交 `adee1968d5dae4754b7696118ebf22cd32451659`，恢复测试等待完整收尾的最终提交 `8d211597846d27280ef7ab9bc12ac20c536dfa17`。三笔已推送并创建[PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，目标`develop@b65ced6e1932f0da9f1ba898e44503fab8b6947b`，状态UNDER_REVIEW，尚未执行合并。本次没有修改共享主工作区、业务配置或服务状态。
+实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/mailbox-event-driven`，主题分支 `user/tangshaokun/mailbox-event-driven`。基线为 `b65ced6e1932f0da9f1ba898e44503fab8b6947b`，实现提交 `995ea6f45c5c970c1844bf6fba169dd318d4f526`，取消重试修复提交 `adee1968d5dae4754b7696118ebf22cd32451659`，恢复测试等待完整收尾的最终提交 `8d211597846d27280ef7ab9bc12ac20c536dfa17`。三笔已推送并创建[PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，首次交付目标为`develop@b65ced6e1932f0da9f1ba898e44503fab8b6947b`，当时状态UNDER_REVIEW；该阶段没有修改共享主工作区、业务配置或服务状态，后续部署见第11节。
 
 实现已移除bootstrap的两秒扫描、扫描专用孤儿恢复及两条全局候选查询。发送和修改待处理输入先退出入队mutation，再定向启动；正常接续复用既有successor回调。消息确认、completed时未采用消息解绑、终态和active_run_id清空合并到最终PG事务；普通未挂mailbox的根v2也能接续追加消息。v1及已有paused、waiting、failed/cancelled准入政策继续沿用。
 
@@ -266,6 +268,12 @@ delivered继续表示已经纳入模型输入，不表示模型成功回答。�
 
 PR交付后确认任务工作树无未交付修改、运行进程或容器挂载，已回收开发机任务工作树；本地及远端主题分支和三笔提交均保留。
 
-尚未合并、部署、重启共享服务或执行负载压测，也没有真实模型调用。部署应覆盖共用该PG会话数据的全部API worker，并统一Redis实例、逻辑库及key前缀；否则旧实例仍会运行扫描器。重启不消费历史queued；异常旧run先确认执行器及工具停止、完成领域清理，再显式恢复。
+上述测试未执行负载压测或真实模型调用。部署应覆盖共用该PG会话数据的全部API worker，并统一Redis实例、逻辑库及key前缀；否则旧实例仍会运行扫描器。重启不消费历史queued；异常旧run先确认执行器及工具停止、完成领域清理，再显式恢复。
 
 本轮没有推进后端独立Wiki维护游标；读取时仍停在2026-09-08的`3549a41dca25f2534272f905ef86c9952d4e9cd7`，后续按`$maintain-datgs-wiki`另行维护。
+
+## 11. 2026-11-04部署5006
+
+本人明确要求“重新部署5006”。只读回查云效确认PR973已为MERGED，最新目标为`72e42226aa0d0756cd4ec7b6ee3821c382611ac0`，文件树与已验证来源`8d211597`一致；本次没有执行PR合并。部署前确认同项目没有其他占用任务、共享后端源码干净、业务部署接口返回true，Redis运行owner、线程mutation及项目协调租约均为0。
+
+在既有`.dev/ai4ss-integration.lock`内，使用原`shutdown_all.sh`优雅停止旧API，原目录从`eb309254`快进到上述develop提交，再通过`./scripts/dev.sh start backend --api-only --backend-port 5006`启动。12:51服务更新完成，四个worker、后端OpenAPI和5000代理检查通过；后端`.env`逐字cmp与备份一致，继续使用Redis31/32/33，没有执行数据库迁移或新的模型任务。当前进程、日志与回退资料统一见[部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
