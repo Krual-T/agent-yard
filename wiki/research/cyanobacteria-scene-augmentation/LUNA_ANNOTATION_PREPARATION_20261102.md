@@ -5,6 +5,9 @@ description: 本人已认可17张A/B两组轻重试跑，V1新版1200张全量�
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: review-port-cutover-20261104
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-04-review-port-7860-cutover
+    author: process:codex
   - id: two-grade-v1-launch-20261104
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-04-two-grade-v1-launch
     author: process:codex
@@ -61,9 +64,9 @@ sources:
 
 ## 当前开发与审核入口：3090 项目内 Gradio
 
-2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。父训练项目仍没有 Git 仓库，本工具目录单独维护 Git。**2026-11-04，本人认可两组试跑后，已用工具 `main` 的 `97502bd` 启动新版 V1 全量。** 上一版三组服务仍运行 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`，保留作历史对照。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
+2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。父训练项目仍没有 Git 仓库，本工具目录单独维护 Git。**2026-11-04，本人认可两组试跑后，已用工具 `main` 的 `97502bd` 启动新版 V1 全量。** 上一版三组服务运行过 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`；本人指出旧入口造成混淆后，已关闭旧服务，保留历史数据。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
 
-服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。**当前正式批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-human-review`**；服务器绑定 `127.0.0.1:7862`，通过 SSH 转发访问 [新版全量人工复核页](http://127.0.0.1:8774/)，沿用本次试跑入口。上一版三组批次 `v1-human-review` 和原有人工决定继续保留，旧服务 `7860 → 8772` 仍可查看对照。启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
+服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。**当前正式批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-human-review`**；服务器绑定 `127.0.0.1:7860`，通过 SSH 转发访问 [新版全量人工复核页](http://localhost:7860/)。2026-11-04 已关闭旧三组服务与临时 `7862` 服务，让新版接管本人一直使用的 `7860` 入口；上一版批次 `v1-human-review` 和原有人工决定继续保留。切换后页面、加载 API 和共用参考图均验证通过，实际组别为 A/B，后台模型进程继续运行。运行版本与切换核验保存在新批次的 `gradio-server.json`。[切换来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-review-port-7860-cutover) 启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
 
 2026-11-03，本人确认前期批次均为测试，要求清空队列、不再保留旧批次记录，并开始 V1 全量。已删除 3090 上 9 个旧测试目录，以及 ThinkPad 上迁移前、旧 SLIC 全量与试跑等 7 个旧队列目录；旧的 2 张测试采纳不带入新批次。原始数据与旧二值标签不改。下文测试路径仅表示历史位置，原结果与运行记录已按本人要求清理。
 
@@ -87,7 +90,7 @@ sources:
 
 后处理依据采纳时保存的方案快照，区分“已采纳”和“已导出”；已导出项跳过，失败保留决定并可重试，完整目录原子发布后再标记数据库。整批清单在批量导出或显式 `status` 时更新，`accepted.jsonl` 只含已导出样本。此功能交付时 37 项测试通过，覆盖快照冻结、失败重试、发布后中断恢复和导出期间继续采纳；独立副本的浏览器实测也在导出结束前成功提交了下一张待重评估决定。前期性能基准目录随旧测试清理，结论保留于本页；当前工程测试与输入校验保存在 V1 批次的 `engineering-tests.log`、`input-validation.json`。
 
-当前 Windows 转发命令为 `ssh -N -L 8774:127.0.0.1:7862 hhu-lab-3090-tsk`，保持该窗口运行后访问 `http://127.0.0.1:8774/`。8774 是个人电脑端口，3090 服务实际监听 7862。本次试跑的同一转发可继续使用，刷新页面后进入新版全量；旧三组对照仍使用 `8772:127.0.0.1:7860`。
+当前 Windows 转发命令为 `ssh -N -L 7860:127.0.0.1:7860 hhu-lab-3090-tsk`，保持窗口运行后访问 `http://localhost:7860/`。本人原有的 `7860 → 7860` 转发可直接继续使用，刷新即进入新版全量；此前试跑使用的 `8774 → 7862` 入口已停用。
 
 ### V1 两组全量：已认可试跑并启动（2026-11-04）
 
@@ -97,7 +100,7 @@ sources:
 
 上一版 `v1-human-review` 的 **76 条已采纳、17 条待重评估**及其余未复核记录保留，原始数据和试跑批次均保留。新批次的 `previous-human-decisions.json` 保存启动时的旧人工决定快照。全量结果继续逐图人工选择，采纳后显式批量导出；重评估消费者关闭。
 
-全量后台通过既有 `run --detach` 启动，标注 **2**、审核 **2**、在途上限 **4**、超时 **600 秒**，实际模型为 `gpt-6-luna`、medium。源码为 `97502bd`，后台 PID 和启动命令保存在 `runner.json`，运行日志为 `runner.log`；`launch-validation.json` 保存本人确认来源、复用映射、原划分与启动核验。原试跑 Gradio 服务已切到本批次，`gradio-server.json` 保存新进程与版本，仍使用 [8774 审核入口](http://127.0.0.1:8774/)。[启动核验来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-two-grade-v1-launch)
+全量后台通过既有 `run --detach` 启动，标注 **2**、审核 **2**、在途上限 **4**、超时 **600 秒**，实际模型为 `gpt-6-luna`、medium。源码为 `97502bd`，后台 PID 和启动命令保存在 `runner.json`，运行日志为 `runner.log`；`launch-validation.json` 保存本人确认来源、复用映射、原划分与启动核验。原试跑 Gradio 服务最初切到本批次的 `7862`，随后统一到上述 `7860` 正式入口；`gradio-server.json` 保存当前进程、版本和切换记录。[启动核验来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-two-grade-v1-launch)
 
 **北京时间 11:23:51 启动，11:30 完成启动核验。** 当时机器完成 32 张（含复用 17 张），通过 20、存疑 12，另有 2 张标注中、1 张审核中、1165 张待处理；运行错误 0。32 张进入人工队列，采纳与导出均为 0，后台锁保持占用。新任务 #1 的真实调用分别附 5／6 张图片，均含本批参考图、A/B 与明暗绿度数据。新版加载 API 返回本批路径与原任务编号，页面、四张对照资源、共用参考图均返回 HTTP 200；旧三组服务仍返回 HTTP 200，旧人工队列逐条与启动快照一致。
 
@@ -115,7 +118,7 @@ sources:
 
 北京时间 **11:01** 完成运行后核验：17 张均只有 A/B，全部输出限于 1/2；原尺寸组图的非零范围与旧二值前景逐像素一致；两角色的实际请求均附同一参考图及明暗绿度数据；原 17 条打回决定仍为 `re_evaluate`。当时试跑队列 17 张待人工复核，未采纳、未导出。证据为批次内 `returned-pilot-validation.json`，新旧六图对照保存在 `comparisons/comparison-source-<原任务编号>.jpg`。[运行核验来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-two-grade-returned-pilot)
 
-试跑复核服务从工具 `main` 的 `97502bd` 启动，3090 监听 `127.0.0.1:7862`；本人认可后，同一 [8774 入口](http://127.0.0.1:8774/)已切到上述新版全量，原试跑数据继续保留。页面显示本批编号与原任务编号。试跑阶段已验证页面 HTTP 200、Gradio 加载接口、A/B 与来源编号展示、参考图片路由；当时浏览器自动化通道报 `timeoutMs` 错误，未完成点击式验收。两组与参考图实现通过 41 项测试，来源编号后续修改通过 6 项界面测试。提交 `c423b68`、`8dd16c2`、`97502bd` 已合入工具 `main`，主题分支 `user/tangshaokun/luna-two-group-pilot` 保留。
+试跑复核服务从工具 `main` 的 `97502bd` 启动，当时 3090 监听 `127.0.0.1:7862`、个人电脑通过 `8774` 转发；本人认可后曾切到上述新版全量，随后关闭临时端口，当前使用 `7860` 正式入口，原试跑数据继续保留。页面显示本批编号与原任务编号。试跑阶段已验证页面 HTTP 200、Gradio 加载接口、A/B 与来源编号展示、参考图片路由；当时浏览器自动化通道报 `timeoutMs` 错误，未完成点击式验收。两组与参考图实现通过 41 项测试，来源编号后续修改通过 6 项界面测试。提交 `c423b68`、`8dd16c2`、`97502bd` 已合入工具 `main`，主题分支 `user/tangshaokun/luna-two-group-pilot` 保留。
 
 ### 3090 单张实调与卡片歧义修复
 
