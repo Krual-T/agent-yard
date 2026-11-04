@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；V1全量新版标注的机器处理已完成，继续Gradio逐图人工复核，采纳持久保存后批量生成标签
+description: 蓝藻项目范围与交付状态；V1全量机器处理已完成，另用打回的17张完成A/B两组轻重与共用参考图试跑，待人工比较效果
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -175,6 +175,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+**2026-11-04，本人要求用打回的图片试跑 A/B 两组轻重分级。** 两组各选轻度或重度，旧范围外固定背景；标注员和评审共用一张已采纳的轻重参考图，输入明确各组的明暗和绿度。17 张独立试跑已完成，继续由本人比较效果；正式全量的既有人工决定保留。样本来源、参考图、结果、验证边界及独立审核入口见[打回样本的两组轻重试跑](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#打回样本的两组轻重试跑2026-11-04)。
 
 2026-11-03，本人明确标注工具必须在 **3090 开发，优先 Python＋Gradio，与蓝藻项目放在一起**。源码、独立环境、测试和服务位于该机项目的 `tools/luna_annotation`。本人随后确认前期批次均为测试，要求清空旧队列、不保留批次记录，并开始 V1 全量；已按当前三组方法新建全量队列。**2026-11-04 核验，全量机器标注与审核已结束，当前继续人工逐图复核。** 采纳仅保存决定与方案快照，原尺寸训练标签显式批量生成；关闭页面不丢决定。完成时间、人工进度、导出情况、入口和验证边界统一见[Luna 标注准备](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#当前开发与审核入口3090-项目内-gradio)。待重评估消费者仍关闭。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 

@@ -1,10 +1,16 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: V1全量1200张机器处理已完成，待人工逐图复核；原图、聚类与双方案同屏，A/B/C悬停联动，采纳持久保存后批量生成标签
+description: V1全量1200张机器处理已完成；另用本人打回的17张完成A/B两组轻重试跑，两名模型共用已采纳参考图，待人工比较效果
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: two-grade-returned-owner-20261104
+    resource: conversation://codex/01a1a437-19b1-72b3-8ec5-bed0b551d488
+    author: human:tang-shaokun
+  - id: two-grade-returned-validation-20261104
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-04-two-grade-returned-pilot
+    author: process:codex
   - id: v1-completion-readonly-20261104
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-04-luna-v1-readonly-status
     author: process:codex
@@ -52,7 +58,7 @@ sources:
 
 ## 当前开发与审核入口：3090 项目内 Gradio
 
-2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。父训练项目仍没有 Git 仓库，本工具目录单独维护 Git，已集成到本地 `main`，当前为四图联动复核版 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`。本轮主题分支为 `user/tangshaokun/luna-linked-review`。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
+2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。父训练项目仍没有 Git 仓库，本工具目录单独维护 Git。正式全量服务运行四图联动复核版 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`；2026-11-04，工具 `main` 已集成两组试跑版 `97502bd`，用于下文的独立批次，正式服务本轮未重启。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
 
 服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。当前正式批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-human-review`；服务器绑定 `127.0.0.1:7860`，通过 SSH 转发访问 [Gradio 人工复核页](http://127.0.0.1:8772/)。启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
 
@@ -80,6 +86,22 @@ V1 新队列覆盖 **1200 张**，保留 `splits/v1-date-group-s42` 的 train／
 
 Windows 的转发命令为 `ssh -N -L 8772:127.0.0.1:7860 hhu-lab-3090-tsk`，保持该窗口运行后访问 `http://127.0.0.1:8772/`。8772 是个人电脑端口，3090 服务实际监听 7860；转发到服务器 8772 会报 `Connection refused`。
 
+### 打回样本的两组轻重试跑（2026-11-04）
+
+本人提出旧藻区只分 A/B 两组、每组只允许轻度或重度，并授权试跑；随后要求标注员和评审共用一张轻重差异明显的已标示例，输入中明确各组的明暗和绿度。本人最后指定用自己打回的图片看效果。[本人要求](conversation://codex/01a1a437-19b1-72b3-8ec5-bed0b551d488)
+
+本次使用正式队列中当时全部 **17 张 `re_evaluate`**，原任务编号为 20、22、28、35、38、43、47、53、60、67、78、80、84、90、91、92、93。独立批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-returned-17`。`comparison-source.json` 保存旧方案和来源编号，模型元数据只带图名、划分、日期与来源编号。原队列的打回决定逐条保留，本次结果尚未替换正式全量。
+
+试跑设置 `grades_only=true`：旧二值前景内 Lab a*b* 聚类 K=2，组别只用 A/B，范围外固定 0；两个组各选 1 或 2，可同时判轻度或同时判重度。Schema 与导出校验均禁止将本批旧前景改为 0。组别仍按平均归一化 ExG 排序，任务同时给出每组平均 Lab L*、平均归一化 ExG 和中文比较；L* 越低越暗，ExG 越高越绿。颜色差异辅助判级，轻重继续依据原图的局部视觉浓重感。组内混有轻重、反光不清或旧范围可能混入背景时仍给完整提案，由评审标为存疑。
+
+共用参考来自本人已采纳的原任务 **#14，`DJI_20250408140752_0074_V.jpeg`**，采纳快照为 A=1、B=2、C=2。`reference-01.jpg` 并列原图、已采纳轻重叠加及两类原色局部；`reference-source.json` 保存来源决定、修订号和裁剪位置。参考图不在这 17 张中，两名模型实际都附同一文件，标注员共收 5 张图片、评审共收 6 张。每批冻结 `cyanobacteria-two-grade-20261104-r1` 规则，界面折叠区也展示相同参考图。
+
+**17 张已全部完成，模型评审通过 12 张、存疑 5 张，运行错误 0。** 存疑的原任务为 #20、#43、#47、#67、#90；其中 #47 的 B 组由标注员判重度、评审改判轻度，其他疑点主要涉及组内浓淡混合和旧前景范围。#22 的新两份方案均为 A=1/B=2，旧评审为三组全轻；#28、#38 等新方案允许两组同为轻度。机器结论用于人工对照，尚未获得本人对这批轻重效果的确认。
+
+北京时间 **11:01** 完成运行后核验：17 张均只有 A/B，全部输出限于 1/2；原尺寸组图的非零范围与旧二值前景逐像素一致；两角色的实际请求均附同一参考图及明暗绿度数据；原 17 条打回决定仍为 `re_evaluate`。新队列 17 张待人工复核，未采纳、未导出。证据为批次内 `returned-pilot-validation.json`，新旧六图对照保存在 `comparisons/comparison-source-<原任务编号>.jpg`。[运行核验来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-two-grade-returned-pilot)
+
+独立复核服务从工具 `main` 的 `97502bd` 启动，3090 监听 `127.0.0.1:7862`，当前转发入口为 [17 张打回样本试跑](http://127.0.0.1:8774/)。Windows 需要另开 `ssh -N -L 8774:127.0.0.1:7862 hhu-lab-3090-tsk`；页面显示本批编号与原任务编号。已验证页面 HTTP 200、Gradio 加载接口、A/B 与来源编号展示、参考图片路由；本轮浏览器自动化通道报 `timeoutMs` 错误，未完成点击式验收。两组与参考图实现通过 41 项测试，来源编号后续修改通过 6 项界面测试。提交 `c423b68`、`8dd16c2`、`97502bd` 已合入工具 `main`，主题分支 `user/tangshaokun/luna-two-group-pilot` 保留。
+
 ### 3090 单张实调与卡片歧义修复
 
 `r4-integration-one` 用通用 r4 规则重新评估 `DJI_20250408140742_0072_V.jpeg`，标注和审核分别实际附 4、5 张图片，没有加入 C=2 的本人答案。标注员给 A/B/C=1/1/0；审核员维持该映射但判存疑，理由把 C 卡片大部分描述为暗色水面。该结论仍与本人确认的 C=2 冲突，不能视为图像质量验收通过。首次审核在 180 秒超时并终止进程组，单独重试审核、放宽到 600 秒后返回完整中文提案，进入独立人工队列，没有替换正式 10 张。
@@ -92,7 +114,7 @@ Windows 的转发命令为 `ssh -N -L 8772:127.0.0.1:7860 hhu-lab-3090-tsk`，�
 
 工具交付后已回收 3090 的开发工作树，保留 `main`、主题分支和提交；正式 Gradio 从固定工具目录运行。测试副本的服务与 SSH 转发已停止。
 
-## 当前流程：旧范围内三组映射
+## 正式全量流程：旧范围内三组映射
 
 2026-11-03，汤少坤看过旧流程的存疑分区后提出：**直接根据之前的标注范围聚类，其他区域设置为背景；模型只需判断三个颜色组分别是 0、1 还是 2。** 随后要求改好 pipeline，用 10 张查看效果，并提出并发运行。该要求取代下文旧流程的全图 SLIC 局部编号方法；试跑后本人要求清理测试队列，按这一方法新建 V1 全量。
 
