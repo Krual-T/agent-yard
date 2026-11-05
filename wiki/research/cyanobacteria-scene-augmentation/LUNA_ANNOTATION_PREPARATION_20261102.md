@@ -5,6 +5,10 @@ description: 7860统一最终分级，反光T支持多边形锚点与拖动；�
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: owner-review-group-to-t-20261105
+    resource: conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a
+    author: human:tang-shaokun
+    title: 复盘时提出将当前 A 区域直接转为 T，再重新聚类 A/B 的操作需求
   - id: polygon-selection-deployment-20261104
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-04-polygon-selection-7860
     author: process:codex
@@ -119,6 +123,12 @@ sources:
 工具 `main` 的 **`5486b92`** 已于北京时间 **21:27:25** 更新正式 7860，PID **3196636**。更新前备份队列，更新后 **337 条既有采纳记录逐条一致**。证据位于批次的 `polygon-ui-upgrade-jaf7yx8t/`，包括队列备份、前版服务记录、测试日志、真实图 API 结果及部署记录；主题分支 `user/tangshaokun/luna-polygon-selection` 保留。[部署来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-polygon-selection-7860)
 
 **56 项后端测试、两组前端逻辑测试和 3 张真实图片的 API 流程通过。** 覆盖干净打开、原图坐标、闭合、拖动、撤销、取消、多选区、换图清空，以及有效 T 改变后拒绝直接保存。#124、#260、#262 隔离副本完成保存和原尺寸导出，4032×3024 下最终轻重并集逐像素等于 M；#260 的 T 与指定多边形和 M 的交集一致。正式入口只读加载、打开空选区和保存可用状态检查通过，未提交人工决定。浏览器控制通道的 `timeoutMs` 故障仍未解除，本次未完成真实鼠标点击与截图验收。
+
+### 复盘补充：复用现有分组设置 T（2026-11-05）
+
+本人回顾人工复核时补充：“有时候想直接把现在的A区域直接改成T，然后重新聚类A和B。”已明确的操作需求是复用当前 A 的区域作为 T，再对剩余原标注范围重新聚类得到新的 A/B；继续沿用上文 M 固定、T 暂时排除出聚类且最终仍分轻重的口径。本条记录需求，整组转 T 的入口及其实际省时效果尚未核验。[本人反馈](conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a)
+
+**Jarvis 的解释与改进建议：** 这定位到一项具体的操作负担：本人希望直接利用已有分区表达纠正意图。人工纠错可优先复用机器已产生的区域，减少重新描画同一边界的操作；适用前提是现有整组恰好符合本人希望暂时排除的范围，局部修正仍需选区。本反馈未说明该情况出现的频率，也未评价其他复核环节的负担；整组转 T 继续作为待改进需求，尚未形成实施安排。
 
 ### 早期三组服务与界面沿革
 
