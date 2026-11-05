@@ -1,7 +1,7 @@
 ---
 type: Research Literature Map
 title: 蓝藻视觉识别论文库与研究脉络
-description: 维护蓝藻分割、数据增强、域适应、场景专家与 MAE 路由相关的已核验论文和项目判断
+description: 蓝藻视觉研究文献入口；第二工作点从领域综述的挑战出发，既有增强、专家与路由文献按问题复用
 tags: [research, literature, cyanobacteria, segmentation, domain-adaptation, mixture-of-experts]
 status: draft
 generated:
@@ -121,6 +121,8 @@ sources:
 # 蓝藻视觉识别论文库与研究脉络
 
 ## 当前结论
+
+2026-11-05 的第二工作点调研顺序见[项目中的本人要求](../projects/cyanobacteria-water-bloom-vision.md#与毕业论文的关系)。当前从领域综述提取问题，首轮已精读两篇 2025 年综述的相关章节，并定位 2024、2026 年机器学习综述；已读范围、问题线索与原始论文核查见[第二模块调研报告](cyanobacteria-second-module/调研报告.md)。下文各方法的既有调研保留为后续查证资源。
 
 论文库不应只放在 Wiki，也不应把 PDF 直接提交到 Git。当前建议采用三层结构：
 

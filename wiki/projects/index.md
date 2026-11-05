@@ -12,7 +12,7 @@
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
-* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目范围与交付状态；7860统一最终分级，T支持多边形锚点选区，已修复打开工具误锁保存，原标注范围保持不变
+* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目交付与论文进展；7860统一最终分级，第二工作点先从分割和分类综述的挑战寻找研究问题
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [Fayu 业务与系统架构整理](fayu-business-architecture.md) - 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界
@@ -23,7 +23,7 @@
 * [Fayu 周报：2026-10-26 当周](fayu-weekly-2026-10-26.md) - 已写入公司周报的34项工作与47个本人PR，下周计划按本人修改保留AI4SS和DATGS四项
 * [Fayu 工作计划](fayu-work-plans.md) - 2026年10月19日当周已确定的证据引用优化、评测体系完善与平行对话开发
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
-* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 12月开题、MAE第一创新点的导师反馈与第二模块独立选题需求
+* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 12月开题；第二模块先从蓝藻分割的真实问题调研，保留独立研究贡献要求
 * [LifeKernel 对象存储与知识归档](lifekernel-evidence-storage.md) - RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 * [LifeKernel 演进 Skill 效果评估与退役](lifekernel-evolution-effectiveness.md) - 保存量化流程的效果核查、本人未感受到收益的反馈与 2026-10-19 退役决定
 * [LifeKernel Jarvis 个人助手演进](lifekernel-jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作

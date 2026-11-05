@@ -6,11 +6,20 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-30T20:35:32+08:00
+  at: 2026-11-05T14:45:26+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: dcf-xingyao-moonguard-location
+    resource: command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location
+    author: agent:jarvis
+  - id: dcf-xingyao-owner-request
+    resource: conversation://lifekernel/2026-11-05-dcf-xingyao-ssh
+    author: human:tang-shaokun
+  - id: dcf-xingyao-key-login-verification
+    resource: command://ssh/dcf-xingyao/2026-11-05-key-login
+    author: agent:jarvis
   - id: datgs-test-system-verification-20261101
     resource: command://ssh/datgs-backend-test/2026-11-01-pr933-runtime
     author: agent:jarvis
@@ -199,6 +208,7 @@ sources:
 | 稳定对象 | 系统主机名 | 系统 | SSH 访问 | 已确认关系与用途 |
 | --- | --- | --- | --- | --- |
 | 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。 |
+| [邓采方](../people/deng-caifang.md)的 XingYao Windows | `Clingmoon-XingYao` | Windows | `dcf-xingyao`、`XingYao` → `Clingmoon@clingmoon-xingyao.taildeb999.ts.net`（`100.122.131.2`） | 2026-11-05 本人说明设备归属并要求配置免密登录。LifeKernel 主机使用独立 ED25519 身份文件 `~/.ssh/id_ed25519_dcf_xingyao`，固定主机公钥并启用严格校验；原始完整域名命令也匹配此配置。远端账户属于管理员组，公钥放在 `C:\ProgramData\ssh\administrators_authorized_keys`，文件所有者为 Administrators，仅 Administrators 和 SYSTEM 有访问权限。快捷别名和原始命令均已在禁用密码与交互认证、禁用 SSH Agent 的条件下验证登录成功。[本人说明](conversation://lifekernel/2026-11-05-dcf-xingyao-ssh) [核验](command://ssh/dcf-xingyao/2026-11-05-key-login) |
 | 汤少坤的 Windows 设备 | `Krual-XiaoXinPro-14-AHP9` | Windows | `XiaoXin`、`Krual-XiaoXinPro-14-AHP9` → `Krual@100.72.215.86` | 2026-10-26 已通过独立密钥连接并核对主机与用户，保留 `IdentitiesOnly yes` 和严格主机密钥校验。校园网 exe 的源码、计划任务与改进状态见 [Windows 校园网记录](windows-hhu-autologin.md)。[配置来源](command://ssh-config/2026-10-23-XiaoXin) [连接核验](command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review) |
 | Pad6 的 Termux 环境 | `localhost` | Android / Termux | `pad6` → `u0_a340@100.115.42.124:8022` | 2026-10-29 将 Windows 已有别名同步到 LifeKernel 主机，使用独立身份文件 `~/.ssh/id_ed25519_pad6`；主机公钥沿用 Windows 固定记录，启用严格校验。已通过 `BatchMode=yes` 验证 Linux 登录成功；Windows 原有授权保留。[核验](command://ssh/pad6/2026-10-29-linux-key-login) |
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
@@ -211,6 +221,8 @@ sources:
 | DATGS 依赖的 RAG Server | `iZ2zeisw0vj7lk7pp2cwf5Z` | Linux | `ssh root@60.205.255.95`，端口 `22` | AlgoRAG Server；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |
+
+`dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location)
 
 RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要求记住；本页为这两个访问入口的权威记录。两套 DATGS 当日共用 RAG dev 的调用关系、代码目录、MinerU/Paddle 解析分工和飞书认证信息来源入口见[部署排查记录](../projects/datgs/rag-mineru-deployment.md)。这里只保存访问身份，不保存密码；当日登录成功不代表未来始终可达。[本人确认](conversation://lifekernel/2026-10-04-datgs-rag-mineru) [登录核验](command://ssh/datgs-rag/2026-10-04-readonly-inspection)
 

@@ -1,11 +1,14 @@
 ---
 type: Note
 title: "河海硕士学业与蓝藻项目规划"
-description: "12月开题、MAE第一创新点的导师反馈与第二模块独立选题需求"
+description: "12月开题；第二模块先从蓝藻分割的真实问题调研，保留独立研究贡献要求"
 status: stable
 generated:
   by: process:codex
 sources:
+  - id: segmentation-problem-first-20261105
+    resource: conversation://lifekernel/2026-11-05-cyanobacteria-segmentation-problem-first
+    author: human:tang-shaokun
   - id: second-module-ideas-and-proposal-month-20261103
     resource: conversation://codex/01a19f18-530e-7432-9f82-b4b7ae45cb11
     author: human:tang-shaokun
@@ -31,6 +34,8 @@ sources:
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
+
+**2026-11-05，第二工作点的探索起点调整为蓝藻分割的问题发现。** 本人认为此前寻找第二工作点的出发位置需要调整，要求用第一性原理分析蓝藻分割方向存在的未解决问题，并先明确第一轮应该搜索哪些论文。后续调研从任务需求、现有研究与真实困难入手，第二模块的具体研究问题和方案仍待形成；下文候选保留为历史探索材料。[本人要求](conversation://lifekernel/2026-11-05-cyanobacteria-segmentation-problem-first)
 
 **2026-11-03，第二模块仍未确定，当前需要研究灵感。** 本人表示即将开题、第二模块尚未确定，并将开题时间说明为“下个月”，即2026年12月，具体日期未提供。在助手建议少标注分割、分类与分割联合学习并准备转向验证时，本人纠正：“我缺的不是验证，而是灵感”，并认为这些建议属于第一模块的补充，不能算独立工作。当前选题讨论应先提供有独立研究任务与贡献的候选；上述建议未获本人采纳，也未授权启动实验。[本人说明与纠正](conversation://codex/01a19f18-530e-7432-9f82-b4b7ae45cb11)
 

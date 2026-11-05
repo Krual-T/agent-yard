@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: review-cost-pause-feedback-20261105
+    resource: conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6
+    author: human:tang-shaokun
   - id: review-experience-feedback-20261026
     resource: conversation://codex/01a173ad-d074-7072-8f10-29e713d7d7b3
     author: human:tang-shaokun
@@ -120,6 +123,12 @@ sources:
 ## 当前目标
 
 周期复盘用于帮助汤少坤理解并收束已经发生的一天，而不是生成工作汇报或固定模板。事实层负责保真，阅读层负责恢复真正有分量的经历、关系与自然延续；周、月、年是否继续投入，由真实阅读价值决定。
+
+## 2026-11-05 因消耗与耗时停顿
+
+汤少坤说：“我们的复盘停下了很多天 因为消耗实在有点大 而且运行的太久了”。这是本人对复盘停顿及原因的直接说明；当前未核实具体停顿起始日、实际运行时长或消耗数值。[本人反馈](conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6)
+
+恢复复盘时需同时考虑运行消耗、等待时间与阅读价值。具体减量方式尚未决定，本轮反馈不表示已更改定时器、信源或现有自动流程。
 
 ## 2026-10-26 复盘体验反馈
 
