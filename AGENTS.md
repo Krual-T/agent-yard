@@ -46,9 +46,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [太湖蓝藻总体服务方案编写说明与最终版归档](wiki/research/taihu-blue-algae-service/总体服务方案-编写说明.md) — 2026-11-05用户确认最终DOCX的归档入口，并保留编写口径、历史排版与待补资料
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目交付与论文进展；轻重分级与反光处理成为第二工作点候选，继续核查MiT-B3与DeepLabV3+的学习问题
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 14表管理原格式文件，29个目标用例关联API、Service与Repository契约；Wiki删页政策待补
 - [Moonguard 迁入 LifeKit 模板](wiki/projects/moonguard-lifekit-migration.md) — 新实例 Moonguard 已恢复 Codex 原生 Luna 指令加载，旧现场与 33 条会话保留；六项能力已初始化，Hook 待宿主信任
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
-- [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000已更新develop@565bb7b5，含已合入PR1344；生产构建及19个资源、API代理核验通过，5006保持72e42226
 <!-- memory-recent:end -->
