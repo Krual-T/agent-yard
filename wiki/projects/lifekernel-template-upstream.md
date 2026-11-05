@@ -5,6 +5,12 @@ description: LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通�
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
+  - id: native-initialization-approval-20261105
+    resource: conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805
+    author: human:tang-shaokun
+  - id: native-initialization-validation-20261105
+    resource: command://LifeKit/native-initialization/2026-11-05
+    author: agent:jarvis
   - id: owner-clarification
     resource: conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1
     author: human:tang-shaokun
@@ -70,6 +76,18 @@ sources:
 本人进一步纠正：两个 ini 属于复盘 Skill，现有采集脚本应进入它的 `sources/`。随后用“用户注册了这些信源，你可以根据每个信源的阅读方式进行每日、周、月、年的复盘”明确预期，并回复“对 开始改”。因此公共 Skill 采用阅读指引：实际 AGENTS 定义个人要求，实际 Registry 登记来源与阅读方式，Agent 依此取材和复盘。新的来源可以只有说明或链接，同类来源可以登记多份；不要求固定 Python 接口、统一采集封存管线、S3 或完整下级报告。原提议将这两个样板放进 `.codex/templates/` 已撤回。[方向核对及回答](lifekernel-pre-question-judgments.md#2026-10-19--2250--公共复盘-skill-是否需要统一执行管线)
 
 公共在 `.agents/skills/periodic-review/` 提供 `AGENTS.ini.md`、`Registry.ini.md`、`.env.example`、初始化说明及写法示例。私人在同目录维护实际 AGENTS、Registry 和来源参数。公共 `sources/` 提供飞书、Codex、Git、笔记的阅读说明与五个可选脚本。`.env` 只提供临时目录、可选对象存储配置路径和对象前缀，不承载账号、调度或复盘内容结构。[完整改动与验收](../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)
+
+## 2026-11-05：初始化指令更新
+
+本人以“go”批准同时精简 Jarvis、修正两个公共初始化模板及配套说明。公共仓库在独立公共历史中完成本地提交 `303b47f`，只涉及两个 Markdown 模板、配置模板、README 和 `.gitignore`；本轮没有推送，GitHub 的公开版本仍为此前发布的 `v0.1.0`。LifeKernel 的同路径模板与 README 已采用相同正文，实际 Jarvis 的版本与工程偏好归属见 [Jarvis 演进记录](lifekernel-jarvis-assistant.md)。
+
+- `Assistant.ini.md` 是人格与交互指令的初始化底稿，默认身份为通用 Assistant。新实例实际文件为 `.codex/model-instructions/Assistant.instructions.md`，通过 `.codex/config.toml` 的 `model_instructions_file` 加载；改名时同步配置路径与维护链接。
+- `AGENTS.ini.md` 参考 LifeKernel 的结构，整理为记忆地图、记忆维护、项目运行边界与最近，移除手动读取根人格文件的要求和过程性说明。人格、独立判断与第一性原理放在助手指令中。
+- README 的新建、提交与现有实例更新说明采用原生路径。初始化在任一目标已存在时停止，已有私人实例继续保留自己的文件名与加载入口，按模板差异采纳内容。`.gitignore` 放行整个 `.codex/model-instructions/`，凭据和宿主运行状态仍按原规则忽略。
+
+隔离空实例按 README 的原命令初始化成功，生成内容与模板一致；重复运行会停止并保留文件。实际指令可正常加入 Git，运行状态、`.env` 和私钥仍被忽略；AGENTS 链接有效，`wiki-index ensure` 返回 `ok=true`、`fresh=true`。本机 Codex CLI 0.164.0 的只读 `config/read` 验证了两种条件：未信任目录的项目层被停用；隔离的临时宿主配置授予该目录信任后，实际指令路径被正确选中。没有发起模型请求或修改日常宿主信任设置。
+
+公共候选仍只有原来的独立根提交，没有加入私人 AGENTS、Wiki、人格实际文件或私人祖先；变更中未发现已知私人实例标识。后续公开发布按相应授权执行。
 
 ## 当前方案与真实状态
 

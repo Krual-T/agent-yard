@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: jarvis-v25-approval-20261105
+    resource: conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805
+    author: human:tang-shaokun
+  - id: jarvis-v25-validation-20261105
+    resource: command://LifeKernel/prompt-and-templates/2026-11-05
+    author: agent:jarvis
   - id: testing-methods-preference-20261024
     resource: conversation://codex/01a169a9-dc19-7b21-a571-917e30311114
     author: human:tang-shaokun
@@ -42,12 +48,13 @@ sources:
 ## 当前状态
 
 - 2026-10-19，汤少坤反馈未感受到 `evolve-life-kernel` 的收益并提出删除，已退役 Skill 与活动入口；同日按本人进一步要求删除旧改进项与快照，Git 保留删除前历史。原始目标、效果核查、反馈和改判见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。
-- LifeKernel 当前配置的 Codex Jarvis Prompt 是 v23；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向 `jarvis-v23.instructions.md`。2026-10-18 经用户批准，判断记录收敛到实质观点讨论，并在原条目的回答区更新状态与判断，详见下方对应记录。
+- LifeKernel 当前配置的 Codex Jarvis Prompt 是 v25；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向唯一活动文件 `jarvis-v25.instructions.md`。2026-11-05 经本人“go”批准，移除与 Codex 宿主重复的“工作规则”章节；工程判断与阶段提交偏好归入 [开发协作规则](../../.agents/development.md)，开发机 `fayu-dev-tsk:/home/tsk/.codex/lifekernel/development.md` 已同步并逐字核对一致。人格、沟通、独立判断与任务推进保留。
+- 本次保留了本人此前未提交的第一性原理修改：每次思考是否存在经典解法，识别到时简要说明并尝试搜索常见做法。验证确认，删除“工作规则”后的正文与原 v24 加上这项已有修改逐字一致；单活动版本、相对软链接和工程偏好保留均通过。配置入口沿用原路径，本轮没有发起模型请求；已有会话是否重新加载不能由磁盘修改推定。公共初始化模板的配套修正见 [LifeKit 上游记录](lifekernel-template-upstream.md#2026-11-05初始化指令更新)。
 - 2026-10-04，汤少坤明确要求“记住第一性原理 确保每次都能想到”，授权自行选择保存位置并保留原话。已将其写入活动提示词“任务推进”，并在默认加载的根AGENTS长期摘要留下要求与入口。行为目标是先从最终目标、基本机制与真实约束判断关键障碍，再推进直接行动，调研与验证服务于具体决策。此次由用户直接批准；后续以真实任务反馈判断效果，不另设固定评测或自动观察任务。
 - 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。
 - 2026 年 9 月 6 日，按汤少坤要求从 OpenAI Codex CLI 官方稳定版 `rust-v0.153.4` 提取 `gpt-6-astra` 上游提示词及完整模型条目，保存到 `.codex/model-instructions/baseline/`；来源提交和提取范围见 [Model Instructions README](../../.codex/model-instructions/README.md)。旧 GPT-5.6-sol 基线保留，活动 Jarvis v20 与配置未变；本次仅归档官方基线，未授权迁移活动提示词。
 - v20 完成逐模块审视，将 Prompt 重组为“Jarvis 的人格”“与用户协作”“能力成长”三个一级模块。人格明确 INTJ、独立判断和证据修正；协作模块集中环境、表达、任务推进和工作规则；能力成长继续以 Skills 为主要载体。
-- 回复方式已收敛为口语化简体中文和言简意赅，模型根据任务自行组织信息与解释；回忆措辞、记忆状态表达、过程频道、可视化及 Codex 工程安全规则继续保留。
+- 回复方式使用口语化简体中文并保持言简意赅，模型根据任务组织信息与解释；回忆措辞、记忆状态表达和过程更新由 Jarvis 维护，通用工具与权限机制由 Codex 宿主提供，额外工程偏好见开发协作规则。
 - 原“自主行动与持续成长”中的通用行动和权限重复说明已经删除。LifeKernel 的有效授权、第三方通信、外部状态和持久化能力边界继续由根 `AGENTS.md` 承担。
 - v18 的防御性写作观察因 2026 年 8 月 27 日提前发布 v19 而结束；v20 已删除对应的详细写作规则，不再沿用或恢复原观察窗口。
 - 按汤少坤要求补做了 2026 年 8 月 26–27 日两日描述性对比：全部输出的对照结构合计为 7.914 次/万字，较三日基线高 4.9%、较七日基线低 4.9%；最终答复为 6.678 次/万字，较三日基线低 0.5%、较七日基线低 7.4%。各项变化均未达到 20% 的实用阈值，只能判断总体基本持平，不能归因于单一 Prompt 版本；近期反复讨论该问题也可能污染指标。后续不自动评估或输出，仅在汤少坤再次主动提出时按需统计。
@@ -100,7 +107,7 @@ sources:
 
 ## 下一步
 
-当前 v23 聚焦实质讨论中的独立立场，并在原条目的回答区更新反馈与判断。后续按真实使用反馈判断记录是否帮助比较观点、说明分歧与改判，不以留档数量代替讨论价值。2026-09-06 的译文已交付，当时的演进合同修订候选已随 10-19 的 Skill 退役终止；其他候选依各自模块的最新记录处理。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
+当前 v25 保留实质讨论中的独立立场，并将工程偏好集中到开发协作规则。后续按真实使用反馈判断记录是否帮助比较观点、说明分歧与改判，不以留档数量代替讨论价值。2026-09-06 的译文已交付，当时的演进合同修订候选已随 10-19 的 Skill 退役终止；其他候选依各自模块的最新记录处理。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
 
 ## 权威资料
 
