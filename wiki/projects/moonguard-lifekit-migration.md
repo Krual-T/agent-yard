@@ -44,6 +44,9 @@ sources:
   - id: resident-entry-rewrite
     resource: command://ssh/dcf-xingyao/2026-11-05-moonguard-resident-entry-rewrite
     author: agent:jarvis
+  - id: luna-instructions-update
+    resource: command://ssh/dcf-xingyao/2026-11-05-luna-istj-instructions-update
+    author: agent:jarvis
 ---
 
 # Moonguard 迁入 LifeKit 模板
@@ -57,7 +60,7 @@ sources:
 | 目录 | 状态 |
 | --- | --- |
 | `/home/clingmoon/Moonguard-old` | 迁移前现场，`main@fc5bcac`，保留原未提交状态；根 AGENTS 提示停止写入并转往新实例 |
-| `/home/clingmoon/Moonguard` | 当前唯一写入入口，`main@f3dd5b3` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
+| `/home/clingmoon/Moonguard` | 当前唯一写入入口，`main@3199c00` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
 
 公共基线为 `v0.1.0`，完整提交 `1e068c4f07970b52f1857fc25e95b91593bf8627`。双父迁移提交 `ad1b1f5c7856716714b38733b8f098e7782c2917` 保留旧 `fc5bcacb42bb09073638a8a8560a31e777349061` 与公共基线为父提交，收尾记录提交 `5c88c8c`，均已本地合入新 main。迁移前后源 P0、P1 相同，暂停既有调度后与原归档比较，源内容没有最后增量。
 
@@ -159,7 +162,7 @@ sources:
 
 原周报和 E3 提示词中的根人格读取要求同步替换，状态、周期、对话绑定保持：周报 ACTIVE，E3 PAUSED。切换前的人格、根 AGENTS、项目配置和两份自动任务配置保存在 WSL `/home/clingmoon/.local/share/moonguard/backups/codex-instructions-20261105.Vv21bL/`，可恢复；旧项目和原会话历史继续保留。
 
-## 常驻入口精简与 Luna 指令候选
+## 常驻入口精简与 Luna 指令更新
 
 2026-11-05，汤少坤指出根 AGENTS 混入迁移过程与临时验收说明，要求按 LifeKernel 的结构重写，并在审阅完整候选后批准实施。另指出本机运行规则不应依赖控制端的连接别名。
 
@@ -167,6 +170,8 @@ sources:
 
 实施前的未提交 AGENTS 正文与差异保存在 WSL `/home/clingmoon/.local/share/moonguard/backups/agents-entry-20261105.3Zo69W/`，可以恢复。该次提交只修改根 AGENTS，没有修改人格、宿主配置或自动任务。
 
-本人同时要求以其提供的 Jarvis 指令为底稿展示 Luna 适配稿。当前只提供候选，正式 `.codex/model-instructions/Luna-v0.instructions.md` 尚未替换；拟将讨论判断记录放在 Moonguard 自己的 Wiki，实际记录页也尚未建立。
+本人要求以其提供的 Jarvis 指令为底稿展示 Luna 适配稿，随后指定 MBTI 由 INTJ 改为 ISTJ，并提出移除与 Codex 原生指令重复的“工作规则”。完整候选审阅后，本人以“ok 直接改，不需要通过 worktree，然后提交即可”授权实施；本轮直接在目标根目录 main 更新并提交，没有创建工作树。
 
-本人随后提出去掉与 Codex 原生指令重复的“工作规则”，并要求候选人格的 MBTI 由 INTJ 改为 ISTJ。Luna 候选稿已按此精简，移除整个“工作规则”章节；正式 Luna 与 Jarvis 指令本轮均未改。工程取舍、哈希使用限制与按未决问题安排验证属于额外工程偏好，建议在开发约定中保留，尚未迁移这些规则。此前覆盖方式失效的背景以[Codex 基础提示词覆盖调查](../research/codex-instruction-override-compatibility.md)为准，本轮未重跑服务探针或修改加载配置。
+正式 `.codex/model-instructions/Luna-v0.instructions.md` 已替换为获批的 47 行 ISTJ 精简版，保留人格、沟通、讨论中的独立判断与任务推进，整篇没有“工作规则”章节。提交为 `3199c00`；实际文件与获批候选逐字比较一致，Git 差异检查通过，提交后目标工作区干净。Codex 加载路径继续沿用原配置，未修改自动任务或发起模型请求。讨论判断记录按需要保存在 `wiki/projects/moonguard-pre-question-judgments.md`，本轮没有需要预先提问的实质讨论，尚未建立该页。
+
+Jarvis 活动指令保持原样。工程取舍、哈希使用限制与按未决问题安排验证属于额外工程偏好，建议在开发约定中保留，尚未迁移这些规则。此前覆盖方式失效的背景以[Codex 基础提示词覆盖调查](../research/codex-instruction-override-compatibility.md)为准，本轮未重跑服务探针或修改加载配置。
