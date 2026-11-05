@@ -41,6 +41,9 @@ sources:
   - id: codex-configuration
     resource: https://learn.chatgpt.com/docs/config-file/config-reference
     author: OpenAI
+  - id: resident-entry-rewrite
+    resource: command://ssh/dcf-xingyao/2026-11-05-moonguard-resident-entry-rewrite
+    author: agent:jarvis
 ---
 
 # Moonguard 迁入 LifeKit 模板
@@ -54,7 +57,7 @@ sources:
 | 目录 | 状态 |
 | --- | --- |
 | `/home/clingmoon/Moonguard-old` | 迁移前现场，`main@fc5bcac`，保留原未提交状态；根 AGENTS 提示停止写入并转往新实例 |
-| `/home/clingmoon/Moonguard` | 当前唯一写入入口，`main@67ceebc` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
+| `/home/clingmoon/Moonguard` | 当前唯一写入入口，`main@f3dd5b3` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
 
 公共基线为 `v0.1.0`，完整提交 `1e068c4f07970b52f1857fc25e95b91593bf8627`。双父迁移提交 `ad1b1f5c7856716714b38733b8f098e7782c2917` 保留旧 `fc5bcacb42bb09073638a8a8560a31e777349061` 与公共基线为父提交，收尾记录提交 `5c88c8c`，均已本地合入新 main。迁移前后源 P0、P1 相同，暂停既有调度后与原归档比较，源内容没有最后增量。
 
@@ -155,3 +158,13 @@ sources:
 功能提交 `24fdf20`、验收记录提交 `67ceebc` 已本地合入新 main，任务工作树已正常回收。最终 Wiki ensure 返回 ok=true、fresh=true。使用桌面正在运行的同一 Codex 二进制 `0.166.0-alpha.5.1` 调用只读 config/read，现有项目的 model_instructions_file 从空值变为 Luna 文件的 WSL UNC 绝对路径，配置来源为项目 .codex 层，disabledReason 为 null。没有通过模型请求、实际续聊或对外发送验证。
 
 原周报和 E3 提示词中的根人格读取要求同步替换，状态、周期、对话绑定保持：周报 ACTIVE，E3 PAUSED。切换前的人格、根 AGENTS、项目配置和两份自动任务配置保存在 WSL `/home/clingmoon/.local/share/moonguard/backups/codex-instructions-20261105.Vv21bL/`，可恢复；旧项目和原会话历史继续保留。
+
+## 常驻入口精简与 Luna 指令候选
+
+2026-11-05，汤少坤指出根 AGENTS 混入迁移过程与临时验收说明，要求按 LifeKernel 的结构重写，并在审阅完整候选后批准实施。另指出本机运行规则不应依赖控制端的连接别名。
+
+根 AGENTS 已改为“记忆地图、记忆维护、项目运行边界、最近”，以 Wiki 路径引用项目状态，移除迁移、更名、能力接入清单与初始化验收叙述；本地路径和 main 约定继续保留。Luna 人格仅保留维护位置，未增加手动读取要求。原有五个近期入口及 ReID 固定标记保持。提交 `f3dd5b3` 已在目标 WSL 本地快进合入 main；任务工作树与最终根 ensure 均返回 ok=true、fresh=true，任务工作树已正常回收。
+
+实施前的未提交 AGENTS 正文与差异保存在 WSL `/home/clingmoon/.local/share/moonguard/backups/agents-entry-20261105.3Zo69W/`，可以恢复。该次提交只修改根 AGENTS，没有修改人格、宿主配置或自动任务。
+
+本人同时要求以其提供的 Jarvis 指令为底稿展示 Luna 适配稿。当前只提供候选，正式 `.codex/model-instructions/Luna-v0.instructions.md` 尚未替换；拟将讨论判断记录放在 Moonguard 自己的 Wiki，实际记录页也尚未建立。
