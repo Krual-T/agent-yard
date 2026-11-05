@@ -138,6 +138,8 @@ sources:
 
 2026-11-05，本人要求逐例关联具体API、Service、Repository，并核对write-technical-design Skill的覆盖范围。补充[实现设计](../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md)，29个用例在HTML中关联20组共享操作契约，包含模块归属、输入输出、原子数据操作与失败恢复；完成独立审阅和修订后局部复审，结论限本次设计及关联。DATGS基线仍为72e42226，应用未实施。UC22删页政策与收藏建议的状态保持独立，不因补充实现归属而视为已确定。[本人要求](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
+同日，本人指出直接铺开实现说明文字过多，明确要求悬停用例功能查看接口、点击进入详细设计。HTML据此改为节点交互：默认展示功能图与结果，流程、异常、数据及政策折叠；接口设计单独呈现输入返回和实现恢复。此偏好适用于本次知识库设计材料。[本人反馈](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
+
 ### 此前的基础设计（2026-11-03）
 
 完整设计见飞书：[DATGS 知识库 v2：数据与 Celery 基础设计](https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f)。文档从资料场景说明空间归属、知识库／Wiki／metadata／本体分工，再给出数据、处理流程、接口、失败恢复、代码迁入与验收要求。

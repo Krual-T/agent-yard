@@ -12,6 +12,71 @@
 @media(max-width:1000px){.shell{grid-template-columns:245px minmax(0,1fr)}.sidebar{padding:22px 13px}.main{padding:28px 24px}.two-col{grid-template-columns:1fr}.overview-cases{grid-template-columns:1fr}.topline{margin-bottom:25px}.toolbar button{padding:6px 9px}.surface{padding:20px}}
 @media(max-width:720px){.shell{display:block}.sidebar{position:relative;height:auto;padding:17px 20px}.wordmark{display:inline-block;margin:0 12px 0 0;font-size:11px}.nav-title{display:inline;font-size:17px}.filters{grid-template-columns:1.4fr 1fr;margin-top:15px;margin-bottom:3px;gap:10px}.filter-meta{margin:7px 0 0}#case-nav{max-height:260px;overflow-y:auto;display:none}.sidebar[data-expanded=true] #case-nav{display:block}.mobile-nav{display:block;margin-top:9px}.main{padding:23px 17px 35px}.topline{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:25px}.stats{gap:15px}.stat strong{font-size:23px}.stat span{font-size:12px}.surface{padding:17px}.group-tabs{gap:6px}.group-tabs a{font-size:12px;padding:6px 9px}.case-meta{gap:7px}.two-col{gap:15px;margin:20px 0}.diagram-scroll svg{min-width:820px}.diagram-scroll.group svg{min-width:650px}.toolbar{gap:6px}.pager{align-items:flex-start}.policy-note{padding:11px 13px}h2{font-size:19px}.case-tile{padding:11px 13px}}
 @media print{body{background:white;font-size:11pt}.shell{display:block}.sidebar,.topline,.toolbar,.group-tabs,.pager,.source-tools,.toast,.footer,details.source{display:none!important}.main{padding:0;max-width:none}.surface{break-inside:avoid;border-radius:0;box-shadow:none;padding:14px}.two-col{display:block}.two-col>.surface{margin-bottom:15px}.diagram-scroll{overflow:visible;border:0}.diagram-scroll svg,.diagram-scroll.group svg{min-width:0;max-height:none}.case-head{break-after:avoid}figure{break-inside:avoid}.policy-note{background:#fff8ee}.scroll-hint{display:none}a{color:inherit;text-decoration:none}.stats{margin:12px 0}h1{font-size:25pt}.overview-cases{display:none}}
+:root{--paper:#f4f7fa}
+.case-head h1{font-size:clamp(25px,2.8vw,34px);margin-bottom:10px}
+.case-head .lead{margin-bottom:10px;max-width:52em}
+.case-meta{margin:10px 0 18px}
+.case-figure{margin-top:10px}
+.diagram-help{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:10px 0 16px;font-size:12px;color:var(--muted)}
+.diagram-help p{margin:0}
+.mobile-hint{display:none}
+.diagram-help .legend{padding:0;gap:14px}
+.feature-link{cursor:pointer;outline:none}
+.diagram-scroll svg .feature-link:hover ellipse,.diagram-scroll svg .feature-link:focus-visible ellipse{stroke:#245d81;stroke-width:3;fill:#e2eef8}
+.case-result{display:flex;gap:14px;align-items:baseline;padding:17px 0 23px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.case-result strong{font-size:13px;white-space:nowrap;color:var(--accent)}
+.case-result p{font-size:14px;margin:0;max-width:57em}
+.case-disclosure{border-bottom:1px solid var(--line);margin:0;padding:18px 0}
+.case-disclosure>summary{font-weight:600;color:var(--ink)}
+.case-disclosure[open]>summary{margin-bottom:20px}
+.case-disclosure .surface{border:0;padding:0;background:transparent;margin:0}
+.case-disclosure h2{font-size:16px}
+.case-disclosure .two-col{margin:0;gap:32px}
+.case-disclosure .policy-note{margin-bottom:0}
+.case-disclosure .source{margin-bottom:0}
+.api-preview{position:fixed;z-index:50;width:420px;max-width:calc(100vw - 24px);max-height:55vh;overflow:auto;background:#fff;border:1px solid #c9d8e4;border-radius:9px;padding:15px 17px;box-shadow:0 8px 30px #17395324;font-size:13px;line-height:1.6}
+.api-preview[hidden],.api-panel[hidden]{display:none}
+.preview-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:10px}
+.preview-head strong{font-size:13px}
+.preview-head button{border:0;background:transparent;padding:0 5px;font-size:20px;line-height:1.2;color:var(--muted)}
+.preview-api{display:block;text-decoration:none;border-top:1px solid var(--line);padding:11px 0;color:var(--ink)}
+.preview-api:last-of-type{padding-bottom:2px}
+.preview-api:hover code{text-decoration:underline}
+.preview-api small{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+.api-method{display:inline-block;font:600 11px/1.7 ui-monospace,Consolas,monospace;color:#205e83;background:#eaf3fa;padding:1px 6px;border-radius:3px;margin:0 7px 4px 0;vertical-align:baseline}
+.api-method[data-method=DELETE]{color:#8b4533;background:#fff1eb}
+.api-method[data-method=TOOL],.api-method[data-method=WORKER],.api-method[data-method=CLI],.api-method[data-method=内部调用]{color:#66517f;background:#f2eef7}
+.api-preview code{font-size:12px;overflow-wrap:anywhere}
+.preview-foot{font-size:11px;color:var(--muted);margin:8px 0 0}
+.api-page{max-width:950px}
+.api-back{display:inline-block;font-size:13px;text-decoration:none;margin:0 0 24px}
+.api-head h1{font-size:clamp(24px,2.7vw,33px);margin-bottom:12px}
+.api-context{font-size:13px;color:var(--muted);margin-bottom:9px}
+.api-endpoint{padding:16px 18px;background:#fff;border-left:3px solid var(--accent);border-radius:0 6px 6px 0;margin:19px 0 10px;line-height:1.85}
+.api-endpoint code{font-size:13px}
+.api-context-note{font-size:13px;color:var(--muted);margin:12px 0 18px;max-width:56em}
+.api-choices{display:flex;flex-direction:column;gap:7px;margin:14px 0 20px;font-size:12px}
+.api-choices a{padding:8px 11px;border:1px solid var(--line);text-decoration:none;border-radius:5px;background:#fff}
+.api-choices a[aria-current=page]{border-color:#85a6be;background:#edf5fb}
+.api-tabs{display:flex;gap:25px;border-bottom:1px solid var(--line);margin:27px 0 26px}
+.api-tabs button{padding:10px 0;border:0;border-bottom:2px solid transparent;background:transparent;border-radius:0;font-size:14px;color:var(--muted)}
+.api-tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.api-body{max-width:52em}
+.api-paragraph{margin:0 0 27px}
+.api-paragraph h2{font-size:16px;margin-bottom:12px}
+.api-paragraph p,.contract-points{font-size:14px;line-height:1.95}
+.contract-points{padding-left:19px;margin:0}
+.contract-points li{padding-left:3px;margin-bottom:9px}
+.api-chain{margin:0 0 25px;padding:15px 18px;background:#fff;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.api-chain dt{color:var(--muted);font-size:12px;margin:0 0 4px}
+.api-chain dd{margin:0 0 14px;overflow-wrap:anywhere;line-height:1.9}
+.api-chain dd:last-child{margin-bottom:0}
+.api-source{border-top:1px solid var(--line);padding-top:17px;font-size:12px;color:var(--muted);margin-top:30px}
+.overview-intro{max-width:48em;font-size:14px;color:var(--muted)}
+@media(max-width:1000px){.diagram-help{align-items:flex-start;flex-direction:column}}
+@media(max-width:720px){.desktop-hint{display:none}.mobile-hint{display:inline}.case-result{display:block}.case-result strong{display:block;margin-bottom:7px}.api-back{margin-bottom:18px}.api-endpoint{padding:13px}.api-endpoint code{font-size:12px}.api-tabs{gap:25px}.api-preview{padding:12px 14px}.case-disclosure .two-col{gap:24px}.api-chain{padding:14px}.diagram-help .legend{gap:10px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.api-preview,.api-back,.api-tabs,.api-choices{display:none!important}.api-panel[hidden]{display:block}.case-disclosure:not([open]){display:none}.diagram-help{display:none}}
 </style>
 </head>
 <body>
@@ -39,6 +104,7 @@
 </main>
 </div>
 <div class="toast" role="status" aria-live="polite" id="toast"></div>
+<div class="api-preview" id="api-preview" role="region" aria-label="对应接口" hidden></div>
 <script id="use-case-data" type="application/json">{
   "date": "2026-11-05",
   "contract_details_source": "实现设计.md：detail段落由该文档派生，修改后同步生成并核对",
@@ -2222,6 +2288,156 @@
 <script>
 "use strict";
 const model=JSON.parse(document.getElementById("use-case-data").textContent);
+const apiRef=(contract,entry,step="")=>({contract,entry,step});
+// 每组依次对应主目标、右侧各功能。内部步骤沿用所属请求，不虚构独立HTTP接口。
+const featureApis={
+ UC01:[
+  [apiRef("C01","POST B/materials/uploads")],
+  [apiRef("C01","POST B/materials/uploads","保存原件、来源及资源绑定")],
+  [apiRef("C01","POST B/materials/uploads","accept_material在接收事务中登记pending任务")]
+ ],
+ UC02:[
+  [apiRef("C01","POST B/materials/captures")],
+  [apiRef("C01","POST B/materials/captures","capture_material核验成果并保存来源快照")],
+  [apiRef("C01","POST B/materials/captures","accept_material登记知识素材、绑定与处理任务")],
+  [apiRef("C01","POST B/materials/captures","收藏时读取并绑定已有execution"),apiRef("C07","TOOL bash · analysis","上游分析执行时生成计算依据")]
+ ],
+ UC03:[
+  [apiRef("C01","POST B/materials/notes")],
+  [apiRef("C01","POST B/materials/notes","save_note保存正文并核实来源")],
+  [apiRef("C01","POST B/materials/notes","accept_material登记条目及后续处理任务")]
+ ],
+ UC04:[
+  [apiRef("C01","POST B/materials/uploads","文件更正携带source_knowledge_id"),apiRef("C01","POST B/materials/notes","条目更正携带source_knowledge_id")],
+  [apiRef("C01","POST B/materials/uploads","保存新的Knowledge和原件"),apiRef("C01","POST B/materials/notes","保存新的知识条目")],
+  [apiRef("C01","POST B/materials/uploads","source_knowledge_id记录此前资料"),apiRef("C01","POST B/materials/notes","source_knowledge_id记录此前条目")]
+ ],
+ UC05:[
+  [apiRef("C02","GET B/materials")],
+  [apiRef("C02","GET B/materials","按空间权限和collection等条件筛选")],
+  [apiRef("C02","GET B/materials?origin_project_id={project_id}")]
+ ],
+ UC06:[
+  [apiRef("C02","GET B/materials/{k}")],
+  [apiRef("C02","GET B/materials/{k}"),apiRef("C02","GET B/materials/{k}/provenance")],
+  [apiRef("C02","GET B/materials/{k}/resources/{resource_id}")]
+ ],
+ UC07:[
+  [apiRef("C03","PATCH B/materials/{k}","修改description或codebook_knowledge_ids")],
+  [apiRef("C03","PATCH B/materials/{k}","保存说明、失效旧输入并登记重解析")],
+  [apiRef("C03","PATCH B/materials/{k}","codebook_knowledge_ids指定同空间代码本")]
+ ],
+ UC08:[
+  [apiRef("C03","PATCH B/materials/{k}","修改title或folder_path")],
+  [apiRef("C03","PATCH B/materials/{k}","仅更新标题或目录属性")]
+ ],
+ UC09:[
+  [apiRef("C04","GET B/materials/{k}/processing"),apiRef("C04","POST B/materials/{k}/retries")],
+  [apiRef("C04","GET B/materials/{k}/processing")],
+  [apiRef("C04","POST B/materials/{k}/retries")]
+ ],
+ UC10:[
+  [apiRef("C05","POST B/search")],
+  [apiRef("C05","POST B/search","检索候选经数据库当前状态复核")],
+  [apiRef("C02","GET B/materials/{k}/chunks"),apiRef("C02","GET B/materials/{k}/resources/{resource_id}")]
+ ],
+ UC11:[
+  [apiRef("C20","POST /agent-sessions/turns")],
+  [apiRef("C05","TOOL kb_search"),apiRef("C02","TOOL list_kb_documents"),apiRef("C02","TOOL list_doc_chunks")],
+  [apiRef("C06","TOOL prepare_knowledge_files"),apiRef("C07","TOOL bash · analysis")],
+  [apiRef("C08","TOOL create_wiki_page"),apiRef("C08","TOOL update_wiki_page")]
+ ],
+ UC12:[
+  [apiRef("C20","POST /agent-sessions/turns")],
+  [apiRef("C06","TOOL prepare_knowledge_files")],
+  [apiRef("C07","TOOL bash · analysis")],
+  [apiRef("C01","POST B/materials/captures")]
+ ],
+ UC13:[
+  [apiRef("C20","POST /agent-sessions/turns")],
+  [apiRef("C02","TOOL list_kb_documents"),apiRef("C05","TOOL kb_search")],
+  [apiRef("C06","TOOL prepare_knowledge_files","按目标项目与本次允许范围复核输入")]
+ ],
+ UC14:[
+  [apiRef("C02","GET B/materials/{k}/provenance"),apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}")],
+  [apiRef("C02","GET B/materials/{k}/provenance"),apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}")],
+  [apiRef("C02","GET B/materials/{k}/provenance","读取已绑定execution；按资源绑定授权下载输入和代码")]
+ ],
+ UC15:[
+  [apiRef("C20","POST /agent-sessions/turns")],
+  [apiRef("C02","TOOL list_doc_chunks"),apiRef("C05","TOOL kb_search")],
+  [apiRef("C08","TOOL create_wiki_page"),apiRef("C08","TOOL update_wiki_page")]
+ ],
+ UC16:[
+  [apiRef("C08","POST B/wiki/pages"),apiRef("C08","PATCH B/wiki/pages/{p}")],
+  [apiRef("C08","PATCH B/wiki/pages/{p}","同次保存中核对版本、来源及链接")],
+  [apiRef("C08","POST B/wiki/pages"),apiRef("C08","PATCH B/wiki/pages/{p}","正文、历史、来源与链接同事务保存")]
+ ],
+ UC17:[
+  [apiRef("C09","GET B/wiki/pages"),apiRef("C09","GET B/wiki/pages/{p}")],
+  [apiRef("C09","GET B/wiki/pages/{p}","由页面out_links构成知识网络")],
+  [apiRef("C02","GET B/wiki/pages/{p}/resources/{resource_id}","核验页面中的来源快照和证据绑定")]
+ ],
+ UC18:[
+  [apiRef("C09","POST B/wiki/folders"),apiRef("C09","PATCH B/wiki/folders/{folder_id}"),apiRef("C08","PATCH B/wiki/pages/{p}")],
+  [apiRef("C09","PATCH B/wiki/folders/{folder_id}","校验目录树归属"),apiRef("C08","PATCH B/wiki/pages/{p}","校验页面链接和目标目录")],
+  [apiRef("C09","POST B/wiki/folders"),apiRef("C09","PATCH B/wiki/folders/{folder_id}"),apiRef("C09","DELETE B/wiki/folders/{folder_id}"),apiRef("C08","PATCH B/wiki/pages/{p}")]
+ ],
+ UC19:[
+  [apiRef("C10","GET B/wiki/pages/{p}/revisions"),apiRef("C10","POST B/wiki/pages/{p}/revert")],
+  [apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}"),apiRef("C10","GET B/wiki/pages/{p}/diff")],
+  [apiRef("C10","POST B/wiki/pages/{p}/revert")]
+ ],
+ UC20:[
+  [apiRef("C11","POST B/wiki/issues")],
+  [apiRef("C11","POST B/wiki/issues")]
+ ],
+ UC21:[
+  [apiRef("C11","GET B/wiki/issues"),apiRef("C08","PATCH B/wiki/pages/{p}")],
+  [apiRef("C11","GET B/wiki/issues"),apiRef("C09","GET B/wiki/pages/{p}")],
+  [apiRef("C08","PATCH B/wiki/pages/{p}","携带resolved_issue_ids，修订与问题状态同事务保存"),apiRef("C11","PATCH B/wiki/issues/{issue_id}","仅处理问题状态时使用")]
+ ],
+ UC22:[
+  [apiRef("C12","DELETE B/wiki/pages/{p}?expected_version={version}","目标入口；删后恢复、链接和重建政策待补")],
+  [apiRef("C12","DELETE B/wiki/pages/{p}?expected_version={version}","同次删除中的历史保存；完整政策待补")],
+  [apiRef("C12","DELETE B/wiki/pages/{p}?expected_version={version}","下线页面；删后网络与重建规则待补")]
+ ],
+ UC23:[
+  [apiRef("C13","PATCH B/materials/{k}/chunks/{c}")],
+  [apiRef("C13","PATCH B/materials/{k}/chunks/{c}","提交is_enabled和expected_revision")],
+  [apiRef("C13","WORKER 分块索引更新任务","按最新revision写入或移除索引")]
+ ],
+ UC24:[
+  [apiRef("C14","DELETE B/materials/{k}")],
+  [apiRef("C14","DELETE B/materials/{k}","软删除、任务失效并解除本条资料绑定")],
+  [apiRef("C14","DELETE B/materials/{k}","保留历史证据并为受影响Wiki登记issue")]
+ ],
+ UC25:[
+  [apiRef("C15","GET B"),apiRef("C15","PATCH B")],
+  [apiRef("C15","GET B")],
+  [apiRef("C15","PATCH B")]
+ ],
+ UC26:[
+  [apiRef("C16","CLI knowledge tasks list --domain-id …"),apiRef("C16","CLI knowledge tasks retry --domain-id …")],
+  [apiRef("C16","CLI knowledge tasks list --domain-id …")],
+  [apiRef("C16","CLI knowledge tasks retry --domain-id …"),apiRef("C04","WORKER processing_service.process_document / finalize_wiki")]
+ ],
+ UC27:[
+  [apiRef("C17","CLI knowledge audit list --domain-id … --target-id …")],
+  [apiRef("C17","CLI knowledge audit list --domain-id … --target-id …")],
+  [apiRef("C04","GET B/materials/{k}/processing"),apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}")]
+ ],
+ UC28:[
+  [apiRef("C18","CLI knowledge resources collect","仅可信系统维护身份"),apiRef("C18","WORKER 全局资源回收维护")],
+  [apiRef("C18","内部调用 resource_repository.claim_deletions","锁内复核生命周期、绑定与引用")],
+  [apiRef("C18","内部调用 resource_service.retry_deletions","事务外执行物理删除，失败保留deleting")]
+ ],
+ UC29:[
+  [apiRef("C19","CLI knowledge migrate --domain-id … --plan"),apiRef("C19","CLI knowledge migrate --apply <plan_path>")],
+  [apiRef("C19","CLI knowledge migrate --domain-id … --plan","固定旧身份、目标库、保存用户及请求身份")],
+  [apiRef("C19","CLI knowledge migrate --apply <plan_path>","读取持久计划，逐项执行、检查并记录断点")]
+ ]
+};
 const header="@startuml PLACEHOLDER\nleft to right direction\nskinparam shadowing false\nskinparam defaultFontName sans-serif\nskinparam backgroundColor white\nskinparam usecaseBackgroundColor #F3F7FA\nskinparam usecaseBorderColor #536A7D\nskinparam actorBorderColor #354A5F\nskinparam ArrowColor #536A7D\nskinparam noteBackgroundColor #FFF7E6\nskinparam noteBorderColor #B88736";
 function pumlCase(c){
  const a=model.actors.find(a=>a.id===c.actor);
@@ -2250,64 +2466,123 @@ function toast(text){clearTimeout(toastTimer);document.getElementById("toast").t
 function wrap(text,max=16){const chars=Array.from(text),out=[];for(let i=0;i<chars.length;i+=max)out.push(chars.slice(i,i+max).join(""));return out;}
 function svgText(lines,x,y,size=16,fill="#203548",weight=400){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" fill="'+fill+'" font-weight="'+weight+'">'+lines.map((line,i)=>'<tspan x="'+x+'" dy="'+(i?24:0)+'">'+esc(line)+"</tspan>").join("")+"</text>";}
 function actorSvg(name,x,y){return '<g fill="none" stroke="#405a6d" stroke-width="2"><circle cx="'+x+'" cy="'+(y-44)+'" r="13"/><path d="M'+x+" "+(y-31)+" V"+(y+12)+" M"+(x-25)+" "+(y-14)+" H"+(x+25)+" M"+x+" "+(y+12)+" L"+(x-21)+" "+(y+43)+" M"+x+" "+(y+12)+" L"+(x+21)+" "+(y+43)+'"/></g>'+svgText(wrap(name,7),x,y+71,15);}
-function caseSvg(c){
+function featureLabel(c,index){return index===0?c.title:c.nodes[index-1].label;}
+function featureRefs(c,index){return featureApis[c.id][index];}
+function apiHref(c,index,operation=0){return '#'+c.id+'/api/'+index+'/'+operation;}
+function caseContractIds(c){return [...new Set([...c.contracts,...featureApis[c.id].flat().map(x=>x.contract)])];}
+function featureSvg(c,index,body,interactive=true){
+ if(!interactive)return '<g>'+body+'</g>';
+ return '<a class="feature-link" href="'+apiHref(c,index)+'" data-api-case="'+c.id+'" data-api-feature="'+index+'" aria-label="'+esc(featureLabel(c,index)+'，查看接口设计')+'">'+body+'</a>';
+}
+function caseSvg(c,interactive=true){
  const a=actorFor(c),ys=c.nodes.length===1?[280]:c.nodes.length===2?[205,355]:[135,280,425];
- let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="'+c.id+'-svg-title '+c.id+'-svg-desc"><title id="'+c.id+'-svg-title">'+esc(c.id+" "+c.title+"用例图")+'</title><desc id="'+c.id+'-svg-desc">'+esc(a.name+"参与"+c.title+"。"+c.nodes.map(n=>(n.kind==="include"?"必需：":"可选：")+n.label+(n.when?"，条件："+n.when:"")).join("；"))+'</desc><defs><marker id="'+c.id+'-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.4"/></marker></defs><rect x="170" y="28" width="1000" height="500" rx="5" fill="#fbfcfd" stroke="#9aaebc" stroke-width="1.3"/><text x="192" y="58" font-size="14" fill="#536a7d">AI4SS 知识库 v2</text>';
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 550" role="'+(interactive?'group':'img')+'" aria-labelledby="'+c.id+'-svg-title '+c.id+'-svg-desc"><title id="'+c.id+'-svg-title">'+esc(c.id+" "+c.title+"用例图")+'</title><desc id="'+c.id+'-svg-desc">'+esc(a.name+"参与"+c.title+"。"+c.nodes.map(n=>(n.kind==="include"?"必需：":"可选：")+n.label+(n.when?"，条件："+n.when:"")).join("；"))+'</desc><defs><marker id="'+c.id+'-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.4"/></marker></defs><rect x="170" y="28" width="1000" height="500" rx="5" fill="#fbfcfd" stroke="#9aaebc" stroke-width="1.3"/><text x="192" y="58" font-size="14" fill="#536a7d">AI4SS 知识库 v2</text>';
  out+='<line x1="97" y1="280" x2="235" y2="280" stroke="#536a7d" stroke-width="1.6"/>';
  c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include",color=isInclude?"#536a7d":"#9c7133";out+='<line x1="'+(isInclude?565:779)+'" y1="'+(isInclude?280:y)+'" x2="'+(isInclude?779:565)+'" y2="'+(isInclude?y:280)+'" stroke="'+color+'" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#'+c.id+'-arrow)"/>';const labelY=(280+y)/2-9;out+='<rect x="615" y="'+(labelY-15)+'" width="118" height="24" rx="5" fill="#fbfcfd"/>'+svgText([isInclude?"«include»":"«extend»"],674,labelY+2,14,color);});
- out+='<ellipse cx="400" cy="280" rx="165" ry="58" fill="'+(c.basis==="gap"?"#fff1d8":"#e8f0f6")+'" stroke="'+(c.basis==="gap"?"#ab7a2d":"#47708d")+'" stroke-width="1.8"/>'+svgText([c.id],400,263,12,"#536a7d")+svgText(wrap(c.title,17),400,291,18,"#203548",600);
- c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include";out+='<ellipse cx="955" cy="'+y+'" rx="176" ry="49" fill="'+(isInclude?"#f3f6f8":"#fff7e9")+'" stroke="'+(isInclude?"#879cab":"#b38a48")+'" stroke-width="1.3"'+(isInclude?"":' stroke-dasharray="5 3"')+'/>'+svgText(wrap(n.label,18),955,y+(n.when?-6:6),16);if(n.when)out+=svgText(wrap("["+n.when+"]",22),955,y+19,12,"#8a652d");});
+ out+=featureSvg(c,0,'<ellipse cx="400" cy="280" rx="165" ry="58" fill="'+(c.basis==="gap"?"#fff1d8":"#e8f0f6")+'" stroke="'+(c.basis==="gap"?"#ab7a2d":"#47708d")+'" stroke-width="1.8"/>'+svgText([c.id],400,263,12,"#536a7d")+svgText(wrap(c.title,17),400,291,18,"#203548",600),interactive);
+ c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include";let body='<ellipse cx="955" cy="'+y+'" rx="176" ry="49" fill="'+(isInclude?"#f3f6f8":"#fff7e9")+'" stroke="'+(isInclude?"#879cab":"#b38a48")+'" stroke-width="1.3"'+(isInclude?"":' stroke-dasharray="5 3"')+'/>'+svgText(wrap(n.label,18),955,y+(n.when?-6:6),16);if(n.when)body+=svgText(wrap("["+n.when+"]",22),955,y+19,12,"#8a652d");out+=featureSvg(c,i+1,body,interactive);});
  out+=actorSvg(a.name,70,280);
- out+='<text x="192" y="507" font-size="12" fill="#687d8b">关联实线：参与目标。虚线箭头：包含或条件扩展；执行顺序见下方主流程。</text></svg>';return out;
+ return out+'</svg>';
 }
 function groupSvg(g){
  const cs=model.cases.filter(c=>c.group===g.id),a=actorFor(cs[0]),height=cs.length*92+90,cy=height/2;
- let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 '+height+'" role="img" aria-labelledby="group-'+g.id+'-title"><title id="group-'+g.id+'-title">'+esc(g.name+"分组用例图")+'</title><rect x="180" y="22" width="690" height="'+(height-44)+'" rx="5" fill="#fbfcfd" stroke="#9aaebc"/><text x="202" y="51" font-size="14" fill="#536a7d">'+esc("AI4SS 知识库 v2 / "+g.name)+'</text>';
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 '+height+'" role="group" aria-labelledby="group-'+g.id+'-title"><title id="group-'+g.id+'-title">'+esc(g.name+"分组用例图")+'</title><rect x="180" y="22" width="690" height="'+(height-44)+'" rx="5" fill="#fbfcfd" stroke="#9aaebc"/><text x="202" y="51" font-size="14" fill="#536a7d">'+esc("AI4SS 知识库 v2 / "+g.name)+'</text>';
  cs.forEach((c,i)=>{const y=100+i*92;out+='<line x1="104" y1="'+cy+'" x2="300" y2="'+y+'" stroke="#9aadb9" stroke-width="1.2"/>';});
  out+=actorSvg(a.name,77,cy);
- cs.forEach((c,i)=>{const y=100+i*92;out+='<a href="#'+c.id+'" aria-label="'+esc(c.id+" "+c.title)+'"><ellipse cx="550" cy="'+y+'" rx="250" ry="35" fill="'+(c.basis==="gap"?"#fff1d8":"#edf3f7")+'" stroke="'+(c.basis==="gap"?"#b58b45":"#8aa2b3")+'"/>'+svgText([c.id],550,y-9,11,"#5e7687")+svgText([c.title+(c.basis==="gap"?" · 待补设计":"")],550,y+15,16)+"</a>";});return out+"</svg>";
+ cs.forEach((c,i)=>{const y=100+i*92;out+=featureSvg(c,0,'<ellipse cx="550" cy="'+y+'" rx="250" ry="35" fill="'+(c.basis==="gap"?"#fff1d8":"#edf3f7")+'" stroke="'+(c.basis==="gap"?"#b58b45":"#8aa2b3")+'"/>'+svgText([c.id],550,y-9,11,"#5e7687")+svgText([c.title+(c.basis==="gap"?" · 待补设计":"")],550,y+15,16));});return out+"</svg>";
 }
 const legend='<div class="legend" aria-label="图例"><span class="legend-item"><i class="sample-line"></i>参与者关联</span><span class="legend-item"><i class="sample-line dashed"></i>«include» 必需行为</span><span class="legend-item"><i class="sample-line dashed optional"></i>«extend» 条件扩展</span></div>';
-function groupFigure(g){return '<figure><div class="diagram-scroll group">'+groupSvg(g)+'</div><div class="scroll-hint">小屏可左右滚动；点击任一椭圆查看该用例。</div><figcaption>分组投影只展示参与者与目标的关联，'+esc(g.name)+'的必要行为与分支见各自独立用例图。</figcaption></figure>';}
+function groupFigure(g){return '<figure><div class="diagram-scroll group">'+groupSvg(g)+'</div><figcaption>悬停功能看接口，点击查看详细设计。左侧目录可打开独立用例图。</figcaption></figure>';}
 function policiesHtml(ids){if(!ids.length)return "";return '<aside class="policy-note"><strong>相关政策与设计状态</strong>'+ids.map(id=>{const p=model.policies.find(p=>p.id===id);return "<p><b>"+p.id+" · "+esc(p.title)+"</b>："+esc(p.text)+"</p>";}).join("")+"</aside>";}
 function renderOverview(groupId){
  const g=model.groups.find(g=>g.id===groupId)||model.groups[0],cs=model.cases.filter(c=>c.group===g.id);
- return '<header><div class="eyebrow">USE CASE ATLAS / '+model.date+'</div><h1>知识库的目标、参与者与边界</h1><p class="lead">围绕上传、收藏、研究和 Wiki 梳理 29 个目标用例。每个用例都配独立图，主流程、失败分支、数据变化与验收依据放在一起阅读。</p><div class="stats"><div class="stat"><strong>24</strong><span>产品用例，含 1 项待补设计</span></div><div class="stat"><strong>05</strong><span>运维支撑</span></div><div class="stat"><strong>06</strong><span>功能分组</span></div><div class="stat"><strong>35</strong><span>可导出用例图</span></div></div></header><section aria-labelledby="group-heading"><h2 id="group-heading">选择分组查看用例关系</h2><div class="group-tabs">'+model.groups.map(x=>'<a href="#group-'+x.id+'"'+(x.id===g.id?' aria-current="page"':"")+">"+esc(x.name)+"<small>"+model.cases.filter(c=>c.group===x.id).length+"</small></a>").join("")+'</div><div class="surface"><div class="eyebrow">'+esc(g.name)+'</div><h2>'+esc(g.description)+'</h2>'+groupFigure(g)+'<div class="overview-cases">'+cs.map(c=>'<a class="case-tile" href="#'+c.id+'"><span class="mono">'+c.id+'</span><strong>'+esc(c.title)+"</strong>"+(c.basis==="gap"?' <span class="badge gap">待补设计</span>':"")+'<span class="small">'+esc(c.goal)+"</span></a>").join("")+"</div></div></section>"+
- '<section class="surface"><h2>读图与范围</h2>'+legend+'<p>每张独立图突出一个编号目标，右侧小椭圆为支撑行为。<code>include</code> 从目标指向必需行为，<code>extend</code> 从条件扩展指向基础目标；时间顺序由主流程说明。</p><p>系统边界包含知识库、Agent、Sandbox 和后台处理。用户与授权运维人员在边界外。编辑、删除和恢复核对写权限；运维身份继续遵循既有授权范围。</p><p class="boundary-note">依据状态表示目标的来源，不表示所有流程细节均已获本人确认。运维能力可由既有管理入口或脚本承接；图中省略模型与对象存储的技术接口。</p></section>'+
+ return '<header><h1>AI4SS 知识库用例</h1><p class="overview-intro">29个用例，按上传、收藏、研究与Wiki分组。选择左侧用例看功能图，从图上进入接口设计。</p></header><section aria-label="分组用例"><div class="group-tabs">'+model.groups.map(x=>'<a href="#group-'+x.id+'"'+(x.id===g.id?' aria-current="page"':'')+'>'+esc(x.name)+'<small>'+model.cases.filter(c=>c.group===x.id).length+'</small></a>').join('')+'</div><h2>'+esc(g.name)+'</h2>'+groupFigure(g)+'</section>'+
+ '<details class="case-disclosure"><summary>读图与范围</summary>'+legend+'<p>每张独立图突出一个编号目标，右侧椭圆为支撑功能。<code>include</code>指向必需功能，<code>extend</code>由条件扩展指向目标；执行顺序见折叠的主流程。</p><p>系统边界包含知识库、Agent、Sandbox和后台处理。用户与授权运维人员在边界外。编辑、删除和恢复需核对写权限。</p><p class="boundary-note">24个产品用例，5个运维用例；UC22完整删页政策待补。设计状态及政策详情见下方。</p></details>'+
  '<details class="surface"><summary>查看产品政策与本轮补出的设计缺口</summary><div class="table-wrap"><table class="policy-table"><thead><tr><th>标识</th><th>议题</th><th>当前状态</th></tr></thead><tbody>'+model.policies.map(p=>"<tr><td>"+p.id+"</td><td>"+esc(p.title)+"</td><td>"+esc(p.text)+"</td></tr>").join("")+'</tbody></table></div><p class="small muted" style="margin-top:15px">UC22 主动删除 Wiki 的历史恢复、slug 保留、链接提示和自动重建规则仍需补齐。跨空间搬移、彻底清除敏感历史、带类型关系及全自动对话提炼尚无本轮完整产品契约。</p></details>'+
  '<details class="surface"><summary>查看与总设计 16 组验收场景的对应</summary><p class="small muted">此处是实施验收的覆盖映射；本轮未运行这些业务测试。</p><div class="table-wrap"><table class="check-table"><thead><tr><th>验收编号</th><th>对应目标用例</th></tr></thead><tbody>'+Array.from({length:16},(_,i)=>'<tr id="check-'+(i+1)+'"><td>§10 · '+(i+1)+'</td><td><div class="coverage">'+model.cases.filter(c=>c.checks.includes(i+1)).map(c=>'<a href="#'+c.id+'">'+c.id+"</a>").join("")+"</div></td></tr>").join("")+"</tbody></table></div></details>";
 }
 function contractFor(id){return model.contracts.find(x=>x.id===id);}
-function contractText(value){return esc(value).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
-function implementationHtml(c){
- return '<section class="surface"><h2>API、Service与Repository</h2><div class="contract"><strong>本例入口</strong><p><code>'+esc(c.entrypoint)+'</code></p></div><p class="small muted" style="margin-top:16px">以下为目标设计。B = <code>/research-domains/{domain_id}/knowledge</code>；k/p/c/r依次为资料、页面、分块、修订ID。下列共享契约列出完整操作集合，本例按上方入口和主流程使用。契约正文固定输入输出、权限、事务和失败语义。</p>'+(c.implementationNote?'<p class="policy-note">'+esc(c.implementationNote)+'</p>':"")+c.contracts.map(id=>{const x=contractFor(id);return '<div style="margin-top:23px"><h3><a href="实现设计.md#'+x.id+'">'+x.id+' · '+esc(x.title)+'</a> <span class="badge '+(x.status==='gap'?'gap':'')+'">'+(x.status==='gap'?'行为待补':x.status==='existing'?'既有入口，能力扩展':'拟迁入或新增')+'</span></h3><div class="table-wrap"><table><tbody><tr><th scope="row">API／工具／命令</th><td><code>'+esc(x.entry)+'</code></td></tr><tr><th scope="row">Service负责</th><td><code>'+esc(x.service)+'</code></td></tr><tr><th scope="row">Repository负责</th><td><code>'+esc(x.repository)+'</code></td></tr></tbody></table></div><details><summary>展开输入输出、事务与失败结果</summary>'+x.detail.map(p=>'<p>'+contractText(p)+'</p>').join('')+'</details></div>';}).join("")+'<p class="refs">代码归属与复用依据见<a href="实现设计.md">实现设计§1</a>。Service组织权限和外部I/O，Repository提交完整数据库操作；关联完成不代表业务已实现。</p></section>';
+function contractText(value){return esc(value.replace(/\bB(?=\/|`)/g,'/research-domains/{domain_id}/knowledge')).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
+function endpointHtml(entry){
+ const expanded=entry.replace(/\bB(?=\/|$)/g,'/research-domains/{domain_id}/knowledge');
+ const match=expanded.match(/^(GET|POST|PATCH|DELETE|TOOL|WORKER|CLI|内部调用)\s+(.+)$/);
+ return match?'<span class="api-method" data-method="'+match[1]+'">'+match[1]+'</span><code>'+esc(match[2])+'</code>':'<code>'+esc(expanded)+'</code>';
+}
+function proseParts(text){
+ const parts=[];let current='',inCode=false;
+ for(const char of text){if(char==='`')inCode=!inCode;current+=char;if(char==='；'&&!inCode){parts.push(current);current='';}}
+ if(current)parts.push(current);return parts;
+}
+function contractParagraph(text){
+ const heading=text.match(/^\*\*([^*]+)\*\*[：:]?/),body=heading?text.slice(heading[0].length):text,parts=proseParts(body);
+ return '<section class="api-paragraph">'+(heading?'<h2>'+esc(heading[1])+'</h2>':'')+(parts.length>1?'<ul class="contract-points">'+parts.map(p=>'<li>'+contractText(p)+'</li>').join('')+'</ul>':'<p>'+contractText(body)+'</p>')+'</section>';
+}
+function entryDesign(ref,text){
+ const body=text.replace(/^\*\*[^*]+\*\*[：:]?/,''),parts=proseParts(body),route=ref.entry.split('?')[0];
+ const routeOf=part=>part.match(/`((?:GET|POST|PATCH|DELETE) [^`]+)`/)?.[1].split('?')[0];
+ const selected=parts.filter(p=>routeOf(p)===route);
+ if(!selected.length||!parts.some(p=>routeOf(p)&&routeOf(p)!==route))return contractParagraph(text);
+ const request=selected.map(p=>p.includes('。')?p.slice(0,p.indexOf('。')+1):p);
+ const shared=parts.flatMap(p=>routeOf(p)?p.includes('。')?[p.slice(p.indexOf('。')+1)].filter(Boolean):[]:[p]);
+ return contractParagraph('**入口**：'+request.join(''))+(shared.length?contractParagraph('**共用约束**：'+shared.join('')):'')+'<details><summary>同一契约的完整入口定义</summary>'+contractParagraph(text)+'</details>';
+}
+function renderApi(c,feature,operation){
+ const refs=featureRefs(c,feature),ref=refs[operation],x=contractFor(ref.contract);
+ const inputs=x.detail.filter((p,i)=>i===0||/^\*\*(结果|失败)/.test(p));
+ const execution=x.detail.filter(p=>!inputs.includes(p));
+ return '<article class="api-page"><a class="api-back" href="#'+c.id+'">‹ 返回 '+esc(c.title)+'</a><header class="api-head"><p class="api-context">'+c.id+' · '+esc(featureLabel(c,feature))+'</p><h1>接口详细设计</h1><div class="api-endpoint">'+endpointHtml(ref.entry)+'</div>'+(ref.step?'<p class="api-context-note">'+esc(ref.step)+'</p>':'')+'<p class="small muted">'+x.id+' · '+esc(x.title)+' · '+(x.status==='gap'?'行为待补':'目标设计')+'</p></header>'+
+ (x.status==='gap'?'<p class="policy-note">删除后的历史恢复、链接处理与自动重建政策仍待确定。</p>':'')+
+ (refs.length>1?'<nav class="api-choices" aria-label="本功能的接口">'+refs.map((r,i)=>'<a href="'+apiHref(c,feature,i)+'"'+(i===operation?' aria-current="page"':'')+'>'+endpointHtml(r.entry)+(r.step?'<span class="small muted"> · '+esc(r.step)+'</span>':'')+'</a>').join('')+'</nav>':'')+
+ '<div class="api-tabs" role="tablist" aria-label="详细设计内容"><button role="tab" id="api-tab-contract" aria-selected="true" aria-controls="api-panel-contract" data-api-tab="contract">输入与返回</button><button role="tab" id="api-tab-execution" aria-selected="false" aria-controls="api-panel-execution" tabindex="-1" data-api-tab="execution">实现与恢复</button></div>'+
+ '<div class="api-body"><section class="api-panel" id="api-panel-contract" role="tabpanel" aria-labelledby="api-tab-contract">'+inputs.map((p,i)=>i===0?entryDesign(ref,p):contractParagraph(p)).join('')+'</section><section class="api-panel" id="api-panel-execution" role="tabpanel" aria-labelledby="api-tab-execution" hidden><dl class="api-chain"><dt>Service</dt><dd><code>'+esc(x.service)+'</code></dd><dt>Repository</dt><dd><code>'+esc(x.repository)+'</code></dd></dl>'+execution.map(contractParagraph).join('')+(c.implementationNote?'<p class="api-context-note">'+esc(c.implementationNote)+'</p>':'')+'</section></div>'+
+ '<footer class="api-source">本接口关联共享契约 '+x.id+'。<a href="实现设计.md#'+x.id+'">查看原始设计</a> · <a href="#'+c.id+'">返回用例图</a></footer></article>';
+}
+function selectApiTab(name){
+ document.querySelectorAll('[data-api-tab]').forEach(button=>{const selected=button.dataset.apiTab===name;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;});
+ document.querySelectorAll('.api-panel').forEach(panel=>{panel.hidden=panel.id!=='api-panel-'+name;});
+}
+let previewTrigger=null,previewTimer,dismissedPreview=null,diagramReturn=null;
+function hidePreview(){
+ clearTimeout(previewTimer);if(previewTrigger)previewTrigger.removeAttribute('aria-describedby');
+ previewTrigger=null;document.getElementById('api-preview').hidden=true;
+}
+function showPreview(trigger){
+ if(trigger===dismissedPreview)return;clearTimeout(previewTimer);
+ const c=model.cases.find(c=>c.id===trigger.dataset.apiCase),feature=Number(trigger.dataset.apiFeature),refs=featureRefs(c,feature),popup=document.getElementById('api-preview');
+ if(previewTrigger&&previewTrigger!==trigger)previewTrigger.removeAttribute('aria-describedby');
+ previewTrigger=trigger;trigger.setAttribute('aria-describedby','api-preview');
+ popup.innerHTML='<div class="preview-head"><strong>'+esc(featureLabel(c,feature))+'</strong><button type="button" data-close-preview aria-label="关闭接口预览">×</button></div>'+refs.map((r,i)=>'<a class="preview-api" href="'+apiHref(c,feature,i)+'">'+endpointHtml(r.entry)+(r.step?'<small>'+esc(r.step)+'</small>':'')+'</a>').join('')+'<p class="preview-foot">点击节点或接口，查看详细设计</p>';
+ popup.hidden=false;const anchor=trigger.getBoundingClientRect(),box=popup.getBoundingClientRect();
+ popup.style.left=Math.max(12,Math.min(innerWidth-box.width-12,anchor.left+anchor.width/2-box.width/2))+'px';
+ popup.style.top=Math.max(12,Math.min(innerHeight-box.height-12,anchor.bottom+box.height+8<innerHeight?anchor.bottom+8:anchor.top-box.height-8))+'px';
+}
+function schedulePreviewHide(){
+ clearTimeout(previewTimer);previewTimer=setTimeout(()=>{const popup=document.getElementById('api-preview');if(previewTrigger&&(previewTrigger===document.activeElement||popup.contains(document.activeElement)))return;hidePreview();},140);
 }
 function renderCase(c){
  const group=groupFor(c),index=model.cases.indexOf(c),previous=model.cases[index-1],next=model.cases[index+1];
- return '<article><header class="case-head"><div class="eyebrow">'+c.id+" / "+esc(group.name)+'</div><h1>'+esc(c.title)+'</h1><p class="lead">'+esc(c.goal)+'</p><div class="case-meta">'+badge(c)+'<span>参与者：'+esc(actorFor(c).name)+'</span><span>系统边界：AI4SS 知识库 v2</span><span class="case-count">'+(index+1)+" / "+model.cases.length+'</span></div><div class="toolbar"><button type="button" data-svg="'+c.id+'">下载当前 SVG</button><button type="button" data-puml="'+c.id+'">下载当前 PlantUML</button><a href="#group-'+c.group+'">回到分组</a></div></header>'+policiesHtml(c.policies)+
- '<figure><div class="diagram-scroll">'+caseSvg(c)+'</div><div class="scroll-hint">小屏可左右滚动查看完整图。</div><figcaption>'+esc(c.id+"："+actorFor(c).name+"通过“"+c.title+"”达成目标。")+(c.basis==="gap"?"本图主流程为待补齐的建议。":"")+ '</figcaption></figure>'+legend+
- '<ul class="relation-list">'+c.nodes.map(n=>"<li>"+(n.kind==="include"?"必需行为：":"条件扩展：")+esc(n.label)+(n.when?"；条件为“"+esc(n.when)+"”":"")+"</li>").join("")+'</ul>'+
- '<div class="two-col"><section class="surface"><h2>主流程</h2>'+list(c.steps,true)+'</section><div><section class="surface"><h2>前置条件</h2><p>'+esc(c.pre)+'</p><h2 style="margin-top:22px">异常与分支</h2>'+list(c.alternatives)+'</section></div></div>'+
- '<section class="surface"><h2>完成后留下什么</h2><p>'+esc(c.post)+'</p><div class="contract"><strong>验收观察点</strong><p>'+esc(c.accept)+'</p></div></section>'+
- implementationHtml(c)+
- '<section class="surface"><h2>涉及哪些表，分别承担什么</h2><div class="table-wrap"><table><thead><tr><th>数据对象</th><th>在本用例中的作用</th></tr></thead><tbody>'+c.data.map(d=>"<tr><td><code>"+esc(d[0])+"</code></td><td>"+esc(d[1])+"</td></tr>").join("")+'</tbody></table></div><div class="refs"><div>设计依据：'+c.refs.map(esc).join("；")+'</div><div>对应总设计 §10 验收项：'+c.checks.join("、")+'。此处表示覆盖关系，业务验证留待实施。</div></div></section>'+
- '<details class="source"><summary>查看可编辑 PlantUML 源码</summary><pre id="puml-source">'+esc(pumlCase(c))+'</pre><div class="source-tools"><button type="button" data-copy="'+c.id+'">复制源码</button></div></details>'+
+ return '<article><header class="case-head"><div class="eyebrow">'+c.id+" / "+esc(group.name)+'</div><h1>'+esc(c.title)+'</h1><p class="lead">'+esc(c.goal)+'</p><div class="case-meta"><span>'+esc(actorFor(c).name)+'</span>'+(c.basis==='gap'?badge(c):'')+'<a href="#group-'+c.group+'">分组总览</a><span class="case-count">'+(index+1)+" / "+model.cases.length+'</span></div></header>'+
+ '<figure class="case-figure"><div class="diagram-scroll">'+caseSvg(c)+'</div></figure><div class="diagram-help"><p><span class="desktop-hint">悬停功能看接口，点击查看详细设计。</span><span class="mobile-hint">左右滑动看全图，点功能看接口设计。</span></p>'+legend+'</div>'+
+ '<div class="case-result"><strong>完成结果</strong><p>'+esc(c.post)+'</p></div>'+
+ '<details class="case-disclosure"><summary>流程与异常</summary><div class="two-col"><section class="surface"><h2>主流程</h2>'+list(c.steps,true)+'</section><section class="surface"><h2>前置条件</h2><p>'+esc(c.pre)+'</p><h2 style="margin-top:22px">异常与分支</h2>'+list(c.alternatives)+'</section></div></details>'+
+ '<details class="case-disclosure"><summary>数据、验收与政策</summary><div class="table-wrap"><table><thead><tr><th>数据对象</th><th>本例作用</th></tr></thead><tbody>'+c.data.map(d=>'<tr><td><code>'+esc(d[0])+'</code></td><td>'+esc(d[1])+'</td></tr>').join('')+'</tbody></table></div><div class="contract"><strong>验收观察点</strong><p>'+esc(c.accept)+'</p></div>'+policiesHtml(c.policies)+'<div class="refs">'+esc(c.refs.join('；'))+' · 验收项 '+c.checks.join('、')+'</div><details class="source"><summary>导出图与源码</summary><div class="toolbar"><button type="button" data-svg="'+c.id+'">下载 SVG</button><button type="button" data-puml="'+c.id+'">下载 PlantUML</button><button type="button" data-copy="'+c.id+'">复制源码</button></div><pre id="puml-source">'+esc(pumlCase(c))+'</pre></details></details>'+
  '<nav class="pager" aria-label="相邻用例">'+(previous?'<a href="#'+previous.id+'"><span>上一个 · '+previous.id+'</span>'+esc(previous.title)+"</a>":"<span></span>")+(next?'<a href="#'+next.id+'" style="text-align:right"><span>下一个 · '+next.id+'</span>'+esc(next.title)+"</a>":"<span></span>")+"</nav></article>";
 }
 function filteredCases(){
  const term=document.getElementById("search").value.trim().toLowerCase(),basis=document.getElementById("basis-filter").value;
- return model.cases.filter(c=>(basis==="all"||c.basis===basis)&&(!term||JSON.stringify([c,...c.contracts.map(contractFor)]).toLowerCase().includes(term)));
+ return model.cases.filter(c=>(basis==="all"||c.basis===basis)&&(!term||JSON.stringify([c,featureApis[c.id],...caseContractIds(c).map(contractFor)]).toLowerCase().includes(term)));
 }
 function renderNav(){
- const cs=filteredCases(),hash=location.hash.slice(1);
+ const cs=filteredCases(),hash=location.hash.slice(1).split('/')[0];
  document.getElementById("nav-count").textContent=cs.length+" / "+model.cases.length+" 个用例";
  document.getElementById("case-nav").innerHTML='<a class="nav-link" href="#overview"'+(!hash||hash==="overview"||hash.startsWith("group-")?' aria-current="page"':"")+'>分组用例总览</a>'+model.groups.map(g=>{const matches=cs.filter(c=>c.group===g.id);if(!matches.length)return "";return '<div class="nav-group"><a href="#group-'+g.id+'">'+esc(g.name)+" · "+matches.length+"</a></div>"+matches.map(c=>'<a class="nav-link" href="#'+c.id+'"'+(hash===c.id?' aria-current="page"':"")+'><span class="nav-id">'+c.id+'</span><span>'+esc(c.title)+(c.basis==="gap"?' <span class="gap-dot" aria-label="待补设计">●</span>':"")+"</span></a>").join("");}).join("")+(!cs.length?'<p class="nav-empty">没有匹配的用例，可换个词或清空筛选。</p>':"");
  document.getElementById("clear-filters").disabled=!document.getElementById("search").value&&document.getElementById("basis-filter").value==="all";
 }
 function render(){
- const hash=decodeURIComponent(location.hash.slice(1)),c=model.cases.find(c=>c.id===hash);
- document.getElementById("content").innerHTML=c?renderCase(c):renderOverview(hash.startsWith("group-")?hash.slice(6):"ingest");
- document.title=(c?c.id+" "+c.title:"分组总览")+" · AI4SS 知识库用例";
+ hidePreview();const hash=decodeURIComponent(location.hash.slice(1)),parts=hash.split('/'),c=model.cases.find(c=>c.id===parts[0]);
+ const isApi=c&&parts[1]==='api'&&/^\d+$/.test(parts[2]||'')&&/^\d+$/.test(parts[3]||'')&&featureApis[c.id][Number(parts[2])]?.[Number(parts[3])];
+ document.getElementById("content").innerHTML=isApi?renderApi(c,Number(parts[2]),Number(parts[3])):c?renderCase(c):renderOverview(hash.startsWith("group-")?hash.slice(6):"ingest");
+ document.title=(isApi?'接口设计 · '+featureLabel(c,Number(parts[2])):c?c.id+" "+c.title:"分组总览")+" · AI4SS 知识库用例";
  renderNav();
  if(innerWidth<=720){document.querySelector(".sidebar").dataset.expanded="false";document.getElementById("toggle-nav").setAttribute("aria-expanded","false");document.getElementById("toggle-nav").textContent="展开用例目录";}
 }
@@ -2324,13 +2599,33 @@ document.getElementById("download-all").addEventListener("click",()=>saveFile("a
 document.getElementById("print-current").addEventListener("click",()=>window.print());
 document.getElementById("toggle-nav").addEventListener("click",()=>{const sidebar=document.querySelector(".sidebar"),next=sidebar.dataset.expanded!=="true";sidebar.dataset.expanded=String(next);document.getElementById("toggle-nav").setAttribute("aria-expanded",String(next));document.getElementById("toggle-nav").textContent=next?"收起用例目录":"展开用例目录";});
 document.addEventListener("click",async event=>{
+ const feature=event.target.closest('.feature-link')||(event.target.closest('.preview-api')?previewTrigger:null);
+ if(feature){const diagram=feature.closest('.case-figure .diagram-scroll');if(diagram)diagramReturn={caseId:feature.dataset.apiCase,feature:feature.dataset.apiFeature,left:diagram.scrollLeft,top:window.scrollY};}
  const button=event.target.closest("button");if(!button)return;
+ if(button.hasAttribute('data-close-preview')){const trigger=previewTrigger;dismissedPreview=trigger;hidePreview();trigger?.focus({preventScroll:true});return;}
+ if(button.dataset.apiTab){selectApiTab(button.dataset.apiTab);return;}
  const id=button.dataset.svg||button.dataset.puml||button.dataset.copy,c=model.cases.find(c=>c.id===id);if(!c)return;
- if(button.dataset.svg)saveFile(c.id+".svg",caseSvg(c),"image/svg+xml;charset=utf-8");
+ if(button.dataset.svg)saveFile(c.id+".svg",caseSvg(c,false),"image/svg+xml;charset=utf-8");
  if(button.dataset.puml)saveFile(c.id+".puml",pumlCase(c)+"\n","text/plain;charset=utf-8");
  if(button.dataset.copy){try{await navigator.clipboard.writeText(pumlCase(c));toast("已复制 "+c.id+" 的 PlantUML 源码");}catch{toast("复制未成功，可直接选中下方源码");}}
 });
-window.addEventListener("hashchange",()=>{render();document.getElementById("main-content").focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"});});
+document.addEventListener('pointerover',event=>{const trigger=event.target.closest('.feature-link');if(trigger&&!trigger.contains(event.relatedTarget))showPreview(trigger);});
+document.addEventListener('pointerout',event=>{const trigger=event.target.closest('.feature-link');if(trigger&&!trigger.contains(event.relatedTarget)){if(dismissedPreview===trigger)dismissedPreview=null;schedulePreviewHide();}});
+document.addEventListener('focusin',event=>{const trigger=event.target.closest('.feature-link');if(trigger)showPreview(trigger);});
+document.addEventListener('focusout',event=>{if(event.target.closest('.feature-link,#api-preview')){dismissedPreview=null;schedulePreviewHide();}});
+document.getElementById('api-preview').addEventListener('pointerenter',()=>clearTimeout(previewTimer));
+document.getElementById('api-preview').addEventListener('pointerleave',schedulePreviewHide);
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){const trigger=previewTrigger;dismissedPreview=trigger;const inside=document.getElementById('api-preview').contains(document.activeElement);hidePreview();if(inside)trigger?.focus({preventScroll:true});}
+ const tab=event.target.closest('[data-api-tab]');if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const name=event.key==='Home'?'contract':event.key==='End'?'execution':tab.dataset.apiTab==='contract'?'execution':'contract';selectApiTab(name);document.querySelector('[data-api-tab="'+name+'"]').focus();}
+});
+window.addEventListener('resize',hidePreview);
+window.addEventListener('scroll',event=>{if(!document.getElementById('api-preview').contains(event.target))hidePreview();},true);
+window.addEventListener("hashchange",()=>{
+ render();document.getElementById("main-content").focus({preventScroll:true});
+ if(diagramReturn&&location.hash==='#'+diagramReturn.caseId){const diagram=document.querySelector('.case-figure .diagram-scroll'),trigger=document.querySelector('.feature-link[data-api-feature="'+diagramReturn.feature+'"]');diagram.scrollLeft=diagramReturn.left;window.scrollTo({top:diagramReturn.top,behavior:'instant'});dismissedPreview=trigger;trigger?.focus({preventScroll:true});}
+ else{window.scrollTo({top:0,behavior:"instant"});}
+});
 render();
 </script>
 </body>
