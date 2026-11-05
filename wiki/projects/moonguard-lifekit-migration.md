@@ -6,7 +6,7 @@ tags: [moonguard, lifekit, migration, memory]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-05T16:15:31+08:00
+  at: 2026-11-05T16:22:55+08:00
 sources:
   - id: owner-request
     resource: conversation://lifekernel/2026-11-05-moonguard-lifekit-migration
@@ -16,6 +16,9 @@ sources:
     author: agent:jarvis
   - id: compatibility-check
     resource: command://ssh/dcf-xingyao/2026-11-05-moonguard-readonly-validation
+    author: agent:jarvis
+  - id: initialization-audit
+    resource: command://ssh/dcf-xingyao/2026-11-05-moonguard-initialization-audit
     author: agent:jarvis
   - id: public-baseline
     resource: https://github.com/Krual-T/LifeKit/tree/1e068c4f07970b52f1857fc25e95b91593bf8627
@@ -38,6 +41,16 @@ sources:
 新目录的公共基线为 `v0.1.0`，完整提交 `1e068c4f07970b52f1857fc25e95b91593bf8627`。未执行初始化、安装 Skill、启用 Hook 或复制个人记忆。
 
 第一次 WSL 直连探测在 6 秒时超时，随后一度通过 LifeKernel 主机中转。本人明确要求排查 WSL 并直接下载，已改为 WSL 直接克隆 GitHub；中转 bundle 和中转副本均已清理。复查中 Windows 与 WSL 的直连 HTTPS、WSL DNS 和实际 Git 完整下载通过，未复现持续配置故障，未修改全局网络或代理设置。
+
+## 初始化与存储接入状态
+
+2026-11-05 再次实查公共 README、存储初始化说明与目标现场：LifeKit 的基础初始化包括建立实际 AGENTS、人格与宿主配置，准备实例独立环境、安装检索工具并执行 `ensure`；Hook 的宿主信任另行处理。迁移计划中的入口重建、环境准备和最终目录验收覆盖这些步骤，不能对已有私人内容直接执行全新实例的复制命令。
+
+目标根目录目前没有 `AGENTS.md`、`Assistant.ini.md`、`.codex/config.toml` 或 `.venv`，复盘 Skill 内没有实际 AGENTS、Registry 和 `.env`。公共工具已经随 clone 到位，实例初始化尚未执行。
+
+公共 LifeKit 含 S3 客户端和可选 RustFS 单机部署、初始化与恢复验收工具，可连接已有 S3。该 WSL 用户的默认对象存储配置、RustFS 凭据与用户服务文件均不存在，也没有运行中的 RustFS；当前未接入存储。原始附件、证据与较大文件可按需要使用 S3，Wiki 正文与私人历史继续由 Git 保存。存储后端和使用范围尚未选定，本轮不部署、不接用其他实例凭据；已有本地成果继续保全。
+
+飞书、周期复盘来源、产品经理参考库、PDF 依赖、文档转换缓存和标题插件各按自己的说明初始化。公共代码可用不代表已安装依赖、完成账号授权、注册调度或启用通知。功能总览以目标公共版本的 [README](https://github.com/Krual-T/LifeKit/blob/1e068c4f07970b52f1857fc25e95b91593bf8627/README.md) 为准。
 
 ## 已核实的迁移范围
 
