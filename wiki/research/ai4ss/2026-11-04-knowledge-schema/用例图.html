@@ -113,14 +113,10 @@
 @media(max-width:720px){.desktop-hint{display:none}.mobile-hint{display:inline}.case-result{display:block}.case-result strong{display:block;margin-bottom:7px}.api-back{margin-bottom:18px}.api-endpoint{padding:13px}.api-endpoint code{font-size:12px}.api-tabs{gap:25px}.api-preview{padding:12px 14px}.case-disclosure .two-col{gap:24px}.diagram-help .legend{gap:10px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.api-preview,.api-back,.api-tabs,.api-choices{display:none!important}.api-panel[hidden]{display:block}.case-disclosure:not([open]){display:none}.diagram-help{display:none}}
-.shell[data-view=design]{grid-template-columns:minmax(0,1fr)}
-.shell[data-view=design]>.sidebar,.shell[data-view=design] #download-all{display:none}
+.shell[data-view=design] #download-all{display:none}
 .shell[data-view=design] .main{max-width:1320px;padding-top:24px}
 .shell[data-view=design] .topline{margin-bottom:26px}
-.view-switch{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));flex-shrink:0;padding:4px;border:1px solid #9ab1c1;border-radius:9px;background:#fff}
-.view-switch a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:7px 25px;border-radius:5px;color:#34566d;font-size:16px;font-weight:650;white-space:nowrap}
-.view-switch a:hover{background:#e9f1f6;color:#203548}
-.view-switch a[aria-current=page]{background:var(--accent);color:#fff}
+.topline>.toolbar{margin-left:auto}
 .design-overview h1{font-size:clamp(28px,3.2vw,40px);margin-bottom:10px}
 .design-intro{font-size:16px;color:#526572;margin-bottom:20px}
 .design-figure{margin:0}
@@ -128,23 +124,22 @@
 .design-diagram svg{display:block;width:100%;height:auto;min-width:850px;font-family:inherit}
 .design-figure figcaption{font-size:13px;margin-top:11px}
 .design-figure .scroll-hint{display:none}
-.design-next{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:24px;padding:20px 0;border-top:1px solid var(--line)}
-.design-next a{font-size:14px}
+.design-next{display:flex;justify-content:flex-end;margin-top:24px;padding:20px 0;border-top:1px solid var(--line)}
 .design-next button{font-size:12px}
 .design-technical{border-top:1px solid var(--line);padding-top:18px;margin:0}
 .design-technical>summary{font-size:15px;font-weight:600}
 .design-technical .design-diagram{margin-top:16px}
 .design-technical p{font-size:13px;margin:12px 0 0;color:var(--muted)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-@media(max-width:900px){.design-figure .scroll-hint{display:block}}
-@media(max-width:720px){.view-switch{width:100%}.view-switch a{padding:7px 15px}.shell[data-view=design] .main{padding:20px 17px 30px}.shell[data-view=design] .topline{margin-bottom:23px}.shell[data-view=design] .topline>.toolbar{display:none}.design-overview h1{font-size:29px}.design-intro{font-size:14px}.design-next{align-items:flex-start;gap:12px}.design-next a{font-size:13px}.design-figure figcaption{font-size:12px}}
+@media(max-width:1260px){.design-figure .scroll-hint{display:block}}
+@media(max-width:720px){.shell[data-view=design] .main{padding:20px 17px 30px}.shell[data-view=design] .topline{display:none}.design-overview h1{font-size:29px}.design-intro{font-size:14px}.design-figure figcaption{font-size:12px}}
 @media print{.design-diagram{overflow:visible;border:0}.design-diagram svg{min-width:0}.design-next,.design-technical{display:none!important}.design-overview h1{font-size:25pt}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main-content">跳到主要内容</a>
 <div class="shell">
-<aside class="sidebar" aria-label="用例导航">
+<aside class="sidebar" aria-label="设计导航">
 <div class="wordmark">AI4SS / KNOWLEDGE</div>
 <p class="nav-title">用例与系统边界</p>
 <div class="filters">
@@ -156,7 +151,7 @@
 <nav id="case-nav" aria-label="全部用例"></nav>
 </aside>
 <main class="main" id="main-content" tabindex="-1">
-<div class="topline"><nav class="view-switch" aria-label="设计阅读层级"><a href="#design" id="design-link">设计总览</a><a href="#overview" id="cases-link">用例与接口</a></nav><div class="toolbar"><button type="button" id="download-all">下载全部 PlantUML</button><button type="button" id="print-current">打印当前视图</button></div></div>
+<div class="topline"><div class="toolbar"><button type="button" id="download-all">下载全部 PlantUML</button><button type="button" id="print-current">打印当前视图</button></div></div>
 <div id="content"></div>
 </main>
 </div>
@@ -2491,7 +2486,7 @@ function renderDesign(){return `<article class="design-overview">
  <header><h1>知识库如何运转</h1><p class="design-intro">空间资料保存上传文件，知识素材保存研究成果，Wiki 将知识组织成可追溯的网络。</p></header>
  <figure class="design-figure"><div class="design-diagram">${designSvg()}</div><p class="scroll-hint">左右滚动查看全图。</p><figcaption>资料进入空间，Agent 在项目中研究；用户收藏成果、委托整理 Wiki，让知识继续积累。</figcaption></figure>
  <ol class="sr-only"><li>用户上传文件成为空间资料，保留原格式；解析后用于检索并更新 Wiki。</li><li>各项目 Agent 可调用 Sandbox，按任务读取原件并分析。</li><li>用户选定成果或提炼条目，收藏为知识素材。</li><li>Agent 按委托维护 Wiki；Wiki 用页面与链接展示知识网络，保存来源和历史。</li></ol>
- <div class="design-next"><a href="#overview">深入查看用例与接口</a><button type="button" data-design-svg>保存总览 SVG</button></div>
+ <div class="design-next"><button type="button" data-design-svg>保存总览 SVG</button></div>
  <details class="design-technical"><summary>技术结构：这些内容存在哪里，谁负责处理？</summary><div class="design-diagram">${technicalSvg()}</div><p>数据库保存身份与关系，对象存储保存文件内容，索引支持查找。文件保存成功后，解析与 Wiki 更新由后台分别推进；空间、项目、会话和 Sandbox 沿用 DATGS 现有模块。</p></details>
  </article>`;}
 function renderOverview(groupId){
@@ -2947,7 +2942,6 @@ function render(){
  const isApi=c&&parts[1]==='api'&&/^\d+$/.test(parts[2]||'')&&/^\d+$/.test(parts[3]||'')&&featureRefs(c,Number(parts[2]))?.[Number(parts[3])];
  const isDesign=!hash||hash==='design';
  document.querySelector('.shell').dataset.view=isDesign?'design':'cases';
- for(const [id,current] of [['design-link',isDesign],['cases-link',!isDesign]]){const link=document.getElementById(id);if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
  document.getElementById("content").innerHTML=isDesign?renderDesign():isApi?renderApi(c,Number(parts[2]),Number(parts[3])):c?renderCase(c):renderOverview(hash.startsWith("group-")?hash.slice(6):"ingest");
  document.title=(isDesign?'设计总览':isApi?'接口设计 · '+featureLabel(c,Number(parts[2])):c?c.id+" "+c.title:"分组总览")+" · AI4SS 知识库";
  renderNav();
