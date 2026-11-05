@@ -1,67 +1,51 @@
-# 晚间个人复盘
+# 个人复盘与续聊
 
-## 恢复与对话
+## 恢复记录
 
-用户可以回到当晚自动化对话，也可以在任意 LifeKernel 对话里说“开始今天的复盘”“继续复盘”。在项目根运行：
+先按当前对话和 Wiki 中的接续位置确定目标日期；用户指定日期优先，跨午夜继续原日期。用户只说“继续”时先找已有草稿和本人补充，不能用最新日期覆盖尚未聊完的日期。来源与日期仍无法区分时才澄清。
 
-```bash
-uv run .agents/skills/periodic-review/scripts/daily_review.py plan
-uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-MM-DD
-```
+在项目根用 `uv run .agents/skills/periodic-review/scripts/daily_review.py show --date D` 恢复日状态。返回 `document` 时读取该 Wiki 页；返回 `review.brief` 时按下方历史流程读取原 brief 和 reflection。尚无状态时用 `plan --date D` 取得日期、窗口和文档路径，按每日准备写草稿；普通手动跨日回顾可直接使用合适的 Wiki Note，无须补建逐日状态。
 
-指定日期优先；跨午夜延续已准备的日期。没有明确日期时，结合当前对话和待聊记录选择最近的相关日期；多个可能目标才澄清日期。材料缺失如实说明，未闭合窗口不能提前采集并声明完整。
+## 分析与交流
 
-读取返回的 `review.brief` S3 来源、已有 Wiki `reflection.md` 和需要核查的资料。开场先带本人回忆：说明正在回看哪一天，用具体经历和状态变化还原当天概览，再按实际内容给出值得聊的话题与理由；没有值得展开的话题时，概览本身即可。可给出有证据的观察，但把判断与本人感受分开，不为每个话题凑出“未明之处”。有合适切入点时推荐并说明理由，由本人选择、纠正、补充或跳过；不要用一句泛问代替当天概览，也不要把提要只藏在存储中。多日回看先按日给出简短线索，再围绕本人选择的主线展开，不把积累日期变成必须逐项完成的作业。
+按 [分析办法](review-guide.md)将经历和此前状态连接起来，先呈现有依据的变化判断、可能机制与关键未知。问题用于区分解释或改变行动，一次聚焦一个重要缺口。本人已说的内容从记录恢复，不逐条要求确认，不用“你怎么看”代替初步分析。
 
-已在Codex日常对话中说过的经历、感受与决定先恢复并带回，不要求本人重讲。对话证据尚未整理或缺失时，明确是哪一天、哪个来源以及会漏掉什么，由助手完成可用材料的恢复，不能用“没有验收”要求本人重复授权或代做技术检查。材料完整只指明确列出的来源范围，不代表完整人生记录。
+本人回应后更新判断：将其补充与已有事实对照，说明维持或修正的理由，再决定深入还是带入下一个有价值的主题。本人说“下一个”表示继续交流；结束某个话题不等于结束整场复盘。不预设感受或动机，不把助手建议写成本人决定。
 
-回应先把本人补充与已知经历连起来，给出有依据的理解。提问前判断：不同回答会怎样改变对这段经历的理解，或帮助本人展开他想聊的内容？说不出具体价值就不问。记录没写感受、成果尚无评价或话题尚未轮到，都不足以单独构成提问理由；未知可以保留，不推断本人感受，也不请本人逐项确认助手总结。能从来源恢复的由助手恢复。值得问时围绕具体事件、取舍、反复卡点或本人想展开的体验，一次只问一个焦点；愉快、平常和无须处理的经历同样可以有价值，不要求产生行动。
+新 Wiki 复盘在同一 `review.md` 中及时保存本人补充、更正和选择，保留实际陈述时间与真实 `conversation://` 来源。事实、助手分析、本人反馈和已采纳改进明确归因。记下下次接续位置，不把沉默或离开写成收尾。可复用的方法更新已有主题 Wiki，复盘页引用该处。
 
-例如，已知本人整理了项目进度并明确下一重点，仅缺少主观评价时，不补问“是不是更清楚了”；概括这次梳理形成了什么即可。本人说“下一个”表示继续交流，不要求照候选表问下一题：重新判断剩余内容，有值得回看的就带入，没有就简短整理并停下来。话题表是线索，不是待完成问卷。
+## 新 Wiki 复盘的收尾
 
-本人说“只是灵感”“不是主线”“没什么挂心的”或结束某个话题时，按其原意收束，更新话题轻重；不把技术细节丰富当作本人重视，不从陌生或未完成预设焦虑、压力及必须解决的待办。已有其他对话正在处理的具体工作，复盘恢复截至目标日的状态与实际体验，不自行转成技术咨询。可以据材料指出矛盾与提出解释，清楚区分助手判断和本人感受，避免让本人在助手编出的情绪选项间选择。感受无需先具备“建设性”，也不要求 KPT/GRAI 每栏都有答案。更正优先于推断，建议与实际决定分开，不从记录空缺证明未完成，不从消息数量推断工时或重要性。话题结束或助手无进一步问题不等于整日收尾；成稿仍按本人明确意图执行。
+本人明确表示可以写、聊完了，或直接要求报告后执行：
 
-准备状态保存在 `s3://lifekernel/data/daily_log/YYYY/MM/DD/review/manifest.json`，依次为 `awaiting_user`、`ready_to_write`、`completed`。这是可更新的交接元数据，与不可变采集 run manifest 分开，不留常驻本地副本、不进入 Git。提要先写入 `tmp/periodic-review/daily_log/YYYY/MM/DD/review/brief.md`，`ready` 上传提要与状态并清理 tmp 后才允许通知；它要求证据 run 已归档，调用前先 seal、archive 并重新取得 S3 runtime。本人补充全文直接保存到 `wiki/logs/days/YYYY/MM/YYYY-MM-DD/reflection.md`，进入 Wiki 和 Git。旧日等待不阻塞新日准备，不因超时、沉默或暂离自动成稿；不持续 sleep 或启动另一个定时器等用户。
+1. 更新同一 `review.md`，记录真实收尾会话与本人原意，保留重要事实、分析理由、改进及验证约定。建议尚未采纳时照实说明；需要后续观察的判断继续保留不确定性。
+2. 运行 `daily_review.py finish --date D --conversation conversation://实际会话 --closed-by-user`。它要求文档包含收尾来源，并将状态变为 `ready_to_write`。这条命令只能在真实收尾后调用。
+3. 整理该页为 `status: stable` 的普通 `Note`，使用 ai-writing-rules 和 Using Wiki 校验来源、日期、归因与导航；`stable` 不代表本人逐页审阅，不自动写 `verified.by: human`。
+4. 执行 `daily_review.py publish --date D`。程序验证文档、收尾记录与稳定状态后标为 `completed`；不要求封存证据 run，不生成占位 facts/analysis。
+5. 按 Using Wiki 提交本次正文与必要的主题知识更新，回执日期和文件链接。若整理或提交中断，沿原文档与状态继续。
 
-每当本人给出实质补充、纠正或选择后，用 `apply_patch` 更新当日 Wiki draft `reflection.md`，带 OKF frontmatter（`type: Note`、标题、说明和来源）：只保留本人已说内容、真实 `conversation://...` 来源、实际陈述时间及已确认事项；有必要时记录交流停在哪里。不要等收尾才保存，不再依赖本地 `dialogue.md`。恢复时同时读取该页与 S3 brief，避免换对话后丢失补充或重复提问；“未聊完”不产生待办，S3 manifest 仍保持 `awaiting_user`。
+验收关注复盘是否带来对自身变化的新理解，以及明确的保留、停止或新增做法及验证方式。格式正确、程序检查通过和列出候选话题都不代表用户体验已经通过。
 
-向本人解释进度时，同时核对 S3 manifest 和 Wiki reflection：待聊区分“尚未开始”和“已有补充、未收尾”；ready_to_write称“已收尾，待整理”，completed称“报告已完成”。收尾后主动回执具体日期和报告链接；中断则说明停在哪一步。来源覆盖缺口另列，不把提取完成与个人复盘完成混成一个状态。本人只需自然表达这一日期可以收尾，无需固定口令、填表或回答全部话题。
+## 历史封存报告的恢复与成稿
 
-## 可见结果与验收责任
+本节只适用于 `show` 返回原 `evidence_manifest` 的日期。原状态、run、窗口、本人补充与通知回执继续绑定，不转换为新 Wiki 文档模式。分析与提问仍采用上面的质量要求。
 
-用户已授权的信源由助手接入、提取和核查，不要求再次批准同一范围。技术验收由助手负责：真实闭合日的材料能采集、分片提取、按来源追溯，归因和日期正确，缺失如实显示，并能进入实际show/提要；失败由助手定位和修复。完整历史补写单独跟踪，不作为新日期使用的无限前置门槛。
-
-体验验收直接使用真实一天的概览与候选话题：本人能否认出当天主线、发现遗漏或误读、理解推荐话题的理由。本人可以直接指出“漏了什么”“这条不重要”“这个值得聊”，助手据此修订；没有反馈不等于体验通过，也不暂停已授权采集。明确区分信源接入、体验反馈、本人收尾和报告校验四件事。日常运行无需让本人理解job、manifest或内部测试数量。
-
-## 本人收尾后成稿
-
-本人表达“可以写了”“聊完了”“今天先到这”等明确结束本次复盘的意图后执行。普通闲聊结束或暂离不自动表示授权成稿；必要时自然确认一句。本人明确要求跳过聊天直接成稿时，记录这一选择及没有主观补充的边界。
-
-1. 用 `apply_patch` 补齐已及时保存的 `wiki/logs/days/YYYY/MM/YYYY-MM-DD/reflection.md`，补入真实收尾来源和同意收尾的原意；此前没有补充时按同样格式新建。保留 OKF frontmatter（`type: Note`、标题、说明、来源，未经逐页审阅为 `status: draft`）、实际陈述时间、真实 `conversation://...` 来源、本人经历与感受、事实纠正和真实决定。只保留与本日有关的语义，不复制全量聊天或密钥；助手建议不得写成已采纳。窗口后的回述注明陈述时间，所描述事件归属本日，不伪造事件时间。
-2. 运行以下命令；`finish` 只在实际收尾或本人明确要求跳过之后调用，定时任务不能替本人作决定：
-
-```bash
-uv run .agents/skills/periodic-review/scripts/daily_review.py finish \
-  --date YYYY-MM-DD --conversation conversation://codex/ACTUAL-THREAD-ID --closed-by-user
-uv run .agents/skills/periodic-review/scripts/daily_review.py show --date YYYY-MM-DD
-```
-
-3. `show` 返回 `ready_to_write` 编译上下文，保留原采集 `run_id`，并在 `draft_sources` 追加 `personal-reflection`。不改写 sealed manifest，不重新采集当前文档倒灌当天。完整阅读材料和本人补充，按日 profile 写正式 facts/analysis。
-4. Facts 保持原 `evidence_run`，必须引用 `personal-reflection` 的相对 resource；本人回述、体验与选择保留主体和陈述时间，保留原采集覆盖。Analysis 只引用 facts，从实际经历、本人理解和选择出发组织，不机械复制提要。对话结束不表示本人已审阅成稿，不能据此写 `verified.by: human`。
-5. 执行 `finalize_period.py --facts ... --analysis ...` 和 `validate_bundle.py`，校验通过后提交本次 facts、analysis、reflection 及生成索引/日志；review manifest 只在 S3 保存。校验器会阻止未收尾、证据 run 不一致或未引用本人补充的新日期日报。finalize 将状态改为 `completed` 后清除远端 brief 当前版本及其指针，历史版本不在此步骤批量清除。写作中断保留 `ready_to_write`，后续用原资料恢复，不要求重新聊；存储或清理失败如实报告并保留可重试状态。
-
-日证据封存后运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，把被正式 facts、review 或 latest 引用的 sealed run 写入对象存储。S3 `archive.json` 记录归档结果，独立于采集 complete/partial；核验回执与远端对象后连本地 manifest 一并清理，失败保留 tmp 现场，不改变采集覆盖或本人收尾状态。`show` 从 S3 回执和原 manifest 返回 draft 来源，并批量核验对象元数据。用 `uv run scripts/object_store.py read 's3://...'` 直接阅读；draft 内的相对 raw/records 引用以其 S3 路径为基址解析，只回查同一 run 的必要文件。缺对象或存储离线时停止本次读取，保留复盘状态；不恢复整 run 或写常驻缓存。本人 reflection 和期初基线仍从 Wiki 读取。完整位置、锁与迁移清理规则见[存储入口](../../../../scripts/rustfs/README.md#本地工作材料与清理)。
-
-周/月/年只消费已生成、覆盖符合合同的下级 facts；等待本人时不产生占位 facts 或 analysis，不能用占位内容解除上层阻塞。人类体验可以作为“本人表示”的事实进入上层，助手的假设不得沿周期升级成事实。
+- 读取返回的 S3 brief、实际需要的已归档证据和当日 Wiki `reflection.md`；按 URI 直读，不恢复整 run。本人新补充及时进入 reflection，保留陈述时间和来源。
+- 历史准备事务尚未 ready 时，依原来源合同完成必要的 accept/seal 与归档。使用 `uv run scripts/archive_daily.py D` 核验归档，取得原 S3 runtime 后写 tmp brief，再执行不带 `--document` 的 `daily_review.py ready --date D`。此入口仍要求该日已封存并归档的 run。
+- 明确收尾后先保存 reflection，再调用 `finish --date D --conversation conversation://实际会话 --closed-by-user`。由 `show` 取得编译上下文，保留原 `run_id` 和 `personal-reflection` 来源。
+- 按 [旧 OKF 报告契约](okf-profile.md)与对应 report profile 写 facts/analysis，执行 `finalize_period.py` 和 `validate_bundle.py`。facts 保持原证据绑定，analysis 引用同周期 facts。finalize 完成后清理远端 brief 当前版本；不更改历史 sealed run。
+- 历史周、月、年封存聚合使用原 `prepare_period.py` 与 `--inputs` 合同；新阅读式周、月、年按 [实例流程](instance-automation.md)，不等待这些旧报告补齐。
 
 ## 修复采集缺口
 
-尚在awaiting_user的日期补入已授权Codex来源时，在 tmp 日根创建新事务，可用冻结对话快照和同日 `--reuse-feishu-manifest` 保留当时飞书内容，完成提取、seal 和 archive 后更新 tmp brief，再执行 `daily_review.py refresh-evidence --date D`。新run必须完整、同日同窗口同身份且保留已有来源；切换后仍awaiting_user，Wiki 本人补充和 S3 通知回执保留，不重发通知、不修改旧sealed证据。失败保留原绑定并报告具体缺口，不能把独立实验目录的complete当作已接入正式复盘。
+历史补旧日报仍暂停。用户明确要求修复已有封存报告时，为相同身份和窗口建立新事务，保留原 sealed run、本人补充与通知回执。已授权冻结材料可以复用；不得用当前文档冒充当时状态。新事务完整归档后执行 `daily_review.py refresh-evidence --date D`。
 
-已经聊完并发布的partial仍为证据欠账。定时入口在准备新日后，可按原有 `collect_day.py --date D --prepare --recollect` 协议重采并seal；一次仍不完整就保存新证据并停止该日修复，不无限重试。完整后先 archive，再运行 `daily_review.py refresh-evidence --date D` 显式切换到新的完整run，保留原reflection、收尾来源和通知回执，并回到ready_to_write。用show重新编译并finalize，不要求本人重聊、不再通知。原报告在重编译前保持原样；不得仅修改coverage或旧manifest来宣称完整。写作中断恢复原ready_to_write，完整facts先写出来也不算finalize已完成，上级周期继续等待。
+待聊日期先更新 tmp brief，刷新后仍为 awaiting_user；已收尾日期保留收尾来源，刷新后为 ready_to_write，再编译并 finalize，不要求重聊、不重复通知。失败保留原绑定，不手改 coverage 宣称完整。具体来源读取仍遵守 Registry 的允许范围。
 
-## 通知与失败
+## 通知与存储
 
-2026-10-02 本人明确授权：每天23:30准备材料，准备好后通过飞书通知本人，回来聊天并收尾后写报告。通知使用现有 `work-report` 应用 bot，收件人从同一身份注册表解析，不沿用最近登录账号。
+日待聊状态与通知回执仍在 S3 `review/manifest.json`，只读恢复失败时停止相关状态写入，不把不可读当成尚未准备。新 Wiki 复盘引用 `document`，历史模式引用 run 和 brief；两种模式都使用同一每日通知幂等键。
 
-按官方 `lark-suite` 入口读取 `references/lark-shared/GUIDE.md`、`references/lark-im/GUIDE.md` 后运行 `daily_review.py notify --date D`；支持 `--dry-run` 预览。保存成功回执，每日幂等键固定，重复执行不重复催促；失败保留未发送，有限重试并如实报告。通知只包含日期、准备状态和回到 Codex LifeKernel 聊天的说明，不包含原始材料或报告正文。
+通知沿用实际 AGENTS 中的既有授权，通过 `daily_review.py notify --date D` 向 work-report 身份表登记的本人发送。实际发送前读取 lark-suite 的对应说明。只发准备状态和返回提示，不发报告正文或原件；失败保留可重试状态，已成功的不重发。验证任务只 dry-run 或使用隔离存储，不触发真实通知。
+
+原件、run 与归档清单遵守 [存储入口](../../../../scripts/rustfs/README.md)，正式 Wiki 内容与本人补充进入 Git。当前日期等待本人不阻塞新日期；不自动收尾、不循环等待。

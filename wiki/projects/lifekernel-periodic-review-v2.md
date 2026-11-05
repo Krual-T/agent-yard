@@ -139,7 +139,16 @@ sources:
 - **组织**：厘清责任边界与接口，改善目标、标准及优先级共识，支持坦诚暴露问题和协作。
 - **心态**：对结果诚实、对原因好奇，承认错误而不陷入自责，关注系统如何帮助人做对。
 
-本人提出的结束验收是：能够说明事实与差距、主要原因和可控因素、保留／停止／新增的做法、谁在何时完成何种改进、下次如何验证，以及沉淀了什么可复用资产。以上保存为本人对复盘的明确期待；既有自动化与Skill尚未据此修改。
+本人提出的结束验收是：能够说明事实与差距、主要原因和可控因素、保留／停止／新增的做法、谁在何时完成何种改进、下次如何验证，以及沉淀了什么可复用资产。本人随后明确要求“按这个开始改”，授权落实下述调整。
+
+### 同日实施
+
+- 新的日、周、月、年复盘先读相关 Wiki、历史状态和此前改进，按会影响分析的具体缺口回查已授权的对话、Git 或飞书记录。默认日准备只处理最近一个闭合日；周、月、年直接使用相关材料，不再等待下级报告齐全，也不自动补齐停顿期间的日报。
+- 分析围绕本人发生的变化，连接前后状态、当时目标、决策依据、可能原因与其他解释。先提出有依据且可修正的判断，再问会改变判断或行动的重要未知。改进明确负责人、时机和验证办法，后续相关复盘继续核对；可复用方法更新到已有主题 Wiki。[分析办法](../../.agents/skills/periodic-review/references/review-guide.md)
+- 新周期在原目录保存普通 Note `review.md`，同一页承接准备、本人补充与收尾。日流程复用原有 S3 review 状态与通知幂等机制，绑定 Wiki 文档并明确为选定材料范围，无需全量采集、封存后才能准备。历史记录保留原证据与待聊绑定，按原契约恢复。[每日入口](../../.agents/skills/periodic-review/references/instance-day-automation.md) [交流与发布](../../.agents/skills/periodic-review/references/evening-review.md)
+- 实施验证通过 305 项回归检查与 Skill 格式校验；新增验证覆盖不读取原始证据的日流程、通知幂等、本人收尾、发布及 S3 状态存取。独立演练使用 6 篇既有 Wiki 及相关历史版本，形成对工作方式变化的开场分析和一个影响建议的问题，未启动全量采集。真实交流效果和运行消耗仍需在后续实际使用中观察。
+
+同日只读核查本机四个定时任务：均处于 `ACTIVE`，入口读取仓库内相应周期规则；本次未调整其启用状态、时间、模型或来源授权。
 
 ## 2026-10-26 复盘体验反馈
 
@@ -175,7 +184,7 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 
 ## 已确认决定
 
-- 日证据原件与 run manifest、latest、archive、review 状态统一保存在 S3；采集暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，上传核验后清理，不将状态留本地或加入 Git。本人实质补充及时写入 Wiki draft `reflection.md`，明确收尾才 `finish`；待聊 brief 上传后清 tmp，completed 后删除远端当前版本。运行与迁移清理细则见[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)，实际迁移结果见[对象存储记录](lifekernel-evidence-storage.md#本地副本与后续使用)。
+- 日复盘运行状态保存在 S3，新的 Wiki 流程以 `review.md` 承接本人补充；历史封存流程继续使用 `reflection.md` 和原 brief，均需本人明确收尾才 `finish`。历史日证据原件与 run manifest、latest、archive 同样保存在 S3；采集暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，上传核验后清理，不将运行状态留本地或加入 Git。旧待聊 brief 在 completed 后删除远端当前版本。运行与迁移清理细则见[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)，实际迁移结果见[对象存储记录](lifekernel-evidence-storage.md#本地副本与后续使用)。
 
 - 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。当前模型与调度从 Codex App 自动化配置核查，执行流程查看[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
 
@@ -193,8 +202,8 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 
 - 2026-10-02 本人确认改造每日复盘：北京时间每晚23:30先收集材料，准备完成后通过飞书通知自己；本人回到LifeKernel对话中聊天，明确收尾后才写日报。通知使用现有work-report应用bot（Jarvis），只通知本人，不发送报告正文或群消息，不要求逐日重新授权。没回复就保持待聊，不超时成稿，也不挡住新日准备。对话可跨线程恢复，日常已说信息不要求重填。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [交互流程](../../.agents/skills/periodic-review/references/evening-review.md)
 - 2026-10-08本人明确：复盘时间由自己选择，“什么时候复盘都可以”，某天有需要再回来聊、像本次跨日回看是合理的。23:30是材料准备与通知时间，不是本人必须参与或收尾的期限；待聊保持可恢复，不将隔日或多日后回来视为拖延、执行失败或必须赶补的作业。本人同时表示还没怎么体验，不能把对择时复盘的认可写成已经验证新流程有效或已经减轻负担。[本人说明](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
-- 每个周期目录保存 `facts.md`、`analysis.md` 和可重建的 `visual.html`。上级周期只读取下级 facts，analysis 不作为事实输入。
-- Facts 保留事实、责任归因、状态和证据缺口；analysis 可以自由组织主线、转折和片段，不强制栏目或数量。
+- 新复盘在周期目录保存 `review.md`，事实、助手解释与本人补充保持清楚归因。历史封存报告保留 `facts.md`、`analysis.md` 和可重建的 `visual.html`；旧报告编译仍只将下级 facts 作为事实输入，analysis 用于定位旧判断，不能当作已确认事实。
+- 历史 facts 保留事实、责任归因、状态和证据缺口；analysis 可以自由组织主线、转折和片段，不强制栏目或数量。
 - 周期正文提及 PR、文档、任务等已有标题的对象时，以标题作为 CommonMark 链接文本直接表达事项内容；编号仅在需要追溯或区分时补充。Facts 的标题链接到对应证据来源，analysis 的标题链接到同周期 facts，避免让裸编号充当事项名称。[用户偏好](conversation://lifekernel/2026-09-14-periodic-object-title-links) [输出契约](../../.agents/skills/periodic-review/references/okf-profile.md)
 - 消息数量不能推断工时、精力或重要性；团队行动不能自动归因给汤少坤；来源未覆盖的活动只能记为未知。
 - 个人 Note、普通信息和需要跟进的承诺必须区分；没有后续证据不能把 Note 自动变成未闭环任务。

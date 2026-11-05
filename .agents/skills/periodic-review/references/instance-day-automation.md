@@ -1,17 +1,12 @@
-# LifeKernel 每晚个人复盘准备
+# LifeKernel 每日复盘准备
 
-每天北京时间23:30使用 periodic-review 准备材料，完成后通知本人，聊天收尾后再成稿。先读本 Skill 的 AGENTS、Registry、[实例流程](instance-automation.md)、[晚间流程](evening-review.md)和[日 profile](day-report.md)；提要用 ai-writing-rules。
+每天北京时间23:30按实际 AGENTS、Registry 和 [实例流程](instance-automation.md)准备 Wiki 草稿。使用 ai-writing-rules 写清事实、解释和未知。
 
-## 准备与通知
+1. 在项目根运行 `uv run .agents/skills/periodic-review/scripts/daily_review.py plan`。默认只返回最近一个闭合日的日期、窗口、文档路径和状态；明确指定日期时加 `--date D`。已有待聊或待整理记录用 `show --date D` 续接，已完成的不重复处理，不自动回补停顿日期。
+2. 按 Registry 先读取相关 Wiki 与历史状态，再按具体缺口定点回查。默认不调用 `collect_day.py`、`source_day.py` 或逐片 accept/seal；这些工具用于历史封存证据处理。记录实际读过的页面、事件日期、此前判断、拟讨论的变化与原因，以及尚未覆盖的内容。
+3. 在 plan 返回的 `document` 路径写普通 OKF `Note`，`status: draft`，含 `title`、`description`、`sources`。正文写明窗口、初步分析、本人已有陈述和待区分的问题，事实与助手判断分开。使用 [分析办法](review-guide.md)，保留此前改进的后续证据；这份草稿也是之后续聊和成稿的同一页。
+4. 用 `daily_review.py ready --date D --document <plan返回的路径>` 保存 `awaiting_user`。可带实际 `--thread-id`。该入口验证本日 Wiki 草稿及引用，保存文档指针和 `selected` 阅读范围，不要求全量采集 run。已有历史记录保持其原绑定，不能用新草稿替换。
+5. 按 Using Wiki 同步并提交本日草稿，确认正文与状态可恢复。读取 lark-suite 及相应消息指南后，用 `daily_review.py notify --date D` 按原授权仅通知本人；失败保留未发送状态，成功不重发。
+6. 在当前对话给出日期、经历概览、对变化的初步解释和具体缺口。准备好后结束本轮运行，等本人择时回来；不代本人收尾、不循环等待。
 
-1. 检查 `wiki/logs/` 状态，保留其他任务修改；运行 `uv run .agents/skills/periodic-review/scripts/daily_review.py plan`。只处理 prepare 中尚未准备的闭合日期。awaiting_user 保留等待，已有通知不重发；旧 legacy_targets 和旧日报补证不自动扩入本轮。
-2. 按实例流程读取飞书、登记的本人对话和 yx PR。复用已读材料和断点；PR 读窗口结束前最终版本的完整 diff，每份差异读一次。collect 返回 prepared 时完成实际阅读、事件输出与 accept，再 seal；sealed 后归档并取得 S3 runtime。未完整阅读或存储失败照实保留，不标完整。
-3. 使用已核实的主题笔记和事件写 `tmp/periodic-review/daily_log/YYYY/MM/DD/review/brief.md`；已读事件和原文无需在归档后全文重读。提要先恢复当天的主要经历、选择和变化，再列值得聊的内容及理由。本人已说的感受按原意带回，候选可为空。来源引用映射到已归档 run，具体疑点才回查。
-4. 运行 `daily_review.py ready --date D`，可带实际 thread-id。它要求已归档 run，上传 brief、固定证据并保存 awaiting_user。上传失败保留现场。
-5. 读取 lark-suite、lark-shared 和 lark-im 指南，再运行 `daily_review.py notify --date D`。沿用2026-10-02授权：work-report bot 仅通知本人，不发正文、原件或群消息。保存幂等回执，不改身份和渠道。
-6. 核对本日 run、archive、review 与通知持久化结果。准备阶段无需 Git 元数据提交。validate_bundle 发现旧页问题时如实列出，保留本日已完成的准备状态，不将本次新日期陷入旧日报修复。
-7. 在当前对话直接给出日期、简短概览、推荐话题及理由、实际缺口和通知结果。结束运行等待本人，不自动归档对话。单次材料准备遵守实例流程的2小时时限，未封存时明确展示断点。
-
-## 用户回来以后
-
-用 daily_review.py plan/show 恢复本人选择的日期，先读 brief 和已有 reflection；按晚间流程交流、保存本人补充。本人明确收尾后才 finish、写正式 facts/analysis、finalize、校验并提交。
+本人回来后按 [个人复盘流程](evening-review.md)更新同一 Wiki 页，明确收尾后再 finish、整理正文、publish。遇到来源不可读或材料不足，保留有用分析与具体缺口；不将读取所有原始信源作为草稿可用的前提。

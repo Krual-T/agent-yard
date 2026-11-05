@@ -33,7 +33,7 @@
 * [LifeKit 公共上游与 LifeKernel 私人实例](lifekernel-template-upstream.md) - LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
-* [Moonguard 迁入 LifeKit 模板](moonguard-lifekit-migration.md) - WSL 已直接克隆 LifeKit 到小写 moonguard，记录保留 Luna、私人历史、记忆及本地状态的待实施迁移方案
+* [Moonguard 迁入 LifeKit 模板](moonguard-lifekit-migration.md) - 以 LifeKit 新记忆模型重写旧规则、整理任务接续记录，保全 Luna、个人事实和私人历史的待实施方案
 * [Musicli 音乐项目与配套技能](musicli.md) - 小新 WSL 的 music 项目已于 2026-10-27 迁入 ThinkPad，保留源码、音频与 APK，并安装 use-musicli 技能
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取

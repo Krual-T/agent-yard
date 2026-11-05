@@ -12,7 +12,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import daily_review as review
-from report_common import TIMEZONE, day_output_paths, day_window, reflection_path, write_json
+from report_common import TIMEZONE, day_output_paths, day_window, reflection_path, relative_resource, write_json
 
 
 class DailyReviewTests(unittest.TestCase):
@@ -65,6 +65,102 @@ class DailyReviewTests(unittest.TestCase):
         reflection.write_text("---\ntype: Note\ntitle: 本人复盘补充\nstatus: draft\n---\n"
                               "本人说今天很满足，明确可以写了。来源：conversation://fixture/review")
         return review.finish_review(self.project, self.bundle, self.target, "conversation://fixture/review")
+
+    def wiki_document(self, *, status="draft", closed=False):
+        document = day_output_paths(self.bundle, self.target)[0].with_name("review.md")
+        document.parent.mkdir(parents=True, exist_ok=True)
+        source = self.project / "wiki/projects/experience.md"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("---\ntype: Note\n---\nA prior decision and its observed result.\n")
+        resource = relative_resource(source, document)
+        sources = [{"id": "experience", "resource": resource}]
+        body = f"# Review\nA change and a tentative explanation. [Experience]({resource})\n"
+        if closed:
+            sources.append({"id": "user", "resource": "conversation://fixture/review"})
+            body += "The user closes this review. [User](conversation://fixture/review)\n"
+        metadata = {"type": "Note", "title": "Wiki review", "description": "A change to understand",
+                    "status": status, "sources": sources}
+        document.write_text("---\n" + yaml.safe_dump(metadata) + "---\n" + body)
+        return document
+
+    def test_wiki_review_resumes_and_publishes_without_collected_evidence(self):
+        document = self.wiki_document()
+        with patch.object(review, "select_latest", side_effect=AssertionError("must not select raw evidence")), \
+             patch.object(review, "load_evidence", side_effect=AssertionError("must not read raw evidence")), \
+             patch.object(review, "read_brief", side_effect=AssertionError("must not require a brief")):
+            state = review.prepare_review(self.project, self.bundle, self.target, document=document)
+            self.assertEqual(state["coverage"], "selected")
+            self.assertNotIn("evidence_run", state)
+            self.assertEqual(review.prepare_review(self.project, self.bundle, self.target, document=document), state)
+            context = review.compilation_context(self.project, self.bundle, self.target)
+            self.assertEqual(context["document"], str(document.relative_to(self.project)))
+            self.assertEqual(context["phase"], "awaiting_user")
+            with self.assertRaisesRegex(ValueError, "closes"):
+                review.mark_completed(self.bundle, self.target)
+            with self.assertRaisesRegex(ValueError, "closing conversation"):
+                review.finish_review(self.project, self.bundle, self.target, "conversation://fixture/review")
+            self.wiki_document(closed=True)
+            review.finish_review(self.project, self.bundle, self.target, "conversation://fixture/review")
+            with self.assertRaisesRegex(ValueError, "stable"):
+                review.mark_completed(self.bundle, self.target)
+            self.wiki_document(status="stable", closed=True)
+            args = ["daily_review", "publish", "--date", str(self.target), "--bundle", str(self.bundle)]
+            with patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO):
+                self.assertEqual(review.main(), 0)
+            context = review.compilation_context(self.project, self.bundle, self.target)
+            self.assertEqual(context["phase"], "completed")
+            self.assertTrue(document.is_file())
+            self.assertFalse(any(path.exists() for path in day_output_paths(self.bundle, self.target)))
+
+    def test_wiki_notification_reuses_daily_idempotency_without_raw_reads(self):
+        review.prepare_review(self.project, self.bundle, self.target, document=self.wiki_document())
+        response = CompletedProcess([], 0, json.dumps({"data": {"message_id": "om_wiki"}}), "")
+        with patch.object(review, "load_evidence", side_effect=AssertionError("no raw evidence")), \
+             patch("collect_day.periodic_report_account", return_value=("work", self.account)), \
+             patch("collect_day.verify_lark_identity"), \
+             patch.object(review.subprocess, "run", return_value=response) as send:
+            preview = review.notify_review(self.project, self.bundle, self.target, dry_run=True)
+            send.assert_not_called()
+            self.assertIn("Wiki", preview["command"][preview["command"].index("--text") + 1])
+            review.notify_review(self.project, self.bundle, self.target)
+            self.assertTrue(review.notify_review(self.project, self.bundle, self.target)["already_sent"])
+            send.assert_called_once()
+            command = send.call_args.args[0]
+            self.assertEqual(command[command.index("--idempotency-key") + 1], "lk-review-2026-10-02")
+
+    def test_wiki_document_must_match_the_day_and_have_valid_sources(self):
+        document = self.wiki_document()
+        with self.assertRaisesRegex(ValueError, "this day's"):
+            review.prepare_review(self.project, self.bundle, self.target, document=document.with_name("other.md"))
+        self.wiki_document(status="stable")
+        with self.assertRaisesRegex(ValueError, "draft"):
+            review.prepare_review(self.project, self.bundle, self.target, document=document)
+        self.wiki_document()
+        (self.project / "wiki/projects/experience.md").unlink()
+        with self.assertRaisesRegex(ValueError, "missing local source"):
+            review.prepare_review(self.project, self.bundle, self.target, document=document)
+        self.assertIsNone(review.read_review(self.bundle, self.target))
+
+    def test_wiki_ready_preserves_existing_legacy_binding(self):
+        original = self.prepare()
+        result = review.prepare_review(self.project, self.bundle, self.target, document=self.wiki_document())
+        self.assertEqual(result, original)
+        self.assertEqual(result["evidence_run"], "fixture")
+        self.assertNotIn("document", result)
+
+    def test_default_cli_plan_selects_latest_closed_day_without_backlog_scan(self):
+        self.prepare()
+        current = datetime(2026, 11, 5, 12, 0, tzinfo=TIMEZONE)
+        args = ["daily_review", "plan", "--bundle", str(self.bundle)]
+        with patch.object(review, "now_local", return_value=current), \
+             patch("list_due_periods.due_days", side_effect=AssertionError("must not scan backlog")), \
+             patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(review.main(), 0)
+        plan = json.loads(output.getvalue())
+        self.assertEqual(plan["target"], "2026-11-04")
+        self.assertEqual(plan["prepare"], ["2026-11-04"])
+        self.assertEqual(plan["awaiting_user"], [])
+        self.assertTrue(plan["document"].endswith("2026-11-04/review.md"))
 
     def test_preparation_requires_closed_window_and_does_not_publish(self):
         with patch.object(review, "now_local", return_value=datetime(2026, 10, 2, 23, 29, tzinfo=TIMEZONE)):

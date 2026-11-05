@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Persist the handoff from collected evidence to a user-led daily reflection."""
+"""Resume a daily Wiki review or an existing sealed-evidence reflection."""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +14,8 @@ from daily_storage import (day_lock, delete_brief, metadata_key, read_bytes, rea
                            save_bytes, save_metadata)
 
 from report_common import (DAILY_REVIEW_START_DATE, archived_resource, day_output_paths, day_window,
-                           daily_evidence_dir, load_evidence_manifest, now_local, project_relative, reflection_path,
+                           daily_evidence_dir, latest_completed_day, load_evidence_manifest, now_local,
+                           parse_frontmatter, project_relative, reflection_path,
                            relative_resource, relocated_evidence, resolve_stored_path,
                            select_latest, stat_archived_resources)
 
@@ -94,7 +95,24 @@ def load_evidence(project: Path, bundle: Path, target: date, manifest: Path) -> 
     return relocated_evidence(evidence, project, bundle)
 
 
-def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | None = None) -> dict:
+def read_review_document(project: Path, bundle: Path, target: date, document: str | Path) -> tuple[Path, dict]:
+    from validate_bundle import validate_concept
+
+    path = resolve_stored_path(project, document).resolve()
+    expected = day_output_paths(bundle, target)[0].with_name("review.md").resolve()
+    if path != expected or not path.is_file():
+        raise ValueError("review document must be this day's existing review.md")
+    data, body = parse_frontmatter(path)
+    if data.get("type") != "Note" or "x-lifekernel" in data or not body.strip() or not data.get("sources"):
+        raise ValueError("Wiki review requires a Note with content and cited sources, without a sealed-report profile")
+    errors, _ = validate_concept(path, bundle)
+    if errors:
+        raise ValueError("invalid review document: " + "; ".join(errors))
+    return path, data
+
+
+def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | None = None,
+                   document: Path | None = None) -> dict:
     if target < DAILY_REVIEW_START_DATE or day_window(target)[1] > now_local():
         raise ValueError("review target must be a closed evening-review window")
     with locked_review(bundle, target) as directory:
@@ -103,6 +121,17 @@ def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | N
             if existing.get("brief") and (directory / "brief.md").is_file():
                 clear_brief_input(directory, read_brief(directory, existing))
             return existing
+        if document is not None:
+            path, data = read_review_document(project, bundle, target, document)
+            if data.get("status") != "draft":
+                raise ValueError("prepare the Wiki review as a draft before the user closes it")
+            start, end = day_window(target)
+            state = {"schema_version": 1, "kind": "daily-review", "date": target.isoformat(),
+                     "state": "awaiting_user", "period": {"start": start.isoformat(), "end": end.isoformat()},
+                     "document": project_relative(path, project), "coverage": "selected",
+                     "prepared_at": now_local().isoformat(), "thread_id": thread_id, "notification": None}
+            save_review(directory, state)
+            return state
         brief = directory / "brief.md"
         content = read_bytes(brief, required=False)
         if not content or not content.strip():
@@ -126,12 +155,18 @@ def prepare_review(project: Path, bundle: Path, target: date, thread_id: str | N
         return state
 
 
-def review_plan(bundle: Path, current=None) -> dict:
+def review_plan(bundle: Path, current=None, target: date | None = None) -> dict:
     from list_due_periods import due_days
     current = current or now_local()
-    due = due_days(bundle, current)
+    if target is not None and (target < DAILY_REVIEW_START_DATE or day_window(target)[1] > current):
+        raise ValueError("review target must be a closed evening-review window")
+    targets = [target.isoformat()] if target is not None else due_days(bundle, current)["targets"]
     result = {"prepare": [], "awaiting_user": [], "ready_to_write": [], "legacy_targets": []}
-    for value in due["targets"]:
+    if target is not None:
+        start, end = day_window(target)
+        result.update(target=target.isoformat(), period={"start": start.isoformat(), "end": end.isoformat()},
+                      document=str(day_output_paths(bundle, target)[0].with_name("review.md")))
+    for value in targets:
         target = date.fromisoformat(value)
         if target < DAILY_REVIEW_START_DATE:
             result["legacy_targets"].append(value)
@@ -144,8 +179,8 @@ def review_plan(bundle: Path, current=None) -> dict:
         elif state["state"] == "ready_to_write":
             result["ready_to_write"].append(value)
         elif state["state"] == "completed":
-            # Repair evidence explicitly, preserving the already closed dialogue.
-            result.setdefault("partial_reports", []).append(value)
+            key = "completed" if state.get("document") or result.get("target") else "partial_reports"
+            result.setdefault(key, []).append(value)
         else:
             raise ValueError(f"unknown review state for {value}")
     return result
@@ -154,9 +189,11 @@ def review_plan(bundle: Path, current=None) -> dict:
 def notification_text(state: dict) -> str:
     target = date.fromisoformat(state["date"])
     coverage = "部分材料未取得，聊天时我会说明缺口。\n" if state["coverage"] == "partial" else ""
+    if state["coverage"] == "selected":
+        coverage = "已根据 Wiki 和相关材料整理，阅读范围与缺口会在复盘中说明。\n"
     return (f"{target:%m月%d日}的复盘材料已准备好。\n{coverage}"
             f"打开 Codex 的 LifeKernel 对话，告诉我“开始 {target.isoformat()} 的复盘”就能接上。\n"
-            "我们先聊聊今天，等你说聊完了，我再写日报。今晚没空也可以之后再聊。")
+            "我们先聊聊这段经历，等你说聊完了，我再完成复盘记录。今晚没空也可以之后再聊。")
 
 
 def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -> dict:
@@ -167,8 +204,11 @@ def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -
             raise ValueError("only a prepared review awaiting its user can send an invitation")
         if state.get("notification"):
             return {"already_sent": True, **state["notification"]}
-        load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
-        read_brief(directory, state)
+        if state.get("document"):
+            read_review_document(project, bundle, target, state["document"])
+        else:
+            load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
+            read_brief(directory, state)
         account_key, account = periodic_report_account(project / "feishu/身份/accounts.yaml", None)
         command = ["lark-cli", "--profile", account["lark_profile"], "im", "+messages-send",
                    "--as", "bot", "--user-id", account["open_id"],
@@ -202,11 +242,14 @@ def finish_review(project: Path, bundle: Path, target: date, conversation: str) 
             raise ValueError("prepare this review before closing it")
         if state["state"] in {"ready_to_write", "completed"}:
             return state
-        reflection = reflection_path(bundle, target)
+        reflection = (read_review_document(project, bundle, target, state["document"])[0]
+                      if state.get("document") else reflection_path(bundle, target))
         if not reflection.is_file() or conversation not in reflection.read_text():
-            raise ValueError("write the daily Wiki reflection.md with the user's statements and conversation source first")
+            raise ValueError("write the daily Wiki review with the user's statements and closing conversation source first")
         state.update(state="ready_to_write", closed_at=now_local().isoformat(),
-                     conversation=conversation, reflection=project_relative(reflection, project))
+                     conversation=conversation)
+        if not state.get("document"):
+            state["reflection"] = project_relative(reflection, project)
         save_review(directory, state)
         return state
 
@@ -215,6 +258,10 @@ def compilation_context(project: Path, bundle: Path, target: date) -> dict:
     state = read_review(bundle, target)
     if not state:
         raise ValueError("no prepared review for this date")
+    if state.get("document"):
+        path, _ = read_review_document(project, bundle, target, state["document"])
+        return {"date": state["date"], "period": state["period"], "phase": state["state"],
+                "review": state, "document": project_relative(path, project)}
     evidence = load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
     result = {**evidence, "phase": state["state"], "review": dict(state)}
     if state["state"] == "awaiting_user":
@@ -240,6 +287,8 @@ def refresh_evidence(project: Path, bundle: Path, target: date) -> dict:
         state = read_review(bundle, target)
         if not state or state["state"] not in {"awaiting_user", "ready_to_write", "completed"}:
             raise ValueError("evidence refresh requires a prepared reflection")
+        if state.get("document"):
+            raise ValueError("update the Wiki review's sources directly; it has no sealed evidence run to refresh")
         waiting = state["state"] == "awaiting_user"
         original = load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
         required = source_config(target)
@@ -289,6 +338,8 @@ def publication_errors(bundle: Path, target: date, profile: dict, sources: list,
         return []
     try:
         state = read_review(bundle, target)
+        if state and state.get("document"):
+            return ["publish the Wiki review Note instead of a sealed-evidence report"]
         if not state or state["state"] not in {"ready_to_write", "completed"}:
             return ["daily reflection must be closed by the user before publishing a report"]
         if state["period"] != {"start": profile["start"], "end": profile["end"]}:
@@ -315,6 +366,12 @@ def mark_completed(bundle: Path, target: date) -> None:
         state = read_review(bundle, target)
         if not state or state["state"] not in {"ready_to_write", "completed"}:
             raise ValueError("cannot complete a report before the user closes the reflection")
+        if state.get("document"):
+            project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+            path, data = read_review_document(project, bundle, target, state["document"])
+            if (data.get("status") != "stable" or not state.get("closed_at")
+                    or not state.get("conversation") or state["conversation"] not in path.read_text()):
+                raise ValueError("complete the review Note with stable status and its user's closing source first")
         if state["state"] != "completed":
             state.update(state="completed", published_at=now_local().isoformat())
             save_review(directory, state)
@@ -326,27 +383,36 @@ def mark_completed(bundle: Path, target: date) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["plan", "ready", "show", "notify", "finish", "refresh-evidence"])
+    parser.add_argument("action", choices=["plan", "ready", "show", "notify", "finish", "publish", "refresh-evidence"])
     parser.add_argument("--date", type=date.fromisoformat)
     parser.add_argument("--bundle", type=Path, default=Path("wiki/logs"))
     parser.add_argument("--thread-id")
     parser.add_argument("--conversation")
     parser.add_argument("--closed-by-user", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--document", type=Path, help="daily review.md prepared from selected Wiki and related sources")
     args = parser.parse_args()
     project, bundle = Path.cwd(), args.bundle.resolve()
     if args.action != "plan" and args.date is None:
         parser.error("--date is required")
+    if args.document is not None and args.action != "ready":
+        parser.error("--document is only used by ready")
     if args.action == "plan":
-        result = review_plan(bundle)
+        result = review_plan(bundle, target=args.date or latest_completed_day(now_local()))
     elif args.action == "ready":
-        result = prepare_review(project, bundle, args.date, args.thread_id)
+        result = prepare_review(project, bundle, args.date, args.thread_id, args.document)
     elif args.action == "show":
         result = compilation_context(project, bundle, args.date)
     elif args.action == "notify":
         result = notify_review(project, bundle, args.date, dry_run=args.dry_run)
     elif args.action == "refresh-evidence":
         result = refresh_evidence(project, bundle, args.date)
+    elif args.action == "publish":
+        state = read_review(bundle, args.date)
+        if not state or not state.get("document"):
+            parser.error("publish requires a Wiki review; sealed-evidence reports use finalize_period.py")
+        mark_completed(bundle, args.date)
+        result = read_review(bundle, args.date)
     else:
         if not args.closed_by_user or not args.conversation:
             parser.error("finish requires --closed-by-user and --conversation after an actual user closing turn")
