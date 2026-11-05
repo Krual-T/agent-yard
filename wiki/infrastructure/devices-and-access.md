@@ -6,7 +6,7 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-05T14:45:26+08:00
+  at: 2026-11-05T15:12:51+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
@@ -222,7 +222,7 @@ sources:
 | DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |
 
-`dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location)
+`dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
 
 RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要求记住；本页为这两个访问入口的权威记录。两套 DATGS 当日共用 RAG dev 的调用关系、代码目录、MinerU/Paddle 解析分工和飞书认证信息来源入口见[部署排查记录](../projects/datgs/rag-mineru-deployment.md)。这里只保存访问身份，不保存密码；当日登录成功不代表未来始终可达。[本人确认](conversation://lifekernel/2026-10-04-datgs-rag-mineru) [登录核验](command://ssh/datgs-rag/2026-10-04-readonly-inspection)
 
