@@ -26,6 +26,7 @@
 * [lifekernel-template-upstream](lifekernel-template-upstream/)
 * [linux-input-method-trends](linux-input-method-trends/)
 * [system-prompts](system-prompts/)
+* [taihu-blue-algae-service](taihu-blue-algae-service/)
 * [testing](testing/)
 
 ## 文档
