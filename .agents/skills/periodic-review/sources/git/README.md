@@ -1,8 +1,10 @@
 # PR 与 Git 证据
 
-本实例的每日项目变化通过本机 yx CLI 按 PR 阅读，配置在 projects.json 的 git 组件中。精确范围仍是 Registry 登记的三个仓库；Git 未提交内容、其他项目和额外会话不在范围内。
+日常复盘先复用 Wiki。需要核实某个实现、结果或冲突时，通过本机 yx 定点读取对应 PR，参数在 projects.json 的 git 组件中。范围仍是 Registry 登记的三个仓库；Git 未提交内容、其他项目和额外会话不在范围内。
 
-## PR 读取
+先写清本次回查要解决的疑点，再读对应 PR 的状态、版本及相关文件／hunk。只就实际读到的内容形成结论，保留具体缺口；已解释且版本未变的差异继续引用原记录。下方的全窗口采集及完整差异覆盖用于历史封存报告或明确要求的专项核查，不是新的日常复盘前置条件。定点回查可以直接使用下方 view、patchsets 和 diff 工具，跳过全窗口 list。
+
+## 历史 PR 采集与可复用工具
 
 git.collection_mode 为 pull_requests 时，由 pr_records.py 使用本机已登录的 yx，organization_id 和 repository_id 显式取配置；不依赖当前目录或 CLI 默认仓库。不读取或输出鉴权配置。
 

@@ -57,6 +57,30 @@ class StoragePathTests(unittest.TestCase):
     def remote_json(self, path):
         return daily_storage.read_metadata(path, local=False)
 
+    def test_wiki_review_persists_only_handoff_and_keeps_its_document_in_wiki(self):
+        document = day_output_paths(self.bundle, self.target)[0].with_name("review.md")
+        document.parent.mkdir(parents=True)
+        source = self.project / "wiki/experience.md"
+        source.write_text("---\ntype: Note\n---\nThe user's earlier decision.\n")
+        resource = relative_resource(source, document)
+        metadata = {"type": "Note", "title": "Review", "description": "An observed change",
+                    "status": "draft", "sources": [{"id": "experience", "resource": resource}]}
+        document.write_text("---\n" + yaml.safe_dump(metadata) + "---\n"
+                            f"A change to discuss. [Experience]({resource})\n")
+        with patch.object(daily_review, "select_latest", side_effect=AssertionError("no evidence run")), \
+             patch.object(daily_review, "now_local", return_value=datetime(2026, 10, 18, 12, tzinfo=report_common.TIMEZONE)):
+            state = daily_review.prepare_review(self.project, self.bundle, self.target, document=document)
+            context = daily_review.compilation_context(self.project, self.bundle, self.target)
+        key = daily_storage.metadata_key(self.day / "review/manifest.json")
+        self.assertEqual(set(self.storage.current), {key})
+        self.assertEqual({entry[0] for entry in self.storage.reads}, {key})
+        self.assertEqual(context["review"], state)
+        self.assertEqual(state["document"], document.relative_to(self.project).as_posix())
+        self.assertEqual(state["coverage"], "selected")
+        self.assertFalse((self.day / "review/manifest.json").exists())
+        self.assertFalse((self.day / "review/brief.md").exists())
+        self.assertTrue(document.is_file())
+
     def store_json(self, path, value):
         version = "manifest-version" if path == self.run / "manifest.json" else "fixture-version"
         self.storage.seed(daily_storage.metadata_key(path), (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(), version)

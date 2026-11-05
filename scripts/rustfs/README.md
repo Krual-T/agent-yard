@@ -28,7 +28,7 @@ Wiki 正文和 `sources[].resource` 对同一原件使用相同的 `s3://lifeker
 | 用途 | 读取 | 更新 |
 | --- | --- | --- |
 | 收藏检索 | `node scripts/favorites/sync.mjs query '关键词'`；`list` 列举、`status` 查看覆盖，均在内存处理已发布版本 | `node scripts/favorites/sync.mjs update <增量目录>`；平台文件先上传、版本清单最后发布 |
-| 个人日复盘 | `uv run .agents/skills/periodic-review/scripts/daily_review.py plan` 从 S3 恢复状态；`show --date YYYY-MM-DD` 返回来源 URI | 先 seal、运行 `uv run scripts/archive_daily.py YYYY-MM-DD`，再取得 S3 runtime 并写提要；`ready --date YYYY-MM-DD` 上传提要、保存状态并清理本地临时稿 |
+| 个人日复盘 | `uv run .agents/skills/periodic-review/scripts/daily_review.py plan` 查看最近闭合日；`show --date YYYY-MM-DD` 返回 Wiki 文档或历史证据入口 | 新复盘用 `ready --date D --document PATH` 保存 Wiki 草稿指针，正文在 Git；历史证据仍先 seal、archive，再用不带 document 的 ready 上传 brief |
 | Wiki 引用的日证据、旧周报原件 | `uv run scripts/object_store.py read 's3://lifekernel/<key>'`，直接输出对象字节 | sealed 日证据和 legacy 原件按不可变 key 保存；补采另建 run |
 | 研究原件 | 已归档对象用 `read`；尚未迁移的材料按 Wiki 的实际位置读取 | 筛选后上传 `data/wiki/<主题>/`，保存返回的版本 URI；当前配套材料尚未全量迁移 |
 
@@ -57,6 +57,8 @@ node scripts/favorites/sync.mjs query 'PDF'
 
 ## 本地工作材料与清理
 
+新的 Wiki 复盘直接在 `wiki/logs/.../review.md` 保存来源、分析与本人补充。`ready --document PATH` 仅将文档指针、阅读范围和待聊状态写入既有 S3 review manifest；无需原始证据 run 或临时 brief。明确收尾后 finish、整理同页并 publish；正文继续保留于 Wiki 与 Git，不作为临时稿清理。下方 seal、archive 和 brief 生命周期用于历史封存报告。
+
 日证据使用以下位置。运行清单和状态均不进入 Git，也不留常驻本地副本。
 
 ```text
@@ -64,7 +66,8 @@ node scripts/favorites/sync.mjs query 'PDF'
 ├── wiki/logs/days/YYYY/MM/YYYY-MM-DD/
 │   ├── facts.md
 │   ├── analysis.md
-│   └── reflection.md             # 本人实质补充及时写入，待聊时保持 draft
+│   ├── reflection.md             # 历史封存报告的本人补充
+│   └── review.md                 # 新 Wiki 复盘：草稿、分析和本人补充在同页接续
 └── tmp/periodic-review/daily_log/YYYY/MM/DD/
     ├── runs/                    # 采集、提取与上传前暂存
     ├── supplements/             # 新增补充原件暂存
@@ -78,8 +81,8 @@ s3://lifekernel/data/daily_log/YYYY/MM/DD/
 ├── latest.json
 ├── archive.json
 └── review/
-    ├── manifest.json            # 可更新状态、证据指针与通知回执
-    └── brief.md                 # 待聊期间保留，completed 后删除当前版本
+    ├── manifest.json            # 可更新状态、Wiki文档或历史证据指针、通知回执
+    └── brief.md                 # 历史待聊提要，completed 后删除当前版本
 ```
 
 流程按 `seal → archive → 重新取得 S3 runtime → 写 tmp brief → ready → notify` 执行。`archive_daily.py` 上传被引用的 sealed run、清单和归档回执，核验回执与远端对象后，连同本地 manifest 一并清理已成功上传的工作文件。`collect_day.py --date D --resume-only` 再返回可用的 S3 来源；不要继续使用归档前已失效的本地路径。正式 `wiki/logs/` 的 `ready` 要求证据 run 已归档，未归档时报错，调用者先完成 `archive_daily.py D`，不能把 `ready` 当作自动归档入口。
@@ -94,7 +97,7 @@ s3://lifekernel/data/daily_log/YYYY/MM/DD/
 
 | 本地内容 | 处理方式 |
 | --- | --- |
-| 程序、README、Wiki facts/analysis/reflection | 保留并按各自规则进入 Git |
+| 程序、README、Wiki review/facts/analysis/reflection | 保留并按各自规则进入 Git |
 | run manifest、latest、review 状态和 archive 回执 | 持久化到 S3；核验成功后删除本地暂存，不进入 Git |
 | 已成功归档的 raw、drafts、附件、补充材料及 legacy 原件副本 | 核对归档与使用关系后移除；读取时直接访问 S3 |
 | 收藏平台副本、检索索引和视图 | 默认不保存；查询在内存处理，用户显式要求导出时才写文件 |
