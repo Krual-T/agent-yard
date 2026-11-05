@@ -1,5 +1,5 @@
 # Keep Jarvis scoped to this trusted LifeKernel project.
-model_instructions_file = "model-instructions/latest.instructions.md"
+model_instructions_file = "model-instructions/Jarvis.md"
 
 # [features]
 # default_mode_request_user_input = true

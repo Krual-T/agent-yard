@@ -4,21 +4,20 @@ This directory contains the project-scoped Jarvis instructions used by LifeKerne
 
 ## Layout
 
-- Stable active pointer: `latest.instructions.md`, named by `../config.toml`
-- Current prompt: the sole `jarvis-vN.instructions.md` file targeted by the active pointer
+- Current prompt: `Jarvis.md`, loaded directly by `../config.toml`
 - Project configuration: `../config.toml`, which does not change for ordinary prompt releases
 - Human-readable history: `CHANGELOG.md`
 - Latest stable upstream comparison point: `baseline/gpt-6-astra.instructions.md`
 - Retained previous comparison point: `baseline/gpt-5.6-sol.instructions.md`
 
-Only the active versioned Jarvis prompt and its stable relative symlink remain in the working tree. Earlier prompt contents and exact diffs are preserved by Git; the changelog summarizes their user-visible behavior changes. Wiki and continuity records preserve the feedback and decisions that motivated material changes.
+The prompt keeps the fixed filename `Jarvis.md`. Git preserves earlier contents and exact diffs; the changelog summarizes user-visible changes. Wiki records preserve the feedback and decisions that motivated material changes.
 
-## Version workflow
+## Edit workflow
 
 1. Discuss a proposed prompt change and obtain explicit approval before changing the active file.
-2. Rename the active file to the next higher version, edit the renamed file, repoint `latest.instructions.md` with a relative symlink, and prepend the version summary to `CHANGELOG.md`. Do not create or retain a second versioned prompt file.
-3. Keep those changes in one focused Git commit. The versioned filename states the active version, the symlink provides a stable configuration path, and Git records the exact rename and text diff.
-4. Version numbers only increase and are never reused. Restoring historical content still creates the next higher version; record the source version or Git revision in the changelog rather than restoring an old file or lowering the active version number.
+2. Edit `Jarvis.md` directly and prepend a dated summary to `CHANGELOG.md`. Keep the filename and configuration path stable.
+3. Keep the prompt, related configuration and changelog changes in one focused Git commit.
+4. To restore historical content, apply it to `Jarvis.md` and record its source Git revision in the changelog.
 
 Unapproved prompt drafts do not belong in this directory. Use the ignored `tmp/` directory only when a complete temporary draft is genuinely needed, following the [Wiki data placement and Git policy](../../wiki/decisions/lifekernel-data-placement.md).
 
@@ -39,6 +38,6 @@ The previous `gpt-5.6-sol` baseline is retained from OpenAI Codex CLI `rust-v0.1
 
 The baseline is retained for provenance and upstream migrations, not as a mandatory comparison for every Jarvis wording change. This package covers the open-source CLI model-instructions layer; Codex desktop may add system, developer, app, permission, collaboration, skill, plugin, and workspace instructions at runtime.
 
-LifeKernel's `.codex/config.toml` activates Jarvis only for this trusted project through the stable `latest.instructions.md` pointer. User-level Codex configuration must not set `model_instructions_file`.
+LifeKernel's `.codex/config.toml` loads `model-instructions/Jarvis.md` directly for this trusted project. User-level Codex configuration must not set `model_instructions_file`.
 
 See `THIRD_PARTY_NOTICES.md` for attribution of adapted writing principles.

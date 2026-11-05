@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: jarvis-fixed-markdown-entry-20261105
+    resource: conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805
+    author: human:tang-shaokun
   - id: jarvis-v25-approval-20261105
     resource: conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805
     author: human:tang-shaokun
@@ -30,7 +33,7 @@ sources:
     resource: lifekernel.md
     author: human:tang-shaokun
   - id: jarvis-current-prompt
-    resource: ../../.codex/model-instructions/latest.instructions.md
+    resource: ../../.codex/model-instructions/Jarvis.md
     author: process:codex
   - id: jarvis-prompt-changelog
     resource: ../../.codex/model-instructions/CHANGELOG.md
@@ -48,8 +51,9 @@ sources:
 ## 当前状态
 
 - 2026-10-19，汤少坤反馈未感受到 `evolve-life-kernel` 的收益并提出删除，已退役 Skill 与活动入口；同日按本人进一步要求删除旧改进项与快照，Git 保留删除前历史。原始目标、效果核查、反馈和改判见[效果评估与退役记录](lifekernel-evolution-effectiveness.md)。
-- LifeKernel 当前配置的 Codex Jarvis Prompt 是 v25；项目配置通过 `.codex/model-instructions/latest.instructions.md` 指向唯一活动文件 `jarvis-v25.instructions.md`。2026-11-05 经本人“go”批准，移除与 Codex 宿主重复的“工作规则”章节；工程判断与阶段提交偏好归入 [开发协作规则](../../.agents/development.md)，开发机 `fayu-dev-tsk:/home/tsk/.codex/lifekernel/development.md` 已同步并逐字核对一致。人格、沟通、独立判断与任务推进保留。
-- 本次保留了本人此前未提交的第一性原理修改：每次思考是否存在经典解法，识别到时简要说明并尝试搜索常见做法。验证确认，删除“工作规则”后的正文与原 v24 加上这项已有修改逐字一致；单活动版本、相对软链接和工程偏好保留均通过。配置入口沿用原路径，本轮没有发起模型请求；已有会话是否重新加载不能由磁盘修改推定。公共初始化模板的配套修正见 [LifeKit 上游记录](lifekernel-template-upstream.md#2026-11-05初始化指令更新)。
+- LifeKernel 的实际 Jarvis 指令固定保存在 `.codex/model-instructions/Jarvis.md`，项目配置以 `model_instructions_file = "model-instructions/Jarvis.md"` 直接加载。2026-11-05，本人要求移除带版本号的实际文件和 latest 链接，随后明确“直接用 Jarvis.md”。原 v25 正文完整保留；后续直接编辑固定文件，CHANGELOG 按日期记录变化，Git 保存精确历史。
+- 同日此前已按本人“go”的批准发布 v25，移除与 Codex 宿主重复的“工作规则”章节；工程判断与阶段提交偏好归入 [开发协作规则](../../.agents/development.md)，开发机 `fayu-dev-tsk:/home/tsk/.codex/lifekernel/development.md` 已同步并逐字核对一致。人格、沟通、独立判断与任务推进保留。
+- v25 保留了本人此前未提交的第一性原理修改：每次思考是否存在经典解法，识别到时简要说明并尝试搜索常见做法。该轮验证确认，删除“工作规则”后的正文与原 v24 加上这项已有修改逐字一致，工程偏好完整保留。文件名调整继续沿用这份正文，本轮没有发起模型请求；已有会话是否重新加载需按实际宿主核对。公共初始化模板的配套修正见 [LifeKit 上游记录](lifekernel-template-upstream.md#2026-11-05初始化指令更新)。
 - 2026-10-04，汤少坤明确要求“记住第一性原理 确保每次都能想到”，授权自行选择保存位置并保留原话。已将其写入活动提示词“任务推进”，并在默认加载的根AGENTS长期摘要留下要求与入口。行为目标是先从最终目标、基本机制与真实约束判断关键障碍，再推进直接行动，调研与验证服务于具体决策。此次由用户直接批准；后续以真实任务反馈判断效果，不另设固定评测或自动观察任务。
 - 2026 年 9 月 7 日，按汤少坤要求将原用户级 `~/.codex/AGENTS.md` 中的完整子智能体委派方法迁入 LifeKernel 项目 Skill `.agents/skills/orchestrate-subagents/`，不作为个人全局 Skill。Skill 统一负责委派价值判断、任务地图、并发与文件所有权、监督恢复、证据核验和停止条件；个人全局 Skill 与用户级触发路由均已移除。
 - 2026 年 9 月 6 日，按汤少坤要求从 OpenAI Codex CLI 官方稳定版 `rust-v0.153.4` 提取 `gpt-6-astra` 上游提示词及完整模型条目，保存到 `.codex/model-instructions/baseline/`；来源提交和提取范围见 [Model Instructions README](../../.codex/model-instructions/README.md)。旧 GPT-5.6-sol 基线保留，活动 Jarvis v20 与配置未变；本次仅归档官方基线，未授权迁移活动提示词。
@@ -67,7 +71,7 @@ sources:
 - 2026-10-24，讨论 DATGS、DARPA 的测试用例、边界、behavior 和门禁时，汤少坤明确希望先了解行业已有的测试标准与成熟做法，再据此审视项目约定；不希望在尚未理解已有做法时自创一整套测试方法。同轮进一步说明，更需要看到别人真实的 FastAPI 测试代码、运行实践，以及 Agent 怎样落实，担心当前测试偏离行业惯例或遗漏步骤。后续解释和选型应给出源码实例、适用条件和执行证据，明确项目自行增加的约定。[本人说明](conversation://codex/01a169a9-dc19-7b21-a571-917e30311114)；[本轮源码实例与实测](../research/testing/2026-10-24-fastapi-code-examples.md)。
 - 2026-10-10，在回看10月4—7日、讨论6—7日反复纠正实验推进的经历时，汤少坤说明自己发现模型“很容易进入一些死结”，因此不断提醒使用第一性原理，回到最初的目的思考问题。这是本人对反复提醒原因的解释；不据此推断其情绪，也不把已有提示词要求视为已经解决该问题。[本人回述](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 - Jarvis 的稳定身份、表达方式和跨宿主工作方式由项目级 model instructions 定义；LifeKernel 内的复杂任务协作方法由项目级 `orchestrate-subagents` Skill 承载，不扩展为用户级全局规则；根 `AGENTS.md` 保存 LifeKernel 路由、数据与权限边界和热缓存。
-- Prompt 使用带版本号的现行文件和稳定 `latest.instructions.md` 指针。现行正文不原地改写；新行为形成新版本，Changelog 保存人类可读变化，Git 保存精确历史。
+- Prompt 固定使用 `Jarvis.md`，项目配置直接加载该文件。在用户批准的范围内原地修改，CHANGELOG 按日期记录变化，Git 保存精确历史；恢复旧内容时应用到固定文件并注明来源修订。
 - Prompt 使用少量上位原则定义人格、环境和协作方式，让模型根据具体任务自行发挥；精简按模块逐项确认，不以预设长度批量删除规则。
 - 进化从用户感知、真实失败、重复绕路或发布退化出发，不运行周期能力扫描，不用机制数量代替实际帮助。
 - 量化证据帮助判断变化规模，不能覆盖汤少坤的实际感受。2026-08-26 采用的三／七日改进项流程已于 2026-10-19 退役，停止自动建项和续算；历史口径与结果见[退役记录](lifekernel-evolution-effectiveness.md)。
@@ -107,12 +111,12 @@ sources:
 
 ## 下一步
 
-当前 v25 保留实质讨论中的独立立场，并将工程偏好集中到开发协作规则。后续按真实使用反馈判断记录是否帮助比较观点、说明分歧与改判，不以留档数量代替讨论价值。2026-09-06 的译文已交付，当时的演进合同修订候选已随 10-19 的 Skill 退役终止；其他候选依各自模块的最新记录处理。当前活动版本以本页“当前状态”和 Prompt Changelog 为准。
+当前 `Jarvis.md` 保留实质讨论中的独立立场，工程偏好集中到开发协作规则。后续按真实使用反馈判断记录是否帮助比较观点、说明分歧与改判，不以留档数量代替讨论价值。2026-09-06 的译文已交付，当时的演进合同修订候选已随 10-19 的 Skill 退役终止；其他候选依各自模块的最新记录处理。当前指令以本页“当前状态”和 Prompt Changelog 为准。
 
 ## 权威资料
 
 - [`LifeKernel 正式定位`](lifekernel.md)
-- [`当前 Jarvis Prompt`](../../.codex/model-instructions/latest.instructions.md)
+- [`当前 Jarvis Prompt`](../../.codex/model-instructions/Jarvis.md)
 - [`Jarvis Prompt Changelog`](../../.codex/model-instructions/CHANGELOG.md)
 - [`Prompt 版本工作流`](../../.codex/model-instructions/README.md)
 - [`LifeKernel 记忆模型`](../decisions/lifekernel-memory-model.md)
