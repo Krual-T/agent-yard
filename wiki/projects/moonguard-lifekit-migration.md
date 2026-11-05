@@ -1,12 +1,12 @@
 ---
 type: Project Note
 title: Moonguard 迁入 LifeKit 模板
-description: 已迁入小写 moonguard，保留 Luna 与私人历史，重写旧记忆规则；六项能力已初始化并验证，Hook 待宿主信任
+description: 新实例已改名 Moonguard，旧现场为 Moonguard-old；六项能力已初始化，33 条 Codex 会话保留，Hook 待宿主信任
 tags: [moonguard, lifekit, migration, memory]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-05T17:25:00+08:00
+  at: 2026-11-05T20:14:00+08:00
 sources:
   - id: owner-request
     resource: conversation://lifekernel/2026-11-05-moonguard-lifekit-migration
@@ -29,20 +29,26 @@ sources:
   - id: automation-cutover
     resource: command://ssh/dcf-xingyao/2026-11-05-existing-automation-cutover
     author: agent:jarvis
+  - id: project-rename
+    resource: command://ssh/dcf-xingyao/2026-11-05-capitalized-project-root-and-session-audit
+    author: agent:jarvis
+  - id: codex-projects
+    resource: https://learn.chatgpt.com/docs/projects
+    author: OpenAI
 ---
 
 # Moonguard 迁入 LifeKit 模板
 
 ## 目标与当前交付
 
-2026-11-05，汤少坤要求以公开 LifeKit 为模板建立小写 `moonguard`，审阅可视化方案并确认采用前六项能力，随后以“go”授权实施。记忆迁移、初始化与既有任务入口切换已完成，本次没有推送或公开发布。
+2026-11-05，汤少坤最初要求以公开 LifeKit 为模板建立小写 `moonguard`，审阅可视化方案并确认采用前六项能力，随后以“go”授权实施。迁移完成后，要求旧目录加 `-old`，新目录首字母改为大写 M，并核对 Codex 会话接续。记忆迁移、初始化、目录更名与既有任务入口切换已完成，本次没有推送或公开发布。
 
 实际主机为 `dcf-xingyao` 的 Ubuntu WSL 2，用户为 `clingmoon`：
 
 | 目录 | 状态 |
 | --- | --- |
-| `/home/clingmoon/Moonguard` | 迁移前现场，`main@fc5bcac`，保留原未提交状态；根 AGENTS 追加迁移提示，停止写入 |
-| `/home/clingmoon/moonguard` | 当前唯一写入入口，`main` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
+| `/home/clingmoon/Moonguard-old` | 迁移前现场，`main@fc5bcac`，保留原未提交状态；根 AGENTS 提示停止写入并转往新实例 |
+| `/home/clingmoon/Moonguard` | 当前唯一写入入口，`main@f5a9070` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
 
 公共基线为 `v0.1.0`，完整提交 `1e068c4f07970b52f1857fc25e95b91593bf8627`。双父迁移提交 `ad1b1f5c7856716714b38733b8f098e7782c2917` 保留旧 `fc5bcacb42bb09073638a8a8560a31e777349061` 与公共基线为父提交，收尾记录提交 `5c88c8c`，均已本地合入新 main。迁移前后源 P0、P1 相同，暂停既有调度后与原归档比较，源内容没有最后增量。
 
@@ -92,7 +98,7 @@ sources:
 3. **按模板重建入口和人格。** 从 LifeKit 样板建立根 AGENTS、`Assistant.ini.md` 和宿主配置，助手在文件中命名为 Luna；迁入有效私人偏好和授权，通用流程按新模型重写。根 AGENTS 只读取这一份人格，删除旧宿主 `model_instructions_file` 项和目标树的旧人格目录；保留文字涉及的第三方声明合入现有 `THIRD_PARTY_NOTICES.md`。公共工具、Skills 和检索源码采用 LifeKit 版本，文档读取按新入口按需准备缓存；旧缓存留在现场副本。模板中的 Hook 在真实宿主验证前保持未启用。
 4. **统一新模型与元数据。** 将旧卡片中的独有信息归入普通正文后，删除目标中的 `x-luna-continuity` 及其专用检索配置；删除旧 `.agents/skills/maintain-continuity/`、`setup_luna.sh` 与旧维护命令，由 `using-wiki` 和 `wiki-index` 维护一般主题记忆。根据最新已确认状态重新选择最多 5 个近期入口，ReID 研究优先保持固定，不沿用旧“只限未完成任务”的筛选。修复目标副本日期字段：来源日期以 `last_modified_date` 保持原精度；日期型 `stale_after` 按旧 `Asia/Shanghai` 判定边界等价写为 `2027-07-01T00:00:00+08:00`，注明这是规则边界的派生值。
 5. **在任务工作树验证内容和行为。** 创建独立环境，明确 Python >=3.11 与 `uv` 的实际入口，安装该工作树的 `wiki-retrieval`。运行 `ensure`，要求 `ok=true`、`fresh=true`；依据来源到目标的对应关系核对事实、来源与状态，检查新的现行规则是否一致、历史规则是否标明已被替代。抽查身份、论文、周报三类查询及近期入口，确认已合并的接续内容能在主题页恢复，现行指令中无旧维护入口。检查旧路径引用与周报发送状态。Git 2.34.1 暂用受限的 `git log/show` 阅读，实际选用依赖新 Git 的采集脚本时再处理版本；Hook 完成真实宿主验证后再启用。
-6. **将成果落到最终目录后切换。** 核实绑定旧入口的写入与调度，暂停旧端写入并等待在途任务结束；无法核实绑定时保留旧入口，暂缓切换。记录最终源 `main` 为 P1；若与 P0 不同，在同一迁移工作树获取并普通合并 P1，再处理未提交差异、删除状态和周报发送回执。最后增量同样按上表整理，避免把已替换的规则、目录或维护入口重新带回目标。提交并合入小写实例 `main`，确认 P1 和公共基线都是结果的祖先。本地状态、附件和工作簿单独落到最终 `/home/clingmoon/moonguard`，在该根目录重新创建环境、安装 editable 包和重建索引。最终 `ensure`、三类查询、事实去向、路径及发送去重核验通过后，才切换已确认的任务执行目录，由新入口唯一写入。
+6. **将成果落到最终目录后切换。** 核实绑定旧入口的写入与调度，暂停旧端写入并等待在途任务结束；无法核实绑定时保留旧入口，暂缓切换。记录最终源 `main` 为 P1；若与 P0 不同，在同一迁移工作树获取并普通合并 P1，再处理未提交差异、删除状态和周报发送回执。最后增量同样按上表整理，避免把已替换的规则、目录或维护入口重新带回目标。提交并合入新实例 `main`，确认 P1 和公共基线都是结果的祖先。本地状态、附件和工作簿单独落到最终实例根，在该根目录重新创建环境、安装 editable 包和重建索引。最终 `ensure`、三类查询、事实去向、路径及发送去重核验通过后，才切换已确认的任务执行目录，由新入口唯一写入。目录随后按本人要求更名为 `/home/clingmoon/Moonguard`，更名验收见下文。
 
 旧目录及迁移前副本保留。若切换后需要回退，先停止新端写入与调度，再按来源到目标的对应关系，将切换后记忆、私人文件及发送回执的新增、修改和删除状态等价迁回旧端，必要时恢复旧工具需要的结构与元数据；保留旧代码和入口，重建旧索引并确认发送去重后再恢复旧入口。回退期间同样只有一个写入方，不增加双向同步程序。
 
@@ -114,8 +120,22 @@ sources:
 
 完整备份位于远端 WSL `/home/clingmoon/.local/share/moonguard/backups/lifekit-20261105.xw8u9T/Moonguard-P0.tar`，约 328 MiB，3620 个条目，权限 600；调度原配置保存在同目录 automations/ 下。新实例内 `wiki/projects/lifekit-migration-20261105.md` 保存 8 份来源映射、验收和回退办法。公开 upstream 保持只读用途，remote.pushDefault 设为待补齐的私人 origin，当前没有推送。
 
+归档内部前缀仍为 `Moonguard/`。更名后恢复归档必须先解压到独立恢复目录，再核对并切换，不能覆盖当前同名新实例。
+
 实施分支保留；有价值的忽略文件与成果落到最终目录并核对后，临时任务工作树已正常回收，未强制删除。最终实例工作区干净。迁移结果可视化已更新到原 HTML 文件。
 
 自动 Wiki Hook 尚未完成真实 Codex 宿主信任及触发验证，配置保持未启用，当前使用显式 wiki-index ensure。既有调度仅核验本地配置、原绑定与回执，下一次真实定时执行沿用原离线和授权限制，本次没有为验收发送周报。
 
 方案实施前已通过独立技术设计复审；设计与实际执行证据分别如上记录。旧项目的 10 月 21 日评估已标为历史说明，不再作为当前操作入口。
+
+## 最终更名与 Codex 会话接续
+
+2026-11-05 按本人后续要求，原 `/home/clingmoon/Moonguard` 更名为 `Moonguard-old`，新 `/home/clingmoon/moonguard` 更名为 `Moonguard`。路径规则、Luna 定位、附件入口与法雨周报 UNC 路径在独立分支 `user/tangshaokun/moonguard-capitalized-entry` 更新，提交 `f5a9070` 已本地快进合入 main，任务工作树已正常回收。旧现场只更新此前追加的迁移提示，原未提交内容继续保留。
+
+新根重新创建核心和 PDF 两个虚拟环境，使用既有离线缓存；editable 安装指向 `file:///home/clingmoon/Moonguard/projects/okf-retrieval`。最终 `ensure` 返回 `ok=true`、`fresh=true`，论文查询与实际 2 页中文 PDF 导出通过。更名前的两个环境和当时两份调度配置位于 WSL `/home/clingmoon/.local/share/moonguard/backups/rename-20261105.25q7MZ/`。原周报恢复 ACTIVE，E3 继续 PAUSED，周期与 target_thread_id 均保持，提示词使用最终新根。
+
+只读核对 Windows 用户目录 `C:\Users\Clingmoon\.codex`：项目共 33 条会话，33 份 rollout 均存在。24 份原始会话头保存 WSL UNC 路径，9 份保存 Linux `/home/clingmoon/Moonguard`；App 的现有 Moonguard 项目根为 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard`，均与新实例的最终路径对应。9 条早期数据库 cwd 表现为 `C:\home\clingmoon\Moonguard`，对应 rollout 会话头仍为正确的 Linux 路径，本次没有改写这项既有元数据。
+
+会话及索引继续保存在原 Codex 用户目录，历史数据库未改写、未导入 Git。按 [OpenAI 项目与会话说明](https://learn.chatgpt.com/docs/projects)，保存的会话保留消息记录和工作目录，续聊读取当前工作树；各个会话独立保存记录。继续打开原项目中的对应旧会话即可接续；新会话通过 Wiki 和项目文件恢复跨会话记忆。项目绑定和历史文件已核对，本次没有发起真实续聊来代用户发送消息。
+
+旧项目只有两个项目级 Skill：`maintain-continuity` 已由 LifeKit 的 using-wiki、wiki-index 和主题记忆模型替代，`read-local-documents` 采用 LifeKit 当前实现。本次没有其他旧 Skill 待迁入。

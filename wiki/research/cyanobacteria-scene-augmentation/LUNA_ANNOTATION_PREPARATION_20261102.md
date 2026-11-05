@@ -8,7 +8,13 @@ sources:
   - id: owner-review-group-to-t-20261105
     resource: conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a
     author: human:tang-shaokun
-    title: 复盘时提出将当前 A 区域直接转为 T，再重新聚类 A/B 的操作需求
+    title: 复盘时提出整组 A 转 T、重聚类及由审核 Agent 操作的设想
+  - resource: https://www.anthropic.com/research/building-effective-agents
+    author: Anthropic
+    title: Agent 使用工具结果作为反馈、设置停止条件的方法参考，2026-11-05 阅读
+  - resource: https://langfuse.com/docs/evaluation/experiments/datasets
+    author: Langfuse
+    title: 用真实输入及预期结果构建评估样本的方法参考，2026-11-05 阅读
   - id: polygon-selection-deployment-20261104
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-04-polygon-selection-7860
     author: process:codex
@@ -128,7 +134,11 @@ sources:
 
 本人回顾人工复核时补充：“有时候想直接把现在的A区域直接改成T，然后重新聚类A和B。”已明确的操作需求是复用当前 A 的区域作为 T，再对剩余原标注范围重新聚类得到新的 A/B；继续沿用上文 M 固定、T 暂时排除出聚类且最终仍分轻重的口径。本条记录需求，整组转 T 的入口及其实际省时效果尚未核验。[本人反馈](conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a)
 
-**Jarvis 的解释与改进建议：** 这定位到一项具体的操作负担：本人希望直接利用已有分区表达纠正意图。人工纠错可优先复用机器已产生的区域，减少重新描画同一边界的操作；适用前提是现有整组恰好符合本人希望暂时排除的范围，局部修正仍需选区。本反馈未说明该情况出现的频率，也未评价其他复核环节的负担；整组转 T 继续作为待改进需求，尚未形成实施安排。
+同日续谈，本人进一步提出，感觉审核判断时可以自行操作这个过程，但 prompt 要好好写。结合本轮标注员／审核员分工，记录为让审核 Agent 自行选择合适区域转 T、重聚类并继续判断的设想。它将纠正动作纳入机器审核的探索范围，尚未形成具体 prompt、工具实现或上线决定。[本人续谈](conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a)
+
+**Jarvis 的解释与改进建议：** 当前可保留的方法是复用机器已产生的区域表达纠正意图，减少重新描画同一边界的操作；适用前提是现有整组恰好符合希望暂时排除的范围，局部修正仍需选区。根据本人续谈，将改进方向扩展到审核 Agent 使用这项操作。实现时需要让 Agent 能调用重聚类并看到新的分组图，prompt 讲清触发操作的视觉依据、重新分组后逐组定级的要求、M 与 T 的既有约束，以及停止尝试并保留人工复核的条件。工具结果应回到后续判断中，方法参考 [Agent 工具反馈循环](https://www.anthropic.com/research/building-effective-agents)。
+
+后续若实施，Jarvis建议先用已有打回样本和适量无需改分组的样本比较新旧流程，观察自动修正后仍需人工修改的情况及错误改动，再决定采用范围；这沿用[基于实际输入和预期结果评估](https://langfuse.com/docs/evaluation/experiments/datasets)的方法。本轮未运行新试验；整组转 T 与审核 Agent 自行操作均保留为待验证方向，实际触发频率、效率与准确性仍待观察。
 
 ### 早期三组服务与界面沿革
 
