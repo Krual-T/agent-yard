@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 14张基础表管理原格式文件，Agent在Sandbox分析；六组29个目标用例逐例可视化，Wiki删页规则待补
+description: 14表管理原格式文件，29个目标用例关联API、Service与Repository契约；Wiki删页政策待补
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
@@ -135,6 +135,8 @@ sources:
 收藏保存副本、同空间可检索以及收藏自动更新 Wiki 属于本次建议，尚未由本人逐项确认。当前工作是设计与源码核查，未实施应用迁移、修改业务数据库或部署。11月3日飞书文档保留为此前基础设计，本轮完整数据库建议尚未同步到飞书。
 
 同日按本人要求补充[用例分析](../../research/ai4ss/2026-11-04-knowledge-schema/用例分析.md)及[HTML 用例图](../../research/ai4ss/2026-11-04-knowledge-schema/用例图.html)：六组29个目标用例，包括24个产品用例和5个运维支撑用例，每例均有独立图、主流程、异常、表的作用与验收对应，可导出 PlantUML。分析延续总设计的政策状态；主动删除 Wiki 页面后的历史恢复、链接及自动重建规则标为待补设计，未作为本人已定产品行为。
+
+2026-11-05，本人要求逐例关联具体API、Service、Repository，并核对write-technical-design Skill的覆盖范围。补充[实现设计](../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md)，29个用例在HTML中关联20组共享操作契约，包含模块归属、输入输出、原子数据操作与失败恢复；DATGS基线仍为72e42226，应用未实施。UC22删页政策与收藏建议的状态保持独立，不因补充实现归属而视为已确定。[本人要求](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
 ### 此前的基础设计（2026-11-03）
 

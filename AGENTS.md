@@ -47,7 +47,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目范围与交付状态；7860统一最终分级，T支持多边形锚点选区，已修复打开工具误锁保存，原标注范围保持不变
-- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 14张基础表管理原格式文件，Agent在Sandbox分析；六组29个目标用例逐例可视化，Wiki删页规则待补
+- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 14表管理原格式文件，29个目标用例关联API、Service与Repository契约；Wiki删页政策待补
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000已更新develop@565bb7b5，含已合入PR1344；生产构建及19个资源、API代理核验通过，5006保持72e42226
 - [AI4SS 消息盒子按轮次接续设计](wiki/projects/datgs/ai4ss-mailbox-event-driven-design.md) — 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
