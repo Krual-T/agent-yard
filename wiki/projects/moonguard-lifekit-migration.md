@@ -1,12 +1,12 @@
 ---
 type: Project Note
 title: Moonguard 迁入 LifeKit 模板
-description: 新实例已改名 Moonguard，旧现场为 Moonguard-old；六项能力已初始化，33 条 Codex 会话保留，Hook 待宿主信任
+description: 新实例 Moonguard 已恢复 Codex 原生 Luna 指令加载，旧现场与 33 条会话保留；六项能力已初始化，Hook 待宿主信任
 tags: [moonguard, lifekit, migration, memory]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-05T20:14:00+08:00
+  at: 2026-11-05T20:38:00+08:00
 sources:
   - id: owner-request
     resource: conversation://lifekernel/2026-11-05-moonguard-lifekit-migration
@@ -35,6 +35,12 @@ sources:
   - id: codex-projects
     resource: https://learn.chatgpt.com/docs/projects
     author: OpenAI
+  - id: codex-instructions-correction
+    resource: command://ssh/dcf-xingyao/2026-11-05-native-codex-instructions-config-read
+    author: agent:jarvis
+  - id: codex-configuration
+    resource: https://learn.chatgpt.com/docs/config-file/config-reference
+    author: OpenAI
 ---
 
 # Moonguard 迁入 LifeKit 模板
@@ -48,7 +54,7 @@ sources:
 | 目录 | 状态 |
 | --- | --- |
 | `/home/clingmoon/Moonguard-old` | 迁移前现场，`main@fc5bcac`，保留原未提交状态；根 AGENTS 提示停止写入并转往新实例 |
-| `/home/clingmoon/Moonguard` | 当前唯一写入入口，`main@f5a9070` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
+| `/home/clingmoon/Moonguard` | 当前唯一写入入口，`main@67ceebc` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
 
 公共基线为 `v0.1.0`，完整提交 `1e068c4f07970b52f1857fc25e95b91593bf8627`。双父迁移提交 `ad1b1f5c7856716714b38733b8f098e7782c2917` 保留旧 `fc5bcacb42bb09073638a8a8560a31e777349061` 与公共基线为父提交，收尾记录提交 `5c88c8c`，均已本地合入新 main。迁移前后源 P0、P1 相同，暂停既有调度后与原归档比较，源内容没有最后增量。
 
@@ -64,7 +70,7 @@ sources:
 
 2026-11-05 再次实查公共 README、存储初始化说明与目标现场：LifeKit 的基础初始化包括建立实际 AGENTS、人格与宿主配置，准备实例独立环境、安装检索工具并执行 `ensure`；Hook 的宿主信任另行处理。迁移计划中的入口重建、环境准备和最终目录验收覆盖这些步骤，不能对已有私人内容直接执行全新实例的复制命令。
 
-目标根目录已建立实际 `AGENTS.md`、`Assistant.ini.md`、无凭据的 `.codex/config.toml` 和独立 `.venv`；复盘 Skill 的实际 AGENTS 与 Registry 已完成。Luna 人格由根 AGENTS 单次读取。旧人格加载、continuity 机制和安装器已经从新目标树移除，许可声明合入已有 THIRD_PARTY_NOTICES。
+目标根目录已建立实际 `AGENTS.md`、无凭据的 `.codex/config.toml` 和独立 `.venv`；复盘 Skill 的实际 AGENTS 与 Registry 已完成。Luna 指令保存在 `.codex/model-instructions/Luna-v0.instructions.md`，由 Codex 通过 `model_instructions_file` 加载，根 AGENTS 维护项目规则。旧 continuity 机制和安装器已经从新目标树移除，许可声明合入已有 THIRD_PARTY_NOTICES。
 
 公共 LifeKit 含 S3 客户端和可选 RustFS 单机部署、初始化与恢复验收工具，可连接已有 S3。该 WSL 用户的默认对象存储配置、RustFS 凭据与用户服务文件均不存在，也没有运行中的 RustFS；当前未接入存储。本人已确认本次不接入该项，原始附件、证据与较大文件按实际用途保留在实例本地，Wiki 正文与私人历史继续由 Git 保存。
 
@@ -80,7 +86,7 @@ sources:
 
 ## 采用的改造方案
 
-本次按 LifeKit 的当前模型重建实例规则。旧实例仍采用记忆分层、强制 handoff 和仅未结束任务进入近期索引的旧约定，对应我们 2026-10-10 简化记忆模型之前的做法。旧目录中既有个人事实，也有规定系统如何运行的文字；这些文字需要逐页整理。此前方案中“整篇正文、原路径、旧人格加载和 continuity 扩展全部保留”的安排已被下表取代。
+本次按 LifeKit 的当前模型重建实例规则。旧实例仍采用记忆分层、强制 handoff 和仅未结束任务进入近期索引的旧约定，对应我们 2026-10-10 简化记忆模型之前的做法。旧目录中既有个人事实，也有规定系统如何运行的文字，按下表逐页整理。Luna 指令内容按初始化模板更新，Codex 的原有加载约定继续使用。
 
 | 旧内容 | 目标处理 |
 | --- | --- |
@@ -88,14 +94,14 @@ sources:
 | `wiki/decisions/memory-storage-architecture.md` 的现行决定 | 在原主题页重写当前记忆规则；旧决定保留必要的日期、来源和被替代经过，旧人工确认只归属于原决定 |
 | 8 份旧 handoff | 将事实、最新已确认状态、决定、未决事项与来源并入对应主题；如论文接续记录并入 `wiki/projects/reid-thesis.md`，身份采集结果并入 `wiki/identity/owner.md`。独立有价值的主题可单独保留普通记忆页，完成归位后移除重复交接页、旧卡片和空目录 |
 | `x-luna-continuity` 与只服务这些字段的 `wiki/.okf-retrieval.yaml` | 先将其中独有信息写入普通正文，再移除这些旧机制；检索使用默认配置 |
-| 旧 Luna 人格与宿主加载 | 以 LifeKit 的 `Assistant.ini.md` 为底稿，迁入 Luna 名称、性格和私人表达偏好；通用运行规则按新模板重写。由根 AGENTS 明确读取，移除旧 `model_instructions_file` 加载及旧人格目录；保留所用第三方文字的归因和许可 |
+| 旧 Luna 人格与宿主加载 | 以 LifeKit 的 `.codex/templates/Assistant.ini.md` 为初始化底稿，迁入 Luna 名称、性格和私人表达偏好；实际指令保存在原 `.codex/model-instructions/Luna-v0.instructions.md`，由 `model_instructions_file` 加载。根 AGENTS 保存项目规则，所用第三方文字的归因和许可保留 |
 | `wiki/projects/luna.md` 与旧接入评估、操作说明 | 更新当前定位、实际入口和命令，移除“重跑旧安装器”等失效指示；有日期的旧评估作为历史证据保留，并标明已被本轮决定替代 |
 | 身份、经历、关系、研究事实与项目进度 | 核对后按主题整理，保留日期、证据与未决状态；已确认的私人隐私偏好和授权边界继续有效，新规则不扩张权限 |
 | 导航、近期入口、缓存与环境 | 按新主题落点全部重建 |
 
 1. **固定旧现场并保留历史。** 迁移实施前重新记录旧实例当时最新起点 P0，核对新写入和已有调度，在同一 WSL 保存当前工作区的可恢复副本，涵盖未提交修改、删除状态、未跟踪文件和有价值的忽略文件。准备阶段旧目录继续服务。在新仓库从公共基线建立独立任务工作树与 `user/tangshaokun/moonguard-lifekit-migration` 分支，导入旧 `main`，以一次双父合并连接两段历史；逐文件裁决冲突。验收时确认 P0（本次实查为 `fc5bcac`）和公共 `1e068c4` 均为迁移结果的祖先。
 2. **逐页整理私人记忆与本地成果。** 按上表重写规则页并整理旧 handoff，记录来源页与目标主题的对应关系，逐项核对独有事实、状态、决定、未决事项和来源的去向，修正所有入链。私人项目文档和脚本按真实用途保留并更新失效说明，以当前工作区状态为准。`.luna/` 中仍有消费者的状态、原始附件、图片及工作簿保存在新实例本地，保留明确的忽略规则；私人 Git 历史继续保留。密钥与登录态沿用宿主，不写入新 Git。新写的规则不沿用旧页的人审标识，原人工确认事件与对应历史内容一起保存。
-3. **按模板重建入口和人格。** 从 LifeKit 样板建立根 AGENTS、`Assistant.ini.md` 和宿主配置，助手在文件中命名为 Luna；迁入有效私人偏好和授权，通用流程按新模型重写。根 AGENTS 只读取这一份人格，删除旧宿主 `model_instructions_file` 项和目标树的旧人格目录；保留文字涉及的第三方声明合入现有 `THIRD_PARTY_NOTICES.md`。公共工具、Skills 和检索源码采用 LifeKit 版本，文档读取按新入口按需准备缓存；旧缓存留在现场副本。模板中的 Hook 在真实宿主验证前保持未启用。
+3. **按模板重建入口和人格。** 从 LifeKit 样板建立根 AGENTS、Luna 指令和宿主配置；迁入有效私人偏好和授权，通用流程按新模型重写。实际指令使用 `.codex/model-instructions/Luna-v0.instructions.md`，通过 `.codex/config.toml` 的 `model_instructions_file` 加载；AGENTS 维护项目协作、数据与记忆规则。所用第三方声明合入现有 `THIRD_PARTY_NOTICES.md`。公共工具、Skills 和检索源码采用 LifeKit 版本，文档读取按新入口按需准备缓存；旧缓存留在现场副本。模板中的 Hook 在真实宿主验证前保持未启用。
 4. **统一新模型与元数据。** 将旧卡片中的独有信息归入普通正文后，删除目标中的 `x-luna-continuity` 及其专用检索配置；删除旧 `.agents/skills/maintain-continuity/`、`setup_luna.sh` 与旧维护命令，由 `using-wiki` 和 `wiki-index` 维护一般主题记忆。根据最新已确认状态重新选择最多 5 个近期入口，ReID 研究优先保持固定，不沿用旧“只限未完成任务”的筛选。修复目标副本日期字段：来源日期以 `last_modified_date` 保持原精度；日期型 `stale_after` 按旧 `Asia/Shanghai` 判定边界等价写为 `2027-07-01T00:00:00+08:00`，注明这是规则边界的派生值。
 5. **在任务工作树验证内容和行为。** 创建独立环境，明确 Python >=3.11 与 `uv` 的实际入口，安装该工作树的 `wiki-retrieval`。运行 `ensure`，要求 `ok=true`、`fresh=true`；依据来源到目标的对应关系核对事实、来源与状态，检查新的现行规则是否一致、历史规则是否标明已被替代。抽查身份、论文、周报三类查询及近期入口，确认已合并的接续内容能在主题页恢复，现行指令中无旧维护入口。检查旧路径引用与周报发送状态。Git 2.34.1 暂用受限的 `git log/show` 阅读，实际选用依赖新 Git 的采集脚本时再处理版本；Hook 完成真实宿主验证后再启用。
 6. **将成果落到最终目录后切换。** 核实绑定旧入口的写入与调度，暂停旧端写入并等待在途任务结束；无法核实绑定时保留旧入口，暂缓切换。记录最终源 `main` 为 P1；若与 P0 不同，在同一迁移工作树获取并普通合并 P1，再处理未提交差异、删除状态和周报发送回执。最后增量同样按上表整理，避免把已替换的规则、目录或维护入口重新带回目标。提交并合入新实例 `main`，确认 P1 和公共基线都是结果的祖先。本地状态、附件和工作簿单独落到最终实例根，在该根目录重新创建环境、安装 editable 包和重建索引。最终 `ensure`、三类查询、事实去向、路径及发送去重核验通过后，才切换已确认的任务执行目录，由新入口唯一写入。目录随后按本人要求更名为 `/home/clingmoon/Moonguard`，更名验收见下文。
@@ -139,3 +145,13 @@ sources:
 会话及索引继续保存在原 Codex 用户目录，历史数据库未改写、未导入 Git。按 [OpenAI 项目与会话说明](https://learn.chatgpt.com/docs/projects)，保存的会话保留消息记录和工作目录，续聊读取当前工作树；各个会话独立保存记录。继续打开原项目中的对应旧会话即可接续；新会话通过 Wiki 和项目文件恢复跨会话记忆。项目绑定和历史文件已核对，本次没有发起真实续聊来代用户发送消息。
 
 旧项目只有两个项目级 Skill：`maintain-continuity` 已由 LifeKit 的 using-wiki、wiki-index 和主题记忆模型替代，`read-local-documents` 采用 LifeKit 当前实现。本次没有其他旧 Skill 待迁入。
+
+## Codex 指令加载修正
+
+2026-11-05，汤少坤指出 Assistant.ini.md 用于初始化 Codex 的助手指令，其地位相当于 LifeKernel 的 Jarvis 指令，并以“go”授权修正。首次迁移照公共 README 把实际人格放在根目录、交由 AGENTS 读取，又移除了原 `model_instructions_file`；这改变了本实例既有加载方式。现已修正，当前规则与上文方案反映最终状态。
+
+现有人格正文完整迁入 `.codex/model-instructions/Luna-v0.instructions.md`，包括此前未提交的“个人事实从 wiki 读取”修改；根目录实际 `Assistant.ini.md` 已移除。`.codex/config.toml` 恢复原生加载，AGENTS 取消主动读取人格文件的要求，只说明加载位置并保留项目规则。`.gitignore` 按本人后续要求放行整个 `.codex/model-instructions/` 目录；初始化模板继续保留在 `.codex/templates/Assistant.ini.md`。
+
+功能提交 `24fdf20`、验收记录提交 `67ceebc` 已本地合入新 main，任务工作树已正常回收。最终 Wiki ensure 返回 ok=true、fresh=true。使用桌面正在运行的同一 Codex 二进制 `0.166.0-alpha.5.1` 调用只读 config/read，现有项目的 model_instructions_file 从空值变为 Luna 文件的 WSL UNC 绝对路径，配置来源为项目 .codex 层，disabledReason 为 null。没有通过模型请求、实际续聊或对外发送验证。
+
+原周报和 E3 提示词中的根人格读取要求同步替换，状态、周期、对话绑定保持：周报 ACTIVE，E3 PAUSED。切换前的人格、根 AGENTS、项目配置和两份自动任务配置保存在 WSL `/home/clingmoon/.local/share/moonguard/backups/codex-instructions-20261105.Vv21bL/`，可恢复；旧项目和原会话历史继续保留。
