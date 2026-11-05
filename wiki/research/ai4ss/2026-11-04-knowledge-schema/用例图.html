@@ -70,7 +70,6 @@
 .api-tabs button{padding:10px 0;border:0;border-bottom:2px solid transparent;background:transparent;border-radius:0;font-size:14px;color:var(--muted)}
 .api-tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
 .api-body{max-width:52em}
-.api-source{border-top:1px solid var(--line);padding-top:17px;font-size:12px;color:var(--muted);margin-top:30px}
 .api-purpose{font-size:15px;max-width:48em;margin:17px 0 0}
 .api-body h2{font-size:16px;margin:0 0 12px}
 .api-section{margin:0 0 27px}
@@ -107,7 +106,6 @@
 .api-example{margin:0;font-size:12px;padding:14px 16px;background:#fff}
 .api-paths{margin-top:10px;font-size:12px}
 .api-paths a{margin-right:18px}
-.api-source a{white-space:nowrap}
 @media(max-width:720px){.api-fields{font-size:12px}.api-fields td,.api-fields th{padding:9px 7px}.api-fields td:first-child{min-width:125px;width:34%}.api-errors td{padding:9px 7px}.api-errors td:first-child{min-width:42px}.api-steps li{padding-left:31px}.api-format{display:block;margin:4px 0 0}.api-page .api-context{font-size:12px}}
 @media(max-width:720px){.case-interfaces-head{gap:8px 15px}.case-api-counts{gap:10px}.field-condition{padding:2px 5px;font-size:11px}.api-fields td:nth-child(2){width:50px}}
 .overview-intro{max-width:48em;font-size:14px;color:var(--muted)}
@@ -119,8 +117,10 @@
 .shell[data-view=design]>.sidebar,.shell[data-view=design] #download-all{display:none}
 .shell[data-view=design] .main{max-width:1320px;padding-top:24px}
 .shell[data-view=design] .topline{margin-bottom:26px}
-.toolbar a{align-self:center;font-size:13px;padding:4px 7px}
-.toolbar a[aria-current=page]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--accent)}
+.view-switch{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));flex-shrink:0;padding:4px;border:1px solid #9ab1c1;border-radius:9px;background:#fff}
+.view-switch a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:7px 25px;border-radius:5px;color:#34566d;font-size:16px;font-weight:650;white-space:nowrap}
+.view-switch a:hover{background:#e9f1f6;color:#203548}
+.view-switch a[aria-current=page]{background:var(--accent);color:#fff}
 .design-overview h1{font-size:clamp(28px,3.2vw,40px);margin-bottom:10px}
 .design-intro{font-size:16px;color:#526572;margin-bottom:20px}
 .design-figure{margin:0}
@@ -137,7 +137,7 @@
 .design-technical p{font-size:13px;margin:12px 0 0;color:var(--muted)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media(max-width:900px){.design-figure .scroll-hint{display:block}}
-@media(max-width:720px){.shell[data-view=design] .main{padding:20px 17px 30px}.shell[data-view=design] .topline{flex-direction:row;align-items:center;gap:8px;margin-bottom:23px}.shell[data-view=design] .topline>span{font-size:11px;max-width:100px}.shell[data-view=design] .toolbar{justify-content:flex-end;gap:3px}.shell[data-view=design] #print-current{display:none}.design-overview h1{font-size:29px}.design-intro{font-size:14px}.design-next{align-items:flex-start;gap:12px}.design-next a{font-size:13px}.design-figure figcaption{font-size:12px}}
+@media(max-width:720px){.view-switch{width:100%}.view-switch a{padding:7px 15px}.shell[data-view=design] .main{padding:20px 17px 30px}.shell[data-view=design] .topline{margin-bottom:23px}.shell[data-view=design] .topline>.toolbar{display:none}.design-overview h1{font-size:29px}.design-intro{font-size:14px}.design-next{align-items:flex-start;gap:12px}.design-next a{font-size:13px}.design-figure figcaption{font-size:12px}}
 @media print{.design-diagram{overflow:visible;border:0}.design-diagram svg{min-width:0}.design-next,.design-technical{display:none!important}.design-overview h1{font-size:25pt}}
 </style>
 </head>
@@ -156,13 +156,8 @@
 <nav id="case-nav" aria-label="全部用例"></nav>
 </aside>
 <main class="main" id="main-content" tabindex="-1">
-<div class="topline"><span>AI4SS 知识库 · 目标设计</span><nav class="toolbar" aria-label="设计阅读层级"><a href="#design" id="design-link">设计总览</a><a href="#overview" id="cases-link">用例与接口</a><button type="button" id="download-all">下载全部 PlantUML</button><button type="button" id="print-current">打印当前视图</button></nav></div>
+<div class="topline"><nav class="view-switch" aria-label="设计阅读层级"><a href="#design" id="design-link">设计总览</a><a href="#overview" id="cases-link">用例与接口</a></nav><div class="toolbar"><button type="button" id="download-all">下载全部 PlantUML</button><button type="button" id="print-current">打印当前视图</button></div></div>
 <div id="content"></div>
-<footer class="footer">
-<p>依据：<a href="调研报告.md">14 表总设计</a> · <a href="用例分析.md">分析目录与判断</a> · <a href="实现设计.md">API、Service与Repository契约</a> · <a href="用例图.puml" download>PlantUML 文件</a></p>
-<p>本材料描述目标行为；运行验收留在实施阶段。页面离线可用，图与源码在本机生成。</p>
-<p>图形语法：<a href="https://plantuml.com/use-case-diagram" target="_blank" rel="noreferrer">PlantUML 官方文档</a> · <a href="https://www.omg.org/spec/UML/2.5.1/About-UML" target="_blank" rel="noreferrer">OMG UML 2.5.1</a></p>
-</footer>
 </main>
 </div>
 <div class="toast" role="status" aria-live="polite" id="toast"></div>
@@ -2497,7 +2492,7 @@ function renderDesign(){return `<article class="design-overview">
  <figure class="design-figure"><div class="design-diagram">${designSvg()}</div><p class="scroll-hint">左右滚动查看全图。</p><figcaption>资料进入空间，Agent 在项目中研究；用户收藏成果、委托整理 Wiki，让知识继续积累。</figcaption></figure>
  <ol class="sr-only"><li>用户上传文件成为空间资料，保留原格式；解析后用于检索并更新 Wiki。</li><li>各项目 Agent 可调用 Sandbox，按任务读取原件并分析。</li><li>用户选定成果或提炼条目，收藏为知识素材。</li><li>Agent 按委托维护 Wiki；Wiki 用页面与链接展示知识网络，保存来源和历史。</li></ol>
  <div class="design-next"><a href="#overview">深入查看用例与接口</a><button type="button" data-design-svg>保存总览 SVG</button></div>
- <details class="design-technical"><summary>技术结构：这些内容存在哪里，谁负责处理？</summary><div class="design-diagram">${technicalSvg()}</div><p>数据库保存身份与关系，对象存储保存文件内容，索引支持查找。文件保存成功后，解析与 Wiki 更新由后台分别推进；空间、项目、会话和 Sandbox 沿用 DATGS 现有模块。</p><p><a href="调研报告.md">查看数据与状态设计</a> · <a href="实现设计.md">查看 Service、Repository 与事务边界</a></p></details>
+ <details class="design-technical"><summary>技术结构：这些内容存在哪里，谁负责处理？</summary><div class="design-diagram">${technicalSvg()}</div><p>数据库保存身份与关系，对象存储保存文件内容，索引支持查找。文件保存成功后，解析与 Wiki 更新由后台分别推进；空间、项目、会话和 Sandbox 沿用 DATGS 现有模块。</p></details>
  </article>`;}
 function renderOverview(groupId){
  const g=model.groups.find(g=>g.id===groupId)||model.groups[0],cs=model.cases.filter(c=>c.group===g.id);
@@ -2891,7 +2886,7 @@ function linkedOperation(entry,label){
  return esc(label);
 }
 function renderApi(c,feature,operation){
- const refs=featureRefs(c,feature),ref=refs[operation],x=contractFor(ref.contract),d=interfaceDesign(ref);
+ const refs=featureRefs(c,feature),ref=refs[operation],d=interfaceDesign(ref);
  const http=/^(GET|POST|PATCH|DELETE) /.test(ref.entry),write=/^(POST|PATCH|DELETE) /.test(ref.entry);
  const scope=ref.contract==="C18"?"可信系统维护":ref.contract==="C20"?"沿用现有会话及AI4SS研究运行权限":/^(CLI|WORKER|内部调用) /.test(ref.entry)?"可信任务或运维身份":http?(write&&ref.contract!=="C05"?"当前用户的空间写权限":"当前用户的空间读权限"):"本次运行的授权范围";
  const fields=d.fields||[],others=refs.map((r,i)=>({r,i})).filter(item=>item.i!==operation);
@@ -2904,7 +2899,7 @@ function renderApi(c,feature,operation){
  '<div class="api-tabs" role="tablist" aria-label="详细设计内容"><button role="tab" id="api-tab-contract" aria-selected="true" aria-controls="api-panel-contract" data-api-tab="contract">调用契约</button><button role="tab" id="api-tab-execution" aria-selected="false" aria-controls="api-panel-execution" tabindex="-1" data-api-tab="execution">执行与一致性</button></div>'+
  '<div class="api-body"><section class="api-panel" id="api-panel-contract" role="tabpanel" aria-labelledby="api-tab-contract">'+(d.gap?'<p class="api-unresolved">'+esc(d.gap)+'</p>':'')+request+response+errors+related+'</section>'+
  '<section class="api-panel" id="api-panel-execution" role="tabpanel" aria-labelledby="api-tab-execution" hidden><section class="api-section"><h2>执行顺序与提交边界</h2><ol class="api-steps">'+d.steps.map(s=>'<li><code>'+esc(s[0])+'</code><p>'+esc(s[1])+'</p></li>').join('')+'</ol></section>'+(d.recovery?'<section class="api-section"><h2>重试与恢复</h2><p>'+esc(d.recovery)+'</p></section>':'')+(c.implementationNote?'<p class="api-note">'+esc(c.implementationNote)+'</p>':'')+'</section></div>'+
- '<footer class="api-source"><a href="实现设计.md#'+x.id+'">共享设计依据 · '+x.id+'</a> · <a href="实现设计.md#共同约定的阅读入口">身份、路径参数与响应约定</a></footer></article>';
+ '</article>';
 }
 function selectApiTab(name){
  document.querySelectorAll('[data-api-tab]').forEach(button=>{const selected=button.dataset.apiTab===name;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;});
