@@ -73,6 +73,7 @@
 .api-fields td:first-child{min-width:170px;width:27%}
 .api-field-type{display:block;font:11px/1.7 ui-monospace,Consolas,monospace;color:var(--muted);margin-top:3px}
 .api-fields td:nth-child(2){white-space:nowrap;width:60px;font-size:12px;color:var(--muted)}
+.api-return-fields td:nth-child(2){white-space:normal;width:auto;font-size:13px;color:var(--ink)}
 .api-result{padding:13px 16px;background:#eaf2f7;border-left:3px solid var(--accent);font-size:14px;margin-bottom:12px}
 .api-result strong{display:block;font-size:13px;margin-bottom:4px}
 .api-errors td:first-child{min-width:55px;width:70px;font-family:ui-monospace,Consolas,monospace}
@@ -2213,8 +2214,8 @@ const featureApis={
   [apiRef("C06","TOOL prepare_knowledge_files","按目标项目与本次允许范围复核输入")]
  ],
  UC14:[
-  [apiRef("C02","GET B/materials/{k}/provenance"),apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}")],
-  [apiRef("C02","GET B/materials/{k}/provenance"),apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}")],
+  [apiRef("C02","GET B/materials/{k}/provenance"),apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}"),apiRef("C02","GET B/wiki/pages/{p}/revisions/{r}/resources/{resource_id}")],
+  [apiRef("C02","GET B/materials/{k}/provenance"),apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}"),apiRef("C02","GET B/wiki/pages/{p}/revisions/{r}/resources/{resource_id}")],
   [apiRef("C02","GET B/materials/{k}/provenance","读取已绑定execution；按资源绑定授权下载输入和代码")]
  ],
  UC15:[
@@ -2233,13 +2234,13 @@ const featureApis={
   [apiRef("C02","GET B/wiki/pages/{p}/resources/{resource_id}","核验页面中的来源快照和证据绑定")]
  ],
  UC18:[
-  [apiRef("C09","POST B/wiki/folders"),apiRef("C09","PATCH B/wiki/folders/{folder_id}"),apiRef("C08","PATCH B/wiki/pages/{p}")],
+  [apiRef("C09","POST B/wiki/folders"),apiRef("C09","PATCH B/wiki/folders/{folder_id}"),apiRef("C08","PATCH B/wiki/pages/{p}"),apiRef("C09","GET B/wiki/folders")],
   [apiRef("C09","PATCH B/wiki/folders/{folder_id}","校验目录树归属"),apiRef("C08","PATCH B/wiki/pages/{p}","校验页面链接和目标目录")],
   [apiRef("C09","POST B/wiki/folders"),apiRef("C09","PATCH B/wiki/folders/{folder_id}"),apiRef("C09","DELETE B/wiki/folders/{folder_id}"),apiRef("C08","PATCH B/wiki/pages/{p}")]
  ],
  UC19:[
   [apiRef("C10","GET B/wiki/pages/{p}/revisions"),apiRef("C10","POST B/wiki/pages/{p}/revert")],
-  [apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}"),apiRef("C10","GET B/wiki/pages/{p}/diff")],
+  [apiRef("C10","GET B/wiki/pages/{p}/revisions/{r}"),apiRef("C10","GET B/wiki/pages/{p}/diff"),apiRef("C02","GET B/wiki/pages/{p}/revisions/{r}/resources/{resource_id}")],
   [apiRef("C10","POST B/wiki/pages/{p}/revert")]
  ],
  UC20:[
@@ -2386,10 +2387,10 @@ const pageSources=[
 ];
 const pageSteps=mode=>[
  ["wiki_service."+mode+"_page","验证目录、来源权限和具体run；作者来自可信上下文，Agent写入带本次有效run保护。"],
- ["wiki_repository."+mode+"_page","一个事务："+(mode==="create"?"检查同库slug唯一及来源，创建页面初始版本":"检查expected_version及来源，保存原版本到修订并更新当前页")+"、正文和引用、资源绑定、出入链及审计；修订关联的issue一并处理。"]
+ ["wiki_repository."+mode+"_page",mode==="create"?"一个事务：检查同库slug唯一及来源，保存初始页面、正文、引用、资源绑定、出入链及审计。":"一个事务：检查expected_version及来源，保存原版本到修订，更新正文、引用及绑定，递增version、更新出入链；关联issue与审计一并提交。"]
 ];
-const pageErrors=[
- ["409","slug已存在，或expected_version已过期","创建响应丢失先按slug核对；更新冲突保留草稿，重读页面后合并。"],
+const pageErrors=mode=>[
+ mode==="create"?["409","同库slug已存在","创建响应丢失先按slug核对结果；需要新页面时改用不同slug。"]:["409","expected_version已过期","保留草稿，重读当前页面后合并，再提交新的修订。"],
  ["待定","source.not_ready：引用的执行尚未持久化","等待来源保存，或移除该未完成引用；整页保存不产生部分修改。"]
 ];
 const listFields=[
@@ -2474,6 +2475,12 @@ const operationDesigns={
   fields:[],status:"200 文件流",result:"仅返回该授权页面所绑定的证据资源。",
   steps:[["resource_service / resource_repository","先核实页面、空间与资源引用绑定，再在事务外读取对象；历史绑定不授予通用资源访问权。"]]
  },
+ "GET B/wiki/pages/{p}/revisions/{r}/resources/{resource_id}":{
+  name:"读取历史修订的依据文件",purpose:"读取该次修订实际采用的原件、代码或结果，即使原资料已删除。",
+  fields:[],status:"200 文件流",result:"按指定页面、修订及资源的绑定授权，返回正确的Content-Type与Content-Disposition。",
+  steps:[["resource_service / resource_repository","核验可访问页面、修订归属及该修订的证据绑定；不能要求资源仍被当前页面引用。"],["对象存储读取","事务外传输该绑定固定的文件内容。"]],
+  errors:[["不可见资源映射","资源不属于该修订，或页面/修订不可访问","返回历史版本确认所采用的证据；不能换用通用资源地址绕过绑定授权。"]]
+ },
  "PATCH B/materials/{k}":{
   name:"修改资料属性与说明",purpose:"更新管理属性；说明或代码本变化时重新处理资料。",
   format:"application/json",
@@ -2531,7 +2538,7 @@ const operationDesigns={
   format:"application/json",
   fields:[["slug","string","必填","同库唯一且稳定，用于页面链接。"],["title","string","必填","页面显示标题。"],["content","string","必填","页面正文。"],["page_type","enum","必填","summary / entity / concept / index / synthesis / comparison。"],["folder_id","UUID | null","选填","同库目录；null或省略放根目录。"],...pageSources],
   status:"201",result:"返回已保存页面及version；页面、证据与链接已在同一事务生效。",
-  errors:pageErrors,steps:pageSteps("create"),
+  errors:pageErrors("create"),steps:pageSteps("create"),
   related:[["GET B/wiki/pages","按slug核对创建结果"]]
  },
  "PATCH B/wiki/pages/{p}":{
@@ -2539,7 +2546,7 @@ const operationDesigns={
   format:"application/json",
   fields:[pageVersion,["title / content / page_type","对应创建字段类型","选填","只提交发生变化的字段；标题变化保持slug稳定。"],["folder_id","UUID | null","选填","省略保持，null移到根目录。"],["source_refs / chunk_refs","object[]","选填","省略保持，[]清空；新来源重新验证。"],["resolved_issue_ids","UUID[]","修复时","修订时一并完成同页问题；各项处理说明的字段结构尚待明确。"]],
   status:"200",result:"返回新页面及version；正文、引用、网络与问题状态原子提交。",
-  errors:pageErrors,steps:pageSteps("update"),
+  errors:pageErrors("update"),steps:pageSteps("update"),
   recovery:"响应丢失先重读页面核对当前版本及内容；不得自动用新expected_version覆盖他人提交。",
   related:[["GET B/wiki/pages/{p}","重读当前页面"],["GET B/wiki/pages/{p}/revisions","查看历史"]]
  },
@@ -2556,18 +2563,23 @@ const operationDesigns={
   steps:[["wiki_service.get_page → wiki_repository.get_page","按空间、授权及活跃状态读取页面。"]],
   related:[["PATCH B/wiki/pages/{p}","提交修订"],["GET B/wiki/pages/{p}/revisions","查看历史"]]
  },
+ "GET B/wiki/folders":{
+  name:"列出Wiki目录",purpose:"读取同库目录身份与父子关系，供导航及选择目标目录。",
+  format:"query",fields:listFields,status:"200",result:"返回当前可访问目录的一页结果；按父子关系组织目录树。",returns:listResult,
+  steps:[["wiki_service.list_folders → wiki_repository.list_folders","查询时核验同库与访问范围，按游标逐页读取目录。"]]
+ },
  "POST B/wiki/folders":{
   name:"创建Wiki目录",purpose:"在同库目录树中创建目录，根层与同级名称唯一。",
   format:"application/json",fields:[["name","string","必填","目录名称。"],["parent_id","UUID | null","选填","null或省略表示根目录；树最多三级。"]],
   status:"200",result:"返回已创建目录。",
-  errors:[["422","目录形成环或超过三级","选择合法父目录后提交。"]],
+  errors:[["409","同级目录名称已存在","修改名称或选择其他父目录后重试。"],["422","新目录超过三级","选择更高层级的父目录后提交。"]],
   steps:[["wiki_service.create_folder → wiki_repository.create_folder","锁库、校验父级与名称唯一，创建目录并审计。"]]
  },
  "PATCH B/wiki/folders/{folder_id}":{
   name:"修改或移动Wiki目录",purpose:"原子更新目录及子树路径，页面slug和正文来源保持稳定。",
   format:"application/json",fields:[["name","string","选填","省略保持名称。"],["parent_id","UUID | null","选填","省略保持父级；null移到根目录。"]],
   status:"200",result:"子目录path/depth与所属页面category_path/wiki_path一起更新。",
-  errors:[["422","移入自身子树或移动后超过三级","改选父目录；本次修改全部回滚。"]],
+  errors:[["409","目标父级已有同名目录","修改名称或选择其他父目录后重试。"],["422","移入自身子树或移动后超过三级","改选父目录；本次修改全部回滚。"]],
   steps:[["wiki_service.update_folder → wiki_repository.update_folder","锁库，检查循环、深度和同级名称；同事务更新子树、页面路径与审计。"]]
  },
  "DELETE B/wiki/folders/{folder_id}":{
@@ -2584,7 +2596,8 @@ const operationDesigns={
  "GET B/wiki/pages/{p}/revisions/{r}":{
   name:"读取Wiki历史版本",purpose:"查看当时正文、来源及证据快照。",
   fields:[],status:"200",result:"返回属于该活跃页面的指定修订。",
-  steps:[["wiki_service.get_revision → wiki_repository.get_revision","核验页面权限与revision归属；旧分块不存在时仍可显示保存的quote和历史资源证据。"]]
+  steps:[["wiki_service.get_revision → wiki_repository.get_revision","核验页面权限与revision归属；旧分块不存在时仍可显示保存的quote和历史资源证据。"]],
+  related:[["GET B/wiki/pages/{p}/revisions/{r}/resources/{resource_id}","打开该修订采用的证据文件"]]
  },
  "GET B/wiki/pages/{p}/diff":{
   name:"比较Wiki版本",purpose:"明确两次修订的正文及来源变化。",
@@ -2714,8 +2727,8 @@ function interfaceDesign(ref){
  }
  return shared;
 }
-function apiFieldTable(fields){
- return '<div class="table-wrap"><table class="api-fields"><thead><tr><th>字段 / 类型</th><th>条件</th><th>含义与调用约束</th></tr></thead><tbody>'+fields.map(f=>'<tr><td><code>'+esc(f[0])+'</code><span class="api-field-type">'+esc(f[1])+'</span></td><td>'+esc(f[2])+'</td><td>'+esc(f[3])+'</td></tr>').join('')+'</tbody></table></div>';
+function apiFieldTable(fields,output=false){
+ return '<div class="table-wrap"><table class="api-fields'+(output?' api-return-fields':'')+'"><thead><tr><th>字段 / 类型</th>'+(output?'':'<th>条件</th>')+'<th>'+(output?'含义':'含义与调用约束')+'</th></tr></thead><tbody>'+fields.map(f=>'<tr><td><code>'+esc(f[0])+'</code><span class="api-field-type">'+esc(f[1])+'</span></td>'+(output?'':'<td>'+esc(f[2])+'</td>')+'<td>'+esc(f[3])+'</td></tr>').join('')+'</tbody></table></div>';
 }
 function linkedOperation(entry,label){
  for(const c of model.cases)for(let feature=0;feature<featureApis[c.id].length;feature++){
@@ -2727,10 +2740,10 @@ function linkedOperation(entry,label){
 function renderApi(c,feature,operation){
  const refs=featureRefs(c,feature),ref=refs[operation],x=contractFor(ref.contract),d=interfaceDesign(ref);
  const http=/^(GET|POST|PATCH|DELETE) /.test(ref.entry),write=/^(POST|PATCH|DELETE) /.test(ref.entry);
- const scope=ref.contract==="C18"?"可信系统维护":/^(CLI|WORKER|内部调用) /.test(ref.entry)?"可信任务或运维身份":http?(write?"当前用户的空间写权限":"当前用户的空间读权限"):"本次运行的授权范围";
+ const scope=ref.contract==="C18"?"可信系统维护":ref.contract==="C20"?"沿用现有会话及AI4SS研究运行权限":/^(CLI|WORKER|内部调用) /.test(ref.entry)?"可信任务或运维身份":http?(write&&ref.contract!=="C05"?"当前用户的空间写权限":"当前用户的空间读权限"):"本次运行的授权范围";
  const fields=d.fields||[],others=refs.map((r,i)=>({r,i})).filter(item=>item.i!==operation);
  const request=(fields.length||d.inputNote)?'<section class="api-section"><h2>请求'+(d.format?'<span class="api-format">'+esc(d.format)+'</span>':'')+'</h2>'+(fields.length?apiFieldTable(fields):'')+(d.inputNote?'<p class="api-note">'+esc(d.inputNote)+'</p>':'')+'</section>':'';
- const response='<section class="api-section"><h2>成功结果</h2><div class="api-result"><strong>'+esc(d.status)+'</strong>'+esc(d.result)+'</div>'+(d.returns?apiFieldTable(d.returns):'')+(d.output?'<p class="api-note">'+esc(d.output)+'</p>':'')+(d.example?'<details><summary>返回data示例</summary><pre class="api-example">'+esc(JSON.stringify(d.example,null,2))+'</pre></details>':'')+'</section>';
+ const response='<section class="api-section"><h2>成功结果</h2><div class="api-result"><strong>'+esc(d.status)+'</strong>'+esc(d.result)+'</div>'+(d.returns?apiFieldTable(d.returns,true):'')+(d.output?'<p class="api-note">'+esc(d.output)+'</p>':'')+(d.example?'<details><summary>返回data示例</summary><pre class="api-example">'+esc(JSON.stringify(d.example,null,2))+'</pre></details>':'')+'</section>';
  const errors=d.errors?'<section class="api-section"><h2>失败时怎么处理</h2><div class="table-wrap"><table class="api-errors"><thead><tr><th>返回</th><th>触发条件</th><th>调用方处理</th></tr></thead><tbody>'+d.errors.map(e=>'<tr><td>'+esc(e[0])+'</td><td>'+esc(e[1])+'</td><td>'+esc(e[2])+'</td></tr>').join('')+'</tbody></table></div></section>':'';
  const related=d.related?'<div class="api-paths">'+d.related.map(link=>linkedOperation(...link)).join('')+'</div>':'';
  return '<article class="api-page"><a class="api-back" href="#'+c.id+'">‹ 用例图 · '+c.id+'</a><header class="api-head"><h1>'+esc(d.name)+'</h1><div class="api-endpoint">'+endpointHtml(ref.entry)+'</div><p class="api-context-note">'+esc(scope)+' · '+(d.gap?'部分契约待补':'目标设计')+'</p><p class="api-purpose">'+esc(d.purpose)+'</p></header>'+
