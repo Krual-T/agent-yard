@@ -168,3 +168,5 @@ sources:
 实施前的未提交 AGENTS 正文与差异保存在 WSL `/home/clingmoon/.local/share/moonguard/backups/agents-entry-20261105.3Zo69W/`，可以恢复。该次提交只修改根 AGENTS，没有修改人格、宿主配置或自动任务。
 
 本人同时要求以其提供的 Jarvis 指令为底稿展示 Luna 适配稿。当前只提供候选，正式 `.codex/model-instructions/Luna-v0.instructions.md` 尚未替换；拟将讨论判断记录放在 Moonguard 自己的 Wiki，实际记录页也尚未建立。
+
+本人随后提出去掉与 Codex 原生指令重复的“工作规则”，并要求候选人格的 MBTI 由 INTJ 改为 ISTJ。Luna 候选稿已按此精简，移除整个“工作规则”章节；正式 Luna 与 Jarvis 指令本轮均未改。工程取舍、哈希使用限制与按未决问题安排验证属于额外工程偏好，建议在开发约定中保留，尚未迁移这些规则。此前覆盖方式失效的背景以[Codex 基础提示词覆盖调查](../research/codex-instruction-override-compatibility.md)为准，本轮未重跑服务探针或修改加载配置。
