@@ -62,19 +62,36 @@
 .api-tabs button{padding:10px 0;border:0;border-bottom:2px solid transparent;background:transparent;border-radius:0;font-size:14px;color:var(--muted)}
 .api-tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
 .api-body{max-width:52em}
-.api-paragraph{margin:0 0 27px}
-.api-paragraph h2{font-size:16px;margin-bottom:12px}
-.api-paragraph p,.contract-points{font-size:14px;line-height:1.95}
-.contract-points{padding-left:19px;margin:0}
-.contract-points li{padding-left:3px;margin-bottom:9px}
-.api-chain{margin:0 0 25px;padding:15px 18px;background:#fff;border:1px solid var(--line);border-radius:6px;font-size:13px}
-.api-chain dt{color:var(--muted);font-size:12px;margin:0 0 4px}
-.api-chain dd{margin:0 0 14px;overflow-wrap:anywhere;line-height:1.9}
-.api-chain dd:last-child{margin-bottom:0}
 .api-source{border-top:1px solid var(--line);padding-top:17px;font-size:12px;color:var(--muted);margin-top:30px}
+.api-purpose{font-size:15px;max-width:48em;margin:17px 0 0}
+.api-body h2{font-size:16px;margin:0 0 12px}
+.api-section{margin:0 0 27px}
+.api-section>p{font-size:14px}
+.api-format{font:12px/1.7 ui-monospace,Consolas,monospace;color:var(--muted);margin-left:12px;font-weight:400}
+.api-fields th{background:transparent;font-size:11px;padding:8px 12px;color:var(--muted)}
+.api-fields td{padding:11px 12px;line-height:1.6}
+.api-fields td:first-child{min-width:170px;width:27%}
+.api-field-type{display:block;font:11px/1.7 ui-monospace,Consolas,monospace;color:var(--muted);margin-top:3px}
+.api-fields td:nth-child(2){white-space:nowrap;width:60px;font-size:12px;color:var(--muted)}
+.api-result{padding:13px 16px;background:#eaf2f7;border-left:3px solid var(--accent);font-size:14px;margin-bottom:12px}
+.api-result strong{display:block;font-size:13px;margin-bottom:4px}
+.api-errors td:first-child{min-width:55px;width:70px;font-family:ui-monospace,Consolas,monospace}
+.api-errors td:nth-child(2){width:38%}
+.api-note{font-size:13px;color:var(--muted);margin:11px 0 0}
+.api-steps{list-style:none;padding:0;counter-reset:api-step;margin:0}
+.api-steps li{position:relative;padding:0 0 21px 34px;margin:0}
+.api-steps li:before{counter-increment:api-step;content:counter(api-step);position:absolute;left:0;top:0;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#e2edf4;color:var(--accent);font-size:11px}
+.api-steps code{font-size:12px;display:block;margin-bottom:5px}
+.api-steps p{font-size:14px;line-height:1.7;margin:0}
+.api-unresolved{font-size:13px;padding:12px 15px;border-left:3px solid #bc8a37;background:var(--gold-bg)}
+.api-example{margin:0;font-size:12px;padding:14px 16px;background:#fff}
+.api-paths{margin-top:10px;font-size:12px}
+.api-paths a{margin-right:18px}
+.api-source a{white-space:nowrap}
+@media(max-width:720px){.api-fields{font-size:12px}.api-fields td,.api-fields th{padding:9px 7px}.api-fields td:first-child{min-width:125px;width:34%}.api-errors td{padding:9px 7px}.api-errors td:first-child{min-width:42px}.api-steps li{padding-left:31px}.api-format{display:block;margin:4px 0 0}.api-page .api-context{font-size:12px}}
 .overview-intro{max-width:48em;font-size:14px;color:var(--muted)}
 @media(max-width:1000px){.diagram-help{align-items:flex-start;flex-direction:column}}
-@media(max-width:720px){.desktop-hint{display:none}.mobile-hint{display:inline}.case-result{display:block}.case-result strong{display:block;margin-bottom:7px}.api-back{margin-bottom:18px}.api-endpoint{padding:13px}.api-endpoint code{font-size:12px}.api-tabs{gap:25px}.api-preview{padding:12px 14px}.case-disclosure .two-col{gap:24px}.api-chain{padding:14px}.diagram-help .legend{gap:10px;font-size:11px}}
+@media(max-width:720px){.desktop-hint{display:none}.mobile-hint{display:inline}.case-result{display:block}.case-result strong{display:block;margin-bottom:7px}.api-back{margin-bottom:18px}.api-endpoint{padding:13px}.api-endpoint code{font-size:12px}.api-tabs{gap:25px}.api-preview{padding:12px 14px}.case-disclosure .two-col{gap:24px}.diagram-help .legend{gap:10px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.api-preview,.api-back,.api-tabs,.api-choices{display:none!important}.api-panel[hidden]{display:block}.case-disclosure:not([open]){display:none}.diagram-help{display:none}}
 </style>
@@ -111,265 +128,102 @@
   "contracts": [
     {
       "id": "C01",
-      "detail": [
-        "**入口**：`POST B/materials/uploads`接收multipart的`file,ingest_request_id,title?,description?,folder_path?,source_knowledge_id?`；`POST B/materials/captures`接收`ingest_request_id,title?,origin_context`；`POST B/materials/notes`接收`ingest_request_id,title,content,origin_context,folder_path?`。captures的kind限定`sandbox_file/artifact`，notes限定`conversation_excerpt/authored_note`；更正内容复用对应入口并提供同空间`source_knowledge_id`。上传collection固定为space_resource，收藏/提炼固定为knowledge_material，更正继承原条目collection。",
-        "**Service**：`material_service.ingest_upload/capture_material/save_note`分别读取上传流、经授权的Sandbox/Artifact、选段或正文，规范来源并保存真实内容。执行来源从Cell具体run读取，缺失时按普通文件保存，不能接受客户端补造execution。共享内部接收逻辑，保留三种输入校验；不增加收藏专用Repository。",
-        "**Repository**：`resource_repository.reserve_temporary`先登记带期限的资源位置；文件上传完成后`knowledge_repository.accept_material`在一次事务中检查活动空间库、请求唯一身份及来源，锁资源，将其转为persistent，插入Knowledge、原件与计算证据绑定、审计、pending操作。已存在请求检查内容及来源语义；冲突返回409，匹配返回原记录。唯一约束处理并发相同请求；不得先创建资料再另行提交排队记录。",
-        "**结果与失败**：新接受201，重放200；处理链由C04执行。对象写入或最终接受失败只留下可定位的临时资源，C18按绑定及期限清理。内容更正产生新Knowledge，旧条目和旧引用保持可追溯；是否停止使用旧条目由C14显式操作。收藏副本及自动Wiki采用P1—P3建议，详见用例政策。"
-      ],
       "title": "接受上传、收藏与提炼条目",
-      "entry": "POST B/materials/uploads · POST B/materials/captures · POST B/materials/notes",
-      "service": "material_service.ingest_upload / capture_material / save_note",
-      "repository": "resource_repository.reserve_temporary → knowledge_repository.accept_material：资料、资源绑定、审计与pending同事务",
       "status": "proposed"
     },
     {
       "id": "C02",
-      "detail": [
-        "**入口**：`GET B/materials?collection=&origin_project_id=&folder_path=&query=&limit=&cursor=`；`GET B/materials/{k}`；`GET B/materials/{k}/chunks`；`GET B/materials/{k}/provenance`；`GET B/materials/{k}/resources/{resource_id}`。列表过滤都在服务端；详情返回处理状态、说明、可用资源标识和已核实来源，不返回永久裸存储URL。",
-        "**Service与Repository**：`material_service.list_materials/get_material/get_provenance`调用`knowledge_repository.list_materials/get_material/get_provenance`；`material_service.list_chunks`调用`chunk_repository.list_chunks`，支持按页通读而不要求搜索query。Agent的`list_kb_documents/list_doc_chunks`分别映射这两个列表操作。原件读取经`resource_service.open_material_resource`调用`resource_repository.resolve_material_resource`，必须验证资源属于该条资料的有效绑定，原件已保存即可读。流式下载在事务外进行。provenance结合origin_context及已绑定execution快照，引用Cell时按明确run选择其`attempts[].output.execution`；仅在当前可见时提供回原会话的导航。",
-        "**历史依据**：当前/历史Wiki证据另用`GET B/wiki/pages/{p}/resources/{resource_id}`及`GET B/wiki/pages/{p}/revisions/{r}/resources/{resource_id}`，先证明该资源属于所请求的授权页面或版本。原资料被删除后，这些历史入口仍按页面、引用及空间权限验证，禁止把历史绑定当作通用资源下载许可。说明、摘录和来源已删除提示继续可展示。",
-        "**结果与失败**：200列表、详情或文件流；跨空间ID、无绑定资源不返回内容。解析失败不使已保存原件不可读。跨项目复用读取同空间资料；项目运行进一步受C06范围约束。普通Sandbox文件没有空间Knowledge身份，不能经这些路由读取。"
-      ],
       "title": "查资料、原件与来源",
-      "entry": "GET B/materials · GET B/materials/{k} · GET .../chunks · GET .../provenance · GET .../resources/{resource_id}；Agent list_kb_documents / list_doc_chunks；Wiki历史证据资源",
-      "service": "material_service.list_materials / get_material / list_chunks / get_provenance；resource_service.open_material_resource",
-      "repository": "knowledge_repository.list_materials / get_material / get_provenance；chunk_repository.list_chunks；resource_repository.resolve_material_resource及页面/版本绑定读取",
       "status": "proposed"
     },
     {
       "id": "C03",
-      "detail": [
-        "**入口**：`PATCH B/materials/{k}`，可写`title,description,folder_path,codebook_knowledge_ids`；未给字段保持原值，`description=null`表示清空，代码本空数组表示解除当前说明关联。代码本通过同空间可访问Knowledge解析成原件资源；API不接受任意物理路径。",
-        "**Service**：`material_service.update_material`规范目录与标题，核验代码本可读及实际可解析格式。`knowledge_repository.update_material`锁目标资料及按ID排序的相关资源，在一个事务中更新属性、替换data_description绑定并审计。只有description或代码本集合变化时，才置unprocessed、登记解析操作并使旧分块退出当前检索/Wiki输入；改名和移目录不重写原件或对象存储地址。",
-        "**结果与失败**：200返回最新资料和处理状态。代码本不可见或已删除时整体拒绝，不留下部分绑定。目录是folder_path，单条移动是一个原子操作；多选由客户端提交逐项操作并展示各项结果，本契约不承诺全树批量移动的原子性。并发管理属性保存按提交顺序生效；处理提交仍按完整说明快照拒绝过期结果。"
-      ],
       "title": "修改说明、代码本、名称与目录",
-      "entry": "PATCH B/materials/{k}",
-      "service": "material_service.update_material",
-      "repository": "knowledge_repository.update_material：属性、说明绑定、必要重解析操作及审计同事务",
       "status": "proposed"
     },
     {
       "id": "C04",
-      "detail": [
-        "**入口**：`GET B/materials/{k}/processing`返回parse_status、阶段span、解析与Wiki操作的状态及经过脱敏的错误；`POST B/materials/{k}/retries`输入`stage=document|wiki`。当前已有待处理或有效执行的同类操作时返回其身份，不重复排队。只有可恢复的失败进入新处理尝试，已删除目标拒绝。",
-        "**Service/Repository**：`processing_service.get_status/retry_material`调用`knowledge_repository.get_processing_status/retry_material`。重试事务校验资料归属及状态，重新登记或复用pending并审计，原件及Knowledge身份不变。Celery通知在提交后发送，丢通知由C16恢复。worker的`processing_service.process_document/finalize_wiki`调用`task_repository.claim_operations`及`knowledge_repository.commit_parse/finish_postprocessing`。",
-        "**提交边界**：解析和模型/ES I/O在数据库事务外；每次发布分块、派生资源及资料状态的原子操作都锁pending、核对领取权与完整输入快照。解析完成排入Wiki，资料进入finalizing，Wiki后处理完成才completed；生成issue后保留受保护页也可正常完成。旧任务失去领取权时停止写入，失败可见，重试不创建新资料。ES迟到写入遵循总设计§5.5。"
-      ],
       "title": "处理进度、用户重试与worker提交",
-      "entry": "GET B/materials/{k}/processing · POST B/materials/{k}/retries；Celery worker",
-      "service": "processing_service.get_status / retry_material / process_document / finalize_wiki",
-      "repository": "knowledge_repository.get_processing_status / retry_material / commit_parse / finish_postprocessing；task_repository.claim_operations",
       "status": "proposed"
     },
     {
       "id": "C05",
-      "detail": [
-        "**入口**：`POST B/search`输入`query,knowledge_ids?,collection?,limit`，query去空后1—4096字符，limit默认10、上限50；Agent的`kb_search`通过装配调用本搜索操作。`list_kb_documents/list_doc_chunks`沿用名称，分别调用C02的资料列表和分页分块读取。AI4SS装配同步参数、返回和提示词，停止这些工具调用旧ALGORAG；保留浏览与通读能力。给出的knowledge_ids必须全部属于允许范围，不能悄悄扩大检索。",
-        "**Service/Repository**：`search_service.search`取得范围后搜索、重排，再调用`chunk_repository.validate_hits`按chunk ID、content_revision、启用状态、Knowledge完成/活跃状态及当前权限过滤。返回`knowledge_id,chunk_id,content_revision,quote,source_locators,title`和得分，不向用户暴露其他空间候选。证据打开复用C02。",
-        "**结果与失败**：200及可能为空的命中数组；索引暂不可用返回可重试服务错误，不能把系统错误解释为没有资料。旧索引命中被过滤；Agent仍可按C06读取已保存原件。UC11问答由C20负责会话，再消费本契约，不另建问答业务表。"
-      ],
       "title": "检索与证据核对",
-      "entry": "POST B/search；Agent kb_search（资料列表与通读工具映射C02）",
-      "service": "search_service.search",
-      "repository": "chunk_repository.validate_hits：按空间、资料状态、启用状态和revision复核索引候选",
       "status": "proposed"
     },
     {
       "id": "C06",
-      "detail": [
-        "**入口**：Agent工具`prepare_knowledge_files(knowledge_ids,resource_ids?)`；上下文携带用户、空间、项目、Sandbox及本次允许范围。输入及返回项以总设计§5.3为准。本操作的消费者是Agent运行，不额外开放HTTP挂载接口。",
-        "**Service/Repository**：`resource_service.prepare_knowledge_files`解析允许资料；`resource_repository.bind_sandbox_inputs`在一次事务中复核资料、资源活跃及权限范围，按资源ID顺序加锁并建立Sandbox绑定。Service下载到隔离staging，在既有Sandbox使用租约保护下完整发布目标集合；失败不替换旧集合，`release_unused_sandbox_inputs`只释放本次未使用的新绑定。",
-        "**结果与失败**：返回全部成功的只读路径及说明资源；任一项失败返回逐项错误并保留旧挂载，正在运行返回sandbox.busy。显式空集合[]清除，None仅用于既有“沿用”语义。Bash/read/glob/grep/read_sandbox_text新读取逐次按映射核验权限；权限撤回阻止新读取，运行中的原输入按租约保留到结束。清理解除绑定，不删除还有其他引用的资源。"
-      ],
       "title": "Sandbox原件准备",
-      "entry": "Agent prepare_knowledge_files(knowledge_ids, resource_ids?)",
-      "service": "resource_service.prepare_knowledge_files；既有Sandbox租约与staging发布",
-      "repository": "resource_repository.bind_sandbox_inputs / release_unused_sandbox_inputs：复核授权并按资源锁顺序修改绑定",
       "status": "proposed"
     },
     {
       "id": "C07",
-      "detail": [
-        "**入口**：既有`bash`工具可选`analysis`，字段和command互斥规则见总设计§5.3。普通Bash继续现有路径。执行器复用当前Cell与run，不接受客户端指定另一个执行身份。",
-        "**执行职责**：现有Sandbox Bash执行器调用`resource_service.snapshot_analysis_inputs/seal_analysis_outputs`固定脚本、声明输入、独立输出目录和实际命令；按`(cell_id,run_id)`隔离，所需声明输出全部存在才封存。`resource_repository.bind_execution_resources`写对应agent_cell绑定；execution固定放在公开`ToolExecutionPayload.output.execution`，中文投影保留完整对象，普通摘要仍只展示状态。既有`public_cell_repository`把对应run的output同时保存在`attempts[].output`；Session发布遵循先持久化再对外可见。收藏及Wiki按指定run采用该记录，不能只读Cell当前output。",
-        "**结果与失败**：工具返回状态、结果及execution。资源和公开Cell不能靠一个数据库/文件事务一起提交。资源已封存但Cell未保存时报告持久化错误；仅在run/revision执行权仍有效、执行器仍持有真实记录时重试同run保存。`public_turn_repository.lock_current_run`及Cell身份检查继续生效。run已失效、取消或记录随进程丢失时，不补写旧Cell、不绕过检查、不宣告计算来源已保存；资源按既有绑定和Cell/Sandbox生命周期清理，产物可普通收藏，重新分析使用新run。C01/C08只采用已持久化的执行；未完成封存或持久化的结果不发布为已验证计算结论。不新增执行表、恢复队列或独立manifest。"
-      ],
       "title": "可追溯分析与execution持久化",
-      "entry": "既有bash工具新增可选analysis；Cell/run结果与历史合同扩展",
-      "service": "既有Sandbox执行器 → resource_service.snapshot_analysis_inputs / seal_analysis_outputs",
-      "repository": "resource_repository.bind_execution_resources；既有public_cell_repository保存output.execution及对应attempts[].output，保留current-run校验，失效run不补写",
       "status": "proposed"
     },
     {
       "id": "C08",
-      "detail": [
-        "**入口**：`POST B/wiki/pages`输入`slug,title,content,page_type,folder_id?,source_refs,chunk_refs`；`PATCH B/wiki/pages/{p}`输入改变的正文/属性、来源及必填`expected_version`。Agent新增`create_wiki_page/update_wiki_page`工具，调用同一`wiki_service.create_page/update_page`，作者标识由上下文填写。正文及来源结构沿用总设计，空来源允许无引用草稿，不虚构证据。",
-        "**Service**：校验同库目录、来源访问及摘录/实际run，把模型提供的导航定位解析成可信快照。来源尚未持久化返回source.not_ready，由Agent等待或省去该未完成引用；不先写不可读的execution。计算来源以C07为准。pipeline通过processing_service调本服务，但必须采用总设计§5.4的人工/Agent保护和issue规则。",
-        "**Repository**：`wiki_repository.create_page/update_page`在一个原子操作中核对版本和来源状态、保存当前版本到revisions、写正文/来源/metadata、递增version、更新当前与历史资源绑定、重算出链及受影响入链、审计。创建检查slug唯一及同库；修改标题保持slug。来源相关资源按ID顺序锁定，新引用只采用可用资源。",
-        "**结果与失败**：新建201、修改200返回页面及version；冲突409返回当前版本标识，调用方保留草稿并重读。来源失效时整体失败。修复issue使用C11的合并保存操作，不能先保存正文再另提交关闭issue。创建响应丢失先按slug查页核对，不无条件重复创建。"
-      ],
       "title": "Wiki正文、引用与版本保存",
-      "entry": "POST B/wiki/pages · PATCH B/wiki/pages/{p}；Agent create_wiki_page / update_wiki_page",
-      "service": "wiki_service.create_page / update_page",
-      "repository": "wiki_repository.create_page / update_page：页面、修订、来源/资源绑定、链接、审计及本次已修复issue同事务",
       "status": "proposed"
     },
     {
       "id": "C09",
-      "detail": [
-        "**入口**：`GET B/wiki/pages?slug=&folder_id=&query=&limit=&cursor=`；`GET B/wiki/pages/{p}`；`GET B/wiki/folders`。网络直接消费页面列表的`id,slug,title,version,out_links`与可读页面元信息，不新增图表或图存储服务。大库逐页读取，界面标明当前加载范围，只绘制已加载且可访问的节点间连线。",
-        "**Service/Repository**：`wiki_service.list_pages/get_page/list_folders`调用同名wiki仓储读取；只返回当前可访问且未删除页面。页面正文的链接与树形目录分别使用out_links、folder_id；来源面板走C02。slug解析复用列表的唯一slug过滤。",
-        "**结果与失败**：200页面/目录；缺失或不可见页按404处理。UC22的已删除目标链接显示政策尚未完成，不在本契约承诺特定占位节点或自动重建。",
-        "**目录写入口**：`POST B/wiki/folders`输入`name,parent_id?`；`PATCH B/wiki/folders/{folder_id}`输入`name?,parent_id?`，null父级表示移到根目录；`DELETE B/wiki/folders/{folder_id}`仅删除空目录。`wiki_service.create_folder/update_folder/delete_folder`调用wiki仓储对应原子操作，复用DARPA `wiki_folder_repository`的锁库、循环检查及至多三级约束。一次移动同时修改子目录path/depth与所属页面的category_path/wiki_path，保持页面slug及正文来源不变；创建/移动检查同级唯一及总设计要求的根目录唯一约束。删除存在子目录或页面时409，移动形成环或超深时422；失败全部回滚，成功审计。页面移动到目录走C08的folder_id更新及expected_version。"
-      ],
       "title": "Wiki阅读、目录整理与知识网络",
-      "entry": "GET B/wiki/pages · GET B/wiki/pages/{p} · GET/POST B/wiki/folders · PATCH/DELETE B/wiki/folders/{folder_id}",
-      "service": "wiki_service.list_pages / get_page / list_folders / create_folder / update_folder / delete_folder",
-      "repository": "wiki_repository对应页面查询和目录操作；目录移动在锁库事务中更新子目录及页面管理路径",
       "status": "proposed"
     },
     {
       "id": "C10",
-      "detail": [
-        "**入口**：`GET B/wiki/pages/{p}/revisions`、`GET .../revisions/{r}`、`GET .../diff?from_revision=&to_revision=`；`POST .../revert`输入`revision_id,expected_version`。仅覆盖当前仍活跃页面的版本恢复；已删页恢复归C12。",
-        "**Service/Repository**：`wiki_service.list_revisions/get_revision/diff_versions/revert_page`调用对应wiki仓储。`wiki_repository.revert_page`锁当前页，校验expected_version及指定revision归属，在同一事务保存当前历史、恢复正文和证据、递增version、维护绑定与链接并审计；目录保持当前管理状态。老chunk已不存在时从quote、定位及历史资源绑定恢复依据。",
-        "**结果与失败**：读取200；恢复200返回新页面版本并标记last_edit_source=revert。版本冲突409，恢复不覆盖他人刚提交的内容。历史绑定中的已删除原资料仍按C02的历史入口提供；新的资料引用必须重新验证。"
-      ],
       "title": "Wiki历史、比较与恢复",
-      "entry": "GET B/wiki/pages/{p}/revisions · GET .../revisions/{r} · GET .../diff · POST .../revert",
-      "service": "wiki_service.list_revisions / get_revision / diff_versions / revert_page",
-      "repository": "wiki_repository同名操作：恢复在expected_version约束下原子恢复正文、来源和绑定并更新链接",
       "status": "proposed"
     },
     {
       "id": "C11",
-      "detail": [
-        "**入口**：`POST B/wiki/issues`输入`page_id,type,description`；`GET B/wiki/issues?status=&page_id=&limit=&cursor=`；`PATCH B/wiki/issues/{issue_id}`输入问题的处理说明与目标状态。Agent新增`list_wiki_issues/update_wiki_issue`工具；页面修订仍用C08。状态字面量沿用迁入wiki_page_issues的实际模型，不另建状态体系。",
-        "**Service/Repository**：`wiki_service.create_issue/list_issues/update_issue`调用`wiki_repository.create_issue/list_issues/update_issue`。来源过时由生成或删除操作在锁页事务中按KB、slug、type合并pending问题。人工反馈保留实际说明及作者；普通问题状态更新审计。",
-        "**正文与问题一起修复**：C08的更新请求可给`resolved_issue_ids`及各项处理说明；`wiki_repository.update_page`在同一事务确认这些问题属于该页、保存正文与证据、完成相应状态及审计。正文保存失败时问题保持原状。仅决定忽略/无须改文的问题允许经PATCH独立处理，记录理由。",
-        "**结果与失败**：反馈201、读取及更新200。问题不属于页面、不可见或来源无法验证时拒绝；并发自动维护复用已有pending，不因同一变化重复开问题。人工/Agent编辑的页面即使关闭问题，pipeline仍遵守编辑保护。"
-      ],
       "title": "Wiki反馈与问题处理",
-      "entry": "POST/GET B/wiki/issues · PATCH B/wiki/issues/{issue_id}；Agent list_wiki_issues / update_wiki_issue",
-      "service": "wiki_service.create_issue / list_issues / update_issue；正文修复共用C08",
-      "repository": "wiki_repository.create_issue / list_issues / update_issue；C08保存正文时可同时完成所属issue",
       "status": "proposed"
     },
     {
       "id": "C12",
-      "detail": [
-        "**已有可复用入口**：拟采用`DELETE B/wiki/pages/{p}?expected_version=`，对应`wiki_service.delete_page`及`wiki_repository.delete_page`。可确定的基础事务是核对版本、保存删除前历史、软删除当前页、更新网络及审计。",
-        "**未完成部分**：已删页历史怎样访问和恢复、slug是否继续保留、入链怎样向用户提示、pipeline是否可重新创建已删页，仍按P6标为缺口。源项目的历史接口先过滤删除页，直接迁入不足以给出这些保证。当前仅指定实现归属；不得据此将UC22标为实施就绪，或新增一个未经确定的恢复API。该问题可独立于其余页面编辑与资料删除补齐。"
-      ],
       "title": "主动删除Wiki：行为待补",
-      "entry": "拟DELETE B/wiki/pages/{p}?expected_version=；删后恢复入口未定",
-      "service": "wiki_service.delete_page；P6规则补齐后才能完成契约",
-      "repository": "wiki_repository.delete_page可复用软删除；已删页历史、slug、链接和自动重建规则仍缺",
       "status": "gap"
     },
     {
       "id": "C13",
-      "detail": [
-        "**入口**：`PATCH B/materials/{k}/chunks/{c}`输入`is_enabled,expected_revision`，普通正文不接收content修改。`material_service.set_chunk_enabled`调用`chunk_repository.set_chunk_enabled`。",
-        "**原子操作**：锁定chunk及资料，核对归属和content_revision，保存chunk_revisions、更新启用状态和revision、登记索引操作及审计。重复请求若期望revision已过期返回409，界面重读实际状态；不默默吞掉并发变化。",
-        "**结果与失败**：200返回新revision及索引处理状态。停用提交后数据库过滤立即排除旧索引；启用后索引就绪才形成可命中候选。worker按chunk/revision写入和清理，索引故障由C16恢复，不能删掉新版本记录。"
-      ],
       "title": "启停检索分块",
-      "entry": "PATCH B/materials/{k}/chunks/{c}",
-      "service": "material_service.set_chunk_enabled",
-      "repository": "chunk_repository.set_chunk_enabled：expected_revision、历史、启停/revision、索引操作与审计同事务",
       "status": "proposed"
     },
     {
       "id": "C14",
-      "detail": [
-        "**入口**：`DELETE B/materials/{k}`；`material_service.delete_material`调用`knowledge_repository.delete_material`。本次业务操作需要的资料删除标记、任务失效、解除资料自身资源绑定、受影响Wiki的issue及审计都在一个事务中完成。原件、说明、解析资源按总设计锁顺序处理；已有历史、运行中Sandbox和计算来源绑定保留。",
-        "**结果与失败**：200返回`knowledge_id,deleted=true`；同空间已删除条目重复请求返回同一结果。新列表、检索、准备及读取拒绝该资料；物理文件按C18异步回收，成功响应不表示文件已从存储擦除。所有受影响当前Wiki页包括pipeline页都保留正文、来源和历史证据并登记out_of_date，新生成排除该来源。取消收藏采用P5建议；不调用Sandbox文件删除。"
-      ],
       "title": "删除资料或取消收藏",
-      "entry": "DELETE B/materials/{k}",
-      "service": "material_service.delete_material",
-      "repository": "knowledge_repository.delete_material：软删除、任务失效、自身绑定解除、Wiki issue和审计同事务",
       "status": "proposed"
     },
     {
       "id": "C15",
-      "detail": [
-        "**入口**：`GET B`、`PATCH B`，配置输入为解析/模型/索引的现有支持字段；domain_id、type、wiki_enabled不能由配置扩张或关闭。`material_service.get_knowledge_base`及`processing_service.configure_knowledge_base`调用`knowledge_repository.get_or_create_space_base/update_configuration`。",
-        "**数据操作**：使用当前DATGS用户与空间身份；首次获取按一空间一个活跃库唯一约束收敛。更新验证可用模型配置，配置与必要的重处理/重建索引pending同事务写入及审计，响应返回配置与pending身份；旧模型ID不直接从DARPA默认值继承。配置生效和新索引完成分别展示。",
-        "**结果与失败**：200配置；模型不可用422且不提交变化。配置变更是否需要重处理由迁入配置消费者的实际字段影响决定；处理操作复用C04/C16，wiki_enabled固定true。正常读库不触发全库重建。"
-      ],
       "title": "空间库配置",
-      "entry": "GET B · PATCH B",
-      "service": "material_service.get_knowledge_base；processing_service.configure_knowledge_base",
-      "repository": "knowledge_repository.get_or_create_space_base / update_configuration；配置及必要pending同事务",
       "status": "proposed"
     },
     {
       "id": "C16",
-      "detail": [
-        "**入口**：运维命令`knowledge tasks list/retry --domain-id ...`；retry指定pending或dead_letter身份。是拟新增命令语法，复用现有Celery执行机制，不宣称当前已有该命令。用户级单资料重试另走C04。",
-        "**Service/Repository**：`processing_service.inspect_tasks/retry_operation`调用`task_repository.list_operations/resubmit_operation`，核验对象空间、活跃状态、任务类型和执行权；已在执行或已排队时返回当前身份。失败项重投及原失败记录处置在一个事务中完成，并审计。Celery恢复调度调用`task_repository.claim_operations`，在事务中按租约领取。",
-        "**结果与失败**：命令区分“已登记/仍运行/目标失效”，处理进度另查；恢复调度可扫描已有pending及过期领取，通知丢失不会丢业务事实。操作失败按原任务机制计数并进dead_letters；span attempt不与fail_count混用。提交前的领取权与输入检查见C04。"
-      ],
       "title": "后台任务诊断与恢复",
-      "entry": "拟运维命令 knowledge tasks list/retry --domain-id ...；Celery恢复调度",
-      "service": "processing_service.inspect_tasks / retry_operation",
-      "repository": "task_repository.list_operations / resubmit_operation / claim_operations：按空间及领取权收敛",
       "status": "proposed"
     },
     {
       "id": "C17",
-      "detail": [
-        "**入口**：运维命令`knowledge audit list --domain-id ... --target-id ...`；`knowledge_repository.list_audit_logs`读取当前授权空间、目标、时间范围及游标。资料处理span通过C04读取，不把每次解析错误复制成一套审计系统。",
-        "写审计由各Repository主操作在同一事务插入；现有request_id及actor上下文帮助关联调用，不增加单独的审计写HTTP接口。结果返回操作者、动作、时间、目标和必要状态差异；密钥、签名下载URL及全文原件不进入审计输出。跨空间目标拒绝；来源详情继续C02权限。"
-      ],
       "title": "审计与处理记录查询",
-      "entry": "拟运维命令 knowledge audit list --domain-id ... --target-id ...；处理span共用C04",
-      "service": "maintenance薄命令调用领域查询；各写服务不另发一次审计请求",
-      "repository": "knowledge_repository.list_audit_logs；审计写入归各主操作事务",
       "status": "proposed"
     },
     {
       "id": "C18",
-      "detail": [
-        "**入口**：由既有可信系统维护身份运行全局Celery扫描与删除重试；必要时提供薄命令`knowledge resources collect`触发同一任务并读取结果汇总。该入口不向空间用户开放孤立资源详情。`resource_service.collect_expired/retry_deletions`调用`resource_repository.claim_deletions/finish_deletion`。resources没有空间字段，失去所有绑定后也没有可靠的空间归属；不通过物理路径推断权限，不新增资源空间字段。",
-        "**数据库与存储分界**：claim在资源行锁内复查期限、临时/持久状态及绑定，只将可回收资源置deleting；事务外删除物理对象；删除成功或确认不存在后finish设deleted。存储错误保留deleting及原因，后续幂等重试。绑定新增、解除和回收判定采用同一资源锁顺序，新绑定只允许active资源。",
-        "**结果与失败**：逐资源返回保留原因、待重试或完成结果；有Wiki历史、计算或运行中Sandbox绑定的对象保留。已到期临时资源也必须重新核对，不依据过时扫描结果删除刚被转为persistent的原件。这是需要补充的扫描/重试实现，Celery本身不提供这些业务保证。"
-      ],
       "title": "资源回收与失败删除重试",
-      "entry": "可信系统身份运行全局Celery维护；必要薄命令knowledge resources collect仅触发并汇总，无空间用户孤立资源详情",
-      "service": "resource_service.collect_expired / retry_deletions",
-      "repository": "resource_repository.claim_deletions / finish_deletion：锁内复核绑定，I/O在事务外，失败保留deleting",
       "status": "proposed"
     },
     {
       "id": "C19",
-      "detail": [
-        "**入口**：一次性命令`knowledge migrate --domain-id ... --plan`生成并保存计划，`knowledge migrate --apply <plan_path>`读取同一计划执行，不开放普通HTTP或Agent工具。`maintenance.migrate_legacy`组织读取旧ALGORAG/QT、本地或对象存储的实际内容，调用C01及`knowledge_repository.import_legacy_material`；该操作在单资料事务中按计划固定的接受身份幂等保存、记录来源与处理状态，避免重复创建。",
-        "**持久计划与恢复**：计划保存到部署配置的`RuntimePaths.data/ai4ss/knowledge-migrations/{plan_id}/plan.json`，检查点在同目录`checkpoints.json`，采用临时文件完成后原子替换；该目录必须属于既有持久数据目录，不能位于任务工作树、临时目录或Git。计划项固定`legacy_system,legacy_type,legacy_id,domain_id,knowledge_base_id,created_by_user_id,ingest_request_id`；接受后的Knowledge ID进入检查点。计划落盘成功后才允许apply，重跑沿用同一计划及保存用户，实际执行者另记审计，不因操作者变化改写接受身份。",
-        "旧来源保存到现有`knowledges.custom_metadata.ai4ss_legacy_origin`服务器保留键，内容为`legacy_system,legacy_type,legacy_id,plan_id`。数据库提交成功但检查点写入前退出时，重跑按C01唯一键`(knowledge_base_id,created_by_user_id,ingest_request_id)`找回已接受资料并补检查点，不重新生成请求身份。权限与thread.config切换消费计划中已核对的旧新映射；检查点缺项先从数据库恢复，完成核对后才能切换。不增加迁移队列表。",
-        "迁入原件、代码本与实际存在的旧派生文件，不能把Parquet冒充上传原件。单资料失败保留计划与缺失记录，可重跑该项；旧系统保持可读直到核对和切换完成。迁移方向引用总设计§9，具体持久计划以本契约为权威定义。",
-        "**结果与失败**：先输出只读迁移计划、实际存在/缺失文件、旧新身份及核对差异；apply逐项报告。只剩派生文件标明缺原件，两者均缺失不计完成。需要运行DATGS迁移规则要求的检查及总设计§10第8/15项；本次没有执行apply或业务数据库核对。"
-      ],
       "title": "历史数据迁移与核对",
-      "entry": "拟一次性命令knowledge migrate --domain-id ... --plan；knowledge migrate --apply <plan_path>",
-      "service": "maintenance.migrate_legacy；复用C01资源接收链",
-      "repository": "knowledge_repository.import_legacy_material：按持久计划固定KB、保存用户及请求身份幂等接受；custom_metadata保留旧来源，不新建迁移表",
       "status": "proposed"
     },
     {
       "id": "C20",
-      "detail": [
-        "**入口**：既有`POST /agent-sessions/turns`及会话的订阅/历史/重试接口，来源为`sessions/agent_session_api.py::create_turn`。保留现有请求、SSE和Run生命周期，不为知识问答另开一套HTTP会话。",
-        "`agent_session_service`及运行协调器取得AI4SS运行上下文；AI4SS runtime把知识访问能力注入工具，问答调用C05/C06，持久结论调用C07/C08。现有Session各Repository继续拥有Turn/Cell事实，知识仓储拥有Knowledge/Wiki事实。跨项目在同空间使用时重新核对本项目运行范围，不复制空间库。全自动对话提炼触发时机仍保留P4状态。"
-      ],
       "title": "复用现有研究对话与运行",
-      "entry": "既有POST /agent-sessions/turns；会话订阅、历史和重试",
-      "service": "agent_session_service及运行协调器；AI4SS runtime注入C05—C08能力",
-      "repository": "既有Session的Turn/Cell仓储；知识事实由各知识仓储拥有",
       "status": "existing"
     }
   ],
@@ -2502,40 +2356,389 @@ function renderOverview(groupId){
  '<details class="surface"><summary>查看与总设计 16 组验收场景的对应</summary><p class="small muted">此处是实施验收的覆盖映射；本轮未运行这些业务测试。</p><div class="table-wrap"><table class="check-table"><thead><tr><th>验收编号</th><th>对应目标用例</th></tr></thead><tbody>'+Array.from({length:16},(_,i)=>'<tr id="check-'+(i+1)+'"><td>§10 · '+(i+1)+'</td><td><div class="coverage">'+model.cases.filter(c=>c.checks.includes(i+1)).map(c=>'<a href="#'+c.id+'">'+c.id+"</a>").join("")+"</div></td></tr>").join("")+"</tbody></table></div></details>";
 }
 function contractFor(id){return model.contracts.find(x=>x.id===id);}
-function contractText(value){return esc(value.replace(/\bB(?=\/|`)/g,'/research-domains/{domain_id}/knowledge')).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
 function endpointHtml(entry){
  const expanded=entry.replace(/\bB(?=\/|$)/g,'/research-domains/{domain_id}/knowledge');
  const match=expanded.match(/^(GET|POST|PATCH|DELETE|TOOL|WORKER|CLI|内部调用)\s+(.+)$/);
  return match?'<span class="api-method" data-method="'+match[1]+'">'+match[1]+'</span><code>'+esc(match[2])+'</code>':'<code>'+esc(expanded)+'</code>';
 }
-function proseParts(text){
- const parts=[];let current='',inCode=false;
- for(const char of text){if(char==='`')inCode=!inCode;current+=char;if(char==='；'&&!inCode){parts.push(current);current='';}}
- if(current)parts.push(current);return parts;
+// 按实际操作组织阅读视图。共享事务与来源定义仍以实现设计C01—C20及总设计§5为准。
+const ingestIdentity=["ingest_request_id","UUID","必填","首次提交前生成，同库、同保存用户唯一。超时复用原值；再次保存用新值。"];
+const correctionSource=["source_knowledge_id","UUID","更正时","同空间旧资料。更正生成新Knowledge，继承旧资料collection；旧条目是否停用另行操作。"];
+const ingestResult=[
+ ["knowledge_id","UUID","返回","已接受的资料身份；请求重放仍返回同一身份。"],
+ ["ingest_request_id","UUID","返回","回显本次保存身份，用于核对超时后的重复请求。"],
+ ["parse_status","enum","返回","资料当前处理状态。后续解析和Wiki进度另查处理接口。"]
+];
+const ingestErrors=[
+ ["409","同一保存身份对应的内容或来源发生变化","恢复原请求重试；需要保存另一份内容时生成新的ingest_request_id。"],
+ ["422","输入内容、来源定位或必填字段不合法","修正输入后提交；不要补造执行快照。"]
+];
+const ingestSteps=[
+ ["resource_repository.reserve_temporary","事务①：先登记临时资源的位置及期限，文件写入失败也能定位清理。"],
+ ["对象存储 / 文件复制","事务外：保存原件内容，成功后才接受资料。"],
+ ["knowledge_repository.accept_material","事务②：核验库、请求身份和来源，锁资源；原子写入Knowledge、persistent资源绑定、审计与pending。并发重复请求由唯一约束收敛。"],
+ ["Celery通知","事务提交后发送；通知丢失可从持久pending恢复。"]
+];
+const pageVersion=["expected_version","integer ≥ 1","必填","填写读取到的当前version。409时保留草稿、重读并合并；不要替换成新版本号直接覆盖。"];
+const pageSources=[
+ ["source_refs","来源对象[]","必填","允许[]无引用草稿。资料、对话、计算来源须经服务端核实；对象结构见总设计§5.4。"],
+ ["chunk_refs","证据对象[]","必填","每项含knowledge_id、chunk_id、content_revision、quote、source_locators；允许[]。"]
+];
+const pageSteps=mode=>[
+ ["wiki_service."+mode+"_page","验证目录、来源权限和具体run；作者来自可信上下文，Agent写入带本次有效run保护。"],
+ ["wiki_repository."+mode+"_page","一个事务："+(mode==="create"?"检查同库slug唯一及来源，创建页面初始版本":"检查expected_version及来源，保存原版本到修订并更新当前页")+"、正文和引用、资源绑定、出入链及审计；修订关联的issue一并处理。"]
+];
+const pageErrors=[
+ ["409","slug已存在，或expected_version已过期","创建响应丢失先按slug核对；更新冲突保留草稿，重读页面后合并。"],
+ ["待定","source.not_ready：引用的执行尚未持久化","等待来源保存，或移除该未完成引用；整页保存不产生部分修改。"]
+];
+const listFields=[
+ ["limit","integer 1–100","选填","默认50。"],
+ ["cursor","string","选填","首请求省略；后续原样使用next_cursor，保持过滤条件一致。"]
+];
+const listResult=[
+ ["items","object[]","返回","当前授权范围内的一页结果。"],
+ ["next_cursor","string | null","返回","有后续页时返回游标；null表示本次遍历结束。"]
+];
+const operationDesigns={
+ "POST B/materials/uploads":{
+  name:"上传空间资料",purpose:"把用户上传的文件归入本空间，供各项目使用。",
+  format:"multipart/form-data",
+  fields:[
+   ["file","binary","必填","上传原格式文件；文件格式与大小限制尚待接口Schema明确。"],
+   ingestIdentity,["title","string","选填","省略时采用规范后的上传文件名。"],
+   ["description","string","选填","提供调查范围、单位、统计口径等说明，参与后续解析。"],
+   ["folder_path","string","选填","空间资料中的逻辑目录；省略放根目录，不是物理存储路径。"],
+   correctionSource
+  ],
+  status:"201 新接受 · 200 请求重放",result:"Knowledge与原件绑定已持久化；解析、索引及Wiki仍在后续处理。",
+  returns:ingestResult,errors:ingestErrors,
+  steps:[["material_service.ingest_upload","校验上传内容，规范文件名称与来源；collection由服务端设为space_resource。"],...ingestSteps],
+  recovery:"对象写入或最终接收失败时，留下可定位的临时资源，按绑定与期限回收；已提交资料的原件绑定保护文件。",
+  related:[["GET B/materials/{k}/processing","查看后续处理进度"]],
+  example:{knowledge_id:"81fa328a-818e-4c92-a413-ab5e985ab701",ingest_request_id:"a6f6d9e5-0291-42ae-b1ed-2d4339d5fc44",parse_status:"unprocessed"}
+ },
+ "POST B/materials/captures":{
+  name:"收藏Sandbox成果",purpose:"把选定成果保存为知识素材，保留保存时的内容与真实出处。",
+  format:"application/json",
+  fields:[ingestIdentity,["title","string","选填","省略时采用来源文件名。"],["origin_context","object","必填","kind=sandbox_file或artifact；前者提供sandbox_id、source_path，后者提供artifact_id。会话定位与计算来源按总设计§5.2。"],correctionSource],
+  status:"201 新接受 · 200 请求重放",result:"知识素材与保存副本已持久化；后续处理采用当前收藏政策建议。",
+  returns:ingestResult,errors:ingestErrors,
+  steps:[["material_service.capture_material","按当前权限读取成果，核实会话及具体run；只采用已持久化execution。没有计算记录时作为普通文件保存。"],...ingestSteps],
+  recovery:"Sandbox原文件后续变化不改变已保存副本。失败及超时按保存身份重试；缺少execution时不补造计算出处。",
+  related:[["TOOL bash · analysis","计算来源如何形成"],["GET B/materials/{k}/processing","查看后续处理进度"]]
+ },
+ "POST B/materials/notes":{
+  name:"保存知识条目",purpose:"把选段或独立编写的正文保存为可引用的Markdown原件。",
+  format:"application/json",
+  fields:[ingestIdentity,["title","string","必填","条目的显示标题。"],["content","string","必填","需要持久保存的正文。"],["origin_context","object","必填","kind=conversation_excerpt或authored_note；选段保留excerpt及真实会话定位，手写内容记录实际作者。"],["folder_path","string","选填","知识素材中的逻辑目录。"],correctionSource],
+  status:"201 新接受 · 200 请求重放",result:"条目正文、来源与处理任务已持久化。",
+  returns:ingestResult,errors:ingestErrors,
+  steps:[["material_service.save_note","核实选段来源或实际作者，生成Markdown原件；collection由服务端设为knowledge_material。"],...ingestSteps],
+  recovery:"内容更正产生新资料，旧引用保留。超时使用同一保存身份重试，不重复创建条目。",
+  related:[["GET B/materials/{k}/processing","查看后续处理进度"]]
+ },
+ "GET B/materials":{
+  name:"列出空间资料或知识素材",purpose:"服务端完成范围过滤与分页，调用方逐页读取。",
+  format:"query",
+  fields:[["collection","space_resource | knowledge_material","选填","限定上传资料或知识素材。"],["origin_project_id","string","选填","按产生素材的项目筛选；仍须属于当前空间和授权范围。"],["folder_path","string","选填","按逻辑目录筛选。"],["query","string","选填","列表查找词；省略时正常列举，无须先做语义检索。"],...listFields],
+  status:"200",result:"返回当前可读且未删除的资料。",returns:listResult,
+  steps:[["material_service.list_materials → knowledge_repository.list_materials","所有筛选与空间授权在查询中生效；按稳定时间及ID游标分页。"]]
+ },
+ "GET B/materials/{k}":{
+  name:"读取资料详情",purpose:"取得处理状态、说明与可用资源身份，为预览、分析及来源展示提供依据。",
+  fields:[],status:"200",result:"返回可读资料详情；原件已保存即可读取，不等待解析完成。",
+  output:"包含处理状态、description、可用资源标识及已核实来源；完整字段级响应Schema尚待补齐。",
+  steps:[["material_service.get_material → knowledge_repository.get_material","按空间、授权和删除状态读取；不返回永久裸存储URL。"]],
+  related:[["GET B/materials/{k}/resources/{resource_id}","打开原件"],["GET B/materials/{k}/provenance","查看产生与采用过程"]]
+ },
+ "GET B/materials/{k}/chunks":{
+  name:"分页读取资料分块",purpose:"通读解析文本及定位信息，无须搜索query。",
+  format:"query",fields:listFields,status:"200",result:"返回当前资料的一页分块。",returns:listResult,
+  steps:[["material_service.list_chunks → chunk_repository.list_chunks","查询中复核资料空间、访问范围及删除状态，按游标通读。"]]
+ },
+ "GET B/materials/{k}/provenance":{
+  name:"读取资料来源",purpose:"查看保存时的出处、采用的文件与实际计算记录。",
+  fields:[],status:"200",result:"返回origin_context及经绑定核实的执行来源。",
+  output:"执行读取指定Cell、指定run的attempts[].output.execution；原会话当前仍可见时才提供导航。",
+  steps:[["material_service.get_provenance → knowledge_repository.get_provenance","结合来源快照、资源绑定与会话权限解析；不把Cell最新output误作当次执行。"]]
+ },
+ "GET B/materials/{k}/resources/{resource_id}":{
+  name:"读取资料原件或附件",purpose:"根据资料的有效绑定读取文件，解析失败时原件仍可用。",
+  fields:[],status:"200 文件流",result:"返回文件及正确的Content-Type、Content-Disposition；响应不是JSON。",
+  steps:[["resource_service.open_material_resource → resource_repository.resolve_material_resource","验证资料可见、未删除，且resource_id属于该条资料的有效绑定。"],["对象存储读取","事务外传输文件。"]],
+  errors:[["不可见资源映射","跨空间、资料已删除或资源不属于该资料","重新读取可访问资料；不能直接改resource_id尝试其他资源。"]]
+ },
+ "GET B/wiki/pages/{p}/resources/{resource_id}":{
+  name:"读取Wiki引用的依据文件",purpose:"按页面的证据绑定授权读取；原资料删除后仍可追溯已采用内容。",
+  fields:[],status:"200 文件流",result:"仅返回该授权页面所绑定的证据资源。",
+  steps:[["resource_service / resource_repository","先核实页面、空间与资源引用绑定，再在事务外读取对象；历史绑定不授予通用资源访问权。"]]
+ },
+ "PATCH B/materials/{k}":{
+  name:"修改资料属性与说明",purpose:"更新管理属性；说明或代码本变化时重新处理资料。",
+  format:"application/json",
+  fields:[["title","string","选填","省略保持原值；改名不重写原件。"],["description","string | null","选填","省略保持，null清空；实际变化时触发重新解析。"],["folder_path","string","选填","修改逻辑目录，不修改物理存储地址。"],["codebook_knowledge_ids","UUID[]","选填","同空间可读的代码本资料；[]解除关联，省略保持。"]],
+  status:"200",result:"属性已提交，返回最新资料与处理状态。",
+  steps:[["material_service.update_material","规范标题和目录，验证全部代码本的权限、状态及可解析格式。"],["knowledge_repository.update_material","一个事务：锁资料及相关资源，更新属性和说明绑定、审计；说明输入变化则置unprocessed、登记pending并让旧分块退出检索/Wiki取源。"]],
+  recovery:"无效代码本使整次修改失败。并发属性按提交顺序生效；解析提交核对完整输入快照，旧任务不能覆盖新说明。",
+  related:[["GET B/materials/{k}/processing","跟踪重新处理"]]
+ },
+ "GET B/materials/{k}/processing":{
+  name:"查看资料处理进度",purpose:"区分接收、解析与Wiki完成，定位失败阶段。",
+  fields:[],status:"200",result:"返回当前状态；资料已接受不代表处理完成。",
+  output:"parse_status、阶段span、document/wiki操作状态、脱敏错误。解析后进入finalizing，Wiki后处理结束才completed。",
+  steps:[["processing_service.get_status → knowledge_repository.get_processing_status","读取资料及处理记录；保留阶段与尝试信息供界面展示。"]],
+  related:[["POST B/materials/{k}/retries","重试可恢复失败"]]
+ },
+ "POST B/materials/{k}/retries":{
+  name:"重试资料处理",purpose:"复用资料身份，重新登记可恢复的解析或Wiki操作。",
+  format:"application/json",fields:[["stage","document | wiki","必填","选择失败的阶段；已有排队或有效执行的同类操作时复用原操作。"]],
+  status:"202 已登记",result:"返回operation_id及当前状态，后续异步执行。",
+  steps:[["processing_service.retry_material","校验阶段、资料活跃状态与失败是否可恢复。"],["knowledge_repository.retry_material","同一事务复用或登记pending并审计；提交后通知Celery。"]],
+  recovery:"超时重试仍复用排队/运行中的操作；已删除目标不再启动处理。通知丢失由持久pending恢复。",
+  related:[["GET B/materials/{k}/processing","查询执行结果"]]
+ },
+ "POST B/search":{
+  name:"检索知识证据",purpose:"取得可引用的当前有效片段，结果经过数据库与权限复核。",
+  format:"application/json",
+  fields:[["query","string","必填","去除首尾空白后1–4096字符。"],["knowledge_ids","UUID[]","选填","每个ID都必须属于本次允许范围；不接受混入其他空间资料。"],["collection","space_resource | knowledge_material","选填","限定资料集合。"],["limit","integer 1–50","选填","默认10。"]],
+  status:"200",result:"返回命中数组，允许空数组；空结果表示本次未找到有效命中。",
+  returns:[["knowledge_id / chunk_id","UUID","返回","定位资料与片段。"],["content_revision","integer","返回","固定片段版本，后续引用时核对。"],["quote / title","string","返回","证据选段及资料标题。"],["source_locators","JSON | null","返回","仅包含解析器实际得到的原文件位置。"]],
+  output:"还包含排序得分；得分的字段名及完整响应Schema尚待明确。",
+  errors:[["可重试服务错误","索引服务不可用","稍后重试；界面显示检索失败，保留读取原件的入口。"]],
+  steps:[["search_service.search","解析授权范围，执行检索与重排。"],["chunk_repository.validate_hits","按ID、content_revision、启用状态、资料活跃/完成状态及当前权限过滤候选后才返回。"]]
+ },
+ "TOOL prepare_knowledge_files":{
+  name:"准备分析原件",purpose:"把本次明确选择的文件集合完整发布到Sandbox只读位置。",
+  format:"tool arguments",fields:[["knowledge_ids","UUID[]","必填","目标资料集合；[]表示清除知识输入。"],["resource_ids","UUID[]","选填","显式选择该资料已关联的附件；不能指定任意存储路径。"]],
+  status:"工具成功",result:"全部文件就绪后一次发布；返回每项knowledge_id、resource_id、file_name、file_type、path及说明文件路径。",
+  errors:[["sandbox.busy","Sandbox仍有工具执行","等待当前工具结束后重新准备。"],["逐项错误","任一文件无权限、缺失或下载失败","修正失败项后重新准备整个集合；旧挂载保持可用。"]],
+  steps:[["resource_service.prepare_knowledge_files","从可信运行上下文取得用户、空间、项目、Sandbox及允许范围。"],["resource_repository.bind_sandbox_inputs","事务内复核资料和资源，按ID锁定并建立Sandbox输入绑定。"],["Sandbox staging与使用租约","事务外下载完整集合，租约保护下发布；失败仅释放本次未用的新绑定。"]],
+  recovery:"每次新的Bash/read/glob/grep读取仍核对权限；撤权后禁止新读取，运行中的输入按租约保留至结束。"
+ },
+ "TOOL bash · analysis":{
+  name:"执行并保存分析出处",purpose:"固定代码、选定输入与本次产物，使后续收藏和Wiki能引用实际执行。",
+  format:"tool arguments",
+  fields:[["analysis.script_path","string","必填","当前Sandbox已存在的脚本；执行前封存其内容。"],["analysis.interpreter","python | Rscript","必填","Sandbox中的实际解释器。"],["analysis.inputs","string[]","必填","声明输入路径；知识原件按映射取资源，工作区输入先保存快照。"],["analysis.arguments","string[]","必填","传给分析脚本的参数。"],["analysis.outputs","string[]","必填","本次独立输出目录下需要持久化的相对路径。"]],
+  inputNote:"analysis与普通command二选一；cell_id、run_id及执行权由当前运行提供。",
+  status:"工具结果",result:"返回执行状态、结果及execution；只有执行快照已持久化才能作为已验证计算出处。",
+  output:"execution保存run_id、tool_name、input_snapshot、data_inputs、output_resource_ids，位于ToolExecutionPayload.output.execution及该run的attempts[].output。",
+  steps:[["resource_service.snapshot_analysis_inputs","执行前固定脚本和声明输入，建立agent_cell资源绑定。"],["Sandbox执行器","按(cell_id,run_id)隔离输出目录；退出成功且声明产物全部存在才封存。"],["resource_service.seal_analysis_outputs → resource_repository.bind_execution_resources","保存产物及资源绑定。"],["既有public_cell_repository / Session发布","核对当前run执行权，先持久化完整execution再对外发布。"]],
+  recovery:"资源已保存而Cell保存失败时，仅在执行权仍有效且真实记录尚在时重试同run保存。run失效或记录丢失后重新分析使用新run；已有产物可按普通文件收藏。"
+ },
+ "POST B/wiki/pages":{
+  name:"创建Wiki页面",purpose:"一次保存正文、采用的证据与页面链接，成为知识网络中的节点。",
+  format:"application/json",
+  fields:[["slug","string","必填","同库唯一且稳定，用于页面链接。"],["title","string","必填","页面显示标题。"],["content","string","必填","页面正文。"],["page_type","enum","必填","summary / entity / concept / index / synthesis / comparison。"],["folder_id","UUID | null","选填","同库目录；null或省略放根目录。"],...pageSources],
+  status:"201",result:"返回已保存页面及version；页面、证据与链接已在同一事务生效。",
+  errors:pageErrors,steps:pageSteps("create"),
+  related:[["GET B/wiki/pages","按slug核对创建结果"]]
+ },
+ "PATCH B/wiki/pages/{p}":{
+  name:"修订Wiki页面",purpose:"在读取版本上保存改动，并同步证据、网络与本次修复的问题。",
+  format:"application/json",
+  fields:[pageVersion,["title / content / page_type","对应创建字段类型","选填","只提交发生变化的字段；标题变化保持slug稳定。"],["folder_id","UUID | null","选填","省略保持，null移到根目录。"],["source_refs / chunk_refs","object[]","选填","省略保持，[]清空；新来源重新验证。"],["resolved_issue_ids","UUID[]","修复时","修订时一并完成同页问题；各项处理说明的字段结构尚待明确。"]],
+  status:"200",result:"返回新页面及version；正文、引用、网络与问题状态原子提交。",
+  errors:pageErrors,steps:pageSteps("update"),
+  recovery:"响应丢失先重读页面核对当前版本及内容；不得自动用新expected_version覆盖他人提交。",
+  related:[["GET B/wiki/pages/{p}","重读当前页面"],["GET B/wiki/pages/{p}/revisions","查看历史"]]
+ },
+ "GET B/wiki/pages":{
+  name:"列出Wiki页面与网络节点",purpose:"逐页读取当前可见页面，网络仅绘制已加载且可访问的节点间连线。",
+  format:"query",fields:[["slug","string","选填","精确查找同库唯一页面。"],["folder_id","UUID","选填","按目录筛选。"],["query","string","选填","页面查找词。"],...listFields],
+  status:"200",result:"返回分页页面，网络消费id、slug、title、version、out_links。",returns:listResult,
+  steps:[["wiki_service.list_pages → wiki_repository.list_pages","查询中过滤不可见、已删除页面；不建立另一套图存储。"]]
+ },
+ "GET B/wiki/pages/{p}":{
+  name:"读取Wiki页面",purpose:"展示正文、版本及采用的来源，为编辑保留版本条件。",
+  fields:[],status:"200",result:"返回当前可访问且未删除的页面；编辑提交使用该version。",
+  errors:[["404","页面不存在或当前不可见","回到可访问的页面列表。"]],
+  steps:[["wiki_service.get_page → wiki_repository.get_page","按空间、授权及活跃状态读取页面。"]],
+  related:[["PATCH B/wiki/pages/{p}","提交修订"],["GET B/wiki/pages/{p}/revisions","查看历史"]]
+ },
+ "POST B/wiki/folders":{
+  name:"创建Wiki目录",purpose:"在同库目录树中创建目录，根层与同级名称唯一。",
+  format:"application/json",fields:[["name","string","必填","目录名称。"],["parent_id","UUID | null","选填","null或省略表示根目录；树最多三级。"]],
+  status:"200",result:"返回已创建目录。",
+  errors:[["422","目录形成环或超过三级","选择合法父目录后提交。"]],
+  steps:[["wiki_service.create_folder → wiki_repository.create_folder","锁库、校验父级与名称唯一，创建目录并审计。"]]
+ },
+ "PATCH B/wiki/folders/{folder_id}":{
+  name:"修改或移动Wiki目录",purpose:"原子更新目录及子树路径，页面slug和正文来源保持稳定。",
+  format:"application/json",fields:[["name","string","选填","省略保持名称。"],["parent_id","UUID | null","选填","省略保持父级；null移到根目录。"]],
+  status:"200",result:"子目录path/depth与所属页面category_path/wiki_path一起更新。",
+  errors:[["422","移入自身子树或移动后超过三级","改选父目录；本次修改全部回滚。"]],
+  steps:[["wiki_service.update_folder → wiki_repository.update_folder","锁库，检查循环、深度和同级名称；同事务更新子树、页面路径与审计。"]]
+ },
+ "DELETE B/wiki/folders/{folder_id}":{
+  name:"删除空Wiki目录",purpose:"仅删除没有子目录、没有页面的目录。",
+  fields:[],status:"200",result:"目录删除已提交。",
+  errors:[["409","目录仍有子目录或页面","先移动或处理目录内容，再重新删除。"]],
+  steps:[["wiki_service.delete_folder → wiki_repository.delete_folder","锁库后检查为空，同事务删除并审计；失败保留目录。"]]
+ },
+ "GET B/wiki/pages/{p}/revisions":{
+  name:"列出Wiki历史版本",purpose:"查看当前活跃页面的可追溯修订。",
+  format:"query",fields:listFields,status:"200",result:"返回当前授权页面的修订列表。",returns:listResult,
+  steps:[["wiki_service.list_revisions → wiki_repository.list_revisions","验证当前活跃页及修订归属；已删页历史政策仍待C12补齐。"]]
+ },
+ "GET B/wiki/pages/{p}/revisions/{r}":{
+  name:"读取Wiki历史版本",purpose:"查看当时正文、来源及证据快照。",
+  fields:[],status:"200",result:"返回属于该活跃页面的指定修订。",
+  steps:[["wiki_service.get_revision → wiki_repository.get_revision","核验页面权限与revision归属；旧分块不存在时仍可显示保存的quote和历史资源证据。"]]
+ },
+ "GET B/wiki/pages/{p}/diff":{
+  name:"比较Wiki版本",purpose:"明确两次修订的正文及来源变化。",
+  format:"query",fields:[["from_revision / to_revision","UUID","必填","两个revision都必须属于所请求页面。"]],
+  status:"200",result:"返回版本差异；具体diff字段结构尚待补齐。",
+  steps:[["wiki_service.diff_versions → wiki_repository读取修订","按页面权限取得两个版本后计算差异。"]]
+ },
+ "POST B/wiki/pages/{p}/revert":{
+  name:"恢复Wiki历史内容",purpose:"把历史正文与证据作为新版本保存，保留当前目录位置。",
+  format:"application/json",fields:[["revision_id","UUID","必填","属于该活跃页的目标修订。"],pageVersion],
+  status:"200",result:"返回新页面版本，last_edit_source=revert。",
+  errors:[["409","当前页面版本已变化","保留恢复意图，重读当前页并确认差异后再次提交。"]],
+  steps:[["wiki_service.revert_page → wiki_repository.revert_page","锁页、核对版本和修订归属；单事务保存当前历史、恢复正文与证据、递增版本、维护绑定和链接并审计。"]],
+  recovery:"恢复范围是活跃页；已删除页恢复尚待C12政策。新引用仍需校验，历史证据按历史资源绑定读取。"
+ },
+ "POST B/wiki/issues":{
+  name:"反馈Wiki问题",purpose:"保存具体页面的疑点及实际报告人。",
+  format:"application/json",fields:[["page_id","UUID","必填","当前可访问页面。"],["type","enum","必填","mixed_entities / contradictory_facts / out_of_date / other。"],["description","string","必填","具体问题与依据。"]],
+  status:"201",result:"返回已保存的问题。",
+  steps:[["wiki_service.create_issue → wiki_repository.create_issue","校验页面范围，保存反馈、实际作者及审计；自动问题按库、slug和类型合并pending。"]]
+ },
+ "GET B/wiki/issues":{
+  name:"列出Wiki问题",purpose:"定位需要修订或说明的页面问题。",
+  format:"query",fields:[["status","pending | ignored | resolved","选填","沿用迁入模型状态。"],["page_id","UUID","选填","限定可访问页面。"],...listFields],
+  status:"200",result:"返回当前授权范围的问题。",returns:listResult,
+  steps:[["wiki_service.list_issues → wiki_repository.list_issues","按空间、页面权限及筛选条件查询。"]]
+ },
+ "PATCH B/wiki/issues/{issue_id}":{
+  name:"处理Wiki问题状态",purpose:"记录忽略或无需改文的处理；需要改正文时随页面修订一起保存。",
+  format:"application/json",fields:[["status","pending | ignored | resolved","必填","只用于无需改正文的处理。"],["处理说明","字段结构待定","必填","保留处理理由；目标Schema尚未固定其字段名。"]],
+  status:"200",result:"问题状态与审计已提交。",
+  steps:[["wiki_service.update_issue → wiki_repository.update_issue","校验问题空间、页面权限及处理理由，原子更新；正文修复不拆成两次提交。"]],
+  related:[["PATCH B/wiki/pages/{p}","修订正文并同时关闭问题"]]
+ },
+ "DELETE B/wiki/pages/{p}":{
+  name:"删除Wiki页面",purpose:"目标入口已关联，删后行为仍有政策缺口。",
+  format:"query",fields:[pageVersion],status:"契约待完成",result:"可确定版本核验、保存删除前历史、软删除、网络更新与审计的基础事务。",
+  gap:"已删页历史访问与恢复、slug保留、入链提示、pipeline能否重建，尚待P6确定。当前不具备完整调用及返回契约。",
+  steps:[["wiki_service.delete_page → wiki_repository.delete_page","仅指定基础实现归属；完整外部行为在政策确定后补齐。"]]
+ },
+ "PATCH B/materials/{k}/chunks/{c}":{
+  name:"启用或停用检索分块",purpose:"调整片段是否参与检索，正文保持只读。",
+  format:"application/json",fields:[["is_enabled","boolean","必填","目标启用状态。"],["expected_revision","integer","必填","填写读取到的content_revision，防止覆盖并发修改。"]],
+  status:"200",result:"返回新revision及索引处理状态。停用立即通过数据库过滤生效；启用需等待索引就绪。",
+  errors:[["409","expected_revision已过期","重读当前片段及启用状态后再操作。"]],
+  steps:[["material_service.set_chunk_enabled → chunk_repository.set_chunk_enabled","锁分块及资料，验证归属和revision；同事务保存历史、启用状态、新revision、索引操作与审计。"]],
+  recovery:"索引失败由任务恢复机制重试；迟到任务不得覆盖或删除新版本索引。"
+ },
+ "DELETE B/materials/{k}":{
+  name:"删除资料或取消收藏",purpose:"使资料退出新的使用，同时保留已经采用的历史证据。",
+  fields:[],status:"200",result:"返回knowledge_id、deleted=true；同空间已删除条目重复请求返回相同结果。",
+  steps:[["material_service.delete_material → knowledge_repository.delete_material","一个事务：软删除、使任务失效、解除资料自身绑定、为所有受影响当前Wiki登记out_of_date并审计。"],["资源回收任务","历史、计算和运行中Sandbox绑定继续保护文件；只回收确实无引用的资源。"]],
+  recovery:"成功表示业务删除已提交，物理文件随后回收；不删除原Sandbox文件。超时可以重试同一目标。"
+ },
+ "GET B":{
+  name:"读取空间库配置",purpose:"取得本空间唯一活跃库；首次获取按唯一约束收敛创建。",
+  fields:[],status:"200",result:"返回当前配置；读取不触发全库重建。",
+  steps:[["material_service.get_knowledge_base → knowledge_repository.get_or_create_space_base","复用当前用户与空间身份，保证一空间一个活跃库。"]]
+ },
+ "PATCH B":{
+  name:"修改解析与索引配置",purpose:"配置生效与后台重新处理分别展示。",
+  format:"application/json",fields:[],status:"200",result:"返回生效配置及必要pending操作身份。",
+  gap:"可写配置字段及哪些变化触发重解析/重建尚未逐字段固定。必须从实际迁入的配置消费者确定后补齐Schema。",
+  inputNote:"domain_id、type、wiki_enabled不可写；空间库固定document且Wiki开启。",
+  errors:[["422","模型不可用或配置不合法","选择可用配置后提交；本次不产生配置变化。"]],
+  steps:[["processing_service.configure_knowledge_base","验证当前DATGS可用模型和各配置依赖。"],["knowledge_repository.update_configuration","配置、必要的重处理/索引pending及审计在同一事务保存。"]]
+ },
+ "POST /agent-sessions/turns":{
+  name:"发起知识问答或研究",purpose:"复用现有会话和Run生命周期，研究时调用知识能力。",
+  fields:[],status:"沿用现有响应与SSE",result:"Turn/Cell继续由Session仓储持久化，资料与Wiki事实由知识仓储管理。",
+  inputNote:"请求字段、订阅、重试合同沿用既有agent_session_api.create_turn；不在此复制一份会话协议。",
+  steps:[["agent_session_service / 运行协调器","取得AI4SS上下文，runtime注入本次知识范围。"],["Agent工具","问答调用检索或准备原件；需要持久结论时保存执行出处与Wiki。跨项目仍重新核对本次运行范围。"]],
+  related:[["POST B/search","检索证据"],["TOOL prepare_knowledge_files","读取原件分析"],["PATCH B/wiki/pages/{p}","保存研究结论"]]
+ }
+};
+const operationAliases={
+ "TOOL kb_search":"POST B/search",
+ "TOOL list_kb_documents":"GET B/materials",
+ "TOOL list_doc_chunks":"GET B/materials/{k}/chunks",
+ "TOOL create_wiki_page":"POST B/wiki/pages",
+ "TOOL update_wiki_page":"PATCH B/wiki/pages/{p}"
+};
+const maintenanceDesigns={
+ C04:{name:"解析与Wiki后处理",purpose:"按持久任务执行，外部处理后有条件地发布结果。",
+  inputNote:"输入来自领取到的pending及完整资料输入快照，不能伪造用户run身份。",
+  status:"任务状态推进",result:"解析完成进入finalizing，Wiki后处理完成才completed。",
+  steps:[["task_repository.claim_operations","事务内领取并取得有效执行权。"],["processing_service.process_document / finalize_wiki","事务外解析、模型与ES调用。"],["knowledge_repository.commit_parse / finish_postprocessing","锁pending并复核领取权与完整输入快照，原子发布分块、资源和状态。"]],
+  recovery:"失去领取权或输入过期则停止写入；失败进入既有重试/死信机制，迟到ES操作按revision防护。"},
+ C13:{name:"更新分块索引",purpose:"把最新片段revision同步到可重建索引。",
+  inputNote:"输入为已登记的分块索引操作及对应revision。",
+  status:"索引操作完成或失败",result:"只有当前revision可形成有效候选。",
+  steps:[["索引worker","读取已登记操作，按chunk/revision执行写入或清理。"],["数据库有效性复核","检索始终核对启用状态与最新revision。"]],
+  recovery:"故障保留任务并由C16恢复；旧任务不能删除新版本索引。"},
+ C16:{name:"诊断或重投处理任务",purpose:"读取持久任务，或按身份重投可恢复失败。",
+  fields:[["--domain-id","string","必填","授权空间。"],["任务身份","pending / dead_letter ID","retry时","显式指定需要恢复的记录。"]],
+  status:"命令结果",result:"区分已登记、仍运行和目标失效；执行结果另查进度。",
+  steps:[["processing_service.inspect_tasks / retry_operation","校验空间、任务类型、目标活跃状态及执行权。"],["task_repository.list_operations / resubmit_operation","查询或原子重投并审计；正在排队/执行的任务返回原身份。"]],
+  recovery:"调度器可领取持久pending及过期租约，通知丢失不会丢失任务事实。"},
+ C17:{name:"查询操作审计",purpose:"定位谁在何时对哪个对象做了什么。",
+  fields:[["--domain-id / --target-id","string","必填","当前授权空间及目标；查询支持时间范围与游标。"]],
+  status:"命令结果",result:"返回操作者、动作、时间、目标及必要状态差异。",
+  steps:[["knowledge_repository.list_audit_logs","按授权空间与目标查询；审计在各业务事务中写入。"]],
+  recovery:"输出排除密钥、签名URL和全文原件；解析错误与尝试另从处理span读取。"},
+ C18:{name:"回收无引用资源",purpose:"可信系统维护按当前绑定与期限决定物理删除。",
+  inputNote:"全局维护入口；由可信系统身份触发，空间用户不能查询无归属依据的孤立资源。",
+  status:"逐资源维护结果",result:"区分保留、完成与待重试；Wiki历史、计算及运行中Sandbox绑定阻止回收。",
+  steps:[["resource_repository.claim_deletions","资源行锁内复核期限、状态和绑定，可回收者置deleting。"],["resource_service.collect_expired / retry_deletions","事务外删除对象；存储确认不存在也视为成功。"],["resource_repository.finish_deletion","成功才标记deleted，存储失败保留deleting及原因。"]],
+  recovery:"重试幂等；不能按旧扫描结果删除已转persistent或新获绑定的原件。"},
+ C19:{name:"计划并执行旧库迁移",purpose:"以同一持久计划恢复逐项迁移，完成核对后才切换。",
+  fields:[["--domain-id","string","plan时","生成指定空间的只读迁移计划。"],["--apply <plan_path>","持久计划路径","apply时","读取已保存的同一计划，不重生成接受身份。"]],
+  status:"命令结果",result:"plan报告存在/缺失文件及核对差异，apply逐项报告旧新身份与结果。",
+  steps:[["maintenance.migrate_legacy","计划保存在RuntimePaths.data/ai4ss/knowledge-migrations/{plan_id}/，先落plan.json才允许apply。"],["knowledge_repository.import_legacy_material / C01","单资料事务按计划固定的库、保存用户及ingest_request_id幂等接收。"],["checkpoints.json","保存接受后的Knowledge身份；补齐并核对映射后才切换权限与thread.config。"]],
+  recovery:"提交成功而检查点丢失时，从数据库按原请求身份找回并补记。只剩派生文件须标注缺原件；均缺失不计完成，旧系统保持可读。"}
+};
+function interfaceDesign(ref){
+ const key=ref.entry.split("?")[0],alias=operationAliases[key];
+ if(operationDesigns[alias||key])return operationDesigns[alias||key];
+ const shared=maintenanceDesigns[ref.contract];
+ if(!shared)throw new Error("缺少操作阅读视图："+ref.entry);
+ if(ref.contract==="C16"){
+  const retry=ref.entry.includes(" retry ");
+  return {...shared,name:retry?"重投失败任务":"查询处理任务",fields:retry?shared.fields:shared.fields.slice(0,1),
+   steps:retry?[
+    ["processing_service.retry_operation","核验目标空间、活跃状态、任务类型和执行权。"],
+    ["task_repository.resubmit_operation","原子恢复失败操作、处置原失败记录并审计；已排队/执行则返回原身份。"]
+   ]:[["processing_service.inspect_tasks → task_repository.list_operations","按显式空间及授权范围读取持久任务状态。"]]};
+ }
+ return shared;
 }
-function contractParagraph(text){
- const heading=text.match(/^\*\*([^*]+)\*\*[：:]?/),body=heading?text.slice(heading[0].length):text,parts=proseParts(body);
- return '<section class="api-paragraph">'+(heading?'<h2>'+esc(heading[1])+'</h2>':'')+(parts.length>1?'<ul class="contract-points">'+parts.map(p=>'<li>'+contractText(p)+'</li>').join('')+'</ul>':'<p>'+contractText(body)+'</p>')+'</section>';
+function apiFieldTable(fields){
+ return '<div class="table-wrap"><table class="api-fields"><thead><tr><th>字段 / 类型</th><th>条件</th><th>含义与调用约束</th></tr></thead><tbody>'+fields.map(f=>'<tr><td><code>'+esc(f[0])+'</code><span class="api-field-type">'+esc(f[1])+'</span></td><td>'+esc(f[2])+'</td><td>'+esc(f[3])+'</td></tr>').join('')+'</tbody></table></div>';
 }
-function entryDesign(ref,text){
- const body=text.replace(/^\*\*[^*]+\*\*[：:]?/,''),parts=proseParts(body),route=ref.entry.split('?')[0];
- const routeOf=part=>part.match(/`((?:GET|POST|PATCH|DELETE) [^`]+)`/)?.[1].split('?')[0];
- const selected=parts.filter(p=>routeOf(p)===route);
- if(!selected.length||!parts.some(p=>routeOf(p)&&routeOf(p)!==route))return contractParagraph(text);
- const request=selected.map(p=>p.includes('。')?p.slice(0,p.indexOf('。')+1):p);
- const shared=parts.flatMap(p=>routeOf(p)?p.includes('。')?[p.slice(p.indexOf('。')+1)].filter(Boolean):[]:[p]);
- return contractParagraph('**入口**：'+request.join(''))+(shared.length?contractParagraph('**共用约束**：'+shared.join('')):'')+'<details><summary>同一契约的完整入口定义</summary>'+contractParagraph(text)+'</details>';
+function linkedOperation(entry,label){
+ for(const c of model.cases)for(let feature=0;feature<featureApis[c.id].length;feature++){
+  const operation=featureApis[c.id][feature].findIndex(ref=>ref.entry.split("?")[0]===entry);
+  if(operation>=0)return '<a href="'+apiHref(c,feature,operation)+'">'+esc(label)+'</a>';
+ }
+ return esc(label);
 }
 function renderApi(c,feature,operation){
- const refs=featureRefs(c,feature),ref=refs[operation],x=contractFor(ref.contract);
- const inputs=x.detail.filter((p,i)=>i===0||/^\*\*(结果|失败)/.test(p));
- const execution=x.detail.filter(p=>!inputs.includes(p));
- return '<article class="api-page"><a class="api-back" href="#'+c.id+'">‹ 返回 '+esc(c.title)+'</a><header class="api-head"><p class="api-context">'+c.id+' · '+esc(featureLabel(c,feature))+'</p><h1>接口详细设计</h1><div class="api-endpoint">'+endpointHtml(ref.entry)+'</div>'+(ref.step?'<p class="api-context-note">'+esc(ref.step)+'</p>':'')+'<p class="small muted">'+x.id+' · '+esc(x.title)+' · '+(x.status==='gap'?'行为待补':'目标设计')+'</p></header>'+
- (x.status==='gap'?'<p class="policy-note">删除后的历史恢复、链接处理与自动重建政策仍待确定。</p>':'')+
- (refs.length>1?'<nav class="api-choices" aria-label="本功能的接口">'+refs.map((r,i)=>'<a href="'+apiHref(c,feature,i)+'"'+(i===operation?' aria-current="page"':'')+'>'+endpointHtml(r.entry)+(r.step?'<span class="small muted"> · '+esc(r.step)+'</span>':'')+'</a>').join('')+'</nav>':'')+
- '<div class="api-tabs" role="tablist" aria-label="详细设计内容"><button role="tab" id="api-tab-contract" aria-selected="true" aria-controls="api-panel-contract" data-api-tab="contract">输入与返回</button><button role="tab" id="api-tab-execution" aria-selected="false" aria-controls="api-panel-execution" tabindex="-1" data-api-tab="execution">实现与恢复</button></div>'+
- '<div class="api-body"><section class="api-panel" id="api-panel-contract" role="tabpanel" aria-labelledby="api-tab-contract">'+inputs.map((p,i)=>i===0?entryDesign(ref,p):contractParagraph(p)).join('')+'</section><section class="api-panel" id="api-panel-execution" role="tabpanel" aria-labelledby="api-tab-execution" hidden><dl class="api-chain"><dt>Service</dt><dd><code>'+esc(x.service)+'</code></dd><dt>Repository</dt><dd><code>'+esc(x.repository)+'</code></dd></dl>'+execution.map(contractParagraph).join('')+(c.implementationNote?'<p class="api-context-note">'+esc(c.implementationNote)+'</p>':'')+'</section></div>'+
- '<footer class="api-source">本接口关联共享契约 '+x.id+'。<a href="实现设计.md#'+x.id+'">查看原始设计</a> · <a href="#'+c.id+'">返回用例图</a></footer></article>';
+ const refs=featureRefs(c,feature),ref=refs[operation],x=contractFor(ref.contract),d=interfaceDesign(ref);
+ const http=/^(GET|POST|PATCH|DELETE) /.test(ref.entry),write=/^(POST|PATCH|DELETE) /.test(ref.entry);
+ const scope=ref.contract==="C18"?"可信系统维护":/^(CLI|WORKER|内部调用) /.test(ref.entry)?"可信任务或运维身份":http?(write?"当前用户的空间写权限":"当前用户的空间读权限"):"本次运行的授权范围";
+ const fields=d.fields||[],others=refs.map((r,i)=>({r,i})).filter(item=>item.i!==operation);
+ const request=(fields.length||d.inputNote)?'<section class="api-section"><h2>请求'+(d.format?'<span class="api-format">'+esc(d.format)+'</span>':'')+'</h2>'+(fields.length?apiFieldTable(fields):'')+(d.inputNote?'<p class="api-note">'+esc(d.inputNote)+'</p>':'')+'</section>':'';
+ const response='<section class="api-section"><h2>成功结果</h2><div class="api-result"><strong>'+esc(d.status)+'</strong>'+esc(d.result)+'</div>'+(d.returns?apiFieldTable(d.returns):'')+(d.output?'<p class="api-note">'+esc(d.output)+'</p>':'')+(d.example?'<details><summary>返回data示例</summary><pre class="api-example">'+esc(JSON.stringify(d.example,null,2))+'</pre></details>':'')+'</section>';
+ const errors=d.errors?'<section class="api-section"><h2>失败时怎么处理</h2><div class="table-wrap"><table class="api-errors"><thead><tr><th>返回</th><th>触发条件</th><th>调用方处理</th></tr></thead><tbody>'+d.errors.map(e=>'<tr><td>'+esc(e[0])+'</td><td>'+esc(e[1])+'</td><td>'+esc(e[2])+'</td></tr>').join('')+'</tbody></table></div></section>':'';
+ const related=d.related?'<div class="api-paths">'+d.related.map(link=>linkedOperation(...link)).join('')+'</div>':'';
+ return '<article class="api-page"><a class="api-back" href="#'+c.id+'">‹ 用例图 · '+c.id+'</a><header class="api-head"><h1>'+esc(d.name)+'</h1><div class="api-endpoint">'+endpointHtml(ref.entry)+'</div><p class="api-context-note">'+esc(scope)+' · '+(d.gap?'部分契约待补':'目标设计')+'</p><p class="api-purpose">'+esc(d.purpose)+'</p></header>'+
+ (others.length?'<nav class="api-choices" aria-label="本功能的其他接口">'+others.map(({r,i})=>'<a href="'+apiHref(c,feature,i)+'">'+esc(interfaceDesign(r).name)+' · '+endpointHtml(r.entry)+'</a>').join('')+'</nav>':'')+
+ '<div class="api-tabs" role="tablist" aria-label="详细设计内容"><button role="tab" id="api-tab-contract" aria-selected="true" aria-controls="api-panel-contract" data-api-tab="contract">调用契约</button><button role="tab" id="api-tab-execution" aria-selected="false" aria-controls="api-panel-execution" tabindex="-1" data-api-tab="execution">执行与一致性</button></div>'+
+ '<div class="api-body"><section class="api-panel" id="api-panel-contract" role="tabpanel" aria-labelledby="api-tab-contract">'+(d.gap?'<p class="api-unresolved">'+esc(d.gap)+'</p>':'')+request+response+errors+related+'</section>'+
+ '<section class="api-panel" id="api-panel-execution" role="tabpanel" aria-labelledby="api-tab-execution" hidden><section class="api-section"><h2>执行顺序与提交边界</h2><ol class="api-steps">'+d.steps.map(s=>'<li><code>'+esc(s[0])+'</code><p>'+esc(s[1])+'</p></li>').join('')+'</ol></section>'+(d.recovery?'<section class="api-section"><h2>重试与恢复</h2><p>'+esc(d.recovery)+'</p></section>':'')+(c.implementationNote?'<p class="api-note">'+esc(c.implementationNote)+'</p>':'')+'</section></div>'+
+ '<footer class="api-source"><a href="实现设计.md#'+x.id+'">共享设计依据 · '+x.id+'</a> · <a href="实现设计.md#共同约定的阅读入口">身份、路径参数与响应约定</a></footer></article>';
 }
 function selectApiTab(name){
  document.querySelectorAll('[data-api-tab]').forEach(button=>{const selected=button.dataset.apiTab===name;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;});
