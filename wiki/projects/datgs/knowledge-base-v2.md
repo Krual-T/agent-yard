@@ -136,7 +136,7 @@ sources:
 
 同日按本人要求补充[用例分析](../../research/ai4ss/2026-11-04-knowledge-schema/用例分析.md)及[HTML 用例图](../../research/ai4ss/2026-11-04-knowledge-schema/用例图.html)：六组29个目标用例，包括24个产品用例和5个运维支撑用例，每例均有独立图、主流程、异常、表的作用与验收对应，可导出 PlantUML。分析延续总设计的政策状态；主动删除 Wiki 页面后的历史恢复、链接及自动重建规则标为待补设计，未作为本人已定产品行为。
 
-2026-11-05，本人要求逐例关联具体API、Service、Repository，并核对write-technical-design Skill的覆盖范围。补充[实现设计](../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md)，29个用例在HTML中关联20组共享操作契约，包含模块归属、输入输出、原子数据操作与失败恢复；DATGS基线仍为72e42226，应用未实施。UC22删页政策与收藏建议的状态保持独立，不因补充实现归属而视为已确定。[本人要求](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
+2026-11-05，本人要求逐例关联具体API、Service、Repository，并核对write-technical-design Skill的覆盖范围。补充[实现设计](../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md)，29个用例在HTML中关联20组共享操作契约，包含模块归属、输入输出、原子数据操作与失败恢复；完成独立审阅和修订后局部复审，结论限本次设计及关联。DATGS基线仍为72e42226，应用未实施。UC22删页政策与收藏建议的状态保持独立，不因补充实现归属而视为已确定。[本人要求](conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0)
 
 ### 此前的基础设计（2026-11-03）
 
