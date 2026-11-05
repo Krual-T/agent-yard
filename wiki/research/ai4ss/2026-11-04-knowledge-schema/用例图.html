@@ -16,6 +16,14 @@
 .case-head h1{font-size:clamp(25px,2.8vw,34px);margin-bottom:10px}
 .case-head .lead{margin-bottom:10px;max-width:52em}
 .case-meta{margin:10px 0 18px}
+.case-interfaces-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin:16px 0}
+.case-interfaces-head>strong{font-size:13px}
+.case-api-counts{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.case-api-counts strong{font-size:15px;color:var(--accent);margin-right:4px}
+.api-count-key{display:flex;gap:13px;font-size:12px;color:var(--muted);white-space:nowrap}
+.api-count-key span{display:flex;align-items:center;gap:6px}
+.api-count-key i{width:10px;height:10px;border-radius:50%;background:#4f84b2}
+.api-count-key .multiple i{background:#8b5db3}
 .case-figure{margin-top:10px}
 .diagram-help{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:10px 0 16px;font-size:12px;color:var(--muted)}
 .diagram-help p{margin:0}
@@ -74,6 +82,17 @@
 .api-field-type{display:block;font:11px/1.7 ui-monospace,Consolas,monospace;color:var(--muted);margin-top:3px}
 .api-fields td:nth-child(2){white-space:nowrap;width:60px;font-size:12px;color:var(--muted)}
 .api-return-fields td:nth-child(2){white-space:normal;width:auto;font-size:13px;color:var(--ink)}
+.api-fields .field-required td{background:#ffe0d6;border-bottom-color:#eeb5a5}
+.api-fields .field-optional td{background:#dfedfb;border-bottom-color:#b7d1eb}
+.api-fields .field-conditional td{background:#fff0c7;border-bottom-color:#e3c87f}
+.api-fields .field-required td:first-child{border-left:4px solid #b34328}
+.api-fields .field-optional td:first-child{border-left:4px solid #326fa5}
+.api-fields .field-conditional td:first-child{border-left:4px solid #a57613}
+.field-condition{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;border-radius:3px;padding:2px 7px}
+.field-required .field-condition{color:#842a16;background:#ffbda7}
+.field-optional .field-condition{color:#164f7d;background:#bbd9f4}
+.field-conditional .field-condition{color:#704b00;background:#ffe093}
+.api-fields .field-required .api-field-type,.api-fields .field-optional .api-field-type,.api-fields .field-conditional .api-field-type{color:#405767}
 .api-result{padding:13px 16px;background:#eaf2f7;border-left:3px solid var(--accent);font-size:14px;margin-bottom:12px}
 .api-result strong{display:block;font-size:13px;margin-bottom:4px}
 .api-errors td:first-child{min-width:55px;width:70px;font-family:ui-monospace,Consolas,monospace}
@@ -90,6 +109,7 @@
 .api-paths a{margin-right:18px}
 .api-source a{white-space:nowrap}
 @media(max-width:720px){.api-fields{font-size:12px}.api-fields td,.api-fields th{padding:9px 7px}.api-fields td:first-child{min-width:125px;width:34%}.api-errors td{padding:9px 7px}.api-errors td:first-child{min-width:42px}.api-steps li{padding-left:31px}.api-format{display:block;margin:4px 0 0}.api-page .api-context{font-size:12px}}
+@media(max-width:720px){.case-interfaces-head{gap:8px 15px}.case-api-counts{gap:10px}.field-condition{padding:2px 5px;font-size:11px}.api-fields td:nth-child(2){width:50px}}
 .overview-intro{max-width:48em;font-size:14px;color:var(--muted)}
 @media(max-width:1000px){.diagram-help{align-items:flex-start;flex-direction:column}}
 @media(max-width:720px){.desktop-hint{display:none}.mobile-hint{display:inline}.case-result{display:block}.case-result strong{display:block;margin-bottom:7px}.api-back{margin-bottom:18px}.api-endpoint{padding:13px}.api-endpoint code{font-size:12px}.api-tabs{gap:25px}.api-preview{padding:12px 14px}.case-disclosure .two-col{gap:24px}.diagram-help .legend{gap:10px;font-size:11px}}
@@ -2322,20 +2342,39 @@ function wrap(text,max=16){const chars=Array.from(text),out=[];for(let i=0;i<cha
 function svgText(lines,x,y,size=16,fill="#203548",weight=400){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" fill="'+fill+'" font-weight="'+weight+'">'+lines.map((line,i)=>'<tspan x="'+x+'" dy="'+(i?24:0)+'">'+esc(line)+"</tspan>").join("")+"</text>";}
 function actorSvg(name,x,y){return '<g fill="none" stroke="#405a6d" stroke-width="2"><circle cx="'+x+'" cy="'+(y-44)+'" r="13"/><path d="M'+x+" "+(y-31)+" V"+(y+12)+" M"+(x-25)+" "+(y-14)+" H"+(x+25)+" M"+x+" "+(y+12)+" L"+(x-21)+" "+(y+43)+" M"+x+" "+(y+12)+" L"+(x+21)+" "+(y+43)+'"/></g>'+svgText(wrap(name,7),x,y+71,15);}
 function featureLabel(c,index){return index===0?c.title:c.nodes[index-1].label;}
-function featureRefs(c,index){return featureApis[c.id][index];}
+function featureRefs(c,index){return index===0?caseApis(c).map(x=>x.ref):featureApis[c.id][index];}
 function apiHref(c,index,operation=0){return '#'+c.id+'/api/'+index+'/'+operation;}
+function caseApis(c){
+ const unique=new Map();
+ featureApis[c.id].forEach((refs,feature)=>refs.forEach((ref,operation)=>{
+  const key=ref.entry.split("?")[0];
+  if(!unique.has(key))unique.set(key,{ref,feature,operation});
+ }));
+ return [...unique.values()];
+}
+function caseInterfaces(c){
+ const refs=caseApis(c).map(x=>x.ref),kinds=[[/^(GET|POST|PATCH|DELETE) /,"HTTP API"],[/^TOOL /,"Agent工具"],[/^WORKER /,"后台任务"],[/^CLI /,"运维命令"],[/^内部调用 /,"内部操作"]];
+ const counts=kinds.map(([pattern,label])=>({label,count:refs.filter(ref=>pattern.test(ref.entry)).length})).filter(x=>x.count);
+ return '<div class="case-interfaces-head" aria-label="本用例关联的接口数量"><strong>关联接口</strong><div class="case-api-counts">'+counts.map(x=>'<span><strong>'+x.count+'</strong>个'+x.label+'</span>').join('')+'</div></div>';
+}
+function apiCountBadge(refs,x,y){
+ const entries=[...new Set(refs.map(ref=>ref.entry.split("?")[0]))],count=entries.length;
+ const http=entries.every(entry=>/^(GET|POST|PATCH|DELETE) /.test(entry)),label=count+(http?" API":" 入口"),multiple=count>1,width=label.length*9+24;
+ return '<g class="api-count-badge '+(multiple?'multiple':'single')+'" aria-hidden="true" pointer-events="none"><rect x="'+(x-width/2)+'" y="'+(y-13)+'" width="'+width+'" height="26" rx="13" fill="'+(multiple?'#e5cfff':'#cce5ff')+'" stroke="'+(multiple?'#8b5db3':'#4f84b2')+'"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+(multiple?'#66338e':'#23577f')+'">'+label+'</text></g>';
+}
 function caseContractIds(c){return [...new Set([...c.contracts,...featureApis[c.id].flat().map(x=>x.contract)])];}
-function featureSvg(c,index,body,interactive=true){
+function featureSvg(c,index,body,interactive=true,badgePosition=null){
+ if(badgePosition)body+=apiCountBadge(featureRefs(c,index),...badgePosition);
  if(!interactive)return '<g>'+body+'</g>';
- return '<a class="feature-link" href="'+apiHref(c,index)+'" data-api-case="'+c.id+'" data-api-feature="'+index+'" aria-label="'+esc(featureLabel(c,index)+'，查看接口设计')+'">'+body+'</a>';
+ return '<a class="feature-link" href="'+apiHref(c,index)+'" data-api-case="'+c.id+'" data-api-feature="'+index+'" aria-label="'+esc(featureLabel(c,index)+'，关联'+featureRefs(c,index).length+'个入口，查看接口设计')+'">'+body+'</a>';
 }
 function caseSvg(c,interactive=true){
  const a=actorFor(c),ys=c.nodes.length===1?[280]:c.nodes.length===2?[205,355]:[135,280,425];
  let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 550" role="'+(interactive?'group':'img')+'" aria-labelledby="'+c.id+'-svg-title '+c.id+'-svg-desc"><title id="'+c.id+'-svg-title">'+esc(c.id+" "+c.title+"用例图")+'</title><desc id="'+c.id+'-svg-desc">'+esc(a.name+"参与"+c.title+"。"+c.nodes.map(n=>(n.kind==="include"?"必需：":"可选：")+n.label+(n.when?"，条件："+n.when:"")).join("；"))+'</desc><defs><marker id="'+c.id+'-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.4"/></marker></defs><rect x="170" y="28" width="1000" height="500" rx="5" fill="#fbfcfd" stroke="#9aaebc" stroke-width="1.3"/><text x="192" y="58" font-size="14" fill="#536a7d">AI4SS 知识库 v2</text>';
  out+='<line x1="97" y1="280" x2="235" y2="280" stroke="#536a7d" stroke-width="1.6"/>';
  c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include",color=isInclude?"#536a7d":"#9c7133";out+='<line x1="'+(isInclude?565:779)+'" y1="'+(isInclude?280:y)+'" x2="'+(isInclude?779:565)+'" y2="'+(isInclude?y:280)+'" stroke="'+color+'" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#'+c.id+'-arrow)"/>';const labelY=(280+y)/2-9;out+='<rect x="615" y="'+(labelY-15)+'" width="118" height="24" rx="5" fill="#fbfcfd"/>'+svgText([isInclude?"«include»":"«extend»"],674,labelY+2,14,color);});
- out+=featureSvg(c,0,'<ellipse cx="400" cy="280" rx="165" ry="58" fill="'+(c.basis==="gap"?"#fff1d8":"#e8f0f6")+'" stroke="'+(c.basis==="gap"?"#ab7a2d":"#47708d")+'" stroke-width="1.8"/>'+svgText([c.id],400,263,12,"#536a7d")+svgText(wrap(c.title,17),400,291,18,"#203548",600),interactive);
- c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include";let body='<ellipse cx="955" cy="'+y+'" rx="176" ry="49" fill="'+(isInclude?"#f3f6f8":"#fff7e9")+'" stroke="'+(isInclude?"#879cab":"#b38a48")+'" stroke-width="1.3"'+(isInclude?"":' stroke-dasharray="5 3"')+'/>'+svgText(wrap(n.label,18),955,y+(n.when?-6:6),16);if(n.when)body+=svgText(wrap("["+n.when+"]",22),955,y+19,12,"#8a652d");out+=featureSvg(c,i+1,body,interactive);});
+ out+=featureSvg(c,0,'<ellipse cx="400" cy="280" rx="165" ry="58" fill="'+(c.basis==="gap"?"#fff1d8":"#e8f0f6")+'" stroke="'+(c.basis==="gap"?"#ab7a2d":"#47708d")+'" stroke-width="1.8"/>'+svgText([c.id],400,263,12,"#536a7d")+svgText(wrap(c.title,17),400,291,18,"#203548",600),interactive,[400,222]);
+ c.nodes.forEach((n,i)=>{const y=ys[i],isInclude=n.kind==="include";let body='<ellipse cx="955" cy="'+y+'" rx="176" ry="49" fill="'+(isInclude?"#f3f6f8":"#fff7e9")+'" stroke="'+(isInclude?"#879cab":"#b38a48")+'" stroke-width="1.3"'+(isInclude?"":' stroke-dasharray="5 3"')+'/>'+svgText(wrap(n.label,18),955,y+(n.when?-6:6),16);if(n.when)body+=svgText(wrap("["+n.when+"]",22),955,y+19,12,"#8a652d");out+=featureSvg(c,i+1,body,interactive,[955,y-49]);});
  out+=actorSvg(a.name,70,280);
  return out+'</svg>';
 }
@@ -2344,9 +2383,10 @@ function groupSvg(g){
  let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 '+height+'" role="group" aria-labelledby="group-'+g.id+'-title"><title id="group-'+g.id+'-title">'+esc(g.name+"分组用例图")+'</title><rect x="180" y="22" width="690" height="'+(height-44)+'" rx="5" fill="#fbfcfd" stroke="#9aaebc"/><text x="202" y="51" font-size="14" fill="#536a7d">'+esc("AI4SS 知识库 v2 / "+g.name)+'</text>';
  cs.forEach((c,i)=>{const y=100+i*92;out+='<line x1="104" y1="'+cy+'" x2="300" y2="'+y+'" stroke="#9aadb9" stroke-width="1.2"/>';});
  out+=actorSvg(a.name,77,cy);
- cs.forEach((c,i)=>{const y=100+i*92;out+=featureSvg(c,0,'<ellipse cx="550" cy="'+y+'" rx="250" ry="35" fill="'+(c.basis==="gap"?"#fff1d8":"#edf3f7")+'" stroke="'+(c.basis==="gap"?"#b58b45":"#8aa2b3")+'"/>'+svgText([c.id],550,y-9,11,"#5e7687")+svgText([c.title+(c.basis==="gap"?" · 待补设计":"")],550,y+15,16));});return out+"</svg>";
+ cs.forEach((c,i)=>{const y=100+i*92;out+=featureSvg(c,0,'<ellipse cx="550" cy="'+y+'" rx="250" ry="35" fill="'+(c.basis==="gap"?"#fff1d8":"#edf3f7")+'" stroke="'+(c.basis==="gap"?"#b58b45":"#8aa2b3")+'"/>'+svgText([c.id],550,y-9,11,"#5e7687")+svgText([c.title+(c.basis==="gap"?" · 待补设计":"")],550,y+15,16),true,[550,y-35]);});return out+"</svg>";
 }
 const legend='<div class="legend" aria-label="图例"><span class="legend-item"><i class="sample-line"></i>参与者关联</span><span class="legend-item"><i class="sample-line dashed"></i>«include» 必需行为</span><span class="legend-item"><i class="sample-line dashed optional"></i>«extend» 条件扩展</span></div>';
+const apiCountKey='<div class="api-count-key" aria-label="接口数量图例"><span><i></i>单入口</span><span class="multiple"><i></i>多入口</span></div>';
 function groupFigure(g){return '<figure><div class="diagram-scroll group">'+groupSvg(g)+'</div><figcaption>悬停功能看接口，点击查看详细设计。左侧目录可打开独立用例图。</figcaption></figure>';}
 function policiesHtml(ids){if(!ids.length)return "";return '<aside class="policy-note"><strong>相关政策与设计状态</strong>'+ids.map(id=>{const p=model.policies.find(p=>p.id===id);return "<p><b>"+p.id+" · "+esc(p.title)+"</b>："+esc(p.text)+"</p>";}).join("")+"</aside>";}
 function renderOverview(groupId){
@@ -2728,7 +2768,10 @@ function interfaceDesign(ref){
  return shared;
 }
 function apiFieldTable(fields,output=false){
- return '<div class="table-wrap"><table class="api-fields'+(output?' api-return-fields':'')+'"><thead><tr><th>字段 / 类型</th>'+(output?'':'<th>条件</th>')+'<th>'+(output?'含义':'含义与调用约束')+'</th></tr></thead><tbody>'+fields.map(f=>'<tr><td><code>'+esc(f[0])+'</code><span class="api-field-type">'+esc(f[1])+'</span></td>'+(output?'':'<td>'+esc(f[2])+'</td>')+'<td>'+esc(f[3])+'</td></tr>').join('')+'</tbody></table></div>';
+ return '<div class="table-wrap"><table class="api-fields'+(output?' api-return-fields':'')+'"><thead><tr><th>字段 / 类型</th>'+(output?'':'<th>条件</th>')+'<th>'+(output?'含义':'含义与调用约束')+'</th></tr></thead><tbody>'+fields.map(f=>{
+  const kind=f[2]==="必填"?"required":f[2]==="选填"?"optional":"conditional";
+  return '<tr'+(output?'':' class="field-'+kind+'"')+'><td><code>'+esc(f[0])+'</code><span class="api-field-type">'+esc(f[1])+'</span></td>'+(output?'':'<td><span class="field-condition">'+esc(f[2])+'</span></td>')+'<td>'+esc(f[3])+'</td></tr>';
+ }).join('')+'</tbody></table></div>';
 }
 function linkedOperation(entry,label){
  for(const c of model.cases)for(let feature=0;feature<featureApis[c.id].length;feature++){
@@ -2778,7 +2821,7 @@ function schedulePreviewHide(){
 function renderCase(c){
  const group=groupFor(c),index=model.cases.indexOf(c),previous=model.cases[index-1],next=model.cases[index+1];
  return '<article><header class="case-head"><div class="eyebrow">'+c.id+" / "+esc(group.name)+'</div><h1>'+esc(c.title)+'</h1><p class="lead">'+esc(c.goal)+'</p><div class="case-meta"><span>'+esc(actorFor(c).name)+'</span>'+(c.basis==='gap'?badge(c):'')+'<a href="#group-'+c.group+'">分组总览</a><span class="case-count">'+(index+1)+" / "+model.cases.length+'</span></div></header>'+
- '<figure class="case-figure"><div class="diagram-scroll">'+caseSvg(c)+'</div></figure><div class="diagram-help"><p><span class="desktop-hint">悬停功能看接口，点击查看详细设计。</span><span class="mobile-hint">左右滑动看全图，点功能看接口设计。</span></p>'+legend+'</div>'+
+ caseInterfaces(c)+'<figure class="case-figure"><div class="diagram-scroll">'+caseSvg(c)+'</div></figure><div class="diagram-help"><p><span class="desktop-hint">悬停功能看接口，点击查看详细设计。</span><span class="mobile-hint">左右滑动看全图，点功能看接口设计。</span></p>'+apiCountKey+legend+'</div>'+
  '<div class="case-result"><strong>完成结果</strong><p>'+esc(c.post)+'</p></div>'+
  '<details class="case-disclosure"><summary>流程与异常</summary><div class="two-col"><section class="surface"><h2>主流程</h2>'+list(c.steps,true)+'</section><section class="surface"><h2>前置条件</h2><p>'+esc(c.pre)+'</p><h2 style="margin-top:22px">异常与分支</h2>'+list(c.alternatives)+'</section></div></details>'+
  '<details class="case-disclosure"><summary>数据、验收与政策</summary><div class="table-wrap"><table><thead><tr><th>数据对象</th><th>本例作用</th></tr></thead><tbody>'+c.data.map(d=>'<tr><td><code>'+esc(d[0])+'</code></td><td>'+esc(d[1])+'</td></tr>').join('')+'</tbody></table></div><div class="contract"><strong>验收观察点</strong><p>'+esc(c.accept)+'</p></div>'+policiesHtml(c.policies)+'<div class="refs">'+esc(c.refs.join('；'))+' · 验收项 '+c.checks.join('、')+'</div><details class="source"><summary>导出图与源码</summary><div class="toolbar"><button type="button" data-svg="'+c.id+'">下载 SVG</button><button type="button" data-puml="'+c.id+'">下载 PlantUML</button><button type="button" data-copy="'+c.id+'">复制源码</button></div><pre id="puml-source">'+esc(pumlCase(c))+'</pre></details></details>'+
@@ -2796,7 +2839,7 @@ function renderNav(){
 }
 function render(){
  hidePreview();const hash=decodeURIComponent(location.hash.slice(1)),parts=hash.split('/'),c=model.cases.find(c=>c.id===parts[0]);
- const isApi=c&&parts[1]==='api'&&/^\d+$/.test(parts[2]||'')&&/^\d+$/.test(parts[3]||'')&&featureApis[c.id][Number(parts[2])]?.[Number(parts[3])];
+ const isApi=c&&parts[1]==='api'&&/^\d+$/.test(parts[2]||'')&&/^\d+$/.test(parts[3]||'')&&featureRefs(c,Number(parts[2]))?.[Number(parts[3])];
  document.getElementById("content").innerHTML=isApi?renderApi(c,Number(parts[2]),Number(parts[3])):c?renderCase(c):renderOverview(hash.startsWith("group-")?hash.slice(6):"ingest");
  document.title=(isApi?'接口设计 · '+featureLabel(c,Number(parts[2])):c?c.id+" "+c.title:"分组总览")+" · AI4SS 知识库用例";
  renderNav();
