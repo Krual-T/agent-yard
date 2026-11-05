@@ -47,8 +47,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻项目交付与论文进展；轻重分级与反光处理成为第二工作点候选，继续核查MiT-B3与DeepLabV3+的学习问题
+- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 14表管理原格式文件，29个目标用例关联API、Service与Repository契约；Wiki删页政策待补
 - [Moonguard 迁入 LifeKit 模板](wiki/projects/moonguard-lifekit-migration.md) — 以 LifeKit 新记忆模型重写旧规则、整理任务接续记录，保全 Luna、个人事实和私人历史的待实施方案
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
-- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 14表管理原格式文件，29个目标用例关联API、Service与Repository契约；Wiki删页政策待补
 - [AI4SS 前端页面与组件约定](wiki/projects/datgs/ai4ss-frontend-components.md) — 5000已更新develop@565bb7b5，含已合入PR1344；生产构建及19个资源、API代理核验通过，5006保持72e42226
 <!-- memory-recent:end -->
