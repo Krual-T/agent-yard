@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>AI4SS 知识库 · 用例图与场景分析</title>
+<title>AI4SS 知识库 · 设计总览</title>
 <style>
 :root{--ink:#203548;--muted:#596a77;--line:#dce3e7;--paper:#f6f5f1;--card:#fff;--accent:#245d81;--soft:#edf3f7;--gold:#946222;--gold-bg:#fff5e3;--nav:#182e40;--nav-text:#d5e0e7}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif}a{color:var(--accent);text-underline-offset:3px}button,input,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #deab4c;outline-offset:3px}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(27px,3vw,40px);line-height:1.3;letter-spacing:-.6px;margin-bottom:16px}h2{font-size:21px;line-height:1.4}h3{font-size:16px}p{margin-bottom:14px}ul,ol{padding-left:22px;margin-top:8px}li{margin-bottom:8px}code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{font-size:.88em;overflow-wrap:anywhere}button{border:1px solid var(--line);border-radius:7px;padding:7px 13px;color:var(--ink);background:white}button:hover{border-color:#8fa9ba;background:#f3f7fa}.skip{position:absolute;top:-60px;left:15px;z-index:10;background:#fff;padding:8px 16px}.skip:focus{top:10px}.shell{display:grid;grid-template-columns:285px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--nav);color:var(--nav-text);padding:26px 19px 30px}.wordmark{font-size:13px;letter-spacing:2px;color:#a9becb;margin-bottom:6px}.nav-title{font-size:20px;color:#fff;margin-bottom:21px}.sidebar label{display:block;font-size:12px;color:#b2c4d0;margin-bottom:5px}.sidebar input,.sidebar select{width:100%;min-height:38px;border:1px solid #466073;border-radius:6px;padding:7px 9px;background:#223c50;color:white;font-size:13px}.sidebar input::placeholder{color:#a8bbc8}.filters{display:grid;gap:12px;margin-bottom:16px}.filter-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#b9cbd7;margin:14px 0}.sidebar button{padding:3px 7px;font-size:12px;color:#c5d7e2;background:transparent;border-color:#496073}.nav-link{display:flex;gap:10px;align-items:flex-start;color:var(--nav-text);padding:8px 10px;text-decoration:none;border-radius:6px;font-size:13px;line-height:1.5;margin-bottom:2px}.nav-link:hover{background:#24445a;color:#fff}.nav-link[aria-current=page]{background:#eaf1f5;color:#183448}.nav-id{font:11px/1.8 ui-monospace,Consolas,monospace;opacity:.8;white-space:nowrap}.nav-group{font-size:11px;letter-spacing:1px;margin:22px 10px 7px;color:#9db4c4}.nav-group a{color:inherit;text-decoration:none}.nav-group a:hover{color:#fff}.gap-dot{color:#e7bd6d}.nav-empty{font-size:13px;padding:18px 10px;color:#d0dce3}.main{min-width:0;padding:36px clamp(20px,4vw,64px) 50px;max-width:1480px;width:100%;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:35px;font-size:12px;color:var(--muted)}.topline a{text-decoration:none}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{font-size:12px}.eyebrow{font:12px/1.7 ui-monospace,Consolas,monospace;letter-spacing:1.4px;color:var(--accent);margin-bottom:12px}.lead{font-size:16px;color:#526572;max-width:920px}.stats{display:flex;gap:28px;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0;margin:24px 0}.stat strong{font:600 28px/1.2 ui-monospace,Consolas,monospace;margin-right:9px;color:var(--ink)}.stat span{font-size:13px;color:var(--muted)}.surface{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:24px;margin-bottom:22px}.muted{color:var(--muted)}.small{font-size:13px}.legend{display:flex;gap:13px 24px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);padding:12px 0}.legend-item{display:flex;align-items:center;gap:8px}.sample-line{display:inline-block;width:32px;border-top:1.5px solid #536a7d}.sample-line.dashed{border-top-style:dashed}.sample-line.optional{border-color:#9c7133}.group-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.group-tabs a{display:block;text-decoration:none;padding:7px 12px;border:1px solid var(--line);background:white;border-radius:7px;font-size:13px}.group-tabs a[aria-current=page]{background:var(--nav);color:white;border-color:var(--nav)}.group-tabs small{opacity:.7;margin-left:7px}.diagram-scroll{overflow-x:auto;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:9px}.diagram-scroll svg{display:block;min-width:820px;width:100%;height:auto}.diagram-scroll.group svg{min-width:650px;max-height:770px}.diagram-scroll svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.diagram-scroll svg a:hover ellipse{fill:#dae9f3;stroke:#245d81}.scroll-hint{font-size:12px;color:var(--muted);margin-top:5px}figure{margin:16px 0 10px}figcaption{color:var(--muted);font-size:12px;margin-top:9px}.overview-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}.case-tile{display:block;background:#f7f9fa;text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:13px 16px;color:var(--ink)}.case-tile:hover{border-color:#8ea9bb}.case-tile .mono{font-size:11px;color:var(--accent);margin-right:9px}.case-tile .small{display:block;color:var(--muted);margin-top:5px}.badge{display:inline-block;font-size:11px;line-height:1.7;padding:3px 9px;border-radius:5px;border:1px solid #cbd9e2;color:#345c76;background:#eef4f8;vertical-align:middle}.badge.confirmed{background:#edf5ef;border-color:#c5d9cb;color:#3b6446}.badge.ops{background:#f2f1f7;border-color:#d6d0e1;color:#635477}.badge.gap{background:var(--gold-bg);border-color:#dec48e;color:#81561d}.case-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0 19px;font-size:12px;color:var(--muted)}.policy-note{background:var(--gold-bg);border-left:3px solid #bc8a37;border-radius:0 7px 7px 0;padding:13px 17px;font-size:13px;margin:18px 0}.policy-note p:last-child{margin-bottom:0}.two-col{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin:24px 0}.two-col>.surface{margin-bottom:0}.flow li::marker{font-weight:600;color:var(--accent)}.table-wrap{max-width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}th{color:#4a6274;font-weight:600;background:#f5f8fa}td:first-child{min-width:170px}td code{line-height:1.7}.refs{font-size:12px;color:var(--muted);line-height:1.9;margin-top:17px}.contract{background:#edf4f7;border-radius:7px;padding:14px 17px;margin-top:18px}.contract p{margin-bottom:0}.relation-list{font-size:12px;color:var(--muted);margin-top:8px;padding-left:20px}.relation-list li{margin-bottom:3px}details{margin:18px 0}summary{cursor:pointer;font-size:14px;color:#355a72}details[open]>summary{margin-bottom:12px}pre{padding:18px;border:1px solid var(--line);border-radius:7px;background:#f5f7f8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65}.source-tools{margin-top:10px}.pager{display:flex;justify-content:space-between;gap:12px;margin:26px 0}.pager a{max-width:48%;text-decoration:none;font-size:13px}.pager span{display:block;font-size:11px;color:var(--muted)}.coverage{display:flex;gap:7px;flex-wrap:wrap}.coverage a{font-size:12px;padding:4px 8px;background:#eef3f6;border-radius:4px;text-decoration:none}.footer{border-top:1px solid var(--line);padding-top:18px;margin-top:36px;font-size:12px;color:var(--muted)}.footer p{margin-bottom:7px}.toast{position:fixed;bottom:22px;right:22px;z-index:20;background:#183448;color:#fff;border-radius:7px;padding:10px 16px;max-width:calc(100vw - 44px);box-shadow:0 4px 20px #18344822}.toast:empty{display:none}.boundary-note{margin-top:16px;font-size:13px;color:var(--muted)}.policy-table td:first-child{min-width:45px}.check-table td:first-child{min-width:70px}.case-head{scroll-margin-top:16px}.case-count{font-size:12px;color:var(--muted)}.mobile-nav{display:none}
@@ -115,10 +115,34 @@
 @media(max-width:720px){.desktop-hint{display:none}.mobile-hint{display:inline}.case-result{display:block}.case-result strong{display:block;margin-bottom:7px}.api-back{margin-bottom:18px}.api-endpoint{padding:13px}.api-endpoint code{font-size:12px}.api-tabs{gap:25px}.api-preview{padding:12px 14px}.case-disclosure .two-col{gap:24px}.diagram-help .legend{gap:10px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.api-preview,.api-back,.api-tabs,.api-choices{display:none!important}.api-panel[hidden]{display:block}.case-disclosure:not([open]){display:none}.diagram-help{display:none}}
+.shell[data-view=design]{grid-template-columns:minmax(0,1fr)}
+.shell[data-view=design]>.sidebar,.shell[data-view=design] #download-all{display:none}
+.shell[data-view=design] .main{max-width:1320px;padding-top:24px}
+.shell[data-view=design] .topline{margin-bottom:26px}
+.toolbar a{align-self:center;font-size:13px;padding:4px 7px}
+.toolbar a[aria-current=page]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--accent)}
+.design-overview h1{font-size:clamp(28px,3.2vw,40px);margin-bottom:10px}
+.design-intro{font-size:16px;color:#526572;margin-bottom:20px}
+.design-figure{margin:0}
+.design-diagram{overflow-x:auto;border:1px solid #ced9df;border-radius:10px;background:#fff}
+.design-diagram svg{display:block;width:100%;height:auto;min-width:850px;font-family:inherit}
+.design-figure figcaption{font-size:13px;margin-top:11px}
+.design-figure .scroll-hint{display:none}
+.design-next{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:24px;padding:20px 0;border-top:1px solid var(--line)}
+.design-next a{font-size:14px}
+.design-next button{font-size:12px}
+.design-technical{border-top:1px solid var(--line);padding-top:18px;margin:0}
+.design-technical>summary{font-size:15px;font-weight:600}
+.design-technical .design-diagram{margin-top:16px}
+.design-technical p{font-size:13px;margin:12px 0 0;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(max-width:900px){.design-figure .scroll-hint{display:block}}
+@media(max-width:720px){.shell[data-view=design] .main{padding:20px 17px 30px}.shell[data-view=design] .topline{flex-direction:row;align-items:center;gap:8px;margin-bottom:23px}.shell[data-view=design] .topline>span{font-size:11px;max-width:100px}.shell[data-view=design] .toolbar{justify-content:flex-end;gap:3px}.shell[data-view=design] #print-current{display:none}.design-overview h1{font-size:29px}.design-intro{font-size:14px}.design-next{align-items:flex-start;gap:12px}.design-next a{font-size:13px}.design-figure figcaption{font-size:12px}}
+@media print{.design-diagram{overflow:visible;border:0}.design-diagram svg{min-width:0}.design-next,.design-technical{display:none!important}.design-overview h1{font-size:25pt}}
 </style>
 </head>
 <body>
-<a class="skip" href="#main-content">跳到用例内容</a>
+<a class="skip" href="#main-content">跳到主要内容</a>
 <div class="shell">
 <aside class="sidebar" aria-label="用例导航">
 <div class="wordmark">AI4SS / KNOWLEDGE</div>
@@ -132,7 +156,7 @@
 <nav id="case-nav" aria-label="全部用例"></nav>
 </aside>
 <main class="main" id="main-content" tabindex="-1">
-<div class="topline"><span>产品与工程共读 · 2026-11-05</span><div class="toolbar"><a href="#overview">分组总览</a><button type="button" id="download-all">下载全部 PlantUML</button><button type="button" id="print-current">打印当前视图</button></div></div>
+<div class="topline"><span>AI4SS 知识库 · 目标设计</span><nav class="toolbar" aria-label="设计阅读层级"><a href="#design" id="design-link">设计总览</a><a href="#overview" id="cases-link">用例与接口</a><button type="button" id="download-all">下载全部 PlantUML</button><button type="button" id="print-current">打印当前视图</button></nav></div>
 <div id="content"></div>
 <footer class="footer">
 <p>依据：<a href="调研报告.md">14 表总设计</a> · <a href="用例分析.md">分析目录与判断</a> · <a href="实现设计.md">API、Service与Repository契约</a> · <a href="用例图.puml" download>PlantUML 文件</a></p>
@@ -2389,6 +2413,92 @@ const legend='<div class="legend" aria-label="图例"><span class="legend-item">
 const apiCountKey='<div class="api-count-key" aria-label="接口数量图例"><span><i></i>单入口</span><span class="multiple"><i></i>多入口</span></div>';
 function groupFigure(g){return '<figure><div class="diagram-scroll group">'+groupSvg(g)+'</div><figcaption>悬停功能看接口，点击查看详细设计。左侧目录可打开独立用例图。</figcaption></figure>';}
 function policiesHtml(ids){if(!ids.length)return "";return '<aside class="policy-note"><strong>相关政策与设计状态</strong>'+ids.map(id=>{const p=model.policies.find(p=>p.id===id);return "<p><b>"+p.id+" · "+esc(p.title)+"</b>："+esc(p.text)+"</p>";}).join("")+"</aside>";}
+function designSvg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 584" role="img" aria-labelledby="design-map-title design-map-desc">
+ <title id="design-map-title">空间共享知识库：资料、项目研究与 Wiki 的关系</title>
+ <desc id="design-map-desc">研究空间内，空间资料接收用户上传，知识素材接收用户收藏，两者共用资料模型并保留文件原格式。上传解析后更新 Wiki。项目中的 Agent 调用 Sandbox 读取原文件分析，并读取或受托维护 Wiki。用户选定产出收藏到知识素材。Wiki 页面与链接形成知识网络。收藏共享等政策仍为建议。</desc>
+ <defs><marker id="design-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8Z" fill="context-stroke"/></marker></defs>
+ <rect x="12" y="12" width="1136" height="560" rx="8" fill="#fafcfd" stroke="#b5c5cf"/>
+ <text x="36" y="41" font-size="18" font-weight="700" fill="#203548">研究空间</text>
+ <text x="1124" y="41" text-anchor="end" font-size="15" fill="#596a77">项目 A、项目 B … 共用空间知识</text>
+ <rect x="28" y="64" width="1104" height="274" rx="6" fill="#fff" stroke="#7c9eb3" stroke-width="1.5"/>
+ <text x="52" y="96" font-size="18" font-weight="700" fill="#245d81">空间知识库</text>
+ <text x="1106" y="96" text-anchor="end" font-size="14" fill="#596a77">一空间一库 · 按空间权限访问</text>
+ <rect x="76" y="124" width="442" height="188" rx="5" fill="#f7fafc" stroke="#b8cbd7"/>
+ <text x="96" y="153" font-size="18" font-weight="700" fill="#203548">资料</text>
+ <rect x="96" y="165" width="402" height="45" rx="4" fill="#dcecf9"/>
+ <text x="112" y="194" font-size="20" font-weight="650" fill="#235b80">空间资料</text>
+ <text x="480" y="193" text-anchor="end" font-size="16" fill="#355e7a">用户上传的文件</text>
+ <rect x="96" y="221" width="402" height="45" rx="4" fill="#eee3f8"/>
+ <text x="112" y="250" font-size="20" font-weight="650" fill="#674782">知识素材</text>
+ <text x="480" y="249" text-anchor="end" font-size="16" fill="#684f7e">收藏成果 · 提炼条目</text>
+ <text x="96" y="293" font-size="14" fill="#526572">文档、表格等共用资料模型，保留原格式</text>
+ <path d="M518 188H658" fill="none" stroke="#39779c" stroke-width="2" marker-end="url(#design-arrow)"/>
+ <text x="588" y="171" text-anchor="middle" font-size="15" fill="#355e7a">上传后更新</text>
+ <rect x="658" y="124" width="446" height="188" rx="5" fill="#eef7f1" stroke="#99bba6"/>
+ <text x="680" y="155" font-size="21" font-weight="700" fill="#315f49">Wiki</text>
+ <text x="680" y="186" font-size="16" fill="#416453">可编辑的知识页面，保留来源与历史</text>
+ <text x="680" y="216" font-size="14" fill="#526d5e">页面 + 页面链接 = 知识网络</text>
+ <path d="M800 259H850M942 259H992" fill="none" stroke="#77a089" stroke-width="2"/>
+ <rect x="708" y="241" width="92" height="36" rx="18" fill="#fff" stroke="#77a089"/>
+ <rect x="850" y="241" width="92" height="36" rx="18" fill="#fff" stroke="#77a089"/>
+ <rect x="992" y="241" width="92" height="36" rx="18" fill="#fff" stroke="#77a089"/>
+ <text x="754" y="265" text-anchor="middle" font-size="15" fill="#315f49">研究主题</text>
+ <text x="896" y="265" text-anchor="middle" font-size="15" fill="#315f49">方法</text>
+ <text x="1038" y="265" text-anchor="middle" font-size="15" fill="#315f49">结论</text>
+ <rect x="114" y="402" width="990" height="112" rx="6" fill="#eef2f5" stroke="#bac7d0"/>
+ <text x="132" y="426" font-size="15" fill="#526572">各自项目内的研究工作</text>
+ <rect x="156" y="442" width="308" height="52" rx="5" fill="#fff" stroke="#94aaba"/>
+ <text x="310" y="475" text-anchor="middle" font-size="18" font-weight="650" fill="#203548">Sandbox · 执行分析、生成成果</text>
+ <rect x="734" y="442" width="330" height="52" rx="5" fill="#fff" stroke="#94aaba"/>
+ <text x="899" y="475" text-anchor="middle" font-size="18" font-weight="650" fill="#203548">Agent · 与用户对话、完成研究</text>
+ <path d="M310 312V442" fill="none" stroke="#39779c" stroke-width="2" marker-end="url(#design-arrow)"/>
+ <text x="327" y="369" font-size="16" fill="#355e7a">按原格式读取</text>
+ <text x="327" y="391" font-size="13" fill="#596a77">文本内容也用于检索</text>
+ <path d="M899 312V442" fill="none" stroke="#548266" stroke-width="2" marker-start="url(#design-arrow)" marker-end="url(#design-arrow)"/>
+ <text x="918" y="372" font-size="16" fill="#416453">读取 / 受托维护</text>
+ <path d="M734 468H464" fill="none" stroke="#667f92" stroke-width="2" marker-start="url(#design-arrow)" marker-end="url(#design-arrow)"/>
+ <text x="599" y="451" text-anchor="middle" font-size="15" fill="#526572">调用分析 / 获取成果</text>
+ <path d="M310 494V550H52V244H96" fill="none" stroke="#8b61a8" stroke-width="2" marker-end="url(#design-arrow)"/>
+ <rect x="95" y="522" width="286" height="23" fill="#fafcfd"/>
+ <text x="101" y="539" font-size="16" font-weight="600" fill="#775291">用户选定产出，收藏为知识素材</text>
+ <text x="1124" y="550" text-anchor="end" font-size="13" fill="#74551e">目标设计 · 待确认：收藏副本、共享、收藏后更新 Wiki</text>
+ </svg>`;}
+function technicalSvg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 362" role="img" aria-labelledby="technical-map-title technical-map-desc">
+ <title id="technical-map-title">知识库的业务层、异步处理与存储</title>
+ <desc id="technical-map-desc">HTTP 与 Agent Tools 使用相同业务服务；Celery 执行解析、索引、Wiki 更新和重试。Service 通过 Repository 使用 PostgreSQL 保存业务数据，使用 ObjectStorage 保存文件、Elasticsearch 提供关键词与向量检索。</desc>
+ <defs><marker id="technical-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8Z" fill="context-stroke"/></marker></defs>
+ <rect x="35" y="23" width="500" height="58" rx="5" fill="#edf3f7" stroke="#9ab4c6"/>
+ <text x="285" y="48" text-anchor="middle" font-size="18" font-weight="650" fill="#203548">HTTP API / Agent Tools</text>
+ <text x="285" y="69" text-anchor="middle" font-size="14" fill="#526572">上传、收藏、检索、Wiki、文件访问</text>
+ <rect x="625" y="23" width="500" height="58" rx="5" fill="#f4eff8" stroke="#b6a5c6"/>
+ <text x="875" y="48" text-anchor="middle" font-size="18" font-weight="650" fill="#674782">Celery 后台处理</text>
+ <text x="875" y="69" text-anchor="middle" font-size="14" fill="#684f7e">解析、索引、Wiki 更新、失败重试</text>
+ <path d="M285 81V130" fill="none" stroke="#6a879b" stroke-width="2" marker-end="url(#technical-arrow)"/>
+ <path d="M875 81V130" fill="none" stroke="#6a879b" stroke-width="2" marker-end="url(#technical-arrow)"/>
+ <rect x="35" y="130" width="1090" height="62" rx="5" fill="#fff" stroke="#7899ae"/>
+ <text x="580" y="157" text-anchor="middle" font-size="18" font-weight="650" fill="#203548">Service · 执行业务规则、权限与状态流转</text>
+ <text x="580" y="180" text-anchor="middle" font-size="14" fill="#526572">资料 material · 处理 processing · 检索 search · Wiki · 资源 resource</text>
+ <path d="M208 192V260" fill="none" stroke="#6a879b" stroke-width="2" marker-end="url(#technical-arrow)"/>
+ <path d="M580 192V260" fill="none" stroke="#6a879b" stroke-width="2" marker-end="url(#technical-arrow)"/>
+ <path d="M952 192V260" fill="none" stroke="#6a879b" stroke-width="2" marker-end="url(#technical-arrow)"/>
+ <text x="226" y="234" font-size="14" fill="#526572">Repository 事务</text>
+ <rect x="35" y="260" width="346" height="79" rx="5" fill="#edf3f7" stroke="#9ab4c6"/>
+ <text x="208" y="288" text-anchor="middle" font-size="18" font-weight="650" fill="#203548">PostgreSQL · 14 张基础表</text>
+ <text x="208" y="315" text-anchor="middle" font-size="14" fill="#526572">资料身份、引用、Wiki、任务与审计</text>
+ <rect x="407" y="260" width="346" height="79" rx="5" fill="#edf3f7" stroke="#9ab4c6"/>
+ <text x="580" y="288" text-anchor="middle" font-size="18" font-weight="650" fill="#203548">ObjectStorage · 文件内容</text>
+ <text x="580" y="315" text-anchor="middle" font-size="14" fill="#526572">原件、解析产物、脚本与成果</text>
+ <rect x="779" y="260" width="346" height="79" rx="5" fill="#edf3f7" stroke="#9ab4c6"/>
+ <text x="952" y="288" text-anchor="middle" font-size="18" font-weight="650" fill="#203548">Elasticsearch · 检索索引</text>
+ <text x="952" y="315" text-anchor="middle" font-size="14" fill="#526572">关键词与向量命中，回查数据库验证</text>
+ </svg>`;}
+function renderDesign(){return `<article class="design-overview">
+ <header><h1>知识库如何运转</h1><p class="design-intro">空间资料保存上传文件，知识素材保存研究成果，Wiki 将知识组织成可追溯的网络。</p></header>
+ <figure class="design-figure"><div class="design-diagram">${designSvg()}</div><p class="scroll-hint">左右滚动查看全图。</p><figcaption>资料进入空间，Agent 在项目中研究；用户收藏成果、委托整理 Wiki，让知识继续积累。</figcaption></figure>
+ <ol class="sr-only"><li>用户上传文件成为空间资料，保留原格式；解析后用于检索并更新 Wiki。</li><li>各项目 Agent 可调用 Sandbox，按任务读取原件并分析。</li><li>用户选定成果或提炼条目，收藏为知识素材。</li><li>Agent 按委托维护 Wiki；Wiki 用页面与链接展示知识网络，保存来源和历史。</li></ol>
+ <div class="design-next"><a href="#overview">深入查看用例与接口</a><button type="button" data-design-svg>保存总览 SVG</button></div>
+ <details class="design-technical"><summary>技术结构：这些内容存在哪里，谁负责处理？</summary><div class="design-diagram">${technicalSvg()}</div><p>数据库保存身份与关系，对象存储保存文件内容，索引支持查找。文件保存成功后，解析与 Wiki 更新由后台分别推进；空间、项目、会话和 Sandbox 沿用 DATGS 现有模块。</p><p><a href="调研报告.md">查看数据与状态设计</a> · <a href="实现设计.md">查看 Service、Repository 与事务边界</a></p></details>
+ </article>`;}
 function renderOverview(groupId){
  const g=model.groups.find(g=>g.id===groupId)||model.groups[0],cs=model.cases.filter(c=>c.group===g.id);
  return '<header><h1>AI4SS 知识库用例</h1><p class="overview-intro">29个用例，按上传、收藏、研究与Wiki分组。选择左侧用例看功能图，从图上进入接口设计。</p></header><section aria-label="分组用例"><div class="group-tabs">'+model.groups.map(x=>'<a href="#group-'+x.id+'"'+(x.id===g.id?' aria-current="page"':'')+'>'+esc(x.name)+'<small>'+model.cases.filter(c=>c.group===x.id).length+'</small></a>').join('')+'</div><h2>'+esc(g.name)+'</h2>'+groupFigure(g)+'</section>'+
@@ -2834,14 +2944,17 @@ function filteredCases(){
 function renderNav(){
  const cs=filteredCases(),hash=location.hash.slice(1).split('/')[0];
  document.getElementById("nav-count").textContent=cs.length+" / "+model.cases.length+" 个用例";
- document.getElementById("case-nav").innerHTML='<a class="nav-link" href="#overview"'+(!hash||hash==="overview"||hash.startsWith("group-")?' aria-current="page"':"")+'>分组用例总览</a>'+model.groups.map(g=>{const matches=cs.filter(c=>c.group===g.id);if(!matches.length)return "";return '<div class="nav-group"><a href="#group-'+g.id+'">'+esc(g.name)+" · "+matches.length+"</a></div>"+matches.map(c=>'<a class="nav-link" href="#'+c.id+'"'+(hash===c.id?' aria-current="page"':"")+'><span class="nav-id">'+c.id+'</span><span>'+esc(c.title)+(c.basis==="gap"?' <span class="gap-dot" aria-label="待补设计">●</span>':"")+"</span></a>").join("");}).join("")+(!cs.length?'<p class="nav-empty">没有匹配的用例，可换个词或清空筛选。</p>':"");
+ document.getElementById("case-nav").innerHTML='<a class="nav-link" href="#design"'+(!hash||hash==="design"?' aria-current="page"':"")+'>设计总览</a><a class="nav-link" href="#overview"'+(hash==="overview"||hash.startsWith("group-")?' aria-current="page"':"")+'>分组用例总览</a>'+model.groups.map(g=>{const matches=cs.filter(c=>c.group===g.id);if(!matches.length)return "";return '<div class="nav-group"><a href="#group-'+g.id+'">'+esc(g.name)+" · "+matches.length+"</a></div>"+matches.map(c=>'<a class="nav-link" href="#'+c.id+'"'+(hash===c.id?' aria-current="page"':"")+'><span class="nav-id">'+c.id+'</span><span>'+esc(c.title)+(c.basis==="gap"?' <span class="gap-dot" aria-label="待补设计">●</span>':"")+"</span></a>").join("");}).join("")+(!cs.length?'<p class="nav-empty">没有匹配的用例，可换个词或清空筛选。</p>':"");
  document.getElementById("clear-filters").disabled=!document.getElementById("search").value&&document.getElementById("basis-filter").value==="all";
 }
 function render(){
  hidePreview();const hash=decodeURIComponent(location.hash.slice(1)),parts=hash.split('/'),c=model.cases.find(c=>c.id===parts[0]);
  const isApi=c&&parts[1]==='api'&&/^\d+$/.test(parts[2]||'')&&/^\d+$/.test(parts[3]||'')&&featureRefs(c,Number(parts[2]))?.[Number(parts[3])];
- document.getElementById("content").innerHTML=isApi?renderApi(c,Number(parts[2]),Number(parts[3])):c?renderCase(c):renderOverview(hash.startsWith("group-")?hash.slice(6):"ingest");
- document.title=(isApi?'接口设计 · '+featureLabel(c,Number(parts[2])):c?c.id+" "+c.title:"分组总览")+" · AI4SS 知识库用例";
+ const isDesign=!hash||hash==='design';
+ document.querySelector('.shell').dataset.view=isDesign?'design':'cases';
+ for(const [id,current] of [['design-link',isDesign],['cases-link',!isDesign]]){const link=document.getElementById(id);if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
+ document.getElementById("content").innerHTML=isDesign?renderDesign():isApi?renderApi(c,Number(parts[2]),Number(parts[3])):c?renderCase(c):renderOverview(hash.startsWith("group-")?hash.slice(6):"ingest");
+ document.title=(isDesign?'设计总览':isApi?'接口设计 · '+featureLabel(c,Number(parts[2])):c?c.id+" "+c.title:"分组总览")+" · AI4SS 知识库";
  renderNav();
  if(innerWidth<=720){document.querySelector(".sidebar").dataset.expanded="false";document.getElementById("toggle-nav").setAttribute("aria-expanded","false");document.getElementById("toggle-nav").textContent="展开用例目录";}
 }
@@ -2861,6 +2974,7 @@ document.addEventListener("click",async event=>{
  const feature=event.target.closest('.feature-link')||(event.target.closest('.preview-api')?previewTrigger:null);
  if(feature){const diagram=feature.closest('.case-figure .diagram-scroll');if(diagram)diagramReturn={caseId:feature.dataset.apiCase,feature:feature.dataset.apiFeature,left:diagram.scrollLeft,top:window.scrollY};}
  const button=event.target.closest("button");if(!button)return;
+ if(button.hasAttribute('data-design-svg')){saveFile('ai4ss-knowledge-overview.svg',designSvg(),'image/svg+xml;charset=utf-8');return;}
  if(button.hasAttribute('data-close-preview')){const trigger=previewTrigger;dismissedPreview=trigger;hidePreview();trigger?.focus({preventScroll:true});return;}
  if(button.dataset.apiTab){selectApiTab(button.dataset.apiTab);return;}
  const id=button.dataset.svg||button.dataset.puml||button.dataset.copy,c=model.cases.find(c=>c.id===id);if(!c)return;
