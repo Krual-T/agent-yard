@@ -1,12 +1,12 @@
 ---
-type: Migration Plan
+type: Project Note
 title: Moonguard 迁入 LifeKit 模板
-description: 以 LifeKit 新记忆模型重写旧规则、整理任务接续记录，保全 Luna、个人事实和私人历史的待实施方案
+description: 已迁入小写 moonguard，保留 Luna 与私人历史，重写旧记忆规则；六项能力已初始化并验证，Hook 待宿主信任
 tags: [moonguard, lifekit, migration, memory]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-05T16:32:37+08:00
+  at: 2026-11-05T17:25:00+08:00
 sources:
   - id: owner-request
     resource: conversation://lifekernel/2026-11-05-moonguard-lifekit-migration
@@ -23,22 +23,28 @@ sources:
   - id: public-baseline
     resource: https://github.com/Krual-T/LifeKit/tree/1e068c4f07970b52f1857fc25e95b91593bf8627
     author: LifeKit contributors
+  - id: migration-execution
+    resource: command://ssh/dcf-xingyao/2026-11-05-moonguard-migration-and-final-root-validation
+    author: agent:jarvis
+  - id: automation-cutover
+    resource: command://ssh/dcf-xingyao/2026-11-05-existing-automation-cutover
+    author: agent:jarvis
 ---
 
 # Moonguard 迁入 LifeKit 模板
 
 ## 目标与当前交付
 
-2026-11-05，汤少坤要求以公开 LifeKit 为模板建立小写 `moonguard`，再提出旧 Moonguard 的迁移办法。当前授权覆盖下载与方案；记忆搬迁、入口切换和外部发布尚未执行。
+2026-11-05，汤少坤要求以公开 LifeKit 为模板建立小写 `moonguard`，审阅可视化方案并确认采用前六项能力，随后以“go”授权实施。记忆迁移、初始化与既有任务入口切换已完成，本次没有推送或公开发布。
 
 实际主机为 `dcf-xingyao` 的 Ubuntu WSL 2，用户为 `clingmoon`：
 
 | 目录 | 状态 |
 | --- | --- |
-| `/home/clingmoon/Moonguard` | 旧私人实例，`main@fc5bcac`，保留现有未提交状态 |
-| `/home/clingmoon/moonguard` | WSL 直接从 GitHub 克隆的 LifeKit，`main@1e068c4`，工作区干净，`upstream` 为公开仓库，无私人 `origin` |
+| `/home/clingmoon/Moonguard` | 迁移前现场，`main@fc5bcac`，保留原未提交状态；根 AGENTS 追加迁移提示，停止写入 |
+| `/home/clingmoon/moonguard` | 当前唯一写入入口，`main` 已接上公共及私人历史；`upstream` 为公开仓库，无私人 `origin` |
 
-新目录的公共基线为 `v0.1.0`，完整提交 `1e068c4f07970b52f1857fc25e95b91593bf8627`。未执行初始化、安装 Skill、启用 Hook 或复制个人记忆。
+公共基线为 `v0.1.0`，完整提交 `1e068c4f07970b52f1857fc25e95b91593bf8627`。双父迁移提交 `ad1b1f5c7856716714b38733b8f098e7782c2917` 保留旧 `fc5bcacb42bb09073638a8a8560a31e777349061` 与公共基线为父提交，收尾记录提交 `5c88c8c`，均已本地合入新 main。迁移前后源 P0、P1 相同，暂停既有调度后与原归档比较，源内容没有最后增量。
 
 第一次 WSL 直连探测在 6 秒时超时，随后一度通过 LifeKernel 主机中转。本人明确要求排查 WSL 并直接下载，已改为 WSL 直接克隆 GitHub；中转 bundle 和中转副本均已清理。复查中 Windows 与 WSL 的直连 HTTPS、WSL DNS 和实际 Git 完整下载通过，未复现持续配置故障，未修改全局网络或代理设置。
 
@@ -46,17 +52,17 @@ sources:
 
 2026-11-05，本人确认采用功能表的前六项：助手定制、Wiki 记忆、知识与工程协作、文档处理、产品经理、周期复盘。六项均纳入本次迁移，覆盖必要的实例配置、依赖准备与实际使用验证；文档读取与 PDF 所需环境、产品经理固定版本参考库、复盘的实际 AGENTS 与 Registry 都在范围内。周期复盘先登记已有授权且实际可读取的来源，按需调用，不新增信源授权或定时任务。
 
-功能表最后两项——对象存储与可选集成——本次不接入：不配置 S3／RustFS，不新增飞书接入、定时自动化、通知或标题插件。公共工具代码仍随上游保留；已有私人任务的本地状态与发送回执继续按迁移保全和切换规则处理。本次确认的是方案范围，实际迁移尚未执行。
+功能表最后两项——对象存储与可选集成——本次不接入：不配置 S3／RustFS，不新增飞书接入、定时自动化、通知或标题插件。公共工具代码仍随上游保留；已有私人任务的本地状态、发送回执与原权限已经保全。
 
 ## 初始化与存储接入状态
 
 2026-11-05 再次实查公共 README、存储初始化说明与目标现场：LifeKit 的基础初始化包括建立实际 AGENTS、人格与宿主配置，准备实例独立环境、安装检索工具并执行 `ensure`；Hook 的宿主信任另行处理。迁移计划中的入口重建、环境准备和最终目录验收覆盖这些步骤，不能对已有私人内容直接执行全新实例的复制命令。
 
-目标根目录目前没有 `AGENTS.md`、`Assistant.ini.md`、`.codex/config.toml` 或 `.venv`，复盘 Skill 内没有实际 AGENTS、Registry 和 `.env`。公共工具已经随 clone 到位，实例初始化尚未执行。
+目标根目录已建立实际 `AGENTS.md`、`Assistant.ini.md`、无凭据的 `.codex/config.toml` 和独立 `.venv`；复盘 Skill 的实际 AGENTS 与 Registry 已完成。Luna 人格由根 AGENTS 单次读取。旧人格加载、continuity 机制和安装器已经从新目标树移除，许可声明合入已有 THIRD_PARTY_NOTICES。
 
 公共 LifeKit 含 S3 客户端和可选 RustFS 单机部署、初始化与恢复验收工具，可连接已有 S3。该 WSL 用户的默认对象存储配置、RustFS 凭据与用户服务文件均不存在，也没有运行中的 RustFS；当前未接入存储。本人已确认本次不接入该项，原始附件、证据与较大文件按实际用途保留在实例本地，Wiki 正文与私人历史继续由 Git 保存。
 
-周期复盘来源、产品经理参考库、PDF 依赖和文档转换缓存按各自说明在本次迁移中准备并验收；飞书和标题插件等可选集成保持未新增接入。功能总览以目标公共版本的 [README](https://github.com/Krual-T/LifeKit/blob/1e068c4f07970b52f1857fc25e95b91593bf8627/README.md) 为准。
+周期复盘登记本实例 Wiki、项目记录和本地 Git，未读取新增外部来源。产品经理的 77 个子技能按固定版本恢复，AnyDoc 0.2.3、PDF 独立环境、Playwright 浏览器与验收依赖直接在 WSL 准备。最终根使用 Python 3.14.7、既有 Node 24.19.0；editable 检索包指向最终目录自身源码。功能总览以目标公共版本的 [README](https://github.com/Krual-T/LifeKit/blob/1e068c4f07970b52f1857fc25e95b91593bf8627/README.md) 为准。
 
 ## 已核实的迁移范围
 
@@ -66,7 +72,7 @@ sources:
 
 用新目录源码和旧环境执行只读 `validate`，20 个可检索内容页中 19 个报错，集中在日期型 `sources[].last_modified` 和一处日期型 `stale_after`。旧最近入口为多行格式，上游 `parse_recent` 要求单行格式。旧 `maintain-continuity` 与新 `wiki-index` 都会写导航和近期区域，需要统一写入方。
 
-## 待实施方案
+## 采用的改造方案
 
 本次按 LifeKit 的当前模型重建实例规则。旧实例仍采用记忆分层、强制 handoff 和仅未结束任务进入近期索引的旧约定，对应我们 2026-10-10 简化记忆模型之前的做法。旧目录中既有个人事实，也有规定系统如何运行的文字；这些文字需要逐页整理。此前方案中“整篇正文、原路径、旧人格加载和 continuity 扩展全部保留”的安排已被下表取代。
 
@@ -92,8 +98,24 @@ sources:
 
 新的私人远程由本人提供或确认；实施时设私人 `origin` 为 `remote.pushDefault`，地址未确认期间保持不推送。私人内容仅进入自己的私有仓库，公开 `upstream` 用于后续获取与普通合并更新。当前不创建远程仓库、不推送、不注册调度。
 
-## 实施验收界限
+## 实际验收与恢复入口
 
-下载已经完成；以上迁移尚未执行。当前确认了格式冲突与源工作区范围，尚未验证迁移后数据、真实宿主 Hook 或周报入口切换。旧项目的 10 月 21 日评估可在源目录 `projects/lifekit-integration-assessment.md` 回看；本页以本次实查为准。
+20 个原内容页整理为 17 个主题页，另加迁移记录，共 18 个内容页、6 个生成导航页和 1 个原日志页。8 份 handoff 已按身份、论文及各项目归位，保留独有事实、最新状态、决定、未决问题和来源。原手机号保护、身份资料批准人为邓采方及 MSMT 暂停决定继续有效；新正文没有沿用旧人审标识。
 
-2026-11-05，前版方案经过独立技术设计审阅，覆盖历史、最终目录落盘和切换恢复。随后本人指出旧记忆模型的规则与记录需要重写，本页据此修订了正文迁移、人格加载和检索结构。本轮语义复审已通过，实读旧规则、Luna 人格、身份 handoff 与公共模板，确认主题归并、人审归属、最后增量和语义回退安排无残余阻断；该结论仅覆盖设计，迁移和实机验收待实施。
+| 验收对象 | 实际结果 |
+| --- | --- |
+| 最终目录记忆 | ensure 返回 ok=true、fresh=true；身份、MSMT 暂停与法雨周报查询均命中相应主题 |
+| 入口与链接 | 5 个近期入口，ReID 固定；最终 117 处本地链接存在，现行规则无旧维护入口 |
+| 文档读取 | 实际 ReID xlsx 转为 Markdown，4 完成、1 中断；最终目录转换内容与工作树结果一致 |
+| PDF | 实际工作簿说明导出 2 页 A4，中文与页码可提取，两页已渲染查看；导出记录载明思源字体，Chromium 156 输出嵌入的 Type 3 字形，pdffonts 未提供族名 |
+| 产品经理与复盘 | 77 个固定版本子技能可读且许可保留；复盘实际配置、三类本地来源与按时期阅读办法可用 |
+| 本地数据 | `.luna/` 与 outputs 同旧目录逐文件比较一致，原附件、成果及发送回执保留；没有运行训练或发送消息 |
+| 既有调度 | 法雨周报恢复 ACTIVE，原每周六 21:00 与对话绑定保持；E3 仍为 PAUSED，二者提示词已指向新根和普通主题页 |
+
+完整备份位于远端 WSL `/home/clingmoon/.local/share/moonguard/backups/lifekit-20261105.xw8u9T/Moonguard-P0.tar`，约 328 MiB，3620 个条目，权限 600；调度原配置保存在同目录 automations/ 下。新实例内 `wiki/projects/lifekit-migration-20261105.md` 保存 8 份来源映射、验收和回退办法。公开 upstream 保持只读用途，remote.pushDefault 设为待补齐的私人 origin，当前没有推送。
+
+实施分支保留；有价值的忽略文件与成果落到最终目录并核对后，临时任务工作树已正常回收，未强制删除。最终实例工作区干净。迁移结果可视化已更新到原 HTML 文件。
+
+自动 Wiki Hook 尚未完成真实 Codex 宿主信任及触发验证，配置保持未启用，当前使用显式 wiki-index ensure。既有调度仅核验本地配置、原绑定与回执，下一次真实定时执行沿用原离线和授权限制，本次没有为验收发送周报。
+
+方案实施前已通过独立技术设计复审；设计与实际执行证据分别如上记录。旧项目的 10 月 21 日评估已标为历史说明，不再作为当前操作入口。
