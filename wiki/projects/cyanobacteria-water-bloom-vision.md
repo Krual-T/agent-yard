@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目范围与交付状态；7860统一最终分级，T支持多边形锚点选区，已修复打开工具误锁保存，原标注范围保持不变
+description: 蓝藻项目交付与论文进展；7860统一最终分级，第二工作点先从分割和分类综述的挑战寻找研究问题
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: problem-first-review-request-20261105
+    resource: conversation://lifekernel/2026-11-05-cyanobacteria-review-first
+    author: human:tang-shaokun
   - id: returned-terra-and-glare-request-20261104
     resource: conversation://codex/01a1a437-19b1-72b3-8ec5-bed0b551d488
     author: human:tang-shaokun
@@ -227,6 +230,7 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 与毕业论文的关系
 
+- **2026-11-05，汤少坤调整第二个工作点的寻找起点：先从第一性原理分析蓝藻分割／分类领域存在哪些尚未解决的问题，第一步寻找领域论文综述，细读 challenges 和 discussion。** 第二个工作点仍未确定。首轮综述、已读章节、候选问题和后续查证入口见[第二模块调研报告](../research/cyanobacteria-second-module/调研报告.md)。[本人说明](conversation://lifekernel/2026-11-05-cyanobacteria-review-first)
 - 2026-10-06，汤少坤纠正：可以调整的是毕业论文方向；蓝藻合作项目确定继续，与毕业论文分开。项目按合作交付要求推进，毕业论文另行考虑选题和两个实质模块，不能把满足论文创新要求作为项目推进的前置条件。此前Jarvis将“方向可以改”理解为蓝藻项目方法调整，属于误读，本条替代该解释。[本人纠正](conversation://lifekernel/2026-10-06-project-thesis-separation)
 - 历史记录：2026 年 9 月 14 日曾确认毕业论文研究方向为 `MAE`；2026-10-06已明确论文方向可以调整，不再视为当前选题锁定。[历史来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
 - 汤少坤认为当前 `MAE` 的研究深度可能不足，需要在问题定义、方法机制或实验论证上进一步拔高；这是当前判断，不表示已经形成新的技术方案。[来源](conversation://lifekernel/2026-08-27-academic-state)
