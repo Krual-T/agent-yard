@@ -8,6 +8,10 @@ generated:
   by: agent:jarvis
   at: 2026-11-06T23:40:21+08:00
 sources:
+  - id: cloud-deployment-review-20261107
+    resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
+    author: human:tang-shaokun
+    title: 本人说明原本就应使用云端ES，先前双方沟通未清楚
   - id: original-knowledge-v2-record
     resource: git://lifekernel/aaf5d82758f4107231015e9a6c40104963a0b322/wiki/projects/datgs/knowledge-base-v2.md
     author: project:lifekernel
@@ -71,6 +75,8 @@ sources:
 测试机直连云端ES返回403及`ip_not_in_whitelist`，环境代理开启或关闭的结果一致。通过ECS元数据确认该机出口IP为`60.205.162.239`，待在`algorag-22m`的`PUBLIC_ES`白名单中追加`60.205.162.239/32`，保留现有条目；回滚时只移除此新增项。[阿里云白名单配置说明](https://help.aliyun.com/zh/es/user-guide/configure-a-public-or-private-network-access-whitelist)确认客户端公网IP需要加入应用访问白名单。本轮未修改云端白名单：本机与开发机均没有云CLI管理账号配置，浏览器控制工具也报错，已请本人在控制台补充该项后继续验证。
 
 开发机私有配置备份、部署脚本及健康记录位于`/home/tsk/projects/datgs/.dev/ai4ss-algorag-22m-20261106/`；测试机对应记录位于`/root/.local/state/datgs/ai4ss-algorag-22m-20261106/`。凭据不进入Git或Wiki。鉴权任务工作树在核对源码已推送、无业务数据或配置需要保留、无进程及容器挂载占用后已正常回收；主题分支和PR保留。
+
+**复盘补充（2026-11-07）：** 在[11月6日复盘会话](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6)中，Jarvis询问换用已有云端实例的主要考虑。本人纠正：“本来就应该用云端的 是我们之前没说清楚”。据此，本次切换按补齐原本应采用的云端部署安排理解，先前双方沟通未清楚；本人的原有预期与当日技术恢复结果分别保留。
 
 ### 旧客户端兼容性核查（2026-11-06）
 
