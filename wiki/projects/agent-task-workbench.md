@@ -1,11 +1,14 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "Yard 独立定时任务已实现并验收，关闭 App 和网页仍可执行；正式8765与复盘任务尚待切换"
+description: "正式8765已启用 Yard 独立调度，接管日周月年复盘；关闭 Codex App 和网页仍可执行"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: yard-scheduling-deployment-20261106
+    resource: conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6
+    author: agent:jarvis
   - id: owner-yard-independent-scheduling-20261106
     resource: conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6
     author: human:tang-shaokun
@@ -177,9 +180,11 @@ sources:
 
 源码提交 `ae3cb7b1` 保留原 Scheduled 页面，补齐创建、编辑、暂停、恢复、立即执行和运行记录；支持现有本机、SSH 项目及无项目会话。服务恢复后将同一任务的漏跑合并为一次，使用持久记录和用户消息 ID 恢复已发出的轮次，不自动重发结果不明的写请求。原记录下提供核查解除操作；异步进度回读不会覆盖用户的已读、归档或解除结果。权限继承后端配置，需要审批时等待用户进入会话处理。具体实现与限制见[独立调度设计](../../projects/codex-yard/docs/scheduled-tasks.md)。
 
-类型检查、182 项测试和独立审阅通过。固定 UI `26.1013.40934` 已验证创建、执行、暂停、进入会话，以及紧凑行和完整结果卡片中的异常核查解除。实际 CLI `0.164.0` 使用隔离配置和本机脚本模型提供方，验证无浏览器到期触发、重启不重发、后台审批等待与后来连接回放。干净导出该提交、重新安装依赖与构建，并屏蔽服务端 App 安装目录后，以上 CLI 与原页面验收再次通过。未使用个人模型账户或发送复盘通知。私人验收与切换准备保存在主工作区的 `projects/codex-yard/.local/independent-scheduling-20261106/`。
+类型检查、182 项测试和独立审阅通过。固定 UI `26.1013.40934` 已验证创建、执行、暂停、进入会话，以及紧凑行和完整结果卡片中的异常核查解除。实际 CLI `0.164.0` 使用隔离配置和本机脚本模型提供方，验证无浏览器到期触发、重启不重发、后台审批等待与后来连接回放。干净导出该提交、重新安装依赖与构建，并屏蔽服务端 App 安装目录后，以上 CLI 与原页面验收再次通过。隔离验收未使用个人模型账户或发送复盘通知。私人验收与切换记录保存在主工作区的 `projects/codex-yard/.local/independent-scheduling-20261106/`。
 
-正式服务仍是原部署 `8765@ab291737`，只读核查确认尚无 scheduler；本次没有重启它，也没有更改四个正式复盘任务。已核对其模型、项目和提示词，并准备切换与回退顺序：更新 Yard 后先暂停旧 App 任务，再按本人已有周期约定登记到 Yard，防止双跑。复盘的当前规则与历史漏跑事实继续以[周期复盘记录](lifekernel-periodic-review-v2.md)为准。
+本人明确回复“现在切换并启用”后，11月6日16:30（北京时间）正式8765更新为 LifeKernel `main@4d1eacd2`，网页进程3645353；共享 CLI daemon1870678的启动标识保持不变。沿用固定数据目录 `projects/agents-workbench/.local`，由 Yard 自己的 `automations.sqlite` 保存任务和运行记录。启动配置改为调用已安装的 Codex CLI 启动或复用 daemon。HTTP、Tailscale HTTPS、新资源和 `scheduler.running=true` 均验证通过。
+
+旧 App 四项复盘任务已在原 TOML 与数据库中暂停；Yard 已按本人周期约定启用四项，并立即启动一次每日准备。任务定义、旧配置备份、ID映射、运行回执和服务回退源码记录保存在上述私人验收目录的 `deployment/`。正式浏览器连接可枚举页面，但本轮 DOM 和截图读取因浏览器工具报错未完成；原页面交互以此前干净环境验收为依据，本次线上验证覆盖服务与真实任务执行。复盘周期和本次准备结果以[周期复盘记录](lifekernel-periodic-review-v2.md#2026-11-06-核实调度停顿与-yard-缺口)为准。
 
 ## 触屏键盘与消息气泡（2026-11-01）
 

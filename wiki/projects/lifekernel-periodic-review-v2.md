@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: yard-daily-review-run-20261106
+    resource: conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c
+    author: agent:jarvis
+  - id: yard-scheduling-activation-20261106
+    resource: conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6
+    author: agent:jarvis
   - id: owner-independent-yard-scheduler-20261106
     resource: conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6
     author: human:tang-shaokun
@@ -168,9 +174,11 @@ sources:
 
 本机安装的 Codex App 26.1013.40934 经包内 JavaScript 静态核查：Electron 主进程启动调度器，以30秒间隔检查到期任务，推进下一次时间，并通过现有 app-server 创建会话、启动轮次，保存运行记录。定时配置和运行记录由宿主侧管理，复盘 Skill 负责会话启动后的阅读、准备与通知。此机制与[官方对本地任务须保持桌面 App 运行的说明](https://learn.chatgpt.com/docs/automations?surface=app)一致；具体轮询间隔仅对应本机已查版本。
 
-本人提出 Yard 应能替代 App，随后明确要求“Codex App 没运行也能使用，就是独立的”，并授权实现。Yard 独立调度已完成代码与隔离验收，任务管理、到期触发和运行记录由自己的常驻后端负责；实现及验证统一记录于 [Yard 独立定时任务](agent-task-workbench.md#独立定时任务2026-11-06)。截至本轮交付，正式8765尚未更新，四项正式复盘任务尚未迁入或重新触发，不能把代码完成称为自动复盘已恢复。11月5日材料在本轮诊断时仍待准备。
+本人提出 Yard 应能替代 App，随后明确要求“Codex App 没运行也能使用，就是独立的”，并授权实现。Yard 独立调度已完成代码与隔离验收，任务管理、到期触发和运行记录由自己的常驻后端负责；实现及验证统一记录于 [Yard 独立定时任务](agent-task-workbench.md#独立定时任务2026-11-06)。本人随后回复“现在切换并启用”，11月6日16:30正式8765已更新，四项复盘任务已迁入并启用，旧 App 的四项任务已暂停。
 
-已准备的切换方案沿用原提示词、`gpt-6.1-sol / max` 和实例周期约定，先暂停旧 App 调度，再启用 Yard。Yard 显式保存 `Asia/Shanghai` 时区；每日23:30、周六10:00、每月1日11:00、每年1月2日12:00以实例 AGENTS 为准。旧 App 的月/年 TOML 分别写 BYHOUR=3/4且无显式时区，不直接复制为上海凌晨时间。本轮只准备定义，未修改正式任务。
+实际任务沿用原提示词、`gpt-6.1-sol / max` 和实例周期约定，Yard 显式保存 `Asia/Shanghai` 时区：每日23:30、周六10:00、每月1日11:00、每年1月2日12:00。启用后已回读核对下一次分别为11月6日23:30、11月7日10:00、12月1日11:00和2027年1月2日12:00。旧 App 月/年 TOML 的 BYHOUR=3/4没有显式时区，迁移按实例 AGENTS 的北京时间落实。
+
+16:32通过 Yard 立即执行每日准备，真实会话为 `01a1affd-09c3-7821-a921-0fe96cb1109c`。本次按最近闭合窗口补上[11月5日复盘草稿](../logs/days/2026/11/2026-11-05/review.md)，16:41进入 `awaiting_user`，正文以 `f112fdab` 提交；16:42通过原 `work-report` bot 仅通知本人，回读 S3 状态确认文档、会话与通知回执一致，Yard 的本次运行记录已为 `completed`。取材复用 Wiki 和定点历史版本，覆盖为 `selected`，没有启动全量原始来源采集；草稿区分5日经历与6日才确认的信息，仍等待本人交流和明确收尾。
 
 ### 2026-11-05 真实复盘中的执行校正
 
@@ -214,7 +222,7 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 
 - 日复盘运行状态保存在 S3，新的 Wiki 流程以 `review.md` 承接本人补充；历史封存流程继续使用 `reflection.md` 和原 brief，均需本人明确收尾才 `finish`。历史日证据原件与 run manifest、latest、archive 同样保存在 S3；采集暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，上传核验后清理，不将运行状态留本地或加入 Git。旧待聊 brief 在 completed 后删除远端当前版本。运行与迁移清理细则见[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)，实际迁移结果见[对象存储记录](lifekernel/evidence-storage.md#本地副本与后续使用)。
 
-- 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。当前模型与调度从 Codex App 自动化配置核查，执行流程查看[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
+- 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。2026-11-06起当前模型与调度从 Yard 的 Scheduled 页面或 `list-automations` 接口核查；旧 App 配置已暂停。执行流程查看[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
 
 - 2026-10-18 本人要求将 DARPA 前后端仓库接入复盘，明确需要考虑多个 worktree。新增范围为 `fayu-dev-tsk` 上 `/home/tsk/projects/darpa_fullstack` 与独立后端仓库 `darpa_backend` 的已提交 Git 变更；两仓库独立采集，同仓库跨分支和工作树按提交 OID 去重，包含已登记的游离 HEAD。此次不新增 DARPA Codex 会话、未提交内容或独立 clone。[本人授权](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [来源配置](../../.agents/skills/periodic-review/sources/projects.json)
 
