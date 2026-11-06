@@ -20,7 +20,7 @@
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - AI4SS沿用既有Page与组件模式、原TypeScript版本和现有界面；相同逻辑复用，同语义异协议通过v2升级或原地兼容收敛
 * [DATGS 图像理解能力设计](image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
-* [DATGS 知识库 v2](knowledge-base-v2.md) - 前后端已部署5000/5006；蓝藻文档索引受磁盘水位阻断，新增ES已按本人要求关闭，数据卷保留
+* [DATGS 知识库 v2](knowledge-base-v2.md) - 开发机algorag-22m已恢复33分块及10个Wiki；测试机.env已同步，出口IP待加云端白名单
 * [DATGS 皮书学术检索与统一搜索账本设计](pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
 * [DATGS 项目制领域模型收口](project-domain-model.md) - 恢复 Research Field、Project、Thread、Task 与 Sandbox 的已确认目标关系，以及当前 AI4SS 实现的偏差
 * [DATGS RAG 部署与 MinerU 解析链路](rag-mineru-deployment.md) - 恢复 DATGS 线上与测试共用的 RAG Server、AutoDL Worker 登录入口，以及知识库、聊天附件、审验三条解析链路

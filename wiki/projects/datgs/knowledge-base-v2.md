@@ -1,12 +1,28 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 前后端已部署5000/5006；蓝藻文档索引受磁盘水位阻断，新增ES已按本人要求关闭，数据卷保留
+description: 开发机algorag-22m已恢复33分块及10个Wiki；测试机.env已同步，出口IP待加云端白名单
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: owner-select-algorag-22m-20261106
+    resource: conversation://codex/01a1b11d-e8ca-7462-9d9d-3e926ab3c31e
+    author: human:tang-shaokun
+    title: 要求将AI4SS知识库ES切换为algorag-22m，并确认同步测试机.env
+  - id: algorag-22m-development-switch-20261106
+    resource: command://ssh/fayu-dev-tsk/2026-11-06-ai4ss-algorag-22m-switch
+    author: agent:jarvis
+    title: 开发机切换ES、核对私有环境配置、重启服务，恢复33分块索引与10个Wiki页面
+  - id: elasticsearch-basic-auth-20261106
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/998
+    author: agent:jarvis
+    title: AI4SS Elasticsearch独立用户名密码认证，95项回归及真实云端索引检索通过
+  - id: stage-knowledge-worker-configuration-20261106
+    resource: command://ssh/datgs-backend-test/2026-11-06-ai4ss-algorag-22m-switch
+    author: agent:jarvis
+    title: 按本人授权同步测试机鉴权及知识处理配置，服务重启正常，实际ES访问受出口IP白名单阻断
   - id: owner-stop-shared-knowledge-es-20261106
     resource: conversation://codex/01a1b11d-e8ca-7462-9d9d-3e926ab3c31e
     author: human:tang-shaokun
@@ -124,7 +140,9 @@ sources:
 | [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `6d9cb084328f1b317973445a10e53a795913b98f` | `c481288155b7a5ab62410fe60eaeb51b5d1d0ec6` |
 | [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `f0a6c63fb82a0f76c6fe97ceb17dc419bdce223a` | `d37e817401e6b3e46c82a35bf5caec3bac8766d9` |
 
-共享服务从固定主工作区运行，数据库核验为唯一头 `20261106_0003`，结构检查无漂移。5006已启动API、Celery worker与Beat，知识处理任务在默认队列消费者中注册；发布时共享知识检索接入独立的本机ES29406、真实embedding与摘要模型，以及包含R的Sandbox镜像。22:04按本人要求关闭该ES，后端连接配置仍指向29406，知识库v2索引和检索当前不可用，具体状态见下方故障记录。5000显式以`NEXT_PUBLIC_CUSTOM=ai4ss`生产构建，耗时201.46秒，实际提供的构建ID为`uDq-YI4R1LejVsZuvczPr`；登录页、AI4SS页面及代理到5006的空闲检查均返回200，实际脚本选择AI4SS主题。本机原5000转发访问到同一构建。既有前端环境文件保持原内容，部署记录位于开发机`.dev/knowledge-v2-release-20261106/`。
+共享服务从固定主工作区运行，数据库核验为唯一头 `20261106_0003`，结构检查无漂移。5006已启动API、Celery worker与Beat，知识处理任务在默认队列消费者中注册，使用真实embedding与摘要模型，以及包含R的Sandbox镜像。发布时新建的本机ES29406已于22:04按本人要求停止；22:38开发机切换到本人选定的云端 `algorag-22m`，22:48按本人授权同步了共用任务队列和数据库的测试机配置。两机连接目标及索引前缀 `ai4ss-knowledge-v2`相同，账号密码分别保存在各自后端私有 `.env`；测试机实际访问仍被云端IP白名单阻断，后续任务存在被该机领取后失败的风险。后端当前运行已验证的 `108260f7c9a35c08ae88c5df8ec02b43e97cb24b`，两个固定部署目录均为detached HEAD；[PR 998](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/998)尚未合并，`develop`仍为上表提交。蓝藻文档已恢复完成，详情见下方故障与切换记录。
+
+5000显式以`NEXT_PUBLIC_CUSTOM=ai4ss`生产构建，耗时201.46秒，实际提供的构建ID为`uDq-YI4R1LejVsZuvczPr`；登录页、AI4SS页面及代理到5006的空闲检查均返回200，实际脚本选择AI4SS主题。本机原5000转发访问到同一构建。既有前端环境文件保持原内容，初次部署记录位于开发机`.dev/knowledge-v2-release-20261106/`。
 
 本人指出新增资料／Wiki管理页面与现有AI4SS不协调，截图显示大面积遮罩弹窗、原生表单和卡片列表。修复已进入前端PR：管理页改在现有主内容区打开，保留左侧导航和原对话实例，沿用现有颜色、字体、图标及操作样式；资料和Wiki默认打开首项，上传和编辑说明按需展开。AI4SS类型检查及161项相关检查通过，工作区33项回归通过；页面组合检查覆盖关闭后保留对话、草稿、目录与焦点。本轮真实浏览器连接仍受插件内部异常阻塞，尚未完成修复后截图与真实点击验收。
 
@@ -145,9 +163,9 @@ sources:
 - 收尾新增来源 API 与跨执行回归21项通过，生成及来源管道回归12项通过；前端新增项目类型回归6项，相关检查119项及最新目标引入的19项回归通过。生成请求改为 JSON object 模式，字段契约随消息发送并保持完整本地校验；同一人工 CSV 的5次真实调用全部通过，耗时4.55—6.46秒。
 - 本轮连接部署后端的浏览器点击验收受插件内部 `timeoutMs` 异常阻塞；生产页面、脚本和带真实登录身份的前端 API 代理已用 HTTP 验证。此前14项浏览器测试使用契约替身。新版真实出处接口返回200，原execution及输入、脚本、结果资源投影匹配。真实研究的一次 `publish_artifact` 因模型省略文件扩展名失败，工作区结果可下载并成功收藏；正式 Artifact 发布本次未通过。
 
-### 蓝藻文档处理失败（2026-11-06 21:56 核验）
+### 蓝藻文档故障与ES切换（2026-11-06）
 
-本人报告“蓝藻分割方向”空间刚上传文档后显示知识库解析失败。本轮在共享后端 `develop@c4812881` 只读核对数据库、Celery日志、OSS原件与Elasticsearch分片分配，确认以下状态：
+本人报告“蓝藻分割方向”空间刚上传文档后显示知识库解析失败。21:56在共享后端 `develop@c4812881` 只读核对数据库、Celery日志、OSS原件与Elasticsearch分片分配，确认以下状态：
 
 - 共享知识库v2连接Fayu开发机上本次部署新建的单节点ES：容器`datgs-knowledge-v2-shared-es`，官方镜像`docker.elastic.co/elasticsearch/elasticsearch:8.15.3`，宿主机`127.0.0.1:29406`映射容器9200。持久卷`datgs-knowledge-v2-shared-es-data`位于系统盘的`/var/lib/docker/volumes/datgs-knowledge-v2-shared-es-data/_data`，容器内挂载至`/usr/share/elasticsearch/data`；实际服务返回版本8.15.3。
 - 文档为《太湖蓝藻智能感知与预报预警-总体服务方案.docx》，于北京时间21:44:57上传；资料ID为`fc32328c-acdf-4b5a-9224-113ab0ee96e9`，知识库ID为`70bb710e-6b7b-4088-b997-a287871de298`。正文提取已生成33个分块；OSS原件读回为1,667,472字节，与登记大小一致。
@@ -156,7 +174,17 @@ sources:
 
 新建容器的数据卷仍落在宿主机系统盘；ES按整块文件系统的可用空间判断水位，因此空的新索引也会触发该限制。[Elastic官方排障说明](https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status)建议优先释放或增加磁盘空间，调高水位属于临时处理。共享发布核验应加入真实索引写入，以覆盖服务可连接、主分片不可用的状态。
 
-本人随后明确要求关闭该ES。北京时间22:04:53已执行`docker stop --time 20 datgs-knowledge-v2-shared-es`，核验容器为`exited`、`running=false`，宿主机29406端口不再监听，持久卷`datgs-knowledge-v2-shared-es-data`仍保留。后端连接配置仍指向该端口，知识库v2索引与检索当前不可用，Wiki后处理也依赖索引恢复；后续接入与恢复另按本人指示处理。原件与已提取分块可继续复用。
+本人随后明确要求关闭该ES。北京时间22:04:53执行`docker stop --time 20 datgs-knowledge-v2-shared-es`，核验容器为`exited`、`running=false`，宿主机29406端口不再监听，持久卷`datgs-knowledge-v2-shared-es-data`保留；该容器在切换后保持停止。
+
+本人指定改用此前使用的云端 `algorag-22m`。本轮先确认该实例返回Elasticsearch 8.17.0，实际创建临时索引、写入并执行向量查询通过，随后删除探针索引。后端原来只支持API Key，本轮新增独立 `KNOWLEDGE_ELASTICSEARCH_USERNAME`、`KNOWLEDGE_ELASTICSEARCH_PASSWORD` 并使用HTTPX Basic Auth；配置、HTTP鉴权、settings、audit与embeddings定向回归95项通过，静态提交门禁通过。使用新代码及真实embedding连接该云端ES，写入、关键词和向量查询通过，临时索引清理完成。
+
+22:38在开发机固定后端目录部署PR 998来源提交，保留`develop`分支原提交；通过共享集成锁、业务空闲和本机10个worker占用检查后停止后端，更新私有`.env`并按既有入口启动API、worker与Beat。凭据文件权限为`0600`，其他配置逐项核对保持原值。索引使用独立前缀`ai4ss-knowledge-v2`，未修改旧ALGORAG索引。22:39通过维护CLI重试失败队列1，生成新任务3；22:40:58资料变为`completed`，错误清空，33个分块索引为`ready`，云端实际记录数33，自动生成10个Wiki页面。对该资料分别执行关键词和向量检索，两种模式均命中12个候选分块；无需重新上传原件。
+
+切换时发现测试机`datgs-backend-test`也消费相同默认队列、连接同一`datgs_test`数据库，其ES配置为空。该机`/root/datgs-backend/AGENTS.md`原要求STAGE只读排查；说明此边界后，本人明确要求同步`.env`。22:48将同一鉴权提交部署至测试机固定目录`/root/datgs-backend`，同步ES配置，保留其他环境值及既有未跟踪文件。随后发现该机也缺少embedding配置，一并补齐开发机现有的10项`KNOWLEDGE_*`环境值；22:53重启后6007健康入口返回200，摘要模型可正常构造，真实embedding请求返回1024维向量，知识处理worker已注册。PR 998仍待合并。本次授权用于该次同步，未修改STAGE规则文件。
+
+测试机直连云端ES返回403及`ip_not_in_whitelist`，环境代理开启或关闭的结果一致。通过ECS元数据确认该机出口IP为`60.205.162.239`，待在`algorag-22m`的`PUBLIC_ES`白名单中追加`60.205.162.239/32`，保留现有条目；回滚时只移除此新增项。[阿里云白名单配置说明](https://help.aliyun.com/zh/es/user-guide/configure-a-public-or-private-network-access-whitelist)确认客户端公网IP需要加入应用访问白名单。本轮未修改云端白名单：本机与开发机均没有云CLI管理账号配置，浏览器控制工具也报错，已请本人在控制台补充该项后继续验证。
+
+开发机私有配置备份、部署脚本及健康记录位于`/home/tsk/projects/datgs/.dev/ai4ss-algorag-22m-20261106/`；测试机对应记录位于`/root/.local/state/datgs/ai4ss-algorag-22m-20261106/`。凭据不进入Git或Wiki。鉴权任务工作树在核对源码已推送、无业务数据或配置需要保留、无进程及容器挂载占用后已正常回收；主题分支和PR保留。
 
 ### 旧客户端兼容性核查（2026-11-06）
 
