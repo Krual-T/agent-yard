@@ -9,4 +9,4 @@
 * [LifeKernel 技能盘点与安装历史](skills-history.md) - 保存各次技能盘点的当时数量、职责边界、安装与退役依据
 * [LifeKernel 技能地图与整理建议](skills-map.md) - 按用途定位现行能力入口，保留历史盘点、安装记录和待批准的方法归并方案
 * [LifeKit 公共上游与 LifeKernel 私人实例](template-upstream.md) - LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
-* [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
+* [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](wiki-retrieval-runtime.md) - OKF 检索运行层、LifeKernel 记忆路由及 DATGS 开发者 Wiki 维护退役记录

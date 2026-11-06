@@ -28,7 +28,8 @@ sources:
 - [数据放置策略](../../decisions/lifekernel-data-placement.md)改为实际的固定 `Jarvis.md` 直载方式，历史通过 CHANGELOG、Git 与 baseline 保存。
 - [技能地图](../../projects/lifekernel/skills-map.md)突出当前用途入口，历史安装与待批准方案独立成页。执行中纠正了初步诊断的范围：Kimi 条目原本已注明历史日期与退役；本次保留历史，改善现行入口的可见性。
 - 修复原盘点的 26 处断链：1 个蓝藻 Wiki 页面、18 张既有评测图片、5 个 DARPA Wiki 页面，以及 2 个旧 DARPA 站内路由。前 24 处已回到实际目标；评测原图仍由主工作区的既有实验目录持有。
-- 两个 DARPA 原站点地址在执行时不可达，改接已有[答复与引用快照](../../../../research/darpa/benchmarking-eval/presentation-cases.json)，原文保留两份文档 ID 与访问边界。快照保存当时答复及引用，原始文档本轮未重新读取。
+- 扩展引用核验时另修复 10 处随章节更名失效的锚点，接回对应历史章节或现行入口；未恢复已退役的调度回退规则。
+- 两个 DARPA 原站点地址在执行时不可达，改接已有[答复与引用快照](../../../research/darpa/benchmarking-eval/presentation-cases.json)，原文保留两份文档 ID 与访问边界。快照保存当时答复及引用，原始文档本轮未重新读取。
 - [待办](../../../TODOS.md)区分已实现的基础工作与真实余项：Hook 尚待真实 App 工具事件验收，人物和研究原件继续筛选，RustFS 独立设备备份仍待落实。
 
 ## 主题与参考归并
@@ -106,4 +107,11 @@ sources:
 - `build-cache.json` 和 `cache-rebuild.md` 保存逐项清理回执与重装、构建命令。
 - 补丁和验收原件保留在 `worktrees/`，未进入 Git。
 
-第一轮 `wiki-index ensure` 返回 `ok=true`、`fresh=true`，`git diff --check` 通过；最后将针对最新 main 再验收导航、格式、检索与引用。清理后 RustFS `/health` 和当前工作台首页均返回 HTTP 200。本轮处理文档与旧派生缓存，应用源码没有变化。
+已合并同期 main 的复盘、DATGS 退役与研究更新，并按移动后的实际路径修正新增引用。验收结果：
+
+- `wiki-index ensure` 返回 `ok=true`、`fresh=true`；`wiki-index check` 通过。
+- `wiki-retrieval validate`：547 篇文档，0 错误、0 警告；索引状态 fresh。
+- 四组检索分别命中技能地图、Fayu 周报、协议类型参考与本回执，移动后的路径均可被查询。
+- 对仓库内非 vendor、非初始化模板的 Markdown 正文链接和 OKF 来源，检查 6305 个相对目标及 Markdown 锚点，0 个失效；代码示例、外部 URL、S3、远程绝对路径不计入。本机忽略的实验附件按其主工作区实际路径核对。
+- `git diff --check` 通过；10 个旧工作树的登记和原目录已移除，35 个缓存目录已移除，保留材料均在恢复目录中。
+- 清理后 RustFS `/health` 和当前工作台首页均返回 HTTP 200。没有重启服务，也没有改变应用源码；本轮验证针对文档、检索、引用和清理结果。
