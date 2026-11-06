@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 正式8765已启用 Yard 独立调度，接管日周月年复盘；关闭 Codex App 和网页仍可执行
+description: 后续参照DeepSeek Superagent开源原型发展；现有Yard独立调度已接管日周月年复盘
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,19 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: superagent-direction-20261107
+  resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
+  author: human:tang-shaokun
+  title: 本人明确Yard后续参照DeepSeek Superagent发展，可效仿已开源DSH插件
+- id: deepseek-superagent-readme
+  resource: https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/README.md
+  author: project:deepseek-harness
+- id: deepseek-superagent-philosophy
+  resource: https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md
+  author: project:deepseek-harness
+- id: deepseek-superagent-entry
+  resource: https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/src/index.ts
+  author: project:deepseek-harness
 - id: before-organization-20261106
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md
   author: project:lifekernel
@@ -25,7 +38,19 @@ generated:
 
 # Codex Yard（原 AgentWorkbench）
 
-当前主线是保留 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照，随后要求将 Codex Yard 迁回 LifeKernel 直接维护。开发入口为 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard`，遵循 LifeKernel 开发协作规则及该模块 `AGENTS.md`，最终分支为 LifeKernel 本地 `main`。项目曾于2026-10-27独立发布为 [Codex Yard](https://github.com/Krual-T/codex-yard)，独立仓库保留发布历史。`projects/agents-workbench/` 保留拆分前源码、内部验收记录与当前实例的固定数据目录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+现有实现保留 Codex App 的页面、功能和操作体验，并已具备Yard独立调度能力。2026-11-07，本人明确后续参照DeepSeek Superagent开源原型发展，具体目标与参考范围见下节。
+
+2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照，随后要求将 Codex Yard 迁回 LifeKernel 直接维护。开发入口为 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard`，遵循 LifeKernel 开发协作规则及该模块 `AGENTS.md`，最终分支为 LifeKernel 本地 `main`。项目曾于2026-10-27独立发布为 [Codex Yard](https://github.com/Krual-T/codex-yard)，独立仓库保留发布历史。`projects/agents-workbench/` 保留拆分前源码、内部验收记录与当前实例的固定数据目录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 后续方向：参照Superagent发展（2026-11-07确认）
+
+本人在[11月6日复盘的跨日续聊](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6)中说明：“暂时没想到 不过 yard 后续会被打造为 DeepSeek 最近发布的 super agent，并且已经开源了一个 dsh 插件 我们可以直接效仿”。据此记录Yard后续参照DeepSeek Superagent发展的目标，优先研究已有开源实现。
+
+**参考核验（2026-11-07）：** DeepSeek Harness团队在官方组织下开源了[dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)。其[README](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/README.md)定位为研究参考原型，当前面向单个GitHub仓库，以DSH bundle提供能力：接收GitHub及可选飞书请求，将获准工作建立为工作项，在独立会话和目录执行，并回到原请求处交付结果，面板呈现需要人工处理的事项。公开版本与团队内部实现及文章所述范围存在差异，部分设想尚未实现。
+
+其[设计理念](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md)强调尽量少占用人的注意力，并使每次通知、提问和界面元素提供实际价值。[插件入口](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/src/index.ts)通过DSH的会话、持久化、工作区等服务装载Runtime；该入口及两份说明已读，其他领域模型、执行与架构正文尚未逐篇核查。
+
+**Jarvis的理解：** 这一方向与本人最初希望减少多Agent切换、辨认任务进度及恢复上下文的困难相连。可优先借鉴任务持续推进、独立工作上下文和人工决策入口的组织方式，再对照Yard已有Codex会话与独立调度能力确定实现。具体模块复用、运行时及接入来源属于后续设计内容，本轮未据此修改代码、安装插件或切换服务。
 
 ## 最近确认的状态（2026-11-06）
 
