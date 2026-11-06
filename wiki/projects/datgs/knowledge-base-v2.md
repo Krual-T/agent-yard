@@ -1,12 +1,16 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 原格式资料、Wiki与可追溯分析已提交前后端PR，关键链路验证通过；未合并部署，Wiki删页政策待补
+description: 隔离体验版已部署，原件分析、成果收藏和Wiki回流通过真实验收；跨资料综合、长文和删页政策待完善
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: live-demo-20261106
+    resource: command://ssh/fayu-dev-tsk/2026-11-06-knowledge-v2-live-demo
+    author: agent:jarvis
+    title: 隔离部署、真实模型生成、原件分析、成果收藏及Wiki来源与历史验收
   - id: implementation-backend-20261106
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992
     author: agent:jarvis
@@ -89,24 +93,49 @@ sources:
 
 ## 当前实施状态（2026-11-06）
 
-本轮按既有数据库与实现设计完成开发，在 `fayu-dev-tsk` 的前后端独立任务工作树验证、提交并推送主题分支 `user/tangshaokun/ai4ss-knowledge-v2`。交付到两个独立 PR，当前均待审阅，未合入 `develop`、更新共享服务或执行业务资料迁移。
+本轮按既有数据库与实现设计完成主体开发，在 `fayu-dev-tsk` 的前后端独立任务工作树验证、提交并推送主题分支 `user/tangshaokun/ai4ss-knowledge-v2`，交付到两个独立 PR。11月6日按本人要求启动独立体验实例，完成原件分析、成果收藏和 Wiki 回流；补齐自动 Wiki 的对话与计算出处、来源查询、向量请求分批及可配置的 R 镜像，修复真实模型的结构化请求失败，并限制旧普通项目的学术任务入口，避免创建请求返回422。同步最新后端 `develop` 后修正迁移版本冲突。两个 PR 仍待审阅，未合入 `develop`，未更新原共享服务或执行业务资料迁移。
 
-| 交付 | 来源提交 | 创建PR时的目标 |
+| 交付 | 来源提交 | 当前核对目标 |
 | --- | --- | --- |
-| [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `d781efc620d68522cd66232fba3c1cc39bdb01f6` | `develop@ef94ec5704eb55e116463cf4c8ebcdd812405035` |
-| [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `b8d8c3506fb44e310725905bc453413164355166` | `develop@e20d2379e68f63b8ed545bf337156fc99ebf77c7` |
+| [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `6d9cb084328f1b317973445a10e53a795913b98f` | `develop@b244ecab7e4d24f2e19ff4523d2bbda397383eb3` |
+| [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `705d12de03730f9003bb2ffaa720c9fa9263d008` | `develop@63a39962d40faabc446892de90cf469e49da1085` |
 
 现在可沿一条路径理解实现：用户在空间上传 Excel，服务保留完整原件并登记资料，Celery 解析、建立检索索引并处理 Wiki；项目 Agent 根据当前空间和会话授权准备原件，在 Sandbox 中用 Python 或 R 分析。实际输入、脚本与结果随执行及历史 attempts 保存，用户可以从文件预览、已发布成果或对话选段收藏知识素材，也可以直接写条目。Wiki 编辑器提供目录、版本冲突、历史恢复、历史来源下载、问题处理和页面链接网络。
 
-后端新增 `20261106_0002` 迁移，包含计划中的 14 张表。旧 ALGORAG/QT 资料通过持久计划迁入，固定接受用户及请求身份，支持检查点失败后的恢复；每份资料接受前复查当前来源授权。Sandbox 完整准备候选集合后发布，创建失败或 Redis 回包丢失会复核实际代次；用户取消时等待发布和资源绑定收尾，再传播取消。
+后端新增 `20261106_0003` 迁移，依赖最新开发分支的 `20261106_0002`，包含计划中的 14 张表。此前知识库使用的 `0002` 与新合入的批量审阅迁移撞号，已在主题分支同步目标后修正。旧 ALGORAG/QT 资料通过持久计划迁入，固定接受用户及请求身份，支持检查点失败后的恢复；每份资料接受前复查当前来源授权。Sandbox 完整准备候选集合后发布，创建失败或 Redis 回包丢失会复核实际代次；用户取消时等待发布和资源绑定收尾，再传播取消。
 
 验证结果：
 
 - 后端组合回归 146 项通过；后续新增取消及 Redis 回包故障专项 3 项通过，提交门禁通过。测试使用真实 PostgreSQL、Redis、Celery prefork worker、Docker Sandbox 和 Elasticsearch 8.15.3 容器；Python/R 实际读取 CSV 并保存结果。旧执行结果被收藏后仍读取封存字节，沙箱同路径后续覆盖不改变收藏内容。
 - 前端 AI4SS 类型检查、51 项组件测试和 29 项工作区测试通过；真实浏览器的 14 项合同验证通过，包含 390px 收藏表单，页面错误为空。浏览器使用 HTTP 契约替身，未连接部署后端。
-- 前端全量与原始 `e20d2379` 对照，两版均为 2799 项通过、77 项失败；76 个失败相同，另一个为时序波动，两边单跑通过。模型生成与 embeddings 使用 HTTP 服务替身；目标部署连接、付费模型效果和业务迁移 apply 尚未验收。
+- 前端全量与原始 `e20d2379` 对照，两版均为 2799 项通过、77 项失败；76 个失败相同，另一个为时序波动，两边单跑通过。上述自动测试中的模型与 embeddings 使用 HTTP 服务替身。
+- 部署补修分别通过来源回归12项、Wiki API 9项、配置与 Sandbox 回归78项、向量协议与真实 ES 回归7项。迁移回归7项通过，覆盖空库及从最新开发版本带数据升级；体验库完整升级至 `20261106_0003`，`alembic check` 无 schema drift。
+- 独立实例已用真实 `dashscope/deepseek-v4-pro-0813` 生成两份人工 CSV/Markdown 样例的摘要页，真实 `text-embedding-v4` 建立向量并完成混合检索。11条向量输入从分批前的 HTTP 400 修至返回11个1024维向量。两份当前原件和两份历史来源下载与原文件字节一致；手工导航页编辑、旧版本409冲突和恢复至v3通过，双链已建立。此前隔离样例中，模型服务两次返回语法编译超时，持久任务自动重试后完成。
+- 实际研究通过 Agent 读取原始 CSV 和方法说明，用 Python 生成六行结果：A 站逐日 12%、16%、21%，B 站 5%、7%、9%，逐行复算一致。结果收藏到知识素材后自动生成“人工水华样例：真实计算结果”，Wiki 保留真实执行身份，输入、脚本、结果下载均与实际文件逐字节一致。
+- 收尾新增来源 API 与跨执行回归21项通过，生成及来源管道回归12项通过；前端新增项目类型回归6项，相关检查119项及最新目标引入的19项回归通过。生成请求改为 JSON object 模式，字段契约随消息发送并保持完整本地校验；同一人工 CSV 的5次真实调用全部通过，耗时4.55—6.46秒。
+- 本轮连接部署后端的浏览器点击验收受插件内部 `timeoutMs` 异常阻塞；生产页面、脚本和带真实登录身份的前端 API 代理已用 HTTP 验证。此前14项浏览器测试使用契约替身。新版真实出处接口返回200，原execution及输入、脚本、结果资源投影匹配。真实研究的一次 `publish_artifact` 因模型省略文件扩展名失败，工作区结果可下载并成功收藏；正式 Artifact 发布本次未通过。
 
-部署前需按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 升级数据库、配置 ES/模型、运行 Celery Beat，并构建含 R 的 Sandbox 镜像。主动删除 Wiki 页的政策继续待定，本次没有提供删页接口。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](../lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
+### 体验入口与使用流程
+
+本机入口为 [DATGS 知识库体验](http://localhost:5010/login?redirect=%2Fai4ss)，服务运行在开发机，通过本机 SSH 转发访问。演示账号及密码保存在开发机运行目录的 `demo-account.json`，不进入 Git。登录后选择“Wiki v2 本地体验”空间，左侧“添加空间资料”可查看两份原件、处理进度与 Wiki；“体验导航”页提供样例链接和历史恢复记录。
+
+服务运行目录为 `fayu-dev-tsk:/home/tsk/projects/datgs/.dev/knowledge-v2-demo`。前端5010、API5016，独立 PostgreSQL25446（`knowledge_demo_v2`）、Redis26446和ES29446，均绑定回环地址。API、默认及附件/Sandbox Celery worker和Beat已启动。R镜像通过 `SANDBOX_IMAGE=agent-runtime/sandbox:ai4ss-knowledge-v2-r` 选择。原5000/5006共享实例保持运行；前后端任务工作树因运行服务占用而保留。
+
+1. 用户上传原格式文件并补说明；系统保存原件、资料身份及来源。
+2. Celery 解析并分块，建立关键词和向量索引，再调用模型生成 Wiki 摘要及可选的概念、实体页。失败任务按持久状态重试，资料详情显示处理情况。
+3. 用户在 Wiki 阅读正文、下载来源，或在研究对话中请 Agent 检索资料、读取原件。分析在 Sandbox 中使用 Python/R，保存实际输入、脚本和结果。
+4. 用户将有价值的文件、成果或对话选段收藏为知识素材；后台处理该素材并更新 Wiki，同时保留对话及计算出处。普通研究对话通过显式收藏或委托 Agent 维护沉淀到共享 Wiki。
+5. 人工或受托 Agent 编辑页面时进行版本检查，并保留历史。后台更新保护人工正文，相关来源变化通过待核对问题提示。
+
+本次可以直接查看：空间资料中的“水华观测_演示数据.csv”和“观测方法_演示说明.md”；项目“人工水华样例：原格式分析与执行溯源验收”下的“真实原件分析验收”对话；知识素材及 Wiki 中的“人工水华样例：真实计算结果”。“体验导航”及其双链由人工创建，另外三篇摘要由模型生成。研究项目和对话当前通过页面内选择进入，没有独立深链接。
+
+### 当前生成边界
+
+当前生成按单份资料处理：一次输入该资料的全部片段、说明与数据字典，强制生成摘要，可选实体与概念。同一 slug 的多份来源贡献按资料身份顺序汇集正文与摘要。跨资料消歧、矛盾对照和研究综合尚待完善；现有索引、综合、对比页类型可由人工或 Agent 维护。
+
+自动生成提示词尚未要求稳定输出页面双链，网络覆盖度需要完善；长文尚无分层生成与独立的上下文预算。已在两个人工样例核对原文保留与引用一致，真实研究语料的准确率和覆盖度评测待开展。
+
+主动删除 Wiki 页的政策继续待定，当前没有删页接口。正式部署仍需按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 升级数据库、配置 ES/模型、运行 Celery Beat，并选择含 R 的 Sandbox 镜像；业务资料迁移 apply 尚未执行。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](../lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
 
 ## 本人已明确的意向
 
