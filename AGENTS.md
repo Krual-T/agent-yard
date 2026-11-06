@@ -47,9 +47,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [LifeKernel 能力源与 LifeKit 公共发布](wiki/projects/lifekernel/template-upstream.md) — LifeKernel 先实践验证，LifeKit 按功能提取并维护公共历史；本人已要求取消 LifeKernel 的 upstream 远程
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 开发机algorag-22m已恢复33分块及10个Wiki；测试机出口IP待加白名单，交付证据与设计历史分页维护
 - [LifeKernel 方法论与技能使用地图](wiki/projects/lifekernel/skills-map.md) — 现行15项Skill按2个根层入口与4个用途分组组织；find-methodology保留11项思考方法和2项专题流程
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 正式8765已启用 Yard 独立调度，接管日周月年复盘；关闭 Codex App 和网页仍可执行
-- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；主分割迁入Lightning/Hydra，继续核查轻重分级、反光处理与模型学习问题
 <!-- memory-recent:end -->

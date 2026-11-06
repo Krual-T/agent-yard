@@ -1,10 +1,17 @@
 ---
 type: Project Note
-title: LifeKit 公共上游与 LifeKernel 私人实例
-description: LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
+title: LifeKernel 能力源与 LifeKit 公共发布
+description: LifeKernel 先实践验证，LifeKit 按功能提取并维护公共历史；本人已要求取消 LifeKernel 的 upstream 远程
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
+  - id: cancel-upstream-and-audit-20261106
+    resource: conversation://codex/01a1b18f-8658-7222-a001-83f421585de7
+    author: human:tang-shaokun
+    title: 盘点待同步 Skill，并按私人侧先实践的约定取消 upstream
+  - id: synchronization-audit-20261106
+    resource: ../../research/lifekernel-template-upstream/2026-11-06/同步盘点.md
+    author: agent:jarvis
   - id: native-initialization-approval-20261105
     resource: conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805
     author: human:tang-shaokun
@@ -43,7 +50,15 @@ sources:
     author: human:tang-shaokun
 ---
 
-# LifeKit 公共上游与 LifeKernel 私人实例
+# LifeKernel 能力源与 LifeKit 公共发布
+
+## 当前协作方向（2026-11-06）
+
+本人提出应由 LifeKernel 产生改动，再由 KIT 按需拉取；随后明确“按之前的约定，我们把上游的直接取消掉就好了”。本轮已移除 LifeKernel 指向本地 LifeKit 的 `upstream` 远程，核对 `git remote` 为空，现有 main 与已接入的公共历史保留。以下历史中的 `git fetch upstream`、`git merge upstream/main` 属于此前的接入流程。
+
+日常能力在 LifeKernel 开发和实际使用，成熟后由 LifeKit 按功能提取、去除实例内容并验证。LifeKit 继续维护独立公共历史和发布入口；公共候选从 LifeKit 的历史建立，只带入选定功能的文件改动。今后需要采纳 KIT 独有修复时，按具体内容单独处理。其他使用者从 KIT 建立实例并接收公共更新的方式继续适用。
+
+[本轮同步盘点](../../research/lifekernel-template-upstream/2026-11-06/同步盘点.md)核对了 LifeKernel 的 15 个项目 Skill 与 KIT 的 10 个入口，区分新增、功能更新、目录适配、第三方可选安装及私人保留项。清单是助手建议；本轮未向 KIT 搬运 Skill、修改其远程或公开发布。
 
 ## 本人的目标与已确认选择
 
@@ -89,7 +104,7 @@ sources:
 
 公共候选仍只有原来的独立根提交，没有加入私人 AGENTS、Wiki、人格实际文件或私人祖先；变更中未发现已知私人实例标识。后续公开发布按相应授权执行。
 
-## 当前方案与真实状态
+## 2026-10-19—11-05 的提取、接入与发布历史
 
 2026-10-19，本人明确选择公共版名称 **LifeKit**；私人实例继续叫 **LifeKernel**。公共目录由提取阶段的 `LifeKernel-public-t0` 改为 `LifeKit`，私人 `upstream` 随之更新。仓库可以不同名，Git 上下游关系由提交祖先决定；名字和目录变化不重建历史。[命名选择](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
@@ -103,7 +118,7 @@ sources:
 
 2026-10-20，本人决定为 LifeKit 补充标题整理插件的可选安装入口和配置说明，安装原作者 `znbsf/codex-task-title-organizer` 的版本，不提取本机修改版或新建 fork。根 README 据此说明原作者安装命令、Hook 启用、默认检查轮次、实例配置和命名偏好；默认不创建生效配置。本次只更新文档，本机已安装的修改版保持原状，其修改历史仍见[标题插件记录](../codex-task-title-organizer.md)。[本人选择](conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4)
 
-私人已通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；`upstream` 现指向 `/home/Shaokun.Tang/Projects/LifeKit`。以后在私人仓库执行 `git fetch upstream`、`git merge upstream/main`，不再需要 `--allow-unrelated-histories`。公共仓库没有私人祖先，`origin` 指向 `https://github.com/Krual-T/LifeKit.git`；本地公共 `main` 跟踪 `origin/main`。
+私人通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；当时 `upstream` 指向 `/home/Shaokun.Tang/Projects/LifeKit`，后续用普通 fetch、merge 接收公共更新，无须再使用 `--allow-unrelated-histories`。2026-11-06 已取消该远程，现行协作方向见本页开头。公共仓库没有私人祖先，`origin` 指向 `https://github.com/Krual-T/LifeKit.git`；本地公共 `main` 跟踪 `origin/main`。
 
 本轮复盘公共提交 `4986f8c` 已合入 LifeKit main，LifeKernel 经普通合并 `d6204d8` 接收并合入自己的 main。完整复盘与存储归档离线回归共 298 项通过；本机排除名单迁入 Skill，保持全部 44 条记录，原 S3 前缀和定时配置沿用。逐项提取方式、实际路径与验证边界见[复盘验收记录](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)。
 
