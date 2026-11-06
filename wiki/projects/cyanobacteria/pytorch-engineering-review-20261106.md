@@ -18,6 +18,10 @@ sources:
     author: lifekernel-agent
   - id: adopted-template-source
     resource: https://github.com/ashleve/lightning-hydra-template/tree/bddbc24b82ab6ccfa6243e815a49dc5bfe8d4144
+  - id: template-maintenance-check
+    resource: https://github.com/ashleve/lightning-hydra-template/commits/main/
+  - id: template-main-api
+    resource: https://api.github.com/repos/ashleve/lightning-hydra-template/commits?sha=main&per_page=1
   - id: classification-notebook
     resource: s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/train_cls_convnextv2_crop.ipynb?versionId=b59401ed-9868-431a-869e-eae2203aa4b3
     author: user-provided-file
@@ -215,6 +219,10 @@ Lightning-Hydra-Template 是社区模板。其实验恢复测试 `tests/test_tra
 ## Lightning/Hydra 模板实施（2026-11-06）
 
 本人在本会话明确选择 [Lightning-Hydra-Template](https://github.com/ashleve/lightning-hydra-template) 并授权重构。采用上游提交 `bddbc24b82ab6ccfa6243e815a49dc5bfe8d4144` 的配置分组和训练组织方式，保留现有可安装 Python 包与 `uv`。模板 MIT 声明和来源保存于远端 `THIRD_PARTY.md`。
+
+**维护状态补查（同日）：** 本人指出模板维护时间较早。通过 GitHub 提交历史与实时 API 核实，`main` 最新提交仍为上述 `bddbc24`，提交于 **2023-09-25**，距本次核查已超过三年；仓库尚未归档。仓库级 `pushed_at` 虽为2026年，主分支源码仍停在2023年。此前推荐未说明这一维护状态，现补正：将其作为历史结构参考，后续兼容性与修复由蓝藻项目维护，不能预期模板持续提供更新。
+
+当前工程建议是保留已验证的重构，以 Lightning、Hydra 官方文档和项目回归约束后续升级。现有22项CPU、4项GPU验证覆盖本次已锁定环境的关键行为；更换依赖或扩展训练方式时仍需验证对应行为。本次补查没有触发代码回退或再次更换框架。
 
 实际开发、验证和提交均在 R740 的独立任务工作树完成，分支 `user/tangshaokun/lightning-hydra`。主体实现提交 `a625068fd4fff7daa4123270fb19b4e5befd0451`，安装命令配置定位修正提交 **`5c2089782f10547e4c9f27079f1e92efa3ced651`**，均已快进合入 `/home/tsk/projects/cyanobacteria_mae` 的本地 `main`，无 Git remote。主目录已按 `uv.lock` 安装依赖，保持 `torch 2.5.1+cu121`、`torchvision 0.20.1`，新增固定 `lightning 2.5.6` 与 `hydra-core 1.3.2`。
 
