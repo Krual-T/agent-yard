@@ -37,88 +37,88 @@ sources:
 
 图片编号：DJI_20250531110324.jpg
 
-![样本 1 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/01-full.jpg)
+![样本 1 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/01-full.jpg)
 
 原图从左侧灰黄水面逐渐过渡到右侧绿色区域。MAE 识别出了大部分主体，并保留了设施周围的局部边界。与标注的差异主要集中在左下过渡带，现有标注在这里采用了较明显的折线边界。我的初步判断是，这张图片体现了较好的迁移效果，边界差异应结合原图的渐变特征进一步复核。
 
-![样本 1 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/01-teacher-comparison.png)
+![样本 1 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/01-teacher-comparison.png)
 
 ### 样本 2：反光条件下识别出右侧绿色区域
 
 图片编号：DJI_20250723093254.jpg
 
-![样本 2 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/02-full.jpg)
+![样本 2 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/02-full.jpg)
 
 图中大部分区域为带有波纹和反光的灰色水面，右侧存在绿色条带。MAE 的预测主要集中在右侧，与可见绿色区域的位置基本一致，说明在反光干扰下仍能识别出主要目标。右下部分片区的范围与标注有所不同，后续可以结合局部纹理进一步确认边界。
 
-![样本 2 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/02-teacher-comparison.png)
+![样本 2 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/02-teacher-comparison.png)
 
 ### 样本 3：靠岸区域识别清楚，远处水面的标注范围待确认
 
 图片编号：DJI_20251016113147.jpg
 
-![样本 3 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/03-full.jpg)
+![样本 3 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/03-full.jpg)
 
 靠岸细带和植被间的绿色斑块较容易辨认，MAE 识别出了这些主要区域。V2 另外把左侧部分较平滑的水面标成大块前景，其中一些折线边界在原图上不易找到对应变化，旧 V2 模型在这些位置也与标注存在分歧。这张图的重点是确认左侧淡色区域是否应计入目标，以及边界应怎样划定。
 
-![样本 3 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/03-teacher-comparison.png)
+![样本 3 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/03-teacher-comparison.png)
 
 ### 样本 4：均匀黄绿色水面的标注范围需要确认
 
 图片编号：DJI_20250409145731.jpg
 
-![样本 4 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/04-full.jpg)
+![样本 4 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/04-full.jpg)
 
 完整原图以较均匀的黄绿色水面为主，可以看到岸线和波纹，但缺少清晰的聚集边界。V2 将大部分水面标为前景，MAE 将其预测为背景，旧 V2 模型则接近现有标注。单凭这张图，人眼也难以确认整片水面是否都属于蓝藻，因此需要先明确泛绿水面是否属于本项目的识别目标。
 
-![样本 4 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/04-teacher-comparison.png)
+![样本 4 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/04-teacher-comparison.png)
 
 ### 样本 5：大面积标注与缺少明显聚集边界的水面
 
 图片编号：DJI_20251110070624.jpg
 
-![样本 5 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/05-full.jpg)
+![样本 5 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/05-full.jpg)
 
 原图包含泛绿水面、波纹、设施和植被。V2 将几乎整个评测水面标为前景，MAE 将其预测为背景。与前一张类似，原图中没有清晰的聚集边界。这类图片说明，泛绿水面与可见水华之间的标注界限会直接影响对模型结果的判断，值得集中复核。
 
-![样本 5 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/05-teacher-comparison.png)
+![样本 5 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/05-teacher-comparison.png)
 
 ### 样本 6：反光遮挡下的目标范围需要结合标注标准判断
 
 图片编号：DJI_20250616110520.jpg
 
-![样本 6 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/06-full.jpg)
+![样本 6 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/06-full.jpg)
 
 画面中心存在较强反光，周围是黄绿色水面，右侧有植被。V2 将大部分水面标为前景，而 MAE 几乎没有检出。反光遮挡了部分可见细节，仅凭这张图片难以确认目标的完整范围，可能同时涉及模型识别不足和标注口径不同，需要结合标注标准判断。
 
-![样本 6 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/06-teacher-comparison.png)
+![样本 6 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/06-teacher-comparison.png)
 
 ### 样本 7：识别出两侧绿色主体，边界随水色变化
 
 图片编号：DJI_20251009113106.jpg
 
-![样本 7 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/08-full.jpg)
+![样本 7 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/08-full.jpg)
 
 MAE 识别出了右侧绿色区域和左侧部分绿色水面，主体位置与原图中的颜色分布基本对应。预测与标注的总面积接近，但差异图仍能看到边界处的扩张和收缩。这张图展示了主体定位效果，也提示颜色过渡带需要更一致的边界标注方式。
 
-![样本 7 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/08-teacher-comparison.png)
+![样本 7 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/08-teacher-comparison.png)
 
 ### 样本 8：未见日期上保持较好的主体分割
 
 图片编号：DJI_20250503071042.jpg
 
-![样本 8 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/09-full.jpg)
+![样本 8 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/09-full.jpg)
 
 原图左侧更绿，右侧偏灰黄，中间呈渐变。MAE 覆盖了左侧大部分主体，主要差异集中在中下部边界：标注采用较平直的分界，预测轮廓更不规则。这张图片体现了模型在未见日期上的迁移表现，边界是否合理可以结合水色变化进一步复核。
 
-![样本 8 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/09-teacher-comparison.png)
+![样本 8 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/09-teacher-comparison.png)
 
 ### 样本 9：识别出窄水带，并与周围区域区分
 
 图片编号：DJI_20250401140753.jpg
 
-![样本 9 完整原图](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/10-full.jpg)
+![样本 9 完整原图](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/10-full.jpg)
 
 原图上方是一条偏深绿色的窄水带，下方大水面偏灰黄。MAE 主要识别了上方水带，基本没有扩展到陆地、植被和下方水面，显示出对不同区域的区分能力。水带右上段仍有局部分割不连续的现象，可以在后续边界复核中一并检查。
 
-![样本 9 原图、标注与预测对照](../../logs/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/10-teacher-comparison.png)
+![样本 9 原图、标注与预测对照](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/评测/20261015-v2-visual-audit/10-teacher-comparison.png)

@@ -1,7 +1,7 @@
 ---
 type: Capability Map
 title: LifeKernel 技能地图与整理建议
-description: 历史 Skill 盘点与整理候选；2026-10-28 协作编排扩展，浏览器入口迁至官方扩展
+description: 按用途定位现行能力入口，保留历史盘点、安装记录和待批准的方法归并方案
 tags: [lifekernel, skills, organization]
 status: stable
 generated:
@@ -67,6 +67,20 @@ sources:
 
 # LifeKernel 技能地图与整理建议
 
+## 现行入口与待处理事项
+
+截至 2026-11-06，日常按任务用途从下方入口开始，准确可用名称以当前宿主提供的清单为准：
+
+- 记忆与复盘：`using-wiki`、`periodic-review`；前者维护知识与检索，后者复用 Wiki 并按缺口回查经历。
+- 调研、写作与解释：`research`、`ai-writing-rules`、`output-style`；分别负责查证分析、文本质量和解释形式。`find-methodology` 提供按需读取的方法参考。
+- 产品与工程方案：`product-management`、`write-technical-design`、`orchestrate-subagents`；按需求决策、技术设计和协作执行各自取用。
+- 外部应用：飞书使用官方 `lark-suite`；浏览器使用当前宿主提供的官方 Browser 或 Chrome 入口。Kimi WebBridge 已于 2026-10-28 退役。
+- 办公文件：纯文本提取使用 `read-local-documents`；创建、编辑及版式核验使用对应的 Word、PDF、PPT 或表格技能；个人正式文稿排版使用 `markdown-to-pdf`。
+
+10 月 22 日的五项方法入口合并方案仍是待批准候选。本次整理更新导航和历史分工，保留现有技能 ID、调用方式与安装位置。以下数量均对应各自盘点日期。
+
+## 历史背景
+
 2026-10-17，汤少坤在完成产品经理技能分层后，提出仓库技能较多、感觉混乱，希望梳理。以下地图保留当日盘点；飞书在 10 月 18 日清理旧副本，10 月 19 日按本人要求切换为官方 `lark-suite`，删除自有 hub。其他整理建议仍是 Jarvis 的判断，尚未作为新的技能规则实施。
 
 2026-10-22，汤少坤再次表示累计的 Skill 仍然有些乱，尤其认为许多 Skill 可以内化到 `find-methodology`。这是本人当前的整理意向，尚未批准具体迁移范围。[本人陈述](conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e)
@@ -83,7 +97,7 @@ Jarvis 当前建议：把 `research`、`ai-writing-rules`、`output-style`、`pr
 
 独立会话模式要求主控先读最新进展、只补充本次增量、协调阻塞并验收成果，持续跟进按实际宿主能力安排。具体规则以 Skill 为准；以下 10 月 26 日清单保留为当时的盘点。
 
-## 2026-10-26：当前会话的 35 个 Skill
+## 2026-10-26：当日会话的 35 个 Skill
 
 本轮以会话实际提供的 Skill 清单为范围，逐一核对了 35 个入口文件均可读。按正文实际维护位置计数：LifeKernel 13 个、用户全局 9 个、插件 9 个、系统内置 4 个。`markdown-to-pdf` 的全局路径链接到 LifeKernel，仅计一次；这里没有把磁盘上可能存在但未提供给本会话的内容算作可用 Skill，也没有宣称各外部服务均已连通。
 
@@ -131,7 +145,7 @@ Jarvis 当前建议：把 `research`、`ai-writing-rules`、`output-style`、`pr
 | 技能与环境管理 | `proxy-network-commands` | 外网 shell 命令的直连检查、代理选择与连接故障处理 | 用户全局 |
 | 技能与环境管理 | `organize-codex-task-titles` | 按项目约定维护 Codex 对话标题 | 插件 |
 
-### 当前重叠与分工
+### 当日观察到的重叠与分工
 
 - **思考、调研与表达**：`find-methodology` 已有事实核查、横纵分析、双层解释，与 `research` 和 `output-style` 存在直接重叠；此前五项内化方案仍是候选。`ai-writing-rules` 负责文字内容质量，`output-style` 负责解释方式，`visualize` 负责宿主中的交互可视化产物。
 - **文件读取与文件制作**：`read-local-documents` 适合文字提取、摘要和检索；Word、PDF、PPT 与表格技能分别处理格式、编辑、公式和视觉验证。`markdown-to-pdf` 保存本人的指定排版，`excel-live-control` 面向已打开的 Excel 会话。
