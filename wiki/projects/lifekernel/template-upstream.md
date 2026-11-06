@@ -1,10 +1,13 @@
 ---
 type: Project Note
 title: LifeKernel 能力源与 LifeKit 公共发布
-description: LifeKernel 先实践验证，LifeKit 按功能提取；已取消 upstream，KIT 本地完成12项Skill分组及初始化模板更新，尚未公开发布
+description: LifeKernel 先实践验证，LifeKit 按功能提取；已取消 upstream，12项Skill分组与初始化模板更新已发布至公共 main 0614de2
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
+  - id: public-update-20261107
+    resource: https://github.com/Krual-T/LifeKit/tree/0614de2fed6cb820a7d4c7f16c690de96d438687
+    author: LifeKit contributors
   - id: skill-packs-and-initialization-20261107
     resource: conversation://codex/01a1b18f-8658-7222-a001-83f421585de7
     author: human:tang-shaokun
@@ -64,7 +67,9 @@ sources:
 
 [同步盘点与交付记录](../../research/lifekernel-template-upstream/2026-11-06/同步盘点.md)先核对了 LifeKernel 的15个项目 Skill 与 KIT 的10个入口。本人随后以“pack 这种组织。方式也改一下吧 go”批准实施，并提醒还更新过 Assistant 和 AGENTS 的 ini 模板。2026-11-07，KIT 本地 `main@0614de2` 已完成12项公共 Skill 的分组、新增与更新；根层保留方法和调研入口，其余归入科研、写作、工程、记忆四个 pack。
 
-完整待发布版本包含此前的初始化修复 `303b47f`、本次能力迁移 `350be25` 及升级说明 `0614de2`。已核对 `Assistant.ini.md`、`AGENTS.ini.md` 和配置模板的更新均在其中；两份 Markdown 模板的正文与 LifeKernel 当前通用模板一致，AGENTS 中已更新分组路径。163项相关测试、12项真实宿主入口发现、新实例初始化和旧实例升级验证通过。个人实例配置、私人示例、受限 ISO 资产继续留在私人侧，第三方科研入门与 Langfuse 仅提供原作者的可选安装入口。GitHub 仍为 `1e068c4`，本轮尚未推送或公开发布。
+本轮版本包含此前的初始化修复 `303b47f`、本次能力迁移 `350be25` 及升级说明 `0614de2`。已核对 `Assistant.ini.md`、`AGENTS.ini.md` 和配置模板的更新均在其中；两份 Markdown 模板的正文与 LifeKernel 当前通用模板一致，AGENTS 中已更新分组路径。163项相关测试、12项真实宿主入口发现、新实例初始化和旧实例升级验证通过。个人实例配置、私人示例、受限 ISO 资产继续留在私人侧，第三方科研入门与 Langfuse 仅提供原作者的可选安装入口。
+
+2026-11-07，本人在审阅 Moonguard 更新计划后以“go”授权实施。已将三个提交推送到公开 GitHub main，API 复核为完整提交 `0614de2fed6cb820a7d4c7f16c690de96d438687`；首发标签 `v0.1.0` 保留。本轮发布仍只有原公共根，无私人祖先。Moonguard 接收该版本的实际结果见[接入与更新记录](../moonguard-lifekit-migration.md)。
 
 ## 本人的目标与已确认选择
 
