@@ -1,7 +1,7 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 按108260f7源码核对上传、持久任务、索引、单资料生成、页面保护及14类使用边界
+description: 按源码详解DATGS的输入、提示词、候选页、引用与正文拼接，并对照DARPA分段提取和分层摘要
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
@@ -15,6 +15,14 @@ sources:
     resource: command://ssh/fayu-dev-tsk/datgs-frontend/d37e817401e6b3e46c82a35bf5caec3bac8766d9
     author: project:datgs-frontend
     title: 2026年11月7日只读编辑器、请求身份与轮询核查
+  - id: darpa-source
+    resource: command://ssh/fayu-dev-tsk/darpa-backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6
+    author: project:darpa-backend
+    title: 2026年11月7日只读Wiki生成器、配置与页面合成核查
+  - id: earlier-darpa-explanation
+    resource: ../../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md
+    author: agent:jarvis
+    title: 第16.2节Wiki生成、编辑、版本和双链
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
@@ -31,6 +39,98 @@ sources:
 4. **索引后再生成。** Wiki后处理先加载分块、可选embedding、ES bulk、清旧revision、数据库索引ready，再调用模型。每次输入单份资料的全部分块、标题、说明与字典；必须生成summary，可选entity／concept，至多30页，采用JSON mode并校验结构及引用。索引失败时模型尚未调用。当前无长文分层或独立上下文预算。依据：`processing_service.py:355–419,423`。
 5. **页面事务与完成事务。** 校验领取权、资料仍为 `finalizing` 和输入快照后提交页面、历史、来源绑定及双链；随后另一次事务将资料置 `completed` 并删除Wiki pending。两次事务之间存在恢复窗口；相同候选页面的重放已有幂等测试，重新调用模型可能产生不同结果。依据：`repositories/wiki_repository.py:1183`、`repositories/knowledge_repository.py:945`；现有 `tests/apps/ai4ss/integration/test_knowledge_pipeline.py:395`。
 6. **阅读与研究回流。** 前端从Wiki API读取正文、版本、来源和链接；原件按页面／历史绑定及空间权限下载。研究对话通过显式收藏结果、文件、选段或委托Agent维护回流，普通对话不自动全部写入Wiki。
+
+## DATGS 怎样生成 Wiki 内容
+
+当前算法依次完成：**准备本份资料输入 → 一次模型调用提出多页 → 结构和分块身份校验 → 服务器补全出处 → 按slug匹配并保存来源贡献 → 拼接最终正文 → 保存版本与双链。** 页面拆分、概念判断和正文写作集中在一次模型调用中。`pipeline_runtime.py:9–32` 保存运行配置和数据目录，实际生成逻辑在 `processing_service.py:355–419`。
+
+### 模型拿到什么
+
+human消息有四个字段：`title`、`description`、`chunks[{id,text}]`、`codebooks[{resource_id,content}]`。本份资料当前分块按顺序完整输入；数据字典原件会重新解析为Markdown再输入。说明和字典文本也已参与前面的资料分块。模型通过知识库的 `summary_model_id` 选择。
+
+下面为虚构示意；C1、C2、A、B代表真实系统的UUID，未调用模型：
+
+```json
+{
+  "title": "太湖监测方案（示意）",
+  "description": "提炼监测安排和预警规则",
+  "chunks": [
+    {"id": "C1", "text": "本方案在甲、乙两个站点每周采样一次。"},
+    {"id": "C2", "text": "本方案把连续两次观测超过约定阈值定义为预警触发条件。"}
+  ],
+  "codebooks": []
+}
+```
+
+原件二进制、分块定位与revision由服务器管理。现有Wiki正文、已有页名和slug清单、目录及其他资料在这次模型输入之外；现有页面到落库阶段才读取。当前没有全文检索选段、独立实体抽取或长文分层汇总步骤。依据：`processing_service.py:52–57,355–389`。
+
+### 提示词怎样指导写作
+
+`prompts/wiki.md:1–5` 的业务规则要求：整理为可引用页面；生成一篇summary，明确涉及可复用概念或实体时增添concept／entity；每页返回简洁标题、稳定slug、Markdown正文、短摘要与支持它的chunk_ids；保留研究对象、口径、时间和适用条件；数据统计使用已提供的分析输出，只有文件描述时说明文件及用途；依据输入文本写作，chunk_ids须来自输入。
+
+system消息还追加Pydantic的输出格式说明，请求使用JSON mode。一次响应提出页面数量、类型、标题、slug、正文、摘要和依据分块。以下是其中一页的示意；完整响应可同时包含文档导读和这篇概念页：
+
+```json
+{
+  "slug": "early-warning",
+  "title": "预警触发条件",
+  "page_type": "concept",
+  "content": "本方案以连续两次观测超过约定阈值作为预警触发条件。",
+  "summary": "适用于本方案的预警条件。",
+  "chunk_ids": ["C2"]
+}
+```
+
+slug的稳定性是提示词要求，当前模型没有已有页面清单作为命名参照。自动生成允许summary／entity／concept；通用页面API支持的index／synthesis／comparison并未进入本生成结构。依据：`processing_service.py:37–49,359,380–399`、`schemas.py:188–190`。
+
+### 候选与引用怎样检查
+
+- 响应必须为1–30页，每页至少一个chunk_id，字段类型、正文长度和额外字段受Pydantic约束。提示词要求一篇summary，代码检查至少一篇；随后将summary排序到前面，再按 `wiki_config.max_pages` 截取，默认30。
+- slug去首尾空白、转小写、空格换连字符，并按允许字符校验。同批结果规范化后重名，落库前整批拒绝；不同资料同slug则进入贡献合成流程。
+- chunk_ids去重并核对本次输入身份。服务器将其扩成 `knowledge_id/chunk_id/content_revision/quote/source_locators`；自动生成的quote直接复制所选分块全文。source_refs也由服务器补，指向原件、字典或收藏涉及的会话／计算出处。
+- 落库还复核同库归属、资料状态与未删除、资源绑定、分块归属与启用、revision一致、quote在正文中，并使用数据库实际定位。引用身份、版本和文本可据此核对；页面结论的语义准确性仍需阅读出处审阅。
+
+依据：`processing_service.py:315–352,392–417`、`wiki_rules.py:10–21`、`repositories/wiki_repository.py:196–306,1200–1205`。
+
+### 最终正文、目录与双链怎样形成
+
+提交时读取同库页面并按slug匹配。可更新的自动页把本资料在此页的贡献保存到 `page_metadata.sources[knowledge_id]`。最终正文与摘要按资料ID字典序排序后以空行连接，标题与页类型取首份贡献，引用汇集去重。这一步由普通代码完成。
+
+例如资料A写“本方案以连续两次超阈值预警”，B写“乙方案以连续三次超阈值预警”，生成同slug时，两段会共同进入正文。维护者需要核对对象与条件，再组织综合结论。同义但不同slug可能分别成页，同slug也可能容纳需要消歧的对象。当前没有额外模型调用统一术语、去重事实或裁决矛盾。
+
+已有页受人工／Agent维护或有待处理out_of_date时，后台保留正文和版本、登记来源变化问题。资料重生成后不再输出旧slug，会撤回本资料在旧自动页的贡献，无贡献则归档；受保护页继续登记问题。
+
+新自动页 `folder_id=null`，位于根目录。生成输出没有目录字段，slug含斜杠也不会创建WikiFolder。程序从实际正文的 `[[slug]]` 提取出链，再维护入链；当前提示词未强制双链。保存页面、历史和来源绑定后，另一次事务完成资料状态。
+
+依据：`repositories/wiki_repository.py:327–343,1087–1141,1183–1291`、`wiki_rules.py:24`、`repositories/knowledge_repository.py:945`。
+
+## 找回的 DARPA 生成流程与差异
+
+本人11月7日记得DARPA开发时曾解释过流程。已找回[11月4日DARPA字段手册第16.2节](../../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md#162-wiki-生成编辑版本和双链)，并读取同一 `2c2317f8` 快照的实际生成器。下述路径相对DARPA后端；本轮核对源码能力，未操作DARPA生成任务或验收运行开关。
+
+DARPA单份资料的内部过程为：
+
+1. `source_segments` 按原分块顺序重组有效文字，每段最多12,000字符；空文本跳过，过长单块可切开，每段保留覆盖到的chunk_ids。
+2. 各段分别调用模型提取entities／concepts，字段为name、slug、aliases、description、details。提示词要求details来自原文事实，slug使用entity/或concept/前缀。使用本次生成实例的map信号量限流，默认并发10。
+3. 用完全相同slug将各段候选归组，累积details和分段引用，name／aliases取首次候选。此步骤为字符串精确匹配。
+4. 每段另调用模型生成summary与Markdown content；随后将这些摘要正文再次按12,000字符重组、再摘要，直到剩一篇。重组后段数未减少则报错。文档页固定为 `knowledge/<资料UUID>`，标题取原资料标题，引用包含全部原始分块。
+5. 各候选组把details拼接后独立调用模型写summary／content，再附候选slug、name、aliases和引用，形成实体或概念页。撰写使用reduce信号量，默认并发10；当前在这一阶段直接输入拼接details，同候选过长仍可能超过模型上下文。
+6. 事务内复核生成前的title、wiki_config与chunks快照、摘要页身份、slug及引用；同slug自动页保存并合成各来源贡献。跨资料合成仍按资料ID组织各贡献，多来源正文会带贡献标题，摘要、别名和引用汇集；已有人工页同slug使本次生成报错并按任务规则处理。出链从正文读取。
+
+提取全部完成后才开始段摘要；文档导读合成后才开始逐条目撰写。每次JSON生成调用的输出预算为4096 tokens。设3个输入段、保留2个条目，且3份段摘要可重组为1段，本例为3次提取＋3次段摘要＋1次合并＋2次条目撰写，共9次模型调用；真实次数由长度和候选决定。`max_pages_per_ingest=0`默认不限，非零时扣除导读页后按候选顺序截取。
+
+源码：`app/modules/knowledge/wiki/generation/wiki_generation.py:11–223`、`wiki_pending_repository.py:213–352`、`app/modules/knowledge/management/schemas.py:238–247`。同库Redis inflight默认限制4个批次，每批资料组顺序执行；前述10个名额属于单份资料生成实例内部，见 `wiki_pending_service.py:82–155`。
+
+| 生成环节 | DARPA既有代码 | DATGS当前代码 |
+| --- | --- | --- |
+| 内容规划与撰写 | 分段提取候选、按slug归组，再逐条目撰写 | 一次调用返回所有页面与正文 |
+| 文档导读 | 分段摘要并逐层合成，固定资料路径 | 与候选页一并返回，slug由模型提出 |
+| 输入长度 | 导读分层；同候选details仍有长度边界 | 全部chunks一次输入模型 |
+| 已有Wiki上下文 | 生成阶段只读本资料，落库匹配slug | 生成阶段只读本资料，落库匹配slug |
+| 跨资料页面 | 程序按资料ID合成来源贡献 | 程序按资料ID拼接来源贡献 |
+| 人工页同slug | 本次生成报错并按任务规则处理 | 保留人工页并登记问题，处理其他候选页 |
+
+这种“分段提取，再按相同键汇总”的过程对应经典[Map/Reduce方法](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/)。两份当前源码表明DATGS采用了不同的生成器；本轮未追查这一实现选择的历史原因，生成质量与成本需要真实语料评测。
 
 ## 各层并发保护
 
@@ -60,4 +160,4 @@ sources:
 - **长任务及外部副作用有恢复成本。** 失去租约后提交会拒绝，但模型或ES操作可能已经发生；ES残留旧候选由读取复核排除。长文一次输入全部分块可能超上下文。失败应查具体span及错误，修复依赖后重试，通常无需重新上传原件。
 - **解析状态的前后端合同有缺口，待修。** 后端领取document后写 `processing`；前端活跃列表只有 `unprocessed/parsing/indexing/finalizing`，未包含该状态，文案也未映射。前端恰好读到它时，详情3秒轮询会停；列表和侧栏在没有其他认可活跃资料时也停。后台继续执行。手动刷新可重新查询。本轮仅静态核验，未业务复现。依据：`repositories/task_repository.py:278–279`、`components/ai4ss/KnowledgeMaterials.tsx:45,102–105,161`、`components/ai4ss/SpaceKnowledge.tsx:23–24`、`services/ai4ssKnowledgeService.ts:194–198`。
 
-HTML包含完整链路、11个并发情景与14类使用冲突，位于会话目录 `/home/Shaokun.Tang/.codex/visualizations/2026/11/06/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed/datgs-wiki-mechanism.html`。机制与边界以本页登记的源码快照为准，后续实现变化需重新核对。
+HTML包含DATGS的7步生成明细、DARPA的6步既有生成流程与差异对照，以及完整链路、11个并发情景与14类使用冲突，位于会话目录 `/home/Shaokun.Tang/.codex/visualizations/2026/11/06/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed/datgs-wiki-mechanism.html`。机制与边界以本页登记的源码快照为准，后续实现变化需重新核对。
