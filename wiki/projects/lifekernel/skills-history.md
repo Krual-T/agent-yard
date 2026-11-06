@@ -67,7 +67,7 @@ sources:
 
 # LifeKernel 技能盘点与安装历史
 
-现行入口见[方法论与技能使用地图](skills-map.md)，正文去重与版本维护的建议见[归并候选](methodology-consolidation-proposal.md)。
+现行入口见[方法论与技能使用地图](skills-map.md)，正文修订、真实任务验证与版本维护的建议见[最小改动候选](methodology-consolidation-proposal.md)。
 
 ## 历史背景
 
@@ -78,6 +78,8 @@ sources:
 2026-10-22，Jarvis 建议把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流独立保留。这是当时尚未实施的五项入口合并候选，原范围见[历史候选](methodology-consolidation-proposal.md#2026-10-22-的历史候选)。
 
 2026-11-06，本人提出继续整理此前讨论的方法论。Jarvis 实读 13 项方法、相关任务入口与学习记录，将原技能地图整理为按问题查找的使用地图，并把常驻原则、思考方法、任务工作流和学习经历的归属说清。Jarvis 本轮建议保留现有任务入口，先处理三处重复正文、原始 Prompt 的机械要求与自有方法库的版本维护；具体见[归并候选](methodology-consolidation-proposal.md)。该建议尚未获本人批准，活动 Skill 与安装未按候选迁移。[本轮讨论](conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90)
+
+同日，本人看过可视化后继续追问最终保留的 Skill、实际变化、重构理由和更好的办法。Jarvis 重新核对正文，确认事实核查还包含独立的论证审查用途、双层解释为简短模板、现有入口已有按需索引；硬性篇幅与钢人论证的强制追问则有直接原文依据。因此将当前建议收缩为原位修正文与触发边界，三处正文迁移暂缓，方法库纳入 Git 单列为维护候选，后续结构调整依据真实任务中的具体失败决定。本人尚未批准新的实施范围，活动 Skill 仍未修改。[问题与建议修订](methodology-consolidation-proposal.md#2026-11-06-的建议修订)
 
 来源与维护记录继续保留。飞书已采用官方单入口，新增与更新由官方更新流程纳入；更新时效见下文。`evolve-life-kernel` 已于 2026-10-19 按本人要求退役，依据见[效果评估与退役记录](evolution-effectiveness.md)。
 
@@ -236,6 +238,6 @@ python3 /home/Shaokun.Tang/.codex/skills/.system/skill-installer/scripts/install
 
 ## 后续整理的验收与回退
 
-飞书已完成官方 suite 迁移，更新时效遵循上述边界；当前待批准的方法整合按 2026-10-22 方案执行，文档读取边界另保留为待处理建议。前端四项属于本人明确安装的用户级技能，安装依据见[前端技能记录](../frontend-development-skills.md)，不在本轮迁移范围。插件与系统技能由各自来源管理。
+飞书已完成官方 suite 迁移，更新时效遵循上述边界；当前方法论建议以[最小改动候选](methodology-consolidation-proposal.md)为准，10 月 22 日的入口合并方案保留为历史。文档读取边界另保留为待处理建议。前端四项属于本人明确安装的用户级技能，安装依据见[前端技能记录](../frontend-development-skills.md)，不在本轮迁移范围。插件与系统技能由各自来源管理。
 
 后续若实施其他建议，验收应围绕改变的行为：文字摘要和公式分析能选择不同的主导技能；科研入口能按找论文、读论文、写章节等实际意图定位手册。先保存既有忽略目录及相关配置的可恢复副本，自有规则用独立 Git 提交保存，失败时恢复对应路径和配置。
