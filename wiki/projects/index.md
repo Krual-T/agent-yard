@@ -14,7 +14,7 @@
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - Yard 独立定时任务已实现并验收，关闭 App 和网页仍可执行；正式8765与复盘任务尚待切换
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
-* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻项目交付与论文进展；轻重分级与反光处理成为第二工作点候选，继续核查MiT-B3与DeepLabV3+的学习问题
+* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；主分割迁入Lightning/Hydra，继续核查轻重分级、反光处理与模型学习问题
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果

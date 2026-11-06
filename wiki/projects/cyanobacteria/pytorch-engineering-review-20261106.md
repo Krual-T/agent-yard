@@ -1,9 +1,9 @@
 ---
 type: Code Review
-title: 蓝藻 PyTorch 工程性审查（2026-11-06）
-description: 主训练循环具备基础规范；确认续训保存崩溃、中断状态误报，并梳理实验隔离、复现与目录组织的改进顺序
+title: 蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）
+description: 主分割与V1三专家及pooled已迁入Lightning/Hydra并完成恢复和日志回归；历史路由与分类独立训练尚未迁移
 status: stable
-tags: [cyanobacteria, pytorch, engineering, code-review]
+tags: [cyanobacteria, pytorch, lightning, hydra, engineering, code-review]
 generated:
   by: lifekernel-agent
 sources:
@@ -13,6 +13,11 @@ sources:
   - id: remote-source-review
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-06-pytorch-engineering-review
     author: lifekernel-agent
+  - id: lightning-hydra-refactor
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-06-lightning-hydra-refactor
+    author: lifekernel-agent
+  - id: adopted-template-source
+    resource: https://github.com/ashleve/lightning-hydra-template/tree/bddbc24b82ab6ccfa6243e815a49dc5bfe8d4144
   - id: classification-notebook
     resource: s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/train_cls_convnextv2_crop.ipynb?versionId=b59401ed-9868-431a-869e-eae2203aa4b3
     author: user-provided-file
@@ -34,15 +39,17 @@ sources:
     resource: https://docs.pytorch.org/tutorials/recipes/recipes/amp_recipe.html#saving-resuming
 ---
 
-# 蓝藻 PyTorch 工程性审查
+# 蓝藻 PyTorch 工程性审查与模板迁移
 
-2026-11-06，按本人要求使用已安装的 `pytorch-patterns` 实读蓝藻代码。结论：**主分割训练循环已有较完整的基础规范，续训正确性和实验管理需要优先修正；源码的长期维护入口也需要收拢。** 本次完成只读审查与隔离验证，未修改蓝藻源码、数据、权重或既有实验记录，未启动正式训练。
+2026-11-06，先按本人要求使用已安装的 `pytorch-patterns` 实读蓝藻代码，完成只读审查和隔离验证；随后本人明确采用 Lightning-Hydra-Template 并要求重构。**现已完成主分割、V1 三专家与独立 pooled 的训练及评测/导出迁移，提交已合入 R740 本地 `main`。** 具体交付见本页末尾的[模板实施记录](#lightninghydra-模板实施2026-11-06)。
+
+下文初审、目录建议和参考比较保留为迁移前依据，源码行号指初审版本；当前落实情况以实施记录为准。数据、历史权重和结果未改写，本次未启动正式长训练。
 
 `pytorch-patterns` 涵盖模型、训练循环、数据加载、随机种子、checkpoint 和性能示例，**没有规定深度学习项目的目录结构**，也没有完整的实验记录规范。下文目录方案结合现有代码职责提出，参考 [Cookiecutter Data Science 的组织方式](https://cookiecutter-data-science.drivendata.org/#directory-structure)。
 
 ## 范围与代码定位
 
-实际主机为 `hhu-lab-3090-tsk`／`R740`，项目根为 `/home/tsk/projects/cyanobacteria_mae`。核验时仍不是 Git 仓库，因此没有可记录的源码分支或提交基线。项目使用 `pyproject.toml` 与 `uv.lock`，运行环境实测为 PyTorch `2.5.1+cu121`。
+实际主机为 `hhu-lab-3090-tsk`／`R740`，项目根为 `/home/tsk/projects/cyanobacteria_mae`。初审核验时尚不是 Git 仓库；后续迁移先保存源码基线 `3068fdbd`，再创建任务工作树开发。项目使用 `pyproject.toml` 与 `uv.lock`，运行环境实测为 PyTorch `2.5.1+cu121`。
 
 | 简称 | 本次读取对象 |
 | --- | --- |
@@ -204,3 +211,39 @@ Lightning-Hydra-Template 是社区模板。其实验恢复测试 `tests/test_tra
 建议先修 F1、F2、F4、F5，确保续训和结果归属正确；接着补齐 F3，再围绕 F6 整理仍需维护的源码。目录迁移可以按文件逐步推进。
 
 项目背景见[蓝藻项目](../cyanobacteria-water-bloom-vision.md)，Skill 来源与安装边界见[PyTorch 工程 Skill 调研](../../research/pytorch-engineering-skills/调研报告.md)。
+
+## Lightning/Hydra 模板实施（2026-11-06）
+
+本人在本会话明确选择 [Lightning-Hydra-Template](https://github.com/ashleve/lightning-hydra-template) 并授权重构。采用上游提交 `bddbc24b82ab6ccfa6243e815a49dc5bfe8d4144` 的配置分组和训练组织方式，保留现有可安装 Python 包与 `uv`。模板 MIT 声明和来源保存于远端 `THIRD_PARTY.md`。
+
+实际开发、验证和提交均在 R740 的独立任务工作树完成，分支 `user/tangshaokun/lightning-hydra`。主体实现提交 `a625068fd4fff7daa4123270fb19b4e5befd0451`，安装命令配置定位修正提交 **`5c2089782f10547e4c9f27079f1e92efa3ced651`**，均已快进合入 `/home/tsk/projects/cyanobacteria_mae` 的本地 `main`，无 Git remote。主目录已按 `uv.lock` 安装依赖，保持 `torch 2.5.1+cu121`、`torchvision 0.20.1`，新增固定 `lightning 2.5.6` 与 `hydra-core 1.3.2`。
+
+当前维护入口：
+
+| 位置（相对远端项目根） | 职责 |
+| --- | --- |
+| `configs/` | data、model、trainer、callbacks、logger、paths、hydra、experiment、debug 组合配置；提供 V1、V2 和 scene |
+| `src/cyanobacteria_mae/train.py` | 统一 Hydra 训练入口；Lightning 管理训练、验证、AMP、checkpoint 和早停 |
+| `src/cyanobacteria_mae/data/` | 原数据组件、LightningDataModule、完整 epoch 批次与按 epoch/样本播种 |
+| `src/cyanobacteria_mae/models/` | 原网络/损失/指标及 LightningModule、冻结与阶段学习率 |
+| `src/cyanobacteria_mae/utils/run.py` | 先校验后写入、运行互斥、实际名单、来源提交、环境、状态与恢复契约 |
+| `logs/<task>/runs/<time>/` | 每次实验独立配置、manifest、名单、CSV/TensorBoard、best/last checkpoint 与指标 |
+| `scripts/train_scene_experts.sh` | 两卡独立任务编排，三专家加独立 pooled；替代当前场景训练的 monkeypatch |
+| `README.md`、`AGENTS.md`、`docs/lightning-hydra-migration.md` | 命令、工程约定、设计和实际验收记录 |
+
+新主分割路径已解决 F1—F4：best/early-stop 状态由 Lightning checkpoint 保存；恢复前核对配置和真实名单，拒绝时旧记录不变；保存完整优化与随机状态，增强和顺序按 epoch/样本重建；Ctrl+C 记 `interrupted`，训练异常记 `failed`。恢复明确限定完整 epoch 边界；同一软硬件环境下通过带 Dropout 小模型的连续/恢复逐值对照。每次恢复分配新的 CSV/TensorBoard version，保留旧日志。
+
+F6 的主分割和当前场景训练已归入 `src/` 并建立 Git 源码版本关联。历史 `experiments/*-code-*` 保留研究快照；MAE 路由及外部分类 notebook 的独立训练流程尚未迁移，F5 仍需在分类迁移时处理。旧 `.pt` 可用于新实验的权重初始化，新 `.ckpt` 用于同一运行的完整恢复；评测同时兼容两者，ONNX 改为独立命令。没有自动执行 test 选模。
+
+保持原网络、损失公式、V1 日期隔离、像素级混淆矩阵指标、encoder LR 倍率 0.2 与既有科研设置。场景训练仍为 crop896、batch2×accum4、最多60个完整 epoch、warmup1、patience12、前景 IoU 选模、共同 E0 初始化和821张原训练掩码共享类别权重。pooled 为独立基线，MAE 候选仍为三个专家。普通 V1/V2 保留原 drop_last。
+
+验收结果：CPU **22 项通过**，GPU1 **4 项通过**，覆盖恢复逐值一致、未改善时 best/日志保留、累积尾窗和解冻数值对照、AMP 溢出、日期泄漏、真实 Hydra CLI、失败与中断状态、旧 MiT-B3 权重前向/损失及短训练后的正式评测。Hydra 的模块启动和安装后命令入口均从项目外目录完成训练与拒绝恢复回归。真实名单只读检查通过：V1 为821/186/193、V2 为2247/451/502、pooled 为7389/1674/1737，每个专家为2463/558/579。新 MiT-B3 checkpoint 的 ONNX 导出通过 checker 与动态 batch 检查；临时模型已删除。Ruff 和三个 shell 入口语法检查通过，独立技术设计复审通过。该验收没有替代正式长训练或科研效果评估。
+
+从 R740 项目根查看配置或启动当前专家：
+
+```bash
+uv run cyanobacteria-train experiment=scene scene=dark_shadow --cfg job
+CUDA_VISIBLE_DEVICES=1 uv run cyanobacteria-train experiment=scene scene=dark_shadow
+```
+
+具体续训、独立评测及导出命令以项目 `README.md` 为准。本次没有启动正式长训练或重启标注服务。

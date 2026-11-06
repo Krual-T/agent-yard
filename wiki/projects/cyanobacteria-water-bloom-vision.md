@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻项目交付与论文进展；轻重分级与反光处理成为第二工作点候选，继续核查MiT-B3与DeepLabV3+的学习问题
+description: 蓝藻交付与论文进展；主分割迁入Lightning/Hydra，继续核查轻重分级、反光处理与模型学习问题
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: lightning-hydra-adoption-20261106
+    resource: conversation://codex/01a1ae7d-96ed-7e62-84b2-5cf3cfd1c87c
+    author: human:tang-shaokun
   - id: severity-and-model-learning-candidate-20261105
     resource: conversation://codex/01a1aa4e-cd38-7ae1-a1a8-8e2aa92737d6
     author: human:tang-shaokun
@@ -244,11 +247,11 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 **2026-10-20，本人继续推进蓝藻分类 MAE，已要求把六步计划记入本地待办并开始第一步。** 同一会话中，本人提供 `train_cls_convnextv2_crop.ipynb`；已确认其中模型定义和配置与旧分类权重兼容，并完成严格加载、单图推理及本人随后要求的 4161 张全量复测。该复测可能包含旧训练图片，不作为独立测试成绩。[本人要求](conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3)
 
-实际开发主机仍为 `hhu-lab-3090-tsk` / `R740`，项目 `/home/tsk/projects/cyanobacteria_mae` 仍不是 Git 仓库。分类源码已由本人附件恢复，数据清单已建立；来源未知样本和历史划分仍待处理。最新核验结果、notebook 日志与旧成绩的数据差异、逐图来源信息和归档入口统一见[分类源码恢复与数据盘点](cyanobacteria/classification-recovery.md)。本轮没有修改远端源码、原始数据或权重，没有启动训练。
+实际开发主机仍为 `hhu-lab-3090-tsk` / `R740`，项目为 `/home/tsk/projects/cyanobacteria_mae`。2026-10-20 核查时尚未纳入 Git；2026-11-06 已随下述训练工程迁移建立源码版本管理。分类源码已由本人附件恢复，数据清单已建立；来源未知样本和历史划分仍待处理。分类核验结果、notebook 日志与旧成绩的数据差异、逐图来源信息和归档入口统一见[分类源码恢复与数据盘点](cyanobacteria/classification-recovery.md)。分类独立训练流程尚未迁移。
 
 六步顺序已进入[本地待办](../../TODOS.md)：恢复分类基础，固定划分并跑通单模型，构建完整三场景数据，训练三个分类专家与混合基线，适配分类 MAE，最后统一测试与导出。当前只启动第一步；三个场景暂以已有低照度、弱对比、反光机制为候选，具体增强和训练协议尚未冻结。混合模型只作比较基线；正式编码前建立远端源码版本管理与任务工作树。
 
-2026-11-06，按本人要求使用 `pytorch-patterns` 审查实际训练代码：主训练循环已有 AMP、DataLoader 播种、TensorBoard 和较完整 checkpoint；隔离验证确认续训保存与中断状态存在错误，另需修正实验隔离、恢复随机状态和源码维护入口。具体源码位置、验证结果及目录建议见[PyTorch 工程性审查](cyanobacteria/pytorch-engineering-review-20261106.md)。本轮未修改蓝藻源码或启动正式训练。
+2026-11-06，先按本人要求使用 `pytorch-patterns` 审查实际训练代码；随后本人明确采用 Lightning-Hydra-Template 并要求重构。主分割、V1 三专家及独立 pooled 的训练与评测/导出已迁入 Lightning/Hydra，完成运行隔离、恢复状态和日志回归，并合入 R740 本地 `main`。目录、版本、验收和历史流程边界统一见[工程审查与模板迁移记录](cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)。本次仅做短验证，未启动正式长训练。
 
 2026-10-09，汤少坤确认蓝藻项目的分割部分已基本完成，当前任务转为整理具体已做工作。分割阶段的工作清单、实验结果与适用范围见[分割工作整理](../research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)。这一状态仅覆盖分割部分，不将分类、面积算法、系统集成或合作方验收自动标为完成。[本人确认](conversation://lifekernel/2026-10-09-cyanobacteria-segmentation-summary)
 
