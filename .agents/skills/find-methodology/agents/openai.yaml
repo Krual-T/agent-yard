@@ -1,0 +1,3 @@
+interface:
+  display_name: "find-methodology"
+  short_description: "每项任务开始前主动查找适用方法，并收录对话中新出现的可复用方法论"
