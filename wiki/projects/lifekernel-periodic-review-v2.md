@@ -8,6 +8,12 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-10-02T12:20:07+08:00
 sources:
+  - id: scheduler-diagnosis-20261106
+    resource: conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6
+    author: agent:jarvis
+  - id: yard-host-interface-coverage
+    resource: ../../projects/codex-yard/docs/host-interface-coverage.md
+    author: agent:jarvis
   - id: review-dialogue-check-20261105
     resource: conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a
     author: human:tang-shaokun
@@ -153,7 +159,15 @@ sources:
 
 同日只读核查本机四个定时任务：均处于 `ACTIVE`，入口读取仓库内相应周期规则；本次未调整其启用状态、时间、模型或来源授权。
 
-### 同日真实复盘中的执行校正
+### 2026-11-06 核实调度停顿与 Yard 缺口
+
+本人反馈没有看到5日复盘。实查11月5日没有 Wiki 草稿或 S3 待聊状态；5日下午手动创建的会话实际准备的是11月4日，记录于5日16:47进入待聊、16:52发出本人通知。DT-Home 本地 App 的调度数据库中，每日任务仍为 `ACTIVE`，最后运行时间为10月29日23:29:10，下次运行仍停在10月30日23:28:28，之后没有运行记录。前一天的核查遗漏了运行记录，自动调度尚未恢复。[本轮诊断](conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6)
+
+本机安装的 Codex App 26.1013.40934 经包内 JavaScript 静态核查：Electron 主进程启动调度器，以30秒间隔检查到期任务，推进下一次时间，并通过现有 app-server 创建会话、启动轮次，保存运行记录。定时配置和运行记录由宿主侧管理，复盘 Skill 负责会话启动后的阅读、准备与通知。此机制与[官方对本地任务须保持桌面 App 运行的说明](https://learn.chatgpt.com/docs/automations?surface=app)一致；具体轮询间隔仅对应本机已查版本。
+
+本人提出 Yard 应能替代 App，并指出定时部分尚未接入。当前 Yard 已有会话执行连接，但 `list-automations`、`inbox-items` 和调度服务仍缺失，见[宿主接口覆盖](../../projects/codex-yard/docs/host-interface-coverage.md)与[工具服务边界](../../projects/codex-yard/docs/native-app-tools.md#service-boundaries)。Jarvis建议由 Yard 常驻后端接管定时触发，复用现有会话执行与复盘 Skill；需要接入任务管理、到期触发和运行记录，并明确旧 App 与 Yard 的唯一调度归属。这是后续实现方向，当前11月5日材料仍待准备，Yard 调度尚未实施。
+
+### 2026-11-05 真实复盘中的执行校正
 
 11月4日复盘的实际交流发生于11月5日。连续讨论知识库专项解析、蓝藻 A 转 T 和审核 Agent 操作后，本人询问：“还有其他的点吗？我们新的复盘skill是让你怎么和我复盘的？”[本人追问](conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a)
 
