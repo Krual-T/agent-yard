@@ -24,7 +24,7 @@
 * [LifeKernel 周期复盘](lifekernel-periodic-review-v2.md) - 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
-* [Moonguard 迁入 LifeKit 模板](moonguard-lifekit-migration.md) - 新实例 Moonguard 已恢复 Codex 原生 Luna 指令加载，旧现场与 33 条会话保留；六项能力已初始化，Hook 待宿主信任
+* [Moonguard 与 LifeKit 的接入和更新](moonguard-lifekit-migration.md) - 已确认通过普通 Git 合并接收上游；本轮待 KIT 发布，复盘配置与本地环境需随 Skill 分组迁移
 * [Musicli 音乐项目与配套技能](musicli.md) - 小新 WSL 的 music 项目已于 2026-10-27 迁入 ThinkPad，保留源码、音频与 APK，并安装 use-musicli 技能
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取

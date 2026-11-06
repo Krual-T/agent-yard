@@ -1,13 +1,17 @@
 ---
 type: Project Note
-title: Moonguard 迁入 LifeKit 模板
-description: 新实例 Moonguard 已恢复 Codex 原生 Luna 指令加载，旧现场与 33 条会话保留；六项能力已初始化，Hook 待宿主信任
+title: Moonguard 与 LifeKit 的接入和更新
+description: 已确认通过普通 Git 合并接收上游；本轮待 KIT 发布，复盘配置与本地环境需随 Skill 分组迁移
 tags: [moonguard, lifekit, migration, memory]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-05T20:38:00+08:00
+  at: 2026-11-07T00:57:09+08:00
 sources:
+  - id: upstream-update-plan-20261107
+    resource: command://moonguard/lifekit-update-plan/2026-11-07
+    author: agent:jarvis
+    title: 上游版本与远端实例只读核验、隔离合并预演和更新计划
   - id: owner-request
     resource: conversation://lifekernel/2026-11-05-moonguard-lifekit-migration
     author: human:tang-shaokun
@@ -49,9 +53,79 @@ sources:
     author: agent:jarvis
 ---
 
-# Moonguard 迁入 LifeKit 模板
+# Moonguard 与 LifeKit 的接入和更新
 
-## 目标与当前交付
+## 2026-11-07：接收 KIT 更新计划
+
+状态：2026-11-07 只读调查与计划；尚未发布 KIT，也未修改 Moonguard。目标是在保留 Luna、私人记忆、项目成果和现有授权的前提下，接入 KIT 的公共能力更新。
+
+### 当前判断
+
+沿用现有 Git 共同历史，以普通合并接收已发布的公共提交。此次升级需要处理 Skill 目录和本地环境路径，无需重新建立实例或重跑全新初始化。
+
+| 对象 | 本次实查 |
+| --- | --- |
+| LifeKit | 本机 `/home/Shaokun.Tang/Projects/LifeKit`，`main@0614de2fed6cb820a7d4c7f16c690de96d438687`，工作区干净 |
+| 待发布提交 | `303b47f` 原生人格初始化修复、`350be25` Skill 分组与能力更新、`0614de2` 实例配置迁移说明 |
+| GitHub 公共 main | `1e068c4f07970b52f1857fc25e95b91593bf8627`，仍为 `v0.1.0`；本轮三个提交尚未发布 |
+| Moonguard | `dcf-xingyao` 的 Ubuntu WSL，`/home/clingmoon/Moonguard`，`main@924b275`，工作区干净 |
+| 接入关系 | `upstream=https://github.com/Krual-T/LifeKit.git`；共同祖先为上述 `1e068c4`，已具备普通合并条件 |
+| 私人远程 | 未配置私人 `origin`；`remote.pushDefault=origin`，本次继续本地交付 |
+| 当前加载 | `model_instructions_file="model-instructions/Luna-v0.instructions.md"`；Wiki Hook 注释停用 |
+| 本地资产 | 产品经理 `references/.library/`、PDF `.venv/` 和 `node_modules/` 存在；Wiki 实际 `config.toml`、复盘 `.env` 当前不存在 |
+
+Moonguard 在共享公共范围内保留了两份实际复盘配置、Luna 指令与宿主配置，以及私人忽略规则和第三方声明；公共工具源码未作定制。KIT 本轮未改根依赖文件、检索实现或通用存储脚本。
+
+### 执行顺序
+
+1. **先交付公共 KIT。** 复核并在取得发布授权后，将上述三个公共提交推到 LifeKit 的公开 `main`；以实际公开提交为准固定升级目标，当前候选为 `0614de2`。Moonguard 随后从已有 `upstream` 获取。当前直接 fetch 只能获取旧版，不能取得本轮更新。
+2. **在实际 WSL 建立升级工作树。** 重新确认 Moonguard 的最新 `main`、未提交内容与同目录写入情况，从本地 `main` 建立 `user/tangshaokun/moonguard-kit-update` 主题分支和独立任务工作树，记录起点。保全需要迁移的忽略资产，任务工作树使用自己的环境；主目录继续使用现有版本。
+3. **普通合并固定的公共目标。** 在主题工作树执行 `git merge --no-ff --no-commit <已发布目标提交>`，逐文件解决冲突，并在这次合并中完成下表的实例适配。两份实际复盘配置保留 Moonguard 原文；核对新位置后分别 `git add <新路径>`，完成合并提交，实例适配与公共升级共同提交。公共工具、Skills 和模板采用 KIT 版本，私人忽略规则与第三方归因继续保留。
+4. **在暂停写入的窗口完成最终集成。** 工作树验收后，避开既有每周六21:00周报触发时段，确认主目录的使用者暂停新写入，等待在途写入完成；窗口覆盖最后同步 main、集成、迁移本地资产、修复命令入口和最终验收。进入窗口后重新核对 main 及未提交内容，必要时在主题工作树普通合并最新 main 并复验受影响部分，最终目录用 `git merge --no-ff <升级分支>` 集成，记录合并提交 F，其第一父为切换前 main。最终目录验收通过后才恢复写入；无法确认该窗口时保留原 main 与升级工作树。其他独立工作树可继续工作，窗口内暂停向 main 集成。此次不新增远程、不推送私人历史、不调整既有自动任务。
+
+### 需要适配的具体位置
+
+| 现有位置 | 更新动作 |
+| --- | --- |
+| `.agents/skills/periodic-review/AGENTS.md`、`Registry.md` | 进入 `.agents/skills/memory-pack/periodic-review/`，保留复盘要求、来源选择和授权；相对 `sources/` 链接随目录继续有效 |
+| 根 `AGENTS.md` | 更新 Using Wiki、复盘和配置样板的四处现行路径；保留身份入口、项目规则、五个近期入口及 ReID 固定标记 |
+| `.codex/config.toml` | 将注释中的 Hook 脚本路径改到 `memory-pack/using-wiki/`，保持停用；Luna 加载路径继续有效 |
+| `.venv/bin/wiki-index` | 重建链接到 `../../.agents/skills/memory-pack/using-wiki/scripts/wiki_index.py`；最终根的核心环境位置不变，依赖文件未变时沿用 |
+| 产品经理隐藏参考库 | 将既有 `product-management/references/.library/` 放到 `engineering-pack/product-management/references/.library/`，保留固定版本与许可；工作树验证时复制，主目录切换时再迁移 |
+| PDF 本地运行环境 | `node_modules/` 进入 `writing-pack/markdown-to-pdf/`；在新位置重建 PDF `.venv/` 并复用现有下载缓存和浏览器。旧虚拟环境的脚本含旧绝对路径，不直接搬作新环境 |
+| 其余公共 Skill 与模板 | 随 KIT 合并进入四个 pack，`output-style` 改为 `presentation-style`，新增 `find-methodology` 和 `pytorch-patterns`，共12个公共入口 |
+| 实际 Luna 人格与私人 Wiki | 本轮 Luna 指令保留原文，其通用规则已覆盖候选模板，并保留 Luna、ISTJ 和私人表达要求；历史记录中固定版本的旧路径引用继续作为历史证据 |
+
+执行前若新增了 Wiki `config.toml`、复盘 `.env` 或本地第三方能力，再按其实际内容随所属 Skill 迁移。本轮不安装 README 中可选的第三方扩展，也不增加外部信源、通知或存储接入。日常入口只描述有效规则与路径；升级经过留在本记录及 Git 中。
+
+### 验收与恢复
+
+先在任务工作树验证，再在最终 `/home/clingmoon/Moonguard` 复验实际入口：
+
+- `wiki-index ensure` 返回 `ok=true`、`fresh=true`；身份、ReID 研究和法雨周报三类查询可恢复相应原文，近期入口及固定标记保留。
+- 实际宿主能发现12个公共 Skill，现行 AGENTS 与配置中的本地链接有效；Luna 继续通过既有路径加载，Hook 保持停用。
+- 两份实际复盘配置仍指向原三类本地来源；产品经理的77个子技能及许可可读；通过新路径完成一次本地文档转换和中文 PDF 导出。
+- Git 差异仅含公共升级与必要实例适配；私人 Wiki、项目成果、`.luna/`、附件和发送回执保留。验收不运行研究训练或发送周报。
+
+合入前失败，保留主题工作树修复，主目录继续服务。切换后若需撤回，重新进入暂停写入窗口，从最新 main 建立恢复主题工作树，对记录的 F 执行 `git revert -m 1 <F>`，生成回退提交 R；第一父代表切换前的私人 main。逐文件处理与后续日常提交的冲突，保留新增私人记录和发送回执。验证并集成回退结果，同时恢复原 Wiki 命令入口及对应 PDF 环境、参考库，恢复验收通过后再开放写入。
+
+Git 撤回内容后仍保留 F 及公共提交的祖先关系。再次采用该公共目标时，在新的升级主题分支先执行 `git revert <R>` 撤销回退，复核实例适配，再合并需要的更新公共目标，并重新执行环境迁移与验收。成功交付后按项目规则回收已用完的任务工作树，保留分支与提交。
+
+### 后续更新方式
+
+以后继续使用已有 upstream：获取公开提交，查看自上次接入以来的提交、文件和模板差异，在独立主题工作树普通合并选定目标，按真实改动验证后集成本地 main。Git 历史记录已接入版本；实际 AGENTS、Luna 指令和宿主配置按模板差异采纳。Skill 目录稳定的版本按实际变化更新，目录迁移只在上游确有调整时执行。
+
+### 已完成验证及边界
+
+本次只读核实了真实仓库、共同祖先、公开远程版本、私人配置和忽略资产。另在本机临时仓库，以公共基线加上 Moonguard `924b275` 的相关路径差异构造受限快照，使用 Git 2.43.0 的 `merge-tree --write-tree` 预演合并 `0614de2`：出现两项 `CONFLICT (file location)`，分别为实际复盘 `AGENTS.md` 和 `Registry.md`；`.gitignore`、`THIRD_PARTY_NOTICES.md` 自动合并。
+
+该预演覆盖 `.agents/`、`.codex/`、根 AGENTS、忽略规则与第三方声明。Moonguard 实机 Git 为2.34.1，正式合并时以实际冲突结果为准。尚未在远端执行合并、迁移环境、发现12项新入口或运行升级后的功能验收。
+
+本计划已通过独立技术复审，审阅覆盖上游获取、实例适配、暂停写入窗口、验收、撤回和再次升级；实际发布与升级仍按上述步骤执行。
+
+共同历史下通过 fetch、merge 接收上游的机制参考 [GitHub 官方同步说明](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork)；隔离预演使用的命令语义参考 [Git 官方 merge-tree 文档](https://git-scm.com/docs/git-merge-tree)；撤回合并及再次接入的语义参考 [Git 官方 revert 文档](https://git-scm.com/docs/git-revert)。
+
+## 2026-11-05：首次接入与交付
 
 2026-11-05，汤少坤最初要求以公开 LifeKit 为模板建立小写 `moonguard`，审阅可视化方案并确认采用前六项能力，随后以“go”授权实施。迁移完成后，要求旧目录加 `-old`，新目录首字母改为大写 M，并核对 Codex 会话接续。记忆迁移、初始化、目录更名与既有任务入口切换已完成，本次没有推送或公开发布。
 
