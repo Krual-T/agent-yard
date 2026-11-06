@@ -6,8 +6,12 @@ tags: [lifekernel, methodology, reference, curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-06T22:02:05+08:00
+  at: 2026-11-06T22:13:34+08:00
 sources:
+  - id: complete-group-directory-request-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 要求给出最终版本的完整group目录结构
   - id: directory-groups-and-research-naming-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -242,34 +246,40 @@ find-methodology/
 
 本人明确选择直接在 `.agents/skills/` 下按目录组织。方案因此采用普通分组目录，移除此前的 `plugins/`、`plugin.json` 和安装打包安排。2026-11-06 通过本机 Codex 的 `skills/list` 核对，已有嵌套入口 `.agents/skills/write/ai-writing-rules/SKILL.md` 被识别为 `repo` 范围且已启用，可沿用这种组织方式。
 
-可先按以下用途讨论分组；跨领域的通用能力可以保留在根层，无需为单个技能增加分类目录：
+按本人要求，以下给出完整目录建议：3 个根层入口、4 个用途分组，共 15 个 Skill。通用方法和通用调研放在根层；产品管理已有统一入口和内部参考，保持现有结构。其余技能按主要用途归组，跨组使用通过现有入口组合，同一 Skill 的正文保留一处。分组表达存放位置，各技能仍可服务跨领域任务。
 
-| 分组候选 | 现有 Skill |
-| --- | --- |
-| 通用思考 | find-methodology |
-| 通用调研 | research，建议保留在根层 |
-| 科研 | research-starter-kit、pytorch-patterns |
-| 表达与文档 | ai-writing-rules、presentation-style、read-local-documents、markdown-to-pdf |
-| 产品 | product-management |
-| 工程协作 | write-technical-design、orchestrate-subagents、develop-dsh-plugins、langfuse |
-| 记忆与复盘 | using-wiki、periodic-review |
-
-同一 Skill 的正文保留一处；跨组使用通过现有入口组合。上表为分组候选，具体文件尚未迁移。以下展示与通用调研和科研组有关的拟议目录：
+这是用于后续重构的完整目标结构，尚未迁移。下图省略各 Skill 内部已有的 `SKILL.md`、`references/`、`scripts/` 和 `assets/` 等文件：
 
 ```text
 .agents/skills/
-├── research/                     # 通用查证与调研，跨领域使用
-│   ├── SKILL.md
-│   └── references/
-└── research-pack/                # 科研组：普通分组目录
-    ├── research-starter-kit/
-    │   └── SKILL.md
-    └── pytorch-patterns/
-        ├── SKILL.md
-        └── references/
+├── find-methodology/             # 通用思考方法与专题引导
+├── research/                     # 通用查证与调研
+├── product-management/           # 产品工作流，内部参考保持归属
+│
+├── research-pack/                # 科研
+│   ├── research-starter-kit/     # 科研与论文工作指南
+│   └── pytorch-patterns/         # 模型、训练与实验工程
+│
+├── writing-pack/                 # 表达与文档
+│   ├── ai-writing-rules/         # 起草、审校与改写
+│   ├── presentation-style/       # 文字、图解、交互与视频解释
+│   ├── read-local-documents/     # 读取与提取本地文档
+│   └── markdown-to-pdf/          # Markdown 排版与 PDF 导出
+│
+├── engineering-pack/             # 工程与协作
+│   ├── write-technical-design/   # 技术设计与评审
+│   ├── orchestrate-subagents/    # 子智能体与独立会话协作
+│   ├── develop-dsh-plugins/      # DSH 插件开发与维护
+│   └── langfuse/                 # LLM 可观测性与评估
+│
+└── memory-pack/                  # 记忆与复盘
+    ├── using-wiki/               # 记忆检索与维护
+    └── periodic-review/          # 日、周、月、年复盘
 ```
 
-`research-starter-kit` 当前仅在主工作区本地安装；上图不表示已把它纳入版本管理。目录负责组织，各 Skill 继续通过自己的名称、触发描述和正文参与任务。跨组协作按任务需要在相关正文中说明，分组不另加总入口。
+覆盖范围为当前 12 个项目 Skill、主工作区本地安装的 `research-starter-kit` 与 `langfuse`，以及当前仍在用户级的 `find-methodology`。后者列入目标结构表示建议纳入项目维护，其作用域迁移与其余目录移动留待重构阶段；两项本地安装尚未纳入版本管理。其他用户级和 Codex 插件提供的技能继续沿用各自维护位置。
+
+四个 `*-pack/` 是普通分组目录，不设置 `SKILL.md`；每个技能目录保留自己的入口和所需资源。目录负责组织，各 Skill 继续通过自己的名称、触发描述和正文参与任务。跨组协作按任务需要在相关正文中说明，分组不另加总入口。
 
 关于名称，Jarvis 建议继续使用 `research`。现有职责涵盖查资料、核实事实、专题调研和方案比较，属于通用调研；`investigation` 在这里更容易引出事件调查、故障追因或取证的预期。将通用调研放在科研组外，并保留“调研分析”的中文标题，能够解释两者的职责差别。这是命名建议，尚未改名或迁移。
 
