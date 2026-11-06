@@ -15,6 +15,10 @@ sources:
     resource: command://ssh/fayu-dev-tsk/datgs-frontend/d37e817401e6b3e46c82a35bf5caec3bac8766d9
     author: project:datgs-frontend
     title: 2026年11月7日只读编辑器、请求身份与轮询核查
+  - id: generation-explanation-request
+    resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
+    author: human:tang-shaokun
+    title: 11月6日跨日复盘中要求深入了解Wiki怎样生成
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
@@ -31,6 +35,45 @@ sources:
 4. **索引后再生成。** Wiki后处理先加载分块、可选embedding、ES bulk、清旧revision、数据库索引ready，再调用模型。每次输入单份资料的全部分块、标题、说明与字典；必须生成summary，可选entity／concept，至多30页，采用JSON mode并校验结构及引用。索引失败时模型尚未调用。当前无长文分层或独立上下文预算。依据：`processing_service.py:355–419,423`。
 5. **页面事务与完成事务。** 校验领取权、资料仍为 `finalizing` 和输入快照后提交页面、历史、来源绑定及双链；随后另一次事务将资料置 `completed` 并删除Wiki pending。两次事务之间存在恢复窗口；相同候选页面的重放已有幂等测试，重新调用模型可能产生不同结果。依据：`repositories/wiki_repository.py:1183`、`repositories/knowledge_repository.py:945`；现有 `tests/apps/ai4ss/integration/test_knowledge_pipeline.py:395`。
 6. **阅读与研究回流。** 前端从Wiki API读取正文、版本、来源和链接；原件按页面／历史绑定及空间权限下载。研究对话通过显式收藏结果、文件、选段或委托Agent维护回流，普通对话不自动全部写入Wiki。
+
+## 模型怎样决定页面
+
+11月7日本人在复盘中要求进一步了解具体生成过程。本节再次只读核对开发机后端 `108260f7` 的提示词、生成函数与写回实现，补充模型和程序各自的职责；未执行模型请求或读取业务正文。
+
+### 输入怎样准备
+
+每次Wiki任务处理一份资料。原件已被解析为Markdown和带身份的分块；索引成功后，`_generate_wiki`按顺序读取该资料全部未删除分块，构造下列JSON证据：
+
+| 输入字段 | 内容与来源 |
+| --- | --- |
+| `title` | 资料当前标题 |
+| `description` | 本次任务输入快照中的资料说明 |
+| `chunks` | 该资料的全部分块，每块包含`id`和`text` |
+| `codebooks` | 关联的数据字典或说明文件，经解析得到的Markdown及资源身份 |
+
+选用模型来自该知识库的`summary_model_id`配置。一次生成调用同时输入系统提示词、输出格式和整份证据JSON；这条调用没有加载既有Wiki正文或其他资料。分块用于定位与引用，生成请求会将它们共同交给模型，当前没有分层摘要或单独的上下文预算。此前太湖方案得到33个分块、10页的处理结果见[故障恢复记录](implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)；33是证据分块数，10是当次最终页面数，均不构成固定生成数量。
+
+依据：`processing_service.py:355–389`、`repositories/chunk_repository.py:164–179`。
+
+### 哪些选择交给模型
+
+现行`prompts/wiki.md`只有五行正文：要求研究知识库编辑依据输入分块整理可引用页面，生成一篇`summary`；资料明确涉及可复用概念或实体时，可另生成`concept`或`entity`。每页提供简洁标题、稳定的中英文slug、Markdown正文、简短摘要和实际支持该页的`chunk_ids`，保留研究对象、口径、时间及适用条件。统计结论采用已提供的分析输出，只有文件描述时说明文件及用途。
+
+因此页面的具体选题、标题、正文、slug和所引分块由模型在一次回复中提出。`summary`覆盖资料整体，`concept`围绕可复用概念，`entity`围绕具体对象；例如“蓝藻水华”作为概念、“太湖”作为实体可用于解释类型，此处仅为示意，未查询实际10页的标题和类型。当前生成请求没有逐页工具调用或跨资料综合步骤。
+
+返回结构为`pages`数组，每项包含`slug`、`title`、`content`、`summary`、`page_type`和非空`chunk_ids`。结构允许1至30页，类型限定三种；代码要求至少存在一篇`summary`，按摘要优先排列后应用知识库`max_pages`配置。提示词要求一篇摘要，代码的硬校验为至少一篇。
+
+依据：`prompts/wiki.md:1–5`、`processing_service.py:36–48,390–419`。
+
+### 程序怎样接住结果
+
+程序检查输出结构、摘要是否存在、引用身份是否都来自本次输入，以及slug是否合法、同批是否重复。对每个被引用分块，程序补入资料身份、分块身份、内容revision、分块全文和来源定位；页面另绑定原件等资料来源，随后通过数据库事务保存正文、历史与引用关系。现有校验覆盖结构和来源身份，事实表述、概念选取及覆盖质量仍需内容审阅与研究语料评测。
+
+`slug`是同一知识库内页面的唯一标识。程序会将空格改成连字符并统一小写，再按slug查找现有页：新slug创建页面；相同slug且仍由管道维护时，按资料ID分别保存贡献，同一资料重跑替换自己的贡献，多份资料的贡献按ID排序拼接正文和摘要。跨资料的同义名称归并、实体消歧、矛盾辨别和综合改写仍需人或受托Agent维护。人工／Agent编辑过的页面及已有待处理来源变化问题的页面保留正文、版本，后台登记`out_of_date`并指明变化来源。
+
+页面正文中写出的`[[slug]]`会被解析为出链，再计算反向链接；现行生成提示词未要求稳定产出此类链接，页面数量和网络连通程度需要分别观察。正文、页面属性和来源关系经API提供给前端阅读。
+
+依据：`processing_service.py:400–419`、`wiki_rules.py:10–36`、`repositories/wiki_repository.py:327–343,1087–1149,1183–1276`。
 
 ## 各层并发保护
 
