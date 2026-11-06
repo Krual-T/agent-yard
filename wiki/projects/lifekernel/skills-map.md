@@ -8,8 +8,12 @@ keywords: [苏格拉底式提问, 第一性原理, 本体论, 本体工程, 反�
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-06T20:13:17+08:00
+  at: 2026-11-06T20:37:54+08:00
 sources:
+  - id: relationship-problems-request-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 盘点后进入第二步，确定方法和工作流关系中存在的问题
   - id: staged-inventory-request-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -28,7 +32,7 @@ sources:
 
 # LifeKernel 方法论与技能使用地图
 
-2026-11-06，汤少坤明确按四步推进：盘点现有方法 → 确定存在的问题 → 重新确定 `find-methodology` 的定位 → 重构。当前完成第一步。本页按现有存放位置登记材料，说明用途、输入、动作、产出与读取范围；问题裁决和目标结构留在后续步骤。
+2026-11-06，汤少坤明确按四步推进：盘点现有方法 → 确定存在的问题 → 重新确定 `find-methodology` 的定位 → 重构。本页完成第一步，按现有存放位置登记用途、输入、动作、产出与读取范围；第二步的[问题分析](methodology-consolidation-proposal.md)核对方法与工作流的关系缺口，定位与重构留在后续步骤。
 
 盘点主体为 `find-methodology` 的 13 项正文，以及与本次讨论直接相关的 9 个任务入口。产品库的 77 项参考、科研入口的 17 篇手册链接按各自目录单列；工程专用与工具操作入口列在后部。方法条目、Skill 入口和参考文档采用各自的计数单位。
 
@@ -141,11 +145,11 @@ sources:
 
 这些入口可能包含自己的操作方法；本页尚未把它们内部全部流程展开为方法条目。安装、退役和较早数量保留在[历史盘点](skills-history.md)。
 
-## 本轮完成范围
+## 第一步盘点范围
 
 - 已实读 13 项方法正文、9 个相关任务入口，以及直接相关的学习记录、复盘分析与变化说明参考。
 - 已核对产品 77 项目录与安装文件一一对应，科研目录含 17 篇手册链接。
 - 已登记 7 个工程专用入口，以及当前会话的文档、媒体、应用和工具入口；读取深度按上述各节标注。
 - 本轮交付盘点清单，活动 Skill 的正文、名称、位置和安装保持当前状态。
 
-后续依本人指定顺序进入问题确认、定位和重构。[此前候选](methodology-consolidation-proposal.md)保留前几轮建议及依据，供后续讨论时回查。
+第二步的[问题分析与重构讨论](methodology-consolidation-proposal.md)记录当前判断，并保留前几轮候选及依据；后续依本人指定顺序进入定位和重构。
