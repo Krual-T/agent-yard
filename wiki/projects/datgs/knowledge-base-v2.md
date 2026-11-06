@@ -1,12 +1,16 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 前后端PR已合入develop并更新共享5000/5006，AI4SS主题已核验；独立示例已关闭、任务工作树已回收，生成与删页边界待完善
+description: 前后端已合入develop并更新5000/5006；蓝藻文档已解析33分块，ES磁盘水位阻断索引和Wiki，待恢复后重试
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: cyanobacteria-upload-index-failure-20261106
+    resource: command://ssh/fayu-dev-tsk/2026-11-06-cyanobacteria-upload-index-failure
+    author: agent:jarvis
+    title: 只读核对蓝藻分割空间文档、持久任务、OSS原件与ES分片分配，确认磁盘高水位阻断索引
   - id: shared-release-20261106
     resource: command://ssh/fayu-dev-tsk/2026-11-06-knowledge-v2-shared-release
     author: agent:jarvis
@@ -132,6 +136,16 @@ sources:
 - 实际研究通过 Agent 读取原始 CSV 和方法说明，用 Python 生成六行结果：A 站逐日 12%、16%、21%，B 站 5%、7%、9%，逐行复算一致。结果收藏到知识素材后自动生成“人工水华样例：真实计算结果”，Wiki 保留真实执行身份，输入、脚本、结果下载均与实际文件逐字节一致。
 - 收尾新增来源 API 与跨执行回归21项通过，生成及来源管道回归12项通过；前端新增项目类型回归6项，相关检查119项及最新目标引入的19项回归通过。生成请求改为 JSON object 模式，字段契约随消息发送并保持完整本地校验；同一人工 CSV 的5次真实调用全部通过，耗时4.55—6.46秒。
 - 本轮连接部署后端的浏览器点击验收受插件内部 `timeoutMs` 异常阻塞；生产页面、脚本和带真实登录身份的前端 API 代理已用 HTTP 验证。此前14项浏览器测试使用契约替身。新版真实出处接口返回200，原execution及输入、脚本、结果资源投影匹配。真实研究的一次 `publish_artifact` 因模型省略文件扩展名失败，工作区结果可下载并成功收藏；正式 Artifact 发布本次未通过。
+
+### 蓝藻文档处理失败（2026-11-06 21:56 核验）
+
+本人报告“蓝藻分割方向”空间刚上传文档后显示知识库解析失败。本轮在共享后端 `develop@c4812881` 只读核对数据库、Celery日志、OSS原件与Elasticsearch分片分配，确认以下状态：
+
+- 文档为《太湖蓝藻智能感知与预报预警-总体服务方案.docx》，于北京时间21:44:57上传；资料ID为`fc32328c-acdf-4b5a-9224-113ab0ee96e9`，知识库ID为`70bb710e-6b7b-4088-b997-a287871de298`。正文提取已生成33个分块；OSS原件读回为1,667,472字节，与登记大小一致。
+- 失败发生在`search_index.write_chunks`的ES批量索引写入。`http://127.0.0.1:29406`可连接，但集群为red，目标索引的主分片未分配。`_cluster/allocation/explain`明确返回`disk_threshold: NO`：节点使用率90.3%，超过默认high水位90%；可用38.1GiB，低于要求的39.3GiB。容器使用宿主机系统盘，宿主机磁盘余量触发了此限制。
+- 写入先后出现`httpx.ReadTimeout`、`knowledge.index_unavailable`与`knowledge.index_write_failed`。后处理任务2（`knowledge.wiki`）累计失败5次，于21:54:00进入失败队列，最终错误为`knowledge.index_unavailable`；资料状态为`failed`，Wiki页面数为0，摘要模型调用尚未开始。处理代码将后处理错误写到资料的`parse_status`，因此界面呈现“解析失败”。
+
+恢复顺序为释放或扩容磁盘、恢复主分片分配，再通过既有失败任务重试入口处理同一资料。建议将磁盘占用降至85%以下留出余量；原件和已提取分块均在，可复用现有记录。[Elastic官方排障说明](https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status)建议优先释放或增加磁盘空间，调高水位属于临时处理。本轮交付为根因诊断，磁盘恢复与任务重试仍待执行。共享发布核验应加入真实索引写入，以覆盖服务可连接、主分片不可用的状态。
 
 ### 旧客户端兼容性核查（2026-11-06）
 
