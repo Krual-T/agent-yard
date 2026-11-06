@@ -84,7 +84,7 @@ sources:
 | `agents-workbench/codex-parity` | 有未交付源码与文档修改 |
 | `lifekernel/yard-ci-memory` | 有未提交项目记录 |
 
-盘点期间其他任务新建和自行回收的工作树不计入上述 10 个。本轮维护所用工作树另按交付规则收尾。主工作区及其他任务的未提交修改继续保留。
+盘点期间其他任务新建和自行回收的工作树不计入上述 10 个。本轮维护所用工作树的成果已集成到 main，目录只剩可重建的 Wiki 索引。App 归档接口将它识别为当前会话的主工作区，返回 `The task's primary checkout cannot be removed.`；切回原主区的接口只接受 managed worktree，未接受普通检出。因此本维护工作树暂留，未绕过 App 保护删除。主工作区及其他任务的未提交修改继续保留。
 
 ## 大体积材料的筛选结果
 
@@ -112,6 +112,6 @@ sources:
 - `wiki-index ensure` 返回 `ok=true`、`fresh=true`；`wiki-index check` 通过。
 - `wiki-retrieval validate`：547 篇文档，0 错误、0 警告；索引状态 fresh。
 - 四组检索分别命中技能地图、Fayu 周报、协议类型参考与本回执，移动后的路径均可被查询。
-- 对仓库内非 vendor、非初始化模板的 Markdown 正文链接和 OKF 来源，检查 6305 个相对目标及 Markdown 锚点，0 个失效；代码示例、外部 URL、S3、远程绝对路径不计入。本机忽略的实验附件按其主工作区实际路径核对。
+- 在交付修订 `3b487731` 中，对非 vendor、非初始化模板的 Markdown 正文链接和 OKF 来源，检查 6305 个相对目标及 Markdown 锚点，0 个失效；代码示例、外部 URL、S3、远程绝对路径不计入。本机忽略的实验附件按其主工作区实际路径核对。
 - `git diff --check` 通过；10 个旧工作树的登记和原目录已移除，35 个缓存目录已移除，保留材料均在恢复目录中。
 - 清理后 RustFS `/health` 和当前工作台首页均返回 HTTP 200。没有重启服务，也没有改变应用源码；本轮验证针对文档、检索、引用和清理结果。
