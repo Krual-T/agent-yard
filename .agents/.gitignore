@@ -7,21 +7,28 @@
 !/automations/*.md
 !/skills/
 /skills/*
-!/skills/periodic-review/
-!/skills/using-wiki/
-!/skills/orchestrate-subagents/
-!/skills/write-technical-design/
-!/skills/product-management/
+!/skills/find-methodology/
 !/skills/research/
-!/skills/presentation-style/
-!/skills/markdown-to-pdf/
-!/skills/read-local-documents/
-!/skills/develop-dsh-plugins/
-!/skills/pytorch-patterns/
 !/skills/j-space/
-!/skills/write/
-/skills/write/*
-!/skills/write/ai-writing-rules/
+!/skills/research-pack/
+/skills/research-pack/*
+!/skills/research-pack/pytorch-patterns/
+!/skills/writing-pack/
+/skills/writing-pack/*
+!/skills/writing-pack/ai-writing-rules/
+!/skills/writing-pack/presentation-style/
+!/skills/writing-pack/read-local-documents/
+!/skills/writing-pack/markdown-to-pdf/
+!/skills/engineering-pack/
+/skills/engineering-pack/*
+!/skills/engineering-pack/product-management/
+!/skills/engineering-pack/write-technical-design/
+!/skills/engineering-pack/orchestrate-subagents/
+!/skills/engineering-pack/develop-dsh-plugins/
+!/skills/memory-pack/
+/skills/memory-pack/*
+!/skills/memory-pack/using-wiki/
+!/skills/memory-pack/periodic-review/
 
-# Third-party reference library is restored at the pinned version on demand.
-/skills/product-management/references/.library/
+# Third-party reference library and local installs remain outside Git.
+/skills/engineering-pack/product-management/references/.library/

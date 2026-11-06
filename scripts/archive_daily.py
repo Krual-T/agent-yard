@@ -18,7 +18,7 @@ from urllib.parse import unquote
 import object_store
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / ".agents/skills/periodic-review/scripts"))
+sys.path.insert(0, str(PROJECT / ".agents/skills/memory-pack/periodic-review/scripts"))
 from report_common import (daily_evidence_dir, day_output_paths, now_local, parse_frontmatter,
                            resolve_stored_path, select_latest, sha256_file, verify_sealed_inventory)
 import daily_storage as storage

@@ -1,32 +1,8 @@
-# Machine-local agent installs. Track only LifeKernel-owned skills.
+# Machine-local agent installs. Repository-owned paths are listed in .agents/.gitignore.
 .agents/*
 !.agents/.gitignore
 !.agents/development.md
 !.agents/skills/
-.agents/skills/*
-!.agents/skills/periodic-review/
-!.agents/skills/periodic-review/**
-!.agents/skills/using-wiki/
-!.agents/skills/using-wiki/**
-!.agents/skills/orchestrate-subagents/
-!.agents/skills/orchestrate-subagents/**
-!.agents/skills/write-technical-design/
-!.agents/skills/write-technical-design/**
-!.agents/skills/product-management/
-!.agents/skills/product-management/**
-.agents/skills/product-management/references/.library/
-!.agents/skills/research/
-!.agents/skills/research/**
-!.agents/skills/presentation-style/
-!.agents/skills/presentation-style/**
-!.agents/skills/markdown-to-pdf/
-!.agents/skills/markdown-to-pdf/**
-!.agents/skills/j-space/
-!.agents/skills/j-space/**
-!.agents/skills/write/
-.agents/skills/write/*
-!.agents/skills/write/ai-writing-rules/
-!.agents/skills/write/ai-writing-rules/**
 .claude/
 
 # Project-level Codex configuration and promoted Jarvis instructions.
@@ -131,6 +107,6 @@ wiki/logs/**/visual.html
 data/daily_log/
 feishu/logs/evidence/*
 # The existing mutable exclusion list belongs to the Codex source.
-.agents/skills/periodic-review/sources/codex/excluded-threads.json
+.agents/skills/memory-pack/periodic-review/sources/codex/excluded-threads.json
 !feishu/logs/evidence/daily/
 feishu/logs/evidence/daily/**

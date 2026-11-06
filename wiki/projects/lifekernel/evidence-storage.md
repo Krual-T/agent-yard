@@ -69,7 +69,7 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 
 同日，本人指出 `feishu/logs/` 仍存在。补查发现首轮遗漏了旧报告网页和旧目录副本，随后将 519 个文件、12,418,548 字节移入回收站 `~/.local/share/Trash/files/legacy-log-cleanup.4aEoFX/`，内部保留仓库相对路径：其中 352 份证据逐文件与 RustFS 读回字节一致；100 个旧网页均可从对应 Wiki analysis 重建；16 篇旧 reflection 的内容已由 Wiki 保存（其中 4 篇已核对归并差异）；另有 34 份重复过程稿、1 份已在 tmp 保存的未完成笔记副本和 16 个未占用空锁。该批仍可从回收站恢复，不计作已释放的物理磁盘空间。
 
-存储迁移收尾时，`feishu/logs/` 保留线程排除名单、10 个指向 tmp 的 prepared 恢复链接和 1 个 backfills 恢复链接。随后[复盘信源提取](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)将实际名单迁至 `.agents/skills/periodic-review/sources/codex/excluded-threads.json`，旧 `evidence/excluded-threads.json` 保留为迁移副本。正式日志正文在 Wiki，原件实存 RustFS，未完成采集实存 tmp；旧网页和已归档原件副本已清理。仍在使用的恢复链接服务于冻结的旧路径，不能把整个 `feishu/logs/` 当作可直接删除的空目录。
+存储迁移收尾时，`feishu/logs/` 保留线程排除名单、10 个指向 tmp 的 prepared 恢复链接和 1 个 backfills 恢复链接。随后[复盘信源提取](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)将实际名单迁至 `.agents/skills/memory-pack/periodic-review/sources/codex/excluded-threads.json`，旧 `evidence/excluded-threads.json` 保留为迁移副本。正式日志正文在 Wiki，原件实存 RustFS，未完成采集实存 tmp；旧网页和已归档原件副本已清理。仍在使用的恢复链接服务于冻结的旧路径，不能把整个 `feishu/logs/` 当作可直接删除的空目录。
 
 验证时，在完全没有本地日目录的任务工作树中成功读取 10-17 已完成复盘、恢复 S3 sealed 证据并准备 2026-W32 的七日日报聚合输入，没有生成日证据缓存；聚合临时输入已按本次返回路径清理。真实日志全库校验无错误、无警告。共享存储与迁移测试 14 项、周期模块 258 项通过；随后精简聚合临时指针，受影响的周期报告测试 48 项通过。独立设计复审通过。清理后的主区仍能读取同一复盘与证据。
 

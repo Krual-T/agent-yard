@@ -12,16 +12,16 @@ sources:
     resource: ../../decisions/lifekernel-memory-model.md
     author: human:tang-shaokun
   - id: wiki-policy
-    resource: ../../../.agents/skills/using-wiki/SKILL.md
+    resource: ../../../.agents/skills/memory-pack/using-wiki/SKILL.md
     author: process:jarvis
   - id: retrieval-contract
-    resource: ../../../.agents/skills/using-wiki/SKILL.md#查
+    resource: ../../../.agents/skills/memory-pack/using-wiki/SKILL.md#查
     author: process:jarvis
   - id: retrieval-runtime
     resource: ../../../projects/okf-retrieval/src/okf_retrieval/core.py
     author: process:jarvis
   - id: wiki-sync-hook
-    resource: ../../../.agents/skills/using-wiki/scripts/wiki_sync_hook.py
+    resource: ../../../.agents/skills/memory-pack/using-wiki/scripts/wiki_sync_hook.py
     author: process:jarvis
   - id: wiki-sync-hook-request
     resource: conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d
@@ -73,13 +73,13 @@ LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“�
 
 2026 年 8 月 27 日的冷启动实测显示，带明确人物、项目或主题词的查询约 0.2–0.3 秒且目标页面稳定排在 top1；口语改写较大、代词较多时仍可能漏召回或误选，需要结合近期索引、`wiki/index.md` 或 `rg` 回退。2026-10-10的回忆用法改为 `--include-draft --limit 3 --format text`，覆盖尚未整理的记忆；通用工具默认过滤策略不变。只有排序诊断或机器消费才加载 JSON/trace，避免把多个候选的完整 L0/L1 装入上下文。
 
-2026-10-19 实现统一入口 `wiki-index ensure`：同步导航、调用已有检索工具完成 OKF 校验与索引更新，最后检查输入稳定及导航一致，只在 `fresh=true` 时成功。无变化不重写导航或数据库；同工作树写入串行，并发输入变化最多补做一次。Hook 只保留一个 `PostToolUse`，普通编辑自动检查；内容和近期入口仍由模型判断，Git 提交仍由模型负责。详细用法与异常处理统一见 [Using Wiki 的索引维护](../../../.agents/skills/using-wiki/SKILL.md#索引维护)。
+2026-10-19 实现统一入口 `wiki-index ensure`：同步导航、调用已有检索工具完成 OKF 校验与索引更新，最后检查输入稳定及导航一致，只在 `fresh=true` 时成功。无变化不重写导航或数据库；同工作树写入串行，并发输入变化最多补做一次。Hook 只保留一个 `PostToolUse`，普通编辑自动检查；内容和近期入口仍由模型判断，Git 提交仍由模型负责。详细用法与异常处理统一见 [Using Wiki 的索引维护](../../../.agents/skills/memory-pack/using-wiki/SKILL.md#索引维护)。
 
 本机部署状态（2026-10-19）：实现已合入 `main`，40 项 Using Wiki 测试和 Skill 校验通过。主工作区的 `wiki-index ensure` 返回 `ok=true`、`fresh=true`；完整 Hook 脚本无变化时实测约 1.18 秒。已通过 Codex `/hooks` 审阅并信任这一条项目配置，0.162.1 app-server 的 `hooks/list` 确认 `enabled=true`、`trustStatus=trusted`。
 
 本轮已经运行中的 Codex App 会话尚未加载新 Hook：增加临时测试页后未观察到自动导航更新，检索状态为不新鲜；临时页已删除并显式同步恢复。因此真实 App 的 `apply_patch`、Bash 非零退出、长命令完成及 code mode 反馈仍待重新加载会话后验收，当前会话继续显式执行 `ensure`。CLI 的用户 `!` shell 入口也没有触发同步，不能代替模型工具事件验收。其他宿主尚未部署。首次启用与回退步骤同样见 Using Wiki；不改变通用检索工具或 DATGS 的维护边界。
 
-`wiki-index` 的实现位于 `.agents/skills/using-wiki/scripts/wiki_index.py`，本机通过 PATH 中的同名链接调用。`sync` 合并原 `maintain/rebuild`；`add` 代替 `--touch`，`remove` 代替 `--drop`；删除 `--note`、对应日志写入和仅用于日志的 `--at`。已有 `wiki/log.md` 保留，容量淘汰沿用原机制，不新增 pin/unpin 操作。页面预检只检查生成 Markdown 导航所必需的 frontmatter mapping 与非空字符串 `type`；完整 OKF 语义由 `wiki-retrieval sync` 校验。
+`wiki-index` 的实现位于 `.agents/skills/memory-pack/using-wiki/scripts/wiki_index.py`，本机通过 PATH 中的同名链接调用。`sync` 合并原 `maintain/rebuild`；`add` 代替 `--touch`，`remove` 代替 `--drop`；删除 `--note`、对应日志写入和仅用于日志的 `--at`。已有 `wiki/log.md` 保留，容量淘汰沿用原机制，不新增 pin/unpin 操作。页面预检只检查生成 Markdown 导航所必需的 frontmatter mapping 与非空字符串 `type`；完整 OKF 语义由 `wiki-retrieval sync` 校验。
 
 ## DATGS 开发者 Wiki 维护退役
 
@@ -114,7 +114,7 @@ LifeKernel 现有 `wiki-retrieval` 已具备词法选页和 L0/L1/L2 分层，�
 ## 资料
 
 - [LifeKernel 记忆模型](../../decisions/lifekernel-memory-model.md)
-- [Using Wiki](../../../.agents/skills/using-wiki/SKILL.md)
-- [OKF 0.2 格式说明](../../../.agents/skills/using-wiki/references/okf-0.2.md)
+- [Using Wiki](../../../.agents/skills/memory-pack/using-wiki/SKILL.md)
+- [OKF 0.2 格式说明](../../../.agents/skills/memory-pack/using-wiki/references/okf-0.2.md)
 - [`wiki-retrieval` 核心实现](../../../projects/okf-retrieval/src/okf_retrieval/core.py)
 - [`wiki-retrieval` 测试](../../../projects/okf-retrieval/tests/test_core.py)

@@ -93,7 +93,7 @@ test 已部署这两个 main 版本；运行与验收结果见[测试环境记�
 
 ## PR 表达方法（2026-10-18）
 
-本人要求复用本次确认的 PR 表述方式，写作偏好见[工作输出偏好](../../identity/tang-shaokun.md#工作输出偏好)。通用方法与范例保存在 [change-narratives.md](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)，已由通用写作 Skill 和周期复盘入口引用。
+本人要求复用本次确认的 PR 表述方式，写作偏好见[工作输出偏好](../../identity/tang-shaokun.md#工作输出偏好)。通用方法与范例保存在 [change-narratives.md](../../../.agents/skills/writing-pack/ai-writing-rules/references/change-narratives.md)，已由通用写作 Skill 和周期复盘入口引用。
 
 开发机 `/home/tsk/projects/darpa_fullstack/.agents/skills/fayu-team/generate-pr/SKILL.md` 同步加入按职责与能力组织主题、分点说明机制及效果、核对完整差异和基线、区分初衷与观察结果的写法，并补充多主题范例。类型按主要交付能力判断，新增能力配套重构时仍可以使用 `Feat`；分支主题覆盖主要范围。[更新核对](command://ssh/fayu-dev-tsk/2026-10-18-pr-writing-method)
 

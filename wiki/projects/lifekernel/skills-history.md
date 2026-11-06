@@ -1,13 +1,21 @@
 ---
 type: Capability Map
 title: LifeKernel 技能盘点与安装历史
-description: 保存各次技能盘点的当时数量、职责边界、安装与退役依据
+description: 保存技能盘点、安装与退役依据，记录2026-11-06目录分组和find-methodology项目级重构
 tags: [lifekernel, skills, organization]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-06T21:41:08+08:00
+  at: 2026-11-06T22:40:48+08:00
 sources:
+  - id: skill-group-refactor-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 审阅目录与find-methodology正文后明确要求开始改
+  - id: skill-group-refactor-verification-20261106
+    resource: command://codex/lifekernel-methodology-organization/2026-11-06
+    author: agent:jarvis
+    title: 目录与资源迁移、13项方法改写、脚本回归及技能发现核验
   - id: presentation-style-rename-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -71,7 +79,15 @@ sources:
 
 # LifeKernel 技能盘点与安装历史
 
-现行入口见[方法论与技能使用地图](skills-map.md)，方法定位与技能包讨论见[问题与草案](methodology-consolidation-proposal.md)。2026-11-06，`output-style` 按本人要求更名为 `presentation-style`（Presentation Style）；下方历史记录保留当时名称，现行链接指向新入口。
+现行入口见[方法论与技能使用地图](skills-map.md)，现行方法定位与目录分组见[重构记录](methodology-consolidation-proposal.md)。2026-11-06，`output-style` 按本人要求更名为 `presentation-style`（Presentation Style）；下方历史记录保留当时名称，现行链接指向新入口。
+
+## 2026-11-06：目录分组与方法入口重构
+
+本人审阅目录与 `find-methodology` 正文后明确要求开始改。当前 15 个入口按两个根层入口和四个用途分组组织，产品管理纳入工程组；具体位置见[现行地图](skills-map.md)。13 个 Skill 随项目 Git 管理，科研指南和 Langfuse 两项安装继续保持本地来源与忽略边界。
+
+`find-methodology` 从用户级迁入项目，原始 15 个文件完整保存于提交 `89fa3206`，随后改写入口与 13 份方法参考。新正文区分核心动作、独立使用与嵌入工作流的职责，并写明产出和完成条件；任务规模决定篇幅、追问和案例数量。其他任务 Skill 保留自身职责与资源。
+
+移动同步更新脚本、Hook、模板、文档引用及本地命令链接。个人配置、字体、产品参考库和第三方安装随资源目录保留，主工作区其他未提交修改继续保留。验证范围与结果见[重构记录](methodology-consolidation-proposal.md)。
 
 ## 历史背景
 
@@ -81,9 +97,9 @@ sources:
 
 2026-10-22，Jarvis 建议把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流独立保留。这是当时尚未实施的五项入口合并候选，原范围见[历史候选](methodology-consolidation-proposal.md#此前候选与判断变化)。
 
-2026-11-06，本人提出继续整理此前讨论的方法论。Jarvis 实读 13 项方法、相关任务入口与学习记录，将原技能地图整理为按问题查找的使用地图，并把常驻原则、思考方法、任务工作流和学习经历的归属说清。Jarvis 本轮建议保留现有任务入口，先处理三处重复正文、原始 Prompt 的机械要求与自有方法库的版本维护；具体见[归并候选](methodology-consolidation-proposal.md)。该建议尚未获本人批准，活动 Skill 与安装未按候选迁移。[本轮讨论](conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90)
+2026-11-06，本人提出继续整理此前讨论的方法论。Jarvis 实读 13 项方法、相关任务入口与学习记录，将原技能地图整理为按问题查找的使用地图，并把常驻原则、思考方法、任务工作流和学习经历的归属说清。Jarvis 本轮建议保留现有任务入口，先处理三处重复正文、原始 Prompt 的机械要求与自有方法库的版本维护；具体见[归并候选](methodology-consolidation-proposal.md)。该建议当时尚未获本人批准，活动 Skill 与安装未按候选迁移。[本轮讨论](conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90)
 
-同日，本人看过可视化后继续追问最终保留的 Skill、实际变化、重构理由和更好的办法。Jarvis 重新核对正文，确认事实核查还包含独立的论证审查用途、双层解释为简短模板、现有入口已有按需索引；硬性篇幅与钢人论证的强制追问则有直接原文依据。因此将当前建议收缩为原位修正文与触发边界，三处正文迁移暂缓，方法库纳入 Git 单列为维护候选，后续结构调整依据真实任务中的具体失败决定。本人尚未批准新的实施范围，活动 Skill 仍未修改。[问题与建议修订](methodology-consolidation-proposal.md#此前候选与判断变化)
+同日，本人看过可视化后继续追问最终保留的 Skill、实际变化、重构理由和更好的办法。Jarvis 重新核对正文，确认事实核查还包含独立的论证审查用途、双层解释为简短模板、现有入口已有按需索引；硬性篇幅与钢人论证的强制追问则有直接原文依据。因此将当前建议收缩为原位修正文与触发边界，三处正文迁移暂缓，方法库纳入 Git 单列为维护候选，后续结构调整依据真实任务中的具体失败决定。当时本人尚未批准新的实施范围，活动 Skill 仍未修改；随后确认的实施见本页前部。[问题与建议修订](methodology-consolidation-proposal.md#此前候选与判断变化)
 
 来源与维护记录继续保留。飞书已采用官方单入口，新增与更新由官方更新流程纳入；更新时效见下文。`evolve-life-kernel` 已于 2026-10-19 按本人要求退役，依据见[效果评估与退役记录](evolution-effectiveness.md)。
 
@@ -91,7 +107,7 @@ sources:
 
 ## 2026-10-28：协作编排的两种模式
 
-按本人确认的方向，[协作编排](../../../.agents/skills/orchestrate-subagents/SKILL.md)扩展为子智能体与 Codex 独立会话两种模式；本轮保留 `orchestrate-subagents` 技能 ID。委派信息筛选、权限、分工和验收共用；两种模式的操作与跟进方式分别按需读取，另附 DATGS 交接的 bad case、好示例及完整改写。
+按本人确认的方向，[协作编排](../../../.agents/skills/engineering-pack/orchestrate-subagents/SKILL.md)扩展为子智能体与 Codex 独立会话两种模式；本轮保留 `orchestrate-subagents` 技能 ID。委派信息筛选、权限、分工和验收共用；两种模式的操作与跟进方式分别按需读取，另附 DATGS 交接的 bad case、好示例及完整改写。
 
 独立会话模式要求主控先读最新进展、只补充本次增量、协调阻塞并验收成果，持续跟进按实际宿主能力安排。具体规则以 Skill 为准；以下 10 月 26 日清单保留为当时的盘点。
 
@@ -109,16 +125,16 @@ sources:
 | --- | --- | --- | --- |
 | 思考、调研与产品 | `find-methodology` | 按问题选择思考方法，维护 13 项方法参考 | 用户全局 |
 | 思考、调研与产品 | [research](../../../.agents/skills/research/SKILL.md) | 事实查证、专题调研、现状梳理与方案比较 | LifeKernel |
-| 思考、调研与产品 | [product-management](../../../.agents/skills/product-management/SKILL.md) | 需求、用户研究、PRD、优先级、路线图；按需读取 77 个子技能 | LifeKernel |
-| 思考、调研与产品 | [research-starter-kit](../../../.agents/skills/research-starter-kit/SKILL.md) | 科研入门、找读论文、Idea、论文写作与 Rebuttal 的手册导航 | LifeKernel |
-| 写作与解释 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md) | 起草、审计、改写；维护事实、语义、论证与声线 | LifeKernel |
-| 写作与解释 | [output-style（现 presentation-style）](../../../.agents/skills/presentation-style/SKILL.md) | 选择文字、图解、交互或视频来解释问题，并指导制作与验证 | LifeKernel |
-| 个人记忆与复盘 | [using-wiki](../../../.agents/skills/using-wiki/SKILL.md) | 长期和短期记忆的检索、保存、整理与导航同步 | LifeKernel |
-| 个人记忆与复盘 | [periodic-review](../../../.agents/skills/periodic-review/SKILL.md) | 按登记信源准备并完成日、周、月、年复盘 | LifeKernel |
-| 工程协作与分析 | [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md) | 编写与审阅 HLD/LLD，核实仓库复用并安排独立裁决 | LifeKernel |
-| 工程协作与分析 | [orchestrate-subagents](../../../.agents/skills/orchestrate-subagents/SKILL.md) | 判断委派价值，安排子智能体分工、监督与结果整合 | LifeKernel |
-| 工程协作与分析 | [develop-dsh-plugins](../../../.agents/skills/develop-dsh-plugins/SKILL.md) | DSH/Cordis 持久插件开发、构建、安装、升级与回退 | LifeKernel |
-| 工程协作与分析 | [langfuse](../../../.agents/skills/langfuse/SKILL.md) | AI 工程的追踪、观测、数据集、实验、评测及相关文档 | LifeKernel |
+| 思考、调研与产品 | [product-management](../../../.agents/skills/engineering-pack/product-management/SKILL.md) | 需求、用户研究、PRD、优先级、路线图；按需读取 77 个子技能 | LifeKernel |
+| 思考、调研与产品 | [research-starter-kit](../../../.agents/skills/research-pack/research-starter-kit/SKILL.md) | 科研入门、找读论文、Idea、论文写作与 Rebuttal 的手册导航 | LifeKernel |
+| 写作与解释 | [ai-writing-rules](../../../.agents/skills/writing-pack/ai-writing-rules/SKILL.md) | 起草、审计、改写；维护事实、语义、论证与声线 | LifeKernel |
+| 写作与解释 | [output-style（现 presentation-style）](../../../.agents/skills/writing-pack/presentation-style/SKILL.md) | 选择文字、图解、交互或视频来解释问题，并指导制作与验证 | LifeKernel |
+| 个人记忆与复盘 | [using-wiki](../../../.agents/skills/memory-pack/using-wiki/SKILL.md) | 长期和短期记忆的检索、保存、整理与导航同步 | LifeKernel |
+| 个人记忆与复盘 | [periodic-review](../../../.agents/skills/memory-pack/periodic-review/SKILL.md) | 按登记信源准备并完成日、周、月、年复盘 | LifeKernel |
+| 工程协作与分析 | [write-technical-design](../../../.agents/skills/engineering-pack/write-technical-design/SKILL.md) | 编写与审阅 HLD/LLD，核实仓库复用并安排独立裁决 | LifeKernel |
+| 工程协作与分析 | [orchestrate-subagents](../../../.agents/skills/engineering-pack/orchestrate-subagents/SKILL.md) | 判断委派价值，安排子智能体分工、监督与结果整合 | LifeKernel |
+| 工程协作与分析 | [develop-dsh-plugins](../../../.agents/skills/engineering-pack/develop-dsh-plugins/SKILL.md) | DSH/Cordis 持久插件开发、构建、安装、升级与回退 | LifeKernel |
+| 工程协作与分析 | [langfuse](../../../.agents/skills/engineering-pack/langfuse/SKILL.md) | AI 工程的追踪、观测、数据集、实验、评测及相关文档 | LifeKernel |
 | 工程协作与分析 | `reverse-engineer-anything` | 安装包、二进制、Electron/JavaScript、固件等产物的逆向分析 | 用户全局 |
 | 前端开发 | `frontend-design` | 网页和 UI 的视觉方向、排版、布局与风格 | 用户全局 |
 | 前端开发 | `vercel-composition-patterns` | React 组件组合、状态共享与组件 API 设计 | 用户全局 |
@@ -129,8 +145,8 @@ sources:
 | 文件与办公 | `presentations` | 读取、制作与编辑 PowerPoint/Google Slides 演示文稿 | 插件 |
 | 文件与办公 | `spreadsheets` | 处理表格文件或 Google Sheets 的公式、数据、图表与格式 | 插件 |
 | 文件与办公 | `excel-live-control` | 通过已连接会话操作正在打开的 Excel 工作簿 | 插件 |
-| 文件与办公 | [read-local-documents](../../../.agents/skills/read-local-documents/SKILL.md) | 把本地办公文件、文本型 PDF 等转成可读 Markdown | LifeKernel |
-| 文件与办公 | [markdown-to-pdf](../../../.agents/skills/markdown-to-pdf/SKILL.md) | 按个人中文正式文稿格式将 Markdown 导出 PDF | LifeKernel |
+| 文件与办公 | [read-local-documents](../../../.agents/skills/writing-pack/read-local-documents/SKILL.md) | 把本地办公文件、文本型 PDF 等转成可读 Markdown | LifeKernel |
+| 文件与办公 | [markdown-to-pdf](../../../.agents/skills/writing-pack/markdown-to-pdf/SKILL.md) | 按个人中文正式文稿格式将 Markdown 导出 PDF | LifeKernel |
 | 图像与可视化 | `imagegen` | 生成和编辑位图、插画、照片、透明背景素材等 | 系统 |
 | 图像与可视化 | `visualize` | 在对话中制作交互图示、模拟和可视化工具 | 插件 |
 | 外部应用与浏览器 | `lark-suite` | 飞书文档、任务、日历、消息、表格等业务的统一入口 | 用户全局 |
@@ -177,7 +193,7 @@ sources:
 
 ## Langfuse：官方 skill 的项目安装
 
-2026-10-21，按汤少坤要求，将官方 `langfuse/skills` 仓库的 `skills/langfuse` 安装到本机 `/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/langfuse/`。安装版本为上游提交 `127253d0e26dfa77fb6d732d1b70c36625581eb4`，包含一个 `SKILL.md` 和 13 份参考指南，保留官方原文。第三方安装目录按既有 Git 策略忽略；来源、版本与恢复方式由本页保存。[上游版本](https://github.com/langfuse/skills/tree/127253d0e26dfa77fb6d732d1b70c36625581eb4/skills/langfuse)
+2026-10-21，按汤少坤要求，将官方 `langfuse/skills` 仓库的 `skills/langfuse` 安装到本机 `/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/engineering-pack/langfuse/`。安装版本为上游提交 `127253d0e26dfa77fb6d732d1b70c36625581eb4`，包含一个 `SKILL.md` 和 13 份参考指南，保留官方原文。第三方安装目录按既有 Git 策略忽略；来源、版本与恢复方式由本页保存。[上游版本](https://github.com/langfuse/skills/tree/127253d0e26dfa77fb6d732d1b70c36625581eb4/skills/langfuse)
 
 安装使用 Codex 内置 `skill-installer`，明确指定项目目录。恢复同一版本时，在目标目录不存在的情况下运行：
 

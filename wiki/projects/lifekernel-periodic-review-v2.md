@@ -105,22 +105,22 @@ sources:
     resource: conversation://lifekernel/2026-09-06-project-dialogue-implementation
     author: human:tang-shaokun
   - id: project-dialogue-source-contract
-    resource: ../../.agents/skills/periodic-review/sources/projects.json
+    resource: ../../.agents/skills/memory-pack/periodic-review/sources/projects.json
     author: process:jarvis
   - id: datgs-git-reader
-    resource: ../../.agents/skills/periodic-review/sources/git/git_records.py
+    resource: ../../.agents/skills/memory-pack/periodic-review/sources/git/git_records.py
     author: process:jarvis
   - id: non-dsh-review-fix-authorization
     resource: conversation://lifekernel/2026-09-06-non-dsh-review-fixes
     author: human:tang-shaokun
   - id: periodic-regression-tests
-    resource: ../../.agents/skills/periodic-review/tests/test_periodic_report.py
+    resource: ../../.agents/skills/memory-pack/periodic-review/tests/test_periodic_report.py
     author: process:jarvis
   - id: report-skill
-    resource: ../../.agents/skills/periodic-review/SKILL.md
+    resource: ../../.agents/skills/memory-pack/periodic-review/SKILL.md
     author: system:lifekernel
   - id: day-profile
-    resource: ../../.agents/skills/periodic-review/references/day-report.md
+    resource: ../../.agents/skills/memory-pack/periodic-review/references/day-report.md
     author: process:codex
   - id: august-18-facts
     resource: ../../wiki/logs/days/2026/08/2026-08-18/facts.md
@@ -165,8 +165,8 @@ sources:
 ### 同日实施
 
 - 新的日、周、月、年复盘先读相关 Wiki、历史状态和此前改进，按会影响分析的具体缺口回查已授权的对话、Git 或飞书记录。默认日准备只处理最近一个闭合日；周、月、年直接使用相关材料，不再等待下级报告齐全，也不自动补齐停顿期间的日报。
-- 分析围绕本人发生的变化，连接前后状态、当时目标、决策依据、可能原因与其他解释。先提出有依据且可修正的判断，再问会改变判断或行动的重要未知。改进明确负责人、时机和验证办法，后续相关复盘继续核对；可复用方法更新到已有主题 Wiki。[分析办法](../../.agents/skills/periodic-review/references/review-guide.md)
-- 新周期在原目录保存普通 Note `review.md`，同一页承接准备、本人补充与收尾。日流程复用原有 S3 review 状态与通知幂等机制，绑定 Wiki 文档并明确为选定材料范围，无需全量采集、封存后才能准备。历史记录保留原证据与待聊绑定，按原契约恢复。[每日入口](../../.agents/skills/periodic-review/references/instance-day-automation.md) [交流与发布](../../.agents/skills/periodic-review/references/evening-review.md)
+- 分析围绕本人发生的变化，连接前后状态、当时目标、决策依据、可能原因与其他解释。先提出有依据且可修正的判断，再问会改变判断或行动的重要未知。改进明确负责人、时机和验证办法，后续相关复盘继续核对；可复用方法更新到已有主题 Wiki。[分析办法](../../.agents/skills/memory-pack/periodic-review/references/review-guide.md)
+- 新周期在原目录保存普通 Note `review.md`，同一页承接准备、本人补充与收尾。日流程复用原有 S3 review 状态与通知幂等机制，绑定 Wiki 文档并明确为选定材料范围，无需全量采集、封存后才能准备。历史记录保留原证据与待聊绑定，按原契约恢复。[每日入口](../../.agents/skills/memory-pack/periodic-review/references/instance-day-automation.md) [交流与发布](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)
 - 实施验证通过 305 项回归检查与 Skill 格式校验；新增验证覆盖不读取原始证据的日流程、通知幂等、本人收尾、发布及 S3 状态存取。独立演练使用 6 篇既有 Wiki 及相关历史版本，形成对工作方式变化的开场分析和一个影响建议的问题，未启动全量采集。真实交流效果和运行消耗仍需在后续实际使用中观察。
 
 同日只读核查本机四个定时任务：均处于 `ACTIVE`，入口读取仓库内相应周期规则；本次未调整其启用状态、时间、模型或来源授权。
@@ -220,10 +220,10 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 以下是 Jarvis 对现行规则、10 月 14／16／17 日日分析和 18 日个人周复盘的抽样评估，尚未经本人确认；它不构成已采纳的流程改造决定。
 
 - **已有分析值得保留，主要不足是新增理解不稳定。** [16 日日分析](../logs/days/2026/10/2026-10-16/analysis.md)已解释“完成提醒决定何时介入，重要性决定先看哪项”；[18 日周复盘](../life/2026-10-18-weekly-review.md)也连接了学习、疲劳、作息与生活，不能把旧产物概括为纯流水账。但前者主要整理了本人已经说出的工作方式，本次额外建立历史对照、检验增长并比较其他解释，才进一步回答了本人尚不理解的变化。
-- **跨期分析已有要求，实际追踪仍不够。** [周规则](../../.agents/skills/periodic-review/references/week-report.md)要求因果链，[月规则](../../.agents/skills/periodic-review/references/month-report.md)要求趋势与反复问题；现有 baseline 的明确用法偏重事项状态。并发这条线已有具体线索，抽样材料却没有继续验证变化幅度和可能机制，跨期分析最终由本人主动发问触发。需要改善选题与持续回看，单加“加强分析”不能解决。
-- **体验标准与交流负担仍有偏差。** [晚间流程](../../.agents/skills/periodic-review/references/evening-review.md)的体验验收关注认出主线、纠正遗漏和理解候选话题理由；这些是必要基础，却不足以判断本人是否获得了新认识。10 月 9／10 日的既有反馈还表明，本人曾承担过多的话题筛选和衔接。助手应先利用资料形成可纠正的解释，再围绕确实改变判断的缺口交流。
-- **材料适合回答的问题有限。** [登记来源](../../.agents/skills/periodic-review/Registry.md)中的 DARPA 只有 Git，没有该项目 Codex 对话；默认对话提取也以用户消息与最终回复为主。它们能恢复产物和决定，却不足以独立重建完整并发行为。本次专门分析的取材范围与自动复盘不同，不能只靠修改写法期待相同结果，也不能据此自行扩展长期来源授权。
-- **自动流程的完整性要求会阻碍及时理解。** [实例约定](../../.agents/skills/periodic-review/AGENTS.md)中的自动周／月流程依赖完整下级报告；10 月 18 日已有 W40 起受覆盖阻塞的记录。资料保真有价值，但报告未齐不代表重要问题无法分析。手动阅读式复盘已允许直接取材，这项改进应保留；10 月 20 日暂停补旧日报的决定继续有效。
+- **跨期分析已有要求，实际追踪仍不够。** [周规则](../../.agents/skills/memory-pack/periodic-review/references/week-report.md)要求因果链，[月规则](../../.agents/skills/memory-pack/periodic-review/references/month-report.md)要求趋势与反复问题；现有 baseline 的明确用法偏重事项状态。并发这条线已有具体线索，抽样材料却没有继续验证变化幅度和可能机制，跨期分析最终由本人主动发问触发。需要改善选题与持续回看，单加“加强分析”不能解决。
+- **体验标准与交流负担仍有偏差。** [晚间流程](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)的体验验收关注认出主线、纠正遗漏和理解候选话题理由；这些是必要基础，却不足以判断本人是否获得了新认识。10 月 9／10 日的既有反馈还表明，本人曾承担过多的话题筛选和衔接。助手应先利用资料形成可纠正的解释，再围绕确实改变判断的缺口交流。
+- **材料适合回答的问题有限。** [登记来源](../../.agents/skills/memory-pack/periodic-review/Registry.md)中的 DARPA 只有 Git，没有该项目 Codex 对话；默认对话提取也以用户消息与最终回复为主。它们能恢复产物和决定，却不足以独立重建完整并发行为。本次专门分析的取材范围与自动复盘不同，不能只靠修改写法期待相同结果，也不能据此自行扩展长期来源授权。
+- **自动流程的完整性要求会阻碍及时理解。** [实例约定](../../.agents/skills/memory-pack/periodic-review/AGENTS.md)中的自动周／月流程依赖完整下级报告；10 月 18 日已有 W40 起受覆盖阻塞的记录。资料保真有价值，但报告未齐不代表重要问题无法分析。手动阅读式复盘已允许直接取材，这项改进应保留；10 月 20 日暂停补旧日报的决定继续有效。
 
 建议在恢复必要经历后，优先处理当时真正值得理解的变化：连接此前状态，提出有证据的解释和仍然未知之处，之后有新证据时继续修正。对并发主题，后续关注点可以是完成质量、验收负担和疲劳是否随之变化；本次统计尚不能证明效率同比提升。日常回忆、感受和共同生活仍有独立价值，不强求每次得出因果结论或行动项。本轮只记录评估，未修改 Skill、自动化或来源配置。
 
@@ -231,28 +231,28 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 
 - 日复盘运行状态保存在 S3，新的 Wiki 流程以 `review.md` 承接本人补充；历史封存流程继续使用 `reflection.md` 和原 brief，均需本人明确收尾才 `finish`。历史日证据原件与 run manifest、latest、archive 同样保存在 S3；采集暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，上传核验后清理，不将运行状态留本地或加入 Git。旧待聊 brief 在 completed 后删除远端当前版本。运行与迁移清理细则见[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)，实际迁移结果见[对象存储记录](lifekernel/evidence-storage.md#本地副本与后续使用)。
 
-- 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。2026-11-06起当前模型与调度从 Yard 的 Scheduled 页面或 `list-automations` 接口核查；旧 App 配置已暂停。执行流程查看[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
+- 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。2026-11-06起当前模型与调度从 Yard 的 Scheduled 页面或 `list-automations` 接口核查；旧 App 配置已暂停。执行流程查看[周期复盘 skill](../../.agents/skills/memory-pack/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
 
-- 2026-10-18 本人要求将 DARPA 前后端仓库接入复盘，明确需要考虑多个 worktree。新增范围为 `fayu-dev-tsk` 上 `/home/tsk/projects/darpa_fullstack` 与独立后端仓库 `darpa_backend` 的已提交 Git 变更；两仓库独立采集，同仓库跨分支和工作树按提交 OID 去重，包含已登记的游离 HEAD。此次不新增 DARPA Codex 会话、未提交内容或独立 clone。[本人授权](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [来源配置](../../.agents/skills/periodic-review/sources/projects.json)
+- 2026-10-18 本人要求将 DARPA 前后端仓库接入复盘，明确需要考虑多个 worktree。新增范围为 `fayu-dev-tsk` 上 `/home/tsk/projects/darpa_fullstack` 与独立后端仓库 `darpa_backend` 的已提交 Git 变更；两仓库独立采集，同仓库跨分支和工作树按提交 OID 去重，包含已登记的游离 HEAD。此次不新增 DARPA Codex 会话、未提交内容或独立 clone。[本人授权](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [来源配置](../../.agents/skills/memory-pack/periodic-review/sources/projects.json)
 
-- 同日，本人以10月14日的三条概览为例，询问回忆是否限制事项数量，并反馈感觉当天做的不止这些。现有交互规则没有固定三条上限；助手判断此前开场把独立事项过度合并，同时 DARPA Git 尚未接入造成证据缺口。当天概览与选择深入交流的话题是不同层次，不能把后者的筛选当作前者的事项上限。此处记录本人反馈与助手诊断，不将未记录的经历推断为已知事实。[本人反馈](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [现有交互规则](../../.agents/skills/periodic-review/references/evening-review.md)
+- 同日，本人以10月14日的三条概览为例，询问回忆是否限制事项数量，并反馈感觉当天做的不止这些。现有交互规则没有固定三条上限；助手判断此前开场把独立事项过度合并，同时 DARPA Git 尚未接入造成证据缺口。当天概览与选择深入交流的话题是不同层次，不能把后者的筛选当作前者的事项上限。此处记录本人反馈与助手诊断，不将未记录的经历推断为已知事实。[本人反馈](conversation://lifekernel/2026-10-18-darpa-review-git-sources) [现有交互规则](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)
 
 - 2026-10-10 本人在4—7日复盘中指出：助手在本人回复后认为当前话题已结束，却不主动带出下一个，导致本人反复指定下一话题。本人希望助手承担复盘的话题衔接，结合回答判断继续深入还是自然转入下一个值得回看的主题，不等本人反复说“下一个”。此偏好不等于每次回复都立即换题，也不授权助手代本人结束整场复盘。[本人反馈](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 
-- 2026-10-10 本人在蓝藻汇报话题回答“清楚了”后指出复盘总问无关紧要的问题，并认同不应逐项确认状态、填补问卷；随后要求避免复发，并提出将 skill 改名为“周期性复盘”。现调用名为 `periodic-review`；提问判断与材料准备的修订见[晚间流程](../../.agents/skills/periodic-review/references/evening-review.md)，实际体验仍待后续复盘观察。[本人反馈](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
+- 2026-10-10 本人在蓝藻汇报话题回答“清楚了”后指出复盘总问无关紧要的问题，并认同不应逐项确认状态、填补问卷；随后要求避免复发，并提出将 skill 改名为“周期性复盘”。现调用名为 `periodic-review`；提问判断与材料准备的修订见[晚间流程](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)，实际体验仍待后续复盘观察。[本人反馈](conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7)
 
 - 2026-10-09 本人反馈：每次没有获得有用信息，不知道当天大概做了什么、助手准备聊哪些话题、哪些内容值得复盘；要求助手带着自己回忆。本人再次强调Codex信源已多次明确授权，要求可行且可见的验收机制。开场先给日期、当天概览、带理由的候选话题与来源缺口，已说过的从记录恢复；技术接入由助手负责，体验通过真实内容反馈，不能再把“待验收”当成需要本人重复批准的笼统门槛。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
 
 - 2026-10-08 本人要求提前规划上下文并拆分Git与对话，明确不能一次读完整来源日；这取代“每天每来源一个Agent”和仅在溢出后续读的方案。实现按语义边界及预算生成多个独立jobs，超大单记录连续分片，完整原文/引用/时间不丢；主编译也分批合并事件，不重新灌入全量原文。[本人纠正](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
 
-- 2026-10-02 本人确认改造每日复盘：北京时间每晚23:30先收集材料，准备完成后通过飞书通知自己；本人回到LifeKernel对话中聊天，明确收尾后才写日报。通知使用现有work-report应用bot（Jarvis），只通知本人，不发送报告正文或群消息，不要求逐日重新授权。没回复就保持待聊，不超时成稿，也不挡住新日准备。对话可跨线程恢复，日常已说信息不要求重填。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [交互流程](../../.agents/skills/periodic-review/references/evening-review.md)
+- 2026-10-02 本人确认改造每日复盘：北京时间每晚23:30先收集材料，准备完成后通过飞书通知自己；本人回到LifeKernel对话中聊天，明确收尾后才写日报。通知使用现有work-report应用bot（Jarvis），只通知本人，不发送报告正文或群消息，不要求逐日重新授权。没回复就保持待聊，不超时成稿，也不挡住新日准备。对话可跨线程恢复，日常已说信息不要求重填。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [交互流程](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)
 - 2026-10-08本人明确：复盘时间由自己选择，“什么时候复盘都可以”，某天有需要再回来聊、像本次跨日回看是合理的。23:30是材料准备与通知时间，不是本人必须参与或收尾的期限；待聊保持可恢复，不将隔日或多日后回来视为拖延、执行失败或必须赶补的作业。本人同时表示还没怎么体验，不能把对择时复盘的认可写成已经验证新流程有效或已经减轻负担。[本人说明](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35)
 - 新复盘在周期目录保存 `review.md`，事实、助手解释与本人补充保持清楚归因。历史封存报告保留 `facts.md`、`analysis.md` 和可重建的 `visual.html`；旧报告编译仍只将下级 facts 作为事实输入，analysis 用于定位旧判断，不能当作已确认事实。
 - 历史 facts 保留事实、责任归因、状态和证据缺口；analysis 可以自由组织主线、转折和片段，不强制栏目或数量。
-- 周期正文提及 PR、文档、任务等已有标题的对象时，以标题作为 CommonMark 链接文本直接表达事项内容；编号仅在需要追溯或区分时补充。Facts 的标题链接到对应证据来源，analysis 的标题链接到同周期 facts，避免让裸编号充当事项名称。[用户偏好](conversation://lifekernel/2026-09-14-periodic-object-title-links) [输出契约](../../.agents/skills/periodic-review/references/okf-profile.md)
+- 周期正文提及 PR、文档、任务等已有标题的对象时，以标题作为 CommonMark 链接文本直接表达事项内容；编号仅在需要追溯或区分时补充。Facts 的标题链接到对应证据来源，analysis 的标题链接到同周期 facts，避免让裸编号充当事项名称。[用户偏好](conversation://lifekernel/2026-09-14-periodic-object-title-links) [输出契约](../../.agents/skills/memory-pack/periodic-review/references/okf-profile.md)
 - 消息数量不能推断工时、精力或重要性；团队行动不能自动归因给汤少坤；来源未覆盖的活动只能记为未知。
 - 个人 Note、普通信息和需要跟进的承诺必须区分；没有后续证据不能把 Note 自动变成未闭环任务。
-- 2026 年 9 月 6 日修正日报遗留规则：只记录当日有新证据的状态变化；已完成、已放弃和无变化条目留在历史事实中，按需回查。影响当日理解的旧状态在相关主题就近引用，注明当前未核验；省略条目不表示事项已完成。日报没有独立变化时可省略“遗留事项状态”，周、月、年的跨周期核对合同保持不变。[修复授权](conversation://lifekernel/2026-09-06-non-dsh-review-fixes) [日规则](../../.agents/skills/periodic-review/references/day-report.md)
+- 2026 年 9 月 6 日修正日报遗留规则：只记录当日有新证据的状态变化；已完成、已放弃和无变化条目留在历史事实中，按需回查。影响当日理解的旧状态在相关主题就近引用，注明当前未核验；省略条目不表示事项已完成。日报没有独立变化时可省略“遗留事项状态”，周、月、年的跨周期核对合同保持不变。[修复授权](conversation://lifekernel/2026-09-06-non-dsh-review-fixes) [日规则](../../.agents/skills/memory-pack/periodic-review/references/day-report.md)
 - 2026 年 9 月 6 日汤少坤已批准实现本地 LifeKernel 与开发机 DATGS 后端的 Codex 对话接入，并要求最近七个闭合窗口补写；LifeKernel 包括有意义的个人规划、生活和研究讨论，不只限代码。未授权扩到 Claude、其他项目或设备；早先“不新增 Git”的范围已被后续纠正取代。[本次授权](conversation://lifekernel/2026-09-06-project-dialogue-implementation)
 - 汤少坤随后指出日报必须包含 DATGS 后端 Git 变更，并明确要求接入后提交。DATGS 的对话与 Git 由同一个日子任务对照提取，不能拿聊天里的提交声明替代仓库变更证据；LifeKernel Git 不在新增范围内。[用户纠正及接入要求](conversation://lifekernel/2026-09-06-datgs-git-source-correction)
 - Scheduled 只负责触发。周期目标和 `start/end` 以脚本 runtime JSON 为唯一判定，`Last run` 只是上一次执行元数据，Agent 不再进行第二次日期合法性判断。
@@ -264,28 +264,28 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 
 ## 当前状态
 
-- 2026-10-19 首次对象存储迁移将正式日、周、月、年报告归入 `wiki/logs/`，10-02至10-17的16篇已收尾本人补充全文归入各日日报目录的 `reflection.md`。该阶段曾在本地 `data/daily_log/YYYY/MM/DD/` 保留 manifest、review 状态及未归档材料；后续运行约定改为状态全存 S3，仅在 tmp 暂存未成功上传的材料。原 sealed manifest 与采集状态不改写。`show` 和 sealed resume 直接返回 RustFS 来源 URI，按需读取对象，不恢复整 run；归档回执与原文件清单共同验证来源。等待聊天的状态不因迁移成稿，旧 prepared 迁入 tmp 时用一次性原路径链接保持原输入与预算，正常 seal 后清链接。重新采集时，已归档 supplements 只读入新事务。迁移实查与新约定的实施状态见[对象存储记录](lifekernel/evidence-storage.md#本地副本与后续使用)，流程见[晚间入口](../../.agents/skills/periodic-review/references/evening-review.md)。
-- 2026-10-18 DARPA 前后端 Git 已加入 active 来源配置；各自明确禁用 Codex 组件，采集与完整性判断只要求 Git。Git reader 同时冻结仓库分支、远端跟踪引用、入口 HEAD 与全部已登记 worktree HEAD，按既有日报窗口和 committer time 归日；工作树枚举失败会显示覆盖不完整。Git 保留全部作者，不能把所有提交等同于本人的事项或工时。原有飞书、LifeKernel 对话、DATGS 后端对话与 Git 范围保留。[来源配置](../../.agents/skills/periodic-review/sources/projects.json) [Git 采集器](../../.agents/skills/periodic-review/sources/git/git_records.py)
-- 真实只读采集验证：10-14前端18个去重提交、后端70个；10-17前端6个、后端9个。前后端分别额外冻结29和42个已登记 worktree HEAD，四个来源日均无采集失败，文本差异完整，分片的原文连续覆盖和输入预算通过核对。10-14后端两份约2922万字符的diff暴露重复序列化余文、重复扫描前缀的性能问题，已改为有界候选与复用文件/hunk位置索引，原文未截断；最终该来源日规划938片。合成事务覆盖Git-only来源的prepare、accept与seal，227项回归通过。此为采集、分片和合成封存验证，尚未完成这些真实Git材料的语义提取，也未重写历史日报或主对话中的个人复盘记录。[实现与范围](../../.agents/skills/periodic-review/SKILL.md)
-- 新来源沿用当前合同的 `enabled_from: 2026-08-30`。既有 sealed 证据保持不变，历史日报是否包含DARPA须看其绑定manifest；新增配置不代表旧日报已补齐，欠账扫描会按当前合同独立识别缺源。后续补入使用新采集事务，不将当前仓库状态或未提交内容倒灌成历史事实。[来源配置](../../.agents/skills/periodic-review/sources/projects.json)
+- 2026-10-19 首次对象存储迁移将正式日、周、月、年报告归入 `wiki/logs/`，10-02至10-17的16篇已收尾本人补充全文归入各日日报目录的 `reflection.md`。该阶段曾在本地 `data/daily_log/YYYY/MM/DD/` 保留 manifest、review 状态及未归档材料；后续运行约定改为状态全存 S3，仅在 tmp 暂存未成功上传的材料。原 sealed manifest 与采集状态不改写。`show` 和 sealed resume 直接返回 RustFS 来源 URI，按需读取对象，不恢复整 run；归档回执与原文件清单共同验证来源。等待聊天的状态不因迁移成稿，旧 prepared 迁入 tmp 时用一次性原路径链接保持原输入与预算，正常 seal 后清链接。重新采集时，已归档 supplements 只读入新事务。迁移实查与新约定的实施状态见[对象存储记录](lifekernel/evidence-storage.md#本地副本与后续使用)，流程见[晚间入口](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)。
+- 2026-10-18 DARPA 前后端 Git 已加入 active 来源配置；各自明确禁用 Codex 组件，采集与完整性判断只要求 Git。Git reader 同时冻结仓库分支、远端跟踪引用、入口 HEAD 与全部已登记 worktree HEAD，按既有日报窗口和 committer time 归日；工作树枚举失败会显示覆盖不完整。Git 保留全部作者，不能把所有提交等同于本人的事项或工时。原有飞书、LifeKernel 对话、DATGS 后端对话与 Git 范围保留。[来源配置](../../.agents/skills/memory-pack/periodic-review/sources/projects.json) [Git 采集器](../../.agents/skills/memory-pack/periodic-review/sources/git/git_records.py)
+- 真实只读采集验证：10-14前端18个去重提交、后端70个；10-17前端6个、后端9个。前后端分别额外冻结29和42个已登记 worktree HEAD，四个来源日均无采集失败，文本差异完整，分片的原文连续覆盖和输入预算通过核对。10-14后端两份约2922万字符的diff暴露重复序列化余文、重复扫描前缀的性能问题，已改为有界候选与复用文件/hunk位置索引，原文未截断；最终该来源日规划938片。合成事务覆盖Git-only来源的prepare、accept与seal，227项回归通过。此为采集、分片和合成封存验证，尚未完成这些真实Git材料的语义提取，也未重写历史日报或主对话中的个人复盘记录。[实现与范围](../../.agents/skills/memory-pack/periodic-review/SKILL.md)
+- 新来源沿用当前合同的 `enabled_from: 2026-08-30`。既有 sealed 证据保持不变，历史日报是否包含DARPA须看其绑定manifest；新增配置不代表旧日报已补齐，欠账扫描会按当前合同独立识别缺源。后续补入使用新采集事务，不将当前仓库状态或未提交内容倒灌成历史事实。[来源配置](../../.agents/skills/memory-pack/periodic-review/sources/projects.json)
 
 - 2026-10-10本人已结束4—7日复盘，四份报告沿用原证据完成生成与校验，状态均为completed：[10-04](../../wiki/logs/days/2026/10/2026-10-04/analysis.md)、[10-05](../../wiki/logs/days/2026/10/2026-10-05/analysis.md)、[10-06](../../wiki/logs/days/2026/10/2026-10-06/analysis.md)、[10-07](../../wiki/logs/days/2026/10/2026-10-07/analysis.md)。本次回述已进入报告并注明实际陈述日期；当前没有待聊或待成稿日期。[本人收尾](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 
 - 2026-10-09本人在当前对话继续历史复盘，说“23日的复盘就算结束了？那么继续后面几天的吧”。结合2、3日上下文按这两天收尾，已保存reflection、finish、生成报告、finalize及全库校验，state均completed；提交为`9b40ead`、`5b418bd`。当时待聊为10-04至07四天，未自动成稿；这四日现已按上条完成。[10-02日复盘](../../wiki/logs/days/2026/10/2026-10-02/analysis.md) [10-03日复盘](../../wiki/logs/days/2026/10/2026-10-03/analysis.md) [本人续聊](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
 - 10-08已在同日中午单独收尾完成，报告保留DARPA导入管理与前端展示未清楚、具身仅为非主线灵感、学校实验没有挂心事项，以及8日LifeKernel调整与跨日回顾；9日评审和新进展不倒算。[10-08日复盘](../../wiki/logs/days/2026/10/2026-10-08/analysis.md)
 
-- 2026-10-09真实续聊再次暴露问题：本人认为提问没有价值，纠正具身只是灵感且非主线、学校实验没什么挂心的。已在原交互规则修订：先整合证据和本人补充，形成有依据的理解；仅重要且无法从记录恢复的缺口或本人想展开的经历才追问，不每轮发问、不预设困扰、不把复盘转成技术咨询。本人结束话题时及时收束，整日成稿仍需明确收尾。接入比例不能证明体验有效，新规则尚待真实反馈。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6) [交互规则](../../.agents/skills/periodic-review/references/evening-review.md)
+- 2026-10-09真实续聊再次暴露问题：本人认为提问没有价值，纠正具身只是灵感且非主线、学校实验没什么挂心的。已在原交互规则修订：先整合证据和本人补充，形成有依据的理解；仅重要且无法从记录恢复的缺口或本人想展开的经历才追问，不每轮发问、不预设困扰、不把复盘转成技术咨询。本人结束话题时及时收束，整日成稿仍需明确收尾。接入比例不能证明体验有效，新规则尚待真实反馈。[本人反馈](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6) [交互规则](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)
 
-- 2026-10-09 已按本人反馈更新晚间开场与验收责任，提交`b17a867`；正式来源配置active。10-08新run `guided-review-20261009`已complete并绑定正式报告，原通知、本人补充和旧sealed证据保留。[来源配置](../../.agents/skills/periodic-review/sources/projects.json)
+- 2026-10-09 已按本人反馈更新晚间开场与验收责任，提交`b17a867`；正式来源配置active。10-08新run `guided-review-20261009`已complete并绑定正式报告，原通知、本人补充和旧sealed证据保留。[来源配置](../../.agents/skills/memory-pack/periodic-review/sources/projects.json)
 - 本人明确给刘洋评审方案发生在10-09，已存该日supplements，留待当晚。新sealed manifest冻结required_sources，历史报告按当时合同保持有效，欠账扫描按当前合同独立提示待补；来源接入与本人体验分别判断。
 - 10-08本人回忆2—7日“好像都没开会，但是有codex的对话”；各日dialogue已保存，保留“好像”，10-05放假状态不外推为六天起止。10-09找不到原对话后在当前对话续聊，助手明确纠正先前仅2日读完、3日限定来源为空、4—7日原文保存但尚未完成阅读，不能把提要恢复说成全量读完。[本人回述](conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35) [本轮续聊](conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6)
 - 六日冻结快照在`feishu/logs/evidence/backfills/20261008-six-day-review/snapshot/`。10-09复用同日旧飞书快照建立正式新事务`guided-review-20261009`；2日复用已验收事件且核对必读消息一致，3日限定来源成功为空，4—7日六个非空分片全部读完并验收，不改旧failed/sealed。2—7日均complete并refresh-evidence绑定实际review，4—7日brief已重写，原通知和dialogue保留。DATGS六日对话/Git均成功为空；这是登记范围处理，不代表所有项目、完整生活或缺失父线程已恢复。
 - 已恢复4日RAG部署/解析链路排查与蓝藻增强准备，5日本人对相近论文、两个实质模块和毕设方向的担忧，6日本人明确项目交付与论文分开、纠正pooled回退及遗漏训练策略，并要求验证路由是否真会选择。7日本人进一步要求用增强train训练、val选模、增强test评测，报告重点改为实际路由/pooled/理论上限，不再例行报告方差；后续目标冲突与utility仅保留助手分析/实现边界。内部派发不归本人、成绩声明不升格验证。不能再问已回答的“项目是否继续”，也不把复盘转为新实验。多次方向纠正对本人体验的影响尚未表达，不预设负担或压力。
 
 - 2026-10-02 从九月月报“内容好像都没啥用”的反馈，讨论日周月年职责和本人参与，最终先落地晚间日报对话流程。周月年仍聚合正式下级facts，尚未给它们另设对话时间或停用自动化。KPT/GRAI/GTD等作为讨论参考，不强制成模板。[本人授权](conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64) [九月月分析](../../wiki/logs/months/2026/2026-09/analysis.md)
-- 2026-10-02 每日自动化改名为“LifeKernel 每晚复盘准备”，当时保留原本地项目绑定、模型和通知策略；App热同步后下次实际运行是2026-10-02 23:30:37（北京时间，含37秒分散延迟）。TOML为当时核实后的配置源，该次无automation_update工具，使用apply_patch最小修改并只读验收数据库，未直接改数据库。当前每日流程见[每晚复盘入口](../../.agents/automations/report-day.md)，定时与通知规则见[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md#定时与通知)。
+- 2026-10-02 每日自动化改名为“LifeKernel 每晚复盘准备”，当时保留原本地项目绑定、模型和通知策略；App热同步后下次实际运行是2026-10-02 23:30:37（北京时间，含37秒分散延迟）。TOML为当时核实后的配置源，该次无automation_update工具，使用apply_patch最小修改并只读验收数据库，未直接改数据库。当前每日流程见[每晚复盘入口](../../.agents/automations/report-day.md)，定时与通知规则见[周期复盘 skill](../../.agents/skills/memory-pack/periodic-review/SKILL.md#定时与通知)。
 - 12:14通过Jarvis bot向身份注册表中的本人发送过一条明确标为测试的通知，飞书返回message_id `om_x100b64c6b41624a8b3b330b119ff94f`。这只证明通知发送成功，不证明今晚材料已准备。新状态流程、跨日窗口和发布守卫已本地验证；首次真实“准备—对话—成稿”仍待今晚运行。
-- 续聊入口为 `daily_review.py plan/show`，从 S3 当日 review manifest 恢复待聊 state、固定证据 run 与通知回执，从 Wiki reflection 恢复本人补充。对话中有实质补充即更新 Wiki draft，明确收尾后补齐收尾来源并 `finish`。facts先写完但未finalize仍待恢复且不能被上级消费；partial完整重采并归档后可refresh-evidence保留本人回述并重新成稿，无需重聊或重发邀请。[交互流程](../../.agents/skills/periodic-review/references/evening-review.md)
+- 续聊入口为 `daily_review.py plan/show`，从 S3 当日 review manifest 恢复待聊 state、固定证据 run 与通知回执，从 Wiki reflection 恢复本人补充。对话中有实质补充即更新 Wiki draft，明确收尾后补齐收尾来源并 `finish`。facts先写完但未finalize仍待恢复且不能被上级消费；partial完整重采并归档后可refresh-evidence保留本人回述并重新成稿，无需重聊或重发邀请。[交互流程](../../.agents/skills/memory-pack/periodic-review/references/evening-review.md)
 - 方法论讨论参考GTD、Gibbs、AAR、YearCompass，以及本人提供的KPT/GRAI/PDCA与多维生活盘点建议。日报已落实本人参与、保留情绪、事实与推断分开；周整理行动、月校准方向、年理解人生变化的具体新合同仍待真实体验决定，不把这些参考当作全部已采纳的固定模板。[讨论入口](conversation://lifekernel/2026-10-02-monthly-report-value-feedback)
 - 2026 年 9 月 15 日已关闭 `Automation project no longer exists` 故障。根因是 LifeKernel 只保留为 remote project，而 App Scheduled 创建运行时只解析 Local Project 注册表。已通过 App 创建根目录为 `/home/Shaokun.Tang/Projects/LifeKernel` 的 Local Project `2ebc3c41-e57b-4f12-952a-728896320091`，并将日、周、月、年四项任务统一重绑；systemd 四个回退 timer 保持 disabled。15:27 的真实日报触发成功创建 Agent 线程 `01a0a3f6-e3dc-7940-a55e-eab52eede828`，完成 `2026-09-14` 飞书证据采集、封存、报告生成、全库校验和本地提交 `e6cd5b9`；运行状态为 `PENDING_REVIEW`，`list_due_periods.py --period day` 已返回空 targets。Local Project 作为自动化基础设施长期保留，普通对话继续放在 remote project。
 - 2026 年 9 月 14 日确认并修复项目迁移后的自动化路由故障：日报、周报、月报和年报仍指向旧 LifeKernel 项目 ID `51cedb43-9f98-49cf-8c28-4767b5caf1b8`，调度器记录触发时间后无法创建有效 Agent 运行。四项外部 Automation 配置已统一改为新项目 ID `bf8a87b8-d62b-41cb-8a43-7cada908debf`，本机数据库监听已同步。09-09 至 09-13 五份日报和 2026-W37 周报已顺序采集、封存、生成、全库校验并分别提交；日、周 `list_due_periods.py` 均已返回空 targets。日报提交为 `6230b19`、`04f52ea`、`3e89178`、`d870252`、`684fcf6`，周报提交为 `f8013f5`。
@@ -306,7 +306,7 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 - Git 接入后的完整回归为 182 项通过（含 25 项 Git 读取器测试）；正式报告全库校验 0 错误、0 警告。原始提交和 patch 未进入 LifeKernel Git，正式日报未被本轮采集覆盖。
 - 2026 年 9 月 8 日已关闭日报连续失败：09-04 项目信源回补经复核后从 `draft` 收口为 `stable`，随后顺序补齐 09-06、09-07；`list_due_periods.py --period day` 已返回空 targets，全库校验 0 错误、0 警告。09-07 与 09-08 两次 Scheduled 的直接根因是 09-04 回补遗留的未提交 `wiki/logs/` 改动，提交后又被 `draft` 状态持续列为最早欠账，并非飞书接口或项目新信源采集失败。修复提交为 `4098203`、`1bd0ac2`、`7c5adf4`。
 - 本次补跑另发现两项历史回补会串线的时间语义问题并修复：Drive 搜索命中只证明当前用户在窗口内执行过操作，结果元数据的最新编辑者/更新时间可能属于窗口外的他人后续修改；任务的采集时完成状态也可能发生在日报窗口结束后。草稿现在分别保留搜索窗口证据，并将窗口后完成时间明确标注，避免倒算为当日事件；185 项周期复盘回归通过。代码提交为 `c51bed6`、`353f6e7`。
-- 本轮已修复任务接口失败被当作成功、后续完整日报掩盖中间 partial/缺失，以及采集 profile 未强制绑定 `defaults.periodic_report` 三个实现问题。使用隔离回归验证错误传播、缺口重发现和账号边界；不把测试结果外推为既有报告曾受损。[测试](../../.agents/skills/periodic-review/tests/test_periodic_report.py)
+- 本轮已修复任务接口失败被当作成功、后续完整日报掩盖中间 partial/缺失，以及采集 profile 未强制绑定 `defaults.periodic_report` 三个实现问题。使用隔离回归验证错误传播、缺口重发现和账号边界；不把测试结果外推为既有报告曾受损。[测试](../../.agents/skills/memory-pack/periodic-review/tests/test_periodic_report.py)
 - 已按新规则整理 09-05 facts：移除无变化继承区，把两项影响当日判断的历史边界放回对应主题；当日事实、来源、analysis、原始证据及更早日报保留。新的自动生成阅读价值尚需真实使用反馈。[09-05 日事实](../../wiki/logs/days/2026/09/2026-09-05/facts.md)
 - 周报v2和2026-09月报已有真实产物；九月月报触发了本轮阅读价值反馈。年报尚无可评价的实际产物。W33已因迁移期窗口不完整跳过。
 - 已实现限定来源标准库解析、当时的单日单来源job（现由预算分片替代）、共享提取 prompt/schema、prepare/accept/fail/seal 事务、来源失败与续跑合同、facts 的 evidence_run 绑定及回退入口适配。默认阅读层改为用户消息＋每轮明确标记的 final；缺 phase 的旧消息保留回查定位并披露覆盖限制。开发机通过现有 SSH 只读执行解析器，无远端安装或文件写入。
@@ -331,14 +331,14 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 2. 2—7日限定来源补读与正式接入已完成；4—7日收尾沿用原sealed证据，没有重采或重发通知。本人10月10日回看时明确的毕业优先、开题倾向及其阻力保留实际陈述日期，权威记忆见[学业规划](hhu-masters-research-planning.md)，不倒算为4—7日已作出的决定。旧失败现场保留。
 3. **当前历史补证暂停。** 2026-10-20 本人在解释新增来源与旧日报覆盖的讨论中明确说“先不补旧日报”；本轮不补10月2—15日，也不合入相关刷新入口修复候选。新增来源可以补充旧回顾，但原来源范围内的日报与本人收尾仍有效，扫描列出的新合同覆盖差异不表示本人需要重做复盘。18、19日的新材料准备继续。[本人选择](conversation://codex/01a154c5-9d52-7850-9701-a54ab038238c)
 
-   历史扫描背景：2026-10-18上午，08-30至10-01列入历史补齐，10-02至10-15列入已发布报告的证据待补，其中包含新接入DARPA前后端Git后的覆盖差异。该次周报扫描从W40起受下级覆盖阻塞，月报无到期目标或阻塞。旧七日影子与10-05归因修复现场保留；这些记录不构成暂停期间继续补写的指令。[当时扫描](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab) [来源配置](../../.agents/skills/periodic-review/sources/projects.json)
+   历史扫描背景：2026-10-18上午，08-30至10-01列入历史补齐，10-02至10-15列入已发布报告的证据待补，其中包含新接入DARPA前后端Git后的覆盖差异。该次周报扫描从W40起受下级覆盖阻塞，月报无到期目标或阻塞。旧七日影子与10-05归因修复现场保留；这些记录不构成暂停期间继续补写的指令。[当时扫描](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab) [来源配置](../../.agents/skills/memory-pack/periodic-review/sources/projects.json)
 4. 助手核查来源、归因、时间和实际提要接入；本人通过具体内容反馈阅读价值。没有反馈不算体验通过，也不暂停已授权采集。每次收尾后回执日期与报告链接，明确区分材料准备、对话收尾和报告完成。
 5. 根据实际参与和阅读反馈，再决定周、月、年的独立用途与是否需要另设对话环节。
 
 ## 资料
 
-- [`periodic-review` skill](../../.agents/skills/periodic-review/SKILL.md)
-- [`日报内容 profile`](../../.agents/skills/periodic-review/references/day-report.md)
+- [`periodic-review` skill](../../.agents/skills/memory-pack/periodic-review/SKILL.md)
+- [`日报内容 profile`](../../.agents/skills/memory-pack/periodic-review/references/day-report.md)
 - [`08-18 日事实`](../../wiki/logs/days/2026/08/2026-08-18/facts.md)
 - [`08-18 日分析`](../../wiki/logs/days/2026/08/2026-08-18/analysis.md)
 - 自动化入口：[每晚复盘准备](../../.agents/automations/report-day.md)、[周报](../../.agents/automations/report-week.md)、[月报](../../.agents/automations/report-month.md)、[年报](../../.agents/automations/report-year.md)

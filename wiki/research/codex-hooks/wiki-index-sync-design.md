@@ -27,7 +27,7 @@ sources:
 
 | 仓库事实 | 本次处理 |
 | --- | --- |
-| [`wiki_index.py`](../../../.agents/skills/using-wiki/scripts/wiki_index.py) 的 `plan_sync` 生成并校验导航计划，`check_state` 检查实际结果；`sync/add/remove` 共用导航生成逻辑 | 复用这些能力，在同一工具增加 `ensure`，直接生成计划并在结束时检查，统一手动入口和 Hook 调用 |
+| [`wiki_index.py`](../../../.agents/skills/memory-pack/using-wiki/scripts/wiki_index.py) 的 `plan_sync` 生成并校验导航计划，`check_state` 检查实际结果；`sync/add/remove` 共用导航生成逻辑 | 复用这些能力，在同一工具增加 `ensure`，直接生成计划并在结束时检查，统一手动入口和 Hook 调用 |
 | `add/remove` 已同步导航；`apply_plan` 目前会重写计划里的全部输出，包括内容相同的文件 | 按实际内容跳过相同输出，使已经完成的同步自然复用，避免通过识别上一条 shell 命令判断是否需要再跑 |
 | `wiki-index` 有规划前置条件、单文件原子替换和失败回退，但没有跨进程导航锁 | 为所有导航 CLI 写入口共用一把工作树内的锁；调整快照取得时点和并发检查，见后文 |
 | [`core.py`](../../../projects/okf-retrieval/src/okf_retrieval/core.py) 的 `query_index` 会调用 `sync_index`；后者包含完整 OKF 校验、文件元数据比较、`.okf/build.lock` 和 SQLite 原子替换 | 直接复用。不在查询前额外加 `PreToolUse` Hook，不增加另一套检索新鲜度状态 |
@@ -92,7 +92,7 @@ sources:
 同步修改：
 
 - [根 AGENTS.md](../../../AGENTS.md)：保存职责和接管/回退规则。
-- [using-wiki](../../../.agents/skills/using-wiki/SKILL.md)：说明 `ensure`、`add/remove` 和自动场景；底层三条命令作为诊断入口保留，不再作为每轮强制仪式。
+- [using-wiki](../../../.agents/skills/memory-pack/using-wiki/SKILL.md)：说明 `ensure`、`add/remove` 和自动场景；底层三条命令作为诊断入口保留，不再作为每轮强制仪式。
 - [Wiki 运行层记录](../../projects/lifekernel/wiki-retrieval-runtime.md)：更新真实部署状态并引用统一说明，删除与新流程冲突的手动必跑表述。
 - [TODOS.md](../../../TODOS.md)：实施时按最终设计更新完成标准；验收通过后才勾选完成。
 

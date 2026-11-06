@@ -88,7 +88,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 ## 进入 Git
 
 - 项目指令、开发协作规则、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/development.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。开发协作正文按本人 2026 年 10 月 19 日要求在 LifeKernel 统一维护，用户级 `AGENTS.md` 仅提供读取入口，其他主机使用同步部署副本。[本人要求](conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204)
-- LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
+- LifeKernel 自有自动化与技能：`.agents/skills/memory-pack/periodic-review/`、`.agents/skills/memory-pack/using-wiki/`、`.agents/skills/engineering-pack/orchestrate-subagents/`、`.agents/skills/engineering-pack/write-technical-design/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - Codex Yard 源码、测试、说明与运行必需的固定界面和工具适配器快照：`projects/codex-yard/`。2026-10-30 按本人要求迁回 LifeKernel 统一维护，独立仓库 `main` 历史随源码导入；模块 `.local/`、依赖、凭据与私人验收材料继续忽略。[维护位置决定](../projects/agent-task-workbench.md)
 - 项目级 Codex 配置、固定上游模型目录与 Jarvis 指令资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。实际指令固定为 `Jarvis.md`，由项目配置直接加载；`CHANGELOG.md` 记录变化，Git 保存精确历史，`baseline/` 保存注明来源的上游比较材料。维护约定见 [Jarvis 指令说明](../../.codex/model-instructions/README.md)，当前状态见 [Jarvis 演进记录](../projects/lifekernel/jarvis-assistant.md)。

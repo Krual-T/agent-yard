@@ -27,10 +27,10 @@ sources:
 
 ## 当前结构
 
-安装主机为 `Shaokun.Tang-ThinkPad`，仓库为 `/home/Shaokun.Tang/Projects/LifeKernel`。项目级总入口是 [product-management](../../.agents/skills/product-management/SKILL.md)，常用任务从其中的路由表直接进入；其他领域按需查[子技能目录](../../.agents/skills/product-management/references/catalog.md)。
+安装主机为 `Shaokun.Tang-ThinkPad`，仓库为 `/home/Shaokun.Tang/Projects/LifeKernel`。项目级总入口是 [product-management](../../.agents/skills/engineering-pack/product-management/SKILL.md)，常用任务从其中的路由表直接进入；其他领域按需查[子技能目录](../../.agents/skills/engineering-pack/product-management/references/catalog.md)。
 
 ```text
-.agents/skills/product-management/
+.agents/skills/engineering-pack/product-management/
 ├── SKILL.md                    唯一自动登记的产品经理入口
 ├── agents/openai.yaml          入口显示信息
 └── references/
@@ -70,9 +70,9 @@ set -e
 task_pm_source=$(mktemp -d)
 git clone --depth 1 https://github.com/deanpeters/Product-Manager-Skills.git "$task_pm_source/upstream"
 git -C "$task_pm_source/upstream" fetch --depth 1 origin cfcb697f14b8891d8b3ec43c16c3547df3e70e13
-mkdir .agents/skills/product-management/references/.library
+mkdir .agents/skills/engineering-pack/product-management/references/.library
 git -C "$task_pm_source/upstream" archive cfcb697f14b8891d8b3ec43c16c3547df3e70e13 skills docs scripts README.md LICENSE |
-  tar -x -C .agents/skills/product-management/references/.library
+  tar -x -C .agents/skills/engineering-pack/product-management/references/.library
 ```
 
 升级时先在隔离目录审阅版本变化，更新分类目录并再次验证只登记一个入口；不要将 77 个子技能重新安装到顶层。若要撤销本次分层，可从隐藏库逐个移回原顶层目录，并将总入口移出搜索路径；移动前检查重名和本地修改，保留可恢复副本。无需改变全局技能配置。

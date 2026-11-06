@@ -28,7 +28,7 @@ Wiki 正文和 `sources[].resource` 对同一原件使用相同的 `s3://lifeker
 | 用途 | 读取 | 更新 |
 | --- | --- | --- |
 | 收藏检索 | `node scripts/favorites/sync.mjs query '关键词'`；`list` 列举、`status` 查看覆盖，均在内存处理已发布版本 | `node scripts/favorites/sync.mjs update <增量目录>`；平台文件先上传、版本清单最后发布 |
-| 个人日复盘 | `uv run .agents/skills/periodic-review/scripts/daily_review.py plan` 查看最近闭合日；`show --date YYYY-MM-DD` 返回 Wiki 文档或历史证据入口 | 新复盘用 `ready --date D --document PATH` 保存 Wiki 草稿指针，正文在 Git；历史证据仍先 seal、archive，再用不带 document 的 ready 上传 brief |
+| 个人日复盘 | `uv run .agents/skills/memory-pack/periodic-review/scripts/daily_review.py plan` 查看最近闭合日；`show --date YYYY-MM-DD` 返回 Wiki 文档或历史证据入口 | 新复盘用 `ready --date D --document PATH` 保存 Wiki 草稿指针，正文在 Git；历史证据仍先 seal、archive，再用不带 document 的 ready 上传 brief |
 | Wiki 引用的日证据、旧周报原件 | `uv run scripts/object_store.py read 's3://lifekernel/<key>'`，直接输出对象字节 | sealed 日证据和 legacy 原件按不可变 key 保存；补采另建 run |
 | 研究原件 | 已归档对象用 `read`；尚未迁移的材料按 Wiki 的实际位置读取 | 筛选后上传 `data/wiki/<主题>/`，保存返回的版本 URI；当前配套材料尚未全量迁移 |
 

@@ -9,7 +9,7 @@ from unittest.mock import patch
 from botocore.exceptions import ClientError
 from botocore.response import StreamingBody
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".agents/skills/periodic-review/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".agents/skills/memory-pack/periodic-review/scripts"))
 import daily_storage
 from report_common import daily_evidence_dir, resolve_stored_path
 from datetime import date

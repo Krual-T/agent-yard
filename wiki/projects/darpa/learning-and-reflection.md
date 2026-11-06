@@ -25,7 +25,7 @@ sources:
 4. **认识到观察Agent traces的重要性。** 本人认为这能辅助排查很多问题。具体观测接入与排查案例见[Langfuse记录](../../infrastructure/fayu-langfuse-performance.md)。
 5. **用可视化梳理复杂状态的预期效果。** 本人发现可让Codex借助可视化，帮助说清不同状态下希望出现的效果。实际多状态交互的背景见[异步协作与界面记录](agent/async-messaging.md)。
 6. **将知识加工理解为持续修订的过程。** 本人明确它不是一次性工作，而是在过程中发现问题、重新加工。摘要处理状态与内容质量的实际案例见[摘要质量核查](knowledge/summary-quality.md)。
-7. **形成向不熟悉代码的人同步工作的表达方法。** 本人认为除自己以外的读者通常不了解具体代码，需要方法论指导应交代哪些维度。具体方法与范例由[变化与效果的写法](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)维护，个人PR讨论体验见[共同梳理记录](development-history.md#2026-10-17-前后端-pr)。
+7. **形成向不熟悉代码的人同步工作的表达方法。** 本人认为除自己以外的读者通常不了解具体代码，需要方法论指导应交代哪些维度。具体方法与范例由[变化与效果的写法](../../../.agents/skills/writing-pack/ai-writing-rules/references/change-narratives.md)维护，个人PR讨论体验见[共同梳理记录](development-history.md#2026-10-17-前后端-pr)。
 
 上述七项均来自[本次本人陈述](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)。技术页作为回看背景，不将后来实现或验证的状态倒写成本周当时已知。助手随后找回的其他经历先作为回忆线索，不自动增加为本人已经确认的新收获。
 
@@ -45,4 +45,4 @@ sources:
 
 ## 2026-10-21 补充：团队变更说明的读者与重点
 
-汤少坤以 DARPA 后端 PR #44、#45 的说明为例，明确这类文字面向不了解背景的同事，以及不爱阅读详细 PR 的领导。本人要求用加粗突出重点，或采用更简洁的表述，并考虑去除 AI 腔和人类可读性。此偏好适用于面向团队的 PR 变更说明与工作同步；通用写法继续由[变化与效果的写法](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)维护。[本人要求](conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9)
+汤少坤以 DARPA 后端 PR #44、#45 的说明为例，明确这类文字面向不了解背景的同事，以及不爱阅读详细 PR 的领导。本人要求用加粗突出重点，或采用更简洁的表述，并考虑去除 AI 腔和人类可读性。此偏好适用于面向团队的 PR 变更说明与工作同步；通用写法继续由[变化与效果的写法](../../../.agents/skills/writing-pack/ai-writing-rules/references/change-narratives.md)维护。[本人要求](conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9)

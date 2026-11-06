@@ -9,7 +9,7 @@ import sys
 
 
 HERE = Path(__file__).resolve().parent
-EXPORTER = HERE.parents[2] / ".agents/skills/markdown-to-pdf/scripts/export_pdf.py"
+EXPORTER = HERE.parents[2] / ".agents/skills/writing-pack/markdown-to-pdf/scripts/export_pdf.py"
 REPORT = HERE.parents[2] / "wiki/research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md"
 
 

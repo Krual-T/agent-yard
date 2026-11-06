@@ -16,7 +16,7 @@ import yaml
 import object_store
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / ".agents/skills/periodic-review/scripts"))
+sys.path.insert(0, str(PROJECT / ".agents/skills/memory-pack/periodic-review/scripts"))
 from report_common import archived_resource, resolve_stored_path
 from daily_storage import metadata_key
 import daily_storage

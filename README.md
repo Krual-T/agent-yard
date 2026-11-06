@@ -7,12 +7,12 @@ LifeKit 提供可组合的个人助手模板、记忆工具与 Skills。把个�
 | 能力 | 入口 |
 | --- | --- |
 | 助手名称、人格和协作约定 | `.codex/templates/` 的三个初始化样板 |
-| OKF Wiki 记忆、导航与检索 | [Using Wiki](.agents/skills/using-wiki/SKILL.md) |
+| OKF Wiki 记忆、导航与检索 | [Using Wiki](.agents/skills/memory-pack/using-wiki/SKILL.md) |
 | 调研、写作、技术设计、子智能体协作与解释输出 | `.agents/skills/` 中的对应 Skill |
-| Word、PDF 等本地文档读取 | [Read Local Documents](.agents/skills/read-local-documents/SKILL.md) |
-| 产品需求、研究、PRD 与路线图 | [产品经理](.agents/skills/product-management/SKILL.md) |
-| Markdown 转 PDF | [Markdown 转 PDF](.agents/skills/markdown-to-pdf/SKILL.md) |
-| 按可选信源进行日、周、月、年复盘 | [周期复盘与初始化](.agents/skills/periodic-review/README.md) |
+| Word、PDF 等本地文档读取 | [Read Local Documents](.agents/skills/writing-pack/read-local-documents/SKILL.md) |
+| 产品需求、研究、PRD 与路线图 | [产品经理](.agents/skills/engineering-pack/product-management/SKILL.md) |
+| Markdown 转 PDF | [Markdown 转 PDF](.agents/skills/writing-pack/markdown-to-pdf/SKILL.md) |
+| 按可选信源进行日、周、月、年复盘 | [周期复盘与初始化](.agents/skills/memory-pack/periodic-review/README.md) |
 | S3 上传、直读、显式导出与可选 RustFS 自建 | [存储使用与初始化](scripts/rustfs/README.md) |
 | Codex 任务标题自动整理（可选插件） | [原作者插件的安装与配置](#codex-任务标题整理可选) |
 
@@ -78,10 +78,10 @@ git config remote.pushDefault origin
 ```bash
 uv sync --locked
 uv pip install --python .venv/bin/python --no-deps --editable ./projects/okf-retrieval
-ln -s ../../.agents/skills/using-wiki/scripts/wiki_index.py .venv/bin/wiki-index
+ln -s ../../.agents/skills/memory-pack/using-wiki/scripts/wiki_index.py .venv/bin/wiki-index
 export PATH="$PWD/.venv/bin:$PATH"
 
-uv run --script .agents/skills/using-wiki/scripts/wiki_index.py ensure --project-root .
+uv run --script .agents/skills/memory-pack/using-wiki/scripts/wiki_index.py ensure --project-root .
 ```
 
 首次 `ensure` 会生成空 Wiki 导航并预热脚本依赖；成功时返回 `ok=true`、`fresh=true`。`.okf/` 为可重建缓存，不提交。每次进入实例后都要让当前进程使用该实例 `.venv/bin`；`uv sync` 后若移除了 editable 包，重新运行上面的 `uv pip install`。
@@ -130,8 +130,8 @@ codex plugin add codex-task-title-organizer@codex-task-title-organizer
 
 ### 产品经理与 PDF
 
-- 产品经理参考库按[固定版本恢复步骤](.agents/skills/product-management/references/catalog.md#本地库的来源与恢复)安装到该 Skill 的 `references/.library/`。这个隐藏目录不进入 Git，也不作为一组顶层 Skills 注册；库的许可与本仓库自有内容分开。
-- PDF 按 [Skill 的初始化与导出说明](.agents/skills/markdown-to-pdf/SKILL.md)准备 Python Markdown 解析器、Node/Playwright、Chromium、fontconfig 和 Poppler。可分发字体随 Skill 提供，生成 PDF 时嵌入，无需安装到系统；个人字体与样式使用现有参数覆盖。
+- 产品经理参考库按[固定版本恢复步骤](.agents/skills/engineering-pack/product-management/references/catalog.md#本地库的来源与恢复)安装到该 Skill 的 `references/.library/`。这个隐藏目录不进入 Git，也不作为一组顶层 Skills 注册；库的许可与本仓库自有内容分开。
+- PDF 按 [Skill 的初始化与导出说明](.agents/skills/writing-pack/markdown-to-pdf/SKILL.md)准备 Python Markdown 解析器、Node/Playwright、Chromium、fontconfig 和 Poppler。可分发字体随 Skill 提供，生成 PDF 时嵌入，无需安装到系统；个人字体与样式使用现有参数覆盖。
 
 ### 飞书与周期复盘
 
@@ -146,7 +146,7 @@ lark-cli auth status --json --verify
 
 按官方安装器完成 Skills 安装，并确认宿主能找到 `lark-suite`。由 Agent 协助登录时，先读该 Skill 的 `lark-shared`，按其授权链接、二维码与分步登录流程操作。选择本人需要的权限；CLI 凭据由宿主管理，不放入 Skill 或 Git。只有选用飞书读取或通知时才需要这项初始化。
 
-按[周期复盘初始化说明](.agents/skills/periodic-review/README.md)在该 Skill 内建立实际 `AGENTS.md` 和 `Registry.md`，填写自己的要求与来源范围。两份样板属于复盘 Skill，与 `.codex/templates/` 中助手整体初始化样板各自维护。`.env.example` 提供临时目录与可选对象存储路径；用本地笔记即可开始，不要求飞书或 S3。定时器只需设置执行项目、时间和调用 Skill 的提示词；通知权限写在实例 AGENTS，初始化不会发送消息或注册任务。
+按[周期复盘初始化说明](.agents/skills/memory-pack/periodic-review/README.md)在该 Skill 内建立实际 `AGENTS.md` 和 `Registry.md`，填写自己的要求与来源范围。两份样板属于复盘 Skill，与 `.codex/templates/` 中助手整体初始化样板各自维护。`.env.example` 提供临时目录与可选对象存储路径；用本地笔记即可开始，不要求飞书或 S3。定时器只需设置执行项目、时间和调用 Skill 的提示词；通知权限写在实例 AGENTS，初始化不会发送消息或注册任务。
 
 ### 对象存储与 RustFS
 
@@ -156,7 +156,7 @@ lark-cli auth status --json --verify
 
 ## 使用和更新
 
-记忆格式与维护入口见 [Using Wiki](.agents/skills/using-wiki/SKILL.md)。开始时 Wiki 为空；只保存本人实际提供或核验过的信息。查询示例：
+记忆格式与维护入口见 [Using Wiki](.agents/skills/memory-pack/using-wiki/SKILL.md)。开始时 Wiki 为空；只保存本人实际提供或核验过的信息。查询示例：
 
 ```bash
 wiki-retrieval query "要回想的主题" --wiki-root wiki --include-draft --limit 3 --format text
@@ -212,7 +212,7 @@ wiki-index ensure --project-root .
 在初始化并激活本实例环境后运行现有测试：
 
 ```bash
-python -m unittest discover -s .agents/skills/using-wiki/tests -p 'test_*.py'
+python -m unittest discover -s .agents/skills/memory-pack/using-wiki/tests -p 'test_*.py'
 python -m unittest discover -s projects/okf-retrieval/tests -p 'test_*.py'
 ```
 

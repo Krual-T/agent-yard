@@ -67,7 +67,7 @@ sources:
 
 这项提议改变了既有 v6 提取方案中“飞书为必需来源”和“日证据统一归档”的前提。公共复盘按用户登记的阅读办法取材，材料可以只有可读入口；现有私人 S3 原件、历史记录和通知授权仍按其原有规则运行。
 
-本机既有日报自动化以每天 23:30 的触发规则，在 LifeKernel 项目中提示使用 `periodic-review` 并读取 `.agents/automations/report-day.md`。这些入口现在转向 Skill 的实际 AGENTS 与 Registry；已选的采集、S3 续聊和通知流程保留为私人扩展。`collect_day.py`、`daily_review.py` 和 `daily_storage.py` 继续服务这些既有任务，公共使用者无需采用它们。[私人实例约定](../../../.agents/skills/periodic-review/AGENTS.md)
+本机既有日报自动化以每天 23:30 的触发规则，在 LifeKernel 项目中提示使用 `periodic-review` 并读取 `.agents/automations/report-day.md`。这些入口现在转向 Skill 的实际 AGENTS 与 Registry；已选的采集、S3 续聊和通知流程保留为私人扩展。`collect_day.py`、`daily_review.py` 和 `daily_storage.py` 继续服务这些既有任务，公共使用者无需采用它们。[私人实例约定](../../../.agents/skills/memory-pack/periodic-review/AGENTS.md)
 
 来源由目录、说明和可选工具组成。材料入口应能定位原文并说明实际读取范围；只保留在线入口时，后续内容可能发生变化。跨天续聊的本人补充和引用保存在 Wiki 草稿或实例指定的持久记录中，`tmp/` 用于可清理的工作文件。
 
@@ -75,7 +75,7 @@ sources:
 
 本人进一步纠正：两个 ini 属于复盘 Skill，现有采集脚本应进入它的 `sources/`。随后用“用户注册了这些信源，你可以根据每个信源的阅读方式进行每日、周、月、年的复盘”明确预期，并回复“对 开始改”。因此公共 Skill 采用阅读指引：实际 AGENTS 定义个人要求，实际 Registry 登记来源与阅读方式，Agent 依此取材和复盘。新的来源可以只有说明或链接，同类来源可以登记多份；不要求固定 Python 接口、统一采集封存管线、S3 或完整下级报告。原提议将这两个样板放进 `.codex/templates/` 已撤回。[方向核对及回答](../lifekernel-pre-question-judgments.md#2026-10-19--2250--公共复盘-skill-是否需要统一执行管线)
 
-公共在 `.agents/skills/periodic-review/` 提供 `AGENTS.ini.md`、`Registry.ini.md`、`.env.example`、初始化说明及写法示例。私人在同目录维护实际 AGENTS、Registry 和来源参数。公共 `sources/` 提供飞书、Codex、Git、笔记的阅读说明与五个可选脚本。`.env` 只提供临时目录、可选对象存储配置路径和对象前缀，不承载账号、调度或复盘内容结构。[完整改动与验收](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)
+公共在 `.agents/skills/memory-pack/periodic-review/` 提供 `AGENTS.ini.md`、`Registry.ini.md`、`.env.example`、初始化说明及写法示例。私人在同目录维护实际 AGENTS、Registry 和来源参数。公共 `sources/` 提供飞书、Codex、Git、笔记的阅读说明与五个可选脚本。`.env` 只提供临时目录、可选对象存储配置路径和对象前缀，不承载账号、调度或复盘内容结构。[完整改动与验收](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)
 
 ## 2026-11-05：初始化指令更新
 
