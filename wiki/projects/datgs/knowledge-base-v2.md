@@ -1,12 +1,20 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 14表管理原格式文件，29个目标用例关联API、Service与Repository契约；Wiki删页政策待补
+description: 原格式资料、Wiki与可追溯分析已提交前后端PR，关键链路验证通过；未合并部署，Wiki删页政策待补
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: implementation-backend-20261106
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992
+    author: agent:jarvis
+    title: 空间知识库v2后端实现、验证与部署条件
+  - id: implementation-frontend-20261106
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366
+    author: agent:jarvis
+    title: 空间资料、知识素材与Wiki工作台实现及浏览器验证
   - id: owner-file-processing-priority-review-20261105
     resource: conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a
     author: human:tang-shaokun
@@ -78,6 +86,27 @@ sources:
 ---
 
 # DATGS 知识库 v2
+
+## 当前实施状态（2026-11-06）
+
+本轮按既有数据库与实现设计完成开发，在 `fayu-dev-tsk` 的前后端独立任务工作树验证、提交并推送主题分支 `user/tangshaokun/ai4ss-knowledge-v2`。交付到两个独立 PR，当前均待审阅，未合入 `develop`、更新共享服务或执行业务资料迁移。
+
+| 交付 | 来源提交 | 创建PR时的目标 |
+| --- | --- | --- |
+| [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `d781efc620d68522cd66232fba3c1cc39bdb01f6` | `develop@ef94ec5704eb55e116463cf4c8ebcdd812405035` |
+| [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `b8d8c3506fb44e310725905bc453413164355166` | `develop@e20d2379e68f63b8ed545bf337156fc99ebf77c7` |
+
+现在可沿一条路径理解实现：用户在空间上传 Excel，服务保留完整原件并登记资料，Celery 解析、建立检索索引并处理 Wiki；项目 Agent 根据当前空间和会话授权准备原件，在 Sandbox 中用 Python 或 R 分析。实际输入、脚本与结果随执行及历史 attempts 保存，用户可以从文件预览、已发布成果或对话选段收藏知识素材，也可以直接写条目。Wiki 编辑器提供目录、版本冲突、历史恢复、历史来源下载、问题处理和页面链接网络。
+
+后端新增 `20261106_0002` 迁移，包含计划中的 14 张表。旧 ALGORAG/QT 资料通过持久计划迁入，固定接受用户及请求身份，支持检查点失败后的恢复；每份资料接受前复查当前来源授权。Sandbox 完整准备候选集合后发布，创建失败或 Redis 回包丢失会复核实际代次；用户取消时等待发布和资源绑定收尾，再传播取消。
+
+验证结果：
+
+- 后端组合回归 146 项通过；后续新增取消及 Redis 回包故障专项 3 项通过，提交门禁通过。测试使用真实 PostgreSQL、Redis、Celery prefork worker、Docker Sandbox 和 Elasticsearch 8.15.3 容器；Python/R 实际读取 CSV 并保存结果。旧执行结果被收藏后仍读取封存字节，沙箱同路径后续覆盖不改变收藏内容。
+- 前端 AI4SS 类型检查、51 项组件测试和 29 项工作区测试通过；真实浏览器的 14 项合同验证通过，包含 390px 收藏表单，页面错误为空。浏览器使用 HTTP 契约替身，未连接部署后端。
+- 前端全量与原始 `e20d2379` 对照，两版均为 2799 项通过、77 项失败；76 个失败相同，另一个为时序波动，两边单跑通过。模型生成与 embeddings 使用 HTTP 服务替身；目标部署连接、付费模型效果和业务迁移 apply 尚未验收。
+
+部署前需按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 升级数据库、配置 ES/模型、运行 Celery Beat，并构建含 R 的 Sandbox 镜像。主动删除 Wiki 页的政策继续待定，本次没有提供删页接口。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](../lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
 
 ## 本人已明确的意向
 
