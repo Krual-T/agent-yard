@@ -23,6 +23,10 @@ sources:
     resource: ../../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md
     author: agent:jarvis
     title: 第16.2节Wiki生成、编辑、版本和双链
+  - id: generation-explanation-request
+    resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
+    author: human:tang-shaokun
+    title: 11月6日跨日复盘中要求深入了解Wiki怎样生成
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
@@ -40,13 +44,15 @@ sources:
 5. **页面事务与完成事务。** 校验领取权、资料仍为 `finalizing` 和输入快照后提交页面、历史、来源绑定及双链；随后另一次事务将资料置 `completed` 并删除Wiki pending。两次事务之间存在恢复窗口；相同候选页面的重放已有幂等测试，重新调用模型可能产生不同结果。依据：`repositories/wiki_repository.py:1183`、`repositories/knowledge_repository.py:945`；现有 `tests/apps/ai4ss/integration/test_knowledge_pipeline.py:395`。
 6. **阅读与研究回流。** 前端从Wiki API读取正文、版本、来源和链接；原件按页面／历史绑定及空间权限下载。研究对话通过显式收藏结果、文件、选段或委托Agent维护回流，普通对话不自动全部写入Wiki。
 
-## DATGS 怎样生成 Wiki 内容
+## 模型怎样决定页面
 
 当前算法依次完成：**准备本份资料输入 → 一次模型调用提出多页 → 结构和分块身份校验 → 服务器补全出处 → 按slug匹配并保存来源贡献 → 拼接最终正文 → 保存版本与双链。** 页面拆分、概念判断和正文写作集中在一次模型调用中。`pipeline_runtime.py:9–32` 保存运行配置和数据目录，实际生成逻辑在 `processing_service.py:355–419`。
 
 ### 模型拿到什么
 
-human消息有四个字段：`title`、`description`、`chunks[{id,text}]`、`codebooks[{resource_id,content}]`。本份资料当前分块按顺序完整输入；数据字典原件会重新解析为Markdown再输入。说明和字典文本也已参与前面的资料分块。模型通过知识库的 `summary_model_id` 选择。
+human消息有四个字段：`title`、`description`、`chunks[{id,text}]`、`codebooks[{resource_id,content}]`。title为资料当前标题，description取本次任务的输入快照。本份资料当前分块按顺序完整输入；数据字典原件会重新解析为Markdown再输入。说明和字典文本也已参与前面的资料分块。模型通过知识库的 `summary_model_id` 选择。
+
+此前太湖方案得到33个分块、10页的处理结果见[故障恢复记录](implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)。33是证据分块数，10是当次最终页面数，具体页数由生成响应与配置上限共同决定。
 
 下面为虚构示意；C1、C2、A、B代表真实系统的UUID，未调用模型：
 
@@ -81,7 +87,7 @@ system消息还追加Pydantic的输出格式说明，请求使用JSON mode。一
 }
 ```
 
-slug的稳定性是提示词要求，当前模型没有已有页面清单作为命名参照。自动生成允许summary／entity／concept；通用页面API支持的index／synthesis／comparison并未进入本生成结构。依据：`processing_service.py:37–49,359,380–399`、`schemas.py:188–190`。
+summary覆盖资料整体，concept围绕可复用概念，entity围绕具体对象。例如“蓝藻水华”可作为概念、“太湖”可作为实体，此处仅为类型示意，未查询实际10页的标题和类型。slug的稳定性是提示词要求，当前模型没有已有页面清单作为命名参照。自动生成允许summary／entity／concept；通用页面API支持的index／synthesis／comparison并未进入本生成结构。依据：`processing_service.py:37–49,359,380–399`、`schemas.py:188–190`。
 
 ### 候选与引用怎样检查
 
@@ -100,7 +106,7 @@ slug的稳定性是提示词要求，当前模型没有已有页面清单作为�
 
 已有页受人工／Agent维护或有待处理out_of_date时，后台保留正文和版本、登记来源变化问题。资料重生成后不再输出旧slug，会撤回本资料在旧自动页的贡献，无贡献则归档；受保护页继续登记问题。
 
-新自动页 `folder_id=null`，位于根目录。生成输出没有目录字段，slug含斜杠也不会创建WikiFolder。程序从实际正文的 `[[slug]]` 提取出链，再维护入链；当前提示词未强制双链。保存页面、历史和来源绑定后，另一次事务完成资料状态。
+新自动页 `folder_id=null`，位于根目录。生成输出没有目录字段，slug含斜杠也不会创建WikiFolder。程序从实际正文的 `[[slug]]` 提取出链，再维护入链；当前提示词未强制双链，页面数量和网络连通程度需要分别观察。保存页面、历史和来源绑定后，另一次事务完成资料状态。正文、页面属性和来源关系经API供前端阅读。
 
 依据：`repositories/wiki_repository.py:327–343,1087–1141,1183–1291`、`wiki_rules.py:24`、`repositories/knowledge_repository.py:945`。
 
@@ -131,7 +137,6 @@ DARPA单份资料的内部过程为：
 | 人工页同slug | 本次生成报错并按任务规则处理 | 保留人工页并登记问题，处理其他候选页 |
 
 这种“分段提取，再按相同键汇总”的过程对应经典[Map/Reduce方法](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/)。两份当前源码表明DATGS采用了不同的生成器；本轮未追查这一实现选择的历史原因，生成质量与成本需要真实语料评测。
-
 ## 各层并发保护
 
 | 对象 | 当前机制与范围 |
