@@ -6,8 +6,12 @@ tags: [lifekernel, methodology, reference, curation]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-06T22:54:22+08:00
+  at: 2026-11-06T23:05:58+08:00
 sources:
+  - id: old-hook-directory-cleanup-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 指出using-wiki/scripts旧目录仍在，继续清理迁移时保留的Hook软链接
   - id: skill-group-refactor-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -207,7 +211,7 @@ sources:
 - 现有测试通过：Wiki 46 项、周期复盘 305 项、存储迁移 6 项、PDF 导出 7 项，共 364 项。PDF 测试复用本机缓存的 Markdown 解析依赖；另核对 `wiki-index` 可直接执行，主工作区导航与检索同步返回 `fresh=true`。
 - 字体、实例配置、产品隐藏库和第三方安装均随目录迁移；两项第三方入口与资源的内容保持一致。主工作区的其他未提交修改通过合并保留，包含同时更新的 DATGS 记录与导航。
 
-已打开会话缓存了旧 Wiki Hook 命令。本机主工作区与当前任务工作树暂留 `.agents/skills/using-wiki/scripts/wiki_sync_hook.py` 软链接，指向新位置；该目录没有 `SKILL.md`，未增加技能入口。仓库配置与模板使用新路径，已有会话全部刷新配置后可移除这个未跟踪链接。旧 systemd 复盘服务的脚本路径也已更新并重新加载配置，服务保持 inactive。
+迁移时曾为已打开会话缓存的旧 Wiki Hook 命令保留本地软链接。本人随后指出旧目录仍在，2026-11-06 23:05 已清理主工作区与当前任务工作树中的链接及空目录。脚本统一位于 `.agents/skills/memory-pack/using-wiki/scripts/wiki_sync_hook.py`，仓库配置与模板使用该路径。旧 systemd 复盘服务的脚本路径也已更新并重新加载配置，服务保持 inactive。
 
 上述检查覆盖技能发现、资源路径与脚本运行；方法组合的选用质量继续通过真实任务观察。
 
