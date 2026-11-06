@@ -207,7 +207,7 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 
 ## 已确认决定
 
-- 日复盘运行状态保存在 S3，新的 Wiki 流程以 `review.md` 承接本人补充；历史封存流程继续使用 `reflection.md` 和原 brief，均需本人明确收尾才 `finish`。历史日证据原件与 run manifest、latest、archive 同样保存在 S3；采集暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，上传核验后清理，不将运行状态留本地或加入 Git。旧待聊 brief 在 completed 后删除远端当前版本。运行与迁移清理细则见[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)，实际迁移结果见[对象存储记录](lifekernel-evidence-storage.md#本地副本与后续使用)。
+- 日复盘运行状态保存在 S3，新的 Wiki 流程以 `review.md` 承接本人补充；历史封存流程继续使用 `reflection.md` 和原 brief，均需本人明确收尾才 `finish`。历史日证据原件与 run manifest、latest、archive 同样保存在 S3；采集暂存 `tmp/periodic-review/daily_log/YYYY/MM/DD/`，上传核验后清理，不将运行状态留本地或加入 Git。旧待聊 brief 在 completed 后删除远端当前版本。运行与迁移清理细则见[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)，实际迁移结果见[对象存储记录](lifekernel/evidence-storage.md#本地副本与后续使用)。
 
 - 2026-10-19 本人指定日、周、月、年复盘自动化统一使用 `gpt-6.1-sol` / `max`，并要求删除独立的自动化总账、更新 Wiki 引用。当前模型与调度从 Codex App 自动化配置核查，执行流程查看[周期复盘 skill](../../.agents/skills/periodic-review/SKILL.md)与[自动化入口](../../.agents/automations/)。[本人要求](conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd)
 
@@ -242,7 +242,7 @@ Jarvis据此修正对本轮交流效果的判断：逐条概括既有决定、�
 
 ## 当前状态
 
-- 2026-10-19 首次对象存储迁移将正式日、周、月、年报告归入 `wiki/logs/`，10-02至10-17的16篇已收尾本人补充全文归入各日日报目录的 `reflection.md`。该阶段曾在本地 `data/daily_log/YYYY/MM/DD/` 保留 manifest、review 状态及未归档材料；后续运行约定改为状态全存 S3，仅在 tmp 暂存未成功上传的材料。原 sealed manifest 与采集状态不改写。`show` 和 sealed resume 直接返回 RustFS 来源 URI，按需读取对象，不恢复整 run；归档回执与原文件清单共同验证来源。等待聊天的状态不因迁移成稿，旧 prepared 迁入 tmp 时用一次性原路径链接保持原输入与预算，正常 seal 后清链接。重新采集时，已归档 supplements 只读入新事务。迁移实查与新约定的实施状态见[对象存储记录](lifekernel-evidence-storage.md#本地副本与后续使用)，流程见[晚间入口](../../.agents/skills/periodic-review/references/evening-review.md)。
+- 2026-10-19 首次对象存储迁移将正式日、周、月、年报告归入 `wiki/logs/`，10-02至10-17的16篇已收尾本人补充全文归入各日日报目录的 `reflection.md`。该阶段曾在本地 `data/daily_log/YYYY/MM/DD/` 保留 manifest、review 状态及未归档材料；后续运行约定改为状态全存 S3，仅在 tmp 暂存未成功上传的材料。原 sealed manifest 与采集状态不改写。`show` 和 sealed resume 直接返回 RustFS 来源 URI，按需读取对象，不恢复整 run；归档回执与原文件清单共同验证来源。等待聊天的状态不因迁移成稿，旧 prepared 迁入 tmp 时用一次性原路径链接保持原输入与预算，正常 seal 后清链接。重新采集时，已归档 supplements 只读入新事务。迁移实查与新约定的实施状态见[对象存储记录](lifekernel/evidence-storage.md#本地副本与后续使用)，流程见[晚间入口](../../.agents/skills/periodic-review/references/evening-review.md)。
 - 2026-10-18 DARPA 前后端 Git 已加入 active 来源配置；各自明确禁用 Codex 组件，采集与完整性判断只要求 Git。Git reader 同时冻结仓库分支、远端跟踪引用、入口 HEAD 与全部已登记 worktree HEAD，按既有日报窗口和 committer time 归日；工作树枚举失败会显示覆盖不完整。Git 保留全部作者，不能把所有提交等同于本人的事项或工时。原有飞书、LifeKernel 对话、DATGS 后端对话与 Git 范围保留。[来源配置](../../.agents/skills/periodic-review/sources/projects.json) [Git 采集器](../../.agents/skills/periodic-review/sources/git/git_records.py)
 - 真实只读采集验证：10-14前端18个去重提交、后端70个；10-17前端6个、后端9个。前后端分别额外冻结29和42个已登记 worktree HEAD，四个来源日均无采集失败，文本差异完整，分片的原文连续覆盖和输入预算通过核对。10-14后端两份约2922万字符的diff暴露重复序列化余文、重复扫描前缀的性能问题，已改为有界候选与复用文件/hunk位置索引，原文未截断；最终该来源日规划938片。合成事务覆盖Git-only来源的prepare、accept与seal，227项回归通过。此为采集、分片和合成封存验证，尚未完成这些真实Git材料的语义提取，也未重写历史日报或主对话中的个人复盘记录。[实现与范围](../../.agents/skills/periodic-review/SKILL.md)
 - 新来源沿用当前合同的 `enabled_from: 2026-08-30`。既有 sealed 证据保持不变，历史日报是否包含DARPA须看其绑定manifest；新增配置不代表旧日报已补齐，欠账扫描会按当前合同独立识别缺源。后续补入使用新采集事务，不将当前仓库状态或未提交内容倒灌成历史事实。[来源配置](../../.agents/skills/periodic-review/sources/projects.json)

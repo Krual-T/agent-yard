@@ -57,7 +57,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 | `research/` 中的研究报告、分析与结论 | 归入 `wiki/research/<主题>/`，Wiki 保存完整正文和来源，不另存对象存储版正文 |
 | 研究原文快照、附件、实验数据等依据 | 由 Wiki 页面引用，目标为对象存储 `data/wiki/<主题>/`；活跃实验代码继续按代码维护 |
 | 旧周报仍有用的独有证据 | 归入 `data/legacy/weekly_log/<周>/`，只作历史回查，停止新增周报 raw |
-| 旧 `improvements/` 历史评估材料 | 本地目录已按本人要求删除；信源观察归 Wiki，保留的评估依据归 `data/wiki/lifekernel-evolution/`，其余退出长期资料库；去向与恢复位置见[归档记录](../projects/lifekernel-evidence-storage.md#improvements-清理) |
+| 旧 `improvements/` 历史评估材料 | 本地目录已按本人要求删除；信源观察归 Wiki，保留的评估依据归 `data/wiki/lifekernel-evolution/`，其余退出长期资料库；去向与恢复位置见[归档记录](../projects/lifekernel/evidence-storage.md#improvements-清理) |
 
 活跃生成器、Skill 和程序配置仍按代码维护，收藏程序统一位于 `scripts/favorites/`；用于解释研究或实验的脚本版本可以随资料保存冻结副本。运行进度和通知回执由所属模块保存到对象存储，凭据留在原凭据系统。本机日锁统一位于主工作区 `tmp/periodic-review/locks/`，供同机工作树共用，不提供多设备并发协调。
 
@@ -67,7 +67,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 完成后的复盘提要、重复草稿及旧流程展示退出长期归档；`backfills/` 和 `improvements/` 中有用的分析归 Wiki，原件与实验数据归对应证据主题，不延续独立分类。收藏旧快照需按内容 ID 合并后再处理；review 中的有用内容先接入 Wiki 并修改消费者，不能直接删除仍被事实页引用的唯一记录。逐项依据见[范围分析](../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)。
 
-**RustFS 已在个人 ThinkPad 部署；126 篇研究正文、正式日志与个人复盘已归入 Wiki，收藏及被采用的日证据接入对象存储。** 两篇蓝藻稿包含本人授权的未提交修改。旧周报证据位于 `data/legacy/weekly_log/` 并已上传；实验代码、数据与原文快照仍在现有位置，由 Wiki 引用，后续筛选进入 `data/wiki/`。实施和恢复验证见[对象存储与知识归档](../projects/lifekernel-evidence-storage.md)。
+**RustFS 已在个人 ThinkPad 部署；126 篇研究正文、正式日志与个人复盘已归入 Wiki，收藏及被采用的日证据接入对象存储。** 两篇蓝藻稿包含本人授权的未提交修改。旧周报证据位于 `data/legacy/weekly_log/` 并已上传；实验代码、数据与原文快照仍在现有位置，由 Wiki 引用，后续筛选进入 `data/wiki/`。实施和恢复验证见[对象存储与知识归档](../projects/lifekernel/evidence-storage.md)。
 
 ## 放置判断
 
@@ -91,7 +91,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - LifeKernel 自有自动化与技能：`.agents/skills/periodic-review/`、`.agents/skills/using-wiki/`、`.agents/skills/orchestrate-subagents/`、`.agents/skills/write-technical-design/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - Codex Yard 源码、测试、说明与运行必需的固定界面和工具适配器快照：`projects/codex-yard/`。2026-10-30 按本人要求迁回 LifeKernel 统一维护，独立仓库 `main` 历史随源码导入；模块 `.local/`、依赖、凭据与私人验收材料继续忽略。[维护位置决定](../projects/agent-task-workbench.md)
-- 项目级 Codex 配置、固定上游模型目录与 Jarvis 指令资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。实际指令固定为 `Jarvis.md`，由项目配置直接加载；`CHANGELOG.md` 记录变化，Git 保存精确历史，`baseline/` 保存注明来源的上游比较材料。维护约定见 [Jarvis 指令说明](../../.codex/model-instructions/README.md)，当前状态见 [Jarvis 演进记录](../projects/lifekernel-jarvis-assistant.md)。
+- 项目级 Codex 配置、固定上游模型目录与 Jarvis 指令资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。实际指令固定为 `Jarvis.md`，由项目配置直接加载；`CHANGELOG.md` 记录变化，Git 保存精确历史，`baseline/` 保存注明来源的上游比较材料。维护约定见 [Jarvis 指令说明](../../.codex/model-instructions/README.md)，当前状态见 [Jarvis 演进记录](../projects/lifekernel/jarvis-assistant.md)。
 - 有明确消费者且不含密钥的共享配置，放在消费者所属模块并进入 Git；无消费者的配置直接删除，不为保留目录而保留。
 - 有持续用途的研究报告、分析和结论进入 `wiki/research/`；保留来源、适用日期与验证边界，不因迁移自动升级为已人工复核。`research/` 当前仍保存活跃实验代码和配套资料，原始资料的对象存储迁移另行筛选实施。
 - 项目级技术设计审阅角色：`.codex/agents/technical_design_reviewer.toml`；只保存角色说明与只读设置，不保存运行会话或鉴权信息。
@@ -109,7 +109,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - 持续增长的大型原始附件和可重建运行环境。
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
-- 飞书使用官方全局 `~/.agents/skills/lark-suite/`，入口及业务指南由官方安装与更新，第三方正文不复制进仓库；安装决定与恢复信息见[技能地图](../projects/lifekernel-skills-map.md)。
+- 飞书使用官方全局 `~/.agents/skills/lark-suite/`，入口及业务指南由官方安装与更新，第三方正文不复制进仓库；安装决定与恢复信息见[技能地图](../projects/lifekernel/skills-map.md)。
 - S3 `data/daily_log/` 下的 run manifest、latest、archive、review manifest 与提要，以及上传前在 `tmp/periodic-review/` 的暂存。review manifest 只保存状态、证据指针、对话来源和通知回执，不塞入原始聊天；本人有用补充及时进入 Wiki。
 - S3 `data/legacy/weekly_log/` 中的旧周报 raw、drafts、原始 JSON、图片和附件，以及日证据和旧 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。旧周报证据仅供历史回查；未结束的 `.incomplete` 迁入 tmp 时保留一次性原路径链接，维持冻结原文与预算，正常 seal 后清链接。
 - 收藏平台文件、发布 manifest、旧日期快照和索引视图：已合并上传对象存储，旧快照从当前 Git 树退出，历史提交与本机迁移备份仍可恢复。
@@ -137,7 +137,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 ## 公共上游与私人 Git
 
-私人 Wiki 继续由当前私有 Git 保存；公共版本从独立、干净的历史起步，不改变本页的数据禁入边界。已确认的上游路线、T0 提取进展和未实施事项统一见[模板复用与上游更新](../projects/lifekernel-template-upstream.md)。
+私人 Wiki 继续由当前私有 Git 保存；公共版本从独立、干净的历史起步，不改变本页的数据禁入边界。已确认的上游路线、T0 提取进展和未实施事项统一见[模板复用与上游更新](../projects/lifekernel/template-upstream.md)。
 
 ## 决定与迁移历史
 
@@ -173,7 +173,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 本人进一步授权两篇有未提交修改的蓝藻稿一并迁移，并要求开始 RustFS 部署、日报／复盘归并与收藏迁移。原稿修改先形成 `c7a80f9` 本地提交，再随完整正文迁入 Wiki；正式报告 200 篇与 16 篇已收尾个人复盘进入 `wiki/logs/`。95 份 sealed manifest 保持字节不变，活动状态、通知回执和待聊语义不变。[本人授权](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
-RustFS 单机服务只监听本机，桶启用版本控制。84 个被事实、复盘或 latest 引用的日 run、外置补充材料、legacy 旧周报与合并后的收藏已上传；已归档原件按 S3 URI 直读。该阶段曾保留本地轻元数据、状态与未上传材料，后续运行约定已调整为清单和状态也进入 S3，仅在 tmp 暂存未成功上传的材料，具体迁移与验证见[实施记录](../projects/lifekernel-evidence-storage.md#本地副本与后续使用)。收藏来源从当前 Git 树退出，通过固定版本清单读取、内存查询；原队列中唯一的 PDF 解析分析全文移入 Wiki，代码继续按原所有权维护。具体数量与后续范围见[实施结果](../projects/lifekernel-evidence-storage.md#当前实施结果)。
+RustFS 单机服务只监听本机，桶启用版本控制。84 个被事实、复盘或 latest 引用的日 run、外置补充材料、legacy 旧周报与合并后的收藏已上传；已归档原件按 S3 URI 直读。该阶段曾保留本地轻元数据、状态与未上传材料，后续运行约定已调整为清单和状态也进入 S3，仅在 tmp 暂存未成功上传的材料，具体迁移与验证见[实施记录](../projects/lifekernel/evidence-storage.md#本地副本与后续使用)。收藏来源从当前 Git 树退出，通过固定版本清单读取、内存查询；原队列中唯一的 PDF 解析分析全文移入 Wiki，代码继续按原所有权维护。具体数量与后续范围见[实施结果](../projects/lifekernel/evidence-storage.md#当前实施结果)。
 
 ### 2026 年 10 月 20 日：工作区收尾与未完成重组保全
 
