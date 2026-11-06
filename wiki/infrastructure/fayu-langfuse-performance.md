@@ -81,7 +81,7 @@ sources:
 
 ## 2026-10-20 公网访问排查
 
-汤少坤询问 DARPA test 是否复用开发机 Langfuse，并反馈无法打开 `http://182.92.185.42:2222/`。只读检查确认当前 test 服务的工作目录仍为已发布的 `d37c5e1503e3-20261019T0850Z`，其中 Langfuse 配置保持启用、开发机内网地址及 `test` 环境；配置和采集验收的权威记录见 [DARPA 测试环境部署](../projects/darpa/test-deployment-preflight.md#当前发布状态2026-10-19前后端发布与验收完成)。
+汤少坤询问 DARPA test 是否复用开发机 Langfuse，并反馈无法打开 `http://182.92.185.42:2222/`。只读检查确认当前 test 服务的工作目录仍为已发布的 `d37c5e1503e3-20261019T0850Z`，其中 Langfuse 配置保持启用、开发机内网地址及 `test` 环境；配置和采集验收的权威记录见 [DARPA 测试环境部署](../projects/darpa/test-deployment-preflight.md#发布历史2026-10-19前后端发布与验收完成)。
 
 - 开发机 `127.0.0.1:2222` 的健康接口返回 HTTP 200、`OK / 4.59.0`，登录页返回 200；Docker 将 Web 端口发布到 `0.0.0.0:2222` 和 IPv6。
 - DARPA test 访问开发机内网 `172.31.254.224:2222` 返回同样的健康结果，约 0.087 秒。LifeKernel 主机与 DARPA test 访问公网 `182.92.185.42:2222` 均连接超时，LifeKernel 经代理重试返回 502。

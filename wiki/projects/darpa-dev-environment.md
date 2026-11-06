@@ -77,7 +77,7 @@ develop 已退出常驻运行，其中的旧 Docker 测试改造未带入当前 
 
 10 月 15 日首次开发位置与命名提交分别为 `53108b6` 和 `75e0416`；随后 fullstack `51f13edc`、后端 `8204ba16` 补全主动合入要求并进入各自主仓库 `develop`。当时两份用户级规则一致，文档差异检查及后端文档提交门禁通过，主仓库原有 `.vscode/settings.json` 修改保留。[历史实施核对](command://ssh/fayu-dev-tsk/2026-10-15-worktree-integration-policy)
 
-量化追踪流程已退役，旧改进项已按本人要求删除，见[退役记录](lifekernel-evolution-effectiveness.md)；开发位置、分支命名与任务收尾规则继续有效。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
+量化追踪流程已退役，旧改进项已按本人要求删除，见[退役记录](lifekernel/evolution-effectiveness.md)；开发位置、分支命名与任务收尾规则继续有效。[首次授权](conversation://codex/01a13e13-0701-7523-84d9-051033eea512) [首次实施核对](command://ssh/fayu-dev-tsk/2026-10-15-development-location-policy)
 
 ## 构建与启动固定入口
 

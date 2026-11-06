@@ -25,7 +25,7 @@ sources:
 
 ## 已上线与验收
 
-- 设备身份、SSH 别名、两个端口映射见[设备与访问](../infrastructure/devices-and-access.md)；本机已建立该服务器专用 ED25519 密钥并验证免交互公钥登录。密码和私钥不进入 Wiki 或 Git。
+- 设备身份、SSH 别名、两个端口映射见[设备与访问](../../infrastructure/devices-and-access.md)；本机已建立该服务器专用 ED25519 密钥并验证免交互公钥登录。密码和私钥不进入 Wiki 或 Git。
 - 后台 URL：`https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443/admin/`。
 - 6008 已切为 FastAPI 网关；原 PaddleX `PaddleOCR-VL-1.6` 使用相同模型与 Transformers 环境，改为仅内部 `127.0.0.1:6010`。6006 未提供服务，公网返回 404。
 - `POST /layout-parsing` 和 `POST /restructure-pages` 均要求 `X-API-Key`；无效、过期、撤销返回 401。公网不暴露模型 OpenAPI。请求体与解析返回格式保持兼容。

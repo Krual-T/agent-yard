@@ -11,7 +11,7 @@ sources:
 
 # Wiki 索引同步 Hook：触发、反馈与规则迁移
 
-日期：2026-10-19，Asia/Shanghai。状态：已实现并合入 `main`，40 项测试通过，主工作区配置已启用且受信任；现有 App 会话待重新加载后验收真实工具事件。实际部署状态见 [Wiki 运行层记录](../../projects/lifekernel-wiki-retrieval-runtime.md)。
+日期：2026-10-19，Asia/Shanghai。状态：已实现并合入 `main`，40 项测试通过，主工作区配置已启用且受信任；现有 App 会话待重新加载后验收真实工具事件。实际部署状态见 [Wiki 运行层记录](../../projects/lifekernel/wiki-retrieval-runtime.md)。
 
 目标仓库：`Shaokun.Tang-ThinkPad:/home/Shaokun.Tang/Projects/LifeKernel`，`main`。实现核查基线为 `41878f9`；本次修订时主分支为 `1df35d1`，已有其他主题未提交内容保持原样。需求来源为[当前对话](conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d)：明确触发、模型反馈和手动规则；本人随后明确要求只使用 `PostToolUse`，移除其他生命周期触发。
 
@@ -93,7 +93,7 @@ sources:
 
 - [根 AGENTS.md](../../../AGENTS.md)：保存职责和接管/回退规则。
 - [using-wiki](../../../.agents/skills/using-wiki/SKILL.md)：说明 `ensure`、`add/remove` 和自动场景；底层三条命令作为诊断入口保留，不再作为每轮强制仪式。
-- [Wiki 运行层记录](../../projects/lifekernel-wiki-retrieval-runtime.md)：更新真实部署状态并引用统一说明，删除与新流程冲突的手动必跑表述。
+- [Wiki 运行层记录](../../projects/lifekernel/wiki-retrieval-runtime.md)：更新真实部署状态并引用统一说明，删除与新流程冲突的手动必跑表述。
 - [TODOS.md](../../../TODOS.md)：实施时按最终设计更新完成标准；验收通过后才勾选完成。
 
 未启用 Hook 的其他宿主仍有显式入口。不要把 LifeKernel 的接管规则写进通用 `okf-retrieval` 或 DATGS 集成模板；它们没有同一套运行环境。

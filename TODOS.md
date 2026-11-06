@@ -11,28 +11,22 @@
 - [ ] **5. 适配分类 MAE**：根据专家分类表现建立路由监督，处理并列与错选代价；路由候选只含三个专家，混合模型只作对照。
 - [ ] **6. 统一测试与导出**：分别评估原图和场景增强图，比较混合模型、固定单专家、实际 MAE 与专家池上限，交付逐类指标、错误样例、模型和推理接口。
 
-## 其他待办
+## LifeKernel 整理余项
 
-- [ ] **Wiki 更新后的索引同步 Hook**（2026-10-19 记录）
+- [ ] **Wiki Hook 的真实 App 工具事件验收**
 
-  仅使用 `PostToolUse`，在 LifeKernel 工作树的 `apply_patch`、`Bash` 工具完成后检查实际 Wiki 状态，需要时直接同步导航、校验格式并更新检索索引。复用现有 `wiki-index`、`wiki-retrieval` 能力；已有 `add` / `remove` 的导航结果按实际内容复用。无需其他生命周期 Hook 或待同步标记。
+  同步入口、Hook 和规则迁移已实现，40 项测试通过，项目配置已确认启用且受信任。最后一次真实会话核查仍未加载新 Hook；待重新加载后验证 `apply_patch`、Bash 非零退出、长命令完成及 code mode 反馈。在验收完成前显式执行 `wiki-index ensure`。实现与部署状态统一见 [Wiki 运行层](wiki/projects/lifekernel/wiki-retrieval-runtime.md#当前状态)。
 
-  已实现并合入 `main`：`wiki-index ensure`、项目 Hook 和操作规则替换；40 项测试通过，配置已由 Codex 确认为启用且受信任。覆盖并发修改、无变化不重写、有限重试及失败反馈；Hook 不执行 commit。本轮已打开的 App 会话未加载新 Hook，尚待重新加载会话后完成真实工具事件验收，因此暂不勾选完成，当前会话使用显式 `ensure`。
+- [ ] **人物知识与研究原件的迁移收尾**
 
-  背景：[Codex Hooks 调研](wiki/research/codex-hooks/2026-10-18/调研报告.md)；[本次讨论](conversation://codex/01a14e53-0ae2-7dd2-a1c7-f6150f53e4de)。
+  `feishu/` 的联系人、群组知识和 `research/` 剩余原件、实验结果仍需按用途归并；账号注册配置、活跃代码继续由所属模块维护。未完成采集与复盘材料保留在 `tmp/periodic-review/`。迁移和清理按具体消费者、归档回执与恢复保障判断，现状统一见[证据存储](wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。
 
-  2026-10-19 按本人要求将[触发、模型反馈与规则迁移设计](wiki/research/codex-hooks/wiki-index-sync-design.md)收敛为单一 `PostToolUse` 并实现；当前部署状态见 [Wiki 运行层记录](wiki/projects/lifekernel-wiki-retrieval-runtime.md)。
+- [ ] **RustFS 的独立设备备份**
 
-- [ ] **Wiki 记忆归并与对象存储接入**（2026-10-19 记录）
+  本机仍为单机单盘，服务健康与历史版本不替代独立设备备份。确定设备、范围和恢复办法后再实施；现行边界见 [RustFS 维护说明](scripts/rustfs/README.md#运维与恢复边界)。
 
-  目标分工已明确：飞书正式日志、复盘、人物知识和研究正文归并到 Wiki；有用的采集原文、被采用的提取稿和附件、研究原始资料及实验数据，以及 `data/` 业务数据进入 S3 兼容对象存储。旧周报证据放在 `data/legacy/weekly_log/`，研究依据由 Wiki 引用并按 `data/wiki/<主题>/` 组织。收藏按平台组织，不加日期层；已有增量已合并。回补与研究实验材料继续按实际用途筛选，剔除可重建展示和无独有价值的重复内容。活跃代码与账号配置由所属模块维护；日运行清单、复盘进度和通知回执持久化到 S3，保持知识正文只有一份。
+## 已完成的基础工作
 
-  已选择并在个人 ThinkPad 部署 RustFS 1.0.3，管理与 S3 接口仅监听本机，独立备份设备尚待落实。Wiki 的重要事实与判断保留可追溯来源，区分本人陈述、工具证据和助手推断。
-
-  采用的日报证据复用现有 `run_id` 和采集来源信息，Wiki 正文与来源统一用 S3 URI，原件直接读取，不保留常驻缓存。采集完整度与归档结果分别记录，选定材料全部上传成功后再发布归档清单并释放核验过的工作原件；失败时保留本地材料。本人复盘补充归 Wiki，同步调整原 review 引用与发布校验，保持此前采集批次不变。
-
-  已用 2026-10-17 的真实 run 完成上传、空缓存恢复、完整原清单核验及来源定位，并验证服务重启、历史版本与失败恢复。正式报告的生成、聚合、引用、校验和自动化入口已同步迁移。
-
-  背景：[数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md)；[MinIO 官方仓库](https://github.com/minio/minio)；[本次讨论与本地待办要求](conversation://codex/01a14fec-38ae-7a52-b97c-f9382b450ae6)。
-
-  2026-10-19 已完成研究正文 126 篇（包含两篇带原有修改的蓝藻文稿）、正式报告及 16 篇个人复盘归 Wiki；5 批收藏合并为 708 条。有效日证据与 legacy 旧周报进入 RustFS，日报与收藏已改为直接读取对象，收藏索引在内存构建。本地 `data/` 已撤销，日清单与状态归 S3，未完成材料统一放在 `tmp/periodic-review/`，上传核验成功后清理。`improvements/` 已删除，有用的信源观察迁入 Wiki，4 份评估依据归 RustFS，其余随完整旧目录进入回收站。尚余研究原件和人物知识的归并、回补与研究实验材料筛选，以及独立设备备份，因此总待办继续保持未完成。[续存入口](wiki/projects/lifekernel-evidence-storage.md)
+- Wiki 的导航、OKF 校验和检索已统一到 `wiki-index ensure`；Hook 的真实事件验收单列在上方。[设计与实施](wiki/research/codex-hooks/wiki-index-sync-design.md)
+- 研究正文、正式报告与已收尾的本人复盘已归 Wiki；已发布日证据、旧周报和收藏迁入 RustFS，撤销旧 `data/` 常驻副本。上传核验成功后清理工作原件，失败保留。迁移批次、测试与恢复记录见[证据存储](wiki/projects/lifekernel/evidence-storage.md)，策略见[数据放置](wiki/decisions/lifekernel-data-placement.md)。
+- 2026-11-06 完成本轮文档修正、工作树回收、主题归并和缓存筛选，结果与恢复入口见[整理回执](wiki/research/lifekernel-maintenance/2026-11-06-maintenance-closeout.md)。

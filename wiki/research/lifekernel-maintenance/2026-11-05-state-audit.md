@@ -35,6 +35,10 @@ sources:
 
 这份报告保存本轮诊断；处理顺序与根因判断由 Jarvis 提出，尚未经过本人审阅。本文没有授权或执行批量清理、自动化调整、Skill 合并或 Prompt 改写。
 
+## 后续处理
+
+2026-11-06，本人授权执行文末四项整理，实际结果见[整理回执](2026-11-06-maintenance-closeout.md)。下文保留 11 月 5 日的采样与原判断。执行中进一步核对确认：技能地图原有 Kimi 退役说明已标明历史日期，整理重点是提升现行入口的可见性；两处 DARPA 原站点入口不可达，已接回既有答复与引用快照并保留文档 ID。
+
 ## 范围与口径
 
 本轮在 `Shaokun.Tang-ThinkPad` 检查 LifeKernel 主工作区、其登记的任务工作树、本机已有自动化元数据和 RustFS 健康入口。主要依据为现有 Markdown、Git 状态、目录占用及只读 SQLite 查询。未读取整批原始证据或其他项目的完整对话，没有追加信源。
@@ -61,7 +65,7 @@ RustFS 用户服务处于 running，`http://127.0.0.1:9000/health` 返回 HTTP 2
 
 ### 1. 当前结论出现了落后于实际配置的记录
 
-[Jarvis 演进页](../../projects/lifekernel-jarvis-assistant.md)的“当前状态”和“下一步”仍写 v23，并声称激活链接指向 `jarvis-v23.instructions.md`。实际 `latest.instructions.md` 指向 `jarvis-v24.instructions.md`，Git 中已有 v24 发布提交 `3b55a90d`。从该页恢复助手当前行为时，会得到旧版本说明。
+[Jarvis 演进页](../../projects/lifekernel/jarvis-assistant.md)的“当前状态”和“下一步”仍写 v23，并声称激活链接指向 `jarvis-v23.instructions.md`。实际 `latest.instructions.md` 指向 `jarvis-v24.instructions.md`，Git 中已有 v24 发布提交 `3b55a90d`。从该页恢复助手当前行为时，会得到旧版本说明。
 
 这类问题需要核对活动配置后重写当前结论，再把仍有回顾价值的旧决定留作历史。页面日期早、状态为 draft、文件较长本身，都不构成删除依据。
 
@@ -110,7 +114,7 @@ RustFS 用户服务处于 running，`http://127.0.0.1:9000/health` 返回 HTTP 2
 
 部分入口重新承载了大量过程与资料：[跨对话工具报告](../codex/2026-10-27-cross-conversation-tools/调研报告.md)约 9,056 行，[提问前判断记录](../../projects/lifekernel-pre-question-judgments.md)约 1,095 行，[AI4SS 开发 Checklist](../../projects/datgs/ai4ss-development-plan.md)约 933 行。长度用于定位审阅对象；整理时应按“当前结论、历史决定、操作参考、原始样本”的实际用途判断哪些内容需要独立回看。提问前判断记录的位置由活动 Prompt 明确要求，其组织方式调整需要连同消费者一起讨论。
 
-[总待办](../../../TODOS.md)中的存储迁移和 Hook 条目，仍把已实现成果、剩余迁移与真实验收悬项放在同一未完成条目中，后续恢复时需要重新读长段过程才能定位剩余工作。[技能地图](../../projects/lifekernel-skills-map.md)也保留了 10 月 22 日的方法入口归并建议，具体迁移尚未获批。它们适合逐主题收尾，不应在这次盘点中直接扩成新改造。
+[总待办](../../../TODOS.md)中的存储迁移和 Hook 条目，仍把已实现成果、剩余迁移与真实验收悬项放在同一未完成条目中，后续恢复时需要重新读长段过程才能定位剩余工作。[技能地图](../../projects/lifekernel/skills-map.md)也保留了 10 月 22 日的方法入口归并建议，具体迁移尚未获批。它们适合逐主题收尾，不应在这次盘点中直接扩成新改造。
 
 ## 根因判断
 
@@ -120,7 +124,7 @@ RustFS 用户服务处于 running，`http://127.0.0.1:9000/health` 返回 HTTP 2
 2. **交付后的收尾存在积压。** 已合入工作树、试验快照、迁移余项没有全部完成归属确认和回收，恢复旧任务时需要重新判断。
 3. **运行成本和实际使用价值出现了偏差。** 复盘完整性、跨期依赖和材料准备带来持续投入，本人的耗时、消耗及交流体验反馈需要优先进入流程取舍。
 
-这与此前主动整理规则、存储分工和工具能力已经存在的事实相符。后续应把这些既有约定落实到具体旧结论、现场与运行入口。[旧演进 Skill](../../projects/lifekernel-evolution-effectiveness.md)已按本人反馈退役；本报告建议直接处理已查明的问题。
+这与此前主动整理规则、存储分工和工具能力已经存在的事实相符。后续应把这些既有约定落实到具体旧结论、现场与运行入口。[旧演进 Skill](../../projects/lifekernel/evolution-effectiveness.md)已按本人反馈退役；本报告建议直接处理已查明的问题。
 
 ## 建议顺序
 

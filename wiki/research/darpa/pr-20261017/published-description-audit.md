@@ -51,7 +51,7 @@ sources:
 
 > 区分单文档失败与全局故障，前者保留失败记录并继续其他任务，后者暂停领取新任务并提供恢复入口。
 
-依据：前端新增文件 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/frontend/components/knowledge/document-tasks.tsx:77`、`:95`、`:100`、`:115`；后端 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/knowledge/router.py:147`、`:155` 及 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/knowledge/tasks/document_queue_service.py:24`。与[后台队列记忆](../../../logs/home/Shaokun.Tang/Projects/LifeKernel/wiki/projects/darpa/task-queue.md)一致。
+依据：前端新增文件 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/frontend/components/knowledge/document-tasks.tsx:77`、`:95`、`:100`、`:115`；后端 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/knowledge/router.py:147`、`:155` 及 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/knowledge/tasks/document_queue_service.py:24`。与[后台队列记忆](../../../projects/darpa/task-queue.md)一致。
 
 ## 2. 前端重构：共享核心和应用扩展点没有写清楚
 
@@ -75,7 +75,7 @@ sources:
 
 > **调研与写作方法**：按用户意图区分事实查证与系统调研，分别交付直接答复或调研报告；系统调研先初查，再按问题依赖决定是否拆分方向。research 维护调研方法，orchestrate-subagents 维护协作编排，研究与综合角色的 Prompt 分别维护中间材料和调研报告大纲，通用写作者按目标文种加载相应 Skill。
 
-依据：`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/skills/research/zh/SKILL.md:12`；`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/skills/research/zh/references/systematic-research.md:5`；研究角色 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/assistants/builtin/researcher/prompts/zh.md:67`；综合角色 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/assistants/builtin/synthesizer/prompts/zh.md:19`；通用写作者 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/assistants/builtin/writer/prompts/zh.md:3`。用户确认与职责演进见[调研与写作记忆](../../../logs/home/Shaokun.Tang/Projects/LifeKernel/wiki/projects/darpa/agent/research-and-writing.md)。
+依据：`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/skills/research/zh/SKILL.md:12`；`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/skills/research/zh/references/systematic-research.md:5`；研究角色 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/assistants/builtin/researcher/prompts/zh.md:67`；综合角色 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/assistants/builtin/synthesizer/prompts/zh.md:19`；通用写作者 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/harness/assistants/builtin/writer/prompts/zh.md:3`。用户确认与职责演进见[调研与写作记忆](../../../projects/darpa/agent/research-and-writing.md)。
 
 这是已落地的指引设计，不等于真实模型已经稳定遵循或内容质量已经验收。
 
@@ -105,13 +105,13 @@ sources:
 >
 > **裁决规则**：区分普通模型建议、受委托独立 Agent 复核和人工裁决，人工裁决优先；后端校验结论与判分依据的一致性。
 
-依据：`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/evaluation/benchmarking/main/S01.json:44`；`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/evaluation/benchmarking/rubrics/main-task-v1.0.md:13`、`:22`；`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/.agents/skills/run-benchmarking-eval/SKILL.md:34`；后端 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/benchmark_evaluation/schemas.py:293`、`:314`；正式评分选择位于 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/benchmark_evaluation/metrics.py:13`。用户确认的边界与题集背景见[对标评测记忆](../../../logs/home/Shaokun.Tang/Projects/LifeKernel/wiki/projects/darpa/agent/evaluation.md)。
+依据：`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/evaluation/benchmarking/main/S01.json:44`；`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/evaluation/benchmarking/rubrics/main-task-v1.0.md:13`、`:22`；`/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/.agents/skills/run-benchmarking-eval/SKILL.md:34`；后端 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/benchmark_evaluation/schemas.py:293`、`:314`；正式评分选择位于 `/home/tsk/projects/worktrees/darpa/pr-knowledge-agent-eval-20261017/darpa_fullstack/darpa_backend/app/modules/agent/benchmark_evaluation/metrics.py:13`。用户确认的边界与题集背景见[对标评测记忆](../../../projects/darpa/agent/evaluation.md)。
 
 ## 已覆盖的主题与本轮范围之外的内容
 
 - **已充分进入正文**：主子与同级通信、即时／轮后投递、等待取消和完成通知；用户排队、引导、采用反馈、编辑撤回和恢复；多题问询、思考字段与上下文整理状态；知识模型配置、Office／表格／图片处理、阶段恢复和范围检索；文件交付、Langfuse 观察及 Taskiq 运行管理。不需要再拆成新的一级主题。
 - **应用与助手选择的新任务**：已读取用户引用的 chat `01a1478e-531e-7d91-8451-8c5dcee1664b`，随后用任务快照跟进。动态应用／助手目录、可读名称、`test → general`、二级菜单及切换保持草稿和附件属于该任务；快照显示已启动新版本并在验收，但这些变更不在本报告固定的两个 PR HEAD 中。以后纳入 PR 时应同步补充应用入口描述，目前不能算已有代码的正文遗漏。
 - **资料准备与运行结果**：近期交付清单、来源盘点与补采、整包导入和真实评测成绩属于相关工作成果；PR 已描述相应接入和评测能力，没有必要把整段数据准备历史塞入代码说明。若希望 PR 同时充当阶段工作汇报，可以链接对应成果记录并标明数据时间。
-- **仍属建议或未实现的设计**：全域预算／Award／成果实体扩展、完整增量资料更新、通用自定义 metadata 过滤，以及外部评测研究新增的裁判校准建议，不能写成当前 PR 已交付功能。依据为[实体模型](../../../logs/home/Shaokun.Tang/Projects/LifeKernel/wiki/projects/darpa/entity-model.md)、[导入状态](../../../logs/home/Shaokun.Tang/Projects/LifeKernel/wiki/projects/darpa/knowledge/import-status.md)与上述评测记忆。
+- **仍属建议或未实现的设计**：全域预算／Award／成果实体扩展、完整增量资料更新、通用自定义 metadata 过滤，以及外部评测研究新增的裁判校准建议，不能写成当前 PR 已交付功能。依据为[实体模型](../../../projects/darpa/entity-model.md)、[导入状态](../../../projects/darpa/knowledge/import-status.md)与上述评测记忆。
 
 本轮验证采用正文与固定源码、差异、Prompt、Skill 及评分资源交叉核对。未运行应用或业务测试；以上结论是内容覆盖审查，不宣称新增运行验收。

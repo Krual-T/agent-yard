@@ -45,7 +45,7 @@ sources:
 
 2026-08-26 00:48（北京时间），汤少坤在原会话中明确提出：“也不用定时自进化”，希望建立可量化的规则，通过本人的感知讨论迭代方向，再以量化结果作为参考，例如约定三天或一周看数据变化，并说明先从量化开始。00:52 又提出，每个改进作为一个 `item:dict` 可视化展示。[原始会话](conversation://codex/01a0369a-9458-7321-913b-178dd8056583)
 
-因此本轮的评估标准是：能否让具体反馈产生可观察的变化，并在后续讨论中提供可用的数据与决定。取消周期能力扫描符合当时的明确选择，不能把未运行自动扫描作为失败证据。能力的长期定位仍见 [LifeKernel](lifekernel.md)，Prompt 演进背景见 [Jarvis 个人助手演进](lifekernel-jarvis-assistant.md)。
+因此本轮的评估标准是：能否让具体反馈产生可观察的变化，并在后续讨论中提供可用的数据与决定。取消周期能力扫描符合当时的明确选择，不能把未运行自动扫描作为失败证据。能力的长期定位仍见 [LifeKernel](../lifekernel.md)，Prompt 演进背景见 [Jarvis 个人助手演进](jarvis-assistant.md)。
 
 ## 已发生的作用与缺口
 
@@ -103,4 +103,4 @@ Jarvis 最初建议保留这个 Skill，优先补全既有流程：
 - [审计脚本](s3://lifekernel/data/wiki/lifekernel-evolution/evolve-skill-assessment-20261019/audit.py?versionId=86e43cd6-50fb-452f-9aa4-bda128a5d50e)与[聚合结果](s3://lifekernel/data/wiki/lifekernel-evolution/evolve-skill-assessment-20261019/aggregates.json?versionId=f0dabdde-17c3-47a7-b445-839c42f69680)：保存本页的评估数据和统计口径。评估输入固定于 `cb6a514d8636349d3c36214f74a65403760c3b18`；脚本依赖已退役的追踪模块及当时目录布局，复算须在独立历史 checkout 中恢复原路径，不能直接对当前仓库运行。追踪模块另可从 `b601811` 恢复。
 - [08-01—08-25 写作基线](s3://lifekernel/data/wiki/lifekernel-evolution/defensive-writing-history/metrics.json?versionId=89279ad9-96d4-4a0c-bbd3-6d686bb8543b)与[08-26—08-27 最终答复统计](s3://lifekernel/data/wiki/lifekernel-evolution/defensive-writing-2d-2026-08-26-27-final/metrics.json?versionId=0ba76155-97b5-4e27-b3c0-8cda8c9764db)：保留原始聚合数值，以及文件内的窗口、来源、阶段、匹配表达式和排除口径。前者阶段为 `all`，后者为 `final_answer`，不能直接把两份总量作同口径效果比较；v18 观察提前结束的限制继续成立。
 
-退役前看板、重复 HTML／预览图、中间统计、旧追踪状态及无现用消费者的技术设计实验目录退出长期资料库。目录清理与恢复位置见[归档记录](lifekernel-evidence-storage.md#improvements-清理)。本页继续保存目标、关键数值、口径和判断历史。
+退役前看板、重复 HTML／预览图、中间统计、旧追踪状态及无现用消费者的技术设计实验目录退出长期资料库。目录清理与恢复位置见[归档记录](evidence-storage.md#improvements-清理)。本页继续保存目标、关键数值、口径和判断历史。
