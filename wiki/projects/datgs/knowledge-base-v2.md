@@ -141,6 +141,7 @@ sources:
 
 本人报告“蓝藻分割方向”空间刚上传文档后显示知识库解析失败。本轮在共享后端 `develop@c4812881` 只读核对数据库、Celery日志、OSS原件与Elasticsearch分片分配，确认以下状态：
 
+- 共享知识库v2连接Fayu开发机上本次部署新建的单节点ES：容器`datgs-knowledge-v2-shared-es`，官方镜像`docker.elastic.co/elasticsearch/elasticsearch:8.15.3`，宿主机`127.0.0.1:29406`映射容器9200。持久卷`datgs-knowledge-v2-shared-es-data`位于系统盘的`/var/lib/docker/volumes/datgs-knowledge-v2-shared-es-data/_data`，容器内挂载至`/usr/share/elasticsearch/data`；实际服务返回版本8.15.3。
 - 文档为《太湖蓝藻智能感知与预报预警-总体服务方案.docx》，于北京时间21:44:57上传；资料ID为`fc32328c-acdf-4b5a-9224-113ab0ee96e9`，知识库ID为`70bb710e-6b7b-4088-b997-a287871de298`。正文提取已生成33个分块；OSS原件读回为1,667,472字节，与登记大小一致。
 - 失败发生在`search_index.write_chunks`的ES批量索引写入。`http://127.0.0.1:29406`可连接，但集群为red，目标索引的主分片未分配。`_cluster/allocation/explain`明确返回`disk_threshold: NO`：节点使用率90.3%，超过默认high水位90%；可用38.1GiB，低于要求的39.3GiB。容器使用宿主机系统盘，宿主机磁盘余量触发了此限制。
 - 写入先后出现`httpx.ReadTimeout`、`knowledge.index_unavailable`与`knowledge.index_write_failed`。后处理任务2（`knowledge.wiki`）累计失败5次，于21:54:00进入失败队列，最终错误为`knowledge.index_unavailable`；资料状态为`failed`，Wiki页面数为0，摘要模型调用尚未开始。处理代码将后处理错误写到资料的`parse_status`，因此界面呈现“解析失败”。
