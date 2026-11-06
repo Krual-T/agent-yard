@@ -1,13 +1,21 @@
 ---
 type: Technical Reference
 title: LifeKernel 方法与工作流：问题分析与重构讨论
-description: 围绕更好地发现与组合Skill，区分技能包、独立Skill与内部参考；维护通用的find-methodology草案和Presentation Style改名记录
+description: 围绕更好地发现与组合Skill，采用目录分组并保留独立入口；讨论通用调研与科研分工，维护find-methodology草案
 tags: [lifekernel, methodology, reference, curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-06T21:41:08+08:00
+  at: 2026-11-06T22:02:05+08:00
 sources:
+  - id: directory-groups-and-research-naming-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 直接在.agents/skills下按目录分组，指出通用research不适合科研组，并讨论是否改名investigation
+  - id: nested-skill-discovery-check-20261106
+    resource: command://codex/lifekernel-methodology-organization/2026-11-06
+    author: agent:jarvis
+    title: skills/list确认write/ai-writing-rules/SKILL.md在当前项目以repo范围启用
   - id: skill-packs-and-generic-body-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -220,49 +228,52 @@ find-methodology/
     └── 13-ontology-engineering.md        # 可组合方法：本体工程
 ```
 
-## 技能包与独立 Skill 的边界
+## 目录分组与独立 Skill 的边界
 
 本人将总目标明确为更好地使用 Skill。Jarvis 的判断是：按需选择方法、写清局部产物与流程衔接、明确内容归属值得保留；把全部已安装 Skill 写入 `find-methodology` 会重复维护宿主已有的发现信息，并把方法工具箱绑定到当前安装清单。因此本轮将该清单移回盘点页，草案正文保持通用。
 
 | 对象 | 负责什么 | 保存什么 |
 | --- | --- | --- |
-| 技能包 | 按一组常见任务一起安装、启用和升级 | 包元信息与若干独立 Skill |
+| 分组目录 | 按用途组织相关技能，方便查找和维护 | 若干独立 Skill 目录；分组本身不设置 SKILL.md |
 | 独立 Skill | 说明触发条件，完成具体任务或一类方法工作 | 自己的 SKILL.md、所需脚本、资源与参考 |
 | references | 为所属 Skill 提供按需读取的细节 | 方法说明、步骤、示例、约束与资料 |
 
 其他独立 Skill 保留各自入口。仅当一种能力明确作为某个入口的内部步骤、由该入口组织使用时，才适合成为其参考材料；产品统一入口下的子方法是已有例子。科研、PyTorch、呈现等独立能力无需迁入 `find-methodology/references/`。
 
-这是常见的模块化与分发问题。[官方技能说明](https://learn.chatgpt.com/docs/build-skills)支持将多个 Skill 作为插件分发；[插件格式](https://developers.openai.com/plugins/build/plugins)将多个 Skill 放在同一个包的 `skills/` 下，各自保留入口。具体实现可复用该格式，包仍可在当前仓库维护。
+本人明确选择直接在 `.agents/skills/` 下按目录组织。方案因此采用普通分组目录，移除此前的 `plugins/`、`plugin.json` 和安装打包安排。2026-11-06 通过本机 Codex 的 `skills/list` 核对，已有嵌套入口 `.agents/skills/write/ai-writing-rules/SKILL.md` 被识别为 `repo` 范围且已启用，可沿用这种组织方式。
 
-可先按以下用途讨论分组；实际一起安装和升级的需要决定包边界：
+可先按以下用途讨论分组；跨领域的通用能力可以保留在根层，无需为单个技能增加分类目录：
 
 | 分组候选 | 现有 Skill |
 | --- | --- |
 | 通用思考 | find-methodology |
-| 科研 | research、research-starter-kit、pytorch-patterns |
+| 通用调研 | research，建议保留在根层 |
+| 科研 | research-starter-kit、pytorch-patterns |
 | 表达与文档 | ai-writing-rules、presentation-style、read-local-documents、markdown-to-pdf |
 | 产品 | product-management |
 | 工程协作 | write-technical-design、orchestrate-subagents、develop-dsh-plugins、langfuse |
 | 记忆与复盘 | using-wiki、periodic-review |
 
-同一 Skill 的正文保留一处；跨组使用通过现有入口组合。上表为分组候选，不代表已创建或启用这些包。科研包可采用如下结构，在当前仓库内维护：
+同一 Skill 的正文保留一处；跨组使用通过现有入口组合。上表为分组候选，具体文件尚未迁移。以下展示与通用调研和科研组有关的拟议目录：
 
 ```text
-plugins/
-└── research-pack/
-    ├── plugin.json
-    └── skills/
-        ├── research/
-        │   ├── SKILL.md
-        │   └── references/
-        ├── research-starter-kit/
-        │   └── SKILL.md
-        └── pytorch-patterns/
-            ├── SKILL.md
-            └── references/
+.agents/skills/
+├── research/                     # 通用查证与调研，跨领域使用
+│   ├── SKILL.md
+│   └── references/
+└── research-pack/                # 科研组：普通分组目录
+    ├── research-starter-kit/
+    │   └── SKILL.md
+    └── pytorch-patterns/
+        ├── SKILL.md
+        └── references/
 ```
 
-分组有助于选择安装范围；选用质量还取决于各 Skill 的触发描述、按需读取和步骤衔接。后续用具体任务检查：能否选到对应入口、能否保留必要产物、组合时是否重复执行，验证后再落实包目录和安装方式。
+`research-starter-kit` 当前仅在主工作区本地安装；上图不表示已把它纳入版本管理。目录负责组织，各 Skill 继续通过自己的名称、触发描述和正文参与任务。跨组协作按任务需要在相关正文中说明，分组不另加总入口。
+
+关于名称，Jarvis 建议继续使用 `research`。现有职责涵盖查资料、核实事实、专题调研和方案比较，属于通用调研；`investigation` 在这里更容易引出事件调查、故障追因或取证的预期。将通用调研放在科研组外，并保留“调研分析”的中文标题，能够解释两者的职责差别。这是命名建议，尚未改名或迁移。
+
+目录分组有助于查找和维护；选用质量还取决于各 Skill 的触发描述、按需读取和步骤衔接。后续用具体任务检查：能否选到对应入口、能否保留必要产物、组合时是否重复执行，再落实其余重构。
 
 ## Presentation Style 改名
 
@@ -275,5 +286,6 @@ plugins/
 - 2026-10-22：本人希望把较多方法内化到 `find-methodology`；Jarvis 曾提出将调研、写作、解释、产品、科研入口归入统一入口，涉及产品参考库、科研手册、调用者与资源迁移。该候选未实施，详见[原始记录](git://lifekernel/6ebf7279fe18c0cf689ccd5dd94a1489c9b20698/wiki/projects/lifekernel-skills-map.md)。
 - 2026-11-06 早先：Jarvis 提出保留 10 个相关入口，将事实核查、横纵分析、双层解释正文分别归入调研或解释入口，并精简 Prompt、把方法库纳入 Git。本人追问实际变化、问题成因与更好的办法后，Jarvis 将建议缩为原位修正文与触发边界，三处迁移暂缓。
 - 随后本人指定四步讨论顺序。当前按盘点结果重新确定问题；先前的迁移、原位修订与版本维护方案作为候选历史保留，尚未成为本轮重新定位或重构的结论。前两版可视化展示的是此前候选。
+- 同日讨论分组时，Jarvis 曾按[插件格式](https://developers.openai.com/plugins/build/plugins)提出 `plugins/research-pack/`；本人明确采用 `.agents/skills/` 下的普通目录分组，当前方案据此更新。
 
 先前候选的具体改动、真实请求验证场景和恢复安排保存在[本页上一版](git://lifekernel/36d882af/wiki/projects/lifekernel/methodology-consolidation-proposal.md)；安装与整理时间线见[技能历史](skills-history.md)。
