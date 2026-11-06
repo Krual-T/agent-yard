@@ -1,0 +1,183 @@
+---
+type: Code Review
+title: 蓝藻 PyTorch 工程性审查（2026-11-06）
+description: 主训练循环具备基础规范；确认续训保存崩溃、中断状态误报，并梳理实验隔离、复现与目录组织的改进顺序
+status: stable
+tags: [cyanobacteria, pytorch, engineering, code-review]
+generated:
+  by: lifekernel-agent
+sources:
+  - id: review-request
+    resource: conversation://codex/01a1ae7d-96ed-7e62-84b2-5cf3cfd1c87c
+    author: human:tang-shaokun
+  - id: remote-source-review
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-06-pytorch-engineering-review
+    author: lifekernel-agent
+  - id: classification-notebook
+    resource: s3://lifekernel/data/wiki/cyanobacteria-classification/2026-10-20/train_cls_convnextv2_crop.ipynb?versionId=b59401ed-9868-431a-869e-eae2203aa4b3
+    author: user-provided-file
+  - id: pytorch-patterns
+    resource: https://github.com/affaan-m/ECC/blob/b38be6a7f6350964d59328b52f0624e1d1d552d1/skills/pytorch-patterns/SKILL.md
+  - id: pytorch-reproducibility
+    resource: https://docs.pytorch.org/docs/2.15/notes/randomness.html
+  - id: pytorch-checkpoints
+    resource: https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html
+  - id: directory-reference
+    resource: https://cookiecutter-data-science.drivendata.org/
+---
+
+# 蓝藻 PyTorch 工程性审查
+
+2026-11-06，按本人要求使用已安装的 `pytorch-patterns` 实读蓝藻代码。结论：**主分割训练循环已有较完整的基础规范，续训正确性和实验管理需要优先修正；源码的长期维护入口也需要收拢。** 本次完成只读审查与隔离验证，未修改蓝藻源码、数据、权重或既有实验记录，未启动正式训练。
+
+`pytorch-patterns` 涵盖模型、训练循环、数据加载、随机种子、checkpoint 和性能示例，**没有规定深度学习项目的目录结构**，也没有完整的实验记录规范。下文目录方案结合现有代码职责提出，参考 [Cookiecutter Data Science 的组织方式](https://cookiecutter-data-science.drivendata.org/#directory-structure)。
+
+## 范围与代码定位
+
+实际主机为 `hhu-lab-3090-tsk`／`R740`，项目根为 `/home/tsk/projects/cyanobacteria_mae`。核验时仍不是 Git 仓库，因此没有可记录的源码分支或提交基线。项目使用 `pyproject.toml` 与 `uv.lock`，运行环境实测为 PyTorch `2.5.1+cu121`。
+
+| 简称 | 本次读取对象 |
+| --- | --- |
+| 主训练器 | `/home/tsk/projects/cyanobacteria_mae/src/cyanobacteria_mae/train_segmentation.py`，1460 行 |
+| 场景训练入口 | `/home/tsk/projects/cyanobacteria_mae/experiments/mechanism-scenes-code-20261004/train_epoch_scenes.py`、`train_matched_scenes.py`、`run_mechanism_training.sh` |
+| 路由训练 | `/home/tsk/projects/cyanobacteria_mae/experiments/router-cost-curriculum-code-20261007/` 下的 `train_split_router.py`、`train_adapted_router.py`、`train_rgb_router.py`、`train_curriculum_router.py` 和启动脚本；重点核读训练、选模、日志与保存路径 |
+| 分割评测 | `/home/tsk/projects/cyanobacteria_mae/scripts/evaluate_segmentation.py` 的数据身份、运行状态校验与指标输出 |
+| 分类训练 | 上述固定 S3 版本的 `train_cls_convnextv2_crop.ipynb`，代码单元格 0 共 1093 行；本页分类行号均相对该单元格 |
+
+目录结构调查还覆盖 `src/`、`scripts/`、`experiments/`、`notebooks/`、`tools/`、`worktrees/`。本轮训练审查未逐文件覆盖标注工具、全部历史路由变体，也未重新验证模型效果或真实数据泛化成绩。
+
+## 需要修正的问题
+
+### F1 · P1：续训首轮未刷新最好成绩时，保存 checkpoint 会失败
+
+位置：主训练器第 1181、1184、1256、1262、1389 行。
+
+恢复同一次训练时，manifest 先将 `best_metrics` 重置为 `None`；checkpoint 中的 `best_score`、`best_epoch` 随后被恢复，但 `best_metrics` 没有恢复。若接下来一轮没有刷新最好成绩，构造 checkpoint 时执行：
+
+```python
+manifest.get("best_metrics", {}).get("dice")
+```
+
+键存在且值为 `None`，默认空字典不会生效，产生 `AttributeError: 'NoneType' object has no attribute 'get'`。外层将其转成输出失败，当前轮的 `last.pt` 无法保存。
+
+**验证：** 从实际源码 AST 提取该 checkpoint 字典表达式，在“恢复到第 21 轮、历史最好在第 15 轮、本轮未改善”的最小状态下复现相同异常。该验证没有执行真实模型训练。
+
+修正方向：以恢复 checkpoint 中的 `best_metrics`、`best_epoch`、`best_score` 为统一状态，保持 manifest 与 checkpoint 一致。补一条“续训后的第一轮未改善仍能保存”的回归验证。
+
+### F2 · P2：续训校验前覆盖旧记录，且允许更换数据或选模口径
+
+位置：主训练器第 915—927、1133—1188、1244—1263 行。
+
+`--resume` 先按当前参数生成划分，覆盖原 `splits/train.txt`、`splits/val.txt` 及 manifest 的数据、配置和选模字段，然后才加载并检查 checkpoint。恢复时核对了增强 profile，但没有核对旧划分的实际样本名单、数据目录及 `selection_metric`。
+
+因此，同一输出目录可以混入新的划分或评价口径。即使后续因 checkpoint 无效或增强 profile 不匹配而拒绝启动，旧运行记录也已被写过。改用前景 IoU 续接原来按 Dice 选模的运行时，还会沿用旧的 `best_score`。
+
+修正方向：先只读加载 checkpoint 与原 manifest，对照已有配置和实际样本名单；校验通过后再追加恢复事件。改变数据划分或选模指标时创建新 run，模型初始化继续使用已有的 `--init-weights` 入口。
+
+此项依据控制流和文件写入顺序确认；本轮没有对真实实验目录执行破坏性重放。
+
+### F3 · P2：checkpoint 未保存随机状态，续训会重置采样与增强序列
+
+位置：主训练器第 187—193、507—519、1199—1220、1284—1290、1378—1392 行。
+
+主训练器已保存 optimizer、scheduler、GradScaler 和 history。缺少 Python、NumPy、Torch CPU/CUDA RNG 与 DataLoader generator 的状态。启动时重新设种子，DataLoader 也重新建立固定种子的 generator；`persistent_workers` 中增强器的随机进度同样没有恢复。
+
+**验证：** 在实际 PyTorch 环境中，对 12 个整数使用同样的 DataLoader generator 策略。连续第二轮顺序为 `[5,11,9,4,8,10,7,1,2,0,6,3]`，重启后的顺序为 `[4,0,8,5,2,10,3,6,7,1,9,11]`，恰好重放首轮。该实验验证采样状态重置；没有声称量化真实训练成绩的变化。
+
+修正方向：明确以 epoch 边界为恢复点，保存并恢复主进程与采样器随机状态，并为多进程增强制定可重建的 epoch 种子策略。按 [PyTorch 可复现性说明](https://docs.pytorch.org/docs/2.15/notes/randomness.html#dataloader)保留现有 `worker_init_fn` 与 generator 机制。
+
+### F4 · P2：Ctrl+C 中断会被记为成功
+
+位置：主训练器第 1314、1417—1429 行；评测脚本第 93—106 行。
+
+训练前 `final_status` 默认为 `success`，异常处理只捕获 `Exception`。`KeyboardInterrupt` 跳过该分支，`finally` 仍将状态写为 `success`。正式评测脚本又以这个字段判断训练是否成功结束。
+
+**验证：** 从实际源码提取训练循环的整个 `try/except/finally`，将训练调用替换为抛出 `KeyboardInterrupt` 的桩，其余清理路径保留。最终记录为 `{"status": "success", ...}`。
+
+修正方向：单独记录 `interrupted` 并重新抛出中断；完成最后一轮或正常早停后写成功状态。为真实中断路径增加回归验证。
+
+### F5 · P2：分类新实验会沿用旧目录与旧最好成绩
+
+位置：分类 notebook 单元格 0 第 108—113、827、879—889、935—946、1004—1022、1051—1055 行。
+
+分类默认复用固定 checkpoint 目录，检测到 `last.pt` 就自动续训。即使指定 `--no-auto-resume`，仍会读取目录内旧 `best.pt` 的最好成绩，TensorBoard 也写入同一个 `tb_logs`。
+
+具体触发：在已有结果的目录内用 `--no-auto-resume` 从新模型开始训练。如果新运行始终没有超过旧最好成绩，旧 `best.pt` 保留，结束后的加载和 ONNX 导出会使用旧模型。日志也会把两次实验写在同一个目录。
+
+修正方向：新训练使用独立 run 目录；显式 resume 才恢复对应目录中的状态。最好成绩只从所恢复的同一次运行读取。
+
+分类的复现保障还需要补齐：第 135—136 行使用 `deterministic=False`、`benchmark=True`；第 859—877 行未提供显式 generator 或增强器 worker 播种；第 257—323 行支持按当前类别目录重新随机切分，实际样本名单未随训练落盘。已有历史数据追溯问题继续以[分类源码恢复与数据盘点](classification-recovery.md)为准，本轮没有重建历史划分。
+
+### F6 · P2：维护源码分散在实验目录，场景入口依赖运行时替换全局函数
+
+位置：场景训练入口第 127—158 行；路由训练目录与项目根版本管理现场。
+
+`src/cyanobacteria_mae` 目前主要是一个 1460 行的训练文件。路由源码在多个 `experiments/*-code-日期/` 下复制，通过相邻文件导入形成不同版本。场景训练又在运行前替换主训练模块的 `DataLoader`、类别权重函数和 manifest 函数，并直接传入 `torch.device("cuda")`。
+
+这样可以运行既有实验，但阅读主训练器时无法直接看出最终使用的采样器、类别权重和记录方式；修改共享文件也会改变依赖它的历史启动入口。当前项目没有 Git，结果尚不能稳定关联到明确的源码提交。
+
+修正方向：将仍需维护的实现归到 `src/`，让训练函数显式接收 batch sampler、类别权重和协议参数；实验目录保存配置与产物，源代码版本由 Git 提交关联。历史实验和旧路径在迁移时保留引用。本轮未初始化 Git、迁移目录或变更训练入口。
+
+## 已经做对的部分
+
+主训练器使用 `.to(device)`，CPU 路径会关闭 CUDA AMP；训练使用 `model.train()`，验证使用 `model.eval()` 与 `torch.inference_mode()`。AMP 先 unscale 再做梯度裁剪，并在 GradScaler 确认优化步发生后推进 scheduler。梯度累积按当前窗口实际长度缩放，处理了末尾不足一个累积窗口的情况。
+
+数据加载已使用固定列表与交集校验，按训练集计算类别权重，mask 使用最近邻插值；DataLoader 设置了独立 generator、worker 播种、条件式 pin memory 与 persistent workers。日志已有 TensorBoard、运行 manifest、划分副本、history 和曲线。Checkpoint 使用 `state_dict` 并保存 optimizer、scheduler、scaler，覆盖的续训状态比 Skill 的最简示例更完整。
+
+路由训练有 train/validation 来源交集校验、明确的选模协议、独立测试阶段和结构化逐轮输出。当前日志整改应复用这些机制，统一状态和字段。主训练器的训练日志还可显式补齐 `background_iou` 与 `miou` 字段，沿用项目已确认的三项指标口径。
+
+## 建议的目录组织
+
+沿用现有 Python 包和 `uv` 环境，按职责逐步整理：
+
+```text
+cyanobacteria_mae/
+├── pyproject.toml
+├── uv.lock
+├── README.md
+├── configs/                       # 可复用的实验参数
+├── splits/                        # 固定划分与来源说明
+├── src/cyanobacteria_mae/
+│   ├── datasets.py
+│   ├── models.py
+│   ├── losses.py
+│   ├── metrics.py
+│   ├── checkpointing.py
+│   ├── train_segmentation.py
+│   ├── train_classification.py
+│   └── train_router.py
+├── scripts/                       # 数据准备、批量启动、评测与导出入口
+├── tests/                         # 续训、划分、形状与指标的关键回归
+├── notebooks/                     # 探索、分析和可视化
+├── tools/luna_annotation/          # 现有标注工具
+├── docs/
+├── data -> /data1/tsk/cyanobacteria_mae
+└── experiments/<run-id>/
+    ├── run_manifest.json          # 配置、源码提交、环境、数据与划分入口
+    ├── metrics.jsonl
+    ├── run.log
+    ├── tensorboard/
+    ├── checkpoints/
+    └── figures/
+```
+
+这是本项目的整理建议。模块应随职责增长再拆分，配置可继续复用现有 `Config` 与 argparse；需要复用多组参数时增加配置文件入口。原始数据与运行产物按既有存储边界保留，Git 管理源码、可复用配置与适合入库的划分记录。
+
+每个 run 使用独立目录。新 run 保存解析后的参数、源码提交、环境版本、数据和划分入口；续训沿用同一次运行的身份及最好成绩，并追加恢复记录。该约定可以补进项目的 `AGENTS.md`，供后续开发使用；本轮没有改写上游 Skill 或新增工程依赖。
+
+## 验证与处理顺序
+
+本轮在 R740 的现有环境用 AST 提取必要函数，配合微型 CPU 数据执行验证，避免加载真实模型与训练数据：
+
+| 验证 | 结果 |
+| --- | --- |
+| 分割训练／验证微型通路 | 5 个 8×8 样本，3 个 microbatch，累积后执行 2 次优化；指标有限，验证进入 eval 模式 |
+| 续训首轮未改善的 checkpoint 表达式 | 复现 `AttributeError` |
+| DataLoader 重启后的顺序 | 重放首轮，区别于连续训练的下一轮 |
+| 原训练异常清理路径模拟 Ctrl+C | 复现状态误记 `success` |
+
+代码走读确认了 F2 的校验与覆盖顺序、F5 的旧最好成绩复用，以及 F6 的目录和运行时替换机制。未运行完整 GPU 训练、真实断电恢复或 ONNX 导出。
+
+建议先修 F1、F2、F4、F5，确保续训和结果归属正确；接着补齐 F3，再围绕 F6 整理仍需维护的源码。目录迁移可以按文件逐步推进。
+
+项目背景见[蓝藻项目](../cyanobacteria-water-bloom-vision.md)，Skill 来源与安装边界见[PyTorch 工程 Skill 调研](../../research/pytorch-engineering-skills/调研报告.md)。
