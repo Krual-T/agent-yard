@@ -6,8 +6,12 @@ tags: [lifekernel, methodology, reference, curation]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-06T22:40:48+08:00
+  at: 2026-11-06T23:05:58+08:00
 sources:
+  - id: old-hook-directory-cleanup-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 指出using-wiki/scripts旧目录仍在，继续清理迁移时保留的Hook软链接
   - id: skill-group-refactor-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -197,6 +201,19 @@ sources:
 通用调研入口继续使用 `research`。现有职责涵盖查资料、核实事实、专题调研和方案比较，属于通用调研；`investigation` 在这里更容易引出事件调查、故障追因或取证的预期。将通用调研放在科研组外，并保留“调研分析”的中文标题，能够解释两者的职责差别。本轮保留其名称与根层位置。
 
 目录分组有助于查找和维护；选用质量还取决于各 Skill 的触发描述、按需读取和步骤衔接。后续观察真实任务中的入口选择、必要产物和重复步骤，根据实际结果继续调整。
+
+## 验证与本机启用
+
+2026-11-06，重构已合入本地 `main`，目录与入口改动为 `72b4d4cc`，`cabc4621` 保留迁移后 `wiki-index` 的可执行权限。原始方法的 15 个文件完整保存在 `89fa3206`，可用于对照和恢复。
+
+- 15 个 Skill 均通过元数据校验，入口中的 70 个本地链接全部可读；四个分组目录均无 `SKILL.md`。
+- 本机 `skills/list` 强制刷新后，主工作区与任务工作树均发现 15 个本地入口，且全部启用。`find-methodology` 为 `repo` 范围；在 `/tmp` 查询时，`find-methodology` 和 PyTorch 均不出现。既有 PDF 用户级软链接更新到新目录，保留原作用域。
+- 现有测试通过：Wiki 46 项、周期复盘 305 项、存储迁移 6 项、PDF 导出 7 项，共 364 项。PDF 测试复用本机缓存的 Markdown 解析依赖；另核对 `wiki-index` 可直接执行，主工作区导航与检索同步返回 `fresh=true`。
+- 字体、实例配置、产品隐藏库和第三方安装均随目录迁移；两项第三方入口与资源的内容保持一致。主工作区的其他未提交修改通过合并保留，包含同时更新的 DATGS 记录与导航。
+
+迁移时曾为已打开会话缓存的旧 Wiki Hook 命令保留本地软链接。本人随后指出旧目录仍在，2026-11-06 23:05 已清理主工作区与当前任务工作树中的链接及空目录。脚本统一位于 `.agents/skills/memory-pack/using-wiki/scripts/wiki_sync_hook.py`，仓库配置与模板使用该路径。旧 systemd 复盘服务的脚本路径也已更新并重新加载配置，服务保持 inactive。
+
+上述检查覆盖技能发现、资源路径与脚本运行；方法组合的选用质量继续通过真实任务观察。
 
 ## Presentation Style 改名
 
