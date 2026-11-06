@@ -1,0 +1,100 @@
+---
+type: Note
+title: 2026-11-06 复盘准备：方案成立的条件与实际交付
+description: 从技能整理、知识库真实使用、训练工程迁移和独立调度分析选择依据与交付条件，保留此前改进的验证缺口，等待本人续聊
+tags: [daily-review, personal-reflection]
+status: draft
+generated:
+  by: agent:jarvis
+  at: 2026-11-06T23:46:54+08:00
+sources:
+  - id: preparation-conversation
+    resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
+    author: process:codex
+  - id: previous-review
+    resource: ../2026-11-05/review.md
+    author: agent:jarvis
+  - id: previously-accepted-improvements
+    resource: ../2026-11-04/review.md
+    author: agent:jarvis
+  - id: methodology-map
+    resource: ../../../../../projects/lifekernel/skills-map.md
+    author: agent:jarvis
+  - id: methodology-decisions
+    resource: ../../../../../projects/lifekernel/methodology-consolidation-proposal.md
+    author: agent:jarvis
+  - id: knowledge-v2-delivery
+    resource: ../../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    author: agent:jarvis
+  - id: knowledge-v2-decisions
+    resource: ../../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
+    author: agent:jarvis
+  - id: training-engineering
+    resource: ../../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md
+    author: agent:jarvis
+  - id: independent-scheduling
+    resource: ../../../../../projects/codex-yard/independent-scheduling.md
+    author: agent:jarvis
+  - id: review-experience
+    resource: ../../../../../projects/lifekernel/periodic-review/experience-feedback.md
+    author: agent:jarvis
+  - id: elastic-allocation-explanation
+    resource: https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status
+    author: project:elastic
+---
+
+# 2026-11-06 复盘准备
+
+回看窗口为北京时间 **2026-11-05 23:30 至 2026-11-06 23:30，不含结束时刻**；材料于6日23:30后准备。实际阅读范围为 **selected**，主体材料来自工作中已保存的 Wiki 与此前复盘。本文是待聊草稿，本人尚未开始本日复盘或表示收尾。
+
+## 今天发生了什么
+
+- **方法与技能按实际参与范围重新组织。** 本人指定“盘点 → 确定问题 → 重新定位 → 重构”，审阅后要求实施；最终选择普通目录分组，保留15个独立入口。通用方法写清如何参与已有任务，移除固定字数、必经追问等安排。重构及本机启用由助手完成，真实任务中的选用效果仍待观察。[选择经过](../../../../../projects/lifekernel/methodology-consolidation-proposal.md#此前候选与判断变化)、[现行地图](../../../../../projects/lifekernel/skills-map.md)
+- **知识库从设计进入部署与真实使用。** 前后端主体 PR 合入并更新共享5000/5006。本人指出页面不协调及旧主题变化，助手修正管理页布局，并查出体验构建漏设 AI4SS 客户配置；本人又明确发布兼容性应关注旧 DATGS 客户端，AI4SS 当前没有使用者。[交付与兼容范围](../../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#当前实施状态2026-11-06)
+- **一次真实上传暴露了部署依赖。** 本人上传太湖蓝藻方案后报告“解析失败”。记录显示原件完整、正文已提取，ES 所在系统盘超过水位，主分片不能分配，失败发生在索引写入。本人要求停用新建 ES，并指定云端 algorag-22m；助手切换后恢复33个分块及10个 Wiki 页面。测试机共用队列，配置已同步，但出口 IP 白名单仍未放通，鉴权修复 PR 998 也尚待合入。[故障与恢复](../../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)
+- **蓝藻训练工程采用 Lightning/Hydra。** 本人先要求审查工程实践，后选择模板并授权重构。助手完成主分割、三专家与 pooled 的迁移、恢复行为验证及本地合入。本人追问模板维护时间后，记录补明其主分支停在2023年；后续兼容性由项目承担。当天没有启动正式长训练，分类独立训练及历史路由仍待迁移。[工程迁移与维护责任](../../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)
+- **复盘调度由 Yard 独立承担。** 本人要求 App 不运行也能执行，并授权正式切换。四项周期任务迁入 Yard，旧 App 任务暂停；立即执行准备了11月5日材料。同日完成4日、5日的跨日续聊，5日交流收到本人“没有 感觉没分析出来什么”的反馈。[调度与启用](../../../../../projects/codex-yard/independent-scheduling.md)、[体验反馈](../../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-对11月5日复盘的直接反馈)
+
+上述实现与验证归于助手执行，本人的具体行动包括提出目标、审阅和选择方案、试用、指出偏差及授权切换。测试数量与代码交付不换算为个人成果、工时或效率增长。
+
+## 一个判断标准在更多选择中变得具体了
+
+此前4日的资料处理选择，已经涉及当前需求、旧量化库的历史机制、Agent 可承担的处理和开发优先级；5日选题中，本人又形成从实际问题出发的认识。今天出现了三个更具体的判断对象：兼容哪一类使用者、分组和方法各承担什么职责、采用模板以后由谁承担维护。[此前取舍](../2026-11-04/review.md#简化方案时开始追问新增机制承担什么职责)、[选题认识](../2026-11-05/review.md#找题之后形成了从实际问题出发的新认识)
+
+**Jarvis 的暂定解释：本人在把“这项方案为什么值得采用”落实到可核对的对象和条件。** 兼容性落实为旧 DATGS 的真实使用路径，技能组织落实为独立入口与局部方法产出，框架采用落实为已经验证的恢复能力及项目自己的维护责任。这样讨论后，可以明确哪些能力继续保留、哪些安排退出当前范围，也能指出采用方案后仍需付出的代价。
+
+这些案例延续了此前的按需取舍。当前材料更支持“同一判断在多个项目中被具体运用”的解释。另一种仍需区分的解释是：当天主要发生了助手偏离约束后由本人纠正，新增的判断成本来自交付不足。两者可以同时存在；本人是否在这些经历中形成新认识、哪些判断此前已很清楚，需要续聊时恢复。若多数标准早已明确，改进重点应落在助手提前落实既有要求。
+
+## 真实任务把遗漏的条件集中暴露出来
+
+知识库的几次问题分布在不同位置：布局没有沿用现有界面，构建选择了错误的客户配置，索引服务受磁盘水位限制，另一个队列消费者的访问条件也未满足。它们分别造成可见界面变化、主题失效、资料处理失败和剩余的任务失败风险。本人在试用和追问时将这些问题逐一暴露出来。
+
+**Jarvis 的判断：当前交付仍把一部分系统整合工作留到了本人接手之后。** 分散的组件与隔离样例已有验证，实际部署还要让正确的客户配置、全部任务消费者、存储、索引、模型及用户操作在同一条任务路径上成立。这里属于经典的系统集成验收问题。[Elastic 官方排障说明](https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status)也要求结合分片分配与磁盘条件检查集群；这与当日保存的故障解释相符。
+
+恢复过程提供了一项有用证据：原件及持久任务保留下来后，切换索引服务并重试即可继续处理，用户无需重新上传。后续应沿现有部署与验收入口，把真实任务的写入、检索和生成，以及实际消费者的访问条件纳入交付。该建议针对当天已经出现的遗漏，具体执行仍需相应开发任务安排。
+
+Yard 调度有相似的边界问题：前一天只看到任务 ACTIVE，6日才查到运行记录已经停顿；随后按本人要求，将执行职责放到常驻服务，并验证无浏览器时的到期触发。这两例都说明，交付者需要验证承诺的行为所依赖的完整运行条件。当前没有可比的本人排查用时或照看负担，实际省下多少工作继续待观察。
+
+## 此前改进的后续证据
+
+**先讲通完整流程。** 6日已保存从上传、原件、索引和 Wiki 到 Agent/Sandbox、成果收藏的完整路径，并进行了真实样例验证。这为此前本人认可的交付方式提供了后续材料；“本人读懂是否更容易”仍缺直接反馈。当天仍发生的主题与索引故障，提示说明流程和交付可用性都需要落实，各自按实际效果观察。[认可与验证约定](../../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)
+
+**按逐图用时判断蓝藻审核收益。** 本次读到的是训练工程迁移，未取得审核操作、等待和返工的可比逐图用时；这项已认可改进继续待验证。训练恢复行为的验证不替代审核效率和科研效果的评价。[原约定](../2026-11-04/review.md#已认可的改进与后续验证)
+
+## 保留与建议
+
+1. **保留按实际任务讲通交付的已认可方向。** 负责人为 Jarvis，下一次相关交付先串联输入、处理、结果和环节责任，再关联实现细节；按原约定观察本人是否仍需反复拼接流程。
+2. **建议将采用方案的关键条件在交付前核实。** 由 Jarvis 在下一次相关选型或部署中，沿现有文档核清真实消费者、运行环境、依赖可用性及维护责任；交付时说明已验证的任务和剩余缺口。后续观察是否还需要本人重复发现同类遗漏。这是本次助手建议，尚未由本人采纳，也未新建开发任务。
+
+## 本次 Wiki 整理
+
+准备时浏览了全库目录、780份 Markdown 的分布、页面篇幅及更新线索，重点阅读当日相关主题。知识库 v2 原页约78.5KB，当前部署、设计讨论、旧候选混在一页，其中多处“尚未实施”“仍待讨论”属于早先状态。
+
+本轮将其整理为约5.5KB的[当前入口](../../../../../projects/datgs/knowledge-base-v2.md)，另存[11月6日交付与故障恢复](../../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)、[设计讨论与判断依据](../../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)、[早期提案与外部参考](../../../../../projects/datgs/knowledge-base-v2/early-proposals-and-references.md)。旧讨论按日期保留原确认状态，修正相对路径、前两日复盘及判断记录的入链；导航与检索由统一工具同步。这项整理发生于本窗口闭合后的准备阶段。
+
+## 实际阅读范围与接续位置
+
+- 以 Wiki 更新路径定位候选。实际阅读包括技能地图的现行入口与方法分类，重构记录的问题、目录、验证和候选变化，知识库当日实施及设计讨论，训练工程的迁移与维护责任段，Yard独立调度页，4日已认可改进、5日完成记录，以及复盘体验中的历史判断。准备前主工作区为 `main@aaf5d827`；移动的知识库原文通过该提交固定来源。事件日期按正文恢复，提交时间只用于定位。
+- 本次未回查原始 Codex 对话、飞书工作活动、DATGS 开发机或 DARPA PR，也未再次核验远端部署、长训练或论文效果。工程状态按对应 Wiki 的当日核验记录表达。公开补查仅涉及 Wiki 已引用的 Elastic 官方排障说明。
+- 尚未覆盖本人的完整生活、会议、精力与感受，也没有交付理解和排查用时的前后对照。5日复盘的负面体验按6日实际反馈保留，本稿的分析价值仍待本人评价。
+- **下次从“今天的选择依据与接手后的整合工作”接续。** 优先区分本人形成了哪些新认识、哪些标准一直明确而仍需纠正助手，再决定把改进落到判断方法、交付说明或部署验收。继续使用本页保存回应；本人明确收尾后再整理并发布。
