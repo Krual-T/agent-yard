@@ -17,8 +17,8 @@
 .agents/skills/product-management/references/.library/
 !.agents/skills/research/
 !.agents/skills/research/**
-!.agents/skills/output-style/
-!.agents/skills/output-style/**
+!.agents/skills/presentation-style/
+!.agents/skills/presentation-style/**
 !.agents/skills/markdown-to-pdf/
 !.agents/skills/markdown-to-pdf/**
 !.agents/skills/j-space/

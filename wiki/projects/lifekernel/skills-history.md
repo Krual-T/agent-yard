@@ -6,8 +6,12 @@ tags: [lifekernel, skills, organization]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-28T13:09:23+08:00
+  at: 2026-11-06T21:41:08+08:00
 sources:
+  - id: presentation-style-rename-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: output-style更名为Presentation Style
   - id: official-browser-migration-20261028
     resource: conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a
     author: human:tang-shaokun
@@ -67,7 +71,7 @@ sources:
 
 # LifeKernel 技能盘点与安装历史
 
-现行入口见[方法论与技能使用地图](skills-map.md)，正文修订、真实任务验证与版本维护的建议见[最小改动候选](methodology-consolidation-proposal.md)。
+现行入口见[方法论与技能使用地图](skills-map.md)，方法定位与技能包讨论见[问题与草案](methodology-consolidation-proposal.md)。2026-11-06，`output-style` 按本人要求更名为 `presentation-style`（Presentation Style）；下方历史记录保留当时名称，现行链接指向新入口。
 
 ## 历史背景
 
@@ -75,11 +79,11 @@ sources:
 
 2026-10-22，汤少坤再次表示累计的 Skill 仍然有些乱，尤其认为许多 Skill 可以内化到 `find-methodology`。这是本人当时的整理意向，尚未批准具体迁移范围。[本人陈述](conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e)
 
-2026-10-22，Jarvis 建议把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流独立保留。这是当时尚未实施的五项入口合并候选，原范围见[历史候选](methodology-consolidation-proposal.md#2026-10-22-的历史候选)。
+2026-10-22，Jarvis 建议把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流独立保留。这是当时尚未实施的五项入口合并候选，原范围见[历史候选](methodology-consolidation-proposal.md#此前候选与判断变化)。
 
 2026-11-06，本人提出继续整理此前讨论的方法论。Jarvis 实读 13 项方法、相关任务入口与学习记录，将原技能地图整理为按问题查找的使用地图，并把常驻原则、思考方法、任务工作流和学习经历的归属说清。Jarvis 本轮建议保留现有任务入口，先处理三处重复正文、原始 Prompt 的机械要求与自有方法库的版本维护；具体见[归并候选](methodology-consolidation-proposal.md)。该建议尚未获本人批准，活动 Skill 与安装未按候选迁移。[本轮讨论](conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90)
 
-同日，本人看过可视化后继续追问最终保留的 Skill、实际变化、重构理由和更好的办法。Jarvis 重新核对正文，确认事实核查还包含独立的论证审查用途、双层解释为简短模板、现有入口已有按需索引；硬性篇幅与钢人论证的强制追问则有直接原文依据。因此将当前建议收缩为原位修正文与触发边界，三处正文迁移暂缓，方法库纳入 Git 单列为维护候选，后续结构调整依据真实任务中的具体失败决定。本人尚未批准新的实施范围，活动 Skill 仍未修改。[问题与建议修订](methodology-consolidation-proposal.md#2026-11-06-的建议修订)
+同日，本人看过可视化后继续追问最终保留的 Skill、实际变化、重构理由和更好的办法。Jarvis 重新核对正文，确认事实核查还包含独立的论证审查用途、双层解释为简短模板、现有入口已有按需索引；硬性篇幅与钢人论证的强制追问则有直接原文依据。因此将当前建议收缩为原位修正文与触发边界，三处正文迁移暂缓，方法库纳入 Git 单列为维护候选，后续结构调整依据真实任务中的具体失败决定。本人尚未批准新的实施范围，活动 Skill 仍未修改。[问题与建议修订](methodology-consolidation-proposal.md#此前候选与判断变化)
 
 来源与维护记录继续保留。飞书已采用官方单入口，新增与更新由官方更新流程纳入；更新时效见下文。`evolve-life-kernel` 已于 2026-10-19 按本人要求退役，依据见[效果评估与退役记录](evolution-effectiveness.md)。
 
@@ -108,7 +112,7 @@ sources:
 | 思考、调研与产品 | [product-management](../../../.agents/skills/product-management/SKILL.md) | 需求、用户研究、PRD、优先级、路线图；按需读取 77 个子技能 | LifeKernel |
 | 思考、调研与产品 | [research-starter-kit](../../../.agents/skills/research-starter-kit/SKILL.md) | 科研入门、找读论文、Idea、论文写作与 Rebuttal 的手册导航 | LifeKernel |
 | 写作与解释 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md) | 起草、审计、改写；维护事实、语义、论证与声线 | LifeKernel |
-| 写作与解释 | [output-style](../../../.agents/skills/output-style/SKILL.md) | 选择文字、图解、交互或视频来解释问题，并指导制作与验证 | LifeKernel |
+| 写作与解释 | [output-style（现 presentation-style）](../../../.agents/skills/presentation-style/SKILL.md) | 选择文字、图解、交互或视频来解释问题，并指导制作与验证 | LifeKernel |
 | 个人记忆与复盘 | [using-wiki](../../../.agents/skills/using-wiki/SKILL.md) | 长期和短期记忆的检索、保存、整理与导航同步 | LifeKernel |
 | 个人记忆与复盘 | [periodic-review](../../../.agents/skills/periodic-review/SKILL.md) | 按登记信源准备并完成日、周、月、年复盘 | LifeKernel |
 | 工程协作与分析 | [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md) | 编写与审阅 HLD/LLD，核实仓库复用并安排独立裁决 | LifeKernel |

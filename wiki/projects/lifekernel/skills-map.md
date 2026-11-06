@@ -8,8 +8,12 @@ keywords: [苏格拉底式提问, 第一性原理, 本体论, 本体工程, 反�
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-06T21:11:54+08:00
+  at: 2026-11-06T21:41:08+08:00
 sources:
+  - id: presentation-style-rename-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 将output-style改为Presentation Style，通用Skill正文不出现项目名
   - id: project-skill-coverage-and-pytorch-scope-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -46,12 +50,12 @@ sources:
 
 ## 项目 Skill 总览（2026-11-06 补充）
 
-此前的三组“与任务 Skill 配合”是示例。截图所示工作树原有 11 个项目 Skill，本轮按本人要求迁入 `pytorch-patterns` 后共 12 个；`write/` 是分类目录，其下的 Skill 是 `ai-writing-rules`。
+`presentation-style` 原名 `output-style`，2026-11-06 按本人要求更名。此前的三组“与任务 Skill 配合”是示例。截图所示工作树原有 11 个项目 Skill，本轮按本人要求迁入 `pytorch-patterns` 后共 12 个；`write/` 是分类目录，其下的 Skill 是 `ai-writing-rules`。
 
 | 用途 | 项目入口 |
 | --- | --- |
 | 调研与产品 | [research](../../../.agents/skills/research/SKILL.md)、[product-management](../../../.agents/skills/product-management/SKILL.md) |
-| 写作与解释 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md)、[output-style](../../../.agents/skills/output-style/SKILL.md) |
+| 写作与解释 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md)、[presentation-style](../../../.agents/skills/presentation-style/SKILL.md) |
 | 设计与协作 | [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md)、[orchestrate-subagents](../../../.agents/skills/orchestrate-subagents/SKILL.md) |
 | 记忆与复盘 | [using-wiki](../../../.agents/skills/using-wiki/SKILL.md)、[periodic-review](../../../.agents/skills/periodic-review/SKILL.md) |
 | 文档读取与导出 | [read-local-documents](../../../.agents/skills/read-local-documents/SKILL.md)、[markdown-to-pdf](../../../.agents/skills/markdown-to-pdf/SKILL.md) |
@@ -93,7 +97,7 @@ PyTorch 的内容、来源和本轮作用域迁移统一见[安装记录](../../
 | --- | --- | --- |
 | [research](../../../.agents/skills/research/SKILL.md) | 事实查证；系统调研，包括初查、确定方向、深入分析、交叉检验和报告 | 待查问题、已有材料与用途 → 有来源的直接答复或调研报告 |
 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md) | 起草、检测、改写三种模式；事实与语义核对、根因编辑、论证质量、变化说明 | 写作任务或原文、读者和证据 → 正文、质量缺口报告或改写稿 |
-| [output-style](../../../.agents/skills/output-style/SKILL.md) | 按理解需要选择文本、图解、交互解释、旁白视频四种呈现；文本参考 ISO 24495-1 | 要说明的内容、受众及指定形式 → 相应解释产物 |
+| [presentation-style](../../../.agents/skills/presentation-style/SKILL.md) | 按理解需要选择文本、图解、交互解释、旁白视频四种呈现；文本参考 ISO 24495-1 | 要说明的内容、受众及指定形式 → 相应解释产物 |
 | [product-management](../../../.agents/skills/product-management/SKILL.md) | 常用任务路由及 77 项产品参考；含问题澄清、研究、战略、实验、PRD、路线图等 | 当前产品问题及资料 → 按所选子方法交付画布、分析、决策或产品文档 |
 | [research-starter-kit](/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/research-starter-kit/SKILL.md) | 科研、论文写作、杂项三组手册目录，共 17 篇外部手册链接 | 具体科研或论文任务 → 对应手册与其指导的产物；手册正文需另读 |
 | [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md) | 查已有实现 → 走通场景 → 定义结构与契约 → 对对象做减法 → 独立审阅与修订；引用写作规则 | 已明确需求、仓库、约束和目标读者 → HLD/LLD、设计取舍与审阅结论 |
@@ -144,7 +148,7 @@ PyTorch 的内容、来源和本轮作用域迁移统一见[安装记录](../../
 | 寻找经典问题与已有解法 | 常驻任务推进已有要求；[学习记录](../../life/problem-solving-prompts.md)保存本人“我碰到的问题是什么经典问题的变体，并且有什么解法”的原话 |
 | 借助领域专家视角 | [DARPA 学习记录](../darpa/learning-and-reflection.md)保存本人用相关领域专家视角思考问题的做法 |
 | 向不熟悉背景的人说明变化 | [变化说明参考](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)按实际差异形成主题，连接动作、机制与直接效果；[学习记录](../darpa/learning-and-reflection.md)保存个人体会 |
-| 用可视化说明复杂状态 | [DARPA 学习记录](../darpa/learning-and-reflection.md)记录通过可视化说清不同状态的预期效果；相关制作流程位于 `output-style` |
+| 用可视化说明复杂状态 | [DARPA 学习记录](../darpa/learning-and-reflection.md)记录通过可视化说清不同状态的预期效果；相关制作流程位于 `presentation-style` |
 | 持续加工和修订知识 | [DARPA 学习记录](../darpa/learning-and-reflection.md)保存个人理解；`using-wiki` 与复盘参考已有对应整理、回看做法 |
 | 复用已有实现、按实际需要决定新增对象 | [开发协作规则](../../../.agents/development.md#工程判断)及技术设计 Skill 中已有相应工程判断要求 |
 

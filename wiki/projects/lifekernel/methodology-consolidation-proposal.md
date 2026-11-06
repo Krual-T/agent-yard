@@ -1,13 +1,23 @@
 ---
 type: Technical Reference
 title: LifeKernel 方法与工作流：问题分析与重构讨论
-description: 核对四项方法与工作流关系缺口，给出find-methodology定位草案，并补齐12个项目任务入口与方法的分工
+description: 围绕更好地发现与组合Skill，区分技能包、独立Skill与内部参考；维护通用的find-methodology草案和Presentation Style改名记录
 tags: [lifekernel, methodology, reference, curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-06T21:11:54+08:00
+  at: 2026-11-06T21:41:08+08:00
 sources:
+  - id: skill-packs-and-generic-body-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 将output-style改名为Presentation Style，按技能包分组；正文不出现LifeKernel，仍在当前仓库维护
+  - id: official-plugin-packaging
+    resource: https://developers.openai.com/plugins/build/plugins
+    author: OpenAI
+  - id: official-skill-discovery
+    resource: https://learn.chatgpt.com/docs/build-skills
+    author: OpenAI
   - id: task-skill-coverage-request-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -65,12 +75,12 @@ sources:
 
 ### 2. 同一请求能命中多个入口，主次与配合方式缺少约定
 
-[`find-methodology`](/home/Shaokun.Tang/.codex/skills/find-methodology/SKILL.md)要求开始任何任务前查看自己的 13 项索引；[`research`](../../../.agents/skills/research/SKILL.md)、[`output-style`](../../../.agents/skills/output-style/SKILL.md)、[`product-management`](../../../.agents/skills/product-management/SKILL.md)也各有场景选择规则。方法库与这些入口之间，尚未说明谁组织整项任务、何时引入另一份材料，以及各自负责什么产物。
+[`find-methodology`](/home/Shaokun.Tang/.codex/skills/find-methodology/SKILL.md)要求开始任何任务前查看自己的 13 项索引；[`research`](../../../.agents/skills/research/SKILL.md)、[`presentation-style`](../../../.agents/skills/presentation-style/SKILL.md)、[`product-management`](../../../.agents/skills/product-management/SKILL.md)也各有场景选择规则。方法库与这些入口之间，尚未说明谁组织整项任务、何时引入另一份材料，以及各自负责什么产物。
 
 | 同一个请求 | 当前可命中的材料 | 未明确的配合关系 |
 | --- | --- | --- |
 | 研究某技术的发展，并比较同类方案 | 横纵分析；research 的系统调研 | 两份材料都组织研究和报告，分析动作与整项调研如何分工 |
-| 把一个概念给新手讲清楚，再给专业解释 | 双层解释；output-style | 解释内容的层次与呈现形式的选择如何配合 |
+| 把一个概念给新手讲清楚，再给专业解释 | 双层解释；presentation-style | 解释内容的层次与呈现形式的选择如何配合 |
 | 验证一个产品假设 | 最小实验；product-management 的 [pol-probe-advisor](/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/product-management/references/.library/skills/pol-probe-advisor/SKILL.md) | 通用假设筛选与产品验证方式选择在什么条件下接续或择一使用 |
 
 这些交集需要按各自产物判断。事实核查还审查推理、因果与价值判断，research 的事实查证主要核实事实；通用最小实验会筛选关键假设，产品实验参考进一步选择验证方式。主题相近本身不足以决定合并。
@@ -109,7 +119,7 @@ sources:
 
 下方为拟议 `SKILL.md` 和目录。参考正文的改写需一并落实核心动作、独立使用与嵌入范围的区分；当前未写入活动 Skill，等待后续讨论进入第四步。
 
-本人指出初稿仅列 research、output-style、product-management，看起来遗漏了其他任务 Skill。修订版按当前工作树补齐 12 个项目入口（含本轮迁入的 PyTorch），并将任务入口清单与具体配合示例分开。主工作区另有 research-starter-kit、langfuse 两项本地安装，工作树与实际发现范围见[盘点](skills-map.md#项目-skill-总览2026-11-06-补充)。
+本人指出初稿仅列 research、output-style、product-management，看起来遗漏了其他任务 Skill，随后又明确目标是更好地使用 Skill、考虑按科研等用途组成技能包，通用 Skill 正文不出现 LifeKernel。Jarvis 据此修正上一版：完整项目清单保存在[盘点](skills-map.md#项目-skill-总览2026-11-06-补充)，`find-methodology` 保留方法选用、组合和维护边界。技能包仍在当前仓库维护，独立仓库不属于本轮要求。
 
 ```markdown
 ---
@@ -160,32 +170,18 @@ description: 选择、运用和维护通用思考方法，明确方法与当前�
 
 ## 与已有任务 Skill 配合
 
-整体任务按当前会话实际可用的 Skill 选择；以下是 LifeKernel 当前项目入口与职责：
-
-| 任务入口 | 整体职责 |
-| --- | --- |
-| research | 事实查证、专题调研、来源核验与报告 |
-| product-management | 需求、用户研究、产品决策、PRD 与路线图 |
-| ai-writing-rules | 起草、审计和改写中的文字与论证质量 |
-| output-style | 选择并制作文字、图解、交互或视频解释 |
-| write-technical-design | 技术结构、接口契约、工程取舍与设计验证 |
-| orchestrate-subagents | 已授权协作中的分工、交接、跟进与验收 |
-| using-wiki | 长短期记忆的检索、保存、整理与索引维护 |
-| periodic-review | 按已登记来源准备、讨论并整理周期复盘 |
-| read-local-documents | 读取本地办公文档与文本 PDF，提取可分析的内容 |
-| markdown-to-pdf | 按个人排版要求导出并核验 PDF |
-| develop-dsh-plugins | DSH/Cordis 持久插件开发、验证与安装更新 |
-| pytorch-patterns | PyTorch 模型、数据、训练、配置、实验记录与恢复 |
-
-这些入口可按任务阶段衔接，领域 Skill 负责相应专业判断，通用方法解决具体分析问题。以下给出配合示例：
+根据任务目标，从当前环境可用的 Skill 中选择对应工作流。
+任务 Skill 负责整体交付与专业判断，本库的方法负责具体分析问题。
+已有工作流覆盖的步骤直接复用，方法的结果交回当前任务继续使用。
+以下是按实际需要选用的配合示例：
 
 | 任务入口 | 可配合的方法 | 分工 |
 | --- | --- | --- |
 | research | 横纵分析、事实核查 | research 组织取证、来源核验与报告；方法补充演变比较和未覆盖的论证审查 |
-| output-style | 双层解释 | output-style 选择呈现形式；双层解释组织通俗与专业内容 |
+| presentation-style | 双层解释 | presentation-style 选择呈现形式；双层解释组织通俗与专业内容 |
 | product-management | 最小实验 | 产品子方法负责具体验证方式；通用方法按需补充关键假设筛选，复用已有假设和实验设计 |
 
-其他用户级、插件或本地安装入口按当前会话可用清单发现，读取本次需要的内容。
+独立 Skill 保留自己的入口和触发条件；本库通过分工与结果衔接进行组合。
 
 ## 方法正文包含什么
 
@@ -200,13 +196,13 @@ description: 选择、运用和维护通用思考方法，明确方法与当前�
 - 跨任务复用的思考方法：补充本库已有正文，确有独立用途时新增参考文件。
 - 依赖某个领域流程的具体做法：补充对应任务 Skill。
 - 已有权威正文：引用原文，需要时在入口说明配合关系。
-- 个人经历、任务记录或一次性结论：通过 using-wiki 保存。
+- 个人经历、任务记录或一次性结论：保存到当前环境的知识库或任务记录。
 
 每项内容保留一处权威正文，更新正文时同步其索引和相关引用。
 ```
 
 ```text
-/home/Shaokun.Tang/.codex/skills/find-methodology/
+find-methodology/
 ├── SKILL.md                              # 定位、选用、组合关系、维护归属
 └── references/
     ├── 01-socratic-inquiry.md            # 可组合方法：澄清问题
@@ -223,6 +219,56 @@ description: 选择、运用和维护通用思考方法，明确方法与当前�
     ├── 12-life-design.md                 # 专题流程：人生设计
     └── 13-ontology-engineering.md        # 可组合方法：本体工程
 ```
+
+## 技能包与独立 Skill 的边界
+
+本人将总目标明确为更好地使用 Skill。Jarvis 的判断是：按需选择方法、写清局部产物与流程衔接、明确内容归属值得保留；把全部已安装 Skill 写入 `find-methodology` 会重复维护宿主已有的发现信息，并把方法工具箱绑定到当前安装清单。因此本轮将该清单移回盘点页，草案正文保持通用。
+
+| 对象 | 负责什么 | 保存什么 |
+| --- | --- | --- |
+| 技能包 | 按一组常见任务一起安装、启用和升级 | 包元信息与若干独立 Skill |
+| 独立 Skill | 说明触发条件，完成具体任务或一类方法工作 | 自己的 SKILL.md、所需脚本、资源与参考 |
+| references | 为所属 Skill 提供按需读取的细节 | 方法说明、步骤、示例、约束与资料 |
+
+其他独立 Skill 保留各自入口。仅当一种能力明确作为某个入口的内部步骤、由该入口组织使用时，才适合成为其参考材料；产品统一入口下的子方法是已有例子。科研、PyTorch、呈现等独立能力无需迁入 `find-methodology/references/`。
+
+这是常见的模块化与分发问题。[官方技能说明](https://learn.chatgpt.com/docs/build-skills)支持将多个 Skill 作为插件分发；[插件格式](https://developers.openai.com/plugins/build/plugins)将多个 Skill 放在同一个包的 `skills/` 下，各自保留入口。具体实现可复用该格式，包仍可在当前仓库维护。
+
+可先按以下用途讨论分组；实际一起安装和升级的需要决定包边界：
+
+| 分组候选 | 现有 Skill |
+| --- | --- |
+| 通用思考 | find-methodology |
+| 科研 | research、research-starter-kit、pytorch-patterns |
+| 表达与文档 | ai-writing-rules、presentation-style、read-local-documents、markdown-to-pdf |
+| 产品 | product-management |
+| 工程协作 | write-technical-design、orchestrate-subagents、develop-dsh-plugins、langfuse |
+| 记忆与复盘 | using-wiki、periodic-review |
+
+同一 Skill 的正文保留一处；跨组使用通过现有入口组合。上表为分组候选，不代表已创建或启用这些包。科研包可采用如下结构，在当前仓库内维护：
+
+```text
+plugins/
+└── research-pack/
+    ├── plugin.json
+    └── skills/
+        ├── research/
+        │   ├── SKILL.md
+        │   └── references/
+        ├── research-starter-kit/
+        │   └── SKILL.md
+        └── pytorch-patterns/
+            ├── SKILL.md
+            └── references/
+```
+
+分组有助于选择安装范围；选用质量还取决于各 Skill 的触发描述、按需读取和步骤衔接。后续用具体任务检查：能否选到对应入口、能否保留必要产物、组合时是否重复执行，验证后再落实包目录和安装方式。
+
+## Presentation Style 改名
+
+按本人明确要求，将 `output-style` 的目录和技能 ID 改为 `presentation-style`，标题改为 `Presentation Style`，保留文字、图解、交互解释和旁白视频的既有职责。当前入口为 [SKILL.md](../../../.agents/skills/presentation-style/SKILL.md)，项目引用与跟踪规则同步更新。
+
+本人进一步澄清，“不要耦合 LifeKernel”指通用 Skill 正文不出现该项目名，继续在当前仓库维护。本页为项目讨论记录；本页中的 Skill 草案与活动 Presentation Style 入口按该要求保持通用。
 
 ## 此前候选与判断变化
 
