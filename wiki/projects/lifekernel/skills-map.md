@@ -1,84 +1,121 @@
 ---
 type: Capability Map
-title: LifeKernel 技能地图与整理建议
-description: 按用途定位现行能力入口，保留历史盘点、安装记录和待批准的方法归并方案
-tags: [lifekernel, skills, organization]
+title: LifeKernel 方法论与技能使用地图
+description: 按当前问题定位常驻原则、13项思考方法和任务工作流，说明重叠内容及正文归属
+tags: [lifekernel, methodology, skills, organization]
+aliases: [方法论地图, 方法库, 思考工具箱, 技能地图]
+keywords: [苏格拉底式提问, 第一性原理, 本体论, 本体工程, 反向拆解, 跨领域借解, 经典问题, 横纵分析, 横纵分析法, 事实核查, 专家会诊, 双向钢人论证, 最小实验, 双层解释法, 天赋探索, 人生设计术]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-10-28T13:09:23+08:00
+  at: 2026-11-06T17:10:51+08:00
 sources:
-  - id: official-browser-migration-20261028
-    resource: conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a
+  - id: organization-request-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
-  - id: orchestration-modes-20261028
-    resource: conversation://codex/01a17e0d-6fef-7ec0-94f7-31864b79cdae
-    author: human:tang-shaokun
-    title: 确认共用委派原则、区分子智能体和独立会话操作，并用具体 bad case 与好示例指导信息筛选
-  - id: current-session-inventory-20261026
-    resource: conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e
+  - id: current-inventory-20261106
+    resource: command://codex/lifekernel-methodology-organization/2026-11-06
     author: agent:jarvis
+    title: 实读13项方法、相关技能入口、产品目录和既有学习记录
   - id: methodology-consolidation-request-20261022
     resource: conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e
     author: human:tang-shaokun
-  - id: methodology-consolidation-inspection-20261022
-    resource: command://codex/lifekernel-skills-consolidation/2026-10-22
-    author: agent:jarvis
-  - id: official-skill-discovery-20261022
-    resource: https://learn.chatgpt.com/docs/build-skills
-    author: OpenAI
-  - id: owner-request
-    resource: conversation://codex/01a14a3c-37c4-72c3-8029-7b3cebf1dd0e
-    author: human:tang-shaokun
-  - id: local-inspection
-    resource: command://codex/lifekernel-skills-inventory/2026-10-17
-    author: agent:jarvis
-  - id: product-management-installation
-    resource: ../product-management-skills.md
-    author: agent:jarvis
-  - id: frontend-installation
-    resource: ../frontend-development-skills.md
-    author: agent:jarvis
-  - id: feishu-cleanup-request
-    resource: conversation://codex/01a14ec4-4f06-7251-945a-75602bef51c6
-    author: human:tang-shaokun
-  - id: feishu-version-inspection
-    resource: command://lark-cli/2026-10-18-embedded-skills-comparison
-    author: agent:jarvis
-  - id: feishu-routing-release
-    resource: git:8ec0818
-    author: agent:jarvis
-  - id: feishu-single-entry-requirement
-    resource: conversation://codex/01a14fc4-6d98-7320-a7aa-11f17af33207
-    author: human:tang-shaokun
-  - id: official-suite-layout
-    resource: https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/layout.go
-  - id: official-skills-update
-    resource: https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go
-  - id: suite-installation-check
-    resource: command://codex/lifekernel-lark-suite/2026-10-19
-    author: agent:jarvis
-  - id: langfuse-skill-upstream
-    resource: https://github.com/langfuse/skills/tree/127253d0e26dfa77fb6d732d1b70c36625581eb4/skills/langfuse
-  - id: langfuse-skill-installation-check
-    resource: command://codex/lifekernel-langfuse-skill/2026-10-21
+  - id: earlier-inventory
+    resource: skills-history.md
     author: agent:jarvis
 ---
-# LifeKernel 技能地图与整理建议
 
-## 现行入口与待处理事项
+# LifeKernel 方法论与技能使用地图
 
-截至 2026-11-06，日常按任务用途从下方入口开始，准确可用名称以当前宿主提供的清单为准：
+2026-11-06，汤少坤提出继续整理此前讨论过、目前比较杂乱的方法论。本页把现有入口按用途组织，方便回答“现在该用哪个方法、正文在哪里、哪些内容重叠”。分类与归并建议属于 Jarvis 的整理判断；现有 Skill 的名称、安装和调用规则继续以活动正文为准。
 
-- 记忆与复盘：`using-wiki`、`periodic-review`；前者维护知识与检索，后者复用 Wiki 并按缺口回查经历。
-- 调研、写作与解释：`research`、`ai-writing-rules`、`output-style`；分别负责查证分析、文本质量和解释形式。`find-methodology` 提供按需读取的方法参考。
-- 产品与工程方案：`product-management`、`write-technical-design`、`orchestrate-subagents`；按需求决策、技术设计和协作执行各自取用。
-- 外部应用：飞书使用官方 `lark-suite`；浏览器使用当前宿主提供的官方 Browser 或 Chrome 入口。Kimi WebBridge 已于 2026-10-28 退役。
-- 办公文件：纯文本提取使用 `read-local-documents`；创建、编辑及版式核验使用对应的 Word、PDF、PPT 或表格技能；个人正式文稿排版使用 `markdown-to-pdf`。
+## 先按当前障碍找入口
 
-10 月 22 日的五项方法入口合并方案仍是待批准候选。本次整理更新导航和历史分工，保留现有技能 ID、调用方式与安装位置。以下数量均对应各自盘点日期。
+任务已经明确时，直接进入对应工作流。遇到具体卡点，再从思考方法中补充所需部分；简单任务可以直接处理。
 
-## 进一步查阅
+| 当前情况 | 从哪里开始 |
+| --- | --- |
+| 绕了很久，目标、事实和假设混在一起 | 第一性原理；关键含义仍不清楚时用苏格拉底式提问 |
+| 概念、角色、关系或分类混杂 | 本体工程 |
+| 想学习一个优秀成品，或寻找已有解法 | 反向拆解、跨领域借解；同时检查是否属于经典问题的变体 |
+| 需要核实说法、系统了解对象或比较资料 | `research`；按需要选事实核查或横纵分析 |
+| 两个选项难取舍，或不同专业关注点冲突 | 双向钢人论证、专家会诊 |
+| 争论取决于一个尚未验证的关键假设 | 最小实验 |
+| 要理解概念、写清材料或同步工作 | `output-style`、`ai-writing-rules`；双层解释按受众选用 |
+| 要做产品、科研、技术设计、复盘或协作 | 直接使用下方对应任务工作流 |
+| 想探索个人优势与未来方向 | 天赋探索、人生设计；以本人具体经历和实际反馈修订判断 |
 
-- [技能盘点与安装历史](skills-history.md)：按日期恢复来源、安装、退役与当时数量。
-- [方法入口归并候选](methodology-consolidation-proposal.md)：原五项方案及验收、回退设计，活动迁移尚未执行。
+## 常驻原则与按需方法
+
+常驻原则由活动指令维护；本页提供入口，完整要求在原处读取：
+
+- 从最终目标、基本事实和真实约束出发，并考虑经典问题与已有解法：[Jarvis 的任务推进](../../../.codex/model-instructions/Jarvis.md#任务推进)。
+- 对新增对象、依赖和流程作实际取舍，优先复用现有实现：[开发协作的工程判断](../../../.agents/development.md#工程判断)。
+- 保留事实、本人陈述、助手判断及来源的区别，一个事实维护一份权威记录：[Wiki 维护](../../../.agents/skills/using-wiki/SKILL.md#增删改与整理)。
+
+第一性原理既是常驻要求，也有可在复杂问题中展开的参考方法。跨领域借解与“经典问题变体”共同帮助寻找可迁移机制，使用时要核对当前问题的差异与解法前提。
+
+## 13 项思考方法，按六种用途归组
+
+截至 2026-11-06，现有正文位于本机 `~/.codex/skills/find-methodology/references/`，尚未纳入 LifeKernel 的 Git。下表的文件名相对该目录；方法完整正文继续在原文件中维护。
+
+| 用途 | 方法与现有文件 | 解决什么问题，得到什么 |
+| --- | --- | --- |
+| 澄清与建模 | 苏格拉底式提问 · `01-socratic-inquiry.md` | 追问会改变判断的歧义，形成准确问题及待验证假设 |
+| 澄清与建模 | 第一性原理 · `07-first-principles.md` | 区分基本事实与习惯假设，从目标和约束推导可行路径 |
+| 澄清与建模 | 本体工程 · `13-ontology-engineering.md` | 定义概念、关系和约束，用真实实例检查模型 |
+| 学习与借鉴 | 反向拆解 · `03-reverse-teardown.md` | 从成品还原目标、结构与关键选择，提炼可迁移做法 |
+| 学习与借鉴 | 跨领域借解 · `08-cross-domain-transfer.md` | 寻找结构相似的经典问题或外部案例，转成当前可试的机制 |
+| 调研与查证 | 横纵分析法 · `04-horizontal-vertical-analysis.md` | 结合演变过程与同类比较，解释现状、路径依赖和条件 |
+| 调研与查证 | 事实核查 · `05-fact-checking.md` | 检查来源、时效与推理，形成带依据和适用范围的判断 |
+| 选择与验证 | 专家会诊 · `06-expert-panel.md` | 引入互补的分析视角，找出分歧及背后假设 |
+| 选择与验证 | 双向钢人论证 · `09-two-sided-steelman.md` | 认真比较两个方向的最强理由，识别改变选择的关键变量 |
+| 选择与验证 | 最小实验 · `10-minimum-experiment.md` | 用低成本、可逆行动区分关键假设，提前写清结果如何影响决定 |
+| 解释与表达 | 双层解释法 · `02-two-layer-explanation.md` | 连接通俗例子与准确术语，说明机制、边界和易误解处 |
+| 个人探索 | 挖掘隐藏天赋 · `11-hidden-talents.md` | 从具体经历整理优势与投入感线索，再用实践检验 |
+| 个人探索 | 人生设计术 · `12-life-design.md` | 探索不同未来方向，转成可尝试的对谈、体验和原型行动 |
+
+前 12 项目前主要是完整 Prompt，第 13 项已有适用场景、步骤、约束与实例说明。此表提炼各自用途，原文中的固定轮次、篇幅和指定案例数量仍需在正文整理时处理。个人探索中的心理学标签和因果解释按待验证假设使用；“专家会诊”指分析视角的组合，实际专家意见需要独立来源。
+
+## 任务工作流与执行能力
+
+工作流负责具体交付，可按实际需要组合思考方法。各入口保持自己的材料、权限和验证要求；准确可用名称以当前宿主清单为准。
+
+| 要完成的任务 | 正文入口与分工 |
+| --- | --- |
+| 查证、专题研究与方案比较 | [research](../../../.agents/skills/research/SKILL.md)：按问题选择事实查证或系统调研 |
+| 起草、审计、改写及团队工作同步 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md)：维护事实和语义忠实；工作同步用[变化与效果的写法](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md) |
+| 把概念、机制或方案解释清楚 | [output-style](../../../.agents/skills/output-style/SKILL.md)：按理解需要选择文字、图解、交互或旁白视频 |
+| 需求、用户研究、PRD、优先级与路线图 | [product-management](../../../.agents/skills/product-management/SKILL.md)：先用常用路由，其余查[分类目录](../../../.agents/skills/product-management/references/catalog.md)；本机已有 77 项隐藏参考 |
+| 找论文、读论文、研究构思与论文写作 | [research-starter-kit](../../../.agents/skills/research-starter-kit/SKILL.md)：定位外部手册，使用时读取对应原文 |
+| 功能技术方案与设计评审 | [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md)：实读目标仓库，说明复用、取舍与验证 |
+| 分工、交接、跟进与验收 | [orchestrate-subagents](../../../.agents/skills/orchestrate-subagents/SKILL.md)：按已授权的协作方式执行 |
+| 保存与修订记忆 | [using-wiki](../../../.agents/skills/using-wiki/SKILL.md)：检索已有主题，同步正文与索引 |
+| 日、周、月、年复盘 | [periodic-review](../../../.agents/skills/periodic-review/SKILL.md)：按已登记来源恢复经历，讨论变化并按要求成稿 |
+
+飞书用官方 `lark-suite`，浏览器用宿主提供的官方 Browser 或 Chrome 入口。办公文件按提取、创建编辑和版式核验选择对应技能，个人正式文稿排版用 `markdown-to-pdf`。这些入口承担实际操作；安装和退役历史见[历史盘点](skills-history.md)。
+
+## 重叠内容与整理判断
+
+目前已看到三组直接重叠，以及两组可以组合的方法。以下是正文整理建议，活动文件尚未按此迁移。
+
+| 内容 | 当前关系 | 建议的维护位置 |
+| --- | --- | --- |
+| 事实核查与 `research` 的事实查证 | 都处理来源、证据、时间和结论范围 | 以 [research 的事实查证](../../../.agents/skills/research/references/fact-check.md)为正文，补入确有缺口的推理核查；方法索引指向它 |
+| 横纵分析与系统调研 | 横纵分析是研究对象的一种分析方式 | 放在 `research` 的按需参考中，报告规模随研究问题决定 |
+| 双层解释与 `output-style` | 都围绕读者理解与解释方式 | 放在 `output-style` 的解释参考中，通用写作质量继续引用 `ai-writing-rules` |
+| 经典问题变体与跨领域借解 | 都寻找可迁移机制，检索范围有所不同 | 经典解法与跨域案例合用一个方法入口，个人学习经历另留原记录 |
+| 专家会诊、钢人论证与最小实验 | 分别发现视角、比较论据、获得反馈 | 保留各自用途；当分歧取决于可验证假设时衔接实验 |
+
+建议先按上述具体重叠整理正文，保留任务工作流各自的入口。产品入口已有按需路由及 77 项参考，科研入口依赖外部手册，技术设计另有仓库审阅约定；这些差异需要在调用时保持清楚。10 月 22 日“五项入口全部收进方法库”的方案保留为历史候选，本轮建议收窄为方法正文去重与导航整理。
+
+## 学习经历、来源与后续候选
+
+本人何时学到、怎样理解某个方法，由既有记录保存：
+
+- [解题 Prompt 学习记录](../../life/problem-solving-prompts.md)：经典问题变体的原话与学习经历。
+- [DARPA 实践中的个人收获](../darpa/learning-and-reflection.md)：专家视角、持续知识加工、可视化说明状态、团队工作同步等实践体会。
+
+本次已整理本页的导航、分类与关系，并更新相关入口。方法正文、全局安装路径和活动调用方式的具体改动见[归并候选](methodology-consolidation-proposal.md)，仍待按该范围批准。
+
+分类做法参考 [Ontology Development 101](https://protege.stanford.edu/publications/ontology_development/ontology101-noy-mcguinness.html) 中按用途确定范围、复用已有定义和用实例检验的思路，以及 [W3C SKOS Primer](https://www.w3.org/TR/skos-primer/) 对名称、概念关系与分组的区分。本页的四类内容与六组方法是针对现有材料的整理判断。

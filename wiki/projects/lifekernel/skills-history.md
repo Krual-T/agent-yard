@@ -67,15 +67,17 @@ sources:
 
 # LifeKernel 技能盘点与安装历史
 
-现行入口见[技能地图](skills-map.md)，10月22日方案见[方法入口归并候选](methodology-consolidation-proposal.md)。
+现行入口见[方法论与技能使用地图](skills-map.md)，正文去重与版本维护的建议见[归并候选](methodology-consolidation-proposal.md)。
 
 ## 历史背景
 
 2026-10-17，汤少坤在完成产品经理技能分层后，提出仓库技能较多、感觉混乱，希望梳理。以下地图保留当日盘点；飞书在 10 月 18 日清理旧副本，10 月 19 日按本人要求切换为官方 `lark-suite`，删除自有 hub。其他整理建议仍是 Jarvis 的判断，尚未作为新的技能规则实施。
 
-2026-10-22，汤少坤再次表示累计的 Skill 仍然有些乱，尤其认为许多 Skill 可以内化到 `find-methodology`。这是本人当前的整理意向，尚未批准具体迁移范围。[本人陈述](conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e)
+2026-10-22，汤少坤再次表示累计的 Skill 仍然有些乱，尤其认为许多 Skill 可以内化到 `find-methodology`。这是本人当时的整理意向，尚未批准具体迁移范围。[本人陈述](conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e)
 
-2026-10-22，Jarvis 建议把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流本轮独立保留。具体范围见[方法入口归并候选](methodology-consolidation-proposal.md)，活动 Skill 尚未迁移。此前“有独立用途就保留独立入口”的建议收窄：用途可以在同一个入口下分组保留，独立入口是否必要还要看触发、依赖和维护方式。
+2026-10-22，Jarvis 建议把 `research`、`ai-writing-rules`、`output-style`、`product-management`、`research-starter-kit` 收进一个按需读取的方法入口，保留各自的方法边界；`write-technical-design` 及工具操作、个人数据工作流独立保留。这是当时尚未实施的五项入口合并候选，原范围见[历史候选](methodology-consolidation-proposal.md#2026-10-22-的历史候选)。
+
+2026-11-06，本人提出继续整理此前讨论的方法论。Jarvis 实读 13 项方法、相关任务入口与学习记录，将原技能地图整理为按问题查找的使用地图，并把常驻原则、思考方法、任务工作流和学习经历的归属说清。Jarvis 本轮建议保留现有任务入口，先处理三处重复正文、原始 Prompt 的机械要求与自有方法库的版本维护；具体见[归并候选](methodology-consolidation-proposal.md)。该建议尚未获本人批准，活动 Skill 与安装未按候选迁移。[本轮讨论](conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90)
 
 来源与维护记录继续保留。飞书已采用官方单入口，新增与更新由官方更新流程纳入；更新时效见下文。`evolve-life-kernel` 已于 2026-10-19 按本人要求退役，依据见[效果评估与退役记录](evolution-effectiveness.md)。
 

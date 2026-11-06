@@ -34,7 +34,7 @@ LifeKernel 的私人实例是汤少坤用于管理自己的人生的个人系统
 | 想查什么 | 入口 |
 | --- | --- |
 | Jarvis 当前指令、协作约定与演进依据 | [个人助手](lifekernel/jarvis-assistant.md) |
-| 当前可调用能力、历史安装与归并候选 | [技能地图](lifekernel/skills-map.md) |
+| 按当前问题选择思考方法、任务工作流与可调用能力 | [方法论与技能使用地图](lifekernel/skills-map.md) |
 | 记忆检索、索引同步与待验收部分 | [Wiki 运行层](lifekernel/wiki-retrieval-runtime.md) |
 | 原始证据、对象存储与迁移余项 | [证据存储](lifekernel/evidence-storage.md) |
 | 公共能力提取与私人实例边界 | [公共上游](lifekernel/template-upstream.md) |
