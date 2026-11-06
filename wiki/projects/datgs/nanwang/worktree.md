@@ -200,7 +200,7 @@ sources:
 - 量化库结果校验完整列集合，保存前重新读取 Schema，保留生成等待期间的人工元数据修改；仅更新描述，保留类型、顺序和覆盖策略。`QTSchemaManager.save_schema()` 数据库写入失败时返回 False，避免误报成功。
 - 定向测试 21 项通过：知识库 12 项、量化库 9 项；覆盖真实 PostgreSQL/Parquet、SSE、失败状态与并发编辑。提交门禁通过（67 项治理测试、1701 项快速测试）。未调用真实模型验收生成质量，未重启或部署服务。
 - 推送门禁整体未通过：完整 API 为 256 通过、3 失败，均因旧 `HTTP_422_UNPROCESSABLE_ENTITY` 常量触发 Starlette 弃用警告；已在隔离的原始 `develop@fcc5d456`、同一虚拟环境复现。分别是量化库合并单元格拒绝测试及写作 API 的 agent_origin、unregistered_genre 测试。补跑 integration-core 77 项通过。确认基线问题后，单次推送跳过已执行的 hook，PR 已明确记录，不能宣称全量门禁通过；基线诊断 worktree 为 `/tmp/datgs-qt-baseline.tm5WEd`。
-- 开发机 Wiki 的 merge cursor 仍落后于 develop，需用户另行运行 `$maintain-datgs-wiki`；本任务没有推进开发机 Wiki。
+- 本任务没有推进开发机 Wiki，当时 merge cursor 仍落后于 develop。该维护流程于2026-11-06[退役](../../lifekernel-wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。
 
 ## 2026-10-10 知识库描述 Prompt 优化
 

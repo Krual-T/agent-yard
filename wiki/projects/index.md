@@ -31,7 +31,7 @@
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel 技能地图与整理建议](lifekernel-skills-map.md) - 历史 Skill 盘点与整理候选；2026-10-28 协作编排扩展，浏览器入口迁至官方扩展
 * [LifeKit 公共上游与 LifeKernel 私人实例](lifekernel-template-upstream.md) - LifeKit v0.1.0 已公开发布至 Krual-T/LifeKit；LifeKernel 通过 Git 合并更新，保留私人配置、Wiki 和已选自动流程
-* [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - 恢复 OKF 检索运行层、LifeKernel 记忆路由和 DATGS 开发者 Wiki 的当前状态
+* [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](lifekernel-wiki-retrieval-runtime.md) - OKF 检索运行层、LifeKernel 记忆路由及 DATGS 开发者 Wiki 维护退役记录
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [Moonguard 迁入 LifeKit 模板](moonguard-lifekit-migration.md) - 新实例 Moonguard 已恢复 Codex 原生 Luna 指令加载，旧现场与 33 条会话保留；六项能力已初始化，Hook 待宿主信任
 * [Musicli 音乐项目与配套技能](musicli.md) - 小新 WSL 的 music 项目已于 2026-10-27 迁入 ThinkPad，保留源码、音频与 APK，并安装 use-musicli 技能
