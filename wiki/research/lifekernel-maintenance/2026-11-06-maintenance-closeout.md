@@ -6,7 +6,7 @@ tags: [lifekernel, maintenance, wiki, recovery]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-06T10:20:59+08:00
+  at: 2026-11-06T16:55:29+08:00
 sources:
   - id: owner-authorization
     resource: conversation://codex/01a1aa87-d0f2-7aa0-bb29-380cc3027a84
@@ -14,6 +14,9 @@ sources:
   - id: execution
     resource: command://codex/lifekernel-maintenance/2026-11-06
     author: agent:jarvis
+  - id: cleanup-authorization
+    resource: conversation://codex/01a1b00d-4b4d-7332-8b2b-f472952d57c1
+    author: human:tang-shaokun
   - id: initial-audit
     resource: 2026-11-05-state-audit.md
     author: agent:jarvis
@@ -84,7 +87,7 @@ sources:
 | `agents-workbench/codex-parity` | 有未交付源码与文档修改 |
 | `lifekernel/yard-ci-memory` | 有未提交项目记录 |
 
-盘点期间其他任务新建和自行回收的工作树不计入上述 10 个。本轮维护所用工作树的成果已集成到 main，目录只剩可重建的 Wiki 索引。App 归档接口将它识别为当前会话的主工作区，返回 `The task's primary checkout cannot be removed.`；切回原主区的接口只接受 managed worktree，未接受普通检出。因此本维护工作树暂留，未绕过 App 保护删除。主工作区及其他任务的未提交修改继续保留。
+盘点期间其他任务新建和自行回收的工作树不计入上述 10 个。本轮维护工作树首次回收时，App 将其识别为原会话主工作区并拒绝归档，因此暂留。2026-11-06 本人明确要求清理 `lifekernel-maintenance-20261106`；新会话在主工作区核对全部提交已进入 `main`、暂存与工作目录干净、忽略文件仅为可重建的 Wiki 索引，并释放原会话遗留的空闲 `node_repl` 进程。App 归档接口返回该工作树未挂在当前会话下，随后从主工作区使用普通 `git worktree remove` 回收目录及 Git 登记，保留主题分支和提交。主工作区及其他任务的未提交修改继续保留。
 
 ## 大体积材料的筛选结果
 
