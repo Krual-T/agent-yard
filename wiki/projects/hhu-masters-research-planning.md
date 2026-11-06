@@ -6,6 +6,9 @@ status: stable
 generated:
   by: process:codex
 sources:
+  - id: problem-driven-selection-review-20261106
+    resource: conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c
+    author: human:tang-shaokun
   - id: segmentation-problem-first-20261105
     resource: conversation://lifekernel/2026-11-05-cyanobacteria-segmentation-problem-first
     author: human:tang-shaokun
@@ -36,6 +39,8 @@ sources:
 ## 当前阶段
 
 **2026-11-05，第二工作点的探索起点调整为蓝藻分割的问题发现。** 本人认为此前寻找第二工作点的出发位置需要调整，要求用第一性原理分析蓝藻分割方向存在的未解决问题，并先明确第一轮应该搜索哪些论文。后续调研从任务需求、现有研究与真实困难入手，第二模块的具体研究问题和方案仍待形成；下文候选保留为历史探索材料。[本人要求](conversation://lifekernel/2026-11-05-cyanobacteria-segmentation-problem-first)
+
+**2026-11-06 复盘补充：选题从解决实际问题出发。** 在回看5日调整探索起点的原因时，本人说明：“我觉得盲目的为了找创新点去找创新点不可取 应该为了解决实际的问题出发”。后续选题按这一原则组织探索；第二模块需要独立研究问题与贡献的约束继续保留。该说明补足本次调整的依据，原则最早形成的时间尚未说明，当前第二模块仍未确定。[本人补充](conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c)
 
 **2026-11-03，第二模块仍未确定，当前需要研究灵感。** 本人表示即将开题、第二模块尚未确定，并将开题时间说明为“下个月”，即2026年12月，具体日期未提供。在助手建议少标注分割、分类与分割联合学习并准备转向验证时，本人纠正：“我缺的不是验证，而是灵感”，并认为这些建议属于第一模块的补充，不能算独立工作。当前选题讨论应先提供有独立研究任务与贡献的候选；上述建议未获本人采纳，也未授权启动实验。[本人说明与纠正](conversation://codex/01a19f18-530e-7432-9f82-b4b7ae45cb11)
 
