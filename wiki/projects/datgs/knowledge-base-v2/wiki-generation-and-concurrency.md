@@ -1,7 +1,7 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 按源码详解DATGS的输入、提示词、候选页、引用与正文拼接，并对照DARPA分段提取和分层摘要
+description: 记录DARPA生成器直接迁入的实现与验证，保留已部署版本的全链路、并发保护及待修冲突
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
@@ -31,11 +31,33 @@ sources:
     resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
     author: human:tang-shaokun
     title: 11月6日跨日复盘中要求深入了解Wiki怎样生成
+  - id: migration-request
+    resource: conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed
+    author: human:tang-shaokun
+    title: 11月7日要求修正并直接以DARPA现成生成器为基线迁入
+  - id: migration-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001
+    author: project:datgs-backend
+    title: DARPA分层Wiki生成器直接迁入与验证
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-2026年11月7日，按本人要求重新梳理上传至生成页面的全链路，并制作交互HTML。只读核对开发机当前部署源码与相关现有测试，未修改业务代码、业务数据或服务，未重跑业务测试或压测。项目现行部署与历史交付见[知识库v2](../knowledge-base-v2.md)。
+2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已在开发机独立工作树实施并验证。共享部署仍为 `108260f7`，实际页面和服务保持原状。项目现行部署与历史交付见[知识库v2](../knowledge-base-v2.md)。
+
+## DARPA生成器迁入修正（2026-11-07）
+
+实现位于 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-wiki-generator`，分支 `user/tangshaokun/darpa-wiki-generator`，基于真实PR目标 `origin/develop@66a612ab`。直接复制DARPA `2c2317f8` 的 `app/modules/knowledge/wiki/generation/wiki_generation.py`，迁入DATGS同领域模块；保留原提取、摘要和撰写提示词，以及12,000字符分段、精确slug归组、分层摘要收敛检查、固定 `knowledge/{资料ID}` 摘要页、候选上限与逐页写作。
+
+已交付[后端PR1001](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001)，来源 `68ce448c329cccd3eebf09d5190e1d3585e586b2`，目标 `develop@66a612abfa2b31f910c82dee490e670b0d7bd3ab`，状态 `UNDER_REVIEW`，尚未合入或部署。分支直接基于该目标，无同步合并提交；远程工作树保留 `.test-impact/` 中的真实回放和回归证据供PR复核。
+
+必要适配包括DATGS的 `summary_model_id` 与JSON object输出、生成配置字段、现有slug规范化、只使用启用分块、服务端补全真实出处，以及各来源贡献的别名保存与重算。原人工页保护、编辑版本检查、来源校验和页面历史继续复用。各模型阶段改为 `TaskGroup`，失败时取消并等待同组请求；每项操作720秒，Celery每条消息最多处理一项，完成后通知接续，Beat每60秒补扫，外层840／900秒及900秒租约保持原配置。
+
+主定向回归81项通过；slug修正后，单元与生成协议23项通过；两个真实prefork／Redis／PostgreSQL worker用例通过，验证解析完成后自动发消息继续生成Wiki。确定性模型与ES用例使用外部HTTP协议响应，数据库、worker、解析器及SDK为真实组件。Ruff、diff和实际pre-commit通过。另用独立提交 `09261135` 将目标分支既有Review测试的异常文案断言改为原异常对象身份断言，三个参数分支通过，解除提交门禁的既有错误。
+
+真实模型回放读取开发库太湖方案的只读快照：33个启用分块、23,826字符，`dashscope/deepseek-v4-pro-0813` 分成3段，108.6秒完成48次调用，生成1篇摘要、15篇实体页、26篇概念页。摘要引用全部33个分块，各页引用均来自输入且slug无重复；抽查摘要覆盖多源观测、机理预报和末尾履约记录。回放输出在隔离目录，未提交业务页面。先前回放暴露的固定4096输出预算截断与 `concept/mIoU` 大小写问题均修正后通过，输出预算改为沿用模型目录，slug保存为规范形式。
+
+这次保留单份资料内的DARPA生成能力。跨资料仍按slug汇集贡献，候选details过长仍受模型上下文约束；事实矛盾、同义路径和实体消歧继续需要审阅。下文“上传至页面”“模型怎样决定页面”和并发情景以已部署 `108260f7` 为历史快照，迁入后的差异以上述实现为准。
 
 下文后端路径前缀为 `app/modules/agent/applications/ai4ss/knowledge/`，前端路径前缀为 `src/`；行号对应上述提交。
 
@@ -50,7 +72,7 @@ sources:
 
 ## 模型怎样决定页面
 
-当前算法依次完成：**准备本份资料输入 → 一次模型调用提出多页 → 结构和分块身份校验 → 服务器补全出处 → 按slug匹配并保存来源贡献 → 拼接最终正文 → 保存版本与双链。** 页面拆分、概念判断和正文写作集中在一次模型调用中。`pipeline_runtime.py:9–32` 保存运行配置和数据目录，实际生成逻辑在 `processing_service.py:355–419`。
+已部署 `108260f7` 的算法依次完成：**准备本份资料输入 → 一次模型调用提出多页 → 结构和分块身份校验 → 服务器补全出处 → 按slug匹配并保存来源贡献 → 拼接最终正文 → 保存版本与双链。** 页面拆分、概念判断和正文写作集中在一次模型调用中。`pipeline_runtime.py:9–32` 保存运行配置和数据目录，实际生成逻辑在 `processing_service.py:355–419`。
 
 ### 模型拿到什么
 
@@ -131,7 +153,7 @@ DARPA单份资料的内部过程为：
 
 源码：`app/modules/knowledge/wiki/generation/wiki_generation.py:11–223`、`wiki_pending_repository.py:213–352`、`app/modules/knowledge/management/schemas.py:238–247`。同库Redis inflight默认限制4个批次，每批资料组顺序执行；前述10个名额属于单份资料生成实例内部，见 `wiki_pending_service.py:82–155`。
 
-| 生成环节 | DARPA既有代码 | DATGS当前代码 |
+| 生成环节 | DARPA既有代码 | DATGS已部署108260f7 |
 | --- | --- | --- |
 | 内容规划与撰写 | 分段提取候选、按slug归组，再逐条目撰写 | 一次调用返回所有页面与正文 |
 | 文档导读 | 分段摘要并逐层合成，固定资料路径 | 与候选页一并返回，slug由模型提出 |
@@ -156,7 +178,7 @@ DARPA单份资料的内部过程为：
 
 核查范围包括上述生成文件的全部可达Git历史、首次实现与两次修复差异、KnowledgeSettings配置、指南历史及PR992合入消息。本范围未发现支持这项简化的设计决策、明确授权或两种算法的质量对照；未读取远端PR讨论，不推定当时作者的心理原因，也不把Git提交者显示名视为本人批准取舍。
 
-Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适配；这些适配与保留DARPA生成器的分段、提取、归组、分层摘要和逐页撰写可以同时进行。应以现成生成器为迁入基线，保留DATGS已补的来源校验、人工页保护和版本检查，再验证源流程是否保留。此处记录修正方向；本轮只读核查业务源码。
+Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适配；这些适配与保留DARPA生成器的分段、提取、归组、分层摘要和逐页撰写可以同时进行。此前核查阶段只读业务源码；本人随后明确授权修正，实施及验证见本页“DARPA生成器迁入修正”。
 
 ## 各层并发保护
 
@@ -164,7 +186,7 @@ Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适
 | --- | --- |
 | Wiki写入口 | 启用空间运行保护时，Redis检查活跃研究run及其他写入；占用返回 `RESEARCH_DOMAIN_BUSY/409`。当前Agent可携服务端核验的自身 `allowed_run_id`，随后仍检查页面版本；后台生成另用数据库claim与锁。依据：`wiki_service.py:27–65`、上级 `write_guard.py:15`、`run_guard.py:22`。 |
 | 上传请求 | 知识库＋用户＋请求ID唯一；相同接收内容重放，同身份变内容409；文件名或文件字节不提供全局去重。 |
-| 后台任务 | owner、dispatch_token、claimed_at、attempt；租约900秒，无心跳续约。提交复查领取权，旧结果与旧失败回报不能改变新任务。 |
+| 后台任务 | owner、dispatch_token、claimed_at、attempt；租约900秒，无心跳续约。提交复查领取权；领取token已更换后，旧结果和旧失败回报被拒绝。 |
 | 输入变化 | 快照实际只有原件ID、说明、排序后的字典资源ID，不含标题、目录或配置版本。说明／字典／处理配置变化先令资料 `unprocessed`，阻止旧Wiki的状态门禁；新解析提交后换Wiki领取权。 |
 | 同库提交 | 短事务取得知识库锁；生成提交还按ID锁全库现有页并重算链接。模型与解析可以并行，同库提交排队；本轮未测吞吐。 |
 | 同slug自动页 | 以资料ID保存各自贡献，按资料ID排序直接拼接正文、摘要，标题和页类型取第一个贡献，汇集引用。一个活跃slug只有一篇页。 |
@@ -173,6 +195,8 @@ Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适
 | 检索有效性 | ES文档ID包含chunk UUID和revision；返回候选前回数据库复核资料completed、未删、启用及chunk存在、启用、ready、revision一致。外部ES副作用独立于数据库事务。 |
 
 关键依据：`repositories/task_repository.py:41,139–171`、`repositories/wiki_repository.py:496,1087–1141,1183–1264`、`repositories/chunk_repository.py:227–277`、`search_index.py:145`、`models/wiki.py:96`。输入变化后，旧Wiki仍持有效claim时的失败回报可能暂将资料标为 `failed`；新document pending仍保留，后续解析可继续（`repositories/task_repository.py:315–337`）。
+
+**待修的输入更新与旧Wiki重试交错窗口：** 更新说明／字典／处理配置只重置解析任务，旧Wiki失败后仍可能先重新领取。领取时会用当前资料刷新快照，但新解析尚未替换的旧分块仍可能成为生成输入；若新解析失败，页面可能保留混合代次的结果。已核对 `task_repository.py:238,272,331`、资料更新和 `wiki_repository.py:1191` 的源码路径，尚未运行复现该交错时序。本次生成器迁入未修改这部分重试协议，输入状态门禁的覆盖范围需结合领取和重试时序判断。
 
 业务重试由数据库pending实现：失败1至4次分别延后2、4、8、16秒，第5次进入死信。退避是最早可领取时间，实际执行还受补扫与worker空闲影响。Celery本身 `max_retries=0`、`acks_late=True`，整个drain的软／硬时限为840／900秒。依据：`repositories/task_repository.py:315–377`、`celery_tasks.py:24–34`。
 
@@ -186,4 +210,4 @@ Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适
 - **长任务及外部副作用有恢复成本。** 失去租约后提交会拒绝，但模型或ES操作可能已经发生；ES残留旧候选由读取复核排除。长文一次输入全部分块可能超上下文。失败应查具体span及错误，修复依赖后重试，通常无需重新上传原件。
 - **解析状态的前后端合同有缺口，待修。** 后端领取document后写 `processing`；前端活跃列表只有 `unprocessed/parsing/indexing/finalizing`，未包含该状态，文案也未映射。前端恰好读到它时，详情3秒轮询会停；列表和侧栏在没有其他认可活跃资料时也停。后台继续执行。手动刷新可重新查询。本轮仅静态核验，未业务复现。依据：`repositories/task_repository.py:278–279`、`components/ai4ss/KnowledgeMaterials.tsx:45,102–105,161`、`components/ai4ss/SpaceKnowledge.tsx:23–24`、`services/ai4ssKnowledgeService.ts:194–198`。
 
-HTML包含DATGS的7步生成明细、DARPA的6步既有生成流程与差异对照，以及完整链路、11个并发情景与14类使用冲突，位于会话目录 `/home/Shaokun.Tang/.codex/visualizations/2026/11/06/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed/datgs-wiki-mechanism.html`。机制与边界以本页登记的源码快照为准，后续实现变化需重新核对。
+HTML默认展示迁入后的8步生成流程，并保留已部署DATGS的7步、DARPA的6步和差异对照，以及完整链路、11个并发情景与14类冲突。位于会话目录 `/home/Shaokun.Tang/.codex/visualizations/2026/11/06/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed/datgs-wiki-mechanism.html`；已标注共享部署与修正分支的范围，补充真实长文回放及待修的输入重试窗口。交互已检查736／320宽度、21个生成步骤和4个视图，无脚本错误或横向溢出。
