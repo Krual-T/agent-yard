@@ -16,6 +16,9 @@ sources:
   - id: lightning-hydra-refactor
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-06-lightning-hydra-refactor
     author: lifekernel-agent
+  - id: review-migration-goal
+    resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
+    author: human:tang-shaokun
   - id: adopted-template-source
     resource: https://github.com/ashleve/lightning-hydra-template/tree/bddbc24b82ab6ccfa6243e815a49dc5bfe8d4144
   - id: template-maintenance-check
@@ -257,3 +260,7 @@ CUDA_VISIBLE_DEVICES=1 uv run cyanobacteria-train experiment=scene scene=dark_sh
 ```
 
 具体续训、独立评测及导出命令以项目 `README.md` 为准。本次没有启动正式长训练或重启标注服务。
+
+## 复盘补充：迁移的目标是规范化
+
+2026-11-07跨午夜继续11月6日复盘，Jarvis询问决定迁移时最希望改变哪一部分实验工作。本人在[复盘会话](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6)明确回答：“规范化。让我们更像正规军而不是野路子”。据此，本次迁移的本人预期记录为训练工程规范化。该说明适用于本次迁移，不自动外推到Yard和全部Skill改造；已实施范围与真实使用效果继续以各自证据记录。
