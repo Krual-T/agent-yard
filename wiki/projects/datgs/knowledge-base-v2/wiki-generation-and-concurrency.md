@@ -23,6 +23,10 @@ sources:
     resource: ../../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md
     author: agent:jarvis
     title: 第16.2节Wiki生成、编辑、版本和双链
+  - id: generation-implementation-history
+    resource: command://ssh/fayu-dev-tsk/datgs-backend/git-history/d781efc6-6914552c-6d9cb084
+    author: project:datgs-backend
+    title: 11月7日核查生成器首次实现、两次修复、配置与仓库指南历史
   - id: generation-explanation-request
     resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
     author: human:tang-shaokun
@@ -136,7 +140,24 @@ DARPA单份资料的内部过程为：
 | 跨资料页面 | 程序按资料ID合成来源贡献 | 程序按资料ID拼接来源贡献 |
 | 人工页同slug | 本次生成报错并按任务规则处理 | 保留人工页并登记问题，处理其他候选页 |
 
-这种“分段提取，再按相同键汇总”的过程对应经典[Map/Reduce方法](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/)。两份当前源码表明DATGS采用了不同的生成器；本轮未追查这一实现选择的历史原因，生成质量与成本需要真实语料评测。
+这种“分段提取，再按相同键汇总”的过程对应经典[Map/Reduce方法](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/)。实际生成质量与成本仍需真实语料评测。随后根据本人追问，继续核查了下面的引入历史。
+
+### 生成器的引入历史与复用偏差（2026-11-07）
+
+本人追问为何没有直接复制DARPA的现成代码、为何简化并另行实现。[11月5日实现设计](../../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md#1-在目标仓库怎样组织)将 `K/processing_service.py` 定为“迁入并适配”；此前本人已要求复用DARPA。当前生成器与源实现存在行为差异，应作为迁入遗漏处理。
+
+| 提交 | 已核实的生成器变化 |
+| --- | --- |
+| `d781efc620d68522cd66232fba3c1cc39bdb01f6`，11月6日11:41 | 首次引入 `_generate_wiki`，当时313–341行已经是全资料证据输入、一次 `model.ainvoke`、function_calling返回GeneratedWiki；初版wiki_config只允许max_pages。 |
+| `6914552c8d3d8f57fba11f092fc05bc1216abff6`，17:19 | 提取 `_material_source_refs`，补会话／计算出处；生成步骤与调用次数沿用初版。 |
+| `6d9cb084328f1b317973445a10e53a795913b98f`，18:15 | function_calling改为json_mode，追加Pydantic输出格式说明；生成步骤仍沿用初版。 |
+
+因此，单调用生成器在第一次实施时已经另行编写。五行 `prompts/wiki.md` 自首次加入至今未变；`pipeline_runtime.py` 初版也是32行配置存取代码。三个提交均只有一行标题。`docs/guides/AI4SS_KNOWLEDGE_V2.md` 在最后一次修复中将长文分层列为待完善，但该说明未记载删去原生成步骤的取舍理由。
+
+核查范围包括上述生成文件的全部可达Git历史、首次实现与两次修复差异、KnowledgeSettings配置、指南历史及PR992合入消息。本范围未发现支持这项简化的设计决策、明确授权或两种算法的质量对照；未读取远端PR讨论，不推定当时作者的心理原因，也不把Git提交者显示名视为本人批准取舍。
+
+Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适配；这些适配与保留DARPA生成器的分段、提取、归组、分层摘要和逐页撰写可以同时进行。应以现成生成器为迁入基线，保留DATGS已补的来源校验、人工页保护和版本检查，再验证源流程是否保留。此处记录修正方向；本轮只读核查业务源码。
+
 ## 各层并发保护
 
 | 对象 | 当前机制与范围 |
