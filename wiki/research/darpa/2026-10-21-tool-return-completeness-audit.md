@@ -292,6 +292,6 @@ flowchart LR
 
 实际合并后的后端 main 为 `005bb5546e0283a114b3c0aef0737ea67c2ddd23`，前端 main 为 `84042136233790969f98e7fe3f708cae111a7ea0`。合并后分别 fetch 远端 main，并与上表对应的验收版 develop 执行两端点文件比较，差异均为空；已确认实际 main 的全部受跟踪文件与各自验收版本一致。
 
-两项 main 已部署 test，后端、常规前端及 demo 的必要验收通过；运行版本、配置、验证范围和恢复位置见[测试环境部署记录](../../projects/darpa/test-deployment-preflight.md#发布历史2026-10-21前后端-main-部署-test)。原 `dev/agent-ui-polish` 分支和嵌套工作树继续保留。
+两项 main 已部署 test，后端、常规前端及 demo 的必要验收通过；运行版本、配置、验证范围和恢复位置见[测试环境部署记录](../../projects/darpa/deployment/release-history-2026-10.md#发布历史2026-10-21前后端-main-部署-test)。原 `dev/agent-ui-polish` 分支和嵌套工作树继续保留。
 
 相关记录：[37 个工具的改后公开协议示例](2026-10-21-tool-protocol-examples.md)、[PR 组合与合入审查](2026-10-21-pr-merge-audit.md)。

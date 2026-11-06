@@ -139,7 +139,7 @@ DATGS 已有 API 的请求、响应和错误语义，以及已有线程、Turn�
 
 版本参数采用 `AgentSessionConfig.presentation_version: Literal["v1", "v2"]`，缺省 `v1`，AI4SS 创建会话时显式选择 `v2`，通过已有 JSON 配置保存。DATGS `sessions/bootstrap.py` 已有 `build_projector` 工厂，`AgentSessionRunCoordinator` 在运行、恢复和终结时创建投影器；`AgentRuntimeOrchestrator` 输出内部事件。沿已有 `AgentRuntimeRequest.session_config` 将版本交给协调器及投影选择入口，实时、重连、历史与详情输出读取同一选择，子会话继承。持久化保留双版本所需的公开事实，字段裁剪留在输出边界；存量会话未来切换版本时再确定升级范围与时机。
 
-DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，对齐 DARPA；事件入口对齐 `event_projector.py` / `EventProjector`。新旧协议共享状态处理和相同投影实现，差异按版本选择，覆盖通用工具和应用工具。该模块约定已确认并派发，实施及验收状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
+DATGS 将 `public_projection` 改为 `harness/presentation/`，采用单数，对齐 DARPA；事件入口对齐 `event_projector.py` / `EventProjector`。新旧协议共享状态处理和相同投影实现，差异按版本选择，覆盖通用工具和应用工具。该模块约定已确认并派发，实施及验收状态由[开发清单](ai4ss/design-2026-10-28.md#10-月-28-日先确定范围与前端约定)维护。
 
 实施收口沿用 DARPA 现有会话前缀下的 `GET /threads/{thread_id}/cells/{cell_id}/details`，`offset=0`、`limit=20` 且上限 20，复用权限与分页合同，输出读取会话保存的版本。该项由主控按已确认迁入范围确定并告知 manager；若字段或可见范围影响旧模块行为，需回报具体差异。
 
@@ -155,7 +155,7 @@ DARPA 的 `harness/runtime_context/context_builder.py` 定义 `ContextBuilder.bu
 
 已确认的接入方向：整体迁入持久化消息盒子、运行控制接口及实现、消息中间件和协调器唤醒/收尾逻辑，复用 DATGS 的 `RuntimeApplication` 作为应用装配入口。迁入 `ContextBuilder` 时由该入口提供上下文策略；中间件继续用已有构造方法，为其补齐当前运行的 control 等所需依赖，由 AI4SS 应用选择消息中间件。`sessions/bootstrap.py` 将现有 `runtime_factory=AgentRuntimeOrchestrator` 改为显式工厂，为异步主子运行注入各自身份绑定的 control；中间件按每次运行创建。共享中间件放在 harness，通过接口访问消息；数据库和运行调度保留在 sessions。Harness 消费应用提供的策略与中间件，`presentation_version` 继续只选择输出投影。
 
-DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败通知走同一消息盒子。停止与继续按下文已确认合同接入。开发验收需覆盖主子消息隔离、投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。本人随后授权每确认一项即派发，实施状态由[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)维护。
+DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败通知走同一消息盒子。停止与继续按下文已确认合同接入。开发验收需覆盖主子消息隔离、投递时机、轮次结束与入队竞争，以及消息进入 checkpoint 和确认前后重启时的恢复与去重。本人随后授权每确认一项即派发，实施状态由[开发清单](ai4ss/design-2026-10-28.md#10-月-28-日先确定范围与前端约定)维护。
 
 ### 运行中输入与待发送队列（2026-10-28）
 
@@ -179,7 +179,7 @@ DARPA 中空闲 Agent 由协调器启动后读取消息，子任务完成/失败
 
 DARPA `2c2317f8` 的 `sessions/api.py` 历史接口、`service.py:365` 的 `subscribe_session_events`，以及前端 `lib/agent/api.ts`、`hooks/use-agent-chat.ts:320` 提供迁入依据。后端快照 `history_limit` 缺省 `None` 保留，调用方显式传 3；实时、快照、历史和详情读取已保存的 `presentation_version`，权限和项目归属接回 DATGS。Manager 已纳入 E 项，并核对 DATGS 已有相同轮次分页规则，应直接复用，重点接入会话级快照与事件续接。
 
-实现与验收覆盖分页边界、运行中快照与增量衔接、事件流过期回退、新旧投影一致及旧消费者兼容。E 依赖版本化输出 B；队列/停止控制 D 的事件再接入 E，应用装配 C 独立推进。实施状态统一见[开发清单](ai4ss-development-plan.md#当前七项后端讨论范围)。
+实现与验收覆盖分页边界、运行中快照与增量衔接、事件流过期回退、新旧投影一致及旧消费者兼容。E 依赖版本化输出 B；队列/停止控制 D 的事件再接入 E，应用装配 C 独立推进。实施状态统一见[开发清单](ai4ss/design-2026-10-28.md#当前七项后端讨论范围)。
 
 ### 文件与无需 OSS 的交付（2026-10-28）
 
@@ -189,9 +189,9 @@ DARPA `WorkspaceService.tool_file_reference` 从真实文件路径生成 `conten
 
 **Markdown 下载的当前要求（2026-11-01，本人明确）：** `format=md-bundle` 遇到本地图片时，将图片上传 OSS，并将 Markdown 中的图片地址替换为上传后的 URL，下载结果仍为 `.md`。旧记录中的自动返回 ZIP 方向已被本次说明替代。PR933已据此修订；本地文件读取与预览继续沿用Sandbox能力，DOCX/PDF使用经过授权的本地资源副本加载图片。
 
-**预览与文档样式（2026-11-01，本人明确）：** 保留`preview`和`presentation-preview`，本轮无需统一接口；表格和题注与DARPA对齐。已合入的导出采用居中三线表，顶/底线1.5pt、表头下线0.75pt；图片及表格题注居中、零缩进、加粗、不斜体、9pt。PR933具体修订、旧客户端兼容范围和验证边界见[审查与修订结果](ai4ss-ui-issues.md#pr933旧客户端兼容审查2026-11-01)。
+**预览与文档样式（2026-11-01，本人明确）：** 保留`preview`和`presentation-preview`，本轮无需统一接口；表格和题注与DARPA对齐。已合入的导出采用居中三线表，顶/底线1.5pt、表头下线0.75pt；图片及表格题注居中、零缩进、加粗、不斜体、9pt。PR933具体修订、旧客户端兼容范围和验证边界见[审查与修订结果](ai4ss/ui/files-and-previews.md#pr933旧客户端兼容审查2026-11-01)。
 
-实施拆分为 F1 文件服务与预览下载、F2 工具与投影引用：F1 可独立推进；F2 依赖工具注册 A 和投影 B，解析器由 bootstrap 注入 projector。后续与 E/D 联合验证实时输出、刷新历史和异步任务产物。实施状态见[开发清单](ai4ss-development-plan.md#10-月-28-日先确定范围与前端约定)。
+实施拆分为 F1 文件服务与预览下载、F2 工具与投影引用：F1 可独立推进；F2 依赖工具注册 A 和投影 B，解析器由 bootstrap 注入 projector。后续与 E/D 联合验证实时输出、刷新历史和异步任务产物。实施状态见[开发清单](ai4ss/design-2026-10-28.md#10-月-28-日先确定范围与前端约定)。
 
 ### 公共 Prompt 与通用 Skill（2026-10-28）
 

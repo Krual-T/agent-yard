@@ -1,5 +1,10 @@
 # lifekernel
 
+## 目录
+
+* [periodic-review](periodic-review/)
+* [pre-question-judgments](pre-question-judgments/)
+
 ## 文档
 
 * [LifeKernel 对象存储与知识归档](evidence-storage.md) - RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存

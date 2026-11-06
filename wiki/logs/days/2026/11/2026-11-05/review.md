@@ -54,7 +54,7 @@ sources:
 
 - **蓝藻第二工作点继续探索，阅读从领域问题出发。** 3日已扩展到20个跨领域候选，数据可得性、偏水利和独立贡献都是本人提出的约束。5日本人要求先找分割／分类中的未解决问题，读综述的challenges和discussion，再联系已有轻重分级、反光处理及实际模型。Jarvis完成首轮文献与源码结构核查，第二点仍未确定，本轮没有改模型或启动训练。[学业与选题](../../../../../projects/hhu-masters-research-planning.md#当前阶段)、[项目边界](../../../../../projects/cyanobacteria-water-bloom-vision.md#与毕业论文的关系)、[调研记录](../../../../../research/cyanobacteria-second-module/调研报告.md#从目标推导调研顺序)
 - **知识库设计补充了实现归属与整体阅读路径。** 本人要求用例关联API、Service、Repository，随后要求接口提示、细节按需展开，以及面向未参与设计者的整体总览与可转交的单文件。窗口内应用仍在设计阶段，删页政策和部分收藏行为待明确。[设计与阅读反馈](../../../../../projects/datgs/knowledge-base-v2.md#当前数据库设计与对照2026-11-04)
-- **复盘取材与分析要求重新落实。** 本人指出停顿与消耗、耗时有关，要求复用已有Wiki，并帮助分析自身变化。流程由本人授权修改，同日开始11月4日复盘；交流中又提醒助手回到复盘约定。[反馈与实施](../../../../../projects/lifekernel-periodic-review-v2.md#2026-11-05-因消耗与耗时停顿)、[真实交流校正](../../../../../projects/lifekernel-periodic-review-v2.md#2026-11-05-真实复盘中的执行校正)
+- **复盘取材与分析要求重新落实。** 本人指出停顿与消耗、耗时有关，要求复用已有Wiki，并帮助分析自身变化。流程由本人授权修改，同日开始11月4日复盘；交流中又提醒助手回到复盘约定。[反馈与实施](../../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-因消耗与耗时停顿)、[真实交流校正](../../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-真实复盘中的执行校正)
 - **Moonguard迁入LifeKit，日常入口经本人纠正后精简。** 本人审阅并授权六项能力迁入，后续要求核对旧会话接续、恢复Luna原生指令加载、精简根AGENTS，并批准ISTJ版Luna指令。迁移和修正由助手执行，旧现场与历史保留；真实宿主的Wiki Hook信任仍待完成。同日LifeKernel按本人要求固定使用Jarvis.md，Git保存精确历史。[迁移与修正](../../../../../projects/moonguard-lifekit-migration.md#目标与当前交付)、[Jarvis入口](../../../../../projects/lifekernel/jarvis-assistant.md#当前状态)
 - **太湖总体服务方案形成了本人确认的最终文件。** 本人确认大纲、要求撰写并调整章节和业务流程，最后上传DOCX并明确其为最终版本。助手按上传原件保存归档，后续以该DOCX为准；Markdown及此前导出保留为编写历史。[最终版本](../../../../../research/taihu-blue-algae-service/总体服务方案-编写说明.md#最终版本2026年11月5日确认)
 
@@ -86,7 +86,7 @@ Jarvis的分析是：候选发散拓宽了探索范围，实际选择仍需要�
 
 5日本人已经要求复用Wiki、减少重复取材，并将分析落到自身变化。6日本轮交流中，Jarvis仍多次停在复述、记录与承诺，让本人反复提醒进入下一个话题。Moonguard话题又被带向模板复用程度，本人将焦点纠正为助手反复写入多余话术。
 
-在询问本轮获得了哪些新增理解后，本人明确回答：“没有 感觉没分析出来什么”。原话与体验记录统一保存在[复盘项目页](../../../../../projects/lifekernel-periodic-review-v2.md#2026-11-06-对11月5日复盘的直接反馈)。Jarvis随后补读10月21日分析，形成上节对不同判断工作及交付责任的解释。该补充分析保留为助手判断，效果未由本人评价。[事前立场与回答后修正](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-06--11月5日复盘复盘投入是否带来新增理解)继续保留。
+在询问本轮获得了哪些新增理解后，本人明确回答：“没有 感觉没分析出来什么”。原话与体验记录统一保存在[复盘项目页](../../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-对11月5日复盘的直接反馈)。Jarvis随后补读10月21日分析，形成上节对不同判断工作及交付责任的解释。该补充分析保留为助手判断，效果未由本人评价。[事前立场与回答后修正](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-06--11月5日复盘复盘投入是否带来新增理解)继续保留。
 
 ## 后续做法与验证
 

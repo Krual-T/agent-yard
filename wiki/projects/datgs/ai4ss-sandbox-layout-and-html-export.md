@@ -30,7 +30,7 @@ sources:
 
 # AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
 
-状态：2026-11-01 实施与定向验收完成，后端 [PR #959](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959) 已合入 `develop@eb309254`，前端 [PR #1325](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325) 已合入 `develop@c664d94d`，随后按本人要求重新部署 5000 与 5006；运行来源与部署验证统一见[组件及部署记录](ai4ss-frontend-components.md#10月31日fe4与ed临时集成)。本人明确说“开始改”，随后同意直接合到 F1，并在交付后要求“重新提pr了吗 提一下然后合入”；本轮按该授权完成平台审批及 `no-fast-forward` 合并。F1 #933 在实施期间由本人合入 develop，后端增量使用其原来源分支 `user/tangshaokun/workspace-file-delivery@22e66960`，合并前目标为 `16070afa`；前端来源为 `user/tangshaokun/ai4ss-sandbox-layout@9c6f45d1`，合并前目标为 `34345545`。
+状态：2026-11-01 实施与定向验收完成，后端 [PR #959](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959) 已合入 `develop@eb309254`，前端 [PR #1325](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325) 已合入 `develop@c664d94d`，随后按本人要求重新部署 5000 与 5006；运行来源与部署验证统一见[组件及部署记录](ai4ss/frontend-deployment-2026-10.md#10月31日fe4与ed临时集成)。本人明确说“开始改”，随后同意直接合到 F1，并在交付后要求“重新提pr了吗 提一下然后合入”；本轮按该授权完成平台审批及 `no-fast-forward` 合并。F1 #933 在实施期间由本人合入 develop，后端增量使用其原来源分支 `user/tangshaokun/workspace-file-delivery@22e66960`，合并前目标为 `16070afa`；前端来源为 `user/tangshaokun/ai4ss-sandbox-layout@9c6f45d1`，合并前目标为 `34345545`。
 
 ## 目标与设计时依据
 

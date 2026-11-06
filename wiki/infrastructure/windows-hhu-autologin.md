@@ -31,7 +31,7 @@ sources:
     author: Microsoft
 ---
 
-2026-10-26，汤少坤要求 Windows 也能处理校园网终端名额被本机旧会话占用的问题，并指定检查自己编写的 `D:\Projects\Python\HHU_CampusNetwork_AutoLogin`。设备和 SSH 身份统一见[设备与访问](devices-and-access.md)，Linux 版本的启用状态见 [ThinkPad 记录](thinkpad-kde-desktop.md#hhu-终端名额与本机会话恢复)。
+2026-10-26，汤少坤要求 Windows 也能处理校园网终端名额被本机旧会话占用的问题，并指定检查自己编写的 `D:\Projects\Python\HHU_CampusNetwork_AutoLogin`。设备和 SSH 身份统一见[设备与访问](devices-and-access.md)，Linux 版本的启用状态见 [ThinkPad 记录](thinkpad/credentials-and-recovery.md#hhu-终端名额与本机会话恢复)。
 
 ## 已核实的运行入口
 

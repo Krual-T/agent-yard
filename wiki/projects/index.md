@@ -2,6 +2,8 @@
 
 ## 目录
 
+* [codex-task-title-organizer](codex-task-title-organizer/)
+* [codex-yard](codex-yard/)
 * [cyanobacteria](cyanobacteria/)
 * [darpa](darpa/)
 * [datgs](datgs/)
@@ -19,7 +21,7 @@
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 12月开题；第二模块先从蓝藻分割的真实问题调研，保留独立研究贡献要求
-* [LifeKernel 周期复盘 v2 改造](lifekernel-periodic-review-v2.md) - 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界
+* [LifeKernel 周期复盘](lifekernel-periodic-review-v2.md) - 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [Moonguard 迁入 LifeKit 模板](moonguard-lifekit-migration.md) - 新实例 Moonguard 已恢复 Codex 原生 Luna 指令加载，旧现场与 33 条会话保留；六项能力已初始化，Hook 待宿主信任

@@ -174,7 +174,7 @@ H = /agent-sessions/upload-sessions/{upload_session_id}
 - **响应差异**：Research 使用 BaseResponse 包装，核心执行/状态/历史使用裸对象。Research 领域错误为实际 HTTP 错误及 `{error:{code,details}}`；会话领域错误通常含 `message`。线程 `PATCH/DELETE` 及部分通用资源接口可能以 HTTP 200 返回业务失败，仍需检查 `code/status`。
 - **版本与忙碌状态**：领域 `revision`、资源 `resource_version`、项目 `version` 各自独立。研究写操作与运行存在领域级互斥，可能返回 `409 RESEARCH_DOMAIN_BUSY`；资源冻结返回 `THREAD_RESOURCE_FROZEN`。
 - **现有合同一致性问题**：Research 资源修改入口检查冻结状态，Research 删除入口递归处理子线程；通用线程 `PATCH config` 和 `DELETE` 没有经过相同逻辑。该差异已由源码确认，尚未运行复现。新页面应通过 Research 入口修改任务资源和删除任务。依据为[通用线程修改](/home/tsk/projects/datgs/datgs-backend/app/modules/agent/sessions/repositories/agent_session_repository.py:441)与[研究任务修改/删除](/home/tsk/projects/datgs/datgs-backend/app/modules/agent/applications/ai4ss/repositories/research_repository.py:432)。
-- **目录名称与路径**：当前通用 Sandbox 源码将 `uploads/workspace/outputs` 展示为“上传文件 / 工作区 / 成果”，`raw_path` 和沙箱协议目录仍使用英文名称。依据为[名称映射](/home/tsk/projects/datgs/datgs-backend/app/modules/agent/sandbox/business_naming.py:37)和[固定目录常量](/home/tsk/projects/datgs/datgs-backend/app/modules/agent/harness/constants.py:6)。AI4SS 的具体中文名称与路径改动范围仍待确认，产品资料及来源纠正见[开发计划](ai4ss-development-plan.md#新页面资料与目录中文名)。
+- **目录名称与路径**：当前通用 Sandbox 源码将 `uploads/workspace/outputs` 展示为“上传文件 / 工作区 / 成果”，`raw_path` 和沙箱协议目录仍使用英文名称。依据为[名称映射](/home/tsk/projects/datgs/datgs-backend/app/modules/agent/sandbox/business_naming.py:37)和[固定目录常量](/home/tsk/projects/datgs/datgs-backend/app/modules/agent/harness/constants.py:6)。AI4SS 的具体中文名称与路径改动范围仍待确认，产品资料及来源纠正见[开发计划](ai4ss/scope-2026-10-27.md#新页面资料与目录中文名)。
 
 任务类型发现、按项目聚合执行状态、领域概览以及专门按领域所有者筛选资源的便利接口，目前没有直接提供。它们是否需要扩展，留待具体界面资料确认，不在本轮列为必做页面需求。
 

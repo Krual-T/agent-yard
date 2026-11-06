@@ -1,0 +1,141 @@
+---
+type: Note
+title: AI4SS 对话、搜索与运行问题
+description: UI问题13、14、16、17、23：滚动、搜索、视觉、运行冲突与消息编辑
+tags:
+- wiki-curation
+status: draft
+generated:
+  by: agent:jarvis
+  at: '2026-11-06T23:04:13+08:00'
+sources:
+- id: original-record-1
+  resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md
+  author: project:lifekernel
+---
+
+# AI4SS 对话、搜索与运行问题
+
+相关入口：[AI4SS UI 问题记录](../../ai4ss-ui-issues.md)。
+
+## 13. 长对话带动右栏一起滚动（已修复）
+
+本人提供截图16，指出长对话似乎把右侧对话历史组件撑高。主控在修复前`0f8a884d`的“视觉与搜索1031”任务中，用真实模型生成40项合成长回复复现：视口911px，项目画布可见高度818px、内容高度1272px，对话区内部没有独立滚动元素。实际滚动对话后，共用`projectPane.scrollTop=454`，右栏顶部从81.39px移到-372.61px，底部到445px，任务标题滚出视口、知识素材移到中间，输入框也随外层内容滚动。
+
+因此并非右栏自身的高度增长，而是长对话溢出被共用项目画布接管。修复限制项目两栏高度，让消息区独立滚动、输入footer与右栏留在视口内；同步适配自动跟随、回到最新、历史分页锚点和阅读导航。已有共享滚动逻辑依赖window，不能只把外层改为hidden后裁切长内容。实施采用可选`scrollMode: page | container`，仅AI4SS使用container，默认DATGS页滚动继续保留；主、子对话各用实际消息滚动元素。
+
+在新组合`02998b8d`上，以同一条40项回复完成真实UI复验：消息区可见612px、内容1068px，实际从scrollTop456上翻至76，再点击“回到最新”回到456；共用项目画布scrollTop始终0，右栏始终位于81.39–899px，输入框留在视口内。新回复增长时，跟随状态保持在底部；主动上翻至188后，搜索回复完成也仍为188，没有拉走阅读位置。对话目录跳转只改变消息区，document滚动仍为0。
+
+四轮对话重载后，先显示最近三轮；在消息区顶部点击“查看更早的对话”，内容高度从1495增至1683、scrollTop从0补偿为188，同一长回复段落的顶部在加载前后均为337.39px，右栏位置不变。保留“搜索与视觉验收1031 / 视觉与搜索1031”供本人续看。主、子会话隔离及默认page兼容的自动化范围见[集中验证](../acceptance-2026-10-31.md#联网搜索与独立滚动的增量验证)，未在AI4SS中人为启用子智能体来制造UI场景。
+
+## 14. 联网搜索入口与持久开关
+
+复用后端已有的`web_search`、`web_reader`和搜索provider，以及前端工具结果展示。有效权限为任务`config.use_search`与空间`resource_scope.use_search`同时开启；空间默认关闭，任务选择不能绕过该上限。
+
+前端PR1310提供空间卡片的独立联网设置、发起研究时的选择和既有对话的持久开关；PR1309通过可选创建参数携带完整材料子集和搜索值。空间资源PUT为完整替换，因此保留原KB/QT并携带真实revision和resource_version。既有任务复用Research的资源PATCH，禁止走通用线程配置接口；运行期间禁用修改，结果未知或材料过期时要求显式刷新，不自动重复保存。
+
+后端PR953允许空闲冻结任务在材料ID集合不变时只切换搜索，保留原材料对象、其他配置、冻结时间及回合身份。除原Redis运行和写入保护外，再检查持久化最新回合与active_run_id，防止租约已过期但运行尚未交接完成。固定来源`16725bb5`已独立静态审查通过。
+
+主控在实际5000/5006组合上完成以下真实UI验收，之后才运行相关选测：
+
+| 场景 | 实际结果 |
+| --- | --- |
+| 空间授权 | 默认关闭时，发起区与既有对话均禁用搜索并给出设置入口；空间卡片开启保存后，重载仍为开启 |
+| 既有冻结对话切换 | 原两轮已开始任务开启搜索后整页重载，开关仍pressed。运行时禁用；完成后关闭成功，第四轮普通回复完成，重载仍关闭 |
+| 真实搜索与结果展示 | 既有任务实际搜索Python官方asyncio文档，运行32秒；展开细节显示已完成、21.1秒搜索和8个网页来源，包含docs.python.org；来源列表与答复链接可见 |
+| 新建任务显式选择 | 同项目发起区选择搜索后创建知识加工任务，创建期间输入、类别与搜索均锁定，只有一条新任务。实际运行30秒；细节显示8网页搜索21.2秒、官方页面读取6.6秒，均完成；重载仍pressed |
+| 空间授权上限 | 关闭空间授权后，原搜索任务显示未允许并禁用开关；恢复空间授权并重载后，任务原搜索选择恢复有效，旧任务和内容均保留 |
+
+没有修改共享搜索凭据、没有用mock结果替代真实工具调用。资料上传、附件选择器权限和文件预览的既有缺口继续独立跟进。
+
+## 16. 工作区配色、等待回答与来源图标（PR1318已部署）
+
+本人晚间继续反馈工作区存在灰白色差、项目切换缺少Logo动画，要求首页Logo和处理流光使用品牌红；阅读区改为对话配色，交界允许增加可拖细线。问题卡片隐藏等待状态的暂停按钮，右侧对话增加“待回答”，卡片和提交按钮统一为输入框的通透视觉与品牌红。来源图标全为地球的原因已定位为当前后端缺少favicon路由，改从站点直接加载并保留失败回退。
+
+修复已交付[PR1318](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318)，118项定向测试、类型检查、正式构建和模拟业务接口浏览器验证通过；随后按本人确认合入并于21:49部署5000。最新版要求、来源、验证与限制统一见[晚间视觉与问答补充](../frontend-deployment-2026-10.md#10月31日晚间视觉与问答补充pr1318已部署)。
+
+## 17. 研究发起显示Conflict，随后运行失败（2026-10-31）
+
+本人截图中发起“正在测试子智能体的相关工具 看看是否能使用异步子智能体”时先显示`Conflict`，随后对话出现`执行失败：Agent run failed`。两处来自不同阶段。
+
+17:56:36至17:56:54，同空间原研究仍在运行，新建任务接口连续返回409。后端`RESEARCH_DOMAIN_BUSY`响应只含错误码和details；发起区直接使用Error.message，回退显示HTTP状态`Conflict`。修复复用已有`researchMutationMessage`，给出空间占用、暂停或等待后重试的中文反馈，保留草稿与显式重试。[PR1319](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319)来源`3739fa1037a588678ed573b958676aff43cb082d`、基线`develop@15ae5114`。新增回归先准确复现原始英文提示；修复后真实ResearchLauncher、useResearchSpace及HTTP错误解析组合验证通过：409时不发送消息，解除占用后手动重试只创建一个任务并发送一次首条消息。相关选测60项、专项类型检查10.74秒通过；接口使用模拟HTTP，未调用业务模型。
+
+17:57:11创建成功后，两次运行分别于17:57:14.900和17:57:29.287在消息采用／领取阶段触发`PublicationFenceLost`，模型调用尚未开始，用量均为0。线程分别为`c6582b46-c135-4f88-b4be-601d803b9cb5`和`37af73a6-70af-46a1-9755-0f6fc27179b6`。`fayu-dev-tsk`的5006与`datgs-backend-test`的6007同时扫描共享`datgs_test/public`的消息队列，Redis缓存分别为42和33号库。6007看不到5006的运行锁，却能推进同一PG线程的变更序号，导致5006后续写入被围栏拒绝。直接证据为测试服务器`/root/datgs-backend/app.log:902`（17:57:14.894）及`:978`（17:57:29.234）的同线程扫描，与5006错误日志时间对应；测试服务器随后因缺少运行owner抛`AgentSessionStreamRecovering`。
+
+开发机从`origin/develop@6d8479b5`创建独立后端诊断工作树，真实隔离PostgreSQL／Redis实验5项通过，22.34秒：单锁域首条消息采用及3个并发快照正常；双Redis命名空间共用PG时精确复现围栏拒绝，消息仍queued、原run owner仍有效；失效／被替换owner两项仍拒绝迟到写入。双域用例验证事故机制，未把预期拒绝当作修复。主控已实读诊断脚本及结果；README、脚本、结果日志逐文件cmp后保存在`fayu-dev-tsk:/home/tsk/projects/datgs/.dev/ai4ss-fence-diagnosis-20261031.73Yo8Z/`，诊断工作树已回收，原基线分支保留，无后端产品代码改动、提交或PR。
+
+本人随后要求合并PR1319、1320。PR1319在原任务树普通merge同步`develop@2ebb1641`，最终来源`4245e0606ab9ce001863120b99d300e7ba4c6964`；研究发起组合与错误映射18项选测、类型检查10.18秒通过，以普通merge合入`28935eba0c6ccdad96224908a1a7e059e00b6eb0`，云效确认`MERGED`。本人再要求重新部署后，该修改已于23:30随PR1320更新5000。
+
+此前建议将两个独立环境的PostgreSQL数据库或schema及checkpoint一起隔离，继续保留各自Redis；同一逻辑服务的多个worker应共用完整协调存储。11月2日本人选择将5006的Redis配置对齐test，实施结果见下文。现有围栏保护保留，未改写后端锁架构。前后端当前版本见[部署记录](../../ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，10月31日诊断时5006仍为`f6326c45`。
+
+### 11月1日发送503复查
+
+本人截图中的`The session publication is temporarily unavailable`对应11:36:21的`POST /agent-sessions/threads/1aa6e0f7-c1d5-4b84-91d9-009c19c08a0d/messages`返回503。日志中的正文为“正在测试 生成一个图片我看看”；调用在`_launch_mailbox → save_runtime_config → _guard_mutation`抛出`PublicationFenceLost`。测试机6007的日志也在11:42持续扫描同一线程并触发围栏错误。实读两边配置，仍共用`datgs_test/public`，Redis缓存库分别为42与33，与10月31日已复现的跨环境协调冲突一致。
+
+按本人指令更新5006的代码并保留原`.env`，6007及两边数据库、Redis配置保持原状。11:50至11:52，5006仍多次在同一线程启动时触发围栏拒绝。图片预览的404由缺失路由触发，部署后的复验结果见下文。
+
+本人随后反馈“刚刚还不行，现在又可以了”。只读日志与数据库确认：11:53:29.558，该线程的`POST /turns/acf21e8f-d121-438a-9afe-dd61284168db/retry`返回202，revision从1变成2；11:53:30.993状态为running，11:53:33、11:53:38及11:53:57均有成功模型用量记录，11:54:11.682进入waiting_for_input。原消息`81f84fce-aae2-49a4-afc9-c8c4d16a5248`随重试被取消，新消息`4e42cd55-c88d-4348-8512-db9e7bb2c762`于11:53:30.448变为delivered。源码中首次发送经`_launch_mailbox`领取队列，重试经`retry_turn → resend_turn`替换修订并直接调用`_begin_and_start`；这次新运行由5006成功启动，队列采用后该消息退出后台扫描候选。
+
+6007在11:53:30.307仍对同一线程报`PublicationFenceLost`，同期另一个线程持续报同类错误；两台服务的进程仍分别是11:45与11:25启动的原进程。此次恢复符合跨环境并发争抢造成的间歇性失败，环境隔离仍待处理。5006原始证据位于`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend/logs/2026-11-01/datgs_2026-11-01.log`（首次503约4045／4253行、重试与模型调用约6827—6858行）；6007证据位于`datgs-backend-test:/root/datgs-backend/app.log`（同期争抢约12384—12464行）。本次排查没有发送测试消息、修改配置或重启服务。
+
+### 11月2日对齐test的Redis
+
+本人明确要求“简单点吧，把我们的Redis端口换成test的”。实时核对两端已经连接同一Redis实例、同为6379端口，差异是开发机broker/result/cache使用40/41/42，test使用31/32/33。按本人选择，仅将开发机三项逻辑库改成31/32/33；PostgreSQL仍为`datgs_test/public`，没有实施schema隔离、清空旧Redis库或修改test配置。
+
+重启前核对同项目任务、主工作区、进程及既有部署锁，两端Redis均没有有效运行owner或会话mutation锁。5006按原入口以`--api-only`模式优雅重启，源码仍为`develop@eb309254`；具体进程和配置备份位置见[部署记录](../../ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。后端OpenAPI、5000的API代理及AI4SS页面均返回200。以唯一临时key验证：开发机在33号库取得锁，test读取到同一值且再次`SET NX`被拒绝，随后按值校验删除测试key。
+
+重启后的应用日志观察中未出现`PublicationFenceLost`或`MutationLockLost`；`AgentSessionStreamRecovering`在切换前后均存在，当天00:00已经开始记录，本轮没有清理这些持久运行状态。
+
+本轮验证了配置对齐、服务健康及跨机锁互斥，没有发送真实模型消息；完整首发生成、跨机文件与Sandbox访问仍需业务复验。现有“消息入库后启动异常可能返回503”的接口语义未在本轮修改。
+
+### 11月3日其他开发服务进入同一消息调度
+
+本人提供17:42:55的同事服务日志：`_launch_mailbox`尝试启动线程`d626e773-6ea2-4b49-960c-468d88adf95f`并报`PublicationFenceLost`。开发机只读进程检查确认，对应API进程监听4006。本方日志`datgs-backend/logs/2026-11-03/datgs_2026-11-03.log`在17:03:23已记录同一线程的`_launch_mailbox → save_runtime_config → _guard_mutation`围栏异常，首次发送返回503；后续至17:59仍有该线程的启动失败记录。两边服务都实际进入了同一线程的调度。
+
+后端`develop@f336d72d`的实际边界：`sessions/bootstrap.py:80`在每个API实例初始化时启动`scan_mailboxes`；扫描每两秒查询全库排队消息和恢复候选，候选查询未限定应用或开发实例。`_launch_mailbox`先进入`dispatcher.mutation`并领取消息，后执行会话版本及运行权限检查。`mutation`在PostgreSQL递增根线程的`mutation_fence`，数据库后续写入发现代次或发布身份变化时抛`PublicationFenceLost`。旧应用默认v1和请求内未挂载消息中间件，均未限制这条全局后台路径。
+
+这次已确认的设计缺口是后台消费者启动和候选范围缺少应用、实例边界。同事的项目及配置目录当前不可读，所用PostgreSQL、Redis逻辑库和完整异常栈尚未核实；10月31日的双Redis协调冲突可作为排查依据，不能直接写成本次已经确认的配置原因。
+
+Jarvis建议：由AI4SS应用显式声明消息能力，并让明确承担该应用任务的实例启动相应后台调度；能力检查应位于领取和修改共享状态之前。独立开发环境应同时隔离消息数据与协调状态；同一逻辑集群的消费者则共享完整的数据库、Redis及运行资源。保留围栏保护。本轮未修改产品代码、配置或服务状态，建议尚未实施。
+
+### 11月3日扫描成本及queue、steer语义复核
+
+21:21通过开发机现有配置连接`datgs_test/public`（PostgreSQL 16.10），在只读事务内执行两条实际候选SQL的`EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)`，语句超时5秒。消息表45条，状态为delivered的40条、cancelled的3条、queued的2条；线程及公开轮次各约1.5万条。启动候选查询执行0.030毫秒，恢复候选查询执行4.465毫秒，均返回0条且没有磁盘读取。恢复查询对线程表顺序扫描，3行通过过滤、14766行被过滤，共命中1577个共享缓存页。该结果描述当前缓存命中且无有效候选时的数据库执行成本；不包含网络、启动准备、锁等待和模型运行，也没有模拟大规模负载。
+
+当前查询成本小，源码仍存在重复工作：每个API worker各自扫描；暂停或已有active_run的线程只要还有queued消息，就可能再次进入`dispatcher.mutation`，先递增`mutation_fence`再在领取阶段返回。候选逐个处理，启动入口使用`wait=True`且没有传入等待超时，一个线程的长等待会推迟后续候选。`LIMIT 100`限制返回数量，未设置轮转顺序，也不保证只扫描100行。消息索引是`(thread_id, state, create_time)`；全局查询只按state筛选的效率应依据实际规模和计划判断。
+
+本人随后指出应区分queue和steer，追问重启后是否自动处理及消息存储位置。后端消息逐条保存在`agent_sessions_message`：`content`是正文，`thread_id`是接收线程，`delivery`区分`immediate`与`after_current`，`state`统一使用queued/delivered/cancelled，`turn_id`和`revision`记录绑定轮次。`original_delivery`保留原请求值供幂等检查。`agent_sessions_thread.runtime_config`保存调度上下文及paused标记。前端`0c27bc41`分别将两种delivery展示为“下一步输入”和“下一轮任务”；二者发送后都可以处于queued状态。
+
+现有实现同时承担运行中输入和持久化调度。运行者在下一次模型调用前只领取immediate消息及本轮initial_message；after_current等待后续轮次。服务重启后，后台仍会尝试启动满足领取条件的剩余消息；paused、waiting_for_input或仍有active_run等条件会阻止新轮次启动。旧run遗留状态进入独立恢复检查，符合安全条件后核对checkpoint、收尾并暂停，不会仅凭queued消息直接续跑原run。
+
+空闲且满足条件时，`immediate`可由`claim_next_turn`启动新轮次；正常完成后的`SessionAgentMailbox.settle`调用`requeue_unadopted`，将该轮尚未采用消息的turn_id/revision清空，之后可能由扫描器启动下一轮。
+
+### 11月3日按轮次接续队列与三家实现对照
+
+本人明确steer就是`immediate`，与`after_current`共两种消息，要求不再扩展解释；主要疑问是专用调度器能否在一轮结束时检查并接续队列。先前提出额外划分steer生命周期的建议撤回，后续按这两种投递时机讨论。
+
+回查既有调研并读取源码：DSH上游`agent.ts`的`followup`投递到next-turn，`kick`执行`while (await this.turn()) {}`，轮次写入turn/end后检查inbox，有待处理消息便继续；运行中immediate由next-step边界领取。Pi沿用10月15日调研固定版本`b06c1f2c`，`agent-loop.ts`在模型／工具循环准备停止时调用`getFollowUpMessages`，有消息则continue外层循环；steering在运行边界领取。Codex本地CLI固定`966932124`，`turn_runtime.rs::on_task_complete`调用`maybe_send_next_queued_input`，该方法空闲时取一条排队输入发起下一轮；官方App Server提供turn/start、turn/steer和turn/completed。这里核实的是CLI源码及公开协议，桌面端内部队列实现未单独核实。
+
+Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队唤醒消费者；运行中immediate在下一模型步骤领取，after_current在当前轮次正常结束并完成收尾后领取；没有后续消息则进入空闲。使用异步循环或完成回调接续即可。专用调度器负责消费归属，每个线程同一时刻由一个消费者处理；启动恢复及故障接管另外处理，可保留低频恢复检查。入队唤醒与检查空队列转空闲的交界需要协调，避免遗漏唤醒。本轮仅核查与建议，未修改后端实现。
+
+本人随后明确要按上述方向改造，要求写清具体模块、改法和调用链。[按轮次接续技术设计](../../ai4ss-mailbox-event-driven-design.md)复用现有Session／Coordinator，覆盖已有inbox的根线程v2，普通API取消全库扫描。本人授权开始修改后，进一步质疑独立补偿进程并要求直接参考Pi、DSH、Codex简化。Jarvis暂停后端实施，修订为消息到达和轮次完成定向触发；重启后保留历史queued消息，由用户显式操作相应线程时处理。2026年11月4日本人再次明确“开始改”，交付[后端PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，434项定向回归及独立实现审阅通过。随后PR已合入`develop@72e42226`，本人要求重新部署5006，12:51按原入口完成更新及健康检查，后端配置保持原样；实施和部署详情统一见设计页第10、11节。
+
+### 11月4日轮次结束后新消息的展示（已排查，待前端修复）
+
+本人追问轮次结束后发送消息是否仍显示在队列，是否应直接进入对话区。核查开发机最新前端`develop@3cdc6333893c84c0687ab2d674ba6a8383774397`，确认当前已有v2线程会先展示为“下一轮任务”：`useAgentSessionRuntime.ts:676`统一发送`delivery="after_current"`，收到`queued`便写入pendingInputs；其`:149`只给尚未建立线程的发送显示临时用户Cell。`agentSessionEvents.ts:256`的projectPendingInputs只投影pending/running/waiting_for_input轮次中的immediate，排除完成态及after_current；`MessageDelivery.tsx:22`继续将未投影的queued记录展示在队列，active只影响操作按钮。`tests/agent-session/protocol.test.ts:42`的现有断言也明确排除上述两种投影场景。主检出`04082468`与最新develop在这四个相关文件上无差异；未据此断言当前5000部署版本。
+
+后端enqueue返回入队时的消息副本，state为queued；消息被模型输入采用、写成用户Cell并确认delivered后，前端通过cell_state事件和状态刷新转入正常对话展示。PR973保留这份响应契约，因此事件驱动接续改造不会自动补齐该前端展示分支。启动或模型准备慢时，消息会在队列中停留更久。
+
+Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新轮时，应立即在对话区显示该用户消息，保留提交／待执行反馈；已有轮次运行时发送after_current才留在待发送队列。前端应复用临时用户消息展示，以message_id与后续真实Cell合并去重，覆盖迟到queued响应、发送失败、切换线程及身份隔离；消息delivery及delivered采用语义继续沿用。此处采用常见的乐观更新思路，可参考[React官方消息提交示例](https://react.dev/reference/react-dom/components/form#optimistically-updating-form-data)；项目保持React18，不要求引入新版Hook或升级依赖。
+
+本轮完成源码及既有断言核查，未运行浏览器或新增测试，未修改前后端产品代码、共享配置或服务。前端修复尚未实施。
+
+## 23. 编辑气泡、重新执行配色与回车提交（2026-11-01）
+
+本人要求“重新执行”沿用此前问答提交按钮的配色；编辑用户消息时去掉文本框边框与拖拽角，让灰色气泡展开并随文本增高。输入区按Enter直接提交，Shift+Enter保留换行。
+
+[PR1326](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1326)已实现并普通merge合入`develop@fae46fefcbd2f8756856e1603ea6aeaff96cecb9`，来源`03f52471`。AI4SS样式将普通气泡和编辑态统一为20px圆角、浅灰底；编辑态展开到对话宽度，输入区透明无框，取消按钮白底，重新执行复用品牌红`#e7505d`与白字，禁用态为中性灰。编辑消息及首页、项目内研究发起区补齐Enter提交、中文输入法组合保护及连续回车防重；已有对话输入区保留原有键盘行为。
+
+8个文件共89项定向回归、AI4SS专项类型检查通过。浏览器使用真实MessageList、ChatComposer及ResearchLauncher组件的隔离夹具，验证编辑区无边框及拖拽角、自动增高、按钮配色，以及三处Enter提交与Shift+Enter换行；夹具使用合成数据，不发起真实模型任务。[编辑态效果图](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-desktop.png)。正式AI4SS构建200.78秒通过，已于11月1日更新5000；运行版本、静态资源和代理检查统一见[当前部署](../../ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
+
+部署后在已登录的5000真实对话中进入编辑并取消，确认展开后的气泡宽704px，内外边框均为0，拖拽关闭，重新执行为品牌红底白字；未提交修改或触发模型。[5000实际效果](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-5000.png)。
