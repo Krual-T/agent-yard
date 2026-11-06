@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: persistent-deployment-narrative-feedback-20261106
+    resource: conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c
+    author: human:tang-shaokun
   - id: jarvis-fixed-markdown-entry-20261105
     resource: conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805
     author: human:tang-shaokun
@@ -73,6 +76,7 @@ sources:
 
 ## 已确认原则
 
+- 2026-11-06，回顾Moonguard部署时，汤少坤指出：“明明没必要写什么迁移之类的多余话术”，但Jarvis仍会写，并认为这可能是一种反复出现的错误信息模式。Jarvis据此修正复盘归因：本案例暴露了将执行过程写入日常运行入口的信息筛选错误，不能据此归结为LifeKit复用能力不足或本人尚需形成更多迁移经验。面向日常使用的常驻说明应直接描述有效规则、路径和使用所需事实；每段内容应帮助后续读者理解或执行任务。有回顾价值的变更经过放到已有项目记录或Git中。现有[写作规则](../../../.agents/skills/write/ai-writing-rules/SKILL.md#根因编辑)已要求清理过渡说明，本案例的改进重点是交付前落实该规则，后续按实际产出观察重复纠正是否减少。公开写作方法可参考[Google长期文档指南](https://developers.google.com/style/timeless-documentation)，其对当前用法的描述原则与本案例适用；本人关于错误模式反复出现的评价按本人反馈保存。[本人反馈](conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c)
 - 2026-10-24，讨论 DATGS、DARPA 的测试用例、边界、behavior 和门禁时，汤少坤明确希望先了解行业已有的测试标准与成熟做法，再据此审视项目约定；不希望在尚未理解已有做法时自创一整套测试方法。同轮进一步说明，更需要看到别人真实的 FastAPI 测试代码、运行实践，以及 Agent 怎样落实，担心当前测试偏离行业惯例或遗漏步骤。后续解释和选型应给出源码实例、适用条件和执行证据，明确项目自行增加的约定。[本人说明](conversation://codex/01a169a9-dc19-7b21-a571-917e30311114)；[本轮源码实例与实测](../../research/testing/2026-10-24-fastapi-code-examples.md)。
 - 2026-10-10，在回看10月4—7日、讨论6—7日反复纠正实验推进的经历时，汤少坤说明自己发现模型“很容易进入一些死结”，因此不断提醒使用第一性原理，回到最初的目的思考问题。这是本人对反复提醒原因的解释；不据此推断其情绪，也不把已有提示词要求视为已经解决该问题。[本人回述](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
 - Jarvis 的稳定身份、表达方式和跨宿主工作方式由项目级 model instructions 定义；LifeKernel 内的复杂任务协作方法由项目级 `orchestrate-subagents` Skill 承载，不扩展为用户级全局规则；根 `AGENTS.md` 保存 LifeKernel 路由、数据与权限边界和热缓存。
