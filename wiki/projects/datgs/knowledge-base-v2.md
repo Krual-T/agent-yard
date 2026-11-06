@@ -1,12 +1,16 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 隔离体验版已部署，原件分析、成果收藏和Wiki回流通过真实验收；跨资料综合、长文和删页政策待完善
+description: 隔离体验版已部署，资料与Wiki管理回归现有界面；旧AI4SS资料迁移与发布兼容性待验收，跨资料综合、长文和删页政策待完善
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: owner-interface-feedback-20261106
+    resource: conversation://codex/01a1ae78-ae3c-7533-a44e-59d5502598a9
+    author: human:tang-shaokun
+    title: 指出新增资料与Wiki管理页面不协调、样式变丑，并询问正式部署与旧客户端兼容性
   - id: live-demo-20261106
     resource: command://ssh/fayu-dev-tsk/2026-11-06-knowledge-v2-live-demo
     author: agent:jarvis
@@ -98,7 +102,9 @@ sources:
 | 交付 | 来源提交 | 当前核对目标 |
 | --- | --- | --- |
 | [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `6d9cb084328f1b317973445a10e53a795913b98f` | `develop@b244ecab7e4d24f2e19ff4523d2bbda397383eb3` |
-| [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `705d12de03730f9003bb2ffaa720c9fa9263d008` | `develop@63a39962d40faabc446892de90cf469e49da1085` |
+| [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `f0a6c63fb82a0f76c6fe97ceb17dc419bdce223a` | `develop@63a39962d40faabc446892de90cf469e49da1085` |
+
+本人指出新增资料／Wiki管理页面与现有AI4SS不协调，截图显示大面积遮罩弹窗、原生表单和卡片列表。修复已进入前端PR：管理页改在现有主内容区打开，保留左侧导航和原对话实例，沿用现有颜色、字体、图标及操作样式；资料和Wiki默认打开首项，上传和编辑说明按需展开。AI4SS类型检查及161项相关检查通过，工作区33项回归通过；页面组合检查覆盖关闭后保留对话、草稿、目录与焦点。本轮真实浏览器连接仍受插件内部异常阻塞，尚未完成修复后截图与真实点击验收。
 
 现在可沿一条路径理解实现：用户在空间上传 Excel，服务保留完整原件并登记资料，Celery 解析、建立检索索引并处理 Wiki；项目 Agent 根据当前空间和会话授权准备原件，在 Sandbox 中用 Python 或 R 分析。实际输入、脚本与结果随执行及历史 attempts 保存，用户可以从文件预览、已发布成果或对话选段收藏知识素材，也可以直接写条目。Wiki 编辑器提供目录、版本冲突、历史恢复、历史来源下载、问题处理和页面链接网络。
 
@@ -114,6 +120,14 @@ sources:
 - 实际研究通过 Agent 读取原始 CSV 和方法说明，用 Python 生成六行结果：A 站逐日 12%、16%、21%，B 站 5%、7%、9%，逐行复算一致。结果收藏到知识素材后自动生成“人工水华样例：真实计算结果”，Wiki 保留真实执行身份，输入、脚本、结果下载均与实际文件逐字节一致。
 - 收尾新增来源 API 与跨执行回归21项通过，生成及来源管道回归12项通过；前端新增项目类型回归6项，相关检查119项及最新目标引入的19项回归通过。生成请求改为 JSON object 模式，字段契约随消息发送并保持完整本地校验；同一人工 CSV 的5次真实调用全部通过，耗时4.55—6.46秒。
 - 本轮连接部署后端的浏览器点击验收受插件内部 `timeoutMs` 异常阻塞；生产页面、脚本和带真实登录身份的前端 API 代理已用 HTTP 验证。此前14项浏览器测试使用契约替身。新版真实出处接口返回200，原execution及输入、脚本、结果资源投影匹配。真实研究的一次 `publish_artifact` 因模型省略文件扩展名失败，工作区结果可下载并成功收藏；正式 Artifact 发布本次未通过。
+
+### 旧客户端兼容性核查（2026-11-06）
+
+独立5010/5016体验服务使用正式仓库的PR来源和生产构建；正式业务服务与原5000/5006共享服务尚未切换。新知识管理前端需要配套新后端，不能单独连接旧后端使用新增功能。
+
+后端包含AI4SS资料读取的行为替换：会话扩展停止将旧空间的KB/QT绑定映射到Agent配置，AI4SS知识工具和Sandbox改用空间知识库v2。因此旧AI4SS空间需要先完成旧资料迁移与验收，再切换服务；业务迁移apply尚未执行，不能把这次升级描述为对旧AI4SS项目无影响。普通DATGS的旧ALGORAG/QT、登录、写作和审验接口继续保留，其他应用默认不启用空间知识库；共享运行时仍需按实际消费者验收。
+
+定向检查62项通过，覆盖旧路由合同、工具投影、文件读取、bash命令、沙箱获取与运行时装配。运行时装配另有5项失败，在后端目标`develop@b244ecab`的隔离工作树复现相同5项，涉及现有事件处理或取消流程；该基线工作树已回收。失败详情保存在开发机`/tmp/datgs-legacy-compat.log`及`/tmp/datgs-legacy-compat-baseline.log`，不作为已通过的兼容性证据。
 
 ### 体验入口与使用流程
 
