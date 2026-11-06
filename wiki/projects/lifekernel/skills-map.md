@@ -1,22 +1,23 @@
 ---
 type: Capability Map
 title: LifeKernel 方法论与技能使用地图
-description: 按当前问题定位常驻原则、13项思考方法和任务工作流，说明重叠内容及正文归属
+description: 盘点13项方法、9个相关任务入口及产品科研参考库的用途、输入输出、存放位置与核对范围
 tags: [lifekernel, methodology, skills, organization]
-aliases: [方法论地图, 方法库, 思考工具箱, 技能地图]
+aliases: [方法论地图, 方法盘点, 方法库, 思考工具箱, 技能地图]
 keywords: [苏格拉底式提问, 第一性原理, 本体论, 本体工程, 反向拆解, 跨领域借解, 经典问题, 横纵分析, 横纵分析法, 事实核查, 专家会诊, 双向钢人论证, 最小实验, 双层解释法, 天赋探索, 人生设计术]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-06T19:53:00+08:00
+  at: 2026-11-06T20:13:17+08:00
 sources:
-  - id: organization-request-20261106
+  - id: staged-inventory-request-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
+    title: 按盘点、确定问题、重新定位、重构四步推进，当前只做第一步
   - id: current-inventory-20261106
     resource: command://codex/lifekernel-methodology-organization/2026-11-06
     author: agent:jarvis
-    title: 实读13项方法、相关技能入口、产品目录和既有学习记录
+    title: 实读13项方法与相关任务入口，核对产品77项目录及本地文件、科研17篇手册链接和既有学习记录
   - id: methodology-consolidation-request-20261022
     resource: conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e
     author: human:tang-shaokun
@@ -27,95 +28,124 @@ sources:
 
 # LifeKernel 方法论与技能使用地图
 
-2026-11-06，汤少坤提出继续整理此前讨论过、目前比较杂乱的方法论。本页把现有入口按用途组织，方便回答“现在该用哪个方法、正文在哪里、哪些内容重叠”。分类与归并建议属于 Jarvis 的整理判断；现有 Skill 的名称、安装和调用规则继续以活动正文为准。
+2026-11-06，汤少坤明确按四步推进：盘点现有方法 → 确定存在的问题 → 重新确定 `find-methodology` 的定位 → 重构。当前完成第一步。本页按现有存放位置登记材料，说明用途、输入、动作、产出与读取范围；问题裁决和目标结构留在后续步骤。
 
-## 先按当前障碍找入口
+盘点主体为 `find-methodology` 的 13 项正文，以及与本次讨论直接相关的 9 个任务入口。产品库的 77 项参考、科研入口的 17 篇手册链接按各自目录单列；工程专用与工具操作入口列在后部。方法条目、Skill 入口和参考文档采用各自的计数单位。
 
-任务已经明确时，直接进入对应工作流。遇到具体卡点，再从思考方法中补充所需部分；简单任务可以直接处理。
+## find-methodology 当前保存的内容
 
-| 当前情况 | 从哪里开始 |
-| --- | --- |
-| 绕了很久，目标、事实和假设混在一起 | 第一性原理；关键含义仍不清楚时用苏格拉底式提问 |
-| 概念、角色、关系或分类混杂 | 本体工程 |
-| 想学习一个优秀成品，或寻找已有解法 | 反向拆解、跨领域借解；同时检查是否属于经典问题的变体 |
-| 需要核实说法、系统了解对象或比较资料 | `research`；按需要选事实核查或横纵分析 |
-| 两个选项难取舍，或不同专业关注点冲突 | 双向钢人论证、专家会诊 |
-| 争论取决于一个尚未验证的关键假设 | 最小实验 |
-| 要理解概念、写清材料或同步工作 | `output-style`、`ai-writing-rules`；双层解释按受众选用 |
-| 要做产品、科研、技术设计、复盘或协作 | 直接使用下方对应任务工作流 |
-| 想探索个人优势与未来方向 | 天赋探索、人生设计；以本人具体经历和实际反馈修订判断 |
+当前 [SKILL.md](/home/Shaokun.Tang/.codex/skills/find-methodology/SKILL.md) 写明两项职责：任务开始时查看是否有适用方法；对话出现新的可复用方法时收录到 `references/` 并更新索引。已有场景表包含以下 13 项。入口同时要求篇幅和交互按实际需要调整。
 
-## 常驻原则与按需方法
+正文在本机 `/home/Shaokun.Tang/.codex/skills/find-methodology/references/`。以下按原文件编号排列，全部已实读；表中动作、数量与产物来自当前正文。
 
-常驻原则由活动指令维护；本页提供入口，完整要求在原处读取：
+| 编号与方法 | 输入 | 核心动作 | 当前正文要求的产出 |
+| --- | --- | --- | --- |
+| 01 [苏格拉底式提问](/home/Shaokun.Tang/.codex/skills/find-methodology/references/01-socratic-inquiry.md) | 具体困惑、事情经过、自己的理解和卡点 | 逐次提问，区分事实、解释、价值和目标；最多 6 问，信息足够时停止 | 准确的新问题、已知事实、待验假设、关键变量；确认新问题后再给判断与行动 |
+| 02 [双层解释法](/home/Shaokun.Tang/.codex/skills/find-methodology/references/02-two-layer-explanation.md) | 想理解的概念或问题 | 用生活例子解释，再用专业术语解释机制和边界 | 两层解释、术语对应、易错点及 3 个理解检查问题 |
+| 03 [反向拆解](/home/Shaokun.Tang/.codex/skills/find-methodology/references/03-reverse-teardown.md) | 一个优秀成品，以及想从中学会什么 | 还原服务对象、目标、结构、关键选择和完成标准 | 3～5 条可复用规律、操作清单、一个小练习 |
+| 04 [横纵分析法](/home/Shaokun.Tang/.codex/skills/find-methodology/references/04-horizontal-vertical-analysis.md) | 产品、公司、人物、技术、行业或事件 | 沿时间梳理演变，按共同维度比较同类，再推演 3 条未来路径 | 结论、时间线、对比表、分析、未来判断与待确认项；正文指定 10000～30000 字 |
+| 05 [事实核查](/home/Shaokun.Tang/.codex/skills/find-methodology/references/05-fact-checking.md) | 一项说法、观点、数据、结论或方案 | 拆分事实、推论和价值判断；核实来源并审查假设、因果和替代解释 | 事实可信程度、关键推理漏洞、补强后的版本与结论适用程度 |
+| 06 [专家会诊](/home/Shaokun.Tang/.codex/skills/find-methodology/references/06-expert-panel.md) | 问题、事实、目标与约束 | 选择 3 种互补专业视角，各自分析并相互质疑；正文要求避免编造真实人物观点 | 综合方案、成立条件、风险、退出条件与第一步 |
+| 07 [第一性原理](/home/Shaokun.Tang/.codex/skills/find-methodology/references/07-first-principles.md) | 想解决的问题 | 区分基本事实、惯常假设、目标和资源约束，再推导路径 | 新路径、成立前提、验证第一步，以及原方案的表面修补部分 |
+| 08 [跨领域借解](/home/Shaokun.Tang/.codex/skills/find-methodology/references/08-cross-domain-transfer.md) | 背景、当前做法、约束和卡点 | 抽象问题结构，从历史及至少 3 个远距领域寻找相似机制，核对迁移条件 | 3 种可借用机制、当前场景的解法与一个可逆实验 |
+| 09 [双向钢人论证](/home/Shaokun.Tang/.codex/skills/find-methodology/references/09-two-sided-steelman.md) | 两个选项、目标和现实约束 | 比较双方最强理由、条件、收益、风险与反对意见；提出一个关键问题 | 找出分歧与关键变量，等回答后给明确判断、理由和行动 |
+| 10 [用最小实验替代空想](/home/Shaokun.Tang/.codex/skills/find-methodology/references/10-minimum-experiment.md) | 正在纠结的选择或想法 | 找出 3 个待验假设，选一个设计低成本、可逆实验 | 具体动作、时间资源、观察指标、继续与停止条件、新信息和第一步 |
+| 11 [挖掘隐藏天赋](/home/Shaokun.Tang/.codex/skills/find-methodology/references/11-hidden-talents.md) | 童年、成年工作生活、投入感和羡慕对象等经历 | 沿 4 条主线逐次追问，最多 10 个主问题；把优势判断连接到具体经历 | 约一万字的天赋使用说明书，包含经历依据、适用环境与 30 天实验 |
+| 12 [人生设计术](/home/Shaokun.Tang/.codex/skills/find-methodology/references/12-life-design.md) | 当前生活状态、工作观、人生观和具体经历 | 经由位置、指南针、寻路、生成可能四阶段，讨论 6～9 个主问题 | 3 个五年人生版本、原型行动与 8000～12000 字设计蓝图 |
+| 13 [本体论（本体工程）](/home/Shaokun.Tang/.codex/skills/find-methodology/references/13-ontology-engineering.md) | 领域、要回答的问题、现有术语或工程材料 | 按七步明确范围、复用模型、定义概念关系与约束、用实例检验 | 范围与能力问题、概念模型、关系约束、验证结果和待确认项；需要时映射到代码与存储 |
 
-- 从最终目标、基本事实和真实约束出发，并考虑经典问题与已有解法：[Jarvis 的任务推进](../../../.codex/model-instructions/Jarvis.md#任务推进)。
-- 对新增对象、依赖和流程作实际取舍，优先复用现有实现：[开发协作的工程判断](../../../.agents/development.md#工程判断)。
-- 保留事实、本人陈述、助手判断及来源的区别，一个事实维护一份权威记录：[Wiki 维护](../../../.agents/skills/using-wiki/SKILL.md#增删改与整理)。
+01～12 主要以可复制 Prompt 保存；13 同时包含用法说明、设计准则、工程映射、实例和示例 Prompt。13 项均为现有 `find-methodology` 的参考文件。
 
-第一性原理既是常驻要求，也有可在复杂问题中展开的参考方法。跨领域借解与“经典问题变体”共同帮助寻找可迁移机制，使用时要核对当前问题的差异与解法前提。
+## 相关任务入口中已有的方法与流程
 
-## 13 项思考方法，按六种用途归组
+以下 9 个入口的正文已读。这里登记各入口当前组织的内容，保留其原名和独立输入产出。
 
-截至 2026-11-06，现有正文位于本机 `~/.codex/skills/find-methodology/references/`，尚未纳入 LifeKernel 的 Git。下表的文件名相对该目录；方法完整正文继续在原文件中维护。
-
-| 用途 | 方法与现有文件 | 解决什么问题，得到什么 |
+| 当前入口 | 内部已有的方法或流程 | 主要输入 → 产出 |
 | --- | --- | --- |
-| 澄清与建模 | 苏格拉底式提问 · `01-socratic-inquiry.md` | 追问会改变判断的歧义，形成准确问题及待验证假设 |
-| 澄清与建模 | 第一性原理 · `07-first-principles.md` | 区分基本事实与习惯假设，从目标和约束推导可行路径 |
-| 澄清与建模 | 本体工程 · `13-ontology-engineering.md` | 定义概念、关系和约束，用真实实例检查模型 |
-| 学习与借鉴 | 反向拆解 · `03-reverse-teardown.md` | 从成品还原目标、结构与关键选择，提炼可迁移做法 |
-| 学习与借鉴 | 跨领域借解 · `08-cross-domain-transfer.md` | 寻找结构相似的经典问题或外部案例，转成当前可试的机制 |
-| 调研与查证 | 横纵分析法 · `04-horizontal-vertical-analysis.md` | 结合演变过程与同类比较，解释现状、路径依赖和条件 |
-| 调研与查证 | 事实核查 · `05-fact-checking.md` | 检查来源、时效与推理，形成带依据和适用范围的判断 |
-| 选择与验证 | 专家会诊 · `06-expert-panel.md` | 引入互补的分析视角，找出分歧及背后假设 |
-| 选择与验证 | 双向钢人论证 · `09-two-sided-steelman.md` | 认真比较两个方向的最强理由，识别改变选择的关键变量 |
-| 选择与验证 | 最小实验 · `10-minimum-experiment.md` | 用低成本、可逆行动区分关键假设，提前写清结果如何影响决定 |
-| 解释与表达 | 双层解释法 · `02-two-layer-explanation.md` | 连接通俗例子与准确术语，说明机制、边界和易误解处 |
-| 个人探索 | 挖掘隐藏天赋 · `11-hidden-talents.md` | 从具体经历整理优势与投入感线索，再用实践检验 |
-| 个人探索 | 人生设计术 · `12-life-design.md` | 探索不同未来方向，转成可尝试的对谈、体验和原型行动 |
+| [research](../../../.agents/skills/research/SKILL.md) | 事实查证；系统调研，包括初查、确定方向、深入分析、交叉检验和报告 | 待查问题、已有材料与用途 → 有来源的直接答复或调研报告 |
+| [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md) | 起草、检测、改写三种模式；事实与语义核对、根因编辑、论证质量、变化说明 | 写作任务或原文、读者和证据 → 正文、质量缺口报告或改写稿 |
+| [output-style](../../../.agents/skills/output-style/SKILL.md) | 按理解需要选择文本、图解、交互解释、旁白视频四种呈现；文本参考 ISO 24495-1 | 要说明的内容、受众及指定形式 → 相应解释产物 |
+| [product-management](../../../.agents/skills/product-management/SKILL.md) | 常用任务路由及 77 项产品参考；含问题澄清、研究、战略、实验、PRD、路线图等 | 当前产品问题及资料 → 按所选子方法交付画布、分析、决策或产品文档 |
+| [research-starter-kit](/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/research-starter-kit/SKILL.md) | 科研、论文写作、杂项三组手册目录，共 17 篇外部手册链接 | 具体科研或论文任务 → 对应手册与其指导的产物；手册正文需另读 |
+| [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md) | 查已有实现 → 走通场景 → 定义结构与契约 → 对对象做减法 → 独立审阅与修订；引用写作规则 | 已明确需求、仓库、约束和目标读者 → HLD/LLD、设计取舍与审阅结论 |
+| [orchestrate-subagents](../../../.agents/skills/orchestrate-subagents/SKILL.md) | 子智能体和独立会话两种协作模式；责任划分、信息筛选、跟进、验收 | 已授权任务、依赖和交付条件 → 分工、交接与经核验的整合结果 |
+| [using-wiki](../../../.agents/skills/using-wiki/SKILL.md) | 检索原文、增删改时同步整理、区分当前与历史、按主题组织、维护索引 | 待回想的信息或有依据的新信息 → 可追溯记忆和检索入口 |
+| [periodic-review](../../../.agents/skills/periodic-review/SKILL.md) | 读登记来源 → 恢复经历变化 → 形成解释 → 交流 → 记录与回看改进；日周月年四种尺度 | 时期、经历、既有判断与本人补充 → 变化解释、改进建议或复盘记录 |
 
-前 12 项目前主要是完整 Prompt，第 13 项已有适用场景、步骤、约束与实例说明。部分正文存在硬性要求：横纵分析要求 10000～30000 字，钢人论证要求先问一次、等回答后再判断；苏格拉底式提问已允许信息足够时停止。正文整理按这些具体缺口修订。个人探索中的心理学标签和因果解释按待验证假设使用；“专家会诊”指分析视角的组合，实际专家意见需要独立来源。
+科研入口存在于主工作区的本地安装中，未出现在本轮会话可用 Skill 清单中。产品的隐藏参考库也在主工作区核对；任务工作树未自动复制这些忽略安装目录。
 
-## 任务工作流与执行能力
+### 产品参考库的现有目录
 
-工作流负责具体交付，可按实际需要组合思考方法。各入口保持自己的材料、权限和验证要求；准确可用名称以当前宿主清单为准。
+[完整 77 项目录](../../../.agents/skills/product-management/references/catalog.md)已经逐项核对本机文件存在，登记项与安装项一致。本轮核对目录和安装清单，子技能正文尚未逐项审读。
 
-| 要完成的任务 | 正文入口与分工 |
+| 现有目录分组 | 条目数 | 目录中的例子 |
+| --- | ---: | --- |
+| 需求与问题 | 8 | 问题框定画布、Jobs to be Done、Lean UX、机会方案树 |
+| 用户研究 | 5 | 访谈准备、产品发现、用户旅程、用户声音提取 |
+| 定位与战略 | 9 | 定位声明、Ansoff、五力、SWOT、PESTEL、TAM/SAM/SOM |
+| 优先级、路线图与实验 | 7 | 优先级选择、路线图、需求假设、功能投资、低成本验证 |
+| PRD 与交付拆分 | 6 | PRD、Epic 拆解、用户故事、故事地图和故事拆分 |
+| 市场与竞争情报 | 12 | 公司研究、市场格局、竞品快照、竞争分析、定价追踪 |
+| 利益相关方与讨论 | 4 | 相关方识别、映射、沟通与讨论组织 |
+| 增长、定价与财务 | 7 | 获客渠道、业务健康、定价财务影响、SaaS 指标 |
+| AI 产品 | 4 | AI 构想画布、准备度、上下文设计、编排顾问 |
+| 产品生命周期与退出 | 8 | 生命周期策略、退出准备度、流程、沟通与内部准备 |
+| PM 职业发展 | 5 | 产品判断面试、视角跨度、总监与高管准备度、入职规划 |
+| PM 方法沉淀 | 2 | PM Skill 创建、方法材料整理工作流 |
+
+完整正文安装在 `/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/product-management/references/.library/skills/`。条目依照上游名称登记为“子技能”，其中包括分析框架、互动顾问、参考表和完整流程。
+
+### 科研手册的现有目录
+
+核对范围为本地入口的链接标题和分组；以下 17 篇外部正文尚未在本轮访问。
+
+| 现有分组 | 条目数 | 入口登记的手册 |
+| --- | ---: | --- |
+| 如何做科研 | 6 | 找论文、读论文、想 Idea、学术汇报、高效 Meeting、研究习惯 |
+| 如何写论文 | 8 | 论文画图、Abstract、Introduction、Related Works、Methods、Experiments、Reference、Rebuttal |
+| 杂项 | 3 | 学术会议参会、奖学金、AI 辅助科研 |
+
+## 已在常驻指令或学习记录中出现的做法
+
+这些记录与上面的条目可能指向同一做法，按实际保存位置登记：
+
+| 已有做法 | 当前记录位置与内容 |
 | --- | --- |
-| 查证、专题研究与方案比较 | [research](../../../.agents/skills/research/SKILL.md)：按问题选择事实查证或系统调研 |
-| 起草、审计、改写及团队工作同步 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md)：维护事实和语义忠实；工作同步用[变化与效果的写法](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md) |
-| 把概念、机制或方案解释清楚 | [output-style](../../../.agents/skills/output-style/SKILL.md)：按理解需要选择文字、图解、交互或旁白视频 |
-| 需求、用户研究、PRD、优先级与路线图 | [product-management](../../../.agents/skills/product-management/SKILL.md)：先用常用路由，其余查[分类目录](../../../.agents/skills/product-management/references/catalog.md)；本机已有 77 项隐藏参考 |
-| 找论文、读论文、研究构思与论文写作 | [research-starter-kit](../../../.agents/skills/research-starter-kit/SKILL.md)：定位外部手册，使用时读取对应原文 |
-| 功能技术方案与设计评审 | [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md)：实读目标仓库，说明复用、取舍与验证 |
-| 分工、交接、跟进与验收 | [orchestrate-subagents](../../../.agents/skills/orchestrate-subagents/SKILL.md)：按已授权的协作方式执行 |
-| 保存与修订记忆 | [using-wiki](../../../.agents/skills/using-wiki/SKILL.md)：检索已有主题，同步正文与索引 |
-| 日、周、月、年复盘 | [periodic-review](../../../.agents/skills/periodic-review/SKILL.md)：按已登记来源恢复经历，讨论变化并按要求成稿 |
+| 第一性原理 | [Jarvis 任务推进](../../../.codex/model-instructions/Jarvis.md#任务推进)中的常驻要求；方法库另有展开用的 Prompt |
+| 寻找经典问题与已有解法 | 常驻任务推进已有要求；[学习记录](../../life/problem-solving-prompts.md)保存本人“我碰到的问题是什么经典问题的变体，并且有什么解法”的原话 |
+| 借助领域专家视角 | [DARPA 学习记录](../darpa/learning-and-reflection.md)保存本人用相关领域专家视角思考问题的做法 |
+| 向不熟悉背景的人说明变化 | [变化说明参考](../../../.agents/skills/write/ai-writing-rules/references/change-narratives.md)按实际差异形成主题，连接动作、机制与直接效果；[学习记录](../darpa/learning-and-reflection.md)保存个人体会 |
+| 用可视化说明复杂状态 | [DARPA 学习记录](../darpa/learning-and-reflection.md)记录通过可视化说清不同状态的预期效果；相关制作流程位于 `output-style` |
+| 持续加工和修订知识 | [DARPA 学习记录](../darpa/learning-and-reflection.md)保存个人理解；`using-wiki` 与复盘参考已有对应整理、回看做法 |
+| 复用已有实现、按实际需要决定新增对象 | [开发协作规则](../../../.agents/development.md#工程判断)及技术设计 Skill 中已有相应工程判断要求 |
 
-飞书用官方 `lark-suite`，浏览器用宿主提供的官方 Browser 或 Chrome 入口。办公文件按提取、创建编辑和版式核验选择对应技能，个人正式文稿排版用 `markdown-to-pdf`。这些入口承担实际操作；安装和退役历史见[历史盘点](skills-history.md)。
+## 工程专用和工具入口的登记
 
-## 相关内容与整理判断
+本轮对以下工程专用入口核对了名称、用途描述与章节目录，正文和子参考尚未逐项审读：
 
-以下材料可以组合使用。2026-11-06 重新核对后，Jarvis 建议先原位修正文与触发边界，三处正文迁移暂缓；活动文件尚未按候选修改。
+| 当前入口 | 声明的用途 |
+| --- | --- |
+| [pytorch-patterns](/home/Shaokun.Tang/.codex/skills/pytorch-patterns/SKILL.md) | 模型、数据、训练、项目结构、实验配置、记录与恢复的工程模式 |
+| [frontend-design](/home/Shaokun.Tang/.codex/skills/frontend-design/SKILL.md) | 前端视觉设计与设计推敲 |
+| [vercel-composition-patterns](/home/Shaokun.Tang/.codex/skills/composition-patterns/SKILL.md) | React 组件组合、复用 API 与组件结构 |
+| [vercel-react-best-practices](/home/Shaokun.Tang/.codex/skills/react-best-practices/SKILL.md) | React 与 Next.js 性能实践 |
+| [web-design-guidelines](/home/Shaokun.Tang/.codex/skills/web-design-guidelines/SKILL.md) | 界面规范、可访问性和用户体验审查 |
+| [reverse-engineer-anything](/home/Shaokun.Tang/.codex/skills/reverse-engineer-anything/SKILL.md) | 以发布产物或运行证据开展逆向分析 |
+| [develop-dsh-plugins](../../../.agents/skills/develop-dsh-plugins/SKILL.md) | DSH/Cordis 持久插件的开发、验证、安装与回退 |
 
-| 内容 | 当前关系 | 当前建议 |
-| --- | --- | --- |
-| 事实核查与 `research` 的事实查证 | 共享事实核验动作；方法正文另含推理、价值判断、因果及替代解释的审查 | 保留用途差异；核实事实由调研流程处理，涉及论证时按需补充方法 |
-| 横纵分析与系统调研 | 横纵分析是研究对象的一种分析方式 | 先在原位置修订固定篇幅；系统调研按当前问题使用 |
-| 双层解释与 `output-style` | 短模板组织解释层次，任务入口选择呈现形式 | 继续按受众组合使用，保留现有位置；通用写作质量使用 `ai-writing-rules` |
-| 经典问题变体与跨领域借解 | 都寻找可迁移机制，检索范围有所不同 | 经典解法与跨域案例合用一个方法入口，个人学习经历另留原记录 |
-| 专家会诊、钢人论证与最小实验 | 分别发现视角、比较论据、获得反馈 | 保留各自用途；当分歧取决于可验证假设时衔接实验 |
+当前会话另有以下专用操作入口，本轮按宿主清单登记：
 
-现有方法入口已有场景索引，任务工作流也已有按需路由。当前候选先修正确定存在的正文要求与触发边界，再用真实请求观察主导入口、读取材料、追问与产物是否改善。后续若发现入口误选、规则冲突或同一规则重复维护，再据对应案例调整结构。产品入口的 77 项参考、科研的外部手册、技术设计的独立审阅约定继续按现有边界使用。10 月 22 日的五项入口合并及同日早先的三处正文迁移保留在候选页的判断变化中。
+- 文档和媒体：`read-local-documents`、`markdown-to-pdf`、`documents`、`pdf`、`presentations`、`spreadsheets`、`excel-live-control`、`imagegen`、`visualize`。
+- 应用操作：`lark-suite`、Browser、Chrome、`use-musicli`。
+- 技能、模板与环境：`skill-creator`、`skill-installer`、`template-creator`、`openai-docs`、`proxy-network-commands`、`organize-codex-task-titles`。
 
-## 学习经历、来源与后续候选
+这些入口可能包含自己的操作方法；本页尚未把它们内部全部流程展开为方法条目。安装、退役和较早数量保留在[历史盘点](skills-history.md)。
 
-本人何时学到、怎样理解某个方法，由既有记录保存：
+## 本轮完成范围
 
-- [解题 Prompt 学习记录](../../life/problem-solving-prompts.md)：经典问题变体的原话与学习经历。
-- [DARPA 实践中的个人收获](../darpa/learning-and-reflection.md)：专家视角、持续知识加工、可视化说明状态、团队工作同步等实践体会。
+- 已实读 13 项方法正文、9 个相关任务入口，以及直接相关的学习记录、复盘分析与变化说明参考。
+- 已核对产品 77 项目录与安装文件一一对应，科研目录含 17 篇手册链接。
+- 已登记 7 个工程专用入口，以及当前会话的文档、媒体、应用和工具入口；读取深度按上述各节标注。
+- 本轮交付盘点清单，活动 Skill 的正文、名称、位置和安装保持当前状态。
 
-本次已整理本页的导航、分类与关系，并更新相关入口。当前建议的正文修订、真实任务验收和独立版本维护范围见[最小改动候选](methodology-consolidation-proposal.md)，仍待本人决定实施范围。
-
-分类做法参考 [Ontology Development 101](https://protege.stanford.edu/publications/ontology_development/ontology101-noy-mcguinness.html) 中按用途确定范围、复用已有定义和用实例检验的思路，以及 [W3C SKOS Primer](https://www.w3.org/TR/skos-primer/) 对名称、概念关系与分组的区分。本页的四类内容与六组方法是针对现有材料的整理判断。
+后续依本人指定顺序进入问题确认、定位和重构。[此前候选](methodology-consolidation-proposal.md)保留前几轮建议及依据，供后续讨论时回查。
