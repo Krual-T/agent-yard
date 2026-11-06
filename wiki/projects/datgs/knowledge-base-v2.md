@@ -119,6 +119,8 @@ sources:
 
 本机入口为 [DATGS 知识库体验](http://localhost:5010/login?redirect=%2Fai4ss)，服务运行在开发机，通过本机 SSH 转发访问。演示账号及密码保存在开发机运行目录的 `demo-account.json`，不进入 Git。登录后选择“Wiki v2 本地体验”空间，左侧“添加空间资料”可查看两份原件、处理进度与 Wiki；“体验导航”页提供样例链接和历史恢复记录。
 
+体验账号的初始化已按现有网页协议修正：网页先对密码做 Base64，再做 RSA 加密；验收客户端 `demo_client.py` 使用同一协议。初次部署将原始密码直接初始化，造成接口登录成功、网页登录提示密码错误；已通过当前用户修改接口修正同一演示账号，用户可见密码保持不变。修复后经前端 `/api` 代理的登录、用户信息和四个 Wiki 页面均返回200，错误密码仍返回400；证据保存在运行目录的 `login-encoding-before.json` 与 `login-encoding-after.json`。
+
 服务运行目录为 `fayu-dev-tsk:/home/tsk/projects/datgs/.dev/knowledge-v2-demo`。前端5010、API5016，独立 PostgreSQL25446（`knowledge_demo_v2`）、Redis26446和ES29446，均绑定回环地址。API、默认及附件/Sandbox Celery worker和Beat已启动。R镜像通过 `SANDBOX_IMAGE=agent-runtime/sandbox:ai4ss-knowledge-v2-r` 选择。原5000/5006共享实例保持运行；前后端任务工作树因运行服务占用而保留。
 
 1. 用户上传原格式文件并补说明；系统保存原件、资料身份及来源。
