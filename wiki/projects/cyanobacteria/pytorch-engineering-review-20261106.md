@@ -24,6 +24,14 @@ sources:
     resource: https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html
   - id: directory-reference
     resource: https://cookiecutter-data-science.drivendata.org/
+  - id: lightning-hydra-template
+    resource: https://github.com/ashleve/lightning-hydra-template
+  - id: template-resume-tests
+    resource: https://github.com/ashleve/lightning-hydra-template/blob/main/tests/test_train.py
+  - id: hydra-run-output
+    resource: https://hydra.cc/docs/tutorials/basic/running_your_app/working_directory/
+  - id: pytorch-amp-resume
+    resource: https://docs.pytorch.org/tutorials/recipes/recipes/amp_recipe.html#saving-resuming
 ---
 
 # 蓝藻 PyTorch 工程性审查
@@ -164,6 +172,21 @@ cyanobacteria_mae/
 这是本项目的整理建议。模块应随职责增长再拆分，配置可继续复用现有 `Config` 与 argparse；需要复用多组参数时增加配置文件入口。原始数据与运行产物按既有存储边界保留，Git 管理源码、可复用配置与适合入库的划分记录。
 
 每个 run 使用独立目录。新 run 保存解析后的参数、源码提交、环境版本、数据和划分入口；续训沿用同一次运行的身份及最好成绩，并追加恢复记录。该约定可以补进项目的 `AGENTS.md`，供后续开发使用；本轮没有改写上游 Skill 或新增工程依赖。
+
+## 可参考的成熟实践
+
+2026-11-06，本人继续询问这方面的最佳实践。补查维护者原始文档及模板配置、测试代码后，建议采用以下参考：
+
+| 参考 | 已核实的具体做法 | 蓝藻项目可采用的部分 |
+| --- | --- | --- |
+| [Lightning-Hydra-Template](https://github.com/ashleve/lightning-hydra-template#project-structure) | 将配置、源码、数据、日志和测试分开；实验配置可复用，run 目录集中保存配置、日志与 checkpoint | 优先参考目录、实验配置与产物归属约定，继续沿用现有原生 PyTorch 和 `uv` |
+| [Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/opinions/) | 原始数据保持不变，处理流程可重建；notebook 用于探索和交流，可重复执行的代码归入源码 | 固定划分、保留数据来源，分类正式训练入口逐步从 notebook 提取到 Python 包 |
+| [Hydra 输出目录](https://hydra.cc/docs/tutorials/basic/running_your_app/working_directory/) | 按运行生成输出目录，保存配置、命令行覆盖项与运行日志 | 复用“一次实验一份实际配置和产物目录”的规则；当前 `Config` 与 argparse 也可实现 |
+| [PyTorch AMP 恢复说明](https://docs.pytorch.org/tutorials/recipes/recipes/amp_recipe.html#saving-resuming)与前述可复现性文档 | AMP 保存并恢复 GradScaler，DataLoader 的 generator 与 worker 随机源需要显式管理 | 补齐 F3 的恢复规则，并验证优化状态、样本顺序与日志衔接 |
+
+Lightning-Hydra-Template 是社区模板。其实验恢复测试 `tests/test_train.py::test_train_resume` 运行一轮后从 checkpoint 续跑，检查新 checkpoint 和指标；项目还提供 CPU、GPU、AMP 及 CPU 模拟 DDP 的测试入口。本轮仅核读这些实现，未运行模板。模板 README 也列出 logger 实验续接和 Hydra multirun／超参搜索恢复方面的限制，采用时需要针对实际版本验证。
+
+对蓝藻项目，优先形成六项约定：维护源码统一放入 `src/`；实验差异进入配置；每次新实验使用独立 run 目录；保存代码版本、实际配置与划分；完整恢复训练状态；验证保存、续训与中断记录。目录名可随项目调整，约定应通过上述实际行为验收。项目级规则可维护在蓝藻 `AGENTS.md`，与 `pytorch-patterns` 的代码写法规则配合；本轮没有安装模板、改动上游 Skill 或迁移训练框架。
 
 ## 验证与处理顺序
 
