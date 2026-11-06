@@ -1,12 +1,16 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 隔离体验版已部署并修正主题，资料与Wiki沿用现有界面；发布重点为旧DATGS客户端兼容，生成与删页边界待完善
+description: 前后端PR已合入develop并更新共享5000/5006，AI4SS主题已核验；独立示例已关闭、任务工作树已回收，生成与删页边界待完善
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: shared-release-20261106
+    resource: command://ssh/fayu-dev-tsk/2026-11-06-knowledge-v2-shared-release
+    author: agent:jarvis
+    title: 按本人授权合并前后端PR，更新5000/5006、关闭独立示例并回收工作树
   - id: owner-legacy-client-compatibility-scope-20261106
     resource: conversation://codex/01a1ae78-ae3c-7533-a44e-59d5502598a9
     author: human:tang-shaokun
@@ -101,12 +105,14 @@ sources:
 
 ## 当前实施状态（2026-11-06）
 
-本轮按既有数据库与实现设计完成主体开发，在 `fayu-dev-tsk` 的前后端独立任务工作树验证、提交并推送主题分支 `user/tangshaokun/ai4ss-knowledge-v2`，交付到两个独立 PR。11月6日按本人要求启动独立体验实例，完成原件分析、成果收藏和 Wiki 回流；补齐自动 Wiki 的对话与计算出处、来源查询、向量请求分批及可配置的 R 镜像，修复真实模型的结构化请求失败，并限制旧普通项目的学术任务入口，避免创建请求返回422。同步最新后端 `develop` 后修正迁移版本冲突。两个 PR 仍待审阅，未合入 `develop`，未更新原共享服务或执行业务资料迁移。
+本轮按既有数据库与实现设计完成主体开发，在 `fayu-dev-tsk` 的前后端独立任务工作树验证、提交并推送主题分支 `user/tangshaokun/ai4ss-knowledge-v2`。11月6日按本人要求启动独立体验实例，完成原件分析、成果收藏和 Wiki 回流；补齐自动 Wiki 的对话与计算出处、来源查询、向量请求分批及可配置的 R 镜像，修复真实模型的结构化请求失败，并限制旧普通项目的学术任务入口，避免创建请求返回422。同步最新后端 `develop` 后修正迁移版本冲突。随后按本人明确授权，两个 PR 通过正常评审流程以普通合并方式进入 `develop`，共享5000/5006已更新，独立5010/5016示例已关闭，前后端任务工作树已正常回收；未执行业务旧资料迁入。
 
-| 交付 | 来源提交 | 当前核对目标 |
+| 交付 | 来源提交 | 合入 develop 的提交 |
 | --- | --- | --- |
-| [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `6d9cb084328f1b317973445a10e53a795913b98f` | `develop@b244ecab7e4d24f2e19ff4523d2bbda397383eb3` |
-| [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `f0a6c63fb82a0f76c6fe97ceb17dc419bdce223a` | `develop@63a39962d40faabc446892de90cf469e49da1085` |
+| [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `6d9cb084328f1b317973445a10e53a795913b98f` | `c481288155b7a5ab62410fe60eaeb51b5d1d0ec6` |
+| [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `f0a6c63fb82a0f76c6fe97ceb17dc419bdce223a` | `d37e817401e6b3e46c82a35bf5caec3bac8766d9` |
+
+共享服务从固定主工作区运行，数据库核验为唯一头 `20261106_0003`，结构检查无漂移。5006已启动API、Celery worker与Beat，知识处理任务在默认队列消费者中注册；共享知识检索使用独立的本机ES29406、真实embedding与摘要模型，以及包含R的Sandbox镜像。5000显式以`NEXT_PUBLIC_CUSTOM=ai4ss`生产构建，耗时201.46秒，实际提供的构建ID为`uDq-YI4R1LejVsZuvczPr`；登录页、AI4SS页面及代理到5006的空闲检查均返回200，实际脚本选择AI4SS主题。本机原5000转发访问到同一构建。既有前端环境文件保持原内容，部署记录位于开发机`.dev/knowledge-v2-release-20261106/`。
 
 本人指出新增资料／Wiki管理页面与现有AI4SS不协调，截图显示大面积遮罩弹窗、原生表单和卡片列表。修复已进入前端PR：管理页改在现有主内容区打开，保留左侧导航和原对话实例，沿用现有颜色、字体、图标及操作样式；资料和Wiki默认打开首项，上传和编辑说明按需展开。AI4SS类型检查及161项相关检查通过，工作区33项回归通过；页面组合检查覆盖关闭后保留对话、草稿、目录与焦点。本轮真实浏览器连接仍受插件内部异常阻塞，尚未完成修复后截图与真实点击验收。
 
@@ -129,7 +135,7 @@ sources:
 
 ### 旧客户端兼容性核查（2026-11-06）
 
-独立5010/5016体验服务使用正式仓库的PR来源和生产构建；前端已更新至上表来源，修正客户配置后的生产构建耗时169.09秒，页面、脚本与知识管理样式返回200，经前端代理的真实登录、用户信息和Wiki页面请求均返回200，受Git管理的环境文件保持原样。正式业务服务与原5000/5006共享服务尚未切换。新知识管理前端需要配套新后端，不能单独连接旧后端使用新增功能。
+独立5010/5016体验服务此前使用正式仓库的PR来源和生产构建；修正客户配置后的生产构建耗时169.09秒，页面、脚本与知识管理样式返回200，经前端代理的真实登录、用户信息和Wiki页面请求均返回200。收尾时已将共享5000/5006更新到上表合并提交，并关闭独立体验服务。新知识管理前端需要配套新后端，不能单独连接旧后端使用新增功能。
 
 2026-11-06本人明确：AI4SS当前没有使用者，本轮兼容性目标是旧DATGS客户端。以旧客户端连接新后端后仍能正常登录、操作旧知识库与量化库、写作、审验及使用既有会话和工具为发布约束；共享Sandbox与运行时改动按这些真实消费者核查。AI4SS可直接采用知识库v2，其历史资料和旧绑定迁移不列为发布前提，不为此继续增加兼容机制。
 
@@ -137,13 +143,13 @@ sources:
 
 定向检查62项通过，覆盖旧路由合同、工具投影、文件读取、bash命令、沙箱获取与运行时装配。运行时装配另有5项失败，在后端目标`develop@b244ecab`的隔离工作树复现相同5项，涉及现有事件处理或取消流程；该基线工作树已回收。失败详情保存在开发机`/tmp/datgs-legacy-compat.log`及`/tmp/datgs-legacy-compat-baseline.log`，不作为已通过的兼容性证据。
 
-### 体验入口与使用流程
+### 共享入口与使用流程
 
-本机入口为 [DATGS 知识库体验](http://localhost:5010/login?redirect=%2Fai4ss)，服务运行在开发机，通过本机 SSH 转发访问。演示账号及密码保存在开发机运行目录的 `demo-account.json`，不进入 Git。登录后选择“Wiki v2 本地体验”空间，左侧“添加空间资料”可查看两份原件、处理进度与 Wiki；“体验导航”页提供样例链接和历史恢复记录。
+当前共享前端入口为 [AI4SS](http://localhost:5000/login?redirect=%2Fai4ss)，服务运行在开发机，通过原有5000转发访问，沿用共享实例原账号。进入空间后，左侧空间资料和知识素材入口可管理原件、处理进度及Wiki。独立示例的演示账号和样例保存在已停止的示例实例中，没有复制到共享数据库；演示凭据位于开发机运行目录的 `demo-account.json`，不进入 Git。
 
 体验账号的初始化已按现有网页协议修正：网页先对密码做 Base64，再做 RSA 加密；验收客户端 `demo_client.py` 使用同一协议。初次部署将原始密码直接初始化，造成接口登录成功、网页登录提示密码错误；已通过当前用户修改接口修正同一演示账号，用户可见密码保持不变。修复后经前端 `/api` 代理的登录、用户信息和四个 Wiki 页面均返回200，错误密码仍返回400；证据保存在运行目录的 `login-encoding-before.json` 与 `login-encoding-after.json`。
 
-服务运行目录为 `fayu-dev-tsk:/home/tsk/projects/datgs/.dev/knowledge-v2-demo`。前端5010、API5016，独立 PostgreSQL25446（`knowledge_demo_v2`）、Redis26446和ES29446，均绑定回环地址。API、默认及附件/Sandbox Celery worker和Beat已启动。R镜像通过 `SANDBOX_IMAGE=agent-runtime/sandbox:ai4ss-knowledge-v2-r` 选择。原5000/5006共享实例保持运行；前后端任务工作树因运行服务占用而保留。
+共享源码位于 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend` 和 `datgs-backend`；后端使用原共享数据库、Redis及持久目录。独立示例运行目录 `.dev/knowledge-v2-demo`、PostgreSQL25446（`knowledge_demo_v2`）、Redis26446与ES29446的数据卷仍保留，三个容器及API、worker、Beat、前端和本机5010/5016转发均已停止。回收前将任务环境文件和迁移辅助脚本保存在示例运行目录的 `worktree-archive/`，核对源码已交付、无未提交改动、无进程及容器挂载占用后正常移除两个任务工作树；主题分支和提交保留。
 
 1. 用户上传原格式文件并补说明；系统保存原件、资料身份及来源。
 2. Celery 解析并分块，建立关键词和向量索引，再调用模型生成 Wiki 摘要及可选的概念、实体页。失败任务按持久状态重试，资料详情显示处理情况。
@@ -151,7 +157,7 @@ sources:
 4. 用户将有价值的文件、成果或对话选段收藏为知识素材；后台处理该素材并更新 Wiki，同时保留对话及计算出处。普通研究对话通过显式收藏或委托 Agent 维护沉淀到共享 Wiki。
 5. 人工或受托 Agent 编辑页面时进行版本检查，并保留历史。后台更新保护人工正文，相关来源变化通过待核对问题提示。
 
-本次可以直接查看：空间资料中的“水华观测_演示数据.csv”和“观测方法_演示说明.md”；项目“人工水华样例：原格式分析与执行溯源验收”下的“真实原件分析验收”对话；知识素材及 Wiki 中的“人工水华样例：真实计算结果”。“体验导航”及其双链由人工创建，另外三篇摘要由模型生成。研究项目和对话当前通过页面内选择进入，没有独立深链接。
+独立体验验收使用过“水华观测_演示数据.csv”“观测方法_演示说明.md”，项目“人工水华样例：原格式分析与执行溯源验收”下的“真实原件分析验收”对话，以及知识素材和Wiki中的“人工水华样例：真实计算结果”。这些样例保存在已停止的示例实例中。“体验导航”及其双链由人工创建，另外三篇摘要由模型生成。研究项目和对话当前通过页面内选择进入，没有独立深链接。
 
 ### 当前生成边界
 
@@ -159,7 +165,7 @@ sources:
 
 自动生成提示词尚未要求稳定输出页面双链，网络覆盖度需要完善；长文尚无分层生成与独立的上下文预算。已在两个人工样例核对原文保留与引用一致，真实研究语料的准确率和覆盖度评测待开展。
 
-主动删除 Wiki 页的政策继续待定，当前没有删页接口。正式部署仍需按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 升级数据库、配置 ES/模型、运行 Celery Beat，并选择含 R 的 Sandbox 镜像；旧DATGS客户端兼容性按上文范围验收。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](../lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
+主动删除 Wiki 页的政策继续待定，当前没有删页接口。后续部署到其他环境时，按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 核验数据库、ES/模型、Celery Beat及含R的Sandbox镜像；本轮已完成共享5000/5006的配置和更新，旧DATGS客户端兼容性按上文范围验收。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](../lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
 
 ## 本人已明确的意向
 
