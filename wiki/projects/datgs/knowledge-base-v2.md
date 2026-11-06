@@ -1,12 +1,16 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 隔离体验版已部署，资料与Wiki管理回归现有界面；旧AI4SS资料迁移与发布兼容性待验收，跨资料综合、长文和删页政策待完善
+description: 隔离体验版已部署并修正主题，资料与Wiki沿用现有界面；发布重点为旧DATGS客户端兼容，生成与删页边界待完善
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: owner-legacy-client-compatibility-scope-20261106
+    resource: conversation://codex/01a1ae78-ae3c-7533-a44e-59d5502598a9
+    author: human:tang-shaokun
+    title: 明确AI4SS当前没有使用者，兼容性应关注旧DATGS客户端，停止将AI4SS历史数据兼容作为发布重点
   - id: owner-interface-feedback-20261106
     resource: conversation://codex/01a1ae78-ae3c-7533-a44e-59d5502598a9
     author: human:tang-shaokun
@@ -127,7 +131,9 @@ sources:
 
 独立5010/5016体验服务使用正式仓库的PR来源和生产构建；前端已更新至上表来源，修正客户配置后的生产构建耗时169.09秒，页面、脚本与知识管理样式返回200，经前端代理的真实登录、用户信息和Wiki页面请求均返回200，受Git管理的环境文件保持原样。正式业务服务与原5000/5006共享服务尚未切换。新知识管理前端需要配套新后端，不能单独连接旧后端使用新增功能。
 
-后端包含AI4SS资料读取的行为替换：会话扩展停止将旧空间的KB/QT绑定映射到Agent配置，AI4SS知识工具和Sandbox改用空间知识库v2。因此旧AI4SS空间需要先完成旧资料迁移与验收，再切换服务；业务迁移apply尚未执行，不能把这次升级描述为对旧AI4SS项目无影响。普通DATGS的旧ALGORAG/QT、登录、写作和审验接口继续保留，其他应用默认不启用空间知识库；共享运行时仍需按实际消费者验收。
+2026-11-06本人明确：AI4SS当前没有使用者，本轮兼容性目标是旧DATGS客户端。以旧客户端连接新后端后仍能正常登录、操作旧知识库与量化库、写作、审验及使用既有会话和工具为发布约束；共享Sandbox与运行时改动按这些真实消费者核查。AI4SS可直接采用知识库v2，其历史资料和旧绑定迁移不列为发布前提，不为此继续增加兼容机制。
+
+已核对普通DATGS的旧ALGORAG/QT、登录、写作和审验接口保留，其他应用默认不启用空间知识库；量化资料挂载仍走原QT分支。前端PR没有改动旧客户端的公共对话组件、登录、客户配置、主题、全局样式和应用入口。AI4SS资料读取改用v2属于其新功能实现范围。此前反复强调旧AI4SS空间先迁移再发布的结论已按本人说明修正。
 
 定向检查62项通过，覆盖旧路由合同、工具投影、文件读取、bash命令、沙箱获取与运行时装配。运行时装配另有5项失败，在后端目标`develop@b244ecab`的隔离工作树复现相同5项，涉及现有事件处理或取消流程；该基线工作树已回收。失败详情保存在开发机`/tmp/datgs-legacy-compat.log`及`/tmp/datgs-legacy-compat-baseline.log`，不作为已通过的兼容性证据。
 
@@ -153,7 +159,7 @@ sources:
 
 自动生成提示词尚未要求稳定输出页面双链，网络覆盖度需要完善；长文尚无分层生成与独立的上下文预算。已在两个人工样例核对原文保留与引用一致，真实研究语料的准确率和覆盖度评测待开展。
 
-主动删除 Wiki 页的政策继续待定，当前没有删页接口。正式部署仍需按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 升级数据库、配置 ES/模型、运行 Celery Beat，并选择含 R 的 Sandbox 镜像；业务资料迁移 apply 尚未执行。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](../lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
+主动删除 Wiki 页的政策继续待定，当前没有删页接口。正式部署仍需按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 升级数据库、配置 ES/模型、运行 Celery Beat，并选择含 R 的 Sandbox 镜像；旧DATGS客户端兼容性按上文范围验收。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](../lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
 
 ## 本人已明确的意向
 
