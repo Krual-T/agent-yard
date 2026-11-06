@@ -6,8 +6,12 @@ tags: [lifekernel, methodology, reference, curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-06T22:13:34+08:00
+  at: 2026-11-06T22:20:12+08:00
 sources:
+  - id: product-group-and-methodology-body-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 讨论产品管理归入工程组，并要求改造后的find-methodology完整正文
   - id: complete-group-directory-request-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -131,7 +135,7 @@ sources:
 
 下方为拟议 `SKILL.md` 和目录。参考正文的改写需一并落实核心动作、独立使用与嵌入范围的区分；当前未写入活动 Skill，等待后续讨论进入第四步。
 
-本人指出初稿仅列 research、output-style、product-management，看起来遗漏了其他任务 Skill，随后又明确目标是更好地使用 Skill、考虑按科研等用途组成技能包，通用 Skill 正文不出现 LifeKernel。Jarvis 据此修正上一版：完整项目清单保存在[盘点](skills-map.md#项目-skill-总览2026-11-06-补充)，`find-methodology` 保留方法选用、组合和维护边界。技能包仍在当前仓库维护，独立仓库不属于本轮要求。
+本人指出初稿仅列 research、output-style、product-management，看起来遗漏了其他任务 Skill，随后又明确目标是更好地使用 Skill、考虑按科研等用途组成技能包，通用 Skill 正文不出现 LifeKernel。Jarvis 据此修正上一版：完整项目清单保存在[盘点](skills-map.md#项目-skill-总览2026-11-06-补充)，`find-methodology` 保留方法选用、组合和维护边界。后续已确定采用普通目录分组，继续在当前仓库维护。
 
 ```markdown
 ---
@@ -152,6 +156,8 @@ description: 选择、运用和维护通用思考方法，明确方法与当前�
 - 现有工作流已经足够：直接推进。
 
 选用时明确这个方法要解决什么问题、产出什么结果，只读取相关文件。
+嵌入已有工作流时，保留方法的核心分析动作，复用已有材料，沿用当前任务的交互节奏与交付格式。
+独立使用时，按请求范围展开方法自身的引导流程。
 结果足够支持下一步时继续任务；仍有具体缺口时再组合其他方法。
 篇幅、追问和案例数量按当前需求决定，影响判断或行动的信息缺口才触发追问。
 
@@ -185,7 +191,7 @@ description: 选择、运用和维护通用思考方法，明确方法与当前�
 根据任务目标，从当前环境可用的 Skill 中选择对应工作流。
 任务 Skill 负责整体交付与专业判断，本库的方法负责具体分析问题。
 已有工作流覆盖的步骤直接复用，方法的结果交回当前任务继续使用。
-以下是按实际需要选用的配合示例：
+当前环境有对应 Skill 时，可按实际需要采用以下配合方式：
 
 | 任务入口 | 可配合的方法 | 分工 |
 | --- | --- | --- |
@@ -246,7 +252,7 @@ find-methodology/
 
 本人明确选择直接在 `.agents/skills/` 下按目录组织。方案因此采用普通分组目录，移除此前的 `plugins/`、`plugin.json` 和安装打包安排。2026-11-06 通过本机 Codex 的 `skills/list` 核对，已有嵌套入口 `.agents/skills/write/ai-writing-rules/SKILL.md` 被识别为 `repo` 范围且已启用，可沿用这种组织方式。
 
-按本人要求，以下给出完整目录建议：3 个根层入口、4 个用途分组，共 15 个 Skill。通用方法和通用调研放在根层；产品管理已有统一入口和内部参考，保持现有结构。其余技能按主要用途归组，跨组使用通过现有入口组合，同一 Skill 的正文保留一处。分组表达存放位置，各技能仍可服务跨领域任务。
+按本人要求，以下给出完整目录建议：2 个根层入口、4 个用途分组，共 15 个 Skill。通用方法和通用调研放在根层，其余技能按主要用途归组。本人追问产品管理的归属后，Jarvis 将 `product-management` 调整到 `engineering-pack`，组名说明为“产品、工程与协作”，覆盖从需求与产品决策到技术设计、开发协作和验证的交付过程。产品入口仍保留其定位、市场、增长等职责及内部参考。跨组使用通过现有入口组合，同一 Skill 的正文保留一处；目录归属不限制其适用领域。
 
 这是用于后续重构的完整目标结构，尚未迁移。下图省略各 Skill 内部已有的 `SKILL.md`、`references/`、`scripts/` 和 `assets/` 等文件：
 
@@ -254,7 +260,6 @@ find-methodology/
 .agents/skills/
 ├── find-methodology/             # 通用思考方法与专题引导
 ├── research/                     # 通用查证与调研
-├── product-management/           # 产品工作流，内部参考保持归属
 │
 ├── research-pack/                # 科研
 │   ├── research-starter-kit/     # 科研与论文工作指南
@@ -266,7 +271,8 @@ find-methodology/
 │   ├── read-local-documents/     # 读取与提取本地文档
 │   └── markdown-to-pdf/          # Markdown 排版与 PDF 导出
 │
-├── engineering-pack/             # 工程与协作
+├── engineering-pack/             # 产品、工程与协作
+│   ├── product-management/       # 需求、产品决策与交付
 │   ├── write-technical-design/   # 技术设计与评审
 │   ├── orchestrate-subagents/    # 子智能体与独立会话协作
 │   ├── develop-dsh-plugins/      # DSH 插件开发与维护
