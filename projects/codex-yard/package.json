@@ -31,12 +31,17 @@
     "test:mobile-input:ui": "node --use-env-proxy scripts/verify-mobile-input.ts",
     "test:sidebar-copy-models:ui": "node --use-env-proxy scripts/verify-sidebar-copy-models.ts",
     "test:host-preferences:ui": "node --use-env-proxy scripts/verify-host-preferences.ts",
+    "pretest:automations:ui": "npm run build:host",
+    "test:automations:ui": "node scripts/verify-automations.ts",
+    "pretest:automations:cli": "npm run build:host",
+    "test:automations:cli": "node scripts/verify-automation-cli.ts --ui",
     "test:new-chat:ui": "node --use-env-proxy scripts/verify-new-chat.ts",
     "test:terminal:ui": "node --use-env-proxy scripts/verify-terminal.ts"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "rrule": "2.8.1",
     "ws": "8.21.3"
   },
   "devDependencies": {

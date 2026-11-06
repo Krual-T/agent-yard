@@ -45,6 +45,8 @@ import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
 import type { ChromeRequest } from '../browser-reuse/protocol.ts';
 import { adaptVisualizationModule, visualizationSandboxPolicy, webRendererPrefix } from './visualizations.ts';
 import { adaptThreadArchiveModule } from './thread-archives.ts';
+import { automationEndpoints, createAutomations } from './automations.ts';
+import { adaptAutomationModule } from './automation-renderer.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
@@ -194,9 +196,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     await connection.connect();
     return connection;
   }
-  const nativeTools = createNativeAppToolHost({ connectionFor: toolConnection, hostIds: () => ['local', ...sshHosts.keys()],
-    globals, projectlessRoot: join(dataDir, 'workspaces'), configFor: hostId => hostId === 'local' ? hostTools.config : {},
-    async listProjects() {
+  async function listNativeProjects() {
       const local: NativeProject[] = Object.entries(record(globals['local-projects'])).flatMap(([id, value]) => {
         const project = record(value), roots = Array.isArray(project.rootPaths) ? project.rootPaths : [];
         const path = typeof roots[0] === 'string' ? roots[0] : id;
@@ -214,20 +214,26 @@ export async function createNativeWorkbench(options: Options = {}) {
         catch { /* A saved folder may be unavailable or outside Git. */ }
       }));
       return [...local, ...remote];
-    },
+  }
+  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string) {
+    await threadProjects('setMembership', { threadId, hostId, projectless: project === null, assignment: project === null ? null :
+      project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });
+    if (!project) await threadProjects('updateProjectlessThread', { threadId, hostId, outputDirectory: cwd, workspaceRoot: join(dataDir, 'workspaces') });
+  }
+  const taskHost = { connectionFor: toolConnection, listProjects: listNativeProjects,
+    projectlessRoot: join(dataDir, 'workspaces'), configFor: (hostId: string) => hostId === 'local' ? hostTools.config : {},
+    setMembership: setNativeMembership };
+  // Acquire scheduler ownership before opening the shared tools socket.
+  const automations = createAutomations({ ...taskHost, dataDir, changed: () => broadcast({ type: 'automation-runs-updated' }) });
+  const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals,
     async persistGlobals(keys) {
       await persist(); broadcast({ type: 'global-state-updated', keys });
       if (keys.includes('pinned-thread-ids')) broadcast({ type: 'pinned-threads-updated' });
     },
-    async setMembership(threadId, hostId, project, cwd) {
-      await threadProjects('setMembership', { threadId, hostId, projectless: project === null, assignment: project === null ? null :
-        project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });
-      if (!project) await threadProjects('updateProjectlessThread', { threadId, hostId, outputDirectory: cwd, workspaceRoot: join(dataDir, 'workspaces') });
-    },
   });
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,
-  });
+  }).catch(async error => { await automations.close(); throw error; });
   // A daemon request is broadcast to every page subscribed to its thread.
   // Retain each result through the turn so another page or a replay only replies.
   const legacyTitleCalls = new Map<string, Map<string, ReturnType<typeof callHostTool>>>();
@@ -336,6 +342,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(JSON.stringify({ connected: control.connected, rendererVersion, workspace, clients: clients.size,
           appServerVersion: serverVersion(control),
           executionMode: 'shared-daemon',
+          scheduler: automations.status(),
           hosts: [{ hostId: 'local', transport: 'websocket' }, ...catalog.hosts.map(host => ({ hostId: host.hostId, transport: 'ssh-websocket' }))],
           pendingRequests: chromeClients.pendingRequests + httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),
           configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
@@ -358,6 +365,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       if (webRenderer && path.endsWith('.js')) {
         content = adaptVisualizationModule(path, content);
         content = adaptThreadArchiveModule(path, content);
+        content = adaptAutomationModule(path, content);
       }
       if (path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path)) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -492,6 +500,9 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (await petOverlay.handle(message, value => send(client, value))) return;
     const hostId = message.hostId ?? 'local';
     validHost(hostId);
+    if (message.type === 'inbox-item-set-read-state' || message.type === 'inbox-automation-runs-mark-all-read') {
+      await automations.fetch(message.type, message); return;
+    }
     if (message.type === 'ready') {
       for (const key of ['host_config', 'remote_ssh_connections', 'remote_wsl_connections', 'remote_control_connections']) {
         send(client, { type: 'shared-object-updated', key, value: sharedObject(key) });
@@ -548,6 +559,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       // Parameterless RPCs such as config/mcpServer/reload accept null or an
       // omitted params field. Preserve that wire contract instead of sending {}.
       let result = await connection.request(method, requestParams, { mutating: writeMethods.has(method) });
+      if (method === 'thread/archive' || method === 'thread/unarchive') automations.threadArchived(hostId, String(params.threadId), method === 'thread/archive');
       if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
       if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
       if (method === 'config/read') result = publicConfig(result);
@@ -556,7 +568,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       // the optional service-machine Chrome is not configured.
       if (method === 'experimentalFeature/list') {
         const features = Array.isArray(record(result).data) ? record(result).data as ObjectValue[] : [];
-        result = { ...record(result), data: features.map(feature => feature.name === 'in_app_browser' ? { ...feature, enabled: true } : feature) };
+        result = { ...record(result), data: features.map(feature => feature.name === 'in_app_browser' || feature.name === 'in_app_local_automation' ? { ...feature, enabled: true } : feature) };
       }
       if (method === 'getAuthStatus') result = { ...record(result), authToken: null };
       send(client, { type: 'mcp-response', hostId, message: { id, result } });
@@ -588,6 +600,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     const hostId = typeof params.hostId === 'string' ? params.hostId : 'local';
     validHost(hostId);
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
+    if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
     switch (endpoint) {
       case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
       case 'chrome-connections': return chromeClients.connections(params as unknown as ConnectionRequest);
@@ -706,12 +719,14 @@ export async function createNativeWorkbench(options: Options = {}) {
   try {
     await control.connect();
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
-  } catch (error) { clearInterval(reconnectControl); control.close(); await hostTools.close(); throw error; }
+    automations.start();
+  } catch (error) { clearInterval(reconnectControl); await automations.close(); control.close(); await hostTools.close(); throw error; }
   return {
-    server, control,
+    server, control, automations,
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       clearInterval(reconnectControl);
+      await automations.close();
       chromeClients.close();
       files.close();
       await Promise.all([...browsers.values()].map(browser => browser.close()));

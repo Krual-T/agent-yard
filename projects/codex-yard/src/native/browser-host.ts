@@ -36,6 +36,7 @@ registerTerminalShortcut(window, () => publish({ type: 'toggle-terminal' }));
 const mini = createMiniHost(publish);
 const chrome = new BrowserChrome(requestHost, publish);
 Object.assign(window, { workbenchChrome: chrome });
+Object.assign(window, { workbenchResolveAutomation: (id: string) => requestHost('automation-run-resolve', { id, confirmed: true }) });
 let socket: WebSocket;
 let opened: Promise<void>;
 let disposed = false;
@@ -99,6 +100,10 @@ async function send(message: HostMessage) {
   if (chrome.intercept(message)) return;
   if (openClientBrowser(message)) return;
   if (message.type === 'log-message') return;
+  if (message.type === 'fetch' && message.url?.endsWith('/automation-create') && typeof message.body === 'string') {
+    const body = record(JSON.parse(message.body));
+    message = { ...message, body: JSON.stringify({ ...body, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }) };
+  }
   if (files.intercept(message, publish)) return;
   // The Web host does not consume desktop shared objects or runtime config
   // notifications. Avoid serializing the multi-megabyte Statsig snapshot.

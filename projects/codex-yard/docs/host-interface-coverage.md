@@ -39,6 +39,13 @@ UI disables manual compaction while a response is running. See the
 
 ## Remaining interfaces
 
+As of 2026-11-06, the original Scheduled page uses Yard-owned task storage and
+the persistent Node scheduler. `list-automations`, `automation-create/update/delete`,
+`automation-run-now`, `inbox-items`, read-state and archive operations are implemented.
+The service creates conversations through existing local/SSH Codex connections,
+without a running desktop App or browser. See [scheduling and recovery](scheduled-tasks.md)
+for supported task types and validation.
+
 These are confirmed gaps in the pinned renderer's host integration. Some
 controls depend on capabilities, account type, platform, or feature flags and
 may not appear in every session. They remain outside this change.
@@ -60,10 +67,10 @@ may not appear in every session. They remain outside this change.
 
 The running host also rejected these desktop fetch/worker contracts during the
 audit: `worktree-shell-environment-config`, `git-origins`, `git/availability`,
-`git/stable-metadata`, `inbox-items`, `list-automations`, `ambient-suggestions`,
+`git/stable-metadata`, `ambient-suggestions`,
 `global-dictation-hotkey-state`, `external-agent-import-status`, and
 `local-custom-agents`. These affect worktree shell defaults, repository metadata,
-automation/inbox, suggestions, global dictation, external setup import and custom
+suggestions, global dictation, external setup import and custom
 agent discovery respectively. They require host implementations beyond an RPC
 allowlist entry.
 

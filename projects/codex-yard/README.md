@@ -20,11 +20,12 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Browse files and use terminals through Codex's existing host interfaces.
 - Pair an existing Chrome browser, navigate pages, and attach selected elements to a conversation.
 - Display interactive HTML visualizations and the app's Mini interface.
+- Schedule recurring prompts from Scheduled, with persistent task and run history. Yard runs them while Codex App and all browser pages are closed.
 - Use twelve native conversation tools through a permanent host, with the original
   argument schemas, history projection and passive wait behavior. See
   [tool behavior and migration limits](docs/native-app-tools.md).
 
-The next product direction is a task dashboard: clarify and assign work, see which Agent is doing what, and distribute queued tasks to available workers. That scheduler and dashboard are planned features. The current source provides the conversation workspace.
+The next product direction is a task dashboard: clarify and assign work, see which Agent is doing what, and distribute queued tasks to available workers. Worker assignment and its dashboard are planned features. Recurring prompts already run in the Yard service.
 
 ## Versions and requirements
 
@@ -70,6 +71,14 @@ The original interface contacts external configuration and event services. Norma
 
 SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles and chat pins are saved in Yard's `native-state.json` under the data directory, and survive browser reloads and server restarts. The sidebar and conversation tools share the same pin list. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
 
+## Scheduled tasks
+
+Open Scheduled → Create options → Set up manually, choose a project and schedule, and save the prompt. Each run creates a new conversation; the existing task details show its history and open that conversation. Pause, resume, edit and Run now use the same page. Keep the Yard Node service running, for example under your existing service manager. Closing browser pages or Codex App does not stop scheduling; stopping Yard or the machine does.
+
+Yard stores tasks and runs in its own data directory. It does not load the desktop App's task database or require its scheduler. After downtime, each overdue task runs once and advances to its next future time. An unfinished run blocks another run of the same task. An uncertain write is never resent automatically: inspect the conversation or recent chats, then use the recovery action below that run to release the block.
+
+Tasks use an existing local or SSH project directory, or a new projectless directory. They inherit the CLI backend's configured permissions; approval requests wait for you to open the conversation. Automatic worktree creation, heartbeat runs, environment setup scripts, automatic archiving, and desktop notifications are not provided. See [scheduling design and recovery](docs/scheduled-tasks.md).
+
 ## Development
 
 ```bash
@@ -85,6 +94,8 @@ npm run test:app-tools
 ```
 
 Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend and may create real test conversations or execute commands. Inspect a script's configuration before running it against your own account. GitHub CI runs the portable tests, not these live checks.
+
+`npm run test:automations:ui` checks the original Scheduled page using a disposable protocol fixture, including recovery after a lost write reply. `npm run test:automations:cli` starts an isolated CLI backend and a loopback scripted model provider, checks scheduling with no browser, restart recovery and delayed approvals, then runs the same UI against that backend. It uses no personal account or external model requests. `AGENTS_TEST_CODEX_BIN` and `AGENTS_TEST_CHROMIUM` select the installed executables. Evidence stays under ignored `.local/automations-*`.
 
 `npm run test:host-preferences:ui` checks SSH addition, sidebar pins, archive persistence and restoration in a disposable browser and data directory. It uses a synthetic backend by default; `AGENTS_TEST_CODEX_SOCKET`, `AGENTS_TEST_CODEX_HOME` and `AGENTS_TEST_THREAD_ID` can select a disposable CLI fixture. The fixture chat must be named `SSH and pin fixture` and contain a completed turn. With a running second turn, set `AGENTS_LIFECYCLE_ACTIVE=1` to also confirm Stop and archive and check that the turn was interrupted. SSH transport stays on a loopback test stream. `AGENTS_TEST_CHROMIUM` selects Chromium; `AGENTS_TEST_CONFIGURATION_SNAPSHOT` can supply a compatible anonymous configuration snapshot.
 

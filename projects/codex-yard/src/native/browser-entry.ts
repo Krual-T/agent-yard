@@ -13,6 +13,7 @@ import type { BrowserRenderer } from '../browser-reuse/webview.tsx';
 import type { ChromeElementComment } from '../browser-reuse/protocol.ts';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 import { installMobileInput } from './mobile-input.ts';
+import { installAutomationRecovery } from './browser-automation-recovery.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -69,7 +70,7 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
   if (!response.ok) throw new Error(`Local configuration snapshot returned HTTP ${response.status}`);
   return await response.json() as StatsigConfigurationSnapshot;
 });
-runtime.gzt();
+installAutomationRecovery(runtime.gzt());
 const react = runtime.hMt();
 application.Ag();
 runtime.jmt();

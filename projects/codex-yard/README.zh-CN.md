@@ -16,7 +16,9 @@
 
 当前支持共享 daemon 会话、本机与 SSH 项目、SSH 连接发现和新增、侧栏聊天置顶、工作区标签、历史恢复、待发消息、图片粘贴、临时侧聊、文件、终端、Chrome 配对和元素引用，以及聊天中的交互 HTML 可视化。
 
-后续方向是多任务工作台：协助理清和分配需求，集中查看各 Agent 的工作与进度，通过生产者—消费者队列分发任务。任务 dashboard 和调度仍属于待开发功能。
+定时任务由 Yard 服务独立执行。Codex App 和全部网页关闭后，仍会按计划新建会话，并保存运行记录。
+
+后续方向是多任务工作台：协助理清和分配需求，集中查看各 Agent 的工作与进度，通过生产者—消费者队列分发任务。工作分配与 dashboard 仍属于待开发功能。
 
 ## 版本与运行条件
 
@@ -62,6 +64,14 @@ npm start
 
 在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接和聊天置顶保存在数据目录的 `native-state.json`，刷新页面或重启服务后继续保留；侧栏与对话工具共用同一份置顶列表。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
 
+## 定时任务
+
+在 Scheduled → Create 旁的菜单 → Set up manually 中填写提示词、项目和时间。每次执行新建一个会话；任务详情保留历史，可点击进入会话。编辑、暂停、恢复和立即执行沿用原页面。Yard 的 Node 服务需要常驻，可交给已有服务管理器；关闭网页或 Codex App 不影响调度，停止 Yard 或关机期间无法执行。
+
+任务和运行记录保存在 Yard 自己的数据目录，启动不读取桌面 App 的任务库。服务恢复后，每个漏跑任务合并补跑一次，再安排未来时间。同一任务尚未完成时不会重叠启动；请求结果丢失时也不会自动重发。核查已有会话或近期会话后，可在该条记录下解除阻塞。
+
+当前支持在已有本机、SSH 项目或新建的无项目目录执行，继承 CLI 后端已配置的权限。需要审批时，打开会话后处理。自动创建工作树、heartbeat、环境初始化脚本、自动归档和桌面通知暂未提供。[调度与恢复设计](docs/scheduled-tasks.md)
+
 ## 开发验证
 
 ```bash
@@ -77,6 +87,8 @@ npm run test:app-tools
 ```
 
 `scripts/verify-*.ts` 中的完整界面验收脚本需要 CLI 后端，部分会创建真实测试对话或执行命令，运行前应检查其配置。CI 只执行普通测试。
+
+`npm run test:automations:ui` 使用可丢弃的协议夹具，验证原 Scheduled 页面和结果待核实时的解除操作。`npm run test:automations:cli` 启动隔离 CLI 后端与本机模型响应夹具，验证无网页调度、重启恢复、延后审批，再使用该后端验收原页面；不使用个人账号或外部模型请求。`AGENTS_TEST_CODEX_BIN` 和 `AGENTS_TEST_CHROMIUM` 可指定可执行文件，证据保存在忽略目录 `.local/automations-*`。
 
 `npm run test:host-preferences:ui` 在临时浏览器和数据目录中验证 SSH 新增与聊天置顶，默认使用合成后端。可通过 `AGENTS_TEST_CODEX_SOCKET`、`AGENTS_TEST_CODEX_HOME` 和 `AGENTS_TEST_THREAD_ID` 接入可丢弃的 CLI 夹具；测试聊天需命名为 `SSH and pin fixture` 且已有一轮完成的对话。SSH 传输仍使用本机测试流。`AGENTS_TEST_CHROMIUM` 指定 Chromium，`AGENTS_TEST_CONFIGURATION_SNAPSHOT` 可提供兼容的匿名功能配置快照。
 
