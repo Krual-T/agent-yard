@@ -46,7 +46,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 前后端已合入develop并更新5000/5006；蓝藻文档已解析33分块，ES磁盘水位阻断索引和Wiki，待恢复后重试
+- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 前后端已部署5000/5006；蓝藻文档索引受磁盘水位阻断，新增ES已按本人要求关闭，数据卷保留
 - [LifeKernel 方法论与技能使用地图](wiki/projects/lifekernel/skills-map.md) — 盘点13项方法、12个项目Skill及产品科研参考库，区分工作树、用户级与本地安装范围
 - [LifeKernel 周期复盘 v2 改造](wiki/projects/lifekernel-periodic-review-v2.md) — 恢复个人周期复盘的当前模型、已落地范围、真实验收项和仍待决定的信源边界 <!-- memory-recent:fixed -->
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 正式8765已启用 Yard 独立调度，接管日周月年复盘；关闭 Codex App 和网页仍可执行

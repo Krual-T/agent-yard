@@ -1,12 +1,20 @@
 ---
 type: Design Draft
 title: DATGS 知识库 v2
-description: 前后端已合入develop并更新5000/5006；蓝藻文档已解析33分块，ES磁盘水位阻断索引和Wiki，待恢复后重试
+description: 前后端已部署5000/5006；蓝藻文档索引受磁盘水位阻断，新增ES已按本人要求关闭，数据卷保留
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - id: owner-stop-shared-knowledge-es-20261106
+    resource: conversation://codex/01a1b11d-e8ca-7462-9d9d-3e926ab3c31e
+    author: human:tang-shaokun
+    title: 追问新建ES为何无法写入，并明确要求关闭该ES
+  - id: shared-knowledge-es-stopped-20261106
+    resource: command://ssh/fayu-dev-tsk/2026-11-06-stop-shared-knowledge-es
+    author: agent:jarvis
+    title: 按本人要求停止共享知识库新增ES，确认容器退出、29406端口关闭、数据卷保留
   - id: cyanobacteria-upload-index-failure-20261106
     resource: command://ssh/fayu-dev-tsk/2026-11-06-cyanobacteria-upload-index-failure
     author: agent:jarvis
@@ -116,7 +124,7 @@ sources:
 | [后端 PR 992](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992) | `6d9cb084328f1b317973445a10e53a795913b98f` | `c481288155b7a5ab62410fe60eaeb51b5d1d0ec6` |
 | [前端 PR 1366](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366) | `f0a6c63fb82a0f76c6fe97ceb17dc419bdce223a` | `d37e817401e6b3e46c82a35bf5caec3bac8766d9` |
 
-共享服务从固定主工作区运行，数据库核验为唯一头 `20261106_0003`，结构检查无漂移。5006已启动API、Celery worker与Beat，知识处理任务在默认队列消费者中注册；共享知识检索使用独立的本机ES29406、真实embedding与摘要模型，以及包含R的Sandbox镜像。5000显式以`NEXT_PUBLIC_CUSTOM=ai4ss`生产构建，耗时201.46秒，实际提供的构建ID为`uDq-YI4R1LejVsZuvczPr`；登录页、AI4SS页面及代理到5006的空闲检查均返回200，实际脚本选择AI4SS主题。本机原5000转发访问到同一构建。既有前端环境文件保持原内容，部署记录位于开发机`.dev/knowledge-v2-release-20261106/`。
+共享服务从固定主工作区运行，数据库核验为唯一头 `20261106_0003`，结构检查无漂移。5006已启动API、Celery worker与Beat，知识处理任务在默认队列消费者中注册；发布时共享知识检索接入独立的本机ES29406、真实embedding与摘要模型，以及包含R的Sandbox镜像。22:04按本人要求关闭该ES，后端连接配置仍指向29406，知识库v2索引和检索当前不可用，具体状态见下方故障记录。5000显式以`NEXT_PUBLIC_CUSTOM=ai4ss`生产构建，耗时201.46秒，实际提供的构建ID为`uDq-YI4R1LejVsZuvczPr`；登录页、AI4SS页面及代理到5006的空闲检查均返回200，实际脚本选择AI4SS主题。本机原5000转发访问到同一构建。既有前端环境文件保持原内容，部署记录位于开发机`.dev/knowledge-v2-release-20261106/`。
 
 本人指出新增资料／Wiki管理页面与现有AI4SS不协调，截图显示大面积遮罩弹窗、原生表单和卡片列表。修复已进入前端PR：管理页改在现有主内容区打开，保留左侧导航和原对话实例，沿用现有颜色、字体、图标及操作样式；资料和Wiki默认打开首项，上传和编辑说明按需展开。AI4SS类型检查及161项相关检查通过，工作区33项回归通过；页面组合检查覆盖关闭后保留对话、草稿、目录与焦点。本轮真实浏览器连接仍受插件内部异常阻塞，尚未完成修复后截图与真实点击验收。
 
@@ -146,7 +154,9 @@ sources:
 - 失败发生在`search_index.write_chunks`的ES批量索引写入。`http://127.0.0.1:29406`可连接，但集群为red，目标索引的主分片未分配。`_cluster/allocation/explain`明确返回`disk_threshold: NO`：节点使用率90.3%，超过默认high水位90%；可用38.1GiB，低于要求的39.3GiB。容器使用宿主机系统盘，宿主机磁盘余量触发了此限制。
 - 写入先后出现`httpx.ReadTimeout`、`knowledge.index_unavailable`与`knowledge.index_write_failed`。后处理任务2（`knowledge.wiki`）累计失败5次，于21:54:00进入失败队列，最终错误为`knowledge.index_unavailable`；资料状态为`failed`，Wiki页面数为0，摘要模型调用尚未开始。处理代码将后处理错误写到资料的`parse_status`，因此界面呈现“解析失败”。
 
-恢复顺序为释放或扩容磁盘、恢复主分片分配，再通过既有失败任务重试入口处理同一资料。建议将磁盘占用降至85%以下留出余量；原件和已提取分块均在，可复用现有记录。[Elastic官方排障说明](https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status)建议优先释放或增加磁盘空间，调高水位属于临时处理。本轮交付为根因诊断，磁盘恢复与任务重试仍待执行。共享发布核验应加入真实索引写入，以覆盖服务可连接、主分片不可用的状态。
+新建容器的数据卷仍落在宿主机系统盘；ES按整块文件系统的可用空间判断水位，因此空的新索引也会触发该限制。[Elastic官方排障说明](https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status)建议优先释放或增加磁盘空间，调高水位属于临时处理。共享发布核验应加入真实索引写入，以覆盖服务可连接、主分片不可用的状态。
+
+本人随后明确要求关闭该ES。北京时间22:04:53已执行`docker stop --time 20 datgs-knowledge-v2-shared-es`，核验容器为`exited`、`running=false`，宿主机29406端口不再监听，持久卷`datgs-knowledge-v2-shared-es-data`仍保留。后端连接配置仍指向该端口，知识库v2索引与检索当前不可用，Wiki后处理也依赖索引恢复；后续接入与恢复另按本人指示处理。原件与已提取分块可继续复用。
 
 ### 旧客户端兼容性核查（2026-11-06）
 
