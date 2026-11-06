@@ -1,13 +1,20 @@
 ---
 type: Project Note
 title: Moonguard 与 LifeKit 的接入和更新
-description: 已确认通过普通 Git 合并接收上游；本轮待 KIT 发布，复盘配置与本地环境需随 Skill 分组迁移
+description: KIT 0614de2已发布；Moonguard通过普通合并接入并交付到main 6084ca0，12项Skill、记忆与文档能力验收通过
 tags: [moonguard, lifekit, migration, memory]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-07T00:57:09+08:00
+  at: 2026-11-07T01:37:00+08:00
 sources:
+  - id: upstream-update-execution-20261107
+    resource: command://moonguard/lifekit-update/2026-11-07
+    author: agent:jarvis
+    title: KIT发布、Moonguard普通合并、最终目录宿主与功能验收
+  - id: published-update
+    resource: https://github.com/Krual-T/LifeKit/tree/0614de2fed6cb820a7d4c7f16c690de96d438687
+    author: LifeKit contributors
   - id: upstream-update-plan-20261107
     resource: command://moonguard/lifekit-update-plan/2026-11-07
     author: agent:jarvis
@@ -55,9 +62,33 @@ sources:
 
 # Moonguard 与 LifeKit 的接入和更新
 
-## 2026-11-07：接收 KIT 更新计划
+## 2026-11-07：更新已交付
 
-状态：2026-11-07 只读调查与计划；尚未发布 KIT，也未修改 Moonguard。目标是在保留 Luna、私人记忆、项目成果和现有授权的前提下，接入 KIT 的公共能力更新。
+本人审阅计划后以“go”授权实施。LifeKit 的三个公共提交已推送到 GitHub main，API 复核目标为 `0614de2fed6cb820a7d4c7f16c690de96d438687`，本地与远端一致，首发标签保留。
+
+Moonguard 在 `dcf-xingyao` 的 Ubuntu WSL 完成开发和交付：
+
+| 对象 | 实际结果 |
+| --- | --- |
+| 工作树与分支 | `/home/clingmoon/worktrees/moonguard/kit-update`，`user/tangshaokun/moonguard-kit-update`，起点 `924b275f1353b2147fb61d3758a5155fc17bcf1f` |
+| 公共接入提交 U | `dba9d27ac51f5315c44974563470551fbf4cccbd`；第一父为私人起点，第二父为公共 `0614de2` |
+| 最终集成提交 F | `/home/clingmoon/Moonguard` 的 main 为 `6084ca02feda1f72f0a58ed865a42b5bf5eaed07`；第一父为原 `924b275`，第二父为 U |
+| 实际冲突 | 两处 file location，分别是复盘实际 AGENTS 与 Registry；确认新位置内容与原文一致后暂存解决 |
+| 实例适配 | 根 AGENTS 四处链接、注释中的 Hook 路径、wiki-index 命令链接已更新；77项产品参考库及 Node 依赖迁到新位置，PDF 环境在新位置重建 |
+| 私人内容 | 两份复盘配置、Luna 指令原文和五个近期入口（含 ReID 固定）保持；私人受控内容的差异仅为本次实例迁移记录及其导航 |
+| 恢复副本 | `/home/clingmoon/.local/share/moonguard/backups/kit-update-20261107.U4XQaL/`，包含原实例配置、旧产品参考库和PDF环境，保留于该 WSL |
+
+工作树的43项 Wiki／Hook 测试通过。任务工作树和最终根目录的 ensure 均返回 `ok=true`、`fresh=true`；身份、ReID 和法雨周报查询命中对应主题。实际 Codex App 后端 `0.166.0-alpha.6` 在两个目录均发现全部12项公共 Skill，均启用、无发现错误；最终 config/read 确认仍使用原 Luna 指令路径，Hook 停用。
+
+新路径的本地 CSV 转 Markdown 与中文 PDF 导出在两个目录均通过。最终 PDF 为一页 A4，正文、表格与页码可提取，渲染后已查看，未见截断或布局异常。导出记录为思源宋体／黑体；Chromium 输出嵌入的 Type 3 字形，pdffonts 未提供族名。产品经理77个子技能和许可可读，任务副本与原库逐文件比较一致，核心 editable 检索包仍指向最终目录自身源码。
+
+最终切换前复核主目录干净、无 Git 锁，WSL 主目录无业务进程，Windows 无活动 Codex 进程；在远离周六21:00触发时段的窗口完成集成与环境迁移，最终根复验通过、工作区干净。本轮未调整既有自动任务、来源或发送权限，私人历史未推送。此后继续以现有 upstream 获取公开更新并普通合并；撤回时使用下文方案中的 F，恢复副本按本节实际路径取用。
+
+Moonguard 自身的 `wiki/projects/lifekit-migration-20261105.md` 已补充当前公共版本、配置迁移、工作树验收和恢复入口。升级任务工作树已正常回收，分支与提交保留；两个原有研究工作树继续保留。已清理本轮转换样本、依赖副本和最终根的旧 PDF 环境，原环境仍可从上述恢复副本取回。
+
+## 2026-11-07：已批准计划与实施前快照
+
+以下保留实施前的调查和计划；其中待发布、待合并状态对应计划形成时，实际交付结果见上节。目标是在保留 Luna、私人记忆、项目成果和现有授权的前提下，接入 KIT 的公共能力更新。
 
 ### 当前判断
 
@@ -115,11 +146,11 @@ Git 撤回内容后仍保留 F 及公共提交的祖先关系。再次采用该�
 
 以后继续使用已有 upstream：获取公开提交，查看自上次接入以来的提交、文件和模板差异，在独立主题工作树普通合并选定目标，按真实改动验证后集成本地 main。Git 历史记录已接入版本；实际 AGENTS、Luna 指令和宿主配置按模板差异采纳。Skill 目录稳定的版本按实际变化更新，目录迁移只在上游确有调整时执行。
 
-### 已完成验证及边界
+### 计划阶段的验证及边界
 
 本次只读核实了真实仓库、共同祖先、公开远程版本、私人配置和忽略资产。另在本机临时仓库，以公共基线加上 Moonguard `924b275` 的相关路径差异构造受限快照，使用 Git 2.43.0 的 `merge-tree --write-tree` 预演合并 `0614de2`：出现两项 `CONFLICT (file location)`，分别为实际复盘 `AGENTS.md` 和 `Registry.md`；`.gitignore`、`THIRD_PARTY_NOTICES.md` 自动合并。
 
-该预演覆盖 `.agents/`、`.codex/`、根 AGENTS、忽略规则与第三方声明。Moonguard 实机 Git 为2.34.1，正式合并时以实际冲突结果为准。尚未在远端执行合并、迁移环境、发现12项新入口或运行升级后的功能验收。
+该预演覆盖 `.agents/`、`.codex/`、根 AGENTS、忽略规则与第三方声明。Moonguard 实机 Git 为2.34.1；计划形成时尚未在远端执行合并、迁移环境、发现12项新入口或运行升级后的功能验收，后续实际结果见本页开头。
 
 本计划已通过独立技术复审，审阅覆盖上游获取、实例适配、暂停写入窗口、验收、撤回和再次升级；实际发布与升级仍按上述步骤执行。
 

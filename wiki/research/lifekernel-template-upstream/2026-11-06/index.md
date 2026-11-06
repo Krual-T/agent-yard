@@ -2,4 +2,4 @@
 
 ## 文档
 
-* [LifeKernel 到 LifeKit 的 Skill 同步盘点](同步盘点.md) - 已完成KIT本地12项Skill分组、新增2项、更新3项及初始化模板核对；163项测试通过，新旧实例验证完成，尚未公开发布
+* [LifeKernel 到 LifeKit 的 Skill 同步盘点](同步盘点.md) - KIT的12项Skill分组、新增与更新及初始化模板已发布至公共main 0614de2；163项测试及新旧实例验证通过
