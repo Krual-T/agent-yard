@@ -48,6 +48,7 @@ sources:
 
 | 需要回看什么 | 权威入口 |
 | --- | --- |
+| 上传至Wiki全链路、并发控制、冲突与使用边界，11月7日源码核对 | [Wiki生成与并发](knowledge-base-v2/wiki-generation-and-concurrency.md) |
 | 11月6日主体交付、验收、发布、主题修复、ES恢复及现场位置 | [交付与故障恢复](knowledge-base-v2/implementation-2026-11-06.md) |
 | 本人定义、原格式分析取舍、设计阅读反馈与6日认可的交付方法 | [11月设计讨论与判断依据](knowledge-base-v2/design-discussions-2026-11.md) |
 | 完整数据库与字段、接口、事务和失败恢复设计 | [总设计](../../research/ai4ss/2026-11-04-knowledge-schema/调研报告.md)、[实现设计](../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md) |
