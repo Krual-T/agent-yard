@@ -1,11 +1,17 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: "本人确认键盘更新可用；compact等18个漏接接口已修复并部署8765@ab291737，其余宿主缺口已建清单"
+description: "Yard 独立定时任务已实现并验收，关闭 App 和网页仍可执行；正式8765与复盘任务尚待切换"
 aliases: [AgentWorkbench, AGENTS Web 工作台, agentworkbench, codex-yard]
 tags: [agent, codex, task-dispatch, product-discovery]
 status: draft
 sources:
+  - id: owner-yard-independent-scheduling-20261106
+    resource: conversation://codex/01a1aa87-33ee-77f2-8b10-e732d6b3e7e6
+    author: human:tang-shaokun
+  - id: yard-scheduling-validation-20261106
+    resource: ../../projects/codex-yard/docs/scheduled-tasks.md
+    author: agent:jarvis
   - id: owner-yard-compact-and-interface-audit-20261101
     resource: conversation://codex/01a192de-df5f-75d0-a328-d3117c3f58ff
     author: human:tang-shaokun
@@ -164,6 +170,16 @@ sources:
 # Codex Yard（原 AgentWorkbench）
 
 当前主线是保留 Codex App 的页面、功能和操作体验，再扩展任务 dashboard。2026-10-30，本人因新版体验退步决定关闭本轮全量重建 PR、清理工作树并恢复原版编译 JS 快照，随后要求将 Codex Yard 迁回 LifeKernel 直接维护。开发入口为 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard`，遵循 LifeKernel 开发协作规则及该模块 `AGENTS.md`，最终分支为 LifeKernel 本地 `main`。项目曾于2026-10-27独立发布为 [Codex Yard](https://github.com/Krual-T/codex-yard)，独立仓库保留发布历史。`projects/agents-workbench/` 保留拆分前源码、内部验收记录与当前实例的固定数据目录，[PARITY.md](../../projects/agents-workbench/PARITY.md) 仍可追溯历史目标及差距。
+
+## 独立定时任务（2026-11-06）
+
+本人明确要求 Codex App 没运行也能使用 Yard 的定时任务，强调“就是独立的”。实现边界为：Yard 的常驻 Node 服务独立保存、检查和执行任务，使用 Codex CLI 后端创建会话；浏览器和 App 都关闭时仍运行。定时服务不读取 App 的 automation TOML 或 SQLite，也不自动导入旧任务。机器和 Yard 服务仍需运行。
+
+源码提交 `ae3cb7b1` 保留原 Scheduled 页面，补齐创建、编辑、暂停、恢复、立即执行和运行记录；支持现有本机、SSH 项目及无项目会话。服务恢复后将同一任务的漏跑合并为一次，使用持久记录和用户消息 ID 恢复已发出的轮次，不自动重发结果不明的写请求。原记录下提供核查解除操作；异步进度回读不会覆盖用户的已读、归档或解除结果。权限继承后端配置，需要审批时等待用户进入会话处理。具体实现与限制见[独立调度设计](../../projects/codex-yard/docs/scheduled-tasks.md)。
+
+类型检查、182 项测试和独立审阅通过。固定 UI `26.1013.40934` 已验证创建、执行、暂停、进入会话，以及紧凑行和完整结果卡片中的异常核查解除。实际 CLI `0.164.0` 使用隔离配置和本机脚本模型提供方，验证无浏览器到期触发、重启不重发、后台审批等待与后来连接回放。干净导出该提交、重新安装依赖与构建，并屏蔽服务端 App 安装目录后，以上 CLI 与原页面验收再次通过。未使用个人模型账户或发送复盘通知。私人验收与切换准备保存在主工作区的 `projects/codex-yard/.local/independent-scheduling-20261106/`。
+
+正式服务仍是原部署 `8765@ab291737`，只读核查确认尚无 scheduler；本次没有重启它，也没有更改四个正式复盘任务。已核对其模型、项目和提示词，并准备切换与回退顺序：更新 Yard 后先暂停旧 App 任务，再按本人已有周期约定登记到 Yard，防止双跑。复盘的当前规则与历史漏跑事实继续以[周期复盘记录](lifekernel-periodic-review-v2.md)为准。
 
 ## 触屏键盘与消息气泡（2026-11-01）
 
