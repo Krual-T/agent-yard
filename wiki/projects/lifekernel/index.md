@@ -13,5 +13,5 @@
 * [LifeKernel 方法与工作流：问题分析与重构讨论](methodology-consolidation-proposal.md) - 按2个根层入口与4个用途分组维护15项Skill，记录find-methodology定位、方法改写与迁移验证
 * [LifeKernel 技能盘点与安装历史](skills-history.md) - 保存技能盘点、安装与退役依据，记录2026-11-06目录分组和find-methodology项目级重构
 * [LifeKernel 方法论与技能使用地图](skills-map.md) - 现行15项Skill按2个根层入口与4个用途分组组织；find-methodology保留11项思考方法和2项专题流程
-* [LifeKernel 能力源与 LifeKit 公共发布](template-upstream.md) - LifeKernel 先实践验证，LifeKit 按功能提取并维护公共历史；本人已要求取消 LifeKernel 的 upstream 远程
+* [LifeKernel 能力源与 LifeKit 公共发布](template-upstream.md) - LifeKernel 先实践验证，LifeKit 按功能提取；已取消 upstream，KIT 本地完成12项Skill分组及初始化模板更新，尚未公开发布
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](wiki-retrieval-runtime.md) - OKF 检索运行层、LifeKernel 记忆路由及 DATGS 开发者 Wiki 维护退役记录

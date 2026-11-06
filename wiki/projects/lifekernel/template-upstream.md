@@ -1,10 +1,14 @@
 ---
 type: Project Note
 title: LifeKernel 能力源与 LifeKit 公共发布
-description: LifeKernel 先实践验证，LifeKit 按功能提取并维护公共历史；本人已要求取消 LifeKernel 的 upstream 远程
+description: LifeKernel 先实践验证，LifeKit 按功能提取；已取消 upstream，KIT 本地完成12项Skill分组及初始化模板更新，尚未公开发布
 tags: [lifekernel, git, template, upstream]
 status: draft
 sources:
+  - id: skill-packs-and-initialization-20261107
+    resource: conversation://codex/01a1b18f-8658-7222-a001-83f421585de7
+    author: human:tang-shaokun
+    title: 批准迁移并调整 pack 组织，补充核对 Assistant 与 AGENTS 初始化模板
   - id: cancel-upstream-and-audit-20261106
     resource: conversation://codex/01a1b18f-8658-7222-a001-83f421585de7
     author: human:tang-shaokun
@@ -52,13 +56,15 @@ sources:
 
 # LifeKernel 能力源与 LifeKit 公共发布
 
-## 当前协作方向（2026-11-06）
+## 当前协作方向（2026-11-07）
 
-本人提出应由 LifeKernel 产生改动，再由 KIT 按需拉取；随后明确“按之前的约定，我们把上游的直接取消掉就好了”。本轮已移除 LifeKernel 指向本地 LifeKit 的 `upstream` 远程，核对 `git remote` 为空，现有 main 与已接入的公共历史保留。以下历史中的 `git fetch upstream`、`git merge upstream/main` 属于此前的接入流程。
+2026-11-06，本人提出应由 LifeKernel 产生改动，再由 KIT 按需拉取；随后明确“按之前的约定，我们把上游的直接取消掉就好了”。已移除 LifeKernel 指向本地 LifeKit 的 `upstream` 远程，核对 `git remote` 为空，现有 main 与已接入的公共历史保留。以下历史中的 `git fetch upstream`、`git merge upstream/main` 属于此前的接入流程。
 
 日常能力在 LifeKernel 开发和实际使用，成熟后由 LifeKit 按功能提取、去除实例内容并验证。LifeKit 继续维护独立公共历史和发布入口；公共候选从 LifeKit 的历史建立，只带入选定功能的文件改动。今后需要采纳 KIT 独有修复时，按具体内容单独处理。其他使用者从 KIT 建立实例并接收公共更新的方式继续适用。
 
-[本轮同步盘点](../../research/lifekernel-template-upstream/2026-11-06/同步盘点.md)核对了 LifeKernel 的 15 个项目 Skill 与 KIT 的 10 个入口，区分新增、功能更新、目录适配、第三方可选安装及私人保留项。清单是助手建议；本轮未向 KIT 搬运 Skill、修改其远程或公开发布。
+[同步盘点与交付记录](../../research/lifekernel-template-upstream/2026-11-06/同步盘点.md)先核对了 LifeKernel 的15个项目 Skill 与 KIT 的10个入口。本人随后以“pack 这种组织。方式也改一下吧 go”批准实施，并提醒还更新过 Assistant 和 AGENTS 的 ini 模板。2026-11-07，KIT 本地 `main@0614de2` 已完成12项公共 Skill 的分组、新增与更新；根层保留方法和调研入口，其余归入科研、写作、工程、记忆四个 pack。
+
+完整待发布版本包含此前的初始化修复 `303b47f`、本次能力迁移 `350be25` 及升级说明 `0614de2`。已核对 `Assistant.ini.md`、`AGENTS.ini.md` 和配置模板的更新均在其中；两份 Markdown 模板的正文与 LifeKernel 当前通用模板一致，AGENTS 中已更新分组路径。163项相关测试、12项真实宿主入口发现、新实例初始化和旧实例升级验证通过。个人实例配置、私人示例、受限 ISO 资产继续留在私人侧，第三方科研入门与 Langfuse 仅提供原作者的可选安装入口。GitHub 仍为 `1e068c4`，本轮尚未推送或公开发布。
 
 ## 本人的目标与已确认选择
 

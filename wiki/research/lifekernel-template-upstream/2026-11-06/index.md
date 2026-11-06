@@ -2,4 +2,4 @@
 
 ## 文档
 
-* [LifeKernel 到 LifeKit 的 Skill 同步盘点](同步盘点.md) - 15个项目Skill对照KIT的10个入口；建议新增2项、更新3项，并配套迁移目录与引用，取消私人侧upstream已完成
+* [LifeKernel 到 LifeKit 的 Skill 同步盘点](同步盘点.md) - 已完成KIT本地12项Skill分组、新增2项、更新3项及初始化模板核对；163项测试通过，新旧实例验证完成，尚未公开发布
