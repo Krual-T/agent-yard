@@ -1,13 +1,17 @@
 ---
 type: Technical Reference
 title: LifeKernel 方法与工作流：问题分析与重构讨论
-description: 核对四项方法与工作流关系缺口，并给出find-methodology定位、入口正文与13项参考目录草案
+description: 核对四项方法与工作流关系缺口，给出find-methodology定位草案，并补齐12个项目任务入口与方法的分工
 tags: [lifekernel, methodology, reference, curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-06T20:50:41+08:00
+  at: 2026-11-06T21:11:54+08:00
 sources:
+  - id: task-skill-coverage-request-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 指出任务Skill列举不足，并要求PyTorch改为LifeKernel项目级启用
   - id: repositioning-draft-request-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -97,13 +101,15 @@ sources:
 
 本人已经明确反馈“方法和工作流的关系不直观”，此前的分类与保留清单也未让实际变化变得清楚。本轮进一步核对了入口、方法正文及几组具体场景，确认以上四处说明缺口。误选入口、重复读取、多余追问与不合适篇幅的发生频率和改善幅度，留给真实任务对照验证。
 
-第二步的问题定义是：**方法与工作流之间的参与范围、调用分工、嵌入边界与正文归属缺少明确说明，组合使用依赖临时判断。** 第三步的定位草案见下文，第四步再落实改动。当前活动 Skill 正文与安装位置均保持原状。
+第二步的问题定义是：**方法与工作流之间的参与范围、调用分工、嵌入边界与正文归属缺少明确说明，组合使用依赖临时判断。** 第三步的定位草案见下文，第四步再落实改动。`find-methodology` 正文与安装位置保持原状；本人随后单独要求的 PyTorch 项目级迁移见[安装记录](../../research/pytorch-engineering-skills/调研报告.md#改为-lifekernel-项目级启用同日)。
 
 ## 第三步：find-methodology 定位草案
 
 本人要求提供改造后的具体正文与目录结构，用两个代码块展示。Jarvis 建议定位为通用思考方法的选用与维护入口：已有任务工作流负责整体交付，本入口按具体卡点补充方法；库内两个个人探索流程可以直接组织专题对话。保留 13 份参考文件，在索引中区分 11 项可组合方法与 2 项专题流程，目录沿用一层结构。
 
 下方为拟议 `SKILL.md` 和目录。参考正文的改写需一并落实核心动作、独立使用与嵌入范围的区分；当前未写入活动 Skill，等待后续讨论进入第四步。
+
+本人指出初稿仅列 research、output-style、product-management，看起来遗漏了其他任务 Skill。修订版按当前工作树补齐 12 个项目入口（含本轮迁入的 PyTorch），并将任务入口清单与具体配合示例分开。主工作区另有 research-starter-kit、langfuse 两项本地安装，工作树与实际发现范围见[盘点](skills-map.md#项目-skill-总览2026-11-06-补充)。
 
 ```markdown
 ---
@@ -154,13 +160,32 @@ description: 选择、运用和维护通用思考方法，明确方法与当前�
 
 ## 与已有任务 Skill 配合
 
+整体任务按当前会话实际可用的 Skill 选择；以下是 LifeKernel 当前项目入口与职责：
+
+| 任务入口 | 整体职责 |
+| --- | --- |
+| research | 事实查证、专题调研、来源核验与报告 |
+| product-management | 需求、用户研究、产品决策、PRD 与路线图 |
+| ai-writing-rules | 起草、审计和改写中的文字与论证质量 |
+| output-style | 选择并制作文字、图解、交互或视频解释 |
+| write-technical-design | 技术结构、接口契约、工程取舍与设计验证 |
+| orchestrate-subagents | 已授权协作中的分工、交接、跟进与验收 |
+| using-wiki | 长短期记忆的检索、保存、整理与索引维护 |
+| periodic-review | 按已登记来源准备、讨论并整理周期复盘 |
+| read-local-documents | 读取本地办公文档与文本 PDF，提取可分析的内容 |
+| markdown-to-pdf | 按个人排版要求导出并核验 PDF |
+| develop-dsh-plugins | DSH/Cordis 持久插件开发、验证与安装更新 |
+| pytorch-patterns | PyTorch 模型、数据、训练、配置、实验记录与恢复 |
+
+这些入口可按任务阶段衔接，领域 Skill 负责相应专业判断，通用方法解决具体分析问题。以下给出配合示例：
+
 | 任务入口 | 可配合的方法 | 分工 |
 | --- | --- | --- |
 | research | 横纵分析、事实核查 | research 组织取证、来源核验与报告；方法补充演变比较和未覆盖的论证审查 |
 | output-style | 双层解释 | output-style 选择呈现形式；双层解释组织通俗与专业内容 |
 | product-management | 最小实验 | 产品子方法负责具体验证方式；通用方法按需补充关键假设筛选，复用已有假设和实验设计 |
 
-按当前会话的可用入口定位任务 Skill，读取本次需要的内容。
+其他用户级、插件或本地安装入口按当前会话可用清单发现，读取本次需要的内容。
 
 ## 方法正文包含什么
 

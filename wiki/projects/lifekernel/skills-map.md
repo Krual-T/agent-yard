@@ -1,15 +1,23 @@
 ---
 type: Capability Map
 title: LifeKernel 方法论与技能使用地图
-description: 盘点13项方法、9个相关任务入口及产品科研参考库的用途、输入输出、存放位置与核对范围
+description: 盘点13项方法、12个项目Skill及产品科研参考库，区分工作树、用户级与本地安装范围
 tags: [lifekernel, methodology, skills, organization]
 aliases: [方法论地图, 方法盘点, 方法库, 思考工具箱, 技能地图]
 keywords: [苏格拉底式提问, 第一性原理, 本体论, 本体工程, 反向拆解, 跨领域借解, 经典问题, 横纵分析, 横纵分析法, 事实核查, 专家会诊, 双向钢人论证, 最小实验, 双层解释法, 天赋探索, 人生设计术]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-06T20:37:54+08:00
+  at: 2026-11-06T21:11:54+08:00
 sources:
+  - id: project-skill-coverage-and-pytorch-scope-20261106
+    resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
+    author: human:tang-shaokun
+    title: 补全已有任务Skill，并将PyTorch从用户级迁到LifeKernel项目级
+  - id: project-skill-discovery-20261106
+    resource: command://codex/lifekernel-pytorch-skill-scope/2026-11-06
+    author: agent:jarvis
+    title: 核对项目文件与skills/list实际作用域
   - id: relationship-problems-request-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -35,6 +43,23 @@ sources:
 2026-11-06，汤少坤明确按四步推进：盘点现有方法 → 确定存在的问题 → 重新确定 `find-methodology` 的定位 → 重构。本页完成第一步，按现有存放位置登记用途、输入、动作、产出与读取范围；[讨论页](methodology-consolidation-proposal.md)记录第二步的问题分析与第三步的定位、正文和目录草案，重构留在后续步骤。
 
 盘点主体为 `find-methodology` 的 13 项正文，以及与本次讨论直接相关的 9 个任务入口。产品库的 77 项参考、科研入口的 17 篇手册链接按各自目录单列；工程专用与工具操作入口列在后部。方法条目、Skill 入口和参考文档采用各自的计数单位。
+
+## 项目 Skill 总览（2026-11-06 补充）
+
+此前的三组“与任务 Skill 配合”是示例。截图所示工作树原有 11 个项目 Skill，本轮按本人要求迁入 `pytorch-patterns` 后共 12 个；`write/` 是分类目录，其下的 Skill 是 `ai-writing-rules`。
+
+| 用途 | 项目入口 |
+| --- | --- |
+| 调研与产品 | [research](../../../.agents/skills/research/SKILL.md)、[product-management](../../../.agents/skills/product-management/SKILL.md) |
+| 写作与解释 | [ai-writing-rules](../../../.agents/skills/write/ai-writing-rules/SKILL.md)、[output-style](../../../.agents/skills/output-style/SKILL.md) |
+| 设计与协作 | [write-technical-design](../../../.agents/skills/write-technical-design/SKILL.md)、[orchestrate-subagents](../../../.agents/skills/orchestrate-subagents/SKILL.md) |
+| 记忆与复盘 | [using-wiki](../../../.agents/skills/using-wiki/SKILL.md)、[periodic-review](../../../.agents/skills/periodic-review/SKILL.md) |
+| 文档读取与导出 | [read-local-documents](../../../.agents/skills/read-local-documents/SKILL.md)、[markdown-to-pdf](../../../.agents/skills/markdown-to-pdf/SKILL.md) |
+| 专用工程 | [develop-dsh-plugins](../../../.agents/skills/develop-dsh-plugins/SKILL.md)、[pytorch-patterns](../../../.agents/skills/pytorch-patterns/SKILL.md) |
+
+主工作区还另有 [research-starter-kit](/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/research-starter-kit/SKILL.md) 和 [langfuse](/home/Shaokun.Tang/Projects/LifeKernel/.agents/skills/langfuse/SKILL.md) 两项本地安装，未随 Git 复制到当前工作树。本机 `skills/list` 已核对这两个目录在主工作区可发现；当前会话是否可用仍以宿主清单为准。用户级和插件入口见后文。
+
+PyTorch 的内容、来源和本轮作用域迁移统一见[安装记录](../../research/pytorch-engineering-skills/调研报告.md#改为-lifekernel-项目级启用同日)。
 
 ## find-methodology 当前保存的内容
 
@@ -129,7 +154,7 @@ sources:
 
 | 当前入口 | 声明的用途 |
 | --- | --- |
-| [pytorch-patterns](/home/Shaokun.Tang/.codex/skills/pytorch-patterns/SKILL.md) | 模型、数据、训练、项目结构、实验配置、记录与恢复的工程模式 |
+| [pytorch-patterns](../../../.agents/skills/pytorch-patterns/SKILL.md) | 模型、数据、训练、项目结构、实验配置、记录与恢复的工程模式；已迁为项目级，入口与本地引用已核验 |
 | [frontend-design](/home/Shaokun.Tang/.codex/skills/frontend-design/SKILL.md) | 前端视觉设计与设计推敲 |
 | [vercel-composition-patterns](/home/Shaokun.Tang/.codex/skills/composition-patterns/SKILL.md) | React 组件组合、复用 API 与组件结构 |
 | [vercel-react-best-practices](/home/Shaokun.Tang/.codex/skills/react-best-practices/SKILL.md) | React 与 Next.js 性能实践 |
@@ -150,6 +175,6 @@ sources:
 - 已实读 13 项方法正文、9 个相关任务入口，以及直接相关的学习记录、复盘分析与变化说明参考。
 - 已核对产品 77 项目录与安装文件一一对应，科研目录含 17 篇手册链接。
 - 已登记 7 个工程专用入口，以及当前会话的文档、媒体、应用和工具入口；读取深度按上述各节标注。
-- 本轮交付盘点清单，活动 Skill 的正文、名称、位置和安装保持当前状态。
+- 第一步交付时保留活动 Skill 的正文、名称、位置与安装；后续本人单独要求的 PyTorch 项目级迁移见上方补充，`find-methodology` 仍处于草案讨论。
 
 [问题分析与重构讨论](methodology-consolidation-proposal.md)记录第二步问题判断和第三步定位草案，并保留前几轮候选及依据；后续依本人指定顺序进入重构。

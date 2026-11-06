@@ -2,4 +2,4 @@
 
 ## 文档
 
-* [PyTorch 训练工程：社区实践与 Skill 选型](调研报告.md) - 2026-11-06 已 fork pytorch-patterns 并加入五类按需路由 references，提交推送且同步本机；保留社区实践与最初选型依据
+* [PyTorch 训练工程：社区实践与 Skill 选型](调研报告.md) - 路由版pytorch-patterns已迁入LifeKernel项目级并移除用户级副本，保留fork来源、五类训练工程实践与选型依据
