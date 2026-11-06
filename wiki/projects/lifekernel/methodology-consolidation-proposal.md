@@ -8,6 +8,10 @@ generated:
   by: agent:jarvis
   at: 2026-11-06T23:05:58+08:00
 sources:
+  - id: review-problem-discovery-20261107
+    resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
+    author: human:tang-shaokun
+    title: 复盘说明四步推进的起点是感觉Skill混乱、尚未知道具体问题
   - id: old-hook-directory-cleanup-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -86,6 +90,10 @@ sources:
 # LifeKernel 方法与工作流：问题分析与重构讨论
 
 2026-11-06，本人按“盘点 → 确定问题 → 重新定位 → 重构”讨论后，明确要求“开始改”。本轮已实施目录分组、`find-methodology` 项目级迁移、入口改写和 13 份方法参考的使用边界整理。当前入口见[技能地图](skills-map.md)。
+
+## 复盘补充：整理从混乱感和问题未明开始
+
+2026-11-07跨午夜继续11月6日复盘，Jarvis询问为何要求按四步推进。本人在[本轮会话](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6)说明：“因为我直觉上觉得现在 skill 比较混乱 所以其实也不知道问题出现在哪里”。据此，整理的本人起点为察觉整体混乱、尚未定位具体问题；“盘点 → 确定问题 → 重新定位 → 重构”为这一状态提供逐步查清问题的安排。本次说明不自动外推为本人对所有重构的固定要求。
 
 ## 重构前的问题依据
 

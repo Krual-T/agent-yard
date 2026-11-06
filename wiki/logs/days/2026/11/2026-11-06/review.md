@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 2026-11-06 复盘准备：方案成立的条件与实际交付
-description: 训练迁移目标已明确、本人尚未查看新架构和日志；续聊转入Skill整理的分阶段推进顺序
+description: 训练迁移体验待看；本人说明Skill整理从混乱感和问题未明开始，续聊哪些具体分析解释了原有感受
 tags: [daily-review, personal-reflection]
 status: draft
 generated:
@@ -18,6 +18,10 @@ sources:
     resource: https://journals.aom.org/doi/abs/10.5465/ambpp.2015.12709abstract
     title: Learning by Thinking：综合、抽象和表达经验中的教训
     author: project:academy-of-management
+  - id: problem-framing-reference
+    resource: https://www.designcouncil.org.uk/resources/the-double-diamond/
+    author: project:design-council
+    title: 双钻模型的探索与问题界定过程
   - id: previous-review
     resource: ../2026-11-05/review.md
     author: agent:jarvis
@@ -128,4 +132,6 @@ Yard 调度有相似的边界问题：前一天只看到任务 ACTIVE，6日才�
 
 **Jarvis的分析：** 这个推进顺序使结构调整建立在内容与具体问题上。材料中已查明方法参与范围、入口配合、交互要求和内容归属的缺口；最终保留独立Skill、让通用方法按局部卡点参与，可以用这些职责关系解释。类似整理任务可借此先弄清谁负责什么、怎样配合，再决定结构。这是助手提出的可复用做法，尚未作为本人已采纳的新要求；本人设定顺序的直接目的仍待说明。[提问前判断](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘skill整理的四步推进顺序)已保存。
 
-接续位置：了解本人要求分四步推进时具体想避免什么，再评价这次协作过程。训练话题保留后续体验入口；Yard及其他经历尚可继续。本轮未收尾。
+**本人补充与判断修正：** 本人说明起点是直觉感到Skill混乱，同时不知道具体问题在哪里，原话及适用范围统一保存于[重构记录](../../../../../projects/lifekernel/methodology-consolidation-proposal.md#复盘补充整理从混乱感和问题未明开始)。据此，Jarvis将四步推进的解释转向对模糊问题的调查与界定，修正此前提问对“避免助手某种做法”的预设。直觉在这里触发调查，盘点和讨论提供具体问题依据；这是本轮提出的可复用判断，尚未作为本人新采纳的固定流程。公开补查的[双钻说明](https://www.designcouncil.org.uk/resources/the-double-diamond/)提供探索、界定问题再发展方案的方法参照，本人未表示自己采用该模型。
+
+接续位置：具体恢复哪些分析解释了本人的混乱感，后续问题的[事前判断](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘从混乱感到具体问题)已保存。训练话题保留后续体验入口；Yard及其他经历尚可继续。本轮未收尾。
