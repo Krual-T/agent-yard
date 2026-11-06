@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [Moonguard 与 LifeKit 的接入和更新](wiki/projects/moonguard-lifekit-migration.md) — KIT 0614de2已发布；Moonguard通过普通合并接入并交付到main 6084ca0，12项Skill、记忆与文档能力验收通过
 - [LifeKernel 能力源与 LifeKit 公共发布](wiki/projects/lifekernel/template-upstream.md) — LifeKernel 先实践验证，LifeKit 按功能提取；已取消 upstream，12项Skill分组与初始化模板更新已发布至公共 main 0614de2
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 后续参照DeepSeek Superagent开源原型发展；现有Yard独立调度已接管日周月年复盘
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 开发机algorag-22m已恢复33分块及10个Wiki；测试机出口IP待加白名单，交付证据与设计历史分页维护
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 后续参照DeepSeek Superagent开源原型发展；现有Yard独立调度已接管日周月年复盘
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
