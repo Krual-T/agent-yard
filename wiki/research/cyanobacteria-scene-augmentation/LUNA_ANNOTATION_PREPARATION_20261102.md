@@ -5,6 +5,10 @@ description: 7860统一最终分级，反光T支持多边形锚点与拖动；�
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: training-version-control-20261106
+    resource: ../../projects/cyanobacteria/pytorch-engineering-review-20261106.md
+    author: agent:jarvis
+    title: 11月6日父训练项目建立Git并完成训练工程迁移
   - id: owner-review-group-to-t-20261105
     resource: conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a
     author: human:tang-shaokun
@@ -83,7 +87,7 @@ sources:
 
 ## 当前开发与审核入口：3090 项目内 Gradio
 
-2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。父训练项目仍没有 Git 仓库，本工具目录单独维护 Git。**2026-11-04，本人认可两组试跑后，已用工具 `main` 的 `97502bd` 启动新版 V1 全量。** 上一版三组服务运行过 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`；本人指出旧入口造成混淆后，已关闭旧服务，保留历史数据。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
+2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。本工具目录单独维护 Git；父训练项目已于11月6日建立Git并完成[训练工程迁移](../../projects/cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)。**2026-11-04，本人认可两组试跑后，已用工具 `main` 的 `97502bd` 启动新版 V1 全量。** 上一版三组服务运行过 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`；本人指出旧入口造成混淆后，已关闭旧服务，保留历史数据。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
 
 服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。**当前正式批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-human-review`**；服务器绑定 `127.0.0.1:7860`，通过 SSH 转发访问 [新版全量人工复核页](http://localhost:7860/)。2026-11-04 已关闭旧三组服务与临时 `7862` 服务，让新版接管本人一直使用的 `7860` 入口；上一版批次 `v1-human-review` 和原有人工决定继续保留。切换后页面、加载 API 和共用参考图均验证通过，实际组别为 A/B，后台模型进程继续运行。运行版本与切换核验保存在新批次的 `gradio-server.json`。[切换来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-review-port-7860-cutover) 启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
 

@@ -1,0 +1,140 @@
+---
+type: Note
+title: 2026-W45 周复盘：明确问题与验收依据
+description: 连接蓝藻选题、知识库交付与协作规范的变化，回看已认可改进，保留实际使用和复盘价值的待验证项
+tags: [weekly-review, personal-reflection]
+status: draft
+generated:
+  by: agent:jarvis
+  at: 2026-11-07T10:07:34+08:00
+sources:
+  - id: preparation-conversation
+    resource: conversation://codex/01a1b3bc-5197-7d40-b55a-a86b6156ae30
+    author: process:codex
+  - id: earlier-work-style
+    resource: ../../../../research/codex-usage/2026-10-21/调研报告.md
+    author: agent:jarvis
+  - id: ai4ss-development-sync
+    resource: ../../../../projects/datgs/2026-11-02-development-sync.md
+    author: agent:jarvis
+  - id: research-planning
+    resource: ../../../../projects/hhu-masters-research-planning.md
+    author: agent:jarvis
+  - id: annotation-workflow
+    resource: ../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
+    author: agent:jarvis
+  - id: knowledge-design
+    resource: ../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
+    author: agent:jarvis
+  - id: knowledge-delivery
+    resource: ../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    author: agent:jarvis
+  - id: generator-follow-up
+    resource: ../../../../projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md
+    author: agent:jarvis
+  - id: training-engineering
+    resource: ../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md
+    author: agent:jarvis
+  - id: skill-coordination
+    resource: ../../../../projects/lifekernel/methodology-consolidation-proposal.md
+    author: agent:jarvis
+  - id: independent-scheduling
+    resource: ../../../../projects/codex-yard/independent-scheduling.md
+    author: agent:jarvis
+  - id: review-experience
+    resource: ../../../../projects/lifekernel/periodic-review/experience-feedback.md
+    author: agent:jarvis
+  - id: november-4-review
+    resource: ../../../days/2026/11/2026-11-04/review.md
+    author: agent:jarvis
+  - id: november-5-review
+    resource: ../../../days/2026/11/2026-11-05/review.md
+    author: agent:jarvis
+  - id: november-6-review
+    resource: ../../../days/2026/11/2026-11-06/review.md
+    author: agent:jarvis
+  - id: life-fragments
+    resource: ../../../../life/daily-moments.md
+    author: human:tang-shaokun
+  - id: critical-thinking-study
+    resource: https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/
+    author: project:microsoft-research
+  - id: problem-definition-reference
+    resource: https://www.designcouncil.org.uk/resources/the-double-diamond/
+    author: project:design-council
+---
+
+# 2026-W45 周复盘
+
+回看日期标签为 **10月31日—11月6日**，实际窗口为北京时间 **2026-10-30 23:30 至2026-11-06 23:30，含开始、不含结束**，由 `report_common.latest_completed_week` 和 `period_window_for_id` 计算。11月7日上午准备，状态为待聊草稿；本次周复盘尚未开展本人交流或收尾。7日对6日经历的解释和后来发生的交付另标日期。
+
+**Jarvis的初步判断：本周你在几个不同任务里，把判断依据说得更具体了。** 科研开始追问候选解决什么实际问题，知识库开始明确一条研究怎样从资料走到成果，蓝藻审核则把“每张图少花时间”确定为改进目标。这些变化有本人陈述支持。与此同时，设计理解、部署配置和既有规则的落实仍多次依赖你接手后指出问题，助手需要对这些执行遗漏负责。现有材料适合分析判断与交付方式，尚未提供本周总效率或精力变化的可比数据。
+
+## 从发散候选到明确问题，选题依据发生了变化
+
+10月18日的学业记录已明确：据本人回述，导师认可MAE可作为第一点，第二点需要独立问题与贡献。到11月3日，第二点仍未确定，你需要更多灵感，指出部分建议只是第一模块的补充，并要求考虑可获取数据、水利背景及跨领域迁移；候选随后扩展到20个。5日，你要求先查蓝藻分割／分类的未解决问题，阅读综述的challenges和discussion。6日复盘时，你明确说，应从解决实际问题出发，并确认这是找题后形成的新认识。开题月份已说明为12月，具体日期未提供。[学业与本人陈述](../../../../projects/hhu-masters-research-planning.md#当前阶段)
+
+**Jarvis的解释：发散探索帮助你看清了候选筛选需要的依据。** 有方法、数据或迁移可能性之后，仍须说明现有工作在哪个具体问题上不足，以及解决它为什么构成独立贡献。3日需要灵感与5日调整阅读起点各有当时的任务；后续讨论可以沿问题证据组织候选，保留必要发散。当前第二点继续待定，严重程度分级和反光处理仍是候选，尚无新增实验结果支持选定它们。[5日复盘中的认识与边界](../../../days/2026/11/2026-11-05/review.md#找题之后形成了从实际问题出发的新认识)
+
+Skill整理出现了相近的推进顺序：6日你要求先盘点，再确定问题、重新定位与重构；7日补充说明，当时直觉上觉得混乱，尚不知道问题在哪，随后将最贴合的解释选为“多个入口怎样配合不明确”。这让整理对象具体到了同一任务中的职责和接续关系。目录与入口已调整，实际组合效果继续待观察。[本人补充与实施依据](../../../../projects/lifekernel/methodology-consolidation-proposal.md#复盘补充整理从混乱感和问题未明开始)
+
+两条经历支持保留“先查清需要解决的问题，再决定方法怎样参与”的做法。这是Jarvis的跨场景解释；7日的“有道理”按概括性认可保留。公开的[双钻方法](https://www.designcouncil.org.uk/resources/the-double-diamond/)同样强调先探索和界定问题，再发展、检验方案，作为方法参照；本人未表示采用过该模型。
+
+## 并发委派之后，交付需要补齐理解和运行条件
+
+此前[10月21日分析](../../../../research/codex-usage/2026-10-21/调研报告.md)已保存你分派任务、等完成提醒、按重要性接手的方式。本周的材料进一步显示，接手时要判断的内容包括设计能否理解、既定要求是否落实，以及真实业务是否能运行。这是沿旧主题取得的新案例，本轮没有重新统计并发情况。
+
+周初的AI4SS已进入真实研究流程验收：10月31日的创建研究、澄清、运行控制、暂停继续及同项目成果复用有实际记录；11月1日继续补中文目录、HTML图表与导出。2日会前同步仍保留真实附件和完整文件旅程的待验项，并记录开发机与测试机共用数据库、Redis协调配置不同导致的运行问题；对齐后的完整业务复验继续待做。产品能够走到哪一步，须按相应场景解释。[11月2日同步记录](../../../../projects/datgs/2026-11-02-development-sync.md)
+
+知识库从2—3日讨论空间共享、Wiki职责，推进到4日原格式资料与Sandbox分析、5日接口和实现归属、6日主体合入和部署。你连续要求字段、流程、用例及整体总览，后来明确读懂交付的卡点是“整个流程怎么串起来”。专项CSV/XLSX解析的后置，依据是此前处理问题文件的经验、Agent可以承担的工作和当前优先级；完整设计与分阶段实施可以同时成立。[设计演变、取舍和阅读反馈](../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)
+
+几类接手工作需要分别处理：
+
+| 实际经历 | 本人接手时还需完成什么 | Jarvis应承担的交付责任 |
+| --- | --- | --- |
+| 知识库设计 | 将字段、接口与用户的一次完整任务连起来 | 先讲输入、处理、产出与交接，再关联实现细节 |
+| 太湖总体服务方案 | 本人说明交出技术要求时尚不清楚具体内容，审核时再读标准核对终稿 | 解释关键要求并定位最终稿中的回应；要求对照仍是助手建议 |
+| Moonguard日常入口 | 清理助手写入的多余迁移话术，纠正常驻入口未落实已有规则 | 按实际日常用途筛选内容，执行现有写作要求 |
+| 知识库实际部署 | 指出主题变化、上传失败，并纠正云端部署预期 | 核对构建客户配置、既有资源与真实处理链路，准确报告剩余条件 |
+
+太湖与Moonguard的本人说明保存在[5日复盘](../../../days/2026/11/2026-11-05/review.md#综合分析任务委派后接手结果需要哪些判断依据)。6日知识库故障中，原件和正文已取得，ES写入受磁盘水位阻断；切换已有云端实例后恢复33个分块与10个Wiki页面，测试机访问白名单仍未解决。7日本人补充“本来就应该用云端的”，因此应按原有部署预期未落实解释。[故障与部署前提](../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)
+
+**Jarvis的判断：这些案例把后续改善位置指向了交付方的解释、执行和整合。** 设计理解需要完整任务与依据；已有标准需要助手落实；运行条件需要沿真实处理路径核对。新增文档或检查项应回应具体遗漏，已有说明和规则可以直接复用。[CHI 2025作者摘要](https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/)将GenAI协作中的思考工作概括到信息核验、响应整合和任务监督，为关注交接提供研究参照。本人的实际负担继续按具体经历与使用数据判断。
+
+任务类型也提供了另一项解释：本周的新知识库、跨环境部署和训练框架引入，本来就需要连接更多环节；助手未落实既有要求，又增加了纠正工作。因此，当前观察包含本人明确确认的选题认识变化，也包含应对新任务复杂度的澄清。后续可沿同类任务观察：助手交付时先提供完整依据，本人能否据此完成判断。这样的后续证据有助于检验哪些做法已能稳定复用。
+
+**窗后发现，单独保留：** 7日进一步核查发现，6日首次实现的Wiki生成器另写为单次调用，没有保留DARPA已有的完整生成流程。本人此前已要求复用，现有调查将此归为迁入遗漏。修正已交付PR1001，截至本次读取仍待评审、未合入部署。这个后来发现的问题要求修正对本周交付完整性的理解；7日的修正交付不计入本周完成项。[引入历史与修正状态](../../../../projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md#生成器的引入历史与复用偏差2026-11-07)
+
+## 规范化和自动化已有落点，实际收益继续检验
+
+蓝藻分级从2日让Luna沿颜色分区辅助标注，经过3日旧范围内三组映射、4日两组轻重试跑，进一步增加了固定原标注范围、人工选择T并重聚类、修改最终等级的操作。自动反光对照效果一般时，你要求能直接纠正分组；5日又提出整组转T和让审核Agent自行操作的设想，6日明确优先争取“每张图少花时间”。两项自动操作仍待实施，人工复核、标签导出与训练成绩各有自己的完成条件。[标注流程与已认可的逐图评价方式](../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)
+
+6日训练工程完成主分割、三专家及pooled的Lightning/Hydra迁移；分类独立训练和历史路由仍留在原路径，当天没有正式长训练。7日你补充迁移目标是规范化，具体关注架构、代码风格和训练日志，并说明尚未自己看过新架构与日志。该目标解释了6日的选择，使用体验仍待后续实验。模板后续维护责任已在项目页说明。[工程实施与本人目标](../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md)
+
+复盘的运行与分析也各有进展。5日你指出消耗大、运行久，并要求复用已有Wiki、分析自身变化，流程按此调整；6日实查又发现旧任务虽为ACTIVE，实际运行停在10月29日。按你“App没运行也能使用”的要求，Yard独立调度随后接管四项周期准备，并真实准备、通知了5日材料。[体验与调度核查](../../../../projects/lifekernel/periodic-review/experience-feedback.md)、[独立调度交付](../../../../projects/codex-yard/independent-scheduling.md)
+
+这些变化分别提供了纠正标注、理解和恢复实验、独立触发复盘的条件。效果应从下一次真实使用取得：逐图操作、等待与返工合计怎样变化；本人能否沿架构、配置和日志理解实验；调度到期后是否留下可读产物。复盘分析还收到你“没有 感觉没分析出来什么”的直接反馈，后补解释和本次周分析均保留为Jarvis判断，继续按能否带来新增理解评价。[5日复盘的直接反馈](../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-对11月5日复盘的直接反馈)
+
+## 已认可做法及本次回看
+
+以下沿用本人已明确的方向和已认可的改进，本次准备没有新增开发或实验安排。
+
+| 做法与状态 | 负责人、触发时机 | 本周已有后续证据与验证方式 |
+| --- | --- | --- |
+| 从实际问题组织第二模块，6日本人明确 | Jarvis在下一次相关选题讨论中组织材料，本人决定研究方向 | 阅读起点已调整；继续核对具体问题、既有办法不足、可得数据与独立贡献，方向尚未选定 |
+| 交付先讲通完整任务，6日本人认可 | Jarvis在下一次相关设计或交付时执行 | 6日已有全链路说明；7日本人继续深入询问生成机制，尚未评价整体理解是否改善。后续观察能否沿流程定位产物、用途与关键取舍 |
+| 在既定标注要求下按逐图用时评价改进，6日本人认可 | Jarvis在下一次相关审核流程调整时比较 | 现有材料未取得包含操作、等待和返工的可比逐图用时，继续待验证；后续复盘沿同一口径回看 |
+
+两项交付与审核改进的认可及约定见[4日复盘完成记录](../../../days/2026/11/2026-11-04/review.md#已认可的改进与后续验证)。部署前提、源码复用和已有规则的落实属于助手应纠正的执行问题，责任留在对应项目记录中。
+
+## 阅读范围、整理与接续
+
+本次先读实际Skill、实例AGENTS、Registry、周流程、分析办法、Using Wiki及写作规则，用日期函数确定窗口。Wiki候选由10月30日晚至11月7日上午的页面历史定位；期末已提交Wiki状态为 `aaf5d827`（6日23:14），准备基于本地 `main@16a5333d`。历史线索用于确定候选，事件归属以正文和明确陈述日期为准。
+
+实际阅读为 **selected**：4—6日复盘全文、学业页全文、10月21日使用变化报告、2日开发同步，以及知识库设计／交付、标注、训练迁移、Skill协作、独立调度和复盘体验的相关连续段落。另定位LifeKit与Moonguard的本周记录及窗后状态；7日公共更新发布、Moonguard升级和Yard新方向属于后续周期。公开查阅CHI作者摘要及双钻原始说明，用于检查分析参照。
+
+本轮没有回查原始Codex线程、飞书活动或PR差异，工程状态复用Wiki中的当时证据，未重新核验远端服务。周初经历主要由开发同步和主题页恢复，未补建31日至3日的日报。生活与精力检索命中的[日常片段](../../../../life/daily-moments.md)最后陈述为10月18日，故本周生活、休息、关系、完整会议及工时仍缺具体材料；旧感受不外推到本周。
+
+同步整理了一处已过时的当前说明：[标注准备页](../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#当前开发与审核入口3090-项目内-gradio)不再沿用“父训练项目仍没有Git”，改为关联6日已建立版本管理的训练工程记录。其余方法与本人补充继续引用已有权威页。
+
+本页作为本周交流入口，保留现有判断和缺口。下一次接续可沿一次真实交付或研究使用，检验上述已认可改进；本人补充继续写入本页，明确收尾后再整理为完成记录。周流程本次保存Wiki草稿；实例既有飞书通知授权适用于每日准备，本次未发送通知。
