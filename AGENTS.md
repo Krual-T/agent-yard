@@ -47,7 +47,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Pad 6 校园网自动登录迁移](wiki/infrastructure/pad6-hhu-autologin.md) — 已核实 DroidBridge Root 和校园门户直连，拟复用现有调度器迁移认证程序，尚未部署
+- [Pad 6 校园网自动登录迁移](wiki/infrastructure/pad6-hhu-autologin.md) — 已在 Pad 6 启用 DroidBridge 三类触发和 ARM64 校园网程序，当前在线及自然周期完成，真实故障恢复待观察
 - [2026-W45 周复盘：明确问题与验收依据](wiki/logs/weeks/2026/2026-W45/review.md) — 连接蓝藻选题、知识库交付与协作规范的变化，回看已认可改进，保留实际使用和复盘价值的待验证项
 - [Moonguard 与 LifeKit 的接入和更新](wiki/projects/moonguard-lifekit-migration.md) — KIT 0614de2已发布；Moonguard通过普通合并接入并交付到main 6084ca0，12项Skill、记忆与文档能力验收通过
 - [LifeKernel 能力源与 LifeKit 公共发布](wiki/projects/lifekernel/template-upstream.md) — LifeKernel 先实践验证，LifeKit 按功能提取；已取消 upstream，12项Skill分组与初始化模板更新已发布至公共 main 0614de2
