@@ -1,11 +1,15 @@
 ---
 type: Note
 title: "河海硕士学业与蓝藻项目规划"
-description: "12月开题；第二模块先从蓝藻分割的真实问题调研，保留独立研究贡献要求"
+description: "12月开题；第二模块倾向通过模型结构优化提升效果，具体问题待定，保留独立贡献要求"
 status: stable
 generated:
   by: process:codex
+  at: 2026-11-07T12:13:34+08:00
 sources:
+  - id: architecture-preference-weekly-review-20261107
+    resource: conversation://codex/01a1b3bc-5197-7d40-b55a-a86b6156ae30
+    author: human:tang-shaokun
   - id: problem-driven-selection-review-20261106
     resource: conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c
     author: human:tang-shaokun
@@ -37,6 +41,8 @@ sources:
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
+
+**2026-11-07 周复盘补充：第二点倾向从模型结构优化、提升最终效果入手。** 被问到近期是否已有值得继续追的具体蓝藻问题时，本人先说明“最近还没空想，还没想细想”，随后补充“但是感觉应该从优化模型的结构上，就是优化最终的效果去做第二个，不然的话，其他的好像没什么好做的”。这明确了当前的选题倾向；具体研究问题、结构方案与实验安排尚未确定。此前从实际问题出发的原则与第二点独立贡献要求继续保留；“其他好像没什么好做”按本人目前感受保存，未据此判定其他路线的研究价值或可行性。[本人补充](conversation://codex/01a1b3bc-5197-7d40-b55a-a86b6156ae30)
 
 **2026-11-05，第二工作点的探索起点调整为蓝藻分割的问题发现。** 本人认为此前寻找第二工作点的出发位置需要调整，要求用第一性原理分析蓝藻分割方向存在的未解决问题，并先明确第一轮应该搜索哪些论文。后续调研从任务需求、现有研究与真实困难入手，第二模块的具体研究问题和方案仍待形成；下文候选保留为历史探索材料。[本人要求](conversation://lifekernel/2026-11-05-cyanobacteria-segmentation-problem-first)
 
