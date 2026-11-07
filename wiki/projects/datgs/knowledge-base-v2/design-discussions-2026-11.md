@@ -11,6 +11,10 @@ sources:
   - id: original-knowledge-v2-record
     resource: git://lifekernel/aaf5d82758f4107231015e9a6c40104963a0b322/wiki/projects/datgs/knowledge-base-v2.md
     author: project:lifekernel
+  - id: continuous-process-explanation-feedback
+    resource: conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed
+    author: human:tang-shaokun
+    title: 2026年11月7日要求丰富独立HTML并连续展示整个流程
 ---
 
 # DATGS 知识库 v2：11月设计讨论与判断依据
@@ -94,11 +98,13 @@ sources:
 
 **流程解释的后续反馈（2026-11-07）：** 本人看过上传至Wiki的交互说明后，仍觉得过程粗略，要求具体解释“怎么生成Wiki”，并记得DARPA开发时写过流程。首版主要展开任务调度和并发保护，生成内部只用一个阶段概括。本次需要继续展开模型输入、实际提示词、如何决定页面、候选输出、引用补全、同slug正文合成与双链提取，并找回DARPA既有流程作对照。[本人反馈](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
 
-本轮已按当前源码补充[生成明细与DARPA对照](wiki-generation-and-concurrency.md#模型怎样决定页面)。此前认可的交付方法继续观察效果；本轮尚未收到本人对补充说明的理解反馈。后续解释应让关键步骤能沿着具体输入、模型决策和输出接续阅读。
+本轮已按当前源码补充[生成明细与DARPA对照](wiki-generation-and-concurrency.md#模型怎样决定页面)。后续解释应让关键步骤能沿着具体输入、模型决策和输出接续阅读；本人对随后独立HTML的展示反馈见下文，交付方法的理解效果继续观察。
 
 **对复用执行的纠正（2026-11-07）：** 本人随后直接追问“我们没有直接copy darpa的代码吗”，质疑将现成生成流程大幅简化并自行实现。这次反馈针对实施是否遵循复用要求。已查明DATGS首次提交就另写了单调用生成器；原设计的“迁入并适配”未在核心生成流程上落实。提交、指南等已核查材料没有留下该简化的取舍依据，具体事实和检索范围统一见[引入历史与复用偏差](wiki-generation-and-concurrency.md#生成器的引入历史与复用偏差2026-11-07)。[本人纠正](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
 
 Jarvis承认此前将“长文分层”列为待完善，遗漏说明源项目已有该能力、迁入时没有保留；实施与交付核对均应纠正。本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”。本轮已按该指令直接复制源生成器，完成DATGS必要适配与验证；实现、交付状态及验证依据统一见[迁入修正](wiki-generation-and-concurrency.md#darpa生成器迁入修正2026-11-07)。[本人指令](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
+
+**连续流程展示的反馈（2026-11-07）：** 本人要求导出独立HTML后，觉得页面太素，希望丰富视觉表达，并直接给出整个流程，阅读时无需逐步点击。此要求针对本轮DATGS Wiki机制讲解。新版采用完整总览、连续的五阶段生成明细、并发泳道与全部情景时序，关键内容默认展开；文件入口和离线验证见[连续流程HTML](wiki-generation-and-concurrency.md#连续流程-html2026-11-07)。尚未收到本人对新版理解效果的反馈。[本人反馈](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
 
 ### 此前的基础设计（2026-11-03）
 
