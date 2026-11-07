@@ -1,13 +1,25 @@
 ---
 type: Note
-title: DATGS 知识库 v2：11月6日交付与故障恢复
-description: 保存主体合入、真实样例、主题修复、ES故障与algorag切换的当日证据及未完成项
+title: DATGS 知识库 v2：11月6日交付与后续部署故障
+description: 保存主体交付、ES故障与algorag切换，以及11月7日ENV部署失败根因、PR998状态和恢复建议
 tags: [datgs, knowledge-base, wiki-curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-06T23:40:21+08:00
+  at: 2026-11-07T22:07:49+08:00
 sources:
+  - id: env-diagnosis-20261107
+    resource: command://ssh/fayu-dev-tsk/2026-11-07-datgs-env-deployment-diagnosis
+    author: agent:jarvis
+    title: 云效部署日志、PR998状态、远端develop与测试机真实配置加载核验
+  - id: pan-env-report-20261107
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_026bd1bb129658d27e4eb811b12132a8&position=4962
+    author: human:pan-xiaoquan
+    title: 潘孝权私聊反馈ENV部署失败并怀疑分支未合
+  - id: chen-env-report-20261107
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=12124
+    author: human:chen-ze
+    title: 陈泽在箴研与知识库开发小组反馈ES认证配置与部署失败
   - id: cloud-deployment-review-20261107
     resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
     author: human:tang-shaokun
@@ -17,9 +29,9 @@ sources:
     author: project:lifekernel
 ---
 
-# DATGS 知识库 v2：11月6日交付与故障恢复
+# DATGS 知识库 v2：11月6日交付与后续部署故障
 
-本页保存2026年11月6日截至23:01已记录的交付与故障处理证据。实施由助手执行，本人授权、反馈与助手核验分别归因。后续现行状态从[知识库 v2 入口](../knowledge-base-v2.md)恢复。
+本页保存2026年11月6日交付、ES切换与故障恢复，以及11月7日ENV部署失败的排查证据。实施由助手执行，本人授权、反馈与助手核验分别归因。现行状态从[知识库 v2 入口](../knowledge-base-v2.md)恢复。
 
 ## 当前实施状态（2026-11-06）
 
@@ -77,6 +89,23 @@ sources:
 开发机私有配置备份、部署脚本及健康记录位于`/home/tsk/projects/datgs/.dev/ai4ss-algorag-22m-20261106/`；测试机对应记录位于`/root/.local/state/datgs/ai4ss-algorag-22m-20261106/`。凭据不进入Git或Wiki。鉴权任务工作树在核对源码已推送、无业务数据或配置需要保留、无进程及容器挂载占用后已正常回收；主题分支和PR保留。
 
 **复盘补充（2026-11-07）：** 在[11月6日复盘会话](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6)中，Jarvis询问换用已有云端实例的主要考虑。本人纠正：“本来就应该用云端的 是我们之前没说清楚”。据此，本次切换按补齐原本应采用的云端部署安排理解，先前双方沟通未清楚；本人的原有预期与当日技术恢复结果分别保留。
+
+### ENV 部署失败排查（2026-11-07）
+
+潘孝权11月6日23:25私聊贴出新增环境变量，11月7日00:06反馈“线上多了env部署不上去”，并问是否分支未合。陈泽11月7日17:03—17:08在“箴研 & 知识库 开发小组”反馈测试环境部署失败，询问 ES 应使用 `KNOWLEDGE_ELASTICSEARCH_PASSWORD` 还是 `KNOWLEDGE_ELASTICSEARCH_API_KEY`，并附流水线失败截图。
+
+本次只读排查确认以下因果链：
+
+1. 昨晚22:48已将 ES 用户名密码配置同步到测试机；截至本次核验，`.env` 中 URL、用户名、密码非空，API Key 为空。开发机主目录仍为鉴权来源提交 `108260f7`，测试机 `/root/datgs-backend` 已由后续流水线切回 `develop@bf0d603a24a3e08aedc0c46d56a0e58b46826caa`。
+2. 远端最新 `develop` 不包含 `108260f7`，`EnvironmentInput` 没有声明 `knowledge_elasticsearch_username`、`knowledge_elasticsearch_password`。对应 [PR 998](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/998)仍为 `UNDER_REVIEW`，目标为 `develop`，来源为 `user/tangshaokun/ai4ss-elasticsearch-basic-auth`。
+3. 配置模型使用 `extra="forbid"`。测试机直接调用 `load_settings()`，仅这两个字段报 `extra_forbidden`。在开发机使用无真实凭据的相同键集分别加载最新 `develop` 与 `108260f7` 源码，前者复现这两个错误，后者通过；潘孝权同时列出的4个 Redis/SSE 配置均可被两版接受。移除这两个 Basic 字段且不配置 API Key 时，配置加载也可通过，API Key 默认空值。
+4. 云效流水线 `Datgs-backend-test`（ID `5168335`）的运行 `#236`（11月6日23:20）与 `#238`（11月7日15:50）均在 `auto_deploy.sh` 的“数据库迁移版本检查”失败。`#238`日志明确显示部署前检查通过，随后输出 `数据库迁移版本检查失败：ValidationError` 并终止。`scripts/check_database_revision.py` 在建立数据库连接前调用 `load_settings()`；该阶段尚未进入停止服务与迁移步骤。`#238`部署单为 `72665760`，测试机日志路径为 `/tmp/rdc_deploy_command_72665760_1794037828196.log`。
+
+最早的失败运行 `#233`（11月6日23:17）另有 Git 分叉问题，日志为 `fatal: Need to specify how to reconcile divergent branches.`；到 `#236` 已进入上述 ENV 校验故障。截图中的早期失败需分别按实际日志理解。
+
+修复建议为先将 PR 998 的配套代码合入最新 `develop`，再按既有部署入口重跑测试环境。云端实例沿用成对的 `KNOWLEDGE_ELASTICSEARCH_USERNAME`、`KNOWLEDGE_ELASTICSEARCH_PASSWORD`，`KNOWLEDGE_ELASTICSEARCH_API_KEY` 保持空值；API Key 与 Basic Auth 是客户端的两种独立认证方式。[Pydantic 配置文档](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#dotenv-env-support)与本次复现均确认，未声明的 dotenv 字段会在 `extra="forbid"` 下触发校验失败。
+
+本次仅完成消息、源码、配置与日志读取和配置加载复现；未修改业务代码、部署配置、数据库或服务，未合并 PR，也未触发流水线。云端 ES 白名单问题仍以11月6日证据为准，本次未复查。
 
 ### 旧客户端兼容性核查（2026-11-06）
 
