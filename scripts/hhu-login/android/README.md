@@ -2,13 +2,15 @@
 
 2026-11-07 已按本人授权在 Pad 6 安装并启用 `1.0.0`。复用现有 **DroidBridge Root 0.5.8（KernelSU 模块）** 调度，一个静态 ARM64 程序负责检查和认证。平板自行运行，电脑和 SSH 离线后仍可触发。
 
+**当日晚间排查发现恢复缺口：** Android 将校园网禁用自动选择后，本程序会因未关联 Wi-Fi 而跳过；21:32 起第 500 轮自动任务又停留在 running。当前规则仍 enabled，修复尚未部署。完整时间线、原因与修复方向见[断网记录](../../../wiki/infrastructure/pad6-hhu-autologin.md#2026-11-07-下午断网排查)。
+
 | 规则 | 触发条件 |
 | --- | --- |
 | `HHU / startup` | DroidBridge root backend 就绪（`runtime.ready`） |
 | `HHU / network` | 默认网络变化（`network.default_changed`） |
 | `HHU / periodic` | 每 60 秒 |
 
-三条规则均调用 `/data/adb/hhu-login/hhu-login`，以 root 执行，单次命令超时 90 秒；程序总预算 80 秒，跨进程锁防止重复提交。Android 负责关联已保存的 `Hohai University`。未关联或其他 SSID 时跳过；已在线时只探测并更新本机状态。
+三条规则均调用 `/data/adb/hhu-login/hhu-login`，以 root 执行，单次命令超时 90 秒；程序总预算 80 秒，跨进程锁防止重复提交。当前程序依赖 Android 关联已保存的 `Hohai University`，系统禁用选网时缺少恢复处理。未关联或其他 SSID 时跳过；已在线时只探测并更新本机状态。
 
 门户请求统一使用系统 curl、`--interface wlan0 --noproxy '*' --resolve eportal.hhu.edu.cn:80:10.96.0.155`。这组参数已在当前 ROM 和 VPN 路由下实测。门户协议及本机旧会话恢复约束见[迁移设计](../android-design.md)。
 
@@ -67,4 +69,4 @@ uv run --script deploy.py install .build/hhu-login
 
 外网探测中，Pad 默认 DNS 将 `www.baidu.com` 解析到 VPN 的 `198.18.0.0/15` 虚拟地址，root curl 请求超时；使用实时公网解析、绑定 `wlan0` 后 HTTPS 返回 200。校园网程序对门户固定解析，未调整现有 VPN。
 
-真实认证过期后的重登、终端超限后的本机会话回收，以及重启、息屏和实际网络事件仍待自然场景验收。此次未主动断开 Wi-Fi 或注销现用校园会话。
+当日晚间的真实 Wi-Fi 断开已暴露关联恢复缺口，周期调度也在第 500 轮卡住，详见本文开头。保持关联时认证过期后的重登、终端超限后的本机会话回收，以及重启、息屏和实际网络事件仍待验收。此次未主动断开 Wi-Fi 或注销现用校园会话。
