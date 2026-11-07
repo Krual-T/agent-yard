@@ -14,7 +14,7 @@ sources:
   - id: continuous-process-explanation-feedback
     resource: conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed
     author: human:tang-shaokun
-    title: 2026年11月7日要求丰富独立HTML并连续展示整个流程
+    title: 2026年11月7日要求连续展示整个流程并用同一示例解释逐步数据结构
 ---
 
 # DATGS 知识库 v2：11月设计讨论与判断依据
@@ -104,7 +104,9 @@ sources:
 
 Jarvis承认此前将“长文分层”列为待完善，遗漏说明源项目已有该能力、迁入时没有保留；实施与交付核对均应纠正。本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”。本轮已按该指令直接复制源生成器，完成DATGS必要适配与验证；实现、交付状态及验证依据统一见[迁入修正](wiki-generation-and-concurrency.md#darpa生成器迁入修正2026-11-07)。[本人指令](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
 
-**连续流程展示的反馈（2026-11-07）：** 本人要求导出独立HTML后，觉得页面太素，希望丰富视觉表达，并直接给出整个流程，阅读时无需逐步点击。此要求针对本轮DATGS Wiki机制讲解。新版采用完整总览、连续的五阶段生成明细、并发泳道与全部情景时序，关键内容默认展开；文件入口和离线验证见[连续流程HTML](wiki-generation-and-concurrency.md#连续流程-html2026-11-07)。尚未收到本人对新版理解效果的反馈。[本人反馈](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
+**连续流程展示的反馈（2026-11-07）：** 本人要求导出独立HTML后，觉得页面太素，希望丰富视觉表达，并直接给出整个流程，阅读时无需逐步点击。此要求针对本轮DATGS Wiki机制讲解。连续版采用完整总览、五阶段生成明细、并发泳道与全部情景时序，关键内容默认展开；文件入口和离线验证见[连续流程HTML](wiki-generation-and-concurrency.md#连续流程-html2026-11-07)。随后本人继续要求补充逐步数据示例，见下段。[本人反馈](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
+
+**逐步数据交接的要求（2026-11-07）：** 本人要求解释每一步的数据流动，用一个示例说明上一步怎样转交下一步，以及数据结构是什么。HTML已用同一份三段Markdown演示文件贯穿19个交接节点，关联文件字节、资料与任务、解析与分块、索引、模型输入输出、正式出处、页面与历史以及编辑版本。每步展示承接来源、结构、字段含义、交接触发及失败停点；表行、HTTP报文、Python内存对象与NDJSON分别标明。字段按固定源码核对，演示ID及模型响应明确标为虚构；未运行上传、模型或业务写入。新版是否帮助本人读懂仍待反馈。[本人要求](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
 
 ### 此前的基础设计（2026-11-03）
 
