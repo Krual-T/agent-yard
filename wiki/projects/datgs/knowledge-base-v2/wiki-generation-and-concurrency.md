@@ -210,4 +210,8 @@ Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适
 - **长任务及外部副作用有恢复成本。** 失去租约后提交会拒绝，但模型或ES操作可能已经发生；ES残留旧候选由读取复核排除。长文一次输入全部分块可能超上下文。失败应查具体span及错误，修复依赖后重试，通常无需重新上传原件。
 - **解析状态的前后端合同有缺口，待修。** 后端领取document后写 `processing`；前端活跃列表只有 `unprocessed/parsing/indexing/finalizing`，未包含该状态，文案也未映射。前端恰好读到它时，详情3秒轮询会停；列表和侧栏在没有其他认可活跃资料时也停。后台继续执行。手动刷新可重新查询。本轮仅静态核验，未业务复现。依据：`repositories/task_repository.py:278–279`、`components/ai4ss/KnowledgeMaterials.tsx:45,102–105,161`、`components/ai4ss/SpaceKnowledge.tsx:23–24`、`services/ai4ssKnowledgeService.ts:194–198`。
 
-HTML默认展示迁入后的8步生成流程，并保留已部署DATGS的7步、DARPA的6步和差异对照，以及完整链路、11个并发情景与14类冲突。位于会话目录 `/home/Shaokun.Tang/.codex/visualizations/2026/11/06/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed/datgs-wiki-mechanism.html`；已标注共享部署与修正分支的范围，补充真实长文回放及待修的输入重试窗口。交互已检查736／320宽度、21个生成步骤和4个视图，无脚本错误或横向溢出。
+## 连续流程 HTML（2026-11-07）
+
+当前交付为[独立HTML](/home/Shaokun.Tang/.codex/visualizations/2026/11/06/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed/datgs-wiki-process.html)。按本人希望丰富页面、一次给出整个流程的反馈，完整主线从上传、解析、分块与索引，一直展开至生成、来源校验、事务保存及阅读维护；生成器内部的分段、提取、归组、分层摘要和逐页撰写均配输入输出示例。11个并发情景的完整时序与14类冲突全部默认显示，向下阅读即可。版本对照、真实回放与待修的输入重试窗口均保留说明。[本人要求](conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed)
+
+页面内嵌样式与SVG，无外部资源依赖；断网与关闭JavaScript时，关键流程、情景及冲突仍可阅读。已用真实浏览器检查1440／1024／736／390／320像素宽度，未发现横向溢出、脚本错误或外部资源请求，并核对电脑与手机端目录跳转。此前逐步交互版保留在同目录的 `datgs-wiki-mechanism.html`，当前分享使用连续流程版。
