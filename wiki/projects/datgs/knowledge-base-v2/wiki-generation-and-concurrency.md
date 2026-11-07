@@ -1,11 +1,12 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 记录DARPA生成器直接迁入的实现与验证，保留已部署版本的全链路、并发保护及待修冲突
+description: DARPA生成器PR1001已合入且103项组合回归通过；测试部署受缺失迁移阻断，历史链路与并发边界保留
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
+  at: 2026-11-07T23:15:28+08:00
 sources:
   - id: backend-source
     resource: command://ssh/fayu-dev-tsk/datgs-backend/108260f7c9a35c08ae88c5df8ec02b43e97cb24b
@@ -43,13 +44,13 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已在开发机独立工作树实施并验证。共享部署仍为 `108260f7`，实际页面和服务保持原状。项目现行部署与历史交付见[知识库v2](../knowledge-base-v2.md)。
+2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，测试环境的自动部署受缺失审验迁移阻断，原服务进程尚未重启。实际合入与部署状态见[交付与故障记录](implementation-2026-11-06.md#env-部署失败排查2026-11-07)。
 
 ## DARPA生成器迁入修正（2026-11-07）
 
-实现位于 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-wiki-generator`，分支 `user/tangshaokun/darpa-wiki-generator`，基于真实PR目标 `origin/develop@66a612ab`。直接复制DARPA `2c2317f8` 的 `app/modules/knowledge/wiki/generation/wiki_generation.py`，迁入DATGS同领域模块；保留原提取、摘要和撰写提示词，以及12,000字符分段、精确slug归组、分层摘要收敛检查、固定 `knowledge/{资料ID}` 摘要页、候选上限与逐页写作。
+初始实施使用开发机独立工作树 `datgs-backend/darpa-wiki-generator`，分支 `user/tangshaokun/darpa-wiki-generator`，基于真实PR目标 `origin/develop@66a612ab`。直接复制DARPA `2c2317f8` 的 `app/modules/knowledge/wiki/generation/wiki_generation.py`，迁入DATGS同领域模块；保留原提取、摘要和撰写提示词，以及12,000字符分段、精确slug归组、分层摘要收敛检查、固定 `knowledge/{资料ID}` 摘要页、候选上限与逐页写作。交付后证据已移至[部署记录中的私有归档目录](implementation-2026-11-06.md#env-部署失败排查2026-11-07)，来源分支和提交保留。
 
-已交付[后端PR1001](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001)，来源 `68ce448c329cccd3eebf09d5190e1d3585e586b2`，目标 `develop@66a612abfa2b31f910c82dee490e670b0d7bd3ab`，状态 `UNDER_REVIEW`，尚未合入或部署。分支直接基于该目标，无同步合并提交；远程工作树保留 `.test-impact/` 中的真实回放和回归证据供PR复核。
+已交付[后端PR1001](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001)，初始来源 `68ce448c329cccd3eebf09d5190e1d3585e586b2`。11月7日先合入ES鉴权PR998，再以普通merge同步 `develop@9fdb4d71`；文档保留两项能力，审验测试采用目标分支已有的等价异常身份断言。最终来源 `c8077f7abc087dfcf84806fcca54f42d8d3af39b`，已通过正常评审流程以普通merge合入 `develop@1b52a9c1d1b1214d6d76fb7040b4981bc8e42b60`。同步后的实际来源新增103项组合回归全部通过，含真实worker接续、ES认证及冲突相关审验用例，实际pre-commit通过。自动流水线240的部署结果与恢复条件统一见[部署记录](implementation-2026-11-06.md#env-部署失败排查2026-11-07)。
 
 必要适配包括DATGS的 `summary_model_id` 与JSON object输出、生成配置字段、现有slug规范化、只使用启用分块、服务端补全真实出处，以及各来源贡献的别名保存与重算。原人工页保护、编辑版本检查、来源校验和页面历史继续复用。各模型阶段改为 `TaskGroup`，失败时取消并等待同组请求；每项操作720秒，Celery每条消息最多处理一项，完成后通知接续，Beat每60秒补扫，外层840／900秒及900秒租约保持原配置。
 

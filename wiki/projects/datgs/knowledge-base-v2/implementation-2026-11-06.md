@@ -1,13 +1,17 @@
 ---
 type: Note
 title: DATGS 知识库 v2：11月6日交付与后续部署故障
-description: 保存主体交付、ES故障与algorag切换，以及11月7日ENV部署失败根因、PR998状态和恢复建议
+description: 保存主体交付与ES恢复，以及PR998和1001合入后测试流水线被缺失审验迁移阻断的证据
 tags: [datgs, knowledge-base, wiki-curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-07T22:07:49+08:00
+  at: 2026-11-07T23:15:28+08:00
 sources:
+  - id: merge-and-deployment-20261107
+    resource: conversation://codex/01a1b649-1004-7520-8f38-c0961c63fe9b
+    author: agent:jarvis
+    title: 本人授权合入PR998与1001，核验流水线239和240及共享数据库迁移缺失
   - id: env-diagnosis-20261107
     resource: command://ssh/fayu-dev-tsk/2026-11-07-datgs-env-deployment-diagnosis
     author: agent:jarvis
@@ -94,7 +98,7 @@ sources:
 
 潘孝权11月6日23:25私聊贴出新增环境变量，11月7日00:06反馈“线上多了env部署不上去”，并问是否分支未合。陈泽11月7日17:03—17:08在“箴研 & 知识库 开发小组”反馈测试环境部署失败，询问 ES 应使用 `KNOWLEDGE_ELASTICSEARCH_PASSWORD` 还是 `KNOWLEDGE_ELASTICSEARCH_API_KEY`，并附流水线失败截图。
 
-本次只读排查确认以下因果链：
+合入前的只读排查确认以下因果链：
 
 1. 昨晚22:48已将 ES 用户名密码配置同步到测试机；截至本次核验，`.env` 中 URL、用户名、密码非空，API Key 为空。开发机主目录仍为鉴权来源提交 `108260f7`，测试机 `/root/datgs-backend` 已由后续流水线切回 `develop@bf0d603a24a3e08aedc0c46d56a0e58b46826caa`。
 2. 远端最新 `develop` 不包含 `108260f7`，`EnvironmentInput` 没有声明 `knowledge_elasticsearch_username`、`knowledge_elasticsearch_password`。对应 [PR 998](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/998)仍为 `UNDER_REVIEW`，目标为 `develop`，来源为 `user/tangshaokun/ai4ss-elasticsearch-basic-auth`。
@@ -103,9 +107,30 @@ sources:
 
 最早的失败运行 `#233`（11月6日23:17）另有 Git 分叉问题，日志为 `fatal: Need to specify how to reconcile divergent branches.`；到 `#236` 已进入上述 ENV 校验故障。截图中的早期失败需分别按实际日志理解。
 
-修复建议为先将 PR 998 的配套代码合入最新 `develop`，再按既有部署入口重跑测试环境。云端实例沿用成对的 `KNOWLEDGE_ELASTICSEARCH_USERNAME`、`KNOWLEDGE_ELASTICSEARCH_PASSWORD`，`KNOWLEDGE_ELASTICSEARCH_API_KEY` 保持空值；API Key 与 Basic Auth 是客户端的两种独立认证方式。[Pydantic 配置文档](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#dotenv-env-support)与本次复现均确认，未声明的 dotenv 字段会在 `extra="forbid"` 下触发校验失败。
+当前云端实例使用成对的 `KNOWLEDGE_ELASTICSEARCH_USERNAME`、`KNOWLEDGE_ELASTICSEARCH_PASSWORD`，`KNOWLEDGE_ELASTICSEARCH_API_KEY` 保持空值；API Key 与 Basic Auth 是客户端的两种独立认证方式。[Pydantic 配置文档](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#dotenv-env-support)与本次复现均确认，未声明的 dotenv 字段会在 `extra="forbid"` 下触发校验失败。
 
-本次仅完成消息、源码、配置与日志读取和配置加载复现；未修改业务代码、部署配置、数据库或服务，未合并 PR，也未触发流水线。云端 ES 白名单问题仍以11月6日证据为准，本次未复查。
+随后本人明确授权判断后合入两个PR，并监督自动流水线及服务重新部署。按先998、后1001分别完成普通合并：
+
+| PR | 实际来源 | 合入 develop 的提交 | 自动流水线 |
+| --- | --- | --- | --- |
+| [998：ES用户名密码认证](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/998) | `108260f7c9a35c08ae88c5df8ec02b43e97cb24b` | `9fdb4d716d6258cef845b1bffbe60423686e5ff2` | 239，FAIL |
+| [1001：DARPA分层Wiki生成器](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001) | `c8077f7abc087dfcf84806fcca54f42d8d3af39b` | `1b52a9c1d1b1214d6d76fb7040b4981bc8e42b60` | 240，FAIL |
+
+998对最新目标的隔离合并候选通过14项配置与HTTP认证回归。1001通过普通merge同步已含998的 `develop@9fdb4d71`，文档同时保留认证和分层生成说明；审验测试保留已包含原异常身份断言的develop版本。同步后的实际来源通过103项组合回归，含分层生成、出处、资料/Wiki API、两个真实prefork/Redis/PostgreSQL worker用例、ES认证与审验异常/取消/关闭分支，实际pre-commit通过。
+
+两轮自动部署均成功拉取代码、通过活跃任务检查和ENV加载，随后报：`数据库版本与代码迁移图不兼容：database=20261107_0001, code=20261106_0003`，在停止服务之前退出。239部署单为 `72677541`；240部署单为 `72677787`，测试机日志为 `/tmp/rdc_deploy_command_72677787_1794064144799.log`。测试目录HEAD已更新至 `1b52a9c1`，原API主进程 `2702398` 仍在运行，6007的 `/internal/deployment` 返回200及true；尚未完成重新部署。测试机真实 `load_settings()` 已成功，Basic Auth启用、API Key为空；直连云端ES根请求返回200，11月6日的白名单阻塞已消失。
+
+共享 `datgs_test` 的 `public.alembic_version` 为 `20261107_0001`，相对当前ORM确实多出以下8列：
+
+| 表 | 新列 |
+| --- | --- |
+| `review_batch` | `category_snapshot jsonb NULL` |
+| `review_user_preferences` | `category_snapshot jsonb NULL`、`revision integer NOT NULL DEFAULT 1`、`commands jsonb NOT NULL DEFAULT '{}'` |
+| `review_preference_template` | `description text NOT NULL DEFAULT ''`、`revision integer NOT NULL DEFAULT 1`、`commands jsonb NOT NULL DEFAULT '{}'`、`is_deleted boolean NOT NULL DEFAULT false` |
+
+16个批次中2个已有分类快照，唯一偏好模板也使用了新字段。已核对开发机与测试机现有refs、reflog、相关工作树、近期PR及最新远端分支，尚未找到原迁移；PR998、1001不包含迁移文件，PR1000也明确未新增迁移。随后对既有开发群11月6—7日的迁移号、偏好和迁移关键词、两机DATGS部署档案、迁移目录执行缓存进行补查，仍未找到来源；本人表示不知道实施者。恢复入口是取得原 `20261107_0001` 文件、真实 `down_revision`、配套源码和执行记录，审查并验证后恢复受管迁移链。当前保留部署守卫和新增数据，未执行stamp、降级或业务数据库修改。
+
+原PR1001回放、回归日志及依赖锁文件已保存到开发机 `/home/tsk/projects/datgs/.dev/pr1001-deployment-review-20261107/`，其中 `merge-deployment-summary.json` 记录两项PR的来源、合入提交、回归与自动部署结果；原始回放内容只保存在该私有目录，未进入Git。核对来源已交付、无进程或容器挂载占用后，998合并候选及1001工作树已正常回收，分支与提交保留。
 
 ### 旧客户端兼容性核查（2026-11-06）
 
