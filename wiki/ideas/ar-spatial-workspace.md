@@ -1,7 +1,7 @@
 ---
 type: Note
 title: AR 空间工作台构想
-description: 11月8日本人确认的灵感：用手拿取和摆放电脑页面、操作固定在空间中的3D物体，并支持同空间多人共享
+description: 本人提出的AR空间工作台：用手拿取页面、操作空间3D物体、同场共享；预算2k配Windows，明确从零DIY
 tags: [灵感, AR, MR, 空间计算, 手势交互, 多人协作]
 status: stable
 sources:
@@ -26,6 +26,18 @@ sources:
   - id: apple-mac-display
     resource: https://support.apple.com/en-al/118521
     title: Use your Mac with Apple Vision Pro
+  - id: openar-20
+    resource: https://sites.uef.fi/openar/openar20/
+    title: 东芬兰大学 OpenAR 2.0 光学原理、元件与装配资料
+  - id: osar-author-project
+    resource: https://oshwhub.com/wwwwyt/yi-zhong-di-gong-hao-bian-yuan-j
+    title: OSAR 作者发布的开源AR眼镜项目
+  - id: opencv-aruco
+    resource: https://docs.opencv.org/4.12.0/d5/dae/tutorial_aruco_detection.html
+    title: OpenCV ArUco 标记检测与位姿估计
+  - id: mediapipe-hand-landmarker
+    resource: https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker
+    title: MediaPipe Hand Landmarker
 ---
 
 # AR 空间工作台构想
@@ -42,7 +54,7 @@ sources:
 - **三维物体固定在空间里。** 走动时能看到不同角度，也能用手摆弄，感觉像真实物体。
 - **页面可以放到旁边，再自由拿回来看。** 希望页面能成为可拿取、摆放的空间对象。
 
-2026-11-08 继续讨论时，本人明确第一轮预算为“2k”（约 2,000 元），准备配合 Windows 电脑使用，并希望明确从哪里开始、需要买什么。设备形式与采购尚未确定。
+2026-11-08 继续讨论时，本人明确第一轮预算为“2k”（约 2,000 元），准备配合 Windows 电脑使用，并希望明确从哪里开始、需要买什么。在 Jarvis 建议采购现成头显后，本人进一步明确“我想从0 diy”，希望自己制作设备。当前探索按从元件起步的 DIY 方向推进，具体架构与采购尚未确定。[本人说明](conversation://codex/01a1b8c6-3031-7ac2-985e-58cf24c4728a)
 
 ## Jarvis 的初步可行性判断
 
@@ -61,16 +73,16 @@ sources:
 
 工程重点还包括：页面抓取与内容点击如何区分、松手后页面停在哪里、两个人同时抓同一物体时由谁控制，以及共享内容与个人页面的可见范围。将手势变成可靠操作，需要围绕实际任务验证。
 
-## 建议先验证的体验
+## 当前 DIY 起步方向
 
-Jarvis 建议优先复用成熟设备已有的定位与手部追踪能力，先验证一个具体体验：**显示一个电脑页面，用手拿近、放到旁边，再拿回来，页面中的点击与滚动仍可用。** 随后加入一个能固定和转动的三维模型，最后验证两人在同一房间共同查看、轮流操作同一内容。
+以下是 Jarvis 在本人明确 DIY 目标后提出的阶段建议，尚未形成采购或实施决定。第一轮把 2,000 元作为实验总预算，分步自制光路、结构与交互；计算先由现有 Windows 电脑承担。完整多人空间工作台仍需逐步集成与实测。
 
-按本人补充的 2,000 元与 Windows 条件，Jarvis 建议先租借体验 Quest 3S；若购买，优先考察 Quest 3S 128GB 全套二手，设备采购目标控制在 1,800 元以内，数据线预留约 50 元，其余预算留给运费等实际需要。这是预算分配建议，尚未核验具体卖家的成交价或形成采购决定。Quest 3S 自带空间定位、彩色透视与手部追踪，适合先验证交互；阅读清晰度和佩戴感需试戴确认。[官方设备能力](https://developers.meta.com/horizon/essentials/compare-devices/)
+**先做光学台架，目标是看见清楚的大字、图形与现实叠加。** 可按东芬兰大学 OpenAR 2.0 的公开资料学习和装配：参考设计使用 1.3 英寸 240×240 LCD、+3.5D 老花镜片、小反射镜、部分反射的玻璃片、STM32F103C8T6 Blue Pill 开发板及 ST-LINK/V2，并提供结构文件与固件。其低分辨率屏适合简单图形，后续阅读电脑页面需要重新选高清显示与匹配光学方案。第一笔实验开支建议先控制在约 300 元；这是预算目标，工具、打印与元件需实际询价，并按官方完整 BOM 配套。[OpenAR 2.0 原理与元件清单](https://sites.uef.fi/openar/openar20/)
 
-第一步可用头显自带浏览器体验手势和窗口摆放，再在 Windows 与头显上安装 Immersed，先验证电脑画面接入与清晰度；其 Starter 档在本次查询时免费，Windows 客户端要求 Windows 10/11 64 位，并需按官方要求联网连接。[免费档](https://immersed.com/modes)、[Windows 与连接要求](https://www.immersed.com/faq) 这一步的现有软件体验与后续定制的页面抓取、手势输入规则分别验证。
+**随后接入电脑画面。** 可参考 OSAR 作者公开的 ECX335AF 1920×1080 微型 OLED、驱动板和透视光学结构，选购匹配的显示、HDMI 驱动与光机，并实测成像距离、眼位和清晰度。作者页面中的历史成本不作为当前报价，光机具体型号与供应情况仍需核对；不据此直接下单裸屏。首个可佩戴版本可先探索单眼、有线形式。[OSAR 作者项目](https://oshwhub.com/wwwwyt/yi-zhong-di-gong-hao-bian-yuan-j)
 
-开始定制原型时，可从 Quest 浏览器里的 WebXR 页面入手，使用 JavaScript/TypeScript 和 Three.js 等工具接入手部追踪、空间内容与透视；另一个选择是沿用官方 Unity 交互示例。[官方 WebXR 开发路径](https://developers.meta.com/vr/discover/platforms/) 本轮预算覆盖单人阶段，多人同场验证需要另有第二台设备。购买前先确认自己的 Meta 账号、初始设置与后续开发模式所需条件可用。[开发准备](https://developers.meta.com/vr/documentation/spatial-sdk/ts-mqdh-getting-started/)
+**再验证内容留在空间原位。** 可先将 USB 相机固定在自制设备上，在桌面放已知尺寸的 ArUco 标记，用 OpenCV 估计相机相对标记的位姿。在相机内参、相机与显示/眼位关系完成标定后，验证标记可见时的空间固定效果。普通显示或单独的姿态传感器，还需要与位置估计、显示标定共同集成。[OpenCV 位姿估计教程](https://docs.opencv.org/4.12.0/d5/dae/tutorial_aruco_detection.html)
 
-共享对话中提到的 OSAR、Triton、自制硬件成本和“代理锚点”等说法，保留在原始讨论中。本次核查采用上述官方能力作为依据；具体自制方案的定位能力、兼容性和完整成本待按原项目核实。预算应计入每位参与者的设备、电脑连接与开发集成，尚未形成报价。
+**最后接入抓取交互。** 可用相机与 MediaPipe 先验证捏合、松开和二维拖动；其手部关键点可用于动作识别，其中 world landmarks 的原点在手的几何中心。要让手与房间中的物体在准确三维位置接触，还需估计手相对相机的位置并统一坐标，不能直接把该输出当作房间坐标。先实现一个页面的抓近、放旁、取回，再扩展三维模型和多人共享。[MediaPipe 输出说明](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker)
 
-目前保存为灵感及初步判断；设备选型、采购和开发尚未确定。
+目前保存为本人灵感、DIY 取向与阶段建议，尚未开始硬件采购或开发。
