@@ -20,7 +20,7 @@
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
-* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 12月开题；第二模块倾向通过模型结构优化提升效果，具体问题待定，保留独立贡献要求
+* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 12月开题；已采纳下一周形成一页第二点候选的目标，优先探索结构优化，说明问题、数据及独立贡献
 * [LifeKernel 周期复盘](lifekernel-periodic-review-v2.md) - 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
