@@ -1,12 +1,12 @@
 ---
 type: Research Project
 title: person-reid 行人重识别项目
-description: R740 上使用 uv 管理的行人重识别科研工程，已初始化目录、配置与数据检查入口
+description: R740 上使用 uv 管理的行人重识别科研工程，含 CLIP／SigLIP 指导 Mamba 学生的研究 ideas 入口
 tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-08T16:57:01+08:00
+  at: 2026-11-08T17:22:50+08:00
 verified:
   by: agent:jarvis
   at: 2026-11-08T16:57:01+08:00
@@ -22,6 +22,10 @@ sources:
 # person-reid 行人重识别项目
 
 2026-11-08，汤少坤要求新建 `person-reid`，采用此前讨论的科研项目目录模板，并明确要求使用 **uv 管理环境**。已在实验室 3090 服务器初始化并交付。
+
+## 研究方向与 ideas
+
+[研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](person-reid/ideas.md)保存本人当前设想、相关论文方法、与已有工作的重合点及首轮实验建议；`persona-reid` 作为该主题的检索别名。工程状态继续在本页维护。
 
 ## 开发入口
 

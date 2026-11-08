@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [person-reid 行人重识别项目](wiki/projects/person-reid.md) — R740 上使用 uv 管理的行人重识别科研工程，已初始化目录、配置与数据检查入口
+- [person-reid 行人重识别项目](wiki/projects/person-reid.md) — R740 上使用 uv 管理的行人重识别科研工程，含 CLIP／SigLIP 指导 Mamba 学生的研究 ideas 入口
 - [AR 空间工作台构想](wiki/ideas/ar-spatial-workspace.md) — 本人提出的AR空间工作台：用手拿取页面、操作空间3D物体、同场共享；预算2k配Windows，明确从零DIY
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
 - [科研与 AI 开发灵感](wiki/ideas/research-and-ai-development-ideas.md) — 11月8日本人提出的三点灵感：点子的阅读、转换与合并，施加目标约束，以及功能介绍、体验与产品反馈
