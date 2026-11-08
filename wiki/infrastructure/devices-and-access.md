@@ -6,7 +6,7 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-08T15:51:51+08:00
+  at: 2026-11-08T16:57:01+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
@@ -237,6 +237,8 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，并提供两个公网端口映射：容器 `127.0.0.1:6006` → `https://u211235-825d-f8670bee.nmb2.seetacloud.com:8443`，容器 `127.0.0.1:6008` → `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。[来源](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) 当日已按授权部署 API Key 鉴权和管理后台；管理入口为第二个公网地址的 `/admin/`。端口职责、上线验收与恢复操作统一见[鉴权部署记录](../projects/fayu/paddle-ocr-api-key.md)，运行状态仍需实时查询。
 
 ## 3090 上的 ReID 项目与数据
+
+2026-11-08，按本人要求新建了使用 uv 管理环境的行人重识别科研工程；仓库、目录结构与开发入口统一见 [person-reid 项目](../projects/person-reid.md)。
 
 2026-11-08，通过 `hhu-lab-3090-tsk` 只读检查 R740，确认个人目录中的 `/data1/users/tsk/UMFT_SU-T/` 包含带 ReID 的水下多鱼跟踪项目。下表路径均相对于该项目根目录。[实机核验](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-inventory)
 
