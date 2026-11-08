@@ -35,6 +35,8 @@ Yard passes explicit transport, environment and timeout fields for `mcp_servers.
 
 A headless host needs a virtual desktop, plus the applications to control. For example, install `xvfb`, start a private X11 session using the host's normal session/access controls, and set `YARD_COMPUTER_DISPLAY` to its display number. Keep that session running with Yard. Tests use a temporary Xvfb display and a disposable browser; they never connect to the operator's desktop.
 
+On a compositing X11 desktop, check that a screenshot includes a newly opened application before sending input. If ImageMagick omits that window, set `YARD_COMPUTER_IMPORT` to an executable wrapper that calls `import -descend "$@"`. The [`-descend` option](https://imagemagick.org/import/) reads the window hierarchy. This setting was needed for the deployed KDE X11 desktop on 2026-11-08; screenshots, clicks and Chinese text replacement then passed through the production Yard connection. A user-local ImageMagick installation can put its library/module environment in the same wrapper.
+
 ## Actions and failure behavior
 
 The `computer` tool supports screenshots, mouse movement, single/double/triple clicks, dragging, text entry, key combinations, scrolling and a wait of up to two seconds. Coordinates use the full desktop's absolute pixels. Each successful operation returns a PNG plus the display, width and height; observe a screenshot before choosing coordinates. Input bounds and key names are checked before execution. Screenshots travel in tool results and are not written to disk by the runtime.

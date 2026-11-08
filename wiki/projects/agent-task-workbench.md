@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: standalone-production-20261108
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/standalone-plugins-20261108/deployment/result.json
+  author: agent:jarvis
+  title: 本人授权更新并配置后，正式服务、插件安装及本机X11桌面操作的执行记录
 - id: independent-product-position-20261108
   resource: conversation://codex/01a1b907-d4d5-7de1-bda1-b8a9a60d9855
   author: human:tang-shaokun
@@ -37,7 +41,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-06T23:09:00+08:00'
+  at: '2026-11-08T15:07:34+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -58,7 +62,9 @@ generated:
 
 **Jarvis的理解：** 这一方向与本人最初希望减少多Agent切换、辨认任务进度及恢复上下文的困难相连。可优先借鉴任务持续推进、独立工作上下文和人工决策入口的组织方式，再对照Yard已有Codex会话与独立调度能力确定实现。具体模块复用、运行时及接入来源属于后续设计内容，本轮未据此修改代码、安装插件或切换服务。
 
-## 最近确认的状态（2026-11-06）
+## 最近确认的状态（2026-11-08）
+
+11月8日本人明确要求“更新一下，并帮我配置好”后，正式8765更新至 `main@5dd1e3c9`，保留共享Codex后端与固定数据目录。已注册本地Yard插件市场，安装并启用 `yard-computer@codex-yard`，将Computer Use配置为这台Linux机器的X11 `:0` 桌面。缺少的ImageMagick、xclip及依赖装在用户目录，无需Codex App或sudo；`.env`保存显示器、授权文件及工具路径。KDE桌面截图需要在本机ImageMagick包装脚本中启用 `-descend`。正式HTTP/HTTPS、插件详情页、新本机对话的工具发现、桌面截图、点击和中文输入替换均已通过；测试窗口已关闭并恢复原窗口。使用时刷新Yard，新开本机对话，要求使用Computer截图即可。插件目录另返回旧 `durable` 主机、缺失文件及 `record-and-replay` 条目的错误，详情见[私人验证记录](../../projects/codex-yard/.local/standalone-plugins-20261108/deployment/result.json)。
 
 正式8765已启用Yard常驻服务提供的独立调度，接管日、周、月、年复盘；浏览器和Codex App关闭时仍可执行，机器与Yard服务需要保持运行。切换、运行记录及验证范围见[独立定时任务](codex-yard/independent-scheduling.md)。
 
