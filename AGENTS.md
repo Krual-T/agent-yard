@@ -11,6 +11,7 @@
 | 本人身份、常用称呼 | [`身份记忆`](wiki/identity/tang-shaokun.md) | 稳定身份信息从原文读取 |
 | LifeKernel 的定位 | [`LifeKernel`](wiki/projects/lifekernel.md) | 系统服务对象与长期定位 |
 | 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/memory-pack/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径按 skill 检索，按需补查目录或文本 |
+| 灵感、尚未展开的想法 | [灵感箱](wiki/ideas/index.md) | 按主题保存灵感原意，相关调研与实验通过链接关联 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
 | 小红书、抖音、B 站的收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 用 `node scripts/favorites/sync.mjs query` 直接查询 RustFS 中已发布的收藏；默认不保存本地副本或索引 |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 索引只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
@@ -48,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
+- [科研与 AI 开发灵感](wiki/ideas/research-and-ai-development-ideas.md) — 11月8日本人提出的三点灵感：点子的阅读、转换与合并，施加目标约束，以及功能介绍、体验与产品反馈
 - [2026-11-07 复盘准备：把解释、实现与实际运行对齐](wiki/logs/days/2026/11/2026-11-07/review.md) — 从Wiki生成复用纠正、部署阻塞和Pad断网恢复分析交付责任，接续已说的科研倾向与本周感受
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — PR998与1001已合入；ENV恢复，测试部署因缺少已执行的审验迁移20261107_0001而阻断
-- [Pad 6 校园网自动登录迁移](wiki/infrastructure/pad6-hhu-autologin.md) — 11月7日断网排查：Pad 选网被禁用且第500轮调度卡住，Linux 长离线对应休眠，Pad 恢复链待修复
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

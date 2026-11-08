@@ -7,6 +7,7 @@ okf_version: "0.2"
 ## 目录
 
 * [decisions](decisions/)
+* [ideas](ideas/)
 * [identity](identity/)
 * [infrastructure](infrastructure/)
 * [life](life/)

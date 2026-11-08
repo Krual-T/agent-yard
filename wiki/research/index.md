@@ -41,5 +41,3 @@
 * [Codex 基础提示词覆盖与模型目录兼容性](codex-instruction-override-compatibility.md) - 保存 0.147 的 Responses Lite 历史绕法、0.162.1 的请求与服务对照结果，以及模型目录维护边界
 * [蓝藻视觉识别论文库与研究脉络](cyanobacteria-vision-literature.md) - 蓝藻视觉研究文献入口；第二工作点从领域综述的挑战出发，既有增强、专家与路由文献按问题复用
 * [DARPA 旧 DOC 转 DOCX 解析核验](darpa-docx-conversion-check.md) - 记录历史文本框 DOC 经 LibreOffice 转 DOCX 后由 AnyDoc 成功读取的隔离试验，与 PDF 提取对照
-* [多路信号与统一反馈的具身智能构想](embodied-feedback-agent-idea.md) - 同一模型多路感知、思考和行动的灵感，以及对简化方案的疑虑；目前不是主线，先保留
-* [工业 Agent 的探索想法](industrial-agent-idea.md) - 对深入工业场景的 Agent 与 FDE 的兴趣；仍觉得概念多、缺少抓手，先作为灵感保留

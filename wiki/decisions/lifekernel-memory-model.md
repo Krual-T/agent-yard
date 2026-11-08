@@ -13,6 +13,9 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: idea-box-20261108
+    resource: conversation://codex/01a1b943-d358-7820-8d68-22e7ac0ae4a7
+    author: human:tang-shaokun
   - id: memory-curation-feedback-20261019
     resource: conversation://codex/01a14fd4-ba50-7931-8597-0bce55ee2b72
     author: human:tang-shaokun
@@ -50,6 +53,7 @@ sources:
 
 ## 写入与索引维护
 
+- 灵感统一收录到[灵感箱](../ideas/index.md)，按主题保存原意、日期和来源。2026-11-08，汤少坤提出整理到独立的灵感箱，本次将科研与 AI 开发、具身智能和工业 Agent 三篇灵感笔记归入 `wiki/ideas/`。[本人要求](conversation://codex/01a1b943-d358-7820-8d68-22e7ac0ae4a7)
 - 产生以后仍需回想的信息时，按独立主题更新或创建普通 OKF 页面，并整理相关页面的新旧状态、必要历史与引用。2026-10-15，汤少坤指出目录扁平、单页膨胀和日期追加导致旧状态混杂，批准将主动整理、主题拆分与递归分组写入 `using-wiki` 并执行；具体规则由该 Skill 维护。[本人反馈与批准](conversation://codex/01a13e70-1905-74a1-a1ad-7edadcd220d6)
 - 新增或更新后，判断近期是否可能再次用到；值得保留近期入口时，用 `wiki-index add` 加入或更新顺序。保存到 Wiki 不要求同时进入近期索引。
 - 本人直接、明确、持续有用且无冲突的陈述可以自动写入；推断和冲突内容不写成正式结论，可以使用原生 `status: draft` 或在正文中明确主体与不确定性。
