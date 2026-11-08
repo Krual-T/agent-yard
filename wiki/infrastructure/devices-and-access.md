@@ -6,11 +6,14 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-08T15:37:43+08:00
+  at: 2026-11-08T15:51:51+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: hhu-lab-3090-reid-datasets-20261108
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-download-and-verify
+    author: agent:jarvis
   - id: hhu-lab-3090-reid-inventory-20261108
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-inventory
     author: agent:jarvis
@@ -244,7 +247,19 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 | ReID 接入 | `exps/SU-T-ReID.py`、`tools/demo_video_reid.py`、`run_demo_with_reid.sh` | 配置启用 FastReID，并引用上述权重 |
 | MFT25 数据 | `MFT25/` | 已有解压后的 8 个训练序列、7 个测试序列，保留 train/test 压缩包与训练标注 JSON；抽查序列含 `img1/`，训练序列另含 `gt/` |
 
-MFT25 的用途为水下多鱼跟踪。另在 `/home/liuyi2/section3/Person-ReID-master/` 找到行人 ReID 代码，位于 `liuyi2` 用户目录，归属未确认为汤少坤。该代码中的 Market、DukeMTMC 与 CUHK03 默认路径指向 `/home/lxwang/`；本次 `/home`、`/data1` 四层目录名称搜索及上述项目定向检查未找到对应行人数据实体。以上为目录、文件及配置核验，未运行训练或推理。[实机核验](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-inventory)
+MFT25 的用途为水下多鱼跟踪。另在 `/home/liuyi2/section3/Person-ReID-master/` 找到行人 ReID 代码，位于 `liuyi2` 用户目录，归属未确认为汤少坤。以上项目经目录、文件及配置核验。[实机核验](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-inventory)
+
+同日，按本人要求，已将三套行人 ReID 数据下载并解压到 `/data1/users/tsk/`。新增数据目录及文件归 `tsk` 所有，该账号可读写；父目录原有归属保留。下列数量均为落盘后核验结果。[下载与验收](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-download-and-verify)
+
+| 数据集与下载源 | 目录 | 训练图片 | 查询图片 | 检索库图片 |
+| --- | --- | ---: | ---: | ---: |
+| [Market1501](https://huggingface.co/datasets/tuandunghcmut/MyPublicStorage/blob/main/Market-1501-v15.09.15.zip) | `/data1/users/tsk/Market-1501-v15.09.15/` | 12,936 | 3,368 | 19,732 |
+| [DukeMTMC-reID](https://huggingface.co/datasets/tuandunghcmut/MyPublicStorage/blob/main/DukeMTMC-reID.zip) | `/data1/users/tsk/DukeMTMC-reID/` | 16,522 | 2,228 | 17,661 |
+| [MSMT17 V1](https://huggingface.co/datasets/xianpeijie/MSMT17_V1/blob/main/MSMT17_V1.zip) | `/data1/users/tsk/MSMT17_V1/` | 32,621（含验证集） | 11,659 | 82,161 |
+
+三套压缩包通过 Hugging Face 的 `hf-mirror.com` 镜像下载，文件大小与仓库元数据一致；所有解压文件的 ZIP CRC 校验通过，图片数量及 MSMT17 清单对应关系核验通过，各数据分区抽样 JPEG 经 Pillow `Image.verify()` 检查通过。MSMT17 的 `list_train.txt` 有 30,248 张、`list_val.txt` 有 2,373 张，四份清单合计 126,441 张图片。镜像包额外携带的两张未入清单图片单独保存在 `/data1/users/tsk/.reid-downloads/MSMT17_V1_unlisted/`，数据目录与标准清单保持一致。
+
+原始三个 ZIP、下载计划、解压记录及含来源和验收结果的 `manifest.json` 均保留在 `/data1/users/tsk/.reid-downloads/`，原始数据未复制到 LifeKernel 仓库。[下载与验收](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-download-and-verify)
 
 ## ThinkPad 桌面切换
 
