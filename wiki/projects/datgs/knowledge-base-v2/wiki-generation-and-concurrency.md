@@ -1,12 +1,12 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: DARPA生成器PR1001已合入且103项组合回归通过；测试部署受缺失迁移阻断，历史链路与并发边界保留
+description: DARPA生成器PR1001已合入；11月8日后续部署流水线恢复成功，生成链路、并发边界及待修项保留
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-07T23:15:28+08:00
+  at: 2026-11-08T15:37:40+08:00
 sources:
   - id: backend-source
     resource: command://ssh/fayu-dev-tsk/datgs-backend/108260f7c9a35c08ae88c5df8ec02b43e97cb24b
@@ -44,7 +44,7 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，测试环境的自动部署受缺失审验迁移阻断，原服务进程尚未重启。实际合入与部署状态见[交付与故障记录](implementation-2026-11-06.md#env-部署失败排查2026-11-07)。
+2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，当晚自动部署受缺失审验迁移阻断。11月8日复核团队后续部署流水线241、242均成功，最新业务运行版本与流程尚未在本轮复验。实际合入与部署记录见[交付与故障记录](implementation-2026-11-06.md#11月8日部署流水线恢复)。
 
 ## DARPA生成器迁入修正（2026-11-07）
 
