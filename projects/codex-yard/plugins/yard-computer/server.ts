@@ -4,7 +4,7 @@ import { X11Desktop } from './desktop.ts';
 
 export const computerTool = {
   name: 'computer',
-  description: 'Observe and operate the explicitly configured Yard Linux X11 desktop. Start with screenshot. Every successful action returns a fresh PNG with display and pixel dimensions. Coordinates are absolute screen pixels. Text entry uses keyboard events in the focused application; split long text into calls of at most 1000 characters. A failed action may already have executed; inspect a new screenshot before continuing. No Codex App is required.',
+  description: 'Observe and operate the explicitly configured Yard Linux X11 desktop. Start with screenshot. Every successful action returns a fresh PNG with display and pixel dimensions. Coordinates are absolute screen pixels. Unicode type updates X11 PRIMARY with the text and uses middle-click paste: click the editable target and keep the pointer over it; to replace selected text, delete the selection first with Backspace. PRIMARY keeps the new text until another selection replaces it. The main CLIPBOARD is never written. Split text into calls of at most 1000 characters. A failed action may already have executed; inspect a new screenshot before continuing. No Codex App is required.',
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   inputSchema: {
     type: 'object', additionalProperties: false, required: ['type'],
@@ -15,7 +15,7 @@ export const computerTool = {
       toX: { type: 'integer', minimum: 0 }, toY: { type: 'integer', minimum: 0 },
       button: { type: 'string', enum: ['left', 'middle', 'right'] },
       clicks: { type: 'integer', minimum: 1, maximum: 20, description: 'Click: 1–3 (default 1). Scroll: 1–20 (required).' },
-      text: { type: 'string', minLength: 1, maxLength: 1000 },
+      text: { type: 'string', minLength: 1, maxLength: 1000, description: 'Unicode uses PRIMARY middle-click paste at the pointer. Click the editable target first; delete an existing selection before replacing it.' },
       keys: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 8 },
       direction: { type: 'string', enum: ['up', 'down', 'left', 'right'] },
       milliseconds: { type: 'integer', minimum: 0, maximum: 2000 },
@@ -105,7 +105,7 @@ export async function serveComputer(input: Readable, output: Writable, desktop: 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const desktop = new X11Desktop({ display: process.env.YARD_COMPUTER_DISPLAY,
     xauthority: process.env.YARD_COMPUTER_XAUTHORITY, importCommand: process.env.YARD_COMPUTER_IMPORT,
-    xdotoolCommand: process.env.YARD_COMPUTER_XDOTOOL });
+    xdotoolCommand: process.env.YARD_COMPUTER_XDOTOOL, xclipCommand: process.env.YARD_COMPUTER_XCLIP });
   const shutdown = new AbortController();
   const stop = () => shutdown.abort();
   process.once('SIGTERM', stop); process.once('SIGINT', stop);

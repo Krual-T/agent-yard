@@ -17,7 +17,7 @@ function fixture(override?: DesktopRunner, display = ':' + nextDisplay++) {
     if (file === 'test-import') return png;
     return Buffer.from(args[0] === 'getdisplaygeometry' ? '640 480\n' : '');
   };
-  const desktop = new X11Desktop({ display, xauthority: '/fixture/Xauthority', importCommand: 'test-import', xdotoolCommand: 'test-xdotool', run });
+  const desktop = new X11Desktop({ display, xauthority: '/fixture/Xauthority', importCommand: 'test-import', xdotoolCommand: 'test-xdotool', xclipCommand: 'test-xclip', run });
   return { desktop, calls, display };
 }
 
@@ -162,13 +162,75 @@ test('cancelling a drag aborts its command and releases the pressed button befor
   assert.equal(moves, 2);
 });
 
-test('Unicode uses a slower direct keyboard rate, literal arguments and a bounded execution timeout', async () => {
-  const h = fixture();
-  await h.desktop.execute({ type: 'type', text: '你好 Yard' });
-  const typed = h.calls.find(call => call.args[0] === 'type')!;
-  assert.deepEqual(typed.args, ['type', '--clearmodifiers', '--delay', '30', '--', '你好 Yard']);
-  assert.equal(typed.options.timeout, 50000);
-  await assert.rejects(h.desktop.execute({ type: 'type', text: '中'.repeat(1001) }), /长文本请拆成多次输入/);
+function primaryFixture(previous?: string, intercept?: (file: string, args: string[], options: DesktopRunOptions) => Promise<Buffer | undefined>) {
+  let selected: Buffer | undefined = previous === undefined ? undefined : Buffer.from(previous);
+  const h = fixture(async (file, args, options) => {
+    const intercepted = await intercept?.(file, args, options);
+    if (intercepted !== undefined) return intercepted;
+    if (file === 'test-import') return png;
+    if (file !== 'test-xclip') return Buffer.from(args[0] === 'getdisplaygeometry' ? '640 480' : '');
+    assert.deepEqual(args.slice(0, 2), ['-selection', 'primary']);
+    if (args.includes('-in')) { selected = options.input; return Buffer.alloc(0); }
+    assert.equal(args.at(-1), 'UTF8_STRING');
+    if (selected === undefined) throw Object.assign(new Error('No selection'), { code: 1, stderr: 'Error: target UTF8_STRING not available\n' });
+    return selected;
+  });
+  return { ...h, selected: () => selected };
+}
+
+test('Unicode keeps the new PRIMARY text available for repeated reads without touching the main clipboard', async () => {
+  for (const previous of [undefined, 'previous selection']) {
+    const h = primaryFixture(previous);
+    await h.desktop.execute({ type: 'type', text: '你好 Yard' });
+    const writes = h.calls.filter(call => call.file === 'test-xclip' && call.args.includes('-in'));
+    assert.deepEqual(writes.map(call => call.options.input?.toString()), ['你好 Yard']);
+    assert.deepEqual(h.calls.find(call => call.args[0] === 'click')?.args, ['click', '2']);
+    assert.equal(h.calls.some(call => call.args[0] === 'type' || call.args.includes('-loops') || call.args.includes('-verbose')), false);
+    assert.equal(h.selected()?.toString(), '你好 Yard');
+    await h.desktop.execute({ type: 'screenshot' });
+    assert.equal(h.selected()?.toString(), '你好 Yard');
+    await assert.rejects(h.desktop.execute({ type: 'type', text: '中'.repeat(1001) }), /长文本请拆成多次输入/);
+  }
+});
+
+test('Unicode confirms PRIMARY content before pasting and bounds retries when content does not match', async () => {
+  let reads = 0;
+  const h = primaryFixture('old', async (file, args) => {
+    if (file === 'test-xclip' && args.includes('-out')) {
+      if (++reads === 1) return Buffer.from('old');
+      if (reads === 2) throw Object.assign(new Error('not ready'), { code: 1, stderr: 'Error: target STRING not available\n' });
+    }
+    if (args[0] === 'click') assert.equal(reads, 3);
+    return undefined;
+  });
+  await h.desktop.execute({ type: 'type', text: '新文本' });
+  assert.equal(reads, 3); assert.equal(h.selected()?.toString(), '新文本');
+  const wrong = primaryFixture(undefined, async (file, args) => file === 'test-xclip' && args.includes('-out') ? Buffer.from('different') : undefined);
+  await assert.rejects(wrong.desktop.execute({ type: 'type', text: '无法确认' }), /无法确认 X11 PRIMARY/);
+  assert.equal(wrong.calls.filter(call => call.args.includes('-out')).length, 10);
+  assert.equal(wrong.calls.some(call => call.args[0] === 'click'), false);
+});
+
+test('cancelled Unicode waits for middle-button cleanup, keeps PRIMARY and releases the display lock afterward', async () => {
+  const controller = new AbortController();
+  let cleaning!: () => void, release!: () => void;
+  const cleaned = new Promise<void>(resolve => { cleaning = resolve; });
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const h = primaryFixture('old', async (_file, args, options) => {
+    if (args[0] === 'click') { controller.abort(new Error('cancel middle click')); options.signal!.throwIfAborted(); }
+    if (args[0] === 'mouseup') { assert.equal(options.signal, undefined); cleaning(); await gate; }
+    return undefined;
+  });
+  let settled = false;
+  const operation = assert.rejects(h.desktop.execute({ type: 'type', text: '中文' }, controller.signal), /可能已生效/)
+    .then(() => { settled = true; });
+  await cleaned; assert.equal(h.selected()?.toString(), '中文');
+  const other = fixture(undefined, h.display), observing = other.desktop.execute({ type: 'screenshot' });
+  await delay(30); assert.equal(settled, false); assert.equal(other.calls.length, 0);
+  release(); await operation; await observing;
+  assert.deepEqual(h.calls.find(call => call.args[0] === 'mouseup')?.args, ['mouseup', '2']);
+  assert.equal(h.calls.filter(call => call.args.includes('-in')).length, 1);
+  assert.equal(h.selected()?.toString(), '中文');
 });
 
 test('cancellation waits for mouse cleanup before settling or releasing the display lock', async () => {
@@ -224,6 +286,33 @@ else if (command === 'mousedown') {
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test('aborted xclip launchers close before the Unicode call settles', async () => {
+  const root = await mkdtemp('/tmp/yard-computer-selection-cancel-');
+  try {
+    const executable = join(root, 'desktop-fixture'), pidPath = join(root, 'pid');
+    await writeFile(executable, '#!/usr/bin/env node\n' + `
+const fs = require('node:fs'), args = process.argv.slice(2);
+if (args[0] === 'getdisplaygeometry') console.log('640 480');
+else if (args.includes('-out')) console.log(args.at(-1) === 'TARGETS' ? 'TARGETS\\nUTF8_STRING' : 'prior');
+else if (args.includes('-in')) {
+  process.on('SIGTERM', () => {});
+  fs.writeFileSync(${JSON.stringify(pidPath)}, String(process.pid));
+  process.stdin.resume(); setInterval(() => {}, 1000);
+}
+`, { mode: 0o700 });
+    const desktop = new X11Desktop({ display: ':' + nextDisplay++, xdotoolCommand: executable, xclipCommand: executable });
+    const controller = new AbortController();
+    const rejected = assert.rejects(desktop.execute({ type: 'type', text: '中文' }, controller.signal), /可能已生效/);
+    let pid = 0;
+    for (let attempt = 0; attempt < 100 && !pid; attempt++) {
+      try { pid = Number(await readFile(pidPath, 'utf8')); } catch { await delay(10); }
+    }
+    assert.ok(pid, 'The selection launcher must be running before cancellation');
+    controller.abort(new Error('cancel real selection launcher')); await rejected;
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test('cancelled key presses, typing and clicks release their keys and buttons without the aborted signal', async () => {
   for (const kind of ['keypress', 'type', 'click'] as const) {
     const controller = new AbortController();
@@ -233,7 +322,7 @@ test('cancelled key presses, typing and clicks release their keys and buttons wi
       return Buffer.from(args[0] === 'getdisplaygeometry' ? '640 480' : '');
     });
     const action = kind === 'keypress' ? { type: 'keypress', keys: ['Ctrl', 'v'] }
-      : kind === 'type' ? { type: 'type', text: '你好' } : { type: 'click', x: 1, y: 2 };
+      : kind === 'type' ? { type: 'type', text: 'ASCII typing' } : { type: 'click', x: 1, y: 2 };
     await assert.rejects(h.desktop.execute(action, controller.signal), /可能已生效/);
     const release = h.calls.find(call => call.args[0] === (kind === 'click' ? 'mouseup' : 'keyup'));
     assert.deepEqual(release?.args, kind === 'keypress' ? ['keyup', 'ctrl+v'] : kind === 'click' ? ['mouseup', '1']

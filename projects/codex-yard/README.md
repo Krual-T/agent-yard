@@ -77,7 +77,7 @@ SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `
 
 The Plugins page uses the selected Codex host's native marketplace, plugin installation/removal and MCP authorization APIs. Existing Skills and MCP tools keep using the backend's configuration. Plugins that depend on an application-specific host also need that service to run independently of Codex App.
 
-Yard supplies its own Linux X11 Computer Use runtime: screenshots, mouse, keyboard, text entry, dragging and scrolling. Install `xdotool`, ImageMagick and util-linux, set `YARD_COMPUTER_DISPLAY` (and `YARD_COMPUTER_XAUTHORITY` when needed) in Yard's `.env`, then start Yard and open a new local conversation. A virtual X11 desktop works on headless hosts. The selected desktop runs on the Yard execution machine. [Setup, plugin package and runtime boundaries](docs/standalone-plugins.md).
+Yard supplies its own Linux X11 Computer Use runtime: screenshots, mouse, keyboard, text entry, dragging and scrolling. Install `xdotool`, ImageMagick, `xclip` and util-linux, set `YARD_COMPUTER_DISPLAY` (and `YARD_COMPUTER_XAUTHORITY` when needed) in Yard's `.env`, then start Yard and open a new local conversation. A virtual X11 desktop works on headless hosts. The selected desktop runs on the Yard execution machine. [Setup, plugin package and runtime boundaries](docs/standalone-plugins.md).
 
 ## Scheduled tasks
 

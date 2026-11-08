@@ -20,6 +20,7 @@ import { CodexConnection } from '../lib/codex.ts';
 import { projectRoot } from '../lib/app-resources.ts';
 import type { RpcMessage } from '../lib/codex-protocol.ts';
 import type { DesktopAction } from '../plugins/yard-computer/desktop.ts';
+import { X11Desktop } from '../plugins/yard-computer/desktop.ts';
 
 const root = await mkdtemp('/tmp/yard-computer-cli-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), socketPath = join(root, 'backend.sock');
@@ -135,6 +136,18 @@ async function center(selector: string) {
   const box = await page!.locator(selector).boundingBox(); assert.ok(box);
   return { x: origin.x + Math.round(box.x + box.width / 2), y: origin.y + Math.round(box.y + box.height / 2) };
 }
+async function contentOrigin(source: string) {
+  return page!.evaluate(async source => {
+    const image = new Image(); image.src = source; await image.decode();
+    const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+    const context = canvas.getContext('2d')!; context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] === 23 && pixels[i + 1] === 244 && pixels[i + 2] === 177) {
+      return { x: (i / 4) % image.width, y: Math.floor(i / 4 / image.width) };
+    }
+    throw new Error('Synthetic window marker is absent from the actual desktop screenshot');
+  }, source);
+}
 async function fixtureState() {
   return page!.evaluate(() => (window as unknown as { fixture: { clicks: number; text: string; scrollTop: number; dropped: boolean } }).fixture);
 }
@@ -169,9 +182,9 @@ try {
   await writeFile(importWrapper, '#!/bin/sh\n' + Object.entries(screenshotEnv).filter(([, value]) => value).map(([key, value]) => `export ${key}=${quote(value)}\n`).join('') +
     'exec ' + quote(importBinary) + ' "$@"\n', { mode: 0o700 });
   process.env.YARD_COMPUTER_DISPLAY = display; process.env.YARD_COMPUTER_IMPORT = importWrapper;
-  // Validation-only utility to seed/read a synthetic PNG clipboard.
-  // The production computer implementation never invokes xclip.
+  // Use the runtime's xclip configuration to seed/read a synthetic PNG clipboard.
   const xclip = process.env.AGENTS_TEST_XCLIP ?? (await exists(join(system, 'usr/bin/xclip')) ? join(system, 'usr/bin/xclip') : 'xclip');
+  process.env.YARD_COMPUTER_XCLIP = xclip;
   selectionRead = async (selection, target) => (await promisify(execFile)(xclip, ['-selection', selection, '-out', '-target', target],
     { env: { ...process.env, DISPLAY: display }, encoding: 'buffer', timeout: 5000 })).stdout;
   selectionWrite = async (selection, target, bytes) => {
@@ -187,6 +200,42 @@ try {
   await context.route('**/*', route => route.request().url().startsWith(`http://127.0.0.1:${port}/`) ? route.continue() : route.abort());
   page = await context.newPage(); await page.goto(`http://127.0.0.1:${port}/desktop`); await page.bringToFront();
   await selectionWrite('clipboard', 'image/png', clipboardImage);
+  const assertSelections = async (text: string) => {
+    assert.equal((await selectionRead('primary', 'UTF8_STRING')).toString('utf8'), text, 'PRIMARY must keep the new Unicode text');
+    assert.ok((await selectionRead('clipboard', 'image/png')).equals(clipboardImage), 'Main CLIPBOARD PNG must remain byte-for-byte intact');
+  };
+  // Repeated real input catches first-character keymap races that a single CLI
+  // example can miss. The model-driven scenarios below use this same driver.
+  const probe = new X11Desktop({ display, importCommand: importWrapper, xclipCommand: xclip });
+  origin = (await until(async () => {
+    const screenshot = (await probe.execute({ type: 'screenshot' })).find(part => part.type === 'image')!;
+    assert.equal(screenshot.type, 'image');
+    try { return await contentOrigin('data:image/png;base64,' + screenshot.data); }
+    catch (error) { if (!String(error).includes('Synthetic window marker is absent')) throw error; return undefined; }
+  }, Boolean, 'Initial desktop paint'))!;
+  await probe.execute({ type: 'click', ...await center('#text') });
+  const probeWords = ['你好', '替换', '蓝藻', '测试', '学术', '种子', '中文', '语言', '智能', '桌面',
+    '脚本', '界面', '页面', '点击', '绿色', '继续', '文件', '窗口', '客户', '总计'];
+  const unicodeReplacements: string[] = [];
+  for (const [index, word] of probeWords.entries()) {
+    await probe.execute({ type: 'keypress', keys: ['Ctrl', 'a'] });
+    await probe.execute({ type: 'keypress', keys: ['Backspace'] });
+    const text = `${word} Yard ${index}`;
+    await probe.execute({ type: 'type', text });
+    assert.equal((await fixtureState()).text, text);
+    await assertSelections(text); unicodeReplacements.push(text);
+  }
+  report.unicodeReplacements = unicodeReplacements;
+  checks.push('Twenty consecutive Unicode replacements with different first characters keep the new PRIMARY text and preserve the main CLIPBOARD PNG');
+  const completedAt = Date.now(), delayedPrimaryReads: number[] = [];
+  for (const milliseconds of [300, 500]) {
+    await delay(Math.max(0, completedAt + milliseconds - Date.now()));
+    await assertSelections(unicodeReplacements.at(-1)!); delayedPrimaryReads.push(milliseconds);
+  }
+  report.delayedPrimaryReads = delayedPrimaryReads;
+  checks.push('PRIMARY consumers can read the new Unicode text 300ms and 500ms after the action has returned');
+  await probe.execute({ type: 'keypress', keys: ['Ctrl', 'a'] });
+  await probe.execute({ type: 'keypress', keys: ['Backspace'] });
   await writeFile(join(codexHome, 'config.toml'), `model="gpt-5.2-codex"\nmodel_provider="fixture"\napproval_policy="never"\nsandbox_mode="read-only"\n[model_providers.fixture]\nname="Computer fixture"\nbase_url="http://127.0.0.1:${port}/v1"\nwire_api="responses"\nrequires_openai_auth=false\n[features]\ncode_mode=false\n[mcp_servers.yard_computer]\ncommand=${JSON.stringify(process.execPath)}\nargs=[${JSON.stringify(join(projectRoot, 'plugins/yard-computer/server.ts'))}]\nenabled=false\ndefault_tools_approval_mode="approve"\n`, { mode: 0o600 });
   const cli = launch('cli', process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], { ...process.env, CODEX_HOME: codexHome });
   await until(async () => { if (cli.exitCode !== null) throw new Error(logs.cli); return exists(socketPath); }, Boolean, 'CLI startup');
@@ -230,31 +279,28 @@ try {
   stage = 'initial'; nextStep = 0;
   steps = [
     { label: 'screenshot', action: () => ({ type: 'screenshot' }), verify: async image => {
-      origin = await page!.evaluate(async source => {
-        const image = new Image(); image.src = source; await image.decode();
-        const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
-        const context = canvas.getContext('2d')!; context.drawImage(image, 0, 0);
-        const pixels = context.getImageData(0, 0, image.width, image.height).data;
-        for (let i = 0; i < pixels.length; i += 4) if (pixels[i] === 23 && pixels[i + 1] === 244 && pixels[i + 2] === 177) {
-          return { x: (i / 4) % image.width, y: Math.floor(i / 4 / image.width) };
-        }
-        throw new Error('Synthetic window marker is absent from the actual desktop screenshot');
-      }, image);
+      origin = await contentOrigin(image);
       report.contentOrigin = origin; await writeFile(join(output, 'initial.png'), Buffer.from(image.split(',')[1], 'base64'));
     } },
     { label: 'click', action: async () => ({ type: 'click', ...await center('#click') }), verify: async () => assert.equal((await fixtureState()).clicks, 1) },
     { label: 'focus text', action: async () => ({ type: 'click', ...await center('#text') }) },
     { label: 'Unicode text', action: () => ({ type: 'type', text: '你好 Yard' }), verify: async () => {
       assert.equal((await fixtureState()).text, '你好 Yard');
-      assert.ok((await selectionRead('clipboard', 'image/png')).equals(clipboardImage));
+      await assertSelections('你好 Yard');
     } },
     { label: 'Ctrl+A', action: () => ({ type: 'keypress', keys: ['Ctrl', 'a'] }), verify: async () => {
       const selection = await page!.locator('#text').evaluate(element => ({ start: (element as HTMLInputElement).selectionStart, end: (element as HTMLInputElement).selectionEnd }));
       assert.deepEqual(selection, { start: 0, end: '你好 Yard'.length });
     } },
-    { label: 'replace text', action: () => ({ type: 'type', text: '替换后的 Yard 输入' }), verify: async () => {
+    { label: 'delete selected text', action: () => ({ type: 'keypress', keys: ['Backspace'] }), verify: async () => assert.equal((await fixtureState()).text, '') },
+    { label: 'first Unicode replacement', action: () => ({ type: 'type', text: '第一轮 Yard 输入' }), verify: async () => {
+      assert.equal((await fixtureState()).text, '第一轮 Yard 输入'); await assertSelections('第一轮 Yard 输入');
+    } },
+    { label: 'select first replacement', action: () => ({ type: 'keypress', keys: ['Ctrl', 'a'] }) },
+    { label: 'delete first replacement', action: () => ({ type: 'keypress', keys: ['Backspace'] }), verify: async () => assert.equal((await fixtureState()).text, '') },
+    { label: 'second Unicode replacement', action: () => ({ type: 'type', text: '替换后的 Yard 输入' }), verify: async () => {
       assert.equal((await fixtureState()).text, '替换后的 Yard 输入');
-      assert.ok((await selectionRead('clipboard', 'image/png')).equals(clipboardImage));
+      await assertSelections('替换后的 Yard 输入');
     } },
     { label: 'move to scroll area', action: async () => ({ type: 'move', ...await center('#scroll') }) },
     { label: 'scroll', action: () => ({ type: 'scroll', direction: 'down', clicks: 5 }), verify: async () => assert.ok((await fixtureState()).scrollTop > 0) },
@@ -269,7 +315,7 @@ try {
   await turnComplete(events, String(record(firstTurn.turn).id));
   checks.push('Actual CLI receives Yard-injected standalone MCP computer tools and model receives PNG screenshots');
   checks.push('Model tool calls click, type Chinese, select with Ctrl+A, replace text, scroll and drag on the real Xvfb desktop');
-  checks.push('Direct Unicode keyboard input preserves a PNG image in CLIPBOARD byte for byte and replaces Ctrl+A selections');
+  checks.push('Two model-driven Unicode replacements use Ctrl+A → Backspace → type, keep their new PRIMARY text and preserve the main CLIPBOARD PNG');
   web.close(); await once(web, 'close'); web = undefined;
   stage = 'continuation'; nextStep = 0;
   steps = [
@@ -296,6 +342,6 @@ finally {
   if (provider.listening) await new Promise<void>(resolve => provider.close(() => resolve()));
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   for (const [name, log] of Object.entries(logs)) await writeFile(join(output, name + '.log'), log);
-  await rm(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   console.log(JSON.stringify(report));
 }

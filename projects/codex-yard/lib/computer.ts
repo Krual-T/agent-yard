@@ -10,7 +10,7 @@ export function computerConfig(env: NodeJS.ProcessEnv = process.env): Record<str
   const directory = join(projectRoot, 'plugins/yard-computer');
   return Object.fromEntries(Object.entries({
     command: process.execPath, args: [join(directory, 'server.ts')], cwd: directory,
-    ...Object.fromEntries(['YARD_COMPUTER_DISPLAY', 'YARD_COMPUTER_XAUTHORITY', 'YARD_COMPUTER_IMPORT', 'YARD_COMPUTER_XDOTOOL']
+    ...Object.fromEntries(['YARD_COMPUTER_DISPLAY', 'YARD_COMPUTER_XAUTHORITY', 'YARD_COMPUTER_IMPORT', 'YARD_COMPUTER_XDOTOOL', 'YARD_COMPUTER_XCLIP']
       .flatMap(key => env[key] ? [['env.' + key, env[key]]] : [])),
     startup_timeout_sec: 10, tool_timeout_sec: 60,
   }).map(([key, value]) => ['mcp_servers.yard_computer.' + key, value]));

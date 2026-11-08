@@ -70,7 +70,7 @@ npm start
 
 Plugins 页面通过所选 Codex 主机的原生协议管理 marketplace、安装和卸载插件，并发起 MCP 授权。已有 Skills 和 MCP 工具沿用后端配置。依赖特定应用宿主的插件，还需要为 Yard 准备能够独立运行的对应服务。
 
-Yard 自带 Linux X11 的 Computer Use 运行时，支持截图、鼠标、键盘、文本输入、拖拽和滚动。安装 `xdotool`、ImageMagick 和 util-linux，在 Yard 的 `.env` 中设置 `YARD_COMPUTER_DISPLAY`，需要时另设 `YARD_COMPUTER_XAUTHORITY`，启动后新开本机对话即可使用。无显示器服务器可以使用虚拟 X11 桌面；控制目标始终是 Yard 执行机器上选定的桌面。[设置、插件包与运行边界](docs/standalone-plugins.md)
+Yard 自带 Linux X11 的 Computer Use 运行时，支持截图、鼠标、键盘、文本输入、拖拽和滚动。安装 `xdotool`、ImageMagick、`xclip` 和 util-linux，在 Yard 的 `.env` 中设置 `YARD_COMPUTER_DISPLAY`，需要时另设 `YARD_COMPUTER_XAUTHORITY`，启动后新开本机对话即可使用。无显示器服务器可以使用虚拟 X11 桌面；控制目标始终是 Yard 执行机器上选定的桌面。[设置、插件包与运行边界](docs/standalone-plugins.md)
 
 ## 定时任务
 

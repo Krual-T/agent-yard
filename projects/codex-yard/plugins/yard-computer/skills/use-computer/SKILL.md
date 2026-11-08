@@ -14,7 +14,7 @@ Supported actions:
 - `click`: `x`, `y`, optional `button` (`left`, `middle`, `right`) and `clicks`.
 - `move`: `x`, `y`.
 - `drag`: `fromX`, `fromY`, `toX`, `toY`.
-- `type`: `text`.
+- `type`: `text` (1–1000 characters). Click the target editing area first and keep the pointer over it. Unicode text uses X11 PRIMARY middle-click paste at the pointer; to replace existing text, send `Ctrl+A`, then `Backspace`, then `type`. PRIMARY keeps the new text until another selection replaces it or the X11 desktop closes. The main CLIPBOARD is never changed. Cancellation leaves PRIMARY and any input already applied in place.
 - `keypress`: `keys`, such as `["Ctrl", "a"]` or `["Return"]`.
 - `scroll`: `direction` (`up`, `down`, `left`, `right`), `clicks` (1–20).
 - `wait`: `milliseconds`, up to 2000.

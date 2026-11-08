@@ -14,13 +14,16 @@ export type DesktopAction =
   | { type: 'wait'; milliseconds: number };
 
 export type DesktopContent = { type: 'text'; text: string } | { type: 'image'; mimeType: 'image/png'; data: string };
-export interface DesktopRunOptions { env: NodeJS.ProcessEnv; timeout: number; maxBuffer: number; signal?: AbortSignal }
+export interface DesktopRunOptions {
+  env: NodeJS.ProcessEnv; timeout: number; maxBuffer: number; signal?: AbortSignal; input?: Buffer;
+}
 export type DesktopRunner = (file: string, args: string[], options: DesktopRunOptions) => Promise<Buffer>;
 export interface DesktopOptions {
   display?: string;
   xauthority?: string;
   importCommand?: string;
   xdotoolCommand?: string;
+  xclipCommand?: string;
   flockCommand?: string;
   run?: DesktopRunner;
 }
@@ -28,17 +31,31 @@ export interface DesktopOptions {
 const runFile: DesktopRunner = (file, args, options) => new Promise((resolve, reject) => {
   let closed = false, completed = false, failure: Error | null = null, result = Buffer.alloc(0);
   let forced: ReturnType<typeof setTimeout> | undefined;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
   const settle = () => { if (closed && completed) failure ? reject(failure) : resolve(result); };
-  const child = execFile(file, args, { ...options, encoding: 'buffer' }, (error, stdout, stderr) => {
+  const { input, ...fileOptions } = options;
+  // xclip's launcher forks its selection owner. Ignored output lets the launcher
+  // close independently of that owner; no task text is passed through a shell.
+  const child = input === undefined ? execFile(file, args, { ...fileOptions, encoding: 'buffer' }, (error, stdout, stderr) => {
     failure = error ? Object.assign(error, { stderr: stderr.toString('utf8') }) : null;
     result = stdout; completed = true; settle();
-  });
-  const aborted = () => { forced = setTimeout(() => child.kill('SIGKILL'), 500).unref(); };
+  }) : spawn(file, args, { env: options.env, signal: options.signal, stdio: ['pipe', 'ignore', 'ignore'] });
+  const forceAfterGrace = () => { if (!closed) { clearTimeout(forced); forced = setTimeout(() => child.kill('SIGKILL'), 500).unref(); } };
+  const stop = () => { if (!closed) { child.kill('SIGTERM'); forceAfterGrace(); } };
+  if (input !== undefined) {
+    child.once('error', error => { failure ??= error; completed = true; });
+    child.once('exit', (code, signal) => {
+      if (!failure && (code !== 0 || signal)) failure = new Error(`Selection launcher exited with ${signal ?? code}.`);
+      completed = true;
+    });
+    deadline = setTimeout(() => { failure ??= new Error('Selection launcher timed out.'); stop(); }, options.timeout).unref();
+  }
+  const aborted = () => forceAfterGrace();
   child.once('close', () => {
-    closed = true; clearTimeout(forced); options.signal?.removeEventListener('abort', aborted); settle();
+    closed = true; clearTimeout(forced); clearTimeout(deadline); options.signal?.removeEventListener('abort', aborted); settle();
   });
   if (options.signal?.aborted) aborted(); else options.signal?.addEventListener('abort', aborted, { once: true });
-  child.stdin?.on('error', () => {}); child.stdin?.end();
+  child.stdin?.on('error', () => {}); child.stdin?.end(input);
 });
 const buttons = { left: '1', middle: '2', right: '3' } as const;
 const scrollButtons = { up: '4', down: '5', left: '6', right: '7' } as const;
@@ -101,6 +118,7 @@ export class X11Desktop {
   private readonly env: NodeJS.ProcessEnv;
   private readonly importCommand: string;
   private readonly xdotoolCommand: string;
+  private readonly xclipCommand: string;
   private readonly flockCommand: string;
   private readonly run: DesktopRunner;
   private pending: Promise<unknown> = Promise.resolve();
@@ -111,6 +129,7 @@ export class X11Desktop {
     this.env = { ...process.env, DISPLAY: this.display, ...(xauthority ? { XAUTHORITY: xauthority } : {}) };
     this.importCommand = options.importCommand ?? process.env.YARD_COMPUTER_IMPORT ?? 'import';
     this.xdotoolCommand = options.xdotoolCommand ?? process.env.YARD_COMPUTER_XDOTOOL ?? 'xdotool';
+    this.xclipCommand = options.xclipCommand ?? process.env.YARD_COMPUTER_XCLIP ?? 'xclip';
     this.flockCommand = options.flockCommand ?? 'flock';
     this.run = options.run ?? runFile;
   }
@@ -172,18 +191,44 @@ export class X11Desktop {
     }
   }
 
-  private async command(file: string, args: string[], signal?: AbortSignal, extra: { timeout?: number } = {}): Promise<Buffer> {
+  private async command(file: string, args: string[], signal?: AbortSignal, extra: { timeout?: number; input?: Buffer } = {}): Promise<Buffer> {
     signal?.throwIfAborted();
     try { return await this.run(file, args, { env: this.env, timeout: 10000, maxBuffer: 20 * 1024 * 1024, signal, ...extra }); }
     catch (cause) {
       signal?.throwIfAborted();
       if ((cause as NodeJS.ErrnoException).code === 'ENOENT') {
-        throw new Error(`找不到桌面工具 ${file}。请安装 xdotool 和 ImageMagick（Debian/Ubuntu：apt install xdotool imagemagick），或设置对应 YARD_COMPUTER_* 可执行文件路径。`, { cause });
+        throw new Error(`找不到桌面工具 ${file}。请安装 xdotool、ImageMagick 和 xclip（Debian/Ubuntu：apt install xdotool imagemagick xclip），或设置对应 YARD_COMPUTER_* 可执行文件路径。`, { cause });
       }
       throw new Error(`桌面工具执行失败，请核对 ${this.display} 的 X11 连接和 XAUTHORITY。`, { cause });
     }
   }
   private input(...args: string[]) { return this.command(this.xdotoolCommand, args); }
+
+  private primary(target: string, signal?: AbortSignal): Promise<Buffer> {
+    return this.command(this.xclipCommand, ['-selection', 'primary', '-out', '-target', target], signal, { timeout: 5000 });
+  }
+
+  private async pasteUnicode(text: string, signal: AbortSignal | undefined, markAttempted: () => void): Promise<void> {
+    signal?.throwIfAborted(); markAttempted();
+    const bytes = Buffer.from(text);
+    await this.command(this.xclipCommand, ['-selection', 'primary', '-in', '-target', 'UTF8_STRING'], signal,
+      { input: bytes, timeout: 5000 });
+    // PRIMARY keeps the new text so even delayed or repeated content requests
+    // can read it. The user's main CLIPBOARD is never used by this path.
+    let confirmed = false;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      try { if ((await this.primary('UTF8_STRING', signal)).equals(bytes)) { confirmed = true; break; } }
+      catch (cause) {
+        const original = (cause as Error).cause as { code?: unknown; stderr?: unknown } | undefined;
+        if (original?.code !== 1 || !/^Error: target (?:UTF8_STRING|STRING) not available\s*$/.test(String(original.stderr))) throw cause;
+      }
+      await delay(20, undefined, { signal });
+    }
+    if (!confirmed) throw new Error('无法确认 X11 PRIMARY 中的本次 Unicode 文本；请核对 xclip 和所选桌面后重新截图。');
+    signal?.throwIfAborted();
+    try { await this.command(this.xdotoolCommand, ['click', '2'], signal); }
+    catch (cause) { await this.input('mouseup', '2'); throw cause; }
+  }
 
   private async screenshot(signal?: AbortSignal): Promise<DesktopContent[]> {
     const png = await this.command(this.importCommand, ['-display', this.display, '-window', 'root', 'png:-'], signal);
@@ -233,10 +278,12 @@ export class X11Desktop {
           break;
         }
         case 'type':
-          signal?.throwIfAborted(); inputAttempted = true;
+          signal?.throwIfAborted();
+          if (/[^\x00-\x7f]/.test(request.text)) {
+            await this.pasteUnicode(request.text, signal, () => { inputAttempted = true; }); break;
+          }
           try {
-            await this.command(this.xdotoolCommand, ['type', '--clearmodifiers', '--delay', /[^\x00-\x7f]/.test(request.text) ? '30' : '0', '--', request.text],
-              signal, { timeout: /[^\x00-\x7f]/.test(request.text) ? 50000 : 10000 });
+            await input('type', '--clearmodifiers', '--delay', '0', '--', request.text);
           } catch (cause) {
             await this.input('keyup', 'Shift_L', 'Shift_R', 'Control_L', 'Control_R', 'Alt_L', 'Alt_R', 'Super_L', 'Super_R');
             throw cause;
@@ -254,7 +301,8 @@ export class X11Desktop {
       if (request.type !== 'wait') await delay(50, undefined, { signal });
       return await this.screenshot(signal);
     } catch (cause) {
-      if (inputAttempted) throw new Error('桌面动作可能已生效，后续结果未确认；请先截图检查真实桌面。Yard 没有自动重试该动作。', { cause });
+      if (inputAttempted) throw new Error('桌面动作可能已生效，后续结果未确认；请先截图检查真实桌面。Yard 没有自动重试该动作。' +
+        (cause instanceof Error ? ` ${cause.message}` : ''), { cause });
       throw cause;
     }
   }

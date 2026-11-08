@@ -14,12 +14,12 @@ OAuth callbacks execute on the backend machine. In a cross-device or SSH deploym
 
 ## Computer Use setup
 
-Yard includes its own `yard-computer` MCP runtime under `plugins/yard-computer/`. It uses Linux X11 screen 0, `xdotool`, ImageMagick `import` and `flock` from util-linux. Select a local display such as `:0`, `:99` or `:99.0`. It has no dependency on Codex App binaries, private App sockets or an App browser window. Other X11 screens, native Wayland, macOS and Windows desktop control are outside this runtime's supported platforms.
+Yard includes its own `yard-computer` MCP runtime under `plugins/yard-computer/`. It uses Linux X11 screen 0, `xdotool`, ImageMagick `import`, `xclip` and `flock` from util-linux. Select a local display such as `:0`, `:99` or `:99.0`. It has no dependency on Codex App binaries, private App sockets or an App browser window. Other X11 screens, native Wayland, macOS and Windows desktop control are outside this runtime's supported platforms.
 
 Install the system tools on the machine that will run the desktop. On Debian/Ubuntu:
 
 ```bash
-sudo apt install xdotool imagemagick util-linux
+sudo apt install xdotool imagemagick xclip util-linux
 ```
 
 In Yard's `.env`, explicitly select that machine's X11 display and, if needed, its authorization file:
@@ -29,7 +29,7 @@ YARD_COMPUTER_DISPLAY=:0
 YARD_COMPUTER_XAUTHORITY=/path/to/.Xauthority
 ```
 
-Start Yard normally and open a new local conversation. Ask it to take a Computer screenshot, then operate the application. The screenshot appears in the normal MCP tool result. The display selection remains on the Yard machine when a phone or another computer opens its web interface. Existing loaded conversations retain their original MCP configuration; use a new conversation to adopt the setting. Closing the web page leaves the daemon's tool process available for the conversation.
+Start Yard normally and open a new local conversation with a model/provider that supports image inputs and tool calls. Ask it to take a Computer screenshot, then operate the application. The screenshot appears in the normal MCP tool result. The display selection remains on the Yard machine when a phone or another computer opens its web interface. Existing loaded conversations retain their original MCP configuration; use a new conversation to adopt the setting. Closing the web page leaves the daemon's tool process available for the conversation.
 
 Yard passes explicit transport, environment and timeout fields for `mcp_servers.yard_computer` when starting/forking or cold-resuming local conversations. Native conversation tools and the scheduler use the same configuration source. Dotted field overrides preserve an existing `enabled:false` and per-server or per-tool approval policy. This works with an already-running daemon and leaves its saved global configuration intact. The built-in mount is controlled by Yard's display setting and the backend's `mcp_servers.yard_computer` settings, independently of installing or uninstalling the package. The package supplies the Skill and a standalone transport for other clients. An explicit same-name definition takes precedence over that package transport; configure the built-in server's policy under `mcp_servers.yard_computer`. SSH conversations use their execution host's configured tools; Yard does not redirect them to the server's local desktop.
 
@@ -39,7 +39,7 @@ A headless host needs a virtual desktop, plus the applications to control. For e
 
 The `computer` tool supports screenshots, mouse movement, single/double/triple clicks, dragging, text entry, key combinations, scrolling and a wait of up to two seconds. Coordinates use the full desktop's absolute pixels. Each successful operation returns a PNG plus the display, width and height; observe a screenshot before choosing coordinates. Input bounds and key names are checked before execution. Screenshots travel in tool results and are not written to disk by the runtime.
 
-Text entry sends keyboard events to the focused application and leaves the clipboard untouched. Unicode input uses a 30 ms key interval so applications can process X11 keymap updates. Each call accepts at most 1000 characters; split longer text across calls. Unicode input has a 50-second command deadline within the MCP tool’s 60-second deadline.
+ASCII text uses keyboard events in the focused application. Unicode text updates X11 PRIMARY with the new text, checks that it can be read back, then uses a middle click: click the editable target and keep the pointer over it. To replace text, select it and delete it with Backspace before typing. The application must support middle-click paste. PRIMARY keeps the new text, served by an xclip owner until another selection replaces it or the X session ends. This also lets slow applications read the text later. The runtime never writes the main CLIPBOARD, including its images and rich text. Each call accepts at most 1000 characters; split longer text across calls.
 
 The Node MCP adapter communicates over stdio. The daemon owns tool approvals and process lifetime. The runtime preserves the session's approval rules. A per-X-server OS lock serializes the complete action and following screenshot across separate MCP processes, so two conversations cannot interleave a drag. Another conversation can change the screen between calls; take a fresh observation when switching tasks. A crashed parent releases its lock through pipe closure.
 
@@ -47,8 +47,10 @@ MCP cancellation aborts the matching request while it is queued, waiting for a d
 
 Input is never retried. If an input command or its following screenshot fails, the result states that the desktop may already have changed. Inspect a new screenshot before deciding whether to repeat an action. A drag attempts to release its mouse button even after an intermediate failure. Missing dependencies, display access and unsupported platforms produce explicit errors without falling back to another desktop.
 
+Cancellation stops further input and waits for child-process and mouse-button cleanup. Pointer movements, text already entered and changes to PRIMARY remain in effect.
+
 ## Verification
 
-`npm run typecheck` and `npm test` cover the protocol bridge, MCP framing and failures, explicit desktop configuration and the driver contract without a graphical session or App installation. `npm run test:plugins:cli` checks plugin installation/removal and Skill/MCP loading in an isolated real CLI home. `npm run test:computer:cli` additionally needs Xvfb, ImageMagick, xdotool and Chromium; checking clipboard preservation also uses xclip. It checks a disposable desktop, image delivery and actual mouse/keyboard effects through an isolated CLI and a scripted local model provider. These checks use no personal model account or conversations.
+`npm run typecheck` and `npm test` cover the protocol bridge, MCP framing and failures, explicit desktop configuration and the driver contract without a graphical session or App installation. `npm run test:plugins:cli` checks plugin installation/removal and Skill/MCP loading in an isolated real CLI home. `npm run test:computer:cli` additionally needs Xvfb, ImageMagick, xdotool, xclip and Chromium. It checks a disposable desktop, image delivery and actual mouse/keyboard effects through an isolated CLI and a scripted local model provider. These checks use no personal model account or conversations.
 
 For release validation, run the checks from a clean checkout while masking the desktop App installation directories. Record the actual CLI version separately from the pinned UI version. Real account OAuth, platform-specific plugins and a user's physical desktop require their own environment validation.
