@@ -6,11 +6,14 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-05T15:12:51+08:00
+  at: 2026-11-08T15:37:43+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: hhu-lab-3090-reid-inventory-20261108
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-inventory
+    author: agent:jarvis
   - id: dcf-xingyao-moonguard-location
     resource: command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location
     author: agent:jarvis
@@ -229,6 +232,19 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
 
 2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，并提供两个公网端口映射：容器 `127.0.0.1:6006` → `https://u211235-825d-f8670bee.nmb2.seetacloud.com:8443`，容器 `127.0.0.1:6008` → `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。[来源](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) 当日已按授权部署 API Key 鉴权和管理后台；管理入口为第二个公网地址的 `/admin/`。端口职责、上线验收与恢复操作统一见[鉴权部署记录](../projects/fayu/paddle-ocr-api-key.md)，运行状态仍需实时查询。
+
+## 3090 上的 ReID 项目与数据
+
+2026-11-08，通过 `hhu-lab-3090-tsk` 只读检查 R740，确认个人目录中的 `/data1/users/tsk/UMFT_SU-T/` 包含带 ReID 的水下多鱼跟踪项目。下表路径均相对于该项目根目录。[实机核验](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-inventory)
+
+| 内容 | 路径 | 已确认情况 |
+| --- | --- | --- |
+| FastReID 代码 | `fast_reid/` | 含框架代码、配置与工具；`datasets/` 当日仅有 `generate_patches.py` |
+| ReID 权重 | `pretrained/ReID-Checkpoint.pth` | 文件存在，558,336,743 字节，约 532 MiB |
+| ReID 接入 | `exps/SU-T-ReID.py`、`tools/demo_video_reid.py`、`run_demo_with_reid.sh` | 配置启用 FastReID，并引用上述权重 |
+| MFT25 数据 | `MFT25/` | 已有解压后的 8 个训练序列、7 个测试序列，保留 train/test 压缩包与训练标注 JSON；抽查序列含 `img1/`，训练序列另含 `gt/` |
+
+MFT25 的用途为水下多鱼跟踪。另在 `/home/liuyi2/section3/Person-ReID-master/` 找到行人 ReID 代码，位于 `liuyi2` 用户目录，归属未确认为汤少坤。该代码中的 Market、DukeMTMC 与 CUHK03 默认路径指向 `/home/lxwang/`；本次 `/home`、`/data1` 四层目录名称搜索及上述项目定向检查未找到对应行人数据实体。以上为目录、文件及配置核验，未运行训练或推理。[实机核验](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-inventory)
 
 ## ThinkPad 桌面切换
 
