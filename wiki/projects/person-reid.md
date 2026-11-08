@@ -1,15 +1,15 @@
 ---
 type: Research Project
 title: person-reid 行人重识别项目
-description: R740 上使用 uv 管理的行人重识别工程，已启动 CLIP→Mamba 蒸馏消融及后续 SigLIP 比较
+description: R740 上使用 uv 管理的行人重识别工程，Market-1501 首轮蒸馏完成，CLIP 组合较基线提升 3.19 个百分点 mAP
 tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-08T23:08:18+08:00
+  at: 2026-11-09T07:47:42+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-08T23:08:18+08:00
+  at: 2026-11-09T07:47:42+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a1ba12-3066-7a40-8224-b6e23e0e6c0e
@@ -28,6 +28,9 @@ sources:
     author: agent:jarvis
   - id: distillation-results
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-08T23:08-clip-mamba-status
+    author: agent:jarvis
+  - id: completed-suite-results
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-09T07:47-clip-mamba-completed
     author: agent:jarvis
   - id: clip-official
     resource: https://github.com/openai/CLIP
@@ -91,7 +94,7 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 **2026-11-08 18:52（上海时间），已在 R740 的物理 GPU 0（RTX 3090）启动正式套件。** 启动源码为 `7457da2`，运行目录为 `/home/tsk/projects/person-reid/logs/clip-mamba-20261108-seed42/`。启动时源码工作区干净；作业从主仓库环境运行，使用独立会话和 GPU 0 文件锁，可在 SSH 断开后继续。套件 PID、启动命令和各阶段状态以 `launch.json`、`suite.json` 为准。
 
-执行顺序为 CLIP 教师适配 → Mamba 无蒸馏基线 → 特征蒸馏 → 关系蒸馏 → 两者组合 → SigLIP 教师适配 → SigLIP 所选蒸馏。后续阶段由套件自动接续，单阶段失败会停止。2026-11-08 23:08 查询时，教师、无蒸馏基线、特征蒸馏及关系蒸馏已完成；组合蒸馏完成 3/60 epochs，正在第 4 轮，SigLIP 尚未开始。套件进程存活，当前阶段状态为 running，未记录错误。
+执行顺序为 CLIP 教师适配 → Mamba 无蒸馏基线 → 特征蒸馏 → 关系蒸馏 → 两者组合 → SigLIP 教师适配 → SigLIP 所选蒸馏。**7 个阶段已于 2026-11-09 02:22 全部完成**，总历时约 7 小时 29 分钟；07:47 查询时，套件与全部阶段均为 completed，进程正常退出，汇总包含 7 条结果。CLIP 组合蒸馏的验证 mAP 在三种目标中最高，因此 SigLIP 沿用组合目标。
 
 - Market-1501，从训练身份中固定留出 75 个具备跨相机样本的验证身份；教师和学生使用同一划分。`split_seed=2026`、训练 `seed=42`。
 - P=16、K=4、batch=64，BF16；教师 30 epochs，所有学生 60 epochs，AdamW、5 epoch warmup 与 cosine。单种子固定预算用于首轮筛选。
@@ -99,9 +102,9 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 - 四组学生使用相同骨干初始化、采样、增强及训练预算；冻结教师只在训练时提供监督。推理保留学生原始嵌入，辅助投影头退出推理路径。
 - 按验证 mAP 选最佳 checkpoint，并从 CLIP 三种蒸馏中选择 SigLIP 沿用的目标。官方测试 query/gallery 用于固定评测；余弦距离、同 ID 同相机过滤，默认无翻转、无重排序，报告 mAP、Rank-1/5/10。
 
-这轮只使用留出验证身份后的训练子集；后续固定方法再做全训练集重训、多种子和 MSMT17 V1 扩展。当前已产生教师、学生基线及两种独立蒸馏的成绩，组合蒸馏仍在运行。
+这轮只使用留出验证身份后的训练子集；后续固定方法再做全训练集重训、多种子和 MSMT17 V1 扩展。本轮全部条件已有结果，MSMT17 实验尚未启动。
 
-### 阶段正式结果（23:08 核对）
+### 首轮完整结果（2026-11-09 核对）
 
 以下均为当前留出验证身份协议下、按验证 mAP 选出的最佳 checkpoint，在 Market-1501 官方测试 query/gallery 上的结果，3368 个有效 query；数值来自各条件 `results.json`。
 
@@ -111,10 +114,13 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 | Mamba-Reg 无蒸馏基线 | 60／10800 | 93.11% | 78.05% | 91.48% | 60.8 分钟 |
 | Mamba-Reg＋CLIP 特征蒸馏 | 60／10800 | 93.87% | 80.84% | 92.67% | 78.6 分钟 |
 | Mamba-Reg＋CLIP 关系蒸馏 | 60／10800 | 92.87% | 78.22% | 92.01% | 80.8 分钟 |
+| Mamba-Reg＋CLIP 组合蒸馏 | 60／10800 | 94.75% | 81.24% | 92.70% | 87.4 分钟 |
+| SigLIP ReID 教师 | 30／5400 | 96.87% | 85.02% | 93.74% | 30.9 分钟 |
+| Mamba-Reg＋SigLIP 组合蒸馏 | 60／10800 | 93.91% | 81.11% | 92.81% | 80.4 分钟 |
 
-在当前单种子、相同学生预算下，特征蒸馏较基线的测试 mAP 提升 2.79 个百分点、Rank-1 提升 1.19 个百分点；关系蒸馏分别提升 0.17 和 0.53 个百分点。当前特征蒸馏的提升较明显，关系蒸馏增益较小；组合及 SigLIP 的完整结果仍待产生。后续按验证 mAP 选择 SigLIP 沿用的蒸馏目标，并用多种子检查增益稳定性。
+在当前单种子、相同学生预算下，CLIP 特征蒸馏较基线的测试 mAP 提升 2.79 个百分点，关系蒸馏提升 0.17 个百分点；组合提升 3.19 个百分点，较单独特征蒸馏再增加 0.40 个百分点。SigLIP 组合较基线提升 3.06 个百分点，与 CLIP 组合相差 0.13 个百分点 mAP；Rank-1 略高。当前优先保留 CLIP 组合为后续候选，以多种子检查特征蒸馏及组合的增益稳定性，再扩展 MSMT17。教师自身与学生收益的排序继续作为研究观察点。
 
-独立嵌入提取计时为 BF16、同张 3090：CLIP batch=1 约 8.99 ms、batch=32 约 1089 图/秒；Mamba batch=1 约 39.82 ms、batch=32 约 805 图/秒。两者分别使用前述实际输入尺寸和输出维度。当前 Mamba 实现的推理耗时较高，效率分析需要结合实际算子实现与执行方式；后续结果继续报告实测成本。
+独立嵌入提取计时为 BF16、同张 3090：CLIP batch=1 约 8.99 ms、batch=32 约 1089 图/秒；不同 Mamba checkpoint 的 batch=1 约 34.0–39.8 ms、batch=32 约 805–863 图/秒，CLIP 组合对应约 34.07 ms／845 图/秒。两类模型分别使用前述实际输入尺寸和输出维度。当前 Mamba 实现的推理耗时较高，后续需要固定工作负载重复计时，并分析实际算子实现与执行方式；记录中保留成本与精度结果。
 
 ```bash
 ssh hhu-lab-3090-tsk
