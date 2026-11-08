@@ -2,6 +2,7 @@
 
 ## 文档
 
+* [AI 如何讲清后端开发方案](ai-backend-design-explanation.md) - 通过模块层级、职责、方法及依赖与新增关系理解复杂后端方案，约定人机共用名称和调用链可视化样式
 * [AR 空间工作台构想](ar-spatial-workspace.md) - 本人提出的AR空间工作台：用手拿取页面、操作空间3D物体、同场共享；预算2k配Windows，明确从零DIY
 * [多路信号与统一反馈的具身智能构想](embodied-feedback-agent-idea.md) - 同一模型多路感知、思考和行动的灵感，以及对简化方案的疑虑；目前不是主线，先保留
 * [工业 Agent 的探索想法](industrial-agent-idea.md) - 对深入工业场景的 Agent 与 FDE 的兴趣；仍觉得概念多、缺少抓手，先作为灵感保留
