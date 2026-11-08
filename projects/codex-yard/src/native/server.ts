@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { CodexConnection } from '../../lib/codex.ts';
 import { createAppTools } from '../../lib/app-tools.ts';
+import { computerConfig } from '../../lib/computer.ts';
 import { createHostToolHandler } from '../../lib/host-tools.ts';
 import { createNativeAppToolHost } from '../../lib/native-app-tools.ts';
 import type { NativeProject } from '../../lib/native-app-tools.ts';
@@ -68,6 +69,7 @@ function acceptsGzip(value = '') {
 }
 
 export async function createNativeWorkbench(options: Options = {}) {
+  const computer = computerConfig();
   const port = options.port ?? Number(process.env.PORT || 8765);
   const codexHome = options.codexHome || process.env.CODEX_HOME || join(homedir(), '.codex');
   const workspace = await realpath(options.workspace || process.env.AGENTS_WORKSPACE || homedir());
@@ -234,6 +236,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,
   }).catch(async error => { await automations.close(); throw error; });
+  Object.assign(hostTools.config, computer);
   // A daemon request is broadcast to every page subscribed to its thread.
   // Retain each result through the turn so another page or a replay only replies.
   const legacyTitleCalls = new Map<string, Map<string, ReturnType<typeof callHostTool>>>();
@@ -558,7 +561,11 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       // Parameterless RPCs such as config/mcpServer/reload accept null or an
       // omitted params field. Preserve that wire contract instead of sending {}.
-      let result = await connection.request(method, requestParams, { mutating: writeMethods.has(method) });
+      // Installing packages and interactive MCP calls can outlast the normal
+      // metadata deadline. Keep the selected connection and never replay writes.
+      const pluginRequest = method.startsWith('plugin/') || method.startsWith('marketplace/') || method.startsWith('mcpServer/');
+      let result = await connection.request(method, requestParams, { mutating: writeMethods.has(method),
+        ...(pluginRequest ? { timeoutMs: 300_000 } : {}) });
       if (method === 'thread/archive' || method === 'thread/unarchive') automations.threadArchived(hostId, String(params.threadId), method === 'thread/archive');
       if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
       if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));

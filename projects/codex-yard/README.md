@@ -8,6 +8,8 @@ Maintained in the LifeKernel repository at `projects/codex-yard/` since 2026-10-
 
 A self-hosted browser workspace for Codex. Continue local and SSH-hosted conversations, inspect files, use terminals, and work with Chrome from one interface.
 
+**Yard is an independent Codex client and capability host.** Building, starting, chatting, managing plugins and using supported Computer Use must work when Codex App is absent or closed. Yard owns the required runtime services and documents each feature's system dependencies. The Codex CLI and configured model provider remain prerequisites.
+
 Install Node.js and Codex CLI, sign in, and start the workspace. The fixed web interface and Node tool adapter are checked into Git under `vendor/codex-app/26.1013.40934/`. A normal clone contains the runtime resources, with no desktop App installation or App package download during build or startup.
 
 This is an experimental, independent project with a TypeScript host and React extensions. Its current interface is based on **Codex App 26.1013.40934**. The vendored interface is compiled upstream JavaScript, CSS, fonts and assets; the App's original TypeScript/TSX source is not included. See [third-party components](THIRD_PARTY.md).
@@ -70,6 +72,12 @@ For remote access, set `AGENTS_PUBLIC_ORIGIN` to the exact HTTPS origin and use 
 The original interface contacts external configuration and event services. Normal Codex requests also use your configured model provider. A private network does not make model execution offline. Set standard proxy variables only if your network requires them.
 
 SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles and chat pins are saved in Yard's `native-state.json` under the data directory, and survive browser reloads and server restarts. The sidebar and conversation tools share the same pin list. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
+
+## Plugins and Computer Use
+
+The Plugins page uses the selected Codex host's native marketplace, plugin installation/removal and MCP authorization APIs. Existing Skills and MCP tools keep using the backend's configuration. Plugins that depend on an application-specific host also need that service to run independently of Codex App.
+
+Yard supplies its own Linux X11 Computer Use runtime: screenshots, mouse, keyboard, text entry, dragging and scrolling. Install `xdotool`, ImageMagick and util-linux, set `YARD_COMPUTER_DISPLAY` (and `YARD_COMPUTER_XAUTHORITY` when needed) in Yard's `.env`, then start Yard and open a new local conversation. A virtual X11 desktop works on headless hosts. The selected desktop runs on the Yard execution machine. [Setup, plugin package and runtime boundaries](docs/standalone-plugins.md).
 
 ## Scheduled tasks
 

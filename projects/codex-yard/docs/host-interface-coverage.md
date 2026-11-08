@@ -37,6 +37,17 @@ normal item/turn notifications, including a `contextCompaction` item. The pinned
 UI disables manual compaction while a response is running. See the
 [official App Server protocol](https://learn.chatgpt.com/docs/app-server).
 
+## Standalone plugins and desktop control
+
+On 2026-11-08, the existing selected-host bridge also connected marketplace
+addition/removal/upgrade, plugin search/install/uninstall/reconciliation/sharing,
+plugin Skill reads, and MCP OAuth/resource/tool/event operations. Native
+responses, errors and notifications pass through unchanged; lost write replies
+are never replayed. OAuth callback reachability depends on the backend host and
+the service's configuration. The repository-owned `yard-computer` MCP runtime
+provides Linux X11 desktop control without Codex App. Setup and environment
+boundaries are described in [standalone plugins](standalone-plugins.md).
+
 ## Remaining interfaces
 
 As of 2026-11-06, the original Scheduled page uses Yard-owned task storage and
@@ -52,8 +63,6 @@ may not appear in every session. They remain outside this change.
 
 | Affected capability | Missing contracts and consequence |
 | --- | --- |
-| Plugin search, installation, removal and sharing | `marketplace/add`, `marketplace/remove`, `marketplace/upgrade`; `plugin/search`, `plugin/skill/read`, `plugin/install`, `plugin/uninstall`, `plugin/reconcile`, `plugin/share/list`, `plugin/share/save`, `plugin/share/updateTargets`. Existing installed-plugin listing does not provide these operations. |
-| MCP OAuth and interactive app widgets | `mcpServer/oauth/login`, `mcpServer/resource/read`, `mcpServer/tool/call`, `mcpServer/event/stream/start`, `mcpServer/event/stream/stop`. Requires the authorization and widget/resource lifecycle to be exercised. |
 | Attachment staging and file change notifications | `fs/copy`, `fs/remove`, `fs/watch`, `fs/unwatch`. Browser upload, download and previews use Yard's existing file services; native staging cleanup and live file watchers need their own ownership/lifecycle integration. |
 | Login, logout and provider enrollment | `account/login/start`, `account/login/cancel`, `account/logout`, `account/gatewayOAuth/login`, `account/gatewayOAuth/cancel`, `account/bedrock/discover`, `account/bedrock/setup`. Yard currently uses an already configured CLI account. |
 | Resetting rate limits with credits | `account/rateLimitResetCredit/consume` appears in the usage execution helper. Reading limits is connected; consuming credits is not. |

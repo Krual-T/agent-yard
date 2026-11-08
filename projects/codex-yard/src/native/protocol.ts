@@ -74,6 +74,7 @@ export const readMethods = new Set([
   'thread/goal/get', 'thread/queue/list', 'thread/readState/read', 'thread/metadata/read', 'thread/attachment/list',
   'skills/list', 'mcpServerStatus/list', 'collaborationMode/list', 'permissionProfile/list',
   'experimentalFeature/list', 'app/list', 'app/read', 'app/installed', 'plugin/installed', 'plugin/list', 'plugin/read',
+  'plugin/search', 'plugin/skill/read', 'plugin/share/list', 'mcpServer/resource/read',
   'account/rateLimits/read', 'fuzzyFileSearch',
   'remoteControl/status/read',
   'hooks/list', 'externalAgentConfig/import/readHistories',
@@ -81,6 +82,10 @@ export const readMethods = new Set([
 
 export const writeMethods = new Set([
   'config/batchWrite', 'config/value/write', 'config/mcpServer/reload', 'skills/config/write',
+  'marketplace/add', 'marketplace/remove', 'marketplace/upgrade',
+  'plugin/install', 'plugin/uninstall', 'plugin/reconcile',
+  'plugin/share/save', 'plugin/share/updateTargets', 'plugin/share/checkout', 'plugin/share/delete',
+  'mcpServer/oauth/login', 'mcpServer/tool/call', 'mcpServer/event/stream/start', 'mcpServer/event/stream/stop',
   'thread/start', 'thread/fork', 'thread/inject_items', 'thread/resume', 'thread/unsubscribe', 'thread/name/set', 'thread/archive', 'thread/unarchive',
   'thread/rollback', 'thread/revert', 'thread/compact/start', 'thread/readState/set', 'thread/settings/update', 'thread/delete',
   'thread/backgroundTerminals/clean', 'thread/memoryMode/set', 'thread/metadata/update',

@@ -8,6 +8,8 @@
 
 通过浏览器继续使用本机和 SSH 主机上的 Codex 会话，在同一工作台查看文件、使用终端、操作 Chrome 和查看交互可视化。
 
+**Yard 是独立运行的 Codex 客户端与能力宿主。即使未安装或已关闭 Codex App，构建、启动、对话、插件管理与已支持的 Computer Use 都应正常使用。** Yard 自己提供所需运行服务，各项功能明确列出系统依赖；Codex CLI 和已配置的模型提供方仍是运行前提。这是 Yard 的产品基本定位，也是新增功能的验收要求。
+
 部署机准备好 Node.js 和 Codex CLI，完成登录后即可启动。固定版本的网页界面与 Node 工具适配器已纳入 Git，位于 `vendor/codex-app/26.1013.40934/`；普通 clone 即可取得，构建和启动无需安装桌面 App 或另行下载 App 资源包。
 
 这是一个实验阶段的独立项目。当前界面对标 **Codex App 26.1013.40934**，自有宿主和扩展采用 TypeScript + React。仓库内的原版界面是编译后的 JS、CSS、字体和其他资源，不包含 App 原始 TypeScript / TSX 源码。[第三方组件说明](THIRD_PARTY.md)
@@ -63,6 +65,12 @@ npm start
 原版界面会访问外部配置和事件服务，模型请求仍使用 Codex 中配置的提供方。网络需要代理时，可设置标准 `HTTPS_PROXY` 与 `NO_PROXY`。
 
 在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接和聊天置顶保存在数据目录的 `native-state.json`，刷新页面或重启服务后继续保留；侧栏与对话工具共用同一份置顶列表。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
+
+## 插件与 Computer Use
+
+Plugins 页面通过所选 Codex 主机的原生协议管理 marketplace、安装和卸载插件，并发起 MCP 授权。已有 Skills 和 MCP 工具沿用后端配置。依赖特定应用宿主的插件，还需要为 Yard 准备能够独立运行的对应服务。
+
+Yard 自带 Linux X11 的 Computer Use 运行时，支持截图、鼠标、键盘、文本输入、拖拽和滚动。安装 `xdotool`、ImageMagick 和 util-linux，在 Yard 的 `.env` 中设置 `YARD_COMPUTER_DISPLAY`，需要时另设 `YARD_COMPUTER_XAUTHORITY`，启动后新开本机对话即可使用。无显示器服务器可以使用虚拟 X11 桌面；控制目标始终是 Yard 执行机器上选定的桌面。[设置、插件包与运行边界](docs/standalone-plugins.md)
 
 ## 定时任务
 

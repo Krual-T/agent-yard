@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 后续参照DeepSeek Superagent开源原型发展；现有Yard独立调度已接管日周月年复盘
+description: 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: independent-product-position-20261108
+  resource: conversation://codex/01a1b907-d4d5-7de1-bda1-b8a9a60d9855
+  author: human:tang-shaokun
+  title: 本人明确即使没有Codex App也能正常使用是Yard产品基本定位，并要求写入README和AGENTS
 - id: superagent-direction-20261107
   resource: conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6
   author: human:tang-shaokun
@@ -37,6 +41,8 @@ generated:
 ---
 
 # Codex Yard（原 AgentWorkbench）
+
+**产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/codex-yard/README.zh-CN.md)和[模块AGENTS](../../projects/codex-yard/AGENTS.md)。
 
 现有实现保留 Codex App 的页面、功能和操作体验，并已具备Yard独立调度能力。2026-11-07，本人明确后续参照DeepSeek Superagent开源原型发展，具体目标与参考范围见下节。
 
