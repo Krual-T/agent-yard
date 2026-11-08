@@ -1,15 +1,15 @@
 ---
 type: Research Project
 title: person-reid 行人重识别项目
-description: R740 上使用 uv 管理的行人重识别科研工程，含 CLIP／SigLIP 指导 Mamba 学生的研究 ideas 入口
+description: R740 上使用 uv 管理的行人重识别工程，已启动 CLIP→Mamba 蒸馏消融及后续 SigLIP 比较
 tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-08T17:22:50+08:00
+  at: 2026-11-08T18:57:58+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-08T16:57:01+08:00
+  at: 2026-11-08T18:57:58+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a1ba12-3066-7a40-8224-b6e23e0e6c0e
@@ -17,6 +17,18 @@ sources:
   - id: initialization-verification
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-08-person-reid-init
     author: agent:jarvis
+  - id: distillation-request
+    resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
+    author: human:tang-shaokun
+  - id: training-verification
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-08-clip-mamba-distillation
+    author: agent:jarvis
+  - id: clip-official
+    resource: https://github.com/openai/CLIP
+  - id: reidmamba-official
+    resource: https://github.com/GuHY777/ReIDMamba
+  - id: siglip-official
+    resource: https://huggingface.co/google/siglip-base-patch16-224
 ---
 
 # person-reid 行人重识别项目
@@ -32,15 +44,16 @@ sources:
 - 主机：`hhu-lab-3090-tsk`／R740。
 - 主仓库：`/home/tsk/projects/person-reid`，本地最终分支 `main`，当前无 Git remote。
 - 初始化提交：`400e79d1ce1288a7d137d0817d2693388416966f`，已合入 `main`。
+- 训练与蒸馏实现：`7457da27a47651112da63f45804a96cb821c9d78`，2026-11-08 已合入 `main`。
 - 开发约定保存在远端项目 `AGENTS.md`；使用独立主题分支与 `/home/tsk/projects/worktrees/person-reid/<task>/` 工作树。
 
 目录参考 Cookiecutter Data Science、Lightning-Hydra-Template 的配置分组，以及 Lightning 官方 Style Guide。此前讨论与模板维护状态见[蓝藻工程审查及科研模板记录](cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)。
 
 ## 当前工程
 
-`src/person_reid/` 下分为 `data/`、`models/`、`training/`、`metrics/`。`configs/` 管理数据、路径、实验组合和 Hydra 运行目录，并预留模型、训练器、日志配置目录。另有 `scripts/`、`notebooks/`、`reports/`、`docs/experiments.md` 和 `tests/`。
+`src/person_reid/` 下分为 `data/`、`models/`、`training/`、`metrics/`。已实现身份互斥验证划分、P×K 采样、师生共享几何增强、ReID 网络、监督及蒸馏损失、Lightning 训练／续训、最佳权重评测和 CUDA 推理计时。`configs/` 管理模型、数据、优化器及实验组合，`scripts/run_distillation_suite.py` 串行运行消融套件。方法与使用说明保存在远端 `docs/clip-mamba.md`。
 
-依赖和版本由 `pyproject.toml`、`uv.lock` 管理，项目环境为 `.venv`。已安装 Python 3.10.19、PyTorch 2.5.1+cu121、TorchVision 0.20.1+cu121、Lightning 2.5.6、Hydra 1.3.8。通用包使用可直连的阿里云 PyPI 镜像，CUDA 包使用 PyTorch 官方源。
+依赖和版本由 `pyproject.toml`、`uv.lock` 管理，项目环境为 `.venv`。已安装 Python 3.10.19、PyTorch 2.5.1+cu121、TorchVision 0.20.1+cu121、Lightning 2.5.6、Hydra 1.3.8；新增 timm 1.0.15、Transformers 4.51.3。causal-conv1d 1.4.0、mamba-ssm 2.2.2 已用 CUDA 12.1 从官方固定 Git 版本编译并实测。通用包使用阿里云 PyPI 镜像，PyTorch 使用官方 CUDA 源。
 
 ```bash
 ssh hhu-lab-3090-tsk
@@ -54,6 +67,54 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 `data/market1501`、`data/dukemtmc`、`data/msmt17_v1` 链接到既有原始数据。下载源、实际存储位置和图片数量统一见[3090 数据记录](../infrastructure/devices-and-access.md#3090-上的-reid-项目与数据)。MSMT17 当前仍为 V1。
 
-已通过 Ruff、三套配置组合、实际数据统计与 MSMT17 清单文件检查；从项目外目录调用 uv 入口也通过。正式目录的包路径和 PyTorch／Lightning／Hydra 导入已核对。
+## 官方资源与实际模型
 
-当前交付为科研工程骨架和只读数据检查功能；模型基线、损失、训练与检索评测尚未实现，没有训练成绩。
+汤少坤明确授权自行查找需要的官方代码及权重，优先使用已有 CLIP 官方权重。资源已下载到服务器 `~/.cache/person-reid/`，由 `scripts/bootstrap_resources.py` 准备，训练时从本地读取。
+
+| 用途 | 已采用资源 | 实际适配 |
+| --- | --- | --- |
+| CLIP 教师 | [OpenAI CLIP](https://github.com/openai/CLIP) ViT-B/16 官方代码及权重；源码固定 `d05afc4` | 224×224，512 维视觉输出；BNNeck、ID CE 与 triplet 微调 |
+| Mamba 学生 | [ReIDMamba](https://github.com/GuHY777/ReIDMamba) 官方仓库中的 Mamba-Reg Small，源码固定 `ef1e900`；[Mamba-Reg 官方 ImageNet 权重](https://huggingface.co/Wangf3014/Mamba-Reg)固定模型库 `d3c7880` | 256×128，24 层、384 hidden、12 registers，输出 2304 维；位置编码插值，使用全局输出 |
+| SigLIP 教师 | [Google siglip-base-patch16-224](https://huggingface.co/google/siglip-base-patch16-224)，固定模型库 `7fd15f0` | 224×224，768 维视觉输出；与 CLIP 采用相同 ReID 适配目标与预算 |
+
+上述权重位于 `weights/ViT-B-16.pt`、`weights/mambar_small_patch16_224.pth` 和 `weights/siglip-base-patch16-224/`；官方源码位于 `sources/`。完整版本及下载地址在源码脚本和缓存 `resources.json` 中。模型、数据、checkpoint 和日志均不进入 Git。
+
+当前教师实现为 CLIP 视觉编码器的监督适配；CLIP-ReID 的两阶段文本提示方法留作后续对照。学生当前实现为 Mamba-Reg 全局 ReID 基线；ReIDMamba 的 MGFE、RATR 与相机编码留作后续扩展。记录和比较时沿用这些实际方法名。
+
+## 首轮正式实验：2026-11-08
+
+**2026-11-08 18:52（上海时间），已在 R740 的物理 GPU 0（RTX 3090）启动正式套件。** 启动源码为 `7457da2`，运行目录为 `/home/tsk/projects/person-reid/logs/clip-mamba-20261108-seed42/`。启动时源码工作区干净；作业从主仓库环境运行，使用独立会话和 GPU 0 文件锁，可在 SSH 断开后继续。套件 PID、启动命令和各阶段状态以 `launch.json`、`suite.json` 为准。
+
+执行顺序为 CLIP 教师适配 → Mamba 无蒸馏基线 → 特征蒸馏 → 关系蒸馏 → 两者组合 → SigLIP 教师适配 → SigLIP 所选蒸馏。后续阶段由套件自动接续，单阶段失败会停止；本次初始确认时正在训练 CLIP 教师，完整比较结果待产生。
+
+- Market-1501，从训练身份中固定留出 75 个具备跨相机样本的验证身份；教师和学生使用同一划分。`split_seed=2026`、训练 `seed=42`。
+- P=16、K=4、batch=64，BF16；教师 30 epochs，所有学生 60 epochs，AdamW、5 epoch warmup 与 cosine。单种子固定预算用于首轮筛选。
+- 基础损失为 ID CE（label smoothing 0.1）＋batch-hard triplet（margin 0.3）。特征蒸馏用投影后的归一化余弦损失；关系蒸馏用排除对角项的 batch 内相似度分布 KL，temperature=0.1，并乘 temperature²。两类权重分别固定为 1，按条件开关，尚未调参。
+- 四组学生使用相同骨干初始化、采样、增强及训练预算；冻结教师只在训练时提供监督。推理保留学生原始嵌入，辅助投影头退出推理路径。
+- 按验证 mAP 选最佳 checkpoint，并从 CLIP 三种蒸馏中选择 SigLIP 沿用的目标。官方测试 query/gallery 用于固定评测；余弦距离、同 ID 同相机过滤，默认无翻转、无重排序，报告 mAP、Rank-1/5/10。
+
+这轮只使用留出验证身份后的训练子集；后续固定方法再做全训练集重训、多种子和 MSMT17 V1 扩展。当前尚无完整正式成绩。
+
+```bash
+ssh hhu-lab-3090-tsk
+cd /home/tsk/projects/person-reid
+cat logs/clip-mamba-20261108-seed42/suite.json
+tail -n 20 logs/clip-mamba-20261108-seed42/clip-teacher.console.log
+```
+
+每个阶段保存实际配置、源码与依赖版本、完整数据清单、CSV/TensorBoard、best/last checkpoint、状态及 `results.json`。汇总入口为套件目录中的 `comparison.csv` 和 `comparison.json`；GPU 计时记录 batch=1 延迟、batch=32 吞吐，仅覆盖学生嵌入提取，不含图片解码、传输与图库排序。
+
+作业退出后，在相同源码及实验计划下可用以下命令接续；已完成阶段会跳过，未完成阶段从 `last.ckpt` 恢复。新实验从权重初始化使用独立的 `init_checkpoint`，每次新运行采用新目录。
+
+```bash
+flock -n logs/clip-mamba-gpu0.lock uv run --locked python scripts/run_distillation_suite.py \
+  --root /home/tsk/projects/person-reid/logs/clip-mamba-20261108-seed42 --resume-suite
+```
+
+## 已完成的工程验证
+
+Ruff 和 5 项数据划分、PK 采样、检索过滤、蒸馏梯度检查通过。7 阶段 GPU 短训全部完成，每个条件均完成 4 次真实参数更新；产物在 `logs/suite-validation-20261108/`。这些分数用于检查执行链路。
+
+BF16 教师续训已从 8 次更新接到 16 次；不兼容配置会在写入原记录前拒绝。最佳 checkpoint 加载、评测生命周期及 GPU 推理计时已实测，最终联通验证产物在 `logs/gpu-validation-20261108/final-evaluation-smoke/`，其中评测复用验证图像，清单已注明 smoke 范围。恢复支持 epoch 边界，历史日志按 segment 续写。
+
+初次 FP16 短训因 GradScaler 溢出跳过前 4 次更新，随后改用 BF16，并加入实际 optimizer step 计数及零更新报错。正式实验沿用已经验证的 BF16 配置。

@@ -7,7 +7,7 @@ aliases: [persona-reid, persona-reid ideas]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-08T17:54:00+08:00
+  at: 2026-11-08T18:57:58+08:00
 sources:
   - id: owner-idea
     resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
@@ -22,6 +22,8 @@ sources:
     resource: https://github.com/AsuradaYuci/CLIMB-ReID/blob/main/AAAI-ID-1540-Yu.pdf
   - id: reidmamba
     resource: https://arxiv.org/html/2511.07948v1
+  - id: reidmamba-official
+    resource: https://github.com/GuHY777/ReIDMamba
   - id: clip-cross-domain-kd
     resource: https://openreview.net/pdf/569f81221770a0f7112be0d03151f4c650bdae9d.pdf
   - id: aladin
@@ -70,13 +72,17 @@ sources:
 
 本页按已有工程名 `person-reid` 归档，同时保留本次使用的 `persona-reid` 别名。工程、环境及数据入口见[项目页](../person-reid.md)。
 
+### 实施进展
+
+同日，汤少坤要求开始实施，并明确授权自行查找官方代码、优先使用现有 CLIP 官方权重。已下载 OpenAI CLIP ViT-B/16、Mamba-Reg Small 与 Google SigLIP 官方资源，完成教师适配、Mamba 基线、三种蒸馏的实现及 GPU 短训验证。首轮 Market-1501 正式套件已启动，先完成 CLIP 路线，再运行 SigLIP 比较。实际模型配置、评测协议、运行进度与恢复入口统一记录在[项目页](../person-reid.md#首轮正式实验2026-11-08)。本页继续维护研究问题和论文依据。
+
 ## 当前判断与调研范围
 
 **首轮采用已确认的“ReID 适配后的 CLIP 教师 → Mamba 学生”路线，保留无蒸馏学生基线，对比全局特征蒸馏、样本关系蒸馏及两者组合，随后比较 SigLIP。** 第一轮要回答：在固定学生、训练数据与预算下，哪些教师信号能改善跨摄像头身份检索，学生的推理成本又是多少。局部语义及 SigLIP 2 保留为后续候选实验。
 
 已有工作覆盖了 CLIP 与 Mamba 混合建模、CLIP 到视觉学生的蒸馏、属性与局部对齐、关系蒸馏。研究贡献需要落实到具体失败现象、相应机制和有区分力的实验上。单独替换骨干或教师可作为实验变量，论文贡献还需要进一步形成。
 
-截至 **2026-11-08**，本页纳入 22 篇论文／投稿稿。重点核读 CLIMB-ReID 作者 PDF 的方法、推理与实验设置，ReIDMamba、PCL-CLIP、ALADIN 的方法和实验章节；其余按原论文摘要、官方论文页或相关章节整理。论文成绩均为作者报告，本次没有运行训练或复现实验。OpenReview 的一篇投稿稿受原站访问限制，单独标注阅读与发表状态。
+截至 **2026-11-08**，本页纳入 22 篇论文／投稿稿。重点核读 CLIMB-ReID 作者 PDF 的方法、推理与实验设置，ReIDMamba、PCL-CLIP、ALADIN 的方法和实验章节；其余按原论文摘要、官方论文页或相关章节整理。论文成绩均为作者报告；调研阶段未复现论文成绩，后续工程实施见项目页。OpenReview 的一篇投稿稿受原站访问限制，单独标注阅读与发表状态。
 
 当前以 **有 ID 标签、单图 RGB → RGB 检索**为首轮工作假设，依据是现有 Market-1501、MSMT17 等工程数据。视频、多光谱、换衣、文本搜人分别涉及额外输入或评测协议，以下相关论文用于借鉴机制，实验结果按各自任务解读。
 
@@ -87,7 +93,7 @@ sources:
 | P01 [CLIP-ReID: Exploiting Vision-Language Model for Image Re-Identification without Concrete Text Labels](https://arxiv.org/abs/2211.13977) | AAAI 2023 | 两阶段学习 ID 专属文本 tokens，再用冻结文本特征指导视觉编码器 | 教师适配方案；理解无自然语言标注的 ReID 如何使用 CLIP |
 | P02 [Prototypical Contrastive Learning-based CLIP Fine-tuning for Object Re-identification](https://arxiv.org/html/2310.17218v3) | 2023 首稿；本次读 2026-01 v3 | 用身份视觉原型及动量 memory bank，直接以 PCL 微调 CLIP | 较简洁的教师适配对照；检查文本提示带来的增益 |
 | P03 [CLIMB-ReID: A Hybrid CLIP-Mamba Framework for Person Re-Identification](https://ojs.aaai.org/index.php/AAAI/article/view/33039) | AAAI 2025 | 多记忆协作 MMC、重要性重排 IRM、多时间尺度 Mamba | 最直接的 CLIP＋Mamba 相关工作；须核清混合网络与学生独立推理的差异 |
-| P04 [ReIDMamba: Learning Discriminative Features with Visual State Space Model for Person Re-Identification](https://arxiv.org/html/2511.07948v1) | TMM accepted manuscript，2025 | Mamba-R 骨干、多 class tokens、MGFE、多分支排名正则 RATR | 纯 Mamba 学生基线及初始化来源 |
+| P04 [ReIDMamba: Learning Discriminative Features with Visual State Space Model for Person Re-Identification](https://arxiv.org/html/2511.07948v1) | TMM 2026，28:5936–5947；2025 arXiv 初稿 | Mamba-R 骨干、多 class tokens、MGFE、多分支排名正则 RATR | 纯 Mamba 学生基线及初始化来源 |
 | P05 [Distilling Cross-Domain Knowledge for Person Re-ID by Aligning Any Pretrained Encoder with CLIP Textual Features](https://openreview.net/pdf/569f81221770a0f7112be0d03151f4c650bdae9d.pdf) | OpenReview／ICLR 2025 投稿稿；发表状态未完成原站核验 | adapter／PCA 对齐维度，蒸馏图像与 ID 文本特征的相似度分布 | CLIP-ReID → 异构视觉学生的直接方法线索 |
 | P06 [ALADIN: Attribute-Language Distillation Network for Person Re-Identification](https://arxiv.org/html/2603.21482v2) | arXiv，2026-03 v2 | 冻结 CLIP、MLLM 属性描述、动态提示、全局／属性／局部蒸馏 | 与“CLIP 教师、轻量学生、推理仅学生”高度接近 |
 | P07 [Distilling CLIP with Dual Guidance for Learning Discriminative Human Body Shape Representation](https://openaccess.thecvf.com/content/CVPR2024/html/Liu_Distilling_CLIP_with_Dual_Guidance_for_Learning_Discriminative_Human_Body_CVPR_2024_paper.html) | CVPR 2024；CLIP3DReID | CLIP 生成体形描述，最优传输对齐局部特征与形状文本，结合全局视觉和 SMPL 身份空间 | 局部语义与跨外观鲁棒性；引入 3D 先验前需算清成本 |
@@ -108,7 +114,7 @@ sources:
 
 首轮可先采用其 Mamba strong baseline，再增加蒸馏。若每个分支都对齐同一教师向量，可能削弱多分支的差异性；应分别测试只约束全局输出、约束主干、约束各分支的效果。这里的冲突是待验证假设。
 
-[官方代码](https://github.com/GuHY777/ReIDMamba)提供 Mamba-R-Small 权重入口；它与普通 Vim-S 的初始化应分别标识。
+[官方代码](https://github.com/GuHY777/ReIDMamba)提供 Mamba-R-Small 权重入口；它与普通 Vim-S 的初始化应分别标识。2026-11-08 查阅官方仓库时，其引用信息已更新为 TMM 2026，28:5936–5947，DOI [10.1109/TMM.2026.3668499](https://doi.org/10.1109/TMM.2026.3668499)；本页方法分析仍依据上述 arXiv v1。
 
 ### CLIP-ReID 与 PCL-CLIP：先形成可用教师
 
@@ -231,13 +237,13 @@ $$
 
 建议从 256×128 学生、P=8／K=4 的 batch=32 开始做短运行，再按峰值显存试 batch=64；这是启动配置建议。教师独立遵循自己的图像归一化与尺寸配置。先检查前向、反向、损失有限值、单轮评测，再开展完整训练。
 
-**优先顺序：离线全局教师特征 → 按需在线监督 → 局部 patch／属性监督。** 固定教师时，全局特征可以按训练样本缓存；师生使用同一确定视图最容易解释。若学生改用随机裁剪或擦除而缓存仍对应原图，要把这种设置明确作为跨视图蒸馏，并与相同视图对照。局部缓存需要同步几何变换，整图热图不能直接对应任意裁剪。
+首轮实测 batch=64 的在线全局监督能够运行，当前采用师生共享几何增强的在线教师，配置与显存证据见项目页。固定视图的离线全局特征仍可作为后续提速对照；局部 patch／属性监督留待全局对照形成结果后推进。若学生采用随机裁剪或擦除而缓存仍对应原图，要把这种设置明确作为跨视图蒸馏，并与相同视图对照。局部缓存需要同步几何变换，整图热图不能直接对应任意裁剪。
 
 存储规模可先按张量计算估算：假设 **10 万张训练图、FP16、512 维**，单视图全局特征约 $10^5\times512\times2$ 字节，即 **102.4 MB**；若每图缓存 **128 个 768 维 patch tokens**，约 **19.7 GB**。以上为指定张量的十进制容量估算，实际随样本数、视图数、维度与文件格式变化。关系矩阵按采样 batch 构造，避免缓存全训练集的平方规模矩阵。
 
 梯度累积可以扩大优化器更新所覆盖的样本量；batch-hard triplet 和 batch 内关系蒸馏所见的关系仍由各 microbatch 决定。需要更多跨样本关系时，显式比较真实 batch、队列或原型方案。
 
-Mamba 的 `selective_scan`、`causal-conv1d` 等扩展必须与项目锁定的 PyTorch／CUDA 组合验证。实施继续沿用项目 **uv** 环境，在远端主题工作树做兼容性小试；依赖、权重和训练产物按项目约定存放。
+Mamba 的 `selective_scan`、`causal-conv1d` 等扩展已在项目锁定的 PyTorch／CUDA 组合下完成编译与 GPU 训练验证，继续沿用项目 **uv** 环境；具体版本、依赖、权重和训练产物入口见项目页。
 
 ## 建议的首轮实验顺序
 
@@ -270,4 +276,4 @@ CLIMB 成绩来自[作者论文 Table 2](https://github.com/AsuradaYuci/CLIMB-Re
 
 建议阅读顺序：**P03 CLIMB-ReID → P04 ReIDMamba → P01／P02 教师适配 → P09／P10 关系蒸馏 → P06 ALADIN → P07／P08 局部语义**。选 SigLIP 教师时补读 P13／P14／P22；选骨干时补读 P15／P16／P21，并用 P18 检查效率主张。
 
-下一次更新应补入：选定教师和学生的检查点、可运行环境及算子验证、首批错误样本、固定评测配置、蒸馏目标消融结果，以及在最新直接相关论文中的重合范围。实验完成前，本页保留为研究 ideas 草稿。
+已选资源、环境、算子验证及固定评测配置见项目页。下一次更新应补入正式蒸馏消融结果、首批错误样本，以及据此收敛的研究问题和与直接相关论文的重合范围。实验完成前，本页保留为研究 ideas 草稿。
