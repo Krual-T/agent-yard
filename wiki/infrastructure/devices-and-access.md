@@ -6,7 +6,7 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-08T16:57:01+08:00
+  at: 2026-11-09T21:18:06+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
@@ -104,6 +104,9 @@ sources:
   - id: datgs-prod-server-verification
     resource: command://ssh/datgs-backend-prod/2026-08-27
     author: system:remote
+  - id: datgs-prod-disk-verification-20261109
+    resource: command://ssh/datgs-backend-prod/2026-11-09-disk-retention-audit
+    author: agent:jarvis
   - id: local-browser-automation-approval
     resource: conversation://lifekernel/2026-08-23-kimi-webbridge
     author: human:tang-shaokun
@@ -223,7 +226,7 @@ sources:
 | DARPA 测试服务器 | `iZ2ze38ip49hhur2qkh9cgZ` | Alibaba Cloud Linux 3 | `darpa-test` → `root@123.56.234.128:22`；内网 `172.31.254.225:22` | 2026-10-18 按汤少坤要求登记，连接信息来自刘洋的飞书私聊。LifeKernel 主机与 Fayu 开发机各自使用独立 ED25519 密钥，均已验证无交互公钥登录；开发机也已通过内网登录同一主机。 |
 | DATGS 南网测试服务器 | `iZbp1h7aq22bg74lqyuxd8Z` | Linux，x86_64 | `datgs-nanwang-test` → `root@47.98.132.245` | 2026-09-29 按汤少坤要求从旧地址 `39.107.193.134` 切换。LifeKernel 主机和 Fayu 开发机均已更新别名并验证各自 ED25519 公钥登录；前端端口 4520，部署目录 `/srv/nanwang-c86`。开发环境依赖与受限隧道见[南网开发环境](../projects/datgs/nanwang/worktree.md)。 |
 | DATGS 南网研究写作测试服务器 | `iZ2ze98ugdu3u84t2wiot4Z` | Linux | `datgs-nanwang-policy-test` → `root@39.107.193.134` | 2026-10-30 本人提供用于排查 4536 研究会话；LifeKernel 主机已新增独立别名并复用既有密钥验证无交互公钥登录。运行数据位于 `/srv/nanwang-arm/`；原 `datgs-nanwang-test` 别名保留原指向。案例与沙箱位置见[排查记录](../projects/datgs/nanwang/worktree.md#2026-10-30-4536-研究写作样本排查)。 |
-| DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存、246 GiB 根文件系统。已验证公钥登录。 |
+| DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存；2026-11-09实机确认根文件系统约492 GiB，扩容时间未查证。已验证公钥登录；当日磁盘与保留策略见[Langfuse排查](fayu-langfuse-performance.md#2026-11-09-datgs-生产磁盘与保留策略排查)。 |
 | DATGS 依赖的 RAG Server | `iZ2zeisw0vj7lk7pp2cwf5Z` | Linux | `ssh root@60.205.255.95`，端口 `22` | AlgoRAG Server；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |

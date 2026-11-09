@@ -1,13 +1,16 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: Langfuse 部署与 DARPA 观测；开发机仅 development/test 七天到期，eval 保留，以及 DeepSeek 评审与 Thinking 展示
+description: Langfuse 部署与保留；生产原始事件五天、轨迹七天，11月9日占用约263GiB；开发机按环境保留，eval 长期保存
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
-  at: 2026-10-14T21:48:00+08:00
+  at: 2026-11-09T21:18:06+08:00
 sources:
+  - id: production-storage-audit-20261109
+    resource: command://ssh/datgs-backend-prod/2026-11-09-disk-retention-audit
+    author: agent:jarvis
   - id: fayu-identity-request-20261021
     resource: conversation://codex/01a15a1a-f1a2-77b0-9cad-63069ed238b3
     author: human:tang-shaokun
@@ -66,7 +69,35 @@ sources:
 
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
-2026-10-14，汤少坤反馈自己或团队部署的 Langfuse 整个网站缓慢，明确部署在开发机，要求 Jarvis 查看。以下是当日北京时间约 21:38—21:46 的现场快照；版本、负载和数据量均须在后续操作前重新核对。
+本页按日期保存开发机与 DATGS 生产机的 Langfuse 部署、观测和保留策略。各节数据均为当次现场快照，后续操作前重新核对；两台主机的保留规则分别适用。
+
+## 2026-11-09 DATGS 生产磁盘与保留策略排查
+
+汤少坤反馈生产磁盘满，要求核查 Langfuse 占用及定时删除。北京时间约 21:08—21:18，通过 `datgs-backend-prod` 对 `/root/langfuse` 的 `main` 部署只读检查，确认根文件系统为约 492 GiB，已用 427 GiB、可用约 45 GiB，使用率 91%，inode 使用率 7%。容量记录同步到[设备与访问](devices-and-access.md)；扩容时间未查证。
+
+| 占用对象 | 实际空间 | 核验结果 |
+| --- | --- | --- |
+| Langfuse MinIO 卷 | 200.3 GiB | 完整 S3 元数据遍历共 24,327 个对象，逻辑大小 200.3 GiB，全部在 `events/`；最早对象为 UTC 11月4日，处于当前五天保留窗口内。按 UTC 日期，11月5日约 104.2 GiB、11月6日约 46.8 GiB；单个对象最大约 127.3 MiB。 |
+| Langfuse ClickHouse 卷 | 62.5 GiB | `events_full` 活跃数据文件约 60.0 GiB，其中十月分区约 26.1 GiB；数据库诊断日志约 1.2 GiB，其他卷及 Docker 日志较小。 |
+| DATGS `data/agent_runtime` | 49.8 GiB | 另属业务运行数据，本轮未分析内容与删除条件。 |
+| DATGS `logs/` | 15.8 GiB | 含二月、八月、九月的历史日志目录，另有可核对的日志保留需求。 |
+| Langfuse 升级前备份 | 26.9 GiB | `/root/backups/langfuse-20261015-before-upgrade` 仍保留，恢复边界沿用10月15日记录。 |
+
+Langfuse 的 ClickHouse 与 MinIO 两卷合计约 263 GiB，占根盘已用空间约 62%。当前可用空间偏低的主要因素是保留窗口内的大体量原始事件，以及 ClickHouse 删除后尚未释放的数据文件。
+
+实际保留策略与执行证据：
+
+- root cron 为 `20 3 * * * /bin/bash /root/langfuse/scripts/retention/run-daily.sh`，`crond` 为 active。完整 trace 的全部 observation 最后活动早于七天时，脚本调用固定 4.59.0 Worker 的官方删除入口。最近八次日志均记录完成；北京时间11月9日03:20删除180条，`pending_deletions` 中4,059条均为完成状态，没有未完成项。
+- MinIO 读回规则为 `events/` 五天、`exports/` 七天，均 Enabled，桶未启用版本管理。五天规则已在现场既有 `maintenance-20261106/storage-5d-result.jsonl` 的 UTC 11月6日16:06记录中应用；该目录的命名不代表本次会话实施。源码 `eventDays=5`，轨迹 `days=7`。README及脚本成功消息仍统一写七天，后续维护应同步文案。
+- ClickHouse `system.*_log`、`scores` 和 `blob_storage_file_log` 为七天 TTL，staging 为48小时；`events_core/events_full` 由上述 trace 关联删除管理。Docker 六个 Langfuse 服务均为 `100m × 3` 日志轮转。
+- PostgreSQL 项目 `retention_days` 仍为空；当前业务轨迹到期调度由外部 cron 实际承担。[官方项目保留说明](https://langfuse.com/docs/administration/data-retention)
+- 后端 `.env` 及运行进程环境均读到 `LANGFUSE_SAMPLE_RATE=0.5`、`LANGFUSE_ENABLED=true`。[官方采样说明](https://langfuse.com/docs/observability/features/sampling)
+
+ClickHouse 十月分区的327,125行均为 `_row_exists=0`：普通查询已过滤，物理文件仍占约26.1 GiB。十一月另有17,764行被同样标记。`system.parts.has_lightweight_delete`、关闭查询删除掩码后的计数及空的未完成 mutation/merge 列表相互吻合。此机制通过删除掩码隐藏记录，物理清理由后续数据文件重写完成。[ClickHouse 官方说明](https://clickhouse.com/blog/handling-updates-and-deletes-in-clickhouse)
+
+后续可优先针对十月分区执行 `ALTER TABLE default.events_full APPLY DELETED MASK IN PARTITION '202610'` 回收已删除记录占用，再依据排障需要调整原始事件保留期、采样率或大字段采集；执行前复核分区存活行数和资源余量。[分区级回收说明](https://presentations.clickhouse.com/2023-release-23.12/index.html) 本轮只读排查，未执行上述回收、修改配置或重启服务。
+
+Web 实际映射为宿主机2649端口；`http://127.0.0.1:2649/api/public/health` 返回HTTP 200、`OK / 4.59.0`，Web/Worker运行且重启计数为0。Docker整体空间汇总在30秒内未完成，不据此报告可回收镜像或构建缓存大小。
 
 ## 2026-10-21 开发机组织与管理员邮箱
 

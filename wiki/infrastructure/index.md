@@ -7,7 +7,7 @@
 ## 文档
 
 * [设备与访问](devices-and-access.md) - 汤少坤的个人设备、服务器访问身份与 Tailscale 节点映射
-* [Langfuse 部署、DARPA 轨迹观察与数据保留](fayu-langfuse-performance.md) - Langfuse 部署与 DARPA 观测；开发机仅 development/test 七天到期，eval 保留，以及 DeepSeek 评审与 Thinking 展示
+* [Langfuse 部署、DARPA 轨迹观察与数据保留](fayu-langfuse-performance.md) - Langfuse 部署与保留；生产原始事件五天、轨迹七天，11月9日占用约263GiB；开发机按环境保留，eval 长期保存
 * [Fayu 开发机磁盘容量排查与清理](fayu-storage-capacity.md) - 2026-10-18 累计清理 73 个工作树，根盘可用空间由 2.2 GiB 恢复至 34.4 GiB；共享代理配置已迁回主工作区
 * [Pad 6 校园网自动登录迁移](pad6-hhu-autologin.md) - 11月7日断网排查：Pad 选网被禁用且第500轮调度卡住，Linux 长离线对应休眠，Pad 恢复链待修复
 * [ThinkPad KDE 桌面迁移与美化](thinkpad-kde-desktop.md) - Plasma 5.27 的 Mac 风格配置与回退；圆角应用切换器、中文苹果菜单已启用，Chrome 与 VS Code 红黄绿已验证，Codex 待重开验收
