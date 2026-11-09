@@ -1,13 +1,16 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: Langfuse 部署与保留；生产原始事件三天、轨迹七天，11月9日ClickHouse回收约28GiB；开发机按环境保留，eval 长期保存
+description: 生产11月9日ClickHouse回收约28GiB；开发机11月10日仍有删除掩码积压，涉及约759MiB文件，eval长期保留
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
-  at: 2026-11-09T21:58:28+08:00
+  at: 2026-11-10T00:20:00+08:00
 sources:
+  - id: development-storage-audit-20261110
+    resource: command://ssh/fayu-dev-tsk/2026-11-10-clickhouse-deleted-mask-audit
+    author: agent:jarvis
   - id: production-physical-reclamation-20261109
     resource: command://ssh/datgs-backend-prod/2026-11-09-clickhouse-physical-reclamation
     author: agent:jarvis
@@ -73,6 +76,30 @@ sources:
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
 本页按日期保存开发机与 DATGS 生产机的 Langfuse 部署、观测和保留策略。各节数据均为当次现场快照，后续操作前重新核对；两台主机的保留规则分别适用。
+
+## 2026-11-10 开发机删除掩码与磁盘排查
+
+汤少坤要求检查开发机是否存在生产机同类问题。北京时间约00:15—00:20，通过 `fayu-dev-tsk` 对 `/home/tsk/projects/langfuse` 的 `main` 部署只读核验：根盘约394 GiB，已用326 GiB、可用53 GiB，使用率87%，inode使用率30%。ClickHouse数据卷约2.30 GiB，MinIO数据目录约449.8 MiB；本轮未盘点Docker镜像、构建缓存及其他业务目录。
+
+确有已标记删除、物理记录仍保留的积压，全部位于十月分区：
+
+| 表 | `_row_exists=0` 行数 | 含删除掩码的数据文件总大小 |
+| --- | --- | --- |
+| `events_full` | 18,210 | 751.56 MiB，四个数据块 |
+| `events_core` | 17,589 | 7.39 MiB，两个数据块 |
+
+约759 MiB是受影响文件的总大小；其中混有存活记录，实际可回收量需按重写结果核算。`events_full`中两个完全删除的数据块共897行、115.64 MiB；另两个块混有存活记录。两表各有4,374行可见记录，其中2,063行属于`eval`，均在十月分区；其他受保护环境还有`prod`及`langfuse-llm-as-a-judge`。整月分区不可直接删除，若后续授权回收，应应用既有删除掩码并保留可见数据。[APPLY DELETED MASK官方说明](https://clickhouse.com/docs/reference/statements/alter/apply-deleted-mask)
+
+`min_age_to_force_merge_seconds=0`，事件表没有覆盖设置；现场未完成mutation和正在执行的merge均为0。最近七天十月`events_full`发生过一次普通merge，`events_core`没有普通merge，现存删除掩码仍未全部物理清除。当前每日脚本负责逻辑删除，未安排强制应用删除掩码的物理回收步骤。
+
+定时删除正常运行，开发机继续按环境保护评测：
+
+- cron仍为每天03:20，`crond`为active；最近八份日志均以`complete`结束且没有错误。最新为北京时间11月9日03:20，两个项目处理完成、当次无到期候选；11月10日当天任务在排查时尚未到执行时间。
+- 实际配置为七天、`development/test`。`eval`及其他环境、混合环境轨迹、近期子步骤与近期评分保护整条trace，独立score保留。PostgreSQL中691条`pending_deletions`均已完成，没有正数的项目级`retention_days`。
+- MinIO桶`langfuse`读回`NoSuchLifecycleConfiguration`，与10月20日保护共享eval原件的策略一致；原件依赖每日脚本按活引用及七天条件关联清理。
+- Web健康接口HTTP 200、`OK / 4.59.0`；Web、Worker、ClickHouse和MinIO重启计数均为0。
+
+本轮完成排查，未执行回收、修改保留策略或重启服务。当前ClickHouse删除积压涉及的文件不足1 GiB，对根盘整体占用的影响有限。
 
 ## 2026-11-09 DATGS 生产磁盘与保留策略排查
 
