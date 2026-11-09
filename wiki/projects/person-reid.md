@@ -1,15 +1,15 @@
 ---
 type: Research Project
 title: person-reid 行人重识别项目
-description: R740 上使用 uv 管理的行人重识别工程，Market-1501 首轮蒸馏完成，CLIP 组合较基线提升 3.19 个百分点 mAP
+description: R740 上的行人重识别工程，首轮蒸馏完成，正在补官方 CLIP-ReID 两类教师及完整训练集 Mamba 蒸馏对照
 tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-09T08:02:53+08:00
+  at: 2026-11-09T12:00:43+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-09T08:02:53+08:00
+  at: 2026-11-09T12:00:43+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a1ba12-3066-7a40-8224-b6e23e0e6c0e
@@ -35,6 +35,14 @@ sources:
   - id: baseline-and-scan-audit
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-baseline-and-scan-audit
     author: agent:jarvis
+  - id: official-reproduction-request
+    resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
+    author: human:tang-shaokun
+  - id: official-suite-launch
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-09T11:59-clip-reid-official-suite
+    author: agent:jarvis
+  - id: clip-reid-official
+    resource: https://github.com/Syliz517/CLIP-ReID/tree/eb1898b72c882875f478bebfc6d41644eece0a5d
   - id: clip-official
     resource: https://github.com/openai/CLIP
   - id: reidmamba-official
@@ -91,7 +99,7 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 上述权重位于 `weights/ViT-B-16.pt`、`weights/mambar_small_patch16_224.pth` 和 `weights/siglip-base-patch16-224/`；官方源码位于 `sources/`。完整版本及下载地址在源码脚本和缓存 `resources.json` 中。模型、数据、checkpoint 和日志均不进入 Git。
 
-当前教师实现为 CLIP 视觉编码器的监督适配；CLIP-ReID 的两阶段文本提示方法留作后续对照。学生当前实现为 Mamba-Reg 全局 ReID 基线；ReIDMamba 的 MGFE、RATR 与相机编码留作后续扩展。记录和比较时沿用这些实际方法名。
+首轮教师采用 CLIP 视觉编码器的监督适配；2026-11-09 已追加启动下方的官方纯视觉与完整两阶段 CLIP-ReID 对照。学生仍为 Mamba-Reg 全局 ReID 基线；ReIDMamba 的 MGFE、RATR 与相机编码留作后续扩展。记录和比较时沿用这些实际方法名。
 
 ### Mamba 实际扫描顺序（2026-11-09 核对）
 
@@ -109,6 +117,33 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 **24 层均设置 `biscan=True`、`use_fast_path=True`。** 每层对该序列执行正向 SSM，并对整条反转序列执行另一组参数的反向 SSM；将反向输出翻回原序、与正向输出取平均，再做输出投影。24 层沿用相同空间排列。当前 `get_cls_idx` 使用默认 `cross=False`，纵向扫描分支未启用。12 个 register 各降至 192 维后拼接，最终输出 2304 维。
 
 代码依据为缓存源码 `ef1e900` 的 [token 插入、patch 展平与层构造](https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/__init__.py)和[双向计算](https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/mambar_ssm.py)。复现位置为远端 `src/person_reid/models/networks.py:26`，官方缓存分别在 `~/.cache/person-reid/sources/ReIDMamba/model/mambar/__init__.py:35,76,199,390` 与 `mambar_ssm.py:185`。论文成绩及后续扫描消融的判断见 [ideas 的基线审查](person-reid/ideas.md#基线差距审查2026-11-09)。
+
+## 官方 CLIP-ReID 复现与双教师蒸馏：2026-11-09
+
+汤少坤要求完全参照 CLIP-ReID 的纯视觉训练条件和完整两阶段方法重跑，明确采用完整训练集、不再留出验证身份，并追加两类教师各自指导 Mamba 蒸馏。当前沿用 Market-1501：751 个训练身份、12936 张图片，官方测试 3368 query／15913 gallery；按固定最后一轮权重评测，测试成绩不参与选模或选择蒸馏目标。
+
+| 条件 | 已落实的执行方案 |
+| --- | --- |
+| 官方纯视觉教师 | ViT-B/16，从 OpenAI 原始权重开始；Adam、LR=5e-6、60 轮；10 轮 warmup，30／50 轮衰减 |
+| 完整 CLIP-ReID 教师 | 独立从 OpenAI 原始权重开始；提示学习 Adam、LR=3.5e-4、120 轮，5 轮 warmup＋cosine；随后视觉适配 Adam、LR=5e-6、60 轮 |
+| 共同 Mamba 无蒸馏基线 | 当前 Mamba-Reg 全局骨干；完整训练集、60 轮、AdamW、backbone LR=1e-4／head LR=1e-3 |
+| 两种教师分别蒸馏 | 每种教师均保留特征、关系、组合三组；同一学生初始化、数据及预算；推理只保留学生 |
+
+两类教师直接执行固定官方源码 `eb1898b` 的 `train.py`／`train_clipreid.py`。原始 YAML 的训练参数保持原值，填入本地数据和输出位置；运行副本移除一条未使用的 `turtle.pd` 导入以适配无图形 uv Python，缓存源码保持干净。采用官方 256×128、mean/std=0.5、P16/K4、随机擦除、多路分类／triplet 监督、FP16 AMP，以及 768＋512=1280 维检索输出。完整方法对应默认两阶段、stride=16、无 SIE 的论文项。
+
+教师使用官方默认 seed=1234；七组学生沿用 seed=42、BF16 和已有 60 轮训练设置，固定为全部训练身份与最后一轮评测。本轮学生配置用于比较两种教师，后续 Mamba 官方 160 轮 strong baseline 对照另行记录。适配后的官方视觉教师通过冻结的 1280 维输出指导学生；导出前核对其特征与官方模型输出完全一致。
+
+工程入口为远端 `docs/clip-reid-official.md`、`src/person_reid/official_clip_reid.py`、`scripts/run_clip_reid_suite.py`。代码提交 `36e9e41382231fc97e3bc7e6d5203628a1aa63e0` 已合入远端本地 `main`。
+
+**正式套件于 2026-11-09 11:59:32（北京时间）启动，共 9 个条件／10 个训练阶段。** 正式目录为 `/home/tsk/projects/person-reid/logs/clip-reid-official-20261109-seed1234/`；启动进程 PID=960826，命令、时间和源码版本保存在 `launch.json`。11:59 核验时正在 RTX 3090 GPU0 运行 `visual-teacher`，配置标记为正式模式、源码干净，后续串行运行完整教师、学生基线和六组蒸馏。
+
+训练固定使用 `/home/tsk/projects/worktrees/person-reid/clip-reid-official` 工作树及其独立环境，分支 `user/tangshaokun/clip-reid-official`；工作树因活动训练保留，避免后续主目录改动影响套件。GPU0 使用既有 `logs/clip-mamba-gpu0.lock` 锁。
+
+验证已通过：Ruff、6 项测试，以及 `logs/official-clip-suite-validation-v2-20261109/` 的全部 9 个条件。两类教师均产生实际 Adam 更新，完整教师的提示与视觉阶段分别确认更新；导出特征与官方模型逐值一致。七组学生均使用完整训练清单、完成 4 次参数更新并成功加载最后权重评测。另在 `logs/official-full-data-resume-validation-20261109/` 验证无验证集模式的跨轮恢复，累计 8 次更新、2 段运行记录。短训成绩不作研究结果。
+
+官方模型、配置、源版本、实际更新数、数据清单、最后权重和评测结果分别保存，汇总由 `suite.json` 与 `comparison.json/csv` 管理。原生官方教师权重不含优化器／scaler 状态，中断后需新目录从初始化重跑；学生支持最后 checkpoint 的跨轮恢复。正式状态以目录中的实时记录为准。
+
+原作者 checkpoint 只保存权重；中断的官方教师需要从初始化重新运行，不能按完整优化器续训处理。学生保留现有 `last.ckpt` 的 epoch 边界恢复。`--resume-suite` 可跳过已完成条件。
 
 ## 首轮正式实验：2026-11-08
 

@@ -27,7 +27,7 @@
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [Moonguard 与 LifeKit 的接入和更新](moonguard-lifekit-migration.md) - KIT 0614de2已发布；Moonguard通过普通合并接入并交付到main 6084ca0，12项Skill、记忆与文档能力验收通过
 * [Musicli 音乐项目与配套技能](musicli.md) - 小新 WSL 的 music 项目已于 2026-10-27 迁入 ThinkPad，保留源码、音频与 APK，并安装 use-musicli 技能
-* [person-reid 行人重识别项目](person-reid.md) - R740 上使用 uv 管理的行人重识别工程，Market-1501 首轮蒸馏完成，CLIP 组合较基线提升 3.19 个百分点 mAP
+* [person-reid 行人重识别项目](person-reid.md) - R740 上的行人重识别工程，首轮蒸馏完成，正在补官方 CLIP-ReID 两类教师及完整训练集 Mamba 蒸馏对照
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取
 * [后端架构设计的学习困惑](software-design-learning.md) - 2026-10-25 本人对一年实习经验、后端设计学习需求及追求优雅的困惑
