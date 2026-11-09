@@ -1,10 +1,14 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 整组转T按钮及审核Agent重聚类工具已上线7860；65项测试及真实图流程通过，351条既有采纳记录保持一致
+description: 整组转T及审核工具已上线7860；11月10日已启动849张未采纳图片的新版审核，351条既有采纳保留，进度入口见正文
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: unaccepted-reviewer-rerun-20261110
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-unaccepted-reviewer-rerun
+    author: process:codex
+    title: 按本人要求重跑未确认部分，保留已采纳并复用标注员原稿
   - id: reviewer-tools-deployment-20261109
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-luna-reviewer-tools-7860-deploy
     author: process:codex
@@ -102,6 +106,21 @@ sources:
 2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。本工具目录单独维护 Git；父训练项目已于11月6日建立Git并完成[训练工程迁移](../../projects/cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)。**2026-11-04，本人认可两组试跑后，已用工具 `main` 的 `97502bd` 启动新版 V1 全量。** 上一版三组服务运行过 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`；本人指出旧入口造成混淆后，已关闭旧服务，保留历史数据。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
 
 服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。**当前正式批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-human-review`**；服务器绑定 `127.0.0.1:7860`，通过 SSH 转发访问 [新版全量人工复核页](http://localhost:7860/)。2026-11-04 已关闭旧三组服务与临时 `7862` 服务，让新版接管本人一直使用的 `7860` 入口；上一版批次 `v1-human-review` 和原有人工决定继续保留。切换后页面、加载 API 和共用参考图均验证通过，实际组别为 A/B，后台模型进程继续运行。运行版本与切换核验保存在新批次的 `gradio-server.json`。[切换来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-review-port-7860-cutover) 启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
+
+### 未采纳图片用新版审核重跑（2026-11-10）
+
+本人询问未确认部分能否重跑，已按“尚未人工采纳”执行：冻结 **849 张**，包括 760 张待确认、85 张待重评估及 4 张审核失败图片；其中 **168 张空范围图自动检查背景，681 张重新调用审核模型**。复用原标注员方案，仅重跑审核端，继续使用 `dc2b898` 的工具和 prompt；启动时 351 条既有采纳及其模型记录逐条保持一致。[本人要求](conversation://codex/01a1c09a-9e72-73e1-921b-05494984170d) [运行核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-unaccepted-reviewer-rerun)
+
+北京时间 **00:19:11** 后台启动，PID **`3771694`**，审核并发 2、标注并发 0、超时 600 秒，仍为 `gpt-6-luna`／medium。00:22:11 快照中已完成 2 张（#276、#278），2 张审核中、845 张待审核，错误 0；首批实际请求携带新版重聚类工具与 prompt，所有原标注员标签保持一致。后续结果陆续回到原 7860 页面，需要人工重新确认；本条仅记录该时刻进度，最新状态查运行入口。
+
+重置前备份完整队列，并归档当前审核输入、提案、叠加图、Schema 和审核结论，共 4233 个文件；带时间戳的既有模型调用文件原地保留。原未采纳队列的修订号递增，旧页面不能提交过期决定。85 张原待重评估项已明确纳入本次固定重审清单，返回待确认状态。
+
+证据目录为正式批次的 `reviewer-tools-rerun-20261110-85han05_/`，其中 `queue-before.sqlite3`、`accepted-before.json`、`rerun-before.json`、`rerun-manifest.json` 和 `jobs/` 保存重跑前材料；`launch-validation.json` 与 `progress-latest.json` 保存启动及检查快照。批次根目录的 `active-reviewer-rerun.json` 定位本次记录，`runner.json` 与 `runner.log` 保存运行进程及输出。最新进度通过既有状态入口读取：
+
+```bash
+cd /home/tsk/projects/cyanobacteria_mae/tools/luna_annotation
+.venv/bin/python cyanobacteria_pipeline.py status --run /home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-human-review
+```
 
 ### 整组转 T 与审核 Agent 工具（2026-11-09）
 
