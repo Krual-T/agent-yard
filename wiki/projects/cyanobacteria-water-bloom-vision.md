@@ -10,6 +10,10 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: luna-reviewer-tools-20261109
+    resource: ../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
+    author: agent:jarvis
+    title: 整组转T与审核Agent工具开发完成，正式服务尚未更新
   - id: cyanobacteria-sample-windows-import-20261109
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-cyanobacteria-windows-zip-import
     author: agent:jarvis
@@ -212,6 +216,8 @@ sources:
 本轮读取 GPU 状态时两张 RTX 3090 24 GB 均为 0% 利用率、各占用 15 MiB；这是查询时快照，训练前应重新查看。Jarvis 建议先恢复原分类源码与数据版本，再固定采集日期/批次隔离的划分并复现旧模型；尚未启动重训、改模型或建立新 Git 仓库。以上资产与数值均来自[本轮只读实查](command://ssh/hhu-lab-3090-tsk/2026-10-12-classification-assets-audit)。
 
 ### 分割数据与历史实验
+
+**2026-11-09，整组转 T 按钮、审核 Agent 重聚类工具及 prompt 已开发并合入工具本地 `main`，正式 7860 尚未更新。** 真实模型工具调用、浏览器操作与三张原尺寸导出通过工程验收；实现、版本与验证边界见[整组转 T 与审核 Agent 工具](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#整组转-t-与审核-agent-工具2026-11-09)。
 
 **2026-11-04，本人要求锚点选区，并明确打开 T 后保存按钮会变灰。** 7860 已上线多边形选区、拖动顶点和撤销；打开工具不再误锁保存，实际 T 改变时提示重新聚类，撤销至当前 T 可恢复保存。当前版本与验证边界见[锚点选区与保存按钮修复](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#锚点选区与保存按钮修复2026-11-04)。
 
