@@ -1,12 +1,12 @@
 ---
 type: Project Note
 title: DATGS 知识库 v2
-description: 11月9日审阅确认分层生成主体已迁入，通用能力仍有缺项与三项P2问题；开发机共享服务仍为旧版
+description: 分层生成主体已迁入，11月9日开发机5006已更新重启；通用能力仍有缺项与三项P2问题
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T16:08:20+08:00
+  at: 2026-11-09T21:03:00+08:00
 sources:
   - id: implementation-20261106
     resource: knowledge-base-v2/implementation-2026-11-06.md
@@ -28,7 +28,7 @@ sources:
 
 ## 当前实施状态（2026-11-09）
 
-11月9日按本人要求，对照最新远端DATGS后端`02cdac4b`、前端`e078949f`与DARPA后端`2c2317f8`进行只读源码审阅。分层Wiki生成的主要算法已迁入；Wiki搜索遗漏字段与归档过滤、超过10,000个有效分块的生成提交限制、前端双链依赖已加载分页，确认为三项P2问题。URL、OCR/VLM、部分格式、取消、分块管理和检索配置仍有通用能力差异。开发机5006及已核对Celery进程仍从`108260f7`目录运行，尚未使用PR1001的分层生成版本；测试机11月8日流水线成功的记录保留，本次没有复查其运行进程。完整证据、范围与验证限制见[能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)。
+11月9日按本人要求，对照最新远端DATGS后端`02cdac4b`、前端`e078949f`与DARPA后端`2c2317f8`进行只读源码审阅。分层Wiki生成的主要算法已迁入；Wiki搜索遗漏字段与归档过滤、超过10,000个有效分块的生成提交限制、前端双链依赖已加载分页，确认为三项P2问题。URL、OCR/VLM、部分格式、取消、分块管理和检索配置仍有通用能力差异。完整证据、范围与验证限制见[能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)。审阅时开发机5006仍运行旧版，随后按本人要求完成更新重启，已使用包含PR1001的develop版本，API与后台worker检查通过，详见[11月9日开发机更新](knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)。测试机本轮没有复验。
 
 截至11月6日23:01已保存的记录，主体前后端 PR 已合入 `develop`，共享5000/5006完成更新，独立5010/5016示例已关闭；任务工作树已回收，旧业务资料尚未迁入。最新部署、来源与合入提交、实际验收及恢复位置统一保存在[11月6日交付记录](knowledge-base-v2/implementation-2026-11-06.md#当前实施状态2026-11-06)。本页引用该记录，后续远端状态仍需实时核验。
 
@@ -57,7 +57,7 @@ sources:
 
 | 需要回看什么 | 权威入口 |
 | --- | --- |
-| 与DARPA的完整能力比较、三项P2问题及开发机旧版运行证据 | [11月9日能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md) |
+| 与DARPA的完整能力比较、三项P2问题及审阅时运行快照 | [11月9日能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md) |
 | 上传至Wiki全链路、并发控制、冲突与使用边界，11月7日源码核对 | [Wiki生成与并发](knowledge-base-v2/wiki-generation-and-concurrency.md) |
 | 11月6日主体交付、验收、发布、主题修复、ES恢复及现场位置 | [交付与故障恢复](knowledge-base-v2/implementation-2026-11-06.md) |
 | 本人定义、原格式分析取舍、设计阅读反馈与6日认可的交付方法 | [11月设计讨论与判断依据](knowledge-base-v2/design-discussions-2026-11.md) |
