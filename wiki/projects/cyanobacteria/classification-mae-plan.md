@@ -151,9 +151,10 @@ R740 的固定数据、权重及结果汇总目录位于 Git 外的 `/data1/tsk/
 - `protocol.json`、`splits/*.jsonl`：固定日期分组与来源清单；`scene_build_status=success`、`scene_images=10641`。
 - `pipeline/state.json`：原串行流水线状态；主进程 PID `3614478` 已有意暂缓接续，弱对比专家子进程 PID `137005` 继续运行。
 - `pipeline/a100_replica.json`、`pipeline/run_a100_classifiers.py`：两机交接状态、原控制器暂缓原因及 A100 两模型执行脚本。A100 控制器 PID `131173`，当前反光专家子进程 PID `131207`；A100 的实时状态为其任务根目录下的 `pipeline/state.json`，日志在 `logs/{glare_wave,pooled}.log`。
+- `pipeline/a100_import_state.json`：自动回传的最近状态；控制器在 ThinkPad 后台运行，其主机、PID、脚本和本地状态路径由 `a100_replica.json` 的 `automatic_import_owner` 记录。
 - `logs/{dark_shadow,low_contrast,glare_wave,pooled}.log`、`runs/seed42/*/`：R740 训练及后续导回的模型日志、配置、CSV/TensorBoard、完整恢复 checkpoint 和实际状态。
 - `router/seed42/`：后续专家表现矩阵、`router.pt`、`validation_report.json`、逐图预测与 `inference_example.json`。
 
 原启动命令为工作树内 `PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run_classification_pipeline.py --gpu 0`。两机训练均脱离 SSH 会话运行，每张卡各有一个训练任务，分类训练 CUDA 分配器上限为所在设备显存的 45%，保留 R740 的标注/推理服务、GPU 1 的 ReID 训练及 A100 GPU 1 的现有服务。
 
-**当前接续方式。** 原控制器 PID `3614478` 通过 `SIGSTOP` 暂缓，其弱对比训练子进程保持运行；该状态用于避免原队列重复启动 A100 已承担的模型。A100 两个模型完成后，将成功 run 的权重、manifest、配置和 CSV 导回 R740 对应的 `runs/seed42/`，记录来源位置并调整 manifest 中的本地 checkpoint 路径，再向原控制器发送 `SIGCONT`。控制器会跳过已成功的模型，继续生成表现矩阵、训练路由并执行单图推理。核对当前状态时同时读取两机的状态、模型 manifest 和实际 PID；原控制器暂缓期间，已完成子进程可能保留为僵尸进程，正式完成情况以模型 manifest 为准。现有活跃训练不因观察超时而重启，任务工作树在进程使用期间保留。
+**当前接续方式。** 原控制器 PID `3614478` 通过 `SIGSTOP` 暂缓，其弱对比训练子进程保持运行；该状态用于避免原队列重复启动 A100 已承担的模型。自动回传控制器已启动，逐个将 A100 正式成功 run 的权重、manifest、配置、CSV 和日志导回 R740 对应目录，保留原始 manifest 及来源位置，调整本地 checkpoint 路径。四模型均为 `success` 后，补齐 R740 训练设备记录，再向原控制器发送 `SIGCONT`。原控制器会跳过已成功的模型，继续生成表现矩阵、训练路由并执行单图推理。手工接续前先查看自动回传状态与实际 owner，避免重复导入。核对当前状态时同时读取两机的状态、模型 manifest 和实际 PID；原控制器暂缓期间，已完成子进程可能保留为僵尸进程，正式完成情况以模型 manifest 为准。现有活跃训练不因观察超时而重启，任务工作树在进程使用期间保留。
