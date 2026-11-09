@@ -7,11 +7,14 @@ aliases: [persona-reid, persona-reid ideas]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T18:01:06+08:00
+  at: '2026-11-10T01:00:43+08:00'
 sources:
   - id: owner-idea
     resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
     author: human:tang-shaokun
+  - id: visual-distillation-literature
+    resource: ../../research/person-reid-distillation/调研报告.md
+    author: agent:jarvis
   - id: clip-reid
     resource: https://arxiv.org/abs/2211.13977
   - id: clip-reid-config
@@ -257,19 +260,9 @@ $$
 
 ### 按传递的知识选择
 
-经典方法可按输出、特征、关系理解。CLIP／SigLIP 与 Mamba 的结构差异，主要影响知识的提取与对齐；最终输出、局部特征、相似度分布和语义原型均可作为共同监督对象。表中一些方法可以组合，例如用对比损失学习局部特征；它们不构成互斥分类。
+经典方法按输出、表示及其关系理解，对比、掩码、局部和图文目标可以组合。2026年11月10日进一步核读后，将通用方法地图和直接CLIP→Mamba论文整理到[独立文献报告](../../research/person-reid-distillation/调研报告.md)。报告新增核对VideoMamba、DM-CLIP、ViT-Linearizer和Tiny-vGamba；本页保留当前学生的适配条件与项目候选，不重复维护通用分类表。
 
-| 方法 | 学生学习什么 | 用在本项目的具体选择与依据 |
-| --- | --- | --- |
-| 输出／logit 蒸馏 | 教师对训练 ID 的软预测 | 保留适配教师的身份分类分支，对学生分类输出做温度 KL；[KD](https://arxiv.org/abs/1503.02531) 是基本对照，[DKD](https://openaccess.thecvf.com/content/CVPR2022/html/Zhao_Decoupled_Knowledge_Distillation_CVPR_2022_paper.html) 将目标类与其余类别的监督解耦 |
-| 全局特征蒸馏 | 同一图片的整图表示 | 当前余弦对齐已覆盖；可比较线性与小 MLP 投影。归一化后的 MSE 等于两倍余弦距离，两者差别是损失尺度 |
-| 中间层／多层蒸馏 | 多个深度的视觉表示 | [FitNets](https://arxiv.org/abs/1412.6550) 用中间层提示和维度映射；本项目可先选少数层，按相对深度配对 CLIP 的 12 层与 Mamba 的 24 层，观察额外约束的作用 |
-| 关系／排序／原型蒸馏 | 样本间距离、正负对间隔、近邻顺序或身份原型分布 | 当前是 batch 相似度分布 KL。[RKD](https://arxiv.org/abs/1904.05068) 的距离与角度、[PDRD](https://www.sciencedirect.com/science/article/abs/pii/S0031320324002061) 的相似度差值提供增量对照；身份原型扩展可借鉴 PCL-CLIP 的 memory bank |
-| 局部特征／空间显著图蒸馏 | 哪些区域包含有用的身份信息 | 对齐规则水平区域、可见部位或 patch 特征；也可借鉴 [Attention Transfer](https://arxiv.org/abs/1612.03928)，对齐从激活构造的空间显著图。空间显著图可由特征计算，适用于异构学生 |
-| 对比蒸馏 | 匹配的师生表示应靠近，其他身份应分离 | [CRD](https://arxiv.org/abs/1910.10699) 用对比目标迁移表示。ReID 版本需利用 ID 标签处理同身份多图，避免把它们当作负样本；这种修改属于本项目的监督对比扩展 |
-| 掩码生成蒸馏 | 从不完整学生特征恢复教师表示 | [MGD](https://www.ecva.net/papers/eccv_2022/papers_ECCV/html/140_ECCV_2022_paper.php) 遮蔽学生特征，再由训练期生成模块重建完整教师特征；可用于检验遮挡下的表示恢复，输入图片遮挡是另外的实验变量 |
-| 图文 affinity／属性语义蒸馏 | 图像与 ID 文本原型、衣着／携带物等描述的匹配分布 | [TinyCLIP](https://arxiv.org/html/2309.12314v1) 对齐双向图文 affinity；本项目可固定教师文本编码器、仅训练 Mamba 图像端及投影。[ALADIN](https://arxiv.org/html/2603.21482v2) 提供全局、属性与局部的 ReID 蒸馏先例 |
-| Transformer→SSM 内部蒸馏 | 注意力投影与状态空间投影之间的对应 | CAB 用投影桥对齐 Q/K 与 C/B；TransMamba 结合参数继承和按扫描方向的多层特征对齐，详见下文 |
+当前全局特征、batch相似度关系及二者组合已有实验。后续具体选择仍可沿以下线索检验：少量中间层按相对深度配对；[PDRD](https://www.sciencedirect.com/science/article/abs/pii/S0031320324002061)的相似度差值与PCL-CLIP的身份原型；规则水平区域或部位特征；固定身份文本原型。归一化特征MSE等于两倍余弦距离，比较时注意损失尺度。局部监督需共享几何映射，对比目标需识别同身份多图。以上属于本项目候选，研究定位继续沿[报告的阅读建议](../../research/person-reid-distillation/调研报告.md#当前路线怎样组织下一步阅读)接续。
 
 训练 ID 与测试 ID 不重合，输出蒸馏可作为训练期辅助监督，最终仍评测未见身份的嵌入检索。原生 CLIP／SigLIP 先要有相应 ID 头或共同的文本／视觉原型，才能提供对应的 ID 软目标；分类器蒸馏还需固定分类分支、身份顺序及 BNNeck。当前官方教师导出仅保存视觉编码器，新增 logit 蒸馏需从原生 checkpoint 恢复所选分类分支。PDRD 本轮按出版方摘要纳入；其完整实现细节留待复现前核读。
 

@@ -27,6 +27,7 @@
 * [lifekernel-periodic-review](lifekernel-periodic-review/)
 * [lifekernel-template-upstream](lifekernel-template-upstream/)
 * [linux-input-method-trends](linux-input-method-trends/)
+* [person-reid-distillation](person-reid-distillation/)
 * [pytorch-engineering-skills](pytorch-engineering-skills/)
 * [system-prompts](system-prompts/)
 * [taihu-blue-algae-service](taihu-blue-algae-service/)

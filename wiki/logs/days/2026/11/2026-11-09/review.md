@@ -6,7 +6,7 @@ tags: [daily-review, personal-reflection]
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T00:22:49+08:00'
+  at: '2026-11-10T01:00:43+08:00'
 sources:
   - id: preparation-conversation
     resource: conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a
@@ -14,7 +14,7 @@ sources:
   - id: review-start-20261110
     resource: conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a
     author: human:tang-shaokun
-    title: 本人开始复盘，并补充尚未使用新版审核工具
+    title: 本人续聊审核工具使用情况、ReID认识及下一步文献需求
   - id: previous-review
     resource: ../2026-11-08/review.md
     author: agent:jarvis
@@ -138,7 +138,11 @@ sources:
 
 ## 11月10日续聊：ReID比较条件与路线认识
 
-Jarvis将话题接到9日追问论文成绩、实际模型与训练方式后启动官方重跑的经历。当前判断是，解释蒸馏收益应同时讲清教师、学生与比较条件，助手应在开跑前说明所作简化及实验问题；该建议由助手提出，尚未记为本人采纳。本人对路线认识是否变化仍待回应。[提问前判断](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-10--11月9日复盘reid比较条件与路线认识)保存原判断及接续问题。
+Jarvis将话题接到9日追问论文成绩、实际模型与训练方式后启动官方重跑的经历。当前判断是，解释蒸馏收益应同时讲清教师、学生与比较条件，助手应在开跑前说明所作简化及实验问题；该建议由助手提出，尚未记为本人采纳。[提问前判断](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-10--11月9日复盘reid比较条件与路线认识)保存原判断及接续问题。
+
+**本人补充（2026-11-10T01:00:43+08:00，记录时间）：** 对路线想法是否变化回答“暂时没有”，并说明“接下来需要了解视觉领域有哪些蒸馏方式，其中 clip 到 Mamba 的蒸馏研究有哪些”。据此保留路线认识暂未变化的本人反馈，将下一步交流接到方法与文献理解。
+
+Jarvis按这一需求完成代表性文献梳理，核对四项直接CLIP指导Mamba类视觉学生的工作，并联系现有特征、关系实验与ReID语义蒸馏。[调研报告](../../../../../research/person-reid-distillation/调研报告.md)保存方法地图、原论文、核读范围与代码缺口；[项目ideas](../../../../../projects/person-reid/ideas.md#视觉蒸馏候选与-clipsiglipmamba-的选择2026-11-09)保留本项目适配条件。通用分类从ideas收拢到报告，原章节及入口保留。本人明确了学习需求，具体精读顺序和新增实验仍属于助手建议。本轮尚未收尾。
 
 ## 本次阅读范围与Wiki整理
 
