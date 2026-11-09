@@ -1,13 +1,16 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: 生产11月9日ClickHouse回收约28GiB；开发机11月10日仍有删除掩码积压，涉及约759MiB文件，eval长期保留
+description: 生产11月9日ClickHouse回收约28GiB；开发机11月10日事件表回收约733MiB并接入每日任务，eval长期保留
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
-  at: 2026-11-10T00:20:00+08:00
+  at: 2026-11-10T01:02:55+08:00
 sources:
+  - id: development-physical-reclamation-20261110
+    resource: command://ssh/fayu-dev-tsk/2026-11-10-physical-reclamation-and-daily-retention
+    author: agent:jarvis
   - id: development-storage-audit-20261110
     resource: command://ssh/fayu-dev-tsk/2026-11-10-clickhouse-deleted-mask-audit
     author: agent:jarvis
@@ -90,7 +93,7 @@ sources:
 
 约759 MiB是受影响文件的总大小；其中混有存活记录，实际可回收量需按重写结果核算。`events_full`中两个完全删除的数据块共897行、115.64 MiB；另两个块混有存活记录。两表各有4,374行可见记录，其中2,063行属于`eval`，均在十月分区；其他受保护环境还有`prod`及`langfuse-llm-as-a-judge`。整月分区不可直接删除，若后续授权回收，应应用既有删除掩码并保留可见数据。[APPLY DELETED MASK官方说明](https://clickhouse.com/docs/reference/statements/alter/apply-deleted-mask)
 
-`min_age_to_force_merge_seconds=0`，事件表没有覆盖设置；现场未完成mutation和正在执行的merge均为0。最近七天十月`events_full`发生过一次普通merge，`events_core`没有普通merge，现存删除掩码仍未全部物理清除。当前每日脚本负责逻辑删除，未安排强制应用删除掩码的物理回收步骤。
+`min_age_to_force_merge_seconds=0`，事件表没有覆盖设置；现场未完成mutation和正在执行的merge均为0。最近七天十月`events_full`发生过一次普通merge，`events_core`没有普通merge，现存删除掩码仍未全部物理清除。当时每日脚本负责逻辑删除，未安排强制应用删除掩码的物理回收步骤。
 
 定时删除正常运行，开发机继续按环境保护评测：
 
@@ -99,7 +102,25 @@ sources:
 - MinIO桶`langfuse`读回`NoSuchLifecycleConfiguration`，与10月20日保护共享eval原件的策略一致；原件依赖每日脚本按活引用及七天条件关联清理。
 - Web健康接口HTTP 200、`OK / 4.59.0`；Web、Worker、ClickHouse和MinIO重启计数均为0。
 
-本轮完成排查，未执行回收、修改保留策略或重启服务。当前ClickHouse删除积压涉及的文件不足1 GiB，对根盘整体占用的影响有限。
+00:15—00:20阶段仅作排查，删除积压涉及的文件不足1 GiB，对根盘整体占用的影响有限。随后本人明确要求“清理，并且让定时一起清理”，实施情况见下节。
+
+### 开发机回收与定时任务衔接
+
+在`fayu-dev-tsk:/home/tsk/worktrees/langfuse/physical-reclamation`的`user/tangshaokun/langfuse-physical-reclamation`分支开发，基线为部署主分支`main@3b32c53ed`。提交`76cc4fdba`已快进合入`/home/tsk/projects/langfuse`的`main`并生效，原有Compose修改与`clickhouse/`保留；该部署的保留脚本按既有方式在本机维护，未向上游公开仓库推送。
+
+- 新增`reclaim`预览／应用命令，通过`system.parts`选择`events_core/events_full`中活跃且带删除掩码的数据块所属分区，串行执行参数绑定的`APPLY DELETED MASK IN PARTITION ID`。每次等待mutation完成，连接和查询限时30分钟；存在未完成的事件表mutation时，停止新增回收任务，等待完成后重试。
+- 每天03:20的原cron继续调用同一入口，改为逻辑清理成功后执行`reclaim --apply`，全程共用原`.retention/run.lock`和每日日志。任一步失败都会返回非零，逻辑阶段失败时不启动物理阶段。没有删除掩码的分区跳过。
+- `development/test`七天保留、`eval`等环境保护、S3关联删除及TTL规则保持原策略。按`insert-optimize-avoid-final`、`insert-mutation-avoid-delete`及`schema-partition-lifecycle`规则核查；本次回收仅应用已有掩码，混有评测记录的月分区继续保留。
+
+北京时间00:48左右通过完整每日入口手动执行：两个项目均无新的到期候选；00:48:51—00:48:52完成`events_core`十月回收，00:48:52—00:49:02完成`events_full`十月回收。两表对应的`mutation_2591.txt`均为完成、待处理数据块为0、无失败原因，剩余`_row_exists=0`行数均为0。
+
+逐条比较两表回收前后的可见记录标识、时间、环境与版本：每表均为4,374条，新增和缺失均为0，各自2,063条`eval`记录完整保留。00:51:40再次应用回收命令，候选分区为0；Web健康接口HTTP 200、`OK / 4.59.0`，Web、Worker、ClickHouse重启计数均为0且无OOM。
+
+验证包括18项模拟／shell行为测试通过，以及2项真实只读ClickHouse测试通过；真实SQL覆盖环境选择及跨trace／项目的共享原件保护。S3行为未修改，未重跑创建临时桶的写入测试。独立静态审阅确认串行回收、锁及失败传播没有阻塞问题。语法检查与`git diff --check`均通过。
+
+01:01:20监测确认六个带删除掩码的旧数据块全部物理移除，后台监测正常结束。事件表活跃文件由810,221,675字节降至41,899,902字节，减少768,321,773字节，约732.73 MiB；这是本次事件数据回收量。01:02:55读回ClickHouse数据卷为1,626,062,848字节（约1.51 GiB），相较执行前净减少约987.83 MiB，差额包含期间内部日志等数据变化，单独记账。根盘使用率86%，可用约53 GiB；未完成mutation及带删除掩码的非活跃数据块均为0，健康接口继续HTTP 200。
+
+操作证据保存在开发机`.retention/physical-reclamation-20261110T004818/`，包含前后记录标识、初始数据块与卷大小、每日日志、物理文件清理监测及最终大小；不进入Git。远程任务工作树已回收，提交保留在开发机主题分支与部署主分支，未重启服务。
 
 ## 2026-11-09 DATGS 生产磁盘与保留策略排查
 
