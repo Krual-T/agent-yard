@@ -1,13 +1,16 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: Langfuse 部署与保留；生产原始事件五天、轨迹七天，11月9日占用约263GiB；开发机按环境保留，eval 长期保存
+description: Langfuse 部署与保留；生产原始事件三天、轨迹七天，11月9日ClickHouse回收约28GiB；开发机按环境保留，eval 长期保存
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
-  at: 2026-11-09T21:18:06+08:00
+  at: 2026-11-09T21:58:28+08:00
 sources:
+  - id: production-physical-reclamation-20261109
+    resource: command://ssh/datgs-backend-prod/2026-11-09-clickhouse-physical-reclamation
+    author: agent:jarvis
   - id: production-storage-audit-20261109
     resource: command://ssh/datgs-backend-prod/2026-11-09-disk-retention-audit
     author: agent:jarvis
@@ -95,9 +98,26 @@ Langfuse 的 ClickHouse 与 MinIO 两卷合计约 263 GiB，占根盘已用空�
 
 ClickHouse 十月分区的327,125行均为 `_row_exists=0`：普通查询已过滤，物理文件仍占约26.1 GiB。十一月另有17,764行被同样标记。`system.parts.has_lightweight_delete`、关闭查询删除掩码后的计数及空的未完成 mutation/merge 列表相互吻合。此机制通过删除掩码隐藏记录，物理清理由后续数据文件重写完成。[ClickHouse 官方说明](https://clickhouse.com/blog/handling-updates-and-deletes-in-clickhouse)
 
-后续可优先针对十月分区执行 `ALTER TABLE default.events_full APPLY DELETED MASK IN PARTITION '202610'` 回收已删除记录占用，再依据排障需要调整原始事件保留期、采样率或大字段采集；执行前复核分区存活行数和资源余量。[分区级回收说明](https://presentations.clickhouse.com/2023-release-23.12/index.html) 本轮只读排查，未执行上述回收、修改配置或重启服务。
+当时建议先针对十月分区执行 `ALTER TABLE default.events_full APPLY DELETED MASK IN PARTITION '202610'` 回收已删除记录占用，再依据排障需要调整原始事件保留期、采样率或大字段采集。21:08—21:18阶段为只读排查；后续本人授权的实际回收见下节。
 
 Web 实际映射为宿主机2649端口；`http://127.0.0.1:2649/api/public/health` 返回HTTP 200、`OK / 4.59.0`，Web/Worker运行且重启计数为0。Docker整体空间汇总在30秒内未完成，不据此报告可回收镜像或构建缓存大小。
+
+### 标记删除未释放的原因与当晚回收
+
+本人追问为何标记后仍占空间。21:35左右补查确认：十月分区的327,125条物理记录全部被删除掩码隐藏，仍分布于10个数据块；最近七天 `part_log` 有60次 `MutatePart`，没有 `MergeParts`。实例 `min_age_to_force_merge_seconds=0`，事件表没有覆盖该配置，按数据块年龄强制合并未启用。当前清理依赖普通后台合并选择，缺少确保物理空间及时回收的步骤。[ClickHouse轻量删除说明](https://clickhouse.com/docs/reference/statements/delete)
+
+本人随后明确要求“帮我回收一下”。执行前复核十月 `events_full/events_core` 均无存活行、没有未完成的mutation或merge，健康接口正常，并持有既有 `.retention/run.lock` 串行操作：
+
+- 北京时间21:40:51—21:44:18，执行 `events_full` 十月分区的 `APPLY DELETED MASK`；21:44:18—21:44:19完成 `events_core` 同分区。删除掩码对应的物理行数分别为327,125和334,551。
+- 21:45:17—21:45:50，继续对两表十一月分区应用已有删除掩码；每表清走17,764条已标记记录。该操作按已有掩码移除记录，分区中的存活数据继续保留。[APPLY DELETED MASK官方说明](https://clickhouse.com/docs/reference/statements/alter/apply-deleted-mask)
+- 四项mutation均使用当前连接的 `mutations_sync=1` 等待完成；对应ID依次为 `events_full/mutation_72565.txt`、`events_core/mutation_72403.txt`、`events_full/mutation_72615.txt`、`events_core/mutation_72420.txt`。重写后两表剩余 `_row_exists=0` 记录均为0。`old_parts_lifetime=480`，旧文件经历默认八分钟保留期，再由清理线程移除；该线程 `max_cleanup_delay_period=300`，到期与实际释放之间仍有调度间隔。
+- 本次为已删除数据的一次性物理回收，沿用现有清理锁；生产代码、cron、合并设置与服务进程未变更。相关维护规则为 `insert-optimize-avoid-final`、`insert-mutation-avoid-delete` 和 `schema-partition-lifecycle`；本次按分区应用删除掩码，未执行全表 `OPTIMIZE FINAL`。后续仍需为日常策略补充受控物理回收。
+
+空间核算单独使用ClickHouse卷，避免把其他目录同时发生的变化计入本次操作。执行前21:40根盘可用已约63 GiB，较首次排查时增长，触发源未追查；21:44左右又读到MinIO卷约47.6 GiB、实际 `events/` 规则已变为三天，`exports/` 仍为七天。该S3规则变化由现场直接读回，本次ClickHouse回收操作没有修改MinIO。
+
+21:56实测ClickHouse数据卷由首次排查的67,083,329,536字节（约62.5 GiB）降至36,973,879,296字节（约34.4 GiB），在持续写入期间净减少约28.0 GiB；根盘使用率53%，可用约224.9 GiB。两张事件表各有545,319条可见记录，十月可见行数与剩余删除掩码行数均为0；四项mutation均为完成且没有失败原因，健康接口HTTP 200、4.59.0。Web、Worker、ClickHouse均运行，重启计数均为0。MinIO当时约48.3 GiB，其变化单独记账。
+
+21:58:28监测确认，本次针对的十月数据文件和十一月两个旧数据块均已被物理清理；十月仅剩约36 KiB的空块元数据，继续交给常规清理。回收完成后未留下后台维护进程。
 
 ## 2026-10-21 开发机组织与管理员邮箱
 
