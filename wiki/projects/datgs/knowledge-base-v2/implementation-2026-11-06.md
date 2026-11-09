@@ -1,13 +1,25 @@
 ---
 type: Note
 title: DATGS 知识库 v2：11月6日交付与后续部署故障
-description: 保存主体交付、ES与ENV故障及后续部署；11月9日开发机5006已更新至含PR1001的develop并重启验证
+description: 保存主体交付与部署故障；11月9日三项P2已修复合入，5000/5006未执行本轮修复更新
 tags: [datgs, knowledge-base, wiki-curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T21:03:00+08:00
+  at: 2026-11-09T22:48:02+08:00
 sources:
+  - id: backend-parity-fixes-20261109
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1017
+    author: project:datgs-backend
+    title: 五字段Wiki检索、生成引用容量与配置更新修复，核验已普通合并develop
+  - id: frontend-wiki-links-20261109
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1393
+    author: project:datgs-frontend
+    title: 未加载分页中的Wiki链接定位，核验已普通合并develop
+  - id: parity-fixes-validation-20261109
+    resource: command://ssh/fayu-dev-tsk/2026-11-09/datgs-knowledge-parity-fixes
+    author: agent:jarvis
+    title: 独立工作树实现与回归、只读审阅、两项PR批准合入及日志归档
   - id: development-restart-20261109
     resource: command://ssh/fayu-dev-tsk/2026-11-09/datgs-5006-restart
     author: agent:jarvis
@@ -43,7 +55,26 @@ sources:
 
 # DATGS 知识库 v2：11月6日交付与后续部署故障
 
-本页保存2026年11月6日交付、ES切换与故障恢复、11月7日ENV部署失败排查、11月8日后续流水线成功的核验及11月9日开发机更新。实施、本人授权和反馈、团队后续操作分别归因。现行状态从[知识库 v2 入口](../knowledge-base-v2.md)恢复。
+本页保存2026年11月6日交付、ES切换与故障恢复、11月7日ENV部署失败排查、11月8日后续流水线成功的核验，以及11月9日开发机更新和三项P2修复。实施、本人授权和反馈、团队后续操作分别归因。现行状态从[知识库 v2 入口](../knowledge-base-v2.md)恢复。
+
+## 11月9日三项P2修复与合入
+
+本人在了解三项问题后明确要求“全部修复一下，然后提个PR自己合并”。本次范围为[能力审阅确认的三项P2](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md#原审阅确认的代码问题已修复)，在开发机`fayu-dev-tsk`前后端独立任务工作树实施。两项PR经检查、审阅批准，以普通merge进入`develop`；前端于北京时间22:25:19合入，后端于22:46:38合入。合入后抓取并确认来源提交属于各自`origin/develop`的祖先。
+
+| 交付 | 合入前目标提交 | 来源提交 | 合入develop的提交 |
+| --- | --- | --- | --- |
+| [后端PR1017](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1017) | `5ba26d8156d42d963fbcb97fa2c1df86c1fc2635` | `724a8109d7e7431ef2ee897f08609b9255a53c40` | `66e7259c68b757c5b0216e218b451122611c467e` |
+| [前端PR1393](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1393) | `e078949f141c6e09748b07ee6d627d0e9e2292cd` | `0bf01f47d3bc6eac869434cf462673099265059d` | `50862a5575e1037ecbe3430179cd8a2f170ab034` |
+
+- Wiki搜索覆盖标题、别名、slug、摘要及正文，使用与DARPA对应的匹配等级排序，并使游标续页保持相同顺序。Agent浏览与HTTP搜索排除归档页，HTTP管理浏览和精确slug定位继续支持归档页；空间权限与游标归属校验保留。
+- 自动生成结果改用内部保存模型，完整保存超过10,000条的分块引用，手工建页及编辑请求保留原上限。首轮真实数据库测试暴露逐条查库超时，改为批量加载分块后逐条校验空间、资料归属、启用状态、版本与引文。另以`flush/refresh`修复配置PATCH返回`updated_at`时的`MissingGreenlet`，使合法配置请求可进入容量回归流程。
+- 前端点击未加载分页中的Wiki链接时，复用现有精确slug接口定位并打开；连续点击、切换目录、新建页面、切换视图或卸载时取消旧请求，迟到响应不覆盖当前选择。请求失败或页面不存在时显示原因，允许再次点击重试。
+
+后端共71个独立用例通过；实际执行的生成及容量组合17项、Wiki／资料／管道组合63项、最终搜索及证据组合15项存在重叠，未相加计数。覆盖10,000及10,001分块的生成保存、正文编辑、历史恢复、五字段排序和分页、归档语义、跨空间与失效证据拒绝。测试使用真实PostgreSQL，模型与ES使用项目现有HTTP替身，未新增真实付费模型调用。Ruff、diff检查和pre-commit静态门禁通过；独立只读审阅确认无阻塞问题。前端跨页链接先复现失败，再修复至25项定向回归及AI4SS类型检查全部通过。
+
+后端日志及验证用依赖锁归档于开发机`/home/tsk/projects/datgs/.dev/knowledge-parity-fixes-20261109/`；前端复现、回归与类型检查日志为同级`knowledge-wiki-links-before-20261109.log`、`knowledge-wiki-links-after-20261109.log`、`knowledge-wiki-links-typecheck-20261109.log`。已核对两仓交付、未提交内容、进程与容器挂载占用，前后端任务工作树均正常回收。主题分支分别为`user/tangshaokun/knowledge-parity-fixes`和`user/tangshaokun/knowledge-wiki-links`，原提交均可恢复。
+
+本轮完成代码合入，未执行共享5000/5006更新或重启。此前21时的后端更新仍以本页下一节记录为准；测试机实际运行版本未在本轮复验。URL、OCR/VLM、更多格式、取消和检索配置等通用能力差异继续见能力审阅，未纳入本次三项修复。
 
 ## 11月9日开发机5006更新
 
@@ -53,7 +84,7 @@ sources:
 
 通过`./scripts/dev.sh restart backend --backend-port 5006`重启完整后端。北京时间21:00:33启动新App进程`129949`，Gunicorn主进程`130186`及四个API worker监听5006；10个本机Celery worker全部响应，Beat进程`130531`、Flower进程`130510`运行。`/internal/deployment`返回200及true，`/openapi.json`返回200并包含26个knowledge路由；经5000前端代理的`/api/internal/deployment`也返回200及true，5000页面返回200，原前端进程保持运行。新目录的`wiki_generation.py`已包含`source_segments`与`generate_pages`分层实现；与本次审阅的`02cdac4b`相比，知识库模块无差异。
 
-依赖准备和重启日志保存在开发机`/home/tsk/projects/datgs/.dev/knowledge-pr1001-deps-20261109.log`、`knowledge-pr1001-restart-20261109.log`。本次完成进程与接口检查，未重新调用模型生成Wiki，未复验测试机；此前审阅确认的三项P2问题仍待处理。
+依赖准备和重启日志保存在开发机`/home/tsk/projects/datgs/.dev/knowledge-pr1001-deps-20261109.log`、`knowledge-pr1001-restart-20261109.log`。本次完成进程与接口检查，未重新调用模型生成Wiki，未复验测试机。当时待处理的三项P2已在随后修复合入，详见上一节。
 
 ## 当前实施状态（2026-11-06）
 

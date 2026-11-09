@@ -1,13 +1,17 @@
 ---
 type: Review
 title: DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）
-description: 分层生成主体已迁入；核实Wiki检索、长文引用上限、分页链接问题及运行版本差异，记录通用能力缺项
+description: 保留DARPA能力比较与三项P2原审阅证据；11月9日三项已修复合入，通用能力差异继续保留
 tags: [datgs, ai4ss, darpa, knowledge-base, review]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T16:08:20+08:00
+  at: 2026-11-09T22:48:02+08:00
 sources:
+  - id: parity-fixes-delivery-20261109
+    resource: ../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    author: agent:jarvis
+    title: 后续三项P2修复、验证和两仓PR普通合入记录
   - id: datgs-backend
     resource: command://ssh/fayu-dev-tsk/datgs-backend/02cdac4b743ff789997e4955012acc43ab7bed5e
     title: 读取最新远端develop的知识库、生成器、仓储、API和现有测试
@@ -33,7 +37,9 @@ sources:
 
 2026年11月9日，按汤少坤要求，审阅上次开发的DATGS／AI4SS知识库v2是否完整保留DARPA知识库能力。判断为：**整体能力尚未完整一致，分层Wiki生成的主要算法已经迁入。** 本轮确认三项P2代码问题，并确认开发机共享实例仍使用迁入前版本。资料输入、解析配置和运维操作还存在通用能力差异，具体见下文。
 
-本报告是只读源码审阅。两端现有测试用于理解已保护的行为；本轮没有执行应用测试、调用模型、修改业务数据、重启服务或实施修复。生成质量与真实研究语料的端到端效果继续需要实际运行验证。
+以下原审阅为只读源码审阅，固定版本、行号与发现保留为历史证据。审阅阶段使用两端现有测试理解已保护的行为，没有执行应用测试、调用模型、修改业务数据、重启服务或实施修复。生成质量与真实研究语料的端到端效果继续需要实际运行验证。
+
+后续按本人要求，三项P2已全部修复，通过后端PR1017与前端PR1393合入`develop`；实际回归、独立审阅、来源与合入提交统一见[三项修复交付](../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机5006此前已更新重启到包含PR1001的版本，三项修复合入后本轮未再更新共享5000/5006。下文通用能力差异仍保留。
 
 ## 审阅来源与方法
 
@@ -47,7 +53,7 @@ DATGS两仓已抓取最新develop；DARPA main通过远端引用核对未变化�
 
 审阅按用户操作和可观察结果比较，同时核查配置、状态、引用与失败恢复。参考[Google AIP-180](https://google.aip.dev/180)对源码、协议和语义兼容的区分。本次任务是两个产品之间的能力比较；字段名称、鉴权和任务系统的必要适配分别判断。
 
-## 已确认的代码问题
+## 原审阅确认的代码问题（已修复）
 
 ### P2：Wiki搜索缺少字段、相关度排序和归档过滤
 
@@ -59,7 +65,7 @@ DATGS通过页面列表承担查询功能，`query`条件仅检查`title`和`con
 - Agent入口：`app/modules/agent/applications/ai4ss/tools/knowledge_tools.py:55`，实际将`query`传到该列表。
 - DARPA：`app/modules/knowledge/wiki/search/wiki_search_repository.py:24`，字段、等级、归档过滤与排序见`:25`、`:30`、`:42`、`:55`。
 
-修复应补回DARPA的Wiki查询行为，并给Agent接入；保留用于管理归档页的普通浏览能力。验证应包含仅别名命中、仅摘要命中、标题命中优先和归档页面排除。
+原审阅建议补回DARPA的Wiki查询行为，并给Agent接入；保留用于管理归档页的普通浏览能力。验证包含仅别名命中、仅摘要命中、标题命中优先和归档页面排除，后续实现与结果见交付记录。
 
 ### P2：超过10,000个有效分块时，生成成功仍无法提交Wiki
 
@@ -74,7 +80,7 @@ DATGS通过页面列表承担查询功能，`query`条件仅检查`title`和`con
 - 分块计算：`app/modules/agent/attachment_runtime/parse_gateway.py:26`、`:30`、`:139`。
 - DARPA生成写入：`app/modules/knowledge/wiki/generation/wiki_pending_repository.py:243`、`:247`、`:260`，直接接收`WikiPageDraft`并检查引用归属，自动生成路径没有这项10,000条限制。
 
-修复应让自动生成结果的可提交规模与资料处理支持范围一致，同时保留引用身份和版本校验。验证应覆盖10,000与10,001个有效分块的实际生成提交边界。
+原审阅建议让自动生成结果的可提交规模与资料处理支持范围一致，同时保留引用身份和版本校验。后续已覆盖10,000与10,001个有效分块的实际生成提交边界，结果见交付记录。
 
 ### P2：Wiki链接只能打开已加载到浏览器的页面
 
@@ -86,7 +92,7 @@ DATGS通过页面列表承担查询功能，`query`条件仅检查`title`和`con
 - 前端服务：`src/services/ai4ssKnowledgeService.ts:137`。
 - 可复用的后端入口：`app/modules/agent/applications/ai4ss/knowledge/router.py:380`、`:383`及`repositories/wiki_repository.py:576`。
 
-修复应在用户点击未加载的slug时通过现有接口定位并打开。验证应使用目标页面位于第二页及更后分页的场景。
+原审阅建议在用户点击未加载的slug时通过现有接口定位并打开，以目标页面位于第二页及更后分页的场景验证；后续实现与回归见交付记录。
 
 ## 生成器与页面维护的对应情况
 
@@ -152,6 +158,6 @@ DATGS通过页面列表承担查询功能，`query`条件仅检查`title`和`con
 
 ## 后续处理依据
 
-先修复已确认的搜索、生成引用上限和页面链接问题。开发机服务更新已按本人后续要求完成，记录见上节链接。其他通用能力按上表逐项决定是否纳入完整迁用范围。完成修复后，使用同一批真实资料比较两端的处理结果、可检索内容、引用完整性与失败恢复；保留AI4SS新增的空间及研究来源语义。
+已确认的搜索、生成引用上限和页面链接问题均已修复合入，代码与验证记录见页首链接；本轮未执行这三项修复的共享服务更新。其他通用能力按上表逐项决定是否纳入完整迁用范围。后续使用同一批真实资料比较两端的处理结果、可检索内容、引用完整性与失败恢复，保留AI4SS新增的空间及研究来源语义。
 
 前次交付和既有需求仍以[知识库v2入口](../../projects/datgs/knowledge-base-v2.md)及[生成链路说明](../../projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)为准。本报告新增本次审阅结论，不代表业务人工验收。

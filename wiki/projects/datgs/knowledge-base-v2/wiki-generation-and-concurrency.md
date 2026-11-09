@@ -1,13 +1,17 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 分层生成主体已迁入并用于开发机5006；11月9日审阅确认生成提交上限，保留并发与冲突说明
+description: 分层生成主体已迁入；11月9日修复生成引用上限并合入，保留并发、冲突及运行版本边界
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T21:03:00+08:00
+  at: 2026-11-09T22:48:02+08:00
 sources:
+  - id: parity-fixes-delivery-20261109
+    resource: implementation-2026-11-06.md
+    author: agent:jarvis
+    title: 三项P2修复、真实数据库容量回归与合入记录
   - id: parity-review-20261109
     resource: ../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md
     author: agent:jarvis
@@ -48,7 +52,7 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-11月9日对最新远端版本的[完整能力审阅](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)确认，分层生成主体已保留，超过10,000个有效分块时有生成提交限制。开发机共享5006随后按本人要求更新至包含PR1001的版本并重启，API与10个worker检查通过，见[11月9日开发机更新](implementation-2026-11-06.md#11月9日开发机5006更新)。测试机当日运行未复验。
+11月9日的[完整能力审阅](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)确认分层生成主体已保留，同时发现超过10,000个有效分块时的生成提交限制。该限制随后通过PR1017修复并合入`develop`，自动生成完整保留引用，10,000与10,001分块的生成、保存、编辑和恢复回归通过，实际范围见[三项修复交付](implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机共享5006此前已按本人要求更新到包含PR1001的版本并重启，API与10个worker检查通过，见[开发机更新](implementation-2026-11-06.md#11月9日开发机5006更新)；三项修复合入后本轮未再更新5000/5006，测试机运行未复验。
 
 2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，当晚自动部署受缺失审验迁移阻断。11月8日复核团队后续部署流水线241、242均成功，最新业务运行版本与流程尚未在本轮复验。实际合入与部署记录见[交付与故障记录](implementation-2026-11-06.md#11月8日部署流水线恢复)。
 
