@@ -1,13 +1,17 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: DARPA生成器PR1001已合入；11月8日后续部署流水线恢复成功，生成链路、并发边界及待修项保留
+description: 分层生成主体已迁入；11月9日审阅确认生成提交上限及开发机旧版，保留并发与冲突说明
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-08T15:37:40+08:00
+  at: 2026-11-09T16:08:20+08:00
 sources:
+  - id: parity-review-20261109
+    resource: ../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md
+    author: agent:jarvis
+    title: 最新远端源码比较与开发机5006运行核查
   - id: backend-source
     resource: command://ssh/fayu-dev-tsk/datgs-backend/108260f7c9a35c08ae88c5df8ec02b43e97cb24b
     author: project:datgs-backend
@@ -43,6 +47,8 @@ sources:
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
+
+11月9日对最新远端版本的[完整能力审阅](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)确认，分层生成主体已保留，超过10,000个有效分块时有生成提交限制；开发机共享5006及已核对Celery进程仍使用迁入前`108260f7`。下文的合入记录与该开发机运行版本分别适用，测试机当日运行未复验。
 
 2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，当晚自动部署受缺失审验迁移阻断。11月8日复核团队后续部署流水线241、242均成功，最新业务运行版本与流程尚未在本轮复验。实际合入与部署记录见[交付与故障记录](implementation-2026-11-06.md#11月8日部署流水线恢复)。
 
