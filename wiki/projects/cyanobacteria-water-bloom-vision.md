@@ -10,6 +10,12 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: cyanobacteria-sample-share-inventory-20261109
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-cyanobacteria-sample-share-inventory
+    author: agent:jarvis
+  - id: cyanobacteria-sample-download-request-20261109
+    resource: conversation://lifekernel/2026-11-09-cyanobacteria-sample-download
+    author: human:tang-shaokun
   - id: lightning-hydra-adoption-20261106
     resource: conversation://codex/01a1ae7d-96ed-7e62-84b2-5cf3cfd1c87c
     author: human:tang-shaokun
@@ -151,6 +157,16 @@ sources:
 截至 2026 年 8 月 27 日，汤少坤表示当前项目后续工作应已由本人全面负责，后续计划和汇报按实施方案 `3.2—3.5` 全部章节统一推进。黄志文此前完成的分割结果解析、有效像素统计和面积定量计算作为已有项目资产，由汤少坤接收、复现、补充验证并完成接口集成和验收；这不改变历史成果的实际完成人。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility)
 
 ## 当前数据口径
+
+### 2026-11-09 新增蓝藻原图分享
+
+本人提供“蓝藻样本”百度网盘分享，要求下载到 **R740／3090 的 `/data1/tsk`**，并检查数据、标注或标准及统计情况。本轮目标目录为 `/data1/tsk/蓝藻样本/`，统计与检查结果放在其 `_audit/` 下。[本人要求](conversation://lifekernel/2026-11-09-cyanobacteria-sample-download)
+
+完整读取分享目录得到 **2,946 张 JPEG，共 14,023,610,368 字节（14.02 GB／13.06 GiB）**，单层目录，没有随附标注、类别说明、轻重分级规范或训练／验证／测试划分文件。按文件名日期，覆盖 **2026-06-01—2026-07-20 的 30 个日期**，6 月 2,495 张、7 月 451 张；文件名前缀包含 9 个不同编号字段，后缀 V／W 为 2,734／212 张。设备编号和相机后缀的具体语义应结合 EXIF、采集说明确认。单张大小中位数为 4.67 MB，范围为 2.48—11.10 MB。[目录实查](command://ssh/hhu-lab-3090-tsk/2026-11-09-cyanobacteria-sample-share-inventory)
+
+已检查 `/data1/tsk/cyanobacteria_mae` 与 `/data1/tsk/water_hyacinth_mae` 下 157,614 个图像路径，取文件名 `DJI_` 起的部分匹配，未找到同名文件；尚未进行图像内容去重。当前按待标注原图管理，与旧分类、分割数据分开保存。[目录实查](command://ssh/hhu-lab-3090-tsk/2026-11-09-cyanobacteria-sample-share-inventory)
+
+**下载与检查入口：** 已通过本人扫码确认登录并启动后台下载，完整性以 `_audit/download_status.json` 为准；`share_manifest.json` 保存完整源清单，`directory_statistics.json` 和 CSV 保存目录统计，`image_statistics.json`、`image_metadata.csv` 及 `数据情况说明.md` 由下载任务更新。查看后续状态时实时读取这些文件。原图完成后执行全量图像解码检查；登录凭据属于本次临时运行状态，不进入 Git。
 
 截至 2026 年 8 月 27 日，3090 服务器当前分类数据目录实际包含 4161 张图像，五类数量分别为颗粒状 1376、带状 1234、片状 393、片状堆积 92、无蓝藻水华 1066。该数量与实施方案正文中的 4241 张存在 80 张差异，需核查版本变化、样本增删或统计范围后冻结唯一口径。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit)
 

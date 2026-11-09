@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；主分割迁入Lightning/Hydra，继续核查轻重分级、反光处理与模型学习问题
 - [AI 如何讲清后端开发方案](wiki/ideas/ai-backend-design-explanation.md) — 通过模块层级、职责、方法及依赖与新增关系理解复杂后端方案，约定人机共用名称和调用链可视化样式
 - [person-reid 行人重识别项目](wiki/projects/person-reid.md) — R740 上使用 uv 管理的行人重识别工程，Market-1501 首轮蒸馏完成，CLIP 组合较基线提升 3.19 个百分点 mAP
 - [AR 空间工作台构想](wiki/ideas/ar-spatial-workspace.md) — 本人提出的AR空间工作台：用手拿取页面、操作空间3D物体、同场共享；预算2k配Windows，明确从零DIY
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
