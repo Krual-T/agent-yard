@@ -1,7 +1,7 @@
 ---
 type: Research Project
 title: person-reid 行人重识别项目
-description: dcf的行人重识别项目，汤少坤协助快速启动；R740首轮蒸馏完成，正在补官方CLIP-ReID双教师对照
+description: dcf的行人重识别项目，汤少坤协助快速启动并计划持续跟进全过程；R740正在补官方CLIP-ReID双教师对照
 tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
@@ -14,7 +14,7 @@ sources:
   - id: project-purpose-confirmation-20261110
     resource: conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c
     author: human:tang-shaokun
-    title: 本人说明ReID是dcf的项目，自己的目的是帮她快速启动
+    title: 本人说明ReID是dcf的项目，帮助她快速启动并会持续跟进整个过程
   - id: owner-request
     resource: conversation://codex/01a1ba12-3066-7a40-8224-b6e23e0e6c0e
     author: human:tang-shaokun
@@ -59,7 +59,7 @@ sources:
 
 ## 项目归属与协助目标
 
-2026-11-10，汤少坤在回看11月8日经历时明确：“帮 dcf 快速启动 这个是她的项目”。据此确认，ReID是[dcf（邓采方）](../people/deng-caifang.md)的项目，汤少坤本次的目的是协助她快速起步。后续协助范围与双方分工尚未说明。[本人补充](conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c)
+2026-11-10，汤少坤在回看11月8日经历时明确：“帮 dcf 快速启动 这个是她的项目”，随后补充“我会持续跟进整个过程”。ReID是[dcf（邓采方）](../people/deng-caifang.md)的项目；汤少坤希望帮助她快速起步，并计划持续跟进项目全过程。双方的具体分工尚未说明。[本人补充](conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c)
 
 ## 初始化
 

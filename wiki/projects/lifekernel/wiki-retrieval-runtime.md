@@ -8,6 +8,20 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-27T10:36:27+08:00
 sources:
+  - id: hybrid-retrieval-discussion-20261110
+    resource: conversation://codex/01a1c135-210d-77e3-be0a-9ea29a1da225
+    author: human:tang-shaokun
+    title: 询问是否需要为 LifeKernel Wiki 增加向量与混合检索
+  - id: hybrid-retrieval-diagnostic-20261110
+    resource: command://local/2026-11-10/wiki-retrieval-hybrid-assessment
+    author: agent:jarvis
+    title: 595 页规模统计、六组配对查询与查询耗时拆分
+  - id: sqlite-fts5-bm25
+    resource: https://www.sqlite.org/fts5.html#the_bm25_function
+    author: organization:SQLite
+  - id: reciprocal-rank-fusion
+    resource: https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion
+    author: organization:Elastic
   - id: lifekernel-memory-model
     resource: ../../decisions/lifekernel-memory-model.md
     author: human:tang-shaokun
@@ -97,6 +111,41 @@ LifeKernel 使用 `wiki/` 保存长期和短期记忆，根 `AGENTS.md` 的“�
 
 LifeKernel 现有 `wiki-retrieval` 已具备词法选页和 L0/L1/L2 分层，其中 L1 包含标题树与 H1/H2 首段；缺口只是选中较长页面后仍默认读取完整 L2。若真实使用出现上下文膨胀，可先做一次离线 A/B：基线读取完整 L2，实验组让模型根据 L1 选择最多三个 heading，只读取对应行段、父段和相邻段，不接入 PageIndex、embedding、MCTS 或常驻服务。只有证据行召回率不低于 95%、答案质量不降、长页正文读取量至少下降 40%，且没有关键事实因过早剪枝而遗漏时，才考虑给 `wiki-retrieval` 增加 heading 行范围与 section 读取接口。
 
+## 2026-11-10 混合检索评估
+
+汤少坤询问是否有必要加入向量检索并改造现有工具。Jarvis 的建议是开展轻量混合检索对照，重点改善口语改写后的目标页召回；本轮完成本地诊断，尚未运行 embedding 对照或改动检索实现。以下建议仍待讨论，不代表本人已批准改造。[讨论来源](conversation://codex/01a1c135-210d-77e3-be0a-9ea29a1da225)
+
+### 当前规模与实现
+
+诊断时共有 595 篇内容页，另有 217 个保留名为 `index.md` 或 `log.md` 的导航、日志文件。内容页合计 9,857,486 字节，约 9.4 MiB；中位页长 11,316 字节，165 篇超过 20,000 字节。当前已安装 CLI 直接引用本仓库 `projects/okf-retrieval/src/okf_retrieval/core.py`。
+
+当前通路使用中文二、三字片段和英文词构建 SQLite FTS5 索引，以 OR 表达式召回候选，再按标题、别名、描述、标题树、正文和路径的词法覆盖自定义排序，并应用状态与相关性筛选。当前排序没有调用 BM25；`scores.semantic` 为 `None`。标题与别名提供强加分，正文出现少量共同字词时可能被相关性门槛过滤。
+
+### 本地配对查询
+
+Jarvis 阅读六篇目标页后，为每篇构造一条带名称的查询和一条口语改写；调用 `query_index(..., include_draft=True, limit=1000)` 查看全部排序，其他参数使用默认值。六条带名称查询的目标页均为第一名；口语改写中两条为第一名，两条为第 10、13 名，两条未返回。这组定向样例用于定位失败方式，未按真实使用频率抽样。
+
+| 带名称查询 | 口语改写 | 目标页 | 改写后名次 |
+| --- | --- | --- | --- |
+| 我有哪些服务器 | 我手头能远程连上去跑任务的机器有哪些 | [设备与访问](../../infrastructure/devices-and-access.md) | 1 |
+| LifeKernel 记忆存储与索引 | 以前聊过的事情应该记在哪里 | [记忆存储与索引](../../decisions/lifekernel-memory-model.md) | 未返回 |
+| LifeKernel 数据放置与 Git 策略 | 哪些东西该进仓库，哪些留在对象存储 | [数据放置与 Git 策略](../../decisions/lifekernel-data-placement.md) | 10 |
+| AI 如何讲清后端开发方案 | 怎样让你解释代码改动时我能看懂各部分怎么配合 | [后端方案解释灵感](../../ideas/ai-backend-design-explanation.md) | 未返回 |
+| 科研与 AI 开发灵感 | 我之前说的把不同点子重新组合来做科研的想法 | [科研与 AI 开发灵感](../../ideas/research-and-ai-development-ideas.md) | 1 |
+| 多路信号与统一反馈的具身智能构想 | 之前想让一个模型边看边想边行动的点子 | [具身智能构想](../../ideas/embodied-feedback-agent-idea.md) | 13 |
+
+“未返回”指经过工具筛选后的全部结果中没有目标页。两条查询的目标页都曾进入 FTS 候选，但正文分别只匹配“的事”和“解释”，词法得分约 0.0087、0.0059，未通过相关性门槛。数据放置查询的前三名是相关调研及实施资料，因此这里衡量的是权威主题页的路由位置，其他候选的答案价值需在正式评测中单独判断。
+
+十二次查询的本机耗时约 3.99–5.41 秒。另以具身构想的口语查询、`limit=3` 做一次进程内计时：总计 4.718 秒，其中 `sync_index` 为 3.376 秒，逐候选词法评分为 1.305 秒，FTS 候选数为 537。代码显示 `sync_index` 在检查索引是否新鲜之前执行全库校验；这是下一轮性能优化需要验证的具体位置。这些时间是本机观测，不是跨机器性能承诺。
+
+### 建议的验证范围
+
+1. 对照现有词法检索、改进的词法排序、词法与向量混合三组。SQLite FTS5 已提供 [BM25](https://www.sqlite.org/fts5.html#the_bm25_function)，可作为词法对照候选；现有分词会去重，正式对照应一并检查词频与长度信息是否适合该排序。
+2. 语义候选按标题、描述与正文段落生成，长页按章节处理；段落保留所属页面和标题，按页面聚合后与词法结果用 [RRF](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion) 合并。两路共同应用已有目录、状态和主体约束，返回少量页面及命中段落，再读原文取证。
+3. 首轮使用本地派生向量和精确相似度计算，复用现有 SQLite、文件增量与 Markdown 权威源。embedding 的模型、维度和切分方式进入索引配置；查询异常时保留词法路径。回退可恢复词法模式并删除可重建的语义索引。
+4. 对照集覆盖真实回忆问题、口语改写、专名、长页细节、历史与当前状态、无答案及主体不符问题；预期页面和证据段落经人工复核。比较前 3/5 个候选的证据覆盖、权威页排序、无答案误召回、查询耗时及索引更新成本。以改善口语召回且保持专名与主体约束为采用条件。
+5. 同步验证未变化时跳过重复全库解析的查询路径，并在内容变化时保持校验和增量更新。向量分支的具体收益与额外耗时由同一组问题的对照结果裁决。
+
 ## 已确认决定
 
 - LifeKernel 严格使用 OKF v0.2 页面格式；OKF 只规定文档互操作格式，LifeKernel 自己的目录、权限和缓存规则不冒充 OKF 标准。
@@ -109,7 +158,7 @@ LifeKernel 现有 `wiki-retrieval` 已具备词法选页和 L0/L1/L2 分层，�
 
 ## 下一步
 
-真实使用中观察高影响漏召回、长页面无关读取和上下文膨胀；出现足够案例后先做 section-selective read 离线 A/B，没有证据前不增加 PageIndex、embedding、OpenViking、MCTS 或常驻服务。
+后续讨论以 2026-11-10 的口语查询失败与耗时诊断为依据，裁决轻量混合检索对照的范围。现有工具继续按已确认约定运行；段落读取、词法排序和语义召回的收益分别测量，部署范围依据评测与本人决定确定。
 
 ## 资料
 

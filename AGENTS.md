@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Langfuse 部署、DARPA 轨迹观察与数据保留](wiki/infrastructure/fayu-langfuse-performance.md) — 生产11月9日ClickHouse回收约28GiB；开发机11月10日事件表回收约733MiB并接入每日任务，eval长期保留
-- [person-reid 行人重识别项目](wiki/projects/person-reid.md) — dcf的行人重识别项目，汤少坤协助快速启动；R740首轮蒸馏完成，正在补官方CLIP-ReID双教师对照
+- [person-reid 行人重识别项目](wiki/projects/person-reid.md) — dcf的行人重识别项目，汤少坤协助快速启动并计划持续跟进全过程；R740正在补官方CLIP-ReID双教师对照
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；分类完整三场景已生成并启动四模型训练，继续核查轻重分级、反光处理与模型学习问题
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 分层生成主体已迁入，11月9日三项P2修复合入；共享服务未执行本轮修复更新，通用能力仍有差异
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
