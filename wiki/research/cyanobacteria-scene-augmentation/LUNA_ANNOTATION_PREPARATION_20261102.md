@@ -1,10 +1,14 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 整组转T按钮及审核Agent重聚类工具已合入main，65项测试及真实图流程通过；正式7860尚未更新，原标注范围保持不变
+description: 整组转T按钮及审核Agent重聚类工具已上线7860；65项测试及真实图流程通过，351条既有采纳记录保持一致
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: reviewer-tools-deployment-20261109
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-luna-reviewer-tools-7860-deploy
+    author: process:codex
+    title: 本人要求重启后更新7860，核对全部队列及已采纳记录
   - id: reviewer-tools-request-20261109
     resource: conversation://codex/01a1c09a-9e72-73e1-921b-05494984170d
     author: human:tang-shaokun
@@ -113,7 +117,9 @@ sources:
 
 证据目录为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/reviewer-tools-20261109-jd0q_xch/`，入口 `validation-summary.json`；包含测试日志、三次真实调用结果、超时记录、页面验收结果及 `final-export-check.json`。截图保存在当前会话的本机可视化目录。[重聚类后页面](/home/Shaokun.Tang/.codex/visualizations/2026/11/09/01a1c09a-9e72-73e1-921b-05494984170d/luna-reviewer-tools/after-group-selection.png)
 
-**交付边界：代码已合入，正式 7860 未重启。** 正式进程仍为 11 月 4 日 `5486b92` 对应的 PID `3196636`；本次未改正式队列、既有采纳结果或旧训练标签。新 prompt 适用于后续新版进程发起的审核，历史已完成项不会自动重跑。
+**正式 7860 已于北京时间 11 月 9 日 23:22:11 更新到 `dc2b898`，PID `3579814`。** 代码交付后，本人明确要求重启；确认页面队列无排队请求、模型队列与导出锁空闲，其他分类训练任务使用独立入口后执行。更新前备份完整 SQLite 队列与旧服务记录，更新后 **351 条既有采纳、全部 1196 条人工队列与 1200 条模型记录逐条一致**。页面 HTTP 200，新按钮与 `group_to_t` 接口存在；只读检查加载本图、打开空选区及保存可用状态通过，没有提交正式人工决定。[部署核验](command://ssh/hhu-lab-3090-tsk/2026-11-09-luna-reviewer-tools-7860-deploy)
+
+部署证据保存在正式批次的 `reviewer-tools-upgrade-jhxcxyqv/`，含 `queue-before.sqlite3`、`previous-server.json` 与 `deployment.json`，最新进程入口为批次的 `gradio-server.json`。原 `7860 → 7860` 转发继续使用，刷新页面后展开“反光区 T”即可找到整组按钮。后续审核使用新版工具与 prompt；本次仅重启人工页面，历史已完成项不会自动重跑。
 
 ### 人工定级与暂时排除 T（2026-11-04）
 
