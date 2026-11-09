@@ -32,6 +32,7 @@
 * [system-prompts](system-prompts/)
 * [taihu-blue-algae-service](taihu-blue-algae-service/)
 * [testing](testing/)
+* [wiki-retrieval](wiki-retrieval/)
 
 ## 文档
 

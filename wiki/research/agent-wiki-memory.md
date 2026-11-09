@@ -37,7 +37,7 @@ sources:
     resource: https://arxiv.org/abs/2608.29606
     author: research:Agent-Zero-Memory
   - id: searchwiki
-    resource: https://arxiv.org/abs/2608.20700
+    resource: https://arxiv.org/abs/2608.29953
     author: research:SearchWiki
 ---
 
@@ -61,7 +61,9 @@ Wiki 仍不应被视为完整 memory。按 CoALA 等认知架构分类，Wiki �
 | 2026-07 | WikiLoop | 联合优化 Wiki builder 和 navigator，以后续任务收益反向改进页面组织与读取策略 | 偏代码 Agent 和自生成规则，长期个人事实治理不是重点 |
 | 2026-08 | TrajWiki | 使用 Wiki 组织 claim，并保留 claim evolution trajectory、不可变快照和原始消息 | 仍是极新的预印本，长期真实个人数据和人机共同治理证据不足 |
 | 2026-08 | Agent Zero Memory | 使用 L0 目录、L1 摘要、L2 原文的层级文档记忆和确定性编译 | 与 LifeKernel 很接近，但主要是作者自身系统验证 |
-| 2026-08 | SearchWiki | 训练 Agent 学习构建层级 Wiki，并用强化学习导航 Wiki；已扩展到 LongMemEval、LoCoMo 和 MemoryAgentBench | 主要优化构建与导航，权威性、来源纠错和人工审阅仍不是核心指标 |
+| 2026-08 | SearchWiki | 将资料编译为文档概览、跨文档主题页和页面来源，再用强化学习训练 WikiResearcher-9B 导航；评测包含 ViDoRe-V3、FinanceBench、LoCoMo、LongMemEval 和 PersonaMem-v2 | 结果来自特定编译、训练与评测设置，应用到个人 Wiki 需另行验证 |
+
+2026-11-10 核对原始论文后，修正 SearchWiki 的论文编号与评测集描述。面向现有 Wiki 的工具与检索路线比较见[Wiki RAG 调研](wiki-retrieval/2026-11-10/调研报告.md)。
 
 ## 为什么此前很少直接叫 Wiki memory
 
