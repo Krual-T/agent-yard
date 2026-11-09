@@ -5,6 +5,10 @@ description: 整组转T及审核工具已上线7860；11月10日已启动849张�
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: reviewer-glare-samples-20261110
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-reviewer-glare-samples
+    author: process:codex
+    title: 首批真实反光重审结果、工具调用和三张效果对照
   - id: unaccepted-reviewer-rerun-20261110
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-unaccepted-reviewer-rerun
     author: process:codex
@@ -112,6 +116,8 @@ sources:
 本人询问未确认部分能否重跑，已按“尚未人工采纳”执行：冻结 **849 张**，包括 760 张待确认、85 张待重评估及 4 张审核失败图片；其中 **168 张空范围图自动检查背景，681 张重新调用审核模型**。复用原标注员方案，仅重跑审核端，继续使用 `dc2b898` 的工具和 prompt；启动时 351 条既有采纳及其模型记录逐条保持一致。[本人要求](conversation://codex/01a1c09a-9e72-73e1-921b-05494984170d) [运行核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-unaccepted-reviewer-rerun)
 
 北京时间 **00:19:11** 后台启动，PID **`3771694`**，审核并发 2、标注并发 0、超时 600 秒，仍为 `gpt-6-luna`／medium。00:22:11 快照中已完成 2 张（#276、#278），2 张审核中、845 张待审核，错误 0；首批实际请求携带新版重聚类工具与 prompt，所有原标注员标签保持一致。后续结果陆续回到原 7860 页面，需要人工重新确认；本条仅记录该时刻进度，最新状态查运行入口。
+
+同日按本人要求整理三张首批反光样例。**#284 自主将原 A 转 T 并重聚类一次，约 7.1 秒**，返回 A 轻、B 重、T 重；审核员对反光 T 的等级仍存疑。#351、#357 未调用重聚类，分别返回 A 轻／B 轻、A 重／B 轻，均留待人工复核。视觉检查发现 #357 左侧强反光被判重，右侧深色藻块仍混在轻度组内，需要继续修正。三张均为未人工确认的候选，前景逐像素保持原范围；#284 的新 T 逐像素等于原 A。[效果图目录](/home/Shaokun.Tang/.codex/visualizations/2026/11/09/01a1c09a-9e72-73e1-921b-05494984170d/reviewer-effects-20261110/) 保存三张对照图、`samples.json` 与渲染脚本；R740 原件位于正式批次的 `reviewer-effect-samples-20261110-rjijpl54/`。同次发现 #282、#299、#303 因“存疑但未列疑点”格式校验失败，已通过现有 retry 入口各重试一次，原失败材料保留在重跑证据的 `format-error-retries.json`。[样例核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-reviewer-glare-samples)
 
 重置前备份完整队列，并归档当前审核输入、提案、叠加图、Schema 和审核结论，共 4233 个文件；带时间戳的既有模型调用文件原地保留。原未采纳队列的修订号递增，旧页面不能提交过期决定。85 张原待重评估项已明确纳入本次固定重审清单，返回待确认状态。
 
