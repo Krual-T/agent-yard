@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；分类低照度及ONNX已完成，弱对比、反光与pooled两机三卡训练；继续核查分级与模型学习
+- [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；分类低照度与弱对比及对应ONNX已完成，反光与pooled在A100并行训练；继续核查分级与模型学习
 - [Langfuse 部署、DARPA 轨迹观察与数据保留](wiki/infrastructure/fayu-langfuse-performance.md) — 生产11月9日ClickHouse回收约28GiB；开发机11月10日事件表回收约733MiB并接入每日任务，eval长期保留
 - [person-reid 行人重识别项目](wiki/projects/person-reid.md) — dcf的行人重识别项目，汤少坤协助快速启动并计划持续跟进全过程；R740正在补官方CLIP-ReID双教师对照
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 分层生成主体已迁入，11月9日三项P2修复合入；共享服务未执行本轮修复更新，通用能力仍有差异
