@@ -166,6 +166,8 @@ sources:
 
 已检查 `/data1/tsk/cyanobacteria_mae` 与 `/data1/tsk/water_hyacinth_mae` 下 157,614 个图像路径，取文件名 `DJI_` 起的部分匹配，未找到同名文件；尚未进行图像内容去重。当前按待标注原图管理，与旧分类、分割数据分开保存。[目录实查](command://ssh/hhu-lab-3090-tsk/2026-11-09-cyanobacteria-sample-share-inventory)
 
+17 个完整文件或断点文件的 JPEG 头样本显示分辨率为 4000×3000／4032×3024，相机型号包括 DJI M30T、M3TD。已查看 30 个日期各 1 张压缩预览，可见反光、零散藻带、连续聚积和岸边植被，多日出现相似岸线与拦网视角。相同编号及日期内共有 2,916 对时间相邻图片，间隔中位数 7 秒，2,824 对（96.84%）不超过 15 秒。后续划分宜先隔离采集批次，再按评估目标确定地点隔离范围。上述是样本观察和文件名统计，未据此分配轻重标签；详细结果见 `_audit/目录与样例检查.md`。[样例与时间戳检查](command://ssh/hhu-lab-3090-tsk/2026-11-09-cyanobacteria-sample-share-inventory)
+
 **下载与检查入口：** 已通过本人扫码确认登录并启动后台下载，完整性以 `_audit/download_status.json` 为准；`share_manifest.json` 保存完整源清单，`directory_statistics.json` 和 CSV 保存目录统计，`image_statistics.json`、`image_metadata.csv` 及 `数据情况说明.md` 由下载任务更新。查看后续状态时实时读取这些文件。原图完成后执行全量图像解码检查；登录凭据属于本次临时运行状态，不进入 Git。
 
 截至 2026 年 8 月 27 日，3090 服务器当前分类数据目录实际包含 4161 张图像，五类数量分别为颗粒状 1376、带状 1234、片状 393、片状堆积 92、无蓝藻水华 1066。该数量与实施方案正文中的 4241 张存在 80 张差异，需核查版本变化、样本增删或统计范围后冻结唯一口径。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit)
