@@ -1,19 +1,28 @@
 ---
 type: Research Ideas
 title: person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生
-description: 保存本人在 3090 开展教师—学生 ReID 研究的设想、22 篇相关论文的方法、重合点及首轮实验建议
+description: 保存本人在 3090 开展教师—学生 ReID 研究的设想、23 篇相关论文的方法、基线差距及扫描顺序的研究判断
 tags: [person-reid, persona-reid, research, ideas, CLIP, SigLIP, Mamba, knowledge-distillation]
 aliases: [persona-reid, persona-reid ideas]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T07:47:42+08:00
+  at: 2026-11-09T08:02:53+08:00
 sources:
   - id: owner-idea
     resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
     author: human:tang-shaokun
   - id: clip-reid
     resource: https://arxiv.org/abs/2211.13977
+  - id: clip-reid-config
+    resource: https://github.com/Syliz517/CLIP-ReID/blob/master/configs/person/vit_clipreid.yml
+  - id: clip-reid-model
+    resource: https://github.com/Syliz517/CLIP-ReID/blob/master/model/make_model_clipreid.py
+  - id: pose2id
+    resource: https://openaccess.thecvf.com/content/CVPR2025/papers/Yuan_From_Poses_to_Identity_Training-Free_Person_Re-Identification_via_Feature_Centralization_CVPR_2025_paper.pdf
+  - id: baseline-audit
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-baseline-and-scan-audit
+    author: agent:jarvis
   - id: pcl-clip
     resource: https://arxiv.org/html/2310.17218v3
   - id: climb-reid
@@ -82,7 +91,7 @@ sources:
 
 已有工作覆盖了 CLIP 与 Mamba 混合建模、CLIP 到视觉学生的蒸馏、属性与局部对齐、关系蒸馏。研究贡献需要落实到具体失败现象、相应机制和有区分力的实验上。单独替换骨干或教师可作为实验变量，论文贡献还需要进一步形成。
 
-截至 **2026-11-08**，本页纳入 22 篇论文／投稿稿。重点核读 CLIMB-ReID 作者 PDF 的方法、推理与实验设置，ReIDMamba、PCL-CLIP、ALADIN 的方法和实验章节；其余按原论文摘要、官方论文页或相关章节整理。论文成绩均为作者报告；调研阶段未复现论文成绩，后续工程实施见项目页。OpenReview 的一篇投稿稿受原站访问限制，单独标注阅读与发表状态。
+2026-11-08 首批纳入 22 篇论文／投稿稿，2026-11-09 补入 P23 Pose2ID，并核对 CLIP-ReID 官方基线、配置及实际扫描路径。重点核读 CLIMB-ReID 作者 PDF 的方法、推理与实验设置，ReIDMamba、PCL-CLIP、ALADIN 的方法和实验章节；其余按原论文摘要、官方论文页或相关章节整理。论文成绩均为作者报告；调研阶段未复现论文成绩，后续工程实施见项目页。OpenReview 的一篇投稿稿受原站访问限制，单独标注阅读与发表状态。
 
 当前以 **有 ID 标签、单图 RGB → RGB 检索**为首轮工作假设，依据是现有 Market-1501、MSMT17 等工程数据。视频、多光谱、换衣、文本搜人分别涉及额外输入或评测协议，以下相关论文用于借鉴机制，实验结果按各自任务解读。
 
@@ -153,6 +162,7 @@ PCL-CLIP 改用动态更新的视觉身份原型直接适配 CLIP，给出了无
 | P20 [A scalable and semantic pipeline for efficient video indexing and person retrieval](https://link.springer.com/article/10.1007/s11042-026-21882-7) | Multimedia Tools and Applications，2026-09 | 在人像图文混合数据上微调 SigLIP2-SO400M，评估 RSTPReid；可借鉴人像语义适配，文本搜人的成绩单独解读 |
 | P21 [Mamba-R: Vision Mamba ALSO Needs Registers](https://arxiv.org/abs/2405.14858) | CVPR 2025 | 均匀插入并复用 register tokens，缓解背景高范数 token；ReIDMamba 的直接骨干来源 |
 | P22 [Person Re-ID in 2025: Supervised, Self-Supervised, and Language-Aligned—What Works?](https://arxiv.org/html/2601.20598v1) | 2026-01 arXiv 预印本 | 比较 11 个模型、9 个数据集，包含 SigLIP2 与跨域评测；支持设置域内／跨域教师对照，结果需结合其评测代码复核 |
+| P23 [From Poses to Identity: Training-Free Person Re-Identification via Feature Centralization](https://openaccess.thecvf.com/content/CVPR2025/html/Yuan_From_Poses_to_Identity_Training-Free_Person_Re-Identification_via_Feature_Centralization_CVPR_2025_paper.html) | CVPR 2025；Pose2ID | 生成同身份不同姿态图像并聚合特征，结合无标签互近邻特征聚合；强参考成绩含额外生成与测试时特征处理 |
 
 P09 的相似度矩阵蒸馏与 P10 的距离／角度蒸馏提供了成熟起点。它们也说明，训练 ID 分类器之外，还可以迁移样本间的结构。P11 的图文 affinity 蒸馏适合在保留文本分支的实验中进一步测试。
 
@@ -263,14 +273,37 @@ Mamba 的 `selective_scan`、`causal-conv1d` 等扩展已在项目锁定的 PyTo
 
 ### 论文成绩的参考尺度
 
-这里只保留两项已从原文核对的尺度，供判断研究空间；它们的结构、初始化和评测配置不同，后续应在本工程中统一协议复现对照。
+以下均为作者报告的 mAP／Rank-1，无 re-ranking；结构、训练数据和测试处理各按来源标注。2026-11-09 核对原文后，采用以下参照比较当前 Market-1501 结果。
 
 | 方法及论文位置 | Market-1501 mAP／Rank-1 | MSMT17 mAP／Rank-1 | 关键条件 |
 | --- | --- | --- | --- |
+| CLIP 视觉微调 baseline，CLIP-ReID Table 2 | 86.4／93.3 | 66.1／84.4 | ViT-B/16；仅视觉适配；最接近当前教师的方法类型 |
+| CLIP-ReID，Table 2 | 89.6／95.5 | 73.4／88.7 | ViT-B/16；两阶段身份提示适配 |
+| CLIP-ReID＋SIE＋OLP，Table 2 | 90.5／95.4 | 75.8／89.7 | 相机侧信息及重叠 patch；原论文增强设置 |
 | CLIMB-ReID，Table 2 | 92.6／96.8 | 77.8／90.5 | CLIP ViT-B/16＋IRM；256×128；混合模型 |
-| ReIDMamba，Table I 默认项 | 89.1／95.3 | 66.4／83.9 | Mamba-R 系；256×128；不带滑窗标记；方法部分采用测试翻转 |
+| ReIDMamba，Table I 默认项 | 89.1／95.3 | 66.4／83.9 | Mamba-R 系；256×128；测试翻转；160 轮；MGFE＋RATR |
+| CLIP-ReID＋Pose2ID，Table 1 | 94.9／97.3 | — | CNN CLIP-ReID；姿态生成与邻居特征聚合；ViT 对应项为 94.0／96.4 |
 
-CLIMB 成绩来自[作者论文 Table 2](https://github.com/AsuradaYuci/CLIMB-ReID/blob/main/AAAI-ID-1540-Yu.pdf)，ReIDMamba 来自[Table I 与 §IV-A](https://arxiv.org/html/2511.07948v1)。教师适配的增益与架构的增益需要分别用对应对照估计。
+CLIP-ReID 来自[原论文 Table 2、Table 11](https://arxiv.org/pdf/2211.13977)，CLIMB 来自[作者论文 Table 2](https://github.com/AsuradaYuci/CLIMB-ReID/blob/main/AAAI-ID-1540-Yu.pdf)，ReIDMamba 来自[Table I 与 §IV-A](https://arxiv.org/html/2511.07948v1)，Pose2ID 来自[论文 Table 1 与 §3–4](https://arxiv.org/html/2503.00938v1)。Pose2ID 是此次核到的后续 CLIP 路线高分参照，其成绩包含额外生成模型和测试时邻居处理；比较编码器质量与推理成本时单列这些资源。
+
+### 基线差距审查（2026-11-09）
+
+本次针对汤少坤提出的“CLIP-ReID 的 SOTA、当前差距及扫描顺序”核对论文、官方配置、实际训练配置和模型实例。**当前优先补齐官方教师和学生基线对照，再继续选择教师或增加扫描机制。** 首轮采用简化配置筛选蒸馏目标；论文对齐还需要补齐。完整当前成绩保存在[项目页](../person-reid.md#首轮完整结果2026-11-09-核对)，此处记录差距判断。
+
+教师方面，当前结果与论文纯视觉基线相差 1.50 个百分点 mAP，与完整 CLIP-ReID 相差 4.70 个百分点，与增强项相差 5.60 个百分点。已确认的差异如下：
+
+- 方法：当前监督为 ID CE＋triplet；CLIP-ReID 先学习身份文本提示，再用冻结文本特征约束视觉适配。
+- 图像与特征：当前 CLIP 输入 224×224，只用投影后 512 维；官方采用 256×128，并拼接投影前 768 维与投影后 512 维。原论文 Table 11 中，完整方法的 512 维与 1280 维在 Market 的 mAP 分别为 89.0 与 89.6，提供了该方法下特征选择的对照。
+- 训练：当前教师 30 轮、AdamW、backbone LR=1e-5、5 轮 warmup＋cosine；官方视觉训练为 60 轮、Adam、LR=5e-6、10 轮 warmup，30／50 轮衰减。两阶段完整方法还包含提示学习阶段。
+- 数据与增强：当前保留 676 个身份、11582 张训练图像供优化，75 个身份作验证；官方使用完整训练身份。当前增强未包含官方的随机擦除。正式比较应在固定方法后用完整训练集重训。
+
+官方训练依据：[纯视觉基线配置](https://github.com/Syliz517/CLIP-ReID/blob/master/configs/person/vit_base.yml)、[两阶段配置](https://github.com/Syliz517/CLIP-ReID/blob/master/configs/person/vit_clipreid.yml)、[多层特征与拼接实现](https://github.com/Syliz517/CLIP-ReID/blob/master/model/make_model_clipreid.py)。这些是已确认的配置差异；对当前模型的影响大小由逐项对照测量。
+
+学生方面，当前使用 Mamba-Reg 全局输出和通用 BNNeck，骨干为 12 registers、每个降维倍数 2；完整 ReIDMamba 采用不同的 ReID 特征头、MGFE 多分支与 RATR。其训练为 **SGD、LR=0.008、160 轮、随机擦除、测试翻转**，当前为 **AdamW、backbone LR=1e-4、60 轮、无随机擦除、无测试翻转**。因此优先补一个按官方配置训练的全局 strong baseline，再按资源预算比较完整模型。各差异的独立贡献仍需实验测量。
+
+实际扫描已通过 CPU 构造与官方源码复核，详见[项目页的 Mamba 扫描顺序](../person-reid.md#mamba-实际扫描顺序2026-11-09-核对)。当前采用按行序列的正反双向扫描。忽略 register 时，纵向相邻 patch 在序列中相差 8 个位置；这个路径距离可作为后续扫描消融的机制依据。基线对齐后，在相同预算下比较横向双向、纵向双向及四方向，并记录精度、吞吐和延迟。扫描路径对当前差距的贡献作为待测假设保留。
+
+建议实施顺序：先用官方 CLIP-ReID 已发布的 Market 权重复核本地评测链路，再补同协议教师适配；学生先对齐官方全局 strong baseline 的配置；固定强基线后重跑特征／关系／组合蒸馏。后续将多种子验证、全训练集报告和 MSMT17 V1 扩展接在这组对照之后。
 
 ## 阅读与后续更新入口
 
@@ -278,4 +311,4 @@ CLIMB 成绩来自[作者论文 Table 2](https://github.com/AsuradaYuci/CLIMB-Re
 
 已选资源、环境、算子验证及固定评测配置见项目页。2026-11-09 核验时，首轮 7 个条件全部完成，数值、协议和成本统一从[完整结果](../person-reid.md#首轮完整结果2026-11-09-核对)读取。当前单种子下，特征蒸馏和组合均改善学生检索，关系蒸馏单独使用的增益较小；CLIP 组合与 SigLIP 组合结果接近。Mamba 当前实现的单图推理耗时较高，后续需分析实际算子与执行方式。
 
-下一次更新补入多种子稳定性、首批错误样本和效率分析，以及据此收敛的研究问题与直接相关论文的重合范围，再扩展到 MSMT17 V1。本页保留为研究 ideas 草稿。
+下一次更新先补官方权重评测与基线对齐对照，再补多种子稳定性、首批错误样本和效率分析，据此收敛研究问题并扩展到 MSMT17 V1。本页保留为研究 ideas 草稿。

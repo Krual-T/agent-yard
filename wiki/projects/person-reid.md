@@ -6,10 +6,10 @@ tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-09T07:47:42+08:00
+  at: 2026-11-09T08:02:53+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-09T07:47:42+08:00
+  at: 2026-11-09T08:02:53+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a1ba12-3066-7a40-8224-b6e23e0e6c0e
@@ -31,6 +31,9 @@ sources:
     author: agent:jarvis
   - id: completed-suite-results
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-09T07:47-clip-mamba-completed
+    author: agent:jarvis
+  - id: baseline-and-scan-audit
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-baseline-and-scan-audit
     author: agent:jarvis
   - id: clip-official
     resource: https://github.com/openai/CLIP
@@ -90,13 +93,30 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 当前教师实现为 CLIP 视觉编码器的监督适配；CLIP-ReID 的两阶段文本提示方法留作后续对照。学生当前实现为 Mamba-Reg 全局 ReID 基线；ReIDMamba 的 MGFE、RATR 与相机编码留作后续扩展。记录和比较时沿用这些实际方法名。
 
+### Mamba 实际扫描顺序（2026-11-09 核对）
+
+对训练时采用的 `build_encoder` 做 CPU 构造核验，并对照固定官方源码：输入 256×128，经 16×16、stride=16 的 patch embedding 得到 **16 行×8 列，共 128 个 patch**。卷积输出通过 `flatten(2).transpose(1,2)` 按行展开，每行从左到右，行序从上到下：
+
+```text
+  0 →   1 → … →   7
+  8 →   9 → … →  15
+            …
+120 → 121 → … → 127
+```
+
+12 个可学习 register／class token 插入同一序列：前 108 个 patch 每 9 个插入一个 register，末尾保留 patch 108–127。总长度 **140**，register 的零起始位置为 `9,19,…,119`。例如 `P0…P8,R0,P9…P17,R1,…,P99…P107,R11,P108…P127`；register 位置由等间隔插入规则决定，未按人体部位命名。
+
+**24 层均设置 `biscan=True`、`use_fast_path=True`。** 每层对该序列执行正向 SSM，并对整条反转序列执行另一组参数的反向 SSM；将反向输出翻回原序、与正向输出取平均，再做输出投影。24 层沿用相同空间排列。当前 `get_cls_idx` 使用默认 `cross=False`，纵向扫描分支未启用。12 个 register 各降至 192 维后拼接，最终输出 2304 维。
+
+代码依据为缓存源码 `ef1e900` 的 [token 插入、patch 展平与层构造](https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/__init__.py)和[双向计算](https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/mambar_ssm.py)。复现位置为远端 `src/person_reid/models/networks.py:26`，官方缓存分别在 `~/.cache/person-reid/sources/ReIDMamba/model/mambar/__init__.py:35,76,199,390` 与 `mambar_ssm.py:185`。论文成绩及后续扫描消融的判断见 [ideas 的基线审查](person-reid/ideas.md#基线差距审查2026-11-09)。
+
 ## 首轮正式实验：2026-11-08
 
 **2026-11-08 18:52（上海时间），已在 R740 的物理 GPU 0（RTX 3090）启动正式套件。** 启动源码为 `7457da2`，运行目录为 `/home/tsk/projects/person-reid/logs/clip-mamba-20261108-seed42/`。启动时源码工作区干净；作业从主仓库环境运行，使用独立会话和 GPU 0 文件锁，可在 SSH 断开后继续。套件 PID、启动命令和各阶段状态以 `launch.json`、`suite.json` 为准。
 
 执行顺序为 CLIP 教师适配 → Mamba 无蒸馏基线 → 特征蒸馏 → 关系蒸馏 → 两者组合 → SigLIP 教师适配 → SigLIP 所选蒸馏。**7 个阶段已于 2026-11-09 02:22 全部完成**，总历时约 7 小时 29 分钟；07:47 查询时，套件与全部阶段均为 completed，进程正常退出，汇总包含 7 条结果。CLIP 组合蒸馏的验证 mAP 在三种目标中最高，因此 SigLIP 沿用组合目标。
 
-- Market-1501，从训练身份中固定留出 75 个具备跨相机样本的验证身份；教师和学生使用同一划分。`split_seed=2026`、训练 `seed=42`。
+- Market-1501，从 751 个训练身份中固定留出 75 个具备跨相机样本的验证身份；实际用于优化的是 676 个身份、11582 张图片，教师和学生使用同一划分。`split_seed=2026`、训练 `seed=42`。
 - P=16、K=4、batch=64，BF16；教师 30 epochs，所有学生 60 epochs，AdamW、5 epoch warmup 与 cosine。单种子固定预算用于首轮筛选。
 - 基础损失为 ID CE（label smoothing 0.1）＋batch-hard triplet（margin 0.3）。特征蒸馏用投影后的归一化余弦损失；关系蒸馏用排除对角项的 batch 内相似度分布 KL，temperature=0.1，并乘 temperature²。两类权重分别固定为 1，按条件开关，尚未调参。
 - 四组学生使用相同骨干初始化、采样、增强及训练预算；冻结教师只在训练时提供监督。推理保留学生原始嵌入，辅助投影头退出推理路径。
