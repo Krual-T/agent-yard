@@ -144,14 +144,14 @@ DATGS通过页面列表承担查询功能，`query`条件仅检查`title`和`con
 
 后台恢复主链两端均已具备。DATGS每60秒扫描pending，支持过期claim接管、失败退避及五次失败进入dead letter，依据为`app/core/celery/topology.py:112`、`repositories/task_repository.py:184`及`:351`。DARPA对应持久恢复见`management/configuration/configuration_pending_service.py:33`。禁用分块后自动撤回既有Wiki内容、配置重处理后保留分块禁用状态这两项，两端均存在限制。
 
-## 开发机运行版本
+## 开发机运行版本（审阅时快照）
 
 开发机`fayu-dev-tsk`的5006由Gunicorn进程`2642504`及四个worker提供服务，均于北京时间2026年11月6日22:38:06启动。worker的cwd为`/home/tsk/projects/datgs/datgs-backend`，该目录HEAD为`108260f7c9a35c08ae88c5df8ec02b43e97cb24b`，当前生成代码仍为单调用实现。已核对的Celery进程`2642621`、`2642641`同样使用该目录，于11月6日22:38:08启动。
 
-因此，开发机共享5006尚未使用已通过PR1001合入的分层生成版本。此项需与[11月8日测试机部署流水线恢复成功](../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)分别记录；本轮没有连接测试机核查其进程、源码或业务流程，未修改两边运行状态。
+审阅时开发机共享5006尚未使用已通过PR1001合入的分层生成版本。此项与[11月8日测试机部署流水线恢复成功](../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)分别记录；审阅阶段没有连接测试机核查其进程、源码或业务流程，也未修改两边运行状态。随后按本人要求，开发机5006已更新重启，最新运行与验证结果见[11月9日开发机更新](../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)。
 
 ## 后续处理依据
 
-先修复已确认的搜索、生成引用上限和页面链接问题；开发机更新服务需要按现有服务占用与发布规则单独执行。其他通用能力按上表逐项决定是否纳入完整迁用范围。完成修复后，使用同一批真实资料比较两端的处理结果、可检索内容、引用完整性与失败恢复；保留AI4SS新增的空间及研究来源语义。
+先修复已确认的搜索、生成引用上限和页面链接问题。开发机服务更新已按本人后续要求完成，记录见上节链接。其他通用能力按上表逐项决定是否纳入完整迁用范围。完成修复后，使用同一批真实资料比较两端的处理结果、可检索内容、引用完整性与失败恢复；保留AI4SS新增的空间及研究来源语义。
 
 前次交付和既有需求仍以[知识库v2入口](../../projects/datgs/knowledge-base-v2.md)及[生成链路说明](../../projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)为准。本报告新增本次审阅结论，不代表业务人工验收。

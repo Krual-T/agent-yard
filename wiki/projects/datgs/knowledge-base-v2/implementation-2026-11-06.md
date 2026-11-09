@@ -1,13 +1,17 @@
 ---
 type: Note
 title: DATGS 知识库 v2：11月6日交付与后续部署故障
-description: 保存主体交付、ES与ENV故障及迁移阻塞；11月8日复核团队后续部署流水线241、242成功
+description: 保存主体交付、ES与ENV故障及后续部署；11月9日开发机5006已更新至含PR1001的develop并重启验证
 tags: [datgs, knowledge-base, wiki-curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-08T15:37:40+08:00
+  at: 2026-11-09T21:03:00+08:00
 sources:
+  - id: development-restart-20261109
+    resource: command://ssh/fayu-dev-tsk/2026-11-09/datgs-5006-restart
+    author: agent:jarvis
+    title: 本人要求更新重启5006，核验合入来源、数据库版本、运行进程与API和Celery响应
   - id: deployment-pipeline-recovery-20261108
     resource: command://yx/2026-11-08/pipeline/5168335/runs/241-242
     author: agent:jarvis
@@ -39,7 +43,17 @@ sources:
 
 # DATGS 知识库 v2：11月6日交付与后续部署故障
 
-本页保存2026年11月6日交付、ES切换与故障恢复、11月7日ENV部署失败排查，以及11月8日后续流水线成功的核验。实施、本人授权和反馈、团队后续操作分别归因。现行状态从[知识库 v2 入口](../knowledge-base-v2.md)恢复。
+本页保存2026年11月6日交付、ES切换与故障恢复、11月7日ENV部署失败排查、11月8日后续流水线成功的核验及11月9日开发机更新。实施、本人授权和反馈、团队后续操作分别归因。现行状态从[知识库 v2 入口](../knowledge-base-v2.md)恢复。
+
+## 11月9日开发机5006更新
+
+本人确认PR1001合入情况并要求重启5006。核实其来源`c8077f7abc087dfcf84806fcca54f42d8d3af39b`已于11月7日通过合并提交`1b52a9c1d1b1214d6d76fb7040b4981bc8e42b60`进入develop，且属于本次目标提交的祖先。
+
+开发机`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend`从`108260f7c9a35c08ae88c5df8ec02b43e97cb24b`更新至当次抓取的`origin/develop@5ba26d8156d42d963fbcb97fa2c1df86c1fc2635`，继续使用detached HEAD。操作前主目录干净，无同目录测试、构建或发布占用，服务空闲检查为true，开发机10个worker的active、reserved及scheduled均为0。持有既有`.dev/ai4ss-integration.lock`串行操作，依赖离线同步通过；数据库与目标代码迁移头同为`20261108_0001`，版本守卫通过，无需执行迁移。
+
+通过`./scripts/dev.sh restart backend --backend-port 5006`重启完整后端。北京时间21:00:33启动新App进程`129949`，Gunicorn主进程`130186`及四个API worker监听5006；10个本机Celery worker全部响应，Beat进程`130531`、Flower进程`130510`运行。`/internal/deployment`返回200及true，`/openapi.json`返回200并包含26个knowledge路由；经5000前端代理的`/api/internal/deployment`也返回200及true，5000页面返回200，原前端进程保持运行。新目录的`wiki_generation.py`已包含`source_segments`与`generate_pages`分层实现；与本次审阅的`02cdac4b`相比，知识库模块无差异。
+
+依赖准备和重启日志保存在开发机`/home/tsk/projects/datgs/.dev/knowledge-pr1001-deps-20261109.log`、`knowledge-pr1001-restart-20261109.log`。本次完成进程与接口检查，未重新调用模型生成Wiki，未复验测试机；此前审阅确认的三项P2问题仍待处理。
 
 ## 当前实施状态（2026-11-06）
 

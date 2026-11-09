@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 11月9日审阅确认分层生成主体已迁入，通用能力仍有缺项与三项P2问题；开发机共享服务仍为旧版
+- [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 分层生成主体已迁入，11月9日开发机5006已更新重启；通用能力仍有缺项与三项P2问题
 - [person-reid 行人重识别项目](wiki/projects/person-reid.md) — R740 上的行人重识别工程，首轮蒸馏完成，正在补官方 CLIP-ReID 两类教师及完整训练集 Mamba 蒸馏对照
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；主分割迁入Lightning/Hydra，继续核查轻重分级、反光处理与模型学习问题
 - [AI 如何讲清后端开发方案](wiki/ideas/ai-backend-design-explanation.md) — 通过模块层级、职责、方法及依赖与新增关系理解复杂后端方案，约定人机共用名称和调用链可视化样式
