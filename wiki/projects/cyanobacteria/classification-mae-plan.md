@@ -1,7 +1,7 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 分类MAE实施计划；低照度及ONNX已完成，弱对比与反光分两机训练，A100随后接pooled，冻结数据协议不变
+description: 分类MAE实施计划；低照度及ONNX已完成，弱对比、反光与pooled在两机三卡训练，冻结数据协议不变
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
@@ -113,7 +113,7 @@ sources:
 
 ## 执行进展
 
-**数据协议与完整三场景已完成；低照度专家及其 ONNX 已完成，弱对比与反光专家正在两台机器上并行训练。** 正式流水线于 2026-11-09 23:32（Asia/Shanghai）启动，首个 `dark_shadow` 专家在 11 月 10 日 02:46 完成 22 个完整 epoch 并早停，选中第 10 轮权重。该权重在低照度验证切片的 Macro-F1 为 `0.810491`、Accuracy 为 `0.817680`；完整四模型及路由对比尚未产出，最终测试继续封存。
+**数据协议与完整三场景已完成；低照度专家及其 ONNX 已完成，弱对比、反光与 pooled 正在两台机器、三张卡上并行训练。** 正式流水线于 2026-11-09 23:32（Asia/Shanghai）启动，首个 `dark_shadow` 专家在 11 月 10 日 02:46 完成 22 个完整 epoch 并早停，选中第 10 轮权重。该权重在低照度验证切片的 Macro-F1 为 `0.810491`、Accuracy 为 `0.817680`；完整四模型及路由对比尚未产出，最终测试继续封存。
 
 首模型 CSV 共记录 22 轮，完整 epoch 壁钟合计 `11392.42` 秒，约 `3.16` 单卡小时，包含数据读取与验证，未计初始化和 checkpoint 写盘；累计处理 `46596` 张训练图、`232980` 个网络视图。正式最佳权重位于 `runs/seed42/dark_shadow/checkpoints/best.ckpt`，manifest 状态为 `success`。其余模型耗时继续按实际吞吐和早停轮数记录。
 
@@ -132,7 +132,9 @@ sources:
 
 分类已迁入现有 Lightning/Hydra 训练入口，保留 notebook 的 ConvNeXtV2 Base 五视图、注意力及最大池化融合、五类与存在性双头。四模型统一采用 `batch 2 × accumulate 6`、混合精度、梯度检查点、最多 60 个完整 epoch、Macro-F1 早停 patience 12。正式训练使用官方 `convnextv2_base_22k_384_ema.pt`；冻结 ResNet-18 路由编码器使用本地可追溯 ImageNet 权重。
 
-2026-11-10，检查已登记设备后，`hhu-lab-a100-zhoujunyu` / `amax` 的 GPU 0（A100 80GB）空闲，已用于训练 `glare_wave`，随后接 `pooled`。R740 的 RTX 3090 GPU 0 继续训练 `low_contrast`。A100 采用同一源码提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 的训练副本，独立 Python 3.10.19 环境通过 `uv sync --frozen` 安装锁定依赖，Torch、Torchvision、Lightning、Hydra、Albumentations、timm 版本与 R740 一致，训练配方不变。反光专家已经完成冻结阶段并进入全网训练。
+2026-11-10，`hhu-lab-a100-zhoujunyu` / `amax` 的 GPU 0（A100 80GB）训练 `glare_wave`，R740 的 RTX 3090 GPU 0 训练 `low_contrast`。06:54（Asia/Shanghai），`pooled` 已提前在 A100 GPU 1 并行启动。启动前三次查询的 GPU 1 计算利用率均为 0%，现有两个服务合计占用 `15587 MiB`；本次训练 CUDA 分配器上限设为设备显存的 20%，保留两个服务进程。启动后确认 pooled 已实际执行训练 step，服务 PID 和显存占用保持原值。
+
+A100 使用固定源码提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 的训练副本，独立 Python 3.10.19 环境通过 `uv sync --frozen` 安装锁定依赖，Torch、Torchvision、Lightning、Hydra、Albumentations、timm 版本与 R740 一致。pooled 使用相同固定数据与训练配方，显存限额作为运行资源记录单列。
 
 A100 任务根目录为 `/home/zhoujunyu/tsk-classification-mae-20261110`，其中 `code/` 保存固定源码，`environment/` 为独立环境，`data/` 保存场景副本和两个训练 run。复制了 10641 张场景图及对应参数记录，清单只调整 `image` 路径，来源 ID、日期分组、标签、集合归属与增强种子保持原值；副本说明在 `data/replica_manifest.json`。原图验证、路由与最终结果汇总仍在 R740。提交 `3eed02b` 已合入 R740 本地 `main`，验证报告的计算成本逐模型保存主机、显卡及训练源码版本；完整 epoch 耗时按各自设备记录，总量为不同设备实际卡时之和。
 
@@ -150,11 +152,13 @@ R740 的固定数据、权重及结果汇总目录位于 Git 外的 `/data1/tsk/
 
 - `protocol.json`、`splits/*.jsonl`：固定日期分组与来源清单；`scene_build_status=success`、`scene_images=10641`。
 - `pipeline/state.json`：原串行流水线状态；主进程 PID `3614478` 已有意暂缓接续，弱对比专家子进程 PID `137005` 继续运行。
-- `pipeline/a100_replica.json`、`pipeline/run_a100_classifiers.py`：两机交接状态、原控制器暂缓原因及 A100 两模型执行脚本。A100 控制器 PID `131173`，当前反光专家子进程 PID `131207`；A100 的实时状态为其任务根目录下的 `pipeline/state.json`，日志在 `logs/{glare_wave,pooled}.log`。
+- `pipeline/a100_replica.json`、`pipeline/run_a100_classifiers.py`、`pipeline/run_a100_pooled_gpu1.py`：两机交接状态和 A100 执行脚本。A100 原控制器 PID `131173` 已暂缓，反光专家子进程 PID `131207` 继续训练；GPU 1 pooled 控制器 PID `165822`，训练子进程 PID `165985`。A100 实时状态分别在其任务根目录的 `pipeline/state.json` 与 `pipeline/pooled_gpu1_state.json`，日志在 `logs/{glare_wave,pooled}.log`。
 - `pipeline/a100_import_state.json`：自动回传的最近状态；控制器在 ThinkPad 后台运行，其主机、PID、脚本和本地状态路径由 `a100_replica.json` 的 `automatic_import_owner` 记录。
 - `logs/{dark_shadow,low_contrast,glare_wave,pooled}.log`、`runs/seed42/*/`：R740 训练及后续导回的模型日志、配置、CSV/TensorBoard、完整恢复 checkpoint 和实际状态。
 - `router/seed42/`：后续专家表现矩阵、`router.pt`、`validation_report.json`、逐图预测与 `inference_example.json`。
 
-原启动命令为工作树内 `PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run_classification_pipeline.py --gpu 0`。两机训练均脱离 SSH 会话运行，每张卡各有一个训练任务，分类训练 CUDA 分配器上限为所在设备显存的 45%，保留 R740 的标注/推理服务、GPU 1 的 ReID 训练及 A100 GPU 1 的现有服务。
+原启动命令为工作树内 `PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run_classification_pipeline.py --gpu 0`。两机训练均脱离 SSH 会话运行，每张卡各有一个分类训练任务。R740 GPU 0 与 A100 GPU 0 的分类 CUDA 分配器上限为设备显存的 45%，A100 GPU 1 的 pooled 为 20%；R740 的标注/推理服务、GPU 1 的 ReID 训练及 A100 GPU 1 的现有服务均保留。
 
-**当前接续方式。** 原控制器 PID `3614478` 通过 `SIGSTOP` 暂缓，其弱对比训练子进程保持运行；该状态用于避免原队列重复启动 A100 已承担的模型。自动回传控制器已启动，逐个将 A100 正式成功 run 的权重、manifest、配置、CSV 和日志导回 R740 对应目录，保留原始 manifest 及来源位置，调整本地 checkpoint 路径。四模型均为 `success` 后，补齐 R740 训练设备记录，再向原控制器发送 `SIGCONT`。原控制器会跳过已成功的模型，继续生成表现矩阵、训练路由并执行单图推理。手工接续前先查看自动回传状态与实际 owner，避免重复导入。核对当前状态时同时读取两机的状态、模型 manifest 和实际 PID；原控制器暂缓期间，已完成子进程可能保留为僵尸进程，正式完成情况以模型 manifest 为准。现有活跃训练不因观察超时而重启，任务工作树在进程使用期间保留。
+**当前接续方式。** R740 原控制器 PID `3614478` 及 A100 原控制器 PID `131173` 均通过 `SIGSTOP` 暂缓，各自的弱对比、反光训练子进程保持运行，避免重复启动其他卡已承担的模型。A100 pooled 控制器在正式训练成功并保存设备记录后，向 PID `131173` 发送 `SIGCONT`；它会回收反光子进程、跳过已成功的 pooled 并发布两模型完成状态。
+
+ThinkPad 的自动回传控制器随后逐个将 A100 正式成功 run 的权重、manifest、配置、CSV 和日志导回 R740，保留原始 manifest 及来源位置，调整本地 checkpoint 路径。四模型均为 `success` 后，补齐 R740 训练设备记录，再向 PID `3614478` 发送 `SIGCONT`，继续生成表现矩阵、训练路由并执行单图推理。手工接续前先查看两个 A100 状态文件、自动回传状态与实际 owner，避免重复导入。控制器暂缓期间，已完成子进程可能保留为僵尸进程，正式完成情况以模型 manifest 为准。现有活跃训练不因观察超时而重启，任务工作树在进程使用期间保留。
