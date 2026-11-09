@@ -141,9 +141,7 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 验证已通过：Ruff、6 项测试，以及 `logs/official-clip-suite-validation-v2-20261109/` 的全部 9 个条件。两类教师均产生实际 Adam 更新，完整教师的提示与视觉阶段分别确认更新；导出特征与官方模型逐值一致。七组学生均使用完整训练清单、完成 4 次参数更新并成功加载最后权重评测。另在 `logs/official-full-data-resume-validation-20261109/` 验证无验证集模式的跨轮恢复，累计 8 次更新、2 段运行记录。短训成绩不作研究结果。
 
-官方模型、配置、源版本、实际更新数、数据清单、最后权重和评测结果分别保存，汇总由 `suite.json` 与 `comparison.json/csv` 管理。原生官方教师权重不含优化器／scaler 状态，中断后需新目录从初始化重跑；学生支持最后 checkpoint 的跨轮恢复。正式状态以目录中的实时记录为准。
-
-原作者 checkpoint 只保存权重；中断的官方教师需要从初始化重新运行，不能按完整优化器续训处理。学生保留现有 `last.ckpt` 的 epoch 边界恢复。`--resume-suite` 可跳过已完成条件。
+官方模型、配置、源版本、实际更新数、数据清单、最后权重和评测结果分别保存，汇总由 `suite.json` 与 `comparison.json/csv` 管理。原生官方教师权重不含优化器／scaler 状态，中断后需新目录从初始化重跑；学生使用 `last.ckpt` 在 epoch 边界恢复，`--resume-suite` 可跳过已完成条件。正式状态以目录中的实时记录为准。
 
 ## 首轮正式实验：2026-11-08
 

@@ -1,0 +1,135 @@
+---
+type: Note
+title: 2026-11-09 复盘准备：追查结果的依据与实际使用条件
+description: 接续ReID官方对照、蓝藻审核工具和知识库修复，回看完整流程说明与逐图省时约定，保留实际使用及科研安排的缺口
+tags: [daily-review, personal-reflection]
+status: draft
+generated:
+  by: agent:jarvis
+  at: '2026-11-09T23:40:37+08:00'
+sources:
+  - id: preparation-conversation
+    resource: conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a
+    author: process:codex
+  - id: previous-review
+    resource: ../2026-11-08/review.md
+    author: agent:jarvis
+  - id: accepted-improvements
+    resource: ../2026-11-04/review.md
+    author: agent:jarvis
+  - id: weekly-continuation
+    resource: ../../../../weeks/2026/2026-W45/review.md
+    author: agent:jarvis
+  - id: reid-results-and-official-suite
+    resource: ../../../../../projects/person-reid.md
+    author: agent:jarvis
+  - id: reid-research-judgments
+    resource: ../../../../../projects/person-reid/ideas.md
+    author: agent:jarvis
+  - id: reid-discussion
+    resource: ../../../../../projects/person-reid/model-and-training-discussion-20261109.md
+    author: agent:jarvis
+  - id: research-planning
+    resource: ../../../../../projects/hhu-masters-research-planning.md
+    author: agent:jarvis
+  - id: annotation-tools-and-accepted-timing
+    resource: ../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
+    author: agent:jarvis
+  - id: cyanobacteria-project
+    resource: ../../../../../projects/cyanobacteria-water-bloom-vision.md
+    author: agent:jarvis
+  - id: new-image-inventory
+    resource: ../../../../../projects/cyanobacteria/sample-inventory-20261109.md
+    author: agent:jarvis
+  - id: classification-plan
+    resource: ../../../../../projects/cyanobacteria/classification-mae-plan.md
+    author: agent:jarvis
+  - id: classification-recovery
+    resource: ../../../../../projects/cyanobacteria/classification-recovery.md
+    author: agent:jarvis
+  - id: knowledge-base-current
+    resource: ../../../../../projects/datgs/knowledge-base-v2.md
+    author: agent:jarvis
+  - id: knowledge-base-parity-review
+    resource: ../../../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md
+    author: agent:jarvis
+  - id: knowledge-base-delivery
+    resource: ../../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    author: agent:jarvis
+  - id: backend-explanation-idea-and-feedback
+    resource: ../../../../../ideas/ai-backend-design-explanation.md
+    author: human:tang-shaokun
+  - id: production-storage-diagnosis
+    resource: ../../../../../infrastructure/fayu-langfuse-performance.md
+    author: agent:jarvis
+  - id: life-context
+    resource: ../../../../../life/daily-moments.md
+    author: human:tang-shaokun
+  - id: review-experience
+    resource: ../../../../../projects/lifekernel/periodic-review/experience-feedback.md
+    author: agent:jarvis
+  - id: experimental-design-reference
+    resource: https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm
+    author: project:nist
+    title: NIST/SEMATECH e-Handbook，Randomized block designs
+---
+
+# 2026-11-09 复盘准备
+
+回看窗口为北京时间 **2026-11-08 23:30 至2026-11-09 23:30，含开始、不含结束**，由 `daily_review.py plan` 确定。实际阅读范围为 **selected**，本日保存为待聊草稿；本人尚未开始本日交流或表示收尾。
+
+**Jarvis的初步判断：今天几次有价值的推进，都来自你要求把结果背后的具体依据讲清。** ReID追查官方方法、数据和训练条件，知识库核对完整能力与运行版本，后端方案讲解进一步明确模块归属和调用顺序。这些可观察的选择，让下一步有了更具体的比较对象。相关工程由助手实施；本人提出问题、确定要求和作出选择分别保留。当前可以讨论这种判断方式的用途，个人理解、精力与总体省时效果仍需本人补充。
+
+## ReID：结果齐了，比较条件也进入了问题
+
+昨天待看的组合蒸馏与SigLIP比较，今天已有完整结果。首轮七阶段于9日02:22结束，07:47核对完成状态。在同一留出验证身份、单种子和学生预算下，Mamba基线测试mAP为78.05%，CLIP特征蒸馏80.84%、关系蒸馏78.22%、组合81.24%，SigLIP组合81.11%。组合相对基线增加3.19个百分点；CLIP与SigLIP组合相差0.13个百分点，稳定性继续待重复实验。昨天“让结果收窄问题”的建议因此有了完整材料。[首轮结果与协议](../../../../../projects/person-reid.md#首轮完整结果2026-11-09-核对)
+
+本人进一步追问论文成绩、当前差距及Mamba实际扫描顺序。核查发现首轮教师采用视觉监督适配，学生采用Mamba-Reg全局基线；与完整论文方法相比，训练身份、输入尺寸、特征头、优化器、轮数及增强均有差异。首轮简化由Jarvis决定，记录中的目的为先运行统一蒸馏比较。本人随后明确要求按官方纯视觉与完整两阶段CLIP-ReID重跑，使用完整训练身份，并比较两类教师各自的三种蒸馏。新套件已于11:59启动，后续结果尚未进入已读记录；Mamba官方strong baseline的160轮对照仍是后续事项。[差距审查](../../../../../projects/person-reid/ideas.md#基线差距审查2026-11-09)、[本人要求与启动记录](../../../../../projects/person-reid.md#官方-clip-reid-复现与双教师蒸馏2026-11-09)
+
+**Jarvis的解释：今天的比较标准变得更具体，后续需要把这种标准提前放进实验设计。** 首轮内部对照可用于筛选监督目标；与论文比较时，再按实际方法和条件组织差距。新旧协议的多个条件同时改变，后续分数变化按整套协议解释；某项改动的独立作用另用固定其余条件的对照判断。这接近经典实验设计中的干扰因素控制：[NIST指南](https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm)说明，应识别影响测量的其他因素，在可控条件内比较主要因素。本项目如何应用这一原则属于Jarvis的建议。
+
+本人已采纳的蓝藻第二点一页候选目标继续有效：写清问题、数据与独立贡献，优先探索结构优化。本日没有新形成候选页的记录；ReID探索在本人科研安排中的定位和实际投入仍未说明。后续沿[学业页](../../../../../projects/hhu-masters-research-planning.md#当前阶段)接续。
+
+## 蓝藻审核：此前提出的纠正手段已经上线
+
+5日本人提出将现有A区域直接设为T、再聚类A/B，并设想让审核Agent自行操作；6日进一步明确优先争取“每张图少花时间”，认可将操作、等待和返工一起计入评价。今天本人要求开发页面按钮、审核工具及prompt，助手完成实现，并按后续授权在23:22更新正式7860。操作沿用原标注范围固定、T最终也分轻重的约束；部署回读确认351条既有采纳保持一致。[已采纳目标与后续交付](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)、[正式上线](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#整组转-t-与审核-agent-工具2026-11-09)
+
+**Jarvis的判断：从表达纠正意图，到提供可用操作，这次已有完整的后续进展；实际使用收益进入下一次回看。** 工程验收中，整组操作显示新分组约6.6秒；一次被验收指令触发的真实模型审核完整耗时约268.5秒。另两张自然审核没有调用工具。现有记录支持操作和反馈链路可运行，自主选择质量及人工等待由后续实际使用评估。下一次沿已认可的逐图口径，观察哪些样本减少圈选、哪些样本增加等待或返工，再判断适用范围；本轮未新增正式人工判级。
+
+新增原图和分类安排也有进展：2,946张原图已导入R740并完整解码，尚无标签；同批图片间隔很近，后续划分需考虑采集批次。[样本盘点](../../../../../projects/cyanobacteria/sample-inventory-20261109.md)保存数据边界。分类MAE形成了数据隔离、三专家、独立pooled基线、路由和统一评测的[推进方案](../../../../../projects/cyanobacteria/classification-mae-plan.md)，首轮加复现的工期属于助手建议。已读计划没有新训练或新划分，历史分类复测继续按诊断成绩解释。这些材料各按项目用途保存，论文第二点仍依照上述目标推进。
+
+## 知识库交付与方案讲解：核对的对象更清楚了
+
+7日核查生成流程后完成DARPA主体迁入；今天本人继续要求审阅完整知识库能力。源码审阅确认三项具体问题：搜索字段和排序不全，超过10,000分块时生成引用提交受限，跨分页Wiki链接需要额外手动加载。本人要求全部修复并提PR合并，助手完成后端PR1017及前端PR1393交付。URL、OCR/VLM、取消与检索配置等能力差异仍按各自范围保留。[能力审阅与后续修复](../../../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)
+
+部署状态有两个时点：21时按本人要求更新5006，运行的是包含PR1001分层生成器的版本；22时后合入的三项修复，本轮没有继续更新共享5000/5006，测试机版本也未复验。7日留下的开发机运行版本缺口已有新证据，三项新修复的使用效果仍需相应版本和真实流程验证。[更新与合入记录](../../../../../projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)
+
+同日，本人主动记录了让AI讲清后端方案的想法：说明模块层级和职责、新方案依赖与新增的方法、双方交流使用的名称，并沿调用链展示。对初版交互示例反馈“感觉可以”，随后要求展示包含关系，询问时序图是否更合适。助手据此提供包含图与时序图两个视图，共用名称与变更标记。[本人想法与试用反馈](../../../../../ideas/ai-backend-design-explanation.md)
+
+**Jarvis的理解：此前“把完整流程讲通”的要求，今天进一步有了定位对象和追踪调用的表达方式。** 包含关系便于先定位职责，时序关系便于沿同一任务看数据交接；本人已对初版给出正向反馈，后续双视图的实际理解效果待反馈。复用约定、能力核对和交付版本仍由助手负责。后续以本人能否依据说明理解一个真实任务、定位变化及用途来回看，整体返查负担尚未测量。
+
+## 生产存储：沿实际占用机制解决反馈
+
+本人反馈生产磁盘满，要求检查Langfuse占用与定时删除，之后追问标记删除为何仍占空间，并明确授权回收。现场记录显示，轨迹逻辑删除已执行，ClickHouse十月数据仍受删除掩码和后台合并机制影响占用物理文件。助手按已有掩码完成分区回收并核对实际落盘，ClickHouse卷在持续写入期间净减少约28.0 GiB，健康接口正常。同期MinIO保留规则和卷大小另有变化，单独归因。一次性回收已经完成，日常受控物理回收仍待后续维护安排。[排查、授权与实际释放](../../../../../infrastructure/fayu-langfuse-performance.md#2026-11-09-datgs-生产磁盘与保留策略排查)
+
+这与今天的交付核对存在相同关注点：从报告的状态继续追到实际结果。这里由存储机制和现场数据解释；本人的操作是指出现象、追问原因和授权推进，执行细节归助手。当天生活、疲劳和整体时间分配没有新增直接陈述，既有[放松与追剧记录](../../../../../life/daily-moments.md)继续按原陈述时期保留。
+
+## 已认可改进的回看与接续
+
+以下三项沿用本人已有认可，本轮没有新增采纳决定。
+
+| 做法 | 本日后续证据 | 负责人、时机与验证 |
+| --- | --- | --- |
+| 审核自动化按真实逐图用时评价 | 整组转T及Agent工具已上线；工程计时已取得，实际人工省时仍缺 | Jarvis在下一次相关审核使用或反馈时，沿操作、等待、返工合计用时回看，维持既定标注要求 |
+| 交付先讲通一个完整任务 | 初版示例得到“感觉可以”；包含和时序双视图已制作 | Jarvis在下一次相关方案交付时沿同一输入到结果讲解，观察本人能否定位职责、调用与产物，以及仍需补问什么 |
+| 下一周形成一页蓝藻第二点候选 | 今天有新数据盘点与分类计划，第二点候选尚无成稿证据 | Jarvis组织材料，本人决定方向；沿下一次选题讨论和相关周复盘检查问题、数据、独立贡献能否支持导师讨论 |
+
+**下次接续优先放在蓝藻审核工具的实际使用。** 当前最影响判断的缺口是：整组转T与审核Agent介入后，省下的圈选和改级时间，与新增等待和返工分别是什么情况。先从已有具体样本和本人使用经历恢复；尚未使用时继续保留待验证，不要求本人为了复盘重做试验。随后接ReID对照对下一步选择的影响，以及科研安排。本人补充保存到同页，明确收尾后整理成稿。
+
+## 本次阅读范围与Wiki整理
+
+本次以ThinkPad的LifeKernel `main@0f725f7e` 已提交Wiki为材料基线。完整读取8日复盘、ReID工程页、学业规划、后端讲解灵感、知识库现行入口和9日能力审阅、分类推进方案及恢复页、生活片段；定点读取ReID ideas的实施进展、候选蒸馏方法和基线审查、模型讨论的简化理由、Luna当前入口与9日交付及5—6日认可方向、知识库9日部署和修复、生产存储9日排查回收、4日认可改进及W45对应回看；并恢复复盘体验反馈中关于取材和分析质量的要求。蓝藻项目页按本日数据、标注和相关历史范围阅读。Wiki提交时间用于定位，事件与观察时间按各原页解释。另读取上述NIST方法原文。
+
+**实际覆盖为selected。** 本轮没有全量阅读Codex、飞书活动或PR差异，没有重新登录项目服务器、启动训练、改动业务服务或复验生产状态。原页中的工具结果沿其原时间与范围引用。官方ReID套件启动后的结果、分类计划后的实施、标注真实逐图耗时和自主选择质量、知识库最新服务及业务效果、当天其他会议与个人感受均未覆盖；这些来源没有被视为空记录。
+
+浏览全库目录分布、篇幅及本日更新线索后，完成两项相关整理：将蓝藻新增原图的详细盘点拆到[独立数据页](../../../../../projects/cyanobacteria/sample-inventory-20261109.md)，项目原章节保留导航及原锚点，源记录和日期完整保留；将[ReID工程页](../../../../../projects/person-reid.md)重复的教师及学生恢复说明合并。较长协议、字段参考与带日期研究材料沿用其独立查阅用途，本轮未扩大重组。导航、OKF校验和检索同步按Using Wiki执行；其他任务的未完成修改保留。
