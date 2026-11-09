@@ -11,6 +11,12 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: hhu-lab-3090-kongxingyu-account-20261109
+    resource: command://ssh/hhu-lab-3090-root/2026-11-09-kongxingyu-account-create-and-login
+    author: agent:jarvis
+  - id: hhu-lab-3090-kongxingyu-request-20261109
+    resource: conversation://codex/01a1be59-e0bd-7bf1-ab88-93b75aaa19cb
+    author: human:tang-shaokun
   - id: hhu-lab-3090-reid-datasets-20261108
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-download-and-verify
     author: agent:jarvis
@@ -235,6 +241,10 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
 
 2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，并提供两个公网端口映射：容器 `127.0.0.1:6006` → `https://u211235-825d-f8670bee.nmb2.seetacloud.com:8443`，容器 `127.0.0.1:6008` → `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。[来源](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) 当日已按授权部署 API Key 鉴权和管理后台；管理入口为第二个公网地址的 `/admin/`。端口职责、上线验收与恢复操作统一见[鉴权部署记录](../projects/fayu/paddle-ocr-api-key.md)，运行状态仍需实时查询。
+
+## 3090 上的普通用户
+
+2026-11-09，按本人要求，在 **R740／`192.168.134.154`** 创建普通用户 `kongxingyu`。账号主目录为 `/home/kongxingyu`，Shell 为 `/bin/bash`，UID／GID 均为 1043，仅属于同名组；主目录权限为 `0750`。已按本人指定设置密码，并从 LifeKernel 主机验证 SSH 密码登录及主目录可写。连接命令为 `ssh kongxingyu@192.168.134.154`。[本人要求](conversation://codex/01a1be59-e0bd-7bf1-ab88-93b75aaa19cb) [创建与登录验证](command://ssh/hhu-lab-3090-root/2026-11-09-kongxingyu-account-create-and-login)
 
 ## 3090 上的 ReID 项目与数据
 
