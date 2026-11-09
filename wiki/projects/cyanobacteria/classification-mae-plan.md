@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 分类MAE实施计划；数据协议与完整三场景已完成，四模型及分类路由流水线已于11月9日启动
+description: 分类MAE实施计划；低照度专家及ONNX已完成，弱对比专家训练中，数据协议和完整三场景保持冻结
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: first-expert
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-classification-mae-first-expert-and-export
+    author: agent:jarvis
   - id: execution
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-classification-mae-execution
     author: agent:jarvis
@@ -105,9 +108,11 @@ sources:
 
 **审阅状态。** 2026-11-09，经独立 `technical_design_reviewer` 初审及定向复核，修订稿通过；收益加权、验证/测试时序、场景参考图选择、EXIF 分组和完整 3N 生成口径已核对一致。该结论针对计划设计；训练与运行验收按上述实施阶段执行。
 
-## 执行进展（2026-11-09—10）
+## 执行进展
 
-**数据协议与完整三场景已完成，四模型到分类 MAE 的正式流水线于 23:32（Asia/Shanghai）启动。** 首个 `dark_shadow` 专家已完成两轮骨干冻结训练和首轮解冻训练，训练、验证及 `best.ckpt`／`last.ckpt` 保存已跑通。首个解冻完整 epoch 耗时 646.77 秒，验证 Macro-F1 为 0.576162，随后进入第 4 轮。这是训练过程值，四模型和路由的最终结果尚未产出。按首次解冻吞吐估算，四模型全部跑满 60 轮约 60 小时，早停与实际资源使用会改变总耗时。
+**数据协议与完整三场景已完成；低照度专家及其 ONNX 已完成，弱对比专家正在训练。** 正式流水线于 2026-11-09 23:32（Asia/Shanghai）启动，首个 `dark_shadow` 专家在 11 月 10 日 02:46 完成 22 个完整 epoch 并早停，选中第 10 轮权重。该权重在低照度验证切片的 Macro-F1 为 `0.810491`、Accuracy 为 `0.817680`；完整四模型及路由对比尚未产出，最终测试继续封存。
+
+首模型 CSV 共记录 22 轮，完整 epoch 壁钟合计 `11392.42` 秒，约 `3.16` 单卡小时，包含数据读取与验证，未计初始化和 checkpoint 写盘；累计处理 `46596` 张训练图、`232980` 个网络视图。正式最佳权重位于 `runs/seed42/dark_shadow/checkpoints/best.ckpt`，manifest 状态为 `success`。其余模型耗时继续按实际吞吐和早停轮数记录。
 
 来源已按 84 个拍摄日期隔离，实际固定划分如下。日期来自恢复清单中的文件名和 EXIF；614 张日期未知图独立排除。旧分类领域权重不用于初始化新实验。
 
@@ -124,11 +129,11 @@ sources:
 
 分类已迁入现有 Lightning/Hydra 训练入口，保留 notebook 的 ConvNeXtV2 Base 五视图、注意力及最大池化融合、五类与存在性双头。四模型统一采用 `batch 2 × accumulate 6`、混合精度、梯度检查点、最多 60 个完整 epoch、Macro-F1 早停 patience 12。正式训练使用官方 `convnextv2_base_22k_384_ema.pt`；冻结 ResNet-18 路由编码器使用本地可追溯 ImageNet 权重。
 
-分类 MAE 代码已接入：四模型完成后，流水线自动生成独立路由训练来源的专家表现矩阵，训练收益加权的两阶段正确集合路由，输出验证比较及逐图结果，并调用一次只运行被选专家的单图推理。最终测试继续封存。当前执行范围先交付 seed 42 的可运行系统；多种子、ONNX 与正式测试仍按后续阶段安排。
+分类 MAE 代码已接入：四模型完成后，流水线自动生成独立路由训练来源的专家表现矩阵，训练收益加权的两阶段正确集合路由，输出验证比较及逐图结果，并调用一次只运行被选专家的单图推理。最终测试继续封存。当前执行范围先交付 seed 42 的可运行系统；多种子与正式测试仍按后续阶段安排。
 
-训练等待期间，分类 ONNX 分支已接入既有 `cyanobacteria_mae.export`，提交 `cf99aec37c669de38a91affe1682659437e03265` 已合入 R740 本地 `main`。导出保留固定 1024 输入及动态 batch，内嵌类别顺序、预处理、存在性阈值和选中 epoch；使用每类一张 `val_original` 图，以 batch 1／2 比较 PyTorch 和 ONNX Runtime 的概率及分类／存在性决策，通过后发布模型与数值报告。ONNX Runtime 1.19.2 及缺失依赖已安装到任务数据目录的 `export-runtime/`，共享训练环境未改变。当前完成了导出入口与隔离运行时接入，正式选模权重完成后执行实际导出及数值门禁。
+训练等待期间，分类 ONNX 分支已接入既有 `cyanobacteria_mae.export`，提交 `cf99aec37c669de38a91affe1682659437e03265` 已合入 R740 本地 `main`。导出保留固定 1024 输入及动态 batch，内嵌类别顺序、预处理、存在性阈值和选中 epoch；使用每类一张 `val_original` 图，以 batch 1／2 比较 PyTorch 和 ONNX Runtime 的概率及分类／存在性决策，通过后发布模型与数值报告。ONNX Runtime 1.19.2 及缺失依赖已安装到任务数据目录的 `export-runtime/`，共享训练环境未改变。
 
-2026-11-10，CPU 自动导出队列已启动，PID `3952178`；逐模型等待训练成功后再导出正式最佳权重，当前仍在等待首模型。运行状态在 `pipeline/export_state.json`，逐模型日志为 `logs/export_{模型名}.log`，成功产物进入 `exports/seed42/`。队列不占用训练 GPU。
+2026-11-10，CPU 自动导出队列 PID `3952178` 已完成首模型导出，当前等待弱对比专家。`exports/seed42/dark_shadow.onnx` 为 `363713671` 字节；对应 `.onnx.validation.json` 状态为 `success`。使用 5 张验证原图、batch 1／2 检查，PyTorch 与 ONNX 的概率、分类及存在性决策一致，最大概率绝对误差为 `2.682209e-7`，未打开最终测试。运行状态在 `pipeline/export_state.json`，逐模型日志为 `logs/export_{模型名}.log`；队列不占用训练 GPU。
 
 同日，提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 已合入 R740 本地 `main`：流水线支持 `--seed`，各 seed 的目录、锁与日志独立，路由随机种子同步传入；统一评估复用保存的路由和专家权重、验证集选定的最佳单专家，输出原图、三场景及逐图结果。`classification_mae evaluate` 默认评估验证集，方法与全部比较版本冻结后再显式运行 `--split test`。新定向 CPU 检查两项通过；seed 43/44 和最终测试均尚未运行。
 
@@ -137,7 +142,7 @@ sources:
 数据、清单、权重和运行输出均位于 Git 外的 `/data1/tsk/cyanobacteria_mae/classification-mae-20261109/`：
 
 - `protocol.json`、`splits/*.jsonl`：固定日期分组与来源清单；`scene_build_status=success`、`scene_images=10641`。
-- `pipeline/state.json`：流水线当前阶段、主进程和子进程；初次启动 PID `3614478`，首模型 PID `3614480`。以当前状态和实际进程为准。
+- `pipeline/state.json`：流水线当前阶段、主进程和子进程；主进程 PID `3614478`，当前弱对比专家子进程 PID `137005`。以当前状态和实际进程为准。
 - `logs/{dark_shadow,low_contrast,glare_wave,pooled}.log`、`runs/seed42/*/`：四模型日志、配置、CSV/TensorBoard、完整恢复 checkpoint 和实际状态。
 - `router/seed42/`：后续专家表现矩阵、`router.pt`、`validation_report.json`、逐图预测与 `inference_example.json`。
 
