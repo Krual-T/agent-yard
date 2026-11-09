@@ -17,9 +17,13 @@ sources:
   resource: conversation://codex/01a1b3bc-5197-7d40-b55a-a86b6156ae30
   author: process:codex
   title: W45周复盘的价值与开场讨论
+- id: daily-review-20261109
+  resource: conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a
+  author: process:codex
+  title: 11月9日复盘准备与11月10日续聊
 generated:
   by: agent:jarvis
-  at: '2026-11-08T10:46:11+08:00'
+  at: '2026-11-10T00:16:49+08:00'
 ---
 
 # 提问前判断记录
@@ -33,6 +37,20 @@ generated:
 | 2026-10-26—31 | [2026-W44](lifekernel/pre-question-judgments/2026-W44.md) |
 | 2026-10-19—25 | [2026-W43](lifekernel/pre-question-judgments/2026-W43.md) |
 | 2026-10-16—18 | [2026-W42及旧记录使用边界](lifekernel/pre-question-judgments/2026-W42.md) |
+
+## 2026-11-10 · 11月9日复盘：审核自动化的实际负担
+
+记录时间：2026-11-10T00:16:49+08:00；会话来源：[本轮日复盘](conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a)。本人说“开始复盘”，接续11月9日已有草稿。写于问题发出前。
+
+**暂定结论：** 整组转T值得保留为人工纠错入口：它复用已有分区，省去重新描出同一区域的步骤。审核Agent自动重聚类的使用范围，应结合实际等待与返工调整。工具上线后，下一次回看应优先了解整段复核的实际负担；目前尚无本人使用新版后的反馈。
+
+**关键依据：** [5—6日的本人要求](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)明确现有A区域直接转T、再聚类A/B，并以“每张图少花时间”为目标，将操作、等待和返工一起评价。[9日交付记录](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#整组转-t-与审核-agent-工具2026-11-09)显示人工入口与Agent工具已上线；一次受指令触发的模型验收完整耗时约268.5秒，另外两次自然审核未调用工具。工程运行证据与实际使用体验分别保留，验收耗时不外推为日常逐图用时。
+
+**具体缺口与改判条件：** 若本人用后明显减少重复圈选、等待和返工可接受，则维持并具体说明适用样本；若误选、等待或后续纠正增加负担，则调整对Agent使用范围的建议。若尚未使用，则保留待回看，不要求本人为了复盘安排试验，也不推定省时或满意。
+
+**准备提出的问题：** 新版实际用起来后，你感受最明显的变化是什么？如果还没用过，直接说还没用过就好。
+
+**回答后：** 待用户回答。
 
 ## 2026-11-07 · W45周复盘：忙碌中的实际感受
 
