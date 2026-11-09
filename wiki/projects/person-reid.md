@@ -1,7 +1,7 @@
 ---
 type: Research Project
 title: person-reid 行人重识别项目
-description: R740 上的行人重识别工程，首轮蒸馏完成，正在补官方 CLIP-ReID 两类教师及完整训练集 Mamba 蒸馏对照
+description: dcf的行人重识别项目，汤少坤协助快速启动；R740首轮蒸馏完成，正在补官方CLIP-ReID双教师对照
 tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
@@ -11,6 +11,10 @@ verified:
   by: agent:jarvis
   at: 2026-11-09T12:00:43+08:00
 sources:
+  - id: project-purpose-confirmation-20261110
+    resource: conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c
+    author: human:tang-shaokun
+    title: 本人说明ReID是dcf的项目，自己的目的是帮她快速启动
   - id: owner-request
     resource: conversation://codex/01a1ba12-3066-7a40-8224-b6e23e0e6c0e
     author: human:tang-shaokun
@@ -52,6 +56,12 @@ sources:
 ---
 
 # person-reid 行人重识别项目
+
+## 项目归属与协助目标
+
+2026-11-10，汤少坤在回看11月8日经历时明确：“帮 dcf 快速启动 这个是她的项目”。据此确认，ReID是[dcf（邓采方）](../people/deng-caifang.md)的项目，汤少坤本次的目的是协助她快速起步。后续协助范围与双方分工尚未说明。[本人补充](conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c)
+
+## 初始化
 
 2026-11-08，汤少坤要求新建 `person-reid`，采用此前讨论的科研项目目录模板，并明确要求使用 **uv 管理环境**。已在实验室 3090 服务器初始化并交付。
 
