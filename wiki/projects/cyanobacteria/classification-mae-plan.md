@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 三场景分类专家与独立混合基线的推进草案，覆盖数据隔离、收益感知路由及分阶段验收
-status: draft
+description: 分类MAE实施计划；数据协议与完整三场景已完成，四模型及分类路由流水线已于11月9日启动
+status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: execution
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-09-classification-mae-execution
+    author: agent:jarvis
   - id: request
     resource: conversation://codex/01a1c09d-31c0-7da0-857c-86051e06d412
     author: human:tang-shaokun
@@ -27,7 +30,7 @@ sources:
 
 # 蓝藻分类 MAE 推进方案
 
-2026-11-09，应汤少坤要求整理。本文是 Jarvis 的实施建议；本轮核对了项目记录和服务器源码，没有启动分类训练。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
+2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。规划与独立审阅已经完成，当前执行状态见文末。
 
 **建议按“两周首轮验证，一周复现与正式测试”安排。** GPU 排队另计，第一轮完整 epoch 的实测耗时用于修正训练日期。先完整建立三个场景和四个分类模型，再分析专家互补性、训练路由与迭代。三个候选专家分别对应低照度与噪声、弱藻水对比、镜面反光干扰；pooled 是全部场景混合训练的独立基线，路由候选保持三个专家。
 
@@ -101,3 +104,33 @@ sources:
 **交付物。** 固定数据与来源清单、三场景数据说明、三个专家与 pooled 权重、路由权重、统一推理入口、逐图结果和对比报告。导出包含类别顺序、预处理、存在性阈值和来源版本；在开发验证图上检查 PyTorch 与 ONNX 的数值和类别一致，再随最终测试一并交付。
 
 **审阅状态。** 2026-11-09，经独立 `technical_design_reviewer` 初审及定向复核，修订稿通过；收益加权、验证/测试时序、场景参考图选择、EXIF 分组和完整 3N 生成口径已核对一致。该结论针对计划设计；训练与运行验收按上述实施阶段执行。
+
+## 执行进展（2026-11-09）
+
+**数据协议与完整三场景已完成，四模型到分类 MAE 的正式流水线于 23:32（Asia/Shanghai）启动。** 首个 `dark_shadow` 专家已加载外部预训练权重，完成首个完整 epoch 的训练、验证及 `best.ckpt`／`last.ckpt` 保存。首轮骨干冻结阶段耗时 173.55 秒，验证 Macro-F1 为 0.402345；这是训练过程值，四模型和路由的最终结果尚未产出，耗时估计需以骨干解冻后的完整 epoch 校准。
+
+来源已按 84 个拍摄日期隔离，实际固定划分如下。日期来自恢复清单中的文件名和 EXIF；614 张日期未知图独立排除。旧分类领域权重不用于初始化新实验。
+
+| 集合 | 来源图数 | 日期数 | 每场景图数 | 三场景并集图数 |
+| --- | ---: | ---: | ---: | ---: |
+| 专家训练 | 2118 | 47 | 2118 | 6354 |
+| 路由训练 | 526 | 14 | 526 | 1578 |
+| 验证 | 362 | 10 | 362 | 1086 |
+| 封存测试 | 541 | 13 | 541 | 1623 |
+
+三个 `medium` 场景分别覆盖全部 3547 个来源，共 10641 张 RGB 增强图；pooled 复用三个场景文件的并集清单。弱对比参考图从专家训练来源中筛出并目视选定 6 张。场景生成先将完整图像最长边缩放至 1024，再施加变换，分类 DataModule 反射填充至 1024，保留完整画幅。
+
+分类已迁入现有 Lightning/Hydra 训练入口，保留 notebook 的 ConvNeXtV2 Base 五视图、注意力及最大池化融合、五类与存在性双头。四模型统一采用 `batch 2 × accumulate 6`、混合精度、梯度检查点、最多 60 个完整 epoch、Macro-F1 早停 patience 12。正式训练使用官方 `convnextv2_base_22k_384_ema.pt`；冻结 ResNet-18 路由编码器使用本地可追溯 ImageNet 权重。
+
+分类 MAE 代码已接入：四模型完成后，流水线自动生成独立路由训练来源的专家表现矩阵，训练收益加权的两阶段正确集合路由，输出验证比较及逐图结果，并调用一次只运行被选专家的单图推理。最终测试继续封存。当前执行范围先交付 seed 42 的可运行系统；多种子、ONNX 与正式测试仍按后续阶段安排。
+
+**源码与恢复入口。** 实际开发仍在 R740；本次独立工作树 `/home/tsk/projects/worktrees/cyanobacteria_mae/classification-mae-20261109`，分支 `user/tangshaokun/classification-mae-20261109`，启动版本 `a58bb492da906679f2329bc14db10478b288017c`，基于 `main@5c2089782f10547e4c9f27079f1e92efa3ced651`。该实现已快进合入 R740 本地 `main`，主工作区其他标注工具修改保持原样；训练继续使用任务工作树。源码使用主项目已验证的 Python 环境，通过 `PYTHONPATH` 指向本工作树，未重新安装或改变共享环境的 editable 路径。必要 CPU 回归 23 项通过；分类 Hydra 配置加载通过，已停止扩展测试。
+
+数据、清单、权重和运行输出均位于 Git 外的 `/data1/tsk/cyanobacteria_mae/classification-mae-20261109/`：
+
+- `protocol.json`、`splits/*.jsonl`：固定日期分组与来源清单；`scene_build_status=success`、`scene_images=10641`。
+- `pipeline/state.json`：流水线当前阶段、主进程和子进程；初次启动 PID `3614478`，首模型 PID `3614480`。以当前状态和实际进程为准。
+- `logs/{dark_shadow,low_contrast,glare_wave,pooled}.log`、`runs/seed42/*/`：四模型日志、配置、CSV/TensorBoard、完整恢复 checkpoint 和实际状态。
+- `router/seed42/`：后续专家表现矩阵、`router.pt`、`validation_report.json`、逐图预测与 `inference_example.json`。
+
+启动命令为工作树内 `PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run_classification_pipeline.py --gpu 0`。本次已以脱离 SSH 会话的进程运行；GPU 0 单任务串行，分类训练 CUDA 分配器上限为设备显存的 45%，保留现有标注/推理服务及 GPU 1 的 ReID 训练。恢复前先读取状态和实际 PID；现有活跃训练不因轮询超时而重启。工作树在训练进程使用期间保留。
