@@ -1,13 +1,13 @@
 ---
 type: Research Ideas
 title: person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生
-description: 保存本人在 3090 开展教师—学生 ReID 研究的设想、23 篇相关论文的方法、基线差距及扫描顺序的研究判断
+description: 保存本人在 3090 开展教师—学生 ReID 研究的设想、论文方法、视觉蒸馏候选、基线差距与扫描机制判断
 tags: [person-reid, persona-reid, research, ideas, CLIP, SigLIP, Mamba, knowledge-distillation]
 aliases: [persona-reid, persona-reid ideas]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T12:00:43+08:00
+  at: 2026-11-09T18:01:06+08:00
 sources:
   - id: owner-idea
     resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
@@ -67,6 +67,32 @@ sources:
     resource: https://link.springer.com/article/10.1007/s11042-026-21882-7
   - id: mamba-r
     resource: https://arxiv.org/abs/2405.14858
+  - id: hinton-kd
+    resource: https://arxiv.org/abs/1503.02531
+  - id: fitnets
+    resource: https://arxiv.org/abs/1412.6550
+  - id: dkd
+    resource: https://openaccess.thecvf.com/content/CVPR2022/html/Zhao_Decoupled_Knowledge_Distillation_CVPR_2022_paper.html
+  - id: attention-transfer
+    resource: https://arxiv.org/abs/1612.03928
+  - id: crd
+    resource: https://arxiv.org/abs/1910.10699
+  - id: mgd
+    resource: https://www.ecva.net/papers/eccv_2022/papers_ECCV/html/140_ECCV_2022_paper.php
+  - id: pdrd
+    resource: https://www.sciencedirect.com/science/article/abs/pii/S0031320324002061
+  - id: cab
+    resource: https://arxiv.org/html/2510.19266v4
+  - id: cab-code
+    resource: https://github.com/wph6/CAB
+  - id: transmamba
+    resource: https://arxiv.org/html/2502.15130v2
+  - id: mldr-kd
+    resource: https://arxiv.org/html/2502.06189v1
+  - id: mean-teacher
+    resource: https://arxiv.org/abs/1703.01780
+  - id: deep-mutual-learning
+    resource: https://arxiv.org/abs/1706.00384
   - id: reid-paradigm-comparison
     resource: https://arxiv.org/html/2601.20598v1
 ---
@@ -224,6 +250,68 @@ $$
 基础关系蒸馏稳定后，再用少量空间区域建立局部对照。先测试规则水平区域；出现明显错位时，再评估人体解析、部位提示或文本引导区域。师生需要共享裁剪和翻转的几何映射；可见区域质量、区域维度投影和缓存版本都要明确。
 
 带 MLLM 属性的版本另外统计生成成本、属性噪声、教师前向与存储。可先用训练集的一小部分检查区域质量，确定收益后再考虑全量生成。
+
+## 视觉蒸馏候选与 CLIP／SigLIP→Mamba 的选择（2026-11-09）
+
+汤少坤进一步询问视觉领域有哪些蒸馏方式，以及 CLIP／SigLIP 指导 Mamba 的可选方法。以下是 Jarvis 基于原论文的调研与建议；候选方法在本项目的收益待实验检验。当前实验及实际采用的损失以[项目页](../person-reid.md)为准。
+
+### 按传递的知识选择
+
+经典方法可按输出、特征、关系理解。CLIP／SigLIP 与 Mamba 的结构差异，主要影响知识的提取与对齐；最终输出、局部特征、相似度分布和语义原型均可作为共同监督对象。表中一些方法可以组合，例如用对比损失学习局部特征；它们不构成互斥分类。
+
+| 方法 | 学生学习什么 | 用在本项目的具体选择与依据 |
+| --- | --- | --- |
+| 输出／logit 蒸馏 | 教师对训练 ID 的软预测 | 保留适配教师的身份分类分支，对学生分类输出做温度 KL；[KD](https://arxiv.org/abs/1503.02531) 是基本对照，[DKD](https://openaccess.thecvf.com/content/CVPR2022/html/Zhao_Decoupled_Knowledge_Distillation_CVPR_2022_paper.html) 将目标类与其余类别的监督解耦 |
+| 全局特征蒸馏 | 同一图片的整图表示 | 当前余弦对齐已覆盖；可比较线性与小 MLP 投影。归一化后的 MSE 等于两倍余弦距离，两者差别是损失尺度 |
+| 中间层／多层蒸馏 | 多个深度的视觉表示 | [FitNets](https://arxiv.org/abs/1412.6550) 用中间层提示和维度映射；本项目可先选少数层，按相对深度配对 CLIP 的 12 层与 Mamba 的 24 层，观察额外约束的作用 |
+| 关系／排序／原型蒸馏 | 样本间距离、正负对间隔、近邻顺序或身份原型分布 | 当前是 batch 相似度分布 KL。[RKD](https://arxiv.org/abs/1904.05068) 的距离与角度、[PDRD](https://www.sciencedirect.com/science/article/abs/pii/S0031320324002061) 的相似度差值提供增量对照；身份原型扩展可借鉴 PCL-CLIP 的 memory bank |
+| 局部特征／空间显著图蒸馏 | 哪些区域包含有用的身份信息 | 对齐规则水平区域、可见部位或 patch 特征；也可借鉴 [Attention Transfer](https://arxiv.org/abs/1612.03928)，对齐从激活构造的空间显著图。空间显著图可由特征计算，适用于异构学生 |
+| 对比蒸馏 | 匹配的师生表示应靠近，其他身份应分离 | [CRD](https://arxiv.org/abs/1910.10699) 用对比目标迁移表示。ReID 版本需利用 ID 标签处理同身份多图，避免把它们当作负样本；这种修改属于本项目的监督对比扩展 |
+| 掩码生成蒸馏 | 从不完整学生特征恢复教师表示 | [MGD](https://www.ecva.net/papers/eccv_2022/papers_ECCV/html/140_ECCV_2022_paper.php) 遮蔽学生特征，再由训练期生成模块重建完整教师特征；可用于检验遮挡下的表示恢复，输入图片遮挡是另外的实验变量 |
+| 图文 affinity／属性语义蒸馏 | 图像与 ID 文本原型、衣着／携带物等描述的匹配分布 | [TinyCLIP](https://arxiv.org/html/2309.12314v1) 对齐双向图文 affinity；本项目可固定教师文本编码器、仅训练 Mamba 图像端及投影。[ALADIN](https://arxiv.org/html/2603.21482v2) 提供全局、属性与局部的 ReID 蒸馏先例 |
+| Transformer→SSM 内部蒸馏 | 注意力投影与状态空间投影之间的对应 | CAB 用投影桥对齐 Q/K 与 C/B；TransMamba 结合参数继承和按扫描方向的多层特征对齐，详见下文 |
+
+训练 ID 与测试 ID 不重合，输出蒸馏可作为训练期辅助监督，最终仍评测未见身份的嵌入检索。原生 CLIP／SigLIP 先要有相应 ID 头或共同的文本／视觉原型，才能提供对应的 ID 软目标；分类器蒸馏还需固定分类分支、身份顺序及 BNNeck。当前官方教师导出仅保存视觉编码器，新增 logit 蒸馏需从原生 checkpoint 恢复所选分类分支。PDRD 本轮按出版方摘要纳入；其完整实现细节留待复现前核读。
+
+### CLIP 与 SigLIP 的共用方法和文本条件
+
+特征、关系、排序、局部、对比、掩码蒸馏均可分别用于两类教师；使用何种蒸馏损失由传递的知识决定。[SigLIP 原论文](https://arxiv.org/abs/2303.15343) 的 sigmoid 是图文预训练目标。若迁移其原始图文逐对预测，可用 sigmoid 软目标与 BCE，并记录 logit scale／bias；若迁移归一化图像表示或样本关系，余弦、MSE 或 KL 仍是独立可比较的选择。
+
+完整 CLIP-ReID 学到的训练 ID 文本原型可作为现成的语义锚点。学生经训练用投影后，与同一组原型计算相似度，学习教师给出的分布。该方案使用固定的身份向量，不需要为每张图片额外生成自然语言描述；这些学习到的 ID 向量与可解释衣着属性分别命名。
+
+使用文本时，CLIP-ReID 应选择与文本空间对应的投影后视觉分支；拼接后的 1280 维检索表示需要另外定义跨模态映射。SigLIP 同样要使用其视觉—文本共同空间。仅做视觉 ReID 微调可能改变图文对应，使用原文本编码器前先检查微调后图文匹配。CLIP／SigLIP 各自的文本空间分别建立目标，多教师实验可融合关系分布；不同模型的特征向量需经明确对齐后再融合。
+
+属性／部位监督可以从固定属性词表和水平区域开始，再检查是否值得引入 MLLM 标注或人体解析。原生 CLIP 双编码器的图像—文本相似度可以用于构造区域监督；属性到 patch 的软掩码需要明确生成方法。ALADIN 所述 token-to-patch 映射的实现仍需独立核清。
+
+### 专门面向异构 Mamba 的三篇工作
+
+| 工作与核读版本 | 已有方法／实验范围 | 对本项目的判断 |
+| --- | --- | --- |
+| [CAB](https://arxiv.org/html/2510.19266v4)，2026-09 v4，预印本；[官方代码](https://github.com/wph6/CAB)含 vision_CAB | 训练期 MLP 把学生 B、C 投影到教师 K、Q 空间，配合跨层映射；视觉实验使用 DeiT→Vim，重点是有限标注 ImageNet | 与当前 Transformer→Mamba 设定贴近。先核对双向支路、patch 坐标、register 排除及快速扫描路径如何暴露 B/C；作者从随机初始化训练学生，我们使用预训练 Mamba，初始化与对齐时长需单独对照 |
+| [TransMamba](https://arxiv.org/html/2502.15130v2)，2025-10 v2，预印本 | 选择性参数继承、不同深度处理、自适应多方向特征蒸馏；包含视觉及多模态任务 | 可借鉴方向对齐和层权重。完整参数继承会改变当前学生初始化与部分结构，应单列实验条件 |
+| [MLDR-KD](https://arxiv.org/html/2502.06189v1)，2025-02 预印本 | 在 logit 和多层输出中解耦类别／样本关系并动态融合；CIFAR-100 和 Tiny-ImageNet，包含 ViT／Swin→ViM-T | 可作为异构关系蒸馏对照。涉及训练类别关系，迁移到 ReID 后仍需检验未见 ID 的检索收益 |
+
+三篇工作已在各自任务上报告结果；CLIP／SigLIP→当前 Mamba-Reg 的 ReID 收益由本项目另行验证。CAB v4 还报告全数据 ImageNet 下持续整程对齐可能过约束，早停对齐更合适；若选该路线，应比较前期对齐与全程对齐。
+
+### 当前学生的对齐位置和单卡成本
+
+当前 Mamba 有 128 个图像 patch 与 12 个 register；register 用于汇总信息，未预设身体部位。局部监督先移除寄存 token、还原 16×8 图像网格；反向支路先恢复原空间顺序。官方 CLIP-ReID 同为 16×8 patch，便于在共享裁剪／翻转下建立区域对应；其他教师分辨率需明确网格重采样和坐标关系。
+
+按监督张量与需要保留的激活判断，logit、全局特征、batch 关系及身份原型是单卡 3090 上较容易增加的对照。少量局部池化随后加入；多层 dense 特征、掩码生成与状态投影桥需要更多激活和模型改动，实际峰值显存与吞吐在短训中测量。固定文本原型可以缓存。逐图片缓存视觉教师特征时，缓存对应的裁剪和增强决定监督目标，需与在线教师条件分别记录。
+
+训练组织还可选择冻结离线教师、EMA 自蒸馏、在线互学、多教师与分阶段训练。[Mean Teacher](https://arxiv.org/abs/1703.01780) 使用权重 EMA 产生一致性目标；[Deep Mutual Learning](https://arxiv.org/abs/1706.00384) 用网络间互教，并报告 Market-1501 实验；P09 则已有多教师 ReID 蒸馏。这些属于教师更新／协作方式，可与表中监督目标组合。CLIP 与 SigLIP 的双教师可先顺序前向、融合共同关系分布，再评估联合保留两教师的成本。
+
+### 建议的后续优先级
+
+以下为 Jarvis 的候选建议，用户尚未确认追加执行：
+
+1. 在当前教师与学生对照上补 KD／DKD，作为低改动的输出监督参照；保留特征、关系、组合三组现有基线。
+2. 研究候选优先做排序间隔／身份原型蒸馏：强调跨相机正样本和难负样本，利用训练 ID 标签筛查教师错排或给出可靠性权重。这直接对应 ReID 检索目标，且无需增加学生推理分支。
+3. 根据遮挡与错位样本的诊断，选择局部特征／显著图蒸馏；先试少量水平区域，再引入属性、可见性或掩码恢复。
+4. 完整 CLIP-ReID 文本原型用于语义分布蒸馏，再在相同监督定义下比较适配 SigLIP。语义收益与教师视觉强弱分别记录。
+5. 若主问题收敛为 Transformer 与 Mamba 的结构差异，再以 CAB 为专门机制对照，并加入 TransMamba 的方向对齐参考。
+
+每次只增加一种知识目标或一种教师组织方式，固定学生初始化、训练数据、预算与推理表示。新增目标各自相对无蒸馏基线、全局特征与当前关系基线比较，再测试组合与多种子；候选筛选沿既定评测协议，测试 query/gallery 不参与损失、原型构建和教师权重学习。
 
 ## 值得验证的三个研究问题
 
