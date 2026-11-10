@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T11:13:04+08:00'
+  at: '2026-11-10T14:51:30+08:00'
 sources:
 - id: answer-checkpointer-diagnosis-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-answer-and-checkpointer-diagnosis
@@ -67,5 +67,5 @@ sources:
 | 24 | [文件预览工具栏图标与样式（2026-11-02）](ai4ss/ui/files-and-previews.md#24-文件预览工具栏图标与样式2026-11-02) |
 | 25 | [项目右侧任务列表独立滚动与知识素材固定（2026-11-02）](ai4ss/ui/navigation-refinements.md#25-项目右侧任务列表独立滚动与知识素材固定2026-11-02) |
 | 26 | [圆角与页签过渡、对话管理及创建描述（2026-11-02）](ai4ss/ui/navigation-refinements.md#26-圆角与页签过渡对话管理及创建描述2026-11-02) |
-| 27 | [过程说明下显示收藏回答（2026-11-10）](ai4ss/ui/conversation-and-search.md#27-过程说明下显示收藏回答2026-11-10) |
-| 28 | [发送你好后因存档数据库连接断开而失败（2026-11-10）](ai4ss/ui/conversation-and-search.md#28-发送你好后因存档数据库连接断开而失败2026-11-10) |
+| 27 | [过程说明下显示收藏回答（PR1401待合并）](ai4ss/ui/conversation-and-search.md#27-过程说明下显示收藏回答2026-11-10) |
+| 28 | [存档数据库失效连接导致运行失败（PR1030待合并）](ai4ss/ui/conversation-and-search.md#28-发送你好后因存档数据库连接断开而失败2026-11-10) |

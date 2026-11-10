@@ -7,8 +7,14 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T11:13:04+08:00'
+  at: '2026-11-10T14:51:30+08:00'
 sources:
+- id: answer-bookmark-footer-pr1401
+  resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1401
+  author: agent:jarvis
+- id: checkpointer-pool-health-pr1030
+  resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1030
+  author: agent:jarvis
 - id: answer-checkpointer-diagnosis-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-answer-and-checkpointer-diagnosis
   author: agent:jarvis
@@ -147,9 +153,13 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 本人提供截图，询问“收藏回答”放在“我先并行检索学术文献和公开网页”这段说明下面是否合适。只读核对5000实际加载的生产页面与脚本：前端源码和发布记录均为`develop@d37e817401e6b3e46c82a35bf5caec3bac8766d9`，Build ID为`uDq-YI4R1LejVsZuvczPr`，编译脚本包含相同的收藏逻辑。
 
-`ResearchConversation.tsx:49`为每条助手消息包装`KnowledgeAnswer`；`KnowledgeCaptureActions.tsx:24`按`!active && !cell.is_streaming && content`在该条正文下展示按钮。`MessageList.tsx:470`按Turn和revision计算active，因此正常活跃轮次会隐藏按钮；轮次结束后，中间过程消息也可显示收藏入口。现有条件没有识别最终回答或成功完成状态。
+当时`ResearchConversation.tsx:49`为每条助手消息包装`KnowledgeAnswer`；`KnowledgeCaptureActions.tsx:24`按`!active && !cell.is_streaming && content`在该条正文下展示按钮。`MessageList.tsx:470`按Turn和revision计算active，因此正常活跃轮次会隐藏按钮；轮次结束后，中间过程消息也可显示收藏入口。该版本没有识别最终回答或成功完成状态。
 
-实际保存的是当前Cell的`payload.content`或其中连续选段，来源携带thread、cell、turn、revision；该操作不包含后续工具结果和其他助手消息。复制、下载已经位于整轮底部，取本轮最后一个助手Cell。Jarvis建议把“收藏回答”主入口放到完整成果回答末尾，与复制、下载并列；过程说明通过选段收藏保留。最终成果的判定应覆盖失败轮次仅留下过程说明的情况。此建议尚未实施。
+实际保存的是当前Cell的`payload.content`或其中连续选段，来源携带thread、cell、turn、revision；该操作不包含后续工具结果和其他助手消息。复制、下载已经位于整轮底部，取本轮最后一个助手Cell。Jarvis建议把“收藏回答”主入口放到完整成果回答末尾，与复制、下载并列；过程说明通过选段收藏保留。本人随后要求与连接失效问题一起修复。
+
+前端[PR1401](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1401)已复用`MessageList`底部工具栏接入收藏图标。主入口要求轮次成功完成、打字结束、末尾Cell为已完成且非流式的助手正文；失败、取消、工具或空消息结尾均不回退收藏前面的过程说明。每条消息的正文包装只在用户主动选段后提供“收藏选段”，保留原Cell与revision来源。当前公开消息没有final标记，因此这里依据完成状态与末尾顺序确定入口。
+
+来源为`user/tangshaokun/answer-bookmark-footer@740752035fce998abdd8b1164157e8f379d66fed`，目标为`main@a2b1dad5e5dde4aac76e38a9e1f78e551e33d85f`，5文件、160行新增、8行删除，尚未合并或部署。最终版本40项交互及共享消息回归、`tsconfig.ai4ss.json`类型检查和Next生产构建通过，其中12项直接渲染真实`MessageList`与收藏组件，覆盖末尾正文、失败／取消、流式／失败Cell、工具／空消息结尾及主动选段。知识收藏与页面组合另42项在追加末尾顺序条件前通过；收藏草稿、选段和页面组合未变，复用该结果，增量边界由最终40项验证。最终Build ID为`Yo_ZEC1S6B1GshA68rdA_`；构建另有本次未修改的policy-simulation图标导出告警。共享5000未重启，主工作区两处环境配置修改保留。
 
 ## 28. 发送你好后因存档数据库连接断开而失败（2026-11-10）
 
@@ -164,7 +174,13 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 `app/modules/agent/harness/checkpointer.py:506`构造`AsyncConnectionPool`时未传`check`。当前`psycopg_pool 3.3.3`在默认条件下直接交出池内连接，归还时才识别损坏连接并补建。这使已经断开的连接进入业务读取。建议增加`check=AsyncConnectionPool.check_connection`，在取用时检查并替换失效连接；这是[Psycopg官方连接质量方案](https://www.psycopg.org/psycopg3/docs/advanced/pool.html#connection-quality)。
 
-11:09只读新连接查询成功，数据库启动时间为3月11日，`idle_session_timeout=0`、`idle_in_transaction_session_timeout=1h`；11:12的活动连接快照均为idle，没有idle in transaction。Saver每次操作通过池上下文提交或回滚事务，schema setup单独启用autocommit。服务端最初断开连接的原因仍需PostgreSQL端日志确认。本轮完成日志、轨迹、连接池源码及数据库健康核查，产品代码和共享服务未修改。
+11:09只读新连接查询成功，数据库启动时间为3月11日，`idle_session_timeout=0`、`idle_in_transaction_session_timeout=1h`；11:12的活动连接快照均为idle，没有idle in transaction。Saver每次操作通过池上下文提交或回滚事务，schema setup单独启用autocommit。服务端最初断开连接的原因仍需PostgreSQL端日志确认。初次排查完成日志、轨迹、连接池源码及数据库健康核查，随后按本人要求实施修复。
+
+### 修复与验证
+
+后端[PR1030](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1030)已在`init_checkpointer()`的长驻池增加`check=AsyncConnectionPool.check_connection`，借出前验活并替换失效连接，统一覆盖该池的存档读写消费者。生产代码仅改一行；清理专用临时池保持现有生命周期。来源为`user/tangshaokun/checkpointer-pool-health@6e68a38867510cd03a44517bce69b671e28f19c0`，目标为`main@fab253e1278ff86fb508be13ecb5826fc7ba44fc`，14:38创建PR，回查为`TO_BE_MERGED`、无冲突，尚未合并或部署。
+
+真实PostgreSQL Testcontainer回归先保存存档，再通过独立连接关闭池内唯一空闲连接。修复前在`aget_tuple`处报`AdminShutdown`；修复后原存档可读、新存档可写，连接PID已更换。`uv run --no-sync pytest tests/harness/integration/test_checkpointer_schema.py tests/harness/unit/test_checkpointer_lifecycle.py`共8项通过，覆盖独立schema、初始化失败和大内容存档；静态提交门禁及独立审阅通过。环境只读复用已安装依赖，导入路径已确认指向任务工作树，测试数据全部来自可丢弃容器。后端任务工作树已回收，提交保留在远端来源分支。每次借出增加一次原生验活；事务执行中断连仍由现有调用语义处理。
 
 ### 连接失效的统一处理建议
 
@@ -172,4 +188,4 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检查、失效连接替换、连接与请求超时，并按实际网络和代理的空闲回收规则设置连接寿命及TCP存活检测。执行途中断连由事务边界处理：可安全重放的操作使用新连接有限重试完整事务；提交结果未知的写入先查询结果或通过业务幂等标识去重。持续故障采用带随机抖动的退避及总时间预算，由一个明确层级负责重试。Agent恢复还需保护已经完成的工具操作和已持久化进展。
 
-[SQLAlchemy断连文档](https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic)明确区分取用前检查与事务中途断连；[AWS重试实践](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)说明超时、重试放大与幂等要求；[PostgreSQL连接参数](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS)说明连接超时、keepalive及TCP用户超时。以上为本次源码核查及建议，尚未修改产品实现。
+[SQLAlchemy断连文档](https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic)明确区分取用前检查与事务中途断连；[AWS重试实践](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)说明超时、重试放大与幂等要求；[PostgreSQL连接参数](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS)说明连接超时、keepalive及TCP用户超时。本轮已落实Checkpointer长驻池取用前验活，其余建议按后续实际故障与调用语义评估。
