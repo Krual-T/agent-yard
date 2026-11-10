@@ -73,9 +73,11 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 依赖页复用React Flow，以圆形图标和有向边展示网络。默认主要应用项目及环境，并递归保留依赖资源；支持全图、平移缩放、全屏、点击或键盘选择、上下游突出、链路隔离和部署详情。标签避让，初始视图适配完整链路；共享资源用实线，两个非共享环境之间用琥珀虚线。没有新增后端表或布局依赖。
 
-2026-11-10，本人反馈已上线的网络图仍然很乱、没有层次感，询问树状结构是否更好，并要求先分析。Jarvis建议采用从左到右的分层依赖图，沿入口、应用服务、后台任务与下游服务、数据及基础设施组织阅读顺序；同类Worker和下游系统可折叠，点击后展开完整链路。Redis、PostgreSQL等共享资源保留一个真实节点，多条依赖连向同一节点，避免树中重复资源造成归属误解。主机信息作为节点说明，开发/测试分开查看，跨环境依赖明确提示。该建议尚未获本人确认，也尚未改动已部署页面。
+2026-11-10～11日，本人反馈已上线的网络图仍然很乱、没有层次感，先询问树状结构是否更好；Jarvis提出分层依赖图示意后，本人进一步要求从产品经理和管理者角度思考，明确“展示一个好的布局就是最好的展示语言”，认为现有展示有种注释的感觉。当前待解决的重点是整个工作台的信息层次、管理路径和直接可用的版面。
 
-这是依赖图的分层布局问题。[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)支持按层排列、减少交叉和正交走线；[React Flow布局说明](https://reactflow.dev/learn/layouting/layouting)列出Dagre、ELK等现成方案。具体布局库在实施时根据分组与连线路由的需要选择，保持现有资产和依赖模型。
+Jarvis据此提出“公司总览→系统工作区→服务详情”的候选方案，并制作对话内交互原型：将DATGS、RAG与OCR、法雨工作台3个系统与共享基础设施分开；公司总览呈现系统、环境、部署位置及已知关注项；系统内按入口、应用与任务组成，选中服务后查看运行、配置及依赖；共享资源可以反查使用者，主机可以查看承载部署。系统自身直接使用的资源在当前系统显示，下游系统的内部资源留在其工作区按需查看，保留完整依赖关系。未知健康、未采样负载、待确认宿主和实际服务地址分别表达，未用主机SSH地址拼造公网服务入口。该方案仍为原型，尚未改动已部署页面。
+
+产品层次参考[Backstage系统模型](https://backstage.io/docs/features/software-catalog/system-model/)与[渐进披露](https://www.nngroup.com/articles/progressive-disclosure/)。依赖展开时可继续采用分层布局；[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)支持按层排列、减少交叉和正交走线，[React Flow布局说明](https://reactflow.dev/learn/layouting/layouting)列出Dagre、ELK等现成方案。具体布局库在实施时根据需要选择，保持现有资产和依赖模型。
 
 RuntimeProbe通过依赖注入提供HTTP、DATGS、Redis、PostgreSQL、SQLite只读采集，分开报告采集结果及来源健康，缺失指标保留null。最多32目标、4并发、单项3秒、整批6秒，页面可见时15秒轮询；当前服务详情按所选部署采集。Taskiq生成格式2的JSON清单，排除配置正文、密文、采集地址及凭据引用。
 
