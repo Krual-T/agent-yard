@@ -6,11 +6,15 @@ tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-10T10:08:48+08:00
+  at: 2026-11-10T10:34:16+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-10T10:08:48+08:00
+  at: 2026-11-10T10:34:16+08:00
 sources:
+  - id: teacher-strength-paper-check-20261110
+    resource: https://arxiv.org/html/2211.13977v3
+    author: agent:jarvis
+    title: 2026-11-10实读CLIP-ReID原论文Table 2，核对教师复现与强学生的相对优势
   - id: training-progress-20261110
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10T10:08-reid-training-progress
     author: agent:jarvis
@@ -79,6 +83,12 @@ sources:
 在本轮单种子和相同学生预算下，已完成的特征蒸馏较强基线增加 0.25 个百分点 mAP、0.39 个百分点 Rank-1，后续仍需用多种子检查稳定性。当前关系蒸馏最后一次写入的评测为第 80 轮，mAP 88.02%（翻转），最终报告固定使用第 160 轮。剩余队列为纯视觉教师组合蒸馏，以及完整 CLIP-ReID 教师的特征、关系、组合三组。按核查时近 10 轮约 80.5 秒/轮及已完成蒸馏组耗时估算，当前组约 1.5–2 小时后完成，全部套件约在 11 月 11 日凌晨至早晨收尾；时间随 GPU 负载变化。
 
 正式目录为 `/home/tsk/projects/person-reid/logs/reidmamba-strong-20261109-seed777/`，2026-11-09 22:49 启动；源码提交 `f2e4d5b1cc7b3059c183632e9c376a79f6510fef`，工作树 `/home/tsk/projects/worktrees/person-reid/reidmamba-strong-baseline`。入口为 `scripts/run_strong_baseline_suite.py`，使用 `logs/strong-baseline-gpu1.lock`。两类教师均复用已完成的官方套件导出；学生初始化一致。状态读取 `suite.json`、各条件 `progress.json`、`results.json`，完成结果汇总为 `comparison.json/csv`。这些路径以远端实时记录为准。[本次核查](command://ssh/hhu-lab-3090-tsk/2026-11-10T10:08-reid-training-progress)
+
+### 教师强度判断（2026-11-10）
+
+统一采用无测试翻转的结果比较，纯视觉 CLIP 教师较新 Mamba 强基线低 2.23 个百分点 mAP，完整 CLIP-ReID 教师高 0.98 个百分点。两类教师的 mAP 已接近[原论文 Table 2](https://arxiv.org/html/2211.13977v3#S4.T2)对应的 86.4%／89.6%；论文的 SIE＋OLP 增强项为 90.5%，属于额外设置。
+
+Jarvis 当前判断：教师相对强学生的精度优势偏小，值得优先补一个更强教师对照，并检查教师正确而学生错排的样本能否通过现有目标传递。既定六组蒸馏形成基础对照后，再决定新增目标；更强教师与筛选可靠监督属于候选建议，尚未追加执行。蒸馏还受师生容量与匹配程度影响，相关一般性实验见 [On the Efficacy of Knowledge Distillation](https://arxiv.org/abs/1910.01348)，具体 ReID 效果由本项目受控实验验证。
 
 ## 初始化
 
