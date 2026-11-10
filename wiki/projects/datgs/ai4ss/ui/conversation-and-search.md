@@ -1,14 +1,18 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: 对话独立并发修复已提develop PR1038待合并；main已恢复部署，收藏与连接修复另有待合并PR
+description: 对话独立并发修复PR1038已合入develop；5006等待学术审验收尾后更新
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T17:58:02+08:00'
+  at: '2026-11-10T21:00:12+08:00'
 sources:
+- id: thread-run-concurrency-5006-release-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-thread-run-concurrency-5006-release
+  author: agent:jarvis
+  title: PR1038合入develop及共享5006部署核对
 - id: thread-run-concurrency-pr1038
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038
   author: agent:jarvis
@@ -240,9 +244,15 @@ Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检�
 
 原问题两项接口回归先复现HTTP409，修复后通过。真实隔离PostgreSQL、Redis、Sandbox及受控模型的四批回归分别20、103、52、23项通过，去重179项；覆盖对话并发与顺序、知识写入身份和版本冲突、取消清理、删除范围、归档竞争及子行外键竞争。同步最新develop后，应用装配、对话并发及会话恢复另有15项补充回归通过。必需静态门禁、差异检查和独立技术设计审阅均通过；验证日志保存在开发机`/home/tsk/projects/datgs/.dev/thread-run-concurrency-20261110/`，不进入Git。
 
-实现提交`316096d9`，通过普通merge同步`develop@cd83bf8ce5d0169e6c658e5685a53ba1771feb8c`后，来源提交为`ee99ce1b07468298d8f51a5ad5a99d95aaf8f450`。已提交后端[PR1038](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038)，目标明确为`develop`，待合并；本轮未合并PR、更新共享5000／5006或触发main部署。
+实现提交`316096d9`，通过普通merge同步`develop@cd83bf8ce5d0169e6c658e5685a53ba1771feb8c`后，首次交付来源为`ee99ce1b07468298d8f51a5ad5a99d95aaf8f450`，建立目标为`develop`的后端[PR1038](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038)。本人随后授权合入及更新5006，实际结果见下节。
 
 边界：共享项目Sandbox的文件仍沿用后写覆盖语义，没有引入文件版本控制。审查发现的同名附件上传竞争属于已有行为，未在本次修复范围内处理。
+
+### 11月10日合入develop与5006部署
+
+本人要求“合并，然后重新部署5006”。合入前develop已增加账号并发额度及学术审验模型调整；在原主题分支普通merge同步`develop@e3496e18115cfecc8fc57e5f8af19fbf881064a1`，得到来源`136a7f2332575e2068fce62b65eb04c89e7bbea3`。针对对话并发、归档与受理竞争、取消清理及消息盒子接续的28项组合回归全部通过。20:23通过云效以`no-fast-forward`普通合并PR1038，核实状态为`MERGED`、目标为`develop`，合并提交`e24667e68610eeb76c0b249fdb12225f86f4dae9`与上述来源的文件树完全一致。
+
+部署前核查同项目任务、共享主工作区、Celery、Redis租约和部署接口。共享后端当时运行`fab5db84`，10个本机Celery worker均响应且active／reserved／scheduled为零。最终切换复查发现新的运行租约；只读查询确认学术审验根会话及子任务仍在运行，租约每10秒续期，部分子任务持续完成。本人明确选择“等待任务结束后自动部署”；暂缓重启，并启动仅在运行租约释放、队列空闲且部署检查通过时才执行的等待器，5006继续服务。部署材料保存在开发机权限受限目录`/home/tsk/projects/datgs/.dev/thread-run-concurrency-20261110/deploy-5006/`，环境副本不进入Git。
 
 ## 11月10日合入与本机部署
 
