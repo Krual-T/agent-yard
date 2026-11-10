@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨内部服务目录；开发机HTTPS 7006直连，重设计按环境管理客户前端、共享后端与配置的界面
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 成稿后阅读与批注、对话改整篇、写作资料入口；总控与子智能体按层级展示，减少分割线和说明文字
 - [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端日常开发统一以 develop 为基线和 PR 目标；记录11月10日误用 main 的原因与纠正
-- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨内部服务目录；开发机HTTPS 7006直连，35条部署与69条依赖以交互网络展示
 - [蓝藻三类标注：Luna 前置准备与操作指令](wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md) — 7860已更新：历史重改、第N张及未采纳跳转；分级选区保存同框，模型依据收为图标
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

@@ -1,21 +1,21 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨内部服务目录；开发机HTTPS 7006直连，35条部署与69条依赖以交互网络展示
+description: 法雨内部服务目录；开发机HTTPS 7006直连，重设计按环境管理客户前端、共享后端与配置的界面
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
 - id: user-request-20261110
   resource: conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c
   author: human:tang-shaokun
-  title: 公司看板开发、合并部署、公司名称与真实资产纠正；直接访问端口确认
+  title: 公司看板开发、合并部署、公司名称与真实资产纠正；端口确认及多客户前端在同环境共享后端的需求
 - id: private-repository
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub
   author: project:fayu-service-hub
   title: Fayu Service Hub私有代码库
 generated:
   by: agent:jarvis
-  at: '2026-11-10T22:48:50+08:00'
+  at: '2026-11-11T00:41:36+08:00'
 ---
 
 # Fayu Service Hub
@@ -75,7 +75,11 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 2026-11-10～11日，本人反馈已上线的网络图仍然很乱、没有层次感，先询问树状结构是否更好；Jarvis提出分层依赖图示意后，本人进一步要求从产品经理和管理者角度思考，明确“展示一个好的布局就是最好的展示语言”，认为现有展示有种注释的感觉。当前待解决的重点是整个工作台的信息层次、管理路径和直接可用的版面。
 
-Jarvis据此提出“公司总览→系统工作区→服务详情”的候选方案，并制作对话内交互原型：将DATGS、RAG与OCR、法雨工作台3个系统与共享基础设施分开；公司总览呈现系统、环境、部署位置及已知关注项；系统内按入口、应用与任务组成，选中服务后查看运行、配置及依赖；共享资源可以反查使用者，主机可以查看承载部署。系统自身直接使用的资源在当前系统显示，下游系统的内部资源留在其工作区按需查看，保留完整依赖关系。未知健康、未采样负载、待确认宿主和实际服务地址分别表达，未用主机SSH地址拼造公网服务入口。该方案仍为原型，尚未改动已部署页面。
+Jarvis曾据此制作“公司总览→系统工作区→服务详情”的对话内原型，区分系统与共享基础设施，支持查看配置、运行和依赖；该原型尚未部署。本人随后继续反馈不满意，要求先想清楚进入页面希望看到什么、prod/test/dev如何区分、各环境配置如何管理，并调研同类产品，记录每个产品的UI形式及功能。
+
+2026-11-11，本人进一步确认：**DATGS有多个独立前端，每个环境内共用一套后端。** 客户前端、部署环境和运行版本分别管理；[已有客户配置调查](../research/datgs/2026-10-26-customer-configuration/调研报告.md)提供20份源码配置的核查线索，实际在用客户端入口和后端绑定仍需逐个补齐。
+
+Jarvis完成[多环境、客户前端与配置管理调研](../research/fayu-service-hub-product-ui/调研报告.md)，记录Railway、Coolify、Port、Infisical的官方界面与功能，查看7张官方图片并注明版本和证据边界。建议公司首页采用“系统×prod/test/dev”矩阵；进入DATGS某个环境后，以客户前端列表和一份共享后端为主体，再展开任务、资源及局部依赖。配置绑定部署，区分客户构建参数与运行参数，以保存、发布、应用、实际采用版本表达生效过程；工作台请求状态与受控摘要，配置原文通过受控导入或发布路径管理。该建议尚未实施，当前线上仍为原交互网络；详细功能范围及待核实项见调研报告。
 
 产品层次参考[Backstage系统模型](https://backstage.io/docs/features/software-catalog/system-model/)与[渐进披露](https://www.nngroup.com/articles/progressive-disclosure/)。依赖展开时可继续采用分层布局；[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)支持按层排列、减少交叉和正交走线，[React Flow布局说明](https://reactflow.dev/learn/layouting/layouting)列出Dagre、ELK等现成方案。具体布局库在实施时根据需要选择，保持现有资产和依赖模型。
 
