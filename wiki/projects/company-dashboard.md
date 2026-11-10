@@ -11,10 +11,10 @@ sources:
 - id: user-request-20261110
   resource: conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c
   author: human:tang-shaokun
-  title: 公司看板开发、技术栈、三层依赖注入与云效建仓要求
+  title: 公司看板、技术栈、三层依赖注入、配置管理、依赖拓扑与运行状态要求
 generated:
   by: agent:jarvis
-  at: '2026-11-10T12:07:00+08:00'
+  at: '2026-11-10T14:34:38+08:00'
 ---
 
 # 公司工作台
@@ -26,6 +26,14 @@ generated:
 指定 SQLite，允许 SQLAlchemy + FastAPI + React；后端采用三层架构和依赖注入，Service 依赖抽象数据库/仓储接口，由 FastAPI 注入具体实现；队列任务使用 Taskiq，代码用 Git 管理。以上约束属于本项目。
 
 Jarvis 建议产品名 **Fayu Hub**、仓库名 `fayu-hub`，另外给出 Ops Atlas、Company Deck 两个候选，尚待本人选择。[提问前判断](lifekernel-pre-question-judgments.md#2026-11-10--公司看板的名称与首版边界)保留事前意见与后续回应。
+
+## 新增需求与设计方向（2026-11-10）
+
+本人进一步要求：在资源界面管理各服务的 env 等配置；以网络图清楚查看服务依赖；通过各服务 API 读取运行状态，例如 DATGS 负载。本人强调服务较少，抽象应保持适度，并提出比较共用结构与逐服务建表。随后询问 CMS、IT Management Graph、Service Catalog 哪个行业定位更贴切，尚未选定产品名。
+
+Jarvis 当前建议以 **Software/Service Catalog（软件服务目录）** 为产品入口，集成部署配置、服务拓扑与运行状态；配置和状态归具体部署实例，公共结构共用，服务专属指标使用类型化适配器和详情组件。CMS 属于配置管理系统用语；IT Management Graph 强调 IT 资产、服务与业务之间的关联数据。以上为助手方案，尚非本人确认的命名或实施结果。[Backstage 服务目录](https://backstage.io/docs/features/software-catalog/)、[Forrester 2025年10月的术语演进说明](https://www.forrester.com/blogs/cmdb-is-dead-long-live-the-it-management-graph/)保留定义依据。
+
+下一版设计文档位于开发机仓库 `docs/service-management-design.md`，当前功能扩展尚未实现。方案复用原四类资产，增加部署配置文件、部署依赖两表，配置正文加密保管，实时结果通过只读 HTTP 采集。DATGS 接入前需校正现有 Celery 队列 key 和任务过滤口径；其 Agent 主运行与 Celery 执行分属不同机制，统计分别展示。上述 DATGS 结论来自 `5ba26d8156d42d963fbcb97fa2c1df86c1fc2635` 源码与已安装依赖的只读核查，本轮未调用其业务 API、数据库或 Redis。
 
 ## 首版与开发位置
 
