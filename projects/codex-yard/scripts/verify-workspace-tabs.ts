@@ -43,6 +43,9 @@ try {
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + threadId), { waitUntil: 'commit' });
   await page.getByText('标签栏验收内容', { exact: true }).waitFor({ timeout: 60000 });
   await capture('01-chat');
+  assert.equal(await page.locator('[data-app-navigation-rail]').count(), 0);
+  assert.ok(await page.locator('#app-shell-sidebar').isVisible());
+  checks.push('Single-sidebar navigation keeps the conversation list without a separate icon rail');
   const chatTab = page.getByRole('tab', { name: /工作区标签栏验收/ });
   await chatTab.waitFor();
   assert.equal(await chatTab.getAttribute('aria-selected'), 'true');
