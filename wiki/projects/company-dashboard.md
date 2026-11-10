@@ -18,7 +18,7 @@ sources:
   title: Fayu Service Hub私有代码库
 generated:
   by: agent:jarvis
-  at: '2026-11-10T16:14:00+08:00'
+  at: '2026-11-10T16:34:00+08:00'
 ---
 
 # Fayu Service Hub
@@ -56,7 +56,7 @@ RuntimeProbe通过依赖注入提供HTTP、DATGS、Redis、PostgreSQL、SQLite�
 
 核心后端46项pytest通过，默认全套另有2项需显式资源的用例跳过；运行采集独立15项目标测试包含真实临时Redis、PostgreSQL、SQLite，全部通过。Ruff、前端构建及格式检查通过。独立审阅发现并修复session公开投影带出密码哈希、operator并发覆盖管理员探测设置，两处有针对性回归并通过定点复审。真实浏览器11项联调通过，包括配置原文与409草稿、依赖图、运行采集、账号、公有字段白名单、敏感读取审计、390px布局、登出及零JavaScript异常；临时配置已清理。
 
-源端隔离ASGI的实际200部分结果已通过工作台DatgsDetails验证，未连接业务数据或把测试值登记为真实负载。DATGS源端观察接口在独立工作树 `/home/tsk/projects/datgs/worktrees/datgs-backend/hub-observer`、分支 `user/tangshaokun/hub-observer` 开发，基线 `origin/main@c09d1861`。专用观察Token保护 `/internal/ops/status`，分开统计Agent持久生命周期、Celery队列与实际响应Worker。尚未更新5006共享实例，Hub中该资产在接口部署前保持未配置。
+源端隔离ASGI的实际200部分结果已通过工作台DatgsDetails验证，未连接业务数据或登记测试负载。DATGS源端已创建[PR #1033](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1033)，来源 `user/tangshaokun/hub-observer@c057960d`，从 `c09d1861`开始并普通merge同步main `0bfbadee`；尚未合入或发布。专用观察Token保护 `/internal/ops/status`，分开统计Agent持久生命周期、Celery队列与实际响应Worker，池耗尽时保留其他来源的部分结果。13项首次测试、5项最后修复回归及同步main后6项配置/装配回归通过；独立定点复审通过。另有一项原有Agent路由清单失败，已在基线归档复现并记入PR。共享5006实例未更新，接口发布前Hub中的DATGS资产保持未配置。
 
 ## 历史与运行边界
 
