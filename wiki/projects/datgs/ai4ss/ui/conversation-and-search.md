@@ -1,14 +1,18 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: 收藏与连接验活修复误合main并部署5000/5006；已核实触发后端正式发布，本人明确本次目标应为develop
+description: 两项修复已从main撤回并恢复正式后端与本机5000/5006；修复分别重提develop的PR1032和PR1403，待合并
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T15:42:00+08:00'
+  at: '2026-11-10T16:15:06+08:00'
 sources:
+- id: main-revert-develop-prs-20261110
+  resource: command://yx/pipeline/4326484/run/691
+  author: agent:jarvis
+  title: 按本人要求撤回main、重提develop并核验正式后端与本机恢复部署
 - id: branch-correction-and-prod-run-20261110
   resource: command://yx/pipeline/4326484/run/690
   author: agent:jarvis
@@ -164,7 +168,7 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 实际保存的是当前Cell的`payload.content`或其中连续选段，来源携带thread、cell、turn、revision；该操作不包含后续工具结果和其他助手消息。复制、下载已经位于整轮底部，取本轮最后一个助手Cell。Jarvis建议把“收藏回答”主入口放到完整成果回答末尾，与复制、下载并列；过程说明通过选段收藏保留。本人随后要求与连接失效问题一起修复。
 
-前端[PR1401](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1401)已复用`MessageList`底部工具栏接入收藏图标。主入口要求轮次成功完成、打字结束、末尾Cell为已完成且非流式的助手正文；失败、取消、工具或空消息结尾均不回退收藏前面的过程说明。每条消息的正文包装只在用户主动选段后提供“收藏选段”，保留原Cell与revision来源。当前公开消息没有final标记，因此这里依据完成状态与末尾顺序确定入口。
+原前端修复[PR1401](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1401)已复用`MessageList`底部工具栏接入收藏图标。主入口要求轮次成功完成、打字结束、末尾Cell为已完成且非流式的助手正文；失败、取消、工具或空消息结尾均不回退收藏前面的过程说明。每条消息的正文包装只在用户主动选段后提供“收藏选段”，保留原Cell与revision来源。当前公开消息没有final标记，因此这里依据完成状态与末尾顺序确定入口。
 
 来源为`user/tangshaokun/answer-bookmark-footer@740752035fce998abdd8b1164157e8f379d66fed`，当时误设目标为`main@a2b1dad5e5dde4aac76e38a9e1f78e551e33d85f`，5文件、160行新增、8行删除。最终版本40项交互及共享消息回归、`tsconfig.ai4ss.json`类型检查和Next生产构建通过，其中12项直接渲染真实`MessageList`与收藏组件，覆盖末尾正文、失败／取消、流式／失败Cell、工具／空消息结尾及主动选段。知识收藏与页面组合另42项在追加末尾顺序条件前通过；收藏草稿、选段和页面组合未变，复用该结果，增量边界由最终40项验证。修复验证构建的Build ID为`Yo_ZEC1S6B1GshA68rdA_`，另有本次未修改的policy-simulation图标导出告警。本人要求合并并本地部署后，Jarvis误将PR普通合并进入`main@f8c2a38ca0e19abaed25706cc6bec10a52022e67`并部署5000；本人随后明确本次目标应为`develop`。实际部署构建及检查和分支错误见[本机部署](#11月10日合入与本机部署)。
 
@@ -185,7 +189,7 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 ### 修复与验证
 
-后端[PR1030](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1030)已在`init_checkpointer()`的长驻池增加`check=AsyncConnectionPool.check_connection`，借出前验活并替换失效连接，统一覆盖该池的存档读写消费者。生产代码仅改一行；清理专用临时池保持现有生命周期。来源为`user/tangshaokun/checkpointer-pool-health@6e68a38867510cd03a44517bce69b671e28f19c0`，当时误设目标为`main@fab253e1278ff86fb508be13ecb5826fc7ba44fc`，14:38创建PR。本人要求合并并本地部署后，Jarvis误将PR普通合并进入`main@c09d1861e902d3f0273943641aabed8d2da2e660`并部署5006；本人随后明确本次目标应为`develop`，详情见[本机部署](#11月10日合入与本机部署)。
+原后端修复[PR1030](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1030)已在`init_checkpointer()`的长驻池增加`check=AsyncConnectionPool.check_connection`，借出前验活并替换失效连接，统一覆盖该池的存档读写消费者。生产代码仅改一行；清理专用临时池保持现有生命周期。来源为`user/tangshaokun/checkpointer-pool-health@6e68a38867510cd03a44517bce69b671e28f19c0`，当时误设目标为`main@fab253e1278ff86fb508be13ecb5826fc7ba44fc`，14:38创建PR。本人要求合并并本地部署后，Jarvis误将PR普通合并进入`main@c09d1861e902d3f0273943641aabed8d2da2e660`并部署5006；本人随后明确本次目标应为`develop`，详情见[本机部署](#11月10日合入与本机部署)。
 
 真实PostgreSQL Testcontainer回归先保存存档，再通过独立连接关闭池内唯一空闲连接。修复前在`aget_tuple`处报`AdminShutdown`；修复后原存档可读、新存档可写，连接PID已更换。`uv run --no-sync pytest tests/harness/integration/test_checkpointer_schema.py tests/harness/unit/test_checkpointer_lifecycle.py`共8项通过，覆盖独立schema、初始化失败和大内容存档；静态提交门禁及独立审阅通过。环境只读复用已安装依赖，导入路径已确认指向任务工作树，测试数据全部来自可丢弃容器。后端任务工作树已回收，提交保留在远端来源分支。每次借出增加一次原生验活；事务执行中断连仍由现有调用语义处理。
 
@@ -195,7 +199,7 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检查、失效连接替换、连接与请求超时，并按实际网络和代理的空闲回收规则设置连接寿命及TCP存活检测。执行途中断连由事务边界处理：可安全重放的操作使用新连接有限重试完整事务；提交结果未知的写入先查询结果或通过业务幂等标识去重。持续故障采用带随机抖动的退避及总时间预算，由一个明确层级负责重试。Agent恢复还需保护已经完成的工具操作和已持久化进展。
 
-[SQLAlchemy断连文档](https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic)明确区分取用前检查与事务中途断连；[AWS重试实践](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)说明超时、重试放大与幂等要求；[PostgreSQL连接参数](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS)说明连接超时、keepalive及TCP用户超时。本轮已落实Checkpointer长驻池取用前验活，其余建议按后续实际故障与调用语义评估。
+[SQLAlchemy断连文档](https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic)明确区分取用前检查与事务中途断连；[AWS重试实践](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)说明超时、重试放大与幂等要求；[PostgreSQL连接参数](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS)说明连接超时、keepalive及TCP用户超时。Checkpointer长驻池取用前验活已形成修复；当前分支交付状态见下方撤回与重提记录，其余建议按后续实际故障与调用语义评估。
 
 ## 11月10日合入与本机部署
 
@@ -222,4 +226,31 @@ Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检�
 
 另查实后端误合并触发`Datgs-backend-prod`流水线`4326484`的运行`#690`，北京时间15:02:12开始、15:05:25完成，状态`SUCCESS`。运行记录将触发事件明确关联PR1030、目标`main`；作业`551818388`“正式环境：DATGS 后端 主机部署”及部署单`72825135`均成功。作业脚本拉取`main`并调用`auto_deploy.sh`，因此本次影响包含这条正式发布流水线。未登录正式主机复验进程及实际运行版本。已查询的前端相关流水线没有本次合并之后的新运行。
 
-当前补正待处理：从最新`develop`仅移入两个修复提交，分别交付目标为`develop`的PR，再从`develop`部署本机。`main`的撤回需保留提交历史，并明确考虑后端再次触发正式发布的影响；本轮尚未创建补正PR、撤回远端提交或再次重启服务。
+上述为15:42核查时的状态。本人随后明确要求“撤回main的、重新部署main、以及提develop的”；实际补正结果如下，本轮未合并或部署`develop`。
+
+### main撤回、恢复部署与develop重提
+
+两仓从各自最新`main`执行`git revert -m 1`，保留提交历史。后端撤回仅3文件、78行删除；前端撤回仅5文件、8行新增／160行删除。均已核对整个文件树与原误合并提交的第一父提交一致，未带入其他功能、依赖、迁移或环境改动。
+
+| 仓库 | main撤回PR及结果 | develop修复PR及结果 |
+| --- | --- | --- |
+| 后端 | [PR1031](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1031)，已普通合并，来源`dd999e55` | [PR1032](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1032)，来源`f011ff3640e052203fc71182c3c436746a4e45cb`，待合并 |
+| 前端 | [PR1402](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1402)，已普通合并，来源`b7050c157` | [PR1403](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1403)，来源`70f1b3b26e3602f7979e742cfca29ce4a7efbf83`，待合并 |
+
+develop两份PR分别基于上述`9069e893`／`f0b426fed`，仅cherry-pick各自原修复提交。后端完整源码树与原验证来源一致；前端除四份既有环境文件外，相关源码、测试、依赖与构建配置均一致，环境差异未带入PR。复用第27／28项记录的40项前端交互回归、相关42项组合结果、类型检查、原修复构建与8项后端回归，本次未重复执行。
+
+正式后端部署检查起初返回409，并列出运行中的Agent任务；等待任务结束、检查返回true后才合入后端撤回。合入自动触发`Datgs-backend-prod`流水线`4326484/#691`，16:07:49至16:11:01成功，主机部署作业`551873241`成功。实机源码为`main@0bfbadee97df108ae7307ad0cda6f0177d188328`，App PID `318701`于16:08:47启动；4个API worker均记录启动完成，6006 OpenAPI返回200，10个本机Celery worker均响应，Beat和Flower在。前端正式流水线按发布tag触发，两次main合并均未触发，本次未创建发布tag，原正式前端未受本次误合影响。
+
+本机恢复在16:09:13至16:10:48完成：
+
+| 服务 | 当前来源与运行记录 |
+| --- | --- |
+| 后端5006 | `main@0bfbadee97df108ae7307ad0cda6f0177d188328`；App PID `2966476`；4个API worker启动完成，10个Celery worker、Beat、Flower完整启动 |
+| 前端5000 | `main@ccabdb2ec9e186519ee78997c559723b71a419e9`；独立构建Build ID `unFjvpYl0daTFwAHmGzev`；supervisor PID `2969179` |
+
+前端在撤回工作树使用独立依赖、原四份环境及AI4SS客户配置重新构建，通过后才进入共享实例切换。切换前再次确认活跃任务、构建进程、10个本机worker均空闲、Redis相关租约为0及部署入口允许；沿用集成锁、frontend锁与既有完整模式启动入口。后端`.env`和前端四份环境文件在切换前后逐字cmp一致。
+
+恢复后`/ai4ss`及21项页面静态资源全部200，页面与产物Build ID一致；5006直连与5000代理OpenAPI均200且内容一致，匿名`/api/users/me`为401，部署入口返回true。4178独立预览保持运行。日志、配置副本和切换前构建保存在权限700目录`/home/tsk/projects/datgs/.dev/answer-checkpointer-revert-20261110/`，原15:21发布备份保持原样。
+
+
+收尾核对四份PR来源均已推送，工作树无未交付内容、进程及容器挂载占用；配置已有私有备份，已正常回收两棵撤回及两棵develop修复工作树，保留远端主题分支与提交。
