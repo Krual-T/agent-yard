@@ -1,14 +1,18 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: 两项修复已从main撤回并恢复正式后端与本机5000/5006；修复分别重提develop的PR1032和PR1403，待合并
+description: 11月10日新建研究409由空间级运行锁拦截；main已恢复部署，收藏与连接修复重提develop待合并
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T16:15:06+08:00'
+  at: '2026-11-10T16:31:47+08:00'
 sources:
+- id: research-space-busy-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-domain-busy-readonly-diagnosis
+  author: agent:jarvis
+  title: 截图提示、5006请求日志与蓝藻分割方向的只读PostgreSQL和Redis核对
 - id: main-revert-develop-prs-20261110
   resource: command://yx/pipeline/4326484/run/691
   author: agent:jarvis
@@ -200,6 +204,21 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检查、失效连接替换、连接与请求超时，并按实际网络和代理的空闲回收规则设置连接寿命及TCP存活检测。执行途中断连由事务边界处理：可安全重放的操作使用新连接有限重试完整事务；提交结果未知的写入先查询结果或通过业务幂等标识去重。持续故障采用带随机抖动的退避及总时间预算，由一个明确层级负责重试。Agent恢复还需保护已经完成的工具操作和已持久化进展。
 
 [SQLAlchemy断连文档](https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic)明确区分取用前检查与事务中途断连；[AWS重试实践](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)说明超时、重试放大与幂等要求；[PostgreSQL连接参数](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS)说明连接超时、keepalive及TCP用户超时。Checkpointer长驻池取用前验活已形成修复；当前分支交付状态见下方撤回与重提记录，其余建议按后续实际故障与调用语义评估。
+
+## 29. 新建研究被空间占用拦截（2026-11-10）
+
+本人在发起区输入“你好”，收到“空间内仍有研究运行或其他操作，请先暂停或等待完成后重试。”截图。实际入口为开发机5006，空间“蓝藻分割方向”`eaaadb94-5c22-400f-895f-1b765fdb0bca`，项目“蓝藻分割A方向”`8a622d16-5f02-4628-8682-e60f83c5ac4f`；运行后端为撤回后的`main@0bfbadee`。
+
+后端`service.py:218`在创建任务前获取`research_domain_write_guard(domain_id)`；`write_guard.py:34`发现同一空间存在运行租约时抛出`RESEARCH_DOMAIN_BUSY`，HTTP409。`run_guard.py`将键按domain_id组织，整个空间内的运行和业务写入互斥。`session_extension.py`在单次运行开始时获取租约、结束时按原run_id释放。因此已有对话生成回答期间，发起区新建另一条研究会被拦截；当前实现的锁覆盖整个空间。前端将错误统一映射为截图文案，未展示占用任务名称与跳转入口。
+
+| 被拦截请求（北京时间） | 同空间实际运行 |
+| --- | --- |
+| 16:21:34与16:21:37—38多次POST tasks返回409 | 第一条“你好”`687978f4-75f7-43d7-bdb6-7bd238ab88e0`于16:21:30受理，16:21:48.969转为waiting_for_input |
+| 16:22:22 POST tasks返回409 | 第三条“你好”`54dd8d69-9dd4-48f1-b0a1-a01b892f7dce`于16:22:15受理，16:22:31.089转为waiting_for_input |
+
+中间16:21:53与16:22:14各有一次新建任务201成功；第二条“你好”`e90b3207-a369-48ec-8c4c-ddef3441bb8b`于16:22:03转为completed。只读核查时，以上三轮active_run_id均为空；空间Redis run／write键均不存在，TTL=-2。拦截时有实际运行，随后已释放。被409拒绝的新建请求尚未进入模型运行。
+
+本轮仅诊断，未修改代码、锁或业务数据，未重启服务。Jarvis建议围绕实际共享资源重新审查互斥范围，明确允许的独立任务并发，并在提示中提供占用任务及进入／暂停入口；这是尚未实施的建议。
 
 ## 11月10日合入与本机部署
 
