@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 专报四体裁已接入现有Team，十三份专业Prompt与develop双仓PR，模型验收及未验边界
+description: 专报四体裁已接入现有Team，十二份专业Prompt与develop双仓PR，比较分析模型回归仍有待修问题
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-11T00:18:25+08:00"
+  at: "2026-11-11T01:16:17+08:00"
 sources:
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
@@ -35,7 +35,7 @@ sources:
     author: human:tang-shaokun
     title: 本次PR应合并到develop
   - id: frontend-implementation-20261110
-    resource: git://datgs-frontend/51759d668c47e7773b308d94f82464415e9282a4
+    resource: git://datgs-frontend/bc3f43f08e2a1a635cefefd91d137e71a21aa752
     author: process:codex
     title: 四体裁类型、默认值及创建和恢复的组件行为回归
   - id: frontend-pr-20261110
@@ -50,6 +50,10 @@ sources:
     resource: git://datgs-backend/dc8ae4605dfcc7d80f62dd09a51b758eb0e6d685
     author: process:codex
     title: 四体裁注册、十二份专业Prompt、现有Team装配与确定性回归
+  - id: backend-final-20261111
+    resource: git://datgs-backend/4f8b3c8be7373c6f0c40b188a737bcd09472f8e4
+    author: process:codex
+    title: 同步develop后的最终来源与验收记录，比较分析语义仍未通过
   - id: backend-pr-20261110
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045
     author: process:codex
@@ -76,7 +80,7 @@ sources:
 
 本人本次补充明确：统一称“体裁”；“专报系列”是对四个体裁的逻辑归类。当前四体裁没有示例文本，先不引入体裁 Skill，未来有示例材料后再按需接入。模块 `AGENTS.md` 要列清开发体裁覆盖的子智能体、每个 Prompt 的目录、文件名及缺失回退。[^owner-genre-refinement-20261110]
 
-实现沿用已定方案：对策建议 `counter_measure`、比较分析 `comparative_analysis`、形势研判 `situation_analysis`、产业研究 `industry_research` 分别注册 `genre`，复用 `write` 主控、十个子角色、九阶段及两处用户确认。主控固定使用 `assistants/main/prompts/zh/main.md`，在意图阶段注入所选体裁，四项复用现有专报意图模型。总规划、写作蓝图、主笔三个角色各新增四份完整专业 Prompt，比较分析依据真实漏检另补一份专业审验 Prompt，共十三份。对策建议、形势研判、产业研究各共用七个角色，比较分析共用六个；其他角色使用自己的 `general_long_form.md`。蓝图在现有论证架构、全文结构、写作控制中传递专业要求，供下游审验与修订读取。四体裁在 `genre_skills.py` 中映射空元组，数据分析继续按原职责使用 `data-viz`。没有新增系列层或复制四套运行框架。[^writing-development-plan-20261110]
+实现沿用已定方案：对策建议 `counter_measure`、比较分析 `comparative_analysis`、形势研判 `situation_analysis`、产业研究 `industry_research` 分别注册 `genre`，复用 `write` 主控、十个子角色、九阶段及两处用户确认。主控固定使用 `assistants/main/prompts/zh/main.md`，在意图阶段注入所选体裁，四项复用现有专报意图模型。总规划、写作蓝图、主笔三个角色各新增四份完整专业 Prompt，共十二份；其他七个子角色共用自己的 `general_long_form.md`。蓝图在现有论证架构、全文结构、写作控制中传递专业要求，供下游审验与修订读取。四体裁在 `genre_skills.py` 中映射空元组，数据分析继续按原职责使用 `data-viz`。没有新增系列层或复制四套运行框架。[^writing-development-plan-20261110]
 
 模块文件表覆盖全部十个子角色，专属路径均为 `assistants/subagent/<角色>/prompts/zh/<genre_id>.md`，以精确文件名选择。文件缺失或只有空白时回退到同角色目录的 `general_long_form.md`；主控不参与这一选择，共享层仍单独拼接。皮书除数据分析外九个角色均有 `pishu_report.md`，数据分析使用通用文件。这些是源码核实的当前规则。
 
@@ -92,13 +96,15 @@ sources:
 
 ## 验证与交付状态
 
-后端 206 个不同单元场景、71 个不同集成场景通过，覆盖七体裁注册、四体裁与十角色资源装配、空体裁 Skill、意图合同及确认、创建与历史、恢复、fork、旧体裁及阶段权限。普通合并 develop 后，同范围206 unit与71 integration各一次完整通过。集成环境使用可丢弃 PostgreSQL/Redis；首轮环境超时及三类测试准备问题修复后，对应失败项已复跑通过。[^backend-implementation-20261110]
+后端 206 个不同单元场景、71 个不同集成场景通过，覆盖七体裁注册、四体裁与十角色资源装配、空体裁 Skill、意图合同及确认、创建与历史、恢复、fork、旧体裁及阶段权限。普通合并 develop 后，同范围 206 unit 与 71 integration 各一次完整通过。最终十二份资源的选择、回退和渲染 79 项复跑通过；最后同步 `4f4a88ae` 后，正式 Write 能力、语言与 Bundle 装配 15 项复跑通过。79 项和 15 项均属于原 206 项，其他未受影响结果复用此前执行记录。集成环境使用可丢弃 PostgreSQL/Redis；首轮环境超时及三类测试准备问题修复后，对应失败项已复跑通过。[^backend-implementation-20261110][^backend-final-20261111]
 
-前端同步最新 develop 后，原六组101条加共享事件直接消费者三组18条，119/119通过；`typecheck:write` 在修改前后均有相同的 42 条既有错误，无新增诊断。两次正式构建在编译阶段被系统以 137 终止，未取得构建通过证据。浏览器运行时无可用实例，真实页面视觉验收待补。
+前端在 `51759d668`（已同步 `develop@777aa757`）运行九组测试，原六组 101 条加共享事件直接消费者三组 18 条，119/119 通过；`typecheck:write` 在修改前后及该次同步后均有逐项相同的 42 条既有错误，无新增诊断。最终再同步 `47ac377d`，增量仅为审读 queued 状态，无 Write 消费者，复用上述结果。两次正式构建在编译阶段被系统以 137 终止，未取得构建通过证据。浏览器运行时无可用实例，真实页面视觉验收待补。
 
-真实模型回归使用生产角色装配与已配置模型、冻结研究材料，分别运行规划→蓝图→正文。首轮发现形势将未知信号写成“未发生”，后续还定位了产业“暂缓采购”升级为“转单”、形势因果提醒引入未提供的“暂时平稳”；修订后对策、形势、产业的同输入样例已保留事实与关键反证。比较分析仍把可比差距转成已存在的可实现潜力，蓝图还将候选成因写成确定共同作用；通用及首轮专业审验未充分纠正，新增专业审验Prompt正在同一失败稿上收敛验证。代码接入已完成，比较样例语义验收仍待完成。线上检索与完整九阶段服务联调未执行。
+真实模型回归使用生产角色装配与已配置模型、冻结研究材料，分别运行规划→蓝图→正文。修订后，对策、形势、产业三个同输入样例的关键事实、反证和硬约束人工核对通过：形势保留未知监测状态，产业保留“暂缓采购”。比较分析曾将可比差距直接转成可实现潜力，研究方案已预置这一错误前提；修订总规划后重跑三角色链，再调整蓝图正式确定中心判断的原专业步骤，最后沿用该研究方案重跑蓝图→正文。最终正文 904 可见字符、5 处引用，已消除主要事实越界，生产引用账本核验成功。[^backend-final-20261111]
 
-本人纠正本次PR目标为 `develop`。[^owner-pr-target-20261110] 当前交付为[后端 #1045](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045)与[前端 #1411](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411)，目标均为 `develop`；旧main PR1044/1408已关闭。后端已普通merge develop@`9e705c40`，前端已普通merge develop@`777aa757`并推送来源`51759d66`。完整分支约定见[DATGS开发分支与工作树](datgs/development-workflow.md)。当前未合并PR、未部署共享5000/5006，开发工作树保留供后续修订与完整流程补验。[^frontend-pr-20261110][^backend-pr-20261110]
+**比较样例语义验收仍未通过。** 研究方案及蓝图局部仍把候选成因写成确定共同作用；蓝图仍由停运推导减排效果，且两处证据索引指错；正文一处远郊通勤事实缺本句引用。追加专业审验草稿的两次回归未修复目标问题，已撤回，最终保持十二份专业资源。各轮失败、修法与最终实读结论保存在后端经验及验收文档；线上检索与完整九阶段浏览器联调未执行。[^backend-final-20261111]
+
+本人纠正本次 PR 目标为 `develop`。[^owner-pr-target-20261110] 当前交付为[后端 #1045](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045)与[前端 #1411](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411)，目标均为 `develop`；旧 main PR1044/1408 已关闭。后端普通 merge 同步至 `develop@4f4a88ae`，最终来源 `4f8b3c8b`；前端普通 merge 同步至 `develop@47ac377d`，最终来源 `bc3f43f0`，两来源均已推送。完整分支约定见[DATGS 开发分支与工作树](datgs/development-workflow.md)。当前两 PR 均待审、未合并，未部署共享 5000/5006，开发工作树保留供已知语义问题修订及构建、完整流程补验。[^frontend-pr-20261110][^backend-pr-20261110][^backend-final-20261111]
 
 下文保留此前旧 Prompt 资产和职责映射；其源码基线是前一轮核查提交。
 
@@ -190,7 +196,7 @@ sources:
 | 证据综合 | 沿用现有综合能力，按四类问题组织发现 | 旧策源提供素材筛选参考，现有角色承担更完整的证据判断。需要观察四类样例，再判断是否补专门规则。 |
 | 写作蓝图 | 重点适配四类文章组织与论证方式 | 主要来源为旧大纲与总规划中的撰写规划。 |
 | 正文撰写 | 重点适配四类专业写法 | 主要来源为各类旧写作 prompt，并转换为当前整篇成文合同。 |
-| 正文审验、正文修订 | 审验以当前角色为基础，比较分析依据真实漏检补专属Prompt；正文修订共用 | 本次旧附件中缺少独立审验和修订prompt；专业审读取舍依据本轮真实回归。 |
+| 正文审验、正文修订 | 共用当前角色，吸收蓝图传递的专业质量要求 | 本次旧附件中缺少独立审验和修订prompt；比较专属审验试验未修复目标失败，已撤回草稿。 |
 | 数据分析 | 共用当前按需出图能力 | 旧三份导出未提供独立数据分析角色 prompt，当前可由证据综合按需委派。 |
 
 ## 迁入时处理的旧模板预设
@@ -222,6 +228,7 @@ sources:
 [^frontend-implementation-20261110]: 独立前端工作树实现提交及组件行为验证，具体运行记录见后端验收文档。
 [^frontend-pr-20261110]: 已创建的 Codeup 前端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
 [^backend-implementation-20261110]: 开发机独立工作树中的后端功能提交；验收文档记录分轮结果和真实模型行为观察。
+[^backend-final-20261111]: 后端最终来源提交中的正式验收文档和经验记录；最终比较样例存在已确认的蓝图语义及正文引用覆盖问题，未标记通过。
 [^backend-pr-20261110]: 已创建的 Codeup 后端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
 
 [^owner-pr-target-20261110]: 汤少坤在本次会话直接指出PR应合并到develop；已核实当前双仓PR实际目标。
