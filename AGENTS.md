@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻三类标注：Luna 前置准备与操作指令](wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md) — 历史回看、编号跳转与扁平化界面已合入工具main，尚未更新7860；未采纳图片重审与正式运行入口见正文
+- [蓝藻三类标注：Luna 前置准备与操作指令](wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md) — 7860已更新：历史重改、第N张及未采纳跳转；分级选区保存同框，模型依据收为图标
 - [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁的完整Team开发、角色Prompt路径与缺失回退规则
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日按本人新提议调整：确认时中央展示任务或方案，自动执行时展示对应Agent处理过程，成稿后阅读正文；保留顶部三节点
 - [Fayu Service Hub](wiki/projects/company-dashboard.md) — 公司内部服务目录；已在开发机部署，支持配置归档、依赖拓扑、具名权限及DATGS和数据库运行采集

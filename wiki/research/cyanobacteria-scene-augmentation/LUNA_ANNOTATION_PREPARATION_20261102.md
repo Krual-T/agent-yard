@@ -1,18 +1,18 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 历史回看、编号跳转与扁平化界面已合入工具main，尚未更新7860；未采纳图片重审与正式运行入口见正文
+description: 7860已更新：历史重改、第N张及未采纳跳转；分级选区保存同框，模型依据收为图标
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
   - id: review-navigation-request-20261110
-    resource: conversation://lifekernel/2026-11-10-cyanobacteria-review-navigation
+    resource: conversation://codex/01a1c59c-0b62-7d52-b842-4b414530e119
     author: human:tang-shaokun
-    title: 要求回看和重改已打标图片、合并复核与选区操作框、去掉五个切换按钮并增加第N张跳转
+    title: 要求历史重改、第N张及未采纳跳转、扁平化操作框与聚类进度，并明确授权更新7860
   - id: review-navigation-validation-20261110
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-luna-review-navigation
     author: process:codex
-    title: fe6d03a合入main，67项后端与两组前端测试、真实图片浏览器操作及原尺寸导出通过
+    title: 9fcf991合入main并更新7860；工程验收、正式只读浏览器验证及681条采纳记录核对通过
   - id: reviewer-glare-samples-20261110
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-reviewer-glare-samples
     author: process:codex
@@ -121,15 +121,19 @@ sources:
 
 ### 历史回看、编号跳转与界面扁平化（2026-11-10）
 
-本人反馈已打标图片难以回看和重新选择，认为界面层级、嵌套过多；要求去掉“对照复核 / 区域卡片 / 旧标注范围 / 选取反光区 T / 模型方案”五个切换按钮，将复核和选区放入一个操作框，并补充跳到第 N 张的需求。[本人要求](conversation://lifekernel/2026-11-10-cyanobacteria-review-navigation)
+本人反馈已打标图片难以回看和重选，界面层级、嵌套过多。要求去掉五个材料切换按钮，复核与选区合在一个操作框；增加第 N 张和未采纳跳转，去掉底部两个展开区，把模型建议与依据收成图片旁的“!”图标，把保存按钮移入上方操作框，并修正聚类进度与控件对齐。本人明确授权“更新 7860”。[本人要求及授权](conversation://codex/01a1c59c-0b62-7d52-b842-4b414530e119)
 
-已在 R740 的独立工作树完成，提交 **fe6d03a** 已快进合入工具本地 main，主题分支 user/tangshaokun/luna-review-navigation 保留。导航支持全部图片、待处理、已采纳筛选，以及上一张、下一张和第 N 张输入跳转；序号按整批任务排序保持稳定，未完成模型审核的目标会提示稍后复核。页面以一个工作区承载图片、轻重分级与反光选区，T 工具直接展开，模型依据按需查看。
+工具提交 **fe6d03a、9fcf991** 已合入本地 main，主题分支 user/tangshaokun/luna-review-navigation 保留。上方可筛选全部、待处理、已采纳，按整批稳定序号跳到第 N 张；“下一张未采纳”和保存后都跳到当前图片之后的待处理项，末尾回到首张待处理图，处理完毕显示空态。模型尚未完成审核的图片会提示稍后复核。
+
+页面以一个工作区承载图片、轻重分级、反光选区与保存。图片旁只常驻“!”图标，点击可看模型判断和依据，按 Esc 或点击外部收起。底部的导出设置、规则与模型输入展开区已移除，导出和并发管理保留 CLI 入口。重新聚类时只显示一处进度提示，暂时禁用切图、分级与选区；选区未闭合时保留现场、提示原因并恢复操作。
 
 重新打开已采纳图时恢复保存的精确分组及等级，包括人工 T 与重聚类后的 A/B；可改级、重新选区或套用完整模型方案后再次保存。修订号继续阻止过期页面提交。已导出图修改后重新进入待导出，新结果使用带修订号的独立目录，旧结果保留，清单指向最新导出。
 
-验证通过 **67 项后端测试、两组前端逻辑测试**。#124、#260、#262 的独立真实图片副本完成浏览器回看、跳转、改级保存、圈选重聚类、刷新恢复和批量导出；1440、1024、430、375 像素宽度下无横向溢出，浏览器脚本错误为 0。三张 4032×3024 标签的前景与原标注逐像素相等，等级与保存的决定一致；#260 已导出后再次修改 T，从重度改为轻度，修订 5 导出成功且修订 4 原件保留。测试中的等级仅用于工程验收。
+验证通过 **67 项后端测试、两组前端逻辑测试及受影响回调复测**。#124、#260、#262 的真实图片独立副本完成回看、编号与未采纳跳转、改级保存、圈选重聚类、错误恢复、刷新恢复和导出；1440、1024、430、375 像素宽度下无横向溢出，浏览器脚本错误为 0。三张 4032×3024 标签的前景与原标注逐像素相等，旧修订导出原件保留。测试中的等级用于工程验收。
 
-**代码已交付，正式 7860 尚未更新或重启。** 本轮只操作隔离测试副本，正式人工决定保持原样。验收入口为 R740 的 /home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/review-navigation-nd0xpwe1/validation-summary.json；浏览器截图与结果位于 [本机会话可视化目录](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c59c-0b62-7d52-b842-4b414530e119/luna-review-navigation/)。[执行核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-luna-review-navigation)
+北京时间 **22:27**，正式 **7860 已更新为 9fcf991**。重启前备份完整队列；更新前后全部数据库表一致，**681 条既有采纳、1199 条人工队列、1200 条模型任务记录逐条保留**。正式浏览器只读核验通过：#260 恢复 A/B 均为重度，模型依据图标、打开选区与返回复核正常，未采纳跳转到 #691。分类训练继续独立运行。
+
+验收文件保存在 R740 的 /home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/review-navigation-nd0xpwe1/，正式升级备份与核验位于正式批次的 review-navigation-upgrade-lh_8x35v/；实际进程、版本及回滚入口以 gradio-server.json 为准。浏览器截图与结果位于[本机会话可视化目录](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c59c-0b62-7d52-b842-4b414530e119/luna-review-navigation/)。[执行核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-luna-review-navigation)
 
 ### 未采纳图片用新版审核重跑（2026-11-10）
 
