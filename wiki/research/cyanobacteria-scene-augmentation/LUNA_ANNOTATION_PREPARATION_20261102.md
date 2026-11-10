@@ -1,10 +1,18 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 整组转T及审核工具已上线7860；11月10日已启动849张未采纳图片的新版审核，351条既有采纳保留，进度入口见正文
+description: 历史回看、编号跳转与扁平化界面已合入工具main，尚未更新7860；未采纳图片重审与正式运行入口见正文
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: review-navigation-request-20261110
+    resource: conversation://lifekernel/2026-11-10-cyanobacteria-review-navigation
+    author: human:tang-shaokun
+    title: 要求回看和重改已打标图片、合并复核与选区操作框、去掉五个切换按钮并增加第N张跳转
+  - id: review-navigation-validation-20261110
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-luna-review-navigation
+    author: process:codex
+    title: fe6d03a合入main，67项后端与两组前端测试、真实图片浏览器操作及原尺寸导出通过
   - id: reviewer-glare-samples-20261110
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-reviewer-glare-samples
     author: process:codex
@@ -110,6 +118,18 @@ sources:
 2026-11-03，本人明确要求代码写在 **3090，不能在 ThinkPad 开发**，优先用 Python 快速构建 Gradio，并与蓝藻项目放在一起。当前源码、环境、测试和服务均已迁到 `hhu-lab-3090-tsk`，固定目录为 `/home/tsk/projects/cyanobacteria_mae/tools/luna_annotation`。本工具目录单独维护 Git；父训练项目已于11月6日建立Git并完成[训练工程迁移](../../projects/cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)。**2026-11-04，本人认可两组试跑后，已用工具 `main` 的 `97502bd` 启动新版 V1 全量。** 上一版三组服务运行过 `add0a6e`，包含 V1 全量 `ff8dd38`、空范围背景处理 `0358904` 和采纳与导出分离 `9f54982`；本人指出旧入口造成混淆后，已关闭旧服务，保留历史数据。LifeKernel 的 `scripts/cyanobacteria_*` 仅保留迁移前实现，后续改工具应在 3090 进行。
 
 服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。**当前正式批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-human-review`**；服务器绑定 `127.0.0.1:7860`，通过 SSH 转发访问 [新版全量人工复核页](http://localhost:7860/)。2026-11-04 已关闭旧三组服务与临时 `7862` 服务，让新版接管本人一直使用的 `7860` 入口；上一版批次 `v1-human-review` 和原有人工决定继续保留。切换后页面、加载 API 和共用参考图均验证通过，实际组别为 A/B，后台模型进程继续运行。运行版本与切换核验保存在新批次的 `gradio-server.json`。[切换来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-review-port-7860-cutover) 启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
+
+### 历史回看、编号跳转与界面扁平化（2026-11-10）
+
+本人反馈已打标图片难以回看和重新选择，认为界面层级、嵌套过多；要求去掉“对照复核 / 区域卡片 / 旧标注范围 / 选取反光区 T / 模型方案”五个切换按钮，将复核和选区放入一个操作框，并补充跳到第 N 张的需求。[本人要求](conversation://lifekernel/2026-11-10-cyanobacteria-review-navigation)
+
+已在 R740 的独立工作树完成，提交 **fe6d03a** 已快进合入工具本地 main，主题分支 user/tangshaokun/luna-review-navigation 保留。导航支持全部图片、待处理、已采纳筛选，以及上一张、下一张和第 N 张输入跳转；序号按整批任务排序保持稳定，未完成模型审核的目标会提示稍后复核。页面以一个工作区承载图片、轻重分级与反光选区，T 工具直接展开，模型依据按需查看。
+
+重新打开已采纳图时恢复保存的精确分组及等级，包括人工 T 与重聚类后的 A/B；可改级、重新选区或套用完整模型方案后再次保存。修订号继续阻止过期页面提交。已导出图修改后重新进入待导出，新结果使用带修订号的独立目录，旧结果保留，清单指向最新导出。
+
+验证通过 **67 项后端测试、两组前端逻辑测试**。#124、#260、#262 的独立真实图片副本完成浏览器回看、跳转、改级保存、圈选重聚类、刷新恢复和批量导出；1440、1024、430、375 像素宽度下无横向溢出，浏览器脚本错误为 0。三张 4032×3024 标签的前景与原标注逐像素相等，等级与保存的决定一致；#260 已导出后再次修改 T，从重度改为轻度，修订 5 导出成功且修订 4 原件保留。测试中的等级仅用于工程验收。
+
+**代码已交付，正式 7860 尚未更新或重启。** 本轮只操作隔离测试副本，正式人工决定保持原样。验收入口为 R740 的 /home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/review-navigation-nd0xpwe1/validation-summary.json；浏览器截图与结果位于 [本机会话可视化目录](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c59c-0b62-7d52-b842-4b414530e119/luna-review-navigation/)。[执行核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-luna-review-navigation)
 
 ### 未采纳图片用新版审核重跑（2026-11-10）
 
