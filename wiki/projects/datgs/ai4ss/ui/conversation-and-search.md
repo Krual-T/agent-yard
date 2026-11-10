@@ -1,13 +1,13 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: 对话独立并发修复PR1038已合入develop；5006等待学术审验收尾后更新
+description: 对话独立并发修复PR1038已合入develop并部署5006，启动与代理检查通过
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T21:00:12+08:00'
+  at: '2026-11-10T21:29:39+08:00'
 sources:
 - id: thread-run-concurrency-5006-release-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-thread-run-concurrency-5006-release
@@ -252,7 +252,16 @@ Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检�
 
 本人要求“合并，然后重新部署5006”。合入前develop已增加账号并发额度及学术审验模型调整；在原主题分支普通merge同步`develop@e3496e18115cfecc8fc57e5f8af19fbf881064a1`，得到来源`136a7f2332575e2068fce62b65eb04c89e7bbea3`。针对对话并发、归档与受理竞争、取消清理及消息盒子接续的28项组合回归全部通过。20:23通过云效以`no-fast-forward`普通合并PR1038，核实状态为`MERGED`、目标为`develop`，合并提交`e24667e68610eeb76c0b249fdb12225f86f4dae9`与上述来源的文件树完全一致。
 
-部署前核查同项目任务、共享主工作区、Celery、Redis租约和部署接口。共享后端当时运行`fab5db84`，10个本机Celery worker均响应且active／reserved／scheduled为零。最终切换复查发现新的运行租约；只读查询确认学术审验根会话及子任务仍在运行，租约每10秒续期，部分子任务持续完成。本人明确选择“等待任务结束后自动部署”；暂缓重启，并启动仅在运行租约释放、队列空闲且部署检查通过时才执行的等待器，5006继续服务。部署材料保存在开发机权限受限目录`/home/tsk/projects/datgs/.dev/thread-run-concurrency-20261110/deploy-5006/`，环境副本不进入Git。
+部署前核查同项目任务、共享主工作区、Celery、Redis租约和部署接口。共享后端当时运行`fab5db84`；切换复查发现学术审验根会话及子任务仍在运行。按本人明确选择的“等待任务结束后自动部署”，保持旧服务运行，待任务收尾及mutation租约释放后再切换。21:12最终复查确认10个本机Celery worker均响应，active／reserved／scheduled为零，运行和业务写入租约均为零，部署接口允许更新。
+
+21:12:01至21:13:24，在既有集成锁内通过`dev.sh`正常停止并启动完整后端，5006更新到上述develop合并提交。`.env`与切换前副本逐字节一致，依赖锁与数据库结构无本次变更。实际运行来源如下，5000保持原进程与构建：
+
+| 实例 | 已核对的运行版本与进程 |
+| --- | --- |
+| 后端5006 | `e24667e68610eeb76c0b249fdb12225f86f4dae9`；App `3837511`，Gunicorn `3837792`，API worker `3837803/3837804/3837810/3837811`；10个Celery worker、Beat、Flower均在 |
+| 前端5000 | `ccabdb2ec9e186519ee78997c559723b71a419e9`；PID `2969179`及Build ID `unFjvpYl0daTFwAHmGzev`保持原样 |
+
+最终健康检查通过：5006直连和5000代理OpenAPI均200且内容一致，AI4SS页面200、页面Build ID与产物一致，匿名`/api/users/me`为401，两处部署接口均返回true。实际文件日志确认当前4个API worker均完成启动，切换后没有traceback；核验使用配置中的日志路径及当前worker PID。复用合入前28项组合回归，未新增真实模型消息。部署快照、等待及切换日志、`health.json`与`completed.json`保存在开发机权限受限目录`/home/tsk/projects/datgs/.dev/thread-run-concurrency-20261110/deploy-5006/`，环境副本不进入Git。
 
 ## 11月10日合入与本机部署
 
