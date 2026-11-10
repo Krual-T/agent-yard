@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日按截图调整为左正文右任务面板，独立HTML展示完整九阶段时间轴；系统自动推进，仅任务与方案两处确认，成稿修改可选
 - [Fayu Service Hub](wiki/projects/company-dashboard.md) — 公司内部服务目录；已在开发机部署，支持配置归档、依赖拓扑、具名权限及DATGS和数据库运行采集
 - [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 四类专属标题思路、大纲、正文prompt的角色适配，以及共用节点的复用范围
-- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日按现有写作流程制作六场景交互参考，采用协作区与文稿区布局；Figma配色待核对，等待本人反馈
 - [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 箴研与智谋分角色评测第二版Markdown和HTML已于11月10日按授权仅以压缩包发送陈泽，含12组教学样题
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
