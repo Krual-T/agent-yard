@@ -11,7 +11,7 @@
 
 * [AI4SS 开发同步（2026年11月2日）](2026-11-02-development-sync.md) - 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
 * [AI4SS 开发进展与历史入口](ai4ss-development-plan.md) - AI4SS最近进展的专题入口及10月27—31日设计、集成和验收历史
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 11月10日两项修复从main撤回后，5000/5006已恢复部署main；develop修复PR待合并，当前版本见对话与搜索页
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 前端页面与组件约定及历史；5000／5006的当前部署来源统一见对话与搜索页
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 消息盒子按轮次接续设计](ai4ss-mailbox-event-driven-design.md) - 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
