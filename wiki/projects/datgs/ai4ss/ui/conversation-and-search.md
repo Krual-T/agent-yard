@@ -1,14 +1,17 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: UI问题13、14、16、17、23：滚动、搜索、视觉、运行冲突与消息编辑
+description: UI问题13、14、16、17、23、27、28：对话、搜索、收藏及运行故障
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-06T23:04:13+08:00'
+  at: '2026-11-10T11:13:04+08:00'
 sources:
+- id: answer-checkpointer-diagnosis-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-answer-and-checkpointer-diagnosis
+  author: agent:jarvis
 - id: original-record-1
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md
   author: project:lifekernel
@@ -139,3 +142,26 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 8个文件共89项定向回归、AI4SS专项类型检查通过。浏览器使用真实MessageList、ChatComposer及ResearchLauncher组件的隔离夹具，验证编辑区无边框及拖拽角、自动增高、按钮配色，以及三处Enter提交与Shift+Enter换行；夹具使用合成数据，不发起真实模型任务。[编辑态效果图](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-desktop.png)。正式AI4SS构建200.78秒通过，已于11月1日更新5000；运行版本、静态资源和代理检查统一见[当前部署](../../ai4ss-frontend-components.md#空间项目管理与视觉统一当前)。
 
 部署后在已登录的5000真实对话中进入编辑并取消，确认展开后的气泡宽704px，内外边框均为0，拖拽关闭，重新执行为品牌红底白字；未提交修改或触发模型。[5000实际效果](/home/Shaokun.Tang/.codex/visualizations/2026/11/01/01a19544-a79f-73a1-b65d-f0cdaabd23bf/ai4ss-message-editor-5000.png)。
+
+## 27. 过程说明下显示收藏回答（2026-11-10）
+
+本人提供截图，询问“收藏回答”放在“我先并行检索学术文献和公开网页”这段说明下面是否合适。只读核对5000实际加载的生产页面与脚本：前端源码和发布记录均为`develop@d37e817401e6b3e46c82a35bf5caec3bac8766d9`，Build ID为`uDq-YI4R1LejVsZuvczPr`，编译脚本包含相同的收藏逻辑。
+
+`ResearchConversation.tsx:49`为每条助手消息包装`KnowledgeAnswer`；`KnowledgeCaptureActions.tsx:24`按`!active && !cell.is_streaming && content`在该条正文下展示按钮。`MessageList.tsx:470`按Turn和revision计算active，因此正常活跃轮次会隐藏按钮；轮次结束后，中间过程消息也可显示收藏入口。现有条件没有识别最终回答或成功完成状态。
+
+实际保存的是当前Cell的`payload.content`或其中连续选段，来源携带thread、cell、turn、revision；该操作不包含后续工具结果和其他助手消息。复制、下载已经位于整轮底部，取本轮最后一个助手Cell。Jarvis建议把“收藏回答”主入口放到完整成果回答末尾，与复制、下载并列；过程说明通过选段收藏保留。最终成果的判定应覆盖失败轮次仅留下过程说明的情况。此建议尚未实施。
+
+## 28. 发送你好后因存档数据库连接断开而失败（2026-11-10）
+
+本人截图中的“执行失败：Agent run failed”对应当天10:59两次“你好”运行。后端5006的源码为`5ba26d8156d42d963fbcb97fa2c1df86c1fc2635`，四个API worker均于11月9日21:00启动。
+
+| 失败时间（北京时间） | thread_id | run_id |
+| --- | --- | --- |
+| 10:59:09.535 | `c2e8c19d-3c16-4a65-84aa-a826cd079499` | `c7c34765-d643-45ae-be4f-b2088b8a2702` |
+| 10:59:14.395 | `3191b1ec-cc57-444a-a34b-82b283f4199b` | `aef60af2-c2d2-4498-a040-48cc342196bc` |
+
+两次消息均已获HTTP202，随后在LangGraph读取Checkpointer的`aget_tuple → cur.execute`阶段抛出`psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly`。模型用量和费用均为0。错误日志为`/home/tsk/projects/datgs/datgs-backend/logs/2026-11-10/datgs_error_2026-11-10.log:1014`及`:1135`；应用日志`:5463`、`:5465`及`:5614`、`:5615`分别记录丢弃四条`BAD`连接。第二次Langfuse轨迹`816dd699cb7fa1138d3ba95e445bdd21`也记录同一错误，LangGraph持续3ms、用量0。
+
+`app/modules/agent/harness/checkpointer.py:506`构造`AsyncConnectionPool`时未传`check`。当前`psycopg_pool 3.3.3`在默认条件下直接交出池内连接，归还时才识别损坏连接并补建。这使已经断开的连接进入业务读取。建议增加`check=AsyncConnectionPool.check_connection`，在取用时检查并替换失效连接；这是[Psycopg官方连接质量方案](https://www.psycopg.org/psycopg3/docs/advanced/pool.html#connection-quality)。
+
+11:09只读新连接查询成功，数据库启动时间为3月11日，`idle_session_timeout=0`、`idle_in_transaction_session_timeout=1h`；11:12的活动连接快照均为idle，没有idle in transaction。Saver每次操作通过池上下文提交或回滚事务，schema setup单独启用autocommit。服务端最初断开连接的原因仍需PostgreSQL端日志确认。本轮完成日志、轨迹、连接池源码及数据库健康核查，产品代码和共享服务未修改。

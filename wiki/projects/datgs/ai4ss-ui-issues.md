@@ -11,8 +11,11 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-06T23:09:00+08:00'
+  at: '2026-11-10T11:13:04+08:00'
 sources:
+- id: answer-checkpointer-diagnosis-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-answer-and-checkpointer-diagnosis
+  author: agent:jarvis
 - id: before-organization-20261106
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md
   author: project:lifekernel
@@ -21,7 +24,7 @@ sources:
 
 # AI4SS UI 问题入口
 
-本组记录覆盖2026-10-30至11月2日的反馈和验收。问题原编号、本人要求、修订结果与验证边界保留在各专题页；最近前端部署统一从[前端页面与组件约定](ai4ss-frontend-components.md)读取。
+本组记录覆盖2026-10-30至11月10日的反馈、排查和验收。问题原编号、本人要求、修订结果与验证边界保留在各专题页；前端部署按[前端页面与组件约定](ai4ss-frontend-components.md)及各专题的确认日期核对。
 
 ## 专题入口
 
@@ -64,3 +67,5 @@ sources:
 | 24 | [文件预览工具栏图标与样式（2026-11-02）](ai4ss/ui/files-and-previews.md#24-文件预览工具栏图标与样式2026-11-02) |
 | 25 | [项目右侧任务列表独立滚动与知识素材固定（2026-11-02）](ai4ss/ui/navigation-refinements.md#25-项目右侧任务列表独立滚动与知识素材固定2026-11-02) |
 | 26 | [圆角与页签过渡、对话管理及创建描述（2026-11-02）](ai4ss/ui/navigation-refinements.md#26-圆角与页签过渡对话管理及创建描述2026-11-02) |
+| 27 | [过程说明下显示收藏回答（2026-11-10）](ai4ss/ui/conversation-and-search.md#27-过程说明下显示收藏回答2026-11-10) |
+| 28 | [发送你好后因存档数据库连接断开而失败（2026-11-10）](ai4ss/ui/conversation-and-search.md#28-发送你好后因存档数据库连接断开而失败2026-11-10) |
