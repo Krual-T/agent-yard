@@ -152,7 +152,9 @@ A100 使用固定源码提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 的训�
 
 11 月 10 日的负载核查中，两张 A100 的计算占用接近满载、温度均为 85°C，`SW Thermal Slowdown` 均为 `Active`；GPU 0 的两次核心频率读数为 990／870 MHz，GPU 1 为 420／660 MHz。该状态表示温控正在限制频率，解释见 [NVIDIA 文档](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。当时反光完整 epoch 约 394 秒，pooled 约 1706 秒。反光结束后的复查中，GPU 1 仍为 84—85°C、核心频率一度为 465 MHz，pooled 吞吐约 `1.95 step/s`；GPU 0 已空闲。
 
-09:02（Asia/Shanghai），pooled 完成第 6 轮后，保留独立完整检查点 `checkpoints/resume_after_gpu1_epoch6.ckpt`，确认完整 epoch、训练契约、优化器、调度器、AMP 与 RNG 状态齐全，再结束本任务的 GPU 1 控制器和训练进程，按原配方在 GPU 0 续训。日志已记录 `Restored all states`，第 7 轮已实际执行；恢复后首分钟短时吞吐约 `3.5 step/s`，整轮耗时待完成后记录。模型 manifest 保存 GPU 1 第 1—6 轮、GPU 0 第 7 轮起的 `hardware_history`，原有 GPU 1 服务保持运行。现有 `Trainer.fit(..., ckpt_path=...)` 恢复模型、优化器、调度器及 AMP 状态，本项目另恢复 RNG 并严格核对完整 epoch 和训练契约。[Lightning 2.5.6 说明](https://github.com/Lightning-AI/pytorch-lightning/blob/2.5.6/docs/source-pytorch/common/checkpointing_basic.rst)
+09:02（Asia/Shanghai），pooled 完成第 6 轮后，保留独立完整检查点 `checkpoints/resume_after_gpu1_epoch6.ckpt`，确认完整 epoch、训练契约、优化器、调度器、AMP 与 RNG 状态齐全，再结束本任务的 GPU 1 控制器和训练进程，按原配方在 GPU 0 续训。日志已记录 `Restored all states`。换卡后第 7 轮已完整完成，耗时 `1123.54` 秒，约 `18.73` 分钟；换卡前第 6 轮为 `1677.46` 秒，约 `27.96` 分钟，这两轮实测耗时相差约 `33.0%`。第 7 轮验证 Macro-F1 为 `0.734955`，当时最佳仍为第 6 轮的 `0.758153`，正式训练继续。
+
+迁移时第 6 轮的 CSV／TensorBoard 计时未持久化，控制台保留 `CLASSIFICATION epoch=6 seconds=1677.46`。已按这条实测记录向旧进程的 CSV 补入该轮计时，精度为 `0.01` 秒；原 CSV 保存在同目录 `metrics.before-epoch6-timing-recovery.csv`，来源、恢复时间与精度记录在 run 目录的 `timing_recovery_epoch6.json`。第 1—7 轮计时现已齐全。模型 manifest 保存 GPU 1 第 1—6 轮、GPU 0 第 7 轮起的 `hardware_history`，原有 GPU 1 服务保持运行。现有 `Trainer.fit(..., ckpt_path=...)` 恢复模型、优化器、调度器及 AMP 状态，本项目另恢复 RNG 并严格核对完整 epoch 和训练契约。[Lightning 2.5.6 说明](https://github.com/Lightning-AI/pytorch-lightning/blob/2.5.6/docs/source-pytorch/common/checkpointing_basic.rst)
 
 A100 任务根目录为 `/home/zhoujunyu/tsk-classification-mae-20261110`，其中 `code/` 保存固定源码，`environment/` 为独立环境，`data/` 保存场景副本和两个训练 run。复制了 10641 张场景图及对应参数记录，清单只调整 `image` 路径，来源 ID、日期分组、标签、集合归属与增强种子保持原值；副本说明在 `data/replica_manifest.json`。原图验证、路由与最终结果汇总仍在 R740。提交 `3eed02b` 已合入 R740 本地 `main`，验证报告的计算成本逐模型保存主机、显卡及训练源码版本；提交 `330c511` 另将 run 中的 `hardware_history` 带入成本报告，保留换卡前后的设备和轮次。完整 epoch 耗时按各自设备记录，总量为不同设备实际卡时之和。
 
@@ -187,6 +189,6 @@ R740 的固定数据、权重及结果汇总目录位于 Git 外的 `/data1/tsk/
 
 **当前接续方式。** R740 原控制器 PID `3614478` 及 A100 原控制器 PID `131173` 均通过 `SIGSTOP` 暂缓，避免重复启动其他控制器已承担的模型。三个专家均已成功结束，pooled 在 A100 GPU 0 续训。A100 pooled 当前控制器在正式训练成功并保存设备历史后，向 PID `131173` 发送 `SIGCONT`；它会回收反光子进程、跳过已成功的 pooled 并发布两模型完成状态。
 
-ThinkPad 的自动回传控制器逐个读取两模型的正式 run manifest，确认 `success` 且对应训练进程已退出后，将权重、manifest、配置、CSV 和日志导回 R740。反光已独立回传并完成 CPU ONNX 导出；pooled 继续训练。反光原 manifest 尚未写入设备信息，回传时已从 A100 原控制器的 GPU 0 记录补齐 R740 副本，保留原始 manifest、硬件来源和来源位置，调整本地 checkpoint 路径；pooled 则等其专用控制器补齐设备记录后回传。
+ThinkPad 的自动回传控制器逐个读取两模型的正式 run manifest，确认 `success` 且对应训练进程已退出后，将权重、manifest、配置、CSV 和日志导回 R740。反光已独立回传并完成 CPU ONNX 导出；pooled 继续训练。反光原 manifest 尚未写入设备信息，回传时已从 A100 原控制器的 GPU 0 记录补齐 R740 副本，保留原始 manifest、硬件来源和来源位置，调整本地 checkpoint 路径。pooled 还须等其专用控制器状态为 `success`，确保设备历史的最后轮次已写完，再回传完整 run。
 
 四模型在 R740 均为 `success` 后，补齐 R740 训练设备记录，再向 PID `3614478` 发送 `SIGCONT`，继续生成表现矩阵、训练路由并执行单图推理。手工接续前先查看两个 A100 状态文件、自动回传状态与实际 owner，避免重复导入。控制器暂缓期间，已完成子进程可能保留为僵尸进程，正式完成情况以模型 manifest 与实际进程状态为准。现有活跃训练不因观察超时而重启，任务工作树在进程使用期间保留。
