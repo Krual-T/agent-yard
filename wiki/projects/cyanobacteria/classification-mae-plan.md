@@ -1,12 +1,20 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 分类MAE实施计划；三专家及对应ONNX已完成，pooled从完整第6轮换至A100 GPU0续训，数据协议冻结
+description: 分类MAE首轮完整链路与四份ONNX已完成；路由验证Macro-F1为75.59%，方法已冻结，接续多种子与统一测试
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-system-validation
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-classification-mae-seed42-validation-and-method-freeze
+    author: agent:jarvis
+  - id: small-data-mlp
+    resource: https://scikit-learn.org/stable/modules/neural_networks_supervised.html#tips-on-practical-use
+  - id: four-classifiers-completed
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-four-classifiers-and-onnx-completed
+    author: agent:jarvis
   - id: export-provenance
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-classification-onnx-training-source
     author: agent:jarvis
@@ -126,13 +134,17 @@ sources:
 
 ## 执行进展
 
-**数据协议与完整三场景已完成；四个正式模型已完成 3/4，三个专家及对应 ONNX 均已完成，pooled 在 A100 训练。** 正式流水线于 2026-11-09 23:32（Asia/Shanghai）启动，首个 `dark_shadow` 专家在 11 月 10 日 02:46 完成 22 个完整 epoch 并早停，选中第 10 轮权重。该权重在低照度验证切片的 Macro-F1 为 `0.810491`、Accuracy 为 `0.817680`；完整四模型及路由对比尚未产出，最终测试继续封存。
+**seed 42 的完整链路已于 2026-11-10 13:05（Asia/Shanghai）完成。** 数据协议、完整三场景、四个正式模型、四份 ONNX、统一表现矩阵、两阶段分类路由和实际单专家推理均已产生成功产物。三场景并集验证 Macro-F1：MAE `0.755918`、pooled `0.758153`，MAE 低 `0.224` 个百分点。方法已冻结，接续多种子复现，最终测试继续封存。
 
-首模型 CSV 共记录 22 轮，完整 epoch 壁钟合计 `11392.42` 秒，约 `3.16` 单卡小时，包含数据读取与验证，未计初始化和 checkpoint 写盘；累计处理 `46596` 张训练图、`232980` 个网络视图。正式最佳权重位于 `runs/seed42/dark_shadow/checkpoints/best.ckpt`，manifest 状态为 `success`。其余模型耗时继续按实际吞吐和早停轮数记录。
+正式流水线于 2026-11-09 23:32（Asia/Shanghai）启动，首个 `dark_shadow` 专家在 11 月 10 日 02:46 完成 22 个完整 epoch 并早停，选中第 10 轮权重。该权重在低照度验证切片的 Macro-F1 为 `0.810491`、Accuracy 为 `0.817680`。
+
+首模型 CSV 共记录 22 轮，完整 epoch 壁钟合计 `11392.42` 秒，约 `3.16` 单卡小时，包含数据读取与验证，未计初始化和 checkpoint 写盘；累计处理 `46596` 张训练图、`232980` 个网络视图。正式最佳权重位于 `runs/seed42/dark_shadow/checkpoints/best.ckpt`，manifest 状态为 `success`。
 
 11 月 10 日 07:35（Asia/Shanghai），`low_contrast` 专家在 R740 完成 33 个完整 epoch 并早停，选中第 21 轮权重。该权重在弱对比验证切片的 Macro-F1 为 `0.824288`、Accuracy 为 `0.828729`。CSV 完整 epoch 壁钟合计 `16948.25` 秒，约 `4.71` RTX 3090 单卡小时，累计处理 `69894` 张训练图、`349470` 个网络视图，计时范围与首模型相同。正式最佳权重位于 `runs/seed42/low_contrast/checkpoints/best.ckpt`，为 `1090924276` 字节；manifest 为 `success`，已补齐 GPU 0 型号与 UUID，保留完整恢复权重。对应 ONNX 也已成功导出。
 
 11 月 10 日 08:48（Asia/Shanghai），`glare_wave` 专家在 A100 GPU 0 完成 32 个完整 epoch 并早停，选中第 20 轮权重。选中轮次在反光验证切片的 Macro-F1 为 `0.835717`、Accuracy 为 `0.842541`，两值取自该轮 CSV 验证记录；manifest 中的 `metrics` 保存最后一轮结果。完整 epoch 壁钟合计 `11849.75` 秒，约 `3.29` A100 单卡小时，累计处理 `67776` 张训练图、`338880` 个网络视图。best 与 last checkpoint 均为 `1090918196` 字节，已导回 R740，保留 A100 原始 manifest，并补齐设备来源记录。对应 ONNX 已成功导出。
+
+同日，`pooled` 在第 18 个完整 epoch 早停，选中第 6 轮权重。选中轮次在三场景并集验证集的 Macro-F1 为 `0.758153`、Accuracy 为 `0.779006`，均取自第 6 轮 CSV。完整 epoch 壁钟合计 `21403.29` 秒，约 `5.95` A100 单卡小时，累计处理 `114372` 张训练图、`571860` 个网络视图。best、last 和第 6 轮换卡恢复 checkpoint 各为 `1091267508` 字节，完整 run 已于 12:55 回传 R740；原始 A100 manifest 和第 1—6 轮 GPU 1、第 7—18 轮 GPU 0 的设备历史均保留。三个专家上述成绩各取其对应场景验证集，pooled 取并集验证集；同一集合上的比较见下方 seed 42 验证表。
 
 来源已按 84 个拍摄日期隔离，实际固定划分如下。日期来自恢复清单中的文件名和 EXIF；614 张日期未知图独立排除。旧分类领域权重不用于初始化新实验。
 
@@ -155,47 +167,71 @@ A100 使用固定源码提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 的训�
 
 11 月 10 日的负载核查中，两张 A100 的计算占用接近满载、温度均为 85°C，`SW Thermal Slowdown` 均为 `Active`；GPU 0 的两次核心频率读数为 990／870 MHz，GPU 1 为 420／660 MHz。该状态表示温控正在限制频率，解释见 [NVIDIA 文档](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。当时反光完整 epoch 约 394 秒，pooled 约 1706 秒。反光结束后的复查中，GPU 1 仍为 84—85°C、核心频率一度为 465 MHz，pooled 吞吐约 `1.95 step/s`；GPU 0 已空闲。
 
-09:02（Asia/Shanghai），pooled 完成第 6 轮后，保留独立完整检查点 `checkpoints/resume_after_gpu1_epoch6.ckpt`，确认完整 epoch、训练契约、优化器、调度器、AMP 与 RNG 状态齐全，再结束本任务的 GPU 1 控制器和训练进程，按原配方在 GPU 0 续训。日志已记录 `Restored all states`。换卡后第 7 轮已完整完成，耗时 `1123.54` 秒，约 `18.73` 分钟；换卡前第 6 轮为 `1677.46` 秒，约 `27.96` 分钟，这两轮实测耗时相差约 `33.0%`。第 7 轮验证 Macro-F1 为 `0.734955`，当时最佳仍为第 6 轮的 `0.758153`，正式训练继续。
+09:02（Asia/Shanghai），pooled 完成第 6 轮后，保留独立完整检查点 `checkpoints/resume_after_gpu1_epoch6.ckpt`，确认完整 epoch、训练契约、优化器、调度器、AMP 与 RNG 状态齐全，再结束本任务的 GPU 1 控制器和训练进程，按原配方在 GPU 0 续训。日志已记录 `Restored all states`。换卡后第 7 轮耗时 `1123.54` 秒，约 `18.73` 分钟；换卡前第 6 轮为 `1677.46` 秒，约 `27.96` 分钟，这两轮实测耗时相差约 `33.0%`。第 7 轮验证 Macro-F1 为 `0.734955`，当时最佳仍为第 6 轮的 `0.758153`。
 
 迁移时第 6 轮的 CSV／TensorBoard 计时未持久化，控制台保留 `CLASSIFICATION epoch=6 seconds=1677.46`。已按这条实测记录向旧进程的 CSV 补入该轮计时，精度为 `0.01` 秒；原 CSV 保存在同目录 `metrics.before-epoch6-timing-recovery.csv`，来源、恢复时间与精度记录在 run 目录的 `timing_recovery_epoch6.json`。第 1—7 轮计时现已齐全。模型 manifest 保存 GPU 1 第 1—6 轮、GPU 0 第 7 轮起的 `hardware_history`，原有 GPU 1 服务保持运行。现有 `Trainer.fit(..., ckpt_path=...)` 恢复模型、优化器、调度器及 AMP 状态，本项目另恢复 RNG 并严格核对完整 epoch 和训练契约。[Lightning 2.5.6 说明](https://github.com/Lightning-AI/pytorch-lightning/blob/2.5.6/docs/source-pytorch/common/checkpointing_basic.rst)
 
 A100 任务根目录为 `/home/zhoujunyu/tsk-classification-mae-20261110`，其中 `code/` 保存固定源码，`environment/` 为独立环境，`data/` 保存场景副本和两个训练 run。复制了 10641 张场景图及对应参数记录，清单只调整 `image` 路径，来源 ID、日期分组、标签、集合归属与增强种子保持原值；副本说明在 `data/replica_manifest.json`。原图验证、路由与最终结果汇总仍在 R740。提交 `3eed02b` 已合入 R740 本地 `main`，验证报告的计算成本逐模型保存主机、显卡及训练源码版本；提交 `330c511` 另将 run 中的 `hardware_history` 带入成本报告，保留换卡前后的设备和轮次。完整 epoch 耗时按各自设备记录，总量为不同设备实际卡时之和。
 
-提交 `a4c0b12` 已合入 R740 本地 `main`，补齐系统成本统计：实际路由训练时记录路由头训练耗时，报告合计三专家完整 epoch 卡时与路由头训练卡时，统计三专家累计处理图数，以及三个最佳 checkpoint 加 `router.pt` 的存储量；pooled 的计算与存储单列。当前路由尚未开训，这些汇总值待正式运行产生。
+提交 `a4c0b12` 已合入 R740 本地 `main`，补齐系统成本统计。实际路由头训练耗时 `3.071` 秒；三专家完整 epoch 加 CUDA 路由头训练合计 `11.165` 单卡小时，累计处理 `184266` 张专家训练图。pooled 为 `5.945` 单卡小时；四个分类器完整 epoch 合计 `17.109` 单卡小时，累计处理 `298638` 张训练图。三个最佳完整训练 checkpoint 加 `router.pt` 共 `3317807702` 字节；该数值的范围不含 last、备份和 ONNX。卡时按各自硬件实测相加，口径含完整 epoch 的数据读取及验证，不含初始化、checkpoint 写盘和未完成尝试。
 
-分类 MAE 代码已接入：四模型完成后，流水线自动生成独立路由训练来源的专家表现矩阵，训练收益加权的两阶段正确集合路由，输出验证比较及逐图结果，并调用一次只运行被选专家的单图推理。提交 `8ac7cb7` 已合入 R740 本地 `main`，报告按原图及三场景分别统计“三个专家都答错”和“有专家答对但路由选错”的数量；逐图结果保存三专家预测、正确专家集合及错误归因。相应分类 CPU 检查 3 项通过。最终测试继续封存。当前执行范围先交付 seed 42 的可运行系统；多种子与正式测试仍按后续阶段安排。
+分类 MAE 已完成 `3026` 行统一表现矩阵，覆盖 `1578` 张路由训练场景图、`1086` 张三场景验证图和 `362` 张验证原图。冻结 ResNet18 特征与分类正确集合监督的两阶段 MLP 选中轮次为 `[11,13]`；验证集选定的固定最佳单专家是 `glare_wave`。提交 `8ac7cb7` 的错误归因已实际写入报告与逐图结果。
+
+### seed 42 验证结论与方法冻结
+
+以下 Macro-F1 均使用同一份验证来源，三个场景各 `362` 张，原图单列；差值为 MAE 减 pooled，单位为百分点。
+
+| 验证范围 | MAE | pooled | 固定反光专家 | 差值 |
+| --- | ---: | ---: | ---: | ---: |
+| 三场景并集 | 0.755918 | 0.758153 | 0.773270 | -0.224 |
+| 原图 | 0.748682 | 0.745836 | 0.822867 | +0.285 |
+| 暗光 | 0.775066 | 0.766424 | 0.674654 | +0.864 |
+| 弱对比 | 0.787593 | 0.773825 | 0.786775 | +1.377 |
+| 反光 | 0.710183 | 0.733130 | 0.835717 | -2.295 |
+
+三场景并集的 MAE Accuracy 为 `0.790055`，pooled 为 `0.779006`；专家池 oracle 正确覆盖率为 `0.892265`。MAE 的 `228` 个错误中，`117` 个是三个专家全错，`111` 个是有专家答对但路由选错；其中反光切片有 `48` 个错选。并集存在性漏检率为 MAE `0.022700`、pooled `0.015532`。逐类 Precision/Recall/F1、混淆矩阵、路由分配和逐图错误保存在 `router/seed42/validation_report.json` 与 `validation_predictions.jsonl`。
+
+路由训练来自 `526` 个来源、`14` 个日期；`1578` 张派生图中，`190` 张唯一专家答对，`360` 张两个专家答对，共 `550` 张提供选择信号。原 MLP 有 `66051` 个参数，训练损失下降时验证损失升高，出现小样本过拟合迹象。因此在保持专家、数据、损失与训练日程冻结的条件下，仅比较两个预先指定的线性路由头：原始特征线性头并集 Macro-F1 为 `0.726557`，只在路由训练集合拟合标准化的线性头为 `0.740646`。两者均低于原 MLP，保留原方法，不继续搜索超参数。候选记录在 `router/seed42-head-comparison/comparison_report.json`；特征缩放与小数据正则化的实践依据见 [scikit-learn 官方文档](https://scikit-learn.org/stable/modules/neural_networks_supervised.html#tips-on-practical-use)。
+
+方法冻结记录为 `pipeline/method_freeze.json`：保持现有三场景文件、来源分组、训练配置、正确集合损失、两阶段 MLP、验证选模规则及存在性阈值 `0.5`，补 seed 43/44 后统一报告实际差值。多种子训练源码固定为 `a4c0b1241c5fe602f7c066907991602dd703d89c`，R740 分配两个 seed 的暗光与弱对比，A100 分配反光与 pooled；每张卡串行执行，运行状态分别写入 `multiseed_r740_state.json`、`multiseed_a100_state.json`。新增图片继续排除。全部比较版本冻结后再打开测试集。
+
+11 月 10 日 13:23（Asia/Shanghai），两机多种子队列已实际进入训练：R740 控制器 PID `2420544`、首个训练进程 `2420690` 正在跑 seed 43 暗光；A100 控制器 PID `330718`、训练进程 `330759` 正在跑 seed 43 反光。R740 使用原任务工作树，A100 使用独立冻结执行副本 `/home/zhoujunyu/tsk-classification-mae-20261110/code-multiseed/`，均为干净提交 `a4c0b12`。启动器首个尝试因读取版本字段名称错误在训练开始前退出，修正后启动上述进程，未产生额外训练轮次。
+
+实际单图推理已成功：验证原图 `带状/DJI_20250408140617_0055_V.jpeg` 被路由到暗光专家，执行分类专家数量为 `1`，预测为带状。该次包含加载权重的冷启动耗时 `12.036` 秒，CUDA 峰值分配 `1016297984` 字节；这是一次冷样本记录。输出在 `router/seed42/inference_example.json`。
 
 训练等待期间，分类 ONNX 分支已接入既有 `cyanobacteria_mae.export`，提交 `cf99aec37c669de38a91affe1682659437e03265` 已合入 R740 本地 `main`。导出保留固定 1024 输入及动态 batch，内嵌类别顺序、预处理、存在性阈值和选中 epoch；提交 `a4c0b12` 另在模型元数据与数值报告中保存 `training_source`，记录实际训练提交、分支和源码是否有未提交修改。使用每类一张 `val_original` 图，以 batch 1／2 比较 PyTorch 和 ONNX Runtime 的概率及分类／存在性决策，通过后发布模型与数值报告。ONNX Runtime 1.19.2 及缺失依赖已安装到任务数据目录的 `export-runtime/`，共享训练环境未改变。
 
-2026-11-10，三个专家的导出及数值／决策一致性检查均已完成。现有产物补入训练源码元数据后，CPU 自动导出队列 PID `1781217` 已复用三份成功结果，当前等待 pooled。产物位于 `exports/seed42/{模型名}.onnx`，对应 `.onnx.validation.json` 均为 `success`：
+2026-11-10 12:57（Asia/Shanghai），CPU 自动导出队列完成全部四个分类模型的导出及数值／决策一致性检查，状态为 `success`。产物位于 `exports/seed42/{模型名}.onnx`，对应 `.onnx.validation.json` 均为 `success`：
 
 | 模型 | 选中 epoch | 训练提交 | ONNX 字节数 | 最大概率绝对误差 |
 | --- | ---: | --- | ---: | ---: |
 | `dark_shadow` | 10 | `a58bb492` | 363713835 | `2.682209e-7` |
 | `low_contrast` | 21 | `9b7383a1` | 363713836 | `7.748604e-7` |
 | `glare_wave` | 20 | `9b7383a1` | 363713834 | `3.576279e-7` |
+| `pooled` | 6 | `9b7383a1` | 363713829 | `4.768372e-7` |
 
-三个模型均使用同一组 5 张验证原图、batch 1／2 检查，PyTorch 与 ONNX 的概率、分类及存在性决策一致，未打开最终测试。导出队列通过现有 `--sample-image` 参数显式传入 R740 上的这些图像，适配 A100 checkpoint 保留的原训练路径，已成功导出的产物按其数值报告复用。运行状态在 `pipeline/export_state.json`，逐模型日志为 `logs/export_{模型名}.log`；队列不占用训练 GPU。
+四个模型均使用同一组 5 张验证原图、batch 1／2 检查，PyTorch 与 ONNX 的概率、分类及存在性决策一致，未打开最终测试。导出队列通过现有 `--sample-image` 参数显式传入 R740 上的这些图像，适配 A100 checkpoint 保留的原训练路径，已成功导出的产物按其数值报告复用。状态在 `pipeline/export_state.json`，逐模型日志为 `logs/export_{模型名}.log`；导出全程使用 CPU。
 
-本次元数据补充保留上述数值检查结果，模型图和权重未改；三个训练提交均记录为干净源码。原 ONNX 与报告保存在各自的 `.before-source-metadata` 备份，操作记录在 `logs/export_queue.log`。
+前三个模型的元数据补充保留上述数值检查结果，模型图和权重未改；pooled 在正式导出时直接写入训练版本。四个模型均记录为干净训练源码。前三份原 ONNX 与报告保存在各自的 `.before-source-metadata` 备份，操作记录在 `logs/export_queue.log`。
 
-同日，提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 已合入 R740 本地 `main`：流水线支持 `--seed`，各 seed 的目录、锁与日志独立，路由随机种子同步传入；统一评估复用保存的路由和专家权重、验证集选定的最佳单专家，输出原图、三场景及逐图结果。`classification_mae evaluate` 默认评估验证集，方法与全部比较版本冻结后再显式运行 `--split test`。新定向 CPU 检查两项通过；seed 43/44 和最终测试均尚未运行。
+同日，提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 已合入 R740 本地 `main`：流水线支持 `--seed`，各 seed 的目录、锁与日志独立，路由随机种子同步传入；统一评估复用保存的路由和专家权重、验证集选定的最佳单专家，输出原图、三场景及逐图结果。`classification_mae evaluate` 默认评估验证集，方法与全部比较版本冻结后再显式运行 `--split test`。新定向 CPU 检查两项通过；seed 43/44 已进入上述训练队列，最终测试尚未运行。
 
 **源码与恢复入口。** 实际开发仍在 R740；本次独立工作树 `/home/tsk/projects/worktrees/cyanobacteria_mae/classification-mae-20261109`，分支 `user/tangshaokun/classification-mae-20261109`，启动版本 `a58bb492da906679f2329bc14db10478b288017c`，基于 `main@5c2089782f10547e4c9f27079f1e92efa3ced651`。该实现已快进合入 R740 本地 `main`，主工作区其他标注工具修改保持原样。R740 训练继续使用该工作树和主项目已验证的 Python 环境，通过 `PYTHONPATH` 指向工作树，现有共享环境的 editable 路径保持原样；A100 使用上述固定训练副本及独立环境。必要 CPU 回归 23 项通过；分类 Hydra 配置加载通过，已停止扩展测试。
 
 R740 的固定数据、权重及结果汇总目录位于 Git 外的 `/data1/tsk/cyanobacteria_mae/classification-mae-20261109/`：
 
 - `protocol.json`、`splits/*.jsonl`：固定日期分组与来源清单；`scene_build_status=success`、`scene_images=10641`。
-- `pipeline/state.json`：原串行流水线状态；主进程 PID `3614478` 已有意暂缓接续。弱对比专家子进程 PID `137005` 已结束，父进程暂缓期间可显示为 `Z`，正式 run manifest 为 `success`。
-- `pipeline/a100_replica.json`、`pipeline/run_a100_classifiers.py`、`pipeline/run_a100_pooled_gpu1.py`、`pipeline/run_a100_pooled_gpu0_resume.py`：两机交接状态和 A100 执行脚本。A100 原控制器 PID `131173` 已暂缓，反光专家子进程 PID `131207` 已正式结束，可暂留为 `Z`；pooled 当前控制器 PID `217419`、训练子进程 PID `219111`，在 GPU 0 续训。旧 GPU 1 控制器 PID `165822` 及训练进程 PID `165985` 已退出。A100 实时状态在其任务根目录的 `pipeline/state.json`、`pipeline/pooled_gpu1_state.json` 与 `pipeline/pooled_migration_state.json`；pooled 状态沿用原文件名，当前设备以其中 `gpu` 为准。日志在 `logs/{glare_wave,pooled}.log`。
-- `pipeline/a100_import_state.json`：自动回传的最近状态；控制器在 ThinkPad 后台运行，其主机、PID、脚本和本地状态路径由 `a100_replica.json` 的 `automatic_import_owner` 记录。
+- `pipeline/state.json`：seed 42 原串行流水线已 `success / complete`，四模型、分类 MAE 与单图推理均在完成集合，原控制器及子进程已退出。
+- `pipeline/a100_replica.json`、`pipeline/run_a100_classifiers.py`、`pipeline/run_a100_pooled_gpu1.py`、`pipeline/run_a100_pooled_gpu0_resume.py`：两机交接状态和 A100 执行脚本。A100 原控制器与 pooled 专用控制器均已成功结束，反光与 pooled 完整 run 已回传。A100 状态在其任务根目录的 `pipeline/state.json`、`pipeline/pooled_gpu1_state.json` 与 `pipeline/pooled_migration_state.json`；pooled 状态保留原文件名，设备历史记录换卡前后轮次。日志在 `logs/{glare_wave,pooled}.log`。
+- `pipeline/a100_import_state.json`：首轮自动回传已成功，原 ThinkPad 控制器已退出；其主机、PID、脚本和本地状态路径由 `a100_replica.json` 的 `automatic_import_owner` 保留。
 - `logs/{dark_shadow,low_contrast,glare_wave,pooled}.log`、`runs/seed42/*/`：R740 训练及后续导回的模型日志、配置、CSV/TensorBoard、完整恢复 checkpoint 和实际状态。
-- `router/seed42/`：后续专家表现矩阵、`router.pt`、`validation_report.json`、逐图预测与 `inference_example.json`。
+- `router/seed42/`：已完成的专家表现矩阵、`router.pt`、`validation_report.json`、逐图预测与 `inference_example.json`。
+- `pipeline/method_freeze.json`、`pipeline/run_multiseed_classifiers.py`：方法冻结、seed 43/44 的两机分配与执行入口。
+- `pipeline/auto_import_multiseed.py`、`pipeline/multiseed_import_state.json`：多种子自动回传及后续交接；脚本权威副本在 R740，执行副本位于 ThinkPad 的 `tmp/classification-mae-20261110/multiseed/`，owner PID 为 `186676`。
+- `pipeline/finalize_multiseed.py`、`pipeline/finalization_state.json`：全部训练结束且回传成功后，在 R740 接续两个新 seed 的路由与单图推理，写入 `final_comparison_freeze.json` 后统一评估三个 seed，汇总至 `reports/multiseed/summary.{json,md}`。
 
-原启动命令为工作树内 `PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run_classification_pipeline.py --gpu 0`。两机训练均脱离 SSH 会话运行；当前 A100 仅有 GPU 0 上的 pooled 分类训练。已完成的 R740 专家与 A100 反光专家采用 45% CUDA 分配器上限，pooled 换卡前后均为 20%；R740 的标注/推理服务、GPU 1 的 ReID 任务及 A100 GPU 1 的现有服务均保留。
+原启动命令为工作树内 `PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run_classification_pipeline.py --gpu 0`。seed 42 的两机分类训练、回传、导出及 R740 后续阶段均已结束。已完成的 R740 专家与 A100 反光专家训练采用 45% CUDA 分配器上限，pooled 换卡前后均为 20%；R740 的标注/推理服务、GPU 1 的 ReID 任务及 A100 GPU 1 的现有服务均保留。
 
-**当前接续方式。** R740 原控制器 PID `3614478` 及 A100 原控制器 PID `131173` 均通过 `SIGSTOP` 暂缓，避免重复启动其他控制器已承担的模型。三个专家均已成功结束，pooled 在 A100 GPU 0 续训。A100 pooled 当前控制器在正式训练成功并保存设备历史后，向 PID `131173` 发送 `SIGCONT`；它会回收反光子进程、跳过已成功的 pooled 并发布两模型完成状态。
+**seed 42 交接记录。** A100 两个首轮控制器均为 `success`；pooled 的设备历史已写至第 18 轮。自动回传控制器确认各模型正式成功且训练进程退出后，已将权重、manifest、配置、CSV 和日志导回 R740，保留原始 manifest 和硬件来源，调整本地 checkpoint 路径。四模型在 R740 均为 `success` 后，已补齐设备记录并向原控制器 PID `3614478` 发送 `SIGCONT`；首轮回传状态为 `success / R740_queue_resumed`，R740 后续阶段也已成功结束。
 
-ThinkPad 的自动回传控制器逐个读取两模型的正式 run manifest，确认 `success` 且对应训练进程已退出后，将权重、manifest、配置、CSV 和日志导回 R740。反光已独立回传并完成 CPU ONNX 导出；pooled 继续训练。反光原 manifest 尚未写入设备信息，回传时已从 A100 原控制器的 GPU 0 记录补齐 R740 副本，保留原始 manifest、硬件来源和来源位置，调整本地 checkpoint 路径。pooled 还须等其专用控制器状态为 `success`，确保设备历史的最后轮次已写完，再回传完整 run。
-
-四模型在 R740 均为 `success` 后，补齐 R740 训练设备记录，再向 PID `3614478` 发送 `SIGCONT`，继续生成表现矩阵、训练路由并执行单图推理。手工接续前先查看两个 A100 状态文件、自动回传状态与实际 owner，避免重复导入。控制器暂缓期间，已完成子进程可能保留为僵尸进程，正式完成情况以模型 manifest 与实际进程状态为准。现有活跃训练不因观察超时而重启，任务工作树在进程使用期间保留。
+**当前接续方式。** 两机多种子队列正在训练，自动回传 owner 已发布 `running / waiting_for_training`。它只导入队列确认完成的 A100 run，保留原始 manifest 并调整本地权重路径；两机全部任务成功后，才启动 R740 的 finalization。统一测试前保存全部三个 seed 的比较权重版本，此后不再拟合或选择方法。接续时读取上述状态与实际 owner；训练源码工作树在进程使用期间保留，观察超时不触发训练重启。统一测试目前仍未执行。
