@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 箴研评测培训设计稿已形成，复用专报v2.4量表并补充执行过程、任务达成及案例；培训对象和形式待明确
+- [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 箴研评测培训设计稿与八页HTML交互演示已形成，复用专报v2.4量表；培训受众及陈泽的交付要求待明确
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；分类MAE首轮完整链路完成，验证Macro-F1为75.59%，方法冻结后接续多种子与统一测试
 - [公司工作台（名称待定）](wiki/projects/company-dashboard.md) — 开发机上的公司项目、服务、主机与部署看板；SQLite、FastAPI、React和Taskiq，产品名及云效仓库名待定
 - [person-reid 行人重识别项目](wiki/projects/person-reid.md) — dcf的行人重识别项目；R740强基线套件完成2/7组，基线mAP89.13%，视觉特征蒸馏89.38%
