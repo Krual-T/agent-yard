@@ -1,16 +1,20 @@
 ---
 type: Research Project
 title: person-reid 行人重识别项目
-description: dcf的行人重识别项目，汤少坤协助快速启动并计划持续跟进全过程；R740正在补官方CLIP-ReID双教师对照
+description: dcf的行人重识别项目；R740强基线套件完成2/7组，基线mAP89.13%，视觉特征蒸馏89.38%
 tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-09T12:00:43+08:00
+  at: 2026-11-10T10:08:48+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-09T12:00:43+08:00
+  at: 2026-11-10T10:08:48+08:00
 sources:
+  - id: training-progress-20261110
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10T10:08-reid-training-progress
+    author: agent:jarvis
+    title: 实读两轮suite与comparison、强基线progress与results、运行进程和GPU状态
   - id: project-purpose-confirmation-20261110
     resource: conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c
     author: human:tang-shaokun
@@ -61,6 +65,21 @@ sources:
 
 2026-11-10，汤少坤在回看11月8日经历时明确：“帮 dcf 快速启动 这个是她的项目”，随后补充“我会持续跟进整个过程”。ReID是[dcf（邓采方）](../people/deng-caifang.md)的项目；汤少坤希望帮助她快速起步，并计划持续跟进项目全过程。双方的具体分工尚未说明。[本人补充](conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c)
 
+## 160 轮全局强基线与蒸馏：2026-11-10 核查
+
+**截至 2026-11-10 10:08（北京时间），官方 CLIP-ReID 对照套件已全部完成；新的 ReIDMamba 全局强基线套件在 R740 GPU1 运行，已完成 2/7 组。** 当前为纯视觉教师的关系蒸馏，完成 100/160 轮，正在进行第 100 轮的定期评测。日志持续更新，20300 个训练批次已完成 20298 次实际参数更新；未见训练中断、NaN 或显存不足错误。
+
+本轮直接复用固定上游 `GuHY777/ReIDMamba@ef1e900` 的全局模型和训练循环：Mamba-Reg Small/16、12 registers、`r=4`、单分支、1152 维特征，启用相机 SIE；SGD、LR=0.008、160 轮、5 轮 warmup、FP16、seed=777。采用 Market-1501 完整训练集与固定最后一轮权重，测试翻转为主报告，另保存无翻转成绩；不使用重排序。MGFE 多分支与 RATR 留作后续。复现的配置差异和验证记录以远端 `docs/reidmamba-strong-baseline.md` 为准。
+
+| 已完成条件 | 轮数 | 测试 mAP（翻转） | Rank-1（翻转） | mAP（无翻转） | 实际参数更新 | 总耗时 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 无蒸馏强基线 | 160 | 89.13% | 95.49% | 88.69% | 32473 | 4 小时 04 分 |
+| 纯视觉 CLIP 教师＋特征蒸馏 | 160 | 89.38% | 95.87% | 88.93% | 32474 | 4 小时 41 分 |
+
+在本轮单种子和相同学生预算下，已完成的特征蒸馏较强基线增加 0.25 个百分点 mAP、0.39 个百分点 Rank-1，后续仍需用多种子检查稳定性。当前关系蒸馏最后一次写入的评测为第 80 轮，mAP 88.02%（翻转），最终报告固定使用第 160 轮。剩余队列为纯视觉教师组合蒸馏，以及完整 CLIP-ReID 教师的特征、关系、组合三组。按核查时近 10 轮约 80.5 秒/轮及已完成蒸馏组耗时估算，当前组约 1.5–2 小时后完成，全部套件约在 11 月 11 日凌晨至早晨收尾；时间随 GPU 负载变化。
+
+正式目录为 `/home/tsk/projects/person-reid/logs/reidmamba-strong-20261109-seed777/`，2026-11-09 22:49 启动；源码提交 `f2e4d5b1cc7b3059c183632e9c376a79f6510fef`，工作树 `/home/tsk/projects/worktrees/person-reid/reidmamba-strong-baseline`。入口为 `scripts/run_strong_baseline_suite.py`，使用 `logs/strong-baseline-gpu1.lock`。两类教师均复用已完成的官方套件导出；学生初始化一致。状态读取 `suite.json`、各条件 `progress.json`、`results.json`，完成结果汇总为 `comparison.json/csv`。这些路径以远端实时记录为准。[本次核查](command://ssh/hhu-lab-3090-tsk/2026-11-10T10:08-reid-training-progress)
+
 ## 初始化
 
 2026-11-08，汤少坤要求新建 `person-reid`，采用此前讨论的科研项目目录模板，并明确要求使用 **uv 管理环境**。已在实验室 3090 服务器初始化并交付。
@@ -109,11 +128,11 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 上述权重位于 `weights/ViT-B-16.pt`、`weights/mambar_small_patch16_224.pth` 和 `weights/siglip-base-patch16-224/`；官方源码位于 `sources/`。完整版本及下载地址在源码脚本和缓存 `resources.json` 中。模型、数据、checkpoint 和日志均不进入 Git。
 
-首轮教师采用 CLIP 视觉编码器的监督适配；2026-11-09 已追加启动下方的官方纯视觉与完整两阶段 CLIP-ReID 对照。学生仍为 Mamba-Reg 全局 ReID 基线；ReIDMamba 的 MGFE、RATR 与相机编码留作后续扩展。记录和比较时沿用这些实际方法名。
+首轮教师采用 CLIP 视觉编码器的监督适配；2026-11-09 已完成下方的官方纯视觉与完整两阶段 CLIP-ReID 对照。首轮及官方教师的 60 轮学生套件使用 Mamba-Reg 全局 ReID 基线；当前 160 轮全局强基线已启用相机 SIE，ReIDMamba 的 MGFE 与 RATR 留作后续扩展。记录和比较时沿用这些实际方法名。
 
 ### Mamba 实际扫描顺序（2026-11-09 核对）
 
-对训练时采用的 `build_encoder` 做 CPU 构造核验，并对照固定官方源码：输入 256×128，经 16×16、stride=16 的 patch embedding 得到 **16 行×8 列，共 128 个 patch**。卷积输出通过 `flatten(2).transpose(1,2)` 按行展开，每行从左到右，行序从上到下：
+对首轮及 60 轮学生套件采用的 `build_encoder` 做 CPU 构造核验，并对照固定官方源码：输入 256×128，经 16×16、stride=16 的 patch embedding 得到 **16 行×8 列，共 128 个 patch**。卷积输出通过 `flatten(2).transpose(1,2)` 按行展开，每行从左到右，行序从上到下：
 
 ```text
   0 →   1 → … →   7
@@ -145,9 +164,27 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 工程入口为远端 `docs/clip-reid-official.md`、`src/person_reid/official_clip_reid.py`、`scripts/run_clip_reid_suite.py`。代码提交 `36e9e41382231fc97e3bc7e6d5203628a1aa63e0` 已合入远端本地 `main`。
 
-**正式套件于 2026-11-09 11:59:32（北京时间）启动，共 9 个条件／10 个训练阶段。** 正式目录为 `/home/tsk/projects/person-reid/logs/clip-reid-official-20261109-seed1234/`；启动进程 PID=960826，命令、时间和源码版本保存在 `launch.json`。11:59 核验时正在 RTX 3090 GPU0 运行 `visual-teacher`，配置标记为正式模式、源码干净，后续串行运行完整教师、学生基线和六组蒸馏。
+**正式套件于 2026-11-09 11:59:32（北京时间）启动，22:27:48 全部完成，共 9 个条件／10 个训练阶段，总历时约 10 小时 28 分。** 正式目录为 `/home/tsk/projects/person-reid/logs/clip-reid-official-20261109-seed1234/`；启动进程 PID=960826，命令、时间和源码版本保存在 `launch.json`。2026-11-10 10:08 实读 `suite.json` 为 `completed`，当前条件为空，`comparison.json` 包含全部 9 条结果。
 
-训练固定使用 `/home/tsk/projects/worktrees/person-reid/clip-reid-official` 工作树及其独立环境，分支 `user/tangshaokun/clip-reid-official`；工作树因活动训练保留，避免后续主目录改动影响套件。GPU0 使用既有 `logs/clip-mamba-gpu0.lock` 锁。
+本轮训练使用 `/home/tsk/projects/worktrees/person-reid/clip-reid-official` 工作树及其独立环境，分支 `user/tangshaokun/clip-reid-official`，运行于 GPU0，使用既有 `logs/clip-mamba-gpu0.lock` 锁。
+
+### 官方教师及 60 轮学生完整结果（2026-11-10 核对）
+
+以下均采用 Market-1501 完整训练集、固定最后一轮权重，官方测试为 3368 个有效 query；本轮评测无翻转、无重排序。与上方 160 轮强基线比较时，保留学生特征头、相机编码、优化器和训练预算的差异。
+
+| 条件 | 测试 mAP | 测试 Rank-1 |
+| --- | --- | --- |
+| 官方纯视觉 CLIP 教师 | 86.46% | 93.02% |
+| 完整两阶段 CLIP-ReID 教师 | 89.67% | 95.07% |
+| Mamba-Reg 无蒸馏基线 | 79.65% | 92.19% |
+| 纯视觉教师＋特征蒸馏 | 80.41% | 92.25% |
+| 纯视觉教师＋关系蒸馏 | 80.27% | 92.40% |
+| 纯视觉教师＋组合蒸馏 | 80.58% | 91.86% |
+| 完整教师＋特征蒸馏 | 82.28% | 93.05% |
+| 完整教师＋关系蒸馏 | 80.31% | 92.49% |
+| 完整教师＋组合蒸馏 | 82.51% | 92.84% |
+
+本轮完整教师的组合蒸馏较学生基线增加 2.86 个百分点 mAP，特征蒸馏增加 2.63 个百分点。后续蒸馏效果以上方新强基线套件为主要对照。[实时结果核查](command://ssh/hhu-lab-3090-tsk/2026-11-10T10:08-reid-training-progress)
 
 验证已通过：Ruff、6 项测试，以及 `logs/official-clip-suite-validation-v2-20261109/` 的全部 9 个条件。两类教师均产生实际 Adam 更新，完整教师的提示与视觉阶段分别确认更新；导出特征与官方模型逐值一致。七组学生均使用完整训练清单、完成 4 次参数更新并成功加载最后权重评测。另在 `logs/official-full-data-resume-validation-20261109/` 验证无验证集模式的跨轮恢复，累计 8 次更新、2 段运行记录。短训成绩不作研究结果。
 
