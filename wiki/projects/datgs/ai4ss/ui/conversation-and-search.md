@@ -1,14 +1,22 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: 11月10日新建研究409由空间级运行锁拦截；main已恢复部署，收藏与连接修复重提develop待合并
+description: 对话独立并发修复已提develop PR1038待合并；main已恢复部署，收藏与连接修复另有待合并PR
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T16:41:26+08:00'
+  at: '2026-11-10T17:58:02+08:00'
 sources:
+- id: thread-run-concurrency-pr1038
+  resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038
+  author: agent:jarvis
+  title: 对话独立并发、共享写入身份校验及归档删除竞争修复
+- id: thread-run-concurrency-verification-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-thread-run-concurrency-regression
+  author: agent:jarvis
+  title: 隔离工作树的数据库、Redis、Sandbox回归与独立技术设计审阅
 - id: research-space-busy-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-domain-busy-readonly-diagnosis
   author: agent:jarvis
@@ -209,7 +217,7 @@ Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检�
 
 本人在发起区输入“你好”，收到“空间内仍有研究运行或其他操作，请先暂停或等待完成后重试。”截图。实际入口为开发机5006，空间“蓝藻分割方向”`eaaadb94-5c22-400f-895f-1b765fdb0bca`，项目“蓝藻分割A方向”`8a622d16-5f02-4628-8682-e60f83c5ac4f`；运行后端为撤回后的`main@0bfbadee`。
 
-后端`service.py:218`在创建任务前获取`research_domain_write_guard(domain_id)`；`write_guard.py:34`发现同一空间存在运行租约时抛出`RESEARCH_DOMAIN_BUSY`，HTTP409。`run_guard.py`将键按domain_id组织，整个空间内的运行和业务写入互斥。`session_extension.py`在单次运行开始时获取租约、结束时按原run_id释放。因此已有对话生成回答期间，发起区新建另一条研究会被拦截；当前实现的锁覆盖整个空间。前端将错误统一映射为截图文案，未展示占用任务名称与跳转入口。
+初次排查时，后端`service.py:218`在创建任务前获取`research_domain_write_guard(domain_id)`；`write_guard.py:34`发现同一空间存在运行租约时抛出`RESEARCH_DOMAIN_BUSY`，HTTP409。`run_guard.py`将键按domain_id组织，整个空间内的运行和业务写入互斥。`session_extension.py`在单次运行开始时获取租约、结束时按原run_id释放。因此已有对话生成回答期间，发起区新建另一条研究会被拦截；当时部署源码的锁覆盖整个空间。前端将错误统一映射为截图文案，未展示占用任务名称与跳转入口。
 
 | 被拦截请求（北京时间） | 同空间实际运行 |
 | --- | --- |
@@ -218,11 +226,23 @@ Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检�
 
 中间16:21:53与16:22:14各有一次新建任务201成功；第二条“你好”`e90b3207-a369-48ec-8c4c-ddef3441bb8b`于16:22:03转为completed。只读核查时，以上三轮active_run_id均为空；空间Redis run／write键均不存在，TTL=-2。拦截时有实际运行，随后已释放。被409拒绝的新建请求尚未进入模型运行。
 
-本轮仅诊断，未修改代码、锁或业务数据，未重启服务。初步建议围绕实际共享资源审查互斥范围，并在提示中提供占用任务及进入／暂停入口。
+初次排查仅诊断，未修改代码、锁或业务数据，未重启服务。初步建议围绕实际共享资源审查互斥范围，并在提示中提供占用任务及进入／暂停入口。
 
 本人随后追问“锁不是只锁这条对话吗，不应该上升到项目、空间吧”。复查后的判断：对话运行协调应以thread／Run为边界，独立对话应允许并行；同项目或同空间内发生共享文件、知识条目及配置的并发修改时，针对具体资源和修改操作使用短时互斥或版本校验。以整轮模型运行为时长锁住整个空间属于过度串行化，运行锁也不应简单改为项目级后继续阻塞独立对话。
 
-源码依据：底层`redis_agent_session_store.py:449`已有按thread_id的变更互斥，协调器另有Run owner校验；AI4SS的`ResearchSessionExtension.prepare()`额外获取domain运行租约，并持有到生命周期finish。该租约还被`knowledge_context.py:62`用于知识工具的活动Run校验，Wiki写入通过`allowed_run_id`放行当前运行。因此后续修正需复用既有对话／Run身份校验、调整知识工具依赖，并保留具体共享写入的一致性保护；当前仅明确设计判断，尚未实施。
+当时源码依据：底层`redis_agent_session_store.py:449`已有按thread_id的变更互斥，协调器另有Run owner校验；AI4SS的`ResearchSessionExtension.prepare()`额外获取domain运行租约，并持有到生命周期finish。该租约还被`knowledge_context.py:62`用于知识工具的活动Run校验，Wiki写入通过`allowed_run_id`放行当前运行。因此修正需要复用既有对话／Run身份校验、调整知识工具依赖，并保留具体共享写入的一致性保护。
+
+### 对话并发修复与验证
+
+本人随后要求“改一下”。在开发机隔离工作树中移除覆盖整轮模型运行的空间租约，复用已有单对话协调器；同项目、同空间中的独立对话可以同时运行，同一对话继续顺序执行。知识工具核对当前thread、Turn、revision与活动Run，并拒绝旧运行或已停止运行的写入；短时业务写入互斥和知识版本冲突校验保留。
+
+删除空间、项目、任务及归档项目时，只检查受影响的对话，并与运行受理通过数据库行锁协调。准备完成后才发生归档、继续运行与子对话创建的竞争均有回归覆盖；父对象使用`FOR NO KEY UPDATE`，允许子行外键检查取得`KEY SHARE`，避免与对话行锁形成死锁。没有增加数据库迁移。
+
+原问题两项接口回归先复现HTTP409，修复后通过。真实隔离PostgreSQL、Redis、Sandbox及受控模型的四批回归分别20、103、52、23项通过，去重179项；覆盖对话并发与顺序、知识写入身份和版本冲突、取消清理、删除范围、归档竞争及子行外键竞争。同步最新develop后，应用装配、对话并发及会话恢复另有15项补充回归通过。必需静态门禁、差异检查和独立技术设计审阅均通过；验证日志保存在开发机`/home/tsk/projects/datgs/.dev/thread-run-concurrency-20261110/`，不进入Git。
+
+实现提交`316096d9`，通过普通merge同步`develop@cd83bf8ce5d0169e6c658e5685a53ba1771feb8c`后，来源提交为`ee99ce1b07468298d8f51a5ad5a99d95aaf8f450`。已提交后端[PR1038](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038)，目标明确为`develop`，待合并；本轮未合并PR、更新共享5000／5006或触发main部署。
+
+边界：共享项目Sandbox的文件仍沿用后写覆盖语义，没有引入文件版本控制。审查发现的同名附件上传竞争属于已有行为，未在本次修复范围内处理。
 
 ## 11月10日合入与本机部署
 
