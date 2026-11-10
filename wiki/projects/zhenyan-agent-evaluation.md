@@ -36,9 +36,9 @@ sources:
 - [Anthropic 文章](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)：说明如何定义评测任务、检查执行轨迹与最终成果，并组合代码规则、模型评分和人工评审；研究型智能体部分讨论证据支持、覆盖度和信源质量。
 - [陈泽发送的截图](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7802)：标题为“智谋与部分外部产品报告质量对比”，列出研究深度、研究广度、证据质量、过程溯源、成果可用程度、文风与表达六项指标。截图注明三个主题、三次独立评阅平均，以及AI匿名文本评阅；过程溯源仅指文内依据定位，未逐条联网核验事实，未评价原文件排版与平台操作。此处仅记录他发送的参考材料，不将图中得分作为独立核验结论。
 
-## 待明确
+## 交付格式与待明确事项
 
-汤少坤于13:53追问“培训使用是指什么”和“产出是用ppt展示吗”。截至本轮读取的11月10日私聊，尚未见陈泽回复；培训对象、时长和具体截止时间，以及陈泽对交付格式的要求仍待明确。[追问入口](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7805)
+汤少坤于13:53追问“培训使用是指什么”和“产出是用ppt展示吗”。陈泽于14:41明确回复“markdown 吧”；本页此前将交付格式记为待明确，已在本次回看原消息后纠正。HTML交互演示来自汤少坤随后提出的补充要求。培训对象、时长和具体截止时间仍未在已读取消息中明确。[追问入口](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7805) · [陈泽确认Markdown](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7807)
 
 ## 设计稿
 
