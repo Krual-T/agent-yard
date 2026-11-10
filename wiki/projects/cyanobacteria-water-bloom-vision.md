@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，多级标签转换专利交底书V0.1待核实
+description: 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，标注转换专利V0.2已按可扩展多等级修订
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划, 多级标签, 发明专利, 技术交底书]
@@ -13,7 +13,7 @@ sources:
   - id: cyanobacteria-label-patent-request-20261110
     resource: conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b
     author: human:tang-shaokun
-    title: 将已有蓝藻数据单一分级转多层级打标方案整理为发明专利交底书
+    title: 编写蓝藻标注转换专利交底书，并明确方案可拓展多个等级
   - id: luna-reviewer-tools-20261109
     resource: ../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
     author: agent:jarvis
@@ -255,9 +255,9 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 多级标签转换发明专利
 
-2026-11-10，汤少坤要求将已有蓝藻数据集从单一分级到多层级的打标转换方案整理为发明专利，先寻找专利相关skill，再编写技术交底书。[本人请求](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
+2026-11-10，汤少坤要求将已有蓝藻数据集从单一分级到多层级的打标转换方案整理为发明专利，先寻找专利相关skill，再编写技术交底书。首稿后本人明确：方法可以拓展到多个等级，需要提升方案概括层次，轻度与重度是其中一个具体配置。[本人请求与纠正](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
-已依据[标注准备记录](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)及R740工具源码`dc2b898`整理《一种保持原标注范围的蓝藻多级标签转换方法》V0.1，包含技术背景、具体步骤、实施例、建议保护内容及三张附图。文稿尚待发明人核实，未提交申请；等级采用图像可见外观口径。文稿和检索说明保存于项目资料目录：[Word交底书](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.docx)、[Markdown原稿](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.md)、[检索依据与待确认事项](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/检索依据与待确认事项.md)。技术事实与已有验证仍以标注准备记录为准。
+已依据[标注准备记录](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)及R740工具源码`dc2b898`修订《一种基于父级范围约束的蓝藻多级标注转换方法》V0.2。主方案采用可配置等级数L≥2，分别说明颜色组数k及标签层深h；轻重两级保留为已实现方式，三级以上映射、干扰区细分和逐层投影作为扩展方式说明。文稿尚待发明人核实，未提交申请；等级采用图像可见外观口径。文稿和检索说明保存于项目资料目录：[Word交底书](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.docx)、[Markdown原稿](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.md)、[检索依据与待确认事项](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/检索依据与待确认事项.md)。已有实现与验证仍以标注准备记录为准，多等级扩展的实际样例及效果待补。
 
 ## 与毕业论文的关系
 
