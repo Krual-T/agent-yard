@@ -7,6 +7,9 @@ tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: export-provenance
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-classification-onnx-training-source
+    author: agent:jarvis
   - id: thermal-observation
     resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-10-classification-training-thermal-observation
     author: agent:jarvis
@@ -158,19 +161,23 @@ A100 使用固定源码提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 的训�
 
 A100 任务根目录为 `/home/zhoujunyu/tsk-classification-mae-20261110`，其中 `code/` 保存固定源码，`environment/` 为独立环境，`data/` 保存场景副本和两个训练 run。复制了 10641 张场景图及对应参数记录，清单只调整 `image` 路径，来源 ID、日期分组、标签、集合归属与增强种子保持原值；副本说明在 `data/replica_manifest.json`。原图验证、路由与最终结果汇总仍在 R740。提交 `3eed02b` 已合入 R740 本地 `main`，验证报告的计算成本逐模型保存主机、显卡及训练源码版本；提交 `330c511` 另将 run 中的 `hardware_history` 带入成本报告，保留换卡前后的设备和轮次。完整 epoch 耗时按各自设备记录，总量为不同设备实际卡时之和。
 
+提交 `a4c0b12` 已合入 R740 本地 `main`，补齐系统成本统计：实际路由训练时记录路由头训练耗时，报告合计三专家完整 epoch 卡时与路由头训练卡时，统计三专家累计处理图数，以及三个最佳 checkpoint 加 `router.pt` 的存储量；pooled 的计算与存储单列。当前路由尚未开训，这些汇总值待正式运行产生。
+
 分类 MAE 代码已接入：四模型完成后，流水线自动生成独立路由训练来源的专家表现矩阵，训练收益加权的两阶段正确集合路由，输出验证比较及逐图结果，并调用一次只运行被选专家的单图推理。提交 `8ac7cb7` 已合入 R740 本地 `main`，报告按原图及三场景分别统计“三个专家都答错”和“有专家答对但路由选错”的数量；逐图结果保存三专家预测、正确专家集合及错误归因。相应分类 CPU 检查 3 项通过。最终测试继续封存。当前执行范围先交付 seed 42 的可运行系统；多种子与正式测试仍按后续阶段安排。
 
-训练等待期间，分类 ONNX 分支已接入既有 `cyanobacteria_mae.export`，提交 `cf99aec37c669de38a91affe1682659437e03265` 已合入 R740 本地 `main`。导出保留固定 1024 输入及动态 batch，内嵌类别顺序、预处理、存在性阈值和选中 epoch；使用每类一张 `val_original` 图，以 batch 1／2 比较 PyTorch 和 ONNX Runtime 的概率及分类／存在性决策，通过后发布模型与数值报告。ONNX Runtime 1.19.2 及缺失依赖已安装到任务数据目录的 `export-runtime/`，共享训练环境未改变。
+训练等待期间，分类 ONNX 分支已接入既有 `cyanobacteria_mae.export`，提交 `cf99aec37c669de38a91affe1682659437e03265` 已合入 R740 本地 `main`。导出保留固定 1024 输入及动态 batch，内嵌类别顺序、预处理、存在性阈值和选中 epoch；提交 `a4c0b12` 另在模型元数据与数值报告中保存 `training_source`，记录实际训练提交、分支和源码是否有未提交修改。使用每类一张 `val_original` 图，以 batch 1／2 比较 PyTorch 和 ONNX Runtime 的概率及分类／存在性决策，通过后发布模型与数值报告。ONNX Runtime 1.19.2 及缺失依赖已安装到任务数据目录的 `export-runtime/`，共享训练环境未改变。
 
-2026-11-10，CPU 自动导出队列 PID `1485387` 已完成三个专家的导出及数值／决策一致性检查，当前等待 pooled。产物位于 `exports/seed42/{模型名}.onnx`，对应 `.onnx.validation.json` 均为 `success`：
+2026-11-10，三个专家的导出及数值／决策一致性检查均已完成。现有产物补入训练源码元数据后，CPU 自动导出队列 PID `1781217` 已复用三份成功结果，当前等待 pooled。产物位于 `exports/seed42/{模型名}.onnx`，对应 `.onnx.validation.json` 均为 `success`：
 
-| 模型 | 选中 epoch | ONNX 字节数 | 最大概率绝对误差 |
-| --- | ---: | ---: | ---: |
-| `dark_shadow` | 10 | 363713671 | `2.682209e-7` |
-| `low_contrast` | 21 | 363713672 | `7.748604e-7` |
-| `glare_wave` | 20 | 363713670 | `3.576279e-7` |
+| 模型 | 选中 epoch | 训练提交 | ONNX 字节数 | 最大概率绝对误差 |
+| --- | ---: | --- | ---: | ---: |
+| `dark_shadow` | 10 | `a58bb492` | 363713835 | `2.682209e-7` |
+| `low_contrast` | 21 | `9b7383a1` | 363713836 | `7.748604e-7` |
+| `glare_wave` | 20 | `9b7383a1` | 363713834 | `3.576279e-7` |
 
 三个模型均使用同一组 5 张验证原图、batch 1／2 检查，PyTorch 与 ONNX 的概率、分类及存在性决策一致，未打开最终测试。导出队列通过现有 `--sample-image` 参数显式传入 R740 上的这些图像，适配 A100 checkpoint 保留的原训练路径，已成功导出的产物按其数值报告复用。运行状态在 `pipeline/export_state.json`，逐模型日志为 `logs/export_{模型名}.log`；队列不占用训练 GPU。
+
+本次元数据补充保留上述数值检查结果，模型图和权重未改；三个训练提交均记录为干净源码。原 ONNX 与报告保存在各自的 `.before-source-metadata` 备份，操作记录在 `logs/export_queue.log`。
 
 同日，提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 已合入 R740 本地 `main`：流水线支持 `--seed`，各 seed 的目录、锁与日志独立，路由随机种子同步传入；统一评估复用保存的路由和专家权重、验证集选定的最佳单专家，输出原图、三场景及逐图结果。`classification_mae evaluate` 默认评估验证集，方法与全部比较版本冻结后再显式运行 `--split test`。新定向 CPU 检查两项通过；seed 43/44 和最终测试均尚未运行。
 
