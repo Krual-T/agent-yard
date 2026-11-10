@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 陈泽于2026年11月10日提出高优的评测角度设计，覆盖执行过程与成果质量，培训对象和交付形式待回复
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；分类MAE首轮完整链路完成，验证Macro-F1为75.59%，方法冻结后接续多种子与统一测试
 - [公司工作台（名称待定）](wiki/projects/company-dashboard.md) — 开发机上的公司项目、服务、主机与部署看板；SQLite、FastAPI、React和Taskiq，产品名及云效仓库名待定
 - [person-reid 行人重识别项目](wiki/projects/person-reid.md) — dcf的行人重识别项目；R740强基线套件完成2/7组，基线mAP89.13%，视觉特征蒸馏89.38%
-- [Langfuse 部署、DARPA 轨迹观察与数据保留](wiki/infrastructure/fayu-langfuse-performance.md) — 生产11月9日ClickHouse回收约28GiB；开发机11月10日事件表回收约733MiB并接入每日任务，eval长期保留
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
