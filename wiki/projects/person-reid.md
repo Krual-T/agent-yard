@@ -6,11 +6,15 @@ tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-10T10:34:16+08:00
+  at: 2026-11-10T11:15:24+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-10T10:34:16+08:00
+  at: 2026-11-10T11:15:24+08:00
 sources:
+  - id: distillation-mechanism-code-check-20261110
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-clip-mamba-input-and-supervision
+    author: agent:jarvis
+    title: 实读strong_baseline.py、models/losses.py、models/networks.py、data/reid.py与原生模型和损失，核对分辨率、投影及梯度路径
   - id: teacher-strength-paper-check-20261110
     resource: https://arxiv.org/html/2211.13977v3
     author: agent:jarvis
@@ -84,6 +88,18 @@ sources:
 
 正式目录为 `/home/tsk/projects/person-reid/logs/reidmamba-strong-20261109-seed777/`，2026-11-09 22:49 启动；源码提交 `f2e4d5b1cc7b3059c183632e9c376a79f6510fef`，工作树 `/home/tsk/projects/worktrees/person-reid/reidmamba-strong-baseline`。入口为 `scripts/run_strong_baseline_suite.py`，使用 `logs/strong-baseline-gpu1.lock`。两类教师均复用已完成的官方套件导出；学生初始化一致。状态读取 `suite.json`、各条件 `progress.json`、`results.json`，完成结果汇总为 `comparison.json/csv`。这些路径以远端实时记录为准。[本次核查](command://ssh/hhu-lab-3090-tsk/2026-11-10T10:08-reid-training-progress)
 
+### 蒸馏的输入与监督（2026-11-10 代码核对）
+
+当前 160 轮套件中，CLIP-ReID 与 Mamba 的输入均为 **256×128**，共享同一次裁剪、翻转和随机擦除后的像素，分别采用教师 mean/std=0.5 与学生 ImageNet 归一化。CLIP-ReID 加载原始 CLIP 权重时，将 14×14 网格的位置编码插值到 16×8，并已按 256×128 完成 ReID 适配。首轮 2026-11-08 的 CLIP 为 224×224、Mamba 为 256×128；首轮先生成共同裁剪和翻转视图，再按教师尺寸缩放。两轮均在整图特征层蒸馏。
+
+当前学生输出 1152 维特征 `s`，教师输出 1280 维特征 `t`。特征蒸馏增加可训练、无偏置的线性投影 `P:1152→1280`，损失为批内平均 `1−cos(P(s),t)`。误差沿投影回传至学生；投影与学生一起更新。教师保持 `eval`、`requires_grad=False`，前向在 `no_grad` 中执行。
+
+关系蒸馏直接使用学生原始特征与教师特征，分别归一化并计算各自的 batch 内余弦相似度矩阵。batch=64 时，两侧均得到 64×64 矩阵，特征维数可以不同；去除自身比较项后，每行对其他 63 张图的相似度除以 temperature=0.1，经 softmax 得到分布，以教师分布监督学生，采用 KL 损失并乘 temperature²。
+
+每组学生始终接受真实身份标签的 CE（label smoothing=0.1）与 triplet（margin=1.2）监督。特征组额外加入特征损失，关系组额外加入关系损失，组合组加入两项；当前两项蒸馏系数均为 1。mAP 用于检索评测。推理仅执行学生并输出归一化特征，教师、辅助投影与训练身份分类头均退出推理路径。
+
+依据为远端工作树 `reidmamba-strong-baseline` 的 `src/person_reid/strong_baseline.py:113`（模型与梯度路径）、`:173`（损失组合）、`src/person_reid/models/losses.py:19`（两种蒸馏目标）、`src/person_reid/models/networks.py:26`（教师特征与位置编码适配）及 `src/person_reid/data/reid.py:140`（首轮共享视图）。[本次代码核对](command://ssh/hhu-lab-3090-tsk/2026-11-10-clip-mamba-input-and-supervision)
+
 ### 教师强度判断（2026-11-10）
 
 统一采用无测试翻转的结果比较，纯视觉 CLIP 教师较新 Mamba 强基线低 2.23 个百分点 mAP，完整 CLIP-ReID 教师高 0.98 个百分点。两类教师的 mAP 已接近[原论文 Table 2](https://arxiv.org/html/2211.13977v3#S4.T2)对应的 86.4%／89.6%；论文的 SIE＋OLP 增强项为 90.5%，属于额外设置。
@@ -126,9 +142,11 @@ uv run --locked person-reid-inspect experiment=msmt17_v1
 
 `data/market1501`、`data/dukemtmc`、`data/msmt17_v1` 链接到既有原始数据。下载源、实际存储位置和图片数量统一见[3090 数据记录](../infrastructure/devices-and-access.md#3090-上的-reid-项目与数据)。MSMT17 当前仍为 V1。
 
-## 官方资源与实际模型
+## 首轮采用的官方资源与模型（2026-11-08）
 
 汤少坤明确授权自行查找需要的官方代码及权重，优先使用已有 CLIP 官方权重。资源已下载到服务器 `~/.cache/person-reid/`，由 `scripts/bootstrap_resources.py` 准备，训练时从本地读取。
+
+下表记录首轮配置；当前 160 轮套件的输入和特征维数见上方[蒸馏的输入与监督](#蒸馏的输入与监督2026-11-10-代码核对)。
 
 | 用途 | 已采用资源 | 实际适配 |
 | --- | --- | --- |
