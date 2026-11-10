@@ -30,4 +30,4 @@
 * [DATGS 测试环境部署阻塞排查](test-shutdown-fix.md) - 恢复停止脚本误报修复、数据库版本超前兼容策略和测试机待部署状态
 * [DATGS 智能撰写跨实例门禁取消故障](write-feature-gate-cross-instance.md) - 恢复 2026-08-28 本地智能撰写被旧后端实例以 write_disabled 取消的排查证据与后续处置
 * [DATGS 写作 Assistant 统一 Agent Runtime 重构](writing-agent-prompts.md) - 恢复写作 Assistant 统一会话架构、阶段中间件、中文 Workspace、正文 checkpoint 与当前验证状态
-* [白山智能撰写 UI 设计参考](writing-ui-design.md) - 11月10日提出去掉常驻任务视窗的参考版；中央保留写作要求、研究方案和正文，调研过程由顶部三节点间的进度按需展开，待本人反馈
+* [白山智能撰写 UI 设计参考](writing-ui-design.md) - 11月10日按本人新提议调整：确认时中央展示任务或方案，自动执行时展示对应Agent处理过程，成稿后阅读正文；保留顶部三节点

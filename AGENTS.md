@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻三类标注：Luna 前置准备与操作指令](wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md) — 历史回看、编号跳转与扁平化界面已合入工具main，尚未更新7860；未采纳图片重审与正式运行入口见正文
-- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日提出去掉常驻任务视窗的参考版；中央保留写作要求、研究方案和正文，调研过程由顶部三节点间的进度按需展开，待本人反馈
-- [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 四主题旧prompt适配、完整Write Team接入计划及模块开发规则
+- [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁的完整Team开发、角色Prompt路径与缺失回退规则
+- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日按本人新提议调整：确认时中央展示任务或方案，自动执行时展示对应Agent处理过程，成稿后阅读正文；保留顶部三节点
 - [Fayu Service Hub](wiki/projects/company-dashboard.md) — 公司内部服务目录；已在开发机部署，支持配置归档、依赖拓扑、具名权限及DATGS和数据库运行采集
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
