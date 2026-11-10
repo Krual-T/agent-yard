@@ -32,4 +32,4 @@
 * [私人收藏库与小红书增量续存](private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取
 * [后端架构设计的学习困惑](software-design-learning.md) - 2026-10-25 本人对一年实习经验、后端设计学习需求及追求优雅的困惑
-* [箴研智能体评测培训](zhenyan-agent-evaluation.md) - 箴研评测培训Markdown讲稿与八页HTML演示已于11月10日打包私聊发给陈泽，复用专报v2.4量表
+* [箴研智能体评测培训](zhenyan-agent-evaluation.md) - 陈泽新增箴研与智谋分角色评测要求；第二版Markdown和HTML审核稿已完成，按汤少坤要求暂不外发
