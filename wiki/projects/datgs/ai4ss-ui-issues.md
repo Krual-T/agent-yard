@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T16:15:06+08:00'
+  at: '2026-11-10T16:31:47+08:00'
 sources:
 - id: answer-checkpointer-diagnosis-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-answer-and-checkpointer-diagnosis
@@ -69,3 +69,4 @@ sources:
 | 26 | [圆角与页签过渡、对话管理及创建描述（2026-11-02）](ai4ss/ui/navigation-refinements.md#26-圆角与页签过渡对话管理及创建描述2026-11-02) |
 | 27 | [过程说明下显示收藏回答（main已撤回，develop PR1403待合并）](ai4ss/ui/conversation-and-search.md#27-过程说明下显示收藏回答2026-11-10) |
 | 28 | [存档数据库失效连接导致运行失败（main已撤回，develop PR1032待合并）](ai4ss/ui/conversation-and-search.md#28-发送你好后因存档数据库连接断开而失败2026-11-10) |
+| 29 | [新建研究被空间占用拦截（空间级运行锁；已诊断）](ai4ss/ui/conversation-and-search.md#29-新建研究被空间占用拦截2026-11-10) |
