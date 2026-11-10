@@ -1,14 +1,18 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: 对话独立并发修复PR1038已合入develop并部署5006，启动与代理检查通过
+description: PR1038已合入develop并部署5006；消息队列与乐观显示缺口已复核，待前端修复
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T21:29:39+08:00'
+  at: '2026-11-10T21:52:50+08:00'
 sources:
+- id: queue-ui-optimistic-diagnosis-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-queue-ui-optimistic-diagnosis
+  author: agent:jarvis
+  title: 当前部署源码、消息持久化调用链及六个实际投影与队列组件数据场景
 - id: thread-run-concurrency-5006-release-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-thread-run-concurrency-5006-release
   author: agent:jarvis
@@ -156,15 +160,21 @@ Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队�
 
 本人随后明确要按上述方向改造，要求写清具体模块、改法和调用链。[按轮次接续技术设计](../../ai4ss-mailbox-event-driven-design.md)复用现有Session／Coordinator，覆盖已有inbox的根线程v2，普通API取消全库扫描。本人授权开始修改后，进一步质疑独立补偿进程并要求直接参考Pi、DSH、Codex简化。Jarvis暂停后端实施，修订为消息到达和轮次完成定向触发；重启后保留历史queued消息，由用户显式操作相应线程时处理。2026年11月4日本人再次明确“开始改”，交付[后端PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，434项定向回归及独立实现审阅通过。随后PR已合入`develop@72e42226`，本人要求重新部署5006，12:51按原入口完成更新及健康检查，后端配置保持原样；实施和部署详情统一见设计页第10、11节。
 
-### 11月4日轮次结束后新消息的展示（已排查，待前端修复）
+### 消息队列与乐观显示（待前端修复）
 
-本人追问轮次结束后发送消息是否仍显示在队列，是否应直接进入对话区。核查开发机最新前端`develop@3cdc6333893c84c0687ab2d674ba6a8383774397`，确认当前已有v2线程会先展示为“下一轮任务”：`useAgentSessionRuntime.ts:676`统一发送`delivery="after_current"`，收到`queued`便写入pendingInputs；其`:149`只给尚未建立线程的发送显示临时用户Cell。`agentSessionEvents.ts:256`的projectPendingInputs只投影pending/running/waiting_for_input轮次中的immediate，排除完成态及after_current；`MessageDelivery.tsx:22`继续将未投影的queued记录展示在队列，active只影响操作按钮。`tests/agent-session/protocol.test.ts:42`的现有断言也明确排除上述两种投影场景。主检出`04082468`与最新develop在这四个相关文件上无差异；未据此断言当前5000部署版本。
+11月4日本人已追问空闲对话发送后为何先进入队列，当时确认前端存在展示缺口。11月10日本人再次提供“正在思考”及“下一轮任务／你好”截图，要求排查两种投递类型和乐观更新。复核实际5000源码`ccabdb2ec9e186519ee78997c559723b71a419e9`、Build ID `unFjvpYl0daTFwAHmGzev`及后端5006源码`e24667e6`，原缺口仍在；前端本机已有`origin/develop@0cb1c3f6`在下列四个共享运行时、投影、队列及协议测试文件上也无差异。
 
-后端enqueue返回入队时的消息副本，state为queued；消息被模型输入采用、写成用户Cell并确认delivered后，前端通过cell_state事件和状态刷新转入正常对话展示。PR973保留这份响应契约，因此事件驱动接续改造不会自动补齐该前端展示分支。启动或模型准备慢时，消息会在队列中停留更久。
+1. `useAgentSessionRuntime.ts:676`对已有v2线程统一传`after_current`，收到queued响应后才加入pendingInputs；`:149`的临时用户Cell仅用于尚无thread ID的发送。普通发送和运行中发送都缺少覆盖HTTP等待阶段的完整乐观展示。AI4SS首页发起另走`useResearchSpace.ts:403`，也固定after_current，等接收响应后才切入对话，后续修复须覆盖这条入口。
+2. `agentSessionEvents.ts:256`只将活动轮次中的immediate投影为临时用户Cell，已绑定到当前新轮的after_current仍被排除。`MessageDelivery.tsx:21`接收所有queued消息，分别展示“下一步输入”和“下一轮任务”；队列数据源没有限定为真正等待下一轮的after_current。
+3. `ConversationInput.tsx:37`仅把pending_view临时Cell的ID传给队列去重。正式Cell先于pending快照到达时，投影函数因已有同ID Cell而停止临时投影，队列却重新显示仍在旧pending快照里的消息。迟到queued响应再次插入pendingInputs也有相同问题。
 
-Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新轮时，应立即在对话区显示该用户消息，保留提交／待执行反馈；已有轮次运行时发送after_current才留在待发送队列。前端应复用临时用户消息展示，以message_id与后续真实Cell合并去重，覆盖迟到queued响应、发送失败、切换线程及身份隔离；消息delivery及delivered采用语义继续沿用。此处采用常见的乐观更新思路，可参考[React官方消息提交示例](https://react.dev/reference/react-dom/components/form#optimistically-updating-form-data)；项目保持React18，不要求引入新版Hook或升级依赖。
+后端`send_agent_message`先持久化消息表，再定向启动轮次，最后返回入队时的queued副本。`claim_next_turn`会把消息绑定到新轮次；采用时才生成正式用户Cell并改为delivered。发送时数据库已经保存消息，后续推进的是轮次归属、正式对话Cell和采用状态。immediate与after_current都可能暂时为queued，前端须分别处理投递时机和采用状态。
 
-本轮完成源码及既有断言核查，未运行浏览器或新增测试，未修改前后端产品代码、共享配置或服务。前端修复尚未实施。
+在当前源码上调用实际投影函数及排队组件，复现6个合成数据场景：空闲after_current、已被当前轮领取的after_current仍显示在队列；缺少当前轮快照的immediate也显示在队列；正式Cell先到、pending快照尚未刷新时出现对话与队列重复。另两例确认活动轮次immediate正常投影、真正等待下一轮的after_current留在队列。无关UI依赖使用替身，未运行浏览器、接口或模型。结果保存在开发机`/home/tsk/projects/datgs/.dev/queue-ui-diagnosis-20261110/observed-cases.json`。
+
+本人随后追问前端是否应按情况传消息类型。Jarvis建议首次发送按意图选择：空闲普通发送使用immediate，运行中默认等待下一轮使用after_current，选择“引导”使用immediate。前端立即乐观更新对应的用户消息或排队项；队列只显示尚待下一轮领取的after_current，已被当前轮领取的输入移入对话区。正式消息以message_id替换临时项，队列同时排除所有已展示的用户消息ID，避免迟到响应或快照造成闪回和重复。
+
+首次确定的msg_id、delivery及附件应随发送记录保留；结果不明的重试沿用原请求，不能根据重试时的运行状态重算delivery，因为后端幂等校验包含original_delivery。发送失败保留内容与附件并给出可重试状态，跨线程、轮次及账号的响应继续隔离。该方案采用[React官方说明的乐观更新方式](https://react.dev/reference/react/useOptimistic)，项目保持React18并复用现有状态管理。此次仅完成排查与建议，产品修复尚未实施。
 
 ## 23. 编辑气泡、重新执行配色与回车提交（2026-11-01）
 
