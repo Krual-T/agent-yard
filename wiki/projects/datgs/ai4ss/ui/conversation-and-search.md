@@ -165,3 +165,11 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 `app/modules/agent/harness/checkpointer.py:506`构造`AsyncConnectionPool`时未传`check`。当前`psycopg_pool 3.3.3`在默认条件下直接交出池内连接，归还时才识别损坏连接并补建。这使已经断开的连接进入业务读取。建议增加`check=AsyncConnectionPool.check_connection`，在取用时检查并替换失效连接；这是[Psycopg官方连接质量方案](https://www.psycopg.org/psycopg3/docs/advanced/pool.html#connection-quality)。
 
 11:09只读新连接查询成功，数据库启动时间为3月11日，`idle_session_timeout=0`、`idle_in_transaction_session_timeout=1h`；11:12的活动连接快照均为idle，没有idle in transaction。Saver每次操作通过池上下文提交或回滚事务，schema setup单独启用autocommit。服务端最初断开连接的原因仍需PostgreSQL端日志确认。本轮完成日志、轨迹、连接池源码及数据库健康核查，产品代码和共享服务未修改。
+
+### 连接失效的统一处理建议
+
+本人继续询问参数应增加在哪里，以及多处失联的行业实践。复查同一后端版本确认：普通业务SQLAlchemy池已在`app/core/db/resources.py:50`设置`pool_pre_ping=True`、`pool_recycle=1800`；`app/core/db/session.py:41`提供连接失效后重试一次完整Repository事务的装饰器，`:63`提供非幂等操作使用的不重试入口。Agent Checkpointer独立使用Psycopg池；参数应加入`init_checkpointer()`内`:506`的池构造，统一作用于该池的状态读取、图执行及子智能体等消费者。另有`:547`创建的清理专用临时池，应按其实际持有和复用连接的时长检查。
+
+Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检查、失效连接替换、连接与请求超时，并按实际网络和代理的空闲回收规则设置连接寿命及TCP存活检测。执行途中断连由事务边界处理：可安全重放的操作使用新连接有限重试完整事务；提交结果未知的写入先查询结果或通过业务幂等标识去重。持续故障采用带随机抖动的退避及总时间预算，由一个明确层级负责重试。Agent恢复还需保护已经完成的工具操作和已持久化进展。
+
+[SQLAlchemy断连文档](https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic)明确区分取用前检查与事务中途断连；[AWS重试实践](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)说明超时、重试放大与幂等要求；[PostgreSQL连接参数](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS)说明连接超时、keepalive及TCP用户超时。以上为本次源码核查及建议，尚未修改产品实现。
