@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T21:29:39+08:00'
+  at: '2026-11-10T21:52:50+08:00'
 sources:
 - id: answer-checkpointer-diagnosis-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-answer-and-checkpointer-diagnosis
@@ -70,3 +70,4 @@ sources:
 | 27 | [过程说明下显示收藏回答（main已撤回，develop PR1403待合并）](ai4ss/ui/conversation-and-search.md#27-过程说明下显示收藏回答2026-11-10) |
 | 28 | [存档数据库失效连接导致运行失败（main已撤回，develop PR1032待合并）](ai4ss/ui/conversation-and-search.md#28-发送你好后因存档数据库连接断开而失败2026-11-10) |
 | 29 | [对话并发修复（develop PR1038已合并并部署5006）](ai4ss/ui/conversation-and-search.md#29-新建研究被空间占用拦截2026-11-10) |
+| 30 | [普通发送进入下一轮任务与乐观显示缺口（已排查，待前端修复）](ai4ss/ui/conversation-and-search.md#消息队列与乐观显示待前端修复) |
