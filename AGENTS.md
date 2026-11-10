@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日提出去掉常驻任务视窗的参考版；中央保留写作要求、研究方案和正文，调研过程由顶部三节点间的进度按需展开，待本人反馈
+- [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 四主题旧prompt适配、完整Write Team接入计划及模块开发规则
 - [Fayu Service Hub](wiki/projects/company-dashboard.md) — 公司内部服务目录；已在开发机部署，支持配置归档、依赖拓扑、具名权限及DATGS和数据库运行采集
-- [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 四类专属标题思路、大纲、正文prompt的角色适配，以及共用节点的复用范围
 - [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 箴研与智谋分角色评测第二版Markdown和HTML已于11月10日按授权仅以压缩包发送陈泽，含12组教学样题
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

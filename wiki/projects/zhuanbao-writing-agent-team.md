@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 四类专属标题思路、大纲、正文prompt的角色适配，以及共用节点的复用范围
+description: 四主题旧prompt适配、完整Write Team接入计划及模块开发规则
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-10T16:55:52+08:00"
+  at: "2026-11-10T21:02:15+08:00"
 sources:
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
@@ -18,6 +18,14 @@ sources:
     resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
     author: human:tang-shaokun
     title: 四个主题各建立与皮书同层级的完整Team，先整理旧prompt到当前智能体的对应关系
+  - id: owner-development-plan-20261110
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 开始四主题开发，先理解write并提供计划，将开发规则写入模块AGENTS.md
+  - id: writing-development-plan-20261110
+    resource: git://datgs-backend/4cf832e1d7bbf1265cfdecf7c87314d148cb1bfb
+    author: agent:jarvis
+    title: 基于main@bc29a9b0核实的四主题接入方案与模块规则，待实施
   - id: current-write-source-20261110
     resource: git://datgs-backend/0bfbadee97df108ae7307ad0cda6f0177d188328
     author: project:datgs-backend
@@ -30,11 +38,26 @@ sources:
 
 # 专报系列撰写智能体 Team
 
-## 当前目标与本轮范围
+## 当前目标与开发阶段
 
-2026-11-10，汤少坤明确：对策建议、比较分析、形势研判、产业研究四个主题各建设一套与皮书同层级的完整撰写 Team，每套覆盖深度调研、写作蓝图等现有写作职责。以此前整理的旧 prompt 为专业内容来源，适配当前架构。调研能力可能直接共用；本轮先交付旧 prompt 到当前具体智能体的对应关系。[^owner-mapping-request-20261110]
+2026-11-10，汤少坤明确：对策建议、比较分析、形势研判、产业研究四个主题各建设一套与皮书同层级的完整撰写 Team，每套覆盖深度调研、写作蓝图等现有写作职责。以此前整理的旧 prompt 为专业内容来源，适配当前架构。调研能力可能直接共用；先整理旧 prompt 到当前具体智能体的对应关系。[^owner-mapping-request-20261110]
 
-下文把源码核实结果与 Jarvis 的迁移建议分别说明。职责对应是后续适配的工作底稿，尚未改写产品 prompt 或接入四套 Team。
+随后本人要求开始四主题开发，先理解现有 Write 的开发方式、交付开发计划，并将开发规则写入该模块的 `AGENTS.md`。当前进入方案与模块规则阶段，四主题运行代码和真实生成质量尚未实施、验证。[^owner-development-plan-20261110]
+
+## 开发计划与模块规则
+
+基于远程后端 `origin/main@bc29a9b0690551457fcfdc5f6223c8c14a7f9631`，Jarvis 的接入方案为：四主题各注册独立 `genre`，复用 `write` 主控、十个子角色、九阶段和两处用户确认。四主题共用现有专报意图模型，首阶段补充选定文种信息；仅为总规划新增四份完整主题 Prompt。蓝图、主笔、审验、修订复用完整的通用角色，并从既有专报 Skill 读取同一份主题规范。调研执行、证据综合和数据分析优先共用。[^writing-development-plan-20261110]
+
+开发按五步推进：规则与方案 → 后端文种/意图/Skill接入 → 四份总规划Prompt及主题规范 → 前端联动 → 确定性回归与四条完整真实任务。现有专报Skill需明确旧决策体例与新四主题的适用范围；仅在系统入口明确传入四个新ID时启用主题规则，旧专报及未传入Write文种的Chat写作、审验调用沿用原合同。旧三文种与广州品牌默认和锁定继续有效。完整方案以目标仓库文档为准，本页仅保存项目入口与关键取舍。
+
+实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/zhuanbao-writing-teams`，分支 `user/tangshaokun/zhuanbao-writing-teams`。本轮文件为：
+
+- `docs/design/ZHUANBAO_WRITING_TEAMS.md`：待实施技术方案与开发顺序。
+- `app/modules/agent/applications/write/AGENTS.md`：当前职责、资源接入、阶段/正文合同及验证规则。
+
+方案与模块规则已通过独立技术复审，后端本地提交为 `4cf832e1`，通过源码核对与文档提交检查。当前未推送、未提PR，开发工作树保留供后续四主题实现继续使用。本人尚未审阅确认方案，四主题运行能力与生成质量仍待实施验证。本机查阅副本为[开发计划](../../tmp/专报Team开发计划-20261110/开发计划.md)和[模块规则](../../tmp/专报Team开发计划-20261110/AGENTS.md)。
+
+下文保留此前旧 Prompt 资产和职责映射。其源码基线是前一轮核查提交，开发方案以本节较新基线为准。
 
 ## 旧 prompt 资产
 
@@ -147,3 +170,6 @@ sources:
 [^owner-mapping-request-20261110]: 汤少坤在当前会话明确提出四套完整 Team，并要求先整理旧 prompt 到现架构的对应关系；调研是否适配保留为待评估判断。
 [^current-write-source-20261110]: 2026-11-10只读核查开发机当前写作角色、皮书 prompt、体裁策略与阶段策略；不代表目标环境已完成四类 Team 接入。
 [^mapping-analysis-20261110]: Jarvis 对原始 YAML、12份旧文件的有效 System prompt、消息装配与当前源码的职责分析。2026-11-10复核四个检索/筛选节点原文与四主题提取结果一致，并将专属适配主表与共用节点职责参考分别整理。表中的迁移取舍为建议，尚未经汤少坤逐项审阅。
+
+[^owner-development-plan-20261110]: 汤少坤在当前会话直接要求开始四主题开发、先交付开发计划并在模块AGENTS.md沉淀开发规则。
+[^writing-development-plan-20261110]: Jarvis基于2026-11-10最新后端main与前端当前源码核对形成的接入方案；技术设计待本人审阅，未宣称四主题已可运行。
