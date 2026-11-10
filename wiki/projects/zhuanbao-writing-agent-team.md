@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 四类专属标题思路、大纲、正文prompt的角色适配，以及共用节点的复用范围
+description: 专报四体裁的完整Team开发、角色Prompt路径与缺失回退规则
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-10T16:55:52+08:00"
+  at: "2026-11-10T21:48:45+08:00"
 sources:
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
@@ -18,6 +18,18 @@ sources:
     resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
     author: human:tang-shaokun
     title: 四个主题各建立与皮书同层级的完整Team，先整理旧prompt到当前智能体的对应关系
+  - id: owner-development-plan-20261110
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 开始四主题开发，先理解write并提供计划，将开发规则写入模块AGENTS.md
+  - id: owner-genre-refinement-20261110
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 统一称体裁，专报系列为逻辑划分，当前无示例先不引入Skill，模块规则须逐角色说明Prompt文件与缺失回退
+  - id: writing-development-plan-20261110
+    resource: git://datgs-backend/537b623c1e887a231bd15702c3fb80a8f4de0a3a
+    author: agent:jarvis
+    title: 四体裁无专业Skill接入方案与完整角色Prompt路径、回退规则，待实施
   - id: current-write-source-20261110
     resource: git://datgs-backend/0bfbadee97df108ae7307ad0cda6f0177d188328
     author: project:datgs-backend
@@ -30,11 +42,30 @@ sources:
 
 # 专报系列撰写智能体 Team
 
-## 当前目标与本轮范围
+## 当前目标与开发阶段
 
-2026-11-10，汤少坤明确：对策建议、比较分析、形势研判、产业研究四个主题各建设一套与皮书同层级的完整撰写 Team，每套覆盖深度调研、写作蓝图等现有写作职责。以此前整理的旧 prompt 为专业内容来源，适配当前架构。调研能力可能直接共用；本轮先交付旧 prompt 到当前具体智能体的对应关系。[^owner-mapping-request-20261110]
+2026-11-10，汤少坤明确：对策建议、比较分析、形势研判、产业研究四个主题各建设一套与皮书同层级的完整撰写 Team，每套覆盖深度调研、写作蓝图等现有写作职责。以此前整理的旧 prompt 为专业内容来源，适配当前架构。调研能力可能直接共用；先整理旧 prompt 到当前具体智能体的对应关系。[^owner-mapping-request-20261110]
 
-下文把源码核实结果与 Jarvis 的迁移建议分别说明。职责对应是后续适配的工作底稿，尚未改写产品 prompt 或接入四套 Team。
+随后本人要求开始四主题开发，先理解现有 Write 的开发方式、交付开发计划，并将开发规则写入该模块的 `AGENTS.md`。当前进入方案与模块规则阶段，四主题运行代码和真实生成质量尚未实施、验证。[^owner-development-plan-20261110]
+
+## 开发计划与模块规则
+
+本人本次补充明确：统一称“体裁”；“专报系列”是对四个体裁的逻辑归类。当前四体裁没有示例文本，先不引入体裁 Skill，未来有示例材料后再按需接入。模块 `AGENTS.md` 要列清开发体裁覆盖的子智能体、每个 Prompt 的目录、文件名及缺失回退。[^owner-genre-refinement-20261110]
+
+当前方案为四体裁分别注册 `genre`，复用 `write` 主控、十个子角色、九阶段及两处用户确认。主控固定使用 `assistants/main/prompts/zh/main.md`，在意图阶段注入所选体裁。总规划、写作蓝图、主笔三个角色各新增四份完整专业 Prompt，共十二份；其他七个子角色共用自己的 `general_long_form.md`。蓝图在现有论证架构、全文结构、写作控制中传递专业要求，供通用审验与修订读取。四体裁在 `genre_skills.py` 中映射空元组，既有通用功能 Skill 按原职责使用。[^writing-development-plan-20261110]
+
+模块文件表覆盖全部十个子角色，专属路径均为 `assistants/subagent/<角色>/prompts/zh/<genre_id>.md`，以精确文件名选择。文件缺失或只有空白时回退到同角色目录的 `general_long_form.md`；主控不参与这一选择，共享层仍单独拼接。皮书除数据分析外九个角色均有 `pishu_report.md`，数据分析使用通用文件。这些是源码核实的当前规则。
+
+开发顺序为：规则与计划 → 注册、意图、空 Skill 映射 → 十二份专业 Prompt → 前端联动 → 四体裁完整真实任务及旧体裁回归。旧三个体裁和广州品牌默认、锁定按现有合同使用。完整方案以目标仓库文档为准，本页保存关键决定与入口。
+
+实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/zhuanbao-writing-teams`，分支 `user/tangshaokun/zhuanbao-writing-teams`。文件为：
+
+- `docs/design/ZHUANBAO_WRITING_TEAMS.md`：待实施技术方案、角色开发决定与验收场景。
+- `app/modules/agent/applications/write/AGENTS.md`：主控与十个子角色的职责、专属和回退路径、装配与状态合同。
+
+修订稿已通过独立技术复审、源码路径与文档链接核对、文档提交检查，后端本地提交为 `537b623c`。当前未推送、未提PR，工作树保留供后续实现使用。本机查阅副本为[开发计划](../../tmp/专报Team开发计划-20261110/开发计划.md)和[模块规则](../../tmp/专报Team开发计划-20261110/AGENTS.md)。本轮仅修订计划与模块规则，四体裁运行代码及真实生成质量仍未实施、验证。
+
+下文保留此前旧 Prompt 资产和职责映射；其源码基线是前一轮核查提交。
 
 ## 旧 prompt 资产
 
@@ -76,7 +107,7 @@ sources:
 
 各子角色定义位于 `app/modules/agent/applications/write/assistants/subagent/<角色目录>/definition.py`。九个角色按 `pishu_report` 选择同目录 `prompts/zh/pishu_report.md`；`data_analyst` 当前使用 `prompts/zh/general_long_form.md`。主控使用 `assistants/main/prompts/zh/main.md`。`genre_prompt.py:40` 负责按体裁选择角色 prompt；`stage_service.py:30,99` 维护阶段顺序与两处确认；`workspace_paths.py:7` 维护固定产物路径。皮书总规划的研究方案合同见 `assistants/subagent/planner/prompts/zh/pishu_report.md:135`，蓝图职责与证据配置见 `assistants/subagent/writing_blueprint/prompts/zh/pishu_report.md:24,51`。上述路径均相对当前远程后端仓库。
 
-当前产品已注册的专报体裁为 `neican_brief`，皮书为 `pishu_report`。现有专报角色回退到通用角色 prompt，再加载 `special-report-writing`；该 Skill 的问题建议、风险预警、决策比较、经验启示四种体例，与本次旧四主题各有不同范围。当前源码未建立本次四主题的独立 Team 路由；本轮先明确职责和内容来源，入口、标识及注册方式留到后续接入设计。
+所核查源码中，既有专报入口为 `neican_brief`，皮书为 `pishu_report`。旧专报入口的角色回退到通用 Prompt，再加载 `special-report-writing`；其问题建议、风险预警、决策比较、经验启示是既有体例。本次四个新体裁的无体裁 Skill 接入遵循上文开发计划。
 
 ## 四类专属 prompt 的适配主表
 
@@ -147,3 +178,8 @@ sources:
 [^owner-mapping-request-20261110]: 汤少坤在当前会话明确提出四套完整 Team，并要求先整理旧 prompt 到现架构的对应关系；调研是否适配保留为待评估判断。
 [^current-write-source-20261110]: 2026-11-10只读核查开发机当前写作角色、皮书 prompt、体裁策略与阶段策略；不代表目标环境已完成四类 Team 接入。
 [^mapping-analysis-20261110]: Jarvis 对原始 YAML、12份旧文件的有效 System prompt、消息装配与当前源码的职责分析。2026-11-10复核四个检索/筛选节点原文与四主题提取结果一致，并将专属适配主表与共用节点职责参考分别整理。表中的迁移取舍为建议，尚未经汤少坤逐项审阅。
+
+[^owner-development-plan-20261110]: 汤少坤在当前会话直接要求开始四主题开发、先交付开发计划并在模块AGENTS.md沉淀开发规则。
+[^writing-development-plan-20261110]: Jarvis基于2026-11-10最新后端main与前端当前源码核对形成的接入方案；技术设计待本人审阅，未宣称四主题已可运行。
+
+[^owner-genre-refinement-20261110]: 汤少坤本次直接纠正术语、系列与体裁关系、当前不需要Skill的范围，并明确模块AGENTS.md需补齐角色开发与Prompt文件、回退规则。

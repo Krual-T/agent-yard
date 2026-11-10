@@ -1,14 +1,22 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: 对话独立并发修复已提develop PR1038待合并；main已恢复部署，收藏与连接修复另有待合并PR
+description: PR1038已合入develop并部署5006；消息队列与乐观显示缺口已复核，待前端修复
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T17:58:02+08:00'
+  at: '2026-11-10T21:52:50+08:00'
 sources:
+- id: queue-ui-optimistic-diagnosis-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-queue-ui-optimistic-diagnosis
+  author: agent:jarvis
+  title: 当前部署源码、消息持久化调用链及六个实际投影与队列组件数据场景
+- id: thread-run-concurrency-5006-release-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-thread-run-concurrency-5006-release
+  author: agent:jarvis
+  title: PR1038合入develop及共享5006部署核对
 - id: thread-run-concurrency-pr1038
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038
   author: agent:jarvis
@@ -152,15 +160,21 @@ Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队�
 
 本人随后明确要按上述方向改造，要求写清具体模块、改法和调用链。[按轮次接续技术设计](../../ai4ss-mailbox-event-driven-design.md)复用现有Session／Coordinator，覆盖已有inbox的根线程v2，普通API取消全库扫描。本人授权开始修改后，进一步质疑独立补偿进程并要求直接参考Pi、DSH、Codex简化。Jarvis暂停后端实施，修订为消息到达和轮次完成定向触发；重启后保留历史queued消息，由用户显式操作相应线程时处理。2026年11月4日本人再次明确“开始改”，交付[后端PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，434项定向回归及独立实现审阅通过。随后PR已合入`develop@72e42226`，本人要求重新部署5006，12:51按原入口完成更新及健康检查，后端配置保持原样；实施和部署详情统一见设计页第10、11节。
 
-### 11月4日轮次结束后新消息的展示（已排查，待前端修复）
+### 消息队列与乐观显示（待前端修复）
 
-本人追问轮次结束后发送消息是否仍显示在队列，是否应直接进入对话区。核查开发机最新前端`develop@3cdc6333893c84c0687ab2d674ba6a8383774397`，确认当前已有v2线程会先展示为“下一轮任务”：`useAgentSessionRuntime.ts:676`统一发送`delivery="after_current"`，收到`queued`便写入pendingInputs；其`:149`只给尚未建立线程的发送显示临时用户Cell。`agentSessionEvents.ts:256`的projectPendingInputs只投影pending/running/waiting_for_input轮次中的immediate，排除完成态及after_current；`MessageDelivery.tsx:22`继续将未投影的queued记录展示在队列，active只影响操作按钮。`tests/agent-session/protocol.test.ts:42`的现有断言也明确排除上述两种投影场景。主检出`04082468`与最新develop在这四个相关文件上无差异；未据此断言当前5000部署版本。
+11月4日本人已追问空闲对话发送后为何先进入队列，当时确认前端存在展示缺口。11月10日本人再次提供“正在思考”及“下一轮任务／你好”截图，要求排查两种投递类型和乐观更新。复核实际5000源码`ccabdb2ec9e186519ee78997c559723b71a419e9`、Build ID `unFjvpYl0daTFwAHmGzev`及后端5006源码`e24667e6`，原缺口仍在；前端本机已有`origin/develop@0cb1c3f6`在下列四个共享运行时、投影、队列及协议测试文件上也无差异。
 
-后端enqueue返回入队时的消息副本，state为queued；消息被模型输入采用、写成用户Cell并确认delivered后，前端通过cell_state事件和状态刷新转入正常对话展示。PR973保留这份响应契约，因此事件驱动接续改造不会自动补齐该前端展示分支。启动或模型准备慢时，消息会在队列中停留更久。
+1. `useAgentSessionRuntime.ts:676`对已有v2线程统一传`after_current`，收到queued响应后才加入pendingInputs；`:149`的临时用户Cell仅用于尚无thread ID的发送。普通发送和运行中发送都缺少覆盖HTTP等待阶段的完整乐观展示。AI4SS首页发起另走`useResearchSpace.ts:403`，也固定after_current，等接收响应后才切入对话，后续修复须覆盖这条入口。
+2. `agentSessionEvents.ts:256`只将活动轮次中的immediate投影为临时用户Cell，已绑定到当前新轮的after_current仍被排除。`MessageDelivery.tsx:21`接收所有queued消息，分别展示“下一步输入”和“下一轮任务”；队列数据源没有限定为真正等待下一轮的after_current。
+3. `ConversationInput.tsx:37`仅把pending_view临时Cell的ID传给队列去重。正式Cell先于pending快照到达时，投影函数因已有同ID Cell而停止临时投影，队列却重新显示仍在旧pending快照里的消息。迟到queued响应再次插入pendingInputs也有相同问题。
 
-Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新轮时，应立即在对话区显示该用户消息，保留提交／待执行反馈；已有轮次运行时发送after_current才留在待发送队列。前端应复用临时用户消息展示，以message_id与后续真实Cell合并去重，覆盖迟到queued响应、发送失败、切换线程及身份隔离；消息delivery及delivered采用语义继续沿用。此处采用常见的乐观更新思路，可参考[React官方消息提交示例](https://react.dev/reference/react-dom/components/form#optimistically-updating-form-data)；项目保持React18，不要求引入新版Hook或升级依赖。
+后端`send_agent_message`先持久化消息表，再定向启动轮次，最后返回入队时的queued副本。`claim_next_turn`会把消息绑定到新轮次；采用时才生成正式用户Cell并改为delivered。发送时数据库已经保存消息，后续推进的是轮次归属、正式对话Cell和采用状态。immediate与after_current都可能暂时为queued，前端须分别处理投递时机和采用状态。
 
-本轮完成源码及既有断言核查，未运行浏览器或新增测试，未修改前后端产品代码、共享配置或服务。前端修复尚未实施。
+在当前源码上调用实际投影函数及排队组件，复现6个合成数据场景：空闲after_current、已被当前轮领取的after_current仍显示在队列；缺少当前轮快照的immediate也显示在队列；正式Cell先到、pending快照尚未刷新时出现对话与队列重复。另两例确认活动轮次immediate正常投影、真正等待下一轮的after_current留在队列。无关UI依赖使用替身，未运行浏览器、接口或模型。结果保存在开发机`/home/tsk/projects/datgs/.dev/queue-ui-diagnosis-20261110/observed-cases.json`。
+
+本人随后追问前端是否应按情况传消息类型。Jarvis建议首次发送按意图选择：空闲普通发送使用immediate，运行中默认等待下一轮使用after_current，选择“引导”使用immediate。前端立即乐观更新对应的用户消息或排队项；队列只显示尚待下一轮领取的after_current，已被当前轮领取的输入移入对话区。正式消息以message_id替换临时项，队列同时排除所有已展示的用户消息ID，避免迟到响应或快照造成闪回和重复。
+
+首次确定的msg_id、delivery及附件应随发送记录保留；结果不明的重试沿用原请求，不能根据重试时的运行状态重算delivery，因为后端幂等校验包含original_delivery。发送失败保留内容与附件并给出可重试状态，跨线程、轮次及账号的响应继续隔离。该方案采用[React官方说明的乐观更新方式](https://react.dev/reference/react/useOptimistic)，项目保持React18并复用现有状态管理。此次仅完成排查与建议，产品修复尚未实施。
 
 ## 23. 编辑气泡、重新执行配色与回车提交（2026-11-01）
 
@@ -240,9 +254,24 @@ Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检�
 
 原问题两项接口回归先复现HTTP409，修复后通过。真实隔离PostgreSQL、Redis、Sandbox及受控模型的四批回归分别20、103、52、23项通过，去重179项；覆盖对话并发与顺序、知识写入身份和版本冲突、取消清理、删除范围、归档竞争及子行外键竞争。同步最新develop后，应用装配、对话并发及会话恢复另有15项补充回归通过。必需静态门禁、差异检查和独立技术设计审阅均通过；验证日志保存在开发机`/home/tsk/projects/datgs/.dev/thread-run-concurrency-20261110/`，不进入Git。
 
-实现提交`316096d9`，通过普通merge同步`develop@cd83bf8ce5d0169e6c658e5685a53ba1771feb8c`后，来源提交为`ee99ce1b07468298d8f51a5ad5a99d95aaf8f450`。已提交后端[PR1038](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038)，目标明确为`develop`，待合并；本轮未合并PR、更新共享5000／5006或触发main部署。
+实现提交`316096d9`，通过普通merge同步`develop@cd83bf8ce5d0169e6c658e5685a53ba1771feb8c`后，首次交付来源为`ee99ce1b07468298d8f51a5ad5a99d95aaf8f450`，建立目标为`develop`的后端[PR1038](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038)。本人随后授权合入及更新5006，实际结果见下节。
 
 边界：共享项目Sandbox的文件仍沿用后写覆盖语义，没有引入文件版本控制。审查发现的同名附件上传竞争属于已有行为，未在本次修复范围内处理。
+
+### 11月10日合入develop与5006部署
+
+本人要求“合并，然后重新部署5006”。合入前develop已增加账号并发额度及学术审验模型调整；在原主题分支普通merge同步`develop@e3496e18115cfecc8fc57e5f8af19fbf881064a1`，得到来源`136a7f2332575e2068fce62b65eb04c89e7bbea3`。针对对话并发、归档与受理竞争、取消清理及消息盒子接续的28项组合回归全部通过。20:23通过云效以`no-fast-forward`普通合并PR1038，核实状态为`MERGED`、目标为`develop`，合并提交`e24667e68610eeb76c0b249fdb12225f86f4dae9`与上述来源的文件树完全一致。
+
+部署前核查同项目任务、共享主工作区、Celery、Redis租约和部署接口。共享后端当时运行`fab5db84`；切换复查发现学术审验根会话及子任务仍在运行。按本人明确选择的“等待任务结束后自动部署”，保持旧服务运行，待任务收尾及mutation租约释放后再切换。21:12最终复查确认10个本机Celery worker均响应，active／reserved／scheduled为零，运行和业务写入租约均为零，部署接口允许更新。
+
+21:12:01至21:13:24，在既有集成锁内通过`dev.sh`正常停止并启动完整后端，5006更新到上述develop合并提交。`.env`与切换前副本逐字节一致，依赖锁与数据库结构无本次变更。实际运行来源如下，5000保持原进程与构建：
+
+| 实例 | 已核对的运行版本与进程 |
+| --- | --- |
+| 后端5006 | `e24667e68610eeb76c0b249fdb12225f86f4dae9`；App `3837511`，Gunicorn `3837792`，API worker `3837803/3837804/3837810/3837811`；10个Celery worker、Beat、Flower均在 |
+| 前端5000 | `ccabdb2ec9e186519ee78997c559723b71a419e9`；PID `2969179`及Build ID `unFjvpYl0daTFwAHmGzev`保持原样 |
+
+最终健康检查通过：5006直连和5000代理OpenAPI均200且内容一致，AI4SS页面200、页面Build ID与产物一致，匿名`/api/users/me`为401，两处部署接口均返回true。实际文件日志确认当前4个API worker均完成启动，切换后没有traceback；核验使用配置中的日志路径及当前worker PID。复用合入前28项组合回归，未新增真实模型消息。部署快照、等待及切换日志、`health.json`与`completed.json`保存在开发机权限受限目录`/home/tsk/projects/datgs/.dev/thread-run-concurrency-20261110/deploy-5006/`，环境副本不进入Git。
 
 ## 11月10日合入与本机部署
 

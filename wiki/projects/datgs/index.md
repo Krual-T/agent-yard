@@ -11,7 +11,7 @@
 
 * [AI4SS 开发同步（2026年11月2日）](2026-11-02-development-sync.md) - 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
 * [AI4SS 开发进展与历史入口](ai4ss-development-plan.md) - AI4SS最近进展的专题入口及10月27—31日设计、集成和验收历史
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 11月10日两项修复从main撤回后，5000/5006已恢复部署main；develop修复PR待合并，当前版本见对话与搜索页
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 前端页面与组件约定及历史；5000／5006的当前部署来源统一见对话与搜索页
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 消息盒子按轮次接续设计](ai4ss-mailbox-event-driven-design.md) - 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
@@ -30,4 +30,4 @@
 * [DATGS 测试环境部署阻塞排查](test-shutdown-fix.md) - 恢复停止脚本误报修复、数据库版本超前兼容策略和测试机待部署状态
 * [DATGS 智能撰写跨实例门禁取消故障](write-feature-gate-cross-instance.md) - 恢复 2026-08-28 本地智能撰写被旧后端实例以 write_disabled 取消的排查证据与后续处置
 * [DATGS 写作 Assistant 统一 Agent Runtime 重构](writing-agent-prompts.md) - 恢复写作 Assistant 统一会话架构、阶段中间件、中文 Workspace、正文 checkpoint 与当前验证状态
-* [白山智能撰写 UI 设计参考](writing-ui-design.md) - 11月10日按反馈改为澄清时以对话为主，确认后展开正文和完整时间轴；移除审验与知识卡片，用状态和局部确认卡片表达自动推进
+* [白山智能撰写 UI 设计参考](writing-ui-design.md) - 11月10日按本人新提议调整：确认时中央展示任务或方案，自动执行时展示对应Agent处理过程，成稿后阅读正文；保留顶部三节点

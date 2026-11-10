@@ -1,7 +1,7 @@
 ---
 type: Design Draft
 title: AI4SS 前端页面与组件约定
-description: 11月10日两项修复从main撤回后，5000/5006已恢复部署main；develop修复PR待合并，当前版本见对话与搜索页
+description: 前端页面与组件约定及历史；5000／5006的当前部署来源统一见对话与搜索页
 tags:
 - work
 - datgs
@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T16:15:06+08:00'
+  at: '2026-11-10T21:00:12+08:00'
 sources:
 - id: before-organization-20261106
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-frontend-components.md
@@ -23,7 +23,7 @@ sources:
 
 ## 记录导航
 
-当前5000/5006已于11月10日恢复部署撤回两项修复后的`main`；修复分别重提`develop`的PR1403／PR1032，待合并。实际来源、构建、进程及检查统一见[main撤回与恢复部署](ai4ss/ui/conversation-and-search.md#main撤回恢复部署与develop重提)。下方页面调整、展示核查及部署内容保留历史；10月的交付与验收见[部署历史](ai4ss/frontend-deployment-2026-10.md)，组件合同与命名见[组件设计依据](ai4ss/frontend-component-design.md)。UI反馈按[问题入口](ai4ss-ui-issues.md)查找，各历史部署只对应其记录时间。
+5000／5006的当前运行来源、修复PR与部署验证统一见[对话并发修复合入与5006部署](ai4ss/ui/conversation-and-search.md#11月10日合入develop与5006部署)；此前main撤回及恢复部署保留在[历史记录](ai4ss/ui/conversation-and-search.md#main撤回恢复部署与develop重提)。下方页面调整、展示核查及部署内容保留历史；10月的交付与验收见[部署历史](ai4ss/frontend-deployment-2026-10.md)，组件合同与命名见[组件设计依据](ai4ss/frontend-component-design.md)。UI反馈按[问题入口](ai4ss-ui-issues.md)查找，各历史部署只对应其记录时间。
 
 ## 2026-11-01 Dashboard mock恢复与工作区侧栏简化
 

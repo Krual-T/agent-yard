@@ -1,10 +1,18 @@
 ---
 type: Research Record
 title: 蓝藻三类标注：Luna 前置准备与操作指令
-description: 整组转T及审核工具已上线7860；11月10日已启动849张未采纳图片的新版审核，351条既有采纳保留，进度入口见正文
+description: 7860已更新：历史重改、第N张及未采纳跳转；分级选区保存同框，模型依据收为图标
 status: draft
 tags: [cyanobacteria, annotation, segmentation, luna, color-clustering]
 sources:
+  - id: review-navigation-request-20261110
+    resource: conversation://codex/01a1c59c-0b62-7d52-b842-4b414530e119
+    author: human:tang-shaokun
+    title: 要求历史重改、第N张及未采纳跳转、扁平化操作框与聚类进度，并明确授权更新7860
+  - id: review-navigation-validation-20261110
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-luna-review-navigation
+    author: process:codex
+    title: 9fcf991合入main并更新7860；工程验收、正式只读浏览器验证及681条采纳记录核对通过
   - id: reviewer-glare-samples-20261110
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-reviewer-glare-samples
     author: process:codex
@@ -111,6 +119,22 @@ sources:
 
 服务使用工具自己的 `.venv`（Python 3.13、Gradio 6.31.0，依赖锁定），不改父项目训练环境。**当前正式批次为 `/home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/v1-two-grade-human-review`**；服务器绑定 `127.0.0.1:7860`，通过 SSH 转发访问 [新版全量人工复核页](http://localhost:7860/)。2026-11-04 已关闭旧三组服务与临时 `7862` 服务，让新版接管本人一直使用的 `7860` 入口；上一版批次 `v1-human-review` 和原有人工决定继续保留。切换后页面、加载 API 和共用参考图均验证通过，实际组别为 A/B，后台模型进程继续运行。运行版本与切换核验保存在新批次的 `gradio-server.json`。[切换来源](command://ssh/hhu-lab-3090-tsk/2026-11-04-review-port-7860-cutover) 启动与调用方式、JSON 示例和完整约束见工具目录的 `README.md`。ThinkPad 旧 `8770` 审核服务已停止。
 
+### 历史回看、编号跳转与界面扁平化（2026-11-10）
+
+本人反馈已打标图片难以回看和重选，界面层级、嵌套过多。要求去掉五个材料切换按钮，复核与选区合在一个操作框；增加第 N 张和未采纳跳转，去掉底部两个展开区，把模型建议与依据收成图片旁的“!”图标，把保存按钮移入上方操作框，并修正聚类进度与控件对齐。本人明确授权“更新 7860”。[本人要求及授权](conversation://codex/01a1c59c-0b62-7d52-b842-4b414530e119)
+
+工具提交 **fe6d03a、9fcf991** 已合入本地 main，主题分支 user/tangshaokun/luna-review-navigation 保留。上方可筛选全部、待处理、已采纳，按整批稳定序号跳到第 N 张；“下一张未采纳”和保存后都跳到当前图片之后的待处理项，末尾回到首张待处理图，处理完毕显示空态。模型尚未完成审核的图片会提示稍后复核。
+
+页面以一个工作区承载图片、轻重分级、反光选区与保存。图片旁只常驻“!”图标，点击可看模型判断和依据，按 Esc 或点击外部收起。底部的导出设置、规则与模型输入展开区已移除，导出和并发管理保留 CLI 入口。重新聚类时只显示一处进度提示，暂时禁用切图、分级与选区；选区未闭合时保留现场、提示原因并恢复操作。
+
+重新打开已采纳图时恢复保存的精确分组及等级，包括人工 T 与重聚类后的 A/B；可改级、重新选区或套用完整模型方案后再次保存。修订号继续阻止过期页面提交。已导出图修改后重新进入待导出，新结果使用带修订号的独立目录，旧结果保留，清单指向最新导出。
+
+验证通过 **67 项后端测试、两组前端逻辑测试及受影响回调复测**。#124、#260、#262 的真实图片独立副本完成回看、编号与未采纳跳转、改级保存、圈选重聚类、错误恢复、刷新恢复和导出；1440、1024、430、375 像素宽度下无横向溢出，浏览器脚本错误为 0。三张 4032×3024 标签的前景与原标注逐像素相等，旧修订导出原件保留。测试中的等级用于工程验收。
+
+北京时间 **22:27**，正式 **7860 已更新为 9fcf991**。重启前备份完整队列；更新前后全部数据库表一致，**681 条既有采纳、1199 条人工队列、1200 条模型任务记录逐条保留**。正式浏览器只读核验通过：#260 恢复 A/B 均为重度，模型依据图标、打开选区与返回复核正常，未采纳跳转到 #691。分类训练继续独立运行。
+
+验收文件保存在 R740 的 /home/tsk/projects/cyanobacteria_mae/experiments/luna_annotation/review-navigation-nd0xpwe1/，正式升级备份与核验位于正式批次的 review-navigation-upgrade-lh_8x35v/；实际进程、版本及回滚入口以 gradio-server.json 为准。浏览器截图与结果位于[本机会话可视化目录](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c59c-0b62-7d52-b842-4b414530e119/luna-review-navigation/)。[执行核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-luna-review-navigation)
+
 ### 未采纳图片用新版审核重跑（2026-11-10）
 
 本人询问未确认部分能否重跑，已按“尚未人工采纳”执行：冻结 **849 张**，包括 760 张待确认、85 张待重评估及 4 张审核失败图片；其中 **168 张空范围图自动检查背景，681 张重新调用审核模型**。复用原标注员方案，仅重跑审核端，继续使用 `dc2b898` 的工具和 prompt；启动时 351 条既有采纳及其模型记录逐条保持一致。[本人要求](conversation://codex/01a1c09a-9e72-73e1-921b-05494984170d) [运行核验](command://ssh/hhu-lab-3090-tsk/2026-11-10-unaccepted-reviewer-rerun)
@@ -133,6 +157,8 @@ cd /home/tsk/projects/cyanobacteria_mae/tools/luna_annotation
 本人要求开发两处：页面增加选择整个现有区域的按钮，审核 Agent 增加操作工具并修改 prompt。已在 R740 的独立工作树实现，提交 **`dc2b898`** 已快进合入工具本地 `main`，主题分支 `user/tangshaokun/luna-reviewer-tools` 保留，任务工作树和独立测试服务已回收。[本人要求](conversation://codex/01a1c09a-9e72-73e1-921b-05494984170d) [实现与验证](command://ssh/hhu-lab-3090-tsk/2026-11-09-luna-reviewer-tools)
 
 页面在“反光区 T”内选择当前 A 或 B，点击“整组设为 T 并重聚类”，按原尺寸取整组全部像素并合入已有 T，再对 M−T 重聚类。新组的等级清空，所有实际存在的 A/B/T 重新定级后保存。多边形可在已选整组基础上追加；清除 T 返回原分组。
+
+2026-11-10，本人进一步说明，该操作也可用于聚类效果不理想时连续点击，保留已分离区域并继续细分剩余范围。按本轮只读核对的`manual_review.py:temporary_for_groups`，每次使用当前组ID图将已有T与所选A/B取并集；后续在M减T内重新拟合，T代表聚类排除范围，最终仍需赋级。现有T合并为单一赋级组，多轮选入区域须检查等级是否一致；按轮保存多个独立赋级子组和普通混级的Agent触发规则，已写入[专利交底材料](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.md)作为扩展方式，尚未修改线上工具。现有审核提示和工具说明仍以反光为触发情形。[本人补充](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
 审核员在两级批次的单次 Codex 调用中临时获得 MCP 工具 `recluster_groups_as_t(groups, revision, reason)`，每图最多两次。工具返回新版本、分组图及原色卡片，`reviewer_tools_prompt.md` 要求模型根据反光的可见依据决定是否操作，看新图后重新给全部组（含 T）分轻重，并写出停止条件与疑点。工具仅写当前图片的候选材料；版本过期的答案拒绝采纳，调整分组后的方案进入人工确认。M 固定、范围外为 0、A/B/T 互斥且并集为 M 的约束保持不变。
 
