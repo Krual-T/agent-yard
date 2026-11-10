@@ -1,15 +1,19 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻交付与论文进展；分类MAE首轮完整链路完成，验证Macro-F1为75.59%，方法冻结后接续多种子与统一测试
+description: 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，多级标签转换专利交底书V0.1待核实
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
-keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划]
+keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划, 多级标签, 发明专利, 技术交底书]
 status: stable
 generated:
   by: lifekernel-wiki/1
   at: 2026-08-27T15:19:16+08:00
 sources:
+  - id: cyanobacteria-label-patent-request-20261110
+    resource: conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b
+    author: human:tang-shaokun
+    title: 将已有蓝藻数据单一分级转多层级打标方案整理为发明专利交底书
   - id: luna-reviewer-tools-20261109
     resource: ../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
     author: agent:jarvis
@@ -248,6 +252,12 @@ V1 日期隔离 seed 42 基础消融已完成，validation 为 186 张、6 个�
 V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选排序。已有分类目录可导入 1186 张形态标签，但与分割掩膜存在冲突，不能直接作为场景或专家真值。E0 错误审查显示，当前优先候选应按“可见场景 × 失败模式”定义：一类是岸线、设施、绿色植被和反光/波纹诱发假阳性的 hard-negative Precision 专家；另一类是开阔水面中的稀疏、窄带、低对比水华及扰动下漏检的 Recall 专家。当前 validation 没有空掩膜，因此纯背景只能作为审查桶，暂不能独立支撑专家 checkpoint 选择。[来源](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit)
 
 2026 年 8 月 27 日进一步核查双卡性能后，确认当前两张 RTX 3090 没有 NVLink，跨卡拓扑为不同 NUMA 节点之间的 `SYS`，正式 RecepNet DDP 的总体吞吐仅约为历史单卡的 `1.33×`；运行时还存在 DataLoader/OpenCV 线程过多、逐 batch GPU/CPU 同步、额外 collective 和 GPU 1 热降频等性能损失。汤少坤据此决定：正在运行的 RecepNet DDP 不重启，后续 V1 迁移及新的蓝藻实验默认采用“一张 GPU 运行一个独立任务”的方式；每个单卡任务恢复 `batch 2 × accumulate 4 = 8` 的有效 batch，固定数据划分、随机种子和评价口径，并隔离 checkpoint 与日志。两张卡用于并发互不依赖的实验；只有单卡无法容纳实验所需的本地 batch，或确需缩短单次实验墙钟时间且经过吞吐基准证明有收益时，才重新使用 DDP；模型本身无法放入单卡时需要模型分片等其他方案，普通 DDP 不能解决。[来源](conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy) [实施来源](command://ssh/hhu-lab-3090-tsk/2026-08-27-v1-single-gpu-queue-adjustment)
+
+## 多级标签转换发明专利
+
+2026-11-10，汤少坤要求将已有蓝藻数据集从单一分级到多层级的打标转换方案整理为发明专利，先寻找专利相关skill，再编写技术交底书。[本人请求](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
+
+已依据[标注准备记录](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)及R740工具源码`dc2b898`整理《一种保持原标注范围的蓝藻多级标签转换方法》V0.1，包含技术背景、具体步骤、实施例、建议保护内容及三张附图。文稿尚待发明人核实，未提交申请；等级采用图像可见外观口径。文稿和检索说明保存于项目资料目录：[Word交底书](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.docx)、[Markdown原稿](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.md)、[检索依据与待确认事项](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/检索依据与待确认事项.md)。技术事实与已有验证仍以标注准备记录为准。
 
 ## 与毕业论文的关系
 
