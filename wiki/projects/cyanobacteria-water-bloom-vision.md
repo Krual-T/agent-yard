@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，标注转换专利V0.2已按可扩展多等级修订
+description: 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，标注转换专利V0.5待核实，7860已支持历史重改
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划, 多级标签, 发明专利, 技术交底书]
@@ -17,7 +17,7 @@ sources:
   - id: luna-reviewer-tools-20261109
     resource: ../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
     author: agent:jarvis
-    title: 整组转T与审核Agent工具已开发并上线7860
+    title: 整组转T、审核Agent工具及11月10日历史重改与扁平界面已上线7860
   - id: cyanobacteria-sample-inventory-20261109
     resource: cyanobacteria/sample-inventory-20261109.md
     author: agent:jarvis
@@ -203,7 +203,9 @@ sources:
 
 ### 分割数据与历史实验
 
-**2026-11-10，已按本人要求启动 849 张未采纳图片的新版审核。** 复用标注员原稿，168 张空范围图走背景检查、681 张调用带重聚类工具的审核 Agent，351 条既有采纳保留；首批已返回，后台继续处理。运行入口、备份和进度快照见[未采纳图片重审](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#未采纳图片用新版审核重跑2026-11-10)。
+**2026-11-10 22:27，正式 7860 已更新为 `9fcf991`。** 按本人反馈支持历史图片重改、第 N 张与下一张未采纳跳转，将图片、分级、选区和保存放入同一工作区，模型依据收为图片旁图标。更新前后681条既有采纳及全部队列记录逐条保留；操作与验收边界统一见[历史回看与界面扁平化](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#历史回看编号跳转与界面扁平化2026-11-10)。
+
+同日00:19曾按本人要求启动849张未采纳图片的新版审核：复用标注员原稿，168张空范围图走背景检查、681张调用带重聚类工具的审核Agent，启动时351条既有采纳保留。首批样例、备份及当时进度见[未采纳图片重审](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#未采纳图片用新版审核重跑2026-11-10)；运行状态按该页入口实时读取。
 
 **2026-11-09，整组转 T 按钮、审核 Agent 重聚类工具及 prompt 已开发并上线正式 7860。** 本人要求重启后于 23:22 更新到 `dc2b898`，351 条既有采纳记录保持一致。真实模型工具调用、浏览器操作与三张原尺寸导出通过工程验收；实现、版本与验证边界见[整组转 T 与审核 Agent 工具](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#整组转-t-与审核-agent-工具2026-11-09)。
 
