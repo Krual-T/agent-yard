@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁已接入现有Team，十二份专业Prompt与develop双仓PR，比较分析模型回归仍有待修问题
+- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨内部服务目录；开发机HTTPS 7006直连，重设计按环境管理客户前端、共享后端与配置的界面
+- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 成稿后阅读与批注、对话改整篇、写作资料入口；总控与子智能体按层级展示，减少分割线和说明文字
 - [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端日常开发统一以 develop 为基线和 PR 目标；记录11月10日误用 main 的原因与纠正
-- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日最新要求：首条消息发送后出现顶部三节点；复用DATGS问答组件展示各阶段，已补齐API映射和离线动态原型
-- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨内部服务目录；开发机HTTPS 7006直连，35条部署与69条依赖以交互网络展示
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
