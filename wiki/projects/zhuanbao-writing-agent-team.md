@@ -6,7 +6,7 @@ tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-10T16:47:38+08:00"
+  at: "2026-11-10T16:55:52+08:00"
 sources:
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
@@ -22,7 +22,7 @@ sources:
 
 本人提供的三个来源附件为《【自动撰写】一键生成标题和思路 (1).yml》《【自动撰写】大纲智能体 (1).yml》和《【自动撰写】垂类专家撰写.yml》。原件保留在本次会话附件中。
 
-本轮已生成 12 份 Markdown 和一个压缩包，当前本机成果目录为 `/home/Shaokun.Tang/Projects/LifeKernel/tmp/专报系列撰写智能体Prompts-20261110/`，压缩包为同路径加 `.zip`。这些是可从原附件重新提取的本地交付文件。[^prompt-extraction-20261110]
+本轮按本人要求直接保留文件夹和 12 份 Markdown，已删除 ZIP 压缩包。[^owner-request-20261110] 当前本机成果目录为 `/home/Shaokun.Tang/Projects/LifeKernel/tmp/专报系列撰写智能体Prompts-20261110/`。这些是可从原附件重新提取的本地交付文件。[^prompt-extraction-20261110]
 
 提取覆盖每类 13 个 LLM 节点：标题思路 3 个、大纲 4 个、撰写 6 个。按照导出配置的有效 Jinja2 字段保留 prompt 原文、消息装配、变量绑定及输出 Schema。三个阶段中 `situation_analysis` 分别命中“形势研判”“事件影响”“形势研判”；撰写阶段的 `comparative_analysis` 模板原名为“对比分析”。另有宏观信息深度解析和专项调研两类外部工具封装的智能体，本次附件仅含调用配置，内部 prompt 尚缺。[^prompt-extraction-20261110]
 
