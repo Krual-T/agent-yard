@@ -6,11 +6,21 @@ tags: [person-reid, research, pytorch, uv, hhu-lab-3090]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-10T11:15:24+08:00
+  at: 2026-11-10T14:48:44+08:00
 verified:
   by: agent:jarvis
-  at: 2026-11-10T11:15:24+08:00
+  at: 2026-11-10T14:48:44+08:00
 sources:
+  - id: input-resolution-code-data-check-20261110
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-reid-resolution-and-image-headers
+    author: agent:jarvis
+    title: 核对ReIDMamba固定输入断言、位置编码与配置，并读取Market-1501全部12936张训练图的JPEG尺寸
+  - id: reidmamba-resolution-paper
+    resource: https://arxiv.org/html/2511.07948v1
+    title: ReIDMamba论文Table I及IV-A/B的256×128与384×128配置和结果
+  - id: clip-resolution-official
+    resource: https://github.com/openai/CLIP/issues/69
+    title: CLIP官方维护者说明使用二维位置编码插值适配更大输入
   - id: distillation-mechanism-code-check-20261110
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-clip-mamba-input-and-supervision
     author: agent:jarvis
@@ -99,6 +109,14 @@ sources:
 每组学生始终接受真实身份标签的 CE（label smoothing=0.1）与 triplet（margin=1.2）监督。特征组额外加入特征损失，关系组额外加入关系损失，组合组加入两项；当前两项蒸馏系数均为 1。mAP 用于检索评测。推理仅执行学生并输出归一化特征，教师、辅助投影与训练身份分类头均退出推理路径。
 
 依据为远端工作树 `reidmamba-strong-baseline` 的 `src/person_reid/strong_baseline.py:113`（模型与梯度路径）、`:173`（损失组合）、`src/person_reid/models/losses.py:19`（两种蒸馏目标）、`src/person_reid/models/networks.py:26`（教师特征与位置编码适配）及 `src/person_reid/data/reid.py:140`（首轮共享视图）。[本次代码核对](command://ssh/hhu-lab-3090-tsk/2026-11-10-clip-mamba-input-and-supervision)
+
+### 输入尺寸的选择与限制（2026-11-10 核对）
+
+Mamba 序列模块支持不同序列长度；当前 ReIDMamba 在构造时按 `img_size` 确定 patch 网格、绝对位置编码和 register 插入索引，`model/transreid.py:172` 的 `PatchEmbed_overlap.forward` 还会断言输入高宽与配置完全一致。换分辨率需要同步适配这些结构并训练、评测；CLIP 的 ViT 视觉编码器也可通过二维位置编码插值适配其他高宽，[官方维护者已说明该方法](https://github.com/openai/CLIP/issues/69)。
+
+本地 Market-1501 原始训练目录的全部 12936 张 JPEG 均为宽 64、高 128，已通过图片头逐张核对。当前 256×128 输入保持原图 2:1 的高宽比，并在两轴各放大 2 倍。高分辨率能改变 patch 划分粒度，其收益受原始图像信息与计算预算约束。[尺寸核查](command://ssh/hhu-lab-3090-tsk/2026-11-10-reid-resolution-and-image-headers)
+
+[ReIDMamba 原论文](https://arxiv.org/html/2511.07948v1#S4.SS2)与[官方示例](https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/readme.md#examples)均包含 256×128 和 384×128。Table I 中完整模型、常规 stride 设置的 Market-1501 mAP 分别为 89.1% 和 89.6%；与本项目单分支强基线保留模型差异。当前选择前者作为基础对照；384×128 是后续候选，尚未追加运行。patch=16、stride=16 时，两种输入分别产生 128 与 192 个图像 patch，计算时另有 register token。
 
 ### 教师强度判断（2026-11-10）
 
