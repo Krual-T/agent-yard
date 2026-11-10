@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 箴研智能体评测培训
-description: 箴研评测培训Markdown讲稿与八页HTML演示已于11月10日打包私聊发给陈泽，复用专报v2.4量表
+description: 陈泽新增箴研与智谋分角色评测要求；第二版Markdown和HTML审核稿已完成，按汤少坤要求暂不外发
 tags: [箴研, 评测, 培训, fayu]
 status: stable
 sources:
@@ -57,3 +57,21 @@ sources:
 2026-11-10，汤少坤明确要求将Markdown和HTML整理为压缩包并发送给陈泽。已从设计稿整理出独立可读的Markdown讲稿，补齐同包HTML使用方式和参考资料，与八页HTML演示组成[箴研智能体评测培训材料_20261110.zip](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c40f-0960-7eb1-8bdc-de56c8b1bb88/箴研智能体评测培训材料_20261110.zip)。压缩包约32.7KB，含两个文件；归档完整性、文件内容和包内相对链接已检查。
 
 15:03:30，以汤少坤的工作飞书用户身份将压缩包发送至[与陈泽的私聊](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850)，消息ID为`om_x100b601852ef20bcb058208a9792317`。15:04:16补发打开方式、翻页与讲者备注快捷键，并说明次数和费用属于教学示例，消息ID为`om_x100b601851c5dc8ccfc8736721a2648`。两次发送均返回成功；未查询对方已读状态。
+
+## 第二版：按产品和角色回答怎么评测
+
+2026-11-10 15:05，陈泽追问如何评测审验或搜索智能体；15:15进一步要求针对箴研和智谋的不同智能体分别回答。汤少坤此前回复的路线是准备问题、答案和规则，先做二元判定，再扩展到模型评分。[审验和搜索追问](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7811) · [分产品分角色要求](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7813)
+
+汤少坤在本会话明确要求完成新版后先交本人审核、暂不发给陈泽。这是本轮最新交付边界；第一版已发送的历史记录保留在上节。
+
+已将[权威设计稿](../research/zhenyan-agent-evaluation-training.md)更新为第二版：以开发机 DATGS 后端 `c09d1861e902d3f0273943641aabed8d2da2e660` 的角色注册与提示词为核对依据，覆盖箴研检索问答、11个写作角色、5个独立审验入口，以及智谋7个综合政研角色和9个调查研究角色，共35个入口或流程角色评测对象；独立审验的35个专业子角色另按职责归类。代码存在范围与线上启用状态分别表述，本次未运行产品。
+
+第二版包含12组教学样题与审验对照/植错变体，逐项写明输入、预期、规则；搜索重点解释P@k、有限库召回和已知证据覆盖，审验重点解释TP/FP/FN、严重漏报、无错稿误报及修法。样题由Jarvis构造，业务金标和阈值仍待审核。
+
+审核交付物：
+
+- [Markdown审核稿](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c40f-0960-7eb1-8bdc-de56c8b1bb88/review-v2/箴研与智谋智能体评测方案_审核稿.md)
+- [8页HTML交互演示](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c40f-0960-7eb1-8bdc-de56c8b1bb88/review-v2/箴研与智谋智能体评测演示_审核稿.html)
+- [第二版待审核压缩包](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c40f-0960-7eb1-8bdc-de56c8b1bb88/箴研与智谋智能体评测材料_第二版待审核_20261110.zip)
+
+已检查35个角色选择、93种搜索组合、32种审验组合及翻页/弹窗/相对链接，共733项断言通过。两产品角色映射另经定点只读复核，并修正审验变体缺正文、职责边界、金标推断原因和抽样/编码规则。压缩包包含MD与HTML两个文件，归档完整性及内容一致性通过。当前浏览器连接列表为空，实际视觉、窄屏布局和原生全屏未验证。本轮没有向陈泽或开发群发送任何新材料。

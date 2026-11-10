@@ -7,6 +7,9 @@ tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: multiseed-classifier-progress
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-classification-mae-seed43-classifier-completion
+    author: agent:jarvis
   - id: seed42-system-validation
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-classification-mae-seed42-validation-and-method-freeze
     author: agent:jarvis
@@ -202,6 +205,15 @@ A100 任务根目录为 `/home/zhoujunyu/tsk-classification-mae-20261110`，其�
 11 月 10 日 13:23（Asia/Shanghai），两机多种子队列已实际进入训练：R740 控制器 PID `2420544`、首个训练进程 `2420690` 正在跑 seed 43 暗光；A100 控制器 PID `330718`、训练进程 `330759` 正在跑 seed 43 反光。R740 使用原任务工作树，A100 使用独立冻结执行副本 `/home/zhoujunyu/tsk-classification-mae-20261110/code-multiseed/`，均为干净提交 `a4c0b12`。启动器首个尝试因读取版本字段名称错误在训练开始前退出，修正后启动上述进程，未产生额外训练轮次。
 
 14:17，已将 seed 42 的冻结 RGB 特征复制至 seed 43/44 的路由缓存目录，每份 `6365729` 字节；三者共用同一批有序图像和固定 ResNet18，实际使用时仍核对图像顺序与预训练权重身份。复制使用独立文件，逐 seed 的专家预测仍由各自权重生成。复用记录追加在既有 `pipeline/router_features.json`，最终汇总同时保存离线矩阵耗时、整套参数量和单图实际运行参数量。
+
+**多种子正式模型进展。** 11 月 10 日 15:51，seed 43 暗光正式训练成功，R740 队列自动进入弱对比，训练子进程为 `2935481`。15:56，seed 43 反光也训练成功，A100 自动进入 pooled，训练子进程为 `396277`；回传控制器随后开始导入反光 run。下表只列已完成的模型；F1 与 Accuracy 取各自选中轮次的场景验证集，耗时合计完整 epoch，沿用上文口径。
+
+| seed / 模型 | 完成 / 选中轮次 | Macro-F1 | Accuracy | 完整 epoch 卡时 | best / last 各字节数 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 43 / 暗光 | 18 / 6 | 0.770511 | 0.762431 | 2.410 | 1090921204 |
+| 43 / 反光 | 25 / 13 | 0.805842 | 0.817680 | 2.505 | 1090918196 |
+
+两个模型均使用干净提交 `a4c0b12`。暗光使用 R740 RTX 3090 GPU 0，设备历史覆盖第 1—18 轮；反光使用 A100 GPU 0，设备历史覆盖第 1—25 轮。15:58，反光已成功回传 R740，原始 `a100_run_manifest.json` 与设备历史保留，本地权重路径已调整。R740 上各自 `runs/seed43/{模型名}/run_manifest.json` 均为 `success`，正式权重位于同目录 `checkpoints/{best,last}.ckpt`，best 与 last 文件均已实际保存。其余多种子任务继续执行，最终测试仍封存。
 
 实际单图推理已成功：验证原图 `带状/DJI_20250408140617_0055_V.jpeg` 被路由到暗光专家，执行分类专家数量为 `1`，预测为带状。该次包含加载权重的冷启动耗时 `12.036` 秒，CUDA 峰值分配 `1016297984` 字节；这是一次冷样本记录。输出在 `router/seed42/inference_example.json`。
 

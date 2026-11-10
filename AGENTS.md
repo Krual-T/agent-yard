@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Fayu Service Hub](wiki/projects/company-dashboard.md) — 公司内部服务目录；具名权限、部署配置归档、依赖拓扑与只读运行采集，开发机上的私有全栈项目
+- [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 陈泽新增箴研与智谋分角色评测要求；第二版Markdown和HTML审核稿已完成，按汤少坤要求暂不外发
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 分层生成主体已迁入，11月9日三项P2修复已随11月10日main部署5000/5006；通用能力仍有差异
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，多级标签转换专利交底书V0.1待核实
-- [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 箴研评测培训Markdown讲稿与八页HTML演示已于11月10日打包私聊发给陈泽，复用专报v2.4量表
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
