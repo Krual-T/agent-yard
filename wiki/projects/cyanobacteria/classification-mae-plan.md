@@ -7,6 +7,13 @@ tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: thermal-observation
+    resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-10-classification-training-thermal-observation
+    author: agent:jarvis
+  - id: nvidia-clocks
+    resource: https://docs.nvidia.com/deploy/nvidia-smi/index.html
+  - id: lightning-resume
+    resource: https://github.com/Lightning-AI/pytorch-lightning/blob/2.5.6/docs/source-pytorch/common/checkpointing_basic.rst
   - id: second-expert
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-low-contrast-completion
     author: agent:jarvis
@@ -140,6 +147,8 @@ sources:
 2026-11-10，`hhu-lab-a100-zhoujunyu` / `amax` 的 GPU 0（A100 80GB）开始训练 `glare_wave`，R740 的 RTX 3090 GPU 0 同时承担 `low_contrast`，后者已于 07:35 完成。06:54（Asia/Shanghai），`pooled` 已提前在 A100 GPU 1 并行启动。启动前三次查询的 GPU 1 计算利用率均为 0%，现有两个服务合计占用 `15587 MiB`；本次训练 CUDA 分配器上限设为设备显存的 20%，保留两个服务进程。启动后确认 pooled 已实际执行训练 step，服务 PID 和显存占用保持原值。
 
 A100 使用固定源码提交 `9b7383a1a3712a1ba2f068019af6afec8a2db890` 的训练副本，独立 Python 3.10.19 环境通过 `uv sync --frozen` 安装锁定依赖，Torch、Torchvision、Lightning、Hydra、Albumentations、timm 版本与 R740 一致。pooled 使用相同固定数据与训练配方，显存限额作为运行资源记录单列。
+
+11 月 10 日的负载核查中，两张 A100 的计算占用接近满载、温度均为 85°C，`SW Thermal Slowdown` 均为 `Active`；GPU 0 的两次核心频率读数为 990／870 MHz，GPU 1 为 420／660 MHz。该状态表示温控正在限制频率，解释见 [NVIDIA 文档](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。当时反光完整 epoch 约 394 秒，pooled 约 1706 秒；剩余时间继续按实际吞吐估算。两路训练保持运行，反光正式结束后先复查 pooled 单任务下的温度、频率与吞吐，再决定调度。备用方案是保留完整 epoch 的检查点、按原配方换卡续训；现有 `Trainer.fit(..., ckpt_path=...)` 恢复模型、优化器、调度器及 AMP 状态，本项目另保存 RNG 并严格核对完整 epoch 和训练契约。[Lightning 2.5.6 说明](https://github.com/Lightning-AI/pytorch-lightning/blob/2.5.6/docs/source-pytorch/common/checkpointing_basic.rst)
 
 A100 任务根目录为 `/home/zhoujunyu/tsk-classification-mae-20261110`，其中 `code/` 保存固定源码，`environment/` 为独立环境，`data/` 保存场景副本和两个训练 run。复制了 10641 张场景图及对应参数记录，清单只调整 `image` 路径，来源 ID、日期分组、标签、集合归属与增强种子保持原值；副本说明在 `data/replica_manifest.json`。原图验证、路由与最终结果汇总仍在 R740。提交 `3eed02b` 已合入 R740 本地 `main`，验证报告的计算成本逐模型保存主机、显卡及训练源码版本；完整 epoch 耗时按各自设备记录，总量为不同设备实际卡时之和。
 
