@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 专报四体裁的完整Team开发、角色Prompt路径与缺失回退规则
+description: 专报四体裁已接入现有Team，十三份专业Prompt与develop双仓PR，模型验收及未验边界
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-10T21:48:45+08:00"
+  at: "2026-11-11T00:18:25+08:00"
 sources:
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
@@ -26,10 +26,34 @@ sources:
     resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
     author: human:tang-shaokun
     title: 统一称体裁，专报系列为逻辑划分，当前无示例先不引入Skill，模块规则须逐角色说明Prompt文件与缺失回退
+  - id: owner-implementation-request-20261110
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 开始开发四个体裁
+  - id: owner-pr-target-20261110
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 本次PR应合并到develop
+  - id: frontend-implementation-20261110
+    resource: git://datgs-frontend/51759d668c47e7773b308d94f82464415e9282a4
+    author: process:codex
+    title: 四体裁类型、默认值及创建和恢复的组件行为回归
+  - id: frontend-pr-20261110
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411
+    author: process:codex
+    title: 智能撰写支持四个专报体裁，目标develop，尚未合并
   - id: writing-development-plan-20261110
     resource: git://datgs-backend/537b623c1e887a231bd15702c3fb80a8f4de0a3a
     author: agent:jarvis
-    title: 四体裁无专业Skill接入方案与完整角色Prompt路径、回退规则，待实施
+    title: 实施前的四体裁无专业Skill接入方案与完整角色Prompt路径、回退规则
+  - id: backend-implementation-20261110
+    resource: git://datgs-backend/dc8ae4605dfcc7d80f62dd09a51b758eb0e6d685
+    author: process:codex
+    title: 四体裁注册、十二份专业Prompt、现有Team装配与确定性回归
+  - id: backend-pr-20261110
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045
+    author: process:codex
+    title: 新增四个专报体裁的完整撰写Team，目标develop，尚未合并
   - id: current-write-source-20261110
     resource: git://datgs-backend/0bfbadee97df108ae7307ad0cda6f0177d188328
     author: project:datgs-backend
@@ -46,24 +70,35 @@ sources:
 
 2026-11-10，汤少坤明确：对策建议、比较分析、形势研判、产业研究四个主题各建设一套与皮书同层级的完整撰写 Team，每套覆盖深度调研、写作蓝图等现有写作职责。以此前整理的旧 prompt 为专业内容来源，适配当前架构。调研能力可能直接共用；先整理旧 prompt 到当前具体智能体的对应关系。[^owner-mapping-request-20261110]
 
-随后本人要求开始四主题开发，先理解现有 Write 的开发方式、交付开发计划，并将开发规则写入该模块的 `AGENTS.md`。当前进入方案与模块规则阶段，四主题运行代码和真实生成质量尚未实施、验证。[^owner-development-plan-20261110]
+随后本人要求理解现有 Write 的开发方式、交付开发计划，并将开发规则写入该模块的 `AGENTS.md`。在澄清体裁及 Skill 边界后，本人明确“开始开发四个体裁”，四项现已完成后端注册、角色 Prompt 与前端接入；最终验证和 PR 状态见下文。[^owner-development-plan-20261110][^owner-implementation-request-20261110]
 
-## 开发计划与模块规则
+## 实现与模块规则
 
 本人本次补充明确：统一称“体裁”；“专报系列”是对四个体裁的逻辑归类。当前四体裁没有示例文本，先不引入体裁 Skill，未来有示例材料后再按需接入。模块 `AGENTS.md` 要列清开发体裁覆盖的子智能体、每个 Prompt 的目录、文件名及缺失回退。[^owner-genre-refinement-20261110]
 
-当前方案为四体裁分别注册 `genre`，复用 `write` 主控、十个子角色、九阶段及两处用户确认。主控固定使用 `assistants/main/prompts/zh/main.md`，在意图阶段注入所选体裁。总规划、写作蓝图、主笔三个角色各新增四份完整专业 Prompt，共十二份；其他七个子角色共用自己的 `general_long_form.md`。蓝图在现有论证架构、全文结构、写作控制中传递专业要求，供通用审验与修订读取。四体裁在 `genre_skills.py` 中映射空元组，既有通用功能 Skill 按原职责使用。[^writing-development-plan-20261110]
+实现沿用已定方案：对策建议 `counter_measure`、比较分析 `comparative_analysis`、形势研判 `situation_analysis`、产业研究 `industry_research` 分别注册 `genre`，复用 `write` 主控、十个子角色、九阶段及两处用户确认。主控固定使用 `assistants/main/prompts/zh/main.md`，在意图阶段注入所选体裁，四项复用现有专报意图模型。总规划、写作蓝图、主笔三个角色各新增四份完整专业 Prompt，比较分析依据真实漏检另补一份专业审验 Prompt，共十三份。对策建议、形势研判、产业研究各共用七个角色，比较分析共用六个；其他角色使用自己的 `general_long_form.md`。蓝图在现有论证架构、全文结构、写作控制中传递专业要求，供下游审验与修订读取。四体裁在 `genre_skills.py` 中映射空元组，数据分析继续按原职责使用 `data-viz`。没有新增系列层或复制四套运行框架。[^writing-development-plan-20261110]
 
 模块文件表覆盖全部十个子角色，专属路径均为 `assistants/subagent/<角色>/prompts/zh/<genre_id>.md`，以精确文件名选择。文件缺失或只有空白时回退到同角色目录的 `general_long_form.md`；主控不参与这一选择，共享层仍单独拼接。皮书除数据分析外九个角色均有 `pishu_report.md`，数据分析使用通用文件。这些是源码核实的当前规则。
 
-开发顺序为：规则与计划 → 注册、意图、空 Skill 映射 → 十二份专业 Prompt → 前端联动 → 四体裁完整真实任务及旧体裁回归。旧三个体裁和广州品牌默认、锁定按现有合同使用。完整方案以目标仓库文档为准，本页保存关键决定与入口。
+前端体裁类型和默认值白名单同步增加四项，容器继续读取后端列表；创建、线程配置、历史筛选、恢复和 fork 保留同一个体裁 ID。旧三个体裁与广州品牌皮书默认、锁定沿用原合同。[^frontend-implementation-20261110]
 
-实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/zhuanbao-writing-teams`，分支 `user/tangshaokun/zhuanbao-writing-teams`。文件为：
+实际开发位置均在 `fayu-dev-tsk`：后端工作树 `/home/tsk/projects/datgs/worktrees/datgs-backend/zhuanbao-writing-teams`，分支 `user/tangshaokun/zhuanbao-writing-teams`；前端工作树 `/home/tsk/projects/datgs/worktrees/datgs-frontend/zhuanbao-writing-genres`，分支 `user/tangshaokun/zhuanbao-writing-genres`。后端权威文件为：
 
-- `docs/design/ZHUANBAO_WRITING_TEAMS.md`：待实施技术方案、角色开发决定与验收场景。
+- `docs/architecture/WRITE_SYSTEM.md`：当前统一写作架构与七体裁接入。
+- `docs/follow/ZHUANBAO_WRITING_TEAMS.md`：已实现范围、测试用例、实际验证结果和未验边界。
 - `app/modules/agent/applications/write/AGENTS.md`：主控与十个子角色的职责、专属和回退路径、装配与状态合同。
 
-修订稿已通过独立技术复审、源码路径与文档链接核对、文档提交检查，后端本地提交为 `537b623c`。当前未推送、未提PR，工作树保留供后续实现使用。本机查阅副本为[开发计划](../../tmp/专报Team开发计划-20261110/开发计划.md)和[模块规则](../../tmp/专报Team开发计划-20261110/AGENTS.md)。本轮仅修订计划与模块规则，四体裁运行代码及真实生成质量仍未实施、验证。
+原方案提交 `537b623c` 与独立技术复审保留于 Git 历史；实施后已将架构和验收内容迁入上述正式目录，原设计文档退役。本机旧计划副本只反映实施前方案。
+
+## 验证与交付状态
+
+后端 206 个不同单元场景、71 个不同集成场景通过，覆盖七体裁注册、四体裁与十角色资源装配、空体裁 Skill、意图合同及确认、创建与历史、恢复、fork、旧体裁及阶段权限。普通合并 develop 后，同范围206 unit与71 integration各一次完整通过。集成环境使用可丢弃 PostgreSQL/Redis；首轮环境超时及三类测试准备问题修复后，对应失败项已复跑通过。[^backend-implementation-20261110]
+
+前端同步最新 develop 后，原六组101条加共享事件直接消费者三组18条，119/119通过；`typecheck:write` 在修改前后均有相同的 42 条既有错误，无新增诊断。两次正式构建在编译阶段被系统以 137 终止，未取得构建通过证据。浏览器运行时无可用实例，真实页面视觉验收待补。
+
+真实模型回归使用生产角色装配与已配置模型、冻结研究材料，分别运行规划→蓝图→正文。首轮发现形势将未知信号写成“未发生”，后续还定位了产业“暂缓采购”升级为“转单”、形势因果提醒引入未提供的“暂时平稳”；修订后对策、形势、产业的同输入样例已保留事实与关键反证。比较分析仍把可比差距转成已存在的可实现潜力，蓝图还将候选成因写成确定共同作用；通用及首轮专业审验未充分纠正，新增专业审验Prompt正在同一失败稿上收敛验证。代码接入已完成，比较样例语义验收仍待完成。线上检索与完整九阶段服务联调未执行。
+
+本人纠正本次PR目标为 `develop`。[^owner-pr-target-20261110] 当前交付为[后端 #1045](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045)与[前端 #1411](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411)，目标均为 `develop`；旧main PR1044/1408已关闭。后端已普通merge develop@`9e705c40`，前端已普通merge develop@`777aa757`并推送来源`51759d66`。完整分支约定见[DATGS开发分支与工作树](datgs/development-workflow.md)。当前未合并PR、未部署共享5000/5006，开发工作树保留供后续修订与完整流程补验。[^frontend-pr-20261110][^backend-pr-20261110]
 
 下文保留此前旧 Prompt 资产和职责映射；其源码基线是前一轮核查提交。
 
@@ -79,9 +114,9 @@ sources:
 
 本次比对有效 System prompt 原文，发现四类共用 8 种通用节点模板：撰写思路意图识别、信息检索、信息提炼、宏观信息检索、宏观信息甄别、总规划、调研规划、策源。专业差异集中在标题思路、大纲、正文三类模板。每个主题的普通/深度标题节点共用同一专业模板，普通/深度大纲节点也共用同一专业模板；两条分支的输入装配仍有区别。[^mapping-analysis-20261110]
 
-## 当前架构的职责基线
+## 迁移前核查的职责基线
 
-核查来源：`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend`，提交 `0bfbadee97df108ae7307ad0cda6f0177d188328`。本轮只读。当前阶段链为：[^current-write-source-20261110]
+映射阶段的核查来源：`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend`，提交 `0bfbadee97df108ae7307ad0cda6f0177d188328`。当时只读，以下角色与阶段职责由本次迁移继续复用：[^current-write-source-20261110]
 
 写作意图 → 宏观调研 → 研究方案 → 深度调研 → 证据综合 → 写作蓝图 → 正文撰写 → 正文审验 → 反馈修订。
 
@@ -155,12 +190,12 @@ sources:
 | 证据综合 | 沿用现有综合能力，按四类问题组织发现 | 旧策源提供素材筛选参考，现有角色承担更完整的证据判断。需要观察四类样例，再判断是否补专门规则。 |
 | 写作蓝图 | 重点适配四类文章组织与论证方式 | 主要来源为旧大纲与总规划中的撰写规划。 |
 | 正文撰写 | 重点适配四类专业写法 | 主要来源为各类旧写作 prompt，并转换为当前整篇成文合同。 |
-| 正文审验、正文修订 | 以当前角色为基础，吸收四类质量要求 | 本次旧附件中缺少独立审验和修订 prompt；比较分析、产业研究的评分细则写在旧主笔 prompt 内。 |
+| 正文审验、正文修订 | 审验以当前角色为基础，比较分析依据真实漏检补专属Prompt；正文修订共用 | 本次旧附件中缺少独立审验和修订prompt；专业审读取舍依据本轮真实回归。 |
 | 数据分析 | 共用当前按需出图能力 | 旧三份导出未提供独立数据分析角色 prompt，当前可由证据综合按需委派。 |
 
-## 专业模板适配前需处理的具体预设
+## 迁入时处理的旧模板预设
 
-四类专业原文保留了部分范文选题、固定篇章和结论倾向。后续改写时保留研究方法与写作目标，并按用户当前选题、篇幅和实际证据落实这些要求。[^mapping-analysis-20261110]
+四类专业原文保留了部分范文选题、固定篇章和结论倾向。本次已保留研究方法与写作目标，移除这些固定预设，让专业规则按用户当前选题、篇幅和实际证据落实。下表保留迁移依据。[^mapping-analysis-20261110]
 
 | 主题 | 适合迁入的专业逻辑 | 原文中需重新判断的具体预设 |
 | --- | --- | --- |
@@ -171,7 +206,7 @@ sources:
 
 上述专业逻辑的原文核查位置：对策建议 `标题思路.md:179`、`大纲.md:273`、`撰写.md:812`；比较分析 `标题思路.md:193`、`大纲.md:280`、`撰写.md:809`；形势研判 `标题思路.md:194`、`大纲.md:269`、`撰写.md:788`；产业研究 `标题思路.md:174`、`大纲.md:270`、`撰写.md:791`。文件均位于上列各主题目录。
 
-现阶段成果为新旧职责对应和后续适配范围。四套 Team 的定义、入口配置、prompt 改写与生成质量验证属于后续开发工作。
+旧 Prompt 职责映射已落实为上文专业资源与共用角色；代码与质量验证状态以“验证与交付状态”和目标仓库验收记录为准。
 
 [^owner-request-20261110]: 汤少坤在本次会话中的直接要求。
 [^prompt-extraction-20261110]: Jarvis 对本次附件的本地解析及交付文件核对结果。
@@ -180,6 +215,13 @@ sources:
 [^mapping-analysis-20261110]: Jarvis 对原始 YAML、12份旧文件的有效 System prompt、消息装配与当前源码的职责分析。2026-11-10复核四个检索/筛选节点原文与四主题提取结果一致，并将专属适配主表与共用节点职责参考分别整理。表中的迁移取舍为建议，尚未经汤少坤逐项审阅。
 
 [^owner-development-plan-20261110]: 汤少坤在当前会话直接要求开始四主题开发、先交付开发计划并在模块AGENTS.md沉淀开发规则。
-[^writing-development-plan-20261110]: Jarvis基于2026-11-10最新后端main与前端当前源码核对形成的接入方案；技术设计待本人审阅，未宣称四主题已可运行。
+[^writing-development-plan-20261110]: Jarvis基于2026-11-10当时后端main与前端源码核对形成的实施前方案；当前实现与验证状态见本页上文。
 
 [^owner-genre-refinement-20261110]: 汤少坤本次直接纠正术语、系列与体裁关系、当前不需要Skill的范围，并明确模块AGENTS.md需补齐角色开发与Prompt文件、回退规则。
+[^owner-implementation-request-20261110]: 汤少坤在当前会话直接要求“开始开发四个体裁”。
+[^frontend-implementation-20261110]: 独立前端工作树实现提交及组件行为验证，具体运行记录见后端验收文档。
+[^frontend-pr-20261110]: 已创建的 Codeup 前端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
+[^backend-implementation-20261110]: 开发机独立工作树中的后端功能提交；验收文档记录分轮结果和真实模型行为观察。
+[^backend-pr-20261110]: 已创建的 Codeup 后端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
+
+[^owner-pr-target-20261110]: 汤少坤在本次会话直接指出PR应合并到develop；已核实当前双仓PR实际目标。
