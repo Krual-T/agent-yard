@@ -19,6 +19,7 @@
 * [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](ai4ss-sandbox-layout-and-html-export.md) - 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
 * [AI4SS UI 问题入口](ai4ss-ui-issues.md) - 按专题和原编号查找UI反馈、修复、验收及截图依据
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
+* [DATGS 开发分支与交付约定](development-workflow.md) - 前后端日常开发统一以 develop 为基线和 PR 目标；记录11月10日误用 main 的原因与纠正
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - AI4SS沿用既有Page与组件模式、原TypeScript版本和现有界面；相同逻辑复用，同语义异协议通过v2升级或原地兼容收敛
 * [DATGS 图像理解能力设计](image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
