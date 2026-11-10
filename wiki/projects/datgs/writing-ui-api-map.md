@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 白山撰写界面的组件与 API 映射
-description: 三节点时间轴、中央内容切换、DATGS 问答组件复用及写作接口接入依据
+description: 阶段流程、Agent层级、成稿阅读与对话改稿、产物回看及现有API映射
 tags: [datgs, baishan, writing, ui, api]
 status: draft
 generated:
@@ -30,7 +30,7 @@ sources:
 | 首条消息已发、正在澄清 | 用户消息、助手消息、必要的澄清表单 | 三节点同时出现；“写作意图”显示“沟通中” |
 | 意图或方案等待确认 | 本次待确认的完整文本、调整意见入口、确认按钮 | 对应节点显示“待确认”；确认后自动继续 |
 | 自动调研、组织方案、综合证据、撰写 | 当前 Agent 的公开消息、工具活动、可展开结果；完成记录折叠 | 内部阶段在连接线及第三节点上体现，不增加用户待办 |
-| 已交付 | 当前正式正文；按需修改、版本与导出 | 第三节点显示“已成稿” |
+| 已交付 | 目录与正式正文；选区批注、底部改稿输入；发送后打开侧栏 | 收起时间轴；顶部“写作资料”回看已确认产物，正文旁保留版本与改稿状态 |
 
 第一段连接线容纳 `macro_research` 和方案生成；第二段连接线容纳 `deep_research`、`evidence_assessment`、`writing_blueprint`。第三节点从 `article_writing` 起运行，后端自动整理期间仍保持进行中。`article_review` 保留在业务状态机中，界面归入全文整理，不设置审验节点、审验结果页或用户确认。
 
@@ -53,15 +53,15 @@ sources:
 | `macro_research` | 宏观调研 Agent 的消息、工具和来源 | 阶段子线程会话；Agent 职责 `write/macro_researcher`；完成文档 `macro_research` 可按需查看 |
 | `research_plan`，生成中 | 方案 Agent 的消息与工具 | `write/planner` 对应子线程 |
 | `research_plan` + G2 | `WriteWorkspaceDocument` 的研究方案阅读 + 确认动作 | 阶段文档 `research_plan`，Markdown；有效 Cell 的 `confirmation_kind=research_plan` |
-| `deep_research` | 调研总控及各研究方向的 Agent 切换、消息与工具 | `write/deep_researcher` 子线程，以及其 `write/research_specialist` 后代；由 spawn Cell 的 `child_thread_id` 递归定位 |
+| `deep_research` | 总控主视图；从委派记录进入子智能体，返回入口回到总控；各自的消息与工具 | `write/deep_researcher` 子线程，以及其 `write/research_specialist` 后代；由 spawn Cell 的 `child_thread_id` 递归定位 |
 | `evidence_assessment` | 综合证据 Agent 过程，必要时进入数据分析子任务 | `write/evidence_assessor`、`write/data_analyst`；完成文档的 file_id 是 **`evidence_synthesis`** |
 | `writing_blueprint` | 蓝图 Agent 过程 | `write/writing_blueprint` 子线程；完成文档 `writing_blueprint` |
 | `article_writing` | 写作 Agent 过程；有初稿时提供只读预览 | `write/writer` 子线程；快照 `article` / 阶段文档 `article` |
 | `article_review` | 全文整理过程，保持第三节点进行中 | `write/reviewer`，可能调用 `write/revision_reviser`；正文可继续变化，已有 article 不代表交付完成 |
 | `feedback_revision`，默认在当前 Turn completed 后回到正文；失败/取消仍可阅读 Head 和待决候选 | `WriteArticleWorkspace`、批注与修订候选 | 快照 `article.content`、`head_checkpoint_id`、`article.annotations`、`article.revision_batches` |
-| `feedback_revision` + 用户发起修改后运行 | 修订 Agent 过程、原正文入口；候选就绪后展示逐项对照 | `write/revision_reviser` 子线程；快照 revision_batches 中的 candidate；逐项决定完成后重新读快照 |
+| `feedback_revision` + 用户发起修改后运行 | 保持正式正文可读，右侧显示改稿对话与修订 Agent 过程；正文旁显示运行或待处理状态，候选就绪后展开对照 | `write/revision_reviser` 子线程；快照 revision_batches 中的 candidate；逐项决定完成后重新读快照 |
 
-真实 Agent 名称、描述和调用关系取实际 Cell / 调用树；表中的职责 ID 用于定位已有实现。同阶段可反复调用同类 Agent，不缓存“一个阶段永久对应一个 child id”。尤其深度调研总控主要负责委派，实际搜索、阅读应切到对应研究专家查看。
+真实 Agent 名称、描述和调用关系取实际 Cell / 调用树；表中的职责 ID 用于定位已有实现。同阶段可反复调用同类 Agent，不缓存“一个阶段永久对应一个 child id”。尤其深度调研总控主要负责委派，实际搜索、阅读从对应委派记录进入研究专家查看。总控与后代不并列成同级胶囊；沿现有父子调用关系导航，保留选中子线程与展开状态。
 
 公开 Workspace 只有七类逻辑文档：`writing_intent`、`macro_research`、`research_plan`、`evidence_synthesis`、`writing_blueprint`、`article_review`、`article`。本界面不提供 `article_review` 页签。深度调研内部目录不在公开文件树中，过程展示使用子线程及公开工具结果；不伪造可访问的内部文件链接。
 
@@ -78,7 +78,7 @@ sources:
 | `ToolActivity`、`ToolGroup`、`ToolDisplayProvider` | 选择性复用 | 主/子线程地址必须对应当前选中会话；Agent 点击回调切换中央视图，文件点击回调进入已有文档读取 |
 | `ClarificationCard` | 复用表单 | 接原始问题与现有 resume handler；扩展外部 disabled 输入，与自身 submitting 合并。容器负责提交到状态同步期间的锁定 |
 | `WriteIntentConfirmation`、`WriteWorkspaceDocument`、`WriteGateDock` | 复用业务组件，调整位置 | 确认文本居中；动作靠近文本。确认按钮须等待当前文档读取成功；修改意见交 Agent 重新生成 |
-| `WriteArticleWorkspace` | 复用正文、批注、引用和候选对照 | 历史版本列表、恢复确认和手动保存尚需前端接入；API 已存在，在现有正文工作区扩展 |
+| `WriteArticleWorkspace` | 复用正文、选区锚定、高亮、边注定位、引用和候选对照 | 调整为阅读 + 按需批注侧栏；改稿对话使用共享 MessageList，复用现有 WriteComposer 发送路径。历史版本列表、恢复确认和手动保存尚需前端接入；API 已存在 |
 | `WriteExecutionPanel` | 替换其外壳 | 复用已有阶段选择和数据投影，不保留常驻任务视窗及另一套工具行 |
 
 ### v1 数据与新版显示组件的衔接
@@ -140,7 +140,7 @@ feedback 必须非空且不超过 8000 字符；confirm 不带 feedback。不要
 
 ## 6. 成稿与修改的接口
 
-正文以任务快照的 Head 和 `article.content` 为准，有 Head 即可只读预览。正文撰写、自动整理以及后续改稿运行期间，中央默认展示 Agent 过程，并保留正文入口。进入 `feedback_revision` 且当前 Turn completed 后自动回到正文；后续 Turn failed/cancelled 仍保留正式正文和已落库候选，按第 5 节恢复。候选一旦存在就保留对照入口，运行结束后可逐项采用或保留，不因 Turn 未 completed 而隐藏。新增修改仍遵循已有候选互斥和版本限制。
+正文以任务快照的 Head 和 `article.content` 为准，有 Head 即可只读预览。正文撰写和自动整理期间，中央默认展示 Agent 过程，并保留正文入口。成稿后通过对话改整篇或按批注改稿，中央保留当前正式正文，右侧显示同一线程的消息与修订 Agent 公开过程。进入 `feedback_revision` 且当前 Turn completed 后自动回到正文；后续 Turn failed/cancelled 仍保留正式正文和已落库候选，按第 5 节恢复。候选一旦存在就保留对照入口，运行结束后可逐项采用或保留，不因 Turn 未 completed 而隐藏。新增修改仍遵循已有候选互斥和版本限制。
 
 | 功能 | API |
 | --- | --- |
@@ -149,12 +149,25 @@ feedback 必须非空且不超过 8000 字符；confirm 不带 feedback。不要
 | 手动保存 | `POST /write/tasks/{task_id}/article/commit`，content、change_summary? |
 | 恢复旧版 | `POST /write/tasks/{task_id}/article/checkpoints/{checkpoint_id}/restore`，创建新 Head，保留历史 |
 | 添加批注 | `POST /write/tasks/{task_id}/article/checkpoints/{checkpoint_id}/annotations`，anchor + comment |
+| 删除开放批注 | `DELETE /write/tasks/{task_id}/article/checkpoints/{checkpoint_id}/annotations/{annotation_id}`，body 带版本令牌与幂等键 |
 | 发起批注修订 | `POST /write/tasks/{task_id}/article/annotation-revisions`，返回受理 Turn |
 | 自然语言改稿 | `POST /agent-sessions/turns`，原 thread + 新 msg_id + 修改要求 |
 | 逐项采用 / 保留 | `POST /write/tasks/{task_id}/article/checkpoints/{checkpoint_id}/revision-batches/{batch_id}/items/{item_id}/decision`，decision=accept 或 keep |
 | 现有工作副本下载 | `GET /agent-sessions/threads/{thread_id}/workspace/files/article/download?format=docx&filename=...` |
 
 正文变更继续携带 `expected_state_version`、`expected_head_checkpoint_id`、`idempotency_key`；409 时重新取快照。全部修订项决定后才可能产生新版本；全部 keep 不生成新版本。全文保存或恢复会按后端规则使旧开放批注和候选失效，接入时须明确提示。
+
+成稿页面的展示分工：
+
+| 界面位置 | 现有数据与操作 |
+| --- | --- |
+| 顶部“写作资料” | 复用阶段文档读取：写作要求 `writing_intent`、研究方案 `research_plan`、宏观调研 `macro_research`、调研报告 `evidence_synthesis`、蓝图 `writing_blueprint`；意图 JSON 用现有确认文档展示，其他文档用 Markdown。产物入口独立于时间轴，404/读取失败沿用第5节处理 |
+| 正文旁版本与改稿状态 | 版本来自 `head_checkpoint_id` / checkpoints；正在改稿、暂停、失败取当前 Turn status，待处理数量取当前 candidate 的未决定 items；不按消息文字猜测完成 |
+| 底部整篇修改输入条 | 走现有 `POST /agent-sessions/turns` 发送路径；发送后展开右侧 MessageList，沿同一主线程与子线程 map 订阅；无需新建写作任务 |
+| 右侧改稿对话 / 批注 | 共用一个可关闭区域；批注来源为当前 Head 的 annotations，保留 `open/reviewed/resolved/invalidated` 状态；仅当前开放批注显示有效原文高亮 |
+| 修改对照与整体采用 | 同一 candidate 的逐项 decision。整体采用是前端顺序调用现有 accept 命令，每次使用响应中的新 `state_version`；失败/409 停止并同步快照。全部决定后再显示新的 Head，没有新增“整体采用”接口 |
+
+批注继续复用 `WriteArticleWorkspace` 的定位逻辑。anchor 的 start/end 使用 Python code point 位置，并包含 exact/prefix/suffix；正文 Markdown 渲染后的可视选区不能直接用 UTF-16 DOM offset 替代。原型允许新增、删除与定位，没有新增批注回复、编辑或手动解决接口。改稿过程中及已有待决候选时，沿现有互斥条件禁用新修改提交；关闭侧栏仍保留草稿、对话及运行状态。
 
 表中的 Workspace 下载接口读取当前工作副本。该文件在修订运行中或候选待决时可能包含未采用的修改，接口不保证内容等于数据库 Head，也没有历史 checkpoint 选择参数。本轮 HTML 仅演示下载入口，不连接真实下载；正式版本导出的接入依赖另行处理，本轮不改后端。
 
@@ -170,7 +183,8 @@ feedback 必须非空且不超过 8000 字符；confirm 不带 feedback。不要
 6. pause/continue 与 cancel/新 Turn 恢复分别走正确命令；断流不改变业务阶段。
 7. v1 搜索结果、旧文件路径、child_thread_id、附件在共享组件中可见且链接合法；未知字段有文本回退。
 8. 候选落库后失败/取消仍能逐项决定，开放批注按正确入口恢复；新的 G1 读取缓慢时旧意图不能放开确认。
-9. 终态地址不让 MessageList 继续显示运行；澄清 202 后尚未同步时仍锁定。核对修订候选期间 Workspace 下载内容，防止把工作副本当成正式版本。
+9. 成稿后隐藏时间轴仍可打开五类过程产物；整篇改稿复用原线程，侧栏切换保持对话，批注与原文互相定位；整体采用中途失败不重复已提交决定。
+10. 终态地址不让 MessageList 继续显示运行；澄清 202 后尚未同步时仍锁定。核对修订候选期间 Workspace 下载内容，防止把工作副本当成正式版本。
 
 ### 源码定位
 
