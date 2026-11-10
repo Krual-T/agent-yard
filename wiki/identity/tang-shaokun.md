@@ -13,6 +13,10 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-company-name-20261110
+    resource: conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c
+    author: human:tang-shaokun
+    title: 公司全名法雨科技有限公司，日常简称法雨
   - id: owner-discussion-next-item-20261028
     resource: conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb
     author: human:tang-shaokun
@@ -113,6 +117,7 @@ sources:
 
 ## 当前技术角色
 
+- 2026 年 11 月 10 日本人确认，公司全名为**法雨科技有限公司**，平常称为**法雨**。[本人确认](conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c)
 - 截至 2026 年 8 月，在 Fayu 的岗位是大模型应用开发工程师。[来源](conversation://lifekernel/2026-08-14-technical-profile)
 - 在学校的研究方向大致是蓝藻相关的计算机视觉；“大致”表示方向范围，不能扩写为已经确定的具体课题。[来源](conversation://lifekernel/2026-08-14-technical-profile)
 
