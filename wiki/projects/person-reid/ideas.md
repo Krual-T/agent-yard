@@ -7,8 +7,16 @@ aliases: [persona-reid, persona-reid ideas]
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T01:00:43+08:00'
+  at: '2026-11-10T10:41:25+08:00'
 sources:
+  - id: openclip-teacher-candidates-20261110
+    resource: https://github.com/mlfoundations/open_clip
+  - id: dfn-l14-39b
+    resource: https://huggingface.co/apple/DFN2B-CLIP-ViT-L-14-39B
+  - id: eva-clip
+    resource: https://github.com/baaivision/EVA/blob/master/EVA-CLIP/README.md
+  - id: clip-scgi
+    resource: https://arxiv.org/html/2410.09382v1
   - id: owner-idea
     resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
     author: human:tang-shaokun
@@ -354,9 +362,22 @@ Mamba 的 `selective_scan`、`causal-conv1d` 等扩展已在项目锁定的 PyTo
 
 比较时统一 query／gallery 清单、同 ID 同摄像头过滤、测试翻转、重排序、分辨率与预训练来源。图文语义预训练本身也作为实验条件记录。效率测试固定精度和计时范围，GPU 计时做预热与同步；区分特征提取与完整图库排序耗时。
 
+### 更强 CLIP 教师候选（2026-11-10）
+
+当前教师底座为 OpenAI CLIP ViT-B/16。更强底座的公开候选包括下表；通用 ImageNet 零样本分类成绩用于核对预训练能力，ReID 精度在身份适配后另行评测。
+
+| 底座候选 | 已核对的公开证据 | 本项目中的用途 |
+| --- | --- | --- |
+| OpenAI CLIP ViT-L/14、ViT-L/14@336px | [官方代码](https://github.com/openai/CLIP/blob/main/clip/clip.py)提供权重；OpenCLIP 汇总中原版 L/14 的 ImageNet 零样本准确率为 75.5% | 比较同一 CLIP 系列中增大骨干的效果 |
+| DFN2B-CLIP ViT-L/14-39B | [Apple 官方权重](https://huggingface.co/apple/DFN2B-CLIP-ViT-L-14-39B)报告 ImageNet 零样本准确率 82.19%；OpenCLIP 加载项为 `ViT-L-14`／`dfn2b_s39b` | Jarvis 优先建议的 L 级更强预训练教师候选 |
+| EVA02-CLIP-L/14 | [作者公开代码与权重](https://github.com/baaivision/EVA/blob/master/EVA-CLIP/README.md)报告 224／336 输入下 ImageNet 零样本准确率为 79.8%／80.4% | 比较另一种视觉预训练配方 |
+| DFN5B-CLIP ViT-H/14 | [OpenCLIP 汇总](https://github.com/mlfoundations/open_clip)报告 224／378 输入下 ImageNet 零样本准确率为 83.4%／84.4%，并提供加载入口 | 更大教师候选，先实测显存与耗时 |
+
+当前 3090 24GB 条件下，Jarvis 建议优先检查 L/14 级教师的 ReID 适配与蒸馏短训成本；DFN L/14 是候选首选，实际 mAP 与收益由受控实验确定。已有高分 ReID 方法方面，CLIMB-ReID 作者仓库列出 Market-1501／MSMT17 模型下载入口，适合作为复用候选；其 CLIP＋Mamba 混合结构按完整模型记账。下表新增的 CLIP-SCGI 在训练时用 LLaVA 合成描述，论文报告高分，本轮未确认可直接复用的作者代码与权重。以上为候选建议，尚未追加模型或训练。
+
 ### 论文成绩的参考尺度
 
-以下均为作者报告的 mAP／Rank-1，无 re-ranking；结构、训练数据和测试处理各按来源标注。2026-11-09 核对原文后，采用以下参照比较当前 Market-1501 结果。
+以下均为作者报告的 mAP／Rank-1，无 re-ranking；结构、训练数据和测试处理各按来源标注。2026-11-09 核对原文，11 月 10 日补查 CLIMB-ReID 并新增 CLIP-SCGI，采用以下参照比较当前 Market-1501 结果。
 
 | 方法及论文位置 | Market-1501 mAP／Rank-1 | MSMT17 mAP／Rank-1 | 关键条件 |
 | --- | --- | --- | --- |
@@ -366,8 +387,9 @@ Mamba 的 `selective_scan`、`causal-conv1d` 等扩展已在项目锁定的 PyTo
 | CLIMB-ReID，Table 2 | 92.6／96.8 | 77.8／90.5 | CLIP ViT-B/16＋IRM；256×128；混合模型 |
 | ReIDMamba，Table I 默认项 | 89.1／95.3 | 66.4／83.9 | Mamba-R 系；256×128；测试翻转；160 轮；MGFE＋RATR |
 | CLIP-ReID＋Pose2ID，Table 1 | 94.9／97.3 | — | CNN CLIP-ReID；姿态生成与邻居特征聚合；ViT 对应项为 94.0／96.4 |
+| CLIP-SCGI，Table I／III | 96.0／97.6 | 88.2／92.9 | ViT-B/16；LLaVA 合成训练描述＋caption-guided inversion＋跨模态融合；本轮未确认作者代码／权重 |
 
-CLIP-ReID 来自[原论文 Table 2、Table 11](https://arxiv.org/pdf/2211.13977)，CLIMB 来自[作者论文 Table 2](https://github.com/AsuradaYuci/CLIMB-ReID/blob/main/AAAI-ID-1540-Yu.pdf)，ReIDMamba 来自[Table I 与 §IV-A](https://arxiv.org/html/2511.07948v1)，Pose2ID 来自[论文 Table 1 与 §3–4](https://arxiv.org/html/2503.00938v1)。Pose2ID 是此次核到的后续 CLIP 路线高分参照，其成绩包含额外生成模型和测试时邻居处理；比较编码器质量与推理成本时单列这些资源。
+CLIP-ReID 来自[原论文 Table 2、Table 11](https://arxiv.org/pdf/2211.13977)，CLIMB 来自[作者论文 Table 2](https://github.com/AsuradaYuci/CLIMB-ReID/blob/main/AAAI-ID-1540-Yu.pdf)，ReIDMamba 来自[Table I 与 §IV-A](https://arxiv.org/html/2511.07948v1)，Pose2ID 来自[论文 Table 1 与 §3–4](https://arxiv.org/html/2503.00938v1)，CLIP-SCGI 来自[Table I／III 及 §III–IV](https://arxiv.org/html/2410.09382v1)。Pose2ID 的成绩包含额外生成模型和测试时邻居处理；CLIP-SCGI 使用合成训练描述，比较编码器质量与推理成本时分别记录这些资源。
 
 ### 基线差距审查（2026-11-09）
 
