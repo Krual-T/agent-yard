@@ -18,7 +18,7 @@
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
 * [公司工作台（名称待定）](company-dashboard.md) - 开发机上的公司项目、服务、主机与部署看板；SQLite、FastAPI、React和Taskiq，产品名及云效仓库名待定
-* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类MAE首轮完整链路完成，验证Macro-F1为75.59%，方法冻结后接续多种子与统一测试
+* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，多级标签转换专利交底书V0.1待核实
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
