@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 箴研智能体评测培训
-description: 箴研评测培训设计稿与八页HTML交互演示已形成，复用专报v2.4量表；培训受众及陈泽的交付要求待明确
+description: 箴研评测培训Markdown讲稿与八页HTML演示已于11月10日打包私聊发给陈泽，复用专报v2.4量表
 tags: [箴研, 评测, 培训, fayu]
 status: stable
 sources:
@@ -51,3 +51,9 @@ sources:
 2026-11-10，汤少坤明确提出“做些可视化”“用html来演示ppt”。已按八页讲解顺序制作[单文件HTML交互演示](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c40f-0960-7eb1-8bdc-de56c8b1bb88/zhenyan-evaluation-deck.html)，保存在当前Codex会话的本机可视化目录；可离线打开，含情景切换、执行证据与七维检查点、数据口径错误传播、版本比较示例，以及达成率和费用联动演示，并提供翻页、全屏入口、页面总览和讲者备注。
 
 数值与假设情景均标注为教学示例。JavaScript语法、离线DOM中的导航与交互、264组模拟参数及零达成边界已验证；当时Codex没有可连接的浏览器，实际视觉、窄屏和原生全屏尚未验证。此HTML是本轮展示草稿，受众与最终交付要求仍以陈泽后续答复为准。
+
+## 交付记录
+
+2026-11-10，汤少坤明确要求将Markdown和HTML整理为压缩包并发送给陈泽。已从设计稿整理出独立可读的Markdown讲稿，补齐同包HTML使用方式和参考资料，与八页HTML演示组成[箴研智能体评测培训材料_20261110.zip](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c40f-0960-7eb1-8bdc-de56c8b1bb88/箴研智能体评测培训材料_20261110.zip)。压缩包约32.7KB，含两个文件；归档完整性、文件内容和包内相对链接已检查。
+
+15:03:30，以汤少坤的工作飞书用户身份将压缩包发送至[与陈泽的私聊](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850)，消息ID为`om_x100b601852ef20bcb058208a9792317`。15:04:16补发打开方式、翻页与讲者备注快捷键，并说明次数和费用属于教学示例，消息ID为`om_x100b601851c5dc8ccfc8736721a2648`。两次发送均返回成功；未查询对方已读状态。
