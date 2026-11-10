@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 陈泽新增箴研与智谋分角色评测要求；第二版Markdown和HTML审核稿已完成，按汤少坤要求暂不外发
+- [箴研智能体评测培训](wiki/projects/zhenyan-agent-evaluation.md) — 箴研与智谋分角色评测第二版Markdown和HTML已于11月10日按授权仅以压缩包发送陈泽，含12组教学样题
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 分层生成主体已迁入，11月9日三项P2修复已随11月10日main部署5000/5006；通用能力仍有差异
 - [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，多级标签转换专利交底书V0.1待核实
 - [公司工作台（名称待定）](wiki/projects/company-dashboard.md) — 开发机上的公司项目、服务、主机与部署看板；SQLite、FastAPI、React和Taskiq，产品名及云效仓库名待定
