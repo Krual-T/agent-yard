@@ -9,6 +9,7 @@
 * [codex](codex/)
 * [codex-hooks](codex-hooks/)
 * [codex-usage](codex-usage/)
+* [cyanobacteria-multilevel-annotation-patent](cyanobacteria-multilevel-annotation-patent/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [cyanobacteria-second-module](cyanobacteria-second-module/)
 * [darpa](darpa/)
