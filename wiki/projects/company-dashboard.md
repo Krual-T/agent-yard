@@ -1,69 +1,93 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 公司内部服务目录；已在开发机部署，支持配置归档、依赖拓扑、具名权限及DATGS和数据库运行采集
+description: 法雨内部服务目录；开发机HTTPS 7006直连，35条部署与69条依赖以交互网络展示
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
 - id: user-request-20261110
   resource: conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c
   author: human:tang-shaokun
-  title: 公司看板、命名与开发授权；合并部署及DATGS目标develop确认
+  title: 公司看板开发、合并部署、公司名称与真实资产纠正；直接访问端口确认
 - id: private-repository
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub
   author: project:fayu-service-hub
   title: Fayu Service Hub私有代码库
 generated:
   by: agent:jarvis
-  at: '2026-11-10T17:24:49+08:00'
+  at: '2026-11-10T22:48:50+08:00'
 ---
 
 # Fayu Service Hub
 
 ## 目标与约束
 
-2026-11-10，汤少坤要求在开发机开发公司全栈看板，管理服务、部署位置、env等配置、服务依赖，以及通过API读取运行状态，例如DATGS负载。服务较少，抽象保持适度。指定SQLite，允许SQLAlchemy、FastAPI和React；后端采用API → Service → Repository三层，Service依赖抽象仓储，由FastAPI注入具体实现；队列使用Taskiq，代码使用Git。
+2026-11-10，汤少坤要求在开发机开发公司全栈看板，管理服务、部署位置、env等配置、服务依赖，以及通过API读取运行状态，例如DATGS负载。服务较少，抽象保持适度。公司名称以[本人身份记录](../identity/tang-shaokun.md#当前技术角色)中的确认原文为准。指定SQLite，允许SQLAlchemy、FastAPI和React；后端采用API → Service → Repository三层，Service依赖抽象仓储，由FastAPI注入具体实现；队列使用Taskiq，代码使用Git。
 
 本人确认产品名 **Fayu Service Hub**、仓库名 **fayu-service-hub**，授权通过yx创建仓库和开发，接入数据库、Redis等资源，并询问网页访问与保密权限。随后明确要求合并并部署，确认DATGS应合入 **develop**。名称讨论及原Fayu Hub候选见[提问前判断](lifekernel-pre-question-judgments.md#2026-11-10--公司看板的名称与首版边界)。
 
 Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联图和运行采集。配置和状态归部署实例，公共结构共用，专属指标使用明确DTO与适配器，不按每个服务单独建表。[Backstage服务目录](https://backstage.io/docs/features/software-catalog/)和[Forrester术语说明](https://www.forrester.com/blogs/cmdb-is-dead-long-live-the-it-management-graph/)保留行业定位依据。
 
+本人随后要求依赖采用清楚的图，并补齐前端、后端与完整调用链。按实际进程、配置和源码登记服务及依赖，复用现有资产模型，保留配置引用、运行观测及待核实项的具体来源。
+
 ## 仓库与部署
 
-公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。工作台[PR #1](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/1)、[入口PR #2](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/2)、[代理来源修复PR #3](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/3)均已快进合入main并部署，运行源码 **c872ec3**。
+公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main，固定源码与当前前端版本 **4608777**。
 
-- 开发与运行主机：`fayu-dev-tsk`；固定仓库 `/home/tsk/projects/company-dashboard`，最终分支main。
-- SSH远端：`git@codeup.aliyun.com:650e8d2192108620057189c1/fayu-service-hub.git`。
-- API绑定开发机Docker网桥 `172.17.0.1:8129`；systemd用户服务 `fayu-service-hub-api`、`fayu-service-hub-worker` 已启用，tsk用户已有linger。
-- SQLite固定为仓库Git外 `var/dashboard.db`；`.env`保存引导密码、会话密钥、Fernet主密钥及探测连接。运行目录0700、环境文件及主数据库0600。
-- 项目Redis容器仅发布开发机回环16389端口，队列使用DB1；容器已有持久数据与unless-stopped策略。
-- 预览数据已迁入固定目录；数据库与原运行目录备份在开发机 `var/backups/20261110-165733/`，对应环境与密钥备份独立位于 `~/.local/share/fayu-service-hub/key-backups/`。两处均在Git外。
-
-已登记实际Hub API、Worker、SQLite、Redis和DATGS开发API；运行采集和真实Taskiq导出均已验证。工作台与DATGS本轮主题工作树在确认来源已推送、无运行进程或容器挂载、预览数据和独立环境备份保留后回收，主题分支与提交保留。
+- 开发与运行主机：`fayu-dev-tsk`；固定仓库`/home/tsk/projects/company-dashboard`，最终分支main。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
+- SSH远端：`git@codeup.aliyun.com:650e8d2192108620057189c1/fayu-service-hub.git`。API仅绑定`127.0.0.1:8129`，只信任回环代理；systemd用户服务为`fayu-service-hub-api`和`fayu-service-hub-worker`，tsk已有linger。
+- Docker gateway在开发机监听HTTPS7006，以host网络转发到回环API。Redis保持原容器、回环16389/DB1和持久数据。
+- SQLite固定为Git外`var/dashboard.db`；运行目录0700，`.env`、数据库和私钥0600。配置统一为 **`FAYU_HUB_`**；迁移保留原密码、会话密钥、Fernet主密钥、Token及原连接，另加实际共享资源的采集别名。
+- 首轮切换前数据库备份在`var/backups/20261110-205731-direct-access/`，环境和密钥独立备份在`~/.local/share/fayu-service-hub/key-backups/20261110-205731-direct-access/`；更早的`20261110-165733`备份保留。
+- 全链补录前另备份数据库到`var/backups/20261110-full-chain/`。前端发布按`var/deploy.lock`串行，保留旧哈希资源并原子替换入口；发布前后产物在`var/frontend-releases/`。本次前端发布保持API、Worker、Redis及网关原进程/容器。
 
 ## 当前访问入口
 
-浏览器访问 **[Fayu Service Hub](https://shaokun.taildeb999.ts.net:8443/)**。设备需连接本人已有Tailscale网络，再使用工作台具名账号登录。已从本人Windows设备验证HTTPS 200及证书校验通过；真实浏览器登录、Secure/HttpOnly/SameSite=Strict Cookie均通过。
+浏览器直连 **[Fayu Service Hub](https://182.92.185.42:7006/)**，使用具名账号登录。7006公网TLS证书校验及HTTPS200已验证；正式Chrome页面通过登录、安全Cookie、35节点/69条边、默认DATGS开发范围、全图、筛选、键盘选择、详情跳转及390px布局，标签盒无相交，JavaScript异常为0。
 
-HTTPS由LifeKernel主机的Tailscale Serve终止，经该主机systemd用户服务 `fayu-service-hub-tunnel` 的常驻SSH隧道连接开发机。该用户已启用linger。当前入口依赖LifeKernel主机、SSH链路与开发机；API仅信任实际SSH转发来源 `172.31.254.224` 和既有Tailscale容器 `172.17.0.2` 的代理头。开发机原Tailscale relay连接异常，本轮未重启或修改其网络配置；试验Serve入口已撤下。沿用既有tailnet访问规则，未开放Funnel或宿主公网API端口，也未配置公司SSO。
+公司暂时没有工作台域名，当前使用带IP SAN的自签名证书；首次访问会提示不受信任。公有证书在服务器`var/tls/server.crt`，可经可信渠道配置终端信任；私钥不交付给访问者。用户明确要求开发机直接访问，旧Hub Tailscale Serve8443 handler已撤下，LifeKernel隧道已停用，仓库隧道unit已删除；其他Serve配置保持原样。
 
-首次管理员用户名 `admin`，引导密码在开发机固定仓库 `.env` 的 `DASHBOARD_ADMIN_PASSWORD` 中。引导只在用户表为空时执行，已有账号密码以数据库为准；管理员从账号页添加成员，系统无公开注册。密码、token和加密密钥不写入Wiki或Git。
+2026-11-10在空闲候选端口临时监听，从LifeKernel与本人Windows核实：4000、6000、6006、6007、7006当时空闲且网络可达；5000、5006已有服务且可达；2000、2024、4006、5007、7000、7007超时。2222由Langfuse占用且可达。6000随后在实际Chrome中触发`ERR_UNSAFE_PORT`，本人明确改选7006；[端口选择与依据](lifekernel-pre-question-judgments.md#2026-11-10--service-hub-的浏览器访问端口)保留原判断及回答。临时监听和测试容器已撤除。网络可访问范围取决于现有规则，应用逐请求验证账号和角色。
 
-原 `127.0.0.1:18130` 链接依赖临时隧道，用户反馈不可访问后，已改为上述固定HTTPS入口。开发机的源代码部署方式、服务unit及恢复命令见仓库 `docs/deployment.md`；不把远程服务端口等同于用户电脑的回环地址。
+首次管理员用户名`admin`，引导密码在固定仓库`.env`的 **`FAYU_HUB_ADMIN_PASSWORD`** 中；仅用户表为空时引导，已有密码以数据库为准。账号由管理员创建，无公开注册。密码、Token和加密密钥不写入Wiki或Git。
+
+## 真实资产与采集
+
+2026-11-10已登记 **4个项目、4台主机、27个服务、35条部署、69条依赖及11份无凭据配置摘录**。主机为法雨开发机、DATGS测试机、PaddleOCR AutoDL、RAG Server；资产使用真实地址，主机内监听及采集地址另存。
+
+- DATGS开发Web5000使用同源`/api`，Node代理去前缀后转到本机5006；运行环境、当前构建和HTTP响应均已核实。部分磁盘`.env`仍写测试6007/3000，目录保留差异。测试机遵守STAGE只读限制，未部署观察接口；测试Web入口尚未核实。
+- 开发/测试各运行10组Celery Worker、Beat和Flower，配置并发分别27/35；Agent run另在API asyncio中执行。两环境共用Redis DB31及同名队列，源码确认API/Beat任务可能被两边Worker消费；图中明确跨环境关系。配置容量附采样时间，实际活跃任务和空闲容量另看运行采集，Flower属于管理端点。
+- DATGS两环境共用PostgreSQL `datgs_test`与Redis实例。DB31/32/33用于broker/result/cache，目录只登记一份共享Redis实例。PostgreSQL业务凭据具有写和创建schema权限，Redis ACL范围未确认；凭据留在服务器别名注册表，采集器仅执行固定只读查询或PING/INFO，本次未改角色或ACL。
+- PaddleOCR公网网关`/health`为200、status=ok；图中连出主机内6008网关→6010 HPS→8118模型服务，依据运行配置与进程。RAG Server访问同一Paddle健康接口也返回200，未提交业务文件。
+- `api.algoragdev.cn`转到RAG Server `60.205.255.95:6006`，Gunicorn工作目录`/root/ragservice`、工作副本49c43b1。实际加载dev配置，DATGS测试消费者指向这个dev入口；PostgreSQL `fayurag-dev`与Redis DB31有已建立连接。OSS、ES、可选Neo4j按配置登记，业务健康保留未知。
+- Redis观察5个知识库执行器、4个审验消费者近期轮询；49c43b1源码确认API生产任务并经Redis Streams交给Worker。Worker宿主、可执行版本及有效配置待核实；旧SSH22482拒绝连接，目录未将其强挂到当前消费者。Worker→Paddle/OSS两条候选边留在备注，未画成确证关系。
+- 开发配置入口`https://algoragdev.cn`返回HTML，归属与业务健康未知。ES节点表示共享实例，DATGS知识v2使用`ai4ss-knowledge-v2-<knowledge_base_id>`索引族。
+- Langfuse2222健康接口已核实，Agent API配置了可选追踪，实际trace接收未验证；静态模型目录中的Codex兼容网关登记为条件依赖，实际模型选择及网关连通性待核实。
+- 开发机RAG工作副本尚未确认运行，部署明确标为“本机配置（运行待核实）”，其边表示配置引用。
+
+11份归档涵盖连接摘录、前端参数、Celery队列与容量、RAG运行配置和消费者观测，正文整份加密。私有清单在开发机`~/.local/share/fayu-service-hub/`：原`asset-inventory-20261110-datgs.json`含DSN；补充`dependency-inventory-20261110-datgs-134811.json`和`asset-inventory-20261110-rag-runtime.json`保存来源、关系与未知项。均0600，按需读取，不进入日志或Git。
 
 ## 实现与权限
 
-四类资产为项目、服务、主机与部署；托管部署允许不登记主机。部署配置正文整份Fernet加密，保留原文，revision条件更新处理并发冲突。保存属于归档，不自动下发、应用或重启服务。手工维护部署依赖，允许循环与跨环境关系，图中标明方向和环境。
+项目、服务、主机、部署复用同一模型，托管部署可不指定主机。配置正文整份Fernet加密，revision条件更新处理并发；归档后由管理员自行决定应用方式。依赖允许循环和跨环境关系。
 
-RuntimeProbe通过依赖注入提供HTTP、DATGS、Redis、PostgreSQL、SQLite只读采集；采集错误与来源报告的健康分开，指标缺失保留null。最多32目标、4并发、单项3秒、整批6秒，页面可见时每15秒轮询。Redis只取汇总INFO，PostgreSQL只读事务，SQLite独立mode=ro，不自动创建文件。Taskiq生成固定JSON清单，格式2显式排除配置正文、密文、采集地址和凭据引用。
+依赖页复用React Flow，以圆形图标和有向边展示网络。默认主要应用项目及环境，并递归保留依赖资源；支持全图、平移缩放、全屏、点击或键盘选择、上下游突出、链路隔离和部署详情。标签避让，初始视图适配完整链路；共享资源用实线，两个非共享环境之间用琥珀虚线。没有新增后端表或布局依赖。
 
-访问控制为Jarvis本轮实施方案：viewer读取目录、配置元数据、依赖和状态；operator另可维护资产/依赖及导出清单；admin另可读取配置正文、修改探测设置、管理账号及查看审计。每次请求验证当前账号及会话版本，改密码、改角色或禁用后撤销旧会话。开发机管理员与应用运行用户属于受信任边界。这是内部敏感运维资料的基础访问控制；公司、客户或行业的具体保密制度尚未提供，不宣称已取得行业认证或法定等级。
+2026-11-10～11日，本人反馈已上线的网络图仍然很乱、没有层次感，先询问树状结构是否更好；Jarvis提出分层依赖图示意后，本人进一步要求从产品经理和管理者角度思考，明确“展示一个好的布局就是最好的展示语言”，认为现有展示有种注释的感觉。当前待解决的重点是整个工作台的信息层次、管理路径和直接可用的版面。
+
+Jarvis据此提出“公司总览→系统工作区→服务详情”的候选方案，并制作对话内交互原型：将DATGS、RAG与OCR、法雨工作台3个系统与共享基础设施分开；公司总览呈现系统、环境、部署位置及已知关注项；系统内按入口、应用与任务组成，选中服务后查看运行、配置及依赖；共享资源可以反查使用者，主机可以查看承载部署。系统自身直接使用的资源在当前系统显示，下游系统的内部资源留在其工作区按需查看，保留完整依赖关系。未知健康、未采样负载、待确认宿主和实际服务地址分别表达，未用主机SSH地址拼造公网服务入口。该方案仍为原型，尚未改动已部署页面。
+
+产品层次参考[Backstage系统模型](https://backstage.io/docs/features/software-catalog/system-model/)与[渐进披露](https://www.nngroup.com/articles/progressive-disclosure/)。依赖展开时可继续采用分层布局；[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)支持按层排列、减少交叉和正交走线，[React Flow布局说明](https://reactflow.dev/learn/layouting/layouting)列出Dagre、ELK等现成方案。具体布局库在实施时根据需要选择，保持现有资产和依赖模型。
+
+RuntimeProbe通过依赖注入提供HTTP、DATGS、Redis、PostgreSQL、SQLite只读采集，分开报告采集结果及来源健康，缺失指标保留null。最多32目标、4并发、单项3秒、整批6秒，页面可见时15秒轮询；当前服务详情按所选部署采集。Taskiq生成格式2的JSON清单，排除配置正文、密文、采集地址及凭据引用。
+
+viewer读目录、配置元数据、依赖和状态；operator另可维护资产/依赖及导出；admin另可读取配置正文、管理探测设置、账号和审计。请求验证当前账号及会话版本，改密码、角色或禁用后撤销旧会话。开发机管理员和应用运行用户属于受信任边界；现有实现提供内部运维资料的基础访问控制，具体公司、客户或行业保密制度尚未提供。
 
 ## DATGS接入
 
 原[PR #1033](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1033)被Jarvis误设为main，尚未合并时发现并关闭；Codeup公开更新API未能切换目标，故建立替代[PR #1034](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1034)，目标 **develop**。普通merge同步最新develop `7f4b1b83`，完整差异仍为观察接口的16个文件；经过既有规则允许的当前身份评审，已快进合入develop **fab5db84**。
 
-开发机共享后端 `/home/tsk/projects/datgs/datgs-backend` 已更新到该develop提交，完整启动5006 API、10类Celery Worker及Beat、Flower。重启前核对相关活跃任务仅使用独立工作树，主运行目录clean，部署门禁HTTP200/true；遵循 `.dev/ai4ss-integration.lock` 串行优雅停止、切版本及启动。部署门禁按既有可恢复任务政策判断，不能据此推断环境内没有任何持久运行记录。
+开发机共享后端 `/home/tsk/projects/datgs/datgs-backend` 在本会话初次接入时更新到该develop提交，完整启动5006 API、10类Celery Worker及Beat、Flower。重启前核对相关活跃任务仅使用独立工作树，主运行目录clean，部署门禁HTTP200/true；遵循 `.dev/ai4ss-integration.lock` 串行优雅停止、切版本及启动。部署门禁按既有可恢复任务政策判断，不能据此推断环境内没有任何持久运行记录。
 
 专用 `OPS_OBSERVER_TOKEN` 启用 `/internal/ops/status`，工作台通过Git外 `datgs-dev` 凭据别名采集，匿名访问401、响应no-store。接口分开统计Agent持久生命周期、Celery队列与实际响应Worker，范围为 `datgs_environment`，reported_health保持unknown；超时和未响应分量保留null。数据库pending/running包含测试账号、子任务及可恢复批次，不直接代表当前进程执行数。真实环境首次采样出现scheduled inspect超时，其余成功来源仍正常展示。
 
@@ -71,12 +95,14 @@ RuntimeProbe通过依赖注入提供HTTP、DATGS、Redis、PostgreSQL、SQLite�
 
 ## 验证与历史
 
-核心后端46项pytest通过，默认全套另有2项需显式资源的用例跳过；运行采集独立15项测试包含真实临时Redis、PostgreSQL、SQLite，全部通过。Ruff、前端构建及格式检查通过。独立审阅发现并修复session公开投影带出密码哈希、operator并发覆盖管理员探测设置，两处有回归并通过复审。真实浏览器11项联调通过，包含配置原文与409草稿、依赖图、运行采集、账号、公有字段白名单、敏感读取审计、390px布局与登出。
+当前后端47项pytest通过，另有2项需显式资源的用例跳过；新增回归验证 dev/test 共用一个托管数据库，以及目录和导出保留 shared 环境。运行采集独立15项测试包含真实临时Redis、PostgreSQL、SQLite，全部通过。Ruff、前端构建及格式检查通过。独立审阅发现并修复session公开投影带出密码哈希、operator并发覆盖管理员探测设置，两处有回归并通过复审。真实浏览器11项联调通过，包含配置原文与409草稿、依赖图、运行采集、账号、公有字段白名单、敏感读取审计、390px布局与登出。
 
 DATGS此前13项首次验证、5项最后修复回归及同步main后6项配置/装配回归通过；改为develop目标后，本轮12项配置、权限与装配测试，以及同步最新develop后的3项端点/装配消费者测试通过。独立定点复审通过。已有一项Agent路由清单测试遗漏现存retry端点，曾在基线归档复现，记录于PR，未纳入本次修复。
 
-最终部署另外验证了真实HTTPS登录、安全Cookie、API/SQLite/Redis采集、迁移后配置加密读写与清理、持久Taskiq导出及DATGS正式页面采集。桌面截图保存在本会话可视化目录，测试正文和临时凭据未进入Git。
+此前部署验证了真实HTTPS登录、安全Cookie、API/SQLite/Redis采集、配置加密读写与清理、Taskiq导出及DATGS正式页面采集。早期重命名与首轮资产补录后，API、SQLite、项目Redis、DATGS、云PostgreSQL、云Redis、Paddle共7个采集均成功；5份摘录加密存取正常，真实Taskiq导出含16条部署且排除敏感字段。桌面截图保存在本会话可视化目录，测试正文和临时凭据未进入Git。
 
-首版CRUD/Taskiq导出 `100ffbb` 曾合入本地main `820737f`；资源设计 `47acd1c` 合入main `cb39d81`。旧8129及独立8130预览均已停止，由固定目录systemd服务接替。
+首版CRUD/Taskiq导出 `100ffbb` 曾合入本地main `820737f`；资源设计 `47acd1c` 合入main `cb39d81`。旧预览与独立8130均已停止，由固定目录systemd服务和开发机HTTPS网关接替。
 
 Taskiq固定0.13.0、taskiq-redis固定1.2.4。该版空闲读取不会触发pending回收，自动恢复没有完成时限保证；超过1分钟的任务停止页面自动轮询，可手动刷新或新建导出，旧任务继续保留。[上游PR #142](https://github.com/taskiq-python/taskiq-redis/pull/142)。
+
+2026-11-10完整链路发布后，正式公网Chrome验收35节点/69条边、默认范围、标签避让、全图与筛选、Enter/空格/Escape、方向键、详情跳转和390px布局全部通过，零JavaScript异常。8个已接入采集均成功（加上Langfuse），实际Taskiq导出成功，含35部署/69依赖及11份配置元数据，敏感字段排除。前端构建、Prettier和差异检查通过，后端代码保持PR #4已验证版本。

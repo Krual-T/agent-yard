@@ -1,14 +1,22 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: PR1038已合入develop并部署5006；消息队列与乐观显示缺口已复核，待前端修复
+description: PR1038已合入develop并部署5006；消息投递与乐观显示PR1409已合入develop，尚未部署；291项回归、类型检查与构建通过
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T21:52:50+08:00'
+  at: '2026-11-10T23:53:58+08:00'
 sources:
+- id: message-delivery-optimism-pr1409
+  resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1409
+  author: agent:jarvis
+  title: 即时投递、下一轮排队与乐观显示修复
+- id: message-delivery-optimism-verification-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-message-delivery-optimism-verification
+  author: agent:jarvis
+  title: 隔离前端工作树的真实运行时与组件回归、类型检查及构建
 - id: queue-ui-optimistic-diagnosis-20261110
   resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-queue-ui-optimistic-diagnosis
   author: agent:jarvis
@@ -160,7 +168,7 @@ Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队�
 
 本人随后明确要按上述方向改造，要求写清具体模块、改法和调用链。[按轮次接续技术设计](../../ai4ss-mailbox-event-driven-design.md)复用现有Session／Coordinator，覆盖已有inbox的根线程v2，普通API取消全库扫描。本人授权开始修改后，进一步质疑独立补偿进程并要求直接参考Pi、DSH、Codex简化。Jarvis暂停后端实施，修订为消息到达和轮次完成定向触发；重启后保留历史queued消息，由用户显式操作相应线程时处理。2026年11月4日本人再次明确“开始改”，交付[后端PR973](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973)，434项定向回归及独立实现审阅通过。随后PR已合入`develop@72e42226`，本人要求重新部署5006，12:51按原入口完成更新及健康检查，后端配置保持原样；实施和部署详情统一见设计页第10、11节。
 
-### 消息队列与乐观显示（待前端修复）
+### 消息队列与乐观显示（PR1409已合入develop）
 
 11月4日本人已追问空闲对话发送后为何先进入队列，当时确认前端存在展示缺口。11月10日本人再次提供“正在思考”及“下一轮任务／你好”截图，要求排查两种投递类型和乐观更新。复核实际5000源码`ccabdb2ec9e186519ee78997c559723b71a419e9`、Build ID `unFjvpYl0daTFwAHmGzev`及后端5006源码`e24667e6`，原缺口仍在；前端本机已有`origin/develop@0cb1c3f6`在下列四个共享运行时、投影、队列及协议测试文件上也无差异。
 
@@ -174,7 +182,21 @@ Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队�
 
 本人随后追问前端是否应按情况传消息类型。Jarvis建议首次发送按意图选择：空闲普通发送使用immediate，运行中默认等待下一轮使用after_current，选择“引导”使用immediate。前端立即乐观更新对应的用户消息或排队项；队列只显示尚待下一轮领取的after_current，已被当前轮领取的输入移入对话区。正式消息以message_id替换临时项，队列同时排除所有已展示的用户消息ID，避免迟到响应或快照造成闪回和重复。
 
-首次确定的msg_id、delivery及附件应随发送记录保留；结果不明的重试沿用原请求，不能根据重试时的运行状态重算delivery，因为后端幂等校验包含original_delivery。发送失败保留内容与附件并给出可重试状态，跨线程、轮次及账号的响应继续隔离。该方案采用[React官方说明的乐观更新方式](https://react.dev/reference/react/useOptimistic)，项目保持React18并复用现有状态管理。此次仅完成排查与建议，产品修复尚未实施。
+首次确定的msg_id、delivery及附件应随发送记录保留；结果不明的重试沿用原请求，不能根据重试时的运行状态重算delivery，因为后端幂等校验包含original_delivery。发送失败保留内容与附件并给出可重试状态，跨线程、轮次及账号的响应继续隔离。该方案采用[React官方说明的乐观更新方式](https://react.dev/reference/react/useOptimistic)，项目保持React18并复用现有状态管理。排查后本人授权修复，实施结果见下文。
+
+#### 前端修复与验证
+
+本人继续追问“引导”是否移动原消息、现在有几个队列，以及为何不在thread中用message_queues字典保存immediate和after_current。当前是线程内两种投递类型，共用agent_sessions_message逐条存储；thread_id确定所属线程，delivery决定采用时机，queued仅表示尚未采用。字典可以作为按线程读取的分组视图。此次复用消息表及原消息ID；“引导”仍修改原消息的delivery，持久化结构保持原样。
+
+前端在fayu-dev-tsk隔离工作树`message-delivery-optimism-20261110`实施，基线`origin/develop@0cb1c3f618e418cb5a38dc6e191cb93d1f2360e0`，来源分支`user/tangshaokun/message-delivery-optimism-20261110`，实现提交`ef6b6d88c5ee141e1bf5a32d483bae16b6dddaaf`。[PR1409](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1409)按本人“合并一下吧”的要求，于2026年11月10日23:52以no-fast-forward合入develop，状态MERGED，合并提交`777aa757774a7da8629c2a4f872dc3a6b09f7242`。已抓取远端核对两个父提交分别为上述基线与来源，合并后的文件树与已验证来源一致，沿用下述验证。独立技术设计审阅通过，复用现有pendingSend、uncertainSends、timeline、事件投影及历史合并。
+
+- 空闲发送和首页首条消息使用immediate，pending/running/pausing中的普通发送使用after_current；若正在等待停止确认，新请求在确认后按最新状态选择类型。结果不明重试保留原消息ID、delivery、正文及附件。
+- HTTP等待期间立即显示对应用户消息或下一轮排队项；服务端快照与本地请求按ID合成，刷新和重连不会抹掉本地项。未确认入库的那一行禁用引导、删除和编辑。排队区仅保留未绑定轮次的queued/after_current，已被当前轮领取的消息进入对话。
+- 正式Cell覆盖临时值；队列按全部已显示消息ID去重。正式Cell先到而HTTP后失败时按成功收尾，不恢复已发送草稿和附件。明确失败恢复草稿；尚未发HTTP的停止失败不登记不确定发送。线程及账号边界继续沿用现有检查。
+
+最终来源的共享会话21文件240项回归通过，另研究发起51项通过，AI4SS专项类型检查通过。新增15个运行时及真实排队/输入组件场景覆盖慢HTTP、刷新和快照、领取前后、正式Cell与HTTP乱序、结果不明后正式确认、delivered重试、停止确认、引导及切换线程。协议回归另覆盖普通历史与重连快照覆盖临时Cell。测试使用模拟HTTP及合成消息，未发起真实模型运行。
+
+AI4SS生产构建221.58秒通过，Build ID为`ZH1VM_6csZtIH6wMEIK1M`。构建使用`CIRCLE_NODE_TOTAL=2`将Next worker限制为1、`NODE_OPTIONS=--max-old-space-size=2560`；先前1.5GiB堆上限报JavaScript heap out of memory。仅调整本次构建进程的环境，构建保留既有policy-simulation图标导出告警。扩大选测另遇2项既有附件文案断言失败：测试期望“PDF页数不能超过200页”，当前服务返回“PDF页数超过允许上限”；相关服务、测试及依赖代码与develop无差异，保留在验证说明中。任务日志及设计保存在开发机`/home/tsk/projects/datgs/.dev/message-delivery-optimism-20261110/`；已将本次构建移至其`build/`，`release.json`记录源码和构建身份，供后续明确授权部署时复用。PR1409已合入develop，尚未部署；5006的PR1038部署状态保持上文记录。
 
 ## 23. 编辑气泡、重新执行配色与回车提交（2026-11-01）
 

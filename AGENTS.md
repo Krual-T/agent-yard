@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁已接入现有Team，十三份专业Prompt与develop双仓PR，模型验收及未验边界
-- [蓝藻三类标注：Luna 前置准备与操作指令](wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md) — 7860已更新：历史重改、第N张及未采纳跳转；分级选区保存同框，模型依据收为图标
-- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日按本人新提议调整：确认时中央展示任务或方案，自动执行时展示对应Agent处理过程，成稿后阅读正文；保留顶部三节点
-- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 公司内部服务目录；已在开发机部署，支持配置归档、依赖拓扑、具名权限及DATGS和数据库运行采集
+- [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端日常开发统一以 develop 为基线和 PR 目标；记录11月10日误用 main 的原因与纠正
+- [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 11月10日最新要求：首条消息发送后出现顶部三节点；复用DATGS问答组件展示各阶段，已补齐API映射和离线动态原型
+- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨内部服务目录；开发机HTTPS 7006直连，35条部署与69条依赖以交互网络展示
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

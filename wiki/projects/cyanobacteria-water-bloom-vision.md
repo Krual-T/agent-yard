@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，标注转换专利V0.2已按可扩展多等级修订
+description: 蓝藻交付与论文进展；分类MAE首轮验证Macro-F1为75.59%，标注转换专利V0.5待核实，7860已支持历史重改
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划, 多级标签, 发明专利, 技术交底书]
@@ -17,7 +17,7 @@ sources:
   - id: luna-reviewer-tools-20261109
     resource: ../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
     author: agent:jarvis
-    title: 整组转T与审核Agent工具已开发并上线7860
+    title: 整组转T、审核Agent工具及11月10日历史重改与扁平界面已上线7860
   - id: cyanobacteria-sample-inventory-20261109
     resource: cyanobacteria/sample-inventory-20261109.md
     author: agent:jarvis
@@ -203,7 +203,9 @@ sources:
 
 ### 分割数据与历史实验
 
-**2026-11-10，已按本人要求启动 849 张未采纳图片的新版审核。** 复用标注员原稿，168 张空范围图走背景检查、681 张调用带重聚类工具的审核 Agent，351 条既有采纳保留；首批已返回，后台继续处理。运行入口、备份和进度快照见[未采纳图片重审](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#未采纳图片用新版审核重跑2026-11-10)。
+**2026-11-10 22:27，正式 7860 已更新为 `9fcf991`。** 按本人反馈支持历史图片重改、第 N 张与下一张未采纳跳转，将图片、分级、选区和保存放入同一工作区，模型依据收为图片旁图标。更新前后681条既有采纳及全部队列记录逐条保留；操作与验收边界统一见[历史回看与界面扁平化](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#历史回看编号跳转与界面扁平化2026-11-10)。
+
+同日00:19曾按本人要求启动849张未采纳图片的新版审核：复用标注员原稿，168张空范围图走背景检查、681张调用带重聚类工具的审核Agent，启动时351条既有采纳保留。首批样例、备份及当时进度见[未采纳图片重审](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#未采纳图片用新版审核重跑2026-11-10)；运行状态按该页入口实时读取。
 
 **2026-11-09，整组转 T 按钮、审核 Agent 重聚类工具及 prompt 已开发并上线正式 7860。** 本人要求重启后于 23:22 更新到 `dc2b898`，351 条既有采纳记录保持一致。真实模型工具调用、浏览器操作与三张原尺寸导出通过工程验收；实现、版本与验证边界见[整组转 T 与审核 Agent 工具](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#整组转-t-与审核-agent-工具2026-11-09)。
 
@@ -257,9 +259,11 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 2026-11-10，汤少坤要求将已有蓝藻数据集从单一分级到多层级的打标转换方案整理为发明专利，先寻找专利相关skill，再编写技术交底书。首稿后本人明确：方法可以拓展到多个等级，需要提升方案概括层次，轻度与重度是其中一个具体配置。[本人请求与纠正](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
-已依据[标注准备记录](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)及R740工具源码`dc2b898`形成交底书；本人随后要求扩大专利调研，明确方案附带Agent，并补充T操作可连续细分普通聚类不理想的剩余范围。当前稿为《一种智能体辅助的蓝藻多级标注转换方法》V0.4，保留可配置等级数L≥2、颜色组数k及标签层深h，将智能体选组、带版本工具调用、新图反馈和全部组重新赋级写入主流程，并把T概括为累计暂存的聚类排除域，反光作为具体情形。单一T的累计操作已有实现；按轮保留多个独立赋级子组、普通混级的Agent触发规则、三级以上及逐层细化作为扩展方式，实际样例及效果待补。文稿尚待发明人核实，未提交申请；等级采用图像可见外观口径。[本人补充](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
+已依据[标注准备记录](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md)及R740工具源码`dc2b898`形成交底书；本人随后要求扩大专利调研，明确方案附带Agent，并补充T操作可连续细分普通聚类不理想的剩余范围。当前稿为《一种智能体辅助的蓝藻多级标注转换方法》V0.5，保留可配置等级数L≥2、颜色组数k及标签层深h，将智能体选组、带版本工具调用、新图反馈和全部组重新赋级写入主流程，并把T概括为累计暂存的聚类排除域，反光作为具体情形。单一T的累计操作已有实现；按轮保留多个独立赋级子组、普通混级的Agent触发规则、三级以上及逐层细化作为扩展方式，实际样例及效果待补。文稿尚待发明人核实，未提交申请；等级采用图像可见外观口径。[本人补充](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
-文稿和依据保存于项目资料目录：[Word交底书](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.docx)、[Markdown原稿](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/技术交底书.md)、[检索依据与待确认事项](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/检索依据与待确认事项.md)。[专利扩检报告](../research/cyanobacteria-multilevel-annotation-patent/调研报告.md)及[28组筛查清单](../research/cyanobacteria-multilevel-annotation-patent/专利筛查清单.md)记录8组关键权利要求对照、Agent相关先例和剩余检索范围；已有实现与验证仍以标注准备记录为准。
+本人指出第三节的局限缺少与调研专利的对应依据，要求调整并用专利与写作skill复审。V0.5据此重写第二、三节，按具体文献、适用条件、处理后果说明本申请问题，并同步调整保护内容和技术效果；审阅另修正有效选区公式及迭代流程图。原V0.4保留，V0.5的新增及改写文字已在Word中标出。[本次修订来源](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
+
+文稿和依据保存于项目资料目录：[Word交底书](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/技术交底书-V0.5修订版.docx)、[Markdown原稿](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/技术交底书.md)、[检索依据与待确认事项](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/检索依据与待确认事项.md)。[专利扩检报告](../research/cyanobacteria-multilevel-annotation-patent/调研报告.md)及[28组筛查清单](../research/cyanobacteria-multilevel-annotation-patent/专利筛查清单.md)记录首轮8组关键权利要求对照、Agent相关先例和剩余检索范围；V0.5补充GB2608783A的关键条款核对，具体修改见[审阅记录](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/审阅记录.md)。已有实现与验证仍以标注准备记录为准。
 
 ## 与毕业论文的关系
 
