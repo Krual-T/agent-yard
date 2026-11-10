@@ -14,7 +14,7 @@ sources:
   title: 公司看板、技术栈、三层依赖注入、配置管理、依赖拓扑与运行状态要求
 generated:
   by: agent:jarvis
-  at: '2026-11-10T14:34:38+08:00'
+  at: '2026-11-10T14:54:38+08:00'
 ---
 
 # 公司工作台
@@ -34,6 +34,8 @@ Jarvis 建议产品名 **Fayu Hub**、仓库名 `fayu-hub`，另外给出 Ops At
 Jarvis 当前建议以 **Software/Service Catalog（软件服务目录）** 为产品入口，集成部署配置、服务拓扑与运行状态；配置和状态归具体部署实例，公共结构共用，服务专属指标使用类型化适配器和详情组件。CMS 属于配置管理系统用语；IT Management Graph 强调 IT 资产、服务与业务之间的关联数据。以上为助手方案，尚非本人确认的命名或实施结果。[Backstage 服务目录](https://backstage.io/docs/features/software-catalog/)、[Forrester 2025年10月的术语演进说明](https://www.forrester.com/blogs/cmdb-is-dead-long-live-the-it-management-graph/)保留定义依据。
 
 下一版设计文档位于开发机仓库 `docs/service-management-design.md`，当前功能扩展尚未实现。方案复用原四类资产，增加部署配置文件、部署依赖两表，配置正文加密保管，实时结果通过只读 HTTP 采集。DATGS 接入前需校正现有 Celery 队列 key 和任务过滤口径；其 Agent 主运行与 Celery 执行分属不同机制，统计分别展示。上述 DATGS 结论来自 `5ba26d8156d42d963fbcb97fa2c1df86c1fc2635` 源码与已安装依赖的只读核查，本轮未调用其业务 API、数据库或 Redis。
+
+设计首稿经独立审阅为需修改；明确同事务导出白名单、采集凭据绑定目标 origin、DATGS 部分结果与 Worker 覆盖范围后，132行修订稿复审通过。设计来源提交 `47acd1c` 已合入开发机主仓库 `main@cb39d81`，本轮只更新设计文档和 README；新功能未实现，未变更或重启共享服务。可读交付副本见[服务管理设计](/home/Shaokun.Tang/.codex/visualizations/2026/11/10/01a1c374-94fd-7fe0-811c-4c499b19150c/service-management-design.md)。
 
 ## 首版与开发位置
 
