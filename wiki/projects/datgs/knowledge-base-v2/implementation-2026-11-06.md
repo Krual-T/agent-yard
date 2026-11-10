@@ -1,12 +1,12 @@
 ---
 type: Note
 title: DATGS 知识库 v2：11月6日交付与后续部署故障
-description: 保存主体交付与部署故障；11月9日三项P2已修复合入，5000/5006未执行本轮修复更新
+description: 保存主体交付与部署故障；11月9日三项P2已修复合入，11月10日随main部署5000/5006
 tags: [datgs, knowledge-base, wiki-curation]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T22:48:02+08:00
+  at: 2026-11-10T15:24:00+08:00
 sources:
   - id: backend-parity-fixes-20261109
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1017
@@ -74,7 +74,7 @@ sources:
 
 后端日志及验证用依赖锁归档于开发机`/home/tsk/projects/datgs/.dev/knowledge-parity-fixes-20261109/`；前端复现、回归与类型检查日志为同级`knowledge-wiki-links-before-20261109.log`、`knowledge-wiki-links-after-20261109.log`、`knowledge-wiki-links-typecheck-20261109.log`。已核对两仓交付、未提交内容、进程与容器挂载占用，前后端任务工作树均正常回收。主题分支分别为`user/tangshaokun/knowledge-parity-fixes`和`user/tangshaokun/knowledge-wiki-links`，原提交均可恢复。
 
-本轮完成代码合入，未执行共享5000/5006更新或重启。此前21时的后端更新仍以本页下一节记录为准；测试机实际运行版本未在本轮复验。URL、OCR/VLM、更多格式、取消和检索配置等通用能力差异继续见能力审阅，未纳入本次三项修复。
+11月9日本轮完成代码合入，未立即更新共享服务。11月10日本人要求合并收藏与连接验活PR并重新部署后，三项P2的前后端来源提交已随各自`main`进入5000/5006；实际版本和部署检查统一见[11月10日本机部署](../ai4ss/ui/conversation-and-search.md#11月10日合入与本机部署)。测试机实际运行版本未在本轮复验。URL、OCR/VLM、更多格式、取消和检索配置等通用能力差异继续见能力审阅，未纳入本次三项修复。
 
 ## 11月9日开发机5006更新
 

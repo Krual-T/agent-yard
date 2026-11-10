@@ -1,12 +1,12 @@
 ---
 type: Project Note
 title: DATGS 知识库 v2
-description: 分层生成主体已迁入，11月9日三项P2修复合入；共享服务未执行本轮修复更新，通用能力仍有差异
+description: 分层生成主体已迁入，11月9日三项P2修复已随11月10日main部署5000/5006；通用能力仍有差异
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T22:48:02+08:00
+  at: 2026-11-10T15:24:00+08:00
 sources:
   - id: implementation-20261106
     resource: knowledge-base-v2/implementation-2026-11-06.md
@@ -26,11 +26,11 @@ sources:
 
 知识库 v2 服务 AI4SS 研究空间：多个项目共享资料与 Wiki，项目中的研究产出可经显式收藏或委托 Agent 维护回到空间。原文件保留格式和来源，Agent 在 Sandbox 中进行 Python/R 分析；空间资料、知识素材与 Wiki 提供相应操作入口。产品定义的演变及本人说明见[设计讨论](knowledge-base-v2/design-discussions-2026-11.md#本人已明确的意向)。
 
-## 当前实施状态（2026-11-09）
+## 当前实施状态（2026-11-10）
 
 11月9日按本人要求，对照DATGS后端`02cdac4b`、前端`e078949f`与DARPA后端`2c2317f8`完成源码审阅。分层Wiki生成的主要算法已迁入；审阅确认的搜索遗漏、生成引用上限和跨分页链接三项P2，随后按本人要求全部修复，并通过后端PR1017与前端PR1393普通合入`develop`。后端71个独立回归用例、前端25项定向回归与AI4SS类型检查通过，来源、合入提交及验证范围统一见[三项修复交付](knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。URL、OCR/VLM、部分格式、取消、分块管理和检索配置仍有通用能力差异，完整证据与范围见[能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)。
 
-开发机5006已在当日21时按本人要求更新到包含PR1001的版本并重启，API与后台worker检查通过，详见[开发机更新](knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)。上述三项修复合入后，本轮未再更新或重启共享5000/5006；测试机运行版本没有复验。
+开发机5006在11月9日21时更新到包含PR1001的版本，API与后台worker检查通过，详见[开发机更新](knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)。11月10日本人要求合并收藏与连接验活PR并重新部署，5000/5006已更新到各自合并后的`main`，包含上述三项P2的前后端来源提交；实际版本、构建与进程及接口检查统一见[11月10日本机部署](ai4ss/ui/conversation-and-search.md#11月10日合入与本机部署)。本轮未重新调用模型生成Wiki，测试机运行版本没有复验。
 
 截至11月6日23:01已保存的记录，主体前后端 PR 已合入 `develop`，共享5000/5006完成更新，独立5010/5016示例已关闭；任务工作树已回收，旧业务资料尚未迁入。最新部署、来源与合入提交、实际验收及恢复位置统一保存在[11月6日交付记录](knowledge-base-v2/implementation-2026-11-06.md#当前实施状态2026-11-06)。本页引用该记录，后续远端状态仍需实时核验。
 

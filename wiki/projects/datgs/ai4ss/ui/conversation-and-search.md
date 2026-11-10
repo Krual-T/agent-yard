@@ -1,14 +1,17 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: UI问题13、14、16、17、23、27、28：对话、搜索、收藏及运行故障
+description: UI问题13、14、16、17、23、27、28；11月10日收藏与连接验活修复已合并main并部署5000/5006
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T14:51:30+08:00'
+  at: '2026-11-10T15:24:00+08:00'
 sources:
+- id: answer-checkpointer-deployment-20261110
+  resource: command://ssh/fayu-dev-tsk/2026-11-10-ai4ss-answer-checkpointer-release
+  author: agent:jarvis
 - id: answer-bookmark-footer-pr1401
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1401
   author: agent:jarvis
@@ -159,7 +162,7 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 前端[PR1401](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1401)已复用`MessageList`底部工具栏接入收藏图标。主入口要求轮次成功完成、打字结束、末尾Cell为已完成且非流式的助手正文；失败、取消、工具或空消息结尾均不回退收藏前面的过程说明。每条消息的正文包装只在用户主动选段后提供“收藏选段”，保留原Cell与revision来源。当前公开消息没有final标记，因此这里依据完成状态与末尾顺序确定入口。
 
-来源为`user/tangshaokun/answer-bookmark-footer@740752035fce998abdd8b1164157e8f379d66fed`，目标为`main@a2b1dad5e5dde4aac76e38a9e1f78e551e33d85f`，5文件、160行新增、8行删除，尚未合并或部署。最终版本40项交互及共享消息回归、`tsconfig.ai4ss.json`类型检查和Next生产构建通过，其中12项直接渲染真实`MessageList`与收藏组件，覆盖末尾正文、失败／取消、流式／失败Cell、工具／空消息结尾及主动选段。知识收藏与页面组合另42项在追加末尾顺序条件前通过；收藏草稿、选段和页面组合未变，复用该结果，增量边界由最终40项验证。最终Build ID为`Yo_ZEC1S6B1GshA68rdA_`；构建另有本次未修改的policy-simulation图标导出告警。共享5000未重启，主工作区两处环境配置修改保留。
+来源为`user/tangshaokun/answer-bookmark-footer@740752035fce998abdd8b1164157e8f379d66fed`，合入前目标为`main@a2b1dad5e5dde4aac76e38a9e1f78e551e33d85f`，5文件、160行新增、8行删除。最终版本40项交互及共享消息回归、`tsconfig.ai4ss.json`类型检查和Next生产构建通过，其中12项直接渲染真实`MessageList`与收藏组件，覆盖末尾正文、失败／取消、流式／失败Cell、工具／空消息结尾及主动选段。知识收藏与页面组合另42项在追加末尾顺序条件前通过；收藏草稿、选段和页面组合未变，复用该结果，增量边界由最终40项验证。修复验证构建的Build ID为`Yo_ZEC1S6B1GshA68rdA_`，另有本次未修改的policy-simulation图标导出告警。随后按本人授权普通合并进入`main@f8c2a38ca0e19abaed25706cc6bec10a52022e67`并部署5000，实际部署构建及检查见[本机部署](#11月10日合入与本机部署)。
 
 ## 28. 发送你好后因存档数据库连接断开而失败（2026-11-10）
 
@@ -178,7 +181,7 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 
 ### 修复与验证
 
-后端[PR1030](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1030)已在`init_checkpointer()`的长驻池增加`check=AsyncConnectionPool.check_connection`，借出前验活并替换失效连接，统一覆盖该池的存档读写消费者。生产代码仅改一行；清理专用临时池保持现有生命周期。来源为`user/tangshaokun/checkpointer-pool-health@6e68a38867510cd03a44517bce69b671e28f19c0`，目标为`main@fab253e1278ff86fb508be13ecb5826fc7ba44fc`，14:38创建PR，回查为`TO_BE_MERGED`、无冲突，尚未合并或部署。
+后端[PR1030](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1030)已在`init_checkpointer()`的长驻池增加`check=AsyncConnectionPool.check_connection`，借出前验活并替换失效连接，统一覆盖该池的存档读写消费者。生产代码仅改一行；清理专用临时池保持现有生命周期。来源为`user/tangshaokun/checkpointer-pool-health@6e68a38867510cd03a44517bce69b671e28f19c0`，合入前目标为`main@fab253e1278ff86fb508be13ecb5826fc7ba44fc`，14:38创建PR。随后按本人授权普通合并进入`main@c09d1861e902d3f0273943641aabed8d2da2e660`并部署5006，详情见[本机部署](#11月10日合入与本机部署)。
 
 真实PostgreSQL Testcontainer回归先保存存档，再通过独立连接关闭池内唯一空闲连接。修复前在`aget_tuple`处报`AdminShutdown`；修复后原存档可读、新存档可写，连接PID已更换。`uv run --no-sync pytest tests/harness/integration/test_checkpointer_schema.py tests/harness/unit/test_checkpointer_lifecycle.py`共8项通过，覆盖独立schema、初始化失败和大内容存档；静态提交门禁及独立审阅通过。环境只读复用已安装依赖，导入路径已确认指向任务工作树，测试数据全部来自可丢弃容器。后端任务工作树已回收，提交保留在远端来源分支。每次借出增加一次原生验活；事务执行中断连仍由现有调用语义处理。
 
@@ -189,3 +192,22 @@ Jarvis判断：前一轮正常完成、线程空闲且本次发送要启动新�
 Jarvis建议复用驱动原生机制，在连接创建入口配置取用前检查、失效连接替换、连接与请求超时，并按实际网络和代理的空闲回收规则设置连接寿命及TCP存活检测。执行途中断连由事务边界处理：可安全重放的操作使用新连接有限重试完整事务；提交结果未知的写入先查询结果或通过业务幂等标识去重。持续故障采用带随机抖动的退避及总时间预算，由一个明确层级负责重试。Agent恢复还需保护已经完成的工具操作和已持久化进展。
 
 [SQLAlchemy断连文档](https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic)明确区分取用前检查与事务中途断连；[AWS重试实践](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)说明超时、重试放大与幂等要求；[PostgreSQL连接参数](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS)说明连接超时、keepalive及TCP用户超时。本轮已落实Checkpointer长驻池取用前验活，其余建议按后续实际故障与调用语义评估。
+
+## 11月10日合入与本机部署
+
+本人明确要求“合并一下pr，然后在本地进行重新部署”。两项PR通过云效官方接口以`no-fast-forward`普通合并进入各自`main`，回查均为`MERGED`，合并结果与上述已验证来源文件树一致。实际部署对象为开发机`fayu-dev-tsk`的共享5000/5006；共享源码均切到合并提交的detached HEAD，原`develop`分支指针保留。
+
+| 运行对象 | 实际来源及进程 |
+| --- | --- |
+| 前端5000 | `f8c2a38ca0e19abaed25706cc6bec10a52022e67`；Build ID `G-oiV88UMtKBlJc0bCwXZ`；supervisor `2813882`（启动token `1848714824`），Node `2814007` |
+| 后端5006 | `c09d1861e902d3f0273943641aabed8d2da2e660`；App `2810871`，Gunicorn `2811053`，API worker `2811109/2811110/2811114/2811116`；10个Celery worker、Beat和Flower完整启动 |
+
+切换前重新检查同项目活跃任务、主工作区、构建及发布进程和业务部署入口。10个本机Celery worker均响应，active／reserved／scheduled均为0；Redis运行owner、线程mutation、项目run／write租约均为0，部署接口返回true。包清单、锁文件及服务启动配置没有配套变更，后端依赖预检显示无需修改，数据库迁移文件没有新增差异。本次部署的`main`也已包含11月9日知识库三项P2修复的前后端来源提交。
+
+前端先在独立工作树复制原四份环境文件和独立依赖，通过既有`getCustomerEnvironment("ai4ss")`解析客户配置，再执行Next生产构建，显式使用`NEXT_PUBLIC_SERVER_URL=/api`和`BACKEND_PROXY_TARGET=http://localhost:5006`；构建期间旧5000持续服务。15:20:29至15:21:50，在既有集成锁内优雅停止旧后端、更新源码并通过`dev.sh start backend --backend-port 5006`启动完整模式，依赖检查使用已有离线锁定环境。5006恢复后核验前端原supervisor的PID及启动token，在frontend锁内更新源码与预构建产物，再通过`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。
+
+部署后`/ai4ss`及页面引用的21项静态资源全部200，页面与产物Build ID一致；5006直连和5000代理OpenAPI均200且内容一致，匿名`/api/users/me`为401，两处部署检查均返回true。4个API worker均记录Checkpointer初始化成功及应用启动完成，10个本机Celery worker再次响应且任务数为0；Beat、Flower进程均在。此次复用修复阶段的交互回归与真实数据库断连回归，未新增真实模型消息。4178独立预览进程`3633450`保持运行。
+
+后端`.env`和前端四份环境文件逐字cmp与部署前一致，Redis31/32/33沿用原配置。共享前端因此保留部署前的环境内容，其相对新`main`的差异现在覆盖四个环境文件。日志、健康检查JSON、原配置副本、旧`uv.lock`及旧前端构建保存在开发机权限700目录`/home/tsk/projects/datgs/.dev/answer-checkpointer-release-20261110/`，不进入Git；恢复来源为后端`5ba26d8156d42d963fbcb97fa2c1df86c1fc2635`和前端`d37e817401e6b3e46c82a35bf5caec3bac8766d9`。
+
+收尾确认两棵发布工作树没有进程或容器挂载占用、配置已有备份，正常回收`checkpointer-release-20261110`和`answer-bookmark-release-20261110`；发布主题分支与提交保留。
