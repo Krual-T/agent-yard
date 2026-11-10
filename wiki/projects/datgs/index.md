@@ -11,7 +11,7 @@
 
 * [AI4SS 开发同步（2026年11月2日）](2026-11-02-development-sync.md) - 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
 * [AI4SS 开发进展与历史入口](ai4ss-development-plan.md) - AI4SS最近进展的专题入口及10月27—31日设计、集成和验收历史
-* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 5000已更新develop@565bb7b5，含已合入PR1344；生产构建及19个资源、API代理核验通过，5006保持72e42226
+* [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 11月10日5000/5006已部署main的收藏与连接验活修复；当前版本及检查见对话与搜索页，本文保留历史
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 消息盒子按轮次接续设计](ai4ss-mailbox-event-driven-design.md) - 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
@@ -22,7 +22,7 @@
 * [DATGS DOC 附件支持与默认写作模型调整](doc-attachments-and-writer-model.md) - 恢复 DOC 附件的 DOCX 优先和 PDF 兜底实现、默认 Writer 百炼 Pro 配置及待发布状态
 * [DATGS 前端架构、版本组织与 DARPA 复用边界](frontend-architecture-and-variants.md) - AI4SS沿用既有Page与组件模式、原TypeScript版本和现有界面；相同逻辑复用，同语义异协议通过v2升级或原地兼容收敛
 * [DATGS 图像理解能力设计](image-capability-design.md) - 恢复 view_image、视觉模型 fallback、图片附件、Agent 授权和评审稿的当前状态
-* [DATGS 知识库 v2](knowledge-base-v2.md) - 分层生成主体已迁入，11月9日三项P2修复合入；共享服务未执行本轮修复更新，通用能力仍有差异
+* [DATGS 知识库 v2](knowledge-base-v2.md) - 分层生成主体已迁入，11月9日三项P2修复已随11月10日main部署5000/5006；通用能力仍有差异
 * [DATGS 皮书学术检索与统一搜索账本设计](pishu-academic-search-design.md) - 恢复皮书学术工具接入、Sandbox SQLite 搜索账本、统一 citation 协议和 evidence-research 单文件收敛的已确认设计
 * [DATGS 项目制领域模型收口](project-domain-model.md) - 恢复 Research Field、Project、Thread、Task 与 Sandbox 的已确认目标关系，以及当前 AI4SS 实现的偏差
 * [DATGS RAG 部署与 MinerU 解析链路](rag-mineru-deployment.md) - 恢复 DATGS 线上与测试共用的 RAG Server、AutoDL Worker 登录入口，以及知识库、聊天附件、审验三条解析链路
