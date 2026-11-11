@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 白山撰写界面的组件与 API 映射
-description: 阶段流程、Agent层级、成稿阅读与对话改稿、产物回看及现有API映射
+description: 箴研问答组件、阶段与运行API、标题旁产出入口、成稿批注和对话改稿映射
 tags: [datgs, baishan, writing, ui, api]
 status: draft
 generated:
@@ -12,6 +12,8 @@ sources:
     title: 2026-11-10本人要求首条消息后出现时间轴、复用问答组件并梳理各阶段API
   - resource: git://datgs-frontend/ccabdb2ec9e186519ee78997c559723b71a419e9
     title: 当前开发服务源码；写作容器、会话订阅与问答展示
+  - resource: git://datgs-frontend/60a8d1b746fed49a331e7550ae90628c2d6fc710
+    title: 2026-11-11 develop 隔离基线；箴研原生消息、工具行、澄清与展示适配合同
   - resource: git://datgs-backend/e24667e68610eeb76c0b249fdb12225f86f4dae9
     title: 写作阶段、确认、工作区、会话和正文合同
 ---
@@ -20,7 +22,7 @@ sources:
 
 本方案沿用[界面设计中的用户要求](writing-ui-design.md)：首条消息发送后，一次展示顶部“写作意图 → 研究方案 → 启动撰写”；确认时中央呈现待确认文本，自动执行时呈现对应 Agent 的公开消息与工具过程，成稿后呈现正文。本文说明正式接入方式；配套 HTML 使用演示数据，不连接业务服务。
 
-核查日期为 2026-11-10。前端仓库位于 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`，核查提交 `ccabdb2ec`；原型构建使用从更新后的 `origin/main` 创建的隔离工作树，基线 `272c16ae5`，相关写作、Conversation、runtime 和服务文件与核查提交相同。后端位于同主机的 `datgs-backend`，提交 `e24667e686`。源码入口和关键证据见文末。
+业务 API 核查日期为 2026-11-10，展示组件于 2026-11-11 按本人反馈重新核查。前端仓库位于 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`，核查提交 `ccabdb2ec`；当前原型从最新 `origin/develop` 的 `60a8d1b746` 创建隔离工作树构建，复用箴研 `/chat/agent_chat` 展示层。后端位于同主机的 `datgs-backend`，提交 `e24667e686`。源码入口和关键证据见文末。
 
 ## 1. 一个中央区域，三种展示方式
 
@@ -30,7 +32,7 @@ sources:
 | 首条消息已发、正在澄清 | 用户消息、助手消息、必要的澄清表单 | 三节点同时出现；“写作意图”显示“沟通中” |
 | 意图或方案等待确认 | 本次待确认的完整文本、调整意见入口、确认按钮 | 对应节点显示“待确认”；确认后自动继续 |
 | 自动调研、组织方案、综合证据、撰写 | 当前 Agent 的公开消息、工具活动、可展开结果；完成记录折叠 | 内部阶段在连接线及第三节点上体现，不增加用户待办 |
-| 已交付 | 默认正式正文；选区批注、底部改稿输入；也可切换到只读写作资料 | 收起时间轴；左栏列出正文及写作产物，窄屏从「正文与资料」打开；保留改稿状态 |
+| 已交付 | 默认正式正文；选区批注、底部改稿输入；也可切换到只读写作资料 | 收起时间轴；标题旁图标打开各阶段产物；左栏只留目录，保留改稿状态 |
 
 第一段连接线容纳 `macro_research` 和方案生成；第二段连接线容纳 `deep_research`、`evidence_assessment`、`writing_blueprint`。第三节点从 `article_writing` 起运行，后端自动整理期间仍保持进行中。`article_review` 保留在业务状态机中，界面归入全文整理，不设置审验节点、审验结果页或用户确认。
 
@@ -48,7 +50,7 @@ sources:
 
 | 后端阶段 / 等待条件 | 中央内容与组件 | 显示来源 |
 | --- | --- | --- |
-| `writing_intent`，尚未出现确认门 | 问答消息 + `ClarificationCard`，提问时保留单选、多选及自定义回答 | 主线程公开 Cell；`ask_user_question` 的 input.questions；运行态来自 status/SSE |
+| `writing_intent`，尚未出现确认门 | `ChatMessageList` 问答消息 + `ZyClarificationCard`，提问时保留单选、多选及自定义回答 | 主线程公开 Cell；`ask_user_question` 的 input.questions；运行态来自 status/SSE |
 | `writing_intent` + G1 | `WriteIntentConfirmation` + 确认动作 | 阶段文档 `writing_intent`，完整 JSON；有效 `write_complete_stage` Cell 的 `confirmation_kind=writing_intent` |
 | `macro_research` | 宏观调研 Agent 的消息、工具和来源 | 阶段子线程会话；Agent 职责 `write/macro_researcher`；完成文档 `macro_research` 可按需查看 |
 | `research_plan`，生成中 | 方案 Agent 的消息与工具 | `write/planner` 对应子线程 |
@@ -67,29 +69,30 @@ sources:
 
 ## 3. 组件怎样复用
 
-当前 `/chat/agent_chat` 使用 `Chat/ChatContainer`、`ChatMessageList`、`AgentToolCallRow` 等旧问答链路；新版 `/ai4ss` 研究问答使用 `Conversation/MessageList`、`ToolActivity`、`ToolGroup`、`ClarificationCard`、`WorkspaceMarkdown`。本方案选用同仓库较新的 **Conversation 展示层**，保留写作现有数据生命周期。完整 `ResearchConversation` 自带订阅、输入和侧栏，放入写作页会重复管理会话，因此复用其内部展示组件。
+本方案复用**箴研 `/chat/agent_chat` 当前的 Chat 展示链路**。此前原型误选同仓库 `/ai4ss` 的 `Conversation/MessageList`；2026-11-11 本人指出后已更正。`ChatMessageList` 内部调用 `ChatMessage`，工具过程使用 `AgentToolCallRow`，箴研澄清使用 `ZyClarificationCard`；原型直接编译这些源文件及原生 LESS。完整 `ChatContainer` 自带订阅、输入和任务侧栏，写作容器继续拥有自己的生命周期，仅复用内部展示组件。
 
 | 现有对象 | 处理方式 | 具体接法 |
 | --- | --- | --- |
-| `WriteContainer`、`adapters/stageMatrix.ts`、阶段/子项投影 | 扩展现有 | 保留阶段判断、数据所有权和命令；中央根据澄清/有效确认/执行/交付选择内容，替换现有左右分栏 |
+| `WriteContainer`、`adapters/stageMatrix.ts`、阶段/子项投影 | 扩展现有 | 保留阶段判断、数据所有权和命令；中央根据澄清、有效确认、执行、交付选择内容 |
 | `useWriteConversation` | 直接复用 | 主线程唯一 Cell/SSE 来源；同一状态供时间轴、确认门和中央过程消费 |
-| `useWriteSubagentThreads`、`collectWriteThreadIds`、`projectWriteStageSubItems` | 直接复用 | 常驻阶段直属线程；后代从已加载父线程的 spawn Cell 发现，选中后进入同一 map 读取；不扩成递归全量轮询 |
-| `Conversation/MessageList`、`ExecutionSection` | 展示复用 | 输入已有 cells 与已确认状态；仅 pending/running 向显示层提供 activeAddress，命令处理仍保留终态地址。复用执行分组、折叠与滚动；写作入口关闭额外 ToolTaskBoard 展示，保留原工具记录 |
-| `ToolActivity`、`ToolGroup`、`ToolDisplayProvider` | 选择性复用 | 主/子线程地址必须对应当前选中会话；Agent 点击回调切换中央视图，文件点击回调进入已有文档读取 |
-| `ClarificationCard` | 复用表单 | 接原始问题与现有 resume handler；扩展外部 disabled 输入，与自身 submitting 合并。容器负责提交到状态同步期间的锁定 |
-| `WriteIntentConfirmation`、`WriteWorkspaceDocument`、`WriteGateDock` | 复用业务组件，调整位置 | 确认文本居中；动作靠近文本。确认按钮须等待当前文档读取成功；修改意见交 Agent 重新生成 |
-| `WriteArticleWorkspace` | 复用正文、选区锚定、高亮、边注定位、引用和候选对照 | 调整为阅读 + 按需批注侧栏；改稿对话使用共享 MessageList，复用现有 WriteComposer 发送路径。历史版本列表、恢复确认和手动保存尚需前端接入；API 已存在 |
-| `WriteExecutionPanel` | 替换其外壳 | 复用已有阶段选择和数据投影，不保留常驻任务视窗及另一套工具行 |
+| `useWriteSubagentThreads`、`collectWriteThreadIds`、`projectWriteStageSubItems` | 直接复用 | 常驻阶段直属线程；后代从已加载父线程的 spawn Cell 发现，选中后进入同一 map 读取；不递归全量轮询 |
+| `ChatMessageList`、`ChatMessage` | 展示复用 | 用现有 `projectPublicCellsToMessages(state, threadId)` 投影消息；提供当前会话、流状态、消息 refs 与 resume 回调。嵌入时保留原生 `chat-content` 样式作用域，使用页面滚动 |
+| `AgentToolCallRow`、`ChatPresentationAdapter.message.onOpenTool` | 复用工具展示与已有回调 | 依据当前 segment 的真实 Cell/线程定位，子 Agent 切换中央视图，来源与文件进入对应读取入口；关闭重复的任务文件入口 |
+| `ZyClarificationCard` / `useUnifiedChatSegmentsRenderer` | 复用现有澄清 | 保留单选、多选、自定义及现有 resume handler；普通单选可直接提交，自定义回答使用输入和确认。容器提交锁定至业务状态同步 |
+| `WriteIntentConfirmation`、`WriteWorkspaceDocument`、`WriteGateDock` | 复用业务组件，调整位置 | 文本居中；动作靠近文本。确认按钮等待当前文档读取成功；修改意见交 Agent 重新生成 |
+| `WriteArticleWorkspace` | 复用正文、选区锚定、高亮、边注定位、引用和候选对照 | 阅读 + 按需批注侧栏；改稿对话使用同一 `ChatMessageList`，复用现有 WriteComposer 发送路径。历史版本列表、恢复确认和手动保存尚需前端接入；API 已存在 |
+| `WriteExecutionPanel` | 替换外壳 | 复用已有阶段选择和数据投影，不保留常驻任务视窗及另一套工具行 |
 
-### v1 数据与新版显示组件的衔接
+### 现有 v1 数据与 Chat 展示的衔接
 
-当前写作线程默认 `presentation_version=v1`。`PublicToolCell` 在前端就是旧 `PublicToolExecutionCell` 的类型别名，但各工具字段仍有差异。本次不迁移线程协议或引入新的会话 store。
+当前写作线程默认 `presentation_version=v1`。保留现有 runtime、主线程订阅和子线程 map；本次无需迁移协议或引入新会话 store。正式实现复用 `Chat/runtime/publicCells.ts` 的 `projectPublicCellsToMessages` 与 `publicToolCellToSegment`，离线原型只提供展示 fixture：
 
-- 消息沿现有 `agentSessionEvents` runtime 结构映射，保留 `turn_id/revision/turn_seq/source_thread_id`。用户附件规范为组件需要的 attachments 数组；不丢弃附件身份。v1 没有历史 Turn status，turnStates 只填写 status 已确认的当前 Turn 状态，历史未知状态保持未知。MessageList 当前把 cancelled 显示为“已暂停”，正式复用需改成“已停止”；恢复动作由写作容器决定。
-- `SpawnAgentPresenter` 已读取 `payload.child_thread_id`，并识别 `input.agent_display_name/description`。直接使用该关系，给 `ToolDisplayProvider` 传真实 Agent 状态与选择回调。
-- 旧搜索结果含 `query_list`、`output.results`；新 presenter 使用 sources_preview/detail_available 等。旧字段仅用于动作摘要和详情入口判断；来源列表统一调用 `GET /agent-sessions/threads/{当前thread}/cells/{cell_id}/details?offset=0&limit=20`，复用 `getToolDetailsPage` 与现有详情展示，由后端规范化和分页。展示适配放在现有 `toolPresenter`/写作 adapters 边界，保留原 Cell。
-- 旧文件工具常只有展示 `file_path`。新文件引用只有解析到公开 Workspace tree 的真实 id 后才可点击；写作七种文件使用固定逻辑 id。无法解析的内部文件仍显示动作文字，不伪造 `file_id`。
-- `write_complete_stage` 保留写作专用 gate 识别；不要先经过通用 v2 input 白名单过滤，避免丢失 `confirmation_kind/artifact_path`。
+- 消息保留用户/助手身份、正文、segments、附件及 Turn 地址。工具 segment 的 `cell_id`、`agent_session_thread_id`、`turn_id`、`revision` 是现有 renderer 回答澄清时的来源；不能只传显示文本或自行改名。原型已对齐这些字段。
+- 原生工具行依据输入、输出、status 展示动作和运行状态。`spawn_agent` 的 `child_thread_id` 指向后代，`input.agent_display_name/description` 提供名称与任务；正式接入使用选中子线程的真实状态和公开记录，不能用演示时间代替。
+- 旧搜索结果中的 `query_list`、`output.results` 保留。工具详情继续用当前线程与 Cell 的 `GET /agent-sessions/threads/{thread_id}/cells/{cell_id}/details?offset=0&limit=20`、`getToolDetailsPage` 及已有分页合同。点击进入中央来源查看，不重复订阅另一套会话。
+- 文件工具只有 `file_path` 时，先解析公开 Workspace tree 的真实 id 才能打开；写作公共产物使用固定逻辑 id。内部不可访问文件只展示动作，不伪造链接。
+- `write_complete_stage` 继续由写作 gate 识别，保留 `confirmation_kind/artifact_path`；实际确认必须经过第4节的文档 ready 和当前地址判断。
+- `isConversationStreaming`、HomeContext 当前线程与工具 segment 状态共同影响原生过程展示。终态需同步这些来源；历史未知状态保持未知。暂停和失败恢复由写作容器调用对应命令。
 
 ## 4. 发消息、澄清和确认的实际请求
 
@@ -161,9 +164,9 @@ feedback 必须非空且不超过 8000 字符；confirm 不带 feedback。不要
 
 | 界面位置 | 现有数据与操作 |
 | --- | --- |
-| 左栏文档导航 | 正文来自任务快照的 Head。其余复用阶段文档读取：写作要求 `writing_intent`、研究方案 `research_plan`、宏观调研报告 `macro_research`、调研报告 `evidence_synthesis`、写作蓝图 `writing_blueprint`；意图 JSON 用现有确认文档展示，其他文档用 Markdown。点击后在中央只读查看；切换文档不发送 Turn。404/读取失败沿用第5节处理 |
+| 标题旁产出图标与浮层 | 正文来自任务快照的 Head。其余复用阶段文档读取：写作要求 `writing_intent`、研究方案 `research_plan`、宏观调研报告 `macro_research`、调研报告 `evidence_synthesis`、写作蓝图 `writing_blueprint`；意图 JSON 用现有确认文档展示，其他文档用 Markdown。浮层列出正文和五份产出，标记当前项；点击后在中央只读查看，返回正文恢复阅读位置。各文档标题保留同一图标，左栏只保留正文目录。切换文档不发送 Turn。404/读取失败沿用第5节处理 |
 | 正文旁版本与改稿状态 | 版本来自 `head_checkpoint_id` / checkpoints；正在改稿、暂停、失败取当前 Turn status，待处理数量取当前 candidate 的未决定 items；不按消息文字猜测完成 |
-| 底部整篇修改输入条 | 走现有 `POST /agent-sessions/turns` 发送路径；发送后展开右侧 MessageList，沿同一主线程与子线程 map 订阅；无需新建写作任务 |
+| 底部整篇修改输入条 | 走现有 `POST /agent-sessions/turns` 发送路径；发送后展开右侧 ChatMessageList，沿同一主线程与子线程 map 订阅；无需新建写作任务 |
 | 右侧改稿对话 / 批注 | 共用一个可关闭区域；批注来源为当前 Head 的 annotations，保留 `open/reviewed/resolved/invalidated` 状态；仅当前开放批注显示有效原文高亮 |
 | 修改对照与整体采用 | 同一 candidate 的逐项 decision。整体采用是前端顺序调用现有 accept 命令，每次使用响应中的新 `state_version`；失败/409 停止并同步快照。全部决定后再显示新的 Head，没有新增“整体采用”接口 |
 
@@ -184,7 +187,7 @@ feedback 必须非空且不超过 8000 字符；confirm 不带 feedback。不要
 7. v1 搜索结果、旧文件路径、child_thread_id、附件在共享组件中可见且链接合法；未知字段有文本回退。
 8. 候选落库后失败/取消仍能逐项决定，开放批注按正确入口恢复；新的 G1 读取缓慢时旧意图不能放开确认。
 9. 成稿后隐藏时间轴仍可打开五类过程产物；回到正文恢复阅读位置，查看资料时改稿状态和会话继续保留。整篇改稿复用原线程，批注与原文互相定位；整体采用中途失败不重复已提交决定。
-10. 终态地址不让 MessageList 继续显示运行；澄清 202 后尚未同步时仍锁定。核对修订候选期间 Workspace 下载内容，防止把工作副本当成正式版本。
+10. 终态消息与工具状态不让 ChatMessageList 继续显示运行；澄清 202 后尚未同步时仍锁定。核对修订候选期间 Workspace 下载内容，防止把工作副本当成正式版本。
 
 ### 源码定位
 
@@ -193,7 +196,9 @@ feedback 必须非空且不超过 8000 字符；confirm 不带 feedback。不要
 - `src/components/write/WriteContainer.tsx`：submit、respondToStageGate、renderBlock、gateArtifactReady、composerDock。
 - `src/components/write/useWriteConversation.ts`、`useWriteSubagentThreads.ts`、`useWriteSubagentThread.ts`：现有流与子线程生命周期。
 - `src/components/write/adapters/`：阶段与子项投影；`src/services/writeService.ts`：快照、gate、workspace、正文操作。
-- `src/components/ai4ss/ResearchConversation.tsx`：共享问答组件的真实调用方；`src/components/agent-chat/Conversation/MessageList.tsx`、`toolPresenter.ts`、`ToolDisplayContext.tsx`：可复用展示合同。
+- `src/components/agent-chat/Chat/ChatContainer.tsx`：箴研现用问答调用方；`components/ChatMessageList.tsx`、`ChatMessage.tsx`、`ChatMessage/AgentToolCallRow.tsx`、`ChatMessage/components/ZyClarificationCard.tsx`、`presentation.ts`：消息与展示适配合同；`style/index.module.less`：原生样式。
+- `src/components/agent-chat/Chat/runtime/publicCells.ts`：公开 Cell 到消息及工具 segment 的现有投影。
+- `src/components/agent-chat/Chat/runtime/agentSessionRuntime.helpers.ts`、`src/components/agent-chat/Chat/preDisplayMessage.helpers.ts`：现有会话配置、澄清回答和乐观消息投影。
 - `src/services/agentSessionService.ts`、`src/components/agent-chat/runtime/agentSessionEvents.ts`：订阅、history 与 Cell 合并。
 
 后端路径相对于 `datgs-backend`：
