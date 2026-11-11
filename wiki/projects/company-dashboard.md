@@ -37,9 +37,13 @@ sources:
   resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
   author: human:tang-shaokun
   title: 询问仓库与项目的归属、共享基础设施分类，以及 DATGS 内 Web、API、Celery 等服务的组成和依赖
+- id: organized-catalog-workbook-20261111
+  resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
+  author: human:tang-shaokun
+  title: 要求按项目、仓库、共享资源和服务依赖的讨论给出整理后的 xlsx
 generated:
   by: agent:jarvis
-  at: '2026-11-11T15:08:25+08:00'
+  at: '2026-11-11T15:41:47+08:00'
 ---
 
 # Fayu Service Hub
@@ -164,13 +168,13 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 
 本人两次纠正清单粒度，并举例明确：设备记录需要列出准备写入的真实设备名和 IP。此前字段说明未满足要求。本轮要求把准备展示的实际值全部列出，以 `.xlsx` 交付，每张数据表一个 Sheet；原有禁止自行补录的要求继续适用。
 
-Jarvis只读提取清空前备份，生成[法雨服务工作台待展示数据](/home/Shaokun.Tang/.codex/visualizations/2026/11/11/01a1c861-f30a-7cc2-9708-c15354271628/outputs/01a1c861-f30a-7cc2-9708-c15354271628/法雨服务工作台-待展示数据.xlsx)。初版为 6 张业务表的 251 条备份记录；按本人的独立项目纠正，当前候选清单为 **252 条：设备 8、项目 7、服务 49、部署 71、依赖 106、配置元数据 11**，另有说明页。原项目 ID 3 改为 `ragservice`，新增 `paddleocr` 的候选项目 ID 7，并明确标注其原库无独立记录；新增项目的原库创建和更新时间留空。
+Jarvis只读提取清空前备份，生成实际值清单。初版为 6 张业务表的 251 条备份记录；将原项目 ID 3 改为 `ragservice`、新增 `paddleocr` 候选项目 ID 7 后为 252 条。新增项目明确标注原库无独立记录，原库创建和更新时间留空。
 
 已同步更正 7 项服务、10 条部署、22 条依赖的项目展示及 5 份配置归属，依赖端点与关系保持原样。外键同时展开关联名称，保留实际名称、地址、端口、环境、原登记状态、备注、记录时间、来源方式及原表 ID，并提供核对结果和修改说明列。原始数据追溯到清空前的人工盘点导入，项目边界纠正标明本人来源；实时采集配置与历史登记值分别注明。空值未补填，配置正文和密文未导出，本次未恢复或写入工作台数据库。
 
 已核对导出文件的记录数、全部设备名称及地址、关联外键、筛选、冻结窗格和核对下拉选项，完成全部 Sheet 的视觉检查，汇总公式无错误。
 
-**项目、仓库与依赖模型讨论（待确认）**
+**项目、仓库与依赖模型（本轮清单）**
 
 本人继续询问：代码仓库是否应归项目、共享基础设施是否应作为项目，以及完整 DATGS 中 Web、API、Docker、Celery 等条目的组成和依赖如何表达。
 
@@ -178,7 +182,11 @@ Jarvis只读核对现行代码：`ServiceInput.project_id` 已支持一个项目
 
 Jarvis建议项目管理仓库列表，服务关联具体仓库及必要的代码目录，允许 API、Worker、Beat 共用后端仓库。共享 Redis、数据库、OSS 等归基础设施资源，可被多个项目使用；“共享基础设施”仅作为导航分类。资源登记可复用现有结构，解除资源必须归业务项目的约束，无需仅为分类新增一套表。DATGS 包含前端、API、Celery Worker、Beat 及 Flower 等服务；Docker 记录在部署的运行方式、镜像和容器信息中。
 
-服务归属继续由项目关联表达；运行依赖落在具体部署，向服务及项目页面汇总，避免重复手填。Celery 业务依赖注明异步任务经 Redis 队列到 Worker，并分别展示 API/Beat 投递、Worker 消费等关系；实际队列和消费方需凭配置或采集证据登记。关系类型应明确 HTTP、异步任务、队列或数据库等用途。[Backstage 模型](https://backstage.io/docs/features/software-catalog/system-model/)及[关系定义](https://backstage.io/docs/features/software-catalog/well-known-relations/)提供包含与依赖分别表达的参考。以上为本轮建议，尚未修改表结构、Excel 或数据库。
+服务归属继续由项目关联表达；运行依赖落在具体部署，向服务及项目页面汇总，避免重复手填。Celery 业务依赖注明异步任务经 Redis 队列到 Worker，并分别展示 API/Beat 投递、Worker 消费等关系；实际队列和消费方需凭配置或采集证据登记。关系类型应明确 HTTP、异步任务、队列或数据库等用途。[Backstage 模型](https://backstage.io/docs/features/software-catalog/system-model/)及[关系定义](https://backstage.io/docs/features/software-catalog/well-known-relations/)提供包含与依赖分别表达的参考。以上调整已用于本人随后要求的整理版 Excel；工作台表结构和数据库未修改。
+
+当前交付为[法雨服务工作台整理后数据](/home/Shaokun.Tang/.codex/visualizations/2026/11/11/01a1c861-f30a-7cc2-9708-c15354271628/outputs/01a1c861-f30a-7cc2-9708-c15354271628/法雨服务工作台-整理后数据.xlsx)，**7 张候选数据表各一 Sheet，另有说明页，共 253 条**：项目 6、项目仓库 2、服务与资源 49、设备 8、部署 71、依赖 106、配置元数据 11。移除“共享基础设施”项目 ID 4，将其原属 14 项资源或共享服务的项目关联留空，使用登记类别和归属范围区分；49 项中有 15 项基础设施资源，其余项目内资源保留原归属。
+
+仓库表只归并原清单已有的 Fayu Service Hub 和 DATGS 后端两个 URL，仓库 ID 1、2 均标为候选。服务关联仓库，DATGS Worker、Beat 按已确认的共用后端代码关系关联 `datgs-backend`；其他缺失地址留空。106 条依赖未增删端点，按原备注整理关系类型；其中 8 条 DATGS API/Beat 到 Worker 的关系注明 Redis DB31 中介，保留开发与测试可能跨环境消费的原证据，未编造具体 Celery 队列名。原备注、原时间、来源方式、核对结果及修改说明均保留。已核对保存后的关联、数据与原值、筛选和下拉选项，并检查全部 Sheet 的排版及汇总公式。
 
 **此前字段层面的建议**
 
