@@ -6,11 +6,17 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-11T11:03:37+08:00
+  at: 2026-11-11T12:23:19+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: browser-policy-compatibility-request-20261111
+    resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
+    author: human:tang-shaokun
+  - id: browser-policy-compatibility-verification-20261111
+    resource: command://local/2026-11-11-browser-policy-compatibility
+    author: agent:jarvis
   - id: xiaoxin-fly-island-install-20261111
     resource: command://ssh/XiaoXin/2026-11-11-fly-island-install-and-launch
     author: agent:jarvis
@@ -308,6 +314,9 @@ Unattended-Upgrade::Origins-Pattern {
 
 ## 本机浏览器自动化
 
+- 2026-11-11，排查小红书收藏读取失败：Chrome 启动后扩展可以列出标签页，但导航、DOM 读取和截图均报 `Cannot read properties of undefined (reading 'timeoutMs')`。实查系统 ChatGPT 为 `26.1013.40934`，Chrome 扩展为 `1.26.1102.11740`；旧浏览器服务发送的 `attach` 缺少新版扩展必需的 `networkPolicy`，扩展读取其 `timeoutMs` 时失败。[授权与排查](conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab)
+- 经本人授权，从官方 `chatgpt 26.1103.60933` 软件包提取 browser、chrome 组件，安装到 `~/.codex/plugins/cache/openai-bundled/` 对应新版目录，并将用户配置的浏览器可信服务路径指向新版；当前会话仍引用的旧版 `browser-service.mjs` 同步替换为官方新版。新版通过既有配置取得并传递网络策略，原权限设置保持。刷新本会话连接后，小红书导航、DOM 读取与页面截图均成功，页面要求重新登录。系统 `chatgpt` 软件包仍为旧版；本轮没有重启共享 daemon，后续整包升级需要管理员认证。[恢复验证](command://local/2026-11-11-browser-policy-compatibility)
+- 本次恢复前的 `config.toml` 与旧 `browser-service.mjs` 保存在 `~/.local/state/lifekernel/browser-repair/2026-11-11/`，目录权限 `0700`。回退时恢复对应服务文件，并仅撤销用户配置中的本次服务路径变更，避免整份覆盖后续配置；备份和登录二维码不进入 Git。
 - 2026-10-28，按汤少坤要求安装 OpenAI 官方 ChatGPT Chrome 扩展（`hehggadaopoacecdllhhajmbjkdcmajg`），由 Codex 的 `browser:control-in-app-browser` 连接本机真实 Chrome。桌面 App 已识别扩展；卸载 Kimi 后，官方工具仍成功打开并读取 IANA 网页。该入口可使用本机 Chrome 的既有登录会话。[安装与卸载请求](conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a) [本机验证](command://local/2026-10-28-browser-extension-migration)
 - 同日已移除 Kimi Chrome 扩展（`fldmhceldgbpfpkbgopacenieobmligc`），执行官方卸载命令停止并删除 `~/.kimi-webbridge/`，并移走 Codex、Claude Code、OpenClaw 三处 `kimi-webbridge` 技能。确认 daemon 进程已退出，`127.0.0.1:10086` 已停止监听。卸载前的本地组件与技能保存在 `/home/Shaokun.Tang/.local/share/kimi-webbridge-uninstall-20261028-DNMesr/`（权限 `0700`）；恢复时 Chrome 扩展需重新安装。
 - 本机已有 X11 桌面与 `xdotool`，可模拟鼠标点击并截图；本次已据此完成官方扩展安装确认和 Kimi 扩展卸载。日常网页操作使用官方 Browser 工具。
