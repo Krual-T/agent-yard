@@ -1,0 +1,136 @@
+---
+type: Note
+title: 2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件
+description: 连接工作台逐条入库、Prompt原地审阅与分类监督对照，回看完整流程说明和第二点候选目标，保存待聊分析及材料缺口
+tags: [daily-review, personal-reflection]
+status: draft
+generated:
+  by: agent:jarvis
+  at: '2026-11-11T23:45:08+08:00'
+sources:
+  - id: preparation-conversation
+    resource: conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca
+    author: process:codex
+  - id: previous-review
+    resource: ../2026-11-10/review.md
+    author: agent:jarvis
+  - id: accepted-improvements
+    resource: ../2026-11-04/review.md
+    author: agent:jarvis
+  - id: weekly-continuation
+    resource: ../../../../weeks/2026/2026-W45/review.md
+    author: agent:jarvis
+  - id: service-hub
+    resource: ../../../../../projects/company-dashboard.md
+    author: agent:jarvis
+  - id: historical-service-inventory
+    resource: ../../../../../projects/fayu-service-hub-inventory.md
+    author: agent:jarvis
+  - id: writing-schema-and-skill-review
+    resource: ../../../../../projects/datgs/writing-agent-prompts.md
+    author: agent:jarvis
+  - id: writing-review-conversation
+    resource: conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937
+    author: human:tang-shaokun
+  - id: development-workflow
+    resource: ../../../../../projects/datgs/development-workflow.md
+    author: agent:jarvis
+  - id: writing-ui
+    resource: ../../../../../projects/datgs/writing-ui-design.md
+    author: agent:jarvis
+  - id: writing-genres
+    resource: ../../../../../projects/zhuanbao-writing-agent-team.md
+    author: agent:jarvis
+  - id: current-classification
+    resource: ../../../../../projects/cyanobacteria/classification-mae-plan.md
+    author: agent:jarvis
+  - id: classification-history
+    resource: ../../../../../projects/cyanobacteria/classification-mae-history.md
+    author: agent:jarvis
+  - id: classification-recovery
+    resource: ../../../../../projects/cyanobacteria/classification-recovery.md
+    author: agent:jarvis
+  - id: ai4ss-deployment
+    resource: ../../../../../projects/datgs/ai4ss/ui/conversation-and-search.md
+    author: agent:jarvis
+  - id: favorites-research
+    resource: ../../../../../research/favorites/2026-11-11/调研报告.md
+    author: agent:jarvis
+  - id: favorites-coverage
+    resource: ../../../../../projects/private-favorites-library.md
+    author: agent:jarvis
+  - id: review-experience
+    resource: ../../../../../projects/lifekernel/periodic-review/experience-feedback.md
+    author: agent:jarvis
+  - id: human-ai-guidelines
+    resource: https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design/
+    author: organization:Microsoft-Research
+---
+
+# 2026-11-11 复盘准备
+
+回看窗口为北京时间 **2026-11-10 23:30 至2026-11-11 23:30，含开始、不含结束**，由 `daily_review.py plan` 确定。实际阅读范围为 **selected**。本页保存准备分析和接续位置，状态为待聊；本轮没有本人复盘补充或收尾。
+
+**Jarvis的初步判断：今天你进一步要求，确认之前先看到AI准备改变的具体对象和依据。** 昨天的材料已经涉及人的介入时机；今天，工作台的真实字段值、逐条来源和Prompt原目录的实际差异，成为你亲自作决定的对象。与此同时，分类MAE从错误归因推进到监督对照，留下了一条可以具体检验的改进线索。下面的解释仍待与你的实际体验对照。
+
+## 工作台与Prompt审阅：把理解差异暴露在正式写入之前
+
+**工作台经历了从展示问题到数据可信度的重新梳理。** 你先指出页面杂乱，要求只把原“系统”分组改成前端、后端，保留其余入口，并把环境作为标签。随后要求每项信息标明人工或API来源，授权清空旧目录，再明确候选清单应给真实设备名、IP等实际值。字段说明、旧数据整理表和新设计单条示例，分别服务于不同阶段的核对；助手前两次清单粒度都需要你纠正。[本人要求与交付过程](../../../../../projects/company-dashboard.md#2026-11-11-数据来源要求与目录清空)
+
+你又追问项目、仓库、共享资源和Celery依赖的含义，最终授权新目录实现及合并部署。20:09上线的版本已支持业务值与字段来源一起写入。之后按你明确的逐条确认要求，20:34写入人工信源，21:02写入ECS元数据接口信源；其余业务表仍为空，“法雨开发机”设备记录等待单独确认。这些是助手执行记录，旧盘点继续作为历史材料保存。[新版交付](../../../../../projects/company-dashboard.md#2026-11-11-新版目录实现与部署)、[历史盘点](../../../../../projects/fayu-service-hub-inventory.md)
+
+**写作Prompt也有了你能直接检查的入口。** 你说明会用VS Code查看，要求在开发机项目原目录修改。20:03:16又明确说“取消提交 我要检查”，20:21:05要求恢复仍被使用的Skill并迁至Chat。定点回查原线程确认了这两次陈述及时间；当前Wiki工作区记录显示，相关修改保留为未提交差异，仍被Chat消费的专报Skill已迁移，Write保留皮书Skill。真实模型写作质量尚待观察。[原目录约定](../../../../../projects/datgs/development-workflow.md#prompt-原地修改)、[当前审阅入口](../../../../../projects/datgs/writing-agent-prompts.md#写作-skill-清理与审阅入口)、[原对话](conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937)
+
+**Jarvis的解释：具体值和实际差异让你可以直接判断助手是否理解了对象。** 工作台可核对一个字段来自哪里、依赖到底表示什么；Prompt可核对改了哪些规则、哪些消费者仍需要它。4日认可的“讲通一个完整任务”，在这里获得了更具体的验证方式：从准备改变的内容一路看到来源、影响和确认动作。
+
+这里也有助手应承担的返工：只改一个导航组曾被扩大成删减其他入口，Write清理又一度影响仍在使用的Chat资源。落实已有范围、检查实际消费者，应由助手先完成。逐条确认的体验收益，还取决于每次呈现是否已经核对好关联与来源。现有材料支持“确认对象更明确”的判断；你实际是否更容易判断、核对花费是否减少，留待自然使用反馈。交互研究也建议让用户理解系统能力并方便纠正，其一般原则可作设计参照；本日的具体解释依据仍是上述经历。[Microsoft Research的人机交互指南](https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design/)
+
+## 分类MAE：监督对照有了结果，新配方仍在形成可比产物
+
+昨天的首轮分析将228个错误分为117个专家全错、111个有正确专家却错选。今天10:03完成的低成本对照固定旧专家和冻结ResNet18特征，改变监督及课程范围，得到以下三场景并集验证结果。[对照记录](../../../../../projects/cyanobacteria/classification-mae-history.md#已完成的低成本监督对照)
+
+| 旧medium版比较对象 | Macro-F1 |
+| --- | ---: |
+| 原正确集合损失路由 | 75.59% |
+| 独立正确性BCE，阶段1仍只用唯一正确样本 | 76.40% |
+| 独立正确性BCE，阶段1包含一／两个专家正确样本 | 77.73% |
+| 同版pooled基线 | 75.82% |
+
+第三项较原路由高2.14个百分点，有正确专家却错选从111降至103；暗光Macro-F1从77.51%降至73.63%，保留了场景取舍。BCE替换、beta移除及课程扩展共同变化，来源为同一seed的开发验证。**Jarvis据此维持昨天对路由选择值得改进的判断，并将其具体化为监督目标和有选择差异样本的利用。** 新结果为这条方向提供了实际支持，跨种子稳定性及收益归因继续按原实验条件理解。
+
+你随后从分割IoU的连续程度出发，追问分类0／1信号能否细分，并继续了解置信度。讨论最后收敛为共同E0、三档场景专家、SigLIP2及正确性BCE＋TCP辅助的完整单一配方；你要求先推进这套训练，margin对照和旧43/44路由及统一测试保持暂停。**Jarvis的判断是，这次问题已经深入到“用什么监督，怎样支持先路由、再只运行一个专家”的具体机制。** 分割经验的迁移需要同时核对输入、监督含义和部署动作，今天的讨论已把这些条件展开。[监督探索](../../../../../projects/cyanobacteria/classification-mae-history.md#连续细分信号的补充候选2026-11-11)、[当前配方](../../../../../projects/cyanobacteria/classification-mae-plan.md#本轮完整训练方案2026-11-11)
+
+截至已读笔记的 **20:02快照**，E0完成30轮并早停，选中第18轮，原图362张验证Macro-F1为81.95%；暗光、弱对比、反光专家分别完成1／2／1轮并继续训练。初次队列曾因解释器路径解析丢失虚拟环境而在训练入口前失败，14:54修复后恢复，旧失败现场和完整checkpoint保留。路由、新跨场景矩阵及最终测试仍待后续阶段。[运行与恢复记录](../../../../../projects/cyanobacteria/classification-mae-plan.md#本轮启动与运行入口2026-11-11)
+
+81.95%属于新E0原图切片；77.73%属于旧medium路由的三场景并集，两者分别保存。新三档pooled尚未训练，你已明确当前先看v2、可以不报告pooled；完整比较时再回看这一缺口。**Jarvis建议先读完既定v2流程的跨场景结果，再决定下一项研究动作。** 这项建议保留既有暂停及训练范围，不新增实验安排。多项组件同时变化后，本版系统效果与单个组件贡献需分别解释。[汇报与基线口径](../../../../../projects/cyanobacteria/classification-mae-plan.md#汇报口径与基线核对2026-11-11)
+
+## 其余经历，沿实际交付阶段接续
+
+- **白山撰写的成稿产物有了标题旁入口。** 你选择文章标题旁图标回看各阶段产出，并要求复用箴研问答样式。助手已更新离线参考，产物回看与改稿会话可以接续；当前仍是交互原型，视觉最终反馈及真实业务接入待后续。[设计与交付边界](../../../../../projects/datgs/writing-ui-design.md#成稿后回看产物)
+- **四体裁从计划进入develop及开发机5000／5006。** 对策建议、比较分析、形势研判和产业研究已接入现有Team；比较分析样例仍有蓝图语义及引用问题。你在Schema讨论中指出四项本身已是具体体裁，助手据此撤回直接套用通用“文章体裁”字段的建议。结构接入、意图是否问对问题、真实成文质量，分别沿各自证据回看。[四体裁状态](../../../../../projects/zhuanbao-writing-agent-team.md#验证与交付状态)、[意图讨论](../../../../../projects/datgs/writing-agent-prompts.md#通用写作意图迁移讨论2026-11-11)
+- **AI4SS客户构建恢复到5000。** PR1409于10日23:52合入，属于本窗口；11日16:40完成AI4SS专用客户构建及访问核验，5006保持原进程。W45曾出现漏设AI4SS构建配置的交付偏差，本次明确核对客户环境、页面标题和实际产物，提供了后续落实的证据；完整使用效果仍沿自然反馈观察。[客户构建记录](../../../../../projects/datgs/ai4ss/ui/conversation-and-search.md#11月11日5000恢复ai4ss客户构建)
+- **收藏阅读留下了一次方法评价的修正。** 你指出DeepSeek过程提示能迁移到通用规则引导，且Jarvis已使用类似技巧；助手回看原文后修正了首轮偏低评价。可复用的经验是结合触发条件、检查对象和后续动作判断方法价值。本日还完成小红书增量续存及WowType安装；实际输入体验尚无本人补充。[本人说明与修正](../../../../../research/favorites/2026-11-11/调研报告.md#过程提示的迁移价值11-月-11-日讨论)、[收藏覆盖](../../../../../projects/private-favorites-library.md#当前状态)
+
+## 已认可改进的后续与接续位置
+
+下表沿用此前明确认可的方向。本日项目里的逐条入库和原目录审阅要求已保存于对应主题页；本轮复盘准备不新增本人决定。
+
+| 已认可方向 | 本日后续证据与缺口 | 负责人、触发时机及验证 |
+| --- | --- | --- |
+| 交付先讲通一个完整任务 | 工作台用实际值和来源承接确认，撰写提供阶段产物入口；部分范围误解仍由本人纠正 | Jarvis在下一次相关交付前核对对象、消费者与实际变更，结合本人能否直接定位和判断、是否仍需重复解释回看 |
+| 自动纠正按真实逐图用时评价 | 本轮未补查标注操作、等待和返工的可比用时 | Jarvis在下次自然使用或反馈时沿原口径检查，不另派试用任务 |
+| 下一周形成一页蓝藻第二点候选 | 分类对照提供了具体错误与监督线索；本轮已读资料未取得一页候选成稿 | Jarvis在后续选题讨论中组织研究问题、数据与独立贡献，本人决定方向；相关周复盘核对是否足以支持导师沟通 |
+
+**Jarvis建议保留两项做法：** 需要本人决定时，先给具体值、实际差异与来源，并由助手完成已有边界和关联的核对；科研接续保留版本、评测切片和真实部署动作，先从既定产物中读出下一步问题。两项属于助手建议，尚未记为本人采纳。
+
+**接续位置：** 本人回来后，先连接今天这几种确认方式，理解具体对象是否让判断更容易、哪些核对仍主要由本人完成；再结合最新v2结果，回看监督探索与一页第二点候选目标的关系。没有本日新增的精力、感受、生活及关系经历陈述，既有周复盘中的疲惫或放松按原时期保留。交流中继续本页，明确收尾后再整理为完成记录。
+
+## 实际阅读范围与Wiki整理
+
+本轮在ThinkPad的 `/home/Shaokun.Tang/Projects/LifeKernel`、`main` 准备，读取时基线为 `c55bd3eb`。浏览全库目录、836篇Markdown的篇幅线索及本窗口Wiki更新路径，以正文事件日期确定归属。重点读取服务工作台目标、导航纠正、来源与入库、部署及清空前盘点；分类现行配方、运行快照、监督探索、medium协议与验证历史；撰写UI、四体裁实现与语义边界、原目录开发约定；AI4SS本次部署与PR1409；收藏研究及增量覆盖。回看10日准备、4日已认可改进、W45选题与心力补充及既有复盘体验反馈。
+
+`writing-agent-prompts.md`为任务开始前已有未提交修改，本轮只读其当前工作区记录并保留现场。为核实晚间审阅要求的事件时间，只回查登记的LifeKernel线程 `01a1c8ce-2c6d-7690-8eed-beb79507d937` 中相关用户消息，确认16:55的四体裁纠正、20:03取消提交、20:21恢复Chat使用Skill；该线程含三处压缩上下文标记，未将其视为完整过程覆盖。其他Codex线程、飞书全天活动、PR差异及远端运行状态本轮未全量读取；模型进度采用原笔记20:02快照，之后结果未核实。Microsoft Research公开指南仅用于理解通用交互方法。
+
+**Wiki整理：** 将原610行分类计划分成[当前计划](../../../../../projects/cyanobacteria/classification-mae-plan.md)和[首轮与监督探索历史](../../../../../projects/cyanobacteria/classification-mae-history.md)，旧协议、成本、候选及当时状态完整保留，旧43/44暂停与v2分别说明；修正9日和10日复盘的相关引用，使其继续指向当时方案及成绩。更新[源码恢复页](../../../../../projects/cyanobacteria/classification-recovery.md#下一步的具体起点)中“尚未生成新划分或启动训练”的过期描述，614张来源待查及旧权重名单缺口继续保留。其他任务的未完成修改不纳入本轮提交。导航、OKF与检索按Using Wiki同步。
+
+覆盖为selected；尚缺最新训练结果、本人的确认体验及一天中的其他经历。材料未覆盖的内容按具体缺口接续。日待聊状态和飞书本人通知回执由既有S3日状态保存，准备后不代本人收尾。

@@ -46,7 +46,7 @@ sources:
     resource: ../../../../../projects/cyanobacteria/sample-inventory-20261109.md
     author: agent:jarvis
   - id: classification-plan
-    resource: ../../../../../projects/cyanobacteria/classification-mae-plan.md
+    resource: ../../../../../projects/cyanobacteria/classification-mae-history.md
     author: agent:jarvis
   - id: classification-recovery
     resource: ../../../../../projects/cyanobacteria/classification-recovery.md
@@ -100,7 +100,7 @@ sources:
 
 **Jarvis的判断：从表达纠正意图，到提供可用操作，这次已有完整的后续进展；实际使用收益进入下一次回看。** 工程验收中，整组操作显示新分组约6.6秒；一次被验收指令触发的真实模型审核完整耗时约268.5秒。另两张自然审核没有调用工具。现有记录支持操作和反馈链路可运行，自主选择质量及人工等待由后续实际使用评估。下一次沿已认可的逐图口径，观察哪些样本减少圈选、哪些样本增加等待或返工，再判断适用范围；本轮未新增正式人工判级。
 
-新增原图和分类安排也有进展：2,946张原图已导入R740并完整解码，尚无标签；同批图片间隔很近，后续划分需考虑采集批次。[样本盘点](../../../../../projects/cyanobacteria/sample-inventory-20261109.md)保存数据边界。分类MAE形成了数据隔离、三专家、独立pooled基线、路由和统一评测的[推进方案](../../../../../projects/cyanobacteria/classification-mae-plan.md)，首轮加复现的工期属于助手建议。已读计划没有新训练或新划分，历史分类复测继续按诊断成绩解释。这些材料各按项目用途保存，论文第二点仍依照上述目标推进。
+新增原图和分类安排也有进展：2,946张原图已导入R740并完整解码，尚无标签；同批图片间隔很近，后续划分需考虑采集批次。[样本盘点](../../../../../projects/cyanobacteria/sample-inventory-20261109.md)保存数据边界。分类MAE形成了数据隔离、三专家、独立pooled基线、路由和统一评测的[推进方案](../../../../../projects/cyanobacteria/classification-mae-history.md)，首轮加复现的工期属于助手建议。已读计划没有新训练或新划分，历史分类复测继续按诊断成绩解释。这些材料各按项目用途保存，论文第二点仍依照上述目标推进。
 
 ## 知识库交付与方案讲解：核对的对象更清楚了
 

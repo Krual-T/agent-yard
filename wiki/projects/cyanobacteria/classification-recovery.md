@@ -4,6 +4,12 @@ title: 蓝藻分类源码恢复与数据盘点
 description: 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
 status: stable
 sources:
+  - id: later-training-record
+    resource: classification-mae-plan.md
+    author: agent:jarvis
+  - id: first-round-history
+    resource: classification-mae-history.md
+    author: agent:jarvis
   - id: user-request-and-notebook
     resource: conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3
     author: human:tang-shaokun
@@ -120,11 +126,9 @@ notebook 自带输出记录的训练集为 3149 张、验证集为 784 张，总
 
 为制定分类 MAE 计划，再次只读检查 R740 的 `cls_dataset`，五类图片数量仍与上表一致。对片状堆积的 92 张逐个读取 DJI 文件名或 EXIF 原始拍摄时间，确认其中 **72 张覆盖 17 个日期，20 张日期未知**。2025-08-26 有 25 张，2025-09-04 有 9 张，2025-09-15 和 2025-10-06 各 8 张，其余 22 张分布在 13 天。这提供了按日期为专家训练、路由训练、验证与测试留出样本的基础；具体分配仍需联合其他类别统计生成。[本轮只读核查](command://ssh/hhu-lab-3090-tsk/2026-11-09-classification-mae-plan-readonly)
 
-当前已在 R740 建立 Git 并迁入主分割 Lightning/Hydra 流程，分类独立训练仍待接入；2026-10-20 的“先建立版本管理”是历史起点。[工程状态](pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06) 本次[分类 MAE 推进方案](classification-mae-plan.md)为待实施建议，尚未生成新划分或启动训练。
+上述补查是11月9日制定计划前的状态。后续分类已迁入 Lightning/Hydra，3547 个可追溯来源已按日期冻结划分；11月10日medium首轮四模型、路由与四份ONNX完成，结果及成本见[首轮历史](classification-mae-history.md#执行进展)。11月11日三档v2原图基础模型E0已完成，三个场景专家进入训练，最新记录时点为20:02；进度、配方及恢复入口统一见[当前推进方案](classification-mae-plan.md)。
 
-继续使用已恢复的模型结构与预处理。当前第一步的剩余问题是 614 张图片的来源／分组口径，以及历史数据版本和逐图名单；没有证据时保留未知，不为复现旧成绩虚构划分。
-
-Jarvis 建议第 2 步先围绕 3547 张有日期图片建立主实验划分，614 张单列待查，在来源明确前不混入声称日期独立的测试集。新正式基线应从明确的外部预训练初始化；旧分类 `best.pt` 的训练名单未恢复，不能把它在新划分上的成绩称为独立测试结果。这是建议，尚未生成划分或启动新训练。
+614 张来源待查图、新增原图和旧权重训练名单的问题继续分别保留。新正式实验从可追溯外部预训练权重初始化，沿冻结清单执行；旧 `best.pt` 的全量复测仍按历史诊断结果引用。分类后续实验的训练与测试状态以推进方案的核验时点为准。
 
 2026-10-20 核验时尚未建立源码版本管理，项目环境缺少 notebook 顶层导入所需的 `onnxruntime`；当时只加载必要定义，没有安装依赖。第二个单元格调用 `main()`，当时未执行该训练入口。导出用的存在性覆盖／人工复核阈值当时只在元数据中保存，本 notebook 没有实现相应后处理决策。后续正式开发按当前 Git 状态创建任务工作树，实施时重新核实导出依赖。
 
