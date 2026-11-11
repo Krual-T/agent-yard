@@ -20,6 +20,13 @@ sources:
     resource: https://www.jmlr.org/papers/v2/crammer01a.html
   - id: confidence-calibration
     resource: https://proceedings.mlr.press/v70/guo17a.html
+  - id: confidnet-tcp
+    resource: https://proceedings.neurips.cc/paper/2019/hash/757f843a169cc678064d9530d12a1881-Abstract.html
+  - id: uncertainty-under-shift
+    resource: https://proceedings.neurips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html
+  - id: confidence-output-audit
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-confidence-and-temperature-audit
+    author: agent:jarvis
   - id: multi-expert-correctness
     resource: https://proceedings.mlr.press/v206/verma23a.html
   - id: final-segmentation-method
@@ -140,7 +147,34 @@ sources:
 
 拟比较损失为 `L = L_BCE + λ L_tie_rank`：主项仍使用三路类别加权正确性BCE；辅助项只取正确性相同、margin不同的专家对，用margin确定顺序，按绝对margin差加权softplus排序损失。归一化只由当前阶段训练子集确定，保留原类别权重来源。先固定比较λ=0与0.1，专家、图像特征、课程范围、训练预算和seed42保持一致，以三场景验证Macro-F1选轮，并同时查看暗光、少数类和存在性漏检。此项排序对预测分数的校准也有影响，输出继续按能力分数解释。
 
-margin是连续的模型分数代理；其大小还受到置信度校准影响，参见[Guo等的校准研究](https://proceedings.mlr.press/v70/guo17a.html)。真正增加可测稳健性监督的后续候选是：对同一来源施加若干经训练样本确认保留形态的轻微扰动，统计每个专家的正确次数／扰动次数，得到如0.6、0.8、1.0的稳健正确率。它需要额外专家推理，且目标是该扰动分布下的稳定表现，因此暂放在margin对照之后。所有新信号均只在离线监督阶段使用真值，测试继续封存。
+margin是连续的模型分数代理；其大小还受到置信度校准影响，参见[Guo等的校准研究](https://proceedings.mlr.press/v70/guo17a.html)。真正增加可测稳健性监督的后续候选是：对同一来源施加若干经训练样本确认保留形态的轻微扰动，统计每个专家的正确次数／扰动次数，得到如0.6、0.8、1.0的稳健正确率。它需要额外专家推理，且目标是该扰动分布下的稳定表现，因此暂放在margin与TCP对照之后。所有新信号均只在离线监督阶段使用真值，测试继续封存。
+
+### 置信度学习的研究与现有输出核对（2026-11-11）
+
+本人进一步询问置信度及相关研究。BCE头的输出本来就是连续的能力分数；新增连续标签的作用是提供更细的监督。专家的最大预测概率`MCP_j=max_k p_j(k)`、真实类别概率`TCP_j=p_j(y)`以及路由估计的专家正确性属于三种不同量：MCP在专家执行后直接可得，TCP依赖训练真值，正确性预测则可由独立RGB路由提前输出。
+
+| 研究 | 原方法及与本项目的关系 |
+| --- | --- |
+| [Guo等，ICML 2017](https://proceedings.mlr.press/v70/guo17a.html) | 研究概率校准，提出实用的温度缩放。置信度0.8应与同类分数样本约80%的正确率对应；拟合参数须来自独立于专家训练的数据。单个专家的预测类别在正温度缩放后保持不变，跨专家的选择可能变化 |
+| [Corbière等，ConfidNet，NeurIPS 2019](https://proceedings.neurips.cc/paper/2019/hash/757f843a169cc678064d9530d12a1881-Abstract.html) | 用TCP作为连续目标，以平方误差训练置信度网络，并与正确性BCE、排序等方法比较。原方法读取分类器特征；用于本项目时，需要改为RGB路由特征预测三专家TCP，以满足先路由再执行一个专家的约束 |
+| [Verma等，AISTATS 2023](https://proceedings.mlr.press/v206/verma23a.html) | 直接研究多专家正确性概率及OvA校准，是当前独立正确性BCE的相关依据。本项目类别加权、有限数据和辅助损失的效果仍需单独比较 |
+| [Ovadia等，NeurIPS 2019](https://proceedings.neurips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html) | 比较分布变化下的不确定性估计，发现原分布校准效果会随变化恶化；本项目需分别检查暗光、弱对比、反光及日期差异下的分数表现 |
+
+TCP会给出0.1、0.4、0.8等连续训练目标。ConfidNet讨论了TCP在`[1/K, 1/2]`区间内正确与错误分数仍可能重叠；本项目五分类即`[0.2, 0.5]`，因此保留正确性主任务。该研究与本轮实际输出核对，使TCP辅助学习值得与上一节margin候选并列比较。
+
+本轮只读取已有seed42矩阵。对1086张三场景验证图，按各专家已保存的概率作选择，类别顺序及Macro-F1口径与现有路由一致；pooled继续仅作基线。温度缩放按专家分别在1578张`router_train`图上最小化未加权NLL，使用`softmax(log(p)/T)`，数值下限1e-30，T范围[0.05,20]，log(T)黄金分割60次；拟合温度依次为2.13969、1.45592、1.48177。验证集只用于报告，测试未读取。
+
+| 选择规则 | 验证Macro-F1 | 验证Accuracy | 有专家答对却错选 |
+| --- | ---: | ---: | ---: |
+| 已训练BCE扩展课程路由 | 77.73% | 79.74% | 103 |
+| 选最大预测概率MCP的专家 | 78.29% | 79.93% | 101 |
+| 温度缩放后选最大概率的专家 | 78.52% | 79.93% | 101 |
+| 选分布熵最低的专家 | 77.70% | 79.93% | 101 |
+| 选预测第一／第二类概率间隔最大的专家 | 77.95% | 80.02% | 100 |
+
+以上四条概率规则都需要先执行三专家，只作为使用完整专家输出的开发参照。MCP相对BCE路由的并集Macro-F1高0.56个百分点，其中暗光77.75%、弱对比80.61%、反光76.23%。这次温度缩放后三专家验证ECE（15个等宽分箱）分别从9.54%升至16.37%、5.84%升至8.56%、3.99%升至10.97%；因此记录为温度缩放选择规则，未将其描述为已改善验证校准。专家MCP识别正确／错误的验证AUROC依次为0.6654、0.7096、0.7017，分数仍有较多重叠。所有数值均来自开发验证，同一来源的三个场景不视为三次独立采集。
+
+Jarvis建议将`BCE+TCP辅助`与`BCE+margin辅助`分别比较，保留现有BCE基线。TCP候选在路由共享隐藏层后增加三维sigmoid支路，以`p_j(y)`为目标用MSE训练；主支路继续预测三专家正确性，部署时取主支路最高分、执行一个专家。共享隐藏层参与训练，即便图像编码器冻结，辅助任务仍可影响主任务；特征、课程、预算和seed42保持一致。TCP支路的收益、与纯TCP选路的差异尚未实测，主候选先按验证Macro-F1、分场景和少数类表现评估，另列校准与错误识别指标。当前阶段仅完成研究和现有输出分析，未训练TCP或margin新候选。
 
 ### 已完成的低成本监督对照
 
@@ -160,7 +194,7 @@ margin是连续的模型分数代理；其大小还受到置信度校准影响�
 
 源码提交 `3012b344cc16a0a2fb341125ecd6e961c5f526ae`：新增可选正确性BCE与课程范围，默认旧训练行为保留，比较入口为 `scripts/compare_classification_router_objectives.py`。项目要求的CPU检查26项通过、4项GPU检查未选中，其中新增检查覆盖全部正确／全部错误样本的BCE梯度。数据目录下 `router/seed42-bce-comparison-20261111/` 保存两个候选各自的 `router.pt`、验证逐图预测、曲线记录与 `comparison_report.json`；状态为success，日志为 `logs/seed42-bce-comparison-20261111.log`。
 
-**后续优先级：** 以独立能力预测加扩展课程为候选，单独比较上述margin辅助排序，再围绕seed42逐步落实专家与SigLIP2对齐配方，保留旧路由及固定最佳专家作对照；重点看暗光、反光、五类F1和存在性漏检。各阶段沿用同一验证口径，专家池变化后重新生成各自表现矩阵与正确性监督。方案冻结后再单独评估seed42测试，43／44统一测试继续暂停。
+**后续优先级：** 以独立能力预测加扩展课程为候选，分别比较上述margin与TCP辅助任务，再围绕seed42逐步落实专家与SigLIP2对齐配方，保留旧路由、MCP输出参照及固定最佳专家作对照；重点看暗光、反光、五类F1和存在性漏检。各阶段沿用同一验证口径，专家池变化后重新生成各自表现矩阵与正确性监督。方案冻结后再单独评估seed42测试，43／44统一测试继续暂停。
 
 ## 原定实施计划（2026-11-09）
 
