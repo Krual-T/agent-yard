@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2的E0已完成4轮，原图验证Macro-F1为72.19%；A100交接正常，等待E0完成及最佳权重
+description: seed42 v2的E0已完成11轮，正在第12轮；最佳原图验证Macro-F1为81.36%，A100交接正常等待E0
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-progress-1629
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-progress-1629
+    author: agent:jarvis
   - id: seed42-v2-progress-1521
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-progress-1521
     author: agent:jarvis
@@ -107,7 +110,7 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
-**当前进度（2026-11-11 15:21，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成4个完整epoch，原图验证Macro-F1依次为41.49%、45.73%、67.22%、72.19%；当前最佳为第4轮，Accuracy为77.62%。解冻骨干后的第3、4轮分别耗时537.36、531.09秒，约8.9分钟／轮。E0继续训练，最多60轮并按patience12早停；尚无最终模型成绩。A100交接控制器在本机仍存活，状态为`running / waiting_for_E0`，复用14880张训练／验证场景图，待E0完成后自动交接同一最佳权重并训练弱对比和反光专家。三专家、SigLIP2路由及最终评估尚未开始，测试保持封存。全量31923张场景图继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
+**当前进度（2026-11-11 16:29，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成11个完整epoch，正在第12轮。当前最佳为第11轮，原图验证Macro-F1为81.36%、Accuracy为82.04%；第4轮时为72.19%，第6轮为77.06%。近几轮耗时约529—544秒，即8.8—9.1分钟／轮。best与last完整checkpoint均已保存，各1090912244字节，最近更新于16:25；GPU当次利用率75%，未出现本轮新失败。E0最多60轮并按patience12早停。A100交接控制器在本机仍存活，状态为`running / waiting_for_E0`，复用14880张训练／验证场景图，待E0完成后自动交接同一最佳权重并训练弱对比和反光专家；A100 GPU 0当次空闲，专家队列尚未启动。三专家、SigLIP2路由及最终评估尚未开始，测试保持封存。全量31923张场景图继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
 
 ## 本轮启动与运行入口（2026-11-11）
 
