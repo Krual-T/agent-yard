@@ -9,6 +9,10 @@ tags:
 - discussion
 status: stable
 sources:
+- id: agent-memory-discussion-20261111
+  resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
+  author: human:tang-shaokun
+  title: 收藏盘点后的智能体记忆架构讨论
 - id: before-organization-20261106
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/lifekernel-pre-question-judgments.md
   author: project:lifekernel
@@ -23,10 +27,24 @@ sources:
   title: 11月9日复盘准备与11月10日续聊
 generated:
   by: agent:jarvis
-  at: '2026-11-10T22:48:50+08:00'
+  at: '2026-11-11T15:49:50+08:00'
 ---
 
 # 提问前判断记录
+
+## 2026-11-11 · 智能体记忆架构对 LifeKernel 的价值
+
+记录时间：2026-11-11T15:49:50+08:00；会话来源：[本轮收藏盘点](conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab)。写于问题发出前。
+
+**暂定结论：** 保留 LifeKernel 现有的来源、Wiki、近期索引和按需读取结构，优先改善已观察到的口语召回，以及围绕本人纠正和新增材料的局部整理。Anthropic 的 Dreaming 值得借鉴到会话后的回查与纠错；跨项目联系先呈现为有来源的候选洞察。暂不建议全库每日重写或增加新的常驻存储层。
+
+**关键依据：** [Anthropic 原文](https://www.anthropic.com/research/components-of-agent-memory)展示分层记忆与会话后整理；[Dreams 文档](https://platform.claude.com/docs/en/managed-agents/dreams)保留输入库并生成可审阅的独立输出。LifeKernel 已有[复合记忆结构](../research/agent-wiki-memory.md)与[写入整理规则](../../.agents/skills/memory-pack/using-wiki/SKILL.md)；[11 月 10 日诊断](lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估)的具体缺口是部分口语查询漏召回。当前没有对大范围自动重组的个人收益测量。
+
+**具体缺口与改判条件：** 本人希望记忆能力优先解决什么体验问题，尚未明确。若最关心跨项目的新联系，建议可转向有来源的定向回看与候选洞察；若最关心准确回想，先沿检索与纠错推进。本人明确偏好会改变个性化优先级，后续对照结果决定是否采用新检索或维护方案。
+
+**准备提出的问题：** 你更想让 Jarvis 首先在哪方面变强：准确想起以前的事，还是主动发现跨项目的联系？
+
+**回答后：** 待用户回答。
 
 ## 2026-11-10 · Service Hub 的浏览器访问端口
 

@@ -7,8 +7,20 @@ status: draft
 stale_after: 2026-12-02T00:00:00+08:00
 generated:
   by: process:jarvis
-  at: 2026-09-02T10:42:57+08:00
+  at: 2026-11-11T15:49:50+08:00
 sources:
+  - id: anthropic-components-20261106
+    resource: https://www.anthropic.com/research/components-of-agent-memory
+    author: organization:Anthropic
+  - id: managed-agents-dreams
+    resource: https://platform.claude.com/docs/en/managed-agents/dreams
+    author: organization:Anthropic
+  - id: sleep-time-compute
+    resource: https://arxiv.org/abs/2504.13171
+    author: research:Sleep-time-Compute
+  - id: favorites-memory-discussion-20261111
+    resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
+    author: human:tang-shaokun
   - id: coala
     resource: https://arxiv.org/abs/2309.02427
     author: research:CoALA
@@ -89,6 +101,27 @@ Git                              → audit and recovery history
 ```
 
 与新近研究相比，LifeKernel 已有的优势是人机共读共写、唯一权威页、来源、状态、过期、人工验证、Git 审计，以及缓存和 backing store 的职责分离。当前明显缺口是 claim 级来源轨迹、跨页依赖传播评测、冲突的长期保留与消解、选择性遗忘，以及对写入、维护、路由和利用全生命周期的量化评估。
+
+## 2026-11-11：Anthropic 分层记忆与 Dreaming
+
+本轮由[小红书收藏](https://www.xiaohongshu.com/explore/6aee5e5c0000000003004fe8)追到 Anthropic 11 月 6 日发布的 [Components of agent memory](https://www.anthropic.com/research/components-of-agent-memory)。文章区分可检索的会话记录、会话内笔记、整理后的知识结构和进入当前上下文的内容；Dreaming 在会话后回查记录、纠错并重组记忆。其 sleep-time compute 背景可追到 [2025 年论文](https://arxiv.org/abs/2504.13171)。
+
+一项代码库问答实验中，原始搜索与 Wiki 联用的评分为 61%，原始搜索为 53%；该指标按评分条件计算。它支持在该实验中同时保留整理结果与原始检索入口。实验规模和评测设置有限，个人长期记忆仍需自己的验证。
+
+[Managed Agents Dreams 官方文档](https://platform.claude.com/docs/en/managed-agents/dreams)将整理结果放进独立的输出记忆库，输入库保持原样，可先审阅再使用；该服务当日仍为需申请访问的研究预览。
+
+### 对 LifeKernel 的暂定建议
+
+以下为 Jarvis 本轮分析，尚未形成用户采纳的改造决定。
+
+现有来源、Wiki、近期入口和按需读取，已经承担上述分层中的主要职责。文件按主题组织、长短期共存等[现行约定](../decisions/lifekernel-memory-model.md)继续适用。结构是否有效，要看后续能否准确、及时地回想和使用。
+
+1. **会话后按变化整理。** 针对新增事实、本人纠正和已发现矛盾，回读相关来源及权威页，局部更新、归并和补链接。先沿用现有 Using Wiki 与周期复盘入口，避免再建立一套重复维护流程。
+2. **原始证据始终可回查。** 记忆中的条件、时间和来源一起保留；跨项目的新联系以带依据的候选判断呈现，再根据本人反馈或后续事实更新。
+3. **批量整理先形成可审阅差异。** 对较大范围的自动整理，借鉴 Dreams 的独立输出思路，保留原版本，核验差异及来源后合入。此项为将来实现建议，本轮未增加服务、定时任务或外部数据上传。
+4. **先处理已经观察到的问题。** [11 月 10 日检索诊断](../projects/lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估)发现口语化查询有漏召回；[现成方案比较](wiki-retrieval/2026-11-10/调研报告.md)已提出 QMD 对照路线。后续可同时观察原话与改述召回、人工纠正能否持久生效、时间条件是否保留，以及整理耗时；不要以新增页面数作为成效。
+
+本轮讨论的事前判断和后续反馈统一保存在[提问前判断记录](../projects/lifekernel-pre-question-judgments.md#2026-11-11--智能体记忆架构对-lifekernel-的价值)。
 
 ## 对硕士选题的约束
 

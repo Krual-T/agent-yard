@@ -6,11 +6,20 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-11T14:31:37+08:00
+  at: 2026-11-11T15:49:50+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: thinkpad-wowtype-request-20261111
+    resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
+    author: human:tang-shaokun
+  - id: thinkpad-wowtype-verification-20261111
+    resource: command://local/2026-11-11-wowtype-install-and-fcitx5-verification
+    author: agent:jarvis
+  - id: wowtype-release-0310
+    resource: https://github.com/Gloridust/WowType/releases/tag/v0.3.10
+    author: project:WowType
   - id: browser-policy-compatibility-request-20261111
     resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
     author: human:tang-shaokun
@@ -293,6 +302,17 @@ MFT25 的用途为水下多鱼跟踪。另在 `/home/liuyi2/section3/Person-ReID
 - 当日软件源中的 Plasma 为 5.27.12。默认推荐依赖会尝试移除现有 `iptables-persistent`、`netfilter-persistent`；已改为使用 `--no-install-recommends --no-remove`，明确安装桌面、网络、音频、蓝牙、电源、显示设置、基础应用和 X11/Wayland 会话。最终模拟为新增 281 个包、零移除、零升级。[本机预检](command://local/2026-10-19-plasma-preflight)
 - **已完成安装并进入 Plasma X11。** 本人随后确认已安装 KDE；当日实读 `/home/Shaokun.Tang/.local/state/kde-plasma-setup.xnICHY/install.log` 的 `PLASMA_SETUP_COMPLETE`、软件包和登录会话，确认 Plasma 5.27.12 正在运行。AccountsService 为 `Session=plasma`、`SessionType=x11`、`XSession=plasma`，继续使用 GDM 自动登录。原准备会话的提权限制不再表示安装待办。[安装后排查](conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26)
 - 同目录保留 `restore-ubuntu.sh`，可恢复切换前的 AccountsService 登录偏好（`Session=ubuntu`、`SessionType` 与 `XSession` 为空），不卸载 Plasma；也可在登录页选择 Ubuntu。桌面切换后的 HHU 登录、输入法、Chrome、钱包、Snap 主题和电源配置的当日证据与待修项，集中见 [ThinkPad KDE 桌面迁移排查](thinkpad-kde-desktop.md)。
+
+## ThinkPad WowType 输入法
+
+2026-11-11，按本人要求，在 `Shaokun.Tang-ThinkPad` 的 Ubuntu 24.04.4／Plasma X11 上安装 [WowType 0.3.10](https://github.com/Gloridust/WowType/releases/tag/v0.3.10)。使用官方 Ubuntu 24.04 amd64 发布包，以用户目录方式接入已有 Fcitx5 5.1.7；Fcitx5 刷新后已发现并加载插件。Default 输入法组包含美式键盘、Rime、WowType，默认输入法仍为 Rime。[本人要求](conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab) [安装与核验](command://local/2026-11-11-wowtype-install-and-fcitx5-verification)
+
+- 程序：`~/.local/opt/wowtype/0.3.10/`；命令入口：`~/.local/bin/wowtype-config`、`wowtype-check`、`wowtype-show`。应用菜单新增 **WowType 设置**。
+- 用户数据：`~/.local/share/wowtype/`；Fcitx5 注册：`~/.local/share/fcitx5/addon/wowtype.conf` 和 `inputmethod/wowtype.conf`。插件配置使用上述安装目录的绝对动态库路径。
+- 安装清单与安装前输入法组备份：`~/.local/state/wowtype/install-0.3.10/manifest.json`、`profile.before`；卸载或回滚前据此检查本人后续配置与用户词库变化。
+- 发布包 SHA256 为 `011b5005b2c11cc5f5ae20dbbfbb776e031dcf7eedfc57fa6131935c76842d47`，与官方校验清单及 GitHub 发布资产一致。
+- 加载日志确认词典及语言模型读入成功。官方 `wowtype-check` 显式传入词典、语言模型和简繁表后为 **7 项通过、1 项提示、0 项失败**；提示为新安装尚未生成用户词库。候选命令验证“你好”“想去字节上班”和 `GitHub` 正常。核验覆盖插件加载和候选引擎，尚未进行本人实际打字体验验收。
+- 语音模型未预下载；官方设置程序说明首次使用语音时会下载约 130 MB 模型。语音识别效果待实际使用。
 
 ## ThinkPad Chrome 后台更新
 
