@@ -17,7 +17,7 @@
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
-* [Fayu Service Hub](company-dashboard.md) - 法雨服务工作台；PR10已合并并部署88ef7a2，新版12表目录为空；后续每条数据先确认再插入
+* [Fayu Service Hub](company-dashboard.md) - 法雨服务工作台；PR10已部署88ef7a2，已录入1条人工信源；资产逐条确认后插入
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类MAE转为seed42训练方案对齐，标注转换专利V0.5待核实，7860已支持历史重改
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口

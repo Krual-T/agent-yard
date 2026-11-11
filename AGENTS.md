@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — seed42 v2原图基础模型已完成、最佳F1为81.95%；三卡并行训练三专家，已分别完成1／2／1轮
-- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；PR10已合并并部署88ef7a2，新版12表目录为空；后续每条数据先确认再插入
+- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；PR10已部署88ef7a2，已录入1条人工信源；资产逐条确认后插入
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 标题旁图标回看各阶段产出；复用箴研问答样式，成稿阅读批注与对话改稿
 - [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁已随develop部署开发机5000/5006，本机Celery关闭；比较分析模型回归仍有待修问题
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->

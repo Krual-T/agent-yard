@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨服务工作台；PR10已合并并部署88ef7a2，新版12表目录为空；后续每条数据先确认再插入
+description: 法雨服务工作台；PR10已部署88ef7a2，已录入1条人工信源；资产逐条确认后插入
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -56,14 +56,14 @@ sources:
 - id: per-record-insertion-confirmation-20261111
   resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
   author: human:tang-shaokun
-  title: 准备插入数据，明确每插一条都先询问是否插入
+  title: 要求每条先确认再插入；将首条人工信源location改为开发机IP后，明确确认插入
 - id: catalog-deployment-20261111
   resource: ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/var/backups/20261111-200930-catalog-model/deployment-report.json
   author: agent:jarvis
   title: PR10快进合入main并部署88ef7a2；迁移保留账号与审计，12张业务表为空
 generated:
   by: agent:jarvis
-  at: '2026-11-11T20:15:00+08:00'
+  at: '2026-11-11T20:34:36+08:00'
 ---
 
 # Fayu Service Hub
@@ -185,7 +185,9 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 
 ## 2026-11-11 数据来源要求与目录清空
 
-2026-11-11，本人进一步要求：**准备插入数据，每插一条都先询问是否插入。** 后续按依赖顺序展示每条记录的完整具体值、来源与配套来源写入，收到针对该条的确认后才写入并核对；上一条的同意不延伸到下一条，不批量恢复旧盘点，也不自动触发观测入库。准备时核对正式库仍为旧版空目录，随后本人授权合并部署；新版已上线，第一条拟写入 `sources` 的“本对话人工确认”，尚未获准或写入。
+2026-11-11，本人进一步要求：**准备插入数据，每插一条都先询问是否插入。** 后续按依赖顺序展示每条记录的完整具体值、来源与配套来源写入，收到针对该条的确认后才写入并核对；上一条的同意不延伸到下一条，不批量恢复旧盘点，也不自动触发观测入库。准备时核对正式库仍为旧版空目录，随后本人授权合并部署。
+
+新版上线后，本人将首条人工信源的 `location` 指定为开发机 IP `182.92.185.42`，并确认“插入”。2026-11-11 20:34，通过正式 API 写入 `sources` **ID 1**：`name=本对话人工确认`、`method=manual`、`location=182.92.185.42`、`request_json={}`；读回与目录计数核对一致，其余 11 张业务表仍为空。下一条候选是“法雨开发机”设备记录，尚待单独确认。
 
 本人要求每项信息能看出来源是人工录入还是 API 获取，明确不要由 Jarvis 自行填入资料，授权清空数据库，并要求先列出建议加入的信息。后续不自行恢复旧清单或补录推断值。此前资产是 Jarvis 根据进程、配置和盘点结果整理后，经工作台 API 脚本导入；这类内容应标为“人工导入”。运行指标的采集方式另行记录。
 
