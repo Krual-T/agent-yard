@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2的E0已完成15轮、最佳原图F1为81.36%；三专家等待E0，当前汇报先略过pooled
+description: seed42 v2原图基础模型已完成、最佳F1为81.95%；三卡并行训练三专家，已分别完成1／2／1轮
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-experts-live-2002
+    resource: command://ssh/hhu-lab-3090-tsk+hhu-lab-a100-zhoujunyu/2026-11-11-seed42-v2-progress-2002
+    author: agent:jarvis
   - id: seed42-v2-progress-1707
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-progress-1707
     author: agent:jarvis
@@ -125,7 +128,16 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
-**当前进度（2026-11-11 17:07，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成15个完整epoch，正在第16轮。当前最佳为第11轮，原图验证Macro-F1为81.36%、Accuracy为82.04%；最新第15轮为80.77%／81.77%，均使用362张原图验证。best与last完整checkpoint已保存，last于17:01:29更新；E0最多60轮并按patience12早停。主控制器、训练子进程与双卡交接控制器均存活，R740 GPU 0实测利用率81%。双卡交接状态为`running / waiting_for_E0`，A100两个专家均尚无run。E0结束后，暗光在R740 GPU 0、弱对比在A100 GPU 0、反光在A100 GPU 1并行训练，三者从同一E0最佳权重初始化。三个专家尚未训练，原图及各场景成绩均待产生；SigLIP2路由、跨场景验证报告和最终评估尚未开始，测试保持封存。全量31923张场景图及A100的14880张副本继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
+**当前进度（2026-11-11 20:02，Asia/Shanghai）：** seed42 v2原图基础模型E0已在第30个完整epoch结束后早停，run状态为`success`，选中第18轮；362张原图验证Macro-F1为81.95%、Accuracy为84.25%。best与last完整checkpoint已保存，last于19:15:54更新。主队列已自动进入暗光专家，双卡交接已传递同一E0最佳权重并启动两个A100专家，状态为`running / a100_experts_running`。三个专家当前均在运行，SigLIP2路由及跨场景统一评估待专家完成，测试保持封存。
+
+| 模型 | 当前进度 | 训练设备 | 选中轮次的验证范围 | 当前最佳Macro-F1 | 对应Accuracy |
+| --- | --- | --- | --- | ---: | ---: |
+| 原图基础模型E0 | 已完成30轮并早停，最佳第18轮 | R740 RTX 3090 GPU 0 | 原图362张 | 81.95% | 84.25% |
+| 暗光专家 | 已完成1轮，正在第2轮 | R740 RTX 3090 GPU 0 | 暗光三档1086张 | 77.60% | 81.86% |
+| 弱对比专家 | 已完成2轮，正在第3轮 | A100 GPU 0 | 弱对比三档1086张 | 77.19% | 81.40% |
+| 反光专家 | 已完成1轮，正在第2轮 | A100 GPU 1 | 反光三档1086张 | 77.23% | 82.04% |
+
+专家成绩取各自完整验证epoch中Macro-F1最高轮，当前三者最佳均为第1轮；弱对比第2轮Macro-F1为76.91%、Accuracy为81.68%。上述专家分数使用不同场景切片，完整“每模型×原图／三场景／各强度”矩阵尚未生成，其余位置待统一评估。20:02三张训练卡利用率分别为100%、98%、100%，随后核查三训练子进程均存活。A100弱对比控制器于19:17:20启动，反光于19:17:42启动；主控制器PID为3618662，暗光子进程370195，A100弱对比子进程1251276，反光1252187。桥接控制器525125继续运行，两个专家run完成后自动导回R740。全量31923张场景图及A100的14880张副本继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
 
 ## 汇报口径与基线核对（2026-11-11）
 
@@ -149,11 +161,11 @@ sources:
 
 本版数据及产物根目录为R740的`/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/`。四份原图清单和参考图清单直接复制自11月9日冻结协议，未重扫图库或重新划分；旧版产物保留。12:51实查确认3547个来源清单逐字节相同、来源和日期组互斥，原图文件大小全部匹配冻结盘点，报告在`reports/source_isolation_audit.json`。五类各一张专家训练来源的原图与九档场景抽样已查看，保留既定参数；抽样及观察在`reports/scene-training-review/`。原图E0契约和三档唯一ID的定向检查已通过，全量场景构建已完成，协议记录scene_build_status=success及scene_images=31923。
 
-当前资源分工为R740 GPU 0训练E0与暗光专家，A100 GPU 0训练弱对比，A100 GPU 1训练反光。三个专家互相独立，共同依赖E0最终最佳权重；E0完成后各卡运行一个专家，CUDA分配器上限45%，保留两机现有服务。16:32实查A100为两张80GB卡：GPU 0空闲，GPU 1的既有SAM3与Qwen服务合计占15493MiB，剩余约65GiB。双卡控制器在启动前再次核对显存，为每个专家的45%上限额外保留8GiB余量；GPU 0仍需连续三次空闲检查。专家全部导回后，R740自动执行8354行三专家矩阵、5＋12轮路由、验证报告、单图实际执行一个专家的验收、版本冻结及seed42最终评估；不训练新的pooled，也不启动43/44路由或旧统一测试。测试阶段依赖`method_freeze.json`及绑定权重检查。
+E0已完成，当前R740 GPU 0训练暗光专家，A100 GPU 0训练弱对比，A100 GPU 1训练反光。三个专家已从同一E0最终最佳权重初始化，各卡运行一个专家，CUDA分配器上限45%，保留两机现有服务。16:32实查A100为两张80GB卡：GPU 0空闲，GPU 1的既有SAM3与Qwen服务合计占15493MiB，剩余约65GiB。双卡控制器在启动前再次核对显存，为每个专家的45%上限额外保留8GiB余量；GPU 0仍需连续三次空闲检查。专家全部导回后，R740自动执行8354行三专家矩阵、5＋12轮路由、验证报告、单图实际执行一个专家的验收、版本冻结及seed42最终评估；不训练新的pooled，也不启动43/44路由或旧统一测试。测试阶段依赖`method_freeze.json`及绑定权重检查。
 
-A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/code`，已同步并行调度提交`1d7f34f83d3cb6392cf464397d54d69ddebc80f1`且源码干净；R740现行主队列继续使用`ca2b7a1`。两提交的训练与模型代码相同，新增调度参数`--pipeline-dir`为两个A100专家分别指定状态和锁目录`data/pipeline/{low_contrast,glare_wave}/`，共享已有场景图，各自使用独立run、日志和checkpoint。两机均为Python3.10.19、Torch2.5.1+cu121、timm1.0.28、Lightning2.5.6及Hydra1.3.2。A100复用既有独立Python环境，通过`PYTHONPATH`指向该副本；已复制两个专家的训练／验证场景14880张及清单，未复制测试图。E0成功后传递同一个最佳完整checkpoint，各专家仅取网络参数初始化新run。A100专家训练等待E0完成及权重交接。
+A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/code`，已同步并行调度提交`1d7f34f83d3cb6392cf464397d54d69ddebc80f1`且源码干净；R740现行主队列继续使用`ca2b7a1`。两提交的训练与模型代码相同，新增调度参数`--pipeline-dir`为两个A100专家分别指定状态和锁目录`data/pipeline/{low_contrast,glare_wave}/`，共享已有场景图，各自使用独立run、日志和checkpoint。两机均为Python3.10.19、Torch2.5.1+cu121、timm1.0.28、Lightning2.5.6及Hydra1.3.2。A100复用既有独立Python环境，通过`PYTHONPATH`指向该副本；已复制两个专家的训练／验证场景14880张及清单，未复制测试图。E0成功后传递同一个最佳完整checkpoint，各专家仅取网络参数初始化新run。E0权重交接已完成，两个A100专家均于19:17启动正式训练。
 
-自动交接owner于12:46:40在ThinkPad后台启动，初始PID`482837`，13:03:39因E0失败退出；14:54:40以PID`499682`恢复。16:38:30已将该等待中的控制器切换为双卡版本，当前PID`525125`，状态为`running / waiting_for_E0`，已发布`a100_expert_gpus={low_contrast:0,glare_wave:1}`。执行副本为`tmp/classification-seed42-v2-20261111/a100_bridge.py`，权威脚本保存于R740数据根的`pipeline/a100_bridge.py`，切换记录在`pipeline/a100_parallel_launch.json`，原串行交接现场保存在本机`tmp/classification-seed42-v2-20261111/parallel-switch-20261111/`。新控制器复用现有场景副本，等待E0并传递初始化权重，然后为两张卡分别启动既有流水线，逐个导回成功且子进程已退出的run。37项CPU回归通过，4项GPU测试未选中；合成端到端交接验证覆盖两张卡的独立启动参数、状态目录和两个成功导入。导回时保留`a100_run_manifest.json`、硬件历史与原契约，正式manifest的checkpoint路径调整为R740位置。交接期间需要ThinkPad保持运行和联网；控制器与训练进程均设计为脱离对话独立执行。
+自动交接owner于12:46:40在ThinkPad后台启动，初始PID`482837`，13:03:39因E0失败退出；14:54:40以PID`499682`恢复。16:38:30已将该等待中的控制器切换为双卡版本，PID为`525125`，切换时状态为`running / waiting_for_E0`，19:17两个专家启动后进入`running / a100_experts_running`；已发布`a100_expert_gpus={low_contrast:0,glare_wave:1}`。执行副本为`tmp/classification-seed42-v2-20261111/a100_bridge.py`，权威脚本保存于R740数据根的`pipeline/a100_bridge.py`，切换记录在`pipeline/a100_parallel_launch.json`，原串行交接现场保存在本机`tmp/classification-seed42-v2-20261111/parallel-switch-20261111/`。新控制器复用现有场景副本，已完成E0初始化权重传递及两张卡的流水线启动，等待逐个导回成功且子进程已退出的run。37项CPU回归通过，4项GPU测试未选中；合成端到端交接验证覆盖两张卡的独立启动参数、状态目录和两个成功导入。导回时保留`a100_run_manifest.json`、硬件历史与原契约，正式manifest的checkpoint路径调整为R740位置。交接期间需要ThinkPad保持运行和联网；控制器与训练进程均设计为脱离对话独立执行。
 
 启动前最终CPU回归为35项通过、4项GPU测试未选中；定向检查覆盖全对／全错梯度、TCP更新共享层、末两层冻结边界、阶段2中断后保留阶段1全局best、变更契约在写缓存及manifest前拒绝恢复，以及实际只执行所选一个专家。正式SigLIP2官方权重加载及单个丢弃批次的混合精度GPU前向／反向／优化通过，CUDA峰值分配`785607168`字节；该检查未生成正式训练权重，未使用测试图。权重来源及GPU检查分别在`source/siglip2-provenance.json`、`reports/siglip_gpu_preflight.json`。
 
