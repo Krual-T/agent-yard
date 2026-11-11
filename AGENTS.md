@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 标题旁图标回看各阶段产出；复用箴研问答样式，成稿阅读批注与对话改稿
-- [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁已接入现有Team，十二份专业Prompt与develop双仓PR，比较分析模型回归仍有待修问题
-- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨内部服务目录；开发机HTTPS 7006直连，重设计按环境管理客户前端、共享后端与配置的界面
-- [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端日常开发统一以 develop 为基线和 PR 目标；记录11月10日误用 main 的原因与纠正
+- [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁已随develop部署开发机5000/5006，本机Celery关闭；比较分析模型回归仍有待修问题
+- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；按环境和应用管理配置与运行，API、Worker、Beat归属共享后端，关联设备盘点
+- [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端以 develop 为基线和 PR 目标；开发机联调入口默认仅启动 API，不自动启动 Celery
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

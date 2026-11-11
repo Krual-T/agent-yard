@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨内部服务目录；开发机HTTPS 7006直连，重设计按环境管理客户前端、共享后端与配置的界面
+description: 法雨服务工作台；按环境和应用管理配置与运行，API、Worker、Beat归属共享后端，关联设备盘点
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
   title: Fayu Service Hub私有代码库
 generated:
   by: agent:jarvis
-  at: '2026-11-11T00:41:36+08:00'
+  at: '2026-11-11T09:53:37+08:00'
 ---
 
 # Fayu Service Hub
@@ -32,7 +32,7 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 ## 仓库与部署
 
-公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main，固定源码与当前前端版本 **4608777**。
+公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main。[PR #8](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8) 交付多环境工作台，快进合入 main 并发布前端 **202e1bd**。[PR #9](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/9) 完成应用与运行组件分层，快进合入 main，当前前端 **b4488ac**。
 
 - 开发与运行主机：`fayu-dev-tsk`；固定仓库`/home/tsk/projects/company-dashboard`，最终分支main。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
 - SSH远端：`git@codeup.aliyun.com:650e8d2192108620057189c1/fayu-service-hub.git`。API仅绑定`127.0.0.1:8129`，只信任回环代理；systemd用户服务为`fayu-service-hub-api`和`fayu-service-hub-worker`，tsk已有linger。
@@ -43,7 +43,7 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 ## 当前访问入口
 
-浏览器直连 **[Fayu Service Hub](https://182.92.185.42:7006/)**，使用具名账号登录。7006公网TLS证书校验及HTTPS200已验证；正式Chrome页面通过登录、安全Cookie、35节点/69条边、默认DATGS开发范围、全图、筛选、键盘选择、详情跳转及390px布局，标签盒无相交，JavaScript异常为0。
+浏览器直连 **[Fayu Service Hub](https://182.92.185.42:7006/)**，使用具名账号登录。7006 公网 TLS 校验及 HTTPS 200 已验证。前端当前为按环境组织的工作台，可从首页打开系统、设备和共享资源。
 
 公司暂时没有工作台域名，当前使用带IP SAN的自签名证书；首次访问会提示不受信任。公有证书在服务器`var/tls/server.crt`，可经可信渠道配置终端信任；私钥不交付给访问者。用户明确要求开发机直接访问，旧Hub Tailscale Serve8443 handler已撤下，LifeKernel隧道已停用，仓库隧道unit已删除；其他Serve配置保持原样。
 
@@ -52,6 +52,8 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 首次管理员用户名`admin`，引导密码在固定仓库`.env`的 **`FAYU_HUB_ADMIN_PASSWORD`** 中；仅用户表为空时引导，已有密码以数据库为准。账号由管理员创建，无公开注册。密码、Token和加密密钥不写入Wiki或Git。
 
 ## 真实资产与采集
+
+[2026-11-11 法雨设备与服务盘点](fayu-service-hub-inventory.md)记录当前目录、关键共享关系和待核实项。以下为首轮补齐依赖链时的采集证据。
 
 2026-11-10已登记 **4个项目、4台主机、27个服务、35条部署、69条依赖及11份无凭据配置摘录**。主机为法雨开发机、DATGS测试机、PaddleOCR AutoDL、RAG Server；资产使用真实地址，主机内监听及采集地址另存。
 
@@ -79,13 +81,27 @@ Jarvis曾据此制作“公司总览→系统工作区→服务详情”的对�
 
 2026-11-11，本人进一步确认：**DATGS有多个独立前端，每个环境内共用一套后端。** 客户前端、部署环境和运行版本分别管理；[已有客户配置调查](../research/datgs/2026-10-26-customer-configuration/调研报告.md)提供20份源码配置的核查线索，实际在用客户端入口和后端绑定仍需逐个补齐。
 
-Jarvis完成[多环境、客户前端与配置管理调研](../research/fayu-service-hub-product-ui/调研报告.md)，记录Railway、Coolify、Port、Infisical的官方界面与功能，查看7张官方图片并注明版本和证据边界。建议公司首页采用“系统×prod/test/dev”矩阵；进入DATGS某个环境后，以客户前端列表和一份共享后端为主体，再展开任务、资源及局部依赖。配置绑定部署，区分客户构建参数与运行参数，以保存、发布、应用、实际采用版本表达生效过程；工作台请求状态与受控摘要，配置原文通过受控导入或发布路径管理。该建议尚未实施，当前线上仍为原交互网络；详细功能范围及待核实项见调研报告。
+Jarvis完成[多环境、客户前端与配置管理调研](../research/fayu-service-hub-product-ui/调研报告.md)，记录Railway、Coolify、Port、Infisical的官方界面与功能，查看7张官方图片并注明版本和证据边界。建议公司首页采用“系统×prod/test/dev”矩阵；进入DATGS某个环境后，以客户前端列表和一份共享后端为主体，再展开任务、资源及局部依赖。配置绑定部署，区分客户构建参数与运行参数，以保存、发布、应用、实际采用版本表达生效过程；工作台请求状态与受控摘要，配置原文通过受控导入或发布路径管理。本人看过多环境原型后同意实施，并要求同时盘点实际设备和服务。
 
-产品层次参考[Backstage系统模型](https://backstage.io/docs/features/software-catalog/system-model/)与[渐进披露](https://www.nngroup.com/articles/progressive-disclosure/)。依赖展开时可继续采用分层布局；[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)支持按层排列、减少交叉和正交走线，[React Flow布局说明](https://reactflow.dev/learn/layouting/layouting)列出Dagre、ELK等现成方案。具体布局库在实施时根据需要选择，保持现有资产和依赖模型。
+产品层次参考[Backstage系统模型](https://backstage.io/docs/features/software-catalog/system-model/)与[渐进披露](https://www.nngroup.com/articles/progressive-disclosure/)。依赖展开时可继续采用分层布局；[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)支持按层排列、减少交叉和正交走线，[React Flow布局说明](https://reactflow.dev/learn/layouting/layouting)列出Dagre、ELK等现成方案。实际实现复用目录和依赖模型；环境内用三列显示上游、焦点部署和下游，以虚线标识跨环境边，全量图保留在目录入口。
 
 RuntimeProbe通过依赖注入提供HTTP、DATGS、Redis、PostgreSQL、SQLite只读采集，分开报告采集结果及来源健康，缺失指标保留null。最多32目标、4并发、单项3秒、整批6秒，页面可见时15秒轮询；当前服务详情按所选部署采集。Taskiq生成格式2的JSON清单，排除配置正文、密文、采集地址及凭据引用。
 
 viewer读目录、配置元数据、依赖和状态；operator另可维护资产/依赖及导出；admin另可读取配置正文、管理探测设置、账号和审计。请求验证当前账号及会话版本，改密码、角色或禁用后撤销旧会话。开发机管理员和应用运行用户属于受信任边界；现有实现提供内部运维资料的基础访问控制，具体公司、客户或行业保密制度尚未提供。
+
+## 2026-11-11 多环境工作台
+
+首页以系统 × prod / test / dev 展示部署覆盖，点进环境查看客户前端、共享后端、任务和资源。配置随部署切换，沿用加密归档、管理员读写权限和版本比较。归档保存在工作台，配置发布仍走各服务的部署流程；实际生效版本待服务侧回报。运行页使用现有只读采集，未接探针的部署展示登记状态。设备页显示主机及所属部署，另列无主机的托管资源。
+
+前端和实机盘点数据在隔离实例通过浏览器验收，覆盖登录、DATGS 四个生产前端、环境切换、配置隔离、局部依赖、运行页、设备展开、变更记录、移动布局和登出。后端回归 47 项通过、2 项跳过。生产先备份 SQLite，经既有鉴权 API 登记资产，再原子替换前端入口；API 和 Taskiq Worker 未重启，原有 11 份配置归档未修改。备份与盘点导入清单位于开发机固定目录 `var/backups/20261111-092616-environment-workspace/`，前端回退产物位于 `var/frontend-releases/20261111-092616-environment-workspace/`。
+
+## 2026-11-11 应用与运行组件分层
+
+本人看到配置页的部署下拉框后，询问 API、Celery Worker、Beat、Flower 是否属于同一个服务，并在解释后明确要求修改。DATGS 的 API、Worker、Beat 使用同一套后端代码，以独立进程运行；工作台将它们归入一个“共享后端”入口，客户前端和 Flower 运维工具分别展示。配置页默认显示公共配置，Worker/Beat 的现有档案折叠在组件专属配置中，旧的组件直达链接继续定位到对应档案。公共配置仍保存在主后端部署上，实际发布沿用服务的部署流程。
+
+运行页按组件分别展示登记状态和现有采集结果。环境内直接依赖的资源折叠在资源导航中，间接依赖保留在依赖图。目录模型、实际进程和已有加密配置未迁移。首页将业务系统、设备、运行组件及依赖资源分开统计，统计口径见[设备与服务盘点](fayu-service-hub-inventory.md)。
+
+本轮前端构建、格式检查、Ruff 及差异检查通过，后端 47 项测试通过、2 项跳过。隔离真实 API、Redis、Taskiq Worker 的浏览器验收覆盖分组、组件折叠、旧链接、公共和组件档案、环境切换、Flower、共享资源、空环境、5 个视口、任务导出及登出，JavaScript 异常为零。上线后验证公网 TLS、入口与资源、登录和目录，11 份配置保持原样；API、Worker 未重启。回退产物和数据库备份分别位于开发机固定目录的 `var/frontend-releases/20261111-095213-component-hierarchy/` 与 `var/backups/20261111-095213-component-hierarchy/`。
 
 ## DATGS接入
 

@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 专报四体裁已接入现有Team，十二份专业Prompt与develop双仓PR，比较分析模型回归仍有待修问题
+description: 专报四体裁已随develop部署开发机5000/5006，本机Celery关闭；比较分析模型回归仍有待修问题
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-11T01:16:17+08:00"
+  at: "2026-11-11T09:55:22+08:00"
 sources:
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
@@ -34,6 +34,18 @@ sources:
     resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
     author: human:tang-shaokun
     title: 本次PR应合并到develop
+  - id: owner-merge-request-20261111
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 已获知已实现范围与待修问题后，明确授权合并两份PR
+  - id: owner-local-redeploy-20261111
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 重新部署本地，并排查、关闭Celery
+  - id: local-redeploy-20261111
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/zhuanbao-redeploy-20261111/verified-result.json
+    author: process:codex
+    title: 开发机部署版本、正式构建、页面和API代理检查，Celery关闭状态
   - id: frontend-implementation-20261110
     resource: git://datgs-frontend/bc3f43f08e2a1a635cefefd91d137e71a21aa752
     author: process:codex
@@ -41,7 +53,11 @@ sources:
   - id: frontend-pr-20261110
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411
     author: process:codex
-    title: 智能撰写支持四个专报体裁，目标develop，尚未合并
+    title: 智能撰写支持四个专报体裁，已合入develop
+  - id: frontend-merge-20261111
+    resource: git://datgs-frontend/60a8d1b746fed49a331e7550ae90628c2d6fc710
+    author: process:codex
+    title: 前端PR1411的普通合并提交，已核实远端develop包含来源
   - id: writing-development-plan-20261110
     resource: git://datgs-backend/537b623c1e887a231bd15702c3fb80a8f4de0a3a
     author: agent:jarvis
@@ -57,7 +73,11 @@ sources:
   - id: backend-pr-20261110
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045
     author: process:codex
-    title: 新增四个专报体裁的完整撰写Team，目标develop，尚未合并
+    title: 新增四个专报体裁的完整撰写Team，已合入develop
+  - id: backend-merge-20261111
+    resource: git://datgs-backend/e4cc02370f929b875b21ecde308b3576c8b381fa
+    author: process:codex
+    title: 后端PR1045的普通合并提交，已核实远端develop包含来源
   - id: current-write-source-20261110
     resource: git://datgs-backend/0bfbadee97df108ae7307ad0cda6f0177d188328
     author: project:datgs-backend
@@ -98,13 +118,25 @@ sources:
 
 后端 206 个不同单元场景、71 个不同集成场景通过，覆盖七体裁注册、四体裁与十角色资源装配、空体裁 Skill、意图合同及确认、创建与历史、恢复、fork、旧体裁及阶段权限。普通合并 develop 后，同范围 206 unit 与 71 integration 各一次完整通过。最终十二份资源的选择、回退和渲染 79 项复跑通过；最后同步 `4f4a88ae` 后，正式 Write 能力、语言与 Bundle 装配 15 项复跑通过。79 项和 15 项均属于原 206 项，其他未受影响结果复用此前执行记录。集成环境使用可丢弃 PostgreSQL/Redis；首轮环境超时及三类测试准备问题修复后，对应失败项已复跑通过。[^backend-implementation-20261110][^backend-final-20261111]
 
-前端在 `51759d668`（已同步 `develop@777aa757`）运行九组测试，原六组 101 条加共享事件直接消费者三组 18 条，119/119 通过；`typecheck:write` 在修改前后及该次同步后均有逐项相同的 42 条既有错误，无新增诊断。最终再同步 `47ac377d`，增量仅为审读 queued 状态，无 Write 消费者，复用上述结果。两次正式构建在编译阶段被系统以 137 终止，未取得构建通过证据。浏览器运行时无可用实例，真实页面视觉验收待补。
+前端在 `51759d668`（已同步 `develop@777aa757`）运行九组测试，原六组 101 条加共享事件直接消费者三组 18 条，119/119 通过；`typecheck:write` 在修改前后及该次同步后均有逐项相同的 42 条既有错误，无新增诊断。最终再同步 `47ac377d`，增量仅为审读 queued 状态，无 Write 消费者，复用上述结果。11月10日两次正式构建在编译阶段被系统以 137 终止；11月11日部署时完整构建通过，详见下文。此前浏览器运行时无可用实例，完整页面视觉与交互验收待补。
 
 真实模型回归使用生产角色装配与已配置模型、冻结研究材料，分别运行规划→蓝图→正文。修订后，对策、形势、产业三个同输入样例的关键事实、反证和硬约束人工核对通过：形势保留未知监测状态，产业保留“暂缓采购”。比较分析曾将可比差距直接转成可实现潜力，研究方案已预置这一错误前提；修订总规划后重跑三角色链，再调整蓝图正式确定中心判断的原专业步骤，最后沿用该研究方案重跑蓝图→正文。最终正文 904 可见字符、5 处引用，已消除主要事实越界，生产引用账本核验成功。[^backend-final-20261111]
 
 **比较样例语义验收仍未通过。** 研究方案及蓝图局部仍把候选成因写成确定共同作用；蓝图仍由停运推导减排效果，且两处证据索引指错；正文一处远郊通勤事实缺本句引用。追加专业审验草稿的两次回归未修复目标问题，已撤回，最终保持十二份专业资源。各轮失败、修法与最终实读结论保存在后端经验及验收文档；线上检索与完整九阶段浏览器联调未执行。[^backend-final-20261111]
 
-本人纠正本次 PR 目标为 `develop`。[^owner-pr-target-20261110] 当前交付为[后端 #1045](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045)与[前端 #1411](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411)，目标均为 `develop`；旧 main PR1044/1408 已关闭。后端普通 merge 同步至 `develop@4f4a88ae`，最终来源 `4f8b3c8b`；前端普通 merge 同步至 `develop@47ac377d`，最终来源 `bc3f43f0`，两来源均已推送。完整分支约定见[DATGS 开发分支与工作树](datgs/development-workflow.md)。当前两 PR 均待审、未合并，未部署共享 5000/5006，开发工作树保留供已知语义问题修订及构建、完整流程补验。[^frontend-pr-20261110][^backend-pr-20261110][^backend-final-20261111]
+本人纠正本次 PR 目标为 `develop`，后于 2026-11-11 明确授权合并。[^owner-pr-target-20261110][^owner-merge-request-20261111] [后端 #1045](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045)与[前端 #1411](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411)已通过正常审阅批准及普通合并入口进入各自 `develop`，平台状态均为 `MERGED`；旧 main PR1044/1408 已关闭。后端来源 `4f8b3c8b`，合并提交 `e4cc0237`；前端来源 `bc3f43f0`，合并提交 `60a8d1b7`，均已核实远端包含来源与合并提交。[^frontend-pr-20261110][^backend-pr-20261110][^frontend-merge-20261111][^backend-merge-20261111]
+
+合并前，后端目标为 `e830f01a`，较此前核验的 `4f4a88ae` 新增连接池 checkout 前健康检查及对应测试；实读增量仅为共享 checkpointer 的连接检查参数，Write 业务及本主题文件没有额外修改。前端目标仍为 `47ac377d`。合并时沿用前述验证结果；比较分析语义及完整流程仍待补验。开发工作树继续保留供后续修订。完整分支约定见[DATGS 开发分支与工作树](datgs/development-workflow.md)。[^backend-merge-20261111][^frontend-merge-20261111]
+
+## 11月11日开发机部署与Celery排查
+
+本人随后要求重新部署本地，并排查、关闭 Celery。[^owner-local-redeploy-20261111] 实际更新 `fayu-dev-tsk:/home/tsk/projects/datgs/` 的共享联调环境：后端 `e4cc0237`，API 5006；前端 `60a8d1b7`，页面 5000。停止前核查 Celery 执行中、预取和定时待执行任务均为0，Agent有效运行租约为0，最近15分钟无活跃业务状态；其他活动开发在隔离工作树中进行。[^local-redeploy-20261111]
+
+原后端由 `startup.py --all-api` 拉起全部服务，本机 Celery 相关进程共39个，合计 PSS 约6379.6 MiB。通过原入口优雅关闭后，仅以 API 模式重启；本机 Worker、Beat、Flower 进程数为0，Flower端口5008不再监听。本地统一入口的默认启动方式已同步调整，具体约定见[本机联调启动](datgs/development-workflow.md#本机联调启动)。
+
+前端使用现有 `yarn run build` 完成正式构建，本次设置 `NODE_OPTIONS=--max-old-space-size=6144`；仓库构建配置继续跳过类型和lint检查，类型诊断沿用前述记录。保留本地四份环境文件的原始内容，并将原 `.next` 构建保存在开发机 `.dev/zhuanbao-redeploy-20261111/previous-frontend-next` 供回退。新构建 ID 为 `d8GYQmq3XTyxWGYG68yd_`；登录页HTML核对该ID，API `/openapi.json`、登录页与前端API代理均返回200。构建仍有策略模拟页面 `Step5PolicyEval.tsx` 的 `IconBarChart`、`IconShare`、`IconPieChart` 导出警告；核对该组件与部署前一致，保留为既有问题。[^local-redeploy-20261111]
+
+本次完成部署和访问检查，未重新运行模型语义回归或完整九阶段交互验收，比较分析的已知问题继续保留。
 
 下文保留此前旧 Prompt 资产和职责映射；其源码基线是前一轮核查提交。
 
@@ -226,9 +258,14 @@ sources:
 [^owner-genre-refinement-20261110]: 汤少坤本次直接纠正术语、系列与体裁关系、当前不需要Skill的范围，并明确模块AGENTS.md需补齐角色开发与Prompt文件、回退规则。
 [^owner-implementation-request-20261110]: 汤少坤在当前会话直接要求“开始开发四个体裁”。
 [^frontend-implementation-20261110]: 独立前端工作树实现提交及组件行为验证，具体运行记录见后端验收文档。
-[^frontend-pr-20261110]: 已创建的 Codeup 前端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
+[^frontend-pr-20261110]: Codeup 前端 PR1411；2026-11-11 已核实状态为 MERGED、目标为 develop；本机部署状态见上文。
 [^backend-implementation-20261110]: 开发机独立工作树中的后端功能提交；验收文档记录分轮结果和真实模型行为观察。
 [^backend-final-20261111]: 后端最终来源提交中的正式验收文档和经验记录；最终比较样例存在已确认的蓝图语义及正文引用覆盖问题，未标记通过。
-[^backend-pr-20261110]: 已创建的 Codeup 后端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
+[^backend-pr-20261110]: Codeup 后端 PR1045；2026-11-11 已核实状态为 MERGED、目标为 develop；本机部署状态见上文。
+[^owner-merge-request-20261111]: 汤少坤在本次会话直接要求“合并进去吧”，承接此前已说明的两份 develop PR 与待修问题。
+[^frontend-merge-20261111]: Codeup 合并结果及开发机远端 fetch 核验，来源与合并提交均已包含于 develop。
+[^backend-merge-20261111]: Codeup 合并结果、开发机远端 fetch 与合并前目标增量核查；未重跑模型、构建或完整流程验收。
+[^owner-local-redeploy-20261111]: 汤少坤在本次会话直接要求重新部署本地，并排查、关闭Celery。
+[^local-redeploy-20261111]: 开发机本地部署记录与后续HTTP、HTML构建ID和进程核对；运行日志及环境备份保存在开发机私有的 `.dev/zhuanbao-redeploy-20261111/`，未进入Git。
 
 [^owner-pr-target-20261110]: 汤少坤在本次会话直接指出PR应合并到develop；已核实当前双仓PR实际目标。
