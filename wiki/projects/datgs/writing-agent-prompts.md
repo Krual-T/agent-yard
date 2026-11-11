@@ -23,9 +23,18 @@ sources:
   - id: pishu-v2-case-1
     resource: https://lawftech.feishu.cn/docx/CMtrdZMWCo1scBx6kOFcGRBlnAg
     author: system:jarvis
+  - id: general-writing-intent-discussion-20261111
+    resource: conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937
+    author: human:tang-shaokun
 ---
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
+
+## 通用写作意图迁移讨论（2026-11-11）
+
+- 汤少坤要求从此前重点优化的皮书 `写作意图.json` Schema 出发，逐项判断可迁移到通用写作的设计，再讨论 planner 等子智能体的 Prompt。
+- 本人明确通用写作均独立成篇，通用 Schema 不引入“篇章角色”；皮书的篇章分工按其专属场景处理。
+- “成果类型”是否保留及其与“成果用途”的字段边界仍在讨论。本次记录的是设计边界，尚未修改 DATGS 的 Schema 或 Prompt。
 
 ## 当前合入状态（2026-09-26 核对）
 
