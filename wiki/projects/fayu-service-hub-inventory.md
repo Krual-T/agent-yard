@@ -1,7 +1,7 @@
 ---
 type: Infrastructure Profile
 title: 法雨设备与服务盘点
-description: 2026-11-11 盘点的 8 台设备、49 项服务与资源；记录 DATGS 多前端绑定、共享数据库和 Redis，以及待核实项
+description: 工作台清空前的历史盘点：8 台设备、49 项服务与资源；保留 DATGS 前后端绑定、共享资源及待核实项
 tags: [fayu, infrastructure, service-catalog, datgs]
 status: stable
 sources:
@@ -12,18 +12,22 @@ sources:
 - id: directory-and-inventory-20261111
   resource: https://182.92.185.42:7006/
   title: 法雨工作台；盘点证据包括已授权主机的进程、监听、代理及受控配置摘录
+- id: catalog-reset-20261111
+  resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
+  author: human:tang-shaokun
+  title: 要求明确每项信息来源、不要自行补录，并授权清空工作台数据库
 generated:
   by: agent:jarvis
-  at: '2026-11-11T09:26:53+08:00'
+  at: '2026-11-11T11:12:04+08:00'
 ---
 
 # 法雨设备与服务盘点
 
-2026-11-11 盘点范围：**8 台设备、49 项服务与资源、71 条部署、106 条依赖**。按环境展开 [Fayu Service Hub](https://182.92.185.42:7006/) 的系统页可看完整目录。工作台的“共享基础设施”与 DATGS、DARPA、南网 DATGS、RAG 与 OCR、Fayu Service Hub 分开归类。设备连接记录见[设备与访问](../infrastructure/devices-and-access.md)。
+本文保留 2026-11-11 **清空前的历史盘点**：8 台设备、49 项服务与资源、71 条部署、106 条依赖。本人随后要求明确来源并授权清空；11:06 工作台目录和配置已备份清理，当前为空，详见[清理记录与来源要求](company-dashboard.md#2026-11-11-数据来源要求与目录清空)。本页保留当时证据，设备和业务服务未被删除，其当前运行状态需重新采集。设备连接记录见[设备与访问](../infrastructure/devices-and-access.md)。
 
-49 项目录条目按现行口径分为 **31 个运行组件、18 项依赖资源**；业务系统单独统计。API、Worker、Beat 等分别登记的运行角色在应用内分组展示。
+49 项目录条目按当时口径分为 **31 个运行组件、18 项依赖资源**；业务系统单独统计。API、Worker、Beat 等分别登记的运行角色在应用内分组展示。
 
-部署所属环境按实际服务及后端绑定登记，设备名称只说明物理位置。正在监听、HTTP 入口响应、运行时探针有采样分别保留证据。数据库、Redis 和其他云资源没有确定宿主时，登记为托管资源；目录状态记录核对时的结果，实时状态以采集页为准。
+当时部署所属环境按服务及后端绑定登记，设备名称只说明物理位置。正在监听、HTTP 入口响应、运行时探针有采样分别保留证据。数据库、Redis 和其他云资源没有确定宿主时，登记为托管资源；目录状态仅表示核对时的结果。
 
 | 设备 | 本轮确认的主要部署 |
 | --- | --- |
