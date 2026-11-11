@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-11T15:49:50+08:00
+  at: 2026-11-11T20:54:08+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: fayu-dev-ecs-metadata-20261111
+    resource: command://ssh/fayu-dev-tsk/2026-11-11-ecs-instance-metadata
+    author: agent:jarvis
+    title: 实机通过阿里云ECS元数据接口核对主机名、实例ID、地域及可用区
   - id: thinkpad-wowtype-request-20261111
     resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
     author: human:tang-shaokun
@@ -241,6 +245,7 @@ sources:
 | 稳定对象 | 系统主机名 | 系统 | SSH 访问 | 已确认关系与用途 |
 | --- | --- | --- | --- | --- |
 | 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。 |
+| 法雨开发机 | `iZ2ze51uio4oupbxi7ln58Z` | Linux | `fayu-dev-tsk` → `tsk@182.92.185.42` | 阿里云 ECS；2026-11-11 通过该实例的元数据接口实查：地域 `cn-beijing`，可用区 `cn-beijing-f`，分别对应华北2（北京）和北京可用区F。元数据主机名与实机一致。[实查依据](command://ssh/fayu-dev-tsk/2026-11-11-ecs-instance-metadata)；[官方地域映射](https://help.aliyun.com/zh/ecs/user-guide/regions-and-zones)。 |
 | [邓采方](../people/deng-caifang.md)的 XingYao Windows | `Clingmoon-XingYao` | Windows | `dcf-xingyao`、`XingYao` → `Clingmoon@clingmoon-xingyao.taildeb999.ts.net`（`100.122.131.2`） | 2026-11-05 本人说明设备归属并要求配置免密登录。LifeKernel 主机使用独立 ED25519 身份文件 `~/.ssh/id_ed25519_dcf_xingyao`，固定主机公钥并启用严格校验；原始完整域名命令也匹配此配置。远端账户属于管理员组，公钥放在 `C:\ProgramData\ssh\administrators_authorized_keys`，文件所有者为 Administrators，仅 Administrators 和 SYSTEM 有访问权限。快捷别名和原始命令均已在禁用密码与交互认证、禁用 SSH Agent 的条件下验证登录成功。[本人说明](conversation://lifekernel/2026-11-05-dcf-xingyao-ssh) [核验](command://ssh/dcf-xingyao/2026-11-05-key-login) |
 | 汤少坤的 Windows 设备 | `Krual-XiaoXinPro-14-AHP9` | Windows | `XiaoXin`、`Krual-XiaoXinPro-14-AHP9` → `Krual@100.72.215.86` | 2026-10-26 已通过独立密钥连接并核对主机与用户，保留 `IdentitiesOnly yes` 和严格主机密钥校验。校园网 exe 的源码、计划任务与改进状态见 [Windows 校园网记录](windows-hhu-autologin.md)。[配置来源](command://ssh-config/2026-10-23-XiaoXin) [连接核验](command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review) |
 | Pad6 的 Termux 环境 | `localhost` | Android / Termux | `pad6` → `u0_a340@100.115.42.124:8022` | 2026-10-29 将 Windows 已有别名同步到 LifeKernel 主机，使用独立身份文件 `~/.ssh/id_ed25519_pad6`；主机公钥沿用 Windows 固定记录，启用严格校验。已通过 `BatchMode=yes` 验证 Linux 登录成功；Windows 原有授权保留。[核验](command://ssh/pad6/2026-10-29-linux-key-login)；root 操作入口与校园网迁移进展见 [Pad 6 记录](pad6-hhu-autologin.md)。 |
