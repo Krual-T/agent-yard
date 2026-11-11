@@ -25,6 +25,7 @@
 * [harness-token-budgets](harness-token-budgets/)
 * [industrial-agents](industrial-agents/)
 * [kde-macos-customization](kde-macos-customization/)
+* [langfuse-storage](langfuse-storage/)
 * [lifekernel-maintenance](lifekernel-maintenance/)
 * [lifekernel-object-storage](lifekernel-object-storage/)
 * [lifekernel-periodic-review](lifekernel-periodic-review/)

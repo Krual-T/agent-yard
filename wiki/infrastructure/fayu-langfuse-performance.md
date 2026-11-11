@@ -1,13 +1,16 @@
 ---
 type: Note
 title: Langfuse 部署、DARPA 轨迹观察与数据保留
-description: 生产11月9日ClickHouse回收约28GiB；开发机11月10日事件表回收约733MiB并接入每日任务，eval长期保留
+description: 11月12日查明生产中间件重复采集完整状态，现场已改两天保留；开发机按环境保留并每日物理回收，eval长期保留
 tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
-  at: 2026-11-10T01:02:55+08:00
+  at: 2026-11-12T00:31:51+08:00
 sources:
+  - id: production-instrumentation-audit-20261112
+    resource: command://ssh/datgs-backend-prod/2026-11-12-langfuse-readonly-storage-instrumentation-audit
+    author: agent:jarvis
   - id: development-physical-reclamation-20261110
     resource: command://ssh/fayu-dev-tsk/2026-11-10-physical-reclamation-and-daily-retention
     author: agent:jarvis
@@ -79,6 +82,12 @@ sources:
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
 本页按日期保存开发机与 DATGS 生产机的 Langfuse 部署、观测和保留策略。各节数据均为当次现场快照，后续操作前重新核对；两台主机的保留规则分别适用。
+
+## 2026-11-12 南网培训磁盘告警与采集粒度排查
+
+汤少坤要求查看南网群并调查Langfuse最佳实践。群内监测图确认“箴研”对应`datgs-backend-prod`，与本页既有生产实例相同。只读核验发现大量中间件重复记录完整Agent状态；现场保留策略已被调整，最新生产快照、真实API样本、官方依据和整改顺序统一见[排查报告](../research/langfuse-storage/2026-11-12/调研报告.md)。
+
+本轮没有调整服务或清理数据。开发机`development/test`七天、保护`eval`的规则继续按11月10日及10月20日记录维护。
 
 ## 2026-11-10 开发机删除掩码与磁盘排查
 
