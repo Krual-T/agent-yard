@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨服务工作台；12表新版目录、字段来源和前后端导航已实现并提交PR10，正式服务尚未切换，目录保持为空
+description: 法雨服务工作台；PR10已合并并部署88ef7a2，新版12表目录为空；后续每条数据先确认再插入
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -52,14 +52,18 @@ sources:
 - id: catalog-implementation-20261111
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/10
   author: agent:jarvis
-  title: 本人确认开始修改后完成新版目录实现；41项测试及真实隔离联调通过，待合入main
+  title: 本人确认开始修改后完成新版目录实现，随后授权合并部署；41项测试及正式HTTPS验证通过
 - id: per-record-insertion-confirmation-20261111
   resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
   author: human:tang-shaokun
   title: 准备插入数据，明确每插一条都先询问是否插入
+- id: catalog-deployment-20261111
+  resource: ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/var/backups/20261111-200930-catalog-model/deployment-report.json
+  author: agent:jarvis
+  title: PR10快进合入main并部署88ef7a2；迁移保留账号与审计，12张业务表为空
 generated:
   by: agent:jarvis
-  at: '2026-11-11T20:04:08+08:00'
+  at: '2026-11-11T20:15:00+08:00'
 ---
 
 # Fayu Service Hub
@@ -76,9 +80,9 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 本人随后要求依赖采用清楚的图，并补齐前端、后端与完整调用链。按实际进程、配置和源码登记服务及依赖，复用现有资产模型，保留配置引用、运行观测及待核实项的具体来源。
 
-## 2026-11-11 新版目录实现（待合入）
+## 2026-11-11 新版目录实现与部署
 
-本人确认“OK，按照这个开始改”后，Jarvis按已交付工作簿在开发机独立工作树实现，提交 **88ef7a2**，已推送并建立 [PR #10](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/10)。来源分支 `user/tangshaokun/catalog-model`，目标 `main`，基线 **b4488ac**；尚未合并或部署。
+本人确认“OK，按照这个开始改”后，Jarvis按已交付工作簿在开发机独立工作树实现，提交 **88ef7a2**，已推送并建立 [PR #10](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/10)。来源分支 `user/tangshaokun/catalog-model`，目标 `main`，基线 **b4488ac**。本人随后明确“合并然后部署”，PR #10 已快进合入 `main`，2026-11-11 20:09 正式 API、Taskiq Worker 和前端均已切换到 **88ef7a2**。
 
 12 张业务表、83 个字段与工作簿逐项一致。项目拥有仓库与多项服务，API、Worker、Beat 可共用仓库并分别登记实例；资源独立管理，依赖具体区分调用、投递、消费。业务字段与来源同事务写入，可追溯具体位置、源字段、采样时间和记录人；运行采集追加历史，失败保留未知。配置仅保存非敏感参数和凭据引用，保留管理员权限、敏感读取审计及版本冲突检查；导出升级为格式 3。
 
@@ -86,22 +90,24 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 41 项后端测试通过、无跳过，含隔离 Redis/PostgreSQL 真实协议测试；Ruff、Prettier、TypeScript/Vite 构建和差异检查通过。真实隔离 API、Taskiq Worker 验证了登录、CRUD、同队列关系、采集、异步导出及下载，浏览器验证了来源、桌面和移动布局。账号、审计保留与拒绝非空旧库迁移的 3 项测试在提交前再次通过。详见 PR 中的 `docs/validation.md`。
 
-正式固定目录仍为 **b4488ac**；只读复核目录和历史导出为空，账号 1 个，审计保留。新版迁移只接受空旧目录及空导出任务，发现清空后新增记录会停止。本次未恢复旧盘点或导入示例；隔离验收数据不进入正式目录。发布时须备份并同步切换后端与前端。
+正式迁移已升级到 **20261111_catalog**，12 张业务表全部为空，原 1 个账号与 482 条审计在迁移前后逐行一致。备份位于 `/home/tsk/projects/company-dashboard/var/backups/20261111-200930-catalog-model/`，保存数据库、原环境文件及旧前端，目录 0700、数据与环境文件 0600。未恢复旧盘点或导入示例，也未触发观测入库。
+
+发布后验证公网 TLS、HTTPS 健康、新版静态资源、登录退出、安全 Cookie、匿名访问拒绝及管理员只读入口；目录 API 返回 12 个空列表。API 与 Worker 正常运行，Redis 队列 pending 与 lag 均为 0，固定目录 clean。浏览器连接已断开，本轮页面资源通过 HTTPS 验证，界面交互沿用提交前的隔离浏览器验收结果。发布工作树已回收，来源分支与提交保留。
 
 ## 仓库与部署
 
-公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main。[PR #8](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8) 交付多环境工作台，快进合入 main 并发布前端 **202e1bd**。[PR #9](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/9) 完成应用与运行组件分层，快进合入 main，当前前端 **b4488ac**。
+公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main。[PR #8](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8) 交付多环境工作台，快进合入 main 并发布前端 **202e1bd**。[PR #9](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/9) 完成应用与运行组件分层，快进合入 main 并发布前端 **b4488ac**。[PR #10](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/10) 重建目录及字段来源，已快进合入 main 并部署 **88ef7a2**。
 
 - 开发与运行主机：`fayu-dev-tsk`；固定仓库`/home/tsk/projects/company-dashboard`，最终分支main。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
 - SSH远端：`git@codeup.aliyun.com:650e8d2192108620057189c1/fayu-service-hub.git`。API仅绑定`127.0.0.1:8129`，只信任回环代理；systemd用户服务为`fayu-service-hub-api`和`fayu-service-hub-worker`，tsk已有linger。
 - Docker gateway在开发机监听HTTPS7006，以host网络转发到回环API。Redis保持原容器、回环16389/DB1和持久数据。
 - SQLite固定为Git外`var/dashboard.db`；运行目录0700，`.env`、数据库和私钥0600。配置统一为 **`FAYU_HUB_`**；迁移保留原密码、会话密钥、Fernet主密钥、Token及原连接，另加实际共享资源的采集别名。
 - 首轮切换前数据库备份在`var/backups/20261110-205731-direct-access/`，环境和密钥独立备份在`~/.local/share/fayu-service-hub/key-backups/20261110-205731-direct-access/`；更早的`20261110-165733`备份保留。
-- 全链补录前另备份数据库到`var/backups/20261110-full-chain/`。前端发布按`var/deploy.lock`串行，保留旧哈希资源并原子替换入口；发布前后产物在`var/frontend-releases/`。本次前端发布保持API、Worker、Redis及网关原进程/容器。
+- 全链补录前另备份数据库到`var/backups/20261110-full-chain/`。前端发布按`var/deploy.lock`串行，保留旧哈希资源并原子替换入口；发布前后产物在`var/frontend-releases/`。此前仅前端发布保持 API、Worker、Redis 及网关原进程/容器；PR #10 涉及后端与迁移，已优雅重启 API、Worker，Redis 和网关保持原容器。
 
 ## 当前访问入口
 
-浏览器直连 **[Fayu Service Hub](https://182.92.185.42:7006/)**，使用具名账号登录。7006 公网 TLS 校验及 HTTPS 200 已验证。前端仍为此前按环境组织的版本；2026-11-11 11:06 已按本人要求清空目录和配置，当前没有资产条目。新版前后端导航、环境标签和来源展示已在 PR #10 实现，正式页面尚未切换。
+浏览器直连 **[Fayu Service Hub](https://182.92.185.42:7006/)**，使用具名账号登录。7006 公网 TLS 校验及 HTTPS 200 已验证。2026-11-11 20:09 已部署新版 **88ef7a2**，使用前端/后端导航、环境标签和字段来源。目录在旧版清空后迁移到新结构，当前仍没有资产条目，须由本人逐条确认后写入。
 
 公司暂时没有工作台域名，当前使用带IP SAN的自签名证书；首次访问会提示不受信任。公有证书在服务器`var/tls/server.crt`，可经可信渠道配置终端信任；私钥不交付给访问者。用户明确要求开发机直接访问，旧Hub Tailscale Serve8443 handler已撤下，LifeKernel隧道已停用，仓库隧道unit已删除；其他Serve配置保持原样。
 
@@ -175,11 +181,11 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 
 这些要求更新了此前按系统和环境组织应用入口的方向。上一份对话内示意仅保留前端应用、后端服务两个入口，扩大了导航删改范围。本人随后明确纠正：“我本来只是想把系统这个分组改成前后端的”，并要求重新分析左侧还需要哪些入口。该份示意不能作为完整左侧导航的已确认方案。
 
-本轮建议恢复总览，以及管理区内的基础设施、变更记录和折叠的管理资产，仅将原系统分组替换为前端、后端两组；两组下按应用列入口，配置、运行和局部依赖随具体应用进入。环境继续以标签识别并筛选部署，系统归属放在条目内容中。部署位置展示真实主机名、地址和服务端口，访问入口另列；主机未确认的保留待核实，不从访问域名推定部署位置。环境标签不改变配置与具体部署的绑定。这些要求随后纳入新版目录实现，正式页面尚未切换。
+本轮建议恢复总览，以及管理区内的基础设施、变更记录和折叠的管理资产，仅将原系统分组替换为前端、后端两组；两组下按应用列入口，配置、运行和局部依赖随具体应用进入。环境继续以标签识别并筛选部署，系统归属放在条目内容中。部署位置展示真实主机名、地址和服务端口，访问入口另列；主机未确认的保留待核实，不从访问域名推定部署位置。环境标签不改变配置与具体部署的绑定。这些要求已纳入 PR #10 并部署到正式页面。
 
 ## 2026-11-11 数据来源要求与目录清空
 
-2026-11-11，本人进一步要求：**准备插入数据，每插一条都先询问是否插入。** 后续按依赖顺序展示每条记录的完整具体值、来源与配套来源写入，收到针对该条的确认后才写入并核对；上一条的同意不延伸到下一条，不批量恢复旧盘点，也不自动触发观测入库。本轮只读核对正式库仍为旧版空目录，PR #10 待合并部署；第一条拟写入 `sources` 的“本对话人工确认”，尚未获准或写入。
+2026-11-11，本人进一步要求：**准备插入数据，每插一条都先询问是否插入。** 后续按依赖顺序展示每条记录的完整具体值、来源与配套来源写入，收到针对该条的确认后才写入并核对；上一条的同意不延伸到下一条，不批量恢复旧盘点，也不自动触发观测入库。准备时核对正式库仍为旧版空目录，随后本人授权合并部署；新版已上线，第一条拟写入 `sources` 的“本对话人工确认”，尚未获准或写入。
 
 本人要求每项信息能看出来源是人工录入还是 API 获取，明确不要由 Jarvis 自行填入资料，授权清空数据库，并要求先列出建议加入的信息。后续不自行恢复旧清单或补录推断值。此前资产是 Jarvis 根据进程、配置和盘点结果整理后，经工作台 API 脚本导入；这类内容应标为“人工导入”。运行指标的采集方式另行记录。
 
