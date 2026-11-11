@@ -20,14 +20,18 @@ sources:
 - id: data-provenance-request-20261111
   resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
   author: human:tang-shaokun
-  title: 要求每项信息标明人工或 API 来源，不由 Jarvis 自行补录；授权清空数据库并要求列出待加入的信息
+  title: 要求每项信息标明人工或 API 来源，不由 Jarvis 自行补录；授权清空数据库，并纠正信息清单过于粗略、要求具体展开
 - id: catalog-reset-20261111
   resource: ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/var/backups/20261111-110639-catalog-reset/reset-report.json
   author: agent:jarvis
   title: 备份与目录清理报告；含清理前后计数、数据库校验与正式 HTTPS API 空目录验证
+- id: runtime-field-review-20261111
+  resource: ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/backend/company_dashboard/domain/runtime.py
+  author: project:fayu-service-hub
+  title: 只读核对 main 的运行数据模型与 probes.py 采集实现，确认 DATGS 指标、HTTP 及数据库字段
 generated:
   by: agent:jarvis
-  at: '2026-11-11T11:12:04+08:00'
+  at: '2026-11-11T12:13:11+08:00'
 ---
 
 # Fayu Service Hub
@@ -146,18 +150,62 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 
 建议每项信息显示**获取方式、具体来源、录入或采集时间、录入人或采集任务、最近采集结果**。API 来源需定位接口和返回字段；人工资料需保留录入人、时间及可用依据。一个服务内的字段可以来自不同来源。Redis、数据库当前通过只读协议采集，标明真实方式；配置修订和审计由系统自动记录。
 
-| 建议加入的信息 | 预期来源与当前支持情况 |
+本人随后指出先前清单过于粗略，要求更具体。Jarvis只读核对现行代码与清空前备份，将建议细化到字段、来源接口和已有采集能力。以下仍是建议，未获本人确认，也未写入工作台。
+
+候选前端包括 DATGS 主站及数智皮书研创、ZYSZPS、ISRP 客户前端，DARPA 常规及演示前端、南网研究写作、工作台自身。候选后端包括 DATGS 共享后端、DARPA 后端、南网研究写作后端、RAG、OCR 和工作台后端。API、Worker、Beat 作为应用内组件，网关放在访问链路内，实际在用条目仍需确认；详见[历史盘点](fayu-service-hub-inventory.md)。
+
+**应用与部署登记字段**
+
+| 具体字段 | 建议来源及边界 |
 | --- | --- |
-| 应用名称、用途、使用方、负责人 | 人工录入；前后端类型及所属系统一并登记 |
-| 环境标签 | 人工登记；部署平台自动同步待接入 |
-| 访问 URL、部署主机名、IP、端口 | 人工登记或部署平台同步；后者待接入，访问地址与部署地址分别显示 |
-| 前端对应的后端、后端依赖的数据库与 Redis | 人工确认；应用自动报告依赖待接入 |
-| 当前运行版本、最近部署时间 | 应用或发布平台 API；待接入 |
-| 配置来源、归档版本、更新时间、实际生效版本 | 人工导入与系统归档记录；实际生效版本待服务侧报告 |
-| 接口可达性、响应码、耗时 | 已有 HTTP 采集；业务健康须由服务明确回报，缺失则保留未知 |
-| 排队任务、执行任务、响应 Worker 与容量 | 已有 DATGS 观察 API；保留指标含义、范围与采样时间 |
-| Redis 与数据库的连接、容量等指标 | 已有只读协议采集；主机 CPU、内存、磁盘监控待接入 |
-| 信息修改人、修改时间与变更记录 | 人工操作触发系统自动记录 |
+| 显示名称、用途说明、所属系统、前后端类型、使用方或客户、负责人 | 人工录入；名称与用途由本人确认 |
+| 环境标签、访问 URL、部署主机名、主机地址、监听端口 | 人工登记；部署平台自动同步待接入，访问地址与主机地址分开 |
+| 代码仓库、部署目录、启动方式、systemd unit 或容器名 | 人工登记；自动检查主机进程、容器的采集器尚未实现 |
+| 前端绑定的后端地址、代理前缀和是否改写路径 | 人工导入部署配置并确认；自动提取或应用报告待接入 |
+| 前端客户标识、构建配置、启用功能 | 人工导入对应客户配置；自动解析展示待实现 |
+| 后端包含的 API、Worker、Beat，及运维入口 | 人工确认组件关系；当前不从静态登记推断进程存活 |
+| 使用的数据库与库名、Redis 实例与逻辑库、队列、RAG 和 OCR 等上游 | 人工导入配置并确认；自动报告依赖待接入 |
+| 实际运行提交号或镜像版本、启动时间、最近部署时间 | 服务或部署平台 API 待接入；已存在的手填版本需标明人工来源 |
+| 配置原始来源、归档版本、更新时间、适用部署与组件 | 人工导入与系统归档记录；原始来源需补充追溯信息 |
+| 实际生效配置版本、是否与归档一致 | 服务侧报告待接入；保存版本与运行版本分别展示 |
+
+**DATGS 任务指标**
+
+已有接口为 `GET /internal/ops/status`；清空前仅开发后端登记 `http://127.0.0.1:5006/internal/ops/status`，生产、测试未登记该探针。下表为源接口返回字段，工作台包装后位于 `details` 内。目录已清空，需在后续确认并重新登记采集目标。
+
+| 展示信息 | 源接口字段 | 指标来源与含义 |
+| --- | --- | --- |
+| Agent 待执行记录数 | `metrics.agent_db_pending` | API 汇总数据库生命周期记录 |
+| Agent 运行中记录数 | `metrics.agent_db_running` | API 汇总数据库生命周期记录，包含可恢复及子任务记录 |
+| 自动撰写排队数 | `metrics.autowrite_db_queued` | API 汇总数据库状态 |
+| 自动撰写写作中数 | `metrics.autowrite_db_writing` | API 汇总数据库状态 |
+| 各 Celery 队列等待数 | `metrics.celery_broker_waiting[队列名]` | API 从 broker 采样，按队列展开 |
+| Celery 正在执行数 | `metrics.celery_active` | 实际响应 Worker 的 active 结果 |
+| Celery 已领取待执行数 | `metrics.celery_reserved` | 实际响应 Worker 的 reserved 结果 |
+| Celery 已预约任务数 | `metrics.celery_scheduled` | 实际响应 Worker 的 scheduled 结果 |
+| 本次响应 Worker 数 | `metrics.workers_responded` | 统计接口实际收到的响应，保留节点名单 |
+| 响应 Worker 的并发容量 | `metrics.worker_slots` | API 汇总实际响应节点报告的容量 |
+
+来源组件状态、采样时间和响应节点来自 `components.*.status/source_at/responders/coverage`；页面不将数据库生命周期数当作即时执行数，也不把未响应节点计为已离线。当前 `reported_health` 为 `unknown`。
+
+**HTTP 与基础资源指标**
+
+| 展示信息 | 已有具体来源 |
+| --- | --- |
+| 探测地址响应码、探测请求耗时 | HTTP `GET` 的状态码与工作台计时；源地址由人工登记，已有健康入口包括 Hub `/health`、OCR `/health`、Langfuse `/api/public/health` |
+| Redis 可连接 | 只读连接的 `PING` 结果；成功采集后显示连接结果 |
+| Redis 版本、连接客户端数、已用内存、每秒操作数 | `INFO` 的 `redis_version`、`connected_clients`、`used_memory`、`instantaneous_ops_per_sec`；范围为实例 |
+| PostgreSQL 版本、当前库名、该库连接数 | 只读 SQL：`version()`、`current_database()`、`pg_stat_database.numbackends`；范围为连接所选数据库 |
+| SQLite 页数、数据库页占用字节数 | 只读 `PRAGMA page_count/page_size`；字节数为两者乘积，不含 WAL 等附属文件 |
+
+**仍需新增来源的具体信息**
+
+- 主机：CPU 使用率、内存已用与总量、磁盘已用与总量、负载与开机时间；主机监控采集器尚未实现。
+- RAG：知识库与审验各队列积压、执行中任务、Worker 最近心跳和最近任务错误；当前无已接入的统一运行 API，旧 Redis 盘点不等于持续采集。
+- OCR：识别队列长度、执行中请求、最近错误；当前 HTTP 探测仅使用响应码与耗时，尚无这些业务指标的采集实现。
+- DARPA、南网及其他后端：若需要与 DATGS 相同的任务指标，须核对各自接口后接入，不能沿用 DATGS 的值或默认状态。
+
+每个字段的来源详情建议展示：来源方式、源系统及环境、接口或录入入口、返回字段或配置键、录入人或采集任务、源采样时间、工作台获取时间、最近采集结果。来源信息随实际取值过程生成。手填数据可编辑，自动采集值通过更正源端更新；是否允许覆盖另行明确。
 
 ## DATGS接入
 
