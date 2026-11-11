@@ -9,6 +9,10 @@ tags:
 - discussion
 status: stable
 sources:
+- id: writing-schema-discussion-20261111
+  resource: conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937
+  author: process:codex
+  title: 从皮书迁移通用写作意图及新增四体裁的合同边界
 - id: agent-memory-discussion-20261111
   resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
   author: human:tang-shaokun
@@ -31,6 +35,20 @@ generated:
 ---
 
 # 提问前判断记录
+
+## 2026-11-11 · DATGS 新增四体裁的写作意图边界
+
+记录时间：2026-11-11T16:04:41+08:00；会话来源：[皮书到通用写作迁移讨论](conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937)。写于本轮问题发出前。
+
+**暂定结论：** 对策建议、比较分析、形势研判和产业研究可以共用以研究目标与写作边界为中心的意图合同，用途和读者按任务确认。建议复用本轮通用意图的七字段结构，比较对象、事件和产业边界先在“研究对象与问题”中表达，决策与行动目标由“成果用途”承接。当前不建议四类都强制填写专报类别、报送权限和期望决策动作。
+
+**关键依据：** 后端 `schemas.py:348` 将四类均映射为 `NeicanBriefWritingIntentArtifact`，后者强制要求成果类型、报送对象、核心决策问题和期望决策动作。四类注册说明覆盖比较认识、变化影响和产业研究；形势主笔 `assistants/subagent/writer/prompts/zh/situation_analysis.md:97` 仅在需要应对建议时安排措施，产业规划 `assistants/subagent/planner/prompts/zh/industry_research.md:44` 允许政策、经营与投资用途。上述路径均相对 `app/modules/agent/applications/write/`，源码基线为后端 `e4cc0237`。通用七字段的类型、用途和交付情境可以保留这些输入，研究结论继续由后续调研形成；本轮通用修改基线为 `origin/develop@6f77d7c2`。
+
+**改判条件：** 若本人明确四类产品均只服务固定专报报送渠道，则按该产品边界保留决策合同，并核对接收主体、权限和成果枚举；若专业对象确实需要独立校验或交互，再按真实需要拆出字段。
+
+**准备提出的问题：** 四个新增体裁是否全部限定专报报送，还是允许按具体任务确定研究用途和读者？
+
+**回答后：** 待用户回答。
 
 ## 2026-11-11 · 智能体记忆架构对 LifeKernel 的价值
 
