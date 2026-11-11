@@ -1,12 +1,18 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: E0已完成12轮、最佳原图F1为81.36%；三专家改为3090与两张A100并行，双卡交接已就绪等待E0
+description: seed42 v2训练中；汇报统一列pooled与每个专家的跨场景表现，新三档配方的pooled尚缺
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: baseline-and-cross-scene-reporting
+    resource: conversation://codex/01a1c940-404b-75e3-a3d5-5a04b16c49d0
+    author: human:tang-shaokun
+  - id: baseline-report-audit-1656
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-classification-baseline-and-validation-report-audit-1656
+    author: agent:jarvis
   - id: seed42-v2-three-gpu-parallel
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-a100-parallel-1638
     author: agent:jarvis
@@ -118,6 +124,16 @@ sources:
 
 **当前进度（2026-11-11 16:39，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成12个完整epoch，正在第13轮。当前最佳为第11轮，原图验证Macro-F1为81.36%、Accuracy为82.04%；最新第12轮为76.81%／78.73%。近几轮约9分钟／轮，best与last完整checkpoint已保存；E0最多60轮并按patience12早停。本人提出利用两张A100并行后，16:38:30已切换双卡交接控制器，状态为`running / waiting_for_E0`。E0结束后，暗光在R740 GPU 0、弱对比在A100 GPU 0、反光在A100 GPU 1并行训练，三者从同一E0最佳权重初始化。三专家、SigLIP2路由及最终评估尚未开始，测试保持封存。全量31923张场景图及A100的14880张副本继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
 
+## 汇报口径与基线核对（2026-11-11）
+
+本人要求分类汇报参照此前分割报告，完整展示每个专家及Baseline在各场景的表现。已回看[10月9日导师报告](../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)及[分割工作总结](../../research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)：Baseline是pooled混合通用模型，使用三场景训练集并集；E0承担共同初始化与原图参照。分割报告比较了pooled、三个专家和MAE的总体及三个场景结果。
+
+分类沿用此定义。“全部训练数据”指固定专家训练来源所生成的三场景并集；路由训练、验证和测试来源继续独立保留。旧medium版pooled每轮使用6354张图；按当前weak／medium／strong三档配方，匹配的pooled应使用2118个专家训练来源生成的19062张场景图。E0每轮使用2118张原图，每个场景专家每轮使用对应场景6354张图。
+
+**当前对照缺口：** 16:56核查现行v2源码与启动配置，完整配方只训练E0和三个专家，路由矩阵及最终评估均显式设置`include_pooled=False`；新三档pooled尚未训练或入队。已有medium版pooled成绩保留为历史结果。完成本轮完整比较仍需补齐同数据、同E0初始化及专家微调配方的pooled和跨场景评估，报告中明确列为待完成项。
+
+后续报告以Baseline（pooled）、暗光专家、弱对比专家、反光专家、MAE为行，以原图、暗光、弱对比、反光、三场景并集为列；三个场景再展开弱／中／强九个切片。E0原图参照另外标注。每个模型在全部评测列使用相同来源及样本，不将专家各自在本场景选模时的分数拼成总体比较。主表列Macro-F1，另列Accuracy、逐类指标、存在性漏检及路由错误分析；验证与最终测试分别成表。训练进度与完整跨场景成绩分别注明状态，未完成项显示待训练／待评估。
+
 ## 本轮启动与运行入口（2026-11-11）
 
 主队列于12:42:43启动，R740控制器PID为`3060946`，首次状态为`running / scene_build`，接管同一数据目录已有场景构建进程`2988804`，避免重复生成。初始代码提交`9e32e554f2599136d3f47297bd087e39a7bdf3d2`已合入R740本地main；实际运行工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-seed42-v2-20261111`，分支`user/tangshaokun/classification-seed42-v2`，启动时源码干净。该工作树继续由恢复后的训练进程使用，训练结束前保留。
@@ -225,7 +241,7 @@ PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run
 
 ### 6. 验证、部署与最终测试
 
-验证报告包含三场景三档并集及九个切片的Macro-F1、Accuracy、逐类Precision/Recall/F1和混淆矩阵；原图362张单列。另列蓝藻存在性漏检率、各专家分配数、三个专家全错数、有正确专家却错选数，以及各支路的TCP误差、正确性AUROC、ECE和Brier分数。按既定并集Macro-F1选模，同时在报告明确暗光、少数类和原图表现的取舍，不根据报告追加搜索。
+验证报告逐模型列出三个专家与MAE在三场景三档并集、三个场景及九个强度切片的Macro-F1、Accuracy、逐类Precision/Recall/F1和混淆矩阵；原图362张单列。完整比较还需加入匹配本轮配方的pooled，当前该基线训练与评估待补齐，见上方基线核对。另列蓝藻存在性漏检率、各专家分配数、三个专家全错数、有正确专家却错选数，以及各支路的TCP误差、正确性AUROC、ECE和Brier分数。按既定并集Macro-F1选模，同时在报告明确暗光、少数类和原图表现的取舍，不根据报告追加搜索。
 
 部署流程为`RGB→SigLIP2路由→主支路argmax→执行所选一个专家→五分类＋存在性结果`，主支路精确并列时按固定专家顺序打破。一次真实单图验收须记录执行专家数=1；pooled、TCP真值、其他专家输出均不参与在线选择。存在性输出来自所选专家，阈值0.5，分类类别继续取五类argmax。
 
@@ -489,15 +505,29 @@ A100 任务根目录为 `/home/zhoujunyu/tsk-classification-mae-20261110`，其�
 
 ### seed 42 验证结论与方法冻结
 
-以下 Macro-F1 均使用同一份验证来源，三个场景各 `362` 张，原图单列；差值为 MAE 减 pooled，单位为百分点。
+以下为11月10日旧medium版seed42的完整跨场景验证表，11月11日16:56直接读取R740既有`router/seed42/validation_report.json`，未重新推理。三个场景各362张，并集1086张；原图362张单列。该表MAE为当时两阶段正确集合监督版本，与后续BCE课程路由及当前v2分别记录。
 
-| 验证范围 | MAE | pooled | 固定反光专家 | 差值 |
-| --- | ---: | ---: | ---: | ---: |
-| 三场景并集 | 0.755918 | 0.758153 | 0.773270 | -0.224 |
-| 原图 | 0.748682 | 0.745836 | 0.822867 | +0.285 |
-| 暗光 | 0.775066 | 0.766424 | 0.674654 | +0.864 |
-| 弱对比 | 0.787593 | 0.773825 | 0.786775 | +1.377 |
-| 反光 | 0.710183 | 0.733130 | 0.835717 | -2.295 |
+Macro-F1（%）：
+
+| 模型 | 原图 | 暗光 | 弱对比 | 反光 | 三场景并集 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline（pooled） | 74.58 | 76.64 | 77.38 | 73.31 | 75.82 |
+| 暗光专家 | 54.88 | 81.05 | 70.50 | 51.62 | 67.11 |
+| 弱对比专家 | 78.63 | 63.16 | 82.43 | 72.92 | 73.84 |
+| 反光专家 | 82.29 | 67.47 | 78.68 | 83.57 | 77.33 |
+| MAE | 74.87 | 77.51 | 78.76 | 71.02 | 75.59 |
+
+Accuracy（%）：
+
+| 模型 | 原图 | 暗光 | 弱对比 | 反光 | 三场景并集 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline（pooled） | 75.97 | 78.18 | 78.73 | 76.80 | 77.90 |
+| 暗光专家 | 56.91 | 81.77 | 72.10 | 52.21 | 68.69 |
+| 弱对比专家 | 78.45 | 74.03 | 82.87 | 75.41 | 77.44 |
+| 反光专家 | 81.77 | 75.69 | 80.11 | 84.25 | 80.02 |
+| MAE | 76.52 | 80.11 | 81.77 | 75.14 | 79.01 |
+
+三场景并集MAE比pooled低0.224个百分点，反光场景低2.295个百分点；原图、暗光、弱对比分别高0.285、0.864、1.377个百分点。下述统计保留原始精度。
 
 三场景并集的 MAE Accuracy 为 `0.790055`，pooled 为 `0.779006`；专家池 oracle 正确覆盖率为 `0.892265`。MAE 的 `228` 个错误中，`117` 个是三个专家全错，`111` 个是有专家答对但路由选错；其中反光切片有 `48` 个错选。并集存在性漏检率为 MAE `0.022700`、pooled `0.015532`。逐类 Precision/Recall/F1、混淆矩阵、路由分配和逐图错误保存在 `router/seed42/validation_report.json` 与 `validation_predictions.jsonl`。
 
