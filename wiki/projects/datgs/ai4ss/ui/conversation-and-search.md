@@ -1,14 +1,18 @@
 ---
 type: Note
 title: AI4SS 对话、搜索与运行问题
-description: PR1038已合入develop并部署5006；消息投递与乐观显示PR1409已合入develop，尚未部署；291项回归、类型检查与构建通过
+description: 11月11日5000恢复AI4SS客户构建develop@60a8d1b74，含PR1409；页面、28项静态资源及API代理检查通过
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T23:53:58+08:00'
+  at: '2026-11-11T16:40:33+08:00'
 sources:
+- id: ai4ss-5000-redeploy-20261111
+  resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/ai4ss-redeploy-20261111.YOGoe6/verified-result.json
+  author: process:codex
+  title: AI4SS客户构建、5000切换与公网及代理验证
 - id: message-delivery-optimism-pr1409
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1409
   author: agent:jarvis
@@ -65,6 +69,16 @@ sources:
 # AI4SS 对话、搜索与运行问题
 
 相关入口：[AI4SS UI 问题记录](../../ai4ss-ui-issues.md)。
+
+## 11月11日5000恢复AI4SS客户构建
+
+本人要求重新部署AI4SS到5000。部署前5000使用默认`datgs`构建；本次抓取并确认最新前端`develop@60a8d1b746fed49a331e7550ae90628c2d6fc710`，在独立工作树通过`yarn build:customer ai4ss`重新构建，207.45秒完成。构建显式使用`NEXT_PUBLIC_SERVER_URL=/api`、`BACKEND_PROXY_TARGET=http://localhost:5006`，产物目录为`.next-customers/ai4ss`。启动时沿用`getCustomerEnvironment("ai4ss")`取得的客户环境及同一产物目录，再调用原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`。通用`yarn build`会复制生产环境文件并构建默认客户，AI4SS更新使用上述客户构建入口。
+
+切换前核对同项目任务、共享目录及服务锁；5000无已建立连接，部署接口返回true。共享Redis的活动租约对应`FayuTest`审验任务，本次仅切换前端。沿用集成锁和frontend锁，核验旧supervisor的PID及启动token后停止旧前端并移入产物；5006 App PID `1738022`及启动token保持原样，前后端环境文件逐字节一致，原有两份前端环境修改保留。
+
+16:40验证完成：5000 supervisor为`2798948`，Node为`2798982`，Build ID为`jEy4o8rN3fk8PrEkGbUzl`。登录页及`/ai4ss`均返回200、标题为`AI4SS`；28项页面静态资源均返回200并与产物逐字节一致。5006直连与5000代理OpenAPI内容一致，匿名`/api/users/me`返回401；公网[AI4SS入口](http://182.92.185.42:5000/ai4ss)的标题与Build ID匹配。此次包含已合入develop的PR1409，复用其功能回归记录；本次执行客户配置检查、正式构建及部署访问验证。
+
+构建日志、配置备份、旧AI4SS产物及验证结果保存在开发机权限700目录`/home/tsk/projects/datgs/.dev/ai4ss-redeploy-20261111.YOGoe6/`，原默认`.next`产物继续保留供恢复。
 
 ## 13. 长对话带动右栏一起滚动（已修复）
 
@@ -196,7 +210,7 @@ Jarvis建议正常消费由消息到达和轮次完成驱动：空闲时入队�
 
 最终来源的共享会话21文件240项回归通过，另研究发起51项通过，AI4SS专项类型检查通过。新增15个运行时及真实排队/输入组件场景覆盖慢HTTP、刷新和快照、领取前后、正式Cell与HTTP乱序、结果不明后正式确认、delivered重试、停止确认、引导及切换线程。协议回归另覆盖普通历史与重连快照覆盖临时Cell。测试使用模拟HTTP及合成消息，未发起真实模型运行。
 
-AI4SS生产构建221.58秒通过，Build ID为`ZH1VM_6csZtIH6wMEIK1M`。构建使用`CIRCLE_NODE_TOTAL=2`将Next worker限制为1、`NODE_OPTIONS=--max-old-space-size=2560`；先前1.5GiB堆上限报JavaScript heap out of memory。仅调整本次构建进程的环境，构建保留既有policy-simulation图标导出告警。扩大选测另遇2项既有附件文案断言失败：测试期望“PDF页数不能超过200页”，当前服务返回“PDF页数超过允许上限”；相关服务、测试及依赖代码与develop无差异，保留在验证说明中。任务日志及设计保存在开发机`/home/tsk/projects/datgs/.dev/message-delivery-optimism-20261110/`；已将本次构建移至其`build/`，`release.json`记录源码和构建身份，供后续明确授权部署时复用。PR1409已合入develop，尚未部署；5006的PR1038部署状态保持上文记录。
+AI4SS生产构建221.58秒通过，Build ID为`ZH1VM_6csZtIH6wMEIK1M`。构建使用`CIRCLE_NODE_TOTAL=2`将Next worker限制为1、`NODE_OPTIONS=--max-old-space-size=2560`；先前1.5GiB堆上限报JavaScript heap out of memory。仅调整本次构建进程的环境，构建保留既有policy-simulation图标导出告警。扩大选测另遇2项既有附件文案断言失败：测试期望“PDF页数不能超过200页”，当前服务返回“PDF页数超过允许上限”；相关服务、测试及依赖代码与develop无差异，保留在验证说明中。任务日志及设计保存在开发机`/home/tsk/projects/datgs/.dev/message-delivery-optimism-20261110/`；已将本次构建移至其`build/`，`release.json`记录源码和构建身份。PR1409已随最新develop于11月11日部署5000，实际构建和访问检查见[本次部署](#11月11日5000恢复ai4ss客户构建)。
 
 ## 23. 编辑气泡、重新执行配色与回车提交（2026-11-01）
 
