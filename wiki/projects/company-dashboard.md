@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨服务工作台；按环境和应用管理配置与运行，API、Worker、Beat归属共享后端，关联设备盘点
+description: 法雨服务工作台；已按环境和应用分层，当前反馈重点不明、RAG条目难懂，待按服务用途调整
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -13,9 +13,13 @@ sources:
   resource: https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub
   author: project:fayu-service-hub
   title: Fayu Service Hub私有代码库
+- id: usability-feedback-20261111
+  resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
+  author: human:tang-shaokun
+  title: 反馈工作台杂乱、重点不明，RAG条目难以理解
 generated:
   by: agent:jarvis
-  at: '2026-11-11T09:53:37+08:00'
+  at: '2026-11-11T10:24:19+08:00'
 ---
 
 # Fayu Service Hub
@@ -102,6 +106,12 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 运行页按组件分别展示登记状态和现有采集结果。环境内直接依赖的资源折叠在资源导航中，间接依赖保留在依赖图。目录模型、实际进程和已有加密配置未迁移。首页将业务系统、设备、运行组件及依赖资源分开统计，统计口径见[设备与服务盘点](fayu-service-hub-inventory.md)。
 
 本轮前端构建、格式检查、Ruff 及差异检查通过，后端 47 项测试通过、2 项跳过。隔离真实 API、Redis、Taskiq Worker 的浏览器验收覆盖分组、组件折叠、旧链接、公共和组件档案、环境切换、Flower、共享资源、空环境、5 个视口、任务导出及登出，JavaScript 异常为零。上线后验证公网 TLS、入口与资源、登录和目录，11 份配置保持原样；API、Worker 未重启。回退产物和数据库备份分别位于开发机固定目录的 `var/frontend-releases/20261111-095213-component-hierarchy/` 与 `var/backups/20261111-095213-component-hierarchy/`。
+
+## 2026-11-11 当前界面的理解成本
+
+本人反馈工作台给人的感觉是“乱”“不知道什么是重点”，且很多条目“根本看不懂这个是啥”，截图以 RAG API、云端 dev、HTTPS 网关和本机待核实配置的并列列表为例。这是应用与运行组件分层上线后的继续反馈，不能据此前同意实施推定本人已满意现行版面。
+
+本轮只读核对现行代码与目录：RAG 网关和 API 同被归为后端条目；仅有配置的记录也参与同级展示。首页“需关注”同时包含停止维护、状态未知和未登记前端，界面未区分运行问题与资料完整度。Jarvis建议按用户能理解的服务用途组织入口，将网关放在服务的访问入口与组件内，将尚未核实归属的地址和本机配置放在待核实资料中；常用信息优先显示服务用途、使用方、访问地址、部署位置及有证据的运行状态。已制作可切换概览、配置和调用关系的对话内示意，技术组件和待核实资料默认折叠。该建议为本轮讨论方向，尚未修改或部署工作台。
 
 ## DATGS接入
 
