@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2已入队：旧来源三档场景、共同E0和三专家、SigLIP2的BCE加TCP路由；两机自动交接，冻结后仅评估seed42
+description: seed42 v2场景图与A100数据复制完成；E0因启动器解析Python符号链接而失败，三专家及路由尚未开始
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-training-status-1418
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-training-status-1418
+    author: agent:jarvis
   - id: seed42-v2-launch
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-launch
     author: agent:jarvis
@@ -98,19 +101,21 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
-**当前安排（2026-11-11）：** 本人确认完整方案后要求“启动训练”。12:42（Asia/Shanghai），seed42 v2主队列已启动，先完成旧来源三场景三档构建，再训练共同E0、三个专家和SigLIP2的BCE＋TCP路由；两机交接由后台控制器接续。新增图片继续排除，不增加方法对照。验证及单专家推理通过后冻结版本，再仅评估seed42；旧版43/44路由及统一测试保持暂停。已有77.73%验证结果属于旧专家和冻结ResNet18上的BCE路由，新版尚无成绩。
+**当前进度（2026-11-11 14:18，Asia/Shanghai）：** seed42 v2于12:42启动，已完成31923张三场景三档图像构建及A100所需14880张训练／验证场景图复制。12:59:44，R740的E0子进程因`ModuleNotFoundError: No module named 'torch'`退出，主队列为`failed / E0`；13:03:39，A100交接控制器随之退出。E0尚未开始训练，三专家、SigLIP2的BCE＋TCP路由及最终评估均未开始，新版暂无训练权重和成绩。已有77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。恢复后仍按下述单一seed42配方执行，新增图片继续排除，旧版43/44路由及统一测试保持暂停。
 
 ## 本轮启动与运行入口（2026-11-11）
 
-主队列于12:42:43启动，R740控制器PID为`3060946`，首次状态为`running / scene_build`，接管同一数据目录已有场景构建进程`2988804`，避免重复生成。代码提交`9e32e554f2599136d3f47297bd087e39a7bdf3d2`已合入R740本地main；实际运行工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-seed42-v2-20261111`，分支`user/tangshaokun/classification-seed42-v2`，启动时源码干净。该工作树仍被队列使用，训练结束前保留。
+主队列于12:42:43启动，R740控制器PID为`3060946`，首次状态为`running / scene_build`，接管同一数据目录已有场景构建进程`2988804`，避免重复生成。代码提交`9e32e554f2599136d3f47297bd087e39a7bdf3d2`已合入R740本地main；实际运行工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-seed42-v2-20261111`，分支`user/tangshaokun/classification-seed42-v2`，启动时源码干净。该工作树保留本轮失败现场及恢复入口。
+
+14:18核查确认启动失败原因：`scripts/run_classification_pipeline.py:41`对`args.python`调用`resolve()`，将`/home/tsk/projects/cyanobacteria_mae/.venv/bin/python`的符号链接解析到底层uv Python，随后以该路径启动E0。只读探针确认原虚拟环境的`sys.prefix`指向`.venv`且可定位torch；解析后的解释器`sys.prefix`指向uv基础安装且`torch_spec=None`。该失败发生在训练入口执行前，本轮尚无`runs/`目录或checkpoint。两台机器均无本轮训练进程，A100 GPU 0当次利用率为0%。恢复需保留虚拟环境解释器路径，并重新启动主队列和A100交接控制器；已成功生成的场景与复制数据可复用。本次仅核查进度，未修改训练代码或重启队列。
 
 本版数据及产物根目录为R740的`/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/`。四份原图清单和参考图清单直接复制自11月9日冻结协议，未重扫图库或重新划分；旧版产物保留。12:51实查确认3547个来源清单逐字节相同、来源和日期组互斥，原图文件大小全部匹配冻结盘点，报告在`reports/source_isolation_audit.json`。五类各一张专家训练来源的原图与九档场景抽样已查看，保留既定参数；抽样及观察在`reports/scene-training-review/`。原图E0契约和三档唯一ID的定向检查已通过，全量场景构建还会检查ID唯一性及总数。
 
 资源分工为R740 GPU 0训练E0与暗光专家，A100 GPU 0依次训练弱对比和反光专家；各卡串行，CUDA分配器上限45%，保留两机现有服务。专家全部导回后，R740自动执行8354行三专家矩阵、5＋12轮路由、验证报告、单图实际执行一个专家的验收、版本冻结及seed42最终评估；不训练新的pooled，也不启动43/44路由或旧统一测试。12:42启动时最终测试未打开，测试阶段依赖`method_freeze.json`及绑定权重检查。
 
-A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/code`，同一提交且源码干净；复用既有独立Python环境，通过`PYTHONPATH`指向该副本。两机均为Python3.10.19、Torch2.5.1+cu121、timm1.0.28、Lightning2.5.6及Hydra1.3.2。A100只复制两个专家的训练／验证场景14880张及清单，不复制测试图；E0成功后传递同一个最佳完整checkpoint，各专家仅取网络参数初始化新run。A100训练尚需等E0及数据交接完成。
+A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/code`，同一提交且源码干净；复用既有独立Python环境，通过`PYTHONPATH`指向该副本。两机均为Python3.10.19、Torch2.5.1+cu121、timm1.0.28、Lightning2.5.6及Hydra1.3.2。A100已复制两个专家的训练／验证场景14880张及清单，未复制测试图；E0成功后传递同一个最佳完整checkpoint，各专家仅取网络参数初始化新run。A100专家训练等待修复启动器并完成E0。
 
-自动交接owner在ThinkPad后台运行，初始PID`482837`，启动时间12:46:40；执行副本为`tmp/classification-seed42-v2-20261111/a100_bridge.py`，权威脚本保存于R740数据根的`pipeline/a100_bridge.py`。控制器等待场景构建、复制A100数据、等待E0、传递初始化权重，在A100 GPU 0连续三次空闲后启动两个专家，再逐个导回成功且子进程已退出的run。导回时保留`a100_run_manifest.json`、硬件历史与原契约，正式manifest的checkpoint路径调整为R740位置。交接期间需要ThinkPad保持运行和联网；两机训练进程均脱离对话独立执行。
+自动交接owner于12:46:40在ThinkPad后台启动，初始PID`482837`，13:03:39因E0失败退出；执行副本为`tmp/classification-seed42-v2-20261111/a100_bridge.py`，权威脚本保存于R740数据根的`pipeline/a100_bridge.py`。控制器按场景构建、复制A100数据、等待E0、传递初始化权重的顺序交接，在A100 GPU 0连续三次空闲后启动两个专家，再逐个导回成功且子进程已退出的run。导回时保留`a100_run_manifest.json`、硬件历史与原契约，正式manifest的checkpoint路径调整为R740位置。交接期间需要ThinkPad保持运行和联网；控制器与训练进程均设计为脱离对话独立执行。
 
 启动前最终CPU回归为35项通过、4项GPU测试未选中；定向检查覆盖全对／全错梯度、TCP更新共享层、末两层冻结边界、阶段2中断后保留阶段1全局best、变更契约在写缓存及manifest前拒绝恢复，以及实际只执行所选一个专家。正式SigLIP2官方权重加载及单个丢弃批次的混合精度GPU前向／反向／优化通过，CUDA峰值分配`785607168`字节；该检查未生成正式训练权重，未使用测试图。权重来源及GPU检查分别在`source/siglip2-provenance.json`、`reports/siglip_gpu_preflight.json`。
 
