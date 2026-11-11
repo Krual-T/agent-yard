@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2训练中；汇报统一列pooled与每个专家的跨场景表现，新三档配方的pooled尚缺
+description: seed42 v2的E0已完成15轮、最佳原图F1为81.36%；三专家等待E0，当前汇报先略过pooled
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-progress-1707
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-progress-1707
+    author: agent:jarvis
   - id: baseline-and-cross-scene-reporting
     resource: conversation://codex/01a1c940-404b-75e3-a3d5-5a04b16c49d0
     author: human:tang-shaokun
@@ -122,7 +125,7 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
-**当前进度（2026-11-11 16:39，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成12个完整epoch，正在第13轮。当前最佳为第11轮，原图验证Macro-F1为81.36%、Accuracy为82.04%；最新第12轮为76.81%／78.73%。近几轮约9分钟／轮，best与last完整checkpoint已保存；E0最多60轮并按patience12早停。本人提出利用两张A100并行后，16:38:30已切换双卡交接控制器，状态为`running / waiting_for_E0`。E0结束后，暗光在R740 GPU 0、弱对比在A100 GPU 0、反光在A100 GPU 1并行训练，三者从同一E0最佳权重初始化。三专家、SigLIP2路由及最终评估尚未开始，测试保持封存。全量31923张场景图及A100的14880张副本继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
+**当前进度（2026-11-11 17:07，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成15个完整epoch，正在第16轮。当前最佳为第11轮，原图验证Macro-F1为81.36%、Accuracy为82.04%；最新第15轮为80.77%／81.77%，均使用362张原图验证。best与last完整checkpoint已保存，last于17:01:29更新；E0最多60轮并按patience12早停。主控制器、训练子进程与双卡交接控制器均存活，R740 GPU 0实测利用率81%。双卡交接状态为`running / waiting_for_E0`，A100两个专家均尚无run。E0结束后，暗光在R740 GPU 0、弱对比在A100 GPU 0、反光在A100 GPU 1并行训练，三者从同一E0最佳权重初始化。三个专家尚未训练，原图及各场景成绩均待产生；SigLIP2路由、跨场景验证报告和最终评估尚未开始，测试保持封存。全量31923张场景图及A100的14880张副本继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
 
 ## 汇报口径与基线核对（2026-11-11）
 
@@ -131,6 +134,8 @@ sources:
 分类沿用此定义。“全部训练数据”指固定专家训练来源所生成的三场景并集；路由训练、验证和测试来源继续独立保留。旧medium版pooled每轮使用6354张图；按当前weak／medium／strong三档配方，匹配的pooled应使用2118个专家训练来源生成的19062张场景图。E0每轮使用2118张原图，每个场景专家每轮使用对应场景6354张图。
 
 **当前对照缺口：** 16:56核查现行v2源码与启动配置，完整配方只训练E0和三个专家，路由矩阵及最终评估均显式设置`include_pooled=False`；新三档pooled尚未训练或入队。已有medium版pooled成绩保留为历史结果。完成本轮完整比较仍需补齐同数据、同E0初始化及专家微调配方的pooled和跨场景评估，报告中明确列为待完成项。
+
+本人随后明确，当前只看v2结果，可以先不报告pooled。当前进度表据此列E0、三个专家及MAE，给出已经产生的v2指标和待训练／待评估状态；旧medium版不填入当前表。pooled作为后续完整比较的待完成项保留，本次汇报调整不增加训练任务。
 
 后续报告以Baseline（pooled）、暗光专家、弱对比专家、反光专家、MAE为行，以原图、暗光、弱对比、反光、三场景并集为列；三个场景再展开弱／中／强九个切片。E0原图参照另外标注。每个模型在全部评测列使用相同来源及样本，不将专家各自在本场景选模时的分数拼成总体比较。主表列Macro-F1，另列Accuracy、逐类指标、存在性漏检及路由错误分析；验证与最终测试分别成表。训练进度与完整跨场景成绩分别注明状态，未完成项显示待训练／待评估。
 
