@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2于14:54修复并恢复；E0已在3090实际训练，A100交接已恢复并复用14880张场景图等待E0
+description: seed42 v2的E0已完成4轮，原图验证Macro-F1为72.19%；A100交接正常，等待E0完成及最佳权重
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-progress-1521
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-progress-1521
+    author: agent:jarvis
   - id: seed42-v2-startup-recovery
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-startup-recovery
     author: agent:jarvis
@@ -104,7 +107,7 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
-**当前进度（2026-11-11 15:02，Asia/Shanghai）：** seed42 v2的启动器已修复，14:54:21主队列恢复，E0已在R740 RTX 3090 GPU 0完成第1个完整epoch，耗时313.73秒，正在第2轮，TensorBoard已记录global step 339。首轮原图验证Macro-F1为0.414905、Accuracy为0.558011，属于训练初期结果。14:54:40，A100交接控制器恢复为`running / waiting_for_E0`，复用已核验的14880张训练／验证场景图，E0完成后自动交接同一个最佳权重并训练弱对比和反光专家。全量31923张场景图继续复用。三专家、SigLIP2路由及最终评估尚未开始；已有77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。继续执行下述单一seed42配方，新增图片排除，旧版43/44路由及统一测试保持暂停。
+**当前进度（2026-11-11 15:21，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成4个完整epoch，原图验证Macro-F1依次为41.49%、45.73%、67.22%、72.19%；当前最佳为第4轮，Accuracy为77.62%。解冻骨干后的第3、4轮分别耗时537.36、531.09秒，约8.9分钟／轮。E0继续训练，最多60轮并按patience12早停；尚无最终模型成绩。A100交接控制器在本机仍存活，状态为`running / waiting_for_E0`，复用14880张训练／验证场景图，待E0完成后自动交接同一最佳权重并训练弱对比和反光专家。三专家、SigLIP2路由及最终评估尚未开始，测试保持封存。全量31923张场景图继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
 
 ## 本轮启动与运行入口（2026-11-11）
 
