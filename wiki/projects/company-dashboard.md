@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨内部服务工作台；HTTPS 7006 直连，按环境查前端、共享后端、依赖与配置，关联设备盘点
+description: 法雨服务工作台；按环境和应用管理配置与运行，API、Worker、Beat归属共享后端，关联设备盘点
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
   title: Fayu Service Hub私有代码库
 generated:
   by: agent:jarvis
-  at: '2026-11-11T00:41:36+08:00'
+  at: '2026-11-11T09:53:37+08:00'
 ---
 
 # Fayu Service Hub
@@ -32,7 +32,7 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 ## 仓库与部署
 
-公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main。[PR #8](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8) 交付多环境工作台，快进合入 main 并发布前端 **202e1bd**。
+公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main。[PR #8](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8) 交付多环境工作台，快进合入 main 并发布前端 **202e1bd**。[PR #9](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/9) 完成应用与运行组件分层，快进合入 main，当前前端 **b4488ac**。
 
 - 开发与运行主机：`fayu-dev-tsk`；固定仓库`/home/tsk/projects/company-dashboard`，最终分支main。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
 - SSH远端：`git@codeup.aliyun.com:650e8d2192108620057189c1/fayu-service-hub.git`。API仅绑定`127.0.0.1:8129`，只信任回环代理；systemd用户服务为`fayu-service-hub-api`和`fayu-service-hub-worker`，tsk已有linger。
@@ -94,6 +94,14 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 首页以系统 × prod / test / dev 展示部署覆盖，点进环境查看客户前端、共享后端、任务和资源。配置随部署切换，沿用加密归档、管理员读写权限和版本比较。归档保存在工作台，配置发布仍走各服务的部署流程；实际生效版本待服务侧回报。运行页使用现有只读采集，未接探针的部署展示登记状态。设备页显示主机及所属部署，另列无主机的托管资源。
 
 前端和实机盘点数据在隔离实例通过浏览器验收，覆盖登录、DATGS 四个生产前端、环境切换、配置隔离、局部依赖、运行页、设备展开、变更记录、移动布局和登出。后端回归 47 项通过、2 项跳过。生产先备份 SQLite，经既有鉴权 API 登记资产，再原子替换前端入口；API 和 Taskiq Worker 未重启，原有 11 份配置归档未修改。备份与盘点导入清单位于开发机固定目录 `var/backups/20261111-092616-environment-workspace/`，前端回退产物位于 `var/frontend-releases/20261111-092616-environment-workspace/`。
+
+## 2026-11-11 应用与运行组件分层
+
+本人看到配置页的部署下拉框后，询问 API、Celery Worker、Beat、Flower 是否属于同一个服务，并在解释后明确要求修改。DATGS 的 API、Worker、Beat 使用同一套后端代码，以独立进程运行；工作台将它们归入一个“共享后端”入口，客户前端和 Flower 运维工具分别展示。配置页默认显示公共配置，Worker/Beat 的现有档案折叠在组件专属配置中，旧的组件直达链接继续定位到对应档案。公共配置仍保存在主后端部署上，实际发布沿用服务的部署流程。
+
+运行页按组件分别展示登记状态和现有采集结果。环境内直接依赖的资源折叠在资源导航中，间接依赖保留在依赖图。目录模型、实际进程和已有加密配置未迁移。首页将业务系统、设备、运行组件及依赖资源分开统计，统计口径见[设备与服务盘点](fayu-service-hub-inventory.md)。
+
+本轮前端构建、格式检查、Ruff 及差异检查通过，后端 47 项测试通过、2 项跳过。隔离真实 API、Redis、Taskiq Worker 的浏览器验收覆盖分组、组件折叠、旧链接、公共和组件档案、环境切换、Flower、共享资源、空环境、5 个视口、任务导出及登出，JavaScript 异常为零。上线后验证公网 TLS、入口与资源、登录和目录，11 份配置保持原样；API、Worker 未重启。回退产物和数据库备份分别位于开发机固定目录的 `var/frontend-releases/20261111-095213-component-hierarchy/` 与 `var/backups/20261111-095213-component-hierarchy/`。
 
 ## DATGS接入
 
