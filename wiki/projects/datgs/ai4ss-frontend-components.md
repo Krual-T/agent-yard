@@ -11,7 +11,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-10T21:00:12+08:00'
+  at: '2026-11-11T16:40:33+08:00'
 sources:
 - id: before-organization-20261106
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-frontend-components.md
@@ -23,7 +23,7 @@ sources:
 
 ## 记录导航
 
-5000／5006的当前运行来源、修复PR与部署验证统一见[对话并发修复合入与5006部署](ai4ss/ui/conversation-and-search.md#11月10日合入develop与5006部署)；此前main撤回及恢复部署保留在[历史记录](ai4ss/ui/conversation-and-search.md#main撤回恢复部署与develop重提)。下方页面调整、展示核查及部署内容保留历史；10月的交付与验收见[部署历史](ai4ss/frontend-deployment-2026-10.md)，组件合同与命名见[组件设计依据](ai4ss/frontend-component-design.md)。UI反馈按[问题入口](ai4ss-ui-issues.md)查找，各历史部署只对应其记录时间。
+5000当前AI4SS构建及访问验证见[11月11日重新部署](ai4ss/ui/conversation-and-search.md#11月11日5000恢复ai4ss客户构建)，5006当前来源及Celery关闭状态见[同日后端部署](../zhuanbao-writing-agent-team.md#11月11日开发机部署与celery排查)；此前main撤回及恢复部署保留在[历史记录](ai4ss/ui/conversation-and-search.md#main撤回恢复部署与develop重提)。下方页面调整、展示核查及部署内容保留历史；10月的交付与验收见[部署历史](ai4ss/frontend-deployment-2026-10.md)，组件合同与命名见[组件设计依据](ai4ss/frontend-component-design.md)。UI反馈按[问题入口](ai4ss-ui-issues.md)查找，各历史部署只对应其记录时间。
 
 ## 2026-11-01 Dashboard mock恢复与工作区侧栏简化
 
