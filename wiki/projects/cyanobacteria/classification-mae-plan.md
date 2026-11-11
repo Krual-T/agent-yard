@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42完整训练方案：共同E0、三场景三档专家与SigLIP2的BCE加TCP路由；沿用已有来源，暂不做方法对照
+description: seed42 v2已入队：旧来源三档场景、共同E0和三专家、SigLIP2的BCE加TCP路由；两机自动交接，冻结后仅评估seed42
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-launch
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-launch
+    author: agent:jarvis
   - id: complete-training-request
     resource: conversation://codex/01a1c09d-31c0-7da0-857c-86051e06d412
     author: human:tang-shaokun
@@ -95,7 +98,37 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
-**当前安排（2026-11-11）：** 本人要求先不做对照，交付一份完整训练方案。下面收敛为单一seed42配方：共同分类底座E0、三个三档场景专家、SigLIP2编码的BCE正确性主任务加TCP连续辅助任务。本次交付为方案，尚未启动该版正式训练；已有77.73%验证结果属于旧专家和冻结ResNet18上的BCE路由。新增图片继续排除，43/44路由及统一测试继续暂停；09:53已将自动收尾状态写为`paused / user_hold_seed42_only`。
+**当前安排（2026-11-11）：** 本人确认完整方案后要求“启动训练”。12:42（Asia/Shanghai），seed42 v2主队列已启动，先完成旧来源三场景三档构建，再训练共同E0、三个专家和SigLIP2的BCE＋TCP路由；两机交接由后台控制器接续。新增图片继续排除，不增加方法对照。验证及单专家推理通过后冻结版本，再仅评估seed42；旧版43/44路由及统一测试保持暂停。已有77.73%验证结果属于旧专家和冻结ResNet18上的BCE路由，新版尚无成绩。
+
+## 本轮启动与运行入口（2026-11-11）
+
+主队列于12:42:43启动，R740控制器PID为`3060946`，首次状态为`running / scene_build`，接管同一数据目录已有场景构建进程`2988804`，避免重复生成。代码提交`9e32e554f2599136d3f47297bd087e39a7bdf3d2`已合入R740本地main；实际运行工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-seed42-v2-20261111`，分支`user/tangshaokun/classification-seed42-v2`，启动时源码干净。该工作树仍被队列使用，训练结束前保留。
+
+本版数据及产物根目录为R740的`/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/`。四份原图清单和参考图清单直接复制自11月9日冻结协议，未重扫图库或重新划分；旧版产物保留。12:51实查确认3547个来源清单逐字节相同、来源和日期组互斥，原图文件大小全部匹配冻结盘点，报告在`reports/source_isolation_audit.json`。五类各一张专家训练来源的原图与九档场景抽样已查看，保留既定参数；抽样及观察在`reports/scene-training-review/`。原图E0契约和三档唯一ID的定向检查已通过，全量场景构建还会检查ID唯一性及总数。
+
+资源分工为R740 GPU 0训练E0与暗光专家，A100 GPU 0依次训练弱对比和反光专家；各卡串行，CUDA分配器上限45%，保留两机现有服务。专家全部导回后，R740自动执行8354行三专家矩阵、5＋12轮路由、验证报告、单图实际执行一个专家的验收、版本冻结及seed42最终评估；不训练新的pooled，也不启动43/44路由或旧统一测试。12:42启动时最终测试未打开，测试阶段依赖`method_freeze.json`及绑定权重检查。
+
+A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/code`，同一提交且源码干净；复用既有独立Python环境，通过`PYTHONPATH`指向该副本。两机均为Python3.10.19、Torch2.5.1+cu121、timm1.0.28、Lightning2.5.6及Hydra1.3.2。A100只复制两个专家的训练／验证场景14880张及清单，不复制测试图；E0成功后传递同一个最佳完整checkpoint，各专家仅取网络参数初始化新run。A100训练尚需等E0及数据交接完成。
+
+自动交接owner在ThinkPad后台运行，初始PID`482837`，启动时间12:46:40；执行副本为`tmp/classification-seed42-v2-20261111/a100_bridge.py`，权威脚本保存于R740数据根的`pipeline/a100_bridge.py`。控制器等待场景构建、复制A100数据、等待E0、传递初始化权重，在A100 GPU 0连续三次空闲后启动两个专家，再逐个导回成功且子进程已退出的run。导回时保留`a100_run_manifest.json`、硬件历史与原契约，正式manifest的checkpoint路径调整为R740位置。交接期间需要ThinkPad保持运行和联网；两机训练进程均脱离对话独立执行。
+
+启动前最终CPU回归为35项通过、4项GPU测试未选中；定向检查覆盖全对／全错梯度、TCP更新共享层、末两层冻结边界、阶段2中断后保留阶段1全局best、变更契约在写缓存及manifest前拒绝恢复，以及实际只执行所选一个专家。正式SigLIP2官方权重加载及单个丢弃批次的混合精度GPU前向／反向／优化通过，CUDA峰值分配`785607168`字节；该检查未生成正式训练权重，未使用测试图。权重来源及GPU检查分别在`source/siglip2-provenance.json`、`reports/siglip_gpu_preflight.json`。
+
+当前状态以以下运行文件实时读取，PID只作本次启动记录：
+
+- R740：`pipeline/state.json`、`pipeline/launch_manifest.json`、`logs/complete_pipeline.log`、`logs/{E0,dark_shadow,classification_mae}.log`。
+- 自动交接：R740的`pipeline/a100_bridge_state.json`；ThinkPad的`tmp/classification-seed42-v2-20261111/a100_bridge_state.json`和`a100_bridge.log`。
+- A100：任务目录下`data/pipeline/state.json`、`data/pipeline/launch_manifest.json`及`logs/experts_queue.log`，在交接启动后生成。
+- 模型与路由：`runs/seed42/*/run_manifest.json`、`checkpoints/{best,last}.ckpt`、`router/seed42/{best,last,router}.pt`及`validation_report.json`。
+- 冻结及测试：`pipeline/method_freeze.json`、`reports/seed42-test/evaluation_report.json`；这些文件由后续阶段生成，存在与状态须实时核对。
+
+主队列启动命令如下。恢复前先核对owner、失败日志和最后完整恢复点；不要在活跃队列旁重复执行。自动交接中断时先查已复制、已启动、已导回阶段，再接续对应动作。
+
+```bash
+PYTHONPATH=src /home/tsk/projects/cyanobacteria_mae/.venv/bin/python scripts/run_classification_pipeline.py \
+  --recipe complete --data /data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111 \
+  --gpu 0 --seed 42 --external-experts low_contrast glare_wave --final-test
+```
 
 ## 本轮完整训练方案（2026-11-11）
 
@@ -178,7 +211,7 @@ sources:
 
 ### 7. 复用现有代码与训练恢复
 
-2026-11-11只读核对的目标为R740 `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_mae`，本地main提交`3012b344cc16a0a2fb341125ecd6e961c5f526ae`；未提交改动属于`tools/luna_annotation`，不涉及本方案。当前代码已有分类专家、完整网络权重初始化、正确性BCE及评估；三档分类构建、分类SigLIP2部分微调、TCP双支路和路由完整轮恢复仍需实现。
+方案阶段核对的目标为R740 `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_mae`，当时main为`3012b344cc16a0a2fb341125ecd6e961c5f526ae`。随后提交`9e32e55`已实现下表中的三档构建、E0增强策略、分类SigLIP2部分微调、TCP双支路和路由完整轮恢复，并启动上述队列。主工作区`tools/luna_annotation`的其他改动保持原样。
 
 | 位置 | 复用与必要改动 |
 | --- | --- |
@@ -207,7 +240,7 @@ sources:
 
 ### 专家与路由分别怎样对齐
 
-以下为本轮整理的拟实施配方。本次实际新增训练是后述两个独立能力预测头；本域 E0、三档专家和 SigLIP2 路由重训尚未启动。数据继续使用旧分类库中冻结的 3547 个来源，保持专家训练／路由训练／验证／测试的日期隔离，新增图片继续排除。
+以下保留11月11日启动前的对齐与讨论记录。当时新增训练仅为后述两个独立能力预测头；E0、三档专家和SigLIP2重训随后按上方完整配方入队。数据继续使用旧分类库中冻结的 3547 个来源，保持专家训练／路由训练／验证／测试的日期隔离，新增图片继续排除。
 
 | 环节 | 分割最终方案 | 分类首轮实际方案 | seed 42 对齐配方 |
 | --- | --- | --- | --- |
@@ -242,7 +275,7 @@ sources:
 
 ### 连续细分信号的补充候选（2026-11-11）
 
-本人随后提出，分类正确性的0／1信号缺少IoU那样的细分程度，询问是否可以新增信号。BCE的损失及梯度连续，当前监督目标仍为二值；细分应补在专家质量的监督上。Jarvis优先建议保留正确性BCE，并增加同为正确或同为错误的专家间的margin辅助排序。本节是待比较方案，尚未训练该新候选。
+本人随后提出，分类正确性的0／1信号缺少IoU那样的细分程度，询问是否可以新增信号。BCE的损失及梯度连续，当前监督目标仍为二值；细分应补在专家质量的监督上。Jarvis优先建议保留正确性BCE，并增加同为正确或同为错误的专家间的margin辅助排序。该margin候选当时未训练，后续按本人要求收敛为上方单一BCE＋TCP完整配方。
 
 定义概率形式的多分类margin：`m_j = p_j(y) - max[p_j(k), k≠y]`，其中y为真实类别。该分数位于[-1,1]，正值表示真实类别严格排第一，负值表示存在分数更高的错误类别；精确并列时沿用真实argmax结果确定正确性。它刻画模型分数的间隔，同一正确性内也有连续差异。多分类margin的经典思路见[Crammer与Singer](https://www.jmlr.org/papers/v2/crammer01a.html)，本方案采用上述概率形式。
 
@@ -286,7 +319,7 @@ TCP会给出0.1、0.4、0.8等连续训练目标。ConfidNet讨论了TCP在`[1/K
 
 以上四条概率规则都需要先执行三专家，只作为使用完整专家输出的开发参照。MCP相对BCE路由的并集Macro-F1高0.56个百分点，其中暗光77.75%、弱对比80.61%、反光76.23%。这次温度缩放后三专家验证ECE（15个等宽分箱）分别从9.54%升至16.37%、5.84%升至8.56%、3.99%升至10.97%；因此记录为温度缩放选择规则，未将其描述为已改善验证校准。专家MCP识别正确／错误的验证AUROC依次为0.6654、0.7096、0.7017，分数仍有较多重叠。所有数值均来自开发验证，同一来源的三个场景不视为三次独立采集。
 
-Jarvis建议将`BCE+TCP辅助`与`BCE+margin辅助`分别比较，保留现有BCE基线。TCP候选在路由共享隐藏层后增加三维sigmoid支路，以`p_j(y)`为目标用MSE训练；主支路继续预测三专家正确性，部署时取主支路最高分、执行一个专家。共享隐藏层参与训练，即便图像编码器冻结，辅助任务仍可影响主任务；特征、课程、预算和seed42保持一致。TCP支路的收益、与纯TCP选路的差异尚未实测，主候选先按验证Macro-F1、分场景和少数类表现评估，另列校准与错误识别指标。当前阶段仅完成研究和现有输出分析，未训练TCP或margin新候选。
+Jarvis建议将`BCE+TCP辅助`与`BCE+margin辅助`分别比较，保留现有BCE基线。TCP候选在路由共享隐藏层后增加三维sigmoid支路，以`p_j(y)`为目标用MSE训练；主支路继续预测三专家正确性，部署时取主支路最高分、执行一个专家。共享隐藏层参与训练，即便图像编码器冻结，辅助任务仍可影响主任务；特征、课程、预算和seed42保持一致。TCP支路的收益、与纯TCP选路的差异尚未实测，主候选先按验证Macro-F1、分场景和少数类表现评估，另列校准与错误识别指标。此次置信度讨论时仅完成研究和现有输出分析；随后本人要求先不做对照，BCE＋TCP已进入上方完整训练队列，margin候选未训练。
 
 ### 已完成的低成本监督对照
 
