@@ -45,9 +45,13 @@ sources:
   resource: ../research/fayu-service-hub-data-model/调研报告.md
   author: agent:jarvis
   title: 应本人要求，对照 Backstage、NetBox、GitLab 和 iTop 的实际模型及来源规则
+- id: fresh-schema-examples-20261111
+  resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
+  author: human:tang-shaokun
+  title: 要求给出改好的表设计，不受已有表约束，每表只需一条示例
 generated:
   by: agent:jarvis
-  at: '2026-11-11T16:00:54+08:00'
+  at: '2026-11-11T16:39:59+08:00'
 ---
 
 # Fayu Service Hub
@@ -190,9 +194,17 @@ Jarvis建议项目管理仓库列表，服务关联具体仓库及必要的代�
 
 服务归属继续由项目关联表达；运行依赖落在具体部署，向服务及项目页面汇总，避免重复手填。Celery 业务依赖注明异步任务经 Redis 队列到 Worker，并分别展示 API/Beat 投递、Worker 消费等关系；实际队列和消费方需凭配置或采集证据登记。关系类型应明确 HTTP、异步任务、队列或数据库等用途。[Backstage 模型](https://backstage.io/docs/features/software-catalog/system-model/)及[关系定义](https://backstage.io/docs/features/software-catalog/well-known-relations/)提供包含与依赖分别表达的参考。以上调整已用于本人随后要求的整理版 Excel；工作台表结构和数据库未修改。
 
-当前交付为[法雨服务工作台整理后数据](/home/Shaokun.Tang/.codex/visualizations/2026/11/11/01a1c861-f30a-7cc2-9708-c15354271628/outputs/01a1c861-f30a-7cc2-9708-c15354271628/法雨服务工作台-整理后数据.xlsx)，**7 张候选数据表各一 Sheet，另有说明页，共 253 条**：项目 6、项目仓库 2、服务与资源 49、设备 8、部署 71、依赖 106、配置元数据 11。移除“共享基础设施”项目 ID 4，将其原属 14 项资源或共享服务的项目关联留空，使用登记类别和归属范围区分；49 项中有 15 项基础设施资源，其余项目内资源保留原归属。
+此前实际值清单为[法雨服务工作台整理后数据](/home/Shaokun.Tang/.codex/visualizations/2026/11/11/01a1c861-f30a-7cc2-9708-c15354271628/outputs/01a1c861-f30a-7cc2-9708-c15354271628/法雨服务工作台-整理后数据.xlsx)，**7 张候选数据表各一 Sheet，另有说明页，共 253 条**：项目 6、项目仓库 2、服务与资源 49、设备 8、部署 71、依赖 106、配置元数据 11。移除“共享基础设施”项目 ID 4，将其原属 14 项资源或共享服务的项目关联留空，使用登记类别和归属范围区分；49 项中有 15 项基础设施资源，其余项目内资源保留原归属。
 
 仓库表只归并原清单已有的 Fayu Service Hub 和 DATGS 后端两个 URL，仓库 ID 1、2 均标为候选。服务关联仓库，DATGS Worker、Beat 按已确认的共用后端代码关系关联 `datgs-backend`；其他缺失地址留空。106 条依赖未增删端点，按原备注整理关系类型；其中 8 条 DATGS API/Beat 到 Worker 的关系注明 Redis DB31 中介，保留开发与测试可能跨环境消费的原证据，未编造具体 Celery 队列名。原备注、原时间、来源方式、核对结果及修改说明均保留。已核对保存后的关联、数据与原值、筛选和下拉选项，并检查全部 Sheet 的排版及汇总公式。
+
+**重新设计与单条示例交付**
+
+本人随后明确：“给我改好后的，别管之前有什么，你给出每个表的一条示例即可。”本轮采用全新业务表设计，不要求兼容旧表或沿用旧盘点数据。交付[新版表结构与单条示例](/home/Shaokun.Tang/.codex/visualizations/2026/11/11/01a1c861-f30a-7cc2-9708-c15354271628/outputs/01a1c861-f30a-7cc2-9708-c15354271628/法雨服务工作台-新版表结构与单条示例.xlsx)：12 张业务表各一 Sheet，另有设计说明，共 12 条相互关联的虚构记录。每条记录纵向按字段展示具体值、类型、必填条件和关联；共核对 83 个字段值。示例中的名称、地址、指标和人员均不作为真实资产资料。
+
+12 张表为 `projects`、`repositories`、`services`、`hosts`、`instances`、`resources`、`endpoints`、`dependencies`、`configurations`、`sources`、`observations`、`field_origins`。示例串起 DATGS API 开发实例向 Redis DB0 的 `example.tasks` 队列投递任务，运行 API 的 `metrics.celery_active` 对应观测值 2。正式数据要求每个展示业务值均可追溯来源；本文件来源表只演示一条，其余来源记录省略，系统标识、记录时间和来源元数据不递归追溯。
+
+独立设计复审通过：依赖唯一性明确包含发起实例，多个投递方可共用队列；删除本次无须引入的来源轮询间隔、启用开关和字段覆盖策略，保留来源与目标值同步写入的要求。已验证跨表引用、目标二选一、入口归属、配置队列名与资源一致、来源字段路径及导出后的全部示例值，并检查全部 Sheet 排版。以上为设计与示例交付，应用代码、数据库和表结构未修改。
 
 **此前字段层面的建议**
 
