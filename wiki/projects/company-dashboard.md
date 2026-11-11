@@ -33,9 +33,13 @@ sources:
   resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
   author: human:tang-shaokun
   title: 明确 ragservice 与 paddleocr 各自是独立项目，纠正原 RAG与OCR 合并归类
+- id: catalog-model-discussion-20261111
+  resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
+  author: human:tang-shaokun
+  title: 询问仓库与项目的归属、共享基础设施分类，以及 DATGS 内 Web、API、Celery 等服务的组成和依赖
 generated:
   by: agent:jarvis
-  at: '2026-11-11T14:57:13+08:00'
+  at: '2026-11-11T15:08:25+08:00'
 ---
 
 # Fayu Service Hub
@@ -165,6 +169,16 @@ Jarvis只读提取清空前备份，生成[法雨服务工作台待展示数据]
 已同步更正 7 项服务、10 条部署、22 条依赖的项目展示及 5 份配置归属，依赖端点与关系保持原样。外键同时展开关联名称，保留实际名称、地址、端口、环境、原登记状态、备注、记录时间、来源方式及原表 ID，并提供核对结果和修改说明列。原始数据追溯到清空前的人工盘点导入，项目边界纠正标明本人来源；实时采集配置与历史登记值分别注明。空值未补填，配置正文和密文未导出，本次未恢复或写入工作台数据库。
 
 已核对导出文件的记录数、全部设备名称及地址、关联外键、筛选、冻结窗格和核对下拉选项，完成全部 Sheet 的视觉检查，汇总公式无错误。
+
+**项目、仓库与依赖模型讨论（待确认）**
+
+本人继续询问：代码仓库是否应归项目、共享基础设施是否应作为项目，以及完整 DATGS 中 Web、API、Docker、Celery 等条目的组成和依赖如何表达。
+
+Jarvis只读核对现行代码：`ServiceInput.project_id` 已支持一个项目包含多项服务；仓库 URL 当前在服务上；资源类型服务也被强制关联项目，旧盘点因此建了“共享基础设施”占位项目。依赖表以两个部署 ID 表达有向关系，目前仅另有备注。
+
+Jarvis建议项目管理仓库列表，服务关联具体仓库及必要的代码目录，允许 API、Worker、Beat 共用后端仓库。共享 Redis、数据库、OSS 等归基础设施资源，可被多个项目使用；“共享基础设施”仅作为导航分类。资源登记可复用现有结构，解除资源必须归业务项目的约束，无需仅为分类新增一套表。DATGS 包含前端、API、Celery Worker、Beat 及 Flower 等服务；Docker 记录在部署的运行方式、镜像和容器信息中。
+
+服务归属继续由项目关联表达；运行依赖落在具体部署，向服务及项目页面汇总，避免重复手填。Celery 业务依赖注明异步任务经 Redis 队列到 Worker，并分别展示 API/Beat 投递、Worker 消费等关系；实际队列和消费方需凭配置或采集证据登记。关系类型应明确 HTTP、异步任务、队列或数据库等用途。[Backstage 模型](https://backstage.io/docs/features/software-catalog/system-model/)及[关系定义](https://backstage.io/docs/features/software-catalog/well-known-relations/)提供包含与依赖分别表达的参考。以上为本轮建议，尚未修改表结构、Excel 或数据库。
 
 **此前字段层面的建议**
 
