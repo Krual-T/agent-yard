@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；改版要求为前后端导航、环境标签及部署地址，示意已更新，线上仍待调整
-- [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — 分类MAE转为seed42方案对齐，多种子测试已暂停；独立能力预测头验证Macro-F1为77.73%，暗光仍有退步
+- [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — seed42完整训练方案：共同E0、三场景三档专家与SigLIP2的BCE加TCP路由；沿用已有来源，暂不做方法对照
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 标题旁图标回看各阶段产出；复用箴研问答样式，成稿阅读批注与对话改稿
 - [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁已随develop部署开发机5000/5006，本机Celery关闭；比较分析模型回归仍有待修问题
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
