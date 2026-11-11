@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 专报四体裁已接入现有Team，十二份专业Prompt与develop双仓PR，比较分析模型回归仍有待修问题
+description: 专报四体裁与十二份专业Prompt已合入前后端develop，未部署；比较分析模型回归仍有待修问题
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-11T01:16:17+08:00"
+  at: "2026-11-11T09:32:40+08:00"
 sources:
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
@@ -34,6 +34,10 @@ sources:
     resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
     author: human:tang-shaokun
     title: 本次PR应合并到develop
+  - id: owner-merge-request-20261111
+    resource: conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed
+    author: human:tang-shaokun
+    title: 已获知已实现范围与待修问题后，明确授权合并两份PR
   - id: frontend-implementation-20261110
     resource: git://datgs-frontend/bc3f43f08e2a1a635cefefd91d137e71a21aa752
     author: process:codex
@@ -41,7 +45,11 @@ sources:
   - id: frontend-pr-20261110
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411
     author: process:codex
-    title: 智能撰写支持四个专报体裁，目标develop，尚未合并
+    title: 智能撰写支持四个专报体裁，已合入develop
+  - id: frontend-merge-20261111
+    resource: git://datgs-frontend/60a8d1b746fed49a331e7550ae90628c2d6fc710
+    author: process:codex
+    title: 前端PR1411的普通合并提交，已核实远端develop包含来源
   - id: writing-development-plan-20261110
     resource: git://datgs-backend/537b623c1e887a231bd15702c3fb80a8f4de0a3a
     author: agent:jarvis
@@ -57,7 +65,11 @@ sources:
   - id: backend-pr-20261110
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045
     author: process:codex
-    title: 新增四个专报体裁的完整撰写Team，目标develop，尚未合并
+    title: 新增四个专报体裁的完整撰写Team，已合入develop
+  - id: backend-merge-20261111
+    resource: git://datgs-backend/e4cc02370f929b875b21ecde308b3576c8b381fa
+    author: process:codex
+    title: 后端PR1045的普通合并提交，已核实远端develop包含来源
   - id: current-write-source-20261110
     resource: git://datgs-backend/0bfbadee97df108ae7307ad0cda6f0177d188328
     author: project:datgs-backend
@@ -104,7 +116,9 @@ sources:
 
 **比较样例语义验收仍未通过。** 研究方案及蓝图局部仍把候选成因写成确定共同作用；蓝图仍由停运推导减排效果，且两处证据索引指错；正文一处远郊通勤事实缺本句引用。追加专业审验草稿的两次回归未修复目标问题，已撤回，最终保持十二份专业资源。各轮失败、修法与最终实读结论保存在后端经验及验收文档；线上检索与完整九阶段浏览器联调未执行。[^backend-final-20261111]
 
-本人纠正本次 PR 目标为 `develop`。[^owner-pr-target-20261110] 当前交付为[后端 #1045](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045)与[前端 #1411](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411)，目标均为 `develop`；旧 main PR1044/1408 已关闭。后端普通 merge 同步至 `develop@4f4a88ae`，最终来源 `4f8b3c8b`；前端普通 merge 同步至 `develop@47ac377d`，最终来源 `bc3f43f0`，两来源均已推送。完整分支约定见[DATGS 开发分支与工作树](datgs/development-workflow.md)。当前两 PR 均待审、未合并，未部署共享 5000/5006，开发工作树保留供已知语义问题修订及构建、完整流程补验。[^frontend-pr-20261110][^backend-pr-20261110][^backend-final-20261111]
+本人纠正本次 PR 目标为 `develop`，后于 2026-11-11 明确授权合并。[^owner-pr-target-20261110][^owner-merge-request-20261111] [后端 #1045](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045)与[前端 #1411](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411)已通过正常审阅批准及普通合并入口进入各自 `develop`，平台状态均为 `MERGED`；旧 main PR1044/1408 已关闭。后端来源 `4f8b3c8b`，合并提交 `e4cc0237`；前端来源 `bc3f43f0`，合并提交 `60a8d1b7`，均已核实远端包含来源与合并提交。[^frontend-pr-20261110][^backend-pr-20261110][^frontend-merge-20261111][^backend-merge-20261111]
+
+合并前，后端目标为 `e830f01a`，较此前核验的 `4f4a88ae` 新增连接池 checkout 前健康检查及对应测试；实读增量仅为共享 checkpointer 的连接检查参数，Write 业务及本主题文件没有额外修改。前端目标仍为 `47ac377d`。本次沿用前述验证结果，保留比较分析未通过、构建及完整流程待验状态。尚未执行共享 5000/5006 部署或重启，开发工作树继续保留供后续修订与补验。完整分支约定见[DATGS 开发分支与工作树](datgs/development-workflow.md)。[^backend-merge-20261111][^frontend-merge-20261111]
 
 下文保留此前旧 Prompt 资产和职责映射；其源码基线是前一轮核查提交。
 
@@ -226,9 +240,12 @@ sources:
 [^owner-genre-refinement-20261110]: 汤少坤本次直接纠正术语、系列与体裁关系、当前不需要Skill的范围，并明确模块AGENTS.md需补齐角色开发与Prompt文件、回退规则。
 [^owner-implementation-request-20261110]: 汤少坤在当前会话直接要求“开始开发四个体裁”。
 [^frontend-implementation-20261110]: 独立前端工作树实现提交及组件行为验证，具体运行记录见后端验收文档。
-[^frontend-pr-20261110]: 已创建的 Codeup 前端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
+[^frontend-pr-20261110]: Codeup 前端 PR1411；2026-11-11 已核实状态为 MERGED、目标为 develop，未执行部署。
 [^backend-implementation-20261110]: 开发机独立工作树中的后端功能提交；验收文档记录分轮结果和真实模型行为观察。
 [^backend-final-20261111]: 后端最终来源提交中的正式验收文档和经验记录；最终比较样例存在已确认的蓝图语义及正文引用覆盖问题，未标记通过。
-[^backend-pr-20261110]: 已创建的 Codeup 后端 PR；记录时为 UNDER_REVIEW，未合并、未部署。
+[^backend-pr-20261110]: Codeup 后端 PR1045；2026-11-11 已核实状态为 MERGED、目标为 develop，未执行部署。
+[^owner-merge-request-20261111]: 汤少坤在本次会话直接要求“合并进去吧”，承接此前已说明的两份 develop PR 与待修问题。
+[^frontend-merge-20261111]: Codeup 合并结果及开发机远端 fetch 核验，来源与合并提交均已包含于 develop。
+[^backend-merge-20261111]: Codeup 合并结果、开发机远端 fetch 与合并前目标增量核查；未重跑模型、构建或完整流程验收。
 
 [^owner-pr-target-20261110]: 汤少坤在本次会话直接指出PR应合并到develop；已核实当前双仓PR实际目标。
