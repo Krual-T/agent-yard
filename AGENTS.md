@@ -48,8 +48,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；12表新版目录、字段来源和前后端导航已实现并提交PR10，正式服务尚未切换，目录保持为空
 - [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — seed42 v2的E0已完成15轮、最佳原图F1为81.36%；三专家等待E0，当前汇报先略过pooled
-- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；旧目录已备份清空，后续信息须标明人工或采集来源；仅替换系统导航组，环境用标签、部署加地址
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 标题旁图标回看各阶段产出；复用箴研问答样式，成稿阅读批注与对话改稿
 - [专报系列撰写智能体 Team](wiki/projects/zhuanbao-writing-agent-team.md) — 专报四体裁已随develop部署开发机5000/5006，本机Celery关闭；比较分析模型回归仍有待修问题
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
