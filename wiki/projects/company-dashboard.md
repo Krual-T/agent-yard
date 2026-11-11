@@ -41,9 +41,13 @@ sources:
   resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
   author: human:tang-shaokun
   title: 要求按项目、仓库、共享资源和服务依赖的讨论给出整理后的 xlsx
+- id: catalog-model-research-20261111
+  resource: ../research/fayu-service-hub-data-model/调研报告.md
+  author: agent:jarvis
+  title: 应本人要求，对照 Backstage、NetBox、GitLab 和 iTop 的实际模型及来源规则
 generated:
   by: agent:jarvis
-  at: '2026-11-11T15:41:47+08:00'
+  at: '2026-11-11T16:00:54+08:00'
 ---
 
 # Fayu Service Hub
@@ -175,6 +179,8 @@ Jarvis只读提取清空前备份，生成实际值清单。初版为 6 张业�
 已核对导出文件的记录数、全部设备名称及地址、关联外键、筛选、冻结窗格和核对下拉选项，完成全部 Sheet 的视觉检查，汇总公式无错误。
 
 **项目、仓库与依赖模型（本轮清单）**
+
+2026-11-11，本人继续质疑表设计，要求调查其他系统。[数据模型对照调研](../research/fayu-service-hub-data-model/调研报告.md)已核对 Backstage、NetBox、GitLab 的公开模型源码和 iTop 的同步文档，并回查现行 `main b4488ac`。Jarvis建议先明确组件、资源、实例的含义，修正 `shared` 与环境混用、资源强制归项目、依赖缺少类型和来源无法逐字段追溯的问题，再确定物理拆表。以下保留的是已交付清单的候选组织方式，尚未定为最终表设计；新调研建议也未实施。
 
 本人继续询问：代码仓库是否应归项目、共享基础设施是否应作为项目，以及完整 DATGS 中 Web、API、Docker、Celery 等条目的组成和依赖如何表达。
 

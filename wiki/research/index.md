@@ -19,6 +19,7 @@
 * [dsh-context](dsh-context/)
 * [embodied-feedback-agent](embodied-feedback-agent/)
 * [favorites](favorites/)
+* [fayu-service-hub-data-model](fayu-service-hub-data-model/)
 * [fayu-service-hub-product-ui](fayu-service-hub-product-ui/)
 * [git-worktree](git-worktree/)
 * [harness-token-budgets](harness-token-budgets/)
