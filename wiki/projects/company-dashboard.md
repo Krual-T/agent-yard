@@ -29,9 +29,13 @@ sources:
   resource: ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/backend/company_dashboard/domain/runtime.py
   author: project:fayu-service-hub
   title: 只读核对 main 的运行数据模型与 probes.py 采集实现，确认 DATGS 指标、HTTP 及数据库字段
+- id: project-boundary-correction-20261111
+  resource: conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628
+  author: human:tang-shaokun
+  title: 明确 ragservice 与 paddleocr 各自是独立项目，纠正原 RAG与OCR 合并归类
 generated:
   by: agent:jarvis
-  at: '2026-11-11T14:32:16+08:00'
+  at: '2026-11-11T14:57:13+08:00'
 ---
 
 # Fayu Service Hub
@@ -41,6 +45,8 @@ generated:
 2026-11-10，汤少坤要求在开发机开发公司全栈看板，管理服务、部署位置、env等配置、服务依赖，以及通过API读取运行状态，例如DATGS负载。服务较少，抽象保持适度。公司名称以[本人身份记录](../identity/tang-shaokun.md#当前技术角色)中的确认原文为准。指定SQLite，允许SQLAlchemy、FastAPI和React；后端采用API → Service → Repository三层，Service依赖抽象仓储，由FastAPI注入具体实现；队列使用Taskiq，代码使用Git。
 
 本人确认产品名 **Fayu Service Hub**、仓库名 **fayu-service-hub**，授权通过yx创建仓库和开发，接入数据库、Redis等资源，并询问网页访问与保密权限。随后明确要求合并并部署，确认DATGS应合入 **develop**。名称讨论及原Fayu Hub候选见[提问前判断](lifekernel-pre-question-judgments.md#2026-11-10--公司看板的名称与首版边界)。
+
+2026-11-11，本人明确 **`ragservice` 与 `paddleocr` 各自为独立项目**。此前目录将两者合为“RAG与OCR”的归类错误；后续项目、服务、部署及配置归属分别登记，实际调用关系通过跨项目依赖表示。RAG API、HTTPS 网关、知识库和审验 Worker 归 `ragservice`；PaddleOCR 网关、HPS 和模型服务归 `paddleocr`。
 
 Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联图和运行采集。配置和状态归部署实例，公共结构共用，专属指标使用明确DTO与适配器，不按每个服务单独建表。[Backstage服务目录](https://backstage.io/docs/features/software-catalog/)和[Forrester术语说明](https://www.forrester.com/blogs/cmdb-is-dead-long-live-the-it-management-graph/)保留行业定位依据。
 
@@ -154,7 +160,9 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 
 本人两次纠正清单粒度，并举例明确：设备记录需要列出准备写入的真实设备名和 IP。此前字段说明未满足要求。本轮要求把准备展示的实际值全部列出，以 `.xlsx` 交付，每张数据表一个 Sheet；原有禁止自行补录的要求继续适用。
 
-Jarvis只读提取清空前备份，生成[法雨服务工作台待展示数据](/home/Shaokun.Tang/.codex/visualizations/2026/11/11/01a1c861-f30a-7cc2-9708-c15354271628/outputs/01a1c861-f30a-7cc2-9708-c15354271628/法雨服务工作台-待展示数据.xlsx)。工作簿包含 6 张业务表的全部 251 条记录：设备 8、项目 6、服务 49、部署 71、依赖 106、配置元数据 11，另有说明页。外键同时展开关联名称，保留实际名称、地址、端口、环境、原登记状态、备注、记录时间、来源方式及原表 ID，并提供核对结果和修改说明列。来源统一追溯到清空前的人工盘点导入，实时采集配置与历史登记值分别注明；空值未补填，配置正文和密文未导出，本次未恢复或写入工作台数据库。
+Jarvis只读提取清空前备份，生成[法雨服务工作台待展示数据](/home/Shaokun.Tang/.codex/visualizations/2026/11/11/01a1c861-f30a-7cc2-9708-c15354271628/outputs/01a1c861-f30a-7cc2-9708-c15354271628/法雨服务工作台-待展示数据.xlsx)。初版为 6 张业务表的 251 条备份记录；按本人的独立项目纠正，当前候选清单为 **252 条：设备 8、项目 7、服务 49、部署 71、依赖 106、配置元数据 11**，另有说明页。原项目 ID 3 改为 `ragservice`，新增 `paddleocr` 的候选项目 ID 7，并明确标注其原库无独立记录；新增项目的原库创建和更新时间留空。
+
+已同步更正 7 项服务、10 条部署、22 条依赖的项目展示及 5 份配置归属，依赖端点与关系保持原样。外键同时展开关联名称，保留实际名称、地址、端口、环境、原登记状态、备注、记录时间、来源方式及原表 ID，并提供核对结果和修改说明列。原始数据追溯到清空前的人工盘点导入，项目边界纠正标明本人来源；实时采集配置与历史登记值分别注明。空值未补填，配置正文和密文未导出，本次未恢复或写入工作台数据库。
 
 已核对导出文件的记录数、全部设备名称及地址、关联外键、筛选、冻结窗格和核对下拉选项，完成全部 Sheet 的视觉检查，汇总公式无错误。
 
