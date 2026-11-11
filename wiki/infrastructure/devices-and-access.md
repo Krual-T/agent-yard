@@ -6,11 +6,14 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-09T21:18:06+08:00
+  at: 2026-11-11T11:03:37+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: xiaoxin-fly-island-install-20261111
+    resource: command://ssh/XiaoXin/2026-11-11-fly-island-install-and-launch
+    author: agent:jarvis
   - id: hhu-lab-3090-kongxingyu-account-20261109
     resource: command://ssh/hhu-lab-3090-root/2026-11-09-kongxingyu-account-create-and-login
     author: agent:jarvis
@@ -238,6 +241,8 @@ sources:
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |
 
 `dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
+
+2026-11-11，按汤少坤要求，在小新 Windows 的 `Krual` 账号安装 [Fly Island 0.2.20](https://github.com/flyl1u/fly-island/releases/tag/v0.2.20)。安装目录为 `C:\Users\Krual\AppData\Local\fly-island`，主程序为 `focusd-island.exe`；桌面（重定向至 `D:\WorkSpace`）和开始菜单均有 `fly-island` 快捷方式。当日已在登录用户的桌面会话启动，进程响应正常；启动所用的一次性计划任务及临时安装包已清理。[安装与启动核验](command://ssh/XiaoXin/2026-11-11-fly-island-install-and-launch)
 
 RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要求记住；本页为这两个访问入口的权威记录。两套 DATGS 当日共用 RAG dev 的调用关系、代码目录、MinerU/Paddle 解析分工和飞书认证信息来源入口见[部署排查记录](../projects/datgs/rag-mineru-deployment.md)。这里只保存访问身份，不保存密码；当日登录成功不代表未来始终可达。[本人确认](conversation://lifekernel/2026-10-04-datgs-rag-mineru) [登录核验](command://ssh/datgs-rag/2026-10-04-readonly-inspection)
 
