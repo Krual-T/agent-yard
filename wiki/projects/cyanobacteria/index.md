@@ -7,7 +7,7 @@
 ## 文档
 
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
-* [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - seed42 v2三专家已完成12／15／11轮，最佳验证F1为78.71%／78.10%／77.89%；三卡继续并行训练
+* [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - seed42 v2暗光与反光均已22轮早停；弱对比已完成37轮、最佳F1为78.86%，路由等待最后一个专家
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）](pytorch-engineering-review-20261106.md) - 主分割与V1三专家及pooled已迁入Lightning/Hydra并完成恢复和日志回归；历史路由与分类独立训练尚未迁移
