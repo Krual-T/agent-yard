@@ -8,6 +8,9 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-18T22:51:48+08:00
 sources:
+  - id: general-writing-intent-pr-20261111
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1056
+    author: project:datgs-backend
   - id: datgs-write-unified-runtime
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=user/tangshaokun/20260829_refactor_write_agent_runtime
     author: project:datgs-backend
@@ -34,7 +37,10 @@ sources:
 
 - 汤少坤要求从此前重点优化的皮书 `写作意图.json` Schema 出发，逐项判断可迁移到通用写作的设计，再讨论 planner 等子智能体的 Prompt。
 - 本人明确通用写作均独立成篇，通用 Schema 不引入“篇章角色”；皮书的篇章分工按其专属场景处理。
-- “成果类型”是否保留及其与“成果用途”的字段边界仍在讨论。本次记录的是设计边界，尚未修改 DATGS 的 Schema 或 Prompt。
+- 本人同意修改通用 Schema：成果用途保留必填，“成果类型”收窄并更名为“文章体裁”，未指定时允许 `null` 或省略。交付情境沿用皮书的定义，一并记录发布主体、主要读者及发布或使用场景；完整合同共七项，另外四项为研究对象与问题、研究任务、时间关系和补充要求。
+- 修改在开发机 `/home/tsk/projects/datgs/worktrees/datgs-backend/general-writing-intent`、分支 `user/tangshaokun/general-writing-intent` 完成，基线 `develop@6f77d7c2`，Schema 提交 `a4f0fca5`。[后端 PR1056](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1056) 已创建并核实目标为 `develop`、状态为 `UNDER_REVIEW`；尚未合并或部署。
+- 本轮相关单元测试 51 项与意图阶段集成用例 5 项通过，正常 pre-commit 门禁通过。另以独立提交 `29812111` 修正基线 DOCX 测试样例的四处私有成员访问，原嵌套内容控件用例 1 项通过；解析实现与断言保持原样。未运行真实模型生成回归。
+- 对策建议、比较分析、形势研判、产业研究的 Schema 仍在讨论，当前代码继续复用旧专报意图合同。助手暂建议共用通用七字段；本人尚未确认四类是否也应支持没有明确决策动作的认识与分析用途，具体事前判断和回应见[讨论记录](../lifekernel-pre-question-judgments.md#2026-11-11--datgs-新增四体裁的写作意图边界)。
 
 ## 当前合入状态（2026-09-26 核对）
 
