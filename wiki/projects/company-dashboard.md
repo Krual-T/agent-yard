@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨服务工作台；PR10已部署88ef7a2，已录入1条人工信源；资产逐条确认后插入
+description: 法雨服务工作台；PR10已部署88ef7a2，人工与ECS元数据两条信源已录入；开发机设备待确认
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -63,7 +63,7 @@ sources:
   title: PR10快进合入main并部署88ef7a2；迁移保留账号与审计，12张业务表为空
 generated:
   by: agent:jarvis
-  at: '2026-11-11T20:54:08+08:00'
+  at: '2026-11-11T21:02:36+08:00'
 ---
 
 # Fayu Service Hub
@@ -189,7 +189,7 @@ viewer读目录、配置元数据、依赖和状态；operator另可维护资产
 
 新版上线后，本人将首条人工信源的 `location` 指定为开发机 IP `182.92.185.42`，并确认“插入”。2026-11-11 20:34，通过正式 API 写入 `sources` **ID 1**：`name=本对话人工确认`、`method=manual`、`location=182.92.185.42`、`request_json={}`；读回与目录计数核对一致，其余 11 张业务表仍为空。“法雨开发机”设备记录尚待单独确认。
 
-本人进一步询问云厂商及地域，20:54 已经 SSH 在开发机内部调用 ECS 元数据接口实查，结果保存在[设备记录](../infrastructure/devices-and-access.md#ssh-服务器)。已补充设备草稿的云厂商及地域，并准备独立的接口信源草稿；接口信源和设备均未写入。后续先逐条确认接口信源，再确认设备；名称与管理地址沿用人工来源，云厂商与地域使用元数据查询来源。
+本人进一步询问云厂商及地域，20:54 已经 SSH 在开发机内部调用 ECS 元数据接口实查，结果保存在[设备记录](../infrastructure/devices-and-access.md#ssh-服务器)。本人确认接口信源后，21:02 通过正式 API 写入 `sources` **ID 2**：`name=法雨开发机 ECS 元数据`、`method=api`、`location=http://100.100.100.200/latest/meta-data/`、`request_json={"method":"GET","kind":"http"}`；读回一致，其余 11 张业务表仍为空。开发机设备的最终字段及来源草稿已准备，尚待确认：名称与管理地址使用人工信源 ID 1，云厂商与地域使用接口信源 ID 2。
 
 本人要求每项信息能看出来源是人工录入还是 API 获取，明确不要由 Jarvis 自行填入资料，授权清空数据库，并要求先列出建议加入的信息。后续不自行恢复旧清单或补录推断值。此前资产是 Jarvis 根据进程、配置和盘点结果整理后，经工作台 API 脚本导入；这类内容应标为“人工导入”。运行指标的采集方式另行记录。
 
