@@ -1,12 +1,18 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2的E0已完成11轮，正在第12轮；最佳原图验证Macro-F1为81.36%，A100交接正常等待E0
+description: E0已完成12轮、最佳原图F1为81.36%；三专家改为3090与两张A100并行，双卡交接已就绪等待E0
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-three-gpu-parallel
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-a100-parallel-1638
+    author: agent:jarvis
+  - id: three-expert-parallel-request
+    resource: conversation://codex/01a1c940-404b-75e3-a3d5-5a04b16c49d0
+    author: human:tang-shaokun
   - id: seed42-v2-progress-1629
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-11-seed42-v2-progress-1629
     author: agent:jarvis
@@ -110,7 +116,7 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
-**当前进度（2026-11-11 16:29，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成11个完整epoch，正在第12轮。当前最佳为第11轮，原图验证Macro-F1为81.36%、Accuracy为82.04%；第4轮时为72.19%，第6轮为77.06%。近几轮耗时约529—544秒，即8.8—9.1分钟／轮。best与last完整checkpoint均已保存，各1090912244字节，最近更新于16:25；GPU当次利用率75%，未出现本轮新失败。E0最多60轮并按patience12早停。A100交接控制器在本机仍存活，状态为`running / waiting_for_E0`，复用14880张训练／验证场景图，待E0完成后自动交接同一最佳权重并训练弱对比和反光专家；A100 GPU 0当次空闲，专家队列尚未启动。三专家、SigLIP2路由及最终评估尚未开始，测试保持封存。全量31923张场景图继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
+**当前进度（2026-11-11 16:39，Asia/Shanghai）：** seed42 v2主队列自14:54:21恢复后持续运行，E0已在R740 RTX 3090 GPU 0完成12个完整epoch，正在第13轮。当前最佳为第11轮，原图验证Macro-F1为81.36%、Accuracy为82.04%；最新第12轮为76.81%／78.73%。近几轮约9分钟／轮，best与last完整checkpoint已保存；E0最多60轮并按patience12早停。本人提出利用两张A100并行后，16:38:30已切换双卡交接控制器，状态为`running / waiting_for_E0`。E0结束后，暗光在R740 GPU 0、弱对比在A100 GPU 0、反光在A100 GPU 1并行训练，三者从同一E0最佳权重初始化。三专家、SigLIP2路由及最终评估尚未开始，测试保持封存。全量31923张场景图及A100的14880张副本继续复用，新增图片排除，旧版43/44路由及统一测试保持暂停；此前77.73%验证Macro-F1属于旧专家和冻结ResNet18上的BCE路由。
 
 ## 本轮启动与运行入口（2026-11-11）
 
@@ -122,11 +128,11 @@ sources:
 
 本版数据及产物根目录为R740的`/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/`。四份原图清单和参考图清单直接复制自11月9日冻结协议，未重扫图库或重新划分；旧版产物保留。12:51实查确认3547个来源清单逐字节相同、来源和日期组互斥，原图文件大小全部匹配冻结盘点，报告在`reports/source_isolation_audit.json`。五类各一张专家训练来源的原图与九档场景抽样已查看，保留既定参数；抽样及观察在`reports/scene-training-review/`。原图E0契约和三档唯一ID的定向检查已通过，全量场景构建已完成，协议记录scene_build_status=success及scene_images=31923。
 
-资源分工为R740 GPU 0训练E0与暗光专家，A100 GPU 0依次训练弱对比和反光专家；各卡串行，CUDA分配器上限45%，保留两机现有服务。专家全部导回后，R740自动执行8354行三专家矩阵、5＋12轮路由、验证报告、单图实际执行一个专家的验收、版本冻结及seed42最终评估；不训练新的pooled，也不启动43/44路由或旧统一测试。12:42启动时最终测试未打开，测试阶段依赖`method_freeze.json`及绑定权重检查。
+当前资源分工为R740 GPU 0训练E0与暗光专家，A100 GPU 0训练弱对比，A100 GPU 1训练反光。三个专家互相独立，共同依赖E0最终最佳权重；E0完成后各卡运行一个专家，CUDA分配器上限45%，保留两机现有服务。16:32实查A100为两张80GB卡：GPU 0空闲，GPU 1的既有SAM3与Qwen服务合计占15493MiB，剩余约65GiB。双卡控制器在启动前再次核对显存，为每个专家的45%上限额外保留8GiB余量；GPU 0仍需连续三次空闲检查。专家全部导回后，R740自动执行8354行三专家矩阵、5＋12轮路由、验证报告、单图实际执行一个专家的验收、版本冻结及seed42最终评估；不训练新的pooled，也不启动43/44路由或旧统一测试。测试阶段依赖`method_freeze.json`及绑定权重检查。
 
-A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/code`，已同步修复提交`ca2b7a1`且源码干净；复用既有独立Python环境，通过`PYTHONPATH`指向该副本。两机均为Python3.10.19、Torch2.5.1+cu121、timm1.0.28、Lightning2.5.6及Hydra1.3.2。A100已复制两个专家的训练／验证场景14880张及清单，未复制测试图；E0成功后传递同一个最佳完整checkpoint，各专家仅取网络参数初始化新run。A100专家训练等待E0完成及权重交接。
+A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/code`，已同步并行调度提交`1d7f34f83d3cb6392cf464397d54d69ddebc80f1`且源码干净；R740现行主队列继续使用`ca2b7a1`。两提交的训练与模型代码相同，新增调度参数`--pipeline-dir`为两个A100专家分别指定状态和锁目录`data/pipeline/{low_contrast,glare_wave}/`，共享已有场景图，各自使用独立run、日志和checkpoint。两机均为Python3.10.19、Torch2.5.1+cu121、timm1.0.28、Lightning2.5.6及Hydra1.3.2。A100复用既有独立Python环境，通过`PYTHONPATH`指向该副本；已复制两个专家的训练／验证场景14880张及清单，未复制测试图。E0成功后传递同一个最佳完整checkpoint，各专家仅取网络参数初始化新run。A100专家训练等待E0完成及权重交接。
 
-自动交接owner于12:46:40在ThinkPad后台启动，初始PID`482837`，13:03:39因E0失败退出；14:54:40以PID`499682`恢复，当前为`running / waiting_for_E0`。执行副本为`tmp/classification-seed42-v2-20261111/a100_bridge.py`，权威脚本保存于R740数据根的`pipeline/a100_bridge.py`，初次副本另存于两端恢复目录。恢复控制器复用现有场景副本，等待E0并传递初始化权重，在A100 GPU 0连续三次空闲后启动两个专家，再逐个导回成功且子进程已退出的run。导回时保留`a100_run_manifest.json`、硬件历史与原契约，正式manifest的checkpoint路径调整为R740位置。交接期间需要ThinkPad保持运行和联网；控制器与训练进程均设计为脱离对话独立执行。
+自动交接owner于12:46:40在ThinkPad后台启动，初始PID`482837`，13:03:39因E0失败退出；14:54:40以PID`499682`恢复。16:38:30已将该等待中的控制器切换为双卡版本，当前PID`525125`，状态为`running / waiting_for_E0`，已发布`a100_expert_gpus={low_contrast:0,glare_wave:1}`。执行副本为`tmp/classification-seed42-v2-20261111/a100_bridge.py`，权威脚本保存于R740数据根的`pipeline/a100_bridge.py`，切换记录在`pipeline/a100_parallel_launch.json`，原串行交接现场保存在本机`tmp/classification-seed42-v2-20261111/parallel-switch-20261111/`。新控制器复用现有场景副本，等待E0并传递初始化权重，然后为两张卡分别启动既有流水线，逐个导回成功且子进程已退出的run。37项CPU回归通过，4项GPU测试未选中；合成端到端交接验证覆盖两张卡的独立启动参数、状态目录和两个成功导入。导回时保留`a100_run_manifest.json`、硬件历史与原契约，正式manifest的checkpoint路径调整为R740位置。交接期间需要ThinkPad保持运行和联网；控制器与训练进程均设计为脱离对话独立执行。
 
 启动前最终CPU回归为35项通过、4项GPU测试未选中；定向检查覆盖全对／全错梯度、TCP更新共享层、末两层冻结边界、阶段2中断后保留阶段1全局best、变更契约在写缓存及manifest前拒绝恢复，以及实际只执行所选一个专家。正式SigLIP2官方权重加载及单个丢弃批次的混合精度GPU前向／反向／优化通过，CUDA峰值分配`785607168`字节；该检查未生成正式训练权重，未使用测试图。权重来源及GPU检查分别在`source/siglip2-provenance.json`、`reports/siglip_gpu_preflight.json`。
 
@@ -134,7 +140,7 @@ A100冻结执行副本为`/home/zhoujunyu/tsk-classification-seed42-v2-20261111/
 
 - R740：`pipeline/state.json`、`pipeline/launch_manifest.json`、`logs/complete_pipeline.log`、`logs/{E0,dark_shadow,classification_mae}.log`。
 - 自动交接：R740的`pipeline/a100_bridge_state.json`；ThinkPad的`tmp/classification-seed42-v2-20261111/a100_bridge_state.json`和`a100_bridge.log`。
-- A100：任务目录下`data/pipeline/state.json`、`data/pipeline/launch_manifest.json`及`logs/experts_queue.log`，在交接启动后生成。
+- A100：任务目录下`data/pipeline/{low_contrast,glare_wave}/{state,launch_manifest}.json`，以及`logs/{low_contrast,glare_wave}_queue.log`，在E0交接并启动对应专家后生成。
 - 模型与路由：`runs/seed42/*/run_manifest.json`、`checkpoints/{best,last}.ckpt`、`router/seed42/{best,last,router}.pt`及`validation_report.json`。
 - 冻结及测试：`pipeline/method_freeze.json`、`reports/seed42-test/evaluation_report.json`；这些文件由后续阶段生成，存在与状态须实时核对。
 
