@@ -13,6 +13,10 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-pre-action-explanation-20261112
+    resource: conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca
+    author: human:tang-shaokun
+    title: 动手前需要清楚助手打算做什么、怎么做
   - id: owner-company-name-20261110
     resource: conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c
     author: human:tang-shaokun
@@ -122,6 +126,8 @@ sources:
 - 在学校的研究方向大致是蓝藻相关的计算机视觉；“大致”表示方向范围，不能扩写为已经确定的具体课题。[来源](conversation://lifekernel/2026-08-14-technical-profile)
 
 ## 与 AI 助手的协作方式
+
+2026 年 11 月 12 日续聊前一日复盘时，本人明确要求：“动手前我需要清楚你打算干什么 怎么干”。Jarvis 执行前应先用本人能理解的具体说明，讲清准备做什么、怎么做，方便本人判断方向和范围。[本人要求](conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca)
 
 2026 年 10 月 28 日本人在逐项讨论 AI4SS 方案时要求：一项确认后，直接展开下一项的具体内容，带上实际方案和需要决定的点；无需另用一轮预告下一项的标题。[本人要求](conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb)
 
