@@ -12,6 +12,7 @@
 * [cyanobacteria-classification-literature](cyanobacteria-classification-literature/)
 * [cyanobacteria-classification-mae-v2-diagnosis](cyanobacteria-classification-mae-v2-diagnosis/)
 * [cyanobacteria-classification-methods](cyanobacteria-classification-methods/)
+* [cyanobacteria-e0-failure-analysis](cyanobacteria-e0-failure-analysis/)
 * [cyanobacteria-multilevel-annotation-patent](cyanobacteria-multilevel-annotation-patent/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [cyanobacteria-second-module](cyanobacteria-second-module/)

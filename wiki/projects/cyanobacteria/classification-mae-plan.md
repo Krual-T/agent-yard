@@ -1,12 +1,14 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 11月12日23:13核验正则化E0已早停，最佳验证F1为81.51%；暗光完成1轮、弱对比首轮中，反光与路由排队
+description: 正则化E0最佳F1为81.51%；同口径复算确认后期过拟合，已整理标注复核候选与损失交互诊断，专家队列继续
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - resource: ../../research/cyanobacteria-e0-failure-analysis/调研报告.md
+    title: E0同口径复算、标注复核候选、日期长尾与加权标签平滑交互
   - id: classification-siglip-regularized-progress-2313
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-regularized-progress-2313
     title: E0成功结束、逐轮CSV、双卡专家启动与控制器实时状态核验
@@ -197,7 +199,9 @@ sources:
 
 GPU0暗光专家22:59开始，已完成第1／60轮，三档暗光验证Macro-F1 78.39%、Accuracy 79.37%、堆积F1 71.11%，首轮816.63秒。GPU1弱对比专家22:58开始，23:13仍在首轮，CSV已到约500／530次优化器步数，尚无完整验证成绩；两者进程存活、GPU利用率均约95%。反光专家排在GPU0暗光之后，路由等待三个专家齐备。专家数据含三档场景，首轮耗时约14分钟；整体还需数小时，后续时长取决于各阶段最佳成绩和早停。暗光与E0验证图像域不同，这两个F1分别记录。完整流程继续按E0→三专家→重建正确性矩阵→SigLIP2路由5＋12轮→完整验证／单专家推理推进，消融后置；当前队列未打开最终测试。
 
-此前已经使用随机翻转、±15°旋转、Gamma、离线三档场景、Dropout0.2、DropPath0.1、标签平滑0.03、权重衰减0.05、分层学习率、余弦衰减和梯度累积。过拟合核查确认：堆积类仅43张训练／7张验证，训练来源集中在少数日期；两图小批次内按权重和归一化也会改变累积后的加权目标。逐图证据、原始曲线和方法取舍统一见[方法报告第13节](../../research/cyanobacteria-classification-methods/调研报告.md#13-siglip过拟合诊断与正则化配方2026-11-12)。
+本轮完成后，按本人要求从误分、长尾和过拟合等方面复算；本人随后指出部分标注疑似有误。详细证据及待复核样例统一见[E0失败分析](../../research/cyanobacteria-e0-failure-analysis/调研报告.md)：已确认后期过拟合，标注边界与类别权重／标签平滑交互需优先处理。本轮仅做只读诊断，保留原标签与当前专家训练队列。
+
+此前已经使用随机翻转、±15°旋转、Gamma、离线三档场景、Dropout0.2、DropPath0.1、标签平滑0.03、权重衰减0.05、分层学习率、余弦衰减和梯度累积。初次过拟合核查及新配方实施依据见[方法报告第13节](../../research/cyanobacteria-classification-methods/调研报告.md#13-siglip过拟合诊断与正则化配方2026-11-12)，后续结论以上方E0失败分析为准。
 
 新配方保持原分类／存在性头、五个固定文本原型、0.1图文辅助项、五视图512和原split／seed42。E0使用温和RandAugment（2操作、强度5/30，仅亮度、对比度、色彩、锐度）＋既有几何变换；专家保留各自离线三档场景与geometry。所有分类器加入MixUp α0.2／概率0.5，三种监督共用混合系数；标签平滑升至0.1；EMA decay0.999用于验证、选best、专家初始化及部署。E0冻结5轮，骨干／头学习率5e-6／1e-4；专家不冻结，1e-6／2e-5，均加3轮预热后余弦衰减。类别权重为`N/(5*n_class)`，损失按样本数固定平均，避免小批次权重归一化抵消重加权。SigLIP继续使用配套的0.5／0.5归一化。本轮保持模型结构，CutMix、Focal及额外注意力模块后置。
 
