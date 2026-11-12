@@ -1,12 +1,18 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2已完成，测试Macro-F1为69.98%；固定三专家的精确oracle上限为77.62%，主要待改善少数类覆盖与反光路由
+description: 反光专家cRT为76.72%、Balanced Softmax为75.43%，原头为77.89%；在线外观增强与MDCS在A100训练，无蒸馏对照排队
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: classification-method-trials-request
+    resource: conversation://lifekernel/2026-11-12-cyanobacteria-method-trials
+    author: human:tang-shaokun
+  - id: classification-method-trials-live
+    resource: command://ssh/hhu-lab-3090-tsk+hhu-lab-a100-zhoujunyu/2026-11-12-classification-method-trials
+    author: agent:jarvis
   - id: seed42-v2-oracle-diagnosis
     resource: ../../research/cyanobacteria-classification-mae-v2-diagnosis/调研报告.md
     author: agent:jarvis
@@ -140,6 +146,43 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
+## 方法对照（2026-11-12）
+
+本人在论文深读后要求“尝试这三个方案”。本轮先研究退步最大的反光专家，比较冻结特征重训分类头、在线外观增强、MDCS弱强配对与正确性筛选蒸馏。沿用v2的来源与日期划分，用`expert_train`训练、`val`选模。其余两专家固定，用替换反光专家后的验证覆盖衡量互补性。
+
+**15:14实查：** H0／H1／H2已完成，各10轮。cRT为76.72%、Balanced Softmax为75.43%，原头为77.89%，本轮保留原分类头。外观增强已完成1轮、正在第2轮，MDCS在第1轮训练；无蒸馏配对对照等待A完成训练及验证后自动接续。三份控制状态均为running，未记录错误。
+
+| 实验 | 本轮设置 | 运行位置与状态 |
+| --- | --- | --- |
+| H0／H1／H2 | 同一冻结融合特征、同一随机线性头初始化，分别用自然来源CE、类别均衡cRT、自然来源Balanced Softmax；各10轮、每轮6354次抽样、batch128、AdamW 1e-3、label smoothing=0 | 已完成。R740 GPU 1特征提取504秒，三个5125参数新头的CPU拟合与报告共5.2秒 |
+| A：在线外观增强 | 同一E0初始化及v2微调参数，仅将`geometry`改为`notebook` | A100 GPU 0，14:39启动；首轮1116.55秒、反光验证Macro-F1为77.10%，正在第2轮 |
+| C：MDCS适配 | 共享几何变换，强分支增加`notebook`外观增强；两分支监督均分，正确弱分支向强分支蒸馏；T=1、β最高0.3、前10%计划更新预热 | A100 GPU 1，14:57控制器启动，实际训练子进程1885521 |
+| B：配对监督对照 | 与C相同，β=0 | 等A完成训练与验证后，在A100 GPU 0自动接续 |
+
+A／B／C均保留物理batch2、累积6、每轮6354条记录、60轮上限、早停耐心12、骨干／头学习率4e-6／4e-5、最小学习率4e-7、冻结0轮、原加权CE及存在性BCE；按反光三档1086张验证图的Macro-F1选最佳轮。B／C各有两个五视图分支，记录的来源曝光量与优化更新数相同，骨干前向量约为A两倍。旧v2同范围最佳为77.89%；首轮成绩与最终最佳轮分别报告。
+
+已完成分类头对照，数值均为验证Macro-F1（%）；“三场景并集”评估同一反光专家在全部3258张派生图上的表现：
+
+| 分类头 | 反光三档1086张 | 三场景并集3258张 | 原图362张 | 反光堆积Precision／Recall | 反光堆积TP／FN |
+| --- | --- | --- | --- | --- | --- |
+| 原头 | 77.89 | 69.60 | 77.66 | 66.67／57.14 | 12／9 |
+| H0：自然来源CE | 77.12 | 67.24 | 79.19 | 75.00／42.86 | 9／12 |
+| H1：cRT | 76.72 | 68.01 | 79.17 | 75.00／42.86 | 9／12 |
+| H2：Balanced Softmax | 75.43 | 68.14 | 77.75 | 60.00／42.86 | 9／12 |
+
+H0／H1的最佳轮均为第1轮，H2为第4轮。cRT训练损失由首轮0.16285降至第10轮0.000512，验证最佳仍在首轮；本轮继续增加相同配方的轮次优先级较低。H0／H1原图F1提高，原生反光及三场景并集F1下降。替换反光专家后，池在3258张图上的可覆盖数量分别由2864增至2870／2869／2866；三种新头的堆积覆盖都由36／63降至35／63，原图仍为4／7，之前三张共同误判的堆积原图仍预测为片状。这组固定特征、单seed和单学习率试验支持本轮保留原头，后续继续观察A／B／C的表征与外观泛化结果。
+
+实现提交`0ef4987fa8c8001454fcc4a9c27a2ea793a77edf`，文档提交`3a1e8d1`，均已快进集成到R740本地`main`。开发在`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-method-trials-20261112`、分支`user/tangshaokun/classification-method-trials`完成；分类头结束且最终44项CPU回归通过后，已核对无进程占用并回收该工作树，保留分支与提交。后续R740入口为`/home/tsk/projects/cyanobacteria_mae`；A100的冻结`code/`仍由训练进程使用，继续保留。实现复用Lightning／Hydra完整epoch训练与恢复，增加融合特征读取、配对数据、筛选KL、独立头部试验及训练后验证入口。真实Base模型的双分支16-mixed前向／反向／优化通过，合成batch2显存峰值4,039,693,312字节，检查权重已丢弃。五类强反光训练样本的弱强配对图已查看。
+
+运行入口：
+
+- **R740根目录：** `/data1/tsk/cyanobacteria_mae/classification-method-trials-20261112/`。总入口为`experiment.json`；分类头owner记录为`heads_launch.json`，当次PID274552已结束，`heads_glare/run_manifest.json`为success。结果为`heads_glare/comparison.json`和各头的`report.json`、逐图预测、`best.pt`分类头覆盖权重。
+- **A100根目录：** `/home/zhoujunyu/tsk-classification-method-trials-20261112/`，冻结执行源码在`code/`，提交同上。训练看`runs/{glare_photometric,glare_mdcs,glare_paired_control}/run_manifest.json`及CSV；控制与接续状态看`pipeline/<实验名>/state.json`。三个控制器PID分别为1885072、1885070、1885074，实际存活状态需实时核对。
+- **自动验证：** 每个训练成功后，使用所选best评估原图362张、三场景三档3258张，保存到A100的`evaluations/<实验名>/report.json`及`predictions_val.jsonl`；同时计算替换反光专家后的逐类覆盖。A的验证控制器等现有训练结束，B等A的验证控制器成功后接续。
+- **数据复用：** A继续读取上轮A100冻结数据；B／C的`data/`覆盖层保留相同protocol和来源划分，训练与原生验证直接引用同一批已有反光图片。另补齐暗光验证和原图验证，15:00全量核对6354张训练、3620张验证文件均存在，审计为`data/validation_transfer_audit.json`。GPU分配器均上限45%，既有服务继续运行。
+
+方法机制和后续选择条件见[论文深读与适配报告](../../research/cyanobacteria-classification-methods/调研报告.md)。当前收益由这轮验证对照判断，再决定是否扩展到另外两位专家及重新训练路由。
+
 **当前进度（2026-11-12 08:40，Asia/Shanghai）：** seed42 v2既定的E0、三专家、SigLIP2路由、单专家实际执行验收、版本冻结与一次最终测试已全部完成。主队列于08:38:55以`success / complete`结束。弱对比专家于07:49完成38轮并早停，07:51全部A100专家导回成功；路由于08:25完成5＋12轮，选中阶段2第1轮。08:25:25冻结后执行最终测试，最终报告于08:38:52生成，测试run状态为`success`，`test_opened=true`。本轮未训练新pooled，旧版43/44路由与测试继续暂停。
 
 | 模型 | 当前进度 | 训练设备 | 选中轮次的验证范围 | 当前最佳Macro-F1 | 对应Accuracy |
@@ -184,7 +227,7 @@ MAE三场景并集验证Accuracy为80.51%、最终测试Accuracy为76.34%。验�
 
 **同日旧版回归排查：** 在逐字节相同的1,086张medium验证图上，旧BCE路由为77.73%、v2为77.36%；专家池oracle上限由89.32%降至83.89%。堆积类覆盖从20/21降至12/21，三个新专家的共同误判均指向片状。12张验证图的E0小规模推理确认，这三张原图及九张场景图在共同初始化时已存在相同误判，微调后保留。下一轮优先分项验证初始化、低学习率和在线颜色增强，再固定专家池检查路由；具体证据与二维决策交换见上述诊断报告。
 
-**同日论文方法深读：** 已结合现有五视图融合、加权CE和BCE＋TCP代码整理[方法适配与最小实验顺序](../../research/cyanobacteria-classification-methods/调研报告.md)。建议先冻结特征重训分类头，比较cRT和Balanced Softmax，再分项验证在线外观增强、弱强配对监督与正确性筛选蒸馏；MixStyle、形态对比学习和显式互补目标按错误类型后续选择。这些是研究建议，尚未采用新训练配方或启动新实验。
+**同日论文方法深读：** 已结合现有五视图融合、加权CE和BCE＋TCP代码整理[方法适配与最小实验顺序](../../research/cyanobacteria-classification-methods/调研报告.md)。本人随后要求尝试前三条方法，执行状态见本页“方法对照”；MixStyle、形态对比学习和显式互补目标按错误类型后续选择。
 
 ## 汇报口径与基线核对（2026-11-11）
 
