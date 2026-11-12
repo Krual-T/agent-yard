@@ -8,6 +8,14 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-18T22:51:48+08:00
 sources:
+  - id: backend-write-cleanup-pr-20261112
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1078
+    author: project:datgs-backend
+    title: 写作意图、体裁资源与修订流程完整改动PR
+  - id: frontend-write-cleanup-pr-20261112
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1423
+    author: project:datgs-frontend
+    title: 前端移除旧专报体裁并统一六体裁PR
   - id: current-changes-commit-20261112
     resource: conversation://codex/01a1cea3-cab1-7d33-a91a-0ec1e87dc55b
     author: human:tang-shaokun
@@ -53,14 +61,15 @@ sources:
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
 
-## 现有前后端改动的提交状态（2026-11-12）
+## 现有前后端改动的 PR 状态（2026-11-12）
 
-本人随后明确要求提交现有前后端改动。此前保留供检查的 Schema、Skill、Prompt、审验修订流程和相关测试文档已形成以下本地提交，当前提交状态以本节为准。
+本人要求提交现有前后端改动，随后要求生成 PR。此前保留供检查的 Schema、Skill、Prompt、审验修订流程和配套测试已推送到两份以 `develop` 为目标的独立 PR；当前交付状态以本节为准。
 
-- 后端：`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend`，`develop`，提交 `7bfbeacdd9423a59b5d0b84a91177b1c5cacb71e`，76个变更文件。包含通用与专报意图、旧体裁移除、专报包迁至Chat、通用研究及成文Prompt、审读及用户反馈修订合同。末尾额外空行已清理，提交门禁通过；提交后后端工作区干净。
-- 前端：同机 `/home/tsk/projects/datgs/datgs-frontend`，从原部署快照建立分支 `user/tangshaokun/write-genre-cleanup-20261112`，提交 `86436ab7e`，包含2个源码及4个测试文件。`.env.local`和`.env.production`的本地修改保留。
-- 本轮补验：前端四组现有测试95项通过；后端代表用例8项通过，覆盖六体裁顺序、专报Bundle、通用意图Schema、审验修订权限及DOCX嵌套解析。更早的191、101、117项及5个受控模型场景沿用原实施记录，本轮没有重新执行整组或真实模型回归。
-- 本次完成本地Git提交，未推送、合并或部署。后端提交时相对当时本地远端跟踪为ahead 1、behind 35，后续交付须核对最新develop。
+- 后端：[PR #1078](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1078)，分支 `user/tangshaokun/write-workspace-cleanup`，来源 `0c2874b16d0fef5dca9387a1f1b998d2d1e37dd5`，目标基线 `develop@5bc7ecc16a53a8aeb2d8ec98b5625f97f0fcdf17`。原目录快照提交 `7bfbeacd` 保留，通过普通 merge 同步目标分支，解决经验日志与 DOCX 测试冲突；DOCX 修复已被目标吸收，最终 PR 为75个变更文件。
+- 前端：[PR #1423](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1423)，分支 `user/tangshaokun/write-genre-cleanup-pr`，来源 `7176b275adca056f430d059111cc5bb9560fff1f`，目标基线 `develop@3710f170ef216b91c9d14e4b60de2e7752c4ddde`。原提交 `86436ab7e` 保留，普通 merge 无冲突，包含2个源码及4个测试文件。
+- 本次 PR 补验：在隔离工作树和独立虚拟环境运行12项兼容回归，覆盖新 Agent 依赖下的写作中间件、角色装配、修订交接、Skill 注册及追踪与事件流，全部通过；最终再同步的审验目录修复未改变这些消费者、测试及依赖，沿用结果。前端写作消费者、测试及依赖与此前95项通过的来源一致，复用结果。提交门禁与差异检查通过；原快照后端8项及更早191、101、117项和5个受控模型场景保留原验证边界，本次未重跑这些整组或真实模型回归。
+- 平台实读两份 PR 均为 `UNDER_REVIEW`、`NO_CONFLICT`，未合并或部署。原目录保持后端 `develop@7bfbeacd`、前端 `user/tangshaokun/write-genre-cleanup-20261112@86436ab7e`；前端 `.env.local`、`.env.production` 的本地修改保留，后端原目录干净。
+- 两个临时 PR 工作树已回收，远端来源分支与本地提交保留。此前 #1056 的通用意图调整已包含在本次后端 PR 中，该旧 PR 状态未修改；#1073 的四条体裁展示文案仍独立审阅。
 
 ## 正文修订的两个来源（2026-11-12）
 
