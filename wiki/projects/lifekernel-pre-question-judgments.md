@@ -9,6 +9,10 @@ tags:
 - discussion
 status: stable
 sources:
+- id: daily-review-classification-20261112
+  resource: conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca
+  author: process:codex
+  title: 11月11日复盘续聊中的分类实验与路线认识
 - id: writing-schema-discussion-20261111
   resource: conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937
   author: process:codex
@@ -35,6 +39,20 @@ generated:
 ---
 
 # 提问前判断记录
+
+## 2026-11-12 · 11月11日复盘：分类MAE的实际收益与路线认识
+
+记录时间：2026-11-12T14:16:05+08:00；会话来源：[本轮日复盘](conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca)。写于本轮问题发出前。
+
+**暂定结论：** 这轮分类MAE后续应按专家覆盖与路由选择分别分析改进：先看图像是否有专家能答对，再看路由是否选到。当前系统相对固定单专家的整体测试收益很小，专家共同出错及存在正确专家却错选两类问题都有具体证据。昨天关于细化分类监督的追问值得保留为检查学习机制的方法；本人对路线的认识是否因此变化，当前仍缺直接说明。
+
+**关键依据：** [11日监督讨论](cyanobacteria/classification-mae-history.md#连续细分信号的补充候选2026-11-11)中，本人从分割IoU出发追问分类0／1监督能否细分。11月12日完成的[分类v2测试](cyanobacteria/classification-mae-plan.md#本轮统一验证与最终测试2026-11-12)中，MAE与验证选定的固定暗光专家Macro-F1分别为69.98%和69.85%；[错误诊断](../research/cyanobacteria-classification-mae-v2-diagnosis/调研报告.md#2-错误主要发生在哪里)将1,152个错误分为804个三专家全错和348个路由错选。后续结果按11月12日接续，不倒写为11日已知信息；旧77.73%与新最终测试分属不同输入范围和评测划分。
+
+**具体缺口与改判条件：** 本人在讨论监督和看到完整结果后，对按场景分专家、再选择单专家的路线形成了什么认识，尚未记录。本人对机制、用途或目标的新说明会改变复盘的解释及个性化建议；具体技术优先级随训练／验证上的独立对照更新。本轮不将分类扩展的表现外推为既有分割MAE第一点的重新验收，也不新增训练安排。
+
+**准备提出的问题：** 你现在看“分场景训练专家，再让路由挑一个”这条路线，有什么新的想法？
+
+**回答后：** 待用户回答。
 
 ## 2026-11-11 · DATGS 新增四体裁的写作意图边界
 
