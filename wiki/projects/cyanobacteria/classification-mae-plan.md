@@ -1,12 +1,20 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 11月12日20:00核验图文E0已完成33轮，最佳原图验证F1为83.92%（旧E0为81.95%）；三专家和路由待E0完成
+description: 11月12日20:35启动增强正则化完整训练，加入温和RandAugment、MixUp、EMA与缓和微调；旧图文E0最佳83.92%保留
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: classification-siglip-regularized-request
+    resource: conversation://codex/01a1cb72-8ba4-7580-b5b0-6a1b72c97ad2
+    title: 本人要求分析过拟合，询问已有增强，并使用截图中适合的正则化手段
+    author: human:tang-shaokun
+  - id: classification-siglip-regularized-live
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-regularized
+    title: 5e9e912、65项CPU回归、真实GPU预检与20:35新完整队列
+    author: agent:jarvis
   - id: classification-siglip-text-progress-20261112-2000
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-text-progress-2000
     title: 完整图文E0第33轮checkpoint、CSV、早停状态与旧E0同原图验证对比
@@ -175,9 +183,23 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
+## SigLIP2增强与正则化完整方案（2026-11-12）
+
+本人在关注过拟合后，要求参考截图中的增强和训练手段实施。**20:35已用新配方启动完整训练**，继续按E0→三专家→重建正确性矩阵→SigLIP2路由5＋12轮→完整验证／单专家推理推进，消融后置。20:40核验E0第1轮已完成，原图验证Macro-F1 23.19%、Accuracy 35.64%、loss 1.7393；当前处于冻结骨干与头部预热阶段，后续比较收敛后的best。完整checkpoint的global_step=177、EMA更新175次，与初始AMP跳步相符。旧图文E0最佳验证Macro-F1 83.92%的checkpoint保留。
+
+此前已经使用随机翻转、±15°旋转、Gamma、离线三档场景、Dropout0.2、DropPath0.1、标签平滑0.03、权重衰减0.05、分层学习率、余弦衰减和梯度累积。过拟合核查确认：堆积类仅43张训练／7张验证，训练来源集中在少数日期；两图小批次内按权重和归一化也会改变累积后的加权目标。逐图证据、原始曲线和方法取舍统一见[方法报告第13节](../../research/cyanobacteria-classification-methods/调研报告.md#13-siglip过拟合诊断与正则化配方2026-11-12)。
+
+新配方保持原分类／存在性头、五个固定文本原型、0.1图文辅助项、五视图512和原split／seed42。E0使用温和RandAugment（2操作、强度5/30，仅亮度、对比度、色彩、锐度）＋既有几何变换；专家保留各自离线三档场景与geometry。所有分类器加入MixUp α0.2／概率0.5，三种监督共用混合系数；标签平滑升至0.1；EMA decay0.999用于验证、选best、专家初始化及部署。E0冻结5轮，骨干／头学习率5e-6／1e-4；专家不冻结，1e-6／2e-5，均加3轮预热后余弦衰减。类别权重为`N/(5*n_class)`，损失按样本数固定平均，避免小批次权重归一化抵消重加权。SigLIP继续使用配套的0.5／0.5归一化。本轮保持模型结构，CutMix、Focal及额外注意力模块后置。
+
+实现提交`5e9e91293f124e14e91ed43cfe9f3c2359cb8547`已集成R740本地main。独立工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-siglip-regularized-20261112`，分支`user/tangshaokun/classification-siglip-regularized`；启动时源码干净，训练期间保留。65项CPU回归通过，4项GPU测试按默认规则跳过；额外真实3090试跑完成batch2×累积6、五视图AMP更新，全部梯度有限、EMA仅在成功更新后推进，EMA保存重载输出差值0，峰值分配2.872GB。完整断点恢复检查确认原始参数、EMA、调度器、RNG与连续训练逐项一致；共享训练环境未变动。
+
+运行根`/data1/tsk/cyanobacteria_mae/classification-siglip-regularized-20261112`，新数据目录只复用v2已固定的协议／清单、原图／场景和既有SigLIP／文本资产，输出独立。主控制器PID1529746、主pipeline PID1529757、E0 PID1529784，后续查询实时核对。进度入口为`experiment.json`、`data/pipeline/state.json`、`data/pipeline-experts-gpu0/state.json`及`data/logs/*.log`；权重位于`data/runs/seed42/{E0,dark_shadow,low_contrast,glare_wave}`。GPU1先E0再弱对比，GPU0空闲条件满足后依次暗光和反光；三专家齐备后自动训练路由。当前队列没有打开最终测试，已有旧测试历史沿用此前披露，方法选择使用验证数据。
+
+旧图文队列已退出并标记`superseded`，仅停止本人进程组803845；best第28轮、完整last第39轮均已实际加载确认，继续保存在旧运行目录。新旧配方比较以相同验证集为准；MixUp训练指标按混合标签计算，与旧硬标签训练F1分开解释。
+
 ## SigLIP2完整图文方案（2026-11-12）
 
-本人先要求分类专家换用SigLIP，随后询问图文损失和固定类别描述，最终明确“先跑个全套的，以后有效果再尝试消融吧”。**17:14启动，20:00核验E0已完成33／60轮，训练正常。** 原图验证最佳Macro-F1为83.92%（第28轮），旧ConvNeXtV2 E0为81.95%（第18轮），提高1.97个百分点；所选轮次Accuracy为81.49%，旧版为84.25%，降低2.76个百分点。第33轮Macro-F1为69.73%，目前连续5轮未超过最佳；最近5轮平均283秒，若后续7轮没有提升，约33分钟触发patience12早停，若继续提升则延后，最迟第60轮结束。三个专家和路由尚未启动，控制器正常等待E0。最佳轮次堆积F1为92.31%，验证仅7个原图来源，样本少带来的波动需继续关注。训练F1近98%，近期验证约69%—84%波动，泛化稳定性仍需在场景专家与完整验证中观察。best与last checkpoint均存在，后续专家使用E0最佳权重。 本轮顺序为官方SigLIP2图像预训练→自己的图文E0→暗光、弱对比、反光三专家→重建监督矩阵→SigLIP2路由5＋12轮→全量验证及单专家推理。消融与LP++／RLA等候选后置；方法原理与论文依据见[方法报告第12节](../../research/cyanobacteria-classification-methods/调研报告.md#12-siglip2引入固定类别文本和图文损失2026-11-12)。
+本人先要求分类专家换用SigLIP，随后询问图文损失和固定类别描述，最终明确“先跑个全套的，以后有效果再尝试消融吧”。该版本17:14启动，后因本人要求加强正则化而于20:35被上方新队列替代。原图验证最佳Macro-F1为83.92%（第28轮），旧ConvNeXtV2 E0为81.95%（第18轮），提高1.97个百分点；所选轮次Accuracy为81.49%，旧版为84.25%，降低2.76个百分点。最佳轮次堆积F1为92.31%，验证仅7个原图来源。训练／验证差距和少数类波动的具体证据见方法报告第13节；此前将单次Macro-F1骤降笼统归为全模型过拟合的表述已修正。三个专家和路由未进入本版本训练，由新配方继续完整流程。原方案原理与论文依据见[方法报告第12节](../../research/cyanobacteria-classification-methods/调研报告.md#12-siglip2引入固定类别文本和图文损失2026-11-12)。
 
 分类网络保留五视图注意力／max融合、原五分类头及存在性头，骨干为`vit_base_patch16_siglip_384.v2_webli`。损失为`类别加权CE（label smoothing=0.03）＋0.05存在性BCE＋0.1类别图文Sigmoid`。每张图与五个固定类别原型配对，本类为正、其余为负；重复类别共享正例。每类3条固定英文航拍形态描述，文本编码器冻结，分别归一化后平均再归一化。图文项接全局视图的原生MAP输出，共享既有一次五视图前向；局部裁剪沿用聚合分类监督。相似度scale从10、bias从`−log(4)`开始学习。
 
@@ -187,11 +209,11 @@ sources:
 
 配套图文权重为`timm/ViT-B-16-SigLIP2-384`，固定revision `369333c629e1ab4eb90806c8e13df3054c3c1e63`。离线准备逐项确认162个图像塔权重与现用图像模型完全一致，缓存5×768文本原型；原型余弦相似度约0.900—0.963，首轮采用这些固定描述，后续结合误分核对其区分度。实际文案、依赖与匹配信息保存在缓存旁JSON及`prepare_classification_text.py`，没有用测试图改写文案。
 
-实现提交`eeada32ad52c1e0438655814f38c8a09632e812c`已快进集成R740本地`main`。开发与训练工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-siglip-text-20261112`，分支`user/tangshaokun/classification-siglip-text`；正式启动时源码干净，运行期间保留工作树。共享训练环境未重装，维持torch2.5.1+cu121／torchvision0.20.1／Lightning2.5.6／Hydra1.3.2／timm1.0.28；文本准备使用运行目录内独立环境，optional text依赖已锁定。
+实现提交`eeada32ad52c1e0438655814f38c8a09632e812c`已快进集成R740本地`main`。原开发与训练工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-siglip-text-20261112`，分支`user/tangshaokun/classification-siglip-text`；正式启动时源码干净，替换队列并确认进程退出后已回收工作树，分支和提交保留。共享训练环境未重装，维持torch2.5.1+cu121／torchvision0.20.1／Lightning2.5.6／Hydra1.3.2／timm1.0.28；文本准备使用运行目录内独立环境，optional text依赖已锁定。
 
 验证完成：项目CPU回归60项通过、4项GPU测试按默认规则跳过；新增检查覆盖重复标签正负关系、只向全局视图反传、文本原型冻结、指标记录、脱离外部缓存的图片推理，以及原型内容变化触发恢复契约差异。真实3090按batch2×累积6、五视图512完成AMP更新，骨干、分类头、存在性头、scale与bias均有有限非零梯度；原型未更新，图文损失约0.620，峰值分配约2.02GB，保存重载后logit最大差值为0。这些检查验证运行路径，完整效果等待本轮验证报告。
 
-运行根目录为`/data1/tsk/cyanobacteria_mae/classification-siglip-text-20261112`。进度入口为`experiment.json`、`data/pipeline/state.json`、`data/pipeline-experts-gpu0/state.json`与`data/logs/*.log`；权重在`data/runs/seed42/{E0,dark_shadow,low_contrast,glare_wave}`；最终验证在`data/router/seed42/validation_report.json`。外层控制器PID803845、主pipeline PID803848、首个E0训练PID803850，查询时须实时核验。
+运行根目录为`/data1/tsk/cyanobacteria_mae/classification-siglip-text-20261112`，`experiment.json`标记`superseded`。E0权重和曲线保留在`data/runs/seed42/E0`，逐图诊断在`diagnostics/overfit-20261112`；该版本没有产出三专家和路由验证报告。原外层控制器PID803845、主pipeline PID803848、E0 PID803850均已退出，当前进度查上方正则化版本。
 
 此前16:28启动的纯视觉E0→反光对照已按本人的完整方案优先要求停下，原运行根`/data1/tsk/cyanobacteria_mae/classification-siglip-20261112`标记`superseded`，checkpoint保留，未完成的数值不用于方法效果比较。其实现提交`3629b41`已合入main；确认相关进程退出且源码干净后，旧工作树已回收，分支和提交保留。
 
