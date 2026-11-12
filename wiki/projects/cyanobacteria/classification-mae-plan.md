@@ -1,12 +1,15 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: seed42 v2训练与最终测试已完成；MAE验证F1为77.01%、测试69.98%，测试比最佳固定专家高约0.12个百分点
+description: seed42 v2已完成，测试Macro-F1为69.98%；固定三专家的精确oracle上限为77.62%，主要待改善少数类覆盖与反光路由
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: seed42-v2-oracle-diagnosis
+    resource: ../../research/cyanobacteria-classification-mae-v2-diagnosis/调研报告.md
+    author: agent:jarvis
   - id: seed42-v2-completed-20261112-0840
     resource: command://ssh/hhu-lab-3090-tsk+hhu-lab-a100-zhoujunyu/2026-11-12-seed42-v2-completion-0840
     author: agent:jarvis
@@ -176,6 +179,8 @@ MAE三场景并集验证Accuracy为80.51%、最终测试Accuracy为76.34%。验�
 路由训练的17个完整epoch合计524.16秒（8分44秒），其中冻结特征头阶段5轮约1.48秒，SigLIP2末端微调12轮约522.68秒；SigLIP2特征提取57.93秒另计。三专家在8354张路由训练及验证图上的预测矩阵合计1274.04秒（21分14秒），最终测试run从08:25:31至08:38:53，约13分21秒。此前等待主要发生在三专家训练阶段。旧medium版冻结ResNet18后的MLP头曾实测3.071秒，见[首轮成本记录](classification-mae-history.md)；两版路由更新的网络范围不同。
 
 单图实际推理验收已完成，执行分类专家数量为1。验证报告为数据根下`router/seed42/validation_report.json`，最终测试报告为`reports/seed42-test/evaluation_report.json`；九个强度切片、逐类指标、混淆矩阵与路由分析在报告中。路由best／last／部署权重、三个专家checkpoint和`pipeline/method_freeze.json`均已保存。
+
+**2026-11-12效果诊断：** 固定当前三专家，测试Macro-F1的精确oracle上限为77.62%，与实际相差7.64个百分点；验证上限为83.63%。测试1,152个错误中804个为三专家全错、348个为路由错选。反光专家在反光测试图上仅获4.07%的分配，片状与堆积的专家覆盖也偏低。完整计算、逐类证据与下一轮优先级见[上限与低收益诊断](../../research/cyanobacteria-classification-mae-v2-diagnosis/调研报告.md)。
 
 ## 汇报口径与基线核对（2026-11-11）
 
