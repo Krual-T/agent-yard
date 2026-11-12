@@ -1,12 +1,23 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 原分类头TCP消融验证F1为76.79%→76.80%，原图分类预测相同；外观增强与MDCS继续训练
+description: SigLIP2专家骨干对照已在R740启动E0→反光训练；五类固定文本与图文损失方案已整理，文本实验待实施
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: classification-siglip-request
+    resource: conversation://codex/01a1cb72-8ba4-7580-b5b0-6a1b72c97ad2
+    title: 本人要求改用SigLIP，并询问其损失、固定蓝藻文本及其他参考论文
+    author: human:tang-shaokun
+  - id: classification-siglip-live
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip
+    title: SigLIP2提交、CPU回归、GPU预检及正式视觉骨干对照
+    author: agent:jarvis
+  - id: classification-siglip-methods
+    resource: ../../research/cyanobacteria-classification-methods/调研报告.md
+    title: 第12节，固定类别文本、Sigmoid辅助损失、LP++与ProLIP／RLA
   - id: original-head-no-tcp-request
     resource: conversation://lifekernel/2026-11-12-cyanobacteria-original-head-no-tcp
     author: human:tang-shaokun
@@ -151,6 +162,20 @@ sources:
 # 蓝藻分类 MAE 推进方案
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
+
+## SigLIP2分类骨干与文本方案（2026-11-12）
+
+本人要求“要不换个模型试试，我们改成用siglip”，随后询问能否使用SigLIP训练损失、引入固定“蓝藻”文本及其他论文。此前SigLIP2用于路由器，三个分类专家为ConvNeXtV2；本次将分类专家骨干切换至SigLIP2，先做E0→反光专家试验。
+
+**16:28已在R740 GPU1启动正式纯视觉对照，状态为运行中。** 官方图像预训练→SigLIP2 E0→以该E0初始化反光专家→完整验证及替换反光专家后的池覆盖。首轮保留原五视图与类别加权CE（label smoothing=0.03）＋0.05存在性BCE，使用seed42、v2来源／日期划分、1024画布与512视图、batch2×累积6、60轮上限及patience12。E0使用原图与gamma增强，反光阶段使用三强度场景与geometry增强；分类器完成后自动评估362张原图及3258张场景图。最终测试沿用封存要求。
+
+实现提交为`3629b419c4553b69037c4594afb7a9cf97daf4c9`，已集成R740本地`main`；工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-siglip-20261112`因训练仍在使用而保留。保留原融合／分类／存在性头结构，新增骨干参数与原生归一化转换，MAP池化及位置编码插值由timm执行。checkpoint按保存的架构配置加载，可独立于外部预训练文件恢复；旧ConvNeXt checkpoint继续兼容。
+
+验证完成：CPU回归56项通过、4项GPU测试按默认规则跳过；真实3090预检在batch2×累积6、五视图512下完成全网反向与优化器更新，峰值分配约2.10GB，保存／重载后的logit最大差值为0。预检使用合成输入，临时checkpoint已删除。正式E0第1轮193秒，原图验证Macro-F1为48.67%，仍处于新分类头预热阶段；正式效果等待选模与完整验证。
+
+运行目录为`/data1/tsk/cyanobacteria_mae/classification-siglip-20261112`：`experiment.json`保存外层状态与命令，`data/pipeline/state.json`保存阶段，`data/runs/seed42/{E0,glare_wave}`保存训练契约和权重，`evaluations/glare_wave/report.json`在完成后保存完整验证。外层控制器PID637656，pipeline PID637659，首个训练PID637661；PID仅用于本次现场定位，查询进度时实时核验。原v2划分、协议及官方预训练权重通过新数据目录的链接复用。旧A100增强与MDCS任务继续保留。
+
+**文本方案已完成论文与代码核对，当前待实施。** 建议使用五类固定形态描述，冻结配套SigLIP2文本编码器并缓存原型，图文项先接全局视图的原生MAP输出。以`原CE＋0.05存在性BCE＋λ×类别图文Sigmoid`做`λ=0/0.1`对照；原分类头继续作为结果输出。通用“蓝藻”文本用于存在性任务，五类描述进一步区分颗粒、条带、平展覆盖、密集堆积与无可见藻华。批内文本重复时按类别建立正例关系。优先低成本比较普通线性头、LP++式混合头与ProLIP／RLA，再评估全网图文辅助损失。配方、原论文依据及适用条件统一在[方法报告第12节](../../research/cyanobacteria-classification-methods/调研报告.md#12-siglip2引入固定类别文本和图文损失2026-11-12)。文本分支目前尚无实现或训练结果。
 
 ## 原分类头移除TCP监督（2026-11-12）
 
