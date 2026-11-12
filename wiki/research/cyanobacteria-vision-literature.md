@@ -2,12 +2,15 @@
 type: Research Literature Map
 title: 蓝藻视觉识别论文库与研究脉络
 description: 蓝藻视觉研究文献入口；第二工作点从领域综述的挑战出发，既有增强、专家与路由文献按问题复用
-tags: [research, literature, cyanobacteria, segmentation, domain-adaptation, mixture-of-experts]
+tags: [research, literature, cyanobacteria, classification, segmentation, augmentation, domain-adaptation, mixture-of-experts]
 status: draft
 generated:
   by: lifekernel-agent
-  at: 2026-08-28T14:56:44+08:00
+  at: 2026-11-12T11:37:14+08:00
 sources:
+  - id: classification-literature-20261112
+    resource: cyanobacteria-classification-literature/调研报告.md
+    title: 分类专家路由、蓝藻增强与常见架构的原始论文核查
   - id: crack-routing-priority-20261005
     resource: conversation://lifekernel/2026-10-05-crack-routing-priority
     author: human:tang-shaokun
@@ -121,6 +124,8 @@ sources:
 # 蓝藻视觉识别论文库与研究脉络
 
 ## 当前结论
+
+2026-11-12，围绕分类 MAE、蓝藻分类、数据增强与常见架构补查论文，结果见[分类文献调研](cyanobacteria-classification-literature/调研报告.md)。模型级选择优先参考 Expert Gate、分类正确性监督参考 AISTATS 2023 多专家 L2D；当前专家共同误判与少数类覆盖问题优先阅读 MDCS、RIDE，再看 TransFG、AugMix、MixStyle。报告逐项标明完整模型选择、多专家融合、内部 token MoE，以及水面 RGB 与显微属种分类的适用范围；这些是阅读与实验候选，尚未采用新配方。
 
 2026-11-05 的第二工作点调研顺序见[项目中的本人要求](../projects/cyanobacteria-water-bloom-vision.md#与毕业论文的关系)。当前从领域综述提取问题，首轮已精读两篇 2025 年综述的相关章节，并定位 2024、2026 年机器学习综述；已读范围、问题线索与原始论文核查见[第二模块调研报告](cyanobacteria-second-module/调研报告.md)。下文各方法的既有调研保留为后续查证资源。
 

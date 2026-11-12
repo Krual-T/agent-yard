@@ -9,6 +9,7 @@
 * [codex](codex/)
 * [codex-hooks](codex-hooks/)
 * [codex-usage](codex-usage/)
+* [cyanobacteria-classification-literature](cyanobacteria-classification-literature/)
 * [cyanobacteria-classification-mae-v2-diagnosis](cyanobacteria-classification-mae-v2-diagnosis/)
 * [cyanobacteria-multilevel-annotation-patent](cyanobacteria-multilevel-annotation-patent/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
