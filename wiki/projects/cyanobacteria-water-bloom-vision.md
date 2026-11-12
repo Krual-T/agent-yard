@@ -1,15 +1,19 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻交付与论文进展；分类MAE转为seed42训练方案对齐，标注转换专利V0.6已补实施材料，三级规则待确认
+description: 蓝藻交付与论文进展；分类v2已完成评测并推进SigLIP2专家训练，标注转换专利V0.6的三级规则待确认
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划, 多级标签, 发明专利, 技术交底书]
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-08-27T15:19:16+08:00
+  at: 2026-11-12T23:36:48+08:00
 sources:
+  - id: classification-current-state-20261112
+    resource: cyanobacteria/classification-mae-plan.md
+    author: agent:jarvis
+    title: seed42 v2统一评测与11月12日23:13正则化专家训练快照
   - id: cyanobacteria-label-patent-review-20261112
     resource: conversation://codex/01a1ce5c-356d-75f1-80ad-a8bd0d01be2a
     author: human:tang-shaokun
@@ -282,7 +286,7 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 当前规划任务
 
-**2026-11-09，本人要求执行蓝藻分类MAE计划。** 11月10日seed42首轮完整链路及四份ONNX已完成；11月11日收敛为共同E0、三档场景专家和SigLIP2的BCE＋TCP单一配方，不新增方法对照。本人随后要求启动训练，12:42主队列已启动，源码`9e32e55`；R740负责E0、暗光及最终路由，A100接弱对比和反光，后台控制器自动交接。仍只使用已有来源，新增图片排除；验证后冻结再仅评估seed42，旧43/44路由及统一测试保持暂停。实时状态、恢复入口及完整配方统一见[分类MAE启动记录](cyanobacteria/classification-mae-plan.md#本轮启动与运行入口2026-11-11)和[完整训练方案](cyanobacteria/classification-mae-plan.md#本轮完整训练方案2026-11-11)。[本人请求](conversation://codex/01a1c09d-31c0-7da0-857c-86051e06d412)
+**截至2026-11-12 23:13的记录，seed42 v2已完成统一验证和一次最终测试；当前推进SigLIP2图文与正则化的完整方案。** 本人要求先跑全套、有效果后再做消融，随后要求加强增强与正则化。新队列E0已早停，暗光专家完成首轮、弱对比专家首轮中，反光和路由等待接续；该版本尚未打开最终测试。当前模型、评测范围及运行入口统一见[分类MAE推进方案](cyanobacteria/classification-mae-plan.md#siglip2增强与正则化完整方案2026-11-12)，已完成v2结果见[统一验证与最终测试](cyanobacteria/classification-mae-plan.md#本轮统一验证与最终测试2026-11-12)。仍只使用已固定来源，新增图片排除，旧43/44路由与统一测试继续暂停。11月11日配方和启动过程保留在推进页的带日期章节，后续按相应版本恢复。
 
 **2026-10-20，本人继续推进蓝藻分类 MAE，已要求把六步计划记入本地待办并开始第一步。** 同一会话中，本人提供 `train_cls_convnextv2_crop.ipynb`；已确认其中模型定义和配置与旧分类权重兼容，并完成严格加载、单图推理及本人随后要求的 4161 张全量复测。该复测可能包含旧训练图片，不作为独立测试成绩。[本人要求](conversation://codex/01a1582c-94c7-7aa1-95a0-0d492832bbe3)
 

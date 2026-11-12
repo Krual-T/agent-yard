@@ -6,8 +6,12 @@ tags: [infrastructure, fayu, datgs, langfuse, performance, retention]
 status: draft
 generated:
   by: system:jarvis
-  at: 2026-11-12T00:31:51+08:00
+  at: 2026-11-12T23:36:48+08:00
 sources:
+  - id: trace-and-archive-fixes-20261112
+    resource: ../research/langfuse-storage/2026-11-12/调研报告.md
+    author: agent:jarvis
+    title: 当日采集去重、摘要预算和归档失败降级的交付记录
   - id: production-instrumentation-audit-20261112
     resource: command://ssh/datgs-backend-prod/2026-11-12-langfuse-readonly-storage-instrumentation-audit
     author: agent:jarvis
@@ -87,7 +91,9 @@ sources:
 
 汤少坤要求查看南网群并调查Langfuse最佳实践。群内监测图确认“箴研”对应`datgs-backend-prod`，与本页既有生产实例相同。只读核验发现大量中间件重复记录完整Agent状态；现场保留策略已被调整，最新生产快照、真实API样本、官方依据和整改顺序统一见[排查报告](../research/langfuse-storage/2026-11-12/调研报告.md)。
 
-本轮没有调整服务或清理数据。开发机`development/test`七天、保护`eval`的规则继续按11月10日及10月20日记录维护。
+本节最初调查为只读。当天随后按本人授权修复采集重复、摘要预算及内部摘要归档失败时的执行中断；据[当日交付记录](../research/langfuse-storage/2026-11-12/调研报告.md#补充修复内部摘要归档失败时继续执行)，原PR1066／1065和补充PR1071／1072均已分别合入`develop`与`nanwang/develop`。本次修复未部署，生产新增对象、ClickHouse压缩数据及整盘增速仍待部署后测量。合成长历史的导出量对照见报告，不将其百分比外推为生产磁盘降幅。
+
+开发机`development/test`七天、保护`eval`的保留与每日物理回收规则继续按11月10日及10月20日记录维护；生产现场两天保留的观察归上述排查报告。后续操作前分别核对目标实例。
 
 ## 2026-11-10 开发机删除掩码与磁盘排查
 
