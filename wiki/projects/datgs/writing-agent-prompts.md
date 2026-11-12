@@ -8,6 +8,18 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-18T22:51:48+08:00
 sources:
+  - id: current-changes-commit-20261112
+    resource: conversation://codex/01a1cea3-cab1-7d33-a91a-0ec1e87dc55b
+    author: human:tang-shaokun
+    title: 本人要求提交现有前后端改动，承接此前保留供检查的原目录修改
+  - id: backend-current-changes-20261112
+    resource: git://datgs-backend/7bfbeacdd9423a59b5d0b84a91177b1c5cacb71e
+    author: project:datgs-backend
+    title: 原目录develop上的76文件现有改动本地提交
+  - id: frontend-current-changes-20261112
+    resource: git://datgs-frontend/86436ab7e
+    author: project:datgs-frontend
+    title: 保存六体裁前端入口与测试的本地提交，环境文件留在工作区
   - id: revision-input-sources-20261112
     resource: conversation://codex/01a1cedb-a43f-7c63-bf7e-d59a14e8dc17
     author: human:tang-shaokun
@@ -40,6 +52,15 @@ sources:
 ---
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
+
+## 现有前后端改动的提交状态（2026-11-12）
+
+本人随后明确要求提交现有前后端改动。此前保留供检查的 Schema、Skill、Prompt、审验修订流程和相关测试文档已形成以下本地提交，当前提交状态以本节为准。
+
+- 后端：`fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend`，`develop`，提交 `7bfbeacdd9423a59b5d0b84a91177b1c5cacb71e`，76个变更文件。包含通用与专报意图、旧体裁移除、专报包迁至Chat、通用研究及成文Prompt、审读及用户反馈修订合同。末尾额外空行已清理，提交门禁通过；提交后后端工作区干净。
+- 前端：同机 `/home/tsk/projects/datgs/datgs-frontend`，从原部署快照建立分支 `user/tangshaokun/write-genre-cleanup-20261112`，提交 `86436ab7e`，包含2个源码及4个测试文件。`.env.local`和`.env.production`的本地修改保留。
+- 本轮补验：前端四组现有测试95项通过；后端代表用例8项通过，覆盖六体裁顺序、专报Bundle、通用意图Schema、审验修订权限及DOCX嵌套解析。更早的191、101、117项及5个受控模型场景沿用原实施记录，本轮没有重新执行整组或真实模型回归。
+- 本次完成本地Git提交，未推送、合并或部署。后端提交时相对当时本地远端跟踪为ahead 1、behind 35，后续交付须核对最新develop。
 
 ## 正文修订的两个来源（2026-11-12）
 
