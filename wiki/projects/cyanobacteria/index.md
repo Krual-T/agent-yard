@@ -9,6 +9,7 @@
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 正则化E0最佳F1为81.51%；同口径复算确认后期过拟合，已整理标注复核候选与损失交互诊断，专家队列继续
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
+* [蓝藻分类重标注网页](classification-review.md) - R740的7861五分类复核页已上线，接入4161张原图与既有预测，支持保存切图、撤销、回看和CSV导出
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）](pytorch-engineering-review-20261106.md) - 主分割与V1三专家及pooled已迁入Lightning/Hydra并完成恢复和日志回归；历史路由与分类独立训练尚未迁移
 * [2026-11-09 蓝藻原图样本导入与盘点](sample-inventory-20261109.md) - R740新增2946张待标注原图，保留源清单、采集间隔、Windows压缩包导入和完整解码检查记录
