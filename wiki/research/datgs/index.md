@@ -3,6 +3,7 @@
 ## 目录
 
 * [2026-10-26-customer-configuration](2026-10-26-customer-configuration/)
+* [2026-11-12-report-writing](2026-11-12-report-writing/)
 
 ## 文档
 
