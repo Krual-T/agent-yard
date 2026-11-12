@@ -1,12 +1,18 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 反光专家cRT为76.72%、Balanced Softmax为75.43%，原头为77.89%；在线外观增强与MDCS在A100训练，无蒸馏对照排队
+description: 原分类头TCP消融验证F1为76.79%→76.80%，原图分类预测相同；外观增强与MDCS继续训练
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: original-head-no-tcp-request
+    resource: conversation://lifekernel/2026-11-12-cyanobacteria-original-head-no-tcp
+    author: human:tang-shaokun
+  - id: original-head-no-tcp-live
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-router-no-tcp
+    author: agent:jarvis
   - id: classification-method-trials-request
     resource: conversation://lifekernel/2026-11-12-cyanobacteria-method-trials
     author: human:tang-shaokun
@@ -146,17 +152,45 @@ sources:
 
 2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
 
+## 原分类头移除TCP监督（2026-11-12）
+
+本人要求“如果去掉置信度的监督信号呢？再尝试一下”，随后补充“原分类头”。本轮固定v2三专家及原分类头，比较路由器原来的正确性BCE＋0.1 TCP回归与仅正确性BCE。保留TCP输出层和相同初始化，权重为0时跳过该分支损失，TCP层梯度为None，AdamW也不更新该层；正确性分支、共享层和第二阶段编码器尾部继续训练。专家分类CE、存在性BCE及专家权重沿用原版。
+
+**15:56核验：两组均已成功完成5＋12轮及全量验证报告。** 两组使用同一seed42、4734张路由训练派生图、3258张场景验证图及362张独立原图验证，按场景并集Macro-F1选模。缓存、原专家、输入图与SigLIP权重身份均已核对一致；初始化审计确认shared／correctness／TCP权重及CPU／CUDA RNG状态逐项相同。两组均选中阶段1第5轮。最终测试保持封存。
+
+下表均为所选路由权重的验证Macro-F1（%）：
+
+| 验证范围 | 保留TCP=0.1 | 去掉TCP=0 | 变化（百分点） |
+| --- | ---: | ---: | ---: |
+| 三场景并集3258张 | 76.79 | 76.80 | +0.010 |
+| 原图362张 | 78.40 | 78.40 | 0 |
+| 暗光1086张 | 77.49 | 77.49 | 0 |
+| 弱对比1086张 | 78.66 | 78.79 | +0.125 |
+| 反光1086张 | 74.00 | 73.92 | -0.083 |
+
+两组场景并集Accuracy均为80.57%，堆积F1均为61.68%。3258张派生图有21张改选专家，最终分类仅2张变化：一张改对、一张改错，分别来自2张原图；362张原图有2张改选专家，最终分类全部相同。以362张来源原图为簇进行2000次配对bootstrap，固定这两个所选模型时，F1差值的95%百分位区间为-0.089至+0.116个百分点。本轮去掉TCP的验证收益接近0，保留原版TCP=0.1默认配方；继续观察外观增强与MDCS结果。此处区间描述固定模型在这些验证来源上的变化，随机种子固定为42。
+
+同一seed在生成或读取缓存时可能经历不同的随机数消耗。本轮新跑TCP=0.1的匹配对照，两组都读取相同缓存，再单独比较TCP系数；旧版77.01%作为历史结果保留。
+
+实现提交`8d5b40e65d77bd74a9d05c3f931803f8c55f1565`已快进集成到R740本地`main`。开发工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-router-no-tcp-20261112`，分支`user/tangshaokun/classification-router-no-tcp`；训练进程结束、工作树确认干净后已回收工作树，保留分支与提交，源码入口恢复为`/home/tsk/projects/cyanobacteria_mae`。50项CPU回归通过，另4项GPU测试未纳入CPU命令；真实SigLIP尾部在合成batch16、累积4下分别完成TCP=0.1／0的AMP反向和优化，峰值分配1,432,228,352字节。正式运行每进程显存分配器上限20%，保留既有GPU服务。两组完整epoch耗时分别574.42秒与573.38秒，包含逐轮验证。
+
+结果根目录为R740的`/data1/tsk/cyanobacteria_mae/classification-router-no-tcp-20261112/`：
+
+- `experiment.json`记录源码、参数、缓存哈希与启动信息；`initialization_audit.json`记录初始参数及随机状态相等检查。
+- `tcp_01_control/`在GPU 0运行，启动PID461506；`tcp_0/`在GPU 1运行，启动PID461507，两进程均已退出。各自`run_manifest.json`为success，保存完整轮`last.pt`、全局`best.pt`、17轮`history.json`、`router.pt`、`validation_report.json`及`validation_predictions.jsonl`。总结果为`comparison.json`，核对两份完整训练契约仅TCP系数不同，并确认TCP=0的所选输出层仍等于初始化权重，三专家文件身份保持不变。
+- 默认TCP系数仍为0.1，新增`train-complete --tcp-weight 0`执行本消融；系数进入恢复契约，变更后使用独立输出目录。TCP=0报告显式标记未监督，并省略该随机输出层的TCP MSE。
+
 ## 方法对照（2026-11-12）
 
 本人在论文深读后要求“尝试这三个方案”。本轮先研究退步最大的反光专家，比较冻结特征重训分类头、在线外观增强、MDCS弱强配对与正确性筛选蒸馏。沿用v2的来源与日期划分，用`expert_train`训练、`val`选模。其余两专家固定，用替换反光专家后的验证覆盖衡量互补性。
 
-**15:20实查：** H0／H1／H2已完成，各10轮。cRT为76.72%、Balanced Softmax为75.43%，原头为77.89%，本轮保留原分类头。外观增强已完成2轮，验证Macro-F1依次为77.10%、75.63%，当前最佳为第1轮；MDCS在第1轮训练，尚无完整验证结果。无蒸馏配对对照等待A完成训练及验证后自动接续。三份控制状态均为running，未记录错误。
+**15:56实查：** H0／H1／H2已完成，各10轮。cRT为76.72%、Balanced Softmax为75.43%，原头为77.89%，本轮保留原分类头。外观增强已完成3轮，验证Macro-F1依次为77.10%、75.63%、77.46%，当前最佳为第3轮；MDCS已完成第1轮，验证Macro-F1为77.71%。无蒸馏配对对照等待A完成训练及验证后自动接续。三份控制状态均为running，未记录错误。
 
 | 实验 | 本轮设置 | 运行位置与状态 |
 | --- | --- | --- |
 | H0／H1／H2 | 同一冻结融合特征、同一随机线性头初始化，分别用自然来源CE、类别均衡cRT、自然来源Balanced Softmax；各10轮、每轮6354次抽样、batch128、AdamW 1e-3、label smoothing=0 | 已完成。R740 GPU 1特征提取504秒，三个5125参数新头的CPU拟合与报告共5.2秒 |
-| A：在线外观增强 | 同一E0初始化及v2微调参数，仅将`geometry`改为`notebook` | A100 GPU 0，14:39启动；已完成2轮，验证Macro-F1为77.10%→75.63%，最佳77.10%；首轮1116.55秒 |
-| C：MDCS适配 | 共享几何变换，强分支增加`notebook`外观增强；两分支监督均分，正确弱分支向强分支蒸馏；T=1、β最高0.3、前10%计划更新预热 | A100 GPU 1，14:57控制器启动，实际训练子进程1885521 |
+| A：在线外观增强 | 同一E0初始化及v2微调参数，仅将`geometry`改为`notebook` | A100 GPU 0，14:39启动；已完成3轮，验证Macro-F1为77.10%→75.63%→77.46%，最佳77.46%；首轮1116.55秒 |
+| C：MDCS适配 | 共享几何变换，强分支增加`notebook`外观增强；两分支监督均分，正确弱分支向强分支蒸馏；T=1、β最高0.3、前10%计划更新预热 | A100 GPU 1，14:57控制器启动，实际训练子进程1885521；已完成1轮，验证Macro-F1为77.71% |
 | B：配对监督对照 | 与C相同，β=0 | 等A完成训练与验证后，在A100 GPU 0自动接续 |
 
 A／B／C均保留物理batch2、累积6、每轮6354条记录、60轮上限、早停耐心12、骨干／头学习率4e-6／4e-5、最小学习率4e-7、冻结0轮、原加权CE及存在性BCE；按反光三档1086张验证图的Macro-F1选最佳轮。B／C各有两个五视图分支，记录的来源曝光量与优化更新数相同，骨干前向量约为A两倍。旧v2同范围最佳为77.89%；首轮成绩与最终最佳轮分别报告。

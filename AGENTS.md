@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — 反光专家cRT为76.72%、Balanced Softmax为75.43%，原头为77.89%；在线外观增强与MDCS在A100训练，无蒸馏对照排队
+- [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — 原分类头TCP消融验证F1为76.79%→76.80%，原图分类预测相同；外观增强与MDCS继续训练
 - [Langfuse 部署、DARPA 轨迹观察与数据保留](wiki/infrastructure/fayu-langfuse-performance.md) — 11月12日查明生产中间件重复采集完整状态，现场已改两天保留；开发机按环境保留并每日物理回收，eval长期保留
 - [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；88ef7a2已部署，按本人逐条确认重建目录
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 标题旁图标回看各阶段产出；复用箴研问答样式，成稿阅读批注与对话改稿
