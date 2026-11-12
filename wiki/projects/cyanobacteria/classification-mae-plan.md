@@ -1,12 +1,16 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 11月12日17:14已启动SigLIP2完整图文方案，E0后接三专家与路由；五类文本辅助训练，消融后置
+description: 11月12日20:00核验图文E0已完成33轮，最佳原图验证F1为83.92%（旧E0为81.95%）；三专家和路由待E0完成
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: classification-siglip-text-progress-20261112-2000
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-text-progress-2000
+    title: 完整图文E0第33轮checkpoint、CSV、早停状态与旧E0同原图验证对比
+    author: agent:jarvis
   - id: classification-siglip-text-full-request
     resource: conversation://codex/01a1cb72-8ba4-7580-b5b0-6a1b72c97ad2
     title: 本人要求先跑完整方案，有效果后再做消融，并关注推理时形态未知
@@ -173,7 +177,7 @@ sources:
 
 ## SigLIP2完整图文方案（2026-11-12）
 
-本人先要求分类专家换用SigLIP，随后询问图文损失和固定类别描述，最终明确“先跑个全套的，以后有效果再尝试消融吧”。**17:14已在R740启动完整图文训练，当前为E0阶段。** 第1轮已完成，耗时210秒，原图验证Macro-F1为48.67%，训练／验证图文损失为0.614／0.729；best和last checkpoint均已保存。前两轮冻结骨干进行分类头预热，完整效果等待微调与选模。 本轮顺序为官方SigLIP2图像预训练→自己的图文E0→暗光、弱对比、反光三专家→重建监督矩阵→SigLIP2路由5＋12轮→全量验证及单专家推理。消融与LP++／RLA等候选后置；方法原理与论文依据见[方法报告第12节](../../research/cyanobacteria-classification-methods/调研报告.md#12-siglip2引入固定类别文本和图文损失2026-11-12)。
+本人先要求分类专家换用SigLIP，随后询问图文损失和固定类别描述，最终明确“先跑个全套的，以后有效果再尝试消融吧”。**17:14启动，20:00核验E0已完成33／60轮，训练正常。** 原图验证最佳Macro-F1为83.92%（第28轮），旧ConvNeXtV2 E0为81.95%（第18轮），提高1.97个百分点；所选轮次Accuracy为81.49%，旧版为84.25%，降低2.76个百分点。第33轮Macro-F1为69.73%，目前连续5轮未超过最佳；最近5轮平均283秒，若后续7轮没有提升，约33分钟触发patience12早停，若继续提升则延后，最迟第60轮结束。三个专家和路由尚未启动，控制器正常等待E0。最佳轮次堆积F1为92.31%，验证仅7个原图来源，样本少带来的波动需继续关注。训练F1近98%，近期验证约69%—84%波动，泛化稳定性仍需在场景专家与完整验证中观察。best与last checkpoint均存在，后续专家使用E0最佳权重。 本轮顺序为官方SigLIP2图像预训练→自己的图文E0→暗光、弱对比、反光三专家→重建监督矩阵→SigLIP2路由5＋12轮→全量验证及单专家推理。消融与LP++／RLA等候选后置；方法原理与论文依据见[方法报告第12节](../../research/cyanobacteria-classification-methods/调研报告.md#12-siglip2引入固定类别文本和图文损失2026-11-12)。
 
 分类网络保留五视图注意力／max融合、原五分类头及存在性头，骨干为`vit_base_patch16_siglip_384.v2_webli`。损失为`类别加权CE（label smoothing=0.03）＋0.05存在性BCE＋0.1类别图文Sigmoid`。每张图与五个固定类别原型配对，本类为正、其余为负；重复类别共享正例。每类3条固定英文航拍形态描述，文本编码器冻结，分别归一化后平均再归一化。图文项接全局视图的原生MAP输出，共享既有一次五视图前向；局部裁剪沿用聚合分类监督。相似度scale从10、bias从`−log(4)`开始学习。
 
