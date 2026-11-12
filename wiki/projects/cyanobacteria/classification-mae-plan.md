@@ -1,12 +1,16 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 11月12日20:35启动增强正则化完整训练，加入温和RandAugment、MixUp、EMA与缓和微调；旧图文E0最佳83.92%保留
+description: 11月12日21:58核验正则化E0完成17轮，最佳验证F1为81.05%，旧版最佳83.92%；三专家和路由待E0完成
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: classification-siglip-regularized-progress-2158
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-regularized-progress-2158
+    title: E0第17轮CSV与best／last checkpoint、早停计数及控制器状态核验
+    author: agent:jarvis
   - id: classification-siglip-regularized-request
     resource: conversation://codex/01a1cb72-8ba4-7580-b5b0-6a1b72c97ad2
     title: 本人要求分析过拟合，询问已有增强，并使用截图中适合的正则化手段
@@ -185,7 +189,7 @@ sources:
 
 ## SigLIP2增强与正则化完整方案（2026-11-12）
 
-本人在关注过拟合后，要求参考截图中的增强和训练手段实施。**20:35已用新配方启动完整训练**，继续按E0→三专家→重建正确性矩阵→SigLIP2路由5＋12轮→完整验证／单专家推理推进，消融后置。20:40核验E0第1轮已完成，原图验证Macro-F1 23.19%、Accuracy 35.64%、loss 1.7393；当前处于冻结骨干与头部预热阶段，后续比较收敛后的best。完整checkpoint的global_step=177、EMA更新175次，与初始AMP跳步相符。旧图文E0最佳验证Macro-F1 83.92%的checkpoint保留。
+本人在关注过拟合后，要求参考截图中的增强和训练手段实施。**20:35已用新配方启动完整训练，21:58核验E0已完成17／60轮，训练正常。** 第17轮刷新最佳原图验证Macro-F1 81.05%、Accuracy 79.56%、堆积F1 85.71%，距旧图文E0第28轮最佳83.92%差2.86个百分点。最近五轮验证F1依次79.88%、80.72%、80.79%、78.74%、81.05%，平均每轮283.65秒。当前早停wait_count=0／patience12；若之后持续没有改善，约57分钟触发早停，上限60轮则剩余约3小时23分，均为E0阶段估计。三个专家和路由尚未开始，主控制器正常等待E0。best与last均已确认是完整第17轮，global_step=3009、EMA更新3005次；初始AMP跳步得到正确处理。第17轮MixUp训练F1为82.51%，其混合标签口径与旧硬标签训练F1分开解释。完整流程仍按E0→三专家→重建正确性矩阵→SigLIP2路由5＋12轮→完整验证／单专家推理推进，消融后置。第1轮验证F1 23.19%保留为预热历史；旧版最佳checkpoint继续保留，方法效果等待收敛后的相同验证集比较。
 
 此前已经使用随机翻转、±15°旋转、Gamma、离线三档场景、Dropout0.2、DropPath0.1、标签平滑0.03、权重衰减0.05、分层学习率、余弦衰减和梯度累积。过拟合核查确认：堆积类仅43张训练／7张验证，训练来源集中在少数日期；两图小批次内按权重和归一化也会改变累积后的加权目标。逐图证据、原始曲线和方法取舍统一见[方法报告第13节](../../research/cyanobacteria-classification-methods/调研报告.md#13-siglip过拟合诊断与正则化配方2026-11-12)。
 
