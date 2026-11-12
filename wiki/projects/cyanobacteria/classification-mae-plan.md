@@ -184,6 +184,8 @@ MAE三场景并集验证Accuracy为80.51%、最终测试Accuracy为76.34%。验�
 
 **同日旧版回归排查：** 在逐字节相同的1,086张medium验证图上，旧BCE路由为77.73%、v2为77.36%；专家池oracle上限由89.32%降至83.89%。堆积类覆盖从20/21降至12/21，三个新专家的共同误判均指向片状。12张验证图的E0小规模推理确认，这三张原图及九张场景图在共同初始化时已存在相同误判，微调后保留。下一轮优先分项验证初始化、低学习率和在线颜色增强，再固定专家池检查路由；具体证据与二维决策交换见上述诊断报告。
 
+**同日论文方法深读：** 已结合现有五视图融合、加权CE和BCE＋TCP代码整理[方法适配与最小实验顺序](../../research/cyanobacteria-classification-methods/调研报告.md)。建议先冻结特征重训分类头，比较cRT和Balanced Softmax，再分项验证在线外观增强、弱强配对监督与正确性筛选蒸馏；MixStyle、形态对比学习和显式互补目标按错误类型后续选择。这些是研究建议，尚未采用新训练配方或启动新实验。
+
 ## 汇报口径与基线核对（2026-11-11）
 
 本人要求分类汇报参照此前分割报告，完整展示每个专家及Baseline在各场景的表现。已回看[10月9日导师报告](../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)及[分割工作总结](../../research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)：Baseline是pooled混合通用模型，使用三场景训练集并集；E0承担共同初始化与原图参照。分割报告比较了pooled、三个专家和MAE的总体及三个场景结果。
