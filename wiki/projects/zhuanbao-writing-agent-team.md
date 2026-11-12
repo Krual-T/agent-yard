@@ -1,13 +1,21 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 专报四体裁已随develop部署开发机5000/5006，本机Celery关闭；比较分析模型回归仍有待修问题
+description: 保存四体裁的本人确认描述、Team实现与交付历史；11月12日更正比较分析为科研设计及项目申报方向
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-11T09:55:22+08:00"
+  at: "2026-11-12T16:53:11+08:00"
 sources:
+  - id: owner-genre-descriptions-20261112
+    resource: conversation://codex/01a1cea3-cab1-7d33-a91a-0ec1e87dc55b
+    author: human:tang-shaokun
+    title: 本人逐项更正四体裁描述，并要求更新Write对应描述及调研专报分类规范
+  - id: genre-description-pr-20261112
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1073
+    author: agent:jarvis
+    title: 四条产品描述更新，来源提交4a14f93d，目标develop，已提PR待合并
   - id: owner-request-20261110
     resource: conversation://codex/01a1c499-93cd-7290-973a-29e385dff364
     author: human:tang-shaokun
@@ -95,6 +103,23 @@ sources:
 2026-11-10，汤少坤明确：对策建议、比较分析、形势研判、产业研究四个主题各建设一套与皮书同层级的完整撰写 Team，每套覆盖深度调研、写作蓝图等现有写作职责。以此前整理的旧 prompt 为专业内容来源，适配当前架构。调研能力可能直接共用；先整理旧 prompt 到当前具体智能体的对应关系。[^owner-mapping-request-20261110]
 
 随后本人要求理解现有 Write 的开发方式、交付开发计划，并将开发规则写入该模块的 `AGENTS.md`。在澄清体裁及 Skill 边界后，本人明确“开始开发四个体裁”，四项现已完成后端注册、角色 Prompt 与前端接入；最终验证和 PR 状态见下文。[^owner-development-plan-20261110][^owner-implementation-request-20261110]
+
+## 四体裁的产品描述
+
+2026-11-12，汤少坤逐项更正以下描述，并明确要更新 Write 中体裁对应的描述。下表原样保存本人表述，作为当前产品描述的权威记录。[^owner-genre-descriptions-20261112]
+
+| 体裁 | 本人确认的描述 |
+| --- | --- |
+| 比较分析 | 紧扣研究目标，系统构建严谨学术路径，科学设计方法论架构，精准辅助项目申报，提升科研产出质量。 |
+| 产业研究 | 聚焦特定产业领域，系统分析其运行状况、产业格局与未来走向，辅助相关支持与监管政策的精准制定。 |
+| 形势研判 | 聚焦特定产业领域，系统分析其运行状况、产业格局与未来走向，辅助相关支持与监管政策的精准制定。 |
+| 对策建议 | 针对特定议题，系统生成兼具可行性与操作性的对策建议，为公共政策的制定与优化提供决策支持。 |
+
+产业研究与形势研判的描述由本人提供为同一段文字，按原文保留。比较分析的新描述聚焦科研设计及项目申报；下文旧 Prompt 的比较对象、差异解释和经验迁移记录保留为历史实施依据。专业 Prompt 仍沿用既有实现，其行为与新描述的对应关系需要另行核对。
+
+本次代码修改位于后端 `app/modules/agent/applications/write/genre_policy.py`，仅更新四条 `description`。来源提交 `4a14f93d`，基线 `develop@dbd6719b`；体裁注册单元测试7项及仓库提交门禁通过。[PR1073](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1073)已创建并核实目标为 `develop`，2026-11-12核查状态为 `UNDER_REVIEW`，尚未合并或部署。[^genre-description-pr-20261112]
+
+公开分类及指导文档的调查见[专报四体裁与皮书调研](../research/datgs/2026-11-12-report-writing/调研报告.md)。
 
 ## 实现与模块规则
 
@@ -269,3 +294,5 @@ sources:
 [^local-redeploy-20261111]: 开发机本地部署记录与后续HTTP、HTML构建ID和进程核对；运行日志及环境备份保存在开发机私有的 `.dev/zhuanbao-redeploy-20261111/`，未进入Git。
 
 [^owner-pr-target-20261110]: 汤少坤在本次会话直接指出PR应合并到develop；已核实当前双仓PR实际目标。
+[^owner-genre-descriptions-20261112]: 汤少坤在专报与皮书调研会话中直接提供四段描述，并进一步说明更新的是体裁对应描述；本页逐字保留，未将整页标记为人工审阅。
+[^genre-description-pr-20261112]: 在开发机独立工作树完成四条描述更新、定向测试、提交及推送；创建结果核实目标develop及来源分支。原共享工作区已有改动保持原样，服务未更新。
