@@ -50,7 +50,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [Langfuse 部署、DARPA 轨迹观察与数据保留](wiki/infrastructure/fayu-langfuse-performance.md) — 11月12日查明生产中间件重复采集完整状态，现场已改两天保留；开发机按环境保留并每日物理回收，eval长期保留
 - [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — seed42 v2已完成，测试Macro-F1为69.98%；固定三专家的精确oracle上限为77.62%，主要待改善少数类覆盖与反光路由
-- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；88ef7a2已部署，开发机与两条信源已录入；继续逐条确认
+- [Fayu Service Hub](wiki/projects/company-dashboard.md) — 法雨服务工作台；88ef7a2已部署，按本人逐条确认重建目录
 - [白山智能撰写 UI 设计参考](wiki/projects/datgs/writing-ui-design.md) — 标题旁图标回看各阶段产出；复用箴研问答样式，成稿阅读批注与对话改稿
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
