@@ -8,6 +8,10 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-09-18T22:51:48+08:00
 sources:
+  - id: revision-input-sources-20261112
+    resource: conversation://codex/01a1cedb-a43f-7c63-bf7e-d59a14e8dc17
+    author: human:tang-shaokun
+    title: 修订直接依据审读记录或用户反馈，在开发机原目录修改
   - id: writing-skill-cleanup-20261111
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/datgs-backend?ref=14745ee4567ea2eece39e59150994faa248ab1dc
     author: process:codex
@@ -36,6 +40,12 @@ sources:
 ---
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
+
+## 正文修订的两个来源（2026-11-12）
+
+- 本人要求修订智能体直接依据 `审读记录.md` 或用户反馈修订。审读后返修由修订角色直接读取记录、按意见顺序逐项处理；用户反馈修订以本次委派转述的用户要求和系统提供的开放批注为修改目标。
+- 修改已落到开发机原目录 `/home/tsk/projects/datgs/datgs-backend`，分支 `develop@6f77d7c2`。皮书与通用修订 Prompt、主控交接及审读阶段提示已对齐：主控读取记录，有待办就派发修订，无待办直接提交；修订角色只修改 `草稿/文章.md`。保留一次审验、至多一次返修及用户反馈候选逐项决定机制。皮书修订 Skill 与当前开发文档同步；代码未暂存、提交、推送或重启服务，原有修改与暂存内容保留。
+- 117项相关测试通过，最终交接措辞调整后定向1项通过。当前配置模型 `deepseek-v4-pro-0813` 的5个受控场景均通过：直接处理记录中的两条意见、自然语言反馈、开放批注、主控有待办派发、无待办直接提交。回放中主控曾额外要求勾选审读记录，阶段交接据此明确唯一可改正文文件。模型验证使用合成材料与隔离文件工具，本轮没有执行完整业务任务或数据库正文版本链路。
 
 ## 通用写作意图迁移讨论（2026-11-11）
 
