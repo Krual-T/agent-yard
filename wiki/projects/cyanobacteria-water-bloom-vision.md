@@ -265,6 +265,8 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 文稿和依据保存于项目资料目录：[Word交底书](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/技术交底书-V0.5修订版.docx)、[Markdown原稿](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/技术交底书.md)、[检索依据与待确认事项](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/检索依据与待确认事项.md)。[专利扩检报告](../research/cyanobacteria-multilevel-annotation-patent/调研报告.md)及[28组筛查清单](../research/cyanobacteria-multilevel-annotation-patent/专利筛查清单.md)记录首轮8组关键权利要求对照、Agent相关先例和剩余检索范围；V0.5补充GB2608783A的关键条款核对，具体修改见[审阅记录](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/专利/20261110-多级标签转换/V0.5/审阅记录.md)。已有实现与验证仍以标注准备记录为准。
 
+2026-11-12，按本人要求完成V0.5引用真实性与技术交底流程复核，逐件证据及定稿前补充建议统一保存在[复核报告](../research/cyanobacteria-multilevel-annotation-patent/20261112-V0.5复核报告.md)。本轮保留交底书原稿，审阅结论供后续补充判级材料、扩展实施例及保护方案时使用。[本次请求](conversation://codex/01a1ce5c-356d-75f1-80ad-a8bd0d01be2a)
+
 ## 与毕业论文的关系
 
 - **2026-11-05，汤少坤提出把已有严重程度分级作为第二个工作点候选：复用既有二值标注生成轻重等级，并把当前手动处理阳光／反光特例的办法进一步自动化。** 同时要求继续从模型学习层面找问题，查 DeepLabv3 的架构及局限。该候选尚未定为论文方案，自动反光选区也仍是设想；当前标注转换、人工 T 与最终分级的已实现边界见[标注准备页](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#人工定级与暂时排除-t2026-11-04)。本轮对实际 MiT-B3＋DeepLabV3+ 源码、近期同类论文与待验证学习问题的核查见[第二模块调研报告](../research/cyanobacteria-second-module/调研报告.md#严重程度候选与模型学习2026-11-05)。[本人想法](conversation://codex/01a1aa4e-cd38-7ae1-a1a8-8e2aa92737d6)
