@@ -1,12 +1,16 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 11月12日21:58核验正则化E0完成17轮，最佳验证F1为81.05%，旧版最佳83.92%；三专家和路由待E0完成
+description: 11月12日23:13核验正则化E0已早停，最佳验证F1为81.51%；暗光完成1轮、弱对比首轮中，反光与路由排队
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - id: classification-siglip-regularized-progress-2313
+    resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-regularized-progress-2313
+    title: E0成功结束、逐轮CSV、双卡专家启动与控制器实时状态核验
+    author: agent:jarvis
   - id: classification-siglip-regularized-progress-2158
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-regularized-progress-2158
     title: E0第17轮CSV与best／last checkpoint、早停计数及控制器状态核验
@@ -189,7 +193,9 @@ sources:
 
 ## SigLIP2增强与正则化完整方案（2026-11-12）
 
-本人在关注过拟合后，要求参考截图中的增强和训练手段实施。**20:35已用新配方启动完整训练，21:58核验E0已完成17／60轮，训练正常。** 第17轮刷新最佳原图验证Macro-F1 81.05%、Accuracy 79.56%、堆积F1 85.71%，距旧图文E0第28轮最佳83.92%差2.86个百分点。最近五轮验证F1依次79.88%、80.72%、80.79%、78.74%、81.05%，平均每轮283.65秒。当前早停wait_count=0／patience12；若之后持续没有改善，约57分钟触发早停，上限60轮则剩余约3小时23分，均为E0阶段估计。三个专家和路由尚未开始，主控制器正常等待E0。best与last均已确认是完整第17轮，global_step=3009、EMA更新3005次；初始AMP跳步得到正确处理。第17轮MixUp训练F1为82.51%，其混合标签口径与旧硬标签训练F1分开解释。完整流程仍按E0→三专家→重建正确性矩阵→SigLIP2路由5＋12轮→完整验证／单专家推理推进，消融后置。第1轮验证F1 23.19%保留为预热历史；旧版最佳checkpoint继续保留，方法效果等待收敛后的相同验证集比较。
+本人在关注过拟合后，要求参考截图中的增强和训练手段实施。**20:35启动的正则化E0已于22:58结束，第30轮触发patience12早停，manifest为success。23:13核验已进入双卡专家阶段。** E0最佳出现在第18轮，原图验证Macro-F1 81.51%、Accuracy 80.39%、堆积F1 85.71%；较旧图文E0第28轮最佳83.92%低2.40个百分点，当前组合在E0阶段没有带来验证提升。第30轮验证F1 78.35%、loss 1.3583，MixUp训练F1 90.72%；混合标签训练口径继续与旧硬标签训练F1分开解释。两版best均保留，完整效果仍需后续专家与路由验证。
+
+GPU0暗光专家22:59开始，已完成第1／60轮，三档暗光验证Macro-F1 78.39%、Accuracy 79.37%、堆积F1 71.11%，首轮816.63秒。GPU1弱对比专家22:58开始，23:13仍在首轮，CSV已到约500／530次优化器步数，尚无完整验证成绩；两者进程存活、GPU利用率均约95%。反光专家排在GPU0暗光之后，路由等待三个专家齐备。专家数据含三档场景，首轮耗时约14分钟；整体还需数小时，后续时长取决于各阶段最佳成绩和早停。暗光与E0验证图像域不同，这两个F1分别记录。完整流程继续按E0→三专家→重建正确性矩阵→SigLIP2路由5＋12轮→完整验证／单专家推理推进，消融后置；当前队列未打开最终测试。
 
 此前已经使用随机翻转、±15°旋转、Gamma、离线三档场景、Dropout0.2、DropPath0.1、标签平滑0.03、权重衰减0.05、分层学习率、余弦衰减和梯度累积。过拟合核查确认：堆积类仅43张训练／7张验证，训练来源集中在少数日期；两图小批次内按权重和归一化也会改变累积后的加权目标。逐图证据、原始曲线和方法取舍统一见[方法报告第13节](../../research/cyanobacteria-classification-methods/调研报告.md#13-siglip过拟合诊断与正则化配方2026-11-12)。
 
@@ -197,7 +203,7 @@ sources:
 
 实现提交`5e9e91293f124e14e91ed43cfe9f3c2359cb8547`已集成R740本地main。独立工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-siglip-regularized-20261112`，分支`user/tangshaokun/classification-siglip-regularized`；启动时源码干净，训练期间保留。65项CPU回归通过，4项GPU测试按默认规则跳过；额外真实3090试跑完成batch2×累积6、五视图AMP更新，全部梯度有限、EMA仅在成功更新后推进，EMA保存重载输出差值0，峰值分配2.872GB。完整断点恢复检查确认原始参数、EMA、调度器、RNG与连续训练逐项一致；共享训练环境未变动。
 
-运行根`/data1/tsk/cyanobacteria_mae/classification-siglip-regularized-20261112`，新数据目录只复用v2已固定的协议／清单、原图／场景和既有SigLIP／文本资产，输出独立。主控制器PID1529746、主pipeline PID1529757、E0 PID1529784，后续查询实时核对。进度入口为`experiment.json`、`data/pipeline/state.json`、`data/pipeline-experts-gpu0/state.json`及`data/logs/*.log`；权重位于`data/runs/seed42/{E0,dark_shadow,low_contrast,glare_wave}`。GPU1先E0再弱对比，GPU0空闲条件满足后依次暗光和反光；三专家齐备后自动训练路由。当前队列没有打开最终测试，已有旧测试历史沿用此前披露，方法选择使用验证数据。
+运行根`/data1/tsk/cyanobacteria_mae/classification-siglip-regularized-20261112`，新数据目录只复用v2已固定的协议／清单、原图／场景和既有SigLIP／文本资产，输出独立。23:13主控制器PID1529746、主pipeline PID1529757，弱对比训练PID2068390；GPU0专家pipeline PID2069532、暗光训练PID2069541；后续查询实时核对。进度入口为`experiment.json`、`data/pipeline/state.json`、`data/pipeline-experts-gpu0/state.json`及`data/logs/*.log`；权重位于`data/runs/seed42/{E0,dark_shadow,low_contrast,glare_wave}`。GPU1先E0再弱对比，GPU0依次暗光和反光；三专家齐备后自动训练路由。已有旧测试历史沿用此前披露，方法选择使用验证数据。
 
 旧图文队列已退出并标记`superseded`，仅停止本人进程组803845；best第28轮、完整last第39轮均已实际加载确认，继续保存在旧运行目录。新旧配方比较以相同验证集为准；MixUp训练指标按混合标签计算，与旧硬标签训练F1分开解释。
 
