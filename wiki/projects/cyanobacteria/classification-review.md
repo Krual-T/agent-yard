@@ -24,7 +24,7 @@ sources:
 
 当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`，复用分割工具的Python3.13环境、Gradio6.31和既有两个页面；提交 `8647829d12cdf56934b380cdb8244eadafa30dfb` 已快进集成到本地 `main`。部署记录与日志位于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/` 的 `launcher.json` 和 `server.log`。原分割工作区的未提交修改逐文件保留，实际运行源码的修改文件快照保存在该目录的 `segmentation-working-source/`。
 
-左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。首次默认分割，后续记住上次选择，手机通过左上角菜单切换。两个页面继续使用原数据库和运行目录。原7861分类服务因仍在使用而保留，与统一入口共用分类数据库；日常入口为7860。
+左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。首次默认分割，后续记住上次选择，手机通过左上角菜单切换。两个页面继续使用原数据库和运行目录。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
 
 ## 数据与操作
 
