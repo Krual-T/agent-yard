@@ -45,7 +45,7 @@ sources:
 
 实际开发在R740（SSH `hhu-lab-3090-tsk`）的`/home/tsk/projects/cyanobacteria_mae`。任务工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/mbaunet-v1-20261113`，分支`user/tangshaokun/mbaunet-v1`。提交`47316ead869e62d25e2ba77a560bdc076f63df82`已快进集成该机本地`main`，正式启动时工作树干净。
 
-实验结束后核对源码工作树无未提交内容、无进程占用，结果均位于数据盘。当前账号无Docker读取权限，无法完成容器挂载核对，故暂保留该源码工作树；主题分支与提交亦保留。
+实验结束时核对源码工作树无未提交内容、无进程占用，结果均位于数据盘；当时普通账号无Docker读取权限，暂保留工作树。2026-11-14的[SAM3试验](sam3-v1-pilot.md)收尾通过R740 root只读检查116个容器和主机进程，确认该工作树无挂载或占用，已正常回收。主题分支、提交和数据盘实验产物保留。
 
 新增模型／配置、可选边界损失及距离图，并让原评测脚本按Lightning checkpoint记录的网络配置实例化。69项CPU回归通过，4项原有GPU测试按默认规则排除；真实V1以896、batch2、AMP、确定性模式完成4个训练batch＋2个验证batch短跑。预检发现torch2.5.1 CUDA mean CE归约与确定性模式不兼容，已改为数学等价的逐像素归约后通过。模型约469万参数。
 
