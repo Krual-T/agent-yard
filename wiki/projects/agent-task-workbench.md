@@ -22,6 +22,10 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/port-forwarding-20261113/result.json
   author: agent:jarvis
   title: 无App安装环境中的真实OpenSSH与CLI界面验收，另附Pad6本地端口端到端验证
+- id: client-port-forwarding-production-20261113
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/port-forwarding-20261113/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人要求更新正式服务后，8765部署与HTTP、HTTPS及原版菜单在线验证
 - id: pad6-forwarding-readonly-20261113
   resource: command://ssh/pad6/2026-11-13-sshd-forwarding-readonly
   author: agent:jarvis
@@ -53,7 +57,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-13T22:43:20+08:00'
+  at: '2026-11-13T23:15:19+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -78,13 +82,15 @@ generated:
 
 本人要求在Yard增加SSH端口转发板块，服务应转发到访问Yard的客户端设备，使用范围为电脑和安卓Pad6；随后指定用“端口转发管理”替换左上角Codex Yard菜单的ChatGPT Work，并询问复用SSH设备与客户端没有密钥时的连接方式。尚未指定长期使用的来源服务。
 
-当日已完成实现与隔离验收，尚未更新正式服务。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，后续新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
+当日完成实现与隔离验收，随后按本人“更新正式服务”的指令上线。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，后续新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
 
 Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设备的回环地址监听。私钥保留在Yard；接收设备需运行SSH服务并授权Yard登录，两端都需能从Yard访问，无需安装Codex或Node。支持TCP；关闭网页继续运行，SSH断开后手动重连；Yard重启保留规则并停止转发，需要手动启动。修改SSH配置会停止相关转发。[使用与依赖](../../projects/codex-yard/README.zh-CN.md#端口转发)
 
 验证包含216项普通测试、实际CLI 0.164.0与临时OpenSSH服务下的电脑和平板尺寸界面；Yard进程看不到Codex App安装目录，页面异常与外部模型请求均为0。真实Pad6也已通过：来源为本机临时HTTP服务，Pad6通过自己的 `127.0.0.1` 端口读到标记，停止后端口释放；未更改平板配置或保留测试转发。[验收结果](../../projects/codex-yard/.local/port-forwarding-20261113/result.json)及[Pad6结果](../../projects/codex-yard/.local/port-forwarding-20261113/pad6.json)。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)。
 
-## 最近确认的状态（2026-11-08）
+## 正式服务与已配置能力
+
+2026-11-13，本人要求“更新正式服务”后，8765从 `df5691ea` 更新至 LifeKernel `main@9e7bdc51`，网页进程857019。仅替换Yard网页服务，共享Codex daemon1870678保持原启动标识，固定数据目录与原配置保留。正式HTTP、Tailscale HTTPS和 `/web-renderer-v4` 资源通过检查；HTTPS页面实开菜单与转发管理，电脑和平板尺寸均通过，能看到现有 `fayu-dev-tsk`、`hhu-lab-3090-tsk` 和 `Pad6`，页面异常与本站资源失败均为0。调度器正常且无在途任务；没有创建长期转发规则。运行元数据在 `.local/deployment.json`，回退版本、部署与[在线验证记录](../../projects/codex-yard/.local/port-forwarding-20261113/deployment/online-result.json)保留在本次部署目录。刷新Yard后即可从左上角进入端口转发管理。
 
 11月8日本人明确要求“更新一下，并帮我配置好”后，正式8765更新至 `main@5dd1e3c9`，保留共享Codex后端与固定数据目录。已注册本地Yard插件市场，安装并启用 `yard-computer@codex-yard`，将Computer Use配置为这台Linux机器的X11 `:0` 桌面。缺少的ImageMagick、xclip及依赖装在用户目录，无需Codex App或sudo；`.env`保存显示器、授权文件及工具路径。KDE桌面截图需要在本机ImageMagick包装脚本中启用 `-descend`。正式HTTP/HTTPS、插件详情页、新本机对话的工具发现、桌面截图、点击和中文输入替换均已通过；测试窗口已关闭并恢复原窗口。使用时刷新Yard，新开本机对话，要求使用Computer截图即可。插件目录另返回旧 `durable` 主机、缺失文件及 `record-and-replay` 条目的错误，详情见[私人验证记录](../../projects/codex-yard/.local/standalone-plugins-20261108/deployment/result.json)。
 
