@@ -124,3 +124,9 @@ sources:
 - `test-error-cases-1.jpg`、`test-selected-cases.json`：按具体错误选择的测试图，目的为诊断。
 - `diagnostics/epoch17-validation/`：最佳权重快照、两模型验证结果、`analysis-summary.json`、`selected-cases.json`及`validation-cases-{1,2}.jpg`。
 - `render_results.py`、`render_test_cases.py`及诊断目录内脚本：可视化与分析的复现入口。
+
+2026-11-14，按本人“再找多一些示例”的要求，另选24张此前未展示的低分图，覆盖验证与测试的全部12个日期。使用同一第17轮best及E0，原896预处理、batch1 AMP生成图，按大片／条带漏检、大片误检、小面积漏检、两模型共同困难分为A—D四组，各6张。每张展示原图、标注、MBA预测、误差图及E0预测，显示该次可视化推理的IoU、精确率和召回率；不是随机抽样的性能估计。
+
+新增A01 `DJI_20250827110600_0061_V.jpeg`标注蓝藻占50.97%，MBA IoU为0、E0为84.50%；A02 `DJI_20250904093235_0018_V.jpeg`为13.74%对86.81%。这组进一步表明大片、较弱对比度的藻也会被MBA整体漏掉。D组保留两模型均困难的图供影像与标注复核，不据模型一致性直接认定标签错误。
+
+新增产物位于运行根的 `diagnostics/more-cases-20261114/`：`A01.jpg`至`D06.jpg`共24张单图、`{A,B,C,D}-overview.jpg`四张总览、`cases.csv`／`cases.json`／`README.md`及`render_more_cases.py`。本地可浏览副本位于本对话的Codex可视化目录 `more-cases-20261114/`，另打包为 `mbaunet-v1-24-more-cases.zip`。
