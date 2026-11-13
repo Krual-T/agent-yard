@@ -48,6 +48,8 @@ import { adaptVisualizationModule, visualizationSandboxPolicy, webRendererPrefix
 import { adaptThreadArchiveModule } from './thread-archives.ts';
 import { automationEndpoints, createAutomations } from './automations.ts';
 import { adaptAutomationModule } from './automation-renderer.ts';
+import { PortForwarding } from './port-forwarding.ts';
+import { adaptPortForwardingMenu } from './port-forwarding-renderer.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
@@ -167,6 +169,12 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
+  const portForwarding = new PortForwarding({ hosts: sshHosts, rules: globals['port-forwarding-rules'], async save(rules) {
+    const previous = globals['port-forwarding-rules'];
+    globals['port-forwarding-rules'] = rules;
+    try { await persist(); }
+    catch (error) { globals['port-forwarding-rules'] = previous; throw error; }
+  } });
   const threadProjects = createThreadProjects(globals, persist, broadcast, validHost);
   const threadPins = createThreadPins(globals, persist, broadcast);
   const petOverlay = createPetOverlay(globals, settings, persist, broadcast);
@@ -369,6 +377,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         content = adaptVisualizationModule(path, content);
         content = adaptThreadArchiveModule(path, content);
         content = adaptAutomationModule(path, content);
+        content = adaptPortForwardingMenu(path, content);
       }
       if (path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path)) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -609,6 +618,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
     switch (endpoint) {
+      case 'port-forwarding': return portForwarding.request(params);
       case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
       case 'chrome-connections': return chromeClients.connections(params as unknown as ConnectionRequest);
       case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };
@@ -627,6 +637,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         catalog.hosts = hosts;
         sshHosts.clear();
         for (const host of hosts) sshHosts.set(host.hostId, host);
+        await portForwarding.hostsChanged(changed.map(([id]) => id));
         const closing: Promise<unknown>[] = [];
         for (const [id] of changed) {
           for (const [page, connections] of clients) {
@@ -733,6 +744,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       clearInterval(reconnectControl);
+      await portForwarding.close();
       await automations.close();
       chromeClients.close();
       files.close();

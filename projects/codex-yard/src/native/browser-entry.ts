@@ -14,6 +14,7 @@ import type { ChromeElementComment } from '../browser-reuse/protocol.ts';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 import { installMobileInput } from './mobile-input.ts';
 import { installAutomationRecovery } from './browser-automation-recovery.ts';
+import { installPortForwarding } from './port-forwarding-view.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -72,6 +73,7 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
 });
 installAutomationRecovery(runtime.gzt());
 const react = runtime.hMt();
+if (!isMiniWindow) installPortForwarding(runtime.gzt(), react);
 application.Ag();
 runtime.jmt();
 // External Chrome references are detached from native overlays. Omitting the

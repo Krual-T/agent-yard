@@ -37,6 +37,7 @@ const mini = createMiniHost(publish);
 const chrome = new BrowserChrome(requestHost, publish);
 Object.assign(window, { workbenchChrome: chrome });
 Object.assign(window, { workbenchResolveAutomation: (id: string) => requestHost('automation-run-resolve', { id, confirmed: true }) });
+Object.assign(window, { workbenchPortForwarding: (params: unknown) => requestHost('port-forwarding', params) });
 let socket: WebSocket;
 let opened: Promise<void>;
 let disposed = false;

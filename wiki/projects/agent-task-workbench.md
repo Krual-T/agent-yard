@@ -17,7 +17,11 @@ sources:
 - id: client-port-forwarding-request-20261113
   resource: conversation://codex/01a1d527-5181-7573-bc57-0d5187e08b27
   author: human:tang-shaokun
-  title: 询问Yard能否增加SSH端口转发板块，明确端口落在访问端电脑或安卓Pad6
+  title: 要求客户端端口转发，客户端为电脑与安卓Pad6，并用端口转发管理替换左上角ChatGPT Work
+- id: client-port-forwarding-validation-20261113
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/port-forwarding-20261113/result.json
+  author: agent:jarvis
+  title: 无App安装环境中的真实OpenSSH与CLI界面验收，另附Pad6本地端口端到端验证
 - id: pad6-forwarding-readonly-20261113
   resource: command://ssh/pad6/2026-11-13-sshd-forwarding-readonly
   author: agent:jarvis
@@ -49,7 +53,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-13T21:55:17+08:00'
+  at: '2026-11-13T22:43:20+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -70,15 +74,15 @@ generated:
 
 **Jarvis的理解：** 这一方向与本人最初希望减少多Agent切换、辨认任务进度及恢复上下文的困难相连。可优先借鉴任务持续推进、独立工作上下文和人工决策入口的组织方式，再对照Yard已有Codex会话与独立调度能力确定实现。具体模块复用、运行时及接入来源属于后续设计内容，本轮未据此修改代码、安装插件或切换服务。
 
-## 客户端端口转发需求（2026-11-13）
+## 客户端端口转发（2026-11-13）
 
-本人询问能否在Yard增加SSH端口转发板块，明确服务应转发到访问Yard的客户端设备，并补充使用范围为电脑和安卓Pad6。本轮确认了设备范围，尚未指定来源服务，也未开始功能开发或部署。
+本人要求在Yard增加SSH端口转发板块，服务应转发到访问Yard的客户端设备，使用范围为电脑和安卓Pad6；随后指定用“端口转发管理”替换左上角Codex Yard菜单的ChatGPT Work，并询问复用SSH设备与客户端没有密钥时的连接方式。尚未指定长期使用的来源服务。
 
-当日通过既有 `pad6` SSH入口只读核对：平板可连接，Termux已有 `ssh` 和 `sshd`；`sshd -T` 返回 `AllowTcpForwarding yes`、`DisableForwarding no`、`PermitListen any`、`PermitOpen any`、`GatewayPorts no`。这些是当日配置检查结果，端到端转发尚未实测。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)，未修改平板配置或启动转发。
+当日已完成实现与隔离验收，尚未更新正式服务。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，后续新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
 
-**Jarvis建议：** 第一版复用现有SSH入口，以 [`ssh -R`](https://man.openbsd.org/ssh.1#R) 在指定客户端设备上监听回环端口。来源服务仅监听其所在机器的回环地址时，先通过来源机器的SSH建立到Yard的内部隧道，再转发至客户端；这条路径的流量经过Yard中转，最终入口位于电脑或Pad6。Pad6可复用现有Termux服务；电脑端采用同一方案时需要可连接的SSH服务。项目已有[Chrome客户端配对程序](../../projects/codex-yard/src/browser-reuse/client.ts)，可作为后续客户端主动连接方式的复用基础。
+Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设备的回环地址监听。私钥保留在Yard；接收设备需运行SSH服务并授权Yard登录，两端都需能从Yard访问，无需安装Codex或Node。支持TCP；关闭网页继续运行，SSH断开后手动重连；Yard重启保留规则并停止转发，需要手动启动。修改SSH配置会停止相关转发。[使用与依赖](../../projects/codex-yard/README.zh-CN.md#端口转发)
 
-板块拟提供来源SSH主机、服务地址与端口、落地设备、本地端口、启停、连接状态及打开网页入口。每条规则明确展示落地设备；浏览器页面本身无法可靠提供该设备的SSH身份，不根据访问IP直接推断。转发进程由Yard后台管理，生命周期、故障恢复和电脑端接入仍需在实现时确定。
+验证包含216项普通测试、实际CLI 0.164.0与临时OpenSSH服务下的电脑和平板尺寸界面；Yard进程看不到Codex App安装目录，页面异常与外部模型请求均为0。真实Pad6也已通过：来源为本机临时HTTP服务，Pad6通过自己的 `127.0.0.1` 端口读到标记，停止后端口释放；未更改平板配置或保留测试转发。[验收结果](../../projects/codex-yard/.local/port-forwarding-20261113/result.json)及[Pad6结果](../../projects/codex-yard/.local/port-forwarding-20261113/pad6.json)。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)。
 
 ## 最近确认的状态（2026-11-08）
 

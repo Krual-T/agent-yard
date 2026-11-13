@@ -73,6 +73,14 @@ The original interface contacts external configuration and event services. Norma
 
 SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles and chat pins are saved in Yard's `native-state.json` under the data directory, and survive browser reloads and server restarts. The sidebar and conversation tools share the same pin list. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
 
+## Port forwarding
+
+Open the top-left Codex Yard menu → 端口转发管理 (Port forwarding). Associate this browser with a saved SSH device, then add a rule with a source device, service address/port, receiving device and local port. Save and start it, then use `127.0.0.1:<local port>` on the receiving device. Open web is available for the browser's associated device. Both device selectors reuse Settings → Connections; the Yard machine is also an explicit option.
+
+Yard connects to both devices and relays traffic through SSH, with a reverse listener on the receiver's loopback address. Private keys stay on Yard. The receiver needs an SSH server that authorizes Yard and permits TCP forwarding, such as Termux sshd on Android or a compatible computer SSH server. Yard needs an OpenSSH client with ControlMaster support, verified on Linux. Neither endpoint needs Codex or Node.
+
+TCP services including HTTP, databases and SSH are supported. Closing the page keeps forwarding active. Disconnected SSH tunnels report an error and can be restarted manually. Restarting Yard stops tunnels and preserves rules for manual startup; changing an SSH profile stops its tunnels. Yard must be able to reach both endpoints and carries all forwarded traffic.
+
 ## Plugins and Computer Use
 
 The Plugins page uses the selected Codex host's native marketplace, plugin installation/removal and MCP authorization APIs. Existing Skills and MCP tools keep using the backend's configuration. Plugins that depend on an application-specific host also need that service to run independently of Codex App.
@@ -104,6 +112,8 @@ npm run test:app-tools
 Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend and may create real test conversations or execute commands. Inspect a script's configuration before running it against your own account. GitHub CI runs the portable tests, not these live checks.
 
 `npm run test:automations:ui` checks the original Scheduled page using a disposable protocol fixture, including recovery after a lost write reply. `npm run test:automations:cli` starts an isolated CLI backend and a loopback scripted model provider, checks scheduling with no browser, restart recovery and delayed approvals, then runs the same UI against that backend. It uses no personal account or external model requests. `AGENTS_TEST_CODEX_BIN` and `AGENTS_TEST_CHROMIUM` select the installed executables. Evidence stays under ignored `.local/automations-*`.
+
+`npm run test:port-forwarding:ui` uses a disposable OpenSSH server and keys, an isolated CLI and browser to verify actual SSH forwarding, remote port conflicts, menu controls, tablet layout, page-independent tunnels and persisted rules after restart. It requires `ssh`, `ssh-keygen`, `sshd`, the CLI and Chromium. No personal account or external model requests are used. `AGENTS_TEST_SSHD` selects sshd; `AGENTS_TEST_BROWSER_WS` connects a separate test browser. Evidence stays under ignored `.local/port-forwarding/`; temporary keys are removed with the fixture.
 
 `npm run test:host-preferences:ui` checks SSH addition, sidebar pins, archive persistence and restoration in a disposable browser and data directory. It uses a synthetic backend by default; `AGENTS_TEST_CODEX_SOCKET`, `AGENTS_TEST_CODEX_HOME` and `AGENTS_TEST_THREAD_ID` can select a disposable CLI fixture. The fixture chat must be named `SSH and pin fixture` and contain a completed turn. With a running second turn, set `AGENTS_LIFECYCLE_ACTIVE=1` to also confirm Stop and archive and check that the turn was interrupted. SSH transport stays on a loopback test stream. `AGENTS_TEST_CHROMIUM` selects Chromium; `AGENTS_TEST_CONFIGURATION_SNAPSHOT` can supply a compatible anonymous configuration snapshot.
 

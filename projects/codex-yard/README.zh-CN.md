@@ -66,6 +66,14 @@ npm start
 
 在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接和聊天置顶保存在数据目录的 `native-state.json`，刷新页面或重启服务后继续保留；侧栏与对话工具共用同一份置顶列表。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
 
+## 端口转发
+
+打开左上角 Codex Yard 下拉菜单 → 端口转发管理。先将“本设备”关联到已保存的 SSH 设备，再新增规则，选择来源设备、服务地址和端口、接收设备及其本地端口。保存后点击“启动”，在接收设备访问 `127.0.0.1:<本地端口>`；网页服务可直接点击“打开网页”。两端共用“设置 → 连接”的 SSH 配置，也可明确选择 Yard 运行主机。
+
+流量经过 Yard：它连接来源机器，并通过 SSH 反向转发在接收设备的回环地址建立监听。SSH 私钥留在 Yard，浏览器和接收设备无需保存来源机器的私钥。接收设备必须运行 SSH 服务并授权 Yard 登录，服务端需允许 TCP 转发；安卓可使用 Termux sshd，电脑需启用兼容的 SSH 服务。Yard 主机需安装支持 ControlMaster 的 OpenSSH 客户端，当前在 Linux 验证。来源与接收设备无需安装 Codex 或 Node。
+
+转发支持 TCP，包括 HTTP、数据库和 SSH。关闭网页后保持运行；SSH 断线时显示错误，点击“启动”重连。Yard 重启会停止转发并保留规则，需要手动启动。修改 SSH 连接会停止相关转发。数据经过 Yard，两端都必须能从 Yard 访问。
+
 ## 插件与 Computer Use
 
 Plugins 页面通过所选 Codex 主机的原生协议管理 marketplace、安装和卸载插件，并发起 MCP 授权。已有 Skills 和 MCP 工具沿用后端配置。依赖特定应用宿主的插件，还需要为 Yard 准备能够独立运行的对应服务。
@@ -97,6 +105,8 @@ npm run test:app-tools
 `scripts/verify-*.ts` 中的完整界面验收脚本需要 CLI 后端，部分会创建真实测试对话或执行命令，运行前应检查其配置。CI 只执行普通测试。
 
 `npm run test:automations:ui` 使用可丢弃的协议夹具，验证原 Scheduled 页面和结果待核实时的解除操作。`npm run test:automations:cli` 启动隔离 CLI 后端与本机模型响应夹具，验证无网页调度、重启恢复、延后审批，再使用该后端验收原页面；不使用个人账号或外部模型请求。`AGENTS_TEST_CODEX_BIN` 和 `AGENTS_TEST_CHROMIUM` 可指定可执行文件，证据保存在忽略目录 `.local/automations-*`。
+
+`npm run test:port-forwarding:ui` 使用临时 OpenSSH 服务、临时密钥、隔离 CLI 和浏览器，验证真正的 SSH 来源连接、接收端反向转发、端口冲突、菜单操作、平板布局、关闭网页继续转发和重启后的规则保留。需要 `ssh`、`ssh-keygen`、`sshd`、CLI 与 Chromium；不使用个人账号或外部模型请求。`AGENTS_TEST_SSHD` 可指定 sshd；`AGENTS_TEST_BROWSER_WS` 可接入独立测试浏览器。证据保存在忽略目录 `.local/port-forwarding/`，临时密钥随夹具删除。
 
 `npm run test:host-preferences:ui` 在临时浏览器和数据目录中验证 SSH 新增与聊天置顶，默认使用合成后端。可通过 `AGENTS_TEST_CODEX_SOCKET`、`AGENTS_TEST_CODEX_HOME` 和 `AGENTS_TEST_THREAD_ID` 接入可丢弃的 CLI 夹具；测试聊天需命名为 `SSH and pin fixture` 且已有一轮完成的对话。SSH 传输仍使用本机测试流。`AGENTS_TEST_CHROMIUM` 指定 Chromium，`AGENTS_TEST_CONFIGURATION_SNAPSHOT` 可提供兼容的匿名功能配置快照。
 
