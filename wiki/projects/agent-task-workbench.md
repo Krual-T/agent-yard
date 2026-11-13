@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: client-port-forwarding-request-20261113
+  resource: conversation://codex/01a1d527-5181-7573-bc57-0d5187e08b27
+  author: human:tang-shaokun
+  title: 询问Yard能否增加SSH端口转发板块，明确端口落在访问端电脑或安卓Pad6
+- id: pad6-forwarding-readonly-20261113
+  resource: command://ssh/pad6/2026-11-13-sshd-forwarding-readonly
+  author: agent:jarvis
+  title: 只读核对Pad6的SSH连通性、OpenSSH程序及sshd端口转发配置
 - id: standalone-production-20261108
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/standalone-plugins-20261108/deployment/result.json
   author: agent:jarvis
@@ -41,7 +49,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-08T15:07:34+08:00'
+  at: '2026-11-13T21:55:17+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -61,6 +69,16 @@ generated:
 其[设计理念](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md)强调尽量少占用人的注意力，并使每次通知、提问和界面元素提供实际价值。[插件入口](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/src/index.ts)通过DSH的会话、持久化、工作区等服务装载Runtime；该入口及两份说明已读，其他领域模型、执行与架构正文尚未逐篇核查。
 
 **Jarvis的理解：** 这一方向与本人最初希望减少多Agent切换、辨认任务进度及恢复上下文的困难相连。可优先借鉴任务持续推进、独立工作上下文和人工决策入口的组织方式，再对照Yard已有Codex会话与独立调度能力确定实现。具体模块复用、运行时及接入来源属于后续设计内容，本轮未据此修改代码、安装插件或切换服务。
+
+## 客户端端口转发需求（2026-11-13）
+
+本人询问能否在Yard增加SSH端口转发板块，明确服务应转发到访问Yard的客户端设备，并补充使用范围为电脑和安卓Pad6。本轮确认了设备范围，尚未指定来源服务，也未开始功能开发或部署。
+
+当日通过既有 `pad6` SSH入口只读核对：平板可连接，Termux已有 `ssh` 和 `sshd`；`sshd -T` 返回 `AllowTcpForwarding yes`、`DisableForwarding no`、`PermitListen any`、`PermitOpen any`、`GatewayPorts no`。这些是当日配置检查结果，端到端转发尚未实测。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)，未修改平板配置或启动转发。
+
+**Jarvis建议：** 第一版复用现有SSH入口，以 [`ssh -R`](https://man.openbsd.org/ssh.1#R) 在指定客户端设备上监听回环端口。来源服务仅监听其所在机器的回环地址时，先通过来源机器的SSH建立到Yard的内部隧道，再转发至客户端；这条路径的流量经过Yard中转，最终入口位于电脑或Pad6。Pad6可复用现有Termux服务；电脑端采用同一方案时需要可连接的SSH服务。项目已有[Chrome客户端配对程序](../../projects/codex-yard/src/browser-reuse/client.ts)，可作为后续客户端主动连接方式的复用基础。
+
+板块拟提供来源SSH主机、服务地址与端口、落地设备、本地端口、启停、连接状态及打开网页入口。每条规则明确展示落地设备；浏览器页面本身无法可靠提供该设备的SSH身份，不根据访问IP直接推断。转发进程由Yard后台管理，生命周期、故障恢复和电脑端接入仍需在实现时确定。
 
 ## 最近确认的状态（2026-11-08）
 
