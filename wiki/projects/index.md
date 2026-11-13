@@ -34,4 +34,4 @@
 * [产品经理 Skills 的单入口安装](product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取
 * [后端架构设计的学习困惑](software-design-learning.md) - 2026-10-25 本人对一年实习经验、后端设计学习需求及追求优雅的困惑
 * [箴研智能体评测培训](zhenyan-agent-evaluation.md) - 箴研与智谋分角色评测第二版Markdown和HTML已于11月10日按授权仅以压缩包发送陈泽，含12组教学样题
-* [专报系列撰写智能体 Team](zhuanbao-writing-agent-team.md) - 保存四体裁描述与实现历史；11月13日本人要求参照论文重划，六体裁及参阅信息报送形式方案待确认
+* [专报系列撰写智能体 Team](zhuanbao-writing-agent-team.md) - 11月13日本人决定采用六种专报体裁，按论文梳理七个写作维度与正交路由；保留旧四体裁实现历史
