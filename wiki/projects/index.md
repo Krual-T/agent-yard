@@ -18,7 +18,7 @@
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
 * [Fayu Service Hub](company-dashboard.md) - 法雨服务工作台；88ef7a2已部署，按本人逐条确认重建目录
-* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类v2已完成评测并推进SigLIP2专家训练，标注转换专利V0.6的三级规则待确认
+* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类已采用五级严重程度，统一标注工作台上线，MBAUNet的V1对照已启动
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [法雨设备与服务盘点](fayu-service-hub-inventory.md) - 工作台清空前的历史盘点：8 台设备、49 项服务与资源；保留 DATGS 前后端绑定、共享资源及待核实项
