@@ -1,13 +1,17 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 保存四体裁的本人确认描述、Team实现与交付历史；11月12日更正比较分析为科研设计及项目申报方向
+description: 保存四体裁描述与实现历史；11月13日本人要求参照论文重划，六体裁及参阅信息报送形式方案待确认
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-12T16:53:11+08:00"
+  at: "2026-11-13T11:10:19+08:00"
 sources:
+  - id: owner-reclassification-request-20261113
+    resource: conversation://codex/01a1d2dd-873e-7402-9c00-87edceb524a2
+    author: human:tang-shaokun
+    title: 本人认为四个专报类别划分可能有问题，要求参照周湘智论文重新划分
   - id: owner-genre-descriptions-20261112
     resource: conversation://codex/01a1cea3-cab1-7d33-a91a-0ec1e87dc55b
     author: human:tang-shaokun
@@ -97,6 +101,10 @@ sources:
 ---
 
 # 专报系列撰写智能体 Team
+
+## 分类复议（2026年11月13日）
+
+汤少坤提出，现有四个专报类别的划分可能有问题，要求参照周湘智《论内参型智库报告的撰写策略》重新划分。[^owner-reclassification-request-20261113] 依据论文形成的[分类重划建议](../research/datgs/2026-11-12-report-writing/调研报告.md#2026年11月13日分类重划建议待确认)已补入原调研页，当前供本人审阅。已实现的四体裁及其本人确认描述继续保留如下，新分类尚未成为已确认产品约定，本轮未修改业务代码。
 
 ## 当前目标与开发阶段
 
