@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: R740的7860统一分类与分割标注；分类采用0—4严重程度标签，旧库备份保留原始标注与修改历史
+description: R740的7860统一分类与分割标注；分类五级标签配参考图和操作历史，支持缩放及分割刷新续标
 status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
@@ -27,6 +27,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-13-classification-severity-labels
     title: 分类编号与名称换算，完整旧库备份、人工历史与概率顺序核验，页面保存和导出验收
+    author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-13-annotation-navigation-reference
+    title: 五类人工样例、滚轮与倍率缩放、分类操作历史及分割停留位置恢复，隔离浏览器与正式页核验
     author: agent:jarvis
 ---
 
@@ -58,7 +61,7 @@ sources:
 
 分类库仍为 `/data1/tsk/cyanobacteria_mae/蓝藻-分类/cls_dataset` 的4161张原图。当前预测采用2026-10-20的ConvNeXtV2全量复测：`experiments/cls-legacy-full-20261020-9jxj8ado/predictions.jsonl`，已核对全部路径覆盖，881张预测与原标注不一致。页面显示模型来源、日期和预测概率；预测作为人工复核参考。既有分类模型复测背景见[分类恢复记录](classification-recovery.md)。
 
-分类页面中图片居左，右侧依次为原标注、模型预测和上述五个新标签按钮。“跳过”放在五个类别按钮下方，跳过的图片保持待复核；桌面和手机布局均已检查。点击类别或按0—4保存并进入下一张；支持上一张、撤销上次、稳定编号跳转、待复核／不一致待复核／已复核／全部筛选，以及原图放大和实际大小。默认优先显示预测不一致且概率较高的图片。
+分类页面中图片居左，右侧依次为原标注、模型预测和上述五个新标签按钮。“跳过”放在五个类别按钮下方，跳过的图片保持待复核；桌面和手机布局均已检查。点击类别或按0—4保存并进入下一张，默认优先显示预测不一致且概率较高的图片。支持撤销上次、稳定编号跳转及待复核／不一致待复核／已复核／全部筛选。
 
 当前主标注库为 `/data1/tsk/cyanobacteria_mae/classification-review-20261113/review.sqlite3`。`samples.original_label`保留原分类决定并换算到新编号，`prediction`保留换算后的模型预测，`label`单独保存人工新标注；`label`为空表示尚未复核。`events`逐条保存修改前后的类别与撤销记录，修订号和时间继续保留。`metadata`记录有序类别、标签版本、原始预测来源和旧库备份位置。
 
@@ -74,9 +77,21 @@ sources:
 
 导航修订提交为 `f6722bdb1f6d9a59e0c09d57b26b02f760e21a8f`，保存在 `user/tangshaokun/segmentation-save-next`；其父提交 `40754413040e7ca05eca1a463b30357d2f6df217` 独立归档当时已部署的分割源码。主工作目录应用本次导航差量，原有其他未提交修改继续保留，未将整个源码快照合入main。统一运行目录的 `save-next-20261113/` 保存差量补丁、修改前后源码、两个数据库备份、部署与验证记录；`launcher.json` 记录实际导航来源。
 
+## 浏览、缩放与参考图
+
+2026-11-13，按本人要求，分类的“上一张”返回实际操作过的上一张图片，覆盖标注后自动切图、跳过与编号跳转；“下一张”先沿已有历史前进，到历史末尾后继续浏览当前队列。回看保留已保存的人工决定，“撤销上次”单独撤回改标。在历史中重新标注后，以这次操作继续后续路径。分类历史和当前位置按批次保存在当前浏览器，刷新或重新打开可恢复。
+
+分割的“上一张、下一张”继续按当前范围内的稳定图片编号顺序翻页。当前图片和查看范围按批次保存在浏览器，刷新、关闭重开，以及保存后自动切图都能恢复停留位置；图片离开原筛选范围时切到全部图片继续显示。两个任务均支持左右方向键和鼠标前进／后退侧键，输入框、分级选项和多边形编辑区保留自身的键盘操作。
+
+分类主图与原图放大窗口支持鼠标滚轮缩放、拖动平移、适应窗口、50%／100%／200%／400%倍率及加减按钮；分割的原图、分组和最终预览放大窗口提供相同操作，覆盖层与原图一起缩放。
+
+分类页最下方并排展示五个已人工复核样例，依次为0无水华（#3004）、1无明显水华（#1653）、2轻度水华（#2916）、3中度水华（#955）、4重度水华（#2422）。缩略图保留整图，点击看大图；手机改为两列。样例来自本批数据，类别采用本人已有人工决定；清单位于分类批次的 `reference-examples.json`，保存原图路径、类别、样本ID、选取时间和当时的修订号。参考图展示独立于新标注和模型预测。
+
+分类及公共缩放提交 `e8b6c9a7989554c0f9b9b903004256fc28cfcb97` 已快进集成main；分割修订提交 `c09d735d62a8158e3891354d5af401f6b783359f` 保存在 `user/tangshaokun/segmentation-navigation-position`，以此前已部署版本为基线，将本次差量应用到主工作目录，保留其他未提交成果。9项分类持久化、70项分割和65项项目CPU检查通过；分割既有7项Ruff提示保持原样，无新增。隔离浏览器覆盖非连续图片历史回看、保留人工结果、撤销、缩放平移、参考图、刷新与关闭重开续标、保存后续标、筛选恢复和覆盖层对齐。部署时4161条分类图片、694条分类历史及1200条分割决定逐条保留，最新数量以实时数据为准。统一运行目录的 `navigation-reference-20261113/` 保存源码、数据库备份、参考清单和验收记录。
+
 ## 访问与恢复
 
-当前LifeKernel主机已建立7860的SSH转发，可打开[工作台](http://127.0.0.1:7860)，或直接进入[分类标注](http://127.0.0.1:7860/#classification)、[分割标注](http://127.0.0.1:7860/#segmentation)。其他电脑通过 `ssh -N -L 7860:127.0.0.1:7860 hhu-lab-3090-tsk` 转发后访问同一地址。切换任务保留浏览器中的编辑状态；关闭页面或重启进程后，已保存的人工决定继续保留。
+当前LifeKernel主机已建立7860的SSH转发，可打开[工作台](http://127.0.0.1:7860)，或直接进入[分类标注](http://127.0.0.1:7860/#classification)、[分割标注](http://127.0.0.1:7860/#segmentation)。其他电脑通过 `ssh -N -L 7860:127.0.0.1:7860 hhu-lab-3090-tsk` 转发后访问同一地址。切换任务保留浏览器中的编辑状态；刷新或重开恢复当前浏览器保存的停留位置，人工标注继续从服务器数据库读取。
 
 统一服务通过 `tools/luna_annotation/.venv/bin/python tools/annotation_workspace/app.py --segmentation-run experiments/luna_annotation/v1-two-grade-human-review --classification-run /data1/tsk/cyanobacteria_mae/classification-review-20261113 --port 7860` 启动，在项目根目录执行。健康入口为 `/healthz`；完整操作见 `tools/annotation_workspace/README.md`。分类源码仍在 `tools/classification_review`，其 `app.py export --run <分类运行目录>` 可独立导出；已有批次再次执行init会被拒绝并保留原决定。
 
