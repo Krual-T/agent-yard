@@ -1,12 +1,14 @@
 ---
 type: Implementation Plan
 title: 蓝藻分类 MAE 推进方案
-description: 正则化E0最佳F1为81.51%；同口径复算确认后期过拟合，已整理标注复核候选与损失交互诊断，专家队列继续
+description: 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 status: stable
 tags: [cyanobacteria, classification, mae, plan]
 generated:
   by: agent:jarvis
 sources:
+  - resource: classification-review.md
+    title: 11月13日本人确定的五级严重程度标签、新标注导出与旧标签保留方式
   - resource: ../../research/cyanobacteria-e0-failure-analysis/调研报告.md
     title: E0同口径复算、标注复核候选、日期长尾与加权标签平滑交互
   - id: classification-siglip-regularized-progress-2313
@@ -191,7 +193,9 @@ sources:
 
 # 蓝藻分类 MAE 推进方案
 
-2026-11-09，应汤少坤要求整理，随后本人明确要求执行本计划，直接推进固定数据协议、分类训练、完整三场景、四模型和分类 MAE，省去不必要的测试与验证。目标是完成五类水华形态分类的三专家 MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出。
+本页保留2026-11-09起制定并执行的分类MAE计划。制定时的目标是完成五类水华形态分类的三专家MAE：颗粒状、带状、片状、片状堆积、无蓝藻水华，并保留独立蓝藻存在性输出；本人要求直接推进固定数据协议、分类训练、完整三场景、四模型和分类MAE，省去不必要的测试与验证。
+
+**2026-11-13起，本人统一按五级视觉严重程度讨论和标注分类任务。** 当前类别、编号、标签版本及导出入口由[标注工作台](classification-review.md#当前分类标签)维护，后续训练从新标注导出构建清单。下文11月12日及此前的模型、固定文本和成绩继续按各自冻结的旧形态标签解释。此处训练进度的最近核验仍为11月12日23:13；本日记录未补充旧队列最终结果或采用新标注的训练结果。
 
 ## SigLIP2增强与正则化完整方案（2026-11-12）
 
