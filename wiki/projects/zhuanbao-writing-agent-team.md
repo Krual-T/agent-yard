@@ -1,13 +1,17 @@
 ---
 type: Project
 title: 专报系列撰写智能体 Team
-description: 11月13日本人决定采用六种专报体裁，按论文梳理七个写作维度与正交路由；保留旧四体裁实现历史
+description: 已决定采用六种专报体裁，要求覆盖论文全部27种结构并明确选型流程；关联七维写作方案及旧四体裁实现历史
 tags: [work, 专报, writing-agent, dify, prompt]
 status: stable
 generated:
   by: process:codex
-  at: "2026-11-13T13:43:09+08:00"
+  at: "2026-11-13T15:21:38+08:00"
 sources:
+  - id: owner-all-structures-selection-20261113
+    resource: conversation://codex/01a1d2dd-873e-7402-9c00-87edceb524a2
+    author: human:tang-shaokun
+    title: 本人要求纳入论文全部结构模式，并明确如何选到具体模式的决策流程
   - id: owner-six-genres-and-routing-20261113
     resource: conversation://codex/01a1d2dd-873e-7402-9c00-87edceb524a2
     author: human:tang-shaokun
@@ -111,6 +115,8 @@ sources:
 汤少坤先要求参照周湘智《论内参型智库报告的撰写策略》重新划分专报，随后明确“那就决定是这6个”：**政策建议、调查研究、形势研判、经验借鉴、事件回应、会议综述**。该决定确认为新的专报体裁方向。[^owner-reclassification-request-20261113][^owner-six-genres-and-routing-20261113]
 
 本人同时要求分析论文中的基本结构、话题确定、文本风格、标题、引言导语、对策及篇幅，提出按体裁、再按维度进行正交路由的组织思路。论文解析和读取方案见[六类专报的写作要求与维度路由](../research/datgs/2026-11-12-report-writing/六类专报写作与维度路由.md)，路由细则为本轮整理建议；原分类依据及27种结构目录见[资料调研](../research/datgs/2026-11-12-report-writing/调研报告.md)。
+
+随后本人明确要求纳入论文全部结构模式，并敲定具体模式的选择流程。27种模式已完整整理并补充逐项选用条件；[结构决策方案](../research/datgs/2026-11-12-report-writing/六类专报写作与维度路由.md#基本结构按论证需要选择)提出从必答问题、证据及展开需要选择具体模式，由现有写作蓝图职责作最终选择。覆盖范围是本人要求，具体裁决规则为本轮建议。[^owner-all-structures-selection-20261113]
 
 业务实现仍保留旧四体裁，本轮未修改代码。下文的四项描述、Prompt映射和交付记录作为已有实现历史保留。此前无示例时先不接入新体裁Skill的约定，未被本轮知识梳理自动替换。
 
