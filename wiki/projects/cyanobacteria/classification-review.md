@@ -22,6 +22,9 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-13-segmentation-save-next
     title: 保存后优先进入待办，待办清空后顺序浏览；隔离保存、CPU回归及正式服务核验
     author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-13-sidebar-collapse
+    title: 桌面侧栏收起为图标栏，记住状态，验证编辑保留及手机菜单
+    author: agent:jarvis
 ---
 
 # 蓝藻标注工作台
@@ -31,6 +34,8 @@ sources:
 当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`，复用分割工具的Python3.13环境、Gradio6.31和既有两个页面；提交 `8647829d12cdf56934b380cdb8244eadafa30dfb` 已快进集成到本地 `main`。部署记录与日志位于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/` 的 `launcher.json` 和 `server.log`。原分割工作区的未提交修改逐文件保留，实际运行源码的修改文件快照保存在该目录的 `segmentation-working-source/`。
 
 左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。首次默认分割，后续记住上次选择，手机通过左上角菜单切换。两个页面继续使用原数据库和运行目录。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
+
+同日，按本人要求增加侧栏收起：桌面点击侧栏顶部箭头，在172像素完整侧栏与56像素图标栏之间切换；收起后仍可直接切换分类、分割，刷新后保留收起状态。切换宽度保留iframe及其中未保存的编辑，手机仍使用左上角菜单。提交 `aacbbf98352409352b94bc1e281167646f034b95` 已快进集成main，仅更新外层静态文件，7860进程保持运行。隔离浏览器覆盖鼠标与键盘切换、状态记忆、编辑保留及手机焦点操作，65项项目CPU回归通过；正式页面的收起、展开、图片加载和手机菜单检查通过。运行目录的 `sidebar-collapse-20261113/` 保存部署与浏览器验证记录。
 
 ## 数据与操作
 
