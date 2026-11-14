@@ -7,6 +7,9 @@ tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1d764-a9dc-73f1-85a1-e06f015b41a5
+    title: 本人补充分级实践观察：无／轻度／重度易出现标注口径不一致，推荐五级划分
+    author: human:tang-shaokun
   - resource: conversation://codex/01a1d08c-0a3c-7bc3-bcc0-05995f4aa942
     title: 本人要求分类重标注工作台、统一侧栏和0—4严重程度新标签
     author: human:tang-shaokun
@@ -62,6 +65,8 @@ sources:
 | 4 | 重度水华 |
 
 旧编号0、1、2、3、4依次换算为1、2、3、4、0；旧模型预测的五维概率同步调整为原来的第4、0、1、2、3维（从0计）。当前标签版本为 `bloom-severity/v1`。已冻结的旧模型和实验继续按其原版本解释，原图来源路径保留用于溯源。
+
+2026-11-14，本人补充分级依据：实践中发现，单纯分为“无／轻度／重度”容易导致标注口径不一致，推荐采用五级划分。这是本人对已有实践的观察与建议。该实践经过在开题与毕业论文中的写作边界见[学业与开题规划](../hhu-masters-research-planning.md#当前阶段)。
 
 ## 数据与操作
 
