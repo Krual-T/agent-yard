@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: R740的7860统一分类与分割标注；分类五级标签配参考图和操作历史，支持缩放及分割刷新续标
+description: R740的7860统一分类与五级区域分割标注，支持A/B/C分区、可调聚类、E0/SAM3候选及草稿续标
 status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
@@ -43,6 +43,9 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-14-segmentation-five-level
     title: 五级区域编辑器主分支提交、隔离浏览器及E0与SAM3真实调用验收
     author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-14-segmentation-five-level-7860
+    title: 本人授权切换正式7860，备份并逐行核对已有数据库，验收五级分割与分类入口
+    author: agent:jarvis
 ---
 
 # 蓝藻标注工作台
@@ -51,7 +54,7 @@ sources:
 
 当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`，复用分割工具的Python3.13环境、Gradio6.31和既有两个页面；统一入口初始提交为 `8647829d12cdf56934b380cdb8244eadafa30dfb`。部署记录与日志位于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/` 的 `launcher.json` 和 `server.log`。原分割工作区的未提交修改逐文件保留，实际运行源码的修改文件快照保存在该目录的 `segmentation-working-source/`。
 
-左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。首次默认分割，后续记住上次选择，手机通过左上角菜单切换。两个页面继续使用原数据库和运行目录。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
+左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。首次默认分割，后续记住上次选择，手机通过左上角菜单切换。分类继续使用正式库；2026-11-14上线的五级分割采用独立正式库，路径见下文。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
 
 同日，按本人要求增加侧栏收起：桌面点击侧栏顶部箭头，在172像素完整侧栏与56像素图标栏之间切换；收起后仍可直接切换分类、分割，刷新后保留收起状态。切换宽度保留iframe及其中未保存的编辑，手机仍使用左上角菜单。提交 `aacbbf98352409352b94bc1e281167646f034b95` 已快进集成main，仅更新外层静态文件，7860进程保持运行。隔离浏览器覆盖鼠标与键盘切换、状态记忆、编辑保留及手机焦点操作，65项项目CPU回归通过；正式页面的收起、展开、图片加载和手机菜单检查通过。运行目录的 `sidebar-collapse-20261113/` 保存部署与浏览器验证记录。
 
@@ -107,7 +110,7 @@ sources:
 
 同日的紧凑分页与滚轮限制提交 `9aadd49e1cad9373daec0407f77d1e266f313886` 已快进集成main；分割布局及命名提交 `a27a05dc7f3bee8d91ead100c5552811c0ecfe82` 保存在 `user/tangshaokun/segmentation-header-tools`，将本次差量应用到主工作目录，保留原有其他修改。浏览器验收还发现圈选界面切回复核后遗留旧监听，导致随后翻页被重复拦截；已改为按页面清理旧监听，并加入替换图片组件后的回归检查。9项分类、61项分割工具、前端回归和65项项目CPU检查通过；分割此次涉及的两个Python文件与原版本相比未增加Ruff提示。隔离浏览器验证两轮连续分组、保存后回看、筛选、键盘翻页、刷新续标和手机布局。正式服务更新时4161条分类图片、1028条分类历史及1200条分割决定逐条保留，最新数量以实时数据为准。源码差量、备份与验收文件位于统一运行目录的 `interaction-refinement-20261113/`。
 
-## 五级分割重标（2026-11-14，已实现并隔离验收）
+## 五级分割重标（2026-11-14，已上线7860）
 
 本人在质疑A01/B02等样本的蓝藻总范围后，要求基于现有数据重标：合并分区、框选模型分割生成待分级分区，结合选区聚类，并采用分类页五级类别。随后明确“聚成几块可以选择，默认为2块”，授权开始开发。开发验收时进一步要求界面不区分标注来源，使用A/B/C等规范区域名。标注疑点见[MBAUNet V1实验](mbaunet-v1.md)，SAM3此前表现见[试跑记录](sam3-v1-pilot.md)。
 
@@ -124,9 +127,13 @@ sources:
 
 验证通过：69项训练项目CPU回归、10项新持久化/API行为检查、7项Node区域操作检查，Ruff与差量检查通过。浏览器覆盖上述操作、保存恢复、冲突下载/导入、存疑处理、分类侧栏切换、历史工具和390像素窄屏。B02（#615，4032×3024）真实E0及SAM3调用均成功，候选在选区外像素数均为0；另完成SAM3网页框、正负点、候选确认及撤销。这里验证的是功能接入，没有产生新的正式精度结论。
 
-干净验收页为 [五级分割编辑器](http://127.0.0.1:17860/segmentation/)，从main启动。验收运行目录 `/data1/tsk/cyanobacteria_mae/segmentation-five-level-20261114/`；`preview-review/review.sqlite3` 为干净验收轮次，`review/review.sqlite3` 为自动化验证库，含测试决定，不能作为人工训练标签。`models.json`、`preview-launcher.json`、GPU与来源核验和日志均在该运行目录；模型继续使用各自现有环境。新源码、权重和数据的路径约定见项目 `tools/annotation_workspace/README.md` 与 `docs/segmentation-five-level.md`。
+正式入口为 [五级分割编辑器](http://127.0.0.1:7860/#segmentation)。隔离验收留档在 `/data1/tsk/cyanobacteria_mae/segmentation-five-level-20261114/`；`preview-review/review.sqlite3` 为验收轮次，`review/review.sqlite3` 为自动化验证库，含测试决定，不能作为人工训练标签。GPU与来源核验、模型配置和验收日志均在该目录。模型继续使用各自现有环境；源码、权重和数据的路径约定见项目 `tools/annotation_workspace/README.md` 与 `docs/segmentation-five-level.md`。
 
-本轮完成开发、主分支集成和隔离验收；正式7860服务未更新，旧两级决定与正式分类库保持原样。未来更新共享服务需按[开发协作规则](../../../.agents/development.md)执行；更新后旧两级入口位于 `/segmentation-legacy/`。
+2026-11-14 09:21（北京时间），本人明确“切换一下吧”，已将正式7860切到main的 `0b832d9e513f0633e09d344f8278ebabc041345a`，运行PID为1256143。切换前核对请求队列、实际进程和现有锁，备份分类与分割SQLite及当前运行源码，准备恢复命令。切换后逐行比较已有数据库：4161条分类样本、1580条分类操作历史和1200条分割决定均保留；原工作区未提交源码也保持原样。
+
+五级正式库为 `/data1/tsk/cyanobacteria_mae/segmentation-review-20261114/review.sqlite3`，模型配置在同目录 `models.json`。上线时本轮0/1200完成，未导入自动化测试标签。启动信息与日志继续保存在统一运行目录的 `launcher.json` 和 `server.log`；本次备份、运行源码、恢复命令与部署记录在 `five-level-20261114T012154Z/`。原分割工具仍可从 `/segmentation-legacy/` 恢复访问，编辑页不显示该入口。
+
+正式服务健康检查通过，浏览器只读验收覆盖原图加载、A/B/C分区名、默认2块、五级按钮、分类与分割切换及390像素窄屏，未写入人工标签。
 
 ## 水华范围口径调研（2026-11-14）
 
@@ -136,7 +143,7 @@ sources:
 
 当前LifeKernel主机已建立7860的SSH转发，可打开[工作台](http://127.0.0.1:7860)，或直接进入[分类标注](http://127.0.0.1:7860/#classification)、[分割标注](http://127.0.0.1:7860/#segmentation)。其他电脑通过 `ssh -N -L 7860:127.0.0.1:7860 hhu-lab-3090-tsk` 转发后访问同一地址。切换任务保留浏览器中的编辑状态；刷新或重开恢复当前浏览器保存的停留位置，人工标注继续从服务器数据库读取。
 
-统一服务通过 `tools/luna_annotation/.venv/bin/python tools/annotation_workspace/app.py --segmentation-run experiments/luna_annotation/v1-two-grade-human-review --classification-run /data1/tsk/cyanobacteria_mae/classification-review-20261113 --port 7860` 启动，在项目根目录执行。健康入口为 `/healthz`；完整操作见 `tools/annotation_workspace/README.md`。分类源码仍在 `tools/classification_review`，其 `app.py export --run <分类运行目录>` 可独立导出；已有批次再次执行init会被拒绝并保留原决定。
+统一服务通过 `tools/luna_annotation/.venv/bin/python tools/annotation_workspace/app.py --segmentation-run experiments/luna_annotation/v1-two-grade-human-review --classification-run /data1/tsk/cyanobacteria_mae/classification-review-20261113 --segmentation-review-run /data1/tsk/cyanobacteria_mae/segmentation-review-20261114 --segmentation-model-config /data1/tsk/cyanobacteria_mae/segmentation-review-20261114/models.json --port 7860` 启动，在项目根目录执行。健康入口为 `/healthz`；完整操作见 `tools/annotation_workspace/README.md`。分类源码仍在 `tools/classification_review`，其 `app.py export --run <分类运行目录>` 可独立导出；已有批次再次执行init会被拒绝并保留原决定。
 
 ## 验证
 
