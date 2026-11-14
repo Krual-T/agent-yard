@@ -1,15 +1,27 @@
 ---
 type: Project Profile
 title: 蓝藻水华图像自适应智能识别模型库及水华面积算法研发
-description: 蓝藻交付与论文进展；分类已采用五级严重程度，统一标注工作台上线，MBAUNet的V1对照已启动
+description: 蓝藻交付与论文进展；分类与分割采用五级标注，MBAUNet的V1对照完成，开题明确MAE与二值数据集层次化两条主线
 tags: [project, research, computer-vision, cyanobacteria, mae]
 aliases: [蓝藻项目, 蓝藻水华项目]
 keywords: [蓝藻, 水华, 计算机视觉, 分类模型库, 分割模型库, MAE, Model Adaptive Engine, 动态路由, 面积算法, 项目验收, 毕业论文, 创新点, 两周计划, 多级标签, 发明专利, 技术交底书]
 status: stable
 generated:
-  by: lifekernel-wiki/1
-  at: 2026-11-12T23:36:48+08:00
+  by: agent:jarvis
+  at: 2026-11-14T23:43:18+08:00
 sources:
+  - id: annotation-workspace-current
+    resource: cyanobacteria/classification-review.md
+    author: agent:jarvis
+    title: 11月14日五级区域分割上线、模型常驻与选区编辑的实际边界
+  - id: mbaunet-v1-results
+    resource: cyanobacteria/mbaunet-v1.md
+    author: agent:jarvis
+    title: 11月14日完整V1对照、效率测量与A01和B02标注口径复核
+  - id: current-thesis-scope
+    resource: hhu-masters-research-planning.md
+    author: agent:jarvis
+    title: 11月14日本人明确开题准备时间、两条研究主线与题目反馈
   - id: classification-current-state-20261112
     resource: cyanobacteria/classification-mae-plan.md
     author: agent:jarvis
@@ -177,6 +189,8 @@ sources:
 
 同日，汤少坤明确分类任务以后统一按[当前五级严重程度标签](cyanobacteria/classification-review.md#当前分类标签)讨论和标注，旧标签保留为历史副本。页面、保存和导出已采用新编号；后续训练从新标注清单取标签。下方旧资产、旧模型和历史评测继续按各自冻结版本追溯。
 
+2026-11-14，五级区域分割在同一7860入口上线，采用独立重标轮次与正式库。旧轮次的1200张采纳记录继续保留，新轮次按人工完成决定导出；当前分区编辑、E0／SAM3候选、默认0级背景与存疑／忽略的规则统一见[五级分割记录](cyanobacteria/classification-review.md#五级分割重标2026-11-14已上线7860)。上线时的新轮次进度按当时快照解释，后续数量需实时读取。
+
 ### 2026-11-09 新增蓝藻原图分享
 
 原图已导入 R740 的 `/data1/tsk/蓝藻样本/` 并完成全量检查，当前按待标注原图管理。目录规模、设备与采集间隔、Windows 压缩包导入、副本处理及 `_audit/` 入口统一见[原图样本导入与盘点](cyanobacteria/sample-inventory-20261109.md)。该批材料尚无分类或轻重标签，后续划分先考虑采集批次隔离。
@@ -285,16 +299,20 @@ V1 场景索引已覆盖 1200 张图，图像统计只作为人工审查候选�
 
 ## 与毕业论文的关系
 
+**2026-11-14，当前研究范围已明确为分类与分割MAE、二值数据集再层次化两条主线，预计11月21日前写开题报告，论文题目待定。** 研究问题、两点独立贡献和总题目仍需围绕这一范围组织；开题写拟解决的问题与研究内容，分级实践过程留到毕业论文展开。本人关于题目概括性及研究空间的反馈、当前目标与历次方向变化统一见[学业与开题规划](hhu-masters-research-planning.md#当前阶段)。下方按各自日期保留此前探索。
+
 - **2026-11-05，汤少坤提出把已有严重程度分级作为第二个工作点候选：复用既有二值标注生成轻重等级，并把当前手动处理阳光／反光特例的办法进一步自动化。** 同时要求继续从模型学习层面找问题，查 DeepLabv3 的架构及局限。该候选尚未定为论文方案，自动反光选区也仍是设想；当前标注转换、人工 T 与最终分级的已实现边界见[标注准备页](../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#人工定级与暂时排除-t2026-11-04)。本轮对实际 MiT-B3＋DeepLabV3+ 源码、近期同类论文与待验证学习问题的核查见[第二模块调研报告](../research/cyanobacteria-second-module/调研报告.md#严重程度候选与模型学习2026-11-05)。[本人想法](conversation://codex/01a1aa4e-cd38-7ae1-a1a8-8e2aa92737d6)
-- **2026-11-05，汤少坤调整第二个工作点的寻找起点：先从第一性原理分析蓝藻分割／分类领域存在哪些尚未解决的问题，第一步寻找领域论文综述，细读 challenges 和 discussion。** 第二个工作点仍未确定。首轮综述、已读章节、候选问题和后续查证入口见[第二模块调研报告](../research/cyanobacteria-second-module/调研报告.md)。[本人说明](conversation://lifekernel/2026-11-05-cyanobacteria-review-first)
+- **2026-11-05，汤少坤调整第二个工作点的寻找起点：先从第一性原理分析蓝藻分割／分类领域存在哪些尚未解决的问题，第一步寻找领域论文综述，细读 challenges 和 discussion。** 当时第二个工作点尚未确定。首轮综述、已读章节、候选问题和后续查证入口见[第二模块调研报告](../research/cyanobacteria-second-module/调研报告.md)。[本人说明](conversation://lifekernel/2026-11-05-cyanobacteria-review-first)
 - 2026-10-06，汤少坤纠正：可以调整的是毕业论文方向；蓝藻合作项目确定继续，与毕业论文分开。项目按合作交付要求推进，毕业论文另行考虑选题和两个实质模块，不能把满足论文创新要求作为项目推进的前置条件。此前Jarvis将“方向可以改”理解为蓝藻项目方法调整，属于误读，本条替代该解释。[本人纠正](conversation://lifekernel/2026-10-06-project-thesis-separation)
 - 历史记录：2026 年 9 月 14 日曾确认毕业论文研究方向为 `MAE`；2026-10-06已明确论文方向可以调整，不再视为当前选题锁定。[历史来源](conversation://lifekernel/2026-09-14-mae-direction-correction)
-- 汤少坤认为当前 `MAE` 的研究深度可能不足，需要在问题定义、方法机制或实验论证上进一步拔高；这是当前判断，不表示已经形成新的技术方案。[来源](conversation://lifekernel/2026-08-27-academic-state)
-- 毕业论文要求两个大模块或主要创新点；第二个模块目前没有已确认方案。毕业约束的权威记录见 [`汤少坤`](../identity/tang-shaokun.md)。
+- 2026年8月27日，汤少坤当时认为 `MAE` 的研究深度可能不足，需要在问题定义、方法机制或实验论证上进一步拔高；这是该阶段的判断，后续方向按上方当前规划接续。[历史来源](conversation://lifekernel/2026-08-27-academic-state)
+- 毕业论文要求两个大模块或主要创新点；当前按上方11月14日明确的两条主线继续组织独立研究问题与贡献。毕业约束的权威记录见 [`汤少坤`](../identity/tang-shaokun.md)。
 
 ## 当前规划任务
 
-**2026-11-13，分类已按本人要求采用五级视觉严重程度，分类与分割共用7860标注工作台；晚间启动MBAUNet的V1 RGB分割对照。** 现行标签与人工复核状态见[标注工作台](cyanobacteria/classification-review.md)，旧形态模型及历史评测继续按冻结版本解释。MBAUNet的适配假设、训练与同口径E0对照入口见[V1实验](cyanobacteria/mbaunet-v1.md)，启动记录尚无完整结果。
+**2026-11-14，分类与新一轮区域分割已使用五级视觉严重程度标签，统一7860工作台支持人工重标。** 当前标签、候选模型与导出边界见[标注工作台](cyanobacteria/classification-review.md)，旧形态模型及历史评测继续按冻结版本解释。
+
+**MBAUNet的V1 RGB迁移对照已完成。** 在原二值标签、同一896中心ROI及完整测试划分上，测试前景IoU为72.69%，E0为76.33%；模型参数约469万，同机模型前向中位耗时12.71ms，E0为38.02ms。适配假设、完整指标和测速范围统一见[V1实验](cyanobacteria/mbaunet-v1.md#完整结果)。本人随后质疑A01/B02的稀薄藻纳入口径，两图新真值仍待裁决；SAM3的28图试跑及人工辅助边界见[SAM3试验](cyanobacteria/sam3-v1-pilot.md)。
 
 **旧形态分类训练最近一次核验为2026-11-12 23:13。** 当时seed42 v2已完成统一验证和一次最终测试，SigLIP2正则化队列E0已早停，暗光专家完成首轮、弱对比专家首轮中，反光和路由等待接续；该版本尚未打开最终测试。模型、评测范围及运行入口统一见[分类MAE推进方案](cyanobacteria/classification-mae-plan.md#siglip2增强与正则化完整方案2026-11-12)，已完成v2结果见[统一验证与最终测试](cyanobacteria/classification-mae-plan.md#本轮统一验证与最终测试2026-11-12)。这批实验只使用已固定来源，新增图片排除，旧43/44路由与统一测试继续暂停。本人当时要求先跑全套、有效果后再做消融，随后要求加强增强与正则化；11月11日配方和启动过程保留在推进页的带日期章节。旧队列后续是否完成仍需定点核对。
 
