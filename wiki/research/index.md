@@ -9,6 +9,7 @@
 * [codex](codex/)
 * [codex-hooks](codex-hooks/)
 * [codex-usage](codex-usage/)
+* [cyanobacteria-bloom-identification](cyanobacteria-bloom-identification/)
 * [cyanobacteria-classification-literature](cyanobacteria-classification-literature/)
 * [cyanobacteria-classification-mae-v2-diagnosis](cyanobacteria-classification-mae-v2-diagnosis/)
 * [cyanobacteria-classification-methods](cyanobacteria-classification-methods/)
