@@ -46,6 +46,9 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-14-segmentation-five-level-7860
     title: 本人授权切换正式7860，备份并逐行核对已有数据库，验收五级分割与分类入口
     author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-14-segmentation-original-eye-toggle
+    title: 按本人要求加入原图眼睛按钮，补充SAM3正负点说明，静态更新7860并验收
+    author: agent:jarvis
 ---
 
 # 蓝藻标注工作台
@@ -134,6 +137,8 @@ sources:
 五级正式库为 `/data1/tsk/cyanobacteria_mae/segmentation-review-20261114/review.sqlite3`，模型配置在同目录 `models.json`。上线时本轮0/1200完成，未导入自动化测试标签。启动信息与日志继续保存在统一运行目录的 `launcher.json` 和 `server.log`；本次备份、运行源码、恢复命令与部署记录在 `five-level-20261114T012154Z/`。原分割工具仍可从 `/segmentation-legacy/` 恢复访问，编辑页不显示该入口。
 
 正式服务健康检查通过，浏览器只读验收覆盖原图加载、A/B/C分区名、默认2块、五级按钮、分类与分割切换及390像素窄屏，未写入人工标签。
+
+同日按本人要求，在视图下拉框旁增加眼睛按钮：点一下看原图，隐藏分区、候选和提示点；再次点击恢复此前视图、选区、候选、透明度与缩放。按钮和下拉框同步，支持空格、回车和手机点击。正点、负点补充工具提示与操作说明：仅用于SAM3，正点提示保留目标，负点提示排除区域；选择SAM3后点击“模型分割”生成候选，提示点本身不赋级，E0不使用这些点。提交 `175ac1dd6aae671ff01b6e3e478f20b907610719` 已合入main并静态更新正式7860，服务PID1256143保持。69项CPU回归、8组隔离浏览器交互及正式页只读检查通过，未发送标注保存请求。发布与恢复快照保存在统一运行目录的 `eye-toggle-20261114T020453Z/`。
 
 ## 水华范围口径调研（2026-11-14）
 
