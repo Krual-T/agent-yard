@@ -1,22 +1,44 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 触屏键盘、消息气泡、compact、归档及远程项目的反馈与交付
+description: 文档预览、触屏键盘、消息气泡、compact、归档及远程项目的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-06T23:04:13+08:00'
+  at: '2026-11-15T18:34:01+08:00'
 sources:
 - id: original-record-1
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md
   author: project:lifekernel
+- id: document-preview-request-20261115
+  resource: conversation://codex/01a1de68-26bd-7263-b50e-5be267878179
+  author: human:tang-shaokun
+  title: 反馈Yard无法预览Word，并要求排查PDF、Office、HTML与Markdown
+- id: document-preview-implementation-20261115
+  resource: git://lifekernel/1708d280/projects/codex-yard/README.md
+  author: agent:jarvis
+  title: 大文档HTTP读取与HTML原生文件标签适配
+- id: document-preview-validation-20261115
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/file-previews-20261115/
+  author: agent:jarvis
+  title: 隐藏桌面App后的独立CLI与浏览器验收、截图及测试结果
 ---
 
 # Codex Yard 11月交互与宿主修复
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
+
+## 文档预览（2026-11-15）
+
+本人截图中的 Word 为有效的 `.docx`，约14 MB，包含10张图片。Yard 宿主把预览读取压到10 MiB，而原版 Office 查看器请求的上限为40 MiB；宿主返回空内容，界面因此显示 `Couldn't load this preview`。二进制读取现改走 HTTP，沿用原版文档查看器及选中 SSH 主机的文件身份，避免把大型 base64 内容塞进16 MiB的JSON WebSocket帧。HTTP传输上限64 MiB，各查看器继续应用自身限制；文本/RPC读取及上传仍为10 MiB。下载保持原字节。
+
+HTML 原先显示源码，部分对话文件链接还会进入系统打开入口。现在通过原生会话和路由作用域打开已有文件标签，提供预览/源码切换；页面脚本在与 Yard 隔离的沙箱中执行。此入口支持5 MB以内的独立UTF-8 HTML，公共资源范围沿用可视化策略；相对路径的邻接资源暂不提供。Markdown 沿用原有富文本预览；小型CSV默认显示源码。旧式 `.doc/.xls/.ppt` 和 OpenDocument 暂仍下载后由本地办公应用打开。
+
+实现提交 `1708d280`。全新检出并隐藏 `/usr/lib/chatgpt` 后，离线依赖安装、独立构建、类型检查与217项测试通过。固定App UI为 `26.1013.40934`，真实独立CLI为 `0.164.0`，Node.js为 `24.16.0`；使用一次性CLI数据目录、本机脚本提供方和独立Chrome，验证小Word、原14 MB Word及全部10张内嵌图片、Excel、PPT、PDF、HTML、Markdown、CSV，以及大Word下载字节一致。PPT额外等待4张实际幻灯片载入并复核页面截图，HTML验证按钮交互、源码切换及父页面访问隔离；页面异常为0。测试输入副本和临时会话随一次性目录清理，验收证据留在上述私人目录。
+
+截至本次记录，修复代码已形成提交，正式8765尚未更新，部署记录仍为 `9e7bdc51`。共享服务更新按本人明确部署指令另行执行。
 
 ## 触屏键盘与消息气泡（2026-11-01）
 

@@ -143,6 +143,7 @@ try {
       await page.getByText('CSV_PREVIEW_OK', { exact: false }).waitFor();
       checks.push('CSV renders its source text');
     } else {
+      if (name.endsWith('.pptx')) await page.getByRole('navigation', { name: 'Table of contents' }).getByText(/^[1-9][0-9]* slides$/).waitFor({ timeout: 60000 });
       await page.locator('canvas').first().waitFor({ timeout: 60000 });
       await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some(canvas => canvas.width > 200 && canvas.height > 100));
       assert.doesNotMatch(await page.locator('body').innerText(), /Couldn.t load this preview|无法加载此预览/);
