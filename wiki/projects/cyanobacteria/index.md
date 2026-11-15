@@ -9,7 +9,7 @@
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
-* [蓝藻标注工作台](classification-review.md) - R740的7860统一分类与五级区域分割标注，支持GPU0常驻模型、自由圈选、可拖动多边形锚点、新选区避让及可撤销删除
+* [蓝藻标注工作台](classification-review.md) - R740的7860统一分类与分割标注；分割v1.0原始、v1.1三类、v1.2五类，各版本独立复核
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [MBAUNet 的 V1 RGB 迁移实验](mbaunet-v1.md) - RGB迁移版在V1测试前景IoU为72.69%、低于E0的76.33%；469万参数、约快三倍，低分集中在低对比度漏检和浑浊水面误检
 * [蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）](pytorch-engineering-review-20261106.md) - 主分割与V1三专家及pooled已迁入Lightning/Hydra并完成恢复和日志回归；历史路由与分类独立训练尚未迁移
