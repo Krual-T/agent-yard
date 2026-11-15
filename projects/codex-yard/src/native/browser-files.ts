@@ -21,11 +21,37 @@ function downloadBytes(bytes: Uint8Array, name: string) {
 }
 function decodeBase64(value: string) { return Uint8Array.from(atob(value), char => char.charCodeAt(0)); }
 function name(path: string) { return path.split(/[\\/]/).filter(Boolean).at(-1) || 'download'; }
+function blobBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]!);
+    reader.onerror = () => reject(reader.error ?? new Error('文件读取失败'));
+    reader.readAsDataURL(blob);
+  });
+}
 
 export class BrowserFiles {
   private readonly request: RequestHost;
   constructor(request: RequestHost) { this.request = request; }
-  read(value: WorkspaceRead) { return this.request('workspace-files', { operation: 'read', ...value }); }
+  async read(value: WorkspaceRead) {
+    if (value.representation !== 'blob') return this.request('workspace-files', { operation: 'read', ...value });
+    const result = await this.readBinary({ ...value });
+    if (result.contentsBase64 == null) throw new Error('文件超出预览大小限制');
+    return { blob: result.contentsBase64 };
+  }
+  private async readBinary(value: ObjectValue) {
+    const query = new URLSearchParams({ hostId: String(value.hostId ?? 'local'), path: String(value.path ?? '') });
+    if (value.maxBytes != null) query.set('maxBytes', String(value.maxBytes));
+    const response = await fetch('/api/files/content?' + query);
+    // Keep the pinned renderer's size-limit contract. The large base64 string
+    // is delivered to its local callback, never through the 16 MiB WebSocket.
+    if (response.status === 413) return { contentsBase64: null };
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({}));
+      throw new Error(record(failure).error as string || '文件读取失败');
+    }
+    return { contentsBase64: await blobBase64(await response.blob()), mimeType: response.headers.get('Content-Type') ?? 'application/octet-stream' };
+  }
   getMetadata(value: WorkspacePath) { return this.request('workspace-files', { operation: 'getMetadata', ...value }); }
   async saveCopy(value: WorkspacePath | { bytes: Uint8Array; fileName: string }) {
     if ('bytes' in value) downloadBytes(value.bytes, value.fileName);
@@ -63,9 +89,9 @@ export class BrowserFiles {
   intercept(message: HostMessage, publish: (value: HostMessage) => void): boolean {
     if (message.type !== 'fetch') return false;
     const endpoint = message.url?.split('/').at(-1);
-    if (!['pick-file', 'pick-files', 'save-file'].includes(endpoint || '')) return false;
+    if (!['pick-file', 'pick-files', 'save-file', 'read-file-binary'].includes(endpoint || '')) return false;
     const params = typeof message.body === 'string' ? record(JSON.parse(message.body)) : record(message.params);
-    const operation = endpoint === 'save-file' ? this.saveFile(params) : this.pick(endpoint === 'pick-file' ? { ...params, allowMultiple: false } : params).then(files => endpoint === 'pick-file' ? { file: files[0] ?? null } : { files });
+    const operation = endpoint === 'read-file-binary' ? this.readBinary(params) : endpoint === 'save-file' ? this.saveFile(params) : this.pick(endpoint === 'pick-file' ? { ...params, allowMultiple: false } : params).then(files => endpoint === 'pick-file' ? { file: files[0] ?? null } : { files });
     void operation.then(body => publish({ type: 'fetch-response', requestId: message.requestId, responseType: 'success', status: 200, headers: {}, body }),
       error => publish({ type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 400, error: error.message }));
     return true;

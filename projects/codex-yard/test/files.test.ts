@@ -144,3 +144,20 @@ test('browser downloads and save-file report server failures without claiming su
   assert.equal(response.responseType, 'error');
   assert.match(String(response.error), /文件超出大小限制/);
 });
+
+test('browser binary previews distinguish size limits from filesystem errors', async t => {
+  const files = new BrowserFiles(async () => { throw new Error('Binary data must use HTTP'); });
+  let status = 413;
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'Permission denied' }, { status }));
+  const intercept = () => new Promise<HostMessage>(publish => {
+    assert.equal(files.intercept({ type: 'fetch', requestId: 'binary', url: 'vscode://codex/read-file-binary',
+      body: JSON.stringify({ hostId: 'remote-test', path: '/test.docx', maxBytes: 40 * 1024 * 1024 }) }, publish), true);
+  });
+  const limited = await intercept();
+  assert.equal(limited.responseType, 'success');
+  assert.deepEqual(limited.body, { contentsBase64: null });
+  status = 400;
+  const denied = await intercept();
+  assert.equal(denied.responseType, 'error');
+  assert.match(String(denied.error), /Permission denied/);
+});

@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { SshHost } from './ssh.ts';
 import type { ObjectValue } from './protocol.ts';
-import { previewLimit } from './file-limits.ts';
+import { fileTransferLimit, previewLimit } from './file-limits.ts';
+import { visualizationSandboxPolicy } from './visualizations.ts';
 
-const downloadLimit = 64 * 1024 * 1024;
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 interface Metadata { isFile: boolean; isDirectory: boolean; sizeBytes: number; mtimeMs: number; createdAtMs: number | null }
 interface DaemonMetadata { isFile: boolean; isDirectory: boolean; isSymlink: boolean; modifiedAtMs: number; createdAtMs: number }
@@ -62,7 +62,11 @@ function mediaType(path: string, bytes: Buffer) {
   if (bytes.subarray(0, 5).toString() === '%PDF-') return 'application/pdf';
   const text = bytes.subarray(0, 512).toString('utf8').trimStart().toLowerCase();
   if (text.startsWith('<svg') || text.startsWith('<?xml') && text.includes('<svg')) return 'image/svg+xml';
-  const types: Record<string, string> = { '.svg': 'image/svg+xml', '.avif': 'image/avif', '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.txt': 'text/plain', '.md': 'text/markdown', '.json': 'application/json' };
+  const types: Record<string, string> = { '.svg': 'image/svg+xml', '.avif': 'image/avif', '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.txt': 'text/plain', '.md': 'text/markdown', '.markdown': 'text/markdown', '.json': 'application/json',
+    '.html': 'text/html', '.htm': 'text/html', '.csv': 'text/csv', '.tsv': 'text/tab-separated-values',
+    '.doc': 'application/msword', '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xls': 'application/vnd.ms-excel', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsm': 'application/vnd.ms-excel.sheet.macroEnabled.12',
+    '.ppt': 'application/vnd.ms-powerpoint', '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
   return types[extname(path).toLowerCase()] || 'application/octet-stream';
 }
 
@@ -134,8 +138,8 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     // bounds a remote path replaced with a FIFO before head opens it.
     return remote(hostId, `test -f ${quote(target)} && timeout 10 head -c ${length} -- ${quote(target)}`, length);
   }
-  async function bytes(hostId: string, target: string, maxBytes: number) {
-    const info = await metadata(hostId, target);
+  async function bytes(hostId: string, target: string, maxBytes: number, knownMetadata?: Metadata) {
+    const info = knownMetadata ?? await metadata(hostId, target);
     if (!info.isFile) throw new Error('路径不是普通文件');
     if (info.sizeBytes > maxBytes) throw new Error('文件超出大小限制');
     const result = await prefix(hostId, target, Math.min(maxBytes + 1, info.sizeBytes + 1));
@@ -222,19 +226,32 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
   }
 
   async function http(request: IncomingMessage, response: ServerResponse, url: URL) {
-    if (url.pathname === '/api/files/download' && ['GET', 'HEAD'].includes(request.method || '')) {
+    if (['/api/files/download', '/api/files/content', '/api/files/html-preview'].includes(url.pathname) && ['GET', 'HEAD'].includes(request.method || '')) {
       const hostId = host(url.searchParams.get('hostId')), target = path(url.searchParams.get('path'), hostId);
       const name = filename(url.searchParams.get('name') || basename(target));
-      if (request.method === 'HEAD') {
-        const info = await metadata(hostId, target);
-        if (!info.isFile) throw new Error('路径不是普通文件');
-        if (info.sizeBytes > downloadLimit) throw new Error('文件超出大小限制');
-        response.writeHead(200, { 'Content-Length': info.sizeBytes }); response.end(); return true;
+      const content = url.pathname === '/api/files/content';
+      const html = url.pathname === '/api/files/html-preview';
+      if (html && !/\.html?$/i.test(target)) throw new Error('HTML 预览需要 .html 或 .htm 文件');
+      const maxBytes = html ? 5_000_000 : content && url.searchParams.has('maxBytes') ? limit(Number(url.searchParams.get('maxBytes')), fileTransferLimit) : fileTransferLimit;
+      const info = await metadata(hostId, target);
+      if (!info.isFile) throw new Error('路径不是普通文件');
+      if (info.sizeBytes > maxBytes) {
+        if (content || html) {
+          response.writeHead(413, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ error: '文件超出预览大小限制' })); return true;
+        }
+        throw new Error('文件超出大小限制');
       }
-      const data = await bytes(hostId, target, downloadLimit);
-      response.writeHead(200, { 'Content-Type': mediaType(target, data), 'Content-Length': data.length,
-        'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(name).replaceAll("'", '%27') });
-      response.end(request.method === 'HEAD' ? undefined : data); return true;
+      if (request.method === 'HEAD') {
+        response.writeHead(200, { 'Content-Length': info.sizeBytes, 'Cache-Control': 'no-store' }); response.end(); return true;
+      }
+      const data = await bytes(hostId, target, maxBytes, info);
+      if (html) new TextDecoder('utf-8', { fatal: true }).decode(data);
+      response.writeHead(200, { 'Content-Type': html ? 'text/html; charset=utf-8' : mediaType(target, data), 'Content-Length': data.length,
+        'Cache-Control': 'no-store',
+        ...(html ? { 'Content-Security-Policy': visualizationSandboxPolicy, 'X-Content-Type-Options': 'nosniff' }
+          : { 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(name).replaceAll("'", '%27') }) });
+      response.end(data); return true;
     }
     if (url.pathname === '/api/files/uploads' && request.method === 'POST') {
       await mkdir(join(options.dataDir, 'uploads'), { recursive: true, mode: 0o700 });

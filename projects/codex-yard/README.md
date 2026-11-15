@@ -22,6 +22,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Browse files and use terminals through Codex's existing host interfaces.
 - Pair an existing Chrome browser, navigate pages, and attach selected elements to a conversation.
 - Display interactive HTML visualizations and the app's Mini interface.
+- Preview Word, Excel, PowerPoint, PDF, Markdown and HTML files inside Yard.
 - Schedule recurring prompts from Scheduled, with persistent task and run history. Yard runs them while Codex App and all browser pages are closed.
 - Use twelve native conversation tools through a permanent host, with the original
   argument schemas, history projection and passive wait behavior. See
@@ -73,6 +74,14 @@ The original interface contacts external configuration and event services. Norma
 
 SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles and chat pins are saved in Yard's `native-state.json` under the data directory, and survive browser reloads and server restarts. The sidebar and conversation tools share the same pin list. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
 
+## File previews
+
+The checked-in document viewers render `.docx`, `.xlsx`, `.pptx` and PDF. Markdown uses the existing rich-text preview; small CSV files open as source text. HTML opens in a sandboxed page with Preview / Source controls; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 5 MB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.
+
+Binary document reads use HTTP, so they do not inherit the JSON WebSocket's 10 MiB read limit. The HTTP transfer ceiling is 64 MiB; each viewer can request a smaller limit (the Office importer requests 40 MiB). Text/RPC reads and uploads retain their existing 10 MiB limit. Registered SSH hosts use the same bounded reads and retain their selected host identity. Downloads preserve the original file bytes.
+
+Legacy `.doc`, `.xls`, `.ppt` and OpenDocument formats currently download for opening in a local office application. Yard does not install an office conversion service.
+
 ## Port forwarding
 
 Open the top-left Codex Yard menu → 端口转发管理 (Port forwarding). Associate this browser with a saved SSH device, then add a rule with a source device, service address/port, receiving device and local port. Save and start it, then use `127.0.0.1:<local port>` on the receiving device. Open web is available for the browser's associated device. Both device selectors reuse Settings → Connections; the Yard machine is also an explicit option.
@@ -114,6 +123,8 @@ Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend
 `npm run test:automations:ui` checks the original Scheduled page using a disposable protocol fixture, including recovery after a lost write reply. `npm run test:automations:cli` starts an isolated CLI backend and a loopback scripted model provider, checks scheduling with no browser, restart recovery and delayed approvals, then runs the same UI against that backend. It uses no personal account or external model requests. `AGENTS_TEST_CODEX_BIN` and `AGENTS_TEST_CHROMIUM` select the installed executables. Evidence stays under ignored `.local/automations-*`.
 
 `npm run test:port-forwarding:ui` uses a disposable OpenSSH server and keys, an isolated CLI and browser to verify actual SSH forwarding, remote port conflicts, menu controls, tablet layout, page-independent tunnels and persisted rules after restart. It requires `ssh`, `ssh-keygen`, `sshd`, the CLI and Chromium. No personal account or external model requests are used. `AGENTS_TEST_SSHD` selects sshd; `AGENTS_TEST_BROWSER_WS` connects a separate test browser. Evidence stays under ignored `.local/port-forwarding/`; temporary keys are removed with the fixture.
+
+`npm run test:previews:ui` starts an isolated real CLI and a loopback scripted provider, then opens Word (including a file above 10 MiB), Excel, PowerPoint, PDF, HTML, Markdown and CSV from actual conversation links. It checks rendered content, embedded images, HTML interaction and isolation, source switching, and download byte preservation. It uses no personal account or external model requests. The executable, browser connection and configuration-snapshot variables above also apply. `AGENTS_PREVIEW_DOCX` and `AGENTS_PREVIEW_DOCX_TEXT` optionally select a private large Word file and expected text. Evidence stays under ignored `.local/file-previews/`; temporary inputs and the CLI data directory are removed afterward.
 
 `npm run test:host-preferences:ui` checks SSH addition, sidebar pins, archive persistence and restoration in a disposable browser and data directory. It uses a synthetic backend by default; `AGENTS_TEST_CODEX_SOCKET`, `AGENTS_TEST_CODEX_HOME` and `AGENTS_TEST_THREAD_ID` can select a disposable CLI fixture. The fixture chat must be named `SSH and pin fixture` and contain a completed turn. With a running second turn, set `AGENTS_LIFECYCLE_ACTIVE=1` to also confirm Stop and archive and check that the turn was interrupted. SSH transport stays on a loopback test stream. `AGENTS_TEST_CHROMIUM` selects Chromium; `AGENTS_TEST_CONFIGURATION_SNAPSHOT` can supply a compatible anonymous configuration snapshot.
 

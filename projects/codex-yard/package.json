@@ -31,6 +31,8 @@
     "test:visual": "node --use-env-proxy scripts/verify-visual-feedback.ts",
     "test:visualizations": "node --use-env-proxy scripts/verify-visualizations.ts",
     "test:tabs:ui": "node --use-env-proxy scripts/verify-workspace-tabs.ts",
+    "pretest:previews:ui": "npm run build:host",
+    "test:previews:ui": "node scripts/verify-file-previews.ts",
     "test:tablet:ui": "node --use-env-proxy scripts/verify-tablet-sidebar.ts",
     "test:mobile-input:ui": "node --use-env-proxy scripts/verify-mobile-input.ts",
     "test:sidebar-copy-models:ui": "node --use-env-proxy scripts/verify-sidebar-copy-models.ts",

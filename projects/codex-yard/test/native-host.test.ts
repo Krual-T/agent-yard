@@ -167,6 +167,33 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   const large = join(root, 'large'); await writeFile(large, ''); await truncate(large, 10 * 1024 * 1024 + 1);
   assert.equal((await host('read-file', { path: large })).responseType, 'error');
   assert.equal((await host('read-file-binary', { path: large })).body.contentsBase64, null);
+  // The binary preview transport must cross the former 10 MiB limit without
+  // putting base64 into a WebSocket frame; text/RPC limits remain bounded.
+  const contentQuery = new URLSearchParams({ path: large, maxBytes: String(40 * 1024 * 1024) });
+  const content = await fetch(h.app.url + '/api/files/content?' + contentQuery);
+  assert.equal(content.status, 200);
+  assert.equal((await content.arrayBuffer()).byteLength, 10 * 1024 * 1024 + 1);
+  assert.equal(content.headers.get('cache-control'), 'no-store');
+  assert.match(content.headers.get('content-disposition')!, /^attachment;/);
+  contentQuery.set('maxBytes', String(10 * 1024 * 1024));
+  assert.equal((await fetch(h.app.url + '/api/files/content?' + contentQuery)).status, 413);
+  contentQuery.set('maxBytes', '-1');
+  assert.equal((await fetch(h.app.url + '/api/files/content?' + contentQuery)).status, 400);
+  const invalidContent: Record<string, string>[] = [{ path: empty }, { path: join(root, 'missing') }, { path: text, hostId: 'unknown' }];
+  for (const params of invalidContent) {
+    assert.equal((await fetch(h.app.url + '/api/files/content?' + new URLSearchParams(params))).status, 400);
+  }
+  const html = join(root, '中文.html'), markup = '<h1>HTML_RENDERED</h1><script>window.ok=true</script>';
+  await writeFile(html, markup);
+  const preview = await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: html }));
+  assert.equal(await preview.text(), markup);
+  assert.equal(preview.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.match(preview.headers.get('content-security-policy')!, /sandbox allow-scripts;/);
+  assert.doesNotMatch(preview.headers.get('content-security-policy')!, /allow-same-origin/);
+  assert.match(preview.headers.get('content-security-policy')!, /connect-src data: blob:/);
+  assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: text }))).status, 400);
+  await truncate(html, 5_000_001);
+  assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: html }))).status, 413);
   const query = new URLSearchParams({ path: binary, name: '中文产物.png' });
   const download = await fetch(h.app.url + '/api/files/download?' + query);
   assert.equal(download.status, 200);
@@ -268,6 +295,12 @@ test('SSH file routing reads the selected host even when an identical local path
   assert.deepEqual((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath: '空目录' })).body.entries, []);
   const download = await fetch(h.app.url + '/api/files/download?' + new URLSearchParams({ hostId, path: join(root, '中文.txt') }));
   assert.equal(await download.text(), 'REMOTE_中文');
+  const content = await fetch(h.app.url + '/api/files/content?' + new URLSearchParams({ hostId, path: join(root, '中文.txt') }));
+  assert.equal(await content.text(), 'REMOTE_中文');
+  await writeFile(join(root, 'preview.html'), '<h1>LOCAL</h1>');
+  await writeFile(join(remoteRoot, 'preview.html'), '<h1>REMOTE_HTML</h1>');
+  const html = await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ hostId, path: join(root, 'preview.html') }));
+  assert.equal(await html.text(), '<h1>REMOTE_HTML</h1>');
   assert.equal((await host('read-file', { path: '中文.txt' })).responseType, 'error');
   assert.equal((await host('read-file', { path: join(root, 'missing') })).responseType, 'error');
   assert.ok(calls.some(command => command.includes('timeout 10 head ')));
