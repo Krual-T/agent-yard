@@ -19,6 +19,8 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-15-annotation-workspace-audit
     title: 按本人要求审查raw与标注版本隔离、运行耦合、重启恢复和性能，完成隔离恢复实验与样本剖析
     author: agent:jarvis
+  - resource: https://www.sqlite.org/wal.html
+    title: SQLite官方WAL-reset缺陷影响范围、修复版本与低概率触发条件
   - resource: conversation://codex/01a1d764-a9dc-73f1-85a1-e06f015b41a5
     title: 本人补充分级实践观察：无／轻度／重度易出现标注口径不一致，推荐五级划分
     author: human:tang-shaokun
@@ -119,6 +121,8 @@ sources:
 盘点的1200张原图约6.22GB，基础pack另有约17.06GB派生PNG副本。两张4032×3024样本的标注接口约0.85—0.95秒，副本剖析显示每次重复PNG编码约0.56—0.61秒；只修改等级仍全量保存掩膜。两张1600像素预览样本的传输字节约减少91%，首建成本约0.5秒，需生成后复用；这些结果限于所测样本。
 
 改造建议为raw只存一份原图与稳定ID，v1.0/v1.1/v1.2平级保存冻结基线和审核覆盖；复用SQLite事务、修订冲突保护、分类预览和常驻模型，依次解决来源依赖、重复编解码、本地未确认草稿及长任务记录。v1.0二值掩膜仍属于标注。设计权威文件在R740仓库的`docs/annotation-workspace-audit.md`，原始审查材料在`/data1/tsk/cyanobacteria_mae/annotation-workspace-audit-20261115/`。本轮完成审查和设计，正式数据与服务保持原部署状态。
+
+另核对到网页实际SQLite运行时为3.50.4，分类库使用WAL，处于官方已公布的低概率WAL-reset并发缺陷影响范围。六个正式及来源库的只读quick_check本次均返回ok，未观察到损坏。审查建议将实际运行时的修复升级纳入可靠性改造发布前置；官方修复版本为3.51.3及后续，同系列另有3.50.7回移，本轮未升级或为此停服。
 
 ## 当前分类标签
 
