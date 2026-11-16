@@ -6,7 +6,7 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-16T16:28:11+08:00
+  at: 2026-11-16T16:46:00+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
@@ -14,7 +14,11 @@ sources:
   - id: windows-chrome-preference-20261116
     resource: conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e
     author: human:tang-shaokun
-    title: 本人说明Windows设备均使用Chrome，当前浏览器通知排查无需考虑Edge
+    title: 本人说明Windows设备均使用Chrome，通常通过Proxy Omega3扩展代理网页，当前浏览器通知排查无需考虑Edge
+  - id: pad6-clash-persistence-20261116
+    resource: command://ssh/pad6/2026-11-16-clash-persistence-readonly-inspection
+    author: agent:jarvis
+    title: 通过DroidBridge只读核对SSH保活标记、Clash自动化状态及VPN连接，纠正对隐藏30秒停VPN分支的判断
   - id: paddle-ocr-endpoint-migration-20261116
     resource: command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration
     author: agent:jarvis
@@ -335,7 +339,11 @@ MFT25 的用途为水下多鱼跟踪。另在 `/home/liuyi2/section3/Person-ReID
 
 ## Windows 浏览器选择
 
-2026-11-16，汤少坤说明 Windows 设备均使用 Chrome；浏览器通知的配置和排查按 Chrome 处理，本轮无需考虑 Edge。[本人说明](conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e)
+2026-11-16，汤少坤说明 Windows 设备均使用 Chrome，通常通过 Proxy Omega3 扩展代理网页；浏览器通知的配置和排查按这一入口处理，本轮无需考虑 Edge。[本人说明](conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e)
+
+## Pad 6 Clash 常驻
+
+2026-11-16 只读实查：`/data/adb/pad_ai_ssh/enabled` 为 `1`，`visible.awk` 会据此持续返回 `yes`；Clash 自动化状态为 `visible`，自动断开计时为 `0`，Clash 后台进程与 VPN 连接均在运行。当前常驻配置不依赖 Chrome 界面保持前台；SSH 保活启用时，应用隐藏 30 秒的停 VPN 分支不会触发。此前仅凭该停 VPN 分支判断需要修改保活规则，遗漏了实际已启用的 SSH 保活条件，此处更正。FCM 的设备端分流与通知实际接收仍需另行验证，本次未修改设备配置。[只读实查](command://ssh/pad6/2026-11-16-clash-persistence-readonly-inspection)
 
 ## ThinkPad 桌面切换
 
