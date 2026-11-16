@@ -1,13 +1,29 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 11月16日查明开发库191页均无双链且位于根目录；记录生成、目录创建、页面移动及人工保护的现行规则
+description: 11月16日按本人确认实现WeKnora式Wiki内核；后端1098和前端1429待评审，277+32项通过，尚未合并部署
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-16T13:53:46+08:00
+  at: 2026-11-16T18:34:09+08:00
 sources:
+  - id: weknora-alignment-request-20261116
+    resource: conversation://codex/01a1e2e1-ce4a-7e20-9c22-f8df4be6d34b
+    author: human:tang-shaokun
+    title: 要求对齐WeKnora的实际内核机制并确认开始实现，排除同义入口及逐字段照搬
+  - id: weknora-core-backend-pr-20261116
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098
+    author: project:datgs-backend
+    title: Wiki批次身份归一、证据驱动融合、目录、撤回和持久收尾
+  - id: weknora-core-frontend-pr-20261116
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429
+    author: project:datgs-frontend
+    title: 完整空间图谱、Wiki配置、显式重建与处理轮询
+  - id: wiki-graph-readonly-20261116
+    resource: command://ssh/fayu-dev-tsk/tmp/weknora-core-live-graph-readonly.json
+    author: agent:jarvis
+    title: 新图算法读取有效空间的现有页面，仅计算关系未写业务数据
   - id: wiki-network-backend-20261116
     resource: command://ssh/fayu-dev-tsk/datgs-backend/7bfbeacdd9423a59b5d0b84a91177b1c5cacb71e
     author: project:datgs-backend
@@ -68,9 +84,30 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-## 知识网络、页面与目录核查（2026-11-16）
+## 当前交付：WeKnora式Wiki内核（2026-11-16）
 
-本人询问AI4SS的Wiki提取为何没有互相连接，以及页面、目录何时新增和页面怎样移入目录。本轮只读核查开发机代码和业务库，未修改应用、业务数据或服务。后端检出为 `develop@7bfbeacdd9`，本地远端引用为 `origin/develop@5bc7ecc16a`；两者在AI4SS knowledge与对应测试范围无差异。前端检出为 `user/tangshaokun/write-genre-cleanup-20261112@86436ab7e`，本轮涉及的编辑器与请求服务相对其 `origin/develop` 无差异；未抓取远端。以下是这次快照，测试机和生产库不在核查范围内。
+本人确认本轮目标为对齐WeKnora的实际生成和维护机制：根据相同资料、旧页面及变更事件检查核心算法和行为；字段名、数据库和入口可适配AI4SS既有合同。本人随后明确要求开始实现。对照固定官方`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，早期诊断与机制差异保留在[调研报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)。
+
+已交付[后端PR1098](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098)，来源`76fade2b8568b29067c29f5dc93b884fed5729cf`，目标`develop@7a8d4f2f06c4183a0e25a1bf39550b38e6fe83a0`；[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)，来源`ac29298add06b5f2d74d81206ae48069a00747af`，目标`develop@52e773ebd5129d060acd9a81b06fbe064ad07b9f`。两者为`UNDER_REVIEW`，分支均为`user/tangshaokun/weknora-wiki-core`。本轮未合并、部署或回填业务页面。原主工作区及他人配置保持原状。
+
+主要行为已落入代码：
+
+- 同空间默认5份合批、最多4批在途；先抽候选并归一身份，再全文分批选择引文与补漏，同一canonical主题每批只融合一次完整旧正文及本批各来源证据。人工正文继续参与融合；CAS冲突重读重合成。保留已有页数上限、真实来源/分块校验和原件/历史绑定。
+- 实体、概念在无目录时规划最多三级路径，优先复用既有目录。已有非空目录保留；页面移动只改目录和排序，不再推进正文版本或改变正文编辑来源。根目录仍可能被后续自动分类。
+- Markdown AST补链跳过代码、转义、已有链接、自链和歧义。全库图接口提供概览及最多三跳邻域，区分正文链接与资料导读到主题的同来源关系；默认500、上限2000节点，显式提示截断。
+- 删除资料持久排撤回：共享页按剩余证据重写，最后来源页退出可见集合，历史继续保留。会话引用按资料贡献、其他贡献和独立人工归属计算；精确同值人工引用、显式删除及历史恢复均有回归。
+- 原文索引在Wiki finalizing期间即可检索。Wiki主处理完成后默认延迟20秒合并补链及知识导读；受影响空目录等解析/Wiki待办清零再清理。关闭Wiki或自动生成时，在收尾提交锁内复查并停止自动改写。
+- 设置支持Wiki开关、自动生成及专用模型；保存影响后续处理，完成资料可显式重新解析或复用当前分块重新生成Wiki。连续重解析继承旧索引清理集合，领取准备异常、租约过期、超时、死信重投均接回持久恢复。
+
+实现合同及边界以[后端Wiki架构](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/76fade2b8568b29067c29f5dc93b884fed5729cf/docs/architecture/AI4SS_KNOWLEDGE_WIKI.md)为准。宿主继续使用现有解析器、资料身份、权限、PostgreSQL pending和Celery；标题召回复用WeKnora Lite方式。保留AI4SS软删除和完整历史资源合同，原有默认启用与有效页数上限继续生效。
+
+验证按测试节点去重后，后端277项全部通过；前端32项、AI4SS类型检查、Ruff和正常提交静态门禁通过。包含真实PostgreSQL、ES及Redis/Celery prefork worker，确定性生成使用HTTP协议桩；独立只读设计复审最终通过。真实DeepSeek Pro回放两份虚构规范，31.46秒完成12次调用，经过全文引文、消歧、目录、融合和索引收尾；两来源复用旧主题版本7并取得同一正文，人工备注及全部三行表格保留。模型仍额外产出机制主题，提取范围、引用充分性和事实质量需要持续评估，详情见[维护经验](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/76fade2b8568b29067c29f5dc93b884fed5729cf/docs/experience/20261116_wiki_incremental_maintenance.md)。
+
+另用只读事务对当前领域和库均有效的5个空间、181页运行新图算法：原保存出链0，新算法投影172条同来源边、175个有边节点，未修改页面。首次191页统计仅筛库未删除，口径见下节。新图接口上线即可计算已有来源关系；历史正文的语义重组、自动分类及补链可经显式Wiki-only重建更新。
+
+## 首次网络、页面与目录核查（2026-11-16，实施前快照）
+
+本人询问AI4SS的Wiki提取为何没有互相连接，以及页面、目录何时新增和页面怎样移入目录。首次分析阶段只读核查开发机代码和业务库，未修改应用、业务数据或服务。后端检出为 `develop@7bfbeacdd9`，本地远端引用为 `origin/develop@5bc7ecc16a`；两者在AI4SS knowledge与对应测试范围无差异。前端检出为 `user/tangshaokun/write-genre-cleanup-20261112@86436ab7e`，本轮涉及的编辑器与请求服务相对其 `origin/develop` 无差异；未抓取远端。以下是这次快照，测试机和生产库不在核查范围内。
 
 本人随后要求事无巨细比较WeKnora，并明确排除等价入口和命名差异，只比较实际内核。详见[同一输入下的Wiki内核机制对照](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)，固定WeKnora官方 `ad9149dd1b`，按相同原文、已有页面和变更事件比较身份解析、证据选择、正文合成、关系生成、分类、维护权、撤回与一致性。当前AI4SS `wiki_enabled` 强制为true，API拒绝关闭，解析提交无条件排Wiki；只改Wiki处理规则也会令全库未删除资料从document重新处理。此前设计讨论中的开关描述保留其历史时间范围。
 
@@ -93,7 +130,7 @@ sources:
 
 **提取方面的判断：** 当前按精确slug归组，并按资料ID组织同页贡献；缺少同义归并、同名消歧和跨资料综合。页面新增主要由模型抽取及slug是否已存在决定，可独立检索、信息增量和主题复用尚未形成明确门槛。现有API测试 `tests/apps/ai4ss/integration/api/test_knowledge_wiki.py:111–134` 用手工双链验证入出链；自动生成专项测试没有连通性断言，本轮未重跑模型或测试。
 
-**建议，尚未实施：** 给导读补充本次实际生成条目的链接，明确关系为资料包含/来源；将本批候选和相关已有页的slug、标题及别名提供给撰写阶段，在有依据的关系处生成并校验双链。网络视图获取完整图所需的节点和边，或准确显示分页范围。目录按稳定主题复用和创建，页面归类与正文保护分别处理。同主题信息优先更新已有页，具备独立检索价值的新主题再成页。资料内关系、跨资料关系、有效目标和悬空链接需要分别验证。关于页面内链与未链接提及的通用分工，可对照[Obsidian图谱](https://obsidian.md/help/plugins/graph)和[未链接提及](https://obsidian.md/help/plugins/outgoing-links)。
+**当时建议，后续实现见上节：** 给导读补充本次实际生成条目的链接，明确关系为资料包含/来源；将本批候选和相关已有页的slug、标题及别名提供给撰写阶段，在有依据的关系处生成并校验双链。网络视图获取完整图所需的节点和边，或准确显示分页范围。目录按稳定主题复用和创建，页面归类与正文保护分别处理。同主题信息优先更新已有页，具备独立检索价值的新主题再成页。资料内关系、跨资料关系、有效目标和悬空链接需要分别验证。关于页面内链与未链接提及的通用分工，可对照[Obsidian图谱](https://obsidian.md/help/plugins/graph)和[未链接提及](https://obsidian.md/help/plugins/outgoing-links)。
 
 ## 既有交付与历史快照
 
