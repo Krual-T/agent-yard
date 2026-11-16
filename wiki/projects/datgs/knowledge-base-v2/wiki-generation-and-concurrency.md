@@ -20,6 +20,10 @@ sources:
     resource: command://ssh/fayu-dev-tsk/2026-11-16-ai4ss-wiki-readonly-statistics
     author: agent:jarvis
     title: 开发库只读事务统计Wiki页面、目录及正文双链
+  - id: weknora-lifecycle-comparison-20261116
+    resource: ../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md
+    author: agent:jarvis
+    title: AI4SS与WeKnora的知识处理及Wiki全生命周期固定源码对照
   - id: parity-fixes-delivery-20261109
     resource: implementation-2026-11-06.md
     author: agent:jarvis
@@ -67,6 +71,8 @@ sources:
 ## 知识网络、页面与目录核查（2026-11-16）
 
 本人询问AI4SS的Wiki提取为何没有互相连接，以及页面、目录何时新增和页面怎样移入目录。本轮只读核查开发机代码和业务库，未修改应用、业务数据或服务。后端检出为 `develop@7bfbeacdd9`，本地远端引用为 `origin/develop@5bc7ecc16a`；两者在AI4SS knowledge与对应测试范围无差异。前端检出为 `user/tangshaokun/write-genre-cleanup-20261112@86436ab7e`，本轮涉及的编辑器与请求服务相对其 `origin/develop` 无差异；未抓取远端。以下是这次快照，测试机和生产库不在核查范围内。
+
+本人随后要求事无巨细比较WeKnora。完整对照见[AI4SS与WeKnora全生命周期报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)，固定WeKnora官方 `ad9149dd1b`，覆盖接收、解析、分块、索引、抽取、归并、目录、图、编辑、来源变化、删除、Agent及任务恢复。当前AI4SS `wiki_enabled` 强制为true，API拒绝关闭，解析提交无条件排Wiki；只改Wiki处理规则也会令全库未删除资料从document重新处理。此前设计讨论中的开关描述保留其历史时间范围。
 
 **实际数据：** 使用后端现有配置连接开发库，在只读事务内查询 `wiki_pages`、`wiki_folders`、`knowledge_bases`。6个未删除知识库共有191个未删除页面，全部为published并位于根目录；186页最后由pipeline维护，另有3页agent、2页user。191页正文均无 `[[`，保存的出链与入链总数均为0，未删除目录记录为0。这批页面在持久化内容中缺少页面间链接。
 
@@ -234,10 +240,10 @@ Jarvis的工程判断：DATGS的权限、模型接口、Celery与出处需要适
 
 | 对象 | 当前机制与范围 |
 | --- | --- |
-| Wiki写入口 | 启用空间运行保护时，Redis检查活跃研究run及其他写入；占用返回 `RESEARCH_DOMAIN_BUSY/409`。当前Agent可携服务端核验的自身 `allowed_run_id`，随后仍检查页面版本；后台生成另用数据库claim与锁。依据：`wiki_service.py:27–65`、上级 `write_guard.py:15`、`run_guard.py:22`。 |
+| Wiki写入口 | 截至11月16日HEAD，create/update使用同空间Redis短写锁，默认TTL300秒；当前write_guard不检查活跃研究run，也无allowed_run_id参数。Agent工具独立校验自身run仍活跃，页面写入核对expected_version；自动提交由数据库claim/token/租约与短事务锁保护。依据：`wiki_service.py:35–63`、上级 `write_guard.py:13–59`、`tools/knowledge_tools.py:87–115`。 |
 | 上传请求 | 知识库＋用户＋请求ID唯一；相同接收内容重放，同身份变内容409；文件名或文件字节不提供全局去重。 |
 | 后台任务 | owner、dispatch_token、claimed_at、attempt；租约900秒，无心跳续约。提交复查领取权；领取token已更换后，旧结果和旧失败回报被拒绝。 |
-| 输入变化 | 快照实际只有原件ID、说明、排序后的字典资源ID，不含标题、目录或配置版本。说明／字典／处理配置变化先令资料 `unprocessed`，阻止旧Wiki的状态门禁；新解析提交后换Wiki领取权。 |
+| 输入变化 | 快照只有原件ID、说明、排序后的字典资源ID，不含标题、目录、配置版本或Chunk代次。说明／字典／处理配置变化令资料unprocessed并重排document，但旧Wiki pending可能仍在；失败状态允许Wiki重新领取，存在旧Chunk/新配置交错的静态风险。本轮未执行时序复现，不能将状态门禁视为完整代次隔离。 |
 | 同库提交 | 短事务取得知识库锁；生成提交还按ID锁全库现有页并重算链接。模型与解析可以并行，同库提交排队；本轮未测吞吐。 |
 | 同slug自动页 | 以资料ID保存各自贡献，按资料ID排序直接拼接正文、摘要，标题和页类型取第一个贡献，汇集引用。一个活跃slug只有一篇页。 |
 | 人工／Agent编辑 | 锁内检查 `expected_version`，不匹配返回 `wiki.version_conflict/409`；成功保留历史并增版本。恢复历史产生新版本。 |
