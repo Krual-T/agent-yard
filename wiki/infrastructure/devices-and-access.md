@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-16T14:52:00+08:00
+  at: 2026-11-16T15:36:00+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: paddle-ocr-endpoint-migration-20261116
+    resource: command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration
+    author: agent:jarvis
+    title: 按本人提供的新实例地址替换SSH端口，验证本机与开发机密钥登录及开发机OCR调用配置
   - id: xiaoxin-wsl-yard-connection-20261116
     resource: command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection
     author: agent:jarvis
@@ -274,15 +278,15 @@ sources:
 | DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存；2026-11-09实机确认根文件系统约492 GiB，扩容时间未查证。已验证公钥登录；当日磁盘与保留策略见[Langfuse排查](fayu-langfuse-performance.md#2026-11-09-datgs-生产磁盘与保留策略排查)。 |
 | DATGS 依赖的 RAG Server | `iZ2zeisw0vj7lk7pp2cwf5Z` | Linux | `ssh root@60.205.255.95`，端口 `22` | AlgoRAG Server；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
-| Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，曾验证免交互公钥登录。2026-11-16 从 LifeKernel 和 Fayu 两端连接该端口均被拒绝，保留入口待确认实例及端口。 |
+| Fayu Paddle OCR AutoDL 服务器 | `autodl-container-3ec3448547-d4eba495` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:20463` | 2026-11-16 按本人提供的新地址替换旧实例入口；本机沿用 `~/.ssh/fayu-paddle-ocr-autodl`，开发机沿用 `~/.ssh/seetacloud-paddleocr`、别名 `seetacloud-paddleocr`，两端均验证免交互密钥登录。新主机公钥分别固定在本机 `~/.ssh/known_hosts_fayu_paddle_ocr_autodl`、开发机 `~/.ssh/known_hosts_seetacloud_paddleocr`，启用严格校验。当前 HTTP 入口与调用方配置见 [PaddleOCR 记录](../projects/fayu/paddle-ocr-api-key.md#当前入口与开发机配置2026-11-16)。[迁移核验](command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration) |
 
-2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块收敛为 15 个具名入口，每个 `Host` 只保留一个名称；重复设备名、纯 IP、`localhost` 及回环地址别名均已移除。逐项比对确认 15 个保留入口的生效参数一致，`DT-Home`、小新和星曜均通过密钥登录验证。3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。上述两项异常在配置中归入“待核对的连接”，后续使用前实时复查。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge)
+2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块收敛为 15 个具名入口，每个 `Host` 只保留一个名称；重复设备名、纯 IP、`localhost` 及回环地址别名均已移除。初次整理时逐项比对确认保留入口的生效参数一致，`DT-Home`、小新和星曜均通过密钥登录验证。3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。同日 Paddle OCR 已按新实例地址恢复连接，当前“待核对的连接”仅保留南网主机公钥不符这一项。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge) [OCR 迁移核验](command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration)
 
 `xiaoxin-wsl` 的 Yard 接入（2026-11-16）：原 `XiaoXin` 登录 Windows CMD，Yard 的 POSIX 启动命令在该环境报错；按本人要求改为登录现有 `Ubuntu-24.04` WSL，Linux 用户为 `krual`。本机 SSH `ProxyCommand` 通过已有 Windows SSH 通道执行 `wsl.exe -d Ubuntu-24.04 -u root`，按需启动 WSL 的 `sshd -i`。WSL 已安装 `openssh-server`，其常驻 `ssh.service`、`ssh.socket` 均禁用，SSH 字节流通过该通道转发。WSL 独立身份文件为 `~/.ssh/id_ed25519_xiaoxin_wsl`，主机公钥固定在 `~/.ssh/known_hosts_xiaoxin_wsl`；Windows 跳板沿用 `~/.ssh/id_ed25519_krual_xiaoxinpro` 与 `~/.ssh/known_hosts_krual_xiaoxinpro`。原配置备份为 `~/.ssh/config.before-xiaoxin-wsl-20261116-143124`。[原故障核验](command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe) [接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
 
 WSL 沿用 `/home/krual/.local/bin/codex`、`node` 和已有登录状态，Codex 版本为 `0.144.6`。`/etc/systemd/system/codex-app-server.service` 以用户 `krual` 运行 `codex app-server --listen unix://`，已启用随 WSL 启动；本地控制 socket 为 `/home/krual/.codex/app-server-control/app-server-control.sock`。Yard 中的入口统一为 `xiaoxin-wsl`，开启自动连接；已用 Yard 原生 SSH transport 完成初始化，运行中 Yard API 返回 `state: connected`、`error: null`，其余三个连接配置保持原值。[接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
 
-小新与 DCF 星曜的 WSL 网络、代理、DNS、跨盘文件性能和工具链问题，见[2026-11-16 排查记录](wsl-network-and-performance.md)；记录包含修复建议，远端配置尚未修改。
+小新与 DCF 星曜的 WSL 网络、代理、DNS、跨盘文件性能和工具链问题，见[2026-11-16 排查与修复记录](wsl-network-and-performance.md)；星曜已启用镜像网络与自动代理、安装 Linux 原生 Codex 并通过真实请求验证，小新仍待处理。
 
 `dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
 
@@ -292,7 +296,7 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 
 两台 HHU-lab GPU 服务器的身份与访问关系由汤少坤于 2026-08-20 确认。[来源](conversation://lifekernel/2026-08-20-hhu-lab-gpu-servers) 远端核验确认 3090 服务器的系统、CPU、内存和 GPU 规格，并确认 `tsk`、`root` 两个别名均可使用公钥登录。[来源](command://ssh/hhu-lab-3090/2026-08-20) A100 服务器的远端核验确认系统与硬件规格；汤少坤随后通过 `hhu-lab-a100-zhoujunyu` 登录并再次确认主机名为 `amax`、配置为两张 NVIDIA A100 80GB PCIe。[来源](command://ssh/hhu-lab-a100-zhoujunyu/2026-08-20)
 
-2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，并提供两个公网端口映射：容器 `127.0.0.1:6006` → `https://u211235-825d-f8670bee.nmb2.seetacloud.com:8443`，容器 `127.0.0.1:6008` → `https://uu211235-825d-f8670bee.nmb2.seetacloud.com:8443`。[来源](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) 当日已按授权部署 API Key 鉴权和管理后台；管理入口为第二个公网地址的 `/admin/`。端口职责、上线验收与恢复操作统一见[鉴权部署记录](../projects/fayu/paddle-ocr-api-key.md)，运行状态仍需实时查询。
+2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，当日已按授权部署 API Key 鉴权和管理后台；2026-11-16 按本人提供的新实例地址更新访问入口。当前网关、管理页及开发机调用配置统一见 [PaddleOCR 记录](../projects/fayu/paddle-ocr-api-key.md)，运行状态仍需实时查询。[原始用途说明](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) [迁移核验](command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration)
 
 ## 3090 上的普通用户
 

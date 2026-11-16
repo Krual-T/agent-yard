@@ -26,6 +26,10 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/browser-notifications-20261116/result.json
   author: agent:jarvis
   title: 干净源码且屏蔽App安装目录时，真实CLI与浏览器的任务通知验收
+- id: browser-notifications-production-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/browser-notifications-20261116/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人授权上线及恢复蓝藻转发后，正式服务、通知接口、推送出口和线上界面验证
 - id: client-port-forwarding-request-20261113
   resource: conversation://codex/01a1d527-5181-7573-bc57-0d5187e08b27
   author: human:tang-shaokun
@@ -69,7 +73,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-16T14:43:45+08:00'
+  at: '2026-11-16T15:58:43+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -106,9 +110,13 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 已完成浏览器通知实现：左上角Codex Yard菜单增加“浏览器通知”，每台设备、每个浏览器分别手动允许权限，支持任务完成、执行失败、等待审批或回答三类提醒，点击通知回到对应对话。Yard常驻服务负责观察本机、SSH和定时任务，网页关闭后继续；浏览器通过Service Worker显示通知。设置可关闭本设备通知、选择类别及发送测试通知。跨设备访问需HTTPS，公网推送服务连通性和系统后台设置会影响接收。[使用与实现说明](../../projects/codex-yard/docs/browser-notifications.md)
 
-类型检查与224项普通测试通过；从干净Git源码导出、屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.164.0` 和固定UI `26.1013.40934` 的隔离浏览器验证了开启、测试、类别保存、关闭与重新开启、平板布局，以及关闭全部Yard页面后的任务完成通知。测试使用本地加密接收端和Chromium推送注入，公网推送服务与实体设备的后台接收尚待实际验证。[私人验收结果](../../projects/codex-yard/.local/browser-notifications-20261116/result.json)。正式服务本轮尚未更新，运行版本仍以 `.local/deployment.json` 为准。
+类型检查与224项普通测试通过；从干净Git源码导出、屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.164.0` 和固定UI `26.1013.40934` 的隔离浏览器验证了开启、测试、类别保存、关闭与重新开启、平板布局，以及关闭全部Yard页面后的任务完成通知。测试使用本地加密接收端和Chromium推送注入，实体设备的公网通知接收需分别开启权限后测试。[私人验收结果](../../projects/codex-yard/.local/browser-notifications-20261116/result.json)。11月16日已按本人要求上线，部署与网络配置见下一节。
 
 ## 正式服务与已配置能力
+
+2026-11-16，本人要求“更新”，并明确同意短暂断开小新的蓝藻标注连接、更新后恢复转发。正式8765由 `7fc1e9de` 更新至源码 `6c528a80`，网页进程1213542；共享Codex daemon1870678保持原启动标识，固定数据目录保留。HTTP与Tailscale HTTPS的通知API、Service Worker及原版菜单通过验证，正式HTTPS通知设置在电脑和800px平板尺寸下均正常，页面异常及本站脚本/样式加载失败均为0。[部署记录](../../projects/codex-yard/.local/browser-notifications-20261116/deployment/deployment-result.json)与[在线验收](../../projects/codex-yard/.local/browser-notifications-20261116/deployment/online-result.json)。当前运行版本与进程以 `.local/deployment.json` 为准。
+
+本机直连Chrome/安卓使用的FCM服务超时，Yard已配置现有 `127.0.0.1:7897` 代理用于外部HTTPS，本机与 `.ts.net` 保持直连；沿正式服务的启动参数验证FCM、Mozilla推送入口和Tailscale HTTPS均可达。各设备实际公网接收仍需开启权限后发送测试通知。原“蓝藻标注”转发已恢复到 `xiaoxin-wsl:7860`，通过该设备本地端口访问标注服务返回HTTP 200。代理前的 `.env` 和回退源码保留于本次私有部署目录。
 
 2026-11-13，本人要求“更新正式服务”后，8765从 `df5691ea` 更新至 LifeKernel `main@9e7bdc51`，网页进程857019。仅替换Yard网页服务，共享Codex daemon1870678保持原启动标识，固定数据目录与原配置保留。正式HTTP、Tailscale HTTPS和 `/web-renderer-v4` 资源通过检查；HTTPS页面实开菜单与转发管理，电脑和平板尺寸均通过，能看到现有 `fayu-dev-tsk`、`hhu-lab-3090-tsk` 和 `Pad6`，页面异常与本站资源失败均为0。调度器正常且无在途任务；没有创建长期转发规则。运行元数据在 `.local/deployment.json`，回退版本、部署与[在线验证记录](../../projects/codex-yard/.local/port-forwarding-20261113/deployment/online-result.json)保留在本次部署目录。刷新Yard后即可从左上角进入端口转发管理。
 
