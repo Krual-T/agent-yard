@@ -1,6 +1,6 @@
 # Browser notifications
 
-Open the top-left Codex Yard menu → 浏览器通知 (Browser notifications), then select **开启本设备通知** and allow notifications in the browser prompt. Enable each computer/tablet browser separately. **测试通知** sends a Web Push message to this browser; acceptance by the push service does not confirm that the OS displayed it.
+Open **Settings → General → Notifications**, then select **开启本设备通知** and allow notifications in the browser prompt. Enable each computer/tablet browser separately. **测试通知** sends a Web Push message to this browser; acceptance by the push service does not confirm that the OS displayed it. Existing subscriptions survive this settings integration; no re-enabling is needed after upgrading.
 
 Each device can choose task completion, execution failure and approval/input reminders. Disable a category to stop that category on this device. **关闭本设备通知** removes its server subscription and unsubscribes the browser. Clicking a task notification opens the corresponding local or SSH conversation. Scheduled tasks that fail before a conversation is created open Scheduled.
 

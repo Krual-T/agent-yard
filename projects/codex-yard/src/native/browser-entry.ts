@@ -78,9 +78,9 @@ installAutomationRecovery(runtime.gzt());
 installFilePreviews(runtime.gzt());
 installNewTab(runtime.gzt());
 const react = runtime.hMt();
+installBrowserNotifications(runtime.gzt());
 if (!isMiniWindow) {
   installPortForwarding(runtime.gzt(), react);
-  installBrowserNotifications(runtime.gzt(), react);
 }
 application.Ag();
 runtime.jmt();

@@ -6,6 +6,5 @@ export function adaptYardMenu(path: string, content: Buffer): Buffer {
   const source = content.toString('utf8');
   if (source.split(before).length !== 2) throw new Error('端口转发菜单与固定界面版本不匹配：' + path);
   const item = '(0,p3.jsx)(Ta.Item,{className:`py-2.5 text-base`,SubText:`连接远程服务到你的设备`,onSelect:()=>{setTimeout(()=>window.workbenchOpenPortForwarding?.(),0)},children:`端口转发管理`})';
-  const notifications = '(0,p3.jsx)(Ta.Item,{className:`py-2.5 text-base`,SubText:`接收任务完成和待处理提醒`,onSelect:()=>{setTimeout(()=>window.workbenchOpenNotifications?.(),0)},children:`浏览器通知`})';
-  return Buffer.from(source.replace(before, `triggerButton:I,children:[${item},${notifications},te]`));
+  return Buffer.from(source.replace(before, `triggerButton:I,children:[${item},te]`));
 }

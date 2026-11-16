@@ -50,6 +50,7 @@ import { automationEndpoints, createAutomations } from './automations.ts';
 import { adaptAutomationModule } from './automation-renderer.ts';
 import { PortForwarding } from './port-forwarding.ts';
 import { adaptYardMenu } from './app-menu-renderer.ts';
+import { adaptNotificationSettings } from './notification-renderer.ts';
 import { adaptFilePreviewModule } from './file-preview-renderer.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
@@ -418,6 +419,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         content = adaptThreadArchiveModule(path, content);
         content = adaptAutomationModule(path, content);
         content = adaptYardMenu(path, content);
+        content = adaptNotificationSettings(path, content);
         content = adaptFilePreviewModule(path, content);
         content = adaptNewTabModule(path, content);
       }

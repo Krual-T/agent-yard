@@ -97,18 +97,20 @@ try {
   });
   await cdp.send('ServiceWorker.enable');
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
-  // Upstream model onboarding can appear after the menu or native dialog is
-  // already open. Dismiss this unrelated fixture overlay even behind a dialog.
+  // Upstream model onboarding can appear after Settings is already open.
   const keepModel = page.getByRole('button', { name: /^(继续使用当前模型|Continue with current model)$/, includeHidden: true });
   await page.addLocatorHandler(keepModel, async () => { await keepModel.evaluate(button => (button as HTMLButtonElement).click()); });
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + thread.id));
   const trigger = page.locator('#app-shell-sidebar button[aria-haspopup="menu"]').filter({ has: page.locator('svg[viewBox="0 0 53.225983 18"]') });
+  await trigger.click({ timeout: 60000 });
+  assert.equal(await page.getByRole('menuitem', { name: /^浏览器通知/ }).count(), 0);
+  await page.keyboard.press('Escape');
   for (let attempt = 0; attempt < 3; attempt++) {
-    await trigger.click({ timeout: 60000 });
-    try { await page.getByRole('menuitem', { name: /^浏览器通知/ }).click({ timeout: 5000 }); break; }
+    await page.getByRole('button', { name: /^(打开个人资料菜单|Open profile menu|打开设置|Open settings)$/ }).click();
+    try { await page.getByRole('menuitem', { name: /^(设置|Settings)/ }).click({ timeout: 5000 }); break; }
     catch (error) { if (attempt === 2) throw error; }
   }
-  const dialog = page.getByRole('dialog', { name: '浏览器通知', exact: true }); await dialog.waitFor();
+  const settings = page.locator('#notifications').getByRole('region', { name: '浏览器通知', exact: true }); await settings.waitFor();
   await page.getByRole('button', { name: '开启本设备通知', exact: true }).click();
   await page.getByText('本设备通知已开启', { exact: true }).waitFor();
   await writeFile(join(output, 'enabled.txt'), await page.locator('body').ariaSnapshot());
@@ -119,16 +121,27 @@ try {
   const notifications = () => worker.evaluate(async () => (await (globalThis as unknown as ServiceWorkerGlobalScope).registration.getNotifications()).map(notification => ({ title: notification.title, data: notification.data })));
   await page.getByRole('button', { name: '测试通知', exact: true }).click();
   await waitUntil(async () => (await notifications()).some(notification => notification.title === 'Yard · 测试通知'), 'test notification');
-  checks.push('Original product menu opens React settings; enabling the device creates a server subscription; real worker displays the test push');
-  await page.getByRole('checkbox', { name: '执行失败', exact: true }).uncheck();
+  checks.push('Existing Settings opens browser notification controls without an extra product-menu item; enabling creates a subscription and the real worker displays a test push');
+  await settings.getByRole('switch', { name: '执行失败', exact: true }).click();
   await waitUntil(async () => {
     const status = await app!.notifications.request({ operation: 'status', endpoint: subscription.endpoint }); return status.preferences?.failed === false;
   }, 'device preferences');
+  await waitUntil(() => settings.getByRole('switch', { name: '执行失败', exact: true }).isEnabled(), 'preference save finished');
   await page.screenshot({ path: join(output, 'desktop.png') });
+  await page.reload();
+  await settings.waitFor();
+  await page.getByText('本设备通知已开启', { exact: true }).waitFor();
+  await page.getByRole('heading', { name: /^(常规|General)$/, exact: true }).waitFor();
+  assert.equal(await settings.getByRole('switch', { name: '执行失败', exact: true }).getAttribute('aria-checked'), 'false');
+  assert.equal(app.notifications.status().devices, 1);
+  checks.push('The existing General Notifications section preserves saved preferences and the device subscription across a page reload');
   await page.setViewportSize({ width: 800, height: 1280 });
-  const geometry = await dialog.evaluate(element => ({ scroll: element.scrollWidth, width: element.clientWidth, bounds: element.getBoundingClientRect().toJSON() }));
-  assert.ok(geometry.scroll <= geometry.width + 1); await page.screenshot({ path: join(output, 'tablet.png') });
-  checks.push('Device preferences persist and the 800px tablet dialog fits without horizontal overflow');
+  const geometry = await settings.evaluate(element => ({ scroll: element.scrollWidth, width: element.clientWidth }));
+  assert.ok(geometry.scroll <= geometry.width + 1);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await settings.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(output, 'tablet.png') });
+  checks.push('The 800px tablet Settings page fits without horizontal overflow');
   await page.getByRole('button', { name: '关闭本设备通知', exact: true }).click();
   await page.getByText('本设备通知未开启', { exact: true }).waitFor();
   assert.equal(app.notifications.status().devices, 0);

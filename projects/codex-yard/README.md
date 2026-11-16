@@ -24,7 +24,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Display interactive HTML visualizations and the app's Mini interface.
 - Preview Word, Excel, PowerPoint, PDF, Markdown and HTML files inside Yard.
 - Schedule recurring prompts from Scheduled, with persistent task and run history. Yard runs them while Codex App and all browser pages are closed.
-- Receive task completion, failure and approval/input reminders through browser Web Push, including while Yard tabs are closed. Enable each browser from the Yard menu → 浏览器通知 (Browser notifications).
+- Receive task completion, failure and approval/input reminders through browser Web Push, including while Yard tabs are closed. Enable each browser in Settings → General → Notifications.
 - Use twelve native conversation tools through a permanent host, with the original
   argument schemas, history projection and passive wait behavior. See
   [tool behavior and migration limits](docs/native-app-tools.md).
@@ -109,7 +109,7 @@ Tasks use an existing local or SSH project directory, or a new projectless direc
 
 ## Browser notifications
 
-Open the top-left Yard menu → 浏览器通知, select 开启本设备通知 and allow notifications. Set which task states to receive and use 测试通知 to check this browser. Enable the computer and tablet browsers separately. Clicking a notification opens its conversation.
+Open Settings → General → Notifications, select 开启本设备通知 and allow notifications. Set which task states to receive and use 测试通知 to check this browser. Enable the computer and tablet browsers separately. Clicking a notification opens its conversation. Existing device subscriptions continue to work after upgrading.
 
 Web Push uses the browser's push service and a Service Worker, so the Yard page can be closed. Yard and Codex must remain running. HTTPS (or local loopback), notification permission and access to the browser's push service are required; delivery also depends on OS background settings. Fully exiting a desktop browser can pause delivery. Private VAPID keys, subscriptions and observations stay in the existing private data directory. [Setup, delivery and verification](docs/browser-notifications.md).
 
@@ -137,7 +137,7 @@ Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend
 
 Use `AGENTS_PREVIEW_SSH=1 npm run test:previews:ui -- 说明.md` to verify Markdown image host routing with a loopback SSH transport fixture. Local and remote images have different dimensions, so the check detects reads from the wrong host.
 
-`npm run test:notifications:ui` checks browser controls and actual Service Worker notification display with an isolated CLI and scripted provider, including after every Yard page closes. It uses disposable subscription data and a local encrypted receiver with CDP push injection; public push-service delivery and physical device policies require device validation. Evidence stays under ignored `.local/browser-notifications/`.
+`npm run test:notifications:ui` checks the existing Settings controls, saved preferences after reloading, tablet layout and actual Service Worker notification display with an isolated CLI and scripted provider, including after every Yard page closes. It uses disposable subscription data and a local encrypted receiver with CDP push injection; public push-service delivery and physical device policies require device validation. Evidence stays under ignored `.local/browser-notifications/`.
 
 `npm run test:host-preferences:ui` checks SSH addition, sidebar pins, archive persistence and restoration in a disposable browser and data directory. It uses a synthetic backend by default; `AGENTS_TEST_CODEX_SOCKET`, `AGENTS_TEST_CODEX_HOME` and `AGENTS_TEST_THREAD_ID` can select a disposable CLI fixture. The fixture chat must be named `SSH and pin fixture` and contain a completed turn. With a running second turn, set `AGENTS_LIFECYCLE_ACTIVE=1` to also confirm Stop and archive and check that the turn was interrupted. SSH transport stays on a loopback test stream. `AGENTS_TEST_CHROMIUM` selects Chromium; `AGENTS_TEST_CONFIGURATION_SNAPSHOT` can supply a compatible anonymous configuration snapshot.
 
