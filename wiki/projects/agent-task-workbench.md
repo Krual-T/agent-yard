@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: browser-notifications-settings-20261116
+  resource: git://lifekernel/616a3aae/projects/codex-yard/docs/browser-notifications.md
+  author: agent:jarvis
+  title: 将浏览器通知接入Settings现有General通知栏，保留设备订阅并移除独立菜单与弹窗
+- id: browser-notifications-settings-validation-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/notifications-settings-20261116/standalone/result.json
+  author: agent:jarvis
+  title: 干净源码与无App安装环境中的设置入口、刷新保留、平板布局及关闭网页后的通知验收
 - id: client-port-forwarding-recovery-20261116
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/forwarding-diagnosis-20261116/result.json
   author: agent:jarvis
@@ -77,7 +85,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-16T17:27:40+08:00'
+  at: '2026-11-16T17:40:00+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -114,9 +122,11 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 本人要求电脑与Pad的Yard任务通知统一通过浏览器实现，并同意接入关闭网页后仍可接收的Web Push；Pad设备沿用已确认的安卓Pad6。
 
-已完成浏览器通知实现：左上角Codex Yard菜单增加“浏览器通知”，每台设备、每个浏览器分别手动允许权限，支持任务完成、执行失败、等待审批或回答三类提醒，点击通知回到对应对话。Yard常驻服务负责观察本机、SSH和定时任务，网页关闭后继续；浏览器通过Service Worker显示通知。设置可关闭本设备通知、选择类别及发送测试通知。跨设备访问需HTTPS，公网推送服务连通性和系统后台设置会影响接收。[使用与实现说明](../../projects/codex-yard/docs/browser-notifications.md)
+已完成并上线浏览器通知：每台设备、每个浏览器分别手动允许权限，支持任务完成、执行失败、等待审批或回答三类提醒，点击通知回到对应对话。Yard常驻服务负责观察本机、SSH和定时任务，网页关闭后继续；浏览器通过Service Worker显示通知。设置可关闭本设备通知、选择类别及发送测试通知。跨设备访问需HTTPS，公网推送服务连通性和系统后台设置会影响接收。[使用与实现说明](../../projects/codex-yard/docs/browser-notifications.md)
 
 类型检查与224项普通测试通过；从干净Git源码导出、屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.164.0` 和固定UI `26.1013.40934` 的隔离浏览器验证了开启、测试、类别保存、关闭与重新开启、平板布局，以及关闭全部Yard页面后的任务完成通知。测试使用本地加密接收端和Chromium推送注入，实体设备的公网通知接收需分别开启权限后测试。[私人验收结果](../../projects/codex-yard/.local/browser-notifications-20261116/result.json)。11月16日已按本人要求上线，部署与网络配置见下一节。
+
+本人随后反馈通知“可以了”，并建议复用Settings里已有的Notifications。源码已将设备启停、三类提醒与测试按钮统一接入 **Settings → General → Notifications（设置 → 常规 → 通知）**，复用原版设置行、开关和按钮，移除额外的“浏览器通知”菜单与独立弹窗；已开启的设备订阅继续保留。此次整合通过类型检查、226项普通测试，以及干净源码、无App安装环境下真实CLI `0.164.0`与固定UI `26.1013.40934`的完整界面验收：包含刷新后订阅和类别保留、800px平板布局、开启/测试/关闭/重新开启，以及全部Yard网页关闭后的实际通知显示，页面异常为0。[整合验收结果](../../projects/codex-yard/.local/notifications-settings-20261116/standalone/result.json)。**本轮设置整合尚未更新正式服务，正式版仍从左上角Yard菜单进入“浏览器通知”。**
 
 ## 正式服务与已配置能力
 
