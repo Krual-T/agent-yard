@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: history-native-ui-deployment-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/deployment-result.json
+  author: agent:jarvis
+  title: 本人要求保留原UI后，会话历史加载修正版正式上线
 - id: browser-notifications-settings-production-20261116
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/notifications-settings-20261116/deployment/deployment-result.json
   author: agent:jarvis
@@ -89,7 +93,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-16T11:54:57.793Z'
+  at: '2026-11-17T01:26:34+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -133,6 +137,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 本人随后反馈通知“可以了”，并建议复用Settings里已有的Notifications。源码已将设备启停、三类提醒与测试按钮统一接入 **Settings → General → Notifications（设置 → 常规 → 通知）**，复用原版设置行、开关和按钮，移除额外的“浏览器通知”菜单与独立弹窗；已开启的设备订阅继续保留。此次整合通过类型检查、226项普通测试，以及干净源码、无App安装环境下真实CLI `0.164.0`与固定UI `26.1013.40934`的完整界面验收：包含刷新后订阅和类别保留、800px平板布局、开启/测试/关闭/重新开启，以及全部Yard网页关闭后的实际通知显示，页面异常为0。[整合验收结果](../../projects/codex-yard/.local/notifications-settings-20261116/standalone/result.json)。**已按本人“更新”指令上线，刷新Yard后从上述Settings通知栏进入。**
 
 ## 正式服务与已配置能力
+
+2026-11-17 01:04，按本人本轮“部署”指令及“UI应该是完全没变才对”的要求，正式8765更新至 `ff00383f`。新增的“查看完整过程”按钮已删除，原过程组件和展开方式恢复；历史优先读取最近三轮完整数据，旧消息在向上滚动时读取。共享后端、通知订阅和原转发保留，运行版本以模块 `.local/deployment.json` 为准。[修复、验证与部署详情](codex-yard/interaction-fixes-2026-11.md)。
 
 2026-11-16 22:44，按本人“更新”指令，正式8765更新至源码 `2bad450d`，网页进程1304942，从固定源码包启动，包含本机HTML链接经Yard打开、64 MiB文件预览及HTTPS沙箱父地址修复；成果已合入本地 `main`。HTTP与HTTPS完整页面字节、通知订阅保留和小新端7860转发恢复通过检查；最后一轮界面复验因Chrome关闭待继续。[HTML修复、部署与待复验范围](codex-yard/interaction-fixes-2026-11.md#html-完整可视化与大文件预览2026-11-16)。当前运行版本与进程以模块 `.local/deployment.json` 为准。
 

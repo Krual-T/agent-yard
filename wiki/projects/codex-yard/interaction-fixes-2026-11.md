@@ -7,20 +7,24 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-16T22:58:08+08:00'
+  at: '2026-11-17T01:26:34+08:00'
 sources:
 - id: history-latency-request-20261116
   resource: conversation://codex/01a1e451-31e7-7163-8674-c6c7ca031ec9
   author: human:tang-shaokun
-  title: 反馈从Yard进入对话时历史加载很慢，要求分析后明确同意修复
+  title: 反馈会话历史加载慢，同意修复与部署，并明确本次优化必须完全保持原UI
 - id: history-loading-implementation-20261116
-  resource: git://lifekernel/8dc74b92/projects/codex-yard/src/native/conversation-history-renderer.ts
+  resource: git://lifekernel/ff00383f/projects/codex-yard/src/native/conversation-history-renderer.ts
   author: agent:jarvis
-  title: 原界面先读最近三轮摘要，工具过程与旧消息按需读取
+  title: 保持原过程组件与展开方式，优先读取最近三轮完整历史
 - id: history-loading-validation-20261116
-  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-history-20261116/
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-history-20261116/native-ui-20261117/
   author: agent:jarvis
-  title: 请求阻塞对照、同页切换和分页，以及屏蔽App安装后的真实CLI完整界面验收
+  title: 原UI的请求阻塞对照、同页切换、翻页和过程展开，以及无App环境的真实CLI续聊验收
+- id: history-loading-deployment-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/deployment-result.json
+  author: agent:jarvis
+  title: 本人授权后的正式部署、原UI恢复与后端、通知订阅和转发保留检查
 - id: history-latency-diagnosis-20261116
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/history-latency-20261116/report.md
   author: agent:jarvis
@@ -82,17 +86,21 @@ sources:
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
-## 进入会话时历史加载慢（2026-11-16，已修复，待更新服务）
+## 进入会话时历史加载慢（2026-11-16—17，保持原UI的修复已上线）
 
 本人反馈从Yard进入对话时，历史需要加载很久，并要求分析。对正式源码`28d1d835`、固定UI`26.1013.40934`和CLI daemon`0.164.0`进行本机独立浏览器诊断：轻量选题会话与九轮通知会话均在打开约22秒后收到首批历史；直接历史接口多数只需几到几十毫秒。页面冷启动加载约250个资源，传输约12 MB，解压约36 MB，捕获116～126个含worker的请求信封，其中约30次会话列表查询，并建立四台SSH主机连接。网页恢复会话的观测往返约6秒，内部耗时归属尚待分段计时。
 
 历史已经使用分页；通知会话在未滚动时继续读取旧轮次与工具明细，本次捕获16个历史分页请求、约3 MB响应。一次缓存命中的刷新仍有明显主线程阻塞与MCP状态超时。[原始诊断与私人证据](../../../projects/codex-yard/.local/history-latency-20261116/report.md)。
 
-本人随后同意修复。提交 `8dc74b92` 让本机与SSH会话沿用原历史存储、游标和消息合并逻辑，先读最近三轮用户消息与回复摘要；正文读取独立于运行环境恢复、模型列表和MCP状态。向上滚动读取旧消息，点击“查看完整过程”读取工具明细，超过一页可继续读取。关闭自动补满短页面的预读，延后其他主机、侧栏深页和非当前会话附件查询；首屏显示后、用户交互时或15秒后释放这些只读请求。原版资源保持不变，网页资源命名空间更新为 `/web-renderer-v9`。
+本人同意修复并要求部署。初版 `8dc74b92` 增加了“查看完整过程”按钮；11月17日本人指出该按钮持续显示，并明确“UI应该是完全没变才对”。该版本已撤回，当前修复 `ff00383f` 删除自定义过程组件，保留原版消息和过程组件、控件及展开方式。
 
-类型检查及231项普通测试通过。固定界面的合成大历史夹具在模型、MCP与恢复请求持续等待时显示正文，初始历史请求从13次、13,320,988字节变为2次、3,539字节，工具明细读取为0；同页切换约255毫秒显示正文，向上翻页及超过100条的工具过程分页通过。夹具含人为延迟，时间不用于估算线上提速。在干净Git源码导出中屏蔽 `/usr/lib/chatgpt` 与 `/opt`，以真实CLI `0.164.0`、固定UI `26.1013.40934`、Node `24.16.0`、临时数据目录与本机脚本提供方，完成历史打开、按需展开命令、同页切换和继续发送流式回复，页面异常为0；该隔离冷启动约9.5秒。
+本机与SSH会话沿用原历史存储、游标和消息合并逻辑，优先读取最近三轮完整数据，包含原有过程；历史读取独立于运行环境恢复、模型列表和MCP状态。向上滚动时通过原游标读取旧消息，关闭未滚动时自动补满短页面的预读。延后其他主机、侧栏深页和非当前会话附件查询，在首屏显示后、用户交互时或15秒后释放只读请求。固定上游资源保持原样，网页适配命名空间更新为 `/web-renderer-v10`。
 
-**正式服务尚未更新，待本人明确授权重启Yard后上线**。大体积固定界面的冷启动成本仍然存在；正式客户端的改后耗时需上线后实测。[修复验收证据](../../../projects/codex-yard/.local/conversation-history-20261116/)。
+类型检查及231项普通测试通过。固定界面的合成大历史夹具在模型、MCP与恢复请求持续等待时显示正文，初始历史请求从13次、13,320,988字节变为2次、3,994,556字节；同页切换约440毫秒显示正文，原版过程控件展开完整105条命令及向上翻页通过，新增按钮数量为0。夹具含人为延迟，时间不用于估算线上提速。在干净Git源码导出中屏蔽 `/usr/lib/chatgpt` 与 `/opt`，以真实CLI `0.164.0`、固定UI `26.1013.40934`、Node `24.16.0`、临时数据目录与本机脚本提供方，完成历史打开、原版过程展开、同页切换和继续发送流式回复，页面异常为0；该隔离冷启动约9.7秒。[修正版验收证据](../../../projects/codex-yard/.local/conversation-history-20261116/native-ui-20261117/)。
+
+2026-11-17 01:04（UTC+8），正式8765已更新至 `ff00383f`，网页进程1324938，从本次私人部署目录的 `next-source/` 固定源码包启动，成果已合入LifeKernel本地 `main`。共享Codex daemon1870678、固定数据目录、通知密钥与订阅保持原值，“蓝藻标注”转发恢复运行；HTTP与Tailscale HTTPS的v10适配、通知接口与Service Worker正常，原22,201,567字节HTML及其预览策略保留。大体积固定界面的冷启动成本仍然存在。[部署证据](../../../projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/deployment-result.json)。
+
+正式HTTPS的独立只读浏览器复验通过：两个已有会话均读取最近三轮完整历史，未发送 `thread/items/list`；同页切换正常，“查看完整过程”按钮数量为0，原版“Worked for …”可展开并显示“Read files, ran a command”控件，页面异常为0。本次观测冷启动约10.1秒、同页切换约2.7秒。[线上验收结果](../../../projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/online-result.json)。
 
 ## HTML 完整可视化与大文件预览（2026-11-16）
 
