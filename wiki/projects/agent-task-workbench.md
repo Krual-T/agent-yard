@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: client-port-forwarding-recovery-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/forwarding-diagnosis-20261116/result.json
+  author: agent:jarvis
+  title: 小新7860接收端监听失败的现场状态、原规则重启及WSL和Windows回环HTTP验证
 - id: browser-notifications-request-20261116
   resource: conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e
   author: human:tang-shaokun
@@ -73,7 +77,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-16T15:58:43+08:00'
+  at: '2026-11-16T17:27:40+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -101,6 +105,8 @@ generated:
 当日完成实现与隔离验收，随后按本人“更新正式服务”的指令上线。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，后续新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
 
 Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设备的回环地址监听。私钥保留在Yard；接收设备需运行SSH服务并授权Yard登录，两端都需能从Yard访问，无需安装Codex或Node。支持TCP；关闭网页继续运行，SSH断开后手动重连；Yard重启保留规则并停止转发，需要手动启动。修改SSH配置会停止相关转发。[使用与依赖](../../projects/codex-yard/README.zh-CN.md#端口转发)
+
+2026-11-16 17:27复查：小新“蓝藻标注”规则曾报 `remote port forwarding failed for listen port 7860`，失败发生在 `xiaoxin-wsl` 接收端申请监听时。通过Yard启动原规则后恢复，来源、WSL及Windows自身的 `127.0.0.1:7860` 均返回HTTP 200，规则配置保持原值。排查期间另有任务更新Yard网页服务，更新后已再次核对规则为运行中；Pad6规则仍为停止。故障时阻止监听的进程或条件未被捕获，旧SSH隧道残留仅作为待核实推测。[排查结果](../../projects/codex-yard/.local/forwarding-diagnosis-20261116/result.json)
 
 验证包含216项普通测试、实际CLI 0.164.0与临时OpenSSH服务下的电脑和平板尺寸界面；Yard进程看不到Codex App安装目录，页面异常与外部模型请求均为0。真实Pad6也已通过：来源为本机临时HTTP服务，Pad6通过自己的 `127.0.0.1` 端口读到标记，停止后端口释放；未更改平板配置或保留测试转发。[验收结果](../../projects/codex-yard/.local/port-forwarding-20261113/result.json)及[Pad6结果](../../projects/codex-yard/.local/port-forwarding-20261113/pad6.json)。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)。
 
