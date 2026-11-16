@@ -68,6 +68,10 @@ npm start
 
 在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接和聊天置顶保存在数据目录的 `native-state.json`，刷新页面或重启服务后继续保留；侧栏与对话工具共用同一份置顶列表。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
 
+## Markdown 图片预览
+
+Markdown 文件预览通过 Yard 的文件接口加载引用图片，沿用文档所在的本机或已登记 SSH 主机。支持绝对路径、相对文档目录的路径、`file://` URL、编码文件名及引用式图片写法。
+
 ## 端口转发
 
 打开左上角 Codex Yard 下拉菜单 → 端口转发管理。先将“本设备”关联到已保存的 SSH 设备，再新增规则，选择来源设备、服务地址和端口、接收设备及其本地端口。保存后点击“启动”，在接收设备访问 `127.0.0.1:<本地端口>`；网页服务可直接点击“打开网页”。两端共用“设置 → 连接”的 SSH 配置，也可明确选择 Yard 运行主机。
@@ -111,6 +115,8 @@ npm run test:app-tools
 ```
 
 `scripts/verify-*.ts` 中的完整界面验收脚本需要 CLI 后端，部分会创建真实测试对话或执行命令，运行前应检查其配置。CI 只执行普通测试。
+
+`npm run test:previews:ui -- 说明.md` 使用隔离 CLI、本机模型响应和浏览器检查 Markdown 图片的六种引用方式。离线运行时，通过 `AGENTS_TEST_CONFIGURATION_SNAPSHOT` 提供兼容的匿名界面配置。加上 `AGENTS_PREVIEW_SSH=1` 可检查 SSH 主机路由；夹具通过回环连接模拟远端传输，使用尺寸不同的本机和远端图片识别读错主机的情况。
 
 `npm run test:automations:ui` 使用可丢弃的协议夹具，验证原 Scheduled 页面和结果待核实时的解除操作。`npm run test:automations:cli` 启动隔离 CLI 后端与本机模型响应夹具，验证无网页调度、重启恢复、延后审批，再使用该后端验收原页面；不使用个人账号或外部模型请求。`AGENTS_TEST_CODEX_BIN` 和 `AGENTS_TEST_CHROMIUM` 可指定可执行文件，证据保存在忽略目录 `.local/automations-*`。
 

@@ -1,12 +1,15 @@
 // Real CLI + a loopback scripted provider. No personal chats or external model
 // requests. Screenshots and optional private Word input stay under .local/.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { createConnection } from 'node:net';
+import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
@@ -16,6 +19,10 @@ import { createNativeWorkbench } from '../src/native/server.ts';
 const root = await mkdtemp('/tmp/yard-file-preview-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), files = join(root, 'files');
 const output = resolve(process.env.AGENTS_PREVIEW_EVIDENCE ?? '.local/file-previews');
+const sshFixture = process.env.AGENTS_PREVIEW_SSH === '1';
+const hostId = sshFixture ? 'remote-ssh-discovered:previews' : 'local';
+const remoteRoot = join(root, 'remote');
+const remoteCommands: string[] = [];
 await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(files), mkdir(output, { recursive: true })]);
 const assets = resolve('vendor/codex-app/26.1013.40934/webview/assets');
 // Insert a legal gap before the ZIP central directory to exercise the original
@@ -42,6 +49,22 @@ function pdf() {
   return document + `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
 }
 const word = await readFile(join(assets, 'project-brief-e08b85749970.docx'));
+const imageDirectory = join(files, '配图');
+await mkdir(imageDirectory);
+const imagePath = join(imageDirectory, '图片.svg');
+const image = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><rect width="48" height="24" fill="green"/></svg>';
+await Promise.all([
+  writeFile(imagePath, image),
+  writeFile(join(imageDirectory, '空格 #1%.svg'), image),
+  writeFile(join(root, '外部图片.svg'), image),
+]);
+const markdownImages = [
+  ['绝对路径图片', imagePath],
+  ['相对路径图片', './配图/图片.svg'],
+  ['父目录图片', '../外部图片.svg'],
+  ['文件URL图片', pathToFileURL(imagePath).href],
+  ['编码路径图片', './配图/' + encodeURIComponent('空格 #1%.svg')],
+];
 await Promise.all([
   writeFile(join(files, 'Word.docx'), word),
   process.env.AGENTS_PREVIEW_DOCX ? cp(process.env.AGENTS_PREVIEW_DOCX, join(files, '大文档.docx')) : writeFile(join(files, '大文档.docx'), largeZip(word)),
@@ -49,9 +72,23 @@ await Promise.all([
   cp(join(assets, 'design-review-df0c95705aed.pptx'), join(files, 'PowerPoint.pptx')),
   writeFile(join(files, '文档.pdf'), pdf()),
   writeFile(join(files, '页面.html'), '<!doctype html><meta charset="utf-8"><h1>HTML_PREVIEW_OK 中文</h1><button onclick="this.textContent=\'CLICK_OK\'">点击验证</button>'),
-  writeFile(join(files, '说明.md'), '# MARKDOWN_PREVIEW_OK 中文\n\n**加粗正文**\n\n| 列 | 值 |\n|---|---|\n| 测试 | 42 |\n'),
+  writeFile(join(files, '说明.md'), '# MARKDOWN_PREVIEW_OK 中文\n\n**加粗正文**\n\n| 列 | 值 |\n|---|---|\n| 测试 | 42 |\n\n'
+    + markdownImages.map(([label, path]) => `![${label}](${path})`).join('\n\n')
+    + '\n\n![引用式图片][fixture-image]\n\n[fixture-image]: ./配图/图片.svg\n'),
   writeFile(join(files, '数据.csv'), 'name,value\nCSV_PREVIEW_OK,42\n'),
 ]);
+if (sshFixture) {
+  await mkdir(remoteRoot);
+  await cp(files, join(remoteRoot, 'files'), { recursive: true });
+  // Distinct image dimensions detect accidental reads from the local host.
+  const remoteImage = image.replaceAll('48', '64');
+  await Promise.all([
+    writeFile(join(remoteRoot, 'files', '配图', '图片.svg'), remoteImage),
+    writeFile(join(remoteRoot, 'files', '配图', '空格 #1%.svg'), remoteImage),
+    writeFile(join(remoteRoot, '外部图片.svg'), remoteImage),
+    writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [hostId]: true } } })),
+  ]);
+}
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
 const names = ['Word.docx', '大文档.docx', 'Excel.xlsx', 'PowerPoint.pptx', '文档.pdf', '页面.html', '说明.md', '数据.csv'];
 const answer = '文件预览验收\n\n' + names.map(name => `[${name}](${join(files, name)})`).join('\n\n');
@@ -76,7 +113,7 @@ let backendLog = ''; child.stdout.on('data', chunk => { backendLog += chunk; });
 let startupError: Error | undefined; child.on('error', error => { startupError = error; });
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
 const errors: string[] = [], checks: string[] = [];
-const report: Record<string, unknown> = { renderer: '26.1013.40934', checks, errors };
+const report: Record<string, unknown> = { renderer: '26.1013.40934', hostId, checks, errors };
 async function waitUntil(read: () => Promise<boolean>) {
   const until = Date.now() + 60000;
   while (Date.now() < until) { if (await read()) return; await delay(100); }
@@ -85,7 +122,14 @@ async function waitUntil(read: () => Promise<boolean>) {
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) { assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []); report.desktopInstallationUnavailable = true; }
   await waitUntil(async () => { if (startupError) throw startupError; try { await access(socketPath); return true; } catch { if (child.exitCode != null) throw new Error(backendLog); return false; } });
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: files, socketPath, codexHome, hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+  app = await createNativeWorkbench({ port: 0, dataDir, workspace: files, socketPath, codexHome,
+    hostCatalog: { hosts: sshFixture ? [{ hostId, displayName: 'Preview SSH fixture', sshAlias: 'preview-fixture', sshHost: 'preview-fixture', sshPort: null, identity: null }] : [], projects: [], assignments: {} },
+    sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: root, codexHome }); return createConnection(socketPath); },
+    remoteFileCommand: async (host, command, maxBytes, signal) => {
+      assert.equal(host.hostId, hostId); remoteCommands.push(command);
+      return (await promisify(execFile)('/bin/sh', ['-c', command.replaceAll(root, remoteRoot)], { encoding: 'buffer', maxBuffer: maxBytes + 1, signal })).stdout;
+    },
+    httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const { thread } = await app.control.request('thread/start', { cwd: files });
   await app.control.request('thread/name/set', { threadId: thread.id, name: '文件预览验收' });
@@ -96,7 +140,7 @@ try {
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on('pageerror', error => errors.push(error.message));
   await page.addLocatorHandler(page.getByRole('button', { name: '继续使用当前模型', exact: true }), async button => { await button.click(); });
-  const route = app.url + '/?initialRoute=' + encodeURIComponent('/local/' + thread.id);
+  const route = app.url + '/?initialRoute=' + encodeURIComponent('/local/' + thread.id + (sshFixture ? '?hostId=' + hostId : ''));
   const openChat = async () => {
     await page!.goto(route, { waitUntil: 'domcontentloaded' });
     const tab = page!.getByRole('tab', { name: /文件预览验收/ }).first();
@@ -135,6 +179,16 @@ try {
       await page.getByText('加粗正文', { exact: true }).waitFor();
       await page.getByText('测试', { exact: true }).waitFor();
       checks.push('Markdown renders its heading, bold text and table');
+      report.markdownRoute = page.url();
+      for (const label of [...markdownImages.map(([label]) => label), '引用式图片']) {
+        const rendered = page.getByRole('img', { name: label, exact: true });
+        await rendered.scrollIntoViewIfNeeded();
+        await rendered.evaluate(image => (image as HTMLImageElement).decode());
+        assert.equal(await rendered.evaluate(image => (image as HTMLImageElement).naturalWidth), sshFixture ? 64 : 48, label);
+        assert.equal(new URL(await rendered.getAttribute('src') ?? '', app.url).searchParams.get('hostId'), hostId, label);
+      }
+      checks.push('Markdown absolute, relative, parent, file URL, encoded and reference images load');
+      if (sshFixture) { assert.ok(remoteCommands.length > 0); checks.push('SSH image requests preserve the selected host and render different remote image bytes'); }
     } else if (name.endsWith('.pdf')) {
       await page.getByText('PDF_PREVIEW_OK', { exact: true }).waitFor({ timeout: 60000 });
       checks.push('PDF renders its page and text layer');
