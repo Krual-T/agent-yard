@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-16T14:18:54+08:00
+  at: 2026-11-16T14:52:00+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: xiaoxin-wsl-yard-connection-20261116
+    resource: command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection
+    author: agent:jarvis
+    title: 按本人要求将小新SSH入口迁入WSL，验证密钥登录、持久后台服务及Yard初始化连接
   - id: xiaoxin-yard-ssh-diagnosis-20261116
     resource: command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe
     author: agent:jarvis
@@ -259,7 +263,7 @@ sources:
 | 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。2026-11-16 统一保留 `DT-Home`，移除 `localhost` 与回环 IP 的配置别名；密钥登录验证成功。 |
 | 法雨开发机 | `iZ2ze51uio4oupbxi7ln58Z` | Linux | `fayu-dev-tsk` → `tsk@182.92.185.42` | 阿里云 ECS；2026-11-11 通过该实例的元数据接口实查：地域 `cn-beijing`，可用区 `cn-beijing-f`，分别对应华北2（北京）和北京可用区F。元数据主机名与实机一致。[实查依据](command://ssh/fayu-dev-tsk/2026-11-11-ecs-instance-metadata)；[官方地域映射](https://help.aliyun.com/zh/ecs/user-guide/regions-and-zones)。 |
 | [邓采方](../people/deng-caifang.md)的 XingYao Windows | `Clingmoon-XingYao` | Windows | `dcf-xingyao` → `Clingmoon@clingmoon-xingyao.taildeb999.ts.net`（`100.122.131.2`） | 2026-11-05 本人说明设备归属并要求配置免密登录。LifeKernel 主机使用独立 ED25519 身份文件 `~/.ssh/id_ed25519_dcf_xingyao`，固定主机公钥并启用严格校验。2026-11-16 按本人要求将五个匹配名称收敛为 `dcf-xingyao`，已验证密钥登录。远端账户属于管理员组，公钥放在 `C:\ProgramData\ssh\administrators_authorized_keys`，文件所有者为 Administrators，仅 Administrators 和 SYSTEM 有访问权限。快捷别名和原始命令均已在禁用密码与交互认证、禁用 SSH Agent 的条件下验证登录成功。[本人说明](conversation://lifekernel/2026-11-05-dcf-xingyao-ssh) [核验](command://ssh/dcf-xingyao/2026-11-05-key-login) |
-| 汤少坤的 Windows 设备 | `Krual-XiaoXinPro-14-AHP9` | Windows | `XiaoXin` → `Krual@100.72.215.86` | 2026-10-26 已通过独立密钥连接并核对主机与用户，保留 `IdentitiesOnly yes` 和严格主机密钥校验。2026-11-16 按本人要求移除完整设备名别名，仅保留 `XiaoXin`，已验证密钥登录。校园网 exe 的源码、计划任务与改进状态见 [Windows 校园网记录](windows-hhu-autologin.md)。[配置来源](command://ssh-config/2026-10-23-XiaoXin) [连接核验](command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review) |
+| 汤少坤的小新 Windows / WSL | `Krual-XiaoXinPro-14-AHP9` | Windows / Ubuntu 24.04 WSL2 | `xiaoxin-wsl` → WSL 用户 `krual`，经 Windows `Krual@100.72.215.86` 跳转 | 2026-11-16 按本人要求将原 `XiaoXin` 入口改为直达 `Ubuntu-24.04` WSL，统一命名为 `xiaoxin-wsl`，已验证 SSH 登录及 Yard 初始化连接。两层 SSH 均使用独立密钥、`IdentitiesOnly yes` 和严格主机公钥校验。校园网 exe 的源码、计划任务与改进状态见 [Windows 校园网记录](windows-hhu-autologin.md)。[连接核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection) |
 | Pad6 的 Termux 环境 | `localhost` | Android / Termux | `pad6` → `u0_a340@100.115.42.124:8022` | 2026-10-29 将 Windows 已有别名同步到 LifeKernel 主机，使用独立身份文件 `~/.ssh/id_ed25519_pad6`；主机公钥沿用 Windows 固定记录，启用严格校验。已通过 `BatchMode=yes` 验证 Linux 登录成功；Windows 原有授权保留。[核验](command://ssh/pad6/2026-10-29-linux-key-login)；root 操作入口与校园网迁移进展见 [Pad 6 记录](pad6-hhu-autologin.md)。 |
 | HHU-lab 3090 实验室服务器 | `R740` | Ubuntu 20.04.5 LTS | `hhu-lab-3090-tsk` → `tsk@192.168.134.154`；`hhu-lab-3090-root` → `root@192.168.134.154` | 河海大学实验室 GPU 服务器；24 核 48 线程、92 GiB 内存、2×NVIDIA GeForce RTX 3090 24 GB。两个账号均使用各自独立的 ED25519 身份文件，已验证公钥登录。 |
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
@@ -274,7 +278,9 @@ sources:
 
 2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块收敛为 15 个具名入口，每个 `Host` 只保留一个名称；重复设备名、纯 IP、`localhost` 及回环地址别名均已移除。逐项比对确认 15 个保留入口的生效参数一致，`DT-Home`、小新和星曜均通过密钥登录验证。3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。上述两项异常在配置中归入“待核对的连接”，后续使用前实时复查。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge)
 
-`XiaoXin` 的 Yard 接入排查（2026-11-16）：SSH 密钥登录成功，默认命令环境为 Windows CMD；Yard 的 [SSH 启动实现](../../projects/codex-yard/src/native/ssh.ts)发送 `exec /bin/sh ...`，实测返回 `'exec' is not recognized as an internal or external command`，远端 Codex 初始化失败。该 Windows SSH 会话的 PATH 中未找到 `codex` 或 `sh`。小新已安装 WSL 发行版 `Ubuntu-24.04`，默认用户 `krual`；其中 `/home/krual/.local/bin/codex` 与 `node` 存在，`codex --version` 返回 `codex-cli 0.144.6`。当前仍待 Yard 适配目标运行环境；现有 WSL 可作为后续接入候选，实际协议兼容性需在接入时验证。[实机核验](command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe)
+`xiaoxin-wsl` 的 Yard 接入（2026-11-16）：原 `XiaoXin` 登录 Windows CMD，Yard 的 POSIX 启动命令在该环境报错；按本人要求改为登录现有 `Ubuntu-24.04` WSL，Linux 用户为 `krual`。本机 SSH `ProxyCommand` 通过已有 Windows SSH 通道执行 `wsl.exe -d Ubuntu-24.04 -u root`，按需启动 WSL 的 `sshd -i`。WSL 已安装 `openssh-server`，其常驻 `ssh.service`、`ssh.socket` 均禁用，SSH 字节流通过该通道转发。WSL 独立身份文件为 `~/.ssh/id_ed25519_xiaoxin_wsl`，主机公钥固定在 `~/.ssh/known_hosts_xiaoxin_wsl`；Windows 跳板沿用 `~/.ssh/id_ed25519_krual_xiaoxinpro` 与 `~/.ssh/known_hosts_krual_xiaoxinpro`。原配置备份为 `~/.ssh/config.before-xiaoxin-wsl-20261116-143124`。[原故障核验](command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe) [接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
+
+WSL 沿用 `/home/krual/.local/bin/codex`、`node` 和已有登录状态，Codex 版本为 `0.144.6`。`/etc/systemd/system/codex-app-server.service` 以用户 `krual` 运行 `codex app-server --listen unix://`，已启用随 WSL 启动；本地控制 socket 为 `/home/krual/.codex/app-server-control/app-server-control.sock`。Yard 中的入口统一为 `xiaoxin-wsl`，开启自动连接；已用 Yard 原生 SSH transport 完成初始化，运行中 Yard API 返回 `state: connected`、`error: null`，其余三个连接配置保持原值。[接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
 
 `dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
 
