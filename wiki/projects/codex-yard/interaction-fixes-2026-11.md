@@ -1,7 +1,7 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: Markdown图片与文档预览、触屏键盘、消息气泡、compact、归档及远程项目的反馈与交付
+description: HTML跨设备打开与大文件预览、Markdown图片、触屏键盘、消息气泡、compact及远程项目的修复与交付
 tags:
 - wiki-curation
 status: draft
@@ -9,6 +9,18 @@ generated:
   by: agent:jarvis
   at: '2026-11-16T17:31:50+08:00'
 sources:
+- id: html-preview-request-20261116
+  resource: conversation://codex/01a1e43a-a774-7740-89b4-244cfa4bd953
+  author: human:tang-shaokun
+  title: 反馈完整可视化链接拒绝连接及gallery.html预览超过大小限制，要求一并修复
+- id: html-preview-implementation-20261116
+  resource: git://lifekernel/79a1c073/projects/codex-yard/src/native/local-html-preview.ts
+  author: agent:jarvis
+  title: 本机HTML链接通过Yard读取，并将HTML文件预览上限统一到64MiB
+- id: html-preview-validation-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/html-preview-20261116/ui-result.json
+  author: agent:jarvis
+  title: 屏蔽桌面App后以独立CLI和真实22MB聚类页验收两种入口及页面交互
 - id: markdown-images-request-20261116
   resource: conversation://codex/01a1e347-3fb1-74d2-904d-a8f53d2e2e22
   author: human:tang-shaokun
@@ -46,6 +58,16 @@ sources:
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
+## HTML 完整可视化与大文件预览（2026-11-16）
+
+本人反馈原图聚类对话里的“打开完整可视化”在新页提示无法连接／拒绝连接，随后反馈直接打开 `gallery.html` 时出现“文件超出预览大小限制”。对应页面为22,201,567字节的自包含HTML，8784上的本机服务仍运行。原链接中的 `127.0.0.1` 在访问Yard的设备上解释，原HTML文件预览则受5 MB上限阻挡。
+
+修复提交 `79a1c073` 让本机会话中的HTTP回环 `.html/.htm` 链接经当前Yard地址读取，查询参数和页面锚点保留；只读取Yard主机上的HTML，不转发访问设备的Cookie或鉴权信息，不跟随重定向，并沿用原可视化隔离策略。HTML文件预览使用现有64 MiB HTTP传输上限；内嵌可视化的5 MB限制、文本/RPC及上传限制保持原值。入口面向自包含HTML；相邻资源文件和SSH主机上的HTTP服务沿用现有能力范围，SSH文件预览继续保留所选主机身份。
+
+类型检查及227项普通测试通过。在干净Git源码导出中屏蔽 `/usr/lib/chatgpt` 与 `/opt`，使用真实CLI `0.164.0`、固定UI `26.1013.40934`、临时数据目录和本机脚本提供方，点击会话原式链接确认经Yard地址打开；同一份22 MB页面在Yard原生HTML文件标签中正常渲染。验证5簇切换、默认HDBSCAN未归簇2850张、加载到240张、缩略图与弹窗解码，以及HTML无法访问Yard父页面。现有浏览器翻译扩展出现不透明来源提示，离线遥测请求由夹具返回503；聚类页面本身未报错。
+
+代码已合入LifeKernel本地 `main`，**正式服务尚未更新，待本人明确授权重启Yard后上线**。私人验收结果与截图位于上述证据目录；运行版本仍以模块 `.local/deployment.json` 为准。
+
 ## Markdown 引用图片（2026-11-16）
 
 本人截图反馈 Markdown 中的引用图片显示为损坏图标。截图原文使用本机绝对路径，配图文件存在；固定界面的编辑器把文件路径转换为桌面 App 专用的 `app://fs` 地址，浏览器无法加载。修复提交 `2c62ac32` 将图片接入 Yard 现有的有界 HTTP 文件读取接口，保留编辑器的 Markdown 解析与相对路径解析；通过编辑器状态传递主机身份，使首次渲染也能读取所选 SSH 主机的图片。固定上游资源原样保留，网页资源命名空间更新为 `/web-renderer-v7`。
@@ -60,7 +82,7 @@ sources:
 
 本人截图中的 Word 为有效的 `.docx`，约14 MB，包含10张图片。Yard 宿主把预览读取压到10 MiB，而原版 Office 查看器请求的上限为40 MiB；宿主返回空内容，界面因此显示 `Couldn't load this preview`。二进制读取现改走 HTTP，沿用原版文档查看器及选中 SSH 主机的文件身份，避免把大型 base64 内容塞进16 MiB的JSON WebSocket帧。HTTP传输上限64 MiB，各查看器继续应用自身限制；文本/RPC读取及上传仍为10 MiB。下载保持原字节。
 
-HTML 原先显示源码，部分对话文件链接还会进入系统打开入口。现在通过原生会话和路由作用域打开已有文件标签，提供预览/源码切换；页面脚本在与 Yard 隔离的沙箱中执行。此入口支持5 MB以内的独立UTF-8 HTML，公共资源范围沿用可视化策略；相对路径的邻接资源暂不提供。Markdown 沿用原有富文本预览；小型CSV默认显示源码。旧式 `.doc/.xls/.ppt` 和 OpenDocument 暂仍下载后由本地办公应用打开。
+HTML 原先显示源码，部分对话文件链接还会进入系统打开入口。现在通过原生会话和路由作用域打开已有文件标签，提供预览/源码切换；页面脚本在与 Yard 隔离的沙箱中执行。初版限制5 MB，11月16日扩展至64 MiB，见上方HTML修复记录；公共资源范围沿用可视化策略，相对路径的邻接资源暂不提供。Markdown 沿用原有富文本预览；小型CSV默认显示源码。旧式 `.doc/.xls/.ppt` 和 OpenDocument 暂仍下载后由本地办公应用打开。
 
 实现提交 `1708d280`。全新检出并隐藏 `/usr/lib/chatgpt` 后，离线依赖安装、独立构建、类型检查与217项测试通过。固定App UI为 `26.1013.40934`，真实独立CLI为 `0.164.0`，Node.js为 `24.16.0`；使用一次性CLI数据目录、本机脚本提供方和独立Chrome，验证小Word、原14 MB Word及全部10张内嵌图片、Excel、PPT、PDF、HTML、Markdown、CSV，以及大Word下载字节一致。PPT额外等待4张实际幻灯片载入并复核页面截图，HTML验证按钮交互、源码切换及父页面访问隔离；页面异常为0。测试输入副本和临时会话随一次性目录清理，验收证据留在上述私人目录。
 
