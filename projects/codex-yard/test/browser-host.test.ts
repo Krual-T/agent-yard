@@ -46,13 +46,17 @@ test('renderer browser links open on the visiting client before a socket or serv
   // Leave the socket unopened: a real click must preserve user activation.
   await window.electronBridge.sendMessageFromView({ type: 'open-in-browser', hostId: 'remote-ssh:test', url: 'https://example.com/path?q=1' });
   await window.electronBridge.sendMessageFromView({ type: 'open-url', url: 'http://localhost:3000/' });
+  await window.electronBridge.sendMessageFromView({ type: 'open-in-browser', hostId: 'local', url: 'http://127.0.0.1:8784/gallery.html?q=1#cluster-8' });
+  await window.electronBridge.sendMessageFromView({ type: 'open-url', hostId: 'remote-ssh:test', url: 'http://localhost:3000/remote.html' });
   assert.deepEqual(calls, [
     ['https://example.com/path?q=1', '_blank', 'noopener,noreferrer'],
     ['http://localhost:3000/', '_blank', 'noopener,noreferrer'],
+    ['http://workbench.test/api/local-html-preview?url=http%3A%2F%2F127.0.0.1%3A8784%2Fgallery.html%3Fq%3D1#cluster-8', '_blank', 'noopener,noreferrer'],
+    ['http://localhost:3000/remote.html', '_blank', 'noopener,noreferrer'],
   ]);
   for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,hi', 'https://user:secret@example.com']) {
     await assert.rejects(window.electronBridge.sendMessageFromView({ type: 'open-in-browser', url }));
   }
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 4);
   assert.equal(sent.length, 0);
 });

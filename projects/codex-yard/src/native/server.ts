@@ -52,6 +52,7 @@ import { PortForwarding } from './port-forwarding.ts';
 import { adaptYardMenu } from './app-menu-renderer.ts';
 import { adaptNotificationSettings } from './notification-renderer.ts';
 import { adaptFilePreviewModule } from './file-preview-renderer.ts';
+import { localHtmlPreview } from './local-html-preview.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 
@@ -316,6 +317,9 @@ export async function createNativeWorkbench(options: Options = {}) {
           response.writeHead(400, { 'Content-Type': mime['.json'] }); response.end(JSON.stringify({ error: (error as Error).message }));
         }
         return;
+      }
+      if (path === '/api/local-html-preview') {
+        await localHtmlPreview(request, response, url.searchParams); return;
       }
       if (path.startsWith('/api/files/')) {
         if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403); response.end(); return; }

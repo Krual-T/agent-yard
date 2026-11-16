@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { get } from 'node:http';
+import { createServer, get } from 'node:http';
 import { createConnection } from 'node:net';
 import { mkdtemp, mkdir, readFile, writeFile, rm, symlink, truncate } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
@@ -60,6 +60,44 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   }
   return { root, fake, app, connect };
 }
+
+test('local HTML links are read on the Yard host with bounded bytes and an isolated document', async t => {
+  const h = await fixture(t);
+  const markup = '<h1>LOCAL_HTML_OK</h1><script>window.ok=true</script>' + ' '.repeat(6 * 1024 * 1024);
+  const requests: string[] = [];
+  const upstream = createServer((request, response) => {
+    requests.push(request.url!);
+    assert.equal(request.headers.cookie, undefined);
+    assert.equal(request.headers.authorization, undefined);
+    if (request.url === '/redirect.html') { response.writeHead(302, { Location: '/gallery.html?q=1' }); response.end(); }
+    else if (request.url === '/data.html') { response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{}'); }
+    else if (request.url === '/large.html') { response.writeHead(200, { 'Content-Type': 'text/html', 'Content-Length': 64 * 1024 * 1024 + 1 }); response.flushHeaders(); }
+    else { response.writeHead(200, { 'Content-Type': 'text/html' }); response.end(markup); }
+  });
+  await new Promise<void>(done => upstream.listen(0, '127.0.0.1', done));
+  t.after(() => new Promise<void>(done => { upstream.closeAllConnections(); upstream.close(() => done()); }));
+  const port = (upstream.address() as import('node:net').AddressInfo).port;
+  const preview = (url: string, extra: Record<string, string> = {}) => h.app.url + '/api/local-html-preview?' + new URLSearchParams({ url, ...extra });
+  const address = `http://localhost:${port}`;
+  const result = await fetch(preview(address + '/gallery.html?q=1'), { headers: { Cookie: 'secret=value', Authorization: 'Bearer secret' } });
+  assert.equal(result.status, 200);
+  assert.equal(await result.text(), markup);
+  assert.match(result.headers.get('content-security-policy')!, /sandbox allow-scripts;/);
+  assert.doesNotMatch(result.headers.get('content-security-policy')!, /allow-same-origin/);
+  assert.match(result.headers.get('content-security-policy')!, /connect-src data: blob:/);
+  assert.equal(result.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal((await fetch(preview(address + '/gallery.html'), { method: 'POST' })).status, 405);
+  for (const url of ['http://example.com/gallery.html', 'http://127.0.0.2/gallery.html', 'file:///tmp/gallery.html',
+    'http://user:password@localhost/gallery.html', address + '/api']) {
+    assert.equal((await fetch(preview(url))).status, 400);
+  }
+  assert.equal((await fetch(preview(address + '/gallery.html', { hostId: 'remote-ssh:test' }))).status, 400);
+  assert.equal((await fetch(preview(address + '/redirect.html'))).status, 502);
+  assert.equal((await fetch(preview(address + '/data.html'))).status, 502);
+  assert.equal((await fetch(preview(address + '/large.html'))).status, 413);
+  assert.deepEqual(requests, ['/gallery.html?q=1', '/redirect.html', '/data.html', '/large.html']);
+  assert.equal((await fetch(preview(address + '/gallery.html'), { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
+});
 
 test('SSH settings save new hosts, publish them to other pages, route connections immediately and retain the catalog after restart', async t => {
   const seen: string[] = [];
@@ -193,6 +231,8 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   assert.match(preview.headers.get('content-security-policy')!, /connect-src data: blob:/);
   assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: text }))).status, 400);
   await truncate(html, 5_000_001);
+  assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: html }))).status, 200);
+  await truncate(html, 64 * 1024 * 1024 + 1);
   assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: html }))).status, 413);
   const query = new URLSearchParams({ path: binary, name: '中文产物.png' });
   const download = await fetch(h.app.url + '/api/files/download?' + query);

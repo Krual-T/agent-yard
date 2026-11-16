@@ -232,7 +232,7 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       const content = url.pathname === '/api/files/content';
       const html = url.pathname === '/api/files/html-preview';
       if (html && !/\.html?$/i.test(target)) throw new Error('HTML 预览需要 .html 或 .htm 文件');
-      const maxBytes = html ? 5_000_000 : content && url.searchParams.has('maxBytes') ? limit(Number(url.searchParams.get('maxBytes')), fileTransferLimit) : fileTransferLimit;
+      const maxBytes = content && url.searchParams.has('maxBytes') ? limit(Number(url.searchParams.get('maxBytes')), fileTransferLimit) : fileTransferLimit;
       const info = await metadata(hostId, target);
       if (!info.isFile) throw new Error('路径不是普通文件');
       if (info.sizeBytes > maxBytes) {
