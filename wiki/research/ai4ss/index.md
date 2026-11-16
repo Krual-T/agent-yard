@@ -5,6 +5,7 @@
 * [2026-10-22-handover](2026-10-22-handover/)
 * [2026-10-27-product-logic](2026-10-27-product-logic/)
 * [2026-11-04-knowledge-schema](2026-11-04-knowledge-schema/)
+* [2026-11-16-weknora-wiki-comparison](2026-11-16-weknora-wiki-comparison/)
 
 ## 文档
 
