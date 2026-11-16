@@ -134,6 +134,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 ## 正式服务与已配置能力
 
+2026-11-16 22:44，按本人“更新”指令，正式8765更新至源码 `2bad450d`，网页进程1304942，从固定源码包启动，包含本机HTML链接经Yard打开、64 MiB文件预览及HTTPS沙箱父地址修复；成果已合入本地 `main`。HTTP与HTTPS完整页面字节、通知订阅保留和小新端7860转发恢复通过检查；最后一轮界面复验因Chrome关闭待继续。[HTML修复、部署与待复验范围](codex-yard/interaction-fixes-2026-11.md#html-完整可视化与大文件预览2026-11-16)。当前运行版本与进程以模块 `.local/deployment.json` 为准。
+
 2026-11-16 19:50，按本人本轮“更新”指令，正式8765从源码 `509f5415` 更新至 `28d1d835`，网页进程1258994；共享Codex daemon1870678及固定数据目录保留。1份已有浏览器订阅、提醒类别和推送密钥保持原值。HTTP与Tailscale HTTPS均正常，`/web-renderer-v8`资源、通知API和Service Worker通过检查；线上Settings通知栏在电脑和800px平板尺寸下正常，刷新后可用，页面异常及本站资源失败均为0。原小新“蓝藻标注”转发自动恢复，`xiaoxin-wsl:7860`回环访问返回HTTP 200，Pad6规则保持停止。[部署记录](../../projects/codex-yard/.local/notifications-settings-20261116/deployment/deployment-result.json)、[线上设置验收](../../projects/codex-yard/.local/notifications-settings-20261116/deployment/online-result.json)和[转发复核](../../projects/codex-yard/.local/notifications-settings-20261116/deployment/forwarding-after.json)。当前运行版本与进程以 `.local/deployment.json` 为准。
 
 2026-11-16，本人要求“更新”，并明确同意短暂断开小新的蓝藻标注连接、更新后恢复转发。正式8765由 `7fc1e9de` 更新至源码 `6c528a80`，网页进程1213542；共享Codex daemon1870678保持原启动标识，固定数据目录保留。HTTP与Tailscale HTTPS的通知API、Service Worker及原版菜单通过验证，正式HTTPS通知设置在电脑和800px平板尺寸下均正常，页面异常及本站脚本/样式加载失败均为0。[部署记录](../../projects/codex-yard/.local/browser-notifications-20261116/deployment/deployment-result.json)与[在线验收](../../projects/codex-yard/.local/browser-notifications-20261116/deployment/online-result.json)。当前运行版本与进程以 `.local/deployment.json` 为准。

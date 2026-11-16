@@ -7,7 +7,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-16T22:17:58+08:00'
+  at: '2026-11-16T22:58:08+08:00'
 sources:
 - id: history-latency-request-20261116
   resource: conversation://codex/01a1e451-31e7-7163-8674-c6c7ca031ec9
@@ -37,6 +37,14 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/html-preview-20261116/ui-result.json
   author: agent:jarvis
   title: 屏蔽桌面App后以独立CLI和真实22MB聚类页验收两种入口及页面交互
+- id: html-preview-https-implementation-20261116
+  resource: git://lifekernel/2bad450d/projects/codex-yard/src/native/server.ts
+  author: agent:jarvis
+  title: 正式HTTPS请求使用明确父地址，本机请求保留原同源规则
+- id: html-preview-deployment-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/html-preview-20261116/deployment-https/deployment-result.json
+  author: agent:jarvis
+  title: 本人授权更新后的正式部署、完整HTML字节及转发恢复记录
 - id: markdown-images-request-20261116
   resource: conversation://codex/01a1e347-3fb1-74d2-904d-a8f53d2e2e22
   author: human:tang-shaokun
@@ -94,7 +102,11 @@ sources:
 
 类型检查及227项普通测试通过。在干净Git源码导出中屏蔽 `/usr/lib/chatgpt` 与 `/opt`，使用真实CLI `0.164.0`、固定UI `26.1013.40934`、临时数据目录和本机脚本提供方，点击会话原式链接确认经Yard地址打开；同一份22 MB页面在Yard原生HTML文件标签中正常渲染。验证5簇切换、默认HDBSCAN未归簇2850张、加载到240张、缩略图与弹窗解码，以及HTML无法访问Yard父页面。现有浏览器翻译扩展出现不透明来源提示，离线遥测请求由夹具返回503；聚类页面本身未报错。
 
-代码已合入LifeKernel本地 `main`，**正式服务尚未更新，待本人明确授权重启Yard后上线**。私人验收结果与截图位于上述证据目录；运行版本仍以模块 `.local/deployment.json` 为准。
+本人随后明确要求“更新”。正式HTTPS原对话中的完整链接经Yard地址打开，5簇切换正常；原生文件标签初次仍显示空白。捕获到浏览器的同源iframe请求返回200和完整HTML；将沙箱的 `frame-ancestors 'self'` 单次替换为明确的正式HTTPS父地址后，预览显示标题、4161张统计、聚类控件和散点图。最终补充提交 `2bad450d` 对正式HTTPS请求使用该明确父地址，本机请求保留原同源策略，沿用不透明来源隔离和资源权限；类型检查与全部227项测试通过，包含真实公共Host请求的策略回归。
+
+22:44（UTC+8），正式8765更新至源码 `2bad450d`，网页进程1304942，从上述私人部署目录的 `next-source/` 固定源码包启动；成果已合入LifeKernel本地 `main`。共享Codex daemon1870678、固定数据目录和原通知订阅保持不变；HTTP与Tailscale HTTPS下的链接预览、文件预览均返回200和22,201,567字节，分别保留同源规则和明确HTTPS父地址，原“蓝藻标注”转发恢复运行。此前小新端7860已实测HTTP 200。
+
+最终版本的浏览器复验尚未完成：中间版本 `8866af70` 的无App独立环境中，HTML文件预览框仍观测到空白，随后Chrome关闭，浏览器连接不可用；最终版已收窄父地址修复的作用范围，已请求本人允许重新打开Chrome后继续核对。保留该复验缺口，不能将最终版本的两个界面入口记为全部验收通过。私人证据位于上述目录及其 `deployment/`、`deployment-final/`、`deployment-https/`；当前运行版本以模块 `.local/deployment.json` 为准。
 
 ## Markdown 引用图片（2026-11-16）
 
