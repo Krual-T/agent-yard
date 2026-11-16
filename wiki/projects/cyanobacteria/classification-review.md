@@ -7,6 +7,9 @@ tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1e447-a5b6-7243-855e-bbd00d4f3395
+    title: 本人反馈分类图片经常难以定级，提出两半轮流训练预测、复核疑似错标的迭代思路
+    author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-15-annotation-data-isolation
     title: raw与标注版本隔离上线，保留分类2365张审核和全部events，完成草稿恢复、任务重启及新增审核回迁演练
     author: agent:jarvis
@@ -148,6 +151,8 @@ R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69m
 旧编号0、1、2、3、4依次换算为1、2、3、4、0；旧模型预测的五维概率同步调整为原来的第4、0、1、2、3维（从0计）。当前标签版本为 `bloom-severity/v1`。已冻结的旧模型和实验继续按其原版本解释，原图来源路径保留用于溯源。
 
 2026-11-14，本人补充分级依据：实践中发现，单纯分为“无／轻度／重度”容易导致标注口径不一致，推荐采用五级划分。这是本人对已有实践的观察与建议。该实践经过在开题与毕业论文中的写作边界见[学业与开题规划](../hhu-masters-research-planning.md#当前阶段)。
+
+2026-11-16，本人反馈分类标注时很多图片仍难以界定严重程度，提出将数据分成两半，轮流训练并预测另一半，查看误判集中在哪些类别和图片，再复核疑似错标并反复迭代。这是本人提出并询问可行性的候选方法，本轮尚未要求实施。
 
 ## 数据与操作
 
