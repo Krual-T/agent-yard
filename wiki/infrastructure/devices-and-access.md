@@ -286,7 +286,7 @@ sources:
 
 WSL 沿用 `/home/krual/.local/bin/codex`、`node` 和已有登录状态，Codex 版本为 `0.144.6`。`/etc/systemd/system/codex-app-server.service` 以用户 `krual` 运行 `codex app-server --listen unix://`，已启用随 WSL 启动；本地控制 socket 为 `/home/krual/.codex/app-server-control/app-server-control.sock`。Yard 中的入口统一为 `xiaoxin-wsl`，开启自动连接；已用 Yard 原生 SSH transport 完成初始化，运行中 Yard API 返回 `state: connected`、`error: null`，其余三个连接配置保持原值。[接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
 
-小新与 DCF 星曜的 WSL 网络、代理、DNS、跨盘文件性能和工具链问题，见[2026-11-16 排查记录](wsl-network-and-performance.md)；记录包含修复建议，远端配置尚未修改。
+小新与 DCF 星曜的 WSL 网络、代理、DNS、跨盘文件性能和工具链问题，见[2026-11-16 排查与修复记录](wsl-network-and-performance.md)；星曜已启用镜像网络与自动代理、安装 Linux 原生 Codex 并通过真实请求验证，小新仍待处理。
 
 `dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
 
