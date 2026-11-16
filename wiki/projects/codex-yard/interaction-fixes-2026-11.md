@@ -7,8 +7,20 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T01:26:34+08:00'
+  at: '2026-11-17T02:19:26+08:00'
 sources:
+- id: pad-new-tab-request-20261117
+  resource: conversation://codex/01a1e2fe-cee9-7aa1-979e-46e7a7470ea4
+  author: human:tang-shaokun
+  title: 参照最新版App源码同步右栏，排除Changes，并反馈Pad仍显示旧UI
+- id: pad-new-tab-fix-20261117
+  resource: git://lifekernel/aba757df/projects/codex-yard/src/native/new-tab-renderer.ts
+  author: agent:jarvis
+  title: 补齐空白右栏与浏览器新标签页适配，更新资源命名空间为v11
+- id: pad-new-tab-deployment-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/new-tab-pad-20261117/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式服务切换与后端、通知订阅和现有转发保留记录
 - id: history-latency-request-20261116
   resource: conversation://codex/01a1e451-31e7-7163-8674-c6c7ca031ec9
   author: human:tang-shaokun
@@ -83,6 +95,16 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 右栏新标签页与 Pad 反馈（2026-11-17）
+
+本人要求参照新版 Codex App 的实际代码同步右栏，保留搜索框、终端、侧边聊天与文件卡片，排除 Changes。初版 `cd3ba358` 已合入，后续正式版本也包含该实现；本人继续反馈 Pad 上看起来还是旧 UI。
+
+本轮补齐固定界面中空白右栏和浏览器新标签页的适配入口，使其使用相同的新布局，并将网页资源命名空间从 v10 更新到 v11。类型检查与231项普通测试通过；800px竖屏、1280px横屏、刷新、文件卡片、快捷键及草稿保留检查通过。屏蔽桌面App安装后，以真实CLI `0.164.0`、固定UI `26.1013.40934` 和临时本机脚本提供方验证右栏显示，页面异常为0；未操作实体Pad。证据位于 [私人验收目录](../../../projects/codex-yard/.local/new-tab-pad-20261117/)。
+
+2026-11-17 02:13（UTC+8），正式8765切换到 `0d8084c1` 的固定源码包，网页进程1343382；共享Codex daemon1870678保持原启动标识，调度器正常，通知订阅保留，“蓝藻标注”转发恢复。HTTP和正式Tailscale HTTPS均返回v11资源及补齐后的右栏适配。客户端需要刷新页面加载本次更新。正式HTTPS的独立浏览器在800px与1280px均显示搜索框和三张卡片，刷新后仍正常，页面异常为0；线上证据为该目录的 `online-result.json`。
+
+本人进一步明确希望使用客户端浏览器的原生网页。网页是否可在客户端浏览器的新标签页打开，或必须显示在Yard右侧标签内，仍待确认；本轮未据此更改网址打开方式。[提问前判断](../lifekernel-pre-question-judgments.md#2026-11-17--yard-客户端原生网页的打开位置)。
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
