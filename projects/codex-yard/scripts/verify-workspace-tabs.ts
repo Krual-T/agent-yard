@@ -56,6 +56,22 @@ try {
   await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).waitFor();
   await capture('02-new-tab');
   assert.equal(await page.locator('.yard-new-tab-card').getByText('更改', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: '退出完整视图', exact: true }).click();
+  await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).waitFor();
+  for (const viewport of [{ width: 800, height: 1100 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    await capture('02-side-panel-new-tab-' + viewport.width);
+    for (const label of ['终端', '侧边聊天', '文件']) {
+      assert.ok(await page.locator('.yard-new-tab-card').getByText(label, { exact: true }).isVisible());
+    }
+    assert.equal(await page.locator('.yard-new-tab-card').getByText('更改', { exact: true }).count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.reload({ waitUntil: 'commit' });
+  await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).waitFor();
+  checks.push('The right-panel New tab keeps its search and cards in tablet portrait, landscape and after refresh');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole('button', { name: '进入完整视图', exact: true }).click();
   await page.locator('.yard-new-tab-card').filter({ hasText: /^文件$/ }).click();
   await page.getByRole('tab', { name: /文件/ }).waitFor();
   await capture('03-files');

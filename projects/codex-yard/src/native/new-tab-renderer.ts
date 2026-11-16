@@ -18,7 +18,31 @@ export function adaptNewTabModule(path: string, content: Buffer): Buffer {
       'getIcon:()=>window.workbenchNewTabIcon?.()??(0,U1o.jsx)(_De,{}),getTitle:e=>e.get(fh)',
     ]);
   } else if (path === '/assets/thread-app-shell-chrome-f65cc9d3a9eb.js') {
-    edits.push(['(0,$.jsx)(dt,{target:`right`,title:d})', '(0,$.jsx)(At,{menuTitle:d})']);
+    edits.push([
+      '(0,$.jsx)(dt,{target:`right`,title:d})',
+      '(0,$.jsx)(At,{menuTitle:d})',
+    ], [
+      'function _s(e){',
+      'function YardResolveBrowserNewTabUrl(value){return Le(value)?null:r(value)}function _s(e){',
+    ], [
+      'onActionSelect:u,onChatSelect:f,children:p}',
+      'onActionSelect:u,onChatSelect:f,children:p,yardResolveUrl:YardResolveBrowserNewTabUrl,yardOpenUrl:i}',
+    ], [
+      'Zi(),ao(),io(),gs(),ys=G()',
+      'Zi(),ao(),io(),gs(),qe(),ys=G()',
+    ], [
+      'zwn as Za}',
+      'zwn as Za,tCt as YardOpenBrowser}',
+    ], [
+      'function Zc(e){',
+      'function Zc(e){let yardStore=ee(q);',
+    ], [
+      'K.RightPanelTabsEmptyState,{children:(0,$.jsx)(so,{})}',
+      'K.RightPanelTabsEmptyState,{children:(0,$.jsx)(so,{surface:`new-tab`,yardResolveUrl:YardResolveBrowserNewTabUrl,yardOpenUrl:url=>YardOpenBrowser(yardStore,{initialUrl:url,target:`right`,initiator:`side_panel_menu`,source:`manual`})})}',
+    ], [
+      'Kc(),Zi(),Ei(),ao(),qr(),$=G()',
+      'Kc(),Zi(),Ei(),ao(),qr(),qe(),$=G()',
+    ]);
   } else if (path === '/assets/native-page-ccd33c3eab0c.js') {
     edits.push([
       'vMt as a}',
