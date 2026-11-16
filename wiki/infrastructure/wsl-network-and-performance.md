@@ -1,12 +1,16 @@
 ---
 type: Diagnostic Record
 title: 小新与星曜 WSL 网络和性能排查
-description: 2026年11月16日排查：星曜已启用mirrored与自动代理，安装Linux Codex并通过真实请求；小新代理、DNS和跨盘性能问题待处理
+description: 2026年11月16日已修复小新与星曜的WSL代理和运行环境，两机真实Codex请求通过；保留DNS、跨盘文件性能与回退记录
 tags: [infrastructure, wsl, windows, network, performance, xiaoxin, xingyao]
 status: stable
 generated:
   by: agent:jarvis
 sources:
+  - id: xiaoxin-repair-20261116
+    resource: command://ssh/xiaoxin-wsl/2026-11-16-mirrored-dns-proxy-and-ssh-service-environment-repair
+    author: agent:jarvis
+    title: 按本人要求修复小新WSL代理、自动DNS、SSH工具路径及Yard服务环境，Linux CLI和App配套后端真实请求均返回OK
   - id: xingyao-repair-20261116
     resource: command://ssh/dcf-xingyao/2026-11-16-wsl-mirrored-proxy-and-native-codex-repair
     author: agent:jarvis
@@ -31,7 +35,21 @@ sources:
 
 # 小新与星曜 WSL 网络和性能排查
 
-2026-11-16 下午，汤少坤要求检查小新 WSL 是否有网络问题、为何使用时感觉卡顿，并同时检查 DCF 的星曜。随后明确要求修复星曜的代理和工具链。设备身份和 SSH 入口见[设备与访问](devices-and-access.md)。首次排查仅做读取及自动清理的临时小文件测试，随后完成下述星曜修复；小新仍保留排查时的配置。
+2026-11-16 下午，汤少坤要求检查小新 WSL 是否有网络问题、为何使用时感觉卡顿，并同时检查 DCF 的星曜。随后先要求修复星曜的代理和工具链，再明确要求修复小新。设备身份和 SSH 入口见[设备与访问](devices-and-access.md)。首次排查仅做读取及自动清理的临时小文件测试，随后完成下述两机配置修复。
+
+## 小新当前修复结果
+
+2026-11-16 17 时起，在小新 `Krual` 的 Windows 配置目录及 `Ubuntu-24.04` 的 `/etc`、`/home/krual` 完成修复。操作前核对同项目任务及远端进程，Yard 常驻后端的 `thread/loaded/list` 返回 0，没有构建、训练、下载进程或活跃 TCP 连接。配置后执行一次 `wsl --shutdown`；App 后端、Yard 常驻服务与 SSH 后端均已重新启动。
+
+- **代理接通。** Windows 系统代理启用为 Clash 实际监听的 `127.0.0.1:7900`，Clash Verge 的 `enable_system_proxy` 持久配置同步为 `true`。新建 Windows 用户 `.wslconfig`，设置 `networkingMode=mirrored`、`dnsTunneling=true`、`autoProxy=true`；重启后实际网络模式为 `mirrored`。
+- **恢复自动 DNS。** `/etc/wsl.conf` 改为 `generateResolvConf=true`，保留原有 `systemd=true`。备份并移除原静态 `/etc/resolv.conf`，WSL 已自动生成 `nameserver 10.255.255.254` 和 `search taildeb999.ts.net`；`shaokun.taildeb999.ts.net` 正确解析到 `100.92.227.64`，约 5.7 ms。
+- **补齐 SSH 与服务环境。** 在 `.bashrc` 的交互判断之前加入 `~/.local/bin` 及代理环境，使非登录 SSH 命令也能找到 Linux `node`、`npm`、`codex`。已有 `personal-kit/proxy.bash` 的探测端口从 7897 改为 7900，直连例外包括本机、局域网、Tailscale 网段与域名、校园域名。新建 `/etc/systemd/system/codex-app-server.service.d/proxy.conf`，显式设置 Yard 常驻服务的 HTTP/HTTPS 代理及直连例外。
+- **联网验证通过。** 原始 `wsl.exe --exec` 会话自动继承四个大小写 HTTP/HTTPS 代理变量；未额外传入代理参数时，百度 HTTP 200（约 1.85 s）、npm 仓库 HTTP 200（约 1.35 s）、OpenAI models HTTP 401（约 1.79 s）。SSH 会话、App 后端和 Yard 后端均含有效代理变量；Yard 服务为 `active`、`enabled`，`proxy_detect_windows_url` 返回 `http://127.0.0.1:7900`。
+- **真实 Codex 请求通过。** 保留现有 Linux Node 24.16.0、npm 11.13.0、Codex 0.144.6 和各自原有认证、模型配置。分别用 Linux CLI 与 App 自管的 `0.169.0-alpha.11.1` 后端，在空临时目录以只读、ephemeral 模式请求只返回 `OK`，两次均退出 0、收到 `turn.completed`，耗时约 24 s、27 s。验证只临时降低该次推理强度，未变更默认模型设置，临时目录已清理。
+
+Windows 备份位于 `C:\Users\Krual\AppData\Local\wsl-fix-backups\20261116-170239\`，含原注册表代理值、Clash `verge.yaml`，并记录 `.wslconfig` 原先不存在。Linux 备份位于 `/var/backups/wsl-network-fix-20261116-170239/`，含逐文件原件和 `manifest.json`。需要回退时，恢复 Windows 原代理和 Clash 文件、删除新增 `.wslconfig`；按 Linux 清单恢复原文件、删除新增服务 drop-in，执行 `systemctl daemon-reload`，空闲时重启 WSL。原 SSH 密钥、服务启用状态、内存和 CPU 上限均保留。
+
+本次修复了已复现的代理、DNS 和运行环境问题。跨 Windows 盘的小文件开销见下方基准；尚未指定需要迁移的项目目录，具体应用的卡顿仍需结合发生时的工作目录和操作检查。
 
 ## 星曜当前修复结果
 
@@ -104,14 +122,13 @@ Windows 原配置保存在 `C:\Users\Clingmoon\AppData\Local\wsl-fix-backups\202
 
 - 小新登录 shell 使用 Linux home 下的 Node 24.16.0、npm 11.13.0、Codex 0.144.6；非登录 SSH shell 没有把 `~/.local/bin` 放入 PATH，直接运行 `node`、`npm`、`codex` 会找不到命令。后台服务应显式设置 PATH 或执行文件路径。
 - 星曜已有 Linux Node 24.19.0、npm 11.17.0，登录 shell 可正常使用。原生 `~/.local/bin/codex` 不存在，`codex` 落到 `/mnt/c/Users/Clingmoon/AppData/Roaming/npm/`，执行 `codex --version` 可复现 `Missing optional dependency @openai/codex-linux-x64`。
-- 两台 Windows Codex App 另外运行自己的 WSL Linux 后端，二进制位于 Windows 用户 `.codex/bin/wsl/` 挂载路径，版本为 `0.169.0-alpha.11.1`。星曜 App 后端正在运行，终端的 npm 包报错需单独修复。
+- 两台 Windows Codex App 另外运行自己的 WSL Linux 后端，二进制位于 Windows 用户 `.codex/bin/wsl/` 挂载路径，版本为 `0.169.0-alpha.11.1`。该后端由 App 配套管理，终端 `PATH` 中的 Codex 独立维护；星曜终端当时的 npm 包错误已按上方记录修复。
 
-## 建议处理顺序
+## 后续使用与性能建议
 
-1. **小新补齐 WSL 代理路径。** 可先使用已验证的 Windows 网关 7900；为交互 shell、SSH/Yard 会话和 systemd 服务分别配置有效代理。星曜已完成 mirrored 与自动代理配置，验证结果见上方。
-2. **小新恢复自动 DNS。** 在保留现有配置备份后去掉 `generateResolvConf=false` 的固定覆盖，让 WSL 重新生成 resolv.conf 并沿用 DNS tunneling；验证 Tailscale 域名和公网域名。该项需要安排 WSL 停机窗口，验证失败则恢复备份。
-3. **星曜终端 Codex 已修复。** 已采用官方 Linux 独立安装包，命令及运行包位于 Linux home；Windows App 自己管理的 WSL 后端继续独立使用。后续更新可沿用 OpenAI 官方独立安装器。
-4. **项目、依赖和高频文件操作留在 ext4。** Linux 项目使用 `/home/<user>/...`，`node_modules`、虚拟环境和构建目录也放在同一 Linux 文件系统。Windows 编辑器通过 WSL 集成访问文件。实际优化前先核对出问题的项目当前路径。
-5. **保留合理资源默认值。** 当前证据支持先处理代理、DNS、路径和工具链；WSL 内存上限约为宿主机的一半，现有使用量很低。两台的内存/CPU 上限、swap、防火墙和杀毒软件均沿用原配置。星曜已切换网络并安装 CLI，小新尚未修改。
+1. **代理端口变化时同步各消费者。** 两台均已完成 mirrored 与自动代理配置；Windows App、SSH shell 和 systemd 服务的环境分别核对。小新服务 drop-in 和既有 `proxy` 命令当前使用 7900，后续修改 Clash 端口时一起更新。
+2. **保持自动 DNS。** 两台均使用 WSL DNS tunneling，避免固定公共 DNS 覆盖 Tailscale 的 MagicDNS。网络模式与 DNS 配置变化需要在空闲时重启 WSL，并验证域名和实际联网。
+3. **项目、依赖和高频文件操作留在 ext4。** Linux 项目使用 `/home/<user>/...`，`node_modules`、虚拟环境和构建目录也放在同一 Linux 文件系统。Windows 编辑器通过 WSL 集成访问文件。实际优化前先核对出问题的项目当前路径；App 自管后端目录沿用其安装管理方式。
+4. **保留合理资源默认值。** 排查时 WSL 内存上限约为宿主机的一半，现有使用量很低；两台的内存/CPU 上限、swap、防火墙和杀毒软件均沿用原配置。两机已修复配置问题，繁忙时的界面或构建卡顿按现场负载继续定位。
 
 上述建议依据微软的[跨文件系统说明](https://learn.microsoft.com/en-us/windows/wsl/filesystems)、[网络说明](https://learn.microsoft.com/en-us/windows/wsl/networking)、[配置说明](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)及[DNS troubleshooting](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting)。mirrored 与 autoProxy 是否适合现有 VPN、校园网及后台服务，需要按列出的实际行为验证。
