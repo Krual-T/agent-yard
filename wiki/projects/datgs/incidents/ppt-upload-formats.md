@@ -1,7 +1,7 @@
 ---
 type: Note
 title: DATGS Agent 聊天 PPT 上传排查
-description: 2026年11月16日确认仅排查/chat/agent_chat：线上前端及prod、test后端均允许ppt，test合成真PPT通过内容校验、转换和解析；实际失败待原文件或请求响应定位
+description: 2026年11月16日用本人原文件复现：内部为PPTX但后缀为ppt，prod和test均在后端内容校验拒绝；样本没有幻灯片，按pptx解析也没有有效文字
 tags: [datgs, incident, upload, ppt, agent-chat]
 status: draft
 generated:
@@ -22,15 +22,38 @@ sources:
   - id: live-agent-chat-component
     resource: https://datgsdev.com/_next/static/chunks/9181-0727d35ad1e36f77.js
     author: project:datgs-frontend
+  - id: original-sample-validation
+    resource: command://ssh/datgs-backend-prod+datgs-backend-test/2026-11-16-user-ppt-sample-validation
+    author: agent:jarvis
 ---
 
 # DATGS Agent 聊天 PPT 上传排查
 
-2026-11-16，汤少坤要求排查 DATGS prod、test 为什么 `.ppt` 无法上传而 `.pptx` 可以，随后明确只看 `/chat/agent_chat` 的对话附件链路。此前普通聊天、知识库的白名单发现不适用于这个入口。本页按本人确认的范围更新；实际失败文件和请求响应尚未取得。
+2026-11-16，汤少坤要求排查 DATGS prod、test 为什么 `.ppt` 无法上传而 `.pptx` 可以，随后明确只看 `/chat/agent_chat` 的对话附件链路，并提供原文件《新建 PPT 演示文稿.ppt》。此前普通聊天、知识库的白名单发现不适用于这个入口。
 
 ## 当前结论
 
-`/chat/agent_chat` 的前端和两台后端白名单均支持 `.ppt`、`.pptx`。test 服务器用合成的真实旧格式 PPT 验证，内容校验、LibreOffice 转换和正文解析通过。实际失败的根因仍待原文件或上传响应定位。
+本人提供的样本内部是 PPTX，扩展名为 `.ppt`。两台服务器都会按后缀进入旧 PPT 的 OLE 内容校验，并抛出 `AttachmentError: Invalid or corrupted PPT file`；API 将该异常映射为 HTTP 400，发生在附件入库和解析排队之前。
+
+`/chat/agent_chat` 的前端和两台后端白名单均支持 `.ppt`、`.pptx`。这份样本的问题落在后端文件内容与后缀的匹配校验。先前 test 合成的真实旧格式 PPT 已通过内容校验、LibreOffice 转换和正文解析。
+
+## 原文件复现
+
+样本大小为 38,441 字节，文件头为 ZIP 的 `50 4b 03 04`；包内存在 `ppt/presentation.xml`，其内容类型为 `application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml`，确认属于 PPTX。ZIP 完整性检查通过。`presentation.xml` 未声明任何幻灯片，包内也没有幻灯片 XML。
+
+将原始字节经 SSH 标准输入送入两台现有业务 Python 环境，在内存调用实际附件服务 `_validate_content`，只改变传入的文件名参数：
+
+| 验证 | prod | test |
+| --- | --- | --- |
+| 原文件名 `.ppt` | `AttachmentError: Invalid or corrupted PPT file` | 相同错误 |
+| 同一内容、文件名参数使用 `.pptx` | 格式校验通过 | 格式校验通过 |
+| 按 PPTX 调用真实 `parse_attachment` | 未执行文件解析 | `presentation_local`，0 节、0 字符 |
+
+test 解析临时副本已清理，原始附件保持不变；原文件和派生文件均未进入 Git。没有发送业务上传请求、写附件数据库或触发 Celery。prod 本次仅在内存执行内容校验，没有落盘或执行转换。
+
+使用 `.pptx` 后缀可通过这份样本的格式检查。样本本身没有幻灯片和正文，解析得到 0 字符后，`service.py:293` 会将附件判为 `failed`，错误为 `Attachment contains no valid text`。
+
+## 链路定位
 
 | 环节 | 已核实行为 | 证据位置 |
 | --- | --- | --- |
@@ -55,7 +78,7 @@ sources:
 
 两台后端均可导入 `olefile==0.47`、`python-pptx==0.6.23`，并已安装 LibreOffice Impress，存在 LibreOffice 25.8.7.3 的可执行入口。实际 Celery 进程 PATH 中，prod 可找到 `/usr/bin/libreoffice`，test 可找到 `/usr/local/bin/libreoffice` 和 `/usr/bin/libreoffice`。
 
-## 隔离验证
+## 先前合成样本验证
 
 从前端 TypeScript AST 提取实际附件按钮调用的 `isAllowedAgentAttachmentFile` 及其依赖，在内存执行原函数。非空、大小合规的 `diagnosis.ppt`、`diagnosis.PPT`、`diagnosis.pptx` 均返回 `{ok: true}`。
 
@@ -68,14 +91,10 @@ sources:
 
 验证没有发送业务上传请求，没有写附件数据库或触发 Celery；临时文件已自动清理。prod 仅检查源码、依赖和进程状态，未执行实际转换。
 
-## 继续定位所需证据
+## 处理方式与范围
 
-优先取得失败的原始 `.ppt`，或浏览器中这次附件 POST 的状态码和响应正文，再对照以下实际失败分支：
+用 PowerPoint、WPS 或 LibreOffice 打开文件，添加至少一页含文字的幻灯片，按实际格式另存为 `.pptx`；需要旧 `.ppt` 格式时，选择 PowerPoint 97–2003 格式另存。系统当前会分别校验这两种格式的内部结构。
 
-- 接收阶段内容校验失败：返回 400，可能出现 `Invalid PPT file`、`Invalid or corrupted PPT file`；校验发生在附件入库前。
-- 解析阶段转换失败或超时：附件状态变为 `failed`，`error_message` 保存具体转换错误；现有转换超时为 120 秒。
-- 解析结果没有有效文字：附件状态变为 `failed`，错误为 `Attachment contains no valid text`。
-
-本轮较早的只读数据库查询未发现 `.ppt` 附件记录，日志检索也未找到对应 PPT 转换错误；缺少具体失败请求，尚无法把这些观测与本人遇到的上传对应。
+本轮较早的只读数据库查询未发现 `.ppt` 附件记录，日志检索未找到对应 PPT 转换错误。本次原文件复现确认拒绝发生在内容校验阶段，尚未进入转换步骤。
 
 未修改 DATGS 业务代码、配置或服务，未重启和部署。
