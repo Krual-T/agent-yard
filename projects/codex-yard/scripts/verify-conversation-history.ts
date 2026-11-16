@@ -102,7 +102,7 @@ try {
   if (!baseline) {
     assert.equal(visibleWhileBlocked, true, 'messages must display before model/MCP/resume finish');
     assert.equal(released.size, 0);
-    assert.equal(fake.calls('thread/items/list').length, 0, 'no eager tool output');
+    assert.equal(fake.calls('thread/items/list').length, 0, 'the bounded full turn page needs no per-turn follow-up reads');
     checks.push('Latest messages display while model, MCP and runtime resume requests remain pending');
   }
   for (const release of gates.values()) release();
@@ -113,7 +113,7 @@ try {
   report.initialToolReads = fake.calls('thread/items/list').length;
   await page.screenshot({ path: join(output, 'initial.png') });
   if (!baseline) {
-    assert.equal(fake.calls('thread/items/list').length, 0, 'resuming must not drain tool output');
+    assert.equal(fake.calls('thread/items/list').length, 0, 'resuming must not drain older tool output');
     assert.ok(fake.calls('thread/turns/list').length <= 2, 'first page should be reused across resume');
     checks.push('Resume reuses the initial bounded page without draining older turns or activity');
     await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Switch history fixture' }).first().click();
@@ -122,15 +122,12 @@ try {
     report.switchMs = Math.round(performance.now() - switched);
     checks.push('Same-page sidebar switching renders the selected conversation');
     await page.screenshot({ path: join(output, 'switched.png') });
-    await page.getByRole('button', { name: '查看完整过程', exact: true }).last().click();
-    await fake.waitFor(message => message.method === 'thread/items/list' && message.params.turnId === '1-turn-11');
     await page.getByRole('button', { name: 'Ran commands', exact: true }).last().waitFor({ timeout: 10000 });
-    await page.getByRole('button', { name: '查看完整过程', exact: true }).last().click();
-    await fake.waitFor(message => message.method === 'thread/items/list' && message.params.turnId === '1-turn-11' && message.params.cursor != null);
-    await page.waitForTimeout(200);
-    assert.equal(await page.getByRole('button', { name: '查看完整过程', exact: true }).count(), 2);
+    assert.equal(await page.getByRole('button', { name: '查看完整过程', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Ran commands', exact: true }).last().click();
+    await page.getByText('fixture-command', { exact: false }).first().waitFor({ timeout: 10000 });
     assert.ok(await page.getByText('History response 1/11', { exact: true }).isVisible());
-    checks.push('Opening one turn reads its original tool activity and preserves its answer');
+    checks.push('The unchanged native activity control opens complete tool history without extra controls');
     await page.mouse.move(800, 300);
     for (let i = 0; i < 3; i++) {
       await page.mouse.wheel(0, -20000);

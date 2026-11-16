@@ -17,15 +17,12 @@ export function adaptConversationHistory(path: string, content: Buffer): Buffer 
     ['let Te=we?A4t(', 'let Te=yardEarlyHistory??(we?A4t('],
     ['turnMergePolicy:o.turnMergePolicy}):null;Te?.then(', 'turnMergePolicy:o.turnMergePolicy}):null);Te?.then('],
     ['async readThreadTurnsPage(e,t){let n=Qr(e)',
-      'async readThreadTurnsPage(e,t){if(t.itemsView===`summary`&&!this.client.isCloudHost&&this.client.supportsPaginatedThreadHistory())return window.workbenchReadConversationSummary(this.client.sendRequest.bind(this.client),e,t);let n=Qr(e)'],
+      'async readThreadTurnsPage(e,t){if(t.itemsView===`summary`&&!this.client.isCloudHost&&this.client.supportsPaginatedThreadHistory())return window.workbenchReadConversationPage(this.client.sendRequest.bind(this.client),e,t);let n=Qr(e)'],
     // Explicit full-history consumers (export, search, follow-up context) keep
     // their full reads. Resuming an ordinary chat never drains old tool logs.
     ['drainRemainingHistory:!0,completeRequest:e=>e', 'drainRemainingHistory:!1,completeRequest:e=>e'],
     ['if(t.turnId!=null)return this.itemPagination.loadTurnItems(e,t.turnId,!1);if((this.client.isCloudHost',
       'if(t.turnId!=null)return this.itemPagination.loadTurnItems(e,t.turnId,!1);if(!this.client.isCloudHost&&n?.boundedCloudHistory===!0)return this.loadConversationTurns(e,!1,`summary`);if((this.client.isCloudHost'],
-  ] : path === '/assets/local-conversation-turn-981410324fed.js' ? [
-    ['t[245]=vo):vo=t[245],vo}',
-      't[245]=vo):vo=t[245],_?.itemsPagination?.hasLoadedOldest===!1&&u!==`durable`?window.workbenchHistoryActivity(vo,()=>Xt(Ve,u).loadOlderConversationTurnsPage(l,{turnId:_.turnId})):vo}'],
   ] : path === '/assets/local-conversation-thread-a5549d2fbc3c.js' ? [
     // The virtualized list already distinguishes layout from user scrolling.
     // Apply its existing user-scroll guard to local and SSH chats as well.

@@ -4,34 +4,34 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { transform } from 'esbuild';
 import { rendererRoot } from '../lib/app-resources.ts';
-import { readConversationSummary } from '../src/native/conversation-history.ts';
+import { readConversationPage } from '../src/native/conversation-history.ts';
 import { adaptConversationHistory } from '../src/native/conversation-history-renderer.ts';
 import { HistoryStartup } from '../src/native/history-startup.ts';
 
-test('summary reads retain both turn and activity pagination without reading tool output', async () => {
+test('bounded history retains full native turn data and the older-turn cursor', async () => {
   const requests: unknown[] = [];
-  const result = await readConversationSummary(async (...args) => {
+  const page = { data: [{ id: 'latest', items: [{ id: 'user' }, { id: 'command' }, { id: 'answer' }], itemsView: 'full' }], nextCursor: 'older-turns' };
+  const result = await readConversationPage(async (...args) => {
     requests.push(args);
-    return { data: [{ id: 'latest', items: [{ id: 'user' }, { id: 'answer' }], itemsView: 'summary' },
-      { id: 'complete', items: [{ id: 'text' }], itemsView: 'full' }], nextCursor: 'older-turns' };
+    return page;
   }, 'chat', { cursor: 'turn-page', limit: 5, requestOptions: { priority: 'critical' } });
   assert.deepEqual(requests, [['thread/turns/list', {
-    threadId: 'chat', cursor: 'turn-page', limit: 5, sortDirection: 'desc', itemsView: 'summary',
+    threadId: 'chat', cursor: 'turn-page', limit: 5, sortDirection: 'desc', itemsView: 'full',
   }, { priority: 'critical' }]]);
   assert.equal(result.response.nextCursor, 'older-turns');
-  assert.deepEqual(result.itemsPaginationByTurnId.latest, {
-    olderCursor: null, isLoadingOlder: false, hasLoadedOldest: false, summaryItemIds: ['user', 'answer'],
-  });
-  assert.equal(result.itemsPaginationByTurnId.complete?.hasLoadedOldest, true);
+  assert.equal(result.response, page);
 });
 
 test('history adaptation compiles with the pinned renderer and fails on an incompatible snapshot', async () => {
-  for (const name of ['app-initial-a68277f60b93.js', 'local-conversation-turn-981410324fed.js', 'local-conversation-thread-a5549d2fbc3c.js']) {
+  for (const name of ['app-initial-a68277f60b93.js', 'local-conversation-thread-a5549d2fbc3c.js']) {
     const path = '/assets/' + name;
     const source = await readFile(join(rendererRoot, 'assets', name));
     await transform(adaptConversationHistory(path, source).toString(), { loader: 'js' });
     assert.throws(() => adaptConversationHistory(path, Buffer.from('changed snapshot')), /固定界面版本不匹配/);
   }
+  const nativeTurnPath = '/assets/local-conversation-turn-981410324fed.js';
+  const nativeTurn = await readFile(join(rendererRoot, nativeTurnPath));
+  assert.equal(adaptConversationHistory(nativeTurnPath, nativeTurn), nativeTurn);
 });
 
 test('startup defers background sidebar reads while active history and writes proceed', async () => {

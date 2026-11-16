@@ -91,10 +91,10 @@ try {
       await completed;
     }
   }
-  const summary = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'summary', limit: 3, sortDirection: 'desc' });
+  const summary = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'full', limit: 3, sortDirection: 'desc' });
   assert.equal(summary.data.length, 3); assert.ok(summary.nextCursor);
-  assert.ok(summary.data.every(turn => turn.items.every(item => item.type === 'userMessage' || item.type === 'agentMessage')));
-  checks.push('CLI paginates real persisted summaries without tool output');
+  assert.ok(summary.data.every(turn => turn.items.some(item => item.type === 'commandExecution')));
+  checks.push('CLI paginates complete persisted turns including their original activity');
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -104,9 +104,12 @@ try {
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + ids[0]), { waitUntil: 'commit' });
   await page.getByText('CLI response 0/3', { exact: true }).waitFor({ timeout: 30000 });
   report.firstHistoryMs = Math.round(performance.now() - start);
-  await page.getByRole('button', { name: '查看完整过程', exact: true }).last().click();
-  await page.getByRole('button', { name: /^(Ran|已运行)/ }).last().waitFor({ timeout: 10000 });
-  checks.push('Pinned UI opens the original CLI command activity on demand');
+  const activity = page.getByRole('button', { name: /^(Ran|已运行)/ }).last();
+  await activity.waitFor({ timeout: 10000 });
+  assert.equal(await page.getByRole('button', { name: '查看完整过程', exact: true }).count(), 0);
+  await activity.click();
+  await page.getByText('HISTORY_ACTIVITY_OK', { exact: false }).first().waitFor({ timeout: 10000 });
+  checks.push('Pinned UI retains the original CLI activity controls and complete command output');
   await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'CLI switch fixture' }).first().click();
   await page.getByText('CLI response 1/3', { exact: true }).waitFor({ timeout: 10000 });
   const editor = page.getByRole('textbox').last();

@@ -19,7 +19,6 @@ import { installFilePreviews } from './file-preview-view.tsx';
 import { installNewTab } from './new-tab-view.tsx';
 import { installBrowserNotifications } from './notification-view.tsx';
 import { installConversationHistory } from './conversation-history.ts';
-import { installHistoryActivity } from './conversation-history-view.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -81,7 +80,6 @@ installAutomationRecovery(runtime.gzt());
 installFilePreviews(runtime.gzt());
 installNewTab(runtime.gzt());
 const react = runtime.hMt();
-installHistoryActivity(runtime.gzt());
 installBrowserNotifications(runtime.gzt());
 if (!isMiniWindow) {
   installPortForwarding(runtime.gzt(), react);
