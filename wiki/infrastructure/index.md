@@ -12,3 +12,4 @@
 * [Pad 6 校园网自动登录迁移](pad6-hhu-autologin.md) - 11月7日断网排查：Pad 选网被禁用且第500轮调度卡住，Linux 长离线对应休眠，Pad 恢复链待修复
 * [ThinkPad KDE 桌面迁移与美化](thinkpad-kde-desktop.md) - Plasma 5.27 的 Mac 风格配置与回退；圆角应用切换器、中文苹果菜单已启用，Chrome 与 VS Code 红黄绿已验证，Codex 待重开验收
 * [Windows 河海校园网自动登录](windows-hhu-autologin.md) - 小新本机会话恢复已启用，v1.5.0 安装包已发布，61 项测试通过，支持安装凭据中的特殊字符
+* [小新与星曜 WSL 网络和性能排查](wsl-network-and-performance.md) - 2026年11月16日实测：代理接入、公共DNS与MagicDNS、跨盘小文件开销及星曜Codex工具链问题；尚未修改远端配置
