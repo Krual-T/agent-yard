@@ -1,12 +1,12 @@
 ---
 type: Code Review
 title: DATGS 后端 PR1098：Wiki 内核对齐意图复审
-description: 主体机制符合原意；确认表格补链、索引失败、手动重建收尾、循环拒写及粒度策略五项P2
+description: 六项缺口已修复并更新原PR；后端296项、前端相关35项通过，保留模型质量与扩展回归边界
 tags: [datgs, ai4ss, wiki, weknora, code-review]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-16T21:40:46+08:00
+  at: 2026-11-17T02:41:49+08:00
 sources:
   - id: original-request
     resource: conversation://codex/01a1e2e1-ce4a-7e20-9c22-f8df4be6d34b
@@ -36,17 +36,57 @@ sources:
     resource: command://ssh/fayu-dev-tsk/tmp/pr1098-review-forced-finalize.log
     author: agent:jarvis
     title: 关闭自动生成后显式Wiki重建跳过补链与导览的真实数据库复现
+  - id: repair-source
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/commit/ce647143fd6f87e56606c384664e5d0f020f87b9
+    author: agent:jarvis
+    title: 六项缺口修复及HTML兼容回归
+  - id: repair-validation
+    resource: command://ssh/fayu-dev-tsk/tmp/pr1098-fixes-backend-final.log
+    author: agent:jarvis
+    title: 最终源码18个相关测试文件296项通过
+  - id: repair-model-replay
+    resource: command://ssh/fayu-dev-tsk/tmp/pr1098-fixes-eval-20261117/report.md
+    author: agent:jarvis
+    title: 同一合成资料三档粒度及受影响提示修订的真实模型回放
 ---
 
 # DATGS 后端 PR1098：Wiki 内核对齐意图复审
 
-**判断：主体改造符合开发方向，按“实际机制完整对齐”的要求仍需修正后再合并。**
+**当前判断（2026-11-17）：主体机制符合原意，复审指出的六项缺口已修复并更新原PR。**
+
+本人在本会话授权修复，随后明确“12这两个也一起修了”，本轮覆盖全部六项。后端来源为
+`ce647143fd6f87e56606c384664e5d0f020f87b9`，通过普通merge同步`develop@6f20bf35`；
+配套[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)
+来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。均沿用原分支，未合并部署。
+
+| 复审问题 | 修后行为 |
+| --- | --- |
+| 1．表格补链破坏列及重复嵌套 | 新生成资料导读和主题页通过Prompt统一HTML；正文、历史复用现有安全渲染器，兼容旧Markdown。代码按表格上下文转义，保留HTML实体与原位置，补链、出链、重映射及死链清理保持幂等 |
+| 2．索引死信后资料卡在处理中 | 带`finish_material`的INDEX耗尽重试会明确失败、清零待办并保存错误；重投可恢复。普通索引刷新及旧快照不抢资料状态，新WIKI接管时撤销旧INDEX完成意图 |
+| 3．关闭自动后的显式重建跳过收尾 | `force_wiki`经整批逻辑或、pending合并及死信重投持续保留，覆盖补链、导览和目录清理；`wiki_enabled`总开关继续生效 |
+| 4．循环和异常膨胀缺少拒写 | 摘要、主题融合及撤回在保存前执行代码校验；允许来源撤回缩短正文时仍检查循环，HTML标签开销不触发膨胀误报 |
+| 5．粒度只有枚举名 | 首轮、全文补漏、分段回退共用明确的三档筛选规则，补漏句也按当前粒度约束；这部分由Prompt控制语义 |
+| 6．完成资料分块启停未传播 | 停用复用持久RETRACT更新受影响正文，保留同资料有效块、其他来源、独立人工引用及历史；恢复触发WIKI。自动/Wiki关闭时保留正文并登记过时问题，快照与CAS保护在途变更 |
+
+最终后端18个文件共**296项通过**，覆盖生成、链接、来源、生命周期、队列及Wiki/资料API；
+前端相关**35项及类型检查通过**，Ruff、格式及正常提交静态门禁通过。扩展前端AI4SS回归187项通过，
+一项未改动的ResearchLauncher测试仍期望`after_current`，实际流程为`immediate`，单独执行同样失败。
+确定性用例使用真实PostgreSQL及生产鉴权，模型和ES为HTTP协议桩。
+
+真实DeepSeek Pro用同一份合成资料做6轮、52次调用，累计198.982秒。最终focused得到三个核心主题，
+HTML表格保留原始竖线、42/84和历史行。standard、exhaustive的观察来自前序Prompt版本；
+最终补漏句仅复跑focused。新事实在主题页间的分配仍有波动，逐轮版本和边界见后端维护经验，
+不把机械规则通过或单次样例作为事实覆盖可靠性估计。
+
+下方保留11月16日固定来源的缺陷依据及初次复现，供核对问题与修法。
+
+## 首次复审范围（2026-11-16）
 
 本次读取了原始对话、当前PR正文、固定来源代码及直接消费者。用户明确要求“完全对齐weknora的做法”，并解释不要求逐字段对齐；随后确认的范围包括知识形成、页面与目录组织、持续维护，以及并发和失败恢复。完整性按这些行为判断。
 
-审阅来源固定为 `76fade2b8568b29067c29f5dc93b884fed5729cf`，分支 `user/tangshaokun/weknora-wiki-core`。最初基线为 `develop@7a8d4f2f`；本轮fetch后的目标为 `50db6727d85c6616d8e81231c3d761548d09678d`，新增3次提交均属于审验模块。查询时PR为 `UNDER_REVIEW`、无合并冲突，未合并部署。本轮未修改应用源码、业务数据、服务或远端PR。
+首次审阅来源固定为 `76fade2b8568b29067c29f5dc93b884fed5729cf`，分支 `user/tangshaokun/weknora-wiki-core`。最初基线为 `develop@7a8d4f2f`；当时fetch后的目标为 `50db6727d85c6616d8e81231c3d761548d09678d`，新增3次提交均属于审验模块。首次审阅未修改应用源码、业务数据、服务或远端PR。
 
-## 需要修正的问题
+## 首次复审发现的问题（均已修复）
 
 ### P2：自动补链破坏表格，重复执行继续嵌套
 
@@ -115,13 +155,13 @@ sources:
 
 AI4SS继续保留Celery、PostgreSQL、原件鉴权、软删除、完整历史及实际生效的页数上限，属于当前文档已说明的适配。前32768字符候选、空候选跳过引文、引文失败退details等机制与所对照的WeKnora固定实现一致。
 
-## 原已知的传播缺口仍在
+## 首次复审时保留的传播缺口（本轮已修复）
 
 完成资料的分块停用仍只排索引任务，见 [chunk_repository.py:138](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/76fade2b8568b29067c29f5dc93b884fed5729cf/app/modules/agent/applications/ai4ss/knowledge/repositories/chunk_repository.py#L138)。页面正文、旧分块引用和过时提示没有对应传播。新增生命周期测试覆盖的是生成在途时分块变化，已完成资料后的动作仍缺覆盖。
 
-这是[原内核对照报告](调研报告.md#9-原资料变更后旧知识怎样失效或撤回)已指出的旧缺口，本轮未修复；不将其归为PR新引入的回归。按持续维护的完整目标，应补齐或在交付范围明确保留。
+这是[原内核对照报告](调研报告.md#9-原资料变更后旧知识怎样失效或撤回)已指出的旧缺口，首次复审未修改该路径；11月17日已按上表补齐，保留其最初来源以核对开发范围。
 
-## 验证范围
+## 首次复审的验证范围
 
 本次复用了现有277项回归的记录与测试代码，未重跑全组。追加表格解析与幂等性探针、循环正文生成探针，以及索引失败、显式重建收尾两项真实数据库集成复现。两项集成用例均因目标业务断言失败，确认缺陷仍存在。没有新增真实模型质量评测或回放业务资料。
 

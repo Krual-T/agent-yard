@@ -1,17 +1,17 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 11月16日WeKnora式Wiki主体已交付；后端1098复审发现补链、质量门槛及失败收口缺陷，尚未合并部署
+description: 11月17日六项复审缺口已修复并更新原PR；后端296项、前端相关35项通过，尚未合并部署
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-16T21:40:46+08:00
+  at: 2026-11-17T02:41:49+08:00
 sources:
   - id: weknora-backend-review-20261116
     resource: ../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md
     author: agent:jarvis
-    title: 后端PR1098按原始开发意图复审及确定性缺陷复现
+    title: 后端PR1098按原始开发意图复审、缺陷复现及六项修复交付
   - id: weknora-alignment-request-20261116
     resource: conversation://codex/01a1e2e1-ce4a-7e20-9c22-f8df4be6d34b
     author: human:tang-shaokun
@@ -88,28 +88,28 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-## 当前交付：WeKnora式Wiki内核（2026-11-16）
+## 当前交付：WeKnora式Wiki内核（2026-11-17）
 
-**同日后端复审：** 主体机制符合本人要求的WeKnora式增量维护方向；确认表格补链、关闭自动Wiki后的索引失败收口、关闭自动后的显式重建收尾、循环正文拒写及提取粒度策略五项P2仍需修正。已完成资料停用分块后的Wiki传播缺口也仍保留。本轮按“实际机制完整对齐”暂不建议合并，原始意图、固定来源、复现及代码依据见[PR1098审阅记录](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md)。下方277项通过及独立复审通过是此前交付时的验证记录。
+主体机制符合本人要求的增量维护方向。复审发现的表格补链、索引失败收口、显式重建收尾、循环正文拒写、提取粒度及完成资料分块启停传播六项缺口，已按本人本轮授权修复并更新原PR。逐项行为、原始复现和验证边界见[PR1098审阅与修复记录](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md)。
 
-本人确认本轮目标为对齐WeKnora的实际生成和维护机制：根据相同资料、旧页面及变更事件检查核心算法和行为；字段名、数据库和入口可适配AI4SS既有合同。本人随后明确要求开始实现。对照固定官方`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，早期诊断与机制差异保留在[调研报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)。
+本人确认目标为对齐WeKnora的实际生成和维护机制，根据相同资料、旧页面及变更事件检查算法和行为；字段名、数据库和入口可适配AI4SS既有合同。对照固定官方`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，早期差异见[调研报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)。
 
-已交付[后端PR1098](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098)，来源`76fade2b8568b29067c29f5dc93b884fed5729cf`，目标`develop@7a8d4f2f06c4183a0e25a1bf39550b38e6fe83a0`；[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)，来源`ac29298add06b5f2d74d81206ae48069a00747af`，目标`develop@52e773ebd5129d060acd9a81b06fbe064ad07b9f`。两者为`UNDER_REVIEW`，分支均为`user/tangshaokun/weknora-wiki-core`。本轮未合并、部署或回填业务页面。原主工作区及他人配置保持原状。
+当前[后端PR1098](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098)来源为`ce647143fd6f87e56606c384664e5d0f020f87b9`，已普通merge同步`develop@6f20bf35`；[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。分支均为`user/tangshaokun/weknora-wiki-core`，未合并、部署或回填业务页面。
 
-主要行为已落入代码：
+主要行为：
 
-- 同空间默认5份合批、最多4批在途；先抽候选并归一身份，再全文分批选择引文与补漏，同一canonical主题每批只融合一次完整旧正文及本批各来源证据。人工正文继续参与融合；CAS冲突重读重合成。保留已有页数上限、真实来源/分块校验和原件/历史绑定。
-- 实体、概念在无目录时规划最多三级路径，优先复用既有目录。已有非空目录保留；页面移动只改目录和排序，不再推进正文版本或改变正文编辑来源。根目录仍可能被后续自动分类。
-- Markdown AST补链跳过代码、转义、已有链接、自链和歧义。全库图接口提供概览及最多三跳邻域，区分正文链接与资料导读到主题的同来源关系；默认500、上限2000节点，显式提示截断。
-- 删除资料持久排撤回：共享页按剩余证据重写，最后来源页退出可见集合，历史继续保留。会话引用按资料贡献、其他贡献和独立人工归属计算；精确同值人工引用、显式删除及历史恢复均有回归。
-- 原文索引在Wiki finalizing期间即可检索。Wiki主处理完成后默认延迟20秒合并补链及知识导读；受影响空目录等解析/Wiki待办清零再清理。关闭Wiki或自动生成时，在收尾提交锁内复查并停止自动改写。
-- 设置支持Wiki开关、自动生成及专用模型；保存影响后续处理，完成资料可显式重新解析或复用当前分块重新生成Wiki。连续重解析继承旧索引清理集合，领取准备异常、租约过期、超时、死信重投均接回持久恢复。
+- 同空间默认5份合批、最多4批在途；抽候选并归一身份，再全文选择引文及补漏，同一canonical主题每批融合一次完整旧正文和各来源证据。人工正文继续参与，CAS冲突重读重合成。保留页数上限、真实来源/分块校验及原件/历史绑定。
+- 未分类实体、概念规划最多三级目录，优先复用既有目录；已有非空目录保留，移动只改目录及排序。根目录仍可能后续自动分类。
+- Markdown AST及HTML文本补链跳过代码、属性、转义、已有链接、自链与歧义。资料导读与主题页通过Prompt统一HTML表格，旧Markdown继续可用，正文及历史复用通用安全渲染器。全库图接口提供概览及最多三跳邻域，区分正文链接和同来源关系，默认500、上限2000节点并提示截断。
+- 删除资料持久撤回独占贡献，共享页以剩余证据重写，最后来源页退出可见集合，历史保留。完成资料的分块启停也传播到受影响Wiki，保留有效同资料分块、其他资料及独立人工引用；关闭自动/Wiki时登记过时问题等待显式重建。
+- 原文索引在Wiki finalizing期间即可检索；主处理后默认延迟20秒补链及更新知识导读，空目录等待导入队列清零再清理。显式重建意图跨合批、收尾及重投保留，auto_generate关闭仍完整执行，wiki_enabled总开关始终生效。
+- 配置支持Wiki开关、自动生成及专用模型，保存影响后续处理；可重新解析或复用分块重建。索引耗尽重试正确收口资料并可重投，新WIKI接管时撤销旧INDEX完成意图。输入/分块快照、领取/租约、超时及死信恢复保护在途变更。三档提取范围共用于首轮、补漏和回退；循环或异常膨胀正文由代码在保存前拒绝。
 
-实现合同及边界以[后端Wiki架构](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/76fade2b8568b29067c29f5dc93b884fed5729cf/docs/architecture/AI4SS_KNOWLEDGE_WIKI.md)为准。宿主继续使用现有解析器、资料身份、权限、PostgreSQL pending和Celery；标题召回复用WeKnora Lite方式。保留AI4SS软删除和完整历史资源合同，原有默认启用与有效页数上限继续生效。
+当前合同见[后端Wiki架构](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/ce647143fd6f87e56606c384664e5d0f020f87b9/docs/architecture/AI4SS_KNOWLEDGE_WIKI.md)。继续使用现有解析器、资料身份、权限、PostgreSQL pending及Celery，保留软删除与完整历史，没有新增表或迁移。
 
-验证按测试节点去重后，后端277项全部通过；前端32项、AI4SS类型检查、Ruff和正常提交静态门禁通过。包含真实PostgreSQL、ES及Redis/Celery prefork worker，确定性生成使用HTTP协议桩；独立只读设计复审最终通过。真实DeepSeek Pro回放两份虚构规范，31.46秒完成12次调用，经过全文引文、消歧、目录、融合和索引收尾；两来源复用旧主题版本7并取得同一正文，人工备注及全部三行表格保留。模型仍额外产出机制主题，提取范围、引用充分性和事实质量需要持续评估，详情见[维护经验](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/76fade2b8568b29067c29f5dc93b884fed5729cf/docs/experience/20261116_wiki_incremental_maintenance.md)。
+本轮最终后端18个相关文件共296项通过，前端相关35项、AI4SS类型检查、Ruff、格式及正常提交静态门禁通过。确定性用例保留真实PostgreSQL与生产来源鉴权，模型和ES为HTTP协议桩；扩展前端回归有一项现有ResearchLauncher的消息投递期望失败，详见审阅记录。真实DeepSeek Pro同一合成资料累计6轮、52次调用，最终focused得到3个核心主题，保留HTML表格原始竖线、数值及历史行。各档提示版本和新事实分配的波动见[维护经验](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/ce647143fd6f87e56606c384664e5d0f020f87b9/docs/experience/20261116_wiki_incremental_maintenance.md)。
 
-另用只读事务对当前领域和库均有效的5个空间、181页运行新图算法：原保存出链0，新算法投影172条同来源边、175个有边节点，未修改页面。首次191页统计仅筛库未删除，口径见下节。新图接口上线即可计算已有来源关系；历史正文的语义重组、自动分类及补链可经显式Wiki-only重建更新。
+此前以只读事务对有效的5个空间、181页运行新图算法：原保存出链0，新算法投影172条同来源边、175个有边节点，未修改页面。首次191页统计仅筛库未删除，口径见下节。图接口上线即可投影已有来源关系，历史正文重组、分类及补链可经显式Wiki-only重建更新。
 
 ## 首次网络、页面与目录核查（2026-11-16，实施前快照）
 
