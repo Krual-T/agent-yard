@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: browser-notifications-settings-production-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/notifications-settings-20261116/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人要求更新后，通知设置整合正式上线、保留原订阅与后端并恢复小新转发
 - id: browser-notifications-settings-20261116
   resource: git://lifekernel/616a3aae/projects/codex-yard/docs/browser-notifications.md
   author: agent:jarvis
@@ -85,7 +89,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-16T17:40:00+08:00'
+  at: '2026-11-16T11:54:57.793Z'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -126,9 +130,11 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 类型检查与224项普通测试通过；从干净Git源码导出、屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.164.0` 和固定UI `26.1013.40934` 的隔离浏览器验证了开启、测试、类别保存、关闭与重新开启、平板布局，以及关闭全部Yard页面后的任务完成通知。测试使用本地加密接收端和Chromium推送注入，实体设备的公网通知接收需分别开启权限后测试。[私人验收结果](../../projects/codex-yard/.local/browser-notifications-20261116/result.json)。11月16日已按本人要求上线，部署与网络配置见下一节。
 
-本人随后反馈通知“可以了”，并建议复用Settings里已有的Notifications。源码已将设备启停、三类提醒与测试按钮统一接入 **Settings → General → Notifications（设置 → 常规 → 通知）**，复用原版设置行、开关和按钮，移除额外的“浏览器通知”菜单与独立弹窗；已开启的设备订阅继续保留。此次整合通过类型检查、226项普通测试，以及干净源码、无App安装环境下真实CLI `0.164.0`与固定UI `26.1013.40934`的完整界面验收：包含刷新后订阅和类别保留、800px平板布局、开启/测试/关闭/重新开启，以及全部Yard网页关闭后的实际通知显示，页面异常为0。[整合验收结果](../../projects/codex-yard/.local/notifications-settings-20261116/standalone/result.json)。**本轮设置整合尚未更新正式服务，正式版仍从左上角Yard菜单进入“浏览器通知”。**
+本人随后反馈通知“可以了”，并建议复用Settings里已有的Notifications。源码已将设备启停、三类提醒与测试按钮统一接入 **Settings → General → Notifications（设置 → 常规 → 通知）**，复用原版设置行、开关和按钮，移除额外的“浏览器通知”菜单与独立弹窗；已开启的设备订阅继续保留。此次整合通过类型检查、226项普通测试，以及干净源码、无App安装环境下真实CLI `0.164.0`与固定UI `26.1013.40934`的完整界面验收：包含刷新后订阅和类别保留、800px平板布局、开启/测试/关闭/重新开启，以及全部Yard网页关闭后的实际通知显示，页面异常为0。[整合验收结果](../../projects/codex-yard/.local/notifications-settings-20261116/standalone/result.json)。**已按本人“更新”指令上线，刷新Yard后从上述Settings通知栏进入。**
 
 ## 正式服务与已配置能力
+
+2026-11-16 19:50，按本人本轮“更新”指令，正式8765从源码 `509f5415` 更新至 `28d1d835`，网页进程1258994；共享Codex daemon1870678及固定数据目录保留。1份已有浏览器订阅、提醒类别和推送密钥保持原值。HTTP与Tailscale HTTPS均正常，`/web-renderer-v8`资源、通知API和Service Worker通过检查；线上Settings通知栏在电脑和800px平板尺寸下正常，刷新后可用，页面异常及本站资源失败均为0。原小新“蓝藻标注”转发自动恢复，`xiaoxin-wsl:7860`回环访问返回HTTP 200，Pad6规则保持停止。[部署记录](../../projects/codex-yard/.local/notifications-settings-20261116/deployment/deployment-result.json)、[线上设置验收](../../projects/codex-yard/.local/notifications-settings-20261116/deployment/online-result.json)和[转发复核](../../projects/codex-yard/.local/notifications-settings-20261116/deployment/forwarding-after.json)。当前运行版本与进程以 `.local/deployment.json` 为准。
 
 2026-11-16，本人要求“更新”，并明确同意短暂断开小新的蓝藻标注连接、更新后恢复转发。正式8765由 `7fc1e9de` 更新至源码 `6c528a80`，网页进程1213542；共享Codex daemon1870678保持原启动标识，固定数据目录保留。HTTP与Tailscale HTTPS的通知API、Service Worker及原版菜单通过验证，正式HTTPS通知设置在电脑和800px平板尺寸下均正常，页面异常及本站脚本/样式加载失败均为0。[部署记录](../../projects/codex-yard/.local/browser-notifications-20261116/deployment/deployment-result.json)与[在线验收](../../projects/codex-yard/.local/browser-notifications-20261116/deployment/online-result.json)。当前运行版本与进程以 `.local/deployment.json` 为准。
 
