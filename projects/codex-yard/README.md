@@ -24,6 +24,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Display interactive HTML visualizations and the app's Mini interface.
 - Preview Word, Excel, PowerPoint, PDF, Markdown and HTML files inside Yard.
 - Schedule recurring prompts from Scheduled, with persistent task and run history. Yard runs them while Codex App and all browser pages are closed.
+- Receive task completion, failure and approval/input reminders through browser Web Push, including while Yard tabs are closed. Enable each browser from the Yard menu → 浏览器通知 (Browser notifications).
 - Use twelve native conversation tools through a permanent host, with the original
   argument schemas, history projection and passive wait behavior. See
   [tool behavior and migration limits](docs/native-app-tools.md).
@@ -102,7 +103,13 @@ Open Scheduled → Create options → Set up manually, choose a project and sche
 
 Yard stores tasks and runs in its own data directory. It does not load the desktop App's task database or require its scheduler. After downtime, each overdue task runs once and advances to its next future time. An unfinished run blocks another run of the same task. An uncertain write is never resent automatically: inspect the conversation or recent chats, then use the recovery action below that run to release the block.
 
-Tasks use an existing local or SSH project directory, or a new projectless directory. They inherit the CLI backend's configured permissions; approval requests wait for you to open the conversation. Automatic worktree creation, heartbeat runs, environment setup scripts, automatic archiving, and desktop notifications are not provided. See [scheduling design and recovery](docs/scheduled-tasks.md).
+Tasks use an existing local or SSH project directory, or a new projectless directory. They inherit the CLI backend's configured permissions; approval requests wait for you to open the conversation. Browser notifications can alert you to completion, failure or requests for input. Automatic worktree creation, heartbeat runs, environment setup scripts and automatic archiving are not provided. See [scheduling design and recovery](docs/scheduled-tasks.md).
+
+## Browser notifications
+
+Open the top-left Yard menu → 浏览器通知, select 开启本设备通知 and allow notifications. Set which task states to receive and use 测试通知 to check this browser. Enable the computer and tablet browsers separately. Clicking a notification opens its conversation.
+
+Web Push uses the browser's push service and a Service Worker, so the Yard page can be closed. Yard and Codex must remain running. HTTPS (or local loopback), notification permission and access to the browser's push service are required; delivery also depends on OS background settings. Fully exiting a desktop browser can pause delivery. Private VAPID keys, subscriptions and observations stay in the existing private data directory. [Setup, delivery and verification](docs/browser-notifications.md).
 
 ## Development
 
@@ -125,6 +132,8 @@ Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend
 `npm run test:port-forwarding:ui` uses a disposable OpenSSH server and keys, an isolated CLI and browser to verify actual SSH forwarding, remote port conflicts, menu controls, tablet layout, page-independent tunnels and persisted rules after restart. It requires `ssh`, `ssh-keygen`, `sshd`, the CLI and Chromium. No personal account or external model requests are used. `AGENTS_TEST_SSHD` selects sshd; `AGENTS_TEST_BROWSER_WS` connects a separate test browser. Evidence stays under ignored `.local/port-forwarding/`; temporary keys are removed with the fixture.
 
 `npm run test:previews:ui` starts an isolated real CLI and a loopback scripted provider, then opens Word (including a file above 10 MiB), Excel, PowerPoint, PDF, HTML, Markdown and CSV from actual conversation links. It checks rendered content, embedded images, loaded slide counts, HTML interaction and isolation, source switching, and download byte preservation. It uses no personal account or external model requests. The executable and browser connection variables above also apply; provide a compatible anonymous bootstrap through `AGENTS_TEST_CONFIGURATION_SNAPSHOT` for this offline UI fixture. `AGENTS_PREVIEW_DOCX` and `AGENTS_PREVIEW_DOCX_TEXT` optionally select a private large Word file and expected text. Evidence stays under ignored `.local/file-previews/`; temporary inputs and the CLI data directory are removed afterward.
+
+`npm run test:notifications:ui` checks browser controls and actual Service Worker notification display with an isolated CLI and scripted provider, including after every Yard page closes. It uses disposable subscription data and a local encrypted receiver with CDP push injection; public push-service delivery and physical device policies require device validation. Evidence stays under ignored `.local/browser-notifications/`.
 
 `npm run test:host-preferences:ui` checks SSH addition, sidebar pins, archive persistence and restoration in a disposable browser and data directory. It uses a synthetic backend by default; `AGENTS_TEST_CODEX_SOCKET`, `AGENTS_TEST_CODEX_HOME` and `AGENTS_TEST_THREAD_ID` can select a disposable CLI fixture. The fixture chat must be named `SSH and pin fixture` and contain a completed turn. With a running second turn, set `AGENTS_LIFECYCLE_ACTIVE=1` to also confirm Stop and archive and check that the turn was interrupted. SSH transport stays on a loopback test stream. `AGENTS_TEST_CHROMIUM` selects Chromium; `AGENTS_TEST_CONFIGURATION_SNAPSHOT` can supply a compatible anonymous configuration snapshot.
 

@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-16T14:07:44+08:00
+  at: 2026-11-16T14:18:54+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: xiaoxin-yard-ssh-diagnosis-20261116
+    resource: command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe
+    author: agent:jarvis
+    title: 复现Yard的POSIX启动命令在Windows CMD失败，核对Windows命令路径及WSL中的Codex版本
   - id: ssh-device-alias-merge-20261116
     resource: command://local/2026-11-16-ssh-device-alias-merge
     author: agent:jarvis
@@ -269,6 +273,8 @@ sources:
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，曾验证免交互公钥登录。2026-11-16 从 LifeKernel 和 Fayu 两端连接该端口均被拒绝，保留入口待确认实例及端口。 |
 
 2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块收敛为 15 个具名入口，每个 `Host` 只保留一个名称；重复设备名、纯 IP、`localhost` 及回环地址别名均已移除。逐项比对确认 15 个保留入口的生效参数一致，`DT-Home`、小新和星曜均通过密钥登录验证。3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。上述两项异常在配置中归入“待核对的连接”，后续使用前实时复查。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge)
+
+`XiaoXin` 的 Yard 接入排查（2026-11-16）：SSH 密钥登录成功，默认命令环境为 Windows CMD；Yard 的 [SSH 启动实现](../../projects/codex-yard/src/native/ssh.ts)发送 `exec /bin/sh ...`，实测返回 `'exec' is not recognized as an internal or external command`，远端 Codex 初始化失败。该 Windows SSH 会话的 PATH 中未找到 `codex` 或 `sh`。小新已安装 WSL 发行版 `Ubuntu-24.04`，默认用户 `krual`；其中 `/home/krual/.local/bin/codex` 与 `node` 存在，`codex --version` 返回 `codex-cli 0.144.6`。当前仍待 Yard 适配目标运行环境；现有 WSL 可作为后续接入候选，实际协议兼容性需在接入时验证。[实机核验](command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe)
 
 `dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
 

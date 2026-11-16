@@ -49,11 +49,12 @@ import { adaptThreadArchiveModule } from './thread-archives.ts';
 import { automationEndpoints, createAutomations } from './automations.ts';
 import { adaptAutomationModule } from './automation-renderer.ts';
 import { PortForwarding } from './port-forwarding.ts';
-import { adaptPortForwardingMenu } from './port-forwarding-renderer.ts';
+import { adaptYardMenu } from './app-menu-renderer.ts';
 import { adaptFilePreviewModule } from './file-preview-renderer.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
+import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -93,6 +94,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   if (metadata.version !== rendererVersion) throw new Error('仓库内的 App 资源版本不匹配，请核对 vendor/codex-app 与当前代码版本');
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
   const browserEntry = await readFile(join(projectRoot, '.local', 'workbench-entry.js'));
+  const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
   const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
   const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
     sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
@@ -134,6 +136,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       let connection = hostId === 'local' ? control : fileConnections.get(hostId);
       if (!connection) {
         connection = new CodexConnection('', { createConnection: () => (options.sshStream ?? createSshProxyStream)(sshHosts.get(hostId)!, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000 });
+        connection.on('message', message => notifications.observe(hostId, message));
         fileConnections.set(hostId, connection);
       }
       await connection.connect();
@@ -203,6 +206,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     let connection = hostId === 'local' ? control : fileConnections.get(hostId);
     if (!connection) {
       connection = new CodexConnection('', { createConnection: () => (options.sshStream ?? createSshProxyStream)(sshHosts.get(hostId)!, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000 });
+      connection.on('message', message => notifications.observe(hostId, message));
       fileConnections.set(hostId, connection);
     }
     await connection.connect();
@@ -236,7 +240,14 @@ export async function createNativeWorkbench(options: Options = {}) {
     projectlessRoot: join(dataDir, 'workspaces'), configFor: (hostId: string) => hostId === 'local' ? hostTools.config : {},
     setMembership: setNativeMembership };
   // Acquire scheduler ownership before opening the shared tools socket.
-  const automations = createAutomations({ ...taskHost, dataDir, changed: () => broadcast({ type: 'automation-runs-updated' }) });
+  const automations = createAutomations({ ...taskHost, dataDir, changed: () => broadcast({ type: 'automation-runs-updated' }),
+    runChanged(run) {
+      if (run.threadId && run.turnId) notifications.watch(run.hostId, run.threadId, run.turnId);
+      else if (run.status === 'failed') void notifications.publish({ id: 'automation-failed:' + run.id, kind: 'failed',
+        title: 'Yard · 定时任务启动失败', body: run.automationName.slice(0, 160),
+        url: run.threadId ? notificationRoute(run.hostId, run.threadId) : '/?initialRoute=%2Fautomations' }).catch(() => {});
+    },
+  });
   const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals,
     async persistGlobals(keys) {
       await persist(); broadcast({ type: 'global-state-updated', keys });
@@ -247,6 +258,11 @@ export async function createNativeWorkbench(options: Options = {}) {
     tools: nativeTools.tools, callTool: nativeTools.callTool,
   }).catch(async error => { await automations.close(); throw error; });
   Object.assign(hostTools.config, computer);
+  const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
+    hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
+    fetch: options.notificationFetch, intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
+    .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
+  control.on('message', message => notifications.observe('local', message));
   // A daemon request is broadcast to every page subscribed to its thread.
   // Retain each result through the turn so another page or a replay only replies.
   const legacyTitleCalls = new Map<string, Map<string, ReturnType<typeof callHostTool>>>();
@@ -281,6 +297,23 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.setHeader('Content-Security-Policy', visualizationSandboxPolicy);
         response.setHeader('Referrer-Policy', 'no-referrer');
         response.writeHead(200, { 'Content-Type': mime['.html'] }); response.end(sandboxHtml);
+        return;
+      }
+      if (path === '/api/notifications') {
+        if (request.method !== 'POST' || !allowed(request, true) || !request.headers['content-type']?.startsWith('application/json')) {
+          response.writeHead(403); response.end(); return;
+        }
+        try {
+          let body = '';
+          for await (const chunk of request) {
+            body += chunk;
+            if (Buffer.byteLength(body) > 16384) throw new Error('通知设置请求过大。');
+          }
+          const result = await notifications.request(JSON.parse(body));
+          response.writeHead(200, { 'Content-Type': mime['.json'] }); response.end(JSON.stringify(result));
+        } catch (error) {
+          response.writeHead(400, { 'Content-Type': mime['.json'] }); response.end(JSON.stringify({ error: (error as Error).message }));
+        }
         return;
       }
       if (path.startsWith('/api/files/')) {
@@ -356,6 +389,7 @@ export async function createNativeWorkbench(options: Options = {}) {
           appServerVersion: serverVersion(control),
           executionMode: 'shared-daemon',
           scheduler: automations.status(),
+          notifications: notifications.status(),
           hosts: [{ hostId: 'local', transport: 'websocket' }, ...catalog.hosts.map(host => ({ hostId: host.hostId, transport: 'ssh-websocket' }))],
           pendingRequests: chromeClients.pendingRequests + httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),
           configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
@@ -363,6 +397,10 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       if (path === '/native-host.js') { response.writeHead(200, { 'Content-Type': mime['.js'] }); response.end(browserHost); return; }
       if (path === '/workbench-entry.js') { response.writeHead(200, { 'Content-Type': mime['.js'] }); response.end(browserEntry); return; }
+      if (path === '/notification-worker.js') {
+        response.writeHead(200, { 'Content-Type': mime['.js'], 'Service-Worker-Allowed': '/' });
+        response.end(request.method === 'HEAD' ? undefined : notificationWorker); return;
+      }
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
         response.writeHead(200, { 'Content-Type': mime['.html'] });
@@ -379,7 +417,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         content = adaptVisualizationModule(path, content);
         content = adaptThreadArchiveModule(path, content);
         content = adaptAutomationModule(path, content);
-        content = adaptPortForwardingMenu(path, content);
+        content = adaptYardMenu(path, content);
         content = adaptFilePreviewModule(path, content);
         content = adaptNewTabModule(path, content);
       }
@@ -464,6 +502,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     connections.set(hostId, connection);
     const current = connection;
     current.on('message', (message: { id?: string | number; method: string; params: unknown }) => {
+      notifications.observe(hostId, message);
       const params = record(message.params);
       if (hostId === 'local' && message.method === 'turn/completed') {
         legacyTitleCalls.delete(JSON.stringify([params.threadId, record(params.turn).id]));
@@ -579,6 +618,13 @@ export async function createNativeWorkbench(options: Options = {}) {
       const pluginRequest = method.startsWith('plugin/') || method.startsWith('marketplace/') || method.startsWith('mcpServer/');
       let result = await connection.request(method, requestParams, { mutating: writeMethods.has(method),
         ...(pluginRequest ? { timeoutMs: 300_000 } : {}) });
+      if (method === 'turn/start') {
+        const turn = record(record(result).turn);
+        if (typeof turn.id === 'string') notifications.watch(hostId, String(params.threadId), turn.id);
+      }
+      if (method === 'thread/resume' || method.startsWith('thread/queue/')) {
+        void notifications.trackThread(hostId, String(params.threadId)).catch(() => {});
+      }
       if (method === 'thread/archive' || method === 'thread/unarchive') automations.threadArchived(hostId, String(params.threadId), method === 'thread/archive');
       if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
       if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
@@ -742,14 +788,16 @@ export async function createNativeWorkbench(options: Options = {}) {
     await control.connect();
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
     automations.start();
-  } catch (error) { clearInterval(reconnectControl); await automations.close(); control.close(); await hostTools.close(); throw error; }
+    notifications.start();
+  } catch (error) { clearInterval(reconnectControl); await notifications.close(); await automations.close(); control.close(); await hostTools.close(); throw error; }
   return {
-    server, control, automations,
+    server, control, automations, notifications,
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       clearInterval(reconnectControl);
       await portForwarding.close();
       await automations.close();
+      await notifications.close();
       chromeClients.close();
       files.close();
       await Promise.all([...browsers.values()].map(browser => browser.close()));

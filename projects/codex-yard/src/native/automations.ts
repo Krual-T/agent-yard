@@ -30,6 +30,7 @@ export interface AutomationRun {
 interface Options extends Pick<NativeAppToolsOptions, 'connectionFor' | 'listProjects' | 'configFor' | 'setMembership' | 'projectlessRoot'> {
   dataDir: string;
   changed(): void;
+  runChanged?(run: AutomationRun): void;
   now?: () => number;
   intervalMs?: number;
 }
@@ -85,7 +86,7 @@ export function createAutomations(options: Options) {
     // A read can overlap archive/read-state changes or an explicit release.
     // Merge execution fields into the latest row; terminal records stay terminal.
     if (!active.has(current.status)) { Object.assign(run, current); return; }
-    Object.assign(run, current, patch); putRun(run); options.changed();
+    Object.assign(run, current, patch); putRun(run); options.changed(); options.runChanged?.(run);
   }
   function assertOpen() { if (closing) throw new Error('Yard 服务正在关闭。'); }
   async function save(value: unknown, update = false) {

@@ -20,6 +20,8 @@
 
 定时任务由 Yard 服务独立执行。Codex App 和全部网页关闭后，仍会按计划新建会话，并保存运行记录。
 
+浏览器通知支持任务完成、失败和等待审批或回答提醒。电脑和平板分别在左上角 Yard 菜单 → 浏览器通知中开启，关闭 Yard 网页后也可通过 Web Push 接收。
+
 后续方向是多任务工作台：协助理清和分配需求，集中查看各 Agent 的工作与进度，通过生产者—消费者队列分发任务。工作分配与 dashboard 仍属于待开发功能。
 
 ## 版本与运行条件
@@ -86,7 +88,13 @@ Yard 自带 Linux X11 的 Computer Use 运行时，支持截图、鼠标、键�
 
 任务和运行记录保存在 Yard 自己的数据目录，启动不读取桌面 App 的任务库。服务恢复后，每个漏跑任务合并补跑一次，再安排未来时间。同一任务尚未完成时不会重叠启动；请求结果丢失时也不会自动重发。核查已有会话或近期会话后，可在该条记录下解除阻塞。
 
-当前支持在已有本机、SSH 项目或新建的无项目目录执行，继承 CLI 后端已配置的权限。需要审批时，打开会话后处理。自动创建工作树、heartbeat、环境初始化脚本、自动归档和桌面通知暂未提供。[调度与恢复设计](docs/scheduled-tasks.md)
+当前支持在已有本机、SSH 项目或新建的无项目目录执行，继承 CLI 后端已配置的权限。需要审批时，浏览器通知可提醒你打开会话处理。自动创建工作树、heartbeat、环境初始化脚本和自动归档暂未提供。[调度与恢复设计](docs/scheduled-tasks.md)
+
+## 浏览器通知
+
+打开左上角 Yard 菜单 → 浏览器通知，点击“开启本设备通知”，允许浏览器发送通知。电脑和平板上的浏览器分别开启，可选择任务完成、执行失败和等待审批或回答三类提醒；点击“测试通知”检查接入情况。点击任务通知会进入对应会话。
+
+Web Push 通过浏览器推送服务和 Service Worker 接收消息，关闭 Yard 网页后仍可工作。Yard 和 Codex 后端需要常驻；跨设备访问需要 HTTPS，并允许通知、保持浏览器推送服务可连通。系统的后台设置会影响到达时间，电脑完全退出浏览器后可能暂停接收。密钥、订阅和任务观察状态保存在现有私有数据目录。[接入、投递与验证说明](docs/browser-notifications.md)
 
 ## 开发验证
 
@@ -107,6 +115,8 @@ npm run test:app-tools
 `npm run test:automations:ui` 使用可丢弃的协议夹具，验证原 Scheduled 页面和结果待核实时的解除操作。`npm run test:automations:cli` 启动隔离 CLI 后端与本机模型响应夹具，验证无网页调度、重启恢复、延后审批，再使用该后端验收原页面；不使用个人账号或外部模型请求。`AGENTS_TEST_CODEX_BIN` 和 `AGENTS_TEST_CHROMIUM` 可指定可执行文件，证据保存在忽略目录 `.local/automations-*`。
 
 `npm run test:port-forwarding:ui` 使用临时 OpenSSH 服务、临时密钥、隔离 CLI 和浏览器，验证真正的 SSH 来源连接、接收端反向转发、端口冲突、菜单操作、平板布局、关闭网页继续转发和重启后的规则保留。需要 `ssh`、`ssh-keygen`、`sshd`、CLI 与 Chromium；不使用个人账号或外部模型请求。`AGENTS_TEST_SSHD` 可指定 sshd；`AGENTS_TEST_BROWSER_WS` 可接入独立测试浏览器。证据保存在忽略目录 `.local/port-forwarding/`，临时密钥随夹具删除。
+
+`npm run test:notifications:ui` 使用隔离 CLI、本机模型响应和全新 Chromium，验证菜单、通知开关、平板布局，以及全部 Yard 页面关闭后的实际 Service Worker 通知显示。使用一次性订阅与本机加密接收端，通过 CDP 注入推送；公共推送服务投递和实体设备后台策略需要在对应设备验证。证据保存在忽略目录 `.local/browser-notifications/`。
 
 `npm run test:host-preferences:ui` 在临时浏览器和数据目录中验证 SSH 新增与聊天置顶，默认使用合成后端。可通过 `AGENTS_TEST_CODEX_SOCKET`、`AGENTS_TEST_CODEX_HOME` 和 `AGENTS_TEST_THREAD_ID` 接入可丢弃的 CLI 夹具；测试聊天需命名为 `SSH and pin fixture` 且已有一轮完成的对话。SSH 传输仍使用本机测试流。`AGENTS_TEST_CHROMIUM` 指定 Chromium，`AGENTS_TEST_CONFIGURATION_SNAPSHOT` 可提供兼容的匿名功能配置快照。
 

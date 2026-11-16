@@ -17,6 +17,7 @@ import { installAutomationRecovery } from './browser-automation-recovery.ts';
 import { installPortForwarding } from './port-forwarding-view.tsx';
 import { installFilePreviews } from './file-preview-view.tsx';
 import { installNewTab } from './new-tab-view.tsx';
+import { installBrowserNotifications } from './notification-view.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -77,7 +78,10 @@ installAutomationRecovery(runtime.gzt());
 installFilePreviews(runtime.gzt());
 installNewTab(runtime.gzt());
 const react = runtime.hMt();
-if (!isMiniWindow) installPortForwarding(runtime.gzt(), react);
+if (!isMiniWindow) {
+  installPortForwarding(runtime.gzt(), react);
+  installBrowserNotifications(runtime.gzt(), react);
+}
 application.Ag();
 runtime.jmt();
 // External Chrome references are detached from native overlays. Omitting the

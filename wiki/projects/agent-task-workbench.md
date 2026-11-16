@@ -14,6 +14,18 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: browser-notifications-request-20261116
+  resource: conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e
+  author: human:tang-shaokun
+  title: 要求电脑与Pad的任务通知统一通过浏览器实现，并接入关闭网页后可用的Web Push
+- id: browser-notifications-implementation-20261116
+  resource: git://lifekernel/20054dee/projects/codex-yard/docs/browser-notifications.md
+  author: agent:jarvis
+  title: 浏览器任务通知的实现、使用入口、私有状态与验证范围
+- id: browser-notifications-validation-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/browser-notifications-20261116/result.json
+  author: agent:jarvis
+  title: 干净源码且屏蔽App安装目录时，真实CLI与浏览器的任务通知验收
 - id: client-port-forwarding-request-20261113
   resource: conversation://codex/01a1d527-5181-7573-bc57-0d5187e08b27
   author: human:tang-shaokun
@@ -57,7 +69,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-13T23:15:19+08:00'
+  at: '2026-11-16T14:43:45+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -87,6 +99,14 @@ generated:
 Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设备的回环地址监听。私钥保留在Yard；接收设备需运行SSH服务并授权Yard登录，两端都需能从Yard访问，无需安装Codex或Node。支持TCP；关闭网页继续运行，SSH断开后手动重连；Yard重启保留规则并停止转发，需要手动启动。修改SSH配置会停止相关转发。[使用与依赖](../../projects/codex-yard/README.zh-CN.md#端口转发)
 
 验证包含216项普通测试、实际CLI 0.164.0与临时OpenSSH服务下的电脑和平板尺寸界面；Yard进程看不到Codex App安装目录，页面异常与外部模型请求均为0。真实Pad6也已通过：来源为本机临时HTTP服务，Pad6通过自己的 `127.0.0.1` 端口读到标记，停止后端口释放；未更改平板配置或保留测试转发。[验收结果](../../projects/codex-yard/.local/port-forwarding-20261113/result.json)及[Pad6结果](../../projects/codex-yard/.local/port-forwarding-20261113/pad6.json)。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)。
+
+## 浏览器任务通知（2026-11-16）
+
+本人要求电脑与Pad的Yard任务通知统一通过浏览器实现，并同意接入关闭网页后仍可接收的Web Push；Pad设备沿用已确认的安卓Pad6。
+
+已完成浏览器通知实现：左上角Codex Yard菜单增加“浏览器通知”，每台设备、每个浏览器分别手动允许权限，支持任务完成、执行失败、等待审批或回答三类提醒，点击通知回到对应对话。Yard常驻服务负责观察本机、SSH和定时任务，网页关闭后继续；浏览器通过Service Worker显示通知。设置可关闭本设备通知、选择类别及发送测试通知。跨设备访问需HTTPS，公网推送服务连通性和系统后台设置会影响接收。[使用与实现说明](../../projects/codex-yard/docs/browser-notifications.md)
+
+类型检查与224项普通测试通过；从干净Git源码导出、屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.164.0` 和固定UI `26.1013.40934` 的隔离浏览器验证了开启、测试、类别保存、关闭与重新开启、平板布局，以及关闭全部Yard页面后的任务完成通知。测试使用本地加密接收端和Chromium推送注入，公网推送服务与实体设备的后台接收尚待实际验证。[私人验收结果](../../projects/codex-yard/.local/browser-notifications-20261116/result.json)。正式服务本轮尚未更新，运行版本仍以 `.local/deployment.json` 为准。
 
 ## 正式服务与已配置能力
 

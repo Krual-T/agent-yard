@@ -43,6 +43,8 @@ changes. Neither runtime artifact starts or imports a desktop renderer.
 
 The npm dependencies are declared in `package.json` and locked in `package-lock.json`. They retain the licenses and notices distributed in their packages. `npm ci` installs them locally; `node_modules/` stays outside Git.
 
+`web-push` 4.0.0 (MPL-2.0) supplies Web Push encryption and VAPID signing. Its source and dependencies are installed as npm packages, retain their shipped notices, and are used by the server without modification. They are not included in the browser bundles or the Chrome companion.
+
 The Chrome companion bundles this project's transport and declares dependencies on `chrome-devtools-mcp` and `ws`. It is generated into `.local/` during the host build. It does not contain Chrome, browser profiles, cookies, or paired-device credentials.
 
 Codex and OpenAI names identify the products with which this independent project interoperates. No affiliation or endorsement is claimed.
