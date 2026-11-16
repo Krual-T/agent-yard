@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-11T20:54:08+08:00
+  at: 2026-11-16T13:49:00+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: ssh-config-audit-20261116
+    resource: command://local/2026-11-16-ssh-config-audit
+    author: agent:jarvis
+    title: SSH别名去重、逐别名配置比对、密钥认证及LifeKernel与Fayu双来源异常核对
   - id: fayu-dev-ecs-metadata-20261111
     resource: command://ssh/fayu-dev-tsk/2026-11-11-ecs-instance-metadata
     author: agent:jarvis
@@ -244,7 +248,7 @@ sources:
 
 | 稳定对象 | 系统主机名 | 系统 | SSH 访问 | 已确认关系与用途 |
 | --- | --- | --- | --- | --- |
-| 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。 |
+| 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home`、`localhost`、`127.0.0.1`、`::1` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。2026-11-16 将四个入口合并到同一配置块，保留原有命令与账户。 |
 | 法雨开发机 | `iZ2ze51uio4oupbxi7ln58Z` | Linux | `fayu-dev-tsk` → `tsk@182.92.185.42` | 阿里云 ECS；2026-11-11 通过该实例的元数据接口实查：地域 `cn-beijing`，可用区 `cn-beijing-f`，分别对应华北2（北京）和北京可用区F。元数据主机名与实机一致。[实查依据](command://ssh/fayu-dev-tsk/2026-11-11-ecs-instance-metadata)；[官方地域映射](https://help.aliyun.com/zh/ecs/user-guide/regions-and-zones)。 |
 | [邓采方](../people/deng-caifang.md)的 XingYao Windows | `Clingmoon-XingYao` | Windows | `dcf-xingyao`、`XingYao` → `Clingmoon@clingmoon-xingyao.taildeb999.ts.net`（`100.122.131.2`） | 2026-11-05 本人说明设备归属并要求配置免密登录。LifeKernel 主机使用独立 ED25519 身份文件 `~/.ssh/id_ed25519_dcf_xingyao`，固定主机公钥并启用严格校验；原始完整域名命令也匹配此配置。远端账户属于管理员组，公钥放在 `C:\ProgramData\ssh\administrators_authorized_keys`，文件所有者为 Administrators，仅 Administrators 和 SYSTEM 有访问权限。快捷别名和原始命令均已在禁用密码与交互认证、禁用 SSH Agent 的条件下验证登录成功。[本人说明](conversation://lifekernel/2026-11-05-dcf-xingyao-ssh) [核验](command://ssh/dcf-xingyao/2026-11-05-key-login) |
 | 汤少坤的 Windows 设备 | `Krual-XiaoXinPro-14-AHP9` | Windows | `XiaoXin`、`Krual-XiaoXinPro-14-AHP9` → `Krual@100.72.215.86` | 2026-10-26 已通过独立密钥连接并核对主机与用户，保留 `IdentitiesOnly yes` 和严格主机密钥校验。校园网 exe 的源码、计划任务与改进状态见 [Windows 校园网记录](windows-hhu-autologin.md)。[配置来源](command://ssh-config/2026-10-23-XiaoXin) [连接核验](command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review) |
@@ -253,12 +257,14 @@ sources:
 | HHU-lab A100 实验室服务器 | `amax` | Ubuntu 26.04 LTS | `hhu-lab-a100-zhoujunyu` → `zhoujunyu@10.196.85.11` | 河海大学实验室 GPU 服务器；2×Intel Xeon Gold 6326、32 核 64 线程、251 GiB 内存、2×NVIDIA A100 80GB PCIe。使用独立 ED25519 身份文件，已验证公钥登录。 |
 | DATGS 测试服务器 | `iZ2zeg59ixf5n5cq9djgkcZ` | Alibaba Cloud Linux 3（OpenAnolis Edition） | `datgs-backend-test` → `root@60.205.162.239` | DATGS 后端测试环境；项目部署于 `/root/datgs-backend`。使用独立 ED25519 身份文件，已验证公钥登录。2026-11-01根据`/etc/os-release`实机核对并更正系统版本；导出环境与服务状态见[PR933记录](../projects/datgs/ai4ss/ui/files-and-previews.md#11月1日test环境与合入)。 |
 | DARPA 测试服务器 | `iZ2ze38ip49hhur2qkh9cgZ` | Alibaba Cloud Linux 3 | `darpa-test` → `root@123.56.234.128:22`；内网 `172.31.254.225:22` | 2026-10-18 按汤少坤要求登记，连接信息来自刘洋的飞书私聊。LifeKernel 主机与 Fayu 开发机各自使用独立 ED25519 密钥，均已验证无交互公钥登录；开发机也已通过内网登录同一主机。 |
-| DATGS 南网测试服务器 | `iZbp1h7aq22bg74lqyuxd8Z` | Linux，x86_64 | `datgs-nanwang-test` → `root@47.98.132.245` | 2026-09-29 按汤少坤要求从旧地址 `39.107.193.134` 切换。LifeKernel 主机和 Fayu 开发机均已更新别名并验证各自 ED25519 公钥登录；前端端口 4520，部署目录 `/srv/nanwang-c86`。开发环境依赖与受限隧道见[南网开发环境](../projects/datgs/nanwang/worktree.md)。 |
+| DATGS 南网测试服务器 | `iZbp1h7aq22bg74lqyuxd8Z`（历史核验） | Linux，x86_64（历史核验） | `datgs-nanwang-test` → `root@47.98.132.245` | 2026-09-29 按汤少坤要求从旧地址 `39.107.193.134` 切换。LifeKernel 主机和 Fayu 开发机当时均已验证各自 ED25519 公钥登录；前端端口 4520，部署目录 `/srv/nanwang-c86`。2026-11-16 地址端口可达，但返回的 SSH 主机公钥与两台客户端保存的记录均不符；当前主机身份待核对，保留既有信任记录。开发环境依赖与受限隧道见[南网开发环境](../projects/datgs/nanwang/worktree.md)。 |
 | DATGS 南网研究写作测试服务器 | `iZ2ze98ugdu3u84t2wiot4Z` | Linux | `datgs-nanwang-policy-test` → `root@39.107.193.134` | 2026-10-30 本人提供用于排查 4536 研究会话；LifeKernel 主机已新增独立别名并复用既有密钥验证无交互公钥登录。运行数据位于 `/srv/nanwang-arm/`；原 `datgs-nanwang-test` 别名保留原指向。案例与沙箱位置见[排查记录](../projects/datgs/nanwang/worktree.md#2026-10-30-4536-研究写作样本排查)。 |
 | DATGS 生产服务器 | `iZ2ze9vgxd09u0sxxpvf1zZ` | Alibaba Cloud Linux 3 | `datgs-backend-prod` → `root@112.126.84.162` | DATGS 后端生产环境；8 vCPU、30 GiB 内存；2026-11-09实机确认根文件系统约492 GiB，扩容时间未查证。已验证公钥登录；当日磁盘与保留策略见[Langfuse排查](fayu-langfuse-performance.md#2026-11-09-datgs-生产磁盘与保留策略排查)。 |
 | DATGS 依赖的 RAG Server | `iZ2zeisw0vj7lk7pp2cwf5Z` | Linux | `ssh root@60.205.255.95`，端口 `22` | AlgoRAG Server；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
-| Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，已验证免交互公钥登录。 |
+| Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，曾验证免交互公钥登录。2026-11-16 从 LifeKernel 和 Fayu 两端连接该端口均被拒绝，保留入口待确认实例及端口。 |
+
+2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块合并为 15 个，原有 28 个别名全部保留；逐别名比对确认生效参数一致。`DT-Home` 与本机回环入口共用配置，`XiaoXin` 的两个名称和 XingYao 的五个名称分别对应同一连接；3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。上述两项异常在配置中归入“待核对的连接”，后续使用前实时复查。[整理与核验](command://local/2026-11-16-ssh-config-audit)
 
 `dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
 
