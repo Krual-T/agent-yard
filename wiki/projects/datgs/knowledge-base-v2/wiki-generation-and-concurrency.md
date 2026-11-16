@@ -1,13 +1,17 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 11月16日按本人确认实现WeKnora式Wiki内核；后端1098和前端1429待评审，277+32项通过，尚未合并部署
+description: 11月16日WeKnora式Wiki主体已交付；后端1098复审发现补链、质量门槛及失败收口缺陷，尚未合并部署
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-16T18:34:09+08:00
+  at: 2026-11-16T21:40:46+08:00
 sources:
+  - id: weknora-backend-review-20261116
+    resource: ../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md
+    author: agent:jarvis
+    title: 后端PR1098按原始开发意图复审及确定性缺陷复现
   - id: weknora-alignment-request-20261116
     resource: conversation://codex/01a1e2e1-ce4a-7e20-9c22-f8df4be6d34b
     author: human:tang-shaokun
@@ -85,6 +89,8 @@ sources:
 # DATGS Wiki 的生成链路、并发与冲突
 
 ## 当前交付：WeKnora式Wiki内核（2026-11-16）
+
+**同日后端复审：** 主体机制符合本人要求的WeKnora式增量维护方向；确认表格补链、关闭自动Wiki后的索引失败收口、关闭自动后的显式重建收尾、循环正文拒写及提取粒度策略五项P2仍需修正。已完成资料停用分块后的Wiki传播缺口也仍保留。本轮按“实际机制完整对齐”暂不建议合并，原始意图、固定来源、复现及代码依据见[PR1098审阅记录](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md)。下方277项通过及独立复审通过是此前交付时的验证记录。
 
 本人确认本轮目标为对齐WeKnora的实际生成和维护机制：根据相同资料、旧页面及变更事件检查核心算法和行为；字段名、数据库和入口可适配AI4SS既有合同。本人随后明确要求开始实现。对照固定官方`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，早期诊断与机制差异保留在[调研报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)。
 
