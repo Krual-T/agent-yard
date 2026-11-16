@@ -1,8 +1,8 @@
 ---
 type: Note
-title: DATGS PPT 上传入口的格式差异
-description: 记录2026年11月16日prod和test的PPT排查：知识库前端及AI4SS资料校验拒绝ppt，聊天附件已有转换能力；具体失败入口待本人确认
-tags: [datgs, incident, upload, ppt, knowledge-base]
+title: DATGS Agent 聊天 PPT 上传排查
+description: 2026年11月16日确认仅排查/chat/agent_chat：线上前端及prod、test后端均允许ppt，test合成真PPT通过内容校验、转换和解析；实际失败待原文件或请求响应定位
+tags: [datgs, incident, upload, ppt, agent-chat]
 status: draft
 generated:
   by: agent:jarvis
@@ -16,67 +16,66 @@ sources:
   - id: frontend-source-inspection
     resource: command://ssh/fayu-dev-tsk/2026-11-16-datgs-upload-format-inspection
     author: agent:jarvis
-  - id: live-knowledge-upload
-    resource: https://datgsdev.com/_next/static/chunks/1135-39033768de5dec90.js
-    author: project:datgs-frontend
-  - id: live-agent-knowledge-upload
-    resource: https://datgsdev.com/_next/static/chunks/7564-1c61ba1860be6377.js
-    author: project:datgs-frontend
   - id: live-chat-upload
     resource: https://datgsdev.com/_next/static/chunks/8139-5dfa6e17fac89748.js
     author: project:datgs-frontend
+  - id: live-agent-chat-component
+    resource: https://datgsdev.com/_next/static/chunks/9181-0727d35ad1e36f77.js
+    author: project:datgs-frontend
 ---
 
-# DATGS PPT 上传入口的格式差异
+# DATGS Agent 聊天 PPT 上传排查
 
-2026-11-16，汤少坤要求排查 DATGS prod、test 为什么 `.ppt` 无法上传而 `.pptx` 可以。已确认知识库入口存在格式限制；本人遇到问题的具体入口和报错仍待确认，聊天附件的单次失败原因尚未定位。
+2026-11-16，汤少坤要求排查 DATGS prod、test 为什么 `.ppt` 无法上传而 `.pptx` 可以，随后明确只看 `/chat/agent_chat` 的对话附件链路。此前普通聊天、知识库的白名单发现不适用于这个入口。本页按本人确认的范围更新；实际失败文件和请求响应尚未取得。
 
-## 已确认的代码行为
+## 当前结论
 
-| 入口 | `.ppt` | `.pptx` | 直接原因 |
-| --- | --- | --- | --- |
-| 原知识库页面、Agent 页面中的知识库上传弹窗 | 前端拒绝 | 前端允许 | 两个组件的格式白名单均包含 `pptx`，缺少 `ppt`；`beforeUpload` 提示类型不支持后返回 |
-| AI4SS 空间资料上传 | 后端文件名校验拒绝 | 文件名校验通过 | `SUPPORTED_EXTENSIONS` 缺少 `ppt`；抛出 `knowledge.file_type_unsupported`，状态码 415 |
-| Agent 聊天附件 | 前后端允许，解析时先转换 | 前后端允许，直接解析 | Presentation provider 将旧 PPT 经 LibreOffice 转成临时 PPTX，再复用现有解析 |
+`/chat/agent_chat` 的前端和两台后端白名单均支持 `.ppt`、`.pptx`。test 服务器用合成的真实旧格式 PPT 验证，内容校验、LibreOffice 转换和正文解析通过。实际失败的根因仍待原文件或上传响应定位。
 
-原普通聊天组件 `src/components/Chat/file-upload.tsx:38` 也使用缺少 `ppt` 的白名单；其调用方包括 `ChatInput.tsx`。本轮未逐一验证这些旧页面的线上实际操作。
-
-## 部署与复现证据
-
-两台后端均在 `/root/datgs-backend`，本轮核验的版本为：
-
-| 环境 | 分支 | HEAD |
+| 环节 | 已核实行为 | 证据位置 |
 | --- | --- | --- |
-| prod | `main` | `6c256531823e1281c0a2ae68d596a70a65961ff6` |
-| test | `develop` | `7a8d4f2f06c4183a0e25a1bf39550b38e6fe83a0` |
+| 页面与附件按钮 | 页面加载 `agent-chat/Chat/Chat`；标准、定制输入框均使用 `AttachmentUploadButton` | `src/pages/chat/agent_chat/index.tsx:19`、`ChatInputStandard.tsx:49`、`ChatInputCustom.tsx:1123` |
+| 前端选择与校验 | `accept` 和 `ALLOWED_EXTENSIONS` 包含 `.ppt`；扩展名转小写，另检查大小、空文件和数量 | `src/services/agentSessionAttachmentService.ts:47`、`:237`；`AttachmentUploadButton.tsx:281`、`:560` |
+| 前端发送 | 已有会话调用 `uploadThreadAttachments`，新会话先创建上传草稿再调用 `uploadSessionAttachments` | `AttachmentUploadButton.tsx:210`；`agentSessionAttachmentService.ts:450`、`:495` |
+| 后端接收 | 两种入口均调用附件服务 `create`，先校验内容，再写原件和数据库 | `app/modules/agent/sessions/upload_api.py:381`、`:593`；`attachment_runtime/service.py:139` |
+| 后端格式校验 | 支持集合包含 `.ppt`、`.pptx`；PPT 要求 OLE 容器中存在 `PowerPoint Document` 流；PPTX 要求 ZIP 中存在 `ppt/presentation.xml` | `attachment_runtime/service.py:35`、`:618`、`:634` |
+| 队列与解析 | 两种格式均进入 heavy 队列；PPT 先转换成临时 PPTX，再复用正文解析 | `sessions/upload_queue.py:20`；`providers/presentation_local.py:184`；`providers/office_conversion.py:14` |
 
-在两台机器分别读取真实源码，通过 AST 提取并在内存执行原有 `_filename` 函数及其白名单，得到一致结果：`diagnosis.ppt`、`diagnosis.PPT` 抛出状态码 415 的 `knowledge.file_type_unsupported`；`diagnosis.pptx` 通过。这项复现只执行文件名校验，没有发送上传请求或写入业务数据。
+表中前端路径相对 `datgs-frontend/`，后端路径相对 `/root/datgs-backend/app/modules/agent/`，以 `app/` 开头的路径除外。
 
-生产网页当前构建 ID 为 `ACKvbq8B2y0HgF3vyu42X`。上述两个知识库上传组件的实际 JS 均包含缺少 `ppt` 的白名单；聊天附件 JS 的白名单和选择器均包含 `.ppt`、`.pptx`。前端源码从开发机读取，位置为 `/home/tsk/projects/datgs/datgs-frontend`；本轮没有确认独立 test 前端的部署版本。
+## 部署证据
 
-两台后端均可导入 `olefile==0.47`、`python-pptx==0.6.23`，并已安装 LibreOffice Impress，存在 LibreOffice 25.8.7.3 的可执行入口。未执行真实文件转换，转换成功率仍需真实 PPT 验证。
+| 环境 | 路径、分支 | 本轮核验 HEAD |
+| --- | --- | --- |
+| prod | `/root/datgs-backend`，`main` | `6c256531823e1281c0a2ae68d596a70a65961ff6` |
+| test | `/root/datgs-backend`，`develop` | `7a8d4f2f06c4183a0e25a1bf39550b38e6fe83a0` |
+| 开发机前端 | `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend`，`user/tangshaokun/write-genre-cleanup-20261112` | `86436ab7e4a5e4a18f0ce0fcf12bb11ec79fbf71` |
 
-以 `default_transaction_read_only=on` 和只读事务查询两台配置所指的附件表，查询时均未发现 `.ppt` 记录；这条结果用于辅助判断接收阶段，具体失败仍须对应入口和请求。生产当日应用日志及测试 `app.log` 中未查到针对 PPT 的转换错误。
+`https://datgsdev.com` 当前构建 ID 为 `ACKvbq8B2y0HgF3vyu42X`。实际 `/chat/agent_chat` 加载的 JS 中，附件选择器、扩展名集合均包含 `.ppt`、`.pptx`，与开发机相关源码一致。本轮没有确认独立 test 前端的部署版本。
 
-## 定位与后续修复位置
+两台后端均可导入 `olefile==0.47`、`python-pptx==0.6.23`，并已安装 LibreOffice Impress，存在 LibreOffice 25.8.7.3 的可执行入口。实际 Celery 进程 PATH 中，prod 可找到 `/usr/bin/libreoffice`，test 可找到 `/usr/local/bin/libreoffice` 和 `/usr/bin/libreoffice`。
 
-前端路径相对 `datgs-frontend/`：
+## 隔离验证
 
-- `src/components/knowledge-drawer/file-upload/index.tsx:8`：知识库通用白名单；第 65 行检查，拒绝后提示“不支持该文件类型”。
-- `src/components/agent-chat/knowledge-drawer/file-upload/index.tsx:33`：Agent 页面知识库上传白名单；第 50 行检查。
-- `src/services/agentSessionAttachmentService.ts:47`：聊天附件选择器和白名单已允许 `.ppt`。
-- `src/components/agent-chat/Chat/file-upload.tsx:49`：聊天附件弹窗已允许 `ppt`。
+从前端 TypeScript AST 提取实际附件按钮调用的 `isAllowedAgentAttachmentFile` 及其依赖，在内存执行原函数。非空、大小合规的 `diagnosis.ppt`、`diagnosis.PPT`、`diagnosis.pptx` 均返回 `{ok: true}`。
 
-后端路径相对 `/root/datgs-backend/`，两端相同：
+在 test 服务器临时目录生成含文字的 PPTX，经 LibreOffice `ppt:MS PowerPoint 97` 导出真正的二进制 PPT，然后调用现有附件服务的 `_validate_content` 和真实 `parse_attachment`：
 
-- `app/modules/agent/applications/ai4ss/knowledge/material_service.py:24`：空间资料白名单；`_filename` 第 46 行开始，拒绝逻辑位于第 50 行。
-- `app/modules/agent/applications/ai4ss/knowledge/processing_service.py:158`：资料解析已经复用通用 `parse_attachment`，可继续复用现有 PPT 转换 provider。
-- `app/modules/agent/attachment_runtime/service.py:35`：聊天附件支持集合包含 `.ppt`；第 634 行开始验证旧 Office OLE 中的 `PowerPoint Document` 流。
-- `app/modules/agent/attachment_runtime/providers/presentation_local.py:184`：旧 PPT 转成 PPTX 后解析。
-- `app/modules/agent/attachment_runtime/providers/office_conversion.py:14`：现成 LibreOffice 转换函数，使用独立临时 profile 和 120 秒超时。
+| 样本 | 内容校验 | 解析结果 |
+| --- | --- | --- |
+| PPTX，28,285 字节 | 通过 | `presentation_local`，`pptx → pptx`，1 节、92 字符 |
+| PPT，648,192 字节 | 通过 | `presentation_local`，`ppt → pptx`，1 节、92 字符，约 2.19 秒 |
 
-建议按实际失败入口修复：原知识库补齐前端白名单，并用真实旧 PPT 验证当前 RAG 全链路；AI4SS 资料补齐后端白名单，复用已有转换 provider。验收应包含真实旧 PPT、正常 PPTX、损坏文件及转换错误的可见提示。
+验证没有发送业务上传请求，没有写附件数据库或触发 Celery；临时文件已自动清理。prod 仅检查源码、依赖和进程状态，未执行实际转换。
 
-临时使用方式是通过 PowerPoint、WPS 或 LibreOffice 另存为真正的 `.pptx` 后上传。[python-pptx 官方文档](https://python-pptx.readthedocs.io/en/latest/user/presentations.html)说明旧 `.ppt` 需要转换；[LibreOffice 官方文档](https://help.libreoffice.org/latest/en-US/text/shared/guide/convertfilters.html)提供命令行格式转换方式。修改扩展名不会转换文件内部格式。
+## 继续定位所需证据
 
-本轮只读排查，未修改两台服务器的代码、配置或数据，未重启和部署。后续如本人确认是在聊天附件入口失败，应优先取得这次报错或原文件，对照内容校验和转换阶段继续定位。
+优先取得失败的原始 `.ppt`，或浏览器中这次附件 POST 的状态码和响应正文，再对照以下实际失败分支：
+
+- 接收阶段内容校验失败：返回 400，可能出现 `Invalid PPT file`、`Invalid or corrupted PPT file`；校验发生在附件入库前。
+- 解析阶段转换失败或超时：附件状态变为 `failed`，`error_message` 保存具体转换错误；现有转换超时为 120 秒。
+- 解析结果没有有效文字：附件状态变为 `failed`，错误为 `Attachment contains no valid text`。
+
+本轮较早的只读数据库查询未发现 `.ppt` 附件记录，日志检索也未找到对应 PPT 转换错误；缺少具体失败请求，尚无法把这些观测与本人遇到的上传对应。
+
+未修改 DATGS 业务代码、配置或服务，未重启和部署。
