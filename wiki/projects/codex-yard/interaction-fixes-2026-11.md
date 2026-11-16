@@ -1,18 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 会话加载诊断、HTML跨设备打开与大文件预览、Markdown图片、触屏交互、compact及远程项目的反馈与交付
+description: 会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互、compact及远程项目的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-16T20:45:53+08:00'
+  at: '2026-11-16T22:17:58+08:00'
 sources:
 - id: history-latency-request-20261116
   resource: conversation://codex/01a1e451-31e7-7163-8674-c6c7ca031ec9
   author: human:tang-shaokun
-  title: 反馈从Yard进入对话时历史加载很慢并要求分析
+  title: 反馈从Yard进入对话时历史加载很慢，要求分析后明确同意修复
+- id: history-loading-implementation-20261116
+  resource: git://lifekernel/8dc74b92/projects/codex-yard/src/native/conversation-history-renderer.ts
+  author: agent:jarvis
+  title: 原界面先读最近三轮摘要，工具过程与旧消息按需读取
+- id: history-loading-validation-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-history-20261116/
+  author: agent:jarvis
+  title: 请求阻塞对照、同页切换和分页，以及屏蔽App安装后的真实CLI完整界面验收
 - id: history-latency-diagnosis-20261116
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/history-latency-20261116/report.md
   author: agent:jarvis
@@ -66,11 +74,17 @@ sources:
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
-## 进入会话时历史加载慢（2026-11-16，待优化）
+## 进入会话时历史加载慢（2026-11-16，已修复，待更新服务）
 
 本人反馈从Yard进入对话时，历史需要加载很久，并要求分析。对正式源码`28d1d835`、固定UI`26.1013.40934`和CLI daemon`0.164.0`进行本机独立浏览器诊断：轻量选题会话与九轮通知会话均在打开约22秒后收到首批历史；直接历史接口多数只需几到几十毫秒。页面冷启动加载约250个资源，传输约12 MB，解压约36 MB，捕获116～126个含worker的请求信封，其中约30次会话列表查询，并建立四台SSH主机连接。网页恢复会话的观测往返约6秒，内部耗时归属尚待分段计时。
 
-历史已经使用分页；通知会话在未滚动时继续读取旧轮次与工具明细，本次捕获16个历史分页请求、约3 MB响应。Jarvis判断优先让最新正文独立加载，延后其他主机与侧栏查询，并按展开和滚动加载工具明细及旧消息。一次缓存命中的刷新仍有明显主线程阻塞与MCP状态超时。真实客户端及同页点击切换尚需分别测量。本轮完成诊断，未修改产品代码或重启服务；[详细记录与私人证据](../../../projects/codex-yard/.local/history-latency-20261116/report.md)。
+历史已经使用分页；通知会话在未滚动时继续读取旧轮次与工具明细，本次捕获16个历史分页请求、约3 MB响应。一次缓存命中的刷新仍有明显主线程阻塞与MCP状态超时。[原始诊断与私人证据](../../../projects/codex-yard/.local/history-latency-20261116/report.md)。
+
+本人随后同意修复。提交 `8dc74b92` 让本机与SSH会话沿用原历史存储、游标和消息合并逻辑，先读最近三轮用户消息与回复摘要；正文读取独立于运行环境恢复、模型列表和MCP状态。向上滚动读取旧消息，点击“查看完整过程”读取工具明细，超过一页可继续读取。关闭自动补满短页面的预读，延后其他主机、侧栏深页和非当前会话附件查询；首屏显示后、用户交互时或15秒后释放这些只读请求。原版资源保持不变，网页资源命名空间更新为 `/web-renderer-v9`。
+
+类型检查及231项普通测试通过。固定界面的合成大历史夹具在模型、MCP与恢复请求持续等待时显示正文，初始历史请求从13次、13,320,988字节变为2次、3,539字节，工具明细读取为0；同页切换约255毫秒显示正文，向上翻页及超过100条的工具过程分页通过。夹具含人为延迟，时间不用于估算线上提速。在干净Git源码导出中屏蔽 `/usr/lib/chatgpt` 与 `/opt`，以真实CLI `0.164.0`、固定UI `26.1013.40934`、Node `24.16.0`、临时数据目录与本机脚本提供方，完成历史打开、按需展开命令、同页切换和继续发送流式回复，页面异常为0；该隔离冷启动约9.5秒。
+
+**正式服务尚未更新，待本人明确授权重启Yard后上线**。大体积固定界面的冷启动成本仍然存在；正式客户端的改后耗时需上线后实测。[修复验收证据](../../../projects/codex-yard/.local/conversation-history-20261116/)。
 
 ## HTML 完整可视化与大文件预览（2026-11-16）
 
