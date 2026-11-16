@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import WebSocket from 'ws';
 import { PortForwarding } from '../src/native/port-forwarding.ts';
 import type { PortForwardRule, PortForwardSnapshot } from '../src/native/port-forwarding.ts';
-import { adaptPortForwardingMenu } from '../src/native/port-forwarding-renderer.ts';
+import { adaptYardMenu } from '../src/native/app-menu-renderer.ts';
 import type { SshHost } from '../src/native/ssh.ts';
 import { rendererRoot } from '../lib/app-resources.ts';
 import { createFakeCodex } from './fake-codex.ts';
@@ -102,10 +102,10 @@ test('closing during startup releases the newly opened receiver port', async () 
 test('the pinned Yard product menu replaces Work with forwarding while preserving Codex', async () => {
   const path = '/assets/app-initial-a68277f60b93.js';
   const original = await readFile(join(rendererRoot, path));
-  const adapted = adaptPortForwardingMenu(path, original).toString();
+  const adapted = adaptYardMenu(path, original).toString();
   assert.match(adapted, /triggerButton:I,children:\[\(0,p3.jsx\)\(Ta.Item,\{[^\]]*端口转发管理[^\]]*,te\]/);
   assert.doesNotMatch(adapted, /triggerButton:I,children:\[ee,te\]/);
-  assert.throws(() => adaptPortForwardingMenu(path, Buffer.from('different renderer')), /版本不匹配/);
+  assert.throws(() => adaptYardMenu(path, Buffer.from('different renderer')), /版本不匹配/);
 });
 
 test('host forwarding controls keep running after the creating browser disconnects and persist rules across host restart', async t => {
