@@ -1,13 +1,25 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 分层生成主体已迁入；11月9日修复生成引用上限并合入，保留并发、冲突及运行版本边界
+description: 11月16日查明开发库191页均无双链且位于根目录；记录生成、目录创建、页面移动及人工保护的现行规则
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-09T22:48:02+08:00
+  at: 2026-11-16T13:53:46+08:00
 sources:
+  - id: wiki-network-backend-20261116
+    resource: command://ssh/fayu-dev-tsk/datgs-backend/7bfbeacdd9423a59b5d0b84a91177b1c5cacb71e
+    author: project:datgs-backend
+    title: Wiki生成器、链接解析、目录与页面更新仓储的只读核查
+  - id: wiki-network-frontend-20261116
+    resource: command://ssh/fayu-dev-tsk/datgs-frontend/86436ab7e4a5e4a18f0ce0fcf12bb11ec79fbf71
+    author: project:datgs-frontend
+    title: KnowledgeWiki的网络分页、管理目录和页面移动入口
+  - id: wiki-network-data-20261116
+    resource: command://ssh/fayu-dev-tsk/2026-11-16-ai4ss-wiki-readonly-statistics
+    author: agent:jarvis
+    title: 开发库只读事务统计Wiki页面、目录及正文双链
   - id: parity-fixes-delivery-20261109
     resource: implementation-2026-11-06.md
     author: agent:jarvis
@@ -51,6 +63,33 @@ sources:
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
+
+## 知识网络、页面与目录核查（2026-11-16）
+
+本人询问AI4SS的Wiki提取为何没有互相连接，以及页面、目录何时新增和页面怎样移入目录。本轮只读核查开发机代码和业务库，未修改应用、业务数据或服务。后端检出为 `develop@7bfbeacdd9`，本地远端引用为 `origin/develop@5bc7ecc16a`；两者在AI4SS knowledge与对应测试范围无差异。前端检出为 `user/tangshaokun/write-genre-cleanup-20261112@86436ab7e`，本轮涉及的编辑器与请求服务相对其 `origin/develop` 无差异；未抓取远端。以下是这次快照，测试机和生产库不在核查范围内。
+
+**实际数据：** 使用后端现有配置连接开发库，在只读事务内查询 `wiki_pages`、`wiki_folders`、`knowledge_bases`。6个未删除知识库共有191个未删除页面，全部为published并位于根目录；186页最后由pipeline维护，另有3页agent、2页user。191页正文均无 `[[`，保存的出链与入链总数均为0，未删除目录记录为0。这批页面在持久化内容中缺少页面间链接。
+
+**连边缺失的机制：** `wiki_generation.py:141–152` 逐段抽取时只输入本段原文；`:171–178` 的摘要提示要求事实和Markdown；`:210–219` 逐条目撰写只输入当前候选的details。生成阶段没有提供已有页面或本批最终候选的slug清单，也没有要求输出双链。`wiki_rules.py:24–31` 从正文提取 `[[slug]]` 或 `[[slug|显示名]]`，`repositories/wiki_repository.py:332–348` 保存出链并反算入链。正文中的普通提及、普通Markdown链接、共同来源与同目录关系均不自动形成页面间边；标题和aliases不参与目标解析。
+
+前端 `src/components/ai4ss/KnowledgeWiki.tsx:201–205,232–235,275–282` 只在已加载页面集合内按slug查找出链目标，默认首批页面请求为50页。目标在后续分页时，该条边暂不展示；点击“加载更多页面”才扩展节点集合。图中的“继续加载目录可扩展此图”文案与实际数据依赖不符，加载文件夹不会增加图中的页面节点。当前开发库的零连边同时有正文和数据库统计依据。
+
+| 用户关心的操作 | 当前实际规则与入口 |
+| --- | --- |
+| 自动新增页面 | 上传、收藏或笔记解析完成后进入Wiki后处理；先建检索索引，再分段抽取、同slug归组、分层摘要和逐条目撰写。每资料固定生成 `knowledge/<资料ID>` 导读；候选slug在同库不存在时新增，存在时向可自动维护页汇集该资料贡献。默认 `max_pages_per_ingest=0` 不限页数。 |
+| 人工或Agent新增页面 | 界面“新建页面”，或Agent调用 `create_wiki_page`。普通对话没有自动全部转Wiki的触发器；Agent创建取决于它实际调用工具。 |
+| 新增目录 | 在Wiki左侧展开“管理目录”，保持“编辑目录”为“新建目录”，填写目录名称、上级目录并“保存目录”。后端支持最多3层、同级名称唯一，只允许删除空目录。自动生成没有建目录步骤，slug中的 `/` 不会创建文件夹；当前Agent工具也没有专门的目录创建/查询工具。 |
+| 将页面放入目录 | 先创建目标目录，再打开页面→“编辑页面”→“所在目录”选择目标→保存；选择“根目录”可移出。底层PATCH提交 `folder_id` 和 `expected_version`，更新目录路径并保存历史，slug保持原值；当前界面使用表单操作。 |
+
+创建与落库依据：`processing_service.py:349–381,418–433`、`repositories/knowledge_repository.py:906–918`、`repositories/wiki_repository.py:1267–1295`、`schemas.py:133–146`。目录与移动依据：`repositories/wiki_repository.py:129–136,496–535,826–997`、前端 `KnowledgeWiki.tsx:18–31,122–153,176–198`、Agent `tools/knowledge_tools.py:54–115`。
+
+**移动目录的现行副作用：** 页面PATCH即使只改 `folder_id`，也递增版本并把 `last_edit_source` 设为user或agent；后台 `_pipeline_protected` 看到非pipeline身份后保护整页正文，后续来源变化登记问题。人工移动页面与人工维护正文共用同一个保护标记，这是需要调整的行为。目录本身重命名或移动走独立目录接口，更新旗下页面路径时没有上述页面PATCH行为。
+
+**提取方面的判断：** 当前按精确slug归组，并按资料ID组织同页贡献；缺少同义归并、同名消歧和跨资料综合。页面新增主要由模型抽取及slug是否已存在决定，可独立检索、信息增量和主题复用尚未形成明确门槛。现有API测试 `tests/apps/ai4ss/integration/api/test_knowledge_wiki.py:111–134` 用手工双链验证入出链；自动生成专项测试没有连通性断言，本轮未重跑模型或测试。
+
+**建议，尚未实施：** 给导读补充本次实际生成条目的链接，明确关系为资料包含/来源；将本批候选和相关已有页的slug、标题及别名提供给撰写阶段，在有依据的关系处生成并校验双链。网络视图获取完整图所需的节点和边，或准确显示分页范围。目录按稳定主题复用和创建，页面归类与正文保护分别处理。同主题信息优先更新已有页，具备独立检索价值的新主题再成页。资料内关系、跨资料关系、有效目标和悬空链接需要分别验证。关于页面内链与未链接提及的通用分工，可对照[Obsidian图谱](https://obsidian.md/help/plugins/graph)和[未链接提及](https://obsidian.md/help/plugins/outgoing-links)。
+
+## 既有交付与历史快照
 
 11月9日的[完整能力审阅](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)确认分层生成主体已保留，同时发现超过10,000个有效分块时的生成提交限制。该限制随后通过PR1017修复并合入`develop`，自动生成完整保留引用，10,000与10,001分块的生成、保存、编辑和恢复回归通过，实际范围见[三项修复交付](implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机共享5006此前已按本人要求更新到包含PR1001的版本并重启，API与10个worker检查通过，见[开发机更新](implementation-2026-11-06.md#11月9日开发机5006更新)；三项修复合入后本轮未再更新5000/5006，测试机运行未复验。
 
