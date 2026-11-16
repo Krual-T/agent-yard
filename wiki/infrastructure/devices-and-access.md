@@ -6,7 +6,7 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-16T14:01:46+08:00
+  at: 2026-11-16T14:07:44+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
@@ -14,7 +14,7 @@ sources:
   - id: ssh-device-alias-merge-20261116
     resource: command://local/2026-11-16-ssh-device-alias-merge
     author: agent:jarvis
-    title: 按本人要求将小新和星曜各收敛为一个SSH入口并验证密钥登录
+    title: 按本人要求将全部SSH连接收敛为具名入口，验证保留参数及本机登录
   - id: ssh-config-audit-20261116
     resource: command://local/2026-11-16-ssh-config-audit
     author: agent:jarvis
@@ -252,7 +252,7 @@ sources:
 
 | 稳定对象 | 系统主机名 | 系统 | SSH 访问 | 已确认关系与用途 |
 | --- | --- | --- | --- | --- |
-| 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home`、`localhost`、`127.0.0.1`、`::1` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。2026-11-16 将四个入口合并到同一配置块，保留原有命令与账户。 |
+| 当前 LifeKernel 主机 | `Shaokun.Tang-ThinkPad` | Ubuntu 24.04 | `DT-Home` → `Shaokun.Tang@localhost` | Codex 从本机经 SSH 回连同一台主机；用于让实验室远程使用和宿舍直接使用时共享同一远程宿主下的会话。使用独立的 ED25519 身份文件并限制只提交该密钥，已验证无交互公钥登录。2026-11-16 统一保留 `DT-Home`，移除 `localhost` 与回环 IP 的配置别名；密钥登录验证成功。 |
 | 法雨开发机 | `iZ2ze51uio4oupbxi7ln58Z` | Linux | `fayu-dev-tsk` → `tsk@182.92.185.42` | 阿里云 ECS；2026-11-11 通过该实例的元数据接口实查：地域 `cn-beijing`，可用区 `cn-beijing-f`，分别对应华北2（北京）和北京可用区F。元数据主机名与实机一致。[实查依据](command://ssh/fayu-dev-tsk/2026-11-11-ecs-instance-metadata)；[官方地域映射](https://help.aliyun.com/zh/ecs/user-guide/regions-and-zones)。 |
 | [邓采方](../people/deng-caifang.md)的 XingYao Windows | `Clingmoon-XingYao` | Windows | `dcf-xingyao` → `Clingmoon@clingmoon-xingyao.taildeb999.ts.net`（`100.122.131.2`） | 2026-11-05 本人说明设备归属并要求配置免密登录。LifeKernel 主机使用独立 ED25519 身份文件 `~/.ssh/id_ed25519_dcf_xingyao`，固定主机公钥并启用严格校验。2026-11-16 按本人要求将五个匹配名称收敛为 `dcf-xingyao`，已验证密钥登录。远端账户属于管理员组，公钥放在 `C:\ProgramData\ssh\administrators_authorized_keys`，文件所有者为 Administrators，仅 Administrators 和 SYSTEM 有访问权限。快捷别名和原始命令均已在禁用密码与交互认证、禁用 SSH Agent 的条件下验证登录成功。[本人说明](conversation://lifekernel/2026-11-05-dcf-xingyao-ssh) [核验](command://ssh/dcf-xingyao/2026-11-05-key-login) |
 | 汤少坤的 Windows 设备 | `Krual-XiaoXinPro-14-AHP9` | Windows | `XiaoXin` → `Krual@100.72.215.86` | 2026-10-26 已通过独立密钥连接并核对主机与用户，保留 `IdentitiesOnly yes` 和严格主机密钥校验。2026-11-16 按本人要求移除完整设备名别名，仅保留 `XiaoXin`，已验证密钥登录。校园网 exe 的源码、计划任务与改进状态见 [Windows 校园网记录](windows-hhu-autologin.md)。[配置来源](command://ssh-config/2026-10-23-XiaoXin) [连接核验](command://ssh/XiaoXin/2026-10-26-hhu-autologin-readonly-review) |
@@ -268,7 +268,7 @@ sources:
 | DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-9bdc48825d-f8670bee` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:23115` | Fayu 的 PaddleOCR 解析后端；使用独立 ED25519 身份文件，曾验证免交互公钥登录。2026-11-16 从 LifeKernel 和 Fayu 两端连接该端口均被拒绝，保留入口待确认实例及端口。 |
 
-2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块合并为 15 个。随后按本人要求，将小新和星曜各收敛为一个入口，当前共保留 23 个匹配名称；逐项比对确认保留入口的生效参数一致，两台设备均通过密钥登录验证。`DT-Home` 与本机回环入口共用配置；3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。上述两项异常在配置中归入“待核对的连接”，后续使用前实时复查。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge)
+2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块收敛为 15 个具名入口，每个 `Host` 只保留一个名称；重复设备名、纯 IP、`localhost` 及回环地址别名均已移除。逐项比对确认 15 个保留入口的生效参数一致，`DT-Home`、小新和星曜均通过密钥登录验证。3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。上述两项异常在配置中归入“待核对的连接”，后续使用前实时复查。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge)
 
 `dcf-xingyao` 上的 **Moonguard** 项目位于 Ubuntu WSL 2 的 `/home/clingmoon/Moonguard`，默认 Linux 用户为 `clingmoon`。2026-11-05 实读确认根目录含 `.git`、`AGENTS.md`、`projects/` 和 `wiki/`。Windows 文件管理器可通过 `\\wsl.localhost\Ubuntu\home\clingmoon\Moonguard` 访问；远程读取可用 `ssh dcf-xingyao` 后执行 `wsl -d Ubuntu`。[位置核验](command://ssh/dcf-xingyao/2026-11-05-wsl-moonguard-location) 同日已按本人要求建立基于 LifeKit 的小写实例，直接下载状态与待实施方案见[Moonguard 迁移页](../projects/moonguard-lifekit-migration.md)。
 
