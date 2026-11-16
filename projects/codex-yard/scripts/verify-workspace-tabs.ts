@@ -52,12 +52,14 @@ try {
   checks.push('The current chat is the selected official workspace tab');
   const editor = page.getByRole('textbox', { name: '和 Codex 一起工作', exact: true });
   await editor.fill('标签切换后保留的草稿');
-  await page.getByRole('button', { name: '打开侧边面板标签页', exact: true }).click();
+  await page.getByRole('button', { name: '新标签页', exact: true }).click();
+  await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).waitFor();
   await capture('02-new-tab');
-  await page.getByRole('menuitem', { name: /^文件/ }).click();
+  assert.equal(await page.locator('.yard-new-tab-card').getByText('更改', { exact: true }).count(), 0);
+  await page.locator('.yard-new-tab-card').filter({ hasText: /^文件$/ }).click();
   await page.getByRole('tab', { name: /文件/ }).waitFor();
   await capture('03-files');
-  checks.push('The official + menu opens the existing Files tab');
+  checks.push('The + button opens New tab and its Files card opens the existing Files tab without a Changes card');
   await page.keyboard.press('Control+1');
   await chatTab.and(page.locator('[aria-selected="true"]')).waitFor({ timeout: 3000 });
   checks.push('Ctrl+1 selects the chat through the official command handler');

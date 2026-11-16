@@ -51,6 +51,7 @@ import { adaptAutomationModule } from './automation-renderer.ts';
 import { PortForwarding } from './port-forwarding.ts';
 import { adaptPortForwardingMenu } from './port-forwarding-renderer.ts';
 import { adaptFilePreviewModule } from './file-preview-renderer.ts';
+import { adaptNewTabModule } from './new-tab-renderer.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
@@ -380,6 +381,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         content = adaptAutomationModule(path, content);
         content = adaptPortForwardingMenu(path, content);
         content = adaptFilePreviewModule(path, content);
+        content = adaptNewTabModule(path, content);
       }
       if (path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path)) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');

@@ -10,6 +10,14 @@ The project's MIT license applies to project-authored source and excludes `vendo
 
 Changes to Codex App's private module exports or host contracts can require updates to the version boundary in `src/native/renderer-assets.ts` and the corresponding host code. Compatibility with other renderer versions is not assumed. The CLI/daemon versions and the separate UI reference version are documented in README.md.
 
+The project-authored New tab surface in `src/native/new-tab-view.tsx` follows the
+layout and action composition inspected in App **26.1111.21308** (Windows package
+**26.1111.2228.0**, `webview/assets/async/350901.9887d1d57a.js`). It uses the
+checked-in renderer's action registry, search, menus, tab lifecycle and React
+runtime through `new-tab-renderer.ts`. The newer package is a development
+reference; its code and installed resources are not loaded at runtime, and the
+fixed upstream snapshot remains unchanged.
+
 ## Native conversation tool adapter and derived kernel
 
 `vendor/native-app-tools/26.1013.40934/server.mjs` is the unmodified official
