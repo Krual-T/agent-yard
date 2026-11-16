@@ -225,7 +225,7 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     return endpoint === 'read-file' ? { contents: data.toString('utf8') } : { contentsBase64: data.toString('base64'), mimeType: mediaType(target, data) };
   }
 
-  async function http(request: IncomingMessage, response: ServerResponse, url: URL) {
+  async function http(request: IncomingMessage, response: ServerResponse, url: URL, htmlPolicy = visualizationSandboxPolicy) {
     if (['/api/files/download', '/api/files/content', '/api/files/html-preview'].includes(url.pathname) && ['GET', 'HEAD'].includes(request.method || '')) {
       const hostId = host(url.searchParams.get('hostId')), target = path(url.searchParams.get('path'), hostId);
       const name = filename(url.searchParams.get('name') || basename(target));
@@ -249,7 +249,7 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       if (html) new TextDecoder('utf-8', { fatal: true }).decode(data);
       response.writeHead(200, { 'Content-Type': html ? 'text/html; charset=utf-8' : mediaType(target, data), 'Content-Length': data.length,
         'Cache-Control': 'no-store',
-        ...(html ? { 'Content-Security-Policy': visualizationSandboxPolicy, 'X-Content-Type-Options': 'nosniff' }
+        ...(html ? { 'Content-Security-Policy': htmlPolicy, 'X-Content-Type-Options': 'nosniff' }
           : { 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(name).replaceAll("'", '%27') }) });
       response.end(data); return true;
     }

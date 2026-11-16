@@ -85,6 +85,8 @@ test('local HTML links are read on the Yard host with bounded bytes and an isola
   assert.match(result.headers.get('content-security-policy')!, /sandbox allow-scripts;/);
   assert.doesNotMatch(result.headers.get('content-security-policy')!, /allow-same-origin/);
   assert.match(result.headers.get('content-security-policy')!, /connect-src data: blob:/);
+  assert.equal(result.headers.get('content-security-policy')!.split('frame-ancestors ')[1],
+    `${h.app.url} ${h.app.url.replace('127.0.0.1', 'localhost')} https://workbench.example.ts.net:8765`);
   assert.equal(result.headers.get('referrer-policy'), 'no-referrer');
   assert.equal((await fetch(preview(address + '/gallery.html'), { method: 'POST' })).status, 405);
   for (const url of ['http://example.com/gallery.html', 'http://127.0.0.2/gallery.html', 'file:///tmp/gallery.html',
@@ -229,6 +231,10 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   assert.match(preview.headers.get('content-security-policy')!, /sandbox allow-scripts;/);
   assert.doesNotMatch(preview.headers.get('content-security-policy')!, /allow-same-origin/);
   assert.match(preview.headers.get('content-security-policy')!, /connect-src data: blob:/);
+  const parents = `${h.app.url} ${h.app.url.replace('127.0.0.1', 'localhost')} https://workbench.example.ts.net:8765`;
+  assert.equal(preview.headers.get('content-security-policy')!.split('frame-ancestors ')[1], parents);
+  const sandbox = await fetch(h.app.url + '/?app=skybridge');
+  assert.equal(sandbox.headers.get('content-security-policy')!.split('frame-ancestors ')[1], parents);
   assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: text }))).status, 400);
   await truncate(html, 5_000_001);
   assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: html }))).status, 200);

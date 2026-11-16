@@ -5,7 +5,7 @@ import { visualizationSandboxPolicy } from './visualizations.ts';
 
 /** Read a self-contained HTML result on the Yard machine. Never forward browser
  * cookies or credentials, follow redirects, or run the page in Yard's origin. */
-export async function localHtmlPreview(request: IncomingMessage, response: ServerResponse, params: URLSearchParams) {
+export async function localHtmlPreview(request: IncomingMessage, response: ServerResponse, params: URLSearchParams, policy = visualizationSandboxPolicy) {
   let target: URL;
   try {
     target = new URL(params.get('url') ?? '');
@@ -44,7 +44,7 @@ export async function localHtmlPreview(request: IncomingMessage, response: Serve
       const data = Buffer.concat(chunks);
       new TextDecoder('utf-8', { fatal: true }).decode(data);
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': data.length,
-        'Cache-Control': 'no-store', 'Content-Security-Policy': visualizationSandboxPolicy,
+        'Cache-Control': 'no-store', 'Content-Security-Policy': policy,
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
       response.end(request.method === 'HEAD' ? undefined : data);
     } finally { upstream.destroy(); }
