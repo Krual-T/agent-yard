@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-16T15:36:00+08:00
+  at: 2026-11-16T16:28:11+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: windows-chrome-preference-20261116
+    resource: conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e
+    author: human:tang-shaokun
+    title: 本人说明Windows设备均使用Chrome，当前浏览器通知排查无需考虑Edge
   - id: paddle-ocr-endpoint-migration-20261116
     resource: command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration
     author: agent:jarvis
@@ -328,6 +332,10 @@ MFT25 的用途为水下多鱼跟踪。另在 `/home/liuyi2/section3/Person-ReID
 三套压缩包通过 Hugging Face 的 `hf-mirror.com` 镜像下载，文件大小与仓库元数据一致；所有解压文件的 ZIP CRC 校验通过，图片数量及 MSMT17 清单对应关系核验通过，各数据分区抽样 JPEG 经 Pillow `Image.verify()` 检查通过。MSMT17 的 `list_train.txt` 有 30,248 张、`list_val.txt` 有 2,373 张，四份清单合计 126,441 张图片。镜像包额外携带的两张未入清单图片单独保存在 `/data1/users/tsk/.reid-downloads/MSMT17_V1_unlisted/`，数据目录与标准清单保持一致。
 
 原始三个 ZIP、下载计划、解压记录及含来源和验收结果的 `manifest.json` 均保留在 `/data1/users/tsk/.reid-downloads/`，原始数据未复制到 LifeKernel 仓库。[下载与验收](command://ssh/hhu-lab-3090-tsk/2026-11-08-reid-download-and-verify)
+
+## Windows 浏览器选择
+
+2026-11-16，汤少坤说明 Windows 设备均使用 Chrome；浏览器通知的配置和排查按 Chrome 处理，本轮无需考虑 Edge。[本人说明](conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e)
 
 ## ThinkPad 桌面切换
 
