@@ -61,6 +61,18 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   return { root, fake, app, connect };
 }
 
+async function publicPreview(url: string) {
+  // fetch normalizes Host to its URL; the reverse proxy preserves the public
+  // host, so exercise that request shape with the native HTTP client.
+  return new Promise<{ status: number | undefined; policy: string }>((resolve, reject) => {
+    get(url, { headers: { Host: 'workbench.example.ts.net:8765' } }, response => {
+      response.once('error', reject);
+      response.once('end', () => resolve({ status: response.statusCode, policy: String(response.headers['content-security-policy']) }));
+      response.resume();
+    }).once('error', reject);
+  });
+}
+
 test('local HTML links are read on the Yard host with bounded bytes and an isolated document', async t => {
   const h = await fixture(t);
   const markup = '<h1>LOCAL_HTML_OK</h1><script>window.ok=true</script>' + ' '.repeat(6 * 1024 * 1024);
@@ -85,8 +97,7 @@ test('local HTML links are read on the Yard host with bounded bytes and an isola
   assert.match(result.headers.get('content-security-policy')!, /sandbox allow-scripts;/);
   assert.doesNotMatch(result.headers.get('content-security-policy')!, /allow-same-origin/);
   assert.match(result.headers.get('content-security-policy')!, /connect-src data: blob:/);
-  assert.equal(result.headers.get('content-security-policy')!.split('frame-ancestors ')[1],
-    `${h.app.url} ${h.app.url.replace('127.0.0.1', 'localhost')} https://workbench.example.ts.net:8765`);
+  assert.equal(result.headers.get('content-security-policy')!.split('frame-ancestors ')[1], "'self'");
   assert.equal(result.headers.get('referrer-policy'), 'no-referrer');
   assert.equal((await fetch(preview(address + '/gallery.html'), { method: 'POST' })).status, 405);
   for (const url of ['http://example.com/gallery.html', 'http://127.0.0.2/gallery.html', 'file:///tmp/gallery.html',
@@ -98,6 +109,9 @@ test('local HTML links are read on the Yard host with bounded bytes and an isola
   assert.equal((await fetch(preview(address + '/data.html'))).status, 502);
   assert.equal((await fetch(preview(address + '/large.html'))).status, 413);
   assert.deepEqual(requests, ['/gallery.html?q=1', '/redirect.html', '/data.html', '/large.html']);
+  const securePreview = await publicPreview(preview(address + '/gallery.html'));
+  assert.equal(securePreview.status, 200);
+  assert.equal(securePreview.policy.split('frame-ancestors ')[1], 'https://workbench.example.ts.net:8765');
   assert.equal((await fetch(preview(address + '/gallery.html'), { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
 });
 
@@ -231,10 +245,12 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   assert.match(preview.headers.get('content-security-policy')!, /sandbox allow-scripts;/);
   assert.doesNotMatch(preview.headers.get('content-security-policy')!, /allow-same-origin/);
   assert.match(preview.headers.get('content-security-policy')!, /connect-src data: blob:/);
-  const parents = `${h.app.url} ${h.app.url.replace('127.0.0.1', 'localhost')} https://workbench.example.ts.net:8765`;
-  assert.equal(preview.headers.get('content-security-policy')!.split('frame-ancestors ')[1], parents);
-  const sandbox = await fetch(h.app.url + '/?app=skybridge');
-  assert.equal(sandbox.headers.get('content-security-policy')!.split('frame-ancestors ')[1], parents);
+  assert.equal(preview.headers.get('content-security-policy')!.split('frame-ancestors ')[1], "'self'");
+  for (const route of ['/?app=skybridge', '/api/files/html-preview?' + new URLSearchParams({ path: html })]) {
+    const sandbox = await publicPreview(h.app.url + route);
+    assert.equal(sandbox.status, 200);
+    assert.equal(sandbox.policy.split('frame-ancestors ')[1], 'https://workbench.example.ts.net:8765');
+  }
   assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: text }))).status, 400);
   await truncate(html, 5_000_001);
   assert.equal((await fetch(h.app.url + '/api/files/html-preview?' + new URLSearchParams({ path: html }))).status, 200);

@@ -273,19 +273,18 @@ export async function createNativeWorkbench(options: Options = {}) {
   }, 2000);
   reconnectControl.unref();
 
-  function pageOrigins() {
+  function sandboxPolicy(request: import('node:http').IncomingMessage) {
+    // Use the configured HTTPS parent explicitly for opaque-origin frames.
+    // Loopback pages retain their existing same-origin framing policy.
+    return publicOrigin && request.headers.host === new URL(publicOrigin).host
+      ? visualizationSandboxPolicy.replace("frame-ancestors 'self'", 'frame-ancestors ' + publicOrigin)
+      : visualizationSandboxPolicy;
+  }
+  function allowed(request: import('node:http').IncomingMessage, requireOrigin = false, pageRoute = false) {
     const address = server.address();
     const actualPort = typeof address === 'object' && address ? address.port : port;
     const localOrigins = [`http://127.0.0.1:${actualPort}`, `http://localhost:${actualPort}`];
-    return [...localOrigins, ...(publicOrigin ? [publicOrigin] : [])];
-  }
-  function sandboxPolicy() {
-    // Sandboxed documents have an opaque origin. List the permitted Yard
-    // parents explicitly so HTTPS embedding does not depend on 'self'.
-    return visualizationSandboxPolicy.replace("frame-ancestors 'self'", 'frame-ancestors ' + pageOrigins().join(' '));
-  }
-  function allowed(request: import('node:http').IncomingMessage, requireOrigin = false, pageRoute = false) {
-    const allowedOrigins = pageOrigins();
+    const allowedOrigins = [...localOrigins, ...(publicOrigin ? [publicOrigin] : [])];
     const hosts = allowedOrigins.map(origin => new URL(origin).host);
     const documentNavigation = pageRoute && !requireOrigin && request.method === 'GET' &&
       request.headers['sec-fetch-mode'] === 'navigate' && request.headers['sec-fetch-dest'] === 'document';
@@ -304,7 +303,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
       if (path === '/' && url.searchParams.get('app') === 'skybridge') {
         if (request.method !== 'GET') { response.writeHead(405); response.end(); return; }
-        response.setHeader('Content-Security-Policy', sandboxPolicy());
+        response.setHeader('Content-Security-Policy', sandboxPolicy(request));
         response.setHeader('Referrer-Policy', 'no-referrer');
         response.writeHead(200, { 'Content-Type': mime['.html'] }); response.end(sandboxHtml);
         return;
@@ -327,12 +326,12 @@ export async function createNativeWorkbench(options: Options = {}) {
         return;
       }
       if (path === '/api/local-html-preview') {
-        await localHtmlPreview(request, response, url.searchParams, sandboxPolicy()); return;
+        await localHtmlPreview(request, response, url.searchParams, sandboxPolicy(request)); return;
       }
       if (path.startsWith('/api/files/')) {
         if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403); response.end(); return; }
         try {
-          if (await files.http(request, response, new URL(request.url!, 'http://local'), sandboxPolicy())) return;
+          if (await files.http(request, response, new URL(request.url!, 'http://local'), sandboxPolicy(request))) return;
         } catch (error) {
           response.writeHead(400, { 'Content-Type': mime['.json'] });
           response.end(JSON.stringify({ error: (error as Error).message })); return;
