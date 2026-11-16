@@ -7,7 +7,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-16T16:31:22+08:00'
+  at: '2026-11-16T17:31:50+08:00'
 sources:
 - id: markdown-images-request-20261116
   resource: conversation://codex/01a1e347-3fb1-74d2-904d-a8f53d2e2e22
@@ -21,6 +21,10 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-images-20261116/
   author: agent:jarvis
   title: 隐藏桌面App后的本机与SSH路由夹具验收，以及原文24张PNG逐图检查
+- id: markdown-images-deployment-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-images-20261116/deployment/
+  author: agent:jarvis
+  title: 本人授权更新后的正式部署与原文27张PNG在线验收
 - id: original-record-1
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md
   author: project:lifekernel
@@ -48,7 +52,9 @@ sources:
 
 类型检查与225项自动测试通过。在屏蔽 `/usr/lib/chatgpt`、隔离 CLI 数据目录和浏览器的环境中，使用 CLI `0.164.0`、固定界面 `26.1013.40934` 和本机脚本模型响应，验证绝对路径、相对路径、父目录、`file://`、编码文件名及引用式图片；SSH 路由使用回环传输夹具，以不同尺寸的本机、远端图片确认读取身份。原始 Markdown 当时已补充至24张PNG，逐张滚动检查全部加载成功。Word、Excel、PowerPoint、PDF、HTML、Markdown、CSV整组预览与下载字节保持检查通过，页面异常为0。
 
-本轮交付代码与隔离验收，正式服务尚未更新；更新服务按开发协作规则等待本人明确指令。验收报告、截图与私人原文验证脚本保存在上述忽略目录。
+本人随后明确要求“更新”。17:24（UTC+8），正式8765更新到已验证的 LifeKernel `main@509f54156c882989949deea8768517d788109bd5`，网页进程1237899。更新前核对同项目活跃任务、正式实例进程、交互终端、调度器、在途请求、模块修改与锁；保留原配置、固定数据目录及共享daemon1870678的原启动标识。首次切换恢复“蓝藻标注”转发时，接收端7860仍被占用，流程回退到旧版；通过原SSH控制连接正常退出、确认端口释放后，重新切换成功并恢复原转发。
+
+正式HTTP与Tailscale HTTPS均返回 `/web-renderer-v7` 及新版图片适配。在线验收时原文已补至27张PNG，两种入口逐文件核对原始字节一致；从正式HTTPS原会话打开Markdown并滚动，27张图片全部显示，页面异常与本站资源失败均为0。调度器正常，原“蓝藻标注”转发保持运行。部署、回退和在线截图保存在上述私人证据目录的 `deployment/`，运行版本保存在模块 `.local/deployment.json`；刷新Yard后重新打开文档即可加载新版。
 
 ## 文档预览（2026-11-15）
 
