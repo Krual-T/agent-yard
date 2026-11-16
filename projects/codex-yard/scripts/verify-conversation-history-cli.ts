@@ -1,0 +1,129 @@
+// Standalone CLI + loopback provider. No account, desktop process or shared daemon.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { once } from 'node:events';
+import { chromium } from 'playwright-core';
+import { createNativeWorkbench } from '../src/native/server.ts';
+import { record } from '../src/native/protocol.ts';
+import type { ThreadSummary, TurnSummary, Page, RpcMessage } from '../lib/codex-protocol.ts';
+
+const root = await mkdtemp('/tmp/yard-history-cli-');
+const codexHome = join(root, 'codex'), dataDir = join(root, 'data');
+const output = resolve(process.env.AGENTS_HISTORY_CLI_EVIDENCE ?? '.local/conversation-history/cli');
+await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(output, { recursive: true })]);
+await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'CLI history fixture', path: root }]));
+let responses = 0;
+const provider = createServer(async (request, response) => {
+  let body = ''; for await (const chunk of request) body += chunk;
+  if (!request.url?.endsWith('/responses')) { response.writeHead(404).end('{}'); return; }
+  const value = record(JSON.parse(body)), input = Array.isArray(value.input) ? value.input.map(record) : [];
+  let lastUser = input.length - 1;
+  while (lastUser >= 0 && input[lastUser]?.role !== 'user') lastUser--;
+  const prompt = JSON.stringify(input[lastUser] ?? {});
+  const command = prompt.includes('HISTORY_COMMAND') && !input.slice(lastUser + 1).some(item => item.type === 'function_call_output');
+  const marker = prompt.includes('HISTORY_LIVE_OK') ? 'HISTORY_LIVE_OK' : (prompt.match(/CLI response [01]\/[0-9]+/)?.[0] ?? 'CLI response');
+  const id = 'response-' + ++responses;
+  const item = command ? { id: 'call-' + responses, type: 'function_call', name: 'exec_command', call_id: 'call-' + responses,
+    arguments: JSON.stringify({ cmd: 'printf HISTORY_ACTIVITY_OK' }), status: 'completed' }
+    : { id: 'message-' + responses, type: 'message', role: 'assistant', status: 'completed',
+      content: [{ type: 'output_text', text: marker, annotations: [] }] };
+  response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+  const event = (type: string, data: Record<string, unknown>) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+  event('response.created', { response: { id, object: 'response', status: 'in_progress', output: [] } });
+  event('response.output_item.added', { output_index: 0, item: { ...item, status: 'in_progress' } });
+  if (!command) {
+    event('response.content_part.added', { output_index: 0, item_id: item.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
+    event('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta: marker });
+    if (marker === 'HISTORY_LIVE_OK') await delay(500);
+  }
+  event('response.output_item.done', { output_index: 0, item });
+  event('response.completed', { response: { id, object: 'response', status: 'completed', output: [item],
+    usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2, input_tokens_details: { cached_tokens: 0 } } } });
+  response.end();
+});
+await new Promise<void>(resolve => provider.listen(0, '127.0.0.1', resolve));
+const port = (provider.address() as import('node:net').AddressInfo).port;
+await writeFile(join(codexHome, 'config.toml'), `model = "gpt-5.2-codex"\nmodel_provider = "fixture"\napproval_policy = "never"\nsandbox_mode = "danger-full-access"\n[model_providers.fixture]\nname = "History fixture"\nbase_url = "http://127.0.0.1:${port}/v1"\nwire_api = "responses"\nrequires_openai_auth = false\n[features]\ncode_mode = false\n`, { mode: 0o600 });
+const socketPath = join(root, 'backend.sock');
+const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
+  env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
+});
+let log = ''; child.stdout.on('data', chunk => { log += chunk; }); child.stderr.on('data', chunk => { log += chunk; });
+let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+const checks: string[] = [], errors: string[] = [];
+const report: Record<string, unknown> = { checks, errors, renderer: '26.1013.40934', provider: 'loopback scripted Responses' };
+try {
+  for (let i = 0; ; i++) {
+    try { await access(socketPath); break; } catch {
+      if (i >= 100 || child.exitCode !== null) throw new Error(log || 'CLI socket did not start');
+      await delay(100);
+    }
+  }
+  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath,
+    hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+  report.cli = app.control.server?.userAgent;
+  const ids: string[] = [];
+  for (let index = 0; index < 2; index++) {
+    const { thread } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+    ids.push(thread.id);
+    await app.control.request('thread/name/set', { threadId: thread.id, name: index ? 'CLI switch fixture' : 'CLI history fixture' }, { mutating: true });
+    for (let turn = 0; turn < 4; turn++) {
+      const completed = new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => { app!.control.off('message', listener); reject(new Error('CLI turn timed out')); }, 20000);
+        const listener = (message: RpcMessage) => {
+          const params = record(message.params);
+          if (message.method === 'turn/completed' && params.threadId === thread.id) {
+            clearTimeout(timer); app!.control.off('message', listener);
+            if (record(params.turn).status === 'failed') reject(new Error(JSON.stringify(params.turn)));
+            else resolve();
+          }
+        };
+        app!.control.on('message', listener);
+      });
+      await app.control.request('turn/start', { threadId: thread.id,
+        input: [{ type: 'text', text: `HISTORY_COMMAND. Then reply CLI response ${index}/${turn}`, text_elements: [] }] }, { mutating: true });
+      await completed;
+    }
+  }
+  const summary = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'summary', limit: 3, sortDirection: 'desc' });
+  assert.equal(summary.data.length, 3); assert.ok(summary.nextCursor);
+  assert.ok(summary.data.every(turn => turn.items.every(item => item.type === 'userMessage' || item.type === 'agentMessage')));
+  checks.push('CLI paginates real persisted summaries without tool output');
+  browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
+    headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addLocatorHandler(page.getByRole('button', { name: /^(Continue with current model|继续使用当前模型)$/ }), async button => { await button.click(); });
+  const start = performance.now();
+  await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + ids[0]), { waitUntil: 'commit' });
+  await page.getByText('CLI response 0/3', { exact: true }).waitFor({ timeout: 30000 });
+  report.firstHistoryMs = Math.round(performance.now() - start);
+  await page.getByRole('button', { name: '查看完整过程', exact: true }).last().click();
+  await page.getByRole('button', { name: /^(Ran|已运行)/ }).last().waitFor({ timeout: 10000 });
+  checks.push('Pinned UI opens the original CLI command activity on demand');
+  await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'CLI switch fixture' }).first().click();
+  await page.getByText('CLI response 1/3', { exact: true }).waitFor({ timeout: 10000 });
+  const editor = page.getByRole('textbox').last();
+  await editor.fill('Reply HISTORY_LIVE_OK'); await editor.press('Enter');
+  await page.getByText('HISTORY_LIVE_OK', { exact: true }).waitFor({ timeout: 30000 });
+  checks.push('Same-page switch continues the existing CLI conversation and displays its streamed reply');
+  await page.screenshot({ path: join(output, 'continued.png') });
+  assert.deepEqual(errors, []);
+  report.ok = true;
+} catch (error) {
+  report.ok = false; report.failure = String(error); throw error;
+} finally {
+  await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
+  await writeFile(join(output, 'daemon.log'), log);
+  await browser?.close(); await app?.close();
+  if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); }
+  await new Promise<void>(resolve => provider.close(() => resolve()));
+  await rm(root, { recursive: true, force: true });
+  console.log(JSON.stringify(report));
+}

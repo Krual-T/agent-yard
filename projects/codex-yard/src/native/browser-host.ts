@@ -13,8 +13,15 @@ import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge.ts';
 import { visualizationService } from './visualizations.ts';
+import { HistoryStartup } from './history-startup.ts';
 
 const version = '26.1013.40934';
+const historyStartup = new HistoryStartup(new URLSearchParams(location.search).get('initialRoute'));
+window.addEventListener('yard-conversation-history-ready', () => {
+  requestAnimationFrame(() => requestAnimationFrame(() => historyStartup.release()));
+}, { once: true });
+window.addEventListener('pointerdown', () => historyStartup.release(), { once: true, capture: true });
+window.addEventListener('keydown', () => historyStartup.release(), { once: true, capture: true });
 const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
@@ -126,6 +133,7 @@ async function send(message: HostMessage) {
   if (message.type === 'browser-sidebar-owner-sync' && typeof message.ownerRoutePath === 'string') {
     ownerRoute = message.ownerRoutePath; syncRoute(); return;
   }
+  await historyStartup.wait(message);
   await opened;
   if (message.type === 'worker-request' && message.request) pending.set(workerKey(message.workerId, message.request.id), message);
   else if (message.request) pending.set(rpcKey(message.hostId, message.request.id), message);

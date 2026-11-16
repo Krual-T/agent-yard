@@ -14,7 +14,7 @@ test('equal RPC ids on separate hosts retain separate pending results after the 
   }
   const window: any = { postMessage: (message: unknown) => received.push(message), addEventListener() {} };
   runInNewContext(await readFile(new URL('../.local/native-host.js', import.meta.url), 'utf8'), {
-    window, WebSocket: BrowserSocket, location: { origin: 'http://workbench.test', href: 'http://workbench.test/' },
+    window, WebSocket: BrowserSocket, URLSearchParams, location: { origin: 'http://workbench.test', href: 'http://workbench.test/' },
     setTimeout() {}, matchMedia: () => ({ matches: false }), performance: { timeOrigin: 0 },
   });
   const socket = sockets[0]!;
@@ -40,7 +40,7 @@ test('renderer browser links open on the visiting client before a socket or serv
   class BrowserSocket extends EventTarget { send(value: unknown) { sent.push(value); } }
   const window: any = { open: (...args: unknown[]) => calls.push(args), addEventListener() {} };
   runInNewContext(await readFile(new URL('../.local/native-host.js', import.meta.url), 'utf8'), {
-    window, WebSocket: BrowserSocket, URL, location: { origin: 'http://workbench.test', href: 'http://workbench.test/' },
+    window, WebSocket: BrowserSocket, URL, URLSearchParams, location: { origin: 'http://workbench.test', href: 'http://workbench.test/' },
     setTimeout() {}, matchMedia: () => ({ matches: false }), performance: { timeOrigin: 0 },
   });
   // Leave the socket unopened: a real click must preserve user activation.

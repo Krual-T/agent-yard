@@ -19,6 +19,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Continue conversations through the existing Codex daemon, including registered SSH hosts.
 - Discover and add SSH profiles in Settings → Connections, and pin chats from the sidebar menu.
 - Use project navigation, workspace tabs, conversation history, queued messages, image attachments, and temporary side chats.
+- Open local and SSH chats with the latest three message summaries; scroll up for older messages and select 查看完整过程 to read tool activity. Persisted messages can appear while runtime restoration, model discovery and MCP status are still pending.
 - Browse files and use terminals through Codex's existing host interfaces.
 - Pair an existing Chrome browser, navigate pages, and attach selected elements to a conversation.
 - Display interactive HTML visualizations and the app's Mini interface.
@@ -116,6 +117,8 @@ Open Settings → General → Notifications, select 开启本设备通知 and al
 Web Push uses the browser's push service and a Service Worker, so the Yard page can be closed. Yard and Codex must remain running. HTTPS (or local loopback), notification permission and access to the browser's push service are required; delivery also depends on OS background settings. Fully exiting a desktop browser can pause delivery. Private VAPID keys, subscriptions and observations stay in the existing private data directory. [Setup, delivery and verification](docs/browser-notifications.md).
 
 ## Development
+
+`npm run test:history:ui` opens the pinned interface against a disposable protocol fixture. It holds model, MCP and runtime restoration requests pending, checks that messages appear independently, then verifies same-page switching, older-message scrolling and activity pagination. Pass `-- --baseline` to compare the original history reader. `npm run test:history:cli` repeats opening, activity expansion, switching and a streamed follow-up with an isolated real CLI and a loopback scripted provider. Neither script uses personal conversations or an external model account. Both need Chromium; the second also needs Codex CLI. Run browser checks under the shared heavy-test lock when applicable. Evidence stays in ignored `.local/conversation-history/`.
 
 ```bash
 npm ci

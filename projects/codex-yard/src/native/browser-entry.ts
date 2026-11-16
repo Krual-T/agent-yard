@@ -18,6 +18,8 @@ import { installPortForwarding } from './port-forwarding-view.tsx';
 import { installFilePreviews } from './file-preview-view.tsx';
 import { installNewTab } from './new-tab-view.tsx';
 import { installBrowserNotifications } from './notification-view.tsx';
+import { installConversationHistory } from './conversation-history.ts';
+import { installHistoryActivity } from './conversation-history-view.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -42,6 +44,7 @@ interface RendererApplication {
 }
 
 performance.mark('workbench-entry');
+installConversationHistory();
 installMobileInput();
 // Sidebar row drags capture touch pointers before native scrolling can start.
 // Keep touch taps (click) and the rows' actual buttons, while leaving mouse and
@@ -78,6 +81,7 @@ installAutomationRecovery(runtime.gzt());
 installFilePreviews(runtime.gzt());
 installNewTab(runtime.gzt());
 const react = runtime.hMt();
+installHistoryActivity(runtime.gzt());
 installBrowserNotifications(runtime.gzt());
 if (!isMiniWindow) {
   installPortForwarding(runtime.gzt(), react);

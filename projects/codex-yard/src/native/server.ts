@@ -54,6 +54,7 @@ import { adaptNotificationSettings } from './notification-renderer.ts';
 import { adaptFilePreviewModule } from './file-preview-renderer.ts';
 import { localHtmlPreview } from './local-html-preview.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
+import { adaptConversationHistory } from './conversation-history-renderer.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
@@ -426,6 +427,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         content = adaptNotificationSettings(path, content);
         content = adaptFilePreviewModule(path, content);
         content = adaptNewTabModule(path, content);
+        content = adaptConversationHistory(path, content);
       }
       if (path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path)) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
