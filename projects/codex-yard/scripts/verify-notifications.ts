@@ -97,12 +97,17 @@ try {
   });
   await cdp.send('ServiceWorker.enable');
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
+  // Upstream model onboarding can appear after the menu or native dialog is
+  // already open. Dismiss this unrelated fixture overlay even behind a dialog.
+  const keepModel = page.getByRole('button', { name: /^(继续使用当前模型|Continue with current model)$/, includeHidden: true });
+  await page.addLocatorHandler(keepModel, async () => { await keepModel.evaluate(button => (button as HTMLButtonElement).click()); });
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + thread.id));
-  // Finish first-run model onboarding before opening a separate native dialog.
-  const keepModel = page.getByRole('button', { name: /^(继续使用当前模型|Continue with current model)$/ });
-  try { await keepModel.waitFor({ timeout: 10000 }); await keepModel.click(); } catch { /* A supplied bootstrap may already have completed onboarding. */ }
   const trigger = page.locator('#app-shell-sidebar button[aria-haspopup="menu"]').filter({ has: page.locator('svg[viewBox="0 0 53.225983 18"]') });
-  await trigger.click({ timeout: 60000 }); await page.getByRole('menuitem', { name: /^浏览器通知/ }).click();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await trigger.click({ timeout: 60000 });
+    try { await page.getByRole('menuitem', { name: /^浏览器通知/ }).click({ timeout: 5000 }); break; }
+    catch (error) { if (attempt === 2) throw error; }
+  }
   const dialog = page.getByRole('dialog', { name: '浏览器通知', exact: true }); await dialog.waitFor();
   await page.getByRole('button', { name: '开启本设备通知', exact: true }).click();
   await page.getByText('本设备通知已开启', { exact: true }).waitFor();
