@@ -1,14 +1,22 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: HTML跨设备打开与大文件预览、Markdown图片、触屏键盘、消息气泡、compact及远程项目的修复与交付
+description: 会话加载诊断、HTML跨设备打开与大文件预览、Markdown图片、触屏交互、compact及远程项目的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-16T17:31:50+08:00'
+  at: '2026-11-16T20:45:53+08:00'
 sources:
+- id: history-latency-request-20261116
+  resource: conversation://codex/01a1e451-31e7-7163-8674-c6c7ca031ec9
+  author: human:tang-shaokun
+  title: 反馈从Yard进入对话时历史加载很慢并要求分析
+- id: history-latency-diagnosis-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/history-latency-20261116/report.md
+  author: agent:jarvis
+  title: 本机独立浏览器的启动请求与历史分页耗时诊断，尚未修改产品代码
 - id: html-preview-request-20261116
   resource: conversation://codex/01a1e43a-a774-7740-89b4-244cfa4bd953
   author: human:tang-shaokun
@@ -57,6 +65,12 @@ sources:
 # Codex Yard 11月交互与宿主修复
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
+
+## 进入会话时历史加载慢（2026-11-16，待优化）
+
+本人反馈从Yard进入对话时，历史需要加载很久，并要求分析。对正式源码`28d1d835`、固定UI`26.1013.40934`和CLI daemon`0.164.0`进行本机独立浏览器诊断：轻量选题会话与九轮通知会话均在打开约22秒后收到首批历史；直接历史接口多数只需几到几十毫秒。页面冷启动加载约250个资源，传输约12 MB，解压约36 MB，捕获116～126个含worker的请求信封，其中约30次会话列表查询，并建立四台SSH主机连接。网页恢复会话的观测往返约6秒，内部耗时归属尚待分段计时。
+
+历史已经使用分页；通知会话在未滚动时继续读取旧轮次与工具明细，本次捕获16个历史分页请求、约3 MB响应。Jarvis判断优先让最新正文独立加载，延后其他主机与侧栏查询，并按展开和滚动加载工具明细及旧消息。一次缓存命中的刷新仍有明显主线程阻塞与MCP状态超时。真实客户端及同页点击切换尚需分别测量。本轮完成诊断，未修改产品代码或重启服务；[详细记录与私人证据](../../../projects/codex-yard/.local/history-latency-20261116/report.md)。
 
 ## HTML 完整可视化与大文件预览（2026-11-16）
 
