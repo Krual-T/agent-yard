@@ -23,7 +23,7 @@ sources:
   - id: weknora-lifecycle-comparison-20261116
     resource: ../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md
     author: agent:jarvis
-    title: AI4SS与WeKnora的知识处理及Wiki全生命周期固定源码对照
+    title: AI4SS与WeKnora在相同输入和事件下的Wiki内核机制对照
   - id: parity-fixes-delivery-20261109
     resource: implementation-2026-11-06.md
     author: agent:jarvis
@@ -72,7 +72,7 @@ sources:
 
 本人询问AI4SS的Wiki提取为何没有互相连接，以及页面、目录何时新增和页面怎样移入目录。本轮只读核查开发机代码和业务库，未修改应用、业务数据或服务。后端检出为 `develop@7bfbeacdd9`，本地远端引用为 `origin/develop@5bc7ecc16a`；两者在AI4SS knowledge与对应测试范围无差异。前端检出为 `user/tangshaokun/write-genre-cleanup-20261112@86436ab7e`，本轮涉及的编辑器与请求服务相对其 `origin/develop` 无差异；未抓取远端。以下是这次快照，测试机和生产库不在核查范围内。
 
-本人随后要求事无巨细比较WeKnora。完整对照见[AI4SS与WeKnora全生命周期报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)，固定WeKnora官方 `ad9149dd1b`，覆盖接收、解析、分块、索引、抽取、归并、目录、图、编辑、来源变化、删除、Agent及任务恢复。当前AI4SS `wiki_enabled` 强制为true，API拒绝关闭，解析提交无条件排Wiki；只改Wiki处理规则也会令全库未删除资料从document重新处理。此前设计讨论中的开关描述保留其历史时间范围。
+本人随后要求事无巨细比较WeKnora，并明确排除等价入口和命名差异，只比较实际内核。详见[同一输入下的Wiki内核机制对照](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)，固定WeKnora官方 `ad9149dd1b`，按相同原文、已有页面和变更事件比较身份解析、证据选择、正文合成、关系生成、分类、维护权、撤回与一致性。当前AI4SS `wiki_enabled` 强制为true，API拒绝关闭，解析提交无条件排Wiki；只改Wiki处理规则也会令全库未删除资料从document重新处理。此前设计讨论中的开关描述保留其历史时间范围。
 
 **实际数据：** 使用后端现有配置连接开发库，在只读事务内查询 `wiki_pages`、`wiki_folders`、`knowledge_bases`。6个未删除知识库共有191个未删除页面，全部为published并位于根目录；186页最后由pipeline维护，另有3页agent、2页user。191页正文均无 `[[`，保存的出链与入链总数均为0，未删除目录记录为0。这批页面在持久化内容中缺少页面间链接。
 
