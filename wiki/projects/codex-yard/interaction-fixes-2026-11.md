@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 文档预览、触屏键盘、消息气泡、compact、归档及远程项目的反馈与交付
+description: Markdown图片与文档预览、触屏键盘、消息气泡、compact、归档及远程项目的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-15T19:17:10+08:00'
+  at: '2026-11-16T16:31:22+08:00'
 sources:
+- id: markdown-images-request-20261116
+  resource: conversation://codex/01a1e347-3fb1-74d2-904d-a8f53d2e2e22
+  author: human:tang-shaokun
+  title: 截图反馈Yard无法渲染Markdown引用图片
+- id: markdown-images-implementation-20261116
+  resource: git://lifekernel/2c62ac32/projects/codex-yard/src/native/file-preview-renderer.ts
+  author: agent:jarvis
+  title: Markdown图片接入Yard文件传输并保留所选主机
+- id: markdown-images-validation-20261116
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-images-20261116/
+  author: agent:jarvis
+  title: 隐藏桌面App后的本机与SSH路由夹具验收，以及原文24张PNG逐图检查
 - id: original-record-1
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md
   author: project:lifekernel
@@ -29,6 +41,14 @@ sources:
 # Codex Yard 11月交互与宿主修复
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
+
+## Markdown 引用图片（2026-11-16）
+
+本人截图反馈 Markdown 中的引用图片显示为损坏图标。截图原文使用本机绝对路径，配图文件存在；固定界面的编辑器把文件路径转换为桌面 App 专用的 `app://fs` 地址，浏览器无法加载。修复提交 `2c62ac32` 将图片接入 Yard 现有的有界 HTTP 文件读取接口，保留编辑器的 Markdown 解析与相对路径解析；通过编辑器状态传递主机身份，使首次渲染也能读取所选 SSH 主机的图片。固定上游资源原样保留，网页资源命名空间更新为 `/web-renderer-v7`。
+
+类型检查与225项自动测试通过。在屏蔽 `/usr/lib/chatgpt`、隔离 CLI 数据目录和浏览器的环境中，使用 CLI `0.164.0`、固定界面 `26.1013.40934` 和本机脚本模型响应，验证绝对路径、相对路径、父目录、`file://`、编码文件名及引用式图片；SSH 路由使用回环传输夹具，以不同尺寸的本机、远端图片确认读取身份。原始 Markdown 当时已补充至24张PNG，逐张滚动检查全部加载成功。Word、Excel、PowerPoint、PDF、HTML、Markdown、CSV整组预览与下载字节保持检查通过，页面异常为0。
+
+本轮交付代码与隔离验收，正式服务尚未更新；更新服务按开发协作规则等待本人明确指令。验收报告、截图与私人原文验证脚本保存在上述忽略目录。
 
 ## 文档预览（2026-11-15）
 
