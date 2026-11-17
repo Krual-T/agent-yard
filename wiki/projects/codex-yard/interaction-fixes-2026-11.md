@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互、compact及远程项目的反馈与交付
+description: 附件粘贴、会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互及远程项目的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T11:07:22+08:00'
+  at: '2026-11-17T11:16:31+08:00'
 sources:
+- id: file-paste-feedback-20261117
+  resource: conversation://codex/01a1e75c-03a6-7f93-8edf-b20502c3a9ca
+  author: human:tang-shaokun
+  title: 反馈Yard普通文件似乎无法粘贴，图片可以粘贴
+- id: file-paste-implementation-20261117
+  resource: git://lifekernel/a3a70587/projects/codex-yard/src/native/file-attachment-renderer.ts
+  author: agent:jarvis
+  title: 浏览器文件上传后交回原附件管理器，保留原待处理状态、对话代次和SSH传输
+- id: file-paste-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/file-paste-20261117/evidence/result.json
+  author: agent:jarvis
+  title: 无App安装环境下，两个独立真实CLI后端的文件粘贴、拖入、发送、失败和对话切换验收
 - id: prompt-rail-source-20261117
   resource: git://lifekernel/a2d4017a/projects/codex-yard/vendor/codex-app/26.1013.40934/webview/assets/local-conversation-thread-a5549d2fbc3c.js
   author: agent:jarvis
@@ -115,6 +127,16 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 文件粘贴与拖入（2026-11-17）
+
+本人反馈普通文件似乎无法粘贴，图片可以粘贴。源码核对确认：Yard已有图片字节暂存接口，普通文件使用的 `getPathForFile` 则一直返回空，原编辑器随后跳过缺少路径的文件。
+
+修复提交 `a3a70587` 复用现有HTTP上传接口暂存文件，按浏览器 `File` 对象保存宿主路径，再交回原编辑器处理本机附件与SSH传输。同名文件使用不同暂存目录；上传期间保留原待处理状态，切换对话后丢弃过期附件及错误提示。单个文件沿用10 MiB上限，上传错误显示在原提示组件中。固定界面的适配代码保存在自有TypeScript模块，资源命名空间更新为v13。
+
+离线 `npm ci`、类型检查及237项测试通过。一次并发全量复跑出现三项定时计算超时，串行运行同一套237项测试全部通过。屏蔽桌面App安装后，使用独立CLI `0.164.0`、固定UI `26.1013.40934`、本机脚本模型响应和两个独立后端，验证普通文件与Word拖入、中文文件名、同名文件的逐字节保真、本机与SSH发送路径、上传失败后重试，以及上传期间同页切换对话。文字和图片使用真实Ctrl+V回归，页面异常为0。[验收记录](../../../projects/codex-yard/.local/file-paste-20261117/evidence/result.json)
+
+普通文件使用DOM剪贴板与拖入夹具，系统文件管理器的真实剪贴板仍需在对应设备验收。浏览器需在粘贴事件中提供文件内容；只提供文字或路径时可用附件选择。本轮交付代码与验证记录，未执行正式服务更新。
 
 ## 右栏新标签页与 Pad 反馈（2026-11-17）
 
