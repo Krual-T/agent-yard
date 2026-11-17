@@ -57,8 +57,10 @@ test('a stale list response cannot overwrite a newer receipt or runtime status n
   const request: HostMessage = { type: 'mcp-request', hostId: 'local', request: { id: 1, method: 'thread/list', params: {} } };
   store.begin(request);
   store.observe(notify('first', unread));
+  const beforeActive = store.snapshot();
   store.observe({ type: 'mcp-notification', hostId: 'local', method: 'thread/status/changed',
     params: { threadId: 'first', status: { type: 'active' } } });
+  assert.notEqual(store.snapshot(), beforeActive, 'runtime status invalidates sidebar subscribers with the same unread receipt');
   store.observe({ type: 'mcp-response', hostId: 'local', message: { id: 1, result: {
     data: [{ id: 'first', status: { type: 'idle' } }], readStates: { first: read },
   } } }, request);

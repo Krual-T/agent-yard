@@ -154,24 +154,27 @@ try {
   await pages[1].getByRole('menuitem', { name: /Mark.*unread|标记.*未读/i }).click();
   await waitReceipt(ids[0], true);
   await waitBrowserReceipt(pages[0], ids[0], true);
-  await waitFirstRow(pages[0], names[0]);
+  await Promise.all(pages.map(page => waitFirstRow(page, names[0])));
   await pages[0].reload();
   await waitBrowserReceipt(pages[0], ids[0], true);
   checks.push('Native Mark unread persists in app-server, synchronizes another browser and survives reloading');
   const externalState: { readState: ThreadReadState } = await app.control.request<{ readState: ThreadReadState }>('thread/read', { threadId: ids[0], includeTurns: false });
   await app.control.request('thread/readState/update', { threadId: ids[0], expectedRevision: externalState.readState.revision, operation: { type: 'read' } }, { mutating: true });
   await Promise.all(pages.map(page => waitBrowserReceipt(page, ids[0], false)));
-  await waitFirstRow(pages[0], names[1]);
+  await Promise.all(pages.map(page => waitFirstRow(page, names[1])));
   checks.push('A separate backend client marks the thread read; both browsers update and reorder without reloading');
   releaseActive();
   await waitBrowserReceipt(pages[0], ids[1], true);
   await pages[0].waitForFunction(id => (window as unknown as { workbenchThreadReadState: { priority(key: string): number } })
     .workbenchThreadReadState.priority('local:' + id) === 0, ids[1]);
+  await Promise.all(pages.map(page => waitFirstRow(page, names[1])));
   checks.push('A background turn completion updates the shared backend receipt');
   assert.equal(errors.length, 0, JSON.stringify(errors));
   report.noDesktopInstallation = await access('/usr/lib/chatgpt/resources/app.asar').then(() => false, () => true);
-  await pages[0].screenshot({ path: join(output, 'desktop.png') });
-  await pages[1].screenshot({ path: join(output, 'tablet.png') });
+  for (const [i, page] of pages.entries()) {
+    await page.mouse.move(750, 100);
+    await page.screenshot({ path: join(output, i ? 'tablet.png' : 'desktop.png') });
+  }
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
 
@@ -191,7 +194,10 @@ try {
     }, { threadId, unread }, { timeout: 15000 });
   }
   async function waitFirstRow(page: Page, name: string) {
-    await page.waitForFunction(name => document.querySelector('#app-shell-sidebar [data-app-action-sidebar-thread-row]')?.textContent?.includes(name), name);
+    await page.waitForFunction(name => {
+      const rows = document.querySelectorAll('#app-shell-sidebar [data-app-action-sidebar-thread-row]');
+      return rows.length === 6 && [rows[0], rows[3]].every(row => row.textContent?.includes(name));
+    }, name);
   }
 } catch (error) {
   for (const [i, page] of (browser?.contexts().flatMap(context => context.pages()) ?? []).entries()) {

@@ -11,6 +11,8 @@ export function adaptThreadReadState(path: string, content: Buffer): Buffer {
       'this.#e==null?window.workbenchThreadReadState.subscribe(e.listener):this.subscribeStatus(e.listener)'],
     ['this.#m=Oh(eE,{},e=>{let t=this.#h;this.#h=e,this.#S(t,e)})',
       'this.#m=window.workbenchThreadReadState.subscribe(e=>{let t=this.#h;this.#h=e,this.#S(t,e)})'],
+    ['$G=H(q,(e,{get:t,scope:n})=>{let r=',
+      '$G=H(q,(e,{get:t,scope:n})=>{t(ZHi);let r='],
     ['.sort((t,n)=>e(n.item.key)-e(t.item.key)||t.index-n.index)',
       '.sort((t,n)=>window.workbenchThreadReadState.priority(t.item.key)-window.workbenchThreadReadState.priority(n.item.key)||e(n.item.key)-e(t.item.key)||t.index-n.index)'],
     ['function Rfa(e,t){return e.map((e,n)=>({index:n,item:e,timestamp:t(e.key)})).sort((e,t)=>t.timestamp-e.timestamp||e.index-t.index)',

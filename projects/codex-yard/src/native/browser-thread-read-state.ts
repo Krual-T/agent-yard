@@ -43,6 +43,7 @@ export class BrowserThreadReadState {
       const row = this.row(hostId, params.threadId);
       row.thread = { ...row.thread, id: params.threadId, status: record(params.status) as { type: string } };
       row.threadGeneration = ++this.generation;
+      this.publish(hostId, []);
     } else if (message.method === 'thread/deleted' && typeof params.threadId === 'string') {
       this.hosts.get(hostId)?.delete(params.threadId); this.publish(hostId, [params.threadId]);
     }
