@@ -6,6 +6,6 @@
 * [Codex Yard 独立定时任务](independent-scheduling.md) - 11月6日独立调度实现、隔离验收、正式切换与复盘任务迁移
 * [Codex Yard 11月交互与宿主修复](interaction-fixes-2026-11.md) - 发送气泡立即显示、模型长等待与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览
 * [Codex Yard 已停止的 React 迁移](react-migration-2026-10.md) - 10月28—30日React重建、审查及停止恢复原版快照的历史
-* [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 11月18日React启动依赖拆分已合main；隔离本机列表0.28秒、10Mbps模拟0.72秒，完整工作区仍约7秒，本轮待部署
+* [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 11月18日提前恢复持久状态并推后后台分页；三轮隔离对照完整工作区冷6.83秒、刷新3.40秒，真实输入7.66/4.03秒
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
 * [Yard 未读复用与状态归属审计](thread-state-ownership.md) - 11月18日未读改用app server；最近50条按未读、进行中和时间重排，完整状态审计已交付，待部署
