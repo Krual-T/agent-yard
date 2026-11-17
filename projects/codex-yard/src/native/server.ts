@@ -58,6 +58,7 @@ import { adaptFileAttachmentModule } from './file-attachment-renderer.ts';
 import { localHtmlPreview } from './local-html-preview.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { adaptConversationHistory } from './conversation-history-renderer.ts';
+import { adaptStartupModule } from './startup-renderer.ts';
 import { startupSidebar } from './startup-sidebar.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 
@@ -92,6 +93,7 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
     content = adaptFileAttachmentModule(path, content);
     content = adaptNewTabModule(path, content);
     content = adaptConversationHistory(path, content);
+    content = adaptStartupModule(path, content);
   }
   return content;
 }
@@ -117,6 +119,9 @@ export async function createNativeWorkbench(options: Options = {}) {
   if (metadata.version !== rendererVersion) throw new Error('仓库内的 App 资源版本不匹配，请核对 vendor/codex-app 与当前代码版本');
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
   const browserEntry = await readFile(join(projectRoot, '.local', 'workbench-entry.js'));
+  const [compressedBrowserHost, compressedBrowserEntry] = await Promise.all([
+    compress(browserHost, { level: 6 }), compress(browserEntry, { level: 6 }),
+  ]);
   const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
   const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
   const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
@@ -148,6 +153,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       // before the first user message, including optimistic/new conversations.
       [assets.applicationStyle, assets.userMessageStyle]
         .map(path => `<link rel="stylesheet" crossorigin href="${path}">`).join('') + '</head>')
+    // The initial view owns its CSS. Download workspace styles without blocking
+    // that view; the browser entry enables and awaits them before root.render.
+    .replaceAll('<link rel="stylesheet"', '<link rel="preload" as="style" data-yard-workspace-style')
     .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"'));
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
@@ -449,8 +457,16 @@ export async function createNativeWorkbench(options: Options = {}) {
           configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
           unsupported: [...unsupported], error: control.lastError })); return;
       }
-      if (path === '/native-host.js') { response.writeHead(200, { 'Content-Type': mime['.js'] }); response.end(browserHost); return; }
-      if (path === '/workbench-entry.js') { response.writeHead(200, { 'Content-Type': mime['.js'] }); response.end(browserEntry); return; }
+      if (path === '/native-host.js' || path === '/workbench-entry.js') {
+        const useGzip = acceptsGzip(request.headers['accept-encoding']);
+        const content = path === '/native-host.js' ? browserHost : browserEntry;
+        const compressed = path === '/native-host.js' ? compressedBrowserHost : compressedBrowserEntry;
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime['.js'] });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? compressed : content);
+        return;
+      }
       if (path === '/notification-worker.js') {
         response.writeHead(200, { 'Content-Type': mime['.js'], 'Service-Worker-Allowed': '/' });
         response.end(request.method === 'HEAD' ? undefined : notificationWorker); return;
