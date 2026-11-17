@@ -314,11 +314,11 @@ test('browser uploads require an origin, preserve selected bytes and cannot over
   assert.equal(selected.label, '中文附件.bin');
   assert.equal((await fetch(h.app.url + '/api/files/upload?' + query, { method: 'POST', headers, body: 'overwrite' })).status, 400);
   assert.equal((await fetch(h.app.url + '/api/files/upload?' + new URLSearchParams({ uploadId: upload.uploadId, name: '../escape' }), { method: 'POST', headers, body: data })).status, 400);
-  const tooLarge = await fetch(h.app.url + '/api/files/upload?' + new URLSearchParams({ uploadId: upload.uploadId, name: 'too-large' }), { method: 'POST', headers, body: Buffer.alloc(10 * 1024 * 1024 + 1) });
+  const tooLarge = await fetch(h.app.url + '/api/files/upload?' + new URLSearchParams({ uploadId: upload.uploadId, name: 'too-large' }), { method: 'POST', headers, body: Buffer.alloc(64 * 1024 * 1024 + 1) });
   assert.equal(tooLarge.status, 400);
-  assert.match((await tooLarge.json()).error, /10 MiB/);
+  assert.match((await tooLarge.json()).error, /64 MiB/);
   assert.deepEqual(Buffer.from(await readFile(selected.fsPath)), data);
-  assert.ok(h.fake.calls('fs/writeFile').some((call: any) => call.params.path === selected.fsPath));
+  assert.equal(h.fake.calls('fs/writeFile').length, 0, 'staged bytes stay outside daemon JSON frames');
 });
 
 test('SSH file routing reads the selected host even when an identical local path exists', async t => {

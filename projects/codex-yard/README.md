@@ -84,7 +84,7 @@ Sites must allow embedding with `frame-ancestors` / `X-Frame-Options`. Their log
 
 ## Pasting and dropping files
 
-Paste copied files into the composer or drop them onto it. Yard uploads the browser-provided bytes, preserving filenames, then uses the existing attachment manager for local and SSH conversations. Each file can be up to 10 MiB. Upload failures appear in the composer; switching conversations during upload discards the pending attachment.
+Paste copied files into the composer or drop them onto it. Yard uploads the browser-provided bytes, preserving filenames, then uses the existing attachment manager for local and SSH conversations. Each ordinary file can be up to 64 MiB. For SSH conversations, the Yard service copies the staged bytes directly to the selected host, avoiding large browser WebSocket messages. Clipboard images retain their 10 MiB limit. Upload failures appear in the composer; switching conversations during upload discards the pending attachment.
 
 File paste requires the browser to expose file contents in its clipboard event. If it supplies only text or a path, select the file through the attachment menu.
 
@@ -96,7 +96,7 @@ Markdown file previews load image references through Yard's file transport on th
 
 Self-contained `http://localhost:<port>/*.html` links from local conversations also open through Yard, so a visiting computer or tablet reads the page on the Yard machine. These pages use the same 64 MiB ceiling and sandbox as HTML file previews. Yard does not forward browser credentials or follow redirects. Other local services can use Port forwarding. Inline conversation visualizations retain their separate 5 MB limit.
 
-Binary document reads use HTTP, so they do not inherit the JSON WebSocket's 10 MiB read limit. The HTTP transfer ceiling is 64 MiB; each viewer can request a smaller limit (the Office importer requests 40 MiB). Text/RPC reads and uploads retain their existing 10 MiB limit. Registered SSH hosts use the same bounded reads and retain their selected host identity. Downloads preserve the original file bytes.
+Binary document reads use HTTP, so they do not inherit the JSON WebSocket's 10 MiB read limit. The HTTP transfer ceiling is 64 MiB; each viewer can request a smaller limit (the Office importer requests 40 MiB). Text/RPC reads retain their existing 10 MiB limit. Registered SSH hosts use the same bounded reads and retain their selected host identity. Downloads preserve the original file bytes.
 
 Legacy `.doc`, `.xls`, `.ppt` and OpenDocument formats currently download for opening in a local office application. Yard does not install an office conversion service.
 
@@ -132,7 +132,7 @@ Web Push uses the browser's push service and a Service Worker, so the Yard page 
 
 `npm run test:history:ui` opens the pinned interface against a disposable protocol fixture. It holds model, MCP and runtime restoration requests pending, checks that messages appear independently, then verifies same-page switching, older-message scrolling and the unchanged native activity controls. Pass `-- --baseline` to compare the original history reader. `npm run test:history:cli` repeats opening, native activity expansion, switching and a streamed follow-up with an isolated real CLI and a loopback scripted provider. Neither script uses personal conversations or an external model account. Both need Chromium; the second also needs Codex CLI. Run browser checks under the shared heavy-test lock when applicable. Evidence stays in ignored `.local/conversation-history/`.
 
-`npm run test:file-paste:ui` uses two isolated real CLI backends and a loopback model provider to check file paste/drop, exact upload bytes, equal filenames, SSH transfer, upload errors and conversation switching. Files use DOM clipboard fixtures; text and images use trusted Ctrl+V. Physical operating-system file clipboards require device validation. Evidence stays in ignored `.local/file-paste/`.
+`npm run test:file-paste:ui` uses two isolated real CLI backends, a loopback model provider and a temporary OpenSSH server to check file paste/drop, exact upload bytes, equal filenames, 64 MiB local and SSH attachments, upload errors and conversation switching. This check requires OpenSSH client/server tools. Files use DOM clipboard fixtures; text and images use trusted Ctrl+V. Physical operating-system file clipboards require device validation. Evidence stays in ignored `.local/file-paste/`.
 
 ```bash
 npm ci

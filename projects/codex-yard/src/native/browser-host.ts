@@ -1,5 +1,5 @@
 import { record, updatedAtom } from './protocol.ts';
-import type { HostMessage } from './protocol.ts';
+import type { HostMessage, ObjectValue } from './protocol.ts';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
 import { BrowserFiles } from './browser-files.ts';
 import { BrowserClipboard, writeClipboardText } from './browser-clipboard.ts';
@@ -29,6 +29,7 @@ const workerKey = (workerId: unknown, id: unknown) => 'worker:' + String(workerI
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
 const files = new BrowserFiles(requestHost);
 Object.assign(window, { workbenchStageFiles: (selected: File[]) => files.stageFiles(selected) });
+Object.assign(window, { workbenchUploadLocalFileAttachments: (hostId: string, attachments: ObjectValue[]) => requestHost('upload-local-file-attachments', { hostId, attachments }) });
 const terminal = new BrowserTerminal((operation, args) => requestHost('terminal', { operation, args }));
 const publish = (message: HostMessage) => {
   mini.receive(message);

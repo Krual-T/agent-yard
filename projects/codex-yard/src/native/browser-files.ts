@@ -1,6 +1,6 @@
 import type { HostMessage, ObjectValue } from './protocol.ts';
 import { record } from './protocol.ts';
-import { previewLimit } from './file-limits.ts';
+import { fileTransferLimit } from './file-limits.ts';
 
 type RequestHost = (endpoint: string, params: ObjectValue) => Promise<unknown>;
 interface SelectedFile { label: string; path: string; fsPath: string }
@@ -128,7 +128,7 @@ export class BrowserFiles {
   }
   async importFiles(files: File[], directory: boolean): Promise<SelectedFile[]> {
     if (!files.length) return [];
-    if (files.some(file => file.size > previewLimit)) throw new Error('单个上传文件超过10 MiB');
+    if (files.some(file => file.size > fileTransferLimit)) throw new Error('单个上传文件超过64 MiB');
     async function json(response: Response) {
       const result = await response.json(); if (!response.ok) throw new Error(result.error || '文件上传失败'); return result;
     }

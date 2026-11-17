@@ -1,6 +1,6 @@
 /** Stage browser File bytes at the pinned composer's existing asynchronous
- * attachment boundary. Its pending order, generation checks and SSH transfer
- * continue to belong to the original attachment manager. */
+ * attachment boundary. The native manager keeps pending order and generation
+ * checks; the host copies remote bytes without a browser WebSocket round trip. */
 export function adaptFileAttachmentModule(path: string, content: Buffer): Buffer {
   if (path !== '/assets/app-initial-a68277f60b93.js') return content;
   const stage = [
@@ -15,6 +15,8 @@ export function adaptFileAttachmentModule(path: string, content: Buffer): Buffer
       'E=async(n,i,o,c,u)=>{if(n.length===0)return;let d=u??D(n),yardGeneration=t.current;'],
     ['let p=window.electronBridge?.getPathForFile,m=j2o(n,p,i,c)',
       stage + 'let p=window.electronBridge?.getPathForFile,m=j2o(n,p,i,c)'],
+    ['qh(e,s).uploadLocalFileAttachments({attachments:u,allowSftpUpload:PMe(o)})',
+      'window.workbenchUploadLocalFileAttachments(s,u)'],
   ];
   let source = content.toString('utf8');
   for (const [before, after] of replacements) {

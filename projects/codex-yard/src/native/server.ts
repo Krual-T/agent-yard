@@ -687,6 +687,12 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
     switch (endpoint) {
+      case 'upload-local-file-attachments': {
+        await toolConnection(hostId);
+        const paths = hostPaths.get(hostId);
+        if (!paths) throw new Error('附件主机尚未连接');
+        return files.uploadLocalFileAttachments(params, hostId, paths.codexHome);
+      }
       case 'port-forwarding': return portForwarding.request(params);
       case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
       case 'chrome-connections': return chromeClients.connections(params as unknown as ConnectionRequest);
