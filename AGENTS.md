@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；Superagent源码调研、任务编排方向与服务运行专题入口
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；首轮优先事件驱动，以复盘时间和飞书交给Jarvis的任务触发处理
 - [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日渐进侧栏已部署；正式HTTPS真实本机列表冷启动0.47秒、刷新0.36秒，完整工作区仍约7.6秒
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — R740的7860标注工作台；分类与分割五个独立版本、五级标签、数据恢复及多人分工入口
 - [蓝藻分类原图聚类](wiki/projects/cyanobacteria/image-clustering.md) — 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧

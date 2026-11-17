@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 独立于Codex App运行的工作台；Superagent源码调研、任务编排方向与服务运行专题入口
+description: 独立于Codex App运行的工作台；首轮优先事件驱动，以复盘时间和飞书交给Jarvis的任务触发处理
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -22,6 +22,10 @@ sources:
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
   title: 本人要求准备推进Yard最初设想的功能，先调研Super-agent并阅读DS文章与开源实现
+- id: event-driven-priority-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人明确先做事件驱动，举例复盘订阅时间点事件、飞书新增任务且@Jarvis后启动处理
 - id: public-main-sync-20261118
   resource: https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e
   author: agent:jarvis
@@ -161,7 +165,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T01:53:35+08:00'
+  at: '2026-11-18T01:55:57+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -180,7 +184,9 @@ generated:
 
 **启动前调研（2026-11-18）：** 本人明确可以准备推进Yard最初想做的功能，要求先调研Super-agent并阅读DS文章及开源实现。已读官方设计长文和固定提交源码，并以原始领域核心完成六项隔离回放；文章与原型的差异、实验范围、Yard现有基础及适配缺口统一见[调研报告](../research/codex/2026-11-18-superagent/调研报告.md)。
 
-**Jarvis的建议：** 优先验证DS任务核心与Yard现有Codex后端的适配，围绕显式请求、独立执行、追问续办及集中处理人工决策，减少多Agent切换、辨认进度和恢复上下文的负担。具体首轮范围仍待产品与技术设计确定；本轮交付为研究，尚未实施上述编排功能。
+**首轮优先级（2026-11-18本人进一步明确）：** 先做事件驱动。本人举例：复盘时间点是一个事件，复盘订阅该事件；接入飞书任务API，新增任务且“@Jarvis”后，Yard能启动处理。“@”具体采用任务负责人、正文中的正式提及还是评论提及，尚未明确；需保留原意，不能直接写成已选择负责人方式。相关能力核验与建议见[报告的事件驱动部分](../research/codex/2026-11-18-superagent/调研报告.md#首轮方向先做事件驱动)。
+
+**Jarvis的建议：** 首轮以明确规则把事件匹配到既有处理流程，优先验证复盘时间与飞书任务两个入口，以及去重、持续执行和后续更新归属。飞书交办优先评估正式负责人身份；需要语义判断和跨任务协调时再扩展Router。DS任务核心与Codex后端的适配作为后续实现取舍继续评估。当前交付仍为研究及方向记录，事件监听与编排尚未上线。
 
 ## 会话列表排序与未读（2026-11-18）
 
@@ -226,6 +232,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 ## 正式服务与已配置能力
 
+2026-11-18 01:42，按本人部署及发布指令，正式8765更新至 `9242ec6c`，上线 config 供应商启停、按供应商分层的模型菜单与 DeepSeek 档位选择。CLI 保持 `0.164.0`，共享后端、固定数据、通知和既有转发保留。独立仓库随后发布 `aca30b56`，本地255项测试与公开 CI 通过。接入配置、真实工具调用、线上验收及发布历史隔离统一见[多供应商与 DeepSeek 记录](../research/codex/2026-11-17-deepseek-provider.md#正式部署与独立仓库发布2026-11-18)。
+
 2026-11-17 01:04，按本人本轮“部署”指令及“UI应该是完全没变才对”的要求，正式8765更新至 `ff00383f`。新增的“查看完整过程”按钮已删除，原过程组件和展开方式恢复；历史优先读取最近三轮完整数据，旧消息在向上滚动时读取。共享后端、通知订阅和原转发保留，运行版本以模块 `.local/deployment.json` 为准。[修复、验证与部署详情](codex-yard/interaction-fixes-2026-11.md)。
 
 2026-11-16 22:44，按本人“更新”指令，正式8765更新至源码 `2bad450d`，网页进程1304942，从固定源码包启动，包含本机HTML链接经Yard打开、64 MiB文件预览及HTTPS沙箱父地址修复；成果已合入本地 `main`。HTTP与HTTPS完整页面字节、通知订阅保留和小新端7860转发恢复通过检查；最后一轮界面复验因Chrome关闭待继续。[HTML修复、部署与待复验范围](codex-yard/interaction-fixes-2026-11.md#html-完整可视化与大文件预览2026-11-16)。当前运行版本与进程以模块 `.local/deployment.json` 为准。
@@ -257,7 +265,7 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 本人反馈 Codex Yard 无法添加 SSH、无法固定，随后明确要求把仓库挪到 LifeKernel 维护。源码、测试、说明、许可证与运行必需的固定资源从独立仓库 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c` 通过 Git subtree 导入 `projects/codex-yard/`，完整 `main` 历史随导入保留。日常开发改用 LifeKernel 分支、工作树与本地提交；独立仓库的其他主题分支继续保留。
 
-2026-11-18，本人要求推送最新版。独立仓库 `main` 已从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；运行服务沿用既有部署。
+2026-11-18 首轮按本人要求推送最新版，独立仓库 `main` 从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；这一轮未更新运行服务。同日后续 DeepSeek 接入的部署及第二轮发布见上方正式服务记录。
 
 本次直接执行 `git subtree split` 的结果含 LifeKernel 私有祖先，发布改用以前一个公开 `main` 为唯一父节点的模块快照提交。发布树与最新模块内容完全一致，新可达历史仅一个提交。后续向独立仓库同步时，仍需核对完整可达历史和目录范围；本次版本对应及验证结果见[发布记录](../../projects/codex-yard/.local/publication-20261118/result.json)。
 
