@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: client-port-forwarding-device-filter-20261117
+  resource: git://lifekernel/88526475/projects/codex-yard/src/native/port-forwarding-view.tsx
+  author: agent:jarvis
+  title: 按本人要求简化转发面板，以单层列表和更多菜单呈现，并按接收设备筛选
+- id: client-port-forwarding-device-filter-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/forwarding-flat-list-20261117/result.json
+  author: agent:jarvis
+  title: 无App环境下真实CLI与SSH的设备筛选、电脑和平板布局及启停编辑删除验收
 - id: browser-notifications-navigation-online-20261117
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/notification-navigation-20261117/online/result.json
   author: agent:jarvis
@@ -105,7 +113,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-17T11:20:39+08:00'
+  at: '2026-11-17T15:56:38+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -137,6 +145,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 2026-11-16 17:27复查：小新“蓝藻标注”规则曾报 `remote port forwarding failed for listen port 7860`，失败发生在 `xiaoxin-wsl` 接收端申请监听时。通过Yard启动原规则后恢复，来源、WSL及Windows自身的 `127.0.0.1:7860` 均返回HTTP 200，规则配置保持原值。排查期间另有任务更新Yard网页服务，更新后已再次核对规则为运行中；Pad6规则仍为停止。故障时阻止监听的进程或条件未被捕获，旧SSH隧道残留仅作为待核实推测。[排查结果](../../projects/codex-yard/.local/forwarding-diagnosis-20261116/result.json)
 
 验证包含216项普通测试、实际CLI 0.164.0与临时OpenSSH服务下的电脑和平板尺寸界面；Yard进程看不到Codex App安装目录，页面异常与外部模型请求均为0。真实Pad6也已通过：来源为本机临时HTTP服务，Pad6通过自己的 `127.0.0.1` 端口读到标记，停止后端口释放；未更改平板配置或保留测试转发。[验收结果](../../projects/codex-yard/.local/port-forwarding-20261113/result.json)及[Pad6结果](../../projects/codex-yard/.local/port-forwarding-20261113/pad6.json)。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)。
+
+2026-11-17，本人要求优化转发面板并按客户端机器筛选，补充“删掉不必要的小字，用布局解释内容”，随后指出层级和按钮过多。源码 `88526475` 已改成单层列表，以“来源 → 接收设备”呈现路径；每条规则只露出启停、打开与“⋯”，编辑、复制地址和删除收进更多菜单，本设备关联和SSH管理折叠在“设备设置”。默认显示本设备规则，可查看全部或指定接收设备；未关联时显示全部，新增规则默认使用当前筛选的接收端。每条规则仍仅在指定接收设备开放端口。类型检查、240项普通测试，以及隐藏App安装目录后真实CLI `0.164.0`、临时OpenSSH和1440/800/390px界面验收通过，页面异常与模型请求均为0。**本轮尚未更新正式服务。**[使用说明](../../projects/codex-yard/README.zh-CN.md#端口转发)、[验收与预览](../../projects/codex-yard/.local/forwarding-flat-list-20261117/result.json)。
 
 ## 浏览器任务通知（2026-11-16）
 
