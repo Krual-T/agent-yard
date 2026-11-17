@@ -1,41 +1,65 @@
 ---
 type: Diagnostic
-title: Yard 未读复用与状态归属审计
-description: 11月18日未读改用app server；最近50条按未读、进行中和时间重排，完整状态审计已交付，待部署
+title: Yard 状态归属与后端复用
+description: 11月18日已部署39947232；最近50条优先排序与共享状态迁移完成，331项测试及独立CLI和界面验收通过
 tags: [codex-yard, app-server, state, sidebar]
 status: stable
 sources:
   - id: request-20261118
     resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
     author: human:tang-shaokun
-    title: 本人要求复用app server、考虑最近50条排序，并尽力查全Yard额外维护的状态
+    title: 本人要求复用app server、最近50条排序、尽力查全额外维护状态并全部改好部署
   - id: implementation-20261118
-    resource: git://lifekernel/1f94eaf2/projects/codex-yard/src/native/browser-thread-read-state.ts
+    resource: git://lifekernel/39947232/projects/codex-yard/docs/state-ownership.md
     author: agent:jarvis
-    title: 后端receipt接入、排序、旧浏览器标记清理及跨页面同步
-  - id: ownership-audit-20261118
-    resource: git://lifekernel/1f94eaf2/projects/codex-yard/docs/state-ownership.md
-    author: agent:jarvis
-    title: 服务端持久化、浏览器存储、固定界面全局键与原生协议的状态归属审计
+    title: 共享状态迁移实现、完整存储归属清单与版本边界
   - id: standalone-validation-20261118
-    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/read-state-20261118/clean/result.json
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/state-unification-20261118/standalone-source.json
     author: agent:jarvis
-    title: 干净检出与隐藏App安装后的独立CLI、双浏览器未读和排序验证
+    title: 干净源码归档及隐藏桌面App与个人配置后的独立验证
+  - id: legacy-read-preflight-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/state-unification-20261118/deployment/legacy-read-preflight.json
+    author: agent:jarvis
+    title: 正式数据121条本机遗留引用的定向只读预检
+  - id: sidebar-cli-0156-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/state-unification-20261118/standalone/sidebar-cli-0156/result.json
+    author: agent:jarvis
+    title: 真实CLI0.156在App不可见时的项目与侧栏迁移验证
+  - id: final-cli-restart-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/state-unification-20261118/standalone/final-39947232
+    author: agent:jarvis
+    title: 最终干净归档在CLI0.156与0.164重启后迁移有效历史及清理陈旧引用
+  - id: deployment-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/state-unification-20261118/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 39947232正式部署、HTTP与HTTPS检查及daemon通知配置保留
+  - id: production-ui-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/state-unification-20261118/deployment/production-ui.json
+    author: agent:jarvis
+    title: 正式HTTPS页面渲染验证，页面异常和会话写入均为零
 generated:
   by: agent:jarvis
-  at: '2026-11-18T02:57:01+08:00'
+  at: '2026-11-18T05:51:14+08:00'
 ---
 
-# Yard 未读复用与状态归属审计
+# Yard 状态归属与后端复用
 
-2026-11-18，本人要求项目会话列表将“已完成且未读”和“进行中”前置、保留最新时间排序；随后明确要求复用 app server，并尽力查全 Yard 额外维护的状态。本人提出只对最近 50 条排序以兼顾实用。Jarvis据此撤回新增全量历史扫描的实现方向。
+2026-11-18，本人要求项目会话列表把“已完成且未读”和“进行中”前置，保留最新时间排序；随后要求复用 app server、尽力查全 Yard 额外维护的状态，并明确要求全部实现后重新部署。本人提出只对最近 50 条排序以兼顾实用。Jarvis按此保留普通首屏上限和原分页，对已加载结果组合排序。
 
-实现按“非进行中的未读、进行中、其余”分三档，组内按最近活动时间倒序；第一、二档的先后是本轮实现选择。首批仍请求 `limit:50, sortKey:recency_at, useStateDbOnly:true`，完整列表对已加载结果重排，沿用原分页。范围外的旧会话在加载后参与。显式手动顺序和置顶区域保留。
+时间排序下按“非运行中的未读、进行中、其余”分三档，档内最近活动时间倒序；第一、二档先后是本轮实现选择。首批请求保持 `limit:50, sortKey:recency_at, useStateDbOnly:true`；范围外的旧会话在加载后参与。置顶、自定义分组和显式手动排列保留各自顺序。旧引用迁移与 section 成员校准使用定向查询，普通列表没有新增全历史扫描。
 
-协议基准是独立 CLI / daemon `0.164.0`，固定界面快照为 `26.1013.40934`。`thread/list.sortKey` 支持 `created_at`、`updated_at`、`recency_at`、`section_position`，方向支持 `asc/desc`；位置排序要求非空 `sectionId`，单次请求接受一个排序键。状态优先级在 Yard 已加载结果上组合。
+CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`recency_at`、`section_position`，方向为 `asc/desc`；位置排序要求指定 section。状态优先级在 Yard 的已加载结果上组合。未读复用 `thread/list.readStates`、`thread/read.readState` 和 `thread/readState/changed`，阅读与手动标记携带 `expectedRevision`；旧浏览器未读集合清除，不导入后端。
 
-未读以 `thread/list.readStates`、`thread/read.readState` 和 `thread/readState/changed` 为准，自动已读及手动标记通过 `thread/readState/update` 携带 `expectedRevision`。浏览器只保留内存视图，清除旧 `native-atoms` 和 `codex:persisted-atom:` 未读集合；不会把旧集合导入后端。焦点消息补接原界面的阅读确认，宿主转发后端未读和运行状态给已连接页面。
+实现已覆盖项目目录和会话归属、置顶与组内位置、自定义分组、普通待发队列、PR 附件主体、定时任务在线结果与收件箱动作、远端摘要、权限派生缓存、MCP 目录和 Statsig 遗留缓存。项目根目录与已有会话相同的路径提示退出重复持久化。完整字段、写入口与剩余独立职责统一维护在[状态归属清单](../../../projects/codex-yard/docs/state-ownership.md)，覆盖自有持久化入口、固定界面86个导出全局键和相关动态族。
 
-完整调查统一维护在项目的[状态归属审计](../../../projects/codex-yard/docs/state-ownership.md)，覆盖服务端直接持久化入口、浏览器存储、桌面导入及固定界面的86个全局键；该文档逐项列出写入口、后端能力、重叠字段与独立用途。本轮迁移未读；置顶、项目目录与归属、顺序、自定义分组、队列兼容路径、附件记录、运行记录派生字段和远端摘要等作为后续迁移结论交付。SSH配置、调度所有权、Web Push、访问设备身份、草稿和界面偏好等保留各自职责，不能整库删除。
+支持的后端保存共享事实，Yard 保存浏览器内存投影。尚未确认的迁移输入保留到后端确认及本地收缩保存成功；请求结果未知时不自动重发写入。SSH 配置、跨主机导航与排列、显式草稿和权限意图、调度领取与恢复关联、Web Push、访问设备身份等继续由各自宿主保存。定时任务保留离线或会话删除后的最后观察快照，以及后端整会话回执无法表达的独立轮次复核意图。
 
-隔离验证使用脚本模型提供方与真实独立 CLI，覆盖首批及完整列表、自动已读、手动未读、刷新、另一浏览器及外部客户端更新后的同步重排、后台完成和旧标记清理。便携测试覆盖revision冲突、旧响应保护、SSH主机缓存及手动顺序；本轮未以真实SSH账户进行读状态端到端验证。代码交付至LifeKernel本地`main`，共享服务尚未部署或重启。
+项目、归属、置顶和分组通过真实 CLI `0.156.0`、`0.164.0` 验证；已读回执需要 `0.164.0` 协议。正式主机核对发现 `0.147.0` 缺少项目接口及分组外观、`0.144.6` 还缺少分组接口。这些旧 SSH 主机保留可编辑的 Yard 侧栏状态，升级后端后再迁移；本轮没有升级各主机全局 CLI。混合组只持久保存旧主机成员及必要关联，已确认的原生成员从后端恢复。新建会话在目标主机连接后解析原生项目 ID，旧后端省略原生 projectId 并保存兼容归属。
+
+隔离验证使用脚本模型服务、真实独立 CLI、可丢弃数据和 Chromium，覆盖未读跨页面及外部客户端同步、队列与附件迁移、项目归属、分组命令、位置、撤销、刷新及服务重启。前端来源 `96ddd20f` 的干净归档在 App 安装和个人配置遮蔽后通过类型检查、329项测试及七组运行验证，页面异常为0；旧版分组9项、原生分组10项均通过。
+
+首轮正式切换发现已不存在的历史会话返回 `thread not loaded`，新进程启动失败后自动恢复旧服务，Codex daemon 保持运行。随后定向读取全部121条本机遗留引用：119条可读、2条对应精确错误、无其他错误。修复限定在遗留读取阶段识别该缺失响应；写入错误继续保留输入并报错。追加真实CLI重启验收已通过：0.156、0.164重启后均为0条已加载会话，有效历史仍可读取并迁移，陈旧ID没有写入请求，普通首屏仍为50条。最终源码39947232的干净归档重新通过类型检查及331项测试；前端源码与前述七组界面验收相同。
+
+正式部署已完成，运行源码为 `39947232`，Web进程PID 2055976；CLI daemon PID 1870678保持运行。HTTP与正式HTTPS共20项入口和资源检查通过，通知密钥、订阅及设备偏好保留，两条原有端口转发规则继续保持停止状态。正式HTTPS页面显示23条侧栏行，完整工作区出现约5.92秒；页面异常0、验证过程中会话创建、发送和已读写入均为0。这次页面测量用于功能验收，未作为启动性能对照实验。
+
+正式远端复查完成：0.156与0.165主机均成功连接并完成迁移。`native-state.json`中的旧本机项目、会话归属和置顶记录均为0；远端项目剩1项，属于缺少项目API的0.147主机`hhu-lab-3090-tsk`，继续使用已验收的兼容路径。其余共享事实由app server保存，服务健康检查connected=true、pendingRequests=0、scheduler.inFlight=0。
