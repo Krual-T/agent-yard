@@ -8,7 +8,7 @@ generated:
   by: agent:jarvis
 sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-17-annotation-multiuser
-    title: 多人按图片分工实现2d5e891，132项自动化检查与9组浏览器流程通过；正式7860待发布
+    title: 多人按图片分工实现2d5e891，132项自动化检查与9组浏览器流程通过，按本人授权更新正式7860并初始化qirz管理员
     author: agent:jarvis
   - resource: conversation://codex/01a1e85a-1346-7df1-b70c-b03fcf35cb0b
     title: 本人描述严重程度邻近类别难分、单一标签未表达歧义，询问经典问题及分类工作是否需要重做
@@ -102,11 +102,11 @@ sources:
 
 同日，按本人要求增加侧栏收起：桌面点击侧栏顶部箭头，在172像素完整侧栏与56像素图标栏之间切换；收起后仍可直接切换分类、分割，刷新后保留收起状态。切换宽度保留iframe及其中未保存的编辑，手机仍使用左上角菜单。提交 `aacbbf98352409352b94bc1e281167646f034b95` 已快进集成main，仅更新外层静态文件，7860进程保持运行。隔离浏览器覆盖鼠标与键盘切换、状态记忆、编辑保留及手机焦点操作，65项项目CPU回归通过；正式页面的收起、展开、图片加载和手机菜单检查通过。运行目录的 `sidebar-collapse-20261113/` 保存部署与浏览器验证记录。
 
-## 多人标注与账号（2026-11-17，已开发、待上线）
+## 多人标注与账号（2026-11-17，已上线）
 
 本人说明接下来需要多人标注，担心操作冲突，并提出为7860增加账号系统、管理员与成员角色、管理员移交。初始核对R740仓库main为 `40a44f7`，本人随后明确“大家按图片分工”。
 
-实现已提交为 `2d5e891`，位于R740分支 `user/tangshaokun/annotation-multiuser`，工作树 `/home/tsk/projects/worktrees/cyanobacteria_mae/annotation-multiuser-20261117`。截至本轮收尾，尚未合入main或更新正式7860：现有进程直接读取main中的页面文件，合入会立即改变现用界面，需要与后端服务更新同步执行。正式发布仍需本人明确授权。
+本人随后明确授权更新正式服务，并指定首个管理员为 `qirz`。实现 `2d5e891` 已从R740分支 `user/tangshaokun/annotation-multiuser` 快进合入main，正式7860于当晚更新为 `20261117-multiuser`，管理员账号已初始化并验证登录；密码仅通过隐藏输入设置，未写入Wiki、源码或发布记录。实施工作树已回收，分支与提交保留。
 
 | 对象 | 已实现行为 |
 | --- | --- |
@@ -123,7 +123,11 @@ sources:
 
 132项自动化检查通过：工作台31项（含新增9项账号与并发检查）、分类12项、Node草稿及编辑20项、CPU回归69项；4项GPU测试按约定排除。Ruff和JS语法检查通过。隔离Chrome与R740合成数据17860实例完成9组浏览器验收，覆盖页面创建账号、两种分配、稀疏编号、陈旧页面保存和撤销、重分配后拒绝旧保存并保留草稿、导出权限、换号、手机界面和管理员移交；重启隔离实例后角色、任务和标签保持，页面无脚本错误。设计独立复审通过，结论覆盖设计。
 
-正式SQLite只读在线备份的三个可写版本副本，新增协作表后，原表DDL和逐行内容均一致。备份时点分类为4161条samples、3896条events；分割v1.1/v1.2各1200条baseline_samples、5/17条samples，metadata和tasks同样保持。远程验收日志及副本在 `/data1/tsk/cyanobacteria_mae/annotation-multiuser-20261117`，执行机浏览器证据在 `/tmp/annotation-multiuser-browser`。正式服务保持原版；发布前核对占用和任务，备份现有库、初始化首个管理员，再合入main并切换服务。回滚先备份发布后数据，旧代码继续读取最新标签库，保留协作表与记录，避免覆盖新增标注。
+正式SQLite只读在线备份的三个可写版本副本，新增协作表后，原表DDL和逐行内容均一致。正式发布再次核对活跃任务、队列、模型和锁，在停止写入后备份全部五个版本库及账号库，并保全旧源码和启动命令。切换前及正式浏览器验收后，所有原表逐行一致：分类4161条samples、3896条events；分割v1.1/v1.2各1200条baseline_samples、5/17条samples，metadata和tasks同样保持。正式验收未提交标签，主工作区原有luna_annotation未提交内容保持。
+
+正式页面验证管理员协作页、全部版本统计、分类Gradio回调与图片、分割图片与掩膜、匿名页面跳转登录及API返回401；E0与SAM3均就绪、空闲，浏览器无脚本错误。验收时分类完成3566／4161，分割v1.1完成2／1200、v1.2完成17／1200；这些为发布时点快照，后续以正式库为准。新账号创建后尚未分配图片，管理员可在“协作管理”创建成员，再按版本、数量或指定编号分配。
+
+发布备份、启动命令、逐表核对及生产验收结果位于 `/data1/tsk/cyanobacteria_mae/annotation-multiuser-20261117/deploy-20261117T115245Z/`，新服务日志为该目录的 `server.log`。前期远程验收副本仍在其父目录，本机浏览器证据在 `/tmp/annotation-multiuser-browser`。临时17860验收转发已关闭，正式7860转发保持。回滚先备份发布后数据，旧代码继续读取最新标签库，保留协作表与记录，避免覆盖新增标注。
 
 并发更新与权限检查的公开参考：[MDN If-Match](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match)、[OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)。需求来源为本轮7860多人标注讨论；实现与验收于2026-11-17在R740隔离工作树、可丢弃数据库及本机隔离浏览器完成。
 
