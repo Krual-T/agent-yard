@@ -142,6 +142,69 @@ test('anonymous sections share one bucket, isolate remote failures and forget on
   assert.deepEqual(fresh[''], fresh['yard-app-server']);
 });
 
+test('renderer migration stays confirmed across replacements and pending removals survive reload', async () => {
+  const source = await readFile('vendor/codex-app/26.1013.40934/webview/assets/app-initial-a68277f60b93.js', 'utf8');
+  const migration = source.slice(source.indexOf('async function hAl('), source.indexOf('var gAl,_Al;'));
+  const normalize = source.slice(source.indexOf('function g5n('), source.indexOf('function SO('));
+  assert.ok(migration.startsWith('async function hAl('));
+  // Exercise the actual fixed renderer's migration guard. An already confirmed
+  // projection must return before consulting any native mutation services.
+  const migrate = new Function(normalize + ';return (' + migration + ')')() as
+    (scope: unknown, account: string, host: string, value: unknown, snapshot: unknown) => Promise<string>;
+  const local = storage({});
+  let merges = 0;
+  const request = async (params: Record<string, unknown>) => {
+    if (params.operation !== 'snapshot') { merges++; return { sectionIds: {} }; }
+    return { sections: [
+      { id: 'group', name: 'Native name', appearance: null, threadIds: ['member'] },
+      { id: 'doomed', name: 'Pending native deletion', appearance: null, threadIds: [] },
+    ] };
+  };
+  const page = new BrowserSidebarSections(local, request, () => ['local']);
+  const initial = await page.load(), account = initial['yard-app-server']!;
+  account.appServerDeletedSectionIds = ['doomed'];
+  account.sections = account.sections.filter(section => section.id !== 'doomed');
+  const pendingKey = 'codex:thread:local:unresolved';
+  account.sections[0]!.itemKeys.push(pendingKey);
+  account.sections[0]!.pendingDeletionHostIdsByItemKey = { [pendingKey]: ['ssh:offline'] };
+  let current = initial;
+  for (let iteration = 0; iteration < 3; iteration++) {
+    // The read alias may lag behind a canonical UI write; it must never become
+    // a second source for legacy migration or overwrite the current markers.
+    current['']!.appServerMigratedHostIds = [];
+    delete current['']!.appServerLegacySectionIds;
+    const replaced = (await page.replace(current))['yard-app-server']!;
+    assert.deepEqual(replaced.appServerMigratedHostIds, ['local']);
+    assert.deepEqual(replaced.appServerLegacySectionIds, []);
+    assert.deepEqual(replaced.appServerDeletedSectionIds, ['doomed']);
+    assert.deepEqual(replaced.sections[0]!.pendingDeletionHostIdsByItemKey, { [pendingKey]: ['ssh:offline'] });
+    assert.equal(await migrate({}, 'yard-app-server', 'local', replaced, {}), 'unchanged');
+    current = await page.load();
+    assert.equal(current['yard-app-server']!.sections.some(section => section.id === 'doomed'), false);
+    assert.equal(await migrate({}, 'yard-app-server', 'local', current['yard-app-server'], {}), 'unchanged');
+  }
+  assert.equal(merges, 0);
+  const preferences = JSON.parse(local.getItem('yard-sidebar-section-preferences-v1')!);
+  const link = preferences['yard-app-server'].links.find((link: { id: string }) => link.id === 'group');
+  assert.deepEqual(link.pendingDeletionHostIdsByItemKey, { [pendingKey]: ['ssh:offline'] });
+  assert.equal(link.name, undefined);
+  assert.equal(JSON.stringify(preferences).includes('appServer'), false);
+  assert.equal(JSON.stringify(preferences).includes('Native name'), false);
+  assert.equal(JSON.parse(local.getItem('native-atoms')!)[sectionAtom], undefined);
+
+  const restarted = new BrowserSidebarSections(local, request, () => ['local']);
+  const restored = await restarted.load(), section = restored['yard-app-server']!.sections.find(section => section.id === 'group')!;
+  assert.ok(section.itemKeys.includes(pendingKey));
+  assert.deepEqual(section.pendingDeletionHostIdsByItemKey, { [pendingKey]: ['ssh:offline'] });
+  assert.equal(await migrate({}, 'yard-app-server', 'local', restored['yard-app-server'], {}), 'unchanged');
+  delete section.pendingDeletionHostIdsByItemKey;
+  section.itemKeys = section.itemKeys.filter(key => key !== pendingKey);
+  await restarted.replace(restored);
+  assert.equal(local.getItem('yard-sidebar-section-preferences-v1')!.includes('unresolved'), false);
+  assert.equal((await restarted.load())['yard-app-server']!.sections.find(section => section.id === 'group')!.itemKeys.includes(pendingKey), false);
+  assert.equal(merges, 0);
+});
+
 test('sidebar ordering respects native host order and persists only mixed navigation slots', async () => {
   const local = storage({ 'native-atoms': { 'unified-sidebar-project-order-v1': ['codex:project:old-b', 'codex:project:old-a'],
     'app-server-pinned-thread-order-v1': ['two', 'one'] } });

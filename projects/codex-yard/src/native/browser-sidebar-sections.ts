@@ -5,10 +5,12 @@ export const sectionAtom = 'sidebar-custom-sections-v3';
 const preferencesKey = 'yard-sidebar-section-preferences-v1';
 const legacyKey = 'codex:persisted-atom:' + sectionAtom;
 const defaultAccount = 'yard-app-server';
-interface Section { id: string; name: string; itemKeys: string[]; hostSectionIds?: Record<string, string> }
+interface Section { id: string; name: string; itemKeys: string[]; hostSectionIds?: Record<string, string>;
+  pendingDeletionHostIdsByItemKey?: Record<string, string[]> }
 interface Shape { sections: Section[]; collapsedSectionIds: string[]; sectionOrder: string[]; threadHostIds?: Record<string, string>;
-  appServerMigratedHostIds?: string[]; appServerLegacySectionIds?: string[] }
-interface Link { id: string; hostSectionIds: Record<string, string>; mixedItemKeys: string[]; name?: string }
+  appServerMigratedHostIds?: string[]; appServerLegacySectionIds?: string[]; appServerDeletedSectionIds?: string[] }
+interface Link { id: string; hostSectionIds: Record<string, string>; mixedItemKeys: string[]; name?: string;
+  pendingDeletionHostIdsByItemKey?: Record<string, string[]> }
 interface Preferences { links: Link[]; collapsedSectionIds: string[]; sectionOrder: string[] }
 interface NativeSection { id: string; name: string; appearance: unknown; threadIds: string[] }
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -19,9 +21,23 @@ function shape(value: unknown): Shape {
   return { sections: (Array.isArray(item.sections) ? item.sections : []).flatMap(value => {
     const section = record(value);
     return typeof section.id === 'string' && typeof section.name === 'string' ? [{ id: section.id, name: section.name,
-      itemKeys: strings(section.itemKeys), hostSectionIds: record(section.hostSectionIds) as Record<string, string> }] : [];
+      itemKeys: strings(section.itemKeys), hostSectionIds: record(section.hostSectionIds) as Record<string, string>,
+      ...(section.pendingDeletionHostIdsByItemKey == null ? {} : { pendingDeletionHostIdsByItemKey:
+        Object.fromEntries(Object.entries(record(section.pendingDeletionHostIdsByItemKey)).map(([key, hosts]) => [key, strings(hosts)])) }) }] : [];
   }), collapsedSectionIds: strings(item.collapsedSectionIds), sectionOrder: strings(item.sectionOrder),
-  threadHostIds: record(item.threadHostIds) as Record<string, string> };
+  threadHostIds: record(item.threadHostIds) as Record<string, string>,
+  // These fields control the renderer's native migration/deletion protocol.
+  // Dropping them makes a confirmed projection look like fresh legacy input.
+  ...(item.appServerMigratedHostIds == null ? {} : { appServerMigratedHostIds: strings(item.appServerMigratedHostIds) }),
+  ...(item.appServerLegacySectionIds == null ? {} : { appServerLegacySectionIds: strings(item.appServerLegacySectionIds) }),
+  ...(item.appServerDeletedSectionIds == null ? {} : { appServerDeletedSectionIds: strings(item.appServerDeletedSectionIds) }) };
+}
+function sectionLink(section: Section): Link {
+  const hostSectionIds = section.hostSectionIds ?? {}, mixedItemKeys = section.itemKeys.filter(key => threadId(key) === null);
+  const pending = Object.fromEntries(Object.entries(section.pendingDeletionHostIdsByItemKey ?? {}).filter(([key, hosts]) => section.itemKeys.includes(key) && hosts.length));
+  return { id: section.id, hostSectionIds, mixedItemKeys,
+    ...(Object.keys(pending).length ? { pendingDeletionHostIdsByItemKey: pending } : {}),
+    ...(!Object.keys(hostSectionIds).length && (mixedItemKeys.length || Object.keys(pending).length) ? { name: section.name } : {}) };
 }
 function mergeAnonymous<T>(values: Record<string, T>, merge: (old: T, current: T) => T) {
   if (Object.hasOwn(values, '')) {
@@ -40,14 +56,20 @@ function mergeShapes(oldValue: unknown, currentValue: unknown): Shape {
   }
   return { sections: [...sections.values()], collapsedSectionIds: [...new Set([...current.collapsedSectionIds, ...old.collapsedSectionIds])],
     sectionOrder: [...new Set([...current.sectionOrder, ...old.sectionOrder])], threadHostIds: { ...old.threadHostIds, ...current.threadHostIds },
-    appServerMigratedHostIds: strings(record(oldValue).appServerMigratedHostIds).filter(host => strings(record(currentValue).appServerMigratedHostIds).includes(host)) };
+    appServerMigratedHostIds: strings(old.appServerMigratedHostIds).filter(host => strings(current.appServerMigratedHostIds).includes(host)),
+    ...(old.appServerLegacySectionIds == null && current.appServerLegacySectionIds == null ? {} : {
+      appServerLegacySectionIds: [...new Set([...(old.appServerLegacySectionIds ?? []), ...(current.appServerLegacySectionIds ?? [])])] }),
+    ...(old.appServerDeletedSectionIds == null && current.appServerDeletedSectionIds == null ? {} : {
+      appServerDeletedSectionIds: [...new Set([...(old.appServerDeletedSectionIds ?? []), ...(current.appServerDeletedSectionIds ?? [])])] }) };
 }
 function mergePreferences(old: Preferences, current: Preferences): Preferences {
   const links = new Map(old.links.map(link => [link.id, link]));
   for (const link of current.links) {
     const previous = links.get(link.id);
     links.set(link.id, { ...link, hostSectionIds: { ...previous?.hostSectionIds, ...link.hostSectionIds },
-      mixedItemKeys: [...new Set([...link.mixedItemKeys, ...(previous?.mixedItemKeys ?? [])])], name: link.name ?? previous?.name });
+      mixedItemKeys: [...new Set([...link.mixedItemKeys, ...(previous?.mixedItemKeys ?? [])])], name: link.name ?? previous?.name,
+      ...(previous?.pendingDeletionHostIdsByItemKey || link.pendingDeletionHostIdsByItemKey ? {
+        pendingDeletionHostIdsByItemKey: { ...previous?.pendingDeletionHostIdsByItemKey, ...link.pendingDeletionHostIdsByItemKey } } : {}) });
   }
   return { links: [...links.values()], collapsedSectionIds: [...new Set([...current.collapsedSectionIds, ...old.collapsedSectionIds])],
     sectionOrder: [...new Set([...current.sectionOrder, ...old.sectionOrder])] };
@@ -93,7 +115,13 @@ export class BrowserSidebarSections {
           const before = Object.keys(section.hostSectionIds ?? {});
           const hostSectionIds = Object.fromEntries(Object.entries(section.hostSectionIds ?? {}).filter(([host]) => retained.has(host)));
           const itemKeys = section.itemKeys.filter(key => { const id = threadId(key); return !id || retained.has(old.threadHostIds?.[id] ?? 'local'); });
-          return before.some(host => !retained.has(host)) && !Object.keys(hostSectionIds).length && !itemKeys.length ? [] : [{ ...section, hostSectionIds, itemKeys }];
+          const pendingDeletionHostIdsByItemKey = section.pendingDeletionHostIdsByItemKey == null ? undefined : Object.fromEntries(
+            Object.entries(section.pendingDeletionHostIdsByItemKey).flatMap(([key, hosts]) => {
+              const pending = hosts.filter(host => retained.has(host));
+              return itemKeys.includes(key) && pending.length ? [[key, pending]] : [];
+            }));
+          return before.some(host => !retained.has(host)) && !Object.keys(hostSectionIds).length && !itemKeys.length ? [] : [{ ...section, hostSectionIds, itemKeys,
+            ...(pendingDeletionHostIdsByItemKey ? { pendingDeletionHostIdsByItemKey } : {}) }];
         });
         const visible = new Set(sections.map(section => section.id));
         return { ...old, sections, threadHostIds: threadHosts, collapsedSectionIds: old.collapsedSectionIds.filter(id => visible.has(id)),
@@ -107,20 +135,22 @@ export class BrowserSidebarSections {
         if (next.sections.length) this.legacy[account] = next; else delete this.legacy[account];
       }
       for (const [account, current] of Object.entries(this.current)) {
-        const prefs = this.preferences[account] ??= { links: current.sections.map(section => ({ id: section.id,
-          hostSectionIds: section.hostSectionIds ?? {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) })),
+        const prefs = this.preferences[account] ??= { links: current.sections.map(sectionLink),
           collapsedSectionIds: current.collapsedSectionIds, sectionOrder: current.sectionOrder };
         for (const section of current.sections) if (!Object.keys(section.hostSectionIds ?? {}).length && section.itemKeys.some(key => threadId(key) === null) &&
-          !prefs.links.some(link => link.id === section.id)) prefs.links.push({ id: section.id, hostSectionIds: {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) });
+          !prefs.links.some(link => link.id === section.id)) prefs.links.push(sectionLink(section));
       }
       for (const [account, prefs] of Object.entries(this.preferences)) {
         prefs.links = prefs.links.flatMap(link => {
           const before = Object.keys(link.hostSectionIds);
           const hostSectionIds = Object.fromEntries(Object.entries(link.hostSectionIds).filter(([host]) => retained.has(host)));
-          if (before.some(host => !retained.has(host)) && !Object.keys(hostSectionIds).length && !link.mixedItemKeys.length) return [];
-          const { name: _name, ...rest } = link;
-          return [{ ...rest, hostSectionIds, ...(!Object.keys(hostSectionIds).length && link.mixedItemKeys.length ? {
-            name: this.current[account]?.sections.find(section => section.id === link.id)?.name ?? link.name } : {}) }];
+          const pending = Object.fromEntries(Object.entries(link.pendingDeletionHostIdsByItemKey ?? {}).flatMap(([key, hosts]) => {
+            const pending = hosts.filter(host => retained.has(host)); return pending.length ? [[key, pending]] : [];
+          }));
+          if (before.some(host => !retained.has(host)) && !Object.keys(hostSectionIds).length && !link.mixedItemKeys.length && !Object.keys(pending).length) return [];
+          const current = this.current[account]?.sections.find(section => section.id === link.id);
+          return [sectionLink({ id: link.id, name: current?.name ?? link.name ?? '', hostSectionIds,
+            itemKeys: [...link.mixedItemKeys, ...Object.keys(pending)], pendingDeletionHostIdsByItemKey: pending })];
         });
         const visible = new Set(prefs.links.map(link => link.id));
         prefs.collapsedSectionIds = prefs.collapsedSectionIds.filter(id => visible.has(id));
@@ -144,7 +174,7 @@ export class BrowserSidebarSections {
           if (strings(record(this.legacy[account]).appServerMigratedHostIds).includes(hostId)) return [];
           return old.sections.flatMap(section => {
             const independent = this.preferences[account]?.links.find(link => link.id === section.id && link.name && !Object.keys(link.hostSectionIds).length);
-            if (independent && section.itemKeys.every(key => threadId(key) === null)) return [];
+            if (independent && section.itemKeys.every(key => threadId(key) === null || Object.hasOwn(independent.pendingDeletionHostIdsByItemKey ?? {}, key))) return [];
             const owners = section.itemKeys.flatMap(key => { const id = threadId(key); return id ? [old.threadHostIds?.[id] ?? 'local'] : []; });
             const owns = owners.includes(hostId) || Object.hasOwn(section.hostSectionIds ?? {}, hostId) || !owners.length && hostId === 'local';
             return owns ? [{ id: section.hostSectionIds?.[hostId] ?? section.id, name: section.name, appearance: null,
@@ -178,25 +208,27 @@ export class BrowserSidebarSections {
     }
     for (const account of accounts) {
       const old = shape(this.legacy[account]), prefs = this.preferences[account];
+      const previous = this.current[account];
+      const deleted = new Set(previous?.appServerDeletedSectionIds);
       const confirmed = new Set([...refreshed, ...strings(record(this.legacy[account]).appServerMigratedHostIds)]);
-      const links: Link[] = structuredClone(prefs?.links ?? old.sections.map(section => ({ id: section.id,
-        hostSectionIds: section.hostSectionIds ?? {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) })));
+      const links: Link[] = structuredClone(prefs?.links ?? old.sections.map(sectionLink));
       // Import can finish independently on each connected host.
       for (const section of old.sections) {
         let link = links.find(link => link.id === section.id);
-        if (!link) { link = { id: section.id, hostSectionIds: {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) }; links.push(link); }
+        if (!link) { link = sectionLink(section); links.push(link); }
         Object.assign(link.hostSectionIds, section.hostSectionIds);
       }
       const sections: Section[] = [];
       const threadHosts: Record<string, string> = {};
       for (const [hostId, native] of this.snapshots) for (const section of native) {
+        if (deleted.has(section.id)) continue;
         let link = links.find(link => link.hostSectionIds[hostId] === section.id);
         if (!link) { link = { id: section.id, hostSectionIds: { [hostId]: section.id }, mixedItemKeys: [] }; links.push(link); }
         let projected = sections.find(value => value.id === link!.id);
         if (!projected) { projected = { id: link.id, name: section.name, hostSectionIds: { ...link.hostSectionIds }, itemKeys: [...link.mixedItemKeys] }; sections.push(projected); }
         projected.itemKeys.push(...section.threadIds.map(id => { threadHosts[id] = hostId; return 'codex:thread:local:' + id; }));
       }
-      for (const link of links) if (link.name && !Object.keys(link.hostSectionIds).length && link.mixedItemKeys.length && !sections.some(section => section.id === link.id)) {
+      for (const link of links) if (link.name && !Object.keys(link.hostSectionIds).length && (link.mixedItemKeys.length || Object.keys(link.pendingDeletionHostIdsByItemKey ?? {}).length) && !sections.some(section => section.id === link.id)) {
         sections.push({ id: link.id, name: link.name, hostSectionIds: {}, itemKeys: [...link.mixedItemKeys] });
       }
       for (const section of old.sections) {
@@ -207,17 +239,22 @@ export class BrowserSidebarSections {
         projected.itemKeys = [...new Set([...projected.itemKeys, ...pendingItems])];
         for (const key of pendingItems) { const id = threadId(key)!; threadHosts[id] = old.threadHostIds?.[id] ?? 'local'; }
       }
+      for (const section of sections) {
+        const pending = links.find(link => link.id === section.id)?.pendingDeletionHostIdsByItemKey;
+        if (pending) {
+          section.pendingDeletionHostIdsByItemKey = structuredClone(pending);
+          section.itemKeys = [...new Set([...section.itemKeys, ...Object.keys(pending)])];
+        }
+      }
       const visible = new Set(sections.map(section => section.id));
       const order = prefs?.sectionOrder ?? old.sectionOrder;
       const collapsed = prefs?.collapsedSectionIds ?? old.collapsedSectionIds;
       this.current[account] = { sections, collapsedSectionIds: collapsed.filter(id => visible.has(id)),
         sectionOrder: [...order.filter(key => !key.startsWith('custom:') || visible.has(key.slice(7))),
           ...sections.map(s => 'custom:' + s.id).filter(key => !order.includes(key))], threadHostIds: threadHosts,
-        appServerMigratedHostIds: [...this.snapshots.keys()], appServerLegacySectionIds: [] };
-      this.preferences[account] = { links: links.filter(link => visible.has(link.id)).map(link => {
-        const { name: _name, ...rest } = link;
-        return !Object.keys(link.hostSectionIds).length && link.mixedItemKeys.length ? { ...rest, name: sections.find(section => section.id === link.id)!.name } : rest;
-      }),
+        appServerMigratedHostIds: [...new Set([...this.snapshots.keys(), ...(previous?.appServerMigratedHostIds ?? [])])], appServerLegacySectionIds: [],
+        ...(previous?.appServerDeletedSectionIds == null ? {} : { appServerDeletedSectionIds: [...deleted] }) };
+      this.preferences[account] = { links: sections.map(sectionLink),
         collapsedSectionIds: this.current[account].collapsedSectionIds, sectionOrder: this.current[account].sectionOrder };
       // Leave unreachable hosts as migration input. Reconnect retries them.
       if (old.sections.every(section => section.itemKeys.every(key => { const id = threadId(key); return !id || confirmed.has(old.threadHostIds?.[id] ?? 'local'); }) &&
@@ -232,14 +269,12 @@ export class BrowserSidebarSections {
       const next = Object.fromEntries(Object.entries(input).filter(([account]) => account !== '' || !Object.hasOwn(input, defaultAccount))
         .map(([account, value]) => [account || defaultAccount, shape(value)]));
       for (const [account, wanted] of Object.entries(next)) {
-        this.preferences[account] = { links: wanted.sections.map(section => ({ id: section.id,
-          hostSectionIds: section.hostSectionIds ?? {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null),
-          ...(!Object.keys(section.hostSectionIds ?? {}).length && section.itemKeys.some(key => threadId(key) === null) ? { name: section.name } : {}) })),
+        this.preferences[account] = { links: wanted.sections.map(sectionLink),
           collapsedSectionIds: wanted.collapsedSectionIds, sectionOrder: wanted.sectionOrder };
         // The renderer owns native create/move/rename commands. Retain only a
         // new group's unacknowledged intent until its backend ID arrives.
         const unconfirmed = wanted.sections.filter(section => !Object.keys(section.hostSectionIds ?? {}).length &&
-          (!section.itemKeys.length || section.itemKeys.some(key => threadId(key) !== null)));
+          (!section.itemKeys.length || section.itemKeys.some(key => threadId(key) !== null && !Object.hasOwn(section.pendingDeletionHostIdsByItemKey ?? {}, key))));
         if (unconfirmed.length) this.legacy[account] = { ...wanted, sections: unconfirmed };
         else delete this.legacy[account];
         this.current[account] = wanted;
