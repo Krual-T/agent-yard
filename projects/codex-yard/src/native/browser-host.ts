@@ -28,6 +28,7 @@ const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'loca
 const workerKey = (workerId: unknown, id: unknown) => 'worker:' + String(workerId) + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
 const files = new BrowserFiles(requestHost);
+Object.assign(window, { workbenchStageFiles: (selected: File[]) => files.stageFiles(selected) });
 const terminal = new BrowserTerminal((operation, args) => requestHost('terminal', { operation, args }));
 const publish = (message: HostMessage) => {
   mini.receive(message);
@@ -200,7 +201,7 @@ Object.assign(window, {
       window.addEventListener('message', listener);
       return () => window.removeEventListener('message', listener);
     },
-    acknowledgeChunkedMessage: () => {}, getPathForFile: () => null, startFileDrag: () => false, startLinkDrag: () => {},
+    acknowledgeChunkedMessage: () => {}, getPathForFile: (file: File) => files.getPathForFile(file), startFileDrag: () => false, startLinkDrag: () => {},
     // Omit showContextMenu so the official helper uses its React menu fallback.
     getFastModeRolloutMetrics: async () => null, triggerSentryTestError: async () => {},
   },
