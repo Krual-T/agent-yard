@@ -60,6 +60,8 @@ npm start
 
 `npm start` 构建自有宿主、读取仓库内资源后，调用 Codex CLI 启动或复用 daemon；退出网页服务会保留共享 daemon。资源快照在检出目录中约占 **531 MiB**，以普通 Git 文件保存，无需 Git LFS 或单独下载 App 资源。
 
+会话已读／未读复用 app server，自动阅读确认和手动标记均携带后端 revision 写入，并清除旧浏览器未读标记。时间排序下，已加载会话按“未读且未在运行、进行中、其余”排列，组内按最近时间倒序。首批仍取最近 50 条，后续沿用原分页，不增加历史扫描；置顶和显式手动顺序保留。其余重复存储与迁移边界见[状态归属审计](docs/state-ownership.md)。
+
 界面与工具适配器随 Git 提交固定，桌面 App 更新不会替换它们；Codex 后端的兼容性与界面快照分开验证。安装 npm 依赖与调用模型仍需要相应网络连接。
 
 打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)。将 `.env.example` 复制为 `.env` 后可设置端口、数据目录、工作目录和连接地址。`AGENTS_CODEX_BIN` 指定 CLI 可执行文件；`AGENTS_CODEX_SOCKET` 直接连接已有后端并跳过自动启动；`AGENTS_APP_TOOLS_ADAPTER` 可覆盖仓库内的工具适配器路径。Unix socket 的完整路径上限为 107 字节，隔离工作树宜设置较短的私有数据目录。
@@ -141,6 +143,8 @@ npm run test:app-tools
 ```
 
 `scripts/verify-*.ts` 中的完整界面验收脚本需要 CLI 后端，部分会创建真实测试对话或执行命令，运行前应检查其配置。CI 只执行普通测试。
+
+`npm run test:read-state:cli` 使用独立 CLI `0.164.0`、本机脚本模型服务和两个独立 Chromium context，验证列表排序、自动已读、手动未读、跨浏览器同步、刷新保留及旧标记清理；无需个人账号或外部模型请求。证据保存在忽略的 `.local/thread-read-state/`，可通过 `AGENTS_READ_STATE_EVIDENCE` 修改目录。
 
 `npm run test:previews:ui -- 说明.md` 使用隔离 CLI、本机模型响应和浏览器检查 Markdown 图片的六种引用方式。离线运行时，通过 `AGENTS_TEST_CONFIGURATION_SNAPSHOT` 提供兼容的匿名界面配置。加上 `AGENTS_PREVIEW_SSH=1` 可检查 SSH 主机路由；夹具通过回环连接模拟远端传输，使用尺寸不同的本机和远端图片识别读错主机的情况。
 
