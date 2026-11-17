@@ -101,6 +101,7 @@ try {
     });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('crash', () => errors.push('Browser renderer process crashed'));
     for (const warm of [false, true]) {
       const conditions = process.env.AGENTS_STARTUP_NETWORK_MBPS || process.env.AGENTS_STARTUP_CPU_RATE
         ? await context.newCDPSession(page) : undefined;
@@ -151,15 +152,20 @@ try {
           (!('workbenchStartupSidebar' in window) || performance.getEntriesByName('workbench-workspace-visible').length > 0), undefined, { timeout: 30000 });
       } catch (error) {
         const name = `${warm ? 'warm' : 'cold'}-${round}-workspace-failure`;
-        await page.screenshot({ path: join(output, name + '.png') });
-        await writeFile(join(output, name + '.txt'), await page.locator('body').ariaSnapshot());
-        await writeFile(join(output, name + '.json'), JSON.stringify({ errors,
-          state: await page.evaluate(() => ({
+        const diagnostics = await Promise.allSettled([
+          page.screenshot({ path: join(output, name + '.png') }),
+          page.locator('body').ariaSnapshot().then(value => writeFile(join(output, name + '.txt'), value)),
+          page.evaluate(() => ({
             probe: (window as unknown as { yardStartupProbe: object }).yardStartupProbe,
             marks: performance.getEntriesByType('mark').map(entry => entry.toJSON()),
             resources: performance.getEntriesByType('resource').map(entry => entry.toJSON()),
             rootChildren: document.getElementById('root')?.childElementCount,
-          })), messages: fake.messages,
+          })),
+        ]);
+        await writeFile(join(output, name + '.json'), JSON.stringify({ errors, cause: String(error),
+          state: diagnostics[2].status === 'fulfilled' ? diagnostics[2].value : undefined,
+          diagnosticErrors: diagnostics.filter(result => result.status === 'rejected').map(result => String(result.reason)),
+          messages: fake.messages,
         }, null, 2));
         throw error;
       }
@@ -233,9 +239,9 @@ try {
     await context.close();
   }
   if (process.argv.includes('--check-handoff')) {
-    // Hold the original React/shared runtime to prove recent metadata can paint
-    // independently, then release it and verify the normal application takes over.
-    const isolated = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // Hold the original runtime and styles to prove recent metadata can paint
+    // independently, then release them and verify the normal app takes over.
+    const isolated = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
     const first = await isolated.newPage();
     let release!: () => void;
     const blocked = new Promise<void>(resolve => { release = resolve; });
@@ -247,6 +253,8 @@ try {
       await first.goto(app.url, { waitUntil: 'commit' });
       await first.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
       assert.equal(await first.evaluate(() => performance.getEntriesByName('workbench-rpc-ready').length), 0);
+      assert.equal(await first.locator('#yard-startup').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(33, 33, 33)');
+      await first.screenshot({ path: join(output, 'startup-independent-dark.png') });
     } finally { release(); }
     await first.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
     await first.locator('[data-codex-composer="true"]').last().fill('Independent React root handoff');
