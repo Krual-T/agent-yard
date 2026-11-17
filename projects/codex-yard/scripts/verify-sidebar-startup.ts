@@ -190,13 +190,15 @@ try {
       // Playwright's command/actionability delay; event-to-paint measures the
       // dispatched input event. Neither is a field INP measurement.
       const editor = page.locator('[data-codex-composer="true"]').last();
+      const previousInput = await editor.textContent() ?? '';
       await page.evaluate(() => performance.mark('startup-probe-input-request'));
-      await editor.fill('Yard startup input probe');
+      await editor.click();
+      await page.keyboard.press('y');
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
         performance.mark('startup-probe-input-painted');
         resolve();
       }))));
-      assert.equal(await editor.textContent(), 'Yard startup input probe');
+      assert.equal(await editor.textContent(), previousInput + 'y');
       Object.assign(entry, await page.evaluate(() => {
         const painted = performance.getEntriesByName('startup-probe-input-painted')[0]!.startTime;
         const input = (window as unknown as { yardStartupProbe: { inputEvent: number; inputPaint: number } }).yardStartupProbe;

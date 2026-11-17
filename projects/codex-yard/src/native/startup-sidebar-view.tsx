@@ -4,6 +4,7 @@
 import type * as ReactRuntime from 'react';
 import type { Root } from 'react-dom/client';
 import type { StartupSidebar, StartupThread } from './startup-sidebar.ts';
+import { initialWorkspaceRoute } from './history-startup.ts';
 
 let React: typeof ReactRuntime;
 export interface StartupSidebarBridge {
@@ -36,8 +37,8 @@ const styles = `
 /** An initial view of real recent metadata, using an independent React root.
  * It owns no conversation state and is removed once that renderer takes over. */
 export function mountStartupSidebar(runtime: typeof ReactRuntime, renderer: { createRoot(element: Element): Root }, bridge: StartupSidebarBridge): Promise<void> {
-  let selectedRoute = document.querySelector<HTMLMetaElement>('meta[name="initial-route"]')?.content.trim() ||
-    new URLSearchParams(location.search).get('initialRoute')?.trim() || '/';
+  let selectedRoute = initialWorkspaceRoute(document.querySelector<HTMLMetaElement>('meta[name="initial-route"]')?.content,
+    location.search, location.pathname);
   // Settings and plugin pages have their own navigation lifecycle. Their
   // original interface loads directly, without a conversation startup view.
   if (selectedRoute !== '/' && !selectedRoute.startsWith('/local/') && !selectedRoute.startsWith('/remote-')) return Promise.resolve();
@@ -91,6 +92,7 @@ export function mountStartupSidebar(runtime: typeof ReactRuntime, renderer: { cr
       }
       requestAnimationFrame(() => requestAnimationFrame(() => {
         performance.mark('workbench-workspace-visible');
+        window.dispatchEvent(new Event('yard-workspace-ready'));
       }));
     });
   }

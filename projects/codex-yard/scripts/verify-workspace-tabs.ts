@@ -25,11 +25,21 @@ async function capture(name: string) {
 }
 try {
   const threadId = '00000000-0000-4000-8000-000000000175';
-  fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
+  fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
   fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
   fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
   fake.threads.set(threadId, fixtureThread(threadId, root, { name: '工作区标签栏验收',
-    turns: [fixtureTurn('tabs-turn', [agentItem('tabs-answer', '标签栏验收内容')])] }));
+    turns: [fixtureTurn('tabs-turn', [{ ...agentItem('tabs-answer', '标签栏验收内容'), phase: 'final_answer' }])] }));
+  // Summary pages retain chat text in CLI 0.164; the shared fixture's empty
+  // summary only suits tests which explicitly load their own item pages.
+  fake.handlers.set('thread/turns/list', params => {
+    const turns = [...fake.threads.get(String(params.threadId))!.turns];
+    if (params.sortDirection !== 'asc') turns.reverse();
+    const offset = Number(params.cursor ?? 0), limit = Number(params.limit ?? 5);
+    return { data: turns.slice(offset, offset + limit).map(turn => ({ ...turn,
+      items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full',
+    })), nextCursor: offset + limit < turns.length ? String(offset + limit) : null, backwardsCursor: null };
+  });
   const dataDir = join(root, 'data');
   if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
   app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
