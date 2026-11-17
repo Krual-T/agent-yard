@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 11月18日提前恢复持久状态并推后后台分页；三轮隔离对照完整工作区冷6.83秒、刷新3.40秒，真实输入7.66/4.03秒
+description: 11月18日已部署99f43de6；正式HTTPS列表冷0.32秒、刷新0.26秒，完整工作区6.37/3.21秒，首次输入隔离对照约提前1.7秒
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -97,14 +97,22 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-complete-20261118/evidence/context-synced-summary.json
     author: agent:jarvis
     title: 正式6cbbd7b2与持久状态预恢复和分页延迟的三轮交错真实按键对照
+  - id: workspace-startup-context-deployment-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-complete-20261118/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 99f43de6正式部署及daemon通知转发状态保留
+  - id: workspace-startup-context-https-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-complete-20261118/https/result.json
+    author: agent:jarvis
+    title: 正式HTTPS三轮真实列表与完整工作区冷暖计时
 generated:
   by: agent:jarvis
-  at: '2026-11-18T04:27:00+08:00'
+  at: '2026-11-18T04:32:00+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
 
-**当前进展：11月18日新增持久状态预恢复和首页后台分页延后，三轮交错对照通过，干净部署包已通过验收，待切换正式服务。** 对照正式`6cbbd7b2`，本机隔离合成场景的完整工作区中位数从冷/暖7.27/3.49秒降至6.83/3.40秒，真实点击、按键后的输入绘制从9.45/5.70秒降至7.66/4.03秒；列表约0.29/0.13秒。主模块解压后仍约14.4 MB，完整工作区一秒尚未达到。新测量与剩余开销见文末。
+**当前进展：11月18日以`99f43de6`完成正式部署，新增持久状态预恢复和首页后台分页延后。** 正式HTTPS三轮中位数：真实列表冷启动0.32秒、刷新0.26秒，完整工作区6.37/3.21秒，页面异常为0。真实输入在隔离三轮交错对照中约提前1.7秒。主模块解压后仍约14.4 MB，完整工作区一秒尚未达到。新测量、对照条件与剩余开销见文末。
 
 前轮渐进侧栏于00:43以`cfa545a2`部署，后续已叠加供应商菜单。该轮正式HTTPS三轮中位数为：真实本机列表冷启动0.47秒、刷新0.36秒，完整工作区7.59秒、3.75秒。当前正式运行来源以[部署清单](../../../projects/codex-yard/.local/deployment.json)为准。本轮完整分析和测量边界见文末。
 
@@ -397,6 +405,10 @@ CPU采样还显示，列表刷新后的`notifyHostField`、`replaceThreadSummari
 
 文件入口、查看器、标签、设置共享组件、MCP派生状态五组初始化的两种延迟实验均未取得稳定完整冷启动收益，最终没有纳入交付。普通路由并发预取继续保留；曾撤掉预取的对照出现冷启动回退，已恢复。后台分页刚绘制就放行也拖慢输入，最终采用上述1.5秒延后。首版真实按键探针未考虑刷新恢复的草稿，已修正为校验相对现有内容确实追加了按键；失败探针轮次不计入表格。
 
-代码由`ce0b8acc`、`c2aebddb`和`99f43de6`保存，源码与vendor分离，资源路径更新为`web-renderer-v22`。TypeScript及277项完整测试通过。干净归档在App安装及个人配置遮蔽后通过离线安装、构建、类型检查和277项测试；真实CLI六项、文件预览十项、两轮标签与草稿各九项通过，页面异常为0。正式部署待执行；私人证据保存在`projects/codex-yard/.local/workspace-startup-complete-20261118/`。
+代码由`ce0b8acc`、`c2aebddb`和`99f43de6`保存，源码与vendor分离，资源路径更新为`web-renderer-v22`。TypeScript及277项完整测试通过。干净归档在App安装及个人配置遮蔽后通过离线安装、构建、类型检查和277项测试；真实CLI六项、文件预览十项、两轮标签与草稿各九项通过，页面异常为0。正式`99f43de6`部署及HTTP/HTTPS资源检查通过；私人证据保存在`projects/codex-yard/.local/workspace-startup-complete-20261118/`。
 
 最后一轮结构复核发现：直接挂载已恢复子树时，原版持久化context也需同时初始化为真实的enabled/disabled，超时保留pending；已在`99f43de6`复用原版权限读取修正。新增行为测试直接执行适配后的原版Provider，覆盖ready、写权限、宿主/超时、排除键共16种组合。上表是此修正后的重新三轮交错对照；完整绘制单轮仍有波动，三轮首次输入均提前。App安装及个人配置遮蔽后的两轮完整标签、草稿、刷新和不同尺寸回归均通过；单次New tab丢失没有再次出现，保留失败证据，不作未经核实的因果归因。
+
+正式部署复查：切换前已读取同项目活跃任务及其进展，另一个状态迁移任务在独立工作树和port:0实例验证，未进入共享main；正式实例pendingRequests=0、scheduler.inFlight=0，服务锁空闲。按服务锁只替换Web进程为PID 1994199，保留CLI daemon 1870678、通知密钥与设备偏好；原有两条端口转发均为stopped，保持原状。HTTP与HTTPS各十项资源/入口检查通过，正式运行来源是干净归档`99f43de6`，当前清单见`.local/deployment.json`。
+
+正式HTTPS六次列表绘制依次为冷0.316/0.301/0.318秒、暖0.282/0.255/0.236秒；完整工作区为冷5.991/8.024/6.367秒、暖3.023/3.494/3.214秒。未启用CPU/网络限速或采样，页面异常为0。正式数据和隔离合成对照分别报告，不跨场景计算提速比例。
