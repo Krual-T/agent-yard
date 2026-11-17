@@ -19,7 +19,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Continue conversations through the existing Codex daemon, including registered SSH hosts.
 - Discover and add SSH profiles in Settings → Connections, and pin chats from the sidebar menu.
 - Use project navigation, workspace tabs, conversation history, queued messages, file and image attachments, and temporary side chats.
-- Open local and SSH chats with the latest three complete turns and the original activity controls; scroll up for older messages. Persisted messages can appear while runtime restoration, model discovery and MCP status are still pending.
+- Open local and SSH chats with the latest two turn summaries; expand the original activity control to load that turn's work, or scroll up for older messages. Persisted messages can appear while runtime restoration, model discovery and MCP status are still pending.
 - Browse files and use terminals through Codex's existing host interfaces.
 - Open web pages directly in the side panel using the visiting device’s browser.
 - Display interactive HTML visualizations and the app's Mini interface.

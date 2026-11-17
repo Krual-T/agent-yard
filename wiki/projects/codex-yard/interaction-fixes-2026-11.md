@@ -7,8 +7,12 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T13:47:00+08:00'
+  at: '2026-11-17T14:19:00+08:00'
 sources:
+- id: lazy-turn-history-online-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/lazy-history-20261117/online/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS两轮summary、原生Work按轮展开与重复展开缓存通过，保持现有组合部署
 - id: large-file-upload-implementation-20261117
   resource: git://lifekernel/38a85eeb/projects/codex-yard/src/native/files.ts
   author: agent:jarvis
@@ -211,13 +215,15 @@ sources:
 
 正式HTTPS的独立只读浏览器复验通过：两个已有会话均读取最近三轮完整历史，未发送 `thread/items/list`；同页切换正常，“查看完整过程”按钮数量为0，原版“Worked for …”可展开并显示“Read files, ran a command”控件，页面异常为0。本次观测冷启动约10.1秒、同页切换约2.7秒。[线上验收结果](../../../projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/online-result.json)。
 
-### 最近两轮与原生过程懒加载（2026-11-17，代码交付，尚未部署）
+### 最近两轮与原生过程懒加载（2026-11-17，已上线）
 
 本人要求首屏改为最近两轮，并询问能否沿用每轮折叠入口实现懒加载，进一步明确第一目的是提高响应速度。官方app-server支持 `thread/turns/list` 的 `itemsView: "summary"`；本机CLI `0.164.0` 实测保留用户消息、最终回复、轮次状态和耗时，命令输出等过程项通过 `thread/items/list` 指定 `turnId` 后读取。接口读取持久化历史，无需先恢复运行环境。[^app-server-paginated-items-docs]
 
 代码 `c199e6a1` 及同步最新main的 `2d798316` 将首屏改为两轮summary。最终回复保持显示；“Worked for…”折叠的是中间消息与工具过程，直接复用固定UI的原生折叠组件。展开时按原生展开偏好、交互优先级和item游标补齐该轮，复用原存储的请求去重、缓存与消息合并。折叠和悬停不自动读取过程；重复展开及切走后返回使用已读缓存。读取失败后保持最终回复可见，仍可从同一入口重试。向上翻页先取旧轮次summary，原导航目录、悬停预览和跨历史定位继续沿用已有路径。固定上游资源保持原样，资源命名空间为v15。[^lazy-turn-history-implementation-20261117]
 
-干净源码导出的类型检查和240项普通测试通过。屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后，固定UI `26.1013.40934` 的模拟大历史首屏历史响应从3,995,256字节降至3,331字节，原生“Worked for…”按钮的DOM一致；验证模型/MCP/恢复等待时先显示消息、折叠不预读、读取失败重试、105条命令跨页补齐、缓存复用、切换及向上翻页。真实CLI `0.164.0` 配合本机脚本提供方，两轮full为140,172字节，summary为1,442字节；原生过程展开和继续发送流式回复通过，页面异常为0。该隔离环境冷启动约9.4秒，同页模拟历史切换约245毫秒；这些是测试观测，固定界面本身的冷启动成本仍然存在。本轮尚未更新运行中的Yard。[^lazy-turn-history-validation-20261117]
+干净源码导出的类型检查和240项普通测试通过。屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后，固定UI `26.1013.40934` 的模拟大历史首屏历史响应从3,995,256字节降至3,331字节，原生“Worked for…”按钮的DOM一致；验证模型/MCP/恢复等待时先显示消息、折叠不预读、读取失败重试、105条命令跨页补齐、缓存复用、切换及向上翻页。真实CLI `0.164.0` 配合本机脚本提供方，两轮full为140,172字节，summary为1,442字节；原生过程展开和继续发送流式回复通过，页面异常为0。该隔离环境冷启动约9.4秒，同页模拟历史切换约245毫秒；这些是测试观测，固定界面本身的冷启动成本仍然存在。实现交付时尚未更新服务，随后随下述组合版本上线。[^lazy-turn-history-validation-20261117]
+
+本人随后要求更新。14:18（UTC+8）复核确认，13:45 的附件修复组合部署 `8f1cc11a` 已包含两轮摘要与过程懒加载；正式8765进程1510362、资源命名空间v15正在提供该实现。HTTP和Tailscale HTTPS均返回新版适配，正式HTTPS的两个已有会话均请求 `limit: 2`、`itemsView: "summary"`，响应分别为3,072和2,530字节，折叠时未发送 `thread/items/list`。点击原生Work后只补读该轮，再次展开复用缓存；页面异常为0，当前CLI `0.164.0`、服务连接与调度器正常。该次只读观测冷启动约9.9秒、同页切换约1.7秒；本轮保持现有组合服务，未再次重启。[^lazy-turn-history-online-20261117]
 
 ### 对话导航条与正文分页（2026-11-17核对）
 
