@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
+description: 独立于Codex App运行的工作台；首轮优先事件驱动，以复盘时间和飞书交给Jarvis的任务触发处理
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,30 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: sidebar-ordering-and-read-state-20261118
+  resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
+  author: human:tang-shaokun
+  title: 本人提出完成未读及进行中会话前置、保留时间排序；同轮只读核对CLI协议与Yard实现
+- id: superagent-research-request-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人要求准备推进Yard最初设想的功能，先调研Super-agent并阅读DS文章与开源实现
+- id: event-driven-priority-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人明确先做事件驱动，举例复盘订阅时间点事件、飞书新增任务且@Jarvis后启动处理
+- id: public-main-sync-20261118
+  resource: https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e
+  author: agent:jarvis
+  title: 按本人要求将LifeKernel最新Yard模块快照推送到独立仓库main，保留原公开历史
+- id: public-main-ci-20261118
+  resource: https://github.com/Krual-T/codex-yard/actions/runs/44132197053
+  author: project:codex-yard
+  title: 公开仓库最新版的安装、类型检查和普通测试CI通过
+- id: public-main-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/publication-20261118/result.json
+  author: agent:jarvis
+  title: 发布树与最新源码一致，新可达历史仅一个快照提交，本地类型检查与251项测试通过
 - id: client-port-forwarding-current-client-production-20261117
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/current-client-services-20261117/deployment/deployment-result.json
   author: agent:jarvis
@@ -141,7 +165,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-17T18:21:32+08:00'
+  at: '2026-11-18T01:55:57+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -156,11 +180,21 @@ generated:
 
 本人在[11月6日复盘的跨日续聊](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6)中说明：“暂时没想到 不过 yard 后续会被打造为 DeepSeek 最近发布的 super agent，并且已经开源了一个 dsh 插件 我们可以直接效仿”。据此记录Yard后续参照DeepSeek Superagent发展的目标，优先研究已有开源实现。
 
-**参考核验（2026-11-07）：** DeepSeek Harness团队在官方组织下开源了[dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)。其[README](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/README.md)定位为研究参考原型，当前面向单个GitHub仓库，以DSH bundle提供能力：接收GitHub及可选飞书请求，将获准工作建立为工作项，在独立会话和目录执行，并回到原请求处交付结果，面板呈现需要人工处理的事项。公开版本与团队内部实现及文章所述范围存在差异，部分设想尚未实现。
+**初查（2026-11-07）：** 核对DeepSeek官方组织下的[dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)，当时阅读README、设计理念与插件入口，确认其为面向单个GitHub仓库、可选飞书来源的DSH研究参考原型。公开代码、内部实现与设计文章存在范围差异。
 
-其[设计理念](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md)强调尽量少占用人的注意力，并使每次通知、提问和界面元素提供实际价值。[插件入口](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/src/index.ts)通过DSH的会话、持久化、工作区等服务装载Runtime；该入口及两份说明已读，其他领域模型、执行与架构正文尚未逐篇核查。
+**启动前调研（2026-11-18）：** 本人明确可以准备推进Yard最初想做的功能，要求先调研Super-agent并阅读DS文章及开源实现。已读官方设计长文和固定提交源码，并以原始领域核心完成六项隔离回放；文章与原型的差异、实验范围、Yard现有基础及适配缺口统一见[调研报告](../research/codex/2026-11-18-superagent/调研报告.md)。
 
-**Jarvis的理解：** 这一方向与本人最初希望减少多Agent切换、辨认任务进度及恢复上下文的困难相连。可优先借鉴任务持续推进、独立工作上下文和人工决策入口的组织方式，再对照Yard已有Codex会话与独立调度能力确定实现。具体模块复用、运行时及接入来源属于后续设计内容，本轮未据此修改代码、安装插件或切换服务。
+**首轮优先级（2026-11-18本人进一步明确）：** 先做事件驱动。本人举例：复盘时间点是一个事件，复盘订阅该事件；接入飞书任务API，新增任务且“@Jarvis”后，Yard能启动处理。“@”具体采用任务负责人、正文中的正式提及还是评论提及，尚未明确；需保留原意，不能直接写成已选择负责人方式。相关能力核验与建议见[报告的事件驱动部分](../research/codex/2026-11-18-superagent/调研报告.md#首轮方向先做事件驱动)。
+
+**Jarvis的建议：** 首轮以明确规则把事件匹配到既有处理流程，优先验证复盘时间与飞书任务两个入口，以及去重、持续执行和后续更新归属。飞书交办优先评估正式负责人身份；需要语义判断和跨任务协调时再扩展Router。DS任务核心与Codex后端的适配作为后续实现取舍继续评估。当前交付仍为研究及方向记录，事件监听与编排尚未上线。
+
+## 会话列表排序与未读（2026-11-18）
+
+本人希望项目会话列表将“已完成且未读”和“进行中”放在前面，同时保留按最新时间排序；尚未指定这两类之间的先后。Jarvis建议按“完成未读、进行中、其他”分三档，每档按最近活动倒序。本轮完成核验，尚未实施排序调整。
+
+本机独立CLI与共享daemon均为`0.164.0`。由该CLI生成的协议及[官方列表文档](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)确认：`thread/list.sortKey`支持`created_at`、`updated_at`、`recency_at`和`section_position`，方向支持`asc`、`desc`；位置排序要求非空`sectionId`。接口接受单个排序键，状态与未读优先需要由Yard组合。Yard[初始侧栏请求](../../projects/codex-yard/src/native/server.ts)当前使用`recency_at`，限定首批50条。
+
+共享daemon的真实只读响应包含`readStates`，按会话ID返回`firstUnread`和`revision`；`firstUnread`非空表示未读。CLI还提供`thread/readState/update`和变更通知。固定UI`26.1013.40934`的当前Yard宿主仍使用客户端未读集合`unread-thread-ids-by-host-v1`，由[浏览器宿主](../../projects/codex-yard/src/native/browser-host.ts)的`native-atoms`本地存储持久化。Jarvis建议后续接入app server的持久未读状态，统一多设备来源；排序同时处理分页，并让初始侧栏与完整侧栏使用同一规则，避免首批50条之外的未读或活跃会话遗漏。
 
 ## 客户端端口转发（2026-11-13）
 
@@ -228,6 +262,10 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 ## 维护位置（2026-10-30确认）
 
 本人反馈 Codex Yard 无法添加 SSH、无法固定，随后明确要求把仓库挪到 LifeKernel 维护。源码、测试、说明、许可证与运行必需的固定资源从独立仓库 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c` 通过 Git subtree 导入 `projects/codex-yard/`，完整 `main` 历史随导入保留。日常开发改用 LifeKernel 分支、工作树与本地提交；独立仓库的其他主题分支继续保留。
+
+2026-11-18，本人要求推送最新版。独立仓库 `main` 已从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；运行服务沿用既有部署。
+
+本次直接执行 `git subtree split` 的结果含 LifeKernel 私有祖先，发布改用以前一个公开 `main` 为唯一父节点的模块快照提交。发布树与最新模块内容完全一致，新可达历史仅一个提交。后续向独立仓库同步时，仍需核对完整可达历史和目录范围；本次版本对应及验证结果见[发布记录](../../projects/codex-yard/.local/publication-20261118/result.json)。
 
 迁入基线在隐藏 `/usr/lib/chatgpt` 和 `/opt` 的隔离环境中完成离线依赖安装、宿主构建、类型检查与全部154项普通测试，0失败、0跳过。迁移保留原版界面资源，运行状态、依赖、凭据和私人验收材料仍由模块忽略规则管理，真实会话与固定数据目录保留。
 
