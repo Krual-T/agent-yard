@@ -16,9 +16,9 @@ await mkdir(output, { recursive: true });
 const fake = await createFakeCodex(root);
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let browser: Browser | undefined, page: Page | undefined;
-const errors: string[] = [], checks: string[] = [], consoleMessages: string[] = [], unexpectedHostMessages: unknown[] = [];
+const errors: string[] = [], checks: string[] = [], consoleMessages: string[] = [], nonLocalProtocolMessages: unknown[] = [];
 const report: Record<string, unknown> = { renderer: '26.1013.40934', peer: 'disposable 0.164.0 protocol fixture',
-  realDaemonUsed: false, errors, checks, consoleMessages, unexpectedHostMessages };
+  realDaemonUsed: false, errors, checks, consoleMessages, nonLocalProtocolMessages };
 async function capture(name: string) {
   if (!page || page.isClosed()) return;
   await writeFile(join(output, name + '.txt'), await page.locator('body').ariaSnapshot());
@@ -70,11 +70,7 @@ try {
   page.on('websocket', socket => socket.on('framereceived', ({ payload }) => {
     try {
       const message = record(JSON.parse(String(payload)));
-      if (message.hostId && message.hostId !== 'local' && unexpectedHostMessages.length < 10) {
-        unexpectedHostMessages.push(message);
-        console.log('Unexpected fixture host message:', JSON.stringify({ type: message.type, hostId: message.hostId,
-          workerId: message.workerId, method: record(message.response).method ?? record(message.message).method }));
-      }
+      if (message.hostId && message.hostId !== 'local' && nonLocalProtocolMessages.length < 10) nonLocalProtocolMessages.push(message);
     } catch { /* Only inspect protocol JSON frames. */ }
   }));
   page.on('pageerror', error => errors.push(error.message));
@@ -99,6 +95,8 @@ try {
   await page.getByRole('button', { name: nativeName, exact: true }).waitFor({ timeout: 60000 });
   await page.getByRole('button', { name: legacyName, exact: true }).waitFor();
   assert.equal(fake.calls('threadSection/create').length, 1);
+  await delay(250);
+  assert.equal(fake.calls('thread/section/move').length, 1, 'Restoring the native projection must not replay migration moves');
   const atoms = await page.evaluate(() => JSON.parse(localStorage.getItem('native-atoms') || '{}'));
   assert.equal(atoms['sidebar-custom-sections-v3'], undefined);
   checks.push('Reload reconstructs native group state without recreating it or retaining a browser copy');
@@ -119,7 +117,7 @@ try {
   const rows = () => page!.locator('#app-shell-sidebar [data-app-action-sidebar-thread-row]');
   async function moveThread(name: string, id: string) {
     await rows().filter({ hasText: name }).first().click({ button: 'right' });
-    await page!.getByRole('menuitem', { name: /^(?:Move to section|移至分区)$/ }).click();
+    await page!.getByRole('menuitem', { name: /^(?:Section|Move to section|分区|移至分区)$/ }).click();
     await page!.getByRole('menuitemcheckbox', { name: groupName, exact: true }).click();
     await eventually(() => record(fake.threads.get(id)?.section).id === created.id, 'Native UI move did not reach the backend');
   }
@@ -135,7 +133,10 @@ try {
     const id = record(fake.threads.get(nativeThreadId)?.section).id;
     return typeof id === 'string' && id !== created.id;
   }, 'Pinning a section member did not reach the native pinned section');
-  await page.getByRole('button', { name: /^(?:Undo|撤销)$/ }).click();
+  // The pinned renderer registers app Undo as Ctrl+Z; it does not show a
+  // transient Undo button for pin actions. Keep focus outside the composer.
+  await page.getByRole('button', { name: 'Native section member', exact: true }).first().focus();
+  await page.keyboard.press('Control+z');
   await eventually(() => JSON.stringify(fake.sectionMembers.get(String(created.id))) === JSON.stringify(beforePinMembers),
     'Undoing a pin did not restore the original custom group and position');
   checks.push('Pinning then undoing restores the native custom group and its original member position');
@@ -175,9 +176,15 @@ try {
   assert.equal(fake.threads.get(nativeThreadId)?.section, null);
   assert.equal(fake.threads.get(legacyThreadId)?.section, null);
   await page.reload({ waitUntil: 'commit' });
+  // Await an original sidebar heading before checking absence: the startup
+  // layer mounts after navigation commit and also temporarily hides the root.
+  await page.getByRole('button', { name: nativeName, exact: true }).waitFor({ timeout: 60000 });
   await page.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 60000 });
+  await rows().filter({ hasText: 'Native section member' }).first().waitFor();
+  await rows().filter({ hasText: 'Imported group member' }).first().waitFor();
   assert.equal(await page.getByRole('button', { name: renamed, exact: true }).count(), 0);
   assert.equal(fake.calls('threadSection/create').length, 2);
+  assert.ok(fake.calls('thread/section/move').length <= 20, 'Native UI actions must settle without a migration write loop');
   checks.push('Deleting a group preserves its threads and does not recreate the group after reload');
   await capture('deleted');
   assert.deepEqual(errors, []);

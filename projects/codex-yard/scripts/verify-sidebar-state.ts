@@ -42,6 +42,7 @@ const external = new CodexConnection(socketPath, { cwd: root });
 const calls: { method: string; params: ObjectValue }[] = [], checks: string[] = [];
 const report: ObjectValue = { checks, provider: 'shared loopback Responses fixture', ordinaryThreadCount: 53 };
 const originalRequest = CodexConnection.prototype.requestWithCursor;
+let projectListBarrier: { armed: boolean; captured: boolean; wait: Promise<void>; release(): void } | undefined;
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let client: Awaited<ReturnType<typeof connectClient>> | undefined;
 const appOptions = { port: 0, dataDir, codexHome, workspace: root, socketPath,
@@ -50,9 +51,11 @@ const appOptions = { port: 0, dataDir, codexHome, workspace: root, socketPath,
 async function connectClient(url: string) {
   const socket = new WebSocket(url.replace('http', 'ws') + '/native-host', { origin: url });
   const pending = new Map<string, { resolve(value: ObjectValue): void; reject(error: Error): void; timer: ReturnType<typeof setTimeout> }>();
+  const messages: ObjectValue[] = [];
   let sequence = 0;
   socket.on('message', bytes => {
     const value = record(JSON.parse(String(bytes))), reply = record(value.message);
+    messages.push(value);
     const id = value.type === 'fetch-response' ? value.requestId : value.type === 'mcp-response' ? reply.id : undefined;
     if (id === undefined) return;
     const item = pending.get(String(id));
@@ -66,7 +69,7 @@ async function connectClient(url: string) {
       pending.set(String(id), { resolve, reject, timer }); socket.send(JSON.stringify(message));
     });
   }
-  return { socket,
+  return { socket, messages,
     async host<T = unknown>(endpoint: string, params: ObjectValue = {}): Promise<T> {
       const id = ++sequence, value = await send({ type: 'fetch', requestId: String(id), url: 'vscode://codex/' + endpoint, body: JSON.stringify(params) }, id);
       assert.equal(value.responseType, 'success', String(value.error)); return value.body as T;
@@ -79,8 +82,9 @@ async function connectClient(url: string) {
 }
 async function global<T = unknown>(key: string): Promise<T> { return (await client!.host<{ value: T }>('get-global-state', { key })).value; }
 async function waitUntil<T>(read: () => Promise<T>, accepts: (value: T) => boolean): Promise<T> {
-  for (let i = 0; i < 100; i++) { const value = await read(); if (accepts(value)) return value; await delay(50); }
-  throw new Error('Sidebar state did not converge');
+  let value: T | undefined;
+  for (let i = 0; i < 100; i++) { value = await read(); if (accepts(value)) return value; await delay(50); }
+  throw new Error('Sidebar state did not converge: ' + JSON.stringify(value));
 }
 async function materialize(index: number) {
   const { thread } = await external.request('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
@@ -131,7 +135,13 @@ try {
     'thread-workspace-root-hints': { [ids[0]]: root, pending: root },
   } }));
   CodexConnection.prototype.requestWithCursor = function(this: CodexConnection, method: string, params?: unknown, options?: RequestOptions): Promise<RpcResult<unknown>> {
-    calls.push({ method, params: record(params) }); return originalRequest.call(this, method, params, options);
+    calls.push({ method, params: record(params) });
+    const result = originalRequest.call(this, method, params, options);
+    if (method === 'project/list' && projectListBarrier?.armed) {
+      const barrier = projectListBarrier; barrier.armed = false;
+      return result.then(async value => { barrier.captured = true; await barrier.wait; return value; });
+    }
+    return result;
   } as typeof originalRequest;
   await restart();
   const migrationLists = calls.filter(call => call.method === 'thread/list');
@@ -168,12 +178,24 @@ try {
     [started.thread.id, projectless.thread.id].includes(String(call.params.threadId))), false);
   checks.push('Before the first rollout, thread/start.projectId and its confirmed response supply project and projectless membership');
 
+  // Hold a real catalog response so the subsequent move notification lands
+  // while Yard is still refreshing from the rename's older project snapshot.
+  let releaseProjectList!: () => void;
+  const projectListWait = new Promise<void>(resolve => { releaseProjectList = resolve; });
+  projectListBarrier = { armed: true, captured: false, wait: projectListWait, release: releaseProjectList };
   await external.request('project/update', { projectId: native.id, name: 'External renamed project' }, { mutating: true });
+  await waitUntil(async () => projectListBarrier!.captured, captured => captured);
   await external.request('thread/metadata/update', { threadId: ids[1], projectId: other.id }, { mutating: true });
+  const notificationStart = client!.messages.length;
   await external.request('project/move', { projectId: beta, beforeProjectId: native.id }, { mutating: true });
+  await waitUntil(async () => client!.messages.slice(notificationStart), messages => messages.some(message =>
+    message.type === 'mcp-notification' && message.method === 'project/changed' && record(message.params).projectId === beta));
+  projectListBarrier.release();
   await waitUntil(() => global<ObjectValue>('local-projects'), value => record(value[native.id]).name === 'External renamed project');
   await waitUntil(() => global<ObjectValue>('thread-project-assignments'), value => record(value[ids[1]]).projectId === other.id);
-  assert.deepEqual(await global('project-order'), [beta, native.id, other.id]);
+  const expectedOrder = [beta, native.id, other.id];
+  assert.deepEqual(await waitUntil(() => global<string[]>('project-order'), value => JSON.stringify(value) === JSON.stringify(expectedOrder)), expectedOrder);
+  report.projectChangeDuringRefresh = true;
   await external.request('threadSection/update', { sectionId: focus.id, name: 'External renamed section', appearance: { icon: 'star', color: 'green' } }, { mutating: true });
   await external.request('thread/section/move', { threadId: ids[2], sectionId: focus.id, beforeThreadId: ids[4] }, { mutating: true });
   await external.request('thread/section/move', { threadId: ids[5], sectionId: PINNED_SECTION_ID, beforeThreadId: ids[3] }, { mutating: true });
@@ -181,7 +203,7 @@ try {
   const snapshot = await client!.host<{ sections: SidebarSectionInput[] }>('sidebar-sections', { operation: 'snapshot' });
   assert.equal(snapshot.sections[0].name, 'External renamed section'); assert.deepEqual(snapshot.sections[0].threadIds, [ids[2], ids[4], ids[6]]);
   assert.deepEqual(await client!.host('list-pinned-threads'), { threadIds: [ids[5], ids[3]], serverOrderedThreadIds: [ids[5], ids[3]] });
-  checks.push('External project renames, assignments and positions update through notifications; explicit refresh reconciles section names, members and native pin order');
+  checks.push('External project changes during an in-flight catalog refresh converge through notifications; explicit refresh reconciles section names, members and native pin order');
 
   const projectIds = Object.keys(await global<ObjectValue>('local-projects'));
   await restart(); assert.deepEqual(Object.keys(await global<ObjectValue>('local-projects')), projectIds);
@@ -199,6 +221,7 @@ try {
   await writeFile(join(output, 'failure.json'), JSON.stringify({ ...report, error: String(error) }, null, 2));
   await writeFile(join(output, 'cli.log'), log); throw error;
 } finally {
+  projectListBarrier?.release();
   CodexConnection.prototype.requestWithCursor = originalRequest;
   client?.socket.terminate(); await app?.close(); external.close();
   if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); }

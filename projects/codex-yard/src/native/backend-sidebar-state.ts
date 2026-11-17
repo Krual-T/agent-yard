@@ -18,6 +18,7 @@ export interface SidebarSectionInput extends SidebarSection { threadIds: string[
 interface SidebarThread { id: string; projectId: string | null; section: SidebarSection | null; cwd?: string }
 interface HostState {
   ready: boolean; refreshing: boolean; projects: SidebarProject[]; sections: SidebarSection[];
+  projectChangeVersion: number;
   members: Map<string, string[]>; threads: Map<string, SidebarThread>; aliases: Map<string, string>;
   started: Set<string>;
   sectionAliases: Map<string, string>; pending: Promise<unknown>;
@@ -86,7 +87,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     options.validHost?.(hostId);
     let value = hosts.get(hostId);
     if (!value) {
-      value = { ready: false, refreshing: false, projects: [], sections: [], members: new Map(), threads: new Map(),
+      value = { ready: false, refreshing: false, projectChangeVersion: 0, projects: [], sections: [], members: new Map(), threads: new Map(),
         aliases: new Map(), sectionAliases: new Map(), started: new Set(), pending: Promise.resolve() };
       hosts.set(hostId, value);
     }
@@ -361,6 +362,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       await catalog(hostId);
       await migrateProjects(hostId);
       await migrateMembershipsAndPins(hostId);
+      const version = host.projectChangeVersion;
       await catalog(hostId);
       await sectionMembers(hostId);
       cleanupLegacy(hostId);
@@ -368,7 +370,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       // Persist only the contraction of the old store, using persistenceGlobals.
       // If the disk write fails, retry sees backend values and preserves them.
       await options.persist();
-      projection();
+      if (host.projectChangeVersion !== version) await refresh(hostId); else projection();
     } catch (error) {
       for (const key of Object.keys(legacy)) delete legacy[key];
       Object.assign(legacy, previous);
@@ -381,10 +383,17 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     const host = state(hostId);
     host.refreshing = true;
     try {
-      await catalog(hostId);
-      const ids = new Set(host.projects.map(project => project.id));
-      for (const thread of [...host.threads.values()]) if (thread.projectId && !ids.has(thread.projectId)) await readThread(hostId, thread.id);
-      await sectionMembers(hostId); projection();
+      let version: number;
+      do {
+        version = host.projectChangeVersion;
+        await catalog(hostId);
+        const ids = new Set(host.projects.map(project => project.id));
+        for (const thread of [...host.threads.values()]) if (thread.projectId && !ids.has(thread.projectId)) await readThread(hostId, thread.id);
+        await sectionMembers(hostId);
+        // A project notification can arrive after project/list captured its
+        // snapshot. Keep that invalidation and read again before publishing.
+      } while (version !== host.projectChangeVersion);
+      projection();
     }
     finally { host.refreshing = false; }
   }
@@ -485,8 +494,11 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
         remember(hostId, { ...old, id: params.threadId, projectId: params.projectId ?? null });
         if (host.ready) projection();
       }
-    } else if (message.method === 'project/changed' && state(hostId).ready && !state(hostId).refreshing) await refreshHost(hostId);
-    else if (message.method === 'thread/started') {
+    } else if (message.method === 'project/changed') {
+      const host = state(hostId);
+      host.projectChangeVersion++;
+      if (host.ready && !host.refreshing) await refreshHost(hostId);
+    } else if (message.method === 'thread/started') {
       const thread = record(message.params).thread;
       remember(hostId, thread);
       if (typeof record(thread).id === 'string') state(hostId).started.add(String(record(thread).id));
