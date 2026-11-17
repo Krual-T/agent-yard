@@ -111,11 +111,25 @@ try {
     await page!.getByRole('dialog', { name: '端口转发管理' }).waitFor();
     await page!.getByLabel('本设备', { exact: true }).locator(`option[value="${hosts[1].hostId}"]`).waitFor({ state: 'attached' });
   }
+  let capturedDeviceSettings = false;
+  async function selectDevice(id: string) {
+    const settings = page!.locator('.yard-forward-settings');
+    await settings.locator('summary').click();
+    if (!capturedDeviceSettings) {
+      await page!.screenshot({ path: join(output, 'device-settings.png') });
+      const panel = await settings.locator('.yard-forward-popover').boundingBox(), dialog = await page!.getByRole('dialog').boundingBox();
+      assert.ok(panel && dialog && panel.y + panel.height <= dialog.y + dialog.height, 'device settings remain inside the dialog when there are no rules');
+      capturedDeviceSettings = true;
+    }
+    await page!.getByLabel('本设备', { exact: true }).selectOption(id);
+    await settings.locator('summary').click();
+  }
+  async function openActions() { await page!.getByLabel('更多操作', { exact: true }).click(); }
   await page.goto(app.url, { waitUntil: 'commit' });
   await openManager();
   assert.equal(await page.getByLabel('本设备', { exact: true }).inputValue(), '');
   assert.equal(await page.getByLabel('按接收设备筛选').inputValue(), 'all');
-  await page.getByLabel('本设备', { exact: true }).selectOption(hosts[1].hostId);
+  await selectDevice(hosts[1].hostId);
   assert.equal(await page.getByLabel('按接收设备筛选').inputValue(), 'current');
   await page.getByRole('button', { name: '新增转发', exact: true }).click();
   assert.equal(await page.getByLabel('接收设备', { exact: true }).inputValue(), hosts[1].hostId);
@@ -153,21 +167,25 @@ try {
   await page.getByRole('button', { name: '查看全部规则', exact: true }).click();
   assert.equal(await page.locator('[data-forward-id]').count(), 2);
   await page.screenshot({ path: join(output, 'desktop.png') });
+  await page.getByLabel('更多操作', { exact: true }).nth(1).click();
+  await page.screenshot({ path: join(output, 'desktop-more.png') });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(), 1);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.screenshot({ path: join(output, 'desktop-dark.png') });
   await page.emulateMedia({ colorScheme: 'light' });
 
   await page.getByLabel('按接收设备筛选').selectOption('current');
-  await page.getByLabel('本设备', { exact: true }).selectOption('');
+  await selectDevice('');
   assert.equal(await page.getByLabel('按接收设备筛选').inputValue(), 'all');
   assert.equal(await page.locator('[data-forward-id]').count(), 2);
-  await page.getByLabel('本设备', { exact: true }).selectOption(hosts[1].hostId);
+  await selectDevice(hosts[1].hostId);
   assert.equal(await page.locator('[data-forward-id]').count(), 1);
-  await page.getByLabel('本设备', { exact: true }).selectOption('local');
+  await selectDevice('local');
   await page.getByText('这台设备还没有转发规则', { exact: true }).waitFor();
   await page.getByLabel('按接收设备筛选').selectOption('all');
   assert.equal(await page.getByRole('button', { name: '打开网页', exact: true }).first().isDisabled(), true);
-  await page.getByLabel('本设备', { exact: true }).selectOption(hosts[1].hostId);
+  await selectDevice(hosts[1].hostId);
   assert.equal(await page.getByLabel('按接收设备筛选').inputValue(), 'all', 'an explicit all-devices filter remains selected');
   assert.equal(await page.locator('[data-forward-id]').count(), 2);
   await page.setViewportSize({ width: 800, height: 1280 });
@@ -176,7 +194,10 @@ try {
   assert.equal(await page.getByRole('dialog').evaluate(element => element.scrollWidth > element.clientWidth), false);
   await page.screenshot({ path: join(output, 'mobile.png') });
   await page.getByLabel('按接收设备筛选').selectOption('current');
+  await openActions();
   await page.getByRole('button', { name: '编辑', exact: true }).isDisabled().then(value => assert.equal(value, true));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(), 1, 'Escape dismisses actions before the dialog');
   checks.push('Current/all/specific receiver filters isolate rules, follow browser association, and prefill new destinations');
   await page.close();
   assert.equal(await fetch(`http://127.0.0.1:${localPort}`).then(response => response.text()), 'YARD_SSH_FORWARD_OK');
@@ -189,6 +210,7 @@ try {
   await page.getByText('转发中', { exact: true }).waitFor();
   await page.getByRole('button', { name: '停止', exact: true }).click();
   await page.getByText('已停止', { exact: true }).waitFor();
+  await openActions();
   await page.getByRole('button', { name: '编辑', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.getByRole('dialog').evaluate(element => element.scrollWidth > element.clientWidth), false);
@@ -205,12 +227,15 @@ try {
   await page.goto(app.url, { waitUntil: 'commit' }); await openManager();
   await page.getByText('已停止', { exact: true }).waitFor();
   assert.equal(await page.getByText('开发服务 → Pad6', { exact: true }).count(), 1);
+  await openActions();
   await page.getByRole('button', { name: '删除', exact: true }).click();
   await page.getByText('这台设备还没有转发规则', { exact: true }).waitFor();
   await page.getByRole('button', { name: '查看全部规则', exact: true }).click();
   await page.getByText('开发服务 → 电脑', { exact: true }).waitFor();
+  await openActions();
   await page.getByRole('button', { name: '删除', exact: true }).click();
   await page.getByText('还没有转发规则', { exact: true }).waitFor();
+  await page.locator('.yard-forward-settings > summary').click();
   await page.getByRole('button', { name: '管理 SSH 设备', exact: true }).click();
   await page.getByRole('heading', { name: 'Connections', exact: true }).waitFor();
   report.settingsUrl = page.url();
