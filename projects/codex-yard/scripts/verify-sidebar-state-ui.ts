@@ -103,7 +103,7 @@ try {
   assert.equal(atoms['sidebar-custom-sections-v3'], undefined);
   checks.push('Reload reconstructs native group state without recreating it or retaining a browser copy');
   await capture('reloaded');
-  await page.getByRole('button', { name: /^(?:Chat sidebar options|聊天侧边栏选项)$/ }).click();
+  await page.getByRole('button', { name: /^(?:Chat sidebar options|聊天侧边栏选项)$/ }).press('Enter');
   await capture('options');
   const create = page.getByRole('menuitem', { name: /^(?:New section|新建分区)$/ });
   assert.equal(await create.count(), 1, 'The native create-section command must be available with API key authentication');
@@ -127,6 +127,19 @@ try {
   await moveThread('Imported group member', legacyThreadId);
   checks.push('Existing context-menu actions move both native and migrated members into the backend section');
 
+  const beforePinMembers = [...fake.sectionMembers.get(String(created.id))!];
+  await rows().filter({ hasText: 'Native section member' }).first().click({ button: 'right' });
+  await capture('pin-options');
+  await page.getByRole('menuitem', { name: /^(?:Pin(?: chat)?|置顶(?:聊天|对话)?)$/ }).click();
+  await eventually(() => {
+    const id = record(fake.threads.get(nativeThreadId)?.section).id;
+    return typeof id === 'string' && id !== created.id;
+  }, 'Pinning a section member did not reach the native pinned section');
+  await page.getByRole('button', { name: /^(?:Undo|撤销)$/ }).click();
+  await eventually(() => JSON.stringify(fake.sectionMembers.get(String(created.id))) === JSON.stringify(beforePinMembers),
+    'Undoing a pin did not restore the original custom group and position');
+  checks.push('Pinning then undoing restores the native custom group and its original member position');
+
   const initialMembers = [...fake.sectionMembers.get(String(created.id))!];
   assert.equal(initialMembers.length, 2);
   const firstName = initialMembers[0] === nativeThreadId ? 'Native section member' : 'Imported group member';
@@ -146,7 +159,7 @@ try {
   checks.push('Dragging group members reorders native backend membership');
   await capture('reordered');
 
-  await page.getByRole('button', { name: new RegExp('^(?:Options for ' + groupName + '|' + groupName + ' 的选项)$') }).click();
+  await page.getByRole('button', { name: new RegExp('^(?:Options for ' + groupName + '|' + groupName + ' 的选项)$') }).press('Enter');
   await page.getByRole('menuitem', { name: /^(?:Edit|编辑)$/ }).click();
   const renamed = 'Renamed through native UI';
   await page.getByRole('textbox', { name: /^(?:Section name|分区名称)$/ }).fill(renamed);
@@ -155,7 +168,7 @@ try {
   await page.getByRole('button', { name: renamed, exact: true }).waitFor();
   checks.push('Renaming a group updates its native backend section');
 
-  await page.getByRole('button', { name: new RegExp('^(?:Options for ' + renamed + '|' + renamed + ' 的选项)$') }).click();
+  await page.getByRole('button', { name: new RegExp('^(?:Options for ' + renamed + '|' + renamed + ' 的选项)$') }).press('Enter');
   await page.getByRole('menuitem', { name: /^(?:Remove section|移除分区)$/ }).click();
   await eventually(() => !fake.sections.has(String(created.id)), 'Native UI delete did not reach the backend');
   assert.equal(fake.threads.size, 2);

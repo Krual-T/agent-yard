@@ -55,6 +55,93 @@ test('custom sections migrate once, keep only independent preferences and refres
   assert.equal(JSON.stringify(local.getItem('yard-sidebar-section-preferences-v1')).includes('Pending UI rename'), false);
 });
 
+test('anonymous sections share one bucket, isolate remote failures and forget only deleted hosts', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const key = (id: string) => 'codex:thread:local:' + id;
+  const local = storage({
+    'yard-sidebar-section-preferences-v1': {
+      '': { links: [{ id: 'remote', hostSectionIds: { 'ssh:remote': 'remote' }, mixedItemKeys: ['space:page:keep'] }],
+        collapsedSectionIds: ['remote'], sectionOrder: ['custom:remote'] },
+      'yard-app-server': { links: [{ id: 'local', hostSectionIds: { local: 'local' }, mixedItemKeys: [] }],
+        collapsedSectionIds: [], sectionOrder: ['custom:local'] },
+    },
+    'native-atoms': { [sectionAtom]: { '': {
+      sections: [
+        { id: 'pending', name: 'Offline input', itemKeys: [key('pending-thread')], hostSectionIds: { 'ssh:broken': 'pending' } },
+        { id: 'deleted-input', name: 'Deleted input', itemKeys: [key('deleted-thread')], hostSectionIds: { 'ssh:deleted': 'deleted-input' } },
+      ], threadHostIds: { 'pending-thread': 'ssh:broken', 'deleted-thread': 'ssh:deleted' },
+      collapsedSectionIds: ['deleted-input'], sectionOrder: ['custom:pending', 'custom:deleted-input'],
+    } } },
+  });
+  const native = new Map([
+    ['local', [{ id: 'local', name: 'Local', appearance: null, threadIds: ['local-thread'] }]],
+    ['ssh:remote', [{ id: 'remote', name: 'Remote', appearance: null, threadIds: ['remote-thread'] }]],
+  ]);
+  const failed = new Set(['ssh:broken', 'ssh:deleted']);
+  let hosts = ['local', 'ssh:remote', 'ssh:broken', 'ssh:deleted'];
+  let requests = 0;
+  const request = async (params: Record<string, unknown>) => {
+    requests++;
+    const host = String(params.hostId);
+    if (failed.has(host)) throw new Error('offline');
+    return params.operation === 'snapshot' ? { sections: native.get(host) ?? [] } : { sectionIds: {} };
+  };
+  const page = new BrowserSidebarSections(local, request, () => hosts);
+  const initial = await page.load();
+  assert.deepEqual(initial[''], initial['yard-app-server']);
+  assert.ok(initial['yard-app-server']!.sections.some(section => section.id === 'local'));
+  assert.ok(initial['yard-app-server']!.sections.some(section => section.itemKeys.includes(key('pending-thread'))));
+  let preferences = JSON.parse(local.getItem('yard-sidebar-section-preferences-v1')!);
+  assert.deepEqual(Object.keys(preferences), ['yard-app-server']);
+  assert.deepEqual(preferences['yard-app-server'].links.find((link: { id: string }) => link.id === 'remote').mixedItemKeys, ['space:page:keep']);
+  let legacy = JSON.parse(local.getItem('native-atoms')!)[sectionAtom];
+  assert.deepEqual(Object.keys(legacy), ['yard-app-server']);
+  assert.ok(legacy['yard-app-server'].sections.some((section: { id: string }) => section.id === 'pending'));
+
+  // A failed refresh keeps the old remote snapshot while local still advances.
+  failed.add('ssh:remote');
+  native.get('local')![0]!.name = 'Local renamed';
+  const refreshed = (await page.load())['yard-app-server']!;
+  assert.equal(refreshed.sections.find(section => section.id === 'local')!.name, 'Local renamed');
+  assert.ok(refreshed.sections.some(section => section.itemKeys.includes(key('remote-thread'))));
+  hosts = ['local'];
+  assert.ok((await page.load())['yard-app-server']!.sections.some(section => section.itemKeys.includes(key('remote-thread'))));
+
+  // Only a complete catalog removes a profile; the offline profile is retained.
+  const beforeRetain = requests;
+  const retained = (await page.retainHosts(['ssh:broken']))['yard-app-server']!;
+  assert.equal(requests, beforeRetain);
+  assert.ok(retained.sections.some(section => section.itemKeys.includes(key('pending-thread'))));
+  assert.equal(retained.sections.some(section => section.itemKeys.includes(key('remote-thread')) || section.itemKeys.includes(key('deleted-thread'))), false);
+  assert.equal(retained.threadHostIds!['remote-thread'], undefined);
+  assert.equal(retained.appServerMigratedHostIds!.includes('ssh:remote'), false);
+  legacy = JSON.parse(local.getItem('native-atoms')!)[sectionAtom]['yard-app-server'];
+  assert.deepEqual(legacy.sections.map((section: { id: string }) => section.id), ['pending']);
+  assert.equal(legacy.threadHostIds['deleted-thread'], undefined);
+  preferences = JSON.parse(local.getItem('yard-sidebar-section-preferences-v1')!);
+  assert.equal(JSON.stringify(preferences).includes('ssh:remote'), false);
+  assert.equal(JSON.stringify(preferences).includes('ssh:deleted'), false);
+  assert.ok(retained.sections.find(section => section.id === 'remote')!.itemKeys.includes('space:page:keep'));
+  assert.equal(preferences['yard-app-server'].links.find((link: { id: string }) => link.id === 'remote').name, 'Remote');
+  assert.equal(preferences['yard-app-server'].links.find((link: { id: string }) => link.id === 'local').name, undefined);
+  const mixedReload = (await page.load())['yard-app-server']!.sections.find(section => section.id === 'remote')!;
+  assert.equal(mixedReload.name, 'Remote');
+  assert.deepEqual(mixedReload.itemKeys, ['space:page:keep']);
+  const restarted = await new BrowserSidebarSections(local, request, () => hosts).load();
+  assert.deepEqual(restarted['yard-app-server']!.sections.find(section => section.id === 'remote'), mixedReload);
+
+  const value = page.value();
+  value['']!.sections.push({ id: 'alias-only', name: 'Stale alias', itemKeys: [] });
+  await page.replace(value);
+  assert.equal(page.value()['yard-app-server']!.sections.some(section => section.id === 'alias-only'), false);
+  assert.deepEqual(Object.keys(JSON.parse(local.getItem('yard-sidebar-section-preferences-v1')!)), ['yard-app-server']);
+  const fresh = await new BrowserSidebarSections(storage({ 'yard-sidebar-section-preferences-v1': {
+    otherAccount: { links: [], collapsedSectionIds: [], sectionOrder: [] },
+  } }), request, () => ['local']).load();
+  assert.ok(fresh['yard-app-server']);
+  assert.deepEqual(fresh[''], fresh['yard-app-server']);
+});
+
 test('sidebar ordering respects native host order and persists only mixed navigation slots', async () => {
   const local = storage({ 'native-atoms': { 'unified-sidebar-project-order-v1': ['codex:project:old-b', 'codex:project:old-a'],
     'app-server-pinned-thread-order-v1': ['two', 'one'] } });

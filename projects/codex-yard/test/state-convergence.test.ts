@@ -138,7 +138,8 @@ test('PR bodies migrate through backend list/add; branch navigation and independ
     [attachmentKey]: [{ hostId: 'ssh-fixture', conversationId: 'thread', attachments: [
       { url: 'https://example.test/pr/1', root: '/repo', headBranch: 'feature' }, { url: null, root: '/repo', headBranch: 'draft' },
     ] }], 'pull-request-chat-associations-v2': { pr: 'thread' }, 'pull-request-attachment-backfill-completed-v1': ['thread'],
-  }) });
+  }), ['codex:persisted-atom:' + attachmentKey]: JSON.stringify([{ hostId: 'ssh-fixture', conversationId: 'thread',
+    attachments: [{ url: 'https://example.test/pr/1', root: '/stale-repo', headBranch: 'stale-feature' }] }]) });
   const bridge = new BrowserStateConvergence(saved);
   const backend = new Map<string, ObjectValue>();
   const calls: string[] = [];
@@ -150,6 +151,8 @@ test('PR bodies migrate through backend list/add; branch navigation and independ
   const canonicalize = (attachment: ObjectValue) => typeof attachment.url === 'string' ? { identityKey: 'pr-1', payload: attachment } : null;
   await bridge.migrateAttachments({ hostId: 'ssh-fixture', conversationId: 'thread' }, send, canonicalize);
   assert.deepEqual(calls, ['thread/attachment/list', 'thread/attachment/add', 'thread/attachment/list']);
+  assert.deepEqual(backend.get('pr-1')?.payload, { url: 'https://example.test/pr/1', root: '/repo', headBranch: 'feature' });
+  assert.equal(saved.getItem('codex:persisted-atom:' + attachmentKey), null);
   const atoms = JSON.parse(saved.getItem('native-atoms')!);
   assert.deepEqual(atoms[attachmentKey][0].attachments, [{ url: null, root: '/repo', headBranch: 'draft' }]);
   assert.deepEqual(atoms['pull-request-chat-associations-v2'], { pr: 'thread' });

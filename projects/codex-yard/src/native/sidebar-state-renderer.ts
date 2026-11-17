@@ -6,6 +6,7 @@ export function adaptSidebarState(path: string, content: Buffer): Buffer {
   const edits = [
     ['xT=Z(q,({get:e})=>e(lg,`68267662`))', 'xT=Z(q,()=>!0)'],
     ['n=t==null?void 0:e(rO)[t];if(n==null)return j9n', 'n=t==null?void 0:e(rO)[t]??e(rO)[``];if(n==null)return j9n'],
+    [':e(rO)[t]??j9n}),z9n=', ':e(rO)[t]??e(rO)[``]??j9n}),z9n='],
   ];
   for (const [before, after] of edits) {
     if (source.split(before!).length !== 2) throw new Error('侧栏后端适配与固定界面版本不匹配：' + path);
@@ -31,6 +32,7 @@ export function adaptSidebarState(path: string, content: Buffer): Buffer {
   for (const boundary of [
     { begin: 'function QDc(', end: 'function L2(', accounts: 0, gates: 4, allowed: 0 },
     { begin: 'function xAl(', end: 'function AAl(', accounts: 5, gates: 1, allowed: 3 },
+    { begin: 'function RXi(', end: 'function zXi(', accounts: 2, gates: 1, allowed: 0 },
   ]) {
     const start = source.indexOf(boundary.begin), finish = source.indexOf(boundary.end, start);
     if (start < 0 || finish < start) throw new Error('固定界面缺少分组入口或查询模块');

@@ -150,6 +150,12 @@ function connect() {
         if (socket.readyState === WebSocket.OPEN) void refreshSidebar();
       } else if (message.state !== 'connected' && message.hostId !== 'local') connectedHosts.delete(message.hostId);
     }
+    if (message.type === 'shared-object-updated' && message.key === 'remote_ssh_connections' && Array.isArray(message.value)) {
+      const registered = ['local', ...message.value.map((host: ObjectValue) => host.hostId).filter((id: unknown): id is string => typeof id === 'string')];
+      for (const id of connectedHosts) if (!registered.includes(id)) connectedHosts.delete(id);
+      void sidebarSections.retainHosts(registered).then(value => publish({ type: 'persisted-atom-updated', key: sectionAtom, value }))
+        .catch(error => console.warn('主机分组刷新失败，重连后重试', error));
+    }
     if (message.type === 'mcp-response') {
       const key = rpcKey(message.hostId, message.message.id);
       threadReadState.observe(message, pending.get(key));

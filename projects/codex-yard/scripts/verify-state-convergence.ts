@@ -59,6 +59,7 @@ try {
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.addInitScript(({ threadId, root }) => {
+    if (window !== window.top) return;
     if (localStorage.getItem('yard-state-fixture-seeded')) return;
     localStorage.setItem('yard-state-fixture-seeded', 'true');
     localStorage.setItem('native-atoms', JSON.stringify({

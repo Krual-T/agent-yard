@@ -148,7 +148,9 @@ export class BrowserStateConvergence {
     const candidates = new Map<string, AttachmentMigration>();
     for (const attachment of attachments) {
       const candidate = canonicalize(attachment);
-      if (candidate) candidates.set(candidate.identityKey, candidate);
+      // The synchronized atom is authoritative when an older localStorage
+      // compatibility copy contains the same PR with stale branch metadata.
+      if (candidate && !candidates.has(candidate.identityKey)) candidates.set(candidate.identityKey, candidate);
     }
     if (candidates.size === 0) return;
     const list = async () => {

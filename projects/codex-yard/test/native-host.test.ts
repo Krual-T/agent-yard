@@ -226,6 +226,29 @@ test('sidebar pins persist in the backend, notify other pages, preserve concurre
   assert.equal(JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals['pinned-thread-ids'], undefined);
 });
 
+test('explicit creation gives two same-name sections distinct native identities and deleting one preserves the other', async t => {
+  const h = await fixture(t), client = await h.connect();
+  let sequence = 0;
+  async function sections(params: Record<string, unknown>) {
+    const requestId = 'section-create-' + ++sequence;
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/pinned-thread-sections', body: JSON.stringify(params) });
+    const response = await client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+    assert.equal(response.responseType, 'success', JSON.stringify(response));
+    return response.body;
+  }
+  const first = await sections({ operation: 'create', logicalSectionId: 'ui-first', name: 'Same name' });
+  const second = await sections({ operation: 'create', logicalSectionId: 'ui-second', name: 'Same name' });
+  assert.equal(typeof first.id, 'string'); assert.equal(typeof second.id, 'string');
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual([...h.fake.sections.values()].filter(section => section.name === 'Same name').map(section => section.id), [first.id, second.id]);
+  assert.equal(h.fake.calls('threadSection/create').length, 2);
+  assert.deepEqual((await sections({ operation: 'list' })).sections.map((section: { id: string }) => section.id), [first.id, second.id]);
+  assert.deepEqual(await sections({ operation: 'delete', sectionId: first.id }), { success: true });
+  assert.equal(h.fake.sections.has(first.id), false);
+  assert.deepEqual(h.fake.sections.get(second.id), second);
+  assert.deepEqual((await sections({ operation: 'list' })).sections, [{ ...second, threadIds: [], hostId: 'local' }]);
+});
+
 test('the renderer file endpoints browse and read real bytes, preserve empty directories and reject traversal', async t => {
   const h = await fixture(t), client = await h.connect();
   const root = join(h.root, '项目'), empty = join(root, '空目录'), text = join(root, '中文.txt'), binary = join(root, 'binary');
@@ -756,6 +779,56 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   assert.equal(JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals['remote-connection-auto-connect-by-host-id'][hostId], false);
   assert.equal((await toggle('remote-reconnect', true)).body.state, 'connected');
   assert.equal(remote.calls('thread/start').length, 1);
+});
+
+test('a disconnected SSH host cannot block local sidebar refresh, order or sections and is not reconnected by those reads', async t => {
+  const root = await mkdtemp('/tmp/aw-sidebar-disconnect-'), remote = await createFakeCodex(root);
+  t.after(async () => { await remote.close(); await rm(root, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:sidebar', streams: ReturnType<typeof createConnection>[] = [];
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Remote sidebar', sshAlias: 'sidebar', sshHost: 'sidebar', sshPort: null, identity: null }], projects: [], assignments: {} },
+    sshStream: () => { const stream = createConnection(remote.socketPath); streams.push(stream); return stream; },
+  });
+  const client = await h.connect();
+  let sequence = 0;
+  async function host(endpoint: string, body: Record<string, unknown> = {}) {
+    const requestId = 'sidebar-disconnect-' + ++sequence;
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/' + endpoint, body: JSON.stringify(body) });
+    const response = await client.until(message => message.type === 'fetch-response' && message.requestId === requestId);
+    assert.equal(response.responseType, 'success', JSON.stringify(response));
+    return response.body;
+  }
+  const localProject = (await client.rpc(1, 'project/create', { name: 'Local project', roots: [{ path: h.root }] })).result.project;
+  const remoteProject = (await client.rpc(2, 'project/create', { name: 'Remote project', roots: [{ path: '/remote' }] }, hostId)).result.project;
+  const localSection = (await client.rpc(3, 'threadSection/create', { name: 'Local section', appearance: null })).result.section;
+  const remoteSection = (await client.rpc(4, 'threadSection/create', { name: 'Remote section', appearance: null }, hostId)).result.section;
+  for (const [backend, cwd, prefix, section] of [[h.fake, h.root, 'local', localSection], [remote, '/remote', 'remote', remoteSection]] as const) {
+    backend.threads.set(prefix + '-member', fixtureThread(prefix + '-member', cwd));
+    backend.threads.set(prefix + '-pin', fixtureThread(prefix + '-pin', cwd));
+    const executionHost = prefix === 'local' ? 'local' : hostId;
+    await client.rpc(5, 'thread/section/move', { threadId: prefix + '-member', sectionId: section.id }, executionHost);
+    await client.rpc(6, 'thread/section/move', { threadId: prefix + '-pin', sectionId: PINNED_SECTION_ID }, executionHost);
+  }
+  assert.deepEqual((await host('sidebar-orders')).projects, [
+    { id: localProject.id, hostId: 'local' }, { id: remoteProject.id, hostId },
+  ]);
+  assert.deepEqual((await host('pinned-thread-sections', { operation: 'list' })).hostIds, ['local', hostId]);
+  assert.equal(streams.length, 1);
+  const disconnectStart = client.messages.length;
+  for (const stream of streams) stream.destroy();
+  await client.until(message => client.messages.indexOf(message) >= disconnectStart &&
+    message.type === 'codex-app-server-connection-changed' && message.hostId === hostId && message.state === 'disconnected');
+  const attempts = streams.length, remoteRequests = remote.messages.length;
+  h.fake.sections.get(localSection.id)!.name = 'Local section after disconnect';
+  assert.deepEqual(await host('sidebar-refresh'), { success: true, failedHostIds: [] });
+  const order = await host('sidebar-orders');
+  assert.deepEqual(order.projects, [{ id: localProject.id, hostId: 'local' }]);
+  assert.deepEqual(order.pins, [{ id: 'local-pin', hostId: 'local' }]);
+  const sections = await host('pinned-thread-sections', { operation: 'list' });
+  assert.deepEqual(sections.hostIds, ['local']);
+  assert.deepEqual(sections.sections, [{ ...localSection, name: 'Local section after disconnect', threadIds: ['local-member'], hostId: 'local' }]);
+  assert.equal(streams.length, attempts, 'default sidebar reads must not reconnect a disconnected SSH transport');
+  assert.equal(remote.messages.length, remoteRequests, 'local sidebar reads must not send RPCs to the disconnected host');
 });
 
 test('a project chat saves backend membership before its first turn and notifies other pages', async t => {

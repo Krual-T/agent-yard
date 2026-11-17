@@ -4,10 +4,11 @@ import type { ObjectValue } from './protocol.ts';
 export const sectionAtom = 'sidebar-custom-sections-v3';
 const preferencesKey = 'yard-sidebar-section-preferences-v1';
 const legacyKey = 'codex:persisted-atom:' + sectionAtom;
+const defaultAccount = 'yard-app-server';
 interface Section { id: string; name: string; itemKeys: string[]; hostSectionIds?: Record<string, string> }
 interface Shape { sections: Section[]; collapsedSectionIds: string[]; sectionOrder: string[]; threadHostIds?: Record<string, string>;
   appServerMigratedHostIds?: string[]; appServerLegacySectionIds?: string[] }
-interface Link { id: string; hostSectionIds: Record<string, string>; mixedItemKeys: string[] }
+interface Link { id: string; hostSectionIds: Record<string, string>; mixedItemKeys: string[]; name?: string }
 interface Preferences { links: Link[]; collapsedSectionIds: string[]; sectionOrder: string[] }
 interface NativeSection { id: string; name: string; appearance: unknown; threadIds: string[] }
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -21,6 +22,35 @@ function shape(value: unknown): Shape {
       itemKeys: strings(section.itemKeys), hostSectionIds: record(section.hostSectionIds) as Record<string, string> }] : [];
   }), collapsedSectionIds: strings(item.collapsedSectionIds), sectionOrder: strings(item.sectionOrder),
   threadHostIds: record(item.threadHostIds) as Record<string, string> };
+}
+function mergeAnonymous<T>(values: Record<string, T>, merge: (old: T, current: T) => T) {
+  if (Object.hasOwn(values, '')) {
+    values[defaultAccount] = Object.hasOwn(values, defaultAccount) ? merge(values['']!, values[defaultAccount]!) : values['']!;
+    delete values[''];
+  }
+  return values;
+}
+function mergeShapes(oldValue: unknown, currentValue: unknown): Shape {
+  const old = shape(oldValue), current = shape(currentValue);
+  const sections = new Map(old.sections.map(section => [section.id, section]));
+  for (const section of current.sections) {
+    const previous = sections.get(section.id);
+    sections.set(section.id, { ...section, itemKeys: [...new Set([...section.itemKeys, ...(previous?.itemKeys ?? [])])],
+      hostSectionIds: { ...previous?.hostSectionIds, ...section.hostSectionIds } });
+  }
+  return { sections: [...sections.values()], collapsedSectionIds: [...new Set([...current.collapsedSectionIds, ...old.collapsedSectionIds])],
+    sectionOrder: [...new Set([...current.sectionOrder, ...old.sectionOrder])], threadHostIds: { ...old.threadHostIds, ...current.threadHostIds },
+    appServerMigratedHostIds: strings(record(oldValue).appServerMigratedHostIds).filter(host => strings(record(currentValue).appServerMigratedHostIds).includes(host)) };
+}
+function mergePreferences(old: Preferences, current: Preferences): Preferences {
+  const links = new Map(old.links.map(link => [link.id, link]));
+  for (const link of current.links) {
+    const previous = links.get(link.id);
+    links.set(link.id, { ...link, hostSectionIds: { ...previous?.hostSectionIds, ...link.hostSectionIds },
+      mixedItemKeys: [...new Set([...link.mixedItemKeys, ...(previous?.mixedItemKeys ?? [])])], name: link.name ?? previous?.name });
+  }
+  return { links: [...links.values()], collapsedSectionIds: [...new Set([...current.collapsedSectionIds, ...old.collapsedSectionIds])],
+    sectionOrder: [...new Set([...current.sectionOrder, ...old.sectionOrder])] };
 }
 
 /** Thread groups live on each app-server. Only grouping across hosts, mixed
@@ -36,53 +66,119 @@ export class BrowserSidebarSections {
   private hosts: () => string[];
   constructor(storage: StorageLike, request: (params: ObjectValue) => Promise<unknown>, hosts: () => string[]) {
     this.storage = storage; this.request = request; this.hosts = hosts;
-    this.preferences = record(this.read(preferencesKey)) as Record<string, Preferences>;
-    this.legacy = { ...record(this.read(legacyKey)), ...record(record(this.read('native-atoms'))[sectionAtom]) };
+    this.preferences = mergeAnonymous(record(this.read(preferencesKey)) as Record<string, Preferences>, mergePreferences);
+    this.legacy = mergeAnonymous({ ...record(this.read(legacyKey)), ...record(record(this.read('native-atoms'))[sectionAtom]) }, mergeShapes);
     this.current = Object.fromEntries(Object.entries(this.legacy).map(([account, value]) => [account, shape(value)]));
   }
   private read(key: string): unknown { try { return JSON.parse(this.storage.getItem(key) || '{}'); } catch { return {}; } }
-  value() { return structuredClone(this.current); }
+  value() {
+    const value = structuredClone(this.current);
+    // Temporary read compatibility for a renderer that has not resolved its
+    // account identity yet. This alias is never persisted as another account.
+    if (value[defaultAccount]) value[''] = structuredClone(value[defaultAccount]);
+    return value;
+  }
   private enqueue<T>(action: () => Promise<T>): Promise<T> {
     const task = this.pending.catch(() => {}).then(action); this.pending = task; return task;
   }
   load(): Promise<Record<string, Shape>> { return this.enqueue(() => this.hydrate()); }
+  retainHosts(hostIds: string[]): Promise<Record<string, Shape>> {
+    return this.enqueue(async () => {
+      const retained = new Set(['local', ...hostIds]);
+      for (const host of this.snapshots.keys()) if (!retained.has(host)) this.snapshots.delete(host);
+      const prune = (value: unknown): Shape => {
+        const old = shape(value);
+        const threadHosts = Object.fromEntries(Object.entries(old.threadHostIds ?? {}).filter(([, host]) => retained.has(host)));
+        const sections = old.sections.flatMap(section => {
+          const before = Object.keys(section.hostSectionIds ?? {});
+          const hostSectionIds = Object.fromEntries(Object.entries(section.hostSectionIds ?? {}).filter(([host]) => retained.has(host)));
+          const itemKeys = section.itemKeys.filter(key => { const id = threadId(key); return !id || retained.has(old.threadHostIds?.[id] ?? 'local'); });
+          return before.some(host => !retained.has(host)) && !Object.keys(hostSectionIds).length && !itemKeys.length ? [] : [{ ...section, hostSectionIds, itemKeys }];
+        });
+        const visible = new Set(sections.map(section => section.id));
+        return { ...old, sections, threadHostIds: threadHosts, collapsedSectionIds: old.collapsedSectionIds.filter(id => visible.has(id)),
+          sectionOrder: old.sectionOrder.filter(key => !key.startsWith('custom:') || visible.has(key.slice(7))),
+          appServerMigratedHostIds: strings(record(value).appServerMigratedHostIds).filter(host => retained.has(host)),
+          appServerLegacySectionIds: strings(record(value).appServerLegacySectionIds).filter(id => visible.has(id)) };
+      };
+      for (const [account, value] of Object.entries(this.current)) this.current[account] = prune(value);
+      for (const [account, value] of Object.entries(this.legacy)) {
+        const next = prune(value);
+        if (next.sections.length) this.legacy[account] = next; else delete this.legacy[account];
+      }
+      for (const [account, current] of Object.entries(this.current)) {
+        const prefs = this.preferences[account] ??= { links: current.sections.map(section => ({ id: section.id,
+          hostSectionIds: section.hostSectionIds ?? {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) })),
+          collapsedSectionIds: current.collapsedSectionIds, sectionOrder: current.sectionOrder };
+        for (const section of current.sections) if (!Object.keys(section.hostSectionIds ?? {}).length && section.itemKeys.some(key => threadId(key) === null) &&
+          !prefs.links.some(link => link.id === section.id)) prefs.links.push({ id: section.id, hostSectionIds: {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) });
+      }
+      for (const [account, prefs] of Object.entries(this.preferences)) {
+        prefs.links = prefs.links.flatMap(link => {
+          const before = Object.keys(link.hostSectionIds);
+          const hostSectionIds = Object.fromEntries(Object.entries(link.hostSectionIds).filter(([host]) => retained.has(host)));
+          if (before.some(host => !retained.has(host)) && !Object.keys(hostSectionIds).length && !link.mixedItemKeys.length) return [];
+          const { name: _name, ...rest } = link;
+          return [{ ...rest, hostSectionIds, ...(!Object.keys(hostSectionIds).length && link.mixedItemKeys.length ? {
+            name: this.current[account]?.sections.find(section => section.id === link.id)?.name ?? link.name } : {}) }];
+        });
+        const visible = new Set(prefs.links.map(link => link.id));
+        prefs.collapsedSectionIds = prefs.collapsedSectionIds.filter(id => visible.has(id));
+        prefs.sectionOrder = prefs.sectionOrder.filter(key => !key.startsWith('custom:') || visible.has(key.slice(7)));
+      }
+      this.save();
+      return this.value();
+    });
+  }
   private async hydrate() {
     const accounts = new Set([...Object.keys(this.preferences), ...Object.keys(this.legacy), ...Object.keys(this.current)]);
-    // Shared initial projection; the renderer selects account preferences once
-    // its account identity is available.
-    if (!accounts.size) accounts.add('');
+    // Also serve a shared projection before an account identity is available.
+    accounts.add(defaultAccount);
     const hosts = [...new Set(this.hosts())];
+    const refreshed = new Set<string>();
     for (const hostId of hosts) {
-      const desired = [...accounts].flatMap(account => {
-        const old = shape(this.legacy[account]);
-        if (strings(record(this.legacy[account]).appServerMigratedHostIds).includes(hostId)) return [];
-        return old.sections.flatMap(section => {
-          const owners = section.itemKeys.flatMap(key => { const id = threadId(key); return id ? [old.threadHostIds?.[id] ?? 'local'] : []; });
-          const owns = owners.includes(hostId) || Object.hasOwn(section.hostSectionIds ?? {}, hostId) || !owners.length && hostId === 'local';
-          return owns ? [{ id: section.hostSectionIds?.[hostId] ?? section.id, name: section.name, appearance: null,
-            threadIds: section.itemKeys.flatMap(key => { const id = threadId(key); return id && (old.threadHostIds?.[id] ?? 'local') === hostId ? [id] : []; }) }] : [];
-        });
-      });
-      // Backend snapshots always override an imported name/member projection.
-      if (desired.length) {
-        const result = record(await this.request({ hostId, operation: 'merge', sections: [...new Map(desired.map(s => [s.id, s])).values()] }));
-        const mappings = record(result.sectionIds);
-        for (const account of accounts) {
+      const previousLegacy = structuredClone(this.legacy);
+      try {
+        const desired = [...accounts].flatMap(account => {
           const old = shape(this.legacy[account]);
-          if (!Object.hasOwn(this.legacy, account)) continue;
-          for (const section of old.sections) {
-            const id = section.hostSectionIds?.[hostId] ?? section.id;
-            if (typeof mappings[id] === 'string') section.hostSectionIds = { ...section.hostSectionIds, [hostId]: mappings[id] };
+          if (strings(record(this.legacy[account]).appServerMigratedHostIds).includes(hostId)) return [];
+          return old.sections.flatMap(section => {
+            const independent = this.preferences[account]?.links.find(link => link.id === section.id && link.name && !Object.keys(link.hostSectionIds).length);
+            if (independent && section.itemKeys.every(key => threadId(key) === null)) return [];
+            const owners = section.itemKeys.flatMap(key => { const id = threadId(key); return id ? [old.threadHostIds?.[id] ?? 'local'] : []; });
+            const owns = owners.includes(hostId) || Object.hasOwn(section.hostSectionIds ?? {}, hostId) || !owners.length && hostId === 'local';
+            return owns ? [{ id: section.hostSectionIds?.[hostId] ?? section.id, name: section.name, appearance: null,
+              threadIds: section.itemKeys.flatMap(key => { const id = threadId(key); return id && (old.threadHostIds?.[id] ?? 'local') === hostId ? [id] : []; }) }] : [];
+          });
+        });
+        // Backend snapshots always override an imported name/member projection.
+        if (desired.length) {
+          const result = record(await this.request({ hostId, operation: 'merge', sections: [...new Map(desired.map(s => [s.id, s])).values()] }));
+          const mappings = record(result.sectionIds);
+          for (const account of accounts) {
+            const old = shape(this.legacy[account]);
+            if (!Object.hasOwn(this.legacy, account)) continue;
+            for (const section of old.sections) {
+              const id = section.hostSectionIds?.[hostId] ?? section.id;
+              if (typeof mappings[id] === 'string') section.hostSectionIds = { ...section.hostSectionIds, [hostId]: mappings[id] };
+            }
+            this.legacy[account] = { ...old, appServerMigratedHostIds: [...new Set([
+              ...strings(record(this.legacy[account]).appServerMigratedHostIds), hostId])] };
           }
-          this.legacy[account] = { ...old, appServerMigratedHostIds: [...new Set([
-            ...strings(record(this.legacy[account]).appServerMigratedHostIds), hostId])] };
         }
+        const snapshot = record(await this.request({ hostId, operation: 'snapshot' }));
+        if (!Array.isArray(snapshot.sections)) throw new Error('后端未返回会话分组快照');
+        this.snapshots.set(hostId, snapshot.sections as NativeSection[]);
+        refreshed.add(hostId);
+      } catch (error) {
+        this.legacy = previousLegacy;
+        if (hostId === 'local') throw error;
+        console.warn('远端会话分组读取失败，保留已有视图', hostId, error);
       }
-      const snapshot = record(await this.request({ hostId, operation: 'snapshot' }));
-      this.snapshots.set(hostId, snapshot.sections as NativeSection[]);
     }
     for (const account of accounts) {
       const old = shape(this.legacy[account]), prefs = this.preferences[account];
+      const confirmed = new Set([...refreshed, ...strings(record(this.legacy[account]).appServerMigratedHostIds)]);
       const links: Link[] = structuredClone(prefs?.links ?? old.sections.map(section => ({ id: section.id,
         hostSectionIds: section.hostSectionIds ?? {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) })));
       // Import can finish independently on each connected host.
@@ -100,12 +196,15 @@ export class BrowserSidebarSections {
         if (!projected) { projected = { id: link.id, name: section.name, hostSectionIds: { ...link.hostSectionIds }, itemKeys: [...link.mixedItemKeys] }; sections.push(projected); }
         projected.itemKeys.push(...section.threadIds.map(id => { threadHosts[id] = hostId; return 'codex:thread:local:' + id; }));
       }
+      for (const link of links) if (link.name && !Object.keys(link.hostSectionIds).length && link.mixedItemKeys.length && !sections.some(section => section.id === link.id)) {
+        sections.push({ id: link.id, name: link.name, hostSectionIds: {}, itemKeys: [...link.mixedItemKeys] });
+      }
       for (const section of old.sections) {
-        const pendingItems = section.itemKeys.filter(key => { const id = threadId(key); return id && !this.snapshots.has(old.threadHostIds?.[id] ?? 'local'); });
+        const pendingItems = section.itemKeys.filter(key => { const id = threadId(key); return id && !confirmed.has(old.threadHostIds?.[id] ?? 'local'); });
         if (!pendingItems.length) continue;
         let projected = sections.find(value => value.id === section.id);
         if (!projected) { projected = { ...section, itemKeys: section.itemKeys.filter(key => threadId(key) === null) }; sections.push(projected); }
-        projected.itemKeys.push(...pendingItems);
+        projected.itemKeys = [...new Set([...projected.itemKeys, ...pendingItems])];
         for (const key of pendingItems) { const id = threadId(key)!; threadHosts[id] = old.threadHostIds?.[id] ?? 'local'; }
       }
       const visible = new Set(sections.map(section => section.id));
@@ -115,25 +214,32 @@ export class BrowserSidebarSections {
         sectionOrder: [...order.filter(key => !key.startsWith('custom:') || visible.has(key.slice(7))),
           ...sections.map(s => 'custom:' + s.id).filter(key => !order.includes(key))], threadHostIds: threadHosts,
         appServerMigratedHostIds: [...this.snapshots.keys()], appServerLegacySectionIds: [] };
-      this.preferences[account] = { links: links.filter(link => visible.has(link.id)),
+      this.preferences[account] = { links: links.filter(link => visible.has(link.id)).map(link => {
+        const { name: _name, ...rest } = link;
+        return !Object.keys(link.hostSectionIds).length && link.mixedItemKeys.length ? { ...rest, name: sections.find(section => section.id === link.id)!.name } : rest;
+      }),
         collapsedSectionIds: this.current[account].collapsedSectionIds, sectionOrder: this.current[account].sectionOrder };
       // Leave unreachable hosts as migration input. Reconnect retries them.
-      if (old.sections.every(section => section.itemKeys.every(key => { const id = threadId(key); return !id || this.snapshots.has(old.threadHostIds?.[id] ?? 'local'); }) &&
-        Object.keys(section.hostSectionIds ?? {}).every(host => this.snapshots.has(host)))) delete this.legacy[account];
+      if (old.sections.every(section => section.itemKeys.every(key => { const id = threadId(key); return !id || confirmed.has(old.threadHostIds?.[id] ?? 'local'); }) &&
+        Object.keys(section.hostSectionIds ?? {}).every(host => confirmed.has(host)))) delete this.legacy[account];
     }
     this.save();
     return this.value();
   }
   replace(value: unknown): Promise<Record<string, Shape>> {
     return this.enqueue(async () => {
-      const next = Object.fromEntries(Object.entries(record(value)).map(([account, value]) => [account, shape(value)]));
+      const input = record(value);
+      const next = Object.fromEntries(Object.entries(input).filter(([account]) => account !== '' || !Object.hasOwn(input, defaultAccount))
+        .map(([account, value]) => [account || defaultAccount, shape(value)]));
       for (const [account, wanted] of Object.entries(next)) {
         this.preferences[account] = { links: wanted.sections.map(section => ({ id: section.id,
-          hostSectionIds: section.hostSectionIds ?? {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null) })),
+          hostSectionIds: section.hostSectionIds ?? {}, mixedItemKeys: section.itemKeys.filter(key => threadId(key) === null),
+          ...(!Object.keys(section.hostSectionIds ?? {}).length && section.itemKeys.some(key => threadId(key) === null) ? { name: section.name } : {}) })),
           collapsedSectionIds: wanted.collapsedSectionIds, sectionOrder: wanted.sectionOrder };
         // The renderer owns native create/move/rename commands. Retain only a
         // new group's unacknowledged intent until its backend ID arrives.
-        const unconfirmed = wanted.sections.filter(section => !Object.keys(section.hostSectionIds ?? {}).length);
+        const unconfirmed = wanted.sections.filter(section => !Object.keys(section.hostSectionIds ?? {}).length &&
+          (!section.itemKeys.length || section.itemKeys.some(key => threadId(key) !== null)));
         if (unconfirmed.length) this.legacy[account] = { ...wanted, sections: unconfirmed };
         else delete this.legacy[account];
         this.current[account] = wanted;

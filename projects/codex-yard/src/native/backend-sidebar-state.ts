@@ -511,6 +511,9 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   }
   async function sectionSnapshot(hostId = 'local') {
     await refreshHost(hostId);
+    return cachedSectionSnapshot(hostId);
+  }
+  function cachedSectionSnapshot(hostId = 'local') {
     const host = state(hostId);
     return { sections: host.sections.filter(section => section.id !== PINNED_SECTION_ID).map(section => ({ ...section,
       threadIds: [...host.members.get(section.id) ?? []] })), pinnedThreadIds: [...host.members.get(PINNED_SECTION_ID) ?? []] };
@@ -793,7 +796,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     return () => { if (legacy[assignmentKey] === next) { if (previous === undefined) delete legacy[assignmentKey]; else legacy[assignmentKey] = previous; } };
   }
   return { ensureHost, refreshHost, observeResponse, observeThreadList: (hostId: string, value: unknown) => observeResponse(hostId, 'thread/list', value),
-    observeBackend, persistenceGlobals, snapshotForPersistence: persistenceGlobals, request, pins, sectionSnapshot, setSections,
+    observeBackend, persistenceGlobals, snapshotForPersistence: persistenceGlobals, request, pins, sectionSnapshot, cachedSectionSnapshot, setSections,
     getAssignment, setAssignment, restoreAssignment, resolveProjectId, setProjectMetadata, setProjectOrder, projectThreadIds, ownsGlobal, setGlobal, forgetHost, stageClientAssignments,
     hostForThread: (threadId: string) => knownThreadHosts.get(threadId) ?? 'local',
     projects: (hostId = 'local') => state(hostId).projects.map(project => ({ ...project })),

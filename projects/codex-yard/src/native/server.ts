@@ -808,6 +808,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   async function fetchHost(endpoint: string, params: ObjectValue, client: WebSocket, connections: Map<string, CodexConnection>): Promise<unknown> {
     const hostId = typeof params.hostId === 'string' ? params.hostId : 'local';
     validHost(hostId);
+    const sidebarHostIds = () => [...new Set(['local', ...[...connections].filter(([, connection]) => connection.connected).map(([id]) => id)])];
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
     switch (endpoint) {
@@ -828,13 +829,16 @@ export async function createNativeWorkbench(options: Options = {}) {
         return startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {});
       }
       case 'sidebar-refresh': {
-        await Promise.all([...new Set(['local', ...connections.keys()])].map(id => sidebar.refreshHost(id)));
-        return { success: true };
+        const ids = sidebarHostIds();
+        const results = await Promise.allSettled(ids.map(id => sidebar.refreshHost(id)));
+        const failedHostIds = ids.filter((_, index) => results[index]?.status === 'rejected');
+        return { success: failedHostIds.length === 0, failedHostIds };
       }
       case 'sidebar-orders': {
         if (params.operation === 'project-order') { await sidebar.setGlobal('project-order', params.ids); return { success: true }; }
-        const hostIds = [...new Set(['local', ...connections.keys()])];
-        const pins = await Promise.all(hostIds.map(async id => ({ id, pins: await sidebar.pins.list({ hostId: id }) })));
+        const hostIds = sidebarHostIds();
+        const pins = await Promise.all(hostIds.map(async id => ({ id, pins: await sidebar.pins.list({ hostId: id })
+          .catch(() => ({ threadIds: sidebar.cachedSectionSnapshot(id).pinnedThreadIds })) })));
         return { projects: hostIds.flatMap(id => sidebar.projects(id).map(project => ({ id: project.id, hostId: id }))),
           pins: pins.flatMap(({ id, pins }) => pins.threadIds.map(threadId => ({ id: threadId, hostId: id }))),
           aliases: globals['app-server-project-id-by-legacy-project-id-by-host'] ?? {} };
@@ -851,8 +855,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'pinned-thread-sections': {
         const operation = String(params.operation);
         if (operation === 'list') {
-          const hostIds = typeof params.hostId === 'string' ? [hostId] : [...new Set(['local', ...connections.keys()])];
-          const groups = await Promise.all(hostIds.map(async id => ({ id, snapshot: await sidebar.sectionSnapshot(id) })));
+          const hostIds = typeof params.hostId === 'string' ? [hostId] : sidebarHostIds();
+          const groups = await Promise.all(hostIds.map(async id => ({ id, snapshot: await sidebar.sectionSnapshot(id)
+            .catch(error => { if (id === 'local' || typeof params.hostId === 'string') throw error; return sidebar.cachedSectionSnapshot(id); }) })));
           return { hostIds, sections: groups.flatMap(({ id, snapshot }) => snapshot.sections.map(section => ({ ...section, hostId: id }))) };
         }
         await connectedFor(client, connections, hostId);
@@ -862,15 +867,15 @@ export async function createNativeWorkbench(options: Options = {}) {
         }
         if (operation === 'create') {
           if (typeof params.logicalSectionId !== 'string' || typeof params.name !== 'string') throw new Error('无效的分组参数');
-          const result = await sidebar.setSections(hostId, [{ id: params.logicalSectionId, name: params.name, appearance: null, threadIds: [] }]);
-          const id = result.sectionIds[params.logicalSectionId]!;
+          const section = record(record(await sidebar.request(hostId, 'threadSection/create', { name: params.name, appearance: null })).section);
+          const id = String(section.id);
           if (typeof params.threadIdToMove === 'string') {
             const connection = await toolConnection(hostId);
             const current = await connection.request('thread/read', { threadId: params.threadIdToMove, includeTurns: false });
             if (params.previousSectionId !== undefined && current.thread.section?.id !== (params.previousSectionId ?? undefined)) throw new Error('会话分组已变化，请刷新后重试');
             await sidebar.request(hostId, 'thread/section/move', { threadId: params.threadIdToMove, sectionId: id });
           }
-          return result.sections.find(section => section.id === id);
+          return section;
         }
         if (operation === 'update') return record(await sidebar.request(hostId, 'threadSection/update', {
           sectionId: params.sectionId, name: params.name })).section;
