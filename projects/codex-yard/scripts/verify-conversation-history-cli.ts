@@ -18,6 +18,10 @@ const output = resolve(process.env.AGENTS_HISTORY_CLI_EVIDENCE ?? '.local/conver
 await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(output, { recursive: true })]);
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'CLI history fixture', path: root }]));
 let responses = 0;
+let releaseActiveResponse!: () => void;
+const activeResponseGate = new Promise<void>(resolve => { releaseActiveResponse = resolve; });
+let markActiveWaiting!: () => void;
+const activeWaiting = new Promise<void>(resolve => { markActiveWaiting = resolve; });
 const provider = createServer(async (request, response) => {
   let body = ''; for await (const chunk of request) body += chunk;
   if (!request.url?.endsWith('/responses')) { response.writeHead(404).end('{}'); return; }
@@ -25,8 +29,9 @@ const provider = createServer(async (request, response) => {
   let lastUser = input.length - 1;
   while (lastUser >= 0 && input[lastUser]?.role !== 'user') lastUser--;
   const prompt = JSON.stringify(input[lastUser] ?? {});
+  const reentry = prompt.includes('HISTORY_REENTER');
   const command = prompt.includes('HISTORY_COMMAND') && !input.slice(lastUser + 1).some(item => item.type === 'function_call_output');
-  const marker = prompt.includes('HISTORY_LIVE_OK') ? 'HISTORY_LIVE_OK' : (prompt.match(/CLI response [01]\/[0-9]+/)?.[0] ?? 'CLI response');
+  const marker = reentry ? 'CLI reentered final reply' : prompt.includes('HISTORY_LIVE_OK') ? 'HISTORY_LIVE_OK' : (prompt.match(/CLI response [01]\/[0-9]+/)?.[0] ?? 'CLI response');
   const id = 'response-' + ++responses;
   const item = command ? { id: 'call-' + responses, type: 'function_call', name: 'exec_command', call_id: 'call-' + responses,
     arguments: JSON.stringify({ cmd: "printf 'HISTORY_ACTIVITY_OK\\n%.0s' {1..8192}", max_output_tokens: 100000 }), status: 'completed' }
@@ -35,12 +40,14 @@ const provider = createServer(async (request, response) => {
   response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   const event = (type: string, data: Record<string, unknown>) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
   event('response.created', { response: { id, object: 'response', status: 'in_progress', output: [] } });
+  if (reentry && !command) { markActiveWaiting(); await activeResponseGate; }
+  const commentaryText = reentry ? 'CLI completed progress before reentry' : 'CLI investigation';
   const commentary = { id: 'commentary-' + responses, type: 'message', role: 'assistant', phase: 'commentary', status: 'completed',
-    content: [{ type: 'output_text', text: 'CLI investigation', annotations: [] }] };
+    content: [{ type: 'output_text', text: commentaryText, annotations: [] }] };
   if (command) {
     event('response.output_item.added', { output_index: 0, item: { ...commentary, status: 'in_progress' } });
     event('response.content_part.added', { output_index: 0, item_id: commentary.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
-    event('response.output_text.delta', { output_index: 0, item_id: commentary.id, content_index: 0, delta: 'CLI investigation' });
+    event('response.output_text.delta', { output_index: 0, item_id: commentary.id, content_index: 0, delta: commentaryText });
     event('response.output_item.done', { output_index: 0, item: commentary });
   }
   const outputIndex = command ? 1 : 0;
@@ -142,12 +149,40 @@ try {
   await editor.fill('Reply HISTORY_LIVE_OK'); await editor.press('Enter');
   await page.getByText('HISTORY_LIVE_OK', { exact: true }).waitFor({ timeout: 30000 });
   checks.push('Same-page switch continues the existing CLI conversation and displays its streamed reply');
+  await app.control.request('turn/start', { threadId: ids[0],
+    input: [{ type: 'text', text: 'HISTORY_COMMAND HISTORY_REENTER', text_elements: [] }] }, { mutating: true });
+  await Promise.race([activeWaiting, delay(20000, undefined, { ref: false }).then(() => { throw new Error('Active CLI fixture did not reach its response gate'); })]);
+  const activeSummary = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+    threadId: ids[0], itemsView: 'summary', limit: 1, sortDirection: 'desc' });
+  const activeTurn = activeSummary.data[0];
+  assert.equal(activeTurn.status, 'inProgress');
+  assert.equal(activeTurn.items.some(item => item.type === 'agentMessage'), false, 'the active CLI summary omits completed commentary');
+  const beforeActiveReads = itemReads.length;
+  // A fresh renderer has no live items cached from this turn's earlier events.
+  await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + ids[0]), { waitUntil: 'commit' });
+  await page.getByText('CLI completed progress before reentry', { exact: true }).waitFor({ timeout: 30000 });
+  const activeReads = itemReads.slice(beforeActiveReads);
+  assert.ok(activeReads.length > 0 && activeReads.length <= 2);
+  assert.ok(activeReads.every(params => params.threadId === ids[0] && params.turnId === activeTurn.id));
+  const activeWork = page.getByRole('button', { name: /^(Work|工作|耗时)/ }).last();
+  assert.equal(await activeWork.getAttribute('aria-expanded'), 'true');
+  await activeWork.click();
+  assert.equal(await activeWork.getAttribute('aria-expanded'), 'false');
+  await activeWork.click();
+  await page.getByText('CLI completed progress before reentry', { exact: true }).waitFor();
+  checks.push('Reentering a real running CLI turn recovers completed commentary omitted by summary; Work remains expandable');
+  await page.screenshot({ path: join(output, 'active-reentered.png') });
+  releaseActiveResponse();
+  await page.getByText('CLI reentered final reply', { exact: true }).waitFor({ timeout: 10000 });
+  assert.equal(await page.getByText('CLI reentered final reply', { exact: true }).count(), 1);
+  checks.push('The reentered CLI turn receives its final streamed reply once');
   await page.screenshot({ path: join(output, 'continued.png') });
   assert.deepEqual(errors, []);
   report.ok = true;
 } catch (error) {
   report.ok = false; report.failure = String(error); throw error;
 } finally {
+  releaseActiveResponse();
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   await writeFile(join(output, 'daemon.log'), log);
   await browser?.close(); await app?.close();
