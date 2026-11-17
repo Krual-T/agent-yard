@@ -1,10 +1,9 @@
 // Use the shared heavy-browser lock; all conversation and account data is synthetic.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { rendererRoot } from '../lib/app-resources.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn, itemEntry } from '../test/fake-codex.ts';
 
@@ -21,10 +20,11 @@ for (const [index, id] of ids.entries()) {
     preview: 'History fixture question', updatedAt: 1_700_000_001 - index,
     path: join(root, id + '.jsonl'), turns: Array.from({ length: 12 }, (_, i) => fixtureTurn(`${index}-turn-${i}`, [
       { id: `${index}-user-${i}`, type: 'userMessage', content: [{ type: 'text', text: `Question ${index}/${i}`, text_elements: [] }] },
+      { ...agentItem(`${index}-commentary-${i}`, `Investigating fixture ${index}/${i}`), phase: 'commentary' },
       ...Array.from({ length: index === 1 && i === 11 ? 105 : 12 }, (_, j) => commandItem(`${index}-command-${i}-${j}`,
         'Synthetic activity output\n'.repeat(index === 1 && i === 11 ? 1 : 4096), root)),
-      agentItem(`${index}-answer-${i}`, `History response ${index}/${i}`),
-    ])) }));
+      { ...agentItem(`${index}-answer-${i}`, `History response ${index}/${i}`), phase: 'final_answer' },
+    ])).map(turn => ({ ...turn, startedAt: 1_700_000_000, completedAt: 1_700_000_060, durationMs: 60000 })) }));
 }
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
@@ -45,11 +45,13 @@ fake.handlers.set('thread/turns/list', params => {
   const offset = Number(params.cursor ?? 0), limit = Number(params.limit ?? 5);
   return { data: turns.slice(offset, offset + limit).map(turn => ({ ...turn,
     items: params.itemsView === 'notLoaded' ? [] : params.itemsView === 'summary'
-      ? turn.items.filter(item => item.type === 'userMessage' || item.type === 'agentMessage') : turn.items,
+      ? turn.items.filter(item => item.type === 'userMessage' || item.type === 'agentMessage' && item.phase !== 'commentary') : turn.items,
     itemsView: params.itemsView ?? 'full',
   })), nextCursor: offset + limit < turns.length ? String(offset + limit) : null, backwardsCursor: null };
 });
+let failNextActivityRead = false;
 fake.handlers.set('thread/items/list', params => {
+  if (failNextActivityRead) { failNextActivityRead = false; throw new Error('Synthetic activity read failure'); }
   const turns = fake.threads.get(String(params.threadId))!.turns;
   const turn = turns.find(turn => turn.id === params.turnId)!;
   const items = [...turn.items];
@@ -87,7 +89,13 @@ page.on('websocket', socket => {
 });
 try {
   if (baseline) await page.route('**/assets/app-initial-a68277f60b93.js', async route => {
-    await route.fulfill({ contentType: 'text/javascript', body: await readFile(join(rendererRoot, 'assets/app-initial-a68277f60b93.js')) });
+    const response = await route.fetch();
+    const source = await response.text();
+    const bridge = 'return window.workbenchReadConversationPage(this.client.sendRequest.bind(this.client),e,t)';
+    assert.equal(source.split(bridge).length, 2, 'baseline must replace exactly one history reader');
+    const body = source.replace(bridge,
+      'return {response:await this.client.sendRequest(`thread/turns/list`,{threadId:e,cursor:t.cursor??null,sortDirection:t.sortDirection??`desc`,limit:3,itemsView:`full`},t.requestOptions)}');
+    await route.fulfill({ response, body });
   });
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + ids[0]), { waitUntil: 'commit' });
   // Model catalog, MCP status and runtime restore remain deliberately pending.
@@ -102,7 +110,7 @@ try {
   if (!baseline) {
     assert.equal(visibleWhileBlocked, true, 'messages must display before model/MCP/resume finish');
     assert.equal(released.size, 0);
-    assert.equal(fake.calls('thread/items/list').length, 0, 'the bounded full turn page needs no per-turn follow-up reads');
+    assert.equal(fake.calls('thread/items/list').length, 0, 'collapsed summaries must not read tool details');
     checks.push('Latest messages display while model, MCP and runtime resume requests remain pending');
   }
   for (const release of gates.values()) release();
@@ -111,10 +119,17 @@ try {
   await page.waitForTimeout(1500);
   report.initialHistoryCalls = fake.messages.filter(message => message.method?.startsWith('thread/') && /\/(turns|items)\/list$/.test(message.method)).length;
   report.initialToolReads = fake.calls('thread/items/list').length;
+  report.initialHistoryBytes = wire.filter(message => /thread\/(turns|items)\/list/.test(String(message.method)))
+    .reduce((bytes, message) => bytes + Number(message.bytes ?? 0), 0);
+  report.initialTurnPages = fake.calls('thread/turns/list').map(message => message.params);
+  const firstWorked = page.getByRole('button', { name: /Worked for/ }).last();
+  await firstWorked.waitFor();
+  await writeFile(join(output, 'worked-control.html'), await firstWorked.evaluate(element => element.outerHTML));
   await page.screenshot({ path: join(output, 'initial.png') });
   if (!baseline) {
     assert.equal(fake.calls('thread/items/list').length, 0, 'resuming must not drain older tool output');
     assert.ok(fake.calls('thread/turns/list').length <= 2, 'first page should be reused across resume');
+    assert.equal(fake.calls('thread/turns/list').find(message => message.params.itemsView !== 'notLoaded')?.params.limit, 2);
     checks.push('Resume reuses the initial bounded page without draining older turns or activity');
     await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Switch history fixture' }).first().click();
     const switched = performance.now();
@@ -122,12 +137,46 @@ try {
     report.switchMs = Math.round(performance.now() - switched);
     checks.push('Same-page sidebar switching renders the selected conversation');
     await page.screenshot({ path: join(output, 'switched.png') });
-    await page.getByRole('button', { name: 'Ran commands', exact: true }).last().waitFor({ timeout: 10000 });
+    const worked = page.getByRole('button', { name: /Worked for/ }).last();
+    await worked.waitFor({ timeout: 10000 });
+    const beforeExpansion = fake.calls('thread/items/list').length;
+    await worked.hover(); await page.waitForTimeout(250);
+    assert.equal(fake.calls('thread/items/list').length, beforeExpansion, 'hovering a collapsed Work control must not read activity');
     assert.equal(await page.getByRole('button', { name: '查看完整过程', exact: true }).count(), 0);
+    failNextActivityRead = true;
+    const collapsedControl = await worked.evaluate(element => element.outerHTML);
+    await worked.click();
+    await page.waitForFunction(() => document.body.innerText.includes('History response 1/11'));
+    // Wait for the native error path to restore the same disclosure, then retry.
+    await page.waitForTimeout(200);
+    await page.waitForFunction(html => [...document.querySelectorAll('button')]
+      .filter(button => button.textContent?.includes('Worked for')).at(-1)?.outerHTML === html, collapsedControl);
+    assert.equal(fake.calls('thread/items/list').length, beforeExpansion + 1);
+    assert.ok(await page.getByText('History response 1/11', { exact: true }).isVisible());
+    await worked.click();
+    await page.getByText('Investigating fixture 1/11', { exact: true }).waitFor({ timeout: 10000 });
+    assert.ok(fake.calls('thread/items/list').length > 0);
+    assert.ok(fake.calls('thread/items/list').every(message => message.params.threadId === ids[1] && message.params.turnId === '1-turn-11'));
+    checks.push('Original Worked disclosure loads only the expanded turn; final answer stays visible');
+    checks.push('A failed activity read keeps the answer visible and retries through the same control');
+    await page.screenshot({ path: join(output, 'expanded.png') });
     await page.getByRole('button', { name: 'Ran commands', exact: true }).last().click();
     await page.getByText('fixture-command', { exact: false }).first().waitFor({ timeout: 10000 });
     assert.ok(await page.getByText('History response 1/11', { exact: true }).isVisible());
+    assert.ok(fake.calls('thread/items/list').some(message => message.params.cursor != null), 'activity over 100 items must finish paging');
+    const detailReads = fake.calls('thread/items/list').length;
+    await page.getByRole('button', { name: /Worked for/ }).last().click();
+    await page.getByRole('button', { name: /Worked for/ }).last().click();
+    await page.getByText('Investigating fixture 1/11', { exact: true }).waitFor();
+    assert.equal(fake.calls('thread/items/list').length, detailReads, 'repeated expansion must reuse loaded activity');
+    checks.push('Expansion pages a turn with over 100 items and reuses its cache on subsequent toggles');
     checks.push('The unchanged native activity control opens complete tool history without extra controls');
+    await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Large history fixture' }).first().click();
+    await page.getByText('History response 0/11', { exact: true }).waitFor();
+    await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Switch history fixture' }).first().click();
+    await page.getByText('History response 1/11', { exact: true }).waitFor();
+    assert.equal(fake.calls('thread/items/list').length, detailReads, 'same-page switching must retain hydrated activity');
+    checks.push('Switching away and back retains the activity cache');
     await page.mouse.move(800, 300);
     for (let i = 0; i < 3; i++) {
       await page.mouse.wheel(0, -20000);

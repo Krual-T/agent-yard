@@ -29,20 +29,29 @@ const provider = createServer(async (request, response) => {
   const marker = prompt.includes('HISTORY_LIVE_OK') ? 'HISTORY_LIVE_OK' : (prompt.match(/CLI response [01]\/[0-9]+/)?.[0] ?? 'CLI response');
   const id = 'response-' + ++responses;
   const item = command ? { id: 'call-' + responses, type: 'function_call', name: 'exec_command', call_id: 'call-' + responses,
-    arguments: JSON.stringify({ cmd: 'printf HISTORY_ACTIVITY_OK' }), status: 'completed' }
-    : { id: 'message-' + responses, type: 'message', role: 'assistant', status: 'completed',
+    arguments: JSON.stringify({ cmd: "printf 'HISTORY_ACTIVITY_OK\\n%.0s' {1..8192}", max_output_tokens: 100000 }), status: 'completed' }
+    : { id: 'message-' + responses, type: 'message', role: 'assistant', phase: 'final_answer', status: 'completed',
       content: [{ type: 'output_text', text: marker, annotations: [] }] };
   response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   const event = (type: string, data: Record<string, unknown>) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
   event('response.created', { response: { id, object: 'response', status: 'in_progress', output: [] } });
-  event('response.output_item.added', { output_index: 0, item: { ...item, status: 'in_progress' } });
+  const commentary = { id: 'commentary-' + responses, type: 'message', role: 'assistant', phase: 'commentary', status: 'completed',
+    content: [{ type: 'output_text', text: 'CLI investigation', annotations: [] }] };
+  if (command) {
+    event('response.output_item.added', { output_index: 0, item: { ...commentary, status: 'in_progress' } });
+    event('response.content_part.added', { output_index: 0, item_id: commentary.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
+    event('response.output_text.delta', { output_index: 0, item_id: commentary.id, content_index: 0, delta: 'CLI investigation' });
+    event('response.output_item.done', { output_index: 0, item: commentary });
+  }
+  const outputIndex = command ? 1 : 0;
+  event('response.output_item.added', { output_index: outputIndex, item: { ...item, status: 'in_progress' } });
   if (!command) {
     event('response.content_part.added', { output_index: 0, item_id: item.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
     event('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta: marker });
     if (marker === 'HISTORY_LIVE_OK') await delay(500);
   }
-  event('response.output_item.done', { output_index: 0, item });
-  event('response.completed', { response: { id, object: 'response', status: 'completed', output: [item],
+  event('response.output_item.done', { output_index: outputIndex, item });
+  event('response.completed', { response: { id, object: 'response', status: 'completed', output: command ? [commentary, item] : [item],
     usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2, input_tokens_details: { cached_tokens: 0 } } } });
   response.end();
 });
@@ -91,25 +100,42 @@ try {
       await completed;
     }
   }
-  const summary = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'full', limit: 3, sortDirection: 'desc' });
-  assert.equal(summary.data.length, 3); assert.ok(summary.nextCursor);
-  assert.ok(summary.data.every(turn => turn.items.some(item => item.type === 'commandExecution')));
-  checks.push('CLI paginates complete persisted turns including their original activity');
+  const summary = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'summary', limit: 2, sortDirection: 'desc' });
+  const full = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'full', limit: 2, sortDirection: 'desc' });
+  assert.equal(summary.data.length, 2); assert.ok(summary.nextCursor);
+  assert.ok(summary.data.every(turn => !turn.items.some(item => item.type === 'commandExecution')));
+  assert.ok(full.data.every(turn => turn.items.some(item => item.type === 'commandExecution')));
+  report.summaryBytes = Buffer.byteLength(JSON.stringify(summary)); report.fullBytes = Buffer.byteLength(JSON.stringify(full));
+  checks.push('Real CLI returns two paginated summaries with messages/timing and defers command output');
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', error => errors.push(error.message));
+  const itemReads: Record<string, unknown>[] = [];
+  page.on('websocket', socket => socket.on('framesent', frame => {
+    const value = JSON.parse(String(frame.payload));
+    if (value.request?.method === 'thread/items/list') itemReads.push(value.request.params);
+  }));
   await page.addLocatorHandler(page.getByRole('button', { name: /^(Continue with current model|继续使用当前模型)$/ }), async button => { await button.click(); });
   const start = performance.now();
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + ids[0]), { waitUntil: 'commit' });
   await page.getByText('CLI response 0/3', { exact: true }).waitFor({ timeout: 30000 });
   report.firstHistoryMs = Math.round(performance.now() - start);
+  await page.waitForTimeout(500);
+  assert.equal(itemReads.length, 0, 'CLI activity must stay unread while collapsed');
+  await page.screenshot({ path: join(output, 'collapsed.png') });
+  const worked = page.getByRole('button', { name: /^(Worked for|工作了|耗时)/ }).last();
+  await worked.click();
+  await page.getByText('CLI investigation', { exact: true }).waitFor({ timeout: 10000 });
+  assert.ok(itemReads.length > 0);
+  assert.ok(itemReads.every(params => params.threadId === ids[0] && params.turnId === summary.data[0].id));
+  report.expandedTurnReads = itemReads;
   const activity = page.getByRole('button', { name: /^(Ran|已运行)/ }).last();
   await activity.waitFor({ timeout: 10000 });
   assert.equal(await page.getByRole('button', { name: '查看完整过程', exact: true }).count(), 0);
   await activity.click();
   await page.getByText('HISTORY_ACTIVITY_OK', { exact: false }).first().waitFor({ timeout: 10000 });
-  checks.push('Pinned UI retains the original CLI activity controls and complete command output');
+  checks.push('Original Worked control loads only its CLI turn; native command control shows the deferred output');
   await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'CLI switch fixture' }).first().click();
   await page.getByText('CLI response 1/3', { exact: true }).waitFor({ timeout: 10000 });
   const editor = page.getByRole('textbox').last();
