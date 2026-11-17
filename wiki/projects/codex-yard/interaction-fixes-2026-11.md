@@ -1,14 +1,22 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 模型长等待提示与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览的反馈与交付
+description: 发送气泡延迟、模型长等待与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-18T00:51:00+08:00'
+  at: '2026-11-18T02:23:01+08:00'
 sources:
+- id: send-bubble-feedback-20261118
+  resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
+  author: human:tang-shaokun
+  title: 反馈发送后消息更新延迟，并明确延迟的是本人发出的消息气泡
+- id: send-bubble-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-optimism-20261118/result.json
+  author: agent:jarvis
+  title: 当时部署源码9242ec6c的隔离界面复验，确认已有乐观显示及会话恢复阻塞气泡的路径
 - id: live-history-online-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-live-scroll-20261118/online/online-result.json
   author: agent:jarvis
@@ -202,6 +210,17 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 发送后用户气泡延迟（2026-11-18，已排查待修复）
+
+本人反馈发送后消息要过一会儿才进入对话，并明确延迟的是自己发出的消息气泡。[^send-bubble-feedback-20261118]
+
+以当时正式部署源码 `9242ec6c`、固定界面 `26.1013.40934`、临时数据与协议夹具进行隔离复验，屏蔽桌面App安装目录。单轮观测中，已有对话从Enter到气泡出现为875毫秒，新对话为487毫秒；两者均在发送回执之前显示。将已有对话的 `thread/resume` 回执扣住1551毫秒时，等待期间未出现气泡；释放后，气泡在发送后2481毫秒出现，`turn/start` 回执仍保持暂停。发送期间也观测到浏览器主线程长任务。上述数字对应本机合成场景，用户设备上的具体耗时需另行测量。[^send-bubble-validation-20261118]
+
+当前固定界面已有乐观显示，已有对话的显示仍会等待会话恢复与发送准备。建议在点击发送时立即插入“发送中”气泡，再后台完成恢复和提交，失败时保留内容并提供重试。本轮完成定位，运行代码与正式服务保持原版本。
+
+[^send-bubble-feedback-20261118]: 本人反馈及进一步澄清见sources同名条目。
+[^send-bubble-validation-20261118]: 私人证据目录中的 `probe.mjs`、`result.json` 与四组截图；后端为合成协议夹具，未调用外部模型。
 
 ## 模型长等待与续接（2026-11-17）
 

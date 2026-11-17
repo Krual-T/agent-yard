@@ -13,7 +13,7 @@ export interface StartupSidebarBridge {
 }
 
 const styles = `
-#yard-startup{position:fixed;inset:0;z-index:100;background:light-dark(#fff,#212121);color:var(--color-token-text-primary,#303438);display:flex;font:14px/1.5 system-ui,sans-serif}
+#yard-startup{position:fixed;inset:0;z-index:100;color-scheme:light dark;background:#fff;background:light-dark(#fff,#212121);color:var(--color-token-text-primary,#303438);display:flex;font:14px/1.5 system-ui,sans-serif}
 #yard-startup *{box-sizing:border-box}
 #yard-startup aside{width:340px;flex:none;border-right:1px solid #8882;display:flex;flex-direction:column;padding:42px 12px 12px}
 #yard-startup header{display:flex;align-items:center;gap:8px;padding:6px 4px;font-size:17px;font-weight:600}
@@ -29,11 +29,11 @@ const styles = `
 #yard-startup main img{width:56px;height:56px;margin:0 auto 20px}
 #yard-startup main p{margin:0;color:#888;max-width:40ch;overflow-wrap:anywhere}
 #yard-startup .yard-startup-toggle{display:none}
-@media(prefers-color-scheme:dark){#yard-startup{color:var(--color-token-text-primary,#eee)}}
+@media(prefers-color-scheme:dark){#yard-startup{background:#212121;background:light-dark(#fff,#212121);color:var(--color-token-text-primary,#eee)}}
 @media(max-width:767px){#yard-startup aside{display:none;position:absolute;inset:0 auto 0 0;width:min(340px,85vw);background:inherit;padding-top:48px;box-shadow:8px 0 30px #0002}#yard-startup[data-open=true] aside{display:flex}#yard-startup .yard-startup-toggle{display:block;position:absolute;top:10px;left:10px;width:36px;z-index:1}}
 `;
 
-/** An initial view of real recent metadata, using the pinned renderer's React.
+/** An initial view of real recent metadata, using an independent React root.
  * It owns no conversation state and is removed once that renderer takes over. */
 export function mountStartupSidebar(runtime: typeof ReactRuntime, renderer: { createRoot(element: Element): Root }, bridge: StartupSidebarBridge): Promise<void> {
   let selectedRoute = document.querySelector<HTMLMetaElement>('meta[name="initial-route"]')?.content.trim() ||

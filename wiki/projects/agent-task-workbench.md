@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 独立于Codex App运行的工作台；首轮优先事件驱动，以复盘时间和飞书交给Jarvis的任务触发处理
+description: 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,26 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: superagent-target-correction-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人追问“ds的super agent和你这个有什么区别”，并明确“我想要那个”
+- id: superagent-architecture-requirement-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人要求先分析面向未来Super-agent的架构，不只满足当前事件触发需求
+- id: browser-notifications-async-input-request-20261118
+  resource: conversation://codex/01a1ea83-d871-7752-9632-a702c949f428
+  author: human:tang-shaokun
+  title: 本人确认Pad Chrome设置与通知恢复，随后反馈等待输入事件缺少提醒
+- id: browser-notifications-async-input-20261118
+  resource: git://lifekernel/4d2c3522/projects/codex-yard/src/native/notifications.ts
+  author: agent:jarvis
+  title: 接入异步提问提醒、关闭网页后的增量补查及已回答问题过滤
+- id: browser-notifications-async-input-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json
+  author: agent:jarvis
+  title: 隐藏App安装目录，真实CLI异步提问在来源连接和全部网页关闭后显示一次通知
 - id: sidebar-ordering-and-read-state-20261118
   resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
   author: human:tang-shaokun
@@ -165,7 +185,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T01:55:57+08:00'
+  at: '2026-11-18T02:42:21+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -186,7 +206,11 @@ generated:
 
 **首轮优先级（2026-11-18本人进一步明确）：** 先做事件驱动。本人举例：复盘时间点是一个事件，复盘订阅该事件；接入飞书任务API，新增任务且“@Jarvis”后，Yard能启动处理。“@”具体采用任务负责人、正文中的正式提及还是评论提及，尚未明确；需保留原意，不能直接写成已选择负责人方式。相关能力核验与建议见[报告的事件驱动部分](../research/codex/2026-11-18-superagent/调研报告.md#首轮方向先做事件驱动)。
 
-**Jarvis的建议：** 首轮以明确规则把事件匹配到既有处理流程，优先验证复盘时间与飞书任务两个入口，以及去重、持续执行和后续更新归属。飞书交办优先评估正式负责人身份；需要语义判断和跨任务协调时再扩展Router。DS任务核心与Codex后端的适配作为后续实现取舍继续评估。当前交付仍为研究及方向记录，事件监听与编排尚未上线。
+**架构要求（2026-11-18本人补充）：** 先分析以后如何朝着Super-agent演进，架构要兼顾长期目标，不能只满足当前事件触发需求。
+
+**目标纠正（2026-11-18本人明确）：** 本人追问“ds的super agent和你这个有什么区别”，并说“我想要那个”。此前Jarvis把模型Router、并行Worker放到第二阶段，是Jarvis的范围缩减，已据本人纠正撤回。先做事件驱动仍作为首批来源安排，不再据此推断首版只做规则调度。
+
+**Jarvis修订的建议：** 以DS公开原型的协作闭环为首版基线，包含模型Router、并行Worker、订阅直通、引用上下文、主动观察、持久恢复与人工接手，时间和飞书作为首批来源。角色协作、宿主适配及验收统一见[适配架构](codex-yard/superagent-architecture.md)。当前为研究与设计，事件监听与编排尚未上线。
 
 ## 会话列表排序与未读（2026-11-18）
 
@@ -230,7 +254,11 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 本人随后要求“更新”。核对发现正式服务12:19部署的 `1e9798fe` 已包含此次通知修复，运行文件与已合入 `main` 的修复一致。13:01使用独立浏览器、隔离Linux通知服务和隐藏App安装目录的环境复验正式HTTPS：系统通知点击能在已有页面往返切换两条对话，重复点击和两边未发送的中文草稿均保留；整页请求、宿主重连和页面异常均为0。关闭全部Yard页面后，通知能新开目标对话。HTTP与HTTPS均提供新版脚本；原设备订阅保留，小新“蓝藻标注”转发仍在运行。此次复验无需再次重启正式服务，用户刷新Yard一次即可加载新版。[线上验收](../../projects/codex-yard/.local/notification-navigation-20261117/online/result.json)。
 
+2026-11-18，本人确认 Pad Chrome 的设置与通知恢复后，补充反馈等待输入事件缺少提醒。排查确认 `request_user_input_async` 产生带 `questions`、`delivery: async` 的消息，线程保持运行且没有阻塞输入标记，原观察器漏掉了这类事件。源码已补接每条提问消息的提醒，并在关闭网页后增量补查；重复事件与重启保持去重，补查跳过问题均已回答的卡片，提醒类别仍由设备设置控制。类型检查与259项测试（并发2）通过；干净Git源码且隐藏App安装目录后，真实CLI `0.164.0`、固定UI `26.1013.40934` 验证了来源连接及全部网页关闭后的异步提问通知，页面异常为0。[实现与使用](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json)。正式8765尚未部署这次修复。
+
 ## 正式服务与已配置能力
+
+2026-11-18 01:42，按本人部署及发布指令，正式8765更新至 `9242ec6c`，上线 config 供应商启停、按供应商分层的模型菜单与 DeepSeek 档位选择。CLI 保持 `0.164.0`，共享后端、固定数据、通知和既有转发保留。独立仓库随后发布 `aca30b56`，本地255项测试与公开 CI 通过。接入配置、真实工具调用、线上验收及发布历史隔离统一见[多供应商与 DeepSeek 记录](../research/codex/2026-11-17-deepseek-provider.md#正式部署与独立仓库发布2026-11-18)。
 
 2026-11-17 01:04，按本人本轮“部署”指令及“UI应该是完全没变才对”的要求，正式8765更新至 `ff00383f`。新增的“查看完整过程”按钮已删除，原过程组件和展开方式恢复；历史优先读取最近三轮完整数据，旧消息在向上滚动时读取。共享后端、通知订阅和原转发保留，运行版本以模块 `.local/deployment.json` 为准。[修复、验证与部署详情](codex-yard/interaction-fixes-2026-11.md)。
 
@@ -263,7 +291,7 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 本人反馈 Codex Yard 无法添加 SSH、无法固定，随后明确要求把仓库挪到 LifeKernel 维护。源码、测试、说明、许可证与运行必需的固定资源从独立仓库 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c` 通过 Git subtree 导入 `projects/codex-yard/`，完整 `main` 历史随导入保留。日常开发改用 LifeKernel 分支、工作树与本地提交；独立仓库的其他主题分支继续保留。
 
-2026-11-18，本人要求推送最新版。独立仓库 `main` 已从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；运行服务沿用既有部署。
+2026-11-18 首轮按本人要求推送最新版，独立仓库 `main` 从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；这一轮未更新运行服务。同日后续 DeepSeek 接入的部署及第二轮发布见上方正式服务记录。
 
 本次直接执行 `git subtree split` 的结果含 LifeKernel 私有祖先，发布改用以前一个公开 `main` 为唯一父节点的模块快照提交。发布树与最新模块内容完全一致，新可达历史仅一个提交。后续向独立仓库同步时，仍需核对完整可达历史和目录范围；本次版本对应及验证结果见[发布记录](../../projects/codex-yard/.local/publication-20261118/result.json)。
 

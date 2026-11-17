@@ -64,8 +64,15 @@ try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.addInitScript(() => {
-      const state = { firstRow: 0, paint: 0, hosts: [] as string[], longTasks: [] as { at: number; ms: number }[] };
+      const state = { firstRow: 0, paint: 0, inputEvent: 0, inputProcessed: 0, inputPaint: 0,
+        hosts: [] as string[], longTasks: [] as { at: number; ms: number }[] };
       Object.assign(window, { yardStartupProbe: state });
+      document.addEventListener('input', event => {
+        if (state.inputEvent || !(event.target instanceof Element) || !event.target.closest('[data-codex-composer="true"]')) return;
+        state.inputEvent = event.timeStamp;
+        state.inputProcessed = performance.now();
+        requestAnimationFrame(() => requestAnimationFrame(() => { state.inputPaint = performance.now(); }));
+      }, { capture: true });
       window.addEventListener('message', event => {
         if (event.source !== window || event.origin !== location.origin) return;
         const message = event.data;
@@ -94,7 +101,23 @@ try {
     });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('crash', () => errors.push('Browser renderer process crashed'));
     for (const warm of [false, true]) {
+      const conditions = process.env.AGENTS_STARTUP_NETWORK_MBPS || process.env.AGENTS_STARTUP_CPU_RATE
+        ? await context.newCDPSession(page) : undefined;
+      if (conditions) {
+        if (process.env.AGENTS_STARTUP_CPU_RATE) await conditions.send('Emulation.setCPUThrottlingRate', {
+          rate: Number(process.env.AGENTS_STARTUP_CPU_RATE),
+        });
+        if (process.env.AGENTS_STARTUP_NETWORK_MBPS) {
+          await conditions.send('Network.enable');
+          await conditions.send('Network.emulateNetworkConditions', { offline: false,
+            latency: Number(process.env.AGENTS_STARTUP_NETWORK_LATENCY ?? 50),
+            downloadThroughput: Number(process.env.AGENTS_STARTUP_NETWORK_MBPS) * 1_000_000 / 8,
+            uploadThroughput: Number(process.env.AGENTS_STARTUP_NETWORK_MBPS) * 1_000_000 / 8,
+          });
+        }
+      }
       const profiler = process.env.AGENTS_STARTUP_PROFILE === '1' ? await context.newCDPSession(page) : undefined;
       if (profiler) {
         await profiler.send('Profiler.enable');
@@ -112,12 +135,6 @@ try {
         await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, messages: fake.messages }, null, 2));
         throw error;
       }
-      if (profiler) {
-        const { profile } = await profiler.send('Profiler.stop');
-        await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}.cpuprofile`), JSON.stringify(profile));
-        await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}-metrics.json`), JSON.stringify(await profiler.send('Performance.getMetrics')));
-        await profiler.detach();
-      }
       const report = await page.evaluate(() => ({
         ...(window as unknown as { yardStartupProbe: object }).yardStartupProbe,
         marks: performance.getEntriesByType('mark').map(entry => ({ name: entry.name, at: entry.startTime })),
@@ -130,12 +147,68 @@ try {
       reports.push(entry);
       console.log(JSON.stringify({ ...entry, resources: undefined, longTasks: undefined }));
       if (!warm) await page.screenshot({ path: join(output, `cold-${round}.png`) });
-      await page.waitForFunction(() => !document.getElementById('yard-startup') &&
-        (!('workbenchStartupSidebar' in window) || performance.getEntriesByName('workbench-workspace-visible').length > 0), undefined, { timeout: 15000 });
+      try {
+        await page.waitForFunction(() => !document.getElementById('yard-startup') &&
+          (!('workbenchStartupSidebar' in window) || performance.getEntriesByName('workbench-workspace-visible').length > 0), undefined, { timeout: 30000 });
+      } catch (error) {
+        const name = `${warm ? 'warm' : 'cold'}-${round}-workspace-failure`;
+        const diagnostics = await Promise.allSettled([
+          page.screenshot({ path: join(output, name + '.png') }),
+          page.locator('body').ariaSnapshot().then(value => writeFile(join(output, name + '.txt'), value)),
+          page.evaluate(() => ({
+            probe: (window as unknown as { yardStartupProbe: object }).yardStartupProbe,
+            marks: performance.getEntriesByType('mark').map(entry => entry.toJSON()),
+            resources: performance.getEntriesByType('resource').map(entry => entry.toJSON()),
+            rootChildren: document.getElementById('root')?.childElementCount,
+          })),
+        ]);
+        await writeFile(join(output, name + '.json'), JSON.stringify({ errors, cause: String(error),
+          state: diagnostics[2].status === 'fulfilled' ? diagnostics[2].value : undefined,
+          diagnosticErrors: diagnostics.filter(result => result.status === 'rejected').map(result => String(result.reason)),
+          messages: fake.messages,
+        }, null, 2));
+        throw error;
+      }
       Object.assign(entry, await page.evaluate(() => ({
         workspaceVisible: performance.getEntriesByName('workbench-workspace-visible')[0]?.startTime ?? null,
         workspaceMarks: performance.getEntriesByType('mark').map(entry => ({ name: entry.name, at: entry.startTime })),
+        workspaceLongTasks: (window as unknown as { yardStartupProbe: { longTasks: object[] } }).yardStartupProbe.longTasks,
+        workspaceResources: performance.getEntriesByType('resource').map(entry => entry.toJSON()),
       })));
+      if (profiler) {
+        const { profile } = await profiler.send('Profiler.stop');
+        await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}.cpuprofile`), JSON.stringify(profile));
+        await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}-metrics.json`), JSON.stringify(await profiler.send('Performance.getMetrics')));
+        await profiler.detach();
+        if (round === 1 && !warm) {
+          const urls = [...new Set(profile.nodes.map((node: { callFrame: { url: string } }) => node.callFrame.url))]
+            .filter((url): url is string => typeof url === 'string' && /\/assets\/app-(initial|shared|primary)-[^/]+\.js$/.test(url));
+          await Promise.all(urls.map(async url => writeFile(join(output, new URL(url).pathname.split('/').at(-1)!), await (await fetch(url)).text())));
+        }
+      }
+      // Exercise the real editor after handoff. Request-to-paint includes
+      // Playwright's command/actionability delay; event-to-paint measures the
+      // dispatched input event. Neither is a field INP measurement.
+      const editor = page.locator('[data-codex-composer="true"]').last();
+      await page.evaluate(() => performance.mark('startup-probe-input-request'));
+      await editor.fill('Yard startup input probe');
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+        performance.mark('startup-probe-input-painted');
+        resolve();
+      }))));
+      assert.equal(await editor.textContent(), 'Yard startup input probe');
+      Object.assign(entry, await page.evaluate(() => {
+        const painted = performance.getEntriesByName('startup-probe-input-painted')[0]!.startTime;
+        const input = (window as unknown as { yardStartupProbe: { inputEvent: number; inputPaint: number } }).yardStartupProbe;
+        return {
+          firstInputPaint: painted,
+          inputEventToPaintMs: input.inputPaint - input.inputEvent,
+          inputRequestToPaintMs: painted - performance.getEntriesByName('startup-probe-input-request')[0]!.startTime,
+          workspaceToInputPaintMs: painted - performance.getEntriesByName('workbench-workspace-visible')[0]!.startTime,
+        };
+      }));
+      await editor.fill('');
+      await conditions?.detach();
       if (warm) {
         await page.evaluate(() => {
           document.addEventListener('click', () => performance.mark('startup-probe-click'), { once: true, capture: true });
@@ -166,6 +239,28 @@ try {
     await context.close();
   }
   if (process.argv.includes('--check-handoff')) {
+    // Hold the original runtime and styles to prove recent metadata can paint
+    // independently, then release them and verify the normal app takes over.
+    const isolated = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+    const first = await isolated.newPage();
+    let release!: () => void;
+    const blocked = new Promise<void>(resolve => { release = resolve; });
+    const firstErrors: string[] = [];
+    first.on('pageerror', error => firstErrors.push(error.message));
+    await first.route('**/assets/app-shared-*.js', async route => { await blocked; await route.continue(); });
+    await first.route('**/assets/*.css', async route => { await blocked; await route.continue(); });
+    try {
+      await first.goto(app.url, { waitUntil: 'commit' });
+      await first.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
+      assert.equal(await first.evaluate(() => performance.getEntriesByName('workbench-rpc-ready').length), 0);
+      assert.equal(await first.locator('#yard-startup').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(33, 33, 33)');
+      await first.screenshot({ path: join(output, 'startup-independent-dark.png') });
+    } finally { release(); }
+    await first.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
+    await first.locator('[data-codex-composer="true"]').last().fill('Independent React root handoff');
+    assert.deepEqual(firstErrors, []);
+    reports.push({ startupIndependentOfWorkspaceRuntime: true });
+    await isolated.close();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const errors: string[] = [];
