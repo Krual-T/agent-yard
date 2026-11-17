@@ -7,8 +7,16 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-18T00:27:44+08:00'
+  at: '2026-11-18T00:51:00+08:00'
 sources:
+- id: live-history-online-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-live-scroll-20261118/online/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS运行中summary无助手文本时自动补回进度，Work收放及已完成对话进入底部通过
+- id: live-history-deployment-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/progressive-startup-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 修复随组合版本cfa545a2部署正式8765，HTTP和HTTPS检查通过并保留后台通知和转发
 - id: live-history-feedback-20261118
   resource: conversation://lifekernel/2026-11-18-yard-scroll-and-active-history
   author: human:tang-shaokun
@@ -267,7 +275,11 @@ sources:
 
 隔离界面复现了向上翻阅历史后切走、再进入时恢复旧虚拟列表位置的问题。修复 `6c1ade4c` 让本机和SSH对话普通进入时从最新内容开始，随后仍沿用原控制器处理向上翻页与阅读位置。已完成轮次继续读取最近两轮summary；运行中的summary自动补读最近一页过程，最多98项，必要时另读开头2项，使已产出的进度回复先显示。原生Work在运行中可以收放，显式展开时补齐该轮剩余页，重复展开复用缓存；读取失败后可从同一入口重试。快照与期间收到的实时事件沿用原分页器的合并逻辑。固定上游资源保持原样，资源命名空间更新为v17。[^live-history-implementation-20261118]
 
-类型检查和249项普通测试通过。固定UI `26.1013.40934` 的15项隔离界面检查覆盖长回复的首次进入与切换后重入、运行中有界补读、快照期间收到实时消息时保留且去重、Work失败重试与缓存，以及用户向上翻阅时保留位置。屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后，真实CLI `0.164.0` 配合本机脚本提供方，确认运行中summary没有助手消息；全新页面进入后能补回已完成的进度回复、收放Work，并接收后续最终回复，页面异常为0。代码已交付本地main，正式服务尚未更新。[^live-history-validation-20261118]
+类型检查和249项普通测试通过。固定UI `26.1013.40934` 的15项隔离界面检查覆盖长回复的首次进入与切换后重入、运行中有界补读、快照期间收到实时消息时保留且去重、Work失败重试与缓存，以及用户向上翻阅时保留位置。屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后，真实CLI `0.164.0` 配合本机脚本提供方，确认运行中summary没有助手消息；全新页面进入后能补回已完成的进度回复、收放Work，并接收后续最终回复，页面异常为0。代码先交付本地main，随后随组合版本上线。[^live-history-validation-20261118]
+
+本人随后要求重新部署。11月18日00:43（UTC+8），修复随渐进式侧栏组合版本 `cfa545a2` 更新正式8765，网页进程1763453，资源命名空间v17。HTTP和HTTPS的14项资源检查通过，常驻CLI daemon 1870678、通知密钥与订阅、原有运行中的端口转发保留；旧源码保留供回滚。本轮确认正式实例已包含 `6c1ade4c`，继续复验现有部署。[^live-history-deployment-20261118]
+
+00:50正式HTTPS只读验收中，进行中轮次summary的助手消息数为0，页面自动补读1页后显示已完成的进度回复，原生Work可收起和展开。已完成对话首次进入及翻到旧内容后重新打开时，视口到底部的距离均为0，页面异常为0。HTTP和HTTPS均返回滚动定位、运行中补读与Work展开修复，服务连接、CLI `0.164.0`和调度器正常。[^live-history-online-20261118]
 
 ### 对话导航条与正文分页（2026-11-17核对）
 
