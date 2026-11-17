@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 独立于Codex App运行的工作台；Superagent源码调研、任务编排方向与服务运行专题入口
+description: 独立于Codex App运行的工作台；首轮优先事件驱动，以复盘时间和飞书交给Jarvis的任务触发处理
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -22,6 +22,10 @@ sources:
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
   title: 本人要求准备推进Yard最初设想的功能，先调研Super-agent并阅读DS文章与开源实现
+- id: event-driven-priority-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人明确先做事件驱动，举例复盘订阅时间点事件、飞书新增任务且@Jarvis后启动处理
 - id: public-main-sync-20261118
   resource: https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e
   author: agent:jarvis
@@ -161,7 +165,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T01:53:35+08:00'
+  at: '2026-11-18T01:55:57+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -180,7 +184,9 @@ generated:
 
 **启动前调研（2026-11-18）：** 本人明确可以准备推进Yard最初想做的功能，要求先调研Super-agent并阅读DS文章及开源实现。已读官方设计长文和固定提交源码，并以原始领域核心完成六项隔离回放；文章与原型的差异、实验范围、Yard现有基础及适配缺口统一见[调研报告](../research/codex/2026-11-18-superagent/调研报告.md)。
 
-**Jarvis的建议：** 优先验证DS任务核心与Yard现有Codex后端的适配，围绕显式请求、独立执行、追问续办及集中处理人工决策，减少多Agent切换、辨认进度和恢复上下文的负担。具体首轮范围仍待产品与技术设计确定；本轮交付为研究，尚未实施上述编排功能。
+**首轮优先级（2026-11-18本人进一步明确）：** 先做事件驱动。本人举例：复盘时间点是一个事件，复盘订阅该事件；接入飞书任务API，新增任务且“@Jarvis”后，Yard能启动处理。“@”具体采用任务负责人、正文中的正式提及还是评论提及，尚未明确；需保留原意，不能直接写成已选择负责人方式。相关能力核验与建议见[报告的事件驱动部分](../research/codex/2026-11-18-superagent/调研报告.md#首轮方向先做事件驱动)。
+
+**Jarvis的建议：** 首轮以明确规则把事件匹配到既有处理流程，优先验证复盘时间与飞书任务两个入口，以及去重、持续执行和后续更新归属。飞书交办优先评估正式负责人身份；需要语义判断和跨任务协调时再扩展Router。DS任务核心与Codex后端的适配作为后续实现取舍继续评估。当前交付仍为研究及方向记录，事件监听与编排尚未上线。
 
 ## 会话列表排序与未读（2026-11-18）
 
