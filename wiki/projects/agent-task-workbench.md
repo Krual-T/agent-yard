@@ -14,6 +14,18 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: public-main-sync-20261118
+  resource: https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e
+  author: agent:jarvis
+  title: 按本人要求将LifeKernel最新Yard模块快照推送到独立仓库main，保留原公开历史
+- id: public-main-ci-20261118
+  resource: https://github.com/Krual-T/codex-yard/actions/runs/44132197053
+  author: project:codex-yard
+  title: 公开仓库最新版的安装、类型检查和普通测试CI通过
+- id: public-main-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/publication-20261118/result.json
+  author: agent:jarvis
+  title: 发布树与最新源码一致，新可达历史仅一个快照提交，本地类型检查与251项测试通过
 - id: client-port-forwarding-current-client-production-20261117
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/current-client-services-20261117/deployment/deployment-result.json
   author: agent:jarvis
@@ -141,7 +153,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-17T18:21:32+08:00'
+  at: '2026-11-18T01:03:10+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -228,6 +240,10 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 ## 维护位置（2026-10-30确认）
 
 本人反馈 Codex Yard 无法添加 SSH、无法固定，随后明确要求把仓库挪到 LifeKernel 维护。源码、测试、说明、许可证与运行必需的固定资源从独立仓库 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c` 通过 Git subtree 导入 `projects/codex-yard/`，完整 `main` 历史随导入保留。日常开发改用 LifeKernel 分支、工作树与本地提交；独立仓库的其他主题分支继续保留。
+
+2026-11-18，本人要求推送最新版。独立仓库 `main` 已从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；运行服务沿用既有部署。
+
+本次直接执行 `git subtree split` 的结果含 LifeKernel 私有祖先，发布改用以前一个公开 `main` 为唯一父节点的模块快照提交。发布树与最新模块内容完全一致，新可达历史仅一个提交。后续向独立仓库同步时，仍需核对完整可达历史和目录范围；本次版本对应及验证结果见[发布记录](../../projects/codex-yard/.local/publication-20261118/result.json)。
 
 迁入基线在隐藏 `/usr/lib/chatgpt` 和 `/opt` 的隔离环境中完成离线依赖安装、宿主构建、类型检查与全部154项普通测试，0失败、0跳过。迁移保留原版界面资源，运行状态、依赖、凭据和私人验收材料仍由模块忽略规则管理，真实会话与固定数据目录保留。
 
