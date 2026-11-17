@@ -25,6 +25,7 @@ import { installTurnProgress } from './turn-progress.ts';
 import { installModelProviders } from './model-provider-view.tsx';
 import { mountStartupSidebar } from './startup-sidebar-view.tsx';
 import type { StartupSidebarBridge } from './startup-sidebar-view.tsx';
+import { PersistedStateStartup } from './persisted-state-startup.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -64,6 +65,9 @@ document.addEventListener('pointerdown', event => {
 }, { capture: true });
 const configurationStorage = openStatsigStorage();
 if (!isMiniWindow) {
+  const persistedStateStartup = new PersistedStateStartup();
+  Object.assign(window, { workbenchPersistedStateStartup: persistedStateStartup });
+  window.addEventListener('pagehide', () => persistedStateStartup.dispose(), { once: true });
   const startupBridge = (window as Window & { workbenchStartupSidebar?: StartupSidebarBridge }).workbenchStartupSidebar;
   // This independent root needs only React and recent metadata. Keep its
   // dispatcher separate from the original application's component tree.

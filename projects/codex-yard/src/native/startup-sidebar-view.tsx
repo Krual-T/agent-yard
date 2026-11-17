@@ -91,6 +91,7 @@ export function mountStartupSidebar(runtime: typeof ReactRuntime, renderer: { cr
       }
       requestAnimationFrame(() => requestAnimationFrame(() => {
         performance.mark('workbench-workspace-visible');
+        window.dispatchEvent(new Event('yard-workspace-ready'));
       }));
     });
   }

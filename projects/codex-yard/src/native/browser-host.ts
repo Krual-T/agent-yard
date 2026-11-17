@@ -16,7 +16,8 @@ import { visualizationService } from './visualizations.ts';
 import { HistoryStartup } from './history-startup.ts';
 
 const version = '26.1013.40934';
-const historyStartup = new HistoryStartup(new URLSearchParams(location.search).get('initialRoute'));
+const historyStartup = new HistoryStartup(new URLSearchParams(location.search).get('initialRoute'), 15_000, !isMiniWindow);
+window.addEventListener('yard-workspace-ready', () => historyStartup.release(), { once: true });
 window.addEventListener('yard-conversation-history-ready', () => {
   requestAnimationFrame(() => requestAnimationFrame(() => historyStartup.release()));
 }, { once: true });

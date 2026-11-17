@@ -11,9 +11,11 @@ export class HistoryStartup {
   private resolve?: () => void;
   private timer?: ReturnType<typeof setTimeout>;
   private readonly timeoutMs: number;
+  private readonly homepage: boolean;
 
-  constructor(route: string | null, timeoutMs = 15_000) {
+  constructor(route: string | null, timeoutMs = 15_000, waitForWorkspace = false) {
     this.timeoutMs = timeoutMs;
+    this.homepage = waitForWorkspace && (!route || route === '/');
     const parts = route?.split('/');
     if (parts?.length === 3 && parts[1] && parts[2]) {
       try { this.hostId = decodeURIComponent(parts[1]); this.threadId = decodeURIComponent(parts[2]); } catch { /* invalid route */ }
@@ -21,10 +23,13 @@ export class HistoryStartup {
   }
 
   wait(message: HostMessage): Promise<void> | undefined {
-    if (this.finished || !this.threadId || message.type !== 'mcp-request' || !message.request) return;
+    if (this.finished || message.type !== 'mcp-request' || !message.request) return;
     const { method, params } = message.request;
+    if (this.homepage) {
+      if (method !== 'thread/list' || params?.cursor == null) return;
+    } else if (!this.threadId) return;
     const otherHost = (message.hostId ?? 'local') !== this.hostId;
-    const background = method === 'thread/list' && (otherHost || params?.cursor != null || Number(params?.limit) >= 100)
+    const background = this.homepage || method === 'thread/list' && (otherHost || params?.cursor != null || Number(params?.limit) >= 100)
       || method === 'thread/attachment/list' && params?.threadId !== this.threadId
       || otherHost && ['model/list', 'mcpServerStatus/list', 'thread/read', 'thread/loaded/list'].includes(method);
     if (!background) return;
