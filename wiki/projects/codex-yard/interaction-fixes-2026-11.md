@@ -7,8 +7,20 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T12:55:00+08:00'
+  at: '2026-11-17T13:47:00+08:00'
 sources:
+- id: large-file-upload-implementation-20261117
+  resource: git://lifekernel/38a85eeb/projects/codex-yard/src/native/files.ts
+  author: agent:jarvis
+  title: 普通附件上限64 MiB，原始字节暂存和SSH二进制复制避开Base64消息限制
+- id: large-file-upload-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/large-file-upload-20261117/evidence/result.json
+  author: agent:jarvis
+  title: 干净源码屏蔽App安装，240项测试与64 MiB本机和真实OpenSSH文件复制验收
+- id: large-file-upload-deployment-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/large-file-upload-20261117/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 组合版本8f1cc11a更新正式服务，保留后端通知和转发，线上64 MiB上传下载校验通过
 - id: lazy-turn-history-implementation-20261117
   resource: git://lifekernel/2d798316/projects/codex-yard/src/native/conversation-history-renderer.ts
   author: agent:jarvis
@@ -155,11 +167,13 @@ sources:
 
 本人反馈普通文件似乎无法粘贴，图片可以粘贴。源码核对确认：Yard已有图片字节暂存接口，普通文件使用的 `getPathForFile` 则一直返回空，原编辑器随后跳过缺少路径的文件。
 
-修复提交 `a3a70587` 复用现有HTTP上传接口暂存文件，按浏览器 `File` 对象保存宿主路径，再交回原编辑器处理本机附件与SSH传输。同名文件使用不同暂存目录；上传期间保留原待处理状态，切换对话后丢弃过期附件及错误提示。单个文件沿用10 MiB上限，上传错误显示在原提示组件中。固定界面的适配代码保存在自有TypeScript模块，资源命名空间更新为v13。
+初版修复 `a3a70587` 通过HTTP暂存文件，按浏览器 `File` 对象保存宿主路径，再交回原编辑器处理本机附件与SSH传输。同名文件使用不同暂存目录；上传期间保留原待处理状态，切换对话后丢弃过期附件及错误提示。原先沿用10 MiB上限；本人随后要求部署，并提供“单个上传文件超过10 MiB”的报错截图。
 
-离线 `npm ci`、类型检查及237项测试通过。一次并发全量复跑出现三项定时计算超时，串行运行同一套237项测试全部通过。屏蔽桌面App安装后，使用独立CLI `0.164.0`、固定UI `26.1013.40934`、本机脚本模型响应和两个独立后端，验证普通文件与Word拖入、中文文件名、同名文件的逐字节保真、本机与SSH发送路径、上传失败后重试，以及上传期间同页切换对话。文字和图片使用真实Ctrl+V回归，页面异常为0。[验收记录](../../../projects/codex-yard/.local/file-paste-20261117/evidence/result.json)
+后续修复 `38a85eeb` 将普通附件上限提高到64 MiB。HTTP上传直接以原始字节写入私有暂存目录；选中SSH会话时由Yard服务复制到对应主机的新UUID附件目录。小文件沿用受限写入RPC，大文件使用已有SSH配置传递原始字节，避免浏览器16 MiB消息限制和真实CLI大Base64写入取消的问题。远端文件采用独占创建，保留同名文件和原附件顺序；剪贴板图片仍为10 MiB上限。固定界面资源保持原件，自有TypeScript模块承载适配。
 
-普通文件使用DOM剪贴板与拖入夹具，系统文件管理器的真实剪贴板仍需在对应设备验收。浏览器需在粘贴事件中提供文件内容；只提供文字或路径时可用附件选择。当时交付代码与验证记录；随后随下述右栏修复的组合版本上线。
+最终组合来源 `8f1cc11a` 的离线安装、类型检查及240项测试通过。干净源码导出并屏蔽桌面App安装后，独立CLI `0.164.0`、固定UI `26.1013.40934` 与本机脚本模型响应完成七组验收：普通文件和Word拖入、中文与同名文件、64 MiB本机附件、文字和图片真实Ctrl+V、本机发送路径、独立后端配合真实OpenSSH的64 MiB逐字节复制与远端发送路径、上传失败重试及上传期间切换会话；页面异常为0。[验收记录](../../../projects/codex-yard/.local/large-file-upload-20261117/evidence/result.json)。普通文件使用DOM剪贴板与拖入夹具，系统文件管理器的真实剪贴板仍需在对应设备验收；浏览器只提供文字或路径时可用附件选择。
+
+2026-11-17 13:45（UTC+8），组合版本 `8f1cc11a` 已更新正式8765，包含同期合入的会话历史按需加载，网页进程1510362从固定源码包启动，资源命名空间为v15。共享Codex daemon1870678保持原启动标识，调度器正常；通知密钥、订阅和偏好核对一致，“蓝藻标注”转发恢复运行。HTTP与Tailscale HTTPS的14项资源均返回200。正式HTTPS额外完成64 MiB上传、原始文件及下载字节一致性校验，测试上传目录已清理。客户端刷新Yard后加载更新。[部署记录](../../../projects/codex-yard/.local/large-file-upload-20261117/deployment/deployment-result.json)、[线上文件校验](../../../projects/codex-yard/.local/large-file-upload-20261117/deployment/online-upload.json)。
 
 ## 右栏新标签页与 Pad 反馈（2026-11-17）
 
