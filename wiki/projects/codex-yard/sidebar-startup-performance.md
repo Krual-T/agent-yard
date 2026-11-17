@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 11月18日渐进侧栏已部署；正式HTTPS真实本机列表冷启动0.47秒、刷新0.36秒，完整工作区仍约7.6秒
+description: 11月18日React启动依赖拆分已合main；隔离本机列表0.28秒、10Mbps模拟0.72秒，完整工作区仍约7秒，本轮待部署
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -65,14 +65,44 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/progressive-startup-20261118/deployment/deployment-result.json
     author: agent:jarvis
     title: cfa545a2正式部署，保留daemon、通知和当前运行转发
+  - id: workspace-startup-profile-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-20261118/profile/analysis-aggregate.json
+    author: agent:jarvis
+    title: 完整工作区两阶段CPU采样，按导航起点与绘制时间裁剪
+  - id: workspace-startup-render-counts-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-20261118/render-counts/result.json
+    author: agent:jarvis
+    title: 根组件、Provider及子组件调用次数和配置SDK计数
+  - id: workspace-startup-network-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-20261118/final-network/result.json
+    author: agent:jarvis
+    title: 10Mbps与50毫秒附加延迟下的三轮冷暖启动及依赖隔离验证
+  - id: workspace-startup-fixture-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-20261118/final-idle/result.json
+    author: agent:jarvis
+    title: 同步供应商菜单后的三轮隔离启动、绘制和输入探针
+  - id: workspace-startup-oom-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-20261118/host-oom.log
+    author: agent:jarvis
+    title: 同机并发构建测试耗尽内存、内核终止Chromium的故障证据
+  - id: workspace-startup-cli-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-20261118/cli/result.json
+    author: agent:jarvis
+    title: 遮蔽桌面App后真实CLI的历史展开、流式继续与运行中恢复
+  - id: workspace-startup-previews-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/workspace-startup-20261118/previews/result.json
+    author: agent:jarvis
+    title: 遮蔽桌面App后真实CLI与Word等文件预览验证
 generated:
   by: agent:jarvis
-  at: '2026-11-18T00:49:39+08:00'
+  at: '2026-11-18T02:36:00+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
 
-**当前进展：渐进侧栏已于2026-11-18 00:43部署，正式8765运行`cfa545a2`。** 正式HTTPS三轮中位数：首批真实本机会话列表冷启动0.47秒、刷新0.36秒；完整工作区冷启动7.59秒、刷新3.75秒。列表达到本机1秒目标，后续初始化仍占主线程时间。实现与测量边界见文末。
+**当前进展：11月18日继续拆分React启动依赖，组合源码`7cee56be`已合入main，干净部署包验收通过，本轮待切换正式服务。** 隔离合成场景三轮中位数：正常本机列表冷启动0.28秒、刷新0.13秒；10 Mbps、50毫秒附加延迟下冷列表0.72秒；正常本机完整工作区仍为7.06秒、3.73秒。Pad通知横幅的实机诊断正在使用正式8765，按开发协作规则暂缓重启。
+
+前轮渐进侧栏于00:43以`cfa545a2`部署，后续已叠加供应商菜单。该轮正式HTTPS三轮中位数为：真实本机列表冷启动0.47秒、刷新0.36秒，完整工作区7.59秒、3.75秒。当前正式运行来源以[部署清单](../../../projects/codex-yard/.local/deployment.json)为准。本轮完整分析和测量边界见文末。
 
 2026-11-17，本人要求分析从进入 Yard 到左侧对话列表出现需要多久、开销在哪里，以及能否优化到1秒。初次诊断时，正式版本 `279ac963`、固定UI `26.1013.40934` 的测量结果：冷启动中位数 **7.83秒**，缓存后刷新中位数 **3.76秒**。主要开销集中在界面资源加载、主应用模块初始化及React/Jotai状态计算。
 
@@ -244,3 +274,98 @@ CPU和网络模拟采用[Chrome DevTools协议](https://chromedevtools.github.io
 验收通过TypeScript检查、251项测试、原生列表后续分页和四主机连接，以及上述启动交接场景。另在bubblewrap中遮蔽`/usr/lib/chatgpt`，用独立CLI `0.164.0`、临时CODEX_HOME和本地脚本Responses提供方验证历史摘要、按需过程展开、同页切换、流式继续发送、重新进入运行中轮次的内容补读和Work展开。验证过程不依赖桌面App安装或个人对话。
 
 00:43从干净Git源码独立安装依赖、构建并更新正式8765。网页进程为`1763453`，共享daemon `1870678`保留，通知密钥与设备订阅不变；恢复部署前正在运行的Pad6转发，部署前已有错误的小新规则仍保留。HTTP与HTTPS共14项资源检查通过，旧源码可回滚。打开的旧页面需刷新后使用新版。完整证据见上述`progressive-startup-20261118`目录，当前来源以[deployment.json](../../../projects/codex-yard/.local/deployment.json)为准。
+
+## 2026-11-18：按React最佳实践继续拆解完整工作区
+
+本人要求深入查清主应用初始化与首次工作区渲染两段，并使用React最佳实践判断优化顺序。本轮按依赖瀑布、首屏代码量、状态订阅、组件渲染的顺序分析，沿用固定UI `26.1013.40934`。下述候选已完成本地实现与隔离验证，正式部署状态另见当前进展。
+
+### 两段时间具体花在哪里
+
+在与前轮相同的180条会话、五个项目、三个模拟SSH主机场景中，采集了一轮完整冷暖CPU采样。表格是连续阶段的墙钟时间，包含并行下载与等待；函数采样的含子调用时间存在嵌套，不可相加。
+
+| 连续阶段 | 冷启动 | 缓存刷新 | 主要工作 |
+| --- | ---: | ---: | --- |
+| RPC就绪至请求React渲染 | 2.87秒 | 1.22秒 | 应用模块初始化、文件与标签控制器、全局状态与路由注册、宿主服务就绪 |
+| 请求React渲染至工作区接管绘制 | 3.63秒 | 3.05秒 | 持久状态恢复、登录与配置Provider、当前路由挂载、会话派生状态和订阅通知、样式与布局 |
+
+前一段中，`application.Ag()`的`CRu`冷采样含子调用约2.12秒。其中文件注册`Jxs`和根依赖注册`uLu`各约1.02秒，路由初始化`yOl → iOl`约0.72秒。文件入口会拉起文件/标签控制器、工具提及与MCP相关依赖；路由表还同步初始化设置页的共享外壳。`uLu`引用约175个初始化入口，这些是模块注册依赖，不能当作175个已经挂载的组件。对单个入口加延迟后，共享依赖仍可能从其他消费者启动。
+
+根React树的主要Provider嵌套关系为：
+
+```mermaid
+flowchart LR
+  A[持久状态恢复 dEu] --> B[QueryClient与状态作用域 KFu]
+  B --> C[登录状态 AFl/jFl]
+  C --> D[宿主版本与系统信息 yGl/bGl]
+  D --> E[功能配置 xGl及Statsig]
+  E --> F[语言与主题 Q2l/tNl]
+  F --> G[路由 GIu]
+  G --> H[原版侧栏与输入框]
+```
+
+其中`dEu`在持久状态恢复前返回占位，后面的子树暂不挂载；`jFl`发起身份读取并继续渲染子树；`bGl`同一轮读取应用版本`QO`、系统信息`sE`与配置查询`zC()`，等这些读取及身份完成后再挂载配置客户端。图中的Provider嵌套存在部分并发，前述3.63秒包含组件执行、异步等待、状态更新与绘制。打开空白工作区时也经过这些全局就绪条件，文件、插件、后台桥接和其他路由的共享注册同时进入应用初始化阶段。
+
+11月18日补充核对：持久状态请求在[浏览器宿主](../../../projects/codex-yard/src/native/browser-host.ts:165)读取本地`native-atoms`并通过`window.postMessage`发布。这个路径的等待包含主线程消息调度；应测解析、恢复及后续派生计算，按实际消费者拆分恢复范围。`bGl`的`zC()`读取的是`config/read`中的analytics配置，前述将此节点统称为能力读取的表述更正为配置读取。
+
+组件计数采样覆盖导航至首个自动输入动作完成，冷启动记录641个不同组件函数、8448次函数执行；刷新为656个、7097次。根`zIu`、查询Provider和身份作用域均执行1次，持久状态Provider执行2次，登录节点4次，宿主/配置等待节点5次，侧栏`Ofl`冷暖分别4次、3次。根和大量组件已有React Compiler缓存。主要工作继续分布在活动子树、首次初始化以及外部状态派生链上。
+
+CPU采样还显示，列表刷新后的`notifyHostField`、`replaceThreadSummaries`和订阅回调会触发数百毫秒的派生计算。现有状态层使用Maitai/Jotai事务与外部订阅。后续应把初始页的状态发布做成稳定快照，让行组件订阅自身标题、运行状态等字段，并分开调度远端主机补入和历史分页。[React对外部Store的说明](https://react.dev/reference/react/useSyncExternalStore)指出，外部Store在Transition中变化时可触发阻塞更新；优化应落在实际状态发布与消费边界。
+
+配置SDK也作了单独计数：约308～310次缓存方法调用、221次门控求值，配置执行桥只调用1次。本地匿名快照约5.44 MB，包含926个门控、1984个动态配置、323个层配置。SDK错误边界包装函数的含子调用采样约0.60～0.73秒，包含求值、上下文读取与发布。配置应保持用户与版本匹配，并让下载与初始化并行。
+
+缓存刷新该轮只传输约0.16 MB，工作区仍需数秒。HTTP缓存已经覆盖资源传输；每次新页面仍要建立模块、组件和状态图。后续减小首次执行范围的收益更大。
+
+首屏应按实际动作确定就绪条件：列表显示需要主题、布局、通信桥及近期元数据；可编辑输入框还需恢复当前会话草稿，防止迟到恢复覆盖输入；发送需要当前主机连接、身份、模型配置与权限。直接进入运行中会话时，还需及时接收流式事件与待处理审批。其余文件、设置和插件界面可按使用加载，持久后台任务继续归现有服务拥有。
+
+可以提前并发发起本地主题/草稿读取、当前主机的身份与配置读取、首批列表或选中会话摘要、静态资源和功能配置快照下载。功能配置的画像核验继续等待真实身份与版本；选中远端会话时，该主机连接进入核心路径，其余主机按需补入。候选入口已经并行导入client/shared，并让配置快照下载与主应用导入初始化重叠。同步模块初始化仍在同一主线程执行；后续按使用延迟初始化、真正拆包与分批状态发布分别验证收益。
+
+设置页正文和多个预览模块已经使用动态导入，仍有共享外壳与注册依赖被首页初始化。下一轮需继续沿这些共享入口拆分。14.4 MB主模块来自固定编译快照，延迟其中函数的执行会影响CPU路径；减少其下载、解析体积还需可独立导入的模块产物。[React lazy](https://react.dev/reference/react/lazy)和[按需拆包](https://web.dev/learn/performance/code-split-javascript)可用于实现这两层边界。
+
+### 已落实的依赖拆分
+
+初始侧栏改用独立的生产React入口，在导入原应用共享运行时前挂载。它继续只读取真实本机近期元数据；完整工作区接管时卸载这棵独立树。组件和渲染器在各自树内使用同一个React实例，符合[React对独立副本的约束](https://react.dev/warnings/invalid-hook-call-warning#duplicate-react)。阻断原版共享JS和全部CSS的验证已通过，包含深色背景、列表绘制、放行资源后的接管与输入。
+
+原工作区样式先以`preload as=style`下载，侧栏绘制后启用，完整根渲染前等待样式就绪。入口采用生产构建、压缩，宿主与入口脚本在进程启动时预压缩并按客户端支持返回gzip；HTML及入口仍保持更新检查所需的新鲜度。配置快照提前下载，到SDK需要时解析，并沿用完整的版本和匿名画像核验。
+
+固定加载器保留CSS依赖提示，JS由原生模块图按实际导入获取，当前路由无需立即加载的提示不再遍历预加载。主应用仍预取当前路由，由现有Suspense处理等待；宿主服务就绪后即可启动根节点和配置链。普通冷启动资源记录由约250项减少到65项，14.4 MB的主应用模块仍保留。[按需代码拆分](https://web.dev/learn/performance/code-split-javascript)和[局部Suspense边界](https://react.dev/reference/react/Suspense)支持把核心内容与可延后功能分开加载。
+
+| 隔离合成场景 | 冷列表三轮 | 刷新列表三轮 | 完整工作区中位数 |
+| --- | --- | --- | --- |
+| 正常本机HTTP，已同步供应商菜单 | 0.31 / 0.27 / 0.28秒 | 0.14 / 0.10 / 0.13秒 | 冷7.06秒、刷新3.73秒 |
+| 10 Mbps、50毫秒附加延迟 | 0.72 / 0.70 / 0.72秒 | 0.38 / 0.39 / 0.36秒 | 冷13.75秒、刷新3.73秒 |
+
+限速前版单轮列表约4.75秒、完整工作区14.65秒；本轮改善最明显的是初始列表对共享运行时和全量样式的依赖。正常本机前版三轮工作区中位数为7.13秒、3.87秒，本轮为7.06秒、3.73秒，尚未显示明显的完整工作区提速。两个场景使用不同带宽条件，不应交叉比较耗时。
+
+正常网络首个输入事件至两帧的三轮中位数，冷约125毫秒、刷新79毫秒；限速场景为196毫秒、122毫秒。这是合成输入探针。脚本还记录Playwright命令发出到绘制的耗时，其中包含传输和操作等待，不按标准INP解释。
+
+曾尝试将文件和设置的单个初始化入口改为调用时加载，三轮耗时收益不稳定，已撤下；合并宿主回调的大事务试验增加了首次自动输入动作的等待，也已撤下。单独调整下载优先级未显示明确收益。保留的改动均有当前路由、初始选择交接、折叠项目/分区、空列表、手机侧栏、延迟CSS及实际输入验证。
+
+### 后台、缓存与下一步边界
+
+| 对象 | 处理方式与理由 |
+| --- | --- |
+| 当前项目、选中会话与近期标题 | 首屏读取小投影；本机列表RPC原有实测约8～11毫秒，优先减少前端依赖与渲染等待 |
+| 文件编辑、语法高亮、办公文档预览 | 将共享的编辑/高亮注册移到首次打开；文档预览已有按需模块，本轮实际验证Word、Excel、PPT、PDF、HTML、Markdown和CSV行为 |
+| 设置路由、插件目录、MCP目录、其他工具UI | 从核心路由的同步注册图分离，按进入功能、展开菜单或实际调用加载 |
+| SSH其他主机与深页历史 | 首批核心内容就绪后按主机或分页补入，控制每批状态通知的工作量 |
+| 固定JS/CSS/字体 | 继续使用版本路径和不可变HTTP缓存；缓存后仍需处理新页面的首次执行量 |
+| 项目、置顶、偏好、草稿 | 复用现有宿主投影和客户端状态，以小快照恢复并后台校正 |
+| 功能配置 | 保持完整用户/版本核验，已有缓存先用、后台更新，下载提前与初始化并行 |
+| 会话正文和工具输出 | 保持选中会话最新摘要、按需展开和分页，减少首屏对象数和内存 |
+
+完整工作区的下一优先级是缩小列表、输入框和选中会话内容所依赖的模块注册与Provider范围，沿用原版核心界面和交互。10月30日的[完整React重建已按本人要求停止](react-migration-2026-10.md)；本轮采用React最佳实践分析启动依赖，后续应继续围绕现有界面拆分加载边界。
+
+具体实施顺序为：
+
+1. 优先审查`CRu → Jxs/Kxs`、`uLu`及`yOl → iOl`的共享消费者，找到文件、设置、插件等功能共同拉起的依赖。已撤下的单入口延迟试验表明，需要在实际共享依赖边界拆分，下一轮先验证核心路由仍可挂载，再测同一场景的三轮阶段耗时。
+2. 为持久状态、身份、宿主信息与功能配置标注实际数据依赖，尽早发起独立读取，只在消费者处等待。认证与完整配置核验继续有效；设置、插件、其他主机等子树使用各自的局部等待边界。
+3. 检查`replaceThreadSummaries`和`notifyHostField`的消费者，保留未改变条目的对象引用，收窄会话行和主机状态的订阅范围。远端补入与分页分批发布，每批都测输入响应；已有全局大事务试验增加等待，因此优先按消费者拆分。
+4. 固定快照的14.4 MB主模块已是编译产物。下一轮区分可安全适配的初始化调用与需要原始模块源码才能重新打包的依赖；后者应先拿到源码和构建边界，再判断代码拆分的投入。现有独立侧栏的收益可用于评估最小启动入口，但无法直接外推完整输入与会话功能的工作量。
+
+每一步都继续验证原版布局、输入与中文输入法、附件、模型选择、流式回复、历史恢复及设置入口。完整工作区1秒仍是待实现目标，目前没有可据此承诺的端到端耗时。
+
+### 主机环境与验证
+
+11月18日02:10和02:13的复测碰上同机多个构建与测试。内核记录两次全局内存耗尽，并终止约390～430 MB匿名驻留内存的Chromium进程；故障时内存压力`some`约98%、`full`约86%，Swap基本用满。该故障轮次从性能结果排除。项目测试默认并发从8核自动并发改为2，探针记录渲染进程崩溃及原始异常，避免截图失败覆盖原因。主机低负载后，三轮正常网络和所有交接检查通过。
+
+合并供应商菜单和异步提问通知修复后，类型检查及260项测试通过，干净Git模块快照也在遮蔽桌面App后独立安装、构建并通过260项测试。另在bubblewrap中遮蔽`/usr/lib/chatgpt`，以独立CLI `0.164.0`和本地脚本Responses提供方验证历史摘要、过程展开、发送、流式恢复，以及上述文件预览。页面异常均为0，原桌面App安装未参与运行。私人证据保存在`projects/codex-yard/.local/workspace-startup-20261118/`。

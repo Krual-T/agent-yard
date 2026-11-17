@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 独立于Codex App运行的工作台；首轮优先事件驱动，以复盘时间和飞书交给Jarvis的任务触发处理
+description: 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: superagent-target-correction-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人追问“ds的super agent和你这个有什么区别”，并明确“我想要那个”
+- id: superagent-architecture-requirement-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人要求先分析面向未来Super-agent的架构，不只满足当前事件触发需求
 - id: browser-notifications-async-input-request-20261118
   resource: conversation://codex/01a1ea83-d871-7752-9632-a702c949f428
   author: human:tang-shaokun
@@ -29,7 +37,7 @@ sources:
 - id: sidebar-ordering-and-read-state-20261118
   resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
   author: human:tang-shaokun
-  title: 本人提出完成未读及进行中会话前置、保留时间排序；同轮只读核对CLI协议与Yard实现
+  title: 本人要求完成未读及进行中前置、复用app server、考虑最近50条排序并尽力查全额外状态
 - id: superagent-research-request-20261118
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
@@ -177,7 +185,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T02:18:00+08:00'
+  at: '2026-11-18T02:42:21+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -198,15 +206,15 @@ generated:
 
 **首轮优先级（2026-11-18本人进一步明确）：** 先做事件驱动。本人举例：复盘时间点是一个事件，复盘订阅该事件；接入飞书任务API，新增任务且“@Jarvis”后，Yard能启动处理。“@”具体采用任务负责人、正文中的正式提及还是评论提及，尚未明确；需保留原意，不能直接写成已选择负责人方式。相关能力核验与建议见[报告的事件驱动部分](../research/codex/2026-11-18-superagent/调研报告.md#首轮方向先做事件驱动)。
 
-**Jarvis的建议：** 首轮以明确规则把事件匹配到既有处理流程，优先验证复盘时间与飞书任务两个入口，以及去重、持续执行和后续更新归属。飞书交办优先评估正式负责人身份；需要语义判断和跨任务协调时再扩展Router。DS任务核心与Codex后端的适配作为后续实现取舍继续评估。当前交付仍为研究及方向记录，事件监听与编排尚未上线。
+**架构要求（2026-11-18本人补充）：** 先分析以后如何朝着Super-agent演进，架构要兼顾长期目标，不能只满足当前事件触发需求。
+
+**目标纠正（2026-11-18本人明确）：** 本人追问“ds的super agent和你这个有什么区别”，并说“我想要那个”。此前Jarvis把模型Router、并行Worker放到第二阶段，是Jarvis的范围缩减，已据本人纠正撤回。先做事件驱动仍作为首批来源安排，不再据此推断首版只做规则调度。
+
+**Jarvis修订的建议：** 以DS公开原型的协作闭环为首版基线，包含模型Router、并行Worker、订阅直通、引用上下文、主动观察、持久恢复与人工接手，时间和飞书作为首批来源。角色协作、宿主适配及验收统一见[适配架构](codex-yard/superagent-architecture.md)。当前为研究与设计，事件监听与编排尚未上线。
 
 ## 会话列表排序与未读（2026-11-18）
 
-本人希望项目会话列表将“已完成且未读”和“进行中”放在前面，同时保留按最新时间排序；尚未指定这两类之间的先后。Jarvis建议按“完成未读、进行中、其他”分三档，每档按最近活动倒序。本轮完成核验，尚未实施排序调整。
-
-本机独立CLI与共享daemon均为`0.164.0`。由该CLI生成的协议及[官方列表文档](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)确认：`thread/list.sortKey`支持`created_at`、`updated_at`、`recency_at`和`section_position`，方向支持`asc`、`desc`；位置排序要求非空`sectionId`。接口接受单个排序键，状态与未读优先需要由Yard组合。Yard[初始侧栏请求](../../projects/codex-yard/src/native/server.ts)当前使用`recency_at`，限定首批50条。
-
-共享daemon的真实只读响应包含`readStates`，按会话ID返回`firstUnread`和`revision`；`firstUnread`非空表示未读。CLI还提供`thread/readState/update`和变更通知。固定UI`26.1013.40934`的当前Yard宿主仍使用客户端未读集合`unread-thread-ids-by-host-v1`，由[浏览器宿主](../../projects/codex-yard/src/native/browser-host.ts)的`native-atoms`本地存储持久化。Jarvis建议后续接入app server的持久未读状态，统一多设备来源；排序同时处理分页，并让初始侧栏与完整侧栏使用同一规则，避免首批50条之外的未读或活跃会话遗漏。
+本人要求复用app server的未读状态，并尽力查全Yard额外维护的数据；随后提出最近50条内排序。实现、协议核验、完整审计与部署状态统一见[未读复用与状态归属审计](codex-yard/thread-state-ownership.md)。
 
 ## 客户端端口转发（2026-11-13）
 

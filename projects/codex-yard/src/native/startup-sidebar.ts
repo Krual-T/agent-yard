@@ -1,5 +1,8 @@
 import { record } from './protocol.ts';
 import type { ObjectValue } from './protocol.ts';
+import type { ThreadReadState } from '../../lib/codex-protocol.ts';
+import { comparePriorityThreads } from './thread-priority.ts';
+import type { PriorityThread } from './thread-priority.ts';
 
 export interface StartupThread { id: string; title: string; projectId: string | null }
 export interface StartupProject { id: string; label: string }
@@ -10,7 +13,7 @@ export interface StartupSidebar {
 }
 
 /** Only the bounded metadata needed to choose a conversation leaves the host. */
-export function startupSidebar(threads: ObjectValue[], globals: ObjectValue): StartupSidebar {
+export function startupSidebar(threads: ObjectValue[], globals: ObjectValue, receipts: Record<string, ThreadReadState> = {}): StartupSidebar {
   const projectRoots = Object.entries(record(globals['local-projects'])).map(([id, value]) => {
     const project = record(value);
     const paths = Array.isArray(project.rootPaths) ? project.rootPaths.filter((path): path is string => typeof path === 'string') : [id];
@@ -25,7 +28,7 @@ export function startupSidebar(threads: ObjectValue[], globals: ObjectValue): St
     projects,
     pinnedIds: Array.isArray(globals['pinned-thread-ids']) ? globals['pinned-thread-ids'].filter((id): id is string => typeof id === 'string') : [],
     threads: threads.filter(thread => typeof thread.id === 'string' && thread.ephemeral !== true && thread.threadSource !== 'ambient_suggestions')
-      .slice(0, 50).map(thread => {
+      .slice(0, 50).sort((a, b) => comparePriorityThreads(a as unknown as PriorityThread, b as unknown as PriorityThread, receipts)).map(thread => {
         const id = String(thread.id), assignment = record(assignments[id]);
         const cwd = typeof thread.cwd === 'string' ? thread.cwd : '';
         const projectId = projectless.has(id) ? null : assignment.projectKind === 'local' && typeof assignment.projectId === 'string'
