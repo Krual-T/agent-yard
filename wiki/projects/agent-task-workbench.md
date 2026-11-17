@@ -14,6 +14,22 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: client-port-forwarding-current-client-production-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/current-client-services-20261117/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 按本人开始调整并部署的指令发布279ac963，保留后端与通知并恢复小新转发
+- id: client-port-forwarding-current-client-online-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/current-client-services-20261117/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS分别关联小新和Pad，服务聚合、独立状态、刷新保留及电脑平板手机布局通过
+- id: client-port-forwarding-current-client-implementation-20261117
+  resource: git://lifekernel/279ac963/projects/codex-yard/src/native/port-forwarding.ts
+  author: agent:jarvis
+  title: 来源服务只列一行，按当前设备创建或复用转发实例，启停与删除只作用于本机
+- id: client-port-forwarding-current-client-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/current-client-services-20261117/evidence/result.json
+  author: agent:jarvis
+  title: 干净源码与隐藏App环境下真实CLI和SSH验收，两浏览器独立转发及重启保存通过
 - id: client-port-forwarding-current-client-clarification-20261117
   resource: conversation://codex/01a1e860-3c0c-7a23-b009-870f2012e202
   author: human:tang-shaokun
@@ -125,7 +141,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-17T17:01:17+08:00'
+  at: '2026-11-17T18:21:32+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -150,9 +166,11 @@ generated:
 
 本人要求在Yard增加SSH端口转发板块，服务应转发到访问Yard的客户端设备，使用范围为电脑和安卓Pad6；随后指定用“端口转发管理”替换左上角Codex Yard菜单的ChatGPT Work，并询问复用SSH设备与客户端没有密钥时的连接方式。尚未指定长期使用的来源服务。
 
-2026-11-17进一步澄清：接收端应随访问Yard的当前客户端确定；在小新上使用时，只显示转发到 `xiaoxin-wsl` 的规则。本人同时提出界面只列“被转发服务”、统一转发到当前客户端的简化方向。此项是对使用方式的进一步说明，下面的历史交付尚包含“全部设备”与接收端筛选；本次仅核对需求，尚未按此澄清修改代码或更新服务。
+2026-11-17进一步澄清：接收端应随访问Yard的当前客户端确定；在小新上使用时，转发目标固定为 `xiaoxin-wsl`，页面只列“被转发服务”。本人随后要求“开始调整 调整完部署”，当日18:08已发布源码 `279ac963`。首次使用先关联本设备，之后无需筛选接收端；同一来源主机、服务地址与端口聚合为一行，显示当前设备的转发状态。“转发到本机”创建或复用该设备实例，停止和删除只作用于本机；其他设备可独立转发同一服务。原有规则继续使用，无需迁移。
 
-当日完成实现与隔离验收，随后按本人“更新正式服务”的指令上线。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，后续新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
+类型检查、245项普通测试，以及干净源码屏蔽App安装后的真实CLI `0.164.0`、固定UI `26.1013.40934` 和OpenSSH验收通过，页面异常与模型请求均为0。正式HTTPS分别关联小新和Pad，验证一行服务、各自运行／停止状态、刷新保留关联及1440/800/390px布局。共享Codex后端、通知订阅和数据目录保留；小新“蓝藻标注”已恢复，接收端 `127.0.0.1:7860` 返回HTTP 200，Pad6保持停止。刷新Yard加载新版。下文保留先前筛选版的交付历史。[部署记录](../../projects/codex-yard/.local/current-client-services-20261117/deployment/deployment-result.json)、[线上界面验收](../../projects/codex-yard/.local/current-client-services-20261117/deployment/online-result.json)、[接收端检查](../../projects/codex-yard/.local/current-client-services-20261117/deployment/receiver-health.json)、[隔离验收](../../projects/codex-yard/.local/current-client-services-20261117/evidence/result.json)。
+
+首版于11月13日完成实现与隔离验收，随后按本人“更新正式服务”的指令上线。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，首版新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
 
 Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设备的回环地址监听。私钥保留在Yard；接收设备需运行SSH服务并授权Yard登录，两端都需能从Yard访问，无需安装Codex或Node。支持TCP；关闭网页继续运行，SSH断开后手动重连；Yard重启保留规则并停止转发，需要手动启动。修改SSH配置会停止相关转发。[使用与依赖](../../projects/codex-yard/README.zh-CN.md#端口转发)
 

@@ -7,8 +7,12 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T16:28:00+08:00'
+  at: '2026-11-17T18:21:32+08:00'
 sources:
+- id: silent-turn-recovery-production-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/current-client-services-20261117/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 长等待提示与轻量续接随当前客户端转发版本279ac963上线，正式资源使用v16
 - id: silent-turn-recovery-implementation-20261117
   resource: git://lifekernel/e9ce639c/projects/codex-yard/src/native/turn-progress.ts
   author: agent:jarvis
@@ -185,7 +189,7 @@ sources:
 
 源码已增加当前轮次的等待提示：查看期间两分钟没有收到新进展就显示等待说明，原生重试事件与执行主机断线即时提示，恢复输出后清除。正在执行的工具和等待审批沿用原状态。用户可复用原生停止操作，或从最近五轮摘要复制当前请求、最近完成结果和附件文件路径，省略图片数据，在同一主机的新对话中续接；发送前先核对已有产物并停止原任务。计时只使用浏览器观察到的进展，重新进入会重新开始；草稿需补充更早的要求。后端继续负责网络重试，用户的提供方配置保持原值。界面资源命名空间递增为v16，供部署后刷新加载新版脚本。
 
-类型检查、243项普通测试、固定UI `26.1013.40934` 的等待／重试／恢复／复制／停止／切换与手机布局验证通过；真实CLI `0.164.0` 配合本机脚本提供方验证历史展开与继续回复。测试使用隔离会话，不调用个人模型账号。**本轮代码已准备，正式服务尚未更新，中转超时仍需处理。**[使用说明](../../../projects/codex-yard/README.zh-CN.md)、[本地验收](../../../projects/codex-yard/.local/request-stall-recovery-20261117/turn-progress/result.json)。
+类型检查、243项普通测试、固定UI `26.1013.40934` 的等待／重试／恢复／复制／停止／切换与手机布局验证通过；真实CLI `0.164.0` 配合本机脚本提供方验证历史展开与继续回复。测试使用隔离会话，不调用个人模型账号。2026-11-17 18:08，等待提示与轻量续接已随当前客户端转发版本 `279ac963` 上线，正式资源使用v16，HTTP与HTTPS资源检查通过；部署详情见[当前客户端转发记录](../agent-task-workbench.md#客户端端口转发2026-11-13)。中转超时仍需继续处理。[使用说明](../../../projects/codex-yard/README.zh-CN.md)、[本地验收](../../../projects/codex-yard/.local/request-stall-recovery-20261117/turn-progress/result.json)。
 
 ## 文件粘贴与拖入（2026-11-17）
 
