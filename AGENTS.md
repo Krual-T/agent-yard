@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日React启动依赖拆分已合main；隔离本机列表0.28秒、10Mbps模拟0.72秒，完整工作区仍约7秒，本轮待部署
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；首轮事件驱动，按持久任务、Router与Worker逐步演进为Super-agent
+- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — R740的7860标注工作台；分类与分割五个独立版本、五级标签、数据恢复及多人分工入口
 - [蓝藻分类原图聚类](wiki/projects/cyanobacteria/image-clustering.md) — 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->

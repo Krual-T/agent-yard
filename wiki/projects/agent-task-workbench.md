@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 独立于Codex App运行的工作台；首轮事件驱动，按持久任务、Router与Worker逐步演进为Super-agent
+description: 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: superagent-target-correction-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人追问“ds的super agent和你这个有什么区别”，并明确“我想要那个”
 - id: superagent-architecture-requirement-20261118
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
@@ -181,7 +185,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T02:21:08+08:00'
+  at: '2026-11-18T02:42:21+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -204,7 +208,9 @@ generated:
 
 **架构要求（2026-11-18本人补充）：** 先分析以后如何朝着Super-agent演进，架构要兼顾长期目标，不能只满足当前事件触发需求。
 
-**Jarvis的建议：** 首轮就建立持久任务与执行边界，让事件规则、后续模型Router、并行Worker和主动巡检沿用同一套任务事实、输入关联和恢复机制。架构、源码复用、阶段安排及实施前验证统一见[演进设计](codex-yard/superagent-architecture.md)。当前为研究与设计，事件监听与编排尚未上线。
+**目标纠正（2026-11-18本人明确）：** 本人追问“ds的super agent和你这个有什么区别”，并说“我想要那个”。此前Jarvis把模型Router、并行Worker放到第二阶段，是Jarvis的范围缩减，已据本人纠正撤回。先做事件驱动仍作为首批来源安排，不再据此推断首版只做规则调度。
+
+**Jarvis修订的建议：** 以DS公开原型的协作闭环为首版基线，包含模型Router、并行Worker、订阅直通、引用上下文、主动观察、持久恢复与人工接手，时间和飞书作为首批来源。角色协作、宿主适配及验收统一见[适配架构](codex-yard/superagent-architecture.md)。当前为研究与设计，事件监听与编排尚未上线。
 
 ## 会话列表排序与未读（2026-11-18）
 
