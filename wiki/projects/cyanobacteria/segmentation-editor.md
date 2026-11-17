@@ -1,13 +1,19 @@
 ---
 type: Note
 title: 蓝藻五级分割区域编辑器
-description: 五级区域的圈选、聚类、模型候选、赋级与导出，以及11月14—15日交互发布记录
+description: 分割区域编辑与交互记录；11月18日默认显示全部和恢复显示已验证待发布，按钮精简建议待确认
 status: stable
 tags: [cyanobacteria, segmentation, annotation]
 generated:
   by: agent:jarvis
-  at: '2026-11-15T23:42:02+08:00'
+  at: '2026-11-18T00:08:17+08:00'
 sources:
+  - resource: conversation://codex/01a1ea38-a735-7063-b4d3-28871691bcb2
+    title: 本人要求分割分区默认全部可见、增加一键显示全部，并分析冗余按钮及管理员本人分工视图
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-18-segmentation-visible-regions
+    title: cfd59b5完成默认可见与显示全部，126项自动化和9组隔离浏览器验收通过，尚未发布7860
+    author: agent:jarvis
   - resource: git://lifekernel/9376d94da270147968f3a25cb5f3b06566615156/wiki/projects/cyanobacteria/classification-review.md
     title: 拆分前五级分割能力、本人要求与逐次发布记录，原页保留全部来源
     author: agent:jarvis
@@ -15,7 +21,17 @@ sources:
 
 # 蓝藻五级分割区域编辑器
 
-本页保存区域编辑的操作规则及11月14—15日交互演变。当前五级分割为v1.2；数据版本、正式部署和恢复入口统一见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
+本页保存区域编辑的操作规则与交互演变。当前五级分割为v1.2；数据版本、正式部署和恢复入口统一见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
+
+## 分区默认可见（2026-11-18，已验证待发布）
+
+本人本轮要求打开分割页面后直接显示全部分区，并增加一键显示全部；这项要求替代11月14日默认保持原图的偏好。实现 `cfd59b5a0a5a1450b5384cf7311b3dcfe8712814` 已提交到R740分支 `user/tangshaokun/segmentation-visibility-mine`，工作树为 `/home/tsk/projects/worktrees/cyanobacteria_mae/segmentation-visibility-mine`，尚未合入main或更新正式7860。
+
+分区默认全部可见，单区眼睛保留显示控制；“显示全部”恢复所有分区，在原图、参考或差异视图时返回分区范围，保留勾选、缩放及标注。“全选”明确为“全选分区”，列表勾选、画布点选和全选均保留已有隐藏设置。三版分割共用该显示逻辑。
+
+126项自动化通过：工作台37项、区域操作与草稿20项、根CPU回归69项，4项GPU检查排除。9组隔离浏览器流程验证默认覆盖像素、独立显示与选择、原图返回及缩放、各视图、三版本、管理员全量列表问题，以及320／390／1024宽度；所有显示操作前后服务器分区、等级和修订一致，无脚本错误。验收实例只使用合成数据，结果保存在R740 `/data1/tsk/cyanobacteria_mae/annotation-visible-regions-20261118/acceptance.json`，执行机截图在 `/tmp/annotation-visible-regions-browser/`。
+
+本人还要求分析按钮取舍。Jarvis建议去掉视图下拉中重复的“原图”选项，保留独立原图眼睛；正点／负点仅SAM3显示，笔宽仅画笔／擦除显示；草稿下载、导入及重新加载合并到恢复入口；T暂存与剩余域聚类收起为迭代分组；空任务列表收起。赋级、撤销／重做、完成并下一张及手动保存继续保留；“选全图”确定几何范围，“全选分区”确定操作对象，两者用途分别保留。以上为本轮建议，尚未实施或经本人确认。参考[渐进披露原则](https://www.nngroup.com/articles/progressive-disclosure/)。管理员本人分工筛选的核实见[多人协作](annotation-collaboration.md#管理员本人分工视图2026-11-18已核实)。
 
 ## 五级分割重标（2026-11-14，已上线7860）
 

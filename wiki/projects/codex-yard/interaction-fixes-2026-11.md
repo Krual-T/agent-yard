@@ -7,8 +7,20 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T18:21:32+08:00'
+  at: '2026-11-18T00:27:44+08:00'
 sources:
+- id: live-history-feedback-20261118
+  resource: conversation://lifekernel/2026-11-18-yard-scroll-and-active-history
+  author: human:tang-shaokun
+  title: 反馈进入Yard对话偶尔停在顶部，以及运行中summary遗漏已完成文本而Work无法展开
+- id: live-history-implementation-20261118
+  resource: git://lifekernel/6c1ade4c/projects/codex-yard/src/native/conversation-history-renderer.ts
+  author: agent:jarvis
+  title: 普通进入定位最新内容，运行中补读最近一页并支持原生Work展开剩余过程
+- id: live-history-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-live-scroll-20261118/validation.json
+  author: agent:jarvis
+  title: 类型检查、249项测试、15项界面检查及屏蔽App安装后的真实CLI运行中重入验收
 - id: silent-turn-recovery-production-20261117
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/current-client-services-20261117/deployment/deployment-result.json
   author: agent:jarvis
@@ -248,6 +260,14 @@ sources:
 干净源码导出的类型检查和240项普通测试通过。屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后，固定UI `26.1013.40934` 的模拟大历史首屏历史响应从3,995,256字节降至3,331字节，原生“Worked for…”按钮的DOM一致；验证模型/MCP/恢复等待时先显示消息、折叠不预读、读取失败重试、105条命令跨页补齐、缓存复用、切换及向上翻页。真实CLI `0.164.0` 配合本机脚本提供方，两轮full为140,172字节，summary为1,442字节；原生过程展开和继续发送流式回复通过，页面异常为0。该隔离环境冷启动约9.4秒，同页模拟历史切换约245毫秒；这些是测试观测，固定界面本身的冷启动成本仍然存在。实现交付时尚未更新服务，随后随下述组合版本上线。[^lazy-turn-history-validation-20261117]
 
 本人随后要求更新。14:18（UTC+8）复核确认，13:45 的附件修复组合部署 `8f1cc11a` 已包含两轮摘要与过程懒加载；正式8765进程1510362、资源命名空间v15正在提供该实现。HTTP和Tailscale HTTPS均返回新版适配，正式HTTPS的两个已有会话均请求 `limit: 2`、`itemsView: "summary"`，响应分别为3,072和2,530字节，折叠时未发送 `thread/items/list`。点击原生Work后只补读该轮，再次展开复用缓存；页面异常为0，当前CLI `0.164.0`、服务连接与调度器正常。该次只读观测冷启动约9.9秒、同页切换约1.7秒；本轮保持现有组合服务，未再次重启。[^lazy-turn-history-online-20261117]
+
+### 进入位置与运行中历史（2026-11-18）
+
+本人反馈，进入Yard已有对话时偶尔停在顶部；采用懒加载后，运行中轮次的summary可能省略已经完成的回复文本，而Work又无法展开查看过程，并要求开始修改。[^live-history-feedback-20261118]
+
+隔离界面复现了向上翻阅历史后切走、再进入时恢复旧虚拟列表位置的问题。修复 `6c1ade4c` 让本机和SSH对话普通进入时从最新内容开始，随后仍沿用原控制器处理向上翻页与阅读位置。已完成轮次继续读取最近两轮summary；运行中的summary自动补读最近一页过程，最多98项，必要时另读开头2项，使已产出的进度回复先显示。原生Work在运行中可以收放，显式展开时补齐该轮剩余页，重复展开复用缓存；读取失败后可从同一入口重试。快照与期间收到的实时事件沿用原分页器的合并逻辑。固定上游资源保持原样，资源命名空间更新为v17。[^live-history-implementation-20261118]
+
+类型检查和249项普通测试通过。固定UI `26.1013.40934` 的15项隔离界面检查覆盖长回复的首次进入与切换后重入、运行中有界补读、快照期间收到实时消息时保留且去重、Work失败重试与缓存，以及用户向上翻阅时保留位置。屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后，真实CLI `0.164.0` 配合本机脚本提供方，确认运行中summary没有助手消息；全新页面进入后能补回已完成的进度回复、收放Work，并接收后续最终回复，页面异常为0。代码已交付本地main，正式服务尚未更新。[^live-history-validation-20261118]
 
 ### 对话导航条与正文分页（2026-11-17核对）
 
