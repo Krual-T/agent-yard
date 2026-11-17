@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: sidebar-ordering-and-read-state-20261118
+  resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
+  author: human:tang-shaokun
+  title: 本人提出完成未读及进行中会话前置、保留时间排序；同轮只读核对CLI协议与Yard实现
 - id: superagent-research-request-20261118
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
@@ -157,7 +161,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T01:41:36+08:00'
+  at: '2026-11-18T01:53:35+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -177,6 +181,14 @@ generated:
 **启动前调研（2026-11-18）：** 本人明确可以准备推进Yard最初想做的功能，要求先调研Super-agent并阅读DS文章及开源实现。已读官方设计长文和固定提交源码，并以原始领域核心完成六项隔离回放；文章与原型的差异、实验范围、Yard现有基础及适配缺口统一见[调研报告](../research/codex/2026-11-18-superagent/调研报告.md)。
 
 **Jarvis的建议：** 优先验证DS任务核心与Yard现有Codex后端的适配，围绕显式请求、独立执行、追问续办及集中处理人工决策，减少多Agent切换、辨认进度和恢复上下文的负担。具体首轮范围仍待产品与技术设计确定；本轮交付为研究，尚未实施上述编排功能。
+
+## 会话列表排序与未读（2026-11-18）
+
+本人希望项目会话列表将“已完成且未读”和“进行中”放在前面，同时保留按最新时间排序；尚未指定这两类之间的先后。Jarvis建议按“完成未读、进行中、其他”分三档，每档按最近活动倒序。本轮完成核验，尚未实施排序调整。
+
+本机独立CLI与共享daemon均为`0.164.0`。由该CLI生成的协议及[官方列表文档](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)确认：`thread/list.sortKey`支持`created_at`、`updated_at`、`recency_at`和`section_position`，方向支持`asc`、`desc`；位置排序要求非空`sectionId`。接口接受单个排序键，状态与未读优先需要由Yard组合。Yard[初始侧栏请求](../../projects/codex-yard/src/native/server.ts)当前使用`recency_at`，限定首批50条。
+
+共享daemon的真实只读响应包含`readStates`，按会话ID返回`firstUnread`和`revision`；`firstUnread`非空表示未读。CLI还提供`thread/readState/update`和变更通知。固定UI`26.1013.40934`的当前Yard宿主仍使用客户端未读集合`unread-thread-ids-by-host-v1`，由[浏览器宿主](../../projects/codex-yard/src/native/browser-host.ts)的`native-atoms`本地存储持久化。Jarvis建议后续接入app server的持久未读状态，统一多设备来源；排序同时处理分页，并让初始侧栏与完整侧栏使用同一规则，避免首批50条之外的未读或活跃会话遗漏。
 
 ## 客户端端口转发（2026-11-13）
 
