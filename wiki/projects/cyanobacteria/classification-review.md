@@ -7,6 +7,9 @@ tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-17-annotation-multiuser
+    title: 多人按图片分工实现2d5e891，132项自动化检查与9组浏览器流程通过；正式7860待发布
+    author: agent:jarvis
   - resource: conversation://codex/01a1e85a-1346-7df1-b70c-b03fcf35cb0b
     title: 本人描述严重程度邻近类别难分、单一标签未表达歧义，询问经典问题及分类工作是否需要重做
     author: human:tang-shaokun
@@ -99,13 +102,13 @@ sources:
 
 同日，按本人要求增加侧栏收起：桌面点击侧栏顶部箭头，在172像素完整侧栏与56像素图标栏之间切换；收起后仍可直接切换分类、分割，刷新后保留收起状态。切换宽度保留iframe及其中未保存的编辑，手机仍使用左上角菜单。提交 `aacbbf98352409352b94bc1e281167646f034b95` 已快进集成main，仅更新外层静态文件，7860进程保持运行。隔离浏览器覆盖鼠标与键盘切换、状态记忆、编辑保留及手机焦点操作，65项项目CPU回归通过；正式页面的收起、展开、图片加载和手机菜单检查通过。运行目录的 `sidebar-collapse-20261113/` 保存部署与浏览器验证记录。
 
-## 多人标注与账号需求（2026-11-17，待实施）
+## 多人标注与账号（2026-11-17，已开发、待上线）
 
-本人说明接下来需要多人标注，担心操作冲突，并提出为7860增加账号系统、管理员与成员角色、管理员移交。本轮只读核对R740仓库main，当前HEAD为 `40a44f7`；尚未修改或重启正式服务。
+本人说明接下来需要多人标注，担心操作冲突，并提出为7860增加账号系统、管理员与成员角色、管理员移交。初始核对R740仓库main为 `40a44f7`，本人随后明确“大家按图片分工”。
 
-建议沿用统一工作台、各版本SQLite和现有修订号检查，补充以下规则。以下为Jarvis提出的方案，协作方式仍待本人回答。
+实现已提交为 `2d5e891`，位于R740分支 `user/tangshaokun/annotation-multiuser`，工作树 `/home/tsk/projects/worktrees/cyanobacteria_mae/annotation-multiuser-20261117`。截至本轮收尾，尚未合入main或更新正式7860：现有进程直接读取main中的页面文件，合入会立即改变现用界面，需要与后端服务更新同步执行。正式发布仍需本人明确授权。
 
-| 对象 | 建议行为 |
+| 对象 | 已实现行为 |
 | --- | --- |
 | 账号 | 分类和分割共用一次登录；管理员创建和停用账号，成员维护自己的密码；初始管理员通过服务端初始化 |
 | 管理员 | 管理账号与角色、分配或收回图片任务、查看整体进度和修改记录 |
@@ -114,13 +117,15 @@ sources:
 | 冲突处理 | 按数据集、标注版本、图片确定协作范围；分工模式避免重复分配，保存和撤销继续校验最新修订；发生冲突保留本人草稿供处理 |
 | 操作归属 | 新增保存、撤销与管理记录关联服务端确认的账号；旧数据保留为历史未署名记录；本地草稿、浏览位置和撤销记录按账号隔离 |
 
-当前实现已具备可复用的冲突保护：分类 `tools/classification_review/store.py` 的 `ReviewStore.save/undo` 在SQLite写事务内校验修订号；分割 `tools/annotation_workspace/segmentation_review.py` 的 `ReviewStore.save` 同样检查修订号并在冲突时返回409。分类现有events没有操作者字段，分割保存也未接入账号。统一入口 `tools/annotation_workspace/app.py` 挂载两个分类Gradio页面和分割HTTP接口，需要共同接入鉴权，涵盖页面、保存接口与资源访问。分割 `segmentation.js` 的本地草稿键与分类 `gr.BrowserState` 当前均未包含用户身份。
+继续复用分类 `ReviewStore.save/undo` 与分割 `ReviewStore.save` 的SQLite写事务和修订号校验。版本库新增任务归属与操作者记录，分类关联完整原events；账号库位于Git外的 `datasets/workspace/accounts.sqlite3`，共用登录并支持停用、改密及会话撤销。Gradio原请求令牌与页面会话绑定身份，文件路由限制在图片目录，完整导出通过管理员专用下载接口。草稿和浏览位置按账号隔离，零任务显示空态，v1.0保持只读。技术设计、服务器初始化管理员命令和回滚要求在目标仓库 `docs/annotation-workspace-multiuser.md` 与工作台README中。
 
-需要确定的业务语义：多人按图片分工，共同完成一套标签；还是同图多人各自独立标注，再由管理员处理分歧。后一种需要分别保存每人的结果和最终采纳标签。提问前的建议与改判条件见[判断记录](../lifekernel-pre-question-judgments.md#2026-11-17--7860-多人标注的协作方式)。
+协作方式已确定为多人按图片分工，共同完成一套标签。本次实施按数据集、版本、图片分配任务；提问前的建议及本人回答见[判断记录](../lifekernel-pre-question-judgments.md#2026-11-17--7860-多人标注的协作方式)。
 
-实施验收应覆盖双账号争抢同图、陈旧页面保存与撤销、成员直接调用管理接口、停用后继续使用旧会话、移交并发及同浏览器换号后的草稿恢复。先在可丢弃数据库副本验证，再核对正式库全部原有标签和事件。发布前备份源码与数据库；恢复时先保全发布后新增标签和操作记录，再回迁受影响数据，具体脚本随实现确认。此处尚未形成代码和上线结果。
+132项自动化检查通过：工作台31项（含新增9项账号与并发检查）、分类12项、Node草稿及编辑20项、CPU回归69项；4项GPU测试按约定排除。Ruff和JS语法检查通过。隔离Chrome与R740合成数据17860实例完成9组浏览器验收，覆盖页面创建账号、两种分配、稀疏编号、陈旧页面保存和撤销、重分配后拒绝旧保存并保留草稿、导出权限、换号、手机界面和管理员移交；重启隔离实例后角色、任务和标签保持，页面无脚本错误。设计独立复审通过，结论覆盖设计。
 
-并发更新与权限检查的公开参考：[MDN If-Match](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match)、[OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)。需求来源为本轮7860多人标注讨论；实现核对为2026-11-17的R740只读检查。
+正式SQLite只读在线备份的三个可写版本副本，新增协作表后，原表DDL和逐行内容均一致。备份时点分类为4161条samples、3896条events；分割v1.1/v1.2各1200条baseline_samples、5/17条samples，metadata和tasks同样保持。远程验收日志及副本在 `/data1/tsk/cyanobacteria_mae/annotation-multiuser-20261117`，执行机浏览器证据在 `/tmp/annotation-multiuser-browser`。正式服务保持原版；发布前核对占用和任务，备份现有库、初始化首个管理员，再合入main并切换服务。回滚先备份发布后数据，旧代码继续读取最新标签库，保留协作表与记录，避免覆盖新增标注。
+
+并发更新与权限检查的公开参考：[MDN If-Match](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match)、[OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)。需求来源为本轮7860多人标注讨论；实现与验收于2026-11-17在R740隔离工作树、可丢弃数据库及本机隔离浏览器完成。
 
 ## 分割标注版本（2026-11-15）
 
