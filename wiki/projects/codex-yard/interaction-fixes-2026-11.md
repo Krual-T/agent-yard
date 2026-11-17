@@ -7,8 +7,19 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T12:31:00+08:00'
+  at: '2026-11-17T12:55:00+08:00'
 sources:
+- id: lazy-turn-history-implementation-20261117
+  resource: git://lifekernel/2d798316/projects/codex-yard/src/native/conversation-history-renderer.ts
+  author: agent:jarvis
+  title: 首屏两轮summary，复用原生Worked折叠组件按轮读取过程，资源版本v15
+- id: lazy-turn-history-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/lazy-history-20261117/report.md
+  author: agent:jarvis
+  title: 干净源码导出的无App验收、240项测试、三轮full对照与真实CLI协议验证
+- id: app-server-paginated-items-docs
+  resource: https://learn.chatgpt.com/docs/app-server#list-thread-turns
+  title: app-server的summary轮次投影和按turnId分页读取item协议
 - id: browser-panel-cleanup-implementation-20261117
   resource: git://lifekernel/1e9798fe96193ceab4e188515870c74030855173/projects/codex-yard/src/native/new-tab-renderer.ts
   author: agent:jarvis
@@ -170,15 +181,15 @@ sources:
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
-## 进入会话时历史加载慢（2026-11-16—17，保持原UI的修复已上线）
+## 进入会话时历史加载慢（2026-11-16—17）
 
 本人反馈从Yard进入对话时，历史需要加载很久，并要求分析。对正式源码`28d1d835`、固定UI`26.1013.40934`和CLI daemon`0.164.0`进行本机独立浏览器诊断：轻量选题会话与九轮通知会话均在打开约22秒后收到首批历史；直接历史接口多数只需几到几十毫秒。页面冷启动加载约250个资源，传输约12 MB，解压约36 MB，捕获116～126个含worker的请求信封，其中约30次会话列表查询，并建立四台SSH主机连接。网页恢复会话的观测往返约6秒，内部耗时归属尚待分段计时。
 
 历史已经使用分页；通知会话在未滚动时继续读取旧轮次与工具明细，本次捕获16个历史分页请求、约3 MB响应。一次缓存命中的刷新仍有明显主线程阻塞与MCP状态超时。[原始诊断与私人证据](../../../projects/codex-yard/.local/history-latency-20261116/report.md)。
 
-本人同意修复并要求部署。初版 `8dc74b92` 增加了“查看完整过程”按钮；11月17日本人指出该按钮持续显示，并明确“UI应该是完全没变才对”。该版本已撤回，当前修复 `ff00383f` 删除自定义过程组件，保留原版消息和过程组件、控件及展开方式。
+本人同意修复并要求部署。初版 `8dc74b92` 增加了“查看完整过程”按钮；11月17日本人指出该按钮持续显示，并明确“UI应该是完全没变才对”。该版本已撤回，修正版 `ff00383f` 删除自定义过程组件，保留原版消息和过程组件、控件及展开方式。
 
-本机与SSH会话沿用原历史存储、游标和消息合并逻辑，优先读取最近三轮完整数据，包含原有过程；历史读取独立于运行环境恢复、模型列表和MCP状态。向上滚动时通过原游标读取旧消息，关闭未滚动时自动补满短页面的预读。延后其他主机、侧栏深页和非当前会话附件查询，在首屏显示后、用户交互时或15秒后释放只读请求。固定上游资源保持原样，网页适配命名空间更新为 `/web-renderer-v10`。
+该版在本机与SSH会话中沿用原历史存储、游标和消息合并逻辑，优先读取最近三轮完整数据，包含原有过程；历史读取独立于运行环境恢复、模型列表和MCP状态。向上滚动时通过原游标读取旧消息，关闭未滚动时自动补满短页面的预读。延后其他主机、侧栏深页和非当前会话附件查询，在首屏显示后、用户交互时或15秒后释放只读请求。固定上游资源保持原样，网页适配命名空间更新为 `/web-renderer-v10`。
 
 类型检查及231项普通测试通过。固定界面的合成大历史夹具在模型、MCP与恢复请求持续等待时显示正文，初始历史请求从13次、13,320,988字节变为2次、3,994,556字节；同页切换约440毫秒显示正文，原版过程控件展开完整105条命令及向上翻页通过，新增按钮数量为0。夹具含人为延迟，时间不用于估算线上提速。在干净Git源码导出中屏蔽 `/usr/lib/chatgpt` 与 `/opt`，以真实CLI `0.164.0`、固定UI `26.1013.40934`、Node `24.16.0`、临时数据目录与本机脚本提供方，完成历史打开、原版过程展开、同页切换和继续发送流式回复，页面异常为0；该隔离冷启动约9.7秒。[修正版验收证据](../../../projects/codex-yard/.local/conversation-history-20261116/native-ui-20261117/)。
 
@@ -186,9 +197,17 @@ sources:
 
 正式HTTPS的独立只读浏览器复验通过：两个已有会话均读取最近三轮完整历史，未发送 `thread/items/list`；同页切换正常，“查看完整过程”按钮数量为0，原版“Worked for …”可展开并显示“Read files, ran a command”控件，页面异常为0。本次观测冷启动约10.1秒、同页切换约2.7秒。[线上验收结果](../../../projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/online-result.json)。
 
+### 最近两轮与原生过程懒加载（2026-11-17，代码交付，尚未部署）
+
+本人要求首屏改为最近两轮，并询问能否沿用每轮折叠入口实现懒加载，进一步明确第一目的是提高响应速度。官方app-server支持 `thread/turns/list` 的 `itemsView: "summary"`；本机CLI `0.164.0` 实测保留用户消息、最终回复、轮次状态和耗时，命令输出等过程项通过 `thread/items/list` 指定 `turnId` 后读取。接口读取持久化历史，无需先恢复运行环境。[^app-server-paginated-items-docs]
+
+代码 `c199e6a1` 及同步最新main的 `2d798316` 将首屏改为两轮summary。最终回复保持显示；“Worked for…”折叠的是中间消息与工具过程，直接复用固定UI的原生折叠组件。展开时按原生展开偏好、交互优先级和item游标补齐该轮，复用原存储的请求去重、缓存与消息合并。折叠和悬停不自动读取过程；重复展开及切走后返回使用已读缓存。读取失败后保持最终回复可见，仍可从同一入口重试。向上翻页先取旧轮次summary，原导航目录、悬停预览和跨历史定位继续沿用已有路径。固定上游资源保持原样，资源命名空间为v15。[^lazy-turn-history-implementation-20261117]
+
+干净源码导出的类型检查和240项普通测试通过。屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后，固定UI `26.1013.40934` 的模拟大历史首屏历史响应从3,995,256字节降至3,331字节，原生“Worked for…”按钮的DOM一致；验证模型/MCP/恢复等待时先显示消息、折叠不预读、读取失败重试、105条命令跨页补齐、缓存复用、切换及向上翻页。真实CLI `0.164.0` 配合本机脚本提供方，两轮full为140,172字节，summary为1,442字节；原生过程展开和继续发送流式回复通过，页面异常为0。该隔离环境冷启动约9.4秒，同页模拟历史切换约245毫秒；这些是测试观测，固定界面本身的冷启动成本仍然存在。本轮尚未更新运行中的Yard。[^lazy-turn-history-validation-20261117]
+
 ### 对话导航条与正文分页（2026-11-17核对）
 
-左侧竖排短线是固定客户端的用户消息导航条。正文和导航目录分别读取：首屏经Yard适配请求 `thread/turns/list`，使用 `limit: 3`、`itemsView: "full"`；导航目录沿用上游的 `prompt-rail-history` 查询，使用 `limit: 100`、`itemsView: "notLoaded"`、`sortDirection: "desc"`，按 `nextCursor` 继续读取，只保存轮次ID、所在页游标和页内偏移。固定版本最多读取10页；目录完整后才能为尚未加载正文的轮次建立导航占位。导航组件至少需要4个导航项才显示。[^prompt-rail-source-20261117]
+左侧竖排短线是固定客户端的用户消息导航条。正文和导航目录分别读取：当前交付源码首屏经Yard适配请求 `thread/turns/list`，使用 `limit: 2`、`itemsView: "summary"`；先前已上线的修正版使用三轮full。导航目录沿用上游的 `prompt-rail-history` 查询，使用 `limit: 100`、`itemsView: "notLoaded"`、`sortDirection: "desc"`，按 `nextCursor` 继续读取，只保存轮次ID、所在页游标和页内偏移。固定版本最多读取10页；目录完整后才能为尚未加载正文的轮次建立导航占位。导航组件至少需要4个导航项才显示。[^prompt-rail-source-20261117]
 
 悬停尚未加载的刻度会延迟读取目标轮次，生成并缓存用户输入和助手回复的预览，各截到240个字符。点击已加载目标时直接滚动；点击未加载目标时，先取得该轮用户消息位置，再沿用搜索定位的局部历史恢复：以目标游标分别向前、向后各请求最多5轮，合并为目标附近的历史区段，必要时继续读取目标轮次的item，直到找到用户消息，再滚动到对应元素。此路径中前端的 `itemsView: "full"` 读取可以由原历史适配层拆成轮次目录及 `thread/items/list` 请求。[^prompt-rail-source-20261117]
 
