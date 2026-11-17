@@ -844,6 +844,17 @@ test('hashed renderer assets are compressed and reusable while the HTML and owne
   for (const path of ['/', '/workbench-entry.js', '/native-host.js', '/api/status']) {
     assert.equal((await fetch(h.app.url + path)).headers.get('cache-control'), 'no-store');
   }
+  for (const name of ['workbench-entry.js', 'native-host.js']) {
+    const original = await readFile(new URL('../.local/' + name, import.meta.url), 'utf8');
+    const compressed = await fetch(h.app.url + '/' + name, { headers: { 'Accept-Encoding': 'gzip' } });
+    assert.equal(compressed.headers.get('content-encoding'), 'gzip');
+    assert.equal(compressed.headers.get('vary'), 'Accept-Encoding');
+    assert.equal(await compressed.text(), original);
+    const identity = await fetch(h.app.url + '/' + name, { headers: { 'Accept-Encoding': 'gzip;q=0, identity' } });
+    assert.equal(identity.headers.get('content-encoding'), null);
+    assert.equal(await identity.text(), original);
+    assert.equal(await (await fetch(h.app.url + '/' + name, { method: 'HEAD' })).text(), '');
+  }
 });
 
 test('web branding resolves from both native routes and the default favicon request', async t => {
