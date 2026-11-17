@@ -7,6 +7,9 @@ tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1e8bf-e80f-7213-a1c4-99cbb36d18a4
+    title: 本人反馈多人标注UI和分配逻辑太细，要求重新判断核心需求并用UI布局说明
+    author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-17-annotation-multiuser
     title: 多人按图片分工实现2d5e891，132项自动化检查与9组浏览器流程通过，按本人授权更新正式7860并初始化qirz管理员
     author: agent:jarvis
@@ -128,6 +131,14 @@ sources:
 正式页面验证管理员协作页、全部版本统计、分类Gradio回调与图片、分割图片与掩膜、匿名页面跳转登录及API返回401；E0与SAM3均就绪、空闲，浏览器无脚本错误。验收时分类完成3566／4161，分割v1.1完成2／1200、v1.2完成17／1200；这些为发布时点快照，后续以正式库为准。新账号创建后尚未分配图片，管理员可在“协作管理”创建成员，再按版本、数量或指定编号分配。
 
 发布备份、启动命令、逐表核对及生产验收结果位于 `/data1/tsk/cyanobacteria_mae/annotation-multiuser-20261117/deploy-20261117T115245Z/`，新服务日志为该目录的 `server.log`。前期远程验收副本仍在其父目录，本机浏览器证据在 `/tmp/annotation-multiuser-browser`。临时17860验收转发已关闭，正式7860转发保持。回滚先备份发布后数据，旧代码继续读取最新标签库，保留协作表与记录，避免覆盖新增标注。
+
+### 界面简化反馈与布局建议（2026-11-17，待讨论）
+
+上线后，本人反馈“ui和分配逻辑太细了”，要求重新判断最需要的内容，并用UI布局解释。此反馈针对当前多人标注的界面与分配方式，后续调整应围绕成员尽快开始标注、管理员看清进度和轻松分工。
+
+Jarvis本轮建议：成员登录后直接继续自己的图片；管理员增加“团队分工”页，主内容仅保留整体进度、未分配数、每人的完成／分配数量和一个分配入口。分配时选择参与人，将当前任务内未分配且未完成的图片平均分给这些人，保留已有归属与结果；不在主流程输入图片编号、范围或批次数量。添加成员、转交剩余图片及账号权限维护放入次级入口。管理员同样可参加标注。分类布局示意使用示例数字，分割沿用同样分工方式并保留原有编辑工具。
+
+上述为本轮提出的布局建议，尚未经本人确认实施，未应用到正式7860。
 
 并发更新与权限检查的公开参考：[MDN If-Match](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match)、[OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)。需求来源为本轮7860多人标注讨论；实现与验收于2026-11-17在R740隔离工作树、可丢弃数据库及本机隔离浏览器完成。
 
