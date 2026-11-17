@@ -50,7 +50,10 @@ class Device:
         return result.stdout
 
     def ssh_root(self, script, data=None, timeout=20):
-        return self.remote("su -c " + shlex.quote("set -eu\n" + script), data, timeout)
+        # Android mksh closes extra descriptors on exec; BusyBox ash preserves
+        # the service's descriptor-based flock guards.
+        command = "/data/adb/ksu/bin/busybox sh -c " + shlex.quote("set -eu\n" + script)
+        return self.remote("su -c " + shlex.quote(command), data, timeout)
 
     def rpc(self, method, params, timeout=25):
         params = dict(params)
@@ -161,8 +164,9 @@ def current_account(device):
     return info.get("userId")
 
 
-def stop_rules(device, records):
+def stop_rules(device, records, allow_orphan=False):
     """Disable first, then cancel this installation's in-flight automation tasks."""
+    orphans = []
     for record in records:
         current = device.tool("automation", "get", {"automation_id": record["automation_id"], "history_limit": 100})
         rule = current["automation"]
@@ -171,6 +175,8 @@ def stop_rules(device, records):
     for record in records:
         current = device.tool("automation", "get", {"automation_id": record["automation_id"], "history_limit": 100})
         for run in current.get("history", []):
+            if run.get("state") in TERMINAL:
+                continue
             if run.get("task_id"):
                 task = device.tool("task_control", "get", {"task_id": run["task_id"]})
                 if task.get("state") in TERMINAL:
@@ -182,7 +188,15 @@ def stop_rules(device, records):
                         break
                     time.sleep(0.5)
                 else:
-                    raise DeviceError("An automation task has not stopped")
+                    if not allow_orphan:
+                        raise DeviceError("An automation task has not stopped")
+                    # 0.5.8 can retain a running container after its command has
+                    # exited. Leave that metadata intact, and prove this HHU
+                    # installation has neither a process nor its login lock.
+                    device.root(f'''if ps -A -o NAME | grep -qx hhu-login; then exit 1; fi
+/data/adb/ksu/bin/busybox flock -n {BASE}/login.lock /data/adb/ksu/bin/busybox true''')
+                    orphans.append(run["task_id"])
+    return orphans
 
 
 def rollback(device, records=None, remove_program=True):
@@ -312,8 +326,8 @@ if [ -f {BASE}/hhu-wifi.jar ]; then cp -p {BASE}/hhu-wifi.jar {backup}/; fi
 if [ -d {MODULE} ]; then cp -a {MODULE} {backup}/module; fi''')
         device.write_json(backup + "/restore.json", saved)
         changed = True
-        stop_rules(device, receipt["automations"])
         stop_service(device)
+        orphans = stop_rules(device, receipt["automations"], allow_orphan=True)
         device.ssh_root(f'''cp {candidate} {PROGRAM}.pending
 chmod 700 {PROGRAM}.pending
 mv {PROGRAM}.pending {PROGRAM}
@@ -328,7 +342,8 @@ touch {MODULE}/disable''')
             device.ssh_root(f"umask 077\ncat > {MODULE}/{file}\nchmod {mode} {MODULE}/{file}",
                             (Path(__file__).parent / "module" / file).read_bytes())
         device.write_json(BASE + "/installation.json", {"version": VERSION, "scheduler": "kernelsu",
-                          "module": MODULE, "automations": receipt["automations"], "backup": backup})
+                          "module": MODULE, "automations": receipt["automations"], "backup": backup,
+                          "orphan_tasks": orphans})
         device.root(PROGRAM + " --check-runtime", timeout_ms=20000)
         initial = device.root(PROGRAM, timeout_ms=90000)
         device.root(PROGRAM + " --check", timeout_ms=15000)
@@ -338,7 +353,8 @@ touch {MODULE}/disable''')
                 state = service_status(device)
                 if state.get("finished_at") and state.get("exit_code") == 0:
                     return {"installed": True, "version": VERSION, "scheduler": "kernelsu", "backup": backup,
-                            "service": state, "initial_output": initial.get("stdout", "").strip()}
+                            "service": state, "old_orphan_tasks": len(orphans),
+                            "initial_output": initial.get("stdout", "").strip()}
             except DeviceError:
                 pass
             time.sleep(0.5)

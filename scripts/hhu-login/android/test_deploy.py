@@ -199,6 +199,34 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue(restore_commands)
         self.assertTrue(all("config.json" not in c and "session.json" not in c for c in restore_commands))
 
+    def test_orphan_metadata_requires_process_and_login_lock_check(self):
+        device = FakeDevice()
+        self.run_install(device)
+        first = next(iter(device.rules.values()))
+        first["history"] = [{"task_id": "orphan"}]
+        original_tool = device.tool
+        def stuck(name, action, inputs, timeout=25):
+            if name == "task_control":
+                return {"state": "running"}
+            return original_tool(name, action, inputs, timeout)
+        with patch.object(device, "tool", side_effect=stuck), patch.object(deploy.time, "sleep"):
+            orphans = deploy.stop_rules(device, device.receipt()["automations"], allow_orphan=True)
+        self.assertEqual(orphans, ["orphan"])
+        self.assertFalse(any(r["enabled"] for r in device.rules.values()))
+        self.assertTrue(any(c[0] == "root" and "flock -n " + deploy.BASE + "/login.lock" in c[1] and "ps -A" in c[1] for c in device.calls))
+        with patch.object(device, "tool", side_effect=stuck), patch.object(deploy.time, "sleep"), \
+             patch.object(device, "root", side_effect=deploy.DeviceError("process still running")):
+            with self.assertRaises(deploy.DeviceError):
+                deploy.stop_rules(device, device.receipt()["automations"], allow_orphan=True)
+
+    def test_stop_does_not_query_pruned_tasks_from_completed_history(self):
+        device = FakeDevice()
+        self.run_install(device)
+        next(iter(device.rules.values()))["history"] = [{"task_id": "already-pruned", "state": "completed"}]
+        device.calls.clear()
+        deploy.stop_rules(device, device.receipt()["automations"])
+        self.assertFalse(any(c[0] == "task_control" for c in device.calls))
+
 
 if __name__ == "__main__":
     unittest.main()

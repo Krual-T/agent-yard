@@ -70,6 +70,21 @@ func TestServiceLogHasBoundedHistory(t *testing.T) {
 	}
 }
 
+func TestHungRoundAndItsChildAreTerminated(t *testing.T) {
+	dir := t.TempDir()
+	program := filepath.Join(dir, "hung-round")
+	if err := os.WriteFile(program, []byte("#!/bin/sh\nsleep 10 &\nwait\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 75*time.Millisecond)
+	defer cancel()
+	started := time.Now()
+	code := runCycle(ctx, program, serviceLog{filepath.Join(dir, "service.log")})
+	if code != 1 || time.Since(started) > 750*time.Millisecond {
+		t.Fatalf("hung process group did not terminate promptly: code=%d elapsed=%s", code, time.Since(started))
+	}
+}
+
 func TestPreparationIsLockedAndReadOnlyCheckSkipsIt(t *testing.T) {
 	e, f, _ := fixture(t)
 	f.online = true

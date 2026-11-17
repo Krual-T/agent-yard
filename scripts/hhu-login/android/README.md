@@ -1,72 +1,67 @@
 # Pad 6 校园网自动登录
 
-2026-11-07 已按本人授权在 Pad 6 安装并启用 `1.0.0`。复用现有 **DroidBridge Root 0.5.8（KernelSU 模块）** 调度，一个静态 ARM64 程序负责检查和认证。平板自行运行，电脑和 SSH 离线后仍可触发。
+2026-11-17 已升级并启用 `1.1.0`。KernelSU 独立服务负责持续检查，Go ARM64 程序负责 Wi-Fi 恢复和门户认证。程序、凭据和调度均在 Pad 本地，电脑和 SSH 可以离线。
 
-**当日晚间排查发现恢复缺口：** Android 将校园网禁用自动选择后，本程序会因未关联 Wi-Fi 而跳过；21:32 起第 500 轮自动任务又停留在 running。当前规则仍 enabled，修复尚未部署。完整时间线、原因与修复方向见[断网记录](../../../wiki/infrastructure/pad6-hhu-autologin.md#2026-11-07-下午断网排查)。
+旧版故障是 DroidBridge 第 500 轮任务无法收尾，以及 Android 禁用校园网选网后缺少重新关联。此次改用独立服务，并通过 Android 已保存网络的 ID 发起连接。旧三条 HHU 规则保留并停用，历史与修复证据见 [Pad 记录](../../../wiki/infrastructure/pad6-hhu-autologin.md)。
 
-| 规则 | 触发条件 |
-| --- | --- |
-| `HHU / startup` | DroidBridge root backend 就绪（`runtime.ready`） |
-| `HHU / network` | 默认网络变化（`network.default_changed`） |
-| `HHU / periodic` | 每 60 秒 |
+## 自动恢复
 
-三条规则均调用 `/data/adb/hhu-login/hhu-login`，以 root 执行，单次命令超时 90 秒；程序总预算 80 秒，跨进程锁防止重复提交。当前程序依赖 Android 关联已保存的 `Hohai University`，系统禁用选网时缺少恢复处理。未关联或其他 SSID 时跳过；已在线时只探测并更新本机状态。
+KernelSU 开机执行 `/data/adb/modules/hhu_login/service.sh`，该脚本维持一个 `hhu-login --daemon`。守护进程每轮结束后设置 60 秒的 `CLOCK_BOOTTIME_ALARM`，到时唤醒检查；每轮持有最多 90 秒的唤醒锁，完成即释放。认证程序总预算 80 秒，父进程在 85 秒终止整轮进程组；失败后继续下一轮，守护进程退出后由脚本重启。
 
-门户请求统一使用系统 curl、`--interface wlan0 --noproxy '*' --resolve eportal.hhu.edu.cn:80:10.96.0.155`。这组参数已在当前 ROM 和 VPN 路由下实测。门户协议及本机旧会话恢复约束见[迁移设计](../android-design.md)。
+Wi-Fi 已开启、没有连接其他网络、存在唯一允许自动加入的校园网保存项、近期扫描可见目标时，程序调用 Android 16 的 `enableNetwork(savedId, true, caller)` 重新关联。保存项的 MAC、IP、代理和安全设置保持原值；Wi-Fi 关闭、连接中、其他 SSID 或目标不可见时跳过。取得校园 Wi-Fi 的有效 IPv4 后，才进入门户检查与认证。
+
+门户请求继续使用系统 curl，绑定 `wlan0`、关闭代理，并固定解析 `eportal.hhu.edu.cn:80:10.96.0.155`。跨进程锁、认证与下线的五分钟冷却、本机旧会话的账号/MAC/userIndex 三重核对继续生效。协议和异常处理见[实现说明](../android-design.md)。
 
 ## 运行数据
 
-`/data/adb/hhu-login/` 属于 root、权限 `0700`：
+`/data/adb/hhu-login/` 为 root `0700`，文件按下表限制权限：
 
-| 文件 | 权限与用途 |
+| 文件 | 用途 |
 | --- | --- |
-| `hhu-login` | `0700`，单次检查/认证程序 |
-| `config.json` | `0600`，SSID、账号、密码、运营商 |
-| `session.json` | `0600`，仅本 Pad 的会话身份及两类五分钟冷却；原子更新并同步到磁盘 |
-| `login.lock` | `0600`，运行互斥锁 |
-| `installation.json` | `0600`，安装版本和本次三条自动化规则的 ID |
+| `hhu-login`（0700）、`hhu-wifi.jar`（0600） | 认证与服务程序、Android 已保存 Wi-Fi 接口适配 |
+| `config.json`、`session.json`（0600） | 原有凭据及 Pad 独立会话；升级和回退均原地保留 |
+| `login.lock`、`daemon.lock`、`service.lock`（0600） | 分别防止认证、守护进程和启动脚本重复执行 |
+| `service.json`（0600） | 最新一轮的 PID、计数、起止时间及退出码，原子覆盖 |
+| `service.log`、`service.log.1`（0600） | 状态日志，每份约 64 KiB，最多两份 |
+| `supervisor.pid`、`installation.json`（0600） | 启动脚本 PID，以及版本、调度方式、旧规则和备份入口 |
+| `backups/<编号>/`（0700） | 升级前程序、模块、收据和规则启用状态，不回滚凭据或会话 |
 
-首次安装从 Windows 已有客户端 `C:\Program Files\HohaiAutoLogin\.env` 经 SSH 内存迁移凭据，并与 Pad 当前门户账号比对。未复制电脑的会话文件。凭据仅落在 Pad 的受限配置中，DroidBridge 规则只保存程序路径，日志不记录账号、密码或动态会话字段。
+KernelSU 模块只有 `module.prop`、`service.sh` 和 `skip_mount`，无需挂载系统目录。日志不含账号、密码、MAC、动态会话字段或完整门户响应。
 
-## 查看与回退
+## 状态与回退
 
-在本目录执行；本机已有 `ssh pad6` 配置，Pad 的 `~/.codex/config.toml` 提供 loopback MCP 入口和认证。部署工具读取认证到内存，不把 token 写到命令参数或临时文件。
+在本目录执行，安装端需已有 `ssh pad6`。部署工具通过 SSH 在内存中读取 Pad 的 loopback MCP 配置，使用官方 DroidBridge 执行设备检查和停用旧规则。
 
 ```bash
 python3 -B deploy.py status
 ssh pad6 'su -c "/data/adb/hhu-login/hhu-login --check"'
-```
-
-`--check` 不要求凭据；已有配置时仅解析 SSID，不使用账号密码，不写锁或会话，不提交认证或下线。退出码：0 已认证，10 需认证，11 非目标或尚未关联，1 探测或格式错误。默认运行执行一次检查、必要时登录或恢复；`--version` 输出版本。
-
-任务历史在 DroidBridge 三条规则中，`status` 显示近期执行状态。日志仅输出状态；排障时不要直接打印 `config.json`、`session.json`、MCP 配置或完整门户响应。
-
-```bash
 python3 -B deploy.py rollback
 ```
 
-回退先禁用本次三条规则，取消并确认它们的在途任务停止，再删除规则和程序。保留受限配置、会话与停用收据；不改 DroidBridge、Clash、Tailscale 或 Wi-Fi 配置。安装失败时自动撤销本次新建内容。当前安装器只接受全新目录，遇到已有规则或目录会停止；回退后重装前须先处理保留数据。
+`status` 同时核对门户、旧规则和新服务 PID。`--check` 只读，退出码为 0 已认证、10 需认证、11 未关联目标、1 探测错误；它不重连、不登录、不写会话。`--check-runtime` 检查唤醒时钟、临时有界唤醒锁和已保存 Wi-Fi 接口；默认执行一次完整恢复，`--daemon` 持续运行。
 
-## 构建与首次安装
+回退停止新服务，恢复最近备份的程序、模块、安装收据和旧规则启用状态。当前备份是有已知调度缺陷的 `1.0.0`，适合撤销本次部署。凭据和本机会话保持当前内容。设备上的 DroidBridge、Clash 和 Tailscale 模块继续沿用现有安装。
 
-Go 程序仅使用标准库，Pad 无需 Go、Python 或 Node。构建工具链使用 Go 1.22 及以上，本次为 Go 1.27.3；`.build/` 和 Python 缓存已忽略。
+## 构建与升级
+
+需要 Go 1.22 及以上、JDK 和 D8。本次使用 Go 1.22.2、JDK 17、D8 8.5.35，构建依赖与产物放在忽略的 `.build/`。Pad 无需安装开发工具。
 
 ```bash
-mkdir -p .build
-go test -count=1 ./...
+mkdir -p .build/java
+go test -count=1 -timeout=45s ./...
 python3 -B -m unittest -v test_deploy.py
+javac --release 8 -d .build/java WifiReconnect.java WifiReconnectTest.java
+java -cp .build/java WifiReconnectTest
+java -cp "$R8_JAR" com.android.tools.r8.D8 --min-api 26 \
+  --output .build/hhu-wifi.jar .build/java/WifiReconnect.class
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o .build/hhu-login .
-uv run --script deploy.py install .build/hhu-login
+python3 -B deploy.py upgrade .build/hhu-login .build/hhu-wifi.jar
 ```
 
-首次安装还需要可访问 `ssh XiaoXin` 和上述 Windows 既有配置；`uv` 只在安装端加载 `python-dotenv`，不会给 Pad 安装依赖。安装器先上传临时候选并通过 MCP 验证 `--version` 和 `--check`，再核对账号、安装数据、创建禁用规则。正式程序检查与首次运行通过后才启用三条规则；临时目录随后删除。安装流程不会覆盖同名规则或已有安装目录。
+`upgrade` 接受已有 1.0.0 或 1.1.0 安装。它先在 Pad 临时目录验证候选，再保存回退副本、停止原调度、替换文件，正式检查和首轮运行通过后启动服务。失败自动恢复升级前状态。DroidBridge 0.5.8 遗留 running 记录取消无效时，须确认 HHU 进程不存在且认证锁空闲，才允许保留记录并切换；已完成历史无需重新查询已被裁剪的 Task。旧版 `install` 入口仅保留给 1.0.0 首次安装。
 
 ## 验证记录
 
-2026-11-07：18 项 Go 测试与 6 项部署测试通过，覆盖网络切换、并发、丢失响应、成功页确认、特殊字符、身份不符时不下线、下线前持久化冷却，以及启用前检查和失败回退。
+2026-11-17：23 项 Go 协议与服务回归、10 项 Java Wi-Fi 行为检查、11 项部署测试通过。服务回归连续运行 1100 轮，在第 500、501 轮注入失败后继续完成；另验证时钟取消、日志轮转、只读检查、互斥与失败回退。
 
-实机候选与正式程序的 `--check` 均返回 0，首次普通运行退出 0，生成的独立会话与当前 Pad 账号、实际 MAC 相同；目录和文件的 root 属主及权限符合上表。三条规则均已启用。13:13:39 手工触发周期规则完成，13:14:38 的自然周期触发也完成（北京时间），当时门户认证正常。
-
-外网探测中，Pad 默认 DNS 将 `www.baidu.com` 解析到 VPN 的 `198.18.0.0/15` 虚拟地址，root curl 请求超时；使用实时公网解析、绑定 `wlan0` 后 HTTPS 返回 200。校园网程序对门户固定解析，未调整现有 VPN。
-
-当日晚间的真实 Wi-Fi 断开已暴露关联恢复缺口，周期调度也在第 500 轮卡住，详见本文开头。保持关联时认证过期后的重登、终端超限后的本机会话回收，以及重启、息屏和实际网络事件仍待验收。此次未主动断开 Wi-Fi 或注销现用校园会话。
+Pad 上候选及正式程序的 `--check-runtime` 均通过，部署首轮及后续自然周期均退出 0，门户检查已认证。实际断开 Wi-Fi 后，独立服务在 33 秒内自动重连并确认门户认证；保存网络的 MAC、IP/代理和安全设置均保持原值。守护进程自动重启、单实例和息屏下的自然周期也已验证，整机重启自启与深度挂起唤醒留待验收。完整结论见 [11 月 17 日修复记录](../../../wiki/infrastructure/pad6-hhu-autologin.md#2026-11-17-修复与重新部署)。
