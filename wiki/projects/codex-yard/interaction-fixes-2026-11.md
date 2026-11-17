@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 附件粘贴、会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互及远程项目的反馈与交付
+description: 模型长等待提示与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T14:19:00+08:00'
+  at: '2026-11-17T16:28:00+08:00'
 sources:
+- id: silent-turn-recovery-implementation-20261117
+  resource: git://lifekernel/e9ce639c/projects/codex-yard/src/native/turn-progress.ts
+  author: agent:jarvis
+  title: 按实际进展显示长等待与后端重试，复用停止操作并生成省略图片数据的续接草稿
+- id: silent-turn-recovery-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/request-stall-recovery-20261117/turn-progress/result.json
+  author: agent:jarvis
+  title: 243项普通测试、固定界面的长等待与恢复操作，以及隔离CLI的历史与续聊验证
+- id: silent-turn-recovery-diagnosis-20261117
+  resource: file:///home/Shaokun.Tang/.codex/logs_2.sqlite
+  author: agent:jarvis
+  title: 当日只读核查模型HTTP超时与请求大小；原始运行日志不进入Git
 - id: lazy-turn-history-online-20261117
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/lazy-history-20261117/online/online-result.json
   author: agent:jarvis
@@ -166,6 +178,14 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 模型长等待与续接（2026-11-17）
+
+本人反馈蓝藻分类疑难样例整理对话长期停在thinking，近期经常发生，要求优化处理逻辑。当日排查发现该会话历史含18份图片输入，单次模型请求未压缩约33 MB、压缩后约23 MB；日志多次记录模型HTTP请求超时。最近24小时共有14个会话出现118次此类超时，其中该会话67次，统计截至15:29。故障位于客户端、中转与模型的响应链路；大请求增加了传输和处理负担，中转服务内部原因仍需服务端证据。
+
+源码已增加当前轮次的等待提示：查看期间两分钟没有收到新进展就显示等待说明，原生重试事件与执行主机断线即时提示，恢复输出后清除。正在执行的工具和等待审批沿用原状态。用户可复用原生停止操作，或从最近五轮摘要复制当前请求、最近完成结果和附件文件路径，省略图片数据，在同一主机的新对话中续接；发送前先核对已有产物并停止原任务。计时只使用浏览器观察到的进展，重新进入会重新开始；草稿需补充更早的要求。后端继续负责网络重试，用户的提供方配置保持原值。
+
+类型检查、243项普通测试、固定UI `26.1013.40934` 的等待／重试／恢复／复制／停止／切换与手机布局验证通过；真实CLI `0.164.0` 配合本机脚本提供方验证历史展开与继续回复。测试使用隔离会话，不调用个人模型账号。**本轮代码已准备，正式服务尚未更新，中转超时仍需处理。**[使用说明](../../../projects/codex-yard/README.zh-CN.md)、[本地验收](../../../projects/codex-yard/.local/request-stall-recovery-20261117/turn-progress/result.json)。
 
 ## 文件粘贴与拖入（2026-11-17）
 
