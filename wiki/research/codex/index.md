@@ -7,4 +7,4 @@
 
 ## 文档
 
-* [Codex Yard 新增 DeepSeek 模型的接入调研](2026-11-17-deepseek-provider.md) - DeepSeek 原生 Responses 接入、DATGS Key 可用性及 Codex 0.164.0 模型菜单和供应商路由约束
+* [Codex Yard 统一模型网关与 DeepSeek 接入调研](2026-11-17-deepseek-provider.md) - 单一 Gate 汇聚 config 中的供应商，设置控制启停，模型菜单按供应商分两级并支持各自推理档位
