@@ -158,6 +158,11 @@ try {
   await page.emulateMedia({ colorScheme: 'light' });
 
   await page.getByLabel('按接收设备筛选').selectOption('current');
+  await page.getByLabel('本设备', { exact: true }).selectOption('');
+  assert.equal(await page.getByLabel('按接收设备筛选').inputValue(), 'all');
+  assert.equal(await page.locator('[data-forward-id]').count(), 2);
+  await page.getByLabel('本设备', { exact: true }).selectOption(hosts[1].hostId);
+  assert.equal(await page.locator('[data-forward-id]').count(), 1);
   await page.getByLabel('本设备', { exact: true }).selectOption('local');
   await page.getByText('这台设备还没有转发规则', { exact: true }).waitFor();
   await page.getByLabel('按接收设备筛选').selectOption('all');
@@ -194,7 +199,8 @@ try {
   assert.equal(overflowing, false);
   await page.getByRole('button', { name: '取消', exact: true }).click();
   await page.keyboard.press('Escape'); assert.equal(await page.getByRole('dialog').count(), 0);
-  await page.close(); await app.close(); app = await createNativeWorkbench(appOptions);
+  const restartPort = Number(new URL(app.url).port);
+  await page.close(); await app.close(); app = await createNativeWorkbench({ ...appOptions, port: restartPort });
   page = await newPage();
   await page.goto(app.url, { waitUntil: 'commit' }); await openManager();
   await page.getByText('已停止', { exact: true }).waitFor();

@@ -21,7 +21,7 @@ const css = `
 .yard-forward header { align-items:flex-start; gap:20px; }
 .yard-forward-heading { display:flex; align-items:center; gap:12px; }
 .yard-forward-mark { display:grid; place-items:center; width:40px; height:40px; border:1px solid color-mix(in srgb,var(--forward-accent) 18%,transparent); border-radius:12px; color:var(--forward-accent); background:color-mix(in srgb,var(--forward-accent) 7%,var(--forward-bg)); flex-shrink:0; }
-.yard-forward-mark svg { width:22px; height:22px; }
+.yard-forward .yard-forward-mark svg { width:22px; height:22px; }
 .yard-forward h1 { margin:0; font-size:21px; font-weight:600; letter-spacing:-.5px; }
 .yard-forward h2 { margin:0; font-size:15px; font-weight:600; }
 .yard-forward p { margin:6px 0; }
@@ -45,6 +45,7 @@ const css = `
 .yard-forward-device select { flex:1; max-width:280px; }
 .yard-forward-device button { font-size:12px; color:var(--forward-muted); }
 .yard-forward input,.yard-forward select { background:var(--forward-bg); border:1px solid var(--forward-border); border-radius:8px; padding:7px 10px; min-width:0; max-width:100%; min-height:36px; }
+.yard-forward select { appearance:auto; }
 .yard-forward-toolbar { margin-bottom:12px; }
 .yard-forward-count { display:inline-block; margin-left:8px; padding:1px 7px; border-radius:6px; background:var(--forward-surface); color:var(--forward-muted); font-size:12px; font-weight:500; vertical-align:1px; }
 .yard-forward-filter { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-bottom:16px; font-size:12px; color:var(--forward-muted); }
@@ -83,10 +84,10 @@ const css = `
 .yard-forward-row > .yard-forward-actions button { min-height:32px; padding:5px 8px; font-size:12px; }
 .yard-forward-row > .yard-forward-actions .yard-forward-toggle { margin-right:auto; min-width:70px; }
 .yard-forward-toggle[data-running="true"] { background:var(--forward-surface); }
-@media(max-width:600px) { .yard-forward-dialog { width:calc(100vw - 16px); max-height:calc(100dvh - 16px); border-radius:16px; } .yard-forward { padding:20px 16px; } .yard-forward h1 { font-size:19px; } .yard-forward-heading { gap:10px; } .yard-forward-mark { display:none; } .yard-forward-device { margin:20px 0; padding:12px; gap:8px; } .yard-forward-device label { flex-basis:100%; } .yard-forward-device select { max-width:none; } .yard-forward-device button { padding:2px 0; min-height:28px; } .yard-forward-fields { grid-template-columns:1fr; } .yard-forward-form { padding:14px; } .yard-forward-filter { gap:6px; } .yard-forward-filter label { width:100%; } .yard-forward-filter select { flex:1; max-width:none; } .yard-forward-route { grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr); gap:10px; } .yard-forward-route > svg { width:24px; } .yard-forward-route strong { font-size:13px; } .yard-forward-row { padding:16px 14px 0; } .yard-forward-row > .yard-forward-actions { margin:0 -14px; padding:8px; gap:2px; } .yard-forward-row > .yard-forward-actions button { padding:5px 6px; } .yard-forward-row > .yard-forward-actions .yard-forward-toggle { min-width:60px; } .yard-forward-local { margin-left:0; } }
+@media(max-width:600px) { .yard-forward-dialog { width:calc(100vw - 16px); max-height:calc(100dvh - 16px); border-radius:16px; } .yard-forward { padding:20px 16px; } .yard-forward h1 { font-size:19px; } .yard-forward-heading { gap:10px; } .yard-forward-mark { display:none; } .yard-forward-device { margin:20px 0; padding:12px; gap:8px; } .yard-forward-device select { max-width:none; } .yard-forward-device button { width:36px; padding:8px; flex-shrink:0; } .yard-forward-device button span { display:none; } .yard-forward-fields { grid-template-columns:1fr; } .yard-forward-form { padding:14px; } .yard-forward-filter { gap:6px; } .yard-forward-filter label { width:100%; } .yard-forward-filter select { flex:1; max-width:none; } .yard-forward-route { grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr); gap:10px; } .yard-forward-route > svg { width:24px; } .yard-forward-route strong { font-size:13px; } .yard-forward-row { padding:16px 14px 0; } .yard-forward-row > .yard-forward-actions { margin:0 -14px; padding:8px; gap:2px; } .yard-forward-row > .yard-forward-actions button { padding:5px 6px; } .yard-forward-row > .yard-forward-actions .yard-forward-toggle { min-width:60px; } .yard-forward-local { margin-left:0; } }
 `;
 
-function Icon({ name }: { name: 'transfer' | 'device' | 'close' | 'plus' | 'arrow' | 'play' | 'stop' | 'external' }) {
+function Icon({ name }: { name: 'transfer' | 'device' | 'close' | 'plus' | 'arrow' | 'play' | 'stop' | 'external' | 'settings' }) {
   const paths = {
     transfer: <><rect x="3" y="3" width="6" height="6" rx="1.5" /><rect x="15" y="15" width="6" height="6" rx="1.5" /><path d="M9 6h6a3 3 0 0 1 3 3v6M15 12l3 3 3-3M15 18H9a3 3 0 0 1-3-3v-3" /></>,
     device: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
@@ -96,6 +97,7 @@ function Icon({ name }: { name: 'transfer' | 'device' | 'close' | 'plus' | 'arro
     play: <path d="m8 5 11 7-11 7Z" />,
     stop: <rect x="6" y="6" width="12" height="12" rx="1" />,
     external: <><path d="M14 3h7v7m0-7L11 13" /><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5" /></>,
+    settings: <><path d="m9 3-1 3-3 1v3l-2 2 2 2v3l3 1 1 3h6l1-3 3-1v-3l2-2-2-2V7l-3-1-1-3Z" /><circle cx="12" cy="12" r="3" /></>,
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
@@ -166,7 +168,7 @@ function Surface({ request, close }: { request: Request; close(): void }) {
         try { localStorage.setItem(deviceKey, value); } catch { setError('浏览器无法保存本设备关联，下次打开需要重新选择'); }
         if (form && !form.targetHostId) setForm({ ...form, targetHostId: value });
       }}><option value="">请选择这台电脑或平板</option>{options}</select></label>
-      <button className="plain" onClick={manageDevices}>管理 SSH 设备<Icon name="external" /></button>
+      <button className="plain" onClick={manageDevices} aria-label="管理 SSH 设备" title="管理 SSH 设备"><Icon name="settings" /><span>管理 SSH 设备</span></button>
     </div>
     <div className="yard-forward-toolbar"><h2>转发规则{data ? <span className="yard-forward-count">{visibleRules.length}</span> : null}</h2>
       <button className="primary" onClick={create} disabled={!data || !!busy || !!form}><Icon name="plus" />新增转发</button></div>
