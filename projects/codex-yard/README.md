@@ -20,6 +20,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Discover and add SSH profiles in Settings → Connections, and pin chats from the sidebar menu.
 - Use project navigation, workspace tabs, conversation history, queued messages, file and image attachments, and temporary side chats.
 - Open local and SSH chats with the latest two turn summaries; expand the original activity control to load that turn's work, or scroll up for older messages. Persisted messages can appear while runtime restoration, model discovery and MCP status are still pending.
+- See retry or connection status during an active turn. After two minutes without observed progress, stop the task or copy a continuation draft with recent results and file paths for a new chat on the same host.
 - Browse files and use terminals through Codex's existing host interfaces.
 - Open web pages directly in the side panel using the visiting device’s browser.
 - Display interactive HTML visualizations and the app's Mini interface.
@@ -149,6 +150,8 @@ npm run test:app-tools
 ```
 
 Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend and may create real test conversations or execute commands. Inspect a script's configuration before running it against your own account. GitHub CI runs the portable tests, not these live checks.
+
+`npm run test:turn-progress:ui` uses the fixed renderer and a disposable backend to check silent waits, native retry events, resumed output, continuation drafts, native interruption, same-page navigation and phone layout. It requires Chromium; evidence stays in ignored `.local/turn-progress/`. Run it under the shared heavy-browser lock. The timer uses progress observed while viewing the turn; running tools and pending approvals keep their native status. Copying reads at most five recent turn summaries and keeps the current request and latest completed answer, omitting image data. Review the draft, stop the original task, then send it in a new chat on the same execution host. Codex owns network retries; Yard does not replay tasks or alter provider timeouts.
 
 `npm run test:automations:ui` checks the original Scheduled page using a disposable protocol fixture, including recovery after a lost write reply. `npm run test:automations:cli` starts an isolated CLI backend and a loopback scripted model provider, checks scheduling with no browser, restart recovery and delayed approvals, then runs the same UI against that backend. It uses no personal account or external model requests. `AGENTS_TEST_CODEX_BIN` and `AGENTS_TEST_CHROMIUM` select the installed executables. Evidence stays under ignored `.local/automations-*`.
 

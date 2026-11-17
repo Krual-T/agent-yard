@@ -66,6 +66,8 @@ export function adaptConversationHistory(path: string, content: Buffer): Buffer 
     // viewport. Keep that automatic fill for cloud threads only.
     ['autoLoadHistory:Mt,loadPastHiddenHistoryPages:', 'autoLoadHistory:l===`durable`&&Mt,loadPastHiddenHistoryPages:'],
   ] : path === '/assets/local-conversation-turn-981410324fed.js' ? [
+    ['thinkingFallbackMessage:c===`active`||na?Ci:void 0};',
+      'thinkingFallbackMessage:c===`active`||na?Ci:void 0};if(!ut&&K&&U&&_?.turnId)X(`yard-turn-progress`,window.workbenchTurnProgress({hostId:u,threadId:l,turnId:_.turnId,working:!!(Sr||Di||Oi||Ni||Pi),interrupt:()=>Xt(Ve,u).interruptConversation(l,`user-stop`),read:()=>Xt(Ve,u).sendRequest(`thread/turns/list`,{threadId:l,limit:5,sortDirection:`desc`,itemsView:`summary`})}),{canOwnLatestTurnFollowContent:false});'],
     // Use the very same native disclosure while only messages/timing are
     // available. Once hydrated, its existing activity renderer takes over.
     ['function Fc(e){', 'import{_ as yardActivityDisclosure}from"./sites-end-resource-b11586198b69.js";function Fc(e){'],

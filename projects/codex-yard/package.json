@@ -43,6 +43,8 @@
     "test:history:ui": "node scripts/verify-conversation-history.ts",
     "pretest:history:cli": "npm run build:host",
     "test:history:cli": "node scripts/verify-conversation-history-cli.ts",
+    "pretest:turn-progress:ui": "npm run build:host",
+    "test:turn-progress:ui": "node scripts/verify-turn-progress.ts",
     "pretest:port-forwarding:ui": "npm run build:host",
     "test:port-forwarding:ui": "node scripts/verify-port-forwarding.ts",
     "pretest:automations:ui": "npm run build:host",
