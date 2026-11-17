@@ -245,7 +245,11 @@ export async function createFakeCodex(root: string, options: { perMessageDeflate
         const turn = threads.get(threadId)?.turns.find(turn => turn.id === params.turnId);
         const items = [...(turn?.items || [])];
         if (params.sortDirection === 'desc') items.reverse();
-        return { data: items.map(item => itemEntry(String(params.turnId), item)), nextCursor: null, backwardsCursor: null };
+        const anchor = record(params.cursor);
+        const offset = anchor.type === 'item' ? items.findIndex(item => item.id === anchor.itemId) + 1 : Number(params.cursor || 0);
+        const end = offset + (Number(params.limit) || 25);
+        return { data: items.slice(offset, end).map(item => itemEntry(String(params.turnId), item)),
+          nextCursor: end < items.length ? String(end) : null, backwardsCursor: null };
       }
       case 'thread/revert': {
         const thread = threadFor(threadId);
