@@ -60,3 +60,22 @@ test('renderer browser links open on the visiting client before a socket or serv
   assert.equal(calls.length, 4);
   assert.equal(sent.length, 0);
 });
+
+test('edits received before React starts invalidate the corresponding sidebar bootstrap values', async () => {
+  let socket: BrowserSocket;
+  class BrowserSocket extends EventTarget { constructor() { super(); socket = this; } send() {} }
+  const window: any = { addEventListener() {}, postMessage() {} };
+  runInNewContext(await readFile(new URL('../.local/native-host.js', import.meta.url), 'utf8'), {
+    window, WebSocket: BrowserSocket, URLSearchParams,
+    location: { origin: 'http://workbench.test', pathname: '/', href: 'http://workbench.test/' },
+    setTimeout() {}, matchMedia: () => ({ matches: false }), performance: { timeOrigin: 0, mark() {} },
+  });
+  const receive = (value: unknown) => socket.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(value) }));
+  receive({ type: 'yard-sidebar-bootstrap', value: { globalStateEntries: [
+    { key: 'local-projects', value: {} }, { key: 'pinned-thread-ids', value: ['old'] }, { key: 'selected-project', value: 'old' },
+  ] } });
+  assert.equal(window.electronBridge.getInitialSidebarBootstrap().globalStateEntries.length, 3);
+  receive({ type: 'global-state-updated', keys: ['selected-project'] });
+  receive({ type: 'pinned-threads-updated' });
+  assert.deepEqual(Array.from(window.electronBridge.getInitialSidebarBootstrap().globalStateEntries, (entry: any) => entry.key), ['local-projects']);
+});

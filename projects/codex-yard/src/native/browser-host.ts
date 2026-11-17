@@ -1,5 +1,5 @@
 import { record, updatedAtom } from './protocol.ts';
-import type { HostMessage, ObjectValue } from './protocol.ts';
+import type { HostMessage, ObjectValue, SidebarBootstrap } from './protocol.ts';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
 import { BrowserFiles } from './browser-files.ts';
 import { BrowserClipboard, writeClipboardText } from './browser-clipboard.ts';
@@ -24,6 +24,7 @@ window.addEventListener('pointerdown', () => historyStartup.release(), { once: t
 window.addEventListener('keydown', () => historyStartup.release(), { once: true, capture: true });
 const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
+let sidebarBootstrap: SidebarBootstrap | null = null;
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
 const workerKey = (workerId: unknown, id: unknown) => 'worker:' + String(workerId) + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
@@ -95,6 +96,17 @@ function connect() {
   opened.catch(() => {});
   socket.addEventListener('message', event => {
     const message = JSON.parse(event.data);
+    if (message.type === 'yard-sidebar-bootstrap') {
+      sidebarBootstrap = message.value;
+      performance.mark('workbench-sidebar-bootstrap');
+      return;
+    }
+    if (sidebarBootstrap && (message.type === 'global-state-updated' || message.type === 'pinned-threads-updated')) {
+      const keys = message.type === 'pinned-threads-updated' ? ['pinned-thread-ids'] : message.keys;
+      // A concurrent edit before React initializes must use the current host
+      // read rather than seed an older value from this connection's snapshot.
+      sidebarBootstrap.globalStateEntries = sidebarBootstrap.globalStateEntries.filter(entry => !keys.includes(entry.key));
+    }
     if (message.hostId) connectedHosts.add(message.hostId);
     if (message.type === 'mcp-response') pending.delete(rpcKey(message.hostId, message.message.id));
     if (message.type === 'worker-response') pending.delete(workerKey(message.workerId, message.response.id));
@@ -190,7 +202,7 @@ Object.assign(window, {
     getBuildFlavor: () => 'prod', getDesktopUserAgent: () => `Codex Desktop/${version} (X11; Linux; x64)`,
     getAppSessionId: () => 'agents-workbench-web', isDeviceCheckSupported: () => false, isIntelMacBuild: () => false,
     getSentryInitOptions: () => ({ appVersion: version, environment: 'local', codexAppSessionId: 'agents-workbench-web', dsn: '' }),
-    getInitialSidebarBootstrap: () => null,
+    getInitialSidebarBootstrap: () => sidebarBootstrap,
     getSharedObjectSnapshotValue: (key: string) => key === 'host_config' ? { id: 'local', kind: 'local' } : key === 'diff_comments' ? chrome.getCommentDrafts() : undefined,
     sendMessageFromView: send,
     sendWorkerMessageFromView: (workerId: string, message: HostMessage) => send({ ...message, workerId }),

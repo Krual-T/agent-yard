@@ -2,6 +2,12 @@ export type ObjectValue = Record<string, unknown>;
 export type RequestId = string | number;
 export interface RpcRequest { id: RequestId; method: string; params?: ObjectValue | null }
 export interface RpcReply { id: RequestId; result?: unknown; error?: { code: number; message: string; data?: unknown } }
+export interface SidebarBootstrap {
+  catalogEntries: unknown[];
+  globalStateEntries: { key: string; value?: unknown }[];
+  workspaceRootOptions: { roots: string[]; canonicalPathByRoot: Record<string, string> };
+  projectlessWorkspaceRoot: { workspaceRoot: string };
+}
 export interface HostMessage extends ObjectValue {
   type: string;
   hostId?: string;

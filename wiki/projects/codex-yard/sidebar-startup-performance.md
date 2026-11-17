@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 2026年11月17日正式版三轮冷暖启动测量、资源与CPU开销、1秒首屏的可行路径
+description: 2026年11月17日启动诊断与首批优化；隔离三轮冷启动6.92降至6.03秒，刷新传输下降约91%，1秒目标待主应用拆分
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -25,12 +25,26 @@ sources:
     resource: git://lifekernel/279ac963/projects/codex-yard/src/native/browser-entry.ts
     author: agent:jarvis
     title: 续分析入口初始化、宿主状态请求、静态资源缓存和已有IndexedDB配置缓存
+  - id: startup-optimization-before-20261117
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-optimization-20261117/before-reviewed/result.json
+    author: agent:jarvis
+    title: 首批优化前的三轮隔离合成场景，和优化版交替运行
+  - id: startup-optimization-after-20261117
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-optimization-20261117/after-reviewed/result.json
+    author: agent:jarvis
+    title: 首批优化后的三轮隔离合成场景与资源计时
+  - id: startup-optimization-cli-20261117
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-optimization-20261117/cli-history/result.json
+    author: agent:jarvis
+    title: CLI 0.164.0与本地脚本模型的独立界面验证
 generated:
   by: agent:jarvis
-  at: '2026-11-17T20:25:56+08:00'
+  at: '2026-11-17T22:00:00+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
+
+**当前进展：已完成首批缓存优化与隔离验证，正式8765服务仍为原版本。** 隔离场景冷启动中位数从6.92秒降到6.03秒，刷新约3.45秒；1秒目标尚未达到。实施范围和验证见文末。
 
 2026-11-17，本人要求分析从进入 Yard 到左侧对话列表出现需要多久、开销在哪里，以及能否优化到1秒。正式版本 `279ac963`、固定UI `26.1013.40934` 的本次测量结果：冷启动中位数 **7.83秒**，缓存后刷新中位数 **3.76秒**。主要开销集中在界面资源加载、主应用模块初始化及React/Jotai状态计算。
 
@@ -77,7 +91,7 @@ generated:
 
 **Jarvis的判断：1秒显示真实最近对话列表有可行路径，需要让列表提前加载和绘制。** 本机首批元数据已有几十毫秒的取数路径；当前启动依赖则在显示列表前执行数秒的全量工作区初始化。完全冷缓存下的1秒首屏需要完成模块拆分后测量；回访可以先显示上次真实列表，后台更新。全部SSH主机的新数据按主机分别补入。
 
-2026-11-17续分析：本人进一步询问哪些可以后台、哪些可以缓存在客户端。以下是结合启动请求与源码形成的优化建议，尚未实现。首屏保留主题与布局、项目和置顶结构、当前可见的列表元数据，以及选择和路由所需的最小交互；当前会话直接打开时，还需优先显示该会话的最近两轮摘要。各项处理如下：
+2026-11-17续分析：本人进一步询问哪些可以后台、哪些可以缓存在客户端。以下为实施前结合启动请求与源码形成的候选建议；已实施部分见文末。首屏保留主题与布局、项目和置顶结构、当前可见的列表元数据，以及选择和路由所需的最小交互；当前会话直接打开时，还需优先显示该会话的最近两轮摘要。各项处理如下：
 
 | 对象 | 后台或按需时机 | 客户端缓存与更新 |
 | --- | --- | --- |
@@ -103,6 +117,29 @@ generated:
 
 实施优先级建议：先让侧栏以最小代码和有界数据独立可交互，并尽早读首批列表；同时增加列表元数据缓存与后台校准。自有入口脚本约80 KB，固定主应用约14.4 MB；部分install函数只注册回调，拆分顺序应依据实际CPU与代码使用记录。随后延后非当前主机和工具状态初始化、合并重复读取，修复已有配置缓存命中。静态入口版本缓存、资源URL稳定与服务端预压缩继续降低传输和服务端开销。验收同时记录列表绘制、点击响应、当前会话正文及各主机新数据到达时间；缓存回访、首次无缓存和跨版本部署分别测量。
 
-1秒目标尚未实现或验收，本轮完成诊断、浏览器内临时对照和缓存落点分析，正式服务和产品源码保持原版本。
+## 2026-11-17：首批优化实施
+
+本人要求开始优化。保留的实现有三项：
+
+- 服务在接受页面请求前预处理八个首屏资源；带版本资源的读盘、适配与gzip结果进入64 MiB进程LRU缓存，并合并同资源并发读取。后续请求复用结果，原版资源与`/web-renderer-v16` URL保持一致。
+- 匿名配置快照增加`private, no-cache`与ETag校验；刷新命中返回304，快照变化返回新内容。浏览器仍须解析配置，现有用户与UI版本匹配逻辑继续执行。
+- 连接时一次提供项目、置顶和会话归属等12个侧栏状态键，复用原版`getInitialSidebarBootstrap`填充query cache；初始化前收到变更通知时移除对应旧值。会话列表继续实时读取，跨刷新持久化的会话列表缓存尚未实现。
+
+本机独立Chromium 149、1440×900，通过临时HTTP实例比较基线`0899ce11`与本轮实现。使用180条合成会话、五个本机项目、三个通过本地协议fixture模拟的SSH主机，以及与前次相同的兼容匿名配置快照；没有真实远端网络或外部模型调用。前后版本交替跑三轮，每轮冷上下文进入再原上下文刷新；计时仍为真实侧栏条目出现后两帧。此处结果对应隔离场景，不能与正式HTTPS个人数据场景的7.83秒直接相减。
+
+| 指标 | 优化前 | 优化后 | 观测 |
+| --- | ---: | ---: | --- |
+| 冷启动三轮 | 6.65 / 6.92 / 7.22秒 | 5.67 / 6.03 / 6.03秒 | 中位数减少0.89秒，约13% |
+| 刷新三轮 | 3.46 / 3.45 / 3.47秒 | 3.06 / 3.63 / 3.44秒 | 中位数3.46与3.44秒，未显示明确耗时收益 |
+| 冷启动首屏传输中位数 | 12.04 MB | 10.89 MB | gzip处理结果复用并采用level 6压缩 |
+| 刷新首屏传输中位数 | 1.64 MB | 0.147 MB | 下降约91%；bootstrap由约1.50 MB变为304校验 |
+
+缓存主要缩短冷加载和重复传输。优化后第3轮冷启动，RPC在0.33秒就绪，主应用请求渲染到3.15秒，配置在3.51秒就绪，列表在6.03秒完成绘制；仍有2.12秒与1.18秒主线程长任务。主应用初始化和首次React/Jotai状态计算继续占据大头。1秒目标需要进一步拆分主应用与首屏组件依赖，让侧栏更早独立挂载，并减少首屏订阅和状态更新。
+
+曾试验将首页模型/MCP、其他主机及深页请求等统一延后，首屏完成后批量恢复。加入资源缓存后，该调度的额外冷启动收益很小，单独对照中点击会话约从1.83秒增至2.59秒，因此最终撤下首页等待。后续后台化应按功能拆分并控制恢复时的主线程工作量。最终版本的自动化点击到历史可见为优化前1.74～1.83秒、优化后1.73～2.14秒，包含定位、等待条目稳定及加载历史；本轮未取得稳定的点击提速。
+
+验证通过：TypeScript检查、249项测试、首屏真实条目与点击历史、四主机连接和后续分页、空列表、手机折叠侧栏。另以独立CLI `0.164.0`和本地脚本Responses提供方验证原版过程展开、同页切换会话和流式继续发送，固定UI仍为`26.1013.40934`，未依赖桌面App。入口为`npm run test:startup:ui`及`npm run test:history:cli`；私人证据保存在上述`.local/sidebar-startup-optimization-20261117/`。
+
+实现已集成本地`main`；正式8765实例尚未重启，仍运行`279ac963`，正式HTTPS的新版本耗时尚待更新服务后测量。
 
 方法参考：[关键渲染路径](https://web.dev/learn/performance/understanding-the-critical-path)、[JavaScript按需拆分](https://web.dev/learn/performance/code-split-javascript)、[缓存优先并后台更新](https://web.dev/learn/pwa/serving)、[分拆主线程长任务](https://developer.chrome.com/blog/use-scheduler-yield)。此前会话正文按需加载的成果与限制见[交互修复记录](interaction-fixes-2026-11.md)。
