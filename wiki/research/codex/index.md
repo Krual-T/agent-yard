@@ -8,4 +8,4 @@
 
 ## 文档
 
-* [Codex Yard 多供应商二级选模与 DeepSeek 接入调研](2026-11-17-deepseek-provider.md) - 已实现 config 供应商启停与二级选模，CLI 0.164 无需升级；DATGS Key 配置及真实 DeepSeek 工具调用已通过，服务待更新
+* [Codex Yard 多供应商二级选模与 DeepSeek 接入调研](2026-11-17-deepseek-provider.md) - config 供应商启停与二级选模已上线，CLI 0.164 无需升级；DeepSeek 工具调用及255项测试通过，独立仓库发布与CI成功
