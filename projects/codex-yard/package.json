@@ -38,6 +38,8 @@
     "test:tablet:ui": "node --use-env-proxy scripts/verify-tablet-sidebar.ts",
     "test:mobile-input:ui": "node --use-env-proxy scripts/verify-mobile-input.ts",
     "test:sidebar-copy-models:ui": "node --use-env-proxy scripts/verify-sidebar-copy-models.ts",
+    "pretest:startup:ui": "npm run build:host",
+    "test:startup:ui": "node scripts/verify-sidebar-startup.ts --check-empty",
     "test:host-preferences:ui": "node --use-env-proxy scripts/verify-host-preferences.ts",
     "pretest:history:ui": "npm run build:host",
     "test:history:ui": "node scripts/verify-conversation-history.ts",

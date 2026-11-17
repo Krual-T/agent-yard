@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { gzip } from 'node:zlib';
@@ -24,6 +25,7 @@ import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
 import { rendererAssets as assets } from './renderer-assets.ts';
+import { RendererCache } from './renderer-cache.ts';
 import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
 import { discoverSshAliases, loadHostCatalog, publicHost, savedSshHosts } from './hosts.ts';
 import type { HostCatalog } from './hosts.ts';
@@ -77,6 +79,22 @@ function acceptsGzip(value = '') {
   });
 }
 
+async function readRendererAsset(file: string, path: string, webRenderer: boolean) {
+  let content: Buffer = await readFile(file);
+  if (webRenderer && path.endsWith('.js')) {
+    content = adaptVisualizationModule(path, content);
+    content = adaptThreadArchiveModule(path, content);
+    content = adaptAutomationModule(path, content);
+    content = adaptYardMenu(path, content);
+    content = adaptNotificationSettings(path, content);
+    content = adaptFilePreviewModule(path, content);
+    content = adaptFileAttachmentModule(path, content);
+    content = adaptNewTabModule(path, content);
+    content = adaptConversationHistory(path, content);
+  }
+  return content;
+}
+
 export async function createNativeWorkbench(options: Options = {}) {
   const computer = computerConfig();
   const port = options.port ?? Number(process.env.PORT || 8765);
@@ -104,7 +122,20 @@ export async function createNativeWorkbench(options: Options = {}) {
     sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
   const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), rendererVersion);
   const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
+  // The snapshot is fixed for this process. Revalidation avoids transferring
+  // megabytes on each reload while a changed capture gets a different tag.
+  const snapshotTag = snapshotBody ? 'W/"' + createHash('sha256').update(snapshotBody).digest('base64url') + '"' : null;
   const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
+  const rendererCache = new RendererCache();
+  // Adapt and compress the first modules once, before accepting page loads.
+  // Custom test renderers may intentionally contain no application modules.
+  if (!options.renderer) await Promise.all([
+    assets.client, assets.shared, assets.rpc, assets.application, assets.primary,
+    assets.locale, assets.applicationStyle, assets.userMessageStyle,
+  ].map(url => {
+    const path = url.slice(webRendererPrefix.length), file = resolve(renderer, '.' + path);
+    return rendererCache.load('web:' + file, () => readRendererAsset(file, path, true), true);
+  }));
   const html = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     // Both the desktop document policy and our response policy apply to frames.
     .replace('frame-src &#39;self&#39; blob:', 'frame-src &#39;self&#39; blob: http: https:')
@@ -392,8 +423,14 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       if (path === '/api/configuration/bootstrap') {
         if (!snapshotBody) { response.writeHead(404); response.end(); return; }
-        const useGzip = acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Cache-Control', 'private, no-cache');
+        response.setHeader('ETag', snapshotTag!);
         response.setHeader('Vary', 'Accept-Encoding');
+        if (request.headers['if-none-match']?.split(',').some(tag =>
+          tag.trim() === snapshotTag || tag.trim() === snapshotTag!.slice(2) || tag.trim() === '*')) {
+          response.writeHead(304); response.end(); return;
+        }
+        const useGzip = acceptsGzip(request.headers['accept-encoding']);
         if (useGzip) response.setHeader('Content-Encoding', 'gzip');
         response.writeHead(200, { 'Content-Type': mime['.json'] });
         response.end(request.method === 'HEAD' ? undefined : useGzip ? compressedSnapshot : snapshotBody);
@@ -428,25 +465,18 @@ export async function createNativeWorkbench(options: Options = {}) {
       const assetRoot = path.startsWith('/brand/') ? join(projectRoot, 'public') : renderer;
       const file = resolve(assetRoot, '.' + path);
       if (!file.startsWith(assetRoot + sep)) { response.writeHead(404); response.end(); return; }
-      let content: Buffer = await readFile(file);
-      if (webRenderer && path.endsWith('.js')) {
-        content = adaptVisualizationModule(path, content);
-        content = adaptThreadArchiveModule(path, content);
-        content = adaptAutomationModule(path, content);
-        content = adaptYardMenu(path, content);
-        content = adaptNotificationSettings(path, content);
-        content = adaptFilePreviewModule(path, content);
-        content = adaptFileAttachmentModule(path, content);
-        content = adaptNewTabModule(path, content);
-        content = adaptConversationHistory(path, content);
-      }
-      if (path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path)) {
+      const readAsset = () => readRendererAsset(file, path, webRenderer);
+      const immutable = path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path);
+      const compressible = /\.(js|mjs|css|svg|json|wasm)$/.test(path);
+      const cached = immutable ? await rendererCache.load((webRenderer ? 'web:' : 'original:') + file, readAsset, compressible) : null;
+      let content = cached?.content ?? await readAsset();
+      if (immutable) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
-      if (/\.(js|mjs|css|svg|json|wasm)$/.test(path)) {
+      if (compressible) {
         response.setHeader('Vary', 'Accept-Encoding');
         if (content.length > 1024 && acceptsGzip(request.headers['accept-encoding'])) {
-          content = await compress(content, { level: 1 });
+          content = cached?.compressed ?? await compress(content, { level: 1 });
           response.setHeader('Content-Encoding', 'gzip');
         }
       }
@@ -472,6 +502,19 @@ export async function createNativeWorkbench(options: Options = {}) {
   webSockets.on('connection', client => {
     const connections = new Map<string, CodexConnection>();
     clients.set(client, connections);
+    // Seed the pinned renderer's existing query-cache bootstrap before its
+    // modules mount, avoiding a separate request/update for each sidebar key.
+    send(client, { type: 'yard-sidebar-bootstrap', value: {
+      catalogEntries: [],
+      globalStateEntries: ['local-projects', 'remote-projects', 'selected-project', 'selected-remote-host-id',
+        'sidebar-project-thread-orders', 'thread-project-assignments', 'projectless-thread-ids',
+        'thread-projectless-output-directories', 'thread-workspace-root-hints', 'pinned-thread-ids',
+        'remote-connection-auto-connect-by-host-id', 'codex-managed-remote-connections']
+        .map(key => ({ key, value: globals[key] })),
+      workspaceRootOptions: { roots: projects.map(project => project.path),
+        canonicalPathByRoot: Object.fromEntries(projects.map(project => [project.path, project.path])) },
+      projectlessWorkspaceRoot: { workspaceRoot: join(dataDir, 'workspaces') },
+    } });
     const address = server.address() as import('node:net').AddressInfo;
     const browser = new ChromePanelRouter(chromeConnection, chromeClients, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
     browsers.set(client, browser);

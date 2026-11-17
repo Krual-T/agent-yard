@@ -61,6 +61,23 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   return { root, fake, app, connect };
 }
 
+test('sidebar bootstrap seeds current project and pin queries before the renderer starts', async t => {
+  const h = await fixture(t);
+  const first = await h.connect();
+  const snapshot = (await first.until(message => message.type === 'yard-sidebar-bootstrap')).value;
+  assert.deepEqual(snapshot.catalogEntries, []);
+  assert.deepEqual(snapshot.workspaceRootOptions, { roots: [], canonicalPathByRoot: {} });
+  assert.equal(snapshot.projectlessWorkspaceRoot.workspaceRoot, join(h.root, 'data/workspaces'));
+  assert.ok(snapshot.globalStateEntries.some((entry: { key: string }) => entry.key === 'pinned-thread-ids'));
+  first.send({ type: 'fetch', requestId: 'pin', url: 'vscode://codex/set-thread-pinned',
+    body: JSON.stringify({ threadId: 'fresh-pin', pinned: true }) });
+  await first.until(message => message.requestId === 'pin');
+  const second = await h.connect();
+  const current = (await second.until(message => message.type === 'yard-sidebar-bootstrap')).value;
+  assert.deepEqual(current.globalStateEntries.find((entry: { key: string }) => entry.key === 'pinned-thread-ids').value, ['fresh-pin']);
+  assert.equal(current.globalStateEntries.some((entry: { key: string }) => entry.key === 'prompt-history'), false);
+});
+
 async function publicPreview(url: string) {
   // fetch normalizes Host to its URL; the reverse proxy preserves the public
   // host, so exercise that request shape with the native HTTP client.
@@ -413,9 +430,17 @@ test('the local bootstrap serves the exact downloaded evaluations with their cap
     { data, metadata: { rendererVersion: user.appVersion, capturedAt, client: { user } } });
   const response = await fetch(h.app.url + '/api/configuration/bootstrap');
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('cache-control'), 'private, no-cache');
   assert.equal(response.headers.get('content-encoding'), 'gzip');
   assert.deepEqual(await response.json(), { rendererVersion: user.appVersion, capturedAt, user, data });
+  const tag = response.headers.get('etag')!;
+  assert.ok(tag);
+  const cached = await fetch(h.app.url + '/api/configuration/bootstrap', { headers: { 'If-None-Match': tag } });
+  assert.equal(cached.status, 304);
+  assert.equal(await cached.text(), '');
+  assert.equal(cached.headers.get('etag'), tag);
+  assert.equal(cached.headers.get('vary'), 'Accept-Encoding');
+  assert.equal((await fetch(h.app.url + '/api/configuration/bootstrap', { headers: { 'If-None-Match': 'W/"previous-capture"' } })).status, 200);
   assert.equal(requests, 0);
   const status = await (await fetch(h.app.url + '/api/status')).json();
   assert.deepEqual(status.configurationSnapshot, { capturedAt, bytes: Buffer.byteLength(data) });

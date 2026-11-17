@@ -6,4 +6,4 @@
 * [Codex Yard 独立定时任务](independent-scheduling.md) - 11月6日独立调度实现、隔离验收、正式切换与复盘任务迁移
 * [Codex Yard 11月交互与宿主修复](interaction-fixes-2026-11.md) - 模型长等待提示与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览的反馈与交付
 * [Codex Yard 已停止的 React 迁移](react-migration-2026-10.md) - 10月28—30日React重建、审查及停止恢复原版快照的历史
-* [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 2026年11月17日正式版三轮冷暖启动测量、资源与CPU开销、1秒首屏的可行路径
+* [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 2026年11月17日启动诊断与首批优化；隔离三轮冷启动6.92降至6.03秒，刷新传输下降约91%，1秒目标待主应用拆分
