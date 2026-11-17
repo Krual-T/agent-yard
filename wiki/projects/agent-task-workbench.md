@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 独立于Codex App运行的工作台；首轮优先事件驱动，以复盘时间和飞书交给Jarvis的任务触发处理
+description: 独立于Codex App运行的工作台；首轮事件驱动，按持久任务、Router与Worker逐步演进为Super-agent
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: superagent-architecture-requirement-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人要求先分析面向未来Super-agent的架构，不只满足当前事件触发需求
 - id: browser-notifications-async-input-request-20261118
   resource: conversation://codex/01a1ea83-d871-7752-9632-a702c949f428
   author: human:tang-shaokun
@@ -177,7 +181,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T02:18:00+08:00'
+  at: '2026-11-18T02:21:08+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -198,7 +202,9 @@ generated:
 
 **首轮优先级（2026-11-18本人进一步明确）：** 先做事件驱动。本人举例：复盘时间点是一个事件，复盘订阅该事件；接入飞书任务API，新增任务且“@Jarvis”后，Yard能启动处理。“@”具体采用任务负责人、正文中的正式提及还是评论提及，尚未明确；需保留原意，不能直接写成已选择负责人方式。相关能力核验与建议见[报告的事件驱动部分](../research/codex/2026-11-18-superagent/调研报告.md#首轮方向先做事件驱动)。
 
-**Jarvis的建议：** 首轮以明确规则把事件匹配到既有处理流程，优先验证复盘时间与飞书任务两个入口，以及去重、持续执行和后续更新归属。飞书交办优先评估正式负责人身份；需要语义判断和跨任务协调时再扩展Router。DS任务核心与Codex后端的适配作为后续实现取舍继续评估。当前交付仍为研究及方向记录，事件监听与编排尚未上线。
+**架构要求（2026-11-18本人补充）：** 先分析以后如何朝着Super-agent演进，架构要兼顾长期目标，不能只满足当前事件触发需求。
+
+**Jarvis的建议：** 首轮就建立持久任务与执行边界，让事件规则、后续模型Router、并行Worker和主动巡检沿用同一套任务事实、输入关联和恢复机制。架构、源码复用、阶段安排及实施前验证统一见[演进设计](codex-yard/superagent-architecture.md)。当前为研究与设计，事件监听与编排尚未上线。
 
 ## 会话列表排序与未读（2026-11-18）
 
