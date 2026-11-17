@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 2026年11月17日启动诊断与首批优化；隔离三轮冷启动6.92降至6.03秒，刷新传输下降约91%，1秒目标待主应用拆分
+description: 11月17日首批优化已部署；正式HTTPS冷启动5.95秒、刷新3.43秒，CPU降速为11.41秒、10Mbps限速为14.44秒
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -37,14 +37,26 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-optimization-20261117/cli-history/result.json
     author: agent:jarvis
     title: CLI 0.164.0与本地脚本模型的独立界面验证
+  - id: startup-deployment-20261117
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-deployed-20261117/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 正式8765部署00597916，保留daemon和通知并恢复原转发
+  - id: startup-deployed-https-20261117
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-deployed-20261117/https/result.json
+    author: agent:jarvis
+    title: 新版正式HTTPS三轮冷暖启动及CPU采样
+  - id: startup-environment-20261117
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-deployed-20261117/environment-comparison.json
+    author: agent:jarvis
+    title: 本机HTTP三轮、CPU降速单轮及带宽限速单轮的受控对照
 generated:
   by: agent:jarvis
-  at: '2026-11-17T22:00:00+08:00'
+  at: '2026-11-17T22:25:00+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
 
-**当前进展：已完成首批缓存优化与隔离验证，正式8765服务仍为原版本。** 隔离场景冷启动中位数从6.92秒降到6.03秒，刷新约3.45秒；1秒目标尚未达到。实施范围和验证见文末。
+**当前进展：首批优化已于2026-11-17 22:12部署，正式8765运行`00597916`。** 新版正式HTTPS冷启动三轮中位数5.95秒，刷新3.43秒；1秒目标尚未达到。启动分段和环境对照见文末。
 
 2026-11-17，本人要求分析从进入 Yard 到左侧对话列表出现需要多久、开销在哪里，以及能否优化到1秒。正式版本 `279ac963`、固定UI `26.1013.40934` 的本次测量结果：冷启动中位数 **7.83秒**，缓存后刷新中位数 **3.76秒**。主要开销集中在界面资源加载、主应用模块初始化及React/Jotai状态计算。
 
@@ -140,6 +152,49 @@ generated:
 
 验证通过：TypeScript检查、249项测试、首屏真实条目与点击历史、四主机连接和后续分页、空列表、手机折叠侧栏。另以独立CLI `0.164.0`和本地脚本Responses提供方验证原版过程展开、同页切换会话和流式继续发送，固定UI仍为`26.1013.40934`，未依赖桌面App。入口为`npm run test:startup:ui`及`npm run test:history:cli`；私人证据保存在上述`.local/sidebar-startup-optimization-20261117/`。
 
-实现已集成本地`main`；正式8765实例尚未重启，仍运行`279ac963`，正式HTTPS的新版本耗时尚待更新服务后测量。
+实现已集成本地`main`；本人随后要求重新部署并继续分析，正式发布与新一轮测量如下。
+
+## 2026-11-17：正式部署与环境对照
+
+22:12按本人要求，将已验证的`00597916`从干净Git源码导出、独立安装依赖并构建后切换正式8765。网页进程为`1679529`，共享CLI daemon `1870678`保持运行，通知密钥与设备订阅、固定数据目录保留，原有运行中的小新转发恢复；旧源码保留供回滚。HTTP与HTTPS的14项资源检查通过，配置bootstrap返回`private, no-cache`及ETag，条件请求返回304。固定UI仍为`26.1013.40934`，CLI为`0.164.0`。运行来源以[deployment.json](../../../projects/codex-yard/.local/deployment.json)为准。
+
+复用前次探针，在同一台ThinkPad的独立Chromium 149、1440×900窗口访问正式HTTPS和真实会话数据。冷启动指全新浏览器上下文；Yard常驻服务已预热。客户端与服务端同机，经过本机Tailscale HTTPS入口。每轮冷进入后在同一上下文刷新，首轮附CPU采样；六次页面异常均为0。
+
+| 正式HTTPS | 第1轮 | 第2轮 | 第3轮 | 中位数 |
+| --- | ---: | ---: | ---: | ---: |
+| 冷启动至首批条目绘制 | 6.58秒 | 5.85秒 | 5.95秒 | 5.95秒 |
+| 原上下文刷新 | 3.43秒 | 3.23秒 | 4.08秒 | 3.43秒 |
+
+前次旧版三轮为7.83秒与3.76秒，本次观测分别降低约1.88秒与0.33秒；两次测量分开执行，真实会话和远端状态持续变化。新版冷启动约250个资源、10.82 MB传输、35.74 MB解压体积；刷新约0.146 MB。前两次刷新bootstrap走304校验，第3次直接命中已有SDK配置缓存，说明在线后台刷新成功时也可进入`workbench-config-cache-ready`路径。
+
+以中位数所在的冷启动第3轮为例：
+
+| 连续阶段 | 时间区间 | 持续 | 证据 |
+| --- | ---: | ---: | --- |
+| 导航、入口与共享/RPC运行时 | 0～0.31秒 | 0.31秒 | TLS约18毫秒，HTML约22毫秒收完 |
+| 主应用导入及初始化 | 0.31～2.85秒 | 2.54秒 | 14.4 MB主应用JS在0.39秒收完，仍有约1.93秒同步长任务 |
+| 首轮React、配置与首批列表 | 2.85～3.86秒 | 1.01秒 | 配置3.17秒就绪；本机50条列表3.81秒才发出，约45毫秒收到回包 |
+| 列表回包到真实条目绘制 | 3.86～5.95秒 | 2.09秒 | 条目5.54秒进入DOM，包含约1.29秒长任务和取数后的状态更新 |
+
+资源下载和JavaScript运行存在并行。首屏依赖主应用初始化与列表状态渲染两段，墙钟时间合计约4.63秒。独立WebSocket沿用界面的`useStateDbOnly: true`、`sortKey: recency_at`和50条上限，三次RPC为11.1、8.1、7.8毫秒，约76 KB。可以优先推进取数时机与客户端执行路径。
+
+新版CPU采样再次定位到`application.Ag()`对应的`CRu`，冷首屏前含子调用约1.94秒；根初始化`uLu`约0.92秒、文件/标签页初始化依赖`Jxs`约0.94秒。它们存在嵌套调用，时间不可相加；单独延后某个注册函数的收益仍受其他共享依赖影响。首屏React提交和Jotai派生状态读取继续占用主线程；冷、热首屏前垃圾回收采样分别约0.22秒和0.31秒。采样已按CDP `NavigationStart`裁剪到条目绘制，排除刷新前旧页面和绘制后的采样。解析结果为同目录`cpu-analysis.json`。
+
+首屏前仍发送约150个宿主消息：包含29次全局状态读取、12次连接状态读取、11次`codex-home`、8次`config/read`和6次`thread/list`。这些调用覆盖不同主机和用途，计数不等于重复请求；其返回、订阅和后续状态刷新共同进入首屏执行路径。第3轮Layout约0.044秒、Style约0.220秒，继续支持优先减少JavaScript与状态工作。
+
+环境对照仅改变独立测试页，不修改系统频率或用户浏览器配置。HTTP为三轮中位数，CPU与网络模拟各一轮：
+
+| 环境 | 冷首屏绘制 | 解释 |
+| --- | ---: | --- |
+| 本机HTTPS，正常CPU和网络 | 5.95秒 | 正式基准，三轮中位数 |
+| 本机HTTP，正常CPU和网络 | 5.91秒 | 此同机场景中HTTPS入口增加约几十毫秒 |
+| HTTPS，CDP模拟CPU执行慢一倍 | 11.41秒 | 主应用长任务约3.95秒，后续长任务约2.92秒；单页CPU性能高度影响体验 |
+| HTTPS，10 Mbps、50毫秒附加延迟 | 14.44秒 | 主应用资源到6.88秒才收完，配置就绪延后到11.30秒 |
+
+CPU和网络模拟采用[Chrome DevTools协议](https://chromedevtools.github.io/devtools-protocol/tot/Emulation/#method-setCPUThrottlingRate)及[按请求模拟网络条件](https://chromedevtools.github.io/devtools-protocol/tot/Network/#method-emulateNetworkConditionsByRule)，结果用于判断敏感因素。实体Pad或异地主机的CPU、浏览器、网络和Tailscale路径需要各自测量。
+
+测前主机为i5-10210U、4核8线程、约8 GB内存，balanced平台配置；采样CPU约3.63 GHz、温度53℃，可用内存约4.3 GB，CPU与内存压力均接近0。Swap已分配约2 GB，本轮未见即时内存压力。当前证据优先指向浏览器单页CPU工作量及冷资源体积；缓存状态、项目与主机数量、已恢复面板及后台进程负载也会改变初始化与状态更新开销。
+
+下一阶段的优先落点是：让首批列表读取与侧栏挂载尽早开始；拆分主应用依赖，按功能延后工作区、输入框及工具初始化；合并首屏状态通知并控制后台恢复的工作量。1秒目标需要大幅缩短上述2.54秒与2.09秒两段。现有统一延后请求的试验已因交互回退撤下，后续应针对模块与状态更新分别验证。
 
 方法参考：[关键渲染路径](https://web.dev/learn/performance/understanding-the-critical-path)、[JavaScript按需拆分](https://web.dev/learn/performance/code-split-javascript)、[缓存优先并后台更新](https://web.dev/learn/pwa/serving)、[分拆主线程长任务](https://developer.chrome.com/blog/use-scheduler-yield)。此前会话正文按需加载的成果与限制见[交互修复记录](interaction-fixes-2026-11.md)。
