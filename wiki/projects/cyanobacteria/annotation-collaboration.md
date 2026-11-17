@@ -6,8 +6,11 @@ status: stable
 tags: [cyanobacteria, annotation, collaboration, accounts]
 generated:
   by: agent:jarvis
-  at: 2026-11-17T23:36:47+08:00
+  at: 2026-11-18T00:08:17+08:00
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-18-segmentation-visible-regions
+    title: 核对70ce4b1分工列表逻辑，隔离复现管理员分给自己1张仍显示全部3张，页面缺少本人任务筛选
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-17-annotation-reclaim
     title: 分工回收70ce4b1已部署7860，106项自动化检查与8组隔离浏览器流程通过，现有标签和1183张五类分工保留
     author: agent:jarvis
@@ -30,6 +33,12 @@ sources:
 本页保存多人账号、任务分工、冲突处理及发布恢复记录。标签含义、分类与分割版本、数据隔离和操作入口统一见[标注工作台](classification-review.md)。
 
 截至2026-11-17最近一次发布，7860已使用 `20261117-task-reclaim`（`70ce4b1`），支持在成员行直接转交或收回未完成图片；后续运行状态需按服务实查。
+
+## 管理员本人分工视图（2026-11-18，已核实）
+
+本人反馈管理员标注视图只能看到全部，无法单独查看分给自己的图片。核对当前 `70ce4b1`：`collaboration.assigned_ids` 对管理员返回不限制范围，分割列表因此返回全部图片；前端只有全部、待审核、审核完毕筛选。隔离实例将1张分给管理员、1张分给成员、1张保持未分配，管理员仍看到全部3张，成员图片继续只读。问题为缺少本人归属筛选入口，分配记录本身保留。
+
+分类列表也复用该管理员范围逻辑，当前页面同样缺少本人分工选择。Jarvis建议增加独立的“分配给我／全部图片”归属筛选，与原有审核状态组合；此项本轮完成核实，尚未实施。分割显示优化的提交与验收见[区域编辑器](segmentation-editor.md#分区默认可见2026-11-18已验证待发布)。
 
 ## 多人标注与账号（2026-11-17，已上线）
 
