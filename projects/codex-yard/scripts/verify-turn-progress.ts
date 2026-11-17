@@ -26,6 +26,8 @@ for (const [index, id] of ids.entries()) {
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
+fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params) as object,
+  turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
 fake.handlers.set('thread/turns/list', params => {
   const turns = [...fake.threads.get(String(params.threadId))!.turns];
   if (params.sortDirection !== 'asc') turns.reverse();
@@ -53,10 +55,12 @@ try {
   await page.clock.install();
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + ids[0]), { waitUntil: 'commit' });
   await page.getByText(request, { exact: true }).waitFor({ timeout: 30000 });
+  await fake.waitForCall('thread/resume');
   await page.waitForTimeout(500);
   const notice = page.getByRole('region', { name: '任务等待状态' });
   assert.equal(await notice.count(), 0);
   const initialReads = fake.calls('thread/turns/list').length;
+  report.initialReads = fake.calls('thread/turns/list').map(call => call.params);
   await page.clock.fastForward(135_000);
   await notice.getByRole('status').filter({ hasText: '未收到新进展' }).waitFor();
   assert.equal(fake.calls('thread/turns/list').length, initialReads, 'silent timer must not poll turn history');
