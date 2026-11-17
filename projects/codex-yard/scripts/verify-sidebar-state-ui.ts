@@ -94,6 +94,9 @@ try {
   await page.reload({ waitUntil: 'commit' });
   await page.getByRole('button', { name: nativeName, exact: true }).waitFor({ timeout: 60000 });
   await page.getByRole('button', { name: legacyName, exact: true }).waitFor();
+  // The sidebar can paint before the conversation takes over. Its initial
+  // mount replaces open menus, so await the workspace before menu actions.
+  await page.locator('main').getByRole('textbox').waitFor({ timeout: 60000 });
   assert.equal(fake.calls('threadSection/create').length, 1);
   await delay(250);
   assert.equal(fake.calls('thread/section/move').length, 1, 'Restoring the native projection must not replay migration moves');

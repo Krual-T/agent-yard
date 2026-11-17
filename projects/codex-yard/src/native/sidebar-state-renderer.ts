@@ -7,6 +7,16 @@ export function adaptSidebarState(path: string, content: Buffer): Buffer {
     ['xT=Z(q,({get:e})=>e(lg,`68267662`))', 'xT=Z(q,()=>!0)'],
     ['n=t==null?void 0:e(rO)[t];if(n==null)return j9n', 'n=t==null?void 0:e(rO)[t]??e(rO)[``];if(n==null)return j9n'],
     [':e(rO)[t]??j9n}),z9n=', ':e(rO)[t]??e(rO)[``]??j9n}),z9n='],
+    // Use Yard's verified per-host contract alongside the fixed UI's 0.148
+    // threshold. Keep unsupported hosts in the original client projection.
+    ['if(s==null||ws(s))continue;let c=i.get(s)',
+      'if(s==null||ws(s)||globalThis.workbenchSidebarSupportsHost?.(s)===!1)continue;let c=i.get(s)'],
+    ['async function w5n(e,t,n,r,i){let',
+      'async function w5n(e,t,n,r,i){if(globalThis.workbenchSidebarSupportsHost?.(n)===!1)return null;let'],
+    // This is only the native command's scratch mapping. The original and
+    // optimistic section records retain legacy host mappings and members.
+    ['Object.assign(d,l?.hostSectionIds,u?.hostSectionIds),l!=null',
+      'Object.assign(d,l?.hostSectionIds,u?.hostSectionIds);for(let host of Object.keys(d))if(globalThis.workbenchSidebarSupportsHost?.(host)===!1)delete d[host];l!=null'],
   ];
   for (const [before, after] of edits) {
     if (source.split(before!).length !== 2) throw new Error('侧栏后端适配与固定界面版本不匹配：' + path);
