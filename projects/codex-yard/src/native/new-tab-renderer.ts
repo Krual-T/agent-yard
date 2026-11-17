@@ -43,6 +43,16 @@ export function adaptNewTabModule(path: string, content: Buffer): Buffer {
       'Kc(),Zi(),Ei(),ao(),qr(),$=G()',
       'Kc(),Zi(),Ei(),ao(),qr(),qe(),$=G()',
     ]);
+  } else if (path === '/assets/tab-content-7090d8d5ae50.js') {
+    // G is the renderer's hasBrowserPage state and already participates in
+    // this element's React cache. Empty tabs use the central file/URL search.
+    edits.push([
+      'annotationToolbar:fl,toolbar:Ju,viewportRef:Oe',
+      'annotationToolbar:fl,toolbar:G?Ju:null,viewportRef:Oe',
+    ], [
+      'headerRows:[{id:`browser-navigation`,height:j?`content`:void 0,content:j?(0,el.jsx)(Gi,{inert:g||p,children:te}):te},',
+      'headerRows:[...te==null?[]:[{id:`browser-navigation`,height:j?`content`:void 0,content:j?(0,el.jsx)(Gi,{inert:g||p,children:te}):te}],',
+    ]);
   } else if (path === '/assets/native-page-ccd33c3eab0c.js') {
     edits.push([
       'vMt as a}',

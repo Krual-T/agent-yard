@@ -6,7 +6,7 @@
 
 Maintained in the LifeKernel repository at `projects/codex-yard/` since 2026-10-30. The standalone repository's `main` history through `bf1ac091` was imported with Git subtree. Day-to-day changes use LifeKernel branches and commits.
 
-A self-hosted browser workspace for Codex. Continue local and SSH-hosted conversations, inspect files, use terminals, and work with Chrome from one interface.
+A self-hosted browser workspace for Codex. Continue local and SSH-hosted conversations, inspect files, use terminals, and browse web pages from one interface.
 
 **Yard is an independent Codex client and capability host.** Building, starting, chatting, managing plugins and using supported Computer Use must work when Codex App is absent or closed. Yard owns the required runtime services and documents each feature's system dependencies. The Codex CLI and configured model provider remain prerequisites.
 
@@ -21,7 +21,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Use project navigation, workspace tabs, conversation history, queued messages, image attachments, and temporary side chats.
 - Open local and SSH chats with the latest three complete turns and the original activity controls; scroll up for older messages. Persisted messages can appear while runtime restoration, model discovery and MCP status are still pending.
 - Browse files and use terminals through Codex's existing host interfaces.
-- Pair an existing Chrome browser, navigate pages, and attach selected elements to a conversation.
+- Open web pages directly in the side panel using the visiting device’s browser.
 - Display interactive HTML visualizations and the app's Mini interface.
 - Preview Word, Excel, PowerPoint, PDF, Markdown and HTML files inside Yard.
 - Schedule recurring prompts from Scheduled, with persistent task and run history. Yard runs them while Codex App and all browser pages are closed.
@@ -78,9 +78,9 @@ SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `
 
 ## Web pages in the side panel
 
-Enter a URL on New tab to render it inside Yard using the visiting device's browser. Text entry, scrolling, links and forms run in that page. Reloading Yard restores the submitted URL; the address controls track URLs entered in Yard. Cross-origin navigation within a page cannot update Yard's address bar or navigation history.
+New tab has one central file/URL search. Enter a URL to render it inside Yard using the visiting device's browser; the address bar and navigation controls appear after a page opens. Text entry, scrolling, links and forms run in that page. Reloading Yard restores the submitted URL; the address controls track URLs entered in Yard. Cross-origin navigation within a page cannot update Yard's address bar or navigation history.
 
-Sites must allow embedding with `frame-ancestors` / `X-Frame-Options`. Their login sessions depend on the browser's third-party cookie and storage policies, and HTTPS Yard pages require HTTPS target sites except where the browser permits local origins. Yard preserves the site's policies. Use **Connect Chrome** in the page toolbar to access the existing Chrome pairing, screenshot controls and selected-element references. This mode requires the documented Chrome companion; direct pages need no companion or desktop App. Loopback addresses in direct pages refer to the visiting device.
+Sites must allow embedding with `frame-ancestors` / `X-Frame-Options`. Their login sessions depend on the browser's third-party cookie and storage policies, and HTTPS Yard pages require HTTPS target sites except where the browser permits local origins. Yard preserves the site's policies. Web pages need no companion or desktop App. The page toolbar for Chrome pairing has been removed. Loopback addresses in direct pages refer to the visiting device.
 
 ## File previews
 
