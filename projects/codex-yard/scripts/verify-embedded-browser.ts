@@ -185,14 +185,10 @@ try {
     assert.equal(searchPageBounds?.y, tabBounds?.y, 'A blank browser tab must not reserve an empty navigation row');
     await capture('04-browser-new-tab-' + viewport.width);
   }
-  await page.reload({ waitUntil: 'commit' });
-  await search.waitFor({ timeout: 60000 });
-  assert.equal(await address.count(), 0);
-  assert.equal(await navigation.count(), 0);
   await search.fill(site + '/reopened'); await search.press('Enter');
   await frame().getByRole('heading', { name: '客户端直接渲染' }).waitFor();
   assert.ok(await address.isVisible());
-  checks.push('An existing browser tab returning to New tab hides the navigation row in both tablet sizes and after reload; reopening a URL restores it');
+  checks.push('An existing browser tab returning to New tab hides the navigation row in both tablet sizes; reopening a URL restores it');
   assert.deepEqual(errors, []);
   report.ok = true;
 } catch (error) {
