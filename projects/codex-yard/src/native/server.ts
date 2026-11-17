@@ -278,6 +278,13 @@ export async function createNativeWorkbench(options: Options = {}) {
     catch (error) { globals['port-forwarding-rules'] = previous; throw error; }
   } });
   const sidebar = createBackendSidebarState({ globals, persist, publish: broadcast, validHost,
+    supportsHost(hostId) {
+      const connection = hostId === 'local' ? control : [...clients.values()].map(connections => connections.get(hostId))
+        .find(connection => connection?.connected) ?? fileConnections.get(hostId) ?? [...clients.values()].map(connections => connections.get(hostId))
+        .find(connection => connection?.server);
+      const [major, minor] = (connection ? serverVersion(connection) ?? '' : '').split('.').map(Number);
+      return major! > 0 || major === 0 && minor! >= 156;
+    },
     knownHostIds: () => ['local', ...sshHosts.keys()],
     hostIds: () => [...new Set(['local', ...[...fileConnections].filter(([, connection]) => connection.connected).map(([id]) => id),
       ...[...clients.values()].flatMap(connections => [...connections].filter(([, connection]) => connection.connected).map(([id]) => id))])],
@@ -293,7 +300,14 @@ export async function createNativeWorkbench(options: Options = {}) {
     const preferences = record(globals['remote-connection-auto-connect-by-host-id']);
     return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true }));
   }
-  function projectRoots(hostId = 'local') { return sidebar.projects(hostId).flatMap(project => project.roots.map(root => root.path)); }
+  function projectRoots(hostId = 'local') {
+    if (sidebar.supportsHost(hostId)) return sidebar.projects(hostId).flatMap(project => project.roots.map(root => root.path));
+    if (hostId === 'local') return Object.values(record(globals['local-projects'])).flatMap(value => {
+      const paths = record(value).rootPaths; return Array.isArray(paths) ? paths.filter((path): path is string => typeof path === 'string') : [];
+    });
+    return (Array.isArray(globals['remote-projects']) ? globals['remote-projects'] as ObjectValue[] : [])
+      .filter(project => project.hostId === hostId && typeof project.remotePath === 'string').map(project => String(project.remotePath));
+  }
   function sharedObject(key: string) {
     if (key === 'host_config') return { id: 'local', kind: 'local' };
     if (key === 'remote_ssh_connections') return remoteProfiles();
@@ -345,6 +359,9 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (!project) await threadProjects('updateProjectlessThread', { threadId, hostId, outputDirectory: cwd, workspaceRoot: join(dataDir, 'workspaces') });
   }
   const taskHost = { connectionFor: toolConnection, listProjects: listNativeProjects,
+    supportsSidebarState: sidebar.supportsHost,
+    projectIdForStart: async (project: NativeProject, hostId: string) => await threadProjects('getThreadStartProjectId', {
+      projectKind: project.projectKind, projectId: project.projectId, ...(project.projectKind === 'remote' ? { hostId } : {}) }) as string | null,
     projectlessRoot: join(dataDir, 'workspaces'), configFor: (hostId: string) => hostId === 'local' ? hostTools.config : {},
     setMembership: setNativeMembership };
   // Acquire scheduler ownership before opening the shared tools socket.
@@ -623,7 +640,8 @@ export async function createNativeWorkbench(options: Options = {}) {
       state: connection.connected ? 'connected' : 'disconnected', error: connection.lastError });
     if (connection.connected) {
       const version = serverVersion(connection);
-      send(client, { type: 'codex-app-server-initialized', hostId, transport: 'websocket', isSnapshot, appServerVersion: version, installedCodexVersion: version });
+      send(client, { type: 'codex-app-server-initialized', hostId, transport: 'websocket', isSnapshot, appServerVersion: version,
+        installedCodexVersion: version, yardSidebarStateAvailable: sidebar.supportsHost(hostId) });
     }
   }
 
@@ -808,7 +826,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   async function fetchHost(endpoint: string, params: ObjectValue, client: WebSocket, connections: Map<string, CodexConnection>): Promise<unknown> {
     const hostId = typeof params.hostId === 'string' ? params.hostId : 'local';
     validHost(hostId);
-    const sidebarHostIds = () => [...new Set(['local', ...[...connections].filter(([, connection]) => connection.connected).map(([id]) => id)])];
+    const sidebarHostIds = () => [...new Set(['local', ...[...connections].filter(([, connection]) => connection.connected).map(([id]) => id)])]
+      .filter(id => sidebar.supportsHost(id));
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
     switch (endpoint) {
@@ -855,7 +874,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'pinned-thread-sections': {
         const operation = String(params.operation);
         if (operation === 'list') {
-          const hostIds = typeof params.hostId === 'string' ? [hostId] : sidebarHostIds();
+          const hostIds = typeof params.hostId === 'string' ? sidebar.supportsHost(hostId) ? [hostId] : [] : sidebarHostIds();
           const groups = await Promise.all(hostIds.map(async id => ({ id, snapshot: await sidebar.sectionSnapshot(id)
             .catch(error => { if (id === 'local' || typeof params.hostId === 'string') throw error; return sidebar.cachedSectionSnapshot(id); }) })));
           return { hostIds, sections: groups.flatMap(({ id, snapshot }) => snapshot.sections.map(section => ({ ...section, hostId: id }))) };
@@ -965,7 +984,18 @@ export async function createNativeWorkbench(options: Options = {}) {
         if (connection) notifyConnection(client, hostId, connection, true);
         return { state: connection?.connected ? 'connected' : connection?.connecting ? 'connecting' : 'disconnected', error: connection?.lastError ?? null };
       }
-      case 'thread-projects': return threadProjects(params.operation as ThreadProjectOperation, params.value);
+      case 'thread-projects': {
+        if (params.operation === 'getThreadStartProjectId') {
+          const assignment = record(params.value);
+          if (assignment.projectKind === 'remote') {
+            const id = typeof assignment.hostId === 'string' ? assignment.hostId :
+              (Array.isArray(globals['remote-projects']) ? globals['remote-projects'] as ObjectValue[] : [])
+                .find(project => project.id === assignment.projectId)?.hostId;
+            if (typeof id === 'string') await connectedFor(client, connections, id);
+          }
+        }
+        return threadProjects(params.operation as ThreadProjectOperation, params.value);
+      }
       case 'list-pinned-threads': return threadPins.list();
       case 'set-thread-pinned': return threadPins.set(params);
       case 'set-pinned-threads-order': return threadPins.setOrder(params);

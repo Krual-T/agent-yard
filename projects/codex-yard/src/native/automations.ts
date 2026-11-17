@@ -43,7 +43,7 @@ interface StoredRun extends Omit<AutomationRun, keyof RunHistory> {
   // clear newer unread messages; only that independent per-turn intent stays here.
   turnRead?: boolean;
 }
-interface Options extends Pick<NativeAppToolsOptions, 'connectionFor' | 'listProjects' | 'configFor' | 'setMembership' | 'projectlessRoot'> {
+interface Options extends Pick<NativeAppToolsOptions, 'connectionFor' | 'listProjects' | 'projectIdForStart' | 'configFor' | 'setMembership' | 'projectlessRoot'> {
   dataDir: string;
   changed(): void;
   runChanged?(run: AutomationRun): void;
@@ -199,11 +199,13 @@ export function createAutomations(options: Options) {
   async function dispatch(item: Automation, run: StoredRun, connection: CodexConnection, project: NativeProject | null) {
     try {
       await checkModel(connection, item);
+      const projectId = project ? options.projectIdForStart ? await options.projectIdForStart(project, item.hostId) : project.projectId : null;
+      if (project && projectId) project = { ...project, projectId };
       let cwd = project?.path;
       if (!cwd) { await mkdir(options.projectlessRoot, { recursive: true }); cwd = await mkdtemp(join(options.projectlessRoot, 'scheduled-')); }
       changeRun(run, { sourceCwd: cwd });
       const { thread } = await connection.request('thread/start', { cwd, historyMode: 'paginated',
-        ...(project ? { projectId: project.projectId } : {}),
+        ...(projectId ? { projectId } : {}),
         config: { ...options.configFor(item.hostId), ...(item.reasoningEffort ? { model_reasoning_effort: item.reasoningEffort } : {}) },
         ...(item.model ? { model: item.model } : {}),
       }, { mutating: true });

@@ -9,7 +9,7 @@ interface Thread { id: string; projectId: string | null; section: SidebarSection
 function project(id: string, path: string, metadata: Record<string, string> = {}): SidebarProject {
   return { id, name: id, roots: [{ path }], metadata, position: 0, createdAt: 1, updatedAt: 2 };
 }
-function fixture(globals: ObjectValue = {}, hostIds = ['local']) {
+function fixture(globals: ObjectValue = {}, hostIds = ['local'], supportedHosts = hostIds) {
   const stores = new Map(hostIds.map(hostId => [hostId, { projects: [] as SidebarProject[],
     sections: [{ id: PINNED_SECTION_ID, name: 'Pinned', appearance: null }] as SidebarSection[],
     threads: new Map<string, Thread>(), members: new Map<string, string[]>([[PINNED_SECTION_ID, []]]), keys: new Map<string, string>() }]));
@@ -17,6 +17,7 @@ function fixture(globals: ObjectValue = {}, hostIds = ['local']) {
   let fail: ((method: string, params: ObjectValue) => Error | undefined) | undefined;
   let diskFailure = false, saved: ObjectValue = {}, sequence = 0;
   let activeHosts = hostIds;
+  const supported = new Set(supportedHosts);
   let backend: BackendSidebarState;
   const request = async (hostId: string, method: string, params: ObjectValue, mutating = false): Promise<unknown> => {
     calls.push({ hostId, method, params, mutating });
@@ -90,7 +91,8 @@ function fixture(globals: ObjectValue = {}, hostIds = ['local']) {
       default: throw new Error('unexpected request: ' + method);
     }
   };
-  backend = createBackendSidebarState({ globals, hostIds: () => activeHosts, knownHostIds: () => hostIds, validHost: id => { if (!stores.has(id)) throw new Error('unknown host'); },
+  backend = createBackendSidebarState({ globals, hostIds: () => activeHosts, knownHostIds: () => hostIds, supportsHost: id => supported.has(id),
+    validHost: id => { if (!stores.has(id)) throw new Error('unknown host'); },
     request, publish: event => events.push(event), async persist() { if (diskFailure) throw new Error('disk full'); saved = structuredClone(backend.persistenceGlobals()); } });
   function thread(id: string, { hostId = 'local', projectId = null, sectionId = null }: { hostId?: string; projectId?: string | null; sectionId?: string | null } = {}) {
     const store = stores.get(hostId)!, section = store.sections.find(section => section.id === sectionId) ?? null;
@@ -100,6 +102,7 @@ function fixture(globals: ObjectValue = {}, hostIds = ['local']) {
   return { backend, globals, stores, calls, events, request, thread, get saved() { return saved; },
     fail(value: typeof fail) { fail = value; }, diskFail(value: boolean) { diskFailure = value; },
     activeHosts(value: string[]) { activeHosts = value; },
+    supportedHost(hostId: string, value: boolean) { if (value) supported.add(hostId); else supported.delete(hostId); },
     persist: async () => { if (diskFailure) throw new Error('disk full'); saved = structuredClone(backend.persistenceGlobals()); } };
 }
 
@@ -365,4 +368,94 @@ test('client-owned cloud assignments remain editable and deleting one cannot res
   await h.backend.refreshHost(); assert.equal(thread.projectId, 'native');
   assert.deepEqual(h.globals['thread-project-assignments'], { cloud: { projectKind: 'local', projectId: 'native' } });
   assert.equal(h.saved['thread-project-assignments'], undefined);
+});
+
+test('known old hosts retain editable legacy state without new RPCs and migrate its latest values after reconnecting with native support', async () => {
+  const old = { id: 'old-project', hostId: 'old', label: 'Old project', remotePath: '/old' };
+  const h = fixture({ 'local-projects': { '/local': { name: 'Local', rootPaths: ['/local'] } },
+    'remote-projects': [old], 'thread-project-assignments': { oldChat: { projectKind: 'remote', projectId: old.id, hostId: 'old' } },
+    'pinned-thread-ids': ['oldChat'] }, ['local', 'old'], ['local']);
+  const oldChat = h.thread('oldChat', { hostId: 'old' }), nextChat = h.thread('nextChat', { hostId: 'old' });
+  h.thread('unassignedPin', { hostId: 'old' });
+  await h.backend.ensureHost('local'); await h.backend.ensureHost('old'); await h.backend.refreshHost('old');
+  await h.backend.observeThreadList('old', { data: [{ id: 'oldChat', cwd: '/old' }] });
+  assert.deepEqual(await h.backend.pins.list({ hostId: 'old' }), { threadIds: ['oldChat'], serverOrderedThreadIds: [] });
+  assert.deepEqual(h.saved['remote-projects'], [old]);
+  assert.deepEqual(h.saved['thread-project-assignments'], { oldChat: { projectKind: 'remote', projectId: old.id, hostId: 'old' } });
+  assert.equal(h.calls.some(call => call.hostId === 'old'), false);
+  const nextProject = { id: 'next-project', hostId: 'old', label: 'Next project', remotePath: '/next' };
+  await h.backend.setGlobal('remote-projects', [{ ...old, label: 'Renamed old project' }, nextProject]);
+  await h.backend.setGlobal('thread-project-assignments', { oldChat: { projectKind: 'remote', projectId: old.id, hostId: 'old' },
+    nextChat: { projectKind: 'remote', projectId: nextProject.id } });
+  assert.deepEqual((h.saved['thread-project-assignments'] as ObjectValue).nextChat,
+    { projectKind: 'remote', projectId: nextProject.id, hostId: 'old' });
+  await h.backend.setGlobal('project-appearances', { [nextProject.id]: { color: 'green' } });
+  await h.backend.setGlobal('sidebar-project-thread-orders', { [nextProject.id]: { threadIds: ['nextChat'] } });
+  await h.backend.setGlobal('pinned-project-ids', [nextProject.id]);
+  const localId = h.backend.resolveProjectId('local', '/local')!;
+  await h.backend.setGlobal('project-order', [nextProject.id, old.id, localId]);
+  const memberships = createThreadProjects(h.globals, h.persist, () => {}, () => {}, h.backend);
+  assert.equal(await memberships('getThreadStartProjectId', { projectKind: 'remote', projectId: nextProject.id }), null);
+  await memberships('setMembership', { threadId: 'nextChat', assignment: { projectKind: 'remote', projectId: nextProject.id }, projectless: true });
+  await memberships('setAssignment', { threadId: 'oldChat', hostId: 'old', assignment: null });
+  await h.backend.pins.set({ threadId: 'oldChat', hostId: 'old', pinned: false });
+  await h.backend.pins.set({ threadId: 'nextChat', hostId: 'old', pinned: true });
+  await h.backend.pins.set({ threadId: 'unassignedPin', hostId: 'old', pinned: true });
+  await h.backend.pins.setOrder({ hostId: 'old', threadIds: ['nextChat', 'unassignedPin'], movedThreadId: 'nextChat' });
+  assert.deepEqual(h.saved['thread-project-assignments'], { nextChat: { projectKind: 'remote', projectId: nextProject.id, hostId: 'old' } });
+  assert.deepEqual(h.saved['pinned-thread-ids'], ['nextChat', 'unassignedPin']);
+  assert.deepEqual(h.saved['project-appearances'], { [nextProject.id]: { color: 'green' } });
+  assert.equal(h.calls.some(call => call.hostId === 'old'), false, 'compatibility writes must not call the newer project or section protocols');
+  h.supportedHost('old', true); await h.backend.ensureHost('old');
+  const native = h.backend.resolveProjectId('old', nextProject.id)!;
+  assert.equal(nextChat.projectId, native); assert.equal(oldChat.projectId, null);
+  assert.equal(h.stores.get('old')!.projects.find(project => project.roots[0].path === '/old')!.name, 'Renamed old project');
+  assert.deepEqual(JSON.parse(h.stores.get('old')!.projects.find(project => project.id === native)!.metadata[sidebarMetadata.appearance]), { color: 'green' });
+  assert.deepEqual(await h.backend.pins.list({ hostId: 'old' }), { threadIds: ['nextChat', 'unassignedPin'], serverOrderedThreadIds: ['nextChat', 'unassignedPin'] });
+  for (const key of ['remote-projects', 'thread-project-assignments', 'pinned-thread-ids', 'project-appearances', 'sidebar-project-thread-orders', 'pinned-project-ids']) assert.equal(h.saved[key], undefined, key);
+  assert.deepEqual(h.saved['projectless-thread-ids'], ['nextChat']);
+  await h.backend.ensureHost('old'); assert.equal(h.stores.get('old')!.projects.length, 2);
+});
+
+test('legacy compatibility assignment and pin persistence failures roll back and remain retryable', async () => {
+  const original = { projectKind: 'remote', projectId: 'old-project', hostId: 'old' };
+  const h = fixture({ 'remote-projects': [{ id: 'old-project', hostId: 'old', label: 'Old', remotePath: '/old' }],
+    'thread-project-assignments': { chat: original }, 'pinned-thread-ids': ['chat'] }, ['local', 'old'], ['local']);
+  await h.backend.ensureHost('local');
+  const memberships = createThreadProjects(h.globals, h.persist, () => {}, () => {}, h.backend);
+  h.diskFail(true);
+  await assert.rejects(memberships('setMembership', { threadId: 'chat', hostId: 'old', assignment: null, projectless: true }), /disk full/);
+  await assert.rejects(h.backend.pins.set({ threadId: 'newPin', hostId: 'old', pinned: true }), /disk full/);
+  assert.deepEqual(h.backend.persistenceGlobals()['thread-project-assignments'], { chat: original });
+  assert.deepEqual(h.backend.persistenceGlobals()['pinned-thread-ids'], ['chat']);
+  assert.equal(h.backend.persistenceGlobals()['thread-project-membership-host-ids'], undefined);
+  assert.equal(h.globals['projectless-thread-ids'], undefined);
+  h.diskFail(false);
+  await memberships('setAssignment', { threadId: 'chat', hostId: 'old', assignment: null });
+  await h.backend.pins.set({ threadId: 'chat', hostId: 'old', pinned: false });
+  assert.equal(h.saved['thread-project-assignments'], undefined); assert.equal(h.saved['pinned-thread-ids'], undefined);
+  assert.equal(h.calls.some(call => call.hostId === 'old'), false);
+});
+
+test('an old local backend keeps renderer catalog, assignment, metadata and pin edits until native support becomes available', async () => {
+  const h = fixture({}, ['local'], []); h.thread('chat'); h.thread('other');
+  await h.backend.ensureHost();
+  await h.backend.setGlobal('local-projects', { '/first': { name: 'First', rootPaths: ['/first'] }, '/second': { name: 'Second', rootPaths: ['/second'] } });
+  await h.backend.setGlobal('thread-project-assignments', { chat: { projectKind: 'local', projectId: '/first' } });
+  await h.backend.setGlobal('thread-project-assignments', {});
+  await h.backend.refreshHost(); assert.deepEqual(h.globals['thread-project-assignments'], {});
+  await h.backend.setGlobal('thread-project-assignments', { other: { projectKind: 'local', projectId: '/second' } });
+  await h.backend.setGlobal('project-appearances', { '/second': { color: 'orange' } });
+  await h.backend.setGlobal('project-order', ['/second', '/first']);
+  await h.backend.setGlobal('pinned-thread-ids', ['other', 'chat']);
+  assert.deepEqual(h.saved['project-order'], ['/second', '/first']);
+  assert.deepEqual(h.saved['pinned-thread-ids'], ['other', 'chat']);
+  assert.deepEqual(await h.backend.pins.list(), { threadIds: ['other', 'chat'], serverOrderedThreadIds: [] });
+  assert.equal(h.calls.length, 0);
+  h.supportedHost('local', true); await h.backend.ensureHost();
+  const second = h.backend.resolveProjectId('local', '/second')!, first = h.backend.resolveProjectId('local', '/first')!;
+  assert.deepEqual(h.globals['project-order'], [second, first]);
+  assert.equal(h.stores.get('local')!.threads.get('other')!.projectId, second);
+  assert.equal(h.stores.get('local')!.threads.get('chat')!.projectId, null);
+  for (const key of ['local-projects', 'thread-project-assignments', 'project-appearances', 'project-order', 'pinned-thread-ids']) assert.equal(h.saved[key], undefined, key);
 });

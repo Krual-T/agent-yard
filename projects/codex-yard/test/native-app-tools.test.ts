@@ -68,6 +68,25 @@ test('native read history preserves turn cursors and caps only explicitly includ
   assert.equal(h.fake.calls('turn/start').length, 0);
 });
 
+test('thread summaries use host-scoped legacy membership on old backends and native project IDs after upgrade', async t => {
+  let native = false;
+  const h = await fixture(t, { supportsSidebarState: () => native,
+    pins: { list: async () => ({ threadIds: [] }), set: async () => ({ success: true }) } });
+  h.target.projectId = 'native-target'; h.caller.projectId = 'native-caller';
+  h.globals['thread-project-assignments'] = { target: { projectKind: 'local', projectId: 'legacy-target' },
+    caller: { projectKind: 'remote', projectId: 'other-host-project', hostId: 'ssh' } };
+  const threads = async () => (data(await h.call('list_threads', { limit: 10 })).threads as unknown[]).map(record);
+  const legacy = await threads();
+  assert.equal(legacy.find(thread => thread.id === 'target')!.projectId, 'legacy-target');
+  assert.equal(legacy.find(thread => thread.id === 'caller')!.projectId, null, 'a legacy assignment on another host must not leak into this summary');
+  delete (h.globals['thread-project-assignments'] as Record<string, unknown>).target;
+  assert.equal((await threads()).find(thread => thread.id === 'target')!.projectId, null);
+  native = true;
+  const upgraded = await threads();
+  assert.equal(upgraded.find(thread => thread.id === 'target')!.projectId, 'native-target');
+  assert.equal(upgraded.find(thread => thread.id === 'caller')!.projectId, 'native-caller');
+});
+
 test('native wait cursors suppress repeated final text and reset foreign cursors', async t => {
   const h = await fixture(t);
   const first = data(await h.call('wait_threads', { targets: [{ threadId: 'target' }], timeoutMs: 0 }));
@@ -112,7 +131,9 @@ test('native send keeps destination settings and replays one business call witho
   const input = h.fake.calls('turn/start')[0]!.params;
   assert.equal(input.model, undefined); assert.equal(input.effort, undefined);
   assert.equal(input.parentTurnId, 'calling-turn'); assert.equal(input.rootTurnId, 'original-root');
-  assert.match(JSON.stringify(input.input), /codex_delegation/);
+  assert.deepEqual(input.input, []);
+  assert.equal(record(input.toolOutput).namespace, 'codex_app');
+  assert.match(String(record(input.toolOutput).output), /codex_delegation/);
   assert.equal(h.fake.calls('turn/steer').length, 0);
 });
 

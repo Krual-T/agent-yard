@@ -3,7 +3,7 @@ import type { ObjectValue } from './protocol.ts';
 import type { BackendSidebarState } from './backend-sidebar-state.ts';
 
 /** The production host supplies the backend shared with native conversation tools.
- * The standalone adapter is retained for consumers migrating the old host API.
+ * The same legacy adapter also backs hosts without native section support.
  */
 export function createThreadPins(globals: ObjectValue, persist: () => Promise<void>, broadcast: (message: unknown) => void,
   backend?: Pick<BackendSidebarState, 'pins'>) {

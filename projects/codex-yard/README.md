@@ -42,7 +42,7 @@ The next product direction is a task dashboard: clarify and assign work, see whi
 | Codex App interface | `26.1013.40934` | Fixed UI reference and resource snapshot tracked in Git |
 | Node.js | `>=24.5` | Tested with `24.16.0`; server platform currently validated on Linux x64 |
 
-State migration requires Codex CLI 0.164.0 or a compatible protocol on each connected host. The table records tested versions and their validation scope. Other Codex versions have not yet been validated.
+Project, membership, pin and section migration is verified with Codex CLI 0.156.0 and 0.164.0. Read receipts require the 0.164.0 protocol. Older SSH backends retain their existing Yard sidebar state and migrate after an upgrade; connecting does not upgrade their CLI.
 
 ## Run from source
 

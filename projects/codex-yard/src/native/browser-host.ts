@@ -33,6 +33,8 @@ window.addEventListener('keydown', startupInteraction, { capture: true });
 window.addEventListener('wheel', startupInteraction, { capture: true, passive: true });
 const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
+const nativeSidebarHosts = new Set<string>(['local']);
+Object.assign(window, { workbenchSidebarSupportsHost: (hostId: string) => nativeSidebarHosts.has(hostId) });
 let sidebarBootstrap: SidebarBootstrap | null = null;
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
 const workerKey = (workerId: unknown, id: unknown) => 'worker:' + String(workerId) + ':' + String(id);
@@ -41,7 +43,7 @@ const threadReadState = new BrowserThreadReadState((hostId, params) => requestHo
 Object.assign(window, { workbenchThreadReadState: threadReadState });
 const stateConvergence = new BrowserStateConvergence(localStorage);
 Object.assign(window, { workbenchStateConvergence: stateConvergence });
-const sidebarSections = new BrowserSidebarSections(localStorage, params => requestHost('sidebar-sections', params), () => [...connectedHosts]);
+const sidebarSections = new BrowserSidebarSections(localStorage, params => requestHost('sidebar-sections', params), () => [...nativeSidebarHosts]);
 const sidebarOrders = new BrowserSidebarOrders(localStorage, params => requestHost('sidebar-orders', params));
 const files = new BrowserFiles(requestHost);
 Object.assign(window, { workbenchStageFiles: (selected: File[]) => files.stageFiles(selected) });
@@ -153,11 +155,19 @@ function connect() {
       if (message.state === 'connected' && !connectedHosts.has(message.hostId)) {
         connectedHosts.add(message.hostId);
         if (socket.readyState === WebSocket.OPEN) void refreshSidebar();
-      } else if (message.state !== 'connected' && message.hostId !== 'local') connectedHosts.delete(message.hostId);
+      } else if (message.state !== 'connected' && message.hostId !== 'local') {
+        connectedHosts.delete(message.hostId); nativeSidebarHosts.delete(message.hostId);
+      }
+    }
+    if (message.type === 'codex-app-server-initialized' && message.hostId) {
+      if (message.yardSidebarStateAvailable) nativeSidebarHosts.add(message.hostId);
+      else nativeSidebarHosts.delete(message.hostId);
+      if (socket.readyState === WebSocket.OPEN) void refreshSidebar();
     }
     if (message.type === 'shared-object-updated' && message.key === 'remote_ssh_connections' && Array.isArray(message.value)) {
       const registered = ['local', ...message.value.map((host: ObjectValue) => host.hostId).filter((id: unknown): id is string => typeof id === 'string')];
       for (const id of connectedHosts) if (!registered.includes(id)) connectedHosts.delete(id);
+      for (const id of nativeSidebarHosts) if (!registered.includes(id)) nativeSidebarHosts.delete(id);
       void sidebarSections.retainHosts(registered).then(value => publish({ type: 'persisted-atom-updated', key: sectionAtom, value }))
         .catch(error => console.warn('主机分组刷新失败，重连后重试', error));
     }
@@ -176,6 +186,7 @@ function connect() {
     terminal.disconnected();
     for (const hostId of connectedHosts) publish({ type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
     connectedHosts.clear(); connectedHosts.add('local');
+    nativeSidebarHosts.clear(); nativeSidebarHosts.add('local');
     for (const message of pending.values()) {
       if (message.type === 'worker-request' && message.request) publish({ type: 'worker-response', workerId: message.workerId, response: {
         id: message.request.id, method: message.request.method, result: { type: 'error', error: { message: '宿主连接已断开' } },

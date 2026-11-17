@@ -205,6 +205,97 @@ test('renderer migration stays confirmed across replacements and pending removal
   assert.equal(merges, 0);
 });
 
+test('legacy hosts keep only their mixed-group members and converge after native support arrives', async () => {
+  const key = (id: string) => 'codex:thread:local:' + id;
+  const local = storage({});
+  const native = new Map<string, { id: string; name: string; appearance: unknown; threadIds: string[] }[]>([
+    ['local', [{ id: 'native-group', name: 'Mixed name', appearance: null, threadIds: ['native-member'] }]],
+  ]);
+  let hosts = ['local'];
+  const merges: { hostId: string; sections: { id: string; name: string; threadIds: string[] }[] }[] = [];
+  const request = async (params: Record<string, unknown>) => {
+    const host = String(params.hostId);
+    assert.ok(hosts.includes(host), 'unsupported/offline hosts are browser state, not native RPC destinations');
+    if (params.operation === 'snapshot') return { sections: native.get(host) ?? [] };
+    const sections = params.sections as { id: string; name: string; threadIds: string[] }[];
+    merges.push({ hostId: host, sections: structuredClone(sections) });
+    const sectionIds: Record<string, string> = {};
+    const result = native.get(host) ?? [];
+    for (const section of sections) {
+      const id = 'upgraded-' + section.id;
+      sectionIds[section.id] = id;
+      if (!result.some(value => value.id === id)) result.push({ id, name: section.name, appearance: null, threadIds: [...section.threadIds] });
+    }
+    native.set(host, result);
+    return { sectionIds };
+  };
+  const emptyLegacy = new BrowserSidebarSections(storage({ 'native-atoms': { [sectionAtom]: { 'yard-app-server': {
+    sections: [{ id: 'old-empty', name: 'Historic empty group', itemKeys: [], hostSectionIds: { 'ssh:old': 'old-empty-native-id' } }],
+    collapsedSectionIds: [], sectionOrder: ['custom:old-empty'],
+  } } } }), request, () => hosts);
+  const emptyGroup = (await emptyLegacy.load())['yard-app-server']!.sections.find(section => section.id === 'old-empty')!;
+  assert.equal(emptyGroup.name, 'Historic empty group');
+  assert.deepEqual(emptyGroup.hostSectionIds, { 'ssh:old': 'old-empty-native-id' });
+  assert.equal(merges.length, 0);
+  const page = new BrowserSidebarSections(local, request, () => hosts);
+  const initial = await page.load(), account = initial['yard-app-server']!;
+  account.sections[0]!.itemKeys = [key('old-two'), key('native-member'), key('old-one')];
+  account.sections.push({ id: 'old-only', name: 'Old host group', itemKeys: [key('old-last')] });
+  account.threadHostIds = { 'native-member': 'local', 'old-one': 'ssh:old', 'old-two': 'ssh:old', 'old-last': 'ssh:old' };
+  account.sectionOrder = ['custom:old-only', 'custom:native-group', 'threads'];
+  account.collapsedSectionIds = ['old-only'];
+  await page.replace(initial);
+  const pending = JSON.parse(local.getItem('native-atoms')!)[sectionAtom]['yard-app-server'];
+  assert.deepEqual(pending.sections.find((section: { id: string }) => section.id === 'native-group').itemKeys, [key('old-two'), key('old-one')]);
+  assert.equal(JSON.stringify(pending).includes('native-member'), false);
+  assert.equal(local.getItem('yard-sidebar-section-preferences-v1')!.includes('native-member'), false);
+  assert.deepEqual(pending.threadHostIds, { 'old-one': 'ssh:old', 'old-two': 'ssh:old', 'old-last': 'ssh:old' });
+  await page.retainHosts(['ssh:old']);
+  const restarted = new BrowserSidebarSections(local, request, () => hosts);
+  let view = await restarted.load();
+  assert.deepEqual(view['yard-app-server']!.sections.find(section => section.id === 'native-group')!.itemKeys,
+    [key('old-two'), key('native-member'), key('old-one')]);
+  assert.deepEqual(view['yard-app-server']!.sectionOrder, ['custom:old-only', 'custom:native-group', 'threads']);
+  assert.deepEqual(view['yard-app-server']!.collapsedSectionIds, ['old-only']);
+
+  // Pinning the last old-host member leaves its empty browser group available
+  // for Undo and reload, without creating an unrelated local native group.
+  const old = view['yard-app-server']!.sections.find(section => section.id === 'old-only')!;
+  old.name = 'Renamed on old host'; old.itemKeys = [];
+  await restarted.replace(view);
+  view = await new BrowserSidebarSections(local, request, () => hosts).load();
+  assert.equal(view['yard-app-server']!.sections.find(section => section.id === 'old-only')!.name, 'Renamed on old host');
+  assert.deepEqual(view['yard-app-server']!.sections.find(section => section.id === 'old-only')!.itemKeys, []);
+  assert.equal(merges.length, 0);
+  const undo = view['yard-app-server']!.sections.find(section => section.id === 'old-only')!;
+  undo.itemKeys = [key('old-last')];
+  view['yard-app-server']!.threadHostIds!['old-last'] = 'ssh:old';
+  await restarted.replace(view);
+  view = await restarted.load();
+  assert.deepEqual(view['yard-app-server']!.sections.find(section => section.id === 'old-only')!.itemKeys, [key('old-last')]);
+  view['yard-app-server']!.sections = view['yard-app-server']!.sections.filter(section => section.id !== 'old-only');
+  await restarted.replace(view);
+  assert.equal((await restarted.load())['yard-app-server']!.sections.some(section => section.id === 'old-only'), false);
+
+  // A later backend upgrade imports only its pending members. Shared host
+  // slots retain cross-host placement without persisting native thread IDs.
+  hosts = ['local', 'ssh:old'];
+  const upgraded = (await restarted.load())['yard-app-server']!;
+  assert.equal(merges.length, 1);
+  assert.equal(merges[0]!.hostId, 'ssh:old');
+  assert.deepEqual(merges[0]!.sections[0]!.threadIds, ['old-two', 'old-one']);
+  assert.deepEqual(upgraded.sections.find(section => section.id === 'native-group')!.itemKeys,
+    [key('old-two'), key('native-member'), key('old-one')]);
+  assert.equal(JSON.parse(local.getItem('native-atoms')!)[sectionAtom], undefined);
+  const preferences = JSON.parse(local.getItem('yard-sidebar-section-preferences-v1')!)['yard-app-server'];
+  assert.equal(preferences.links[0].legacyHostIds, undefined);
+  assert.equal(JSON.stringify(preferences).includes('codex:thread:'), false);
+  const reloaded = await new BrowserSidebarSections(local, request, () => hosts).load();
+  assert.deepEqual(reloaded['yard-app-server']!.sections.find(section => section.id === 'native-group')!.itemKeys,
+    [key('old-two'), key('native-member'), key('old-one')]);
+  assert.equal(merges.length, 1);
+});
+
 test('sidebar ordering respects native host order and persists only mixed navigation slots', async () => {
   const local = storage({ 'native-atoms': { 'unified-sidebar-project-order-v1': ['codex:project:old-b', 'codex:project:old-a'],
     'app-server-pinned-thread-order-v1': ['two', 'one'] } });

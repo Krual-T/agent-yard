@@ -17,6 +17,8 @@ export interface NativeAppToolsOptions {
   connectionFor(hostId: string): Promise<CodexConnection>;
   hostIds(): string[];
   listProjects(): Promise<NativeProject[]>;
+  projectIdForStart?(project: NativeProject, hostId: string): Promise<string | null>;
+  supportsSidebarState?(hostId: string): boolean;
   projectlessRoot: string;
   configFor(hostId: string): Record<string, unknown>;
   globals: Record<string, unknown>;
@@ -107,7 +109,16 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
   }
   function threadSummary(thread: ThreadSummary, hostId: string, receipt?: { firstUnread?: unknown } | null) {
     const metadata = thread as ThreadSummary & { preview?: string; updatedAt?: number; readState?: unknown };
-    return { id: thread.id, kind: 'codex', projectId: thread.projectId ?? null, hostId,
+    let projectId = thread.projectId ?? null;
+    if (options.supportsSidebarState?.(hostId) === false) {
+      const assignments = options.globals['thread-project-assignments'];
+      const assignment = isRecord(assignments) ? assignments[thread.id] : undefined;
+      const remoteProjects = Array.isArray(options.globals['remote-projects']) ? options.globals['remote-projects'] : [];
+      const owner = isRecord(assignment) && assignment.projectKind === 'remote' ? assignment.hostId ??
+        remoteProjects.find(project => isRecord(project) && project.id === assignment.projectId)?.hostId : 'local';
+      projectId = isRecord(assignment) && owner === hostId && typeof assignment.projectId === 'string' ? assignment.projectId : null;
+    }
+    return { id: thread.id, kind: 'codex', projectId, hostId,
       status: thread.status.type, cwd: thread.cwd, updatedAt: metadata.updatedAt ?? null,
       title: thread.name?.trim() || thread.id, summary: metadata.preview?.trim().slice(0, 600) || null,
       isUnread: receipt ? receipt.firstUnread != null : null };
@@ -222,6 +233,8 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
             hostId = project.hostId; cwd = project.path;
           }
           const connection = await connectionFor(hostId);
+          const projectId = project ? options.projectIdForStart ? await options.projectIdForStart(project, hostId) : project.projectId : null;
+          if (project && projectId) project = { ...project, projectId };
           if (args.model) { const message = validateModel(args.model, args.thinking, await models(connection)); if (message) throw new Error(message); }
           signal.throwIfAborted();
           if (target.type !== 'project') {
@@ -233,7 +246,7 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
             } else cwd = await mkdtemp(join(options.projectlessRoot, 'chat-'));
           }
           signal.throwIfAborted();
-          const { thread } = await connection.request('thread/start', { cwd, historyMode: 'paginated', ...(project ? { projectId: project.projectId } : {}), config: {
+          const { thread } = await connection.request('thread/start', { cwd, historyMode: 'paginated', ...(projectId ? { projectId } : {}), config: {
             ...options.configFor(hostId), ...(args.thinking ? { model_reasoning_effort: args.thinking } : {}),
           }, ...(args.model ? { model: args.model } : {}) }, { mutating: true });
           try {

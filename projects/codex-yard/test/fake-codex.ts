@@ -138,7 +138,7 @@ export async function createFakeCodex(root: string, options: { perMessageDeflate
     const threadId = typeof params.threadId === 'string' ? params.threadId : '';
     const input: unknown[] = Array.isArray(params.input) ? params.input : [];
     switch (method) {
-      case 'initialize': return { userAgent: 'disposable-codex-fixture' };
+      case 'initialize': return { userAgent: 'disposable-codex-fixture/0.164.0' };
       case 'model/list': return { data: [{ id: 'fixture-id', model: 'fixture-model', displayName: 'Fixture model', isDefault: true,
         supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low' }, { reasoningEffort: 'high', description: 'High' }] }] };
       case 'account/read': return { account: null, requiresOpenaiAuth: false };

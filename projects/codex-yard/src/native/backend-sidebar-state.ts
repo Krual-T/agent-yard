@@ -1,6 +1,7 @@
 import { record } from './protocol.ts';
 import type { ObjectValue } from './protocol.ts';
 import type { ProjectAssignment } from './thread-projects.ts';
+import { createThreadPins } from './thread-pins.ts';
 
 // Codex CLI 0.164.0's built-in section, verified with an independent app-server.
 export const PINNED_SECTION_ID = '01984de2-8f74-7c91-a3b2-5c5e937cf318';
@@ -31,6 +32,8 @@ export interface BackendSidebarOptions {
   hostIds?(): string[];
   /** Registered hosts, including disconnected ones; enumeration never connects. */
   knownHostIds?(): string[];
+  /** A connected backend's advertised protocol version, not a failed RPC fallback. */
+  supportsHost?(hostId: string): boolean;
   validHost?(hostId: string): void;
 }
 export interface SidebarPinsRequest { hostId?: string; signal?: AbortSignal }
@@ -83,6 +86,15 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   for (const [id, value] of Object.entries(originalHosts)) if (typeof value === 'string') knownThreadHosts.set(id, value);
   for (const [id, value] of Object.entries(originalAssignments)) knownThreadHosts.set(id, assignmentHost(value, originalHosts, originalRemote));
 
+  function supportsHost(hostId: string) {
+    options.validHost?.(hostId);
+    return options.supportsHost?.(hostId) ?? true;
+  }
+  function clientAssignment(value: unknown) {
+    return record(value).projectOrigin === 'chatgpt' || options.supportsHost?.(assignmentHost(value, originalHosts,
+      Array.isArray(legacy['remote-projects']) ? legacy['remote-projects'] as unknown[] : originalRemote)) === false;
+  }
+
   function state(hostId: string) {
     options.validHost?.(hostId);
     let value = hosts.get(hostId);
@@ -114,13 +126,13 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   function remember(hostId: string, value: unknown) {
     const item = record(value);
     if (typeof item.id !== 'string') return;
+    knownThreadHosts.set(item.id, hostId);
     const host = state(hostId), previous = host.threads.get(item.id);
     if (!Object.hasOwn(item, 'projectId') && !Object.hasOwn(item, 'section')) return;
     host.threads.set(item.id, { id: item.id, projectId: typeof item.projectId === 'string' ? item.projectId :
       Object.hasOwn(item, 'projectId') ? null : previous?.projectId ?? null,
     section: Object.hasOwn(item, 'section') ? (item.section as SidebarSection | null) ?? null : previous?.section ?? null,
     ...(typeof item.cwd === 'string' ? { cwd: item.cwd } : previous?.cwd ? { cwd: previous.cwd } : {}) });
-    knownThreadHosts.set(item.id, hostId);
   }
   async function readThread(hostId: string, threadId: string) {
     const response = record(await options.request(hostId, 'thread/read', { threadId, includeTurns: false }));
@@ -355,6 +367,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   }
   async function initialize(hostId: string) {
     const host = state(hostId);
+    if (!supportsHost(hostId)) return;
     if (host.ready) return;
     host.refreshing = true;
     const previous = structuredClone(legacy);
@@ -380,6 +393,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   }
   function ensureHost(hostId = 'local') { return enqueue(hostId, () => initialize(hostId)); }
   async function refresh(hostId: string) {
+    if (!supportsHost(hostId)) return;
     const host = state(hostId);
     host.refreshing = true;
     try {
@@ -409,12 +423,18 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     return state(hostId).aliases.get(projectId) ?? (state(hostId).projects.some(project => project.id === projectId) ? projectId : undefined);
   }
   async function getAssignment(threadId: string, hostId = 'local') {
+    if (!supportsHost(hostId)) return (record(legacy[assignmentKey])[threadId] as ProjectAssignment | undefined) ?? null;
     await ensureHost(hostId);
     const host = state(hostId), thread = host.started.has(threadId) ? host.threads.get(threadId)! : await readThread(hostId, threadId);
     projection();
     return backendAssignment(hostId, thread.projectId);
   }
   async function setAssignment(threadId: string, hostId: string, assignment: ProjectAssignment | null) {
+    if (!supportsHost(hostId)) {
+      const assignments = { ...record(legacy[assignmentKey]) };
+      if (assignment === null) delete assignments[threadId]; else assignments[threadId] = assignment;
+      await saveClientValue(assignmentKey, assignments); return assignment;
+    }
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
       if (assignment?.projectKind === 'local' && (hostId !== 'local' || assignment.projectOrigin === 'chatgpt') ||
@@ -465,7 +485,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     // Only cross-host / cloud project mixing has an independent local order.
     const oldOrder = strings(legacy['project-order']);
     const orderHosts = new Set(oldOrder.map(id => projectOrderHosts.get(id) ?? 'client'));
-    if (orderHosts.size <= 1 && !orderHosts.has('client')) delete result['project-order'];
+    if (orderHosts.size <= 1 && !orderHosts.has('client') && [...orderHosts].every(hostId => supportsHost(hostId) && hosts.get(hostId)?.ready)) delete result['project-order'];
     return result;
   }
   async function observeResponse(hostId: string, method: string, value: unknown) {
@@ -509,6 +529,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     }
   }
   async function request(hostId: string, method: string, params: ObjectValue = {}) {
+    if (!supportsHost(hostId)) throw new Error('当前主机不支持原生项目和会话分组');
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
       const mutating = !method.endsWith('/list') && !method.endsWith('/read');
@@ -522,6 +543,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function sectionSnapshot(hostId = 'local') {
+    if (!supportsHost(hostId)) throw new Error('当前主机不支持原生会话分组');
     await refreshHost(hostId);
     return cachedSectionSnapshot(hostId);
   }
@@ -531,6 +553,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       threadIds: [...host.members.get(section.id) ?? []] })), pinnedThreadIds: [...host.members.get(PINNED_SECTION_ID) ?? []] };
   }
   async function setSections(hostId: string, desired: SidebarSectionInput[], settings: { mode?: 'merge' | 'replace'; deleteSectionIds?: string[] } = {}) {
+    if (!supportsHost(hostId)) throw new Error('当前主机不支持原生会话分组');
     if (!Array.isArray(desired) || desired.some(section => !section.id || !section.name?.trim() || !Array.isArray(section.threadIds) ||
       section.threadIds.some(id => typeof id !== 'string' || !id) || strings(section.threadIds).length !== section.threadIds.length) ||
       new Set(desired.map(section => section.id)).size !== desired.length) throw new Error('无效的会话分组');
@@ -583,16 +606,19 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
         .map(section => ({ ...section, threadIds: [...host.members.get(section.id) ?? []] })) };
     });
   }
+  const legacyPins = createThreadPins(legacy, async () => { await options.persist(); projection(); }, options.publish);
   const pins = {
     async list(value: SidebarPinsRequest = {}) {
       checkSignal(value.signal);
+      if (value.hostId && !supportsHost(value.hostId)) return { threadIds: strings(legacy[pinKey])
+        .filter(id => knownThreadHosts.get(id) === value.hostId), serverOrderedThreadIds: [] as string[] };
       const ids = value.hostId ? [value.hostId] : options.hostIds?.() ?? ['local'];
       for (const hostId of ids) { checkSignal(value.signal); await refreshHost(hostId); }
       const confirmed = value.hostId ? [...state(value.hostId).members.get(PINNED_SECTION_ID) ?? []] :
         strings([...hosts.values()].filter(host => host.ready).flatMap(host => host.members.get(PINNED_SECTION_ID) ?? []));
       return { threadIds: value.hostId ? confirmed : strings([...strings(legacy[pinKey]), ...confirmed]), serverOrderedThreadIds: confirmed };
     },
-    async set(value: unknown, signalOverride?: AbortSignal) {
+    async set(value: unknown, signalOverride?: AbortSignal): Promise<{ success: boolean }> {
       const params = record(value), { threadId, pinned, beforeThreadId } = params;
       if (typeof threadId !== 'string' || !threadId || typeof pinned !== 'boolean' ||
         beforeThreadId != null && (typeof beforeThreadId !== 'string' || !beforeThreadId)) throw new Error('无效的对话固定参数');
@@ -600,6 +626,17 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       checkSignal(signal); await ensureHost(hostId);
       return enqueue(hostId, async () => {
         checkSignal(signal);
+        if (!supportsHost(hostId)) {
+          const previous = legacy[membershipHostKey], previousHost = knownThreadHosts.get(threadId);
+          const owners = { ...record(previous), [threadId]: hostId };
+          legacy[membershipHostKey] = owners; knownThreadHosts.set(threadId, hostId);
+          try { return await legacyPins.set(value); }
+          catch (error) {
+            if (legacy[membershipHostKey] === owners) { if (previous === undefined) delete legacy[membershipHostKey]; else legacy[membershipHostKey] = previous; }
+            if (previousHost === undefined) knownThreadHosts.delete(threadId); else knownThreadHosts.set(threadId, previousHost);
+            throw error;
+          }
+        }
         const current = await readThread(hostId, threadId);
         if (pinned) {
           const ids = (await page<SidebarThread>(hostId, 'thread/list', { sectionId: PINNED_SECTION_ID,
@@ -613,7 +650,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
         await refresh(hostId); return { success: true };
       });
     },
-    async setOrder(value: unknown) {
+    async setOrder(value: unknown): Promise<{ success: boolean }> {
       const params = record(value), { threadIds, movedThreadId } = params;
       if (!Array.isArray(threadIds) || threadIds.some(id => typeof id !== 'string' || !id) || new Set(threadIds).size !== threadIds.length) throw new Error('无效的固定对话顺序');
       const hostId = typeof params.hostId === 'string' ? params.hostId : typeof movedThreadId === 'string' ? pinHost(movedThreadId) : 'local';
@@ -621,6 +658,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       checkSignal(signal); await ensureHost(hostId);
       return enqueue(hostId, async () => {
         checkSignal(signal);
+        if (!supportsHost(hostId)) return legacyPins.setOrder(value);
         const ids = (await page<SidebarThread>(hostId, 'thread/list', { sectionId: PINNED_SECTION_ID,
           sortKey: 'section_position', sortDirection: 'asc', useStateDbOnly: true })).map(thread => thread.id);
         if (movedThreadId != null && !ids.includes(String(movedThreadId))) return { success: false };
@@ -637,6 +675,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   };
 
   async function setProjectMetadata(hostId: string, projectId: string, values: { appearance?: unknown; threadOrder?: unknown; pinned?: boolean }) {
+    if (!supportsHost(hostId)) throw new Error('当前主机不支持原生项目元数据');
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
       const id = resolveProjectId(hostId, projectId);
@@ -649,6 +688,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function setProjectOrder(hostId: string, projectIds: string[]) {
+    if (!supportsHost(hostId)) throw new Error('当前主机不支持原生项目排序');
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
       await catalog(hostId);
@@ -659,6 +699,8 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function projectThreadIds(hostId: string, projectId: string) {
+    if (!supportsHost(hostId)) return Object.entries(record(legacy[assignmentKey])).flatMap(([threadId, value]) =>
+      assignmentHost(value, originalHosts, originalRemote) === hostId && record(value).projectId === projectId ? [threadId] : []);
     await ensureHost(hostId);
     const id = resolveProjectId(hostId, projectId);
     if (!id) throw new Error('项目不存在：' + projectId);
@@ -669,7 +711,8 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   function ownsGlobal(key: string) { return [...projectKeys, assignmentKey, pinKey].includes(key as typeof projectKeys[number]); }
   function hostForProject(projectId: string) {
     return [...hosts].find(([, host]) => host.aliases.has(projectId))?.[0] ??
-      originalRemote.map(record).find(project => project.id === projectId)?.hostId as string | undefined;
+      projectOrderHosts.get(projectId) ?? (Array.isArray(legacy['remote-projects']) ? legacy['remote-projects'] as unknown[] : originalRemote)
+        .map(record).find(project => project.id === projectId)?.hostId as string | undefined;
   }
   async function saveClientValue(key: string, value: unknown) {
     const previous = legacy[key];
@@ -684,6 +727,13 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   async function setProjectCatalog(hostId: string, desired: ObjectValue[]) {
     // Validate the entire request before its first backend mutation.
     for (const project of desired) if (typeof project.id !== 'string' || !project.id || !projectRoots(project).length) throw new Error('无效的项目目录');
+    if (!supportsHost(hostId)) {
+      for (const project of desired) projectOrderHosts.set(String(project.id), hostId);
+      if (hostId === 'local') await saveClientValue('local-projects', Object.fromEntries(desired.map(project => [String(project.id), project])));
+      else await saveClientValue('remote-projects', [...(Array.isArray(legacy['remote-projects']) ? legacy['remote-projects'] as unknown[] : [])
+        .filter(project => record(project).hostId !== hostId), ...desired]);
+      return;
+    }
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
       const host = state(hostId);
@@ -725,6 +775,13 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       const entries = Object.entries(record(value));
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('需要本机项目表');
       const client = Object.fromEntries(entries.filter(([, value]) => record(value).projectOrigin === 'chatgpt'));
+      if (!supportsHost('local')) {
+        for (const [id, value] of entries) {
+          if (record(value).projectOrigin !== 'chatgpt' && !projectRoots(record(value)).length) throw new Error('无效的项目目录');
+          projectOrderHosts.set(id, 'local');
+        }
+        await saveClientValue(key, Object.fromEntries(entries)); return { success: true };
+      }
       await setProjectCatalog('local', entries.filter(([, value]) => record(value).projectOrigin !== 'chatgpt')
         .map(([id, value]) => ({ ...record(value), id })));
       await saveClientValue(key, client); return { success: true };
@@ -747,7 +804,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
         const hostId = hostForProject(id);
         if (hostId) byHost.set(hostId, [...byHost.get(hostId) ?? [], id]);
       }
-      for (const [hostId, ids] of byHost) await setProjectOrder(hostId, ids);
+      for (const [hostId, ids] of byHost) if (supportsHost(hostId)) await setProjectOrder(hostId, ids);
       await saveClientValue(key, value); return { success: true };
     }
     if (key === 'project-appearances' || key === 'sidebar-project-thread-orders' || key === 'pinned-project-ids') {
@@ -758,7 +815,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       const client: ObjectValue = {};
       for (const id of new Set([...Object.keys(before), ...Object.keys(next)])) {
         const hostId = hostForProject(id);
-        if (!hostId) { if (next[id] !== undefined) client[id] = next[id]; continue; }
+        if (!hostId || !supportsHost(hostId)) { if (next[id] !== undefined) client[id] = next[id]; continue; }
         if (!equal(before[id], next[id])) await setProjectMetadata(hostId, id, pinned ? { pinned: next[id] === true } :
           key === 'project-appearances' ? { appearance: next[id] } : { threadOrder: next[id] });
       }
@@ -771,8 +828,14 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
         const assignment = next[id] as ProjectAssignment | undefined;
         if (record(assignment).projectOrigin === 'chatgpt') { client[id] = assignment; continue; }
         if (record(previous[id]).projectOrigin === 'chatgpt' && assignment === undefined) continue;
+        const hostId = assignment ? assignment.projectKind === 'remote' ? assignment.hostId ?? hostForProject(assignment.projectId) ??
+          assignmentHost(assignment, originalHosts, originalRemote) : 'local' : knownThreadHosts.get(id) ??
+          assignmentHost(previous[id], originalHosts, originalRemote);
+        if (!supportsHost(hostId)) {
+          if (assignment !== undefined) client[id] = assignment.projectKind === 'remote' ? { ...assignment, hostId } : assignment;
+          continue;
+        }
         if (!equal(previous[id], assignment)) {
-          const hostId = assignment ? assignmentHost(assignment, originalHosts, originalRemote) : knownThreadHosts.get(id) ?? 'local';
           await setAssignment(id, hostId, assignment ?? null);
         }
       }
@@ -802,12 +865,12 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   }
   function stageClientAssignments(assignments: ObjectValue) {
     const previous = legacy[assignmentKey];
-    const next = { ...Object.fromEntries(Object.entries(record(previous)).filter(([, value]) => record(value).projectOrigin !== 'chatgpt')),
-      ...Object.fromEntries(Object.entries(assignments).filter(([, value]) => record(value).projectOrigin === 'chatgpt')) };
+    const next = { ...Object.fromEntries(Object.entries(record(previous)).filter(([, value]) => !clientAssignment(value))),
+      ...Object.fromEntries(Object.entries(assignments).filter(([, value]) => clientAssignment(value))) };
     legacy[assignmentKey] = next;
     return () => { if (legacy[assignmentKey] === next) { if (previous === undefined) delete legacy[assignmentKey]; else legacy[assignmentKey] = previous; } };
   }
-  return { ensureHost, refreshHost, observeResponse, observeThreadList: (hostId: string, value: unknown) => observeResponse(hostId, 'thread/list', value),
+  return { supportsHost, ensureHost, refreshHost, observeResponse, observeThreadList: (hostId: string, value: unknown) => observeResponse(hostId, 'thread/list', value),
     observeBackend, persistenceGlobals, snapshotForPersistence: persistenceGlobals, request, pins, sectionSnapshot, cachedSectionSnapshot, setSections,
     getAssignment, setAssignment, restoreAssignment, resolveProjectId, setProjectMetadata, setProjectOrder, projectThreadIds, ownsGlobal, setGlobal, forgetHost, stageClientAssignments,
     hostForThread: (threadId: string) => knownThreadHosts.get(threadId) ?? 'local',

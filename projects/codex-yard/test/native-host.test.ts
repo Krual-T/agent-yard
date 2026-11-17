@@ -831,6 +831,109 @@ test('a disconnected SSH host cannot block local sidebar refresh, order or secti
   assert.equal(remote.messages.length, remoteRequests, 'local sidebar reads must not send RPCs to the disconnected host');
 });
 
+test('an old SSH backend retains ordinary RPCs and legacy membership and pins, then migrates after a newer initialize on reconnect', async t => {
+  const root = await mkdtemp('/tmp/aw-sidebar-old-backend-'), remote = await createFakeCodex(root);
+  t.after(async () => { await remote.close(); await rm(root, { recursive: true, force: true }); });
+  const hostId = 'remote-ssh-discovered:old', streams: ReturnType<typeof createConnection>[] = [];
+  let version = '0.147.0';
+  remote.handlers.set('initialize', () => ({ userAgent: 'disposable-codex-fixture/' + version }));
+  const newerMethods = ['project/list', 'project/read', 'project/create', 'project/update', 'project/move', 'project/delete',
+    'threadSection/list', 'threadSection/create', 'threadSection/update', 'threadSection/delete', 'thread/metadata/update', 'thread/section/move'];
+  for (const method of newerMethods) remote.handlers.set(method, () => { throw new Error('Old backend does not support ' + method); });
+  const h = await fixture(t, undefined, undefined, {
+    hostCatalog: { hosts: [{ hostId, displayName: 'Old SSH', sshAlias: 'old', sshHost: 'old', sshPort: null, identity: null }],
+      projects: [{ hostId, id: 'old-project', remotePath: '/old', label: 'Old project' }], assignments: {} },
+    sshStream: () => { const stream = createConnection(remote.socketPath); streams.push(stream); return stream; },
+  });
+  remote.threads.set('old-chat', fixtureThread('old-chat', '/old'));
+  const client = await h.connect();
+  assert.equal((await client.rpc(1, 'thread/list', {}, hostId)).result.data[0].id, 'old-chat');
+  const initialized = await client.until(message => message.type === 'codex-app-server-initialized' && message.hostId === hostId);
+  assert.equal(initialized.appServerVersion, '0.147.0'); assert.equal(initialized.yardSidebarStateAvailable, false);
+  const assignment = { projectKind: 'remote', projectId: 'old-project', hostId };
+  assert.equal((await projectRequest(client, 'old-start-id', 'getThreadStartProjectId', assignment)).body, null);
+  assert.equal((await projectRequest(client, 'old-membership', 'setMembership', { threadId: 'old-chat', hostId, assignment, projectless: false })).responseType, 'success');
+  client.send({ type: 'fetch', requestId: 'old-pin', url: 'vscode://codex/set-thread-pinned', body: JSON.stringify({ threadId: 'old-chat', hostId, pinned: true }) });
+  assert.equal((await client.until(message => message.requestId === 'old-pin')).responseType, 'success');
+  const persisted = JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals;
+  assert.deepEqual(persisted['thread-project-assignments'], { 'old-chat': assignment });
+  assert.deepEqual(persisted['pinned-thread-ids'], ['old-chat']);
+  assert.equal(persisted['remote-projects'][0].id, 'old-project');
+  assert.equal(remote.messages.some(message => newerMethods.includes(String(message.method))), false);
+  assert.deepEqual((await client.rpc(2, 'thread/list')).result.data, []);
+  const reconnectStart = client.messages.length;
+  for (const stream of streams) stream.destroy();
+  await client.until(message => client.messages.indexOf(message) >= reconnectStart &&
+    message.type === 'codex-app-server-connection-changed' && message.hostId === hostId && message.state === 'disconnected');
+  version = '0.164.0'; for (const method of newerMethods) remote.handlers.delete(method);
+  const upgraded = await client.rpc(3, 'thread/list', {}, hostId);
+  assert.equal(upgraded.error, undefined);
+  const project = [...remote.projects.values()][0]!;
+  assert.equal(upgraded.result.data[0].projectId, project.id);
+  assert.deepEqual(remote.sectionMembers.get(PINNED_SECTION_ID), ['old-chat']);
+  assert.equal((await client.until(message => client.messages.indexOf(message) >= reconnectStart &&
+    message.type === 'codex-app-server-initialized' && message.hostId === hostId)).yardSidebarStateAvailable, true);
+  const migrated = JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals;
+  for (const key of ['remote-projects', 'thread-project-assignments', 'pinned-thread-ids']) assert.equal(migrated[key], undefined, key);
+});
+
+test('native create_thread resolves a cold remote legacy project before start and preserves old backend creation', async t => {
+  for (const version of ['0.164.0', '0.147.0']) await t.test(version, async t => {
+    const root = await mkdtemp('/tmp/aw-cold-remote-create-'), remote = await createFakeCodex(root);
+    t.after(async () => { await remote.close(); await rm(root, { recursive: true, force: true }); });
+    const hostId = 'remote-ssh-discovered:cold';
+    let connections = 0;
+    remote.handlers.set('initialize', () => ({ userAgent: 'disposable-codex-fixture/' + version }));
+    const h = await fixture(t, undefined, undefined, {
+      hostCatalog: { hosts: [{ hostId, displayName: 'Cold SSH', sshAlias: 'cold', sshHost: 'cold', sshPort: null, identity: null }],
+        projects: [{ hostId, id: 'legacy-project', remotePath: '/remote/project', label: 'Remote project' }], assignments: {} },
+      sshStream: () => { connections++; return createConnection(remote.socketPath); },
+    });
+    h.fake.threads.set('caller', fixtureThread('caller', h.root, { turns: [fixtureTurn('calling-turn')] }));
+    assert.equal(connections, 0);
+    const socket = createConnection(join(h.root, 'data/app-tools.sock'));
+    t.after(() => socket.destroy());
+    let buffer = Buffer.alloc(0);
+    const messages: Record<string, any>[] = [];
+    socket.on('data', chunk => {
+      buffer = Buffer.concat([buffer, typeof chunk === 'string' ? Buffer.from(chunk) : chunk]);
+      while (buffer.length >= 4 && buffer.length >= buffer.readUInt32LE(0) + 4) {
+        const size = buffer.readUInt32LE(0);
+        messages.push(JSON.parse(buffer.subarray(4, 4 + size).toString('utf8')));
+        buffer = buffer.subarray(4 + size); socket.emit('reply');
+      }
+    });
+    await once(socket, 'connect');
+    const body = Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+      callerSource: 'codex', hostId: 'local', threadId: 'caller', turnId: 'calling-turn', callId: 'cold-create',
+      namespace: 'codex_app', tool: 'create_thread', arguments: { prompt: 'Work in the remote project',
+        target: { type: 'project', projectId: 'legacy-project', environment: { type: 'local' } } },
+    } }));
+    const header = Buffer.alloc(4); header.writeUInt32LE(body.length); socket.write(Buffer.concat([header, body]));
+    const signal = AbortSignal.timeout(5000);
+    while (!messages.length) await once(socket, 'reply', { signal });
+    const reply = messages[0]!;
+    assert.equal(reply.error, undefined, JSON.stringify(reply));
+    assert.equal(reply.result.success, true, JSON.stringify(reply));
+    const created = JSON.parse(reply.result.contentItems[0].text);
+    assert.equal(created.hostId, hostId); assert.equal(connections, 1);
+    const starts = remote.calls('thread/start'); assert.equal(starts.length, 1);
+    const saved = JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals;
+    if (version === '0.164.0') {
+      const project = [...remote.projects.values()][0]!;
+      assert.notEqual(project.id, 'legacy-project'); assert.equal(starts[0]!.params.projectId, project.id);
+      assert.equal(remote.threads.get(created.threadId)!.projectId, project.id);
+      assert.equal(saved['thread-project-assignments'], undefined);
+      assert.equal(remote.calls('thread/metadata/update').length, 0, 'canonical projectId belongs in thread/start before a rollout exists');
+    } else {
+      assert.equal(Object.hasOwn(starts[0]!.params, 'projectId'), false);
+      assert.deepEqual(saved['thread-project-assignments'][created.threadId], { projectKind: 'remote', projectId: 'legacy-project', hostId });
+      assert.equal(remote.messages.some(message => String(message.method).startsWith('project/') || String(message.method).startsWith('threadSection/') ||
+        message.method === 'thread/metadata/update' || message.method === 'thread/section/move'), false);
+    }
+  });
+});
+
 test('a project chat saves backend membership before its first turn and notifies other pages', async t => {
   const h = await fixture(t), client = await h.connect(), other = await h.connect();
   const project = (await client.rpc(90, 'project/create', { name: 'Fixture project', roots: [{ path: h.root }],
