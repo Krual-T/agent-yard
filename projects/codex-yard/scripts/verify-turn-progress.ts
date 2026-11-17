@@ -72,7 +72,7 @@ try {
   await notice.getByRole('status').filter({ hasText: '正在重试' }).waitFor();
   const item = { ...agentItem('live', 'Resumed fixture output'), phase: 'commentary' };
   fake.threads.get(ids[0])!.turns[1].items.push(item);
-  fake.broadcast({ method: 'item/started', params: { threadId: ids[0], turnId: 'waiting', item } });
+  fake.broadcast({ method: 'item/started', params: { threadId: ids[0], turnId: 'waiting', item: { ...item, text: '' } } });
   fake.broadcast({ method: 'item/agentMessage/delta', params: { threadId: ids[0], turnId: 'waiting', itemId: 'live', delta: 'Resumed fixture output' } });
   await notice.waitFor({ state: 'hidden' });
   checks.push('Native retry errors display immediately; actual output clears the notice');
@@ -94,11 +94,11 @@ try {
   assert.ok(box && box.x >= 0 && box.x + box.width <= 391, 'notice must fit the phone viewport');
   await page.screenshot({ path: join(output, 'phone.png') });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Progress switch fixture' }).first().click();
+  await page.getByText('Progress switch fixture', { exact: true }).first().click();
   await page.getByText('Switch fixture question', { exact: true }).waitFor();
   await page.clock.fastForward(135_000);
   assert.equal(await notice.count(), 0, 'old turn timers must not appear in a different thread');
-  await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Progress waiting fixture' }).first().click();
+  await page.getByText('Progress waiting fixture', { exact: true }).first().click();
   await page.getByText(request, { exact: true }).waitFor();
   await page.clock.fastForward(135_000);
   await notice.getByRole('button', { name: '停止等待' }).click();
