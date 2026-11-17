@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: client-port-forwarding-device-filter-production-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/forwarding-flat-list-20261117/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人要求更新后发布简化面板与接收设备筛选，保留共享后端和通知订阅并恢复小新转发
+- id: client-port-forwarding-device-filter-online-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/forwarding-flat-list-20261117/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS按接收端筛选、设备关联、更多菜单及电脑平板手机布局验收，小新接收端返回200
 - id: client-port-forwarding-device-filter-20261117
   resource: git://lifekernel/88526475/projects/codex-yard/src/native/port-forwarding-view.tsx
   author: agent:jarvis
@@ -113,7 +121,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-17T15:56:38+08:00'
+  at: '2026-11-17T17:01:17+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -146,7 +154,9 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 验证包含216项普通测试、实际CLI 0.164.0与临时OpenSSH服务下的电脑和平板尺寸界面；Yard进程看不到Codex App安装目录，页面异常与外部模型请求均为0。真实Pad6也已通过：来源为本机临时HTTP服务，Pad6通过自己的 `127.0.0.1` 端口读到标记，停止后端口释放；未更改平板配置或保留测试转发。[验收结果](../../projects/codex-yard/.local/port-forwarding-20261113/result.json)及[Pad6结果](../../projects/codex-yard/.local/port-forwarding-20261113/pad6.json)。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)。
 
-2026-11-17，本人要求优化转发面板并按客户端机器筛选，补充“删掉不必要的小字，用布局解释内容”，随后指出层级和按钮过多。源码 `88526475` 已改成单层列表，以“来源 → 接收设备”呈现路径；每条规则只露出启停、打开与“⋯”，编辑、复制地址和删除收进更多菜单，本设备关联和SSH管理折叠在“设备设置”。默认显示本设备规则，可查看全部或指定接收设备；未关联时显示全部，新增规则默认使用当前筛选的接收端。每条规则仍仅在指定接收设备开放端口。类型检查、240项普通测试，以及隐藏App安装目录后真实CLI `0.164.0`、临时OpenSSH和1440/800/390px界面验收通过，页面异常与模型请求均为0。**本轮尚未更新正式服务。**[使用说明](../../projects/codex-yard/README.zh-CN.md#端口转发)、[验收与预览](../../projects/codex-yard/.local/forwarding-flat-list-20261117/result.json)。
+2026-11-17，本人要求优化转发面板并按客户端机器筛选，补充“删掉不必要的小字，用布局解释内容”，随后指出层级和按钮过多。源码 `88526475` 已改成单层列表，以“来源 → 接收设备”呈现路径；每条规则只露出启停、打开与“⋯”，编辑、复制地址和删除收进更多菜单，本设备关联和SSH管理折叠在“设备设置”。默认显示本设备规则，可查看全部或指定接收设备；未关联时显示全部，新增规则默认使用当前筛选的接收端。每条规则仍仅在指定接收设备开放端口。类型检查、240项普通测试，以及隐藏App安装目录后真实CLI `0.164.0`、临时OpenSSH和1440/800/390px界面验收通过，页面异常与模型请求均为0。[使用说明](../../projects/codex-yard/README.zh-CN.md#端口转发)、[验收与预览](../../projects/codex-yard/.local/forwarding-flat-list-20261117/result.json)。
+
+本人随后要求“更新”，16:56正式8765已发布本次验收来源 `3ce87760`，网页进程为 `1576475`。共享CLI后端进程 `1870678`、固定数据目录和通知订阅保留；小新“蓝藻标注”转发已恢复，接收端 `127.0.0.1:7860` 返回HTTP 200，Pad6规则保持停止。部署脚本首次因中文构建转义误判而自动回退，修正检查后发布成功；旧源码保留供回滚。HTTP、HTTPS及14项脚本资源请求正常，线上验证了全部设备、指定接收端、本设备关联、更多菜单及1440/800/390px布局，页面异常为0。刷新Yard即可使用。[部署记录](../../projects/codex-yard/.local/forwarding-flat-list-20261117/deployment/deployment-result.json)、[线上验收](../../projects/codex-yard/.local/forwarding-flat-list-20261117/deployment/online-result.json)。
 
 ## 浏览器任务通知（2026-11-16）
 
