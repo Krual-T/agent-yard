@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻分类原图聚类](wiki/projects/cyanobacteria/image-clustering.md) — 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧
-- [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — R740的7860标注工作台；raw与版本隔离，分类v1.0原始/v1.1重标，分割v1.0原始/v1.1三类/v1.2五类
+- [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — R740的7860标注工作台；分类与分割五个独立版本、五级标签、数据恢复及多人分工入口
 - [蓝藻分类 MAE 推进方案](wiki/projects/cyanobacteria/classification-mae-plan.md) — 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 预计11月21日前写开题报告；研究围绕分类与分割MAE、二值数据集层次化，论文题目待定
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->

@@ -6,10 +6,11 @@
 
 ## 文档
 
+* [蓝藻标注工作台：多人协作](annotation-collaboration.md) - 7860账号与角色、按图片分工、任务转交收回，以及11月17日三次发布与数据保留记录
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
-* [蓝藻标注工作台](classification-review.md) - R740的7860标注工作台；raw与版本隔离，分类v1.0原始/v1.1重标，分割v1.0原始/v1.1三类/v1.2五类
+* [蓝藻标注工作台](classification-review.md) - R740的7860标注工作台；分类与分割五个独立版本、五级标签、数据恢复及多人分工入口
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [蓝藻分类原图聚类](image-clustering.md) - 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧
 * [MBAUNet 的 V1 RGB 迁移实验](mbaunet-v1.md) - RGB迁移版在V1测试前景IoU为72.69%、低于E0的76.33%；469万参数、约快三倍，低分集中在低对比度漏检和浑浊水面误检
