@@ -52,6 +52,7 @@ import { PortForwarding } from './port-forwarding.ts';
 import { adaptYardMenu } from './app-menu-renderer.ts';
 import { adaptNotificationSettings } from './notification-renderer.ts';
 import { adaptFilePreviewModule } from './file-preview-renderer.ts';
+import { adaptFileAttachmentModule } from './file-attachment-renderer.ts';
 import { localHtmlPreview } from './local-html-preview.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { adaptConversationHistory } from './conversation-history-renderer.ts';
@@ -435,6 +436,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         content = adaptYardMenu(path, content);
         content = adaptNotificationSettings(path, content);
         content = adaptFilePreviewModule(path, content);
+        content = adaptFileAttachmentModule(path, content);
         content = adaptNewTabModule(path, content);
         content = adaptConversationHistory(path, content);
       }
