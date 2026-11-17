@@ -20,6 +20,7 @@ import { installNewTab } from './new-tab-view.tsx';
 import { installBrowserNotifications } from './notification-view.tsx';
 import { installConversationHistory } from './conversation-history.ts';
 import { installTurnProgress } from './turn-progress.ts';
+import { installModelProviders } from './model-provider-view.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -79,6 +80,7 @@ installStatsigStartup(application.rDr().StatsigClient, application.jPr(), async 
 });
 installAutomationRecovery(runtime.gzt());
 installTurnProgress(runtime.gzt());
+installModelProviders(runtime.gzt());
 installFilePreviews(runtime.gzt());
 installNewTab(runtime.gzt());
 const react = runtime.hMt();
