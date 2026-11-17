@@ -123,6 +123,11 @@ test('embedded pages navigate, reload and branch their address history without c
   const second = { ...target, browserTabId: 'other' };
   assert.equal(bridge.embeddedPage(second, 'https://restored.test/').url, 'https://restored.test/');
   assert.equal(bridge.embeddedPage(target).url, 'https://third.test/');
+  command('navigate', 'about:blank');
+  assert.equal((published.at(-1)!.snapshot as { tabType: string }).tabType, 'new-tab-page');
+  assert.equal((published.at(-1)!.snapshot as { url: string }).url, '');
+  command('navigate', 'https://third.test/');
+  assert.equal((published.at(-1)!.snapshot as { tabType: string }).tabType, 'web');
   bridge.releaseView(target);
   assert.equal(bridge.embeddedPage(target).url, 'about:blank');
 });

@@ -48,6 +48,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 800 
 const seed = await context.newPage();
 await seed.goto(site + '/seed'); await seed.close();
 const page = await context.newPage();
+page.setDefaultTimeout(15000);
 const errors: string[] = [], checks: string[] = [], commands: string[] = [];
 const report: Record<string, unknown> = { renderer: '26.1013.40934', cli: app.control.server?.userAgent, realDaemonUsed: !fake, errors, checks };
 const consoleMessages: string[] = [];
@@ -64,7 +65,8 @@ page.on('websocket', socket => socket.on('framesent', ({ payload }) => {
 }));
 const frame = () => page.frameLocator('iframe[title="网页内容"]:visible');
 async function capture(name: string) {
-  await page.screenshot({ path: join(output, name + '.png') });
+  console.log('Capturing ' + name);
+  await page.screenshot({ path: join(output, name + '.png'), timeout: 10000 });
   await writeFile(join(output, name + '.txt'), await page.locator('body').ariaSnapshot());
 }
 async function navigate(url: string) {
@@ -83,12 +85,25 @@ try {
   await page.getByRole('button', { name: /^(隐藏侧边栏|Hide sidebar)$/ }).click();
   const newTab = page.getByRole('button', { name: /^(新(?:建)?标签页|New tab)$/ }).first();
   if (!await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).count()) await newTab.click();
+  const navigation = page.getByRole('group', { name: /^(导航|Navigation)$/ });
+  const address = page.getByRole('textbox', { name: /^(搜索或输入网址|Search or enter URL)$/ });
+  assert.equal(await address.count(), 0);
+  assert.equal(await navigation.count(), 0);
+  await capture('00-new-tab');
   await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).fill(site + '/one');
   await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).press('Enter');
   await frame().getByRole('heading', { name: '客户端直接渲染' }).waitFor();
   assert.ok(await frame().getByText('本地会话：已保留', { exact: true }).isVisible());
   assert.equal(context.pages().length, 1);
   assert.equal(await page.getByLabel('浏览器所在电脑').count(), 0);
+  assert.equal(await page.getByRole('button', { name: '连接 Chrome', exact: true }).count(), 0);
+  assert.equal(await page.locator('summary').filter({ hasText: '页面帮助' }).count(), 0);
+  assert.ok(await address.isVisible());
+  assert.equal(await page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true }).count(), 0);
+  const pageBounds = await page.getByRole('region', { name: '浏览器页面', exact: true }).boundingBox();
+  const frameBounds = await page.locator('iframe[title="网页内容"]:visible').boundingBox();
+  assert.equal(frameBounds?.y, pageBounds?.y, 'The web page must fill the panel without an extra mode toolbar');
+  checks.push('New tab has one central search; opening a page shows its address bar without a Chrome or help toolbar');
   checks.push('The New tab search opens a real client-rendered page inside Yard with the fixture session and no pairing or external tab');
   await frame().getByRole('textbox', { name: '页面输入' }).fill('中文原生输入 123');
   await frame().getByRole('button', { name: '确认输入', exact: true }).tap();
@@ -99,12 +114,16 @@ try {
   const body = frame().locator('body');
   await body.hover(); await page.mouse.wheel(0, 500);
   await body.evaluate(element => new Promise<void>(done => {
-    const check = () => element.ownerDocument.defaultView!.scrollY > 100 ? done() : requestAnimationFrame(check); check();
+    const timer = setTimeout(done, 3000);
+    const check = () => {
+      if (element.ownerDocument.defaultView!.scrollY > 100) { clearTimeout(timer); done(); }
+      else requestAnimationFrame(check);
+    }; check();
   }));
+  assert.ok(await body.evaluate(element => element.ownerDocument.defaultView!.scrollY > 100), 'The embedded page must scroll');
   checks.push('Chinese input, touch buttons and native document scrolling work while top navigation remains inside the frame');
   await navigate(site + '/two');
   await frame().getByRole('heading', { name: '客户端直接渲染' }).waitFor();
-  const navigation = page.getByRole('group', { name: /^(导航|Navigation)$/ });
   await navigation.getByRole('button', { name: /^(返回|Back)$/ }).click();
   await page.locator('iframe[title="网页内容"]:visible').evaluate((element, url) => { if ((element as HTMLIFrameElement).src !== url) throw new Error('Back did not restore the first submitted URL'); }, site + '/one');
   await navigation.getByRole('button', { name: /^(前进|Forward)$/ }).click();
@@ -120,20 +139,30 @@ try {
   const firstPageTab = await page.getByRole('tab', { name: '127.0.0.1', exact: true }).getAttribute('id');
   assert.ok(firstPageTab);
   await newTab.click();
+  assert.equal(await address.count(), 0);
+  assert.equal(await navigation.count(), 0);
   const search = page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true });
+  await search.waitFor({ timeout: 60000 });
+  assert.equal(await address.count(), 0);
+  assert.equal(await navigation.count(), 0);
+  checks.push('A second New tab hides the unused address controls');
   await search.fill(site + '/separate'); await search.press('Enter');
   await frame().getByRole('heading', { name: '客户端直接渲染' }).waitFor();
   await page.locator('[id="' + firstPageTab + '"]').click();
   await frame().getByRole('heading', { name: '表单已提交' }).waitFor();
+  assert.ok(await address.isVisible());
   checks.push('A second New tab opens separately and switching back preserves the first document');
   for (const viewport of [{ width: 800, height: 1100 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport);
     assert.ok(await page.locator('iframe[title="网页内容"]:visible').isVisible());
+    assert.ok(await address.isVisible());
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await capture('02-tablet-' + viewport.width);
   }
   await page.reload({ waitUntil: 'commit' });
   await frame().getByRole('heading', { name: '客户端直接渲染' }).waitFor({ timeout: 60000 });
+  const hideSidebar = page.getByRole('button', { name: /^(隐藏侧边栏|Hide sidebar)$/ });
+  if (await hideSidebar.count()) await hideSidebar.click();
   assert.ok((await editor.innerText()).includes('网页切换后保留的草稿'));
   assert.deepEqual(commands, []);
   checks.push('Portrait, landscape and refresh retain the submitted page and chat draft without Chrome host requests');
@@ -141,18 +170,33 @@ try {
   await navigate(site + '/blocked'); await denied;
   assert.equal(await frame().getByRole('heading', { name: '此页面禁止嵌入' }).count(), 0);
   assert.deepEqual(commands, [], 'A refused embed must not connect or proxy automatically');
-  await page.locator('summary:visible').filter({ hasText: '页面帮助' }).click();
   await capture('03-embed-denied');
-  await page.getByRole('button', { name: '连接 Chrome', exact: true }).tap();
-  await page.getByLabel('浏览器所在电脑').waitFor();
-  await page.getByRole('button', { name: '返回网页', exact: true }).tap();
-  await page.locator('iframe[title="网页内容"]:visible').waitFor();
-  checks.push('A site denying embedding stays blocked; Chrome controls appear only after an explicit mode switch');
+  assert.equal(await page.getByRole('button', { name: '连接 Chrome', exact: true }).count(), 0);
+  checks.push('A site denying embedding stays blocked without connecting to Chrome');
+  await navigate('about:blank');
+  await search.waitFor();
+  for (const viewport of [{ width: 800, height: 1100 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    assert.ok(await search.isVisible());
+    assert.equal(await address.count(), 0);
+    assert.equal(await navigation.count(), 0);
+    const searchPageBounds = await page.locator('[data-new-tab-scroll-root]:visible').boundingBox();
+    const tabBounds = await page.getByRole('tabpanel').filter({ has: search }).boundingBox();
+    assert.equal(searchPageBounds?.y, tabBounds?.y, 'A blank browser tab must not reserve an empty navigation row');
+    await capture('04-browser-new-tab-' + viewport.width);
+  }
+  await search.fill(site + '/reopened'); await search.press('Enter');
+  await frame().getByRole('heading', { name: '客户端直接渲染' }).waitFor();
+  assert.ok(await address.isVisible());
+  checks.push('An existing browser tab returning to New tab hides the navigation row in both tablet sizes; reopening a URL restores it');
   assert.deepEqual(errors, []);
   report.ok = true;
 } catch (error) {
   report.ok = false; report.failure = String(error);
-  report.trace = await page.evaluate(() => (window as Window & { embeddedTrace?: unknown[] }).embeddedTrace);
+  report.trace = await Promise.race([
+    page.evaluate(() => (window as Window & { embeddedTrace?: unknown[] }).embeddedTrace),
+    new Promise(resolve => setTimeout(() => resolve('Page trace timed out'), 2000)),
+  ]).catch(() => undefined);
   report.pages = context.pages().map(page => page.url());
   report.console = consoleMessages;
   await capture('failure').catch(() => {}); throw error;

@@ -77,9 +77,13 @@ export class BrowserChrome {
     const key = targetKey(target), page = this.embedded.get(key);
     if (!page) return;
     for (const listener of this.pageListeners.get(key) ?? []) listener();
-    this.publish({ type: 'browser-sidebar-state', ...target, snapshot: chromeSnapshot({ url: page.url,
-      title: page.url === 'about:blank' ? 'New tab' : new URL(page.url).hostname,
-      canGoBack: page.index > 0, canGoForward: page.index < page.history.length - 1 }) });
+    const blank = page.url === 'about:blank';
+    this.publish({ type: 'browser-sidebar-state', ...target, snapshot: {
+      ...chromeSnapshot({ url: blank ? '' : page.url,
+        title: blank ? 'New tab' : new URL(page.url).hostname,
+        canGoBack: page.index > 0, canGoForward: page.index < page.history.length - 1 }),
+      tabType: blank ? 'new-tab-page' : 'web',
+    } });
   }
   private pageCommand(target: BrowserTarget, command: ChromeRequest['command']) {
     this.embeddedPage(target);

@@ -1,14 +1,38 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互、compact及远程项目的反馈与交付
+description: 附件粘贴、会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互及远程项目的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T11:07:22+08:00'
+  at: '2026-11-17T12:31:00+08:00'
 sources:
+- id: browser-panel-cleanup-implementation-20261117
+  resource: git://lifekernel/1e9798fe96193ceab4e188515870c74030855173/projects/codex-yard/src/native/new-tab-renderer.ts
+  author: agent:jarvis
+  title: 删除右栏Chrome模式栏，空白标签统一为新标签页并按网页状态显示地址栏
+- id: browser-panel-cleanup-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/browser-panel-cleanup-20261117/evidence/browser/result.json
+  author: agent:jarvis
+  title: 独立CLI的九组浏览器验收与240项测试通过
+- id: browser-panel-cleanup-deployment-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/browser-panel-cleanup-20261117/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 组合版本上线，HTTP与HTTPS资源、后端、通知和转发核对通过
+- id: file-paste-feedback-20261117
+  resource: conversation://codex/01a1e75c-03a6-7f93-8edf-b20502c3a9ca
+  author: human:tang-shaokun
+  title: 反馈Yard普通文件似乎无法粘贴，图片可以粘贴
+- id: file-paste-implementation-20261117
+  resource: git://lifekernel/a3a70587/projects/codex-yard/src/native/file-attachment-renderer.ts
+  author: agent:jarvis
+  title: 浏览器文件上传后交回原附件管理器，保留原待处理状态、对话代次和SSH传输
+- id: file-paste-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/file-paste-20261117/evidence/result.json
+  author: agent:jarvis
+  title: 无App安装环境下，两个独立真实CLI后端的文件粘贴、拖入、发送、失败和对话切换验收
 - id: prompt-rail-source-20261117
   resource: git://lifekernel/a2d4017a/projects/codex-yard/vendor/codex-app/26.1013.40934/webview/assets/local-conversation-thread-a5549d2fbc3c.js
   author: agent:jarvis
@@ -116,6 +140,16 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
+## 文件粘贴与拖入（2026-11-17）
+
+本人反馈普通文件似乎无法粘贴，图片可以粘贴。源码核对确认：Yard已有图片字节暂存接口，普通文件使用的 `getPathForFile` 则一直返回空，原编辑器随后跳过缺少路径的文件。
+
+修复提交 `a3a70587` 复用现有HTTP上传接口暂存文件，按浏览器 `File` 对象保存宿主路径，再交回原编辑器处理本机附件与SSH传输。同名文件使用不同暂存目录；上传期间保留原待处理状态，切换对话后丢弃过期附件及错误提示。单个文件沿用10 MiB上限，上传错误显示在原提示组件中。固定界面的适配代码保存在自有TypeScript模块，资源命名空间更新为v13。
+
+离线 `npm ci`、类型检查及237项测试通过。一次并发全量复跑出现三项定时计算超时，串行运行同一套237项测试全部通过。屏蔽桌面App安装后，使用独立CLI `0.164.0`、固定UI `26.1013.40934`、本机脚本模型响应和两个独立后端，验证普通文件与Word拖入、中文文件名、同名文件的逐字节保真、本机与SSH发送路径、上传失败后重试，以及上传期间同页切换对话。文字和图片使用真实Ctrl+V回归，页面异常为0。[验收记录](../../../projects/codex-yard/.local/file-paste-20261117/evidence/result.json)
+
+普通文件使用DOM剪贴板与拖入夹具，系统文件管理器的真实剪贴板仍需在对应设备验收。浏览器需在粘贴事件中提供文件内容；只提供文字或路径时可用附件选择。当时交付代码与验证记录；随后随下述右栏修复的组合版本上线。
+
 ## 右栏新标签页与 Pad 反馈（2026-11-17）
 
 本人要求参照新版 Codex App 的实际代码同步右栏，保留搜索框、终端、侧边聊天与文件卡片，排除 Changes。初版 `cd3ba358` 已合入，后续正式版本也包含该实现；本人继续反馈 Pad 上看起来还是旧 UI。
@@ -124,11 +158,15 @@ sources:
 
 2026-11-17 02:13（UTC+8），正式8765切换到 `0d8084c1` 的固定源码包，网页进程1343382；共享Codex daemon1870678保持原启动标识，调度器正常，通知订阅保留，“蓝藻标注”转发恢复。HTTP和正式Tailscale HTTPS均返回v11资源及补齐后的右栏适配。客户端需要刷新页面加载本次更新。正式HTTPS的独立浏览器在800px与1280px均显示搜索框和三张卡片，刷新后仍正常，页面异常为0；线上证据为该目录的 `online-result.json`。
 
-本人进一步明确希望使用客户端浏览器的原生网页，并回答“留在 yard”，要求网页显示在 Yard 右侧标签内。实现 `a2d4017a` 已合入 LifeKernel `main`：网址默认通过 iframe 由访问设备直接渲染，沿用原标签和地址栏；“连接 Chrome”显式切回已有配对与画面控制。整页刷新恢复手动输入的网址；地址栏的前进、后退记录手动导航，网页内部跨站跳转无法同步地址。网站的 X-Frame-Options、CSP frame-ancestors 和浏览器第三方 Cookie 规则继续生效，HTTPS Yard 的混合内容限制也继续适用；直接输入 localhost 指向访问设备。[提问前判断](../lifekernel-pre-question-judgments.md#2026-11-17--yard-客户端原生网页的打开位置)。
+本人进一步明确希望使用客户端浏览器的原生网页，并回答“留在 yard”，要求网页显示在 Yard 右侧标签内。实现 `a2d4017a` 已合入 LifeKernel `main`：网址默认通过 iframe 由访问设备直接渲染，沿用原标签和地址栏；当时保留“连接 Chrome”显式切回已有配对与画面控制。整页刷新恢复手动输入的网址；地址栏的前进、后退记录手动导航，网页内部跨站跳转无法同步地址。网站的 X-Frame-Options、CSP frame-ancestors 和浏览器第三方 Cookie 规则继续生效，HTTPS Yard 的混合内容限制也继续适用；直接输入 localhost 指向访问设备。[提问前判断](../lifekernel-pre-question-judgments.md#2026-11-17--yard-客户端原生网页的打开位置)。
 
 类型检查与234项普通测试通过。隐藏桌面 App 后，使用独立 CLI `0.164.0`、固定 UI `26.1013.40934` 和本机脚本模型响应，验证右栏直接渲染、中文输入、触控、滚动、表单提交、手动导航、多个标签切换、刷新恢复及800×1100和1280×800布局；页面异常为0，默认网页未请求Chrome宿主。测试站点明确禁止嵌入时，浏览器正常拒绝。两套隔离 Chrome 的配对、输入、导航、刷新后重新连接及真实标签保留回归通过。Cookie 验收仅覆盖同站合成会话；本人常用网站与实体 Pad 的登录和软键盘尚未验证。
 
 正式服务部署前发现持续的在途请求。排查时临时接入 Node Inspector；清理表达式中的动态 import 不受该运行上下文支持，产生未处理拒绝，网页进程1343382退出，这是本轮操作失误。网页服务已恢复到上述已验证源码，进程1392214，资源命名空间为v12；原Chrome配置与固定数据目录继续使用，通知密钥、订阅和偏好核对一致，“蓝藻标注”转发恢复运行。共享 Codex daemon1870678始终保持运行。HTTP和Tailscale HTTPS的新版入口、原标签适配与通知资源均返回200；诊断端口已关闭。私人证据位于 `projects/codex-yard/.local/client-web-20261117/`，当前版本以模块 `.local/deployment.json` 为准。
+
+本人随后指出新标签页同时出现顶部地址栏和中间搜索框，并明确要求修复重复入口、删除“连接 Chrome”栏。修复 `41317815` 删除“网页／页面帮助／连接 Chrome”整栏及旧远程画面控件；新标签页只保留中间的文件／网址搜索框，打开网页后显示原导航栏。浏览器回到空白页时统一发布新标签页状态，清除顶部导航及其占位。终端、侧边聊天和文件三张卡片继续使用。类型检查和240项测试通过；屏蔽桌面App安装后，真实CLI `0.164.0` 配合固定UI `26.1013.40934` 的九组浏览器验收通过，覆盖800×1100与1280×800布局、中文输入、触控、导航、刷新和空白页切换，页面异常为0；未操作实体Pad。[验收证据](../../../projects/codex-yard/.local/browser-panel-cleanup-20261117/evidence/browser/result.json)。
+
+2026-11-17 12:19（UTC+8），最终组合源码 `1e9798fe` 已合入本地 `main` 并更新正式8765，包含同期已合入的通知跳转和文件粘贴修复。网页进程1475347从固定源码包启动，资源命名空间为v14；共享Codex daemon1870678保持原进程，通知密钥、订阅和偏好核对一致，“蓝藻标注”转发恢复运行。HTTP与Tailscale HTTPS的14项资源均返回200，并核对已包含地址栏条件显示的适配；刷新Yard即可加载。[部署记录](../../../projects/codex-yard/.local/browser-panel-cleanup-20261117/deployment/deployment-result.json)。
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 

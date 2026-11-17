@@ -6,7 +6,7 @@ tags: [datgs, ai4ss, wiki, weknora, code-review]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-17T11:12:55+08:00
+  at: 2026-11-17T11:18:41+08:00
 sources:
   - id: original-request
     resource: conversation://codex/01a1e2e1-ce4a-7e20-9c22-f8df4be6d34b
@@ -159,6 +159,8 @@ HTML表格保留原始竖线、42/84和历史行。standard、exhaustive的观�
 ### 共同对标下的维护行为差异从哪里来
 
 11月17日追加核对两个固定上游版本：`v0.9.0`的[`wiki_ingest_batch.go:2082`](https://github.com/Tencent/WeKnora/blob/f17ee8a8da901bd658a4cb25f40b5fd41adbfdd7/internal/application/service/wiki_ingest_batch.go#L2082)直接取`page.Content`，第2116行将其作为`ExistingContent`与新增、撤回证据交给改写模板；`main`的[第2163行及其后调用](https://github.com/Tencent/WeKnora/blob/ad9149dd1bd27eafcdd100a6ab48dfbce26080c3/internal/application/service/wiki_ingest_batch.go#L2163)沿用这一机制。`v0.9.0`的批次更新流程没有按旧页`LastEditSource`冻结正文，其[`wiki_page.go:119`](https://github.com/Tencent/WeKnora/blob/f17ee8a8da901bd658a4cb25f40b5fd41adbfdd7/internal/application/service/wiki_page.go#L119)在保存时更新正文及本次编辑来源，并校验表格行保留。
+
+本人进一步追问人工编辑后再上传同主题资料时的上游处理。`v0.9.0`的[`prompts_wiki.go:280`](https://github.com/Tencent/WeKnora/blob/f17ee8a8da901bd658a4cb25f40b5fd41adbfdd7/internal/agent/prompts_wiki.go#L280)要求保留仍有效且属于本主题的旧信息；新证据明确推翻旧内容时更新正文并记录变更，冲突不明确时保留旧内容并追加冲突说明。人工补充与其他旧正文一起进入模型，保留依赖提示词约束，正文可被整理或修订。保存路径在[`wiki_page.go:247`](https://github.com/Tencent/WeKnora/blob/f17ee8a8da901bd658a4cb25f40b5fd41adbfdd7/internal/application/service/wiki_page.go#L247)原子保存被替换版本和新版；保留期内的历史版本可用于回退，历史数量有上限。
 
 AI4SS旧基线`7bfbeacdd9423a59b5d0b84a91177b1c5cacb71e`的`repositories/wiki_repository.py:1119`已有`_pipeline_protected`：页面`last_edit_source != "pipeline"`就跳过自动更新；第1153—1162行已按来源保存`content/summary`并拼接整页。PR1101在第1198行及第1400行继续使用这套保护规则，PR说明也明确保留来源独立贡献和人工编辑保护。PR1098则将完整旧正文带入后续融合，替换了这些旧维护规则。
 
