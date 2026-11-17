@@ -59,6 +59,7 @@ import { localHtmlPreview } from './local-html-preview.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { adaptConversationHistory } from './conversation-history-renderer.ts';
 import { adaptStartupModule } from './startup-renderer.ts';
+import { adaptMessageSubmission } from './message-submission-renderer.ts';
 import { startupSidebar } from './startup-sidebar.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { ModelProviders } from './model-providers.ts';
@@ -99,6 +100,7 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
     content = adaptNewTabModule(path, content);
     content = adaptConversationHistory(path, content);
     content = adaptStartupModule(path, content);
+    content = adaptMessageSubmission(path, content);
   }
   return content;
 }

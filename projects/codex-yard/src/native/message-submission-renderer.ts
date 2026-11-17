@@ -1,0 +1,105 @@
+// Show the composer's preparation phase with the native user-message component.
+// Transport, configuration deferral, queue admission, errors and draft recovery
+// remain owned by the pinned renderer. Nothing here sends or persists a message.
+const preparationState = `
+var yardPreparingMessages, yardVisiblePreparingMessages;
+function yardPreparingState() {
+  return yardPreparingMessages ??= Dc(q, () => []);
+}
+function yardPreparingViewState() {
+  return yardVisiblePreparingMessages ??= H(q, (key, { get }) => {
+    const messages = get(yardPreparingState(), key), confirmed = get(nAa, key);
+    return messages.filter(message => !confirmed.includes(message.id));
+  }, { autoDispose: true });
+}
+function yardPrepareUserMessage(scope, key, text, cwd) {
+  const message = ZHo({ context: { ...scope.get(nJ), prompt: text }, cwd, text });
+  scope.set(yardPreparingState(), key, messages => [...messages, message]);
+  return { id: message.id, deferred: false,
+    update(text) {
+      this.deferred = false;
+      scope.set(yardPreparingState(), key, messages => messages.map(item => item.id === message.id
+        ? { ...item, text, context: { ...item.context, prompt: text } } : item));
+    },
+    release() {
+      scope.set(yardPreparingState(), key, messages => messages.filter(item => item.id !== message.id));
+    },
+  };
+}
+export { yardPrepareUserMessage, yardPreparingViewState };
+`;
+
+const preparingView = `
+import { yardPreparingViewState } from "./app-initial-a68277f60b93.js";
+function yardPreparingUserMessages({ conversationId, hostId }) {
+  const messages = R(yardPreparingViewState(), { threadId: conversationId, hostId });
+  const end = (0, NA.useRef)(null), latest = messages.at(-1)?.id;
+  (0, NA.useLayoutEffect)(() => {
+    if (latest != null) end.current?.scrollIntoView({ block: "end" });
+  }, [latest]);
+  return (0, PA.jsx)("div", { ref: end, children: messages.map(message => (0, PA.jsxs)("div", {
+    className: "py-4", "data-yard-preparing-message": message.id,
+    children: [(0, PA.jsx)(Jv, { speaker: "user" }), (0, PA.jsx)(sy, {
+      message: message.text, cwd: message.cwd, threadId: conversationId, hostId,
+      hideActions: true, sentAtMs: null, messageStatus: "正在发送…",
+    })],
+  }, message.id)) });
+}
+`;
+
+const beginPreparation = `
+let yardSubmission = u.yardPreparingSubmission, yardDeferred = false;
+let yardThreadId = WC(s), yardText = u.promptRawOverride ?? l.getText();
+yardSubmission?.update(yardText);
+if (yardSubmission == null && o.type === "local" && s.get(jT)?.type === "local"
+    && yardThreadId != null && !u.aeonInitialization && u.navigation !== "background"
+    && _ == null && e.editingQueuedMessagePosition == null && yardText.trim()
+    && !yardText.trimStart().startsWith("/")) {
+  yardSubmission = yardPrepareUserMessage(s, {
+    hostId: s.get(g_, yardThreadId), threadId: yardThreadId,
+  }, yardText, o.cwd);
+  yardPreparing.current = yardSubmission;
+  u = { ...u, yardPreparingSubmission: yardSubmission };
+}
+try {
+if((d||a.submitBlockReason==="loading-local-config")`;
+
+/** Adapter for the checked-in UI version; never edit the upstream snapshot. */
+export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
+  const edits: [string, string][] = path === '/assets/app-initial-a68277f60b93.js' ? [
+    // Include preparations in the same client-message-ID reconciliation as
+    // admitted messages, so a streamed/optimistic turn replaces its placeholder.
+    ['nAa=H(q,(e,{get:t})=>{let n=t(qq,e);',
+      'nAa=H(q,(e,{get:t})=>{let n=[...t(qq,e)??[],...t(yardPreparingState(),e)];'],
+  ] : path === '/assets/app-primary-f5ea123a0407.js' ? [
+    ['m=(0,qX.useRef)(null);(0,qX.useEffect)(()=>{let e=s.get(Um)',
+      'm=(0,qX.useRef)(null);let yardPreparing=(0,qX.useRef)(null);(0,qX.useEffect)(()=>()=>{yardPreparing.current?.release();yardPreparing.current=null},[s,f]);(0,qX.useEffect)(()=>{let e=s.get(Um)'],
+    ['if((d||a.submitBlockReason===`loading-local-config`)', beginPreparation],
+    ['&&b({type:`composer`,options:u})){u.onDeferred?.();return}',
+      '&&b({type:`composer`,options:u})){yardDeferred=true;if(yardSubmission)yardSubmission.deferred=true;u.onDeferred?.();return}'],
+    ['if(y(u,a.submitBlockReason===`file-uploads`||a.submitBlockReason===`image-uploads`)){u.onDeferred?.();return}',
+      'if(y(u,a.submitBlockReason===`file-uploads`||a.submitBlockReason===`image-uploads`)){yardDeferred=true;if(yardSubmission)yardSubmission.deferred=true;u.onDeferred?.();return}'],
+    ['?(T=!0,u.onDeferred?.(),!0):!1},prompts:s.get(rIe)',
+      '?(T=yardDeferred=true,yardSubmission&&(yardSubmission.deferred=true),u.onDeferred?.(),!0):!1},prompts:s.get(rIe)'],
+    ['return(0,qX.useEffect)(()=>{oKe(s,r,()=>l.getText()',
+      'return(0,qX.useEffect)(()=>{if(!v&&yardPreparing.current?.deferred){yardPreparing.current.release();yardPreparing.current=null}},[v]),(0,qX.useEffect)(()=>{oKe(s,r,()=>l.getText()'],
+    ['m.current===v&&(m.current=null)),k()})}),g=!a.disabled',
+      'm.current===v&&(m.current=null)),k()})}finally{if(!yardDeferred){yardSubmission?.release();if(yardPreparing.current===yardSubmission)yardPreparing.current=null}}}),g=!a.disabled'],
+    ['ct=Ae!=null&&p!=null?p.slice(Qo.length):xh()',
+      'ct=Ae!=null&&p!=null?p.slice(Qo.length):te.yardPreparingSubmission?.id??xh()'],
+    ['ct??=void 0;let pt;', 'ct??=te.yardPreparingSubmission?.id;let pt;'],
+  ] : path === '/assets/local-conversation-thread-a5549d2fbc3c.js' ? [
+    ['onUserScrollToTop:Rt,children:[z,zt]',
+      'onUserScrollToTop:Rt,children:[z,zt,(0,PA.jsx)(yardPreparingUserMessages,{conversationId:a,hostId:l})]'],
+  ] : [];
+  if (!edits.length) return content;
+  let source = content.toString('utf8');
+  for (const [before, after] of edits) {
+    if (source.split(before).length !== 2) throw new Error('发送消息适配与固定界面版本不匹配：' + path);
+    source = source.replace(before, after);
+  }
+  source += path.includes('/app-initial-') ? preparationState
+    : path.includes('/app-primary-') ? '\nimport { yardPrepareUserMessage } from "./app-initial-a68277f60b93.js";'
+    : preparingView;
+  return Buffer.from(source);
+}

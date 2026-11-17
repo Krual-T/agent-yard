@@ -55,6 +55,8 @@
     "pretest:automations:cli": "npm run build:host",
     "test:automations:cli": "node scripts/verify-automation-cli.ts --ui",
     "test:new-chat:ui": "node --use-env-proxy scripts/verify-new-chat.ts",
+    "pretest:send:ui": "npm run build:host",
+    "test:send:ui": "node scripts/verify-message-submission.ts",
     "test:terminal:ui": "node --use-env-proxy scripts/verify-terminal.ts",
     "pretest:notifications:ui": "npm run build:host",
     "test:notifications:ui": "node scripts/verify-notifications.ts"
