@@ -146,8 +146,15 @@ try {
   await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'CLI switch fixture' }).first().click();
   await page.getByText('CLI response 1/3', { exact: true }).waitFor({ timeout: 10000 });
   const editor = page.getByRole('textbox').last();
-  await editor.fill('Reply HISTORY_LIVE_OK'); await editor.press('Enter');
+  await editor.fill('Reply HISTORY_LIVE_OK');
+  const sendStarted = performance.now();
+  await editor.press('Enter');
+  const sentBubble = page.getByRole('region', { name: /^(Conversation|对话)$/ }).locator('.bg-user-message').filter({ hasText: 'Reply HISTORY_LIVE_OK' });
+  await sentBubble.waitFor({ timeout: 800 });
+  report.sendBubbleMs = Math.round(performance.now() - sendStarted);
   await page.getByText('HISTORY_LIVE_OK', { exact: true }).waitFor({ timeout: 30000 });
+  assert.equal(await sentBubble.count(), 1, 'the real CLI reply must retain one user bubble after admission');
+  checks.push('Existing-thread submission displays a local bubble immediately and reconciles with the real CLI turn');
   checks.push('Same-page switch continues the existing CLI conversation and displays its streamed reply');
   await app.control.request('turn/start', { threadId: ids[0],
     input: [{ type: 'text', text: 'HISTORY_COMMAND HISTORY_REENTER', text_elements: [] }] }, { mutating: true });

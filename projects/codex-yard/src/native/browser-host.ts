@@ -14,6 +14,7 @@ import type { AssignmentRequest, MembershipRequest, ProjectAssignment, Projectle
 import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge.ts';
 import { visualizationService } from './visualizations.ts';
 import { HistoryStartup } from './history-startup.ts';
+import { BrowserThreadReadState } from './browser-thread-read-state.ts';
 
 const version = '26.1013.40934';
 const historyStartup = new HistoryStartup(new URLSearchParams(location.search).get('initialRoute'), 15_000, !isMiniWindow);
@@ -29,6 +30,8 @@ let sidebarBootstrap: SidebarBootstrap | null = null;
 const rpcKey = (hostId: unknown, id: unknown) => 'rpc:' + String(hostId ?? 'local') + ':' + String(id);
 const workerKey = (workerId: unknown, id: unknown) => 'worker:' + String(workerId) + ':' + String(id);
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
+const threadReadState = new BrowserThreadReadState((hostId, params) => requestHost('thread-read-state', { hostId, ...params }));
+Object.assign(window, { workbenchThreadReadState: threadReadState });
 const files = new BrowserFiles(requestHost);
 Object.assign(window, { workbenchStageFiles: (selected: File[]) => files.stageFiles(selected) });
 Object.assign(window, { workbenchUploadLocalFileAttachments: (hostId: string, attachments: ObjectValue[]) => requestHost('upload-local-file-attachments', { hostId, attachments }) });
@@ -46,6 +49,11 @@ const publish = (message: HostMessage) => {
     else request.resolve(message.body);
   } else window.postMessage(message, location.origin);
 };
+const publishFocus = () => publish({ type: 'electron-window-focus-changed',
+  isFocused: document.visibilityState === 'visible' && document.hasFocus(), occurredAtMs: Date.now() });
+window.addEventListener('focus', publishFocus);
+window.addEventListener('blur', publishFocus);
+document.addEventListener('visibilitychange', publishFocus);
 registerTerminalShortcut(window, () => publish({ type: 'toggle-terminal' }));
 const mini = createMiniHost(publish);
 const chrome = new BrowserChrome(requestHost, publish);
@@ -118,7 +126,11 @@ function connect() {
       sidebarBootstrap.globalStateEntries = sidebarBootstrap.globalStateEntries.filter(entry => !keys.includes(entry.key));
     }
     if (message.hostId) connectedHosts.add(message.hostId);
-    if (message.type === 'mcp-response') pending.delete(rpcKey(message.hostId, message.message.id));
+    if (message.type === 'mcp-response') {
+      const key = rpcKey(message.hostId, message.message.id);
+      threadReadState.observe(message, pending.get(key));
+      pending.delete(key);
+    } else threadReadState.observe(message);
     if (message.type === 'worker-response') pending.delete(workerKey(message.workerId, message.response.id));
     if (message.type === 'fetch-response') pending.delete('fetch:' + message.requestId);
     if (!chrome.acceptsHostSnapshot(message)) return;
@@ -151,6 +163,7 @@ if (isMiniWindow) window.addEventListener('pagehide', event => {
   hostRequests.clear();
 });
 async function send(message: HostMessage) {
+  if (message.type === 'electron-window-focus-request') { publishFocus(); return; }
   if (mini.handle(message)) return;
   if (chrome.intercept(message)) return;
   if (openClientBrowser(message)) return;
@@ -164,11 +177,17 @@ async function send(message: HostMessage) {
   // notifications. Avoid serializing the multi-megabyte Statsig snapshot.
   if (message.type === 'shared-object-set' || message.type === 'codex-runtimes-config-changed') return;
   if (message.type === 'persisted-atom-sync-request') {
+    localStorage.removeItem('codex:persisted-atom:unread-thread-ids-by-host-v1');
     const saved = record(JSON.parse(localStorage.getItem('native-atoms') || '{}'));
+    if ('unread-thread-ids-by-host-v1' in saved) {
+      delete saved['unread-thread-ids-by-host-v1'];
+      localStorage.setItem('native-atoms', JSON.stringify(saved));
+    }
     publish({ type: 'persisted-atom-sync', state: { 'electron:onboarding-projectless-completed': true, ...saved }, canWritePrimaryWindowTabPersistence: true });
     return;
   }
   if (message.type === 'persisted-atom-update') {
+    if (message.key === 'unread-thread-ids-by-host-v1') return;
     const saved = record(JSON.parse(localStorage.getItem('native-atoms') || '{}'));
     if (message.deleted) delete saved[String(message.key)];
     else saved[String(message.key)] = updatedAtom(saved[String(message.key)] ?? saved[String(record(message.recordUpdate).legacyStorageKey)], message);
@@ -184,7 +203,10 @@ async function send(message: HostMessage) {
   await historyStartup.wait(message);
   await opened;
   if (message.type === 'worker-request' && message.request) pending.set(workerKey(message.workerId, message.request.id), message);
-  else if (message.request) pending.set(rpcKey(message.hostId, message.request.id), message);
+  else if (message.request) {
+    threadReadState.begin(message);
+    pending.set(rpcKey(message.hostId, message.request.id), message);
+  }
   if (message.type === 'worker-request-cancel') pending.delete(workerKey(message.workerId, message.id));
   if (message.type === 'fetch') pending.set('fetch:' + message.requestId, message);
   socket.send(JSON.stringify(message));

@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: pad-silent-banner-repair-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-banner-click-20261118/final-state.json
+  author: agent:jarvis
+  title: 实机定位动态栏静音拦截，关闭通知事件接管后确认系统横幅恢复且静音保留
+- id: pad-silent-banner-screenshot-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-banner-click-20261118/banner-final.jpg
+  author: agent:jarvis
+  title: Pad保持静音时实际显示Yard横幅的截图
 - id: superagent-target-correction-20261118
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
@@ -37,7 +45,7 @@ sources:
 - id: sidebar-ordering-and-read-state-20261118
   resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
   author: human:tang-shaokun
-  title: 本人提出完成未读及进行中会话前置、保留时间排序；同轮只读核对CLI协议与Yard实现
+  title: 本人要求完成未读及进行中前置、复用app server、考虑最近50条排序并尽力查全额外状态
 - id: superagent-research-request-20261118
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
@@ -214,11 +222,7 @@ generated:
 
 ## 会话列表排序与未读（2026-11-18）
 
-本人希望项目会话列表将“已完成且未读”和“进行中”放在前面，同时保留按最新时间排序；尚未指定这两类之间的先后。Jarvis建议按“完成未读、进行中、其他”分三档，每档按最近活动倒序。本轮完成核验，尚未实施排序调整。
-
-本机独立CLI与共享daemon均为`0.164.0`。由该CLI生成的协议及[官方列表文档](https://learn.chatgpt.com/docs/app-server#list-threads-with-pagination--filters)确认：`thread/list.sortKey`支持`created_at`、`updated_at`、`recency_at`和`section_position`，方向支持`asc`、`desc`；位置排序要求非空`sectionId`。接口接受单个排序键，状态与未读优先需要由Yard组合。Yard[初始侧栏请求](../../projects/codex-yard/src/native/server.ts)当前使用`recency_at`，限定首批50条。
-
-共享daemon的真实只读响应包含`readStates`，按会话ID返回`firstUnread`和`revision`；`firstUnread`非空表示未读。CLI还提供`thread/readState/update`和变更通知。固定UI`26.1013.40934`的当前Yard宿主仍使用客户端未读集合`unread-thread-ids-by-host-v1`，由[浏览器宿主](../../projects/codex-yard/src/native/browser-host.ts)的`native-atoms`本地存储持久化。Jarvis建议后续接入app server的持久未读状态，统一多设备来源；排序同时处理分页，并让初始侧栏与完整侧栏使用同一规则，避免首批50条之外的未读或活跃会话遗漏。
+本人要求复用app server的未读状态，并尽力查全Yard额外维护的数据；随后提出最近50条内排序。实现、协议核验、完整审计与部署状态统一见[未读复用与状态归属审计](codex-yard/thread-state-ownership.md)。
 
 ## 客户端端口转发（2026-11-13）
 
@@ -255,6 +259,14 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 本人随后要求“更新”。核对发现正式服务12:19部署的 `1e9798fe` 已包含此次通知修复，运行文件与已合入 `main` 的修复一致。13:01使用独立浏览器、隔离Linux通知服务和隐藏App安装目录的环境复验正式HTTPS：系统通知点击能在已有页面往返切换两条对话，重复点击和两边未发送的中文草稿均保留；整页请求、宿主重连和页面异常均为0。关闭全部Yard页面后，通知能新开目标对话。HTTP与HTTPS均提供新版脚本；原设备订阅保留，小新“蓝藻标注”转发仍在运行。此次复验无需再次重启正式服务，用户刷新Yard一次即可加载新版。[线上验收](../../projects/codex-yard/.local/notification-navigation-20261117/online/result.json)。
 
 2026-11-18，本人确认 Pad Chrome 的设置与通知恢复后，补充反馈等待输入事件缺少提醒。排查确认 `request_user_input_async` 产生带 `questions`、`delivery: async` 的消息，线程保持运行且没有阻塞输入标记，原观察器漏掉了这类事件。源码已补接每条提问消息的提醒，并在关闭网页后增量补查；重复事件与重启保持去重，补查跳过问题均已回答的卡片，提醒类别仍由设备设置控制。类型检查与259项测试（并发2）通过；干净Git源码且隐藏App安装目录后，真实CLI `0.164.0`、固定UI `26.1013.40934` 验证了来源连接及全部网页关闭后的异步提问通知，页面异常为0。[实现与使用](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json)。正式8765尚未部署这次修复。
+
+### Pad 静音横幅（2026-11-18）
+
+本人反馈 Pad 静音时能收到 Yard 消息但没有横幅；点击通知整页刷新的反馈在实机复验后由本人确认已恢复，随后明确只修横幅。Pad6 使用 Chrome 安装的 Yard 网页应用；一次真实通知点击复用了原页面，消息约270毫秒获确认，页面创建时间保持不变。
+
+横幅的持续拦截来自系统动态栏 `AxDynamicBar`：通知渠道复核时已是高等级4、“在屏幕上弹出”已开，但系统日志仍明确记录 `PEEK suppressed: suppressed by AxDynamicBar`。动态栏接管普通通知后，其自身提醒又会受静音模式抑制。按本人授权，仅将 `notification` 加入动态栏禁用事件列表，原 `vpn` 项保留；动态栏总开关开启、Pad保持静音、勿扰关闭。实测日志转为 `PEEK allowed` 并出现横幅动画，截图确认顶部横幅可见。没有修改 Yard 通知代码或重启正式服务。[拦截与修复证据](../../projects/codex-yard/.local/pad-banner-click-20261118/)、[横幅截图](../../projects/codex-yard/.local/pad-banner-click-20261118/banner-final.jpg)。
+
+这版系统的入口是 **系统设置 → crDroid 设置 → 状态栏 → 动态栏 → 事件 → 通知栏**，该通知栏开关现为关闭，其他动态栏功能保留。`heads_up_timeout=5` 在当前系统中表示5秒，已核对源码，保持原值。后续排查同类问题时，除应用渠道和勿扰外，还需查看 SystemUI 的 `NotifInterruptLog`，避免遗漏动态栏的接管规则。[系统拦截规则](https://github.com/crdroidandroid/android_frameworks_base/blob/16.0/packages/SystemUI/src/com/android/systemui/statusbar/notification/interruption/CommonVisualInterruptionSuppressors.kt)、[动态栏静音判断](https://github.com/crdroidandroid/android_frameworks_base/blob/16.0/packages/SystemUI/src/com/android/systemui/axdynamicbar/domain/AxDynamicBarInteractor.kt)。
 
 ## 正式服务与已配置能力
 

@@ -71,6 +71,8 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). To customize the server, co
 
 The sidebar opens with up to 50 current local conversations, read directly from the backend while the full workspace loads. You can select a conversation immediately; the workspace keeps that selection when it takes over. This initial view includes project membership and available pins, and does not load conversation history. SSH lists and the composer become available as the full workspace starts. `npm run test:startup:ui` records both initial-list paint and workspace takeover; add `-- --check-handoff` to verify selection during startup.
 
+Unread state comes from app-server, shared with other clients of that backend. Automatic read acknowledgements and manual marks use its revision-guarded updates; old browser unread markers are removed. With chronological sorting, loaded conversations rank unread inactive threads first, active threads second, then other threads, newest first within each group. The initial request remains limited to 50; existing pagination continues without an extra history scan. Pinned and explicit manual orders stay in place. The current state audit and remaining duplicate stores are documented in [State ownership](docs/state-ownership.md).
+
 To share the twelve conversation tools with desktop clients using that daemon,
 preview `npm run tools:configure` from the deployed checkout. Add `-- --apply`
 after reviewing the plan. See [registration and migration](docs/native-app-tools.md#explicit-registration-for-app-and-yard).
@@ -160,6 +162,8 @@ npm run test:app-tools
 ```
 
 Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend and may create real test conversations or execute commands. Inspect a script's configuration before running it against your own account. GitHub CI runs the portable tests, not these live checks.
+
+`npm run test:read-state:cli` uses a disposable CLI `0.164.0`, a scripted loopback model provider and two independent Chromium contexts. It checks priority order, automatic and manual read marks, synchronization, reloads and legacy marker removal. It needs no personal account or external model requests. Evidence stays in ignored `.local/thread-read-state/`; `AGENTS_READ_STATE_EVIDENCE` selects its output directory.
 
 `npm run test:turn-progress:ui` uses the fixed renderer and a disposable backend to check silent waits, native retry events, resumed output, continuation drafts, native interruption, same-page navigation and phone layout. It requires Chromium; evidence stays in ignored `.local/turn-progress/`. Run it under the shared heavy-browser lock. The timer uses progress observed while viewing the turn; running tools and pending approvals keep their native status. Copying reads at most five recent turn summaries and keeps the current request and latest completed answer, omitting image data. Review the draft, stop the original task, then send it in a new chat on the same execution host. Codex owns network retries; Yard does not replay tasks or alter provider timeouts.
 

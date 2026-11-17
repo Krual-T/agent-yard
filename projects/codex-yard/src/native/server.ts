@@ -11,6 +11,7 @@ import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { CodexConnection } from '../../lib/codex.ts';
+import type { RpcMessage } from '../../lib/codex.ts';
 import { createAppTools } from '../../lib/app-tools.ts';
 import { computerConfig } from '../../lib/computer.ts';
 import { createHostToolHandler } from '../../lib/host-tools.ts';
@@ -59,7 +60,9 @@ import { localHtmlPreview } from './local-html-preview.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { adaptConversationHistory } from './conversation-history-renderer.ts';
 import { adaptStartupModule } from './startup-renderer.ts';
+import { adaptMessageSubmission } from './message-submission-renderer.ts';
 import { startupSidebar } from './startup-sidebar.ts';
+import { adaptThreadReadState } from './thread-read-state-renderer.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { ModelProviders } from './model-providers.ts';
 import { ProviderRouting } from './provider-routing.ts';
@@ -98,7 +101,9 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
     content = adaptFileAttachmentModule(path, content);
     content = adaptNewTabModule(path, content);
     content = adaptConversationHistory(path, content);
+    content = adaptThreadReadState(path, content);
     content = adaptStartupModule(path, content);
+    content = adaptMessageSubmission(path, content);
   }
   return content;
 }
@@ -187,7 +192,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       let connection = hostId === 'local' ? control : fileConnections.get(hostId);
       if (!connection) {
         connection = new CodexConnection('', { createConnection: () => (options.sshStream ?? createSshProxyStream)(sshHosts.get(hostId)!, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000 });
-        connection.on('message', message => notifications.observe(hostId, message));
+        connection.on('message', message => observeBackend(hostId, message));
         fileConnections.set(hostId, connection);
       }
       await connection.connect();
@@ -225,6 +230,14 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
+  function observeBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
+    notifications.observe(hostId, message);
+    if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') {
+      for (const [client, connections] of clients) if (connections.has(hostId)) {
+        send(client, { type: 'mcp-notification', hostId, method: message.method, params: message.params });
+      }
+    }
+  }
   const modelProviders = new ModelProviders({ globals, persist });
   const writtenCatalogs = new Set<string>();
   const providerRouting = new ProviderRouting({
@@ -278,7 +291,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     let connection = hostId === 'local' ? control : fileConnections.get(hostId);
     if (!connection) {
       connection = new CodexConnection('', { createConnection: () => (options.sshStream ?? createSshProxyStream)(sshHosts.get(hostId)!, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000 });
-      connection.on('message', message => notifications.observe(hostId, message));
+      connection.on('message', message => observeBackend(hostId, message));
       fileConnections.set(hostId, connection);
     }
     await connection.connect();
@@ -334,7 +347,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
     fetch: options.notificationFetch, intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
     .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
-  control.on('message', message => notifications.observe('local', message));
+  control.on('message', message => observeBackend('local', message));
   // A daemon request is broadcast to every page subscribed to its thread.
   // Retain each result through the turn so another page or a replay only replies.
   const legacyTitleCalls = new Map<string, Map<string, ReturnType<typeof callHostTool>>>();
@@ -607,7 +620,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     connections.set(hostId, connection);
     const current = connection;
     current.on('message', (message: { id?: string | number; method: string; params: unknown }) => {
-      notifications.observe(hostId, message);
+      observeBackend(hostId, message);
+      if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') return;
       const params = record(message.params);
       if (hostId === 'local' && message.method === 'turn/completed') {
         legacyTitleCalls.delete(JSON.stringify([params.threadId, record(params.turn).id]));
@@ -786,7 +800,15 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'startup-sidebar': {
         const result = await control.request('thread/list', { limit: 50, sortKey: 'recency_at',
           archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true });
-        return startupSidebar(result.data as unknown as ObjectValue[], globals);
+        return startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {});
+      }
+      case 'thread-read-state': {
+        if (typeof params.threadId !== 'string' || !params.threadId) throw new Error('无效的会话ID');
+        const connection = await connectedFor(client, connections, hostId);
+        if (params.unread === undefined) return connection.request('thread/read', { threadId: params.threadId, includeTurns: false });
+        if (typeof params.unread !== 'boolean' || typeof params.expectedRevision !== 'string') throw new Error('无效的未读状态参数');
+        return connection.request('thread/readState/update', { threadId: params.threadId,
+          operation: { type: params.unread ? 'unread' : 'read' }, expectedRevision: params.expectedRevision }, { mutating: true });
       }
       case 'upload-local-file-attachments': {
         await toolConnection(hostId);

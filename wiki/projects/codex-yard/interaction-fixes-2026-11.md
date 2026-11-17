@@ -1,7 +1,7 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 发送气泡延迟、模型长等待与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览
+description: 发送气泡立即显示、模型长等待与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览
 tags:
 - wiki-curation
 status: draft
@@ -9,6 +9,18 @@ generated:
   by: agent:jarvis
   at: '2026-11-18T02:23:01+08:00'
 sources:
+- id: send-bubble-fix-20261118
+  resource: git://lifekernel/7969c4e6/projects/codex-yard/src/native/message-submission-renderer.ts
+  author: agent:jarvis
+  title: 点击发送后在异步准备前显示原生用户气泡，按同一消息ID交接并沿用原生失败恢复
+- id: send-bubble-fix-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-optimism-20261118/fix-verification/result.json
+  author: agent:jarvis
+  title: 发送、恢复等待、配置等待、切换取消及失败重试的隔离界面验收
+- id: send-bubble-cli-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-optimism-20261118/real-cli/result.json
+  author: agent:jarvis
+  title: 干净源码屏蔽App安装后的真实CLI发送气泡及流式回复验收
 - id: send-bubble-feedback-20261118
   resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
   author: human:tang-shaokun
@@ -211,16 +223,21 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## 发送后用户气泡延迟（2026-11-18，已排查待修复）
+## 发送后用户气泡延迟（2026-11-18，已修复待部署）
 
 本人反馈发送后消息要过一会儿才进入对话，并明确延迟的是自己发出的消息气泡。[^send-bubble-feedback-20261118]
 
 以当时正式部署源码 `9242ec6c`、固定界面 `26.1013.40934`、临时数据与协议夹具进行隔离复验，屏蔽桌面App安装目录。单轮观测中，已有对话从Enter到气泡出现为875毫秒，新对话为487毫秒；两者均在发送回执之前显示。将已有对话的 `thread/resume` 回执扣住1551毫秒时，等待期间未出现气泡；释放后，气泡在发送后2481毫秒出现，`turn/start` 回执仍保持暂停。发送期间也观测到浏览器主线程长任务。上述数字对应本机合成场景，用户设备上的具体耗时需另行测量。[^send-bubble-validation-20261118]
 
-当前固定界面已有乐观显示，已有对话的显示仍会等待会话恢复与发送准备。建议在点击发送时立即插入“发送中”气泡，再后台完成恢复和提交，失败时保留内容并提供重试。本轮完成定位，运行代码与正式服务保持原版本。
+固定界面原有的乐观显示位于会话恢复与发送准备之后。本人随后要求修复；代码 `7969c4e6` 将已有对话的本地显示提前到异步准备之前，复用原生用户消息组件，显示“正在发送…”。消息按主机和会话隔离，准备、原生乐观轮次与服务端确认沿用同一个消息ID，交接时保留一条气泡。发送、权限及配置准备继续走原路径；明确失败后保留原生恢复内容和重试入口，切换对话时清理准备气泡并沿用草稿恢复。固定上游资源保持原样，资源命名空间最终更新为v21，避免与同期未读状态适配的v20缓存重合。[^send-bubble-fix-20261118]
+
+类型检查与合并同期改动后的267项普通测试通过。干净源码导出后屏蔽 `/usr/lib/chatgpt` 与 `/opt`，隔离界面验证普通发送、扣住会话恢复、扣住配置读取、等待期间切换及明确失败后重试；气泡在等待解除前已显示，覆盖回执与流式确认交接、刷新后不重复显示，页面异常为0。真实CLI `0.164.0` 配合本机脚本提供方，验证已有对话发送及流式回复，气泡约210毫秒出现；固定UI为 `26.1013.40934`。数字对应本机隔离场景。正式服务尚未部署本次修复。[^send-bubble-fix-validation-20261118][^send-bubble-cli-validation-20261118]
 
 [^send-bubble-feedback-20261118]: 本人反馈及进一步澄清见sources同名条目。
 [^send-bubble-validation-20261118]: 私人证据目录中的 `probe.mjs`、`result.json` 与四组截图；后端为合成协议夹具，未调用外部模型。
+[^send-bubble-fix-20261118]: 修复实现见sources同名条目；实现与界面验收脚本一同提交。
+[^send-bubble-fix-validation-20261118]: 私人验收目录中的 `result.json`、恢复等待与失败恢复截图，以及类型检查和普通测试日志。
+[^send-bubble-cli-validation-20261118]: 私人验收目录中的 `result.json` 和隔离CLI截图；提供方仅监听本机，未使用个人模型账号。
 
 ## 模型长等待与续接（2026-11-17）
 
