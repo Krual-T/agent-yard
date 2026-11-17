@@ -58,6 +58,7 @@ import { adaptFileAttachmentModule } from './file-attachment-renderer.ts';
 import { localHtmlPreview } from './local-html-preview.ts';
 import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { adaptConversationHistory } from './conversation-history-renderer.ts';
+import { startupSidebar } from './startup-sidebar.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 
 interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
@@ -730,6 +731,11 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
     switch (endpoint) {
+      case 'startup-sidebar': {
+        const result = await control.request('thread/list', { limit: 50, sortKey: 'recency_at',
+          archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true });
+        return startupSidebar(result.data as unknown as ObjectValue[], globals);
+      }
       case 'upload-local-file-attachments': {
         await toolConnection(hostId);
         const paths = hostPaths.get(hostId);

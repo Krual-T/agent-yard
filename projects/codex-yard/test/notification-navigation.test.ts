@@ -52,13 +52,14 @@ test('a notification opens its target when no Yard tab is available and upgrades
 test('the browser queues a notification during startup and uses the native router for local, SSH and Scheduled routes', async () => {
   let receive: (event: any) => void = () => { throw new Error('Missing Service Worker listener'); };
   const published: any[] = [], acknowledgements: boolean[] = [];
+  let savedAtoms: string | null = null;
   class Socket extends EventTarget { send() {} }
-  const window: any = { addEventListener() {}, postMessage: (value: unknown) => published.push(value),
+  const window: any = Object.assign(new EventTarget(), { postMessage: (value: unknown) => published.push(value),
     navigator: { serviceWorker: { addEventListener(_type: string, listener: typeof receive) { receive = listener; } } },
-  };
+  });
   runInNewContext(await readFile(new URL('../.local/native-host.js', import.meta.url), 'utf8'), {
-    window, WebSocket: Socket, URL, URLSearchParams, location: { origin, href: origin + '/' },
-    localStorage: { getItem: () => null }, history: { replaceState() {} },
+    window, Event, WebSocket: Socket, URL, URLSearchParams, location: { origin, href: origin + '/' },
+    localStorage: { getItem: () => savedAtoms }, history: { replaceState() {} },
     setTimeout() {}, matchMedia: () => ({ matches: false }), performance: { timeOrigin: 0 },
   });
   const deliver = (url: string, sourceOrigin = origin) => receive({ origin: sourceOrigin,
@@ -76,4 +77,7 @@ test('the browser queues a notification during startup and uses the native route
   deliver('/', 'https://other.test');
   assert.equal(published.length, 4);
   assert.equal(acknowledgements.length, 4);
+  savedAtoms = JSON.stringify({ 'client-thread-bindings-v1': { 'client-alias': 'daemon-thread' } });
+  await window.electronBridge.sendMessageFromView({ type: 'browser-sidebar-owner-sync', ownerRoutePath: '/local/client-alias' });
+  assert.equal(window.workbenchStartupSidebar.route(), '/local/daemon-thread', 'startup handoff uses the same resolved route as the URL');
 });

@@ -82,8 +82,8 @@ try {
         scheduled = true;
         requestAnimationFrame(() => {
           scheduled = false;
-          const row = [...document.querySelectorAll('#app-shell-sidebar [data-app-action-sidebar-thread-row]')]
-            .find(row => row.getBoundingClientRect().height > 0 && row.textContent?.trim());
+          const row = [...document.querySelectorAll('[data-yard-startup-thread-row], #app-shell-sidebar [data-app-action-sidebar-thread-row]')]
+            .find(row => !row.closest('[inert]') && row.getBoundingClientRect().height > 0 && row.textContent?.trim());
           if (!row) return;
           state.firstRow = performance.now();
           observer.disconnect();
@@ -95,6 +95,12 @@ try {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     for (const warm of [false, true]) {
+      const profiler = process.env.AGENTS_STARTUP_PROFILE === '1' ? await context.newCDPSession(page) : undefined;
+      if (profiler) {
+        await profiler.send('Profiler.enable');
+        await profiler.send('Performance.enable');
+        await profiler.send('Profiler.start');
+      }
       if (warm) await page.reload({ waitUntil: 'commit' });
       else await page.goto(app.url, { waitUntil: 'commit' });
       try {
@@ -105,6 +111,12 @@ try {
         await writeFile(join(output, 'failure.txt'), await page.locator('body').ariaSnapshot());
         await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, messages: fake.messages }, null, 2));
         throw error;
+      }
+      if (profiler) {
+        const { profile } = await profiler.send('Profiler.stop');
+        await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}.cpuprofile`), JSON.stringify(profile));
+        await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}-metrics.json`), JSON.stringify(await profiler.send('Performance.getMetrics')));
+        await profiler.detach();
       }
       const report = await page.evaluate(() => ({
         ...(window as unknown as { yardStartupProbe: object }).yardStartupProbe,
@@ -118,6 +130,12 @@ try {
       reports.push(entry);
       console.log(JSON.stringify({ ...entry, resources: undefined, longTasks: undefined }));
       if (!warm) await page.screenshot({ path: join(output, `cold-${round}.png`) });
+      await page.waitForFunction(() => !document.getElementById('yard-startup') &&
+        (!('workbenchStartupSidebar' in window) || performance.getEntriesByName('workbench-workspace-visible').length > 0), undefined, { timeout: 15000 });
+      Object.assign(entry, await page.evaluate(() => ({
+        workspaceVisible: performance.getEntriesByName('workbench-workspace-visible')[0]?.startTime ?? null,
+        workspaceMarks: performance.getEntriesByType('mark').map(entry => ({ name: entry.name, at: entry.startTime })),
+      })));
       if (warm) {
         await page.evaluate(() => {
           document.addEventListener('click', () => performance.mark('startup-probe-click'), { once: true, capture: true });
@@ -146,6 +164,91 @@ try {
       assert.deepEqual(errors, []);
     }
     await context.close();
+  }
+  if (process.argv.includes('--check-handoff')) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      if (location.pathname !== '/') return;
+      const observer = new MutationObserver(() => {
+        const row = [...document.querySelectorAll<HTMLButtonElement>('[data-yard-startup-thread-row]')]
+          .find(row => row.textContent === 'Startup conversation 0');
+        if (!row) return;
+        observer.disconnect();
+        requestAnimationFrame(() => {
+          row.click();
+          performance.mark('startup-probe-early-selection');
+        });
+      });
+      observer.observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(app.url, { waitUntil: 'commit' });
+    await page.getByText('Startup answer 0', { exact: true }).waitFor({ timeout: 30000 });
+    await page.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 15000 });
+    const marks = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType('mark').map(entry => [entry.name, entry.startTime])));
+    assert.ok(marks['startup-probe-early-selection'] < marks['workbench-render-requested'], 'selection must happen before the full renderer mounts');
+    assert.equal(new URL(page.url()).searchParams.get('initialRoute'), '/local/' + ids[0]);
+    assert.equal(await page.locator('#root').getAttribute('inert'), null, 'handoff must restore input and accessibility');
+    assert.deepEqual(errors, []);
+    reports.push({ earlySelectionPassed: true, marks });
+    await page.screenshot({ path: join(output, 'early-selection.png') });
+    // Extensionless links use the server's initial-route meta tag; startup
+    // must follow that same route and also release non-conversation pages.
+    for (const route of ['/local/' + ids[0], '/plugins', '/settings/connections/ssh']) {
+      await page.goto(app.url + route, { waitUntil: 'commit' });
+      try { await page.waitForFunction(conversation => conversation ? performance.getEntriesByName('workbench-workspace-visible').length > 0 :
+        !!document.querySelector('#root [data-app-shell-frame]') && !document.getElementById('root')?.inert && !document.getElementById('yard-startup'),
+      route.startsWith('/local/'), { timeout: 20000 }); }
+      catch (error) {
+        await writeFile(join(output, 'route-failure.json'), JSON.stringify({ route, state: await page.evaluate(() => ({
+          route: (window as unknown as { workbenchStartupSidebar: { route(): string | null } }).workbenchStartupSidebar.route(),
+          shell: !!document.querySelector('[data-app-shell-frame]'), rows: document.querySelectorAll('[data-app-action-sidebar-thread-row]').length,
+          text: document.body.innerText, marks: performance.getEntriesByType('mark').map(entry => ({ name: entry.name, at: entry.startTime })),
+        })) }, null, 2));
+        throw error;
+      }
+      assert.equal(await page.locator('#root').getAttribute('inert'), null);
+      if (route.startsWith('/local/')) await page.getByText('Startup answer 0', { exact: true }).waitFor();
+    }
+    assert.deepEqual(errors, []);
+    reports.push({ directRoutesTakeOver: true });
+    await context.close();
+
+    // Restored, collapsed projects intentionally contain no mounted thread
+    // rows. They must still take over from the initial metadata view.
+    hosts.splice(0); // Offer only the local fixture to this new browser client.
+    const collapsed = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const collapsedPage = await collapsed.newPage();
+    await collapsedPage.addInitScript(paths => {
+      localStorage.setItem('native-atoms', JSON.stringify({
+        ...Object.fromEntries(paths.map(path => [`sidebar-project-expanded-v1-codex:${path}`, false])),
+      }));
+    }, projectPaths);
+    await collapsedPage.goto(app.url, { waitUntil: 'commit' });
+    try { await collapsedPage.waitForFunction(() => performance.getEntriesByName('workbench-workspace-visible').length > 0, undefined, { timeout: 20000 }); }
+    catch (error) {
+      await writeFile(join(output, 'collapsed-failure.json'), JSON.stringify(await collapsedPage.evaluate(() => ({
+        text: document.body.innerText, shell: !!document.querySelector('[data-app-shell-frame]'),
+        projects: [...document.querySelectorAll('[data-app-action-sidebar-project-id]')].map(project => ({ id: project.getAttribute('data-app-action-sidebar-project-id'), collapsed: project.getAttribute('data-app-action-sidebar-project-collapsed') })),
+        marks: performance.getEntriesByType('mark').map(entry => ({ name: entry.name, at: entry.startTime })),
+      })), null, 2));
+      throw error;
+    }
+    await collapsedPage.locator('[data-app-action-sidebar-project-collapsed="true"]').first().waitFor();
+    assert.equal(await collapsedPage.locator('[data-app-action-sidebar-project-collapsed="true"]').count(), projectPaths.length);
+    reports.push({ collapsedProjectsTakeOver: true });
+    await collapsedPage.addInitScript(() => {
+      const saved = JSON.parse(localStorage.getItem('native-atoms') ?? '{}');
+      saved['sidebar-collapsed-sections-v1'] = { chats: true, cloud: true, pinned: true, threads: true };
+      localStorage.setItem('native-atoms', JSON.stringify(saved));
+    });
+    await collapsedPage.reload({ waitUntil: 'commit' });
+    await collapsedPage.waitForFunction(() => performance.getEntriesByName('workbench-workspace-visible').length > 0, undefined, { timeout: 20000 });
+    assert.equal(await collapsedPage.locator('#app-shell-sidebar [data-app-action-sidebar-thread-row]:visible').count(), 0);
+    reports.push({ collapsedSectionsTakeOver: true });
+    await collapsed.close();
   }
   if (process.argv.includes('--check-empty')) {
     fake.threads.clear();
