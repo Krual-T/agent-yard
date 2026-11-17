@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: pad-silent-banner-repair-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-banner-click-20261118/final-state.json
+  author: agent:jarvis
+  title: 实机定位动态栏静音拦截，关闭通知事件接管后确认系统横幅恢复且静音保留
+- id: pad-silent-banner-screenshot-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-banner-click-20261118/banner-final.jpg
+  author: agent:jarvis
+  title: Pad保持静音时实际显示Yard横幅的截图
 - id: superagent-target-correction-20261118
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
@@ -251,6 +259,14 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 本人随后要求“更新”。核对发现正式服务12:19部署的 `1e9798fe` 已包含此次通知修复，运行文件与已合入 `main` 的修复一致。13:01使用独立浏览器、隔离Linux通知服务和隐藏App安装目录的环境复验正式HTTPS：系统通知点击能在已有页面往返切换两条对话，重复点击和两边未发送的中文草稿均保留；整页请求、宿主重连和页面异常均为0。关闭全部Yard页面后，通知能新开目标对话。HTTP与HTTPS均提供新版脚本；原设备订阅保留，小新“蓝藻标注”转发仍在运行。此次复验无需再次重启正式服务，用户刷新Yard一次即可加载新版。[线上验收](../../projects/codex-yard/.local/notification-navigation-20261117/online/result.json)。
 
 2026-11-18，本人确认 Pad Chrome 的设置与通知恢复后，补充反馈等待输入事件缺少提醒。排查确认 `request_user_input_async` 产生带 `questions`、`delivery: async` 的消息，线程保持运行且没有阻塞输入标记，原观察器漏掉了这类事件。源码已补接每条提问消息的提醒，并在关闭网页后增量补查；重复事件与重启保持去重，补查跳过问题均已回答的卡片，提醒类别仍由设备设置控制。类型检查与259项测试（并发2）通过；干净Git源码且隐藏App安装目录后，真实CLI `0.164.0`、固定UI `26.1013.40934` 验证了来源连接及全部网页关闭后的异步提问通知，页面异常为0。[实现与使用](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json)。正式8765尚未部署这次修复。
+
+### Pad 静音横幅（2026-11-18）
+
+本人反馈 Pad 静音时能收到 Yard 消息但没有横幅；点击通知整页刷新的反馈在实机复验后由本人确认已恢复，随后明确只修横幅。Pad6 使用 Chrome 安装的 Yard 网页应用；一次真实通知点击复用了原页面，消息约270毫秒获确认，页面创建时间保持不变。
+
+横幅的持续拦截来自系统动态栏 `AxDynamicBar`：通知渠道复核时已是高等级4、“在屏幕上弹出”已开，但系统日志仍明确记录 `PEEK suppressed: suppressed by AxDynamicBar`。动态栏接管普通通知后，其自身提醒又会受静音模式抑制。按本人授权，仅将 `notification` 加入动态栏禁用事件列表，原 `vpn` 项保留；动态栏总开关开启、Pad保持静音、勿扰关闭。实测日志转为 `PEEK allowed` 并出现横幅动画，截图确认顶部横幅可见。没有修改 Yard 通知代码或重启正式服务。[拦截与修复证据](../../projects/codex-yard/.local/pad-banner-click-20261118/)、[横幅截图](../../projects/codex-yard/.local/pad-banner-click-20261118/banner-final.jpg)。
+
+这版系统的入口是 **系统设置 → crDroid 设置 → 状态栏 → 动态栏 → 事件 → 通知栏**，该通知栏开关现为关闭，其他动态栏功能保留。`heads_up_timeout=5` 在当前系统中表示5秒，已核对源码，保持原值。后续排查同类问题时，除应用渠道和勿扰外，还需查看 SystemUI 的 `NotifInterruptLog`，避免遗漏动态栏的接管规则。[系统拦截规则](https://github.com/crdroidandroid/android_frameworks_base/blob/16.0/packages/SystemUI/src/com/android/systemui/statusbar/notification/interruption/CommonVisualInterruptionSuppressors.kt)、[动态栏静音判断](https://github.com/crdroidandroid/android_frameworks_base/blob/16.0/packages/SystemUI/src/com/android/systemui/axdynamicbar/domain/AxDynamicBarInteractor.kt)。
 
 ## 正式服务与已配置能力
 
