@@ -1,12 +1,12 @@
 ---
 type: Code Review
 title: DATGS 后端 PR1098：Wiki 内核对齐意图复审
-description: 六项缺口已修复并更新原PR；后端296项、前端相关35项通过，保留模型质量与扩展回归边界
+description: 六项缺口已修复；与陈泽PR1101有10个文件冲突，来源存储、人工维护与重新生成语义需要统一
 tags: [datgs, ai4ss, wiki, weknora, code-review]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-17T02:41:49+08:00
+  at: 2026-11-17T10:24:46+08:00
 sources:
   - id: original-request
     resource: conversation://codex/01a1e2e1-ce4a-7e20-9c22-f8df4be6d34b
@@ -48,16 +48,29 @@ sources:
     resource: command://ssh/fayu-dev-tsk/tmp/pr1098-fixes-eval-20261117/report.md
     author: agent:jarvis
     title: 同一合成资料三档粒度及受影响提示修订的真实模型回放
+  - id: parallel-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1101
+    author: project:datgs-backend
+    title: 陈泽的Wiki跟随WeKnora0.9.0升级PR
+  - id: parallel-pr-inspection
+    resource: command://ssh/fayu-dev-tsk/datgs-backend/git-merge-tree/2026-11-17
+    author: agent:jarvis
+    title: 固定两个来源和develop提交的三方合并预演及独立源码兼容审阅
+  - id: weknora-v090
+    resource: https://github.com/Tencent/WeKnora/releases/tag/v0.9.0
+    author: project:Tencent-WeKnora
+    title: 官方v0.9.0标签对应f17ee8a8
 ---
 
 # DATGS 后端 PR1098：Wiki 内核对齐意图复审
 
-**当前判断（2026-11-17）：主体机制符合原意，复审指出的六项缺口已修复并更新原PR。**
+**当前判断（2026-11-17）：主体机制符合原意，六项复审缺口已修复；后端PR1098已合入develop，与陈泽PR1101仍有10个文件冲突。**
 
 本人在本会话授权修复，随后明确“12这两个也一起修了”，本轮覆盖全部六项。后端来源为
 `ce647143fd6f87e56606c384664e5d0f020f87b9`，通过普通merge同步`develop@6f20bf35`；
 配套[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)
-来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。均沿用原分支，未合并部署。
+来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。修复均沿用原分支。
+11月17日本轮结束核对，后端PR1098已合入`develop@db2e9d52`；前端PR及部署状态未在本轮结束时复验。
 
 | 复审问题 | 修后行为 |
 | --- | --- |
@@ -79,6 +92,65 @@ HTML表格保留原始竖线、42/84和历史行。standard、exhaustive的观�
 不把机械规则通过或单次样例作为事实覆盖可靠性估计。
 
 下方保留11月16日固定来源的缺陷依据及初次复现，供核对问题与修法。
+
+## 与陈泽PR1101的兼容性（2026-11-17）
+
+两份后端PR的目标均为`develop`。检查期间，PR1098已合入，Codeup更新时间为10:24:39；PR1101仍待审阅。结束前通过`git ls-remote`、PR详情及合并历史核对远端状态，并重做目标分支合并预演。
+
+| 对象 | 固定提交 | 分支 |
+| --- | --- | --- |
+| 本人PR1098 | `ce647143fd6f87e56606c384664e5d0f020f87b9` | `user/tangshaokun/weknora-wiki-core` |
+| 陈泽PR1101 | `fa76b023498a6d0e9e7ba7f12308360d3cd31445` | `feat/ai4ss-wiki-weknora-v09` |
+| 初次核对目标 | `c600bf5539d5e23aea2d53157f38e60e54ad7473` | `develop` |
+| 结束核对目标，已含PR1098 | `db2e9d52fb52e992cff89bcab69625e3007d934e` | `develop` |
+
+**两个PR之间有10个文件无法自动合并，另有自动合并后的接口和数据结构重叠。** 两版实现覆盖同一条Wiki生成与维护流程，需统一生成器、保存方式及任务语义。Jarvis建议以PR1098作为统一实现，按功能核对PR1101仍有无需要补入的独立改动；这符合本轮已确定的完整旧正文融合和人工正文持续维护要求。两份PR原样依次合入会保留冲突，整文件选边还会引入下面的数据兼容问题。
+
+本人随后追问两份PR的意图差异。根据双方PR说明及实现，两者共同目标是改善主题识别、多资料融合、自动目录和全库图谱。PR1098将完整主题页作为持续维护对象，连同撤回、分块启停和队列恢复一起调整；PR1101增强现有生成流程，同时保留按来源保存独立贡献、人工接管后保护正文的规则。版本选择分别是后续`main`快照与`v0.9.0`；合并时最关键的决策是页面持续更新和人工维护政策，不能把所有实现差异直接归因于版本号。
+
+### Git冲突范围
+
+在开发机主仓库使用`git merge-tree --write-tree --name-only`预演，没有切换分支或修改工作目录、暂存区，也未创建合并提交。
+
+- 初次目标`c600bf55`与PR1098：退出码0，可自动合并。
+- 初次目标`c600bf55`与PR1101：退出码1，冲突文件为`docs/experience/CHANGELOG.md`。
+- PR1098与PR1101：退出码1，共10个冲突文件，其中3个业务源码、3个测试文件和4个文档文件。
+- 结束目标`db2e9d52`已包含PR1098；与PR1101预演仍有同样10个文件冲突。PR1101的Codeup状态为`UNDER_REVIEW/HAS_CONFLICT`。
+
+业务源码路径相对`app/modules/agent/applications/ai4ss/knowledge/`，测试路径相对`tests/apps/ai4ss/integration/`：
+
+| 范围 | 冲突文件 |
+| --- | --- |
+| 业务源码 | `processing_service.py`、`repositories/wiki_repository.py`、`wiki_generation.py` |
+| 测试 | `api/test_knowledge_wiki.py`、`test_knowledge_pipeline.py`、`test_knowledge_wiki_generation.py` |
+| 文档 | `docs/experience/20261107_wiki_generator_migration.md`、`docs/experience/CHANGELOG.md`、`docs/guides/AI4SS_KNOWLEDGE_V2.md`、`docs/guides/CHANGELOG.md` |
+
+旧生成器经验文档属于删除与修改冲突，其余9个属于内容冲突。两份PR共有13个改动文件；其中`router.py`、`schemas.py`、`wiki_service.py`虽然自动合并成功，仍需人工统一。
+
+### 行为和数据结构冲突
+
+以下源码位置均使用表中的固定来源，业务路径沿用上表目录。
+
+| 对象 | PR1098 | PR1101 | 混用的影响 |
+| --- | --- | --- | --- |
+| `page_metadata.sources` | 保存来源标题、别名和引用审计，正文保存在整页；来源项不含`content/summary` | 来源项保存独立`content/summary`，通过`merged_content`形成整页 | PR1098生成的多来源页交给PR1101流程时，`processing_service.py:375`直接读取其他来源的`value["content"]`，存在明确的`KeyError`路径；必须统一读写结构 |
+| 人工编辑后的页面 | 完整旧正文继续进入模型，版本检查后更新 | 人工编辑或待处理`out_of_date`使页面跳过自动更新 | 相同资料更新产生不同维护行为；PR1101的位置调整也会进入人工保护 |
+| 重新生成遗漏旧主题 | 保留未生成的旧主题，撤回由独立任务处理 | 为遗漏主题生成`remove_source=True`，删除其来源贡献；无贡献则归档 | 相同重生成事件可能导致主题保留或归档，需保留统一的生命周期 |
+| 独立人工引用 | 单独登记人工加入的对话引用，撤回来源时保留独立归属 | 从贡献集合重算`source_refs/chunk_refs` | 与持续自动维护同时采用时，需要保留独立引用的归属处理 |
+
+直接依据：PR1098的`repositories/wiki_repository.py:525,544,1476,1534,1541,1562,1604`、`wiki_generation.py:718,725`、`wiki_generation_rules.py:311,331`；PR1101的`processing_service.py:375`、`wiki_generation.py:385`、`repositories/wiki_repository.py:540,1198,1226,1271,1280,1400,1444,1458,1462`。数据兼容问题由源码读写路径确认，本轮没有运行切换版本后的数据库复现。
+
+三方合并生成的树为`6d8b07241f50c003b18fd8f6e5e863833b1ff8cf`。读取该树确认：
+
+- `router.py`同时保留两处`GET /wiki/graph`与同名`get_wiki_graph`。PR1098的入口接受概览、邻域、深度和数量参数，PR1101的入口只接受空间与用户身份。
+- `wiki_service.py`保留两处同名`get_graph`，后定义的PR1098函数覆盖前定义的PR1101函数；两个路由最终都会引用后定义函数。不能据此把PR1101新增路由视为其原有图谱实现仍被使用。
+- `schemas.py`的`GeneratedWikiPage`重复声明`expected_version`，并同时保留`folder_path/category_path`和`content/merged_content`两套字段。后声明还覆盖了PR1098对版本号的上限约束。
+
+这些是自动合并树的静态结果；业务源码仍有冲突标记，未作为可运行候选执行组合测试。本轮没有修改应用代码、两份PR或共享服务。
+
+### WeKnora基准版本
+
+本人这轮Wiki内核对照与PR1098使用的是11月16日官方`main`固定提交`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，见[原对照报告](调研报告.md)。陈泽PR1101明确采用`v0.9.0`标签，官方对应提交`f17ee8a8da901bd658a4cb25f40b5fd41adbfdd7`。两个参考点不同，实际合并取舍以上面的实现行为为依据。
 
 ## 首次复审范围（2026-11-16）
 

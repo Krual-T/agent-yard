@@ -1,12 +1,12 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 11月17日六项复审缺口已修复并更新原PR；后端296项、前端相关35项通过，尚未合并部署
+description: 11月17日后端PR1098已合入develop；六项复审缺口已修复，与陈泽PR1101有10个文件冲突
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-17T02:41:49+08:00
+  at: 2026-11-17T10:24:46+08:00
 sources:
   - id: weknora-backend-review-20261116
     resource: ../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md
@@ -94,7 +94,7 @@ sources:
 
 本人确认目标为对齐WeKnora的实际生成和维护机制，根据相同资料、旧页面及变更事件检查算法和行为；字段名、数据库和入口可适配AI4SS既有合同。对照固定官方`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，早期差异见[调研报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)。
 
-当前[后端PR1098](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098)来源为`ce647143fd6f87e56606c384664e5d0f020f87b9`，已普通merge同步`develop@6f20bf35`；[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。分支均为`user/tangshaokun/weknora-wiki-core`，未合并、部署或回填业务页面。
+当前[后端PR1098](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098)来源为`ce647143fd6f87e56606c384664e5d0f020f87b9`，已合入`develop@db2e9d52fb52e992cff89bcab69625e3007d934e`；[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)修复时来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。分支均为`user/tangshaokun/weknora-wiki-core`。11月17日早间的冲突检查确认，陈泽后端PR1101仍待审阅，与已包含PR1098的develop有10个文件冲突；两版来源存储及人工维护策略的差异见[兼容性审阅](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md#与陈泽pr1101的兼容性2026-11-17)。前端PR及部署状态未在本次冲突检查结束时复验，未操作业务页面。
 
 主要行为：
 
