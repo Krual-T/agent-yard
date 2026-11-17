@@ -56,6 +56,26 @@ function preferences(value: unknown): NotificationPreferences {
 }
 const keyFor = (hostId: string, threadId: string) => JSON.stringify([hostId, threadId]);
 const turnEventId = (hostId: string, threadId: string, turnId: string, kind: string) => JSON.stringify([hostId, threadId, turnId, kind]);
+function answeredQuestions(items: ThreadItemSummary[]) {
+  const answered = new Set<string>();
+  for (const item of items) {
+    if (item.type !== 'userMessage' || !Array.isArray(item.content)) continue;
+    for (const part of item.content) {
+      const content = record(part);
+      if (content.type !== 'text' || typeof content.text !== 'string') continue;
+      const reply = content.text.trim().match(/^<send_user_message_question_reply>\s*([\s\S]*?)\s*<\/send_user_message_question_reply>$/);
+      if (!reply) continue;
+      try {
+        const values: unknown = JSON.parse(reply[1]);
+        if (Array.isArray(values)) for (const value of values) {
+          const id = record(value).questionItemId;
+          if (typeof id === 'string') answered.add(id);
+        }
+      } catch { /* Ordinary user text is not a structured question response. */ }
+    }
+  }
+  return answered;
+}
 export function notificationRoute(hostId: string, threadId: string) {
   return '/?initialRoute=' + encodeURIComponent('/' + encodeURIComponent(hostId) + '/' + encodeURIComponent(threadId));
 }
@@ -159,8 +179,9 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     const watched = watches.get(keyFor(hostId, threadId));
     if (watched?.waiting) { watched.waiting = false; background(save()); }
   }
-  function notifyInput(hostId: string, threadId: string, turnId: string, item: ThreadItemSummary) {
+  function notifyInput(hostId: string, threadId: string, turnId: string, item: ThreadItemSummary, answered?: ReadonlySet<string>) {
     if (item.type !== 'agentMessage' || item.delivery !== 'async' || !Array.isArray(item.questions) || !item.questions.length) return Promise.resolve();
+    if (answered && item.questions.every((_, index) => answered.has(JSON.stringify(['request_user_input_async', item.id, index])))) return Promise.resolve();
     watch(hostId, threadId, turnId);
     // Async questions leave the turn running. Each card is a separate reminder,
     // independent of the blocking approval/input episode and its active flags.
@@ -207,20 +228,20 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     if (!turnId) return;
     let cursor: string | { type: 'item'; itemId: string } | null = watched.inputCursor?.turnId === turnId
       ? { type: 'item', itemId: watched.inputCursor.itemId } : null;
-    let lastItemId: string | undefined;
+    const items: ThreadItemSummary[] = [];
     const cursors = new Set<string>();
     do {
       const page: Page<{ item: ThreadItemSummary }> = await connection.request('thread/items/list', {
         threadId, turnId, sortDirection: 'asc', limit: 100, ...(cursor ? { cursor } : {}),
       });
-      for (const { item } of page.data) {
-        await notifyInput(hostId, threadId, turnId, item);
-        lastItemId = item.id;
-      }
+      for (const { item } of page.data) items.push(item);
       cursor = page.nextCursor;
       if (cursor && cursors.has(cursor)) throw new Error('通知观察的消息分页游标未前进。');
       if (cursor) cursors.add(cursor);
     } while (cursor);
+    const answered = answeredQuestions(items);
+    for (const item of items) await notifyInput(hostId, threadId, turnId, item, answered);
+    const lastItemId = items.at(-1)?.id;
     if (lastItemId && watches.get(keyFor(hostId, threadId)) === watched) {
       watched.inputCursor = { turnId, itemId: lastItemId }; await save();
     }
@@ -247,8 +268,9 @@ export async function createBrowserNotifications(options: NotificationOptions) {
       if (cursor) cursors.add(cursor);
     } while (!found && cursor);
     if (!found) return; // Never infer a terminal state from missing history.
+    const answered = answeredQuestions(turns.flatMap(turn => turn.items));
     for (const turn of turns.reverse()) {
-      for (const item of turn.items) await notifyInput(hostId, threadId, turn.id, item);
+      for (const item of turn.items) await notifyInput(hostId, threadId, turn.id, item, answered);
       await notifyTurn(hostId, threadId, turn);
     }
     // Queued messages can begin while no browser is connected. Retain their

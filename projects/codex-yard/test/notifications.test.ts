@@ -152,6 +152,24 @@ test('disabling waiting reminders also filters async questions', async t => {
   await h.service.close(); assert.equal(h.device.payloads.length, 0);
 });
 
+test('history recovery skips answered async cards and still reminds about a partially answered card', async t => {
+  const h = await fixture(t); await h.subscribe({ completed: false, failed: false, waiting: true });
+  const question = { ...agentItem('answered-card', 'Question'), delivery: 'async', questions: [{ title: 'Question' }] };
+  const partial = { ...question, id: 'partial-card', questions: [{ title: 'One' }, { title: 'Two' }] };
+  const reply = { id: 'answer', type: 'userMessage', content: [{ type: 'text', text: '<send_user_message_question_reply>\n' + JSON.stringify([
+    { questionItemId: JSON.stringify(['request_user_input_async', question.id, 0]), answer: 'Done' },
+    { questionItemId: JSON.stringify(['request_user_input_async', partial.id, 0]), answer: 'One' },
+  ]) + '\n</send_user_message_question_reply>' }] };
+  // The reply is on a later page than the questions.
+  const thread = fixtureThread('answered-input', h.root, { status: { type: 'active', activeFlags: [] }, turns: [fixtureTurn('turn',
+    [question, partial, ...Array.from({ length: 110 }, (_, i) => agentItem('work-' + i, 'Working')), reply], 'inProgress')] });
+  h.fake.threads.set(thread.id, thread); h.service.watch('local', thread.id, 'turn');
+  await h.service.tick();
+  assert.equal(h.device.payloads.length, 1); assert.match(h.device.payloads[0].id, /partial-card/);
+  thread.status = { type: 'idle' }; thread.turns[0].status = 'completed';
+  await h.service.tick(); assert.equal(h.device.payloads.length, 1);
+});
+
 test('queued turns completed while pages are closed are delivered in order and old history is not replayed', async t => {
   const h = await fixture(t); await h.subscribe();
   const thread = fixtureThread('queued-task', h.root, { turns: [fixtureTurn('old'), fixtureTurn('first'), fixtureTurn('second')] });

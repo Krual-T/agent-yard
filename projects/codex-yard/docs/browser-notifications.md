@@ -4,7 +4,7 @@ Open **Settings → General → Notifications**, then select **开启本设备�
 
 Each device can choose task completion, execution failure and approval/input reminders. Disable a category to stop that category on this device. **关闭本设备通知** removes its server subscription and unsubscribes the browser. Clicking a task notification focuses an existing Yard tab and switches to the corresponding local or SSH conversation through the existing application router, preserving the loaded page and conversation drafts. If no Yard tab is open, it opens the target in a new tab. A tab still running code from before this feature reloads once to receive the update. Scheduled tasks that fail before a conversation is created open Scheduled.
 
-Input reminders include asynchronous question cards (`request_user_input_async`). They notify once per question message, even while the agent continues working and the thread has no blocking input flag. Replayed events and history reads share the same deduplication key. Question text and answer options stay in the conversation and are omitted from the notification.
+Input reminders include asynchronous question cards (`request_user_input_async`). They notify once per question message, even while the agent continues working and the thread has no blocking input flag. Replayed events and history reads share the same deduplication key; recovery skips cards whose questions have all received structured replies. Question text and answer options stay in the conversation and are omitted from the notification.
 
 ## Delivery and runtime
 
