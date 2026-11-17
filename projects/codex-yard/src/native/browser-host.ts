@@ -79,12 +79,17 @@ if (!isMiniWindow && window.navigator && 'serviceWorker' in window.navigator) {
     event.ports[0]?.postMessage(true);
   });
 }
-function syncRoute() {
-  if (ownerRoute == null) return;
+function currentOwnerRoute() {
+  if (ownerRoute == null) return null;
   let route = ownerRoute;
   const bindings = record(record(JSON.parse(localStorage.getItem('native-atoms') || '{}'))['client-thread-bindings-v1']);
   const alias = route.startsWith('/local/') ? decodeURIComponent(route.slice('/local/'.length)) : null;
   if (alias && typeof bindings[alias] === 'string') route = '/local/' + bindings[alias];
+  return route;
+}
+function syncRoute() {
+  const route = currentOwnerRoute();
+  if (route == null) return;
   const url = new URL(location.href);
   if (route === '/') url.searchParams.delete('initialRoute'); else url.searchParams.set('initialRoute', route);
   history.replaceState(null, '', url);
@@ -172,7 +177,8 @@ async function send(message: HostMessage) {
     return;
   }
   if (message.type === 'browser-sidebar-owner-sync' && typeof message.ownerRoutePath === 'string') {
-    ownerRoute = message.ownerRoutePath; syncRoute(); flushNotificationRoute(); return;
+    ownerRoute = message.ownerRoutePath; syncRoute(); flushNotificationRoute();
+    window.dispatchEvent(new Event('yard-workspace-route')); return;
   }
   await historyStartup.wait(message);
   await opened;
@@ -194,6 +200,17 @@ function requestHost(endpoint: string, body: unknown) {
 function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) { return requestHost('thread-projects', { operation, value }); }
 
 Object.assign(window, {
+  workbenchStartupSidebar: {
+    load: () => requestHost('startup-sidebar', {}),
+    route: currentOwnerRoute,
+    navigate: (route: string) => {
+      pendingNotificationRoute = route;
+      const url = new URL(location.href);
+      if (route === '/') url.searchParams.delete('initialRoute'); else url.searchParams.set('initialRoute', route);
+      history.replaceState(null, '', url);
+      flushNotificationRoute();
+    },
+  },
   codexWindowType: 'electron',
   electronBridge: {
     windowType: 'electron', getPreloadStartedAtMs: () => performance.timeOrigin,

@@ -21,6 +21,8 @@ import { installBrowserNotifications } from './notification-view.tsx';
 import { installConversationHistory } from './conversation-history.ts';
 import { installTurnProgress } from './turn-progress.ts';
 import { installModelProviders } from './model-provider-view.tsx';
+import { mountStartupSidebar } from './startup-sidebar-view.tsx';
+import type { StartupSidebarBridge } from './startup-sidebar-view.tsx';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -67,6 +69,10 @@ client.n();
 client.t();
 runtime.fPt();
 runtime.uPt();
+if (!isMiniWindow) {
+  const startupBridge = (window as Window & { workbenchStartupSidebar?: StartupSidebarBridge }).workbenchStartupSidebar;
+  if (startupBridge) await mountStartupSidebar(runtime.gzt(), runtime.hMt(), startupBridge);
+}
 await import(assets.rpc);
 performance.mark('workbench-rpc-ready');
 const application = await runtime.lPt(() => import(assets.application) as Promise<RendererApplication>,

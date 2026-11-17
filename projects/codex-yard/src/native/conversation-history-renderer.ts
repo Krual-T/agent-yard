@@ -3,25 +3,34 @@
 // Keep the native expansion preferences; use its paginator for ownership,
 // in-flight deduplication, cache updates and replacing summary item IDs.
 const lazyActivity = `
-let yardSummary = !ut && _?.itemsPagination?.summaryItemIds != null && !K;
+let yardSummary = !ut && _?.itemsPagination?.summaryItemIds != null;
+let yardIncomplete = !ut && _?.itemsPagination?.hasLoadedOldest === false;
 let [yardCollapsed, yardSetCollapsed] = (0, ml.useState)();
+let yardRecentAttempt = (0, ml.useRef)();
+let yardSetActivityCollapsed = collapsed => { yardSetCollapsed(collapsed); ae?.(collapsed); };
 let yardExpanded = n !== "all" || ze || c != null || Ne
-  || !Ut && lt !== "off" && (U || M != null && N != null && M >= N - 1)
-  || !(re ?? yardCollapsed ?? !(Ut && K || st || lr));
-let yardLoad = () => Xt(Ve, u).loadOlderConversationTurnsPage(l, {
-  turnId: _.turnId, yardExpandActivity: true,
+  || !Ut && !K && lt !== "off" && (U || M != null && N != null && M >= N - 1)
+  || !(re ?? yardCollapsed ?? !(K || st || lr));
+let yardLoad = (complete = true) => Xt(Ve, u).loadOlderConversationTurnsPage(l, {
+  turnId: _.turnId, yardExpandActivity: true, yardRecentActivity: !complete,
 }).catch(error => {
-  yardSetCollapsed(true);
-  ae?.(true);
+  yardSetActivityCollapsed(true);
   ie.error("Unable to load conversation activity", { error });
 });
-// Restore a previously expanded turn as well as an explicit new expansion.
+// An active summary can omit every completed progress message. Recover just
+// its recent page first; explicit expansion can then finish that turn's pages.
+// The native paginator preserves events received while the snapshot is read.
 (0, ml.useEffect)(() => {
-  if (yardSummary && yardExpanded) yardLoad();
-}, [yardSummary, yardExpanded, Ve, u, l, _?.turnId]);
+  if (!yardIncomplete) return;
+  if (yardExpanded && (!K || re === false || yardCollapsed === false)) yardLoad();
+  else if (K && yardSummary && yardRecentAttempt.current !== _.turnId) {
+    yardRecentAttempt.current = _.turnId;
+    yardLoad(false);
+  }
+}, [yardIncomplete, yardSummary, yardExpanded, K, re, yardCollapsed, Ve, u, l, _?.turnId]);
 if (yardSummary && n === "all") X("agent-activity", (0, $.jsx)(yardActivityDisclosure, {
   isCollapsed: !yardExpanded,
-  onSetCollapsed: collapsed => { yardSetCollapsed(collapsed); ae?.(collapsed); },
+  onSetCollapsed: yardSetActivityCollapsed,
   toggleProps: {
     collapsedMessageCount: 0, workedDurationMs: Ce, workedForItem: Xi,
     previousTurnNumber: M, totalTurnCount: N,
@@ -55,10 +64,14 @@ export function adaptConversationHistory(path: string, content: Buffer): Buffer 
     // An explicit expansion completes just that turn, including turns with
     // multiple item pages. It can proceed during an older-turn page read.
     ['async loadOlderConversationTurnsPage(e,t={}){let n=this.client.getConversation(e);',
-      'async loadOlderConversationTurnsPage(e,t={}){if(t.turnId!=null&&t.yardExpandActivity)return this.itemPagination.loadTurnItems(e,t.turnId,!0,{priority:`interactive`},!0);let n=this.client.getConversation(e);'],
+      'async loadOlderConversationTurnsPage(e,t={}){if(t.turnId!=null&&t.yardExpandActivity)return this.itemPagination.loadTurnItems(e,t.turnId,!t.yardRecentActivity,{priority:`interactive`},!0);let n=this.client.getConversation(e);'],
     ['if(t.turnId!=null)return this.itemPagination.loadTurnItems(e,t.turnId,!1);if((this.client.isCloudHost',
       'if(t.turnId!=null)return this.itemPagination.loadTurnItems(e,t.turnId,!1);if(!this.client.isCloudHost&&n?.boundedCloudHistory===!0)return this.loadConversationTurns(e,!1,`summary`);if((this.client.isCloudHost'],
   ] : path === '/assets/local-conversation-thread-a5549d2fbc3c.js' ? [
+    // A saved virtual-row anchor can refer to the first summary on reentry.
+    // Native chats always enter at the latest content; subsequent user scrolls
+    // and explicit search/navigation still use the original list controller.
+    ['ce=C===void 0||C,le=w===void 0||w', 'ce=(C===void 0||C)&&l===`durable`,le=w===void 0||w'],
     // The virtualized list already distinguishes layout from user scrolling.
     // Apply its existing user-scroll guard to local and SSH chats as well.
     ['c=aO({requireUserScroll:n,fetchBoundary:', 'c=aO({requireUserScroll:!0,fetchBoundary:'],
@@ -72,6 +85,10 @@ export function adaptConversationHistory(path: string, content: Buffer): Buffer 
     // available. Once hydrated, its existing activity renderer takes over.
     ['function Fc(e){', 'import{_ as yardActivityDisclosure}from"./sites-end-resource-b11586198b69.js";function Fc(e){'],
     ['if(Qi){let e=Wa(Ma,', lazyActivity],
+    ['allowCollapseBeforeFinal:Ut,units:t', 'allowCollapseBeforeFinal:Ut||!ut&&K,units:t'],
+    ['persistedCollapsed:re,onSetCollapsed:ae,forceExpanded:ze||!Ut&&lt',
+      'persistedCollapsed:ut?re:re??yardCollapsed,onSetCollapsed:ut?ae:yardSetActivityCollapsed,forceExpanded:ze||!Ut&&(ut||!K)&&lt'],
+    ['preventAutoCollapse:Ut&&K||st||lr', 'preventAutoCollapse:(Ut||!ut)&&K||st||lr'],
   ] : [];
   if (!edits.length) return content;
   let source = content.toString('utf8');

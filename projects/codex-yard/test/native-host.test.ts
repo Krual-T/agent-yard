@@ -17,7 +17,7 @@ import { brandAssets } from '../src/native/visual-feedback.ts';
 import type { HostCatalog } from '../src/native/hosts.ts';
 import type { createSshProxyStream } from '../src/native/ssh.ts';
 import type { RemoteFileCommand } from '../src/native/files.ts';
-import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.ts';
+import { createFakeCodex, fixtureThread, fixtureTurn, NO_REPLY } from './fake-codex.ts';
 import { fileDaemonFixture } from './file-daemon-fixture.ts';
 import { fileMethods } from '../src/native/files.ts';
 import { nativeFixture } from './native-fixture.ts';
@@ -76,6 +76,25 @@ test('sidebar bootstrap seeds current project and pin queries before the rendere
   const current = (await second.until(message => message.type === 'yard-sidebar-bootstrap')).value;
   assert.deepEqual(current.globalStateEntries.find((entry: { key: string }) => entry.key === 'pinned-thread-ids').value, ['fresh-pin']);
   assert.equal(current.globalStateEntries.some((entry: { key: string }) => entry.key === 'prompt-history'), false);
+});
+
+test('startup sidebar reads current bounded metadata before renderer ready through the existing daemon', async t => {
+  const h = await fixture(t);
+  h.fake.threads.set('first', fixtureThread('first', h.root, { name: 'First title',
+    turns: [fixtureTurn('past', [{ id: 'answer', type: 'agentMessage', text: 'not in sidebar' }])] }));
+  const client = await h.connect();
+  const read = async (requestId: string) => {
+    client.send({ type: 'fetch', requestId, url: 'vscode://codex/startup-sidebar', body: '{}' });
+    return (await client.until(message => message.requestId === requestId)).body;
+  };
+  const first = await read('startup-1');
+  assert.deepEqual(first.threads, [{ id: 'first', title: 'First title', projectId: null }]);
+  const request = h.fake.calls('thread/list').at(-1)!;
+  assert.equal(request.params.limit, 50);
+  assert.equal(request.params.useStateDbOnly, true);
+  assert.equal(request.params.archived, false);
+  h.fake.threads.get('first')!.name = 'Renamed';
+  assert.equal((await read('startup-2')).threads[0].title, 'Renamed');
 });
 
 async function publicPreview(url: string) {

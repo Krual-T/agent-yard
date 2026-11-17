@@ -23,9 +23,21 @@ for (const [index, id] of ids.entries()) {
       { ...agentItem(`${index}-commentary-${i}`, `Investigating fixture ${index}/${i}`), phase: 'commentary' },
       ...Array.from({ length: index === 1 && i === 11 ? 105 : 12 }, (_, j) => commandItem(`${index}-command-${i}-${j}`,
         'Synthetic activity output\n'.repeat(index === 1 && i === 11 ? 1 : 4096), root)),
-      { ...agentItem(`${index}-answer-${i}`, `History response ${index}/${i}`), phase: 'final_answer' },
+      { ...agentItem(`${index}-answer-${i}`, `History response ${index}/${i}` + (i === 11
+        ? '\n\n' + Array.from({ length: 40 }, (_, line) => `History paragraph ${index}/${line}.`).join('\n\n') + `\n\nLatest content ${index}` : '')), phase: 'final_answer' },
     ])).map(turn => ({ ...turn, startedAt: 1_700_000_000, completedAt: 1_700_000_060, durationMs: 60000 })) }));
 }
+const activeId = '00000000-0000-4000-8000-000000000003';
+const activeTurn = fixtureTurn('active-turn', [
+  { id: 'active-user', type: 'userMessage', content: [{ type: 'text', text: 'Continue the active task', text_elements: [] }] },
+  { ...agentItem('active-first-update', 'Earlier update before reentry'), phase: 'commentary' },
+  ...Array.from({ length: 105 }, (_, i) => commandItem('active-command-' + i, 'Active tool output ' + i, root)),
+  { ...agentItem('active-latest-update', 'Completed update before reentry\n\n'
+    + Array.from({ length: 35 }, (_, line) => 'Active progress paragraph ' + line).join('\n\n')), phase: 'commentary' },
+  { ...commandItem('active-running-command', '', root), status: 'inProgress', exitCode: null },
+], 'inProgress');
+fake.threads.set(activeId, fixtureThread(activeId, root, { name: 'Active history fixture', status: { type: 'active', activeFlags: [] },
+  turns: [fixtureTurn('active-previous', [{ ...agentItem('previous-answer', 'Previous completed answer'), phase: 'final_answer' }]), activeTurn] }));
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
@@ -50,15 +62,22 @@ fake.handlers.set('thread/turns/list', params => {
   })), nextCursor: offset + limit < turns.length ? String(offset + limit) : null, backwardsCursor: null };
 });
 let failNextActivityRead = false;
-fake.handlers.set('thread/items/list', params => {
+let holdActiveRead = false;
+let releaseActiveRead: (() => void) | undefined;
+fake.handlers.set('thread/items/list', async params => {
   if (failNextActivityRead) { failNextActivityRead = false; throw new Error('Synthetic activity read failure'); }
   const turns = fake.threads.get(String(params.threadId))!.turns;
   const turn = turns.find(turn => turn.id === params.turnId)!;
   const items = [...turn.items];
   if (params.sortDirection !== 'asc') items.reverse();
   const offset = Number(params.cursor ?? 0), limit = Number(params.limit ?? 100);
-  return { data: items.slice(offset, offset + limit).map(item => itemEntry(turn.id, item)),
+  const response = { data: items.slice(offset, offset + limit).map(item => itemEntry(turn.id, item)),
     nextCursor: offset + limit < items.length ? String(offset + limit) : null };
+  if (holdActiveRead && params.threadId === activeId && params.sortDirection === 'desc') {
+    holdActiveRead = false;
+    await new Promise<void>(resolve => { releaseActiveRead = resolve; });
+  }
+  return response;
 });
 const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root,
   socketPath: fake.socketPath, codexHome: join(root, 'codex'),
@@ -127,6 +146,15 @@ try {
   await writeFile(join(output, 'worked-control.html'), await firstWorked.evaluate(element => element.outerHTML));
   await page.screenshot({ path: join(output, 'initial.png') });
   if (!baseline) {
+    const scrollDistance = () => page.locator('[data-thread-find-target="conversation"]').evaluate(element => {
+      for (let node: HTMLElement | null = element as HTMLElement; node; node = node.parentElement) {
+        if (/(auto|scroll)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight + 24)
+          return node.scrollHeight - node.clientHeight - node.scrollTop;
+      }
+      return 0;
+    });
+    await page.waitForFunction(() => document.body.innerText.includes('Latest content 0'));
+    assert.ok(await scrollDistance() <= 24, 'cold entry must show the bottom of a long latest answer');
     assert.equal(fake.calls('thread/items/list').length, 0, 'resuming must not drain older tool output');
     assert.ok(fake.calls('thread/turns/list').length <= 2, 'first page should be reused across resume');
     assert.equal(fake.calls('thread/turns/list').find(message => message.params.itemsView !== 'notLoaded')?.params.limit, 2);
@@ -185,6 +213,75 @@ try {
     await page.getByText('History response 1/0', { exact: true }).waitFor({ timeout: 10000 });
     assert.ok(fake.calls('thread/turns/list').some(message => message.params.cursor != null));
     checks.push('Scrolling upward retrieves older messages through their original cursors');
+    await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Large history fixture' }).first().click();
+    await page.getByText('Latest content 0', { exact: true }).waitFor();
+    await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Switch history fixture' }).first().click();
+    await page.getByText('Latest content 1', { exact: true }).waitFor();
+    await page.waitForTimeout(300);
+    assert.ok(await scrollDistance() <= 24, 'reentering after reading old messages must show latest content');
+    checks.push('Cold entry and same-page reentry show the latest content, including long answers');
+    const beforeActive = fake.calls('thread/items/list').length;
+    holdActiveRead = true;
+    await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'Active history fixture' }).first().click();
+    await fake.waitFor(message => message.method === 'thread/items/list' && message.params.threadId === activeId, 10000);
+    const liveText = 'Streamed update during history read';
+    const liveItem = { ...agentItem('active-live', liveText), phase: 'commentary' as const };
+    activeTurn.items.push(liveItem);
+    fake.broadcast({ method: 'item/started', params: { threadId: activeId, turnId: activeTurn.id, item: { ...liveItem, text: '' } } });
+    fake.broadcast({ method: 'item/agentMessage/delta', params: { threadId: activeId, turnId: activeTurn.id,
+      itemId: liveItem.id, delta: liveText } });
+    fake.broadcast({ method: 'item/completed', params: { threadId: activeId, turnId: activeTurn.id, item: liveItem } });
+    await page.getByText(liveText, { exact: true }).waitFor({ timeout: 10000 });
+    releaseActiveRead?.();
+    await page.getByText('Completed update before reentry', { exact: true }).waitFor({ timeout: 10000 });
+    const activeReads = fake.calls('thread/items/list').slice(beforeActive);
+    assert.ok(activeReads.length > 0 && activeReads.length <= 2, 'active entry must read a bounded recent page');
+    assert.ok(activeReads.every(call => call.params.threadId === activeId && call.params.turnId === activeTurn.id));
+    assert.equal(await page.getByText(liveText, { exact: true }).count(), 1, 'history must preserve and deduplicate concurrent live output');
+    checks.push('Entering an active turn recovers completed commentary omitted by the summary with a bounded recent read');
+    checks.push('Live messages received during the history read survive its response without duplicates');
+    const activeWork = page.getByRole('button', { name: /^Work/ }).last();
+    await activeWork.click();
+    const collapsedActiveControl = await activeWork.evaluate(element => element.outerHTML);
+    const beforeFullActive = fake.calls('thread/items/list').length;
+    failNextActivityRead = true;
+    await activeWork.click();
+    await page.waitForFunction(html => [...document.querySelectorAll('button')]
+      .filter(button => button.textContent?.startsWith('Work')).at(-1)?.outerHTML === html, collapsedActiveControl);
+    await activeWork.click();
+    await page.getByText('Earlier update before reentry', { exact: true }).waitFor({ timeout: 10000 });
+    assert.ok(fake.calls('thread/items/list').length > beforeFullActive + 1);
+    checks.push('An active Work disclosure expands the remaining history and retries a failed read');
+    const afterFullActive = fake.calls('thread/items/list').length;
+    await activeWork.click(); await activeWork.click();
+    await page.getByText('Earlier update before reentry', { exact: true }).waitFor();
+    assert.equal(fake.calls('thread/items/list').length, afterFullActive, 'active Work toggles must reuse loaded items');
+    await page.mouse.move(800, 300);
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(200);
+    const readingDistance = await scrollDistance();
+    assert.ok(readingDistance > 200, 'the active fixture must allow reading above the bottom');
+    const nextText = 'Next streamed progress update';
+    const nextUpdate = { ...agentItem('active-next', nextText), phase: 'commentary' as const };
+    activeTurn.items.push(nextUpdate);
+    fake.broadcast({ method: 'item/started', params: { threadId: activeId, turnId: activeTurn.id, item: { ...nextUpdate, text: '' } } });
+    fake.broadcast({ method: 'item/agentMessage/delta', params: { threadId: activeId, turnId: activeTurn.id, itemId: nextUpdate.id, delta: nextText } });
+    fake.broadcast({ method: 'item/completed', params: { threadId: activeId, turnId: activeTurn.id, item: nextUpdate } });
+    await page.waitForTimeout(300);
+    assert.ok(await scrollDistance() > 200, 'streaming must not pull a reader back to the bottom');
+    checks.push('New streamed progress preserves the viewport after the user scrolls up');
+    activeTurn.status = 'completed';
+    activeTurn.items = activeTurn.items.map(item => item.id === 'active-running-command'
+      ? { ...item, status: 'completed', exitCode: 0 } : item);
+    const finalText = 'Active task final answer';
+    const final = { ...agentItem('active-final', finalText), phase: 'final_answer' as const };
+    activeTurn.items.push(final);
+    fake.broadcast({ method: 'item/started', params: { threadId: activeId, turnId: activeTurn.id, item: { ...final, text: '' } } });
+    fake.broadcast({ method: 'item/agentMessage/delta', params: { threadId: activeId, turnId: activeTurn.id, itemId: final.id, delta: finalText } });
+    fake.broadcast({ method: 'item/completed', params: { threadId: activeId, turnId: activeTurn.id, item: final } });
+    fake.broadcast({ method: 'turn/completed', params: { threadId: activeId, turn: activeTurn } });
+    await page.getByText(finalText, { exact: true }).waitFor();
+    checks.push('The hydrated running turn continues to its final streamed reply');
     await writeFile(join(output, 'conversation.txt'), await page.locator('body').ariaSnapshot());
   }
   assert.deepEqual(errors, []);
@@ -195,6 +292,7 @@ try {
   await writeFile(join(output, 'failure.txt'), await page.locator('body').ariaSnapshot());
   throw error;
 } finally {
+  releaseActiveRead?.();
   for (const release of gates.values()) release();
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   await browser.close(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true });
