@@ -103,7 +103,9 @@ Legacy `.doc`, `.xls`, `.ppt` and OpenDocument formats currently download for op
 
 ## Port forwarding
 
-Open the top-left Codex Yard menu → 端口转发管理 (Port forwarding). Associate this browser with a saved SSH device, then add a rule with a source device, service address/port, receiving device and local port. Save and start it, then use `127.0.0.1:<local port>` on the receiving device. Open web is available for the browser's associated device. Both device selectors reuse Settings → Connections; the Yard machine is also an explicit option.
+Open the top-left Codex Yard menu → 端口转发管理 (Port forwarding). Under 设备设置 (Device settings), associate this browser with a saved SSH device. Add a rule with a source device, service address/port, receiving device and local port. Save and start it, then use `127.0.0.1:<local port>` on the receiving device. The open-web icon is available for the browser's associated device; editing, copying the address and deletion are under each rule's “⋯” menu. Both device selectors reuse Settings → Connections; the Yard machine is also an explicit option.
+
+The list defaults to this browser's associated device. Filter by receiving device to see all rules or one machine; new rules use the selected receiver. Without a device association, the list shows all rules. Each rule opens a port only on its receiving device.
 
 Yard connects to both devices and relays traffic through SSH, with a reverse listener on the receiver's loopback address. Private keys stay on Yard. The receiver needs an SSH server that authorizes Yard and permits TCP forwarding, such as Termux sshd on Android or a compatible computer SSH server. Yard needs an OpenSSH client with ControlMaster support, verified on Linux. Neither endpoint needs Codex or Node.
 
