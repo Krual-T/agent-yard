@@ -7,4 +7,4 @@
 
 ## 文档
 
-* [Codex Yard 统一模型网关与 DeepSeek 接入调研](2026-11-17-deepseek-provider.md) - 单一 Gate 汇聚 config 中的供应商，设置控制启停，模型菜单按供应商分两级并支持各自推理档位
+* [Codex Yard 多供应商二级选模与 DeepSeek 接入调研](2026-11-17-deepseek-provider.md) - 优先复用 Codex 0.164 原生供应商切换；设置控制启停，二级菜单选模，保留订阅协调与升级约束
