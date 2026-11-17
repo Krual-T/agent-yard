@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: client-port-forwarding-current-client-clarification-20261117
+  resource: conversation://codex/01a1e860-3c0c-7a23-b009-870f2012e202
+  author: human:tang-shaokun
+  title: 澄清小新访问时只显示转发到xiaoxin-wsl的服务，并提出按被转发服务展示、接收端随当前客户端确定
 - id: client-port-forwarding-device-filter-production-20261117
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/forwarding-flat-list-20261117/deployment/deployment-result.json
   author: agent:jarvis
@@ -145,6 +149,8 @@ generated:
 ## 客户端端口转发（2026-11-13）
 
 本人要求在Yard增加SSH端口转发板块，服务应转发到访问Yard的客户端设备，使用范围为电脑和安卓Pad6；随后指定用“端口转发管理”替换左上角Codex Yard菜单的ChatGPT Work，并询问复用SSH设备与客户端没有密钥时的连接方式。尚未指定长期使用的来源服务。
+
+2026-11-17进一步澄清：接收端应随访问Yard的当前客户端确定；在小新上使用时，只显示转发到 `xiaoxin-wsl` 的规则。本人同时提出界面只列“被转发服务”、统一转发到当前客户端的简化方向。此项是对使用方式的进一步说明，下面的历史交付尚包含“全部设备”与接收端筛选；本次仅核对需求，尚未按此澄清修改代码或更新服务。
 
 当日完成实现与隔离验收，随后按本人“更新正式服务”的指令上线。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，后续新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
 
