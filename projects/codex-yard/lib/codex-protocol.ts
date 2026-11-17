@@ -75,6 +75,8 @@ export interface ThreadSummary {
   createdAt?: number;
   updatedAt?: number;
   recencyAt?: number | null;
+  projectId?: string | null;
+  section?: { id: string; name: string; appearance?: { icon: string | null; color: string | null } | null } | null;
 }
 export interface ThreadReadState {
   firstUnread: { type: 'threadStart' } | { type: 'turn'; turnId: string } | null;

@@ -15,6 +15,9 @@ import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge
 import { visualizationService } from './visualizations.ts';
 import { HistoryStartup } from './history-startup.ts';
 import { BrowserThreadReadState } from './browser-thread-read-state.ts';
+import { BrowserStateConvergence } from './browser-state-convergence.ts';
+import { BrowserSidebarSections, sectionAtom } from './browser-sidebar-sections.ts';
+import { BrowserSidebarOrders } from './browser-sidebar-orders.ts';
 
 const version = '26.1013.40934';
 const historyStartup = new HistoryStartup(new URLSearchParams(location.search).get('initialRoute'));
@@ -31,6 +34,10 @@ const workerKey = (workerId: unknown, id: unknown) => 'worker:' + String(workerI
 const hostRequests = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
 const threadReadState = new BrowserThreadReadState((hostId, params) => requestHost('thread-read-state', { hostId, ...params }));
 Object.assign(window, { workbenchThreadReadState: threadReadState });
+const stateConvergence = new BrowserStateConvergence(localStorage);
+Object.assign(window, { workbenchStateConvergence: stateConvergence });
+const sidebarSections = new BrowserSidebarSections(localStorage, params => requestHost('sidebar-sections', params), () => [...connectedHosts]);
+const sidebarOrders = new BrowserSidebarOrders(localStorage, params => requestHost('sidebar-orders', params));
 const files = new BrowserFiles(requestHost);
 Object.assign(window, { workbenchStageFiles: (selected: File[]) => files.stageFiles(selected) });
 Object.assign(window, { workbenchUploadLocalFileAttachments: (hostId: string, attachments: ObjectValue[]) => requestHost('upload-local-file-attachments', { hostId, attachments }) });
@@ -48,8 +55,21 @@ const publish = (message: HostMessage) => {
     else request.resolve(message.body);
   } else window.postMessage(message, location.origin);
 };
-const publishFocus = () => publish({ type: 'electron-window-focus-changed',
-  isFocused: document.visibilityState === 'visible' && document.hasFocus(), occurredAtMs: Date.now() });
+let lastSidebarRefresh = 0;
+async function refreshSidebar() {
+  if (Date.now() - lastSidebarRefresh < 1000) return;
+  lastSidebarRefresh = Date.now();
+  try {
+    await requestHost('sidebar-refresh', {});
+    for (const [key, value] of Object.entries(await sidebarOrders.load())) publish({ type: 'persisted-atom-updated', key, value });
+    publish({ type: 'persisted-atom-updated', key: sectionAtom, value: await sidebarSections.load() });
+  } catch (error) { console.warn('侧栏后端状态刷新失败，重连后重试', error); }
+}
+const publishFocus = () => {
+  const isFocused = document.visibilityState === 'visible' && document.hasFocus();
+  publish({ type: 'electron-window-focus-changed', isFocused, occurredAtMs: Date.now() });
+  if (isFocused && socket?.readyState === WebSocket.OPEN) void refreshSidebar();
+};
 window.addEventListener('focus', publishFocus);
 window.addEventListener('blur', publishFocus);
 document.addEventListener('visibilitychange', publishFocus);
@@ -124,7 +144,12 @@ function connect() {
       // read rather than seed an older value from this connection's snapshot.
       sidebarBootstrap.globalStateEntries = sidebarBootstrap.globalStateEntries.filter(entry => !keys.includes(entry.key));
     }
-    if (message.hostId) connectedHosts.add(message.hostId);
+    if (message.type === 'codex-app-server-connection-changed' && message.hostId) {
+      if (message.state === 'connected' && !connectedHosts.has(message.hostId)) {
+        connectedHosts.add(message.hostId);
+        if (socket.readyState === WebSocket.OPEN) void refreshSidebar();
+      } else if (message.state !== 'connected' && message.hostId !== 'local') connectedHosts.delete(message.hostId);
+    }
     if (message.type === 'mcp-response') {
       const key = rpcKey(message.hostId, message.message.id);
       threadReadState.observe(message, pending.get(key));
@@ -139,6 +164,7 @@ function connect() {
     if (disposed) return;
     terminal.disconnected();
     for (const hostId of connectedHosts) publish({ type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected' });
+    connectedHosts.clear(); connectedHosts.add('local');
     for (const message of pending.values()) {
       if (message.type === 'worker-request' && message.request) publish({ type: 'worker-response', workerId: message.workerId, response: {
         id: message.request.id, method: message.request.method, result: { type: 'error', error: { message: '宿主连接已断开' } },
@@ -149,7 +175,7 @@ function connect() {
       else publish({ type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 503, error: '宿主连接已断开' });
     }
     pending.clear();
-    reconnectTimer = setTimeout(() => { connect(); void send({ type: 'ready' }).catch(() => {}); }, 2000);
+    reconnectTimer = setTimeout(() => { connect(); void send({ type: 'ready' }).then(refreshSidebar).catch(() => {}); }, 2000);
   });
 }
 connect();
@@ -182,11 +208,31 @@ async function send(message: HostMessage) {
       delete saved['unread-thread-ids-by-host-v1'];
       localStorage.setItem('native-atoms', JSON.stringify(saved));
     }
+    try { saved[sectionAtom] = await sidebarSections.load(); }
+    catch (error) { console.warn('旧分组迁移暂未完成，已保留原始记录', error); saved[sectionAtom] = sidebarSections.value(); }
+    try { Object.assign(saved, await sidebarOrders.load()); }
+    catch (error) { console.warn('侧栏顺序迁移暂未完成，已保留原始记录', error); }
     publish({ type: 'persisted-atom-sync', state: { 'electron:onboarding-projectless-completed': true, ...saved }, canWritePrimaryWindowTabPersistence: true });
     return;
   }
   if (message.type === 'persisted-atom-update') {
     if (message.key === 'unread-thread-ids-by-host-v1') return;
+    if (stateConvergence.isDerivedAtom(String(message.key))) return;
+    if (sidebarOrders.owns(String(message.key))) {
+      const key = String(message.key);
+      const value = await sidebarOrders.update(key, message.deleted ? [] : updatedAtom(sidebarOrders.value(key), message));
+      publish({ type: 'persisted-atom-updated', key, value }); return;
+    }
+    if (message.key === sectionAtom) {
+      try {
+        const value = await sidebarSections.replace(message.deleted ? {} : updatedAtom(sidebarSections.value(), message));
+        publish({ type: 'persisted-atom-updated', key: sectionAtom, value });
+      } catch (error) {
+        console.error('分组保存失败', error);
+        publish({ type: 'persisted-atom-updated', key: sectionAtom, value: await sidebarSections.load().catch(() => sidebarSections.value()) });
+      }
+      return;
+    }
     const saved = record(JSON.parse(localStorage.getItem('native-atoms') || '{}'));
     if (message.deleted) delete saved[String(message.key)];
     else saved[String(message.key)] = updatedAtom(saved[String(message.key)] ?? saved[String(record(message.recordUpdate).legacyStorageKey)], message);
@@ -290,6 +336,12 @@ window.addEventListener('message', async event => {
     list(value?: unknown) { return requestHost('list-pinned-threads', value ?? {}); }
     set(value: unknown) { return requestHost('set-thread-pinned', value); }
     setOrder(value: unknown) { return requestHost('set-pinned-threads-order', value); }
+    listSections(value?: ObjectValue) { return requestHost('pinned-thread-sections', { ...value, operation: 'list' }); }
+    listSectionThreadIds(value: ObjectValue) { return requestHost('pinned-thread-sections', { ...value, operation: 'members' }); }
+    createSection(value: ObjectValue) { return requestHost('pinned-thread-sections', { ...value, operation: 'create' }); }
+    updateSection(value: ObjectValue) { return requestHost('pinned-thread-sections', { ...value, operation: 'update' }); }
+    deleteSection(value: ObjectValue) { return requestHost('pinned-thread-sections', { ...value, operation: 'delete' }); }
+    setThreadSection(value: ObjectValue) { return requestHost('pinned-thread-sections', { ...value, operation: 'move' }); }
   }
   class HttpFetch extends original.Eot {
     private readonly transport = new BrowserHttpFetch();

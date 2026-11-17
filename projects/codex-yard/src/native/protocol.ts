@@ -77,7 +77,8 @@ export const readMethods = new Set([
   'config/read', 'configRequirements/read', 'account/read', 'account/gatewayOAuth/read', 'getAuthStatus', 'model/list',
   'thread/list', 'thread/read', 'thread/turns/list', 'thread/items/list', 'thread/loaded/list',
   'thread/search', 'thread/searchOccurrences', 'thread/timeline/list',
-  'thread/goal/get', 'thread/queue/list', 'thread/metadata/read', 'thread/attachment/list',
+  'thread/goal/get', 'thread/queue/list', 'thread/metadata/read', 'thread/attachment/list', 'thread/attachmentOwner/list',
+  'project/list', 'project/read', 'threadSection/list',
   'skills/list', 'mcpServerStatus/list', 'collaborationMode/list', 'permissionProfile/list',
   'experimentalFeature/list', 'app/list', 'app/read', 'app/installed', 'plugin/installed', 'plugin/list', 'plugin/read',
   'plugin/search', 'plugin/skill/read', 'plugin/share/list', 'mcpServer/resource/read',
@@ -99,4 +100,7 @@ export const writeMethods = new Set([
   'fuzzyFileSearch/sessionStart', 'fuzzyFileSearch/sessionUpdate', 'fuzzyFileSearch/sessionStop',
   'thread/queue/add', 'thread/queue/delete', 'thread/queue/update', 'thread/queue/reorder', 'thread/queue/start',
   'thread/goal/set', 'thread/goal/clear', 'thread/goal/update',
+  'thread/attachment/add', 'thread/attachment/remove',
+  'project/create', 'project/import', 'project/update', 'project/move', 'project/delete',
+  'threadSection/create', 'threadSection/update', 'threadSection/delete', 'thread/section/move',
 ]);

@@ -11,6 +11,7 @@ import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { record, updatedAtom } from '../src/native/protocol.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
+import { PINNED_SECTION_ID, sidebarMetadata } from '../src/native/backend-sidebar-state.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
 import { brandAssets } from '../src/native/visual-feedback.ts';
@@ -53,8 +54,9 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
     }
     function send(message: unknown) { socket.send(JSON.stringify(message)); }
     async function rpc(id: number, method: string, params: Record<string, unknown> | null = {}, hostId = 'local') {
+      const start = messages.length;
       send({ type: 'mcp-request', hostId, request: { id, method, params } });
-      return (await until(message => message.type === 'mcp-response' && message.hostId === hostId && message.message.id === id)).message;
+      return (await until(message => messages.indexOf(message) >= start && message.type === 'mcp-response' && message.hostId === hostId && message.message.id === id)).message;
     }
     return { socket, send, until, rpc, messages };
   }
@@ -69,12 +71,14 @@ test('sidebar bootstrap seeds current project and pin queries before the rendere
   assert.deepEqual(snapshot.workspaceRootOptions, { roots: [], canonicalPathByRoot: {} });
   assert.equal(snapshot.projectlessWorkspaceRoot.workspaceRoot, join(h.root, 'data/workspaces'));
   assert.ok(snapshot.globalStateEntries.some((entry: { key: string }) => entry.key === 'pinned-thread-ids'));
+  h.fake.threads.set('fresh-pin', fixtureThread('fresh-pin', h.root));
   first.send({ type: 'fetch', requestId: 'pin', url: 'vscode://codex/set-thread-pinned',
     body: JSON.stringify({ threadId: 'fresh-pin', pinned: true }) });
-  await first.until(message => message.requestId === 'pin');
+  assert.equal((await first.until(message => message.requestId === 'pin')).responseType, 'success');
   const second = await h.connect();
   const current = (await second.until(message => message.type === 'yard-sidebar-bootstrap')).value;
   assert.deepEqual(current.globalStateEntries.find((entry: { key: string }) => entry.key === 'pinned-thread-ids').value, ['fresh-pin']);
+  assert.equal(record(h.fake.threads.get('fresh-pin')!.section).id, PINNED_SECTION_ID);
   assert.equal(current.globalStateEntries.some((entry: { key: string }) => entry.key === 'prompt-history'), false);
 });
 
@@ -198,8 +202,9 @@ test('SSH settings save new hosts, publish them to other pages, route connection
   } finally { await restarted.close(); }
 });
 
-test('sidebar pins persist, notify other pages, preserve concurrent additions during reorder and reject invalid orders', async t => {
+test('sidebar pins persist in the backend, notify other pages, preserve concurrent additions during reorder and reject invalid orders', async t => {
   const h = await fixture(t), first = await h.connect(), second = await h.connect();
+  for (const id of ['a', 'b', 'new']) h.fake.threads.set(id, fixtureThread(id, h.root));
   let sequence = 0;
   async function host(endpoint: string, body: unknown = {}) {
     const requestId = 'pin-' + ++sequence;
@@ -207,7 +212,7 @@ test('sidebar pins persist, notify other pages, preserve concurrent additions du
     return first.until(message => message.type === 'fetch-response' && message.requestId === requestId);
   }
   assert.deepEqual((await host('list-pinned-threads')).body.threadIds, []);
-  await host('set-thread-pinned', { threadId: 'a', pinned: true });
+  assert.equal((await host('set-thread-pinned', { threadId: 'a', pinned: true })).responseType, 'success');
   await second.until(message => message.type === 'pinned-threads-updated');
   await host('set-thread-pinned', { threadId: 'b', pinned: true, beforeThreadId: null });
   await host('set-thread-pinned', { threadId: 'new', pinned: true });
@@ -216,7 +221,9 @@ test('sidebar pins persist, notify other pages, preserve concurrent additions du
   assert.equal((await host('set-pinned-threads-order', { threadIds: ['a', 'a'] })).responseType, 'error');
   assert.equal((await host('set-thread-pinned', { threadId: '', pinned: true })).responseType, 'error');
   await host('set-thread-pinned', { threadId: 'a', pinned: false });
-  assert.deepEqual(JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals['pinned-thread-ids'], ['b', 'new']);
+  assert.deepEqual(h.fake.sectionMembers.get(PINNED_SECTION_ID), ['b', 'new']);
+  assert.deepEqual((await host('list-pinned-threads')).body.threadIds, ['b', 'new']);
+  assert.equal(JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals['pinned-thread-ids'], undefined);
 });
 
 test('the renderer file endpoints browse and read real bytes, preserve empty directories and reject traversal', async t => {
@@ -700,8 +707,11 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   assert.equal(directory.responseType, 'success');
   assert.deepEqual(remote.calls('fs/createDirectory')[0].params, { path: '/remote/home/.codex/visualizations/test', recursive: true });
   assert.equal(h.fake.calls('fs/createDirectory').length, 0);
+  const remoteStartProject = await projectRequest(client, 'remote-start-project', 'getThreadStartProjectId',
+    { projectKind: 'remote', projectId: 'remote-project', hostId });
+  assert.equal(remoteStartProject.responseType, 'success');
   const [local, ssh] = await Promise.all([
-    client.rpc(1, 'thread/start', { cwd: h.root }), client.rpc(1, 'thread/start', { cwd: '/remote/project' }, hostId),
+    client.rpc(1, 'thread/start', { cwd: h.root }), client.rpc(1, 'thread/start', { cwd: '/remote/project', projectId: remoteStartProject.body }, hostId),
   ]);
   assert.equal(local.result.thread.cwd, h.root);
   assert.equal(ssh.result.thread.cwd, '/remote/project');
@@ -720,7 +730,10 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   const saved = await projectRequest(client, 'remote-assignment', 'setAssignment', { threadId: ssh.result.thread.id, hostId, assignment });
   assert.equal(saved.responseType, 'success');
   const persisted = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
-  assert.equal(persisted.globals['thread-project-assignments'][ssh.result.thread.id].hostId, hostId);
+  const nativeRemoteProject = [...remote.projects.values()].find(project => record(project.metadata)[sidebarMetadata.legacyIds] === JSON.stringify(['remote-project']))!;
+  assert.equal(remote.threads.get(ssh.result.thread.id)!.projectId, nativeRemoteProject.id);
+  assert.equal(h.fake.threads.get(local.result.thread.id)!.projectId, null);
+  assert.equal(persisted.globals['thread-project-assignments'], undefined);
   const unknown = await client.rpc(2, 'thread/start', { cwd: '/wrong' }, 'remote-ssh-discovered:unknown');
   assert.match(unknown.error.message, /未登记/);
   assert.equal(remote.calls('thread/start').length, 1);
@@ -745,25 +758,35 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   assert.equal(remote.calls('thread/start').length, 1);
 });
 
-test('a project chat saves membership before its first turn, persists it and notifies other pages', async t => {
+test('a project chat saves backend membership before its first turn and notifies other pages', async t => {
   const h = await fixture(t), client = await h.connect(), other = await h.connect();
-  const { result: { thread } } = await client.rpc(1, 'thread/start', { cwd: h.root });
+  const project = (await client.rpc(90, 'project/create', { name: 'Fixture project', roots: [{ path: h.root }],
+    metadata: { [sidebarMetadata.legacyIds]: JSON.stringify([h.root]) }, idempotencyKey: 'membership-project' })).result.project;
   const assignment = { projectKind: 'local', projectId: h.root };
+  const startProject = await projectRequest(client, 'start-project', 'getThreadStartProjectId', assignment);
+  assert.equal(startProject.body, project.id);
+  const { result: { thread } } = await client.rpc(1, 'thread/start', { cwd: h.root, projectId: startProject.body });
+  const canonicalAssignment = { projectKind: 'local', projectId: project.id };
   const saved = await projectRequest(client, 'assign', 'setAssignment', { threadId: thread.id, hostId: 'local', assignment });
   assert.equal(saved.responseType, 'success');
   const event = await other.until(message => message.type === 'thread-project-memberships-updated');
-  assert.deepEqual(event.memberships[thread.id], { assignment, projectless: false });
+  assert.deepEqual(event.memberships[thread.id], { assignment: canonicalAssignment, projectless: false });
   const persisted = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
-  assert.deepEqual(persisted.globals['thread-project-assignments'][thread.id], assignment);
+  assert.equal(h.fake.threads.get(thread.id)!.projectId, project.id);
+  assert.equal(h.fake.calls('thread/metadata/update').length, 0, 'thread/start already owns first-turn membership');
+  assert.equal(persisted.globals['thread-project-assignments'], undefined);
   assert.ok((await client.rpc(2, 'turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'first project message' }] })).result);
   assert.equal(h.fake.calls('turn/start').length, 1);
-  const reloaded = createThreadProjects(persisted.globals, async () => {}, () => {});
-  const beforeMove = await reloaded('moveLocalProjectThreadsToProjectless', h.root);
-  assert.deepEqual(beforeMove, [{ threadId: thread.id, assignment, projectless: false }]);
+  const beforeMove = await projectRequest(client, 'move-projectless', 'moveLocalProjectThreadsToProjectless', h.root);
+  assert.deepEqual(beforeMove.body, [{ threadId: thread.id, assignment: canonicalAssignment, projectless: false }]);
+  assert.equal(h.fake.threads.get(thread.id)!.projectId, null);
 });
 
 test('concurrent membership writes retain both chats and invalid restore batches leave state untouched', async t => {
   const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  const project = (await a.rpc(90, 'project/create', { name: 'Fixture project', roots: [{ path: h.root }],
+    metadata: { [sidebarMetadata.legacyIds]: JSON.stringify([h.root]) }, idempotencyKey: 'concurrent-project' })).result.project;
+  for (const id of ['chat-a', 'chat-b']) h.fake.threads.set(id, fixtureThread(id, h.root));
   const assignment = { projectKind: 'local', projectId: h.root };
   const writes = await Promise.all([
     projectRequest(a, 'a', 'setAssignment', { threadId: 'chat-a', assignment }),
@@ -772,7 +795,9 @@ test('concurrent membership writes retain both chats and invalid restore batches
   assert.ok(writes.every(reply => reply.responseType === 'success'));
   const before = await readFile(join(h.root, 'data', 'native-state.json'), 'utf8');
   const state = JSON.parse(before).globals;
-  assert.deepEqual(state['thread-project-assignments'], { 'chat-a': assignment });
+  assert.equal(h.fake.threads.get('chat-a')!.projectId, project.id);
+  assert.equal(h.fake.threads.get('chat-b')!.projectId, null);
+  assert.equal(state['thread-project-assignments'], undefined);
   assert.deepEqual(state['projectless-thread-ids'], ['chat-b']);
   const invalid = await projectRequest(a, 'invalid', 'restoreMemberships', [
     { threadId: 'chat-a', assignment: null, projectless: true },
@@ -795,8 +820,8 @@ test('projectless hints persist and stale hint writes cannot resurrect removed m
   await projectRequest(client, 'stale', 'updateProjectlessThread', value);
   state = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals;
   assert.deepEqual(state['projectless-thread-ids'], []);
-  assert.deepEqual(state['thread-projectless-output-directories'], {});
-  assert.deepEqual(state['thread-workspace-root-hints'], {});
+  assert.equal(state['thread-projectless-output-directories'], undefined);
+  assert.equal(state['thread-workspace-root-hints'], undefined);
 });
 
 test('a failed membership save rejects, restores memory and allows a later save', async () => {
@@ -1109,7 +1134,9 @@ test('manual compaction preserves the selected host, progress events and backend
     sshStream: () => createConnection(remote.socketPath),
   });
   const client = await h.connect(), params = { threadId: 'same-thread-id' };
-  for (const backend of [h.fake, remote]) backend.handlers.set('thread/compact/start', received => {
+  let sendRemoteProgress: ((value: unknown) => void) | undefined;
+  for (const backend of [h.fake, remote]) backend.handlers.set('thread/compact/start', (received, context) => {
+    if (backend === remote) sendRemoteProgress = context.send;
     assert.deepEqual(received, params); return {};
   });
   assert.deepEqual((await client.rpc(1, 'thread/compact/start', params, hostId)).result, {});
@@ -1117,7 +1144,7 @@ test('manual compaction preserves the selected host, progress events and backend
   assert.equal(h.fake.calls('thread/compact/start').length, 0);
   const progress = { ...params, turnId: 'compact-turn', item: { type: 'contextCompaction', id: 'compact-item' } };
   for (const method of ['item/started', 'item/completed']) {
-    remote.send({ method, params: progress });
+    sendRemoteProgress!({ method, params: progress });
     const event = await client.until(message => message.type === 'mcp-notification' && message.method === method);
     assert.equal(event.hostId, hostId);
     assert.deepEqual(event.params, progress);

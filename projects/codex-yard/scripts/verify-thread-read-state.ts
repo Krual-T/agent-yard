@@ -1,7 +1,6 @@
 // Isolated real CLI, scripted loopback provider and two independent browsers.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -12,6 +11,7 @@ import type { BrowserContext, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { record } from '../src/native/protocol.ts';
 import type { RpcMessage, ThreadReadState, ThreadSummary } from '../lib/codex-protocol.ts';
+import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-read-state-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data');
@@ -20,28 +20,8 @@ await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(output, { recursive: 
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Read state fixture', path: root }]));
 let releaseActive!: () => void;
 const activeGate = new Promise<void>(resolve => { releaseActive = resolve; });
-const provider = createServer(async (request, response) => {
-  let body = ''; for await (const chunk of request) body += chunk;
-  if (!request.url?.endsWith('/responses')) { response.writeHead(404).end('{}'); return; }
-  const active = body.includes('WAIT_FOR_READ_STATE_TEST');
-  const id = 'fixture-' + crypto.randomUUID(), text = active ? 'Active final answer' : 'Read state fixture answer';
-  const item = { id: 'message-' + id, type: 'message', role: 'assistant', phase: 'final_answer', status: 'completed',
-    content: [{ type: 'output_text', text, annotations: [] }] };
-  response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
-  const event = (type: string, value: object) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`);
-  event('response.created', { response: { id, object: 'response', status: 'in_progress', output: [] } });
-  if (active) await activeGate;
-  if (response.destroyed) return;
-  event('response.output_item.added', { output_index: 0, item: { ...item, status: 'in_progress' } });
-  event('response.content_part.added', { output_index: 0, item_id: item.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
-  event('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta: text });
-  event('response.output_item.done', { output_index: 0, item });
-  event('response.completed', { response: { id, object: 'response', status: 'completed', output: [item],
-    usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2, input_tokens_details: { cached_tokens: 0 } } } });
-  response.end();
-});
-await new Promise<void>(resolve => provider.listen(0, '127.0.0.1', resolve));
-const port = (provider.address() as import('node:net').AddressInfo).port;
+const { server: provider, port } = await createCliResponsesFixture(body => body.includes('WAIT_FOR_READ_STATE_TEST')
+  ? { text: 'Active final answer', wait: activeGate } : { text: 'Read state fixture answer' });
 await writeFile(join(codexHome, 'config.toml'), `model = "gpt-5.2-codex"
 model_provider = "fixture"
 approval_policy = "never"

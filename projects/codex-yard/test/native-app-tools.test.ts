@@ -5,6 +5,7 @@ import { setImmediate } from 'node:timers/promises';
 import { CodexConnection } from '../lib/codex.ts';
 import { createNativeAppToolHost, type NativeAppToolsOptions } from '../lib/native-app-tools.ts';
 import { record } from '../src/native/protocol.ts';
+import { createBackendSidebarState, PINNED_SECTION_ID } from '../src/native/backend-sidebar-state.ts';
 import { catalog, schemas } from '../vendor/native-app-tools/26.1013.40934/portable-tools.mjs';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from './fake-codex.ts';
 
@@ -17,6 +18,8 @@ async function fixture(t: TestContext, overrides: Partial<NativeAppToolsOptions>
   const target = fixtureThread('target', root, { turns: [fixtureTurn('finished', [agentItem('answer', '**Answer** &amp; result')])] });
   fake.threads.set(caller.id, caller); fake.threads.set(target.id, target);
   const globals: Record<string, unknown> = {};
+  const sidebar = createBackendSidebarState({ globals, persist: async () => {}, publish() {},
+    request: async (_hostId, method, params, mutating) => connection.request(method, params, { mutating }) });
   const connectedHosts: string[] = [];
   const host = createNativeAppToolHost({ connectionFor: async hostId => {
     connectedHosts.push(hostId);
@@ -25,14 +28,14 @@ async function fixture(t: TestContext, overrides: Partial<NativeAppToolsOptions>
   }, hostIds: () => ['local'], globals,
     listProjects: async () => [{ projectId: root, projectKind: 'local', label: 'Fixture', path: root,
       hostId: 'local', hostDisplayName: null, isGitRepository: false }], projectlessRoot: root + '/workspaces',
-    configFor: () => ({ 'mcp_servers.codex_app': { enabled: true } }), persistGlobals: async () => {}, setMembership: async () => {}, ...overrides });
+    configFor: () => ({ 'mcp_servers.codex_app': { enabled: true } }), pins: sidebar.pins, setMembership: async () => {}, ...overrides });
   let nextCall = 0;
   function call(tool: string, args: unknown, signal = new AbortController().signal, callId = String(++nextCall)) {
     return host.callTool({ callerSource: 'codex', hostId: 'local', namespace: 'codex_app', tool,
       threadId: caller.id, turnId: 'calling-turn', callId, arguments: args }, { signal });
   }
   t.after(async () => { await host.close(); connection.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
-  return { root, fake, connection, caller, target, call, host, globals, connectedHosts };
+  return { root, fake, connection, caller, target, call, host, globals, connectedHosts, sidebar };
 }
 function data(value: { success: boolean; contentItems: { text: string }[] }) {
   assert.equal(value.success, true, JSON.stringify(value));
@@ -189,26 +192,29 @@ test('cancelling a queued pin write leaves the completed write in place', async 
   let release!: () => void, started!: () => void, writes = 0;
   const blocked = new Promise<void>(resolve => { release = resolve; });
   const persisting = new Promise<void>(resolve => { started = resolve; });
-  const h = await fixture(t, { persistGlobals: async () => { ++writes; started(); await blocked; } });
+  const h = await fixture(t);
+  h.fake.handlers.set('thread/section/move', async params => { ++writes; started(); await blocked; return h.fake.defaultResult('thread/section/move', params); });
   const first = h.call('set_thread_pinned', { threadId: 'target', pinned: true });
   try {
     await persisting;
     const controller = new AbortController();
     const second = h.call('set_thread_pinned', { threadId: 'target', pinned: false }, controller.signal);
     const rejected = assert.rejects(second, { name: 'AbortError' });
-    await h.fake.waitForCall('thread/read', 2); await setImmediate();
+    await h.fake.waitForCall('thread/read', 3); await setImmediate();
     controller.abort(); release();
     data(await first); await rejected;
     assert.equal(writes, 1); assert.deepEqual(h.globals['pinned-thread-ids'], ['target']);
   } finally { release(); }
 });
 
-test('failed pin persistence restores the prior pins and permits a subsequent write', async t => {
+test('failed backend pin mutation preserves native membership and permits a subsequent write', async t => {
   let fail = true;
-  const h = await fixture(t, { persistGlobals: async () => { if (fail) throw new Error('Fixture disk failure'); } });
-  h.globals['pinned-thread-ids'] = ['caller'];
+  const h = await fixture(t);
+  await h.sidebar.pins.set({ threadId: 'caller', pinned: true });
+  h.fake.handlers.set('thread/section/move', params => { if (fail) throw new Error('Fixture backend failure'); return h.fake.defaultResult('thread/section/move', params); });
   const rejected = await h.call('set_thread_pinned', { threadId: 'target', pinned: true });
   assert.equal(rejected.success, false); assert.deepEqual(h.globals['pinned-thread-ids'], ['caller']);
+  assert.equal(h.target.section, null); assert.deepEqual(h.fake.sectionMembers.get(PINNED_SECTION_ID), ['caller']);
   fail = false;
   data(await h.call('set_thread_pinned', { threadId: 'target', pinned: true }));
   assert.deepEqual(h.globals['pinned-thread-ids'], ['target', 'caller']);

@@ -42,7 +42,7 @@ The next product direction is a task dashboard: clarify and assign work, see whi
 | Codex App interface | `26.1013.40934` | Fixed UI reference and resource snapshot tracked in Git |
 | Node.js | `>=24.5` | Tested with `24.16.0`; server platform currently validated on Linux x64 |
 
-The table records tested versions and their validation scope. Other Codex versions have not yet been validated.
+State migration requires Codex CLI 0.164.0 or a compatible protocol on each connected host. The table records tested versions and their validation scope. Other Codex versions have not yet been validated.
 
 ## Run from source
 
@@ -71,7 +71,7 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765). To customize the server, co
 
 The sidebar opens with up to 50 current local conversations, read directly from the backend while the full workspace loads. You can select a conversation immediately; the workspace keeps that selection when it takes over. This initial view includes project membership and available pins, and does not load conversation history. SSH lists and the composer become available as the full workspace starts. `npm run test:startup:ui` records both initial-list paint and workspace takeover; add `-- --check-handoff` to verify selection during startup.
 
-Unread state comes from app-server, shared with other clients of that backend. Automatic read acknowledgements and manual marks use its revision-guarded updates; old browser unread markers are removed. With chronological sorting, loaded conversations rank unread inactive threads first, active threads second, then other threads, newest first within each group. The initial request remains limited to 50; existing pagination continues without an extra history scan. Pinned and explicit manual orders stay in place. The current state audit and remaining duplicate stores are documented in [State ownership](docs/state-ownership.md).
+Unread state comes from app-server, shared with other clients of that backend. Automatic read acknowledgements and manual marks use its revision-guarded updates; old browser unread markers are removed. With chronological sorting, loaded conversations rank unread inactive threads first, active threads second, then other threads, newest first within each group. The initial request remains limited to 50; existing pagination continues without an extra history scan. Pinned and explicit manual orders stay in place. Projects, membership, pins, sections and compatible queued messages use the same backend. Legacy data is migrated per host; browser preferences retain cross-host navigation and unsent intent. See [State ownership and migration](docs/state-ownership.md).
 
 To share the twelve conversation tools with desktop clients using that daemon,
 preview `npm run tools:configure` from the deployed checkout. Add `-- --apply`
@@ -81,7 +81,7 @@ For remote access, set `AGENTS_PUBLIC_ORIGIN` to the exact HTTPS origin and use 
 
 The original interface contacts external configuration and event services. Normal Codex requests also use your configured model provider. A private network does not make model execution offline. Set standard proxy variables only if your network requires them.
 
-SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles and chat pins are saved in Yard's `native-state.json` under the data directory, and survive browser reloads and server restarts. The sidebar and conversation tools share the same pin list. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
+SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles remain in Yard's `native-state.json`; chat pins and their order live in the selected host's app-server Pinned section. The sidebar and conversation tools share that backend state. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
 
 ## Web pages in the side panel
 

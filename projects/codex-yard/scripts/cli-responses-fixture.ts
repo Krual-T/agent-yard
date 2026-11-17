@@ -1,0 +1,28 @@
+import { createServer } from 'node:http';
+
+/** The scripted loopback Responses fixture shared by standalone CLI checks. */
+export async function createCliResponsesFixture(reply: (body: string) => { text: string; wait?: Promise<void> }) {
+  let requests = 0;
+  const server = createServer(async (request, response) => {
+    let body = ''; for await (const chunk of request) body += chunk;
+    if (!request.url?.endsWith('/responses')) { response.writeHead(404).end('{}'); return; }
+    requests++;
+    const { text, wait } = reply(body), id = 'fixture-' + crypto.randomUUID();
+    const item = { id: 'message-' + id, type: 'message', role: 'assistant', phase: 'final_answer', status: 'completed',
+      content: [{ type: 'output_text', text, annotations: [] }] };
+    response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+    const event = (type: string, value: object) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`);
+    event('response.created', { response: { id, object: 'response', status: 'in_progress', output: [] } });
+    if (wait) await wait;
+    if (response.destroyed) return;
+    event('response.output_item.added', { output_index: 0, item: { ...item, status: 'in_progress' } });
+    event('response.content_part.added', { output_index: 0, item_id: item.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
+    event('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta: text });
+    event('response.output_item.done', { output_index: 0, item });
+    event('response.completed', { response: { id, object: 'response', status: 'completed', output: [item],
+      usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2, input_tokens_details: { cached_tokens: 0 } } } });
+    response.end();
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  return { server, port: (server.address() as import('node:net').AddressInfo).port, get requests() { return requests; } };
+}

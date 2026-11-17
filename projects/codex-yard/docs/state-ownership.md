@@ -1,62 +1,61 @@
-# Yard 状态归属审计
+# Yard 状态归属与迁移
 
-审计日期：2026-11-18。协议基准为独立 Codex CLI / app server `0.164.0`，界面快照为 `26.1013.40934`。范围包括 `src/`、`lib/` 的持久化入口、固定界面的全局状态与浏览器存储、桌面状态导入、配置注册脚本，以及相应后端协议。审计只读取现有服务的字段名，未修改用户数据。
+核对日期：2026-11-18。后端基准为独立 Codex CLI / app server `0.164.0`，固定界面为 `26.1013.40934`。已逐项处理服务端、浏览器及固定界面中发现的重复持久状态；下表记录实际存储归属。通用存储仍允许动态键，后续新增能力需要继续核对其权威来源。
 
-本次迁移会话未读状态，其他条目交付调查结论。优先迁移置顶、项目、归属及自定义分组，再处理队列兼容路径和派生副本。不能把整个 `native-state.json` 或 `native-atoms` 当成可删除的数据。
+## 后端状态与浏览器投影
 
-## 本次完成：未读与排序
-
-- `thread/list.readStates`、`thread/read.readState` 提供状态，`thread/readState/changed` 驱动更新。浏览器只保留当前页面的内存视图。
-- 自动阅读确认和手动已读／未读均通过 `thread/readState/update`，携带已观察到的 `expectedRevision`；失败后重新读取，不自动重放写入。对话工具原先已使用同一后端接口。
-- 清除浏览器旧 `native-atoms.unread-thread-ids-by-host-v1` 和对应 `codex:persisted-atom:` 遗留项；旧值不导入后端。
-- 浏览器焦点接入原界面的 `electron-window-focus-request/changed`，恢复原有自动阅读确认。
-- 宿主将后端未读及运行状态通知转发给该主机的已连接页面，覆盖只浏览列表、尚未恢复会话的页面。
-- 初始列表直接取最近 50 条元数据，在其中按“非进行中的未读、进行中、其余”排序，组内按最近时间倒序。完整界面对已加载结果采用同一优先级，继续使用原分页；没有增加扫描历史的请求。旧未读会话要进入已加载范围后才参与排序。显式手动排序和置顶区域的顺序保留。
-
-## 后端已有对应能力的状态
-
-“直接迁移”表示有对应的数据对象与读写接口；仍需迁移已有数据、接通事件并核对本机／SSH 主机身份。“派生副本”表示字段来自后端，保留时需要说明缓存用途与更新规则。
-
-| 对象与当前落点 | 后端对应能力 | 结论及迁移边界 |
+| 对象 | 当前权威来源与行为 | Yard 保留的数据 |
 | --- | --- | --- |
-| 会话未读；浏览器 `unread-thread-ids-by-host-v1` | `thread/list`、`thread/read`、`thread/readState/update`、变更通知 | 本次完成。运行活动仍由后端记录；页面确认阅读时写回后端。 |
-| 置顶成员与顺序；`globals.pinned-thread-ids`，`thread-pins.ts`、对话工具各有写入口 | `threadSection/list`、内置 Pinned、`thread/section/move`、`thread/list` 的 `section_position` | 可直接迁移。UI 和工具现在共用一个 Yard 文件，但该文件与后端 section 是两个权威来源。迁移须处理两端既有置顶和顺序，按执行主机操作。 |
-| 项目名称、根目录、创建／修改时间；`local-projects`、`remote-projects`，初始化来自 `projects.json` / 桌面状态 | `project/list/read/create/import/update/delete`；`Project.roots/name/metadata` | 可迁移主体。旧路径 ID、远端项目 ID 要映射到各主机的后端项目 ID；跨主机聚合仍属于 Yard。初始化文件迁移完成后应退出日常读取。 |
-| 会话归属；`thread-project-assignments`、归属主机映射 | `Thread.projectId`；`thread/metadata/update.projectId`；`project/import.threads` | 可迁移归属。`projectId:""` 清除归属；不能把 `project/move` 当成会话迁移接口，它调整项目顺序。 |
-| 项目顺序；`project-order`、`unified-sidebar-project-order-v1` | `Project.position`、`project/move {projectId,beforeProjectId}` | 同一主机内项目顺序可复用；跨主机、ChatGPT 项目混排需要保留合成顺序。 |
-| 自定义会话分组的名称、成员、图标颜色；浏览器 `sidebar-custom-sections-v3` | `threadSection/*`、`Thread.section`、`thread/section/move` | 可迁移本地会话分组主体。快照已有后端分组路径，也有账号／版本／功能开关及 legacy 路径，不能看到接口名就认定 Yard 已接通。折叠状态、混入的项目／页面／云端项目、跨主机分组映射仍是客户端数据。 |
-| 手动会话顺序；`sidebar-project-thread-orders`、`codex-sidebar-chat-order-v1`、`unified-sidebar-chat-order-v1`；置顶顺序兼容项 `app-server-pinned-thread-order-v1`、`unified-sidebar-pinned-order-v1` | 后端 section 成员的 `section_position`；支持按 `beforeThreadId` 移动 | 置顶／自定义 section 内可以迁移。协议没有“一个项目内部的独立手动顺序”字段，不能把所有项目顺序直接合并成单个 section 顺序。混合页面和云端项目的顺序也需保留。 |
-| 待发送消息；`globals.queued-follow-ups`、界面 `Vdn` 的本地存储路径 | `thread/queue/add/list/update/delete/reorder/start` | 存在后端队列和本地持久队列两条实现。`Xjn` 同时检查版本、功能开关、临时会话与提交设置兼容性；部分消息仍会落到本地路径。要逐条区分已被后端接受的队列项、未确认提交和带特殊设置的待发送意图，迁移后不能重复发送。`queued-send-locks.ts` 只是内存发送锁。 |
-| PR 附件记录；`pull-request-attachment-records-v3`、回填完成标记、`pull-request-chat-associations-v2` | `thread/attachment/add/list/remove`、`attachmentOwner/list` | 原界面已有原生附件写入与历史回填路径。记录中的附件主体有重复，工作树／PR 导航关联和迁移标记还有额外语义。先确认后端回填完整，再去掉持久主体副本。 |
-| 定时任务运行 `status/turnId/summary/error`；`automations.sqlite.automation_runs` | `thread/read`、`thread/turns/list`、运行通知 | `summary/error` 和已存在轮次的完成状态是持久派生副本。调度状态 `starting/uncertain/released`、执行领取和恢复决策由 Yard 负责。可缩小投影字段，不能删除整个运行记录。已完成记录也需要考虑会话被删除后的历史展示。 |
-| 定时任务收件箱 `readAt/archived` | 会话未读接口、`thread/archive/unarchive` | 当前是另一套已读／归档语义；收件箱接口直接写运行记录，普通会话归档又会镜像到运行记录。若产品语义是“会话已读／归档”，应统一；若要表达“结果已复核／收件箱已隐藏”，应保留并明确命名。此次未改这套状态。 |
-| 远端会话摘要；浏览器动态键 `remote-thread-summaries-v3:<host>` | `thread/list/read` 和通知 | 持久派生缓存包含标题、目录、时间、运行状态及旧未读字段；不能用旧未读字段覆盖后端 receipt。先区分该快照的 cloud host 分支和 Yard SSH 路径，再缩小或移除缓存。 |
-| 会话权限／模型等选择缓存；`agent-mode-by-host-id`、`config-derived-agent-mode-by-host-id`、`heartbeat-thread-permissions-by-id`、composer model 项 | `config/read`、`thread/read/resume`、`thread/settings/update`、`permissionProfile/list` | 已有会话的有效设置以后台为准；创建前的选择、最近使用和显示偏好属于客户端。缓存的“推导默认值”与最终权限不能混用。当前模型与配置写入经 `provider-routing.ts` 转发后端，并未把完整秘密配置复制到全局状态。 |
-| 项目／会话 writable roots、workspace hints、projectless 输出目录 | `Project.roots`、会话 cwd、后端权限／运行工作区设置 | 路径有重叠，语义不同。`thread-workspace-root-hints` 和输出目录包含创建前意图与 projectless 行为；`projectless-thread-ids` 与显式归属是两个独立字段。先按已存在会话／待创建会话拆开，再去掉可由后端恢复的部分。 |
+| 会话未读 | `thread/list.readStates`、`thread/read.readState`、`thread/readState/changed`；阅读和手动标记调用携带 `expectedRevision` 的 update | 页面内存；清除旧浏览器 unread 集合，不把旧集合导入后端 |
+| 会话置顶与组内顺序 | 内置 Pinned section、`thread/section/move`、`section_position`；界面与十二项对话工具共用后端 | 已确认结果的内存视图；混合主机或页面的排列槽位 |
+| 项目目录、名称、根目录与时间 | `project/*`；旧路径 ID 在原生 `Project.metadata` 保存别名，界面显示原生 ID | 跨主机聚合与选择偏好；旧目录只作为一次迁移输入 |
+| 会话归属 | `Thread.projectId`；新建直接用 `thread/start.projectId`，已有会话调用 metadata update | 已加载结果内存；独立 projectless 意图仍保存 |
+| 项目顺序 | 同主机通过 `project/move`；旧 globals 与 unified-sidebar 项目拖动均接后端 | 跨主机、ChatGPT 与页面的混排槽位；单主机纯项目顺序退出持久副本 |
+| 项目外观、项目置顶、按项目手动会话顺序 | `Project.metadata` 中的 `yard.projectAppearance`、`yard.projectPinned`、`yard.projectThreadOrder` | 原生协议没有这些专用字段，因此使用同一个后端对象保存 Yard 的 UI 约定 |
+| 自定义分组名称、成员与顺序 | `threadSection/*`、`Thread.section`；补齐现有 PinnedThreads 的六项 section 服务，原界面命令负责创建、移动、重排、改名和删除 | 浏览器只保存跨主机逻辑组映射、混入的项目／页面导航、折叠与组排列；未确认的新建意图保留到原生 ID 返回 |
+| 普通待发消息 | 启用现有 `Xjn` 后端队列；所有消息先核对提交设置，再使用 `thread/queue/*` | 后端确认接收后删除本地项；特殊模型／权限设置、未准备附件、暂停及提交结果未知的意图继续保留 |
+| PR 附件主体 | `thread/attachment/add/list/remove`；读取确认回填成功后清理旧 `pull-request-attachment-records-v3` 主体 | 分支导航、PR 与工作树关联、回填进度和实际文件字节 |
+| 定时任务已存在轮次的状态、摘要和错误 | 在线读取后端线程与 turn summary；不再持久保存一套可覆盖在线结果的顶层字段 | 调度阶段、领取／恢复关联；离线或会话删除后的最后已观察历史快照 |
+| 定时任务已读与归档 | 收件箱动作写原生 receipt 和 archive/unarchive，其他客户端修改同步投影；旧标记带 revision 迁移 | 旧调度轮次已复核、后续普通消息仍未读时，保留原生 receipt 无法表达的独立轮次复核意图 |
+| 远端摘要 | `thread/list/read` 与通知；原 cloud 分支改页面内存，移除旧动态持久键 | Yard SSH 原本走主机 RPC；不会用历史摘要中的旧未读字段覆盖 receipt |
+| 有效权限与推导默认值 | 已有会话采用后端 settings；config-derived、heartbeat 投影转内存 | 创建前显式权限选择、最近模型与 picker 显示偏好 |
+| 工作区／输出路径 | 项目根目录由后端项目恢复；已知线程中与后端 cwd 相同的 hints／输出路径不再持久保存 | 创建前位置和 projectless 输出意图；显式不同的输出目录仍有独立意义 |
+| MCP 工具目录 | live `mcp-global-entrypoints-v2` 改内存；清理五个仅出现在固定快照退出清单的退休目录族 | 后端插件／MCP 配置仍由原生接口负责；不增设插件数据库 |
+| Statsig 遗留缓存 | IndexedDB 接收旧 localStorage 缓存后删除旧键，验证迁移确认再清理 | 外部配置缓存与 stable ID／session 身份；其权威源属于功能配置服务 |
 
-关键实现入口：[server.ts](../src/native/server.ts)、[thread-projects.ts](../src/native/thread-projects.ts)、[thread-pins.ts](../src/native/thread-pins.ts)、[native-app-tools.ts](../lib/native-app-tools.ts)、[automations.ts](../src/native/automations.ts)。界面分支证据位于固定快照的 `Ffa/Rfa/Xjn/Vdn/rMn/Sh/oJn` 等函数，所有适配继续放在项目自有模块，未修改上游快照。
+关键实现：[backend-sidebar-state.ts](../src/native/backend-sidebar-state.ts)、[thread-projects.ts](../src/native/thread-projects.ts)、[native-app-tools.ts](../lib/native-app-tools.ts)、[browser-sidebar-sections.ts](../src/native/browser-sidebar-sections.ts)、[browser-sidebar-orders.ts](../src/native/browser-sidebar-orders.ts)、[browser-state-convergence.ts](../src/native/browser-state-convergence.ts)、[automation-projection.ts](../src/native/automation-projection.ts)。自有 renderer 适配器保持版本匹配检查，上游 vendor 文件未修改。
 
-目前 Web RPC 白名单尚未接通 `project/*`、`threadSection/*`、`thread/section/move`。后端具备能力，迁移仍需补齐宿主服务／RPC 转发及通知适配。审计用隔离 CLI 直接读取项目、section、队列和附件接口，分别核实后端可用性。
+## 迁移、刷新与排序
 
-## 额外保存、但有独立用途的状态
+服务启动把旧 `projects.json`、桌面目录导入保存为一次性迁移输入。每个执行主机先读取原生目录，再导入缺少的项目、归属与置顶；后端已有值优先。后端确认和旧输入收缩保存均成功后，该主机的旧值退出持久化。连接、写入或本地保存失败会保留输入以供恢复。已经删除的会话引用会清理；正常重启不会把旧项目重新导回。
 
-| 对象与落点 | 当前用途与判断 |
+迁移按本机与 SSH 主机隔离。默认置顶读取只刷新已经连接的主机，离线 SSH 保留尚未迁移的输入，接通时继续。原生项目变更和归属事件更新内存；CLI 0.164 没有 section 变更通知，因此显式写入后、网页重连和返回焦点时刷新 sections。变更 SSH 端点时清除旧主机内存投影。
+
+`thread/list` 单次只接受一个 `sortKey`（`created_at`、`updated_at`、`recency_at`、`section_position`）和 `asc/desc`；位置排序要求指定 section。普通首屏仍取最近 50 条，Yard 在已加载结果中按“非运行中的未读、进行中、其余”分档，档内最近时间倒序；完整界面沿用原分页。置顶、自定义分组和显式手动顺序按各自语义排列。迁移旧引用、读取 section 成员和收件箱归档校准有定向查询；普通列表没有新增全历史扫描。
+
+原生分组也支持 API key 模式。适配只给侧栏分组记录提供 `yard-app-server` 本地范围标识，不改变全局账号或登录状态。
+
+队列迁移先重新读取后端，以 client message ID 确认此前提交；只迁移提交设置兼容的连续前缀。后端无法表达的逐消息模型／权限意图保留在客户端，防止越过这些消息改变执行顺序。请求发出后的未知结果不会自动重放写入。
+
+## 仍由 Yard 独立拥有的状态
+
+| 状态 | 保留理由 |
 | --- | --- |
-| SSH 连接；`codex-managed-remote-connections`、`remote-connection-auto-connect-by-host-id` | 从 `.codex-global-state.json` 初始化后，Yard 独立保存和编辑。OpenSSH 仍解析 alias、端口与 identity；存在 App → Yard 的一次导入边界。当前协议的 `remoteControl/*` 是设备连接／配对，未提供等价 SSH profile CRUD。不能直接替换。 |
-| 连接组顺序、远端 cwd、所选主机与项目 | 属于跨主机导航、自动连接及下次创建位置。主机 ID 映射应随项目迁移收敛，选择和折叠状态保留。 |
-| 项目图标颜色、项目置顶；`project-appearances`、`pinned-project-ids`；会话 emoji／颜色 `sidebar-thread-metadata` | 项目 `metadata` 可以承载约定字段，但协议没有这些 UI 字段的专用语义；`ThreadMetadataUpdateParams` 也没有任意 emoji／颜色字段。可以另行统一存储约定，不能算已有等价后端实现。 |
-| 定时任务定义与调度；`automations.sqlite`、`automation-owner.sqlite` | 任务规则、时区、下次触发、幂等领取与服务所有权。当前导出的请求集合没有定时任务 CRUD；会话队列不能代替周期调度。所有权库只承担排他锁。 |
-| Web Push；`browser-notifications.json`、浏览器 PushManager | 服务端保存 VAPID、订阅、设备偏好、投递结果、待观察 turn 和去重 ID；浏览器保存订阅句柄。后端提供运行事实，Yard 负责脱离网页后的通知投递。watch 是恢复游标／投影，不应承担会话已读语义。 |
-| 客户端转发；`port-forwarding-rules`、浏览器设备关联 | 保存来源服务、接收设备、规则与客户端选择。运行进程／SSH 隧道状态只在服务内存中；不属于 app server 会话数据。 |
-| Chrome；`workbench.chrome-client.v1`、服务内存中的配对和页面租约 | 访问设备身份与连接所有权。`workbench.browser-comments.v1` 是尚未提交的元素评论，属于用户草稿；提交后的对话内容进入后端。 |
-| 草稿、prompt-history、文档／图片上下文、client-thread-bindings、draft-thread-identities | 尚未发送的内容和乐观会话 ID 映射。后端队列只接收明确入队的消息，不能代替普通编辑草稿。成功绑定后的旧映射可按已有上限回收。 |
-| 文件上传目录、附件转存、projectless 工作目录 | 保存实际文件；需要从访问浏览器传到执行主机。后端 thread attachment 对象存的是引用／payload，不能代替文件字节。临时副本的生命周期与引用清理应独立治理。 |
-| 模型供应商显示启停、catalog owner；`model-provider-enabled-by-host-id`、`model-catalog-provider-by-host-id` | Provider 定义来自 `config/read`，模型来自后端、所选 catalog 或 provider；60 秒目录缓存只在内存。Yard 额外保存显示启停和 catalog 归属。生成的 DeepSeek catalog JSON 是固定模型描述的派生产物，不是第二份用户配置。 |
-| 功能配置缓存；服务端 `configuration-snapshot/`、浏览器 `workbench-statsig` IndexedDB、旧 `statsig.*` localStorage | 外部功能配置的匿名启动基线、刷新缓存与稳定身份；权威源不是 app server。当前 provider 优先读 IndexedDB，仍回退到旧 localStorage；旧键可能与新缓存并存，属于可清理的迁移遗留。迁移必须保留 stable ID／session 语义，不能直接全删。 |
-| 界面偏好、宠物、分屏、文件树、tab、diff、侧栏折叠、最近访问、引导与调试项 | 保存于 `native-state.settings/globals` 或 `native-atoms`。属于显示／编辑体验。通用 `set-setting`、`set-global-state` 和 persisted-atom 接口允许扩展键，不能根据某次运行的键集合建立永久删除白名单。 |
-| PR 缓存、MCP 工具目录缓存、外部 Agent 导入进度 | 后端或外部系统的投影、历史回填与恢复标记。应有失效／上限规则；迁移完成的标记可收尾清理。插件与 MCP 的实际配置、安装状态通过后端接口，不另建 Yard 插件数据库。 |
-| `cloud-*`、`aeon-*`、`orbit-*`、`space-*`、`page-*`、ChatGPT 会话／账号项 | 固定界面包含的云产品数据、草稿与缓存。Yard 独立 CLI 的已支持流程不能据此被判成“已经维护这些云服务”；通用浏览器存储可能保留它们。与云服务的重叠须逐功能验证，不能拿本地 app server API 代替其语义。 |
-| `tools:configure` 写入的 Codex 配置与备份、构建资源／静态 manifest | 显式注册写回现有 Codex config；备份用于回滚。构建资源、固定 vendor 和压缩缓存是交付／性能产物，不是用户会话权威库。 |
+| SSH profiles、自动连接、远端 cwd 与所选主机 | 原生 remote-control 配对不提供等价 OpenSSH profile CRUD；这些是执行入口与导航偏好 |
+| 跨主机、页面、ChatGPT 内容的混排，未分组会话的全局手动排列 | 每个后端只知道自己的项目与单个 section；不存在跨后端或任意导航对象的统一位置 |
+| `sidebar-thread-metadata`、thread descriptions、pinned turns、本人访问时间 | 会话颜色／emoji、个人描述、轮次收藏与访问历史没有对应的原生线程字段 |
+| 调度规则、时区、下次触发、幂等领取和服务锁 | 原生会话队列不承担周期调度；历史快照用于删除或离线后的结果展示 |
+| Web Push、设备身份、投递结果与去重游标 | 后端提供任务事实，Yard 负责无网页时的投递；watch 不承担会话已读语义 |
+| 端口转发规则、Chrome 配对与页面租约 | 是设备能力、连接所有权与用户选择，运行状态只在内存 |
+| 草稿、prompt-history、retained documents、乐观会话 ID、待发送元素评论 | 未提交内容、恢复关联和编辑历史；确认发送的对话内容进入后端 |
+| 文件上传、附件转存与 projectless 工作目录 | 保存真实文件字节；原生 attachment payload 只提供引用与结构化内容 |
+| 模型显示启停与 catalog owner | 用户显示偏好；实际 provider 配置由 config/read/update 管理，60 秒目录缓存只在内存 |
+| worktree starting ref、local-env selections、recent actions | 用户选择的执行起点与操作意图 |
+| code-review recent PRs、pinned PRs | 访问顺序和收藏；不是 PR 当前事实的权威副本 |
+| external-agent import progress、visualization share jobs | 导入与发布的恢复协调状态 |
+| tab、diff、文件树、折叠、宠物、最近访问与引导 | 界面／编辑偏好 |
+| Cloud、Aeon、Pages、Library、Orbit 服务数据 | 属于各自服务域；独立 CLI 的 thread API 不表达其业务语义 |
+| 配置注册备份、固定 vendor、构建资源、压缩缓存 | 配置回滚或交付／性能产物，不是第二套用户会话库 |
 
 ## 存储入口覆盖
 
@@ -79,10 +78,10 @@
 
 浏览器还使用动态键和分片记录，例如远端摘要、草稿、搜索上下文与服务缓存。此次额外核对了会改变归属结论的持久族：未读、两类置顶顺序、自定义分组、项目／聊天顺序、队列、附件回填、权限默认值、会话描述、turn 置顶、用户活动时间和远端摘要；普通 tab／diff／折叠偏好及云产品前缀按上表中的职责保留。`thread-descriptions-v1`、`pinned-conversation-turns-v1`、`thread-user-activity-times-v1` 分别属于客户端描述、消息定位收藏和本人的访问时间，当前协议没有等价的原生字段。
 
-## 验证与后续实施顺序
+## 验证与运行边界
 
-`npm run test:read-state:cli` 使用独立 CLI、loopback Responses provider、独立数据目录及两个 Chromium context，覆盖初始／完整列表、自动已读、手动未读、浏览器间同步、外部客户端修改后的同步与即时重排、重载、后台完成和旧值清理，并读取项目、section、队列与附件接口。证据保存在忽略的 `.local/thread-read-state/`。便携测试另覆盖 revision 冲突、旧响应覆盖、SSH 主机缓存和手动顺序保留。
+便携测试覆盖后端优先、旧数据收缩、磁盘失败、断线／未知写入、主机隔离、外部修改、原生位置排序和普通首屏上限。真实 CLI 验证使用独立 CODEX_HOME、loopback Responses provider 与可丢弃数据；队列、附件、分组与 receipt 使用浏览器动作验收。部署前还需从干净检出在 App 安装不可见的环境运行构建、类型检查和回归。
 
-后续优先合并置顶、项目目录／归属、项目顺序及自定义 section；每个执行主机各自迁移，页面保持聚合。接着核实实际队列分支和提交兼容条件，完成 PR 附件回填收尾。定时任务收件箱需要先确定“已读”与“已复核”的产品语义，再决定是否共用 receipt。运行状态和摘要投影最后按断线、重启、会话删除三个恢复场景缩减。
+定时任务的历史只包含 Yard 最后观察到的结果。若 Yard 停止期间后端完成并被外部删除，历史保留已有快照或未知状态，不补造最终结果，也不重新发送任务。旧已读／归档迁移遇 revision 冲突或未知回复会保存诊断，等待明确动作重试。
 
-审计覆盖当前源码和上述固定版本的已识别持久化入口。通用存储接口接受动态键，插件、外部网站及尚未接通的云产品不具备一个永久封闭的状态集合；这些边界明确保留，后续新增适配仍需检查其持久化来源。
+此次检索覆盖当前自有代码的所有直接持久化入口、固定 assets 的持久 wrapper 与调用、86 个导出 global 键和相关动态族。退休目录族核对全 assets 读写入口；云服务域与插件新键有开放边界，不声明一个永久封闭的完整键集合。

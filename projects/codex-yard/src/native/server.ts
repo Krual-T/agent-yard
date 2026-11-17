@@ -22,6 +22,7 @@ import { record, readMethods, writeMethods } from './protocol.ts';
 import type { HostMessage, ObjectValue } from './protocol.ts';
 import { createThreadProjects } from './thread-projects.ts';
 import { createThreadPins } from './thread-pins.ts';
+import { createBackendSidebarState } from './backend-sidebar-state.ts';
 import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
@@ -63,6 +64,8 @@ import { adaptStartupModule } from './startup-renderer.ts';
 import { adaptMessageSubmission } from './message-submission-renderer.ts';
 import { startupSidebar } from './startup-sidebar.ts';
 import { adaptThreadReadState } from './thread-read-state-renderer.ts';
+import { adaptStateConvergence } from './state-convergence-renderer.ts';
+import { adaptSidebarState } from './sidebar-state-renderer.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { ModelProviders } from './model-providers.ts';
 import { ProviderRouting } from './provider-routing.ts';
@@ -102,6 +105,8 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
     content = adaptNewTabModule(path, content);
     content = adaptConversationHistory(path, content);
     content = adaptThreadReadState(path, content);
+    content = adaptStateConvergence(path, content);
+    content = adaptSidebarState(path, content);
     content = adaptStartupModule(path, content);
     content = adaptMessageSubmission(path, content);
   }
@@ -200,12 +205,17 @@ export async function createNativeWorkbench(options: Options = {}) {
     },
   });
   function validHost(hostId: string) { if (hostId !== 'local' && !sshHosts.has(hostId)) throw new Error('未登记的执行主机：' + hostId); }
-  if (!globals['remote-projects']) globals['remote-projects'] = catalog.projects;
-  globals['thread-project-assignments'] = { ...catalog.assignments, ...record(globals['thread-project-assignments']) };
-  const projects = await load('projects.json', []) as { path: string; name: string }[];
-  if (!globals['local-projects']) globals['local-projects'] = Object.fromEntries(projects.map(project => [project.path, {
-    id: project.path, name: project.name, rootPaths: [project.path], createdAt: Date.now(), updatedAt: Date.now(),
-  }]));
+  // The desktop catalog and old projects file are migration input once. A
+  // later backend deletion must survive a restart of Yard.
+  if (globals['yard-legacy-catalog-imported'] !== true) {
+    globals['remote-projects'] ??= catalog.projects;
+    globals['thread-project-assignments'] = { ...catalog.assignments, ...record(globals['thread-project-assignments']) };
+    const projects = await load('projects.json', []) as { path: string; name: string }[];
+    globals['local-projects'] ??= Object.fromEntries(projects.map(project => [project.path, {
+      id: project.path, name: project.name, rootPaths: [project.path], createdAt: Date.now(), updatedAt: Date.now(),
+    }]));
+    globals['yard-legacy-catalog-imported'] = true;
+  }
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
   const terminals = new Map<WebSocket, TerminalHost>();
   const browsers = new Map<WebSocket, ChromePanelRouter>();
@@ -219,7 +229,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const control = new CodexConnection(socketPath, { cwd: workspace });
   let persistQueue = Promise.resolve();
   function persist() {
-    const snapshot = JSON.stringify({ globals, settings }, null, 2) + '\n';
+    const snapshot = JSON.stringify({ globals: sidebar.persistenceGlobals(), settings }, null, 2) + '\n';
     persistQueue = persistQueue.catch(() => {}).then(async () => {
       await writeFile(join(dataDir, 'native-state.json.tmp'), snapshot, { mode: 0o600 });
       await rename(join(dataDir, 'native-state.json.tmp'), join(dataDir, 'native-state.json'));
@@ -232,6 +242,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
   function observeBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
     notifications.observe(hostId, message);
+    automations.observe(hostId, message);
+    void sidebar.observeBackend(hostId, message).catch(error => console.error('Sidebar refresh:', error.message));
     if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') {
       for (const [client, connections] of clients) if (connections.has(hostId)) {
         send(client, { type: 'mcp-notification', hostId, method: message.method, params: message.params });
@@ -265,14 +277,23 @@ export async function createNativeWorkbench(options: Options = {}) {
     try { await persist(); }
     catch (error) { globals['port-forwarding-rules'] = previous; throw error; }
   } });
-  const threadProjects = createThreadProjects(globals, persist, broadcast, validHost);
-  const threadPins = createThreadPins(globals, persist, broadcast);
+  const sidebar = createBackendSidebarState({ globals, persist, publish: broadcast, validHost,
+    knownHostIds: () => ['local', ...sshHosts.keys()],
+    hostIds: () => [...new Set(['local', ...[...fileConnections].filter(([, connection]) => connection.connected).map(([id]) => id),
+      ...[...clients.values()].flatMap(connections => [...connections].filter(([, connection]) => connection.connected).map(([id]) => id))])],
+    async request(hostId, method, params, mutating) {
+      const page = [...clients.values()].map(connections => connections.get(hostId)).find(connection => connection?.connected);
+      return (page ?? await toolConnection(hostId)).request(method, params, { mutating });
+    } });
+  const threadProjects = createThreadProjects(globals, persist, broadcast, validHost, sidebar);
+  const threadPins = createThreadPins(globals, persist, broadcast, sidebar);
   const petOverlay = createPetOverlay(globals, settings, persist, broadcast);
   const petAssets = createPetAssets(codexHome);
   function remoteProfiles() {
     const preferences = record(globals['remote-connection-auto-connect-by-host-id']);
     return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true }));
   }
+  function projectRoots(hostId = 'local') { return sidebar.projects(hostId).flatMap(project => project.roots.map(root => root.path)); }
   function sharedObject(key: string) {
     if (key === 'host_config') return { id: 'local', kind: 'local' };
     if (key === 'remote_ssh_connections') return remoteProfiles();
@@ -282,7 +303,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const callHostTool = createHostToolHandler({
     connection: control,
     knownThread: async (id: string) => control.request('thread/read', { threadId: id, includeTurns: false }),
-    listProjects: async () => ({ projects, workspace }),
+    listProjects: async () => ({ projects: (await listNativeProjects()).map(project => ({ path: project.path, name: project.label })), workspace }),
     listThreads: async params => control.request('thread/list', { ...params, archived: false }),
     readThread: async params => control.request('thread/read', { threadId: params.threadId, includeTurns: true }),
   });
@@ -298,6 +319,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     return connection;
   }
   async function listNativeProjects() {
+      await sidebar.ensureHost('local');
       const local: NativeProject[] = Object.entries(record(globals['local-projects'])).flatMap(([id, value]) => {
         const project = record(value), roots = Array.isArray(project.rootPaths) ? project.rootPaths : [];
         const path = typeof roots[0] === 'string' ? roots[0] : id;
@@ -316,7 +338,8 @@ export async function createNativeWorkbench(options: Options = {}) {
       }));
       return [...local, ...remote];
   }
-  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string) {
+  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: import('../../lib/codex-protocol.ts').ThreadSummary) {
+    if (startedThread) await sidebar.observeResponse(hostId, 'thread/start', { thread: startedThread });
     await threadProjects('setMembership', { threadId, hostId, projectless: project === null, assignment: project === null ? null :
       project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });
     if (!project) await threadProjects('updateProjectlessThread', { threadId, hostId, outputDirectory: cwd, workspaceRoot: join(dataDir, 'workspaces') });
@@ -333,12 +356,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         url: run.threadId ? notificationRoute(run.hostId, run.threadId) : '/?initialRoute=%2Fautomations' }).catch(() => {});
     },
   });
-  const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals,
-    async persistGlobals(keys) {
-      await persist(); broadcast({ type: 'global-state-updated', keys });
-      if (keys.includes('pinned-thread-ids')) broadcast({ type: 'pinned-threads-updated' });
-    },
-  });
+  const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals, pins: sidebar.pins });
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,
   }).catch(async error => { await automations.close(); throw error; });
@@ -567,8 +585,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         'thread-projectless-output-directories', 'thread-workspace-root-hints', 'pinned-thread-ids',
         'remote-connection-auto-connect-by-host-id', 'codex-managed-remote-connections']
         .map(key => ({ key, value: globals[key] })),
-      workspaceRootOptions: { roots: projects.map(project => project.path),
-        canonicalPathByRoot: Object.fromEntries(projects.map(project => [project.path, project.path])) },
+      workspaceRootOptions: { roots: projectRoots(),
+        canonicalPathByRoot: Object.fromEntries(projectRoots().map(path => [path, path])) },
       projectlessWorkspaceRoot: { workspaceRoot: join(dataDir, 'workspaces') },
     } });
     const address = server.address() as import('node:net').AddressInfo;
@@ -668,6 +686,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', state: 'disconnected', error: (error as Error).message });
       throw error;
     }
+    await sidebar.ensureHost(hostId);
     return connection;
   }
 
@@ -719,6 +738,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         if (!createdThreads.has(hostId + ':' + String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
         const { thread } = await connection.request('thread/read', { threadId: params.threadId, includeTurns: true });
         if (thread.turns?.length || thread.status?.type !== 'idle') throw new Error('对话已有内容，保留当前数据');
+        await automations.beforeThreadDelete(hostId, String(params.threadId));
       }
       if (hostId === 'local' && (method === 'thread/start' || method === 'thread/fork')) {
         params.config = { ...record(params.config), ...hostTools.config };
@@ -736,8 +756,12 @@ export async function createNativeWorkbench(options: Options = {}) {
       // Installing packages and interactive MCP calls can outlast the normal
       // metadata deadline. Keep the selected connection and never replay writes.
       const pluginRequest = method.startsWith('plugin/') || method.startsWith('marketplace/') || method.startsWith('mcpServer/');
-      let result = await providerRouting.request(hostId, connection, method, requestParams, { mutating: writeMethods.has(method),
-        ...(pluginRequest ? { timeoutMs: 300_000 } : {}) });
+      let result = method.startsWith('project/') || method.startsWith('threadSection/') || method === 'thread/section/move'
+        ? await sidebar.request(hostId, method, params)
+        : await providerRouting.request(hostId, connection, method, requestParams, { mutating: writeMethods.has(method),
+          ...(pluginRequest ? { timeoutMs: 300_000 } : {}) });
+      await sidebar.observeResponse(hostId, method, result);
+      if (method === 'thread/metadata/update' && Object.hasOwn(params, 'projectId')) await sidebar.getAssignment(String(params.threadId), hostId);
       if (method === 'turn/start') {
         const turn = record(record(result).turn);
         if (typeof turn.id === 'string') notifications.watch(hostId, String(params.threadId), turn.id);
@@ -800,7 +824,66 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'startup-sidebar': {
         const result = await control.request('thread/list', { limit: 50, sortKey: 'recency_at',
           archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true });
+        await sidebar.observeThreadList('local', result);
         return startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {});
+      }
+      case 'sidebar-refresh': {
+        await Promise.all([...new Set(['local', ...connections.keys()])].map(id => sidebar.refreshHost(id)));
+        return { success: true };
+      }
+      case 'sidebar-orders': {
+        if (params.operation === 'project-order') { await sidebar.setGlobal('project-order', params.ids); return { success: true }; }
+        const hostIds = [...new Set(['local', ...connections.keys()])];
+        const pins = await Promise.all(hostIds.map(async id => ({ id, pins: await sidebar.pins.list({ hostId: id }) })));
+        return { projects: hostIds.flatMap(id => sidebar.projects(id).map(project => ({ id: project.id, hostId: id }))),
+          pins: pins.flatMap(({ id, pins }) => pins.threadIds.map(threadId => ({ id: threadId, hostId: id }))),
+          aliases: globals['app-server-project-id-by-legacy-project-id-by-host'] ?? {} };
+      }
+      case 'sidebar-sections': {
+        await connectedFor(client, connections, hostId);
+        if (params.operation === 'snapshot') return sidebar.sectionSnapshot(hostId);
+        if (params.operation === 'merge' || params.operation === 'replace') {
+          return sidebar.setSections(hostId, params.sections as Parameters<typeof sidebar.setSections>[1], { mode: params.operation,
+            ...(Array.isArray(params.deleteSectionIds) ? { deleteSectionIds: params.deleteSectionIds as string[] } : {}) });
+        }
+        throw new Error('无效的分组操作');
+      }
+      case 'pinned-thread-sections': {
+        const operation = String(params.operation);
+        if (operation === 'list') {
+          const hostIds = typeof params.hostId === 'string' ? [hostId] : [...new Set(['local', ...connections.keys()])];
+          const groups = await Promise.all(hostIds.map(async id => ({ id, snapshot: await sidebar.sectionSnapshot(id) })));
+          return { hostIds, sections: groups.flatMap(({ id, snapshot }) => snapshot.sections.map(section => ({ ...section, hostId: id }))) };
+        }
+        await connectedFor(client, connections, hostId);
+        if (operation === 'members') {
+          const snapshot = await sidebar.sectionSnapshot(hostId);
+          return snapshot.sections.find(section => section.id === params.sectionId)?.threadIds ?? [];
+        }
+        if (operation === 'create') {
+          if (typeof params.logicalSectionId !== 'string' || typeof params.name !== 'string') throw new Error('无效的分组参数');
+          const result = await sidebar.setSections(hostId, [{ id: params.logicalSectionId, name: params.name, appearance: null, threadIds: [] }]);
+          const id = result.sectionIds[params.logicalSectionId]!;
+          if (typeof params.threadIdToMove === 'string') {
+            const connection = await toolConnection(hostId);
+            const current = await connection.request('thread/read', { threadId: params.threadIdToMove, includeTurns: false });
+            if (params.previousSectionId !== undefined && current.thread.section?.id !== (params.previousSectionId ?? undefined)) throw new Error('会话分组已变化，请刷新后重试');
+            await sidebar.request(hostId, 'thread/section/move', { threadId: params.threadIdToMove, sectionId: id });
+          }
+          return result.sections.find(section => section.id === id);
+        }
+        if (operation === 'update') return record(await sidebar.request(hostId, 'threadSection/update', {
+          sectionId: params.sectionId, name: params.name })).section;
+        if (operation === 'delete') { await sidebar.request(hostId, 'threadSection/delete', { sectionId: params.sectionId }); return { success: true }; }
+        if (operation === 'move') {
+          const connection = connectionFor(client, connections, hostId);
+          const current = await connection.request('thread/read', { threadId: params.threadId, includeTurns: false });
+          if (params.previousSectionId !== undefined && (current.thread.section?.id ?? null) !== params.previousSectionId) return { success: false };
+          await sidebar.request(hostId, 'thread/section/move', { threadId: params.threadId, sectionId: params.sectionId ?? null,
+            ...(params.beforeThreadId !== undefined ? { beforeThreadId: params.beforeThreadId } : {}) });
+          return { success: true };
+        }
+        throw new Error('无效的分组操作');
       }
       case 'thread-read-state': {
         if (typeof params.threadId !== 'string' || !params.threadId) throw new Error('无效的会话ID');
@@ -845,6 +928,7 @@ export async function createNativeWorkbench(options: Options = {}) {
             send(page, { type: 'codex-app-server-connection-changed', hostId: id, transport: 'websocket', state: 'disconnected' });
           }
           fileConnections.get(id)?.close(); fileConnections.delete(id); hostPaths.delete(id);
+          await sidebar.forgetHost(id);
         }
         broadcast({ type: 'shared-object-updated', key: 'remote_ssh_connections', value: remoteProfiles() });
         await Promise.all(closing);
@@ -898,8 +982,13 @@ export async function createNativeWorkbench(options: Options = {}) {
         primaryNumberShortcutTarget: settings['primary-number-shortcut-target'] ?? 'tabs' };
       case 'get-setting': return { value: settings[String(params.key)] };
       case 'set-setting': settings[String(params.key)] = params.value; await persist(); petOverlay.settingChanged(String(params.key)); return { success: true };
-      case 'get-global-state': return { value: globals[String(params.key)] };
-      case 'set-global-state': globals[String(params.key)] = params.value; await persist(); broadcast({ type: 'global-state-updated', keys: [params.key] }); return { success: true };
+      case 'get-global-state': await sidebar.ensureHost('local'); return { value: globals[String(params.key)] };
+      case 'set-global-state': {
+        const key = String(params.key);
+        if (sidebar.ownsGlobal(key)) await sidebar.setGlobal(key, params.value);
+        else { globals[key] = params.value; await persist(); broadcast({ type: 'global-state-updated', keys: [key] }); }
+        return { success: true };
+      }
       case 'os-info': return { platform: 'linux', osVersion: 'Web', osRelease: 'Web', isSystemBackdropSupported: false, isVsCodeRunningInsideWsl: false, isCodexRunningInsideWsl: false };
       case 'locale-info': return { ideLocale: 'zh-CN', systemLocale: 'zh-CN' };
       case 'codex-home':
@@ -920,8 +1009,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         return { cwd, outputDirectory: cwd, workspaceRoot };
       }
       case 'workspace-root-options': {
-        const roots = hostId === 'local' ? projects.map(project => project.path)
-          : catalog.projects.filter(project => project.hostId === hostId).map(project => project.remotePath);
+        await sidebar.ensureHost(hostId);
+        const roots = projectRoots(hostId);
         return { roots, canonicalPathByRoot: Object.fromEntries(roots.map(path => [path, path])) };
       }
       case 'mcp-codex-config': return { config: {} }; // Private session adapter is merged on the server.
@@ -934,6 +1023,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   }
   try {
     await control.connect();
+    await sidebar.ensureHost('local');
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
     automations.start();
     notifications.start();
