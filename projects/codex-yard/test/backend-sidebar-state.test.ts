@@ -156,6 +156,35 @@ test('deleted legacy threads and orphaned project references are pruned, real pr
   assert.deepEqual(failed.backend.persistenceGlobals(), { 'pinned-thread-ids': ['chat'] });
 });
 
+test('legacy missing read errors prune stale IDs while existing unloaded threads keep their migrated membership and pins', async () => {
+  const assignment = { projectKind: 'local', projectId: '/project' };
+  const h = fixture({ 'local-projects': { '/project': { name: 'Project', rootPaths: ['/project'] } },
+    'thread-project-assignments': { history: assignment, stale: assignment }, 'pinned-thread-ids': ['stale', 'history'] });
+  const history = h.thread('history');
+  h.fail((method, params) => method === 'thread/read' && params.threadId === 'stale' ?
+    Object.assign(new Error('thread not loaded: stale'), { code: -32600 }) : undefined);
+  await h.backend.ensureHost();
+  assert.equal(history.projectId, h.backend.resolveProjectId('local', '/project'));
+  assert.equal(history.section?.id, PINNED_SECTION_ID);
+  assert.deepEqual((await h.backend.pins.list()).threadIds, ['history']);
+  assert.equal(h.calls.some(call => call.method === 'thread/resume'), false);
+  for (const key of ['local-projects', 'thread-project-assignments', 'pinned-thread-ids']) assert.equal(h.saved[key], undefined, key);
+});
+
+test('not-loaded write failures and mismatched read errors preserve migration input and reject without replaying writes', async () => {
+  const input = { 'local-projects': { '/project': { name: 'Project', rootPaths: ['/project'] } },
+    'thread-project-assignments': { history: { projectKind: 'local', projectId: '/project' } }, 'pinned-thread-ids': ['history'] };
+  for (const [method, message, code] of [['thread/metadata/update', 'thread not loaded: history', -32600],
+    ['thread/section/move', 'thread not loaded: history', -32600], ['thread/read', 'thread not loaded: another-thread', -32600],
+    ['thread/read', 'thread not loaded: history', -32603]] as const) {
+    const h = fixture(structuredClone(input)); h.thread('history');
+    h.fail(current => current === method ? Object.assign(new Error(message), { code }) : undefined);
+    await assert.rejects(h.backend.ensureHost(), { message });
+    assert.deepEqual(h.backend.persistenceGlobals(), input);
+    if (method !== 'thread/read') assert.equal(h.calls.filter(call => call.method === method).length, 1);
+  }
+});
+
 test('host ownership remains distinct and ambiguous remote pins are retained until that host is read', async () => {
   const h = fixture({ 'remote-projects': [{ id: 'oldRemote', hostId: 'ssh', label: 'Remote', remotePath: '/remote' }],
     'thread-project-assignments': { remote: { projectKind: 'remote', hostId: 'ssh', projectId: 'oldRemote' } },

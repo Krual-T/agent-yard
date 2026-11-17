@@ -34,11 +34,15 @@ requires_openai_auth = false
 code_mode = false
 `, { mode: 0o600 });
 const socketPath = join(root, 'backend.sock');
-const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
-  env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
-});
-let log = ''; child.stdout.on('data', chunk => { log += chunk; }); child.stderr.on('data', chunk => { log += chunk; });
-const external = new CodexConnection(socketPath, { cwd: root });
+let log = '';
+function startBackend() {
+  const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
+    env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  child.stdout.on('data', chunk => { log += chunk; }); child.stderr.on('data', chunk => { log += chunk; });
+  return child;
+}
+let child = startBackend(), external = new CodexConnection(socketPath, { cwd: root });
 const calls: { method: string; params: ObjectValue }[] = [], checks: string[] = [];
 const report: ObjectValue = { checks, provider: 'shared loopback Responses fixture', ordinaryThreadCount: 53 };
 const originalRequest = CodexConnection.prototype.requestWithCursor;
@@ -104,32 +108,53 @@ async function restart() {
   client?.socket.terminate(); client = undefined; await app?.close();
   app = await createNativeWorkbench(appOptions); client = await connectClient(app.url);
 }
+async function connectBackend() {
+  for (let i = 0; ; i++) {
+    try { await access(socketPath); break; } catch { if (i >= 100 || child.exitCode !== null) throw new Error(log || 'CLI socket did not start'); await delay(100); }
+  }
+  await external.connect();
+}
+async function restartBackend() {
+  external.close();
+  if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); }
+  await rm(socketPath, { force: true });
+  child = startBackend(); external = new CodexConnection(socketPath, { cwd: root });
+  await connectBackend();
+}
 async function savedGlobals() { return record(record(JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8'))).globals); }
 
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) {
     assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []); report.desktopInstallationUnavailable = true;
   }
-  for (let i = 0; ; i++) {
-    try { await access(socketPath); break; } catch { if (i >= 100 || child.exitCode !== null) throw new Error(log || 'CLI socket did not start'); await delay(100); }
-  }
-  await external.connect(); report.cli = external.server?.userAgent;
+  await connectBackend(); report.cli = external.server?.userAgent;
   const native = (await external.request<{ project: SidebarProject }>('project/create', { name: 'Backend priority', roots: [{ path: roots[0] }],
     metadata: { [sidebarMetadata.appearance]: JSON.stringify({ color: 'blue' }) }, idempotencyKey: 'native-project' }, { mutating: true })).project;
   const other = (await external.request<{ project: SidebarProject }>('project/create', { name: 'External project', roots: [{ path: roots[2] }],
     idempotencyKey: 'external-project' }, { mutating: true })).project;
   const ids: string[] = [];
   for (let i = 0; i < 53; i++) ids.push(await materialize(i));
+  const deletedId = '00000000-0000-4000-8000-000000000999';
   await external.request('thread/metadata/update', { threadId: ids[0], projectId: other.id }, { mutating: true });
   await external.request('thread/section/move', { threadId: ids[3], sectionId: PINNED_SECTION_ID }, { mutating: true });
   const focus = (await external.request<{ section: SidebarSection }>('threadSection/create', { name: 'Backend Focus', appearance: null }, { mutating: true })).section;
   await external.request('thread/section/move', { threadId: ids[4], sectionId: focus.id }, { mutating: true });
+  await restartBackend();
+  assert.deepEqual((await external.request<{ data: string[] }>('thread/loaded/list', {})).data, []);
+  const historical = await external.request<{ thread: ThreadSummary }>('thread/read', { threadId: ids[1], includeTurns: false });
+  assert.equal(historical.thread.id, ids[1]); assert.equal(historical.thread.projectId, null);
+  assert.deepEqual((await external.request<{ data: string[] }>('thread/loaded/list', {})).data, [], 'metadata-only history reads must not load a conversation');
+  await assert.rejects(external.request('thread/read', { threadId: deletedId, includeTurns: false }), error =>
+    record(error).code === -32600 && error instanceof Error && error.message === 'thread not loaded: ' + deletedId);
+  report.backendRestart = { loadedThreadCount: 0, historicalThreadReadable: true, staleIdError: 'thread not loaded: ' + deletedId };
   await writeFile(join(dataDir, 'projects.json'), JSON.stringify(roots.slice(0, 2).map((path, index) => ({ path, name: 'Old project ' + index }))));
   await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ settings: {}, globals: {
     'yard-legacy-catalog-imported': true,
     'local-projects': Object.fromEntries(roots.slice(0, 2).map(path => [path, { name: 'Legacy name', rootPaths: [path] }])),
-    'thread-project-assignments': { [ids[0]]: { projectKind: 'local', projectId: roots[1] }, [ids[1]]: { projectKind: 'local', projectId: roots[1] } },
-    'pinned-thread-ids': [ids[2], ids[4], ids[3]], 'project-order': [roots[1], roots[0]],
+    'thread-project-assignments': { [ids[0]]: { projectKind: 'local', projectId: roots[1] }, [ids[1]]: { projectKind: 'local', projectId: roots[1] },
+      [deletedId]: { projectKind: 'local', projectId: roots[1] } },
+    'thread-project-membership-host-ids': { [deletedId]: 'local' },
+    'pinned-thread-ids': [ids[2], ids[4], ids[3], deletedId], 'project-order': [roots[1], roots[0]],
     'project-appearances': { [roots[0]]: { color: 'red' } }, 'sidebar-project-thread-orders': { [roots[1]]: { threadIds: [ids[1]] } },
     'projectless-thread-ids': [ids[0]], 'thread-projectless-output-directories': { [ids[0]]: root, pending: join(root, 'pending') },
     'thread-workspace-root-hints': { [ids[0]]: root, pending: root },
@@ -151,12 +176,14 @@ try {
   assert.equal(record(projects[native.id]).name, 'Backend priority');
   const assignments = await global<ObjectValue>('thread-project-assignments');
   assert.equal(record(assignments[ids[0]]).projectId, other.id); assert.equal(record(assignments[ids[1]]).projectId, beta);
+  assert.equal(assignments[deletedId], undefined);
+  assert.equal(calls.some(call => call.params.threadId === deletedId && call.method !== 'thread/read'), false);
   assert.deepEqual(await client!.host('list-pinned-threads'), { threadIds: [ids[3], ids[2]], serverOrderedThreadIds: [ids[3], ids[2]] });
   const saved = await savedGlobals();
   for (const key of ['local-projects', 'thread-project-assignments', 'pinned-thread-ids', 'project-order', 'project-appearances', 'sidebar-project-thread-orders']) assert.equal(saved[key], undefined, key);
   assert.deepEqual(saved['projectless-thread-ids'], [ids[0]]);
   assert.deepEqual(saved['thread-projectless-output-directories'], { pending: join(root, 'pending') });
-  checks.push('Legacy project, membership and pins merge into native values; backend values win and durable projections contract');
+  checks.push('After a CLI restart, unloaded history keeps migrated membership and pins; stale references are removed, backend values win and durable projections contract');
   const beforeStartup = calls.length;
   const startup = await client!.host<{ threads: { id: string }[] }>('startup-sidebar');
   const ordinary = calls.slice(beforeStartup).filter(call => call.method === 'thread/list' && !Object.hasOwn(call.params, 'sectionId') && !Object.hasOwn(call.params, 'projectId'));

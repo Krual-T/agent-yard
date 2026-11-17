@@ -51,9 +51,13 @@ function json(value: string | undefined): unknown {
 }
 function equal(a: unknown, b: unknown) { return JSON.stringify(a) === JSON.stringify(b); }
 function checkSignal(signal?: AbortSignal) { signal?.throwIfAborted(); }
-function missingThread(error: unknown) {
+function missingLegacyThreadRead(error: unknown, threadId: string) {
   const item = record(error), message = error instanceof Error ? error.message : String(item.message ?? error);
-  return item.code === 'ENOENT' || /(?:thread|conversation|会话).{0,80}(?:not found|does not exist|不存在)|(?:not found|no such).{0,40}(?:thread|conversation)/i.test(message);
+  // CLI 0.164's metadata-only read can read unloaded persistent threads. It
+  // uses this exact error for an ID absent from both memory and stored history.
+  // Apply that classification only to legacy read lookups, never write errors.
+  return item.code === 'ENOENT' || item.code === -32600 && message === 'thread not loaded: ' + threadId ||
+    /(?:thread|conversation|会话).{0,80}(?:not found|does not exist|不存在)|(?:not found|no such).{0,40}(?:thread|conversation)/i.test(message);
 }
 function assignmentHost(value: unknown, hosts: ObjectValue, remote: unknown[]): string {
   const item = record(value);
@@ -138,7 +142,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     const response = record(await options.request(hostId, 'thread/read', { threadId, includeTurns: false }));
     const thread = record(response.thread);
     if (typeof thread.id !== 'string' || !Object.hasOwn(thread, 'projectId') || !Object.hasOwn(thread, 'section')) {
-      throw new Error('后端缺少会话项目或分组字段，请使用 Codex CLI 0.164.0 或兼容版本');
+      throw new Error('后端缺少会话项目或分组字段，请使用 Codex CLI 0.156.0 或兼容版本');
     }
     remember(hostId, thread);
     state(hostId).started.delete(threadId);
@@ -162,7 +166,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     if (projects.some(project => typeof project.id !== 'string' || typeof project.name !== 'string' || !Array.isArray(project.roots) ||
       project.roots.some(root => typeof root.path !== 'string') || !project.metadata || Object.values(project.metadata).some(value => typeof value !== 'string')) ||
       sections.some(section => typeof section.id !== 'string' || typeof section.name !== 'string' || !Object.hasOwn(section, 'appearance'))) {
-      throw new Error('后端项目或分组协议不兼容，请使用 Codex CLI 0.164.0 或兼容版本');
+      throw new Error('后端项目或分组协议不兼容，请使用 Codex CLI 0.156.0 或兼容版本');
     }
     if (!sections.some(section => section.id === PINNED_SECTION_ID)) throw new Error('后端缺少内置 Pinned 分组');
     host.projects = projects;
@@ -254,7 +258,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       if (old.projectOrigin === 'chatgpt' || assignmentHost(old, originalHosts, originalRemote) !== hostId) continue;
       let thread: SidebarThread;
       try { thread = await readThread(hostId, threadId); }
-      catch (error) { if (missingThread(error)) continue; throw error; }
+      catch (error) { if (missingLegacyThreadRead(error, threadId)) continue; throw error; }
       const projectId = typeof old.projectId === 'string' ? host.aliases.get(old.projectId) : undefined;
       // A stale reference must not recreate a deleted project. Existing native
       // assignments still win even if their legacy project no longer exists.
@@ -270,7 +274,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       let thread: SidebarThread;
       try { thread = await readThread(hostId, threadId); }
       catch (error) {
-        if (!missingThread(error)) throw error;
+        if (!missingLegacyThreadRead(error, threadId)) throw error;
         const missing = missingPinHosts.get(threadId) ?? new Set<string>();
         missing.add(hostId); missingPinHosts.set(threadId, missing);
         if (knownThreadHosts.has(threadId) || (options.knownHostIds?.() ?? options.hostIds?.() ?? ['local']).every(id => missing.has(id))) handled.add(threadId);
