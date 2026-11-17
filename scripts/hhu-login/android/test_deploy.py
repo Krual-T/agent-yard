@@ -1,6 +1,7 @@
 import contextlib
 import copy
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,18 +18,25 @@ class FakeDevice:
         self.fail_check = False
         self.fail_enabling = False
         self.task_state = "running"
+        self.candidate_version = "1.0.0"
+        self.fail_runtime = False
 
     def ssh_root(self, command, data=None, timeout=20):
         self.calls.append(("ssh", command))
         if "mktemp" in command:
             return b"/data/local/tmp/hhu-login.test123\n"
+        if command.startswith("cat ") and command[4:] in self.files:
+            return json.dumps(self.files[command[4:]]).encode()
         return b""
 
     def root(self, command, allowed=(0,), timeout_ms=10000):
         self.calls.append(("root", command, sum(r["enabled"] for r in self.rules.values())))
         if self.fail_check and command == deploy.PROGRAM + " --check":
             raise deploy.DeviceError("simulated check failure")
-        return {"state": "completed", "exit_code": 0, "stdout": "authenticated"}
+        if self.fail_runtime and command.endswith(" --check-runtime"):
+            raise deploy.DeviceError("simulated incompatible runtime")
+        output = self.candidate_version if command.endswith(" --version") else "authenticated"
+        return {"state": "completed", "exit_code": 0, "stdout": output}
 
     def write_json(self, path, value):
         self.files[path] = copy.deepcopy(value)
@@ -142,6 +150,54 @@ class DeploymentTests(unittest.TestCase):
         expected["actual_run_as"] = "app"
         with self.assertRaises(deploy.DeviceError):
             device.root("check", allowed=(0, 10))
+
+    def run_upgrade(self, device, start_error=False):
+        device.candidate_version = deploy.VERSION
+        with tempfile.TemporaryDirectory() as folder:
+            binary, jar = Path(folder) / "hhu-login", Path(folder) / "hhu-wifi.jar"
+            binary.write_bytes(b"synthetic candidate")
+            jar.write_bytes(b"synthetic adapter")
+            with patch.object(deploy, "start_service", side_effect=deploy.DeviceError("start failed") if start_error else None), \
+                 patch.object(deploy, "service_status", return_value={"finished_at": "now", "exit_code": 0}), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                return deploy.upgrade(device, binary, jar)
+
+    def test_upgrade_rejects_candidate_before_stopping_working_rules(self):
+        device = FakeDevice()
+        self.run_install(device)
+        device.calls.clear()
+        device.fail_runtime = True
+        with self.assertRaises(deploy.DeviceError):
+            self.run_upgrade(device)
+        self.assertTrue(all(r["enabled"] for r in device.rules.values()))
+        self.assertFalse(any(c[:2] == ("automation", "set_enabled") for c in device.calls))
+        self.assertEqual(device.receipt()["version"], "1.0.0")
+
+    def test_upgrade_disables_old_rules_and_retains_private_state(self):
+        device = FakeDevice()
+        self.run_install(device)
+        original_config = copy.deepcopy(device.files[deploy.BASE + "/config.json"])
+        device.calls.clear()
+        result = self.run_upgrade(device)
+        self.assertEqual(result["version"], deploy.VERSION)
+        self.assertFalse(any(r["enabled"] for r in device.rules.values()))
+        formal = [c for c in device.calls if c[0] == "root" and c[1].startswith(deploy.PROGRAM)]
+        self.assertTrue(formal)
+        self.assertTrue(all(c[2] == 0 for c in formal))
+        self.assertEqual(device.files[deploy.BASE + "/config.json"], original_config)
+        backup = device.receipt()["backup"]
+        self.assertTrue(all(r["enabled"] for r in device.files[backup + "/restore.json"]["rules"]))
+
+    def test_failed_service_start_restores_old_rules_and_files(self):
+        device = FakeDevice()
+        self.run_install(device)
+        device.calls.clear()
+        with self.assertRaises(deploy.DeviceError):
+            self.run_upgrade(device, start_error=True)
+        self.assertTrue(all(r["enabled"] for r in device.rules.values()))
+        restore_commands = [c[1] for c in device.calls if c[0] == "ssh" and "cp -p" in c[1] and "/hhu-login.pending" in c[1]]
+        self.assertTrue(restore_commands)
+        self.assertTrue(all("config.json" not in c and "session.json" not in c for c in restore_commands))
 
 
 if __name__ == "__main__":

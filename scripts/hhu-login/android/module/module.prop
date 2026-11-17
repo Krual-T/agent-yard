@@ -1,0 +1,6 @@
+id=hhu_login
+name=HHU Campus Auto Login
+version=1.1.0
+versionCode=110
+author=LifeKernel
+description=Saved campus Wi-Fi recovery and portal login with an independent wake timer.

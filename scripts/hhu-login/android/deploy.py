@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["python-dotenv>=1.0,<2"]
 # ///
-"""Install/status/rollback the Pad's HHU automation; keep all credentials in memory."""
+"""Deploy/status/rollback Pad HHU login; keep private configuration on the device."""
 import argparse
 import base64
 import io
@@ -17,12 +17,14 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 BASE = "/data/adb/hhu-login"
 PROGRAM = BASE + "/hhu-login"
+MODULE = "/data/adb/modules/hhu_login"
+VERSION = "1.1.0"
 RULES = [
     ("HHU / startup", {"type": "event", "name": "runtime.ready"}),
     ("HHU / network", {"type": "event", "name": "network.default_changed"}),
     ("HHU / periodic", {"type": "interval", "every_ms": 60000}),
 ]
-TERMINAL = {"completed", "succeeded", "failed", "cancelled", "canceled"}
+TERMINAL = {"completed", "succeeded", "failed", "cancelled", "canceled", "interrupted"}
 
 
 class DeviceError(RuntimeError):
@@ -108,7 +110,7 @@ class Device:
 
     def receipt(self):
         data = json.loads(self.ssh_root("cat " + BASE + "/installation.json"))
-        if data.get("version") != "1.0.0" or not isinstance(data.get("automations"), list):
+        if data.get("version") not in ("1.0.0", VERSION) or not isinstance(data.get("automations"), list):
             raise DeviceError("Unexpected installation receipt")
         return data
 
@@ -184,7 +186,12 @@ def stop_rules(device, records):
 
 
 def rollback(device, records=None, remove_program=True):
-    records = device.receipt()["automations"] if records is None else records
+    if records is None:
+        receipt = device.receipt()
+        if receipt["version"] == VERSION:
+            restore(device, receipt["backup"])
+            return {"restored_previous_installation": True, "private_state_retained": True}
+        records = receipt["automations"]
     stop_rules(device, records)
     for record in records:
         rule = device.tool("automation", "get", {"automation_id": record["automation_id"]})["automation"]
@@ -194,6 +201,158 @@ def rollback(device, records=None, remove_program=True):
         device.ssh_root("rm -f " + PROGRAM)
         device.write_json(BASE + "/installation.json", {"version": "1.0.0", "automations": [], "disabled": True})
     return {"rules_removed": len(records), "program_removed": remove_program, "private_state_retained": True}
+
+
+def rule_states(device, records):
+    return [{"automation_id": record["automation_id"], "name": record["name"],
+             "enabled": device.tool("automation", "get", {"automation_id": record["automation_id"]})["automation"]["enabled"]}
+            for record in records]
+
+
+def restore_rules(device, records):
+    for record in records:
+        rule = device.tool("automation", "get", {"automation_id": record["automation_id"]})["automation"]
+        if rule["enabled"] != record["enabled"]:
+            device.tool("automation", "set_enabled", {"automation_id": rule["automation_id"],
+                        "expected_revision": rule["revision"], "enabled": record["enabled"]})
+
+
+def stop_service(device):
+    device.ssh_root(f'''if [ -d {MODULE} ]; then
+    test "$(sed -n 's/^id=//p' {MODULE}/module.prop)" = hhu_login
+    touch {MODULE}/disable
+    if [ -f {BASE}/supervisor.pid ]; then
+        pid=$(cat {BASE}/supervisor.pid)
+        case "$pid" in ''|*[!0-9]*) exit 1;; esac
+        if [ -f /proc/$pid/cmdline ]; then
+            case "$(tr '\\000' ' ' </proc/$pid/cmdline)" in
+                *{MODULE}/service.sh*) kill -TERM "$pid";;
+                *) exit 1;;
+            esac
+        fi
+    fi
+    exec 8>{BASE}/daemon.lock
+    exec 9>{BASE}/service.lock
+    n=0
+    until /data/adb/ksu/bin/busybox flock -n 9 && /data/adb/ksu/bin/busybox flock -n 8; do
+        n=$((n + 1))
+        [ "$n" -lt 30 ] || exit 1
+        /data/adb/ksu/bin/busybox sleep 0.2
+    done
+fi''')
+
+
+def start_service(device):
+    # MCP command.run cleans its process group. SSH + setsid deliberately starts
+    # the same persistent entry point KernelSU invokes at boot.
+    device.ssh_root(f'''rm -f {MODULE}/disable {BASE}/service.json
+/data/adb/ksu/bin/busybox setsid /data/adb/ksu/bin/busybox sh {MODULE}/service.sh </dev/null >/dev/null 2>&1 &''')
+
+
+def service_status(device):
+    state = json.loads(device.ssh_root(f"cat {BASE}/service.json"))
+    pid = state.get("pid")
+    if not isinstance(pid, int) or pid <= 1 or state.get("version") != VERSION:
+        raise DeviceError("Unexpected service heartbeat")
+    device.ssh_root(f'test "$(readlink /proc/{pid}/exe)" = {PROGRAM}')
+    return state
+
+
+def restore(device, backup):
+    if not re.fullmatch(re.escape(BASE) + r"/backups/[0-9]+", backup):
+        raise DeviceError("Unexpected backup path")
+    saved = json.loads(device.ssh_root(f"cat {backup}/restore.json"))
+    stop_service(device)
+    device.ssh_root(f'''cp -p {backup}/hhu-login {PROGRAM}.pending
+mv {PROGRAM}.pending {PROGRAM}
+cp -p {backup}/installation.json {BASE}/installation.json
+rm -f {BASE}/hhu-wifi.jar {BASE}/service.json {BASE}/supervisor.pid
+if [ -f {backup}/hhu-wifi.jar ]; then cp -p {backup}/hhu-wifi.jar {BASE}/hhu-wifi.jar; fi
+rm -rf {MODULE}
+if [ -d {backup}/module ]; then cp -a {backup}/module {MODULE}; fi''')
+    restore_rules(device, saved["rules"])
+    if saved["module_enabled"]:
+        start_service(device)
+
+
+def upgrade(device, binary, jar):
+    binary, jar = Path(binary).resolve(), Path(jar).resolve()
+    if not binary.is_file() or not jar.is_file():
+        raise DeviceError("Candidate program or Wi-Fi adapter is missing")
+    receipt = device.receipt()
+    status = device.tool("context", "status", {"detail": "full"})
+    if status.get("runtime", {}).get("readiness") != "ready" or status.get("capabilities", {}).get("command.root", {}).get("state") != "available":
+        raise DeviceError("Root backend is unavailable")
+    staging = device.ssh_root("umask 077\nmktemp -d /data/local/tmp/hhu-login.XXXXXX").decode().strip()
+    if not re.fullmatch(r"/data/local/tmp/hhu-login\.[A-Za-z0-9]+", staging):
+        raise DeviceError("Unexpected staging directory")
+    backup, changed = BASE + "/backups/" + str(time.time_ns()), False
+    try:
+        for source, name, mode in ((binary, "hhu-login", "700"), (jar, "hhu-wifi.jar", "600")):
+            target = shlex.quote(staging + "/" + name)
+            device.ssh_root(f"umask 077\ncat > {target}\nchmod {mode} {target}", source.read_bytes(), timeout=40)
+        candidate = shlex.quote(staging + "/hhu-login")
+        version = device.root(candidate + " --version")["stdout"].strip()
+        if version != VERSION:
+            raise DeviceError("Unexpected candidate version")
+        device.root(candidate + " --check-runtime", timeout_ms=20000)
+        device.root(candidate + " --check", allowed=(0, 10, 11), timeout_ms=15000)
+        print(json.dumps({"candidate_validated": True, "version": version}), flush=True)
+        saved = {"rules": rule_states(device, receipt["automations"]), "module_enabled": False}
+        module = device.ssh_root(f'''if [ -d {MODULE} ]; then
+    test "$(sed -n 's/^id=//p' {MODULE}/module.prop)" = hhu_login
+    if [ ! -e {MODULE}/disable ] && [ ! -e {MODULE}/remove ]; then echo enabled; fi
+fi''').strip()
+        saved["module_enabled"] = module == b"enabled"
+        device.ssh_root(f'''umask 077
+mkdir -p {backup}
+chmod 700 {BASE}/backups {backup}
+cp -p {PROGRAM} {BASE}/installation.json {backup}/
+if [ -f {BASE}/hhu-wifi.jar ]; then cp -p {BASE}/hhu-wifi.jar {backup}/; fi
+if [ -d {MODULE} ]; then cp -a {MODULE} {backup}/module; fi''')
+        device.write_json(backup + "/restore.json", saved)
+        changed = True
+        stop_rules(device, receipt["automations"])
+        stop_service(device)
+        device.ssh_root(f'''cp {candidate} {PROGRAM}.pending
+chmod 700 {PROGRAM}.pending
+mv {PROGRAM}.pending {PROGRAM}
+cp {shlex.quote(staging + '/hhu-wifi.jar')} {BASE}/hhu-wifi.jar.pending
+chmod 600 {BASE}/hhu-wifi.jar.pending
+mv {BASE}/hhu-wifi.jar.pending {BASE}/hhu-wifi.jar
+mkdir -p {MODULE}
+chmod 700 {MODULE}
+touch {MODULE}/disable''')
+        for file in ("module.prop", "service.sh", "skip_mount"):
+            mode = "700" if file == "service.sh" else "600"
+            device.ssh_root(f"umask 077\ncat > {MODULE}/{file}\nchmod {mode} {MODULE}/{file}",
+                            (Path(__file__).parent / "module" / file).read_bytes())
+        device.write_json(BASE + "/installation.json", {"version": VERSION, "scheduler": "kernelsu",
+                          "module": MODULE, "automations": receipt["automations"], "backup": backup})
+        device.root(PROGRAM + " --check-runtime", timeout_ms=20000)
+        initial = device.root(PROGRAM, timeout_ms=90000)
+        device.root(PROGRAM + " --check", timeout_ms=15000)
+        start_service(device)
+        for _ in range(20):
+            try:
+                state = service_status(device)
+                if state.get("finished_at") and state.get("exit_code") == 0:
+                    return {"installed": True, "version": VERSION, "scheduler": "kernelsu", "backup": backup,
+                            "service": state, "initial_output": initial.get("stdout", "").strip()}
+            except DeviceError:
+                pass
+            time.sleep(0.5)
+        raise DeviceError("New service has not completed its first round")
+    except BaseException:
+        if changed:
+            try:
+                restore(device, backup)
+                print(json.dumps({"restored_previous_installation": True}), flush=True)
+            except Exception:
+                print(json.dumps({"rollback_incomplete": True, "backup": backup}), flush=True)
+        raise
+    finally:
+        device.ssh_root("rm -rf " + shlex.quote(staging))
 
 
 def install(device, binary):
@@ -218,7 +377,8 @@ def install(device, binary):
     try:
         candidate = shlex.quote(staging + "/hhu-login")
         device.ssh_root("umask 077\ncat > " + candidate + "\nchmod 700 " + candidate, binary.read_bytes(), timeout=35)
-        device.root(candidate + " --version")
+        if device.root(candidate + " --version")["stdout"].strip() != "1.0.0":
+            raise DeviceError("Legacy install requires 1.0.0; use upgrade for an existing installation")
         check = device.root(candidate + " --check", allowed=(0, 10), timeout_ms=15000)
         print(json.dumps({"candidate_check": check["exit_code"], "candidate_output": check.get("stdout", "").strip()}), flush=True)
         credentials = windows_credentials()
@@ -266,8 +426,11 @@ def inspect(device):
         current = device.tool("automation", "get", {"automation_id": record["automation_id"], "history_limit": 3})
         rule = current["automation"]
         rules.append({"name": rule["name"], "enabled": rule["enabled"], "trigger": rule["trigger"], "history": current.get("history", [])})
-    check = device.root(PROGRAM + " --check", allowed=(0, 10, 11), timeout_ms=15000)
-    return {"version": receipt["version"], "portal_check": check["exit_code"], "rules": rules}
+    check = device.root(PROGRAM + " --check", allowed=(0, 1, 10, 11), timeout_ms=15000)
+    result = {"version": receipt["version"], "portal_check": check["exit_code"], "rules": rules}
+    if receipt["version"] == VERSION:
+        result.update(scheduler=receipt["scheduler"], service=service_status(device), backup=receipt["backup"])
+    return result
 
 
 def main():
@@ -277,10 +440,15 @@ def main():
     sub.add_parser("rollback")
     deploy = sub.add_parser("install")
     deploy.add_argument("binary")
+    update = sub.add_parser("upgrade")
+    update.add_argument("binary")
+    update.add_argument("jar")
     args = parser.parse_args()
     device = Device()
     if args.operation == "install":
         result = install(device, args.binary)
+    elif args.operation == "upgrade":
+        result = upgrade(device, args.binary, args.jar)
     elif args.operation == "rollback":
         result = rollback(device)
     else:

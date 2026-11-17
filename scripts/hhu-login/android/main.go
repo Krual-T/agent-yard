@@ -1,4 +1,4 @@
-// HHU's existing eportal protocol, running once under DroidBridge Root.
+// HHU's eportal protocol and KernelSU background service.
 package main
 
 import (
@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version     = "1.0.0"
+	version     = "1.1.0"
 	defaultSSID = "Hohai University"
 	portalIP    = "10.96.0.155"
 	portalHost  = "eportal.hhu.edu.cn"
@@ -75,6 +75,7 @@ type runner func(context.Context, string, []string, []byte) ([]byte, error)
 func systemRun(ctx context.Context, name string, args []string, input []byte) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Stdin = bytes.NewReader(input)
+	cmd.WaitDelay = time.Second
 	// Neither stderr nor a command's errors (which can include private URLs) are logged.
 	return cmd.Output()
 }
@@ -229,7 +230,11 @@ func loadState(file string) (session, error) {
 }
 
 func saveState(file string, state session) error {
-	data, err := json.Marshal(state)
+	return saveJSON(file, state)
+}
+
+func saveJSON(file string, value any) error {
+	data, err := json.Marshal(value)
 	if err != nil {
 		return errState
 	}
@@ -276,14 +281,15 @@ func lock(file string) (*os.File, error) {
 }
 
 type engine struct {
-	cfg   config
-	file  string
-	wifi  func(context.Context) (wifi, error)
-	probe func(context.Context) (landing, error)
-	post  func(context.Context, string, []byte) (apiResult, error)
-	now   func() time.Time
-	wait  func(context.Context, time.Duration) error
-	log   io.Writer
+	cfg     config
+	file    string
+	wifi    func(context.Context) (wifi, error)
+	probe   func(context.Context) (landing, error)
+	post    func(context.Context, string, []byte) (apiResult, error)
+	now     func() time.Time
+	wait    func(context.Context, time.Duration) error
+	log     io.Writer
+	prepare func(context.Context) error
 }
 
 func (e *engine) note(s string) { fmt.Fprintf(e.log, "[HHU_LOGIN] %s\n", s) }
@@ -348,6 +354,7 @@ func (e *engine) attempt(ctx context.Context, state *session, check bool) (int, 
 		return 1, err
 	}
 	if w.SSID != e.cfg.SSID {
+		e.note("Target Wi-Fi is not associated; authentication skipped.")
 		return 11, nil
 	}
 	p, err := e.probe(ctx)
@@ -438,6 +445,12 @@ func (e *engine) run(ctx context.Context, check bool) int {
 		return 1
 	}
 	defer f.Close()
+	if e.prepare != nil {
+		if err := e.prepare(ctx); err != nil {
+			e.note("Saved Wi-Fi recovery unavailable; retrying at the next interval.")
+			return 1
+		}
+	}
 	state, err := loadState(e.file)
 	if err != nil {
 		e.note(err.Error())
@@ -490,8 +503,10 @@ func readConfig(file string, check bool) (config, error) {
 func main() {
 	check := flag.Bool("check", false, "Read-only portal check")
 	showVersion := flag.Bool("version", false, "Print version")
+	daemon := flag.Bool("daemon", false, "Run the KernelSU periodic service")
+	checkRuntime := flag.Bool("check-runtime", false, "Check wake timer and saved Wi-Fi adapter without connecting")
 	flag.Parse()
-	if flag.NArg() != 0 {
+	if flag.NArg() != 0 || (*check && (*daemon || *checkRuntime)) || (*daemon && *checkRuntime) {
 		os.Exit(2)
 	}
 	if *showVersion {
@@ -507,6 +522,12 @@ func main() {
 		os.Exit(1)
 	}
 	dir := filepath.Dir(executable)
+	if *daemon {
+		os.Exit(serve(dir))
+	}
+	if *checkRuntime {
+		os.Exit(checkServiceRuntime(dir))
+	}
 	c, err := readConfig(filepath.Join(dir, "config.json"), *check)
 	if err != nil {
 		fmt.Println("[HHU_LOGIN] Configuration unavailable.")
@@ -526,9 +547,9 @@ func main() {
 				return nil
 			}
 		}}
-	code := e.run(ctx, *check)
-	if code == 11 {
-		fmt.Println("[HHU_LOGIN] Target Wi-Fi is not associated.")
+	if !*check {
+		e.prepare = func(ctx context.Context) error { return recoverWifi(ctx, dir, c.SSID, e.wait, e.log) }
 	}
+	code := e.run(ctx, *check)
 	os.Exit(code)
 }
