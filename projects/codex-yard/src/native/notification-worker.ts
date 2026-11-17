@@ -30,8 +30,20 @@ worker.addEventListener('notificationclick', event => {
     const target = new URL(String(event.notification.data?.url ?? '/'), worker.location.origin);
     if (target.origin !== worker.location.origin) return;
     const windows = await worker.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find(client => new URL(client.url).origin === target.origin);
-    if (existing) { await existing.navigate(target.href); await existing.focus(); }
-    else await worker.clients.openWindow(target.href);
+    const existing = windows.find(client => {
+      const url = new URL(client.url);
+      return client.frameType === 'top-level' && url.origin === target.origin && url.pathname === '/' && !url.searchParams.has('app');
+    });
+    if (!existing) { await worker.clients.openWindow(target.href); return; }
+    const channel = new MessageChannel();
+    const handled = new Promise<boolean>(resolve => {
+      const finish = (value: boolean) => { clearTimeout(timeout); channel.port1.close(); resolve(value); };
+      const timeout = setTimeout(() => finish(false), 1500);
+      channel.port1.onmessage = event => finish(event.data === true);
+    });
+    existing.postMessage({ type: 'yard-notification-navigate', url: target.href }, [channel.port2]);
+    await existing.focus();
+    // A page left open across an upgrade may not have the message listener yet.
+    if (!await handled) await existing.navigate(target.href);
   })());
 });

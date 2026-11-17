@@ -50,6 +50,28 @@ let opened: Promise<void>;
 let disposed = false;
 let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 let ownerRoute: string | null = null;
+let pendingNotificationRoute: string | null = null;
+function flushNotificationRoute() {
+  if (ownerRoute == null || pendingNotificationRoute == null) return;
+  const path = pendingNotificationRoute;
+  pendingNotificationRoute = null;
+  publish({ type: 'navigate-to-route', path });
+}
+if (!isMiniWindow && window.navigator && 'serviceWorker' in window.navigator) {
+  window.navigator.serviceWorker.addEventListener('message', event => {
+    const message = record(event.data);
+    if (event.origin !== location.origin || message.type !== 'yard-notification-navigate' || typeof message.url !== 'string') return;
+    let target: URL;
+    try { target = new URL(message.url, location.origin); } catch { return; }
+    if (target.origin !== location.origin || target.pathname !== '/') return;
+    const path = target.searchParams.get('initialRoute') || '/';
+    if (!path.startsWith('/') || new URL(path, location.origin).origin !== location.origin) return;
+    pendingNotificationRoute = path;
+    // The host loads before React; queue clicks until its first route is mounted.
+    flushNotificationRoute();
+    event.ports[0]?.postMessage(true);
+  });
+}
 function syncRoute() {
   if (ownerRoute == null) return;
   let route = ownerRoute;
@@ -132,7 +154,7 @@ async function send(message: HostMessage) {
     return;
   }
   if (message.type === 'browser-sidebar-owner-sync' && typeof message.ownerRoutePath === 'string') {
-    ownerRoute = message.ownerRoutePath; syncRoute(); return;
+    ownerRoute = message.ownerRoutePath; syncRoute(); flushNotificationRoute(); return;
   }
   await historyStartup.wait(message);
   await opened;
