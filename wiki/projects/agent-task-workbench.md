@@ -14,6 +14,18 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: browser-notifications-async-input-request-20261118
+  resource: conversation://codex/01a1ea83-d871-7752-9632-a702c949f428
+  author: human:tang-shaokun
+  title: 本人确认Pad Chrome设置与通知恢复，随后反馈等待输入事件缺少提醒
+- id: browser-notifications-async-input-20261118
+  resource: git://lifekernel/4d2c3522/projects/codex-yard/src/native/notifications.ts
+  author: agent:jarvis
+  title: 接入异步提问提醒、关闭网页后的增量补查及已回答问题过滤
+- id: browser-notifications-async-input-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json
+  author: agent:jarvis
+  title: 隐藏App安装目录，真实CLI异步提问在来源连接和全部网页关闭后显示一次通知
 - id: sidebar-ordering-and-read-state-20261118
   resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
   author: human:tang-shaokun
@@ -165,7 +177,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T01:55:57+08:00'
+  at: '2026-11-18T02:18:00+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -229,6 +241,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 2026-11-17，本人反馈电脑点击通知会刷新 Yard，希望直接切到目标对话。源码 `8e01a70b` 已将点击处理改为优先聚焦已有顶层 Yard 页面，通过 Service Worker 消息复用原 `navigate-to-route`；页面尚在启动时排队，未打开 Yard 时新开目标地址。升级前的旧页面未响应消息时保留一次整页加载兼容。类型检查与237项普通测试通过；从干净Git源码导出、隐藏 `/usr/lib/chatgpt` 和 `/opt` 后，以真实CLI `0.164.0`、固定UI `26.1013.40934`及隔离Linux通知服务驱动系统点击，验证目标对话切换、重复点击、往返后中文草稿保留、主页面加载与宿主重连均为0，以及关闭全部Yard页面后重开目标对话；页面异常为0。[实现说明](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/notification-navigation-20261117/standalone/result.json)。
 
 本人随后要求“更新”。核对发现正式服务12:19部署的 `1e9798fe` 已包含此次通知修复，运行文件与已合入 `main` 的修复一致。13:01使用独立浏览器、隔离Linux通知服务和隐藏App安装目录的环境复验正式HTTPS：系统通知点击能在已有页面往返切换两条对话，重复点击和两边未发送的中文草稿均保留；整页请求、宿主重连和页面异常均为0。关闭全部Yard页面后，通知能新开目标对话。HTTP与HTTPS均提供新版脚本；原设备订阅保留，小新“蓝藻标注”转发仍在运行。此次复验无需再次重启正式服务，用户刷新Yard一次即可加载新版。[线上验收](../../projects/codex-yard/.local/notification-navigation-20261117/online/result.json)。
+
+2026-11-18，本人确认 Pad Chrome 的设置与通知恢复后，补充反馈等待输入事件缺少提醒。排查确认 `request_user_input_async` 产生带 `questions`、`delivery: async` 的消息，线程保持运行且没有阻塞输入标记，原观察器漏掉了这类事件。源码已补接每条提问消息的提醒，并在关闭网页后增量补查；重复事件与重启保持去重，补查跳过问题均已回答的卡片，提醒类别仍由设备设置控制。类型检查与259项测试（并发2）通过；干净Git源码且隐藏App安装目录后，真实CLI `0.164.0`、固定UI `26.1013.40934` 验证了来源连接及全部网页关闭后的异步提问通知，页面异常为0。[实现与使用](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json)。正式8765尚未部署这次修复。
 
 ## 正式服务与已配置能力
 
