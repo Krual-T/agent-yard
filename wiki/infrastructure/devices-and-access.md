@@ -6,11 +6,18 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-16T16:46:00+08:00
+  at: 2026-11-17T17:11:24+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: hhu-lab-3090-duxingyu-account-20261117
+    resource: command://ssh/hhu-lab-3090-root/2026-11-17-duxingyu-account-create-and-login
+    author: agent:jarvis
+    title: 按本人要求创建duxingyu普通用户，验证SSH密码登录、主目录写权限及两张RTX3090的可见性
+  - id: hhu-lab-3090-duxingyu-request-20261117
+    resource: conversation://codex/01a1e8c1-d4a3-7d11-93c4-54ae82c4d665
+    author: human:tang-shaokun
   - id: windows-chrome-preference-20261116
     resource: conversation://codex/01a1e2e4-e303-73c1-8e1f-3e9ee510c48e
     author: human:tang-shaokun
@@ -307,6 +314,8 @@ RAG Server 与 Worker 的地址由汤少坤在排查后于 2026-10-04 明确要�
 2026-09-24，汤少坤确认 AutoDL 容器用于 Fayu 的 Paddle OCR 解析，当日已按授权部署 API Key 鉴权和管理后台；2026-11-16 按本人提供的新实例地址更新访问入口。当前网关、管理页及开发机调用配置统一见 [PaddleOCR 记录](../projects/fayu/paddle-ocr-api-key.md)，运行状态仍需实时查询。[原始用途说明](conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl) [迁移核验](command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration)
 
 ## 3090 上的普通用户
+
+2026-11-17，按本人要求，在 **R740／`192.168.134.154`** 创建普通用户 `duxingyu`。主目录为 `/home/duxingyu`，Shell 为 `/bin/bash`，UID／GID 均为 1044，仅属于同名组；主目录权限为 `0750`。已按本人指定设置密码，并从 LifeKernel 主机验证 SSH 密码登录、主目录可写及两张 RTX 3090 可见。连接命令为 `ssh duxingyu@192.168.134.154`。[本人要求](conversation://codex/01a1e8c1-d4a3-7d11-93c4-54ae82c4d665) [创建与登录验证](command://ssh/hhu-lab-3090-root/2026-11-17-duxingyu-account-create-and-login)
 
 2026-11-09，按本人要求，在 **R740／`192.168.134.154`** 创建普通用户 `kongxingyu`。账号主目录为 `/home/kongxingyu`，Shell 为 `/bin/bash`，UID／GID 均为 1043，仅属于同名组；主目录权限为 `0750`。已按本人指定设置密码，并从 LifeKernel 主机验证 SSH 密码登录及主目录可写。连接命令为 `ssh kongxingyu@192.168.134.154`。[本人要求](conversation://codex/01a1be59-e0bd-7bf1-ab88-93b75aaa19cb) [创建与登录验证](command://ssh/hhu-lab-3090-root/2026-11-09-kongxingyu-account-create-and-login)
 
