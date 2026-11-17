@@ -13,17 +13,21 @@ import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge.ts';
 import { visualizationService } from './visualizations.ts';
-import { HistoryStartup } from './history-startup.ts';
+import { HistoryStartup, initialWorkspaceRoute } from './history-startup.ts';
 import { BrowserThreadReadState } from './browser-thread-read-state.ts';
 
 const version = '26.1013.40934';
-const historyStartup = new HistoryStartup(new URLSearchParams(location.search).get('initialRoute'), 15_000, !isMiniWindow);
-window.addEventListener('yard-workspace-ready', () => historyStartup.release(), { once: true });
+const historyStartup = new HistoryStartup(initialWorkspaceRoute(
+  document.querySelector<HTMLMetaElement>('meta[name="initial-route"]')?.content, location.search, location.pathname), 15_000, !isMiniWindow);
+window.addEventListener('yard-workspace-ready', () => historyStartup.workspaceReady(), { once: true });
 window.addEventListener('yard-conversation-history-ready', () => {
   requestAnimationFrame(() => requestAnimationFrame(() => historyStartup.release()));
 }, { once: true });
-window.addEventListener('pointerdown', () => historyStartup.release(), { once: true, capture: true });
-window.addEventListener('keydown', () => historyStartup.release(), { once: true, capture: true });
+const startupInteraction = (event: Event) => historyStartup.interact(event.target instanceof Element &&
+  event.target.closest('#app-shell-sidebar, [data-yard-startup-thread-row]') !== null);
+window.addEventListener('pointerdown', startupInteraction, { capture: true });
+window.addEventListener('keydown', startupInteraction, { capture: true });
+window.addEventListener('wheel', startupInteraction, { capture: true, passive: true });
 const pending = new Map<string, HostMessage>();
 const connectedHosts = new Set<string>(['local']);
 let sidebarBootstrap: SidebarBootstrap | null = null;

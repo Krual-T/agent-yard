@@ -1,5 +1,9 @@
 import type { HostMessage } from './protocol.ts';
 
+export function initialWorkspaceRoute(metadata: string | null | undefined, search: string, pathname: string) {
+  return metadata?.trim() || new URLSearchParams(search).get('initialRoute')?.trim() || pathname || '/';
+}
+
 /** Give a directly opened conversation the first rendering frames. Saved SSH
  * hosts remain visible and keep their original connection preferences. Only
  * background reads wait; user interaction and a bounded fallback release them. */
@@ -10,6 +14,7 @@ export class HistoryStartup {
   private pending?: Promise<void>;
   private resolve?: () => void;
   private timer?: ReturnType<typeof setTimeout>;
+  private workspaceTimer?: ReturnType<typeof setTimeout>;
   private readonly timeoutMs: number;
   private readonly homepage: boolean;
 
@@ -39,9 +44,20 @@ export class HistoryStartup {
     });
   }
 
+  workspaceReady() {
+    // Do not flood the first interactive frames with older pages from every
+    // host. Sidebar navigation can still release them immediately.
+    if (this.homepage && !this.finished) this.workspaceTimer ??= setTimeout(() => this.release(), 1500);
+  }
+
+  interact(listNavigation = false) {
+    if (!this.homepage || listNavigation) this.release();
+  }
+
   release() {
     this.finished = true;
     clearTimeout(this.timer);
+    clearTimeout(this.workspaceTimer);
     this.resolve?.();
     this.resolve = undefined;
   }
