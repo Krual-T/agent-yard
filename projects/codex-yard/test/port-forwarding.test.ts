@@ -69,6 +69,39 @@ test('failed listeners report an error and saved rules survive a persistence fai
   assert.equal(manager.snapshot().rules.length, 1);
 });
 
+test('starting a service for this client reuses its own listener and leaves the other client untouched', async t => {
+  const host: SshHost = { hostId: 'remote-ssh-other', displayName: 'Other client', sshHost: 'unused.invalid', sshAlias: null, sshPort: 22, identity: null };
+  const source = createServer(socket => socket.pipe(socket)), servicePort = await listen(source), localPort = await unusedPort();
+  const original = { ...rule(localPort, servicePort), targetHostId: host.hostId };
+  let saved: PortForwardRule[] = [];
+  const manager = new PortForwarding({ hosts: new Map([[host.hostId, host]]), rules: [original], save: async rules => { saved = rules; } });
+  t.after(async () => { await manager.close(); await stop(source); });
+  await Promise.all([manager.request({ operation: 'start', id: original.id, targetHostId: 'local' }),
+    manager.request({ operation: 'start', id: original.id, targetHostId: 'local' })]);
+  const snapshot = manager.snapshot(), current = snapshot.rules.find(rule => rule.targetHostId === 'local')!;
+  assert.equal(snapshot.rules.length, 2, 'concurrent clicks must reuse one client instance');
+  assert.equal(current.status, 'running');
+  assert.equal(snapshot.rules.find(rule => rule.id === original.id)?.status, 'stopped');
+  assert.deepEqual(saved.find(rule => rule.id === original.id), original);
+  assert.equal(await echo(localPort, 'CURRENT_CLIENT_OK'), 'CURRENT_CLIENT_OK');
+  await assert.rejects(manager.request({ operation: 'stop', id: original.id, targetHostId: 'local' }), /属于其他设备/);
+  await assert.rejects(manager.request({ operation: 'remove', id: current.id, targetHostId: host.hostId }), /属于其他设备/);
+  assert.equal(manager.snapshot().rules.find(rule => rule.id === current.id)?.status, 'running');
+  await manager.request({ operation: 'stop', id: current.id, targetHostId: 'local' });
+  assert.equal(manager.snapshot().rules.find(rule => rule.id === original.id)?.status, 'stopped');
+});
+
+test('invalid clients and a failed client-instance save leave the service catalog intact', async t => {
+  const host: SshHost = { hostId: 'remote-ssh-other', displayName: 'Other client', sshHost: 'unused.invalid', sshAlias: null, sshPort: 22, identity: null };
+  const original = { ...rule(13000), targetHostId: host.hostId };
+  const manager = new PortForwarding({ hosts: new Map([[host.hostId, host]]), rules: [original], save: async () => { throw new Error('disk failure'); } });
+  t.after(() => manager.close());
+  await assert.rejects(manager.request({ operation: 'start', id: original.id, targetHostId: '' }), /关联当前设备/);
+  await assert.rejects(manager.request({ operation: 'start', id: original.id, targetHostId: 'missing' }), /设备已移除/);
+  await assert.rejects(manager.request({ operation: 'start', id: original.id, targetHostId: 'local' }), /disk failure/);
+  assert.deepEqual(manager.snapshot().rules, [{ ...original, status: 'stopped' }]);
+});
+
 test('rules reference registered SSH devices without exposing their credentials and reject invalid destinations', async t => {
   const host: SshHost = { hostId: 'remote-ssh-fixture', displayName: 'Pad fixture', sshHost: 'fixture.invalid', sshAlias: null, sshPort: 2222, identity: '/private/key' };
   const hosts = new Map([[host.hostId, host]]);

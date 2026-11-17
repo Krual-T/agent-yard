@@ -1,4 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { access, mkdtemp, rm } from 'node:fs/promises';
 import { createConnection, createServer, isIP } from 'node:net';
@@ -101,8 +102,26 @@ export class PortForwarding {
         await this.options.save([...updated.values()]); this.rules = updated;
         this.states.set(rule.id, { status: 'stopped' });
       } else {
-        const rule = this.rules.get(String(params.id));
+        let rule = this.rules.get(String(params.id));
         if (!rule) throw new Error('转发规则不存在，请刷新列表');
+        if (params.targetHostId != null) {
+          if (typeof params.targetHostId !== 'string' || !params.targetHostId) throw new Error('请先关联当前设备');
+          this.host(params.targetHostId);
+          if (params.operation === 'start') {
+            const source = rule;
+            const current = source.targetHostId === params.targetHostId ? source : [...this.rules.values()].find(candidate =>
+              candidate.targetHostId === params.targetHostId && candidate.sourceHostId === source.sourceHostId
+              && candidate.serviceHost === source.serviceHost && candidate.servicePort === source.servicePort);
+            if (current) rule = current;
+            else {
+              rule = ruleFrom({ ...source, id: randomUUID(), targetHostId: params.targetHostId });
+              this.host(rule.sourceHostId);
+              const updated = new Map(this.rules); updated.set(rule.id, rule);
+              await this.options.save([...updated.values()]); this.rules = updated;
+              this.states.set(rule.id, { status: 'stopped' });
+            }
+          } else if (rule.targetHostId !== params.targetHostId) throw new Error('这个转发属于其他设备，请重新打开面板');
+        }
         if (params.operation === 'start') await this.start(rule);
         else if (params.operation === 'stop') await this.stop(rule.id);
         else if (params.operation === 'remove') {

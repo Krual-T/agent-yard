@@ -37,7 +37,8 @@ const css = `
 .yard-forward input,.yard-forward select { background:var(--forward-bg); border:1px solid var(--forward-border); border-radius:7px; padding:7px 10px; min-width:0; max-width:100%; min-height:36px; }
 .yard-forward select { appearance:auto; }
 .yard-forward-toolbar { padding-bottom:12px; border-bottom:1px solid var(--forward-border); }
-.yard-forward-toolbar > select { max-width:65%; font-size:13px; }
+.yard-forward-current { font-size:13px; color:var(--forward-muted); overflow-wrap:anywhere; }
+.yard-forward-setup { padding:20px 0; max-width:360px; }
 .yard-forward-settings,.yard-forward-menu { position:relative; flex-shrink:0; }
 .yard-forward summary { list-style:none; }
 .yard-forward summary::-webkit-details-marker { display:none; }
@@ -95,7 +96,6 @@ function closeControl(element: HTMLElement) { element.closest('details')?.remove
 function Surface({ request, close }: { request: Request; close(): void }) {
   const [data, setData] = React.useState<PortForwardSnapshot>();
   const [device, setDevice] = React.useState(initialDevice);
-  const [filter, setFilter] = React.useState('current');
   const [form, setForm] = React.useState<PortForwardRule>();
   const [busy, setBusy] = React.useState('');
   const [error, setError] = React.useState('');
@@ -133,42 +133,50 @@ function Surface({ request, close }: { request: Request; close(): void }) {
   const hosts = data?.hosts ?? [];
   const hostName = (id: string) => hosts.find(host => host.hostId === id)?.displayName ?? '设备已移除';
   const currentDevice = hosts.some(host => host.hostId === device) ? device : '';
-  const target = filter === 'current' ? currentDevice : filter === 'all' ? '' : filter;
   const rules = data?.rules ?? [];
-  const visibleRules = target ? rules.filter(rule => rule.targetHostId === target) : rules;
-  const targetIds = [...new Set([...hosts.map(host => host.hostId), ...rules.map(rule => rule.targetHostId)])];
+  // Existing receiver rules also provide the reusable service catalog. Keep
+  // each client's listener and status independent; no data migration needed.
+  const services = new Map<string, { template: (typeof rules)[number]; current?: (typeof rules)[number] }>();
+  for (const rule of rules) {
+    const key = JSON.stringify([rule.sourceHostId, rule.serviceHost, rule.servicePort]);
+    const service = services.get(key) ?? { template: rule };
+    if (rule.targetHostId === currentDevice && (!service.current || rule.status === 'running' || rule.status === 'starting')) service.current = rule;
+    services.set(key, service);
+  }
+  const associate = (value: string) => {
+    setDevice(value); setError(''); setNotice('');
+    try { localStorage.setItem(deviceKey, value); } catch { setError('浏览器无法保存本设备关联，下次打开需要重新选择'); }
+  };
   const create = () => {
     setError(''); setNotice('');
     setForm({ id: crypto.randomUUID(), name: '', sourceHostId: hosts.find(host => host.hostId !== 'local')?.hostId ?? 'local',
-      targetHostId: hosts.some(host => host.hostId === target) ? target : currentDevice, serviceHost: '127.0.0.1', servicePort: 3000, localPort: 13000 });
+      targetHostId: currentDevice, serviceHost: '127.0.0.1', servicePort: 3000, localPort: 13000 });
   };
   const manageDevices = () => {
     window.postMessage({ type: 'navigate-to-route', path: '/settings/connections/ssh' }, location.origin);
     close();
   };
   const options = hosts.map(host => <option key={host.hostId} value={host.hostId}>{host.displayName}</option>);
+  const deviceSelect = <label>本设备<select aria-label="本设备" value={currentDevice} disabled={!data || !!busy} onChange={event => associate(event.target.value)}>
+    <option value="">请选择这台电脑或平板</option>{options}</select></label>;
   return <section className="yard-forward" data-codex-character-input-boundary>
     <style>{css}</style>
-    <header><h1>{form ? data?.rules.some(rule => rule.id === form.id) ? '编辑转发' : '新增转发' : '端口转发管理'}</h1>
-      <div className="yard-forward-actions">{!form ? <button onClick={create} disabled={!data || !!busy}><Icon name="plus" />新增转发</button> : null}
+    <header><h1>{form ? data?.rules.some(rule => rule.id === form.id) ? '编辑本机转发' : '新增服务' : '端口转发管理'}</h1>
+      <div className="yard-forward-actions">{!form && currentDevice ? <button onClick={create} disabled={!data || !!busy}><Icon name="plus" />新增服务</button> : null}
         <button className="icon" onClick={close} aria-label="关闭端口转发管理" title="关闭"><Icon name="close" /></button></div></header>
-    {!form ? <div className="yard-forward-toolbar">
-      <select aria-label="按接收设备筛选" value={filter === 'current' && !currentDevice ? 'all' : filter} disabled={!data} onChange={event => setFilter(event.target.value)}>
-        <option value="current" disabled={!currentDevice}>{currentDevice ? `本设备 · ${hostName(currentDevice)}` : '本设备（未关联）'}</option>
-        <option value="all">全部设备{data ? ` (${rules.length})` : ''}</option>
-        {targetIds.map(id => <option key={id} value={id}>{hostName(id)}</option>)}
-      </select>
+    {!form && currentDevice ? <div className="yard-forward-toolbar">
+      <span className="yard-forward-current">本设备 · {hostName(currentDevice)}</span>
       <details className="yard-forward-settings" name="yard-forward-controls"><summary><Icon name="settings" />设备设置</summary>
         <div className="yard-forward-popover yard-forward-device">
-          <label>本设备<select aria-label="本设备" value={currentDevice} disabled={!data || !!busy} onChange={event => {
-            const value = event.target.value; setDevice(value);
-            try { localStorage.setItem(deviceKey, value); } catch { setError('浏览器无法保存本设备关联，下次打开需要重新选择'); }
-          }}><option value="">请选择这台电脑或平板</option>{options}</select></label>
+          {deviceSelect}
           <button onClick={manageDevices}>管理 SSH 设备</button>
         </div></details>
     </div> : null}
     {error ? <p className="yard-forward-error" role="alert">{error}</p> : null}
     {notice ? <p role="status">{notice}</p> : null}
+    {data && !currentDevice ? <div className="yard-forward-setup yard-forward-device">
+      <p>先关联当前设备，服务会转发到这里。</p>{deviceSelect}<button onClick={manageDevices}>管理 SSH 设备</button>
+    </div> : null}
     {form ? <form className="yard-forward-form" onSubmit={event => {
       event.preventDefault();
       void mutate({ operation: 'save', rule: form }).then(ok => { if (ok && active.current) setForm(undefined); });
@@ -178,32 +186,33 @@ function Surface({ request, close }: { request: Request; close(): void }) {
         <div className="yard-forward-endpoint"><label>来源设备<select aria-label="来源设备" required value={form.sourceHostId} onChange={event => setForm({ ...form, sourceHostId: event.target.value })}>{options}</select></label>
           <div className="yard-forward-source-address"><label>服务地址<input aria-label="服务地址" required value={form.serviceHost} onChange={event => setForm({ ...form, serviceHost: event.target.value })} /></label>
             <label>服务端口<input aria-label="服务端口" type="number" inputMode="numeric" required min={1} max={65535} value={form.servicePort || ''} onChange={event => setForm({ ...form, servicePort: Number(event.target.value) })} /></label></div></div>
-        <div className="yard-forward-endpoint"><label>接收设备<select aria-label="接收设备" required value={form.targetHostId} onChange={event => setForm({ ...form, targetHostId: event.target.value })}><option value="">请选择接收设备</option>{options}</select></label>
+        <div className="yard-forward-endpoint"><span className="yard-forward-current">转发到本机 · {hostName(currentDevice)}</span>
           <label>本地端口<input aria-label="本地端口" type="number" inputMode="numeric" required min={1} max={65535} value={form.localPort || ''} onChange={event => setForm({ ...form, localPort: Number(event.target.value) })} /></label></div>
       </fieldset>
       <div className="yard-forward-actions"><button type="button" disabled={!!busy} onClick={() => setForm(undefined)}>取消</button>
-        <button className="primary" disabled={!!busy || !form.targetHostId} type="submit">{busy ? '保存中…' : '保存规则'}</button></div>
+        <button className="primary" disabled={!!busy || !currentDevice} type="submit">{busy ? '保存中…' : '保存服务'}</button></div>
     </form> : null}
-    {!data ? <p role="status">正在读取设备和转发规则…</p> : visibleRules.length === 0 && !form ? <div className="yard-forward-empty"><p>{rules.length === 0 ? '还没有转发规则' : '这台设备还没有转发规则'}</p>{rules.length > 0 ? <button onClick={() => setFilter('all')}>查看全部规则</button> : null}</div> : null}
-    {!form ? <div className="yard-forward-list">{visibleRules.map(rule => {
-      const running = rule.status === 'running' || rule.status === 'starting';
+    {!data ? <p role="status">正在读取服务…</p> : currentDevice && services.size === 0 && !form ? <div className="yard-forward-empty"><p>还没有可转发的服务</p></div> : null}
+    {!form && currentDevice ? <div className="yard-forward-list">{[...services.entries()].map(([key, service]) => {
+      const rule = service.current ?? service.template, current = service.current;
+      const running = current?.status === 'running' || current?.status === 'starting';
       const url = `http://127.0.0.1:${rule.localPort}`;
-      return <article className="yard-forward-row" key={rule.id} data-forward-id={rule.id}>
-        <div><div className="yard-forward-row-title"><h2>{rule.name}</h2><span className="yard-forward-status" data-state={rule.status}>{statusNames[rule.status]}</span></div>
+      return <article className="yard-forward-row" key={key} data-forward-id={current?.id ?? ''}>
+        <div><div className="yard-forward-row-title"><h2>{rule.name}</h2><span className="yard-forward-status" data-state={current?.status ?? 'stopped'}>{current ? statusNames[current.status] : '未转发到本机'}</span></div>
         <div className="yard-forward-route"><div><strong>{hostName(rule.sourceHostId)}</strong><code>{rule.serviceHost}:{rule.servicePort}</code></div>
-          <Icon name="arrow" /><div><strong>{hostName(rule.targetHostId)}</strong><code>127.0.0.1:{rule.localPort}</code></div></div>
-        {rule.error ? <p className="yard-forward-error">{rule.error}</p> : null}</div>
+          <Icon name="arrow" /><div><strong>本机</strong><code>127.0.0.1:{rule.localPort}</code></div></div>
+        {current?.error ? <p className="yard-forward-error">{current.error}</p> : null}</div>
         <div className="yard-forward-actions">
-          <button className={`yard-forward-toggle${running ? '' : ' primary'}`} data-running={running} onClick={() => { void mutate({ operation: running ? 'stop' : 'start', id: rule.id }); }} disabled={!!busy}><Icon name={running ? 'stop' : 'play'} />{running ? '停止' : '启动'}</button>
-          <button className="icon" aria-label="打开网页" disabled={rule.status !== 'running' || rule.targetHostId !== currentDevice} title={rule.targetHostId !== currentDevice ? `请在 ${hostName(rule.targetHostId)} 打开这个地址` : rule.status !== 'running' ? '启动转发后打开网页' : '打开网页'}
+          <button className={`yard-forward-toggle${running ? '' : ' primary'}`} data-running={running} onClick={() => { void mutate({ operation: running ? 'stop' : 'start', id: rule.id, targetHostId: currentDevice }); }} disabled={!!busy}><Icon name={running ? 'stop' : 'play'} />{running ? '停止' : '转发到本机'}</button>
+          <button className="icon" aria-label="打开网页" disabled={current?.status !== 'running'} title={current?.status !== 'running' ? '启动转发后打开网页' : '打开网页'}
             onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}><Icon name="external" /></button>
           <details className="yard-forward-menu" name="yard-forward-controls"><summary className="icon" aria-label="更多操作" title="更多操作"><Icon name="more" /></summary>
             <div className="yard-forward-popover">
-              <button disabled={!!busy || running} title={running ? '停止转发后可编辑' : '编辑规则'} onClick={event => { closeControl(event.currentTarget); setError(''); setForm({ id: rule.id, name: rule.name, sourceHostId: rule.sourceHostId,
-                targetHostId: rule.targetHostId, serviceHost: rule.serviceHost, servicePort: rule.servicePort, localPort: rule.localPort }); }}>编辑</button>
-              <button disabled={!!busy} onClick={async event => { closeControl(event.currentTarget); try { await navigator.clipboard.writeText(url); setNotice(`已复制地址，请在 ${hostName(rule.targetHostId)} 上使用`); }
+              <button disabled={!!busy || running} title={running ? '停止转发后可编辑' : '配置本机转发'} onClick={event => { closeControl(event.currentTarget); setError(''); setForm({ id: current?.id ?? crypto.randomUUID(), name: rule.name, sourceHostId: rule.sourceHostId,
+                targetHostId: currentDevice, serviceHost: rule.serviceHost, servicePort: rule.servicePort, localPort: rule.localPort }); }}>{current ? '编辑' : '配置本机转发'}</button>
+              <button disabled={!!busy} onClick={async event => { closeControl(event.currentTarget); try { await navigator.clipboard.writeText(url); setNotice('已复制本机地址'); }
                 catch { setError('复制失败，请手动复制：' + url); } }}>复制地址</button>
-              <button className="danger" disabled={!!busy || running} title={running ? '停止转发后可删除' : '删除规则'} onClick={event => { closeControl(event.currentTarget); void mutate({ operation: 'remove', id: rule.id }); }}>删除</button>
+              {current ? <button className="danger" disabled={!!busy || running} title={running ? '停止转发后可删除' : '删除本机转发'} onClick={event => { closeControl(event.currentTarget); void mutate({ operation: 'remove', id: current.id, targetHostId: currentDevice }); }}>删除本机转发</button> : null}
             </div></details>
         </div>
       </article>;
