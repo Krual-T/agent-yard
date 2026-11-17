@@ -12,6 +12,7 @@ export function adaptStartupModule(path: string, content: Buffer): Buffer {
     source = source.replace(before, after);
     for (const [from, to] of [
       ['[a,o]=(0,pEu.useState)(hEu)', '[a,o]=(0,pEu.useState)(()=>hEu||window.workbenchPersistedStateStartup?.isHydrated(r)===true)'],
+      ['[s,c]=(0,pEu.useState)(`pending`)', '[s,c]=(0,pEu.useState)(()=>window.workbenchPersistedStateStartup?.isHydrated(r)===true&&pTt()===`host`?(Ky()?`enabled`:`disabled`):`pending`)'],
       ['l=()=>iEu(r)', 'l=()=>window.workbenchPersistedStateStartup?.get(r)??iEu(r)'],
     ]) {
       if (source.split(from).length !== 2) throw new Error('启动适配与固定界面版本不匹配');
