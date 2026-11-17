@@ -1,7 +1,7 @@
 ---
 type: Product Idea
 title: Codex Yard（原 AgentWorkbench）
-description: 以脱离Codex App独立运行为产品基本定位，记录Superagent方向与运行专题
+description: 独立于Codex App运行的工作台；Superagent源码调研、任务编排方向与服务运行专题入口
 aliases:
 - AgentWorkbench
 - AGENTS Web 工作台
@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: superagent-research-request-20261118
+  resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
+  author: human:tang-shaokun
+  title: 本人要求准备推进Yard最初设想的功能，先调研Super-agent并阅读DS文章与开源实现
 - id: public-main-sync-20261118
   resource: https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e
   author: agent:jarvis
@@ -153,7 +157,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T01:03:10+08:00'
+  at: '2026-11-18T01:41:36+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -168,11 +172,11 @@ generated:
 
 本人在[11月6日复盘的跨日续聊](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6)中说明：“暂时没想到 不过 yard 后续会被打造为 DeepSeek 最近发布的 super agent，并且已经开源了一个 dsh 插件 我们可以直接效仿”。据此记录Yard后续参照DeepSeek Superagent发展的目标，优先研究已有开源实现。
 
-**参考核验（2026-11-07）：** DeepSeek Harness团队在官方组织下开源了[dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)。其[README](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/README.md)定位为研究参考原型，当前面向单个GitHub仓库，以DSH bundle提供能力：接收GitHub及可选飞书请求，将获准工作建立为工作项，在独立会话和目录执行，并回到原请求处交付结果，面板呈现需要人工处理的事项。公开版本与团队内部实现及文章所述范围存在差异，部分设想尚未实现。
+**初查（2026-11-07）：** 核对DeepSeek官方组织下的[dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)，当时阅读README、设计理念与插件入口，确认其为面向单个GitHub仓库、可选飞书来源的DSH研究参考原型。公开代码、内部实现与设计文章存在范围差异。
 
-其[设计理念](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md)强调尽量少占用人的注意力，并使每次通知、提问和界面元素提供实际价值。[插件入口](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/src/index.ts)通过DSH的会话、持久化、工作区等服务装载Runtime；该入口及两份说明已读，其他领域模型、执行与架构正文尚未逐篇核查。
+**启动前调研（2026-11-18）：** 本人明确可以准备推进Yard最初想做的功能，要求先调研Super-agent并阅读DS文章及开源实现。已读官方设计长文和固定提交源码，并以原始领域核心完成六项隔离回放；文章与原型的差异、实验范围、Yard现有基础及适配缺口统一见[调研报告](../research/codex/2026-11-18-superagent/调研报告.md)。
 
-**Jarvis的理解：** 这一方向与本人最初希望减少多Agent切换、辨认任务进度及恢复上下文的困难相连。可优先借鉴任务持续推进、独立工作上下文和人工决策入口的组织方式，再对照Yard已有Codex会话与独立调度能力确定实现。具体模块复用、运行时及接入来源属于后续设计内容，本轮未据此修改代码、安装插件或切换服务。
+**Jarvis的建议：** 优先验证DS任务核心与Yard现有Codex后端的适配，围绕显式请求、独立执行、追问续办及集中处理人工决策，减少多Agent切换、辨认进度和恢复上下文的负担。具体首轮范围仍待产品与技术设计确定；本轮交付为研究，尚未实施上述编排功能。
 
 ## 客户端端口转发（2026-11-13）
 
