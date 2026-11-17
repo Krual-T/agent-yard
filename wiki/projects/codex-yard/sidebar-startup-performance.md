@@ -53,7 +53,9 @@ generated:
 | 首轮React、配置与列表查询 | 4.06～5.21秒 | 1.16秒 | 配置快照4.42秒就绪；本机首批列表5.21秒到达 |
 | 列表到达至实际绘制 | 5.21～7.46秒 | 2.25秒 | React/Jotai状态计算、组件挂载与样式处理，包含约1.35秒长任务 |
 
-该轮列表条目约6.97秒进入DOM，绘制探针在7.46秒完成；热启动第1轮对应3.41秒与3.76秒。冷启动首屏前累计长任务约5.18秒，热启动约2.13秒。CPU采样集中在原版主应用初始化和React/Jotai路径；具体业务组件还需在实施优化时继续分段定位。
+该轮列表条目约6.97秒进入DOM，绘制探针在7.46秒完成；热启动第1轮对应3.41秒与3.76秒。冷启动首屏前累计长任务约5.18秒，热启动约2.13秒。CPU采样集中在原版主应用初始化和React/Jotai路径。
+
+本人随后追问初始化为何耗时。沿CPU采样回读正式服务返回的应用模块，确认[入口的application.Ag](../../../projects/codex-yard/src/native/browser-entry.ts:89)对应固定模块的 `CRu`：该调用树在首轮采样中累计约1.93秒，递归进入路由、根组件和工作区相关初始化。根组件初始化段 `uLu` 的源码包含175个零参数调用，体现其较宽的依赖范围；这个静态数量不等于175个组件实际挂载。共享模块采样还覆盖Zod结构创建。开始渲染后，采样明确出现 `runRecentConversationRefresh`、`notifyAnyConversationCallbacks`、`notifyHostField`、Jotai派生状态读取，以及输入框挂载与尺寸检查。列表、连接和配置更新因此会继续产生订阅和渲染工作。首轮浏览器指标中的LayoutDuration约0.077秒、RecalcStyleDuration约0.258秒，JavaScript堆约247 MB；这些指标和调用树支持优先减少首屏模块与状态工作。上述调用树采样包含子调用，时间不可相加；具体模块是否可延后仍需逐个验证。补充提取保存在[initialization-analysis.json](../../../projects/codex-yard/.local/sidebar-startup-20261117/initialization-analysis.json)，源码快照和CPU原件位于同一私人目录。
 
 首屏完成时约250个资源，冷启动传输约12 MB、解压约35.8 MB。较大的资源如下，使用十进制MB：
 
