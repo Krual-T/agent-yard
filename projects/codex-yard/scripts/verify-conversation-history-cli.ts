@@ -136,7 +136,7 @@ try {
   await page.getByText('CLI investigation', { exact: true }).waitFor({ timeout: 10000 });
   assert.ok(itemReads.length > 0);
   assert.ok(itemReads.every(params => params.threadId === ids[0] && params.turnId === summary.data[0].id));
-  report.expandedTurnReads = itemReads;
+  report.expandedTurnReads = [...itemReads];
   const activity = page.getByRole('button', { name: /^(Ran|已运行)/ }).last();
   await activity.waitFor({ timeout: 10000 });
   assert.equal(await page.getByRole('button', { name: '查看完整过程', exact: true }).count(), 0);
@@ -162,6 +162,7 @@ try {
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + ids[0]), { waitUntil: 'commit' });
   await page.getByText('CLI completed progress before reentry', { exact: true }).waitFor({ timeout: 30000 });
   const activeReads = itemReads.slice(beforeActiveReads);
+  report.activeTurnReads = activeReads;
   assert.ok(activeReads.length > 0 && activeReads.length <= 2);
   assert.ok(activeReads.every(params => params.threadId === ids[0] && params.turnId === activeTurn.id));
   const activeWork = page.getByRole('button', { name: /^(Work|工作|耗时)/ }).last();
