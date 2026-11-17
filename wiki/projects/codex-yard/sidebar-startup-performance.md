@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 11月17日首批优化已部署；正式HTTPS冷启动5.95秒、刷新3.43秒，CPU降速为11.41秒、10Mbps限速为14.44秒
+description: 11月18日渐进侧栏已部署；正式HTTPS真实本机列表冷启动0.47秒、刷新0.36秒，完整工作区仍约7.6秒
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -49,16 +49,32 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-deployed-20261117/environment-comparison.json
     author: agent:jarvis
     title: 本机HTTP三轮、CPU降速单轮及带宽限速单轮的受控对照
+  - id: progressive-startup-fixture-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/progressive-startup-20261118/fixture/result.json
+    author: agent:jarvis
+    title: 合并版本三轮隔离首屏计时及路由、折叠、空列表与手机交接验证
+  - id: progressive-startup-cli-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/progressive-startup-20261118/cli/result.json
+    author: agent:jarvis
+    title: 隔离桌面App安装后的真实CLI历史、发送及运行中回复恢复验证
+  - id: progressive-startup-https-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/progressive-startup-20261118/https/result.json
+    author: agent:jarvis
+    title: 正式HTTPS三轮真实会话列表绘制与完整工作区接管计时
+  - id: progressive-startup-deployment-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/progressive-startup-20261118/deployment/deployment-result.json
+    author: agent:jarvis
+    title: cfa545a2正式部署，保留daemon、通知和当前运行转发
 generated:
   by: agent:jarvis
-  at: '2026-11-17T22:25:00+08:00'
+  at: '2026-11-18T00:49:39+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
 
-**当前进展：首批优化已于2026-11-17 22:12部署，正式8765运行`00597916`。** 新版正式HTTPS冷启动三轮中位数5.95秒，刷新3.43秒；1秒目标尚未达到。启动分段和环境对照见文末。
+**当前进展：渐进侧栏已于2026-11-18 00:43部署，正式8765运行`cfa545a2`。** 正式HTTPS三轮中位数：首批真实本机会话列表冷启动0.47秒、刷新0.36秒；完整工作区冷启动7.59秒、刷新3.75秒。列表达到本机1秒目标，后续初始化仍占主线程时间。实现与测量边界见文末。
 
-2026-11-17，本人要求分析从进入 Yard 到左侧对话列表出现需要多久、开销在哪里，以及能否优化到1秒。正式版本 `279ac963`、固定UI `26.1013.40934` 的本次测量结果：冷启动中位数 **7.83秒**，缓存后刷新中位数 **3.76秒**。主要开销集中在界面资源加载、主应用模块初始化及React/Jotai状态计算。
+2026-11-17，本人要求分析从进入 Yard 到左侧对话列表出现需要多久、开销在哪里，以及能否优化到1秒。初次诊断时，正式版本 `279ac963`、固定UI `26.1013.40934` 的测量结果：冷启动中位数 **7.83秒**，缓存后刷新中位数 **3.76秒**。主要开销集中在界面资源加载、主应用模块初始化及React/Jotai状态计算。
 
 测量在 Yard 所在的 `Shaokun.Tang-ThinkPad` 主机，用独立的 Chromium 149、1440×900窗口访问正式 Tailscale HTTPS。冷启动使用全新浏览器上下文；热启动在同一上下文刷新，保留HTTP与应用缓存。以页面导航开始为起点，侧栏出现具有实际文字与可见尺寸的对话条目后，等待两次动画帧作为绘制时间。该指标记录首批真实条目，全部SSH主机的新数据仍可继续补入。未施加CPU或网络限速，未测平板或异地网络。
 
@@ -198,3 +214,33 @@ CPU和网络模拟采用[Chrome DevTools协议](https://chromedevtools.github.io
 下一阶段的优先落点是：让首批列表读取与侧栏挂载尽早开始；拆分主应用依赖，按功能延后工作区、输入框及工具初始化；合并首屏状态通知并控制后台恢复的工作量。1秒目标需要大幅缩短上述2.54秒与2.09秒两段。现有统一延后请求的试验已因交互回退撤下，后续应针对模块与状态更新分别验证。
 
 方法参考：[关键渲染路径](https://web.dev/learn/performance/understanding-the-critical-path)、[JavaScript按需拆分](https://web.dev/learn/performance/code-split-javascript)、[缓存优先并后台更新](https://web.dev/learn/pwa/serving)、[分拆主线程长任务](https://developer.chrome.com/blog/use-scheduler-yield)。此前会话正文按需加载的成果与限制见[交互修复记录](interaction-fixes-2026-11.md)。
+
+
+## 2026-11-18：真实列表先显示，完整工作区随后接管
+
+本人要求继续修复。实现提交为`8ec5003c`，同步已合入main的会话定位和运行中回复修复`6c1ade4c`后，以合并版本`cfa545a2`验收、部署。供应商菜单等其他任务的未交付代码未进入本次部署。
+
+启动入口在共享运行时就绪后，复用固定UI的React挂载[初始侧栏](../../../projects/codex-yard/src/native/startup-sidebar-view.tsx)，先显示当前真实本机列表，再导入完整主应用。服务端通过现有control连接调用`thread/list`，限定50条、未归档、`useStateDbOnly: true`；[投影](../../../projects/codex-yard/src/native/startup-sidebar.ts)只返回ID、标题、项目归属、项目标签和可用置顶，不预读正文或工具输出，也未新增跨刷新的会话持久缓存。完整工作区接管后，沿原流程更新、分页并补入SSH数据。
+
+用户可先选择会话，选择通过原宿主导航队列保留；接管时对齐会话别名与真实ID，并恢复原界面的输入、读屏和焦点。设置、插件等页面沿用原启动生命周期。还覆盖了直达链接、项目或整个分区全部折叠、空列表和手机侧栏关闭的情况，避免初始视图滞留。原版资源由同时交付的会话修复升级到`/web-renderer-v17`，固定UI仍为`26.1013.40934`。
+
+隔离场景仍是180条合成会话、五个项目、三个模拟SSH主机和相同匿名配置快照。合并版三轮本机列表冷启动为0.46 / 0.44 / 0.46秒，刷新为0.34 / 0.49 / 0.40秒；中位数分别0.46秒、0.40秒。相同场景此前三轮基线为6.26秒、3.41秒。本轮完整工作区接管中位数仍为7.25秒、3.81秒，自动点击原版行至历史可见为2.10～2.72秒；主要改善集中在首批列表的可见时间。
+
+正式部署后，在同一ThinkPad、独立Chromium 149、1440×900、Tailscale HTTPS和真实会话数据上测量。服务常驻且资源已预热；冷启动为全新客户端上下文，刷新保留该上下文缓存。首屏按具有真实文字和尺寸的初始侧栏条目出现后两帧记录，并排除尚未接管的inert原版根。完整工作区按撤下初始侧栏、恢复原根后两帧单独记录，六次页面异常均为0。
+
+| 正式HTTPS | 第1轮 | 第2轮 | 第3轮 | 中位数 |
+| --- | ---: | ---: | ---: | ---: |
+| 冷启动至首批本机列表 | 0.45秒 | 0.51秒 | 0.47秒 | 0.47秒 |
+| 刷新至首批本机列表 | 0.42秒 | 0.34秒 | 0.36秒 | 0.36秒 |
+| 冷启动至完整工作区接管绘制 | 6.96秒 | 8.89秒 | 7.59秒 | 7.59秒 |
+| 刷新至完整工作区接管绘制 | 3.56秒 | 3.79秒 | 3.75秒 | 3.75秒 |
+
+前一正式版本的首批列表为5.95秒、3.43秒；本次把真实本机列表提前到完整初始化之前。完整工作区仍有大块主线程工作，用户在此期间的输入也可能被长任务推迟，composer和会话正文需继续等工作区准备。冷启动第3轮的连续里程碑为：0.47秒列表绘制；RPC准备后至请求原版渲染约3.02秒；其后首次渲染、配置和状态更新至接管绘制约4.11秒。14.4 MB主应用模块及React/Jotai初始化仍是后续重点。
+
+本轮早期探索曾把工作区标记放在绘制后的定时器里，数值包含了该任务被其他初始化推迟的等待；最终验收统一采用两帧标记。也试过延后部分原版后台组件、向原状态树提前注入列表，收益不足或增加更新开销，均已撤下。最终代码保持原主应用初始化路径，由小型初始视图承担提前展示。
+
+这些结果对应同机客户端和服务端，尚未测实体Pad或异地网络。冷加载仍依赖共享运行时的下载与执行；带宽、CPU和后台负载会改变结果，前述旧版限速实验也不能直接套用于新路径。1秒结论适用于本次本机首批本机列表，全部SSH数据和完整工作区有各自的就绪时间。
+
+验收通过TypeScript检查、251项测试、原生列表后续分页和四主机连接，以及上述启动交接场景。另在bubblewrap中遮蔽`/usr/lib/chatgpt`，用独立CLI `0.164.0`、临时CODEX_HOME和本地脚本Responses提供方验证历史摘要、按需过程展开、同页切换、流式继续发送、重新进入运行中轮次的内容补读和Work展开。验证过程不依赖桌面App安装或个人对话。
+
+00:43从干净Git源码独立安装依赖、构建并更新正式8765。网页进程为`1763453`，共享daemon `1870678`保留，通知密钥与设备订阅不变；恢复部署前正在运行的Pad6转发，部署前已有错误的小新规则仍保留。HTTP与HTTPS共14项资源检查通过，旧源码可回滚。打开的旧页面需刷新后使用新版。完整证据见上述`progressive-startup-20261118`目录，当前来源以[deployment.json](../../../projects/codex-yard/.local/deployment.json)为准。
