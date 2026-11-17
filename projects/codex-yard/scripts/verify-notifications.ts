@@ -2,7 +2,7 @@
 // decrypted by a local receiver and delivered through Chrome's test protocol;
 // no personal chats, browser profiles or live push subscriptions are touched.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createECDH, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { access, cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
@@ -11,8 +11,9 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import type { Browser, CDPSession } from 'playwright-core';
+import type { BrowserContext, CDPSession, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import type { BrowserNotification } from '../src/native/notifications.ts';
 
@@ -51,7 +52,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
 });
 let backendLog = ''; child.stdout.on('data', chunk => { backendLog += chunk; }); child.stderr.on('data', chunk => { backendLog += chunk; });
 let startupError: Error | undefined; child.on('error', error => { startupError = error; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, cdp: CDPSession | undefined, registrationId = '';
+let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browserContext: BrowserContext | undefined, cdp: CDPSession | undefined, registrationId = '';
 const payloads: BrowserNotification[] = [], checks: string[] = [], errors: string[] = [];
 const report: Record<string, unknown> = { renderer: '26.1013.40934', checks, errors, pushTransport: 'local encrypted receiver + Chromium ServiceWorker.deliverPushMessage' };
 async function waitUntil(read: () => Promise<boolean>, label: string) {
@@ -76,9 +77,9 @@ try {
   await app.control.request('thread/name/set', { threadId: thread.id, name: '浏览器通知验收' });
   await app.control.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'Initialize the notification fixture.' }] }, { mutating: true });
   await waitUntil(async () => (await app!.control.request('thread/read', { threadId: thread.id, includeTurns: false })).thread.status.type === 'idle', 'seed response');
-  browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
-    headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const context = browserContext = await chromium.launchPersistentContext(join(root, 'browser'), { executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
+    headless: !process.env.AGENTS_TEST_HEADED, viewport: { width: 1440, height: 1000 },
+    args: ['--no-sandbox', '--disable-dev-shm-usage', ...(process.env.WAYLAND_DISPLAY ? ['--ozone-platform=wayland'] : [])] });
   await context.grantPermissions(['notifications'], { origin: app.url });
   await context.addInitScript(({ fixture }) => {
     function current() {
@@ -118,7 +119,43 @@ try {
   await waitUntil(async () => !!registrationId, 'worker registration');
   const worker = context.serviceWorkers().find(worker => worker.url().endsWith('/notification-worker.js'));
   assert.ok(worker);
+  worker.on('close', () => { report.workerClosed = true; });
+  await worker.evaluate(() => {
+    const fixture = globalThis as typeof globalThis & { fixtureClicks?: string[]; fixtureErrors?: string[] };
+    fixture.fixtureClicks = []; fixture.fixtureErrors = [];
+    addEventListener('notificationclick', event => { fixture.fixtureClicks!.push(JSON.stringify((event as NotificationEvent).notification.data)); });
+    addEventListener('unhandledrejection', event => { fixture.fixtureErrors!.push(String((event as PromiseRejectionEvent).reason)); });
+  });
+  report.nativeNotificationClicks = process.env.AGENTS_TEST_NOTIFICATION_DBUS === '1';
   const notifications = () => worker.evaluate(async () => (await (globalThis as unknown as ServiceWorkerGlobalScope).registration.getNotifications()).map(notification => ({ title: notification.title, data: notification.data })));
+  // An isolated Linux notification daemon can drive genuine OS click events.
+  // Synthetic dispatch lacks the activation required by focus()/openWindow().
+  const clickNotification = async (url: string) => {
+    if (process.env.AGENTS_TEST_NOTIFICATION_DBUS) {
+      const clicks = await worker.evaluate(() => (globalThis as typeof globalThis & { fixtureClicks: string[] }).fixtureClicks.length);
+      await worker.evaluate(async url => {
+        await (globalThis as unknown as ServiceWorkerGlobalScope).registration.showNotification('Yard · 跳转验收', { tag: 'yard-navigation-fixture', data: { url } });
+      }, url);
+      await waitUntil(async () => {
+        const { stdout } = await promisify(execFile)('gdbus', ['call', '--session', '--dest', 'org.freedesktop.Notifications',
+          '--object-path', '/org/freedesktop/Notifications', '--method', 'org.codex.YardNotificationTest.Click', 'Yard · 跳转验收']);
+        return stdout.includes('true');
+      }, 'native notification click');
+      await waitUntil(async () => worker.evaluate(before => (globalThis as typeof globalThis & { fixtureClicks: string[] }).fixtureClicks.length > before, clicks), 'worker handles native click');
+      return;
+    }
+    await worker.evaluate(async url => {
+      const scope = globalThis as unknown as ServiceWorkerGlobalScope;
+      const tag = 'yard-navigation-fixture';
+      await scope.registration.showNotification('Yard · 跳转验收', { tag, data: { url } });
+      const notification = (await scope.registration.getNotifications({ tag }))[0];
+      const event = new NotificationEvent('notificationclick', { notification });
+      let work: Promise<unknown> | undefined;
+      Object.defineProperty(event, 'waitUntil', { value: (promise: Promise<unknown>) => { work = promise; } });
+      scope.dispatchEvent(event);
+      try { await work; } catch (error) { if ((error as Error).name !== 'InvalidAccessError') throw error; }
+    }, url);
+  };
   await page.getByRole('button', { name: '测试通知', exact: true }).click();
   await waitUntil(async () => (await notifications()).some(notification => notification.title === 'Yard · 测试通知'), 'test notification');
   checks.push('Existing Settings opens browser notification controls without an extra product-menu item; enabling creates a subscription and the real worker displays a test push');
@@ -148,21 +185,60 @@ try {
   await page.getByRole('button', { name: '开启本设备通知', exact: true }).click();
   await page.getByText('本设备通知已开启', { exact: true }).waitFor();
   checks.push('Disabling removes the server subscription; re-enabling uses the existing browser permission');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const { thread: previous } = await app.control.request('thread/start', { cwd: root });
+  await app.control.request('thread/name/set', { threadId: previous.id, name: '通知跳转前的对话' });
+  await app.control.request('turn/start', { threadId: previous.id, input: [{ type: 'text', text: 'Initialize the draft fixture.' }] }, { mutating: true });
+  await waitUntil(async () => (await app!.control.request('thread/read', { threadId: previous.id, includeTurns: false })).thread.status.type === 'idle', 'draft fixture response');
+  await page.evaluate(path => window.postMessage({ type: 'navigate-to-route', path }, location.origin), '/local/' + previous.id);
+  await waitUntil(async () => new URL(page.url()).searchParams.get('initialRoute') === '/local/' + previous.id, 'open previous conversation');
+  const editor = page.getByRole('textbox').last(); await editor.waitFor();
+  const draft = '通知点击前保留的中文草稿'; await editor.fill(draft);
+  const identity = await page.evaluate(() => performance.timeOrigin);
+  let documentRequests = 0, newSockets = 0;
+  page.on('request', request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documentRequests++; });
+  page.on('websocket', socket => { if (socket.url().endsWith('/native-host')) newSockets++; });
+  const targetUrl = '/?initialRoute=' + encodeURIComponent('/local/' + thread.id);
+  await clickNotification(targetUrl);
+  await waitUntil(async () => new URL(page.url()).searchParams.get('initialRoute') === '/local/' + thread.id, 'notification opens target conversation');
+  await editor.waitFor(); await editor.fill('目标对话中未发送的内容');
+  await clickNotification(targetUrl);
+  assert.equal(await editor.innerText(), '目标对话中未发送的内容');
+  await clickNotification('/?initialRoute=' + encodeURIComponent('/local/' + previous.id));
+  await waitUntil(async () => (await editor.innerText()) === draft, 'previous draft survives notification navigation');
+  assert.equal(await page.evaluate(() => performance.timeOrigin), identity);
+  assert.equal(documentRequests, 0); assert.equal(newSockets, 0);
+  assert.equal(context.pages().filter(page => page.url().startsWith(app!.url)).length, 1);
+  checks.push('Worker notification clicks switch the existing full-UI tab to the target and back, preserve both drafts and the document, and create no document requests, host reconnects or extra Yard tabs');
   await app.control.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'DELAYED_PUSH_FIXTURE' }] }, { mutating: true });
   await waitUntil(async () => !!release && app!.notifications.status().watching > 0, 'background turn');
   await page.close();
   assert.equal(context.pages().filter(page => page.url().startsWith(app!.url)).length, 0);
   release!();
-  await waitUntil(async () => payloads.some(payload => payload.kind === 'completed'), 'completed push');
-  await waitUntil(async () => (await notifications()).some(notification => notification.title === 'Yard · 任务已完成'), 'background notification');
-  const completion = (await notifications()).find(notification => notification.title === 'Yard · 任务已完成')!;
+  await waitUntil(async () => payloads.some(payload => payload.kind === 'completed' && payload.url === targetUrl), 'completed push');
+  await waitUntil(async () => (await notifications()).some(notification => notification.title === 'Yard · 任务已完成' && notification.data.url === targetUrl), 'background notification');
+  const completion = (await notifications()).find(notification => notification.title === 'Yard · 任务已完成' && notification.data.url === targetUrl)!;
   assert.equal(completion.data.url, '/?initialRoute=' + encodeURIComponent('/local/' + thread.id));
-  await app.notifications.tick(); assert.equal(payloads.filter(payload => payload.kind === 'completed').length, 1);
+  await app.notifications.tick(); assert.equal(payloads.filter(payload => payload.kind === 'completed' && payload.url === targetUrl).length, 1);
   checks.push('An actual CLI turn completes with every Yard page closed; the worker displays one notification containing the correct conversation route');
+  if (process.env.AGENTS_TEST_NOTIFICATION_DBUS) {
+    const opened = context.waitForEvent('page');
+    await clickNotification(completion.data.url);
+    const reopened: Page = await opened;
+    reopened.on('pageerror', error => errors.push(error.message));
+    await waitUntil(async () => new URL(reopened.url()).searchParams.get('initialRoute') === '/local/' + thread.id, 'notification opens a new target tab');
+    await reopened.getByRole('textbox').last().waitFor({ timeout: 60000 });
+    checks.push('With all Yard tabs closed, a worker notification click opens a new tab directly at the corresponding CLI conversation');
+  }
   report.payloadKinds = payloads.map(payload => payload.kind); report.status = app.notifications.status();
   assert.deepEqual(errors, []); report.ok = true;
 } catch (error) {
-  for (const page of browser?.contexts().flatMap(context => context.pages()) ?? []) {
+  const worker = browserContext?.serviceWorkers().find(worker => worker.url().endsWith('/notification-worker.js'));
+  if (worker) report.workerDebug = await worker.evaluate(async () => {
+    const scope = globalThis as unknown as ServiceWorkerGlobalScope & { fixtureClicks?: string[]; fixtureErrors?: string[] };
+    return { clicks: scope.fixtureClicks, errors: scope.fixtureErrors, clients: (await scope.clients.matchAll({ type: 'window', includeUncontrolled: true })).map(client => ({ url: client.url, frameType: client.frameType })) };
+  }).catch(() => null);
+  for (const page of browserContext?.pages() ?? []) {
     if (page.url().startsWith(app?.url ?? 'invalid:')) {
       await writeFile(join(output, 'failure.txt'), await page.locator('body').ariaSnapshot()).catch(() => {});
       await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {});
@@ -170,7 +246,7 @@ try {
   }
   report.failure = (error as Error).stack; await writeFile(join(output, 'backend.log'), backendLog); process.exitCode = 1;
 } finally {
-  release?.(); await browser?.close(); await app?.close(); child.kill('SIGTERM');
+  release?.(); await browserContext?.close(); await app?.close(); child.kill('SIGTERM');
   if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
   await new Promise<void>(resolve => provider.close(() => resolve()));
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2) + '\n');

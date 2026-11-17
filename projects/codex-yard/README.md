@@ -18,7 +18,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 
 - Continue conversations through the existing Codex daemon, including registered SSH hosts.
 - Discover and add SSH profiles in Settings → Connections, and pin chats from the sidebar menu.
-- Use project navigation, workspace tabs, conversation history, queued messages, image attachments, and temporary side chats.
+- Use project navigation, workspace tabs, conversation history, queued messages, file and image attachments, and temporary side chats.
 - Open local and SSH chats with the latest three complete turns and the original activity controls; scroll up for older messages. Persisted messages can appear while runtime restoration, model discovery and MCP status are still pending.
 - Browse files and use terminals through Codex's existing host interfaces.
 - Open web pages directly in the side panel using the visiting device’s browser.
@@ -82,6 +82,12 @@ New tab has one central file/URL search. Enter a URL to render it inside Yard us
 
 Sites must allow embedding with `frame-ancestors` / `X-Frame-Options`. Their login sessions depend on the browser's third-party cookie and storage policies, and HTTPS Yard pages require HTTPS target sites except where the browser permits local origins. Yard preserves the site's policies. Web pages need no companion or desktop App. The page toolbar for Chrome pairing has been removed. Loopback addresses in direct pages refer to the visiting device.
 
+## Pasting and dropping files
+
+Paste copied files into the composer or drop them onto it. Yard uploads the browser-provided bytes, preserving filenames, then uses the existing attachment manager for local and SSH conversations. Each file can be up to 10 MiB. Upload failures appear in the composer; switching conversations during upload discards the pending attachment.
+
+File paste requires the browser to expose file contents in its clipboard event. If it supplies only text or a path, select the file through the attachment menu.
+
 ## File previews
 
 The checked-in document viewers render `.docx`, `.xlsx`, `.pptx` and PDF. Markdown uses the existing rich-text preview; small CSV files open as source text. HTML opens in a sandboxed page with Preview / Source controls; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 64 MiB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.
@@ -125,6 +131,8 @@ Web Push uses the browser's push service and a Service Worker, so the Yard page 
 ## Development
 
 `npm run test:history:ui` opens the pinned interface against a disposable protocol fixture. It holds model, MCP and runtime restoration requests pending, checks that messages appear independently, then verifies same-page switching, older-message scrolling and the unchanged native activity controls. Pass `-- --baseline` to compare the original history reader. `npm run test:history:cli` repeats opening, native activity expansion, switching and a streamed follow-up with an isolated real CLI and a loopback scripted provider. Neither script uses personal conversations or an external model account. Both need Chromium; the second also needs Codex CLI. Run browser checks under the shared heavy-test lock when applicable. Evidence stays in ignored `.local/conversation-history/`.
+
+`npm run test:file-paste:ui` uses two isolated real CLI backends and a loopback model provider to check file paste/drop, exact upload bytes, equal filenames, SSH transfer, upload errors and conversation switching. Files use DOM clipboard fixtures; text and images use trusted Ctrl+V. Physical operating-system file clipboards require device validation. Evidence stays in ignored `.local/file-paste/`.
 
 ```bash
 npm ci

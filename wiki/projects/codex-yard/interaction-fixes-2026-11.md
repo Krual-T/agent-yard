@@ -1,14 +1,34 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互、compact及远程项目的反馈与交付
+description: 附件粘贴、会话历史按需加载、HTML跨设备打开与大文件预览、Markdown图片、触屏交互及远程项目的反馈与交付
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-17T02:19:26+08:00'
+  at: '2026-11-17T11:16:31+08:00'
 sources:
+- id: file-paste-feedback-20261117
+  resource: conversation://codex/01a1e75c-03a6-7f93-8edf-b20502c3a9ca
+  author: human:tang-shaokun
+  title: 反馈Yard普通文件似乎无法粘贴，图片可以粘贴
+- id: file-paste-implementation-20261117
+  resource: git://lifekernel/a3a70587/projects/codex-yard/src/native/file-attachment-renderer.ts
+  author: agent:jarvis
+  title: 浏览器文件上传后交回原附件管理器，保留原待处理状态、对话代次和SSH传输
+- id: file-paste-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/file-paste-20261117/evidence/result.json
+  author: agent:jarvis
+  title: 无App安装环境下，两个独立真实CLI后端的文件粘贴、拖入、发送、失败和对话切换验收
+- id: prompt-rail-source-20261117
+  resource: git://lifekernel/a2d4017a/projects/codex-yard/vendor/codex-app/26.1013.40934/webview/assets/local-conversation-thread-a5549d2fbc3c.js
+  author: agent:jarvis
+  title: 固定客户端的导航目录、预览缓存与点击定位实现，结合app-initial及navigation-rail资源核对
+- id: prompt-rail-capture-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/online-result.json
+  author: agent:jarvis
+  title: 已有正式HTTPS只读验收抓包，包含三轮full正文和每页上限一百轮的notLoaded目录请求
 - id: client-web-implementation-20261117
   resource: git://lifekernel/a2d4017a/projects/codex-yard/src/browser-reuse/webview.tsx
   author: agent:jarvis
@@ -108,6 +128,16 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
+## 文件粘贴与拖入（2026-11-17）
+
+本人反馈普通文件似乎无法粘贴，图片可以粘贴。源码核对确认：Yard已有图片字节暂存接口，普通文件使用的 `getPathForFile` 则一直返回空，原编辑器随后跳过缺少路径的文件。
+
+修复提交 `a3a70587` 复用现有HTTP上传接口暂存文件，按浏览器 `File` 对象保存宿主路径，再交回原编辑器处理本机附件与SSH传输。同名文件使用不同暂存目录；上传期间保留原待处理状态，切换对话后丢弃过期附件及错误提示。单个文件沿用10 MiB上限，上传错误显示在原提示组件中。固定界面的适配代码保存在自有TypeScript模块，资源命名空间更新为v13。
+
+离线 `npm ci`、类型检查及237项测试通过。一次并发全量复跑出现三项定时计算超时，串行运行同一套237项测试全部通过。屏蔽桌面App安装后，使用独立CLI `0.164.0`、固定UI `26.1013.40934`、本机脚本模型响应和两个独立后端，验证普通文件与Word拖入、中文文件名、同名文件的逐字节保真、本机与SSH发送路径、上传失败后重试，以及上传期间同页切换对话。文字和图片使用真实Ctrl+V回归，页面异常为0。[验收记录](../../../projects/codex-yard/.local/file-paste-20261117/evidence/result.json)
+
+普通文件使用DOM剪贴板与拖入夹具，系统文件管理器的真实剪贴板仍需在对应设备验收。浏览器需在粘贴事件中提供文件内容；只提供文字或路径时可用附件选择。本轮交付代码与验证记录，未执行正式服务更新。
+
 ## 右栏新标签页与 Pad 反馈（2026-11-17）
 
 本人要求参照新版 Codex App 的实际代码同步右栏，保留搜索框、终端、侧边聊天与文件卡片，排除 Changes。初版 `cd3ba358` 已合入，后续正式版本也包含该实现；本人继续反馈 Pad 上看起来还是旧 UI。
@@ -139,6 +169,14 @@ sources:
 2026-11-17 01:04（UTC+8），正式8765已更新至 `ff00383f`，网页进程1324938，从本次私人部署目录的 `next-source/` 固定源码包启动，成果已合入LifeKernel本地 `main`。共享Codex daemon1870678、固定数据目录、通知密钥与订阅保持原值，“蓝藻标注”转发恢复运行；HTTP与Tailscale HTTPS的v10适配、通知接口与Service Worker正常，原22,201,567字节HTML及其预览策略保留。大体积固定界面的冷启动成本仍然存在。[部署证据](../../../projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/deployment-result.json)。
 
 正式HTTPS的独立只读浏览器复验通过：两个已有会话均读取最近三轮完整历史，未发送 `thread/items/list`；同页切换正常，“查看完整过程”按钮数量为0，原版“Worked for …”可展开并显示“Read files, ran a command”控件，页面异常为0。本次观测冷启动约10.1秒、同页切换约2.7秒。[线上验收结果](../../../projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/online-result.json)。
+
+### 对话导航条与正文分页（2026-11-17核对）
+
+左侧竖排短线是固定客户端的用户消息导航条。正文和导航目录分别读取：首屏经Yard适配请求 `thread/turns/list`，使用 `limit: 3`、`itemsView: "full"`；导航目录沿用上游的 `prompt-rail-history` 查询，使用 `limit: 100`、`itemsView: "notLoaded"`、`sortDirection: "desc"`，按 `nextCursor` 继续读取，只保存轮次ID、所在页游标和页内偏移。固定版本最多读取10页；目录完整后才能为尚未加载正文的轮次建立导航占位。导航组件至少需要4个导航项才显示。[^prompt-rail-source-20261117]
+
+悬停尚未加载的刻度会延迟读取目标轮次，生成并缓存用户输入和助手回复的预览，各截到240个字符。点击已加载目标时直接滚动；点击未加载目标时，先取得该轮用户消息位置，再沿用搜索定位的局部历史恢复：以目标游标分别向前、向后各请求最多5轮，合并为目标附近的历史区段，必要时继续读取目标轮次的item，直到找到用户消息，再滚动到对应元素。此路径中前端的 `itemsView: "full"` 读取可以由原历史适配层拆成轮次目录及 `thread/items/list` 请求。[^prompt-rail-source-20261117]
+
+已有线上验收中，同一会话的三轮 `full` 响应为940,439字节，导航 `notLoaded` 响应为2,416字节。目录读取保留了跨历史定位能力，正文按首屏、向上翻页及导航交互分别加载。11月16—17日的优化修改正文读取数量、依赖与自动预读时机，保留了这套上游导航机制。本轮为源码与已有抓包核对，未新增悬停、点击的实时验收。[^prompt-rail-capture-20261117]
 
 ## HTML 完整可视化与大文件预览（2026-11-16）
 

@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: browser-notifications-navigation-20261117
+  resource: git://lifekernel/8e01a70b/projects/codex-yard/docs/browser-notifications.md
+  author: agent:jarvis
+  title: 按本人反馈修复通知点击整页刷新，复用已有页面和原应用路由
+- id: browser-notifications-navigation-validation-20261117
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/notification-navigation-20261117/standalone/result.json
+  author: agent:jarvis
+  title: 干净源码及隐藏App安装环境下，系统通知点击保留页面、草稿与连接并支持关闭网页后重开目标
 - id: history-native-ui-deployment-20261117
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-history-20261116/deployment-native-ui-20261117/deployment-result.json
   author: agent:jarvis
@@ -93,7 +101,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-17T01:26:34+08:00'
+  at: '2026-11-17T11:20:39+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -135,6 +143,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 类型检查与224项普通测试通过；从干净Git源码导出、屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.164.0` 和固定UI `26.1013.40934` 的隔离浏览器验证了开启、测试、类别保存、关闭与重新开启、平板布局，以及关闭全部Yard页面后的任务完成通知。测试使用本地加密接收端和Chromium推送注入，实体设备的公网通知接收需分别开启权限后测试。[私人验收结果](../../projects/codex-yard/.local/browser-notifications-20261116/result.json)。11月16日已按本人要求上线，部署与网络配置见下一节。
 
 本人随后反馈通知“可以了”，并建议复用Settings里已有的Notifications。源码已将设备启停、三类提醒与测试按钮统一接入 **Settings → General → Notifications（设置 → 常规 → 通知）**，复用原版设置行、开关和按钮，移除额外的“浏览器通知”菜单与独立弹窗；已开启的设备订阅继续保留。此次整合通过类型检查、226项普通测试，以及干净源码、无App安装环境下真实CLI `0.164.0`与固定UI `26.1013.40934`的完整界面验收：包含刷新后订阅和类别保留、800px平板布局、开启/测试/关闭/重新开启，以及全部Yard网页关闭后的实际通知显示，页面异常为0。[整合验收结果](../../projects/codex-yard/.local/notifications-settings-20261116/standalone/result.json)。**已按本人“更新”指令上线，刷新Yard后从上述Settings通知栏进入。**
+
+2026-11-17，本人反馈电脑点击通知会刷新 Yard，希望直接切到目标对话。源码 `8e01a70b` 已将点击处理改为优先聚焦已有顶层 Yard 页面，通过 Service Worker 消息复用原 `navigate-to-route`；页面尚在启动时排队，未打开 Yard 时新开目标地址。升级前的旧页面未响应消息时保留一次整页加载兼容。类型检查与237项普通测试通过；从干净Git源码导出、隐藏 `/usr/lib/chatgpt` 和 `/opt` 后，以真实CLI `0.164.0`、固定UI `26.1013.40934`及隔离Linux通知服务驱动系统点击，验证目标对话切换、重复点击、往返后中文草稿保留、主页面加载与宿主重连均为0，以及关闭全部Yard页面后重开目标对话；页面异常为0。**源码修复完成，正式服务尚未更新。** [实现说明](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/notification-navigation-20261117/standalone/result.json)。
 
 ## 正式服务与已配置能力
 

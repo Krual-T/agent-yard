@@ -32,7 +32,13 @@ function blobBase64(blob: Blob): Promise<string> {
 
 export class BrowserFiles {
   private readonly request: RequestHost;
+  private readonly paths = new WeakMap<File, string>();
   constructor(request: RequestHost) { this.request = request; }
+  getPathForFile(file: File): string | null { return this.paths.get(file) ?? null; }
+  async stageFiles(files: File[]): Promise<void> {
+    // Separate upload roots preserve equal filenames from different folders.
+    await Promise.all(files.filter(file => !this.paths.has(file)).map(file => this.importFiles([file], false)));
+  }
   async read(value: WorkspaceRead) {
     if (value.representation !== 'blob') return this.request('workspace-files', { operation: 'read', ...value });
     const result = await this.readBinary({ ...value });
@@ -131,7 +137,9 @@ export class BrowserFiles {
     for (const file of files) {
       const relativePath = directory ? file.webkitRelativePath : file.name;
       const query = new URLSearchParams({ uploadId: upload.uploadId, name: relativePath });
-      result.push(await json(await fetch('/api/files/upload?' + query, { method: 'POST', body: file })));
+      const selected = await json(await fetch('/api/files/upload?' + query, { method: 'POST', body: file })) as SelectedFile;
+      this.paths.set(file, selected.fsPath);
+      result.push(selected);
     }
     if (!directory) return result;
     const label = files[0]!.webkitRelativePath.split('/')[0]!;
