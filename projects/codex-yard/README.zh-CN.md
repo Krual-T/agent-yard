@@ -70,6 +70,12 @@ npm start
 
 在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接和聊天置顶保存在数据目录的 `native-state.json`，刷新页面或重启服务后继续保留；侧栏与对话工具共用同一份置顶列表。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
 
+## 右栏网页
+
+在 New tab 输入网址，会由访问 Yard 的设备浏览器直接在右栏渲染，支持页面内输入、滚动、链接和表单。刷新 Yard 会恢复手动打开的网址；地址栏的前进、后退记录在 Yard 输入的网址，网页内的跨站跳转无法同步到地址栏及其历史。
+
+网站需要允许嵌入（`frame-ancestors` / `X-Frame-Options`），登录状态受浏览器第三方 Cookie 和存储策略影响。HTTPS Yard 通常需要打开 HTTPS 网站，本地来源以浏览器允许的范围为准。站点策略原样保留。网页工具栏的“连接 Chrome”可切换到已有配对、画面控制和元素引用功能，需要 Chrome 配套程序；直接网页无需配套程序或桌面 App。直接网页中的 localhost 指向访问设备。
+
 ## 文件预览
 
 HTML 文件预览支持最大 64 MiB 的自包含 UTF-8 页面，与会话内可视化的 5 MB 上限分别处理。本机会话中的 `http://localhost:<端口>/*.html`（含 `127.0.0.1`、`[::1]`）通过 Yard 读取，访问 Yard 的电脑和平板可直接打开。预览脚本在隔离环境运行，不转发浏览器凭据、不跟随重定向，也不提供相邻资源文件；其他本机服务可使用端口转发。
@@ -131,6 +137,8 @@ npm run test:app-tools
 `npm run test:notifications:ui` 使用隔离 CLI、本机模型响应和全新 Chromium，验证现有 Settings 中的通知控制、刷新后的偏好保留、平板布局，以及全部 Yard 页面关闭后的实际 Service Worker 通知显示。使用一次性订阅与本机加密接收端，通过 CDP 注入推送；公共推送服务投递和实体设备后台策略需要在对应设备验证。证据保存在忽略目录 `.local/browser-notifications/`。
 
 `npm run test:host-preferences:ui` 在临时浏览器和数据目录中验证 SSH 新增与聊天置顶，默认使用合成后端。可通过 `AGENTS_TEST_CODEX_SOCKET`、`AGENTS_TEST_CODEX_HOME` 和 `AGENTS_TEST_THREAD_ID` 接入可丢弃的 CLI 夹具；测试聊天需命名为 `SSH and pin fixture` 且已有一轮完成的对话。SSH 传输仍使用本机测试流。`AGENTS_TEST_CHROMIUM` 指定 Chromium，`AGENTS_TEST_CONFIGURATION_SNAPSHOT` 可提供兼容的匿名功能配置快照。
+
+`npm run test:embedded-browser:ui` 使用可丢弃的网站和合成后端，验证网页直接渲染、触控输入、表单、滚动、地址导航、平板布局、刷新恢复及网站拒绝嵌入。设置 `AGENTS_EMBEDDED_TEST_SOCKET`、`AGENTS_EMBEDDED_TEST_CODEX_HOME` 和 `AGENTS_EMBEDDED_TEST_THREAD` 可接入隔离 CLI，测试会话需已有完整回复 `内嵌网页验收内容`。同样支持上述 Chromium 和匿名配置快照变量。证据保存在忽略目录 `.local/embedded-browser/`；实体 iPad Safari 的 Cookie 和键盘仍需设备验证。
 
 会话历史由 Codex 保存；网页草稿保存在浏览器；运行状态与自有宿主的构建产物位于 Git 忽略的 `.local/`。固定 App 资源位于 Git 跟踪的 `vendor/codex-app/`。仓库不附带个人账号数据或功能配置快照。
 

@@ -166,12 +166,17 @@ try {
     }, true);
   });
   await capture('workbench-before');
-  console.log('Opening original browser panel through its tab menu');
-  await nativePage.getByRole('button', { name: '新建标签页', exact: true }).click({ button: 'right' });
-  await nativePage.getByRole('menuitem', { name: /浏览器|Browser/ }).click();
+  console.log('Opening a page through New tab, then selecting Chrome');
+  async function openBrowser(page: Page, url: string) {
+    const full = page.getByRole('button', { name: /^(退出完整视图|Exit full view)$/ });
+    if (await full.count()) await full.click();
+    const search = page.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true });
+    if (!await search.count()) await page.getByRole('button', { name: /^(新(?:建)?标签页|New tab)$/ }).first().click();
+    await search.fill(url); await search.press('Enter');
+  }
+  await openBrowser(nativePage, fixtureUrl + '/before');
   const address = nativePage.getByLabel('搜索或输入网址', { exact: true });
-  await address.fill(fixtureUrl + '/before');
-  await address.press('Enter');
+  await nativePage.getByRole('button', { name: '连接 Chrome', exact: true }).click();
   await nativePage.getByLabel('已有 Chrome 标签').waitFor({ timeout: 30000 });
   assert.equal(await nativePage.getByLabel('浏览器所在电脑').inputValue(), 'client');
   await nativePage.getByLabel('浏览器所在电脑').selectOption('server');
@@ -257,7 +262,7 @@ try {
   await writeFile(packagePath, Buffer.from(await downloaded.arrayBuffer()));
   await promisify(execFile)('npm', ['install', '--prefix', installRoot, '--offline', '--ignore-scripts', '--no-audit', '--no-fund', packagePath], { timeout: 60_000 });
   // Invoke the installed bin symlink, matching npx's command resolution.
-  const clientBin = join(installRoot, 'node_modules', '.bin', 'agents-workbench-chrome');
+  const clientBin = join(installRoot, 'node_modules', '.bin', 'codex-yard-chrome');
   const help = await promisify(execFile)(process.execPath, [clientBin, '--help']);
   assert.match(help.stdout, /--connect/);
   async function pairClient(page: Page, browserUrl: string, label: string) {
@@ -316,10 +321,8 @@ try {
   await nativeB.bringToFront();
   await nativeB.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id));
   await nativeB.getByRole('link', { name: '打开浏览器验收页' }).waitFor({ timeout: 60000 });
-  await nativeB.getByRole('button', { name: '新建标签页', exact: true }).click({ button: 'right' });
-  await nativeB.getByRole('menuitem', { name: /浏览器|Browser/ }).click();
-  await nativeB.getByLabel('搜索或输入网址', { exact: true }).fill(fixtureUrl + '/computer-b');
-  await nativeB.getByLabel('搜索或输入网址', { exact: true }).press('Enter');
+  await openBrowser(nativeB, fixtureUrl + '/computer-b');
+  await nativeB.getByRole('button', { name: '连接 Chrome', exact: true }).click();
   await nativeB.getByLabel('浏览器所在电脑').waitFor({ timeout: 30000 });
   assert.equal(await nativeB.getByLabel('浏览器所在电脑').inputValue(), 'client');
   const stopB = await pairClient(nativeB, endpointB, '验收电脑 B');
@@ -342,10 +345,11 @@ try {
   await nativeB.screenshot({ path: join(evidence, 'workbench-client-b.png') });
   await nativeB.bringToFront();
   await nativeB.reload({ waitUntil: 'commit' });
-  // The original renderer restores this tab as its new-tab page. Reopen its
-  // address through the original UI; the device pairing must remain available.
+  // Document reload defaults to direct rendering. The existing device pairing
+  // must remain available when Chrome is selected again.
   await nativeB.getByLabel('搜索或输入网址', { exact: true }).fill(fixtureUrl + '/computer-b');
   await nativeB.getByLabel('搜索或输入网址', { exact: true }).press('Enter');
+  await nativeB.getByRole('button', { name: '连接 Chrome', exact: true }).click();
   await nativeB.getByRole('status').filter({ hasText: /^已配对$/ }).waitFor({ timeout: 60000 });
   const restoredId = await selectB.locator('option').filter({ hasText: fixtureUrl + '/computer-b' }).getAttribute('value');
   assert.ok(restoredId);

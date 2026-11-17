@@ -76,6 +76,12 @@ The original interface contacts external configuration and event services. Norma
 
 SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles and chat pins are saved in Yard's `native-state.json` under the data directory, and survive browser reloads and server restarts. The sidebar and conversation tools share the same pin list. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
 
+## Web pages in the side panel
+
+Enter a URL on New tab to render it inside Yard using the visiting device's browser. Text entry, scrolling, links and forms run in that page. Reloading Yard restores the submitted URL; the address controls track URLs entered in Yard. Cross-origin navigation within a page cannot update Yard's address bar or navigation history.
+
+Sites must allow embedding with `frame-ancestors` / `X-Frame-Options`. Their login sessions depend on the browser's third-party cookie and storage policies, and HTTPS Yard pages require HTTPS target sites except where the browser permits local origins. Yard preserves the site's policies. Use **Connect Chrome** in the page toolbar to access the existing Chrome pairing, screenshot controls and selected-element references. This mode requires the documented Chrome companion; direct pages need no companion or desktop App. Loopback addresses in direct pages refer to the visiting device.
+
 ## File previews
 
 The checked-in document viewers render `.docx`, `.xlsx`, `.pptx` and PDF. Markdown uses the existing rich-text preview; small CSV files open as source text. HTML opens in a sandboxed page with Preview / Source controls; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 64 MiB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.
@@ -149,6 +155,8 @@ Use `AGENTS_PREVIEW_SSH=1 npm run test:previews:ui -- 说明.md` to verify Markd
 `npm run test:new-chat:ui` checks that a project's first message opens its conversation and appears while backend creation is still pending. Set `AGENTS_NEW_CHAT_ENTRY=global` to exercise the sidebar's top New chat button, or also set `AGENTS_NEW_CHAT_KEY=Control+Enter` to verify the renderer's background-send shortcut stays on the new-chat page. It uses a synthetic backend by default and supports the same disposable CLI variables; the selected CLI fixture must have a completed assistant message containing exactly `Previous conversation response`.
 
 `npm run test:mobile-input:ui` checks touch entry without composer autofocus, tap-to-type, keyboard resize and scroll, draft preservation, message bubble spacing and wrapping, and desktop focus. It uses four phone/tablet viewport sizes with synthetic `VisualViewport` events in Chromium. It supports the same disposable CLI variables; the selected fixture must be named `Mobile chat`, with a completed reply `Mobile fixture response` and a user message starting with `长消息换行`. Physical Android Chrome and iPhone Safari keyboards still need device validation.
+
+`npm run test:embedded-browser:ui` uses disposable websites and a synthetic backend to check direct rendering, touch input, forms, scrolling, address navigation, tablet layouts, reload recovery and a site's refusal to embed. Set `AGENTS_EMBEDDED_TEST_SOCKET`, `AGENTS_EMBEDDED_TEST_CODEX_HOME` and `AGENTS_EMBEDDED_TEST_THREAD` to validate against a disposable CLI conversation with a completed reply exactly `内嵌网页验收内容`. The Chromium and anonymous configuration snapshot variables above also apply. Evidence stays under ignored `.local/embedded-browser/`. Physical iPad Safari cookies and keyboard behavior require device validation.
 
 | Directory | Purpose |
 | --- | --- |

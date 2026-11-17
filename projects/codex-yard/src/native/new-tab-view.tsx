@@ -2,7 +2,6 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 import type * as ReactRuntime from 'react';
-import { openClientBrowser } from './client-browser.ts';
 
 interface TabAction {
   id: string;
@@ -52,6 +51,7 @@ const css = `
 
 function NewTab({ actions, children, onActionSelect, onToggleBottomPanel, yardResolveUrl, yardOpenUrl, recentContent, menu }: NewTabProps & { recentContent: ReactRuntime.ReactNode; menu: NewTabMenu }) {
   const [query, setQuery] = React.useState('');
+  const [error, setError] = React.useState('');
   const pendingAction = React.useRef<TabAction | null>(null);
   const { Dropdown, Item } = menu;
   const available = actions.filter(action => action.id !== 'review' && action.showInNewTabTools !== false);
@@ -66,15 +66,17 @@ function NewTab({ actions, children, onActionSelect, onToggleBottomPanel, yardRe
         event.preventDefault();
         const value = query.trim();
         if (!value) return;
+        setError('');
         const url = yardResolveUrl(value);
         if (url) {
-          if (yardOpenUrl?.(url) == null) openClientBrowser({ type: 'open-url', url });
+          if (yardOpenUrl?.(url) == null) setError('暂时无法打开网页，请稍后重试。');
         }
         else if (hasFiles) window.postMessage({ type: 'file-search-command-menu', query: value }, location.origin);
       }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 4.5 4.5" /></svg>
         <input type="search" aria-label={searchLabel} placeholder={searchLabel} value={query} onChange={event => setQuery(event.target.value)} autoComplete="off" spellCheck={false} />
       </form>
+      {error ? <p role="alert" className="text-secondary">{error}</p> : null}
       <section className="yard-new-tab-tools" aria-label="新建">
         <div className="yard-new-tab-heading text-secondary">
           <h3>新建</h3>
