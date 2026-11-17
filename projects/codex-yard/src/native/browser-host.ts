@@ -75,6 +75,7 @@ function connect() {
     if (message.type === 'mcp-response') pending.delete(rpcKey(message.hostId, message.message.id));
     if (message.type === 'worker-response') pending.delete(workerKey(message.workerId, message.response.id));
     if (message.type === 'fetch-response') pending.delete('fetch:' + message.requestId);
+    if (!chrome.acceptsHostSnapshot(message)) return;
     publish(message);
   });
   socket.addEventListener('close', () => {

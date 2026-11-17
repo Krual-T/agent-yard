@@ -91,6 +91,7 @@ try {
   const address = page.getByLabel(/^(搜索或输入网址|Search or enter URL)$/);
   await address.waitFor();
   await address.fill(fixtureUrl); await address.press('Enter');
+  await page.getByRole('button', { name: '连接 Chrome', exact: true }).click();
   await page.getByLabel('浏览器所在电脑').selectOption('server');
   const tab = page.getByLabel('已有 Chrome 标签');
   const option = tab.locator('option').filter({ hasText: new RegExp(fixtureUrl.replaceAll('.', '\\.') + '/?$') });
@@ -150,6 +151,8 @@ try {
 
   console.log('Checking selected elements through the paired access-computer relay');
   await address.fill(fixtureUrl); await address.press('Enter');
+  const connectChrome = page.getByRole('button', { name: '连接 Chrome', exact: true });
+  if (await connectChrome.count()) await connectChrome.click();
   const coachmark = page.getByRole('tooltip').filter({ hasText: '试用注释模式' });
   if (await coachmark.count()) await coachmark.getByRole('button', { name: '关闭', exact: true }).click();
   await page.getByRole('button', { name: '连接这台电脑', exact: true }).click();
@@ -160,9 +163,9 @@ try {
   assert.equal(downloaded.status, 200);
   await writeFile(packagePath, Buffer.from(await downloaded.arrayBuffer()));
   await promisify(execFile)('npm', ['install', '--prefix', installRoot, '--offline', '--ignore-scripts', '--no-audit', '--no-fund', packagePath], { timeout: 60000 });
-  const installed = JSON.parse(await readFile(join(installRoot, 'node_modules/agents-workbench-chrome-client/package.json'), 'utf8'));
+  const installed = JSON.parse(await readFile(join(installRoot, 'node_modules/codex-yard-chrome-client/package.json'), 'utf8'));
   assert.equal(installed.version, '0.4.0'); report.companionVersion = installed.version;
-  const client = spawn(process.execPath, [join(installRoot, 'node_modules/.bin/agents-workbench-chrome'), '--connect', app.url,
+  const client = spawn(process.execPath, [join(installRoot, 'node_modules/.bin/codex-yard-chrome'), '--connect', app.url,
     '--pair', token, '--name', '元素引用客户端', '--browser-url', browserURL], { stdio: 'ignore' });
   const exited = once(client, 'exit');
   stopClient = async () => {
@@ -211,6 +214,7 @@ try {
   if (await showPanel.count()) await showPanel.click();
   if (!await address.isVisible()) await page.getByRole('button', { name: /^(新建标签页|新标签页|New tab)$/ }).click();
   await address.fill(fixtureUrl); await address.press('Enter');
+  if (await connectChrome.count()) await connectChrome.click();
   await quote.click();
   await page.getByRole('button', { name: /^1 条注释 / }).waitFor();
   assert.equal(await editor.innerText(), '新对话也引用这个按钮');

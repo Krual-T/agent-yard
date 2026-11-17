@@ -25,6 +25,32 @@ export interface BrowserPages {
 export interface BrowserRenderer { NWt(): void; MWt: { pages: BrowserPages } }
 let React: typeof ReactRuntime;
 
+function BrowserSurface({ target, bridge, visible, initialUrl }: { target: BrowserTarget; bridge: BrowserChrome; visible: boolean; initialUrl: string }) {
+  const [page, setPage] = React.useState(() => bridge.embeddedPage(target, initialUrl));
+  const [embedded, setEmbedded] = React.useState(() => bridge.isEmbedded(target));
+  React.useEffect(() => bridge.subscribePage(target, () => {
+    setPage(bridge.embeddedPage(target)); setEmbedded(bridge.isEmbedded(target));
+  }), [bridge, target]);
+  return <section aria-label="浏览器页面" data-codex-character-input-boundary style={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, background: 'var(--color-surface)', color: 'var(--color-text)', font: '12px system-ui' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 32, padding: '4px 12px', borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
+      <span style={{ marginInlineEnd: 'auto', color: 'var(--color-text-secondary)' }}>{embedded ? '网页' : 'Chrome'}</span>
+      {embedded ? <details style={{ position: 'relative' }}>
+        <summary style={{ cursor: 'pointer' }}>页面帮助</summary>
+        <div style={{ position: 'absolute', insetInlineEnd: 0, top: '100%', width: 260, maxWidth: '70vw', padding: 12, border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface)', boxShadow: '0 4px 20px #0002', zIndex: 10, lineHeight: 1.6 }}>
+          网站需要允许在侧栏中打开，登录取决于浏览器的 Cookie 设置。空白或拒绝连接时，可使用“连接 Chrome”。地址栏的前进、后退记录手动打开的网址；网页内的跨站跳转不会更新地址栏。
+        </div>
+      </details> : null}
+      <button type="button" onClick={() => bridge.setEmbedded(target, !embedded)} style={{ cursor: 'pointer', padding: '3px 8px', borderRadius: 6, background: 'var(--alpha-04)' }}>
+        {embedded ? '连接 Chrome' : '返回网页'}
+      </button>
+    </div>
+    {embedded ? page.error ? <p role="alert" style={{ padding: 16 }}>{page.error}</p> : <iframe key={page.revision} src={page.url} title="网页内容"
+      sandbox="allow-scripts allow-forms allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-storage-access-by-user-activation"
+      referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
+      style={{ border: 0, flex: 1, minHeight: 0, width: '100%', background: '#fff' }} /> : <ChromeSurface target={target} bridge={bridge} visible={visible} />}
+  </section>;
+}
+
 function ChromeSurface({ target, bridge, visible }: { target: BrowserTarget; bridge: BrowserChrome; visible: boolean }) {
   const [state, setState] = React.useState<ChromePanelState>();
   const [text, setText] = React.useState('');
@@ -163,14 +189,15 @@ function ChromeSurface({ target, bridge, visible }: { target: BrowserTarget; bri
   </section>;
 }
 
-/** Keep the original pages manager, native host object, presentation transitions,
- * tabs and address bar. Only replace the inert Web <webview>'s pixel surface. */
+/** Keep the original page lifecycle, tabs and address bar. Websites render on
+ * the visiting device; Chrome pairing remains an explicit alternative. */
 export function installChromeWebviews(react: typeof ReactRuntime, dom: { createRoot(element: Element): Root }, application: BrowserRenderer) {
   React = react;
   application.NWt();
   const pages = application.MWt.pages;
   const bridge = (window as ChromeWindow).workbenchChrome;
   if (!bridge) throw new Error('Chrome Web 宿主未初始化');
+  bridge.enableEmbeddedPages();
   const mounted = new WeakMap<ManagedWebview, { render(visible: boolean): void; visible: boolean; generation: number }>();
   const getWebview = pages.getWebview.bind(pages);
   pages.getWebview = (...args) => {
@@ -180,14 +207,14 @@ export function installChromeWebviews(react: typeof ReactRuntime, dom: { createR
       host.webview.style.display = 'block';
       const root = dom.createRoot(host.webview);
       const view = { visible: false, generation: -1, render(visible: boolean) {
-        queueMicrotask(() => { if (!host.disposed) root.render(<ChromeSurface target={target} bridge={bridge} visible={visible} />); });
+        queueMicrotask(() => { if (!host.disposed) root.render(<BrowserSurface target={target} bridge={bridge} visible={visible} initialUrl={args[2]} />); });
       } };
       mounted.set(host, view); view.render(false);
       const dispose = host.dispose.bind(host);
       host.dispose = () => {
         if (!host.disposed) {
           queueMicrotask(() => root.unmount());
-          void bridge.request({ ...target, operation: 'release' }).catch(() => {});
+          bridge.releaseView(target);
         }
         dispose();
       };
