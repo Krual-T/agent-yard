@@ -74,6 +74,8 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 
 左栏行菜单已接通改名、置顶、取消置顶、归档。置顶沿用后端顺序，已置顶会话仅显示在 Pinned；刷新后从后端恢复。归档成功后从左栏移除，归档的是当前会话时回到首页。原版行菜单里的已读状态、移动、派生、复制和永久删除等操作待接入。
 
+命令审批按当前宿主连接、会话、轮次和请求 ID 管理。待审批时保留编辑器及草稿，显示命令或网络目标、原因和可选决定。用户点选后只向当前连接发送一次决定，等 App Server 确认或轮次结束后恢复编辑器。断线清掉旧连接的待审批项，不补发决定。文件修改、通用权限申请、长期规则修改和 MCP 询问暂未接入。
+
 构建后用以下测试检查候选：
 
 ```sh
@@ -87,6 +89,7 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-header
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-mobile-sidebar
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-sidebar-actions
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-approval
 ```
 
 样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 对照创建菜单和追加草稿，检查该操作没有发送消息。`--probe-toolbar` 对照模型滑杆、权限菜单和全访问提示的隐藏偏好。`--probe-attachments` 对照加号菜单和选文件后的草稿。`--probe-header` 对照标题编辑态；`--probe-mobile-sidebar` 以触屏事件验证左栏开关和点击行为。真实 CLI 回归覆盖设置保存、滑杆拖动、同名文件、粘贴图片、上传失败、切换会话和改名。通过 `--control` 让两侧都运行原版，可定位动效和异步状态带来的拍摄差异。
@@ -94,6 +97,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 标题区和窄屏左栏调整后的对照见 `.local/workspace-style-header-mobile-final/report.json`。候选编辑器冷加载后 209–240 ms 可命中；浅色桌面、深色桌面和窄屏会话分别还有 50,551、43,050、48,471 个差异像素。触屏行为检查通过，像素门槛仍未通过。
 
 `--probe-sidebar-actions` 对照置顶、取消置顶及归档，三项动作检查通过后仍比较原版与候选菜单截图。真实 CLI 测试另核验刷新后的置顶、从行菜单改名和后端归档结果。
+
+`--probe-approval` 用隔离协议后端验证原版与候选的审批卡、拒绝回包和草稿恢复；候选额外验证两条并行会话互不影响。审批状态行为通过，整页截图仍有差异。
 
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 

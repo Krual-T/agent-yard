@@ -2,7 +2,7 @@ import type { HostMessage, RpcReply } from '../native/protocol.ts';
 import type { StartupSidebar } from '../native/startup-sidebar.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
 import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
-import type { ModelSummary, Page, SessionConfig, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ModelSummary, Page, RpcId, SessionConfig, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import type { publicPermissions } from '../../lib/permissions.ts';
 import type { ProviderSnapshot } from '../native/model-selection.ts';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
@@ -12,6 +12,7 @@ type WorkspaceWindow = Window & {
   electronBridge: Bridge;
   workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
   workbenchSetThreadPinned(threadId: string, pinned: boolean): Promise<{ success: boolean }>;
+  workbenchRespondToServerRequest(id: RpcId, result: unknown): void;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
   workbenchSidechatThreads: BrowserSidechatThreads;
   workbenchStageFiles(files: File[]): Promise<void>;
@@ -192,6 +193,10 @@ export async function setThreadPinned(threadId: string, pinned: boolean) {
 
 export function archiveThread(threadId: string) {
   return request('thread/archive', { threadId });
+}
+
+export function respondToServerRequest(id: RpcId, result: unknown) {
+  host.workbenchRespondToServerRequest(id, result);
 }
 
 export function onThreadName(update: (threadId: string, name: string) => void) {

@@ -11,6 +11,7 @@ import { ConversationPanels } from './conversation-panels.tsx';
 import { TurnStream } from './turn-stream.ts';
 import { SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
+import { useCommandApprovals } from './command-approvals.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -51,6 +52,7 @@ function Sidebar({ data, active, select, newChat, rename, pin, archive }: {
   const [editing, setEditing] = useState<string>();
   const [pending, setPending] = useState<string>();
   const [actionError, setActionError] = useState<string>();
+  const approvals = useCommandApprovals();
   const closeMenu = useCallback(() => setMenu(undefined), []);
   const matching = data?.threads.filter(thread => !filter || thread.title.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) ?? [];
   const pinnedIds = data?.pinnedIds ?? [];
@@ -90,6 +92,7 @@ function Sidebar({ data, active, select, newChat, rename, pin, archive }: {
         if (!pending) setMenu({ id: thread.id, key, x: event.clientX, y: event.clientY, trigger: event.currentTarget });
       }}>
         <span dir="auto">{thread.title}</span>
+        {approvals.some(approval => approval.threadId === thread.id) && <span className="yard-source-approval-badge">Awaiting approval</span>}
       </button>
       <button type="button" className="yard-source-thread-more" title="Chat actions" aria-label={'Actions for ' + thread.title}
         aria-haspopup="menu" aria-expanded={menu?.key === key} disabled={!!pending} onClick={event => {

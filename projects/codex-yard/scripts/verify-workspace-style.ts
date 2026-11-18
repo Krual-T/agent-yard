@@ -25,6 +25,7 @@ const probeAttachments = process.argv.includes('--probe-attachments');
 const probeHeader = process.argv.includes('--probe-header');
 const probeMobileSidebar = process.argv.includes('--probe-mobile-sidebar');
 const probeSidebarActions = process.argv.includes('--probe-sidebar-actions');
+const probeApproval = process.argv.includes('--probe-approval');
 
 type Variant = { name: string; options: BrowserContextOptions };
 const variants: Variant[] = [
@@ -39,7 +40,7 @@ function contextOptions(variant: Variant): BrowserContextOptions {
 }
 
 async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
-  checkSend?: (page: Page) => Promise<void>, turnsStarted?: () => number) {
+  checkSend?: (page: Page) => Promise<void>, turnsStarted?: () => number, approvalPeer?: Awaited<ReturnType<typeof createFakeCodex>>) {
   const frames: Frame[] = [];
   const editor = page.locator(editorSelector).last();
   const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
@@ -188,6 +189,67 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.equal(await editor.locator('[plugin-mention-path]').getAttribute('plugin-mention-path'),
       'plugin://documents@openai-primary-runtime');
     assert.equal(turnsStarted?.(), before, 'Creating an output must not send a turn.');
+  }
+  if (approvalPeer) {
+    const command = 'printf yard-approval-fixture';
+    const id = 'workspace-approval', turnId = 'workspace-approval-turn', itemId = 'workspace-approval-item';
+    const thread = approvalPeer.threads.get(firstThreadId)!;
+    const turn = fixtureTurn(turnId, [], 'inProgress');
+    thread.turns.push(turn);
+    approvalPeer.broadcast({ method: 'turn/started', params: { threadId: firstThreadId, turn } });
+    thread.status = { type: 'active', activeFlags: ['waitingOnApproval'] };
+    approvalPeer.broadcast({ method: 'thread/status/changed', params: { threadId: firstThreadId, status: thread.status } });
+    const item = { id: itemId, type: 'commandExecution', command, cwd: thread.cwd, status: 'inProgress', commandActions: [],
+      processId: null, aggregatedOutput: null, exitCode: null, durationMs: null };
+    approvalPeer.broadcast({ method: 'item/started', params: { threadId: firstThreadId, turnId, item } });
+    approvalPeer.broadcast({ id, method: 'item/commandExecution/requestApproval', params: { kind: 'command', threadId: firstThreadId, turnId, itemId,
+      startedAtMs: Date.now(), environmentId: null, command, cwd: thread.cwd, commandActions: [],
+      reason: 'Allow the isolated command?', availableDecisions: ['accept', 'decline'] } });
+    try {
+      await page.getByText('Allow the isolated command?', { exact: true }).first().waitFor({ timeout: 6_000 });
+      await page.getByText('Awaiting approval', { exact: true }).first().waitFor({ timeout: 6_000 });
+      await editor.waitFor({ state: 'hidden' });
+    } finally {
+      await take('command-approval');
+      await writeFile(join(directory, variant.name + '-command-approval.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await page.getByRole('button', { name: 'Allow once', exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Allow for this session', exact: true }).count(), 0);
+    if (!reference) {
+      const other = '00000000-0000-4000-8000-000000000002', otherRequest = 901;
+      const otherReason = 'Deny only the other conversation';
+      approvalPeer.broadcast({ id: otherRequest, method: 'item/commandExecution/requestApproval', params: {
+        threadId: other, turnId: 'other-turn', itemId: 'other-item', command: 'printf other-fixture',
+        reason: otherReason, availableDecisions: ['decline'],
+      } });
+      await page.getByText('Awaiting approval', { exact: true }).nth(3).waitFor();
+      assert.equal(await page.getByText(otherReason, { exact: true }).count(), 0);
+      await page.locator(rowSelector).and(page.getByLabel('Another workspace parity conversation', { exact: true })).first().click();
+      await page.getByText(otherReason, { exact: true }).waitFor();
+      assert.equal(await page.getByText('Allow the isolated command?', { exact: true }).count(), 0);
+      await page.getByRole('button', { name: 'Deny', exact: true }).click();
+      const otherReply = await approvalPeer.waitFor(message => message.id === otherRequest && 'result' in message);
+      assert.deepEqual(otherReply.result, { decision: 'decline' });
+      await page.getByRole('button', { name: 'Deny', exact: true }).and(page.locator(':disabled')).waitFor();
+      assert.equal(await page.getByText(otherReason, { exact: true }).count(), 1, 'Wait for the server to clear the request.');
+      approvalPeer.broadcast({ method: 'serverRequest/resolved', params: { threadId: other, requestId: otherRequest } });
+      await page.getByText(otherReason, { exact: true }).waitFor({ state: 'hidden' });
+      await row.click();
+      await page.getByText('Allow the isolated command?', { exact: true }).waitFor();
+    }
+    await page.getByRole('button', { name: 'Deny', exact: true }).click();
+    const reply = await approvalPeer.waitFor(message => message.id === id && 'result' in message);
+    assert.deepEqual(reply.result, { decision: 'decline' });
+    const completed = fixtureTurn(turnId, [{ ...item, status: 'declined' }]);
+    thread.turns[thread.turns.length - 1] = completed;
+    thread.status = { type: 'idle' };
+    approvalPeer.broadcast({ method: 'serverRequest/resolved', params: { threadId: firstThreadId, requestId: id } });
+    approvalPeer.broadcast({ method: 'item/completed', params: { threadId: firstThreadId, turnId, item: completed.items[0] } });
+    approvalPeer.broadcast({ method: 'turn/completed', params: { threadId: firstThreadId, turn: completed } });
+    approvalPeer.broadcast({ method: 'thread/status/changed', params: { threadId: firstThreadId, status: thread.status } });
+    await page.getByRole('button', { name: 'Deny', exact: true }).waitFor({ state: 'hidden' });
+    await page.waitForFunction(({ selector, draft }) => document.querySelector(selector)?.textContent === draft,
+      { selector: editorSelector, draft });
   }
   // Isolate the saved-home snapshot from the conversation and its active draft.
   const browser = page.context().browser()!;
@@ -375,7 +437,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions ? variants.slice(0, 1) : variants;
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
           const profile = join(root, entry.name + '-' + variant.name);
@@ -394,7 +456,7 @@ try {
                 page.on('pageerror', error => errors.push(error.message));
                 const captureResult = await capture(page, variant, directory, app.url, !entry.sourceWorkspace,
                   sendOnly ? page => exerciseSend(page, backend) : undefined,
-                  probeOutputs ? () => backend.calls('turn/start').length : undefined);
+                  probeOutputs ? () => backend.calls('turn/start').length : undefined, probeApproval ? backend : undefined);
                 frames.push(...captureResult.frames);
                 editorTimings[entry.name + ':' + variant.name] = Math.round(captureResult.localEditorReadyAt);
                 assert.deepEqual(errors, [], variant.name);

@@ -14,6 +14,7 @@ import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './comp
 import type { PromptAttachment } from './composer-input.ts';
 import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
+import { CommandApprovalCard, useCommandApproval } from './command-approvals.tsx';
 
 const draftKey = 'composer-prompt-drafts-v1';
 const schema = new Schema({
@@ -116,6 +117,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const busy = useRef(false);
   const stopRequested = useRef<string | undefined>(undefined);
   const [stopping, setStopping] = useState<string>();
+  const approval = useCommandApproval(stream?.threadId);
   const activeTurn = useSyncExternalStore(stream?.subscribe ?? noStream, () => {
     const latest = stream && mergeLiveTurns(historyTurns, stream.read()).at(-1);
     return latest?.status === 'inProgress' ? latest.id : null;
@@ -164,7 +166,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
 
   async function submit() {
     const editor = view.current;
-    if (!editor || !onSend || busy.current || activeTurn || options.pending || attachments.pending) return;
+    if (!editor || !onSend || busy.current || activeTurn || approval || options.pending || attachments.pending) return;
     const doc = editor.state.doc;
     const text = doc.textBetween(0, doc.content.size, '\n');
     if ((!text.trim() && !attachments.items.length) || editor.composing) return;
@@ -223,7 +225,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     {(failure || options.failure || attachments.error) && <p className="yard-source-composer-error" role="alert">{failure ?? options.failure ?? attachments.error}</p>}
     {!home && <FullAccessNotice options={options} />}
     {projects && <ProjectRail {...projects} />}
-    <div className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
+    {approval && <CommandApprovalCard approval={approval} />}
+    <div hidden={!!approval} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout="multiline" data-composer-body="">
