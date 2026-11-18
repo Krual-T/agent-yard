@@ -97,4 +97,6 @@ generated:
 
 代码 `23ff3a6c` 的干净 Git 归档，在 App 安装目录和个人 Codex 配置不可见的环境里通过类型检查、339 项普通测试、上述侧边对话流程、侧栏开合及真实 CLI 历史回归。侧栏回归覆盖草稿与滚动位置保留、连点反转、拖动宽度、键盘操作、800/402px 和减少动态效果设置；历史回归确认分页、工具输出按需读取、立即显示发送消息、运行中对话重入与最终回复。三组界面验收页面异常均为 0。
 
+合并其他任务的首屏图标修复后，`ef08e7d2` 的干净归档再次通过类型检查、339 项测试和全部侧边对话流程。[完整证据](../../../projects/codex-yard/.local/sidechat-threads-20261118/verification.json)与[重启恢复后的界面](../../../projects/codex-yard/.local/sidechat-threads-20261118/final-sidechat/05-restarted.png)保存在忽略目录。
+
 实现与命令见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。本轮交付范围为本地 `main`，正式 8765 仍待另行部署。
