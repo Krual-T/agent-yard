@@ -46,3 +46,6 @@ await build({
   minify: true, define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 });
+execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
+  cwd: project, stdio: 'inherit',
+});

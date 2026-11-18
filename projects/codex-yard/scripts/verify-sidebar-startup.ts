@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -50,24 +51,39 @@ await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: {
   'remote-connection-auto-connect-by-host-id': Object.fromEntries(hosts.map(host => [host.hostId, true])),
 } }));
 const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
-  codexHome: join(root, 'codex'), hostCatalog: { hosts, projects: [], assignments: {} },
+  codexHome: join(root, 'codex'), renderer: process.env.AGENTS_STARTUP_RENDERER, hostCatalog: { hosts, projects: [], assignments: {} },
   sshStream: (_host, onPaths) => {
     onPaths?.({ homeDirectory: root, codexHome: join(root, 'codex') });
     return createConnection(fake.socketPath);
   }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+if (process.env.AGENTS_STARTUP_RENDERER) {
+  const { rendererAssets: assets } = await import(pathToFileURL(join(source, 'src/native/renderer-assets.ts')).href) as
+    typeof import('../src/native/renderer-assets.ts');
+  await Promise.all([assets.client, assets.shared, assets.rpc, assets.application, assets.primary, assets.locale,
+    assets.applicationStyle, assets.userMessageStyle].map(async path => {
+    const response = await fetch(new URL(path, app.url), { headers: { 'Accept-Encoding': 'gzip' } });
+    assert.ok(response.ok, `Priming ${path} failed: ${response.status}`);
+    await response.arrayBuffer();
+  }));
+}
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const reports: Record<string, unknown>[] = [];
+const earlyInputAt = Number(process.env.AGENTS_STARTUP_EARLY_INPUT_AT ?? '-1');
 try {
   for (let round = 1; round <= Number(process.env.AGENTS_STARTUP_ROUNDS ?? 3); round++) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.addInitScript(() => {
-      const state = { firstRow: 0, paint: 0, inputEvent: 0, inputProcessed: 0, inputPaint: 0,
+      const state = { firstRow: 0, paint: 0, inputEvent: 0, inputProcessed: 0, inputPaint: 0, earlyInput: 0, earlyPaint: 0,
         hosts: [] as string[], longTasks: [] as { at: number; ms: number }[] };
       Object.assign(window, { yardStartupProbe: state });
       document.addEventListener('input', event => {
+        if (!state.earlyInput && event.target instanceof HTMLTextAreaElement && event.target.id === 'pending-yard-home-input') {
+          state.earlyInput = performance.now();
+          requestAnimationFrame(() => requestAnimationFrame(() => { state.earlyPaint = performance.now(); }));
+        }
         if (state.inputEvent || !(event.target instanceof Element) || !event.target.closest('[data-codex-composer="true"]')) return;
         state.inputEvent = event.timeStamp;
         state.inputProcessed = performance.now();
@@ -126,6 +142,20 @@ try {
       }
       if (warm) await page.reload({ waitUntil: 'commit' });
       else await page.goto(app.url, { waitUntil: 'commit' });
+      const started = Date.now();
+      let attempted = 0;
+      const earlyDraft = !warm && earlyInputAt >= 0 ? 'Early startup benchmark draft' : undefined;
+      if (earlyDraft) {
+        const pending = page.locator('#pending-yard-home-input');
+        await pending.waitFor({ timeout: 15000 });
+        const box = await pending.boundingBox();
+        assert.ok(box);
+        await delay(Math.max(0, started + earlyInputAt - Date.now()));
+        attempted = Date.now() - started;
+        await page.mouse.click(box.x + 14, box.y + 15);
+        await page.keyboard.insertText(earlyDraft);
+        await page.waitForFunction(() => Reflect.get(window, 'yardStartupProbe')?.earlyPaint > 0, undefined, { timeout: 15000 });
+      }
       try {
         await page.waitForFunction(() => (window as unknown as { yardStartupProbe: { paint: number } }).yardStartupProbe.paint > 0,
           undefined, { timeout: 30000 });
@@ -143,7 +173,7 @@ try {
           return { name: resource.name, at: resource.startTime, ms: resource.duration, transfer: resource.transferSize, decoded: resource.decodedBodySize };
         }),
       }));
-      const entry = { round, warm, ...report, errors: [...errors] };
+      const entry = { round, warm, attempted, ...report, errors: [...errors] };
       reports.push(entry);
       console.log(JSON.stringify({ ...entry, resources: undefined, longTasks: undefined }));
       if (!warm) await page.screenshot({ path: join(output, `cold-${round}.png`) });
@@ -173,6 +203,8 @@ try {
         workspaceVisible: performance.getEntriesByName('workbench-workspace-visible')[0]?.startTime ?? null,
         workspaceMarks: performance.getEntriesByType('mark').map(entry => ({ name: entry.name, at: entry.startTime })),
         workspaceLongTasks: (window as unknown as { yardStartupProbe: { longTasks: object[] } }).yardStartupProbe.longTasks,
+        stageMeasures: performance.getEntriesByType('measure').filter(entry => entry.name.startsWith('yard-init:'))
+          .map(entry => ({ name: entry.name, at: entry.startTime, ms: entry.duration })),
         workspaceResources: performance.getEntriesByType('resource').map(entry => entry.toJSON()),
       })));
       if (profiler) {
@@ -191,6 +223,7 @@ try {
       // dispatched input event. Neither is a field INP measurement.
       const editor = page.locator('[data-codex-composer="true"]').last();
       const previousInput = await editor.textContent() ?? '';
+      if (earlyDraft) assert.equal(previousInput, earlyDraft);
       await page.evaluate(() => performance.mark('startup-probe-input-request'));
       await editor.click();
       await page.keyboard.press('y');

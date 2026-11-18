@@ -27,7 +27,7 @@ import { PrewarmedThreads } from './prewarmed-threads.ts';
 import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
-import { rendererAssets as assets } from './renderer-assets.ts';
+import { rendererAssets as assets, startupApplicationFile } from './renderer-assets.ts';
 import { RendererCache } from './renderer-cache.ts';
 import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
 import { discoverSshAliases, loadHostCatalog, publicHost, savedSshHosts } from './hosts.ts';
@@ -127,6 +127,10 @@ export async function createNativeWorkbench(options: Options = {}) {
   const socketPath = options.socketPath || process.env.AGENTS_CODEX_SOCKET || join(codexHome, 'app-server-control', 'app-server-control.sock');
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
   const renderer = options.renderer || rendererRoot;
+  function loadWebResource(file: string, path: string, webRenderer: boolean) {
+    const staged = !options.renderer && webRenderer && path === '/assets/' + startupApplicationFile;
+    return readRendererAsset(staged ? join(projectRoot, '.local', startupApplicationFile) : file, path, webRenderer);
+  }
   const publicOrigin = options.publicOrigin ?? process.env.AGENTS_PUBLIC_ORIGIN ?? '';
   const chromeConnection = options.chromeConnection ?? chromeConnectionFromEnv();
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT');
@@ -161,7 +165,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     assets.locale, assets.applicationStyle, assets.userMessageStyle,
   ].map(url => {
     const path = url.slice(webRendererPrefix.length), file = resolve(renderer, '.' + path);
-    return rendererCache.load('web:' + file, () => readRendererAsset(file, path, true), true);
+    return rendererCache.load('web:' + file, () => loadWebResource(file, path, true), true);
   }));
   const html = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     // Both the desktop document policy and our response policy apply to frames.
@@ -615,7 +619,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       const assetRoot = path.startsWith('/brand/') ? join(projectRoot, 'public') : renderer;
       const file = resolve(assetRoot, '.' + path);
       if (!file.startsWith(assetRoot + sep)) { response.writeHead(404); response.end(); return; }
-      const readAsset = () => readRendererAsset(file, path, webRenderer);
+      const readAsset = () => loadWebResource(file, path, webRenderer);
       const immutable = path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path);
       const compressible = /\.(js|mjs|css|svg|json|wasm)$/.test(path);
       const cached = immutable ? await rendererCache.load((webRenderer ? 'web:' : 'original:') + file, readAsset, compressible) : null;

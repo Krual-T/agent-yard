@@ -47,13 +47,13 @@ interface RendererApplication {
   gwr(route: unknown): string | null;
   jPr(): StatsigStartupCore & { Storage: { _setProvider(provider: StatsigStorageProvider): void } };
   rDr(): { StatsigClient: StatsigStartupConstructor };
-  Ag(): void; // Registers routes, lifecycle, theme and startup measurements.
+  Ag(): void | Promise<void>; // Registers routes, lifecycle, theme and startup measurements.
   jg(): Promise<ReactNode>; // Waits for host services and returns the React tree.
 }
 
 performance.mark('workbench-entry');
 installConversationHistory();
-installMobileInput();
+const transferComposerFocus = installMobileInput();
 installSidebarMotion();
 // Sidebar row drags capture touch pointers before native scrolling can start.
 // Keep touch taps (click) and the rows' actual buttons, while leaving mouse and
@@ -74,7 +74,7 @@ if (!isMiniWindow) {
   const startupBridge = (window as Window & { workbenchStartupSidebar?: StartupSidebarBridge }).workbenchStartupSidebar;
   // This independent root needs only React and recent metadata. Keep its
   // dispatcher separate from the original application's component tree.
-  if (startupBridge) await mountStartupSidebar(StartupReact, { createRoot: createStartupRoot }, startupBridge);
+  if (startupBridge) await mountStartupSidebar(StartupReact, { createRoot: createStartupRoot }, startupBridge, transferComposerFocus);
 }
 const workspaceStyles = Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[data-yard-workspace-style]')].map(link =>
   new Promise<void>((resolve, reject) => {
@@ -120,7 +120,7 @@ installBrowserNotifications(runtime.gzt());
 if (!isMiniWindow) {
   installPortForwarding(runtime.gzt(), react);
 }
-application.Ag();
+await application.Ag();
 performance.mark('workbench-application-initialized');
 runtime.jmt();
 // External Chrome references are detached from native overlays. Omitting the
