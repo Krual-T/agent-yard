@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [Yard 侧边对话归入父对话](wiki/projects/codex-yard/sidebar-thread-tree.md) — 已实现侧边对话持久归入可展开父项，关闭后继续运行；CLI 0.169.1实测通过，尚未部署
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 分割区域编辑与交互记录；11月18日分页、方向键、raw重标与总眼睛全部隐藏已实现，待更新7860
 - [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日保留侧栏DOM，加入展开240ms、收起200ms过渡；支持连点反转，已通过独立CLI和窄屏验证
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
-- [Yard 状态归属与后端复用](wiki/projects/codex-yard/thread-state-ownership.md) — 11月18日已部署39947232；已定位重复项目并修复空白预热对话，修复待部署
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

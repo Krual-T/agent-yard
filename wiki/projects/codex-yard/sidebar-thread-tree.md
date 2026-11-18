@@ -1,7 +1,7 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话归入父对话
-description: 侧边对话自动挂入左侧父对话；0.169.1附属会话接口已隔离验证，现用0.164仍需适配
+description: 已实现侧边对话持久归入可展开父项，关闭后继续运行；CLI 0.169.1实测通过，尚未部署
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
@@ -25,23 +25,35 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/vendor/codex-app/26.1013.40934/webview/assets/app-initial-a68277f60b93.js
   author: organization:openai
   title: 固定界面的侧边对话创建与关闭逻辑，通过普通shell静态检索核对
+- id: implementation
+  resource: git://lifekernel/245f3212/projects/codex-yard/src/native/sidechat-thread-renderer.ts
+  author: agent:jarvis
+  title: 接入原生持久附属关系、父项展开和保留任务的关闭行为
+- id: standalone-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-threads-20261118/sidechat/result.json
+  author: agent:jarvis
+  title: 独立CLI与固定界面的侧边对话生命周期验收
+- id: running-backend
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-threads-20261118/running-backend.json
+  author: agent:jarvis
+  title: 2026年11月18日12时14分重新握手确认共享App Server已为0.169.1
 generated:
   by: agent:jarvis
 ---
 
 # Yard 侧边对话归入父对话
 
-2026-11-18，本人要求侧边对话自动挂到左侧列表的父对话下面，父对话可以像目录一样容纳子对话；本轮先核对Codex App Server是否提供对应接口与数据结构。
+2026-11-18，本人要求侧边对话自动挂到左侧列表的父对话下面，父对话可以像目录一样容纳子对话；核对接口后，本人要求“开始开发”。
 
-**核验结论：0.169.1的实验协议提供持久附属会话，适合承载这项关系；Yard当前运行的0.164.0有分支来源字段，可用于客户端组织分支树。展开、收起和子项导航由Yard呈现。产品实现尚未调整。**
+**Yard 已实现持久附属侧边对话和可展开父项，关系与历史使用 App Server 原生存储。关闭面板保留消息与运行任务，刷新和重启后可以重新打开。实际共享后端已核对为 0.169.1；本功能尚未部署。**
 
 ## 版本与字段
 
-核对ThinkPad本机实际进程：Yard共享后端PID 1870678为`0.164.0`，桌面App进程PID 2112686随包后端为`0.163.0-alpha.10.2`；命令行已安装`0.169.1`。进程与版本是本轮查询时的状态。
+首次核验时，ThinkPad 的 Yard 共享后端 PID 1870678 为 `0.164.0`，桌面 App 随包后端为 `0.163.0-alpha.10.2`，命令行已安装 `0.169.1`。随后其他升级任务更新了共享后端；2026-11-18 12:14，通过实际控制 socket 重新握手，确认当前为 `0.169.1`。本次功能开发未重启共享服务。
 
 通过各版本的`app-server generate-ts --experimental --out <临时目录>`生成协议。0.164.0从已有npm离线缓存提取，未升级安装。对0.164.0和0.169.1另生成稳定输出核对实验字段。
 
-| 能力 | App随包0.163 alpha / Yard现用0.164.0 | 本机CLI 0.169.1 |
+| 能力 | 旧App随包0.163 alpha / CLI 0.164.0 | CLI 0.169.1 |
 | --- | --- | --- |
 | `thread/fork`与`Thread.forkedFromId` | 有 | 有 |
 | `thread/fork.params.attachToSource` | 无 | 有，实验字段 |
@@ -71,10 +83,18 @@ generated:
 
 0.169.1生成协议的注释约定：`attachToSource`要求本地存储、paginated来源，与`ephemeral: true`及`deferGoalContinuation`不兼容；存在附属会话时阻止删除来源。刚`thread/start`、尚无保存历史的空父会话直接fork，本轮返回`no rollout found`。现有请求结构未提供直接修改已有会话附属父节点的字段。
 
-## 现有界面与验证范围
+## 实现与验证
 
-固定界面`26.1013.40934`的创建函数`Uyl`向fork路径传入`ephemeral: true`、`sideConversation: true`；侧边关系另由界面状态维护。关闭路径调用`vbl`丢弃缓存，并有无法恢复的确认文案。持久附属会话接入需要同时处理创建参数、左侧父子展示与关闭交互，确保关闭面板后可以从列表回查。
+固定界面 `26.1013.40934` 原来创建 `ephemeral: true` 的侧边对话，关闭路径会丢弃缓存并中断任务。自有 TypeScript 适配将新建本机与 SSH 侧边对话改为持久附属，原生 fork 参数构建、关闭回收和提示文案同时调整；上游 vendor 原文件保持原样。
+
+左侧复用原生对话行的导航、改名、归档与已读控制，在 React 中添加展开按钮和嵌套子列表。初始侧栏不遍历子项；展开后按父 ID 每页读取 50 条，同一父项在项目区和最近区共享页面内存与请求。创建后自动展开，可继续嵌套。父子关系、消息和任务由 App Server 保存，Yard 不增加持久关系表。固定旧界面会丢弃新字段，因此原始协议回复先投影 `attachedToThreadId`，避免刷新后子项重复进入顶层。
+
+旧后端在实际 fork 前显示升级提示。已有临时侧边对话和云端侧边对话沿用原生命周期；此次没有提供已有对话迁移或换父目录。
 
 隔离CLI 0.169.1使用独立配置和可丢弃数据，复用项目的本机脚本Responses fixture生成一轮历史，未请求外部模型。以下五项通过：持久附属子对话创建；普通列表显示父对话且隐藏附属子对话；按附属父ID查询；spawn筛选与附属关系分别生效；重启后`thread/read`及附属列表恢复关系。重启后历史分页另查回一轮。首次探针对刚启动、历史尚在写入的会话调用分页曾返回`list_turns is not supported yet`，最终探针先等待线程空闲；写入过程中的分页行为未进一步评估。
 
-本轮完成协议、固定界面静态核对和隔离接口验证。Yard界面接入、旧侧边对话处理、后端版本升级和正式部署均待后续任务；升级时还需验证Yard已有功能。
+真实 CLI `0.169.1`、独立 `CODEX_HOME`、本地 Responses 服务和 Chromium 已验证真实创建入口、键盘展开、按需查询、原生改名、关闭与重开、刷新后无顶层重复、800px 布局、嵌套子对话、关闭运行面板后继续完成，以及 Yard 和 App Server 全部重启后的关系与消息恢复。页面异常为 0，模型请求均由本机测试服务处理。
+
+代码 `23ff3a6c` 的干净 Git 归档，在 App 安装目录和个人 Codex 配置不可见的环境里通过类型检查、339 项普通测试、上述侧边对话流程、侧栏开合及真实 CLI 历史回归。侧栏回归覆盖草稿与滚动位置保留、连点反转、拖动宽度、键盘操作、800/402px 和减少动态效果设置；历史回归确认分页、工具输出按需读取、立即显示发送消息、运行中对话重入与最终回复。三组界面验收页面异常均为 0。
+
+实现与命令见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。本轮交付范围为本地 `main`，正式 8765 仍待另行部署。
