@@ -118,22 +118,29 @@ try {
       });
       observer.observe(document, { childList: true, subtree: true });
       if (!checkOriginal) return;
-      function probeOriginal() {
+      function isPointerTarget(element: Element) {
+        if (element.closest('[inert], [aria-hidden="true"]')) return false;
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return width > 0 && height > 0 && element.contains(document.elementFromPoint(x + Math.min(8, width / 2), y + height / 2));
+      }
+      function originalIsInteractive() {
+        if (document.getElementById('yard-startup')) return false;
         const root = document.querySelector('#root:not([inert])');
-        const shell = root?.querySelector('[data-app-shell-frame]');
-        const editor = shell?.querySelector<HTMLElement>('[data-codex-composer="true"][contenteditable="true"]');
-        const row = root?.querySelector('#app-shell-sidebar [data-app-action-sidebar-thread-row]');
-        if (root?.getAttribute('aria-hidden') === 'true' || !editor?.isContentEditable || !row?.textContent?.trim() ||
-            row.getBoundingClientRect().height <= 0 || document.getElementById('yard-startup')) {
+        if (!root) return false;
+        const editor = root.querySelector<HTMLElement>('[data-app-shell-frame] [data-codex-composer="true"][contenteditable="true"]');
+        if (!editor?.isContentEditable || !isPointerTarget(editor)) return false;
+        return [...root.querySelectorAll('#app-shell-sidebar [data-app-action-sidebar-thread-row]')]
+          .some(row => row.textContent?.trim() && isPointerTarget(row));
+      }
+      function probeOriginal() {
+        if (!originalIsInteractive()) {
           requestAnimationFrame(probeOriginal);
           return;
         }
-        const box = editor.getBoundingClientRect();
-        if (box.width <= 0 || box.height <= 0 || !editor.contains(document.elementFromPoint(box.x + 4, box.y + 4))) {
-          requestAnimationFrame(probeOriginal);
-          return;
-        }
-        requestAnimationFrame(() => requestAnimationFrame(() => performance.mark('startup-probe-original-ready')));
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (originalIsInteractive()) performance.mark('startup-probe-original-ready');
+          else requestAnimationFrame(probeOriginal);
+        }));
       }
       requestAnimationFrame(probeOriginal);
     }, requireFullUnderOneSecond);
