@@ -1,12 +1,12 @@
 ---
 type: Research Note
 title: LLM Wiki 评测基准与知识库导入资料
-description: 核对 LLM-Wiki、WiCER、AuthTrace 与 RepLiQA，记录已下载的中文原文、PDF 和独立评测题。
+description: 核对 LLM-Wiki、WiCER、AuthTrace 与 RepLiQA，记录资料包及 AI4SS 测试空间的导入和 Wiki 生成验收。
 tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
 status: draft
 generated:
   by: process:jarvis
-  at: 2026-11-18T21:51:26+08:00
+  at: 2026-11-18T22:53:29+08:00
 sources:
   - id: owner-goal-20261118
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
@@ -24,6 +24,9 @@ sources:
     resource: https://huggingface.co/datasets/ServiceNow/repliqa/tree/bc880adc948fd3a70d5f8b2b3a1d1ee90d820dbd
   - id: local-preparation
     resource: /home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/provenance-and-validation.json
+    author: process:jarvis
+  - id: ai4ss-import
+    resource: http://182.92.185.42:5000/api/research-domains/3fad37d8-7f41-4025-97b1-c3fc414a75f8/knowledge
     author: process:jarvis
 ---
 
@@ -56,7 +59,13 @@ sources:
 
 ### AI4SS 导入进度
 
-2026-11-18 21:51，已打开 [AI4SS 开发入口](http://182.92.185.42:5000/ai4ss)，当前停在账号、密码和图形验证码登录页，等待本人在页面登录。空间尚未创建，原文尚未上传，Wiki 尚未生成。计划空间名为“LLM Wiki 评测 · AuthTrace”，导入 `authtrace-starter30-upload-md/` 的 30 篇文章，67 道评测题与参考答案保留在空间外。
+2026-11-18 22:23，已按本人授权登录 [AI4SS 开发入口](http://182.92.185.42:5000/ai4ss)，新建“LLM Wiki 评测 · AuthTrace”空间（ID：`3fad37d8-7f41-4025-97b1-c3fc414a75f8`），其知识库 ID 为 `abaccc6f-8627-4b31-ab62-47cde5fbf895`。`authtrace-starter30-upload-md/` 的 30 篇文章已全部上传到空间资料目录 `AuthTrace/鲁迅`，67 道评测题与参考答案保留在空间外。
+
+Wiki 自动生成已启用，摘要与 Wiki 沿用新空间默认的 `dashscope/deepseek-v4-pro-0813`，分块为 800 tokens、10% 重叠。批处理期间发生多次 `knowledge.processing_failed`，部分任务进入自动重试；随后将本空间的 `wiki_config.ingest_batch_size` 设为 `1`，逐篇处理，模型保持原值。设置请求虽在客户端超时，回读确认已经保存。配置更新时部分在途任务记录 `knowledge.processing_input_changed`，随后使用新配置重试。截至 22:53，25 篇处理完成，最后 5 篇仍在生成。
+
+已抽查的 157 个页面均有来源记录，覆盖当时已完成的 13 篇原文，跨页关联的目标均可解析。“鲁迅”“《申报》”等条目已有多篇原文共同贡献。该数字是生成过程中的快照，整批页面总数仍待最后确认。
+
+浏览与内容抽查发现两个现象：原文派生页 `knowledge/5243988b-52df-4f47-b8be-e73688d2141c` 的一段文字在原文出现 1 次、生成页出现 2 次；正文中的 `[[slug|标题]]` 双链标记在当前界面直接显示成文本。生成数据保存了页面之间的关联，界面的页内跳转仍需单独完善。本轮记录原生生成结果，尚未运行 67 题正式评测。
 
 ### AuthTrace 的来源核对
 
@@ -76,7 +85,7 @@ RepLiQA 含虚构人物、机构与事件，建议放入测试空间。该选样
 
 先在独立测试空间导入 AuthTrace 30 篇，观察解析结果、生成时间、页面结构、跨页链接和来源入口。随后从空间外读取 67 道题，检查回答是否覆盖参考要点、是否引用完整证据，并抽查原文的时间、数字、限定条件和分歧是否保留。
 
-判断 Wiki 是否带来改善时，固定原始资料、模型和题目，对比直接基于原件问答与基于 Wiki 问答的效果，记录正确性、证据覆盖、耗时和可获得的成本数据。本轮只核验下载、转换、文件完整性与题目来源，尚未生成 Wiki，也未调用模型运行正式评测。
+判断 Wiki 是否带来改善时，固定原始资料、模型和题目，对比直接基于原件问答与基于 Wiki 问答的效果，记录正确性、证据覆盖、耗时和可获得的成本数据。下载、转换、文件完整性与题目来源已核验；AI4SS 导入与生成的实际进展见上文，尚未运行 67 题正式评测。
 
 AuthTrace 的数据和语料按上游 CC BY-SA 4.0 说明保留署名与许可；RepLiQA 为 ServiceNow 的 CC BY 4.0 数据。完整许可和转换范围随交付包提供。
 

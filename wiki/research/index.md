@@ -54,5 +54,5 @@
 * [Codex 基础提示词覆盖与模型目录兼容性](codex-instruction-override-compatibility.md) - 保存 0.147 的 Responses Lite 历史绕法、0.162.1 的请求与服务对照结果，以及模型目录维护边界
 * [蓝藻视觉识别论文库与研究脉络](cyanobacteria-vision-literature.md) - 蓝藻视觉研究文献入口；第二工作点从领域综述的挑战出发，既有增强、专家与路由文献按问题复用
 * [DARPA 旧 DOC 转 DOCX 解析核验](darpa-docx-conversion-check.md) - 记录历史文本框 DOC 经 LibreOffice 转 DOCX 后由 AnyDoc 成功读取的隔离试验，与 PDF 提取对照
-* [LLM Wiki 评测基准与知识库导入资料](llm-wiki-benchmarks.md) - 核对 LLM-Wiki、WiCER、AuthTrace 与 RepLiQA，记录已下载的中文原文、PDF 和独立评测题。
+* [LLM Wiki 评测基准与知识库导入资料](llm-wiki-benchmarks.md) - 核对 LLM-Wiki、WiCER、AuthTrace 与 RepLiQA，记录资料包及 AI4SS 测试空间的导入和 Wiki 生成验收。
 * [箴研与智谋智能体评测设计与培训讲稿](zhenyan-agent-evaluation-training.md) - 第二版按箴研和智谋各类入口及角色设计评测，包含35个对象、12组样题、搜索与审验演示，待汤少坤审核
