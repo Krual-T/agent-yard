@@ -71,11 +71,14 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const reports: Record<string, unknown>[] = [];
 const earlyInputAt = Number(process.env.AGENTS_STARTUP_EARLY_INPUT_AT ?? '-1');
+const requireFullUnderOneSecond = process.argv.includes('--require-full-under-1s');
+const coldFullTimings: number[] = [];
+assert.ok(!requireFullUnderOneSecond || earlyInputAt < 0, 'Full-workspace checks do not use the temporary startup input');
 try {
   for (let round = 1; round <= Number(process.env.AGENTS_STARTUP_ROUNDS ?? 3); round++) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
-    await page.addInitScript(() => {
+    await page.addInitScript(checkOriginal => {
       const state = { firstRow: 0, paint: 0, inputEvent: 0, inputProcessed: 0, inputPaint: 0, earlyInput: 0, earlyPaint: 0,
         hosts: [] as string[], longTasks: [] as { at: number; ms: number }[] };
       Object.assign(window, { yardStartupProbe: state });
@@ -114,7 +117,26 @@ try {
         });
       });
       observer.observe(document, { childList: true, subtree: true });
-    });
+      if (!checkOriginal) return;
+      function probeOriginal() {
+        const root = document.querySelector('#root:not([inert])');
+        const shell = root?.querySelector('[data-app-shell-frame]');
+        const editor = shell?.querySelector<HTMLElement>('[data-codex-composer="true"][contenteditable="true"]');
+        const row = root?.querySelector('#app-shell-sidebar [data-app-action-sidebar-thread-row]');
+        if (root?.getAttribute('aria-hidden') === 'true' || !editor?.isContentEditable || !row?.textContent?.trim() ||
+            row.getBoundingClientRect().height <= 0 || document.getElementById('yard-startup')) {
+          requestAnimationFrame(probeOriginal);
+          return;
+        }
+        const box = editor.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0 || !editor.contains(document.elementFromPoint(box.x + 4, box.y + 4))) {
+          requestAnimationFrame(probeOriginal);
+          return;
+        }
+        requestAnimationFrame(() => requestAnimationFrame(() => performance.mark('startup-probe-original-ready')));
+      }
+      requestAnimationFrame(probeOriginal);
+    }, requireFullUnderOneSecond);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('crash', () => errors.push('Browser renderer process crashed'));
@@ -140,7 +162,12 @@ try {
         await profiler.send('Performance.enable');
         await profiler.send('Profiler.start');
       }
-      if (warm) await page.reload({ waitUntil: 'commit' });
+      const coverage = !warm && process.env.AGENTS_STARTUP_COVERAGE === '1' ? await context.newCDPSession(page) : undefined;
+      if (coverage) {
+        await coverage.send('Profiler.enable');
+        await coverage.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
+      }
+      if (warm && page.url() === app.url + '/') await page.reload({ waitUntil: 'commit' });
       else await page.goto(app.url, { waitUntil: 'commit' });
       const started = Date.now();
       let attempted = 0;
@@ -207,6 +234,22 @@ try {
           .map(entry => ({ name: entry.name, at: entry.startTime, ms: entry.duration })),
         workspaceResources: performance.getEntriesByType('resource').map(entry => entry.toJSON()),
       })));
+      if (requireFullUnderOneSecond) {
+        await page.waitForFunction(() => performance.getEntriesByName('startup-probe-original-ready').length > 0);
+        const observed = await page.evaluate(() => Math.max(
+          performance.getEntriesByName('startup-probe-original-ready')[0]!.startTime,
+          performance.getEntriesByName('workbench-workspace-visible')[0]!.startTime,
+        ));
+        Object.assign(entry, { originalWorkspaceReady: observed });
+        if (!warm) coldFullTimings.push(observed);
+      }
+      if (coverage) {
+        const { result } = await coverage.send('Profiler.takePreciseCoverage');
+        await coverage.send('Profiler.stopPreciseCoverage');
+        await coverage.detach();
+        await writeFile(join(output, `cold-${round}-coverage.json`),
+          JSON.stringify(result.filter(script => /\/assets\/[^/]+\.js$/.test(script.url))));
+      }
       if (profiler) {
         const { profile } = await profiler.send('Profiler.stop');
         await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}.cpuprofile`), JSON.stringify(profile));
@@ -221,7 +264,7 @@ try {
       // Exercise the real editor after handoff. Request-to-paint includes
       // Playwright's command/actionability delay; event-to-paint measures the
       // dispatched input event. Neither is a field INP measurement.
-      const editor = page.locator('[data-codex-composer="true"]').last();
+      const editor = page.locator('#root [data-codex-composer="true"]').last();
       const previousInput = await editor.textContent() ?? '';
       if (earlyDraft) assert.equal(previousInput, earlyDraft);
       await page.evaluate(() => performance.mark('startup-probe-input-request'));
@@ -244,7 +287,7 @@ try {
       }));
       await editor.fill('');
       await conditions?.detach();
-      if (warm) {
+      if (warm || requireFullUnderOneSecond) {
         await page.evaluate(() => {
           document.addEventListener('click', () => performance.mark('startup-probe-click'), { once: true, capture: true });
         });
@@ -273,20 +316,35 @@ try {
     }
     await context.close();
   }
+  if (requireFullUnderOneSecond) {
+    assert.ok(coldFullTimings.length > 0 && coldFullTimings.every(ms => ms < 1000),
+      `Original workspace exceeded the cold-start budget: ${coldFullTimings.map(ms => ms.toFixed(1)).join(', ')} ms`);
+  }
   if (process.argv.includes('--check-handoff')) {
     // Hold the original runtime and styles to prove recent metadata can paint
     // independently, then release them and verify the normal app takes over.
     const isolated = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
     const first = await isolated.newPage();
+    await first.addInitScript(() => localStorage.setItem('native-atoms', JSON.stringify({ 'sidebar-width': 480 })));
     let release!: () => void;
     const blocked = new Promise<void>(resolve => { release = resolve; });
+    let releaseLists!: () => void;
+    const blockedLists = new Promise<void>(resolve => { releaseLists = resolve; });
+    fake.handlers.set('thread/list', async params => { await blockedLists; return fake.defaultResult('thread/list', params); });
     const firstErrors: string[] = [];
     first.on('pageerror', error => firstErrors.push(error.message));
     await first.route('**/assets/app-shared-*.js', async route => { await blocked; await route.continue(); });
     await first.route('**/assets/*.css', async route => { await blocked; await route.continue(); });
     try {
       await first.goto(app.url, { waitUntil: 'commit' });
+      await first.locator('[data-yard-startup-skeleton]').first().waitFor({ timeout: 10000 });
+      assert.equal(await first.locator('#yard-startup nav').getAttribute('aria-busy'), 'true');
+      assert.equal((await first.locator('#yard-startup aside').boundingBox())!.width, 480);
+      await first.screenshot({ path: join(output, 'startup-skeleton-dark.png') });
+      releaseLists();
       await first.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
+      assert.equal(await first.locator('[data-yard-startup-skeleton]').count(), 0, 'Real metadata replaces the loading rows');
+      assert.equal(await first.locator('#yard-startup nav').getAttribute('aria-busy'), 'false');
       assert.equal(await first.evaluate(() => performance.getEntriesByName('workbench-rpc-ready').length), 0);
       assert.equal(await first.locator('#yard-startup').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(33, 33, 33)');
       const icons = first.locator('.yard-startup-project svg');
@@ -299,12 +357,63 @@ try {
         }), { width: 16, height: 16, hasPath: true, inheritsColor: true });
       }
       await first.screenshot({ path: join(output, 'startup-independent-dark.png') });
-    } finally { release(); }
+    } finally { releaseLists(); fake.handlers.delete('thread/list'); release(); }
     await first.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
+    assert.equal((await first.locator('#app-shell-sidebar').boundingBox())!.width, 480, 'The native sidebar keeps the startup width');
     await first.locator('[data-codex-composer="true"]').last().fill('Independent React root handoff');
     assert.deepEqual(firstErrors, []);
-    reports.push({ startupIndependentOfWorkspaceRuntime: true, startupProjectIconsIndependentOfDeferredAssets: true });
+    reports.push({ startupIndependentOfWorkspaceRuntime: true, startupProjectIconsIndependentOfDeferredAssets: true,
+      slowMetadataShowsSkeleton: true, savedSidebarWidthMatchesHandoff: true });
     await isolated.close();
+    for (const layout of [
+      { name: 'zoom', viewport: { width: 1440, height: 900 }, zoom: 1.2 },
+      { name: 'mobile', viewport: { width: 390, height: 844 }, zoom: 1 },
+    ]) {
+      const layoutContext = await browser.newContext({ viewport: layout.viewport, colorScheme: 'light', reducedMotion: 'reduce' });
+      const layoutPage = await layoutContext.newPage();
+      const layoutErrors: string[] = [];
+      layoutPage.on('pageerror', error => layoutErrors.push(error.message));
+      await layoutPage.addInitScript(zoom => localStorage.setItem('native-atoms', JSON.stringify({
+        'sidebar-width': 480, 'electron:window-zoom': zoom,
+      })), layout.zoom);
+      let releaseCss!: () => void, releaseJs!: () => void;
+      const css = new Promise<void>(resolve => { releaseCss = resolve; });
+      const js = new Promise<void>(resolve => { releaseJs = resolve; });
+      await layoutPage.route('**/assets/app-shared-*.js', async route => { await js; await route.continue(); });
+      await layoutPage.route('**/assets/*.css', async route => { await css; await route.continue(); });
+      const geometry = () => layoutPage.locator('[data-yard-startup-thread-row]').first().evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, font: getComputedStyle(element).font };
+      });
+      try {
+        await layoutPage.goto(app.url, { waitUntil: 'commit' });
+        if (layout.name === 'mobile') await layoutPage.getByRole('button', { name: '打开侧栏', exact: true }).click();
+        await layoutPage.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
+        assert.equal(await layoutPage.locator('.yard-startup-skeleton').first().evaluate(element => getComputedStyle(element).animationName), 'none');
+        assert.equal(await layoutPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        const overlay = (await layoutPage.locator('#yard-startup').boundingBox())!;
+        assert.ok(Math.abs(overlay.width - layout.viewport.width) < 1 && Math.abs(overlay.height - layout.viewport.height) < 1,
+          'The startup surface must cover the viewport at the saved zoom');
+        if (layout.name === 'zoom') {
+          const sidebar = (await layoutPage.locator('#yard-startup aside').boundingBox())!;
+          const input = (await layoutPage.locator('#pending-yard-home-input').boundingBox())!;
+          assert.ok(input.x >= sidebar.x + sidebar.width && input.x + input.width <= layout.viewport.width,
+            'Early input must stay inside the workspace');
+        }
+        const before = await geometry();
+        assert.ok(before.width > 0);
+        await layoutPage.screenshot({ path: join(output, `startup-independent-${layout.name}.png`) });
+        releaseCss();
+        await layoutPage.waitForFunction(() => [...document.querySelectorAll<HTMLLinkElement>('link[data-yard-workspace-style]')].every(link => !!link.sheet));
+        assert.deepEqual(await geometry(), before, 'Enabling the deferred stylesheet must not restyle the startup rows');
+        if (layout.name === 'zoom') assert.equal((await layoutPage.locator('#yard-startup aside').boundingBox())!.width, 480 * layout.zoom);
+      } finally { releaseCss(); releaseJs(); }
+      await layoutPage.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
+      if (layout.name === 'zoom') assert.equal((await layoutPage.locator('#app-shell-sidebar').boundingBox())!.width, 480 * layout.zoom);
+      assert.deepEqual(layoutErrors, []);
+      reports.push({ layout: layout.name, reducedMotion: true, deferredCssKeepsGeometryAndFont: true, errors: layoutErrors });
+      await layoutContext.close();
+    }
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const errors: string[] = [];

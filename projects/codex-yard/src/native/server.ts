@@ -87,13 +87,18 @@ const compress = promisify(gzip);
 function serverVersion(connection: CodexConnection) {
   return connection.server?.userAgent.match(/^[^/]+\/(\S+)/)?.[1] ?? null;
 }
-function acceptsGzip(value = '') {
-  return value.split(',').some(encoding => {
-    const [name, ...parameters] = encoding.trim().split(';');
-    const quality = parameters.find(parameter => parameter.trim().startsWith('q='));
-    return name === 'gzip' && (quality === undefined || Number(quality.trim().slice(2)) > 0);
-  });
+function encodingQuality(value: string | undefined, coding: 'gzip' | 'br') {
+  for (const encoding of value?.split(',') ?? []) {
+    const [name, ...parameters] = encoding.split(';');
+    if (name?.trim().toLowerCase() !== coding) continue;
+    const quality = parameters.find(parameter => /^\s*q\s*=/i.test(parameter));
+    const q = quality === undefined ? 1 : Number(quality.split('=')[1]?.trim());
+    return q > 0 && q <= 1 ? q : 0;
+  }
+  return 0;
 }
+const acceptsGzip = (value?: string) => encodingQuality(value, 'gzip') > 0;
+const brotliStartupBundles = new Set<string>([assets.shared, assets.application, assets.primary, assets.locale]);
 
 async function readRendererAsset(file: string, path: string, webRenderer: boolean) {
   let content: Buffer = await readFile(file);
@@ -165,7 +170,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     assets.locale, assets.applicationStyle, assets.userMessageStyle,
   ].map(url => {
     const path = url.slice(webRendererPrefix.length), file = resolve(renderer, '.' + path);
-    return rendererCache.load('web:' + file, () => loadWebResource(file, path, true), true);
+    return rendererCache.load('web:' + file, () => loadWebResource(file, path, true), true, brotliStartupBundles.has(url));
   }));
   const html = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     // Both the desktop document policy and our response policy apply to frames.
@@ -622,14 +627,21 @@ export async function createNativeWorkbench(options: Options = {}) {
       const readAsset = () => loadWebResource(file, path, webRenderer);
       const immutable = path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path);
       const compressible = /\.(js|mjs|css|svg|json|wasm)$/.test(path);
-      const cached = immutable ? await rendererCache.load((webRenderer ? 'web:' : 'original:') + file, readAsset, compressible) : null;
+      const cached = immutable ? await rendererCache.load((webRenderer ? 'web:' : 'original:') + file, readAsset, compressible,
+        webRenderer && brotliStartupBundles.has(webRendererPrefix + path)) : null;
       let content = cached?.content ?? await readAsset();
       if (immutable) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
       if (compressible) {
         response.setHeader('Vary', 'Accept-Encoding');
-        if (content.length > 1024 && acceptsGzip(request.headers['accept-encoding'])) {
+        const accept = request.headers['accept-encoding'];
+        const gzipQuality = encodingQuality(accept, 'gzip');
+        const brotliQuality = cached?.brotli ? encodingQuality(accept, 'br') : 0;
+        if (cached?.brotli && brotliQuality > 0 && brotliQuality >= gzipQuality) {
+          content = cached.brotli;
+          response.setHeader('Content-Encoding', 'br');
+        } else if (content.length > 1024 && gzipQuality > 0) {
           content = cached?.compressed ?? await compress(content, { level: 1 });
           response.setHeader('Content-Encoding', 'gzip');
         }

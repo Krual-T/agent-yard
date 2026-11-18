@@ -115,8 +115,11 @@ try {
       const target = probe.widths.at(-1)!;
       const end = probe.widths.findIndex((width, i) => !probe.animating[i] && Math.abs(width - target) < 0.5 && probe.widths.slice(i).every(w => Math.abs(w - target) < 0.5));
       assert.ok(change >= 0 && end >= 0, 'A real click must change sidebar geometry');
+      const movingGaps = gaps.filter((_, i) => i > change && probe.animating[i]);
       measurements.push({ location, open, index, firstFrameMs: gaps[0], firstChangeMs: probe.frames[change]! - probe.click,
         settledMs: probe.frames[end]! - probe.click, longestFrameMs: Math.max(...gaps), scriptMs: delta('ScriptDuration') * 1000,
+        movingFrameMaxMs: Math.max(0, ...movingGaps), firstStepPx: Math.abs(probe.mainPositions[change]! - probe.initialMainPosition),
+        styleMs: delta('RecalcStyleDuration') * 1000, styleCount: delta('RecalcStyleCount'),
         layoutMs: delta('LayoutDuration') * 1000, layoutCount: delta('LayoutCount'), nodeCountChange: delta('Nodes'), probe });
     }
   }
@@ -149,6 +152,44 @@ try {
     await page.evaluate(() => { for (const animation of document.getAnimations()) if (animation.id === 'yard-sidebar-transition') animation.finish(); });
     await settled(true);
     checks.push('Sidebar and workspace animate with transform/opacity, without width keyframes or text scaling');
+
+    const closing = await page.evaluate(() => {
+      const trigger = Array.from(document.querySelectorAll<HTMLElement>('[data-app-shell-sidebar-trigger]'))
+        .find(element => !element.closest('.app-shell-left-panel'))!;
+      trigger.click();
+      for (const animation of document.getAnimations()) if (animation.id === 'yard-sidebar-transition') animation.pause();
+      const panel = document.querySelector<HTMLElement>('.app-shell-left-panel')!;
+      const button = panel.querySelector<HTMLElement>('button:not([disabled])')!;
+      button.focus();
+      let activations = 0;
+      const activated = () => { activations++; };
+      button.addEventListener('click', activated);
+      button.addEventListener('contextmenu', activated);
+      button.click();
+      button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      button.removeEventListener('click', activated);
+      button.removeEventListener('contextmenu', activated);
+      return { inert: panel.inert, activations, focusedInside: panel.contains(document.activeElement) };
+    });
+    assert.equal(closing.inert, false, 'Inherited inert work must wait until motion completes');
+    assert.equal(closing.activations, 0, 'Closing controls must block click and context-menu activation');
+    assert.equal(closing.focusedInside, false, 'Closing controls must refuse focus');
+    assert.equal(await page.getByRole('navigation', { name: '聊天记录', exact: true }).count(), 0);
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => !document.activeElement?.closest('.app-shell-left-panel')));
+    // Interrupt a paused transition using an actual viewport resize. Native
+    // inert must settle even when no animation.finished promise can resolve.
+    await page.setViewportSize({ width: 1438, height: 900 });
+    await settled(false);
+    assert.ok(await page.locator('.app-shell-left-panel').evaluate(element => element.hasAttribute('inert')));
+    await trigger().click();
+    await page.evaluate(() => { for (const animation of document.getAnimations()) if (animation.id === 'yard-sidebar-transition') animation.pause(); });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await settled(true);
+    assert.ok(await page.locator('.app-shell-left-panel').evaluate(element => !element.hasAttribute('inert')));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    checks.push('Closing blocks focus/click/menu immediately; resize and reduced-motion interruption settle native inert');
     const sidebar = await page.locator('#app-shell-sidebar').elementHandle();
     const scroller = page.locator('#app-shell-sidebar .sidebar-navigation .overflow-y-auto').first();
     const scrollTop = await scroller.evaluate(element => { element.scrollTop = 160; return element.scrollTop; });
@@ -185,6 +226,7 @@ try {
     }
     await settled(true);
     assert.equal(await trigger().getAttribute('aria-expanded'), 'true');
+    assert.ok(await page.locator('.app-shell-left-panel').evaluate(element => !element.hasAttribute('inert')));
     assert.equal(await page.locator('#app-shell-sidebar').count(), 1);
     checks.push('Four rapid reversals finish expanded with a single sidebar');
 
