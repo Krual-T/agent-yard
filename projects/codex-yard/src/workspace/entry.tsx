@@ -13,6 +13,7 @@ import { ArchiveConfirmation, SidebarThreadMenu, type ThreadAction } from './sid
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { useCommandApprovals } from './command-approvals.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
+import { HomeTerminal } from './home-terminal.tsx';
 import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import './workspace.css';
@@ -316,7 +317,7 @@ function App() {
   }, [refreshSidebar]);
   const { page, more, fault: historyFault } = useConversation(view, refreshRecent);
   const terminalCwd = page?.thread?.cwd;
-  const terminalAvailable = !id || !!terminalCwd;
+  const terminalAvailable = id ? !!terminalCwd : homeDestinationKnown;
   const toggleTerminal = useCallback(() => {
     if (!terminalAvailable) return;
     const sessionId = crypto.randomUUID();
@@ -507,6 +508,7 @@ function App() {
         {[...terminalSessions].map(([key, session]) => <TerminalPanel key={session.sessionId} session={session} visible={key === terminalKey}
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>
+      <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} ready={homeDestinationKnown} />
       {id && hostId === 'local' && <ConversationPanels key={route} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </div>

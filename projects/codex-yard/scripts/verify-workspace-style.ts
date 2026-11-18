@@ -34,6 +34,8 @@ const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
 const probeSearch = process.argv.includes('--probe-search');
 const probeHomeProject = process.argv.includes('--probe-home-project');
+const probeHomeTerminal = process.argv.includes('--probe-home-terminal');
+const probeShellActions = process.argv.includes('--probe-shell-actions');
 const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
 const olderAnswer = 'Answer from the historical search fixture.';
@@ -157,6 +159,21 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
+  if (probeShellActions || probeHomeTerminal) {
+    const panel = page.getByRole('button', { name: 'Toggle side panel', exact: true }).filter({ visible: true }).first();
+    await panel.click();
+    await panel.and(page.locator('[aria-pressed="true"]')).waitFor();
+    await take('home-side-panel');
+    await writeFile(join(directory, 'home-side-panel.txt'), await page.locator('body').ariaSnapshot());
+    if (probeShellActions && reference) {
+      await page.getByRole('button', { name: 'New tab', exact: true }).click();
+      await take('home-side-new-tab');
+      await writeFile(join(directory, 'home-side-new-tab.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
+    await panel.and(page.locator('[aria-pressed="false"]')).waitFor();
+    await editor.waitFor();
+  }
   const sidebar = page.locator('#app-shell-sidebar');
   const profile = reference ? sidebar.getByText('fixture', { exact: true }).first() :
     sidebar.getByRole('button', { name: 'fixture', exact: true });
@@ -260,6 +277,14 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   else await page.getByText(answer, { exact: true }).waitFor();
   await waitForModel(page);
   await take('conversation');
+  if (probeShellActions) {
+    await page.getByRole('button', { name: 'Chat actions', exact: true }).click();
+    const menu = page.getByRole('menu').filter({ visible: true }).last();
+    await menu.waitFor();
+    await take('conversation-header-actions');
+    await writeFile(join(directory, 'conversation-header-actions.txt'), await menu.ariaSnapshot());
+    await page.keyboard.press('Escape');
+  }
   if (probeMessageMenu) {
     const transcript = page.locator('[data-app-shell-main-content-layout]');
     await transcript.getByRole('button', { name: 'More actions', exact: true }).last().click();
@@ -776,7 +801,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -809,7 +834,8 @@ try {
       const differences = captures[1] ? await difference(browser, captures[0]!, captures[1]) : null;
       const report = { compared: captures.length === 2, control, differences, editorTimings,
         sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar,
-        searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace), homeProjectVerified: probeHomeProject };
+        searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace), homeProjectVerified: probeHomeProject,
+        homeTerminalVerified: probeHomeTerminal };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

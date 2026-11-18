@@ -296,12 +296,33 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-composer-error { font-size: 13px; margin: 0 8px 8px; color: var(--color-text-danger); }
 
 .yard-source-right-controls { position: absolute; z-index: 31; inset: 0 8px auto auto; height: 46px; display: flex; align-items: center; gap: 6px; }
-.yard-source-right-controls button, .yard-source-sidechat-tabbar button, .yard-source-terminal-toggle { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 10px; color: var(--color-text-tertiary); }
+.yard-source-right-controls button, .yard-source-sidechat-tabbar button, .yard-source-terminal-toggle,
+.yard-source-home-side-toggle, .yard-source-home-side-exit { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 10px; color: var(--color-text-tertiary); }
 .yard-source-right-controls button:hover, .yard-source-right-controls button[aria-expanded="true"], .yard-source-sidechat-tabbar button:hover,
-.yard-source-terminal-toggle:not(:disabled):hover, .yard-source-terminal-toggle[aria-pressed="true"] { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+.yard-source-terminal-toggle:not(:disabled):hover, .yard-source-terminal-toggle[aria-pressed="true"],
+.yard-source-home-side-toggle:not(:disabled):hover, .yard-source-home-side-toggle[aria-pressed="true"], .yard-source-home-side-exit:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
 .yard-source-right-controls button + button { margin-inline-start: 34px; }
 .yard-source-terminal-toggle { position: absolute; z-index: 32; inset: 9px 42px auto auto; }
 .yard-source-terminal-toggle:disabled { opacity: .4; }
+.yard-source-home-side-toggle { position: absolute; z-index: 32; inset: 9px 8px auto auto; }
+.yard-source-home-side-toggle:disabled { opacity: .4; }
+.yard-source-workspace:has(> .yard-source-home-side:not([hidden])) > .yard-source-main { visibility: hidden; }
+.yard-source-home-side { position: absolute; inset: 0; z-index: 29; display: flex; flex-direction: column; min-width: 0; background: var(--color-surface); }
+.yard-source-home-side[hidden] { display: none; }
+.yard-source-home-side > header { display: flex; flex: none; align-items: center; height: 46px; padding-inline: 8px 82px; gap: 4px; border-block-end: 1px solid var(--color-border); }
+.yard-source-home-side-exit { margin-inline-start: auto; }
+.yard-source-home-side-tab { display: flex; width: min(238px, 100%); min-width: 0; flex: 0 1 238px; height: 32px; align-items: center; padding: 0 4px 0 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: var(--text-sm); }
+.yard-source-home-side-tab > [role="tablist"] { flex: 1; min-width: 0; }
+.yard-source-home-side-tab [role="tab"] { display: flex; align-items: center; gap: 6px; width: 100%; }
+.yard-source-home-side-tab [role="tab"] svg { flex: none; }
+.yard-source-home-side-tab [role="tab"] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-source-home-side-tab > button { flex: none; width: 24px; height: 24px; display: grid; place-content: center; border-radius: 6px; color: var(--color-text-tertiary); }
+.yard-source-home-side-tab > button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-home-side > .yard-source-terminal { flex: 1; height: auto; margin: 0; border: 0; }
+@container workspace (width < 240px) {
+  .yard-source-home-side > header { padding-inline-end: 74px; }
+  .yard-source-home-side-exit { display: none; }
+}
 .yard-source-terminal { display: flex; flex: none; flex-direction: column; min-width: 0; height: min(35dvh, 300px); margin-block-start: 8px; border-block-start: 1px solid var(--color-border); }
 .yard-source-terminal[hidden] { display: none; }
 .yard-source-terminal > header { display: flex; flex: none; justify-content: space-between; align-items: center; height: 30px; padding-inline: 8px; color: var(--color-text-tertiary); font-size: var(--text-sm); }

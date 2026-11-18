@@ -72,7 +72,7 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 
 已登记的 SSH 主机沿用现有连接及自动连接偏好，各自查询侧栏数据；本地编辑器和对话列表无需等待 SSH 握手。会话、实时流、命令审批和草稿按主机加会话 ID 区分。支持旧版 SSH 深链接。本轮覆盖远端已有会话；远端新建、右侧面板和主机管理尚未接入。
 
-标题栏终端入口和 Ctrl+` 复用已有 PTY 宿主。终端的 xterm.js 和样式在用户打开时才请求。会话终端使用该会话所属主机和目录；切到另一会话时保留已打开的终端，显式关闭终端由宿主清理。真实 CLI 测试核对了终端目录、键盘输入、输出和导航后复用；SSH 终端显示和不同窗口布局仍待对照。
+标题栏终端入口和 Ctrl+` 复用已有 PTY 宿主。终端的 xterm.js 和样式在用户打开时才请求。会话终端使用该会话所属主机和目录；切到另一会话时保留已打开的终端，显式关闭终端由宿主清理。首页右侧入口按原版打开全宽终端，隐藏后再次打开复用会话，保留编辑器与草稿。真实 CLI 测试核对两种布局的键盘输入、目录、输出和会话复用。原版右侧工具的新标签、SSH 终端显示和剩余窗口布局仍待对照。
 
 会话标题直接可编辑。Enter 或失焦提交给 App Server，Escape 取消；保存失败保留输入，标题和侧栏只显示已确认的名字。会话同时出现在固定、项目和最近区域时，仅一个位置标记为选中。窄屏左栏按原版宽度 240 px 显示；点选会话或点正文后维持展开，由侧栏按钮关闭。
 
@@ -106,6 +106,7 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-tool-routes
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-search
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-home-project
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-home-terminal
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate --source-direct-history
 ```

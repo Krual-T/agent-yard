@@ -29,10 +29,12 @@ function loadTerminal() {
 
 export type WorkspaceTerminalSession = TerminalCreate & { projectId?: string };
 
-export function TerminalPanel({ session, visible, close }: {
-  session: WorkspaceTerminalSession; visible: boolean; close(): void;
+export function TerminalPanel({ session, visible, close, tab }: {
+  session: WorkspaceTerminalSession; visible: boolean; close?(): void;
+  tab?: { panelId: string; labelId: string };
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const focusTerminal = useRef<() => void>(undefined);
   const [status, setStatus] = useState('Connecting…');
   const [fault, setFault] = useState(false);
   useEffect(() => {
@@ -62,6 +64,7 @@ export function TerminalPanel({ session, visible, close }: {
     void Promise.all([loadTerminal(), cwd]).then(async ([{ mountTerminal }, cwd]) => {
       if (cancelled) return;
       terminal = mountTerminal(element);
+      focusTerminal.current = terminal.focus;
       dimensions = terminal.size();
       unsubscribe = transport.watch(event => {
         if (event.sessionId !== sessionId || cancelled || !terminal) return;
@@ -98,14 +101,17 @@ export function TerminalPanel({ session, visible, close }: {
       input?.dispose();
       resize?.dispose();
       terminal?.close();
+      focusTerminal.current = undefined;
       if (requested) void transport.call('close', [sessionId]).catch(console.error);
     };
   }, [session]);
+  useEffect(() => { if (visible) focusTerminal.current?.(); }, [visible]);
 
-  return <section className="yard-source-terminal" aria-label="Terminal" data-codex-terminal="" hidden={!visible}>
-    <header><span>Terminal</span><button type="button" aria-label="Close terminal" title="Close terminal" onClick={close}>
+  return <section className="yard-source-terminal" role={tab ? 'tabpanel' : undefined} id={tab?.panelId}
+    aria-labelledby={tab?.labelId} aria-label={tab ? undefined : 'Terminal'} data-codex-terminal="" hidden={!visible}>
+    {!tab && <header><span>Terminal</span><button type="button" aria-label="Close terminal" title="Close terminal" onClick={close}>
       <X size={14} aria-hidden="true" />
-    </button></header>
+    </button></header>}
     {status && <p role={fault ? 'alert' : 'status'}>{status}</p>}
     <div className="yard-source-terminal-screen" ref={container} />
   </section>;
