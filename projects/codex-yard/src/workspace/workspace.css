@@ -18,7 +18,9 @@
 .yard-source-titlebar { position: absolute; z-index: 30; height: 46px; inset: 0 0 auto; display: flex; align-items: center; gap: 2px; padding-inline: 5px; pointer-events: none; }
 .yard-source-titlebar button { display: grid; place-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--color-text-tertiary); pointer-events: auto; }
 .yard-source-titlebar button:hover { background: var(--color-background-primary-ghost-hover); }
-.yard-source-tab { margin-left: max(0px, calc(var(--yard-sidebar-width) - 103px)); padding-inline: 12px; font-weight: 500; }
+.yard-source-tab { margin-left: max(0px, calc(var(--yard-sidebar-width) - 103px)); padding-inline: 12px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 80px; }
+.yard-source-titlebar button { flex: none; }
 .yard-source-frame[data-app-shell-sidebar-open="false"] .yard-source-tab { margin-left: 0; }
 .yard-source-body { display: flex; flex: 1; min-height: 0; min-width: 0; }
 .yard-source-sidebar { width: var(--yard-sidebar-width); flex: none; padding: 46px 0 0; }
@@ -34,8 +36,9 @@
 .yard-source-nav { overflow: auto; flex: 1; padding: 47px 8px 0; }
 .yard-source-nav section + section { margin-top: 26px; }
 .yard-source-nav h2 { color: var(--color-text-tertiary); padding: 5px 8px 8px; font-size: var(--font-ui-size, 14px); }
+.yard-source-workspace { flex: 1; min-width: 0; display: flex; position: relative; container: workspace / inline-size; }
+.yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 1px solid var(--color-border); }
 .yard-source-main { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; padding: 46px 16px 16px; }
-.yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-main { border-inline-start: 1px solid var(--color-border); }
 .yard-source-welcome { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 1; gap: 24px; padding-bottom: 56px; }
 .yard-source-welcome .heading-xl { font-weight: 400; }
 .yard-source-transcript { flex: 1; overflow: auto; width: min(100%, 736px); margin-inline: auto; display: flex; flex-direction: column; gap: 32px; padding-block: 32px 24px; font-size: var(--font-ui-size); line-height: 20px; }
@@ -76,8 +79,38 @@
 .yard-source-send:disabled { opacity: .5; }
 .yard-source-composer-error { font-size: 13px; margin: 0 8px 8px; color: var(--color-text-danger); }
 
+.yard-source-right-controls { position: absolute; z-index: 31; inset: 0 8px auto auto; height: 46px; display: flex; align-items: center; gap: 6px; }
+.yard-source-right-controls button, .yard-source-sidechat-tabbar button { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 10px; color: var(--color-text-tertiary); }
+.yard-source-right-controls button:hover, .yard-source-right-controls button[aria-expanded="true"], .yard-source-sidechat-tabbar button:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+.yard-source-summary { position: absolute; z-index: 10; inset: 54px 8px auto auto; width: min(302px, calc(100% - 16px)); max-height: calc(100% - 62px); overflow: auto; padding: 8px; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); box-shadow: var(--elevation-composer); }
+.yard-source-summary h2, .yard-source-summary p { padding: 5px 12px; color: var(--color-text-tertiary); font-size: 13px; }
+.yard-source-summary section button, .yard-source-sidechat-new button { display: flex; align-items: center; gap: 8px; padding: 5px 12px; min-height: 32px; width: 100%; border-radius: 8px; font-size: 13px; text-align: start; }
+.yard-source-summary section button:hover, .yard-source-sidechat-new button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-summary section button > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-source-summary section svg, .yard-source-sidechat-new svg { flex: none; }
+.yard-source-sidechat-activity { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-info, var(--color-text-secondary)); }
+.yard-source-sidechat { position: absolute; z-index: 10; inset: 46px 0 0 auto; width: min(380px, 100%); display: flex; flex-direction: column; border-inline-start: 1px solid var(--color-border); background: var(--color-surface); }
+.yard-source-sidechat > .yard-source-transcript, .yard-source-sidechat > .yard-source-composer { width: calc(100% - 24px); }
+.yard-source-sidechat > .yard-source-composer { margin-bottom: 12px; }
+.yard-source-sidechat-tabbar { flex: none; min-height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-block-end: 1px solid var(--color-border); font-size: 13px; }
+.yard-source-sidechat-tabbar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 4px; }
+.yard-source-sidechat-new { padding: 8px; }
+.yard-source-sidechat-new [role="alert"] { padding: 8px; }
+.yard-source-sidechat-new button:disabled { opacity: .5; }
+
+@container workspace (1096px <= width < 1536px) {
+  .yard-source-main:has(~ .yard-source-summary[data-summary-inline="true"]) { margin-inline-end: 308px; }
+}
+@container workspace (width >= 768px) {
+  .yard-source-main:has(~ .yard-source-sidechat) { margin-inline-end: 380px; }
+}
+@container workspace (width < 768px) {
+  .yard-source-sidechat { width: 100%; border-inline-start: 0; }
+  .yard-source-main:has(~ .yard-source-sidechat) { visibility: hidden; }
+}
 @media (max-width: 767px) {
   .yard-source-sidebar { position: absolute; inset: 0 auto 0 0; width: min(var(--yard-sidebar-width), 85%); z-index: 20; background: var(--color-background-surface, light-dark(#fff, #181818)); }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-main { border-inline-start: 0; }
-  .yard-source-tab { margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 0; }
+  .yard-source-tab { margin-left: 0; }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-right-controls { z-index: 15; }
 }

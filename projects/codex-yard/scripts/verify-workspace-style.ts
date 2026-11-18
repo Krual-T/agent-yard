@@ -27,20 +27,25 @@ const variants: Variant[] = [
 ];
 type Frame = { name: string; png: Buffer };
 
-async function capture(page: Page, variant: Variant, directory: string, showWorkspace: () => Promise<void>, reference: boolean) {
+function contextOptions(variant: Variant): BrowserContextOptions {
+  return { ...variant.options, locale: 'zh-CN', timezoneId: 'Asia/Shanghai', deviceScaleFactor: 1, reducedMotion: 'reduce' };
+}
+
+async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
+  checkSend?: (page: Page) => Promise<void>) {
   const frames: Frame[] = [];
   const editor = page.locator(editorSelector).last();
   const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
-  async function take(state: string) {
-    await page.mouse.move(0, 0);
-    await page.evaluate(async () => {
+  async function take(state: string, target = page) {
+    await target.mouse.move(0, 0);
+    await target.evaluate(async () => {
       await document.fonts.ready;
       await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
     });
     const name = variant.name + '-' + state;
-    const png = await page.screenshot({ path: join(directory, name + '.png'), animations: 'disabled', caret: 'hide', scale: 'css' });
-    await writeFile(join(directory, name + '.html'), await page.locator('html').evaluate(html => html.outerHTML));
-    const layout = await page.evaluate(selectors => Object.fromEntries(Object.entries(selectors).flatMap(([name, selector]) => {
+    const png = await target.screenshot({ path: join(directory, name + '.png'), animations: 'disabled', caret: 'hide', scale: 'css' });
+    await writeFile(join(directory, name + '.html'), await target.locator('html').evaluate(html => html.outerHTML));
+    const layout = await target.evaluate(selectors => Object.fromEntries(Object.entries(selectors).flatMap(([name, selector]) => {
       const element = document.querySelector(selector);
       if (!element) return [];
       const { x, y, width, height } = element.getBoundingClientRect();
@@ -52,13 +57,14 @@ async function capture(page: Page, variant: Variant, directory: string, showWork
       welcomeIcon: '[data-testid=home-icon]', welcomeTitle: '.heading-xl', editor: editorSelector,
       composer: '[data-codex-composer-root]', composerFrame: '[data-composer-body]',
       draftText: editorSelector + ' p', utility: '[data-composer-utility-rail]',
+      summary: '.yard-source-summary, [data-summary-panel-variant="inline"]',
     });
     await writeFile(join(directory, name + '.json'), JSON.stringify(layout, null, 2));
     frames.push({ name, png });
   }
 
   await page.clock.setFixedTime(date);
-  await showWorkspace();
+  await page.goto(url, { waitUntil: 'commit' });
   await page.waitForFunction(() => !document.getElementById('yard-startup') &&
     !!document.querySelector('#root [data-app-shell-frame]'), undefined, { timeout: 30000 });
   await editor.waitFor();
@@ -79,20 +85,36 @@ async function capture(page: Page, variant: Variant, directory: string, showWork
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
-  // Compare the real editor with a saved v1 draft from a previous navigation.
-  // Keep this separate from timing and from the empty editor screenshots.
-  await page.evaluate(saved => {
-    const atoms = JSON.parse(localStorage.getItem('native-atoms') ?? '{}');
-    atoms['composer-prompt-drafts-v1'] = { ...atoms['composer-prompt-drafts-v1'], 'new-conversation': saved };
-    localStorage.setItem('native-atoms', JSON.stringify(atoms));
-  }, savedDraft);
-  await showWorkspace();
-  await page.waitForFunction(selector => document.querySelector(selector)?.textContent === 'Restored workspace draft', editorSelector);
-  if (reference) {
-    await page.getByText('Full access', { exact: true }).first().waitFor({ state: 'attached' });
-    await page.getByRole('button', { name: 'Toggle side panel', exact: true }).first().waitFor({ state: 'attached' });
-  }
-  await take('restored-home-draft');
+  // Isolate the saved-home snapshot from the conversation and its active draft.
+  const browser = page.context().browser()!;
+  await page.close();
+  const restored = await browser.newContext({
+    ...contextOptions(variant), storageState: { cookies: [], origins: [{
+      origin: new URL(url).origin, localStorage: [{ name: 'native-atoms',
+        value: JSON.stringify({ 'composer-prompt-drafts-v1': { 'new-conversation': savedDraft } }) }],
+    }] },
+  });
+  try {
+    const home = await restored.newPage();
+    const errors: string[] = [];
+    home.on('pageerror', error => errors.push(error.message));
+    await home.clock.setFixedTime(date);
+    await home.goto(url, { waitUntil: 'commit' });
+    try {
+      await home.waitForFunction(({ selector, draft }) => document.querySelector(selector)?.textContent === draft,
+        { selector: editorSelector, draft: savedDraft });
+      if (reference) {
+        await home.getByText('Full access', { exact: true }).first().waitFor({ state: 'attached' });
+        await home.getByRole('button', { name: 'Toggle side panel', exact: true }).first().waitFor({ state: 'attached' });
+      }
+      await take('restored-home-draft', home);
+    } catch (error) {
+      await take('restored-home-draft-failed', home);
+      throw new Error(variant.name + ' restored draft failed: ' + errors.join('; '), { cause: error });
+    }
+    await checkSend?.(home);
+    assert.deepEqual(errors, []);
+  } finally { await restored.close(); }
   return { frames, localEditorReadyAt };
 }
 
@@ -239,18 +261,15 @@ try {
               codexHome: join(profile, 'codex'), hostCatalog: { hosts: [], projects: [], assignments: {} },
               sourceWorkspace: entry.sourceWorkspace, publicOrigin: '', httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
             try {
-              const context = await browser.newContext({ ...variant.options, locale: 'zh-CN', timezoneId: 'Asia/Shanghai',
-                deviceScaleFactor: 1, reducedMotion: 'reduce' });
+              const context = await browser.newContext(contextOptions(variant));
               try {
                 const page = await context.newPage();
                 const errors: string[] = [];
                 page.on('pageerror', error => errors.push(error.message));
-                const captureResult = await capture(page, variant, directory, async () => {
-                  await page.goto(app.url, { waitUntil: 'commit' });
-                }, !entry.sourceWorkspace);
+                const captureResult = await capture(page, variant, directory, app.url, !entry.sourceWorkspace,
+                  sendOnly ? page => exerciseSend(page, backend) : undefined);
                 frames.push(...captureResult.frames);
                 editorTimings[entry.name + ':' + variant.name] = Math.round(captureResult.localEditorReadyAt);
-                if (sendOnly) await exerciseSend(page, backend);
                 assert.deepEqual(errors, [], variant.name);
               } finally { await context.close(); }
             } finally { await app.close(); }

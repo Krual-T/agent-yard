@@ -1,18 +1,26 @@
 import type { HostMessage, RpcReply } from '../native/protocol.ts';
 import type { StartupSidebar } from '../native/startup-sidebar.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
-import type { ModelSummary, Page, SessionConfig, ThreadResponse, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
+import type { ModelSummary, Page, SessionConfig, ThreadResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void> };
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
   workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
+  workbenchSidechatThreads: BrowserSidechatThreads;
 };
 const host = window as unknown as WorkspaceWindow;
 
 export function sidebar() {
   return host.workbenchStartupSidebar.load();
+}
+
+export const sidechats = host.workbenchSidechatThreads;
+
+export function listSidechats(params: Record<string, unknown>) {
+  return request<Page<ThreadSummary>>('thread/list', params);
 }
 
 export class WorkspaceRequestError extends Error {
@@ -103,6 +111,17 @@ export async function sendExistingThread(threadId: string, text: string, stillSe
 
 export function resumeThread(threadId: string) {
   return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true });
+}
+
+export async function forkSidechat(threadId: string, stillSelected: () => boolean) {
+  await ensureSignedIn();
+  if (!stillSelected()) throw new Error('The conversation changed before the side chat was created.');
+  if (!sidechats.supportsHost('local')) throw new Error('Side chats require Codex CLI 0.169.1 or later.');
+  const { thread } = await request<ThreadResponse>('thread/fork', {
+    threadId, attachToSource: true, ephemeral: false, excludeTurns: true,
+  });
+  if (thread.attachedToThreadId !== threadId || thread.ephemeral) throw new Error('The host did not save this side chat.');
+  return thread;
 }
 
 export function interruptTurn(threadId: string, turnId: string) {

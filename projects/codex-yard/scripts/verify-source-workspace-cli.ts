@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import type { Page, RpcMessage, TurnSummary } from '../lib/codex-protocol.ts';
+import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '../lib/codex-protocol.ts';
 import { record } from '../src/native/protocol.ts';
 import type { SidebarProject } from '../src/native/backend-sidebar-state.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
@@ -27,6 +27,9 @@ const interruptPrefix = 'Reply before interruption';
 const reentryPrompt = 'Start from the other CLI connection.';
 const reentryPrefix = 'Reply after conversation attachment';
 const reentryAnswer = reentryPrefix + ' and navigation.';
+const sidechatPrompt = 'Continue this request in a saved side chat.';
+const sidechatPrefix = 'Side chat continued';
+const sidechatAnswer = sidechatPrefix + ' while the panel was closed.';
 function responseGate() {
   let release!: () => void;
   const promise = new Promise<void>(resolve => { release = resolve; });
@@ -37,6 +40,7 @@ const projectStream = responseGate();
 const interruptStream = responseGate();
 const reentryStart = responseGate();
 const reentryEnd = responseGate();
+const sidechatEnd = responseGate();
 const firstAnswer = 'Confirmed reply';
 const firstProjectAnswer = 'Project conversation';
 const output = resolve(process.env.AGENTS_SOURCE_WORKSPACE_EVIDENCE ?? '.local/workspace-source-cli');
@@ -44,6 +48,8 @@ try {
   const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), workspace = join(root, 'workspace');
   await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(workspace), mkdir(output, { recursive: true })]);
   const provider = await createCliResponsesFixture(body => {
+    if (body.includes(sidechatPrompt)) return { text: sidechatAnswer,
+      split: { offset: sidechatPrefix.length, wait: sidechatEnd.promise } };
     if (body.includes(reentryPrompt)) return { text: reentryAnswer, wait: reentryStart.promise,
       split: { offset: reentryPrefix.length, wait: reentryEnd.promise } };
     if (body.includes(interruptPrompt)) return { text: interruptPrefix + ' that must not complete.',
@@ -109,6 +115,8 @@ try {
           const failedRequests: unknown[] = [];
           const submitted: Record<string, unknown>[] = [];
           const interrupted: Record<string, unknown>[] = [];
+          const scopedLists: Record<string, unknown>[] = [];
+          const forks: Record<string, unknown>[] = [];
           const reattached = responseGate();
           let pendingResume: unknown;
           let verifyResume = false;
@@ -124,11 +132,15 @@ try {
               const request = record(event.request);
               if (request.method === 'turn/start') submitted.push(record(request.params));
               if (request.method === 'turn/interrupt') interrupted.push(record(request.params));
+              if (request.method === 'thread/list' && record(request.params).attachedToThreadId) scopedLists.push(record(request.params));
+              if (request.method === 'thread/fork') forks.push(record(request.params));
               if (verifyResume && request.method === 'thread/resume' && record(request.params).threadId === thread.id) pendingResume = request.id;
             });
           });
-          const editor = page.locator('[data-codex-composer="true"][contenteditable="true"]');
-          const send = page.getByRole('button', { name: 'Send message' });
+          const main = page.getByRole('main');
+          const editorSelector = '[data-codex-composer="true"][contenteditable="true"]';
+          const editor = main.locator(editorSelector);
+          const send = main.getByRole('button', { name: 'Send message' });
           async function seeStreaming(prefix: string, full: string, release: () => void) {
             const active = page.locator('[data-turn-status="inProgress"]').getByText(prefix, { exact: true });
             await active.waitFor({ timeout: 12_000 });
@@ -219,18 +231,90 @@ try {
             assert.equal(await editor.textContent(), 'Retain this next draft while stopping.');
             await select(thread.id);
             await page.locator('[data-turn-status="completed"]').getByText(reentryAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+
+            // In the narrow layout, Summary is a popover. Reload with it closed
+            // to verify a genuinely fresh store performs no child list query.
+            await page.setViewportSize({ width: 390, height: 844 });
+            const listsBefore = scopedLists.length;
+            await page.reload({ waitUntil: 'commit' });
+            await main.getByText(reentryAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            const summary = page.getByRole('button', { name: 'Summary', exact: true });
+            assert.equal(await summary.getAttribute('aria-expanded'), 'false');
+            assert.equal(scopedLists.length, listsBefore);
+            await summary.click();
+            await page.getByRole('complementary', { name: 'Conversation summary' }).getByText('No side chats').waitFor();
+            assert.equal(scopedLists.length, listsBefore + 1);
+            assert.equal(scopedLists.at(-1)?.attachedToThreadId, thread.id);
+            await page.keyboard.press('Escape');
+            assert.equal(await summary.getAttribute('aria-expanded'), 'false');
+            assert.equal(await summary.evaluate(button => button === document.activeElement), true);
+            await editor.fill('Keep the parent draft.');
+            await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
+            await page.getByRole('complementary', { name: 'New tab', exact: true }).getByRole('button', { name: 'Side chat', exact: true }).click();
+            const child = page.getByRole('complementary', { name: 'Side chat', exact: true });
+            const childEditor = child.locator(editorSelector);
+            await childEditor.fill(sidechatPrompt);
+            await child.getByRole('button', { name: 'Send message' }).click({ timeout: 12_000 });
+            await child.locator('[data-turn-status="inProgress"]').getByText(sidechatPrefix, { exact: true }).waitFor({ timeout: 12_000 });
+            const { data: children } = await app.control.request<Page<ThreadSummary>>('thread/list', {
+              attachedToThreadId: thread.id, limit: 10,
+            });
+            assert.equal(children.length, 1);
+            const childId = children[0]!.id;
+            assert.equal(children[0]!.attachedToThreadId, thread.id);
+            assert.ok(!children[0]!.ephemeral);
+            assert.equal(submitted.at(-1)?.threadId, childId);
+            assert.deepEqual(forks, [{ threadId: thread.id, attachToSource: true, ephemeral: false, excludeTurns: true }]);
+            assert.equal(await page.locator('[data-app-action-sidebar-thread-id="local:' + childId + '"]').count(), 0);
+            await childEditor.fill('Keep the side chat draft.');
+            await child.getByRole('button', { name: 'Close tab', exact: true }).click();
+            await main.getByText(reentryAnswer, { exact: true }).waitFor();
+            assert.equal(await editor.textContent(), 'Keep the parent draft.');
+            sidechatEnd.release();
+            for (let attempts = 0; attempts < 40; attempts++) {
+              const latest = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+                threadId: childId, sortDirection: 'desc', itemsView: 'summary', limit: 1,
+              });
+              if (latest.data[0]?.items.some(item => item.type === 'agentMessage' && item.text === sidechatAnswer)) break;
+              assert.ok(attempts < 39, 'Closing the panel must leave the side chat running.');
+              await delay(250);
+            }
+            await summary.click();
+            const row = page.locator('[data-attached-thread-id="' + childId + '"]');
+            await row.click({ timeout: 10_000 });
+            await child.getByText(sidechatAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            assert.equal(await childEditor.textContent(), 'Keep the side chat draft.');
+            assert.equal(await main.isVisible(), false);
+            assert.equal((await child.boundingBox())?.width, 390);
+            assert.match(await child.evaluate(panel => getComputedStyle(panel).backgroundColor), /^rgb\(/);
+            await page.screenshot({ path: join(output, 'mobile-side-chat.png') });
+
+            // A fresh wide view reopens from the backend projection, not from
+            // local panel state, and leaves both editors hittable.
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.reload({ waitUntil: 'commit' });
+            await row.waitFor({ timeout: 12_000 });
+            await page.screenshot({ path: join(output, 'desktop-summary.png') });
+            await row.click();
+            await child.getByText(sidechatAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            assert.equal(await childEditor.textContent(), 'Keep the side chat draft.');
+            assert.equal(await editor.textContent(), 'Keep the parent draft.');
+            await editor.click({ trial: true });
+            await childEditor.click({ trial: true });
+            assert.equal(forks.length, 1);
+            await page.screenshot({ path: join(output, 'desktop-side-chat.png') });
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
           }
-          assert.equal(provider.requests, 6);
+          assert.equal(provider.requests, 7);
           const history = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 2 });
           assert.equal(history.data.length, 2);
           assert.equal(history.data[0]?.status, 'completed');
           assert.ok(history.data[1]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Existing, project and independent sends. Verified gated streaming, IME and newline, scoped interruption, active CLI attachment and isolated navigation.', errors };
+            result: 'Verified real sends, streaming, IME, scoped stop, and saved side chats: lazy Summary, background completion, reload and independent drafts.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {
@@ -239,6 +323,7 @@ try {
           interruptStream.release();
           reentryStart.release();
           reentryEnd.release();
+          sidechatEnd.release();
           await browser.close();
         }
       } finally { await app.close(); }
@@ -255,6 +340,7 @@ try {
     interruptStream.release();
     reentryStart.release();
     reentryEnd.release();
+    sidechatEnd.release();
     await new Promise<void>(resolve => provider.server.close(() => resolve()));
   }
 } finally { await rm(root, { recursive: true, force: true }); }

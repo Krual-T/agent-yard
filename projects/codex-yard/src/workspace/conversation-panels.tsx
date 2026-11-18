@@ -1,0 +1,163 @@
+import { MessageSquare, PanelRight, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { RefObject } from 'react';
+import { mergeSidechats } from '../native/sidechat-thread-view.ts';
+import { Composer } from './composer.tsx';
+import { Transcript, useConversation } from './conversation.tsx';
+import type { ConversationView } from './conversation.tsx';
+import { forkSidechat, listSidechats, sendExistingThread, sidechats } from './host.ts';
+import { TurnStream } from './turn-stream.ts';
+
+const host = 'local';
+const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
+
+function Sidechat({ view }: { view: ConversationView }) {
+  const { page, fault, more } = useConversation(view);
+  const alive = useRef(false);
+  useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const { stream } = view;
+  return <>
+    {fault && <p role="alert">{fault}</p>}
+    <Transcript page={page} stream={stream} more={more} label="Side chat conversation" />
+    <div className="yard-source-composer">
+      <Composer scope={stream.threadId} label="Work with Codex" stream={stream} historyTurns={page?.turns}
+        onSend={page ? async text => {
+          const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current);
+          if (alive.current) stream.acknowledge(turn);
+        } : undefined} />
+    </div>
+  </>;
+}
+
+export function ConversationPanels({ parentId, workspace }: {
+  parentId: string; workspace: RefObject<HTMLDivElement | null>;
+}) {
+  const summaryId = useId(), tabId = useId();
+  const [inline, setInline] = useState(false);
+  const [pinned, setPinned] = useState(true);
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [tab, setTab] = useState<'new' | ConversationView>();
+  const [creating, setCreating] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  const alive = useRef(false);
+  const opening = useRef(0);
+  const summaryTrigger = useRef<HTMLButtonElement>(null);
+  const summarySurface = useRef<HTMLElement>(null);
+  const rightTrigger = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => {
+    if (!workspace.current) return;
+    const observer = new ResizeObserver(([entry]) => setInline(entry!.contentRect.width >= 1096));
+    observer.observe(workspace.current);
+    return () => observer.disconnect();
+  }, [workspace]);
+
+  const subscribe = useCallback((listener: () => void) => sidechats.subscribe(host, parentId, listener), [parentId]);
+  const read = useCallback(() => sidechats.snapshot(host, parentId), [parentId]);
+  const branch = useSyncExternalStore(subscribe, read);
+  const supported = sidechats.supportsHost(host);
+  const summaryOpen = !tab && (inline ? pinned : popoverOpen);
+  useEffect(() => {
+    if (!summaryOpen || inline) return;
+    const outside = (event: PointerEvent) => {
+      const path = event.composedPath();
+      if (!path.includes(summarySurface.current!) && !path.includes(summaryTrigger.current!)) setPopoverOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setPopoverOpen(false);
+      summaryTrigger.current?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [inline, summaryOpen]);
+  useEffect(() => {
+    if (!supported || !summaryOpen || branch.loading || branch.error) return;
+    if (!branch.loaded) void sidechats.load(host, parentId, listSidechats);
+    else if (branch.nextCursor) void sidechats.load(host, parentId, listSidechats, true);
+  }, [supported, summaryOpen, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
+
+  const rows = mergeSidechats(sidechats, host, branch.children, [], branch.loaded, fallbackTitle);
+  const active = tab && tab !== 'new' ? tab : undefined;
+  const title = rows.find(row => row.conversationId === active?.stream.threadId)?.title ?? 'Side chat';
+
+  function openChild(id: string) {
+    setPopoverOpen(false);
+    setTab({ stream: new TurnStream(id) });
+  }
+
+  function closeTab() {
+    opening.current++;
+    setTab(undefined);
+    setFailure(undefined);
+    rightTrigger.current?.focus();
+  }
+
+  async function createChild() {
+    if (creating) return;
+    const request = ++opening.current;
+    const current = () => alive.current && opening.current === request;
+    setCreating(true); setFailure(undefined);
+    try {
+      const thread = await forkSidechat(parentId, current);
+      if (current()) openChild(thread.id);
+    } catch (error) {
+      if (current()) setFailure(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (alive.current) setCreating(false);
+    }
+  }
+
+  const hasRows = rows.length > 0;
+  return <>
+    <div className="yard-source-right-controls">
+      <button type="button" title="Summary" aria-label="Summary" ref={summaryTrigger} aria-controls={summaryId} aria-expanded={summaryOpen}
+        onClick={() => {
+          if (tab) {
+            closeTab();
+            if (inline) setPinned(true); else setPopoverOpen(true);
+          } else if (inline) setPinned(value => !value);
+          else setPopoverOpen(value => !value);
+        }}><SlidersHorizontal size={16} aria-hidden="true" /></button>
+      <button type="button" ref={rightTrigger} title={tab ? 'Close right sidebar' : 'Open right sidebar'}
+        aria-label={tab ? 'Close right sidebar' : 'Open right sidebar'} aria-controls={tabId} aria-expanded={!!tab}
+        onClick={() => {
+          if (tab) closeTab();
+          else { setPopoverOpen(false); setTab('new'); }
+        }}><PanelRight size={16} aria-hidden="true" /></button>
+    </div>
+    {summaryOpen && (hasRows || !inline || !!branch.error) && <aside className="yard-source-summary" id={summaryId} ref={summarySurface}
+      aria-label="Conversation summary" data-summary-inline={inline}>
+      {hasRows && <section>
+        <h2>Side chats</h2>
+        {rows.map(row => <button type="button" key={row.conversationId}
+          data-attached-thread-id={row.conversationId} onClick={() => openChild(row.conversationId)}>
+          <MessageSquare size={14} aria-hidden="true" /><span dir="auto">{row.title}</span>
+          {row.isResponseInProgress && <span className="yard-source-sidechat-activity" aria-label="In progress" />}
+        </button>)}
+      </section>}
+      {branch.error && <p role="alert">{branch.error}</p>}
+      {!inline && !hasRows && !branch.error && <p role="status">{branch.loading ? 'Loading…' : 'No side chats'}</p>}
+    </aside>}
+    {tab && <aside className="yard-source-sidechat" id={tabId} aria-label={active ? 'Side chat' : 'New tab'}>
+      <div className="yard-source-sidechat-tabbar">
+        <span>{active ? title : 'New tab'}</span>
+        {active && <button type="button" aria-label="New tab" title="New tab" onClick={() => setTab('new')}><Plus size={14} /></button>}
+        <button type="button" aria-label="Close tab" title="Close tab" onClick={closeTab}><X size={14} /></button>
+      </div>
+      {active ? <Sidechat key={active.stream.threadId} view={active} /> :
+        <div className="yard-source-sidechat-new">
+          <button type="button" disabled={creating || !supported} aria-busy={creating}
+            title={supported ? undefined : 'Requires Codex CLI 0.169.1 or later'} onClick={() => void createChild()}>
+            <MessageSquare size={16} aria-hidden="true" />Side chat
+          </button>
+          {failure && <p role="alert">{failure}</p>}
+        </div>}
+    </aside>}
+  </>;
+}
