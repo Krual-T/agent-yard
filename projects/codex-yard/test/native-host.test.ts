@@ -1078,6 +1078,27 @@ test('hashed renderer assets are compressed and reusable while the HTML and owne
   }
 });
 
+test('startup assets negotiate Brotli while preserving gzip and identity', async t => {
+  const h = await fixture(t);
+  await mkdir(join(h.root, 'renderer', 'assets'));
+  const source = 'export const fixture = ' + JSON.stringify('startup translations '.repeat(400)) + ';';
+  await writeFile(join(h.root, 'renderer', 'assets', new URL(rendererAssets.locale, h.app.url).pathname.split('/').at(-1)!), source);
+  for (const [accept, expected] of [
+    ['gzip, br', 'br'],
+    ['gzip;q=0.3, BR;q=0.7', 'br'],
+    ['gzip;q=0.8, br;q=0.3', 'gzip'],
+    ['gzip, br;q=0', 'gzip'],
+    ['gzip;q=0, br;q=0, identity', null],
+  ] as const) {
+    const response = await fetch(h.app.url + rendererAssets.locale, { headers: { 'Accept-Encoding': accept } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-encoding'), expected);
+    assert.equal(response.headers.get('vary'), 'Accept-Encoding');
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.equal(await response.text(), source);
+  }
+});
+
 test('web branding resolves from both native routes and the default favicon request', async t => {
   const h = await fixture(t);
   for (const path of ['/', '/local/test-thread']) {
