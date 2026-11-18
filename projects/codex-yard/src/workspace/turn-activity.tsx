@@ -47,7 +47,7 @@ function ActivityItem({ item }: { item: ThreadItemSummary }) {
   return null;
 }
 
-export function TurnActivity({ threadId, turn }: { threadId: string; turn: TurnSummary }) {
+export function TurnActivity({ threadId, hostId, turn }: { threadId: string; hostId: string; turn: TurnSummary }) {
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<ThreadItemSummary[]>();
   const [pending, setPending] = useState(false);
@@ -59,10 +59,10 @@ export function TurnActivity({ threadId, turn }: { threadId: string; turn: TurnS
     if (loading.current || snapshot || full || live) return;
     loading.current = true;
     setPending(true); setError(undefined);
-    try { setSnapshot(await readTurnActivity(threadId, turn.id)); }
+    try { setSnapshot(await readTurnActivity(threadId, turn.id, hostId)); }
     catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { loading.current = false; setPending(false); }
-  }, [snapshot, full, live, threadId, turn.id]);
+  }, [snapshot, full, live, hostId, threadId, turn.id]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
   return <div className="yard-source-turn-activity">
     <button type="button" aria-expanded={open} className="yard-source-turn-activity-toggle"

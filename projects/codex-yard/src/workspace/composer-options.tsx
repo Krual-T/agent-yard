@@ -13,8 +13,8 @@ type Settings = {
   values: Partial<SessionSettings>;
 };
 
-export function useComposerOptions(threadId?: string, projectId?: string) {
-  const key = threadId ? 'thread:' + threadId : 'new:' + (projectId ?? '');
+export function useComposerOptions(threadId?: string, projectId?: string, hostId = 'local') {
+  const key = threadId ? hostId + ':' + threadId : 'new:' + (projectId ?? '');
   const [snapshot, setSnapshot] = useState<Settings>();
   const [permission, setPermission] = useState<{ key: string; choice: ComposerPermission }>();
   const [pending, setPending] = useState<string>();
@@ -28,11 +28,11 @@ export function useComposerOptions(threadId?: string, projectId?: string) {
 
   async function read(): Promise<Settings> {
     if (threadId) {
-      const result = await resumeThread(threadId);
+      const result = await resumeThread(threadId, hostId);
       return { key, cwd: result.thread.cwd, values: threadSettings(result) };
     }
-    const cwd = projectId ? await projectRoot(projectId) : undefined;
-    const config = await readComposerConfig(cwd);
+    const cwd = projectId ? await projectRoot(projectId, hostId) : undefined;
+    const config = await readComposerConfig(cwd, hostId);
     return { key, cwd, config, values: sessionSettings(config) };
   }
 
@@ -44,7 +44,7 @@ export function useComposerOptions(threadId?: string, projectId?: string) {
       setSnapshot(previous => ({ ...(previous?.key === key ? previous : { key }), values: {
         ...(previous?.key === key ? previous.values : {}), ...received,
       } }));
-    });
+    }, hostId);
     let afterPaint = 0;
     const frame = requestAnimationFrame(() => {
       afterPaint = requestAnimationFrame(() => {
@@ -59,7 +59,7 @@ export function useComposerOptions(threadId?: string, projectId?: string) {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(afterPaint);
     };
-  }, [key, threadId, projectId]);
+  }, [key, threadId, projectId, hostId]);
 
   const settings = snapshot?.key === key ? snapshot : undefined;
   const draftPermission = permission?.key === key ? permission.choice : undefined;
@@ -90,16 +90,16 @@ export function useComposerOptions(threadId?: string, projectId?: string) {
   }
 
   return {
-    settings, draftPermission, pending: pending === key, failure: failure?.key === key ? failure.message : undefined,
+    hostId, settings, draftPermission, pending: pending === key, failure: failure?.key === key ? failure.message : undefined,
     projectless: !threadId && !projectId,
     choosePermission(choice: ComposerPermission) {
       if (!choice.allowed) return;
-      if (threadId) void change(() => updateComposerThread(threadId, { yardPermissionChoice: choice.id }));
+      if (threadId) void change(() => updateComposerThread(threadId, { yardPermissionChoice: choice.id }, hostId));
       else setPermission({ key, choice });
     },
     chooseModel(model: string, effort?: string) {
-      if (threadId) void change(() => updateComposerThread(threadId, { model, effort }));
-      else if (settings?.config) void change(() => saveComposerModel(settings.config!, model, effort));
+      if (threadId) void change(() => updateComposerThread(threadId, { model, effort }, hostId));
+      else if (settings?.config) void change(() => saveComposerModel(settings.config!, model, effort, hostId));
     },
   };
 }
@@ -322,9 +322,9 @@ function ModelPicker({ options, catalog, close }: { options: Options; catalog?: 
 export function ComposerToolbar({ options, disabled }: { options: Options; disabled: boolean }) {
   const values = options.settings?.values;
   const picked = permissionId(options);
-  const permission = usePicker(() => composerPermissions({ cwd: options.settings?.cwd, model: values?.model,
+  const permission = usePicker(() => composerPermissions({ hostId: options.hostId, cwd: options.settings?.cwd, model: values?.model,
     projectless: options.projectless, automaticReview: automatic(values) }));
-  const models = usePicker(composerModels);
+  const models = usePicker(() => composerModels(options.hostId));
   const model = currentModel(values, models.value);
   const modelName = model?.displayName ?? modelSelection(values?.model)?.model ?? values?.model ?? 'Loading model…';
   const effort = values?.reasoningEffort ?? model?.defaultReasoningEffort;

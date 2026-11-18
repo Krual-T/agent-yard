@@ -110,14 +110,15 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   historyTurns?: TurnSummary[];
   onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[]) => Promise<void | (() => void)>;
 }) {
-  const options = useComposerOptions(stream?.threadId, projectId);
-  const attachments = useComposerAttachments(JSON.stringify([scope, projectId]));
+  const hostId = stream?.hostId ?? 'local';
+  const options = useComposerOptions(stream?.threadId, projectId, hostId);
+  const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
   const mount = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const busy = useRef(false);
   const stopRequested = useRef<string | undefined>(undefined);
   const [stopping, setStopping] = useState<string>();
-  const approval = useCommandApproval(stream?.threadId);
+  const approval = useCommandApproval(stream?.threadId, hostId);
   const activeTurn = useSyncExternalStore(stream?.subscribe ?? noStream, () => {
     const latest = stream && mergeLiveTurns(historyTurns, stream.read()).at(-1);
     return latest?.status === 'inProgress' ? latest.id : null;
@@ -197,7 +198,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     stopRequested.current = turnId;
     setStopping(turnId);
     setFailure(undefined);
-    try { await interruptTurn(stream.threadId, turnId); }
+    try { await interruptTurn(stream.threadId, turnId, stream.hostId); }
     catch (error) {
       if (stopRequested.current !== turnId) return;
       stopRequested.current = undefined;
@@ -231,7 +232,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout="multiline" data-composer-body="">
         {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-visible-attachments="">
-          {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} remove={() => attachments.remove([row.id])} />)}
+          {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
+            remove={() => attachments.remove([row.id])} />)}
         </div>}
         <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout="multiline" data-composer-spacing="default"
           data-composer-input-variant="default" data-composer-input="">

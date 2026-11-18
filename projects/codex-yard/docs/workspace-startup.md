@@ -68,7 +68,9 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 
 输入区先绘制，再从 CLI 读取当前会话设置或首页配置。模型、供应商和权限列表在菜单打开时加载。模型与推理强度的修改只在用户操作时提交，拖动滑杆只更新预览，释放后提交。首页沿用当前 profile 的配置保存；会话内使用 `thread/settings/update`，写入前由当前目录和 CLI 权限目录复核。选择新会话权限后，只有实际发送时才按该目录创建会话。切换设置保留当前草稿，不会自动发送。全访问提示沿用原版的本地隐藏偏好。
 
-加号菜单的文件入口复用现有 HTTP 上传，支持本机选文件、拖放和粘贴。同名文件有独立的暂存路径。提交时向 App Server 传递原版请求格式：普通文件使用附件路径，图片再添加 `localImage` 输入。上传未完成时暂停发送，失败保留文字草稿，切换项目或会话后忽略旧上传的回执。收到发送回执后只移除本次发送的附件。文件夹、SSH 附件和加号菜单的其他动作待接入。
+加号菜单的文件入口复用现有 HTTP 上传，支持本机选文件、拖放和粘贴。同名文件有独立的暂存路径。SSH 会话把暂存文件通过现有附件服务传至目标主机，再提交对应路径。提交时向 App Server 传递原版请求格式：普通文件使用附件路径，图片再添加 `localImage` 输入。上传未完成时暂停发送，失败保留文字草稿，切换项目或会话后忽略旧上传的回执。收到发送回执后只移除本次发送的附件。文件夹和加号菜单的其他动作待接入。
+
+已登记的 SSH 主机沿用现有连接及自动连接偏好，各自查询侧栏数据；本地编辑器和对话列表无需等待 SSH 握手。会话、实时流、命令审批和草稿按主机加会话 ID 区分。支持旧版 SSH 深链接。本轮覆盖远端已有会话；远端新建、右侧面板和主机管理尚未接入。
 
 会话标题直接可编辑。Enter 或失焦提交给 App Server，Escape 取消；保存失败保留输入，标题和侧栏只显示已确认的名字。会话同时出现在固定、项目和最近区域时，仅一个位置标记为选中。窄屏左栏按原版宽度 240 px 显示；点选会话或点正文后维持展开，由侧栏按钮关闭。
 
@@ -86,6 +88,7 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 npm run build
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --exercise-send
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-source-workspace-cli.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-source-workspace-ssh.ts
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-outputs
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-toolbar
@@ -111,8 +114,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 `--probe-activity` 验证折叠时不请求详情、展开只读取该轮、分页、命令输出及重复展开。日期和命令行调整后，展开态有 56,336 个差异像素，仍未通过像素门禁。
 
-`--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目和四个已登记主机，候选目前仅连通其中的本地主机。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 216–240 ms；随后真实按键绘制为 348–371 ms，点击左栏至历史内容出现后的两帧为从导航起 500–521 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-interactive/result.json`。
+`--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 
-报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、复杂工作过程、SSH、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。
+报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、复杂工作过程、SSH 管理、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。

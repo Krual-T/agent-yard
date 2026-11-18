@@ -23,12 +23,13 @@ export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: re
 
 export class TurnStream {
   readonly threadId: string;
+  readonly hostId: string;
   private readonly turns = new Map<string, TurnSummary>();
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly TurnSummary[] = empty;
   private frame: number | undefined;
   private listening = false;
-  constructor(threadId: string) { this.threadId = threadId; }
+  constructor(threadId: string, hostId = 'local') { this.threadId = threadId; this.hostId = hostId; }
 
   readonly read = () => this.snapshot;
   readonly subscribe = (listener: () => void) => {
@@ -54,7 +55,7 @@ export class TurnStream {
   private receive = (event: MessageEvent) => {
     if (event.source !== window || event.origin !== location.origin) return;
     const message = record(event.data);
-    if (message.type !== 'mcp-notification' || message.hostId !== 'local') return;
+    if (message.type !== 'mcp-notification' || message.hostId !== this.hostId) return;
     const params = record(message.params);
     if (params.threadId !== this.threadId) return;
     if (message.method === 'turn/started' || message.method === 'turn/completed') {

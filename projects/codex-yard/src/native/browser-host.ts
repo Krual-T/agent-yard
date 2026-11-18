@@ -297,17 +297,18 @@ function requestThreadProjects(operation: ThreadProjectOperation, value?: unknow
 
 Object.assign(window, {
   workbenchProjectlessThreadCwd: () => requestHost('projectless-thread-cwd', {}),
-  workbenchSetThreadPinned: (threadId: string, pinned: boolean) => requestHost('set-thread-pinned', { hostId: 'local', threadId, pinned }),
-  workbenchRespondToServerRequest: (id: string | number, result: unknown) => {
+  workbenchSetThreadPinned: (threadId: string, pinned: boolean, hostId = 'local') => requestHost('set-thread-pinned', { hostId, threadId, pinned }),
+  workbenchRespondToServerRequest: (id: string | number, result: unknown, hostId = 'local') => {
     // Replies belong to the current daemon connection. Never queue them until reconnect.
-    if (socket.readyState !== WebSocket.OPEN || !connectedHosts.has('local')) {
+    if (socket.readyState !== WebSocket.OPEN || !connectedHosts.has(hostId)) {
       throw new Error('The connection closed. Reopen the conversation to check the request.');
     }
-    const message: HostMessage = { type: 'mcp-response', hostId: 'local', response: { id, result } };
+    const message: HostMessage = { type: 'mcp-response', hostId, response: { id, result } };
     socket.send(JSON.stringify(message));
   },
   workbenchStartupSidebar: {
-    load: () => requestHost('startup-sidebar', {}),
+    load: (hostId = 'local') => requestHost('startup-sidebar', { hostId }),
+    hosts: () => requestHost('source-workspace-hosts', {}),
     route: currentOwnerRoute,
     navigate: (route: string) => {
       pendingNotificationRoute = route;

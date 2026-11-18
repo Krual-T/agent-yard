@@ -1,5 +1,5 @@
 import type { HostMessage, RpcReply } from '../native/protocol.ts';
-import type { StartupSidebar } from '../native/startup-sidebar.ts';
+import type { StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
 import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
 import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
@@ -10,25 +10,28 @@ import { composerInput, type PromptAttachment } from './composer-input.ts';
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
-  workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
-  workbenchSetThreadPinned(threadId: string, pinned: boolean): Promise<{ success: boolean }>;
-  workbenchRespondToServerRequest(id: RpcId, result: unknown): void;
+  workbenchStartupSidebar: { load(hostId?: string): Promise<StartupSidebar>; hosts(): Promise<StartupHost[]> };
+  workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
+  workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
   workbenchSidechatThreads: BrowserSidechatThreads;
   workbenchStageFiles(files: File[]): Promise<void>;
+  workbenchUploadLocalFileAttachments(hostId: string, files: Array<{ fsPath: string }>): Promise<Array<{ fsPath: string }>>;
   workbenchComposerPermissions(params: unknown): Promise<ComposerPermission[]>;
   workbenchModelProviders(params: unknown): Promise<ProviderSnapshot>;
 };
 const host = window as unknown as WorkspaceWindow;
 
-export function sidebar() {
-  return host.workbenchStartupSidebar.load();
+export function sidebar(hostId = 'local') {
+  return host.workbenchStartupSidebar.load(hostId);
 }
+
+export const remoteHosts = () => host.workbenchStartupSidebar.hosts();
 
 export const sidechats = host.workbenchSidechatThreads;
 
-export function listSidechats(params: Record<string, unknown>) {
-  return request<Page<ThreadSummary>>('thread/list', params);
+export function listSidechats(params: Record<string, unknown>, hostId = 'local') {
+  return request<Page<ThreadSummary>>('thread/list', params, { hostId });
 }
 
 export class WorkspaceRequestError extends Error {
@@ -38,8 +41,7 @@ export class WorkspaceRequestError extends Error {
   }
 }
 
-function request<T>(method: string, params: Record<string, unknown>, type = 'mcp-request'): Promise<T> {
-  const hostId = 'local';
+function request<T>(method: string, params: Record<string, unknown>, { type = 'mcp-request', hostId = 'local' } = {}): Promise<T> {
   const id = crypto.randomUUID();
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.',
@@ -66,23 +68,23 @@ function request<T>(method: string, params: Record<string, unknown>, type = 'mcp
   });
 }
 
-export async function history(threadId: string, cursor: string | null = null) {
+export async function history(threadId: string, cursor: string | null = null, hostId = 'local') {
   // Reading history is independent of workspace mutation and runtime resume.
   const [thread, page] = await Promise.all([
-    cursor ? null : request<ThreadResponse>('thread/read', { threadId, includeTurns: false }),
-    request<Page<TurnSummary>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }),
+    cursor ? null : request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId }),
+    request<Page<TurnSummary>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }, { hostId }),
   ]);
   return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor };
 }
 
-export async function readTurnActivity(threadId: string, turnId: string) {
+export async function readTurnActivity(threadId: string, turnId: string, hostId = 'local') {
   let cursor: string | null = null;
   const seen = new Set<string>();
   const items = new Map<string, ThreadItemSummary>();
   do {
     const page: Page<{ turnId: string; item: ThreadItemSummary }> = await request('thread/items/list', {
       threadId, turnId, cursor, limit: 100, sortDirection: 'asc',
-    });
+    }, { hostId });
     for (const entry of page.data) if (entry.turnId === turnId) items.set(entry.item.id, entry.item);
     cursor = page.nextCursor;
     if (cursor != null) {
@@ -100,129 +102,135 @@ export type ComposerModel = ModelSummary & {
 export type ComposerPermission = ReturnType<typeof publicPermissions>[number];
 type Account = { requiresOpenaiAuth?: boolean };
 
-export async function projectRoot(id: string) {
-  const { project } = await request<{ project: SidebarProject }>('project/read', { projectId: id });
+export async function projectRoot(id: string, hostId = 'local') {
+  const { project } = await request<{ project: SidebarProject }>('project/read', { projectId: id }, { hostId });
   const cwd = project.roots[0]?.path;
   if (!cwd) throw new Error('This project has no workspace folder.');
   return cwd;
 }
 
-export async function readComposerConfig(cwd?: string) {
-  return (await request<{ config: SessionConfig }>('config/read', { cwd, includeLayers: false })).config;
+export async function readComposerConfig(cwd?: string, hostId = 'local') {
+  return (await request<{ config: SessionConfig }>('config/read', { cwd, includeLayers: false }, { hostId })).config;
 }
 
-export async function composerModels() {
+export async function composerModels(hostId = 'local') {
   const [firstPage, providers] = await Promise.all([
-    request<Page<ComposerModel>>('model/list', { limit: 100 }),
-    host.workbenchModelProviders({ hostId: 'local' }).catch((): ProviderSnapshot => ({ providers: [] })),
+    request<Page<ComposerModel>>('model/list', { limit: 100 }, { hostId }),
+    host.workbenchModelProviders({ hostId }).catch((): ProviderSnapshot => ({ providers: [] })),
   ]);
   const models = [...firstPage.data];
   const seen = new Set<string>();
   for (let cursor = firstPage.nextCursor; cursor && !seen.has(cursor);) {
     seen.add(cursor);
-    const page = await request<Page<ComposerModel>>('model/list', { limit: 100, cursor });
+    const page = await request<Page<ComposerModel>>('model/list', { limit: 100, cursor }, { hostId });
     models.push(...page.data);
     cursor = page.nextCursor;
   }
   return { models, providers: providers.providers };
 }
 
-export function composerPermissions(params: { cwd?: string; model?: string | null; projectless: boolean; automaticReview: boolean }) {
+export function composerPermissions(params: { hostId?: string; cwd?: string; model?: string | null; projectless: boolean; automaticReview: boolean }) {
   return host.workbenchComposerPermissions(params);
 }
 
-export function saveComposerModel(config: SessionConfig, model: string, effort?: string) {
+export function saveComposerModel(config: SessionConfig, model: string, effort?: string, hostId = 'local') {
   const prefix = config.profile ? 'profiles.' + config.profile + '.' : '';
   const edit = (key: string, value: string) => ({ keyPath: prefix + key, value, mergeStrategy: 'upsert' });
   return request('config/batchWrite', { edits: [edit('model', model), ...(effort ? [edit('model_reasoning_effort', effort)] : [])],
-    reloadUserConfig: true });
+    reloadUserConfig: true }, { hostId });
 }
 
-export function updateComposerThread(threadId: string, settings: { model?: string; effort?: string; yardPermissionChoice?: string }) {
-  return request('thread/settings/update', { threadId, ...settings });
+export function updateComposerThread(threadId: string, settings: { model?: string; effort?: string; yardPermissionChoice?: string }, hostId = 'local') {
+  return request('thread/settings/update', { threadId, ...settings }, { hostId });
 }
 
-export function onThreadSettings(threadId: string, update: (settings: ThreadSettingsResponse) => void) {
+export function onThreadSettings(threadId: string, update: (settings: ThreadSettingsResponse) => void, hostId = 'local') {
   const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string; threadSettings?: ThreadSettingsResponse } }>) => {
     if (event.source === window && event.origin === location.origin && event.data?.type === 'mcp-notification' &&
-        event.data.hostId === 'local' && event.data.method === 'thread/settings/updated' &&
+        event.data.hostId === hostId && event.data.method === 'thread/settings/updated' &&
         event.data.params?.threadId === threadId && event.data.params.threadSettings) update(event.data.params.threadSettings);
   };
   window.addEventListener('message', receive);
   return () => window.removeEventListener('message', receive);
 }
 
-async function ensureSignedIn() {
-  const account = await request<Account>('account/read', { refreshToken: false });
+async function ensureSignedIn(hostId = 'local') {
+  const account = await request<Account>('account/read', { refreshToken: false }, { hostId });
   if (account.requiresOpenaiAuth) throw new Error('Sign in to Codex to send a message.');
 }
 
-export async function stageComposerFile(file: File): Promise<PromptAttachment> {
+export async function stageComposerFile(file: File, hostId = 'local'): Promise<PromptAttachment> {
   await host.workbenchStageFiles([file]);
-  const path = host.electronBridge.getPathForFile(file);
+  let path = host.electronBridge.getPathForFile(file);
   if (!path) throw new Error('Unable to attach file.');
+  if (hostId !== 'local') {
+    const [uploaded] = await host.workbenchUploadLocalFileAttachments(hostId, [{ fsPath: path }]);
+    if (!uploaded?.fsPath) throw new Error('Unable to transfer file to the conversation host.');
+    path = uploaded.fsPath;
+  }
   return { name: file.name, path, image: /^image\/(?:png|jpeg|gif|webp)$/i.test(file.type) };
 }
 
-function startTurn(threadId: string, text: string, attachments: readonly PromptAttachment[]) {
+function startTurn(threadId: string, text: string, attachments: readonly PromptAttachment[], hostId = 'local') {
   return request<{ turn: TurnSummary }>('turn/start', {
     threadId, clientUserMessageId: crypto.randomUUID(),
     input: composerInput(text, attachments),
-  });
+  }, { hostId });
 }
 
-export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean, attachments: readonly PromptAttachment[] = []) {
-  await ensureSignedIn();
+export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean,
+  attachments: readonly PromptAttachment[] = [], hostId = 'local') {
+  await ensureSignedIn(hostId);
   if (!stillSelected()) throw new Error('The conversation changed before the message was sent.');
-  const resumed = await resumeThread(threadId);
+  const resumed = await resumeThread(threadId, hostId);
   if (resumed.thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
   // Send on the resumed native session, leaving its permissions and model
   // configuration in the daemon. Do not retry a turn whose outcome is unknown.
-  return startTurn(threadId, text, attachments);
+  return startTurn(threadId, text, attachments, hostId);
 }
 
-export function resumeThread(threadId: string) {
-  return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true });
+export function resumeThread(threadId: string, hostId = 'local') {
+  return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true }, { hostId });
 }
 
-export async function forkSidechat(threadId: string, stillSelected: () => boolean) {
-  await ensureSignedIn();
+export async function forkSidechat(threadId: string, stillSelected: () => boolean, hostId = 'local') {
+  await ensureSignedIn(hostId);
   if (!stillSelected()) throw new Error('The conversation changed before the side chat was created.');
-  if (!sidechats.supportsHost('local')) throw new Error('Side chats require Codex CLI 0.169.1 or later.');
+  if (!sidechats.supportsHost(hostId)) throw new Error('Side chats require Codex CLI 0.169.1 or later.');
   const { thread } = await request<ThreadResponse>('thread/fork', {
     threadId, attachToSource: true, ephemeral: false, excludeTurns: true,
-  });
+  }, { hostId });
   if (thread.attachedToThreadId !== threadId || thread.ephemeral) throw new Error('The host did not save this side chat.');
   return thread;
 }
 
-export function interruptTurn(threadId: string, turnId: string) {
-  return request('turn/interrupt', { threadId, turnId });
+export function interruptTurn(threadId: string, turnId: string, hostId = 'local') {
+  return request('turn/interrupt', { threadId, turnId }, { hostId });
 }
 
-export function renameThread(threadId: string, name: string) {
-  return request('thread/name/set', { threadId, name });
+export function renameThread(threadId: string, name: string, hostId = 'local') {
+  return request('thread/name/set', { threadId, name }, { hostId });
 }
 
-export async function setThreadPinned(threadId: string, pinned: boolean) {
-  const result = await host.workbenchSetThreadPinned(threadId, pinned);
+export async function setThreadPinned(threadId: string, pinned: boolean, hostId = 'local') {
+  const result = await host.workbenchSetThreadPinned(threadId, pinned, hostId);
   if (!result.success) throw new Error('The host did not save the pin.');
 }
 
-export function archiveThread(threadId: string) {
-  return request('thread/archive', { threadId });
+export function archiveThread(threadId: string, hostId = 'local') {
+  return request('thread/archive', { threadId }, { hostId });
 }
 
-export function respondToServerRequest(id: RpcId, result: unknown) {
-  host.workbenchRespondToServerRequest(id, result);
+export function respondToServerRequest(id: RpcId, result: unknown, hostId = 'local') {
+  host.workbenchRespondToServerRequest(id, result, hostId);
 }
 
-export function onThreadName(update: (threadId: string, name: string) => void) {
+export function onThreadName(update: (threadId: string, name: string, hostId: string) => void) {
   const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string; threadName?: string } }>) => {
     if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'mcp-notification' ||
-        event.data.hostId !== 'local' || event.data.method !== 'thread/name/updated') return;
+        typeof event.data.hostId !== 'string' || event.data.method !== 'thread/name/updated') return;
     const { threadId, threadName } = event.data.params ?? {};
-    if (threadId && threadName) update(threadId, threadName);
+    if (threadId && threadName) update(threadId, threadName, event.data.hostId);
   };
   window.addEventListener('message', receive);
   return () => window.removeEventListener('message', receive);
@@ -240,17 +248,17 @@ export async function sendNewThread(projectId: string | undefined, text: string,
   // Reuse the native hidden-start flow. A change of destination during start
   // leaves the thread private, to be cleaned up by the same host expiry.
   const { thread } = await request<ThreadResponse>('thread/start', { cwd, historyMode: 'paginated',
-    ...(projectId ? { projectId } : {}), ...(permissionChoice ? { yardPermissionChoice: permissionChoice } : {}) }, 'thread-prewarm-start');
+    ...(projectId ? { projectId } : {}), ...(permissionChoice ? { yardPermissionChoice: permissionChoice } : {}) }, { type: 'thread-prewarm-start' });
   check();
   observe(thread.id);
   const { turn } = await startTurn(thread.id, text, attachments);
   return { thread, turn };
 }
 
-export function onTurnCompleted(threadId: string, refresh: () => void) {
+export function onTurnCompleted(threadId: string, refresh: () => void, hostId = 'local') {
   const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string } }>) => {
     if (event.source === window && event.origin === location.origin && event.data?.type === 'mcp-notification' &&
-        event.data.hostId === 'local' && event.data.method === 'turn/completed' && event.data.params?.threadId === threadId) refresh();
+        event.data.hostId === hostId && event.data.method === 'turn/completed' && event.data.params?.threadId === threadId) refresh();
   };
   window.addEventListener('message', receive);
   return () => window.removeEventListener('message', receive);

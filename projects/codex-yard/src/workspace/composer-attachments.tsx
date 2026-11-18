@@ -6,7 +6,7 @@ import { stageComposerFile } from './host.ts';
 type Upload = { id: string; name: string; file?: PromptAttachment };
 type Uploads = { scope: string; items: Upload[]; error?: string };
 
-export function useComposerAttachments(scope: string) {
+export function useComposerAttachments(scope: string, hostId: string) {
   const [state, setState] = useState<Uploads>(() => ({ scope, items: [] }));
   const active = useRef<object | null>(null);
   if (state.scope !== scope) setState({ scope, items: [] });
@@ -23,7 +23,7 @@ export function useComposerAttachments(scope: string) {
     setState(previous => ({ scope, items: [...previous.items, ...added] }));
     files.forEach((file, index) => {
       const { id } = added[index]!;
-      void stageComposerFile(file).then(staged => {
+      void stageComposerFile(file, hostId).then(staged => {
         if (active.current !== token) return;
         setState(previous => ({ ...previous, items: previous.items.map(row => row.id === id ? { ...row, file: staged } : row) }));
       }, error => {
@@ -71,23 +71,23 @@ export function AttachmentPicker({ add, disabled }: { add(files: File[]): void; 
   </>;
 }
 
-function attachmentUrl(path: string, download = false, name?: string) {
-  const query = new URLSearchParams({ hostId: 'local', path });
+function attachmentUrl(hostId: string, path: string, download = false, name?: string) {
+  const query = new URLSearchParams({ hostId, path });
   if (name) query.set('name', name);
   return '/api/files/' + (download ? 'download?' : 'content?') + query;
 }
 
-export function AttachmentCard({ name, file, remove, preview = true }: {
-  name: string; file?: PromptAttachment; preview?: boolean; remove?(): void;
+export function AttachmentCard({ name, file, remove, preview = true, hostId = 'local' }: {
+  name: string; file?: PromptAttachment; hostId?: string; preview?: boolean; remove?(): void;
 }) {
   return <span className="yard-source-attachment">
     <span className="yard-source-attachment-surface bg-surface-secondary rounded-2xl">
       <span className="yard-source-attachment-preview">
-        {file?.image && preview ? <img src={attachmentUrl(file.path)} alt="" />
+        {file?.image && preview ? <img src={attachmentUrl(hostId, file.path)} alt="" />
           : file ? <FileText size={28} aria-hidden="true" /> : <LoaderCircle size={20} role="status" aria-label="Uploading" />}
       </span>
       <span className="yard-source-attachment-name bg-surface"><Paperclip size={12} aria-hidden="true" /><span>{name}</span></span>
-      {file && <a className="yard-source-attachment-download" href={attachmentUrl(file.path, true, name)} download={name} aria-label={name} />}
+      {file && <a className="yard-source-attachment-download" href={attachmentUrl(hostId, file.path, true, name)} download={name} aria-label={name} />}
     </span>
     {remove && <button type="button" className="yard-source-attachment-remove" aria-label={'Remove ' + name}
       onClick={remove}><X size={12} aria-hidden="true" /></button>}

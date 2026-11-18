@@ -8,6 +8,7 @@ const decisionLabels = { decline: 'Deny', cancel: 'Cancel', acceptForSession: 'A
 type Decision = keyof typeof decisionLabels;
 type Approval = {
   id: RpcId;
+  hostId: string;
   threadId: string;
   turnId: string;
   label: string;
@@ -34,23 +35,24 @@ function remove(match: (approval: Approval) => boolean) {
 window.addEventListener('message', event => {
   if (event.source !== window || event.origin !== location.origin) return;
   const message = record(event.data);
-  if (message.hostId !== 'local') return;
+  const { hostId } = message;
+  if (typeof hostId !== 'string') return;
   if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') {
-    remove(() => true);
+    remove(approval => approval.hostId === hostId);
     return;
   }
   if (message.type === 'mcp-notification') {
     const params = record(message.params);
-    if (message.method === 'serverRequest/resolved') remove(approval => approval.id === params.requestId && approval.threadId === params.threadId);
-    if (message.method === 'turn/completed') remove(approval => approval.threadId === params.threadId && approval.turnId === record(params.turn).id);
-    if (message.method === 'thread/closed') remove(approval => approval.threadId === params.threadId);
+    if (message.method === 'serverRequest/resolved') remove(approval => approval.hostId === hostId && approval.id === params.requestId && approval.threadId === params.threadId);
+    if (message.method === 'turn/completed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId && approval.turnId === record(params.turn).id);
+    if (message.method === 'thread/closed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId);
     return;
   }
   if (message.type !== 'mcp-request') return;
   const request = record(message.request), params = record(request.params);
   const { id, method } = request, { threadId, turnId } = params;
   if (method !== 'item/commandExecution/requestApproval' || (typeof id !== 'string' && typeof id !== 'number') ||
-      typeof threadId !== 'string' || typeof turnId !== 'string' || pending.some(approval => approval.id === id)) return;
+      typeof threadId !== 'string' || typeof turnId !== 'string' || pending.some(approval => approval.hostId === hostId && approval.id === id)) return;
   const network = params.networkApprovalContext != null;
   const { host, protocol } = record(params.networkApprovalContext);
   const target = network ? typeof host === 'string' && typeof protocol === 'string' ? protocol + ': ' + host : ''
@@ -58,7 +60,7 @@ window.addEventListener('message', event => {
   const offered = Array.isArray(params.availableDecisions) ? params.availableDecisions : ['accept', 'decline'];
   const decisions = decisionOrder.filter(action => offered.includes(action) && (target || action === 'decline' || action === 'cancel'));
   const permissions = params.additionalPermissions && JSON.stringify(params.additionalPermissions, null, 2) || undefined;
-  publish([...pending, { id, threadId, turnId, decisions, target, permissions: typeof permissions === 'string' ? permissions : undefined,
+  publish([...pending, { id, hostId, threadId, turnId, decisions, target, permissions: typeof permissions === 'string' ? permissions : undefined,
     label: network ? 'Network access' : 'Terminal', question: typeof params.reason === 'string' && params.reason.trim()
       ? params.reason : network ? 'Allow this network connection?' : 'Allow this command?' }]);
 });
@@ -72,17 +74,18 @@ export function useCommandApprovals() {
   return useSyncExternalStore(subscribe, () => pending);
 }
 
-export function useCommandApproval(threadId?: string) {
-  return useSyncExternalStore(subscribe, () => threadId ? pending.find(item => item.threadId === threadId) : undefined);
+export function useCommandApproval(threadId?: string, hostId = 'local') {
+  return useSyncExternalStore(subscribe, () => threadId ? pending.find(item => item.hostId === hostId && item.threadId === threadId) : undefined);
 }
 
 function decide(approval: Approval, decision: Decision) {
-  const current = pending.find(item => item.id === approval.id);
+  const current = pending.find(item => item.hostId === approval.hostId && item.id === approval.id);
   if (current !== approval || current.submitted || !current.decisions.includes(decision)) return;
-  publish(pending.map(item => item === current ? { ...item, submitted: true, error: undefined } : item));
-  try { respondToServerRequest(approval.id, { decision }); }
+  const submitted = { ...approval, submitted: true, error: undefined };
+  publish(pending.map(item => item === current ? submitted : item));
+  try { respondToServerRequest(approval.id, { decision }, approval.hostId); }
   catch (error) {
-    publish(pending.map(item => item.id === approval.id ? {
+    publish(pending.map(item => item === submitted ? {
       ...item, error: error instanceof Error ? error.message : String(error),
     } : item));
   }

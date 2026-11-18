@@ -49,25 +49,25 @@ const AssistantMessage = memo(function AssistantMessage({ text, active }: { text
 type History = Awaited<ReturnType<typeof history>>;
 export type ConversationView = { stream: TurnStream; pending?: Promise<History>; seed?: History };
 
-export function useConversation(view?: ConversationView, onPersisted?: (id: string) => void) {
+export function useConversation(view?: ConversationView, onPersisted?: (id: string, hostId: string) => void) {
   const [selected, setSelected] = useState<{ view: ConversationView; page: History }>();
   const [failure, setFailure] = useState<{ view: ConversationView; message: string }>();
   const page = selected?.view === view ? selected?.page ?? view?.seed : view?.seed;
   useEffect(() => {
     if (!view) return;
-    const { stream } = view, id = stream.threadId;
+    const { stream } = view, { threadId: id, hostId } = stream;
     stream.connect();
     let current = true;
     let revision = 0;
     const report = (error: unknown) => { if (current) setFailure({ view, message: String(error) }); };
-    void (view.pending ?? history(id)).then(page => {
+    void (view.pending ?? history(id, null, hostId)).then(page => {
       if (!current || revision) return;
       setSelected({ view, page });
       stream.persisted(page.turns);
     }, error => { if (!revision) report(error); });
     const unsubscribe = onTurnCompleted(id, () => {
       const requested = ++revision;
-      void history(id).then(latest => {
+      void history(id, null, hostId).then(latest => {
         if (!current || requested !== revision) return;
         setSelected(current => {
           if (current?.view !== view) return { view, page: latest };
@@ -76,16 +76,16 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
             turns: [...current.page.turns.filter(turn => !latestIds.has(turn.id)), ...latest.turns] } };
         });
         stream.persisted(latest.turns);
-        onPersisted?.(id);
+        onPersisted?.(id, hostId);
       }, error => { if (requested === revision) report(error); });
-    });
+    }, hostId);
     return () => { current = false; unsubscribe(); stream.disconnect(); };
   }, [view, onPersisted]);
 
   async function more() {
     if (!view || !page?.nextCursor) return;
     try {
-      const older = await history(view.stream.threadId, page.nextCursor);
+      const older = await history(view.stream.threadId, page.nextCursor, view.stream.hostId);
       setSelected(current => current?.view === view && current.page === page
         ? { view, page: { ...page, turns: [...older.turns, ...page.turns], nextCursor: older.nextCursor } } : current);
     } catch (error) { setFailure({ view, message: String(error) }); }
@@ -137,7 +137,8 @@ export function Transcript({ page, stream, more, label = 'Conversation' }: {
             const prompt = attachedPrompt(part.text);
             return <div key={index}>
               {!!prompt.attachments.length && <div className="yard-source-attachment-row">
-                {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment} preview={false} />)}
+                {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment}
+                  hostId={stream.hostId} preview={false} />)}
               </div>}
               {prompt.text && <p>{outputPluginSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
                 <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
@@ -153,7 +154,7 @@ export function Transcript({ page, stream, more, label = 'Conversation' }: {
           </div>
         </div>;
       })}
-      {(turn.items.length > 0 || turn.status === 'inProgress') && <TurnActivity threadId={stream.threadId} turn={turn} />}
+      {(turn.items.length > 0 || turn.status === 'inProgress') && <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} />}
       {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && !isActivity(item) ?
         <AssistantMessage key={item.id} text={item.text} active={turn.status === 'inProgress'} /> : null)}
       {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
