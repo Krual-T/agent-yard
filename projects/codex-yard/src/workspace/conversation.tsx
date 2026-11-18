@@ -1,9 +1,37 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { lazy, memo, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { history, onTurnCompleted } from './host.ts';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt } from './composer-input.ts';
 import { outputPluginPath, outputPluginSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
+import { MessageCopy } from './message-copy.tsx';
+import { loadMessageReader } from './load-message-reader.ts';
+import { MessageMarkdown } from './message-markdown.tsx';
+
+function PlainMessage({ text }: { text: string }) {
+  return <p className="_Paragraph_1fgd0_2" dir="auto">{text}</p>;
+}
+
+const Markdown = lazy(async () => {
+  try {
+    const { lexMessage } = await loadMessageReader();
+    return { default: ({ text }: { text: string }) => <MessageMarkdown text={text} lex={lexMessage} /> };
+  } catch { return { default: PlainMessage }; }
+});
+const markdownSyntax = /(^|\n)(?: {0,3}(?:#{1,6}\s|[-+*>]\s|\d+[.)]\s|```|~~~|\|.+|---\s*$)| {4}\S)|[*_`~\[<]|https?:\/\//m;
+const AssistantMessage = memo(function AssistantMessage({ text, active }: { text: string; active: boolean }) {
+  const deferred = useDeferredValue(text);
+  const content = active ? deferred : text;
+  const plain = <PlainMessage text={content} />;
+  return <article className="yard-source-agent-message">
+    <h4 className="sr-only">ChatGPT said:</h4>
+    <div className="yard-source-message-markdown">
+      {markdownSyntax.test(content) ? <Suspense fallback={plain}><Markdown text={content} /></Suspense> : plain}
+    </div>
+    {!active && <div className="yard-source-message-actions"><MessageCopy label="Copy" text={text} /></div>}
+  </article>;
+});
 
 type History = Awaited<ReturnType<typeof history>>;
 export type ConversationView = { stream: TurnStream; pending?: Promise<History>; seed?: History };
@@ -41,35 +69,56 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     return () => { current = false; unsubscribe(); stream.disconnect(); };
   }, [view, onPersisted]);
 
-  function more() {
+  async function more() {
     if (!view || !page?.nextCursor) return;
-    void history(view.stream.threadId, page.nextCursor).then(older => {
+    try {
+      const older = await history(view.stream.threadId, page.nextCursor);
       setSelected(current => current?.view === view && current.page === page
         ? { view, page: { ...page, turns: [...older.turns, ...page.turns], nextCursor: older.nextCursor } } : current);
-    }, error => setFailure({ view, message: String(error) }));
+    } catch (error) { setFailure({ view, message: String(error) }); }
   }
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
 export function Transcript({ page, stream, more, label = 'Conversation' }: {
-  page?: History; stream: TurnStream; more(): void; label?: string;
+  page?: History; stream: TurnStream; more(): Promise<void>; label?: string;
 }) {
   const live = useSyncExternalStore(stream.subscribe, stream.read);
   const turns = mergeLiveTurns(page?.turns, live);
   const scroller = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  const requestingEarlier = useRef(false);
+  const [earlierLoading, setEarlierLoading] = useState(false);
+  function loadEarlier() {
+    if (!page?.nextCursor || requestingEarlier.current) return;
+    requestingEarlier.current = true;
+    follow.current = false;
+    setEarlierLoading(true);
+    void more().finally(() => { requestingEarlier.current = false; setEarlierLoading(false); });
+  }
   useLayoutEffect(() => {
     if (follow.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [turns]);
   return <div className="yard-source-transcript" role="region" aria-label={label} ref={scroller}
-    onScroll={event => { const node = event.currentTarget; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48; }}>
-    {page?.nextCursor ? <button type="button" onClick={more}>Load earlier messages</button> : null}
+    onWheel={event => { if (event.deltaY < 0 && event.currentTarget.scrollTop <= 32) loadEarlier(); }}
+    onScroll={event => {
+      const node = event.currentTarget;
+      const wasNearEnd = follow.current;
+      follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48;
+      if (!wasNearEnd && node.scrollTop <= 32) loadEarlier();
+    }}>
+    {page?.nextCursor ? <button type="button" disabled={earlierLoading} className="yard-source-earlier-messages"
+      onClick={loadEarlier}>
+      Load earlier messages <ChevronRight size={14} aria-hidden="true" />
+    </button> : null}
     {turns.map(turn => <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}>
       {turn.items.map(item => {
         const key = turn.id + ':' + item.id;
-        if (item.type === 'agentMessage' && typeof item.text === 'string') return <article key={key}><p>{item.text}</p></article>;
+        if (item.type === 'agentMessage' && typeof item.text === 'string') return <AssistantMessage key={key} text={item.text} active={turn.status === 'inProgress'} />;
         if (item.type !== 'userMessage' || !Array.isArray(item.content)) return null;
-        return <div key={key} className="yard-source-user-message bg-user-message">
+        return <div key={key} className="yard-source-user-turn">
+          <h4 className="sr-only">You said:</h4>
+          <div className="yard-source-user-message bg-user-message">
           {item.content.map((part, index) => {
             if (part?.type !== 'text' || typeof part.text !== 'string') return null;
             const prompt = attachedPrompt(part.text);
@@ -84,6 +133,11 @@ export function Transcript({ page, stream, more, label = 'Conversation' }: {
                 </span>)}</p>}
             </div>;
           })}
+          </div>
+          <div className="yard-source-message-actions">
+            <MessageCopy label="Copy message" text={item.content.flatMap(part =>
+              part?.type === 'text' && typeof part.text === 'string' ? [attachedPrompt(part.text).text] : []).join('\n')} />
+          </div>
         </div>;
       })}
       {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}

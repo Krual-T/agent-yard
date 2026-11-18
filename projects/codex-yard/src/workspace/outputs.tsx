@@ -2,14 +2,7 @@ import { ChevronDown, ChevronRight, File, GalleryVerticalEnd, LayoutGrid, Plus, 
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { outputFileUrl, outputTypes, type OutputFile, type OutputType } from './output-types.ts';
-
-declare const __yardOutputParserUrl: string;
-type OutputParser = typeof import('./output-files.ts');
-
-function loadOutputParser(): Promise<OutputParser> {
-  const url = __yardOutputParserUrl;
-  return import(url);
-}
+import { loadMessageReader } from './load-message-reader.ts';
 
 export function Outputs({ create, choose, cwd, turns }: {
   create(type: OutputType): void;
@@ -34,7 +27,7 @@ export function Outputs({ create, choose, cwd, turns }: {
     }
     const controller = new AbortController();
     const signal = controller.signal;
-    void loadOutputParser().then(async ({ linkedWorkspaceOutputs }) => {
+    void loadMessageReader().then(async ({ linkedWorkspaceOutputs }) => {
       if (signal.aborted) return;
       const candidates = linkedWorkspaceOutputs(turns, cwd);
       const present = await Promise.all(candidates.map(async file => {

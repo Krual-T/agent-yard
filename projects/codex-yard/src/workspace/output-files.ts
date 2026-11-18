@@ -2,6 +2,10 @@ import { Lexer, walkTokens } from 'marked';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { OutputFile } from './output-types.ts';
 
+export function lexMessage(text: string) {
+  return Lexer.lex(text);
+}
+
 const patterns = {
   html: /\.html?$/i,
   text: /\.(md|txt|csv)$/i,

@@ -26,6 +26,12 @@ const probeHeader = process.argv.includes('--probe-header');
 const probeMobileSidebar = process.argv.includes('--probe-mobile-sidebar');
 const probeSidebarActions = process.argv.includes('--probe-sidebar-actions');
 const probeApproval = process.argv.includes('--probe-approval');
+const probeMessages = process.argv.includes('--probe-messages');
+const messageHeading = 'Rendered workspace report';
+const messageList = 'Scoped history';
+const messageCode = 'printf "yard"';
+const messageMarkdown = '### ' + messageHeading + '\n\n**Status:** ready.\n\n- ' + messageList +
+  '\n- Copy with formatting\n\n```sh\n' + messageCode + '\n```';
 
 type Variant = { name: string; options: BrowserContextOptions };
 const variants: Variant[] = [
@@ -107,7 +113,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   await row.waitFor();
   await take('sidebar');
   await activate(row);
-  await page.getByText(answer, { exact: true }).waitFor();
+  if (probeMessages) await page.getByRole('heading', { name: messageHeading, exact: true }).waitFor();
+  else await page.getByText(answer, { exact: true }).waitFor();
   await take('conversation');
   if (probeMobileSidebar) {
     assert.equal(await sidebarHit(), true, 'The sidebar remains open after selecting a conversation.');
@@ -126,6 +133,34 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.equal(await title.inputValue(), conversation);
     await take('rename');
     await title.press('Escape');
+  }
+  if (probeMessages) {
+    const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
+    try {
+      await transcript.getByRole('heading', { name: messageHeading, exact: true }).waitFor({ timeout: 10_000 });
+      await transcript.getByRole('listitem').getByText(messageList, { exact: true }).waitFor();
+    } finally {
+      await take('formatted-messages');
+      await writeFile(join(directory, variant.name + '-formatted-messages.aria.txt'), await transcript.ariaSnapshot());
+    }
+    const copy = transcript.getByRole('button', { name: 'Copy', exact: true }).last();
+    await copy.click();
+    await page.waitForFunction(async expected => (await navigator.clipboard.readText()).trimEnd() === expected, messageMarkdown, { timeout: 6_000 });
+    const code = transcript.getByRole('button', { name: 'Copy code', exact: true });
+    await code.click();
+    await page.waitForFunction(async expected => (await navigator.clipboard.readText()).trimEnd() === expected, messageCode, { timeout: 6_000 });
+    await transcript.getByRole('button', { name: 'Enable word wrap', exact: true }).click();
+    await transcript.getByRole('button', { name: 'Disable word wrap', exact: true }).waitFor();
+    const first = transcript.getByText('First stored reply.', { exact: true });
+    if (!await first.count()) {
+      await transcript.getByRole('heading', { name: messageHeading }).hover();
+      for (let attempt = 0; attempt < 3 && !await first.count(); attempt++) {
+        await page.mouse.wheel(0, -2000);
+        await first.waitFor({ timeout: 1_200 }).catch(() => {});
+      }
+    }
+    await first.waitFor({ timeout: 10_000 });
+    await take('earlier-messages');
   }
   if (probeSidebarActions) {
     await row.click({ button: 'right' });
@@ -378,9 +413,15 @@ async function createFixture(directory: string, project: string) {
       const id = '00000000-0000-4000-8000-00000000000' + (index + 1);
       backend.threads.set(id, fixtureThread(id, project, {
         name, updatedAt: date.getTime() / 1000 - 3_600 - index * 60, path: join(directory, id + '.jsonl'),
-        turns: [fixtureTurn('parity-turn-' + index, [
+        turns: [
+          ...(probeMessages && index === 0 ? ['First', 'Second', 'Third'].map(word =>
+            fixtureTurn('old-' + word, [
+              { id: 'old-question-' + word, type: 'userMessage', content: [{ type: 'text', text: word + ' stored prompt.', text_elements: [] }] },
+              { ...agentItem('old-answer-' + word, word + ' stored reply.'), phase: 'final_answer' },
+            ])) : []),
+          fixtureTurn('parity-turn-' + index, [
           { id: 'question-' + index, type: 'userMessage', content: [{ type: 'text', text: 'Workspace parity question.', text_elements: [] }] },
-          { ...agentItem('answer-' + index, index ? 'Another workspace parity answer.' : answer), phase: 'final_answer' },
+          { ...agentItem('answer-' + index, index ? 'Another workspace parity answer.' : probeMessages ? messageMarkdown : answer), phase: 'final_answer' },
         ])],
       }));
     }
@@ -406,11 +447,20 @@ async function createFixture(directory: string, project: string) {
       })), nextCursor: null }));
     }
     backend.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
-    backend.handlers.set('thread/turns/list', params => ({ ...backend.defaultResult('thread/turns/list', params as Record<string, unknown>),
-      data: [...(backend.threads.get(String(params.threadId))?.turns ?? [])].reverse().map(turn => ({ ...turn,
-        items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full',
-      })),
+    if (probeMessages) backend.handlers.set('thread/resume', params => ({
+      ...backend.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0',
     }));
+    backend.handlers.set('thread/turns/list', params => {
+      const turns = [...(backend.threads.get(String(params.threadId))?.turns ?? [])];
+      if (params.sortDirection !== 'asc') turns.reverse();
+      const start = Number(params.cursor ?? '0'), end = start + Number(params.limit ?? 50);
+      return {
+        data: turns.slice(start, end).map(turn => ({ ...turn,
+          items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full',
+        })),
+        nextCursor: end < turns.length ? String(end) : null, backwardsCursor: null,
+      };
+    });
     return backend;
   } catch (error) {
     await backend.close();
@@ -437,7 +487,8 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval ? variants.slice(0, 1) : variants;
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages
+            ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
           const profile = join(root, entry.name + '-' + variant.name);
@@ -451,6 +502,7 @@ try {
             try {
               const context = await browser.newContext(contextOptions(variant));
               try {
+                if (probeMessages) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
                 const page = await context.newPage();
                 const errors: string[] = [];
                 page.on('pageerror', error => errors.push(error.message));

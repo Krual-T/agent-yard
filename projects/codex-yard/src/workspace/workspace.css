@@ -77,7 +77,33 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-transcript { flex: 1; overflow: auto; width: min(100%, 736px); margin-inline: auto; display: flex; flex-direction: column; gap: 32px; padding-block: 32px 24px; font-size: var(--font-ui-size); line-height: 20px; }
 .yard-source-turn { display: flex; flex-direction: column; gap: 24px; }
 .yard-source-transcript p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-source-user-turn { display: flex; flex-direction: column; align-items: flex-end; }
 .yard-source-user-message { align-self: flex-end; max-width: min(100%, 34rem); padding: 12px 16px; border-radius: 18px; }
+.yard-source-message-actions { display: flex; gap: 4px; align-items: center; min-height: 24px; margin-block-start: 6px; }
+.yard-source-user-turn:not(:hover, :focus-within) .yard-source-message-actions { opacity: 0; }
+.yard-source-message-icon { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; color: var(--color-text-tertiary); }
+.yard-source-message-icon:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+.yard-source-earlier-messages { display: flex; align-items: center; justify-content: flex-start; gap: 4px; padding-block-end: 6px; border-bottom: 1px solid var(--color-border); color: var(--color-text-tertiary); text-align: start; }
+.yard-source-earlier-messages:hover { color: var(--color-text-primary); }
+.yard-source-message-markdown { overflow-wrap: anywhere; }
+.yard-source-message-markdown :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
+.yard-source-message-markdown :is(h1, h2) { font-size: 18px; }
+.yard-source-message-markdown h3 { font-size: 16px; }
+.yard-source-message-markdown > * + * { margin-block-start: 8px; }
+.yard-source-message-markdown :is(ul, ol) { padding-inline-start: 24px; }
+.yard-source-message-markdown ul { list-style: disc; }
+.yard-source-message-markdown ol { list-style: decimal; }
+.yard-source-message-markdown li + li { margin-block-start: 2px; }
+.yard-source-message-markdown blockquote { border-inline-start: 2px solid var(--color-border); padding-inline-start: 10px; color: var(--color-text-secondary); }
+.yard-source-message-markdown a { text-decoration: underline; text-underline-offset: 2px; }
+.yard-source-message-markdown :not(pre) > code { background: var(--color-background-primary-ghost-hover); padding: 1px 4px; border-radius: 4px; }
+.yard-source-code { overflow: hidden; margin-block-start: 18px; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-background-primary-ghost-hover); }
+.yard-source-code-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; padding-inline: 16px 10px; }
+.yard-source-code-header > div { display: flex; gap: 8px; }
+.yard-source-code pre { padding: 8px 20px 14px; overflow: auto; font-size: 12px; line-height: 18px; }
+.yard-source-code[data-wrap="true"] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-source-table-scroll { overflow-x: auto; }
+.yard-source-message-markdown :is(th, td) { border: 1px solid var(--color-border); padding: 6px 8px; text-align: start; }
 .yard-source-composer {
   /* Default desktop palettes from the pinned UI's applied app theme. */
   --yard-composer-rail-background: #f6f6f6;

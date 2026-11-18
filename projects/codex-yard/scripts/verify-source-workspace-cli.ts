@@ -418,11 +418,12 @@ try {
             await page.keyboard.press('Escape');
             assert.equal(await summary.getAttribute('aria-expanded'), 'false');
             await send.click();
-            await main.getByText(outputAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            await main.locator('.yard-source-agent-message p').filter({ hasText: 'Created the Yard output fixture.' }).waitFor({ timeout: 12_000 });
             await main.locator('.bg-user-message [plugin-mention-path="plugin://documents@openai-primary-runtime"]').waitFor();
             assert.deepEqual(submitted.at(-1)?.input, [{ type: 'text', text: outputPrompt, text_elements: [] }]);
             assert.equal(submitted.at(-1)?.threadId, thread.id);
-            assert.equal(outputRequests.length, 0);
+            assert.ok(outputRequests.some(request => request.pathname.startsWith('/source-chunks/output-files-')));
+            assert.equal(outputRequests.filter(request => request.pathname.startsWith('/api/files/')).length, 0);
             await summary.click();
             await panel.getByRole('button', { name: outputName, exact: true }).waitFor({ timeout: 10_000 });
             assert.ok(outputRequests.some(request => request.pathname.startsWith('/source-chunks/output-files-')));
