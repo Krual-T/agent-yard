@@ -1,10 +1,18 @@
 ---
 type: Diagnostic
 title: Yard 左侧边栏开合与过渡动画
-description: 11月18日保留侧栏DOM，加入展开240ms、收起200ms过渡；支持连点反转，已通过独立CLI和窄屏验证
+description: 11月18日12点10分随8fa87889上线；保留侧栏DOM、开合过渡和连点反转，已通过独立CLI和窄屏验证
 tags: [codex-yard, performance, sidebar, animation]
 status: stable
 sources:
+  - id: deployment-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-20261118/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 12点10分随发送输入修复来源8fa87889上线正式8765，资源命名空间v27
+  - id: combined-validation-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-20261118/standalone/
+    author: agent:jarvis
+    title: 组合来源的333项测试、九项侧栏界面及七项真实CLI检查通过
   - id: request-20261118
     resource: codex://threads/01a1ec45-233f-7611-867f-b84a68a99537
     author: human:tang-shaokun
@@ -27,7 +35,7 @@ generated:
 
 # Yard 左侧边栏开合与过渡动画
 
-2026-11-18，汤少坤反馈左侧边栏展开和收起都很卡，并追加要求改善过渡动画、让操作更顺滑。本轮实现保留普通开合时的侧栏组件，加入展开240ms、收起200ms的平移和淡入淡出；最终实现`5fb327f8`已合入本地`main`。本轮尚未更新正式实例。
+2026-11-18，汤少坤反馈左侧边栏展开和收起都很卡，并追加要求改善过渡动画、让操作更顺滑。本轮实现保留普通开合时的侧栏组件，加入展开240ms、收起200ms的平移和淡入淡出；最终实现`5fb327f8`已合入本地`main`。12:10（UTC+8）随发送输入修复来源`8fa87889`上线正式8765，页面使用`/web-renderer-v27`；部署与后台保留情况见[发送修复记录](interaction-fixes-2026-11.md#发送后用户气泡延迟2026-11-18已上线)。
 
 ## 卡顿原因与实现
 
@@ -64,5 +72,7 @@ generated:
 - 原标签页、快捷键、草稿跨标签保留、刷新恢复和402px横向溢出检查通过。
 
 最终实现`5fb327f8`再次通过App屏蔽环境下的类型检查、333项自动化检查及完整侧栏界面回归，包含动画起始位置断言；资源地址更新为`/web-renderer-v25`，与同期修复的旧缓存分开。真实CLI验证的源码来源为`b3b7b9e3`，后续修改集中在正文动画起点和资源缓存地址。
+
+12:10发布的来源沿用上述最终侧栏实现。发布前的干净源码中，九项侧栏界面和七项真实CLI检查通过，覆盖实际开合、草稿保留和继续发送，页面异常为0；最终v27来源再次通过类型检查和333项自动化检查。证据见sources的组合验证与部署条目。
 
 原始日志、截图和计时留在项目私有`.local/sidebar-toggle-20261118/`。计时使用合成会话，真实CLI验证单独进行。启动首屏的既有分析继续见[左侧对话列表启动耗时](sidebar-startup-performance.md)。
