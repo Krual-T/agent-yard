@@ -84,7 +84,9 @@ try {
       const open = index % 2 === 1;
       await page.evaluate(() => {
         const initialWidth = document.querySelector('[data-yard-sidebar-slot], .app-shell-left-panel')?.getBoundingClientRect().width ?? 0;
-        const initialMainPosition = document.querySelector('[data-app-shell-main-content-layout]')!.getBoundingClientRect().left;
+        const main = document.querySelector('[data-app-shell-main-content-layout]')!;
+        const anchor = main.querySelector('[contenteditable="true"][role="textbox"]') ?? main;
+        const initialMainPosition = anchor.getBoundingClientRect().left;
         const probe = { click: 0, done: false, initialWidth, initialMainPosition, frames: [] as number[], widths: [] as number[],
           mainPositions: [] as number[], animating: [] as boolean[] };
         Object.assign(window, { yardToggleProbe: probe });
@@ -94,7 +96,7 @@ try {
           const frame = () => {
             probe.frames.push(performance.now());
             probe.widths.push(document.querySelector('[data-yard-sidebar-slot], .app-shell-left-panel')?.getBoundingClientRect().width ?? 0);
-            probe.mainPositions.push(document.querySelector('[data-app-shell-main-content-layout]')!.getBoundingClientRect().left);
+            probe.mainPositions.push(anchor.getBoundingClientRect().left);
             probe.animating.push(document.getAnimations().some(animation => animation.id === 'yard-sidebar-transition' && animation.playState === 'running'));
             if (performance.now() - probe.click < 1000) requestAnimationFrame(frame);
             else probe.done = true;
@@ -125,16 +127,21 @@ try {
     await editor.fill('Sidebar toggle draft');
     await toggle(false);
     const triggerPosition = await trigger().boundingBox();
+    const editorPosition = await editor.boundingBox();
     await trigger().click();
     const animatedSurfaces = await page.evaluate(() => {
       const animations = document.getAnimations().filter(animation => animation.id === 'yard-sidebar-transition');
-      for (const animation of animations) { animation.pause(); animation.currentTime = 120; }
+      for (const animation of animations) { animation.pause(); animation.currentTime = 0; }
       return animations.map(animation => ({ properties: Object.keys((animation.effect as KeyframeEffect).getKeyframes()[0]!),
         sidebar: ((animation.effect as KeyframeEffect).target as HTMLElement).matches('.app-shell-left-panel'),
         workspace: ((animation.effect as KeyframeEffect).target as HTMLElement).matches('[data-app-shell-main-content-layout]') }));
     });
     assert.ok(animatedSurfaces.some(surface => surface.sidebar) && animatedSurfaces.some(surface => surface.workspace), 'Sidebar and workspace must both animate');
     for (const surface of animatedSurfaces) assert.ok(!surface.properties.includes('width'), 'Transitions must not animate layout width');
+    const editorAtStart = await editor.boundingBox();
+    assert.ok(editorPosition && editorAtStart && Math.abs(editorPosition.x - editorAtStart.x) < 1,
+      'Centered content must start at its previous visual position');
+    await page.evaluate(() => { for (const animation of document.getAnimations()) if (animation.id === 'yard-sidebar-transition') animation.currentTime = 120; });
     const midpointTriggerPosition = await trigger().boundingBox();
     assert.ok(triggerPosition && midpointTriggerPosition && Math.abs(triggerPosition.x - midpointTriggerPosition.x) < 1,
       'Fixed sidebar trigger must stay in place during the transition');

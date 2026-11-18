@@ -21,7 +21,11 @@ export function installSidebarMotion() {
     if (!active.size && panel.inert === !open) { commit(); return true; }
     // Read the current visual positions before canceling an interrupted
     // transition. A reversal starts exactly where the previous one reached.
-    const panelBefore = panel.getBoundingClientRect(), workspaceBefore = workspace.getBoundingClientRect();
+    // Centered chat content moves by half the sidebar width. Track a content
+    // anchor so committing the narrower viewport does not jump its text.
+    const anchor = workspace.querySelector<HTMLElement>('[contenteditable="true"][role="textbox"]')
+      ?? workspace.querySelector<HTMLElement>('h1, h2, p') ?? workspace;
+    const panelBefore = panel.getBoundingClientRect(), anchorBefore = anchor.getBoundingClientRect();
     const tabs = row?.querySelector<HTMLElement>('div[data-app-shell-tab-row]');
     const tabsBefore = tabs?.getBoundingClientRect();
     const opacity = getComputedStyle(panel).opacity;
@@ -41,7 +45,8 @@ export function installSidebarMotion() {
       { transform: `translateX(${(panelBefore.left - slotAfter.left) / panelScale}px)`, opacity },
       { transform: open ? 'translateX(0)' : 'translateX(-100%)', opacity: open ? 1 : 0 },
     ], duration);
-    const offset = (workspaceBefore.left - workspaceAfter.left) / workspaceScale;
+    const anchorAfter = anchor.isConnected ? anchor.getBoundingClientRect() : workspaceAfter;
+    const offset = (anchorBefore.left - anchorAfter.left) / workspaceScale;
     if (Math.abs(offset) > 0.5) animate(workspace, [{ transform: `translateX(${offset}px)` }, { transform: 'translateX(0)' }], duration);
     if (tabs?.isConnected && tabsBefore) {
       const after = tabs.getBoundingClientRect();
