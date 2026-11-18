@@ -1,15 +1,15 @@
 import { ArrowLeft, ArrowRight, ChevronDown, FolderOpen, PanelLeft, Search, SquarePen } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute } from '../native/history-startup.ts';
 import type { StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { browserAtoms, composerSettings, history, onTurnCompleted, sendExistingThread, sidebar } from './host.ts';
+import { browserAtoms, composerSettings, history, onTurnCompleted, projectRoot, sendExistingThread, sendNewThread, sidebar } from './host.ts';
 import { Composer } from './composer.tsx';
 import './workspace.css';
 
 function currentRoute() {
-  return initialWorkspaceRoute(document.querySelector<HTMLMetaElement>('meta[name="initial-route"]')?.content,
-    location.search, location.pathname);
+  // The HTML's route metadata describes only the server's first response.
+  return initialWorkspaceRoute(null, location.search, location.pathname);
 }
 
 const initialRoute = currentRoute();
@@ -24,13 +24,13 @@ initialHistory?.catch(() => {});
 configured.catch(() => {});
 
 type History = Awaited<ReturnType<typeof history>>;
+type Configured = Awaited<ReturnType<typeof composerSettings>>;
 
-function Sidebar({ data, active, select, newChat, setProject }: {
+function Sidebar({ data, active, select, newChat }: {
   data: StartupSidebar | undefined;
   active: string | null;
   select(id: string): void;
   newChat(): void;
-  setProject(id: string): void;
 }) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [filter, setFilter] = useState<string>();
@@ -62,12 +62,11 @@ function Sidebar({ data, active, select, newChat, setProject }: {
       </section> : null}
       {data?.projects.length ? <section><h2>Projects</h2>{data.projects.map(project => <div key={project.id}>
         <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(project.id)}
-          onClick={() => {
-            const next = new Set(closed);
-            if (next.delete(project.id)) setProject(project.id);
-            else next.add(project.id);
-            setClosed(next);
-          }}>
+          onClick={() => setClosed(previous => {
+            const next = new Set(previous);
+            if (!next.delete(project.id)) next.add(project.id);
+            return next;
+          })}>
           <FolderOpen size={16} aria-hidden="true" /><span>{project.label}</span>
         </button>
         {!closed.has(project.id) && matching.filter(thread => thread.projectId === project.id).map(thread => row(thread, true))}
@@ -95,17 +94,23 @@ function App() {
   const [route, setRoute] = useState(initialRoute);
   const id = threadId(route);
   const [data, setData] = useState<StartupSidebar>();
-  const [configuredModel, setConfiguredModel] = useState<string>();
+  const [settings, setSettings] = useState<{ projectId?: string; value: Configured }>();
   const [selected, setSelected] = useState<{ id: string; page: History }>();
   const [fault, setFault] = useState<string>();
   const [projectId, setProject] = useState<string>();
+  const generation = useRef(0);
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
   useEffect(() => {
     recent.then(setData, error => setFault(String(error)));
-    configured.then(value => setConfiguredModel(value.modelLabel), error => setFault(String(error)));
   }, []);
   useEffect(() => {
-    const update = () => setRoute(currentRoute());
+    let current = true;
+    const pending = projectId ? projectRoot(projectId).then(composerSettings) : configured;
+    pending.then(value => { if (current) setSettings({ projectId, value }); }, error => { if (current) setFault(String(error)); });
+    return () => { current = false; };
+  }, [projectId]);
+  useEffect(() => {
+    const update = () => { generation.current++; setFault(undefined); setRoute(currentRoute()); };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
   }, []);
@@ -135,15 +140,22 @@ function App() {
     return () => { sequence++; unsubscribe(); };
   }, [id]);
   const navigate = useCallback((to: string) => {
+    generation.current++;
     const url = new URL('/', location.href);
     if (to !== '/') url.searchParams.set('initialRoute', to);
     window.history.pushState(null, '', url);
     setFault(undefined); setRoute(to);
     if (matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
   }, []);
+  function chooseProject(value?: string) {
+    if (value === projectId) return;
+    generation.current++;
+    setFault(undefined); setProject(value);
+  }
   const page = selected?.id === id ? selected?.page : undefined;
   const title = page?.thread?.name ?? data?.threads.find(thread => thread.id === id)?.title;
   const project = data?.projects.find(row => row.id === projectId);
+  const composerConfig = settings?.projectId === projectId ? settings?.value : undefined;
   return <div className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true">
@@ -156,7 +168,7 @@ function App() {
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       {sidebarOpen && <aside className="yard-source-sidebar" aria-label="Sidebar">
-        <Sidebar data={data} active={id} newChat={() => navigate('/')} setProject={setProject}
+        <Sidebar data={data} active={id} newChat={() => navigate('/')}
           select={token => navigate('/local/' + token)} />
       </aside>}
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
@@ -171,14 +183,29 @@ function App() {
           <div className="heading-xl text-center text-default">{project ? 'What should we work on in ' + project.label + '?' : 'What should we build?'}</div>
         </div>}
         <div className="yard-source-composer">
-          <Composer key={id ?? '/'} scope={id ?? 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'} model={configuredModel}
-            onSend={id && page ? async text => {
-              const stillSelected = () => threadId(currentRoute()) === id;
+          <Composer key={id ?? '/'} scope={id ?? 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
+            projects={id ? undefined : { options: data?.projects ?? [], selected: project, select: chooseProject }}
+            settings={composerConfig && { modelLabel: composerConfig.modelLabel, effort: composerConfig.effort,
+              fullAccess: !id && (composerConfig.config.default_permissions === ':danger-full-access'
+                || !composerConfig.config.default_permissions && composerConfig.config.sandbox_mode === 'danger-full-access') }}
+            onSend={id ? page ? async text => {
+              const sendingGeneration = generation.current;
+              const stillSelected = () => generation.current === sendingGeneration && threadId(currentRoute()) === id;
               const { turn } = await sendExistingThread(id, text, stillSelected);
               if (stillSelected()) setSelected(current => current?.id === id && !current.page.turns.some(row => row.id === turn.id)
                 ? { id, page: { ...current.page, turns: [...current.page.turns, turn] } }
                 : current);
-            } : undefined} />
+            } : undefined : async text => {
+              const sendingGeneration = generation.current;
+              const stillComposing = () => generation.current === sendingGeneration && currentRoute() === '/';
+              const { thread, turn } = await sendNewThread(projectId, text, stillComposing);
+              void sidebar().then(setData, error => setFault(String(error)));
+              return () => {
+                if (!stillComposing()) return;
+                setSelected({ id: thread.id, page: { thread, turns: [turn], nextCursor: null } });
+                navigate('/local/' + thread.id);
+              };
+            }} />
         </div>
       </main>
     </div>

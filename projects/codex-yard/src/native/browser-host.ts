@@ -295,6 +295,7 @@ function requestHost(endpoint: string, body: unknown) {
 function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) { return requestHost('thread-projects', { operation, value }); }
 
 Object.assign(window, {
+  workbenchProjectlessThreadCwd: () => requestHost('projectless-thread-cwd', {}),
   workbenchStartupSidebar: {
     load: () => requestHost('startup-sidebar', {}),
     route: currentOwnerRoute,

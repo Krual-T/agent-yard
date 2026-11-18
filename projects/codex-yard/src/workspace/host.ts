@@ -1,11 +1,13 @@
 import type { HostMessage, RpcReply } from '../native/protocol.ts';
 import type { StartupSidebar } from '../native/startup-sidebar.ts';
+import type { SidebarProject } from '../native/backend-sidebar-state.ts';
 import type { ModelSummary, Page, SessionConfig, ThreadResponse, TurnSummary } from '../../lib/codex-protocol.ts';
 
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void> };
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
   workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
+  workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
 };
 const host = window as unknown as WorkspaceWindow;
 
@@ -20,7 +22,8 @@ export class WorkspaceRequestError extends Error {
   }
 }
 
-export function request<T>(method: string, params: Record<string, unknown>, hostId = 'local'): Promise<T> {
+function request<T>(method: string, params: Record<string, unknown>, type = 'mcp-request'): Promise<T> {
+  const hostId = 'local';
   const id = crypto.randomUUID();
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.', method === 'turn/start')), 60_000);
@@ -42,7 +45,7 @@ export function request<T>(method: string, params: Record<string, unknown>, host
       else resolve(reply.result as T);
     }
     window.addEventListener('message', receive);
-    void host.electronBridge.sendMessageFromView({ type: 'mcp-request', hostId, request: { id, method, params } }).catch(fail);
+    void host.electronBridge.sendMessageFromView({ type, hostId, request: { id, method, params } }).catch(fail);
   });
 }
 
@@ -58,6 +61,13 @@ export async function history(threadId: string, cursor: string | null = null) {
 type Model = ModelSummary & { model?: string; displayName?: string };
 type Account = { requiresOpenaiAuth?: boolean };
 
+export async function projectRoot(id: string) {
+  const { project } = await request<{ project: SidebarProject }>('project/read', { projectId: id });
+  const cwd = project.roots[0]?.path;
+  if (!cwd) throw new Error('This project has no workspace folder.');
+  return cwd;
+}
+
 export async function composerSettings(cwd?: string) {
   const [{ config }, models] = await Promise.all([
     request<{ config: SessionConfig }>('config/read', { cwd, includeLayers: false }),
@@ -65,21 +75,47 @@ export async function composerSettings(cwd?: string) {
   ]);
   const model = models.data.find(value => value.model === config.model || value.id === config.model)
     ?? models.data.find(value => value.isDefault);
-  return { config, modelLabel: model?.displayName ?? config.model ?? '' };
+  return { config, modelLabel: model?.displayName ?? config.model ?? '',
+    effort: config.model_reasoning_effort ?? undefined };
+}
+
+async function ensureSignedIn() {
+  const account = await request<Account>('account/read', { refreshToken: false });
+  if (account.requiresOpenaiAuth) throw new Error('Sign in to Codex to send a message.');
+}
+
+function startTurn(threadId: string, text: string) {
+  return request<{ turn: TurnSummary }>('turn/start', {
+    threadId, clientUserMessageId: crypto.randomUUID(),
+    input: [{ type: 'text', text, text_elements: [] }],
+  });
 }
 
 export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean) {
-  const account = await request<Account>('account/read', { refreshToken: false });
-  if (account.requiresOpenaiAuth) throw new Error('Sign in to Codex to send a message.');
+  await ensureSignedIn();
   if (!stillSelected()) throw new Error('The conversation changed before the message was sent.');
   const resumed = await request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true });
   if (resumed.thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
   // Send on the resumed native session, leaving its permissions and model
   // configuration in the daemon. Do not retry a turn whose outcome is unknown.
-  return request<{ turn: TurnSummary }>('turn/start', {
-    threadId, clientUserMessageId: crypto.randomUUID(),
-    input: [{ type: 'text', text, text_elements: [] }],
-  });
+  return startTurn(threadId, text);
+}
+
+export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean) {
+  const check = () => {
+    if (!stillComposing()) throw new Error('The workspace changed before the message was sent.');
+  };
+  await ensureSignedIn();
+  check();
+  const cwd = projectId === undefined ? (await host.workbenchProjectlessThreadCwd()).cwd : await projectRoot(projectId);
+  check();
+  // Reuse the native hidden-start flow. A change of destination during start
+  // leaves the thread private, to be cleaned up by the same host expiry.
+  const { thread } = await request<ThreadResponse>('thread/start', { cwd, historyMode: 'paginated',
+    ...(projectId ? { projectId } : {}) }, 'thread-prewarm-start');
+  check();
+  const { turn } = await startTurn(thread.id, text);
+  return { thread, turn };
 }
 
 export function onTurnCompleted(threadId: string, refresh: () => void) {

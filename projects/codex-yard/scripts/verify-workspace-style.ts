@@ -143,9 +143,13 @@ async function exerciseSend(page: Page, backend: Awaited<ReturnType<typeof creat
   await row.click();
   await page.getByText(answer, { exact: true }).waitFor();
   const editor = page.locator(editorSelector).last();
+  const placeholder = editor.locator('p[data-placeholder]');
+  await editor.fill('');
+  await placeholder.waitFor();
   const send = page.getByRole('button', { name: 'Send message' });
   const text = 'Check the existing workspace permissions';
   await editor.fill(text);
+  await placeholder.waitFor({ state: 'detached' });
   backend.handlers.set('account/read', () => ({ account: null, requiresOpenaiAuth: true }));
   await send.click();
   await page.getByRole('alert').getByText('Sign in to Codex to send a message.').waitFor();
@@ -163,6 +167,19 @@ async function exerciseSend(page: Page, backend: Awaited<ReturnType<typeof creat
   assert.deepEqual(backend.threadPermissions.get(firstThreadId)?.activePermissionProfile, { id: ':read-only', extends: null });
   await page.getByText(text, { exact: true }).waitFor();
   assert.equal(await editor.textContent(), '');
+  await placeholder.waitFor();
+  assert.equal(backend.calls('turn/start').length, 1);
+
+  // Homepage sign-in failures must not allocate an empty native thread.
+  await page.getByRole('button', { name: 'New chat', exact: true }).click();
+  const homeDraft = 'Preserve this draft without starting a session';
+  const starts = backend.calls('thread/start').length;
+  backend.handlers.set('account/read', () => ({ account: null, requiresOpenaiAuth: true }));
+  await editor.fill(homeDraft);
+  await send.click();
+  await page.getByRole('alert').getByText('Sign in to Codex to send a message.').waitFor();
+  assert.equal(await editor.textContent(), homeDraft);
+  assert.equal(backend.calls('thread/start').length, starts);
   assert.equal(backend.calls('turn/start').length, 1);
 }
 
