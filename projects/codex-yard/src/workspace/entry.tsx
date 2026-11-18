@@ -174,7 +174,7 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
         const threads = projectThreads.get(project.id) ?? [];
         const limit = projectLimits.get(key) ?? projectPreviewRows;
         return <div key={project.id}>
-          <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(key)}
+          <button type="button" className="yard-source-action yard-source-project-row sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(key)}
             onClick={() => setClosed(previous => {
               const next = new Set(previous);
               if (!next.delete(key)) next.add(key);
@@ -205,10 +205,10 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={newChat}>
       <SquarePen size={14} aria-hidden="true" />New chat
     </button>
-    <a href={workspacePlugins} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
-      <AtSign size={14} aria-hidden="true" />Plugins
-    </a>
     <nav className="yard-source-nav">
+      <a href={workspacePlugins} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
+        <AtSign size={14} aria-hidden="true" />Plugins
+      </a>
       {data && sections(data, 'local')}
       {remotes.map(remote => <div key={remote.hostId} className="yard-source-remote" data-source-sidebar-host={remote.hostId}>
         <h2>{remote.displayName}</h2>

@@ -149,6 +149,7 @@ try {
           const settingsWrites: Record<string, unknown>[] = [];
           const configWrites: unknown[] = [];
           const catalogRequests: string[] = [];
+          let providerRequests = 0;
           const interrupted: Record<string, unknown>[] = [];
           const scopedLists: Record<string, unknown>[] = [];
           const forks: Record<string, unknown>[] = [];
@@ -175,6 +176,7 @@ try {
             socket.on('framesent', frame => {
               const event = record(JSON.parse(String(frame.payload)));
               if (event.type === 'fetch' && String(event.url).endsWith('/terminal')) terminalCalls.push(record(JSON.parse(String(event.body))));
+              if (event.type === 'fetch' && String(event.url).endsWith('/model-providers')) providerRequests++;
               const request = record(event.request);
               if (request.method === 'turn/start') submitted.push(record(request.params));
               if (request.method === 'thread/settings/update') settingsWrites.push(record(request.params));
@@ -264,8 +266,11 @@ try {
             assert.equal(current.sandbox?.type, 'readOnly');
             assert.equal(current.activePermissionProfile?.id, ':read-only');
             assert.equal(current.approvalPolicy, 'on-request');
-            assert.deepEqual(catalogRequests, []);
-            await main.getByRole('button', { name: /gpt-5\.2-codex High/ }).click();
+            const defaultOption = main.getByRole('button', { name: /Yard Fixture Alpha High/ });
+            await defaultOption.waitFor();
+            assert.deepEqual(catalogRequests, ['model/list']);
+            assert.equal(providerRequests, 0);
+            await defaultOption.click();
             await page.getByRole('slider', { name: 'Power', exact: true }).press('ArrowLeft');
             await main.getByRole('button', { name: /Yard Fixture Alpha Low/ }).waitFor();
             await main.getByRole('button', { name: /Yard Fixture Alpha Low/ }).click();
@@ -471,7 +476,7 @@ try {
 
             await page.goto(app.url, { waitUntil: 'commit' });
             const homeDraft = 'Keep the home draft after changing the default model.';
-            const homeModel = main.getByRole('button', { name: /gpt-5\.2-codex High/ });
+            const homeModel = main.getByRole('button', { name: /Yard Fixture Alpha High/ });
             await editor.fill(homeDraft);
             await homeModel.waitFor();
             const beforeModelMenu = catalogRequests.length;
@@ -485,13 +490,13 @@ try {
             assert.equal(config.model, secondModel);
             assert.equal(config.model_reasoning_effort, 'high');
             await page.reload({ waitUntil: 'commit' });
-            await main.getByRole('button', { name: new RegExp(secondModel + ' High') }).waitFor();
+            await main.getByRole('button', { name: /Yard Fixture Beta High/ }).waitFor();
             assert.equal(await editor.textContent(), homeDraft);
             const oldSettings = await app.control.request('thread/resume', { threadId: thread.id, excludeTurns: true }, { mutating: true });
             assert.equal(oldSettings.reasoningEffort, 'low');
             assert.equal(oldSettings.activePermissionProfile?.id, ':read-only');
 
-            await main.getByRole('button', { name: new RegExp(secondModel + ' High') }).click();
+            await main.getByRole('button', { name: /Yard Fixture Beta High/ }).click();
             const slider = page.getByRole('slider', { name: 'Power' });
             const bounds = await slider.boundingBox();
             assert.ok(bounds);

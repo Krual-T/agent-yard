@@ -33,7 +33,7 @@ const probeProfile = process.argv.includes('--probe-profile');
 const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
 const probeSearch = process.argv.includes('--probe-search');
-const fixtureModel = /^fixture[ -]model(?:\s|$)/i;
+const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
 const olderAnswer = 'Answer from the historical search fixture.';
 const activityText = 'Investigating the isolated workspace';
@@ -94,11 +94,19 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       const element = document.querySelector(selector);
       if (!element) return [];
       const { x, y, width, height } = element.getBoundingClientRect();
-      const { fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor } = getComputedStyle(element);
-      return [[name, { x, y, width, height, fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor }]];
+      const { fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor, letterSpacing,
+        paddingInlineStart, gap, borderRadius } = getComputedStyle(element);
+      return [[name, { x, y, width, height, fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor,
+        letterSpacing, paddingInlineStart, gap, borderRadius }]];
     })), {
       root: 'html', frame: '[data-app-shell-frame]', titlebar: '[data-app-shell-titlebar]',
       sidebar: '#app-shell-sidebar', row: '[data-app-action-sidebar-thread-row]', main: '[data-app-shell-main-content-layout]',
+      sidebarScroll: '[data-app-action-sidebar-scroll], .yard-source-nav',
+      rowTitle: '[data-app-action-sidebar-thread-row] [data-marquee-content] span span, .yard-source-thread > span:first-child',
+      projectHeading: '[data-app-action-sidebar-section-heading="Projects"] button:first-child, [data-app-action-sidebar-section-heading="Projects"] h2',
+      projectRow: '[data-app-action-sidebar-project-row], .yard-source-nav [data-app-action-sidebar-section-heading="Projects"] > div > button',
+      newChat: '#app-shell-sidebar button[aria-label="New chat"], #app-shell-sidebar > button.yard-source-action',
+      threadTitle: '[data-app-shell-titlebar] button.truncate.leading-6, button.yard-source-chat-title',
       welcomeIcon: '[data-testid=home-icon]', welcomeTitle: '.heading-xl', editor: editorSelector,
       composer: '[data-codex-composer-root]', composerFrame: '[data-composer-body]',
       draftText: editorSelector + ' p', utility: '[data-composer-utility-rail]',

@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, t
 import type { SessionConfig, SessionSettings } from '../../lib/codex-protocol.ts';
 import { sessionSettings, threadSettings } from '../../lib/session-settings.ts';
 import { modelIdentity, modelSelection } from '../native/model-selection.ts';
-import { browserAtoms, composerModels, composerPermissions, onThreadSettings, projectRoot, readComposerConfig, resumeThread,
+import { browserAtoms, composerModelPage, composerModels, composerPermissions, onThreadSettings, projectRoot, readComposerConfig, resumeThread,
   saveComposerModel, updateComposerThread, WorkspaceRequestError, writeAtom, type ComposerModel, type ComposerPermission } from './host.ts';
 
 type Settings = {
@@ -205,11 +205,11 @@ function permissionId(options: Options) {
   return values?.sandboxMode ? 'ask' : undefined;
 }
 
-function currentModel(values: Settings['values'] | undefined, catalog: Models | undefined) {
+function currentModel(values: Settings['values'] | undefined, models: ComposerModel[] | undefined) {
   const current = values?.model;
-  if (!current) return catalog?.models.find(model => model.isDefault);
+  if (!current) return models?.find(model => model.isDefault);
   const qualified = values.modelProvider && !modelSelection(current) ? modelIdentity(values.modelProvider, current) : current;
-  return catalog?.models.find(model => [model.id, model.model].some(id => id === current || id === qualified));
+  return models?.find(model => [model.id, model.model].some(id => id === current || id === qualified));
 }
 
 export function FullAccessNotice({ options }: { options: Options }) {
@@ -279,7 +279,7 @@ function ModelPicker({ options, catalog, close }: { options: Options; catalog?: 
   const [page, setPage] = useState<'main' | 'model'>('main');
   const [provider, setProvider] = useState<string>();
   const values = options.settings?.values;
-  const selection = currentModel(values, catalog);
+  const selection = currentModel(values, catalog?.models);
   const currentEffort = values?.reasoningEffort ?? selection?.defaultReasoningEffort ?? undefined;
   const efforts = selection?.supportedReasoningEfforts ?? [];
   const groups = [...new Set(catalog?.models.flatMap(model => {
@@ -322,10 +322,20 @@ function ModelPicker({ options, catalog, close }: { options: Options; catalog?: 
 export function ComposerToolbar({ options, disabled }: { options: Options; disabled: boolean }) {
   const values = options.settings?.values;
   const picked = permissionId(options);
+  const hostId = options.hostId;
+  const ready = options.settings != null;
+  const [labels, setLabels] = useState<ComposerModel[]>();
+  useEffect(() => {
+    // Settings arrive after the editor's first paint. Only the label needs a first page here.
+    if (!ready) return;
+    let current = true;
+    void composerModelPage(hostId).then(page => { if (current) setLabels(page.data); }, () => {});
+    return () => { current = false; };
+  }, [hostId, ready]);
   const permission = usePicker(() => composerPermissions({ hostId: options.hostId, cwd: options.settings?.cwd, model: values?.model,
     projectless: options.projectless, automaticReview: automatic(values) }));
   const models = usePicker(() => composerModels(options.hostId));
-  const model = currentModel(values, models.value);
+  const model = currentModel(values, models.value?.models ?? labels);
   const modelName = model?.displayName ?? modelSelection(values?.model)?.model ?? values?.model ?? 'Loading model…';
   const effort = values?.reasoningEffort ?? model?.defaultReasoningEffort;
   const label = picked ? permissionLabels[picked]?.[0] ?? picked.slice('profile:'.length) : 'Permissions';

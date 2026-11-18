@@ -102,9 +102,21 @@ export async function readComposerConfig(cwd?: string, hostId = 'local') {
   return (await request<{ config: SessionConfig }>('config/read', { cwd, includeLayers: false }, { hostId })).config;
 }
 
+const modelPages = new Map<string, { page: Promise<Page<ComposerModel>>; expiresAt: number }>();
+export function composerModelPage(hostId: string, refresh = false) {
+  const previous = modelPages.get(hostId);
+  if (previous && (previous.expiresAt === Infinity || !refresh && Date.now() < previous.expiresAt)) return previous.page;
+  const next = { page: request<Page<ComposerModel>>('model/list', { limit: 100 }, { hostId }), expiresAt: Infinity };
+  modelPages.set(hostId, next);
+  void next.page.then(() => { next.expiresAt = Date.now() + 60_000; }, () => {
+    if (modelPages.get(hostId) === next) modelPages.delete(hostId);
+  });
+  return next.page;
+}
+
 export async function composerModels(hostId = 'local') {
   const [firstPage, providers] = await Promise.all([
-    request<Page<ComposerModel>>('model/list', { limit: 100 }, { hostId }),
+    composerModelPage(hostId, true),
     host.workbenchModelProviders({ hostId }).catch((): ProviderSnapshot => ({ providers: [] })),
   ]);
   const models = [...firstPage.data];
