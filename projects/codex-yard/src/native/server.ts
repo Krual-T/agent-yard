@@ -66,6 +66,7 @@ import { startupSidebar } from './startup-sidebar.ts';
 import { adaptThreadReadState } from './thread-read-state-renderer.ts';
 import { adaptStateConvergence } from './state-convergence-renderer.ts';
 import { adaptSidebarState } from './sidebar-state-renderer.ts';
+import { adaptSidebarLayout } from './sidebar-layout-renderer.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { ModelProviders } from './model-providers.ts';
 import { ProviderRouting } from './provider-routing.ts';
@@ -107,6 +108,7 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
     content = adaptThreadReadState(path, content);
     content = adaptStateConvergence(path, content);
     content = adaptSidebarState(path, content);
+    content = adaptSidebarLayout(path, content);
     content = adaptStartupModule(path, content);
     content = adaptMessageSubmission(path, content);
   }
