@@ -1,4 +1,4 @@
-import { ArrowUp, Check, FolderClosed, Square } from 'lucide-react';
+import { ArrowUp, Check, FolderClosed, Square, X } from 'lucide-react';
 import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
@@ -71,20 +71,23 @@ function placeholder(label: string) {
   });
 }
 
-type ProjectPicker = { options: StartupProject[]; selected?: StartupProject; select(id?: string): void };
+type ProjectPicker = { menuId: string; options: StartupProject[]; selected?: StartupProject; select(id?: string): void };
 
-function ProjectRail({ options, selected, select }: ProjectPicker) {
+function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
   const menu = useRef<HTMLDivElement>(null);
-  const id = useId();
   const label = selected?.label ?? 'Choose project';
   return <div className="yard-source-project-rail">
     <div data-composer-utility-rail="" className="yard-source-project-rail-surface">
-      <button type="button" aria-label={label} className="yard-source-project-trigger hover:bg-primary-ghost-hover"
-        popoverTarget={id} data-composer-navigation-target="workspace-project">
+      <button type="button" aria-label={selected ? 'Change project: ' + label : label} className="yard-source-project-trigger hover:bg-primary-ghost-hover"
+        popoverTarget={menuId} data-composer-navigation-target="workspace-project">
         <FolderClosed size={14} aria-hidden="true" /><span>{label}</span>
       </button>
+      {selected && <button type="button" className="yard-source-project-clear"
+        onClick={() => select()} title="Don't work in a project" aria-label="Don't work in a project">
+        <X size={12} aria-hidden="true" />
+      </button>}
     </div>
-    <div id={id} ref={menu} popover="auto" aria-label="Workspace projects" className="yard-source-project-menu">
+    <div id={menuId} ref={menu} popover="auto" aria-label="Workspace projects" className="yard-source-project-menu">
       <button type="button" onClick={() => { select(); menu.current?.hidePopover(); }}>
         {!selected && <Check size={14} aria-hidden="true" />}<span>No project</span>
       </button>
@@ -101,17 +104,18 @@ const noStream = () => () => {};
 
 export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void };
 
-export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend }: {
+export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, destinationKnown = true }: {
   ref?: Ref<ComposerHandle>;
   scope: string; label: string;
   projectId?: string;
+  destinationKnown?: boolean;
   projects?: ProjectPicker;
   stream?: TurnStream;
   historyTurns?: TurnSummary[];
   onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[]) => Promise<void | (() => void)>;
 }) {
   const hostId = stream?.hostId ?? 'local';
-  const options = useComposerOptions(stream?.threadId, projectId, hostId);
+  const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
   const mount = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);

@@ -105,6 +105,7 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-profile
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-tool-routes
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-search
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-home-project
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate --source-direct-history
 ```
@@ -132,6 +133,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 搜索面板在用户打开后挂载，输入查询后才向已连接主机发起状态库内的标题搜索；旧查询回包不会覆盖当前结果。项目预览先显示 5 条，每次「Show more」追加 10 条。`--probe-search` 验证原版和候选的展开步进；候选另验证打开首屏之外的会话、返回恢复草稿和键盘操作。修正测试宿主的恢复会话游标后，截图等待模型状态就绪。见 `.local/workspace-style-search-project-aligned/report.json`，面板的命令清单和截图仍有差异。
 
 对齐模型正式名称、项目和会话行位置、文字颜色及快捷操作显示条件后，15 张截图仍有差异。其中浅色桌面首页为 10,897 像素、会话为 18,799 像素，窄屏会话为 43,692 像素。报告见 `.local/workspace-style-row-aligned/report.json`；真实 CLI 回归见 `.local/workspace-source-cli-model-label-final/report.json`。
+
+首页的项目选择随第一批会话返回，使用原版在宿主持久化的 `selected-project`。清除项目和刷新均保留草稿；已保存项目不可用时，须显式选择项目或无项目才可发送。`--probe-home-project` 在原版和候选验证恢复与清除，并核对写入的原生值。真实 CLI 回归在刷新后发送并核对项目和目录，见 `.local/workspace-source-cli-saved-project/report.json`。同机 10 Mbps、50 ms 三轮候选首页左栏和编辑器可用为 656–672 ms、按键绘制为 835–884 ms，再点击会话到历史绘制为从导航起 1,021–1,067 ms，见 `.local/source-startup-saved-project/result.json`。
 
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 

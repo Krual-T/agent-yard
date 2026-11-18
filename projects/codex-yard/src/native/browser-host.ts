@@ -340,6 +340,9 @@ Object.assign(window, {
     }
   },
   workbenchProjectlessThreadCwd: () => requestHost('projectless-thread-cwd', {}),
+  workbenchSelectLocalProject: (projectId?: string) => requestHost('set-global-state', {
+    key: 'selected-project', value: projectId ? { type: 'local', projectId } : null,
+  }),
   workbenchTerminal: {
     watch: terminal.watch.bind(terminal),
     call: (operation: TerminalOperation, args: unknown[]) => {

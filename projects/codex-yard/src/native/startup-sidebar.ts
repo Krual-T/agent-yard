@@ -7,10 +7,19 @@ import type { PriorityThread } from './thread-priority.ts';
 export interface StartupThread { id: string; title: string; projectId: string | null }
 export interface StartupProject { id: string; label: string }
 export interface StartupHost { hostId: string; displayName: string; autoConnect: boolean }
+export type StartupProjectSelection = { type: 'local'; projectId: string } | { type: 'unavailable' };
 export interface StartupSidebar {
   threads: StartupThread[];
   projects: StartupProject[];
   pinnedIds: string[];
+  selectedProject?: StartupProjectSelection | null;
+}
+
+export function startupProjectSelection(value: unknown): StartupProjectSelection | null {
+  if (value == null) return null;
+  const { type, projectId } = record(value);
+  return type === 'local' && typeof projectId === 'string' && projectId !== ''
+    ? { type, projectId } : { type: 'unavailable' };
 }
 
 /** Only the bounded metadata needed to choose a conversation leaves the host. */

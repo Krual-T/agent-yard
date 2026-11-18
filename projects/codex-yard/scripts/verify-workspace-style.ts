@@ -33,6 +33,7 @@ const probeProfile = process.argv.includes('--probe-profile');
 const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
 const probeSearch = process.argv.includes('--probe-search');
+const probeHomeProject = process.argv.includes('--probe-home-project');
 const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
 const olderAnswer = 'Answer from the historical search fixture.';
@@ -58,6 +59,21 @@ function contextOptions(variant: Variant): BrowserContextOptions {
 async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
   checkSend?: (page: Page) => Promise<void>, peer?: Awaited<ReturnType<typeof createFakeCodex>>) {
   const frames: Frame[] = [];
+  const projectState: Array<{ phase: string; method: string; key?: string; value?: unknown }> = [];
+  function traceProjectState(target: Page, phase: string) {
+    if (!probeHomeProject) return;
+    target.on('websocket', socket => {
+      if (!socket.url().endsWith('/native-host')) return;
+      socket.on('framesent', frame => {
+        const message = JSON.parse(String(frame.payload));
+        const method = message.type === 'fetch' ? String(message.url).split('/').at(-1) : message.type;
+        if (!['get-global-state', 'set-global-state'].includes(method)) return;
+        const fields = JSON.parse(message.body ?? '{}');
+        if (fields.key === 'selected-project') projectState.push({ phase, method, key: fields.key, value: fields.value });
+      });
+    });
+  }
+  traceProjectState(page, 'open');
   const editor = page.locator(editorSelector).last();
   const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
   const pinnedRequests = new Set<string>();
@@ -531,6 +547,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   });
   try {
     const home = await restored.newPage();
+    traceProjectState(home, 'restore');
     const errors: string[] = [];
     home.on('pageerror', error => errors.push(error.message));
     await home.clock.setFixedTime(date);
@@ -544,6 +561,24 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
         await home.getByRole('button', { name: 'Toggle side panel', exact: true }).first().waitFor({ state: 'attached' });
       }
       await take('restored-home-draft', home);
+      if (probeHomeProject) {
+        const title = await home.locator('.heading-xl').first().textContent();
+        assert.equal(title, 'What should we work on in Workspace parity project?');
+        const clear = home.getByRole('button', { name: "Don't work in a project", exact: true });
+        await home.locator('[data-composer-navigation-target="workspace-project"]').first().hover();
+        await clear.click();
+        await home.getByText('What should we build?', { exact: true }).waitFor();
+        await waitForModel(home);
+        assert.equal(await home.locator(editorSelector).textContent(), savedDraft);
+        await home.reload({ waitUntil: 'commit' });
+        await waitForModel(home);
+        await home.getByText('What should we build?', { exact: true }).waitFor();
+        assert.equal(await home.locator(editorSelector).textContent(), savedDraft);
+        await writeFile(join(directory, 'home-project-state.json'), JSON.stringify({
+          title,
+          projectState,
+        }, null, 2));
+      }
     } catch (error) {
       await take('restored-home-draft-failed', home);
       throw new Error(variant.name + ' restored draft failed: ' + errors.join('; '), { cause: error });
@@ -741,7 +776,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -774,7 +809,7 @@ try {
       const differences = captures[1] ? await difference(browser, captures[0]!, captures[1]) : null;
       const report = { compared: captures.length === 2, control, differences, editorTimings,
         sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar,
-        searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace) };
+        searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace), homeProjectVerified: probeHomeProject };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

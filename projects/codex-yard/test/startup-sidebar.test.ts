@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { startupSidebar } from '../src/native/startup-sidebar.ts';
+import { startupProjectSelection, startupSidebar } from '../src/native/startup-sidebar.ts';
 
 test('startup metadata respects explicit memberships, project roots and bounded titles without exposing history', () => {
   const globals = {
@@ -24,4 +24,12 @@ test('startup metadata respects explicit memberships, project roots and bounded 
     { id: 'nested', title: 'x'.repeat(240), projectId: 'child' },
   ]);
   assert.equal(startupSidebar(Array.from({ length: 100 }, (_, id) => ({ id: String(id) })), {}).threads.length, 50);
+});
+
+test('source startup distinguishes no project from an unavailable saved destination', () => {
+  assert.equal(startupProjectSelection(null), null);
+  assert.deepEqual(startupProjectSelection({ type: 'local', projectId: 'project-1', root: '/private' }),
+    { type: 'local', projectId: 'project-1' });
+  assert.deepEqual(startupProjectSelection({ type: 'local', projectId: '' }), { type: 'unavailable' });
+  assert.deepEqual(startupProjectSelection({ type: 'remote', projectId: 'project-1', hostId: 'remote' }), { type: 'unavailable' });
 });

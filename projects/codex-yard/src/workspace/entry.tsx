@@ -1,9 +1,9 @@
 import { Archive, ArrowLeft, ArrowRight, AtSign, ChevronDown, FolderOpen, PanelLeft, Pin, PinOff, Search, SquarePen, SquareTerminal } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
-import type { StartupHost, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkThreadFromTurn, initialHistory, interruptTurn, onThreadName, remoteHosts, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
+import type { StartupHost, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkThreadFromTurn, initialHistory, interruptTurn, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -46,7 +46,7 @@ initialView?.pending?.catch(() => {});
 
 function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThread): StartupSidebar {
   const { projects = [], pinnedIds = [], threads = [] } = snapshot ?? {};
-  return { projects, pinnedIds, threads: [thread, ...threads.filter(item => item.id !== thread.id)].slice(0, 50) };
+  return { ...snapshot, projects, pinnedIds, threads: [thread, ...threads.filter(item => item.id !== thread.id)].slice(0, 50) };
 }
 
 type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string };
@@ -246,7 +246,12 @@ function App() {
   const [snapshots, setSnapshots] = useState(() => new Map<string, RemoteSidebar>());
   const [names, setNames] = useState(() => new Map<string, string>());
   const [fault, setFault] = useState<string>();
-  const [projectId, setProject] = useState<string>();
+  const projectMenu = useId();
+  const [projectOverride, setProject] = useState<StartupProjectSelection | null>();
+  const projectSelection = projectOverride === undefined ? data?.selectedProject : projectOverride;
+  const project = projectSelection?.type === 'local' ? data?.projects.find(row => row.id === projectSelection.projectId) : undefined;
+  const projectId = project?.id;
+  const homeDestinationKnown = !!data && (projectSelection === null || !!project);
   const terminalKey = route ?? 'home:' + (projectId ?? '');
   const [terminalSessions, setTerminalSessions] = useState(() => new Map<string, WorkspaceTerminalSession>());
   const generation = useRef(0);
@@ -366,10 +371,18 @@ function App() {
         : error instanceof Error ? error.message : String(error));
     } finally { branching.current = false; }
   }, [stream, navigate, refreshSidebar]);
+  const saveProject = useCallback((value?: string) => {
+    setProject(value ? { type: 'local', projectId: value } : null);
+    const selected = generation.current;
+    void selectLocalProject(value).catch(error => {
+      if (selected === generation.current) setFault(error instanceof Error ? error.message : String(error));
+    });
+  }, []);
   function chooseProject(value?: string) {
-    if (value === projectId) return;
+    if (homeDestinationKnown && value === projectId) return;
     generation.current++;
-    setFault(undefined); setProject(value);
+    setFault(undefined);
+    saveProject(value);
   }
   async function rename(id: string, name: string, hostId: string) {
     await renameThread(id, name, hostId);
@@ -398,6 +411,10 @@ function App() {
   const selectedThread = threadSidebar?.threads.find(thread => thread.id === id);
   const title = route ? names.get(route) ?? page?.thread?.name ?? selectedThread?.title : undefined;
   const threadProject = threadSidebar?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId));
+  const localThreadProjectId = id && hostId === 'local' ? threadProject?.id : undefined;
+  useEffect(() => {
+    if (data && localThreadProjectId && localThreadProjectId !== projectId) saveProject(localThreadProjectId);
+  }, [data, localThreadProjectId, projectId, saveProject]);
   function displayNames(data: StartupSidebar | undefined, hostId: string) {
     if (!data || !names.size) return data;
     return { ...data, threads: data.threads.map(thread => {
@@ -409,7 +426,6 @@ function App() {
     const snapshot = snapshots.get(host.hostId);
     return { ...host, ...snapshot, data: displayNames(snapshot?.data, host.hostId) };
   });
-  const project = data?.projects.find(row => row.id === projectId);
   function commands(): WorkspaceCommand[] {
     return [
       { key: 'new', label: 'New chat', group: 'Quick actions', icon: <SquarePen size={14} />, run: () => navigate('/') },
@@ -448,20 +464,23 @@ function App() {
       </button>
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
+        {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
         {stream ? <Transcript key={route} page={page} stream={stream} more={more} branch={branch} /> : <div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
-          <div className="heading-xl text-center text-default">{project ? 'What should we work on in ' + project.label + '?' : 'What should we build?'}</div>
+          <div className="heading-xl text-center text-default">{project ? <>
+            What should we work on in <button type="button" popoverTarget={projectMenu} className="yard-source-home-project">{project.label}?</button>
+          </> : 'What should we build?'}</div>
         </div>}
         <div className="yard-source-composer">
           <Composer ref={composer} key={route ?? '/'} scope={id ? hostId === 'local' ? id : hostId + ':' + id : 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
-            stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId}
-            projects={id ? undefined : { options: data?.projects ?? [], selected: project, select: chooseProject }}
+            stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId} destinationKnown={!!id || homeDestinationKnown}
+            projects={id ? undefined : { menuId: projectMenu, options: data?.projects ?? [], selected: project, select: chooseProject }}
             onSend={stream ? page ? async (text, _permission, attachments) => {
               const sendingGeneration = generation.current;
               const stillSelected = () => generation.current === sendingGeneration;
               const { turn } = await sendExistingThread(stream.threadId, text, stillSelected, attachments, stream.hostId);
               if (stillSelected()) stream.acknowledge(turn);
-            } : undefined : async (text, permissionChoice, attachments) => {
+            } : undefined : homeDestinationKnown ? async (text, permissionChoice, attachments) => {
               const sendingGeneration = generation.current;
               const stillComposing = () => generation.current === sendingGeneration && currentRoute() === '/';
               let prepared: TurnStream | undefined;
@@ -483,7 +502,7 @@ function App() {
                 prepared?.disconnect();
                 throw error;
               }
-            }} />
+            } : undefined} />
         </div>
         {[...terminalSessions].map(([key, session]) => <TerminalPanel key={session.sessionId} session={session} visible={key === terminalKey}
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}

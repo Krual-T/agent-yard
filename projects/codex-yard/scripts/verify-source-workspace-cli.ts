@@ -288,9 +288,11 @@ try {
             await seeStreaming(firstAnswer, answer, existingStream.release);
             assert.equal(provider.requests, 2);
             await page.getByRole('button', { name: 'New chat', exact: true }).click();
-            await page.getByRole('button', { name: 'Choose project', exact: true }).click();
+            await page.locator('[data-composer-navigation-target="workspace-project"]').click();
             const menu = page.locator('[popover]:popover-open');
             await menu.getByRole('button', { name: projectName, exact: true }).click();
+            await page.reload({ waitUntil: 'commit' });
+            await page.getByRole('button', { name: 'Change project: ' + projectName, exact: true }).waitFor();
             await verifyNewConversation(projectPrompt, projectAnswer, project.id);
             await page.getByRole('button', { name: 'New chat', exact: true }).click();
             assert.equal(await editor.textContent(), '');

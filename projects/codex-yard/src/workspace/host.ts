@@ -16,6 +16,7 @@ type WorkspaceWindow = Window & {
   workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
   workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
+  workbenchSelectLocalProject(projectId?: string): Promise<{ success: boolean }>;
   workbenchSidechatThreads: BrowserSidechatThreads;
   workbenchStageFiles(files: File[]): Promise<void>;
   workbenchUploadLocalFileAttachments(hostId: string, files: Array<{ fsPath: string }>): Promise<Array<{ fsPath: string }>>;
@@ -29,6 +30,7 @@ export function sidebar(hostId = 'local', searchTerm?: string) {
 }
 
 export const remoteHosts = () => host.workbenchStartupSidebar.hosts();
+export const selectLocalProject = (projectId?: string) => host.workbenchSelectLocalProject(projectId);
 export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
 
 export const sidechats = host.workbenchSidechatThreads;

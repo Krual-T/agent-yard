@@ -65,7 +65,7 @@ import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { adaptConversationHistory } from './conversation-history-renderer.ts';
 import { adaptStartupModule } from './startup-renderer.ts';
 import { adaptMessageSubmission } from './message-submission-renderer.ts';
-import { startupSidebar } from './startup-sidebar.ts';
+import { startupProjectSelection, startupSidebar } from './startup-sidebar.ts';
 import { adaptThreadReadState } from './thread-read-state-renderer.ts';
 import { adaptStateConvergence } from './state-convergence-renderer.ts';
 import { adaptSidebarState } from './sidebar-state-renderer.ts';
@@ -1006,7 +1006,11 @@ export async function createNativeWorkbench(options: Options = {}) {
           archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true, ...(searchTerm ? { searchTerm } : {}) }));
         if (!searchTerm) await sidebar.observeThreadList(hostId, result);
         const pins = hostId === 'local' ? undefined : (await sidebar.pins.list({ hostId })).threadIds;
-        return startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {}, hostId, pins);
+        const snapshot = startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {}, hostId, pins);
+        if (options.sourceWorkspace && hostId === 'local' && !searchTerm) {
+          snapshot.selectedProject = startupProjectSelection(globals['selected-project']);
+        }
+        return snapshot;
       }
       case 'source-workspace-hosts': {
         if (!options.sourceWorkspace) throw new Error('The source workspace is disabled.');

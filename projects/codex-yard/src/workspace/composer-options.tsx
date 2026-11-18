@@ -13,7 +13,7 @@ type Settings = {
   values: Partial<SessionSettings>;
 };
 
-export function useComposerOptions(threadId?: string, projectId?: string, hostId = 'local') {
+export function useComposerOptions(threadId?: string, projectId?: string, hostId = 'local', destinationKnown = true) {
   const key = threadId ? hostId + ':' + threadId : 'new:' + (projectId ?? '');
   const [snapshot, setSnapshot] = useState<Settings>();
   const [permission, setPermission] = useState<{ key: string; choice: ComposerPermission }>();
@@ -37,6 +37,7 @@ export function useComposerOptions(threadId?: string, projectId?: string, hostId
   }
 
   useEffect(() => {
+    if (!destinationKnown) return;
     let current = true;
     let received: Partial<SessionSettings> = {};
     const cleanup = threadId && onThreadSettings(threadId, event => {
@@ -59,9 +60,9 @@ export function useComposerOptions(threadId?: string, projectId?: string, hostId
       cancelAnimationFrame(frame);
       cancelAnimationFrame(afterPaint);
     };
-  }, [key, threadId, projectId, hostId]);
+  }, [key, threadId, projectId, hostId, destinationKnown]);
 
-  const settings = snapshot?.key === key ? snapshot : undefined;
+  const settings = destinationKnown && snapshot?.key === key ? snapshot : undefined;
   const draftPermission = permission?.key === key ? permission.choice : undefined;
 
   async function change(write: () => Promise<unknown>) {
