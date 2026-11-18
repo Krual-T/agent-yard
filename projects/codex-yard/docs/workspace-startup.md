@@ -70,6 +70,8 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 
 加号菜单的文件入口复用现有 HTTP 上传，支持本机选文件、拖放和粘贴。同名文件有独立的暂存路径。提交时向 App Server 传递原版请求格式：普通文件使用附件路径，图片再添加 `localImage` 输入。上传未完成时暂停发送，失败保留文字草稿，切换项目或会话后忽略旧上传的回执。收到发送回执后只移除本次发送的附件。文件夹、SSH 附件和加号菜单的其他动作待接入。
 
+会话标题直接可编辑。Enter 或失焦提交给 App Server，Escape 取消；保存失败保留输入，标题和侧栏只显示已确认的名字。会话同时出现在固定、项目和最近区域时，仅一个位置标记为选中。窄屏左栏按原版宽度 240 px 显示；点选会话或点正文后维持展开，由侧栏按钮关闭。
+
 构建后用以下测试检查候选：
 
 ```sh
@@ -80,9 +82,13 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-outputs
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-toolbar
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-attachments
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-header
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-mobile-sidebar
 ```
 
-样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 对照创建菜单和追加草稿，检查该操作没有发送消息。`--probe-toolbar` 对照模型滑杆、权限菜单和全访问提示的隐藏偏好。`--probe-attachments` 对照加号菜单和选文件后的草稿。真实 CLI 回归覆盖设置保存、滑杆拖动、同名文件、粘贴图片、上传失败和切换会话。通过 `--control` 让两侧都运行原版，可定位动效和异步状态带来的拍摄差异。
+样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 对照创建菜单和追加草稿，检查该操作没有发送消息。`--probe-toolbar` 对照模型滑杆、权限菜单和全访问提示的隐藏偏好。`--probe-attachments` 对照加号菜单和选文件后的草稿。`--probe-header` 对照标题编辑态；`--probe-mobile-sidebar` 以触屏事件验证左栏开关和点击行为。真实 CLI 回归覆盖设置保存、滑杆拖动、同名文件、粘贴图片、上传失败、切换会话和改名。通过 `--control` 让两侧都运行原版，可定位动效和异步状态带来的拍摄差异。
+
+标题区和窄屏左栏调整后的对照见 `.local/workspace-style-header-mobile-final/report.json`。候选编辑器冷加载后 209–240 ms 可命中；浅色桌面、深色桌面和窄屏会话分别还有 50,551、43,050、48,471 个差异像素。触屏行为检查通过，像素门槛仍未通过。
 
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 

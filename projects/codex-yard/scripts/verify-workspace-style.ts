@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
+import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 
@@ -22,6 +22,8 @@ const firstThreadId = '00000000-0000-4000-8000-000000000001';
 const probeOutputs = process.argv.includes('--probe-outputs');
 const probeToolbar = process.argv.includes('--probe-toolbar');
 const probeAttachments = process.argv.includes('--probe-attachments');
+const probeHeader = process.argv.includes('--probe-header');
+const probeMobileSidebar = process.argv.includes('--probe-mobile-sidebar');
 
 type Variant = { name: string; options: BrowserContextOptions };
 const variants: Variant[] = [
@@ -40,8 +42,19 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   const frames: Frame[] = [];
   const editor = page.locator(editorSelector).last();
   const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
+  const activate = (target: Locator) => variant.options.hasTouch ? target.tap() : target.click();
+  const sidebarHit = () => page.evaluate(() => document.querySelector('#app-shell-sidebar')?.contains(document.elementFromPoint(20, 100)) ?? false);
+  async function toggleSidebar() {
+    const toggles = page.locator(sidebarToggle);
+    const clickable = await toggles.evaluateAll(elements => elements.findIndex(element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    }));
+    assert.ok(clickable >= 0, 'A sidebar toggle must be hit-testable.');
+    await activate(toggles.nth(clickable));
+  }
   async function take(state: string, target = page) {
-    await target.mouse.move(0, 0);
+    if (!variant.options.hasTouch) await target.mouse.move(0, 0);
     await target.evaluate(async () => {
       await document.fonts.ready;
       await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
@@ -88,12 +101,30 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
-  if (!(await row.isVisible())) await page.locator(sidebarToggle).first().click();
+  if (!(variant.options.hasTouch ? await sidebarHit() : await row.isVisible())) await toggleSidebar();
   await row.waitFor();
   await take('sidebar');
-  await row.click();
+  await activate(row);
   await page.getByText(answer, { exact: true }).waitFor();
   await take('conversation');
+  if (probeMobileSidebar) {
+    assert.equal(await sidebarHit(), true, 'The sidebar remains open after selecting a conversation.');
+    await page.touchscreen.tap(380, 415);
+    await take('after-sidebar-outside-click');
+    assert.equal(await sidebarHit(), true, 'Tapping the transcript does not close the mobile sidebar.');
+    await toggleSidebar();
+    await take('conversation-with-sidebar-closed');
+    assert.equal(await sidebarHit(), false, 'The control closes the drawer.');
+  }
+  if (probeHeader) {
+    const titlebar = page.locator('[data-app-shell-titlebar]');
+    await titlebar.getByRole('button', { name: conversation, exact: true }).click();
+    const title = titlebar.getByRole('textbox');
+    await title.waitFor();
+    assert.equal(await title.inputValue(), conversation);
+    await take('rename');
+    await title.press('Escape');
+  }
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
@@ -320,7 +351,9 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        for (const variant of sendOnly || probeOutputs || probeToolbar || probeAttachments ? variants.slice(0, 1) : variants) {
+        const selectedVariants = probeMobileSidebar ? variants.slice(-1)
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader ? variants.slice(0, 1) : variants;
+        for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
           const profile = join(root, entry.name + '-' + variant.name);
           await mkdir(profile);

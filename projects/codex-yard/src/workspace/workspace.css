@@ -16,15 +16,25 @@
 :root[data-theme="dark"] .yard-source-frame { color-scheme: dark; }
 
 .yard-source-titlebar { position: absolute; z-index: 30; height: 46px; inset: 0 0 auto; display: flex; align-items: center; gap: 2px; padding-inline: 5px; pointer-events: none; }
-.yard-source-titlebar button { display: grid; place-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--color-text-tertiary); pointer-events: auto; }
-.yard-source-titlebar button:hover { background: var(--color-background-primary-ghost-hover); }
-.yard-source-tab { margin-left: max(0px, calc(var(--yard-sidebar-width) - 103px)); padding-inline: 12px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 80px; }
-.yard-source-titlebar button { flex: none; }
-.yard-source-frame[data-app-shell-sidebar-open="false"] .yard-source-tab { margin-left: 0; }
+.yard-source-titlebar > button { flex: none; display: grid; place-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--color-text-tertiary); pointer-events: auto; }
+.yard-source-titlebar > button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-titlebar[data-source-chat]::after { content: ""; position: absolute; inset: 100% 0 auto var(--yard-header-content-left, 0px); height: 1px; background: var(--yard-thread-header-divider, #e4e4e5); }
+.yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 90px; }
+.yard-source-tab { display: flex; align-items: center; gap: 4px; min-width: 0; margin-inline-start: max(0px, calc(var(--yard-header-content-left, 0px) - 106px)); padding-inline-start: 8px; }
+.yard-source-tab-project { flex: none; display: grid; place-items: center; width: 28px; height: 28px; pointer-events: auto; }
+.yard-source-chat-title { min-width: 0; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 24px; padding-inline: 6px; border-radius: 6px; text-align: start; font-weight: 500; pointer-events: auto; }
+button.yard-source-chat-title:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
+input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-border)); background: var(--color-background-primary-ghost-hover); }
+.yard-source-title-error { position: absolute; inset: 100% auto auto var(--yard-header-content-left, 0px); padding: 4px 8px; background: var(--color-surface); color: var(--color-text-danger); font-size: 13px; }
+:root[data-theme="dark"] .yard-source-titlebar { --yard-thread-header-divider: #3c3c3c; }
+@media (min-width: 768px) {
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-titlebar { --yard-header-content-left: calc(var(--yard-sidebar-width) + 1px); }
+  :root[data-theme="dark"] .yard-source-titlebar::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: max(0px, calc(var(--yard-header-content-left, 0px) - 1px)); background: #121212; }
+}
 .yard-source-body { display: flex; flex: 1; min-height: 0; min-width: 0; }
 .yard-source-sidebar { width: var(--yard-sidebar-width); flex: none; padding: 46px 0 0; }
 .yard-source-brand { height: 32px; font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+.yard-source-brand-compact { display: none; }
 .yard-source-search { margin-inline-start: auto; width: 24px; height: 24px; display: grid; place-content: center; color: var(--color-text-tertiary); }
 .yard-source-filter { margin: 0 8px; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 8px; }
 .yard-source-action, .yard-source-thread { display: flex; width: 100%; align-items: center; text-align: start; gap: 8px; min-height: 31px; padding: 4px 8px; border-radius: 8px; font-size: var(--font-ui-size, 14px); }
@@ -146,6 +156,7 @@
 .yard-source-right-controls button, .yard-source-sidechat-tabbar button { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 10px; color: var(--color-text-tertiary); }
 .yard-source-right-controls button:hover, .yard-source-right-controls button[aria-expanded="true"], .yard-source-sidechat-tabbar button:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
 .yard-source-summary { position: absolute; z-index: 10; inset: 55px 8px auto auto; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 63px); overflow: auto; padding-block: 10px; }
+:root[data-theme="dark"] .yard-source-summary { --color-surface-elevated-secondary: #2d2d2d; }
 .yard-source-summary h2, .yard-source-summary p { padding: 5px 12px; color: var(--color-text-tertiary); font-size: 13px; }
 .yard-source-sidechat-list { margin: 8px 8px 0; border-top: .5px solid var(--color-border); }
 .yard-source-sidechat-list button, .yard-source-sidechat-new button { display: flex; align-items: center; gap: 8px; padding: 5px 12px; min-height: 32px; width: 100%; border-radius: 8px; font-size: 13px; text-align: start; }
@@ -199,8 +210,11 @@
   .yard-source-main:has(~ .yard-source-sidechat) { visibility: hidden; }
 }
 @media (max-width: 767px) {
-  .yard-source-sidebar { position: absolute; inset: 0 auto 0 0; width: min(var(--yard-sidebar-width), 85%); z-index: 20; background: var(--color-background-surface, light-dark(#fff, #181818)); }
+  .yard-source-sidebar { position: absolute; inset: 0 auto 0 0; width: min(240px, 85%); z-index: 20; border: 1px solid var(--color-border); border-inline-start: 0; border-radius: 0 12px 12px 0; background: var(--color-surface); }
+  .yard-source-brand-compact { display: inline; }
+  .yard-source-brand-wide { display: none; }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-titlebar { --yard-header-content-left: min(240px, 85%); }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-titlebar > :is(.yard-source-tab, button:not([data-app-shell-sidebar-trigger])) { visibility: hidden; }
   .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 0; }
-  .yard-source-tab { margin-left: 0; }
   .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-right-controls { z-index: 15; }
 }

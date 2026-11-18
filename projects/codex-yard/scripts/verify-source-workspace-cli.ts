@@ -547,6 +547,24 @@ try {
               await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
               assert.equal(await main.getByText('late.txt', { exact: true }).count(), 0);
             } finally { gate.release(); }
+
+            const header = page.locator('[data-app-shell-titlebar]');
+            const title = header.locator('[data-source-thread-title] button');
+            const titleEdit = header.getByRole('textbox', { name: 'Chat title', exact: true });
+            const originalTitle = await title.textContent();
+            await title.click();
+            await titleEdit.fill('Discard this title change');
+            await titleEdit.press('Escape');
+            assert.equal(await title.textContent(), originalTitle);
+            await title.click();
+            const renamed = 'Isolated renamed chat';
+            await titleEdit.fill(renamed);
+            await titleEdit.press('Enter');
+            await header.getByRole('button', { name: renamed, exact: true }).waitFor();
+            await page.locator('#app-shell-sidebar [aria-current="page"]').getByText(renamed, { exact: true }).waitFor();
+            const currentTitle = await app.control.request('thread/read', { threadId: thread.id, includeTurns: false });
+            assert.equal(currentTitle.thread.name, renamed);
+            assert.equal(await page.locator('#app-shell-sidebar [aria-current="page"]').count(), 1);
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
@@ -558,7 +576,7 @@ try {
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified model and permission controls, draft retention, real sends and streaming, IME, scoped stop, saved side chats, Outputs, and local file/image attachments with upload failures and navigation.', errors };
+            result: 'Verified model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, and native chat rename and selection.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

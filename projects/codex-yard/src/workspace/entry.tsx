@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute } from '../native/history-startup.ts';
 import type { StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { browserAtoms, history, sendExistingThread, sendNewThread, sidebar } from './host.ts';
+import { browserAtoms, history, onThreadName, renameThread, sendExistingThread, sendNewThread, sidebar } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
 import { TurnStream } from './turn-stream.ts';
+import { ThreadTitle } from './thread-title.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -43,19 +44,25 @@ function Sidebar({ data, active, select, newChat }: {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [filter, setFilter] = useState<string>();
   const matching = data?.threads.filter(thread => !filter || thread.title.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) ?? [];
-  function row(thread: StartupThread, leadingIcon = false) {
+  const activeProject = matching.find(thread => thread.id === active)?.projectId;
+  const selectedSection = active && data?.pinnedIds.includes(active) ? 'pinned'
+    : activeProject && !closed.has(activeProject) && data?.projects.some(project => project.id === activeProject) ? 'project' : 'recent';
+  function row(thread: StartupThread, section: 'pinned' | 'project' | 'recent') {
+    const selected = thread.id === active && section === selectedSection;
     return <button type="button" key={thread.id} className="yard-source-thread sidebar-item hover:bg-primary-ghost-hover"
       data-app-action-sidebar-thread-row="" data-app-action-sidebar-thread-host-id="local"
       data-app-action-sidebar-thread-id={'local:' + thread.id}
-      data-app-action-sidebar-thread-selected={thread.id === active}
+      data-app-action-sidebar-thread-selected={selected}
       data-app-action-sidebar-thread-title={thread.title} aria-label={thread.title}
-      aria-current={thread.id === active ? 'page' : undefined} data-in-project={leadingIcon || undefined} onClick={() => select(thread.id)}>
+      aria-current={selected ? 'page' : undefined} data-in-project={section === 'project' || undefined} onClick={() => select(thread.id)}>
       <span dir="auto">{thread.title}</span>
     </button>;
   }
   return <div id="app-shell-sidebar" className="select-none relative box-border flex h-full w-full isolate flex-col">
     <div className="yard-source-brand">
-      <img alt="" width="22" height="22" src="/brand/icon.svg" /><span>Codex Yard</span><ChevronDown size={12} className="text-tertiary" />
+      <img alt="" width="22" height="22" src="/brand/icon.svg" />
+      <span className="yard-source-brand-wide">Codex Yard</span><span className="yard-source-brand-compact">Yard</span>
+      <ChevronDown size={12} className="text-tertiary" />
       <button type="button" className="yard-source-search" title="Find conversations" aria-label="Find conversations"
         aria-expanded={filter !== undefined} onClick={() => setFilter(value => value === undefined ? '' : undefined)}><Search size={14} /></button>
     </div>
@@ -66,7 +73,7 @@ function Sidebar({ data, active, select, newChat }: {
     </button>
     <nav className="yard-source-nav">
       {data?.pinnedIds.length ? <section><h2>Pinned</h2>
-        {matching.filter(thread => data.pinnedIds.includes(thread.id)).map(thread => row(thread))}
+        {matching.filter(thread => data.pinnedIds.includes(thread.id)).map(thread => row(thread, 'pinned'))}
       </section> : null}
       {data?.projects.length ? <section><h2>Projects</h2>{data.projects.map(project => <div key={project.id}>
         <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(project.id)}
@@ -77,9 +84,9 @@ function Sidebar({ data, active, select, newChat }: {
           })}>
           <FolderOpen size={16} aria-hidden="true" /><span>{project.label}</span>
         </button>
-        {!closed.has(project.id) && matching.filter(thread => thread.projectId === project.id).map(thread => row(thread, true))}
+        {!closed.has(project.id) && matching.filter(thread => thread.projectId === project.id).map(thread => row(thread, 'project'))}
       </div>)}</section> : null}
-      {data && <section><h2>Recents</h2>{matching.map(thread => row(thread))}</section>}
+      {data && <section><h2>Recents</h2>{matching.map(thread => row(thread, 'recent'))}</section>}
     </nav>
   </div>;
 }
@@ -89,6 +96,7 @@ function App() {
   const stream = view?.stream;
   const id = stream?.threadId;
   const [data, setData] = useState<StartupSidebar>();
+  const [names, setNames] = useState(() => new Map<string, string>());
   const [fault, setFault] = useState<string>();
   const [projectId, setProject] = useState<string>();
   const generation = useRef(0);
@@ -102,6 +110,10 @@ function App() {
       setData(data);
     }, error => setFault(String(error)));
   }, []);
+  const rememberName = useCallback((id: string, name: string) => {
+    setNames(previous => previous.get(id) === name ? previous : new Map(previous).set(id, name));
+  }, []);
+  useEffect(() => onThreadName(rememberName), [rememberName]);
   useEffect(() => {
     const update = () => { generation.current++; setFault(undefined); setView(openRoute(currentRoute())); };
     window.addEventListener('popstate', update);
@@ -123,28 +135,34 @@ function App() {
     if (to !== '/') url.searchParams.set('initialRoute', to);
     window.history.pushState(null, '', url);
     setFault(undefined); setView(prepared ?? openRoute(to));
-    if (matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
   }, []);
   function chooseProject(value?: string) {
     if (value === projectId) return;
     generation.current++;
     setFault(undefined); setProject(value);
   }
-  const title = page?.thread?.name ?? data?.threads.find(thread => thread.id === id)?.title;
+  const selectedThread = data?.threads.find(thread => thread.id === id);
+  const title = id ? names.get(id) ?? page?.thread?.name ?? selectedThread?.title : undefined;
+  const threadProject = data?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId));
+  const displayedSidebar = data && names.size ? { ...data, threads: data.threads.map(thread => {
+    const name = names.get(thread.id);
+    return name ? { ...thread, title: name } : thread;
+  }) } : data;
   const project = data?.projects.find(row => row.id === projectId);
   return <div className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
-    <header className="yard-source-titlebar" data-app-shell-titlebar="true">
+    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={id ? '' : undefined}>
       <button type="button" title="Back" aria-label="Back" onClick={() => window.history.back()}><ArrowLeft size={16} /></button>
       <button type="button" title="Forward" aria-label="Forward" onClick={() => window.history.forward()}><ArrowRight size={16} /></button>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onClick={() => setSidebarOpen(value => !value)}><PanelLeft size={16} /></button>
-      {id && <span className="yard-source-tab">{title}</span>}
+      {id && title && <ThreadTitle key={id} name={title} project={threadProject?.label}
+        rename={async name => { await renameThread(id, name); rememberName(id, name); }} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       {sidebarOpen && <aside className="yard-source-sidebar" aria-label="Sidebar">
-        <Sidebar data={data} active={id ?? null} newChat={() => navigate('/')}
+        <Sidebar data={displayedSidebar} active={id ?? null} newChat={() => navigate('/')}
           select={token => navigate('/local/' + token)} />
       </aside>}
       <div className="yard-source-workspace" ref={workspace}>

@@ -180,6 +180,21 @@ export function interruptTurn(threadId: string, turnId: string) {
   return request('turn/interrupt', { threadId, turnId });
 }
 
+export function renameThread(threadId: string, name: string) {
+  return request('thread/name/set', { threadId, name });
+}
+
+export function onThreadName(update: (threadId: string, name: string) => void) {
+  const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string; threadName?: string } }>) => {
+    if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'mcp-notification' ||
+        event.data.hostId !== 'local' || event.data.method !== 'thread/name/updated') return;
+    const { threadId, threadName } = event.data.params ?? {};
+    if (threadId && threadName) update(threadId, threadName);
+  };
+  window.addEventListener('message', receive);
+  return () => window.removeEventListener('message', receive);
+}
+
 export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean,
   observe: (id: string) => void, permissionChoice?: string, attachments: readonly PromptAttachment[] = []) {
   const check = () => {
