@@ -143,6 +143,18 @@ try {
   await activity.click();
   await page.getByText('HISTORY_ACTIVITY_OK', { exact: false }).first().waitFor({ timeout: 10000 });
   checks.push('Original Worked control loads only its CLI turn; native command control shows the deferred output');
+  const sidebar = await page.locator('#app-shell-sidebar').elementHandle();
+  const sidebarTrigger = page.locator('[data-app-shell-sidebar-trigger]:visible').first();
+  await page.getByRole('textbox').last().fill('CLI sidebar draft');
+  for (const open of [false, true]) {
+    await sidebarTrigger.click();
+    await page.waitForFunction(open => document.querySelector('[data-app-shell-sidebar-open]')?.getAttribute('data-app-shell-sidebar-open') === String(open)
+      && !document.getAnimations().some(animation => animation.id === 'yard-sidebar-transition'), open);
+  }
+  assert.ok(await sidebar!.evaluate(element => element === document.querySelector('#app-shell-sidebar')));
+  assert.equal(await page.getByRole('textbox').last().innerText(), 'CLI sidebar draft');
+  await page.getByText('CLI response 0/3', { exact: true }).waitFor();
+  checks.push('Sidebar collapse/reopen retains its DOM, draft and real CLI conversation');
   await page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: 'CLI switch fixture' }).first().click();
   await page.getByText('CLI response 1/3', { exact: true }).waitFor({ timeout: 10000 });
   const editor = page.getByRole('textbox').last();

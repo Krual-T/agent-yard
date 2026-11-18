@@ -26,6 +26,7 @@ import { installModelProviders } from './model-provider-view.tsx';
 import { mountStartupSidebar } from './startup-sidebar-view.tsx';
 import type { StartupSidebarBridge } from './startup-sidebar-view.tsx';
 import { PersistedStateStartup } from './persisted-state-startup.ts';
+import { installSidebarMotion } from './sidebar-motion.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.
@@ -52,6 +53,7 @@ interface RendererApplication {
 performance.mark('workbench-entry');
 installConversationHistory();
 installMobileInput();
+installSidebarMotion();
 // Sidebar row drags capture touch pointers before native scrolling can start.
 // Keep touch taps (click) and the rows' actual buttons, while leaving mouse and
 // keyboard drag behavior with the original renderer.
