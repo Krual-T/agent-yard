@@ -8,6 +8,6 @@
 * [Codex Yard 已停止的 React 迁移](react-migration-2026-10.md) - 10月28—30日React重建、审查及停止恢复原版快照的历史
 * [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 11月18日部署a06e4d0f，正式HTTPS冷测真实列表0.23–0.29秒、提前输入0.85–0.88秒
 * [Yard 侧边对话归入父对话](sidebar-thread-tree.md) - 11月18日已部署93c5df16：侧边对话持久归入可展开父项，支持嵌套和刷新恢复
-* [Yard 左侧边栏开合与过渡动画](sidebar-toggle-performance.md) - 11月18日12点10分动画随8fa87889上线；采样定位55ms样式重算，首屏文件夹图标修复已通过验证，待部署
+* [Yard 左侧边栏开合与过渡动画](sidebar-toggle-performance.md) - 11月18日动画与首屏文件夹已随a06e4d0f/v29上线，正式HTTPS验证通过；保留55ms样式重算诊断
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
 * [Yard 状态归属与后端复用](thread-state-ownership.md) - 11月18日按官方宿主生命周期修复预热New chat，移除内容过滤；修复待部署
