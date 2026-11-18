@@ -626,6 +626,47 @@ try {
             await page.getByRole('menuitem', { name: 'Unpin', exact: true }).click();
             await pinned.waitFor({ state: 'hidden' });
             await chatRow.first().waitFor();
+            const originalHistory = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+              threadId: thread.id, sortDirection: 'asc', itemsView: 'summary', limit: 10,
+            });
+            assert.ok(originalHistory.data.length > 1);
+            const lastTurnId = originalHistory.data[0]!.id;
+            const seed = main.getByText(seedAnswer, { exact: true });
+            const turns = main.locator('[data-turn-status]');
+            while (!(await seed.count())) {
+              const earlier = main.getByRole('button', { name: 'Load earlier messages' });
+              assert.ok(await earlier.count(), 'The seed reply can be reached using history pagination.');
+              const loaded = await turns.count();
+              await earlier.click();
+              await turns.nth(loaded).waitFor({ state: 'attached', timeout: 5_000 });
+            }
+            const branchDraft = 'Preserve the original draft while branching.';
+            await editor.fill(branchDraft);
+            await main.locator('article').filter({ has: page.getByText(seedAnswer, { exact: true }) })
+              .getByRole('button', { name: 'More actions', exact: true }).click();
+            await page.getByRole('menuitem', { name: 'Fork chat from here', exact: true }).click();
+            await page.waitForURL(url => {
+              const to = url.searchParams.get('initialRoute');
+              return !!to?.startsWith('/local/') && to !== '/local/' + thread.id;
+            });
+            const branchId = new URL(page.url()).searchParams.get('initialRoute')!.slice('/local/'.length);
+            const branched = await app.control.request('thread/read', { threadId: branchId, includeTurns: false });
+            assert.equal(branched.thread.forkedFromId, thread.id);
+            assert.ok(!branched.thread.attachedToThreadId && !branched.thread.ephemeral);
+            const branchHistory = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+              threadId: branchId, sortDirection: 'asc', itemsView: 'summary', limit: 10,
+            });
+            assert.equal(branchHistory.data.length, 1);
+            assert.ok(branchHistory.data[0]!.items.some(item => item.type === 'agentMessage' && item.text === seedAnswer));
+            assert.deepEqual(forks.at(-1), { threadId: thread.id, lastTurnId, ephemeral: false, excludeTurns: true });
+            assert.equal((await app.control.request('thread/resume', {
+              threadId: branchId, excludeTurns: true,
+            }, { mutating: true })).sandbox?.type, 'readOnly');
+            await main.getByText(seedAnswer, { exact: true }).waitFor();
+            assert.equal(await editor.textContent(), '');
+            await page.getByRole('button', { name: 'Back', exact: true }).click();
+            await header.getByRole('button', { name: rowTitle, exact: true }).waitFor();
+            assert.equal(await editor.textContent(), branchDraft);
             await chatRow.first().click({ button: 'right' });
             await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
             await page.waitForURL(url => url.pathname === '/' && !url.searchParams.has('initialRoute'));
@@ -643,7 +684,7 @@ try {
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified lazy PTY, model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, and native archive.', errors };
+            result: 'Verified lazy PTY, model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, native archive, and scoped branching.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

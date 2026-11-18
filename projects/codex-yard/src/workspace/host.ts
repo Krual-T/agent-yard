@@ -45,7 +45,7 @@ function request<T>(method: string, params: Record<string, unknown>, { type = 'm
   const id = crypto.randomUUID();
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.',
-      ['turn/start', 'thread/settings/update', 'config/batchWrite'].includes(method))), 60_000);
+      ['turn/start', 'thread/fork', 'thread/settings/update', 'config/batchWrite'].includes(method))), 60_000);
     function done() {
       clearTimeout(timer);
       window.removeEventListener('message', receive);
@@ -191,6 +191,16 @@ export async function sendExistingThread(threadId: string, text: string, stillSe
 
 export function resumeThread(threadId: string, hostId = 'local') {
   return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true }, { hostId });
+}
+
+export async function forkThreadFromTurn(threadId: string, lastTurnId: string, hostId = 'local') {
+  const { thread } = await request<ThreadResponse>('thread/fork', {
+    threadId, lastTurnId, ephemeral: false, excludeTurns: true,
+  }, { hostId });
+  if (!thread?.id || thread.id === threadId || thread.ephemeral || thread.attachedToThreadId) {
+    throw new Error('The host did not save an independent branch.');
+  }
+  return thread;
 }
 
 export async function forkSidechat(threadId: string, stillSelected: () => boolean, hostId = 'local') {

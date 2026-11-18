@@ -28,6 +28,8 @@ const probeSidebarActions = process.argv.includes('--probe-sidebar-actions');
 const probeApproval = process.argv.includes('--probe-approval');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
+const probeProfile = process.argv.includes('--probe-profile');
+const probeMessageMenu = process.argv.includes('--probe-message-menu');
 const activityText = 'Investigating the isolated workspace';
 const messageHeading = 'Rendered workspace report';
 const messageList = 'Scoped history';
@@ -111,6 +113,12 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
+  if (probeProfile) {
+    await page.locator('#app-shell-sidebar').getByText('fixture', { exact: true }).click({ timeout: 10_000 });
+    await page.getByRole('menu').getByRole('menuitem').first().waitFor({ timeout: 15_000 });
+    await take('profile-menu');
+    await page.keyboard.press('Escape');
+  }
   if (!(variant.options.hasTouch ? await sidebarHit() : await row.isVisible())) await toggleSidebar();
   await row.waitFor();
   await take('sidebar');
@@ -118,6 +126,13 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   if (probeMessages) await page.getByRole('heading', { name: messageHeading, exact: true }).waitFor();
   else await page.getByText(answer, { exact: true }).waitFor();
   await take('conversation');
+  if (probeMessageMenu) {
+    const transcript = page.locator('[data-app-shell-main-content-layout]');
+    await transcript.getByRole('button', { name: 'More actions', exact: true }).last().click();
+    await page.getByRole('menu').waitFor();
+    await take('message-menu');
+    await page.keyboard.press('Escape');
+  }
   if (probeMobileSidebar) {
     assert.equal(await sidebarHit(), true, 'The sidebar remains open after selecting a conversation.');
     await page.touchscreen.tap(380, 415);
@@ -313,6 +328,18 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.getByRole('button', { name: 'Deny', exact: true }).waitFor({ state: 'hidden' });
     await page.waitForFunction(({ selector, draft }) => document.querySelector(selector)?.textContent === draft,
       { selector: editorSelector, draft });
+  }
+  // The reference may open a native destination chooser; validate the source action against the real CLI separately.
+  if (probeMessageMenu && peer && !reference) {
+    const more = page.locator('[data-app-shell-main-content-layout]').getByRole('button', { name: 'More actions', exact: true }).last();
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Fork chat from here', exact: true }).click();
+    const call = await peer.waitForCall('thread/fork');
+    assert.equal(call?.params.threadId, firstThreadId);
+    assert.equal(call?.params.lastTurnId, 'parity-turn-0');
+    const branched = [...peer.threads.values()].find(thread => thread.forkedFromId === firstThreadId);
+    assert.ok(branched, 'The host saved an independent branch');
+    await page.waitForURL(url => decodeURIComponent(url.href).includes(branched.id));
   }
   // Isolate the saved-home snapshot from the conversation and its active draft.
   const browser = page.context().browser()!;
@@ -526,7 +553,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.

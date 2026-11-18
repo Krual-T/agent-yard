@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute, parseWorkspaceThreadRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { archiveThread, browserAtoms, history, onThreadName, remoteHosts, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar } from './host.ts';
+import { archiveThread, browserAtoms, forkThreadFromTurn, history, onThreadName, remoteHosts, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -192,6 +192,7 @@ function App() {
   const generation = useRef(0);
   const workspace = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
+  const branching = useRef(false);
   const unlistedThreads = useRef(new Map<string, StartupThread>());
   const sidebarRevisions = useRef(new Map<string, number>());
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
@@ -274,6 +275,27 @@ function App() {
     window.history.pushState(null, '', url);
     setFault(undefined); setView(prepared ?? openRoute(to));
   }, []);
+  const branch = useCallback(async (turnId: string) => {
+    if (!stream || branching.current) return;
+    const selected = generation.current;
+    branching.current = true;
+    setFault(undefined);
+    try {
+      const thread = await forkThreadFromTurn(stream.threadId, turnId, stream.hostId);
+      if (stream.hostId === 'local') {
+        const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? null,
+          title: (thread.name?.trim() || thread.preview?.trim().split('\n')[0] || 'New chat').slice(0, 240) };
+        unlistedThreads.current.set(thread.id, item);
+        setData(data => recentThread(data, item));
+      }
+      void refreshSidebar(stream.hostId).catch(console.error);
+      if (selected === generation.current) navigate(workspaceThreadRoute(stream.hostId, thread.id));
+    } catch (error) {
+      if (selected === generation.current) setFault(error instanceof WorkspaceRequestError && error.uncertain
+        ? 'The host did not confirm the branch. Check the sidebar before trying again.'
+        : error instanceof Error ? error.message : String(error));
+    } finally { branching.current = false; }
+  }, [stream, navigate, refreshSidebar]);
   function chooseProject(value?: string) {
     if (value === projectId) return;
     generation.current++;
@@ -343,7 +365,7 @@ function App() {
       </button>
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
-        {stream ? <Transcript key={route} page={page} stream={stream} more={more} /> : <div className="yard-source-welcome">
+        {stream ? <Transcript key={route} page={page} stream={stream} more={more} branch={branch} /> : <div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? 'What should we work on in ' + project.label + '?' : 'What should we build?'}</div>
         </div>}

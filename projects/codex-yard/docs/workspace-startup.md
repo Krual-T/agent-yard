@@ -101,6 +101,7 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-approval
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-messages
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-activity
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-message-menu
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate
 ```
 
@@ -115,6 +116,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 `--probe-messages` 对照富文本结构、剪贴板内容、代码换行和滚动加载旧消息。验证记录见 `.local/workspace-messages-check/report.json`；这些操作通过，整页截图仍有差异。
 
 `--probe-activity` 验证折叠时不请求详情、展开只读取该轮、分页、命令输出及重复展开。日期和命令行调整后，展开态有 56,336 个差异像素，仍未通过像素门禁。
+
+`--probe-message-menu` 对照回复菜单。候选按选中轮次向当前主机发起独立分支。真实 CLI 0.169.1 已验证旧回复分支排除后续轮次、不发送新提示、保持只读权限，返回源会话后恢复草稿。
 
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 

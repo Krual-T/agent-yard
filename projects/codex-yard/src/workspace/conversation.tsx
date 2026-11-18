@@ -1,5 +1,5 @@
-import { ChevronRight } from 'lucide-react';
-import { lazy, memo, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ChevronRight, Ellipsis, Split } from 'lucide-react';
+import { lazy, memo, Suspense, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { history, onTurnCompleted } from './host.ts';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt } from './composer-input.ts';
@@ -33,7 +33,34 @@ function TurnTime({ seconds }: { seconds: number }) {
     {messageDate.format(time) + ' at ' + messageTime.format(time).replace(/^0(?=\d)/, '')}
   </time>;
 }
-const AssistantMessage = memo(function AssistantMessage({ text, active }: { text: string; active: boolean }) {
+function MessageMore({ branch, turnId }: { branch(turnId: string): Promise<void>; turnId: string }) {
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded={open}
+      className="yard-source-message-icon" popoverTarget={id}
+      onClick={event => {
+        const surface = menu.current;
+        if (!surface) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        surface.style.left = Math.max(8, Math.min(innerWidth - 170, Math.round(rect.left) + 1)) + 'px';
+        surface.style.top = (rect.top >= 46 ? Math.round(rect.top) - 38 : rect.bottom + 4) + 'px';
+      }}><Ellipsis size={16} aria-hidden="true" /></button>
+    <div id={id} ref={menu} popover="auto" role="menu" aria-label="More actions"
+      className="yard-source-message-menu bg-surface-elevated-secondary/90 backdrop-blur-sm"
+      onToggle={event => setOpen(event.newState === 'open')}>
+      <button type="button" role="menuitem" aria-label="Fork chat from here" autoFocus onClick={() => {
+        menu.current?.hidePopover();
+        void branch(turnId);
+      }}><Split size={16} className="rotate-90" aria-hidden="true" />Branch in new chat</button>
+    </div>
+  </>;
+}
+
+const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch }: {
+  text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>;
+}) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
   const plain = <PlainMessage text={content} />;
@@ -42,7 +69,10 @@ const AssistantMessage = memo(function AssistantMessage({ text, active }: { text
     <div className="yard-source-message-markdown">
       {markdownSyntax.test(content) ? <Suspense fallback={plain}><Markdown text={content} /></Suspense> : plain}
     </div>
-    {!active && <div className="yard-source-message-actions"><MessageCopy label="Copy" text={text} /></div>}
+    {!active && <div className="yard-source-message-actions">
+      <MessageCopy label="Copy" text={text} />
+      {branch && <MessageMore branch={branch} turnId={turnId} />}
+    </div>}
   </article>;
 });
 
@@ -93,8 +123,8 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
-export function Transcript({ page, stream, more, label = 'Conversation' }: {
-  page?: History; stream: TurnStream; more(): Promise<void>; label?: string;
+export function Transcript({ page, stream, more, branch, label = 'Conversation' }: {
+  page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; label?: string;
 }) {
   const live = useSyncExternalStore(stream.subscribe, stream.read);
   const turns = mergeLiveTurns(page?.turns, live);
@@ -156,7 +186,8 @@ export function Transcript({ page, stream, more, label = 'Conversation' }: {
       })}
       {(turn.items.length > 0 || turn.status === 'inProgress') && <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} />}
       {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && !isActivity(item) ?
-        <AssistantMessage key={item.id} text={item.text} active={turn.status === 'inProgress'} /> : null)}
+        <AssistantMessage key={item.id} text={item.text} active={turn.status === 'inProgress'} turnId={turn.id}
+          branch={turn.status === 'completed' ? branch : undefined} /> : null)}
       {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
       {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
     </div>)}
