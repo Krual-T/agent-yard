@@ -129,6 +129,7 @@ async function send(text: string) {
   timings[text] = probe.appeared - probe.pressed;
   assert.ok(timings[text] > 0 && timings[text] < 500, 'bubble must paint before backend preparation');
   assert.equal(await bubble(text).count(), 1);
+  assert.equal((await editor.innerText()).trim(), '', 'the submitted text must leave the composer when its bubble appears');
 }
 async function assertMessageOrder(text: string) {
   const probe = await page!.evaluate(() => (window as unknown as { yardSendProbe: { pressed: number; appeared: number; thinkingAt: number; orderFailures: string[] } }).yardSendProbe);
@@ -177,6 +178,9 @@ try {
         'defaultFollowUpSubmitAction:window.yardQueueFixture?"queue":e.getDefaultFollowUpSubmitAction()') });
   });
   page.on('pageerror', error => errors.push(error.message));
+  const consoleErrors: string[] = [];
+  report.consoleErrors = consoleErrors;
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   await page.addLocatorHandler(page.getByRole('button', { name: /^(Continue with current model|继续使用当前模型)$/ }), async button => { await button.click(); });
 
   await open(readyId);
@@ -186,15 +190,20 @@ try {
   await assertMessageOrder('IMMEDIATE_READY');
   holdPreparation = false; preparationGate.release();
   await waitTurn(readyId, 'IMMEDIATE_READY');
+  const nextDraft = '下一条草稿 **保留格式**';
+  await page.getByRole('textbox').last().fill(nextDraft);
   await page.screenshot({ path: join(output, 'ready-admission-held.png') });
   await assertMessageOrder('IMMEDIATE_READY');
   assert.equal(await bubble('IMMEDIATE_READY').count(), 1);
   turnGates.get(readyId)!.release();
   await finish(readyId, 'IMMEDIATE_READY');
+  assert.equal((await page.getByRole('textbox').last().innerText()).trim(), nextDraft,
+    'admission and confirmation must preserve the next draft');
+  await page.getByRole('textbox').last().fill('');
   await page.reload({ waitUntil: 'commit' });
   await bubble('IMMEDIATE_READY').waitFor({ timeout: 30000 });
   assert.equal(await bubble('IMMEDIATE_READY').count(), 1);
-  checks.push('Ready thread paints immediately; request, streamed confirmation and reload each retain one user bubble');
+  checks.push('Ready thread clears the composer with the immediate bubble; admission and streaming preserve the next draft and one user bubble');
 
   await open(resumeId);
   await fake.waitFor(message => message.method === 'thread/resume' && message.params.threadId === resumeId, 10000);
