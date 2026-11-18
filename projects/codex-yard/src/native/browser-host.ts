@@ -13,7 +13,7 @@ import type { HttpRequest } from './http-fetch.ts';
 import type { AssignmentRequest, MembershipRequest, ProjectAssignment, ProjectlessRequest, ProjectlessThreadUpdate, ThreadProjectOperation } from './thread-projects.ts';
 import { BrowserChrome, chromeRpcService } from '../browser-reuse/browser-bridge.ts';
 import { visualizationService } from './visualizations.ts';
-import { HistoryStartup, initialWorkspaceRoute } from './history-startup.ts';
+import { HistoryStartup, initialWorkspaceRoute, parseWorkspaceThreadRoute, usesPinnedToolRenderer } from './history-startup.ts';
 import { BrowserThreadReadState } from './browser-thread-read-state.ts';
 import { BrowserStateConvergence } from './browser-state-convergence.ts';
 import { BrowserSidebarSections, sectionAtom } from './browser-sidebar-sections.ts';
@@ -21,6 +21,8 @@ import { BrowserSidebarOrders } from './browser-sidebar-orders.ts';
 import { BrowserSidechatThreads } from './browser-sidechat-threads.ts';
 
 const version = '26.1013.40934';
+const pinnedToolDocument = document.querySelector('meta[name="yard-pinned-tool"]') !== null && !isMiniWindow;
+const pinnedReturn = pinnedToolDocument ? new URLSearchParams(location.search).get('workspaceReturn') : null;
 const historyStartup = new HistoryStartup(initialWorkspaceRoute(
   document.querySelector<HTMLMetaElement>('meta[name="initial-route"]')?.content, location.search, location.pathname), 15_000, !isMiniWindow);
 window.addEventListener('yard-workspace-ready', () => historyStartup.workspaceReady(), { once: true });
@@ -130,8 +132,15 @@ function currentOwnerRoute() {
 function syncRoute() {
   const route = currentOwnerRoute();
   if (route == null) return;
-  const url = new URL(location.href);
-  if (route === '/') url.searchParams.delete('initialRoute'); else url.searchParams.set('initialRoute', route);
+  const url = new URL(pinnedToolDocument ? '/' : location.href, location.href);
+  const returning = pinnedToolDocument && !usesPinnedToolRenderer(route) && (route === '/' || parseWorkspaceThreadRoute(route));
+  const target = returning && route === '/' && pinnedReturn && parseWorkspaceThreadRoute(pinnedReturn) ? pinnedReturn : route;
+  if (target === '/') url.searchParams.delete('initialRoute'); else url.searchParams.set('initialRoute', target);
+  if (returning) {
+    location.replace(url);
+    return;
+  }
+  if (pinnedReturn) url.searchParams.set('workspaceReturn', pinnedReturn);
   history.replaceState(null, '', url);
 }
 

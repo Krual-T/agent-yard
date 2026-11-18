@@ -102,6 +102,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-messages
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-activity
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-message-menu
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-profile
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-tool-routes
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate
 ```
 
@@ -118,6 +120,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 `--probe-activity` 验证折叠时不请求详情、展开只读取该轮、分页、命令输出及重复展开。日期和命令行调整后，展开态有 56,336 个差异像素，仍未通过像素门禁。
 
 `--probe-message-menu` 对照回复菜单。候选按选中轮次向当前主机发起独立分支。真实 CLI 0.169.1 已验证旧回复分支排除后续轮次、不发送新提示、保持只读权限，返回源会话后恢复草稿。
+
+候选账号菜单沿用宿主身份与 Mini 状态。设置、插件目录和 Mini 复用固定版本页面，打开相应工具后浏览器才请求其主模块。`--probe-tool-routes` 验证请求时机、从设置返回原会话、插件目录绘制、Help 键盘操作、Mini 开关和草稿恢复。插件目录在离线合成样本中不安装插件。`--probe-profile` 对照账号菜单，整页还有 30,296 个差异像素。
 
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 

@@ -8,6 +8,10 @@ export function workspaceThreadRoute(hostId: string, threadId: string) {
   return '/' + encodeURIComponent(hostId) + '/' + encodeURIComponent(threadId);
 }
 
+export function usesPinnedToolRenderer(route: string) {
+  return /^\/(?:settings|plugins|skills|avatar-overlay)(?:[/?#]|$)/.test(route);
+}
+
 export function parseWorkspaceThreadRoute(route: string) {
   const queryAt = route.indexOf('?');
   const parts = (queryAt < 0 ? route : route.slice(0, queryAt)).split('/');

@@ -30,6 +30,7 @@ import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
 import { rendererAssets as assets, startupApplicationFile } from './renderer-assets.ts';
 import { RendererCache } from './renderer-cache.ts';
+import { initialWorkspaceRoute, usesPinnedToolRenderer } from './history-startup.ts';
 import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
 import { discoverSshAliases, loadHostCatalog, publicHost, savedSshHosts } from './hosts.ts';
 import type { HostCatalog } from './hosts.ts';
@@ -178,7 +179,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     const path = url.slice(webRendererPrefix.length), file = resolve(renderer, '.' + path);
     return rendererCache.load('web:' + file, () => loadWebResource(file, path, true), true, brotliStartupBundles.has(url));
   }));
-  const html = options.sourceWorkspace ? withVisualFeedback([
+  const sourceHtml = options.sourceWorkspace ? withVisualFeedback([
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Codex Yard</title>',
     '<style>@layer theme, base, components, utilities;</style>',
@@ -186,10 +187,11 @@ export async function createNativeWorkbench(options: Options = {}) {
       .map(path => '<link rel="stylesheet" href="' + path + '">'),
     '<script src="/native-host.js"></script><script type="module" src="/workbench-entry.js"></script>',
     '</head><body><div id="root"></div></body></html>',
-  ].join('')) : withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
+  ].join('')) : null;
+  const pinnedHtml = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     // Both the desktop document policy and our response policy apply to frames.
     .replace('frame-src &#39;self&#39; blob:', 'frame-src &#39;self&#39; blob: http: https:')
-    .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
+    .replace('./assets/index-acf264e41d60.js', options.sourceWorkspace ? '/workbench-pinned-entry.js' : '/workbench-entry.js')
     .replaceAll('./assets/', webRendererPrefix + '/assets/')
     .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
       .map(path => `<link rel="modulepreload" crossorigin href="${path}">`).join('') +
@@ -201,6 +203,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     // that view; the browser entry enables and awaits them before root.render.
     .replaceAll('<link rel="stylesheet"', '<link rel="preload" as="style" data-yard-workspace-style')
     .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"'));
+  const pinnedToolHtml = options.sourceWorkspace
+    ? pinnedHtml.replace('<head>', '<head><meta name="yard-pinned-tool" content="true">') : pinnedHtml;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
   async function load(name: string, fallback: unknown) {
@@ -618,6 +622,15 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(request.method === 'HEAD' ? undefined : sourceStyle);
         return;
       }
+      if (path === '/workbench-pinned-entry.js' && sourceHtml && (request.method === 'GET' || request.method === 'HEAD')) {
+        const entry = await rendererCache.load('pinned-tool-entry', () => readFile(join(projectRoot, '.local', 'workbench-entry.js')), true);
+        const useGzip = entry.compressed && acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime['.js'] });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? entry.compressed : entry.content);
+        return;
+      }
       if (options.sourceWorkspace && /^\/source-chunks\/(?:output-files-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css))$/i.test(path) &&
           (request.method === 'GET' || request.method === 'HEAD')) {
         const chunk = join(projectRoot, '.local', path.slice(1));
@@ -645,6 +658,8 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
+        const route = initialWorkspaceRoute(null, url.search, path);
+        const html = sourceHtml && !usesPinnedToolRenderer(route) ? sourceHtml : pinnedToolHtml;
         response.writeHead(200, { 'Content-Type': mime['.html'] });
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
         return;

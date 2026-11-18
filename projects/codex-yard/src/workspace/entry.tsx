@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, FolderOpen, PanelLeft, Search, SquarePen, SquareTerminal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AtSign, ChevronDown, Ellipsis, FolderOpen, PanelLeft, Search, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute, parseWorkspaceThreadRoute, workspaceThreadRoute } from '../native/history-startup.ts';
@@ -13,6 +13,7 @@ import { SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx'
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { useCommandApprovals } from './command-approvals.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
+import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -155,6 +156,9 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={newChat}>
       <SquarePen size={14} aria-hidden="true" />New chat
     </button>
+    <a href={workspacePlugins} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
+      <AtSign size={14} aria-hidden="true" />Plugins
+    </a>
     <nav className="yard-source-nav">
       {data && sections(data, 'local')}
       {remotes.map(remote => <div key={remote.hostId} className="yard-source-remote" data-source-sidebar-host={remote.hostId}>
@@ -167,6 +171,7 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
         {remote.error && <p className="yard-source-sidebar-error" role="alert">{remote.error}</p>}
       </div>)}
     </nav>
+    <SidebarProfile returnRoute={active} />
     {menu && <SidebarThreadMenu key={menu.key} x={menu.x} y={menu.y} trigger={menu.trigger} pinned={menu.pinned}
       choose={action => void act(action)} close={closeMenu} />}
     {actionError && <p className="yard-source-sidebar-error" role="alert">{actionError}</p>}
@@ -275,6 +280,15 @@ function App() {
     window.history.pushState(null, '', url);
     setFault(undefined); setView(prepared ?? openRoute(to));
   }, []);
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'navigate-to-route' ||
+          typeof event.data.path !== 'string') return;
+      if (event.data.path === '/' || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, [navigate]);
   const branch = useCallback(async (turnId: string) => {
     if (!stream || branching.current) return;
     const selected = generation.current;
@@ -354,10 +368,10 @@ function App() {
         rename={name => rename(id, name, hostId)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
-      {sidebarOpen && <aside className="yard-source-sidebar" aria-label="Sidebar">
+      <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} newChat={() => navigate('/')} rename={rename}
           pin={pin} archive={archive} connect={connect} select={navigate} />
-      </aside>}
+      </aside>
       <div className="yard-source-workspace" ref={workspace}>
       <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"
         aria-pressed={terminalSessions.has(terminalKey)} disabled={!terminalAvailable} onClick={toggleTerminal}>

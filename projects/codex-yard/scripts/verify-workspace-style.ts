@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
+import { rendererAssets } from '../src/native/renderer-assets.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 
 const editorSelector = '#root [data-codex-composer="true"][contenteditable="true"]';
@@ -29,6 +30,7 @@ const probeApproval = process.argv.includes('--probe-approval');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
 const probeProfile = process.argv.includes('--probe-profile');
+const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
 const activityText = 'Investigating the isolated workspace';
 const messageHeading = 'Rendered workspace report';
@@ -54,6 +56,11 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   const frames: Frame[] = [];
   const editor = page.locator(editorSelector).last();
   const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
+  const pinnedRequests = new Set<string>();
+  if (probeToolRoutes) page.on('request', request => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === '/workbench-pinned-entry.js' || pathname === rendererAssets.application) pinnedRequests.add(pathname);
+  });
   const activate = (target: Locator) => variant.options.hasTouch ? target.tap() : target.click();
   const sidebarHit = () => page.evaluate(() => document.querySelector('#app-shell-sidebar')?.contains(document.elementFromPoint(20, 100)) ?? false);
   async function toggleSidebar() {
@@ -113,8 +120,60 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
+  const sidebar = page.locator('#app-shell-sidebar');
+  const profile = reference ? sidebar.getByText('fixture', { exact: true }).first() :
+    sidebar.getByRole('button', { name: 'fixture', exact: true });
+  if (probeToolRoutes) {
+    assert.deepEqual([...pinnedRequests], [], 'The original renderer must be absent from a source startup.');
+    await row.click();
+    await page.getByText(answer, { exact: true }).waitFor();
+    const pending = 'Preserve this draft while visiting settings and plugins.';
+    await editor.fill(pending);
+    await profile.click();
+    await page.getByRole('menuitem', { name: /^Settings/ }).click();
+    await page.getByText('Default terminal location', { exact: true }).waitFor({ timeout: 25_000 }).catch(async error => {
+      await take('settings-failure');
+      console.error({ url: page.url(), pinnedRequests: [...pinnedRequests] });
+      throw error;
+    });
+    assert.equal(new URL(page.url()).searchParams.get('initialRoute'), '/settings/general-settings');
+    assert.deepEqual([...pinnedRequests].sort(), ['/workbench-pinned-entry.js', rendererAssets.application].sort());
+    await take('settings-route');
+    await page.getByText('Back to app', { exact: true }).click();
+    await page.locator('.yard-source-frame').waitFor();
+    await page.getByText(answer, { exact: true }).waitFor();
+    await editor.waitFor();
+    assert.equal(await editor.textContent(), pending);
+
+    await sidebar.getByRole('link', { name: 'Plugins', exact: true }).click();
+    await page.waitForURL(url => url.searchParams.get('initialRoute') === '/plugins', { waitUntil: 'commit' });
+    await page.getByRole('heading', { name: 'Plugins', exact: true }).waitFor({ timeout: 30_000 });
+    assert.equal(await page.locator('.yard-source-frame').count(), 0);
+    await take('plugins-route');
+    await page.goBack({ waitUntil: 'commit' });
+    await editor.waitFor();
+    assert.equal(await editor.textContent(), pending);
+
+    await profile.click();
+    const help = page.getByRole('menuitem', { name: 'Help', exact: true });
+    await help.press('ArrowRight');
+    const submenu = page.getByRole('menu', { name: 'Help', exact: true });
+    await submenu.getByRole('menuitem', { name: "What's new", exact: true }).waitFor();
+    await page.keyboard.press('ArrowLeft');
+    await submenu.waitFor({ state: 'hidden' });
+    await page.getByRole('menuitem', { name: /^Show Pet/ }).click();
+    const mini = page.locator('[data-workbench-mini] iframe');
+    await mini.contentFrame().locator('[data-codex-pet-id]').first().waitFor({ timeout: 45_000 });
+    await take('mini');
+    await profile.click();
+    await page.getByRole('menuitem', { name: /^Hide Pet/ }).click();
+    await mini.waitFor({ state: 'detached' });
+    assert.equal(await editor.textContent(), pending);
+    await editor.fill('');
+    await sidebar.getByRole('button', { name: 'New chat', exact: true }).click();
+  }
   if (probeProfile) {
-    await page.locator('#app-shell-sidebar').getByText('fixture', { exact: true }).click({ timeout: 10_000 });
+    await profile.click({ timeout: 10_000 });
     await page.getByRole('menu').getByRole('menuitem').first().waitFor({ timeout: 15_000 });
     await take('profile-menu');
     await page.keyboard.press('Escape');
@@ -544,8 +603,9 @@ try {
   try {
       const control = process.argv.includes('--control');
       const sendOnly = process.argv.includes('--exercise-send');
-      const entries = sendOnly ? [{ name: 'candidate', sourceWorkspace: true }] : [{ name: 'reference', sourceWorkspace: false }];
-      if (!sendOnly && !process.argv.includes('--reference-only')) entries.push({ name: 'candidate', sourceWorkspace: !control });
+      const candidateOnly = sendOnly || probeToolRoutes;
+      const entries = candidateOnly ? [{ name: 'candidate', sourceWorkspace: true }] : [{ name: 'reference', sourceWorkspace: false }];
+      if (!candidateOnly && !process.argv.includes('--reference-only')) entries.push({ name: 'candidate', sourceWorkspace: !control });
       const captures: Frame[][] = [];
       const editorTimings: Record<string, number> = {};
       for (const entry of entries) {
@@ -553,7 +613,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -584,9 +644,10 @@ try {
         captures.push(frames);
       }
       const differences = captures[1] ? await difference(browser, captures[0]!, captures[1]) : null;
-      await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name),
-        compared: captures.length === 2, control, differences, editorTimings, sendVerified: sendOnly }, null, 2));
-      console.log(JSON.stringify({ output, screenshots: captures[0]!.length, compared: captures.length === 2, control, differences, editorTimings, sendVerified: sendOnly }));
+      const report = { compared: captures.length === 2, control, differences, editorTimings,
+        sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes };
+      await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
+      console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');
   } finally { await browser.close(); }
 } finally { await rm(root, { recursive: true, force: true }); }

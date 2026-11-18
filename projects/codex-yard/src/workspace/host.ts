@@ -27,6 +27,7 @@ export function sidebar(hostId = 'local') {
 }
 
 export const remoteHosts = () => host.workbenchStartupSidebar.hosts();
+export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
 
 export const sidechats = host.workbenchSidechatThreads;
 
@@ -100,7 +101,21 @@ export type ComposerModel = ModelSummary & {
   supportedReasoningEfforts?: { reasoningEffort: string; description: string }[];
 };
 export type ComposerPermission = ReturnType<typeof publicPermissions>[number];
-type Account = { requiresOpenaiAuth?: boolean };
+type Account = {
+  requiresOpenaiAuth?: boolean;
+  account?: { type: string; email?: string | null; workspaceName?: string | null } | null;
+};
+
+export async function profileLabel() {
+  const [identity, gateway] = await Promise.all([
+    request<Account>('account/read', { refreshToken: false }).catch(() => null),
+    request<{ providerId?: string }>('account/gatewayOAuth/read', {}).catch(() => null),
+  ]);
+  if (identity?.account?.type === 'chatgpt') {
+    return identity.account.workspaceName?.trim() || identity.account.email?.trim() || 'Settings';
+  }
+  return gateway?.providerId?.trim() || 'Settings';
+}
 
 export async function projectRoot(id: string, hostId = 'local') {
   const { project } = await request<{ project: SidebarProject }>('project/read', { projectId: id }, { hostId });
