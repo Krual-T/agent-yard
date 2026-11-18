@@ -10,7 +10,7 @@ import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
-import { CodexConnection } from '../../lib/codex.ts';
+import { CodexConnection, RpcError } from '../../lib/codex.ts';
 import type { RpcMessage } from '../../lib/codex.ts';
 import { createAppTools } from '../../lib/app-tools.ts';
 import { computerConfig } from '../../lib/computer.ts';
@@ -368,9 +368,17 @@ export async function createNativeWorkbench(options: Options = {}) {
     const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
     let hasTurns: boolean;
     if (record(thread).historyMode === 'paginated') {
-      const history = record(await connection.request('thread/turns/list', { threadId, limit: 1, itemsView: 'notLoaded' }));
-      if (!Array.isArray(history.data)) throw new Error('无法核对预热对话历史，保留当前数据');
-      hasTurns = history.data.length > 0;
+      try {
+        const history = record(await connection.request('thread/turns/list', { threadId, limit: 1, itemsView: 'notLoaded' }));
+        if (!Array.isArray(history.data)) throw new Error('无法核对预热对话历史，保留当前数据');
+        hasTurns = history.data.length > 0;
+      } catch (error) {
+        // The CLI keeps unused prewarms in memory and explicitly reports that
+        // history is unavailable until the first user message materializes it.
+        if (!(error instanceof RpcError && error.code === -32600 && error.message ===
+            `thread ${threadId} is not materialized yet; thread/turns/list is unavailable before first user message`)) throw error;
+        hasTurns = false;
+      }
     } else hasTurns = (await connection.request('thread/read', { threadId, includeTurns: true })).thread.turns.length > 0;
     if (hasTurns || thread.status.type !== 'idle') {
       prewarmedThreads.publish(hostId, threadId);

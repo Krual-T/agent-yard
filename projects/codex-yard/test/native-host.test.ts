@@ -1581,6 +1581,25 @@ test('prewarm cleanup preserves existing, populated and running conversations', 
   assert.ok(h.fake.threads.has(thread.id)); assert.ok(h.fake.threads.has(running.id));
 });
 
+test('prewarm cleanup accepts the exact unmaterialized-history response and preserves other failures', async t => {
+  const h = await fixture(t), client = await h.connect();
+  h.fake.handlers.set('thread/delete', params => { h.fake.threads.delete(String(params.threadId)); return {}; });
+  for (const failure of ['unmaterialized', 'wrong-thread', 'wrong-code', 'unavailable']) {
+    client.send({ type: 'thread-prewarm-start', request: { id: failure, method: 'thread/start', params: { cwd: h.root } } });
+    const { thread } = (await client.until(value => value.message?.id === failure)).message.result;
+    h.fake.handlers.set('thread/turns/list', (_params, { message, send }) => {
+      send({ id: message.id, error: { code: failure === 'wrong-code' ? -32000 : -32600,
+        message: failure === 'unavailable' ? 'History temporarily unavailable' :
+          `thread ${failure === 'wrong-thread' ? 'another-thread' : thread.id} is not materialized yet; thread/turns/list is unavailable before first user message` } });
+      return NO_REPLY;
+    });
+    const reply = await client.rpc(1, 'thread/delete', { threadId: thread.id });
+    if (failure === 'unmaterialized') { assert.deepEqual(reply.result, {}); assert.ok(!h.fake.threads.has(thread.id)); }
+    else { assert.ok(reply.error); assert.ok(h.fake.threads.has(thread.id)); }
+  }
+  assert.equal(h.fake.calls('thread/delete').length, 1);
+});
+
 test('a first send while prewarm cleanup reads history prevents deletion', async t => {
   const h = await fixture(t), a = await h.connect(), b = await h.connect();
   await b.rpc(1, 'config/read');
