@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 11月18日启动骨架、字体与保存宽度对齐已合入main，尚未部署；正式启动计时见正文
+description: 11月18日启动骨架、字体与保存宽度对齐已随92b3f9df/v33上线，正式HTTPS交接检查通过；启动计时见正文
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -137,16 +137,26 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-skeleton-20261118/verification.json
     author: agent:jarvis
     title: 干净源码、屏蔽桌面App后的启动交接及独立CLI验证
+  - id: startup-skeleton-deployment-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-skeleton-20261118/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 用户要求更新后部署92b3f9df，保留daemon、通知和运行转发
+  - id: startup-skeleton-live-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-skeleton-20261118/deployment/live/result.json
+    author: agent:jarvis
+    title: 正式HTTPS只读检查骨架、真实列表替换及480px宽度交接
 generated:
   by: agent:jarvis
-  at: '2026-11-18T18:27:57+08:00'
+  at: '2026-11-18T18:53:43+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
 
-**11月18日，启动侧栏骨架与尺寸对齐以 `4f63a52d` 实现，合并来源 `23885454` 已进入本地 `main`，尚未部署。** 本人反馈每次进入时左侧难看、稍后才恢复，希望用骨架占位。复现发现旧启动侧栏固定为340px，完整工作区会恢复保存宽度；两阶段的字体、行高和导航排版也不同。初始界面现读取已有侧栏宽度和窗口缩放，使用与原侧栏一致的默认字体、行高及导航区域；未就绪的导航、列表和账号区域显示骨架，元数据返回后立即显示可选的真实标题。[^startup-skeleton-request-20261118][^startup-skeleton-code-20261118]
+**11月18日，启动侧栏骨架与尺寸对齐已随 `92b3f9df` / `web-renderer-v33` 部署到正式8765。** 实现提交为 `4f63a52d`，合并来源为 `23885454`。本人反馈每次进入时左侧难看、稍后才恢复，希望用骨架占位。复现发现旧启动侧栏固定为340px，完整工作区会恢复保存宽度；两阶段的字体、行高和导航排版也不同。初始界面现读取已有侧栏宽度和窗口缩放，使用与原侧栏一致的默认字体、行高及导航区域；未就绪的导航、列表和账号区域显示骨架，元数据返回后立即显示可选的真实标题。[^startup-skeleton-request-20261118][^startup-skeleton-code-20261118][^startup-skeleton-deployment-20261118]
 
-`23885454` 的干净模块归档在桌面App安装及个人 `.codex` 配置不可见时，通过类型检查、346项测试和启动界面验收，覆盖慢列表骨架、480px保存宽度、120%缩放、延迟CSS前后尺寸和字体一致、减少动态效果、手机、提前选择、路由、折叠及空列表。`4f63a52d` 的归档另通过九项侧栏开合及七项真实CLI 0.169.1历史、发送和流式恢复检查，页面异常均为0。上述结果来自隔离合成数据；本轮改动调整启动过渡的显示，正式加载计时仍按下文各测量版本读取。[^startup-skeleton-verification-20261118]
+发布来源 `92b3f9df` 保留已上线的侧栏动画优化，并包含启动资源Brotli预压缩。干净模块归档在桌面App安装及个人 `.codex` 配置不可见时，通过类型检查、346项测试、启动界面验收及10项侧栏开合检查。启动验收覆盖慢列表骨架、480px保存宽度、120%缩放、延迟CSS前后尺寸和字体一致、减少动态效果、手机、提前选择、路由、折叠及空列表。`4f63a52d` 的归档另通过七项真实CLI 0.169.1历史、发送和流式恢复检查，页面异常均为0。[^startup-skeleton-verification-20261118]
+
+18:50按本人“更新”的要求替换网页服务，Codex App Server 0.169.1进程、通知密钥及设备设置保留，原先运行的一条端口转发已恢复；正式HTTP与HTTPS资源检查全部返回200。随后以全新浏览器上下文打开正式HTTPS，在该测试页延迟元数据2.5秒并暂缓加载工作区脚本及CSS，确认先出现骨架、真实标题替换列表骨架、完整界面接管，接管前后侧栏均为480px，页面异常为0。这次线上检查用于确认显示与交接；正式加载计时仍按下文各测量版本读取。[^startup-skeleton-deployment-20261118][^startup-skeleton-live-20261118]
 
 **11月18日，首页提前输入以 `a06e4d0f` 部署到 8765。** 服务机从正式 HTTPS 入口五次冷打开，首批真实列表 0.226–0.292 秒；第 0.8 秒尝试输入，文字在 0.854–0.884 秒绘制。正式本机 HTTP 五次冷打开，列表 0.218–0.292 秒、输入 0.835–0.894 秒。每轮使用新 Chromium 上下文，首次绘制后关闭，未发送消息。App Server 0.169.1 进程、通知和运行中的端口转发保留。
 
