@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 11月18日启动优化99f43de6列表冷0.32秒、刷新0.26秒；主模块含2.3万函数，425个异步模块反向依赖，需恢复边界拆包
+description: 11月18日部署a06e4d0f，正式HTTPS冷测真实列表0.23–0.29秒、提前输入0.85–0.88秒
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -109,12 +109,36 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/main-module-analysis-20261118/summary.json
     author: agent:jarvis
     title: 固定主模块的AST清点、导入导出与异步模块反向依赖统计
+  - id: startup-input-build-20261118
+    resource: git://lifekernel/a06e4d0f/projects/codex-yard/docs/workspace-startup.md
+    author: agent:jarvis
+    title: 空白首页早期输入、原版接管、初始化分段和验证说明
+  - id: startup-input-release-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-input-release/deployment/next-source/.local/sidebar-startup-release/result.json
+    author: agent:jarvis
+    title: 屏蔽桌面App安装后发布归档的五轮冷暖启动、早期输入和完整工作区计时
+  - id: startup-input-live-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-input-after-sidebar/deployment/next-source/live-startup.json
+    author: agent:jarvis
+    title: a06e4d0f正式HTTP和HTTPS各五轮冷缓存真实列表与提前输入计时
+  - id: startup-input-live-full-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-input-after-sidebar/deployment/next-source/live-full-workspace.json
+    author: agent:jarvis
+    title: 同一正式HTTPS版本的三轮只读完整工作区里程碑
 generated:
   by: agent:jarvis
   at: '2026-11-18T09:24:29+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
+
+**11月18日，首页提前输入以 `a06e4d0f` 部署到 8765。** 服务机从正式 HTTPS 入口五次冷打开，首批真实列表 0.226–0.292 秒；第 0.8 秒尝试输入，文字在 0.854–0.884 秒绘制。正式本机 HTTP 五次冷打开，列表 0.218–0.292 秒、输入 0.835–0.894 秒。每轮使用新 Chromium 上下文，首次绘制后关闭，未发送消息。App Server 0.169.1 进程、通知和运行中的端口转发保留。
+
+同版本三轮正式 HTTPS 只读冷测，应用初始化在 2.70–2.74 秒完成，原版根开始渲染在 3.06–3.08 秒，完整工作区在 5.93–6.03 秒绘制。原版根到接管约 2.9 秒。这三轮没有输入或发送。
+
+隔离发布基线 `b39bd365` 五轮冷启动使用 180 个合成会话、五个项目和四个主机，列表 0.22–0.32 秒、输入 0.85–0.92 秒，完整工作区 6.03–6.88 秒。提前输入适用于无既有草稿的普通首页，文字、选区、中文输入法和触屏焦点交给原编辑器，发送和权限由原版处理。最终归档通过 345 项自动测试，以及屏蔽桌面 App 后的七个接管场景、真实 CLI 历史和侧边对话回归、发送权限与去重回归。
+
+10 Mbps、50 ms 延迟的三轮模拟冷测，列表 0.74–0.79 秒、早期输入 0.92–0.99 秒，完整工作区 13.19–13.40 秒。完整流程冷缓存需下载约 9.2 MB 压缩后的核心 JS、语言包和配置；主模块本身约 4.46 MB gzip、14.6 MB 解压。分段为输入和绘制释放主线程，保留初始化顺序与总体工作量。Diff 查看器试验移出约 473 KB 解压代码，三轮交替对照未改善完整首个输入，未纳入交付。
 
 **本轮启动优化：11月18日以`99f43de6`完成正式部署，新增持久状态预恢复和首页后台分页延后。** 该版本正式HTTPS三轮中位数：真实列表冷启动0.32秒、刷新0.26秒，完整工作区6.37/3.21秒，页面异常为0。真实输入在隔离三轮交错对照中约提前1.7秒。后续状态迁移已以`39947232`部署；上述性能数据保留其原测量版本。主模块解压后仍约14.4 MB，完整工作区一秒尚未达到。主模块结构及拆分判断见文末，当前运行来源以部署清单为准。
 
