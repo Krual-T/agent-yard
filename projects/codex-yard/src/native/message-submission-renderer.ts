@@ -31,19 +31,27 @@ export { yardPrepareUserMessage, yardPreparingViewState };
 
 const preparingView = `
 import { yardPreparingViewState } from "./app-initial-a68277f60b93.js";
-function yardPreparingUserMessages({ conversationId, hostId }) {
-  const messages = R(yardPreparingViewState(), { threadId: conversationId, hostId });
-  const end = (0, NA.useRef)(null), latest = messages.at(-1)?.id;
+function yardPreparingUserMessage({ conversationId, hostId, message }) {
+  const end = (0, NA.useRef)(null);
   (0, NA.useLayoutEffect)(() => {
-    if (latest != null) end.current?.scrollIntoView({ block: "end" });
-  }, [latest]);
-  return (0, PA.jsx)("div", { ref: end, children: messages.map(message => (0, PA.jsxs)("div", {
-    className: "py-4", "data-yard-preparing-message": message.id,
+    end.current?.scrollIntoView({ block: "end" });
+  }, [message.id]);
+  return (0, PA.jsxs)("div", {
+    ref: end, className: "py-4", "data-yard-preparing-message": message.id,
     children: [(0, PA.jsx)(Jv, { speaker: "user" }), (0, PA.jsx)(sy, {
       message: message.text, cwd: message.cwd, threadId: conversationId, hostId,
       hideActions: true, sentAtMs: null, messageStatus: "正在发送…",
     })],
-  }, message.id)) });
+  });
+}
+function yardWithPreparingEntries(entries, messages, conversationId, hostId) {
+  if (!messages.length) return entries;
+  const index = entries.findIndex(entry => entry.turn?.status === "inProgress" || entry.turnStatus === "inProgress");
+  const at = index < 0 ? entries.length : index;
+  return [...entries.slice(0, at), ...messages.map(message => ({
+    type: "yard-preparing-user", turnKey: "yard-preparing:" + message.id,
+    conversationId, hostId, message,
+  })), ...entries.slice(at)];
 }
 `;
 
@@ -52,6 +60,8 @@ let yardSubmission = u.yardPreparingSubmission, yardDeferred = false;
 let yardThreadId = WC(s), yardText = u.promptRawOverride ?? l.getText();
 yardSubmission?.update(yardText);
 if (yardSubmission == null && o.type === "local" && s.get(jT)?.type === "local"
+    && !a.isResponseInProgress && a.submitButtonMode !== "stop"
+    && u.followUpSubmitAction !== "queue"
     && yardThreadId != null && !u.aeonInitialization && u.navigation !== "background"
     && _ == null && e.editingQueuedMessagePosition == null && yardText.trim()
     && !yardText.trimStart().startsWith("/")) {
@@ -89,8 +99,15 @@ export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
       'ct=Ae!=null&&p!=null?p.slice(Qo.length):te.yardPreparingSubmission?.id??xh()'],
     ['ct??=void 0;let pt;', 'ct??=te.yardPreparingSubmission?.id;let pt;'],
   ] : path === '/assets/local-conversation-thread-a5549d2fbc3c.js' ? [
-    ['onUserScrollToTop:Rt,children:[z,zt]',
-      'onUserScrollToTop:Rt,children:[z,zt,(0,PA.jsx)(yardPreparingUserMessages,{conversationId:a,hostId:l})]'],
+    ['let S=ue(ml),C=Rf(`2138468235`)',
+      'let yardPreparing=R(yardPreparingViewState(),{threadId:t,hostId:r});let S=ue(ml),C=Rf(`2138468235`)'],
+    ['bt.current=Kt;let Yt=',
+      'bt.current=Kt;Kt=yardWithPreparingEntries(Kt,yardPreparing,t,r);let Yt='],
+    ['{entry:n,latestTurnFooter:r,latestTurnFollowContentRef:i}=e;if(n.liveVoiceSource!=null)',
+      '{entry:n,latestTurnFooter:r,latestTurnFollowContentRef:i}=e;if(n.type==="yard-preparing-user")return(0,Tk.jsx)(yardPreparingUserMessage,n);if(n.liveVoiceSource!=null)'],
+  ] : path === '/assets/local-conversation-thread-turn-entries-4f0c5b536dd7.js' ? [
+    ['return!y(e)&&!(`type`in e&&(',
+      'return!y(e)&&!(`type`in e&&(e.type===`yard-preparing-user`||'],
   ] : [];
   if (!edits.length) return content;
   let source = content.toString('utf8');
@@ -100,6 +117,6 @@ export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
   }
   source += path.includes('/app-initial-') ? preparationState
     : path.includes('/app-primary-') ? '\nimport { yardPrepareUserMessage } from "./app-initial-a68277f60b93.js";'
-    : preparingView;
+    : path.includes('/local-conversation-thread-turn-entries-') ? '' : preparingView;
   return Buffer.from(source);
 }

@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: sidebar-thread-tree-request-20261118
+  resource: conversation://codex/01a1ec52-0e6c-7960-9cd6-ec57d127b577
+  author: human:tang-shaokun
+  title: 要求侧边对话自动挂到左侧父对话下，并先核对App Server对应接口和数据结构
 - id: pad-silent-banner-repair-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-banner-click-20261118/final-state.json
   author: agent:jarvis
@@ -224,6 +228,10 @@ generated:
 
 本人要求复用app server的未读状态，并尽力查全Yard额外维护的数据；随后提出最近50条内排序。实现、协议核验、完整审计与部署状态统一见[未读复用与状态归属审计](codex-yard/thread-state-ownership.md)。
 
+## 侧边对话归入父对话（2026-11-18）
+
+本人要求侧边对话自动出现在左侧列表的父对话下面，父对话像目录一样容纳子对话。本轮核对实际后端与协议，0.169.1的实验附属会话接口已通过隔离创建、查询及重启恢复验证；Yard现用0.164.0与固定界面的适配边界见[需求与接口核验](codex-yard/sidebar-thread-tree.md)。产品实现尚未调整。
+
 ## 客户端端口转发（2026-11-13）
 
 本人要求在Yard增加SSH端口转发板块，服务应转发到访问Yard的客户端设备，使用范围为电脑和安卓Pad6；随后指定用“端口转发管理”替换左上角Codex Yard菜单的ChatGPT Work，并询问复用SSH设备与客户端没有密钥时的连接方式。尚未指定长期使用的来源服务。
@@ -270,7 +278,7 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 ## 正式服务与已配置能力
 
-2026-11-18 03:28，按本人“重新部署去吧”要求，正式8765已更新至发送气泡修复版本；消息原文在点击发送后立即显示，发送状态附在气泡下方。运行版本、数据与后台保留情况及线上验收见[发送气泡修复与部署](codex-yard/interaction-fixes-2026-11.md#发送后用户气泡延迟2026-11-18已上线)。
+2026-11-18 10:09，沿用本人“重新部署去吧”的授权，正式8765更新至发送气泡后续修复版本 `4d73d0ec`、资源v23。普通发送立即显示原文并排在Thinking之前，队列消息留在队列区域，实际发送时再进入正文。运行版本、回归验收及后台保留情况见[发送气泡修复与部署](codex-yard/interaction-fixes-2026-11.md#发送后用户气泡延迟2026-11-18已上线)。
 
 2026-11-18 01:42，按本人部署及发布指令，正式8765更新至 `9242ec6c`，上线 config 供应商启停、按供应商分层的模型菜单与 DeepSeek 档位选择。CLI 保持 `0.164.0`，共享后端、固定数据、通知和既有转发保留。独立仓库随后发布 `aca30b56`，本地255项测试与公开 CI 通过。接入配置、真实工具调用、线上验收及发布历史隔离统一见[多供应商与 DeepSeek 记录](../research/codex/2026-11-17-deepseek-provider.md#正式部署与独立仓库发布2026-11-18)。
 

@@ -9,6 +9,26 @@ generated:
   by: agent:jarvis
   at: '2026-11-18T02:23:01+08:00'
 sources:
+- id: send-bubble-order-deployment-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-order-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 按既有重新部署授权于10点09分更新正式8765至4d73d0ec，v23资源、后端与通知保留检查通过
+- id: send-bubble-order-fix-20261118
+  resource: git://lifekernel/5e476d5a/projects/codex-yard/src/native/message-submission-renderer.ts
+  author: agent:jarvis
+  title: 准备气泡进入原消息列表并排在运行中轮次之前，队列与运行中跟进沿用原生路径
+- id: send-bubble-order-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-order-20261118/standalone/send-ui-combined/result.json
+  author: agent:jarvis
+  title: 干净源码屏蔽App后的七项发送界面验收，覆盖提前Thinking及队列等待不产生气泡
+- id: send-bubble-order-cli-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-order-20261118/standalone/cli-combined/result.json
+  author: agent:jarvis
+  title: 独立CLI与本机脚本提供方验证真实发送交接、历史展开和运行中重入
+- id: send-bubble-order-baseline-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-order-20261118/baseline-order/result.json
+  author: agent:jarvis
+  title: 相同夹具在旧版源码中复现Thinking排在用户消息之前的顺序断言失败
 - id: send-bubble-deployment-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-optimism-20261118/deployment/deployment-result.json
   author: agent:jarvis
@@ -32,7 +52,7 @@ sources:
 - id: send-bubble-feedback-20261118
   resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
   author: human:tang-shaokun
-  title: 反馈发送后消息更新延迟，并明确延迟的是本人发出的消息气泡
+  title: 反馈本人发送气泡延迟，部署后补充Thinking先出现及队列消息提前冒出发送气泡
 - id: send-bubble-validation-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-optimism-20261118/result.json
   author: agent:jarvis
@@ -245,6 +265,14 @@ sources:
 
 正式HTTPS的临时会话中，从Enter到消息原文气泡出现为58毫秒，页面异常为0；服务端核对只有一条用户消息，验收轮次已中断并归档。线上脚本拦截提交的断言失败，测试消息实际进入模型；后续通过app-server读取临时会话，另行核对消息数量与清理状态，原始失败记录与核验结果均保留。[^send-bubble-online-20261118]
 
+本人随后提供截图，指出Thinking先出现、消息气泡排在其后，并补充队列消息也提前出现“正在发送”气泡。原修复将准备气泡附加在整个对话列表之后；原生运行中轮次里的Thinking因此可能排到它前面。准备入口也没有区分运行中跟进与普通发送。此前验收覆盖出现耗时和重复消息，遗漏了这两项顺序与队列行为。[^send-bubble-feedback-20261118]
+
+后续修复 `5e476d5a` 把准备气泡纳入原消息列表，放在正在运行的轮次之前；原文仍立即显示，状态附在下方，交接后保留单条消息。运行中跟进及显式排队提交沿用原生路径，不创建准备气泡；排队内容保留在队列区域。资源命名空间更新为v23。相同界面夹具在旧版源码中触发了“Thinking先于用户消息”的断言失败，修复后通过。[^send-bubble-order-fix-20261118][^send-bubble-order-baseline-20261118]
+
+合并同期空白预热对话隐藏修复后，类型检查与332项普通测试通过。屏蔽桌面App及个人配置的干净源码中，七项界面检查通过，覆盖会话与配置等待、失败重试、切换取消、服务端提前广播运行中轮次、队列接收回执持续等待，以及确认与刷新后不重复。发送原文在本机合成场景中约24—62毫秒出现；提前Thinking场景约39毫秒出现原文，约162毫秒出现Thinking，顺序错误和页面异常均为0；队列等待全过程未出现正文发送气泡。独立CLI `0.169.1` 配合本机脚本提供方的发送、历史展开、流式回复及运行中重入也通过，原文气泡约194毫秒出现。固定UI仍为 `26.1013.40934`。[^send-bubble-order-validation-20261118][^send-bubble-order-cli-20261118]
+
+沿用本人既有“重新部署去吧”的授权，2026-11-18 10:09（UTC+8），正式8765切换至已验证固定源码 `4d73d0ec`，网页进程2164542，资源命名空间v23。HTTP与Tailscale HTTPS的22项资源检查通过，包含消息列表顺序适配与队列排除条件。共享daemon1870678保持原启动标识，生产CLI继续为 `0.164.0`；调度器正常，两台设备的通知密钥、订阅与偏好核对一致，两条转发规则继续保持停止。刷新页面后加载新版。[^send-bubble-order-deployment-20261118]
+
 [^send-bubble-feedback-20261118]: 本人反馈及进一步澄清见sources同名条目。
 [^send-bubble-validation-20261118]: 私人证据目录中的 `probe.mjs`、`result.json` 与四组截图；后端为合成协议夹具，未调用外部模型。
 [^send-bubble-fix-20261118]: 修复实现见sources同名条目；实现与界面验收脚本一同提交。
@@ -252,6 +280,11 @@ sources:
 [^send-bubble-cli-validation-20261118]: 私人验收目录中的 `result.json` 和隔离CLI截图；提供方仅监听本机，未使用个人模型账号。
 [^send-bubble-deployment-20261118]: 私人部署目录的 `deployment-result.json`、`preflight.log`、`forwarding-before.json` 与 `forwarding-after.json`；保留上一版固定源码作为回退。
 [^send-bubble-online-20261118]: `online-verification.json` 保存最终核对结果；`online-result.json` 与 `online-failure.png` 保留浏览器拦截断言失败及当时原文气泡截图。
+[^send-bubble-order-fix-20261118]: 修复实现见sources同名条目；固定上游文件未修改。
+[^send-bubble-order-validation-20261118]: 私人验收目录的 `result.json`、`early-thinking.png`、`queue-admission-held.png`；使用合成协议后端，不调用外部模型。
+[^send-bubble-order-cli-20261118]: 私人验收目录的 `result.json` 与截图；CLI和提供方均为独立测试实例。
+[^send-bubble-order-baseline-20261118]: 私人证据目录的 `result.json`、`early-thinking.png` 与断言失败日志。
+[^send-bubble-order-deployment-20261118]: 私人部署目录的 `deployment-result.json`、`preflight.log` 与转发前后快照；保留上一版固定源码作为回退。
 
 ## 模型长等待与续接（2026-11-17）
 
