@@ -67,6 +67,9 @@ export interface TurnSummary {
   id: string;
   items: ThreadItemSummary[];
   status: 'completed' | 'interrupted' | 'failed' | 'inProgress';
+  itemsView?: string;
+  startedAt?: number | null;
+  durationMs?: number | null;
   error?: { message: string; codexErrorInfo?: unknown; additionalDetails?: string | null } | null;
 }
 export interface ThreadSummary {

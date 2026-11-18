@@ -63,6 +63,9 @@ export class TurnStream {
       if (turn.status !== 'inProgress' && turn.status !== 'completed' && turn.status !== 'failed' && turn.status !== 'interrupted') return;
       this.patchTurn({ id: turn.id, status: turn.status,
         items: Array.isArray(turn.items) ? turn.items as ThreadItemSummary[] : [],
+        ...(typeof turn.startedAt === 'number' ? { startedAt: turn.startedAt } : {}),
+        ...(typeof turn.durationMs === 'number' ? { durationMs: turn.durationMs } : {}),
+        ...(typeof turn.itemsView === 'string' ? { itemsView: turn.itemsView } : {}),
         ...(turn.error ? { error: turn.error as TurnSummary['error'] } : {}) });
       return;
     }
@@ -76,7 +79,8 @@ export class TurnStream {
           text: (typeof previous?.text === 'string' ? previous.text : '') + params.delta }] });
     } else if (message.method === 'item/started' || message.method === 'item/completed') {
       const item = record(params.item);
-      if (typeof item.id !== 'string' || item.type !== 'agentMessage' && item.type !== 'userMessage') return;
+      if (typeof item.id !== 'string' || !['agentMessage', 'userMessage', 'commandExecution', 'fileChange', 'reasoning',
+          'mcpToolCall', 'dynamicToolCall', 'webSearch'].includes(String(item.type))) return;
       // A start acknowledgement may arrive after the first delta.
       if (message.method === 'item/started' && current?.items.some(previous => previous.id === item.id)) return;
       this.patchTurn({ id: params.turnId, status: 'inProgress', items: [item as ThreadItemSummary] });

@@ -8,6 +8,7 @@ import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { loadMessageReader } from './load-message-reader.ts';
 import { MessageMarkdown } from './message-markdown.tsx';
+import { isActivity, TurnActivity } from './turn-activity.tsx';
 
 function PlainMessage({ text }: { text: string }) {
   return <p className="_Paragraph_1fgd0_2" dir="auto">{text}</p>;
@@ -20,6 +21,18 @@ const Markdown = lazy(async () => {
   } catch { return { default: PlainMessage }; }
 });
 const markdownSyntax = /(^|\n)(?: {0,3}(?:#{1,6}\s|[-+*>]\s|\d+[.)]\s|```|~~~|\|.+|---\s*$)| {4}\S)|[*_`~\[<]|https?:\/\//m;
+let messageDate: Intl.DateTimeFormat | undefined;
+let messageTime: Intl.DateTimeFormat | undefined;
+
+function TurnTime({ seconds }: { seconds: number }) {
+  const time = new Date(seconds * 1000);
+  if (!Number.isFinite(time.getTime())) return null;
+  messageDate ??= new Intl.DateTimeFormat(navigator.language, { year: 'numeric', month: 'long', day: 'numeric' });
+  messageTime ??= new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' });
+  return <time className="yard-source-turn-time" dateTime={time.toISOString()}>
+    {messageDate.format(time) + ' at ' + messageTime.format(time).replace(/^0(?=\d)/, '')}
+  </time>;
+}
 const AssistantMessage = memo(function AssistantMessage({ text, active }: { text: string; active: boolean }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
@@ -112,9 +125,9 @@ export function Transcript({ page, stream, more, label = 'Conversation' }: {
       Load earlier messages <ChevronRight size={14} aria-hidden="true" />
     </button> : null}
     {turns.map(turn => <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}>
+      {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
       {turn.items.map(item => {
         const key = turn.id + ':' + item.id;
-        if (item.type === 'agentMessage' && typeof item.text === 'string') return <AssistantMessage key={key} text={item.text} active={turn.status === 'inProgress'} />;
         if (item.type !== 'userMessage' || !Array.isArray(item.content)) return null;
         return <div key={key} className="yard-source-user-turn">
           <h4 className="sr-only">You said:</h4>
@@ -140,6 +153,9 @@ export function Transcript({ page, stream, more, label = 'Conversation' }: {
           </div>
         </div>;
       })}
+      {(turn.items.length > 0 || turn.status === 'inProgress') && <TurnActivity threadId={stream.threadId} turn={turn} />}
+      {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && !isActivity(item) ?
+        <AssistantMessage key={item.id} text={item.text} active={turn.status === 'inProgress'} /> : null)}
       {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
       {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
     </div>)}

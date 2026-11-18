@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
+import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 
 const editorSelector = '#root [data-codex-composer="true"][contenteditable="true"]';
 const rowSelector = '#app-shell-sidebar [data-app-action-sidebar-thread-row]:visible';
@@ -27,6 +27,8 @@ const probeMobileSidebar = process.argv.includes('--probe-mobile-sidebar');
 const probeSidebarActions = process.argv.includes('--probe-sidebar-actions');
 const probeApproval = process.argv.includes('--probe-approval');
 const probeMessages = process.argv.includes('--probe-messages');
+const probeActivity = process.argv.includes('--probe-activity');
+const activityText = 'Investigating the isolated workspace';
 const messageHeading = 'Rendered workspace report';
 const messageList = 'Scoped history';
 const messageCode = 'printf "yard"';
@@ -46,7 +48,7 @@ function contextOptions(variant: Variant): BrowserContextOptions {
 }
 
 async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
-  checkSend?: (page: Page) => Promise<void>, turnsStarted?: () => number, approvalPeer?: Awaited<ReturnType<typeof createFakeCodex>>) {
+  checkSend?: (page: Page) => Promise<void>, peer?: Awaited<ReturnType<typeof createFakeCodex>>) {
   const frames: Frame[] = [];
   const editor = page.locator(editorSelector).last();
   const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
@@ -134,6 +136,31 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await take('rename');
     await title.press('Escape');
   }
+  if (probeActivity && peer) {
+    const details = page.getByRole('button', { name: /^Worked for/ }).last();
+    await details.waitFor();
+    const scoped = () => peer.calls('thread/items/list').filter(call => call.params.turnId === 'parity-turn-0');
+    assert.equal(scoped().length, 0);
+    assert.equal(await page.getByText(activityText, { exact: true }).count(), 0);
+    await details.click();
+    await page.getByText(activityText, { exact: true }).waitFor();
+    assert.ok(scoped().every(call => call.params.threadId === firstThreadId) && scoped().length > 0);
+    await page.getByText('Ran fixture-command', { exact: true }).waitFor();
+    await take('expanded-activity');
+    if (!reference) {
+      assert.ok(scoped().some(call => call.params.cursor != null), 'Expanded activity receives additional pages.');
+      await page.getByText('Ran fixture-command', { exact: true }).click();
+      await page.getByText('Recorded activity output', { exact: true }).waitFor();
+    }
+    await details.click();
+    await page.getByText(activityText, { exact: true }).waitFor({ state: 'hidden' });
+    const count = scoped().length;
+    await details.click();
+    await page.getByText(activityText, { exact: true }).waitFor();
+    assert.equal(scoped().length, count);
+    await details.click();
+    await page.getByText(answer, { exact: true }).waitFor();
+  }
   if (probeMessages) {
     const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
     try {
@@ -210,7 +237,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       'full-access-warning-dismissed-at-v2');
   }
   if (probeOutputs) {
-    const before = turnsStarted?.();
+    const before = peer?.calls('turn/start').length;
     const summary = page.locator('[data-summary-panel-variant="summary"]:visible').first();
     await summary.getByText('Outputs', { exact: true }).waitFor();
     await summary.getByRole('button', { name: 'Create a file or site', exact: true }).first().click();
@@ -223,9 +250,10 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       draft + ' Create a new document with Documents. Start by asking me what it should be about.');
     assert.equal(await editor.locator('[plugin-mention-path]').getAttribute('plugin-mention-path'),
       'plugin://documents@openai-primary-runtime');
-    assert.equal(turnsStarted?.(), before, 'Creating an output must not send a turn.');
+    assert.equal(peer?.calls('turn/start').length, before, 'Creating an output must not send a turn.');
   }
-  if (approvalPeer) {
+  if (probeApproval && peer) {
+    const approvalPeer = peer;
     const command = 'printf yard-approval-fixture';
     const id = 'workspace-approval', turnId = 'workspace-approval-turn', itemId = 'workspace-approval-item';
     const thread = approvalPeer.threads.get(firstThreadId)!;
@@ -419,10 +447,17 @@ async function createFixture(directory: string, project: string) {
               { id: 'old-question-' + word, type: 'userMessage', content: [{ type: 'text', text: word + ' stored prompt.', text_elements: [] }] },
               { ...agentItem('old-answer-' + word, word + ' stored reply.'), phase: 'final_answer' },
             ])) : []),
-          fixtureTurn('parity-turn-' + index, [
+          {
+            ...fixtureTurn('parity-turn-' + index, [
           { id: 'question-' + index, type: 'userMessage', content: [{ type: 'text', text: 'Workspace parity question.', text_elements: [] }] },
+          ...(probeActivity && index === 0 ? [
+            { ...agentItem('activity-comment', activityText), phase: 'commentary' },
+            commandItem('activity-command', 'Recorded activity output', project),
+          ] : []),
           { ...agentItem('answer-' + index, index ? 'Another workspace parity answer.' : probeMessages ? messageMarkdown : answer), phase: 'final_answer' },
-        ])],
+            ]),
+            ...(probeActivity && index === 0 ? { durationMs: 60_000, startedAt: 1_700_000_000, completedAt: 1_700_000_060 } : {}),
+          }],
       }));
     }
     backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
@@ -447,16 +482,20 @@ async function createFixture(directory: string, project: string) {
       })), nextCursor: null }));
     }
     backend.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
-    if (probeMessages) backend.handlers.set('thread/resume', params => ({
+    if (probeMessages || probeActivity) backend.handlers.set('thread/resume', params => ({
       ...backend.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0',
     }));
+    if (probeActivity) backend.handlers.set('thread/items/list', params =>
+      backend.defaultResult('thread/items/list', params.turnId ? { ...params, limit: 2 } : params));
     backend.handlers.set('thread/turns/list', params => {
       const turns = [...(backend.threads.get(String(params.threadId))?.turns ?? [])];
       if (params.sortDirection !== 'asc') turns.reverse();
       const start = Number(params.cursor ?? '0'), end = start + Number(params.limit ?? 50);
       return {
         data: turns.slice(start, end).map(turn => ({ ...turn,
-          items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full',
+          items: params.itemsView === 'notLoaded' ? [] : probeActivity && params.itemsView === 'summary'
+            ? turn.items.filter(item => item.type === 'userMessage' || item.type === 'agentMessage' && item.phase !== 'commentary') : turn.items,
+          itemsView: params.itemsView ?? 'full',
         })),
         nextCursor: end < turns.length ? String(end) : null, backwardsCursor: null,
       };
@@ -487,7 +526,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -507,8 +546,7 @@ try {
                 const errors: string[] = [];
                 page.on('pageerror', error => errors.push(error.message));
                 const captureResult = await capture(page, variant, directory, app.url, !entry.sourceWorkspace,
-                  sendOnly ? page => exerciseSend(page, backend) : undefined,
-                  probeOutputs ? () => backend.calls('turn/start').length : undefined, probeApproval ? backend : undefined);
+                  sendOnly ? page => exerciseSend(page, backend) : undefined, backend);
                 frames.push(...captureResult.frames);
                 editorTimings[entry.name + ':' + variant.name] = Math.round(captureResult.localEditorReadyAt);
                 assert.deepEqual(errors, [], variant.name);

@@ -2,7 +2,7 @@ import type { HostMessage, RpcReply } from '../native/protocol.ts';
 import type { StartupSidebar } from '../native/startup-sidebar.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
 import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
-import type { ModelSummary, Page, RpcId, SessionConfig, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import type { publicPermissions } from '../../lib/permissions.ts';
 import type { ProviderSnapshot } from '../native/model-selection.ts';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
@@ -73,6 +73,24 @@ export async function history(threadId: string, cursor: string | null = null) {
     request<Page<TurnSummary>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }),
   ]);
   return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor };
+}
+
+export async function readTurnActivity(threadId: string, turnId: string) {
+  let cursor: string | null = null;
+  const seen = new Set<string>();
+  const items = new Map<string, ThreadItemSummary>();
+  do {
+    const page: Page<{ turnId: string; item: ThreadItemSummary }> = await request('thread/items/list', {
+      threadId, turnId, cursor, limit: 100, sortDirection: 'asc',
+    });
+    for (const entry of page.data) if (entry.turnId === turnId) items.set(entry.item.id, entry.item);
+    cursor = page.nextCursor;
+    if (cursor != null) {
+      if (seen.has(cursor)) throw new Error('The host returned a repeated activity cursor.');
+      seen.add(cursor);
+    }
+  } while (cursor != null);
+  return [...items.values()];
 }
 
 export type ComposerModel = ModelSummary & {

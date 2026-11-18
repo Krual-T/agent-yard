@@ -78,6 +78,8 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 
 回复先支持纯文本绘制，有 Markdown 时按需加载 Outputs 共用的解析器。标题、列表、表格、代码块和链接经 React 渲染；原始 HTML 仍显示为文本。回复复制保留 Markdown，代码块可单独复制和切换换行。历史向上滚动按原始游标加载，不影响当前回复的绘制。语法高亮和消息的其他操作待对齐。
 
+有时间戳的轮次显示日期，执行过程置于提问和最终回复之间。首屏读取摘要；展开当前轮次后才请求该轮的详细活动，按原始游标翻页。失败时保留最终回复，展开态提供重试；收起再打开复用已读详情。
+
 构建后用以下测试检查候选：
 
 ```sh
@@ -93,6 +95,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-sidebar-actions
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-approval
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-messages
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-activity
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate
 ```
 
 样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 对照创建菜单和追加草稿，检查该操作没有发送消息。`--probe-toolbar` 对照模型滑杆、权限菜单和全访问提示的隐藏偏好。`--probe-attachments` 对照加号菜单和选文件后的草稿。`--probe-header` 对照标题编辑态；`--probe-mobile-sidebar` 以触屏事件验证左栏开关和点击行为。真实 CLI 回归覆盖设置保存、滑杆拖动、同名文件、粘贴图片、上传失败、切换会话和改名。通过 `--control` 让两侧都运行原版，可定位动效和异步状态带来的拍摄差异。
@@ -105,6 +109,10 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 
 `--probe-messages` 对照富文本结构、剪贴板内容、代码换行和滚动加载旧消息。验证记录见 `.local/workspace-messages-check/report.json`；这些操作通过，整页截图仍有差异。
 
+`--probe-activity` 验证折叠时不请求详情、展开只读取该轮、分页、命令输出及重复展开。日期和命令行调整后，展开态有 56,336 个差异像素，仍未通过像素门禁。
+
+`--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目和四个已登记主机，候选目前仅连通其中的本地主机。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 216–240 ms；随后真实按键绘制为 348–371 ms，点击左栏至历史内容出现后的两帧为从导航起 500–521 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-interactive/result.json`。
+
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 
-报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、工作过程、远端附件、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。
+报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、复杂工作过程、SSH、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。

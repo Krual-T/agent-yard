@@ -76,6 +76,18 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-welcome .heading-xl { font-weight: 400; }
 .yard-source-transcript { flex: 1; overflow: auto; width: min(100%, 736px); margin-inline: auto; display: flex; flex-direction: column; gap: 32px; padding-block: 32px 24px; font-size: var(--font-ui-size); line-height: 20px; }
 .yard-source-turn { display: flex; flex-direction: column; gap: 24px; }
+.yard-source-turn-time { padding-block-start: 16px; margin-block-end: -7px; text-align: center; color: var(--color-text-tertiary); font-size: 13px; }
+.yard-source-turn-activity { margin-block: -5px -8px; }
+.yard-source-turn-activity-toggle { display: flex; align-items: center; width: 100%; gap: 4px; padding-block-end: 5px; border-block-end: 1px solid var(--color-border); color: var(--color-text-tertiary); text-align: start; }
+.yard-source-turn-activity-toggle:hover { color: var(--color-text-primary); }
+.yard-source-turn-activity-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.yard-source-turn-activity-body { display: flex; flex-direction: column; gap: 16px; padding-block-start: 16px; }
+.yard-source-activity-item[open] { padding-inline-start: 8px; border-inline-start: 1px solid var(--color-border); }
+.yard-source-activity-item summary { display: flex; align-items: center; gap: 6px; color: var(--color-text-secondary); cursor: pointer; }
+.yard-source-activity-item summary svg { flex: none; }
+.yard-source-activity-item summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-source-activity-command { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 4px; overflow-wrap: anywhere; }
+.yard-source-activity-item pre { max-height: 240px; padding: 8px; overflow: auto; font-size: 12px; background: var(--color-background-primary-ghost-hover); }
 .yard-source-transcript p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .yard-source-user-turn { display: flex; flex-direction: column; align-items: flex-end; }
 .yard-source-user-message { align-self: flex-end; max-width: min(100%, 34rem); padding: 12px 16px; border-radius: 18px; }
