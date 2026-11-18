@@ -565,6 +565,43 @@ try {
             const currentTitle = await app.control.request('thread/read', { threadId: thread.id, includeTurns: false });
             assert.equal(currentTitle.thread.name, renamed);
             assert.equal(await page.locator('#app-shell-sidebar [aria-current="page"]').count(), 1);
+
+            const side = page.locator('#app-shell-sidebar');
+            const chatRow = side.locator('[data-app-action-sidebar-thread-id="local:' + thread.id + '"]');
+            const pinned = side.locator('section').filter({ has: page.getByRole('heading', { name: 'Pinned', exact: true }) });
+            const rowTitle = 'Renamed from the conversation menu';
+            await chatRow.first().click({ button: 'right' });
+            const actions = page.getByRole('menu', { name: 'Chat actions', exact: true });
+            await actions.waitFor();
+            await page.keyboard.press('Escape');
+            await actions.waitFor({ state: 'hidden' });
+            await chatRow.first().click({ button: 'right' });
+            await actions.waitFor();
+            await editor.click();
+            await actions.waitFor({ state: 'hidden' });
+            await chatRow.first().click({ button: 'right' });
+            await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
+            const titleInSidebar = side.getByRole('textbox', { name: 'Chat title', exact: true });
+            await titleInSidebar.fill(rowTitle);
+            await titleInSidebar.press('Enter');
+            await header.getByRole('button', { name: rowTitle, exact: true }).waitFor();
+            await chatRow.first().click({ button: 'right' });
+            await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
+            await pinned.getByText(rowTitle, { exact: true }).waitFor();
+            assert.equal(await chatRow.count(), 1);
+            await page.reload({ waitUntil: 'commit' });
+            await pinned.getByText(rowTitle, { exact: true }).waitFor();
+            assert.equal(await chatRow.count(), 1);
+            await chatRow.click({ button: 'right' });
+            await page.getByRole('menuitem', { name: 'Unpin', exact: true }).click();
+            await pinned.waitFor({ state: 'hidden' });
+            await chatRow.first().waitFor();
+            await chatRow.first().click({ button: 'right' });
+            await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
+            await page.waitForURL(url => url.pathname === '/' && !url.searchParams.has('initialRoute'));
+            await chatRow.first().waitFor({ state: 'detached' });
+            const archived = await app.control.request<Page<ThreadSummary>>('thread/list', { archived: true, useStateDbOnly: true });
+            assert.ok(archived.data.some(chat => chat.id === thread.id));
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
@@ -576,7 +613,7 @@ try {
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, and native chat rename and selection.', errors };
+            result: 'Verified model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, and native archive.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

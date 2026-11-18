@@ -24,6 +24,7 @@ const probeToolbar = process.argv.includes('--probe-toolbar');
 const probeAttachments = process.argv.includes('--probe-attachments');
 const probeHeader = process.argv.includes('--probe-header');
 const probeMobileSidebar = process.argv.includes('--probe-mobile-sidebar');
+const probeSidebarActions = process.argv.includes('--probe-sidebar-actions');
 
 type Variant = { name: string; options: BrowserContextOptions };
 const variants: Variant[] = [
@@ -125,9 +126,31 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await take('rename');
     await title.press('Escape');
   }
+  if (probeSidebarActions) {
+    await row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Pin(?: chat)?$/ }).waitFor({ timeout: 10_000 });
+    await take('sidebar-actions');
+    await page.getByRole('menuitem', { name: /^Pin(?: chat)?$/ }).click();
+    await page.getByText('Pinned', { exact: true }).waitFor();
+    assert.equal(await row.count(), 1, 'A pinned conversation is omitted from the project and recents.');
+    await take('sidebar-pinned');
+    await row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Unpin(?: chat)?$/ }).click();
+    await page.getByText('Pinned', { exact: true }).waitFor({ state: 'hidden' });
+  }
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
+  if (probeSidebarActions) {
+    await row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: /^Archive$/ }).click();
+    await row.waitFor({ state: 'detached', timeout: 10_000 });
+    await page.waitForURL(url => url.pathname === '/' && !url.searchParams.has('initialRoute'));
+    await take('sidebar-after-archive');
+    await writeFile(join(directory, variant.name + '-archive-result.json'), JSON.stringify({
+      url: page.url(), draft: await editor.textContent(),
+    }, null, 2));
+  }
   if (probeAttachments) {
     const add = page.getByRole('button', { name: 'Add files and more', exact: true });
     await add.click();
@@ -352,7 +375,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader ? variants.slice(0, 1) : variants;
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
           const profile = join(root, entry.name + '-' + variant.name);

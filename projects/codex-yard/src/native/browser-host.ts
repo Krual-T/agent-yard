@@ -297,6 +297,7 @@ function requestThreadProjects(operation: ThreadProjectOperation, value?: unknow
 
 Object.assign(window, {
   workbenchProjectlessThreadCwd: () => requestHost('projectless-thread-cwd', {}),
+  workbenchSetThreadPinned: (threadId: string, pinned: boolean) => requestHost('set-thread-pinned', { hostId: 'local', threadId, pinned }),
   workbenchStartupSidebar: {
     load: () => requestHost('startup-sidebar', {}),
     route: currentOwnerRoute,

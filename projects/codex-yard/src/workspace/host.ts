@@ -11,6 +11,7 @@ type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPat
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
   workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
+  workbenchSetThreadPinned(threadId: string, pinned: boolean): Promise<{ success: boolean }>;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
   workbenchSidechatThreads: BrowserSidechatThreads;
   workbenchStageFiles(files: File[]): Promise<void>;
@@ -182,6 +183,15 @@ export function interruptTurn(threadId: string, turnId: string) {
 
 export function renameThread(threadId: string, name: string) {
   return request('thread/name/set', { threadId, name });
+}
+
+export async function setThreadPinned(threadId: string, pinned: boolean) {
+  const result = await host.workbenchSetThreadPinned(threadId, pinned);
+  if (!result.success) throw new Error('The host did not save the pin.');
+}
+
+export function archiveThread(threadId: string) {
+  return request('thread/archive', { threadId });
 }
 
 export function onThreadName(update: (threadId: string, name: string) => void) {

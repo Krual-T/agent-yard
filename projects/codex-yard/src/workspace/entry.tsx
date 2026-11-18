@@ -1,15 +1,16 @@
-import { ArrowLeft, ArrowRight, ChevronDown, FolderOpen, PanelLeft, Search, SquarePen } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, FolderOpen, PanelLeft, Search, SquarePen } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute } from '../native/history-startup.ts';
 import type { StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { browserAtoms, history, onThreadName, renameThread, sendExistingThread, sendNewThread, sidebar } from './host.ts';
+import { archiveThread, browserAtoms, history, onThreadName, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
 import { TurnStream } from './turn-stream.ts';
-import { ThreadTitle } from './thread-title.tsx';
+import { SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
+import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -35,28 +36,69 @@ function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThrea
   return { projects, pinnedIds, threads: [thread, ...threads.filter(item => item.id !== thread.id)].slice(0, 50) };
 }
 
-function Sidebar({ data, active, select, newChat }: {
+function Sidebar({ data, active, select, newChat, rename, pin, archive }: {
   data: StartupSidebar | undefined;
   active: string | null;
   select(id: string): void;
   newChat(): void;
+  rename(id: string, name: string): Promise<void>;
+  pin(id: string, pinned: boolean): Promise<void>;
+  archive(id: string): Promise<void>;
 }) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [filter, setFilter] = useState<string>();
+  const [menu, setMenu] = useState<{ id: string; key: string; x: number; y: number; trigger: HTMLElement }>();
+  const [editing, setEditing] = useState<string>();
+  const [pending, setPending] = useState<string>();
+  const [actionError, setActionError] = useState<string>();
+  const closeMenu = useCallback(() => setMenu(undefined), []);
   const matching = data?.threads.filter(thread => !filter || thread.title.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) ?? [];
+  const pinnedIds = data?.pinnedIds ?? [];
+  const pinned = pinnedIds.flatMap(id => matching.find(thread => thread.id === id) ?? []);
+  const unpinned = matching.filter(thread => !pinnedIds.includes(thread.id));
   const activeProject = matching.find(thread => thread.id === active)?.projectId;
-  const selectedSection = active && data?.pinnedIds.includes(active) ? 'pinned'
+  const selectedSection = active && pinnedIds.includes(active) ? 'pinned'
     : activeProject && !closed.has(activeProject) && data?.projects.some(project => project.id === activeProject) ? 'project' : 'recent';
+  async function act(action: ThreadAction) {
+    if (!menu || pending) return;
+    const { id, key, trigger } = menu;
+    setMenu(undefined);
+    setActionError(undefined);
+    if (action === 'rename') { setEditing(key); return; }
+    trigger.focus({ preventScroll: true });
+    setPending(id);
+    try {
+      if (action === 'pin') await pin(id, !pinnedIds.includes(id));
+      else await archive(id);
+    } catch (error) { setActionError(error instanceof Error ? error.message : String(error)); }
+    finally { setPending(undefined); }
+  }
   function row(thread: StartupThread, section: 'pinned' | 'project' | 'recent') {
     const selected = thread.id === active && section === selectedSection;
-    return <button type="button" key={thread.id} className="yard-source-thread sidebar-item hover:bg-primary-ghost-hover"
+    const key = section + ':' + thread.id;
+    return <div key={thread.id} className="yard-source-thread-group" data-in-project={section === 'project' || undefined}>
+      {editing === key ? <ThreadNameEditor name={thread.title} rename={name => rename(thread.id, name)}
+        finish={() => setEditing(undefined)} /> : <>
+      <button type="button" className="yard-source-thread sidebar-item hover:bg-primary-ghost-hover"
       data-app-action-sidebar-thread-row="" data-app-action-sidebar-thread-host-id="local"
       data-app-action-sidebar-thread-id={'local:' + thread.id}
       data-app-action-sidebar-thread-selected={selected}
       data-app-action-sidebar-thread-title={thread.title} aria-label={thread.title}
-      aria-current={selected ? 'page' : undefined} data-in-project={section === 'project' || undefined} onClick={() => select(thread.id)}>
-      <span dir="auto">{thread.title}</span>
-    </button>;
+      aria-current={selected ? 'page' : undefined} onClick={() => { closeMenu(); select(thread.id); }}
+      onContextMenu={event => {
+        event.preventDefault();
+        if (!pending) setMenu({ id: thread.id, key, x: event.clientX, y: event.clientY, trigger: event.currentTarget });
+      }}>
+        <span dir="auto">{thread.title}</span>
+      </button>
+      <button type="button" className="yard-source-thread-more" title="Chat actions" aria-label={'Actions for ' + thread.title}
+        aria-haspopup="menu" aria-expanded={menu?.key === key} disabled={!!pending} onClick={event => {
+          const trigger = event.currentTarget;
+          const { x, bottom } = trigger.getBoundingClientRect();
+          setMenu(current => current?.key === key ? undefined : { id: thread.id, key, x, y: bottom, trigger });
+        }}><Ellipsis size={16} /></button>
+      </>}
+    </div>;
   }
   return <div id="app-shell-sidebar" className="select-none relative box-border flex h-full w-full isolate flex-col">
     <div className="yard-source-brand">
@@ -72,8 +114,8 @@ function Sidebar({ data, active, select, newChat }: {
       <SquarePen size={14} aria-hidden="true" />New chat
     </button>
     <nav className="yard-source-nav">
-      {data?.pinnedIds.length ? <section><h2>Pinned</h2>
-        {matching.filter(thread => data.pinnedIds.includes(thread.id)).map(thread => row(thread, 'pinned'))}
+      {pinned.length ? <section><h2>Pinned</h2>
+        {pinned.map(thread => row(thread, 'pinned'))}
       </section> : null}
       {data?.projects.length ? <section><h2>Projects</h2>{data.projects.map(project => <div key={project.id}>
         <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(project.id)}
@@ -84,10 +126,13 @@ function Sidebar({ data, active, select, newChat }: {
           })}>
           <FolderOpen size={16} aria-hidden="true" /><span>{project.label}</span>
         </button>
-        {!closed.has(project.id) && matching.filter(thread => thread.projectId === project.id).map(thread => row(thread, 'project'))}
+        {!closed.has(project.id) && unpinned.filter(thread => thread.projectId === project.id).map(thread => row(thread, 'project'))}
       </div>)}</section> : null}
-      {data && <section><h2>Recents</h2>{matching.map(thread => row(thread, 'recent'))}</section>}
+      {data && <section><h2>Recents</h2>{unpinned.map(thread => row(thread, 'recent'))}</section>}
     </nav>
+    {menu && <SidebarThreadMenu key={menu.key} x={menu.x} y={menu.y} trigger={menu.trigger} pinned={pinnedIds.includes(menu.id)}
+      choose={action => void act(action)} close={closeMenu} />}
+    {actionError && <p className="yard-source-sidebar-error" role="alert">{actionError}</p>}
   </div>;
 }
 
@@ -103,6 +148,7 @@ function App() {
   const workspace = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
   const unlistedThreads = useRef(new Map<string, StartupThread>());
+  const sidebarRevision = useRef(0);
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
   useEffect(() => {
     recent.then(data => {
@@ -119,15 +165,18 @@ function App() {
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
   }, []);
-  const refreshRecent = useCallback((id: string) => {
-    if (!unlistedThreads.current.has(id)) return;
+  const refreshSidebar = useCallback(async () => {
+    const revision = ++sidebarRevision.current;
     // Retain confirmed thread identities until the DB-only lister sees them.
-    void sidebar().then(data => {
-      for (const thread of data.threads) unlistedThreads.current.delete(thread.id);
-      for (const thread of unlistedThreads.current.values()) data = recentThread(data, thread);
-      setData(data);
-    }).catch(console.error);
+    let next = await sidebar();
+    if (revision !== sidebarRevision.current) return;
+    for (const thread of next.threads) unlistedThreads.current.delete(thread.id);
+    for (const thread of unlistedThreads.current.values()) next = recentThread(next, thread);
+    setData(next);
   }, []);
+  const refreshRecent = useCallback((id: string) => {
+    if (unlistedThreads.current.has(id)) void refreshSidebar().catch(console.error);
+  }, [refreshSidebar]);
   const { page, more, fault: historyFault } = useConversation(view, refreshRecent);
   const navigate = useCallback((to: string, prepared?: ConversationView) => {
     generation.current++;
@@ -140,6 +189,22 @@ function App() {
     if (value === projectId) return;
     generation.current++;
     setFault(undefined); setProject(value);
+  }
+  async function rename(id: string, name: string) {
+    await renameThread(id, name);
+    rememberName(id, name);
+  }
+  async function pin(id: string, pinned: boolean) {
+    await setThreadPinned(id, pinned);
+    await refreshSidebar();
+  }
+  async function archive(id: string) {
+    await archiveThread(id);
+    unlistedThreads.current.delete(id);
+    setData(previous => previous && { ...previous, threads: previous.threads.filter(thread => thread.id !== id),
+      pinnedIds: previous.pinnedIds.filter(value => value !== id) });
+    if (threadId(currentRoute()) === id) navigate('/');
+    void refreshSidebar().catch(console.error);
   }
   const selectedThread = data?.threads.find(thread => thread.id === id);
   const title = id ? names.get(id) ?? page?.thread?.name ?? selectedThread?.title : undefined;
@@ -158,11 +223,11 @@ function App() {
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onClick={() => setSidebarOpen(value => !value)}><PanelLeft size={16} /></button>
       {id && title && <ThreadTitle key={id} name={title} project={threadProject?.label}
-        rename={async name => { await renameThread(id, name); rememberName(id, name); }} />}
+        rename={name => rename(id, name)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       {sidebarOpen && <aside className="yard-source-sidebar" aria-label="Sidebar">
-        <Sidebar data={displayedSidebar} active={id ?? null} newChat={() => navigate('/')}
+        <Sidebar data={displayedSidebar} active={id ?? null} newChat={() => navigate('/')} rename={rename} pin={pin} archive={archive}
           select={token => navigate('/local/' + token)} />
       </aside>}
       <div className="yard-source-workspace" ref={workspace}>
