@@ -35,17 +35,18 @@ const canGoForward = () => browserNavigation?.canGoForward ?? true;
 
 const initialRoute = currentRoute();
 const recent = sidebar();
-function openRoute(route: string, prefetch = false): ConversationView | undefined {
+function openRoute(route: string): ConversationView | undefined {
   const thread = parseWorkspaceThreadRoute(route);
   if (!thread) return;
   const { threadId, hostId } = thread;
-  return { stream: new TurnStream(threadId, hostId), pending: prefetch ? initialHistory(threadId, hostId) : undefined };
+  const pending = initialHistory(threadId, hostId);
+  void pending.catch(() => {});
+  return { stream: new TurnStream(threadId, hostId), pending };
 }
-const initialView = openRoute(initialRoute, true);
+const initialView = openRoute(initialRoute);
 const projectPreviewRows = 5;
 const recentPageRows = 20;
 recent.catch(() => {});
-initialView?.pending?.catch(() => {});
 
 function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThread): StartupSidebar {
   const { projects = [], pinnedIds = [], threads = [] } = snapshot ?? {};

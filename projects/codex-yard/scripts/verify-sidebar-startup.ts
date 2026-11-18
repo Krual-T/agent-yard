@@ -317,6 +317,7 @@ try {
       }
       await editor.fill('');
       if (!directHistory && (warm || requireFullUnderOneSecond || sourceCandidate)) {
+        const previousHistoryReads = selectedHistoryReads();
         await page.evaluate(() => {
           document.addEventListener('click', () => performance.mark('startup-probe-click'), { once: true, capture: true });
         });
@@ -340,6 +341,7 @@ try {
           }) });
         await page.screenshot({ path: join(output, `history-${round}.png`) });
         if (sourceCandidate) {
+          assert.equal(selectedHistoryReads() - previousHistoryReads, 1, 'A selected conversation should read its first history page once.');
           const connectedHosts = await page.evaluate(() => Reflect.get(window, 'yardStartupProbe').hosts as string[]);
           Object.assign(entry, { connectedHosts });
           console.log(JSON.stringify({ round, warm, sourceCandidate, connectedHosts,
