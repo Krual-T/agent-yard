@@ -115,6 +115,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 `--probe-sidebar-actions` 对照置顶、取消置顶及归档，三项动作检查通过后仍比较原版与候选菜单截图。真实 CLI 测试另核验刷新后的置顶、从行菜单改名和后端归档结果。
 
+窄屏行尾提供置顶和归档快捷操作，桌面在悬停或键盘聚焦时显示。归档运行中的会话需要明确确认；确认时重新读取轮次，轮次变化后重新询问。触屏对照验证置顶、取消置顶、归档和草稿保留，候选还验证取消不发中断及只停止重新确认的轮次，见 `.local/workspace-style-mobile-quick-actions/report.json`。
+
 `--probe-approval` 用隔离协议后端验证原版与候选的审批卡、拒绝回包和草稿恢复；候选额外验证两条并行会话互不影响。审批状态行为通过，整页截图仍有差异。
 
 `--probe-messages` 对照富文本结构、剪贴板内容、代码换行和滚动加载旧消息。验证记录见 `.local/workspace-messages-check/report.json`；这些操作通过，整页截图仍有差异。

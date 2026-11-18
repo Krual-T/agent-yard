@@ -246,6 +246,17 @@ export function archiveThread(threadId: string, hostId = 'local') {
   return request('thread/archive', { threadId }, { hostId });
 }
 
+export async function activeTurnBeforeArchive(threadId: string, hostId: string) {
+  const { thread } = await request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId });
+  if (thread.status.type !== 'active') return;
+  const { data } = await request<Page<TurnSummary>>('thread/turns/list', {
+    threadId, limit: 1, sortDirection: 'desc', itemsView: 'summary',
+  }, { hostId });
+  const turn = data[0];
+  if (turn?.status !== 'inProgress') throw new Error('Open the chat and stop its active turn before archiving.');
+  return turn.id;
+}
+
 export function respondToServerRequest(id: RpcId, result: unknown, hostId = 'local') {
   host.workbenchRespondToServerRequest(id, result, hostId);
 }

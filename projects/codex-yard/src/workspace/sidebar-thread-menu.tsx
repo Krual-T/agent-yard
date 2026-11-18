@@ -3,6 +3,25 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type ThreadAction = 'rename' | 'pin' | 'archive';
 
+export function ArchiveConfirmation({ title, cancel, accept }: { title: string; cancel(): void; accept(): void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return <dialog ref={dialog} className="yard-source-archive-dialog bg-surface-elevated-secondary text-default"
+    aria-labelledby="yard-source-archive-heading" aria-describedby="yard-source-archive-description"
+    onCancel={event => { event.preventDefault(); cancel(); }}>
+    <h2 id="yard-source-archive-heading">Stop and archive chat?</h2>
+    <p id="yard-source-archive-description">“{title}” is still running. Archiving it will stop the current turn.</p>
+    <footer>
+      <button type="button" autoFocus onClick={cancel}>Cancel</button>
+      <button type="button" onClick={accept}>Stop and archive</button>
+    </footer>
+  </dialog>;
+}
+
 export function SidebarThreadMenu({ x, y, trigger, pinned, choose, close }: {
   x: number;
   y: number;

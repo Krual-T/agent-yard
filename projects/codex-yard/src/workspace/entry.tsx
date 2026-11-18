@@ -1,15 +1,15 @@
-import { ArrowLeft, ArrowRight, AtSign, ChevronDown, Ellipsis, FolderOpen, PanelLeft, Search, SquarePen, SquareTerminal } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, AtSign, ChevronDown, FolderOpen, PanelLeft, Pin, PinOff, Search, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute, parseWorkspaceThreadRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { archiveThread, browserAtoms, forkThreadFromTurn, history, onThreadName, remoteHosts, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkThreadFromTurn, history, interruptTurn, onThreadName, remoteHosts, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
 import { TurnStream } from './turn-stream.ts';
-import { SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
+import { ArchiveConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { useCommandApprovals } from './command-approvals.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
@@ -50,6 +50,7 @@ function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThrea
 }
 
 type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string };
+type ThreadTarget = { id: string; hostId: string; pinned: boolean; key: string; title: string };
 
 function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin, archive }: {
   data: StartupSidebar | undefined;
@@ -64,23 +65,33 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
 }) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [filter, setFilter] = useState<string>();
-  const [menu, setMenu] = useState<{ id: string; hostId: string; pinned: boolean; key: string; x: number; y: number; trigger: HTMLElement }>();
+  const [menu, setMenu] = useState<ThreadTarget & { x: number; y: number; trigger: HTMLElement }>();
+  const [confirmation, setConfirmation] = useState<{ target: ThreadTarget; turnId: string; trigger: HTMLElement }>();
   const [editing, setEditing] = useState<string>();
   const [pending, setPending] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const approvals = useCommandApprovals();
   const closeMenu = useCallback(() => setMenu(undefined), []);
-  async function act(action: ThreadAction) {
-    if (!menu || pending) return;
-    const { id, hostId, key, pinned, trigger } = menu;
+  async function act(action: ThreadAction, target: ThreadTarget, trigger: HTMLElement, approvedTurn?: string) {
+    if (pending) return;
+    const { id, hostId, key, pinned } = target;
     setMenu(undefined);
+    setConfirmation(undefined);
     setActionError(undefined);
     if (action === 'rename') { setEditing(key); return; }
     trigger.focus({ preventScroll: true });
     setPending(key);
     try {
       if (action === 'pin') await pin(id, !pinned, hostId);
-      else await archive(id, hostId);
+      else {
+        const turnId = await activeTurnBeforeArchive(id, hostId);
+        if (turnId && turnId !== approvedTurn) {
+          setConfirmation({ target, turnId, trigger });
+          return;
+        }
+        if (turnId) await interruptTurn(id, turnId, hostId);
+        await archive(id, hostId);
+      }
     } catch (error) { setActionError(error instanceof Error ? error.message : String(error)); }
     finally { setPending(undefined); }
   }
@@ -88,7 +99,7 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     const route = workspaceThreadRoute(hostId, thread.id);
     const selected = route === active && section === selectedSection;
     const key = section + ':' + route;
-    const target = { id: thread.id, hostId, pinned: section === 'pinned', key };
+    const target = { id: thread.id, hostId, pinned: section === 'pinned', key, title: thread.title };
     return <div key={thread.id} className="yard-source-thread-group" data-in-project={section === 'project' || undefined}>
       {editing === key ? <ThreadNameEditor name={thread.title} rename={name => rename(thread.id, name, hostId)}
         finish={() => setEditing(undefined)} /> : <>
@@ -101,17 +112,26 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
       onContextMenu={event => {
         event.preventDefault();
         if (!pending) setMenu({ ...target, x: event.clientX, y: event.clientY, trigger: event.currentTarget });
+      }}
+      onKeyDown={event => {
+        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+        event.preventDefault();
+        const trigger = event.currentTarget;
+        const { x, bottom } = trigger.getBoundingClientRect();
+        if (!pending) setMenu({ ...target, x, y: bottom, trigger });
       }}>
         <span dir="auto">{thread.title}</span>
         {approvals.some(approval => approval.hostId === hostId && approval.threadId === thread.id) &&
           <span className="yard-source-approval-badge">Awaiting approval</span>}
       </button>
-      <button type="button" className="yard-source-thread-more" title="Chat actions" aria-label={'Actions for ' + thread.title}
-        aria-haspopup="menu" aria-expanded={menu?.key === key} disabled={!!pending} onClick={event => {
-          const trigger = event.currentTarget;
-          const { x, bottom } = trigger.getBoundingClientRect();
-          setMenu(current => current?.key === key ? undefined : { ...target, x, y: bottom, trigger });
-        }}><Ellipsis size={16} /></button>
+      <div className="yard-source-thread-quick" data-menu-open={menu?.key === key || undefined}>
+        <button type="button" title={target.pinned ? 'Unpin chat' : 'Pin chat'} aria-label={target.pinned ? 'Unpin chat' : 'Pin chat'}
+          disabled={!!pending} onClick={event => void act('pin', target, event.currentTarget)}>
+          {target.pinned ? <PinOff size={13} aria-hidden="true" /> : <Pin size={13} aria-hidden="true" />}
+        </button>
+        <button type="button" title="Archive chat" aria-label="Archive chat" disabled={!!pending}
+          onClick={event => void act('archive', target, event.currentTarget)}><Archive size={13} aria-hidden="true" /></button>
+      </div>
       </>}
     </div>;
   }
@@ -173,7 +193,10 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     </nav>
     <SidebarProfile returnRoute={active} />
     {menu && <SidebarThreadMenu key={menu.key} x={menu.x} y={menu.y} trigger={menu.trigger} pinned={menu.pinned}
-      choose={action => void act(action)} close={closeMenu} />}
+      choose={action => void act(action, menu, menu.trigger)} close={closeMenu} />}
+    {confirmation && <ArchiveConfirmation title={confirmation.target.title}
+      cancel={() => setConfirmation(undefined)}
+      accept={() => void act('archive', confirmation.target, confirmation.trigger, confirmation.turnId)} />}
     {actionError && <p className="yard-source-sidebar-error" role="alert">{actionError}</p>}
   </div>;
 }

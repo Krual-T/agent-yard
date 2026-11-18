@@ -288,6 +288,49 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
+  if (probeMobileSidebar && peer) {
+    await toggleSidebar();
+    const quick = (name: string) => (reference ? row : row.locator('..')).getByRole('button', { name, exact: true });
+    await quick('Pin chat').tap();
+    const pinned = page.getByText('Pinned', { exact: true });
+    await pinned.waitFor();
+    assert.equal(await row.count(), 1);
+    await quick('Unpin chat').tap();
+    await pinned.waitFor({ state: 'hidden' });
+    assert.equal(await editor.textContent(), draft);
+    if (!reference) {
+      const thread = peer.threads.get(firstThreadId)!;
+      thread.status = { type: 'active', activeFlags: [] };
+      const first = fixtureTurn('first-active', [], 'inProgress');
+      thread.turns.push(first);
+      const confirm = page.getByRole('dialog', { name: 'Stop and archive chat?', exact: true });
+      const stop = confirm.getByRole('button', { name: 'Stop and archive', exact: true });
+      await quick('Archive chat').tap();
+      await confirm.getByRole('button', { name: 'Cancel', exact: true }).tap();
+      await confirm.waitFor({ state: 'hidden' });
+      assert.equal(peer.calls('turn/interrupt').length, 0);
+      assert.equal(peer.calls('thread/archive').length, 0);
+      await quick('Archive chat').tap();
+      await confirm.waitFor();
+      const previousDialog = await confirm.elementHandle();
+      assert.ok(previousDialog);
+      first.status = 'completed';
+      const second = fixtureTurn('second-active', [], 'inProgress');
+      thread.turns.push(second);
+      await stop.tap();
+      await previousDialog.waitForElementState('hidden');
+      await stop.waitFor();
+      assert.equal(peer.calls('turn/interrupt').length, 0);
+      await stop.tap();
+      const interrupted = await peer.waitForCall('turn/interrupt');
+      assert.deepEqual(interrupted?.params, { threadId: firstThreadId, turnId: second.id });
+    } else await quick('Archive chat').tap();
+    await row.waitFor({ state: 'detached' });
+    await page.waitForURL(url => url.pathname === '/' && !url.searchParams.has('initialRoute'));
+    const archived = peer.calls('thread/archive');
+    assert.equal(archived.length, 1);
+    assert.equal(archived[0]?.params.threadId, firstThreadId);
+  }
   if (probeSidebarActions) {
     await row.click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^Archive$/ }).click();
@@ -655,7 +698,7 @@ try {
       }
       const differences = captures[1] ? await difference(browser, captures[0]!, captures[1]) : null;
       const report = { compared: captures.length === 2, control, differences, editorTimings,
-        sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes };
+        sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');
