@@ -33,6 +33,12 @@ const startupOverlay = `.startup-loader__overlay, ${startupContainer} ._Overlay_
 // locale. Keep its mode-switch button, accessible label and menu behavior.
 const sidebarWordmark = '#app-shell-sidebar button[aria-haspopup="menu"] span:has(> svg[viewBox="0 0 53.225983 18"])';
 const styles = `
+/* The native border variable only reaches the Win32 top fade. Keep its value
+   stable across the rest of the content tree when the sidebar border toggles. */
+._MainContentSurface_etoz9_2 { --app-shell-main-content-border-width: var(--border-width-hairline); }
+._MainContentSurface_etoz9_2:not(._MainContentLeftBorder_etoz9_2) ._MainContentTopFade_etoz9_2 {
+  --app-shell-main-content-border-width: 0px;
+}
 :root[data-workbench-mobile-viewport] #root {
   position: fixed;
   inset: var(--workbench-viewport-top) 0 auto;
