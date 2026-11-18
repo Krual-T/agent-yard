@@ -256,12 +256,21 @@ try {
       await first.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
       assert.equal(await first.evaluate(() => performance.getEntriesByName('workbench-rpc-ready').length), 0);
       assert.equal(await first.locator('#yard-startup').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(33, 33, 33)');
+      const icons = first.locator('.yard-startup-project svg');
+      assert.equal(await icons.count(), projectPaths.length, 'Each startup project must show its folder before deferred assets load');
+      for (const icon of await icons.all()) {
+        assert.deepEqual(await icon.evaluate(element => {
+          const rect = element.getBoundingClientRect();
+          return { width: rect.width, height: rect.height, hasPath: !!element.querySelector('path[d]'),
+            inheritsColor: getComputedStyle(element).stroke === getComputedStyle(element.parentElement!).color };
+        }), { width: 16, height: 16, hasPath: true, inheritsColor: true });
+      }
       await first.screenshot({ path: join(output, 'startup-independent-dark.png') });
     } finally { release(); }
     await first.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
     await first.locator('[data-codex-composer="true"]').last().fill('Independent React root handoff');
     assert.deepEqual(firstErrors, []);
-    reports.push({ startupIndependentOfWorkspaceRuntime: true });
+    reports.push({ startupIndependentOfWorkspaceRuntime: true, startupProjectIconsIndependentOfDeferredAssets: true });
     await isolated.close();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -318,11 +327,13 @@ try {
     hosts.splice(0); // Offer only the local fixture to this new browser client.
     const collapsed = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const collapsedPage = await collapsed.newPage();
-    await collapsedPage.addInitScript(paths => {
+    const projectIds = [...fake.projects.keys()];
+    assert.equal(projectIds.length, projectPaths.length);
+    await collapsedPage.addInitScript(ids => {
       localStorage.setItem('native-atoms', JSON.stringify({
-        ...Object.fromEntries(paths.map(path => [`sidebar-project-expanded-v1-codex:${path}`, false])),
+        ...Object.fromEntries(ids.map(id => [`sidebar-project-expanded-v1-codex:${id}`, false])),
       }));
-    }, projectPaths);
+    }, projectIds);
     await collapsedPage.goto(app.url, { waitUntil: 'commit' });
     try { await collapsedPage.waitForFunction(() => performance.getEntriesByName('workbench-workspace-visible').length > 0, undefined, { timeout: 20000 }); }
     catch (error) {
