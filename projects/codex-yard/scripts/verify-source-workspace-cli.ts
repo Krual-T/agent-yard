@@ -414,7 +414,11 @@ try {
             assert.equal(await summary.evaluate(button => button === document.activeElement), true);
             await editor.fill('Keep the parent draft.');
             await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
-            await page.getByRole('complementary', { name: 'New tab', exact: true }).getByRole('button', { name: 'Side chat', exact: true }).click();
+            await page.getByRole('complementary', { name: 'New tab', exact: true }).getByRole('button', { name: 'Side chat', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
+            const chatActions = page.getByRole('button', { name: 'Chat actions', exact: true });
+            await chatActions.click();
+            await page.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
             const child = page.getByRole('complementary', { name: 'Side chat', exact: true });
             const childEditor = child.locator(editorSelector);
             await childEditor.fill(sidechatPrompt);
@@ -698,7 +702,22 @@ try {
             await page.getByRole('button', { name: 'Back', exact: true }).click();
             await header.getByRole('button', { name: rowTitle, exact: true }).waitFor();
             assert.equal(await editor.textContent(), branchDraft);
-            await chatRow.first().click({ button: 'right' });
+            await chatActions.click();
+            await page.getByRole('menuitem', { name: 'Fork', exact: true }).click();
+            await page.waitForURL(url => {
+              const to = url.searchParams.get('initialRoute');
+              return !!to?.startsWith('/local/') && to !== '/local/' + thread.id && to !== '/local/' + branchId;
+            });
+            const wholeBranchId = new URL(page.url()).searchParams.get('initialRoute')!.slice('/local/'.length);
+            const wholeBranchHistory = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+              threadId: wholeBranchId, sortDirection: 'asc', itemsView: 'summary', limit: 10,
+            });
+            assert.equal(wholeBranchHistory.data.length, originalHistory.data.length);
+            assert.deepEqual(forks.at(-1), { threadId: thread.id, ephemeral: false, excludeTurns: true });
+            await page.getByRole('button', { name: 'Back', exact: true }).click();
+            await header.getByRole('button', { name: rowTitle, exact: true }).waitFor();
+            assert.equal(await editor.textContent(), branchDraft);
+            await chatActions.click();
             await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
             await page.waitForURL(url => url.pathname === '/' && !url.searchParams.has('initialRoute'));
             await chatRow.first().waitFor({ state: 'detached' });

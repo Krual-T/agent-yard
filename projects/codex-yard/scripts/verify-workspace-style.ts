@@ -159,17 +159,12 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
-  if (probeShellActions || probeHomeTerminal) {
+  if (probeHomeTerminal) {
     const panel = page.getByRole('button', { name: 'Toggle side panel', exact: true }).filter({ visible: true }).first();
     await panel.click();
     await panel.and(page.locator('[aria-pressed="true"]')).waitFor();
     await take('home-side-panel');
     await writeFile(join(directory, 'home-side-panel.txt'), await page.locator('body').ariaSnapshot());
-    if (probeShellActions && reference) {
-      await page.getByRole('button', { name: 'New tab', exact: true }).click();
-      await take('home-side-new-tab');
-      await writeFile(join(directory, 'home-side-new-tab.txt'), await page.locator('body').ariaSnapshot());
-    }
     await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
     await panel.and(page.locator('[aria-pressed="false"]')).waitFor();
     await editor.waitFor();
@@ -278,12 +273,23 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   await waitForModel(page);
   await take('conversation');
   if (probeShellActions) {
-    await page.getByRole('button', { name: 'Chat actions', exact: true }).click();
+    const trigger = page.getByRole('button', { name: 'Chat actions', exact: true });
+    await trigger.click();
     const menu = page.getByRole('menu').filter({ visible: true }).last();
     await menu.waitFor();
+    for (const action of ['Rename', 'Pin', 'Fork', 'Archive']) {
+      await menu.getByRole('menuitem', { name: action, exact: true }).waitFor();
+    }
     await take('conversation-header-actions');
     await writeFile(join(directory, 'conversation-header-actions.txt'), await menu.ariaSnapshot());
+    await menu.getByRole('menuitem', { name: 'Rename', exact: true }).press('End');
+    if (!reference) {
+      assert.equal(await page.locator(':focus').textContent(), 'Archive');
+      await page.keyboard.press('Home');
+      assert.equal(await page.locator(':focus').textContent(), 'Rename');
+    }
     await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
   }
   if (probeMessageMenu) {
     const transcript = page.locator('[data-app-shell-main-content-layout]');

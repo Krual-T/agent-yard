@@ -1,6 +1,6 @@
 import { Download, MessageSquare, PanelRight, Plus, SlidersHorizontal, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { RefObject } from 'react';
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Ref, RefObject } from 'react';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { mergeSidechats } from '../native/sidechat-thread-view.ts';
 import { Composer } from './composer.tsx';
@@ -33,7 +33,8 @@ function Sidechat({ view }: { view: ConversationView }) {
   </>;
 }
 
-export function ConversationPanels({ parentId, workspace, createOutput, cwd, turns }: {
+export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd, turns }: {
+  ref?: Ref<{ createSidechat(): void }>;
   parentId: string; workspace: RefObject<HTMLDivElement | null>;
   createOutput(type: OutputType): void;
   cwd?: string;
@@ -120,6 +121,12 @@ export function ConversationPanels({ parentId, workspace, createOutput, cwd, tur
       if (alive.current) setCreating(false);
     }
   }
+
+  useImperativeHandle(ref, () => ({ createSidechat() {
+    setPopoverOpen(false);
+    setTab('new');
+    void createChild();
+  } }));
 
   const hasRows = rows.length > 0;
   return <>

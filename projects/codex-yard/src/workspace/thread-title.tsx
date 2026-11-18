@@ -1,8 +1,11 @@
 import { FolderClosed } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 
-export function ThreadTitle({ name, project, rename }: { name: string; project?: string; rename(name: string): Promise<void> }) {
+export function ThreadTitle({ ref, name, project, rename }: {
+  ref?: Ref<{ edit(): void }>; name: string; project?: string; rename(name: string): Promise<void>;
+}) {
   const [editing, setEditing] = useState(false);
+  useImperativeHandle(ref, () => ({ edit: () => setEditing(true) }), []);
   return <div className="yard-source-tab" data-source-thread-title="">
     {project && <span className="yard-source-tab-project" role="img" aria-label={'Project: ' + project} title={project}>
       <FolderClosed size={14} aria-hidden="true" />

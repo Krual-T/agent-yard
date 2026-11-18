@@ -196,7 +196,7 @@ export function resumeThread(threadId: string, hostId = 'local') {
   return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true }, { hostId });
 }
 
-export async function forkThreadFromTurn(threadId: string, lastTurnId: string, hostId = 'local') {
+export async function forkConversation(threadId: string, lastTurnId?: string, hostId = 'local') {
   const { thread } = await request<ThreadResponse>('thread/fork', {
     threadId, lastTurnId, ephemeral: false, excludeTurns: true,
   }, { hostId });

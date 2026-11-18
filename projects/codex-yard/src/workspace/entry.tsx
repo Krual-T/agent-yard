@@ -3,13 +3,13 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkThreadFromTurn, initialHistory, interruptTurn, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
 import { TurnStream } from './turn-stream.ts';
-import { ArchiveConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
+import { ArchiveConfirmation, HeaderChatActions, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { useCommandApprovals } from './command-approvals.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
@@ -51,7 +51,8 @@ function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThrea
 }
 
 type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string };
-type ThreadTarget = { id: string; hostId: string; pinned: boolean; key: string; title: string };
+type ArchiveTarget = { id: string; hostId: string; title: string };
+type ThreadTarget = ArchiveTarget & { pinned: boolean; key: string };
 
 function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin, archive, commands }: {
   data: StartupSidebar | undefined;
@@ -62,14 +63,13 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
   connect(hostId: string): void;
   rename(id: string, name: string, hostId: string): Promise<void>;
   pin(id: string, pinned: boolean, hostId: string): Promise<void>;
-  archive(id: string, hostId: string): Promise<void>;
+  archive(target: ArchiveTarget, trigger: HTMLElement): Promise<void>;
   commands(): WorkspaceCommand[];
 }) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [projectLimits, setProjectLimits] = useState<Map<string, number>>(() => new Map());
   const [searchOpen, setSearchOpen] = useState(false);
   const [menu, setMenu] = useState<ThreadTarget & { x: number; y: number; trigger: HTMLElement }>();
-  const [confirmation, setConfirmation] = useState<{ target: ThreadTarget; turnId: string; trigger: HTMLElement }>();
   const [editing, setEditing] = useState<string>();
   const [pending, setPending] = useState<string>();
   const [actionError, setActionError] = useState<string>();
@@ -86,26 +86,17 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
   }, []);
-  async function act(action: ThreadAction, target: ThreadTarget, trigger: HTMLElement, approvedTurn?: string) {
+  async function act(action: ThreadAction, target: ThreadTarget, trigger: HTMLElement) {
     if (pending) return;
     const { id, hostId, key, pinned } = target;
     setMenu(undefined);
-    setConfirmation(undefined);
     setActionError(undefined);
     if (action === 'rename') { setEditing(key); return; }
     trigger.focus({ preventScroll: true });
     setPending(key);
     try {
       if (action === 'pin') await pin(id, !pinned, hostId);
-      else {
-        const turnId = await activeTurnBeforeArchive(id, hostId);
-        if (turnId && turnId !== approvedTurn) {
-          setConfirmation({ target, turnId, trigger });
-          return;
-        }
-        if (turnId) await interruptTurn(id, turnId, hostId);
-        await archive(id, hostId);
-      }
+      else await archive(target, trigger);
     } catch (error) { setActionError(error instanceof Error ? error.message : String(error)); }
     finally { setPending(undefined); }
   }
@@ -224,9 +215,6 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     <SidebarProfile returnRoute={active} />
     {menu && <SidebarThreadMenu key={menu.key} x={menu.x} y={menu.y} trigger={menu.trigger} pinned={menu.pinned}
       choose={action => void act(action, menu, menu.trigger)} close={closeMenu} />}
-    {confirmation && <ArchiveConfirmation title={confirmation.target.title}
-      cancel={() => setConfirmation(undefined)}
-      accept={() => void act('archive', confirmation.target, confirmation.trigger, confirmation.turnId)} />}
     {searchOpen && <WorkspaceSearch sources={[{ hostId: 'local', data }, ...remotes.flatMap(remote =>
       remote.data ? [{ hostId: remote.hostId, data: remote.data, label: remote.displayName }] : [])]}
       commands={commands()} select={select} close={() => setSearchOpen(false)} />}
@@ -258,7 +246,11 @@ function App() {
   const generation = useRef(0);
   const workspace = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
+  const titleControl = useRef<{ edit(): void }>(null);
+  const panels = useRef<{ createSidechat(): void }>(null);
   const branching = useRef(false);
+  const archiving = useRef(false);
+  const [confirmation, setConfirmation] = useState<{ target: ArchiveTarget; turnId: string; trigger: HTMLElement }>();
   const unlistedThreads = useRef(new Map<string, StartupThread>());
   const sidebarRevisions = useRef(new Map<string, number>());
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
@@ -351,13 +343,13 @@ function App() {
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
   }, [navigate]);
-  const branch = useCallback(async (turnId: string) => {
+  const branch = useCallback(async (turnId?: string) => {
     if (!stream || branching.current) return;
     const selected = generation.current;
     branching.current = true;
     setFault(undefined);
     try {
-      const thread = await forkThreadFromTurn(stream.threadId, turnId, stream.hostId);
+      const thread = await forkConversation(stream.threadId, turnId, stream.hostId);
       if (stream.hostId === 'local') {
         const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? null,
           title: (thread.name?.trim() || thread.preview?.trim().split('\n')[0] || 'New chat').slice(0, 240) };
@@ -408,6 +400,21 @@ function App() {
     if (selected?.threadId === id && selected.hostId === hostId) navigate('/');
     void refreshSidebar(hostId).catch(console.error);
   }
+  function reportFault(error: unknown) { setFault(error instanceof Error ? error.message : String(error)); }
+  async function requestArchive(target: ArchiveTarget, trigger: HTMLElement, approvedTurn?: string) {
+    if (archiving.current) return;
+    archiving.current = true;
+    setConfirmation(undefined);
+    try {
+      const turnId = await activeTurnBeforeArchive(target.id, target.hostId);
+      if (turnId && turnId !== approvedTurn) {
+        setConfirmation({ target, turnId, trigger });
+        return;
+      }
+      if (turnId) await interruptTurn(target.id, turnId, target.hostId);
+      await archive(target.id, target.hostId);
+    } finally { archiving.current = false; }
+  }
   const threadSidebar = hostId === 'local' ? data : snapshots.get(hostId)?.data;
   const selectedThread = threadSidebar?.threads.find(thread => thread.id === id);
   const title = route ? names.get(route) ?? page?.thread?.name ?? selectedThread?.title : undefined;
@@ -450,15 +457,20 @@ function App() {
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onClick={toggleSidebar}><PanelLeft size={16} /></button>
-      {id && title && <ThreadTitle key={route} name={title} project={threadProject?.label}
+      {id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
         rename={name => rename(id, name, hostId)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} newChat={() => navigate('/')} rename={rename}
-          pin={pin} archive={archive} connect={connect} select={navigate} commands={commands} />
+          pin={pin} archive={requestArchive} connect={connect} select={navigate} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
+      {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
+        pending={!!confirmation} rename={() => titleControl.current?.edit()}
+        pin={() => void pin(id, !threadSidebar?.pinnedIds.includes(id), hostId).catch(reportFault)} fork={() => void branch()}
+        archive={trigger => void requestArchive({ id, hostId, title }, trigger).catch(reportFault)}
+        sidechat={hostId === 'local' && sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
       <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"
         aria-pressed={terminalSessions.has(terminalKey)} disabled={!terminalAvailable} onClick={toggleTerminal}>
         <SquareTerminal size={14} aria-hidden="true" />
@@ -509,10 +521,13 @@ function App() {
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>
       <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} ready={homeDestinationKnown} />
-      {id && hostId === 'local' && <ConversationPanels key={route} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns}
+      {id && hostId === 'local' && <ConversationPanels key={route} ref={panels} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </div>
     </div>
+    {confirmation && <ArchiveConfirmation title={confirmation.target.title}
+      cancel={() => { setConfirmation(undefined); confirmation.trigger.focus({ preventScroll: true }); }}
+      accept={() => void requestArchive(confirmation.target, confirmation.trigger, confirmation.turnId).catch(reportFault)} />}
   </div>;
 }
 
