@@ -8,4 +8,4 @@
 * [Codex Yard 已停止的 React 迁移](react-migration-2026-10.md) - 10月28—30日React重建、审查及停止恢复原版快照的历史
 * [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 11月18日启动优化99f43de6列表冷0.32秒、刷新0.26秒；主模块含2.3万函数，425个异步模块反向依赖，需恢复边界拆包
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
-* [Yard 状态归属与后端复用](thread-state-ownership.md) - 11月18日已部署39947232；最近50条优先排序与共享状态迁移完成，331项测试及独立CLI和界面验收通过
+* [Yard 状态归属与后端复用](thread-state-ownership.md) - 11月18日已部署39947232；已定位重复项目并修复空白预热对话，修复待部署
