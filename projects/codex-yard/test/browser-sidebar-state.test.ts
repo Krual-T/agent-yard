@@ -326,3 +326,31 @@ test('the fixed renderer uses the supplied native section command service', asyn
   assert.throws(() => adaptSidebarState(path, Buffer.from('changed upstream')), /版本不匹配/);
   assert.deepEqual(record(null), {});
 });
+
+test('the fixed sidebar hides idle empty prewarms and surfaces the same ID when a first turn arrives', async () => {
+  const path = '/assets/app-initial-a68277f60b93.js';
+  const input = await readFile(join('vendor/codex-app/26.1013.40934/webview', path));
+  const source = adaptSidebarState(path, input).toString();
+  const begin = source.indexOf('yardHasSidebarContent('), end = source.indexOf('async loadThreadHydrationState()', begin);
+  const Sidebar = new Function('n5t', 'return class {' + source.slice(begin, end) + '}')(() => true);
+  const sidebar = new Sidebar();
+  sidebar.params = { hostId: 'local' };
+  sidebar.conversations = new Map(); sidebar.threadsById = new Map();
+  sidebar.isConversationSuppressed = () => false;
+  const conversation = { id: 'prewarm', title: null, turns: [] as unknown[], threadRuntimeStatus: { type: 'idle' } };
+  const thread = { id: conversation.id, preview: '', turns: [], status: { type: 'idle' } };
+  sidebar.conversations.set(conversation.id, conversation); sidebar.threadsById.set(thread.id, thread);
+  const visible = (title: string | null = null) => [sidebar.shouldSurfaceRecentConversation({ ...conversation, title }),
+    sidebar.shouldSurfaceThreadSummary({ conversationId: conversation.id, title })];
+  assert.deepEqual(visible(), [false, false]);
+  assert.deepEqual(visible('New chat'), [true, true], 'an explicit title is meaningful even without history');
+  conversation.turns.push({ userMessage: { text: 'First message' } });
+  assert.deepEqual(visible(), [true, true], 'an optimistic first turn surfaces the existing ID');
+  conversation.turns.length = 0;
+  thread.preview = 'Saved history with an unloaded transcript';
+  assert.deepEqual(visible(), [true, true]);
+  thread.preview = ''; thread.status.type = 'active';
+  assert.deepEqual(visible(), [true, true], 'running work remains reachable before history is loaded');
+  sidebar.isConversationSuppressed = () => true;
+  assert.deepEqual(visible('Archived'), [false, false]);
+});
