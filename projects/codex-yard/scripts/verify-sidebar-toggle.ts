@@ -65,6 +65,14 @@ async function settled(open: boolean) {
   await page!.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 async function toggle(open: boolean) { await trigger().click(); await settled(open); }
+async function windowZoom(zoom: number) {
+  await page!.evaluate(async value => {
+    const host = window as unknown as { electronBridge: { sendMessageFromView(message: unknown): Promise<void> } };
+    await host.electronBridge.sendMessageFromView({ type: 'persisted-atom-update', key: 'electron:window-zoom', value });
+  }, zoom);
+  await page!.waitForFunction(value => Number(getComputedStyle(document.documentElement)
+    .getPropertyValue('--codex-window-zoom') || 1) === value, zoom);
+}
 
 try {
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -257,9 +265,9 @@ try {
     await page.mouse.move(wideHandle.x + wideHandle.width + 200, wideHandle.y + wideHandle.height / 2, { steps: 8 });
     await page.mouse.up();
     assert.ok((await panel.boundingBox())!.width >= 500, 'Exercise the wide-sidebar layout breakpoint');
-    const previousZoom = await page.evaluate(() => document.documentElement.style.getPropertyValue('--codex-window-zoom'));
+    const previousZoom = await page.evaluate(() => Number(JSON.parse(localStorage.getItem('native-atoms') ?? '{}')['electron:window-zoom'] ?? 1));
     for (const zoom of [1, 1.25]) {
-      await page.evaluate(zoom => document.documentElement.style.setProperty('--codex-window-zoom', String(zoom)), zoom);
+      await windowZoom(zoom);
       // Allow the native resize (outside the sidebar toggle) to settle first.
       await page.waitForTimeout(500);
       for (let index = 0; index < 6; index++) {
@@ -309,10 +317,7 @@ try {
       }
       checks.push(`${zoom}x zoom: wide-sidebar messages, composer and opacity remain continuous across six toggles`);
     }
-    await page.evaluate(previous => {
-      if (previous) document.documentElement.style.setProperty('--codex-window-zoom', previous);
-      else document.documentElement.style.removeProperty('--codex-window-zoom');
-    }, previousZoom);
+    await windowZoom(previousZoom);
 
     for (const viewport of [{ width: 800, height: 1100 }, { width: 402, height: 874 }]) {
       await page.setViewportSize(viewport);

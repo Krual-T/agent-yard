@@ -17,6 +17,11 @@ export function adaptSidebarLayout(path: string, content: Buffer): Buffer {
   const edits = [
     ['function aur(e,t,n){t||Cc()',
       'function aur(e,t,n){if(n.animate!==!1&&n.transition==null&&globalThis.workbenchAnimateSidebar?.(t,()=>{(0,bs().flushSync)(()=>aur(e,t,{...n,animate:!1}))},e.get(E),e=>Nxe.postRender(e)))return;t||Cc()'],
+    // The native resize observer reports the removed/added main border later.
+    // Publish that inset during the layout commit, before derived Summary
+    // widths choose their mode and before FLIP measures the final position.
+    ['En=E&&(D!==`content-surface`||S?.hasPageSidebar)&&KJ.MainContentLeftBorder,Dn;',
+      'En=E&&(D!==`content-surface`||S?.hasPageSidebar)&&KJ.MainContentLeftBorder,Dn;(0,jX.useLayoutEffect)(()=>{if(B&&globalThis.workbenchAnimateSidebar?.synchronizing?.()){let e=getComputedStyle(B);A.set([e.borderLeftWidth,e.borderRightWidth,e.paddingLeft,e.paddingRight].reduce((e,t)=>e+(parseFloat(t)||0),0))}},[A,B,En]);'],
     ['function vVa(e){let t=(0,wVa.c)(198)', 'function vVa(e){let t=(0,wVa.c)(199)'],
     ['Pt=R&&(ye||Be||T)&&(0,JJ.jsx)(tVa,', 'Pt=R&&(ye||Be||T||!ge)&&(0,JJ.jsx)(tVa,'],
     // The retained panel now also depends on the floating-peek state. Include
