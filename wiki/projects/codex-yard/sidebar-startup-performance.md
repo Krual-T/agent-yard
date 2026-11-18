@@ -1,10 +1,18 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 11月18日启动骨架、字体与保存宽度对齐已随92b3f9df/v33上线，正式HTTPS交接检查通过；启动计时见正文
+description: 11月18日正式4dcd2295完整工作区冷接管6.15–6.65秒；本人要求按原版工作区实际绘制和可操作验收1秒
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
+  - id: full-workspace-goal-20261118
+    resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
+    author: human:tang-shaokun
+    title: 完整工作区冷启动接管1秒的验收要求
+  - id: full-workspace-budget-20261118
+    resource: git://lifekernel/27fd6d3b/projects/codex-yard/docs/workspace-startup.md
+    author: agent:jarvis
+    title: 原版工作区冷启动验收和核心资源Brotli对照
   - id: browser-startup-20261117
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-startup-20261117/result.json
     author: agent:jarvis
@@ -151,6 +159,12 @@ generated:
 ---
 
 # Yard 左侧对话列表启动耗时
+
+**11月18日，本人明确要求冷打开到完整工作区接管在1秒内。** 验收从开始导航计时，到原版编辑器、导航实际绘制且可以操作；提前侧栏、临时输入与刷新缓存单独计时。隔离验证在三个新浏览器上下文运行，原版真实键入和历史打开通过，完整接管分别为5.94、5.53、7.40秒，1秒门禁失败。[^full-workspace-goal-20261118][^full-workspace-budget-20261118]
+
+已上线的 `4dcd2295` 同机正式 HTTPS 只读冷测三轮为6.65、6.15、6.45秒。HTML首字节11–14毫秒，主应用导入约0.61–0.64秒，发起原版根渲染约3.00–3.40秒，根渲染到标记与独立命中测试均通过还需3.15–3.25秒。核心JS及语言包四个资源使用Brotli，传输约6.65 MB；同类gzip压缩对照约7.70 MB。线上验证检查了真实编辑器、导航行及两帧实际绘制，未修改对话数据。保留真实键入、导航和发送权限的测试在隔离环境运行。
+
+主线程采样显示初始化与首轮React/Jotai渲染均需缩短。单次冷测依次经过持久状态、设置和功能配置加载态，身份组件的 `key` 在接管前保持稳定。设置两个组件的物理拆分确认只在打开设置页时下载，首页减约18.5 KB解压代码；网页编辑器初始化改为实际使用时执行、合并启动中的宿主重复回放，两组交错实验均未显示稳定的完整接管提速，未合入。原版布局、草稿、权限和导航仍是下一轮候选的回归约束。
 
 **11月18日，启动侧栏骨架与尺寸对齐已随 `92b3f9df` / `web-renderer-v33` 部署到正式8765。** 实现提交为 `4f63a52d`，合并来源为 `23885454`。本人反馈每次进入时左侧难看、稍后才恢复，希望用骨架占位。复现发现旧启动侧栏固定为340px，完整工作区会恢复保存宽度；两阶段的字体、行高和导航排版也不同。初始界面现读取已有侧栏宽度和窗口缩放，使用与原侧栏一致的默认字体、行高及导航区域；未就绪的导航、列表和账号区域显示骨架，元数据返回后立即显示可选的真实标题。[^startup-skeleton-request-20261118][^startup-skeleton-code-20261118][^startup-skeleton-deployment-20261118]
 
