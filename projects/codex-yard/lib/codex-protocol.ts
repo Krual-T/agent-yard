@@ -15,6 +15,7 @@ export type SandboxPolicy = { type: 'dangerFullAccess' }
       excludeTmpdirEnvVar: boolean; excludeSlashTmp: boolean };
 
 export interface SessionConfig {
+  profile?: string | null;
   model?: string | null;
   model_provider?: string | null;
   model_reasoning_effort?: string | null;
@@ -52,10 +53,12 @@ export interface ThreadSettingsResponse {
   model?: string | null;
   modelProvider?: string | null;
   reasoningEffort?: string | null;
+  effort?: string | null;
   approvalPolicy?: ApprovalPolicy | null;
   serviceTier?: string | null;
   approvalsReviewer?: ApprovalsReviewer | null;
   sandbox?: SandboxPolicy;
+  sandboxPolicy?: SandboxPolicy;
   activePermissionProfile?: { id: string } | null;
   collaborationMode?: string | { mode: string } | null;
 }

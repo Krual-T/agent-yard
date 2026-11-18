@@ -91,6 +91,7 @@ Object.assign(window, { workbenchChrome: chrome });
 Object.assign(window, { workbenchResolveAutomation: (id: string) => requestHost('automation-run-resolve', { id, confirmed: true }) });
 Object.assign(window, { workbenchPortForwarding: (params: unknown) => requestHost('port-forwarding', params) });
 Object.assign(window, { workbenchModelProviders: (params: unknown) => requestHost('model-providers', params) });
+Object.assign(window, { workbenchComposerPermissions: (params: unknown) => requestHost('source-workspace-permissions', params) });
 let socket: WebSocket;
 let opened: Promise<void>;
 let disposed = false;

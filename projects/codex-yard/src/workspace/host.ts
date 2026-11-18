@@ -2,7 +2,9 @@ import type { HostMessage, RpcReply } from '../native/protocol.ts';
 import type { StartupSidebar } from '../native/startup-sidebar.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
 import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
-import type { ModelSummary, Page, SessionConfig, ThreadResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ModelSummary, Page, SessionConfig, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { publicPermissions } from '../../lib/permissions.ts';
+import type { ProviderSnapshot } from '../native/model-selection.ts';
 
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void> };
 type WorkspaceWindow = Window & {
@@ -10,6 +12,8 @@ type WorkspaceWindow = Window & {
   workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
   workbenchSidechatThreads: BrowserSidechatThreads;
+  workbenchComposerPermissions(params: unknown): Promise<ComposerPermission[]>;
+  workbenchModelProviders(params: unknown): Promise<ProviderSnapshot>;
 };
 const host = window as unknown as WorkspaceWindow;
 
@@ -34,7 +38,8 @@ function request<T>(method: string, params: Record<string, unknown>, type = 'mcp
   const hostId = 'local';
   const id = crypto.randomUUID();
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.', method === 'turn/start')), 60_000);
+    const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.',
+      ['turn/start', 'thread/settings/update', 'config/batchWrite'].includes(method))), 60_000);
     function done() {
       clearTimeout(timer);
       window.removeEventListener('message', receive);
@@ -66,7 +71,11 @@ export async function history(threadId: string, cursor: string | null = null) {
   return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor };
 }
 
-type Model = ModelSummary & { model?: string; displayName?: string };
+export type ComposerModel = ModelSummary & {
+  model?: string; displayName?: string; defaultReasoningEffort?: string | null;
+  supportedReasoningEfforts?: { reasoningEffort: string; description: string }[];
+};
+export type ComposerPermission = ReturnType<typeof publicPermissions>[number];
 type Account = { requiresOpenaiAuth?: boolean };
 
 export async function projectRoot(id: string) {
@@ -76,15 +85,49 @@ export async function projectRoot(id: string) {
   return cwd;
 }
 
-export async function composerSettings(cwd?: string) {
-  const [{ config }, models] = await Promise.all([
-    request<{ config: SessionConfig }>('config/read', { cwd, includeLayers: false }),
-    request<Page<Model>>('model/list', {}),
+export async function readComposerConfig(cwd?: string) {
+  return (await request<{ config: SessionConfig }>('config/read', { cwd, includeLayers: false })).config;
+}
+
+export async function composerModels() {
+  const [firstPage, providers] = await Promise.all([
+    request<Page<ComposerModel>>('model/list', { limit: 100 }),
+    host.workbenchModelProviders({ hostId: 'local' }).catch((): ProviderSnapshot => ({ providers: [] })),
   ]);
-  const model = models.data.find(value => value.model === config.model || value.id === config.model)
-    ?? models.data.find(value => value.isDefault);
-  return { config, modelLabel: model?.displayName ?? config.model ?? '',
-    effort: config.model_reasoning_effort ?? undefined };
+  const models = [...firstPage.data];
+  const seen = new Set<string>();
+  for (let cursor = firstPage.nextCursor; cursor && !seen.has(cursor);) {
+    seen.add(cursor);
+    const page = await request<Page<ComposerModel>>('model/list', { limit: 100, cursor });
+    models.push(...page.data);
+    cursor = page.nextCursor;
+  }
+  return { models, providers: providers.providers };
+}
+
+export function composerPermissions(params: { cwd?: string; model?: string | null; projectless: boolean; automaticReview: boolean }) {
+  return host.workbenchComposerPermissions(params);
+}
+
+export function saveComposerModel(config: SessionConfig, model: string, effort?: string) {
+  const prefix = config.profile ? 'profiles.' + config.profile + '.' : '';
+  const edit = (key: string, value: string) => ({ keyPath: prefix + key, value, mergeStrategy: 'upsert' });
+  return request('config/batchWrite', { edits: [edit('model', model), ...(effort ? [edit('model_reasoning_effort', effort)] : [])],
+    reloadUserConfig: true });
+}
+
+export function updateComposerThread(threadId: string, settings: { model?: string; effort?: string; yardPermissionChoice?: string }) {
+  return request('thread/settings/update', { threadId, ...settings });
+}
+
+export function onThreadSettings(threadId: string, update: (settings: ThreadSettingsResponse) => void) {
+  const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string; threadSettings?: ThreadSettingsResponse } }>) => {
+    if (event.source === window && event.origin === location.origin && event.data?.type === 'mcp-notification' &&
+        event.data.hostId === 'local' && event.data.method === 'thread/settings/updated' &&
+        event.data.params?.threadId === threadId && event.data.params.threadSettings) update(event.data.params.threadSettings);
+  };
+  window.addEventListener('message', receive);
+  return () => window.removeEventListener('message', receive);
 }
 
 async function ensureSignedIn() {
@@ -129,7 +172,7 @@ export function interruptTurn(threadId: string, turnId: string) {
 }
 
 export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean,
-  observe: (id: string) => void) {
+  observe: (id: string) => void, permissionChoice?: string) {
   const check = () => {
     if (!stillComposing()) throw new Error('The workspace changed before the message was sent.');
   };
@@ -140,7 +183,7 @@ export async function sendNewThread(projectId: string | undefined, text: string,
   // Reuse the native hidden-start flow. A change of destination during start
   // leaves the thread private, to be cleaned up by the same host expiry.
   const { thread } = await request<ThreadResponse>('thread/start', { cwd, historyMode: 'paginated',
-    ...(projectId ? { projectId } : {}) }, 'thread-prewarm-start');
+    ...(projectId ? { projectId } : {}), ...(permissionChoice ? { yardPermissionChoice: permissionChoice } : {}) }, 'thread-prewarm-start');
   check();
   observe(thread.id);
   const { turn } = await startTurn(thread.id, text);

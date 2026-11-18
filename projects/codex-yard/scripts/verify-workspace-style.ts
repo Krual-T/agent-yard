@@ -19,6 +19,7 @@ const savedDraft = 'Restored workspace draft';
 const date = new Date('2026-11-18T12:00:00Z');
 const firstThreadId = '00000000-0000-4000-8000-000000000001';
 const probeOutputs = process.argv.includes('--probe-outputs');
+const probeToolbar = process.argv.includes('--probe-toolbar');
 
 type Variant = { name: string; options: BrowserContextOptions };
 const variants: Variant[] = [
@@ -59,6 +60,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       composer: '[data-codex-composer-root]', composerFrame: '[data-composer-body]',
       draftText: editorSelector + ' p', utility: '[data-composer-utility-rail]',
       summary: '[data-summary-panel-variant="summary"]',
+      menu: '[role="menu"]:popover-open, [data-radix-menu-content][data-state="open"]',
+      permissionTrigger: 'button[aria-label="Change permissions"]',
     });
     await writeFile(join(directory, name + '.json'), JSON.stringify(layout, null, 2));
     frames.push({ name, png });
@@ -76,6 +79,12 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     return width && height && target.contains(document.elementFromPoint(x + 8, y + height / 2)) ? performance.now() : null;
   });
   assert.ok(localEditorReadyAt, 'The local editor must be hit-testable.');
+  if (probeToolbar) {
+    await page.getByRole('button', { name: /Fixture model|fixture-model/ }).click({ timeout: 15_000 });
+    await page.getByRole(reference ? 'menuitem' : 'slider', { name: /^(Power|强度)$/ }).waitFor({ timeout: 10_000 });
+    await take('model-menu');
+    await page.keyboard.press('Escape');
+  }
   await take('home');
   if (!(await row.isVisible())) await page.locator(sidebarToggle).first().click();
   await row.waitFor();
@@ -86,6 +95,16 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
+  if (probeToolbar) {
+    await page.getByRole('button', { name: 'Change permissions', exact: true }).click();
+    await page.getByRole('menuitem', { name: /Ask for approval/ }).waitFor();
+    await take('permission-menu');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /Don.t show again/ }).click();
+    await page.getByText('Full access is on', { exact: true }).waitFor({ state: 'hidden' });
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem('native-atoms') || '{}')[key] === Date.now(),
+      'full-access-warning-dismissed-at-v2');
+  }
   if (probeOutputs) {
     const before = turnsStarted?.();
     const summary = page.locator('[data-summary-panel-variant="summary"]:visible').first();
@@ -236,6 +255,18 @@ async function createFixture(directory: string, project: string) {
       }));
     }
     backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
+    if (probeToolbar) {
+      const { config } = backend.defaultResult('config/read', {}) as { config: Record<string, unknown> };
+      backend.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
+      backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
+      backend.handlers.set('config/read', () => ({ config: { ...config, model: 'fixture-model', model_reasoning_effort: 'high', profile: null },
+        origins: {}, layers: null }));
+      backend.handlers.set('model/list', () => ({ data: ['fixture-model', 'fixture-beta'].map((model, index) => ({
+        id: model, model, displayName: index ? 'Fixture Beta' : 'Fixture model', description: 'Isolated workspace model',
+        isDefault: index === 0, hidden: false, defaultReasoningEffort: 'high', inputModalities: ['text'],
+        supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low effort' }, { reasoningEffort: 'high', description: 'High effort' }],
+      })), nextCursor: null }));
+    }
     backend.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
     backend.handlers.set('thread/turns/list', params => ({ ...backend.defaultResult('thread/turns/list', params as Record<string, unknown>),
       data: [...(backend.threads.get(String(params.threadId))?.turns ?? [])].reverse().map(turn => ({ ...turn,
@@ -267,7 +298,7 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        for (const variant of sendOnly || probeOutputs ? variants.slice(0, 1) : variants) {
+        for (const variant of sendOnly || probeOutputs || probeToolbar ? variants.slice(0, 1) : variants) {
           // A click can update native state; give every snapshot flow a fresh host.
           const profile = join(root, entry.name + '-' + variant.name);
           await mkdir(profile);

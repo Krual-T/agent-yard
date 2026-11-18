@@ -10,6 +10,7 @@ import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '../lib/codex-protocol.ts';
 import { record } from '../src/native/protocol.ts';
+import { deepseekModels } from '../src/native/deepseek-models.ts';
 import type { SidebarProject } from '../src/native/backend-sidebar-state.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
@@ -36,6 +37,8 @@ const outputName = 'yard report.html';
 const outputTitle = 'Verified HTML from the isolated workspace';
 const outputBody = '<!doctype html><meta charset="utf-8"><h1>' + outputTitle + '</h1>';
 const outputAnswer = 'Created the [Yard output fixture](<./' + outputName + '>).';
+const defaultModel = 'gpt-5.2-codex';
+const secondModel = 'yard-second-fixture-model';
 function responseGate() {
   let release!: () => void;
   const promise = new Promise<void>(resolve => { release = resolve; });
@@ -69,8 +72,14 @@ try {
     return { text: seedAnswer };
   });
   try {
+    const catalogPath = join(codexHome, 'models.json');
+    await writeFile(catalogPath, JSON.stringify({ models: [
+      { ...deepseekModels[0], slug: defaultModel, display_name: 'Yard Fixture Alpha', shell_type: 'unified_exec' },
+      { ...deepseekModels[0], slug: secondModel, display_name: 'Yard Fixture Beta', shell_type: 'unified_exec' },
+    ] }));
     await writeFile(join(codexHome, 'config.toml'), [
-      'model = "gpt-5.2-codex"', 'model_provider = "fixture"', 'approval_policy = "on-request"',
+      'model = "' + defaultModel + '"', 'model_reasoning_effort = "high"',
+      'model_catalog_json = ' + JSON.stringify(catalogPath), 'model_provider = "fixture"', 'approval_policy = "on-request"',
       'sandbox_mode = "read-only"', '[model_providers.fixture]', 'name = "Source Workspace Fixture"',
       'base_url = "http://127.0.0.1:' + provider.port + '/v1"', 'wire_api = "responses"', 'requires_openai_auth = false',
     ].join('\n'), { mode: 0o600 });
@@ -134,6 +143,9 @@ try {
           page.on('pageerror', error => errors.push(error.message));
           const failedRequests: unknown[] = [];
           const submitted: Record<string, unknown>[] = [];
+          const settingsWrites: Record<string, unknown>[] = [];
+          const configWrites: unknown[] = [];
+          const catalogRequests: string[] = [];
           const interrupted: Record<string, unknown>[] = [];
           const scopedLists: Record<string, unknown>[] = [];
           const forks: Record<string, unknown>[] = [];
@@ -158,6 +170,9 @@ try {
               const event = record(JSON.parse(String(frame.payload)));
               const request = record(event.request);
               if (request.method === 'turn/start') submitted.push(record(request.params));
+              if (request.method === 'thread/settings/update') settingsWrites.push(record(request.params));
+              if (request.method === 'config/batchWrite') configWrites.push(request.params);
+              if (request.method === 'model/list') catalogRequests.push(request.method);
               if (request.method === 'turn/interrupt') interrupted.push(record(request.params));
               if (request.method === 'thread/list' && record(request.params).attachedToThreadId) scopedLists.push(record(request.params));
               if (request.method === 'thread/fork') forks.push(record(request.params));
@@ -179,6 +194,11 @@ try {
           }
           async function verifyNewConversation(text: string, expectedReply: string, projectId?: string) {
             await editor.fill(text);
+            if (projectId) {
+              await main.getByRole('button', { name: 'Change permissions', exact: true }).click();
+              await page.getByRole('menuitem', { name: /Ask for approval/ }).click();
+              assert.equal(await editor.textContent(), text);
+            }
             await send.click({ timeout: 10_000 });
             if (projectId) await seeStreaming(firstProjectAnswer, expectedReply, projectStream.release);
             else await page.getByText(expectedReply, { exact: true }).waitFor({ timeout: 20_000 });
@@ -190,15 +210,42 @@ try {
             assert.equal(started.projectId ?? null, projectId ?? null);
             if (projectId) assert.equal(started.cwd, workspace);
             else assert.ok(started.cwd.startsWith(join(dataDir, 'workspaces') + '/chat-'), started.cwd);
-            const { sandbox, approvalPolicy } = await app.control.request('thread/resume', { threadId, excludeTurns: true }, { mutating: true });
+            const { sandbox, approvalPolicy, activePermissionProfile } = await app.control.request('thread/resume', { threadId, excludeTurns: true }, { mutating: true });
             assert.equal(sandbox?.type, 'readOnly');
             assert.equal(approvalPolicy, 'on-request');
+            if (projectId) assert.equal(activePermissionProfile?.id, ':read-only');
             assert.equal(await editor.textContent(), '');
             return threadId;
           }
           try {
             await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
             await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 10000 });
+            const permission = main.getByRole('button', { name: 'Change permissions', exact: true });
+            const editable = 'Preserve this draft while changing settings.';
+            await editor.fill(editable);
+            await permission.click();
+            await page.getByRole('menuitem', { name: /Ask for approval/ }).click();
+            await send.waitFor();
+            await page.waitForFunction(() => document.querySelector('main button[aria-label="Send message"]:enabled') != null);
+            assert.equal(settingsWrites.at(-1)?.threadId, thread.id);
+            const current = await app.control.request('thread/resume', { threadId: thread.id, excludeTurns: true }, { mutating: true });
+            assert.equal(current.sandbox?.type, 'readOnly');
+            assert.equal(current.activePermissionProfile?.id, ':read-only');
+            assert.equal(current.approvalPolicy, 'on-request');
+            assert.deepEqual(catalogRequests, []);
+            await main.getByRole('button', { name: /gpt-5\.2-codex High/ }).click();
+            await page.getByRole('slider', { name: 'Power', exact: true }).press('ArrowLeft');
+            await main.getByRole('button', { name: /Yard Fixture Alpha Low/ }).waitFor();
+            await main.getByRole('button', { name: /Yard Fixture Alpha Low/ }).click();
+            await page.getByRole('menuitem', { name: 'Select model', exact: true }).click();
+            await page.getByRole('menuitemradio', { name: 'Yard Fixture Beta', exact: true }).click();
+            await main.getByRole('button', { name: /Yard Fixture Beta Low/ }).waitFor();
+            const switched = await app.control.request('thread/resume', { threadId: thread.id, excludeTurns: true }, { mutating: true });
+            assert.equal(switched.model, secondModel);
+            assert.equal(switched.activePermissionProfile?.id, ':read-only');
+            assert.equal(switched.reasoningEffort, 'low');
+            assert.equal(submitted.length, 0);
+            assert.equal(await editor.textContent(), editable);
             await editor.fill(prompt);
             await editor.press('Enter');
             await seeStreaming(firstAnswer, answer, existingStream.release);
@@ -388,6 +435,44 @@ try {
             const saved = await download;
             assert.equal(saved.suggestedFilename(), outputName);
             assert.equal(await readFile(await saved.path(), 'utf8'), outputBody);
+
+            await page.goto(app.url, { waitUntil: 'commit' });
+            const homeDraft = 'Keep the home draft after changing the default model.';
+            const homeModel = main.getByRole('button', { name: /gpt-5\.2-codex High/ });
+            await editor.fill(homeDraft);
+            await homeModel.waitFor();
+            const beforeModelMenu = catalogRequests.length;
+            await homeModel.click();
+            await page.getByRole('menuitem', { name: 'Select model', exact: true }).click();
+            await page.getByRole('menuitemradio', { name: 'Yard Fixture Beta', exact: true }).click();
+            await main.getByRole('button', { name: /Yard Fixture Beta High/ }).waitFor();
+            assert.equal(catalogRequests.length, beforeModelMenu + 1);
+            assert.equal(await editor.textContent(), homeDraft);
+            const { config } = await app.control.request('config/read', { includeLayers: false });
+            assert.equal(config.model, secondModel);
+            assert.equal(config.model_reasoning_effort, 'high');
+            await page.reload({ waitUntil: 'commit' });
+            await main.getByRole('button', { name: new RegExp(secondModel + ' High') }).waitFor();
+            assert.equal(await editor.textContent(), homeDraft);
+            const oldSettings = await app.control.request('thread/resume', { threadId: thread.id, excludeTurns: true }, { mutating: true });
+            assert.equal(oldSettings.reasoningEffort, 'low');
+            assert.equal(oldSettings.activePermissionProfile?.id, ':read-only');
+
+            await main.getByRole('button', { name: new RegExp(secondModel + ' High') }).click();
+            const slider = page.getByRole('slider', { name: 'Power' });
+            const bounds = await slider.boundingBox();
+            assert.ok(bounds);
+            const beforeDrag = configWrites.length;
+            const sliderY = bounds.y + bounds.height / 2;
+            await page.mouse.move(bounds.x + bounds.width - 9, sliderY);
+            await page.mouse.down();
+            await page.mouse.move(bounds.x + 9, sliderY, { steps: 8 });
+            assert.equal(await slider.getAttribute('aria-valuetext'), 'Low');
+            assert.equal(configWrites.length, beforeDrag);
+            await page.mouse.up();
+            await main.getByRole('button', { name: /Yard Fixture Beta Low/ }).waitFor();
+            assert.equal(configWrites.length, beforeDrag + 1);
+            assert.equal(await editor.textContent(), homeDraft);
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
@@ -399,7 +484,7 @@ try {
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified real sends, streaming, IME, scoped stop, saved side chats, and Outputs: draft undo and reload, lazy file discovery, sandboxed HTML and download.', errors };
+            result: 'Verified lazy model catalogs, persisted home defaults, per-thread model/effort/permissions, draft retention, real sends, streaming, IME, scoped stop, saved side chats, and Outputs.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

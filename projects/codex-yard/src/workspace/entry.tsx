@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute } from '../native/history-startup.ts';
 import type { StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { browserAtoms, composerSettings, history, projectRoot, sendExistingThread, sendNewThread, sidebar } from './host.ts';
+import { browserAtoms, history, sendExistingThread, sendNewThread, sidebar } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -26,12 +26,8 @@ function openRoute(route: string, prefetch = false): ConversationView | undefine
   return id ? { stream: new TurnStream(id), pending: prefetch ? history(id) : undefined } : undefined;
 }
 const initialView = openRoute(initialRoute, true);
-const configured = composerSettings();
 recent.catch(() => {});
 initialView?.pending?.catch(() => {});
-configured.catch(() => {});
-
-type Configured = Awaited<ReturnType<typeof composerSettings>>;
 
 function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThread): StartupSidebar {
   const { projects = [], pinnedIds = [], threads = [] } = snapshot ?? {};
@@ -93,7 +89,6 @@ function App() {
   const stream = view?.stream;
   const id = stream?.threadId;
   const [data, setData] = useState<StartupSidebar>();
-  const [settings, setSettings] = useState<{ projectId?: string; value: Configured }>();
   const [fault, setFault] = useState<string>();
   const [projectId, setProject] = useState<string>();
   const generation = useRef(0);
@@ -107,12 +102,6 @@ function App() {
       setData(data);
     }, error => setFault(String(error)));
   }, []);
-  useEffect(() => {
-    let current = true;
-    const pending = projectId ? projectRoot(projectId).then(composerSettings) : configured;
-    pending.then(value => { if (current) setSettings({ projectId, value }); }, error => { if (current) setFault(String(error)); });
-    return () => { current = false; };
-  }, [projectId]);
   useEffect(() => {
     const update = () => { generation.current++; setFault(undefined); setView(openRoute(currentRoute())); };
     window.addEventListener('popstate', update);
@@ -143,7 +132,6 @@ function App() {
   }
   const title = page?.thread?.name ?? data?.threads.find(thread => thread.id === id)?.title;
   const project = data?.projects.find(row => row.id === projectId);
-  const composerConfig = settings?.projectId === projectId ? settings?.value : undefined;
   return <div className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true">
@@ -168,17 +156,14 @@ function App() {
         </div>}
         <div className="yard-source-composer">
           <Composer ref={composer} key={id ?? '/'} scope={id ?? 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
-            stream={stream} historyTurns={page?.turns}
+            stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId}
             projects={id ? undefined : { options: data?.projects ?? [], selected: project, select: chooseProject }}
-            settings={composerConfig && { modelLabel: composerConfig.modelLabel, effort: composerConfig.effort,
-              fullAccess: !id && (composerConfig.config.default_permissions === ':danger-full-access'
-                || !composerConfig.config.default_permissions && composerConfig.config.sandbox_mode === 'danger-full-access') }}
             onSend={stream ? page ? async text => {
               const sendingGeneration = generation.current;
               const stillSelected = () => generation.current === sendingGeneration && threadId(currentRoute()) === stream.threadId;
               const { turn } = await sendExistingThread(stream.threadId, text, stillSelected);
               if (stillSelected()) stream.acknowledge(turn);
-            } : undefined : async text => {
+            } : undefined : async (text, permissionChoice) => {
               const sendingGeneration = generation.current;
               const stillComposing = () => generation.current === sendingGeneration && currentRoute() === '/';
               let prepared: TurnStream | undefined;
@@ -186,7 +171,7 @@ function App() {
                 const { thread, turn } = await sendNewThread(projectId, text, stillComposing, id => {
                   prepared = new TurnStream(id);
                   prepared.connect();
-                });
+                }, permissionChoice);
                 prepared!.acknowledge(turn);
                 const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? projectId ?? null,
                   title: thread.name?.trim() || thread.preview?.trim() || text.trim().split('\n')[0]!.slice(0, 240) };

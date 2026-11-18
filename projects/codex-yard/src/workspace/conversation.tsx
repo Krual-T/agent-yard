@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { history, onTurnCompleted, resumeThread } from './host.ts';
+import { history, onTurnCompleted } from './host.ts';
 import { outputPluginPath, outputPluginSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 
@@ -21,7 +21,6 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       if (!current || revision) return;
       setSelected({ view, page });
       stream.persisted(page.turns);
-      if (page.turns.some(turn => turn.status === 'inProgress')) void resumeThread(id).catch(report);
     }, error => { if (!revision) report(error); });
     const unsubscribe = onTurnCompleted(id, () => {
       const requested = ++revision;

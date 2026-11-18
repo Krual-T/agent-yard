@@ -1,4 +1,4 @@
-import { ArrowUp, Check, FolderClosed, ShieldAlert, Square } from 'lucide-react';
+import { ArrowUp, Check, FolderClosed, Square } from 'lucide-react';
 import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
@@ -9,6 +9,7 @@ import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
 import { browserAtoms, interruptTurn, WorkspaceRequestError, writeAtom } from './host.ts';
+import { ComposerToolbar, FullAccessNotice, useComposerOptions } from './composer-options.tsx';
 import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 
@@ -97,15 +98,16 @@ const noStream = () => () => {};
 
 export type ComposerHandle = { appendOutput(type: OutputType): void };
 
-export function Composer({ ref, scope, label, settings, projects, stream, historyTurns, onSend }: {
+export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend }: {
   ref?: Ref<ComposerHandle>;
   scope: string; label: string;
-  settings?: { modelLabel: string; effort?: string; fullAccess: boolean };
+  projectId?: string;
   projects?: ProjectPicker;
   stream?: TurnStream;
   historyTurns?: TurnSummary[];
-  onSend?: (text: string) => Promise<void | (() => void)>;
+  onSend?: (text: string, permissionChoice?: string) => Promise<void | (() => void)>;
 }) {
+  const options = useComposerOptions(stream?.threadId, projectId);
   const mount = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const busy = useRef(false);
@@ -159,14 +161,14 @@ export function Composer({ ref, scope, label, settings, projects, stream, histor
 
   async function submit() {
     const editor = view.current;
-    if (!editor || !onSend || busy.current || activeTurn) return;
+    if (!editor || !onSend || busy.current || activeTurn || options.pending) return;
     const doc = editor.state.doc;
     const text = doc.textBetween(0, doc.content.size, '\n');
     if (!text.trim() || editor.composing) return;
     busy.current = true;
     setStatus('sending'); setFailure(undefined);
     try {
-      const accepted = await onSend(text);
+      const accepted = await onSend(text, options.draftPermission?.id);
       // A later edit or a different workspace must not be cleared by this reply.
       if (view.current === editor && editor.state.doc.eq(doc)) editor.dispatch(editor.state.tr.delete(0, doc.content.size));
       setStatus('idle'); busy.current = false;
@@ -200,7 +202,8 @@ export function Composer({ ref, scope, label, settings, projects, stream, histor
   const home = scope === 'new-conversation';
   return <form className="min-w-0 w-full" data-codex-composer-root="" data-composer-placement={home ? 'home' : 'thread'}
     onSubmit={event => { event.preventDefault(); void submit(); }}>
-    {failure && <p className="yard-source-composer-error" role="alert">{failure}</p>}
+    {(failure || options.failure) && <p className="yard-source-composer-error" role="alert">{failure ?? options.failure}</p>}
+    {!home && <FullAccessNotice options={options} />}
     {projects && <ProjectRail {...projects} />}
     <div className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
@@ -217,15 +220,12 @@ export function Composer({ ref, scope, label, settings, projects, stream, histor
             }} />
         </div>
         <div className="yard-source-composer-footer">
-          {settings?.fullAccess && <span className="yard-source-permission"><ShieldAlert size={14} aria-hidden="true" />Full access</span>}
-          {settings?.modelLabel && <span className="yard-source-model"><span className="truncate">{settings.modelLabel}</span>
-            {settings.effort && <span className="text-tertiary">{settings.effort}</span>}
-          </span>}
+          <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} disabled={status !== 'idle'} />
           {activeTurn ? <button type="button" title="Stop generating" aria-label="Stop generating" className="yard-source-send"
             disabled={stopping === activeTurn} onClick={() => void stop()}>
             <Square size={10} fill="currentColor" aria-hidden="true" />
           </button> : <button type="submit" title="Send message" aria-label="Send message" className="yard-source-send"
-            disabled={!onSend || !populated || status !== 'idle'} aria-busy={status === 'sending'}>
+            disabled={!onSend || !populated || status !== 'idle' || options.pending} aria-busy={status === 'sending'}>
             <ArrowUp size={16} aria-hidden="true" />
           </button>}
         </div>

@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { CodexConnection, RpcError } from '../../lib/codex.ts';
 import type { RpcMessage } from '../../lib/codex.ts';
+import { permissionStart, publicPermissions } from '../../lib/permissions.ts';
 import { createAppTools } from '../../lib/app-tools.ts';
 import { computerConfig } from '../../lib/computer.ts';
 import { createHostToolHandler } from '../../lib/host-tools.ts';
@@ -72,6 +73,7 @@ import { adaptSidechatThreads } from './sidechat-thread-renderer.ts';
 import { supportsAttachedThreads } from '../../lib/codex-protocol.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { ModelProviders } from './model-providers.ts';
+import { modelSelection } from './model-selection.ts';
 import { ProviderRouting } from './provider-routing.ts';
 import { deepseekCatalog, isDeepseekProvider } from './deepseek-models.ts';
 import { adaptModelProviders } from './model-provider-renderer.ts';
@@ -862,6 +864,23 @@ export async function createNativeWorkbench(options: Options = {}) {
       if (method === 'thread/delete') {
         await guardPrewarmDelete(hostId, String(params.threadId), connection);
       }
+      if (options.sourceWorkspace && (method === 'thread/start' || method === 'thread/settings/update') &&
+          typeof params.yardPermissionChoice === 'string') {
+        const starting = method === 'thread/start';
+        const current = starting ? null : await connection.request('thread/resume', { threadId: params.threadId, excludeTurns: true });
+        const cwd = current?.thread.cwd ?? params.cwd;
+        if (typeof cwd !== 'string') throw new Error('No workspace is selected.');
+        const model = current?.model ?? (typeof params.model === 'string' ? params.model : undefined);
+        const choices = await connection.permissionCatalog(cwd, {
+          model: modelSelection(model)?.model ?? model ?? undefined,
+          projectless: starting && !params.projectId,
+          current: { approvalsReviewer: current?.approvalsReviewer },
+        });
+        const selected = choices.find(choice => choice.id === params.yardPermissionChoice && choice.allowed);
+        if (!selected) throw new Error('This permission is no longer available. Reopen the menu to refresh it.');
+        Object.assign(params, starting ? permissionStart(selected) : selected.native);
+        delete params.yardPermissionChoice;
+      }
       if (hostId === 'local' && (method === 'thread/start' || method === 'thread/fork')) {
         params.config = { ...record(params.config), ...hostTools.config };
         requestParams = params;
@@ -938,6 +957,15 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
     switch (endpoint) {
+      case 'source-workspace-permissions': {
+        if (!options.sourceWorkspace) throw new Error('The source workspace is disabled.');
+        const connection = await connectedFor(client, connections, hostId);
+        const model = typeof params.model === 'string' ? modelSelection(params.model)?.model ?? params.model : undefined;
+        return publicPermissions(await connection.permissionCatalog(typeof params.cwd === 'string' ? params.cwd : workspace, {
+          model, projectless: params.projectless === true,
+          current: params.automaticReview === true ? { approvalsReviewer: 'auto_review' } : undefined,
+        }));
+      }
       case 'model-providers': {
         const connection = await connectedFor(client, connections, hostId);
         if (params.operation === 'set-enabled') {
