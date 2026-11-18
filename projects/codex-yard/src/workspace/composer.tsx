@@ -10,6 +10,8 @@ import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
 import { browserAtoms, interruptTurn, WorkspaceRequestError, writeAtom } from './host.ts';
 import { ComposerToolbar, FullAccessNotice, useComposerOptions } from './composer-options.tsx';
+import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './composer-attachments.tsx';
+import type { PromptAttachment } from './composer-input.ts';
 import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 
@@ -105,9 +107,10 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   projects?: ProjectPicker;
   stream?: TurnStream;
   historyTurns?: TurnSummary[];
-  onSend?: (text: string, permissionChoice?: string) => Promise<void | (() => void)>;
+  onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[]) => Promise<void | (() => void)>;
 }) {
   const options = useComposerOptions(stream?.threadId, projectId);
+  const attachments = useComposerAttachments(JSON.stringify([scope, projectId]));
   const mount = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const busy = useRef(false);
@@ -161,16 +164,18 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
 
   async function submit() {
     const editor = view.current;
-    if (!editor || !onSend || busy.current || activeTurn || options.pending) return;
+    if (!editor || !onSend || busy.current || activeTurn || options.pending || attachments.pending) return;
     const doc = editor.state.doc;
     const text = doc.textBetween(0, doc.content.size, '\n');
-    if (!text.trim() || editor.composing) return;
+    if ((!text.trim() && !attachments.items.length) || editor.composing) return;
     busy.current = true;
     setStatus('sending'); setFailure(undefined);
     try {
-      const accepted = await onSend(text, options.draftPermission?.id);
+      const sent = attachments.items;
+      const accepted = await onSend(text, options.draftPermission?.id, sent.flatMap(row => row.file ? [row.file] : []));
       // A later edit or a different workspace must not be cleared by this reply.
       if (view.current === editor && editor.state.doc.eq(doc)) editor.dispatch(editor.state.tr.delete(0, doc.content.size));
+      attachments.remove(sent.map(row => row.id));
       setStatus('idle'); busy.current = false;
       accepted?.();
     } catch (error) {
@@ -201,14 +206,30 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
 
   const home = scope === 'new-conversation';
   return <form className="min-w-0 w-full" data-codex-composer-root="" data-composer-placement={home ? 'home' : 'thread'}
-    onSubmit={event => { event.preventDefault(); void submit(); }}>
-    {(failure || options.failure) && <p className="yard-source-composer-error" role="alert">{failure ?? options.failure}</p>}
+    onSubmit={event => { event.preventDefault(); void submit(); }}
+    onPasteCapture={event => {
+      const files = Array.from(event.clipboardData.files);
+      if (!files.length || event.clipboardData.getData('text/plain').trim()) return;
+      event.preventDefault();
+      attachments.add(files);
+    }}
+    onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
+    onDropCapture={event => {
+      const files = Array.from(event.dataTransfer.files);
+      if (!files.length) return;
+      event.preventDefault();
+      attachments.add(files);
+    }}>
+    {(failure || options.failure || attachments.error) && <p className="yard-source-composer-error" role="alert">{failure ?? options.failure ?? attachments.error}</p>}
     {!home && <FullAccessNotice options={options} />}
     {projects && <ProjectRail {...projects} />}
     <div className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout="multiline" data-composer-body="">
+        {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-visible-attachments="">
+          {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} remove={() => attachments.remove([row.id])} />)}
+        </div>}
         <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout="multiline" data-composer-spacing="default"
           data-composer-input-variant="default" data-composer-input="">
           <div ref={mount} className="text-size-chat leading-[var(--composer-editor-line-height,1.35)] min-h-[var(--composer-editor-min-height,2.5rem)] _RichTextInput_1ev2o_1 _composer_ilwj8_1"
@@ -220,12 +241,14 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
             }} />
         </div>
         <div className="yard-source-composer-footer">
+          <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={status !== 'idle'} />
           <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} disabled={status !== 'idle'} />
           {activeTurn ? <button type="button" title="Stop generating" aria-label="Stop generating" className="yard-source-send"
             disabled={stopping === activeTurn} onClick={() => void stop()}>
             <Square size={10} fill="currentColor" aria-hidden="true" />
           </button> : <button type="submit" title="Send message" aria-label="Send message" className="yard-source-send"
-            disabled={!onSend || !populated || status !== 'idle' || options.pending} aria-busy={status === 'sending'}>
+            disabled={!onSend || (!populated && !attachments.items.length) || status !== 'idle' || options.pending || attachments.pending}
+            aria-busy={status === 'sending'}>
             <ArrowUp size={16} aria-hidden="true" />
           </button>}
         </div>

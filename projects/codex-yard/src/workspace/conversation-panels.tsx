@@ -25,8 +25,8 @@ function Sidechat({ view }: { view: ConversationView }) {
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation" />
     <div className="yard-source-composer">
       <Composer scope={stream.threadId} label="Work with Codex" stream={stream} historyTurns={page?.turns}
-        onSend={page ? async text => {
-          const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current);
+        onSend={page ? async (text, _permission, attachments) => {
+          const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current, attachments);
           if (alive.current) stream.acknowledge(turn);
         } : undefined} />
     </div>

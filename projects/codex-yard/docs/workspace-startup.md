@@ -68,6 +68,8 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 
 输入区先绘制，再从 CLI 读取当前会话设置或首页配置。模型、供应商和权限列表在菜单打开时加载。模型与推理强度的修改只在用户操作时提交，拖动滑杆只更新预览，释放后提交。首页沿用当前 profile 的配置保存；会话内使用 `thread/settings/update`，写入前由当前目录和 CLI 权限目录复核。选择新会话权限后，只有实际发送时才按该目录创建会话。切换设置保留当前草稿，不会自动发送。全访问提示沿用原版的本地隐藏偏好。
 
+加号菜单的文件入口复用现有 HTTP 上传，支持本机选文件、拖放和粘贴。同名文件有独立的暂存路径。提交时向 App Server 传递原版请求格式：普通文件使用附件路径，图片再添加 `localImage` 输入。上传未完成时暂停发送，失败保留文字草稿，切换项目或会话后忽略旧上传的回执。收到发送回执后只移除本次发送的附件。文件夹、SSH 附件和加号菜单的其他动作待接入。
+
 构建后用以下测试检查候选：
 
 ```sh
@@ -77,10 +79,11 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-source-workspace-cli.
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-outputs
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-toolbar
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-attachments
 ```
 
-样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 额外对照浅色桌面的创建菜单和追加草稿，检查该操作没有发送消息。`--probe-toolbar` 对照模型滑杆、权限菜单并验证全访问提示保存到原版偏好。真实 CLI 回归覆盖项目权限、每个会话的模型和推理强度、默认设置刷新、滑杆拖动提交次数和修改期间的草稿保留。`--control` 让两侧都运行原版，便于定位动效和异步状态带来的拍摄差异。
+样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 对照创建菜单和追加草稿，检查该操作没有发送消息。`--probe-toolbar` 对照模型滑杆、权限菜单和全访问提示的隐藏偏好。`--probe-attachments` 对照加号菜单和选文件后的草稿。真实 CLI 回归覆盖设置保存、滑杆拖动、同名文件、粘贴图片、上传失败和切换会话。通过 `--control` 让两侧都运行原版，可定位动效和异步状态带来的拍摄差异。
 
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 
-报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、工作过程、附件和语音等工具栏能力、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。
+报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、工作过程、远端附件、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。

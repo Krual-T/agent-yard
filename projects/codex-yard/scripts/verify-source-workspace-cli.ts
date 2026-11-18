@@ -37,6 +37,8 @@ const outputName = 'yard report.html';
 const outputTitle = 'Verified HTML from the isolated workspace';
 const outputBody = '<!doctype html><meta charset="utf-8"><h1>' + outputTitle + '</h1>';
 const outputAnswer = 'Created the [Yard output fixture](<./' + outputName + '>).';
+const attachmentPrompt = 'Review the isolated attachments.';
+const attachmentAnswer = 'Confirmed a request with file and image attachments.';
 const defaultModel = 'gpt-5.2-codex';
 const secondModel = 'yard-second-fixture-model';
 function responseGate() {
@@ -60,6 +62,7 @@ try {
   const provider = await createCliResponsesFixture(body => {
     if (previewOnly) return { text: body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
     if (body.includes(outputPrompt)) return { text: outputAnswer };
+    if (body.includes(attachmentPrompt)) return { text: attachmentAnswer };
     if (body.includes(sidechatPrompt)) return { text: sidechatAnswer,
       split: { offset: sidechatPrefix.length, wait: sidechatEnd.promise } };
     if (body.includes(reentryPrompt)) return { text: reentryAnswer, wait: reentryStart.promise,
@@ -473,18 +476,89 @@ try {
             await main.getByRole('button', { name: /Yard Fixture Beta Low/ }).waitFor();
             assert.equal(configWrites.length, beforeDrag + 1);
             assert.equal(await editor.textContent(), homeDraft);
+
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await editor.fill(attachmentPrompt);
+            async function drop(name: string) {
+              await editor.evaluate((target, name) => {
+                const transfer = new DataTransfer();
+                transfer.items.add(new File(['drop fixture'], name, { type: 'text/plain' }));
+                target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+              }, name);
+            }
+            await page.route('**/api/files/uploads', route => route.fulfill({
+              status: 503, json: { error: 'Fixture upload unavailable' },
+            }));
+            await drop('failed.txt');
+            await main.getByRole('alert').getByText('Fixture upload unavailable').waitFor();
+            assert.equal(await editor.textContent(), attachmentPrompt);
+            await page.unroute('**/api/files/uploads');
+            await main.getByRole('button', { name: 'Add files and more' }).click();
+            const chooser = page.waitForEvent('filechooser');
+            await main.getByRole('button', { name: 'Files and folders', exact: true }).click();
+            await (await chooser).setFiles(['first bytes', 'second bytes'].map(bytes => ({
+              name: 'same.txt', mimeType: 'text/plain', buffer: Buffer.from(bytes),
+            })));
+            await editor.evaluate(async target => {
+              const canvas = document.createElement('canvas');
+              canvas.width = 8; canvas.height = 8;
+              canvas.getContext('2d')!.fillRect(0, 0, 8, 8);
+              const blob = await new Promise<Blob>(resolve => canvas.toBlob(blob => resolve(blob!), 'image/png'));
+              const transfer = new DataTransfer();
+              transfer.items.add(new File([blob], 'draft.png', { type: blob.type }));
+              target.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transfer }));
+            });
+            await page.waitForFunction(() => document.querySelector<HTMLImageElement>('main [data-composer-attachments] img')?.naturalWidth === 8);
+            assert.equal(await main.getByText('same.txt', { exact: true }).count(), 2);
+            const beforeAttachments = submitted.length;
+            await send.click();
+            await main.getByText(attachmentAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            await main.getByText(attachmentPrompt, { exact: true }).waitFor();
+            assert.equal(submitted.length, beforeAttachments + 1);
+            const input = submitted.at(-1)!.input as { type: string; text?: string; path?: string }[];
+            assert.match(input[0]!.text!, /## My request:\nReview the isolated attachments\./);
+            const filePaths = [...input[0]!.text!.matchAll(/## same\.txt: ([^\n]+)/g)].map(match => match[1]!);
+            assert.equal(new Set(filePaths).size, 2);
+            assert.deepEqual(await Promise.all(filePaths.map(path => readFile(path, 'utf8'))), ['first bytes', 'second bytes']);
+            assert.equal(input[1]?.type, 'localImage');
+            const imagePath = input[1]?.path;
+            assert.ok(typeof imagePath === 'string' && imagePath.endsWith('/draft.png'));
+            assert.equal((await readFile(imagePath)).subarray(1, 4).toString(), 'PNG');
+            assert.equal(await main.locator('[data-composer-attachments]').count(), 0);
+
+            const gate = responseGate();
+            const waitForUpload = page.waitForRequest('**/api/files/upload?**');
+            const waitForResult = page.waitForResponse('**/api/files/upload?**');
+            await page.route('**/api/files/upload?**', async route => { await gate.promise; await route.continue(); }, { times: 1 });
+            try {
+              await editor.fill('Keep this draft while the attachment uploads.');
+              await drop('late.txt');
+              await waitForUpload;
+              assert.equal(await send.isDisabled(), true);
+              await editor.press('Enter');
+              assert.equal(submitted.length, beforeAttachments + 1);
+              if (await page.getByRole('button', { name: 'Show sidebar', exact: true }).isVisible()) {
+                await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+              }
+              await select(thread.id);
+              await page.waitForURL(url => url.searchParams.get('initialRoute') === '/local/' + thread.id);
+              gate.release();
+              assert.ok((await waitForResult).ok());
+              await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+              assert.equal(await main.getByText('late.txt', { exact: true }).count(), 0);
+            } finally { gate.release(); }
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
           }
-          assert.equal(provider.requests, 8);
+          assert.equal(provider.requests, 9);
           const history = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 3 });
           assert.equal(history.data.length, 3);
           assert.equal(history.data[0]?.status, 'completed');
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified lazy model catalogs, persisted home defaults, per-thread model/effort/permissions, draft retention, real sends, streaming, IME, scoped stop, saved side chats, and Outputs.', errors };
+            result: 'Verified model and permission controls, draft retention, real sends and streaming, IME, scoped stop, saved side chats, Outputs, and local file/image attachments with upload failures and navigation.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

@@ -16,10 +16,12 @@ const conversation = 'Workspace parity conversation';
 const answer = 'Workspace parity answer.';
 const draft = 'Workspace parity draft';
 const savedDraft = 'Restored workspace draft';
+const attachment = 'workspace-fixture.txt';
 const date = new Date('2026-11-18T12:00:00Z');
 const firstThreadId = '00000000-0000-4000-8000-000000000001';
 const probeOutputs = process.argv.includes('--probe-outputs');
 const probeToolbar = process.argv.includes('--probe-toolbar');
+const probeAttachments = process.argv.includes('--probe-attachments');
 
 type Variant = { name: string; options: BrowserContextOptions };
 const variants: Variant[] = [
@@ -95,6 +97,18 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
+  if (probeAttachments) {
+    const add = page.getByRole('button', { name: 'Add files and more', exact: true });
+    await add.click();
+    await add.and(page.locator('[aria-expanded="true"]')).waitFor();
+    await take('attachments-menu');
+    const fileChooser = page.waitForEvent('filechooser');
+    await page.getByText('Files and folders', { exact: true }).click();
+    const picker = await fileChooser;
+    await picker.setFiles({ name: attachment, mimeType: 'text/plain', buffer: Buffer.from('An isolated attachment.') });
+    await page.getByText(attachment, { exact: true }).first().waitFor();
+    await take('attachment-draft');
+  }
   if (probeToolbar) {
     await page.getByRole('button', { name: 'Change permissions', exact: true }).click();
     await page.getByRole('menuitem', { name: /Ask for approval/ }).waitFor();
@@ -255,6 +269,14 @@ async function createFixture(directory: string, project: string) {
       }));
     }
     backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
+    if (probeAttachments) {
+      backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
+      backend.handlers.set('fs/createDirectory', async params => {
+        assert.ok(String(params.path).startsWith(join(directory, 'uploads', 'pick-')));
+        await mkdir(String(params.path), { recursive: true });
+        return {};
+      });
+    }
     if (probeToolbar) {
       const { config } = backend.defaultResult('config/read', {}) as { config: Record<string, unknown> };
       backend.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
@@ -298,7 +320,7 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        for (const variant of sendOnly || probeOutputs || probeToolbar ? variants.slice(0, 1) : variants) {
+        for (const variant of sendOnly || probeOutputs || probeToolbar || probeAttachments ? variants.slice(0, 1) : variants) {
           // A click can update native state; give every snapshot flow a fresh host.
           const profile = join(root, entry.name + '-' + variant.name);
           await mkdir(profile);

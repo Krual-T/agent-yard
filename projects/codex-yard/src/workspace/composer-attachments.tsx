@@ -1,0 +1,95 @@
+import { FileText, LoaderCircle, Paperclip, Plus, X } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
+import type { PromptAttachment } from './composer-input.ts';
+import { stageComposerFile } from './host.ts';
+
+type Upload = { id: string; name: string; file?: PromptAttachment };
+type Uploads = { scope: string; items: Upload[]; error?: string };
+
+export function useComposerAttachments(scope: string) {
+  const [state, setState] = useState<Uploads>(() => ({ scope, items: [] }));
+  const active = useRef<object | null>(null);
+  if (state.scope !== scope) setState({ scope, items: [] });
+  useLayoutEffect(() => {
+    active.current = {};
+    return () => { active.current = null; };
+  }, [scope]);
+  const items = state.scope === scope ? state.items : [];
+
+  function add(files: File[]) {
+    const token = active.current;
+    if (!token || !files.length) return;
+    const added = files.map(file => ({ id: crypto.randomUUID(), name: file.name }));
+    setState(previous => ({ scope, items: [...previous.items, ...added] }));
+    files.forEach((file, index) => {
+      const { id } = added[index]!;
+      void stageComposerFile(file).then(staged => {
+        if (active.current !== token) return;
+        setState(previous => ({ ...previous, items: previous.items.map(row => row.id === id ? { ...row, file: staged } : row) }));
+      }, error => {
+        if (active.current !== token) return;
+        setState(previous => !previous.items.some(row => row.id === id) ? previous :
+          { ...previous, items: previous.items.filter(row => row.id !== id), error: error instanceof Error ? error.message : String(error) });
+      });
+    });
+  }
+
+  function remove(ids: readonly string[]) {
+    const removed = new Set(ids);
+    setState(previous => ({ ...previous, items: previous.items.filter(row => !removed.has(row.id)) }));
+  }
+
+  return { items, pending: items.some(row => !row.file), error: state.scope === scope ? state.error : undefined, add, remove };
+}
+
+export function AttachmentPicker({ add, disabled }: { add(files: File[]): void; disabled: boolean }) {
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  function selected(event: ChangeEvent<HTMLInputElement>) {
+    add(Array.from(event.currentTarget.files ?? []));
+    event.currentTarget.value = '';
+  }
+  return <>
+    <button type="button" aria-label="Add files and more" title="Add files and more" className="yard-source-add-context"
+      data-composer-navigation-target="add-context" aria-haspopup="dialog" aria-expanded={open} popoverTarget={id} disabled={disabled}
+      onClick={event => {
+        const body = event.currentTarget.closest('[data-composer-body]')?.getBoundingClientRect();
+        if (menu.current && body) Object.assign(menu.current.style, { left: body.left + 'px',
+          bottom: innerHeight - body.top + 4 + 'px', width: body.width + 'px' });
+      }}><Plus size={16} aria-hidden="true" /></button>
+    <div id={id} ref={menu} popover="auto" role="dialog" aria-label="Add files and more"
+      className="yard-source-add-panel rounded-3xl bg-surface text-default"
+      onToggle={event => setOpen(event.newState === 'open')}>
+      <p>Add</p>
+      <button type="button" onClick={() => { menu.current?.hidePopover(); picker.current?.click(); }}>
+        <Paperclip size={14} aria-hidden="true" /><span>Files and folders</span>
+      </button>
+    </div>
+    <input type="file" hidden multiple ref={picker} onChange={selected} />
+  </>;
+}
+
+function attachmentUrl(path: string, download = false, name?: string) {
+  const query = new URLSearchParams({ hostId: 'local', path });
+  if (name) query.set('name', name);
+  return '/api/files/' + (download ? 'download?' : 'content?') + query;
+}
+
+export function AttachmentCard({ name, file, remove, preview = true }: {
+  name: string; file?: PromptAttachment; preview?: boolean; remove?(): void;
+}) {
+  return <span className="yard-source-attachment">
+    <span className="yard-source-attachment-surface bg-surface-secondary rounded-2xl">
+      <span className="yard-source-attachment-preview">
+        {file?.image && preview ? <img src={attachmentUrl(file.path)} alt="" />
+          : file ? <FileText size={28} aria-hidden="true" /> : <LoaderCircle size={20} role="status" aria-label="Uploading" />}
+      </span>
+      <span className="yard-source-attachment-name bg-surface"><Paperclip size={12} aria-hidden="true" /><span>{name}</span></span>
+      {file && <a className="yard-source-attachment-download" href={attachmentUrl(file.path, true, name)} download={name} aria-label={name} />}
+    </span>
+    {remove && <button type="button" className="yard-source-attachment-remove" aria-label={'Remove ' + name}
+      onClick={remove}><X size={12} aria-hidden="true" /></button>}
+  </span>;
+}

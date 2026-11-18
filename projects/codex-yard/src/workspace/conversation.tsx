@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { history, onTurnCompleted } from './host.ts';
+import { AttachmentCard } from './composer-attachments.tsx';
+import { attachedPrompt } from './composer-input.ts';
 import { outputPluginPath, outputPluginSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 
@@ -68,13 +70,20 @@ export function Transcript({ page, stream, more, label = 'Conversation' }: {
         if (item.type === 'agentMessage' && typeof item.text === 'string') return <article key={key}><p>{item.text}</p></article>;
         if (item.type !== 'userMessage' || !Array.isArray(item.content)) return null;
         return <div key={key} className="yard-source-user-message bg-user-message">
-          {item.content.map((part, index) => part?.type === 'text' && typeof part.text === 'string' ? <p key={index}>
-            {outputPluginSegments(part.text).map((segment, index) => typeof segment === 'string' ? segment :
-              <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
-                data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={outputPluginPath(segment)}>
-                <span aria-hidden="true" />{segment.label}
-              </span>)}
-          </p> : null)}
+          {item.content.map((part, index) => {
+            if (part?.type !== 'text' || typeof part.text !== 'string') return null;
+            const prompt = attachedPrompt(part.text);
+            return <div key={index}>
+              {!!prompt.attachments.length && <div className="yard-source-attachment-row">
+                {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment} preview={false} />)}
+              </div>}
+              {prompt.text && <p>{outputPluginSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
+                <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
+                  data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={outputPluginPath(segment)}>
+                  <span aria-hidden="true" />{segment.label}
+                </span>)}</p>}
+            </div>;
+          })}
         </div>;
       })}
       {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}

@@ -5,13 +5,15 @@ import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.
 import type { ModelSummary, Page, SessionConfig, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import type { publicPermissions } from '../../lib/permissions.ts';
 import type { ProviderSnapshot } from '../native/model-selection.ts';
+import { composerInput, type PromptAttachment } from './composer-input.ts';
 
-type Bridge = { sendMessageFromView(message: HostMessage): Promise<void> };
+type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
   workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
   workbenchSidechatThreads: BrowserSidechatThreads;
+  workbenchStageFiles(files: File[]): Promise<void>;
   workbenchComposerPermissions(params: unknown): Promise<ComposerPermission[]>;
   workbenchModelProviders(params: unknown): Promise<ProviderSnapshot>;
 };
@@ -135,21 +137,28 @@ async function ensureSignedIn() {
   if (account.requiresOpenaiAuth) throw new Error('Sign in to Codex to send a message.');
 }
 
-function startTurn(threadId: string, text: string) {
+export async function stageComposerFile(file: File): Promise<PromptAttachment> {
+  await host.workbenchStageFiles([file]);
+  const path = host.electronBridge.getPathForFile(file);
+  if (!path) throw new Error('Unable to attach file.');
+  return { name: file.name, path, image: /^image\/(?:png|jpeg|gif|webp)$/i.test(file.type) };
+}
+
+function startTurn(threadId: string, text: string, attachments: readonly PromptAttachment[]) {
   return request<{ turn: TurnSummary }>('turn/start', {
     threadId, clientUserMessageId: crypto.randomUUID(),
-    input: [{ type: 'text', text, text_elements: [] }],
+    input: composerInput(text, attachments),
   });
 }
 
-export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean) {
+export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean, attachments: readonly PromptAttachment[] = []) {
   await ensureSignedIn();
   if (!stillSelected()) throw new Error('The conversation changed before the message was sent.');
   const resumed = await resumeThread(threadId);
   if (resumed.thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
   // Send on the resumed native session, leaving its permissions and model
   // configuration in the daemon. Do not retry a turn whose outcome is unknown.
-  return startTurn(threadId, text);
+  return startTurn(threadId, text, attachments);
 }
 
 export function resumeThread(threadId: string) {
@@ -172,7 +181,7 @@ export function interruptTurn(threadId: string, turnId: string) {
 }
 
 export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean,
-  observe: (id: string) => void, permissionChoice?: string) {
+  observe: (id: string) => void, permissionChoice?: string, attachments: readonly PromptAttachment[] = []) {
   const check = () => {
     if (!stillComposing()) throw new Error('The workspace changed before the message was sent.');
   };
@@ -186,7 +195,7 @@ export async function sendNewThread(projectId: string | undefined, text: string,
     ...(projectId ? { projectId } : {}), ...(permissionChoice ? { yardPermissionChoice: permissionChoice } : {}) }, 'thread-prewarm-start');
   check();
   observe(thread.id);
-  const { turn } = await startTurn(thread.id, text);
+  const { turn } = await startTurn(thread.id, text, attachments);
   return { thread, turn };
 }
 

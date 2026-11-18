@@ -158,12 +158,12 @@ function App() {
           <Composer ref={composer} key={id ?? '/'} scope={id ?? 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
             stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId}
             projects={id ? undefined : { options: data?.projects ?? [], selected: project, select: chooseProject }}
-            onSend={stream ? page ? async text => {
+            onSend={stream ? page ? async (text, _permission, attachments) => {
               const sendingGeneration = generation.current;
               const stillSelected = () => generation.current === sendingGeneration && threadId(currentRoute()) === stream.threadId;
-              const { turn } = await sendExistingThread(stream.threadId, text, stillSelected);
+              const { turn } = await sendExistingThread(stream.threadId, text, stillSelected, attachments);
               if (stillSelected()) stream.acknowledge(turn);
-            } : undefined : async (text, permissionChoice) => {
+            } : undefined : async (text, permissionChoice, attachments) => {
               const sendingGeneration = generation.current;
               const stillComposing = () => generation.current === sendingGeneration && currentRoute() === '/';
               let prepared: TurnStream | undefined;
@@ -171,10 +171,10 @@ function App() {
                 const { thread, turn } = await sendNewThread(projectId, text, stillComposing, id => {
                   prepared = new TurnStream(id);
                   prepared.connect();
-                }, permissionChoice);
+                }, permissionChoice, attachments);
                 prepared!.acknowledge(turn);
                 const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? projectId ?? null,
-                  title: thread.name?.trim() || thread.preview?.trim() || text.trim().split('\n')[0]!.slice(0, 240) };
+                  title: thread.name?.trim() || text.trim().split('\n')[0]!.slice(0, 240) || attachments[0]?.name || thread.preview?.trim() || 'New chat' };
                 unlistedThreads.current.set(thread.id, item);
                 setData(data => recentThread(data, item));
                 return () => {
