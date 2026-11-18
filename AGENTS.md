@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日正式4dcd2295完整工作区冷接管6.15–6.65秒；本人要求按原版工作区实际绘制和可操作验收1秒
 - [Yard 侧边对话与 Summary](wiki/projects/codex-yard/sidebar-thread-tree.md) — 11月18日已部署4dcd2295：Summary只保留原生Side chats，点击在右侧打开，名称随内容生成
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 11月18日19时10分整图OV3预标注已上线7860；五级1200张重置为未标注，1188张带A区、12张漏检保留空白，旧标签已备份
-- [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日启动骨架、字体与保存宽度对齐已随92b3f9df/v33上线，正式HTTPS交接检查通过；启动计时见正文
 - [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日63721a4e/v32已上线；合成负载位移起步42–56ms，正式长对话单次收起57ms、展开91ms；整体动效另待逐项验收
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
