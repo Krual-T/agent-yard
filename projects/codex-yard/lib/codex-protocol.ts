@@ -69,6 +69,11 @@ export interface TurnSummary {
 export interface ThreadSummary {
   id: string;
   name: string | null;
+  preview?: string;
+  ephemeral?: boolean;
+  forkedFromId?: string | null;
+  /** Experimental in CLI 0.169.1; independent of subagent parentThreadId. */
+  attachedToThreadId?: string | null;
   cwd: string;
   turns: TurnSummary[];
   status: { type: 'idle' | 'notLoaded' | 'systemError' } | { type: 'active'; activeFlags: string[] };
@@ -88,6 +93,12 @@ export interface ThreadListResponse extends Page<ThreadSummary> {
 }
 export interface InitializeResponse { userAgent: string; codexHome?: string; platformFamily?: string; platformOs?: string }
 export interface Page<T> { data: T[]; nextCursor: string | null }
+export function supportsAttachedThreads(version: string | null | undefined): boolean {
+  const match = version?.match(/\b(\d+)\.(\d+)\.(\d+)\b/);
+  if (!match) return false;
+  const [major, minor, patch] = match.slice(1).map(Number) as [number, number, number];
+  return major > 0 || minor > 169 || minor === 169 && patch >= 1;
+}
 export interface ThreadResponse extends ThreadSettingsResponse { thread: ThreadSummary; readState?: ThreadReadState | null }
 
 // Declaration merging may add host-specific methods. Dynamic forwarding remains

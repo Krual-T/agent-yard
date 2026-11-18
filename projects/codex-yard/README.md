@@ -18,7 +18,7 @@ This is an experimental, independent project with a TypeScript host and React ex
 
 - Continue conversations through the existing Codex daemon, including registered SSH hosts.
 - Discover and add SSH profiles in Settings → Connections, and pin chats from the sidebar menu.
-- Use project navigation, workspace tabs, conversation history, queued messages, file and image attachments, and temporary side chats.
+- Use project navigation, workspace tabs, conversation history, queued messages, and file and image attachments. New local and SSH side chats are saved under an expandable parent conversation on CLI 0.169.1 or later; closing their panel preserves their history and running work. See [side chats](docs/sidechat-threads.md).
 - Open local and SSH chats at the latest content with two turn summaries. A running turn also reads its recent activity to recover completed progress messages; its Work control can load the remaining activity. Scroll up for older messages. Persisted messages can appear while runtime restoration, model discovery and MCP status are still pending.
 - See retry or connection status during an active turn. After two minutes without observed progress, stop the task or copy a continuation draft with recent results and file paths for a new chat on the same host.
 - Browse files and use terminals through Codex's existing host interfaces.
@@ -37,6 +37,7 @@ The next product direction is a task dashboard: clarify and assign work, see whi
 
 | Component | Version | Role |
 | --- | --- | --- |
+| Codex | `0.169.1` | Required for persistent side chats and native parent/child relationships |
 | Codex | `0.164.0` | Verified deployment without the desktop App: automatic backend startup, web interface, and a real model reply |
 | Codex | `0.163.0` | Verified local and SSH conversations, files, terminals, and browser integration |
 | Codex App interface | `26.1013.40934` | Fixed UI reference and resource snapshot tracked in Git |

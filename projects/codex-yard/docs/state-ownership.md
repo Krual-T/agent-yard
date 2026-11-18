@@ -10,6 +10,7 @@
 | 会话置顶与组内顺序 | 内置 Pinned section、`thread/section/move`、`section_position`；界面与十二项对话工具共用后端 | 已确认结果的内存视图；混合主机或页面的排列槽位 |
 | 项目目录、名称、根目录与时间 | `project/*`；旧路径 ID 在原生 `Project.metadata` 保存别名，界面显示原生 ID | 跨主机聚合与选择偏好；旧目录只作为一次迁移输入 |
 | 会话归属 | `Thread.projectId`；新建直接用 `thread/start.projectId`，已有会话调用 metadata update | 已加载结果内存；独立 projectless 意图仍保存 |
+| 侧边对话父子关系 | CLI 0.169.1 的 `thread/fork.attachToSource`、`Thread.attachedToThreadId` 与定向 `thread/list`；历史和运行任务由后端保存 | 页面内存保存子列表、分页与展开状态；不增加持久关系表，详见[侧边对话](sidechat-threads.md) |
 | 项目顺序 | 同主机通过 `project/move`；旧 globals 与 unified-sidebar 项目拖动均接后端 | 跨主机、ChatGPT 与页面的混排槽位；单主机纯项目顺序退出持久副本 |
 | 项目外观、项目置顶、按项目手动会话顺序 | `Project.metadata` 中的 `yard.projectAppearance`、`yard.projectPinned`、`yard.projectThreadOrder` | 原生协议没有这些专用字段，因此使用同一个后端对象保存 Yard 的 UI 约定 |
 | 自定义分组名称、成员与顺序 | `threadSection/*`、`Thread.section`；补齐现有 PinnedThreads 的六项 section 服务，原界面命令负责创建、移动、重排、改名和删除 | 浏览器只保存跨主机逻辑组映射、混入的项目／页面导航、折叠与组排列；未确认的新建意图保留到原生 ID 返回 |

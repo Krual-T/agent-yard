@@ -67,6 +67,8 @@ import { adaptThreadReadState } from './thread-read-state-renderer.ts';
 import { adaptStateConvergence } from './state-convergence-renderer.ts';
 import { adaptSidebarState } from './sidebar-state-renderer.ts';
 import { adaptSidebarLayout } from './sidebar-layout-renderer.ts';
+import { adaptSidechatThreads } from './sidechat-thread-renderer.ts';
+import { supportsAttachedThreads } from '../../lib/codex-protocol.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { ModelProviders } from './model-providers.ts';
 import { ProviderRouting } from './provider-routing.ts';
@@ -108,6 +110,7 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
     content = adaptThreadReadState(path, content);
     content = adaptStateConvergence(path, content);
     content = adaptSidebarState(path, content);
+    content = adaptSidechatThreads(path, content);
     content = adaptSidebarLayout(path, content);
     content = adaptStartupModule(path, content);
     content = adaptMessageSubmission(path, content);
@@ -754,6 +757,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       const connection = await connectedFor(client, connections, hostId);
       if (!readMethods.has(method) && !writeMethods.has(method)) { unsupported.add(method); throw new Error('Web 宿主尚未接入：' + method); }
+      if (method === 'thread/fork' && params.attachToSource === true && !supportsAttachedThreads(serverVersion(connection))) {
+        throw new Error('保存侧边对话需要该主机运行 Codex CLI 0.169.1 或更新版本；请先更新后端进程。');
+      }
       if (method === 'thread/delete') {
         if (!createdThreads.has(hostId + ':' + String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
         const { thread } = await connection.request('thread/read', { threadId: params.threadId, includeTurns: true });

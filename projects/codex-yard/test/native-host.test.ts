@@ -709,6 +709,26 @@ test('native side-chat forks retain the official temporary contract and accept t
   assert.equal(h.fake.calls('turn/start').length, 0);
 });
 
+test('persistent sidechat requests fail before mutation on an old backend and forward the native contract on 0.169.1', async t => {
+  const h = await fixture(t);
+  h.fake.threads.set('parent', fixtureThread('parent', h.root));
+  const old = await h.connect();
+  const params = { threadId: 'parent', attachToSource: true, ephemeral: false, excludeTurns: true };
+  assert.match((await old.rpc(1, 'thread/fork', params)).error.message, /0\.169\.1/);
+  assert.equal(h.fake.calls('thread/fork').length, 0);
+  h.fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
+  h.fake.handlers.set('thread/fork', input => ({ thread: fixtureThread('attached', h.root, {
+    attachedToThreadId: input.threadId, forkedFromId: input.threadId as string, ephemeral: false,
+  }) }));
+  const upgraded = await h.connect();
+  const result = (await upgraded.rpc(1, 'thread/fork', params)).result;
+  assert.equal(result.thread.attachedToThreadId, 'parent');
+  assert.equal(result.thread.ephemeral, false);
+  const request = h.fake.calls('thread/fork')[0]!.params;
+  for (const [field, value] of Object.entries(params)) assert.equal(request[field], value);
+  assert.ok(request.config, 'The existing standalone tool configuration stays on the fork');
+});
+
 test('SSH RPC, events and approvals retain their host and never receive a local tool socket', async t => {
   const root = await mkdtemp('/tmp/aw-remote-test-'), remote = await createFakeCodex(root);
   remote.handlers.set('fs/createDirectory', () => ({}));

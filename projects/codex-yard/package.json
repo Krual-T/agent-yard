@@ -54,6 +54,8 @@
     "test:sidebar-state:cli": "node scripts/verify-sidebar-state.ts",
     "pretest:sidebar-state:ui": "npm run build:host",
     "test:sidebar-state:ui": "node scripts/verify-sidebar-state-ui.ts",
+    "pretest:sidechat:cli": "npm run build:host",
+    "test:sidechat:cli": "node scripts/verify-sidechat-threads.ts",
     "pretest:sidebar-legacy:ui": "npm run build:host",
     "test:sidebar-legacy:ui": "node scripts/verify-sidebar-legacy-ui.ts",
     "pretest:state-convergence:ui": "npm run build:host",

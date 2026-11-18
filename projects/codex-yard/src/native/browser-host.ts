@@ -18,6 +18,7 @@ import { BrowserThreadReadState } from './browser-thread-read-state.ts';
 import { BrowserStateConvergence } from './browser-state-convergence.ts';
 import { BrowserSidebarSections, sectionAtom } from './browser-sidebar-sections.ts';
 import { BrowserSidebarOrders } from './browser-sidebar-orders.ts';
+import { BrowserSidechatThreads } from './browser-sidechat-threads.ts';
 
 const version = '26.1013.40934';
 const historyStartup = new HistoryStartup(initialWorkspaceRoute(
@@ -45,6 +46,8 @@ const stateConvergence = new BrowserStateConvergence(localStorage);
 Object.assign(window, { workbenchStateConvergence: stateConvergence });
 const sidebarSections = new BrowserSidebarSections(localStorage, params => requestHost('sidebar-sections', params), () => [...nativeSidebarHosts]);
 const sidebarOrders = new BrowserSidebarOrders(localStorage, params => requestHost('sidebar-orders', params));
+const sidechatThreads = new BrowserSidechatThreads();
+Object.assign(window, { workbenchSidechatThreads: sidechatThreads });
 const files = new BrowserFiles(requestHost);
 Object.assign(window, { workbenchStageFiles: (selected: File[]) => files.stageFiles(selected) });
 Object.assign(window, { workbenchUploadLocalFileAttachments: (hostId: string, attachments: ObjectValue[]) => requestHost('upload-local-file-attachments', { hostId, attachments }) });
@@ -66,6 +69,7 @@ let lastSidebarRefresh = 0;
 async function refreshSidebar() {
   if (Date.now() - lastSidebarRefresh < 1000) return;
   lastSidebarRefresh = Date.now();
+  sidechatThreads.refresh();
   try {
     await requestHost('sidebar-refresh', {});
     for (const [key, value] of Object.entries(await sidebarOrders.load())) publish({ type: 'persisted-atom-updated', key, value });
@@ -174,8 +178,9 @@ function connect() {
     if (message.type === 'mcp-response') {
       const key = rpcKey(message.hostId, message.message.id);
       threadReadState.observe(message, pending.get(key));
+      sidechatThreads.observe(message, pending.get(key));
       pending.delete(key);
-    } else threadReadState.observe(message);
+    } else { threadReadState.observe(message); sidechatThreads.observe(message); }
     if (message.type === 'worker-response') pending.delete(workerKey(message.workerId, message.response.id));
     if (message.type === 'fetch-response') pending.delete('fetch:' + message.requestId);
     if (!chrome.acceptsHostSnapshot(message)) return;
