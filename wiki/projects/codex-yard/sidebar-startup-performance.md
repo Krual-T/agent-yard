@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧对话列表启动耗时
-description: 11月18日正式4dcd2295完整工作区冷接管6.15–6.65秒；本人要求按原版工作区实际绘制和可操作验收1秒
+description: 正式4dcd2295完整冷接管6.15–6.65秒，1秒目标待达成；11月19日启动输入卡片已对齐原版上线
 tags: [codex-yard, performance, startup]
 status: stable
 sources:
@@ -153,12 +153,38 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-skeleton-20261118/deployment/live/result.json
     author: agent:jarvis
     title: 正式HTTPS只读检查骨架、真实列表替换及480px宽度交接
+  - id: startup-home-request-20261118
+    resource: codex://threads/01a1ee0e-767a-73b2-9cec-ef26d7d144ae
+    author: human:tang-shaokun
+    title: 对照两张截图，指出启动右侧输入框应采用正式首页布局
+  - id: startup-home-code-20261119
+    resource: git://lifekernel/e6c4212b/projects/codex-yard/src/native/startup-sidebar-view.tsx
+    author: agent:jarvis
+    title: 启动首页底部输入卡片、标题及项目条与原版对齐
+  - id: startup-home-verification-20261119
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-home-layout-20261119/verification.json
+    author: agent:jarvis
+    title: 屏蔽App和个人配置后的348项测试、布局、草稿及真实CLI回归
+  - id: startup-home-deployment-20261119
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-home-layout-20261119/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 正式8765部署9279c1d8，保留daemon、通知并恢复原转发
+  - id: startup-home-live-20261119
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-home-layout-20261119/deployment/live/result.json
+    author: agent:jarvis
+    title: 正式HTTP与HTTPS启动输入卡片、标题和Logo交接尺寸检查
 generated:
   by: agent:jarvis
-  at: '2026-11-18T18:53:43+08:00'
+  at: '2026-11-19T00:06:34+08:00'
 ---
 
 # Yard 左侧对话列表启动耗时
+
+**11月19日，启动首页输入卡片以 `9279c1d8` 部署到正式8765。** 实现提交为 `e6c4212b`，资源沿用 `web-renderer-v37`。本人对照截图指出，进入时右侧居中的裸文本框应改成正式首页的底部输入卡片。启动页现对齐原版卡片、项目条、标题和Logo的位置、尺寸与字体；权限和模型尚未就绪时显示骨架。项目名称及语言随已有启动元数据返回，多行输入会自动增高。[^startup-home-request-20261118][^startup-home-code-20261119][^startup-home-deployment-20261119]
+
+干净源码在桌面App及个人 `.codex` 配置不可见时，通过类型检查、348项测试、12份启动报告、七项草稿接管场景、12项侧栏开合及七项真实CLI 0.169.1回归。布局覆盖暗色、120%缩放、手机和延迟CSS；多行文本、选区、焦点、中文输入法及发送均通过。[^startup-home-verification-20261119]
+
+正式HTTP与HTTPS各用全新浏览器上下文只读验收，在测试页延迟元数据2.5秒并暂缓工作区脚本和CSS，确认骨架与真实项目标题替换、底部输入卡片及原版接管。卡片、标题和Logo的接管前后尺寸差异最大0.015625px，侧栏均为480px，页面异常为0。部署保留原App Server进程、通知密钥和设备设置，恢复原先运行的一条端口转发。[^startup-home-deployment-20261119][^startup-home-live-20261119]
 
 **11月18日，本人明确要求冷打开到完整工作区接管在1秒内。** 验收从开始导航计时，到原版编辑器、导航实际绘制且可以操作；提前侧栏、临时输入与刷新缓存单独计时。隔离验证在三个新浏览器上下文运行，原版真实键入和历史打开通过，完整接管分别为5.94、5.53、7.40秒，1秒门禁失败。[^full-workspace-goal-20261118][^full-workspace-budget-20261118]
 
