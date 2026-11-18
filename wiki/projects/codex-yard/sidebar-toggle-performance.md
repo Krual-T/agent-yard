@@ -1,10 +1,14 @@
 ---
 type: Diagnostic
 title: Yard 左侧边栏开合与过渡动画
-description: 11月18日动画与首屏文件夹已随a06e4d0f/v29上线，正式HTTPS验证通过；保留55ms样式重算诊断
+description: 11月18日a06e4d0f/v29已上线；上线后仍反馈不顺滑，复测位移起步92–126ms，TS调用浏览器动画前存在同步样式重算
 tags: [codex-yard, performance, sidebar, animation]
 status: stable
 sources:
+  - id: post-release-motion-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-frame-budget-20261118/summary.json
+    author: agent:jarvis
+    title: v29同源动画的首帧与位移起步复测、隔离实验及未发布状态
   - id: sidebar-live-20261118
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-deployment-20261118/result.json
     author: agent:jarvis
@@ -54,6 +58,23 @@ generated:
 2026-11-18，汤少坤反馈左侧边栏展开和收起都很卡，并追加要求改善过渡动画、让操作更顺滑。本轮实现保留普通开合时的侧栏组件，加入展开240ms、收起200ms的平移和淡入淡出；最终实现`5fb327f8`已合入本地`main`。12:10（UTC+8）随发送输入修复来源`8fa87889`上线正式8765，页面使用`/web-renderer-v27`；部署与后台保留情况见[发送修复记录](interaction-fixes-2026-11.md#发送后用户气泡延迟2026-11-18已上线)。
 
 **当前正式实例为`a06e4d0f`、资源v29，已同时包含开合动画和首屏文件夹SVG。** 14:03随[首页提前输入发布](sidebar-startup-performance.md)上线。本人随后要求部署本轮修复；16:09开始复核，确认目标提交已包含`e1683836`，正式HTTP与HTTPS返回的代码均包含修复，完成下方页面验收。本轮保留现有网页进程2387455与CLI `0.169.1`。
+
+## 上线后仍不顺滑：起步延迟复测
+
+同日上线后，汤少坤继续反馈动画不丝滑，并询问是否用TypeScript实现。控制逻辑位于`src/native/sidebar-motion.ts`，由TypeScript调用浏览器的`element.animate()`；浏览器负责`transform`和`opacity`的插值。语言选择之外，当前路径在开始播放前执行`flushSync`提交、读取`offsetWidth`和`getBoundingClientRect()`，会等待同步样式重算和布局。
+
+在`84da8f9e`的隔离工作树复测；其侧栏动画与正式v29相同。屏蔽桌面App和个人配置，仍使用180条合成会话、5个项目、1440×900视口和原速CPU，每项3次。以下为中位数，单位ms：
+
+| 场景 | 点击后首帧 | 首次正文位移 | 最长帧间隔 |
+| --- | ---: | ---: | ---: |
+| 首页收起 | 75.3 | 126.3 | 86.4 |
+| 首页展开 | 78.1 | 92.1 | 78.1 |
+| 聊天页收起 | 83.8 | 105.1 | 83.8 |
+| 聊天页展开 | 77.3 | 105.1 | 77.3 |
+
+起步等待仍明显超过60Hz屏幕约16.7ms的单帧预算。部分样本在起步后的下一帧也出现长间隔，沿用的快速减速曲线会让跳过的位移更明显。此前正式页验收确认的是动画触发、图标和功能行为，流畅度仍需继续优化。
+
+本轮完成诊断和私有隔离实验，未修改正式代码或重启服务。屏外行使用`content-visibility:auto`的实验将展开位移起步降到约74–76ms，仍保留明显等待，未作为修复交付。去除交互隔离属性的早期对照影响了依赖`panel.inert`的分支判定，其展开计时无效；源码已恢复。选择器统计仅用于定位样式开销，采集开销下的断言失败保留在证据中，不计为通过。后续优先减少起步路径中的同步工作，并分别验收首帧等待与播放期间的帧间隔。
 
 ## 反馈复核：正式版本、起步等待与首屏图标
 

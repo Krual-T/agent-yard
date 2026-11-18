@@ -48,8 +48,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日a06e4d0f/v29已上线；上线后仍反馈不顺滑，复测位移起步92–126ms，TS调用浏览器动画前存在同步样式重算
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 分割区域编辑与交互记录；11月18日7bbef43已上线7860，恢复分页和方向键，支持raw重标及总眼睛全部隐藏
-- [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日动画与首屏文件夹已随a06e4d0f/v29上线，正式HTTPS验证通过；保留55ms样式重算诊断
 - [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日部署a06e4d0f，正式HTTPS冷测真实列表0.23–0.29秒、提前输入0.85–0.88秒
 - [Yard 侧边对话归入父对话](wiki/projects/codex-yard/sidebar-thread-tree.md) — 11月18日已部署93c5df16：侧边对话持久归入可展开父项，支持嵌套和刷新恢复
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
