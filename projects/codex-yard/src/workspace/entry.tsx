@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, FolderOpen, PanelLeft, Search, SquarePen } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, FolderOpen, PanelLeft, Search, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute, parseWorkspaceThreadRoute, workspaceThreadRoute } from '../native/history-startup.ts';
@@ -12,6 +12,7 @@ import { TurnStream } from './turn-stream.ts';
 import { SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { useCommandApprovals } from './command-approvals.tsx';
+import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -186,6 +187,8 @@ function App() {
   const [names, setNames] = useState(() => new Map<string, string>());
   const [fault, setFault] = useState<string>();
   const [projectId, setProject] = useState<string>();
+  const terminalKey = route ?? 'home:' + (projectId ?? '');
+  const [terminalSessions, setTerminalSessions] = useState(() => new Map<string, WorkspaceTerminalSession>());
   const generation = useRef(0);
   const workspace = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
@@ -245,6 +248,25 @@ function App() {
     if (hostId === 'local' && unlistedThreads.current.has(id)) void refreshSidebar(hostId).catch(console.error);
   }, [refreshSidebar]);
   const { page, more, fault: historyFault } = useConversation(view, refreshRecent);
+  const terminalCwd = page?.thread?.cwd;
+  const terminalAvailable = !id || !!terminalCwd;
+  const toggleTerminal = useCallback(() => {
+    if (!terminalAvailable) return;
+    const sessionId = crypto.randomUUID();
+    setTerminalSessions(previous => {
+      const next = new Map(previous);
+      if (!next.delete(terminalKey)) next.set(terminalKey, { sessionId, hostId, cwd: terminalCwd,
+        conversationId: id, projectId: id ? undefined : projectId });
+      return next;
+    });
+  }, [terminalAvailable, terminalKey, terminalCwd, hostId, id, projectId]);
+  useEffect(() => {
+    const shortcut = (event: MessageEvent) => {
+      if (event.source === window && event.origin === location.origin && event.data?.type === 'toggle-terminal') toggleTerminal();
+    };
+    window.addEventListener('message', shortcut);
+    return () => window.removeEventListener('message', shortcut);
+  }, [toggleTerminal]);
   const navigate = useCallback((to: string, prepared?: ConversationView) => {
     generation.current++;
     const url = new URL('/', location.href);
@@ -315,6 +337,10 @@ function App() {
           pin={pin} archive={archive} connect={connect} select={navigate} />
       </aside>}
       <div className="yard-source-workspace" ref={workspace}>
+      <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"
+        aria-pressed={terminalSessions.has(terminalKey)} disabled={!terminalAvailable} onClick={toggleTerminal}>
+        <SquareTerminal size={14} aria-hidden="true" />
+      </button>
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
         {stream ? <Transcript key={route} page={page} stream={stream} more={more} /> : <div className="yard-source-welcome">
@@ -354,6 +380,8 @@ function App() {
               }
             }} />
         </div>
+        {[...terminalSessions].map(([key, session]) => <TerminalPanel key={session.sessionId} session={session} visible={key === terminalKey}
+          close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>
       {id && hostId === 'local' && <ConversationPanels key={route} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns}
         createOutput={type => composer.current?.appendOutput(type)} />}

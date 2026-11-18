@@ -5,7 +5,7 @@ import { BrowserFiles } from './browser-files.ts';
 import { BrowserClipboard, writeClipboardText } from './browser-clipboard.ts';
 import type { ClipboardImage } from './browser-clipboard.ts';
 import { BrowserTerminal, registerTerminalShortcut, terminalRpcService } from './browser-terminal.ts';
-import type { TerminalEvent } from './terminal-protocol.ts';
+import type { TerminalEvent, TerminalOperation } from './terminal-protocol.ts';
 import { rendererAssets } from './renderer-assets.ts';
 import { createMiniHost, isMiniWindow } from './mini-host.ts';
 import { openClientBrowser } from './client-browser.ts';
@@ -297,6 +297,13 @@ function requestThreadProjects(operation: ThreadProjectOperation, value?: unknow
 
 Object.assign(window, {
   workbenchProjectlessThreadCwd: () => requestHost('projectless-thread-cwd', {}),
+  workbenchTerminal: {
+    watch: terminal.watch.bind(terminal),
+    call: (operation: TerminalOperation, args: unknown[]) => {
+      if (socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error('The terminal connection is closed.'));
+      return terminal.call(operation, args);
+    },
+  },
   workbenchSetThreadPinned: (threadId: string, pinned: boolean, hostId = 'local') => requestHost('set-thread-pinned', { hostId, threadId, pinned }),
   workbenchRespondToServerRequest: (id: string | number, result: unknown, hostId = 'local') => {
     // Replies belong to the current daemon connection. Never queue them until reconnect.

@@ -153,6 +153,8 @@ try {
           const scopedLists: Record<string, unknown>[] = [];
           const forks: Record<string, unknown>[] = [];
           const outputRequests: { pathname: string; method: string }[] = [];
+          const terminalCalls: Record<string, unknown>[] = [];
+          const terminalOutput: string[] = [];
           page.on('request', request => {
             const url = new URL(request.url());
             if (url.pathname.startsWith('/source-chunks/') || url.pathname.startsWith('/api/files/')) {
@@ -165,12 +167,14 @@ try {
           page.on('websocket', socket => {
             socket.on('framereceived', frame => {
               const event = record(JSON.parse(String(frame.payload)));
+              if (event.type === 'terminal-event' && record(event.event).type === 'data') terminalOutput.push(String(record(event.event).data));
               if (event.type === 'mcp-response' && record(event.message).error) failedRequests.push(event.message);
               if (pendingResume && event.type === 'mcp-response' && record(event.message).id === pendingResume &&
                   !record(event.message).error) reattached.release();
             });
             socket.on('framesent', frame => {
               const event = record(JSON.parse(String(frame.payload)));
+              if (event.type === 'fetch' && String(event.url).endsWith('/terminal')) terminalCalls.push(record(JSON.parse(String(event.body))));
               const request = record(event.request);
               if (request.method === 'turn/start') submitted.push(record(request.params));
               if (request.method === 'thread/settings/update') settingsWrites.push(record(request.params));
@@ -223,6 +227,31 @@ try {
           try {
             await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
             await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 10000 });
+            const terminalAssets = () => outputRequests.filter(row => row.pathname.startsWith('/source-chunks/terminal-runtime-'));
+            assert.deepEqual(terminalAssets(), []);
+            assert.equal(terminalCalls.length, 0);
+            const terminal = main.getByRole('region', { name: 'Terminal', exact: true });
+            await page.getByRole('button', { name: 'Toggle terminal', exact: true }).click();
+            const keyboard = terminal.locator('.xterm-helper-textarea');
+            await keyboard.waitFor({ state: 'attached' });
+            await keyboard.evaluate(element => {
+              const hasFocus = () => document.activeElement === element;
+              if (!hasFocus()) return new Promise<void>(resolve => element.addEventListener('focus', () => resolve(), { once: true }));
+            });
+            await page.keyboard.insertText('printf "YARD_TERMINAL_READY:%s\\n" "$PWD"');
+            await page.keyboard.press('Enter');
+            const terminalResult = 'YARD_TERMINAL_READY:' + workspace;
+            await terminal.locator('.xterm-rows').getByText(terminalResult, { exact: true }).waitFor();
+            assert.ok(terminalOutput.join('').includes(terminalResult));
+            assert.deepEqual(terminalAssets().map(({ pathname }) => pathname.split('.').at(-1)).sort(), ['css', 'js']);
+            await page.getByRole('button', { name: 'New chat', exact: true }).click();
+            await terminal.waitFor({ state: 'hidden' });
+            await page.locator('#app-shell-sidebar [data-app-action-sidebar-thread-id="local:' + thread.id + '"]').first().click();
+            await terminal.locator('.xterm-rows').getByText(terminalResult, { exact: true }).waitFor();
+            assert.equal(terminalCalls.filter(call => call.operation === 'create').length, 1);
+            await terminal.getByRole('button', { name: 'Close terminal', exact: true }).click();
+            await terminal.waitFor({ state: 'detached' });
+            assert.equal(terminalCalls.filter(call => call.operation === 'close').length, 1);
             const permission = main.getByRole('button', { name: 'Change permissions', exact: true });
             const editable = 'Preserve this draft while changing settings.';
             await editor.fill(editable);
@@ -614,7 +643,7 @@ try {
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, and native archive.', errors };
+            result: 'Verified lazy PTY, model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, and native archive.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

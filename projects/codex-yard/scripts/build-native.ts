@@ -46,16 +46,26 @@ await build({
   minify: true, define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 });
-const outputParser = await build({
-  absWorkingDir: project, entryPoints: { 'output-files': 'src/workspace/output-files.ts' }, outdir: '.local/source-chunks',
+const workspaceChunks = await build({
+  absWorkingDir: project, entryPoints: {
+    'output-files': 'src/workspace/output-files.ts',
+    'terminal-runtime': 'src/workspace/terminal-runtime.ts',
+  }, outdir: '.local/source-chunks',
   entryNames: '[name]-[hash]', metafile: true, bundle: true, format: 'esm', target: ['safari17', 'chrome120'],
   minify: true, logLevel: 'info',
 });
-const outputParserUrl = Object.keys(outputParser.metafile.outputs)[0]!.slice('.local'.length);
+function workspaceEntry(filename: string) {
+  const [path, info] = Object.entries(workspaceChunks.metafile.outputs)
+    .find(([, info]) => info.entryPoint === 'src/workspace/' + filename)!;
+  return { js: path.slice('.local'.length), css: info.cssBundle?.slice('.local'.length) };
+}
+const terminalEntry = workspaceEntry('terminal-runtime.ts');
 await build({
   absWorkingDir: project, entryPoints: ['src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
   bundle: true, format: 'esm', target: ['safari17', 'chrome120'], minify: true, logLevel: 'info',
-  define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(outputParserUrl) },
+  external: ['/source-chunks/*'],
+  define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('output-files.ts').js),
+    __yardTerminalUrl: JSON.stringify(terminalEntry.js), __yardTerminalCss: JSON.stringify(terminalEntry.css) },
 });
 execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
   cwd: project, stdio: 'inherit',
