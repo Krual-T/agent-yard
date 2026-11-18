@@ -1001,14 +1001,17 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'startup-sidebar': {
         if (hostId !== 'local' && !options.sourceWorkspace) throw new Error('The source workspace is disabled.');
         const searchTerm = options.sourceWorkspace && typeof params.searchTerm === 'string' ? params.searchTerm.trim().slice(0, 240) : '';
+        const cursor = options.sourceWorkspace && !searchTerm && typeof params.cursor === 'string' ? params.cursor : undefined;
         const connection = hostId === 'local' ? control : await connectedFor(client, connections, hostId);
         const result = prewarmedThreads.filterList(hostId, await connection.request('thread/list', { limit: 50, sortKey: 'recency_at',
-          archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true, ...(searchTerm ? { searchTerm } : {}) }));
+          archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true,
+          ...(searchTerm ? { searchTerm } : {}), ...(cursor === undefined ? {} : { cursor }) }));
         if (!searchTerm) await sidebar.observeThreadList(hostId, result);
         const pins = hostId === 'local' ? undefined : (await sidebar.pins.list({ hostId })).threadIds;
         const snapshot = startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {}, hostId, pins);
-        if (options.sourceWorkspace && hostId === 'local' && !searchTerm) {
-          snapshot.selectedProject = startupProjectSelection(globals['selected-project']);
+        if (options.sourceWorkspace && !searchTerm) {
+          snapshot.nextCursor = result.nextCursor;
+          if (hostId === 'local' && cursor === undefined) snapshot.selectedProject = startupProjectSelection(globals['selected-project']);
         }
         return snapshot;
       }

@@ -12,7 +12,7 @@ type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPat
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
   workbenchTakeSourceHistory(threadId: string, hostId: string): ReturnType<typeof readWorkspaceHistory> | undefined;
-  workbenchStartupSidebar: { load(hostId?: string, searchTerm?: string): Promise<StartupSidebar>; hosts(): Promise<StartupHost[]> };
+  workbenchStartupSidebar: { load(hostId?: string, searchTerm?: string, cursor?: string): Promise<StartupSidebar>; hosts(): Promise<StartupHost[]> };
   workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
   workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
@@ -29,6 +29,7 @@ export function sidebar(hostId = 'local', searchTerm?: string) {
   return host.workbenchStartupSidebar.load(hostId, searchTerm);
 }
 
+export const olderSidebar = (hostId: string, cursor: string) => host.workbenchStartupSidebar.load(hostId, undefined, cursor);
 export const remoteHosts = () => host.workbenchStartupSidebar.hosts();
 export const selectLocalProject = (projectId?: string) => host.workbenchSelectLocalProject(projectId);
 export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);

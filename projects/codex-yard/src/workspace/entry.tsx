@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, WorkspaceRequestError } from './host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -43,19 +43,25 @@ function openRoute(route: string, prefetch = false): ConversationView | undefine
 }
 const initialView = openRoute(initialRoute, true);
 const projectPreviewRows = 5;
+const recentPageRows = 20;
 recent.catch(() => {});
 initialView?.pending?.catch(() => {});
 
 function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThread): StartupSidebar {
   const { projects = [], pinnedIds = [], threads = [] } = snapshot ?? {};
-  return { ...snapshot, projects, pinnedIds, threads: [thread, ...threads.filter(item => item.id !== thread.id)].slice(0, 50) };
+  return { ...snapshot, projects, pinnedIds, threads: mergeRows([thread], threads) };
+}
+
+function mergeRows(leading: StartupThread[], trailing: StartupThread[]) {
+  const ids = new Set(leading.map(thread => thread.id));
+  return [...leading, ...trailing.filter(thread => !ids.has(thread.id))];
 }
 
 type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string };
 type ArchiveTarget = { id: string; hostId: string; title: string };
 type ThreadTarget = ArchiveTarget & { pinned: boolean; key: string };
 
-function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin, archive, commands }: {
+function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin, archive, loadOlder, commands }: {
   data: StartupSidebar | undefined;
   remotes: Array<StartupHost & RemoteSidebar>;
   active?: string;
@@ -65,10 +71,14 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
   rename(id: string, name: string, hostId: string): Promise<void>;
   pin(id: string, pinned: boolean, hostId: string): Promise<void>;
   archive(target: ArchiveTarget, trigger: HTMLElement): Promise<void>;
+  loadOlder(hostId: string, cursor: string): Promise<void>;
   commands(): WorkspaceCommand[];
 }) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [projectLimits, setProjectLimits] = useState<Map<string, number>>(() => new Map());
+  const [recentLimits, setRecentLimits] = useState(() => new Map<string, number>());
+  const [pageErrors, setPageErrors] = useState(() => new Map<string, string>());
+  const loadingPages = useRef(new Set<string>());
   const [searchOpen, setSearchOpen] = useState(false);
   const [menu, setMenu] = useState<ThreadTarget & { x: number; y: number; trigger: HTMLElement }>();
   const [editing, setEditing] = useState<string>();
@@ -100,6 +110,32 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
       else await archive(target, trigger);
     } catch (error) { setActionError(error instanceof Error ? error.message : String(error)); }
     finally { setPending(undefined); }
+  }
+  async function showMore(hostId: string, limit: number, available: number, cursor?: string | null) {
+    const grow = () => setRecentLimits(previous => (previous.get(hostId) ?? recentPageRows) === limit
+      ? new Map(previous).set(hostId, limit + recentPageRows) : previous);
+    if (available > limit) { grow(); return; }
+    if (cursor == null || loadingPages.current.has(hostId)) return;
+    loadingPages.current.add(hostId);
+    try {
+      await loadOlder(hostId, cursor);
+      setPageErrors(previous => {
+        if (!previous.has(hostId)) return previous;
+        const next = new Map(previous);
+        next.delete(hostId);
+        return next;
+      });
+      grow();
+    } catch (error) {
+      setPageErrors(previous => new Map(previous).set(hostId, error instanceof Error ? error.message : String(error)));
+    } finally { loadingPages.current.delete(hostId); }
+  }
+  function revealNearEnd(scroll: HTMLElement) {
+    const { top, bottom } = scroll.getBoundingClientRect();
+    for (const sentinel of scroll.querySelectorAll<HTMLButtonElement>('[data-source-recent-more]')) {
+      const { top: next } = sentinel.getBoundingClientRect();
+      if (next >= top && next <= bottom + 64 && !sentinel.dataset.retry) sentinel.click();
+    }
   }
   function row(thread: StartupThread, hostId: string, section: 'pinned' | 'project' | 'recent', selectedSection: string) {
     const route = workspaceThreadRoute(hostId, thread.id);
@@ -156,6 +192,8 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
       else projectThreads.set(thread.projectId, [thread]);
     }
     const projectRow = selected?.projectId && projectThreads.get(selected.projectId)?.indexOf(selected);
+    const recentLimit = recentLimits.get(hostId) ?? recentPageRows;
+    const pageError = pageErrors.get(hostId);
     const selectedSection = selected && pinnedIds.has(selected.id) ? 'pinned'
       : selected?.projectId && typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
         projectRow < (projectLimits.get(projectKey(selected.projectId)) ?? projectPreviewRows) &&
@@ -184,7 +222,17 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
           </>}
         </div>;
       })}</section> : null}
-      <section><h2>Recents</h2>{unpinned.map(thread => row(thread, hostId, 'recent', selectedSection))}</section>
+      <section data-app-action-sidebar-section-heading="Recents">
+        <h2>Recents</h2>
+        {unpinned.slice(0, recentLimit).map(thread => row(thread, hostId, 'recent', selectedSection))}
+        {(unpinned.length > recentLimit || data.nextCursor != null) && <button type="button" data-source-recent-more=""
+          data-retry={pageError ? 'true' : undefined}
+          className={pageError || !unpinned.length ? 'yard-source-project-more' : 'yard-source-recent-more'}
+          onClick={() => void showMore(hostId, recentLimit, unpinned.length, data.nextCursor)}>
+          {pageError ? 'Retry loading more chats' : 'Load more chats'}
+        </button>}
+        {pageError && <p role="status" className="yard-source-sidebar-error">{pageError}</p>}
+      </section>
     </>;
   }
   return <div id="app-shell-sidebar" className="select-none relative box-border flex h-full w-full isolate flex-col">
@@ -198,7 +246,9 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={newChat}>
       <SquarePen size={14} aria-hidden="true" />New chat
     </button>
-    <nav className="yard-source-nav">
+    <nav className="yard-source-nav" data-app-action-sidebar-scroll=""
+      onScroll={event => revealNearEnd(event.currentTarget)}
+      onWheel={event => { if (event.deltaY > 0) revealNearEnd(event.currentTarget); }}>
       <a href={workspacePlugins} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
         <AtSign size={14} aria-hidden="true" />Plugins
       </a>
@@ -254,6 +304,7 @@ function App() {
   const [confirmation, setConfirmation] = useState<{ target: ArchiveTarget; turnId: string; trigger: HTMLElement }>();
   const unlistedThreads = useRef(new Map<string, StartupThread>());
   const sidebarRevisions = useRef(new Map<string, number>());
+  const sidebarCursors = useRef(new Map<string, Set<string>>());
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
   const toggleSidebar = () => setSidebarOpen(value => !value);
   useEffect(() => {
@@ -276,24 +327,43 @@ function App() {
     const revisions = sidebarRevisions.current;
     const revision = (revisions.get(hostId) ?? 0) + 1;
     revisions.set(hostId, revision);
+    sidebarCursors.current.delete(hostId);
+    const refresh = (next: StartupSidebar, previous?: StartupSidebar) => previous
+      ? { ...next, threads: mergeRows(next.threads, previous.threads) } : next;
     if (hostId !== 'local') setSnapshots(previous => new Map(previous).set(hostId, { data: previous.get(hostId)?.data, pending: true }));
     try {
       let next = await sidebar(hostId);
       if (revisions.get(hostId) !== revision) return;
       if (hostId !== 'local') {
-        setSnapshots(previous => new Map(previous).set(hostId, { data: next }));
+        setSnapshots(previous => new Map(previous).set(hostId, { data: refresh(next, previous.get(hostId)?.data) }));
         return;
       }
       // Retain confirmed thread identities until the DB-only lister sees them.
       for (const thread of next.threads) unlistedThreads.current.delete(thread.id);
       for (const thread of unlistedThreads.current.values()) next = recentThread(next, thread);
-      setData(next);
+      setData(previous => refresh(next, previous));
     } catch (error) {
       if (revisions.get(hostId) !== revision) return;
       if (hostId !== 'local') setSnapshots(previous => new Map(previous).set(hostId, { data: previous.get(hostId)?.data,
         error: error instanceof Error ? error.message : String(error) }));
       throw error;
     }
+  }, []);
+  const loadOlder = useCallback(async (hostId: string, cursor: string) => {
+    const revision = sidebarRevisions.current.get(hostId);
+    const page = await olderSidebar(hostId, cursor);
+    if (sidebarRevisions.current.get(hostId) !== revision) return;
+    const cursors = sidebarCursors.current.get(hostId) ?? new Set<string>();
+    cursors.add(cursor);
+    sidebarCursors.current.set(hostId, cursors);
+    const nextCursor = page.nextCursor != null && !cursors.has(page.nextCursor) ? page.nextCursor : null;
+    const append = (previous?: StartupSidebar) => previous?.nextCursor === cursor
+      ? { ...previous, threads: mergeRows(previous.threads, page.threads), nextCursor } : previous;
+    if (hostId === 'local') setData(append);
+    else setSnapshots(previous => {
+      const snapshot = previous.get(hostId);
+      return new Map(previous).set(hostId, { ...snapshot, data: append(snapshot?.data) });
+    });
   }, []);
   const connect = useCallback((hostId: string) => { void refreshSidebar(hostId).catch(console.error); }, [refreshSidebar]);
   useEffect(() => {
@@ -464,7 +534,7 @@ function App() {
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} newChat={() => navigate('/')} rename={rename}
-          pin={pin} archive={requestArchive} connect={connect} select={navigate} commands={commands} />
+          pin={pin} archive={requestArchive} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}

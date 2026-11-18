@@ -142,6 +142,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 标题栏 Copy 子菜单支持本机会话链接、Markdown 和工作目录。点击复制 Markdown 才按原始游标分页读取历史。隔离对照中，52 轮历史的剪贴板文本与顺序一致，候选仅在点击时请求两页；见 `.local/workspace-style-chat-copy-aligned/report.json`。定时任务入口、分支目的地选择、远程链接对照及菜单像素差异仍待处理。
 
+Recents 首次仅挂载 20 行。滚轮、触屏滚动和键盘可在原列表继续加载；已收到的元数据按需展示，耗尽后按主机请求下一页，刷新时忽略返回的旧页。54 条会话的隔离对照从 20 行滚动到 54 行，可打开最后一条真实会话。候选只在滚动后请求一次后续游标，见 `.local/workspace-style-recents-paging/report.json`。
+
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
 候选页先执行宿主脚本，连接和第一批本地会话读取与样式下载重叠，工作区挂载时复用同一个请求。候选不跑原版的侧栏分组刷新，本身的侧栏样式响应支持 gzip，样式内容未变。相同合成样本用 10 Mbps、50 ms 模拟网络，三轮冷导航中宿主握手为 296–331 ms，首批会话数据为 317–353 ms，左栏和真实编辑器同时可用为 639–652 ms，按键绘制为 794–847 ms；接着点会话到历史绘制为从导航起 961–1,029 ms。起始对照见 `.local/source-startup-profile-shaped/result.json`，本轮见 `.local/source-startup-profile-reduced/result.json`。这些数据反映候选同机隔离路径，正式 HTTPS 验收尚未运行。

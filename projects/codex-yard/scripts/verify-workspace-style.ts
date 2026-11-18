@@ -38,6 +38,7 @@ const probeHomeProject = process.argv.includes('--probe-home-project');
 const probeHomeTerminal = process.argv.includes('--probe-home-terminal');
 const probeShellActions = process.argv.includes('--probe-shell-actions');
 const probeChatCopy = process.argv.includes('--probe-chat-copy');
+const probeRecents = process.argv.includes('--probe-recents');
 const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
 const olderAnswer = 'Answer from the historical search fixture.';
@@ -164,6 +165,37 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
+  if (probeRecents && peer) {
+    const scroll = page.locator('[data-app-action-sidebar-scroll], .yard-source-nav');
+    const rows = page.locator('[data-app-action-sidebar-section-heading="Recents"]')
+      .locator('[data-app-action-sidebar-thread-row]');
+    const older = scroll.getByLabel(olderChat, { exact: true });
+    const calls = () => peer.calls('thread/list').filter(call => !call.params.searchTerm)
+      .map(call => ({ cursor: call.params.cursor ?? null, limit: call.params.limit, sortKey: call.params.sortKey }));
+    const before = { count: await rows.count(), calls: calls() };
+    assert.equal(before.count, 20);
+    if (!reference) assert.deepEqual(before.calls.filter(call => call.sortKey === 'recency_at'), [{ cursor: null, limit: 50, sortKey: 'recency_at' }]);
+    const project = scroll.getByRole('button', { name: 'Workspace parity project', exact: true });
+    await project.click();
+    await scroll.hover({ position: { x: 100, y: 320 } });
+    for (let step = 0; step < 12; step++) {
+      await page.mouse.wheel(0, 560);
+      await delay(120);
+      if (await older.first().isVisible() && await older.first().evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(rect.x + 20, rect.y + 12));
+      })) break;
+    }
+    const after = { count: await rows.count(), calls: calls() };
+    await writeFile(join(directory, 'recents-paging.json'), JSON.stringify({ before, after }, null, 2));
+    await older.first().click({ timeout: 5_000 });
+    await page.getByText(olderAnswer, { exact: true }).waitFor();
+    await take('older-recent');
+    if (!reference) assert.deepEqual(after.calls.filter(call => call.cursor).map(call => call.cursor), ['50']);
+    await page.getByRole('button', { name: 'New chat', exact: true }).first().click();
+    await editor.waitFor();
+    await project.click();
+  }
   if (probeHomeTerminal) {
     const panel = page.getByRole('button', { name: 'Toggle side panel', exact: true }).filter({ visible: true }).first();
     await panel.click();
@@ -786,7 +818,7 @@ async function createFixture(directory: string, project: string) {
           }],
       }));
     }
-    if (probeSearch) {
+    if (probeSearch || probeRecents) {
       for (let index = 0; index < 51; index++) {
         const id = '00000000-0000-4000-8000-' + String(100 + index).padStart(12, '0');
         backend.threads.set(id, fixtureThread(id, project, { name: 'Previous chat ' + index, updatedAt: 1_700_000_000 - index }));
@@ -860,7 +892,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -894,7 +926,7 @@ try {
       const report = { compared: captures.length === 2, control, differences, editorTimings,
         sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar,
         searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace), homeProjectVerified: probeHomeProject,
-        homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy };
+        homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy, recentsVerified: probeRecents };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

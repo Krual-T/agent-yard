@@ -13,6 +13,7 @@ export interface StartupSidebar {
   projects: StartupProject[];
   pinnedIds: string[];
   selectedProject?: StartupProjectSelection | null;
+  nextCursor?: string | null;
 }
 
 export function startupProjectSelection(value: unknown): StartupProjectSelection | null {
