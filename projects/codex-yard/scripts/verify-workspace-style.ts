@@ -194,12 +194,22 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   }
   if (probeMobileSidebar) {
     assert.equal(await sidebarHit(), true, 'The sidebar remains open after selecting a conversation.');
+    const main = page.locator('[data-app-shell-main-content-layout]');
+    const openSidebar = await sidebar.boundingBox();
+    const openMain = await main.boundingBox();
+    assert.ok(openSidebar && openMain);
+    assert.ok(openMain.x - openSidebar.x - openSidebar.width <= 1 &&
+      openMain.x >= openSidebar.x + openSidebar.width, 'The sidebar reserves space beside the conversation.');
+    assert.equal(openMain.x + openMain.width, variant.options.viewport?.width);
     await page.touchscreen.tap(380, 415);
     await take('after-sidebar-outside-click');
     assert.equal(await sidebarHit(), true, 'Tapping the transcript does not close the mobile sidebar.');
     await toggleSidebar();
     await take('conversation-with-sidebar-closed');
-    assert.equal(await sidebarHit(), false, 'The control closes the drawer.');
+    assert.equal(await sidebarHit(), false, 'The control closes the sidebar.');
+    const closedMain = await main.boundingBox();
+    assert.equal(closedMain?.x, 0);
+    assert.equal(closedMain?.width, variant.options.viewport?.width);
   }
   if (probeHeader) {
     const titlebar = page.locator('[data-app-shell-titlebar]');

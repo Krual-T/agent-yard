@@ -111,6 +111,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 标题区和窄屏左栏调整后的对照见 `.local/workspace-style-header-mobile-final/report.json`。候选编辑器冷加载后 209–240 ms 可命中；浅色桌面、深色桌面和窄屏会话分别还有 50,551、43,050、48,471 个差异像素。触屏行为检查通过，像素门槛仍未通过。
 
+窄屏左栏打开后占用正文宽度，收起后正文恢复全宽。`--probe-mobile-sidebar` 检查原版与候选都满足该行为。390 × 844 下，两者打开左栏后的正文和输入框均为 149 px、93 px 宽；全访问提示折行和侧栏操作仍有像素差异，见 `.local/workspace-style-mobile-reserved/report.json`。
+
 `--probe-sidebar-actions` 对照置顶、取消置顶及归档，三项动作检查通过后仍比较原版与候选菜单截图。真实 CLI 测试另核验刷新后的置顶、从行菜单改名和后端归档结果。
 
 `--probe-approval` 用隔离协议后端验证原版与候选的审批卡、拒绝回包和草稿恢复；候选额外验证两条并行会话互不影响。审批状态行为通过，整页截图仍有差异。
