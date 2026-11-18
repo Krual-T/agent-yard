@@ -1,0 +1,83 @@
+---
+type: Research Note
+title: LLM Wiki 评测基准与知识库导入资料
+description: 核对 LLM-Wiki、WiCER、AuthTrace 与 RepLiQA，记录已下载的中文原文、PDF 和独立评测题。
+tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
+status: draft
+generated:
+  by: process:jarvis
+  at: 2026-11-18T21:51:26+08:00
+sources:
+  - id: owner-goal-20261118
+    resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
+    author: human:tang-shaokun
+    title: 查找 LLM Wiki benchmark，下载资料后上传空间知识库生成 Wiki
+  - id: llm-wiki-code
+    resource: https://github.com/WeAgentAI/LLM-Wiki
+  - id: llm-wiki-paper
+    resource: https://arxiv.org/abs/2605.25480
+  - id: wicer
+    resource: https://arxiv.org/abs/2605.07068
+  - id: authtrace
+    resource: https://github.com/WeAgentAI/AuthTrace/tree/70c7c92039df16cba48fcfbe83c024a9dde0b40e
+  - id: repliqa
+    resource: https://huggingface.co/datasets/ServiceNow/repliqa/tree/bc880adc948fd3a70d5f8b2b3a1d1ee90d820dbd
+  - id: local-preparation
+    resource: /home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/provenance-and-validation.json
+    author: process:jarvis
+---
+
+# LLM Wiki 评测基准与知识库导入资料
+
+2026-11-18，汤少坤希望寻找 LLM Wiki 的 benchmark，下载对应原始资料后导入空间知识库生成 Wiki。本人随后指定在 AI4SS 新建空间，已授权创建空间、导入资料与生成 Wiki。本轮已准备本地资料包，先用 30 篇中文原文验证流程。
+
+## 可复用的公开基准
+
+| 基准或工作 | 输入与评测内容 | 对这次任务的用途 |
+| --- | --- | --- |
+| [LLM-Wiki](https://github.com/WeAgentAI/LLM-Wiki) | 官方实现配有 HotpotQA、MuSiQue、2WikiMultiHopQA 的下载、原文转 Markdown 和问答 EM/F1 评测入口；论文还评测 AuthTrace | 验证跨文档检索和多跳回答；有现成处理入口 |
+| [WiCER](https://arxiv.org/abs/2605.07068) | 使用 RepLiQA 等文档研究编译 Wiki 后的信息损失，并用诊断问题驱动修订 | 检查原始事实、条件和细节在 Wiki 中是否保留 |
+| [AuthTrace](https://github.com/WeAgentAI/AuthTrace) | 中文单作者文集，含单篇定位、对照推理、主题综合、历时变化任务，以及来源、证据和参考答案 | 同主题文章之间有联系，适合中文空间的首轮测试 |
+| [RepLiQA](https://huggingface.co/datasets/ServiceNow/repliqa) | 17 类主题的虚构参考文档，提供原始 PDF、提取全文和每文档 5 道问答 | 适合验证 PDF 入库、文档整理和细节保留 |
+
+另有 [16 文档的 OKF 生成器社区评测](https://adorosario.github.io/llm-wiki/)，关注单文档生成页的质量、格式及成本；作者明确说明裁判尚未完成人工校准。本轮没有下载它的语料，也未下载 HotpotQA、MuSiQue 和 2WikiMultiHopQA。
+
+## 已准备的资料
+
+本地交付目录：[LLM-Wiki-Benchmarks-2026-11-18](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18)。[使用说明](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/README.md)包含导入步骤、生成任务说明、许可和评测方法；[版本与核验记录](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/provenance-and-validation.json)保存来源版本及选样范围。交付文件留在下载目录，供本人导入，不进入 Git。
+
+| 下载包 | 原始资料 | 配套题目 | 建议用途 |
+| --- | --- | --- | --- |
+| `authtrace-starter30-upload-md.zip` | 30 篇中文 Markdown | 67 题，来源完整且全部证据引文可定位 | 首轮生成与浏览验收 |
+| `authtrace-full276-upload-md.zip` | 276 篇中文 Markdown | 770 题的引文可定位筛选版，同时保留官方原始 797 题 | 扩大规模后的问答与证据评测 |
+| `repliqa4-starter20-upload-pdf.zip` | 20 份上游原始 PDF；另有对应 Markdown 全文包 | 100 题 | PDF 解析和英文事实保留 |
+
+各包同时提供已解压目录。题目、参考答案、来源映射和官方 AuthTrace 评测脚本放在独立 `evaluation/` 目录，并提供 `evaluation-and-provenance.zip`；这些文件留在被评知识库外。RepLiQA 的 PDF 与 Markdown 是同一组内容，选择一种格式导入。
+
+### AI4SS 导入进度
+
+2026-11-18 21:51，已打开 [AI4SS 开发入口](http://182.92.185.42:5000/ai4ss)，当前停在账号、密码和图形验证码登录页，等待本人在页面登录。空间尚未创建，原文尚未上传，Wiki 尚未生成。计划空间名为“LLM Wiki 评测 · AuthTrace”，导入 `authtrace-starter30-upload-md/` 的 30 篇文章，67 道评测题与参考答案保留在空间外。
+
+### AuthTrace 的来源核对
+
+官方整体基准列出 860 篇、2,099 题，当前仓库公开鲁迅的 276 篇全文，其余四位作者提供文件列表。本轮选择鲁迅部分的 797 道题，所有题目的来源文档和证据所属文档都已包含。
+
+本轮将证据引文与对应全文做 Unicode NFKC 归一化，仅保留字母及数字，再检查连续子串：共 2,788 条引文，2,761 条能够定位；770 道题的全部引文可定位，另 27 道题各有一条引文待复核。筛选条件只表示引文与来源文本对齐，答案语义和问题合理性仍需另行评估。原始标注保留不改，待复核项单独列出。
+
+30 篇入门语料是本轮选择的自定义子集，配套 67 题包括单篇定位 52 题、对照推理 6 题、主题综合 6 题、历时变化 3 题。它方便首轮调试，题型分布与官方完整基准不同。TXT 首行转成 Markdown 标题并添加来源元数据，正文保留，文档 ID 可通过映射表追溯。
+
+### RepLiQA 的选样范围
+
+从 `repliqa_4` 的前 100 行去重取得 20 份文档，覆盖 13 个主题，每份 5 题；数据接口没有截断单元格。20 份原始 PDF 均下载成功，并保留数据集自带的提取全文。这次 100 题均可回答，尚未覆盖数据集中的无法回答题。
+
+RepLiQA 含虚构人物、机构与事件，建议放入测试空间。该选样使用官方 QA 标注，选样范围与 WiCER 论文的实验设置不同。公开发布时间也意味着不能对当前模型作“从未见过该数据”的保证。
+
+## 建议的首轮验证
+
+先在独立测试空间导入 AuthTrace 30 篇，观察解析结果、生成时间、页面结构、跨页链接和来源入口。随后从空间外读取 67 道题，检查回答是否覆盖参考要点、是否引用完整证据，并抽查原文的时间、数字、限定条件和分歧是否保留。
+
+判断 Wiki 是否带来改善时，固定原始资料、模型和题目，对比直接基于原件问答与基于 Wiki 问答的效果，记录正确性、证据覆盖、耗时和可获得的成本数据。本轮只核验下载、转换、文件完整性与题目来源，尚未生成 Wiki，也未调用模型运行正式评测。
+
+AuthTrace 的数据和语料按上游 CC BY-SA 4.0 说明保留署名与许可；RepLiQA 为 ServiceNow 的 CC BY 4.0 数据。完整许可和转换范围随交付包提供。
+
+相关背景：[Agent Wiki Memory 研究脉络](agent-wiki-memory.md)。
