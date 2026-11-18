@@ -344,7 +344,7 @@ export function ComposerToolbar({ options, disabled }: { options: Options; disab
   return <>
     <Menu name="Change permissions" placement="start" opening={permission.refresh}
       disabled={!options.settings || options.pending || disabled} label={<span className={picked === 'full-access' ? 'yard-source-permission-warning' : undefined}>
-        <Icon size={14} aria-hidden="true" /><span>{label}</span>{picked !== 'full-access' && <ChevronDown size={12} aria-hidden="true" />}
+        <Icon size={16} aria-hidden="true" /><span>{label}</span>{picked !== 'full-access' && <ChevronDown size={12} aria-hidden="true" />}
       </span>}>{close => <>
       <div className="yard-source-toolbar-intro yard-source-permission-intro"><span>How should ChatGPT actions be approved?</span>
         <a href={permissionHelp} target="_blank" rel="noreferrer">Learn more</a></div>

@@ -62,10 +62,11 @@ type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string 
 type ArchiveTarget = { id: string; hostId: string; title: string };
 type ThreadTarget = ArchiveTarget & { pinned: boolean; key: string };
 
-function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin, archive, loadOlder, commands }: {
+function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, connect, rename, pin, archive, loadOlder, commands }: {
   data: StartupSidebar | undefined;
   remotes: Array<StartupHost & RemoteSidebar>;
   active?: string;
+  selectedProjectId?: string;
   select(route: string): void;
   newChat(): void;
   connect(hostId: string): void;
@@ -138,6 +139,13 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
       if (next >= top && next <= bottom + 64 && !sentinel.dataset.retry) sentinel.click();
     }
   }
+  function toggleGroup(key: string) {
+    setClosed(previous => {
+      const next = new Set(previous);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
   function row(thread: StartupThread, hostId: string, section: 'pinned' | 'project' | 'recent', selectedSection: string) {
     const route = workspaceThreadRoute(hostId, thread.id);
     const selected = route === active && section === selectedSection;
@@ -195,6 +203,8 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     const projectRow = selected?.projectId && projectThreads.get(selected.projectId)?.indexOf(selected);
     const recentLimit = recentLimits.get(hostId) ?? recentPageRows;
     const pageError = pageErrors.get(hostId);
+    const recentsGroup = 'recents:' + hostId;
+    const showingRecents = !closed.has(recentsGroup);
     const selectedSection = selected && pinnedIds.has(selected.id) ? 'pinned'
       : selected?.projectId && typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
         projectRow < (projectLimits.get(projectKey(selected.projectId)) ?? projectPreviewRows) &&
@@ -207,11 +217,7 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
         const limit = projectLimits.get(key) ?? projectPreviewRows;
         return <div key={project.id}>
           <button type="button" className="yard-source-action yard-source-project-row sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(key)}
-            onClick={() => setClosed(previous => {
-              const next = new Set(previous);
-              if (!next.delete(key)) next.add(key);
-              return next;
-            })}>
+            aria-current={hostId === 'local' && selectedProjectId === project.id ? 'true' : undefined} onClick={() => toggleGroup(key)}>
             <FolderOpen size={16} aria-hidden="true" /><span>{project.label}</span>
           </button>
           {!closed.has(key) && <>
@@ -224,7 +230,11 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
         </div>;
       })}</section> : null}
       <section data-app-action-sidebar-section-heading="Recents">
-        <h2>Recents</h2>
+        <h2><button type="button" aria-expanded={showingRecents} aria-controls={recentsGroup} onClick={() => toggleGroup(recentsGroup)}>
+          Recents
+        </button></h2>
+        <div id={recentsGroup} hidden={!showingRecents}>
+        {showingRecents && <>
         {unpinned.slice(0, recentLimit).map(thread => row(thread, hostId, 'recent', selectedSection))}
         {(unpinned.length > recentLimit || data.nextCursor != null) && <button type="button" data-source-recent-more=""
           data-retry={pageError ? 'true' : undefined}
@@ -233,6 +243,8 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
           {pageError ? 'Retry loading more chats' : 'Load more chats'}
         </button>}
         {pageError && <p role="status" className="yard-source-sidebar-error">{pageError}</p>}
+        </>}
+        </div>
       </section>
     </>;
   }
@@ -539,7 +551,8 @@ function App() {
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
-        <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} newChat={() => navigate('/')} rename={rename}
+        <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} selectedProjectId={id ? undefined : projectId}
+          newChat={() => navigate('/')} rename={rename}
           pin={pin} archive={requestArchive} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
@@ -559,7 +572,8 @@ function App() {
         {stream ? <Transcript key={route} page={page} stream={stream} more={more} branch={branch} /> : <div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>
-            What should we work on in <button type="button" popoverTarget={projectMenu} className="yard-source-home-project">{project.label}?</button>
+            <span className="inline-block max-w-full">What should we work on in <button type="button" popoverTarget={projectMenu}
+              aria-haspopup="dialog" className="yard-source-home-project inline-block max-w-full cursor-interaction align-baseline break-words whitespace-normal underline decoration-text-tertiary decoration-dotted decoration-[1px] underline-offset-4 hover:text-secondary">{project.label}?</button></span>
           </> : 'What should we build?'}</div>
         </div>}
         <div className="yard-source-composer">

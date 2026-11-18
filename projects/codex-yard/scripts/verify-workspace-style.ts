@@ -134,21 +134,31 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       if (!element) return [];
       const { x, y, width, height } = element.getBoundingClientRect();
       const { fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor, letterSpacing,
-        paddingInlineStart, gap, borderRadius } = getComputedStyle(element);
+        paddingInlineStart, paddingInlineEnd, gap, borderRadius, opacity } = getComputedStyle(element);
+      const placeholder = element.matches('[data-empty-paragraph]') ? getComputedStyle(element, '::before') : null;
       return [[name, { x, y, width, height, fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor,
-        letterSpacing, paddingInlineStart, gap, borderRadius }]];
+        letterSpacing, paddingInlineStart, paddingInlineEnd, gap, borderRadius, opacity,
+        ...(placeholder ? { placeholderColor: placeholder.color, placeholderOpacity: placeholder.opacity } : {}) }]];
     })), {
       root: 'html', frame: '[data-app-shell-frame]', titlebar: '[data-app-shell-titlebar]',
       sidebar: '#app-shell-sidebar', row: '[data-app-action-sidebar-thread-row]', main: '[data-app-shell-main-content-layout]',
       sidebarScroll: '[data-app-action-sidebar-scroll], .yard-source-nav',
       rowTitle: '[data-app-action-sidebar-thread-row] [data-marquee-content] span span, .yard-source-thread > span:first-child',
       projectHeading: '[data-app-action-sidebar-section-heading="Projects"] button:first-child, [data-app-action-sidebar-section-heading="Projects"] h2',
+      recentsHeading: '[data-app-action-sidebar-section-heading="Recents"] button:first-child',
+      recentRow: '[data-app-action-sidebar-section-heading="Recents"] [data-app-action-sidebar-thread-row]',
       projectRow: '[data-app-action-sidebar-project-row], .yard-source-nav [data-app-action-sidebar-section-heading="Projects"] > div > button',
       newChat: '#app-shell-sidebar button[aria-label="New chat"], #app-shell-sidebar > button.yard-source-action',
       threadTitle: '[data-app-shell-titlebar] button.truncate.leading-6, button.yard-source-chat-title',
       welcomeIcon: '[data-testid=home-icon]', welcomeTitle: '.heading-xl', editor: editorSelector,
       composer: '[data-codex-composer-root]', composerFrame: '[data-composer-body]',
       draftText: editorSelector + ' p', utility: '[data-composer-utility-rail]',
+      projectTrigger: '[data-composer-navigation-target="workspace-project"], .yard-source-project-trigger',
+      addContext: 'button[aria-label="Add files and more"]', send: '[data-codex-composer-root] button:is([aria-label="Send"], [aria-label="Send message"])',
+      dictate: 'button[aria-label="Dictate"]', model: 'button:has(._ModelPickerTriggerContent_b9jvu_2), .yard-source-toolbar-end',
+      modelText: '._ModelPickerTriggerModelText_b9jvu_2, .yard-source-toolbar-end > span > span:first-child',
+      terminal: 'button[aria-label="Toggle bottom panel"], button[aria-label="Toggle terminal"]',
+      sidePanel: 'button[aria-label="Toggle side panel"], button[aria-label="Open right sidebar"]',
       summary: '[data-summary-panel-variant="summary"]',
       menu: '[role="menu"]:popover-open, [data-radix-menu-content][data-state="open"]',
       permissionTrigger: 'button[aria-label="Change permissions"]',
@@ -190,6 +200,11 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     const before = { count: await rows.count(), calls: calls() };
     assert.equal(before.count, 20);
     if (!reference) assert.deepEqual(before.calls.filter(call => call.sortKey === 'recency_at'), [{ cursor: null, limit: 50, sortKey: 'recency_at' }]);
+    const recents = scroll.getByRole('button', { name: 'Recents', exact: true });
+    await recents.click();
+    await rows.first().waitFor({ state: 'hidden' });
+    await recents.click();
+    assert.equal(await rows.count(), 20);
     const project = scroll.getByRole('button', { name: 'Workspace parity project', exact: true });
     await project.click();
     await scroll.hover({ position: { x: 100, y: 320 } });
@@ -450,6 +465,33 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.ok(openMain.x - openSidebar.x - openSidebar.width <= 1 &&
       openMain.x >= openSidebar.x + openSidebar.width, 'The sidebar reserves space beside the conversation.');
     assert.equal(openMain.x + openMain.width, variant.options.viewport?.width);
+    if (!reference) {
+      async function checkComposerControls() {
+        const overlap = await page.locator('.yard-source-composer-footer').evaluate(footer => {
+          const controls = Array.from(footer.querySelectorAll(':scope > button')).filter(button => button.getClientRects().length);
+          const enclosure = footer.getBoundingClientRect();
+          return controls.flatMap((button, index) => {
+            const rect = button.getBoundingClientRect();
+            const covered = controls.slice(index + 1).some(other => {
+              const next = other.getBoundingClientRect();
+              return rect.right > next.left && rect.left < next.right && rect.bottom > next.top && rect.top < next.bottom;
+            });
+            const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            return rect.left >= enclosure.left && rect.right <= enclosure.right && rect.width >= 24 && !covered &&
+              button.contains(hit)
+              ? [] : [{ control: button.getAttribute('aria-label'), rect: rect.toJSON(), footer: enclosure.toJSON(),
+                hit: hit?.tagName, hitClass: hit?.className, viewport: [innerWidth, innerHeight, visualViewport?.width, visualViewport?.height] }];
+          });
+        });
+        assert.deepEqual(overlap, [], 'Toolbar buttons fit and remain hit-testable beside the sidebar.');
+      }
+      await checkComposerControls();
+      const originalViewport = variant.options.viewport!;
+      await page.setViewportSize({ width: 320, height: originalViewport.height });
+      await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      await checkComposerControls();
+      await page.setViewportSize(originalViewport);
+    }
     await page.touchscreen.tap(380, 415);
     await take('after-sidebar-outside-click');
     assert.equal(await sidebarHit(), true, 'Tapping the transcript does not close the mobile sidebar.');

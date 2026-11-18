@@ -1,4 +1,4 @@
-import { ArrowUp, Check, FolderClosed, Square, X } from 'lucide-react';
+import { ArrowUp, Check, FolderClosed, Mic, Square, X } from 'lucide-react';
 import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
@@ -79,8 +79,8 @@ function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
   return <div className="yard-source-project-rail">
     <div data-composer-utility-rail="" className="yard-source-project-rail-surface">
       <button type="button" aria-label={selected ? 'Change project: ' + label : label} className="yard-source-project-trigger hover:bg-primary-ghost-hover"
-        popoverTarget={menuId} data-composer-navigation-target="workspace-project">
-        <FolderClosed size={14} aria-hidden="true" /><span>{label}</span>
+        popoverTarget={menuId} data-composer-navigation-target="workspace-project" data-selected={selected ? '' : undefined}>
+        <FolderClosed size={16} aria-hidden="true" /><span>{label}</span>
       </button>
       {selected && <button type="button" className="yard-source-project-clear"
         onClick={() => select()} title="Don't work in a project" aria-label="Don't work in a project">
@@ -253,6 +253,9 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
         <div className="yard-source-composer-footer">
           <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={status !== 'idle'} />
           <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} disabled={status !== 'idle'} />
+          <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
+            <Mic size={16} aria-hidden="true" />
+          </button>
           {activeTurn ? <button type="button" title="Stop generating" aria-label="Stop generating" className="yard-source-send"
             disabled={stopping === activeTurn} onClick={() => void stop()}>
             <Square size={10} fill="currentColor" aria-hidden="true" />
