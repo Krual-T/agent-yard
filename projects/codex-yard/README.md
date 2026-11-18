@@ -50,7 +50,7 @@ Project, membership, pin and section migration is verified with Codex CLI 0.156.
 With Node.js installed, install and sign in to the validated CLI version if needed:
 
 ```bash
-npm install -g @openai/codex@0.164.0
+npm install -g @openai/codex@0.169.1
 codex login
 ```
 
