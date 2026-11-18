@@ -22,6 +22,7 @@ await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(output, { recursive: 
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT,
   join(dataDir, 'configuration-snapshot'), { recursive: true });
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Sidechat project', path: root }]));
+await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
 let release!: () => void;
 const gate = new Promise<void>(resolve => { release = resolve; });
 const provider = await createCliResponsesFixture(body => {
@@ -83,18 +84,40 @@ function complete(id: string) {
 async function capture(name: string) {
   if (!page || page.isClosed()) return;
   await writeFile(join(output, name + '.txt'), await page.locator('body').ariaSnapshot());
+  await writeFile(join(output, name + '-summary.json'), JSON.stringify(await summaryState(), null, 2));
   await page.screenshot({ path: join(output, name + '.png'), fullPage: true });
 }
-const summary = (id: string) => page!.locator('[data-yard-sidechat-summary="' + id + '"]:visible').first();
-const row = (id: string) => page!.locator('[data-yard-sidechat-summary]:visible [data-yard-sidechat-id="' + id + '"]').first();
+async function summaryState() {
+  return page!.evaluate(() => [...document.querySelectorAll('[data-summary-panel-variant]')].map(node => {
+    const ancestors = [];
+    for (let element: Element | null = node; element; element = element.parentElement) {
+      const style = getComputedStyle(element), rect = element.getBoundingClientRect();
+      ancestors.push({ tag: element.tagName, variant: element.getAttribute('data-summary-panel-variant'),
+        aria: element.getAttribute('aria-hidden'), inert: element.hasAttribute('inert'),
+        opacity: style.opacity, visibility: style.visibility, rect: [rect.x, rect.y, rect.width, rect.height] });
+    }
+    return ancestors;
+  }));
+}
+const summary = () => page!.locator('[data-summary-panel-variant]:visible:not([aria-hidden="true"] *):not([inert] *)').first();
+const row = (id: string) => summary().locator('[data-yard-sidechat-id="' + id + '"]').first();
 const rootRows = (id: string) => page!.locator('#app-shell-sidebar [data-app-action-sidebar-thread-id="local:' + id + '"]');
 async function openSummary(id: string) {
+  const exit = page!.getByRole('button', { name: /^(退出完整视图|Exit full view)$/ });
+  if (await exit.count()) await exit.click();
   // Inline-to-popover transitions retain their exiting DOM until animation end.
   await page!.waitForTimeout(350);
-  if (!await summary(id).isVisible()) await page!.getByRole('button', { name: /summary|摘要|概要|总结/i }).last().click();
-  await summary(id).waitFor();
-  await page!.waitForFunction(id => [...document.querySelectorAll('[data-yard-sidechat-summary]')].some(node => {
-    if (node.getAttribute('data-yard-sidechat-summary') !== id) return false;
+  const trigger = page!.getByRole('button', { name: /summary|摘要|概要|总结/i }).last();
+  await summary().waitFor({ timeout: 2000 }).catch(() => {});
+  if (!await summary().isVisible()) await trigger.click();
+  await summary().waitFor();
+  await page!.waitForFunction(summaryPainted, true);
+  await page!.waitForFunction(id => (window as unknown as {
+    workbenchSidechatThreads: { snapshot(host: string, id: string): { loaded: boolean } }
+  }).workbenchSidechatThreads.snapshot('local', id).loaded, id);
+}
+function summaryPainted(wanted: boolean) {
+  const painted = [...document.querySelectorAll('[data-summary-panel-variant]')].some(node => {
     const rect = node.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.right <= 0 || rect.left >= innerWidth) return false;
     for (let element: Element | null = node; element; element = element.parentElement) {
@@ -102,14 +125,21 @@ async function openSummary(id: string) {
       if (style.visibility === 'hidden' || Number(style.opacity) < 0.99 || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') return false;
     }
     return true;
-  }), id);
+  });
+  return painted === wanted;
 }
 async function openSidechat() {
   await page!.getByRole('button', { name: /^(新(?:建)?标签页|New tab)$/ }).first().click();
   const exit = page!.getByRole('button', { name: /^(退出完整视图|Exit full view)$/ });
   if (await exit.count()) await exit.click();
   await page!.locator('.yard-new-tab-card').getByText(/^(侧边聊天|Side chat)$/).click();
-  await page!.getByText('侧边对话已保存在父对话的 Summary 中，关闭面板后仍可打开。', { exact: true }).waitFor({ timeout: 20000 });
+  await page!.getByText('This side chat is saved with its parent. Closing this panel keeps its history and running tasks.', { exact: true }).waitFor({ timeout: 20000 });
+}
+async function closeSidechat() {
+  const right = page!.getByRole('complementary').last();
+  await right.locator('[data-tab-id]:has([role="tab"][aria-selected="true"]) [data-app-shell-tab-close-button]').click();
+  assert.equal(await page!.getByRole('dialog').filter({ hasNot: page!.locator('[data-summary-panel-variant]') }).count(), 0,
+    'Saved sidechats do not show the unrecoverable-close dialog');
 }
 async function openPage(id: string) {
   page = await browser!.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -145,16 +175,17 @@ try {
   assert.equal(await page!.locator('#app-shell-sidebar .yard-thread-disclosure').count(), 0);
   assert.equal(await page!.locator('#app-shell-sidebar .yard-thread-branch').count(), 0);
   await openSummary(parent.id);
-  await summary(parent.id).getByText('还没有侧边对话', { exact: true }).waitFor();
+  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 0, 'Empty parents have no Side chats section');
   await page!.getByRole('button', { name: /summary|摘要|概要|总结/i }).last().press('Enter');
-  await summary(parent.id).waitFor({ state: 'hidden' });
+  await page!.waitForFunction(summaryPainted, false);
+  await page!.waitForTimeout(350);
   const childReads = () => requests.filter(request => record(request.params).attachedToThreadId).length;
   const before = childReads();
   await page!.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page!.waitForTimeout(300);
   assert.equal(childReads(), before, 'A hidden Summary does not read children after focus');
   await openSummary(parent.id);
-  await summary(parent.id).getByText('还没有侧边对话', { exact: true }).waitFor();
+  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 0);
   checks.push('Native sidebar rows have no wrapper or disclosure; the original Summary lazily loads sidechats');
 
   await openSidechat();
@@ -167,6 +198,9 @@ try {
   assert.equal(children.data[0]!.ephemeral, false);
   await openSummary(parent.id);
   await row(id).waitFor();
+  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 1, 'Only the original localized section is rendered');
+  assert.equal(await summary().locator('[data-yard-sidechat-id="' + id + '"]').count(), 1, 'An open saved child has one row');
+  assert.equal(await page!.locator('[data-yard-sidechat-summary]').count(), 0, 'The added Summary surface has been removed');
   assert.equal(await rootRows(id).count(), 0);
   assert.ok(await rootRows(parent.id).count() > 0);
   await capture('01-created');
@@ -176,39 +210,45 @@ try {
   await page!.getByRole('textbox').last().press('Enter');
   await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 20000 });
   await openSummary(parent.id);
-  await row(id).click({ button: 'right' });
-  await page!.getByRole('menuitem', { name: /^(重命名|Rename)$/ }).click();
-  const dialog = page!.getByRole('dialog');
-  await dialog.getByRole('textbox').fill('Saved side conversation');
-  await dialog.getByRole('button', { name: /^(保存|Save)$/ }).click();
+  const titled = (await app!.control.request('thread/read', { threadId: id, includeTurns: false })).thread;
+  assert.ok(titled.name && !/^Side chat(?: \d+)?$/.test(titled.name), 'The first prompt produces a persistent content title');
+  await row(id).getByText(titled.name, { exact: true }).waitFor();
+  await app!.control.request('thread/name/set', { threadId: id, name: 'Side chat' }, { mutating: true });
+  await row(id).getByText('SIDECHAT_REPLY', { exact: true }).waitFor();
+  await app!.control.request('thread/name/set', { threadId: id, name: 'Saved side conversation' }, { mutating: true });
   await row(id).getByText('Saved side conversation', { exact: true }).waitFor();
   await capture('02-before-close');
-  await page!.getByRole('button', { name: /^(关闭.+标签页|Close .+ tab)$/ }).last().click();
-  assert.equal(await page!.getByRole('dialog').count(), 0, 'Saved sidechats do not show the unrecoverable-close dialog');
+  await closeSidechat();
   await openSummary(parent.id);
+  const forksBeforeOpen = requests.filter(request => request.method === 'thread/fork').length;
   await row(id).click();
-  await page!.getByText('Sidechat saved response', { exact: true }).waitFor();
+  await page!.getByRole('tabpanel').getByText('Sidechat saved response', { exact: true }).waitFor();
+  assert.ok(await page!.getByText('Parent saved response', { exact: true }).isVisible(), 'The parent remains in the main transcript');
+  assert.ok(decodeURIComponent(page!.url()).includes('/local/' + parent.id), 'Opening a sidechat does not navigate the main route');
+  assert.equal(requests.filter(request => request.method === 'thread/fork').length, forksBeforeOpen, 'Opening a saved child does not fork another conversation');
   const roots = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', {});
   assert.equal(roots.data.some(thread => thread.id === id), false);
-  checks.push('Sending, native rename, closing without data loss and reopening through the child row work');
+  checks.push('Content titles persist; manual rename, one native section, closing and reopening in the right panel preserve the parent route without another fork');
 
   await page!.reload({ waitUntil: 'commit' });
-  await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 60000 });
+  await page!.getByText('Parent saved response', { exact: true }).waitFor({ timeout: 60000 });
   await page!.waitForFunction(() => !document.getElementById('yard-startup'));
-  await openSummary(id);
-  await summary(id).getByLabel('父对话').locator('[data-yard-sidechat-id]').click();
   await openSummary(parent.id);
   await row(id).waitFor();
   assert.equal(await rootRows(id).count(), 0);
   await page!.setViewportSize({ width: 800, height: 1100 });
   await openSummary(parent.id);
   assert.ok(await row(id).isVisible());
+  await row(id).click();
+  await page!.getByRole('tabpanel').getByText('Sidechat saved response', { exact: true }).waitFor();
+  assert.ok(decodeURIComponent(page!.url()).includes('/local/' + parent.id));
   assert.ok(await page!.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await capture('03-reloaded-tablet');
   checks.push('Refreshing reconstructs the relationship from app-server without a duplicate root; tablet navigation fits');
 
   await page!.setViewportSize({ width: 1440, height: 1000 });
-  await row(id).click();
+  await page!.close();
+  await openPage(id);
   await openSummary(id);
   await openSidechat();
   const nested = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: id });
@@ -223,7 +263,7 @@ try {
     if (attempt > 100) throw new Error('The nested sidechat did not start');
     await delay(50);
   }
-  await page!.getByRole('button', { name: /^(关闭.+标签页|Close .+ tab)$/ }).last().click();
+  await closeSidechat();
   assert.equal((await app!.control.request('thread/read', { threadId: nestedId, includeTurns: false })).thread.status.type, 'active');
   release();
   // A control connection that only reads a thread is not subscribed to its
@@ -250,13 +290,12 @@ try {
   await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 20000 });
   await capture('05-restarted');
   checks.push('A new Yard process, new app-server process and new page restore the Summary child and its saved messages');
-  await openSummary(id);
-  await summary(id).getByLabel('父对话').locator('[data-yard-sidechat-id]').click();
+  await closeSidechat();
   await openSummary(parent.id);
-  await row(id).click({ button: 'right' });
-  await page!.getByRole('menuitem', { name: /^(归档|Archive)$/ }).click();
-  await summary(parent.id).getByText('还没有侧边对话', { exact: true }).waitFor();
-  checks.push('The native archive menu removes the child from Summary');
+  await app!.control.request('thread/archive', { threadId: id }, { mutating: true });
+  await row(id).waitFor({ state: 'hidden' });
+  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 0);
+  checks.push('Archiving the only child removes the native section');
   assert.deepEqual(errors, []);
   report.scriptedModelRequests = provider.requests; report.ok = true;
 } catch (error) {

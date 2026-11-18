@@ -27,7 +27,7 @@ import { mountStartupSidebar } from './startup-sidebar-view.tsx';
 import type { StartupSidebarBridge } from './startup-sidebar-view.tsx';
 import { PersistedStateStartup } from './persisted-state-startup.ts';
 import { installSidebarMotion } from './sidebar-motion.ts';
-import { installSidechatThreads } from './sidechat-thread-view.tsx';
+import { installSidechatThreads } from './sidechat-thread-view.ts';
 
 // This is the version boundary for the React modules that have not yet moved to
 // TypeScript. Use their React runtime so the existing tree keeps one dispatcher.

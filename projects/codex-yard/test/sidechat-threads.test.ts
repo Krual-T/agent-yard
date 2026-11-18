@@ -8,6 +8,7 @@ import { supportsAttachedThreads } from '../lib/codex-protocol.ts';
 import type { ThreadSummary } from '../lib/codex-protocol.ts';
 import { BrowserSidechatThreads } from '../src/native/browser-sidechat-threads.ts';
 import { adaptSidechatThreads } from '../src/native/sidechat-thread-renderer.ts';
+import { mergeSidechats } from '../src/native/sidechat-thread-view.ts';
 import type { ObjectValue } from '../src/native/protocol.ts';
 
 const child = (id: string, attachedToThreadId = 'parent'): ThreadSummary => ({ id, attachedToThreadId,
@@ -72,6 +73,21 @@ test('failed reads can retry, and an invalidated in-flight page cannot overwrite
   resolve({ data: [child('stale')], nextCursor: null }); await stale;
   assert.equal(store.snapshot('local', 'parent').error, null);
   assert.deepEqual(store.snapshot('local', 'parent').children.map(child => child.id), ['current']);
+});
+
+test('the native list combines saved and open sidechats once, preserves titles and excludes archived attachments', () => {
+  const store = setup();
+  started(store, child('saved')); started(store, child('archived'));
+  const live = ['saved', 'archived', 'temporary', 'legacy'].map(id => ({ conversationId: id, tabId: 'sidechat:' + id,
+    title: 'Open ' + id, isResponseInProgress: id === 'saved' }));
+  const rows = mergeSidechats(store, 'local', [child('saved'), { ...child('preview'), name: null, preview: 'Explain cache ownership' },
+    { ...child('empty'), name: null }, { ...child('legacy'), name: 'Side chat 2', preview: 'Legacy first message' },
+    { ...child('legacy-closed'), name: '侧边对话', preview: 'Closed conversation topic' }], live, true, index => 'Side chat ' + index);
+  assert.deepEqual(rows.map(row => [row.conversationId, row.title, row.isResponseInProgress]), [
+    ['saved', 'saved', true], ['preview', 'Explain cache ownership', false], ['empty', 'Side chat 3', false],
+    ['legacy', 'Open legacy', false], ['legacy-closed', 'Closed conversation topic', false], ['temporary', 'Open temporary', false],
+  ]);
+  assert.equal(rows[0]!.tabId, 'sidechat:saved');
 });
 
 test('the pinned sidechat adapters parse and fail closed on a different snapshot', async () => {
