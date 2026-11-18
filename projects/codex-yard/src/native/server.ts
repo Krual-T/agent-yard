@@ -924,7 +924,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         const result = prewarmedThreads.filterList('local', await control.request('thread/list', { limit: 50, sortKey: 'recency_at',
           archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true }));
         await sidebar.observeThreadList('local', result);
-        return startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {});
+        return startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {},
+          typeof settings.localeOverride === 'string' ? settings.localeOverride : 'zh-CN');
       }
       case 'sidebar-refresh': {
         const ids = sidebarHostIds();

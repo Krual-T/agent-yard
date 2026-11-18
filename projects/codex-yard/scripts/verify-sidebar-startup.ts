@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
+import type { Page } from 'playwright-core';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 
 const source = resolve(process.env.AGENTS_STARTUP_SOURCE ?? '.');
@@ -321,6 +322,29 @@ try {
       `Original workspace exceeded the cold-start budget: ${coldFullTimings.map(ms => ms.toFixed(1)).join(', ')} ms`);
   }
   if (process.argv.includes('--check-handoff')) {
+    const homeGeometry = (page: Page, startup: boolean) => page.evaluate(startup => {
+      const box = (selector: string) => {
+        const element = document.querySelector(selector)!;
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      return {
+        composer: box(startup ? '.yard-startup-composer' : '[data-composer-body]'),
+        heading: box(startup ? '.yard-startup-hero h1' : '.heading-xl[data-feature="game-source"]'),
+        icon: box(startup ? '.yard-startup-hero img' : '[data-testid="home-icon"]'),
+        homeFrame: box(startup ? '.yard-startup-home' : '[class^="group/home-composer-layout"]'),
+        heroRegion: box(startup ? '.yard-startup-hero-region' : '[class*="min-h-fit grow basis-0 pb-24"]'),
+        headingText: document.querySelector(startup ? '.yard-startup-hero h1' : '.heading-xl[data-feature="game-source"]')!.textContent,
+        headingFont: getComputedStyle(document.querySelector(startup ? '.yard-startup-hero h1' : '.heading-xl[data-feature="game-source"]')!).font,
+      };
+    }, startup);
+    type HomeGeometry = Awaited<ReturnType<typeof homeGeometry>>;
+    const assertSameHome = (before: HomeGeometry, after: HomeGeometry) => {
+      for (const region of ['composer', 'heading', 'icon'] as const) for (const coordinate of ['x', 'y', 'width', 'height'] as const) {
+        assert.ok(Math.abs(before[region][coordinate] - after[region][coordinate]) < 1,
+          `${region}.${coordinate}: startup ${before[region][coordinate]}, native ${after[region][coordinate]}`);
+      }
+    };
     // Hold the original runtime and styles to prove recent metadata can paint
     // independently, then release them and verify the normal app takes over.
     const isolated = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
@@ -332,6 +356,7 @@ try {
     const blockedLists = new Promise<void>(resolve => { releaseLists = resolve; });
     fake.handlers.set('thread/list', async params => { await blockedLists; return fake.defaultResult('thread/list', params); });
     const firstErrors: string[] = [];
+    let initialHome!: HomeGeometry;
     first.on('pageerror', error => firstErrors.push(error.message));
     await first.route('**/assets/app-shared-*.js', async route => { await blocked; await route.continue(); });
     await first.route('**/assets/*.css', async route => { await blocked; await route.continue(); });
@@ -345,6 +370,9 @@ try {
       await first.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
       assert.equal(await first.locator('[data-yard-startup-skeleton]').count(), 0, 'Real metadata replaces the loading rows');
       assert.equal(await first.locator('#yard-startup nav').getAttribute('aria-busy'), 'false');
+      initialHome = await homeGeometry(first, true);
+      assert.ok(initialHome.composer.y > 900 * .75, 'The home composer starts at the bottom of the workspace');
+      assert.equal(await first.locator('#pending-yard-home-input').evaluate(element => getComputedStyle(element).resize), 'none');
       assert.equal(await first.evaluate(() => performance.getEntriesByName('workbench-rpc-ready').length), 0);
       assert.equal(await first.locator('#yard-startup').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(33, 33, 33)');
       const icons = first.locator('.yard-startup-project svg');
@@ -360,10 +388,14 @@ try {
     } finally { releaseLists(); fake.handlers.delete('thread/list'); release(); }
     await first.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
     assert.equal((await first.locator('#app-shell-sidebar').boundingBox())!.width, 480, 'The native sidebar keeps the startup width');
+    const nativeHome = await homeGeometry(first, false);
+    await writeFile(join(output, 'home-layout-dark.json'), JSON.stringify({ before: initialHome, after: nativeHome }, null, 2));
+    await first.screenshot({ path: join(output, 'native-home-dark.png') });
+    assertSameHome(initialHome, nativeHome);
     await first.locator('[data-codex-composer="true"]').last().fill('Independent React root handoff');
     assert.deepEqual(firstErrors, []);
     reports.push({ startupIndependentOfWorkspaceRuntime: true, startupProjectIconsIndependentOfDeferredAssets: true,
-      slowMetadataShowsSkeleton: true, savedSidebarWidthMatchesHandoff: true });
+      slowMetadataShowsSkeleton: true, savedSidebarWidthMatchesHandoff: true, homeLayoutMatchesNative: true, initialHome });
     await isolated.close();
     for (const layout of [
       { name: 'zoom', viewport: { width: 1440, height: 900 }, zoom: 1.2 },
@@ -385,6 +417,7 @@ try {
         const rect = element.getBoundingClientRect();
         return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, font: getComputedStyle(element).font };
       });
+      let initialHome!: HomeGeometry;
       try {
         await layoutPage.goto(app.url, { waitUntil: 'commit' });
         if (layout.name === 'mobile') await layoutPage.getByRole('button', { name: '打开侧栏', exact: true }).click();
@@ -401,19 +434,49 @@ try {
             'Early input must stay inside the workspace');
         }
         const before = await geometry();
+        initialHome = await homeGeometry(layoutPage, true);
         assert.ok(before.width > 0);
         await layoutPage.screenshot({ path: join(output, `startup-independent-${layout.name}.png`) });
         releaseCss();
         await layoutPage.waitForFunction(() => [...document.querySelectorAll<HTMLLinkElement>('link[data-yard-workspace-style]')].every(link => !!link.sheet));
         assert.deepEqual(await geometry(), before, 'Enabling the deferred stylesheet must not restyle the startup rows');
+        assert.deepEqual(await homeGeometry(layoutPage, true), initialHome, 'Deferred CSS keeps the startup home layout');
         if (layout.name === 'zoom') assert.equal((await layoutPage.locator('#yard-startup aside').boundingBox())!.width, 480 * layout.zoom);
       } finally { releaseCss(); releaseJs(); }
       await layoutPage.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
       if (layout.name === 'zoom') assert.equal((await layoutPage.locator('#app-shell-sidebar').boundingBox())!.width, 480 * layout.zoom);
+      const nativeHome = await homeGeometry(layoutPage, false);
+      await writeFile(join(output, `home-layout-${layout.name}.json`), JSON.stringify({ before: initialHome, after: nativeHome }, null, 2));
+      await layoutPage.screenshot({ path: join(output, `native-home-${layout.name}.png`) });
+      assertSameHome(initialHome, nativeHome);
       assert.deepEqual(layoutErrors, []);
-      reports.push({ layout: layout.name, reducedMotion: true, deferredCssKeepsGeometryAndFont: true, errors: layoutErrors });
+      reports.push({ layout: layout.name, reducedMotion: true, deferredCssKeepsGeometryAndFont: true, homeLayoutMatchesNative: true, initialHome, errors: layoutErrors });
       await layoutContext.close();
     }
+    const draftContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const draftPage = await draftContext.newPage();
+    let releaseDraftRuntime!: () => void;
+    const draftRuntime = new Promise<void>(resolve => { releaseDraftRuntime = resolve; });
+    await draftPage.route('**/assets/app-shared-*.js', async route => { await draftRuntime; await route.continue(); });
+    const draftErrors: string[] = [];
+    draftPage.on('pageerror', error => draftErrors.push(error.message));
+    const draftText = '启动草稿\n第二行内容\n第三行内容';
+    try {
+      await draftPage.goto(app.url, { waitUntil: 'commit' });
+      const pending = draftPage.locator('#pending-yard-home-input');
+      await pending.fill(draftText);
+      assert.ok((await pending.boundingBox())!.height >= 60, 'The startup card grows for multiline input');
+      await pending.evaluate((element: HTMLTextAreaElement) => {
+        element.setSelectionRange(2, 4);
+      });
+      releaseDraftRuntime();
+      await draftPage.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
+      assert.deepEqual(await draftPage.locator('[data-codex-composer="true"] p').allTextContents(), draftText.split('\n'));
+      assert.equal(await draftPage.evaluate(() => window.getSelection()?.toString()), '草稿');
+      assert.equal(await draftPage.locator('[data-codex-composer="true"]').evaluate(element => element.contains(document.activeElement)), true);
+      assert.deepEqual(draftErrors, []);
+      reports.push({ multilineHomeDraftAdopted: true, selectionAndFocusTransferred: true, errors: draftErrors });
+    } finally { releaseDraftRuntime(); await draftContext.close(); }
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const errors: string[] = [];

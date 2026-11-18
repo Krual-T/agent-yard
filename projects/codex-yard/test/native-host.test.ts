@@ -93,12 +93,16 @@ test('startup sidebar reads current bounded metadata before renderer ready throu
   };
   const first = await read('startup-1');
   assert.deepEqual(first.threads, [{ id: 'first', title: 'First title', projectId: null }]);
+  assert.equal(first.locale, 'zh-CN');
   const request = h.fake.calls('thread/list').at(-1)!;
   assert.equal(request.params.limit, 50);
   assert.equal(request.params.useStateDbOnly, true);
   assert.equal(request.params.archived, false);
   h.fake.threads.get('first')!.name = 'Renamed';
   assert.equal((await read('startup-2')).threads[0].title, 'Renamed');
+  client.send({ type: 'fetch', requestId: 'startup-language', url: 'vscode://codex/set-setting', body: JSON.stringify({ key: 'localeOverride', value: 'en-US' }) });
+  await client.until(message => message.requestId === 'startup-language');
+  assert.equal((await read('startup-3')).locale, 'en-US');
 });
 
 async function publicPreview(url: string) {
