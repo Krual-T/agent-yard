@@ -4,6 +4,10 @@ export function initialWorkspaceRoute(metadata: string | null | undefined, searc
   return metadata?.trim() || new URLSearchParams(search).get('initialRoute')?.trim() || pathname || '/';
 }
 
+export function sourceWorkspaceRoute({ pathname, search }: Pick<Location, 'pathname' | 'search'>) {
+  return initialWorkspaceRoute(null, search, pathname.startsWith('/local/') ? pathname + search : pathname);
+}
+
 export function workspaceThreadRoute(hostId: string, threadId: string) {
   return '/' + encodeURIComponent(hostId) + '/' + encodeURIComponent(threadId);
 }

@@ -1,9 +1,9 @@
 import { Archive, ArrowLeft, ArrowRight, AtSign, ChevronDown, FolderOpen, PanelLeft, Pin, PinOff, Search, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { initialWorkspaceRoute, parseWorkspaceThreadRoute, workspaceThreadRoute } from '../native/history-startup.ts';
+import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkThreadFromTurn, history, interruptTurn, onThreadName, remoteHosts, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkThreadFromTurn, initialHistory, interruptTurn, onThreadName, remoteHosts, renameThread, sendExistingThread, sendNewThread, setThreadPinned, sidebar, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -18,9 +18,7 @@ import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import './workspace.css';
 
 function currentRoute() {
-  // The HTML's route metadata describes only the server's first response.
-  const path = location.pathname.startsWith('/local/') ? location.pathname + location.search : location.pathname;
-  return initialWorkspaceRoute(null, location.search, path);
+  return sourceWorkspaceRoute(location);
 }
 
 const browserNavigation = (window as Window & { navigation?: EventTarget & {
@@ -39,7 +37,7 @@ function openRoute(route: string, prefetch = false): ConversationView | undefine
   const thread = parseWorkspaceThreadRoute(route);
   if (!thread) return;
   const { threadId, hostId } = thread;
-  return { stream: new TurnStream(threadId, hostId), pending: prefetch ? history(threadId, null, hostId) : undefined };
+  return { stream: new TurnStream(threadId, hostId), pending: prefetch ? initialHistory(threadId, hostId) : undefined };
 }
 const initialView = openRoute(initialRoute, true);
 const projectPreviewRows = 5;

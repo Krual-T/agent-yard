@@ -186,6 +186,9 @@ try {
         await coverage.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
       }
       const target = app.url + (directHistory ? '/local/' + ids[0] : '/');
+      const selectedHistoryReads = () => fake.calls('thread/turns/list')
+        .filter(call => call.params.threadId === ids[0] && call.params.cursor == null).length;
+      const previousHistoryReads = directHistory ? selectedHistoryReads() : 0;
       if (warm && page.url() === target) await page.reload({ waitUntil: 'commit' });
       else await page.goto(target, { waitUntil: 'commit' });
       const started = Date.now();
@@ -304,6 +307,14 @@ try {
           workspaceToInputPaintMs: painted - performance.getEntriesByName(mark)[0]!.startTime,
         };
       }, paintMark));
+      if (directHistory) {
+        assert.equal(selectedHistoryReads() - previousHistoryReads, 1, 'The source workspace must consume the initial history read once.');
+        assert.ok(await page.evaluate(() => {
+          const requested = performance.getEntriesByName('workbench-source-history-requested')[0];
+          const consumed = performance.getEntriesByName('workbench-source-history-consumed')[0];
+          return requested && consumed && requested.startTime < consumed.startTime;
+        }), 'Initial history must start in the browser host before React takes it.');
+      }
       await editor.fill('');
       if (!directHistory && (warm || requireFullUnderOneSecond || sourceCandidate)) {
         await page.evaluate(() => {

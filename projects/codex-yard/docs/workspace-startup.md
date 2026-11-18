@@ -135,7 +135,7 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 候选页先执行宿主脚本，连接和第一批本地会话读取与样式下载重叠，工作区挂载时复用同一个请求。候选不跑原版的侧栏分组刷新，本身的侧栏样式响应支持 gzip，样式内容未变。相同合成样本用 10 Mbps、50 ms 模拟网络，三轮冷导航中宿主握手为 296–331 ms，首批会话数据为 317–353 ms，左栏和真实编辑器同时可用为 639–652 ms，按键绘制为 794–847 ms；接着点会话到历史绘制为从导航起 961–1,029 ms。起始对照见 `.local/source-startup-profile-shaped/result.json`，本轮见 `.local/source-startup-profile-reduced/result.json`。这些数据反映候选同机隔离路径，正式 HTTPS 验收尚未运行。
 
-`--source-direct-history` 单独测冷缓存直达会话，等待左栏、编辑器和实际回复都可命中并经过两帧，随后在保留网络限制的同一页按键。10 Mbps、50 ms 下三轮候选同屏可用为 715–730 ms，输入绘制为 870–944 ms，见 `.local/source-startup-direct-history/result.json`。
+`--source-direct-history` 单独测冷缓存直达会话，等待左栏、编辑器和实际回复都可命中并经过两帧，随后在保留网络限制的同一页按键。10 Mbps、50 ms 下的起始对照为同屏可用 715–730 ms、输入绘制 870–944 ms，见 `.local/source-startup-direct-history/result.json`。把第一页历史读取移到宿主脚本后，三轮在导航起 228–231 ms 发起、325–330 ms 收到，React 在 546–572 ms 取用。同屏可用为 661–726 ms，输入绘制为 869–942 ms。每轮断言同一会话第一页只读一次；报告见 `.local/source-startup-direct-history-prefetch/result.json`。
 
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 

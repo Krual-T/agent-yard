@@ -1,4 +1,5 @@
-import type { HostMessage, RpcReply } from '../native/protocol.ts';
+import type { HostMessage } from '../native/protocol.ts';
+import { readWorkspaceHistory, requestWorkspaceRpc } from '../native/browser-workspace-rpc.ts';
 import type { StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
 import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
@@ -10,6 +11,7 @@ import { composerInput, type PromptAttachment } from './composer-input.ts';
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
+  workbenchTakeSourceHistory(threadId: string, hostId: string): ReturnType<typeof readWorkspaceHistory> | undefined;
   workbenchStartupSidebar: { load(hostId?: string, searchTerm?: string): Promise<StartupSidebar>; hosts(): Promise<StartupHost[]> };
   workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
   workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
@@ -35,47 +37,19 @@ export function listSidechats(params: Record<string, unknown>, hostId = 'local')
   return request<Page<ThreadSummary>>('thread/list', params, { hostId });
 }
 
-export class WorkspaceRequestError extends Error {
-  readonly uncertain: boolean;
-  constructor(message: string, uncertain: boolean) {
-    super(message); this.uncertain = uncertain;
-  }
+export { WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
+
+function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
+  return requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
 }
 
-function request<T>(method: string, params: Record<string, unknown>, { type = 'mcp-request', hostId = 'local' } = {}): Promise<T> {
-  const id = crypto.randomUUID();
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.',
-      ['turn/start', 'thread/fork', 'thread/settings/update', 'config/batchWrite'].includes(method))), 60_000);
-    function done() {
-      clearTimeout(timer);
-      window.removeEventListener('message', receive);
-    }
-    function fail(error: unknown) {
-      done();
-      reject(error);
-    }
-    function receive(event: MessageEvent<HostMessage & { message?: RpcReply }>) {
-      if (event.source !== window || event.origin !== location.origin ||
-          event.data?.type !== 'mcp-response' || event.data.hostId !== hostId || event.data.message?.id !== id) return;
-      done();
-      const reply = event.data.message;
-      if (reply.error) reject(new WorkspaceRequestError(reply.error.message,
-        !!reply.error.data && typeof reply.error.data === 'object' && 'uncertain' in reply.error.data && reply.error.data.uncertain === true));
-      else resolve(reply.result as T);
-    }
-    window.addEventListener('message', receive);
-    void host.electronBridge.sendMessageFromView({ type, hostId, request: { id, method, params } }).catch(fail);
-  });
+export function history(threadId: string, cursor: string | null = null, hostId = 'local') {
+  return readWorkspaceHistory(sendHostMessage, threadId, cursor, hostId);
 }
 
-export async function history(threadId: string, cursor: string | null = null, hostId = 'local') {
-  // Reading history is independent of workspace mutation and runtime resume.
-  const [thread, page] = await Promise.all([
-    cursor ? null : request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId }),
-    request<Page<TurnSummary>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }, { hostId }),
-  ]);
-  return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor };
+export function initialHistory(threadId: string, hostId: string) {
+  return host.workbenchTakeSourceHistory(threadId, hostId)?.catch(() => history(threadId, null, hostId))
+    ?? history(threadId, null, hostId);
 }
 
 export async function readTurnActivity(threadId: string, turnId: string, hostId = 'local') {
