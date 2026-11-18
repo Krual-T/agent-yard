@@ -1,10 +1,22 @@
 ---
 type: Diagnostic
 title: Yard 左侧边栏开合与过渡动画
-description: 11月18日复测侧栏位移起步92–126ms；本人进一步反馈Yard整体卡顿、多处状态切换像闪现，整体动效待逐项验收
+description: 11月18日63721a4e/v32已上线；合成负载位移起步42–56ms，正式长对话单次收起57ms、展开91ms；整体动效另待逐项验收
 tags: [codex-yard, performance, sidebar, animation]
 status: stable
 sources:
+  - id: motion-release-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-motion-start-20261118/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 18点31分63721a4e部署正式8765，保留daemon与通知并恢复端口转发
+  - id: motion-comparison-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-motion-start-20261118/summary.json
+    author: agent:jarvis
+    title: 同一180会话负载的起步、运动中帧间隔及初始位移对照
+  - id: motion-live-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-motion-start-20261118/result.json
+    author: agent:jarvis
+    title: 正式HTTP与HTTPS、首屏图标、首页及当前真实长对话开合验证
   - id: post-release-motion-20261118
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-frame-budget-20261118/summary.json
     author: agent:jarvis
@@ -57,9 +69,32 @@ generated:
 
 2026-11-18，汤少坤反馈左侧边栏展开和收起都很卡，并追加要求改善过渡动画、让操作更顺滑。本轮实现保留普通开合时的侧栏组件，加入展开240ms、收起200ms的平移和淡入淡出；最终实现`5fb327f8`已合入本地`main`。12:10（UTC+8）随发送输入修复来源`8fa87889`上线正式8765，页面使用`/web-renderer-v27`；部署与后台保留情况见[发送修复记录](interaction-fixes-2026-11.md#发送后用户气泡延迟2026-11-18已上线)。
 
-**当前正式实例为`a06e4d0f`、资源v29，已同时包含开合动画和首屏文件夹SVG。** 14:03随[首页提前输入发布](sidebar-startup-performance.md)上线。本人随后要求部署本轮修复；16:09开始复核，确认目标提交已包含`e1683836`，正式HTTP与HTTPS返回的代码均包含修复，完成下方页面验收。本轮保留现有网页进程2387455与CLI `0.169.1`。
+14:03的`a06e4d0f`／v29发布已同时包含首轮开合动画和首屏文件夹SVG，16:09开始的复核确认两项均已生效。后续正式实例更新了发送和Summary功能；**当前正式侧栏优化来源为`63721a4e`、资源v32，18:31部署到8765**，详情见下一节。
 
-## 上线后仍不顺滑：起步延迟复测
+## 第二轮优化与正式发布（2026-11-18）
+
+本人继续要求开始优化后，先在独立工作树验证，再从当时正式版本`edf068f1`叠加本轮五个文件的改动，生成发布来源`63721a4e`。18:31（UTC+8）更新网页进程为2560831，保留CLI／daemon `0.169.1`、现有会话和通知设置，恢复原有运行中的端口转发。当前资源命名空间为`/web-renderer-v32`。本地`main`已合入实现，其同期未发布改动另用v33。
+
+本轮保留侧栏在状态提交时的`inert`值，运动结束后再同步原生交互隔离。收起时`aria-hidden`立即排除辅助技术导航，捕获事件阻止点击、右键和焦点进入；展开完成后解除原生`inert`。缩放、减少动态效果或页面退出时立即收尾，快速反转从当前画面开始。
+
+目标几何读取集中在创建动画前，侧栏原始宽度提前读取，重复状态判断改读原生开合状态。侧栏、正文和标签条共用播放时钟，缓动改为`cubic-bezier(0.2, 0, 0.2, 1)`，仍为展开240ms、收起200ms，文字保持原始比例。正文大部分节点继承的边框变量保持稳定，减少开合时无关正文的样式重算；原生Win32顶部渐隐的闭合圆角值在该元素上单独保留。
+
+发布候选在屏蔽桌面App和个人配置的干净源码环境中通过类型检查、345项自动测试、10项侧栏界面检查，以及真实CLI `0.169.1`搭配loopback Responses模型的7项历史／草稿／发送检查。界面新增过渡中拒绝焦点、点击、右键，以及缩放和减少动态效果中断后的`inert`收尾检查；原有反转、悬停、拖拽、草稿、同一DOM、滚动位置和手机视口继续通过，页面异常为0。
+
+下表使用180条合成会话、5个项目、1440×900视口、原速CPU，各操作3次并先预热。按同轮基线`f1d5e391`→发布候选`63721a4e`排列，时间单位ms：
+
+| 场景 | 首次正文位移 | 运动中最长帧间隔 | 第一次采样到的位移（px） |
+| --- | ---: | ---: | ---: |
+| 首页收起 | 91.5→49.3 | 17.6→17.7 | 58.3→14.3 |
+| 首页展开 | 139.2→56.1 | 29.2→17.0 | 49.6→11.1 |
+| 聊天页收起 | 106.2→50.8 | 17.5→17.2 | 58.3→8.8 |
+| 聊天页展开 | 89.1→42.0 | 28.9→25.4 | 49.7→2.2 |
+
+数值为各操作3个样本的中位数，帧间隔来自主线程逐帧探针。全程最长间隔仍为49–62ms，包含动画停止后应用原生`inert`的工作。起步和部分运动帧仍高于60Hz约16.7ms的预算，后续继续按实际路径测量。
+
+上线后HTTP和HTTPS资源、首页开合、当前真实长对话中的侧栏复用和原开合状态恢复均通过。正式长对话只测一次收起、一次展开，首次正文位移分别为56.8ms、91.4ms，与合成预热样本分别保留。阻断完整运行时和延迟CSS时，首屏16px文件夹SVG及继承描边仍正常。
+
+## 第二轮优化前：起步延迟复测
 
 同日上线后，汤少坤继续反馈动画不丝滑，并询问是否用TypeScript实现。控制逻辑位于`src/native/sidebar-motion.ts`，由TypeScript调用浏览器的`element.animate()`；浏览器负责`transform`和`opacity`的插值。语言选择之外，当前路径在开始播放前执行`flushSync`提交、读取`offsetWidth`和`getBoundingClientRect()`，会等待同步样式重算和布局。
 
@@ -96,7 +131,7 @@ generated:
 
 图标修复已随14:03的正式发布上线。16:09开始的HTTPS页面验收中，阻断完整运行时与全部延迟CSS，首屏仍显示16px文件夹，描边正确继承文字颜色；释放资源后完整工作区正常接管，实际收起200ms、展开240ms，侧栏与正文均有过渡，开合后恢复初始状态且保留单份侧栏，页面异常为0。证据保存在私有`.local/sidebar-deployment-20261118/`。原始录屏抽帧、CPU与样式跟踪、图标截图及此前验证日志保存在`.local/sidebar-followup-20261118/`。
 
-## 卡顿原因与实现
+## 首轮卡顿原因与实现（历史）
 
 固定界面原先在收起后卸载侧栏，再次展开时重建聊天列表；原宽度动画还会持续改变正文布局。本次沿用固定界面快照`26.1013.40934`，由项目自己的TypeScript适配模块接入以下行为：
 
@@ -108,7 +143,7 @@ generated:
 
 这类改动采用FLIP动画的常见做法：先提交最终布局，再通过位移表现前后变化。相关浏览器原则见[web.dev动画指南](https://web.dev/articles/animations-guide)。固定快照的替换点有唯一匹配校验和解析测试，快照升级时需重新核对适配。
 
-## 最终版本计时
+## 首轮最终版本计时（历史）
 
 基线`7b02f175`与最终候选`5fb327f8`使用独立浏览器页面、180条合成会话、5个项目、1440×900视口和原速CPU。首页与聊天页各预热一组，再测3次展开和3次收起。下表为每种操作3个样本的中位数，单位为毫秒，单元格按旧版→新版排列。
 

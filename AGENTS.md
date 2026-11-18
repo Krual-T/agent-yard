@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日启动骨架、字体与保存宽度对齐已合入main，尚未部署；正式启动计时见正文
-- [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日复测侧栏位移起步92–126ms；本人进一步反馈Yard整体卡顿、多处状态切换像闪现，整体动效待逐项验收
+- [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日63721a4e/v32已上线；合成负载位移起步42–56ms，正式长对话单次收起57ms、展开91ms；整体动效另待逐项验收
 - [Yard 侧边对话与 Summary](wiki/projects/codex-yard/sidebar-thread-tree.md) — 11月18日已部署f20332d2：侧边对话移入右上角Summary，左侧恢复原生样式，保留持久关系与历史
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 分割区域编辑与交互记录；11月18日自动保存即标签已上线7860；右侧分页、底部留白与保存后筛选由01a85ba静态补充
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
