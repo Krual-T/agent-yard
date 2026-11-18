@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日复核正式仍运行旧版；新版起步有55ms样式重算，首屏文件夹图标已改内联SVG并通过阻断资源与CLI验证，待部署
+- [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 分割区域编辑与交互记录；11月18日分页、方向键、raw重标与总眼睛全部隐藏已实现，待更新7860
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 - [Yard 状态归属与后端复用](wiki/projects/codex-yard/thread-state-ownership.md) — 11月18日已部署39947232；已定位重复项目并修复空白预热对话，修复待部署
-- [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日启动优化99f43de6列表冷0.32秒、刷新0.26秒；主模块含2.3万函数，425个异步模块反向依赖，需恢复边界拆包
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

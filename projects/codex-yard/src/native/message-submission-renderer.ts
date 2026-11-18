@@ -1,6 +1,6 @@
 // Show the composer's preparation phase with the native user-message component.
-// Transport, configuration deferral, queue admission, errors and draft recovery
-// remain owned by the pinned renderer. Nothing here sends or persists a message.
+// Transport, configuration deferral, queue admission and error recovery remain
+// owned by the pinned renderer. Capture its composer before clearing the input.
 const preparationState = `
 var yardPreparingMessages, yardVisiblePreparingMessages;
 function yardPreparingState() {
@@ -57,7 +57,7 @@ function yardWithPreparingEntries(entries, messages, conversationId, hostId) {
 
 const beginPreparation = `
 let yardSubmission = u.yardPreparingSubmission, yardDeferred = false;
-let yardThreadId = WC(s), yardText = u.promptRawOverride ?? l.getText();
+let yardThreadId = WC(s), yardText = u.promptRawOverride ?? yardSubmission?.composer?.getText() ?? l.getText();
 yardSubmission?.update(yardText);
 if (yardSubmission == null && o.type === "local" && s.get(jT)?.type === "local"
     && !a.isResponseInProgress && a.submitButtonMode !== "stop"
@@ -70,9 +70,44 @@ if (yardSubmission == null && o.type === "local" && s.get(jT)?.type === "local"
   }, yardText, o.cwd);
   yardPreparing.current = yardSubmission;
   u = { ...u, yardPreparingSubmission: yardSubmission };
+  if (u.clear !== false && u.promptRawOverride == null && u.persistedPromptRawOverride == null)
+    yardClearSubmittedComposer(yardSubmission, l, e);
 }
 try {
 if((d||a.submitBlockReason==="loading-local-config")`;
+
+const composerPreparation = `
+function yardComposerDraft(controller) {
+  return { text: controller.getPersistedText(), document: controller.dictation?.document,
+    plainTextMode: controller.persistedTextFormat !== "markdown" };
+}
+function yardClearSubmittedComposer(submission, controller, callbacks) {
+  const draft = yardComposerDraft(controller), document = draft.document;
+  const snapshot = { persistedTextFormat: controller.persistedTextFormat, dictation: { document } };
+  for (const name of ["getText", "getPersistedText", "getPlainText", "getMentionedComputerUseApps",
+    "getMentionedBrowserFamilies", "getComputerUseAppMentions", "getMentionedThreadReferences"]) {
+    if (typeof controller[name] === "function") {
+      const value = controller[name]();
+      snapshot[name] = () => value;
+    }
+  }
+  let retained = callbacks.retainComposerPrompt({ clearSavedDraft: false });
+  function settle(accepted, restoreEditor = false) {
+    if (retained == null) return false;
+    const release = retained;
+    retained = null;
+    const canRestore = release(accepted);
+    if (!accepted && restoreEditor && canRestore && !controller.view.isDestroyed && !controller.getText())
+      controller.restoreDraft(draft.text, draft.document == null ? undefined : draft);
+    return canRestore;
+  }
+  submission.composer = snapshot;
+  submission.retainComposerPrompt = () => accepted => settle(accepted);
+  const release = submission.release;
+  submission.release = (restoreEditor = true) => { release.call(submission); settle(false, restoreEditor); };
+  controller.setText("");
+}
+`;
 
 /** Adapter for the checked-in UI version; never edit the upstream snapshot. */
 export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
@@ -83,8 +118,20 @@ export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
       'nAa=H(q,(e,{get:t})=>{let n=[...t(qq,e)??[],...t(yardPreparingState(),e)];'],
   ] : path === '/assets/app-primary-f5ea123a0407.js' ? [
     ['m=(0,qX.useRef)(null);(0,qX.useEffect)(()=>{let e=s.get(Um)',
-      'm=(0,qX.useRef)(null);let yardPreparing=(0,qX.useRef)(null);(0,qX.useEffect)(()=>()=>{yardPreparing.current?.release();yardPreparing.current=null},[s,f]);(0,qX.useEffect)(()=>{let e=s.get(Um)'],
+      'm=(0,qX.useRef)(null);let yardPreparing=(0,qX.useRef)(null);(0,qX.useEffect)(()=>()=>{yardPreparing.current?.release(false);yardPreparing.current=null},[s,f]);(0,qX.useEffect)(()=>{let e=s.get(Um)'],
     ['if((d||a.submitBlockReason===`loading-local-config`)', beginPreparation],
+    ['clientThreadId:S,composerController:l,conversationId:c',
+      'clientThreadId:S,composerController:yardSubmission?.composer??l,conversationId:c'],
+    ['mentionedThreadReferences:qct(l),readThreadToolAvailable:',
+      'mentionedThreadReferences:qct(yardSubmission?.composer??l),readThreadToolAvailable:'],
+    ['retainComposerPrompt:e.retainComposerPrompt,editingQueuedMessagePosition:',
+      'retainComposerPrompt:yardSubmission?.retainComposerPrompt??e.retainComposerPrompt,editingQueuedMessagePosition:'],
+    ['clearComposerUi:t=>{if(C)return;let n=',
+      'clearComposerUi:t=>{if(C)return;let yardNextDraft=yardSubmission?.composer&&l.getText()?yardComposerDraft(l):null;let n='],
+    ['submittedContext:t}),r.length>0&&Lx',
+      'submittedContext:t}),yardNextDraft!=null&&l.restoreDraft(yardNextDraft.text,yardNextDraft.document==null?undefined:yardNextDraft),r.length>0&&Lx'],
+    ['let Be=le;Be==null&&Re',
+      'let Be=le;if(te.yardPreparingSubmission?.composer&&Be===`empty-message`)Be=null;Be==null&&Re'],
     ['&&b({type:`composer`,options:u})){u.onDeferred?.();return}',
       '&&b({type:`composer`,options:u})){yardDeferred=true;if(yardSubmission)yardSubmission.deferred=true;u.onDeferred?.();return}'],
     ['if(y(u,a.submitBlockReason===`file-uploads`||a.submitBlockReason===`image-uploads`)){u.onDeferred?.();return}',
@@ -116,7 +163,7 @@ export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
     source = source.replace(before, after);
   }
   source += path.includes('/app-initial-') ? preparationState
-    : path.includes('/app-primary-') ? '\nimport { yardPrepareUserMessage } from "./app-initial-a68277f60b93.js";'
+    : path.includes('/app-primary-') ? '\nimport { yardPrepareUserMessage } from "./app-initial-a68277f60b93.js";' + composerPreparation
     : path.includes('/local-conversation-thread-turn-entries-') ? '' : preparingView;
   return Buffer.from(source);
 }
