@@ -32,9 +32,7 @@ test('branches are lazy, paginated, deduplicated and scoped to a host', async ()
     calls.push(params);
     return { data: params.cursor ? [child('two'), child('three')] : [child('one'), child('two')], nextCursor: params.cursor ? null : 'next' };
   };
-  assert.equal(store.snapshot('local', 'parent').expanded, false);
   assert.equal(calls.length, 0);
-  store.toggle('local', 'parent');
   const first = store.load('local', 'parent', list);
   assert.equal(store.load('local', 'parent', list), first);
   await first;
@@ -44,7 +42,7 @@ test('branches are lazy, paginated, deduplicated and scoped to a host', async ()
   assert.deepEqual(store.snapshot('local', 'parent').children.map(child => child.id), ['one', 'two', 'three']);
   assert.deepEqual(store.snapshot('ssh', 'parent').children, []);
   started(store, child('remote'), 'ssh');
-  assert.equal(store.snapshot('ssh', 'parent').expanded, true);
+  assert.equal(store.snapshot('ssh', 'remote').parentId, 'parent');
   assert.equal(store.isAttached('local', 'remote'), false);
 });
 

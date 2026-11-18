@@ -5,7 +5,7 @@ import type { HostMessage, ObjectValue } from './protocol.ts';
 
 export interface SidechatBranch {
   children: readonly ThreadSummary[];
-  expanded: boolean;
+  parentId: string | null;
   loaded: boolean;
   loading: boolean;
   nextCursor: string | null;
@@ -22,7 +22,7 @@ export type ListSidechats = (params: ObjectValue) => Promise<unknown>;
 const key = (hostId: string, id: string) => JSON.stringify([hostId, id]);
 
 /** A page-local projection. app-server owns attachment and conversation history.
- * Nothing is scanned until a branch is opened; creation notifications open it. */
+ * Children are read only while their conversation's Summary is visible. */
 export class BrowserSidechatThreads {
   private readonly entries = new Map<string, Entry>();
   private readonly parents = new Map<string, string>();
@@ -35,10 +35,6 @@ export class BrowserSidechatThreads {
     const entry = this.entry(hostId, id);
     entry.listeners.add(listener);
     return () => { entry.listeners.delete(listener); };
-  }
-  toggle(hostId: string, id: string) {
-    const entry = this.entry(hostId, id);
-    this.update(entry, { expanded: !entry.value.expanded });
   }
   refresh(hostId?: string) {
     for (const [entryKey, entry] of this.entries) {
@@ -97,20 +93,20 @@ export class BrowserSidechatThreads {
     if (message.type === 'mcp-response' && request?.request && !record(message.message).error) {
       const { method, params } = request.request, result = record(record(message.message).result);
       if (['thread/fork', 'thread/read', 'thread/resume', 'thread/unarchive'].includes(method)) {
-        this.receive(hostId, result.thread, method === 'thread/fork');
+        this.receive(hostId, result.thread);
       }
       if (method === 'thread/name/set' && typeof params?.threadId === 'string') this.rename(hostId, params.threadId, String(params.name ?? ''));
       if (method === 'thread/archive' || method === 'thread/delete') this.remove(hostId, String(params?.threadId));
     }
     if (message.type !== 'mcp-notification') return;
     const params = record(message.params);
-    if (message.method === 'thread/started') this.receive(hostId, params.thread, true);
+    if (message.method === 'thread/started') this.receive(hostId, params.thread);
     if (message.method === 'thread/name/updated') this.rename(hostId, String(params.threadId), String(params.threadName ?? params.name ?? ''));
     if (message.method === 'thread/archived' || message.method === 'thread/deleted') this.remove(hostId, String(params.threadId));
     if (message.method === 'thread/status/changed' || message.method === 'thread/readState/changed') {
       const parent = this.parents.get(key(hostId, String(params.threadId)));
       const child = parent && this.entry(hostId, parent).value.children.find(child => child.id === params.threadId);
-      if (child) this.receive(hostId, message.method === 'thread/status/changed' ? { ...child, status: params.status } : child, false);
+      if (child) this.receive(hostId, message.method === 'thread/status/changed' ? { ...child, status: params.status } : child);
     }
   }
 
@@ -118,7 +114,7 @@ export class BrowserSidechatThreads {
     const entryKey = key(hostId, id);
     let entry = this.entries.get(entryKey);
     if (!entry) {
-      entry = { value: { children: [], expanded: false, loaded: false, loading: false, nextCursor: null, error: null },
+      entry = { value: { children: [], parentId: this.parents.get(entryKey) ?? null, loaded: false, loading: false, nextCursor: null, error: null },
         listeners: new Set(), generation: 0 };
       this.entries.set(entryKey, entry);
     }
@@ -128,20 +124,22 @@ export class BrowserSidechatThreads {
     entry.value = { ...entry.value, ...value };
     for (const listener of entry.listeners) listener();
   }
-  private receive(hostId: string, value: unknown, expand: boolean) {
+  private receive(hostId: string, value: unknown) {
     const child = record(value) as unknown as ThreadSummary;
     if (typeof child.id !== 'string' || typeof child.attachedToThreadId !== 'string' || child.ephemeral) return;
     this.parents.set(key(hostId, child.id), child.attachedToThreadId);
+    const ownEntry = this.entry(hostId, child.id);
+    if (ownEntry.value.parentId !== child.attachedToThreadId) this.update(ownEntry, { parentId: child.attachedToThreadId });
     const entry = this.entry(hostId, child.attachedToThreadId);
     entry.updates?.set(child.id, child);
     const children = entry.value.children.some(row => row.id === child.id)
       ? entry.value.children.map(row => row.id === child.id ? child : row) : [...entry.value.children, child];
-    this.update(entry, { children, ...(expand ? { expanded: true } : {}) });
+    this.update(entry, { children });
   }
   private rename(hostId: string, id: string, name: string) {
     const parent = this.parents.get(key(hostId, id));
     const child = parent && this.entry(hostId, parent).value.children.find(child => child.id === id);
-    if (child) this.receive(hostId, { ...child, name }, false);
+    if (child) this.receive(hostId, { ...child, name });
   }
   private remove(hostId: string, id: string) {
     const parent = this.parents.get(key(hostId, id));
