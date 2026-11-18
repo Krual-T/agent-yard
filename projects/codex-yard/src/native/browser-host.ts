@@ -21,6 +21,7 @@ import { BrowserSidebarOrders } from './browser-sidebar-orders.ts';
 import { BrowserSidechatThreads } from './browser-sidechat-threads.ts';
 
 const version = '26.1013.40934';
+const sourceWorkspaceDocument = document.querySelector('meta[name="yard-source-workspace"]') !== null;
 const pinnedToolDocument = document.querySelector('meta[name="yard-pinned-tool"]') !== null && !isMiniWindow;
 const pinnedReturn = pinnedToolDocument ? new URLSearchParams(location.search).get('workspaceReturn') : null;
 const historyStartup = new HistoryStartup(initialWorkspaceRoute(
@@ -72,6 +73,9 @@ async function refreshSidebar() {
   if (Date.now() - lastSidebarRefresh < 1000) return;
   lastSidebarRefresh = Date.now();
   sidechatThreads.refresh();
+  // The source workspace fetches its own bounded sidebar per host. It does
+  // not consume the pinned renderer's persisted sections or order atoms.
+  if (sourceWorkspaceDocument) return;
   try {
     await requestHost('sidebar-refresh', {});
     for (const [key, value] of Object.entries(await sidebarOrders.load())) publish({ type: 'persisted-atom-updated', key, value });
@@ -304,6 +308,16 @@ function requestHost(endpoint: string, body: unknown) {
 }
 function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) { return requestHost('thread-projects', { operation, value }); }
 
+const requestStartupSidebar = (hostId: string) => requestHost('startup-sidebar', { hostId });
+// The first bounded read can overlap the source workspace's JS and CSS. Only
+// the first local consumer takes it; reloads and explicit refreshes read again.
+let initialSidebar = sourceWorkspaceDocument
+  ? requestStartupSidebar('local').then(value => {
+    performance.mark('workbench-source-sidebar-arrived');
+    return value;
+  }) : undefined;
+void initialSidebar?.catch(() => {});
+
 Object.assign(window, {
   workbenchProjectlessThreadCwd: () => requestHost('projectless-thread-cwd', {}),
   workbenchTerminal: {
@@ -323,7 +337,12 @@ Object.assign(window, {
     socket.send(JSON.stringify(message));
   },
   workbenchStartupSidebar: {
-    load: (hostId = 'local') => requestHost('startup-sidebar', { hostId }),
+    load: (hostId = 'local') => {
+      if (hostId !== 'local' || !initialSidebar) return requestStartupSidebar(hostId);
+      const first = initialSidebar;
+      initialSidebar = undefined;
+      return first.catch(() => requestStartupSidebar(hostId));
+    },
     hosts: () => requestHost('source-workspace-hosts', {}),
     route: currentOwnerRoute,
     navigate: (route: string) => {

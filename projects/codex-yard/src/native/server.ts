@@ -156,8 +156,9 @@ export async function createNativeWorkbench(options: Options = {}) {
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
   const browserEntry = await readFile(join(projectRoot, '.local', options.sourceWorkspace ? 'source-workspace.js' : 'workbench-entry.js'));
   const sourceStyle = options.sourceWorkspace ? await readFile(join(projectRoot, '.local', 'source-workspace.css')) : null;
-  const [compressedBrowserHost, compressedBrowserEntry] = await Promise.all([
+  const [compressedBrowserHost, compressedBrowserEntry, compressedSourceStyle] = await Promise.all([
     compress(browserHost, { level: 6 }), compress(browserEntry, { level: 6 }),
+    sourceStyle ? compress(sourceStyle, { level: 6 }) : null,
   ]);
   const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
   const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
@@ -182,10 +183,13 @@ export async function createNativeWorkbench(options: Options = {}) {
   const sourceHtml = options.sourceWorkspace ? withVisualFeedback([
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Codex Yard</title>',
+    '<meta name="yard-source-workspace" content="true">',
+    // Start the independent host connection while the browser fetches CSS.
+    '<script src="/native-host.js"></script>',
     '<style>@layer theme, base, components, utilities;</style>',
     ...[assets.sharedStyle, assets.applicationStyle, assets.userMessageStyle, '/source-workspace.css']
       .map(path => '<link rel="stylesheet" href="' + path + '">'),
-    '<script src="/native-host.js"></script><script type="module" src="/workbench-entry.js"></script>',
+    '<script type="module" src="/workbench-entry.js"></script>',
     '</head><body><div id="root"></div></body></html>',
   ].join('')) : null;
   const pinnedHtml = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
@@ -618,8 +622,11 @@ export async function createNativeWorkbench(options: Options = {}) {
           unsupported: [...unsupported], error: control.lastError })); return;
       }
       if (path === '/source-workspace.css' && sourceStyle) {
+        const useGzip = compressedSourceStyle && acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
         response.writeHead(200, { 'Content-Type': mime['.css'] });
-        response.end(request.method === 'HEAD' ? undefined : sourceStyle);
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? compressedSourceStyle : sourceStyle);
         return;
       }
       if (path === '/workbench-pinned-entry.js' && sourceHtml && (request.method === 'GET' || request.method === 'HEAD')) {

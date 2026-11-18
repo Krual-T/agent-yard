@@ -125,6 +125,8 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
+候选页先执行宿主脚本，连接和第一批本地会话读取与样式下载重叠，工作区挂载时复用同一个请求。候选不跑原版的侧栏分组刷新，本身的侧栏样式响应支持 gzip，样式内容未变。相同合成样本用 10 Mbps、50 ms 模拟网络，三轮冷导航中宿主握手为 296–331 ms，首批会话数据为 317–353 ms，左栏和真实编辑器同时可用为 639–652 ms，按键绘制为 794–847 ms；接着点会话到历史绘制为从导航起 961–1,029 ms。起始对照见 `.local/source-startup-profile-shaped/result.json`，本轮见 `.local/source-startup-profile-reduced/result.json`。这些数据反映候选同机隔离路径，正式 HTTPS 验收尚未运行。
+
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 
 报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、复杂工作过程、SSH 管理、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。
