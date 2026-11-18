@@ -27,7 +27,7 @@ export function adaptSidebarLayout(path: string, content: Buffer): Buffer {
     // reflected on the aside even when its other props are unchanged. Keep the
     // expensive children cached, and render this small DOM wrapper directly.
     ['let pe;return t[46]!==_||t[47]!==oe||t[48]!==se||t[49]!==de||t[50]!==H||t[51]!==fe?(pe=(0,aVa.jsxs)(xc.aside,{className:oe,"data-app-shell-left-panel-appearance":_,"data-slate-sidebar-peeking":se,style:de,children:[H,fe]}),t[46]=_,t[47]=oe,t[48]=se,t[49]=de,t[50]=H,t[51]=fe,t[52]=pe):pe=t[52],pe',
-      'let pe=(0,aVa.jsxs)(xc.aside,{className:oe,"data-app-shell-left-panel-appearance":_,"data-slate-sidebar-peeking":se,inert:v&&!C&&!y,"aria-hidden":v&&!C&&!y,style:v&&!y?{...de,width:N,position:`absolute`,insetBlock:0,left:0,zIndex:20,pointerEvents:`none`,background:`transparent`,transform:C?`translateX(0)`:`translateX(-100%)`,opacity:C?1:0}:de,children:[H,fe]});return v&&!y?(0,aVa.jsx)(xc.div,{"data-yard-sidebar-slot":``,style:{position:`relative`,flexShrink:0,width:h},children:pe}):pe'],
+      'let pe=(0,aVa.jsxs)(xc.aside,{className:oe,"data-app-shell-left-panel-appearance":_,"data-slate-sidebar-peeking":se,inert:globalThis.workbenchAnimateSidebar?.inert?.(v&&!C&&!y)??(v&&!C&&!y),"aria-hidden":v&&!C&&!y,style:v&&!y?{...de,width:N,position:`absolute`,insetBlock:0,left:0,zIndex:20,pointerEvents:`none`,background:`transparent`,transform:C?`translateX(0)`:`translateX(-100%)`,opacity:C?1:0}:de,children:[H,fe]});return v&&!y?(0,aVa.jsx)(xc.div,{"data-yard-sidebar-slot":``,style:{position:`relative`,flexShrink:0,width:h},children:pe}):pe'],
   ];
   for (const [before, after] of edits) {
     if (source.split(before!).length !== 2) throw new Error('侧栏布局适配与固定界面版本不匹配：' + path);
