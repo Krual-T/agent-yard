@@ -1,12 +1,15 @@
 // Run under /tmp/agents-workbench-heavy.lock after building; all state is disposable.
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
+import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
+import { record } from '../src/native/protocol.ts';
+import { createFakeCodex, fixtureThread, fixtureTurn, agentItem, NO_REPLY } from '../test/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-new-chat-');
 const output = resolve(process.env.AGENTS_NEW_CHAT_EVIDENCE ?? '.local/new-chat');
@@ -33,7 +36,15 @@ fake.handlers.set('thread/turns/list', params => ({
 }));
 let releaseStart: () => void = () => {};
 const startGate = new Promise<void>(resolve => { releaseStart = resolve; });
-fake.handlers.set('thread/start', async params => { await startGate; return fake.defaultResult('thread/start', params); });
+fake.handlers.set('thread/start', async (params, { message, send }) => {
+  const fixturePrewarm = params.serviceName === 'yard-prewarm-fixture';
+  if (!fixturePrewarm) await startGate;
+  const result = record(fake.defaultResult('thread/start', params));
+  if (fixturePrewarm) record(result.thread).name = 'Private prewarm';
+  send({ id: message.id, result });
+  send({ method: 'thread/started', params: { thread: result.thread } });
+  return NO_REPLY;
+});
 const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath,
   codexHome: process.env.AGENTS_TEST_CODEX_HOME ?? join(root, 'codex'),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
@@ -43,6 +54,7 @@ const checks: string[] = [], errors: string[] = [];
 const report: Record<string, unknown> = { checks, errors, renderer: '26.1013.40934', realDaemonUsed: !!process.env.AGENTS_TEST_CODEX_SOCKET };
 const background = process.env.AGENTS_NEW_CHAT_KEY === 'Control+Enter';
 let page: Page | undefined;
+let fixtureBridge: WebSocket | undefined;
 try {
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', error => errors.push(error.message));
@@ -62,20 +74,34 @@ try {
   }
   const editor = page.getByRole('textbox').last();
   if (!process.env.AGENTS_TEST_CODEX_SOCKET) {
-    // A real backend announces an empty prewarm before its first persisted
-    // turn. Use a named thread as a delivery witness for both notifications.
+    // Create through the host's actual prewarm channel. A nonempty title
+    // verifies that lifecycle identity, rather than content, keeps it private.
     const projectId = [...fake.projects.keys()][0] ?? null;
-    const empty = fixtureThread('00000000-0000-4000-8000-000000000002', root, { projectId });
+    fixtureBridge = new WebSocket(app.url.replace('http', 'ws') + '/native-host', { origin: app.url });
+    await once(fixtureBridge, 'open');
+    const privateThread = new Promise<Record<string, unknown>>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Prewarm fixture timed out')), 5000);
+      fixtureBridge!.on('message', bytes => {
+        const value = JSON.parse(String(bytes));
+        if (value.message?.id !== 'fixture-prewarm') return;
+        clearTimeout(timer);
+        if (value.message.error) reject(new Error(value.message.error.message));
+        else resolve(value.message.result.thread);
+      });
+    });
+    fixtureBridge.send(JSON.stringify({ type: 'thread-prewarm-start', request: { id: 'fixture-prewarm', method: 'thread/start',
+      params: { cwd: root, projectId, serviceName: 'yard-prewarm-fixture' } } }));
+    const prewarm = await privateThread;
+    fake.broadcast({ method: 'thread/started', params: { thread: prewarm } });
     const named = fixtureThread('00000000-0000-4000-8000-000000000003', root, { projectId, name: 'Explicitly named chat' });
-    for (const thread of [empty, named]) {
-      fake.threads.set(thread.id, thread);
-      fake.broadcast({ method: 'thread/started', params: { thread } });
-    }
+    fake.threads.set(named.id, named);
+    fake.broadcast({ method: 'thread/started', params: { thread: named } });
     const rows = page.locator('[data-app-action-sidebar-thread-row]');
     await rows.getByText(named.name!, { exact: true }).first().waitFor({ timeout: 5000 });
+    assert.equal(await rows.getByText('Private prewarm', { exact: true }).count(), 0);
     assert.equal(await rows.getByText(/^(New chat|新聊天)$/, { exact: true }).count(), 0,
       'an empty prewarm must stay out of the sidebar');
-    checks.push('Empty prewarms stay hidden while explicitly named chats remain visible');
+    checks.push('Host-tracked prewarms stay private regardless of title; ordinary named chats remain visible');
   }
   await editor.fill('First message should appear immediately');
   await editor.press(background ? 'Control+Enter' : 'Enter');
@@ -116,6 +142,7 @@ try {
   throw error;
 } finally {
   releaseStart();
+  fixtureBridge?.terminate();
   if (!report.ok) report.rpcMethods = fake.messages.map(message => message.method);
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   await browser.close(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true });

@@ -49,8 +49,8 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [Yard 侧边对话归入父对话](wiki/projects/codex-yard/sidebar-thread-tree.md) — 已实现侧边对话持久归入可展开父项，关闭后继续运行；CLI 0.169.1实测通过，尚未部署
-- [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 分割区域编辑与交互记录；11月18日分页、方向键、raw重标与总眼睛全部隐藏已实现，待更新7860
+- [Yard 状态归属与后端复用](wiki/projects/codex-yard/thread-state-ownership.md) — 11月18日按官方宿主生命周期修复预热New chat，移除内容过滤；修复待部署
+- [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端以 develop 交付；11月18日开发机已重部署 AI4SS 5000 与 API 5006，四棵未交付或在用工作树保留
 - [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日12点10分动画随8fa87889上线；采样定位55ms样式重算，首屏文件夹图标修复已通过验证，待部署
-- [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

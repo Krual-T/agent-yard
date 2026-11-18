@@ -1290,6 +1290,46 @@ test('native prewarming, notifications and approval answers use the real RPC bri
   assert.deepEqual((await h.fake.waitFor((message: Record<string, unknown>) => message.id === 'approval' && message.result)).result, { decision: 'decline' });
 });
 
+for (const replyFirst of [true, false]) test(`prewarms stay private across pages with ${replyFirst ? 'reply' : 'notification'} first, then publish the same ID once`, async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  await b.rpc(1, 'config/read');
+  h.fake.handlers.set('thread/start', (params, { message, send }) => {
+    const result = record(h.fake.defaultResult('thread/start', params));
+    // CLI can announce the ID before replying, even on another connection.
+    if (!replyFirst) h.fake.broadcast({ method: 'thread/started', params: { thread: result.thread } });
+    send({ id: message.id, result });
+    if (replyFirst) send({ method: 'thread/started', params: { thread: result.thread } });
+    return NO_REPLY;
+  });
+  a.send({ type: 'thread-prewarm-start', request: { id: 'private', method: 'thread/start', params: { cwd: h.root } } });
+  const { thread } = (await a.until(value => value.message?.id === 'private')).message.result;
+  h.fake.broadcast({ method: 'thread/started', params: { thread } });
+  for (const client of [a, b]) {
+    assert.equal((await client.rpc(2, 'thread/list')).result.data.length, 0);
+    assert.equal(client.messages.filter(value => value.method === 'thread/started').length, 0);
+  }
+  a.send({ type: 'fetch', requestId: 'private-startup', url: 'vscode://codex/startup-sidebar', body: '{}' });
+  const startup = await a.until(value => value.requestId === 'private-startup');
+  assert.deepEqual(startup.body.threads, []);
+  const { result: { turn } } = await b.rpc(3, 'turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'First' }] });
+  h.fake.broadcast({ method: 'turn/started', params: { threadId: thread.id, turn } });
+  h.fake.broadcast({ method: 'thread/started', params: { thread } });
+  for (const client of [a, b]) {
+    assert.equal((await client.rpc(4, 'thread/list')).result.data[0].id, thread.id);
+    const starts = client.messages.filter(value => value.method === 'thread/started');
+    assert.equal(starts.length, 1); assert.equal(starts[0]!.params.thread.id, thread.id);
+  }
+  assert.match((await a.rpc(5, 'thread/delete', { threadId: thread.id })).error.message, /未使用/);
+  // A normal empty thread and an intentional name must not inherit prewarm policy.
+  const ordinary = fixtureThread('ordinary-empty', h.root), named = fixtureThread('named', h.root, { name: 'New chat' });
+  for (const value of [ordinary, named]) { h.fake.threads.set(value.id, value); h.fake.broadcast({ method: 'thread/started', params: { thread: value } }); }
+  const listed = (await a.rpc(6, 'thread/list')).result.data;
+  assert.ok(listed.some((value: { id: string }) => value.id === ordinary.id));
+  assert.ok(listed.some((value: { name: string }) => value.name === 'New chat'));
+  a.send({ type: 'thread-prewarm-start', request: { id: 'invalid-prewarm', method: 'turn/start', params: {} } });
+  assert.match((await a.until(value => value.message?.id === 'invalid-prewarm')).message.error.message, /只接受 thread\/start/);
+});
+
 test('official model config batches preserve profile targets, backend errors and the selected host', async t => {
   const remoteRoot = await mkdtemp('/tmp/aw-model-remote-'), remote = await createFakeCodex(remoteRoot);
   t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
@@ -1539,18 +1579,62 @@ test('prewarm cleanup preserves existing, populated and running conversations', 
     return {};
   });
   assert.match((await client.rpc(1, 'thread/delete', { threadId: 'existing' })).error.message, /空预热对话/);
-  const { result: { thread } } = await client.rpc(2, 'thread/start', { cwd: h.root });
+  const prewarm = async (id: string) => {
+    client.send({ type: 'thread-prewarm-start', request: { id, method: 'thread/start', params: { cwd: h.root } } });
+    return (await client.until(value => value.message?.id === id)).message.result.thread;
+  };
+  const thread = await prewarm('populated');
   const stored = h.fake.threads.get(thread.id)!;
   stored.turns.push({ id: 'populated', items: [], status: 'completed' });
   assert.match((await client.rpc(3, 'thread/delete', { threadId: thread.id })).error.message, /已有内容/);
-  stored.turns.length = 0;
-  stored.status = { type: 'active' };
-  assert.match((await client.rpc(4, 'thread/delete', { threadId: thread.id })).error.message, /保留当前数据/);
+  const running = await prewarm('running');
+  h.fake.threads.get(running.id)!.status = { type: 'active' };
+  assert.match((await client.rpc(4, 'thread/delete', { threadId: running.id })).error.message, /保留当前数据/);
   assert.equal(h.fake.calls('thread/delete').length, 0);
-  stored.status = { type: 'idle' };
-  assert.deepEqual((await client.rpc(5, 'thread/delete', { threadId: thread.id })).result, {});
-  assert.equal(h.fake.calls('thread/delete').length, 1);
+  for (const historyMode of ['paginated', 'legacy']) {
+    const unused = await prewarm(historyMode);
+    h.fake.threads.get(unused.id)!.historyMode = historyMode;
+    assert.deepEqual((await client.rpc(5, 'thread/delete', { threadId: unused.id })).result, {});
+  }
+  assert.equal(h.fake.calls('thread/delete').length, 2);
   assert.ok(h.fake.threads.has('existing'));
+  assert.ok(h.fake.threads.has(thread.id)); assert.ok(h.fake.threads.has(running.id));
+});
+
+test('prewarm cleanup accepts the exact unmaterialized-history response and preserves other failures', async t => {
+  const h = await fixture(t), client = await h.connect();
+  h.fake.handlers.set('thread/delete', params => { h.fake.threads.delete(String(params.threadId)); return {}; });
+  for (const failure of ['unmaterialized', 'wrong-thread', 'wrong-code', 'unavailable']) {
+    client.send({ type: 'thread-prewarm-start', request: { id: failure, method: 'thread/start', params: { cwd: h.root } } });
+    const { thread } = (await client.until(value => value.message?.id === failure)).message.result;
+    h.fake.handlers.set('thread/turns/list', (_params, { message, send }) => {
+      send({ id: message.id, error: { code: failure === 'wrong-code' ? -32000 : -32600,
+        message: failure === 'unavailable' ? 'History temporarily unavailable' :
+          `thread ${failure === 'wrong-thread' ? 'another-thread' : thread.id} is not materialized yet; thread/turns/list is unavailable before first user message` } });
+      return NO_REPLY;
+    });
+    const reply = await client.rpc(1, 'thread/delete', { threadId: thread.id });
+    if (failure === 'unmaterialized') { assert.deepEqual(reply.result, {}); assert.ok(!h.fake.threads.has(thread.id)); }
+    else { assert.ok(reply.error); assert.ok(h.fake.threads.has(thread.id)); }
+  }
+  assert.equal(h.fake.calls('thread/delete').length, 1);
+});
+
+test('a first send while prewarm cleanup reads history prevents deletion', async t => {
+  const h = await fixture(t), a = await h.connect(), b = await h.connect();
+  await b.rpc(1, 'config/read');
+  a.send({ type: 'thread-prewarm-start', request: { id: 'cleanup-race', method: 'thread/start', params: { cwd: h.root } } });
+  const { thread } = (await a.until(value => value.message?.id === 'cleanup-race')).message.result;
+  let releaseHistory: () => void = () => {};
+  const history = new Promise<void>(resolve => { releaseHistory = resolve; });
+  h.fake.handlers.set('thread/turns/list', async () => { await history; return { data: [], nextCursor: null }; });
+  const deletion = a.rpc(2, 'thread/delete', { threadId: thread.id });
+  await h.fake.waitForCall('thread/turns/list');
+  await b.rpc(2, 'turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'Keep this task' }] });
+  releaseHistory();
+  assert.match((await deletion).error.message, /未使用/);
+  assert.equal(h.fake.calls('thread/delete').length, 0);
+  assert.ok(h.fake.threads.has(thread.id));
 });
 
 test('persisted Chinese drafts retain native values and reject stale writes', () => {

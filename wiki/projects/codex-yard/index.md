@@ -10,4 +10,4 @@
 * [Yard 侧边对话归入父对话](sidebar-thread-tree.md) - 已实现侧边对话持久归入可展开父项，关闭后继续运行；CLI 0.169.1实测通过，尚未部署
 * [Yard 左侧边栏开合与过渡动画](sidebar-toggle-performance.md) - 11月18日12点10分动画随8fa87889上线；采样定位55ms样式重算，首屏文件夹图标修复已通过验证，待部署
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
-* [Yard 状态归属与后端复用](thread-state-ownership.md) - 11月18日已部署39947232；已定位重复项目并修复空白预热对话，修复待部署
+* [Yard 状态归属与后端复用](thread-state-ownership.md) - 11月18日按官方宿主生命周期修复预热New chat，移除内容过滤；修复待部署

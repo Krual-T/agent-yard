@@ -1,13 +1,17 @@
 ---
 type: Decision Record
 title: DATGS 开发分支与交付约定
-description: 前后端以 develop 为基线和 PR 目标；开发机联调入口默认仅启动 API，不自动启动 Celery
+description: 前后端以 develop 交付；11月18日开发机已重部署 AI4SS 5000 与 API 5006，四棵未交付或在用工作树保留
 tags: [datgs, development, branches, workflow]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-11T09:55:22+08:00
+  at: 2026-11-18T12:16:36+08:00
 sources:
+  - id: develop-redeploy-20261118
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/develop-redeploy-20261118-115032/deployment-result.json
+    author: agent:jarvis
+    title: 开发机工作树盘点、develop重部署、运行版本与HTTP验证
   - id: owner-develop-default-20261110
     resource: conversation://codex/01a1c625-7d3b-7eb1-a050-3367741ec789
     author: human:tang-shaokun
@@ -54,6 +58,16 @@ sources:
 2026-11-11，汤少坤要求重新部署本机环境并关闭 Celery。开发机统一入口 `/home/tsk/projects/datgs/scripts/dev.sh` 已改为默认向后端传入 `--api-only`，本机联调不自动启动 Celery Worker、Beat 或 Flower；原 `--api-only` 参数继续接受。需要 Celery 时按需使用后端原启动入口。[本人要求](conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed)
 
 常用更新命令为 `./scripts/dev.sh restart all --build`，默认前端 5000、API 5006。入口及运行状态属于开发机本地文件，不提交到子仓库；同目录 `scripts/AGENTS.md` 和帮助已同步。构建、重启前仍按通用规则检查任务与共享服务占用。四体裁此次合并与部署的实际版本、验证和遗留问题见[专报撰写 Team](../zhuanbao-writing-agent-team.md)。
+
+## 11月18日：开发机 develop 与 AI4SS 重部署
+
+按本人要求盘点开发机闲置工作树，并于北京时间 12:16 完成 `/home/tsk/projects/datgs/` 的前后端重部署。两个主目录均切至 `develop`：后端运行 `87833f06`，API 为 `5006`，继续仅启动 API；前端运行 `a0a634c3`，通过 `build:customer ai4ss` 构建，使用 `.next-customers/ai4ss`、端口 `5000`，代理到 `http://localhost:5006`。构建 ID 为 `Es0rYrv6OmR1iLPWDa4BT`。切换前有效运行租约连续两次为 0；上线后登录页、JS/CSS 静态资源、后端 OpenAPI 和前端 API 代理均返回 200，临时工作树回收后再次确认前后端可用。[部署结果](ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/develop-redeploy-20261118-115032/deployment-result.json)
+
+原本地写作改动继续保留：后端 `7bfbeacd` 保存为 `user/tangshaokun/write-schema-preserved-20261118-115032`；前端 `86436ab7e` 留在 `user/tangshaokun/write-genre-cleanup-20261112`。本次运行版本取自远端 develop，前端原有环境文件保持原样。
+
+数据库仍使用现有 `datgs_test`，版本登记为 `20261117_0001`，高于 develop 中的迁移 head `20261112_0001`；该登记差异尚待单独核对。本次只读核验 64 张模型表所需表列齐全，额外列均未造成缺少默认值的必填写入要求，保留现有数据库结构与 revision，未执行迁移或降级。
+
+现存四棵任务工作树均保留：后端 `agent-input-control` 有 9 个未交付文档提交，`agent-runtime-todos` 有独有 TODO 提交，远端均无对应主题分支；前端 `agent-conversation-page-flow` 有未交付提交及 Vite 4178 进程；后端 `nanwang-direct-writing` 保存配置、运行数据并有沙箱容器挂载。其他项目未发现额外登记的任务工作树。本轮两个临时构建工作树已通过普通 `git worktree remove` 回收；切换日志、配置备份与上一版前端构建保留在上述部署结果同目录。
 
 ## 11月10日偏差与原因
 

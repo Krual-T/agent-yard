@@ -10,7 +10,7 @@ import { homedir, hostname } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
-import { CodexConnection } from '../../lib/codex.ts';
+import { CodexConnection, RpcError } from '../../lib/codex.ts';
 import type { RpcMessage } from '../../lib/codex.ts';
 import { createAppTools } from '../../lib/app-tools.ts';
 import { computerConfig } from '../../lib/computer.ts';
@@ -23,6 +23,7 @@ import type { HostMessage, ObjectValue } from './protocol.ts';
 import { createThreadProjects } from './thread-projects.ts';
 import { createThreadPins } from './thread-pins.ts';
 import { createBackendSidebarState } from './backend-sidebar-state.ts';
+import { PrewarmedThreads } from './prewarmed-threads.ts';
 import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
@@ -228,7 +229,22 @@ export async function createNativeWorkbench(options: Options = {}) {
     chromeConnection && 'autoConnect' in chromeConnection && chromeConnection.windowsSsh
       ? chromeConnection.windowsSsh.host : hostname() });
   const queuedSendLocks = createQueuedSendLocks();
-  const createdThreads = new Set<string>();
+  const prewarmedThreads = new PrewarmedThreads({
+    publish(hostId, thread) {
+      const message = { method: 'thread/started', params: { thread } };
+      observeVisibleBackend(hostId, message);
+      for (const [client, connections] of clients) if (connections.has(hostId)) {
+        send(client, { type: 'mcp-notification', hostId, ...message });
+      }
+    },
+    async expire(hostId, threadId) {
+      const connection = await toolConnection(hostId);
+      await guardPrewarmDelete(hostId, threadId, connection);
+      await connection.request('thread/delete', { threadId }, { mutating: true });
+      prewarmedThreads.forget(hostId, threadId);
+    },
+    onError: error => console.error('Prewarm cleanup:', error instanceof Error ? error.message : error),
+  });
   const unsupported = new Set<string>();
   const httpRequests = new Set<AbortController>();
   const control = new CodexConnection(socketPath, { cwd: workspace });
@@ -245,7 +261,15 @@ export async function createNativeWorkbench(options: Options = {}) {
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
-  function observeBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
+  function observeBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>, forward?: () => void) {
+    const params = record(message.params);
+    const deliver = () => { observeVisibleBackend(hostId, message); forward?.(); };
+    if (message.method === 'thread/started') { prewarmedThreads.started(hostId, params.thread, deliver); return; }
+    if (message.method === 'turn/started' && typeof params.threadId === 'string') prewarmedThreads.publish(hostId, params.threadId);
+    if (message.method === 'thread/deleted' && typeof params.threadId === 'string') prewarmedThreads.forget(hostId, params.threadId);
+    deliver();
+  }
+  function observeVisibleBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
     notifications.observe(hostId, message);
     automations.observe(hostId, message);
     void sidebar.observeBackend(hostId, message).catch(error => console.error('Sidebar refresh:', error.message));
@@ -283,6 +307,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     catch (error) { globals['port-forwarding-rules'] = previous; throw error; }
   } });
   const sidebar = createBackendSidebarState({ globals, persist, publish: broadcast, validHost,
+    isThreadVisible: (hostId, threadId) => !prewarmedThreads.isHidden(hostId, threadId),
     supportsHost(hostId) {
       const connection = hostId === 'local' ? control : [...clients.values()].map(connections => connections.get(hostId))
         .find(connection => connection?.connected) ?? fileConnections.get(hostId) ?? [...clients.values()].map(connections => connections.get(hostId))
@@ -295,7 +320,8 @@ export async function createNativeWorkbench(options: Options = {}) {
       ...[...clients.values()].flatMap(connections => [...connections].filter(([, connection]) => connection.connected).map(([id]) => id))])],
     async request(hostId, method, params, mutating) {
       const page = [...clients.values()].map(connections => connections.get(hostId)).find(connection => connection?.connected);
-      return (page ?? await toolConnection(hostId)).request(method, params, { mutating });
+      const result = await (page ?? await toolConnection(hostId)).request(method, params, { mutating });
+      return method === 'thread/list' ? prewarmedThreads.filterList(hostId, result) : result;
     } });
   const threadProjects = createThreadProjects(globals, persist, broadcast, validHost, sidebar);
   const threadPins = createThreadPins(globals, persist, broadcast, sidebar);
@@ -336,6 +362,34 @@ export async function createNativeWorkbench(options: Options = {}) {
     }
     await connection.connect();
     return connection;
+  }
+  async function guardPrewarmDelete(hostId: string, threadId: string, connection: CodexConnection) {
+    const assertUnused = () => {
+      if (!prewarmedThreads.isHidden(hostId, threadId)) throw new Error('仅清理本次宿主创建且未使用的空预热对话');
+    };
+    assertUnused();
+    const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
+    let hasTurns: boolean;
+    if (record(thread).historyMode === 'paginated') {
+      try {
+        const history = record(await connection.request('thread/turns/list', { threadId, limit: 1, itemsView: 'notLoaded' }));
+        if (!Array.isArray(history.data)) throw new Error('无法核对预热对话历史，保留当前数据');
+        hasTurns = history.data.length > 0;
+      } catch (error) {
+        // The CLI keeps unused prewarms in memory and explicitly reports that
+        // history is unavailable until the first user message materializes it.
+        if (!(error instanceof RpcError && error.code === -32600 && error.message ===
+            `thread ${threadId} is not materialized yet; thread/turns/list is unavailable before first user message`)) throw error;
+        hasTurns = false;
+      }
+    } else hasTurns = (await connection.request('thread/read', { threadId, includeTurns: true })).thread.turns.length > 0;
+    if (hasTurns || thread.status.type !== 'idle') {
+      prewarmedThreads.publish(hostId, threadId);
+      throw new Error('对话已有内容或正在运行，保留当前数据');
+    }
+    assertUnused();
+    await automations.beforeThreadDelete(hostId, threadId);
+    assertUnused();
   }
   async function listNativeProjects() {
       await sidebar.ensureHost('local');
@@ -660,8 +714,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     } : { cwd: workspace });
     connections.set(hostId, connection);
     const current = connection;
-    current.on('message', (message: { id?: string | number; method: string; params: unknown }) => {
-      observeBackend(hostId, message);
+    current.on('message', (message: { id?: string | number; method: string; params: unknown }) => observeBackend(hostId, message, () => {
       if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') return;
       const params = record(message.params);
       if (hostId === 'local' && message.method === 'turn/completed') {
@@ -693,7 +746,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       send(client, message.id != null ? { type: 'mcp-request', hostId, request: message }
         : { type: 'mcp-notification', hostId, method: message.method,
           params: message.method === 'thread/settings/updated' ? providerRouting.present(hostId, message.params, String(params.threadId)) : message.params });
-    });
+    }));
     current.on('status', () => {
       // The daemon survives a client disconnect. Keep other hosts connected;
       // the renderer restores subscriptions when this host reconnects.
@@ -748,6 +801,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     }
     if ((message.type === 'mcp-request' || message.type === 'thread-prewarm-start') && message.request) {
       const { method, id } = message.request;
+      const isPrewarm = message.type === 'thread-prewarm-start';
+      if (isPrewarm && method !== 'thread/start') throw new Error('预热通道只接受 thread/start');
       const params = { ...message.request.params };
       let requestParams = message.request.params == null ? message.request.params : params;
       if (fileMethods.has(method)) {
@@ -761,10 +816,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         throw new Error('保存侧边对话需要该主机运行 Codex CLI 0.169.1 或更新版本；请先更新后端进程。');
       }
       if (method === 'thread/delete') {
-        if (!createdThreads.has(hostId + ':' + String(params.threadId))) throw new Error('仅清理本次宿主创建的空预热对话');
-        const { thread } = await connection.request('thread/read', { threadId: params.threadId, includeTurns: true });
-        if (thread.turns?.length || thread.status?.type !== 'idle') throw new Error('对话已有内容，保留当前数据');
-        await automations.beforeThreadDelete(hostId, String(params.threadId));
+        await guardPrewarmDelete(hostId, String(params.threadId), connection);
       }
       if (hostId === 'local' && (method === 'thread/start' || method === 'thread/fork')) {
         params.config = { ...record(params.config), ...hostTools.config };
@@ -782,11 +834,15 @@ export async function createNativeWorkbench(options: Options = {}) {
       // Installing packages and interactive MCP calls can outlast the normal
       // metadata deadline. Keep the selected connection and never replay writes.
       const pluginRequest = method.startsWith('plugin/') || method.startsWith('marketplace/') || method.startsWith('mcpServer/');
-      let result = method.startsWith('project/') || method.startsWith('threadSection/') || method === 'thread/section/move'
-        ? await sidebar.request(hostId, method, params)
-        : await providerRouting.request(hostId, connection, method, requestParams, { mutating: writeMethods.has(method),
+      if (method === 'turn/start' && typeof params.threadId === 'string') prewarmedThreads.publish(hostId, params.threadId);
+      const execute = () => method.startsWith('project/') || method.startsWith('threadSection/') || method === 'thread/section/move'
+        ? sidebar.request(hostId, method, params)
+        : providerRouting.request(hostId, connection, method, requestParams, { mutating: writeMethods.has(method),
           ...(pluginRequest ? { timeoutMs: 300_000 } : {}) });
-      await sidebar.observeResponse(hostId, method, result);
+      let result = isPrewarm ? await prewarmedThreads.start(hostId, execute) : await execute();
+      if (method === 'thread/list') result = prewarmedThreads.filterList(hostId, result);
+      const responseThreadId = record(record(result).thread).id;
+      if (typeof responseThreadId !== 'string' || !prewarmedThreads.isHidden(hostId, responseThreadId)) await sidebar.observeResponse(hostId, method, result);
       if (method === 'thread/metadata/update' && Object.hasOwn(params, 'projectId')) await sidebar.getAssignment(String(params.threadId), hostId);
       if (method === 'turn/start') {
         const turn = record(record(result).turn);
@@ -796,8 +852,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         void notifications.trackThread(hostId, String(params.threadId)).catch(() => {});
       }
       if (method === 'thread/archive' || method === 'thread/unarchive') automations.threadArchived(hostId, String(params.threadId), method === 'thread/archive');
-      if (method === 'thread/start' && record(record(result).thread).id) createdThreads.add(hostId + ':' + String(record(record(result).thread).id));
-      if (method === 'thread/delete') createdThreads.delete(hostId + ':' + String(params.threadId));
+      if (method === 'thread/delete') prewarmedThreads.forget(hostId, String(params.threadId));
       // The renderer's browser.in-app capability reads experimentalFeature/list.
       // Manual Chrome transport includes pairing an access computer, even when
       // the optional service-machine Chrome is not configured.
@@ -850,8 +905,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         return modelProviders.snapshot(hostId, connection);
       }
       case 'startup-sidebar': {
-        const result = await control.request('thread/list', { limit: 50, sortKey: 'recency_at',
-          archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true });
+        const result = prewarmedThreads.filterList('local', await control.request('thread/list', { limit: 50, sortKey: 'recency_at',
+          archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true }));
         await sidebar.observeThreadList('local', result);
         return startupSidebar(result.data as unknown as ObjectValue[], globals, result.readStates ?? {});
       }
@@ -1070,11 +1125,12 @@ export async function createNativeWorkbench(options: Options = {}) {
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
     automations.start();
     notifications.start();
-  } catch (error) { clearInterval(reconnectControl); await notifications.close(); await automations.close(); control.close(); await hostTools.close(); throw error; }
+  } catch (error) { prewarmedThreads.close(); clearInterval(reconnectControl); await notifications.close(); await automations.close(); control.close(); await hostTools.close(); throw error; }
   return {
     server, control, automations, notifications,
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
+      prewarmedThreads.close();
       clearInterval(reconnectControl);
       await portForwarding.close();
       await automations.close();

@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 状态归属与后端复用
-description: 11月18日已部署39947232；已定位重复项目并修复空白预热对话，修复待部署
+description: 11月18日按官方宿主生命周期修复预热New chat，移除内容过滤；修复待部署
 tags: [codex-yard, app-server, state, sidebar]
 status: stable
 sources:
@@ -61,9 +61,17 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-drafts/official-lifecycle/official-probe.json
     author: agent:jarvis
     title: 原样执行官方预热跟踪类的隔离探针，验证隐藏、发布、通知乱序与过期处理
+  - id: prewarm-lifecycle-fix-20261118
+    resource: git://lifekernel/0bd7e90b/projects/codex-yard/src/native/prewarmed-threads.ts
+    author: agent:jarvis
+    title: 按官方宿主生命周期跟踪预热ID、缓冲早到通知、首轮发布及安全清理
+  - id: prewarm-lifecycle-validation-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/prewarm-lifecycle
+    author: agent:jarvis
+    title: 真实CLI双页面生命周期与清理、三种新建入口和干净归档独立验证
 generated:
   by: agent:jarvis
-  at: '2026-11-18T10:33:26+08:00'
+  at: '2026-11-18T12:15:06+08:00'
 ---
 
 # Yard 状态归属与后端复用
@@ -84,7 +92,7 @@ CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`r
 
 首轮正式切换发现已不存在的历史会话返回 `thread not loaded`，新进程启动失败后自动恢复旧服务，Codex daemon 保持运行。随后定向读取全部121条本机遗留引用：119条可读、2条对应精确错误、无其他错误。修复限定在遗留读取阶段识别该缺失响应；写入错误继续保留输入并报错。追加真实CLI重启验收已通过：0.156、0.164重启后均为0条已加载会话，有效历史仍可读取并迁移，陈旧ID没有写入请求，普通首屏仍为50条。最终源码39947232的干净归档重新通过类型检查及331项测试；前端源码与前述七组界面验收相同。
 
-正式部署已完成，运行源码为 `39947232`，Web进程PID 2055976；CLI daemon PID 1870678保持运行。HTTP与正式HTTPS共20项入口和资源检查通过，通知密钥、订阅及设备偏好保留，两条原有端口转发规则继续保持停止状态。正式HTTPS页面显示23条侧栏行，完整工作区出现约5.92秒；页面异常0、验证过程中会话创建、发送和已读写入均为0。这次页面测量用于功能验收，未作为启动性能对照实验。
+状态迁移这轮部署采用源码 `39947232`，当次Web进程PID 2055976；CLI daemon PID 1870678保持运行。HTTP与正式HTTPS共20项入口和资源检查通过，通知密钥、订阅及设备偏好保留，两条原有端口转发规则继续保持停止状态。正式HTTPS页面显示23条侧栏行，完整工作区出现约5.92秒；页面异常0、验证过程中会话创建、发送和已读写入均为0。这次页面测量用于功能验收，未作为启动性能对照实验。
 
 正式远端复查完成：0.156与0.165主机均成功连接并完成迁移。`native-state.json`中的旧本机项目、会话归属和置顶记录均为0；远端项目剩1项，属于缺少项目API的0.147主机`hhu-lab-3090-tsk`，继续使用已验收的兼容路径。其余共享事实由app server保存，服务健康检查connected=true、pendingRequests=0、scheduler.inFlight=0。
 
@@ -100,4 +108,10 @@ CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`r
 
 本人随后追问空白判定是否优雅，以及官方有无更合适的实现。10:33对照相同版本 `26.1013.40934` 的官方已安装包，确认宿主已有明确的预热生命周期处理。`thread-prewarm-start` 经 `handlePrewarmThreadStart` 给请求标记预热；成功响应的ID交给宿主跟踪类 `KL`，初始 `visible:false`。该类过滤这些ID的 `thread/list` 记录，并拦截原始 `thread/started`；发送该ID的 `turn/start` 时，宿主调用 `publishThreadStarted`，发布同一ID一次。未使用预热有过期清理。渲染端也已有按配置核对、消费与丢弃预热的机制。
 
-Yard的 `server.ts` 将 `thread-prewarm-start` 与普通 `mcp-request` 合并处理，丢掉了这段宿主语义；这是此前诊断漏查的适配缺口。正式修法建议补齐宿主对已知预热ID的可见性处理，同时覆盖通知和原生侧栏投影，再移除 `30bef11b` 的内容过滤。原样提取官方类并使用隔离计时器验证：有标题的预热仍隐藏，普通空线程不受影响，两种通知顺序均只发布一次，未使用预热触发清理。这里只完成静态链路核对和该类的隔离探针，尚未实现替代方案，也未重新部署；该观察限定于已核对的官方版本。
+Yard的 `server.ts` 将 `thread-prewarm-start` 与普通 `mcp-request` 合并处理，丢掉了这段宿主语义；这是此前诊断漏查的适配缺口。原样提取官方类的隔离探针验证了按ID隐藏、发布一次和过期处理。本人随后要求按这套方案修改，现已补齐宿主生命周期，移除 `30bef11b` 的标题、预览、轮次和运行状态显示判定。
+
+实现由 `PrewarmedThreads` 按主机和专用预热通道返回的ID管理，只保存在内存。预热创建通知、普通列表、启动列表和原生侧栏投影统一隐藏这些ID；普通空对话和手动命名为New chat的对话正常显示。首次 `turn/start` 向连接该主机的页面发布同一ID一次，外部首轮通知也能使其显示。真实CLI会在其他连接上先通知创建、后返回创建响应；宿主因此在预热请求期间暂存该主机的创建通知，拿到ID后抑制预热并放行其他对话，请求失败也会释放无关通知。
+
+未使用预热10分钟后清理，显式丢弃复用同一校验。删除前读取运行状态和分页或旧式历史；CLI `0.169.1` 对未落盘预热明确返回“首条用户消息前历史不可用”，实现按对应ID、错误码和完整响应精确识别为空历史，其他读取失败保留数据。校验期间开始首轮发送会阻止删除。宿主关闭只清运行内存和计时器，已使用的对话继续由后端保存。
+
+实现提交为 `251532f3`，真实CLI清理兼容修正为 `0bd7e90b`。类型检查和339项测试通过，覆盖通知与响应两种顺序、跨页面唯一发布、使用中的清理竞态及读取错误保留。App安装和个人配置不可见时，真实独立CLI `0.169.1` 验证双页面隐藏、首次发送同ID各发布一次、正式列表可见、未使用预热删除及已使用对话保留；固定UI `26.1013.40934` 的项目内新建、全局新建和Ctrl+Enter后台发送均通过，页面异常为0。同一最终源码 `0bd7e90b` 的干净归档在App和个人配置不可见时通过离线安装、构建、类型检查、339项测试及上述三种固定UI入口验证。修复尚未部署到正式服务。
