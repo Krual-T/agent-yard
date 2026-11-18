@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, FolderOpen, PanelLeft, Search, SquarePen } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute, parseWorkspaceThreadRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
@@ -19,6 +19,16 @@ function currentRoute() {
   const path = location.pathname.startsWith('/local/') ? location.pathname + location.search : location.pathname;
   return initialWorkspaceRoute(null, location.search, path);
 }
+
+const browserNavigation = (window as Window & { navigation?: EventTarget & {
+  readonly canGoBack: boolean; readonly canGoForward: boolean;
+} }).navigation;
+function subscribeNavigation(listener: () => void) {
+  browserNavigation?.addEventListener('currententrychange', listener);
+  return () => browserNavigation?.removeEventListener('currententrychange', listener);
+}
+const canGoBack = () => browserNavigation?.canGoBack ?? true;
+const canGoForward = () => browserNavigation?.canGoForward ?? true;
 
 const initialRoute = currentRoute();
 const recent = sidebar();
@@ -168,6 +178,8 @@ function App() {
   const id = stream?.threadId;
   const hostId = stream?.hostId ?? 'local';
   const route = id ? workspaceThreadRoute(hostId, id) : undefined;
+  const backEnabled = useSyncExternalStore(subscribeNavigation, canGoBack);
+  const forwardEnabled = useSyncExternalStore(subscribeNavigation, canGoForward);
   const [data, setData] = useState<StartupSidebar>();
   const [hosts, setHosts] = useState<StartupHost[]>([]);
   const [snapshots, setSnapshots] = useState(() => new Map<string, RemoteSidebar>());
@@ -287,8 +299,10 @@ function App() {
   return <div className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={id ? '' : undefined}>
-      <button type="button" title="Back" aria-label="Back" onClick={() => window.history.back()}><ArrowLeft size={16} /></button>
-      <button type="button" title="Forward" aria-label="Forward" onClick={() => window.history.forward()}><ArrowRight size={16} /></button>
+      <button type="button" title="Back" aria-label="Back" disabled={!backEnabled}
+        onClick={() => window.history.back()}><ArrowLeft size={16} /></button>
+      <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
+        onClick={() => window.history.forward()}><ArrowRight size={16} /></button>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onClick={() => setSidebarOpen(value => !value)}><PanelLeft size={16} /></button>

@@ -72,6 +72,8 @@ try {
   const sidebar = page.locator('#app-shell-sidebar');
   const localRow = sidebar.getByRole('button', { name: 'Local thread', exact: true });
   const remoteRow = sidebar.getByRole('button', { name: 'Remote thread', exact: true });
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  const forward = page.getByRole('button', { name: 'Forward', exact: true });
   await page.goto(app.url + workspaceThreadRoute('local', threadId), { waitUntil: 'domcontentloaded' });
   await localRow.waitFor();
   await editor.waitFor();
@@ -81,6 +83,7 @@ try {
   report.localWorkspaceMs = await page.evaluate(() => new Promise<number>(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now())))));
   assert.equal(await localRow.getAttribute('aria-current'), 'page');
+  assert.ok(await back.isDisabled() && await forward.isDisabled());
   await editor.fill('local draft kept');
   report.checks.push('Local editor, history and sidebar work while remote initialization is held');
   allowRemote();
@@ -90,6 +93,11 @@ try {
   assert.deepEqual(parseWorkspaceThreadRoute(new URL(page.url()).searchParams.get('initialRoute') ?? ''), { hostId, threadId });
   assert.equal(await editor.textContent(), '');
   await editor.fill('remote draft kept');
+  await back.click();
+  assert.equal(await editor.innerText(), 'local draft kept');
+  await forward.click();
+  assert.equal(await editor.innerText(), 'remote draft kept');
+  assert.ok(await forward.isDisabled());
   await localRow.click();
   assert.equal(await editor.innerText(), 'local draft kept');
   await remoteRow.click();

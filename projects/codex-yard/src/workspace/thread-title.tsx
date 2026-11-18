@@ -5,7 +5,7 @@ export function ThreadTitle({ name, project, rename }: { name: string; project?:
   const [editing, setEditing] = useState(false);
   return <div className="yard-source-tab" data-source-thread-title="">
     {project && <span className="yard-source-tab-project" role="img" aria-label={'Project: ' + project} title={project}>
-      <FolderClosed size={16} aria-hidden="true" />
+      <FolderClosed size={14} aria-hidden="true" />
     </span>}
     {editing ? <ThreadNameEditor name={name} rename={rename} finish={() => setEditing(false)} /> :
       <button type="button" className="yard-source-chat-title" title={name} onClick={() => setEditing(true)}>{name}</button>}
