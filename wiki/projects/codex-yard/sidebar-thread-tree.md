@@ -1,7 +1,7 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话与 Summary
-description: 11月18日已部署f20332d2：侧边对话移入右上角Summary，左侧恢复原生样式，保留持久关系与历史
+description: 11月18日已部署4dcd2295：Summary只保留原生Side chats，点击在右侧打开，名称随内容生成
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
@@ -65,6 +65,22 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-20261118/deployment/online-result.json
   author: agent:jarvis
   title: 正式HTTPS验证Summary创建、关闭重开、刷新、父对话导航及800px显示
+- id: native-summary-correction
+  resource: conversation://codex/01a1ec52-0e6c-7960-9cd6-ec57d127b577
+  author: human:tang-shaokun
+  title: 删除重复的侧边对话区块，沿用原生英文Side chats和Sources样式，点击在右侧打开，并考虑侧边对话的名称
+- id: native-summary-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-ui-20261118/verification.json
+  author: agent:jarvis
+  title: 原生区块与右侧重开修订的干净归档验收记录
+- id: native-summary-deployment
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-ui-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 19时10分正式8765更新为4dcd2295，保留共享后端、通知与已有转发
+- id: native-summary-online-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-ui-20261118/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS确认单一原生区块、右侧打开、父对话保留、刷新和800px显示
 generated:
   by: agent:jarvis
 ---
@@ -73,7 +89,9 @@ generated:
 
 2026-11-18，本人最初要求侧边对话挂到左侧父对话下面，像目录一样容纳子对话，并要求开发、部署。首版上线后，本人根据截图明确调整：移除每条对话前的展开按钮，左侧保持原样，把侧边对话放进右上角 Summary。
 
-**2026-11-18 17:12，正式 8765 已部署 `f20332d2`。父对话的 Summary 显示“侧边对话”列表，左侧恢复原生对话行。子对话可继续嵌套，Summary 提供父对话入口；关系、历史和运行任务继续由 0.169.1 App Server 保存。**
+本人随后指出 Summary 出现两个侧边对话区块，要求只保留原生 `Side chats`，整体样式跟随 `Sources`，文案跟随界面语言；有侧边对话时才显示，点击后在右侧打开，主区域保留父对话，并要求考虑侧边对话的命名。
+
+**2026-11-18 19:10，正式 8765 已部署 `4dcd2295`，347 项测试、独立界面回归和正式 HTTPS 验收通过。Summary 只保留一处原生 `Side chats`，点击后在右侧打开，主区保留父对话；首条消息后恢复原生内容命名。关闭、刷新和重启后可从父对话重新打开，关系、历史和运行任务继续由 0.169.1 App Server 保存。**
 
 ## 版本与字段
 
@@ -115,7 +133,11 @@ generated:
 
 固定界面 `26.1013.40934` 原来创建 `ephemeral: true` 的侧边对话，关闭路径会丢弃缓存并中断任务。自有 TypeScript 适配将新建本机与 SSH 侧边对话改为持久附属，原生 fork 参数构建、关闭回收和提示文案同时调整；上游 vendor 原文件保持原样。
 
-当前实现复用原生 Summary 区块与列表，并使用原生对话行打开、改名、归档和已读控制。左侧列表包装、展开按钮和额外缩进已删除。只有可见 Summary 读取当前对话的直接子项，每页 50 条；多个视图共享页面内存和请求，进入子对话后可通过“父对话”区块返回。父子关系、消息和任务由 App Server 保存，Yard 不增加持久关系表。固定旧界面会丢弃新字段，因此原始协议回复先投影 `attachedToThreadId`，避免刷新后子项重复进入顶层。
+当前实现直接向原生 `Side chats` 提供保存的子对话数据，复用原有区块、行、图标、状态和折叠样式；没有另加区块或左侧对话行。只有可见 Summary 读取当前父对话的直接子项，每页 50 条，按页补齐后使用原生列表展开。当前标签与保存的子对话按 ID 合并，每项只显示一次。点击现有项聚焦右侧标签；关闭的子对话通过原生侧边标签生命周期恢复，不再创建 fork，主对话路由保持父对话。
+
+空白侧边对话显示本地化的 `Side chat` 或编号默认名；首条消息后沿用原生内容标题生成和持久化流程。上一版创建时把默认标签写成固定名称，覆盖了原生命名的触发条件，本轮移除该写入。已有默认名使用当前标签的内容标题或消息预览，自定义标题优先；不批量改写旧历史或名称。
+
+父子关系、消息和任务由 App Server 保存，Yard 不增加持久关系表。固定旧界面会丢弃新字段，因此原始协议回复先投影 `attachedToThreadId`，避免刷新后子项重复进入顶层。
 
 旧后端在实际 fork 前显示升级提示。已有临时侧边对话和云端侧边对话沿用原生命周期；此次没有提供已有对话迁移或换父目录。
 
@@ -145,3 +167,13 @@ generated:
 正式 8765 从 `a06e4d0f` 更新为 `f20332d2`，资源命名空间为 `web-renderer-v30`。共享 App Server PID 2220244、CLI 0.169.1、通知密钥与设备订阅保留，小新原先运行的蓝藻转发恢复，Pad6 保持停止。网页服务 PID 为 2481595，本机 HTTP 与正式 HTTPS 资源均返回 200。
 
 正式 HTTPS 的实际侧边聊天入口已验证保存到 Summary、关闭重开、刷新、返回父对话和 800px 显示，侧边子项没有重复进入左侧顶层；页面异常、外部模型轮次及清理错误均为 0，测试会话已归档。刷新 Yard 即可加载。证据见[部署记录](../../../projects/codex-yard/.local/sidechat-summary-20261118/deployment/deployment-result.json)与[线上验收](../../../projects/codex-yard/.local/sidechat-summary-20261118/deployment/online-result.json)。
+
+## 原生区块与右侧打开修订（2026-11-18 19:10）
+
+17:12 版本额外添加的持久列表与原生当前标签列表并存，导致 Summary 显示两处侧边对话。本轮删除额外区块，将保存的子对话合入原生列表，统一去重和打开行为，保留与 `Sources` 一致的布局及原生国际化。恢复关闭的子对话时，使用原生项目目录回退，修复服务重启后因缺少子对话工作区状态而持续等待的问题。
+
+`4dcd2295` 合并当日主分支的启动与侧栏改进后，干净 Git 归档在桌面 App 安装目录和个人 Codex 配置不可见的环境里，通过类型检查、347 项普通测试、真实 CLI 0.169.1 侧边对话生命周期、侧栏开合和历史回归。验证覆盖单一区块、内容与自定义标题、关闭重开、刷新、嵌套、后台任务和服务重启恢复；三组界面异常均为 0。[完整证据](../../../projects/codex-yard/.local/sidechat-summary-ui-20261118/verification.json)。
+
+正式 8765 从 `92b3f9df` 更新为 `4dcd2295`，资源命名空间为 `web-renderer-v34`，网页服务 PID 为 2599208。共享 App Server PID 2220244、CLI 0.169.1、通知密钥和设备订阅保留；小新原先运行的蓝藻转发恢复，Pad6 保持停止。本机 HTTP、正式 HTTPS 和所需资源均返回 200。[部署记录](../../../projects/codex-yard/.local/sidechat-summary-ui-20261118/deployment/deployment-result.json)。
+
+正式 HTTPS 使用真实侧边聊天入口，确认单一原生 `Side chats`、原生左侧行、自定义标题、关闭后从 Summary 在右侧重开、主区父对话不变、刷新恢复与 800px 布局。页面异常、模型轮次和清理错误均为 0，测试对话已归档。刷新 Yard 即可使用。[线上验收](../../../projects/codex-yard/.local/sidechat-summary-ui-20261118/deployment/online-result.json)。
