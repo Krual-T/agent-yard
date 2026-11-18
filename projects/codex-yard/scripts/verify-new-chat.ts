@@ -19,11 +19,18 @@ if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) {
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'New chat project', path: root }]));
 const fake = await createFakeCodex(root);
 const id = process.env.AGENTS_TEST_THREAD_ID ?? '00000000-0000-4000-8000-000000000001';
-fake.threads.set(id, fixtureThread(id, root, { name: 'Previous chat', turns: [fixtureTurn('previous-turn', [agentItem('previous-answer', 'Previous conversation response')])] }));
+fake.threads.set(id, fixtureThread(id, root, { name: 'Previous chat', turns: [fixtureTurn('previous-turn', [
+  { ...agentItem('previous-answer', 'Previous conversation response'), phase: 'final_answer' },
+])] }));
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
 fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
+fake.handlers.set('thread/turns/list', params => ({
+  data: [...fake.threads.get(String(params.threadId))!.turns].reverse().map(turn => ({ ...turn,
+    items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full',
+  })), nextCursor: null, backwardsCursor: null,
+}));
 let releaseStart: () => void = () => {};
 const startGate = new Promise<void>(resolve => { releaseStart = resolve; });
 fake.handlers.set('thread/start', async params => { await startGate; return fake.defaultResult('thread/start', params); });
@@ -54,6 +61,22 @@ try {
     await page.getByRole('button', { name: /^(Start new chat in New chat project|在 New chat project 中开始新聊天)$/ }).click();
   }
   const editor = page.getByRole('textbox').last();
+  if (!process.env.AGENTS_TEST_CODEX_SOCKET) {
+    // A real backend announces an empty prewarm before its first persisted
+    // turn. Use a named thread as a delivery witness for both notifications.
+    const projectId = [...fake.projects.keys()][0] ?? null;
+    const empty = fixtureThread('00000000-0000-4000-8000-000000000002', root, { projectId });
+    const named = fixtureThread('00000000-0000-4000-8000-000000000003', root, { projectId, name: 'Explicitly named chat' });
+    for (const thread of [empty, named]) {
+      fake.threads.set(thread.id, thread);
+      fake.broadcast({ method: 'thread/started', params: { thread } });
+    }
+    const rows = page.locator('[data-app-action-sidebar-thread-row]');
+    await rows.getByText(named.name!, { exact: true }).first().waitFor({ timeout: 5000 });
+    assert.equal(await rows.getByText(/^(New chat|新聊天)$/, { exact: true }).count(), 0,
+      'an empty prewarm must stay out of the sidebar');
+    checks.push('Empty prewarms stay hidden while explicitly named chats remain visible');
+  }
   await editor.fill('First message should appear immediately');
   await editor.press(background ? 'Control+Enter' : 'Enter');
   if (!process.env.AGENTS_TEST_CODEX_SOCKET) await fake.waitFor(message => message.method === 'thread/start');
@@ -70,6 +93,11 @@ try {
     await page.getByRole('region', { name: /^(Conversation|对话)$/ }).getByText('First message should appear immediately', { exact: true }).waitFor({ timeout: 5000 });
   }
   assert.notEqual(submittedThread, id);
+  const rows = page.getByRole('list', { name: /New chat project/ }).locator('[data-app-action-sidebar-thread-row]');
+  await rows.getByText('First message should appear immediately', { exact: true }).waitFor({ timeout: 5000 });
+  assert.equal(await rows.getByText('First message should appear immediately', { exact: true }).count(), 1);
+  assert.equal(await rows.getByText(/^(New chat|新聊天)$/, { exact: true }).count(), 0,
+    'sending must leave one real conversation and no blank sidebar row');
   report.threadId = submittedThread;
   assert.equal((await editor.innerText()).trim(), '');
   assert.equal(fake.calls('thread/queue/add').length, 0);

@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 状态归属与后端复用
-description: 11月18日已部署39947232；最近50条优先排序与共享状态迁移完成，331项测试及独立CLI和界面验收通过
+description: 11月18日已部署39947232；已定位重复项目并修复空白预热对话，修复待部署
 tags: [codex-yard, app-server, state, sidebar]
 status: stable
 sources:
@@ -37,9 +37,25 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/state-unification-20261118/deployment/production-ui.json
     author: agent:jarvis
     title: 正式HTTPS页面渲染验证，页面异常和会话写入均为零
+  - id: sidebar-drafts-request-20261118
+    resource: conversation://codex/01a1ec3f-6ff0-7b02-94d6-5819b6bf5cbf
+    author: human:tang-shaokun
+    title: 反馈两个LifeKernel分组，并要求空白New chat在发送后更新为正式对话或保持隐藏
+  - id: duplicate-project-diagnosis-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-drafts/diagnosis.json
+    author: agent:jarvis
+    title: 只读project/list及定向thread/list确认同目录的两条项目记录，第二条无普通或归档会话
+  - id: sidebar-drafts-fix-20261118
+    resource: git://lifekernel/30bef11b/projects/codex-yard/src/native/sidebar-state-renderer.ts
+    author: agent:jarvis
+    title: 在原版最近对话和摘要投影中过滤空白预热对话，首条消息仍沿用原身份
+  - id: sidebar-drafts-validation-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-drafts/validation
+    author: agent:jarvis
+    title: 修复前复现与三种发送入口验收，以及隐藏App和个人配置后的独立CLI验证
 generated:
   by: agent:jarvis
-  at: '2026-11-18T05:51:14+08:00'
+  at: '2026-11-18T09:52:11+08:00'
 ---
 
 # Yard 状态归属与后端复用
@@ -63,3 +79,13 @@ CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`r
 正式部署已完成，运行源码为 `39947232`，Web进程PID 2055976；CLI daemon PID 1870678保持运行。HTTP与正式HTTPS共20项入口和资源检查通过，通知密钥、订阅及设备偏好保留，两条原有端口转发规则继续保持停止状态。正式HTTPS页面显示23条侧栏行，完整工作区出现约5.92秒；页面异常0、验证过程中会话创建、发送和已读写入均为0。这次页面测量用于功能验收，未作为启动性能对照实验。
 
 正式远端复查完成：0.156与0.165主机均成功连接并完成迁移。`native-state.json`中的旧本机项目、会话归属和置顶记录均为0；远端项目剩1项，属于缺少项目API的0.147主机`hhu-lab-3090-tsk`，继续使用已验收的兼容路径。其余共享事实由app server保存，服务健康检查connected=true、pendingRequests=0、scheduler.inFlight=0。
+
+## 侧栏重复项目与空白对话（2026-11-18）
+
+本人反馈侧栏出现两个 LifeKernel，并说明新对话发送消息后，原来的 New chat 应更新成正式对话，或从空白阶段就保持隐藏。
+
+正式 CLI `0.164.0` 的只读查询确认：后端已有两个名称和根目录完全相同的项目，ID 分别以 `bf8a87b8`、`01a12bdf` 开头；创建时间均早于本次迁移。普通与归档会话均关联前者，后者两类查询都返回空。Yard 改用后端项目目录后，两条旧记录一起显示。此次保留正式项目数据，空记录尚未移除。
+
+空白 New chat 来自 `thread/started` 对预热对话的通知。固定界面把它加入最近对话，即使发送另建了正式对话，空白记录仍留在页面内存中。选择本人接受的“空白时隐藏”方案：保留预热状态，只在存在标题、历史预览、轮次或运行状态时显示；首条乐观消息到来后沿用同一会话 ID。过滤同时覆盖最近对话与摘要投影。
+
+修复提交为 `30bef11b`，类型检查和332项测试通过。修复前的隔离界面能复现一条空预热分别出现在项目与最近列表；修复后的项目内新建、全局新建、Ctrl+Enter后台发送均通过。隐藏桌面App与个人Codex配置后，独立 CLI `0.169.1`、脚本模型服务与固定UI `26.1013.40934` 的真实创建和首条消息验收通过，页面异常为0。同一提交的干净模块归档也在App和个人配置不可见时通过离线安装、构建、类型检查与332项测试。当前完成代码修复，正式服务尚未部署此提交。
