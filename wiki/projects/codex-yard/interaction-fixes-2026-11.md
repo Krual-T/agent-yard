@@ -7,8 +7,28 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-18T02:23:01+08:00'
+  at: '2026-11-18T17:31:06+08:00'
 sources:
+- id: send-composer-mirror-online-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-followup-20261118/online-public/result.json
+  author: agent:jarvis
+  title: 使用正式HTTPS返回的v31脚本和隔离后端复测七项发送场景，输入清空、消息顺序及队列检查通过
+- id: send-composer-mirror-fix-20261118
+  resource: git://lifekernel/885bb4c5/projects/codex-yard/src/native/message-submission-renderer.ts
+  author: agent:jarvis
+  title: 已显示准备气泡时隐藏同一消息的原生只读输入镜像，保留真实编辑器与原生提交状态
+- id: send-composer-mirror-baseline-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-followup-20261118/baseline-click/result.json
+  author: agent:jarvis
+  title: 延迟配置读取复现旧版输入框再次显示已发送原文，输入为空断言失败
+- id: send-composer-mirror-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-followup-20261118/standalone-combined/
+  author: agent:jarvis
+  title: 合并Summary调整后的干净源码屏蔽App与个人配置，345项测试、七项发送界面及七项独立CLI检查通过
+- id: send-composer-mirror-deployment-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-followup-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 17点24分正式8765更新至edf068f1及v31，保留共享后端与通知并恢复原运行中转发
 - id: send-composer-clear-deployment-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-20261118/deployment/deployment-result.json
   author: agent:jarvis
@@ -305,6 +325,21 @@ sources:
 
 干净源码屏蔽桌面App及个人配置后，类型检查与333项普通测试通过；七项发送界面、七项真实CLI及九项侧栏界面检查通过，页面异常为0。资源地址最终调整为v27后，再次通过类型检查、333项测试和七项发送回归；本机夹具中气泡约32—64毫秒出现，此时输入框已为空。真实CLI为 `0.169.1`，固定UI为 `26.1013.40934`。2026-11-18 12:10（UTC+8），正式8765更新至固定来源 `8fa87889`，网页进程2280607，HTTP及Tailscale HTTPS的22项资源检查通过。生产CLI `0.169.1` 和共享daemon2220244保持原值，调度器正常，通知密钥、订阅及偏好保留；小新“蓝藻标注”转发恢复运行，另一条规则保持停止。该来源同时包含已合入main的[侧栏开合动画](sidebar-toggle-performance.md)，刷新页面加载新版。[^send-composer-clear-validation-20261118][^send-composer-clear-deployment-20261118]
 
+本人再次提供截图，指出已发送的原文仍出现在输入框。本轮延迟配置读取时复现：真实编辑器已经清空，原生界面随后又将待发送消息以只读文本框显示在相同位置。此前的清空检查停留在较早的准备阶段，遗漏了这层随后出现的只读显示。[^send-bubble-feedback-20261118][^send-composer-mirror-baseline-20261118]
+
+修复 `885bb4c5` 在Yard已显示准备气泡时，按同一消息ID隐藏对应的原生只读输入镜像，继续呈现真实编辑器。原生待发送数据、队列、发送锁与失败恢复逻辑保留。回归脚本同时覆盖点击发送和Enter，并在配置等待持续500毫秒后检查输入为空、只读镜像未出现；队列接收回执等待期间也检查输入清空。资源命名空间使用v31，避开同期Summary调整的v30。[^send-composer-mirror-fix-20261118]
+
+与main上的Summary调整合并后，固定源码 `edf068f1` 在屏蔽桌面App和个人配置的干净导出目录中通过类型检查、345项普通测试、七项发送界面及七项独立CLI检查，页面异常为0。普通发送、恢复与配置等待、失败重试、切换取消、提前Thinking、队列等待及消息交接均通过；原生接收提交后输入下一条草稿，发送回执与流式回复保留该草稿。本机合成场景中原文气泡约30—59毫秒出现。[^send-composer-mirror-validation-20261118]
+
+2026-11-18 17:24（UTC+8），沿用既有重新部署授权，正式8765切换至固定源码 `edf068f1`，网页进程2493734，资源v31。CLI `0.169.1` 和共享daemon2220244保持原值，调度器正常；两台设备的通知密钥、订阅和偏好保留，小新原运行中的转发恢复，另一条保持停止。HTTP及Tailscale HTTPS的22项资源检查通过。[^send-composer-mirror-deployment-20261118]
+
+部署后再以正式HTTPS返回的v31脚本配合隔离协议后端复测，七项发送检查通过，页面异常为0；点击与Enter的原文气泡约31—67毫秒出现，配置读取持续等待时输入框仍为空。该轮核对的是正式部署资源在合成场景中的行为，未向真实会话发送测试消息。[^send-composer-mirror-online-20261118]
+
+[^send-composer-mirror-fix-20261118]: 修复及发送界面回归脚本见sources同名提交；固定上游资源未修改。
+[^send-composer-mirror-baseline-20261118]: 私人证据目录中的 `result.json` 与 `failure.png` 保留旧版配置等待时输入框重复显示原文的失败现场。
+[^send-composer-mirror-validation-20261118]: 私人目录中的 `typecheck.log`、`tests.log`、`send-ui/result.json`、`send-ui/IMMEDIATE_CONFIG-immediate.png` 与 `cli/result.json`；使用独立CLI `0.169.1`、固定UI `26.1013.40934` 和本机测试提供方。
+[^send-composer-mirror-deployment-20261118]: 私人部署目录中的 `deployment-result.json`、`preflight.log` 及转发前后快照；上一版固定源码保留供回退。
+[^send-composer-mirror-online-20261118]: 私人目录中的 `result.json`、`IMMEDIATE_CONFIG-immediate.png`、`preparation-held.png` 和 `queue-admission-held.png`；资源通过正式HTTPS读取，对话与消息后端使用独立夹具。
 [^send-composer-clear-fix-20261118]: 修复及发送界面回归脚本见sources同名提交；固定上游资源未修改。
 [^send-composer-clear-validation-20261118]: 私人目录中的 `send-ui/result.json`、`cli/result.json`、`sidebar/result.json`；最终v27的复验见 `final-typecheck.log`、`final-tests.log` 和 `send-ui-v27/result.json`。发送准备期间截图确认原文气泡已出现、输入框为空。
 [^send-composer-clear-deployment-20261118]: 私人部署目录中的 `deployment-result.json`、`preflight.log` 及转发前后快照；上一版固定源码保留供回退。

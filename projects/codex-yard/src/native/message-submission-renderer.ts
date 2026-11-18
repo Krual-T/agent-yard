@@ -117,6 +117,11 @@ export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
     ['nAa=H(q,(e,{get:t})=>{let n=t(qq,e);',
       'nAa=H(q,(e,{get:t})=>{let n=[...t(qq,e)??[],...t(yardPreparingState(),e)];'],
   ] : path === '/assets/app-primary-f5ea123a0407.js' ? [
+    // The pinned UI mirrors accepted messages in a read-only composer until
+    // their streamed turn arrives. Yard already displays that same message in
+    // the conversation during preparation; keep its actual editor visible.
+    ['Ie=q(g_,Fe),Le=Y(_D),Re;',
+      'Ie=q(g_,Fe),yardPendingMessage=Y(_D),yardPreparingMessages=q(yardPreparingViewState(),Fe==null?null:{hostId:Ie,threadId:Fe}),Le=yardPreparingMessages?.some(message=>message.id===yardPendingMessage?.id)?null:yardPendingMessage,Re;'],
     ['m=(0,qX.useRef)(null);(0,qX.useEffect)(()=>{let e=s.get(Um)',
       'm=(0,qX.useRef)(null);let yardPreparing=(0,qX.useRef)(null);(0,qX.useEffect)(()=>()=>{yardPreparing.current?.release(false);yardPreparing.current=null},[s,f]);(0,qX.useEffect)(()=>{let e=s.get(Um)'],
     ['if((d||a.submitBlockReason===`loading-local-config`)', beginPreparation],
@@ -163,7 +168,7 @@ export function adaptMessageSubmission(path: string, content: Buffer): Buffer {
     source = source.replace(before, after);
   }
   source += path.includes('/app-initial-') ? preparationState
-    : path.includes('/app-primary-') ? '\nimport { yardPrepareUserMessage } from "./app-initial-a68277f60b93.js";' + composerPreparation
+    : path.includes('/app-primary-') ? '\nimport { yardPrepareUserMessage, yardPreparingViewState } from "./app-initial-a68277f60b93.js";' + composerPreparation
     : path.includes('/local-conversation-thread-turn-entries-') ? '' : preparingView;
   return Buffer.from(source);
 }

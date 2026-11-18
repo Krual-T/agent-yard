@@ -1,7 +1,7 @@
 ---
 type: Engineering Note
-title: Yard 侧边对话归入父对话
-description: 11月18日已部署93c5df16：侧边对话持久归入可展开父项，支持嵌套和刷新恢复
+title: Yard 侧边对话与 Summary
+description: 11月18日已部署f20332d2：侧边对话移入右上角Summary，左侧恢复原生样式，保留持久关系与历史
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
@@ -45,15 +45,35 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-result.json
   author: agent:jarvis
   title: 正式HTTPS页面验证真实创建、关闭重开、刷新恢复与800px父子列表
+- id: summary-ui-requirement
+  resource: conversation://codex/01a1ec52-0e6c-7960-9cd6-ec57d127b577
+  author: human:tang-shaokun
+  title: 本人要求移除左侧对话展开按钮、保持原样，并将侧边对话放入右上角Summary
+- id: summary-ui-implementation
+  resource: git://lifekernel/f20332d2/projects/codex-yard/src/native/sidechat-thread-view.tsx
+  author: agent:jarvis
+  title: 复用原生Summary区块与列表，移除左侧包装及展开状态
+- id: summary-ui-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-20261118/verification.json
+  author: agent:jarvis
+  title: 干净归档在App与个人配置不可见环境通过345项测试、侧边对话、侧栏和真实CLI历史验收
+- id: summary-ui-deployment
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 17时12分正式8765更新为f20332d2，保留共享后端、通知和原转发
+- id: summary-ui-online-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-20261118/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS验证Summary创建、关闭重开、刷新、父对话导航及800px显示
 generated:
   by: agent:jarvis
 ---
 
-# Yard 侧边对话归入父对话
+# Yard 侧边对话与 Summary
 
-2026-11-18，本人要求侧边对话自动挂到左侧列表的父对话下面，父对话可以像目录一样容纳子对话；核对接口后，本人要求“开始开发”。
+2026-11-18，本人最初要求侧边对话挂到左侧父对话下面，像目录一样容纳子对话，并要求开发、部署。首版上线后，本人根据截图明确调整：移除每条对话前的展开按钮，左侧保持原样，把侧边对话放进右上角 Summary。
 
-**2026-11-18 13:54，正式 8765 已部署 `93c5df16`。新侧边对话持久归入可展开父项，关系与历史使用 App Server 原生存储。关闭面板保留消息与运行任务，刷新和重启后可以重新打开；共享后端为 0.169.1。**
+**2026-11-18 17:12，正式 8765 已部署 `f20332d2`。父对话的 Summary 显示“侧边对话”列表，左侧恢复原生对话行。子对话可继续嵌套，Summary 提供父对话入口；关系、历史和运行任务继续由 0.169.1 App Server 保存。**
 
 ## 版本与字段
 
@@ -81,7 +101,7 @@ generated:
 {"id": 1, "method": "thread/fork", "params": {"threadId": "父对话ID", "attachToSource": true, "ephemeral": false, "excludeTurns": true}}
 ```
 
-响应的`thread`包含`id`、`forkedFromId`、`attachedToThreadId`和`ephemeral: false`。展开父节点时分页查询：
+响应的`thread`包含`id`、`forkedFromId`、`attachedToThreadId`和`ephemeral: false`。打开当前对话的 Summary 时分页查询：
 
 ```json
 {"id": 2, "method": "thread/list", "params": {"attachedToThreadId": "父对话ID"}}
@@ -95,13 +115,13 @@ generated:
 
 固定界面 `26.1013.40934` 原来创建 `ephemeral: true` 的侧边对话，关闭路径会丢弃缓存并中断任务。自有 TypeScript 适配将新建本机与 SSH 侧边对话改为持久附属，原生 fork 参数构建、关闭回收和提示文案同时调整；上游 vendor 原文件保持原样。
 
-左侧复用原生对话行的导航、改名、归档与已读控制，在 React 中添加展开按钮和嵌套子列表。初始侧栏不遍历子项；展开后按父 ID 每页读取 50 条，同一父项在项目区和最近区共享页面内存与请求。创建后自动展开，可继续嵌套。父子关系、消息和任务由 App Server 保存，Yard 不增加持久关系表。固定旧界面会丢弃新字段，因此原始协议回复先投影 `attachedToThreadId`，避免刷新后子项重复进入顶层。
+当前实现复用原生 Summary 区块与列表，并使用原生对话行打开、改名、归档和已读控制。左侧列表包装、展开按钮和额外缩进已删除。只有可见 Summary 读取当前对话的直接子项，每页 50 条；多个视图共享页面内存和请求，进入子对话后可通过“父对话”区块返回。父子关系、消息和任务由 App Server 保存，Yard 不增加持久关系表。固定旧界面会丢弃新字段，因此原始协议回复先投影 `attachedToThreadId`，避免刷新后子项重复进入顶层。
 
 旧后端在实际 fork 前显示升级提示。已有临时侧边对话和云端侧边对话沿用原生命周期；此次没有提供已有对话迁移或换父目录。
 
 隔离CLI 0.169.1使用独立配置和可丢弃数据，复用项目的本机脚本Responses fixture生成一轮历史，未请求外部模型。以下五项通过：持久附属子对话创建；普通列表显示父对话且隐藏附属子对话；按附属父ID查询；spawn筛选与附属关系分别生效；重启后`thread/read`及附属列表恢复关系。重启后历史分页另查回一轮。首次探针对刚启动、历史尚在写入的会话调用分页曾返回`list_turns is not supported yet`，最终探针先等待线程空闲；写入过程中的分页行为未进一步评估。
 
-真实 CLI `0.169.1`、独立 `CODEX_HOME`、本地 Responses 服务和 Chromium 已验证真实创建入口、键盘展开、按需查询、原生改名、关闭与重开、刷新后无顶层重复、800px 布局、嵌套子对话、关闭运行面板后继续完成，以及 Yard 和 App Server 全部重启后的关系与消息恢复。页面异常为 0，模型请求均由本机测试服务处理。
+首版真实 CLI `0.169.1`、独立 `CODEX_HOME`、本地 Responses 服务和 Chromium 已验证真实创建入口、键盘展开、按需查询、原生改名、关闭与重开、刷新后无顶层重复、800px 布局、嵌套子对话、关闭运行面板后继续完成，以及 Yard 和 App Server 全部重启后的关系与消息恢复。页面异常为 0，模型请求均由本机测试服务处理。
 
 代码 `23ff3a6c` 的干净 Git 归档，在 App 安装目录和个人 Codex 配置不可见的环境里通过类型检查、339 项普通测试、上述侧边对话流程、侧栏开合及真实 CLI 历史回归。侧栏回归覆盖草稿与滚动位置保留、连点反转、拖动宽度、键盘操作、800/402px 和减少动态效果设置；历史回归确认分页、工具输出按需读取、立即显示发送消息、运行中对话重入与最终回复。三组界面验收页面异常均为 0。
 
@@ -109,10 +129,19 @@ generated:
 
 实现与命令见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。
 
-## 正式部署（2026-11-18）
+## 首版部署（2026-11-18 13:54）
 
 本人要求“部署”后，正式 8765 从 `8fa87889` 更新为本功能验收通过的 `93c5df16`，运行进程为 PID 2379572。共享 App Server 的 PID 2220244 与 CLI `0.169.1` 保留，调度器正常，通知密钥和两台设备的订阅设置保持一致；小新原先开启的蓝藻标注转发恢复运行，Pad6 的停止状态保留。
 
 本机 HTTP、Tailscale HTTPS 及新版资源均返回 200。通过正式 HTTPS 页面，在不包含原对话历史的测试父对话中点击真实“侧边聊天”入口，确认自动创建持久子项并展开父项；关闭后重开、整页刷新和 800px 布局均通过，子项没有重复进入顶层。页面异常、模型轮次和清理错误均为 0，测试对话已归档。
 
 刷新 Yard 即可使用。部署固定来源与回退入口见[部署记录](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/deployment-result.json)，[线上验收](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-result.json)及[父子列表截图](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-parent-tree.png)保存在忽略目录。旧临时侧边对话继续沿用原生命周期。
+
+
+## Summary 调整与部署（2026-11-18 17:12）
+
+`f20332d2` 的干净 Git 归档在 `/usr/lib/chatgpt` 与个人 `.codex` 配置不可见的环境中，通过类型检查、345 项普通测试、真实 0.169.1 侧边对话生命周期、侧栏开合及 CLI 历史回归。验证覆盖隐藏 Summary 时按需读取、原生改名与归档、关闭重开、刷新、父对话导航、800px 弹出面板、嵌套、后台任务完成，以及 Yard 和 App Server 重启恢复。三组界面异常均为 0。[完整证据](../../../projects/codex-yard/.local/sidechat-summary-20261118/verification.json)。
+
+正式 8765 从 `a06e4d0f` 更新为 `f20332d2`，资源命名空间为 `web-renderer-v30`。共享 App Server PID 2220244、CLI 0.169.1、通知密钥与设备订阅保留，小新原先运行的蓝藻转发恢复，Pad6 保持停止。网页服务 PID 为 2481595，本机 HTTP 与正式 HTTPS 资源均返回 200。
+
+正式 HTTPS 的实际侧边聊天入口已验证保存到 Summary、关闭重开、刷新、返回父对话和 800px 显示，侧边子项没有重复进入左侧顶层；页面异常、外部模型轮次及清理错误均为 0，测试会话已归档。刷新 Yard 即可加载。证据见[部署记录](../../../projects/codex-yard/.local/sidechat-summary-20261118/deployment/deployment-result.json)与[线上验收](../../../projects/codex-yard/.local/sidechat-summary-20261118/deployment/online-result.json)。

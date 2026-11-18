@@ -28,14 +28,17 @@ export function adaptSidechatThreads(path: string, content: Buffer): Buffer {
       ['onBeforeClose:e=>Zyl(e,b,h,r.durable==null&&l&&(e.get(wor,s)??0)>0)',
         'onBeforeClose:e=>Zyl(e,b,h,r.durable==null&&!window.workbenchSidechatThreads.isAttached(u,s)&&l&&(e.get(wor,s)??0)>0)'],
       // Use the renderer's actual navigation, archive and rename controls for
-      // children. The original root row's grouping/drag callbacks do not apply.
+      // Summary children. Leave every original sidebar row intact.
       ['function RRc(e){let t=(0,VRc.c)(2)',
-        'function RRc(e){let scope=Vi(q),activeThreadKey=G(FO),host=e.hostId??`local`,row=(0,b4.jsx)(YardNativeSidebarThread,e);if(!e.dataAttributes||!(`data-app-action-sidebar-thread-row`in e.dataAttributes))return row;return window.workbenchSidechatRow({hostId:host,conversationId:e.conversationId,activeThreadKey,row,list:params=>qh(scope,host).sendRequest(`thread/list`,params),renderChild:props=>(0,b4.jsx)(RRc,props,props.conversationId)})}function YardNativeSidebarThread(e){let t=(0,VRc.c)(2)'],
+        'window.workbenchSidechatRow=props=>{GRc();return(0,b4.jsx)(RRc,props)};function RRc(e){let t=(0,VRc.c)(2)'],
     );
   } else if (path === '/assets/local-conversation-thread-a5549d2fbc3c.js') {
     edits.push([
       'description:(0,yA.jsx)(W,{id:`localConversation.sideChat.empty.description`,defaultMessage:`Side chats are temporary and disappear when you close the app.`,description:`Explains that ephemeral side chats disappear when the app is closed`})',
-      'description:window.workbenchSidechatThreads.isAttached(r,t)?`侧边对话已保存在左侧父对话下，关闭面板后仍可打开。`:(0,yA.jsx)(W,{id:`localConversation.sideChat.empty.description`,defaultMessage:`Side chats are temporary and disappear when you close the app.`,description:`Explains that ephemeral side chats disappear when the app is closed`})',
+      'description:window.workbenchSidechatThreads.isAttached(r,t)?`侧边对话已保存在父对话的 Summary 中，关闭面板后仍可打开。`:(0,yA.jsx)(W,{id:`localConversation.sideChat.empty.description`,defaultMessage:`Side chats are temporary and disappear when you close the app.`,description:`Explains that ephemeral side chats disappear when the app is closed`})',
+    ], [
+      'function OT(e){let t=(0,AT.c)(59)',
+      'function OT(e){let scope=ue(ml),conversationId=scope.value.routeKind===`local-thread`?scope.value.conversationId:null,hostId=R($i,conversationId)??`local`,isVisible=Bh()&&!e.isHidden;return(0,MT.jsxs)(MT.Fragment,{children:[(0,MT.jsx)(YardNativeSummary,e),conversationId?window.workbenchSidechatSummary({hostId,conversationId,isVisible,components:Z,list:params=>Fs(scope,hostId).sendRequest(`thread/list`,params),renderChild:window.workbenchSidechatRow}):null]})}function YardNativeSummary(e){let t=(0,AT.c)(59)',
     ]);
   } else return content;
   let source = content.toString('utf8');

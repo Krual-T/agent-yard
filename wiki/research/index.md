@@ -42,6 +42,7 @@
 * [system-prompts](system-prompts/)
 * [taihu-blue-algae-service](taihu-blue-algae-service/)
 * [testing](testing/)
+* [uav-water-segmentation](uav-water-segmentation/)
 * [wiki-retrieval](wiki-retrieval/)
 
 ## 文档
