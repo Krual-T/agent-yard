@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日保留侧栏DOM，加入展开240ms、收起200ms过渡；支持连点反转，已通过独立CLI和窄屏验证
+- [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月18日复核正式仍运行旧版；新版起步有55ms样式重算，首屏文件夹图标已改内联SVG并通过阻断资源与CLI验证，待部署
 - [Codex Yard（原 AgentWorkbench）](wiki/projects/agent-task-workbench.md) — 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 - [Yard 状态归属与后端复用](wiki/projects/codex-yard/thread-state-ownership.md) — 11月18日已部署39947232；已定位重复项目并修复空白预热对话，修复待部署
 - [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日启动优化99f43de6列表冷0.32秒、刷新0.26秒；主模块含2.3万函数，425个异步模块反向依赖，需恢复边界拆包

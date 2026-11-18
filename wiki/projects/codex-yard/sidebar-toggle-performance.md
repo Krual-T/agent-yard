@@ -1,14 +1,14 @@
 ---
 type: Diagnostic
 title: Yard 左侧边栏开合与过渡动画
-description: 11月18日保留侧栏DOM，加入展开240ms、收起200ms过渡；支持连点反转，已通过独立CLI和窄屏验证
+description: 11月18日复核正式仍运行旧版；新版起步有55ms样式重算，首屏文件夹图标已改内联SVG并通过阻断资源与CLI验证，待部署
 tags: [codex-yard, performance, sidebar, animation]
 status: stable
 sources:
   - id: request-20261118
     resource: codex://threads/01a1ec45-233f-7611-867f-b84a68a99537
     author: human:tang-shaokun
-    title: 左侧边栏打开和关闭卡顿，并要求改善过渡动画
+    title: 侧栏开合卡顿、过渡动画和刷新时项目图标缺失反馈
   - id: implementation-20261118
     resource: git://lifekernel/5fb327f8/projects/codex-yard/src/native/sidebar-motion.ts
     author: agent:jarvis
@@ -21,6 +21,14 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-toggle-20261118/final-comparison/summary.json
     author: agent:jarvis
     title: 最终版本新旧对照，每种操作各三次的计时
+  - id: followup-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-followup-20261118/summary.json
+    author: agent:jarvis
+    title: 用户录屏、正式运行版本、样式重算采样与图标验证的复核摘要
+  - id: startup-icon-20261118
+    resource: git://lifekernel/e1683836/projects/codex-yard/src/native/startup-sidebar-view.tsx
+    author: agent:jarvis
+    title: 轻量首屏改用与固定界面相同的文件夹SVG
 generated:
   by: agent:jarvis
 ---
@@ -28,6 +36,20 @@ generated:
 # Yard 左侧边栏开合与过渡动画
 
 2026-11-18，汤少坤反馈左侧边栏展开和收起都很卡，并追加要求改善过渡动画、让操作更顺滑。本轮实现保留普通开合时的侧栏组件，加入展开240ms、收起200ms的平移和淡入淡出；最终实现`5fb327f8`已合入本地`main`。本轮尚未更新正式实例。
+
+## 反馈复核：正式版本、起步等待与首屏图标
+
+2026-11-18中午，汤少坤补充6.17秒录屏，反馈仍卡顿，以及刷新后先出现的项目列表缺少正常文件夹图标。
+
+正式实例的部署记录和实际HTTP资源均指向`0864987c`，资源前缀为`/web-renderer-v24`；实际返回的入口脚本不含`workbenchAnimateSidebar`，运行源码也没有`sidebar-motion.ts`。上一轮`5fb327f8`的侧栏保留和过渡动画尚未部署。录屏可见收起时正文移位、展开时列表出现；这次反馈对应旧的运行版本。正式daemon已是CLI `0.169.1`，与前端是否更新分别核对。
+
+隔离环境对新版再次采样，180条合成会话、5个项目、1440×900视口下，一次聊天页展开的点击处理为74.4ms，其中55.2ms用于2225个元素的样式重算，随后开始位移动画。跟踪栈指向`workbenchAnimateSidebar`提交状态后的几何读取；额外的失效跟踪记录到`inert`、`aria-hidden`、侧栏状态属性和`:has()`关联规则引起的样式失效。这解释了上一轮仍有约100ms起步等待的一处主要开销。定位采样带有性能分析开销，速度对照继续采用下方多样本计时。后续优化应缩小状态变化影响的样式范围、减少动画起步前的同步重算，并保留收起后的键盘和辅助技术隔离。
+
+首屏图标问题来自`startup-sidebar-view.tsx`直接用文字`▱`占位。该视图先显示真实列表元数据，完整界面接管后才使用文件夹图形。修复`e1683836`原位复用固定界面`FolderOpen`的SVG路径，设置16px尺寸、`currentColor`描边和独立样式；长项目名继续省略。图标随轻量首屏一起显示，无需等待工作区样式、字体或图标模块。
+
+图标修复已通过类型检查和333项自动化检查。在屏蔽桌面App及个人Codex配置的环境中，阻断完整运行时及全部延迟CSS后，5个项目的文件夹仍可见，暗色描边正确；首屏接管、提前选中、直达路由、项目和分区折叠恢复通过。修正了该验证脚本的旧数据：折叠恢复使用后端项目ID。单轮冷启动列表约0.27秒、刷新约0.15秒，完整工作区分别约6.18秒、3.05秒；这些时间保留了首屏和完整界面的阶段差别。真实CLI `0.169.1`搭配loopback Responses模型验证开合、草稿保留、历史展开、继续发送和运行中回复恢复，页面异常为0。
+
+本轮诊断和图标修复尚未更新正式实例。原始录屏抽帧、CPU与样式跟踪、图标截图及验证日志保存在私有`.local/sidebar-followup-20261118/`。
 
 ## 卡顿原因与实现
 
