@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, ArrowRight, AtSign, ChevronDown, FolderOpen, PanelLeft, Pin, PinOff, Search, SquarePen, SquareTerminal } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, FolderOpen, PanelLeft, Pin, PinOff, Search, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
@@ -516,6 +516,11 @@ function App() {
       ...(forwardEnabled ? [{ key: 'forward', label: 'Forward', group: 'Navigation', icon: <ArrowRight size={14} />, run: () => window.history.forward() }] : []),
       { key: 'sidebar', label: 'Toggle sidebar', group: 'Panels', icon: <PanelLeft size={14} />, run: toggleSidebar },
       ...(terminalAvailable ? [{ key: 'terminal', label: 'Open terminal', group: 'Panels', icon: <SquareTerminal size={14} />, run: toggleTerminal }] : []),
+      { key: 'scheduled', label: 'Go to scheduled tasks', group: 'Navigation', icon: <CalendarClock size={14} />, run: () => {
+        const query = new URLSearchParams({ initialRoute: '/automations' });
+        if (route) query.set('workspaceReturn', route);
+        location.assign('/?' + query);
+      } },
       { key: 'plugins', label: 'Go to skills', group: 'Skills', icon: <AtSign size={14} />, run: () => location.assign(workspacePlugins) },
     ];
   }

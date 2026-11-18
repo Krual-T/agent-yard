@@ -703,7 +703,8 @@ try {
             await header.getByRole('button', { name: rowTitle, exact: true }).waitFor();
             assert.equal(await editor.textContent(), branchDraft);
             await chatActions.click();
-            await page.getByRole('menuitem', { name: 'Fork', exact: true }).click();
+            await page.getByRole('menuitem', { name: 'Fork', exact: true }).press('ArrowRight');
+            await page.getByRole('menu', { name: 'Fork', exact: true }).getByRole('menuitem', { name: 'Fork chat', exact: true }).click();
             await page.waitForURL(url => {
               const to = url.searchParams.get('initialRoute');
               return !!to?.startsWith('/local/') && to !== '/local/' + thread.id && to !== '/local/' + branchId;

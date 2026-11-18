@@ -39,6 +39,8 @@ const probeHomeTerminal = process.argv.includes('--probe-home-terminal');
 const probeShellActions = process.argv.includes('--probe-shell-actions');
 const probeChatCopy = process.argv.includes('--probe-chat-copy');
 const probeRecents = process.argv.includes('--probe-recents');
+const probeScheduleFork = process.argv.includes('--probe-schedule-fork');
+assert.ok(!probeScheduleFork || process.argv.includes('--reference-only'), 'The attached scheduler probe applies to the reference.');
 const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
 const olderAnswer = 'Answer from the historical search fixture.';
@@ -67,6 +69,19 @@ function contextOptions(variant: Variant): BrowserContextOptions {
 async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
   checkSend?: (page: Page) => Promise<void>, peer?: Awaited<ReturnType<typeof createFakeCodex>>) {
   const frames: Frame[] = [];
+  const scheduledRequests = new Set<string>();
+  const scheduledResponses: Array<{ responseType?: string; error?: string }> = [];
+  if (probeScheduleFork) page.on('websocket', socket => {
+    if (!socket.url().endsWith('/native-host')) return;
+    socket.on('framesent', frame => {
+      const message = JSON.parse(String(frame.payload));
+      if (message.type === 'fetch' && message.url === 'vscode://codex/automation-create') scheduledRequests.add(message.requestId);
+    });
+    socket.on('framereceived', frame => {
+      const message = JSON.parse(String(frame.payload));
+      if (scheduledRequests.has(message.requestId)) scheduledResponses.push({ responseType: message.responseType, error: message.error });
+    });
+  });
   const projectState: Array<{ phase: string; method: string; key?: string; value?: unknown }> = [];
   function traceProjectState(target: Page, phase: string) {
     if (!probeHomeProject) return;
@@ -309,6 +324,48 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   else await page.getByText(answer, { exact: true }).waitFor();
   await waitForModel(page);
   await take('conversation');
+  if (probeScheduleFork) {
+    const trigger = page.getByRole('button', { name: 'Chat actions', exact: true });
+    await trigger.click();
+    await page.getByRole('menuitem', { name: 'Fork', exact: true }).press('ArrowRight');
+    const fork = page.getByRole('menu', { name: 'Fork', exact: true });
+    await fork.waitFor({ timeout: 5_000 });
+    await take('fork-menu');
+    await writeFile(join(directory, 'fork-menu.txt'), await fork.ariaSnapshot());
+    await page.keyboard.press('Escape');
+    await fork.waitFor({ state: 'hidden' });
+    const schedule = page.getByRole('menuitem', { name: /^Add scheduled task/ });
+    if (await schedule.isVisible()) await page.keyboard.press('Escape');
+    await schedule.waitFor({ state: 'hidden' });
+    await trigger.click();
+    const messages: object[] = [];
+    const before = peer?.calls('thread/start').length;
+    page.on('framenavigated', frame => messages.push({ type: 'navigation', url: frame.url() }));
+    page.on('popup', popup => messages.push({ type: 'popup', url: popup.url() }));
+    const hostTrace = () => peer?.messages.filter(message => message.method?.startsWith('thread/') || message.method?.startsWith('turn/'))
+      .map(message => message.method) ?? [];
+    const priorHostTrace = hostTrace().length;
+    await schedule.press('Enter', { timeout: 5_000 });
+    const panel = page.getByRole('tab', { name: conversation, exact: true });
+    await panel.waitFor({ timeout: 8_000 });
+    const form = page.getByRole('tabpanel', { name: conversation, exact: true });
+    const prompt = form.getByRole('textbox', { name: 'Prompt', exact: true });
+    await prompt.waitFor({ timeout: 8_000 });
+    await take('schedule-open');
+    assert.equal(peer?.calls('thread/start').length, before, 'Opening the schedule composer must not start a turn.');
+    await writeFile(join(directory, 'schedule-open.json'), JSON.stringify({ url: page.url(), messages,
+      calls: hostTrace().slice(priorHostTrace), drafts: await page.locator(editorSelector).allTextContents(),
+      dialogs: await page.getByRole('dialog').allTextContents(), panels: await page.getByRole('tab').allTextContents(),
+      tree: await page.locator('body').ariaSnapshot() }, null, 2));
+    await prompt.fill('An isolated attached schedule fixture');
+    await form.getByRole('button', { name: 'Create scheduled task', exact: true }).click();
+    for (let i = 0; !scheduledResponses.length && i < 80; i++) await delay(100);
+    await writeFile(join(directory, 'schedule-create.json'), JSON.stringify(scheduledResponses, null, 2));
+    assert.equal(scheduledResponses[0]?.responseType, 'error');
+    assert.match(scheduledResponses[0]?.error ?? '', /请使用独立任务/);
+    assert.equal(peer?.calls('thread/start').length, before, 'The unsupported attach operation did not launch an independent task.');
+    return { frames, localEditorReadyAt };
+  }
   if (probeChatCopy) {
     const copies: Record<string, string> = {};
     const exportReads = () => peer?.calls('thread/turns/list').filter(call => call.params.threadId === firstThreadId && call.params.limit === 50) ?? [];
@@ -368,6 +425,12 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       await page.keyboard.press('Home');
       assert.equal(await page.locator(':focus').textContent(), 'Rename');
     }
+    await menu.getByRole('menuitem', { name: 'Fork', exact: true }).press('ArrowRight');
+    const fork = page.getByRole('menu', { name: 'Fork', exact: true });
+    await fork.getByRole('menuitem', { name: 'Fork chat', exact: true }).waitFor();
+    await take('fork-menu');
+    await page.keyboard.press('ArrowLeft');
+    await fork.waitFor({ state: 'hidden' });
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'hidden' });
   }
@@ -892,7 +955,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.

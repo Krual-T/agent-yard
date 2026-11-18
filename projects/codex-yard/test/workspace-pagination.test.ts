@@ -53,10 +53,10 @@ test('workspace paint does not release a directly opened history conversation', 
 
 test('only legacy tool routes load the pinned renderer in the source host', () => {
   for (const route of ['/settings', '/settings/general-settings', '/settings/appearance?tab=theme',
-    '/plugins', '/plugins/example', '/skills', '/avatar-overlay?initialRoute=%2Favatar-overlay']) {
+    '/plugins', '/plugins/example', '/skills', '/automations', '/automations?filter=active', '/avatar-overlay?initialRoute=%2Favatar-overlay']) {
     assert.ok(usesPinnedToolRenderer(route), route);
   }
-  for (const route of ['/', '/local/conversation', '/remote-ssh-fixture/plugins', '/settings-preview', '//plugins/other']) {
+  for (const route of ['/', '/local/conversation', '/remote-ssh-fixture/plugins', '/settings-preview', '/automations-preview', '//plugins/other']) {
     assert.ok(!usesPinnedToolRenderer(route), route);
   }
 });

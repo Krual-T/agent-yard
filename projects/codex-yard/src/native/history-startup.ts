@@ -13,7 +13,7 @@ export function workspaceThreadRoute(hostId: string, threadId: string) {
 }
 
 export function usesPinnedToolRenderer(route: string) {
-  return /^\/(?:settings|plugins|skills|avatar-overlay)(?:[/?#]|$)/.test(route);
+  return /^\/(?:settings|plugins|skills|automations|avatar-overlay)(?:[/?#]|$)/.test(route);
 }
 
 export function parseWorkspaceThreadRoute(route: string) {

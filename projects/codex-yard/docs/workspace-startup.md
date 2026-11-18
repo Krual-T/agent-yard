@@ -140,7 +140,9 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 会话标题栏操作复用改名、置顶、侧聊、整段分支和安全归档。消息级分支继续严格按选中的 turn ID 截止。标题栏与侧栏归档共用进行中会话的确认，确认前后核对实际 turn ID。真实 CLI 验证侧聊、两种分支、返回原草稿与归档，见 `.local/workspace-source-cli-header-actions-final/report.json`。
 
-标题栏 Copy 子菜单支持本机会话链接、Markdown 和工作目录。点击复制 Markdown 才按原始游标分页读取历史。隔离对照中，52 轮历史的剪贴板文本与顺序一致，候选仅在点击时请求两页；见 `.local/workspace-style-chat-copy-aligned/report.json`。定时任务入口、分支目的地选择、远程链接对照及菜单像素差异仍待处理。
+标题栏 Copy 子菜单支持本机会话链接、Markdown 和工作目录。点击复制 Markdown 才按原始游标分页读取历史。隔离对照中，52 轮历史的剪贴板文本与顺序一致，候选仅在点击时请求两页；见 `.local/workspace-style-chat-copy-aligned/report.json`。Fork 子菜单和原版一样先展开，再选择 Fork chat。真实 CLI 通过整段分支、消息级分支和返回草稿校验，见 `.local/workspace-source-cli-fork-submenu/report.json`。远程链接与菜单截图仍待对齐。
+
+搜索里的 Go to scheduled tasks 按需打开现有 Scheduled 页面，运行结果跳转回 React 工作区。隔离验证覆盖创建、执行、暂停、异常解除、结果会话和导航前原草稿，见 `.local/workspace-source-scheduled-verified/result.json`。原版标题菜单的附着定时任务表单可打开，但实际保存会被现有宿主拒绝，见 `.local/workspace-style-original-attached-save/reference/schedule-create.json`。现有独立定时任务仍沿用同一个调度服务。
 
 Recents 首次仅挂载 20 行。滚轮、触屏滚动和键盘可在原列表继续加载；已收到的元数据按需展示，耗尽后按主机请求下一页，刷新时忽略返回的旧页。54 条会话的隔离对照从 20 行滚动到 54 行，可打开最后一条真实会话。候选只在滚动后请求一次后续游标，见 `.local/workspace-style-recents-paging/report.json`。
 

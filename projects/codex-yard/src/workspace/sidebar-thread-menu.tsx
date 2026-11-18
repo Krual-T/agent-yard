@@ -86,25 +86,27 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const copyTrigger = useRef<HTMLButtonElement>(null);
+  const forkTrigger = useRef<HTMLButtonElement>(null);
   const submenu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [copyOpen, setCopyOpen] = useState(false);
+  const [subview, setSubview] = useState<'copy' | 'fork'>();
+  const subtrigger = subview === 'copy' ? copyTrigger : forkTrigger;
   function close() {
-    setCopyOpen(false);
+    setSubview(undefined);
     menu.current?.hidePopover();
     trigger.current?.focus({ preventScroll: true });
   }
   function choose(action: () => void) { close(); action(); }
-  function closeCopy() {
-    setCopyOpen(false);
-    copyTrigger.current?.focus({ preventScroll: true });
+  function closeSubmenu() {
+    setSubview(undefined);
+    subtrigger.current?.focus({ preventScroll: true });
   }
   useLayoutEffect(() => {
-    if (!copyOpen || !submenu.current || !menu.current || !copyTrigger.current) return;
+    if (!subview || !submenu.current || !menu.current || !subtrigger.current) return;
     const element = submenu.current;
     element.showPopover();
     const surface = menu.current.getBoundingClientRect();
-    const anchor = copyTrigger.current.getBoundingClientRect();
+    const anchor = subtrigger.current.getBoundingClientRect();
     const { width, height } = element.getBoundingClientRect();
     const preferred = surface.left >= width + 12 ? surface.left - width - 3 : surface.right + 3;
     Object.assign(element.style, {
@@ -113,7 +115,12 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
     });
     element.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     return () => element.hidePopover();
-  }, [copyOpen]);
+  }, [subview, subtrigger]);
+  function openSubmenu(event: KeyboardEvent<HTMLButtonElement>, target: 'copy' | 'fork') {
+    if (event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    setSubview(target);
+  }
   return <>
     <button type="button" ref={trigger} title="Chat actions" aria-label="Chat actions" aria-haspopup="menu" aria-expanded={open}
       className="yard-source-header-actions" popoverTarget={id} onClick={event => {
@@ -126,7 +133,7 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
     <div id={id} ref={menu} popover="auto" role="menu" aria-label="Chat actions" className="yard-source-thread-menu yard-source-header-menu"
       onToggle={event => {
         setOpen(event.newState === 'open');
-        if (event.newState === 'closed') setCopyOpen(false);
+        if (event.newState === 'closed') setSubview(undefined);
       }} onKeyDown={event => {
         if (event.key === 'Tab' || event.key === 'Escape') {
           if (event.key === 'Escape') event.preventDefault();
@@ -139,28 +146,36 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
       </button>
       <div role="separator" />
       {sidechat && <button type="button" role="menuitem" onClick={() => choose(sidechat)}><MessageSquarePlus size={16} />New side chat</button>}
-      <button type="button" role="menuitem" onClick={() => choose(fork)}><GitFork size={16} />Fork</button>
+      <button type="button" role="menuitem" ref={forkTrigger} aria-haspopup="menu" aria-expanded={subview === 'fork'}
+        aria-controls={id + '-fork'} onClick={() => setSubview(subview === 'fork' ? undefined : 'fork')}
+        onKeyDown={event => openSubmenu(event, 'fork')}>
+        <GitFork size={16} />Fork<ChevronRight size={14} className="yard-source-submenu-caret" />
+      </button>
       <div role="separator" />
-      <button type="button" role="menuitem" ref={copyTrigger} aria-haspopup="menu" aria-expanded={copyOpen}
-        aria-controls={id + '-copy'} onClick={() => setCopyOpen(value => !value)} onKeyDown={event => {
-          if (event.key === 'ArrowRight') { event.preventDefault(); setCopyOpen(true); }
-        }}><Copy size={16} />Copy<ChevronRight size={14} className="yard-source-submenu-caret" /></button>
-      {copyOpen && <div ref={submenu} id={id + '-copy'} role="menu" aria-label="Copy" popover="manual" className="yard-source-thread-menu yard-source-copy-menu"
+      <button type="button" role="menuitem" ref={copyTrigger} aria-haspopup="menu" aria-expanded={subview === 'copy'}
+        aria-controls={id + '-copy'} onClick={() => setSubview(subview === 'copy' ? undefined : 'copy')}
+        onKeyDown={event => openSubmenu(event, 'copy')}>
+        <Copy size={16} />Copy<ChevronRight size={14} className="yard-source-submenu-caret" />
+      </button>
+      {subview && <div ref={submenu} id={id + '-' + subview} role="menu" aria-label={subview === 'copy' ? 'Copy' : 'Fork'}
+        popover="manual" className="yard-source-thread-menu yard-source-header-submenu" data-source-submenu={subview}
         onKeyDown={event => {
           if (event.key === 'ArrowLeft' || event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            closeCopy();
+            closeSubmenu();
           } else if (event.key !== 'Tab') {
             event.stopPropagation();
             moveMenuFocus(event);
           }
         }}>
+        {subview === 'fork' ? <button type="button" role="menuitem" onClick={() => choose(fork)}><GitFork size={16} />Fork chat</button> : <>
         <button type="button" role="menuitem" onClick={() => choose(() => copy('link'))}><Copy size={16} />Copy deeplink</button>
         <button type="button" role="menuitem" onClick={() => choose(() => copy('markdown'))}><Copy size={16} />Copy as Markdown</button>
         <button type="button" role="menuitem" disabled={!hasDirectory} onClick={() => choose(() => copy('directory'))}>
           <Copy size={16} />Copy working directory
         </button>
+        </>}
       </div>}
       <div role="separator" />
       <button type="button" role="menuitem" disabled={pending} onClick={() => choose(() => archive(trigger.current!))}>
