@@ -40,7 +40,7 @@ function yardPreparingUserMessage({ conversationId, hostId, message }) {
     ref: end, className: "py-4", "data-yard-preparing-message": message.id,
     children: [(0, PA.jsx)(Jv, { speaker: "user" }), (0, PA.jsx)(sy, {
       message: message.text, cwd: message.cwd, threadId: conversationId, hostId,
-      hideActions: true, sentAtMs: null, messageStatus: "正在发送…",
+      hideActions: true, sentAtMs: null,
     })],
   });
 }
