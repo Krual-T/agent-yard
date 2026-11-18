@@ -9,6 +9,18 @@ generated:
   by: agent:jarvis
   at: '2026-11-18T02:23:01+08:00'
 sources:
+- id: send-bubble-label-deployment-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-label-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 10点38分部署0864987c和v24资源，移除发送附带状态并恢复原有运行中转发
+- id: send-bubble-label-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-label-20261118/standalone/
+  author: agent:jarvis
+  title: 干净源码屏蔽App后的七项发送界面与六项独立CLI验证，准备气泡截图仅有原文
+- id: send-bubble-label-removal-20261118
+  resource: git://lifekernel/0864987c/projects/codex-yard/src/native/message-submission-renderer.ts
+  author: agent:jarvis
+  title: 按本人要求移除准备气泡下方的正在发送附带文案，保留立即显示原文及既有顺序与队列处理
 - id: send-bubble-order-deployment-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-order-20261118/deployment/deployment-result.json
   author: agent:jarvis
@@ -52,7 +64,7 @@ sources:
 - id: send-bubble-feedback-20261118
   resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
   author: human:tang-shaokun
-  title: 反馈本人发送气泡延迟，部署后补充Thinking先出现及队列消息提前冒出发送气泡
+  title: 反馈本人发送气泡延迟，补充Thinking与队列问题，随后要求移除发送附带状态
 - id: send-bubble-validation-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-optimism-20261118/result.json
   author: agent:jarvis
@@ -273,6 +285,10 @@ sources:
 
 沿用本人既有“重新部署去吧”的授权，2026-11-18 10:09（UTC+8），正式8765切换至已验证固定源码 `4d73d0ec`，网页进程2164542，资源命名空间v23。HTTP与Tailscale HTTPS的22项资源检查通过，包含消息列表顺序适配与队列排除条件。共享daemon1870678保持原启动标识，生产CLI继续为 `0.164.0`；调度器正常，两台设备的通知密钥、订阅与偏好核对一致，两条转发规则继续保持停止。刷新页面后加载新版。[^send-bubble-order-deployment-20261118]
 
+本人随后要求删除气泡下方的“正在发送…”附带状态。修改 `0864987c` 移除准备气泡的 `messageStatus` 参数，立即显示的气泡只呈现用户原文；消息顺序、确认交接和队列路径沿用既有实现。资源命名空间更新为v24。[^send-bubble-label-removal-20261118]
+
+类型检查及332项普通测试通过；干净源码屏蔽桌面App及个人配置后，七项发送界面和六项真实CLI验证通过，页面异常为0。准备阶段截图确认气泡下方没有附带状态，实际测试CLI为 `0.169.1`。2026-11-18 10:38（UTC+8），正式8765更新至 `0864987c`，网页进程2195676，HTTP和Tailscale HTTPS的22项资源检查通过。共享daemon1870678及生产CLI `0.164.0` 保持原值，通知密钥、订阅与偏好保留；切换前正在运行的小新“蓝藻标注”转发已恢复，另一条规则继续保持停止。刷新页面加载v24资源。[^send-bubble-label-validation-20261118][^send-bubble-label-deployment-20261118]
+
 [^send-bubble-feedback-20261118]: 本人反馈及进一步澄清见sources同名条目。
 [^send-bubble-validation-20261118]: 私人证据目录中的 `probe.mjs`、`result.json` 与四组截图；后端为合成协议夹具，未调用外部模型。
 [^send-bubble-fix-20261118]: 修复实现见sources同名条目；实现与界面验收脚本一同提交。
@@ -285,6 +301,9 @@ sources:
 [^send-bubble-order-cli-20261118]: 私人验收目录的 `result.json` 与截图；CLI和提供方均为独立测试实例。
 [^send-bubble-order-baseline-20261118]: 私人证据目录的 `result.json`、`early-thinking.png` 与断言失败日志。
 [^send-bubble-order-deployment-20261118]: 私人部署目录的 `deployment-result.json`、`preflight.log` 与转发前后快照；保留上一版固定源码作为回退。
+[^send-bubble-label-removal-20261118]: 本人要求见发送气泡反馈来源；源码改动见sources同名条目。
+[^send-bubble-label-validation-20261118]: 私人验收目录中的 `send-ui/result.json`、`send-ui/preparation-held.png`、`cli/result.json`；类型检查和普通测试日志保存在其上级目录。
+[^send-bubble-label-deployment-20261118]: 私人部署目录中的 `deployment-result.json` 及转发前后快照；保留上一版固定源码作为回退。
 
 ## 模型长等待与续接（2026-11-17）
 
