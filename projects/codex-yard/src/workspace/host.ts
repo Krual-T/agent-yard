@@ -54,6 +54,22 @@ export function initialHistory(threadId: string, hostId: string) {
     ?? history(threadId, null, hostId);
 }
 
+export async function readTranscriptTurns(threadId: string, hostId: string) {
+  const seen = new Set<string>();
+  const turns = new Map<string, TurnSummary>();
+  let cursor: string | null = null;
+  do {
+    const page: Page<TurnSummary> = await request('thread/turns/list', {
+      threadId, cursor, limit: 50, sortDirection: 'desc', itemsView: 'summary',
+    }, { hostId });
+    for (const turn of page.data) if (!turns.has(turn.id)) turns.set(turn.id, turn);
+    cursor = page.nextCursor;
+    if (cursor && seen.has(cursor)) throw new Error('The host returned a repeated conversation cursor.');
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return [...turns.values()].reverse();
+}
+
 export async function readTurnActivity(threadId: string, turnId: string, hostId = 'local') {
   let cursor: string | null = null;
   const seen = new Set<string>();

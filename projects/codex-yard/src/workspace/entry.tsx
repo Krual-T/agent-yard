@@ -11,6 +11,7 @@ import { ConversationPanels } from './conversation-panels.tsx';
 import { TurnStream } from './turn-stream.ts';
 import { ArchiveConfirmation, HeaderChatActions, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
+import { copyChat } from './thread-copy.ts';
 import { useCommandApprovals } from './command-approvals.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { HomeTerminal } from './home-terminal.tsx';
@@ -469,6 +470,7 @@ function App() {
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
         pending={!!confirmation} rename={() => titleControl.current?.edit()}
         pin={() => void pin(id, !threadSidebar?.pinnedIds.includes(id), hostId).catch(reportFault)} fork={() => void branch()}
+        copy={action => void copyChat(action, id, hostId, title, page?.thread?.cwd).catch(reportFault)} hasDirectory={!!page?.thread?.cwd}
         archive={trigger => void requestArchive({ id, hostId, title }, trigger).catch(reportFault)}
         sidechat={hostId === 'local' && sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
       <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
@@ -36,10 +37,14 @@ const probeSearch = process.argv.includes('--probe-search');
 const probeHomeProject = process.argv.includes('--probe-home-project');
 const probeHomeTerminal = process.argv.includes('--probe-home-terminal');
 const probeShellActions = process.argv.includes('--probe-shell-actions');
+const probeChatCopy = process.argv.includes('--probe-chat-copy');
 const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
 const olderAnswer = 'Answer from the historical search fixture.';
 const activityText = 'Investigating the isolated workspace';
+const copyHistorySize = 51;
+const copyPrompt = (index: number) => 'Stored question ' + index + '.';
+const copyAnswer = (index: number) => 'Stored answer ' + index + '.';
 const messageHeading = 'Rendered workspace report';
 const messageList = 'Scoped history';
 const messageCode = 'printf "yard"';
@@ -272,6 +277,49 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   else await page.getByText(answer, { exact: true }).waitFor();
   await waitForModel(page);
   await take('conversation');
+  if (probeChatCopy) {
+    const copies: Record<string, string> = {};
+    const exportReads = () => peer?.calls('thread/turns/list').filter(call => call.params.threadId === firstThreadId && call.params.limit === 50) ?? [];
+    const trigger = page.getByRole('button', { name: 'Chat actions', exact: true });
+    const copyItem = page.getByRole('menuitem', { name: 'Copy', exact: true });
+    const submenu = page.getByRole('menu', { name: 'Copy', exact: true });
+    if (!reference) {
+      await trigger.click();
+      await copyItem.press('ArrowRight');
+      await submenu.waitFor();
+      await page.keyboard.press('Escape');
+      await submenu.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator(':focus').textContent(), 'Copy');
+      await page.keyboard.press('Escape');
+      await copyItem.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Chat actions');
+    }
+    for (const label of ['Copy deeplink', 'Copy as Markdown', 'Copy working directory']) {
+      if (!reference && label !== 'Copy working directory') assert.deepEqual(exportReads(), []);
+      await page.evaluate(() => navigator.clipboard.writeText('yard fixture clipboard'));
+      await trigger.click();
+      await copyItem.press('ArrowRight');
+      if (label === 'Copy deeplink') await take('conversation-header-copy');
+      await submenu.getByRole('menuitem', { name: label, exact: true }).click();
+      const deadline = performance.now() + 5_000;
+      do {
+        copies[label] = await page.evaluate(() => navigator.clipboard.readText());
+        if (copies[label] && copies[label] !== 'yard fixture clipboard') break;
+        await delay(60);
+      } while (performance.now() < deadline);
+      assert.notEqual(copies[label], 'yard fixture clipboard', label + ' did not update the clipboard');
+      assert.ok(copies[label], label + ' copied an empty result');
+    }
+    await writeFile(join(directory, 'conversation-copies.json'), JSON.stringify(copies, null, 2));
+    assert.equal(copies['Copy deeplink'], 'codex://threads/' + firstThreadId);
+    assert.equal(copies['Copy working directory'], peer?.threads.get(firstThreadId)?.cwd);
+    assert.equal(copies['Copy as Markdown'], [
+      '# ' + conversation,
+      ...Array.from({ length: copyHistorySize }, (_, index) => ['> ' + copyPrompt(index), copyAnswer(index)]).flat(),
+      '> Workspace parity question.', answer,
+    ].join('\n\n') + '\n');
+    if (!reference) assert.deepEqual(exportReads().map(call => call.params.cursor), [null, '50']);
+  }
   if (probeShellActions) {
     const trigger = page.getByRole('button', { name: 'Chat actions', exact: true });
     await trigger.click();
@@ -715,6 +763,11 @@ async function createFixture(directory: string, project: string) {
       backend.threads.set(id, fixtureThread(id, project, {
         name, reasoningEffort: 'high', updatedAt: date.getTime() / 1000 - 3_600 - index * 60, path: join(directory, id + '.jsonl'),
         turns: [
+          ...(probeChatCopy && index === 0 ? Array.from({ length: copyHistorySize }, (_, position) =>
+            fixtureTurn('export-' + position, [
+              { id: 'export-question-' + position, type: 'userMessage', content: [{ type: 'text', text: copyPrompt(position), text_elements: [] }] },
+              { ...agentItem('export-answer-' + position, copyAnswer(position)), phase: 'final_answer' },
+            ])) : []),
           ...(probeMessages && index === 0 ? ['First', 'Second', 'Third'].map(word =>
             fixtureTurn('old-' + word, [
               { id: 'old-question-' + word, type: 'userMessage', content: [{ type: 'text', text: word + ' stored prompt.', text_elements: [] }] },
@@ -807,7 +860,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -822,7 +875,7 @@ try {
             try {
               const context = await browser.newContext(contextOptions(variant));
               try {
-                if (probeMessages) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
+                if (probeMessages || probeChatCopy) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
                 const page = await context.newPage();
                 const errors: string[] = [];
                 page.on('pageerror', error => errors.push(error.message));
@@ -841,7 +894,7 @@ try {
       const report = { compared: captures.length === 2, control, differences, editorTimings,
         sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar,
         searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace), homeProjectVerified: probeHomeProject,
-        homeTerminalVerified: probeHomeTerminal };
+        homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

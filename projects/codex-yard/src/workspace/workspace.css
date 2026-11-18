@@ -109,7 +109,18 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-thread-menu button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; text-align: start; padding: 0 3px; border-radius: 6px; }
 .yard-source-thread-menu button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
 .yard-source-thread-menu [role="separator"] { margin: 4px 0; border-top: 1px solid var(--color-border); }
-.yard-source-header-menu { width: min(194px, calc(100vw - 16px)); }
+.yard-source-header-menu, .yard-source-copy-menu {
+  padding: 4px; border: 0; border-radius: 20px;
+  outline: 1px solid var(--color-border-overlay);
+  background: color-mix(in oklab, var(--color-surface-elevated-secondary) 90%, transparent);
+  backdrop-filter: blur(4px);
+}
+.yard-source-copy-menu { width: min(260px, calc(100vw - 16px)); }
+:is(.yard-source-header-menu, .yard-source-copy-menu) > button {
+  min-height: 28.56px; padding-inline: 8px; border-radius: 12px; outline: 0;
+}
+.yard-source-header-menu > [role="separator"] { margin-inline: 8px; }
+.yard-source-submenu-caret { margin-inline-start: auto; color: var(--color-text-tertiary); }
 .yard-source-header-actions { position: absolute; z-index: 32; inset: 9px 122px auto auto; display: grid; place-content: center; width: 28px; height: 28px; border-radius: 10px; color: var(--color-text-tertiary); }
 .yard-source-header-actions:is(:hover, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
 .yard-source-sidebar-error { background: var(--color-surface); color: var(--color-text-danger); padding: 4px 16px; font-size: 13px; }

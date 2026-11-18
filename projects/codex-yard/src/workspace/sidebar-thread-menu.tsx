@@ -1,8 +1,9 @@
-import { Archive, Ellipsis, GitFork, MessageSquarePlus, Pencil, Pin, PinOff } from 'lucide-react';
+import { Archive, ChevronRight, Copy, Ellipsis, GitFork, MessageSquarePlus, Pencil, Pin, PinOff } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { ChatCopy } from './thread-copy.ts';
 
 function moveMenuFocus(event: KeyboardEvent<HTMLDivElement>) {
-  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:enabled'));
+  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > [role="menuitem"]:enabled'));
   if (!buttons.length) return;
   const current = buttons.findIndex(button => button === document.activeElement);
   const index = event.key === 'ArrowDown' ? (current + 1) % buttons.length :
@@ -76,27 +77,57 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, choose, close }: {
   </div>;
 }
 
-export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive, sidechat }: {
+export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive, sidechat, copy, hasDirectory }: {
   pinned: boolean; pending: boolean;
   rename(): void; pin(): void; fork(): void; archive(trigger: HTMLButtonElement): void; sidechat?(): void;
+  copy(action: ChatCopy): void; hasDirectory: boolean;
 }) {
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const copyTrigger = useRef<HTMLButtonElement>(null);
+  const submenu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
   function close() {
+    setCopyOpen(false);
     menu.current?.hidePopover();
     trigger.current?.focus({ preventScroll: true });
   }
   function choose(action: () => void) { close(); action(); }
+  function closeCopy() {
+    setCopyOpen(false);
+    copyTrigger.current?.focus({ preventScroll: true });
+  }
+  useLayoutEffect(() => {
+    if (!copyOpen || !submenu.current || !menu.current || !copyTrigger.current) return;
+    const element = submenu.current;
+    element.showPopover();
+    const surface = menu.current.getBoundingClientRect();
+    const anchor = copyTrigger.current.getBoundingClientRect();
+    const { width, height } = element.getBoundingClientRect();
+    const preferred = surface.left >= width + 12 ? surface.left - width - 3 : surface.right + 3;
+    Object.assign(element.style, {
+      left: Math.max(8, Math.min(innerWidth - width - 8, preferred)) + 'px',
+      top: Math.max(8, Math.min(anchor.top - 4, innerHeight - height - 8)) + 'px',
+    });
+    element.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    return () => element.hidePopover();
+  }, [copyOpen]);
   return <>
     <button type="button" ref={trigger} title="Chat actions" aria-label="Chat actions" aria-haspopup="menu" aria-expanded={open}
       className="yard-source-header-actions" popoverTarget={id} onClick={event => {
         const rect = event.currentTarget.getBoundingClientRect();
-        Object.assign(menu.current!.style, { right: Math.max(8, innerWidth - rect.right) + 'px', top: rect.bottom + 4 + 'px' });
+        const width = Math.min(220, innerWidth - 16);
+        Object.assign(menu.current!.style, {
+          width: width + 'px', left: Math.max(8, Math.min(rect.left, innerWidth - width - 7)) + 'px', top: rect.bottom + 2 + 'px',
+        });
       }}><Ellipsis size={16} aria-hidden="true" /></button>
     <div id={id} ref={menu} popover="auto" role="menu" aria-label="Chat actions" className="yard-source-thread-menu yard-source-header-menu"
-      onToggle={event => setOpen(event.newState === 'open')} onKeyDown={event => {
+      onToggle={event => {
+        setOpen(event.newState === 'open');
+        if (event.newState === 'closed') setCopyOpen(false);
+      }} onKeyDown={event => {
         if (event.key === 'Tab' || event.key === 'Escape') {
           if (event.key === 'Escape') event.preventDefault();
           close();
@@ -109,6 +140,28 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
       <div role="separator" />
       {sidechat && <button type="button" role="menuitem" onClick={() => choose(sidechat)}><MessageSquarePlus size={16} />New side chat</button>}
       <button type="button" role="menuitem" onClick={() => choose(fork)}><GitFork size={16} />Fork</button>
+      <div role="separator" />
+      <button type="button" role="menuitem" ref={copyTrigger} aria-haspopup="menu" aria-expanded={copyOpen}
+        aria-controls={id + '-copy'} onClick={() => setCopyOpen(value => !value)} onKeyDown={event => {
+          if (event.key === 'ArrowRight') { event.preventDefault(); setCopyOpen(true); }
+        }}><Copy size={16} />Copy<ChevronRight size={14} className="yard-source-submenu-caret" /></button>
+      {copyOpen && <div ref={submenu} id={id + '-copy'} role="menu" aria-label="Copy" popover="manual" className="yard-source-thread-menu yard-source-copy-menu"
+        onKeyDown={event => {
+          if (event.key === 'ArrowLeft' || event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            closeCopy();
+          } else if (event.key !== 'Tab') {
+            event.stopPropagation();
+            moveMenuFocus(event);
+          }
+        }}>
+        <button type="button" role="menuitem" onClick={() => choose(() => copy('link'))}><Copy size={16} />Copy deeplink</button>
+        <button type="button" role="menuitem" onClick={() => choose(() => copy('markdown'))}><Copy size={16} />Copy as Markdown</button>
+        <button type="button" role="menuitem" disabled={!hasDirectory} onClick={() => choose(() => copy('directory'))}>
+          <Copy size={16} />Copy working directory
+        </button>
+      </div>}
       <div role="separator" />
       <button type="button" role="menuitem" disabled={pending} onClick={() => choose(() => archive(trigger.current!))}>
         <Archive size={16} />Archive

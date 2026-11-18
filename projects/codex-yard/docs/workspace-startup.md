@@ -138,7 +138,9 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 首页的项目选择随第一批会话返回，使用原版在宿主持久化的 `selected-project`。清除项目和刷新均保留草稿；已保存项目不可用时，须显式选择项目或无项目才可发送。`--probe-home-project` 在原版和候选验证恢复与清除，并核对写入的原生值。真实 CLI 回归在刷新后发送并核对项目和目录，见 `.local/workspace-source-cli-saved-project/report.json`。同机 10 Mbps、50 ms 三轮候选首页左栏和编辑器可用为 656–672 ms、按键绘制为 835–884 ms，再点击会话到历史绘制为从导航起 1,021–1,067 ms，见 `.local/source-startup-saved-project/result.json`。
 
-会话标题栏操作复用改名、置顶、侧聊、整段分支和安全归档。消息级分支继续严格按选中的 turn ID 截止。标题栏与侧栏归档共用进行中会话的确认，确认前后核对实际 turn ID。真实 CLI 验证侧聊、两种分支、返回原草稿与归档，见 `.local/workspace-source-cli-header-actions-final/report.json`。菜单内部的复制子菜单、定时任务入口和截图仍待对齐。
+会话标题栏操作复用改名、置顶、侧聊、整段分支和安全归档。消息级分支继续严格按选中的 turn ID 截止。标题栏与侧栏归档共用进行中会话的确认，确认前后核对实际 turn ID。真实 CLI 验证侧聊、两种分支、返回原草稿与归档，见 `.local/workspace-source-cli-header-actions-final/report.json`。
+
+标题栏 Copy 子菜单支持本机会话链接、Markdown 和工作目录。点击复制 Markdown 才按原始游标分页读取历史。隔离对照中，52 轮历史的剪贴板文本与顺序一致，候选仅在点击时请求两页；见 `.local/workspace-style-chat-copy-aligned/report.json`。定时任务入口、分支目的地选择、远程链接对照及菜单像素差异仍待处理。
 
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
