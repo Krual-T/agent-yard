@@ -71,11 +71,14 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const reports: Record<string, unknown>[] = [];
 const earlyInputAt = Number(process.env.AGENTS_STARTUP_EARLY_INPUT_AT ?? '-1');
+const requireFullUnderOneSecond = process.argv.includes('--require-full-under-1s');
+const coldFullTimings: number[] = [];
+assert.ok(!requireFullUnderOneSecond || earlyInputAt < 0, 'Full-workspace checks do not use the temporary startup input');
 try {
   for (let round = 1; round <= Number(process.env.AGENTS_STARTUP_ROUNDS ?? 3); round++) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
-    await page.addInitScript(() => {
+    await page.addInitScript(checkOriginal => {
       const state = { firstRow: 0, paint: 0, inputEvent: 0, inputProcessed: 0, inputPaint: 0, earlyInput: 0, earlyPaint: 0,
         hosts: [] as string[], longTasks: [] as { at: number; ms: number }[] };
       Object.assign(window, { yardStartupProbe: state });
@@ -114,7 +117,26 @@ try {
         });
       });
       observer.observe(document, { childList: true, subtree: true });
-    });
+      if (!checkOriginal) return;
+      function probeOriginal() {
+        const root = document.querySelector('#root:not([inert])');
+        const shell = root?.querySelector('[data-app-shell-frame]');
+        const editor = shell?.querySelector<HTMLElement>('[data-codex-composer="true"][contenteditable="true"]');
+        const row = root?.querySelector('#app-shell-sidebar [data-app-action-sidebar-thread-row]');
+        if (root?.getAttribute('aria-hidden') === 'true' || !editor?.isContentEditable || !row?.textContent?.trim() ||
+            row.getBoundingClientRect().height <= 0 || document.getElementById('yard-startup')) {
+          requestAnimationFrame(probeOriginal);
+          return;
+        }
+        const box = editor.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0 || !editor.contains(document.elementFromPoint(box.x + 4, box.y + 4))) {
+          requestAnimationFrame(probeOriginal);
+          return;
+        }
+        requestAnimationFrame(() => requestAnimationFrame(() => performance.mark('startup-probe-original-ready')));
+      }
+      requestAnimationFrame(probeOriginal);
+    }, requireFullUnderOneSecond);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('crash', () => errors.push('Browser renderer process crashed'));
@@ -140,7 +162,12 @@ try {
         await profiler.send('Performance.enable');
         await profiler.send('Profiler.start');
       }
-      if (warm) await page.reload({ waitUntil: 'commit' });
+      const coverage = !warm && process.env.AGENTS_STARTUP_COVERAGE === '1' ? await context.newCDPSession(page) : undefined;
+      if (coverage) {
+        await coverage.send('Profiler.enable');
+        await coverage.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
+      }
+      if (warm && page.url() === app.url + '/') await page.reload({ waitUntil: 'commit' });
       else await page.goto(app.url, { waitUntil: 'commit' });
       const started = Date.now();
       let attempted = 0;
@@ -207,6 +234,22 @@ try {
           .map(entry => ({ name: entry.name, at: entry.startTime, ms: entry.duration })),
         workspaceResources: performance.getEntriesByType('resource').map(entry => entry.toJSON()),
       })));
+      if (requireFullUnderOneSecond) {
+        await page.waitForFunction(() => performance.getEntriesByName('startup-probe-original-ready').length > 0);
+        const observed = await page.evaluate(() => Math.max(
+          performance.getEntriesByName('startup-probe-original-ready')[0]!.startTime,
+          performance.getEntriesByName('workbench-workspace-visible')[0]!.startTime,
+        ));
+        Object.assign(entry, { originalWorkspaceReady: observed });
+        if (!warm) coldFullTimings.push(observed);
+      }
+      if (coverage) {
+        const { result } = await coverage.send('Profiler.takePreciseCoverage');
+        await coverage.send('Profiler.stopPreciseCoverage');
+        await coverage.detach();
+        await writeFile(join(output, `cold-${round}-coverage.json`),
+          JSON.stringify(result.filter(script => /\/assets\/[^/]+\.js$/.test(script.url))));
+      }
       if (profiler) {
         const { profile } = await profiler.send('Profiler.stop');
         await writeFile(join(output, `${warm ? 'warm' : 'cold'}-${round}.cpuprofile`), JSON.stringify(profile));
@@ -221,7 +264,7 @@ try {
       // Exercise the real editor after handoff. Request-to-paint includes
       // Playwright's command/actionability delay; event-to-paint measures the
       // dispatched input event. Neither is a field INP measurement.
-      const editor = page.locator('[data-codex-composer="true"]').last();
+      const editor = page.locator('#root [data-codex-composer="true"]').last();
       const previousInput = await editor.textContent() ?? '';
       if (earlyDraft) assert.equal(previousInput, earlyDraft);
       await page.evaluate(() => performance.mark('startup-probe-input-request'));
@@ -244,7 +287,7 @@ try {
       }));
       await editor.fill('');
       await conditions?.detach();
-      if (warm) {
+      if (warm || requireFullUnderOneSecond) {
         await page.evaluate(() => {
           document.addEventListener('click', () => performance.mark('startup-probe-click'), { once: true, capture: true });
         });
@@ -272,6 +315,10 @@ try {
       assert.deepEqual(errors, []);
     }
     await context.close();
+  }
+  if (requireFullUnderOneSecond) {
+    assert.ok(coldFullTimings.length > 0 && coldFullTimings.every(ms => ms < 1000),
+      `Original workspace exceeded the cold-start budget: ${coldFullTimings.map(ms => ms.toFixed(1)).join(', ')} ms`);
   }
   if (process.argv.includes('--check-handoff')) {
     // Hold the original runtime and styles to prove recent metadata can paint
