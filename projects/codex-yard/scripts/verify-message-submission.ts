@@ -31,8 +31,13 @@ const resumeId = '00000000-0000-4000-8000-000000000002';
 const cancelId = '00000000-0000-4000-8000-000000000003';
 const failureId = '00000000-0000-4000-8000-000000000004';
 const configId = '00000000-0000-4000-8000-000000000005';
-const threadIds = [readyId, resumeId, cancelId, failureId, configId];
+const queueId = '00000000-0000-4000-8000-000000000006';
+const orderId = '00000000-0000-4000-8000-000000000007';
+const threadIds = [readyId, resumeId, cancelId, failureId, configId, queueId, orderId];
 const configGate = gate();
+let preparationGate = gate();
+const queueGate = gate();
+let holdPreparation = true;
 let holdConfig = false;
 const resumeGates = new Map([[resumeId, gate()], [cancelId, gate()]]);
 const turnGates = new Map([[readyId, gate()], [resumeId, gate()], [failureId, gate()], [configId, gate()]]);
@@ -43,6 +48,11 @@ for (const [index, id] of threadIds.entries()) {
     { ...agentItem('previous-answer-' + index, 'Previous reply ' + index), phase: 'final_answer' },
   ])] }));
 }
+fake.threads.get(queueId)!.turns.push(fixtureTurn('active-queue-turn', [
+  { id: 'active-queue-user', type: 'userMessage', content: [{ type: 'text', text: 'CURRENT_ACTIVE_PROMPT', text_elements: [] }] },
+  { ...agentItem('active-queue-commentary', 'Working on current prompt'), phase: 'commentary' },
+], 'inProgress'));
+fake.threads.get(queueId)!.status = { type: 'active', activeFlags: [] };
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
@@ -70,6 +80,10 @@ fake.handlers.set('turn/start', async params => {
   }
   return fake.defaultResult('turn/start', params);
 });
+fake.handlers.set('thread/queue/add', async params => {
+  await queueGate.promise;
+  return fake.defaultResult('thread/queue/add', params);
+});
 
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
@@ -83,17 +97,27 @@ async function send(text: string) {
   const editor = page!.getByRole('textbox').last();
   await editor.fill(text);
   await page!.evaluate(text => {
-    const target = window as unknown as { yardSendProbe: { pressed: number; appeared: number; maxCount: number }; yardSendObserver?: MutationObserver };
+    const target = window as unknown as { yardSendProbe: { pressed: number; appeared: number; maxCount: number; thinkingAt: number; orderFailures: string[] }; yardSendObserver?: MutationObserver };
     target.yardSendObserver?.disconnect();
-    target.yardSendProbe = { pressed: 0, appeared: 0, maxCount: 0 };
+    target.yardSendProbe = { pressed: 0, appeared: 0, maxCount: 0, thinkingAt: 0, orderFailures: [] };
     document.addEventListener('keydown', event => {
       if (event.key === 'Enter') target.yardSendProbe.pressed = Date.now();
     }, { capture: true, once: true });
     const observer = new MutationObserver(() => {
-      const count = [...document.querySelectorAll('.bg-user-message')].filter(node => node.textContent?.trim() === text && node.getClientRects().length).length;
+      const messages = [...document.querySelectorAll('.bg-user-message')].filter(node => node.textContent?.trim() === text && node.getClientRects().length);
+      const count = messages.length;
       target.yardSendProbe.maxCount = Math.max(target.yardSendProbe.maxCount, count);
       if (target.yardSendProbe.pressed && !target.yardSendProbe.appeared && count) {
         target.yardSendProbe.appeared = Date.now();
+      }
+      if (!target.yardSendProbe.pressed) return;
+      const thinking = [...document.querySelectorAll('[data-thread-find-target="conversation"] *')].filter(node =>
+        /^(Thinking|思考中|正在思考)(?:\.{3}|…)?$/.test(node.textContent?.trim() ?? '') && node.getClientRects().length && node.children.length === 0);
+      if (thinking.length && !target.yardSendProbe.thinkingAt) target.yardSendProbe.thinkingAt = Date.now();
+      for (const node of thinking) {
+        if (!messages[0] || !(messages[0].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+          target.yardSendProbe.orderFailures.push('Thinking appeared before the submitted user message');
+        }
       }
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -105,6 +129,11 @@ async function send(text: string) {
   timings[text] = probe.appeared - probe.pressed;
   assert.ok(timings[text] > 0 && timings[text] < 500, 'bubble must paint before backend preparation');
   assert.equal(await bubble(text).count(), 1);
+}
+async function assertMessageOrder(text: string) {
+  const probe = await page!.evaluate(() => (window as unknown as { yardSendProbe: { pressed: number; appeared: number; thinkingAt: number; orderFailures: string[] } }).yardSendProbe);
+  report[text + '_order'] = probe;
+  assert.deepEqual(probe.orderFailures, [], 'user text must precede Thinking throughout preparation and handoff');
 }
 async function waitTurn(id: string, text: string) {
   return fake.waitFor(message => message.method === 'turn/start' && message.params.threadId === id && JSON.stringify(message.params.input).includes(text), 15000);
@@ -137,12 +166,28 @@ try {
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.exposeFunction('yardHoldPreparation', async () => { if (holdPreparation) await preparationGate.promise; });
+  await page.route('**/app-primary-f5ea123a0407.js', async route => {
+    const response = await route.fetch();
+    const body = await response.text();
+    const marker = 'let Xe=fe.u({[Symbol.dispose]()';
+    assert.equal(body.split(marker).length, 2, 'the preparation gate must match the pinned UI');
+    await route.fulfill({ response, body: body.replace(marker, 'await window.yardHoldPreparation();' + marker)
+      .replace('defaultFollowUpSubmitAction:e.getDefaultFollowUpSubmitAction()',
+        'defaultFollowUpSubmitAction:window.yardQueueFixture?"queue":e.getDefaultFollowUpSubmitAction()') });
+  });
   page.on('pageerror', error => errors.push(error.message));
   await page.addLocatorHandler(page.getByRole('button', { name: /^(Continue with current model|继续使用当前模型)$/ }), async button => { await button.click(); });
 
   await open(readyId);
   await send('IMMEDIATE_READY');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(output, 'preparation-held.png') });
+  await assertMessageOrder('IMMEDIATE_READY');
+  holdPreparation = false; preparationGate.release();
   await waitTurn(readyId, 'IMMEDIATE_READY');
+  await page.screenshot({ path: join(output, 'ready-admission-held.png') });
+  await assertMessageOrder('IMMEDIATE_READY');
   assert.equal(await bubble('IMMEDIATE_READY').count(), 1);
   turnGates.get(readyId)!.release();
   await finish(readyId, 'IMMEDIATE_READY');
@@ -158,6 +203,7 @@ try {
   assert.equal(await bubble('IMMEDIATE_RESUME').count(), 1);
   assert.equal(fake.calls('turn/start').filter(message => message.params.threadId === resumeId).length, 0);
   await page.screenshot({ path: join(output, 'resume-held.png') });
+  await assertMessageOrder('IMMEDIATE_RESUME');
   resumeGates.get(resumeId)!.release();
   await waitTurn(resumeId, 'IMMEDIATE_RESUME');
   assert.equal(await bubble('IMMEDIATE_RESUME').count(), 1);
@@ -173,6 +219,7 @@ try {
   await page.waitForTimeout(500);
   assert.equal(await bubble('IMMEDIATE_CONFIG').count(), 1);
   assert.equal(fake.calls('turn/start').filter(message => message.params.threadId === configId).length, 0);
+  await assertMessageOrder('IMMEDIATE_CONFIG');
   holdConfig = false; configGate.release();
   await waitTurn(configId, 'IMMEDIATE_CONFIG');
   turnGates.get(configId)!.release();
@@ -209,8 +256,50 @@ try {
   await fake.waitFor(() => fake.calls('turn/start').filter(message => message.params.threadId === failureId).length === 2, 15000);
   await finish(failureId, 'RETRY_AFTER_REJECTION');
   checks.push('A definitive rejection removes the preparing bubble, retains the native recovery message and allows one explicit retry');
+
+  await open(orderId);
+  holdPreparation = true; preparationGate = gate();
+  await send('ORDERED_PREPARATION');
+  // Backend activity can arrive before the submitting client's admission reply
+  // and user-message item. Keep the original text ahead of this empty turn.
+  fake.broadcast({ method: 'turn/started', params: { threadId: orderId,
+    turn: fixtureTurn('early-order-turn', [], 'inProgress') } });
+  await page.getByText(/^(Thinking|正在思考|思考中)$/).last().waitFor({ timeout: 10000 });
+  await page.screenshot({ path: join(output, 'early-thinking.png') });
+  await assertMessageOrder('ORDERED_PREPARATION');
+  const orderProbe = await page.evaluate(() => (window as unknown as { yardSendProbe: { thinkingAt: number } }).yardSendProbe);
+  assert.ok(orderProbe.thinkingAt > 0, 'the order check must observe a real native Thinking indicator');
+  await open(queueId);
+  await page.getByText('Working on current prompt', { exact: true }).waitFor();
+  holdPreparation = false; preparationGate.release();
+  assert.equal(fake.calls('turn/start').filter(message => message.params.threadId === orderId).length, 0);
+  checks.push('User text stays above an early native Thinking turn; leaving during preparation cancels the local submission');
+  await page.evaluate(() => {
+    const target = window as unknown as { yardQueueBubbleCount: number };
+    target.yardQueueBubbleCount = 0;
+    new MutationObserver(() => {
+      target.yardQueueBubbleCount = Math.max(target.yardQueueBubbleCount,
+        [...document.querySelectorAll('.bg-user-message')].filter(node => node.textContent?.trim() === 'WAIT_IN_QUEUE').length);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  const queueEditor = page.getByRole('textbox').last();
+  await page.evaluate(() => { (window as unknown as { yardQueueFixture: boolean }).yardQueueFixture = true; });
+  await queueEditor.fill('WAIT_IN_QUEUE');
+  await queueEditor.press('Enter');
+  await fake.waitFor(message => message.method === 'thread/queue/add' && message.params.threadId === queueId, 15000);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(output, 'queue-admission-held.png') });
+  assert.equal(await bubble('WAIT_IN_QUEUE').count(), 0, 'queued messages must not appear in the conversation before admission');
+  queueGate.release();
+  await page.getByRole('group').filter({ hasText: 'WAIT_IN_QUEUE' }).waitFor();
+  assert.equal(await page.locator('[data-yard-preparing-message]').count(), 0);
+  assert.equal(await page.evaluate(() => (window as unknown as { yardQueueBubbleCount: number }).yardQueueBubbleCount), 0,
+    'queue submission must never flash a sending bubble');
+  assert.equal(fake.calls('turn/start').filter(message => message.params.threadId === queueId).length, 0);
+  checks.push('An active-turn follow-up remains in the queue and never flashes a sending bubble while admission waits');
   assert.deepEqual(errors, []);
-  assert.equal(fake.calls('thread/queue/add').length, 0, 'ordinary sends must preserve immediate-send semantics');
+  assert.equal(fake.calls('thread/queue/add').filter(message => message.params.threadId !== queueId).length, 0,
+    'ordinary sends must preserve immediate-send semantics');
   report.ok = true;
 } catch (error) {
   report.ok = false; report.failure = String(error);
