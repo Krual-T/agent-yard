@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: sidebar-thread-tree-request-20261118
+  resource: conversation://codex/01a1ec52-0e6c-7960-9cd6-ec57d127b577
+  author: human:tang-shaokun
+  title: 要求侧边对话自动挂到左侧父对话下，并先核对App Server对应接口和数据结构
 - id: pad-silent-banner-repair-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-banner-click-20261118/final-state.json
   author: agent:jarvis
@@ -223,6 +227,10 @@ generated:
 ## 会话列表排序与未读（2026-11-18）
 
 本人要求复用app server的未读状态，并尽力查全Yard额外维护的数据；随后提出最近50条内排序。实现、协议核验、完整审计与部署状态统一见[未读复用与状态归属审计](codex-yard/thread-state-ownership.md)。
+
+## 侧边对话归入父对话（2026-11-18）
+
+本人要求侧边对话自动出现在左侧列表的父对话下面，父对话像目录一样容纳子对话。本轮核对实际后端与协议，0.169.1的实验附属会话接口已通过隔离创建、查询及重启恢复验证；Yard现用0.164.0与固定界面的适配边界见[需求与接口核验](codex-yard/sidebar-thread-tree.md)。产品实现尚未调整。
 
 ## 客户端端口转发（2026-11-13）
 
