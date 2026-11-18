@@ -22,12 +22,37 @@ const projectlessPrompt = 'Start an independent conversation.';
 const projectAnswer = 'Project conversation confirmed.';
 const projectlessAnswer = 'Independent conversation confirmed.';
 const projectName = 'Isolated workspace project';
+const interruptPrompt = 'Test the stop control on the current turn.';
+const interruptPrefix = 'Reply before interruption';
+const reentryPrompt = 'Start from the other CLI connection.';
+const reentryPrefix = 'Reply after conversation attachment';
+const reentryAnswer = reentryPrefix + ' and navigation.';
+function responseGate() {
+  let release!: () => void;
+  const promise = new Promise<void>(resolve => { release = resolve; });
+  return { promise, release };
+}
+const existingStream = responseGate();
+const projectStream = responseGate();
+const interruptStream = responseGate();
+const reentryStart = responseGate();
+const reentryEnd = responseGate();
+const firstAnswer = 'Confirmed reply';
+const firstProjectAnswer = 'Project conversation';
 const output = resolve(process.env.AGENTS_SOURCE_WORKSPACE_EVIDENCE ?? '.local/workspace-source-cli');
 try {
   const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), workspace = join(root, 'workspace');
   await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(workspace), mkdir(output, { recursive: true })]);
-  const provider = await createCliResponsesFixture(body => ({ text: body.includes(projectPrompt) ? projectAnswer :
-    body.includes(projectlessPrompt) ? projectlessAnswer : body.includes(prompt) ? answer : seedAnswer }));
+  const provider = await createCliResponsesFixture(body => {
+    if (body.includes(reentryPrompt)) return { text: reentryAnswer, wait: reentryStart.promise,
+      split: { offset: reentryPrefix.length, wait: reentryEnd.promise } };
+    if (body.includes(interruptPrompt)) return { text: interruptPrefix + ' that must not complete.',
+      split: { offset: interruptPrefix.length, wait: interruptStream.promise } };
+    if (body.includes(projectPrompt)) return { text: projectAnswer, split: { offset: firstProjectAnswer.length, wait: projectStream.promise } };
+    if (body.includes(projectlessPrompt)) return { text: projectlessAnswer };
+    if (body.includes(prompt)) return { text: answer, split: { offset: firstAnswer.length, wait: existingStream.promise } };
+    return { text: seedAnswer };
+  });
   try {
     await writeFile(join(codexHome, 'config.toml'), [
       'model = "gpt-5.2-codex"', 'model_provider = "fixture"', 'approval_policy = "on-request"',
@@ -82,16 +107,42 @@ try {
           const errors: string[] = [];
           page.on('pageerror', error => errors.push(error.message));
           const failedRequests: unknown[] = [];
-          page.on('websocket', socket => socket.on('framereceived', frame => {
-            const event = record(JSON.parse(String(frame.payload)));
-            if (event.type === 'mcp-response' && record(event.message).error) failedRequests.push(event.message);
-          }));
+          const submitted: Record<string, unknown>[] = [];
+          const interrupted: Record<string, unknown>[] = [];
+          const reattached = responseGate();
+          let pendingResume: unknown;
+          let verifyResume = false;
+          page.on('websocket', socket => {
+            socket.on('framereceived', frame => {
+              const event = record(JSON.parse(String(frame.payload)));
+              if (event.type === 'mcp-response' && record(event.message).error) failedRequests.push(event.message);
+              if (pendingResume && event.type === 'mcp-response' && record(event.message).id === pendingResume &&
+                  !record(event.message).error) reattached.release();
+            });
+            socket.on('framesent', frame => {
+              const event = record(JSON.parse(String(frame.payload)));
+              const request = record(event.request);
+              if (request.method === 'turn/start') submitted.push(record(request.params));
+              if (request.method === 'turn/interrupt') interrupted.push(record(request.params));
+              if (verifyResume && request.method === 'thread/resume' && record(request.params).threadId === thread.id) pendingResume = request.id;
+            });
+          });
           const editor = page.locator('[data-codex-composer="true"][contenteditable="true"]');
           const send = page.getByRole('button', { name: 'Send message' });
+          async function seeStreaming(prefix: string, full: string, release: () => void) {
+            const active = page.locator('[data-turn-status="inProgress"]').getByText(prefix, { exact: true });
+            await active.waitFor({ timeout: 12_000 });
+            assert.equal(await page.getByText(full, { exact: true }).count(), 0);
+            release();
+            const done = page.locator('[data-turn-status="completed"]').getByText(full, { exact: true });
+            await done.waitFor({ timeout: 12_000 });
+            assert.equal(await page.getByText(full, { exact: true }).count(), 1);
+          }
           async function verifyNewConversation(text: string, expectedReply: string, projectId?: string) {
             await editor.fill(text);
             await send.click({ timeout: 10_000 });
-            await page.getByText(expectedReply, { exact: true }).waitFor({ timeout: 20_000 });
+            if (projectId) await seeStreaming(firstProjectAnswer, expectedReply, projectStream.release);
+            else await page.getByText(expectedReply, { exact: true }).waitFor({ timeout: 20_000 });
             const route = new URL(page.url()).searchParams.get('initialRoute');
             assert.ok(route?.startsWith('/local/'));
             const threadId = route!.slice('/local/'.length);
@@ -104,13 +155,14 @@ try {
             assert.equal(sandbox?.type, 'readOnly');
             assert.equal(approvalPolicy, 'on-request');
             assert.equal(await editor.textContent(), '');
+            return threadId;
           }
           try {
             await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
             await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 10000 });
             await editor.fill(prompt);
-            await send.click({ timeout: 10000 });
-            await page.getByText(answer, { exact: true }).waitFor({ timeout: 20000 });
+            await editor.press('Enter');
+            await seeStreaming(firstAnswer, answer, existingStream.release);
             assert.equal(provider.requests, 2);
             await page.getByRole('button', { name: 'New chat', exact: true }).click();
             await page.getByRole('button', { name: 'Choose project', exact: true }).click();
@@ -121,23 +173,74 @@ try {
             assert.equal(await editor.textContent(), '');
             await page.locator('[data-composer-navigation-target="workspace-project"]').click();
             await menu.getByRole('button', { name: 'No project', exact: true }).click();
-            await verifyNewConversation(projectlessPrompt, projectlessAnswer);
+            const projectlessId = await verifyNewConversation(projectlessPrompt, projectlessAnswer);
+            await editor.fill(interruptPrompt);
+            await editor.press('Shift+Enter');
+            await page.keyboard.insertText('Second line');
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send('Input.imeSetComposition', { text: 'zhongwen', selectionStart: 8, selectionEnd: 8 });
+            await editor.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true });
+            await page.keyboard.insertText('\u4e2d\u6587');
+            await cdp.detach();
+            await editor.press('Enter');
+            await page.locator('[data-turn-status="inProgress"]').getByText(interruptPrefix, { exact: true }).waitFor({ timeout: 12_000 });
+            assert.equal(submitted.length, 4);
+            assert.deepEqual(submitted.at(-1)?.input, [{ type: 'text', text: interruptPrompt + '\nSecond line\u4e2d\u6587', text_elements: [] }]);
+            await editor.fill('Retain this next draft while stopping.');
+            await page.getByRole('button', { name: 'Stop generating' }).click();
+            await page.locator('[data-turn-status="interrupted"]').waitFor({ timeout: 12_000 });
+            assert.equal(interrupted.length, 1);
+            assert.equal(interrupted[0]?.threadId, submitted.at(-1)?.threadId);
+            assert.equal(typeof interrupted[0]?.turnId, 'string');
+            assert.equal(await editor.textContent(), 'Retain this next draft while stopping.');
+            interruptStream.release();
+            const external = await app.control.request('turn/start', { threadId: thread.id,
+              input: [{ type: 'text', text: reentryPrompt, text_elements: [] }] }, { mutating: true });
+            const select = (id: string) => page.locator('[data-app-action-sidebar-thread-id="local:' + id + '"]').first().click();
+            verifyResume = true;
+            await select(thread.id);
+            await Promise.race([reattached.promise, delay(12_000, undefined, { ref: false }).then(() => {
+              throw new Error('The renderer did not attach to the running CLI thread.');
+            })]);
+            reentryStart.release();
+            await page.locator('[data-turn-status="inProgress"]').getByText(reentryPrefix, { exact: true }).waitFor({ timeout: 12_000 });
+            await select(projectlessId);
+            await page.getByText(projectlessAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            assert.equal(await page.getByText(reentryPrefix, { exact: true }).count(), 0);
+            reentryEnd.release();
+            for (let attempts = 0; attempts < 40; attempts++) {
+              const latest = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id,
+                sortDirection: 'desc', itemsView: 'summary', limit: 1 });
+              if (latest.data[0]?.id === external.turn.id && latest.data[0]?.status === 'completed') break;
+              assert.ok(attempts < 39, 'The external turn must persist.');
+              await delay(250);
+            }
+            assert.equal(await page.getByText(reentryAnswer, { exact: true }).count(), 0);
+            assert.equal(await editor.textContent(), 'Retain this next draft while stopping.');
+            await select(thread.id);
+            await page.locator('[data-turn-status="completed"]').getByText(reentryAnswer, { exact: true }).waitFor({ timeout: 12_000 });
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
           }
-          assert.equal(await editor.textContent(), '');
-          assert.equal(provider.requests, 4);
+          assert.equal(provider.requests, 6);
           const history = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 2 });
           assert.equal(history.data.length, 2);
           assert.equal(history.data[0]?.status, 'completed');
-          assert.ok(history.data[0]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
+          assert.ok(history.data[1]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Three user-initiated requests: existing, project, and independent conversations. Replies rendered; drafts cleared on acknowledgement.', errors };
+            result: 'Existing, project and independent sends. Verified gated streaming, IME and newline, scoped interruption, active CLI attachment and isolated navigation.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
-        } finally { await browser.close(); }
+        } finally {
+          existingStream.release();
+          projectStream.release();
+          interruptStream.release();
+          reentryStart.release();
+          reentryEnd.release();
+          await browser.close();
+        }
       } finally { await app.close(); }
     } finally {
       if (daemon.pid && daemon.exitCode === null && daemon.signalCode === null) {
@@ -146,5 +249,12 @@ try {
         await exited;
       }
     }
-  } finally { await new Promise<void>(resolve => provider.server.close(() => resolve())); }
+  } finally {
+    existingStream.release();
+    projectStream.release();
+    interruptStream.release();
+    reentryStart.release();
+    reentryEnd.release();
+    await new Promise<void>(resolve => provider.server.close(() => resolve()));
+  }
 } finally { await rm(root, { recursive: true, force: true }); }

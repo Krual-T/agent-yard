@@ -94,14 +94,23 @@ function startTurn(threadId: string, text: string) {
 export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean) {
   await ensureSignedIn();
   if (!stillSelected()) throw new Error('The conversation changed before the message was sent.');
-  const resumed = await request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true });
+  const resumed = await resumeThread(threadId);
   if (resumed.thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
   // Send on the resumed native session, leaving its permissions and model
   // configuration in the daemon. Do not retry a turn whose outcome is unknown.
   return startTurn(threadId, text);
 }
 
-export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean) {
+export function resumeThread(threadId: string) {
+  return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true });
+}
+
+export function interruptTurn(threadId: string, turnId: string) {
+  return request('turn/interrupt', { threadId, turnId });
+}
+
+export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean,
+  observe: (id: string) => void) {
   const check = () => {
     if (!stillComposing()) throw new Error('The workspace changed before the message was sent.');
   };
@@ -114,6 +123,7 @@ export async function sendNewThread(projectId: string | undefined, text: string,
   const { thread } = await request<ThreadResponse>('thread/start', { cwd, historyMode: 'paginated',
     ...(projectId ? { projectId } : {}) }, 'thread-prewarm-start');
   check();
+  observe(thread.id);
   const { turn } = await startTurn(thread.id, text);
   return { thread, turn };
 }
