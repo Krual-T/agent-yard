@@ -1,7 +1,7 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话与 Summary
-description: 11月18日已部署4dcd2295：Summary只保留原生Side chats，点击在右侧打开，名称随内容生成
+description: 11月18日20:45已部署3096b160：保留原生Side chats与右侧打开，侧边智能体可用现有工具自主改名
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
@@ -81,6 +81,22 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-summary-ui-20261118/deployment/online-result.json
   author: agent:jarvis
   title: 正式HTTPS确认单一原生区块、右侧打开、父对话保留、刷新和800px显示
+- id: self-title-requirement
+  resource: conversation://codex/01a1ec52-0e6c-7960-9cd6-ec57d127b577
+  author: human:tang-shaokun
+  title: 本人认可样式，并要求给侧边对话重命名工具，让其自主改名
+- id: self-title-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-self-title-20261118/verification.json
+  author: agent:jarvis
+  title: 干净源码屏蔽桌面App与个人配置后通过347项测试、模型发出改名调用及历史回归
+- id: self-title-deployment
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-self-title-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 20时45分正式8765更新为3096b160，保留后端、通知与原转发
+- id: self-title-online-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-self-title-20261118/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS通过真实MCP工具给调用的侧边对话改名，父标题保留，Summary和右侧标签更新
 generated:
   by: agent:jarvis
 ---
@@ -91,7 +107,9 @@ generated:
 
 本人随后指出 Summary 出现两个侧边对话区块，要求只保留原生 `Side chats`，整体样式跟随 `Sources`，文案跟随界面语言；有侧边对话时才显示，点击后在右侧打开，主区域保留父对话，并要求考虑侧边对话的命名。
 
-**2026-11-18 19:10，正式 8765 已部署 `4dcd2295`，347 项测试、独立界面回归和正式 HTTPS 验收通过。Summary 只保留一处原生 `Side chats`，点击后在右侧打开，主区保留父对话；首条消息后恢复原生内容命名。关闭、刷新和重启后可从父对话重新打开，关系、历史和运行任务继续由 0.169.1 App Server 保存。**
+本人认可调整后的样式，随后要求给侧边对话提供重命名工具，让它能自主改名。
+
+**2026-11-18 20:45，正式 8765 已部署 `3096b160`，347 项测试、独立界面与正式 HTTPS 验收通过。侧边智能体复用现有改名工具，新建时明确引导它在主题清楚后自主命名，并优先采用用户指定的名称。Summary 继续只保留一处原生 `Side chats`，点击在右侧打开，主区保留父对话；关闭、刷新和重启后的关系、历史与任务仍由 0.169.1 App Server 保存。**
 
 ## 版本与字段
 
@@ -137,6 +155,8 @@ generated:
 
 空白侧边对话显示本地化的 `Side chat` 或编号默认名；首条消息后沿用原生内容标题生成和持久化流程。上一版创建时把默认标签写成固定名称，覆盖了原生命名的触发条件，本轮移除该写入。已有默认名使用当前标签的内容标题或消息预览，自定义标题优先；不批量改写旧历史或名称。
 
+本机侧边对话已经挂载 Yard 常驻宿主的 `codex_app.set_thread_title`，无需新增工具或服务。新建指令允许按当前侧边话题自主起名、沿用用户命名约定，并优先采用用户明确指定的名称；省略 `threadId` 时，由真实调用者上下文定位到当前子对话。已有侧边对话可以直接要求其改名，保存后 Summary 与右侧标签同步更新。SSH 侧边对话仍使用执行主机已有的工具配置，本轮没有在远端安装工具。
+
 父子关系、消息和任务由 App Server 保存，Yard 不增加持久关系表。固定旧界面会丢弃新字段，因此原始协议回复先投影 `attachedToThreadId`，避免刷新后子项重复进入顶层。
 
 旧后端在实际 fork 前显示升级提示。已有临时侧边对话和云端侧边对话沿用原生命周期；此次没有提供已有对话迁移或换父目录。
@@ -155,7 +175,7 @@ generated:
 
 本人要求“部署”后，正式 8765 从 `8fa87889` 更新为本功能验收通过的 `93c5df16`，运行进程为 PID 2379572。共享 App Server 的 PID 2220244 与 CLI `0.169.1` 保留，调度器正常，通知密钥和两台设备的订阅设置保持一致；小新原先开启的蓝藻标注转发恢复运行，Pad6 的停止状态保留。
 
-本机 HTTP、Tailscale HTTPS 及新版资源均返回 200。通过正式 HTTPS 页面，在不包含原对话历史的测试父对话中点击真实“侧边聊天”入口，确认自动创建持久子项并展开父项；关闭后重开、整页刷新和 800px 布局均通过，子项没有重复进入顶层。页面异常、模型轮次和清理错误均为 0，测试对话已归档。
+本机 HTTP、Tailscale HTTPS 及新版资源均返回 200。通过正式 HTTPS 页面，在专属测试父对话中点击真实“侧边聊天”入口，确认自动创建持久子项并展开父项；关闭后重开、整页刷新和 800px 布局均通过，子项没有重复进入顶层。页面异常、模型轮次和清理错误均为 0，测试对话已归档。
 
 刷新 Yard 即可使用。部署固定来源与回退入口见[部署记录](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/deployment-result.json)，[线上验收](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-result.json)及[父子列表截图](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-parent-tree.png)保存在忽略目录。旧临时侧边对话继续沿用原生命周期。
 
@@ -177,3 +197,11 @@ generated:
 正式 8765 从 `92b3f9df` 更新为 `4dcd2295`，资源命名空间为 `web-renderer-v34`，网页服务 PID 为 2599208。共享 App Server PID 2220244、CLI 0.169.1、通知密钥和设备订阅保留；小新原先运行的蓝藻转发恢复，Pad6 保持停止。本机 HTTP、正式 HTTPS 和所需资源均返回 200。[部署记录](../../../projects/codex-yard/.local/sidechat-summary-ui-20261118/deployment/deployment-result.json)。
 
 正式 HTTPS 使用真实侧边聊天入口，确认单一原生 `Side chats`、原生左侧行、自定义标题、关闭后从 Summary 在右侧重开、主区父对话不变、刷新恢复与 800px 布局。页面异常、模型轮次和清理错误均为 0，测试对话已归档。刷新 Yard 即可使用。[线上验收](../../../projects/codex-yard/.local/sidechat-summary-ui-20261118/deployment/online-result.json)。
+
+## 自主命名与部署（2026-11-18 20:45）
+
+`3096b160` 的干净 Git 归档，在桌面 App 安装目录和个人 Codex 配置不可见的环境里，通过类型检查、347 项普通测试、真实 CLI 0.169.1 侧边对话生命周期及历史回归。本地 Responses 测试服务发出三次真实 MCP 改名调用，覆盖新建、关闭运行面板后继续改名、Yard 与 App Server 重启后再次改名；均省略目标 ID，确认落到调用的子对话、父标题保留、工具成功结果返回并更新 Summary。页面异常为 0，没有外部模型请求。[完整证据](../../../projects/codex-yard/.local/sidechat-self-title-20261118/verification.json)。
+
+正式 8765 从 `4dcd2295` 更新为 `3096b160`，资源命名空间为 `web-renderer-v36`，网页服务 PID 为 2658121，同时包含 main 已交付的首轮菜单、HTML 模式与卡片动效。共享 App Server PID 2220244、CLI 0.169.1、通知密钥和设备订阅保留；小新原先运行的蓝藻转发恢复，Pad6 保持停止。本机 HTTP、正式 HTTPS 和所需资源均返回 200。[部署记录](../../../projects/codex-yard/.local/sidechat-self-title-20261118/deployment/deployment-result.json)。
+
+正式 HTTPS 页面通过真实 `mcpServer/tool/call`，使用测试子对话的调用者元数据、仅传 `title`，确认只给该侧边对话改名，Summary 和右侧标签随即更新，关闭重开、刷新与 800px 显示正常。此项直接调用已部署工具，未启动模型轮次；页面异常和清理错误均为 0，测试对话已归档。新建侧边对话读取自主命名引导；已有对话继续使用原挂载工具，可直接要求它改名。[线上验收](../../../projects/codex-yard/.local/sidechat-self-title-20261118/deployment/online-result.json)。

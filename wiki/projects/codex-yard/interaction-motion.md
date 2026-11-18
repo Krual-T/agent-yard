@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 整体交互动效优化
-description: 11月18日首轮菜单进出场、HTML模式状态保留及卡片反馈已合入main；347项测试与独立界面验收通过，v35尚未部署
+description: 11月18日首轮菜单进出场、HTML模式状态保留及卡片反馈已随3096b160/v36上线；独立界面验收通过，其余动效继续核对
 tags: [codex-yard, animation, interaction, performance]
 status: stable
 sources:
@@ -25,7 +25,7 @@ generated:
 
 2026-11-18，汤少坤在讨论60Hz动画的帧节奏、起动延迟和运动连续性后，反馈Yard整体感觉“卡卡的”，很多地方缺少交互细节，在他预期应有动画的状态切换处直接变化，像“闪现”，并要求开始优化。
 
-本轮实现提交为`7692c999`，经`787a04fb`合入本地`main`，资源命名空间为`/web-renderer-v35`。工作在独立主题工作树完成，正式服务尚未更新本轮代码。菜单、HTML显示模式和新标签页卡片是本轮已处理的范围；面板、列表展开与其他内容切换后续继续逐项核对。已有[侧栏开合计时与实现](sidebar-toggle-performance.md)单独维护。
+本轮实现提交为`7692c999`，经`787a04fb`合入本地`main`，初版资源命名空间为`/web-renderer-v35`。工作在独立主题工作树完成；20:45 随侧边对话自主命名修订 `3096b160` 部署到正式 8765，当前资源命名空间为 `/web-renderer-v36`，[部署证据](../../../projects/codex-yard/.local/sidechat-self-title-20261118/deployment/deployment-result.json)可核对实际来源。菜单、HTML显示模式和新标签页卡片是本轮已处理的范围；面板、列表展开与其他内容切换后续继续逐项核对。已有[侧栏开合计时与实现](sidebar-toggle-performance.md)单独维护。
 
 ## 首轮改动
 
