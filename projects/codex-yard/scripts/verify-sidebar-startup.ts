@@ -11,6 +11,8 @@ import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/
 
 const source = resolve(process.env.AGENTS_STARTUP_SOURCE ?? '.');
 const sourceCandidate = process.argv.includes('--source-candidate');
+const directHistory = process.argv.includes('--source-direct-history');
+assert.ok(!directHistory || sourceCandidate, 'Direct-history mode measures only the source workspace.');
 const requireFullUnderOneSecond = process.argv.includes('--require-full-under-1s');
 assert.ok(!sourceCandidate || (!requireFullUnderOneSecond && !process.argv.includes('--check-handoff')),
   'The source candidate benchmark does not certify the unchanged production renderer or handoff.');
@@ -84,7 +86,7 @@ try {
   for (let round = 1; round <= Number(process.env.AGENTS_STARTUP_ROUNDS ?? 3); round++) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
-    await page.addInitScript(({ checkReadiness, sourceCandidate, readyMark }) => {
+    await page.addInitScript(({ checkReadiness, sourceCandidate, readyMark, directHistory }) => {
       const state = { firstRow: 0, paint: 0, inputEvent: 0, inputProcessed: 0, inputPaint: 0, earlyInput: 0, earlyPaint: 0,
         hosts: [] as string[], longTasks: [] as { at: number; ms: number }[] };
       Object.assign(window, { yardStartupProbe: state });
@@ -136,6 +138,8 @@ try {
         if (sourceCandidate && !root.querySelector('.yard-source-frame')) return false;
         const editor = root.querySelector<HTMLElement>('[data-app-shell-frame] [data-codex-composer="true"][contenteditable="true"]');
         if (!editor?.isContentEditable || !isPointerTarget(editor)) return false;
+        if (directHistory && ![...root.querySelectorAll('[role="region"][aria-label="Conversation"] p')]
+          .some(paragraph => paragraph.textContent === 'Startup answer 0' && isPointerTarget(paragraph))) return false;
         return [...root.querySelectorAll('#app-shell-sidebar [data-app-action-sidebar-thread-row]')]
           .some(row => row.textContent?.trim() && isPointerTarget(row));
       }
@@ -150,7 +154,7 @@ try {
         }));
       }
       requestAnimationFrame(probeWorkspace);
-    }, { checkReadiness: requireFullUnderOneSecond || sourceCandidate, sourceCandidate, readyMark });
+    }, { checkReadiness: requireFullUnderOneSecond || sourceCandidate, sourceCandidate, readyMark, directHistory });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('crash', () => errors.push('Browser renderer process crashed'));
@@ -181,8 +185,9 @@ try {
         await coverage.send('Profiler.enable');
         await coverage.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
       }
-      if (warm && page.url() === app.url + '/') await page.reload({ waitUntil: 'commit' });
-      else await page.goto(app.url, { waitUntil: 'commit' });
+      const target = app.url + (directHistory ? '/local/' + ids[0] : '/');
+      if (warm && page.url() === target) await page.reload({ waitUntil: 'commit' });
+      else await page.goto(target, { waitUntil: 'commit' });
       const started = Date.now();
       let attempted = 0;
       const earlyDraft = !warm && earlyInputAt >= 0 ? 'Early startup benchmark draft' : undefined;
@@ -214,7 +219,7 @@ try {
           return { name: resource.name, at: resource.startTime, ms: resource.duration, transfer: resource.transferSize, decoded: resource.decodedBodySize };
         }),
       }));
-      const entry = { round, warm, sourceCandidate, attempted, ...report, errors: [...errors] };
+      const entry = { round, warm, sourceCandidate, directHistory, attempted, ...report, errors: [...errors] };
       reports.push(entry);
       console.log(JSON.stringify({ ...entry, resources: undefined, longTasks: undefined }));
       if (!warm && !sourceCandidate) await page.screenshot({ path: join(output, `cold-${round}.png`) });
@@ -300,8 +305,7 @@ try {
         };
       }, paintMark));
       await editor.fill('');
-      await conditions?.detach();
-      if (warm || requireFullUnderOneSecond || sourceCandidate) {
+      if (!directHistory && (warm || requireFullUnderOneSecond || sourceCandidate)) {
         await page.evaluate(() => {
           document.addEventListener('click', () => performance.mark('startup-probe-click'), { once: true, capture: true });
         });
@@ -335,6 +339,7 @@ try {
           assert.ok(fake.calls('thread/list').some(call => call.params.cursor != null), 'background pagination must resume');
         }
       }
+      await conditions?.detach();
       assert.deepEqual(errors, []);
     }
     await context.close();

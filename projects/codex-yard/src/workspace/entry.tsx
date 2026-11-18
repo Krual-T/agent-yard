@@ -14,6 +14,7 @@ import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { useCommandApprovals } from './command-approvals.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
+import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -41,6 +42,7 @@ function openRoute(route: string, prefetch = false): ConversationView | undefine
   return { stream: new TurnStream(threadId, hostId), pending: prefetch ? history(threadId, null, hostId) : undefined };
 }
 const initialView = openRoute(initialRoute, true);
+const projectPreviewRows = 5;
 recent.catch(() => {});
 initialView?.pending?.catch(() => {});
 
@@ -52,7 +54,7 @@ function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThrea
 type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string };
 type ThreadTarget = { id: string; hostId: string; pinned: boolean; key: string; title: string };
 
-function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin, archive }: {
+function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin, archive, commands }: {
   data: StartupSidebar | undefined;
   remotes: Array<StartupHost & RemoteSidebar>;
   active?: string;
@@ -62,9 +64,11 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
   rename(id: string, name: string, hostId: string): Promise<void>;
   pin(id: string, pinned: boolean, hostId: string): Promise<void>;
   archive(id: string, hostId: string): Promise<void>;
+  commands(): WorkspaceCommand[];
 }) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
-  const [filter, setFilter] = useState<string>();
+  const [projectLimits, setProjectLimits] = useState<Map<string, number>>(() => new Map());
+  const [searchOpen, setSearchOpen] = useState(false);
   const [menu, setMenu] = useState<ThreadTarget & { x: number; y: number; trigger: HTMLElement }>();
   const [confirmation, setConfirmation] = useState<{ target: ThreadTarget; turnId: string; trigger: HTMLElement }>();
   const [editing, setEditing] = useState<string>();
@@ -72,6 +76,17 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
   const [actionError, setActionError] = useState<string>();
   const approvals = useCommandApprovals();
   const closeMenu = useCallback(() => setMenu(undefined), []);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat || (!event.ctrlKey && !event.metaKey) ||
+          event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+      if (document.querySelector('dialog:modal')) return;
+      event.preventDefault();
+      setSearchOpen(true);
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
   async function act(action: ThreadAction, target: ThreadTarget, trigger: HTMLElement, approvedTurn?: string) {
     if (pending) return;
     const { id, hostId, key, pinned } = target;
@@ -136,18 +151,30 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     </div>;
   }
   function sections(data: StartupSidebar, hostId: string) {
-    const matching = filter ? data.threads.filter(thread => thread.title.toLocaleLowerCase().includes(filter.toLocaleLowerCase())) : data.threads;
+    const matching = data.threads;
     const pinnedIds = new Set(data.pinnedIds);
     const pinned = data.pinnedIds.flatMap(id => matching.find(thread => thread.id === id) ?? []);
     const unpinned = matching.filter(thread => !pinnedIds.has(thread.id));
     const selected = matching.find(thread => workspaceThreadRoute(hostId, thread.id) === active);
     const projectKey = (id: string) => workspaceThreadRoute(hostId, id);
+    const projectThreads = new Map<string, StartupThread[]>();
+    for (const thread of unpinned) {
+      if (!thread.projectId) continue;
+      const items = projectThreads.get(thread.projectId);
+      if (items) items.push(thread);
+      else projectThreads.set(thread.projectId, [thread]);
+    }
+    const projectRow = selected?.projectId && projectThreads.get(selected.projectId)?.indexOf(selected);
     const selectedSection = selected && pinnedIds.has(selected.id) ? 'pinned'
-      : selected?.projectId && !closed.has(projectKey(selected.projectId)) && data.projects.some(project => project.id === selected.projectId) ? 'project' : 'recent';
+      : selected?.projectId && typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
+        projectRow < (projectLimits.get(projectKey(selected.projectId)) ?? projectPreviewRows) &&
+        data.projects.some(project => project.id === selected.projectId) ? 'project' : 'recent';
     return <>
       {pinned.length ? <section><h2>Pinned</h2>{pinned.map(thread => row(thread, hostId, 'pinned', selectedSection))}</section> : null}
-      {data.projects.length ? <section><h2>Projects</h2>{data.projects.map(project => {
+      {data.projects.length ? <section data-app-action-sidebar-section-heading="Projects"><h2>Projects</h2>{data.projects.map(project => {
         const key = projectKey(project.id);
+        const threads = projectThreads.get(project.id) ?? [];
+        const limit = projectLimits.get(key) ?? projectPreviewRows;
         return <div key={project.id}>
           <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(key)}
             onClick={() => setClosed(previous => {
@@ -157,7 +184,13 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
             })}>
             <FolderOpen size={16} aria-hidden="true" /><span>{project.label}</span>
           </button>
-          {!closed.has(key) && unpinned.filter(thread => thread.projectId === project.id).map(thread => row(thread, hostId, 'project', selectedSection))}
+          {!closed.has(key) && <>
+            {threads.slice(0, limit).map(thread => row(thread, hostId, 'project', selectedSection))}
+            {threads.length > limit && <button type="button" className="yard-source-project-more"
+              onClick={() => setProjectLimits(previous => new Map(previous).set(key, (previous.get(key) ?? projectPreviewRows) + 10))}>
+              Show more
+            </button>}
+          </>}
         </div>;
       })}</section> : null}
       <section><h2>Recents</h2>{unpinned.map(thread => row(thread, hostId, 'recent', selectedSection))}</section>
@@ -168,11 +201,9 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
       <img alt="" width="22" height="22" src="/brand/icon.svg" />
       <span className="yard-source-brand-wide">Codex Yard</span><span className="yard-source-brand-compact">Yard</span>
       <ChevronDown size={12} className="text-tertiary" />
-      <button type="button" className="yard-source-search" title="Find conversations" aria-label="Find conversations"
-        aria-expanded={filter !== undefined} onClick={() => setFilter(value => value === undefined ? '' : undefined)}><Search size={14} /></button>
+      <button type="button" className="yard-source-search" title="Search" aria-label="Search" aria-haspopup="dialog"
+        aria-expanded={searchOpen} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}><Search size={14} /></button>
     </div>
-    {filter !== undefined && <input className="yard-source-filter" autoFocus aria-label="Search conversations" value={filter}
-      onChange={event => setFilter(event.currentTarget.value)} />}
     <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={newChat}>
       <SquarePen size={14} aria-hidden="true" />New chat
     </button>
@@ -197,6 +228,9 @@ function Sidebar({ data, remotes, active, select, newChat, connect, rename, pin,
     {confirmation && <ArchiveConfirmation title={confirmation.target.title}
       cancel={() => setConfirmation(undefined)}
       accept={() => void act('archive', confirmation.target, confirmation.trigger, confirmation.turnId)} />}
+    {searchOpen && <WorkspaceSearch sources={[{ hostId: 'local', data }, ...remotes.flatMap(remote =>
+      remote.data ? [{ hostId: remote.hostId, data: remote.data, label: remote.displayName }] : [])]}
+      commands={commands()} select={select} close={() => setSearchOpen(false)} />}
     {actionError && <p className="yard-source-sidebar-error" role="alert">{actionError}</p>}
   </div>;
 }
@@ -224,6 +258,7 @@ function App() {
   const unlistedThreads = useRef(new Map<string, StartupThread>());
   const sidebarRevisions = useRef(new Map<string, number>());
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
+  const toggleSidebar = () => setSidebarOpen(value => !value);
   useEffect(() => {
     recent.then(data => {
       for (const thread of unlistedThreads.current.values()) data = recentThread(data, thread);
@@ -377,6 +412,19 @@ function App() {
     return { ...host, ...snapshot, data: displayNames(snapshot?.data, host.hostId) };
   });
   const project = data?.projects.find(row => row.id === projectId);
+  function commands(): WorkspaceCommand[] {
+    return [
+      { key: 'new', label: 'New chat', group: 'Quick actions', icon: <SquarePen size={14} />, run: () => navigate('/') },
+      { key: 'standalone', label: 'New standalone chat', group: 'Chat', icon: <SquarePen size={14} />,
+        run: () => { chooseProject(undefined); navigate('/'); } },
+      { key: 'focus', label: 'Focus main chat', group: 'Navigation', run: () => composer.current?.focus() },
+      ...(backEnabled ? [{ key: 'back', label: 'Back', group: 'Navigation', icon: <ArrowLeft size={14} />, run: () => window.history.back() }] : []),
+      ...(forwardEnabled ? [{ key: 'forward', label: 'Forward', group: 'Navigation', icon: <ArrowRight size={14} />, run: () => window.history.forward() }] : []),
+      { key: 'sidebar', label: 'Toggle sidebar', group: 'Panels', icon: <PanelLeft size={14} />, run: toggleSidebar },
+      ...(terminalAvailable ? [{ key: 'terminal', label: 'Open terminal', group: 'Panels', icon: <SquareTerminal size={14} />, run: toggleTerminal }] : []),
+      { key: 'plugins', label: 'Go to skills', group: 'Skills', icon: <AtSign size={14} />, run: () => location.assign(workspacePlugins) },
+    ];
+  }
   return <div className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={id ? '' : undefined}>
@@ -386,14 +434,14 @@ function App() {
         onClick={() => window.history.forward()}><ArrowRight size={16} /></button>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
-        onClick={() => setSidebarOpen(value => !value)}><PanelLeft size={16} /></button>
+        onClick={toggleSidebar}><PanelLeft size={16} /></button>
       {id && title && <ThreadTitle key={route} name={title} project={threadProject?.label}
         rename={name => rename(id, name, hostId)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} newChat={() => navigate('/')} rename={rename}
-          pin={pin} archive={archive} connect={connect} select={navigate} />
+          pin={pin} archive={archive} connect={connect} select={navigate} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
       <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"

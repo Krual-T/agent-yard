@@ -308,7 +308,7 @@ function requestHost(endpoint: string, body: unknown) {
 }
 function requestThreadProjects(operation: ThreadProjectOperation, value?: unknown) { return requestHost('thread-projects', { operation, value }); }
 
-const requestStartupSidebar = (hostId: string) => requestHost('startup-sidebar', { hostId });
+const requestStartupSidebar = (hostId: string, searchTerm?: string) => requestHost('startup-sidebar', { hostId, searchTerm });
 // The first bounded read can overlap the source workspace's JS and CSS. Only
 // the first local consumer takes it; reloads and explicit refreshes read again.
 let initialSidebar = sourceWorkspaceDocument
@@ -337,8 +337,8 @@ Object.assign(window, {
     socket.send(JSON.stringify(message));
   },
   workbenchStartupSidebar: {
-    load: (hostId = 'local') => {
-      if (hostId !== 'local' || !initialSidebar) return requestStartupSidebar(hostId);
+    load: (hostId = 'local', searchTerm?: string) => {
+      if (searchTerm || hostId !== 'local' || !initialSidebar) return requestStartupSidebar(hostId, searchTerm);
       const first = initialSidebar;
       initialSidebar = undefined;
       return first.catch(() => requestStartupSidebar(hostId));

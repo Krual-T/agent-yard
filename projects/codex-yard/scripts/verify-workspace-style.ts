@@ -32,6 +32,10 @@ const probeActivity = process.argv.includes('--probe-activity');
 const probeProfile = process.argv.includes('--probe-profile');
 const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
+const probeSearch = process.argv.includes('--probe-search');
+const fixtureModel = /^fixture[ -]model(?:\s|$)/i;
+const olderChat = 'Unique chat beyond the first sidebar page';
+const olderAnswer = 'Answer from the historical search fixture.';
 const activityText = 'Investigating the isolated workspace';
 const messageHeading = 'Rendered workspace report';
 const messageList = 'Scoped history';
@@ -62,6 +66,11 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     if (pathname === '/workbench-pinned-entry.js' || pathname === rendererAssets.application) pinnedRequests.add(pathname);
   });
   const activate = (target: Locator) => variant.options.hasTouch ? target.tap() : target.click();
+  const waitForModel = (target: Page) => target.getByText(fixtureModel).first()
+    .waitFor({ state: 'attached', timeout: 12_000 }).catch(async error => {
+      await take('model-not-ready', target);
+      throw error;
+    });
   const sidebarHit = () => page.evaluate(() => document.querySelector('#app-shell-sidebar')?.contains(document.elementFromPoint(20, 100)) ?? false);
   async function toggleSidebar() {
     const toggles = page.locator(sidebarToggle);
@@ -96,6 +105,9 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       summary: '[data-summary-panel-variant="summary"]',
       menu: '[role="menu"]:popover-open, [data-radix-menu-content][data-state="open"]',
       permissionTrigger: 'button[aria-label="Change permissions"]',
+      notice: '[data-source-full-access-notice], aside[role="status"]:has(h3)',
+      noticeHeading: '[data-source-full-access-notice] h3, aside[role="status"] h3',
+      noticeLearnMore: '[data-source-full-access-notice] a, aside[role="status"] a',
     });
     await writeFile(join(directory, name + '.json'), JSON.stringify(layout, null, 2));
     frames.push({ name, png });
@@ -113,8 +125,9 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     return width && height && target.contains(document.elementFromPoint(x + 8, y + height / 2)) ? performance.now() : null;
   });
   assert.ok(localEditorReadyAt, 'The local editor must be hit-testable.');
+  await waitForModel(page);
   if (probeToolbar) {
-    await page.getByRole('button', { name: /Fixture model|fixture-model/ }).click({ timeout: 15_000 });
+    await page.getByRole('button', { name: fixtureModel }).click({ timeout: 15_000 });
     await page.getByRole(reference ? 'menuitem' : 'slider', { name: /^(Power|强度)$/ }).waitFor({ timeout: 10_000 });
     await take('model-menu');
     await page.keyboard.press('Escape');
@@ -181,9 +194,47 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   if (!(variant.options.hasTouch ? await sidebarHit() : await row.isVisible())) await toggleSidebar();
   await row.waitFor();
   await take('sidebar');
+  if (probeSearch) {
+    assert.equal(peer?.calls('thread/list').some(call => call.params.searchTerm != null), false);
+    const project = sidebar.locator('section[data-app-action-sidebar-section-heading="Projects"]');
+    const projectRows = project.locator('[data-app-action-sidebar-thread-row]');
+    assert.equal(await projectRows.count(), 5);
+    await project.getByRole('button', { name: 'Show more', exact: true }).first().click();
+    await projectRows.nth(14).waitFor();
+    assert.equal(await projectRows.count(), 15);
+    await sidebar.getByRole('button', { name: 'Search', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Command menu', exact: true });
+    const query = dialog.getByRole('combobox', { name: 'Command menu', exact: true });
+    await query.and(page.locator(':focus')).waitFor();
+    await take('search');
+    await writeFile(join(directory, variant.name + '-search.aria.txt'), await page.locator('body').ariaSnapshot());
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    if (!reference) {
+      assert.equal(await sidebar.getByLabel(olderChat, { exact: true }).count(), 0);
+      await editor.fill(savedDraft);
+      await sidebar.getByRole('button', { name: 'Search', exact: true }).click();
+      await query.fill(olderChat);
+      await dialog.getByRole('option', { name: new RegExp('^' + olderChat) }).waitFor();
+      await query.press('Enter');
+      await page.getByText(olderAnswer, { exact: true }).waitFor();
+      assert.ok(peer?.calls('thread/list').some(call => call.params.searchTerm === olderChat && call.params.useStateDbOnly === true));
+      await page.goBack();
+      await page.waitForFunction(({ selector, draft }) => document.querySelector(selector)?.textContent === draft,
+        { selector: editorSelector, draft: savedDraft });
+      await editor.fill('');
+      await page.keyboard.press('Control+k');
+      await query.and(page.locator(':focus')).waitFor();
+      await query.fill('Toggle sidebar');
+      await query.press('Enter');
+      await row.waitFor({ state: 'hidden' });
+      await toggleSidebar();
+    }
+  }
   await activate(row);
   if (probeMessages) await page.getByRole('heading', { name: messageHeading, exact: true }).waitFor();
   else await page.getByText(answer, { exact: true }).waitFor();
+  await waitForModel(page);
   await take('conversation');
   if (probeMessageMenu) {
     const transcript = page.locator('[data-app-shell-main-content-layout]');
@@ -288,6 +339,14 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
+  if (probeSearch) {
+    const project = sidebar.locator('section[data-app-action-sidebar-section-heading="Projects"]');
+    const projectRows = project.locator('[data-app-action-sidebar-thread-row]');
+    await project.getByRole('button', { name: 'Show more', exact: true }).first().click();
+    await projectRows.nth(24).waitFor();
+    assert.equal(await projectRows.count(), 25);
+    await take('expanded-project');
+  }
   if (probeMobileSidebar && peer) {
     await toggleSidebar();
     const quick = (name: string) => (reference ? row : row.locator('..')).getByRole('button', { name, exact: true });
@@ -471,6 +530,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     try {
       await home.waitForFunction(({ selector, draft }) => document.querySelector(selector)?.textContent === draft,
         { selector: editorSelector, draft: savedDraft });
+      await waitForModel(home);
       if (reference) {
         await home.getByText('Full access', { exact: true }).first().waitFor({ state: 'attached' });
         await home.getByRole('button', { name: 'Toggle side panel', exact: true }).first().waitFor({ state: 'attached' });
@@ -579,7 +639,7 @@ async function createFixture(directory: string, project: string) {
     for (const [index, name] of [conversation, 'Another workspace parity conversation'].entries()) {
       const id = '00000000-0000-4000-8000-00000000000' + (index + 1);
       backend.threads.set(id, fixtureThread(id, project, {
-        name, updatedAt: date.getTime() / 1000 - 3_600 - index * 60, path: join(directory, id + '.jsonl'),
+        name, reasoningEffort: 'high', updatedAt: date.getTime() / 1000 - 3_600 - index * 60, path: join(directory, id + '.jsonl'),
         turns: [
           ...(probeMessages && index === 0 ? ['First', 'Second', 'Third'].map(word =>
             fixtureTurn('old-' + word, [
@@ -599,29 +659,36 @@ async function createFixture(directory: string, project: string) {
           }],
       }));
     }
+    if (probeSearch) {
+      for (let index = 0; index < 51; index++) {
+        const id = '00000000-0000-4000-8000-' + String(100 + index).padStart(12, '0');
+        backend.threads.set(id, fixtureThread(id, project, { name: 'Previous chat ' + index, updatedAt: 1_700_000_000 - index }));
+      }
+      const id = '00000000-0000-4000-8000-000000000999';
+      backend.threads.set(id, fixtureThread(id, project, { name: olderChat, updatedAt: 1_699_990_000,
+        turns: [fixtureTurn('historical-turn', [{ ...agentItem('historical-answer', olderAnswer), phase: 'final_answer' }])],
+      }));
+    }
     backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
+    backend.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
+    backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
+    const { config } = backend.defaultResult('config/read', {}) as { config: Record<string, unknown> };
+    backend.handlers.set('config/read', () => ({ config: { ...config, profile: null }, origins: {}, layers: null }));
+    backend.handlers.set('model/list', () => ({ data: ['fixture-model', 'fixture-beta'].map((model, index) => ({
+      id: model, model, displayName: index ? 'Fixture Beta' : 'Fixture model', description: 'Isolated workspace model',
+      isDefault: index === 0, hidden: false, defaultReasoningEffort: 'high', inputModalities: ['text'], supportedReasoningEfforts: [
+        { reasoningEffort: 'low', description: 'Low effort' }, { reasoningEffort: 'high', description: 'High effort' },
+      ],
+    })), nextCursor: null }));
     if (probeAttachments) {
-      backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
       backend.handlers.set('fs/createDirectory', async params => {
         assert.ok(String(params.path).startsWith(join(directory, 'uploads', 'pick-')));
         await mkdir(String(params.path), { recursive: true });
         return {};
       });
     }
-    if (probeToolbar) {
-      const { config } = backend.defaultResult('config/read', {}) as { config: Record<string, unknown> };
-      backend.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
-      backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
-      backend.handlers.set('config/read', () => ({ config: { ...config, model: 'fixture-model', model_reasoning_effort: 'high', profile: null },
-        origins: {}, layers: null }));
-      backend.handlers.set('model/list', () => ({ data: ['fixture-model', 'fixture-beta'].map((model, index) => ({
-        id: model, model, displayName: index ? 'Fixture Beta' : 'Fixture model', description: 'Isolated workspace model',
-        isDefault: index === 0, hidden: false, defaultReasoningEffort: 'high', inputModalities: ['text'],
-        supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low effort' }, { reasoningEffort: 'high', description: 'High effort' }],
-      })), nextCursor: null }));
-    }
     backend.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
-    if (probeMessages || probeActivity) backend.handlers.set('thread/resume', params => ({
+    backend.handlers.set('thread/resume', params => ({
       ...backend.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0',
     }));
     if (probeActivity) backend.handlers.set('thread/items/list', params =>
@@ -666,7 +733,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -698,7 +765,8 @@ try {
       }
       const differences = captures[1] ? await difference(browser, captures[0]!, captures[1]) : null;
       const report = { compared: captures.length === 2, control, differences, editorTimings,
-        sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar };
+        sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar,
+        searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace) };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

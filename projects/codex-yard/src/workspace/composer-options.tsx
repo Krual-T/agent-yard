@@ -219,7 +219,7 @@ export function FullAccessNotice({ options }: { options: Options }) {
     (permissionId(options) === 'full-access' || options.settings?.values.sandboxMode === 'danger-full-access');
   if (dismissed || hidden || !unrestricted) return null;
   return <aside className="yard-source-full-access bg-surface rounded-3xl border-primary-outline text-default" role="status" data-source-full-access-notice="">
-    <ShieldAlert size={16} aria-hidden="true" />
+    <ShieldAlert size={18} aria-hidden="true" />
     <div className="yard-source-full-access-copy"><h3>Full access is on</h3>
       <p>ChatGPT can edit any file and run commands with internet access without your approval. This increases the risk of data loss, exposed information, and unexpected changes.
         {' '}<a href={permissionHelp} target="_blank" rel="noreferrer">Learn more</a> about elevated risks.</p>

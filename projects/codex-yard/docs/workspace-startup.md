@@ -104,7 +104,9 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-message-menu
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-profile
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-tool-routes
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-search
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate --source-direct-history
 ```
 
 样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 对照创建菜单和追加草稿，检查该操作没有发送消息。`--probe-toolbar` 对照模型滑杆、权限菜单和全访问提示的隐藏偏好。`--probe-attachments` 对照加号菜单和选文件后的草稿。`--probe-header` 对照标题编辑态；`--probe-mobile-sidebar` 以触屏事件验证左栏开关和点击行为。真实 CLI 回归覆盖设置保存、滑杆拖动、同名文件、粘贴图片、上传失败、切换会话和改名。通过 `--control` 让两侧都运行原版，可定位动效和异步状态带来的拍摄差异。
@@ -127,9 +129,13 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --
 
 候选账号菜单沿用宿主身份与 Mini 状态。设置、插件目录和 Mini 复用固定版本页面，打开相应工具后浏览器才请求其主模块。`--probe-tool-routes` 验证请求时机、从设置返回原会话、插件目录绘制、Help 键盘操作、Mini 开关和草稿恢复。插件目录在离线合成样本中不安装插件。`--probe-profile` 对照账号菜单，整页还有 30,296 个差异像素。
 
+搜索面板在用户打开后挂载，输入查询后才向已连接主机发起状态库内的标题搜索；旧查询回包不会覆盖当前结果。项目预览先显示 5 条，每次「Show more」追加 10 条。`--probe-search` 验证原版和候选的展开步进；候选另验证打开首屏之外的会话、返回恢复草稿和键盘操作。修正测试宿主的恢复会话游标后，截图等待模型状态就绪。见 `.local/workspace-style-search-project-aligned/report.json`，面板的命令清单和截图仍有差异。
+
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
 候选页先执行宿主脚本，连接和第一批本地会话读取与样式下载重叠，工作区挂载时复用同一个请求。候选不跑原版的侧栏分组刷新，本身的侧栏样式响应支持 gzip，样式内容未变。相同合成样本用 10 Mbps、50 ms 模拟网络，三轮冷导航中宿主握手为 296–331 ms，首批会话数据为 317–353 ms，左栏和真实编辑器同时可用为 639–652 ms，按键绘制为 794–847 ms；接着点会话到历史绘制为从导航起 961–1,029 ms。起始对照见 `.local/source-startup-profile-shaped/result.json`，本轮见 `.local/source-startup-profile-reduced/result.json`。这些数据反映候选同机隔离路径，正式 HTTPS 验收尚未运行。
+
+`--source-direct-history` 单独测冷缓存直达会话，等待左栏、编辑器和实际回复都可命中并经过两帧，随后在保留网络限制的同一页按键。10 Mbps、50 ms 下三轮候选同屏可用为 715–730 ms，输入绘制为 870–944 ms，见 `.local/source-startup-direct-history/result.json`。
 
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 

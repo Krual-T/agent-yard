@@ -10,7 +10,7 @@ import { composerInput, type PromptAttachment } from './composer-input.ts';
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
-  workbenchStartupSidebar: { load(hostId?: string): Promise<StartupSidebar>; hosts(): Promise<StartupHost[]> };
+  workbenchStartupSidebar: { load(hostId?: string, searchTerm?: string): Promise<StartupSidebar>; hosts(): Promise<StartupHost[]> };
   workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
   workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
@@ -22,8 +22,8 @@ type WorkspaceWindow = Window & {
 };
 const host = window as unknown as WorkspaceWindow;
 
-export function sidebar(hostId = 'local') {
-  return host.workbenchStartupSidebar.load(hostId);
+export function sidebar(hostId = 'local', searchTerm?: string) {
+  return host.workbenchStartupSidebar.load(hostId, searchTerm);
 }
 
 export const remoteHosts = () => host.workbenchStartupSidebar.hosts();

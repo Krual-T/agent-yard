@@ -99,7 +99,7 @@ function ProjectRail({ options, selected, select }: ProjectPicker) {
 
 const noStream = () => () => {};
 
-export type ComposerHandle = { appendOutput(type: OutputType): void };
+export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void };
 
 export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend }: {
   ref?: Ref<ComposerHandle>;
@@ -127,6 +127,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const [status, setStatus] = useState<'idle' | 'sending' | 'uncertain'>('idle');
   const [failure, setFailure] = useState<string>();
   useImperativeHandle(ref, () => ({
+    focus() { view.current?.focus(); },
     appendOutput(type) {
       const editor = view.current;
       if (!editor || editor.composing) return;
