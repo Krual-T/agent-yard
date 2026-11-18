@@ -34,6 +34,7 @@ export interface BackendSidebarOptions {
   knownHostIds?(): string[];
   /** A connected backend's advertised protocol version, not a failed RPC fallback. */
   supportsHost?(hostId: string): boolean;
+  isThreadVisible?(hostId: string, threadId: string): boolean;
   validHost?(hostId: string): void;
 }
 export interface SidebarPinsRequest { hostId?: string; signal?: AbortSignal }
@@ -326,6 +327,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
         if (json(project.metadata[sidebarMetadata.pinned]) === true) pinnedProjects.push(project.id);
       }
       for (const [threadId, thread] of host.threads) {
+        if (options.isThreadVisible?.(hostId, threadId) === false) continue;
         const item = backendAssignment(hostId, thread.projectId);
         if (item) assignments[threadId] = item; else delete assignments[threadId];
         threadHosts[threadId] = hostId;

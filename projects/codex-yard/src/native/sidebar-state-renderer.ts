@@ -4,12 +4,6 @@ export function adaptSidebarState(path: string, content: Buffer): Buffer {
   if (path !== '/assets/app-initial-a68277f60b93.js') return content;
   let source = content.toString('utf8');
   const edits = [
-    // thread/started also announces idle prewarms. Keep their runtime state,
-    // then surface the same ID once a title, history or optimistic turn exists.
-    ['shouldSurfaceRecentConversation(e){return!this.isConversationSuppressed(e.id)',
-      'yardHasSidebarContent(e,t){let n=this.conversations.get(e),r=this.threadsById.get(e);return!!(t?.trim()||n?.turns?.length||r?.preview?.trim()||r?.turns?.length||n?.threadRuntimeStatus?.type===`active`||r?.status?.type===`active`)}shouldSurfaceRecentConversation(e){return this.yardHasSidebarContent(e.id,e.title)&&!this.isConversationSuppressed(e.id)'],
-    ['shouldSurfaceThreadSummary(e){return!this.isConversationSuppressed(e.conversationId)',
-      'shouldSurfaceThreadSummary(e){return this.yardHasSidebarContent(e.conversationId,e.title)&&!this.isConversationSuppressed(e.conversationId)'],
     ['xT=Z(q,({get:e})=>e(lg,`68267662`))', 'xT=Z(q,()=>!0)'],
     ['n=t==null?void 0:e(rO)[t];if(n==null)return j9n', 'n=t==null?void 0:e(rO)[t]??e(rO)[``];if(n==null)return j9n'],
     [':e(rO)[t]??j9n}),z9n=', ':e(rO)[t]??e(rO)[``]??j9n}),z9n='],
