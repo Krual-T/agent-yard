@@ -53,9 +53,17 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-drafts/validation
     author: agent:jarvis
     title: 修复前复现与三种发送入口验收，以及隐藏App和个人配置后的独立CLI验证
+  - id: official-prewarm-host-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-drafts/official-lifecycle/src-DsLVGakC.js
+    author: agent:jarvis
+    title: 从同版本官方App包读取的宿主模块，含预热可见性管理与通知路由
+  - id: official-prewarm-probe-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-drafts/official-lifecycle/official-probe.json
+    author: agent:jarvis
+    title: 原样执行官方预热跟踪类的隔离探针，验证隐藏、发布、通知乱序与过期处理
 generated:
   by: agent:jarvis
-  at: '2026-11-18T09:52:11+08:00'
+  at: '2026-11-18T10:33:26+08:00'
 ---
 
 # Yard 状态归属与后端复用
@@ -86,6 +94,10 @@ CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`r
 
 正式 CLI `0.164.0` 的只读查询确认：后端已有两个名称和根目录完全相同的项目，ID 分别以 `bf8a87b8`、`01a12bdf` 开头；创建时间均早于本次迁移。普通与归档会话均关联前者，后者两类查询都返回空。Yard 改用后端项目目录后，两条旧记录一起显示。此次保留正式项目数据，空记录尚未移除。
 
-空白 New chat 来自 `thread/started` 对预热对话的通知。固定界面把它加入最近对话，即使发送另建了正式对话，空白记录仍留在页面内存中。选择本人接受的“空白时隐藏”方案：保留预热状态，只在存在标题、历史预览、轮次或运行状态时显示；首条乐观消息到来后沿用同一会话 ID。过滤同时覆盖最近对话与摘要投影。
+空白 New chat 来自 `thread/started` 对预热对话的通知。Yard把该通知转给固定界面后，界面会将其加入最近对话；即使发送另建了正式对话，空白记录仍留在页面内存中。首轮采用本人接受的“空白时隐藏”方案：保留预热状态，只在存在标题、历史预览、轮次或运行状态时显示。若预热被复用，同一会话ID随首条乐观消息显示；另建正式对话时，未使用的预热继续隐藏。过滤同时覆盖最近对话与摘要投影。
 
 修复提交为 `30bef11b`，类型检查和332项测试通过。修复前的隔离界面能复现一条空预热分别出现在项目与最近列表；修复后的项目内新建、全局新建、Ctrl+Enter后台发送均通过。隐藏桌面App与个人Codex配置后，独立 CLI `0.169.1`、脚本模型服务与固定UI `26.1013.40934` 的真实创建和首条消息验收通过，页面异常为0。同一提交的干净模块归档也在App和个人配置不可见时通过离线安装、构建、类型检查与332项测试。当前完成代码修复，正式服务尚未部署此提交。
+
+本人随后追问空白判定是否优雅，以及官方有无更合适的实现。10:33对照相同版本 `26.1013.40934` 的官方已安装包，确认宿主已有明确的预热生命周期处理。`thread-prewarm-start` 经 `handlePrewarmThreadStart` 给请求标记预热；成功响应的ID交给宿主跟踪类 `KL`，初始 `visible:false`。该类过滤这些ID的 `thread/list` 记录，并拦截原始 `thread/started`；发送该ID的 `turn/start` 时，宿主调用 `publishThreadStarted`，发布同一ID一次。未使用预热有过期清理。渲染端也已有按配置核对、消费与丢弃预热的机制。
+
+Yard的 `server.ts` 将 `thread-prewarm-start` 与普通 `mcp-request` 合并处理，丢掉了这段宿主语义；这是此前诊断漏查的适配缺口。正式修法建议补齐宿主对已知预热ID的可见性处理，同时覆盖通知和原生侧栏投影，再移除 `30bef11b` 的内容过滤。原样提取官方类并使用隔离计时器验证：有标题的预热仍隐藏，普通空线程不受影响，两种通知顺序均只发布一次，未使用预热触发清理。这里只完成静态链路核对和该类的隔离探针，尚未实现替代方案，也未重新部署；该观察限定于已核对的官方版本。
