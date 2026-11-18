@@ -6,7 +6,7 @@ tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
 status: draft
 generated:
   by: process:jarvis
-  at: 2026-11-18T22:53:29+08:00
+  at: 2026-11-18T23:30:55+08:00
 sources:
   - id: owner-goal-20261118
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
@@ -61,11 +61,15 @@ sources:
 
 2026-11-18 22:23，已按本人授权登录 [AI4SS 开发入口](http://182.92.185.42:5000/ai4ss)，新建“LLM Wiki 评测 · AuthTrace”空间（ID：`3fad37d8-7f41-4025-97b1-c3fc414a75f8`），其知识库 ID 为 `abaccc6f-8627-4b31-ab62-47cde5fbf895`。`authtrace-starter30-upload-md/` 的 30 篇文章已全部上传到空间资料目录 `AuthTrace/鲁迅`，67 道评测题与参考答案保留在空间外。
 
-Wiki 自动生成已启用，摘要与 Wiki 沿用新空间默认的 `dashscope/deepseek-v4-pro-0813`，分块为 800 tokens、10% 重叠。批处理期间发生多次 `knowledge.processing_failed`，部分任务进入自动重试；随后将本空间的 `wiki_config.ingest_batch_size` 设为 `1`，逐篇处理，模型保持原值。设置请求虽在客户端超时，回读确认已经保存。配置更新时部分在途任务记录 `knowledge.processing_input_changed`，随后使用新配置重试。截至 22:53，25 篇处理完成，最后 5 篇仍在生成。
+Wiki 自动生成已启用，分块为 800 tokens、10% 重叠。前 29 篇使用新空间默认的 `dashscope/deepseek-v4-pro-0813` 生成。批处理期间发生多次 `knowledge.processing_failed`，部分任务进入自动重试；随后将本空间的 `wiki_config.ingest_batch_size` 设为 `1`，逐篇处理。设置请求虽在客户端超时，回读确认已经保存。配置更新时部分在途任务记录 `knowledge.processing_input_changed`，随后使用新配置重试。
 
-已抽查的 157 个页面均有来源记录，覆盖当时已完成的 13 篇原文，跨页关联的目标均可解析。“鲁迅”“《申报》”等条目已有多篇原文共同贡献。该数字是生成过程中的快照，整批页面总数仍待最后确认。
+截至 23:30，29 篇处理完成，`16_067_后记.md` 仍在生成。这篇原文此前已连续失败 5 次，接口仅返回通用错误码 `knowledge.processing_failed`。23:16 左右将这个测试空间的 Wiki 专用模型切换为现有已配置的 `dashscope/qwen3.8-flash`，摘要模型保持原值；23:21 启动的新一轮尚未结束。本轮使用了不同模型配置，后续正式比较需固定配置另行运行。
 
-浏览与内容抽查发现两个现象：原文派生页 `knowledge/5243988b-52df-4f47-b8be-e73688d2141c` 的一段文字在原文出现 1 次、生成页出现 2 次；正文中的 `[[slug|标题]]` 双链标记在当前界面直接显示成文本。生成数据保存了页面之间的关联，界面的页内跳转仍需单独完善。本轮记录原生生成结果，尚未运行 67 题正式评测。
+全量分页核验取得 330 个 Wiki 页面：摘要 29、概念 159、实体 141、索引 1。来源记录覆盖已完成的 29 篇原文，329 个正文页均有来源引用；“知识索引”为导航页。没有空正文、未知来源 ID 或找不到目标的页面关联。13 个条目引用多篇原文，其中“鲁迅”引用 8 篇、“国联”和“白话文”各引用 3 篇。关系图包含 330 个节点、2,324 条关系，返回结果未截断。
+
+本地[导入验收记录](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-import-result.json)保存核验时间、生成配置和页面元数据；[原文与 AI4SS 资料 ID 映射](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/evaluation/ai4ss-authtrace-starter30-source-map.json)用于后续将评测证据对应到实际入库资料。
+
+浏览与内容抽查发现两个现象：原文派生页 `knowledge/5243988b-52df-4f47-b8be-e73688d2141c` 的“上上下下，已经提倡多年；此刻不过是竖起旗帜的时候。”在原文出现 1 次、生成页出现 2 次；正文中的 `[[slug|标题]]` 双链标记在当前界面直接显示成文本。页末关联按钮仍可跳转，来源区提供原件下载。本轮记录原生生成结果，尚未运行 67 题正式评测。
 
 ### AuthTrace 的来源核对
 
