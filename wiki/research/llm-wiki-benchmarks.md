@@ -1,12 +1,12 @@
 ---
 type: Research Note
 title: LLM Wiki 评测基准与知识库导入资料
-description: 核对 LLM-Wiki、WiCER、AuthTrace 与 RepLiQA，记录资料包及 AI4SS 测试空间的导入和 Wiki 生成验收。
+description: AuthTrace 30篇入AI4SS，330页59目录；11月19日结构审阅发现分类混杂、错误别名与索引覆盖不足。
 tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
 status: draft
 generated:
   by: process:jarvis
-  at: 2026-11-18T23:54:40+08:00
+  at: 2026-11-19T01:01:06+08:00
 sources:
   - id: owner-goal-20261118
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
@@ -28,6 +28,13 @@ sources:
   - id: ai4ss-import
     resource: http://182.92.185.42:5000/api/research-domains/3fad37d8-7f41-4025-97b1-c3fc414a75f8/knowledge
     author: process:jarvis
+  - id: ai4ss-structure-audit-20261119
+    resource: /home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-wiki-structure-audit-2026-11-19.json
+    author: process:jarvis
+    title: 通过既有Repository只读导出的AuthTrace空间目录与页面元数据
+  - id: skos-primer
+    resource: https://www.w3.org/TR/skos-primer/
+    title: W3C SKOS对名称、别名、层级和关联关系的区分
 ---
 
 # LLM Wiki 评测基准与知识库导入资料
@@ -72,6 +79,16 @@ Wiki 自动生成已启用，分块为 800 tokens、10% 重叠。前 29 篇使�
 本地[导入验收记录](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-import-result.json)保存核验时间、生成配置和页面元数据；[原文与 AI4SS 资料 ID 映射](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/evaluation/ai4ss-authtrace-starter30-source-map.json)用于后续将评测证据对应到实际入库资料。
 
 浏览与内容抽查发现两个现象：原文派生页 `knowledge/5243988b-52df-4f47-b8be-e73688d2141c` 的“上上下下，已经提倡多年；此刻不过是竖起旗帜的时候。”在原文出现 1 次、生成页出现 2 次；正文中的 `[[slug|标题]]` 双链标记在当前界面直接显示成文本。页末关联按钮仍可跳转，来源区提供原件下载。本轮记录原生生成结果，尚未运行 67 题正式评测。
+
+### 11月19日目录结构审阅
+
+01:01，通过既有 Repository 方法、强制只读的数据库连接复核该空间：仍有 330 个已发布页面、59 个文件夹和 13 个一级分类，文件夹最深 2 层。29 篇文章导读与知识索引散放在根目录，其余 300 个实体或概念页归入分类。来源仍覆盖 29 篇原文；《后记》的任务 `114` 留存为 `running`、失败次数 1、资料状态 `finalizing`。当时开发服务已停服，参见 [DATGS 开发服务状态](../projects/datgs/development-workflow.md)，后续生成需待服务恢复。
+
+结构判断：分类口径混杂，人物分散到多个主题目录，艺术理论与艺术观念边界重叠；10 个叶子目录仅含 1 页，其中“文学/文学起源/文学的起源”层级缺少额外分组作用。唯一知识索引仅列文字起源、旧形式与新艺术、文本叙事与翻译三个主题，共 28 个出链，女性与节烈、文学论争等主题缺少总览入口。
+
+正文抽查确认两类身份错误：木刻作品《牺牲》被归入“鲁迅著作/相关人物”，且普通词“牺牲”也误链到作品；“日本帝国主义”的别名含“日本”，“狮虎式教育”的别名含“牛羊式教育”，均扩大了页面实际指代范围。应纠正归类与错误别名，并按具体语境清理链接。文章《“以夷制夷”》与政治修辞概念“以夷制夷”则应分别保留。
+
+已有 13 个实体或概念页包含多篇来源，“白话文”主体综合 3 篇原文，是可复用的跨篇组织样例；当前综合页、对比页均为 0。建议将顶层收拢为“导览与专题、文章导读、知识条目”，条目按概念、人物、作品报刊、机构地点事件归位，以专题链接组织跨篇联系。本轮只交付结构分析，没有修改 AI4SS 页面或目录，也未运行 67 题问答评测。[完整目录与审阅报告](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-wiki-directory-2026-11-19.md)包含全部 59 个文件夹与 330 个页面。
 
 ### AuthTrace 的来源核对
 
