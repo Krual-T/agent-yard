@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: human-agent-collaboration-request-20261119
+  resource: conversation://codex/01a1ef9d-cb73-7913-8451-341aa355d693
+  author: human:tang-shaokun
+  title: 本人反思大量Agent运行时难以逐一关注，要求调研角色与Skill、验收、人类介入、产品全流程和可读交付
 - id: sidebar-thread-tree-request-20261118
   resource: conversation://codex/01a1ec52-0e6c-7960-9cd6-ec57d127b577
   author: human:tang-shaokun
@@ -197,7 +201,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-18T02:42:21+08:00'
+  at: '2026-11-19T01:17:47+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -223,6 +227,8 @@ generated:
 **目标纠正（2026-11-18本人明确）：** 本人追问“ds的super agent和你这个有什么区别”，并说“我想要那个”。此前Jarvis把模型Router、并行Worker放到第二阶段，是Jarvis的范围缩减，已据本人纠正撤回。先做事件驱动仍作为首批来源安排，不再据此推断首版只做规则调度。
 
 **Jarvis修订的建议：** 以DS公开原型的协作闭环为首版基线，包含模型Router、并行Worker、订阅直通、引用上下文、主动观察、持久恢复与人工接手，时间和飞书作为首批来源。角色协作、宿主适配及验收统一见[适配架构](codex-yard/superagent-architecture.md)。当前为研究与设计，事件监听与编排尚未上线。
+
+**协作方式探索（2026-11-19本人提出）：** 本人原先考虑看板，进一步想到大量Agent运行时自己难以逐一关注，要求调研他人的人机协作经验，重点包括是否围绕特定角色与Skill组织、角色规则、成果验收、人类介入时机、产品全流程分工及让人读得下去的AI交付形式。实践、论文和Jarvis建议见[多Agent协作调研](../research/human-agent-collaboration/调研报告.md)。本轮处于需求探索，具体角色和界面安排尚待确定。
 
 ## 会话列表排序与未读（2026-11-18）
 

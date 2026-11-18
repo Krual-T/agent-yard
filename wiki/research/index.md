@@ -29,6 +29,7 @@
 * [fayu-service-hub-product-ui](fayu-service-hub-product-ui/)
 * [git-worktree](git-worktree/)
 * [harness-token-budgets](harness-token-budgets/)
+* [human-agent-collaboration](human-agent-collaboration/)
 * [industrial-agents](industrial-agents/)
 * [kde-macos-customization](kde-macos-customization/)
 * [langfuse-storage](langfuse-storage/)
