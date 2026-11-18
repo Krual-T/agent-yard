@@ -1,0 +1,250 @@
+// Use the heavy-browser lock. All accounts, projects and conversations are disposable.
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
+import { createNativeWorkbench } from '../src/native/server.ts';
+import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
+
+const editorSelector = '#root [data-codex-composer="true"][contenteditable="true"]';
+const rowSelector = '#app-shell-sidebar [data-app-action-sidebar-thread-row]:visible';
+const sidebarToggle = '[data-app-shell-sidebar-trigger]:visible';
+const output = resolve(process.env.AGENTS_WORKSPACE_STYLE_EVIDENCE ?? '.local/workspace-style');
+const conversation = 'Workspace parity conversation';
+const answer = 'Workspace parity answer.';
+const draft = 'Workspace parity draft';
+const savedDraft = 'Restored workspace draft';
+const date = new Date('2026-11-18T12:00:00Z');
+const firstThreadId = '00000000-0000-4000-8000-000000000001';
+
+type Variant = { name: string; options: BrowserContextOptions };
+const variants: Variant[] = [
+  { name: 'desktop-light', options: { viewport: { width: 1440, height: 900 }, colorScheme: 'light' } },
+  { name: 'desktop-dark', options: { viewport: { width: 1440, height: 900 }, colorScheme: 'dark' } },
+  { name: 'mobile-light', options: { viewport: { width: 390, height: 844 }, colorScheme: 'light', isMobile: true, hasTouch: true } },
+];
+type Frame = { name: string; png: Buffer };
+
+async function capture(page: Page, variant: Variant, directory: string, showWorkspace: () => Promise<void>, reference: boolean) {
+  const frames: Frame[] = [];
+  const editor = page.locator(editorSelector).last();
+  const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
+  async function take(state: string) {
+    await page.mouse.move(0, 0);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    });
+    const name = variant.name + '-' + state;
+    const png = await page.screenshot({ path: join(directory, name + '.png'), animations: 'disabled', caret: 'hide', scale: 'css' });
+    await writeFile(join(directory, name + '.html'), await page.locator('html').evaluate(html => html.outerHTML));
+    const layout = await page.evaluate(selectors => Object.fromEntries(Object.entries(selectors).flatMap(([name, selector]) => {
+      const element = document.querySelector(selector);
+      if (!element) return [];
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const { fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor } = getComputedStyle(element);
+      return [[name, { x, y, width, height, fontFamily, fontSize, fontWeight, lineHeight, color, backgroundColor }]];
+    })), {
+      root: 'html', frame: '[data-app-shell-frame]', titlebar: '[data-app-shell-titlebar]',
+      sidebar: '#app-shell-sidebar', row: '[data-app-action-sidebar-thread-row]', main: '[data-app-shell-main-content-layout]',
+      welcomeIcon: '[data-testid=home-icon]', welcomeTitle: '.heading-xl', editor: editorSelector,
+      composer: '[data-codex-composer-root]', composerFrame: '[data-composer-body]',
+      draftText: editorSelector + ' p', utility: '[data-composer-utility-rail]',
+    });
+    await writeFile(join(directory, name + '.json'), JSON.stringify(layout, null, 2));
+    frames.push({ name, png });
+  }
+
+  await page.clock.setFixedTime(date);
+  await showWorkspace();
+  await page.waitForFunction(() => !document.getElementById('yard-startup') &&
+    !!document.querySelector('#root [data-app-shell-frame]'), undefined, { timeout: 30000 });
+  await editor.waitFor();
+  if (!variant.options.isMobile) await row.waitFor();
+  const localEditorReadyAt = await editor.evaluate(async target => {
+    await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    const { x, y, width, height } = target.getBoundingClientRect();
+    return width && height && target.contains(document.elementFromPoint(x + 8, y + height / 2)) ? performance.now() : null;
+  });
+  assert.ok(localEditorReadyAt, 'The local editor must be hit-testable.');
+  await take('home');
+  if (!(await row.isVisible())) await page.locator(sidebarToggle).first().click();
+  await row.waitFor();
+  await take('sidebar');
+  await row.click();
+  await page.getByText(answer, { exact: true }).waitFor();
+  await take('conversation');
+  await editor.fill(draft);
+  await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
+  await take('draft');
+  // Compare the real editor with a saved v1 draft from a previous navigation.
+  // Keep this separate from timing and from the empty editor screenshots.
+  await page.evaluate(saved => {
+    const atoms = JSON.parse(localStorage.getItem('native-atoms') ?? '{}');
+    atoms['composer-prompt-drafts-v1'] = { ...atoms['composer-prompt-drafts-v1'], 'new-conversation': saved };
+    localStorage.setItem('native-atoms', JSON.stringify(atoms));
+  }, savedDraft);
+  await showWorkspace();
+  await page.waitForFunction(selector => document.querySelector(selector)?.textContent === 'Restored workspace draft', editorSelector);
+  if (reference) {
+    await page.getByText('Full access', { exact: true }).first().waitFor({ state: 'attached' });
+    await page.getByRole('button', { name: 'Toggle side panel', exact: true }).first().waitFor({ state: 'attached' });
+  }
+  await take('restored-home-draft');
+  return { frames, localEditorReadyAt };
+}
+
+async function difference(browser: Browser, expected: Frame[], actual: Frame[]) {
+  assert.deepEqual(actual.map(frame => frame.name), expected.map(frame => frame.name));
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    return await page.evaluate(async inputs => {
+      async function load(encoded: string) {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + encoded;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(image, 0, 0);
+        return ctx.getImageData(0, 0, canvas.width, canvas.height);
+      }
+      const differences = [];
+      for (const { name, reference, candidate } of inputs) {
+        const a = await load(reference), b = await load(candidate);
+        if (a.width !== b.width || a.height !== b.height) {
+          differences.push({ name, referenceSize: [a.width, a.height], candidateSize: [b.width, b.height] });
+          continue;
+        }
+        let changedPixels = 0;
+        let x0 = a.width, y0 = a.height, x1 = 0, y1 = 0;
+        for (let i = 0; i < a.data.length; i += 4) {
+          if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] ||
+              a.data[i + 2] !== b.data[i + 2] || a.data[i + 3] !== b.data[i + 3]) {
+            changedPixels++;
+            const x = i / 4 % a.width, y = Math.floor(i / 4 / a.width);
+            x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+          }
+        }
+        if (changedPixels) differences.push({ name, changedPixels, totalPixels: a.width * a.height, bounds: [x0, y0, x1, y1] });
+      }
+      return differences;
+    }, expected.map((frame, index) => ({ name: frame.name, reference: frame.png.toString('base64'),
+      candidate: actual[index]!.png.toString('base64') })));
+  } finally { await context.close(); }
+}
+
+async function exerciseSend(page: Page, backend: Awaited<ReturnType<typeof createFakeCodex>>) {
+  const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
+  await row.click();
+  await page.getByText(answer, { exact: true }).waitFor();
+  const editor = page.locator(editorSelector).last();
+  const send = page.getByRole('button', { name: 'Send message' });
+  const text = 'Check the existing workspace permissions';
+  await editor.fill(text);
+  backend.handlers.set('account/read', () => ({ account: null, requiresOpenaiAuth: true }));
+  await send.click();
+  await page.getByRole('alert').getByText('Sign in to Codex to send a message.').waitFor();
+  assert.equal(await editor.textContent(), text);
+  assert.equal(backend.calls('turn/start').length, 0);
+
+  backend.handlers.delete('account/read');
+  backend.changePermissions(firstThreadId, { permissions: ':read-only', approvalPolicy: 'on-request' });
+  await send.click();
+  const sent = await backend.waitFor(message => message.method === 'turn/start');
+  assert.equal(sent.params.threadId, firstThreadId);
+  assert.deepEqual(sent.params.input, [{ type: 'text', text, text_elements: [] }]);
+  assert.ok(sent.params.clientUserMessageId);
+  for (const key of ['permissions', 'sandbox', 'sandboxPolicy', 'approvalPolicy', 'approvalsReviewer']) assert.ok(!(key in sent.params), key);
+  assert.deepEqual(backend.threadPermissions.get(firstThreadId)?.activePermissionProfile, { id: ':read-only', extends: null });
+  await page.getByText(text, { exact: true }).waitFor();
+  assert.equal(await editor.textContent(), '');
+  assert.equal(backend.calls('turn/start').length, 1);
+}
+
+async function createFixture(directory: string, project: string) {
+  const backend = await createFakeCodex(directory);
+  try {
+    for (const [index, name] of [conversation, 'Another workspace parity conversation'].entries()) {
+      const id = '00000000-0000-4000-8000-00000000000' + (index + 1);
+      backend.threads.set(id, fixtureThread(id, project, {
+        name, updatedAt: date.getTime() / 1000 - 3_600 - index * 60, path: join(directory, id + '.jsonl'),
+        turns: [fixtureTurn('parity-turn-' + index, [
+          { id: 'question-' + index, type: 'userMessage', content: [{ type: 'text', text: 'Workspace parity question.', text_elements: [] }] },
+          { ...agentItem('answer-' + index, index ? 'Another workspace parity answer.' : answer), phase: 'final_answer' },
+        ])],
+      }));
+    }
+    backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
+    backend.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
+    backend.handlers.set('thread/turns/list', params => ({ ...backend.defaultResult('thread/turns/list', params as Record<string, unknown>),
+      data: [...(backend.threads.get(String(params.threadId))?.turns ?? [])].reverse().map(turn => ({ ...turn,
+        items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full',
+      })),
+    }));
+    return backend;
+  } catch (error) {
+    await backend.close();
+    throw error;
+  }
+}
+
+const root = await mkdtemp('/tmp/yard-style-');
+try {
+  const project = join(root, 'workspace');
+  await Promise.all([mkdir(project), mkdir(output, { recursive: true })]);
+  const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
+    join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
+  headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+      const control = process.argv.includes('--control');
+      const sendOnly = process.argv.includes('--exercise-send');
+      const entries = sendOnly ? [{ name: 'candidate', sourceWorkspace: true }] : [{ name: 'reference', sourceWorkspace: false }];
+      if (!sendOnly && !process.argv.includes('--reference-only')) entries.push({ name: 'candidate', sourceWorkspace: !control });
+      const captures: Frame[][] = [];
+      const editorTimings: Record<string, number> = {};
+      for (const entry of entries) {
+        const directory = join(output, entry.name);
+        await mkdir(directory, { recursive: true });
+        const frames: Frame[] = [];
+        for (const variant of sendOnly ? variants.slice(0, 1) : variants) {
+          // A click can update native state; give every snapshot flow a fresh host.
+          const profile = join(root, entry.name + '-' + variant.name);
+          await mkdir(profile);
+          await writeFile(join(profile, 'projects.json'), JSON.stringify([{ name: 'Workspace parity project', path: project }]));
+          const backend = await createFixture(profile, project);
+          try {
+            const app = await createNativeWorkbench({ port: 0, dataDir: profile, workspace: project, socketPath: backend.socketPath,
+              codexHome: join(profile, 'codex'), hostCatalog: { hosts: [], projects: [], assignments: {} },
+              sourceWorkspace: entry.sourceWorkspace, publicOrigin: '', httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+            try {
+              const context = await browser.newContext({ ...variant.options, locale: 'zh-CN', timezoneId: 'Asia/Shanghai',
+                deviceScaleFactor: 1, reducedMotion: 'reduce' });
+              try {
+                const page = await context.newPage();
+                const errors: string[] = [];
+                page.on('pageerror', error => errors.push(error.message));
+                const captureResult = await capture(page, variant, directory, async () => {
+                  await page.goto(app.url, { waitUntil: 'commit' });
+                }, !entry.sourceWorkspace);
+                frames.push(...captureResult.frames);
+                editorTimings[entry.name + ':' + variant.name] = Math.round(captureResult.localEditorReadyAt);
+                if (sendOnly) await exerciseSend(page, backend);
+                assert.deepEqual(errors, [], variant.name);
+              } finally { await context.close(); }
+            } finally { await app.close(); }
+          } finally { await backend.close(); }
+        }
+        captures.push(frames);
+      }
+      const differences = captures[1] ? await difference(browser, captures[0]!, captures[1]) : null;
+      await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name),
+        compared: captures.length === 2, control, differences, editorTimings, sendVerified: sendOnly }, null, 2));
+      console.log(JSON.stringify({ output, screenshots: captures[0]!.length, compared: captures.length === 2, control, differences, editorTimings, sendVerified: sendOnly }));
+      assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');
+  } finally { await browser.close(); }
+} finally { await rm(root, { recursive: true, force: true }); }

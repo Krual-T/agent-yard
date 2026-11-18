@@ -55,3 +55,20 @@ flock /tmp/agents-workbench-heavy.lock sh -c 'npm run build && node scripts/veri
 2026-11-18：结构独立审阅通过，TypeScript 和 277 项测试通过。对照正式版本 `6cbbd7b2`，三轮交换先后顺序的本机 HTTP 合成场景包含 180 个会话、五个项目和四个主机。完整工作区绘制中位数从冷/暖 7.27/3.49 秒降至 6.83/3.40 秒；真实点击及按键后的输入绘制从 9.45/5.70 秒降至 7.66/4.03 秒。两次动画帧作为绘制近似；输入指标包含自动化定位及命令等待，不是现场 INP。列表绘制约 0.29/0.13 秒。主模块解压体积仍约 14.4 MB，以上改动没有拆小它；该场景的完整工作区尚未达到一秒。
 
 最终版本保持首次子树提交的持久化 context 与原版一致；App 安装及个人配置不可用时，两轮完整标签页、草稿、刷新、平板尺寸切换回归通过。完整绘制的单轮耗时仍有波动，三轮首次输入均提前。
+
+## React + TypeScript 隔离候选
+
+Yard 自有 React 入口复用原版样式资源和现有宿主协议，启动时并行读取侧栏、当前会话以及模型配置。候选已接通本地会话导航、近两轮历史与翻页、ProseMirror 输入、旧版纯文本草稿和继续会话。发送前通过宿主复核账号并恢复原会话，由 CLI 沿用当前权限。页面收到回执才清除同一份草稿；断线或超时导致投递结果未知时保留草稿，不自动重发。
+
+构建后用以下测试检查候选：
+
+```sh
+npm run build
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --exercise-send
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-source-workspace-cli.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts
+```
+
+样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--control` 让两侧都运行原版，便于定位动效和异步状态带来的拍摄差异。
+
+报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间。它当前只覆盖候选已接通的路径，不参加完整接管的一秒门禁。原版仍是默认入口。候选有视觉差异，也还缺少新会话提交、完整草稿格式、实时流式内容和原版工作区其它功能；要逐项回归通过后再跑完整的一秒门禁和正式 HTTPS 验收。

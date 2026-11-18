@@ -1,0 +1,105 @@
+import type { HostMessage, RpcReply } from '../native/protocol.ts';
+import type { StartupSidebar } from '../native/startup-sidebar.ts';
+import type { ModelSummary, Page, SessionConfig, ThreadResponse, TurnSummary } from '../../lib/codex-protocol.ts';
+
+type Bridge = { sendMessageFromView(message: HostMessage): Promise<void> };
+type WorkspaceWindow = Window & {
+  electronBridge: Bridge;
+  workbenchStartupSidebar: { load(): Promise<StartupSidebar> };
+};
+const host = window as unknown as WorkspaceWindow;
+
+export function sidebar() {
+  return host.workbenchStartupSidebar.load();
+}
+
+export class WorkspaceRequestError extends Error {
+  readonly uncertain: boolean;
+  constructor(message: string, uncertain: boolean) {
+    super(message); this.uncertain = uncertain;
+  }
+}
+
+export function request<T>(method: string, params: Record<string, unknown>, hostId = 'local'): Promise<T> {
+  const id = crypto.randomUUID();
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.', method === 'turn/start')), 60_000);
+    function done() {
+      clearTimeout(timer);
+      window.removeEventListener('message', receive);
+    }
+    function fail(error: unknown) {
+      done();
+      reject(error);
+    }
+    function receive(event: MessageEvent<HostMessage & { message?: RpcReply }>) {
+      if (event.source !== window || event.origin !== location.origin ||
+          event.data?.type !== 'mcp-response' || event.data.hostId !== hostId || event.data.message?.id !== id) return;
+      done();
+      const reply = event.data.message;
+      if (reply.error) reject(new WorkspaceRequestError(reply.error.message,
+        !!reply.error.data && typeof reply.error.data === 'object' && 'uncertain' in reply.error.data && reply.error.data.uncertain === true));
+      else resolve(reply.result as T);
+    }
+    window.addEventListener('message', receive);
+    void host.electronBridge.sendMessageFromView({ type: 'mcp-request', hostId, request: { id, method, params } }).catch(fail);
+  });
+}
+
+export async function history(threadId: string, cursor: string | null = null) {
+  // Reading history is independent of workspace mutation and runtime resume.
+  const [thread, page] = await Promise.all([
+    cursor ? null : request<ThreadResponse>('thread/read', { threadId, includeTurns: false }),
+    request<Page<TurnSummary>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }),
+  ]);
+  return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor };
+}
+
+type Model = ModelSummary & { model?: string; displayName?: string };
+type Account = { requiresOpenaiAuth?: boolean };
+
+export async function composerSettings(cwd?: string) {
+  const [{ config }, models] = await Promise.all([
+    request<{ config: SessionConfig }>('config/read', { cwd, includeLayers: false }),
+    request<Page<Model>>('model/list', {}),
+  ]);
+  const model = models.data.find(value => value.model === config.model || value.id === config.model)
+    ?? models.data.find(value => value.isDefault);
+  return { config, modelLabel: model?.displayName ?? config.model ?? '' };
+}
+
+export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean) {
+  const account = await request<Account>('account/read', { refreshToken: false });
+  if (account.requiresOpenaiAuth) throw new Error('Sign in to Codex to send a message.');
+  if (!stillSelected()) throw new Error('The conversation changed before the message was sent.');
+  const resumed = await request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true });
+  if (resumed.thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
+  // Send on the resumed native session, leaving its permissions and model
+  // configuration in the daemon. Do not retry a turn whose outcome is unknown.
+  return request<{ turn: TurnSummary }>('turn/start', {
+    threadId, clientUserMessageId: crypto.randomUUID(),
+    input: [{ type: 'text', text, text_elements: [] }],
+  });
+}
+
+export function onTurnCompleted(threadId: string, refresh: () => void) {
+  const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string } }>) => {
+    if (event.source === window && event.origin === location.origin && event.data?.type === 'mcp-notification' &&
+        event.data.hostId === 'local' && event.data.method === 'turn/completed' && event.data.params?.threadId === threadId) refresh();
+  };
+  window.addEventListener('message', receive);
+  return () => window.removeEventListener('message', receive);
+}
+
+export function browserAtoms(): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem('native-atoms') ?? '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeAtom(key: string, value: unknown) {
+  return host.electronBridge.sendMessageFromView({ type: 'persisted-atom-update', key, value });
+}

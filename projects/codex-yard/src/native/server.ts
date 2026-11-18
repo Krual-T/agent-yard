@@ -76,7 +76,7 @@ import { ProviderRouting } from './provider-routing.ts';
 import { deepseekCatalog, isDeepseekProvider } from './deepseek-models.ts';
 import { adaptModelProviders } from './model-provider-renderer.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; sourceWorkspace?: boolean; adapterPath?: string; publicOrigin?: string; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -137,6 +137,9 @@ export async function createNativeWorkbench(options: Options = {}) {
     return readRendererAsset(staged ? join(projectRoot, '.local', startupApplicationFile) : file, path, webRenderer);
   }
   const publicOrigin = options.publicOrigin ?? process.env.AGENTS_PUBLIC_ORIGIN ?? '';
+  if (options.sourceWorkspace && (publicOrigin || options.port !== 0 || !options.socketPath || !options.dataDir || !options.codexHome)) {
+    throw new Error('The source workspace requires an isolated host, explicit data directories and an ephemeral port.');
+  }
   const chromeConnection = options.chromeConnection ?? chromeConnectionFromEnv();
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT');
   if (publicOrigin) {
@@ -148,7 +151,8 @@ export async function createNativeWorkbench(options: Options = {}) {
   const metadata = JSON.parse(await readFile(join(renderer, 'renderer.json'), 'utf8'));
   if (metadata.version !== rendererVersion) throw new Error('仓库内的 App 资源版本不匹配，请核对 vendor/codex-app 与当前代码版本');
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
-  const browserEntry = await readFile(join(projectRoot, '.local', 'workbench-entry.js'));
+  const browserEntry = await readFile(join(projectRoot, '.local', options.sourceWorkspace ? 'source-workspace.js' : 'workbench-entry.js'));
+  const sourceStyle = options.sourceWorkspace ? await readFile(join(projectRoot, '.local', 'source-workspace.css')) : null;
   const [compressedBrowserHost, compressedBrowserEntry] = await Promise.all([
     compress(browserHost, { level: 6 }), compress(browserEntry, { level: 6 }),
   ]);
@@ -165,14 +169,22 @@ export async function createNativeWorkbench(options: Options = {}) {
   const rendererCache = new RendererCache();
   // Adapt and compress the first modules once, before accepting page loads.
   // Custom test renderers may intentionally contain no application modules.
-  if (!options.renderer) await Promise.all([
+  if (!options.renderer && !options.sourceWorkspace) await Promise.all([
     assets.client, assets.shared, assets.rpc, assets.application, assets.primary,
     assets.locale, assets.applicationStyle, assets.userMessageStyle,
   ].map(url => {
     const path = url.slice(webRendererPrefix.length), file = resolve(renderer, '.' + path);
     return rendererCache.load('web:' + file, () => loadWebResource(file, path, true), true, brotliStartupBundles.has(url));
   }));
-  const html = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
+  const html = options.sourceWorkspace ? withVisualFeedback([
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Codex Yard</title>',
+    '<style>@layer theme, base, components, utilities;</style>',
+    ...[assets.sharedStyle, assets.applicationStyle, assets.userMessageStyle, '/source-workspace.css']
+      .map(path => '<link rel="stylesheet" href="' + path + '">'),
+    '<script src="/native-host.js"></script><script type="module" src="/workbench-entry.js"></script>',
+    '</head><body><div id="root"></div></body></html>',
+  ].join('')) : withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     // Both the desktop document policy and our response policy apply to frames.
     .replace('frame-src &#39;self&#39; blob:', 'frame-src &#39;self&#39; blob: http: https:')
     .replace('./assets/index-acf264e41d60.js', '/workbench-entry.js')
@@ -598,6 +610,11 @@ export async function createNativeWorkbench(options: Options = {}) {
           pendingRequests: chromeClients.pendingRequests + httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),
           configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
           unsupported: [...unsupported], error: control.lastError })); return;
+      }
+      if (path === '/source-workspace.css' && sourceStyle) {
+        response.writeHead(200, { 'Content-Type': mime['.css'] });
+        response.end(request.method === 'HEAD' ? undefined : sourceStyle);
+        return;
       }
       if (path === '/native-host.js' || path === '/workbench-entry.js') {
         const useGzip = acceptsGzip(request.headers['accept-encoding']);

@@ -46,6 +46,11 @@ await build({
   minify: true, define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 });
+await build({
+  absWorkingDir: project, entryPoints: ['src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
+  bundle: true, format: 'esm', target: ['safari17', 'chrome120'],
+  minify: true, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'info',
+});
 execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
   cwd: project, stdio: 'inherit',
 });

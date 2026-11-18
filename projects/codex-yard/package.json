@@ -76,6 +76,13 @@
     "test:notifications:ui": "node scripts/verify-notifications.ts"
   },
   "dependencies": {
+    "lucide-react": "0.468.0",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-history": "1.5.1",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.25.12",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.42.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rrule": "2.8.1",
