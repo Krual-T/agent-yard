@@ -1,7 +1,7 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话归入父对话
-description: 已实现侧边对话持久归入可展开父项，关闭后继续运行；CLI 0.169.1实测通过，尚未部署
+description: 11月18日已部署93c5df16：侧边对话持久归入可展开父项，支持嵌套和刷新恢复
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
@@ -37,6 +37,14 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-threads-20261118/running-backend.json
   author: agent:jarvis
   title: 2026年11月18日12时14分重新握手确认共享App Server已为0.169.1
+- id: production-deployment
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-threads-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 按本人部署指令发布93c5df16，保留共享后端、通知与已有转发
+- id: production-ui-validation
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS页面验证真实创建、关闭重开、刷新恢复与800px父子列表
 generated:
   by: agent:jarvis
 ---
@@ -45,7 +53,7 @@ generated:
 
 2026-11-18，本人要求侧边对话自动挂到左侧列表的父对话下面，父对话可以像目录一样容纳子对话；核对接口后，本人要求“开始开发”。
 
-**Yard 已实现持久附属侧边对话和可展开父项，关系与历史使用 App Server 原生存储。关闭面板保留消息与运行任务，刷新和重启后可以重新打开。实际共享后端已核对为 0.169.1；本功能尚未部署。**
+**2026-11-18 13:54，正式 8765 已部署 `93c5df16`。新侧边对话持久归入可展开父项，关系与历史使用 App Server 原生存储。关闭面板保留消息与运行任务，刷新和重启后可以重新打开；共享后端为 0.169.1。**
 
 ## 版本与字段
 
@@ -99,4 +107,12 @@ generated:
 
 同步主分支的首屏图标与预热生命周期修复后，`f2c74b2b` 的干净归档再次通过类型检查、345 项测试和全部侧边对话流程。[完整证据](../../../projects/codex-yard/.local/sidechat-threads-20261118/verification.json)与[重启恢复后的界面](../../../projects/codex-yard/.local/sidechat-threads-20261118/merged-sidechat/05-restarted.png)保存在忽略目录。
 
-实现与命令见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。本轮交付范围为本地 `main`，正式 8765 仍待另行部署。
+实现与命令见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。
+
+## 正式部署（2026-11-18）
+
+本人要求“部署”后，正式 8765 从 `8fa87889` 更新为本功能验收通过的 `93c5df16`，运行进程为 PID 2379572。共享 App Server 的 PID 2220244 与 CLI `0.169.1` 保留，调度器正常，通知密钥和两台设备的订阅设置保持一致；小新原先开启的蓝藻标注转发恢复运行，Pad6 的停止状态保留。
+
+本机 HTTP、Tailscale HTTPS 及新版资源均返回 200。通过正式 HTTPS 页面，在不包含原对话历史的测试父对话中点击真实“侧边聊天”入口，确认自动创建持久子项并展开父项；关闭后重开、整页刷新和 800px 布局均通过，子项没有重复进入顶层。页面异常、模型轮次和清理错误均为 0，测试对话已归档。
+
+刷新 Yard 即可使用。部署固定来源与回退入口见[部署记录](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/deployment-result.json)，[线上验收](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-result.json)及[父子列表截图](../../../projects/codex-yard/.local/sidechat-threads-20261118/deployment/online-parent-tree.png)保存在忽略目录。旧临时侧边对话继续沿用原生命周期。
