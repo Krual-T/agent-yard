@@ -278,15 +278,26 @@ try {
     // independently, then release them and verify the normal app takes over.
     const isolated = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
     const first = await isolated.newPage();
+    await first.addInitScript(() => localStorage.setItem('native-atoms', JSON.stringify({ 'sidebar-width': 480 })));
     let release!: () => void;
     const blocked = new Promise<void>(resolve => { release = resolve; });
+    let releaseLists!: () => void;
+    const blockedLists = new Promise<void>(resolve => { releaseLists = resolve; });
+    fake.handlers.set('thread/list', async params => { await blockedLists; return fake.defaultResult('thread/list', params); });
     const firstErrors: string[] = [];
     first.on('pageerror', error => firstErrors.push(error.message));
     await first.route('**/assets/app-shared-*.js', async route => { await blocked; await route.continue(); });
     await first.route('**/assets/*.css', async route => { await blocked; await route.continue(); });
     try {
       await first.goto(app.url, { waitUntil: 'commit' });
+      await first.locator('[data-yard-startup-skeleton]').first().waitFor({ timeout: 10000 });
+      assert.equal(await first.locator('#yard-startup nav').getAttribute('aria-busy'), 'true');
+      assert.equal((await first.locator('#yard-startup aside').boundingBox())!.width, 480);
+      await first.screenshot({ path: join(output, 'startup-skeleton-dark.png') });
+      releaseLists();
       await first.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
+      assert.equal(await first.locator('[data-yard-startup-skeleton]').count(), 0, 'Real metadata replaces the loading rows');
+      assert.equal(await first.locator('#yard-startup nav').getAttribute('aria-busy'), 'false');
       assert.equal(await first.evaluate(() => performance.getEntriesByName('workbench-rpc-ready').length), 0);
       assert.equal(await first.locator('#yard-startup').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(33, 33, 33)');
       const icons = first.locator('.yard-startup-project svg');
@@ -299,12 +310,63 @@ try {
         }), { width: 16, height: 16, hasPath: true, inheritsColor: true });
       }
       await first.screenshot({ path: join(output, 'startup-independent-dark.png') });
-    } finally { release(); }
+    } finally { releaseLists(); fake.handlers.delete('thread/list'); release(); }
     await first.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
+    assert.equal((await first.locator('#app-shell-sidebar').boundingBox())!.width, 480, 'The native sidebar keeps the startup width');
     await first.locator('[data-codex-composer="true"]').last().fill('Independent React root handoff');
     assert.deepEqual(firstErrors, []);
-    reports.push({ startupIndependentOfWorkspaceRuntime: true, startupProjectIconsIndependentOfDeferredAssets: true });
+    reports.push({ startupIndependentOfWorkspaceRuntime: true, startupProjectIconsIndependentOfDeferredAssets: true,
+      slowMetadataShowsSkeleton: true, savedSidebarWidthMatchesHandoff: true });
     await isolated.close();
+    for (const layout of [
+      { name: 'zoom', viewport: { width: 1440, height: 900 }, zoom: 1.2 },
+      { name: 'mobile', viewport: { width: 390, height: 844 }, zoom: 1 },
+    ]) {
+      const layoutContext = await browser.newContext({ viewport: layout.viewport, colorScheme: 'light', reducedMotion: 'reduce' });
+      const layoutPage = await layoutContext.newPage();
+      const layoutErrors: string[] = [];
+      layoutPage.on('pageerror', error => layoutErrors.push(error.message));
+      await layoutPage.addInitScript(zoom => localStorage.setItem('native-atoms', JSON.stringify({
+        'sidebar-width': 480, 'electron:window-zoom': zoom,
+      })), layout.zoom);
+      let releaseCss!: () => void, releaseJs!: () => void;
+      const css = new Promise<void>(resolve => { releaseCss = resolve; });
+      const js = new Promise<void>(resolve => { releaseJs = resolve; });
+      await layoutPage.route('**/assets/app-shared-*.js', async route => { await js; await route.continue(); });
+      await layoutPage.route('**/assets/*.css', async route => { await css; await route.continue(); });
+      const geometry = () => layoutPage.locator('[data-yard-startup-thread-row]').first().evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, font: getComputedStyle(element).font };
+      });
+      try {
+        await layoutPage.goto(app.url, { waitUntil: 'commit' });
+        if (layout.name === 'mobile') await layoutPage.getByRole('button', { name: '打开侧栏', exact: true }).click();
+        await layoutPage.locator('[data-yard-startup-thread-row]').first().waitFor({ timeout: 10000 });
+        assert.equal(await layoutPage.locator('.yard-startup-skeleton').first().evaluate(element => getComputedStyle(element).animationName), 'none');
+        assert.equal(await layoutPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        const overlay = (await layoutPage.locator('#yard-startup').boundingBox())!;
+        assert.ok(Math.abs(overlay.width - layout.viewport.width) < 1 && Math.abs(overlay.height - layout.viewport.height) < 1,
+          'The startup surface must cover the viewport at the saved zoom');
+        if (layout.name === 'zoom') {
+          const sidebar = (await layoutPage.locator('#yard-startup aside').boundingBox())!;
+          const input = (await layoutPage.locator('#pending-yard-home-input').boundingBox())!;
+          assert.ok(input.x >= sidebar.x + sidebar.width && input.x + input.width <= layout.viewport.width,
+            'Early input must stay inside the workspace');
+        }
+        const before = await geometry();
+        assert.ok(before.width > 0);
+        await layoutPage.screenshot({ path: join(output, `startup-independent-${layout.name}.png`) });
+        releaseCss();
+        await layoutPage.waitForFunction(() => [...document.querySelectorAll<HTMLLinkElement>('link[data-yard-workspace-style]')].every(link => !!link.sheet));
+        assert.deepEqual(await geometry(), before, 'Enabling the deferred stylesheet must not restyle the startup rows');
+        if (layout.name === 'zoom') assert.equal((await layoutPage.locator('#yard-startup aside').boundingBox())!.width, 480 * layout.zoom);
+      } finally { releaseCss(); releaseJs(); }
+      await layoutPage.waitForFunction(() => !document.getElementById('yard-startup'), undefined, { timeout: 30000 });
+      if (layout.name === 'zoom') assert.equal((await layoutPage.locator('#app-shell-sidebar').boundingBox())!.width, 480 * layout.zoom);
+      assert.deepEqual(layoutErrors, []);
+      reports.push({ layout: layout.name, reducedMotion: true, deferredCssKeepsGeometryAndFont: true, errors: layoutErrors });
+      await layoutContext.close();
+    }
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const errors: string[] = [];
