@@ -1,10 +1,14 @@
 ---
 type: Diagnostic
 title: Yard 左侧边栏开合与过渡动画
-description: 11月18日录屏中的正文回跳已复现并修复；统一侧栏与Summary布局提交，补齐缩放边框同步，v37待部署
+description: 11月18日22:57已部署4b89a7a9/v37；侧栏正文回跳修复，线上100%与125%缩放开合均无回跳或过冲
 tags: [codex-yard, performance, sidebar, animation]
 status: stable
 sources:
+  - id: sidebar-jump-release-20261118
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-jump-20261118/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 22:57部署4b89a7a9/v37到正式8765，保留daemon和通知并恢复端口转发
   - id: sidebar-jump-implementation-20261118
     resource: git://lifekernel/84b46078/projects/codex-yard/src/native/sidebar-layout-renderer.ts
     author: agent:jarvis
@@ -87,11 +91,13 @@ generated:
 
 125%原生应用缩放还暴露了第二条路径：主内容边框已移除，原生ResizeObserver约67ms后才报告内边距变化。Summary收到的可用宽度从1535.1875变为1536，跨越布局阈值，再启动一次位移；只同步第一条路径时仍有约24.53px过冲。
 
-修复在`62e26877`与`84b46078`中完成，固定vendor资源保持原样。侧栏提交期间直接更新Summary位移，同时在React布局阶段同步主内容边框与padding；等原生帧调度器完成派生值和样式写入后，再测量正文最终位置，播放同一时钟的平移和透明度过渡。快速反转会撤销旧测量任务，保留现有草稿、焦点隔离、拖拽和悬停行为。资源命名空间更新为`/web-renderer-v37`，尚未部署。
+修复在`62e26877`与`84b46078`中完成，固定vendor资源保持原样。侧栏提交期间直接更新Summary位移，同时在React布局阶段同步主内容边框与padding；等原生帧调度器完成派生值和样式写入后，再测量正文最终位置，播放同一时钟的平移和透明度过渡。快速反转会撤销旧测量任务，保留现有草稿、焦点隔离、拖拽和悬停行为。资源命名空间为`/web-renderer-v37`，已于22:57（UTC+8）随来源`4b89a7a9`部署到正式8765。
 
 从`22957fdb`导出干净源码并离线安装依赖，在Bubblewrap中屏蔽桌面App安装与个人`~/.codex`后，构建、严格类型检查、347项自动测试、12项完整界面检查和7项真实CLI检查全部通过。CLI为`0.169.1`，使用临时Codex目录与loopback Responses模型，页面异常为0。
 
 100%与125%缩放各连续开合6次，正文和输入框的反向位移、过冲均为0px，侧栏透明度无反向跳变。原有快速反转、拖拽、焦点／点击／右键隔离、草稿与同一DOM保留、悬停，以及800px、402px视口和减少动态效果检查继续通过。另留存125%缩放下四次开合的浏览器实际绘制帧与Summary宽度事件，确认延后的边框通知不再启动第二次位移。
+
+正式HTTP与HTTPS均确认加载v37及两处布局适配。网页进程更新为`2742326`，Codex CLI／daemon `0.169.1`、通知密钥与设备设置保持原样，原运行中的端口转发已恢复。通过新的HTTPS浏览器会话打开本任务真实对话，把侧栏拖宽至520px，在100%与125%缩放下分别收起、展开一次：正文和输入框反向位移、过冲均为0px，透明度连续，侧栏保持同一DOM。测试发送的模型消息为0，页面异常为0，原开合、宽度和缩放状态已恢复；[线上验证结果](../../../projects/codex-yard/.local/sidebar-jump-20261118/deployment/online-result.json)可核对采样。
 
 本次结果针对录屏中的运动连续性问题，既有起步耗时和长帧测量保留在下文；其余交互路径继续按[整体动效页](interaction-motion.md)跟进。
 
