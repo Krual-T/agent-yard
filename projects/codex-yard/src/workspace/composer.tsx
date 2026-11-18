@@ -1,22 +1,38 @@
 import { ArrowUp, Check, FolderClosed, ShieldAlert, Square } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
-import { history, redo, undo } from 'prosemirror-history';
+import { closeHistory, history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
-import { Schema } from 'prosemirror-model';
-import { EditorState, Plugin } from 'prosemirror-state';
+import { Fragment, Schema, type Node } from 'prosemirror-model';
+import { EditorState, Plugin, Selection } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
 import { browserAtoms, interruptTurn, WorkspaceRequestError, writeAtom } from './host.ts';
+import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 
 const draftKey = 'composer-prompt-drafts-v1';
 const schema = new Schema({
   nodes: {
     doc: { content: 'paragraph+' },
-    paragraph: { content: 'text*', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
-    text: {},
+    paragraph: { content: 'inline*', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
+    text: { group: 'inline' },
+    outputPlugin: {
+      inline: true, group: 'inline', atom: true, attrs: { kind: {} },
+      leafText: node => outputPluginMarkup(outputType(node)),
+      toDOM: node => {
+        const type = outputType(node);
+        return ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'plugin-mention-path': outputPluginPath(type),
+          'plugin-mention-name': type.label, 'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
+          'data-font-weight': 'medium', 'data-tone': 'accent', contenteditable: 'false' },
+        ['span', { 'aria-hidden': 'true' }], type.label];
+      },
+      parseDOM: [{ tag: 'span[plugin-mention-path]', getAttrs: (element: HTMLElement) => {
+        const output = outputTypes.find(type => outputPluginPath(type) === element.getAttribute('plugin-mention-path'));
+        return output ? { kind: output.kind } : false;
+      } }],
+    },
   },
 });
 
@@ -25,8 +41,17 @@ function drafts() {
   return (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
 }
 
+function outputType(node: Node) {
+  return outputTypes.find(type => type.kind === node.attrs.kind)!;
+}
+
+function outputPlugin(type: OutputType) {
+  return schema.node('outputPlugin', { kind: type.kind });
+}
+
 function content(text: string) {
-  return schema.node('doc', null, text.split('\n').map(line => schema.node('paragraph', null, line ? schema.text(line) : undefined)));
+  return schema.node('doc', null, text.split('\n').map(line => schema.node('paragraph', null,
+    line ? outputPluginSegments(line).map(segment => typeof segment === 'string' ? schema.text(segment) : outputPlugin(segment)) : undefined)));
 }
 
 function placeholder(label: string) {
@@ -70,7 +95,10 @@ function ProjectRail({ options, selected, select }: ProjectPicker) {
 
 const noStream = () => () => {};
 
-export function Composer({ scope, label, settings, projects, stream, historyTurns, onSend }: {
+export type ComposerHandle = { appendOutput(type: OutputType): void };
+
+export function Composer({ ref, scope, label, settings, projects, stream, historyTurns, onSend }: {
+  ref?: Ref<ComposerHandle>;
   scope: string; label: string;
   settings?: { modelLabel: string; effort?: string; fullAccess: boolean };
   projects?: ProjectPicker;
@@ -90,6 +118,19 @@ export function Composer({ scope, label, settings, projects, stream, historyTurn
   const [populated, setPopulated] = useState(() => typeof drafts()[scope] === 'string' && !!String(drafts()[scope]).trim());
   const [status, setStatus] = useState<'idle' | 'sending' | 'uncertain'>('idle');
   const [failure, setFailure] = useState<string>();
+  useImperativeHandle(ref, () => ({
+    appendOutput(type) {
+      const editor = view.current;
+      if (!editor || editor.composing) return;
+      const { state } = editor;
+      const transaction = closeHistory(state.tr).setSelection(Selection.atEnd(state.doc));
+      const prefix = state.doc.lastChild?.content.size && !/\s$/.test(state.doc.lastChild.textContent) ? ' ' : '';
+      const prompt = Fragment.fromArray([schema.text(prefix + 'Create a new ' + type.kind + ' with '), outputPlugin(type),
+        schema.text('. Start by asking me what it should be about.')]);
+      editor.dispatch(transaction.replaceWith(transaction.selection.from, transaction.selection.to, prompt));
+      editor.dispatch(closeHistory(editor.state.tr));
+    },
+  }), []);
   useLayoutEffect(() => {
     const saved = drafts()[scope];
     const editor = new EditorView(mount.current!, {

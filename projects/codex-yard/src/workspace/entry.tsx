@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { initialWorkspaceRoute } from '../native/history-startup.ts';
 import type { StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
 import { browserAtoms, composerSettings, history, projectRoot, sendExistingThread, sendNewThread, sidebar } from './host.ts';
-import { Composer } from './composer.tsx';
+import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
@@ -98,6 +98,7 @@ function App() {
   const [projectId, setProject] = useState<string>();
   const generation = useRef(0);
   const workspace = useRef<HTMLDivElement>(null);
+  const composer = useRef<ComposerHandle>(null);
   const unlistedThreads = useRef(new Map<string, StartupThread>());
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
   useEffect(() => {
@@ -166,7 +167,7 @@ function App() {
           <div className="heading-xl text-center text-default">{project ? 'What should we work on in ' + project.label + '?' : 'What should we build?'}</div>
         </div>}
         <div className="yard-source-composer">
-          <Composer key={id ?? '/'} scope={id ?? 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
+          <Composer ref={composer} key={id ?? '/'} scope={id ?? 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
             stream={stream} historyTurns={page?.turns}
             projects={id ? undefined : { options: data?.projects ?? [], selected: project, select: chooseProject }}
             settings={composerConfig && { modelLabel: composerConfig.modelLabel, effort: composerConfig.effort,
@@ -202,7 +203,8 @@ function App() {
             }} />
         </div>
       </main>
-      {id && <ConversationPanels key={id} parentId={id} workspace={workspace} />}
+      {id && <ConversationPanels key={id} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns}
+        createOutput={type => composer.current?.appendOutput(type)} />}
       </div>
     </div>
   </div>;

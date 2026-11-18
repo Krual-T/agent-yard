@@ -46,10 +46,16 @@ await build({
   minify: true, define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 });
+const outputParser = await build({
+  absWorkingDir: project, entryPoints: { 'output-files': 'src/workspace/output-files.ts' }, outdir: '.local/source-chunks',
+  entryNames: '[name]-[hash]', metafile: true, bundle: true, format: 'esm', target: ['safari17', 'chrome120'],
+  minify: true, logLevel: 'info',
+});
+const outputParserUrl = Object.keys(outputParser.metafile.outputs)[0]!.slice('.local'.length);
 await build({
   absWorkingDir: project, entryPoints: ['src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
-  bundle: true, format: 'esm', target: ['safari17', 'chrome120'],
-  minify: true, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'info',
+  bundle: true, format: 'esm', target: ['safari17', 'chrome120'], minify: true, logLevel: 'info',
+  define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(outputParserUrl) },
 });
 execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
   cwd: project, stdio: 'inherit',

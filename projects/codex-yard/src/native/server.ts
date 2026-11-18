@@ -616,6 +616,17 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(request.method === 'HEAD' ? undefined : sourceStyle);
         return;
       }
+      if (options.sourceWorkspace && /^\/source-chunks\/output-files-[a-z0-9]+\.js$/i.test(path) &&
+          (request.method === 'GET' || request.method === 'HEAD')) {
+        const chunk = join(projectRoot, '.local', path.slice(1));
+        const cached = await rendererCache.load('source:' + chunk, () => readFile(chunk), true);
+        const useGzip = cached.compressed && acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime['.js'], 'Cache-Control': 'public, max-age=31536000, immutable' });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? cached.compressed : cached.content);
+        return;
+      }
       if (path === '/native-host.js' || path === '/workbench-entry.js') {
         const useGzip = acceptsGzip(request.headers['accept-encoding']);
         const content = path === '/native-host.js' ? browserHost : browserEntry;

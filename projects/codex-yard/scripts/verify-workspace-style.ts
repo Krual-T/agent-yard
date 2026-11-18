@@ -18,6 +18,7 @@ const draft = 'Workspace parity draft';
 const savedDraft = 'Restored workspace draft';
 const date = new Date('2026-11-18T12:00:00Z');
 const firstThreadId = '00000000-0000-4000-8000-000000000001';
+const probeOutputs = process.argv.includes('--probe-outputs');
 
 type Variant = { name: string; options: BrowserContextOptions };
 const variants: Variant[] = [
@@ -32,7 +33,7 @@ function contextOptions(variant: Variant): BrowserContextOptions {
 }
 
 async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
-  checkSend?: (page: Page) => Promise<void>) {
+  checkSend?: (page: Page) => Promise<void>, turnsStarted?: () => number) {
   const frames: Frame[] = [];
   const editor = page.locator(editorSelector).last();
   const row = page.locator(rowSelector).and(page.getByLabel(conversation, { exact: true })).first();
@@ -57,7 +58,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       welcomeIcon: '[data-testid=home-icon]', welcomeTitle: '.heading-xl', editor: editorSelector,
       composer: '[data-codex-composer-root]', composerFrame: '[data-composer-body]',
       draftText: editorSelector + ' p', utility: '[data-composer-utility-rail]',
-      summary: '.yard-source-summary, [data-summary-panel-variant="inline"]',
+      summary: '[data-summary-panel-variant="summary"]',
     });
     await writeFile(join(directory, name + '.json'), JSON.stringify(layout, null, 2));
     frames.push({ name, png });
@@ -85,6 +86,22 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   await editor.fill(draft);
   await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Workspace parity draft'), editorSelector);
   await take('draft');
+  if (probeOutputs) {
+    const before = turnsStarted?.();
+    const summary = page.locator('[data-summary-panel-variant="summary"]:visible').first();
+    await summary.getByText('Outputs', { exact: true }).waitFor();
+    await summary.getByRole('button', { name: 'Create a file or site', exact: true }).first().click();
+    await page.getByText('Create document', { exact: true }).waitFor();
+    await take('outputs-menu');
+    await page.getByText('Create document', { exact: true }).click();
+    await page.waitForFunction(selector => document.querySelector(selector)?.textContent?.includes('Create a new document'), editorSelector);
+    await take('output-draft');
+    assert.equal(await editor.textContent(),
+      draft + ' Create a new document with Documents. Start by asking me what it should be about.');
+    assert.equal(await editor.locator('[plugin-mention-path]').getAttribute('plugin-mention-path'),
+      'plugin://documents@openai-primary-runtime');
+    assert.equal(turnsStarted?.(), before, 'Creating an output must not send a turn.');
+  }
   // Isolate the saved-home snapshot from the conversation and its active draft.
   const browser = page.context().browser()!;
   await page.close();
@@ -250,7 +267,7 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        for (const variant of sendOnly ? variants.slice(0, 1) : variants) {
+        for (const variant of sendOnly || probeOutputs ? variants.slice(0, 1) : variants) {
           // A click can update native state; give every snapshot flow a fresh host.
           const profile = join(root, entry.name + '-' + variant.name);
           await mkdir(profile);
@@ -267,7 +284,8 @@ try {
                 const errors: string[] = [];
                 page.on('pageerror', error => errors.push(error.message));
                 const captureResult = await capture(page, variant, directory, app.url, !entry.sourceWorkspace,
-                  sendOnly ? page => exerciseSend(page, backend) : undefined);
+                  sendOnly ? page => exerciseSend(page, backend) : undefined,
+                  probeOutputs ? () => backend.calls('turn/start').length : undefined);
                 frames.push(...captureResult.frames);
                 editorTimings[entry.name + ':' + variant.name] = Math.round(captureResult.localEditorReadyAt);
                 assert.deepEqual(errors, [], variant.name);

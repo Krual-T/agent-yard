@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -14,6 +14,7 @@ import type { SidebarProject } from '../src/native/backend-sidebar-state.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-source-cli-');
+const previewOnly = process.argv.includes('--preview');
 const answer = 'Confirmed reply from the isolated CLI.';
 const seedAnswer = 'Persisted history from the isolated CLI.';
 const prompt = 'Check the source workspace round trip.';
@@ -30,6 +31,11 @@ const reentryAnswer = reentryPrefix + ' and navigation.';
 const sidechatPrompt = 'Continue this request in a saved side chat.';
 const sidechatPrefix = 'Side chat continued';
 const sidechatAnswer = sidechatPrefix + ' while the panel was closed.';
+const outputPrompt = 'Create a new document with [@Documents](plugin://documents@openai-primary-runtime). Start by asking me what it should be about.';
+const outputName = 'yard report.html';
+const outputTitle = 'Verified HTML from the isolated workspace';
+const outputBody = '<!doctype html><meta charset="utf-8"><h1>' + outputTitle + '</h1>';
+const outputAnswer = 'Created the [Yard output fixture](<./' + outputName + '>).';
 function responseGate() {
   let release!: () => void;
   const promise = new Promise<void>(resolve => { release = resolve; });
@@ -47,7 +53,10 @@ const output = resolve(process.env.AGENTS_SOURCE_WORKSPACE_EVIDENCE ?? '.local/w
 try {
   const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), workspace = join(root, 'workspace');
   await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(workspace), mkdir(output, { recursive: true })]);
+  await writeFile(join(workspace, outputName), outputBody);
   const provider = await createCliResponsesFixture(body => {
+    if (previewOnly) return { text: body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
+    if (body.includes(outputPrompt)) return { text: outputAnswer };
     if (body.includes(sidechatPrompt)) return { text: sidechatAnswer,
       split: { offset: sidechatPrefix.length, wait: sidechatEnd.promise } };
     if (body.includes(reentryPrompt)) return { text: reentryAnswer, wait: reentryStart.promise,
@@ -83,7 +92,7 @@ try {
       }
       const app = await createNativeWorkbench({ port: 0, publicOrigin: '', dataDir, codexHome, workspace, socketPath, sourceWorkspace: true,
         hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
-      try {
+      session: try {
         const { project } = await app.control.request<{ project: SidebarProject }>('project/create', {
           name: projectName, roots: [{ path: workspace }], idempotencyKey: 'yard-source-cli-project',
         }, { mutating: true });
@@ -105,6 +114,17 @@ try {
         await Promise.all([seeded, app.control.request('turn/start', { threadId: thread.id,
           input: [{ type: 'text', text: 'Prepare an existing conversation.', text_elements: [] }],
         }, { mutating: true })]);
+        if (previewOnly) {
+          console.log('PREVIEW_URL=' + app.url + '/local/' + thread.id);
+          const lifetime = new AbortController();
+          const close = () => lifetime.abort();
+          process.once('SIGTERM', close);
+          process.once('SIGINT', close);
+          await delay(45 * 60_000, undefined, { signal: lifetime.signal }).catch(() => {});
+          process.off('SIGTERM', close);
+          process.off('SIGINT', close);
+          break session;
+        }
         const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
           join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
         headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -117,6 +137,13 @@ try {
           const interrupted: Record<string, unknown>[] = [];
           const scopedLists: Record<string, unknown>[] = [];
           const forks: Record<string, unknown>[] = [];
+          const outputRequests: { pathname: string; method: string }[] = [];
+          page.on('request', request => {
+            const url = new URL(request.url());
+            if (url.pathname.startsWith('/source-chunks/') || url.pathname.startsWith('/api/files/')) {
+              outputRequests.push({ pathname: url.pathname, method: request.method() });
+            }
+          });
           const reattached = responseGate();
           let pendingResume: unknown;
           let verifyResume = false;
@@ -242,9 +269,36 @@ try {
             assert.equal(await summary.getAttribute('aria-expanded'), 'false');
             assert.equal(scopedLists.length, listsBefore);
             await summary.click();
-            await page.getByRole('complementary', { name: 'Conversation summary' }).getByText('No side chats').waitFor();
+            const panel = page.getByRole('complementary', { name: 'Conversation summary' });
+            await panel.getByRole('button', { name: 'Outputs', exact: true }).waitFor();
+            for (let tick = 0; scopedLists.length === listsBefore && tick < 100; tick++) await delay(50);
             assert.equal(scopedLists.length, listsBefore + 1);
             assert.equal(scopedLists.at(-1)?.attachedToThreadId, thread.id);
+            await editor.fill('Keep this prior draft.');
+            await panel.getByRole('button', { name: 'Create a file or site', exact: true }).first().click();
+            const creationMenu = page.getByRole('menu', { name: 'Create a file or site' });
+            await creationMenu.getByRole('menuitem', { name: 'Create document' }).waitFor();
+            await page.keyboard.press('Escape');
+            await creationMenu.waitFor({ state: 'hidden' });
+            assert.equal(await summary.getAttribute('aria-expanded'), 'true');
+            await panel.getByRole('button', { name: 'Create a file or site', exact: true }).last().press('Enter');
+            await creationMenu.locator('[role="menuitem"]:focus').waitFor();
+            await page.keyboard.press('ArrowDown');
+            assert.equal(await creationMenu.getByRole('menuitem', { name: 'Create presentation' })
+              .evaluate(item => item === document.activeElement), true);
+            const draftSendCount = submitted.length;
+            await page.keyboard.press('Enter');
+            const mention = editor.locator('[plugin-mention-path="plugin://presentations@openai-primary-runtime"]');
+            await mention.waitFor();
+            assert.equal(await editor.textContent(), 'Keep this prior draft. Create a new presentation with Presentations. Start by asking me what it should be about.');
+            assert.equal(submitted.length, draftSendCount);
+            await editor.press('Control+z');
+            assert.equal(await editor.textContent(), 'Keep this prior draft.');
+            await editor.press('Control+Shift+z');
+            await mention.waitFor();
+            await page.reload({ waitUntil: 'commit' });
+            await mention.waitFor({ timeout: 12_000 });
+            await summary.click();
             await page.keyboard.press('Escape');
             assert.equal(await summary.getAttribute('aria-expanded'), 'false');
             assert.equal(await summary.evaluate(button => button === document.activeElement), true);
@@ -303,18 +357,49 @@ try {
             await childEditor.click({ trial: true });
             assert.equal(forks.length, 1);
             await page.screenshot({ path: join(output, 'desktop-side-chat.png') });
+
+            await page.setViewportSize({ width: 390, height: 844 });
+            await child.getByRole('button', { name: 'Close tab', exact: true }).click();
+            await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+            await summary.click();
+            await editor.fill('');
+            await panel.getByRole('button', { name: 'Create a file or site', exact: true }).last().click();
+            await creationMenu.getByRole('menuitem', { name: 'Create document' }).click();
+            await page.keyboard.press('Escape');
+            assert.equal(await summary.getAttribute('aria-expanded'), 'false');
+            await send.click();
+            await main.getByText(outputAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            await main.locator('.bg-user-message [plugin-mention-path="plugin://documents@openai-primary-runtime"]').waitFor();
+            assert.deepEqual(submitted.at(-1)?.input, [{ type: 'text', text: outputPrompt, text_elements: [] }]);
+            assert.equal(submitted.at(-1)?.threadId, thread.id);
+            assert.equal(outputRequests.length, 0);
+            await summary.click();
+            await panel.getByRole('button', { name: outputName, exact: true }).waitFor({ timeout: 10_000 });
+            assert.ok(outputRequests.some(request => request.pathname.startsWith('/source-chunks/output-files-')));
+            assert.deepEqual(outputRequests.filter(request => request.pathname.startsWith('/api/files/')),
+              [{ pathname: '/api/files/content', method: 'HEAD' }]);
+            await panel.getByRole('button', { name: outputName, exact: true }).click();
+            const preview = page.getByRole('complementary', { name: 'Output preview' });
+            await preview.frameLocator('iframe').getByRole('heading', { name: outputTitle }).waitFor();
+            assert.equal(await preview.locator('iframe').getAttribute('sandbox'), 'allow-scripts');
+            await page.screenshot({ path: join(output, 'mobile-output-preview.png') });
+            const download = page.waitForEvent('download');
+            await preview.getByRole('link', { name: 'Download output', exact: true }).click();
+            const saved = await download;
+            assert.equal(saved.suggestedFilename(), outputName);
+            assert.equal(await readFile(await saved.path(), 'utf8'), outputBody);
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
           }
-          assert.equal(provider.requests, 7);
-          const history = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 2 });
-          assert.equal(history.data.length, 2);
+          assert.equal(provider.requests, 8);
+          const history = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 3 });
+          assert.equal(history.data.length, 3);
           assert.equal(history.data[0]?.status, 'completed');
-          assert.ok(history.data[1]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
+          assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified real sends, streaming, IME, scoped stop, and saved side chats: lazy Summary, background completion, reload and independent drafts.', errors };
+            result: 'Verified real sends, streaming, IME, scoped stop, saved side chats, and Outputs: draft undo and reload, lazy file discovery, sandboxed HTML and download.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

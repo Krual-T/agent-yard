@@ -82,18 +82,45 @@
 .yard-source-right-controls { position: absolute; z-index: 31; inset: 0 8px auto auto; height: 46px; display: flex; align-items: center; gap: 6px; }
 .yard-source-right-controls button, .yard-source-sidechat-tabbar button { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 10px; color: var(--color-text-tertiary); }
 .yard-source-right-controls button:hover, .yard-source-right-controls button[aria-expanded="true"], .yard-source-sidechat-tabbar button:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
-.yard-source-summary { position: absolute; z-index: 10; inset: 54px 8px auto auto; width: min(302px, calc(100% - 16px)); max-height: calc(100% - 62px); overflow: auto; padding: 8px; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); box-shadow: var(--elevation-composer); }
+.yard-source-summary { position: absolute; z-index: 10; inset: 55px 8px auto auto; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 63px); overflow: auto; padding-block: 10px; }
 .yard-source-summary h2, .yard-source-summary p { padding: 5px 12px; color: var(--color-text-tertiary); font-size: 13px; }
-.yard-source-summary section button, .yard-source-sidechat-new button { display: flex; align-items: center; gap: 8px; padding: 5px 12px; min-height: 32px; width: 100%; border-radius: 8px; font-size: 13px; text-align: start; }
-.yard-source-summary section button:hover, .yard-source-sidechat-new button:hover { background: var(--color-background-primary-ghost-hover); }
-.yard-source-summary section button > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-source-summary section svg, .yard-source-sidechat-new svg { flex: none; }
+.yard-source-sidechat-list { margin: 8px 8px 0; border-top: .5px solid var(--color-border); }
+.yard-source-sidechat-list button, .yard-source-sidechat-new button { display: flex; align-items: center; gap: 8px; padding: 5px 12px; min-height: 32px; width: 100%; border-radius: 8px; font-size: 13px; text-align: start; }
+.yard-source-sidechat-list button:hover, .yard-source-sidechat-new button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-sidechat-list button > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-source-sidechat-list svg, .yard-source-sidechat-new svg { flex: none; }
+.yard-source-outputs > header { display: flex; align-items: center; gap: 8px; padding: 0 14px 2px 20px; height: 28px; color: var(--color-text-secondary); font-size: 13px; }
+.yard-source-output-heading { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; padding: 2px 3.5px; margin-inline-start: -3.5px; border-radius: 12px; text-align: start; }
+.yard-source-output-heading svg { opacity: 0; }
+.yard-source-output-heading:is(:hover, :focus-visible, [aria-expanded="false"]) svg { opacity: 1; }
+.yard-source-output-empty, .yard-source-output-add { color: color-mix(in srgb, var(--color-text-primary) 40%, transparent); }
+.yard-source-output-add { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 6px; }
+.yard-source-output-add[aria-expanded="true"] { background: var(--color-background-primary-ghost-hover); }
+.yard-source-output-empty { margin: 2px 20px 0; min-height: 28px; text-align: start; font-size: 13px; }
+.yard-source-output-empty:hover { color: var(--color-text-primary); }
+.yard-source-output-menu { position: fixed; inset: auto; margin: 0; width: min(180px, calc(100vw - 16px)); max-height: calc(100svh - 102px); overflow-y: auto; padding: var(--app-menu-gutter, var(--spacing, 4px)); border: 0; box-shadow: var(--shadow-dropdown-overlay); outline: none; }
+.yard-source-output-menu button { width: 100%; text-align: start; }
+.yard-source-output-menu button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); outline: none; }
+.yard-source-site-icon { color: var(--color-text-info); }
+.yard-source-output-mention { white-space: nowrap; }
+.yard-source-output-mention > span { display: inline-block; width: 1em; }
+.yard-source-output-mention > span::before { content: "@"; }
+.yard-source-output-files { padding-inline: 12px; }
+.yard-source-output-files button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px; min-height: 28px; font-size: 13px; border-radius: 8px; }
+.yard-source-output-files button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-source-output-files button svg { flex: none; color: var(--color-text-tertiary); }
 .yard-source-sidechat-activity { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-info, var(--color-text-secondary)); }
 .yard-source-sidechat { position: absolute; z-index: 10; inset: 46px 0 0 auto; width: min(380px, 100%); display: flex; flex-direction: column; border-inline-start: 1px solid var(--color-border); background: var(--color-surface); }
 .yard-source-sidechat > .yard-source-transcript, .yard-source-sidechat > .yard-source-composer { width: calc(100% - 24px); }
 .yard-source-sidechat > .yard-source-composer { margin-bottom: 12px; }
 .yard-source-sidechat-tabbar { flex: none; min-height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-block-end: 1px solid var(--color-border); font-size: 13px; }
 .yard-source-sidechat-tabbar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 4px; }
+.yard-source-sidechat-tabbar a { width: 28px; height: 28px; display: grid; place-content: center; border-radius: 10px; color: var(--color-text-tertiary); }
+.yard-source-sidechat-tabbar a:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-file-frame { flex: 1; width: 100%; border: 0; background: white; }
+.yard-source-file-image { margin: auto; object-fit: contain; width: 100%; min-height: 0; }
+.yard-source-file-status, .yard-source-file-text { padding: 12px; overflow: auto; font-size: 13px; }
+.yard-source-file-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .yard-source-sidechat-new { padding: 8px; }
 .yard-source-sidechat-new [role="alert"] { padding: 8px; }
 .yard-source-sidechat-new button:disabled { opacity: .5; }

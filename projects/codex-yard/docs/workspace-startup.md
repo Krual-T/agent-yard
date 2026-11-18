@@ -64,6 +64,8 @@ Yard 自有 React 入口复用原版样式资源和现有宿主协议，启动�
 
 本地侧聊沿用 App Server 保存的父子关系，Summary 可见时按父 ID 读取。右栏的「New tab → Side chat」从当前父会话创建附属会话；侧聊与父会话共用历史加载和编辑器实现，各自保存草稿。桌面右栏保留主对话可操作，窄屏由侧聊覆盖；关闭后，CLI 继续执行，Summary 可以重新打开已有的侧聊。真实 CLI 回归覆盖这两种布局、隐藏 Summary 时的请求数、刷新后的会话和草稿恢复。
 
+Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草稿，一次撤销即可去掉整段。打开 Outputs 后，候选从已加载的助手回复中发现当前会话目录内的文件链接，只查文件元数据。用户打开文件后再读取内容，HTML 复用隔离预览；支持文本、图片预览和文件下载。Office/PDF 暂只支持下载，远端站点及结构化产物待接入。
+
 构建后用以下测试检查候选：
 
 ```sh
@@ -71,8 +73,11 @@ npm run build
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --exercise-send
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-source-workspace-cli.ts
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-outputs
 ```
 
-样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--control` 让两侧都运行原版，便于定位动效和异步状态带来的拍摄差异。
+样式测试在独立的后端与浏览器上下文中重建同一份合成会话，比较浅色桌面、深色桌面和窄屏下的首页、侧栏、会话、输入和草稿恢复。截图、元素尺寸及差异范围保存在 `.local/workspace-style/`，出现像素差异则失败。`--probe-outputs` 额外对照浅色桌面的创建菜单和追加草稿，检查该操作没有发送消息。`--control` 让两侧都运行原版，便于定位动效和异步状态带来的拍摄差异。
 
-报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页关键布局已与参考尺寸校准；整页像素、完整草稿格式、工作过程、编辑器工具栏、消息排队和 Summary 的 Outputs 仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。
+本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
+
+报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、工作过程、编辑器工具栏、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。

@@ -1,11 +1,15 @@
-import { MessageSquare, PanelRight, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { Download, MessageSquare, PanelRight, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
+import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { mergeSidechats } from '../native/sidechat-thread-view.ts';
 import { Composer } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { forkSidechat, listSidechats, sendExistingThread, sidechats } from './host.ts';
+import { Outputs } from './outputs.tsx';
+import { OutputPreview } from './output-preview.tsx';
+import { outputFileUrl, type OutputFile, type OutputType } from './output-types.ts';
 import { TurnStream } from './turn-stream.ts';
 
 const host = 'local';
@@ -29,14 +33,17 @@ function Sidechat({ view }: { view: ConversationView }) {
   </>;
 }
 
-export function ConversationPanels({ parentId, workspace }: {
+export function ConversationPanels({ parentId, workspace, createOutput, cwd, turns }: {
   parentId: string; workspace: RefObject<HTMLDivElement | null>;
+  createOutput(type: OutputType): void;
+  cwd?: string;
+  turns?: TurnSummary[];
 }) {
   const summaryId = useId(), tabId = useId();
   const [inline, setInline] = useState(false);
   const [pinned, setPinned] = useState(true);
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const [tab, setTab] = useState<'new' | ConversationView>();
+  const [tab, setTab] = useState<'new' | ConversationView | { file: OutputFile }>();
   const [creating, setCreating] = useState(false);
   const [failure, setFailure] = useState<string>();
   const alive = useRef(false);
@@ -65,7 +72,7 @@ export function ConversationPanels({ parentId, workspace }: {
       if (!path.includes(summarySurface.current!) && !path.includes(summaryTrigger.current!)) setPopoverOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || summarySurface.current?.querySelector('[popover]:popover-open')) return;
       setPopoverOpen(false);
       summaryTrigger.current?.focus();
     };
@@ -83,7 +90,8 @@ export function ConversationPanels({ parentId, workspace }: {
   }, [supported, summaryOpen, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
 
   const rows = mergeSidechats(sidechats, host, branch.children, [], branch.loaded, fallbackTitle);
-  const active = tab && tab !== 'new' ? tab : undefined;
+  const active = tab && tab !== 'new' && 'stream' in tab ? tab : undefined;
+  const output = tab && tab !== 'new' && 'file' in tab ? tab.file : undefined;
   const title = rows.find(row => row.conversationId === active?.stream.threadId)?.title ?? 'Side chat';
 
   function openChild(id: string) {
@@ -131,9 +139,13 @@ export function ConversationPanels({ parentId, workspace }: {
           else { setPopoverOpen(false); setTab('new'); }
         }}><PanelRight size={16} aria-hidden="true" /></button>
     </div>
-    {summaryOpen && (hasRows || !inline || !!branch.error) && <aside className="yard-source-summary" id={summaryId} ref={summarySurface}
-      aria-label="Conversation summary" data-summary-inline={inline}>
-      {hasRows && <section>
+    {summaryOpen && <aside className="yard-source-summary rounded-2xl bg-surface-elevated-secondary electron:elevation-prominent" id={summaryId} ref={summarySurface}
+      aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
+      <Outputs create={createOutput} cwd={cwd} turns={turns} choose={file => {
+        setPopoverOpen(false);
+        setTab({ file });
+      }} />
+      {hasRows && <section className="yard-source-sidechat-list">
         <h2>Side chats</h2>
         {rows.map(row => <button type="button" key={row.conversationId}
           data-attached-thread-id={row.conversationId} onClick={() => openChild(row.conversationId)}>
@@ -142,15 +154,17 @@ export function ConversationPanels({ parentId, workspace }: {
         </button>)}
       </section>}
       {branch.error && <p role="alert">{branch.error}</p>}
-      {!inline && !hasRows && !branch.error && <p role="status">{branch.loading ? 'Loading…' : 'No side chats'}</p>}
     </aside>}
-    {tab && <aside className="yard-source-sidechat" id={tabId} aria-label={active ? 'Side chat' : 'New tab'}>
+    {tab && <aside className="yard-source-sidechat" id={tabId} aria-label={output ? 'Output preview' : active ? 'Side chat' : 'New tab'}>
       <div className="yard-source-sidechat-tabbar">
-        <span>{active ? title : 'New tab'}</span>
+        <span>{output?.name ?? (active ? title : 'New tab')}</span>
+        {output && <a aria-label="Download output" title="Download output" href={outputFileUrl(output, 'download')}>
+          <Download size={14} aria-hidden="true" />
+        </a>}
         {active && <button type="button" aria-label="New tab" title="New tab" onClick={() => setTab('new')}><Plus size={14} /></button>}
         <button type="button" aria-label="Close tab" title="Close tab" onClick={closeTab}><X size={14} /></button>
       </div>
-      {active ? <Sidechat key={active.stream.threadId} view={active} /> :
+      {output ? <OutputPreview file={output} /> : active ? <Sidechat key={active.stream.threadId} view={active} /> :
         <div className="yard-source-sidechat-new">
           <button type="button" disabled={creating || !supported} aria-busy={creating}
             title={supported ? undefined : 'Requires Codex CLI 0.169.1 or later'} onClick={() => void createChild()}>
