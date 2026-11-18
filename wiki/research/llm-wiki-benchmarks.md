@@ -6,7 +6,7 @@ tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
 status: draft
 generated:
   by: process:jarvis
-  at: 2026-11-18T21:28:20+08:00
+  at: 2026-11-18T21:51:26+08:00
 sources:
   - id: owner-goal-20261118
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
@@ -29,7 +29,7 @@ sources:
 
 # LLM Wiki 评测基准与知识库导入资料
 
-2026-11-18，汤少坤希望寻找 LLM Wiki 的 benchmark，下载对应原始资料后导入空间知识库生成 Wiki。本轮已准备本地资料包；目标空间尚待明确，上传与 Wiki 生成尚未执行。
+2026-11-18，汤少坤希望寻找 LLM Wiki 的 benchmark，下载对应原始资料后导入空间知识库生成 Wiki。本人随后指定在 AI4SS 新建空间，已授权创建空间、导入资料与生成 Wiki。本轮已准备本地资料包，先用 30 篇中文原文验证流程。
 
 ## 可复用的公开基准
 
@@ -53,6 +53,10 @@ sources:
 | `repliqa4-starter20-upload-pdf.zip` | 20 份上游原始 PDF；另有对应 Markdown 全文包 | 100 题 | PDF 解析和英文事实保留 |
 
 各包同时提供已解压目录。题目、参考答案、来源映射和官方 AuthTrace 评测脚本放在独立 `evaluation/` 目录，并提供 `evaluation-and-provenance.zip`；这些文件留在被评知识库外。RepLiQA 的 PDF 与 Markdown 是同一组内容，选择一种格式导入。
+
+### AI4SS 导入进度
+
+2026-11-18 21:51，已打开 [AI4SS 开发入口](http://182.92.185.42:5000/ai4ss)，当前停在账号、密码和图形验证码登录页，等待本人在页面登录。空间尚未创建，原文尚未上传，Wiki 尚未生成。计划空间名为“LLM Wiki 评测 · AuthTrace”，导入 `authtrace-starter30-upload-md/` 的 30 篇文章，67 道评测题与参考答案保留在空间外。
 
 ### AuthTrace 的来源核对
 
