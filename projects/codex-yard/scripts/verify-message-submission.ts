@@ -93,15 +93,15 @@ async function open(id: string) {
   await page!.goto(app!.url + '/?initialRoute=' + encodeURIComponent('/local/' + id), { waitUntil: 'commit' });
   await page!.getByText('Previous reply ' + threadIds.indexOf(id), { exact: true }).waitFor({ timeout: 30000 });
 }
-async function send(text: string) {
+async function send(text: string, method: 'enter' | 'click' = 'enter') {
   const editor = page!.getByRole('textbox').last();
   await editor.fill(text);
-  await page!.evaluate(text => {
+  await page!.evaluate(({ text, method }) => {
     const target = window as unknown as { yardSendProbe: { pressed: number; appeared: number; maxCount: number; thinkingAt: number; orderFailures: string[] }; yardSendObserver?: MutationObserver };
     target.yardSendObserver?.disconnect();
     target.yardSendProbe = { pressed: 0, appeared: 0, maxCount: 0, thinkingAt: 0, orderFailures: [] };
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Enter') target.yardSendProbe.pressed = Date.now();
+    document.addEventListener(method === 'enter' ? 'keydown' : 'click', () => {
+      target.yardSendProbe.pressed = Date.now();
     }, { capture: true, once: true });
     const observer = new MutationObserver(() => {
       const messages = [...document.querySelectorAll('.bg-user-message')].filter(node => node.textContent?.trim() === text && node.getClientRects().length);
@@ -122,13 +122,15 @@ async function send(text: string) {
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     target.yardSendObserver = observer;
-  }, text);
-  await editor.press('Enter');
+  }, { text, method });
+  if (method === 'click') await page!.getByRole('button', { name: /^(发送|Send)$/ }).click();
+  else await editor.press('Enter');
   await bubble(text).waitFor({ timeout: 800 });
   const probe = await page!.evaluate(() => (window as unknown as { yardSendProbe: { pressed: number; appeared: number } }).yardSendProbe);
   timings[text] = probe.appeared - probe.pressed;
   assert.ok(timings[text] > 0 && timings[text] < 500, 'bubble must paint before backend preparation');
   assert.equal(await bubble(text).count(), 1);
+  await page!.screenshot({ path: join(output, text + '-immediate.png') });
   assert.equal((await editor.innerText()).trim(), '', 'the submitted text must leave the composer when its bubble appears');
 }
 async function assertMessageOrder(text: string) {
@@ -184,7 +186,7 @@ try {
   await page.addLocatorHandler(page.getByRole('button', { name: /^(Continue with current model|继续使用当前模型)$/ }), async button => { await button.click(); });
 
   await open(readyId);
-  await send('IMMEDIATE_READY');
+  await send('IMMEDIATE_READY', 'click');
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(output, 'preparation-held.png') });
   await assertMessageOrder('IMMEDIATE_READY');
@@ -223,9 +225,13 @@ try {
   await open(configId);
   const configReads = fake.calls('config/read').length;
   holdConfig = true;
-  await send('IMMEDIATE_CONFIG');
+  await send('IMMEDIATE_CONFIG', 'click');
   await fake.waitFor(() => fake.calls('config/read').length > configReads, 15000);
   await page.waitForTimeout(500);
+  assert.equal(await page.getByRole('textbox', { name: /^(Sending message|正在发送消息)$/ }).count(), 0,
+    'the native pending-message mirror must not replace the cleared editor');
+  assert.equal((await page.getByRole('textbox').last().innerText()).trim(), '',
+    'the composer must stay empty while configuration holds admission');
   assert.equal(await bubble('IMMEDIATE_CONFIG').count(), 1);
   assert.equal(fake.calls('turn/start').filter(message => message.params.threadId === configId).length, 0);
   await assertMessageOrder('IMMEDIATE_CONFIG');
@@ -301,6 +307,7 @@ try {
   assert.equal(await bubble('WAIT_IN_QUEUE').count(), 0, 'queued messages must not appear in the conversation before admission');
   queueGate.release();
   await page.getByRole('group').filter({ hasText: 'WAIT_IN_QUEUE' }).waitFor();
+  assert.equal((await queueEditor.innerText()).trim(), '', 'queue admission must release the submitted draft');
   assert.equal(await page.locator('[data-yard-preparing-message]').count(), 0);
   assert.equal(await page.evaluate(() => (window as unknown as { yardQueueBubbleCount: number }).yardQueueBubbleCount), 0,
     'queue submission must never flash a sending bubble');
