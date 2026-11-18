@@ -9,6 +9,18 @@ generated:
   by: agent:jarvis
   at: '2026-11-18T02:23:01+08:00'
 sources:
+- id: send-composer-clear-deployment-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-20261118/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 12点10分正式8765更新至8fa87889及v27，保留后端和通知并恢复原运行中转发
+- id: send-composer-clear-validation-20261118
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-20261118/standalone/
+  author: agent:jarvis
+  title: 屏蔽App和个人配置的干净源码中验证输入立即清空、后续草稿保留、恢复重试及独立CLI
+- id: send-composer-clear-fix-20261118
+  resource: git://lifekernel/c453554a/projects/codex-yard/src/native/message-submission-renderer.ts
+  author: agent:jarvis
+  title: 截取本次提交的编辑器内容后立即清空输入，沿用原生草稿保留、恢复及消息提交
 - id: send-bubble-label-deployment-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-label-20261118/deployment/deployment-result.json
   author: agent:jarvis
@@ -64,7 +76,7 @@ sources:
 - id: send-bubble-feedback-20261118
   resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
   author: human:tang-shaokun
-  title: 反馈本人发送气泡延迟，补充Thinking与队列问题，随后要求移除发送附带状态
+  title: 反馈本人发送气泡延迟、Thinking与队列顺序，要求移除附带状态，随后截图指出输入框仍残留已发送原文
 - id: send-bubble-validation-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-optimism-20261118/result.json
   author: agent:jarvis
@@ -289,6 +301,13 @@ sources:
 
 类型检查及332项普通测试通过；干净源码屏蔽桌面App及个人配置后，七项发送界面和六项真实CLI验证通过，页面异常为0。准备阶段截图确认气泡下方没有附带状态，实际测试CLI为 `0.169.1`。2026-11-18 10:38（UTC+8），正式8765更新至 `0864987c`，网页进程2195676，HTTP和Tailscale HTTPS的22项资源检查通过。共享daemon1870678及生产CLI `0.164.0` 保持原值，通知密钥、订阅与偏好保留；切换前正在运行的小新“蓝藻标注”转发已恢复，另一条规则继续保持停止。刷新页面加载v24资源。[^send-bubble-label-validation-20261118][^send-bubble-label-deployment-20261118]
 
+本人随后截图反馈：原文气泡已显示，输入框仍残留刚发送的文字。此前修复只提前了气泡，清空仍在原生发送准备之后。修复 `c453554a` 在点击发送时保存原始文字、富文本文档及提及信息，立即清空输入；准备与配置等待继续使用本次提交的快照，原生发送接管同一份草稿保留记录。切换时恢复原会话草稿，明确失败沿用原生恢复和重试；发送回执保留下一条草稿。运行中队列沿用原路径，资源命名空间最终使用v27，避开并行任务已经使用的v26。[^send-composer-clear-fix-20261118]
+
+干净源码屏蔽桌面App及个人配置后，类型检查与333项普通测试通过；七项发送界面、七项真实CLI及九项侧栏界面检查通过，页面异常为0。资源地址最终调整为v27后，再次通过类型检查、333项测试和七项发送回归；本机夹具中气泡约32—64毫秒出现，此时输入框已为空。真实CLI为 `0.169.1`，固定UI为 `26.1013.40934`。2026-11-18 12:10（UTC+8），正式8765更新至固定来源 `8fa87889`，网页进程2280607，HTTP及Tailscale HTTPS的22项资源检查通过。生产CLI `0.169.1` 和共享daemon2220244保持原值，调度器正常，通知密钥、订阅及偏好保留；小新“蓝藻标注”转发恢复运行，另一条规则保持停止。该来源同时包含已合入main的[侧栏开合动画](sidebar-toggle-performance.md)，刷新页面加载新版。[^send-composer-clear-validation-20261118][^send-composer-clear-deployment-20261118]
+
+[^send-composer-clear-fix-20261118]: 修复及发送界面回归脚本见sources同名提交；固定上游资源未修改。
+[^send-composer-clear-validation-20261118]: 私人目录中的 `send-ui/result.json`、`cli/result.json`、`sidebar/result.json`；最终v27的复验见 `final-typecheck.log`、`final-tests.log` 和 `send-ui-v27/result.json`。发送准备期间截图确认原文气泡已出现、输入框为空。
+[^send-composer-clear-deployment-20261118]: 私人部署目录中的 `deployment-result.json`、`preflight.log` 及转发前后快照；上一版固定源码保留供回退。
 [^send-bubble-feedback-20261118]: 本人反馈及进一步澄清见sources同名条目。
 [^send-bubble-validation-20261118]: 私人证据目录中的 `probe.mjs`、`result.json` 与四组截图；后端为合成协议夹具，未调用外部模型。
 [^send-bubble-fix-20261118]: 修复实现见sources同名条目；实现与界面验收脚本一同提交。
