@@ -3,11 +3,20 @@
  * A collapsed tree is inert; hovering the original peek trigger releases it to the floating panel,
  * so the two containers never render the same sidebar at once. */
 export function adaptSidebarLayout(path: string, content: Buffer): Buffer {
+  if (path === '/assets/use-thread-summary-panel-49a5fc2c7142.js') {
+    const source = content.toString('utf8');
+    const before = 'function Ce(e,t,n){return n?';
+    if (source.split(before).length !== 2) throw new Error('侧栏布局适配与固定界面版本不匹配：' + path);
+    // The sidebar owns this layout change. Commit the Summary/Outputs offset
+    // before measuring FLIP instead of starting a second, independent spring.
+    return Buffer.from(source.replace(before,
+      'function Ce(e,t,n){return n||globalThis.workbenchAnimateSidebar?.synchronizing?.()?'));
+  }
   if (path !== '/assets/app-initial-a68277f60b93.js') return content;
   let source = content.toString('utf8');
   const edits = [
     ['function aur(e,t,n){t||Cc()',
-      'function aur(e,t,n){if(n.animate!==!1&&n.transition==null&&globalThis.workbenchAnimateSidebar?.(t,()=>{(0,bs().flushSync)(()=>aur(e,t,{...n,animate:!1}))},e.get(E)))return;t||Cc()'],
+      'function aur(e,t,n){if(n.animate!==!1&&n.transition==null&&globalThis.workbenchAnimateSidebar?.(t,()=>{(0,bs().flushSync)(()=>aur(e,t,{...n,animate:!1}))},e.get(E),e=>Nxe.postRender(e)))return;t||Cc()'],
     ['function vVa(e){let t=(0,wVa.c)(198)', 'function vVa(e){let t=(0,wVa.c)(199)'],
     ['Pt=R&&(ye||Be||T)&&(0,JJ.jsx)(tVa,', 'Pt=R&&(ye||Be||T||!ge)&&(0,JJ.jsx)(tVa,'],
     // The retained panel now also depends on the floating-peek state. Include
