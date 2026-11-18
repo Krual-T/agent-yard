@@ -25,7 +25,9 @@ const styles = `
 #yard-startup button:hover,#yard-startup button[aria-current=page]{background:#8882}
 #yard-startup button:focus-visible{outline:2px solid #6a9ddb;outline-offset:-2px}
 #yard-startup .yard-startup-thread{padding-left:28px}
-#yard-startup .yard-startup-project{padding:7px 4px;color:inherit;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#yard-startup .yard-startup-project{padding:7px 4px;color:inherit;display:flex;align-items:center;gap:8px;min-width:0}
+#yard-startup .yard-startup-project svg{width:16px;height:16px;flex:none}
+#yard-startup .yard-startup-project-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #yard-startup main{display:grid;place-content:center;text-align:center;flex:1;min-width:0;padding:24px}
 #yard-startup main img{width:56px;height:56px;margin:0 auto 20px}
 #yard-startup main p{margin:0;color:#888;max-width:40ch;overflow-wrap:anywhere}
@@ -145,7 +147,13 @@ export function mountStartupSidebar(runtime: typeof ReactRuntime, renderer: { cr
           {data?.projects.map(project => {
             const rows = data.threads.filter(row => row.projectId === project.id && !pinned.has(row.id));
             const showAll = expanded.includes(project.id);
-            return <section key={project.id}><span className="yard-startup-project" title={project.label}>▱ &nbsp;{project.label}</span>
+            return <section key={project.id}><span className="yard-startup-project" title={project.label}>
+              {/* Same FolderOpen path as the pinned renderer, without its deferred icon module or styles. */}
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
+              </svg>
+              <span className="yard-startup-project-label">{project.label}</span>
+            </span>
               {(showAll ? rows : rows.slice(0, 5)).map(thread)}
               {!showAll && rows.length > 5 && <button className="yard-startup-thread" onClick={() => setExpanded([...expanded, project.id])}>展开显示</button>}
             </section>;
