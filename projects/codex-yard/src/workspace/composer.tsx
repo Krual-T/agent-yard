@@ -14,7 +14,7 @@ import { browserAtoms, deleteQueuedSubmission, enqueueMessage, interruptTurn, re
 import { ComposerToolbar, FullAccessNotice, useComposerOptions } from './composer-options.tsx';
 import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './composer-attachments.tsx';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
-import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
+import { pluginMentionMarkup, pluginMentionPath, pluginMentionSegments, validPluginId, type OutputType, type PluginMention } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 import { ComposerChanges, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } from './turn-requests.tsx';
@@ -28,19 +28,21 @@ const schema = new Schema({
     doc: { content: 'paragraph+' },
     paragraph: { content: 'inline*', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
     text: { group: 'inline' },
-    outputPlugin: {
-      inline: true, group: 'inline', atom: true, attrs: { kind: {} },
-      leafText: node => outputPluginMarkup(outputType(node)),
+    pluginMention: {
+      inline: true, group: 'inline', atom: true, attrs: { plugin: {}, label: {} },
+      leafText: node => pluginMentionMarkup(mentionFromNode(node)),
       toDOM: node => {
-        const type = outputType(node);
-        return ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'plugin-mention-path': outputPluginPath(type),
-          'plugin-mention-name': type.label, 'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
+        const mention = mentionFromNode(node);
+        return ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'plugin-mention-path': pluginMentionPath(mention),
+          'plugin-mention-name': mention.label, 'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
           'data-font-weight': 'medium', 'data-tone': 'accent', contenteditable: 'false' },
-        ['span', { 'aria-hidden': 'true' }], type.label];
+        ['span', { 'aria-hidden': 'true' }], mention.label];
       },
       parseDOM: [{ tag: 'span[plugin-mention-path]', getAttrs: (element: HTMLElement) => {
-        const output = outputTypes.find(type => outputPluginPath(type) === element.getAttribute('plugin-mention-path'));
-        return output ? { kind: output.kind } : false;
+        const path = element.getAttribute('plugin-mention-path');
+        const label = element.getAttribute('plugin-mention-name');
+        const plugin = path?.startsWith('plugin://') ? path.slice(9) : '';
+        return validPluginId(plugin) && label && !/[\]\r\n]/.test(label) ? { plugin, label } : false;
       } }],
     },
   },
@@ -75,17 +77,17 @@ export async function recoverQueuedDraft(scope: string, item: QueuedSubmission) 
   await saveDraftFiles(scope, [...before, ...prompt.attachments.filter(file => !before.some(row => row.path === file.path))]);
 }
 
-function outputType(node: Node) {
-  return outputTypes.find(type => type.kind === node.attrs.kind)!;
+function mentionFromNode(node: Node): PluginMention {
+  return { label: node.attrs.label, plugin: node.attrs.plugin };
 }
 
-function outputPlugin(type: OutputType) {
-  return schema.node('outputPlugin', { kind: type.kind });
+function pluginMention(mention: PluginMention) {
+  return schema.node('pluginMention', { plugin: mention.plugin, label: mention.label });
 }
 
 function content(text: string) {
   return schema.node('doc', null, text.split('\n').map(line => schema.node('paragraph', null,
-    line ? outputPluginSegments(line).map(segment => typeof segment === 'string' ? schema.text(segment) : outputPlugin(segment)) : undefined)));
+    line ? pluginMentionSegments(line).map(segment => typeof segment === 'string' ? schema.text(segment) : pluginMention(segment)) : undefined)));
 }
 
 function placeholder(label: string) {
@@ -152,7 +154,8 @@ function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
 const noStream = () => () => {};
 
 export type RunMessageEdit = (run: (stillSelected: () => boolean) => Promise<void>) => Promise<void>;
-export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void; stop(turnId: string): Promise<void>;
+export type ComposerHandle = { appendOutput(type: OutputType): void; insertPlugin(mention: PluginMention): void;
+  openAttachmentPicker(): void; focus(): void; stop(turnId: string): Promise<void>;
   runMessageEdit: RunMessageEdit };
 
 export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, openChanges, destinationKnown = true }: {
@@ -171,6 +174,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
   const mount = useRef<HTMLDivElement>(null);
+  const attachmentPicker = useRef<HTMLInputElement>(null);
   const view = useRef<EditorView | null>(null);
   const recoveredFiles = useRef<PromptAttachment[]>([]);
   const busy = useRef(false);
@@ -208,6 +212,19 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   }, [activeTurn, stream]);
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
+    openAttachmentPicker() { if (status === 'idle') attachmentPicker.current?.click(); },
+    insertPlugin(mention) {
+      const editor = view.current;
+      if (status !== 'idle' || !editor || editor.composing) return;
+      const { state } = editor;
+      const before = state.selection.$from.nodeBefore;
+      const prefix = before && (!before.isText || !/\s$/.test(before.textContent)) ? [schema.text(' ')] : [];
+      const fragment = Fragment.fromArray([...prefix, pluginMention(mention), schema.text(' ')]);
+      const from = state.selection.from;
+      const transaction = closeHistory(state.tr).replaceWith(from, state.selection.to, fragment);
+      editor.dispatch(transaction.setSelection(Selection.near(transaction.doc.resolve(from + fragment.size))));
+      editor.focus();
+    },
     stop,
     async runMessageEdit(run) {
       const editor = view.current;
@@ -225,12 +242,12 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       const { state } = editor;
       const transaction = closeHistory(state.tr).setSelection(Selection.atEnd(state.doc));
       const prefix = state.doc.lastChild?.content.size && !/\s$/.test(state.doc.lastChild.textContent) ? ' ' : '';
-      const prompt = Fragment.fromArray([schema.text(prefix + 'Create a new ' + type.kind + ' with '), outputPlugin(type),
+      const prompt = Fragment.fromArray([schema.text(prefix + 'Create a new ' + type.kind + ' with '), pluginMention(type),
         schema.text('. Start by asking me what it should be about.')]);
       editor.dispatch(transaction.replaceWith(transaction.selection.from, transaction.selection.to, prompt));
       editor.dispatch(closeHistory(editor.state.tr));
     },
-  }), [stop, options.pending, blocked]);
+  }), [stop, status, options.pending, blocked]);
   useLayoutEffect(() => {
     const saved = drafts()[scope];
     recoveredFiles.current = draftFiles(scope);
@@ -397,7 +414,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
             }} />
         </div>
         <div className="yard-source-composer-footer">
-          <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={status !== 'idle'} />
+          <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={status !== 'idle'} picker={attachmentPicker} />
           <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} disabled={status !== 'idle'} />
           <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
             <Mic size={16} aria-hidden="true" />

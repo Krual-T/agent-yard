@@ -1,8 +1,8 @@
 // Disposable App Server fixture; run under /tmp/agents-workbench-heavy.lock.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
@@ -13,6 +13,7 @@ const source = process.argv.includes('--source');
 const narrow = process.argv.includes('--narrow');
 const dark = process.argv.includes('--dark');
 const probePresentation = process.argv.includes('--probe-presentation');
+const probeSources = process.argv.includes('--probe-sources');
 const preview = process.argv.includes('--preview');
 assert.ok(!preview || source, 'Preview requires --source.');
 const output = resolve(process.env.AGENTS_TOOL_GROUP_EVIDENCE ?? '.local/workspace-tool-groups');
@@ -39,6 +40,32 @@ fake.threads.set(childId, child);
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
+if (probeSources && source) {
+  fake.handlers.set('plugin/installed', () => ({
+    marketplaces: [{ name: 'fixture', plugins: [
+      { id: 'sample-inspector@fixture', name: 'sample-inspector', installed: true, enabled: true, interface: { displayName: 'Sample Inspector' } },
+      { id: 'hidden@fixture', name: 'Hidden Fixture', installed: true, enabled: false },
+    ] }], marketplaceLoadErrors: [],
+  }));
+  const uploadPath = (value: unknown) => {
+    assert.ok(typeof value === 'string' && isAbsolute(value));
+    const child = relative(root, value);
+    assert.ok(child && !child.startsWith('..') && !isAbsolute(child));
+    return value;
+  };
+  fake.handlers.set('fs/createDirectory', async params => {
+    await mkdir(uploadPath(params.path), { recursive: true });
+    return {};
+  });
+  fake.handlers.set('fs/writeFile', async params => {
+    await writeFile(uploadPath(params.path), Buffer.from(String(params.dataBase64), 'base64'), { flag: 'wx' });
+    return {};
+  });
+  fake.handlers.set('fs/getMetadata', async params => {
+    const info = await stat(uploadPath(params.path));
+    return { isFile: info.isFile(), isDirectory: info.isDirectory(), modifiedAtMs: info.mtimeMs, createdAtMs: info.birthtimeMs };
+  });
+}
 if (probePresentation) fake.handlers.set('turn/start', params => {
   const result = fake.defaultResult('turn/start', params) as { turn: { startedAt: number | null } };
   result.turn.startedAt = Math.floor(Date.now() / 1000);
@@ -62,15 +89,24 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: narrow ? { width: 390, height: 844 } : { width: 1440, height: 900 },
   hasTouch: narrow, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
-if (probePresentation) await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
+if (probeSources) await page.route('https://example.test/sample', route => route.fulfill({
+  contentType: 'text/html', body: '<!doctype html><title>Fixture source</title><h1>Verified source document</h1>',
+}));
+if (probePresentation || probeSources) await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
 page.setDefaultTimeout(8_000);
 const errors: string[] = [];
 page.on('pageerror', error => errors.push(error.message));
 const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
 const snapshots: string[] = [];
+let passed = false;
 async function snapshot(name: string) {
   await page.screenshot({ path: join(output, name + '.png'), animations: 'disabled', caret: 'hide' });
   await writeFile(join(output, name + '.aria.txt'), await transcript.ariaSnapshot());
+  snapshots.push(name);
+}
+async function paneSnapshot(name: string) {
+  await page.screenshot({ path: join(output, name + '.png'), animations: 'disabled', caret: 'hide' });
+  await writeFile(join(output, name + '.aria.txt'), await page.locator('body').ariaSnapshot());
   snapshots.push(name);
 }
 async function assertOrder(rows: Locator[]) {
@@ -177,13 +213,20 @@ try {
   finish(dynamic);
   finish({ id: 'search-a', type: 'webSearch', query: 'fixture sample reference',
     action: { type: 'search', query: 'fixture sample reference', queries: ['fixture sample reference'] }, results: null });
+  if (probeSources) {
+    finish({ id: 'search-b', type: 'webSearch', query: 'second reference',
+      action: { type: 'search', query: null, queries: ['fixture sample reference', 'second reference'] }, results: null });
+    finish({ id: 'web-open', type: 'webSearch', query: '', action: { type: 'openPage', url: 'https://example.test/sample' }, results: null });
+    finish({ id: 'web-find', type: 'webSearch', query: '', action: { type: 'findInPage', url: 'https://example.test/sample', pattern: 'reference' }, results: null });
+    finish({ ...mcp, id: 'mcp-b', arguments: { sample: 3 }, result: { content: [{ type: 'text', text: 'MCP inspected three rows.' }] } });
+  }
   say('delegate', 'The main tools are done; handing off the check.', 'commentary');
   const delegated = transcript.getByText('The main tools are done; handing off the check.', { exact: true });
   await delegated.waitFor();
   const completedGroup = transcript.getByRole('button', { name: /^Used Fixture integration.*read files.*ran a command.*searched the web.*verify sample/i });
   const group = probePresentation && !source ? completedGroup.or(transcript.getByRole('button', { name: 'Thinking', exact: true })).first() : completedGroup;
   await group.waitFor();
-  if (source) {
+  if (source && !probeSources) {
     assert.equal(await group.getAttribute('aria-expanded'), 'true', 'Changing the active caption preserves the disclosure.');
     await transcript.getByText('MCP inspected two rows.', { exact: true }).waitFor();
     const verify = transcript.getByRole('button', { name: 'Verify sample', exact: true });
@@ -290,51 +333,169 @@ try {
       }
     }
   }
-  await work.scrollIntoViewIfNeeded();
-  const beforeOpen = (await work.boundingBox())!.y;
-  await work.click();
-  await delegated.waitFor();
-  await partial.waitFor();
-  if (source) assert.ok(Math.abs((await work.boundingBox())!.y - beforeOpen) <= 1, 'Opening Work keeps the reading position.');
-  await snapshot('work-open');
-  const reads = () => fake.calls('thread/items/list').filter(call => call.params.threadId === mainId && call.params.turnId === turnId).length;
-  const beforeReload = reads();
-  await page.reload({ waitUntil: 'commit' });
-  await answer.waitFor({ timeout: 25_000 });
-  await work.waitFor();
-  if (source) assert.equal(reads(), beforeReload, 'Closed historical activity is not fetched eagerly.');
-  await work.click();
-  await partial.waitFor();
-  if (source) assert.ok(reads() > beforeReload, 'Reopening reads the persisted, complete timeline.');
-  await assertOrder([delegated, created, partial, answer]);
-  await snapshot('history-reopened');
+  if (probeSources) {
+    const summaryToggle = page.getByRole('button', { name: /^(?:Toggle )?Summary$/i });
+    const viewAll = page.getByRole('button', { name: 'View all', exact: true });
+    if (!await viewAll.isVisible()) await summaryToggle.click();
+    await viewAll.waitFor();
+    await paneSnapshot('sources-summary');
+    const addSource = page.getByRole('button', { name: 'Attach files or connect apps', exact: true });
+    await addSource.click();
+    await paneSnapshot('sources-add');
+    const attach = page.getByRole('menuitem', { name: 'Attach files or folders', exact: true });
+    await attach.waitFor();
+    const plugins = page.getByRole('menuitem', { name: 'Use plugins', exact: true });
+    await plugins.click();
+    const pluginSearch = page.getByPlaceholder('Search plugins…');
+    await pluginSearch.waitFor();
+    if (source) {
+      const sample = page.getByRole('menuitem', { name: 'Sample Inspector', exact: true });
+      await sample.waitFor();
+      assert.equal(await page.getByRole('menuitem', { name: 'Hidden Fixture', exact: true }).count(), 0);
+      await pluginSearch.fill('nonexistent');
+      await page.getByRole('status').filter({ hasText: 'No results' }).waitFor();
+      await pluginSearch.fill('Sample');
+      await sample.waitFor();
+    }
+    await paneSnapshot('sources-plugins');
+    await page.keyboard.press('Escape');
+    if (await attach.isVisible()) await page.keyboard.press('Escape');
+    if (!await viewAll.isVisible()) await summaryToggle.click();
+    await viewAll.click();
+    await paneSnapshot('sources-pane-opening');
+    const searched = page.getByRole('button', { name: 'Searched 3 times', exact: true });
+    await searched.waitFor();
+    if (!source && narrow && await viewAll.isVisible()) {
+      // The pinned narrow summary stays above the new tab until an outside tap.
+      await page.touchscreen.tap(375, 394);
+      await viewAll.waitFor({ state: 'hidden' });
+    }
+    await paneSnapshot('sources-pane');
+    await searched.click();
+    await page.getByText('second reference', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Opened one page', exact: true }).click();
+    await page.getByRole('button', { name: 'Inspect sample 2 times', exact: true }).click();
+    await page.getByText('MCP inspected three rows.', { exact: true }).waitFor();
+    await paneSnapshot('sources-expanded');
+    const raw = page.getByRole('button', { name: 'Show raw tool call output', exact: true });
+    assert.equal(await raw.count(), 2);
+    await raw.last().click();
+    const rawDialog = page.getByRole('dialog', { name: 'Raw fixture.inspect_sample tool call output', exact: true });
+    await rawDialog.waitFor();
+    await rawDialog.getByText(/MCP inspected two rows/).first().waitFor();
+    if (source) {
+      await rawDialog.getByRole('button', { name: 'Copy code', exact: true }).click();
+      assert.match(await page.evaluate(() => navigator.clipboard.readText()), /"callId": "mcp-a"/);
+    }
+    await paneSnapshot('sources-raw');
+    await page.keyboard.press('Escape');
+    await rawDialog.waitFor({ state: 'hidden' });
+    const reads = () => fake.calls('thread/items/list').filter(call => call.params.threadId === mainId && call.params.turnId === turnId).length;
+    const beforeReload = reads();
+    if (source) {
+      await editor.fill('Keep the parent draft.');
+      await page.getByRole('button', { name: 'example.test/sample', exact: true }).click();
+      await page.frameLocator('iframe[title="网页内容"]').getByRole('heading', { name: 'Verified source document' }).waitFor();
+      await paneSnapshot('sources-browser');
+      await page.getByRole('tab', { name: 'Sources', exact: true }).click();
+      assert.equal(await page.getByRole('button', { name: 'Opened one page', exact: true }).getAttribute('aria-expanded'), 'true');
+      assert.equal(await editor.innerText(), 'Keep the parent draft.');
+    }
+    await page.reload({ waitUntil: 'commit' });
+    await editor.waitFor({ timeout: 25_000 });
+    await paneSnapshot('sources-after-reload');
+    if (source) {
+      assert.equal(reads(), beforeReload, 'Sources does not eagerly fetch collapsed activity.');
+      assert.equal(await editor.innerText(), 'Keep the parent draft.');
+      assert.equal(await viewAll.isVisible(), false);
+      await work.click();
+      if (!await viewAll.isVisible() && await summaryToggle.getAttribute('aria-expanded') === 'false') await summaryToggle.click();
+      await viewAll.waitFor();
+      assert.ok(reads() > beforeReload, 'Sources gets the activity loaded by Work.');
 
-  const name = transcript.getByRole('button', { name: 'Atlas', exact: true });
-  await editor.fill('Keep this draft in the parent.');
-  await name.click();
-  const childTranscript = page.getByText('The child checked both rows.', { exact: true });
-  await childTranscript.waitFor();
-  await writeFile(join(output, 'agent-pane.aria.txt'), await page.locator('body').ariaSnapshot());
-  await page.screenshot({ path: join(output, 'agent-pane.png'), animations: 'disabled', caret: 'hide' });
-  snapshots.push('agent-pane');
-  if (source) {
-    await page.getByRole('button', { name: 'Close tab', exact: true }).click();
-    await answer.waitFor();
-    assert.equal(await editor.innerText(), 'Keep this draft in the parent.');
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    assert.ok(overflow <= 1, 'Workspace has no horizontal scroll on the test viewport.');
+      // A real file chooser, upload, and turn submission, with no remote model/provider.
+      await addSource.click();
+      const fileChooser = page.waitForEvent('filechooser');
+      await attach.click();
+      await (await fileChooser).setFiles({
+        name: 'sources-note.md', mimeType: 'text/markdown', buffer: Buffer.from('Fixture attachment contents.'),
+      });
+      await page.getByRole('link', { name: 'sources-note.md', exact: true }).waitFor();
+      await addSource.click();
+      await plugins.click();
+      await page.getByRole('menuitem', { name: 'Sample Inspector', exact: true }).click();
+      await editor.locator('[plugin-mention-path="plugin://sample-inspector@fixture"]').waitFor();
+      const sendCount = fake.calls('turn/start').length;
+      await page.getByRole('button', { name: /^Send(?: message)?$/, exact: true }).click();
+      await fake.waitForCall('turn/start', sendCount + 1);
+      const latest = thread.turns.at(-1)!;
+      assert.notEqual(latest.id, turnId);
+      const input = fake.calls('turn/start').at(-1)!.params.input as { type: string; text: string }[];
+      assert.match(input[0]!.text, /sources-note\.md: \/[^\n]+\/sources-note\.md/);
+      assert.match(input[0]!.text, /\[@Sample Inspector\]\(plugin:\/\/sample-inspector@fixture\)/);
+      latest.status = 'completed';
+      thread.status = { type: 'idle' };
+      notify('turn/completed', { turnId: latest.id, turn: latest });
+      notify('thread/status/changed', { status: thread.status });
+      const sourceFile = page.getByRole('list', { name: 'Sources', exact: true }).getByRole('button', { name: 'sources-note.md', exact: true });
+      if (!await sourceFile.isVisible() && await summaryToggle.getAttribute('aria-expanded') === 'false') await summaryToggle.click();
+      await sourceFile.click();
+      await page.getByText('Fixture attachment contents.', { exact: true }).waitFor();
+      assert.ok(await page.getByRole('link', { name: 'Download output', exact: true }).isVisible());
+      await paneSnapshot('sources-attachment');
+      await page.getByRole('button', { name: 'Close tab', exact: true }).click();
+      if (preview) {
+        if (!await viewAll.isVisible() && await summaryToggle.getAttribute('aria-expanded') === 'false') await summaryToggle.click();
+        await viewAll.click();
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1));
+    }
+  } else {
+    await work.scrollIntoViewIfNeeded();
+    const beforeOpen = (await work.boundingBox())!.y;
+    await work.click();
+    await delegated.waitFor();
+    await partial.waitFor();
+    if (source) assert.ok(Math.abs((await work.boundingBox())!.y - beforeOpen) <= 1, 'Opening Work keeps the reading position.');
+    await snapshot('work-open');
+    const reads = () => fake.calls('thread/items/list').filter(call => call.params.threadId === mainId && call.params.turnId === turnId).length;
+    const beforeReload = reads();
+    await page.reload({ waitUntil: 'commit' });
+    await answer.waitFor({ timeout: 25_000 });
+    await work.waitFor();
+    if (source) assert.equal(reads(), beforeReload, 'Closed historical activity is not fetched eagerly.');
+    await work.click();
+    await partial.waitFor();
+    if (source) assert.ok(reads() > beforeReload, 'Reopening reads the persisted, complete timeline.');
+    await assertOrder([delegated, created, partial, answer]);
+    await snapshot('history-reopened');
+
+    const name = transcript.getByRole('button', { name: 'Atlas', exact: true });
+    await editor.fill('Keep this draft in the parent.');
+    await name.click();
+    const childTranscript = page.getByText('The child checked both rows.', { exact: true });
+    await childTranscript.waitFor();
+    await paneSnapshot('agent-pane');
+    if (source) {
+      await page.getByRole('button', { name: 'Close tab', exact: true }).click();
+      await answer.waitFor();
+      assert.equal(await editor.innerText(), 'Keep this draft in the parent.');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(overflow <= 1, 'Workspace has no horizontal scroll on the test viewport.');
+    }
   }
   assert.deepEqual(errors, []);
+  passed = true;
   if (preview) {
     console.log('PREVIEW_URL=' + url);
     await delay(45 * 60_000);
   }
 } catch (error) {
-  await snapshot('error').catch(() => {});
+  await paneSnapshot('error').catch(() => {});
   throw error;
 } finally {
   await writeFile(join(output, 'report.json'), JSON.stringify({ renderer: source ? 'React/TypeScript' : '26.1013.40934',
-    backend: 'fixture on 0.169.1 protocol', snapshots, errors }, null, 2) + '\n');
+    backend: 'fixture on 0.169.1 protocol', passed, snapshots, errors }, null, 2) + '\n');
   await browser.close();
   await app.close();
   await fake.close();

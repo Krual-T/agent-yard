@@ -260,3 +260,13 @@ React 入口在 HTML 上使用与原版一致的 Yard 语言设置默认值，�
 `verify-workspace-tool-groups.ts --probe-presentation` 记录浅色、深色和 390 px 触屏的原版及候选对照。桌面日志正文宽度、颜色、13 px 字号和 19.5 px 行高与原版相同，垂直位置仍相差约 4 px。窄屏正文宽 338 px，两侧各 26 px，候选没有复现原版验收中内层容器横移的问题。报告位于 `.local/workspace-tool-presentation-*/`。MCP、动态工具和网页活动的详情及右栏 Sources 入口仍待完整对齐。
 
 类型检查与 360 项测试通过，真实 CLI 0.169.1 的发送、停止、历史、草稿和右栏回归通过。整段会话的交互断言通过；39 组整页对照仍有像素差，见 `.local/workspace-style-tool-presentation-full/report.json`。
+
+### MCP、网页与右栏 Sources
+
+本地会话的 Summary 增加 Sources。MCP 按提供方和工具归组，保留每次调用的结果；网页搜索次数包含重复查询，详情只列唯一查询和实际打开的页面。搜索结果链接不计作已访问页面。对话里的 MCP 和右栏共用结果组件。Sources 优先展示结构化结果，普通文本仍能从原始输出弹窗查看和复制。
+
+「View all」打开同一个 Sources 标签并保留当前输入框。网页和附件沿用已有右栏浏览器和文件预览，切回 Sources 保留展开状态。加号复用输入框文件选择，插件子菜单读取已启用插件，选择后插入 Codex 可识别的 `plugin://` 引用。Sources 订阅 [React 外部存储快照](https://react.dev/reference/react/useSyncExternalStore)；刷新后展开 Work 才读取完整工具事件，Summary 不会额外预读。
+
+`verify-workspace-tool-groups.ts --probe-sources` 通过固定原版与 React 版的桌面浅色、深色、390 px 三组对照。React 版另验证打开网页后返回、保留草稿、刷新后复现 Sources、上传文件和带插件引用发送、从 Sources 读回附件。实际插件调用与授权未包含在隔离用例中。类型检查、363 项测试、真实 CLI 0.169.1 的发送、停止、草稿和右栏回归通过。
+
+整页仍有像素差。12 组截图对照见 `.local/workspace-sources-image-differences.json`，原始输出弹窗仍有代码高亮、尺寸和蒙层差异。原版窄屏打开 Sources 后需要点外侧收起摘要，本版本打开时直接收起。远程右栏 Sources、文件夹选择和连接器组件仍待对齐。

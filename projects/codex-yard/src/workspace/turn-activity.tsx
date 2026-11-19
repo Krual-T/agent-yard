@@ -5,10 +5,11 @@ import { record } from '../native/protocol.ts';
 import { readTurnActivity } from './host.ts';
 import { MessageBody } from './message-body.tsx';
 import { MessageCopy } from './message-copy.tsx';
+import { McpCallOutput } from './mcp-call-output.tsx';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { workspaceOutputFromLink } from './output-types.ts';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
-import type { WorkspaceTurn } from './turn-stream.ts';
+import type { TurnStream, WorkspaceTurn } from './turn-stream.ts';
 
 export function isActivity(item: ThreadItemSummary) {
   return item.type !== 'userMessage' &&
@@ -106,7 +107,7 @@ function sentence(text: string) { return text.charAt(0).toUpperCase() + text.sli
 
 function ToolResult({ item }: { item: ThreadItemSummary }) {
   const result = record(item.result), error = record(item.error);
-  const content = item.type === 'mcpToolCall' ? result.content : item.contentItems;
+  const content = item.contentItems;
   return <>
       {typeof item.activityProgress === 'string' && item.status === 'inProgress' && <p role="status">{item.activityProgress}</p>}
       {item.arguments != null && <OutputText label="Arguments" text={JSON.stringify(item.arguments, null, 2)} />}
@@ -151,9 +152,14 @@ function toolHeading(item: ThreadItemSummary): ActivityHeading {
       'Rejected file changes') : item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' : 'Changed files';
     return { title, icon: <FilePenLine size={14} aria-hidden="true" />, status };
   }
-  if (item.type === 'webSearch') return {
-    title: (item.status === 'inProgress' ? 'Searching the web for ' : 'Searched the web for ') + (typeof item.query === 'string' ? item.query : ''),
-    icon: <Globe size={14} aria-hidden="true" />, status };
+  if (item.type === 'webSearch') {
+    const action = record(item.action), running = status === 'inProgress';
+    const query = typeof item.query === 'string' && item.query || typeof action.query === 'string' && action.query || '';
+    const title = action.type === 'openPage' ? (running ? 'Opening page' : 'Opened page') :
+      action.type === 'findInPage' ? (running ? 'Finding in page' : 'Searched within page') :
+        (running ? 'Searching the web' : 'Searched the web') + (query ? ' for ' + query : '');
+    return { title, icon: <Globe size={14} aria-hidden="true" />, status };
+  }
   return { title: sentence(humanize(item.tool)), icon: <Plug size={14} aria-hidden="true" />, status };
 }
 
@@ -178,7 +184,7 @@ function ToolContent({ item }: { item: ThreadItemSummary }) {
         {typeof item.activityOutput === 'string' && <OutputText label="Patch output" text={item.activityOutput} />}
       </>;
   }
-  return <ToolResult item={item} />;
+  return item.type === 'mcpToolCall' ? <McpCallOutput item={item} /> : <ToolResult item={item} />;
 }
 
 function ActivityItem({ item, threadId, subagents, openSubagent }: {
@@ -280,11 +286,12 @@ function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
   return { title: sentence(labels.join(', ') || 'used tools'), icon: <Icon size={14} aria-hidden="true" /> };
 }
 
-export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequest, waitingForInput, externalInput,
+export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waitingForInput, externalInput,
   subagents = emptySubagents, openSubagent }: {
-  threadId: string; hostId: string; turn: WorkspaceTurn; awaitingEdit?: string; pendingRequest?: boolean;
+  stream: TurnStream; turn: WorkspaceTurn; awaitingEdit?: string; pendingRequest?: boolean;
   waitingForInput?: boolean; externalInput?: string; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
+  const { threadId } = stream;
   const bodyId = useId();
   const [expanded, setExpanded] = useState<boolean>();
   const [snapshot, setSnapshot] = useState<ThreadItemSummary[]>();
@@ -311,10 +318,10 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequ
     if (loading.current || snapshot || full || live) return;
     loading.current = true;
     setPending(true); setError(undefined);
-    try { setSnapshot(await readTurnActivity(threadId, turn.id, hostId)); }
+    try { setSnapshot(await stream.readActivity(turn.id, readTurnActivity)); }
     catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { loading.current = false; setPending(false); }
-  }, [snapshot, full, live, hostId, threadId, turn.id]);
+  }, [snapshot, full, live, stream, turn.id]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
   const retry = turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
     <Wifi size={14} aria-hidden="true" />{turn.retryMessage}

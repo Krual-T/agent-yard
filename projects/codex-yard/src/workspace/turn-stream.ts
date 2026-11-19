@@ -1,10 +1,11 @@
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { applyTurnItemEvent } from './turn-item-events.ts';
+import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
 
 export type WorkspaceTurn = TurnSummary & { diff?: string; retryMessage?: string };
 const empty: readonly WorkspaceTurn[] = [];
-function items(previous: ThreadItemSummary[], incoming: ThreadItemSummary[]) {
+function items(previous: readonly ThreadItemSummary[], incoming: readonly ThreadItemSummary[]) {
   const merged = new Map(previous.map(item => [item.id, item]));
   for (const item of incoming) merged.set(item.id, item);
   return [...merged.values()];
@@ -37,11 +38,15 @@ export class TurnStream {
   private readonly finishedItems = new Map<string, Set<string>>();
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly WorkspaceTurn[] = empty;
+  private sourceItems: SourceItemsByTurn = new Map();
+  private sourceSnapshot = this.sourceItems;
+  private historyRevision = 0;
   private frame: number | undefined;
   private listening = false;
   constructor(threadId: string, hostId = 'local') { this.threadId = threadId; this.hostId = hostId; }
 
   readonly read = () => this.snapshot;
+  readonly readSources = () => this.sourceSnapshot;
   readonly subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
@@ -51,7 +56,7 @@ export class TurnStream {
     if (this.listening) return;
     this.listening = true;
     window.addEventListener('message', this.receive);
-    if (this.turns.size) this.schedule();
+    if (this.turns.size || this.sourceSnapshot !== this.sourceItems) this.schedule();
   }
 
   disconnect() {
@@ -71,6 +76,8 @@ export class TurnStream {
     if (message.method === 'thread/reverted') {
       this.turns.clear();
       this.finishedItems.clear();
+      this.sourceItems = new Map();
+      this.historyRevision++;
       this.schedule();
       return;
     }
@@ -122,7 +129,9 @@ export class TurnStream {
     if (existing) {
       // The RPC reply can arrive later than notifications, including the last
       // delta or the terminal status. Use it only to fill missing items.
-      this.turns.set(turn.id, { ...existing, items: items(turn.items, existing.items) });
+      const combined = items(turn.items, existing.items);
+      this.turns.set(turn.id, { ...existing, items: combined });
+      this.rememberSources(turn.id, combined);
       this.schedule();
     } else this.patchTurn(turn);
   }
@@ -146,6 +155,28 @@ export class TurnStream {
     const previous = this.turns.get(turn.id);
     if (previous && previous.status !== 'inProgress' && turn.status === 'inProgress') return;
     this.turns.set(turn.id, previous ? { ...previous, ...turn, items: items(previous.items, turn.items) } : turn);
+    this.rememberSources(turn.id, turn.items, turn.itemsView === 'full' && turn.status !== 'inProgress');
+    this.schedule();
+  }
+
+  async readActivity(turnId: string, load: (threadId: string, turnId: string, hostId: string) => Promise<ThreadItemSummary[]>) {
+    const revision = this.historyRevision;
+    const activity = await load(this.threadId, turnId, this.hostId);
+    if (revision !== this.historyRevision) throw new Error('The conversation changed while loading activity.');
+    this.rememberSources(turnId, activity, true);
+    return activity;
+  }
+
+  private rememberSources(turnId: string, incoming: readonly ThreadItemSummary[], full = false) {
+    const found = incoming.filter(isSourceItem);
+    const previous = this.sourceItems.get(turnId) ?? [];
+    if (!found.length && (!full || !previous.length)) return;
+    const next = full ? found : items(previous, found);
+    if (previous.length === next.length && previous.every((item, index) => item === next[index])) return;
+    const sourceItems = new Map(this.sourceItems);
+    if (next.length) sourceItems.set(turnId, next);
+    else sourceItems.delete(turnId);
+    this.sourceItems = sourceItems;
     this.schedule();
   }
 
@@ -154,6 +185,7 @@ export class TurnStream {
     this.frame = window.requestAnimationFrame(() => {
       this.frame = undefined;
       this.snapshot = [...this.turns.values()];
+      this.sourceSnapshot = this.sourceItems;
       for (const listener of this.listeners) listener();
     });
   }

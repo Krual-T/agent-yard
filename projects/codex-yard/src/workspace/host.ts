@@ -1,4 +1,4 @@
-import type { HostMessage } from '../native/protocol.ts';
+import { record, type HostMessage } from '../native/protocol.ts';
 import { readWorkspaceHistory, requestWorkspaceRpc, WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
 import type { SidebarProjectDetails, StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
 import type { ProjectAppearance } from '../native/project-appearance.ts';
@@ -9,6 +9,7 @@ import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, Threa
 import type { publicPermissions } from '../../lib/permissions.ts';
 import type { ProviderSnapshot } from '../native/model-selection.ts';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
+import { validPluginId, type PluginMention } from './output-types.ts';
 
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
 export type FollowUpMode = 'queue' | 'steer';
@@ -98,6 +99,24 @@ export { WorkspaceRequestError };
 
 function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
   return requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
+}
+
+export async function listComposerPlugins(cwd: string | undefined) {
+  const result = record(await request('plugin/installed', { cwds: cwd ? [cwd] : [] }));
+  if (!Array.isArray(result.marketplaces)) throw new Error("Couldn't load plugins");
+  const installed = new Map<string, PluginMention>();
+  for (const market of result.marketplaces.map(record)) {
+    if (!Array.isArray(market.plugins)) continue;
+    for (const plugin of market.plugins.map(record)) {
+      const { id, name, installed: present, enabled } = plugin;
+      if (typeof id !== 'string' || !validPluginId(id) || !present || !enabled) continue;
+      const displayName = record(plugin.interface).displayName;
+      const label = (typeof displayName === 'string' && displayName || typeof name === 'string' && name || id.split('@')[0]!)
+        .replace(/[\]\r\n]/g, ' ').trim();
+      if (label) installed.set(id, { plugin: id, label });
+    }
+  }
+  return [...installed.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function history(threadId: string, cursor: string | null = null, hostId = 'local') {

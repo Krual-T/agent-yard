@@ -975,4 +975,4 @@ try {
     sidechatEnd.release();
     await new Promise<void>(resolve => provider.server.close(() => resolve()));
   }
-} finally { await rm(root, { recursive: true, force: true }); }
+} finally { await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }

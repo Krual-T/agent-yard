@@ -703,6 +703,8 @@ function App() {
       <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} ready={homeDestinationKnown} />
       {id && hostId === 'local' && <ConversationPanels key={route} ref={panels} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
         subagents={subagents}
+        attachSource={() => composer.current?.openAttachmentPicker()}
+        insertPlugin={plugin => composer.current?.insertPlugin(plugin)}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </div>

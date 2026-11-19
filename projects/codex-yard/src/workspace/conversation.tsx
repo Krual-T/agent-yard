@@ -7,7 +7,7 @@ import { history, interruptTurn, MessageEditStopped, onConversationHistoryChange
 import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt, editablePrompt, type EditablePrompt } from './composer-input.ts';
-import { outputPluginPath, outputPluginSegments } from './output-types.ts';
+import { pluginMentionPath, pluginMentionSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
@@ -93,9 +93,9 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
             {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment}
               hostId={hostId} preview={false} />)}
           </div>}
-          {prompt.text && <p className="_Paragraph_1fgd0_2" dir="auto">{outputPluginSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
+          {prompt.text && <p className="_Paragraph_1fgd0_2" dir="auto">{pluginMentionSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
             <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
-              data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={outputPluginPath(segment)}>
+              data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={pluginMentionPath(segment)}>
               <span aria-hidden="true" />{segment.label}
             </span>)}</p>}
         </div>;
@@ -309,7 +309,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
           interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
           read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
         {(active || turn.items.length > 0) &&
-          <TurnActivity hostId={stream.hostId} threadId={stream.threadId}
+          <TurnActivity stream={stream}
             turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting} subagents={subagents} openSubagent={openSubagent}
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
             externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />}

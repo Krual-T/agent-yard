@@ -1,6 +1,6 @@
 import { FileText, LoaderCircle, Paperclip, X } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import type { PromptAttachment } from './composer-input.ts';
 import { stageComposerFile } from './host.ts';
 
@@ -49,10 +49,9 @@ export function useComposerAttachments(scope: string, hostId: string) {
   return { items, pending: items.some(row => !row.file), error: state.scope === scope ? state.error : undefined, add, remove, restore };
 }
 
-export function AttachmentPicker({ add, disabled }: { add(files: File[]): void; disabled: boolean }) {
+export function AttachmentPicker({ add, disabled, picker }: { add(files: File[]): void; disabled: boolean; picker: RefObject<HTMLInputElement | null> }) {
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   function selected(event: ChangeEvent<HTMLInputElement>) {
     add(Array.from(event.currentTarget.files ?? []));

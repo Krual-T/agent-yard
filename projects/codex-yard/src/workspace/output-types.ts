@@ -1,3 +1,5 @@
+import type { PromptAttachment } from './composer-input.ts';
+
 export const outputTypes = [
   { kind: 'document', label: 'Documents', plugin: 'documents@openai-primary-runtime' },
   { kind: 'presentation', label: 'Presentations', plugin: 'presentations@openai-primary-runtime' },
@@ -6,18 +8,18 @@ export const outputTypes = [
 ] as const;
 
 export type OutputType = typeof outputTypes[number];
-export function outputPluginPath(type: OutputType) { return 'plugin://' + type.plugin; }
-export function outputPluginMarkup(type: OutputType) { return '[@' + type.label + '](' + outputPluginPath(type) + ')'; }
+export type PluginMention = { label: string; plugin: string };
+export const validPluginId = (value: string) => /^[\w.-]+@[\w.-]+$/.test(value);
+export function pluginMentionPath(mention: PluginMention) { return 'plugin://' + mention.plugin; }
+export function pluginMentionMarkup(mention: PluginMention) { return '[@' + mention.label + '](' + pluginMentionPath(mention) + ')'; }
 
-export function outputPluginSegments(text: string): (string | OutputType)[] {
+export function pluginMentionSegments(text: string): (string | PluginMention)[] {
   if (!text.includes('](plugin://')) return [text];
-  const segments: (string | OutputType)[] = [];
+  const segments: (string | PluginMention)[] = [];
   let end = 0;
-  for (const match of text.matchAll(/\[@[^\]\n]+\]\(plugin:\/\/[^\s)]+\)/g)) {
-    const type = outputTypes.find(type => outputPluginMarkup(type) === match[0]);
-    if (!type) continue;
+  for (const match of text.matchAll(/\[@([^\]\r\n]+)\]\(plugin:\/\/([\w.-]+@[\w.-]+)\)/g)) {
     if (end < match.index) segments.push(text.slice(end, match.index));
-    segments.push(type);
+    segments.push({ label: match[1]!, plugin: match[2]! });
     end = match.index + match[0].length;
   }
   if (end < text.length) segments.push(text.slice(end));
@@ -36,6 +38,12 @@ const outputFormats = {
   image: /\.(png|jpe?g|webp|gif|avif)$/i,
   download: /\.(pdf|docx|pptx|xlsx)$/i,
 };
+
+export function attachmentOutput(file: PromptAttachment): OutputFile {
+  const { name, path } = file;
+  return { name, path, preview: file.image && outputFormats.image.test(name) ? 'image' :
+    outputFormats.text.test(name) ? 'text' : null };
+}
 
 export function workspaceOutputFromLink(href: string, cwd: string): OutputFile | undefined {
   if (!cwd.startsWith('/') || cwd === '/') return;
