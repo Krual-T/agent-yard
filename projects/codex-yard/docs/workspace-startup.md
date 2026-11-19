@@ -185,4 +185,10 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 
+项目行在悬停、键盘聚焦或触屏操作时显示更多和新建对话。详情卡支持移入、Escape 关闭和回焦；打开才读取项目会话数和运行状态。置顶、改名和来源文件夹复用相同宿主状态。`--probe-project-hover`、`--probe-project-touch` 通过，真实 CLI 0.169.1 复测见 `.local/workspace-source-cli-project-hover/report.json`。对照 `.local/workspace-style-project-aligned/report.json`，浅色和深色的项目悬停分别有 12,408 和 13,006 个差异像素。项目分组、批量归档和文件管理入口待接入。
+
+会话保留中文进度消息与工具执行的原始顺序，聚合相邻工具，并可展开命令、文件改动、工具结果和计划。长代码和表格在各自容器内滚动。`--probe-activity-stream` 验证实时流、隔离另一会话、收尾恢复及窄屏无横向溢出；双渲染器 `--probe-activity` 的历史和命令交互通过，展开命令仍有 36,654 个差异像素，见 `.local/workspace-style-transcript-current/report.json`。TypeScript 检查和 355 项测试通过。
+
+同机 10 Mbps、50 ms 三轮冷缓存直达会话中，左栏、历史和真实编辑器同时绘制为 686–709 ms；实际输入绘制从导航起为 963–1,049 ms，两轮超过一秒，含自动化发出按键的耗时。见 `.local/source-startup-project-10mbps/result.json`。正式 HTTPS 门禁未运行。
+
 报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、复杂工作过程、SSH 管理、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。

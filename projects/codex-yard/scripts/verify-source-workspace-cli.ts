@@ -18,6 +18,10 @@ const root = await mkdtemp('/tmp/yard-source-cli-');
 const previewOnly = process.argv.includes('--preview');
 const answer = 'Confirmed reply from the isolated CLI.';
 const seedAnswer = 'Persisted history from the isolated CLI.';
+const previewPrompt = '对照原版工作区：请展示一段中文回复、一个表格，以及需要在块内横向滚动的代码。';
+const previewAnswer = '### 工作区对照样例\n\n这段会话由隔离的 Codex CLI 保存。可以悬停左侧项目，打开项目详情、编辑目录，或从同一项目开始新的会话。\n\n' +
+  '| 内容 | 展示方式 |\n| --- | --- |\n| 中文消息 | 在正文宽度内换行 |\n| 长命令 | 在代码块内横向滚动 |\n| 产物 | 从右侧 Outputs 打开 |\n\n' +
+  '```ts\nconst example = "' + 'workspace-preview-'.repeat(16) + '";\n```\n\n' + '打开[示例产物](<./yard report.html>)。';
 const prompt = 'Check the source workspace round trip.';
 const projectPrompt = 'Start a conversation in the isolated project.';
 const projectlessPrompt = 'Start an independent conversation.';
@@ -65,7 +69,8 @@ try {
   await mkdir(join(workspace, fileFolder));
   await writeFile(join(workspace, fileFolder, sourceFileName), sourceFileBody);
   const provider = await createCliResponsesFixture(body => {
-    if (previewOnly) return { text: body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
+    if (previewOnly) return { text: provider.requests === 1 ? previewAnswer :
+      body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
     if (body.includes(outputPrompt)) return { text: outputAnswer };
     if (body.includes(attachmentPrompt)) return { text: attachmentAnswer };
     if (body.includes(sidechatPrompt)) return { text: sidechatAnswer,
@@ -129,7 +134,7 @@ try {
           app.control.on('message', listener);
         });
         await Promise.all([seeded, app.control.request('turn/start', { threadId: thread.id,
-          input: [{ type: 'text', text: 'Prepare an existing conversation.', text_elements: [] }],
+          input: [{ type: 'text', text: previewOnly ? previewPrompt : 'Prepare an existing conversation.', text_elements: [] }],
         }, { mutating: true })]);
         if (previewOnly) {
           console.log('PREVIEW_URL=' + app.url + '/local/' + thread.id);
@@ -238,6 +243,27 @@ try {
           try {
             await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
             await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 10000 });
+            const projectRow = page.locator('[data-app-action-sidebar-project-row][data-app-action-sidebar-project-id="' + project.id + '"]');
+            await projectRow.getByRole('button', { name: projectName, exact: true }).hover();
+            const projectCard = page.getByRole('region', { name: projectName, exact: true });
+            await projectCard.getByText('1 chat', { exact: true }).waitFor();
+            await projectCard.getByRole('button', { name: 'Pin project', exact: true }).click();
+            await projectCard.getByRole('button', { name: 'Unpin project', exact: true }).waitFor();
+            const persistedProject = () => app.control.request<{ project: SidebarProject }>('project/read', { projectId: project.id });
+            assert.equal((await persistedProject()).project.metadata['yard.projectPinned'], 'true');
+            await projectCard.getByRole('button', { name: 'Unpin project', exact: true }).click();
+            await projectCard.getByRole('button', { name: 'Pin project', exact: true }).waitFor();
+            await projectCard.getByRole('button', { name: 'Edit project', exact: true }).click();
+            const projectSettings = page.getByRole('dialog', { name: 'Edit project', exact: true });
+            await projectSettings.getByRole('button', { name: 'Add folder', exact: true }).click();
+            const folderPicker = page.getByRole('dialog', { name: 'Add folder', exact: true });
+            await folderPicker.getByRole('button', { name: fileFolder, exact: true }).click();
+            await folderPicker.getByRole('button', { name: 'Add folder', exact: true }).click();
+            await projectSettings.getByRole('button', { name: 'Save', exact: true }).click();
+            await projectSettings.waitFor({ state: 'hidden' });
+            assert.deepEqual((await persistedProject()).project.roots.map(root => root.path), [workspace, join(workspace, fileFolder)]);
+            assert.equal(provider.requests, 1);
+            assert.equal(new URL(page.url()).pathname, '/local/' + thread.id);
             const terminalAssets = () => outputRequests.filter(row => row.pathname.startsWith('/source-chunks/terminal-runtime-'));
             assert.deepEqual(terminalAssets(), []);
             assert.equal(terminalCalls.length, 0);

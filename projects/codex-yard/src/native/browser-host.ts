@@ -345,6 +345,10 @@ Object.assign(window, {
   workbenchSelectLocalProject: (projectId?: string) => requestHost('set-global-state', {
     key: 'selected-project', value: projectId ? { type: 'local', projectId } : null,
   }),
+  workbenchSidebarProject: (hostId: string, projectId: string, fields: Record<string, unknown>) =>
+    requestHost('source-sidebar-project', { ...fields, hostId, projectId }),
+  workbenchBrowseProjectFolders: (hostId: string, directoryPath?: string) =>
+    requestHost('remote-workspace-directory-entries', { hostId, directoryPath, directoriesOnly: true }),
   workbenchTerminal: {
     watch: terminal.watch.bind(terminal),
     call: (operation: TerminalOperation, args: unknown[]) => {

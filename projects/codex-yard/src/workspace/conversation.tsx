@@ -1,27 +1,16 @@
 import { ChevronRight, Split } from 'lucide-react';
-import { lazy, memo, Suspense, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { history, onTurnCompleted } from './host.ts';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt } from './composer-input.ts';
 import { outputPluginPath, outputPluginSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
-import { loadMessageReader } from './load-message-reader.ts';
-import { MessageMarkdown } from './message-markdown.tsx';
-import { isActivity, TurnActivity } from './turn-activity.tsx';
+import { MessageBody } from './message-body.tsx';
+import { isActivity, liveBlocks, LiveActivityGroup, TurnActivity } from './turn-activity.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 
-function PlainMessage({ text }: { text: string }) {
-  return <p className="_Paragraph_1fgd0_2" dir="auto">{text}</p>;
-}
-
-const Markdown = lazy(async () => {
-  try {
-    const { lexMessage } = await loadMessageReader();
-    return { default: ({ text }: { text: string }) => <MessageMarkdown text={text} lex={lexMessage} /> };
-  } catch { return { default: PlainMessage }; }
-});
-const markdownSyntax = /(^|\n)(?: {0,3}(?:#{1,6}\s|[-+*>]\s|\d+[.)]\s|```|~~~|\|.+|---\s*$)| {4}\S)|[*_`~\[<]|https?:\/\//m;
 let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
 
@@ -64,17 +53,42 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
 }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
-  const plain = <PlainMessage text={content} />;
   return <article className="yard-source-agent-message">
     <h4 className="sr-only">ChatGPT said:</h4>
-    <div className="yard-source-message-markdown _MarkdownRoot_1fgd0_2" data-markdown-text-style="assistant-message" dir="auto">
-      {markdownSyntax.test(content) ? <Suspense fallback={plain}><Markdown text={content} /></Suspense> : plain}
-    </div>
+    <MessageBody text={content} />
     {!active && <div className="yard-source-message-actions">
       <MessageCopy label="Copy" text={text} />
       {branch && <MessageMore branch={branch} turnId={turnId} />}
     </div>}
   </article>;
+});
+
+const PromptMessage = memo(function PromptMessage({ item, hostId }: { item: ThreadItemSummary; hostId: string }) {
+  if (!Array.isArray(item.content)) return null;
+  return <div className="yard-source-user-turn">
+    <h4 className="sr-only">You said:</h4>
+    <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
+      {item.content.map((part, index) => {
+        if (part?.type !== 'text' || typeof part.text !== 'string') return null;
+        const prompt = attachedPrompt(part.text);
+        return <div key={index}>
+          {!!prompt.attachments.length && <div className="yard-source-attachment-row">
+            {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment}
+              hostId={hostId} preview={false} />)}
+          </div>}
+          {prompt.text && <p className="_Paragraph_1fgd0_2" dir="auto">{outputPluginSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
+            <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
+              data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={outputPluginPath(segment)}>
+              <span aria-hidden="true" />{segment.label}
+            </span>)}</p>}
+        </div>;
+      })}
+    </div>
+    <div className="yard-source-message-actions">
+      <MessageCopy label="Copy message" text={item.content.flatMap(part =>
+        part?.type === 'text' && typeof part.text === 'string' ? [attachedPrompt(part.text).text] : []).join('\n')} />
+    </div>
+  </div>;
 });
 
 type History = Awaited<ReturnType<typeof history>>;
@@ -181,44 +195,31 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
       onClick={() => loadEarlier(false)}>
       Load earlier messages <ChevronRight size={14} aria-hidden="true" />
     </button> : null}
-    {turns.map((turn, index) => <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}
-      data-source-earlier-turn={index < turns.length - 1 || undefined}>
-      {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
-      {turn.items.map(item => {
-        const key = turn.id + ':' + item.id;
-        if (item.type !== 'userMessage' || !Array.isArray(item.content)) return null;
-        return <div key={key} className="yard-source-user-turn">
-          <h4 className="sr-only">You said:</h4>
-          <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
-          {item.content.map((part, index) => {
-            if (part?.type !== 'text' || typeof part.text !== 'string') return null;
-            const prompt = attachedPrompt(part.text);
-            return <div key={index}>
-              {!!prompt.attachments.length && <div className="yard-source-attachment-row">
-                {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment}
-                  hostId={stream.hostId} preview={false} />)}
-              </div>}
-              {prompt.text && <p className="_Paragraph_1fgd0_2" dir="auto">{outputPluginSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
-                <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
-                  data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={outputPluginPath(segment)}>
-                  <span aria-hidden="true" />{segment.label}
-                </span>)}</p>}
-            </div>;
+    {turns.map((turn, index) => {
+      const active = turn.status === 'inProgress';
+      return <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}
+        data-source-earlier-turn={index < turns.length - 1 || undefined}>
+        {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
+        {active ? <>
+          {liveBlocks(turn.items).map(block => {
+            if ('tools' in block) return <LiveActivityGroup key={block.key} items={block.tools} />;
+            const { item } = block;
+            if (item.type === 'userMessage') return <PromptMessage key={block.key} item={item} hostId={stream.hostId} />;
+            return typeof item.text === 'string' && item.text.trim() ?
+              <AssistantMessage key={block.key} text={item.text} active turnId={turn.id} /> : null;
           })}
-          </div>
-          <div className="yard-source-message-actions">
-            <MessageCopy label="Copy message" text={item.content.flatMap(part =>
-              part?.type === 'text' && typeof part.text === 'string' ? [attachedPrompt(part.text).text] : []).join('\n')} />
-          </div>
-        </div>;
-      })}
-      {(turn.items.length > 0 || turn.status === 'inProgress') && <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} />}
-      {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && !isActivity(item) ?
-        <AssistantMessage key={item.id} text={item.text} active={turn.status === 'inProgress'} turnId={turn.id}
-          branch={turn.status === 'completed' ? branch : undefined} /> : null)}
-      {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
-      {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
-    </div>)}
+          <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} />
+        </> : <>
+          {turn.items.map(item => item.type === 'userMessage' ? <PromptMessage key={item.id} item={item} hostId={stream.hostId} /> : null)}
+          {turn.items.length > 0 && <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} />}
+          {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && !isActivity(item) ?
+            <AssistantMessage key={item.id} text={item.text} active={false} turnId={turn.id}
+              branch={turn.status === 'completed' ? branch : undefined} /> : null)}
+        </>}
+        {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
+        {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
+      </div>;
+    })}
     </div>
   </div>;
 }

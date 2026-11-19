@@ -1,5 +1,6 @@
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
+import { applyTurnItemEvent } from './turn-item-events.ts';
 
 const empty: readonly TurnSummary[] = [];
 function items(previous: ThreadItemSummary[], incoming: ThreadItemSummary[]) {
@@ -25,6 +26,7 @@ export class TurnStream {
   readonly threadId: string;
   readonly hostId: string;
   private readonly turns = new Map<string, TurnSummary>();
+  private readonly finishedItems = new Map<string, Set<string>>();
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly TurnSummary[] = empty;
   private frame: number | undefined;
@@ -55,7 +57,7 @@ export class TurnStream {
   private receive = (event: MessageEvent) => {
     if (event.source !== window || event.origin !== location.origin) return;
     const message = record(event.data);
-    if (message.type !== 'mcp-notification' || message.hostId !== this.hostId) return;
+    if (message.type !== 'mcp-notification' || message.hostId !== this.hostId || typeof message.method !== 'string') return;
     const params = record(message.params);
     if (params.threadId !== this.threadId) return;
     if (message.method === 'turn/started' || message.method === 'turn/completed') {
@@ -73,19 +75,20 @@ export class TurnStream {
     if (typeof params.turnId !== 'string') return;
     const current = this.turns.get(params.turnId);
     if (current && current.status !== 'inProgress') return;
-    if (message.method === 'item/agentMessage/delta' && typeof params.itemId === 'string' && typeof params.delta === 'string') {
-      const previous = current?.items.find(item => item.id === params.itemId);
-      this.patchTurn({ id: params.turnId, status: 'inProgress',
-        items: [{ ...previous, id: params.itemId, type: 'agentMessage',
-          text: (typeof previous?.text === 'string' ? previous.text : '') + params.delta }] });
-    } else if (message.method === 'item/started' || message.method === 'item/completed') {
-      const item = record(params.item);
-      if (typeof item.id !== 'string' || !['agentMessage', 'userMessage', 'commandExecution', 'fileChange', 'reasoning',
-          'mcpToolCall', 'dynamicToolCall', 'webSearch'].includes(String(item.type))) return;
-      // A start acknowledgement may arrive after the first delta.
-      if (message.method === 'item/started' && current?.items.some(previous => previous.id === item.id)) return;
-      this.patchTurn({ id: params.turnId, status: 'inProgress', items: [item as ThreadItemSummary] });
+    if (!message.method.startsWith('item/')) return;
+    const lifecycle = message.method === 'item/started' || message.method === 'item/completed';
+    const itemId = lifecycle ? record(params.item).id : params.itemId;
+    if (typeof itemId !== 'string') return;
+    const finished = this.finishedItems.get(params.turnId);
+    if (finished?.has(itemId) && message.method !== 'item/completed') return;
+    const item = applyTurnItemEvent(message.method, params, current?.items.find(item => item.id === itemId));
+    if (!item) return;
+    if (message.method === 'item/completed') {
+      const set = finished ?? new Set<string>();
+      set.add(item.id);
+      if (!finished) this.finishedItems.set(params.turnId, set);
     }
+    this.patchTurn({ id: params.turnId, status: 'inProgress', items: [item] });
   };
 
   acknowledge(turn: TurnSummary) {
@@ -100,7 +103,10 @@ export class TurnStream {
 
   persisted(turns: readonly TurnSummary[]) {
     let changed = false;
-    for (const turn of turns) if (turn.status !== 'inProgress') changed = this.turns.delete(turn.id) || changed;
+    for (const turn of turns) if (turn.status !== 'inProgress') {
+      changed = this.turns.delete(turn.id) || changed;
+      this.finishedItems.delete(turn.id);
+    }
     if (changed) this.schedule();
   }
 

@@ -1,8 +1,9 @@
-import { ChevronRight, FilePenLine, SquareTerminal } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronRight, FilePenLine, Globe, Plug, SquareTerminal } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { readTurnActivity } from './host.ts';
+import { MessageBody } from './message-body.tsx';
 import { MessageCopy } from './message-copy.tsx';
 
 export function isActivity(item: ThreadItemSummary) {
@@ -20,31 +21,128 @@ function activityLabel(turn: TurnSummary) {
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
 }
 
+function ActivityDetails({ title, openTitle, icon, children }: { title: string; openTitle?: string; icon: ReactNode; children(): ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <details className="yard-source-activity-item" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary title={title}>{icon}<span>{open && openTitle ? openTitle : title}</span><ChevronRight className="yard-source-activity-caret" size={12} aria-hidden="true" /></summary>
+    {open && <div className="yard-source-activity-detail">{children()}</div>}
+  </details>;
+}
+
+function OutputText({ label, text }: { label: string; text: string }) {
+  return <div className="yard-source-activity-output">
+    <pre aria-label={label} tabIndex={0}>{text}</pre>
+    <MessageCopy label={'Copy ' + label.toLowerCase()} text={text} />
+  </div>;
+}
+
+function toolLabel(item: ThreadItemSummary) {
+  const tool = typeof item.tool === 'string' ? item.tool : '';
+  const provider = item.type === 'mcpToolCall' ? item.server : item.namespace;
+  return typeof provider === 'string' && provider ? provider + ' · ' + tool : tool;
+}
+
+function ToolDetails({ item }: { item: ThreadItemSummary }) {
+  const tool = toolLabel(item);
+  if (!tool) return null;
+  const result = record(item.result), error = record(item.error);
+  const content = item.type === 'mcpToolCall' ? result.content : item.contentItems;
+  const label = item.status === 'failed' ? 'Failed ' : item.status === 'inProgress' ? 'Calling ' : 'Called ';
+  return <ActivityDetails icon={<Plug size={14} aria-hidden="true" />} title={label + tool}>
+    {() => <>
+      {typeof item.activityProgress === 'string' && item.status === 'inProgress' && <p role="status">{item.activityProgress}</p>}
+      {item.arguments != null && <OutputText label="Arguments" text={JSON.stringify(item.arguments, null, 2)} />}
+      {Array.isArray(content) && content.map((value, index) => {
+        const part = record(value);
+        return (part.type === 'text' || part.type === 'inputText') && typeof part.text === 'string'
+          ? <OutputText key={index} label="Tool output" text={part.text} /> : null;
+      })}
+      {result.structuredContent != null && <OutputText label="Structured result" text={JSON.stringify(result.structuredContent, null, 2)} />}
+      {typeof error.message === 'string' && <p role="alert">{error.message}</p>}
+    </>}
+  </ActivityDetails>;
+}
+
 function ActivityItem({ item }: { item: ThreadItemSummary }) {
-  if (item.type === 'agentMessage' && typeof item.text === 'string') return <p dir="auto">{item.text}</p>;
+  if (item.type === 'agentMessage' && typeof item.text === 'string') return <MessageBody text={item.text} />;
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
     const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
     const command = item.command;
-    return <details className="yard-source-activity-item">
-      <summary title={command}><SquareTerminal size={14} aria-hidden="true" /><span>{item.status === 'inProgress' ? 'Running ' : 'Ran '}{command}</span></summary>
-      <div className="yard-source-activity-command"><code>{command}</code><MessageCopy label="Copy command" text={command} /></div>
-      {output && <pre>{output}</pre>}
-      {typeof item.exitCode === 'number' && <span>Exit code {item.exitCode}</span>}
-    </details>;
+    const verb = item.status === 'inProgress' ? 'Running ' : item.status === 'failed' ? 'Failed ' : item.status === 'declined' ? 'Declined ' : 'Ran ';
+    return <ActivityDetails icon={<SquareTerminal size={14} aria-hidden="true" />} title={verb + command} openTitle={verb + 'command'}>
+      {() => <section className="yard-source-shell-log" aria-label="Shell">
+        <header>Shell</header>
+        <div className="yard-source-activity-command"><code><span aria-hidden="true">$ </span>{command}</code><MessageCopy label="Copy command" text={command} /></div>
+        {output && <pre aria-label="Command output" tabIndex={0}>{output}</pre>}
+        {typeof item.exitCode === 'number' && item.exitCode !== 0 && <p role="status">Exit code {item.exitCode}</p>}
+      </section>}
+    </ActivityDetails>;
   }
-  if (item.type === 'fileChange' && Array.isArray(item.changes)) return <details className="yard-source-activity-item">
-    <summary><FilePenLine size={14} aria-hidden="true" />Changed files</summary>
-    <ul>{item.changes.map((change, index) => {
-      const path = record(change).path;
-      return typeof path === 'string' ? <li key={index}>{path}</li> : null;
-    })}</ul>
-  </details>;
+  if (item.type === 'fileChange') {
+    const changes = Array.isArray(item.changes) ? item.changes : [];
+    const title = item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' :
+      item.status === 'declined' ? 'File changes declined' : 'Changed files';
+    return <ActivityDetails icon={<FilePenLine size={14} aria-hidden="true" />} title={title}>
+      {() => <>
+        <ul>{changes.map((value, index) => {
+          const change = record(value), kind = record(change.kind);
+          if (typeof change.path !== 'string') return null;
+          return <li key={change.path + ':' + index}>
+            <div className="yard-source-activity-file"><code>{change.path}</code>
+              {typeof kind.move_path === 'string' && <code>{kind.move_path}</code>}
+              <span className="text-tertiary">{kind.type === 'add' ? 'Added' : kind.type === 'delete' ? 'Deleted' : 'Modified'}</span>
+            </div>
+            {typeof change.diff === 'string' && change.diff && <OutputText label="Diff" text={change.diff} />}
+          </li>;
+        })}</ul>
+        {typeof item.activityOutput === 'string' && <OutputText label="Patch output" text={item.activityOutput} />}
+      </>}
+    </ActivityDetails>;
+  }
   if (item.type === 'reasoning' && Array.isArray(item.summary)) return <>
-    {item.summary.map((line, index) => typeof line === 'string' ? <p key={index} dir="auto">{line}</p> : null)}
+    {item.summary.map((line, index) => typeof line === 'string' && line ? <p key={index} dir="auto">{line}</p> : null)}
   </>;
-  if ((item.type === 'mcpToolCall' || item.type === 'dynamicToolCall') && typeof item.tool === 'string') return <p>{item.tool}</p>;
-  if (item.type === 'webSearch' && typeof item.query === 'string') return <p>{item.query}</p>;
+  if (item.type === 'mcpToolCall' || item.type === 'dynamicToolCall') return <ToolDetails item={item} />;
+  if (item.type === 'webSearch' && typeof item.query === 'string') return <div className="yard-source-activity-search">
+    <Globe size={14} aria-hidden="true" /><span>{item.query}</span>
+  </div>;
+  if (item.type === 'plan' && typeof item.text === 'string') return <MessageBody text={item.text} />;
   return null;
+}
+
+type LiveBlock = { key: string; item: ThreadItemSummary } | { key: string; tools: ThreadItemSummary[] };
+export function liveBlocks(items: readonly ThreadItemSummary[]) {
+  const blocks: LiveBlock[] = [];
+  for (const item of items) {
+    const tail = blocks.at(-1);
+    if (item.type === 'userMessage' || item.type === 'agentMessage' || item.type === 'plan') blocks.push({ key: item.id, item });
+    else if (tail && 'tools' in tail) tail.tools.push(item);
+    else blocks.push({ key: item.id, tools: [item] });
+  }
+  return blocks;
+}
+
+export function LiveActivityGroup({ items }: { items: ThreadItemSummary[] }) {
+  const filePaths = new Set(items.flatMap(item => item.type === 'fileChange' && Array.isArray(item.changes) ?
+    item.changes.flatMap(change => typeof record(change).path === 'string' ? [record(change).path] : []) : []));
+  const edited = items.some(item => item.type === 'fileChange');
+  const read = items.some(item => item.type === 'commandExecution' && Array.isArray(item.commandActions) &&
+    item.commandActions.some(action => ['read', 'listFiles', 'search'].includes(String(record(action).type))));
+  const ran = items.some(item => item.type === 'commandExecution' && (!Array.isArray(item.commandActions) ||
+    !item.commandActions.length || item.commandActions.some(action => record(action).type === 'unknown')));
+  const searched = items.some(item => item.type === 'webSearch');
+  const called = items.some(item => ['mcpToolCall', 'dynamicToolCall', 'collabAgentToolCall'].includes(item.type));
+  const labels = [edited && (filePaths.size === 1 ? 'edited a file' : 'edited files'),
+    read && 'read files', ran && 'ran commands', searched && 'searched the web', called && 'used tools'].filter((value): value is string => !!value);
+  const reasoning = items.some(item => item.type === 'reasoning' && Array.isArray(item.summary) && item.summary.some(Boolean));
+  if (!labels.length && !reasoning) return null;
+  const sentence = labels.join(', ') || 'thinking';
+  const Icon = edited ? FilePenLine : searched && !read && !ran ? Globe : called && !ran ? Plug : SquareTerminal;
+  return <ActivityDetails title={sentence[0]!.toUpperCase() + sentence.slice(1)} icon={<Icon size={14} aria-hidden="true" />}>
+    {() => <div className="yard-source-live-activity">
+      {items.map(item => <ActivityItem key={item.id} item={item} />)}
+    </div>}
+  </ActivityDetails>;
 }
 
 export function TurnActivity({ threadId, hostId, turn }: { threadId: string; hostId: string; turn: TurnSummary }) {

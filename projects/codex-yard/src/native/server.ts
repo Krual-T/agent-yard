@@ -7,7 +7,7 @@ import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { readFile, writeFile, mkdir, mkdtemp, rename, realpath, chmod } from 'node:fs/promises';
 import { homedir, hostname } from 'node:os';
-import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { CodexConnection, RpcError } from '../../lib/codex.ts';
@@ -65,13 +65,15 @@ import { adaptNewTabModule } from './new-tab-renderer.ts';
 import { adaptConversationHistory } from './conversation-history-renderer.ts';
 import { adaptStartupModule } from './startup-renderer.ts';
 import { adaptMessageSubmission } from './message-submission-renderer.ts';
-import { startupProjectSelection, startupSidebar } from './startup-sidebar.ts';
+import { sidebarProjectRoots, sidebarThreadProject, startupProjectSelection, startupSidebar } from './startup-sidebar.ts';
+import type { SidebarProjectDetails } from './startup-sidebar.ts';
 import { adaptThreadReadState } from './thread-read-state-renderer.ts';
 import { adaptStateConvergence } from './state-convergence-renderer.ts';
 import { adaptSidebarState } from './sidebar-state-renderer.ts';
 import { adaptSidebarLayout } from './sidebar-layout-renderer.ts';
 import { adaptSidechatThreads } from './sidechat-thread-renderer.ts';
 import { supportsAttachedThreads } from '../../lib/codex-protocol.ts';
+import type { ThreadListResponse } from '../../lib/codex-protocol.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { ModelProviders } from './model-providers.ts';
 import { modelSelection } from './model-selection.ts';
@@ -1018,6 +1020,73 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'source-workspace-hosts': {
         if (!options.sourceWorkspace) throw new Error('The source workspace is disabled.');
         return remoteProfiles().map(({ hostId, displayName, autoConnect }) => ({ hostId, displayName, autoConnect }));
+      }
+      case 'source-sidebar-project': {
+        if (!options.sourceWorkspace || typeof params.projectId !== 'string') throw new Error('Invalid workspace project.');
+        const connection = hostId === 'local' ? control : await connectedFor(client, connections, hostId);
+        await sidebar.ensureHost(hostId);
+        const project = sidebarProjectRoots(globals, hostId).find(project => project.id === params.projectId);
+        if (!project) throw new Error('The project is no longer available.');
+        if (params.operation === 'pin' && typeof params.pinned === 'boolean') {
+          await sidebar.setProjectPinned(hostId, project.id, params.pinned);
+          return { success: true };
+        }
+        if (params.operation === 'folders') return { roots: project.paths };
+        if (params.operation === 'edit') {
+          const name = typeof params.name === 'string' ? params.name.trim() : '';
+          if (!name || name.length > 240) throw new Error('Enter a valid project name.');
+          let roots: string[] | undefined;
+          if (params.roots !== undefined) {
+            if (!Array.isArray(params.roots) || !params.roots.length || params.roots.length > 16 ||
+                !params.roots.every((root): root is string => typeof root === 'string' && !root.includes('\0') && isAbsolute(root))) {
+              throw new Error('Select one or more project folders.');
+            }
+            roots = [...new Set(params.roots)];
+            await Promise.all(roots.filter(path => !project.paths.includes(path)).map(async path => {
+              const metadata = record(await files.fetch('workspace-files', { hostId, path, operation: 'getMetadata' }));
+              if (metadata.kind !== 'directory') throw new Error('A source folder is unavailable: ' + path);
+            }));
+          }
+          await sidebar.editProject(hostId, project.id, { name, roots });
+          return { success: true };
+        }
+        if (params.operation === 'remove') {
+          await sidebar.editProject(hostId, project.id, null);
+          const selection = startupProjectSelection(globals['selected-project']);
+          if (hostId === 'local' && selection?.type === 'local' && selection.projectId === project.id) {
+            globals['selected-project'] = null;
+            await persist();
+            broadcast({ type: 'global-state-updated', keys: ['selected-project'] });
+          }
+          return { success: true };
+        }
+        if (params.operation !== 'read') throw new Error('Invalid project operation.');
+        const canonical = sidebar.resolveProjectId(hostId, project.id);
+        const projectFor = sidebarThreadProject(globals, hostId);
+        const visible = new Map<string, boolean>();
+        // A project can display both explicitly assigned conversations and
+        // older unassigned conversations that were opened in its folder.
+        const scopes = [...(canonical ? [{ projectId: canonical }] : []), ...(project.paths.length ? [{ cwd: project.paths }] : [])];
+        const more = await Promise.all(scopes.map(async filter => {
+          const cursors = new Set<string>();
+          let cursor: string | null = null;
+          do {
+            const page: ThreadListResponse = prewarmedThreads.filterList(hostId, await connection.request('thread/list', {
+              limit: 100, cursor, useStateDbOnly: true, archived: false, sourceKinds: [], ...filter,
+            }));
+            for (const thread of page.data) {
+              const row = record(thread);
+              if (!thread.id || thread.ephemeral || row.threadSource === 'ambient_suggestions' || projectFor(row) !== project.id) continue;
+              visible.set(thread.id, thread.status?.type === 'active');
+            }
+            cursor = page.nextCursor;
+            if (cursor == null || cursors.has(cursor)) break;
+            cursors.add(cursor);
+          } while (cursors.size < 5);
+          return cursor != null;
+        }));
+        return { roots: project.paths, count: visible.size, active: [...visible.values()].filter(Boolean).length,
+          partial: !canonical || more.some(Boolean) } satisfies SidebarProjectDetails;
       }
       case 'sidebar-refresh': {
         const ids = sidebarHostIds();

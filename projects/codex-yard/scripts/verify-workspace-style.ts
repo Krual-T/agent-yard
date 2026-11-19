@@ -1,6 +1,6 @@
 // Use the heavy-browser lock. All accounts, projects and conversations are disposable.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -27,9 +27,12 @@ const probeAttachments = process.argv.includes('--probe-attachments');
 const probeHeader = process.argv.includes('--probe-header');
 const probeMobileSidebar = process.argv.includes('--probe-mobile-sidebar');
 const probeSidebarActions = process.argv.includes('--probe-sidebar-actions');
+const probeProjectHover = process.argv.includes('--probe-project-hover');
+const probeProjectTouch = process.argv.includes('--probe-project-touch');
 const probeApproval = process.argv.includes('--probe-approval');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
+const probeActivityStream = process.argv.includes('--probe-activity-stream');
 const probeProfile = process.argv.includes('--probe-profile');
 const probeProduct = process.argv.includes('--probe-product');
 const probeToolRoutes = process.argv.includes('--probe-tool-routes');
@@ -72,6 +75,14 @@ function contextOptions(variant: Variant): BrowserContextOptions {
 async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
   checkSend?: (page: Page) => Promise<void>, peer?: Awaited<ReturnType<typeof createFakeCodex>>) {
   const frames: Frame[] = [];
+  const sidebarProjectCalls: string[] = [];
+  if (probeProjectHover || probeProjectTouch) page.on('websocket', socket => {
+    if (!socket.url().endsWith('/native-host')) return;
+    socket.on('framesent', frame => {
+      const message = JSON.parse(String(frame.payload));
+      if (message.type === 'fetch' && message.url === 'vscode://codex/source-sidebar-project') sidebarProjectCalls.push(JSON.parse(message.body).operation);
+    });
+  });
   const documentIconPath = '/images/ecosystem/apps/documents/icon.png';
   let documentIconRequested = false;
   if (probeOutputs) page.on('request', request => {
@@ -143,8 +154,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.ok(clickable >= 0, 'A sidebar toggle must be hit-testable.');
     await activate(toggles.nth(clickable));
   }
-  async function take(state: string, target = page) {
-    if (!variant.options.hasTouch) await target.mouse.move(0, 0);
+  async function take(state: string, target = page, keepPointer = false) {
+    if (!variant.options.hasTouch && !keepPointer) await target.mouse.move(0, 0);
     await target.evaluate(async () => {
       await document.fonts.ready;
       await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
@@ -184,6 +195,10 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       sidePanel: 'button[aria-label="Toggle side panel"], button[aria-label="Open right sidebar"]',
       summary: '[data-summary-panel-variant="summary"]',
       menu: '[role="menu"]:popover-open, [data-radix-menu-content][data-state="open"]',
+      projectCard: '.yard-source-project-card:popover-open, [role="tooltip"]:has(button:where([aria-label="Pin project"], [aria-label="Unpin project"]))',
+      projectDialog: '.yard-source-project-edit:modal, [role="dialog"].codex-dialog',
+      projectDialogHeading: '.yard-source-project-edit:modal h2, [role="dialog"].codex-dialog h2',
+      projectActions: '[data-app-action-sidebar-project-row] button[aria-haspopup="menu"]',
       permissionTrigger: 'button[aria-label="Change permissions"]',
       notice: '[data-source-full-access-notice], aside[role="status"]:has(h3)',
       noticeHeading: '[data-source-full-access-notice] h3, aside[role="status"] h3',
@@ -194,6 +209,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       formattedCode: '[aria-label="Conversation"] [data-code-block="true"]',
       userCopy: 'button[aria-label="Copy message"]',
       activityToggle: 'div.text-size-chat.text-secondary > button[aria-expanded], .yard-source-turn-activity-toggle',
+      activityShell: '.yard-source-shell-log, [data-testid="exec-shell-body"] .rounded-lg',
+      activityOutput: '.yard-source-shell-log pre, [data-testid="exec-shell-body"] code',
       assistantText: '[data-local-conversation-final-assistant] p, .yard-source-agent-message p',
       assistantCopy: 'button[aria-label="Copy"], button[aria-label="Copy response"]',
       assistantActions: 'button[aria-label="More actions"]',
@@ -226,6 +243,136 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
+  if (probeProjectHover) {
+    const projectName = 'Workspace parity project';
+    const project = page.locator('[data-app-action-sidebar-project-row]').filter({ hasText: projectName });
+    const actions = project.getByRole('button', { name: 'Project actions for ' + projectName, exact: true });
+    const newChat = project.getByRole('button', { name: 'Start new chat in ' + projectName, exact: true });
+    const edit = page.getByRole('button', { name: 'Edit project', exact: true });
+    const initialUrl = page.url();
+    const actionOpacity = () => actions.evaluate(element => {
+      let opacity = 1;
+      for (let node: Element | null = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+      return opacity;
+    });
+    assert.deepEqual(sidebarProjectCalls, []);
+    assert.equal(await actionOpacity(), 0);
+    await project.getByText(projectName, { exact: true }).hover();
+    await edit.waitFor({ timeout: 8_000 });
+    await page.getByText('2 chats', { exact: true }).waitFor({ timeout: 8_000 });
+    if (!reference) await page.getByText('1 active', { exact: true }).waitFor({ timeout: 8_000 });
+    assert.equal(await actionOpacity(), 1);
+    await take('project-hover', page, true);
+    await edit.hover();
+    assert.equal(await edit.isVisible(), true, 'The pointer can move from the project into its detail card.');
+    assert.equal(page.url(), initialUrl);
+    await page.mouse.move(0, 0);
+    await edit.waitFor({ state: 'hidden' });
+    if (!reference) {
+      const working = page.locator('[data-app-action-sidebar-thread-row] [aria-label="Working"]');
+      assert.equal(await working.count(), 2);
+      const thread = peer!.threads.get(firstThreadId)!;
+      peer!.threads.set(firstThreadId, { ...thread, status: { type: 'idle' } });
+      peer!.broadcast({ method: 'thread/status/changed', params: { threadId: firstThreadId, status: { type: 'idle' } } });
+      await working.first().waitFor({ state: 'detached' });
+      const trigger = project.getByRole('button', { name: projectName, exact: true });
+      await trigger.press('ArrowRight');
+      await edit.waitFor();
+      await page.keyboard.press('Escape');
+      await edit.waitFor({ state: 'hidden' });
+      assert.equal(await trigger.evaluate(element => document.activeElement === element), true);
+      await page.keyboard.press('Tab');
+      assert.equal(await actions.evaluate(element => element === document.activeElement), true);
+      assert.equal(await actionOpacity(), 1);
+    }
+    await actions.press('Enter');
+    const menu = page.getByRole('menu').last();
+    await menu.waitFor();
+    await take('project-menu');
+    const anchorBox = await actions.boundingBox(), menuBox = await menu.boundingBox();
+    assert.ok(anchorBox && menuBox && Math.abs(anchorBox.x - menuBox.x) < 8 && Math.abs(anchorBox.y + anchorBox.height - menuBox.y) < 8,
+      'The project actions menu opens next to its own button.');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    if (reference) {
+      await actions.press('Enter');
+      await menu.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+      const dialog = page.getByRole('dialog').last();
+      await dialog.waitFor();
+      await take('project-edit');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+    }
+    if (!reference) {
+      assert.equal(await actions.evaluate(element => element === document.activeElement), true);
+      await actions.press('Enter');
+      await menu.getByRole('menuitem', { name: 'Pin', exact: true }).click();
+      await actions.press('Enter');
+      await menu.getByRole('menuitem', { name: 'Unpin', exact: true }).waitFor();
+      await menu.getByRole('menuitem', { name: 'Unpin', exact: true }).click();
+      await actions.press('Enter');
+      await menu.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Edit project', exact: true });
+      await dialog.getByRole('button', { name: 'Add folder', exact: true }).waitFor();
+      await take('project-edit');
+      await dialog.getByRole('textbox', { name: 'Project name' }).fill('Renamed fixture project');
+      await dialog.getByRole('button', { name: 'Add folder', exact: true }).click();
+      const picker = page.getByRole('dialog', { name: 'Add folder', exact: true });
+      await picker.getByRole('button', { name: 'fixture-folder', exact: true }).click();
+      await picker.getByRole('button', { name: 'Add folder', exact: true }).click();
+      await dialog.getByText('fixture-folder', { exact: true }).waitFor();
+      await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      assert.equal(peer!.calls('project/update').at(-1)?.params.name, 'Renamed fixture project');
+      assert.equal((peer!.calls('project/update').at(-1)?.params.roots as { path: string }[]).length, 2);
+      const renamed = page.getByRole('button', { name: 'Project actions for Renamed fixture project', exact: true });
+      await renamed.press('Enter');
+      await menu.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+      await dialog.getByRole('button', { name: /^Remove folder: .*fixture-folder$/ }).click();
+      await dialog.getByRole('textbox', { name: 'Project name' }).fill(projectName);
+      await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      assert.deepEqual(sidebarProjectCalls, ['read', 'read', 'pin', 'pin', 'folders', 'edit', 'folders', 'edit']);
+    }
+    await project.getByText(projectName, { exact: true }).hover();
+    await newChat.click({ timeout: 6_000 });
+    await editor.waitFor();
+    await page.locator('[data-composer-navigation-target="workspace-project"], .yard-source-project-trigger').getByText(projectName, { exact: true }).waitFor();
+  }
+  if (probeProjectTouch) {
+    await toggleSidebar();
+    const projectName = 'Workspace parity project';
+    const actions = page.getByRole('button', { name: 'Project actions for ' + projectName, exact: true });
+    await actions.tap();
+    const menu = page.getByRole('menu').last();
+    await menu.getByRole('menuitem', { name: 'Edit', exact: true }).waitFor();
+    await take('project-touch-menu');
+    await menu.getByRole('menuitem', { name: 'Edit', exact: true }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Edit project', exact: true });
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(sidebarProjectCalls.every(operation => operation === 'folders'));
+    await page.getByRole('button', { name: 'Start new chat in ' + projectName, exact: true }).tap();
+    await editor.waitFor();
+    await page.locator('.yard-source-project-trigger').getByText(projectName, { exact: true }).waitFor();
+    assert.equal(await sidebarHit(), false, 'Starting a project chat closes the drawer on touch devices.');
+    await editor.fill('Unsaved draft through project management');
+    await toggleSidebar();
+    await actions.tap();
+    await menu.getByRole('menuitem', { name: 'Remove project', exact: true }).tap();
+    const remove = page.getByRole('dialog', { name: 'Remove local project?', exact: true });
+    await remove.getByRole('button', { name: 'Cancel', exact: true }).tap();
+    assert.equal(peer!.calls('project/delete').length, 0);
+    await actions.tap();
+    await menu.getByRole('menuitem', { name: 'Remove project', exact: true }).tap();
+    await remove.getByRole('button', { name: 'Remove project', exact: true }).tap();
+    await actions.waitFor({ state: 'detached' });
+    assert.equal(peer!.calls('project/delete').length, 1);
+    assert.equal(peer!.calls('thread/delete').length, 0);
+    assert.match(await editor.textContent() ?? '', /Unsaved draft through project management/);
+    await editor.fill('');
+    await toggleSidebar();
+  }
   if (probeProduct) {
     const trigger = page.getByRole('button', { name: 'Switch mode, current mode: Codex', exact: true });
     const openForwarding = page.getByRole('menuitem', { name: /^端口转发管理/ });
@@ -691,11 +838,13 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.ok(scoped().every(call => call.params.threadId === firstThreadId) && scoped().length > 0);
     await page.getByText('Ran fixture-command', { exact: true }).waitFor();
     await take('expanded-activity');
-    if (!reference) {
-      assert.ok(scoped().some(call => call.params.cursor != null), 'Expanded activity receives additional pages.');
-      await page.getByText('Ran fixture-command', { exact: true }).click();
-      await page.getByText('Recorded activity output', { exact: true }).waitFor();
-    }
+    if (!reference) assert.ok(scoped().some(call => call.params.cursor != null), 'Expanded activity receives additional pages.');
+    await (reference ? page.getByRole('button', { name: 'Ran fixture-command', exact: true })
+      : page.getByText('Ran fixture-command', { exact: true })).click();
+    const output = page.getByText('Recorded activity output', { exact: true });
+    await output.waitFor({ timeout: 7_000 });
+    await output.click({ trial: true, timeout: 3_000 });
+    await take('expanded-command');
     await details.click();
     await page.getByText(activityText, { exact: true }).waitFor({ state: 'hidden' });
     const count = scoped().length;
@@ -704,6 +853,101 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.equal(scoped().length, count);
     await details.click();
     await page.getByText(answer, { exact: true }).waitFor();
+  }
+  if (probeActivityStream && peer) {
+    const thread = peer.threads.get(firstThreadId)!;
+    const turnId = 'live-workspace-tools';
+    const send = (method: string, params: object, threadId = thread.id) =>
+      peer.broadcast({ method, params: { threadId, turnId, ...params } });
+    const command = { ...commandItem('same-command', '', thread.cwd), status: 'inProgress', exitCode: null };
+    const file = { id: 'patch', type: 'fileChange', status: 'inProgress', changes: [] };
+    const tool = { id: 'mcp', type: 'mcpToolCall', server: 'fixture', tool: 'inspect', status: 'inProgress', arguments: { count: 2 } };
+    const reason = { id: 'reason', type: 'reasoning', summary: [] };
+    const plan = { id: 'plan', type: 'plan', text: '' };
+    const started = fixtureTurn(turnId, [], 'inProgress');
+    thread.turns.push(started);
+    send('turn/started', { turn: started });
+    const firstComment = { ...agentItem('narration-before', ''), text: '先检查工具输出。', phase: 'commentary' };
+    const secondComment = { ...agentItem('narration-after', ''), text: '再核对已记录的回复。', phase: 'commentary' };
+    for (const item of [firstComment, file, tool, reason]) send('item/started', { item });
+    send('item/commandExecution/outputDelta', { itemId: command.id, delta: 'first line\n' });
+    send('item/started', { item: command });
+    for (const item of [secondComment, plan]) send('item/started', { item });
+    const grouped = page.getByText('Edited files, ran commands, used tools', { exact: true });
+    await grouped.waitFor();
+    const first = page.getByText(firstComment.text, { exact: true });
+    const second = page.getByText(secondComment.text, { exact: true });
+    assert.ok((await first.boundingBox())!.y < (await grouped.boundingBox())!.y);
+    assert.ok((await grouped.boundingBox())!.y < (await second.boundingBox())!.y);
+    await grouped.click();
+    await page.getByText('Running fixture-command', { exact: true }).click();
+    const output = page.getByLabel('Command output', { exact: true });
+    await page.getByText('first line', { exact: true }).waitFor();
+    send('item/commandExecution/outputDelta', { itemId: command.id, delta: 'Unrelated thread\n' }, '00000000-0000-4000-8000-000000000002');
+    send('item/commandExecution/outputDelta', { itemId: command.id, delta: 'second line' });
+    await page.getByText('first line second line', { exact: true }).waitFor();
+    assert.equal(await output.textContent(), 'first line\nsecond line');
+    const changes = [{ path: 'example.ts', kind: { type: 'add' }, diff: '+ fixture data' }];
+    send('item/fileChange/patchUpdated', { itemId: file.id, changes });
+    await page.getByText('Editing files', { exact: true }).click();
+    await page.getByText('+ fixture data', { exact: true }).waitFor();
+    send('item/mcpToolCall/progress', { itemId: tool.id, message: 'Reading tool fixture' });
+    await page.getByText('Calling fixture · inspect', { exact: true }).click();
+    await page.getByText('Reading tool fixture', { exact: true }).waitFor();
+    send('item/reasoning/summaryTextDelta', { itemId: reason.id, summaryIndex: 0, delta: 'Reviewing the fixture' });
+    send('item/reasoning/textDelta', { itemId: reason.id, contentIndex: 0, delta: 'Private reasoning fixture' });
+    send('item/plan/delta', { itemId: plan.id, delta: 'Planned fixture step' });
+    await page.getByText('Reviewing the fixture', { exact: true }).waitFor();
+    await page.getByText('Planned fixture step', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Private reasoning fixture', { exact: true }).count(), 0);
+    await take('tools-live');
+    const result = { ...tool, status: 'completed', result: { content: [{ type: 'text', text: 'Stored MCP result' }] } };
+    const finished = { ...command, status: 'completed', aggregatedOutput: 'canonical command output', exitCode: 0 };
+    send('item/completed', { item: finished });
+    send('item/commandExecution/outputDelta', { itemId: command.id, delta: 'Late output that must not be shown' });
+    await page.getByText('canonical command output', { exact: true }).waitFor();
+    assert.equal(await output.textContent(), 'canonical command output');
+    send('item/completed', { item: result });
+    await page.getByText('Stored MCP result', { exact: true }).waitFor();
+    const persisted = { ...fixtureTurn(turnId, [finished, result, { ...file, status: 'completed', changes },
+      { ...agentItem('live-answer', 'Finished with recorded activity.'), phase: 'final_answer' }]), durationMs: 42_000 };
+    thread.turns[thread.turns.length - 1] = persisted;
+    send('turn/completed', { turn: { ...persisted, items: [], itemsView: 'summary' } });
+    await page.getByText('Finished with recorded activity.', { exact: true }).waitFor();
+    const itemReads = () => peer.calls('thread/items/list').filter(call => call.params.turnId === turnId);
+    assert.ok(itemReads().every(call => call.params.threadId === firstThreadId));
+    const count = itemReads().length;
+    await page.reload({ waitUntil: 'commit' });
+    await page.getByText('Finished with recorded activity.', { exact: true }).waitFor();
+    assert.equal(itemReads().length, count, 'Reloading a collapsed turn leaves its activity unread.');
+    await page.getByRole('button', { name: 'Worked for 42s', exact: true }).click();
+    await page.getByText('Ran fixture-command', { exact: true }).click();
+    await page.getByText('canonical command output', { exact: true }).waitFor();
+    await page.getByText('Called fixture · inspect', { exact: true }).click();
+    await page.getByText('Stored MCP result', { exact: true }).waitFor();
+    await page.getByText('Changed files', { exact: true }).click();
+    await page.getByText('+ fixture data', { exact: true }).waitFor();
+    assert.ok(itemReads().length > count && itemReads().every(call => call.params.threadId === firstThreadId));
+    await take('tools-recorded');
+    const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
+    const long = 'AnUnbrokenToken'.repeat(80);
+    const text = '### 验证中文长文和工具日志 ' + long + '\n\n' +
+      '| 路径 | 用途 | 状态 | 备注 |\n| --- | --- | --- | --- |\n| ' + long + ' | 显示 | 完成 | 对照 |\n\n' +
+      '```ts\nconst fixture = "' + long + '";\n```';
+    const rich = fixtureTurn('rich-fixture', [
+      { ...agentItem('rich-answer', text), phase: 'final_answer' },
+    ]);
+    thread.turns.push(rich);
+    send('turn/completed', { turn: { ...rich, items: [], itemsView: 'summary' } });
+    await transcript.locator('[data-code-block-source]').waitFor();
+    for (const width of [1440, 800, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await transcript.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
+      assert.ok(await transcript.locator('[data-code-block-source]').evaluate(element => element.scrollWidth > element.clientWidth));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await take('rich-content-390');
+    await page.setViewportSize(variant.options.viewport!);
   }
   if (probeMessages) {
     const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
@@ -1083,6 +1327,7 @@ async function createFixture(directory: string, project: string) {
       const id = '00000000-0000-4000-8000-00000000000' + (index + 1);
       backend.threads.set(id, fixtureThread(id, project, {
         name, reasoningEffort: 'high', updatedAt: date.getTime() / 1000 - 3_600 - index * 60, path: join(directory, id + '.jsonl'),
+        ...(probeProjectHover && index === 0 ? { status: { type: 'active', activeFlags: [] } as const } : {}),
         turns: [
           ...(probeChatCopy && index === 0 ? Array.from({ length: copyHistorySize }, (_, position) =>
             fixtureTurn('export-' + position, [
@@ -1118,7 +1363,7 @@ async function createFixture(directory: string, project: string) {
       }));
     }
     backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
-    backend.handlers.set('initialize', () => ({ userAgent: probeRightTools ? 'codex-tui/0.169.1 (Linux)' : 'codex-tui/0.163.0 (Linux)' }));
+    backend.handlers.set('initialize', () => ({ userAgent: probeRightTools || probeProjectHover || probeProjectTouch ? 'codex-tui/0.169.1 (Linux)' : 'codex-tui/0.163.0 (Linux)' }));
     backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
     const { config } = backend.defaultResult('config/read', {}) as { config: Record<string, unknown> };
     backend.handlers.set('config/read', () => ({ config: { ...config, profile: null }, origins: {}, layers: null }));
@@ -1135,6 +1380,22 @@ async function createFixture(directory: string, project: string) {
         return {};
       });
     }
+    if (probeProjectHover || probeProjectTouch) {
+      await mkdir(join(project, 'fixture-folder'), { recursive: true });
+      backend.handlers.set('fs/getMetadata', async params => {
+        const path = String(params.path);
+        assert.ok(path === project || path.startsWith(project + '/'));
+        const info = await stat(path);
+        return { isDirectory: info.isDirectory(), isFile: info.isFile(), isSymlink: false, createdAtMs: info.birthtimeMs, modifiedAtMs: info.mtimeMs };
+      });
+      backend.handlers.set('fs/readDirectory', async params => {
+        const path = String(params.path);
+        assert.ok(path === project || path.startsWith(project + '/'));
+        return { entries: (await readdir(path, { withFileTypes: true })).map(entry => ({
+          fileName: entry.name, isDirectory: entry.isDirectory(), isFile: entry.isFile(),
+        })) };
+      });
+    }
     backend.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
     backend.handlers.set('thread/resume', params => ({
       ...backend.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0',
@@ -1147,7 +1408,7 @@ async function createFixture(directory: string, project: string) {
       const start = Number(params.cursor ?? '0'), end = start + Number(params.limit ?? 50);
       return {
         data: turns.slice(start, end).map(turn => ({ ...turn,
-          items: params.itemsView === 'notLoaded' ? [] : probeActivity && params.itemsView === 'summary'
+          items: params.itemsView === 'notLoaded' ? [] : (probeActivity || probeActivityStream) && params.itemsView === 'summary'
             ? turn.items.filter(item => item.type === 'userMessage' || item.type === 'agentMessage' && item.phase !== 'commentary') : turn.items,
           itemsView: params.itemsView ?? 'full',
         })),
@@ -1171,7 +1432,7 @@ try {
   try {
       const control = process.argv.includes('--control');
       const sendOnly = process.argv.includes('--exercise-send');
-      const candidateOnly = sendOnly || probeToolRoutes;
+      const candidateOnly = process.argv.includes('--candidate-only') || sendOnly || probeToolRoutes || probeActivityStream || probeProjectTouch;
       const entries = candidateOnly ? [{ name: 'candidate', sourceWorkspace: true }] : [{ name: 'reference', sourceWorkspace: false }];
       if (!candidateOnly && !process.argv.includes('--reference-only')) entries.push({ name: 'candidate', sourceWorkspace: !control });
       const captures: Frame[][] = [];
@@ -1180,8 +1441,9 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
+        const selectedVariants = probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
+          : probeProjectHover ? variants.slice(0, 2)
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeActivityStream || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.
@@ -1215,7 +1477,8 @@ try {
       const report = { compared: captures.length === 2, control, differences, editorTimings,
         sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar,
         searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace), homeProjectVerified: probeHomeProject,
-        homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy, recentsVerified: probeRecents };
+        homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy, recentsVerified: probeRecents,
+        activityStreamVerified: probeActivityStream, projectHoverVerified: probeProjectHover, projectTouchVerified: probeProjectTouch };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

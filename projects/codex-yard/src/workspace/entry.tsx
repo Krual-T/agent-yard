@@ -1,9 +1,9 @@
-import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, WorkspaceRequestError } from './host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -17,6 +17,7 @@ import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.t
 import { HomeTerminal } from './home-terminal.tsx';
 import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
 import { SidebarProduct } from './sidebar-product.tsx';
+import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import './workspace.css';
@@ -64,13 +65,14 @@ type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string 
 type ArchiveTarget = { id: string; hostId: string; title: string };
 type ThreadTarget = ArchiveTarget & { pinned: boolean; key: string };
 
-function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, connect, rename, pin, archive, loadOlder, commands }: {
+function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, updateProject, connect, rename, pin, archive, loadOlder, commands }: {
   data: StartupSidebar | undefined;
   remotes: Array<StartupHost & RemoteSidebar>;
   active?: string;
   selectedProjectId?: string;
   select(route: string): void;
-  newChat(): void;
+  newChat(projectId?: string): void;
+  updateProject(hostId: string, projectId: string, action: Parameters<typeof updateSidebarProject>[2]): Promise<void>;
   connect(hostId: string): void;
   rename(id: string, name: string, hostId: string): Promise<void>;
   pin(id: string, pinned: boolean, hostId: string): Promise<void>;
@@ -88,6 +90,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
   const [editing, setEditing] = useState<string>();
   const [pending, setPending] = useState<string>();
   const [actionError, setActionError] = useState<string>();
+  const [running, setRunning] = useState(() => new Map<string, boolean>());
   const approvals = useCommandApprovals();
   const closeMenu = useCallback(() => setMenu(undefined), []);
   useEffect(() => {
@@ -100,6 +103,27 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
     }
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+  useEffect(() => {
+    function observe(event: MessageEvent) {
+      if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'mcp-notification') return;
+      const { method, hostId, params } = event.data;
+      if (typeof hostId !== 'string' || typeof params?.threadId !== 'string') return;
+      const active = method === 'thread/status/changed' ? params.status?.type === 'active'
+        : method === 'turn/started' ? true : method === 'turn/completed' ? false : undefined;
+      if (active === undefined) return;
+      const route = workspaceThreadRoute(hostId, params.threadId);
+      setRunning(previous => {
+        if (previous.get(route) === active) return previous;
+        const next = new Map(previous);
+        next.delete(route);
+        next.set(route, active);
+        if (next.size > 250) next.delete(next.keys().next().value!);
+        return next;
+      });
+    }
+    window.addEventListener('message', observe);
+    return () => window.removeEventListener('message', observe);
   }, []);
   async function act(action: ThreadAction, target: ThreadTarget, trigger: HTMLElement) {
     if (pending) return;
@@ -153,6 +177,8 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
     const selected = route === active && section === selectedSection;
     const key = section + ':' + route;
     const target = { id: thread.id, hostId, pinned: section === 'pinned', key, title: thread.title };
+    const needsApproval = approvals.some(approval => approval.hostId === hostId && approval.threadId === thread.id);
+    const isRunning = running.get(route) ?? thread.active;
     return <div key={thread.id} className="yard-source-thread-group" data-in-project={section === 'project' || undefined}>
       {editing === key ? <ThreadNameEditor name={thread.title} rename={name => rename(thread.id, name, hostId)}
         finish={() => setEditing(undefined)} /> : <>
@@ -174,8 +200,8 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
         if (!pending) setMenu({ ...target, x, y: bottom, trigger });
       }}>
         <span dir="auto">{thread.title}</span>
-        {approvals.some(approval => approval.hostId === hostId && approval.threadId === thread.id) &&
-          <span className="yard-source-approval-badge">Awaiting approval</span>}
+        {needsApproval ? <span className="yard-source-approval-badge">Awaiting approval</span>
+          : isRunning && <span className="yard-source-thread-activity" role="status" aria-label="Working" />}
       </button>
       <div className="yard-source-thread-quick" data-menu-open={menu?.key === key || undefined}>
         <button type="button" title={target.pinned ? 'Unpin chat' : 'Pin chat'} aria-label={target.pinned ? 'Unpin chat' : 'Pin chat'}
@@ -206,22 +232,26 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
     const recentLimit = recentLimits.get(hostId) ?? recentPageRows;
     const pageError = pageErrors.get(hostId);
     const recentsGroup = 'recents:' + hostId;
+    const projectsGroup = 'projects:' + hostId;
     const showingRecents = !closed.has(recentsGroup);
+    const showingProjects = !closed.has(projectsGroup);
     const selectedSection = selected && pinnedIds.has(selected.id) ? 'pinned'
-      : selected?.projectId && typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
+      : showingProjects && selected?.projectId && typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
         projectRow < (projectLimits.get(projectKey(selected.projectId)) ?? projectPreviewRows) &&
         data.projects.some(project => project.id === selected.projectId) ? 'project' : 'recent';
     return <>
       {pinned.length ? <section><h2>Pinned</h2>{pinned.map(thread => row(thread, hostId, 'pinned', selectedSection))}</section> : null}
-      {data.projects.length ? <section data-app-action-sidebar-section-heading="Projects"><h2>Projects</h2>{data.projects.map(project => {
+      {data.projects.length ? <section data-app-action-sidebar-section-heading="Projects"><h2>
+        <button type="button" className="yard-source-projects-toggle" aria-expanded={showingProjects} aria-controls={projectsGroup}
+          onClick={() => toggleGroup(projectsGroup)}>Projects<ChevronDown aria-hidden="true" size={13} /></button></h2>
+        <div hidden={!showingProjects} id={projectsGroup}>{showingProjects && [...data.projects].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).map(project => {
         const key = projectKey(project.id);
         const threads = projectThreads.get(project.id) ?? [];
         const limit = projectLimits.get(key) ?? projectPreviewRows;
         return <div key={project.id}>
-          <button type="button" className="yard-source-action yard-source-project-row sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(key)}
-            aria-current={hostId === 'local' && selectedProjectId === project.id ? 'true' : undefined} onClick={() => toggleGroup(key)}>
-            <WorkspaceIcon name="projectOpen" /><span>{project.label}</span>
-          </button>
+          <SidebarProjectRow project={project} hostId={hostId} expanded={!closed.has(key)}
+            selected={hostId === 'local' && selectedProjectId === project.id} toggle={() => toggleGroup(key)}
+            start={hostId === 'local' ? () => newChat(project.id) : undefined} update={action => updateProject(hostId, project.id, action)} />
           {!closed.has(key) && <>
             {threads.slice(0, limit).map(thread => row(thread, hostId, 'project', selectedSection))}
             {threads.length > limit && <button type="button" className="yard-source-project-more"
@@ -230,7 +260,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
             </button>}
           </>}
         </div>;
-      })}</section> : null}
+      })}</div></section> : null}
       <section data-app-action-sidebar-section-heading="Recents">
         <h2><button type="button" aria-expanded={showingRecents} aria-controls={recentsGroup} onClick={() => toggleGroup(recentsGroup)}>
           Recents
@@ -256,7 +286,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
       <button type="button" className="yard-source-search" title="Search" aria-label="Search" aria-haspopup="dialog"
         aria-expanded={searchOpen} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}><WorkspaceIcon name="search" /></button>
     </div>
-    <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={newChat}>
+    <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={() => newChat()}>
       <WorkspaceIcon name="edit" />New chat
     </button>
     <nav className="yard-source-nav" data-app-action-sidebar-scroll=""
@@ -552,7 +582,16 @@ function App() {
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} selectedProjectId={id ? undefined : projectId}
-          newChat={() => navigate('/')} rename={rename}
+          newChat={nextProject => {
+            navigate('/');
+            if (nextProject !== undefined) chooseProject(nextProject);
+            if (matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+            requestAnimationFrame(() => composer.current?.focus());
+          }} rename={rename} updateProject={async (owner, projectId, action) => {
+            await updateSidebarProject(owner, projectId, action);
+            setProject(current => action.operation === 'remove' && owner === 'local' && current?.type === 'local' && current.projectId === projectId ? null : current);
+            await refreshSidebar(owner);
+          }}
           pin={pin} archive={requestArchive} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
