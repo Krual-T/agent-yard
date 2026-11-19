@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: public-attachments-sync-20261119
+  resource: https://github.com/Krual-T/codex-yard/commit/6ee58a59d755849947cdf39f94b42c4fc3452b05
+  author: agent:jarvis
+  title: 本人要求同步全部已合入Yard改动，发布附件即时预览与网页右栏打开等15个文件
+- id: public-attachments-ci-20261119
+  resource: https://github.com/Krual-T/codex-yard/actions/runs/44462854451
+  author: project:codex-yard
+  title: 附件预览及网页链接组合发布的公开CI通过
 - id: human-agent-collaboration-request-20261119
   resource: conversation://codex/01a1ef9d-cb73-7913-8451-341aa355d693
   author: human:tang-shaokun
@@ -296,6 +304,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 ## 正式服务与已配置能力
 
+2026-11-19 13:03，本人要求部署后，正式8765更新至 `44559f9c` / v39，包含乐观消息的图片缩略图、PDF文件卡片及同期已合入的网页链接默认右栏打开。后台、通知和原有转发保留；部署与验证统一见[附件即时预览](codex-yard/interaction-fixes-2026-11.md#附件即时预览2026-11-19)。
+
 2026-11-18 17:24，沿用本人“重新部署去吧”的授权，正式8765更新至发送输入修复来源 `edf068f1`、资源v31。此次消除了编辑器清空后再次盖回输入区的只读待发送原文；普通发送立即显示原文气泡并清空输入，原文排在Thinking之前，气泡下方没有“正在发送…”附带状态。失败恢复、重试及下一条草稿保留沿用原生路径，队列消息等待实际发送时再进入正文。该来源保留同期的[侧栏开合动画](codex-yard/sidebar-toggle-performance.md)与[侧边对话Summary调整](codex-yard/sidebar-thread-tree.md)。类型检查、345项测试、七项发送界面和七项独立CLI检查通过；运行版本与后台保留情况见[发送气泡修复与部署](codex-yard/interaction-fixes-2026-11.md#发送后用户气泡延迟2026-11-18已上线)。
 
 2026-11-18 01:42，按本人部署及发布指令，正式8765更新至 `9242ec6c`，上线 config 供应商启停、按供应商分层的模型菜单与 DeepSeek 档位选择。CLI 保持 `0.164.0`，共享后端、固定数据、通知和既有转发保留。独立仓库随后发布 `aca30b56`，本地255项测试与公开 CI 通过。接入配置、真实工具调用、线上验收及发布历史隔离统一见[多供应商与 DeepSeek 记录](../research/codex/2026-11-17-deepseek-provider.md#正式部署与独立仓库发布2026-11-18)。
@@ -334,6 +344,8 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 2026-11-18 首轮按本人要求推送最新版，独立仓库 `main` 从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；这一轮未更新运行服务。同日后续 DeepSeek 接入的部署及第二轮发布见上方正式服务记录。
 
 2026-11-19 再次按本人要求同步，独立仓库 `main` 从 `aca30b56` 快进至 [11b35634](https://github.com/Krual-T/codex-yard/commit/11b3563488f48b2ea6c6bd6af55820396b06dfde)。内容树等于 LifeKernel `e779ffc7` 的 Yard 模块，最近实现为 `e6c4212b`，共更新90个文件，包含启动、侧栏、侧边对话、已读状态和发送修复。发布以前一公开版本为唯一父节点，新增可达历史只有这一条快照提交；类型检查、348项测试与[公开CI](https://github.com/Krual-T/codex-yard/actions/runs/44443315437)通过。[发布回执](../../projects/codex-yard/.local/publication-20261119/result.json)。
+
+同日，本人在附件即时预览修复后要求部署，并明确同步其他任务的已合入改动。正式8765已部署 `44559f9c` / v39，运行版本与后台保留情况见[附件即时预览](codex-yard/interaction-fixes-2026-11.md#附件即时预览2026-11-19)。独立仓库 `main` 随后从 `11b35634` 快进至 [6ee58a59](https://github.com/Krual-T/codex-yard/commit/6ee58a59d755849947cdf39f94b42c4fc3452b05)，内容树等于本轮发布来源 LifeKernel `f40114f2` 的整个Yard模块，共15个文件，包含附件缩略图/PDF卡片、附件独立发送、网页链接默认右栏打开与可信预览嵌入配置。与正式验收源码和发布时最新main的模块内容核对一致，新增公开历史仅一条快照提交；350项普通测试、独立CLI和九项线上资源界面回归通过，[公开CI](https://github.com/Krual-T/codex-yard/actions/runs/44462854451)成功。[发布回执](../../projects/codex-yard/.local/optimistic-attachments-20261119/publication/result.json)。
 
 本人随后要求从 GitHub 重新拉取并在另一端口单独验证。干净 `main@11b35634` 副本位于本机 `worktrees/codex-yard/github-standalone-20261119/`，测试服务为 `http://127.0.0.1:8766`，独立数据目录为 `~/.local/share/codex-yard-verify-20261119/`。隐藏桌面App安装后完成离线安装与构建；服务复用已授权的独立CLI `0.169.1` 后端。首次完整界面约9.7秒，真实模型的API调用与网页发送、设置、侧栏草稿和390px窄屏通过；历史、侧边对话、发送、启动草稿及预览合计40项回归通过。离线复杂页面按文档使用匿名配置快照，预览脚本另补齐中英文模型提示框处理；测试服务本身使用全新Yard数据，未配置该快照。
 
