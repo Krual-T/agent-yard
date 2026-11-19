@@ -7,8 +7,24 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-19T12:59:53+08:00'
+  at: '2026-11-19T13:08:09+08:00'
 sources:
+- id: hooks-review-feedback-20261119
+  resource: conversation://codex/01a1f237-6a18-7160-809d-9897b4f3e228
+  author: human:tang-shaokun
+  title: 反馈Review hooks按钮点击无反应，刷新后确认三项待审批提示消失
+- id: hooks-review-diagnostic-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-review-20261119/result.json
+  author: agent:jarvis
+  title: 线上Hooks信任状态、旧资源404与隔离弹窗加载失败及刷新恢复对照
+- id: optimistic-attachments-online-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/optimistic-attachments-20261119/online-public/result.json
+  author: agent:jarvis
+  title: 正式HTTPS提供的v39资源配合独立后端通过九项发送界面回归
+- id: optimistic-attachments-deployment-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/optimistic-attachments-20261119/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人明确要求部署后正式8765切换至44559f9c与v39，保留后台、通知与两条转发
 - id: optimistic-attachments-request-20261119
   resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
   author: human:tang-shaokun
@@ -315,6 +331,14 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
+## Hooks 审批入口点击无反应（2026-11-19，刷新恢复）
+
+本人反馈输入框旁的 `Review hooks · 3 need approval` 图标点击后完全无反应；刷新页面后，三项待审批提示消失。同期只读查询正式8765与独立8766，当前LifeKernel目录的4项Hooks均已信任，待审批数为0。本次确认旧页面保留了过期的审批提示。[^hooks-review-feedback-20261119][^hooks-review-diagnostic-20261119]
+
+排查还复现了一条会让该入口无反应的资源加载路径：正式8765当前提供v39资源，v37、v38下的同名审批弹窗均返回404。固定界面 `26.1013.40934` 配合临时协议夹具时，正常入口可以打开包含3项Hooks的原版弹窗；将该弹窗的动态导入指向v38，点击后弹窗数为0，触发 `vite:preloadError`；恢复当前资源并刷新后，弹窗数为1。页面异常事件为0，加载失败留在控制台。用户原标签页的实际资源请求未采集，旧资源失败作为独立复现路径保留。[^hooks-review-diagnostic-20261119]
+
+本次通过刷新恢复使用，未修改Hooks信任配置、Yard源码或共享服务。服务更新后，旧标签页请求过期弹窗资源的处理仍需后续改进。
+
 ## 发送后用户气泡延迟（2026-11-18，已上线）
 
 本人反馈发送后消息要过一会儿才进入对话，并明确延迟的是自己发出的消息气泡。[^send-bubble-feedback-20261118]
@@ -363,8 +387,13 @@ sources:
 
 同步main上的网页链接修复后，从固定源码 `44559f9c` 干净导出，屏蔽桌面App安装和个人配置；离线依赖安装、类型检查、350项普通测试及九项发送界面验收通过。独立CLI `0.169.1`、本机脚本提供方和临时OpenSSH服务下，图片、PDF、中文文件名、同名不同内容文件、Word拖入、64MiB文件、本机及SSH路径交接、失败后重新粘贴和上传时切换会话的七项检查通过，页面异常为0；固定UI为 `26.1013.40934`。合成场景中的发送原文约40—72毫秒出现。[^optimistic-attachments-validation-20261119]
 
-代码已合入本地main；正式8765仍为 `9279c1d8` / v37，本轮未部署。部署检查时，同项目启动与项目详情任务仍活跃；任务读取接口返回单轮过大，进度快照能确认其正在修改与验证界面，尚未确认其对正式实例的占用，依共享服务规则暂缓重启。部署验收源码与构建保存在上述私人目录 `deployment/next-source/`，后续仍需重新检查占用并更新正式服务。
+代码已合入本地main；首轮因未确认同项目任务对正式实例的占用而暂缓重启。本人随后明确要求“部署一下”，并要求把其他任务已合入的Yard改动一起同步远程。复查确认其他开发验证使用独立工作树、临时数据与实例；正式服务无待处理请求和调度中任务，模块源码与已验收版本一致。2026-11-19 13:03（UTC+8），正式8765从 `9279c1d8` / v37更新至 `44559f9c` / v39，网页进程3272538。共享daemon2220244和CLI `0.169.1`保持原值，通知推送密钥、两台设备的订阅与偏好保留，两条原运行中的转发均恢复。HTTP与Tailscale HTTPS的24项资源检查及入口检查通过；上一版固定源码保留供回退。该来源也包含同期已合入的网页链接默认右栏打开与预览嵌入配置。[^optimistic-attachments-deployment-20261119]
 
+部署后以正式HTTPS返回的v39资源配合可丢弃后端复测，九项发送界面检查通过，页面异常为0。本机合成场景中原文气泡约29—75毫秒出现，图片缩略图和PDF文件卡片在异步准备等待期间已显示；附件独立发送、失败后保留完整附件重试、提前Thinking顺序、输入清空、下一条草稿及队列等待均通过。首轮验收脚本沿用本地页面来源头，请求正式资源被403拒绝；修正验收请求后通过，正式服务未因此改动。远程发布对应版本与CI见[维护位置](../agent-task-workbench.md#维护位置2026-10-30确认)。[^optimistic-attachments-online-20261119]
+
+[^optimistic-attachments-online-20261119]: 私人目录中的九项结果、截图及 `deployment/online-retry.log`；真实会话与消息没有用于此轮界面夹具。
+
+[^optimistic-attachments-deployment-20261119]: 私人部署目录中的元数据、前置检查与转发前后快照；固定来源与独立验收目录保留。
 [^optimistic-attachments-request-20261119]: 本人当前会话明确反馈与缩略图建议。
 [^optimistic-attachments-implementation-20261119]: 项目自有适配器及发送回归脚本；固定上游资源保持原样。
 [^optimistic-attachments-validation-20261119]: 私人目录 `baseline-attachments/result.json`、`cancel-baseline/result.json`、`send-ui-validated/result.json` 及独立验收产物。
