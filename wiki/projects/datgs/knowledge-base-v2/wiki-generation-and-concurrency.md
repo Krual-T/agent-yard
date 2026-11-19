@@ -1,13 +1,17 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 11月17日后端PR1098已合入develop；六项复审缺口已修复，与陈泽PR1101有10个文件冲突
+description: 11月19日现状已复核：PG正文与修订、固定生成流水线、原文向量及Agent工具；冲突恢复缺口见最新报告
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-17T10:24:46+08:00
+  at: 2026-11-19T17:13:04+08:00
 sources:
+  - id: storage-ingest-agent-review-20261119
+    resource: ../../../research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md
+    author: agent:jarvis
+    title: 最新develop的存储、权限版本、并发、双层ingest、向量与Agent接口核查
   - id: develop-v090-review-20261117
     resource: ../../../research/datgs/2026-11-17-wiki-v090-review.md
     author: agent:jarvis
@@ -92,7 +96,9 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-## 当前交付：WeKnora式Wiki内核（2026-11-17）
+2026年11月19日，本人再次询问Wiki的存储、编辑与版本条件、并发、生成方案、向量及Agent访问方式。当前结论与源码证据统一见[存储、Ingest与Agent接口调研报告](../../../research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md)，固定最新后端`develop@4bca9277`、前端`develop@a15db1b2`。本页以下保留11月7日至17日各次核查及交付历史；旧租约、重试、生成方式和人工页保护等描述按各自日期理解，当前实现以新报告为准。
+
+## WeKnora式Wiki内核交付（2026-11-17）
 
 11月17日本人进一步指定对照官方 **v0.9**，按相同输入和变更事件审阅完整处理逻辑，并要求交互HTML。固定后端`develop@db2e9d52`、前端`develop@32284fbb9`（已包含PR1429），官方`v0.9.0@f17ee8a8`。本轮查明目录为独立树、旧页无自动拆分；重解析遗漏主题、模型失败收口、自动目录层级、粒度传播、页数限制、历史恢复来源及维护入口仍有行为差异，并确认目录分页隐藏、移动产生额外修订、UI缺少搜索三项缺口。完整证据与HTML入口见[生命周期审阅](../../../research/datgs/2026-11-17-wiki-v090-review.md)。本轮未实施修复或更新业务服务；以下保留内核交付与早间冲突核查的原时间范围。
 
