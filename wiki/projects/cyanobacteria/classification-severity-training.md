@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: v1.1日期6:2:2双best；E0已21轮早停并完成验证，21:22 CLOC已26轮，ConOrd和SOL待运行
+description: v1.1日期6:2:2；E0双best已完成709张测试，F1 best为75.13%；三场景专家接续SigLIP2
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -19,6 +19,9 @@ sources:
   - resource: command://ssh/2026-11-19-classification-v11-622-dual-best
     title: 本人确认6∶2∶2与双best；冻结清单、89项CPU回归及两机正式重启
     author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-e0-test-and-scene-experts
+    title: 本人要求E0测试成绩并授权专家训练；双best原图测试、场景参考隔离与专家接续
+    author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
   - resource: classification-mae-plan.md
@@ -29,7 +32,7 @@ sources:
 
 # 蓝藻五级严重程度分类训练
 
-2026-11-19，本人确认分类v1.1重新标注完成，要求沿用此前代码重训E0，并在A100逐个尝试CLOC、ConOrd、SOL。详细检查后，本人确定采用**按拍摄日期整组隔离、尽量平衡五级分布的6∶2∶2**，并明确**Macro-MAE和Macro-F1双保存best**。现已切换到新划分，全部从同一外部图像预训练权重重新开始；场景专家和路由尚未启动。
+2026-11-19，本人确认分类v1.1重新标注完成，要求沿用此前代码重训E0，并在A100逐个尝试CLOC、ConOrd、SOL。详细检查后，本人确定采用**按拍摄日期整组隔离、尽量平衡五级分布的6∶2∶2**，并明确**Macro-MAE和Macro-F1双保存best**。E0与有序方法均从同一外部图像预训练权重重新开始。本人随后授权专家训练并询问E0测试表现；E0双best已完成原图测试，三场景专家接续本轮E0。
 
 ## 11月19日详细检查与划分候选
 
@@ -71,7 +74,7 @@ sources:
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-21:22实时核查：**E0已成功完成，CLOC已完成26/60轮、仍在训练，ConOrd与SOL等待。** E0于19:52:42在第21轮触发早停，连续12轮未刷新Macro-MAE；两套best的独立验证于19:57:23全部完成，每份报告覆盖710张验证图。E0控制器与训练进程已正常退出，无错误。CLOC第二阶段的间隔已冻结，完整第26轮checkpoint已保存；近期每轮约320—357秒。额外CE继续暂停，最终测试未推理。
+**E0已成功完成，A100继续CLOC→ConOrd→SOL。** E0于19:52:42在第21轮触发早停，连续12轮未刷新Macro-MAE；两套best的独立验证于19:57:23全部完成，每份报告覆盖710张验证图。E0控制器与训练进程已正常退出，无错误。21:52核查时，CLOC已完成31/60轮、仍在第二阶段训练，间隔已冻结，近期每轮约316—357秒；ConOrd与SOL等待。额外CE继续暂停。E0测试于21:53完成，见下节。
 
 以下为训练时验证选模记录；两种标准分别保留，CLOC成绩仍为阶段性结果。
 
@@ -95,6 +98,64 @@ CE原队列状态、命令与日志归档在A100根目录`history/20261119-18592
 各根目录的`sequence.json`、`controller.log`、`launch.json`记录状态、来源和命令；模型产物为`runs/<e0|ce_control|cloc|conord|sol>/`，日志为`logs/<method>.log`。每项训练成功后独立验证两套best，报告放在`reports/<method>/<macro_mae|macro_f1>/validation_report.json`，并保存逐图预测；验证失败会停止后续队列。
 
 完整CPU回归89项通过，4项可选GPU测试未选中。定向16项覆盖双保存独立选中不同轮次、last保存两套最新状态、完整轮恢复、独立加载、EMA推理及队列续跑。相同架构／损失的完整解冻GPU前反向在提交`212987e`通过：E0 batch2峰值分配2249MiB；CE batch12峰值分配4948MiB、缓存5286MiB。随后仅调整指标、选模和报告，正式启动使用上述最终提交。
+
+## E0原图测试：2026-11-19
+
+本人询问测试表现后，21:50:55开始对**预先由验证集确定的两份best**分别推理，21:53:13成功完成。两份均使用EMA权重，覆盖同一709张、22个日期，等级支持量`[138,126,252,155,38]`。逐图核对来源唯一性、冻结标签、annotation_id、概率argmax、混淆矩阵及MAE全部一致。
+
+| 指标 | Macro-MAE best，第9轮 | Macro-F1 best，第14轮 |
+| --- | ---: | ---: |
+| Macro-MAE ↓ | 0.316371 | 0.273608 |
+| MAE ↓ | 0.339915 | 0.263752 |
+| QWK ↑ | 0.843960 | 0.878604 |
+| 跨两级及以上错误率 ↓ | 3.8082%（27/709） | 2.3977%（17/709） |
+| Macro-F1 ↑ | 68.7063% | 75.1324% |
+| Accuracy ↑ | 70.3808% | 76.4457% |
+| 重度低估数 | 10/38 | 10/38 |
+| 重度跨两级及以上低估数 | 0/38 | 1/38 |
+
+逐类指标按百分数记录：
+
+| 等级 | 支持量 | MAE best Precision | Recall | F1 | F1 best Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 无水华 | 138 | 89.39 | 85.51 | 87.41 | 88.24 | 86.96 | 87.59 |
+| 无明显水华 | 126 | 56.07 | 76.98 | 64.88 | 64.79 | 73.02 | 68.66 |
+| 轻度水华 | 252 | 85.79 | 62.30 | 72.18 | 83.71 | 73.41 | 78.22 |
+| 中度水华 | 155 | 62.26 | 63.87 | 63.06 | 70.48 | 75.48 | 72.90 |
+| 重度水华 | 38 | 45.16 | 73.68 | 56.00 | 63.64 | 73.68 | 68.29 |
+
+混淆矩阵的行是真实等级，列是预测等级，均按0—4顺序：
+
+```text
+Macro-MAE best             Macro-F1 best
+118  16   2   0   2        120  14   3   1   0
+ 11  97  12   6   0         13  92  17   4   0
+  3  47 157  44   1          2  30 185  35   0
+  0  13  12  99  31          0   6  16 117  16
+  0   0   0  10  28          1   0   0   9  28
+```
+
+本次测试中，F1 best的五项总体指标更好。其轻度图主要混淆为无明显水华30张、中度35张；中度误判重度16张。两份模型均正确识别28/38张重度，MAE best的10张低估全部判为中度；F1 best有9张判为中度、1张判为无水华。
+
+跨四级的错误为`annotation_id=1719`、`DJI_20250927093326_0030_V.jpeg`，原图路径`datasets/classification/raw/images/001719.jpeg`。已核对冻结v1.1标签为重度，图中可见大片连续绿色覆盖及桥梁背景。F1 best五类概率约为`[0.2645,0.1635,0.1647,0.1884,0.2190]`，最高概率26.45%；MAE best将同图判为重度，概率27.92%。来源ID沿用旧目录`无蓝藻水华/`，本轮真实标签取冻结v1.1；本次检查未修改人工标注。
+
+完整JSON与逐图预测位于R740 E0根目录`reports/e0/{macro_mae,macro_f1}/test_{report.json,predictions.jsonl}`；控制记录为`e0-test-evaluation.json`，状态`success`。评估源码`c4e709062eb5b8d82f10ff4acc03e54b2fbfacd5`，E0训练源码仍为`927e68c`。评估入口默认保持验证，只有显式`--split test`读取测试；新回归覆盖两种选模、EMA／普通参数以及独立测试来源，完整CPU回归89项通过、6项未选中。代码已集成R740本地main，保留标注模块的其他未提交改动。
+
+E0原图测试已按本人要求查看。后续有序方法和专家仍按既定配方、验证选模运行，研究报告保留此次测试查看的时间和范围。
+
+## 场景专家接续与骨干选择
+
+当前E0实际骨干为**SigLIP2 Base，`vit_base_patch16_siglip_384.v2_webli`**；旧Python类名`MultiCropConvNeXtV2MultiTask`仍被复用，骨干由`model_name`配置决定。本轮建议继续SigLIP2完成专家。旧形态五类的362张验证上，ConvNeXtV2 E0 Macro-F1为81.95%，早先图文SigLIP2为83.92%，后续正则化SigLIP2为81.51%；标签任务与训练配方均影响这些结果。v1.1严重程度五级尚无同划分、同配方的ConvNeXtV2对照，当前骨干选择延续已完成的E0与既有工程验证。[旧实验依据](classification-mae-plan.md#siglip2完整图文方案2026-11-12)。
+
+[SigLIP2论文](https://arxiv.org/abs/2502.14786)介绍图文预训练与视觉表征改进；[ConvNeXtV2论文](https://arxiv.org/abs/2301.00808)介绍卷积骨干与全卷积掩码预训练。后续骨干比较应固定本轮v1.1分组和五项指标，并对齐增强、视图、优化预算及文本辅助项的设置。
+
+21:54启动三专家控制器，22:02:16暗光专家正式进入首轮训练；弱对比、反光随后串行接续。GPU短测已完成真实batch2×累积6的一次全解冻AMP／AdamW更新，所有梯度有限、EMA仅推进一次，EMA独立保存重载输出最大差值0，峰值分配2861MB。控制器／pipeline／暗光训练PID分别为3552997／3578688／3578691。使用独立根目录`/data1/tsk/cyanobacteria_mae/classification-severity-v11-experts-20261119`，工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-experts-20261119`，分支`user/tangshaokun/classification-v11-experts`，源码`c4e7090`。计划按`dark_shadow→low_contrast→glare_wave`在R740 GPU1串行，分配器上限45%；A100有序队列继续原进程。
+
+三专家在查看测试结果前已固定从**E0 Macro-MAE best第9轮EMA参数**初始化，分别新建优化器与训练状态；仍双保存Macro-MAE／Macro-F1，Macro-MAE早停patience12、最多60轮。沿用11月12日专家正则化配方：三档场景、仅几何在线增强，骨干／头学习率1e-6／2e-5、最低1e-7，冻结0轮、预热3轮，MixUp0.2／0.5、EMA0.999、平滑0.1及原辅助项。
+
+新专家数据沿用相同v1.1标签和日期6∶2∶2；每个专家训练6384、验证2130张派生图，分别来自2128／710张原图。旧暗光／反光缓存复用前核对来源、参数与种子，3,547份旧原图与当前raw原图逐字节一致；低对比度参考池的旧6张中有2张现属新验证集，已移除，只保留新训练集内4张并重新生成低对比度变体。全量31,923张场景已生成，派生图继承原来源标签和分区。机械生成的测试场景不参与专家验证。控制入口`experiment.json`、`controller.log`及`data/pipeline/state.json`，本轮队列止于三个专家及双best独立验证。
+
+增强参考池随新划分重新隔离，处理的是外观统计从验证数据流入训练的常见数据泄漏问题。这里采用“统计／参考只取训练集，再应用于各分区”的做法，依据见[scikit-learn数据泄漏说明](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)。
 
 ## A100有序方法串行比较
 
