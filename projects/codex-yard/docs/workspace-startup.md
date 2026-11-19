@@ -317,4 +317,14 @@ Work 和 Sources 共用原始输出弹窗。成功和失败 JSON 保留各自的
 
 `node scripts/verify-workspace-tool-groups.ts --source --probe-mcp-app` 可重跑 React 版；省略 `--source` 运行固定原版，加 `--narrow` 或 `--dark` 切换视口和主题。桌面、390 px 和浅深色共记录 32 张 React 版截图及 16 张原版对照截图，交互断言通过。固定原版仅在隔离测试档开启 MCP Apps；记录了卡片外框、加载、Work 开合和右栏入口，原版卡片内容未完成握手。卡片内容和整页样式还未通过 1:1 验收。
 
-`node scripts/verify-source-workspace-cli.ts --mcp-app-only` 用真实 CLI 0.169.1、独立 MCP 进程和本地脚本化模型响应验证了模型调用、UI 资源读取、卡片按钮回包及保存历史；普通真实 CLI 回归和 367 项测试也通过。证据见 `.local/workspace-mcp-app/`。右栏打开并保留同一实例、托管连接器和旧版组件仍待接入。
+`node scripts/verify-source-workspace-cli.ts --mcp-app-only` 用真实 CLI 0.169.1、独立 MCP 进程和本地脚本化模型响应验证了模型调用、UI 资源读取、卡片按钮回包及保存历史；普通真实 CLI 回归和 367 项测试也通过。证据见 `.local/workspace-mcp-app/`。
+
+### 交互式工具的右栏标签
+
+本地会话的「Open app in tab」默认打开全宽标签。退成分栏后，消息里保留一行入口，点它会选中同一个标签。收起右栏或切换标签会保留工具页面，关闭该标签才将卡片移回消息。关闭最后一个工具标签后，键盘焦点回到卡片入口。桌面非选中标签的关闭按钮在悬停或聚焦时显示，触屏直接显示。
+
+React 保持同一个 [portal 容器](https://react.dev/reference/react-dom/createPortal)，借助浏览器 [`moveBefore()`](https://developer.chrome.com/blog/movebefore-api) 转移 iframe；卡片内部状态和尚未返回的工具调用都保留。没有该 API 的浏览器切换位置时重新初始化 iframe，复用已读取的资源。iframe 仍使用原有沙箱及会话范围，并收到 [MCP Apps 显示模式更新](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#display-modes)。
+
+`verify-workspace-tool-groups.ts --probe-mcp-app-tab` 对照桌面和 390 px 的浅深色布局，共 36 组配对截图。加 `--source` 验证 React 版，加 `--no-atomic-move` 验证重载回退。原版的隔离卡片内页仍停在加载；原版 390 px 分栏的右栏开关超出视口，Yard 在该宽度保留覆盖布局和可点按的控件。整页像素仍未对齐。
+
+隔离真实 CLI 0.169.1 用例实际在右栏调用 MCP 工具，关闭标签后检查回包和主对话草稿。记录见 `.local/workspace-mcp-app-tab/`。SSH 会话右栏、托管连接器和旧版组件仍待接入。

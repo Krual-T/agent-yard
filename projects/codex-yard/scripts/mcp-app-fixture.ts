@@ -10,6 +10,7 @@ export const appHtml = `<!doctype html><html><head><style>
   addEventListener('message', ({source,data}) => {
     if (source !== parent || data?.jsonrpc !== '2.0') return;
     if (data.id === 1 && data.result) {
+      document.body.dataset.displayMode = data.result.hostContext.displayMode;
       send({method:'ui/notifications/initialized'});
       send({method:'ui/notifications/size-changed',params:{height:140}});
     }
@@ -18,6 +19,9 @@ export const appHtml = `<!doctype html><html><head><style>
     }
     if (data.method === 'ui/notifications/tool-input') {
       document.querySelector('#sample').dataset.input = data.params.arguments?.sample;
+    }
+    if (data.method === 'ui/notifications/host-context-changed') {
+      document.body.dataset.displayMode = data.params.displayMode;
     }
     if (data.id === 2) {
       document.querySelector('#detail').textContent = data.result?.structuredContent?.detail ?? data.error?.message;
@@ -31,7 +35,8 @@ export const appHtml = `<!doctype html><html><head><style>
     id:3,method:'tools/call',params:{name:'model_only',arguments:{}}
   });
   send({id:1,method:'ui/initialize',params:{
-    protocolVersion:'2026-01-26',appInfo:{name:'Sample viewer',version:'1.0.0'},appCapabilities:{}
+    protocolVersion:'2026-01-26',appInfo:{name:'Sample viewer',version:'1.0.0'},
+    appCapabilities:{availableDisplayModes:['inline','fullscreen']}
   }});
   </script></body></html>`;
 

@@ -1,4 +1,4 @@
-import { Bot, Diff, Download, Folders, Globe, MessageSquare, MessageSquarePlus, SquareTerminal, Workflow, X } from 'lucide-react';
+import { AtSign, Bot, Diff, Download, Folders, Globe, MessageSquare, MessageSquarePlus, SquareTerminal, Workflow, X } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -22,6 +22,7 @@ import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.t
 import { WorkspaceFiles } from './workspace-files.tsx';
 import { BrowserTab, BrowserTabTitle, newTabAddress, parseBrowserAddress, type WorkspaceBrowserView } from './browser-tab.tsx';
 import { WorkspaceSplitter } from './workspace-splitter.tsx';
+import { McpAppTabContent, type McpAppTab } from './mcp-app.tsx';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 
 const host = 'local';
@@ -30,7 +31,7 @@ type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: str
   { kind: 'agent'; view: ConversationView; title: string } |
   { kind: 'output'; file: OutputFile } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
   { kind: 'files'; cwd: string; query?: string } | { kind: 'browser'; view: WorkspaceBrowserView } |
-  { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' };
+  { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' } | { kind: 'mcp-app'; app: McpAppTab };
 type ToolTab = { id: string; tool: Tool };
 
 function Sidechat({ view, transferError }: { view: ConversationView; transferError?: string }) {
@@ -60,6 +61,8 @@ export type ConversationPanelsHandle = {
   openOutput(file: OutputFile): void;
   openSubagent: OpenSubagent;
   openChanges: OpenTurnChanges;
+  openMcpApp(app: McpAppTab): void;
+  closeMcpApp(id: string): void;
 };
 export function ConversationPanels({ ref, parentId, workspace, createOutput, attachSource, insertPlugin, cwd, turns, stream, subagents, openBottomTerminal }: {
   ref?: Ref<ConversationPanelsHandle>;
@@ -132,7 +135,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
 
   const rows = mergeSidechats(sidechats, host, branch.children, [], branch.loaded, fallbackTitle);
   const labels = { new: 'New tab', chat: 'Side chat', agent: 'Subagent', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser',
-    changes: 'Changes', sources: 'Sources' };
+    changes: 'Changes', sources: 'Sources', 'mcp-app': 'Tool app' };
   const tabButton = (id: string) => tabId + '-button-' + id;
   const tabPanel = (id: string) => tabId + '-panel-' + id;
   function toolTitle(tool: Tool) {
@@ -140,6 +143,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
     if (tool.kind === 'agent') return subagents.has(tool.view.stream.threadId) ? subagentTitle(subagents.get(tool.view.stream.threadId)) : tool.title;
     if (tool.kind === 'output') return tool.file.name;
     if (tool.kind === 'terminal') return 'Terminal ' + tool.number;
+    if (tool.kind === 'mcp-app') return tool.app.name;
     return labels[tool.kind];
   }
 
@@ -167,15 +171,23 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
     setToolsExpanded(true);
   }
 
-  function closeTab(target = tab) {
+  function closeTab(target = tab, restoreFocus = true) {
     if (!target) return;
     opening.current.delete(target.id);
     setTabs(current => current.filter(row => row.id !== target.id));
     if (target !== tab) return;
     const index = tabs.indexOf(target), next = tabs[index + 1] ?? tabs[index - 1];
     setSelected(next?.id);
+    if (!next) {
+      setTabVisible(false);
+      setToolsExpanded(false);
+    }
+    if (!restoreFocus) return;
     if (next) document.getElementById(tabButton(next.id))?.focus();
-    else { setTabVisible(false); setToolsExpanded(false); rightTrigger.current?.focus(); }
+    else if (target.tool.kind === 'mcp-app') {
+      const { app } = target.tool;
+      requestAnimationFrame(() => { if (!app.focusInline()) rightTrigger.current?.focus(); });
+    } else rightTrigger.current?.focus();
   }
 
   async function createChild(id: string, queued?: QueuedSubmission) {
@@ -230,6 +242,16 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
     openQueuedSidechat(item) { return createChild(showTab(), item); },
     openOutput,
     openSubagent,
+    openMcpApp(app) {
+      const existing = tabs.find(row => row.id === app.id);
+      showTab({ kind: 'mcp-app', app }, existing, app.id);
+      setToolsExpanded(true);
+      requestAnimationFrame(() => document.getElementById(tabButton(app.id))?.focus({ preventScroll: true }));
+    },
+    closeMcpApp(id) {
+      const existing = tabs.find(row => row.id === id && row.tool.kind === 'mcp-app');
+      if (existing) closeTab(existing, false);
+    },
     openChanges(turnId) {
       const existing = tabs.find(row => row.tool.kind === 'changes');
       const tool = { kind: 'changes', turnId, expanded: existing?.tool.kind === 'changes' ? existing.tool.expanded : true } as const;
@@ -288,7 +310,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
       <SourcesSummary data={sources} openDetails={openSources} openFile={openSourceFile} attach={attachSource} cwd={cwd} insertPlugin={insertPlugin} />
       {branch.error && <p role="alert">{branch.error}</p>}
     </aside>}
-    {tab && <aside className="yard-source-sidechat" id={tabId} hidden={!rightOpen} data-expanded={expanded}
+    {tab && <aside className="yard-source-sidechat" id={tabId} hidden={!rightOpen} data-expanded={expanded} data-tool-kind={tab.tool.kind}
       aria-label={labels[tab.tool.kind]}>
       {rightOpen && !expanded && <WorkspaceSplitter workspace={workspace} pane={tabId} ratio={paneRatio} />}
       <div className="yard-source-sidechat-tabbar">
@@ -308,12 +330,15 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
             tabIndex={id === tab.id ? 0 : -1} aria-controls={tabPanel(id)} title={tool.kind === 'browser' ? undefined : toolTitle(tool)} onClick={() => setSelected(id)}>
             {tool.kind === 'agent' ? <Bot className="yard-source-subagent-icon" size={14} aria-hidden="true" /> :
               tool.kind === 'terminal' ? <SquareTerminal size={14} aria-hidden="true" /> : tool.kind === 'browser' ? <Globe size={14} aria-hidden="true" /> :
-              tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : tool.kind === 'sources' ? <Workflow size={13} aria-hidden="true" /> : null}
+              tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : tool.kind === 'sources' ? <Workflow size={13} aria-hidden="true" /> :
+              tool.kind === 'mcp-app' ? <AtSign size={14} aria-hidden="true" /> : null}
             <span>{tool.kind === 'browser' ? <BrowserTabTitle view={tool.view} /> : toolTitle(tool)}</span>
             </button>;
-            return tool.kind === 'sources' ? <div className="yard-source-sources-tab" key={id} data-active={id === tab.id}>
+            const labeledClose = tool.kind === 'sources' || tool.kind === 'mcp-app';
+            const closeLabel = labeledClose ? 'Close ' + toolTitle(tool) + ' tab' : undefined;
+            return labeledClose ? <div className="yard-source-labeled-tab" key={id} data-active={id === tab.id}>
               {button}
-              <button type="button" title="Close Sources tab" aria-label="Close Sources tab" onClick={() => closeTab(row)}>
+              <button type="button" title={closeLabel} aria-label={closeLabel} onClick={() => closeTab(row)}>
                 <X size={12} aria-hidden="true" />
               </button>
             </div> : button;
@@ -326,7 +351,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
         {tab.tool.kind === 'output' && <a aria-label="Download output" title="Download output" href={outputFileUrl(tab.tool.file, 'download')}>
           <Download size={14} aria-hidden="true" />
         </a>}
-        {tab.tool.kind !== 'sources' && !(tab.tool.kind === 'new' && tab.tool.placeholder) &&
+        {tab.tool.kind !== 'sources' && tab.tool.kind !== 'mcp-app' && !(tab.tool.kind === 'new' && tab.tool.placeholder) &&
           <button type="button" aria-label="Close tab" title="Close tab" onClick={() => closeTab()}><X size={14} /></button>}
         <button type="button" className="yard-source-tool-expand" aria-pressed={expanded} aria-label={expanded ? 'Exit full screen' : 'Enter full screen'}
           title={expanded ? 'Exit full screen' : 'Enter full screen'} onClick={() =>
@@ -354,7 +379,8 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
               {tool.kind === 'new' && tool.error && <p role="alert">{tool.error}</p>}
             </NewTab>;
         return <div className="yard-source-tool-panel" key={id} role="tabpanel" id={panel.panelId} aria-labelledby={panel.labelId} hidden={!visible}>
-          {tool.kind === 'output' ? <OutputPreview file={tool.file} /> : tool.kind === 'chat' ? <Sidechat view={tool.view} transferError={tool.error} /> :
+          {tool.kind === 'mcp-app' ? <McpAppTabContent app={tool.app} /> :
+            tool.kind === 'output' ? <OutputPreview file={tool.file} /> : tool.kind === 'chat' ? <Sidechat view={tool.view} transferError={tool.error} /> :
             tool.kind === 'agent' ? <Sidechat view={tool.view} /> :
             tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?

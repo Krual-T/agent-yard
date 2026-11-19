@@ -218,10 +218,24 @@ for await (const line of createInterface({input: process.stdin})) {
             await editor.fill(mcpPrompt);
             await page.getByRole('button', { name: 'Send message', exact: true }).click();
             await page.getByText(mcpAnswer, { exact: true }).waitFor({ timeout: 15_000 });
-            const frame = page.getByRole('region', { name: 'Fixture app', exact: true }).frameLocator('iframe');
+            const card = page.getByRole('region', { name: 'Fixture app', exact: true });
+            const frame = card.frameLocator('iframe');
             await frame.getByText('Sample A', { exact: true }).waitFor();
-            await frame.getByRole('button', { name: 'Read sample details', exact: true }).click();
+            const draft = 'Keep the parent draft during tool work.';
+            await editor.fill(draft);
+            await card.getByRole('button', { name: 'Open app in tab', exact: true }).click();
+            const tab = page.getByRole('tabpanel', { name: 'Fixture', exact: true });
+            const tabFrame = tab.frameLocator('iframe');
+            await tabFrame.locator('body[data-display-mode="fullscreen"]').waitFor();
+            await tabFrame.getByRole('button', { name: 'Read sample details', exact: true }).click();
+            await tabFrame.getByText('Sample details loaded', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
+            await tabFrame.getByText('Sample details loaded', { exact: true }).waitFor();
+            await page.screenshot({ path: join(output, 'interactive-app-tab.png'), animations: 'disabled', caret: 'hide' });
+            await page.getByRole('button', { name: 'Close Fixture tab', exact: true }).click();
             await frame.getByText('Sample details loaded', { exact: true }).waitFor();
+            await frame.locator('body[data-display-mode="inline"]').waitFor();
+            assert.equal(await editor.textContent(), draft);
             const { data } = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
               threadId: thread.id, limit: 1, sortDirection: 'desc', itemsView: 'full',
             });
@@ -231,7 +245,8 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.screenshot({ path: join(output, 'interactive-app.png'), animations: 'disabled', caret: 'hide' });
             assert.deepEqual(errors, []);
             const report = { cli: app.control.server?.userAgent, widgetFromModelTool: true, realMcpResourceRead: true,
-              realMcpButtonReply: true, savedUiResource: appUri, errors, approvalPolicy, sandbox: sandbox?.type };
+              realMcpButtonReply: true, appStateKeptWhenClosingTab: true, parentDraftKept: true, savedUiResource: appUri,
+              errors, approvalPolicy, sandbox: sandbox?.type };
             await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
             console.log(JSON.stringify(report));
             break session;

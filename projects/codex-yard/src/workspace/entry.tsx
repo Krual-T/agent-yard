@@ -1,5 +1,5 @@
 import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
@@ -8,6 +8,7 @@ import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
+import { McpAppTabs } from './mcp-app.tsx';
 import { TurnStream } from './turn-stream.ts';
 import { useSubagentDirectory } from './turn-agents.tsx';
 import { ArchiveConfirmation, HeaderChatActions, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
@@ -370,6 +371,10 @@ function App() {
   const composer = useRef<ComposerHandle>(null);
   const titleControl = useRef<{ edit(): void }>(null);
   const panels = useRef<import('./conversation-panels.tsx').ConversationPanelsHandle>(null);
+  const mcpAppTabs = useMemo<NonNullable<React.ContextType<typeof McpAppTabs>>>(() => ({
+    open: app => panels.current?.openMcpApp(app),
+    close: id => panels.current?.closeMcpApp(id),
+  }), []);
   const openChanges = useCallback((turnId: string) => panels.current?.openChanges(turnId), []);
   const branching = useRef(false);
   const archiving = useRef(false);
@@ -631,6 +636,7 @@ function App() {
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
+      <McpAppTabs value={id && hostId === 'local' ? mcpAppTabs : null}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
         pending={!!confirmation} rename={() => titleControl.current?.edit()}
         pin={() => void pin(id, !threadSidebar?.pinnedIds.includes(id), hostId).catch(reportFault)} fork={() => void branch()}
@@ -707,6 +713,7 @@ function App() {
         insertPlugin={plugin => composer.current?.insertPlugin(plugin)}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
+      </McpAppTabs>
       </div>
     </div>
     {confirmation && <ArchiveConfirmation title={confirmation.target.title}

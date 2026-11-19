@@ -16,7 +16,9 @@ const dark = process.argv.includes('--dark');
 const probePresentation = process.argv.includes('--probe-presentation');
 const probeGroupStates = process.argv.includes('--probe-group-states');
 const probeRepeatedMcp = process.argv.includes('--probe-repeated-mcp');
-const probeMcpApp = process.argv.includes('--probe-mcp-app');
+const probeMcpAppTab = process.argv.includes('--probe-mcp-app-tab');
+const probeMcpApp = probeMcpAppTab || process.argv.includes('--probe-mcp-app');
+const withoutAtomicMove = process.argv.includes('--no-atomic-move');
 const probeSources = process.argv.includes('--probe-sources');
 const preview = process.argv.includes('--preview');
 assert.ok(!preview || source, 'Preview requires --source.');
@@ -30,6 +32,7 @@ const fake = await createFakeCodex(root);
 const mainId = '00000000-0000-4000-8000-000000000001';
 const childId = '00000000-0000-4000-8000-000000000123';
 const seedAnswer = 'Saved tool fixture.';
+let tabToolReply: Promise<unknown> | undefined;
 const earlier = { ...agentItem('seed-answer', seedAnswer), phase: 'final_answer' };
 const thread = fixtureThread(mainId, root, { name: 'Mixed tool fixture', path: join(root, mainId + '.jsonl'),
   turns: [fixtureTurn('fixture-seed', [earlier])] });
@@ -62,7 +65,7 @@ if (probeMcpApp) {
     assert.equal(params.server, 'fixture');
     assert.equal(params.tool, 'read_sample_details');
     assert.deepEqual(params.arguments, { sample: 'Sample A' });
-    return appDetails;
+    return tabToolReply ?? appDetails;
   });
 }
 if (probeSources && source) {
@@ -118,6 +121,7 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: narrow ? { width: 390, height: 844 } : { width: 1440, height: 900 },
   hasTouch: narrow, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+if (withoutAtomicMove) await page.addInitScript(() => Reflect.deleteProperty(Element.prototype, 'moveBefore'));
 if (probeSources) await page.route('https://example.test/sample', route => route.fulfill({
   contentType: 'text/html', body: '<!doctype html><title>Fixture source</title><h1>Verified source document</h1>',
 }));
@@ -262,10 +266,113 @@ async function verifyTimeline(url: string) {
     await transcript.getByText('Loading the interactive sample.', { exact: true }).waitFor();
     if (source) await frame.getByText('Sample details loaded', { exact: true }).waitFor();
     await snapshot('app-work-expanded');
+    if (probeMcpAppTab) {
+      const tabDraft = 'Keep the parent draft when opening the app.';
+      await editor.fill(tabDraft);
+      const openTab = transcript.getByRole('button', { name: 'Open app in tab', exact: true });
+      const tab = page.getByRole('tab', { name: 'Fixture', exact: true, selected: true });
+      const pane = page.getByRole('tabpanel', { name: 'Fixture', exact: true });
+      const appFrame = pane.frameLocator('iframe');
+      const exit = page.getByRole('button', { name: 'Exit full screen', exact: true });
+      const enter = page.getByRole('button', { name: 'Enter full screen', exact: true });
+      const right = (open: boolean) => page.getByRole('button', {
+        name: source ? (open ? 'Close right sidebar' : 'Open right sidebar') : 'Toggle side panel', exact: true,
+      });
+      let finishCallback!: (value: { structuredContent: { detail: string } }) => void;
+      const detailAfterDock = withoutAtomicMove ? 'Sample details loaded' : 'Sample details returned after docking';
+      if (source && !withoutAtomicMove) {
+        await frame.locator('body[data-display-mode="inline"]').waitFor();
+        await appView.locator('iframe').evaluate(node => {
+          const state = window as Window & { __mcpAppWindow?: Window | null };
+          state.__mcpAppWindow = (node as HTMLIFrameElement).contentWindow;
+        });
+        tabToolReply = new Promise(resolve => { finishCallback = resolve; });
+        await frame.getByRole('button', { name: 'Read sample details', exact: true }).click();
+        await fake.waitForCall('mcpServer/tool/call', 2);
+      }
+      await openTab.focus();
+      await paneSnapshot('app-tab-trigger');
+      await openTab.press('Enter');
+      await tab.waitFor();
+      await exit.waitFor();
+      await pane.waitFor();
+      await paneSnapshot('app-tab-open');
+      if (source && !withoutAtomicMove) {
+        assert.equal(await pane.locator('iframe').evaluate(node =>
+          (node as HTMLIFrameElement).contentWindow === (window as Window & { __mcpAppWindow?: Window | null }).__mcpAppWindow), true);
+        await appFrame.locator('body[data-display-mode="fullscreen"]').waitFor();
+        finishCallback({ structuredContent: { detail: detailAfterDock } });
+        tabToolReply = undefined;
+      } else if (source) {
+        await appFrame.getByText('Sample A', { exact: true }).waitFor();
+        assert.equal(await appFrame.locator('#detail').textContent(), '');
+        await appFrame.getByRole('button', { name: 'Read sample details', exact: true }).click();
+      }
+      if (source) {
+        await appFrame.getByText(detailAfterDock, { exact: true }).waitFor();
+        assert.equal(await page.locator('iframe[src="/api/workspace/mcp-app-sandbox"]').count(), 1);
+      }
+      await exit.click();
+      await enter.waitFor();
+      if (!narrow) await openTab.waitFor();
+      await paneSnapshot('app-tab-split');
+      if (narrow && !source) {
+        // In the pinned reference, the pane toggle is offscreen in a
+        // phone-width split. Restore fullscreen using the reachable control.
+        const toggleBox = await right(true).boundingBox();
+        assert.ok(toggleBox && toggleBox.x >= 390, 'Record the reference split toolbar overflow.');
+        await enter.click();
+        await exit.waitFor();
+      }
+      await right(true).click();
+      await tab.waitFor({ state: 'hidden' });
+      await openTab.waitFor();
+      await paneSnapshot('app-tab-hidden');
+      assert.match(await editor.textContent() ?? '', new RegExp(tabDraft, 'u'));
+      await right(false).click();
+      await tab.waitFor();
+      if (source) {
+        await appFrame.getByText(detailAfterDock, { exact: true }).waitFor();
+        await page.getByRole('button', { name: 'New tab', exact: true }).click();
+        const otherTab = page.getByRole('tab', { name: 'New tab', exact: true });
+        await otherTab.and(page.locator('[aria-selected="true"]')).waitFor();
+        assert.equal(await pane.isVisible(), false);
+        if (!narrow) {
+          await otherTab.hover();
+          const closeApp = page.getByRole('button', { name: 'Close Fixture tab', exact: true });
+          assert.equal(await closeApp.evaluate(node => getComputedStyle(node).opacity), '0');
+          await page.getByRole('tab', { name: 'Fixture', exact: true }).hover();
+          assert.equal(await closeApp.evaluate(node => getComputedStyle(node).opacity), '1');
+        }
+        await otherTab.press('ArrowLeft');
+        await tab.waitFor();
+        await appFrame.getByText(detailAfterDock, { exact: true }).waitFor();
+        await otherTab.click();
+        await page.getByRole('button', { name: 'Close tab', exact: true }).click();
+        await tab.waitFor();
+      }
+      await page.getByRole('button', { name: 'Close Fixture tab', exact: true }).click();
+      await tab.waitFor({ state: 'hidden' });
+      await openTab.waitFor();
+      if (source) {
+        await frame.locator('body[data-display-mode="inline"]').waitFor();
+        if (withoutAtomicMove) {
+          await frame.getByText('Sample A', { exact: true }).waitFor();
+          assert.equal(await frame.locator('#detail').textContent(), '');
+        } else await frame.getByText(detailAfterDock, { exact: true }).waitFor();
+        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Open app in tab');
+        assert.equal(reads().length, 1, 'A tab move does not fetch another copy of the resource.');
+      }
+      await paneSnapshot('app-tab-inline');
+      assert.match(await editor.textContent() ?? '', new RegExp(tabDraft, 'u'));
+      await editor.fill('');
+    }
     if (source) {
       await work.click();
       await transcript.getByText('Loading the interactive sample.', { exact: true }).waitFor({ state: 'hidden' });
-      await frame.getByText('Sample details loaded', { exact: true }).waitFor();
+      await frame.getByText(probeMcpAppTab
+        ? withoutAtomicMove ? 'Sample A' : 'Sample details returned after docking'
+        : 'Sample details loaded', { exact: true }).waitFor();
       assert.equal(reads().length, 1, 'Toggling Work keeps the card and its input state.');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.reload({ waitUntil: 'commit' });

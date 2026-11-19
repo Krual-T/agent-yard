@@ -1,5 +1,6 @@
-import { Workflow } from 'lucide-react';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { Maximize2, Workflow } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { callMcpAppTool, readMcpAppResource, readMcpAppTools, type McpAppScope } from './host.ts';
@@ -10,13 +11,32 @@ import { mcpAppSandboxPath } from '../native/mcp-app-sandbox.ts';
 type Resource = NonNullable<ReturnType<typeof mcpAppResource>>;
 type Load = { status: 'loading' } | { status: 'loaded'; value: Resource } | { status: 'failed' };
 
-function McpAppFrame({ resource, scope, item, name, onReady, onError }: {
-  resource: Resource; scope: McpAppScope; item: ThreadItemSummary; name: string; onReady(): void; onError(): void;
+export type McpAppTab = {
+  id: string;
+  name: string;
+  dock(target: HTMLDivElement | null): void;
+  focusInline(): boolean;
+};
+export const McpAppTabs = createContext<{ open(app: McpAppTab): void; close(id: string): void } | null>(null);
+
+export function McpAppTabContent({ app }: { app: McpAppTab }) {
+  const attach = useCallback((target: HTMLDivElement | null) => {
+    if (!target) return;
+    app.dock(target);
+    return () => app.dock(null);
+  }, [app]);
+  return <div className="yard-source-mcp-app-tab-content" ref={attach} />;
+}
+
+function McpAppFrame({ resource, scope, item, name, docked, canDock, onFullscreen, onReady, onError }: {
+  resource: Resource; scope: McpAppScope; item: ThreadItemSummary; name: string; docked: boolean; canDock: boolean;
+  onFullscreen(allowed: boolean): void; onReady(): void; onError(): void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [key] = useState(() => crypto.randomUUID());
   const [ready, setReady] = useState(false);
   const [height, setHeight] = useState(200);
+  const displayMode = docked ? 'fullscreen' : 'inline';
   const connection = useRef({ provisioned: false, bound: false, initialized: false, ready: false, busy: false });
   const delivered = useRef<{ args?: unknown; result?: unknown }>({});
   const send = (body: Record<string, unknown>) => {
@@ -55,8 +75,11 @@ function McpAppFrame({ resource, scope, item, name, onReady, onError }: {
     if (data.method === 'ui/initialize' && id !== undefined && !state.initialized) {
       state.initialized = true;
       const theme = window.document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      const modes = record(params.appCapabilities).availableDisplayModes;
+      const fullscreen = canDock && (!Array.isArray(modes) || modes.includes('fullscreen'));
+      onFullscreen(fullscreen);
       send({ id, result: { protocolVersion: '2026-01-26', hostInfo: { name: 'Codex Yard', version: '1.0.0' },
-        hostCapabilities: { serverTools: {} }, hostContext: { theme, displayMode: 'inline', availableDisplayModes: ['inline'] } } });
+        hostCapabilities: { serverTools: {} }, hostContext: { theme, displayMode, availableDisplayModes: fullscreen ? ['inline', 'fullscreen'] : ['inline'] } } });
       return;
     }
     if (!state.initialized) return;
@@ -73,6 +96,11 @@ function McpAppFrame({ resource, scope, item, name, onReady, onError }: {
       return;
     }
     if (id === undefined) return;
+    if (data.method === 'ui/request-display-mode') {
+      // The host's tab controls own opening/closing the right panel.
+      send({ id, result: { mode: displayMode } });
+      return;
+    }
     const reject = (code: number, message: string) => send({ id, error: { code, message } });
     if (data.method !== 'tools/call') { reject(-32601, 'Method unavailable'); return; }
     if (state.busy || item.status !== 'completed') { reject(-32000, 'App tool call is unavailable'); return; }
@@ -98,6 +126,10 @@ function McpAppFrame({ resource, scope, item, name, onReady, onError }: {
     };
   }, []);
   useEffect(() => { notifyTool(); }, [item.arguments, item.result, item.status]);
+  const notifyDisplayMode = useEffectEvent(() => {
+    send({ method: 'ui/notifications/host-context-changed', params: { displayMode } });
+  });
+  useEffect(() => { if (ready) notifyDisplayMode(); }, [ready, displayMode]);
   const fail = useEffectEvent(() => onError());
   useEffect(() => {
     if (ready) return;
@@ -105,7 +137,7 @@ function McpAppFrame({ resource, scope, item, name, onReady, onError }: {
     return () => clearTimeout(deadline);
   }, [ready]);
   const visible = ready && item.status === 'completed';
-  return <div className="yard-source-mcp-app-surface" data-mcp-app-inline-surface="card" style={{ height: visible ? height : 200 }}>
+  return <div className="yard-source-mcp-app-surface" data-mcp-app-inline-surface={docked ? undefined : 'card'} style={docked ? undefined : { height: visible ? height : 200 }}>
     {!visible && <div className="yard-source-mcp-app-placeholder" aria-hidden="true" />}
     <iframe ref={frame} title={name} sandbox="allow-scripts" referrerPolicy="no-referrer" src={mcpAppSandboxPath}
       data-app-ready={visible} tabIndex={visible ? 0 : -1} aria-hidden={!visible} />
@@ -116,9 +148,50 @@ export function McpAppCard({ uri, item, threadId, hostId }: { uri: string; item:
   const server = String(item.server);
   const label = server.replace(/[_-]+/g, ' ');
   const name = label.charAt(0).toUpperCase() + label.slice(1);
+  const tabs = useContext(McpAppTabs);
+  const id = useId();
+  const inline = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [surface] = useState(() => {
+    const node = document.createElement('div');
+    node.className = 'yard-source-mcp-app-host';
+    return node;
+  });
+  const [docked, setDocked] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+  const [fallbackTarget, setFallbackTarget] = useState<HTMLDivElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [frameReady, setFrameReady] = useState(false);
+  const tab = useMemo<McpAppTab>(() => ({
+    id: 'app-' + id,
+    name,
+    dock(target) {
+      const parent = target ?? inline.current;
+      if (!parent?.isConnected) return;
+      const move = (parent as HTMLDivElement & { moveBefore?(node: Node, before: Node | null): void }).moveBefore;
+      // Keep React's portal container fixed, and move that container without
+      // disconnecting the iframe's browsing context.
+      if (move && surface.isConnected) {
+        if (surface.parentElement !== parent) move.call(parent, surface, null);
+      } else {
+        setFrameReady(false);
+        setFallbackTarget(target);
+      }
+      setDocked(!!target);
+    },
+    focusInline() {
+      const button = trigger.current;
+      if (!button?.getClientRects().length) return false;
+      button.focus();
+      return document.activeElement === button;
+    },
+  }), [id, name, surface]);
+  useLayoutEffect(() => {
+    inline.current?.append(surface);
+    return () => surface.remove();
+  }, [surface]);
+  useEffect(() => () => tabs?.close(tab.id), [tabs, tab.id]);
   useEffect(() => {
     let active = true;
     function failed() { if (active) setLoad({ status: 'failed' }); }
@@ -132,23 +205,30 @@ export function McpAppCard({ uri, item, threadId, hostId }: { uri: string; item:
   }, [attempt, hostId, threadId, server, uri]);
   const opening = load.status !== 'failed' && (item.status === 'inProgress' || !frameReady);
   return <section className="yard-source-mcp-app" aria-label={name + ' app'}>
-    <div className="yard-source-mcp-app-heading">
-      <Workflow size={14} aria-hidden="true" />
-      <span role={opening ? 'status' : undefined} dir="auto">{opening ? 'Opening ' + name : name}</span>
-      {load.status !== 'failed' && item.result != null && <McpRawOutput item={item} />}
+    <div className="yard-source-mcp-app-card" data-mcp-app-card="true" data-docked={docked}
+      data-bordered={load.status !== 'failed' && (load.status !== 'loaded' || load.value.bordered)}>
+      <div className="yard-source-mcp-app-heading">
+        <Workflow size={14} aria-hidden="true" />
+        <span role={opening ? 'status' : undefined} dir="auto">{opening ? 'Opening ' + name : name}</span>
+        {tabs && canFullscreen && load.status !== 'failed' && <button ref={trigger} type="button"
+          aria-label="Open app in tab" title="Open app in tab" onClick={() => tabs.open(tab)}>
+          <Maximize2 size={13} aria-hidden="true" />
+        </button>}
+      </div>
+      <div ref={inline} hidden={docked} />
+      {!docked && load.status !== 'failed' && item.result != null && <McpRawOutput item={item} />}
     </div>
-    {load.status === 'failed' ? <>
+    {createPortal(load.status === 'failed' ? <>
       <div className="yard-source-mcp-app-failed" role="alert">
         Couldn’t open {name}
         <button type="button" onClick={() => { setFrameReady(false); setLoad({ status: 'loading' }); setAttempt(value => value + 1); }}>Retry</button>
       </div>
       <McpCallOutput item={item} />
-    </> : <div className="yard-source-mcp-app-card" data-mcp-app-card="true" data-bordered={load.status !== 'loaded' || load.value.bordered}>
-      {load.status === 'loaded' ?
-        <McpAppFrame resource={load.value} name={name} scope={{ hostId, threadId, server }} item={item}
-          onReady={() => setFrameReady(true)}
-          onError={() => setLoad({ status: 'failed' })} /> :
-        <div className="yard-source-mcp-app-placeholder" aria-hidden="true" />}
-    </div>}
+    </> : load.status === 'loaded' ?
+      <McpAppFrame resource={load.value} name={name} scope={{ hostId, threadId, server }} item={item}
+        docked={docked} canDock={!!tabs} onFullscreen={setCanFullscreen}
+        onReady={() => setFrameReady(true)}
+        onError={() => setLoad({ status: 'failed' })} /> :
+      <div className="yard-source-mcp-app-placeholder" aria-hidden="true" />, fallbackTarget ?? surface)}
   </section>;
 }
