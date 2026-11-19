@@ -8,7 +8,7 @@ generated:
   by: agent:jarvis
 sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-member-review-filters
-    title: 只读核对7860仍运行背景类别版，成员任务视图及分类双筛选已提交验收待发布
+    title: b6f07a5于14时23分上线7860，成员任务视图及分类双筛选生效，标签、历史、分工和账号逐表保留
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人确认分类v1.1重标完成，要求沿用此前代码重训E0并继续有序分类研究
@@ -105,7 +105,7 @@ sources:
 
 2026-11-13，汤少坤要求开发分类数据重标注网页，最初使用7861端口，技术栈沿用7860分割标注项目；核心界面为一张图片、原标注、模型预测和五个类别按钮，靠布局解释操作，省去说明性段落。同日进一步要求合并到7860，用左侧栏选择分类与分割标注。
 
-当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。2026-11-19只读核对，正式健康版本为 `20261118-background-class`；最近发布及恢复记录见[分割编辑器](segmentation-editor.md#独立背景类别颜色与默认显示2026-11-182109已上线7860)。成员任务视图和分类双类别筛选已提交验收，尚未部署，详情见[多人协作](annotation-collaboration.md#成员任务视图与分类筛选2026-11-19已验收待发布)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
+当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。2026-11-19 14:23正式更新为 `20261119-member-review-filters`，成员任务视图和分类双类别筛选已上线；最近发布及恢复记录见[多人协作](annotation-collaboration.md#成员任务视图与分类筛选2026-11-19已上线7860)，分区操作见[分割编辑器](segmentation-editor.md)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
 
 左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。成员登录后按个人分工进入待办，对应版本和续标规则见[多人协作](annotation-collaboration.md#界面与分工简化2026-11-17已上线)；手机通过左上角菜单切换。分类继续使用正式库；2026-11-14上线的五级分割采用独立正式库，路径见下文。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
 
@@ -237,7 +237,7 @@ R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69m
 
 当前LifeKernel主机已建立7860的SSH转发，可打开[工作台](http://127.0.0.1:7860)，或直接进入[分类标注](http://127.0.0.1:7860/#classification)、[分割标注](http://127.0.0.1:7860/#segmentation)。其他电脑通过 `ssh -N -L 7860:127.0.0.1:7860 hhu-lab-3090-tsk` 转发后访问同一地址。切换任务保留浏览器中的编辑状态；刷新或重开恢复当前浏览器保存的停留位置，人工标注继续从服务器数据库读取。
 
-当前7860使用独立网页Python环境和11月15日的数据隔离布局；最近发布的日志与恢复入口见[分割编辑器](segmentation-editor.md#独立背景类别颜色与默认显示2026-11-182109已上线7860)，项目操作入口为 `tools/annotation_workspace/README.md`，健康入口为 `/healthz`。在线数据从 `/data1/tsk/cyanobacteria_mae/datasets/` 读取，导出按对应数据集与标注版本保存；旧分类、分割运行目录保留作历史溯源。新布局开放写入后的恢复按上方回迁说明执行。
+当前7860使用独立网页Python环境和11月15日的数据隔离布局；最近发布的日志与恢复入口见[多人协作](annotation-collaboration.md#成员任务视图与分类筛选2026-11-19已上线7860)，项目操作入口为 `tools/annotation_workspace/README.md`，健康入口为 `/healthz`。在线数据从 `/data1/tsk/cyanobacteria_mae/datasets/` 读取，导出按对应数据集与标注版本保存；旧分类、分割运行目录保留作历史溯源。新布局开放写入后的恢复按上方回迁说明执行。
 
 ## 验证
 
