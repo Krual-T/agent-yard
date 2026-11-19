@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Yard 收尾空回复导致重开正文缺失](wiki/projects/codex-yard/history-recovery-empty-final.md) — 标题插件源头修复已提上游PR2，61项回归通过；本机待升级，受影响历史可展开Work恢复
+- [Yard 收尾空回复导致重开正文缺失](wiki/projects/codex-yard/history-recovery-empty-final.md) — 标题插件本机已升级0.5.9并信任热刷新，61项测试和安装目录4项回归通过；旧异常历史可展开Work恢复
 - [多 Agent 协作：角色、Skill、验收与人的注意力](wiki/research/human-agent-collaboration/调研报告.md) — 对照个人实践、产品开发方法和人机协作论文，整理角色分工、成果验收、人工介入及可读交付的建议
 - [LLM Wiki 评测基准与知识库导入资料](wiki/research/llm-wiki-benchmarks.md) — 最新develop核对：开发机前后端落后15/33个提交，漏了批次归类确认流程；Wiki编译核心无变化。
 - [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端以 develop 交付；11月19日开发机 AI4SS 5000 与 API 5006 已按本人要求停止

@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 收尾空回复导致重开正文缺失
-description: 标题插件源头修复已提上游PR2，61项回归通过；本机待升级，受影响历史可展开Work恢复
+description: 标题插件本机已升级0.5.9并信任热刷新，61项测试和安装目录4项回归通过；旧异常历史可展开Work恢复
 tags: [codex-yard, history, hooks]
 status: draft
 sources:
@@ -45,18 +45,26 @@ sources:
     resource: https://github.com/znbsf/codex-task-title-organizer/actions/runs/44452744185
     author: project:codex-task-title-organizer
     title: 修复PR的Linux与Windows、Python3.10与3.13四组检查全部通过
+  - id: local-title-plugin-upgrade
+    resource: file:///home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer/CHANGELOG.md
+    author: agent:jarvis
+    title: 本机0.5.9发行合入PR1与PR2，保留中文恢复提示与真实app-server刷新指引
+  - id: local-upgrade-authorization
+    resource: conversation://codex/01a1f190-bea7-7d83-aa42-cae60aa2a0bc
+    author: human:tang-shaokun
+    title: 要求本机插件先升级，并明确信任启用新版三个钩子
   - id: official-contributions
     resource: https://github.com/openai/codex/blob/cf881a627/docs/contributing.md
     author: org:openai
     title: OpenAI最新贡献说明仅接受Issue，不接受外部代码PR
 generated:
   by: agent:jarvis
-  at: '2026-11-19T10:45:02+08:00'
+  at: '2026-11-19T13:11:27+08:00'
 ---
 
 # Yard 收尾空回复导致重开正文缺失
 
-2026-11-19，从GitHub干净拉取的 `main@11b35634` 在独立8766实例中复现。测试使用Node `24.16.0`、CLI `0.169.1`、固定界面 `26.1013.40934`，桌面App安装在进程隔离环境中不可见。初次验收保留复现场景；随后已提交标题插件的源头修复PR，本机安装版本与Yard源码尚未切换。
+2026-11-19，从GitHub干净拉取的 `main@11b35634` 在独立8766实例中复现。测试使用Node `24.16.0`、CLI `0.169.1`、固定界面 `26.1013.40934`，桌面App安装在进程隔离环境中不可见。随后已提交标题插件的源头修复PR，并按本人要求升级本机插件；Yard历史补读尚未实施。
 
 真实模型先返回 `YARD_GITHUB_UI_OK_20261119`，网页即时显示，首次刷新也成功。随后标题整理插件的Stop钩子继续运行，追加一条过程消息及一条文本为空的 `final_answer`。等待收尾完成，再打开同一对话时，原正文不再显示；这次通过打开设置后返回发现，另一个全新浏览器页面也复现。
 
@@ -70,7 +78,13 @@ generated:
 
 源头修复已提交标题插件原作者仓库的 [PR #2](https://github.com/znbsf/codex-task-title-organizer/pull/2)，来源为 `user/tangshaokun/title-stop-preserve-answer@ea2b5b29571e514b2d9870dfc69a1a67406f7a65`，目标为 `main@c445c628da2c3db6fc84dd6949323541367800dc`。Stop在 `last_assistant_message` 含非空白正文时直接允许结束，并使用已有的恢复标记延后该检查点的自动恢复，防止无新用户输入的恢复轮次再次触发。成功标题回执仍可确认并清理最终状态。配套指令明确标题维护应在最终答复前完成。
 
-本地61项Python单元测试与脚本编译检查通过；GitHub的Linux/Windows与Python3.10/3.13四组检查全部通过。新增回归在原实现上出现7处失败，加入修复后通过，覆盖已有答复、标题写入失败、恢复轮次、后续检查点、最终确认及空白回复输入。PR尚未合入，本机安装的 `0.5.8+local.20261020` 未升级；既有异常历史仍可展开Work恢复，Yard补读尚未实施。
+本地61项Python单元测试与脚本编译检查通过；GitHub的Linux/Windows与Python3.10/3.13四组检查全部通过。新增回归在原实现上出现7处失败，加入修复后通过，覆盖已有答复、标题写入失败、恢复轮次、后续检查点、最终确认及空白回复输入。
+
+13:11，本机已通过 `codex plugin add` 升级为 `0.5.9+local.20261119`，本地源 `main@e2f4e4e` 合入已上游合并的PR1与PR2来源 `ea2b5b2`，保留中文恢复提示。整合版本61项测试通过；安装目录与发行源码一致，直接运行已安装脚本的4项针对性回归也通过。公开PR来源分支保持不变。
+
+本人明确同意信任新版的 `UserPromptSubmit`、`PostToolUse`、`Stop` 三个钩子后，通过正常 `config/batchWrite` 接口登记信任，再以 `edits: []`、`reloadUserConfig: true` 热刷新。刷新前确认当前任务在该app-server的 `thread/loaded/list` 中；刷新后，按cwd及当前thread分别查询的三个钩子均指向新版目录，状态为 `trusted`、`enabled: true`，无警告或错误。当前任务真实改名成功，插件自身SQLite只读查询为 `prompt_count: 7`、`title_write_confirmed: true`。本轮真实Stop发生在最终答复之后，未提前声称已完成该收尾验证。服务未重启；旧缓存保留用于回退，本地升级工作树已回收。
+
+既有异常历史仍可展开Work恢复。新版源头修复避免已有正文后为标题维护再开启恢复续跑；原8766复现会话的异常摘要仍保留。
 
 本次PR提交到标题插件原作者的 `znbsf/codex-task-title-organizer`。实时核对的OpenAI `openai/codex` 贡献说明明确不接收外部代码PR，仅接受Issue；本轮未向OpenAI仓库提交PR或Issue。
 

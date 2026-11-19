@@ -3,7 +3,7 @@
 ## 文档
 
 * [Codex Yard 10月部署与迁移历史](deployment-history-2026-10.md) - 早期发布、宿主实现、部署、回退及原验收安排，保留日期与限制
-* [Yard 收尾空回复导致重开正文缺失](history-recovery-empty-final.md) - 标题插件源头修复已提上游PR2，61项回归通过；本机待升级，受影响历史可展开Work恢复
+* [Yard 收尾空回复导致重开正文缺失](history-recovery-empty-final.md) - 标题插件本机已升级0.5.9并信任热刷新，61项测试和安装目录4项回归通过；旧异常历史可展开Work恢复
 * [Codex Yard 独立定时任务](independent-scheduling.md) - 11月6日独立调度实现、隔离验收、正式切换与复盘任务迁移
 * [Codex Yard 11月交互与宿主修复](interaction-fixes-2026-11.md) - 网页链接默认右栏与预览嵌入来源、发送气泡、长等待续接、附件粘贴、会话历史和文件预览
 * [Yard 整体交互动效优化](interaction-motion.md) - 11月18日22:57已部署4b89a7a9/v37；首轮动效与侧栏正文回跳修复均已上线，线上两种缩放开合通过
