@@ -7,8 +7,20 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-19T11:37:09+08:00'
+  at: '2026-11-19T11:52:47+08:00'
 sources:
+- id: optimistic-attachments-request-20261119
+  resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
+  author: human:tang-shaokun
+  title: 反馈乐观消息遗漏图片和PDF，确认图片缩略图与文件卡片即可
+- id: optimistic-attachments-implementation-20261119
+  resource: git://lifekernel/bbd99b00/projects/codex-yard/src/native/message-submission-renderer.ts
+  author: agent:jarvis
+  title: 准备气泡复用原生图片缩略图和文件卡片，补充附件独立发送
+- id: optimistic-attachments-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/optimistic-attachments-20261119/
+  author: agent:jarvis
+  title: 旧版缺少附件的失败现场、独立界面及真实CLI附件发送验收
 - id: sidebar-web-links-request-20261119
   resource: conversation://codex/01a1f1b7-6fe1-7d52-8e45-1c9110c7768e
   author: human:tang-shaokun
@@ -342,6 +354,20 @@ sources:
 2026-11-18 17:24（UTC+8），沿用既有重新部署授权，正式8765切换至固定源码 `edf068f1`，网页进程2493734，资源v31。CLI `0.169.1` 和共享daemon2220244保持原值，调度器正常；两台设备的通知密钥、订阅和偏好保留，小新原运行中的转发恢复，另一条保持停止。HTTP及Tailscale HTTPS的22项资源检查通过。[^send-composer-mirror-deployment-20261118]
 
 部署后再以正式HTTPS返回的v31脚本配合隔离协议后端复测，七项发送检查通过，页面异常为0；点击与Enter的原文气泡约31—67毫秒出现，配置读取持续等待时输入框仍为空。该轮核对的是正式部署资源在合成场景中的行为，未向真实会话发送测试消息。[^send-composer-mirror-online-20261118]
+
+### 附件即时预览（2026-11-19）
+
+本人反馈乐观显示的消息遗漏图片、PDF等附件，并确认图片缩略图与文件卡片即可。原准备消息已经保存原生附件上下文，显示层只渲染文字；普通文件选择进入 `addedFiles`，此前也没有在准备气泡中呈现。修复 `bbd99b00` 复用原生图片缩略图和文件名卡片，立即显示已有预览；PDF不额外渲染正文，实际上传与发送继续走原生路径。只发图片或文件也可创建准备消息，空白输入仍不创建；同期主分支同步后的资源版本为v39。[^optimistic-attachments-request-20261119][^optimistic-attachments-implementation-20261119]
+
+旧版夹具在图片与PDF均已准备就绪时，等待准备气泡里的PDF卡片超时；修复后，带文字和图片/PDF、无文字的图片/PDF、仅PDF、明确失败后完整重试及交接通过，页面异常为0。另以旧版适配器复现一项既有边界：带附件等待会话恢复时立即切换，再回来会保留文件而丢失文字草稿；文本独立发送的切换恢复通过。该附件草稿恢复问题仍待修复。[^optimistic-attachments-validation-20261119]
+
+同步main上的网页链接修复后，从固定源码 `44559f9c` 干净导出，屏蔽桌面App安装和个人配置；离线依赖安装、类型检查、350项普通测试及九项发送界面验收通过。独立CLI `0.169.1`、本机脚本提供方和临时OpenSSH服务下，图片、PDF、中文文件名、同名不同内容文件、Word拖入、64MiB文件、本机及SSH路径交接、失败后重新粘贴和上传时切换会话的七项检查通过，页面异常为0；固定UI为 `26.1013.40934`。合成场景中的发送原文约40—72毫秒出现。[^optimistic-attachments-validation-20261119]
+
+代码已合入本地main；正式8765仍为 `9279c1d8` / v37，本轮未部署。部署检查时，同项目启动与项目详情任务仍活跃；任务读取接口返回单轮过大，进度快照能确认其正在修改与验证界面，尚未确认其对正式实例的占用，依共享服务规则暂缓重启。部署验收源码与构建保存在上述私人目录 `deployment/next-source/`，后续仍需重新检查占用并更新正式服务。
+
+[^optimistic-attachments-request-20261119]: 本人当前会话明确反馈与缩略图建议。
+[^optimistic-attachments-implementation-20261119]: 项目自有适配器及发送回归脚本；固定上游资源保持原样。
+[^optimistic-attachments-validation-20261119]: 私人目录 `baseline-attachments/result.json`、`cancel-baseline/result.json`、`send-ui-validated/result.json` 及独立验收产物。
 
 [^send-composer-mirror-fix-20261118]: 修复及发送界面回归脚本见sources同名提交；固定上游资源未修改。
 [^send-composer-mirror-baseline-20261118]: 私人证据目录中的 `result.json` 与 `failure.png` 保留旧版配置等待时输入框重复显示原文的失败现场。
