@@ -1,9 +1,9 @@
 ---
 type: Project
-title: 蓝藻五级严重程度分类E0训练
-description: v1.1全部重标后沿用SigLIP2正则化配方重训；保留日期划分、独立产物和验证选模
+title: 蓝藻五级严重程度分类训练
+description: v1.1原配方E0在R740训练；A100串行比较CLOC、ConOrd与不改人工标签的SOL
 status: stable
-tags: [cyanobacteria, classification, severity, training, e0]
+tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
 sources:
@@ -13,6 +13,9 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-classification-v11-e0
     title: 主标注库只读核查、清单冻结、CPU回归、匹配文本原型及GPU1正式训练
     author: agent:jarvis
+  - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-19-classification-v11-ordinal
+    title: A100实时资源、v1.1副本、三方法显存与串行短测、固定源码和正式队列
+    author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
   - resource: classification-mae-plan.md
@@ -21,13 +24,13 @@ sources:
     title: 有序分类文献、损失交互与后续对照建议
 ---
 
-# 蓝藻五级严重程度分类E0训练
+# 蓝藻五级严重程度分类训练
 
-2026-11-19，本人确认分类v1.1重标完成，要求沿用此前代码重训E0，再继续有序分类调研。本轮执行E0和最佳权重的验证集报告；有序损失、场景专家及路由的改进仍处于研究阶段。
+2026-11-19，本人确认分类v1.1重标完成，要求沿用此前代码重训E0，再继续有序分类调研。随后本人同意CLOC、ConOrd、SOL逐个尝试，并指定使用A100和分类v1.1。E0继续在R740运行；三项有序方法在A100串行训练，场景专家及路由尚未启动。
 
 ## 当前训练
 
-北京时间 **2026-11-19 13:24:42** 在R740 GPU1正式启动。13:28核查时控制器与训练进程均存活，已完成第1/60轮，耗时219.07秒，验证Macro-F1为23.57%。前5轮冻结骨干，这是训练早期的进度记录，最终结果按验证选出的best报告。训练独立于对话持续运行。
+北京时间 **2026-11-19 13:24:42** 在R740 GPU1正式启动。14:44核查时控制器仍为running，已完成第14/60轮，当前及当时最佳验证Macro-F1为72.72%。前5轮冻结骨干，最终结果按验证选出的best报告。训练独立于对话持续运行。
 
 - 主机：`hhu-lab-3090-tsk` / R740。
 - 主仓库：`/home/tsk/projects/cyanobacteria_mae`，本地交付分支`main`已快进到本轮提交。
@@ -50,6 +53,39 @@ sources:
 | `reports/validation_report.json`、`validation_predictions.jsonl` | 训练成功后自动生成的最佳EMA验证报告与逐图概率；13:28尚未产生 |
 
 训练进程仍占用工作树，完成前保留。旧实验、线上标签和主仓库已有的`tools/luna_annotation`修改全部保留。
+
+## A100有序方法串行比较
+
+北京时间 **2026-11-19 14:46:54** 启动独立控制器，顺序为 **CLOC → ConOrd → SOL（不自动改标签）**。启动前GPU1计算利用率为0%、其他进程占约4698MiB；资源是共享的，后续占用须实时核查。当前任务的CUDA分配器上限为显存10%，即8192MiB。未结束其他用户的任务。
+
+- A100主机：`hhu-lab-a100-zhoujunyu` / `amax`，实际卡号1。
+- 根目录：`/home/zhoujunyu/tsk-classification-severity-v11-ordinal-20261119/`。
+- 固定源码：根目录`code/`，提交`8d29fd46d957f095219e113915d3ecf72a24052b`，启动时Git干净；同提交已快进合入R740本地`main`。
+- 开发分支：`user/tangshaokun/classification-v11-ordinal`；开发工作树与正式运行副本分离。
+- 解释器：`/home/zhoujunyu/tsk-classification-mae-20261110/environment/bin/python`，复用已验证环境，不重新安装。
+- 控制器PID `1416951`，首项CLOC训练PID `1417025`。PID只对应启动时记录。
+- `sequence.json`记录顺序、来源、运行阶段及子进程；`controller.log`保存控制器日志；`launch.json`保存启动与检查依据。
+- 每项产物为`runs/<cloc|conord|sol>/`、`logs/<method>.log`和`reports/<method>/validation_report.json`。训练完成后独立加载best验证，再启动下一项；任一步失败即停止队列。
+
+14:49核查时，CLOC已完成第1轮正式训练与验证，用时138.96秒，验证Macro-F1为36.17%、等级MAE为0.768、相差至少两级比例为19.89%，best/last均已保存。这是早期进度，ConOrd、SOL尚未开始正式训练。
+
+三项都使用同一v1.1冻结快照和下方日期划分，未加入预留路由集，测试继续封存。A100复用已有4161张原图副本，仅改清单中的本机图片路径；原始E0协议另存`data/source/parent_protocol.json`，标签库快照沿用`data/source/review.sqlite3`。
+
+共同配置为SigLIP2原图预训练、既有五视图骨干、seed42、真实batch12且不累积，最多60轮、验证Macro-F1选模及patience12。为保证批内配对，每轮覆盖全部2118个训练来源，再补430次采样，共2548次图像曝光、213个batch。首轮各类采样数为`[504,488,824,528,204]`。这比E0每轮曝光更多，比较时同时记录样本曝光、优化步和耗时。
+
+有序实验统一关闭MixUp、均匀标签平滑、文本／存在性辅助项和EMA。它们是共同骨干下的方法迁移比较，与E0还存在这些配方差异；后续判断具体机制收益时需要对应消融。
+
+| 方法 | 保留的机制与本次设置 | 预测规则 |
+| --- | --- | --- |
+| CLOC | 加权硬标签CE＋多间隔N-pair；相邻间隔softplus且累积；训练准确率达95%或20轮后冻结间隔，继续第二阶段；第一阶段暂不早停 | 训练分类头argmax |
+| ConOrd | 论文平方等级差权重、负平方L2、温度0.07、含邻居数归一化；加可学习等级参考点中心损失 | 每轮用2118张训练原图重建特征库，固定k=10近邻平均等级后四舍五入 |
+| SOL，不改标签 | sigma=1、T=1、margin0.25、tau=0；随机判别与序关系损失；训练前及每轮末更新软加权等级中心；全批样本对 | 最小期望平方距离 |
+
+ConOrd按论文公式实现；作者当前代码的L2相似度未平方，且省略邻居数归一化。SOL按概率关系互斥完备的定义处理有限等级端点，并采用论文包含端点的序关系边界。CLOC使用按锚点平均的正负三元组归一化。迁移选择与作者提交号保存在源码`docs/classification-v11-ordinal.md`；这些差异不隐含原论文分数已复现。
+
+检查结果：完整CPU回归81项通过，4项GPU测试未选中；CUDA／预测修正后8项有序回归再次通过。A100三个方法均完成真实batch12、完整五视图、骨干全部解冻的前反向及AdamW更新；随后在正式8GiB上限和严格确定性设置下三项再次通过，峰值分配不超过4951MiB、缓存不超过6052MiB，结果保存在根目录`strict-unfrozen-smoke.json`。独立小数据队列用20张训练图、10张验证图、每项2轮，三个训练→checkpoint→独立best验证流程全部成功；短测成绩不作为正式结果。
+
+R740开发工作树在成果合入本地main、复制固定源码并核验正式训练后已回收；分支和提交保留。A100的运行源码和E0仍占用的旧工作树继续保留。
 
 ## 数据与评价
 
