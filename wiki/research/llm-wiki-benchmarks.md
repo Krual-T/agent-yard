@@ -1,12 +1,12 @@
 ---
 type: Research Note
 title: LLM Wiki 评测基准与知识库导入资料
-description: AI4SS AuthTrace 330页；按Agent用途核实错链、索引更新遗失旧主题及列表重复证据载荷，附因果分析与重放。
+description: AI4SS Wiki生产分析：逐篇抽取与对象合并缺少全库整合、Agent任务验证和回源修订闭环；附产物与因果证据。
 tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
 status: draft
 generated:
   by: process:jarvis
-  at: 2026-11-19T09:35:29+08:00
+  at: 2026-11-19T10:03:16+08:00
 sources:
   - id: owner-goal-20261118
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
@@ -38,7 +38,7 @@ sources:
   - id: agent-use-clarification-20261119
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
     author: human:tang-shaokun
-    title: Wiki供Agent使用，分析实际问题、成因及原因导致问题的机制
+    title: Wiki供Agent使用，要求从整个生产流程分析问题与成因
   - id: ai4ss-agent-causal-evidence-20261119
     resource: /home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-wiki-agent-cause-evidence-2026-11-19.json
     author: process:jarvis
@@ -109,6 +109,8 @@ Wiki 自动生成已启用，分块为 800 tokens、10% 重叠。前 29 篇使�
 Agent 的 Wiki 搜索跨目录匹配标题、别名、slug、摘要与正文，目录未参与排名，目录整理优先级下调。默认列表返回50页全量字段：本次前50页正文约2.5万字符，含重复来源元数据的序列化载荷约27.3万字符；可增加阅读负担，或触发既有上下文归档后回读。原件的 Chunk 检索、分块阅读与只读文件路径独立存在，回退由 Agent 主动选择。
 
 自动生成流程按每篇抽实体和概念，再按对象身份合并，没有独立生成跨篇对比或历时综合的阶段，这解释了综合页与对比页为0；已有13个多来源条目可供复用。跨篇任务效果待现有评测题验证。处理优先级调整为语义关系纠错、增量覆盖保留、列表按需返回；[完整因果分析与源码位置](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-wiki-agent-causal-analysis-2026-11-19.md)记录了真实坏例子、重放和影响边界。
+
+本人进一步要求从整个 Wiki 生产流程思考原因，避免停留在细节缺陷。基于同一批源码和产物的整体判断：生产单位以单篇资料和单个对象为主，先抽取再按对象合并、分类、写页、补链与更新索引；现有复用步骤未承担持续重审全库知识结构的职责。早期抽取决定后续知识单位，旧名称、目录与生成文本成为新一轮依据，局部错误和压缩遗漏因此可能延续。自动路径的完成条件偏向处理、保存与来源可定位，缺少 Agent 任务结果驱动的语义验收和回源修订闭环。建议在分批生成后持续做全库整合，用任务检查覆盖与关系，并定向回源修订；这一架构判断与已经验证的具体坏例子分别记录，正式问答效果仍待评测。报告已补入全流程分析；[WiCER](https://arxiv.org/abs/2605.07068)提供了知识编译、诊断评测、定向修订的相关方法。
 
 ### AuthTrace 的来源核对
 
