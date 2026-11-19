@@ -19,6 +19,7 @@ import { BrowserStateConvergence } from './browser-state-convergence.ts';
 import { BrowserSidebarSections, sectionAtom } from './browser-sidebar-sections.ts';
 import { BrowserSidebarOrders } from './browser-sidebar-orders.ts';
 import { BrowserSidechatThreads } from './browser-sidechat-threads.ts';
+import { projectService } from './browser-projects.ts';
 
 const version = '26.1013.40934';
 const historyStartup = new HistoryStartup(initialWorkspaceRoute(
@@ -402,8 +403,9 @@ window.addEventListener('message', async event => {
   const terminalService = terminalRpcService(original.Eot, terminal);
   const browserService = chromeRpcService(original.Eot);
   const visualizations = visualizationService(original.Eot, requestHost);
+  const projects = projectService(original.Eot, requestHost);
   class AppHost extends original.Eot {
-    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), clipboard: new Clipboard(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), pinnedThreads: new PinnedThreads(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, visualizations, requestUserInputAutoResolution: {} }; }
+    get services() { return { ...(isMiniWindow ? { avatarOverlay: mini.service(original.Eot), settings: mini.settings(original.Eot, requestHost) } : {}), appInfo: new AppInfo(), projects, httpFetch: new HttpFetch(), workspaceFiles: new WorkspaceFiles(), fileAttachments: new FileAttachments(), clipboard: new Clipboard(), openIn: new OpenIn(), threadProjectAssignments: new ThreadProjects(), pinnedThreads: new PinnedThreads(), customAvatars: new CustomAvatars(), terminal: terminalService, browserHost: browserService, visualizations, requestUserInputAutoResolution: {} }; }
     onRpcBroken() {}
   }
   original.kot(event.data.port, new AppHost());
