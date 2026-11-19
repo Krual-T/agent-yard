@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: v1.1训练与详细检查；采样重复已修复，按日期3:2训练验证和6:2:2三分候选待选择
+description: v1.1已按日期6:2:2隔离并平衡五级，双存Macro-MAE与Macro-F1最佳；E0和A100对照队列已重启
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -16,6 +16,9 @@ sources:
   - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-19-classification-v11-ordinal
     title: A100实时资源、v1.1副本、三方法显存与串行短测、固定源码和正式队列
     author: agent:jarvis
+  - resource: command://ssh/2026-11-19-classification-v11-622-dual-best
+    title: 本人确认6∶2∶2与双best；冻结清单、89项CPU回归及两机正式重启
+    author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
   - resource: classification-mae-plan.md
@@ -26,119 +29,93 @@ sources:
 
 # 蓝藻五级严重程度分类训练
 
-2026-11-19，本人确认分类v1.1重标完成，要求沿用此前代码重训E0，再继续有序分类调研。随后本人同意CLOC、ConOrd、SOL逐个尝试，并指定使用A100和分类v1.1。E0继续在R740运行；三项有序方法在A100串行训练，场景专家及路由尚未启动。
+2026-11-19，本人确认分类v1.1重新标注完成，要求沿用此前代码重训E0，并在A100逐个尝试CLOC、ConOrd、SOL。详细检查后，本人确定采用**按拍摄日期整组隔离、尽量平衡五级分布的6∶2∶2**，并明确**Macro-MAE和Macro-F1双保存best**。现已切换到新划分，全部从同一外部图像预训练权重重新开始；场景专家和路由尚未启动。
 
 ## 11月19日详细检查与划分候选
 
-本人要求详细检查，并提出扩大评估集、按3∶2划分。经追问后明确：用后40%每轮评估和选择`best.ckpt`，并不要求取消评估。实施对应训练／验证两分，继续沿用验证Macro-F1选best。随后本人询问更好的划分和常见方法；当前建议按日期整组、尽量平衡类别的6∶2∶2，保留独立最终测试。尚未确认采用哪份候选，旧实验继续运行，新划分未启动。前面准备的固定最终轮方案已撤回，无正式训练。
+正式协议为`classification-severity-v11-date-grouped-622-20261119`，使用有可信日期的3,547张、84个日期；614张缺日期继续排除。每个来源只属于一个集合，同一拍摄日期不会跨集合，三个集合都覆盖五级。
 
-以下候选使用有可信日期的3,547张、84个日期；614张缺日期继续排除。两份候选均通过来源唯一、完整覆盖、集合间日期隔离和五类覆盖检查，不使用模型成绩决定划分。
+| 集合 | 总数 | 日期数 | 0无水华 | 1无明显水华 | 2轻度 | 3中度 | 4重度 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 训练 expert_train | 2128 | 37 | 412 | 379 | 756 | 466 | 115 |
+| 验证 val | 710 | 25 | 138 | 126 | 253 | 155 | 38 |
+| 最终测试 test | 709 | 22 | 138 | 126 | 252 | 155 | 38 |
 
-| 候选 | 训练 | 验证、逐轮选best | 独立最终测试 | 重度支持量 |
-| --- | ---: | ---: | ---: | --- |
-| 3∶2两分 | 2128 | 1419 | 无 | 训练115，验证76 |
-| 6∶2∶2三分，建议 | 2128 | 710 | 709 | 训练115，验证38，测试38 |
+预留路由分区为空，原有路由来源已按日期重新分配。划分只使用来源、日期和类别数量；按类偏差求解20秒后得到接近目标比例的可行解，未声称全局最优。验证重度来自6个日期，其中28张集中在一个日期；测试重度来自9个日期，单日最多13张。解释评估波动时同时考虑日期相关性。
 
-6∶2∶2候选的五级数量分别为：训练`[412,379,756,466,115]`，验证`[138,126,253,155,38]`，测试`[138,126,252,155,38]`；拍摄日期分别为37、25、22个。验证重度来自6个日期，其中28张集中于一个日期；测试重度来自9个日期，单日最多13张。图像数增加仍需结合日期相关性解释，不能将所有图像当作独立采集事件。
+原541张封存测试来源全部保留，旧验证来源不进入新测试。新增最终测试有139张来自旧训练、29张来自旧预留路由，因此所有方法重新初始化，不沿用旧分类checkpoint或优化器；历史探索与方法选择经历仍需披露。3∶2训练／验证两分、固定最终轮和内部交叉验证均未采用。
 
-三分候选保留原541张封存测试来源，旧验证来源不会进入最终测试；新增最终测试有139张来自旧训练、29张来自预留路由。两分候选把旧测试用于验证选模。各候选都有原训练来源转入评估侧，后续统一从外部图像预训练重新开始，不沿用旧分类checkpoint或优化器；历史方法选择经历仍按探索背景披露。
+本轮检查确认：
 
-候选与原始检查结果保存在R740原E0目录的`audit-20261119/`：`data-integrity.json`、`undated-metadata.json`、`near-duplicate-candidates.json`、`split-60-40-train-val-preview/`、`split-60-20-20-preview/`。三分清单采用按类数量偏差优化的可行解，求解20秒后停止，五级数量已接近目标；没有声称得到唯一或全局最优划分。
+- 主标注库与冻结库的4,161项标签、修订和日期一致；清单与raw catalog对应，图片全部存在。冻结6∶2∶2时再次确认在线v1.1与既有快照相同。
+- 检查5,015对同字节数文件，未发现字节完全相同的图片。614张缺日期图片均无EXIF日期。
+- 24×24 RGB低差异候选13对，均在被排除的614张中，其中2对标签不同；512像素对齐比较RMSE为9.28—13.04/255。尚未判为重复或错标；筛查未覆盖任意裁剪、调色等变换。
+- 原有序采样器首轮213批中4批重复抽到同一来源，且增强种子相同。v2排除批内已用来源并处理奇数补齐，保留全来源覆盖、独立同级伙伴和至少两个等级。新训练已采用该修复。
+- 方法参数进入优化器和checkpoint；CLOC阶段与间隔可恢复，ConOrd参考库、SOL中心只使用训练来源。完整轮中断恢复与独立加载已验证。
 
-本轮检查确认与修正：
+原始检查与候选保存在R740旧E0目录的`audit-20261119/`，包括`data-integrity.json`、`undated-metadata.json`、`near-duplicate-candidates.json`及划分候选；采用的划分元数据另复制到新目录`data/source/split-selection.json`。采样修复与CE对照提交为`005fef6`。
 
-- **数据一致性通过。** 主标注库与冻结库的4,161项标签、修订和日期一致；清单与raw catalog映射一致，图片全部存在，无来源或日期跨集合。检查5,015对同字节数文件，未发现字节完全相同的图片。614张均无EXIF日期。
-- **近重复筛查有边界。** 24×24 RGB低差异候选13对，均位于已排除的614张中；其中2对标签不同。512像素对齐比较的RGB RMSE为9.28—13.04/255，尚未判为重复或错标。筛查未覆盖任意裁剪、调色等变换，不将其写成视觉近重复已全部排除。
-- **批内重复来源已修复。** 原补充样本对可再次抽到本批已有来源；首轮213批中4批发生，重复来源增强种子相同。新采样器排除已用来源，并处理奇数补齐的批内重复；保持每轮来源覆盖、独立同级伙伴及至少两个等级。采样契约改为v2，需要新run。
-- **准备了普通CE对照。** 有序方法的采样曝光、MixUp、平滑、EMA及辅助损失同时不同于E0。新增`classification_severity_ce_control`，采用相同有序采样和配方，仅用普通加权CE；已做合成训练检查，尚未启动正式对照。
-- **推理和状态检查通过。** 方法参数进入优化器及checkpoint；CLOC间隔和阶段状态保存，ConOrd参考库及SOL中心仅使用训练来源；已有三方法完整轮恢复与独立best加载检查通过。ConOrd公式与作者代码的距离及归一化差异继续明确记录，当前迁移版本固定其设定。
-
-修复与对照配置在R740分支`user/tangshaokun/classification-v11-audit`提交`005fef6`，已快进集成本地`main`；最终CPU回归85项通过、4项可选GPU测试未选中。当前正式进程继续使用原固定源码，尚未部署新采样器或候选划分。
-
-划分方法参考：[Google训练／验证／测试指南](https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets)、[scikit-learn分组与分层分组说明](https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data)。比例属于任务选择；本项目优先保持拍摄组隔离及少数类覆盖。
+划分依据：[Google训练／验证／测试指南](https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets)、[scikit-learn分组说明](https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data)。
 
 ## 当前训练
 
-北京时间 **2026-11-19 13:24:42** 在R740 GPU1正式启动。15:39核查时控制器仍为running，已完成第20/60轮，历史最佳验证Macro-F1为74.18%。前5轮冻结骨干，最终结果按验证选出的best报告。训练独立于对话持续运行。
+**北京时间2026-11-19 17:10:50，E0与A100对照队列已按双best协议正式重启。** E0在R740 GPU1，A100 GPU1先跑普通CE对照，随后串行CLOC→ConOrd→SOL。启动状态和产物均由独立控制器维护，训练不依赖对话保持开启。
 
-- 主机：`hhu-lab-3090-tsk` / R740。
-- 主仓库：`/home/tsk/projects/cyanobacteria_mae`，本地交付分支`main`已快进到本轮提交。
-- 实际训练工作树：`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-e0-20261119`。
-- 来源分支：`user/tangshaokun/classification-v11-e0`；提交`0ac9b84e5d95c94f115e9d8af761984695a9e616`，启动时工作树干净。
-- 解释器：主仓库已有`.venv/bin/python`，通过`PYTHONPATH`指向训练工作树；未重装环境。
-- 控制器PID `1412904`，训练PID `1412907`。PID与运行状态须实时核对。
-- GPU1已有其他任务，本次保留其运行并将本进程CUDA分配器上限设为显存45%。标注服务及GPU0模型未重启。
+| 项目 | R740 E0 | A100对照队列 |
+| --- | --- | --- |
+| SSH | hhu-lab-3090-tsk | hhu-lab-a100-zhoujunyu |
+| 根目录 | `/data1/tsk/cyanobacteria_mae/classification-severity-v11-622-20261119` | `/home/zhoujunyu/tsk-classification-severity-v11-622-20261119` |
+| 控制器／首项训练PID | 2366425／2366628 | 1678569／1678911 |
+| 源码位置 | `/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-622-20261119` | 根目录`code/` |
+| 解释器 | 主仓库`.venv/bin/python` | `/home/zhoujunyu/tsk-classification-mae-20261110/environment/bin/python` |
+| CUDA分配器上限 | 45% | 10%，8192MiB |
+| batch | 2×累积6 | 真实12×累积1 |
 
-产物根目录为R740的 `/data1/tsk/cyanobacteria_mae/classification-severity-v11-e0-20261119/`：
+17:20核查：两项正式训练均为running。E0已完成首轮训练与验证，实际生成两份best及last，推理权重为EMA；A100普通CE已完成至少2轮，也已验证双best及last。第2轮CE验证Macro-MAE为0.5189、Macro-F1为0.5288，当时两套均选中第2轮。两机检查均确认last含两套已更新的选模状态，凭据保存在各根目录`first-dual-checkpoints.json`。
 
-| 入口 | 用途 |
-| --- | --- |
-| `experiment.json`、`controller.log`、`run_e0.py` | 控制状态、来源、命令与独立控制器 |
-| `data/protocol.json`、`data/source/review.sqlite3` | 冻结协议与SQLite online backup |
-| `data/splits/*_original.jsonl`、`excluded.jsonl` | 新标签、原划分、复核状态及排除来源 |
-| `data/source/siglip2-class-text.{pt,json}` | 匹配严重程度语义的新文本原型及描述 |
-| `data/logs/E0.log` | 逐轮训练日志 |
-| `data/runs/seed42/E0/` | 已解析配置、manifest、CSV/TensorBoard及`checkpoints/{best,last}.ckpt` |
-| `reports/validation_report.json`、`validation_predictions.jsonl` | 训练成功后自动生成的最佳EMA验证报告与逐图概率；13:28尚未产生 |
+两机固定源码均为`927e68cc081073070cb7e4fc74ad0915e467adf2`，分支`user/tangshaokun/classification-v11-622`，启动时Git干净；已集成R740本地main，未推送。原始图片分别复用各主机已有副本，A100只重定位本机文件路径，来源、顺序、标签和日期分组一致。
 
-训练进程仍占用工作树，完成前保留。旧实验、线上标签和主仓库已有的`tools/luna_annotation`修改全部保留。
+各根目录的`sequence.json`、`controller.log`、`launch.json`记录状态、来源和命令；模型产物为`runs/<e0|ce_control|cloc|conord|sol>/`，日志为`logs/<method>.log`。每项训练成功后独立验证两套best，报告放在`reports/<method>/<macro_mae|macro_f1>/validation_report.json`，并保存逐图预测；验证失败会停止后续队列。
+
+完整CPU回归89项通过，4项可选GPU测试未选中。定向16项覆盖双保存独立选中不同轮次、last保存两套最新状态、完整轮恢复、独立加载、EMA推理及队列续跑。相同架构／损失的完整解冻GPU前反向在提交`212987e`通过：E0 batch2峰值分配2249MiB；CE batch12峰值分配4948MiB、缓存5286MiB。随后仅调整指标、选模和报告，正式启动使用上述最终提交。
 
 ## A100有序方法串行比较
 
-北京时间 **2026-11-19 14:46:54** 启动独立控制器，顺序为 **CLOC → ConOrd → SOL（不自动改标签）**。启动前GPU1计算利用率为0%、其他进程占约4698MiB；资源是共享的，后续占用须实时核查。当前任务的CUDA分配器上限为显存10%，即8192MiB。未结束其他用户的任务。
+普通CE对照与三项有序方法使用相同v1.1日期划分、SigLIP2五视图骨干、采样器v2、增强与优化超参；均关闭MixUp、均匀平滑、文本／存在性辅助项及EMA。CE对照用于估计相同训练条件下序位目标的收益。E0继续保留旧正则化配方，两者差异明确报告。
 
-- A100主机：`hhu-lab-a100-zhoujunyu` / `amax`，实际卡号1。
-- 根目录：`/home/zhoujunyu/tsk-classification-severity-v11-ordinal-20261119/`。
-- 固定源码：根目录`code/`，提交`8d29fd46d957f095219e113915d3ecf72a24052b`，启动时Git干净；同提交已快进合入R740本地`main`。
-- 开发分支：`user/tangshaokun/classification-v11-ordinal`；开发工作树与正式运行副本分离。
-- 解释器：`/home/zhoujunyu/tsk-classification-mae-20261110/environment/bin/python`，复用已验证环境，不重新安装。
-- 控制器PID `1416951`，首项CLOC训练PID `1417025`。PID只对应启动时记录。
-- `sequence.json`记录顺序、来源、运行阶段及子进程；`controller.log`保存控制器日志；`launch.json`保存启动与检查依据。
-- 每项产物为`runs/<cloc|conord|sol>/`、`logs/<method>.log`和`reports/<method>/validation_report.json`。训练完成后独立加载best验证，再启动下一项；任一步失败即停止队列。
+每轮覆盖全部2,128个训练来源，首轮共2,556次曝光、213批、重复曝光428次，各类抽样数`[504,474,820,528,230]`；无批内重复来源。曝光、优化步数和耗时与E0一起记录。
 
-15:39核查时，CLOC已完成第11轮正式训练与验证，历史最佳验证Macro-F1为66.34%，best/last均已保存。这是进行中的旧划分进度，ConOrd、SOL尚未开始正式训练。
-
-三项都使用同一v1.1冻结快照和下方日期划分，未加入预留路由集，测试继续封存。A100复用已有4161张原图副本，仅改清单中的本机图片路径；原始E0协议另存`data/source/parent_protocol.json`，标签库快照沿用`data/source/review.sqlite3`。
-
-共同配置为SigLIP2原图预训练、既有五视图骨干、seed42、真实batch12且不累积，最多60轮、验证Macro-F1选模及patience12。为保证批内配对，每轮覆盖全部2118个训练来源，再补430次采样，共2548次图像曝光、213个batch。首轮各类采样数为`[504,488,824,528,204]`。这比E0每轮曝光更多，比较时同时记录样本曝光、优化步和耗时。
-
-有序实验统一关闭MixUp、均匀标签平滑、文本／存在性辅助项和EMA。它们是共同骨干下的方法迁移比较，与E0还存在这些配方差异；后续判断具体机制收益时需要对应消融。
-
-| 方法 | 保留的机制与本次设置 | 预测规则 |
+| 方法 | 本次保留的机制 | 预测规则 |
 | --- | --- | --- |
-| CLOC | 加权硬标签CE＋多间隔N-pair；相邻间隔softplus且累积；训练准确率达95%或20轮后冻结间隔，继续第二阶段；第一阶段暂不早停 | 训练分类头argmax |
-| ConOrd | 论文平方等级差权重、负平方L2、温度0.07、含邻居数归一化；加可学习等级参考点中心损失 | 每轮用2118张训练原图重建特征库，固定k=10近邻平均等级后四舍五入 |
-| SOL，不改标签 | sigma=1、T=1、margin0.25、tau=0；随机判别与序关系损失；训练前及每轮末更新软加权等级中心；全批样本对 | 最小期望平方距离 |
+| 普通CE | 同采样与关闭辅助项的加权CE | 分类头argmax |
+| CLOC | 加权CE＋累积非负相邻间隔MMNP；训练准确率95%或20轮后冻结间隔；第一阶段保留早停保护 | 分类头argmax |
+| ConOrd | 平方等级差权重、负平方L2、温度0.07、邻居数归一化；平均L2参考点中心项 | 每轮用2,128张训练原图重建特征库，固定k=10近邻平均等级，上取.5并列 |
+| SOL，不改标签 | sigma1、T1、margin0.25、tau0；随机判别与序关系；训练前及逐轮刷新软加权中心，全批样本对 | 最小期望平方距离 |
 
-ConOrd按论文公式实现；作者当前代码的L2相似度未平方，且省略邻居数归一化。SOL按概率关系互斥完备的定义处理有限等级端点，并采用论文包含端点的序关系边界。CLOC使用按锚点平均的正负三元组归一化。迁移选择与作者提交号保存在源码`docs/classification-v11-ordinal.md`；这些差异不隐含原论文分数已复现。
-
-检查结果：完整CPU回归81项通过，4项GPU测试未选中；CUDA／预测修正后8项有序回归再次通过。A100三个方法均完成真实batch12、完整五视图、骨干全部解冻的前反向及AdamW更新；随后在正式8GiB上限和严格确定性设置下三项再次通过，峰值分配不超过4951MiB、缓存不超过6052MiB，结果保存在根目录`strict-unfrozen-smoke.json`。独立小数据队列用20张训练图、10张验证图、每项2轮，三个训练→checkpoint→独立best验证流程全部成功；短测成绩不作为正式结果。
-
-R740开发工作树在成果合入本地main、复制固定源码并核验正式训练后已回收；分支和提交保留。A100的运行源码和E0仍占用的旧工作树继续保留。
+迁移版本、作者提交和公式差异写在源码`docs/classification-v11-ordinal.md`。CLOC采用按锚点平均的正负三元组；ConOrd对比项采用论文平方距离及邻居数归一化，中心项采用作者代码的平均缩放；SOL处理有限等级端点及互斥完备关系。此前三方法均通过真实batch12完整解冻、严格确定性AMP/AdamW检查及20训练／10验证、每项2轮的小数据全流程，结果属于工程检查，未作为正式方法成绩。
 
 ## 数据与评价
 
-标签版本、完整复核数量和五级总分布由[标注工作台](classification-review.md#当前分类标签)维护。本轮读取主标注库生成一致快照，通过`raw/catalog.jsonl`定位数字ID图片；新标签覆盖训练、路由、验证和测试清单，来源归属及顺序沿用11月冻结协议。
+本轮主指标固定为**Macro-MAE、MAE、QWK、跨两级及以上错误率、Macro-F1**。同时保留Accuracy、逐类Precision／Recall／F1、混淆矩阵、重度支持量、重度低估数及跨至少两级的重度低估数。Macro-MAE先算每个真实等级的MAE，再对五级等权平均；等级距离采用0—4单位间隔的评价约定。
 
-| 集合 | 来源数 | 0无水华 | 1无明显 | 2轻度 | 3中度 | 4重度 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| E0训练 `expert_train` | 2118 | 405 | 393 | 738 | 471 | 111 |
-| 预留 `router_train` | 526 | 101 | 88 | 150 | 140 | 47 |
-| 验证 `val` | 362 | 66 | 65 | 153 | 66 | 12 |
-| 封存 `test` | 541 | 116 | 85 | 220 | 99 | 21 |
+- `best_macro_mae.ckpt`：验证`val/macro_rank_mae`最低。
+- `best_macro_f1.ckpt`：验证`val/macro_f1`最高。
+- `last.ckpt`：完整轮恢复，保存两套已更新的选模状态；同分保留较早轮。
 
-614张缺少可信日期的来源继续排除于正式划分，保留在`excluded.jsonl`；本次没有重新随机划分，也没有将路由集加入E0。测试清单只做成员、文件存在性和日期隔离检查，未运行测试推理。原图E0可直接使用已冻结清单，无需先生成三场景图片。
+每轮CSV／TensorBoard和训练进度记录五项主指标。manifest的`best_checkpoints`分别保存选中路径、轮次、分数和方向；兼容字段`best_checkpoint`指向Macro-MAE主模型。两套模型分别输出完整验证报告。实施以Macro-MAE作为早停主指标，patience12、上限60完整轮，CLOC第一阶段保护保留。不做交叉验证；测试在训练和方法选择期间封存，后续最终比较使用验证选出的模型。
 
-选模保持原图验证Macro-F1和patience12。训练成功后控制器加载best中的EMA权重，自动输出Accuracy、逐类Precision/Recall/F1、混淆矩阵、普通及宏平均等级绝对误差、相差至少两级错误、QWK、重度低估数量及逐图预测。序位距离采用0—4单位间隔的评价约定。验证重度只有12张，报告同时保留支持量及错误数。
+标注版本、全部复核数量和五级总分布由[标注工作台](classification-review.md#当前分类标签)维护。新根目录的`data/protocol.json`、`data/source/review.sqlite3`、`data/splits/`及`excluded.jsonl`保存冻结身份；未自动修改人工标签。
 
 ## 沿用的配方与必要适配
 
-`classification_severity_e0`继承最近一次`classification_siglip_regularized`：SigLIP2 Base图像骨干，1024画布与五个512视图，注意力及max融合，五分类／存在性头；温和photometric RandAugment、原几何增强、MixUp α0.2且概率0.5、EMA 0.999；batch2×累积6，16-mixed及梯度检查点。AdamW、weight decay0.05，骨干／头学习率5e-6／1e-4，最低5e-7，冻结5轮、预热3轮、余弦调度，最多60个完整epoch。
+E0继承`classification_siglip_regularized`：SigLIP2 Base图像骨干，1024画布与五个512视图（全图＋四个局部640裁剪），注意力及max融合；温和photometric RandAugment、几何增强、MixUp α0.2且概率0.5、EMA0.999；batch2×累积6，16-mixed及梯度检查点。AdamW、weight decay0.05，骨干／头学习率5e-6／1e-4，最低5e-7，冻结5轮、预热3轮与余弦调度。
 
-损失保持原类别加权CE、均匀平滑0.1、0.05存在性BCE与0.1固定文本辅助项；类别权重仅用新训练标签统计，约为`[1.0459,1.0779,0.5740,0.8994,3.8162]`。存在性沿用标注导出的`label>0`约定，第1级的业务含义继续按已有需求记录理解。
+损失保留类别加权CE、均匀平滑0.1、0.05存在性BCE与0.1固定文本辅助项。新训练权重仅统计2,128张来源，约为`[1.0330,1.1230,0.5630,0.9133,3.7009]`。存在性仍为`label>0`的既有辅助约定；第1级业务含义按标注需求解释。
 
-新任务必须同步类别名称、输出顺序、存在性及文本原型：已将旧形态描述替换为五级严重程度名称，未添加覆盖率、藻浓度等未经确认的物理阈值。原始图像预训练仍为同一SigLIP2官方权重，162个图像塔张量与配套文本模型逐项一致；分类头、优化器及训练状态重新初始化。
+类别名称和输出顺序对应新的五级语义，文本原型未加入未经确认的面积、浓度或毒性阈值；图像预训练仍为同一SigLIP2官方权重。文本余弦相似度0.9721—0.9961，轻／中／重之间0.9942—0.9961；均匀平滑与逐维类别权重的交互也保留在E0。它们是后续诊断／消融内容，见[有序分类研究](../../research/cyanobacteria-ordinal-classification/调研报告.md#2026-11-19重标完成后的改进路线)。
 
-新文本原型的余弦相似度为0.9721—0.9961；轻／中／重三者为0.9942—0.9961，区分度是后续文本消融需要检验的具体问题。原损失对平滑目标逐维乘类别权重的交互也保留在本次复现基线中，后续修正单独对照，详见[有序分类研究](../../research/cyanobacteria-ordinal-classification/调研报告.md#2026-11-19重标完成后的改进路线)。
+## 已替代的运行与产物
 
-代码适配完成73项CPU回归，4项GPU测试按项目默认规则未选中。新增检查覆盖来源及顺序保留、raw catalog映射、复核未完成拒绝、类别顺序契约，以及无需外部文本缓存的权重恢复。正式训练已实际完成首轮训练与验证，best/last继续由原Lightning回调保存。
+旧划分为训练2,118／预留路由526／验证362／测试541。R740旧E0于13:24启动，源码`0ac9b84`；A100旧CLOC→ConOrd→SOL队列于14:46启动，源码`8d29fd4`。两者于17:00左右因切换新协议停止，只中断本任务训练进程，保留best／last及日志；旧有序队列的ConOrd和SOL尚未开始。旧E0工作树已回收，原分支与提交可恢复。
+
+旧根目录分别为R740的`classification-severity-v11-e0-20261119`和A100的`tsk-classification-severity-v11-ordinal-20261119`。A100新划分17:01的一次单指标启动因本人随后要求双best而停止，归档在新根目录`history/20261119-170134-f1-only/`；17:10的双best运行重新初始化。较早的无验证固定最终轮草案标记为`superseded_draft_not_launched`，未用于正式训练。

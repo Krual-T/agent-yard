@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1训练与详细检查；采样重复已修复，按日期3:2训练验证和6:2:2三分候选待选择
+- [DATGS Wiki 的生成链路、并发与冲突](wiki/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) — 11月19日现状已复核：PG正文与修订、固定生成流水线、原文向量及Agent工具；冲突恢复缺口见最新报告
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1已按日期6:2:2隔离并平衡五级，双存Macro-MAE与Macro-F1最佳；E0和A100对照队列已重启
 - [多 Agent 协作：角色、Skill、验收与人的注意力](wiki/research/human-agent-collaboration/调研报告.md) — 对照个人实践、产品开发方法和人机协作论文，整理角色分工、成果验收、人工介入及可读交付的建议
 - [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 11月19日e561e6c已上线7860：聚类内存分配延迟修复，成员视图和分类双筛选可用，五版标签与账号逐表保留
-- [Yard 状态归属与后端复用](wiki/projects/codex-yard/thread-state-ownership.md) — 后端状态归属、预热生命周期与重复项目；11月19日空LifeKernel已移除，删除按钮修复已上线
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
