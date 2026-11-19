@@ -32,6 +32,7 @@ const probeProjectMarker = process.argv.includes('--probe-project-marker');
 const probeProjectOperations = process.argv.includes('--probe-project-operations');
 const probeProjectTouch = process.argv.includes('--probe-project-touch');
 const probeApproval = process.argv.includes('--probe-approval');
+const probeInputRequests = process.argv.includes('--probe-input-requests');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
 const probeActivityStream = process.argv.includes('--probe-activity-stream');
@@ -1295,6 +1296,104 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.waitForFunction(({ selector, draft }) => document.querySelector(selector)?.textContent === draft,
       { selector: editorSelector, draft });
   }
+  if (probeInputRequests && peer) {
+    const threadId = firstThreadId, turnId = 'input-request-fixture', itemId = 'requested-file-change', fileRequest = 731;
+    const thread = peer.threads.get(threadId)!;
+    if (variant.name.startsWith('mobile') && await page.locator('#app-shell-sidebar').isVisible()) {
+      await page.locator(sidebarToggle).first().click();
+    }
+    const retainedDraft = 'Draft kept while reviewing a request';
+    await page.locator(editorSelector).fill(retainedDraft);
+    const turn = fixtureTurn(turnId, [], 'inProgress');
+    thread.turns.push(turn);
+    peer.broadcast({ method: 'turn/started', params: { threadId, turn } });
+    thread.status = { type: 'active', activeFlags: ['waitingOnApproval'] };
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+    const item = { id: itemId, type: 'fileChange', status: 'inProgress',
+      changes: [{ path: join(thread.cwd, 'proposed-fixture.txt'), kind: { type: 'add' }, diff: '+isolated fixture\n' }] };
+    turn.items.push(item);
+    peer.broadcast({ method: 'item/started', params: { threadId, turnId, item } });
+    peer.broadcast({ id: fileRequest, method: 'item/fileChange/requestApproval', params: {
+      threadId, turnId, itemId, reason: 'Review the isolated edit', grantRoot: null, startedAtMs: Date.now(),
+    } });
+    try {
+      await page.getByRole('button', { name: /^(?:Deny|Reject|Don't allow)$/i }).waitFor({ timeout: 8_000 });
+    } finally { await take('file-approval', page, true); }
+    const approvalOptions = page.getByRole('button', { name: 'Approval options', exact: true });
+    await approvalOptions.click();
+    await take('file-approval-menu', page, true);
+    await writeFile(join(directory, variant.name + '-file-approval-menu.aria.txt'), await page.locator('body').ariaSnapshot());
+    await approvalOptions.click();
+    await page.getByRole('button', { name: /^(?:Deny|Reject|Don't allow)$/i }).click();
+    const response = await peer.waitFor(message => message.id === fileRequest && 'result' in message);
+    assert.deepEqual(response.result, { decision: 'decline' });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: fileRequest } });
+    peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: { ...item, status: 'declined' } } });
+    const questions = [
+      { id: 'color', header: 'Theme', question: 'Which theme should the isolated fixture use?', isOther: true, isSecret: false,
+        options: [{ label: 'Light (Recommended)', description: 'Use the light theme' }, { label: 'Dark', description: 'Use the dark theme' }] },
+      { id: 'label', header: 'Label', question: 'Which label should appear in the fixture?', isOther: true, isSecret: false,
+        options: [{ label: 'Example', description: 'A normal example' }, { label: 'Fixture', description: 'A fixture label' }] },
+    ];
+    const inputRequest = 732;
+    thread.status = { type: 'active', activeFlags: ['waitingOnUserInput'] };
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+    peer.broadcast({ id: inputRequest, method: 'item/tool/requestUserInput', params: {
+      threadId, turnId, itemId: 'input-questions', isBlocking: true, autoResolutionMs: null, questions,
+    } });
+    try {
+      await page.getByText(questions[0]!.question, { exact: true }).waitFor({ timeout: 8_000 });
+    } finally { await take('input-request', page, true); }
+    if (variant.name.startsWith('desktop')) await page.getByText('Needs input', { exact: true }).first().waitFor({ timeout: 5_000 });
+    await page.getByText('Waiting for your answer', { exact: true }).first().waitFor({ timeout: 5_000 });
+    await writeFile(join(directory, variant.name + '-input-request.aria.txt'), await page.locator('body').ariaSnapshot());
+    await page.getByRole('radio', { name: 'Dark', exact: true }).click();
+    await writeFile(join(directory, variant.name + '-input-request-selected.aria.txt'), await page.locator('body').ariaSnapshot());
+    await page.getByRole('radio', { name: 'Dark', exact: true }).press('Enter');
+    await page.getByText(questions[1]!.question, { exact: true }).waitFor({ timeout: 5_000 });
+    await page.getByRole('button', { name: 'Previous question', exact: true }).click();
+    assert.equal(await page.getByRole('radio', { name: 'Dark', exact: true }).getAttribute('aria-checked'), 'true');
+    await page.getByRole('button', { name: 'Next question', exact: true }).click();
+    await page.getByRole('textbox', { name: 'No, and tell ChatGPT what to do differently' }).fill('Custom fixture');
+    await take('input-request-last', page, true);
+    await writeFile(join(directory, variant.name + '-input-request-last.aria.txt'), await page.locator('body').ariaSnapshot());
+    const finish = page.getByRole('button', { name: /^(?:Submit|Send|Continue)$/ });
+    await finish.click({ timeout: 6_000 });
+    const answer = await peer.waitFor(message => message.id === inputRequest && 'result' in message);
+    assert.deepEqual(answer.result, { answers: { color: { answers: ['Dark'] }, label: { answers: ['Custom fixture'] } } });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: inputRequest } });
+    await page.getByText(questions[1]!.question, { exact: true }).waitFor({ state: 'hidden' });
+    await page.locator(editorSelector).waitFor({ state: 'visible' });
+    assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+    const secondEdit = { ...item, id: 'requested-second-file-change' };
+    turn.items.push(secondEdit);
+    peer.broadcast({ method: 'item/started', params: { threadId, turnId, item: secondEdit } });
+    peer.broadcast({ id: 733, method: 'item/fileChange/requestApproval', params: {
+      threadId, turnId, itemId: secondEdit.id, grantRoot: null, startedAtMs: Date.now(),
+    } });
+    await page.getByRole('button', { name: 'Allow once', exact: true }).click({ timeout: 5_000 });
+    assert.deepEqual((await peer.waitFor(message => message.id === 733 && 'result' in message)).result, { decision: 'accept' });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 733 } });
+    const thirdEdit = { ...item, id: 'requested-third-file-change' };
+    turn.items.push(thirdEdit);
+    peer.broadcast({ method: 'item/started', params: { threadId, turnId, item: thirdEdit } });
+    peer.broadcast({ id: 734, method: 'item/fileChange/requestApproval', params: {
+      threadId, turnId, itemId: thirdEdit.id, grantRoot: null, startedAtMs: Date.now(),
+    } });
+    await approvalOptions.click({ timeout: 5_000 });
+    await page.getByRole('menuitem', { name: 'Allow all edits', exact: true }).click({ timeout: 5_000 });
+    await writeFile(join(directory, variant.name + '-file-approval-all.aria.txt'), await page.locator('body').ariaSnapshot());
+    assert.deepEqual((await peer.waitFor(message => message.id === 734 && 'result' in message, 5_000)).result, { decision: 'acceptForSession' });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 734 } });
+    peer.broadcast({ id: 735, method: 'item/tool/requestUserInput', params: {
+      threadId, turnId, itemId: 'dismissed-input', isBlocking: true, autoResolutionMs: null, questions: questions.slice(0, 1),
+    } });
+    await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 5_000 });
+    assert.deepEqual((await peer.waitFor(message => message.id === 735 && 'result' in message, 5_000)).result, { answers: {} });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 735 } });
+    await page.locator(editorSelector).waitFor({ state: 'visible' });
+    assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+  }
   // The reference may open a native destination chooser; validate the source action against the real CLI separately.
   if (probeMessageMenu && peer && !reference) {
     const more = page.locator('[data-app-shell-main-content-layout]').getByRole('button', { name: 'More actions', exact: true }).last();
@@ -1593,7 +1692,7 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        const selectedVariants = probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
+        const selectedVariants = probeInputRequests ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
           : probeProjectHover ? variants.slice(0, 2) : probeProjectOperations || probeProjectMarker ? variants.slice(0, 1)
           : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeActivityStream || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
@@ -1632,7 +1731,7 @@ try {
         homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy, recentsVerified: probeRecents,
         activityStreamVerified: probeActivityStream, projectHoverVerified: probeProjectHover,
         projectMarkerVerified: probeProjectMarker && entries.some(entry => entry.sourceWorkspace),
-        projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch };
+        projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch, inputRequestsVerified: probeInputRequests };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

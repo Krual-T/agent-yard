@@ -1,4 +1,4 @@
-import { ChevronRight, FilePenLine, Globe, Plug, SquareTerminal } from 'lucide-react';
+import { ChevronRight, CircleHelp, FilePenLine, Globe, ListChecks, Plug, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
@@ -21,10 +21,10 @@ function activityLabel(turn: TurnSummary) {
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
 }
 
-function ActivityDetails({ title, openTitle, icon, children }: { title: string; openTitle?: string; icon: ReactNode; children(): ReactNode }) {
+function ActivityDetails({ title, openTitle, icon, children }: { title: ReactNode; openTitle?: string; icon: ReactNode; children(): ReactNode }) {
   const [open, setOpen] = useState(false);
   return <details className="yard-source-activity-item" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary title={title}>{icon}<span>{open && openTitle ? openTitle : title}</span><ChevronRight className="yard-source-activity-caret" size={12} aria-hidden="true" /></summary>
+    <summary title={typeof title === 'string' ? title : undefined}>{icon}<span>{open && openTitle ? openTitle : title}</span><ChevronRight className="yard-source-activity-caret" size={12} aria-hidden="true" /></summary>
     {open && <div className="yard-source-activity-detail">{children()}</div>}
   </details>;
 }
@@ -34,6 +34,17 @@ function OutputText({ label, text }: { label: string; text: string }) {
     <pre aria-label={label} tabIndex={0}>{text}</pre>
     <MessageCopy label={'Copy ' + label.toLowerCase()} text={text} />
   </div>;
+}
+
+export function fileChangeSummary(path: string, diff: unknown) {
+  const end = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
+  const directory = path.slice(0, end), name = path.slice(end);
+  let added = 0, removed = 0;
+  if (typeof diff === 'string') for (const line of diff.split('\n')) {
+    if (/^\+(?!\+\+ )/.test(line)) added++;
+    else if (/^-(?!-- )/.test(line)) removed++;
+  }
+  return { directory, name, added, removed };
 }
 
 function toolLabel(item: ThreadItemSummary) {
@@ -80,8 +91,10 @@ function ActivityItem({ item }: { item: ThreadItemSummary }) {
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
-    const title = item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' :
-      item.status === 'declined' ? 'File changes declined' : 'Changed files';
+    const rejected = changes.map(record).filter(change => typeof change.path === 'string');
+    const file = rejected.length === 1 ? fileChangeSummary(String(rejected[0]!.path), rejected[0]!.diff) : undefined;
+    const title = item.status === 'declined' ? (file ? <>Rejected <span className="yard-source-edit-name">{file.name}</span> +{file.added} -{file.removed}</> :
+      'Rejected file changes') : item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' : 'Changed files';
     return <ActivityDetails icon={<FilePenLine size={14} aria-hidden="true" />} title={title}>
       {() => <>
         <ul>{changes.map((value, index) => {
@@ -145,14 +158,17 @@ export function LiveActivityGroup({ items }: { items: ThreadItemSummary[] }) {
   </ActivityDetails>;
 }
 
-export function TurnActivity({ threadId, hostId, turn }: { threadId: string; hostId: string; turn: TurnSummary }) {
-  const [open, setOpen] = useState(false);
+export function TurnActivity({ threadId, hostId, turn, awaitingEdit, waitingForInput }: {
+  threadId: string; hostId: string; turn: TurnSummary; awaitingEdit?: string; waitingForInput?: boolean;
+}) {
+  const [expanded, setExpanded] = useState<boolean>();
   const [snapshot, setSnapshot] = useState<ThreadItemSummary[]>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const loading = useRef(false);
   const live = turn.status === 'inProgress', full = turn.itemsView === 'full';
-  const items = (snapshot ?? turn.items).filter(isActivity);
+  const items = (snapshot ?? turn.items).filter(item => isActivity(item) && item.id !== awaitingEdit);
+  const open = expanded ?? (live && (waitingForInput || items.some(item => item.type === 'fileChange' && item.status === 'declined')));
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || live) return;
     loading.current = true;
@@ -163,12 +179,17 @@ export function TurnActivity({ threadId, hostId, turn }: { threadId: string; hos
   }, [snapshot, full, live, hostId, threadId, turn.id]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
   return <div className="yard-source-turn-activity">
-    <button type="button" aria-expanded={open} className="yard-source-turn-activity-toggle"
-      onClick={() => setOpen(value => !value)}>{activityLabel(turn)} <ChevronRight size={14} aria-hidden="true" /></button>
+    {live && !items.length && !waitingForInput ? <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
+      <button type="button" aria-expanded={!!open} className="yard-source-turn-activity-toggle"
+        onClick={() => setExpanded(!open)}>{activityLabel(turn)} <ChevronRight size={14} aria-hidden="true" /></button>}
     {open && <div className="yard-source-turn-activity-body" aria-busy={pending}>
       {pending && <p role="status">Loading activity…</p>}
       {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
       {items.map(item => <ActivityItem key={item.id} item={item} />)}
+      {waitingForInput && <>
+        <p className="yard-source-waiting-activity"><CircleHelp size={14} aria-hidden="true" />Asking questions</p>
+        <p className="yard-source-waiting-activity" role="status"><ListChecks size={14} aria-hidden="true" />Waiting for your answer</p>
+      </>}
     </div>}
   </div>;
 }

@@ -5,9 +5,10 @@ import { createNewTab, type NewTabMenu } from '../native/new-tab-view.tsx';
 export const NewTab = createNewTab(React);
 
 type DropdownProps = React.ComponentProps<NewTabMenu['Dropdown']>;
-export function ToolMenu({ triggerButton, onCloseAutoFocus, children, label, align = 'end', className = '', deferContent = false }:
+export function ToolMenu({ triggerButton, onCloseAutoFocus, children, label, align = 'end', side = 'bottom', className = '', deferContent = false }:
   Omit<DropdownProps, 'align' | 'onCloseAutoFocus'> & {
-    label: string; align?: 'start' | 'end'; className?: string; deferContent?: boolean; onCloseAutoFocus?: DropdownProps['onCloseAutoFocus'];
+    label: string; align?: 'start' | 'end'; side?: 'top' | 'bottom'; className?: string; deferContent?: boolean;
+    onCloseAutoFocus?: DropdownProps['onCloseAutoFocus'];
   }) {
   const id = React.useId();
   const trigger = React.useRef<HTMLButtonElement>(null);
@@ -19,9 +20,9 @@ export function ToolMenu({ triggerButton, onCloseAutoFocus, children, label, ali
     const anchor = trigger.current.getBoundingClientRect();
     const { width, height } = surface.getBoundingClientRect();
     surface.style.left = Math.max(8, Math.min(align === 'start' ? anchor.left : anchor.right - width, innerWidth - width - 8)) + 'px';
-    surface.style.top = Math.max(8, Math.min(anchor.bottom + 4, innerHeight - height - 8)) + 'px';
+    surface.style.top = Math.max(8, Math.min(side === 'top' ? anchor.top - height - 4 : anchor.bottom + 4, innerHeight - height - 8)) + 'px';
     if (!surface.contains(document.activeElement)) menuItems(surface)[0]?.focus({ preventScroll: true });
-  }, [align, open]);
+  }, [align, open, side]);
   return <>
     {React.cloneElement(triggerButton as React.ReactElement<React.ComponentPropsWithRef<'button'>>, {
       ref: trigger, popoverTarget: id, 'aria-haspopup': 'menu', 'aria-expanded': open,

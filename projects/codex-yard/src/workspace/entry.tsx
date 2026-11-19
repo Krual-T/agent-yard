@@ -12,7 +12,7 @@ import { TurnStream } from './turn-stream.ts';
 import { ArchiveConfirmation, HeaderChatActions, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { copyChat } from './thread-copy.ts';
-import { useCommandApprovals } from './command-approvals.tsx';
+import { useTurnRequests } from './turn-requests.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { HomeTerminal } from './home-terminal.tsx';
 import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
@@ -93,7 +93,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
   const [pending, setPending] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const [running, setRunning] = useState(() => new Map<string, boolean>());
-  const approvals = useCommandApprovals();
+  const turnRequests = useTurnRequests();
   const closeMenu = useCallback(() => setMenu(undefined), []);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -179,7 +179,8 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
     const selected = route === active && section === selectedSection;
     const key = section + ':' + route;
     const target = { id: thread.id, hostId, pinned: section === 'pinned', key, title: thread.title };
-    const needsApproval = approvals.some(approval => approval.hostId === hostId && approval.threadId === thread.id);
+    const needsApproval = turnRequests.some(request => request.kind !== 'input' && request.hostId === hostId && request.threadId === thread.id);
+    const needsInput = !needsApproval && turnRequests.some(request => request.kind === 'input' && request.hostId === hostId && request.threadId === thread.id);
     const isRunning = running.get(route) ?? thread.active;
     return <div key={thread.id} className="yard-source-thread-group" data-in-project={section === 'project' || undefined}>
       {editing === key ? <ThreadNameEditor name={thread.title} rename={name => rename(thread.id, name, hostId)}
@@ -202,8 +203,9 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
         if (!pending) setMenu({ ...target, x, y: bottom, trigger });
       }}>
         <span dir="auto">{thread.title}</span>
-        {needsApproval ? <span className="yard-source-approval-badge">Awaiting approval</span>
-          : isRunning && <span className="yard-source-thread-activity" role="status" aria-label="Working" />}
+        {needsApproval && <span className="yard-source-approval-badge">Awaiting approval</span>}
+        {needsInput && section !== 'project' && <span className="yard-source-approval-badge" data-needs-input="">Needs input</span>}
+        {isRunning && !needsInput && <span className="yard-source-thread-activity" role="status" aria-label="Working" />}
       </button>
       <div className="yard-source-thread-quick" data-menu-open={menu?.key === key || undefined}>
         <button type="button" title={target.pinned ? 'Unpin chat' : 'Pin chat'} aria-label={target.pinned ? 'Unpin chat' : 'Pin chat'}

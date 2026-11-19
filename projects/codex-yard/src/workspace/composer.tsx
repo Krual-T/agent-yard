@@ -16,7 +16,7 @@ import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './comp
 import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
-import { CommandApprovalCard, useCommandApproval } from './command-approvals.tsx';
+import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } from './turn-requests.tsx';
 import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messages.tsx';
 import { ProjectMarker } from './project-marker.tsx';
 
@@ -155,8 +155,11 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const queueBusy = useRef(false);
   const stopRequested = useRef<string | undefined>(undefined);
   const [stopping, setStopping] = useState<string>();
-  const approval = useCommandApproval(stream?.threadId, hostId);
+  const request = useTurnRequest(stream?.threadId, hostId);
+  const blocked = request && isBlockingRequest(request);
   const subscribe = stream?.subscribe ?? noStream;
+  const requestedEdit = useSyncExternalStore(subscribe, () => request?.kind === 'file' && stream
+    ? editForRequest(request, mergeLiveTurns(historyTurns, stream.read())) : undefined);
   const latestStatus = useSyncExternalStore(subscribe, () => stream && mergeLiveTurns(historyTurns, stream.read()).at(-1)?.status);
   const activeTurn = useSyncExternalStore(subscribe, () => {
     const latest = stream && mergeLiveTurns(historyTurns, stream.read()).at(-1);
@@ -222,7 +225,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
 
   async function submit() {
     const editor = view.current;
-    if (!editor || !onSend || busy.current || queueBusy.current || approval || options.pending || attachments.pending) return;
+    if (!editor || !onSend || busy.current || queueBusy.current || blocked || options.pending || attachments.pending) return;
     const doc = editor.state.doc;
     const text = doc.textBetween(0, doc.content.size, '\n');
     if ((!text.trim() && !attachments.items.length) || editor.composing) return;
@@ -319,6 +322,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   return <form className="min-w-0 w-full" data-codex-composer-root="" data-composer-placement={home ? 'home' : 'thread'}
     onSubmit={event => { event.preventDefault(); void submit(); }}
     onPasteCapture={event => {
+      if (blocked) return;
       const files = Array.from(event.clipboardData.files);
       if (!files.length || event.clipboardData.getData('text/plain').trim()) return;
       event.preventDefault();
@@ -326,6 +330,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     }}
     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
     onDropCapture={event => {
+      if (blocked) return;
       const files = Array.from(event.dataTransfer.files);
       if (!files.length) return;
       event.preventDefault();
@@ -335,7 +340,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       <p className="yard-source-composer-error" role="alert">{failure ?? options.failure ?? attachments.error ?? queue.error}</p>}
     {!home && <FullAccessNotice options={options} />}
     {projects && <ProjectRail {...projects} />}
-    {stream && !approval && <QueuedMessages items={queue.items} mode={queue.mode} active={!!activeTurn}
+    {stream && !blocked && <QueuedMessages items={queue.items} mode={queue.mode} active={!!activeTurn}
       paused={latestStatus === 'interrupted'} disabled={queuePending || status !== 'idle' || !!queue.error}
       setMode={mode => void runQueue(() => queue.setMode(mode))}
       edit={item => void runQueue(current => editQueued(item, current))}
@@ -352,8 +357,9 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
           if (current()) stream.acknowledge(turn);
         }
       })} />}
-    {approval && <CommandApprovalCard approval={approval} />}
-    <div hidden={!!approval} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
+    {request && <TurnRequestCard key={JSON.stringify([request.hostId, request.threadId, request.id])}
+      request={request} edit={requestedEdit} />}
+    <div hidden={!!blocked} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout="multiline" data-composer-body="">
