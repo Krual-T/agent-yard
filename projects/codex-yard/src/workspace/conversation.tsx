@@ -1,15 +1,17 @@
-import { ChevronRight, CircleAlert, Split } from 'lucide-react';
+import { ChevronRight, CircleAlert, Pencil, Split } from 'lucide-react';
 import * as React from 'react';
 import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../native/turn-progress.ts';
-import { history, interruptTurn, onTurnCompleted, readContinuationTurns } from './host.ts';
+import { history, interruptTurn, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, replaceLatestMessage } from './host.ts';
+import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
-import { attachedPrompt } from './composer-input.ts';
+import { attachedPrompt, editablePrompt, type EditablePrompt } from './composer-input.ts';
 import { outputPluginPath, outputPluginSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
+import { PromptEdit } from './prompt-edit.tsx';
 import { isActivity, TurnActivity } from './turn-activity.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { isInputRequest, useTurnRequest } from './turn-requests.tsx';
@@ -22,8 +24,8 @@ const TurnProgress = createTurnProgressSurface(React);
 function TurnTime({ seconds }: { seconds: number }) {
   const time = new Date(seconds * 1000);
   if (!Number.isFinite(time.getTime())) return null;
-  messageDate ??= new Intl.DateTimeFormat(navigator.language, { year: 'numeric', month: 'long', day: 'numeric' });
-  messageTime ??= new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' });
+  messageDate ??= new Intl.DateTimeFormat(document.documentElement.lang, { year: 'numeric', month: 'long', day: 'numeric' });
+  messageTime ??= new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' });
   return <time className="yard-source-turn-time" dateTime={time.toISOString()}>
     {messageDate.format(time) + ' at ' + messageTime.format(time).replace(/^0(?=\d)/, '')}
   </time>;
@@ -69,7 +71,9 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
   </article>;
 });
 
-const PromptMessage = memo(function PromptMessage({ item, hostId }: { item: ThreadItemSummary; hostId: string }) {
+const PromptMessage = memo(function PromptMessage({ item, hostId, edit, editButton }: {
+  item: ThreadItemSummary; hostId: string; edit?: () => void; editButton?: Ref<HTMLButtonElement>;
+}) {
   if (!Array.isArray(item.content)) return null;
   return <div className="yard-source-user-turn">
     <h4 className="sr-only">You said:</h4>
@@ -93,6 +97,8 @@ const PromptMessage = memo(function PromptMessage({ item, hostId }: { item: Thre
     <div className="yard-source-message-actions">
       <MessageCopy label="Copy message" text={item.content.flatMap(part =>
         part?.type === 'text' && typeof part.text === 'string' ? [attachedPrompt(part.text).text] : []).join('\n')} />
+      {edit && <button ref={editButton} type="button" className="yard-source-message-icon" aria-label="Edit message"
+        title="Edit message" onClick={edit}><Pencil size={14} aria-hidden="true" /></button>}
     </div>
   </div>;
 });
@@ -110,18 +116,22 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     stream.connect();
     let current = true;
     let revision = 0;
+    let replace = false;
     const report = (error: unknown) => { if (current) setFailure({ view, message: String(error) }); };
     void (view.pending ?? history(id, null, hostId)).then(page => {
       if (!current || revision) return;
       setSelected({ view, page });
       stream.persisted(page.turns);
     }, error => { if (!revision) report(error); });
-    const unsubscribe = onTurnCompleted(id, () => {
+    const unsubscribe = onConversationHistoryChanged(id, reverted => {
+      replace ||= reverted;
       const requested = ++revision;
       void history(id, null, hostId).then(latest => {
         if (!current || requested !== revision) return;
+        const replaceHistory = replace;
+        replace = false;
         setSelected(current => {
-          if (current?.view !== view) return { view, page: latest };
+          if (replaceHistory || current?.view !== view) return { view, page: latest };
           const latestIds = new Set(latest.turns.map(turn => turn.id));
           return { view, page: { ...current.page, thread: latest.thread ?? current.page.thread,
             turns: [...current.page.turns.filter(turn => !latestIds.has(turn.id)), ...latest.turns] } };
@@ -144,13 +154,59 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
-export function Transcript({ page, stream, more, branch, openChanges, stop, label = 'Conversation' }: {
+export function Transcript({ page, stream, more, branch, openChanges, stop, runMessageEdit, label = 'Conversation' }: {
   page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges;
-  stop?(turnId: string): Promise<void>; label?: string;
+  stop?(turnId: string): Promise<void>; runMessageEdit?: RunMessageEdit; label?: string;
 }) {
   const request = useTurnRequest(stream.threadId, stream.hostId);
   const live = useSyncExternalStore(stream.subscribe, stream.read);
   const turns = useMemo(() => mergeLiveTurns(page?.turns, live), [page?.turns, live]);
+  const last = turns.at(-1);
+  const latestMessages = last?.items.filter(item => item.type === 'userMessage');
+  const editItem = page && !page.thread?.ephemeral && last?.status !== 'inProgress' && latestMessages?.length === 1
+    ? latestMessages[0] : undefined;
+  const latestPrompt = runMessageEdit && editItem ? editablePrompt(editItem) : undefined;
+  const [edit, setEdit] = useState<{ turnId: string; itemId: string; prompt: EditablePrompt }>();
+  const [editText, setEditText] = useState('');
+  const [editError, setEditError] = useState<string>();
+  const [editStatus, setEditStatus] = useState<'idle' | 'pending' | 'locked'>('idle');
+  const editSubmitting = useRef(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const restoreEditFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!edit && restoreEditFocus.current) { restoreEditFocus.current = false; editButton.current?.focus(); }
+  }, [edit]);
+  function closeEdit() {
+    if (editSubmitting.current) return;
+    restoreEditFocus.current = true;
+    setEdit(undefined);
+  }
+  async function sendEdit() {
+    if (!edit || !runMessageEdit || editStatus !== 'idle' || editSubmitting.current) return;
+    if (last?.id !== edit.turnId || editItem?.id !== edit.itemId) {
+      setEditError('The latest message changed. Review the conversation before editing.');
+      setEditStatus('locked');
+      return;
+    }
+    editSubmitting.current = true;
+    setEditError(undefined);
+    setEditStatus('pending');
+    try {
+      await runMessageEdit(async current => {
+        const { turn } = await replaceLatestMessage(stream.threadId, edit.turnId, edit.prompt.input(editText.trim()), stream.hostId, current);
+        if (current()) stream.acknowledge(turn);
+      });
+      setEditStatus('idle');
+      setEdit(undefined);
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : String(error));
+      setEditStatus(error instanceof MessageEditStopped ? 'locked' : 'idle');
+    } finally { editSubmitting.current = false; }
+  }
+  const editInPlace = edit && turns.some(turn => turn.id === edit.turnId && turn.items.some(item => item.id === edit.itemId));
+  const inlineEdit = edit ? <PromptEdit prompt={edit.prompt} text={editText} change={setEditText}
+    cancel={closeEdit} send={() => void sendEdit()} pending={editStatus === 'pending'} locked={editStatus === 'locked'}
+    error={editError} hostId={stream.hostId} /> : undefined;
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -214,7 +270,18 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, labe
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
         {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
-        {turn.items.map(item => item.type === 'userMessage' ? <PromptMessage key={item.id} item={item} hostId={stream.hostId} /> : null)}
+        {turn.items.map(item => {
+          if (item.type !== 'userMessage') return null;
+          if (edit?.turnId === turn.id && edit.itemId === item.id) return <React.Fragment key={item.id}>{inlineEdit}</React.Fragment>;
+          const canEdit = !edit && item === editItem && !!latestPrompt;
+          return <PromptMessage key={item.id} item={item} hostId={stream.hostId} editButton={canEdit ? editButton : undefined}
+            edit={canEdit ? () => {
+              setEdit({ turnId: turn.id, itemId: item.id, prompt: latestPrompt });
+              setEditText(latestPrompt.text);
+              setEditStatus('idle');
+              setEditError(undefined);
+            } : undefined} />;
+        })}
         {active && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
           working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
           interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
@@ -233,6 +300,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, labe
         </div>}
       </div>;
     })}
+    {!editInPlace && inlineEdit}
     </div>
   </div>;
 }

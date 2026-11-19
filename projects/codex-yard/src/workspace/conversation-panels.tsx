@@ -37,7 +37,8 @@ function Sidechat({ view, transferError }: { view: ConversationView; transferErr
   return <>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation"
-      stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()} />
+      stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
+      runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
     <div className="yard-source-composer">
       <Composer ref={composer} scope={stream.threadId} label="Work with Codex" stream={stream} historyTurns={page?.turns}
         onSend={page ? async (text, _permission, attachments) => {

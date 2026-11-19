@@ -68,6 +68,12 @@ export class TurnStream {
     if (message.type !== 'mcp-notification' || message.hostId !== this.hostId || typeof message.method !== 'string') return;
     const params = record(message.params);
     if (params.threadId !== this.threadId) return;
+    if (message.method === 'thread/reverted') {
+      this.turns.clear();
+      this.finishedItems.clear();
+      this.schedule();
+      return;
+    }
     if (message.method === 'turn/started' || message.method === 'turn/completed') {
       const turn = record(params.turn);
       if (typeof turn.id !== 'string') return;

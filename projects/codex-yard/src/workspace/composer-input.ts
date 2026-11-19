@@ -23,3 +23,21 @@ export function attachedPrompt(text: string): { text: string; attachments: Promp
   }
   return { text: text.slice(boundary + requestHeading.length, -1), attachments };
 }
+import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import { record } from '../native/protocol.ts';
+
+
+export function editablePrompt(item: ThreadItemSummary) {
+  if (!Array.isArray(item.content)) return;
+  const parts = item.content.map(record);
+  const text = parts.filter(part => part.type === 'text');
+  // Positional annotations need a rich editor round trip. Don't strip them.
+  if (text.length !== 1 || typeof text[0].text !== 'string' ||
+      Array.isArray(text[0].text_elements) && text[0].text_elements.length) return;
+  const prompt = attachedPrompt(text[0].text);
+  return { ...prompt, hasFiles: !!prompt.attachments.length || parts.some(part => part.type === 'image' || part.type === 'localImage'),
+    input: (value: string) => parts.map(part => part === text[0]
+      ? { ...part, text: composerInput(value, prompt.attachments)[0].text, text_elements: [] } : part) };
+}
+
+export type EditablePrompt = NonNullable<ReturnType<typeof editablePrompt>>;

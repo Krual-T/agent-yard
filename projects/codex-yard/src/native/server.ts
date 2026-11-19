@@ -90,6 +90,14 @@ const mime: Record<string, string> = {
   '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg',
 };
 const compress = promisify(gzip);
+const defaultAppLocale = 'zh-CN';
+function workspaceLocale(override: unknown) {
+  if (typeof override === 'string') {
+    try { return Intl.getCanonicalLocales(override.trim().replaceAll('_', '-'))[0] ?? defaultAppLocale; }
+    catch { /* Use the same default as locale-info. */ }
+  }
+  return defaultAppLocale;
+}
 function serverVersion(connection: CodexConnection) {
   return connection.server?.userAgent.match(/^[^/]+\/(\S+)/)?.[1] ?? null;
 }
@@ -184,7 +192,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     return rendererCache.load('web:' + file, () => loadWebResource(file, path, true), true, brotliStartupBundles.has(url));
   }));
   const sourceHtml = options.sourceWorkspace ? withVisualFeedback([
-    '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+    '<!doctype html><html lang="' + defaultAppLocale + '"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Codex Yard</title>',
     '<meta name="yard-source-workspace" content="true">',
     // Start the independent host connection while the browser fetches CSS.
@@ -669,7 +677,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
         const route = initialWorkspaceRoute(null, url.search, path);
-        const html = sourceHtml && !usesPinnedToolRenderer(route) ? sourceHtml : pinnedToolHtml;
+        const html = sourceHtml && !usesPinnedToolRenderer(route)
+          ? sourceHtml.replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">')
+          : pinnedToolHtml;
         response.writeHead(200, { 'Content-Type': mime['.html'] });
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
         return;
@@ -1277,7 +1287,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         return { success: true };
       }
       case 'os-info': return { platform: 'linux', osVersion: 'Web', osRelease: 'Web', isSystemBackdropSupported: false, isVsCodeRunningInsideWsl: false, isCodexRunningInsideWsl: false };
-      case 'locale-info': return { ideLocale: 'zh-CN', systemLocale: 'zh-CN' };
+      case 'locale-info': return { ideLocale: defaultAppLocale, systemLocale: defaultAppLocale };
       case 'codex-home':
       case 'home-directory': {
         if (hostId !== 'local') await connectedFor(client, connections, hostId);

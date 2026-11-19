@@ -392,6 +392,20 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-transcript p { white-space: pre-wrap; }
 .yard-source-user-turn { display: flex; flex-direction: column; align-items: flex-end; }
 .yard-source-user-message { align-self: flex-end; max-width: 70%; padding: 10px 16px; }
+.yard-source-prompt-edit { display: flex; flex-direction: column; min-width: 0; margin-inline: 1px; font-size: 1rem; line-height: 1.5; }
+.yard-source-prompt-edit-field { max-height: min(40vh, 280px);
+  padding: 12px 12px 0; margin-block-end: 8px; overflow: auto; overflow-wrap: anywhere; line-height: 1.35; }
+.yard-source-prompt-edit .ProseMirror { min-height: 40px; outline: none; overflow-wrap: anywhere; white-space: pre-wrap; }
+.yard-source-prompt-edit > .yard-source-attachment-row { margin: 12px 12px 0; }
+.yard-source-prompt-edit > footer { display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 0 12px 12px; }
+.yard-source-prompt-edit > footer > button:not(.yard-source-message-icon) {
+  min-height: 28px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: var(--radius-button-toolbar, 10px);
+  background: var(--color-surface); color: var(--color-text-primary); font-size: var(--text-sm); line-height: 18px;
+}
+.yard-source-prompt-edit > footer > button[type="submit"] { background: var(--color-text-primary); color: var(--color-surface); }
+.yard-source-prompt-edit > footer > button:disabled { opacity: .4; }
+.yard-source-prompt-edit > footer > button:not(:disabled):is(:hover, :focus-visible) { filter: brightness(.9); }
+.yard-source-prompt-edit-error { margin: 0 12px 8px; color: var(--color-text-danger); }
 .yard-source-message-actions { display: flex; gap: 4px; align-items: center; min-height: 24px; margin-block-start: 6px; }
 .yard-source-agent-message .yard-source-message-actions { gap: 2px; margin-block-start: 6px; margin-inline-start: -4px; }
 .yard-source-user-turn .yard-source-message-actions { margin-block-start: 4px; margin-inline-end: 4px; }

@@ -5,7 +5,7 @@ import { closeHistory, history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { Fragment, Schema, type Node } from 'prosemirror-model';
 import { EditorState, Plugin, Selection } from 'prosemirror-state';
-import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
+import { Decoration, DecorationSet, EditorView, type DirectEditorProps } from 'prosemirror-view';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
 import { record } from '../native/protocol.ts';
@@ -101,6 +101,24 @@ function placeholder(label: string) {
   });
 }
 
+export function mountPromptEditor(mount: HTMLElement, text: string, label: string, onChange: (text: string) => void,
+  attributes: NonNullable<DirectEditorProps['attributes']> = {}) {
+  const editor = new EditorView(mount, {
+    state: EditorState.create({ doc: content(text), schema,
+      plugins: [placeholder(label), history(), keymap({
+        'Mod-z': undo, 'Shift-Mod-z': redo, 'Mod-y': redo, 'Shift-Enter': splitBlock,
+      }), keymap(baseKeymap)] }),
+    attributes: { ...attributes, 'aria-label': label, 'aria-multiline': 'true',
+      'aria-placeholder': label, role: 'textbox', tabindex: '0', dir: 'auto' },
+    dispatchTransaction(transaction) {
+      const next = editor.state.apply(transaction);
+      editor.updateState(next);
+      if (transaction.docChanged) onChange(next.doc.textBetween(0, next.doc.content.size, '\n'));
+    },
+  });
+  return editor;
+}
+
 type ProjectPicker = { menuId: string; options: StartupProject[]; selected?: StartupProject; select(id?: string): void };
 
 function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
@@ -133,7 +151,9 @@ function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
 
 const noStream = () => () => {};
 
-export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void; stop(turnId: string): Promise<void> };
+export type RunMessageEdit = (run: (stillSelected: () => boolean) => Promise<void>) => Promise<void>;
+export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void; stop(turnId: string): Promise<void>;
+  runMessageEdit: RunMessageEdit };
 
 export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, openChanges, destinationKnown = true }: {
   ref?: Ref<ComposerHandle>;
@@ -189,6 +209,16 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
     stop,
+    async runMessageEdit(run) {
+      const editor = view.current;
+      if (!editor || busy.current || queueBusy.current || options.pending || blocked) {
+        throw new Error('Wait for the current message operation to finish.');
+      }
+      busy.current = true;
+      setStatus('sending');
+      try { await run(() => view.current === editor); }
+      finally { busy.current = false; setStatus('idle'); }
+    },
     appendOutput(type) {
       const editor = view.current;
       if (!editor || editor.composing) return;
@@ -200,30 +230,17 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       editor.dispatch(transaction.replaceWith(transaction.selection.from, transaction.selection.to, prompt));
       editor.dispatch(closeHistory(editor.state.tr));
     },
-  }), [stop]);
+  }), [stop, options.pending, blocked]);
   useLayoutEffect(() => {
     const saved = drafts()[scope];
     recoveredFiles.current = draftFiles(scope);
-    const editor = new EditorView(mount.current!, {
-      state: EditorState.create({ doc: content(typeof saved === 'string' ? saved : ''), schema,
-        plugins: [placeholder(label), history(), keymap({
-          'Mod-z': undo, 'Shift-Mod-z': redo, 'Mod-y': redo, 'Shift-Enter': splitBlock,
-        }), keymap(baseKeymap)] }),
-      attributes: { 'data-codex-composer': 'true', 'data-composer-markdown': '', 'aria-label': label,
-        'aria-multiline': 'true', 'aria-placeholder': label, role: 'textbox', tabindex: '0', dir: 'auto' },
-      dispatchTransaction(transaction) {
-        const next = editor.state.apply(transaction);
-        editor.updateState(next);
-        if (transaction.docChanged) {
-          const current = drafts();
-          const text = next.doc.textBetween(0, next.doc.content.size, '\n');
-          setPopulated(!!text.trim());
-          if (text) current[scope] = text;
-          else delete current[scope];
-          void writeAtom(draftKey, current).catch(console.error);
-        }
-      },
-    });
+    const editor = mountPromptEditor(mount.current!, typeof saved === 'string' ? saved : '', label, text => {
+      const current = drafts();
+      setPopulated(!!text.trim());
+      if (text) current[scope] = text;
+      else delete current[scope];
+      void writeAtom(draftKey, current).catch(console.error);
+    }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' });
     view.current = editor;
     if (recoveredFiles.current.length) attachments.restore(recoveredFiles.current);
     return () => { view.current = null; editor.destroy(); };

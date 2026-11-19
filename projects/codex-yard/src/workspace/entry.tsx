@@ -645,7 +645,8 @@ function App() {
         {stream ? <WorkspaceOutputLinks value={hostId === 'local' && page?.thread?.cwd ?
           { cwd: page.thread.cwd, open: file => panels.current?.openOutput(file) } : null}>
           <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
-            stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()} />
+            stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
+            runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
         </WorkspaceOutputLinks> : <div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>
@@ -710,7 +711,6 @@ function syncTheme() {
   document.documentElement.dataset.theme = theme.matches ? 'dark' : 'light';
 }
 const html = document.documentElement;
-html.lang = navigator.language;
 const stored = browserAtoms();
 const width = stored['sidebar-width'];
 if (typeof width === 'number' && Number.isFinite(width)) html.style.setProperty('--yard-source-sidebar-width', Math.max(240, Math.min(520, width)) + 'px');

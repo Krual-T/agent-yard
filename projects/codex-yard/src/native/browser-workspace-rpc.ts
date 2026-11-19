@@ -15,7 +15,7 @@ export function requestWorkspaceRpc<T>(send: Send, method: string, params: Recor
   const id = crypto.randomUUID();
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => fail(new WorkspaceRequestError('The host did not respond.',
-      ['turn/start', 'turn/steer', 'thread/fork', 'thread/settings/update', 'config/batchWrite'].includes(method) ||
+      ['turn/start', 'turn/steer', 'thread/fork', 'thread/revert', 'thread/settings/update', 'config/batchWrite'].includes(method) ||
         method.startsWith('thread/queue/') && method !== 'thread/queue/list')), 60_000);
     function done() {
       clearTimeout(timer);

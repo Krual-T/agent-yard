@@ -1,5 +1,5 @@
 import type { HostMessage } from '../native/protocol.ts';
-import { readWorkspaceHistory, requestWorkspaceRpc } from '../native/browser-workspace-rpc.ts';
+import { readWorkspaceHistory, requestWorkspaceRpc, WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
 import type { SidebarProjectDetails, StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
 import type { ProjectAppearance } from '../native/project-appearance.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
@@ -77,7 +77,7 @@ export function listSidechats(params: Record<string, unknown>, hostId = 'local')
   return request<Page<ThreadSummary>>('thread/list', params, { hostId });
 }
 
-export { WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
+export { WorkspaceRequestError };
 
 function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
   return requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
@@ -235,6 +235,45 @@ function startTurn(threadId: string, text: string, attachments: readonly PromptA
   }, { hostId });
 }
 
+export class MessageEditStopped extends Error {}
+
+export async function replaceLatestMessage(threadId: string, turnId: string, input: readonly unknown[], hostId: string, stillSelected: () => boolean) {
+  const check = () => { if (!stillSelected()) throw new Error('The conversation changed before the edit was submitted.'); };
+  await ensureSignedIn(hostId);
+  check();
+  const { thread } = await resumeThread(threadId, hostId);
+  if (thread.id !== threadId || thread.ephemeral || thread.status.type === 'active') {
+    throw new Error('The latest message is no longer available to edit.');
+  }
+  const { data } = await request<Page<TurnSummary>>('thread/turns/list', {
+    threadId, cursor: null, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded',
+  }, { hostId });
+  check();
+  if (data[0]?.id !== turnId || data[0].status === 'inProgress') {
+    throw new Error('The latest message changed. Review the conversation before editing.');
+  }
+  try {
+    const reverted = await request<ThreadResponse>('thread/revert', { threadId, beforeTurnId: turnId }, { hostId });
+    if (reverted.thread?.id !== threadId) throw new MessageEditStopped('The host did not confirm which history was reverted.');
+  } catch (error) {
+    if (error instanceof WorkspaceRequestError && error.uncertain) {
+      throw new MessageEditStopped('The host may have reverted the conversation. Review the history before trying again.');
+    }
+    throw error;
+  }
+  // Finish the explicitly submitted edit on the same resumed thread, even if
+  // the page navigates after the revert. The daemon owns model and permissions.
+  try {
+    return await request<{ turn: TurnSummary }>('turn/start', {
+      threadId, input, clientUserMessageId: crypto.randomUUID(), turnTrigger: 'edit_user_message',
+    }, { hostId });
+  } catch (error) {
+    throw new MessageEditStopped('The previous turn was removed. ' +
+      (error instanceof WorkspaceRequestError && error.uncertain
+        ? 'Check the conversation to see if the edit was sent.' : 'The edit was not sent: ' + (error instanceof Error ? error.message : String(error))));
+  }
+}
+
 export async function sendExistingThread(threadId: string, text: string, stillSelected: () => boolean,
   attachments: readonly PromptAttachment[] = [], hostId = 'local') {
   await ensureSignedIn(hostId);
@@ -388,10 +427,11 @@ export async function sendNewThread(projectId: string | undefined, text: string,
   return { thread, turn };
 }
 
-export function onTurnCompleted(threadId: string, refresh: () => void, hostId = 'local') {
+export function onConversationHistoryChanged(threadId: string, refresh: (reverted: boolean) => void, hostId = 'local') {
   const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string } }>) => {
     if (event.source === window && event.origin === location.origin && event.data?.type === 'mcp-notification' &&
-        event.data.hostId === hostId && event.data.method === 'turn/completed' && event.data.params?.threadId === threadId) refresh();
+        event.data.hostId === hostId && event.data.params?.threadId === threadId &&
+        (event.data.method === 'turn/completed' || event.data.method === 'thread/reverted')) refresh(event.data.method === 'thread/reverted');
   };
   window.addEventListener('message', receive);
   return () => window.removeEventListener('message', receive);

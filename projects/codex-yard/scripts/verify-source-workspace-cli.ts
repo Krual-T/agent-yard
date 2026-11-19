@@ -12,11 +12,17 @@ import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '../lib/codex-
 import { record } from '../src/native/protocol.ts';
 import { deepseekModels } from '../src/native/deepseek-models.ts';
 import type { SidebarProject } from '../src/native/backend-sidebar-state.ts';
+import { composerInput } from '../src/workspace/composer-input.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-source-cli-');
 const previewOnly = process.argv.includes('--preview');
 const queueOnly = process.argv.includes('--queue-only');
+const editOnly = process.argv.includes('--edit-only');
+const originalMessage = 'Review the attached fixture.';
+const revisedMessage = 'Check just the exported constant in the attachment.';
+const originalReply = 'Original review from the isolated CLI.';
+const revisedReply = 'Revised review from the isolated CLI.';
 const answer = 'Confirmed reply from the isolated CLI.';
 const seedAnswer = 'Persisted history from the isolated CLI.';
 const previewPrompt = '对照原版工作区：请展示一段中文回复、一个表格，以及需要在块内横向滚动的代码。';
@@ -74,6 +80,8 @@ try {
   const provider = await createCliResponsesFixture(body => {
     if (previewOnly) return { text: provider.requests === 1 ? previewAnswer :
       body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
+    if (editOnly && body.includes(revisedMessage)) return { text: revisedReply };
+    if (editOnly && body.includes(originalMessage)) return { text: originalReply };
     if (body.includes(outputPrompt)) return { text: outputAnswer };
     if (body.includes(attachmentPrompt)) return { text: attachmentAnswer };
     if (queueOnly && body.includes(queuedPrompt)) return { text: queuedAnswer };
@@ -125,21 +133,24 @@ try {
         const { thread, sandbox, approvalPolicy } = await app.control.request('thread/start', { cwd: workspace, historyMode: 'paginated' }, { mutating: true });
         assert.equal(sandbox?.type, 'readOnly');
         assert.equal(approvalPolicy, 'on-request');
-        const seeded = new Promise<void>((resolve, reject) => {
-          const timer = setTimeout(() => { app.control.off('message', listener); reject(new Error('Seed turn timed out.')); }, 20_000);
-          function listener(message: RpcMessage) {
-            const params = record(message.params);
-            if (message.method !== 'turn/completed' || params.threadId !== thread.id) return;
-            clearTimeout(timer);
-            app.control.off('message', listener);
-            if (record(params.turn).status === 'completed') resolve();
-            else reject(new Error(JSON.stringify(params.turn)));
-          }
-          app.control.on('message', listener);
-        });
-        await Promise.all([seeded, app.control.request('turn/start', { threadId: thread.id,
-          input: [{ type: 'text', text: previewOnly ? previewPrompt : 'Prepare an existing conversation.', text_elements: [] }],
-        }, { mutating: true })]);
+        async function seedTurn(input: readonly unknown[]) {
+          const seeded = new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => { app.control.off('message', listener); reject(new Error('Seed turn timed out.')); }, 20_000);
+            function listener(message: RpcMessage) {
+              const params = record(message.params);
+              if (message.method !== 'turn/completed' || params.threadId !== thread.id) return;
+              clearTimeout(timer);
+              app.control.off('message', listener);
+              if (record(params.turn).status === 'completed') resolve();
+              else reject(new Error(JSON.stringify(params.turn)));
+            }
+            app.control.on('message', listener);
+          });
+          const [, { turn }] = await Promise.all([seeded,
+            app.control.request<{ turn: TurnSummary }>('turn/start', { threadId: thread.id, input }, { mutating: true })]);
+          return turn;
+        }
+        const initialTurn = await seedTurn(composerInput(previewOnly ? previewPrompt : 'Prepare an existing conversation.'));
         if (previewOnly) {
           console.log('PREVIEW_URL=' + app.url + '/local/' + thread.id);
           const lifetime = new AbortController();
@@ -158,6 +169,43 @@ try {
           const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
           const errors: string[] = [];
           page.on('pageerror', error => errors.push(error.message));
+          if (editOnly) {
+            const file = { name: sourceFileName, path: join(workspace, fileFolder, sourceFileName), image: false };
+            const previous = await seedTurn(composerInput(originalMessage, [file]));
+            await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
+            await page.getByText(originalReply, { exact: true }).waitFor();
+            const editor = page.getByRole('textbox', { name: 'Work with Codex', exact: true });
+            const unsent = 'Keep this other message as a draft.';
+            await editor.fill(unsent);
+            await page.getByText(originalMessage, { exact: true }).hover();
+            await page.getByRole('button', { name: 'Edit message', exact: true }).click();
+            const inline = page.getByRole('textbox', { name: 'Edit message', exact: true });
+            assert.equal(await inline.textContent(), originalMessage);
+            await inline.press('Control+a');
+            await page.keyboard.insertText(revisedMessage);
+            await page.getByRole('button', { name: 'Send', exact: true }).click();
+            await page.locator('[data-turn-status="completed"]').getByText(revisedReply, { exact: true }).waitFor();
+            await page.getByText(originalReply, { exact: true }).waitFor({ state: 'hidden' });
+            const { data } = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+              threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 3,
+            });
+            assert.equal(data.length, 2);
+            assert.equal(data[1].id, initialTurn.id);
+            assert.notEqual(data[0].id, previous.id);
+            const updated = data[0].items.find(item => item.type === 'userMessage');
+            assert.ok(updated && Array.isArray(updated.content));
+            assert.deepEqual(updated.content, composerInput(revisedMessage, [file]));
+            await page.reload({ waitUntil: 'commit' });
+            await page.getByText(revisedReply, { exact: true }).waitFor();
+            assert.equal(await editor.textContent(), unsent);
+            assert.equal(await readFile(file.path, 'utf8'), sourceFileBody);
+            assert.deepEqual(errors, []);
+            const report = { cli: app.control.server?.userAgent, retainedEarlierTurn: true, replacedSameThread: true,
+              attachmentRetained: true, workspaceFileUnchanged: true, separateDraftRetained: true, errors };
+            await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+            console.log(JSON.stringify(report));
+            break session;
+          }
           const failedRequests: unknown[] = [];
           const submitted: Record<string, unknown>[] = [];
           const settingsWrites: Record<string, unknown>[] = [];
