@@ -7,8 +7,16 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-19T13:56:05+08:00'
+  at: '2026-11-19T14:32:53+08:00'
 sources:
+- id: hooks-review-online-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-recovery-20261119/deployment/online-public/result.json
+  author: agent:jarvis
+  title: 正式HTTPS脚本配合隔离真实CLI，通过审批窗口、加载失败提示、草稿保留与刷新后批准验收
+- id: hooks-review-deployment-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-recovery-20261119/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765更新至005d3d82，HTTP与HTTPS资源检查通过，后端通知和两条转发保留
 - id: hooks-review-recovery-20261119
   resource: git://lifekernel/f2c8c088/projects/codex-yard/src/native/browser-entry.ts
   author: agent:jarvis
@@ -347,7 +355,7 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## Hooks 审批入口点击无反应（2026-11-19，补充加载失败恢复，待部署）
+## Hooks 审批入口点击无反应（2026-11-19，已上线）
 
 本人反馈输入框旁的 `Review hooks · 3 need approval` 图标点击后完全无反应；刷新页面后，三项待审批提示消失。同期只读查询正式8765与独立8766，当前LifeKernel目录的4项Hooks均已信任，待审批数为0。本次确认旧页面保留了过期的审批提示。[^hooks-review-feedback-20261119][^hooks-review-diagnostic-20261119]
 
@@ -359,7 +367,9 @@ sources:
 
 合并同期main的项目移除修复后，固定源码 `005d3d82` 在屏蔽桌面App安装与个人Codex配置的源码导出目录中，通过类型检查、353项普通测试和上述真实CLI浏览器验收，页面异常为0。[^hooks-review-recovery-validation-20261119]
 
-正式8765尚未部署这次修复。现有旧标签页需要刷新后才能加载新增的错误提示逻辑；已信任全部Hooks时，待审批入口隐藏。
+2026-11-19 14:25（UTC+8），本人明确要求部署后，正式8765更新至已验收固定源码 `005d3d82`，网页进程3365214，资源v39。HTTP与Tailscale HTTPS的28项资源检查通过，包含Hooks按钮、审批弹窗和新增恢复入口。共享Codex daemon2220244与CLI `0.169.1`保持运行，调度器正常，通知密钥、订阅与偏好核对一致，两条原运行中的转发均已恢复。现有标签页刷新后加载新增的错误提示逻辑；已信任全部Hooks时，待审批入口隐藏。[^hooks-review-deployment-20261119]
+
+部署后使用正式HTTPS返回的脚本和静态资源，配合隔离的真实CLI `0.169.1`与本机脚本模型提供方，通过正常打开不批准、加载失败时提示且保留草稿、点击刷新恢复弹窗及批准结果持久化三组浏览器检查，页面异常为0。桌面App安装和个人Codex配置均被屏蔽，审批只修改临时后端。首次通过浏览器代理转发资源的验收停在启动加载阶段；改为Node读取资源正文后交给隔离页面，三组检查通过，首次失败现场与最终结果均保留。[^hooks-review-online-20261119]
 
 ## 发送后用户气泡延迟（2026-11-18，已上线）
 
