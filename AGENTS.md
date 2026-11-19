@@ -51,6 +51,6 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 - [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 7860多人分工；11月19日成员任务视图和分类双类别筛选已提交验收，待合入及发布
 - [Yard 状态归属与后端复用](wiki/projects/codex-yard/thread-state-ownership.md) — 后端状态归属、预热生命周期与重复项目；11月19日空LifeKernel已移除，删除按钮修复待部署
 - [蓝藻五级严重程度分类E0训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1全部重标后沿用SigLIP2正则化配方重训；保留日期划分、独立产物和验证选模
-- [蓝藻严重程度分类的标签歧义与调整建议](wiki/research/cyanobacteria-ordinal-classification/调研报告.md) — v1.1重标完成后的有序分类路线；先比较加权修正、SORD与CDF，再评估折外纠错和有序路由
+- [蓝藻严重程度分类的标签歧义与调整建议](wiki/research/cyanobacteria-ordinal-classification/调研报告.md) — v1.1重标后的近期有序分类强方法；优先比较CLOC与ConOrd，按邻级歧义研究SOL
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
