@@ -7,7 +7,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-19T11:52:47+08:00'
+  at: '2026-11-19T12:54:34+08:00'
 sources:
 - id: optimistic-attachments-request-20261119
   resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
@@ -24,7 +24,7 @@ sources:
 - id: sidebar-web-links-request-20261119
   resource: conversation://codex/01a1f1b7-6fe1-7d52-8e45-1c9110c7768e
   author: human:tang-shaokun
-  title: 反馈右栏无法打开8764预览，要求蓝色网页链接默认在右栏打开
+  title: 反馈右栏无法打开8764预览，要求蓝色链接默认右栏打开，并补充开发服务端口应自动转发的预期
 - id: sidebar-web-links-validation-20261119
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-links-20261119/
   author: agent:jarvis
@@ -434,6 +434,8 @@ sources:
 ### 蓝色链接默认右栏与开发预览嵌入（2026-11-19）
 
 本人要求对话里的蓝色网页链接默认在右侧栏打开。普通点击采用该默认；Ctrl／Cmd 等修饰点击和明确选择外部浏览器仍打开访问设备的新标签页，登录等对话外入口保留原行为。实现复用原生浏览器标签和分屏动作，补齐原界面的链接预处理入口，使初始完整聊天视图也能在右侧展开网页；本机自包含 HTML 链接继续经 Yard 文件传输和隔离沙盒打开。
+
+随后本人补充：预期打开开发服务链接时自动转发相应端口，从而在右栏访问。当前普通网页链接直接由访问设备浏览器加载；已有端口转发模块需在面板中手动配置和启动，点击链接尚未接入自动转发。本机 `.html` 的专用读取代理仅覆盖自包含 HTML，通用应用及其资源、接口和 WebSocket 的自动预览链路仍待补齐。
 
 截图中的8764预览返回 `frame-ancestors 'self'`，浏览器因此拒绝8765页面跨端口嵌入；`127.0.0.1` 还指向访问设备。新增预览实例的 `AGENTS_EMBEDDING_ORIGINS` 配置，显式填写可信父页面的精确来源；默认仍为同源，API 和 WebSocket 的来源限制不变。经过反向代理的预览还需在代理层放行相应文档导航，远程访问使用可达的 HTTPS 入口。
 
