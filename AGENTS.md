@@ -51,6 +51,6 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 - [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](wiki/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) — AI4SS 对话和项目文件预览可直读 sandbox 图片，publish 为可选；中文布局与 HTML 图表导出已交付
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 11月19日聚类前后端优化已上线7860，12MP合成图5块中位4.30降至2.58秒；Yard链路已核验，正式聚类仍为CPU
 - [DATGS Wiki 的生成链路、并发与冲突](wiki/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) — 11月19日现状已复核：PG正文与修订、固定生成流水线、原文向量及Agent工具；冲突恢复缺口见最新报告
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1按日期6:2:2隔离并双存best；额外CE已暂停16轮，A100现跑CLOC→ConOrd→SOL，E0继续
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1日期6:2:2双best；E0已21轮早停并完成验证，21:22 CLOC已26轮，ConOrd和SOL待运行
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
