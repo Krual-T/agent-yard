@@ -16,6 +16,7 @@ import { NewTab, newTabMenu } from './new-tab-tools.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { WorkspaceFiles } from './workspace-files.tsx';
 import { BrowserTab, BrowserTabTitle, newTabAddress, parseBrowserAddress, type WorkspaceBrowserView } from './browser-tab.tsx';
+import { WorkspaceSplitter } from './workspace-splitter.tsx';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 
 const host = 'local';
@@ -59,6 +60,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   const [selected, setSelected] = useState<string>();
   const [tabVisible, setTabVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const paneRatio = useRef<number>(undefined);
   const alive = useRef(false);
   const opening = useRef(new Map<string, symbol>());
   const terminalNumber = useRef(0);
@@ -208,6 +210,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     </aside>}
     {tab && <aside className="yard-source-sidechat" id={tabId} hidden={!rightOpen} data-expanded={expanded}
       aria-label={labels[tab.tool.kind]}>
+      {rightOpen && !expanded && <WorkspaceSplitter workspace={workspace} pane={tabId} ratio={paneRatio} />}
       <div className="yard-source-sidechat-tabbar">
         <div className="yard-source-tool-tabs" role="tablist" aria-label="Chat tabs" hidden={tab.tool.kind === 'new' && tab.tool.placeholder}
           onKeyDown={event => {

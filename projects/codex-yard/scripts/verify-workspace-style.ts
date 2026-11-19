@@ -41,7 +41,8 @@ const probeShellActions = process.argv.includes('--probe-shell-actions');
 const probeChatCopy = process.argv.includes('--probe-chat-copy');
 const probeRecents = process.argv.includes('--probe-recents');
 const probeScheduleFork = process.argv.includes('--probe-schedule-fork');
-const probeRightTools = process.argv.includes('--probe-right-tools');
+const probePaneResize = process.argv.includes('--probe-pane-resize');
+const probeRightTools = probePaneResize || process.argv.includes('--probe-right-tools');
 assert.ok(!probeScheduleFork || process.argv.includes('--reference-only'), 'The attached scheduler probe applies to the reference.');
 const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
@@ -584,18 +585,20 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     const main = page.locator('[data-app-shell-main-content-layout]').first();
     const mainBefore = await main.boundingBox();
     const openRight = page.getByRole('button', { name: reference ? 'Toggle side panel' : 'Open right sidebar', exact: true });
-    await openRight.click();
     const tools = page.locator('[data-new-tab-scroll-root]:visible');
-    try {
+    async function openTools() {
+      if (!await tools.count()) await openRight.click();
       if (reference && !await tools.count()) {
-        const addTab = page.getByRole('button', { name: /^(新(?:建)?标签页|New tab)$/ }).first();
-        await addTab.click({ timeout: 4_000 });
+        await page.getByRole('button', { name: /^(新(?:建)?标签页|New tab)$/ }).first().click({ timeout: 4_000 });
       }
       await tools.getByRole('button', { name: 'Terminal', exact: true }).waitFor({ timeout: 6_000 });
       if (reference) {
         const exit = page.getByRole('button', { name: /^(退出完整视图|Exit full (?:view|screen))$/ });
         if (await exit.count()) await exit.click();
       }
+    }
+    try {
+      await openTools();
       await tools.getByRole('button', { name: 'Terminal', exact: true }).waitFor({ timeout: 6_000 });
       await tools.getByRole('button', { name: 'Side chat', exact: true }).waitFor({ timeout: 6_000 });
       await tools.getByRole('button', { name: 'Files', exact: true }).waitFor({ timeout: 6_000 });
@@ -605,6 +608,53 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       throw error;
     }
     await take('right-tools');
+    if (probePaneResize) {
+      const label = 'Resize workspace panes';
+      const splitter = page.getByRole('separator', { name: label, exact: true });
+      const widthAtom = 'app-shell:right-panel-width:v3';
+      const measure = async () => Number(await splitter.getAttribute('aria-valuenow'));
+      async function waitForWidth(width: number) {
+        await page.waitForFunction(({ label, width }) => {
+          const separator = document.querySelector(`[role="separator"][aria-label="${label}"]`);
+          return separator?.hasAttribute('aria-valuenow') && Math.abs(Number(separator.getAttribute('aria-valuenow')) - width) < 0.5;
+        }, { label, width }, { timeout: 7_000 });
+      }
+      await splitter.waitFor();
+      const initial = await measure();
+      assert.ok(initial > 520 && initial < 700, 'The first split follows the reference default width.');
+      await splitter.press('ArrowRight');
+      await waitForWidth(initial - 10);
+      await splitter.press('Home');
+      await waitForWidth(Number(await splitter.getAttribute('aria-valuemin')));
+      const largest = Number(await splitter.getAttribute('aria-valuemax'));
+      await splitter.press('End');
+      await waitForWidth(largest);
+      await splitter.dblclick();
+      // The reference computes its reset width from the actual workspace available after the border.
+      await waitForWidth(640);
+      const beforeDrag = await splitter.boundingBox();
+      assert.ok(beforeDrag);
+      const x = beforeDrag.x + beforeDrag.width / 2, y = beforeDrag.y + beforeDrag.height / 2;
+      const draftBefore = await editor.textContent();
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 84, y, { steps: 4 });
+      await page.mouse.up();
+      const adjusted = 640 - 84;
+      await waitForWidth(adjusted);
+      await page.waitForFunction(key => {
+        const width = JSON.parse(localStorage.getItem('native-atoms') ?? '{}')[key] as unknown;
+        return typeof width === 'number' && width > 0.4 && width < 0.7;
+      }, widthAtom, { timeout: 7_000 });
+      assert.equal(await editor.textContent(), draftBefore);
+      await take('right-tools-resized');
+      await page.reload({ waitUntil: 'commit' });
+      await editor.waitFor();
+      await waitForModel(page);
+      await openTools();
+      await waitForWidth(adjusted);
+      await writeFile(join(directory, 'pane-resize.json'), JSON.stringify({ initial, adjusted, reloaded: await measure() }, null, 2));
+    }
     if (!reference) {
       const draftBefore = await editor.textContent();
       for (const width of [800, 390]) {

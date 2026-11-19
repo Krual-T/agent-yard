@@ -187,7 +187,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-remote { margin-block: 20px; border-block-start: 1px solid var(--color-border); }
 .yard-source-remote > h2 { font-weight: 500; }
 .yard-source-nav h2 { display: flex; align-items: center; min-height: 25px; margin: 0 14px 6.5px 4px; padding-inline: 4px; color: var(--yard-sidebar-section); font-size: var(--font-ui-size, 14px); font-weight: 500; }
-.yard-source-workspace { --yard-workspace-muted: rgb(26 28 31 / .494); --yard-side-panel-width: min(640px, 60cqi); flex: 1; min-width: 0; display: flex; position: relative; container: workspace / inline-size; }
+.yard-source-workspace { --yard-workspace-muted: rgb(26 28 31 / .494); --yard-side-panel-width: calc(320px + max(0px, 100cqi - 672px) * var(--yard-pane-ratio, .75)); flex: 1; min-width: 0; display: flex; position: relative; container: workspace / inline-size; }
 :root[data-theme="dark"] .yard-source-workspace { --yard-workspace-muted: rgb(255 255 255 / .498); }
 .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 1px solid var(--color-border); }
 .yard-source-main { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; padding: 46px 16px 16px; }
@@ -424,6 +424,10 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-sidechat-activity { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-info, var(--color-text-secondary)); }
 .yard-source-sidechat { position: absolute; z-index: 10; inset: 46px 0 0 auto; width: min(380px, 100%); display: flex; flex-direction: column; border-inline-start: 1px solid var(--color-border); background: var(--color-surface); }
 .yard-source-sidechat[hidden] { display: none; }
+.yard-source-splitter { display: none; position: absolute; z-index: 2; inset-block: 0; inset-inline-start: -1px; width: 16px; cursor: col-resize; touch-action: none; }
+.yard-source-splitter::after { content: ""; display: block; width: 1px; height: 100%; background: linear-gradient(transparent, var(--color-text-tertiary), transparent); opacity: 0; pointer-events: none; }
+.yard-source-splitter:is(:hover, :focus-visible, [data-dragging="true"])::after { opacity: 1; }
+.yard-source-splitter:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
 .yard-source-sidechat > .yard-source-terminal { flex: 1; height: auto; margin: 0; border: 0; }
 .yard-source-tool-panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .yard-source-tool-panel[hidden], .yard-source-tool-tabs[hidden] { display: none; }
@@ -475,6 +479,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 }
 @container workspace (width >= 768px) {
   .yard-source-sidechat { inset-block-start: 0; z-index: 29; width: var(--yard-side-panel-width); }
+  .yard-source-splitter { display: block; }
   .yard-source-sidechat-tabbar { min-height: 46px; padding-inline-end: 80px; }
   .yard-source-frame[data-app-shell-sidebar-open="false"] .yard-source-sidechat[data-expanded="true"] .yard-source-sidechat-tabbar { padding-inline-start: 124px; }
   .yard-source-main:has(~ .yard-source-sidechat:not([hidden], [data-expanded="true"])) { margin-inline-end: var(--yard-side-panel-width); }
