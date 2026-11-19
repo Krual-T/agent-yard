@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: v1.1同709张测试：Macro-MAE选模CLOC更优，Macro-F1选模E0更优；ConOrd与专家继续训练
+description: 11月20日00:46核查：ConOrd完成19轮、暗光专家9轮；SOL与其余两专家排队，E0和CLOC已完成测试
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -24,6 +24,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/2026-11-19-e0-cloc-test-comparison
     title: 本人要求同测试集比较；CLOC固定双best测试、四模型逐图核对与指标独立重算
+    author: agent:jarvis
+  - resource: command://ssh/2026-11-20-0046-ordinal-and-expert-progress
+    title: 两机队列、进程、GPU及逐轮CSV核查；ConOrd完成19轮、暗光专家完成9轮
     author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
@@ -71,15 +74,17 @@ sources:
 | --- | --- | --- |
 | SSH | hhu-lab-3090-tsk | hhu-lab-a100-zhoujunyu |
 | 根目录 | `/data1/tsk/cyanobacteria_mae/classification-severity-v11-622-20261119` | `/home/zhoujunyu/tsk-classification-severity-v11-622-20261119` |
-| 控制器／当前训练PID | 已成功退出；原2366425／2366628 | 1860391／2214384（ConOrd，22:25核查） |
+| 控制器／当前训练PID | 已成功退出；原2366425／2366628 | 1860391／2214384（ConOrd，11月20日00:46核查） |
 | 源码位置 | `/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-622-20261119` | 根目录`code/` |
 | 解释器 | 主仓库`.venv/bin/python` | `/home/zhoujunyu/tsk-classification-mae-20261110/environment/bin/python` |
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-**E0与CLOC已成功完成，A100已进入ConOrd，SOL随后接续。** E0于19:52:42在第21轮触发早停，连续12轮未刷新Macro-MAE；两套best的独立验证于19:57:23全部完成，每份报告覆盖710张验证图。E0控制器与训练进程已正常退出，无错误，原图测试于21:53完成，见下节。CLOC于22:16:52完成第36轮并早停，双best独立验证于22:18:06全部完成；队列自动启动ConOrd，22:25核查时已完成第1轮、正在第2轮，进程与GPU正常。额外CE继续暂停。
+**截至北京时间2026-11-20 00:46，ConOrd完成19轮，正在第20轮；SOL随后接续。** ConOrd控制器与训练进程存活，日志无Traceback或显存溢出，双best和last均已产出。最新完整轮验证Macro-MAE为0.348685、Macro-F1为68.8493%；最低Macro-MAE仍在第13轮，最高Macro-F1在第12轮，均见下表。最近五轮耗时约7.7—10.1分钟，日志记录每轮重建2,128张训练来源的参考库。该方法尚未完成训练与独立验证，未推理测试集。额外CE继续暂停。
 
-以下为训练时验证选模记录；E0与CLOC的两种标准分别保留。
+E0与CLOC均已成功完成：E0于11月19日19:52:42在第21轮触发早停，双best独立验证于19:57:23全部完成，每份报告覆盖710张；原图测试于21:53完成。CLOC于22:16:52完成第36轮并早停，双best独立验证于22:18:06全部完成，原图测试于22:38完成，详见下节。随后队列自动启动ConOrd。
+
+以下为训练时验证选模记录；ConOrd为11月20日00:46核查时的暂定best。
 
 | 方法与选模 | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -87,6 +92,8 @@ sources:
 | E0，Macro-F1 best | 14 | 0.3230 | 0.3197 | 0.8613 | 2.82% | 68.61% |
 | CLOC，Macro-MAE best | 10 | 0.3201 | 0.3493 | 0.8608 | 2.39% | 65.34% |
 | CLOC，Macro-F1 best | 12 | 0.3500 | 0.2944 | 0.8697 | 1.83% | 68.29% |
+| ConOrd，Macro-MAE best，训练中 | 13 | 0.3144 | 0.2817 | 0.8802 | 0.99% | 71.16% |
+| ConOrd，Macro-F1 best，训练中 | 12 | 0.3273 | 0.2620 | 0.8879 | 0.85% | 71.31% |
 
 E0独立加载报告保存在`reports/e0/{macro_mae,macro_f1}/validation_report.json`。Macro-F1选中模型的独立报告与训练记录一致；Macro-MAE选中模型的独立报告为Macro-MAE0.316917、MAE0.347887、QWK0.850524、跨两级错误率3.2394%、Macro-F167.7763%，与选模时记录略有差异，尚未定位来源，两种来源分开保留。两套模型分别有9／12张重度低估，均有1张重度跨至少两级低估，重度支持量38。报告同时保留Accuracy、逐类Precision／Recall／F1与混淆矩阵。
 
@@ -176,6 +183,15 @@ CLOC四份小型结果文件另复制到R740 E0根目录对应`reports/cloc/`。
 E0与CLOC原图测试已按本人要求查看。ConOrd、SOL和专家仍按既定配方、验证选模运行，研究报告保留此次测试查看的时间和范围。
 
 ## 场景专家接续与骨干选择
+
+**11月20日00:46核查：暗光／阴影专家已完成9轮，正在第10轮；低对比度和反光／波浪专家均未开始，按此顺序串行接续。** 控制器、pipeline与暗光训练进程均存活，R740 GPU1利用率99%，双best及last均存在。暗光最近五轮耗时约13.5—24.8分钟；每轮有6,384张派生训练图，验证为2,130张暗光派生图，与原图方法的710张验证分开解释。专家测试尚未打开，路由尚未启动。
+
+暗光训练中两份暂定best如下；CSV的epoch从0计数，表中已换为第几轮。最新第9轮验证Macro-MAE为0.355797、Macro-F1为65.4113%。
+
+| 暗光验证选模 | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Macro-MAE best | 3 | 0.3178 | 0.3390 | 0.8575 | 2.72% | 67.30% |
+| Macro-F1 best | 5 | 0.3282 | 0.3291 | 0.8631 | 2.39% | 67.40% |
 
 当前E0实际骨干为**SigLIP2 Base，`vit_base_patch16_siglip_384.v2_webli`**；旧Python类名`MultiCropConvNeXtV2MultiTask`仍被复用，骨干由`model_name`配置决定。本轮建议继续SigLIP2完成专家。旧形态五类的362张验证上，ConvNeXtV2 E0 Macro-F1为81.95%，早先图文SigLIP2为83.92%，后续正则化SigLIP2为81.51%；标签任务与训练配方均影响这些结果。v1.1严重程度五级尚无同划分、同配方的ConvNeXtV2对照，当前骨干选择延续已完成的E0与既有工程验证。[旧实验依据](classification-mae-plan.md#siglip2完整图文方案2026-11-12)。
 
