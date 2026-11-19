@@ -69,6 +69,7 @@ export interface TurnSummary {
   status: 'completed' | 'interrupted' | 'failed' | 'inProgress';
   itemsView?: string;
   startedAt?: number | null;
+  completedAt?: number | null;
   durationMs?: number | null;
   error?: { message: string; codexErrorInfo?: unknown; additionalDetails?: string | null } | null;
 }

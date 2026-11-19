@@ -81,6 +81,7 @@ export class TurnStream {
       this.patchTurn({ id: turn.id, status: turn.status,
         items: Array.isArray(turn.items) ? turn.items as ThreadItemSummary[] : [],
         ...(typeof turn.startedAt === 'number' ? { startedAt: turn.startedAt } : {}),
+        ...(typeof turn.completedAt === 'number' ? { completedAt: turn.completedAt } : {}),
         ...(typeof turn.durationMs === 'number' ? { durationMs: turn.durationMs } : {}),
         ...(typeof turn.itemsView === 'string' ? { itemsView: turn.itemsView } : {}),
         ...(turn.error ? { error: turn.error as TurnSummary['error'] } : {}) });

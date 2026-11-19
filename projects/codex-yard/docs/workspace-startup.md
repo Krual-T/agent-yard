@@ -254,3 +254,9 @@ React 入口在 HTML 上使用与原版一致的 Yard 语言设置默认值，�
 `verify-workspace-tool-groups.ts` 使用隔离的 0.169.1 协议场景，对照浅色、深色和 390 px 触屏。覆盖运行中展开、工具完成、失败结果、阶段回复顺序、刷新后恢复和子 Agent 标签。证据见 `.local/workspace-tool-groups-*/report.json`。真实 CLI 另通过发送、停止、草稿和右栏回归（`.local/workspace-source-cli-tool-groups/report.json`）；专用 MCP 和子 Agent 事件由隔离场景验证。39 张全页对照的交互通过，像素门禁仍未过（`.local/workspace-style-turn-grouped-full/report.json`）。
 
 继续对齐工具详情卡尺寸和图标、窄屏状态，右栏 Sources、产物、Changes 的其余操作和远程工具。右栏、左侧项目与对话区都在 1:1 验收范围内。
+
+命令组保留「工具摘要 → 命令行 → Shell 日志」两层展开。工具项按事件 ID 保留组件身份；组里加入第二个工具时，已打开的日志不收起。命令和输出分别复制，长日志在卡内滚动；运行时显示输出增量，完成时显示成功或退出码。消息操作条使用后端时间，触屏保留复制和编辑；同一会话连续发送时不插入多余的日期分隔。
+
+`verify-workspace-tool-groups.ts --probe-presentation` 记录浅色、深色和 390 px 触屏的原版及候选对照。桌面日志正文宽度、颜色、13 px 字号和 19.5 px 行高与原版相同，垂直位置仍相差约 4 px。窄屏正文宽 338 px，两侧各 26 px，候选没有复现原版验收中内层容器横移的问题。报告位于 `.local/workspace-tool-presentation-*/`。MCP、动态工具和网页活动的详情及右栏 Sources 入口仍待完整对齐。
+
+类型检查与 360 项测试通过，真实 CLI 0.169.1 的发送、停止、历史、草稿和右栏回归通过。整段会话的交互断言通过；39 组整页对照仍有像素差，见 `.local/workspace-style-tool-presentation-full/report.json`。

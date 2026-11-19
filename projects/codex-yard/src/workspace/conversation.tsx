@@ -21,14 +21,19 @@ import { WorkspaceIcon } from './workspace-icon.tsx';
 let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
 const TurnProgress = createTurnProgressSurface(React);
+const promptSeparatorGap = 3600; // seconds
+
+function timeOfDay(time: Date) {
+  messageTime ??= new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' });
+  return messageTime.format(time).replace(/^0(?=\d)/, '');
+}
 
 function TurnTime({ seconds }: { seconds: number }) {
   const time = new Date(seconds * 1000);
   if (!Number.isFinite(time.getTime())) return null;
   messageDate ??= new Intl.DateTimeFormat(document.documentElement.lang, { year: 'numeric', month: 'long', day: 'numeric' });
-  messageTime ??= new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' });
   return <time className="yard-source-turn-time" dateTime={time.toISOString()}>
-    {messageDate.format(time) + ' at ' + messageTime.format(time).replace(/^0(?=\d)/, '')}
+    {messageDate.format(time) + ' at ' + timeOfDay(time)}
   </time>;
 }
 function MessageMore({ branch, turnId }: { branch(turnId: string): Promise<void>; turnId: string }) {
@@ -72,10 +77,11 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
   </article>;
 });
 
-const PromptMessage = memo(function PromptMessage({ item, hostId, edit, editButton }: {
-  item: ThreadItemSummary; hostId: string; edit?: () => void; editButton?: Ref<HTMLButtonElement>;
+const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edit, editButton }: {
+  item: ThreadItemSummary; hostId: string; startedAt?: number | null; edit?: () => void; editButton?: Ref<HTMLButtonElement>;
 }) {
   if (!Array.isArray(item.content)) return null;
+  const sent = startedAt && startedAt > 0 ? new Date(startedAt * 1000) : undefined;
   return <div className="yard-source-user-turn">
     <h4 className="sr-only">You said:</h4>
     <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
@@ -96,6 +102,7 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, edit, editButt
       })}
     </div>
     <div className="yard-source-message-actions">
+      {sent && Number.isFinite(sent.getTime()) && <time className="yard-source-user-message-time" dateTime={sent.toISOString()}>{timeOfDay(sent)}</time>}
       <MessageCopy label="Copy message" text={item.content.flatMap(part =>
         part?.type === 'text' && typeof part.text === 'string' ? [attachedPrompt(part.text).text] : []).join('\n')} />
       {edit && <button ref={editButton} type="button" className="yard-source-message-icon" aria-label="Edit message"
@@ -163,6 +170,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   const request = useTurnRequest(stream.threadId, stream.hostId);
   const live = useSyncExternalStore(stream.subscribe, stream.read);
   const turns = useMemo(() => mergeLiveTurns(page?.turns, live), [page?.turns, live]);
+  const [openedAt] = useState(() => Date.now() / 1000);
   const last = turns.at(-1);
   const latestMessages = last?.items.filter(item => item.type === 'userMessage');
   const editItem = page && !page.thread?.ephemeral && last?.status !== 'inProgress' && latestMessages?.length === 1
@@ -273,15 +281,22 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
       const answers = turn.items.filter((item): item is ThreadItemSummary & { text: string } =>
         item.type === 'agentMessage' && typeof item.text === 'string' && !!item.text.trim() && !isActivity(item));
       const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;
+      const firstPrompt = turn.items.find(item => item.type === 'userMessage');
+      const previous = turns[index - 1];
+      const startedAt = turn.startedAt ?? 0;
+      const showTime = firstPrompt && startedAt > 0 && (previous ?
+        typeof previous.completedAt === 'number' && startedAt - previous.completedAt > promptSeparatorGap :
+        !page?.nextCursor && openedAt - startedAt > promptSeparatorGap);
       return <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
-        {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
+        {showTime && <TurnTime seconds={startedAt} />}
         {turn.items.map(item => {
           if (item.type !== 'userMessage') return null;
           if (edit?.turnId === turn.id && edit.itemId === item.id) return <React.Fragment key={item.id}>{inlineEdit}</React.Fragment>;
           const canEdit = !edit && item === editItem && !!latestPrompt;
-          return <PromptMessage key={item.id} item={item} hostId={stream.hostId} editButton={canEdit ? editButton : undefined}
+          return <PromptMessage key={item.id} item={item} hostId={stream.hostId}
+            startedAt={item === firstPrompt ? turn.startedAt : undefined} editButton={canEdit ? editButton : undefined}
             edit={canEdit ? () => {
               setEdit({ turnId: turn.id, itemId: item.id, prompt: latestPrompt });
               setEditText(latestPrompt.text);

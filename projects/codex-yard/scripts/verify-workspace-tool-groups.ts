@@ -12,6 +12,7 @@ import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } f
 const source = process.argv.includes('--source');
 const narrow = process.argv.includes('--narrow');
 const dark = process.argv.includes('--dark');
+const probePresentation = process.argv.includes('--probe-presentation');
 const preview = process.argv.includes('--preview');
 assert.ok(!preview || source, 'Preview requires --source.');
 const output = resolve(process.env.AGENTS_TOOL_GROUP_EVIDENCE ?? '.local/workspace-tool-groups');
@@ -38,6 +39,11 @@ fake.threads.set(childId, child);
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
+if (probePresentation) fake.handlers.set('turn/start', params => {
+  const result = fake.defaultResult('turn/start', params) as { turn: { startedAt: number | null } };
+  result.turn.startedAt = Math.floor(Date.now() / 1000);
+  return result;
+});
 fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params) as object,
   turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
 fake.handlers.set('thread/turns/list', params => {
@@ -56,6 +62,7 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: narrow ? { width: 390, height: 844 } : { width: 1440, height: 900 },
   hasTouch: narrow, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+if (probePresentation) await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
 page.setDefaultTimeout(8_000);
 const errors: string[] = [];
 page.on('pageerror', error => errors.push(error.message));
@@ -70,6 +77,30 @@ async function assertOrder(rows: Locator[]) {
   const positions = await Promise.all(rows.map(async row => (await row.boundingBox())?.y));
   assert.ok(positions.every((y, index) => typeof y === 'number' && (index === 0 || y > positions[index - 1]!)),
     'Timeline order: ' + positions.join(', '));
+}
+async function measure(name: string, rows: Record<string, Locator>) {
+  const metrics: Record<string, unknown> = {};
+  for (const [key, row] of Object.entries(rows)) {
+    metrics[key] = await row.evaluate(element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const { color, backgroundColor, fontSize, lineHeight, borderRadius, gap, opacity } = getComputedStyle(element);
+      return { x, y, width, height, color, backgroundColor, fontSize, lineHeight, borderRadius, gap, opacity };
+    });
+  }
+  metrics.viewport = await transcript.evaluate(element => ({
+    width: innerWidth, scrollX, scrollWidth: document.documentElement.scrollWidth,
+    transcriptWidth: element.getBoundingClientRect().width,
+  }));
+  if (narrow) metrics.layout = await Object.values(rows)[0]!.evaluate(element => {
+    const layout = [];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const { x, width } = node.getBoundingClientRect();
+      const { overflowX, paddingInlineStart, paddingInlineEnd } = getComputedStyle(node);
+      layout.push({ tag: node.tagName, x, width, scrollLeft: node.scrollLeft, overflowX, paddingInlineStart, paddingInlineEnd });
+    }
+    return layout;
+  });
+  await writeFile(join(output, name + '.json'), JSON.stringify(metrics, null, 2) + '\n');
 }
 
 try {
@@ -118,8 +149,26 @@ try {
     await snapshot('mixed-running-hover');
   }
   await running.click();
-  await transcript.getByRole('button', { name: 'Ran fixture-check', exact: true }).waitFor();
+  const shell = transcript.getByRole('button', { name: 'Ran fixture-check', exact: true });
+  await shell.waitFor();
   await snapshot('mixed-running-open');
+  if (probePresentation) {
+    await shell.click();
+    const outputText = transcript.getByText('Sample check passed', { exact: true });
+    await outputText.waitFor();
+    if (!narrow) await outputText.hover();
+    await snapshot('shell-success');
+    await measure('shell-success', { output: outputText, command: transcript.getByRole('button', { name: '$ fixture-check', exact: true }),
+      disclosure: transcript.getByRole('button', { name: 'Ran command', exact: true }) });
+    if (source) {
+      const shellCard = transcript.getByRole('region', { name: 'Shell', exact: true });
+      await shellCard.getByRole('button', { name: 'Copy output', exact: true }).click();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Sample check passed');
+      await shellCard.getByRole('button', { name: 'Copy command', exact: true }).click();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'fixture-check');
+    }
+    await transcript.getByRole('button', { name: 'Ran command', exact: true }).click();
+  }
   if (source) {
     await transcript.getByRole('button', { name: 'Inspect sample', exact: true }).last().click();
     await transcript.getByRole('status').filter({ hasText: 'Comparing rows' }).waitFor();
@@ -131,7 +180,8 @@ try {
   say('delegate', 'The main tools are done; handing off the check.', 'commentary');
   const delegated = transcript.getByText('The main tools are done; handing off the check.', { exact: true });
   await delegated.waitFor();
-  const group = transcript.getByRole('button', { name: /^Used Fixture integration.*read files.*ran a command.*searched the web.*verify sample/i });
+  const completedGroup = transcript.getByRole('button', { name: /^Used Fixture integration.*read files.*ran a command.*searched the web.*verify sample/i });
+  const group = probePresentation && !source ? completedGroup.or(transcript.getByRole('button', { name: 'Thinking', exact: true })).first() : completedGroup;
   await group.waitFor();
   if (source) {
     assert.equal(await group.getAttribute('aria-expanded'), 'true', 'Changing the active caption preserves the disclosure.');
@@ -166,7 +216,42 @@ try {
   const finalWait = { ...wait, status: 'completed', agentsStates: { [childId]: { status: 'completed', message: 'Both rows checked.' } } };
   notify('item/completed', { item: finalWait }); turn.items.push(finalWait);
   say('last-progress', 'The child check finished.', 'commentary');
-  finish({ ...command, id: 'last-command', command: 'fixture-final-check', aggregatedOutput: 'Final sample check passed' });
+  const lastCommand = { ...command, id: 'last-command', command: 'fixture-final-check', aggregatedOutput: 'Final sample check passed' };
+  if (probePresentation) {
+    const started = { ...lastCommand, command: "/bin/bash -lc 'fixture-final-check'", status: 'inProgress', exitCode: null, aggregatedOutput: '' };
+    notify('item/started', { item: started });
+    const activeCommand = transcript.getByRole('button', { name: /^Running .*fixture-final-check/ }).last();
+    await activeCommand.click();
+    await transcript.getByRole('button', { name: /^Running (?:command|.*fixture-final-check)/ }).last().click();
+    notify('item/commandExecution/outputDelta', { itemId: started.id, delta: 'Checking the output…' });
+    const streamed = transcript.getByText('Checking the output…', { exact: true });
+    await streamed.waitFor();
+    if (!narrow) await streamed.hover();
+    await snapshot('shell-stream');
+    if (source) {
+      const longDelta = Array.from({ length: 30 }, (_, index) => '\nFixture log line ' + (index + 1)).join('');
+      notify('item/commandExecution/outputDelta', { itemId: started.id, delta: longDelta });
+      const scroll = transcript.getByRole('region', { name: 'Command output', exact: true });
+      await scroll.getByText(/Fixture log line 30/).waitFor();
+      assert.ok(await scroll.evaluate(element => element.clientHeight <= 144 && element.scrollHeight > element.clientHeight));
+      assert.equal(await scroll.evaluate(element => element.scrollTop), 0, 'The newest log lines start in view.');
+    }
+    const failedCommand = { ...started, status: 'failed', exitCode: 2, aggregatedOutput: 'Fixture check failed' };
+    notify('item/completed', { item: failedCommand });
+    turn.items.push(failedCommand);
+    await transcript.getByText('Fixture check failed', { exact: true }).waitFor();
+    await transcript.getByText('Exit code 2', { exact: true }).waitFor();
+    await snapshot('shell-failed');
+    const foldCommand = transcript.getByRole('button', { name: 'Ran command', exact: true });
+    finish({ ...read, id: 'later-read' });
+    if (source) {
+      await transcript.getByRole('button', { name: /^Read files, ran a command$/i }).waitFor();
+      assert.equal(await foldCommand.getAttribute('aria-expanded'), 'true', 'A second tool joining does not close the output.');
+      await transcript.getByText('Exit code 2', { exact: true }).waitFor();
+      await snapshot('shell-joined');
+    }
+    await foldCommand.click();
+  } else finish(lastCommand);
   say('end', 'The tool fixture is complete.', 'final_answer');
   const answer = transcript.getByText('The tool fixture is complete.', { exact: true });
   await answer.waitFor();
@@ -179,9 +264,32 @@ try {
   notify('thread/status/changed', { status: thread.status });
   const work = transcript.getByRole('button', { name: 'Worked for 42s', exact: true });
   await work.waitFor();
+  if (probePresentation && await work.getAttribute('aria-expanded') === 'true') {
+    await snapshot('completed-work-retained');
+    await work.click();
+  }
   await partial.waitFor({ state: 'hidden' });
   assert.ok(await answer.isVisible());
   await snapshot('completed');
+  if (probePresentation) {
+    if (!narrow) await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.').hover();
+    await snapshot('message-controls');
+    await measure('message-controls', { prompt: page.locator('[data-user-message-bubble]').last(),
+      copy: transcript.getByRole('button', { name: 'Copy message', exact: true }),
+      edit: transcript.getByRole('button', { name: 'Edit message', exact: true }) });
+    if (source) {
+      const controls = transcript.locator('.yard-source-user-turn .yard-source-message-actions');
+      const time = controls.locator('time');
+      assert.equal(await time.getAttribute('datetime'), new Date(turn.startedAt! * 1000).toISOString());
+      assert.equal(await controls.evaluate(element => getComputedStyle(element).opacity), '1');
+      assert.equal(await time.evaluate(element => getComputedStyle(element).opacity), narrow ? '0' : '1');
+      if (narrow) {
+        const box = (await transcript.boundingBox())!;
+        assert.equal(box.x, 26);
+        assert.equal(box.width, 338);
+      }
+    }
+  }
   await work.scrollIntoViewIfNeeded();
   const beforeOpen = (await work.boundingBox())!.y;
   await work.click();

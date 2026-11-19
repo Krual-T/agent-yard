@@ -1,4 +1,4 @@
-import { BookOpen, Bot, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, ListChecks, Plug, Search, SquareTerminal, Wifi } from 'lucide-react';
+import { BookOpen, Bot, Check, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, ListChecks, Plug, Search, SquareTerminal, Wifi } from 'lucide-react';
 import { useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
@@ -41,6 +41,43 @@ function ActivityDetails({ title, openTitle, icon, status, children }: ActivityH
     </button>
     {open && <div id={detailId} className="yard-source-activity-detail">{children()}</div>}
   </div>;
+}
+
+function displayedCommand(command: string) {
+  const wrapped = command.trim().match(/^(?:\/bin\/)?(?:bash|zsh)\s+-lc\s+([\s\S]+)$/);
+  if (!wrapped) return command;
+  const argument = wrapped[1]!;
+  if (argument.startsWith("'") && argument.endsWith("'")) return argument.slice(1, -1).replace(/'"'"'/g, "'");
+  if (argument.startsWith('"') && argument.endsWith('"')) return argument.slice(1, -1).replace(/\\"/g, '"');
+  return argument;
+}
+
+function ShellOutput({ item, command }: { item: ThreadItemSummary; command: string }) {
+  const [commandExpanded, setCommandExpanded] = useState(false);
+  const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
+  const hasOutput = /\S/.test(output);
+  const running = item.status === 'inProgress';
+  const stopped = item.status === 'interrupted' || item.status === 'declined';
+  const success = item.status === 'completed' && item.exitCode === 0;
+  return <section className="yard-source-shell-log bg-secondary-soft-alpha" aria-label="Shell">
+    <header>Shell</header>
+    <div className="yard-source-activity-command">
+      <button type="button" className="yard-source-shell-command-line" aria-expanded={commandExpanded}
+        aria-label={'$ ' + command} onClick={() => setCommandExpanded(value => !value)}>
+        <span aria-hidden="true">$</span><code>{command}</code>
+      </button>
+      <MessageCopy label="Copy command" text={command} />
+    </div>
+    <div className="yard-source-shell-output">
+      <div className="yard-source-shell-output-scroll" role="region" aria-label="Command output" tabIndex={0}>
+        <pre><code>{hasOutput ? output : running ? '' : 'No output'}</code></pre>
+      </div>
+      {hasOutput && <MessageCopy label="Copy output" text={output} />}
+    </div>
+    <footer>{!running && (success ? <><Check size={12} aria-hidden="true" />Success</> :
+      stopped ? item.status === 'declined' ? 'Declined' : 'Stopped' :
+      'Exit code ' + (typeof item.exitCode === 'number' ? item.exitCode : 'unknown'))}</footer>
+  </section>;
 }
 
 function OutputText({ label, text }: { label: string; text: string }) {
@@ -90,7 +127,7 @@ function commandAction(item: ThreadItemSummary) {
 function toolHeading(item: ThreadItemSummary): ActivityHeading {
   const status = item.status;
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
-    const verb = status === 'inProgress' ? 'Running ' : status === 'failed' ? 'Failed ' : status === 'declined' ? 'Declined ' :
+    const verb = status === 'inProgress' ? 'Running ' : status === 'declined' ? 'Declined ' :
       status === 'interrupted' ? 'Stopped ' : 'Ran ';
     const action = commandAction(item), live = status === 'inProgress';
     if (live || status === 'completed') {
@@ -104,7 +141,7 @@ function toolHeading(item: ThreadItemSummary): ActivityHeading {
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
         icon: <Search size={14} aria-hidden="true" />, status };
     }
-    return { title: verb + item.command, openTitle: verb + 'command', icon: <SquareTerminal size={14} aria-hidden="true" />, status };
+    return { title: verb + item.command, openTitle: verb + 'command', icon: <SquareTerminal size={16} aria-hidden="true" />, status };
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -122,14 +159,7 @@ function toolHeading(item: ThreadItemSummary): ActivityHeading {
 
 function ToolContent({ item }: { item: ThreadItemSummary }) {
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
-    const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
-    const command = item.command;
-    return <section className="yard-source-shell-log" aria-label="Shell">
-      <header>Shell</header>
-      <div className="yard-source-activity-command"><code><span aria-hidden="true">$ </span>{command}</code><MessageCopy label="Copy command" text={command} /></div>
-      {output && <pre aria-label="Command output" tabIndex={0}>{output}</pre>}
-      {typeof item.exitCode === 'number' && item.exitCode !== 0 && <p role="status">Exit code {item.exitCode}</p>}
-    </section>;
+    return <ShellOutput item={item} command={displayedCommand(item.command)} />;
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -224,9 +254,8 @@ function ActivityGroup({ items, latest }: { items: ThreadItemSummary[]; latest: 
   }
   const heading = running || items.length === 1 ? toolHeading(running ?? first) : groupHeading(items);
   if (items.length === 1 && first.type === 'webSearch') return <ActivityTool item={first} />;
-  // Keep the same disclosure when a second tool joins the live group.
-  return <ActivityDetails {...heading}>
-    {() => items.length === 1 ? <ToolContent item={first} /> : <div className="yard-source-live-activity">
+  return <ActivityDetails {...heading} openTitle={undefined}>
+    {() => <div className="yard-source-live-activity">
       {items.map(item => <ActivityTool key={item.id} item={item} />)}
     </div>}
   </ActivityDetails>;
