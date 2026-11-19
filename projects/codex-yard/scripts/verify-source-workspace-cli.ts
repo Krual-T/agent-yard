@@ -14,11 +14,16 @@ import { deepseekModels } from '../src/native/deepseek-models.ts';
 import type { SidebarProject } from '../src/native/backend-sidebar-state.ts';
 import { composerInput } from '../src/workspace/composer-input.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
+import { appDetails, appResource, appResult, appTools, appUri } from './mcp-app-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-source-cli-');
 const previewOnly = process.argv.includes('--preview');
 const queueOnly = process.argv.includes('--queue-only');
 const editOnly = process.argv.includes('--edit-only');
+const mcpAppOnly = process.argv.includes('--mcp-app-only');
+const mcpPrompt = 'Open the interactive sample from the fixture service.';
+const mcpAnswer = 'Interactive sample loaded by the isolated CLI.';
+const mcpCallId = 'fixture-inspect-sample';
 const originalMessage = 'Review the attached fixture.';
 const revisedMessage = 'Check just the exported constant in the attachment.';
 const originalReply = 'Original review from the isolated CLI.';
@@ -78,6 +83,21 @@ try {
   await mkdir(join(workspace, fileFolder));
   await writeFile(join(workspace, fileFolder, sourceFileName), sourceFileBody);
   const provider = await createCliResponsesFixture(body => {
+    if (mcpAppOnly && body.includes(mcpPrompt)) {
+      const request = record(JSON.parse(body));
+      if (Array.isArray(request.input) && request.input.map(record).some(item => item.call_id === mcpCallId && item.type === 'function_call_output')) {
+        return { text: mcpAnswer };
+      }
+      for (const tool of (Array.isArray(request.tools) ? request.tools : []).map(record)) {
+        const args = JSON.stringify({ sample: 'Sample A' });
+        if (typeof tool.name !== 'string') continue;
+        if (Array.isArray(tool.tools) && tool.tools.map(record).some(child => child.name === 'inspect_sample')) {
+          return { tool: { name: 'inspect_sample', namespace: tool.name, callId: mcpCallId, arguments: args } };
+        }
+        if (tool.name.endsWith('inspect_sample')) return { tool: { name: tool.name, callId: mcpCallId, arguments: args } };
+      }
+      return { text: 'The fixture model did not receive the interactive tool.' };
+    }
     if (previewOnly) return { text: provider.requests === 1 ? previewAnswer :
       body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
     if (editOnly && body.includes(revisedMessage)) return { text: revisedReply };
@@ -102,11 +122,33 @@ try {
       { ...deepseekModels[0], slug: defaultModel, display_name: 'Yard Fixture Alpha', shell_type: 'unified_exec' },
       { ...deepseekModels[0], slug: secondModel, display_name: 'Yard Fixture Beta', shell_type: 'unified_exec' },
     ] }));
+    const mcpServer = join(root, 'mcp-fixture.mjs');
+    if (mcpAppOnly) await writeFile(mcpServer, `
+import { createInterface } from 'node:readline';
+const tools = ${JSON.stringify(appTools)};
+const resource = ${JSON.stringify(appResource)};
+const result = ${JSON.stringify(appResult)}, details = ${JSON.stringify(appDetails)};
+for await (const line of createInterface({input: process.stdin})) {
+  const { id, method, params } = JSON.parse(line);
+  if (id == null) continue;
+  const reply = method === 'initialize' ? { protocolVersion: '2025-11-25',
+    capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'Yard card', version: '1.0.0' } }
+    : method === 'tools/list' ? { tools }
+    : method === 'resources/list' ? { resources: [{uri: resource.uri, name: 'Sample', mimeType: resource.mimeType}] }
+    : method === 'resources/templates/list' ? { resourceTemplates: [] }
+    : method === 'resources/read' && params?.uri === resource.uri ? { contents: [resource] }
+    : method === 'tools/call' && params?.arguments?.sample === 'Sample A' ?
+      params.name === 'inspect_sample' ? result : params.name === 'read_sample_details' ? details : undefined : undefined;
+  console.log(JSON.stringify({ jsonrpc: '2.0', id, ...(reply ? { result: reply } : { error: { code: -32601, message: 'Unavailable fixture operation' } }) }));
+}
+`, { mode: 0o600 });
     await writeFile(join(codexHome, 'config.toml'), [
       'model = "' + defaultModel + '"', 'model_reasoning_effort = "high"',
       'model_catalog_json = ' + JSON.stringify(catalogPath), 'model_provider = "fixture"', 'approval_policy = "on-request"',
       'sandbox_mode = "read-only"', '[model_providers.fixture]', 'name = "Source Workspace Fixture"',
       'base_url = "http://127.0.0.1:' + provider.port + '/v1"', 'wire_api = "responses"', 'requires_openai_auth = false',
+      ...(mcpAppOnly ? ['[features]', 'enable_mcp_apps = true', '[mcp_servers.fixture]', 'command = ' + JSON.stringify(process.execPath),
+        'args = [' + JSON.stringify(mcpServer) + ']', 'default_tools_approval_mode = "approve"'] : []),
     ].join('\n'), { mode: 0o600 });
     const socketPath = join(root, 'backend.sock');
     const daemon = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
@@ -169,6 +211,31 @@ try {
           const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
           const errors: string[] = [];
           page.on('pageerror', error => errors.push(error.message));
+          if (mcpAppOnly) {
+            await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
+            await page.getByText(seedAnswer, { exact: true }).waitFor();
+            const editor = page.locator('[data-codex-composer="true"][contenteditable="true"]');
+            await editor.fill(mcpPrompt);
+            await page.getByRole('button', { name: 'Send message', exact: true }).click();
+            await page.getByText(mcpAnswer, { exact: true }).waitFor({ timeout: 15_000 });
+            const frame = page.getByRole('region', { name: 'Fixture app', exact: true }).frameLocator('iframe');
+            await frame.getByText('Sample A', { exact: true }).waitFor();
+            await frame.getByRole('button', { name: 'Read sample details', exact: true }).click();
+            await frame.getByText('Sample details loaded', { exact: true }).waitFor();
+            const { data } = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+              threadId: thread.id, limit: 1, sortDirection: 'desc', itemsView: 'full',
+            });
+            const item = data[0]?.items.find(item => item.type === 'mcpToolCall' && item.tool === 'inspect_sample');
+            assert.ok(item && item.status === 'completed');
+            assert.equal(record(item.mcpAppUi).resourceUri ?? item.mcpAppResourceUri, appUri);
+            await page.screenshot({ path: join(output, 'interactive-app.png'), animations: 'disabled', caret: 'hide' });
+            assert.deepEqual(errors, []);
+            const report = { cli: app.control.server?.userAgent, widgetFromModelTool: true, realMcpResourceRead: true,
+              realMcpButtonReply: true, savedUiResource: appUri, errors, approvalPolicy, sandbox: sandbox?.type };
+            await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+            console.log(JSON.stringify(report));
+            break session;
+          }
           if (editOnly) {
             const file = { name: sourceFileName, path: join(workspace, fileFolder, sourceFileName), image: false };
             const previous = await seedTurn(composerInput(originalMessage, [file]));

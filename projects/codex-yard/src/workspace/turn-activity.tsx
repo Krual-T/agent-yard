@@ -6,6 +6,8 @@ import { readTurnActivity } from './host.ts';
 import { MessageBody } from './message-body.tsx';
 import { MessageCopy } from './message-copy.tsx';
 import { McpCallOutput } from './mcp-call-output.tsx';
+import { McpAppCard } from './mcp-app.tsx';
+import { mcpAppUri } from './mcp-app-model.ts';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { workspaceOutputFromLink } from './output-types.ts';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
@@ -279,12 +281,14 @@ function ActivityItem({ item, threadId, subagents, openSubagent }: {
 }
 
 const groupedTools = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'webSearch']);
-type ActivityBlock = { key: string; item: ThreadItemSummary } | { key: string; tools: ThreadItemSummary[] };
-function activityBlocks(items: readonly ThreadItemSummary[]) {
+type ActivityBlock = { key: string; item: ThreadItemSummary; appUri?: string } | { key: string; tools: ThreadItemSummary[] };
+function activityBlocks(items: readonly ThreadItemSummary[], live: boolean) {
   const blocks: ActivityBlock[] = [];
   for (const item of items) {
     const tail = blocks.at(-1);
-    if (item.type === 'reasoning' && tail && 'tools' in tail) tail.tools.push(item);
+    const appUri = (live || item.status !== 'inProgress') ? mcpAppUri(item) : undefined;
+    if (appUri) blocks.push({ key: item.id, item, appUri });
+    else if (item.type === 'reasoning' && tail && 'tools' in tail) tail.tools.push(item);
     else if (!groupedTools.has(item.type)) blocks.push({ key: item.id, item });
     else if (tail && 'tools' in tail) tail.tools.push(item);
     else blocks.push({ key: item.id, tools: [item] });
@@ -412,7 +416,16 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
   const loading = useRef(false);
   const live = turn.status === 'inProgress', full = turn.itemsView === 'full';
   const receipts = useSyncExternalStore(subscribeRequestActivity, () => readRequestActivity({ hostId: stream.hostId, threadId, turnId: turn.id }));
-  const sourceItems = insertRequestActivity(snapshot ?? turn.items, receipts);
+  const knownSources = useSyncExternalStore(stream.subscribe, () => stream.readSources().get(turn.id));
+  let turnItems = snapshot ?? turn.items;
+  if (!snapshot && !full && !live && knownSources) {
+    // A summary omits the saved tool items. Keep already rendered app views
+    // connected until a full history read can replace their source items.
+    const saved = new Set(turnItems.map(item => item.id));
+    const appItems = knownSources.filter(item => !saved.has(item.id) && item.status === 'completed' && mcpAppUri(item));
+    if (appItems.length) turnItems = [...turnItems, ...appItems];
+  }
+  const sourceItems = insertRequestActivity(turnItems, receipts);
   const agents = collectTurnAgents(sourceItems, threadId);
   const items = sourceItems.filter(item => {
     if (!isActivity(item) || item.id === awaitingEdit) return false;
@@ -423,7 +436,8 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
     return groupedTools.has(item.type);
   });
-  const blocks = activityBlocks(items), tail = blocks.at(-1);
+  const blocks = activityBlocks(items, live), tail = blocks.at(-1);
+  const hasApp = blocks.some(block => 'appUri' in block && !!block.appUri);
   const hasAnswer = turn.items.some(item => item.type === 'agentMessage' && !isActivity(item) &&
     typeof item.text === 'string' && item.text.trim());
   let lastToolIndex = blocks.length - 1;
@@ -464,19 +478,25 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
     <Wifi size={14} aria-hidden="true" />{turn.retryMessage}
   </p>;
   const body = <>
-    {pending && <p role="status">Loading activity…</p>}
-    {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
-    {retry}
-    {blocks.map((block, index) => 'tools' in block ?
-      <ActivityGroup key={block.key} items={block.tools} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
-        live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
-      <ActivityItem key={block.key} item={block.item} threadId={threadId} subagents={subagents} openSubagent={openSubagent} />)}
-    {agents.size > 0 && <div className="yard-source-agent-task">
+    {open && pending && <p role="status">Loading activity…</p>}
+    {open && error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
+    {open && retry}
+    {blocks.map((block, index) => {
+      if ('appUri' in block && block.appUri) {
+        return <McpAppCard key={block.key + ':' + block.appUri} uri={block.appUri} item={block.item} threadId={threadId} hostId={stream.hostId} />;
+      }
+      if (!open) return null;
+      return 'tools' in block ?
+        <ActivityGroup key={block.key} items={block.tools} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
+          live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
+        <ActivityItem key={block.key} item={block.item} threadId={threadId} subagents={subagents} openSubagent={openSubagent} />;
+    })}
+    {open && agents.size > 0 && <div className="yard-source-agent-task">
       {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}
         status={status} open={openSubagent} />)}
     </div>}
-    {live && !thinking && !pendingRequest && !turn.retryMessage && tail &&
-      'item' in tail && !hasAnswer && !toolFollowup &&
+    {open && live && !thinking && !pendingRequest && !turn.retryMessage && tail &&
+      'item' in tail && !tail.appUri && !hasAnswer && !toolFollowup &&
       <p className="yard-source-thinking" role="status">Thinking</p>}
   </>;
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
@@ -494,10 +514,10 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
   return <div className="yard-source-turn-activity">
     {header && <div className="yard-source-turn-activity-header">{header}</div>}
     {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
-    {open && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
+    {(open || hasApp) && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
       {body}
-      {thinking && turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
-      {waitingForInput && <>
+      {open && thinking && turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
+      {open && waitingForInput && <>
         {externalInput === undefined
           ? !hasPendingInput && <p className="yard-source-waiting-activity">Asking questions</p>
           : !hasPendingMcp && <p className="yard-source-waiting-activity" dir="auto">{externalInput.mode === 'unsupportedForm'

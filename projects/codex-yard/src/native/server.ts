@@ -52,6 +52,7 @@ import type { ConnectionRequest } from '../browser-reuse/client-protocol.ts';
 import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
 import type { ChromeRequest } from '../browser-reuse/protocol.ts';
 import { adaptVisualizationModule, visualizationSandboxPolicy, webRendererPrefix } from './visualizations.ts';
+import { mcpAppSandboxHtml, mcpAppSandboxPath, mcpAppSandboxPolicy } from './mcp-app-sandbox.ts';
 import { adaptThreadArchiveModule } from './thread-archives.ts';
 import { automationEndpoints, createAutomations } from './automations.ts';
 import { adaptAutomationModule } from './automation-renderer.ts';
@@ -525,6 +526,13 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.setHeader('Content-Security-Policy', sandboxPolicy(request));
         response.setHeader('Referrer-Policy', 'no-referrer');
         response.writeHead(200, { 'Content-Type': mime['.html'] }); response.end(sandboxHtml);
+        return;
+      }
+      if (path === mcpAppSandboxPath) {
+        if (request.method !== 'GET') { response.writeHead(405); response.end(); return; }
+        response.setHeader('Content-Security-Policy', mcpAppSandboxPolicy);
+        response.setHeader('Referrer-Policy', 'no-referrer');
+        response.writeHead(200, { 'Content-Type': mime['.html'] }); response.end(mcpAppSandboxHtml);
         return;
       }
       if (path === '/api/notifications') {

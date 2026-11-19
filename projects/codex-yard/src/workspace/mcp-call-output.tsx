@@ -34,10 +34,33 @@ function JsonCode({ text }: { text: string }) {
   return <code>{body}</code>;
 }
 
-export function McpCallOutput({ item, preferStructured = false }: { item: ThreadItemSummary; preferStructured?: boolean }) {
+export function McpRawOutput({ item }: { item: ThreadItemSummary }) {
   const modal = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [rawOpen, setRawOpen] = useState(false);
+  const callName = [item.server, item.tool].filter(value => typeof value === 'string' && value).join('.');
+  const raw = rawOpen ? JSON.stringify({ callId: item.id, invocation: { server: item.server, tool: item.tool, arguments: item.arguments },
+    durationMs: item.durationMs, result: rawResult(item) }, null, 2) : '';
+  return <>
+    <button className="yard-source-mcp-raw" type="button" title="Show raw tool call output"
+      aria-label="Show raw tool call output" aria-haspopup="dialog" onClick={() => { setRawOpen(true); modal.current?.showModal(); }}>
+      <CodeXml size={14} aria-hidden="true" /></button>
+    <dialog className="yard-source-mcp-dialog" ref={modal} aria-labelledby={title} onClose={() => setRawOpen(false)}
+      onClick={event => { if (event.target === event.currentTarget) modal.current?.close(); }}>
+      <div>
+        <header><h2 id={title}>Raw {callName ? callName + ' ' : ''}tool call output</h2>
+          <button type="button" aria-label="Close dialog" title="Close" onClick={() => modal.current?.close()}><X size={12} aria-hidden="true" /></button>
+        </header>
+        {rawOpen && <figure className="yard-source-mcp-json">
+          <figcaption><CodeXml size={14} aria-hidden="true" /><span>json</span><MessageCopy label="Copy code" text={raw} /></figcaption>
+          <pre dir="ltr" tabIndex={0}><JsonCode text={raw} /></pre>
+        </figure>}
+      </div>
+    </dialog>
+  </>;
+}
+
+export function McpCallOutput({ item, preferStructured = false }: { item: ThreadItemSummary; preferStructured?: boolean }) {
   const result = record(item.result), error = record(item.error);
   const content = Array.isArray(result.content) ? result.content.map(record) : [];
   const structured = result.structuredContent != null;
@@ -50,10 +73,6 @@ export function McpCallOutput({ item, preferStructured = false }: { item: Thread
   const running = item.status === 'inProgress';
   const progress = typeof item.activityProgress === 'string' ? item.activityProgress : '';
   const failed = typeof error.message === 'string' ? error.message : item.status === 'failed' ? 'Tool call failed' : '';
-  const hasDetails = item.result != null || item.error != null || item.arguments != null || !running;
-  const callName = [item.server, item.tool].filter(value => typeof value === 'string' && value).join('.');
-  const raw = rawOpen ? JSON.stringify({ callId: item.id, invocation: { server: item.server, tool: item.tool, arguments: item.arguments },
-    durationMs: item.durationMs, result: rawResult(item) }, null, 2) : '';
   return <div className="yard-source-mcp-output" data-status={item.status}>
     {running && <div className="yard-source-mcp-progress" role="status"><LoaderCircle size={14} aria-hidden="true" />
       <span>{progress || 'Running tool'}</span></div>}
@@ -63,20 +82,6 @@ export function McpCallOutput({ item, preferStructured = false }: { item: Thread
     {textBlocks.map((part, index) =>
       <figure className="yard-source-mcp-text" key={index}><figcaption>plaintext</figcaption><pre>{String(part.text)}</pre></figure>)}
     {images.map((part, index) => <img key={index} alt="Tool output" src={'data:' + part.mimeType + ';base64,' + part.data} />)}
-    {hasDetails && <button className="yard-source-mcp-raw" type="button" title="Show raw tool call output"
-      aria-label="Show raw tool call output" aria-haspopup="dialog" onClick={() => { setRawOpen(true); modal.current?.showModal(); }}>
-      <CodeXml size={14} aria-hidden="true" /></button>}
-    {hasDetails && <dialog className="yard-source-mcp-dialog" ref={modal} aria-labelledby={title} onClose={() => setRawOpen(false)}
-      onClick={event => { if (event.target === event.currentTarget) modal.current?.close(); }}>
-      <div>
-        <header><h2 id={title}>Raw {callName ? callName + ' ' : ''}tool call output</h2>
-          <button type="button" aria-label="Close dialog" title="Close" onClick={() => modal.current?.close()}><X size={12} aria-hidden="true" /></button>
-        </header>
-        {rawOpen && <figure className="yard-source-mcp-json">
-          <figcaption><CodeXml size={14} aria-hidden="true" /><span>json</span><MessageCopy label="Copy code" text={raw} /></figcaption>
-          <pre dir="ltr" tabIndex={0}><JsonCode text={raw} /></pre>
-        </figure>}
-      </div>
-    </dialog>}
+    {(item.result != null || item.error != null || item.arguments != null || !running) && <McpRawOutput item={item} />}
   </div>;
 }

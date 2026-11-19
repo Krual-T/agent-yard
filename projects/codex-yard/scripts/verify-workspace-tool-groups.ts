@@ -8,6 +8,7 @@ import { chromium, type Locator } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import type { ThreadItemSummary } from '../lib/codex-protocol.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
+import { appDetails, appResource, appResult, appTools, appUri } from './mcp-app-fixture.ts';
 
 const source = process.argv.includes('--source');
 const narrow = process.argv.includes('--narrow');
@@ -15,6 +16,7 @@ const dark = process.argv.includes('--dark');
 const probePresentation = process.argv.includes('--probe-presentation');
 const probeGroupStates = process.argv.includes('--probe-group-states');
 const probeRepeatedMcp = process.argv.includes('--probe-repeated-mcp');
+const probeMcpApp = process.argv.includes('--probe-mcp-app');
 const probeSources = process.argv.includes('--probe-sources');
 const preview = process.argv.includes('--preview');
 assert.ok(!preview || source, 'Preview requires --source.');
@@ -42,6 +44,27 @@ fake.threads.set(childId, child);
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
+if (probeMcpApp) {
+  let retries = 0;
+  fake.handlers.set('mcpServerStatus/list', () => ({ data: [{
+    name: 'fixture', tools: Object.fromEntries(appTools.map(tool => [tool.name, tool])), resources: [],
+    resourceTemplates: [], authStatus: 'notLoggedIn',
+  }], nextCursor: null }));
+  fake.handlers.set('mcpServer/resource/read', params => {
+    assert.equal(params.threadId, mainId);
+    assert.equal(params.uri, appUri);
+    if (params.server === 'retry_fixture' && ++retries === 1) return { contents: [] };
+    assert.ok(params.server === 'fixture' || params.server === 'retry_fixture');
+    return { contents: [appResource] };
+  });
+  fake.handlers.set('mcpServer/tool/call', params => {
+    assert.equal(params.threadId, mainId);
+    assert.equal(params.server, 'fixture');
+    assert.equal(params.tool, 'read_sample_details');
+    assert.deepEqual(params.arguments, { sample: 'Sample A' });
+    return appDetails;
+  });
+}
 if (probeSources && source) {
   fake.handlers.set('plugin/installed', () => ({
     marketplaces: [{ name: 'fixture', plugins: [
@@ -86,7 +109,11 @@ fake.handlers.set('thread/turns/list', params => {
 });
 const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: source, hostCatalog: { hosts: [], projects: [], assignments: {} },
-  httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+  httpFetch: async input => probeMcpApp && new URL(String(input)).pathname === '/v1/initialize'
+    ? Response.json({ has_updates: true, time: Date.now(), hash_used: 'none', feature_gates: {}, dynamic_configs: {},
+      layer_configs: { '2138468235': { name: '2138468235', value: { enable_mcp_apps: true }, rule_id: 'fixture',
+        explicit_parameters: ['enable_mcp_apps'], secondary_exposures: [], undelegated_secondary_exposures: [] } } })
+    : new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: narrow ? { width: 390, height: 844 } : { width: 1440, height: 900 },
@@ -164,6 +191,114 @@ async function verifyTimeline(url: string) {
   const say = (id: string, text: string, phase: string) => finish({ ...agentItem(id, text), phase });
   await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.', { exact: true }).waitFor();
   notify('thread/status/changed', { status: thread.status });
+
+  if (probeMcpApp) {
+    let directRequests = 0;
+    page.on('request', request => {
+      if (new URL(request.url()).pathname === '/api/workspace/fixture-csp-probe') directRequests++;
+    });
+    const appView = transcript.getByRole('region', { name: 'Fixture app', exact: true });
+    const frame = appView.frameLocator('iframe');
+    const byCall = () => fake.calls('mcpServer/tool/call');
+    const reads = () => fake.calls('mcpServer/resource/read');
+    const shell = { ...commandItem('before-app', 'Sample available', root), command: 'fixture-read-sample' };
+    const call: ThreadItemSummary = {
+      id: 'interactive-fixture', type: 'mcpToolCall', server: 'fixture', tool: 'inspect_sample', status: 'completed',
+      arguments: { sample: 'Sample A' }, result: appResult, mcpAppResourceUri: appUri,
+      mcpAppUi: { resourceUri: appUri, preferredModelDisplayMode: 'inline' }, error: null, durationMs: 21,
+    };
+    say('app-intro', 'Loading the interactive sample.', 'commentary');
+    finish(shell);
+    notify('item/started', { item: { ...call, result: null, status: 'inProgress' } });
+    await transcript.getByText('Opening Fixture', { exact: true }).waitFor();
+    await snapshot('app-running');
+    notify('item/completed', { item: call });
+    turn.items.push(call);
+    if (source) {
+      await frame.getByText('Sample A', { exact: true }).waitFor();
+      assert.equal(await frame.locator('#sample').getAttribute('data-input'), 'Sample A');
+      assert.equal(await appView.locator('iframe').getAttribute('sandbox'), 'allow-scripts');
+      await frame.getByRole('button', { name: 'Read sample details', exact: true }).click();
+      await frame.getByText('Sample details loaded', { exact: true }).waitFor();
+      assert.equal(byCall().length, 1);
+      await frame.getByRole('button', { name: 'Request model-only tool', exact: true }).click();
+      await frame.getByText('Tool is unavailable to this app', { exact: true }).waitFor();
+      assert.equal(byCall().length, 1);
+      await frame.locator('html').evaluate(async () => {
+        let domBlocked = false;
+        try { void parent.document.body; } catch { domBlocked = true; }
+        if (!domBlocked) throw new Error('The frame can access the workspace document');
+        try { await fetch('/api/workspace/fixture-csp-probe'); }
+        catch { return; }
+        throw new Error('The frame can make direct network requests');
+      });
+      assert.equal(directRequests, 0, 'The sandbox blocks the request before it reaches the host.');
+      await page.evaluate(() => window.postMessage({ jsonrpc: '2.0', id: 55, method: 'tools/call',
+        params: { name: 'read_sample_details', arguments: { sample: 'Sample A' } } }, location.origin));
+      await appView.getByRole('button', { name: 'Show raw tool call output', exact: true }).focus();
+      await appView.getByRole('button', { name: 'Show raw tool call output', exact: true }).press('Enter');
+      await page.getByRole('dialog', { name: /Raw fixture\.inspect_sample/ }).waitFor();
+      await snapshot('app-raw-result');
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog', { name: /Raw fixture\.inspect_sample/ }).waitFor({ state: 'hidden' });
+      assert.equal(byCall().length, 1, 'An unrelated window message does not run the app tool.');
+    }
+    await snapshot('app-result-before-answer');
+    say('app-final', 'The sample is ready.', 'final_answer');
+    turn.status = 'completed';
+    turn.durationMs = 4_000;
+    thread.status = { type: 'idle' };
+    notify('turn/completed', { turn });
+    notify('thread/status/changed', { status: thread.status });
+    await transcript.getByText('The sample is ready.', { exact: true }).waitFor();
+    const work = transcript.getByRole('button', { name: 'Worked for 4s', exact: true });
+    await work.waitFor();
+    if (source) {
+      await frame.getByText('Sample details loaded', { exact: true }).waitFor();
+      assert.equal(reads().length, 1, 'History summary retains the existing frame.');
+    }
+    await snapshot('app-finished');
+    if (await work.getAttribute('aria-expanded') === 'false') await work.click();
+    await transcript.getByText('Loading the interactive sample.', { exact: true }).waitFor();
+    if (source) await frame.getByText('Sample details loaded', { exact: true }).waitFor();
+    await snapshot('app-work-expanded');
+    if (source) {
+      await work.click();
+      await transcript.getByText('Loading the interactive sample.', { exact: true }).waitFor({ state: 'hidden' });
+      await frame.getByText('Sample details loaded', { exact: true }).waitFor();
+      assert.equal(reads().length, 1, 'Toggling Work keeps the card and its input state.');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.reload({ waitUntil: 'commit' });
+      await transcript.getByText('The sample is ready.', { exact: true }).waitFor();
+      await work.click();
+      await frame.getByText('Sample A', { exact: true }).waitFor();
+      await snapshot('app-restored');
+      assert.equal(reads().length, 2);
+      // A separate live call exercises the failed resource and explicit retry.
+      await editor.fill('Try another interactive sample.');
+      await page.getByRole('button', { name: /^Send(?: message)?$/, exact: true }).click();
+      const secondStart = await fake.waitForCall('turn/start', 2);
+      assert.match(JSON.stringify(secondStart?.params.input), /Try another interactive sample/);
+      const retryTurn = thread.turns.at(-1)!;
+      assert.notEqual(retryTurn.id, turnId);
+      const missing = { ...call, id: 'interactive-retry', server: 'retry_fixture' };
+      retryTurn.items.push(missing);
+      fake.broadcast({ method: 'item/completed', params: { threadId: mainId, turnId: retryTurn.id, item: missing } });
+      const retryView = transcript.getByRole('region', { name: 'Retry fixture app', exact: true });
+      await retryView.getByRole('alert').getByText('Couldn’t open Retry fixture', { exact: false }).waitFor();
+      await retryView.getByText('Sample tool result', { exact: true }).waitFor();
+      await snapshot('app-resource-failed');
+      await retryView.getByRole('button', { name: 'Retry', exact: true }).click();
+      await retryView.frameLocator('iframe').getByText('Sample A', { exact: true }).waitFor();
+      await snapshot('app-resource-retry');
+      assert.equal(reads().filter(call => call.params.server === 'retry_fixture').length, 2);
+    } else {
+      await transcript.getByRole('button', { name: 'Open app in tab', exact: true }).waitFor();
+      assert.ok(reads().some(call => call.params.uri === appUri));
+    }
+    await writeFile(join(output, 'app-rpc-evidence.json'), JSON.stringify({ reads: reads(), tools: byCall() }, null, 2));
+    return;
+  }
 
   if (probeRepeatedMcp) {
     const call = (id: string, text: string): ThreadItemSummary => ({

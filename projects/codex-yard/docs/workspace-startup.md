@@ -308,3 +308,13 @@ Work 和 Sources 共用原始输出弹窗。成功和失败 JSON 保留各自的
 `verify-workspace-tool-groups.ts --probe-repeated-mcp` 对照桌面和 390 px 浅、深色共 28 组截图，覆盖成功合并、失败分隔、结果复制、键盘关闭及刷新后恢复。报告在 `.local/workspace-mcp-repeat/`。类型检查、367 项测试、Sources 和 Shell 浏览器回归、隔离真实 CLI 0.169.1 回归通过。整页视觉门禁仍保留；该 MCP 用例使用隔离协议宿主。
 
 历史 Work 里只有一条已完成的普通命令时，和原版一样点一次就展开 Shell。两版通过了同一套历史分页、命令展开和重复开合检查。桌面浅色展开 Shell 的整页截图仍有 26,149 个差异像素，报告见 `.local/workspace-mcp-repeat/work-visual/report.json`。实时多工具组及刷新重开回归通过。
+
+### 对话内交互式工具卡片
+
+工具声明 `ui://` 页面时，卡片在当轮工具调用的位置显示，和普通工具组分开。资源就绪后，卡片接收工具输入和结果；打开原始输出可以查看 JSON。收起 Work 和本轮完成后的摘要更新都保留同一个卡片实例。历史摘要省略卡片条目时，展开 Work 会从完整记录恢复。资源或握手失败时，卡片保留文本结果和 Retry 入口。
+
+卡片使用 [MCP Apps 消息协议](https://apps.extensions.modelcontextprotocol.io/api/documents/overview.html) 和 [Codex App Server 的 UI 资源读取接口](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md#mcp-app-ui)。卡片运行在独立沙箱，不能直接访问父页面或网络。按钮通过会话所属宿主调用同一 MCP 服务中允许卡片使用的只读工具。
+
+`node scripts/verify-workspace-tool-groups.ts --source --probe-mcp-app` 可重跑 React 版；省略 `--source` 运行固定原版，加 `--narrow` 或 `--dark` 切换视口和主题。桌面、390 px 和浅深色共记录 32 张 React 版截图及 16 张原版对照截图，交互断言通过。固定原版仅在隔离测试档开启 MCP Apps；记录了卡片外框、加载、Work 开合和右栏入口，原版卡片内容未完成握手。卡片内容和整页样式还未通过 1:1 验收。
+
+`node scripts/verify-source-workspace-cli.ts --mcp-app-only` 用真实 CLI 0.169.1、独立 MCP 进程和本地脚本化模型响应验证了模型调用、UI 资源读取、卡片按钮回包及保存历史；普通真实 CLI 回归和 367 项测试也通过。证据见 `.local/workspace-mcp-app/`。右栏打开并保留同一实例、托管连接器和旧版组件仍待接入。

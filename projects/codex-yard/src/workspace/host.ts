@@ -101,6 +101,14 @@ function request<T>(method: string, params: Record<string, unknown>, options?: {
   return requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
 }
 
+export type McpAppScope = { hostId: string; threadId: string; server: string };
+export const readMcpAppResource = ({ hostId, threadId, server }: McpAppScope, uri: string) =>
+  request('mcpServer/resource/read', { threadId, server, uri }, { hostId });
+export const readMcpAppTools = ({ hostId, threadId, server }: McpAppScope) =>
+  request('mcpServerStatus/list', { threadId, serverName: server, detail: 'toolsAndAuthOnly', limit: 100, cursor: null }, { hostId });
+export const callMcpAppTool = ({ hostId, threadId, server }: McpAppScope, tool: string, args: Record<string, unknown>) =>
+  request('mcpServer/tool/call', { threadId, server, tool, arguments: args }, { hostId });
+
 export async function listComposerPlugins(cwd: string | undefined) {
   const result = record(await request('plugin/installed', { cwds: cwd ? [cwd] : [] }));
   if (!Array.isArray(result.marketplaces)) throw new Error("Couldn't load plugins");
