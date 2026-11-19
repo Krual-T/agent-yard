@@ -9,6 +9,14 @@ generated:
   by: agent:jarvis
   at: '2026-11-19T13:08:09+08:00'
 sources:
+- id: hooks-review-feedback-20261119
+  resource: conversation://codex/01a1f237-6a18-7160-809d-9897b4f3e228
+  author: human:tang-shaokun
+  title: 反馈Review hooks按钮点击无反应，刷新后确认三项待审批提示消失
+- id: hooks-review-diagnostic-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-review-20261119/result.json
+  author: agent:jarvis
+  title: 线上Hooks信任状态、旧资源404与隔离弹窗加载失败及刷新恢复对照
 - id: optimistic-attachments-online-20261119
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/optimistic-attachments-20261119/online-public/result.json
   author: agent:jarvis
@@ -322,6 +330,14 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## Hooks 审批入口点击无反应（2026-11-19，刷新恢复）
+
+本人反馈输入框旁的 `Review hooks · 3 need approval` 图标点击后完全无反应；刷新页面后，三项待审批提示消失。同期只读查询正式8765与独立8766，当前LifeKernel目录的4项Hooks均已信任，待审批数为0。本次确认旧页面保留了过期的审批提示。[^hooks-review-feedback-20261119][^hooks-review-diagnostic-20261119]
+
+排查还复现了一条会让该入口无反应的资源加载路径：正式8765当前提供v39资源，v37、v38下的同名审批弹窗均返回404。固定界面 `26.1013.40934` 配合临时协议夹具时，正常入口可以打开包含3项Hooks的原版弹窗；将该弹窗的动态导入指向v38，点击后弹窗数为0，触发 `vite:preloadError`；恢复当前资源并刷新后，弹窗数为1。页面异常事件为0，加载失败留在控制台。用户原标签页的实际资源请求未采集，旧资源失败作为独立复现路径保留。[^hooks-review-diagnostic-20261119]
+
+本次通过刷新恢复使用，未修改Hooks信任配置、Yard源码或共享服务。服务更新后，旧标签页请求过期弹窗资源的处理仍需后续改进。
 
 ## 发送后用户气泡延迟（2026-11-18，已上线）
 
