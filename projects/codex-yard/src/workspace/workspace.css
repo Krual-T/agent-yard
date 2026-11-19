@@ -299,6 +299,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-toolbar-trigger:disabled, .yard-source-toolbar-row:disabled { opacity: .45; }
 .yard-source-toolbar-trigger:not(:disabled):is(:hover, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); }
 .yard-source-toolbar-end { margin-inline-start: auto; }
+.yard-source-compact-model-icon { display: none; }
 .yard-source-permission-warning { color: var(--color-text-warning); }
 .yard-source-toolbar-menu { position: fixed; inset: auto; margin: 0; padding: var(--app-menu-gutter, 4px); overflow: auto; border: 0; box-shadow: 0 0 0 var(--dropdown-overlay-ring-width, 1px) var(--color-border-overlay), var(--shadow-dropdown-overlay); outline: 0; }
 .yard-source-toolbar-intro { padding: 8px; color: var(--color-text-secondary); font-size: 13px; }
@@ -428,11 +429,12 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-sidechat-tabbar a { width: 28px; height: 28px; display: grid; place-content: center; border-radius: 10px; color: var(--color-text-tertiary); }
 .yard-source-sidechat-tabbar a:hover { background: var(--color-background-primary-ghost-hover); }
 .yard-source-browser, .yard-source-browser-page { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
-.yard-source-browser-navigation { display: flex; flex: none; align-items: center; gap: 2px; min-height: 38px; padding: 4px 8px; border-bottom: 1px solid var(--color-border); }
+.yard-source-browser-navigation { display: flex; flex: none; align-items: center; gap: 2px; min-height: 40px; padding: 4px 8px; border-bottom: 1px solid var(--color-border); }
 .yard-source-browser-navigation :is(button, a) { display: grid; place-content: center; flex: none; width: 26px; height: 26px; border-radius: 6px; color: var(--color-text-secondary); }
 .yard-source-browser-navigation :is(button:enabled, a):hover { background: var(--color-background-primary-ghost-hover); }
 .yard-source-browser-navigation button:disabled { opacity: .35; }
-.yard-source-browser-navigation input { flex: 1; min-width: 0; height: 26px; margin: 0 4px; padding: 0 8px; border-radius: 6px; background: var(--alpha-04); font-size: 12px; }
+.yard-source-browser-navigation input { flex: 1; min-width: 0; height: 26px; margin: 0 4px; padding: 0 8px; border-radius: 6px; background: transparent; font-size: 13px; text-align: center; }
+.yard-source-browser-navigation input:is(:hover, :focus-visible) { background: var(--alpha-04); }
 .yard-source-browser-navigation input:focus-visible { outline: 1px solid var(--color-text-tertiary); }
 .yard-source-browser > [role="alert"] { margin: 4px 12px; font-size: 12px; }
 .yard-source-browser-page iframe { border: 0; flex: 1; width: 100%; min-height: 0; background: white; }
@@ -464,6 +466,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 @container workspace (width >= 768px) {
   .yard-source-sidechat { inset-block-start: 0; z-index: 29; width: var(--yard-side-panel-width); }
   .yard-source-sidechat-tabbar { min-height: 46px; padding-inline-end: 80px; }
+  .yard-source-frame[data-app-shell-sidebar-open="false"] .yard-source-sidechat[data-expanded="true"] .yard-source-sidechat-tabbar { padding-inline-start: 124px; }
   .yard-source-main:has(~ .yard-source-sidechat:not([hidden], [data-expanded="true"])) { margin-inline-end: var(--yard-side-panel-width); }
   .yard-source-main:has(~ .yard-source-sidechat:not([hidden])) > .yard-source-transcript { width: min(calc(100% - 22px), 736px); }
   .yard-source-header-actions:has(~ .yard-source-sidechat:not([hidden])) { inset-inline-end: calc(var(--yard-side-panel-width) + 52px); }
@@ -471,9 +474,32 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
   .yard-source-right-controls:has(~ .yard-source-sidechat:not([hidden])) > button + button { margin-inline-start: 0; }
 }
 .yard-source-sidechat[data-expanded="true"] { width: 100%; border-inline-start: 0; }
+.yard-source-frame:has(> .yard-source-body .yard-source-sidechat[data-expanded="true"]:not([hidden])) > .yard-source-titlebar > :not([data-app-shell-sidebar-trigger]) { visibility: hidden; }
 .yard-source-main:has(~ .yard-source-sidechat[data-expanded="true"]:not([hidden])),
 .yard-source-header-actions:has(~ .yard-source-sidechat[data-expanded="true"]:not([hidden])),
 .yard-source-right-controls:has(~ .yard-source-sidechat[data-expanded="true"]:not([hidden])) > button:first-child { visibility: hidden; }
+/* A full-width browser tab keeps the same composer over its page. */
+@scope (.yard-source-main:has(~ .yard-source-sidechat[data-expanded="true"]:not([hidden]) .yard-source-tool-panel:not([hidden]) > .yard-source-browser)) {
+  :scope > .yard-source-composer { position: absolute; z-index: 30; visibility: visible; inset-inline: 0; inset-block-end: 16px; width: min(calc(100% - 24px), 560px); }
+  .yard-source-composer [data-composer-body] {
+    display: grid; grid-template-columns: 28px minmax(0, 1fr) repeat(3, 28px); align-items: center;
+    column-gap: 1px; min-height: 44px; padding: 4px 8px; border-radius: 24px;
+  }
+  .yard-source-composer [data-composer-input] { grid-area: 2 / 2; padding-inline: 5px; margin: 0; }
+  .yard-source-composer [data-rich-text-layout], .yard-source-composer .ProseMirror { min-height: 24px; }
+  .yard-source-composer .ProseMirror { max-height: min(128px, 28svh); line-height: 24px; overflow-y: auto; }
+  .yard-source-attachment-row { grid-area: 1 / 1 / 2 / -1; }
+  .yard-source-composer-footer { display: contents; }
+  .yard-source-add-context { grid-area: 2 / 1; }
+  .yard-source-toolbar-end { grid-area: 2 / 3; }
+  .yard-source-toolbar-start { grid-area: 2 / 4; }
+  .yard-source-send { grid-area: 2 / 5; }
+  .yard-source-dictate { display: none; }
+  .yard-source-toolbar-trigger { justify-content: center; width: 28px; padding: 0; }
+  .yard-source-toolbar-end > span > :not(.yard-source-compact-model-icon),
+  .yard-source-toolbar-start > span > :not(:first-child) { display: none; }
+  .yard-source-compact-model-icon { display: block; }
+}
 @container workspace (width < 768px) {
   .yard-source-sidechat { width: 100%; border-inline-start: 0; }
   .yard-source-main:has(~ .yard-source-sidechat:not([hidden])) { visibility: hidden; }

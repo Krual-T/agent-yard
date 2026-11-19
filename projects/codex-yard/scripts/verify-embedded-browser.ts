@@ -11,6 +11,7 @@ import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/
 
 const root = await mkdtemp('/tmp/yard-embedded-');
 const sourceWorkspace = process.argv.includes('--source');
+const compactProbe = process.argv.includes('--compact');
 const output = resolve(process.env.AGENTS_EMBEDDED_EVIDENCE ?? '.local/embedded-browser');
 await mkdir(output, { recursive: true });
 const fake = process.env.AGENTS_EMBEDDED_TEST_SOCKET ? undefined : await createFakeCodex(root);
@@ -122,6 +123,38 @@ try {
   assert.equal(frameBounds?.y, pageBounds?.y, 'The web page must fill the panel without an extra mode toolbar');
   checks.push('New tab has one central search; opening a page shows its address bar without a Chrome or help toolbar');
   checks.push('The New tab search opens a real client-rendered page inside Yard without pairing or an external tab');
+  if (compactProbe) {
+    const enterFull = page.getByRole('button', { name: 'Enter full screen', exact: true });
+    const wasDocked = await enterFull.isVisible();
+    const originalEditor = sourceWorkspace ? await editor.elementHandle() : undefined;
+    if (wasDocked) await enterFull.click();
+    await editor.waitFor({ timeout: 8_000 }).catch(async error => { await capture('compact-unavailable'); throw error; });
+    assert.equal(await editor.textContent(), '网页切换后保留的草稿');
+    if (originalEditor) assert.equal(await editor.evaluate((node, before) => node === before, originalEditor), true);
+    await capture('compact-composer');
+    await writeFile(join(output, 'compact-composer.html'), await editor.evaluate(element =>
+      element.closest('[data-codex-composer-root]')?.outerHTML ?? ''));
+    if (sourceWorkspace) {
+      const viewport = page.viewportSize()!;
+      for (const width of [1280, 800, 390, 320]) {
+        await page.setViewportSize({ ...viewport, width });
+        for (const control of [editor, full, page.getByRole('button', { name: 'Show sidebar', exact: true }),
+          page.getByRole('tab', { name: '127.0.0.1', exact: true }), page.getByRole('button', { name: 'Add files and more', exact: true })]) {
+          assert.ok(await control.evaluate(element => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return !!width && !!height && element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+          }), (await control.getAttribute('aria-label') ?? await control.textContent()) + ' must be reachable at ' + width + 'px');
+        }
+        await capture('compact-composer-' + width);
+      }
+      await page.setViewportSize(viewport);
+    }
+    await editor.fill('网页切换后保留的草稿，继续输入');
+    if (wasDocked) await full.click();
+    assert.equal(await editor.textContent(), '网页切换后保留的草稿，继续输入');
+    await editor.fill('网页切换后保留的草稿');
+    checks.push('The full browser panel has a working composer with the same draft as the docked view');
+  }
   await frame().getByRole('textbox', { name: '页面输入' }).fill('中文原生输入 123');
   await activate(frame().getByRole('button', { name: '确认输入', exact: true }));
   await frame().locator('output').filter({ hasText: '中文原生输入 123' }).waitFor();

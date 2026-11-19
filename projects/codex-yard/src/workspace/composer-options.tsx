@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Hand, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Hand, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { SessionConfig, SessionSettings } from '../../lib/codex-protocol.ts';
@@ -363,7 +363,8 @@ export function ComposerToolbar({ options, disabled }: { options: Options; disab
     </>}</Menu>
     <Menu name={modelName + (effort ? ' ' + (powerLabels[effort] ?? effort) : '')} placement="end" opening={models.refresh}
       disabled={!options.settings || options.pending || disabled} label={<span><span>{modelName}</span>
-        {effort && <span className="text-tertiary">{powerLabels[effort] ?? effort}</span>}<ChevronDown size={12} aria-hidden="true" /></span>}>
+        {effort && <span className="text-tertiary">{powerLabels[effort] ?? effort}</span>}<ChevronDown size={12} aria-hidden="true" />
+        <Brain className="yard-source-compact-model-icon" size={16} aria-hidden="true" /></span>}>
       {close => models.error ? <p role="alert" className="yard-source-toolbar-intro">{models.error}</p> :
         !models.value ? <p role="status" className="yard-source-toolbar-intro">Loading…</p> : <ModelPicker options={options} catalog={models.value} close={close} />}
     </Menu>
