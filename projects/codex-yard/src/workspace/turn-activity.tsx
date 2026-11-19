@@ -19,7 +19,6 @@ export function isActivity(item: ThreadItemSummary) {
 }
 
 function activityLabel(turn: TurnSummary) {
-  if (turn.status === 'inProgress') return 'Working';
   const stopped = turn.status === 'interrupted';
   if (typeof turn.durationMs === 'number' && Number.isFinite(turn.durationMs) && (turn.durationMs > 0 || stopped)) {
     const seconds = Math.max(stopped ? 0 : 1, Math.round(turn.durationMs / 1000));
@@ -30,6 +29,45 @@ function activityLabel(turn: TurnSummary) {
   if (stopped) return 'You stopped';
   const messages = turn.items.filter(isActivity).filter(item => item.type === 'agentMessage').length;
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
+}
+
+const elapsedUnits = [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]] as const;
+const elapsedFormats = new Map<string, Intl.NumberFormat>();
+function WorkingLabel({ startedAt }: { startedAt: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    let timer: number | undefined;
+    const update = () => setNow(Date.now());
+    const syncVisibility = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      update();
+      timer = window.setInterval(update, 1_000);
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, []);
+  let seconds = Math.floor(now / 1000 - startedAt);
+  if (seconds < 1) return 'Working';
+  const locale = document.documentElement.lang || 'en';
+  const parts: string[] = [];
+  for (const [unit, scale] of elapsedUnits) {
+    const count = Math.floor(seconds / scale);
+    if (!count) continue;
+    seconds %= scale;
+    const key = locale + ':' + unit;
+    let formatter = elapsedFormats.get(key);
+    if (!formatter) {
+      formatter = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow' });
+      elapsedFormats.set(key, formatter);
+    }
+    parts.push(formatter.format(count));
+  }
+  return 'Working for ' + parts.join(' ');
 }
 
 type ActivityHeading = { title: ReactNode; openTitle?: string; icon?: ReactNode; status?: unknown };
@@ -127,8 +165,7 @@ function commandAction(item: ThreadItemSummary) {
   return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
 }
 
-function toolHeading(item: ThreadItemSummary): ActivityHeading {
-  const status = item.status;
+function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHeading {
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
     const verb = status === 'inProgress' ? 'Running ' : status === 'declined' ? 'Declined ' :
       status === 'interrupted' ? 'Stopped ' : 'Ran ';
@@ -279,16 +316,26 @@ function ActivityTool({ item }: { item: ThreadItemSummary }) {
   return <ActivityDetails {...heading}>{() => <ToolContent item={item} />}</ActivityDetails>;
 }
 
-function ActivityGroup({ items, latest }: { items: ThreadItemSummary[]; latest: boolean }) {
+function ActivityGroup({ items, phase }: { items: ThreadItemSummary[]; phase: 'active' | 'thinking' | 'summary' }) {
   const first = items[0]!;
   let running: ThreadItemSummary | undefined;
-  if (latest) for (let index = items.length - 1; index >= 0; index--) {
+  if (phase !== 'summary') for (let index = items.length - 1; index >= 0; index--) {
     if (items[index]!.status === 'inProgress') { running = items[index]; break; }
   }
-  const heading = running || items.length === 1 ? toolHeading(running ?? first) : groupHeading(items);
+  const [lastRunningId, setLastRunningId] = useState<string>();
+  if (running && running.id !== lastRunningId) setLastRunningId(running.id);
+  // Keep the last shell caption while its result settles. The expanded tool
+  // still shows the actual outcome, even while the group is waiting for text.
+  const last = items.at(-1);
+  const settled = phase === 'active' && !running && last?.id === lastRunningId &&
+    last?.type === 'commandExecution' && last.status === 'completed' ? last : undefined;
+  const heading: ActivityHeading = running ? toolHeading(running)
+    : phase === 'thinking' ? { title: <span className="loading-shimmer loading-shimmer-working">Thinking</span> }
+    : settled ? toolHeading(settled, 'inProgress')
+    : items.length === 1 ? toolHeading(first) : groupHeading(items);
   if (items.length === 1 && first.type === 'webSearch') return <ActivityTool item={first} />;
   return <ActivityDetails {...heading} openTitle={undefined}>
-    {() => <div className="yard-source-live-activity">
+    {() => <div className="yard-source-live-activity vertical-scroll-fade-mask">
       {items.map(item => <ActivityTool key={item.id} item={item} />)}
     </div>}
   </ActivityDetails>;
@@ -339,6 +386,26 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
     return groupedTools.has(item.type);
   });
   const blocks = activityBlocks(items), tail = blocks.at(-1);
+  const hasAnswer = turn.items.some(item => item.type === 'agentMessage' && !isActivity(item) &&
+    typeof item.text === 'string' && item.text.trim());
+  let lastToolIndex = blocks.length - 1;
+  while (lastToolIndex >= 0) {
+    const block = blocks[lastToolIndex]!;
+    if ('tools' in block) break;
+    if (block.item.type !== 'agentMessage' || block.item.phase !== 'commentary') {
+      lastToolIndex = -1;
+      break;
+    }
+    lastToolIndex--;
+  }
+  const lastToolBlock = blocks[lastToolIndex], beforeTools = blocks[lastToolIndex - 1];
+  // Progress after a shell-only group can keep that group's live heading.
+  // Mixed operations and an inline request receipt keep a completed summary.
+  const toolFollowup = live && !hasAnswer && !pendingRequest && !waitingForInput && !turn.retryMessage &&
+    lastToolIndex < blocks.length - 1 && lastToolBlock && 'tools' in lastToolBlock &&
+    lastToolBlock.tools.every(item => item.type === 'commandExecution' &&
+      (!Array.isArray(item.commandActions) || item.commandActions.every(action => record(action).type === 'unknown'))) &&
+    !(beforeTools && 'item' in beforeTools && isRequestActivity(beforeTools.item));
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
   const hasActivity = items.some(item => !isRequestActivity(item) || !isPendingActivity(item)) || agents.size > 0;
   const pendingActivity = receipts.filter(isPendingActivity);
@@ -363,19 +430,21 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
     {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
     {retry}
     {blocks.map((block, index) => 'tools' in block ?
-      <ActivityGroup key={block.key} items={block.tools} latest={live && index === blocks.length - 1} /> :
+      <ActivityGroup key={block.key} items={block.tools} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
+        live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
       <ActivityItem key={block.key} item={block.item} threadId={threadId} subagents={subagents} openSubagent={openSubagent} />)}
     {agents.size > 0 && <div className="yard-source-agent-task">
       {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}
         status={status} open={openSubagent} />)}
     </div>}
     {live && !thinking && !pendingRequest && !turn.retryMessage && tail &&
-      'item' in tail && !turn.items.some(item => item.type === 'agentMessage' && !isActivity(item) && typeof item.text === 'string' && item.text.trim()) &&
+      'item' in tail && !hasAnswer && !toolFollowup &&
       <p className="yard-source-thinking" role="status">Thinking</p>}
   </>;
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
-  const label = activityLabel(turn);
+  const label = live ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
+    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn);
   const header = thinking && !turn.retryMessage ? null
     : stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
     : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?

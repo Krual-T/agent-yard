@@ -13,6 +13,7 @@ const source = process.argv.includes('--source');
 const narrow = process.argv.includes('--narrow');
 const dark = process.argv.includes('--dark');
 const probePresentation = process.argv.includes('--probe-presentation');
+const probeGroupStates = process.argv.includes('--probe-group-states');
 const probeSources = process.argv.includes('--probe-sources');
 const preview = process.argv.includes('--preview');
 assert.ok(!preview || source, 'Preview requires --source.');
@@ -66,7 +67,7 @@ if (probeSources && source) {
     return { isFile: info.isFile(), isDirectory: info.isDirectory(), modifiedAtMs: info.mtimeMs, createdAtMs: info.birthtimeMs };
   });
 }
-if (probePresentation) fake.handlers.set('turn/start', params => {
+if (probePresentation || probeGroupStates) fake.handlers.set('turn/start', params => {
   const result = fake.defaultResult('turn/start', params) as { turn: { startedAt: number | null } };
   result.turn.startedAt = Math.floor(Date.now() / 1000);
   return result;
@@ -139,9 +140,7 @@ async function measure(name: string, rows: Record<string, Locator>) {
   await writeFile(join(output, name + '.json'), JSON.stringify(metrics, null, 2) + '\n');
 }
 
-try {
-  const route = '/local/' + mainId;
-  const url = app.url + '/?initialRoute=' + encodeURIComponent(route);
+async function verifyTimeline(url: string) {
   await page.goto(url, { waitUntil: 'commit' });
   await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 25_000 });
   if (!source) await fake.waitForCall('thread/resume');
@@ -162,6 +161,117 @@ try {
   const say = (id: string, text: string, phase: string) => finish({ ...agentItem(id, text), phase });
   await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.', { exact: true }).waitFor();
   notify('thread/status/changed', { status: thread.status });
+
+  if (probeGroupStates) {
+    function streamNote(id: string, text: string) {
+      const item = { ...agentItem(id, text), phase: 'commentary' };
+      notify('item/started', { item: { ...item, text: '' } });
+      notify('item/agentMessage/delta', { itemId: id, delta: text });
+      notify('item/completed', { item });
+      turn.items.push(item);
+    }
+    notify('turn/started', { turn });
+    const stage = { ...commandItem('stage-one', 'First fixture tool finished.', root), command: 'fixture-stage-one',
+      commandActions: [{ type: 'unknown', command: 'fixture-stage-one' }] };
+    notify('item/started', { item: { ...stage, status: 'inProgress', exitCode: null, aggregatedOutput: null }, startedAtMs: Date.now() });
+    const running = transcript.getByRole('button', { name: 'Running fixture-stage-one', exact: true }).first();
+    await running.waitFor();
+    await snapshot('activity-stage-running');
+    notify('item/completed', { item: stage, completedAtMs: Date.now() });
+    turn.items.push(stage);
+    await running.press('Enter');
+    const stageDisclosure = transcript.getByRole('button', { name: 'Ran fixture-stage-one', exact: true }).last();
+    await stageDisclosure.click();
+    const firstOutput = transcript.getByText('First fixture tool finished.', { exact: true });
+    await firstOutput.waitFor();
+    assert.equal(await running.getAttribute('aria-expanded'), 'true');
+    await snapshot('activity-stage-completed');
+
+    const nextStage = { ...commandItem('stage-two', 'Second fixture tool finished.', root), command: 'fixture-stage-two',
+      commandActions: [{ type: 'unknown', command: 'fixture-stage-two' }] };
+    notify('item/started', { item: { ...nextStage, status: 'inProgress', exitCode: null, aggregatedOutput: null }, startedAtMs: Date.now() });
+    const nextRunning = transcript.getByRole('button', { name: 'Running fixture-stage-two', exact: true }).first();
+    await nextRunning.waitFor();
+    assert.equal(await nextRunning.getAttribute('aria-expanded'), 'true');
+    await firstOutput.waitFor();
+    notify('item/completed', { item: nextStage, completedAtMs: Date.now() });
+    turn.items.push(nextStage);
+    await transcript.getByRole('button', { name: 'Ran fixture-stage-two', exact: true }).last().waitFor();
+    await snapshot('activity-stage-next-completed');
+
+    const summaryText = 'The fixture commands have finished.';
+    for (let index = 1; index <= 12; index++) {
+      const command = 'fixture-log-' + index;
+      finish({ ...commandItem(command, 'Log output ' + index, root), command,
+        commandActions: [{ type: 'unknown', command }] });
+    }
+    streamNote('stage-commentary', summaryText);
+    const summary = transcript.getByText(summaryText, { exact: true });
+    await summary.waitFor();
+    const thinking = transcript.getByRole('button', { name: 'Thinking', exact: true });
+    await thinking.waitFor();
+    assert.equal(await thinking.getAttribute('aria-expanded'), 'true');
+    await transcript.getByRole('button', { name: /^Working for \d+秒$/ }).waitFor();
+    await firstOutput.waitFor();
+    await assertOrder([firstOutput, summary]);
+    await snapshot('activity-stage-commentary');
+    const tailButton = page.getByRole('button', { name: 'Ran fixture-log-12', exact: true });
+    const tail = transcript.getByRole('button', { name: 'Ran fixture-log-12', exact: true });
+    await tail.waitFor();
+    const scrollClass = source ? '.yard-source-live-activity' : '.vertical-scroll-fade-mask';
+    const scope = transcript.locator(scrollClass).filter({ has: tailButton });
+    const size = await scope.evaluate(element => {
+      const { overflowY, overflowX } = getComputedStyle(element);
+      return { height: element.clientHeight, contentHeight: element.scrollHeight, overflowY, overflowX };
+    });
+    assert.equal(size.height, 224, 'The expanded tool group uses a 224px viewport.');
+    assert.ok(size.contentHeight > size.height);
+    assert.equal(size.overflowX, 'hidden');
+    assert.equal(size.overflowY, 'auto');
+    await editor.fill('Draft after tools');
+    await tail.scrollIntoViewIfNeeded();
+    assert.ok(await scope.evaluate(element => element.scrollTop > 0), 'The bottom result is reached by scrolling the group.');
+    await tail.click();
+    const lastOutput = transcript.getByText('Log output 12', { exact: true });
+    await lastOutput.scrollIntoViewIfNeeded();
+    assert.equal(await editor.evaluate(element => element.textContent), 'Draft after tools');
+    await snapshot('activity-stage-group-scrolled');
+    await thinking.click();
+    const followUp = { ...commandItem('stage-followup', 'Follow-up complete.', root), command: 'fixture-follow-up',
+      commandActions: [{ type: 'unknown', command: 'fixture-follow-up' }] };
+    notify('item/started', { item: { ...followUp, status: 'inProgress', exitCode: null, aggregatedOutput: null }, startedAtMs: Date.now() });
+    await transcript.getByRole('button', { name: 'Running fixture-follow-up', exact: true }).waitFor();
+    await transcript.getByRole('button', { name: 'Ran commands', exact: true }).waitFor();
+    await snapshot('activity-stage-next-group');
+    notify('item/completed', { item: followUp, completedAtMs: Date.now() });
+    turn.items.push(followUp);
+    const followupNote = 'The follow-up check is finished.';
+    streamNote('stage-followup-note', followupNote);
+    await transcript.getByText(followupNote, { exact: true }).waitFor();
+    await thinking.waitFor();
+    assert.equal(await thinking.getAttribute('aria-expanded'), 'false');
+    await snapshot('activity-stage-later-commentary');
+    const final = 'The fixture tool results are ready.';
+    notify('item/started', { item: { ...agentItem('stage-final', ''), phase: 'final_answer' } });
+    notify('item/agentMessage/delta', { itemId: 'stage-final', delta: final });
+    const finalAnswer = transcript.getByText(final, { exact: true });
+    await finalAnswer.waitFor();
+    await snapshot('activity-stage-streamed-answer');
+    notify('item/completed', { item: { ...agentItem('stage-final', final), phase: 'final_answer' } });
+    turn.items.push({ ...agentItem('stage-final', final), phase: 'final_answer' });
+    turn.status = 'completed'; turn.durationMs = 42_000;
+    thread.status = { type: 'idle' };
+    notify('turn/completed', { turn });
+    notify('thread/status/changed', { status: thread.status });
+    const completed = transcript.getByRole('button', { name: 'Worked for 42s', exact: true });
+    await completed.waitFor();
+    if (await completed.getAttribute('aria-expanded') === 'true') await completed.click();
+    await finalAnswer.waitFor();
+    await summary.waitFor({ state: 'hidden' });
+    assert.equal(await editor.evaluate(element => element.textContent), 'Draft after tools');
+    await snapshot('activity-stage-settled-answer');
+    return;
+  }
 
   const read = { ...commandItem('read-a', 'Header and two rows', root), command: 'cat sample.md',
     commandActions: [{ type: 'read', command: 'cat sample.md', name: 'sample.md', path: join(root, 'sample.md') }] };
@@ -224,7 +334,7 @@ try {
   const delegated = transcript.getByText('The main tools are done; handing off the check.', { exact: true });
   await delegated.waitFor();
   const completedGroup = transcript.getByRole('button', { name: /^Used Fixture integration.*read files.*ran a command.*searched the web.*verify sample/i });
-  const group = probePresentation && !source ? completedGroup.or(transcript.getByRole('button', { name: 'Thinking', exact: true })).first() : completedGroup;
+  const group = completedGroup.or(transcript.getByRole('button', { name: 'Thinking', exact: true })).first();
   await group.waitFor();
   if (source && !probeSources) {
     assert.equal(await group.getAttribute('aria-expanded'), 'true', 'Changing the active caption preserves the disclosure.');
@@ -484,6 +594,12 @@ try {
       assert.ok(overflow <= 1, 'Workspace has no horizontal scroll on the test viewport.');
     }
   }
+}
+
+try {
+  const route = '/local/' + mainId;
+  const url = app.url + '/?initialRoute=' + encodeURIComponent(route);
+  await verifyTimeline(url);
   assert.deepEqual(errors, []);
   passed = true;
   if (preview) {

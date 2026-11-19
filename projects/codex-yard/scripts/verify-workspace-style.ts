@@ -1113,7 +1113,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     send('item/agentMessage/delta', { itemId: first.id, delta: first.text });
     send('item/completed', { item: first });
     await firstLine.waitFor({ timeout: 6_000 });
-    const working = page.getByRole('button', { name: 'Working', exact: true }).last();
+    const working = page.getByRole('button', { name: /^Working(?: for .+)?$/ }).last();
     const read = { ...commandItem('turn-read-report', 'report', thread.cwd), command: 'cat report.md',
       commandActions: [{ type: 'read', command: 'cat report.md', name: 'report.md', path: join(thread.cwd, 'report.md') }] };
     const list = { ...commandItem('turn-list-files', 'report.md', thread.cwd), command: 'ls',
@@ -1556,7 +1556,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       const middle = (await receipt.boundingBox())!.y;
       assert.ok((await earlier.boundingBox())!.y < middle && middle < (await later.boundingBox())!.y,
         'The question receipt keeps its position between tool calls.');
-      const work = page.getByRole('button', { name: 'Working', exact: true }).last();
+      const work = page.getByRole('button', { name: /^Working(?: for .+)?$/ }).last();
       const workBox = (await work.boundingBox())!;
       const firstTool = (await earlier.boundingBox())!;
       const labelWidth = await work.evaluate(button => {
