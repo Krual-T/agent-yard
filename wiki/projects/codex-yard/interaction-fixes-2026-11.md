@@ -1,13 +1,13 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 网页链接默认右栏与预览嵌入来源、发送气泡、长等待续接、附件粘贴、会话历史和文件预览
+description: Tailscale自动预览与右栏链接、发送气泡、长等待续接、附件粘贴、会话历史和文件预览
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-19T13:53:59+08:00'
+  at: '2026-11-19T13:56:05+08:00'
 sources:
 - id: hooks-review-recovery-20261119
   resource: git://lifekernel/f2c8c088/projects/codex-yard/src/native/browser-entry.ts
@@ -48,7 +48,15 @@ sources:
 - id: sidebar-web-links-request-20261119
   resource: conversation://codex/01a1f1b7-6fe1-7d52-8e45-1c9110c7768e
   author: human:tang-shaokun
-  title: 要求蓝色链接默认右栏与开发服务端口自动转发，明确当前通过Tailscale访问Yard
+  title: 要求蓝色链接默认右栏与Tailscale自动转发，强调创建关闭时机、异常兜底及冲突时随机换映射
+- id: tailscale-previews-implementation-20261119
+  resource: git://lifekernel/2b1ff3dc/projects/codex-yard/src/native/development-previews.ts
+  author: agent:jarvis
+  title: 按需HTTPS预览、随机映射冲突重试、原始地址恢复及前台Serve生命周期
+- id: tailscale-previews-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/tailscale-previews-20261119/
+  author: agent:jarvis
+  title: 独立设计复审、普通测试、真实Tailscale与屏蔽桌面App后的CLI浏览器验收
 - id: sidebar-web-links-validation-20261119
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-links-20261119/
   author: agent:jarvis
@@ -478,11 +486,17 @@ sources:
 
 本人要求对话里的蓝色网页链接默认在右侧栏打开。普通点击采用该默认；Ctrl／Cmd 等修饰点击和明确选择外部浏览器仍打开访问设备的新标签页，登录等对话外入口保留原行为。实现复用原生浏览器标签和分屏动作，补齐原界面的链接预处理入口，使初始完整聊天视图也能在右侧展开网页；本机自包含 HTML 链接继续经 Yard 文件传输和隔离沙盒打开。
 
-随后本人补充：预期打开开发服务链接时自动转发相应端口，从而在右栏访问，并明确当前通过 Tailscale 访问 Yard。Jarvis 据此修正建议：预览入口应复用现有 Tailscale 网络与 HTTPS 访问链路，SSH 连接不作为前提。当前普通网页链接直接由访问设备浏览器加载，点击链接尚未接入自动预览转发。本机 `.html` 的专用读取代理仅覆盖自包含 HTML，通用应用及其资源、接口和 WebSocket 的自动预览链路仍待补齐。
+随后本人补充：预期打开开发服务链接时自动转发相应端口，从而在右栏访问，并明确当前通过 Tailscale 访问 Yard。Jarvis 据此修正建议：预览入口复用现有 Tailscale 网络与 HTTPS 访问链路，SSH 连接不作为前提。本轮实现前，普通网页链接由访问设备浏览器直接加载；本机 `.html` 的专用读取代理仅覆盖自包含 HTML，通用应用及其资源、接口和 WebSocket 尚未接入自动转发。
 
 截图中的8764预览返回 `frame-ancestors 'self'`，浏览器因此拒绝8765页面跨端口嵌入；`127.0.0.1` 还指向访问设备。新增预览实例的 `AGENTS_EMBEDDING_ORIGINS` 配置，显式填写可信父页面的精确来源；默认仍为同源，API 和 WebSocket 的来源限制不变。经过反向代理的预览还需在代理层放行相应文档导航，远程访问使用可达的 HTTPS 入口。
 
-类型检查和350项普通测试通过；屏蔽桌面App安装后，独立CLI `0.169.1`、固定UI `26.1013.40934` 和本机脚本提供方验证真实蓝色链接、修饰点击、初始完整视图、平板横竖屏、刷新与草稿、禁止嵌入的站点，以及另一端口的 Yard 页面。当前为本地开发成果，尚未更新正式8765或截图中的临时8764实例；实体Pad未验证。[私人验收证据](../../../projects/codex-yard/.local/sidebar-links-20261119/)。
+首轮修复通过类型检查和350项普通测试；屏蔽桌面App安装后，独立CLI `0.169.1`、固定UI `26.1013.40934` 和本机脚本提供方验证真实蓝色链接、修饰点击、初始完整视图、平板横竖屏、刷新与草稿、禁止嵌入的站点，以及另一端口的 Yard 页面。该阶段未更新正式8765。[首轮私人验收证据](../../../projects/codex-yard/.local/sidebar-links-20261119/)。
+
+本人继续要求实现，强调创建、关闭时机和异常兜底，随后提出冲突时改用随机映射。实现 `2b1ff3dc` 复用右栏与宿主通道：配置为本机 Tailscale HTTPS 来源时，本机会话的回环开发链接按需创建独立 HTTPS 入口；代理转发静态资源、API、流式响应和 WebSocket，保留目标 Host、Origin 和 HTTPS 证书校验，并为这些本机预览补齐可信父页面的嵌入权限。外部站点保留原策略。地址栏、历史和恢复状态保留原始开发地址，临时 HTTPS 地址仅供 iframe 使用；快速复用入口的状态订阅时序也已修复。
+
+映射端口由操作系统随机分配并避开既有 Serve 端口；遇到创建竞争最多换端口尝试3次，共用15秒总期限，权限和离线错误直接提示。失败会关闭本次代理及前台 Serve，用户可重试；POST 和 WebSocket 消息不自动重放。关标签页保留应用与入口；没有活动请求、流或 WebSocket，且最后活动结束45分钟后才回收入口。Yard 关闭会取消在途创建、拒绝排队请求并清理自己的入口；父进程或 IPC 子进程崩溃也会清理专属 Serve 进程组，保留既有转发配置。
+
+独立设计与冲突专项复审通过，同步最新main后的类型检查和370项普通测试通过。Linux 上使用 Tailscale `1.104.6`、独立 CLI `0.169.1` 和固定 UI `26.1013.40934`，屏蔽桌面App后完成15组真实Tailscale浏览器验收及14组本地直接访问回归，页面异常均为0；覆盖真实蓝色链接、CSS／脚本／API／WebSocket、另一Yard实例、标签切换、刷新和Yard重启恢复。另验证真实Serve端口冲突拒绝覆盖、清理前后既有配置一致，以及可信localhost证书通过、未信任证书和IP名称不匹配被拒绝。当前为本地实现成果，本轮未更新正式8765；截图中的旧8764临时预览已结束，实体Pad未验证。[行为与生命周期](../../../projects/codex-yard/docs/development-previews.md)、[私人验收证据](../../../projects/codex-yard/.local/tailscale-previews-20261119/)。
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
