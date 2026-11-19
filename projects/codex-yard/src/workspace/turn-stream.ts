@@ -2,6 +2,7 @@ import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts
 import { record } from '../native/protocol.ts';
 import { applyTurnItemEvent } from './turn-item-events.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
+import { placeMcpRequest } from './turn-request-activity.ts';
 
 export type WorkspaceTurn = TurnSummary & { diff?: string; retryMessage?: string };
 const empty: readonly WorkspaceTurn[] = [];
@@ -36,6 +37,7 @@ export class TurnStream {
   readonly hostId: string;
   private readonly turns = new Map<string, WorkspaceTurn>();
   private readonly finishedItems = new Map<string, Set<string>>();
+  private activeHistoryAnchor?: { turnId: string; itemId?: string };
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly WorkspaceTurn[] = empty;
   private sourceItems: SourceItemsByTurn = new Map();
@@ -70,12 +72,24 @@ export class TurnStream {
   private receive = (event: MessageEvent) => {
     if (event.source !== window || event.origin !== location.origin) return;
     const message = record(event.data);
-    if (message.type !== 'mcp-notification' || message.hostId !== this.hostId || typeof message.method !== 'string') return;
+    if (message.hostId !== this.hostId) return;
+    if (message.type === 'mcp-request') {
+      const request = record(message.request), { threadId, turnId } = record(request.params), { id } = request;
+      if (request.method === 'mcpServer/elicitation/request' && threadId === this.threadId && typeof turnId === 'string' &&
+          (typeof id === 'string' || typeof id === 'number')) {
+        const anchor = this.turns.get(turnId)?.items.at(-1)?.id ??
+          (this.activeHistoryAnchor?.turnId === turnId ? this.activeHistoryAnchor.itemId : undefined);
+        placeMcpRequest({ hostId: this.hostId, threadId, turnId, id }, anchor ?? null);
+      }
+      return;
+    }
+    if (message.type !== 'mcp-notification' || typeof message.method !== 'string') return;
     const params = record(message.params);
     if (params.threadId !== this.threadId) return;
     if (message.method === 'thread/reverted') {
       this.turns.clear();
       this.finishedItems.clear();
+      this.activeHistoryAnchor = undefined;
       this.sourceItems = new Map();
       this.historyRevision++;
       this.schedule();
@@ -138,6 +152,8 @@ export class TurnStream {
 
   persisted(turns: readonly TurnSummary[]) {
     let changed = false;
+    const latest = turns.at(-1);
+    this.activeHistoryAnchor = latest?.status === 'inProgress' ? { turnId: latest.id, itemId: latest.items.at(-1)?.id } : undefined;
     for (const turn of turns) if (turn.status !== 'inProgress') {
       const live = this.turns.get(turn.id);
       if (live && (live.diff !== undefined || live.retryMessage !== undefined)) {

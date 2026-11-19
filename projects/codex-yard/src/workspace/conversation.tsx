@@ -312,7 +312,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
           <TurnActivity stream={stream}
             turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting} subagents={subagents} openSubagent={openSubagent}
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
-            externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />}
+            externalInput={waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />}
         {answers.map((item, index) => <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
           branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
           changes={index === answers.length - 1 ? changes : undefined} />)}

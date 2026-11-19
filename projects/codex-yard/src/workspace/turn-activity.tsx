@@ -1,5 +1,5 @@
-import { BookOpen, Bot, Check, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, ListChecks, Plug, Search, SquareTerminal, Wifi } from 'lucide-react';
-import { useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { BookOpen, Bot, Check, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, Hand, ListChecks, Plug, Search, SquareTerminal, Wifi } from 'lucide-react';
+import { useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { readTurnActivity } from './host.ts';
@@ -9,6 +9,8 @@ import { McpCallOutput } from './mcp-call-output.tsx';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { workspaceOutputFromLink } from './output-types.ts';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
+import type { Elicitation } from './turn-elicitation.tsx';
+import { insertRequestActivity, readRequestActivity, subscribeRequestActivity } from './turn-request-activity.ts';
 import type { TurnStream, WorkspaceTurn } from './turn-stream.ts';
 
 export function isActivity(item: ThreadItemSummary) {
@@ -190,6 +192,17 @@ function ToolContent({ item }: { item: ThreadItemSummary }) {
 function ActivityItem({ item, threadId, subagents, openSubagent }: {
   item: ThreadItemSummary; threadId: string; subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
+  if (item.type === 'yardMcpRequest' && typeof item.serverName === 'string') {
+    if (!item.outcome) return <p className="yard-source-waiting-activity" dir="auto">{item.serverName} requests information</p>;
+    const action = item.outcome === 'accept' ? 'Accepted' : item.outcome === 'decline' ? 'Declined' :
+      item.outcome === 'cancel' ? 'Cancelled' : 'Completed';
+    return <ActivityDetails title={item.serverName + ' requested information'} icon={<Hand size={14} aria-hidden="true" />}>
+      {() => <div className="yard-source-request-detail">
+        {typeof item.message === 'string' && item.message && <p dir="auto">{item.message}</p>}
+        <p className="yard-source-request-result">{action}</p>
+      </div>}
+    </ActivityDetails>;
+  }
   if (item.type === 'agentMessage' && typeof item.text === 'string') return <article>
     <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={item.text} />
   </article>;
@@ -289,7 +302,7 @@ function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
 export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waitingForInput, externalInput,
   subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; awaitingEdit?: string; pendingRequest?: boolean;
-  waitingForInput?: boolean; externalInput?: string; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
+  waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
   const { threadId } = stream;
   const bodyId = useId();
@@ -299,19 +312,22 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
   const [error, setError] = useState<string>();
   const loading = useRef(false);
   const live = turn.status === 'inProgress', full = turn.itemsView === 'full';
-  const sourceItems = snapshot ?? turn.items;
+  const receipts = useSyncExternalStore(subscribeRequestActivity, () => readRequestActivity({ hostId: stream.hostId, threadId, turnId: turn.id }));
+  const sourceItems = insertRequestActivity(snapshot ?? turn.items, receipts);
   const agents = collectTurnAgents(sourceItems, threadId);
   const items = sourceItems.filter(item => {
     if (!isActivity(item) || item.id === awaitingEdit) return false;
     if (item.type === 'agentMessage' || item.type === 'plan') return typeof item.text === 'string' && !!item.text.trim();
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
+    if (item.type === 'yardMcpRequest') return true;
     if (item.type === 'collabAgentToolCall') return item.senderThreadId === threadId &&
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
     return groupedTools.has(item.type);
   });
   const blocks = activityBlocks(items), tail = blocks.at(-1);
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
-  const hasActivity = items.length > 0 || agents.size > 0;
+  const hasActivity = items.some(item => item.type !== 'yardMcpRequest' || item.outcome) || agents.size > 0;
+  const hasPendingReceipt = receipts.some(item => !item.outcome && item.serverName === externalInput?.serverName);
   const open = failed || (expanded ?? (live && (!!waitingForInput || hasActivity || !!turn.retryMessage)));
   const thinking = live && !hasActivity && !pendingRequest;
   const load = useCallback(async () => {
@@ -357,7 +373,8 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
       {waitingForInput && <>
         {externalInput === undefined
           ? <p className="yard-source-waiting-activity"><CircleHelp size={14} aria-hidden="true" />Asking questions</p>
-          : <p className="yard-source-waiting-activity" dir="auto">{externalInput} requests information</p>}
+          : !hasPendingReceipt && <p className="yard-source-waiting-activity" dir="auto">{externalInput.mode === 'unsupportedForm'
+            ? 'Awaiting approval' : externalInput.serverName + ' requests information'}</p>}
         <p className="yard-source-waiting-activity" role="status"><ListChecks size={14} aria-hidden="true" />Waiting for your answer</p>
       </>}
     </div>}

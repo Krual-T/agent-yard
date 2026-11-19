@@ -7,6 +7,7 @@ import { InputRequestCard, parseQuestions, type Question, type Answers } from '.
 import { fileChangeSummary } from './turn-activity.tsx';
 import { ToolMenu } from './new-tab-tools.tsx';
 import { ElicitationCard, readElicitation, type Elicitation, type ElicitationReply } from './turn-elicitation.tsx';
+import { clearRequestActivity, recordMcpRequest, resolveMcpRequest } from './turn-request-activity.ts';
 
 const decisionLabels = { decline: 'Deny', cancel: 'Cancel', acceptForSession: 'Allow for this session', accept: 'Allow once' } as const;
 type Decision = keyof typeof decisionLabels;
@@ -29,7 +30,7 @@ type Permission = RequestScope & {
   kind: 'permissions'; profile: GrantedProfile | null; paths: PermissionTarget[]; reason: string; cwd: string;
 };
 type PermissionReply = { permissions: GrantedProfile; scope: 'turn' | 'session'; strictAutoReview?: boolean };
-type ExternalInput = RequestScope & { kind: 'mcp'; elicitation: Elicitation };
+type ExternalInput = RequestScope & { kind: 'mcp'; elicitation: Elicitation; submittedAction?: ElicitationReply['action'] };
 type TurnRequest = Command | FileEdit | Permission | Input | ExternalInput;
 const decisionOrder = Object.keys(decisionLabels) as Decision[];
 let pending: readonly TurnRequest[] = [];
@@ -39,9 +40,15 @@ function publish(next: readonly TurnRequest[]) {
   for (const notify of listeners) notify();
 }
 
-function remove(match: (request: TurnRequest) => boolean) {
+function remove(match: (request: TurnRequest) => boolean, resolved = false) {
   const next = pending.filter(approval => !match(approval));
-  if (next.length !== pending.length) publish(next);
+  if (next.length === pending.length) return;
+  for (const request of pending) {
+    if (request.kind === 'mcp' && request.turnId && match(request)) {
+      resolveMcpRequest({ ...request, turnId: request.turnId }, resolved && request.submittedAction || 'resolved');
+    }
+  }
+  publish(next);
 }
 
 function readPermissionProfile(value: unknown) {
@@ -100,9 +107,15 @@ window.addEventListener('message', event => {
   }
   if (message.type === 'mcp-notification') {
     const params = record(message.params);
-    if (message.method === 'serverRequest/resolved') remove(approval => approval.hostId === hostId && approval.id === params.requestId && approval.threadId === params.threadId);
+    if (message.method === 'serverRequest/resolved') {
+      remove(approval => approval.hostId === hostId && approval.id === params.requestId && approval.threadId === params.threadId, true);
+    }
     if (message.method === 'turn/completed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId && approval.turnId === record(params.turn).id);
     if (message.method === 'thread/closed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId);
+    if (message.method === 'thread/reverted' && typeof params.threadId === 'string') {
+      remove(approval => approval.hostId === hostId && approval.threadId === params.threadId);
+      clearRequestActivity(hostId, params.threadId);
+    }
     return;
   }
   if (message.type !== 'mcp-request') return;
@@ -111,8 +124,13 @@ window.addEventListener('message', event => {
   if ((typeof id !== 'string' && typeof id !== 'number') ||
       typeof threadId !== 'string' || pending.some(approval => approval.hostId === hostId && approval.id === id)) return;
   if (method === 'mcpServer/elicitation/request') {
-    if (turnId == null || typeof turnId === 'string') publish([...pending, { id, hostId, threadId, turnId: turnId ?? null,
-      kind: 'mcp', elicitation: readElicitation(params) }]);
+    if (turnId == null || typeof turnId === 'string') {
+      const elicitation = readElicitation(params);
+      if (turnId && (elicitation.mode === 'form' || elicitation.mode === 'confirmation')) {
+        recordMcpRequest({ id, hostId, threadId, turnId }, elicitation.serverName, elicitation.message);
+      }
+      publish([...pending, { id, hostId, threadId, turnId: turnId ?? null, kind: 'mcp', elicitation }]);
+    }
     return;
   }
   if (typeof turnId !== 'string') return;
@@ -174,12 +192,14 @@ export function useTurnRequest(threadId?: string, hostId = 'local') {
 function reply(request: TurnRequest, result: { decision: Decision } | { answers: Answers } | PermissionReply | ElicitationReply) {
   const current = pending.find(item => item.hostId === request.hostId && item.id === request.id);
   if (current !== request || current.submitted) return;
-  const submitted = { ...request, submitted: true, error: undefined };
+  const submitted = request.kind === 'mcp' && 'action' in result
+    ? { ...request, submitted: true, error: undefined, submittedAction: result.action }
+    : { ...request, submitted: true, error: undefined };
   publish(pending.map(item => item === current ? submitted : item));
   try { respondToServerRequest(request.id, result, request.hostId); }
   catch (error) {
     publish(pending.map(item => item === submitted ? {
-      ...item, error: error instanceof Error ? error.message : String(error),
+      ...item, submittedAction: undefined, error: error instanceof Error ? error.message : String(error),
     } : item));
   }
 }

@@ -34,7 +34,8 @@ const probeProjectTouch = process.argv.includes('--probe-project-touch');
 const probeApproval = process.argv.includes('--probe-approval');
 const probeInputRequests = process.argv.includes('--probe-input-requests');
 const probeExternalRequests = process.argv.includes('--probe-external-requests');
-const probeMcpConfirmation = process.argv.includes('--probe-mcp-confirmation');
+const probeMcpHistory = process.argv.includes('--probe-mcp-history');
+const probeMcpConfirmation = probeMcpHistory || process.argv.includes('--probe-mcp-confirmation');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
 const probeActivityStream = process.argv.includes('--probe-activity-stream');
@@ -1716,6 +1717,11 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     const turn = fixtureTurn(turnId, [], 'inProgress');
     thread.turns.push(turn);
     peer.broadcast({ method: 'turn/started', params: { threadId, turn } });
+    const previousTool = { ...commandItem('mcp-history-before', 'Prepared the report', thread.cwd), command: 'fixture-prepare-report' };
+    if (probeMcpHistory) {
+      turn.items.push(previousTool);
+      peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: previousTool } });
+    }
     thread.status = { type: 'active', activeFlags: ['waitingOnApproval'] };
     peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
     const params = {
@@ -1791,6 +1797,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     };
     await restoredDraft();
 
+    const receipt = page.getByRole('button', { name: 'report-fixture requested information', exact: true }).first();
     const unsupported = {
       ...params, message: 'Fill in the isolated report form.',
       _meta: { 'openai/elicitation': { requestedSchema: {
@@ -1804,13 +1811,88 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       const unsupportedHeading = page.getByText('This form isn’t supported in this version', { exact: true });
       try { await unsupportedHeading.waitFor({ timeout: 6_000 }); }
       finally { if (id === 822) await take('mcp-confirmation-unsupported', page, true); }
+      if (probeMcpHistory && id === 822) {
+        try {
+          await receipt.click({ timeout: 6_000 });
+          await page.getByText('Accepted', { exact: true }).waitFor({ timeout: 6_000 });
+          await page.getByText('Awaiting approval', { exact: true }).first().waitFor({ timeout: 6_000 });
+        } finally { await take('mcp-history-accepted'); }
+      }
       await page.getByRole('button', { name, exact: true }).click();
       const response: unknown = (await peer.waitFor(message => message.id === id && 'result' in message, 5_000)).result;
       assert.deepEqual(response, { action, content: null, _meta: null });
       peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: id } });
       await restoredDraft();
     }
-    if (!reference) {
+    if (probeMcpHistory) {
+      const clearedMessage = 'The MCP server withdrew this review.';
+      peer.broadcast({ id: 825, method: 'mcpServer/elicitation/request', params: {
+        ...params, serverName: 'withdrawn-fixture', message: clearedMessage,
+      } });
+      await trigger.waitFor({ timeout: 6_000 });
+      peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 825 } });
+      await restoredDraft();
+      const cleared = page.getByRole('button', { name: 'withdrawn-fixture requested information', exact: true });
+      assert.ok(!peer.messages.some(message => message.id === 825 && 'result' in message));
+      const final = { ...agentItem('mcp-receipt-final', 'The isolated review is complete.'), phase: 'final_answer' };
+      const progress = { ...agentItem('mcp-receipt-progress', 'The report was checked.'), phase: 'commentary' };
+      const command = commandItem('mcp-receipt-command', 'Report review complete', thread.cwd);
+      thread.status = { type: 'idle' };
+      const completed = { ...turn, status: 'completed' as const, items: [previousTool, command, progress, final], durationMs: 3_000 };
+      thread.turns[thread.turns.indexOf(turn)] = completed;
+      peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: command } });
+      peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: progress } });
+      peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: final } });
+      peer.broadcast({ method: 'turn/completed', params: { threadId, turn: { ...completed, itemsView: 'summary', items: [final] } } });
+      peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+      const reply = page.getByText('The isolated review is complete.', { exact: true }).first();
+      const work = page.getByRole('button', { name: 'Worked for 3s', exact: true }).last();
+      const expand = async () => {
+        await reply.waitFor({ timeout: 6_000 });
+        if (await work.getAttribute('aria-expanded', { timeout: 6_000 }) !== 'true') await work.click();
+      };
+      await expand();
+      await receipt.waitFor({ timeout: 6_000 });
+      await cleared.click({ timeout: 6_000 });
+      await page.getByText(clearedMessage, { exact: true }).waitFor({ timeout: 6_000 });
+      await page.getByText('Completed', { exact: true }).waitFor({ timeout: 6_000 });
+      assert.ok(await page.getByText('Accepted', { exact: true }).count() <= 1);
+      await cleared.click();
+      const earlier = page.getByRole('button', { name: 'Ran fixture-prepare-report', exact: true }).first();
+      const later = page.getByRole('button', { name: 'Ran fixture-command', exact: true }).first();
+      assert.ok((await earlier.boundingBox())!.y < (await receipt.boundingBox())!.y && (await receipt.boundingBox())!.y < (await later.boundingBox())!.y,
+        'The receipt stays in its original position between tool calls.');
+      await take('mcp-history-work');
+      const other = page.locator(rowSelector).getByText('Another workspace parity conversation', { exact: true }).first();
+      const original = page.locator(rowSelector).getByText(conversation, { exact: true }).first();
+      async function choose(thread: Locator) {
+        const toggle = page.locator(sidebarToggle).first();
+        if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+        await thread.click({ timeout: 6_000 });
+      }
+      await choose(other);
+      await page.getByText('Another workspace parity answer.', { exact: true }).first().waitFor({ timeout: 6_000 });
+      await choose(original);
+      await expand();
+      await receipt.waitFor({ timeout: 6_000 });
+      await take('mcp-history-switched');
+
+      const itemReads = () => peer.calls('thread/items/list').filter(call => call.params.threadId === threadId && call.params.turnId === turnId).length;
+      const beforeReload = itemReads();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      try {
+        await expand();
+        await peer.waitFor(() => itemReads() > beforeReload, 6_000);
+        if (!reference) await page.getByText('The report was checked.', { exact: true }).first().waitFor({ timeout: 6_000 });
+        assert.equal(await receipt.count(), 0, 'A reload does not recreate a local user decision from ordinary history.');
+      } finally {
+        await take('mcp-history-reloaded');
+        await writeFile(join(directory, variant.name + '-mcp-history-reloaded.aria.txt'), await page.locator('body').ariaSnapshot());
+      }
+      await writeFile(join(directory, variant.name + '-mcp-history-reloaded.json'),
+        JSON.stringify({ receipts: await receipt.count() }, null, 2));
+    }
+    if (!reference && !probeMcpHistory) {
       const confirmation = params._meta['openai/confirmation'];
       peer.broadcast({ id: 824, method: 'mcpServer/elicitation/request', params: {
         ...params, _meta: { 'openai/confirmation': {
@@ -2173,7 +2255,7 @@ try {
         projectMarkerVerified: probeProjectMarker && entries.some(entry => entry.sourceWorkspace),
         projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch, inputRequestsVerified: probeInputRequests,
         externalRequestsVerified: probeExternalRequests, mcpConfirmationVerified: probeMcpConfirmation,
-        turnPresentationVerified: probeTurnPresentation };
+        turnPresentationVerified: probeTurnPresentation, mcpHistoryVerified: probeMcpHistory };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

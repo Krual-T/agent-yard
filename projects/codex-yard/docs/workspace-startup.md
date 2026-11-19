@@ -275,6 +275,10 @@ React 入口在 HTML 上使用与原版一致的 Yard 语言设置默认值，�
 
 确认请求在输入区显示入口，弹窗分组展示执行端发来的内容和作用范围。取消、关闭和 Esc 不答复执行端；确认后只发送一次结果，等执行端解除阻塞，再恢复同一份草稿。无法显示的表单支持 Skip 和 Dismiss，分别返回 `decline` 和 `cancel`。键盘关闭后焦点回到触发按钮；危险确认先聚焦 Cancel，符合 [W3C 对话框键盘指导](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)。
 
-`verify-workspace-style.ts --probe-mcp-confirmation` 在浅色、深色和 390 px 窄屏对照了 24 组截图。打开、取消、提交、回包和草稿断言通过，另验证 React 版的键盘焦点和重复提交防护。桌面浅色弹窗整页差异从 1,070,660 降为 49,887 个像素，弹窗宽 480 px，两个版本高度仍相差约 3 px。报告见 `.local/workspace-mcp-confirmation-reviewed/report.json`；整页像素门禁仍未通过。原版 Work 展示已经处理的审批及其结果，React 版目前仅展示待处理状态。
+`verify-workspace-style.ts --probe-mcp-confirmation` 在浅色、深色和 390 px 窄屏对照了 24 组截图。打开、取消、提交、回包和草稿断言通过，另验证 React 版的键盘焦点和重复提交防护。桌面浅色弹窗整页差异从 1,070,660 降为 49,887 个像素，弹窗宽 480 px，两个版本高度仍相差约 3 px。报告见 `.local/workspace-mcp-confirmation-reviewed/report.json`；整页像素门禁仍未通过。
 
 类型检查、363 项测试、普通提问和 MCP 请求回归通过。另用独立的真实 CLI 0.169.1 验证发送、流式消息、停止、草稿和右栏；MCP 确认及其权限边界由隔离协议用例验证。
+
+已处理的 MCP 确认和普通表单在 Work 显示为可展开的记录。位置跟随请求到达前最后一个工具或消息，审批前后的工具维持各自的分组。只有观察到本页发送答复且执行端确认请求解除，才显示具体答复；请求撤回或由其他端处理时显示 Completed。记录按主机、会话和轮次分开，留在当前页面内存，切换会话可以回看。原版刷新后也不保留这类记录；[App Server](https://learn.chatgpt.com/docs/app-server#mcp-server-elicitation-requests) 的解除通知仅携带请求和会话 ID，刷新后仍从后端读取已保存的工具与回复。
+
+`verify-workspace-style.ts --probe-mcp-history` 对照了浅色、深色和 390 px 窄屏的 36 组截图。交互通过，包括两侧工具排序、展开已处理和已撤回的记录、切换会话、刷新后从后端读取。浅色 Work 展开整页有 24,090 个像素差，整页门禁仍未通过。报告见 `.local/workspace-mcp-history-final/report.json`。

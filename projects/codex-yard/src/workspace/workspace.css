@@ -402,6 +402,14 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-activity-detail { padding-block-start: 6px; }
 .yard-source-activity-detail:has(> .yard-source-live-activity) { padding-block-start: 4px; }
 .yard-source-activity-detail:has(> .yard-source-shell-log) { padding-block-start: 8px; }
+.yard-source-request-detail {
+  display: grid; gap: 4px; min-width: 0; padding-block: 4px 2px;
+  color: color-mix(in oklab, var(--color-text, var(--color-text-primary)) 60%, transparent);
+}
+.yard-source-request-result { color: color-mix(in oklab, var(--color-text, var(--color-text-primary)) 30%, transparent); }
+.yard-source-activity-item:has(.yard-source-request-detail) > .yard-source-activity-summary:not(:is(:hover, :focus-visible)) {
+  color: var(--color-text-secondary);
+}
 .yard-source-live-activity { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .yard-source-activity-output { display: flex; gap: 4px; align-items: start; }
 .yard-source-activity-output pre { flex: 1; min-width: 0; max-height: 240px; padding: 8px; overflow: auto; font-size: 12px; background: var(--color-background-primary-ghost-hover); }
