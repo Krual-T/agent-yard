@@ -50,7 +50,7 @@
 ## 文档
 
 * [Agent Wiki Memory 研究脉络与 LifeKernel 定位](agent-wiki-memory.md) - 梳理 Wiki、主题文档和文件型知识结构作为长期 Agent 记忆的研究演进、证据边界与选题空间
-* [Agentic RAG 向量检索技术选型](agentic-rag-vector-search-selection.md) - 恢复高精度多知识库 Agentic RAG 检索选型、飞书调研文档与待做 PoC
+* [DARPA Agentic RAG 向量检索技术选型](agentic-rag-vector-search-selection.md) - DARPA 9月23日沿用 ES 的决定、混合检索理由、pgvector 采用条件与待做对照评测
 * [Codex Context Management Notes 架构与缓存研究](codex-context-notes-research.md) - 恢复 API Key 模式下的 notes 实测、0.153.4 源码研究、飞书报告及尚未授权的后续改造边界
 * [Codex 跨客户端会话占用与宿主歧义：上游进展](codex-cross-client-session-ownership.md) - 2026年10月19日核查官方更新、共享后台说明、会话锁 issue、版本卸载参数和多宿主工具歧义的已知处理边界
 * [Codex 基础提示词覆盖与模型目录兼容性](codex-instruction-override-compatibility.md) - 保存 0.147 的 Responses Lite 历史绕法、0.162.1 的请求与服务对照结果，以及模型目录维护边界
