@@ -194,6 +194,8 @@ Use `AGENTS_PREVIEW_SSH=1 npm run test:previews:ui -- 说明.md` to verify Markd
 
 `npm run test:embedded-browser:ui` uses disposable websites and a synthetic backend to check direct rendering, touch input, forms, scrolling, address navigation, tablet layouts, reload recovery and a site's refusal to embed. Set `AGENTS_EMBEDDED_TEST_SOCKET`, `AGENTS_EMBEDDED_TEST_CODEX_HOME` and `AGENTS_EMBEDDED_TEST_THREAD` to validate against a disposable CLI conversation with a completed reply exactly `内嵌网页验收内容`. The Chromium and anonymous configuration snapshot variables above also apply. Evidence stays under ignored `.local/embedded-browser/`. Physical iPad Safari cookies and keyboard behavior require device validation.
 
+Add `AGENTS_EMBEDDED_TAILSCALE=1` to exercise actual temporary HTTPS Serve entries, source-address restoration after a Yard restart, root-based CSS/scripts/API/WebSocket and a second Yard instance without embedding configuration. This requires this node's connected Tailscale CLI, HTTPS and Serve permission; existing Serve configuration is compared before and after cleanup. `AGENTS_EMBEDDED_CREATE_THREAD=1` can create the disposable CLI conversation through the selected test socket; its scripted provider must return the fixture links from the supplied loopback address. `AGENTS_EMBEDDED_EVIDENCE` selects a separate evidence directory.
+
 | Directory | Purpose |
 | --- | --- |
 | `src/native/` | Browser bridge, HTTP/WebSocket host, files, terminals, preferences, visualizations |

@@ -167,6 +167,8 @@ npm run test:app-tools
 
 `npm run test:embedded-browser:ui` 使用可丢弃的网站和合成后端，验证网页直接渲染、触控输入、表单、滚动、地址导航、平板布局、刷新恢复及网站拒绝嵌入。设置 `AGENTS_EMBEDDED_TEST_SOCKET`、`AGENTS_EMBEDDED_TEST_CODEX_HOME` 和 `AGENTS_EMBEDDED_TEST_THREAD` 可接入隔离 CLI，测试会话需已有完整回复 `内嵌网页验收内容`。同样支持上述 Chromium 和匿名配置快照变量。证据保存在忽略目录 `.local/embedded-browser/`；实体 iPad Safari 的 Cookie 和键盘仍需设备验证。
 
+加上 `AGENTS_EMBEDDED_TAILSCALE=1` 可验证真正的临时 HTTPS Serve 入口、Yard 重启后的原始地址恢复、根路径 CSS／脚本／API／WebSocket，以及未配置嵌入来源的第二个 Yard 实例。需要本机 Tailscale 已连接并具备 HTTPS 和 Serve 权限，结束时会比较既有 Serve 配置。`AGENTS_EMBEDDED_CREATE_THREAD=1` 可通过指定测试 socket 创建临时 CLI 会话，其本机脚本提供方需按输入的回环地址返回夹具链接；`AGENTS_EMBEDDED_EVIDENCE` 指定独立证据目录。
+
 会话历史由 Codex 保存；网页草稿保存在浏览器；运行状态与自有宿主的构建产物位于 Git 忽略的 `.local/`。固定 App 资源位于 Git 跟踪的 `vendor/codex-app/`。仓库不附带个人账号数据或功能配置快照。
 
 当前仍受指定界面版本约束，Git/工作树操作与通用自动化尚未完整接通；两台实体 iPhone、Windows Chrome 配对和 2 秒启动目标仍需继续验证或实现。[宿主接口覆盖记录](docs/host-interface-coverage.md)列出了已接入的会话、搜索和设置操作，以及仍缺少实现的原生宿主功能。
