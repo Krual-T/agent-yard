@@ -1,12 +1,12 @@
 ---
 type: Research Note
 title: LLM Wiki 评测基准与知识库导入资料
-description: AI4SS Wiki生产分析：逐篇抽取与对象合并缺少全库整合、Agent任务验证和回源修订闭环；附产物与因果证据。
+description: 最新develop核对：开发机前后端落后15/33个提交，漏了批次归类确认流程；Wiki编译核心无变化。
 tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
 status: draft
 generated:
   by: process:jarvis
-  at: 2026-11-19T10:03:16+08:00
+  at: 2026-11-19T10:40:49+08:00
 sources:
   - id: owner-goal-20261118
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
@@ -18,6 +18,10 @@ sources:
     resource: https://arxiv.org/abs/2605.25480
   - id: wicer
     resource: https://arxiv.org/abs/2605.07068
+  - id: ai4ss-develop-sync-check-20261119
+    resource: /home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-develop-sync-check-2026-11-19.json
+    author: process:jarvis
+    title: 刷新远端develop后的提交差异与陈泽批次归类流程核对
   - id: authtrace
     resource: https://github.com/WeAgentAI/AuthTrace/tree/70c7c92039df16cba48fcfbe83c024a9dde0b40e
   - id: repliqa
@@ -111,6 +115,16 @@ Agent 的 Wiki 搜索跨目录匹配标题、别名、slug、摘要与正文，�
 自动生成流程按每篇抽实体和概念，再按对象身份合并，没有独立生成跨篇对比或历时综合的阶段，这解释了综合页与对比页为0；已有13个多来源条目可供复用。跨篇任务效果待现有评测题验证。处理优先级调整为语义关系纠错、增量覆盖保留、列表按需返回；[完整因果分析与源码位置](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-wiki-agent-causal-analysis-2026-11-19.md)记录了真实坏例子、重放和影响边界。
 
 本人进一步要求从整个 Wiki 生产流程思考原因，避免停留在细节缺陷。基于同一批源码和产物的整体判断：生产单位以单篇资料和单个对象为主，先抽取再按对象合并、分类、写页、补链与更新索引；现有复用步骤未承担持续重审全库知识结构的职责。早期抽取决定后续知识单位，旧名称、目录与生成文本成为新一轮依据，局部错误和压缩遗漏因此可能延续。自动路径的完成条件偏向处理、保存与来源可定位，缺少 Agent 任务结果驱动的语义验收和回源修订闭环。建议在分批生成后持续做全库整合，用任务检查覆盖与关系，并定向回源修订；这一架构判断与已经验证的具体坏例子分别记录，正式问答效果仍待评测。报告已补入全流程分析；[WiCER](https://arxiv.org/abs/2605.07068)提供了知识编译、诊断评测、定向修订的相关方法。
+
+### 11月19日核对最新develop：补入批次归类确认阶段
+
+10:40，本人反馈陈泽已修改相关逻辑，要求核对是否未同步最新 `develop`。在开发机两个主仓库执行 `git fetch origin develop` 后确认：后端本地 `87833f06` 落后远端 `4bca9277` 15 个提交，前端本地 `a0a634c3` 落后远端 `a15db1b2` 33 个提交，均无本地领先提交。后端工作区干净；前端已有 `.env.local`、`.env.production` 修改，保留原样。本轮仅刷新远端引用并读取差异，未合入、启动服务或重跑生成。
+
+后端漏掉了陈泽的 `d7f296cf`（11月18日14:02，`feat(ai4ss): add upload batches and content-based classification approval`），经 `d656bd29` 于14:19合入 `develop`，晚于此前12:16的开发机重部署。前端配套提交为 `10ec2ac45`，另有知识网络可视化相关改动。上一轮源码分析没有刷新远端引用，把旧的 `origin/develop` 作为当前基线，因而漏看了新增流程。
+
+新版上传批次路径为：逐份解析并分段理解全文 → 等待该批解析终态 → 结合研究空间、同批资料及已有资料目录统一提出归类建议 → 用户确认 → 入队 Wiki/索引生成。全文理解保留字面证据，目录建议失败时等待人工处理；确认前不发布该资料的 Wiki 或搜索索引。相关实现见远端版本的 `classification.py`、`processing_service.py`、`repositories/ingest_repository.py` 及 `repositories/knowledge_repository.py`。
+
+据此修正上一轮全流程描述：新版已增加批次级资料理解、统一归类与人工确认，生产流程应包含这些阶段。其后 Wiki 的候选抽取、身份合并、Wiki目录规划、补链、索引更新及 Agent 消费代码在这次新增提交中均无变化；上述语义误链、增量覆盖和任务驱动修订的判断仍对应这些编译与使用环节。资料目录建议与 Wiki 条目目录分别规划，当前330页产物尚未按新增路径重跑；新增流程的质量仍待实际生成与任务验收。[版本与差异证据](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-develop-sync-check-2026-11-19.json)。
 
 ### AuthTrace 的来源核对
 
