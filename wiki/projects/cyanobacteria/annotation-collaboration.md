@@ -1,13 +1,16 @@
 ---
 type: Note
 title: 蓝藻标注工作台：多人协作
-description: 11月19日e561e6c已上线7860：聚类内存分配延迟修复，成员视图和分类双筛选可用，五版标签与账号逐表保留
+description: 11月19日7860运行CPU聚类延迟修复版，成员视图及分类双筛选可用；GPU路径隔离测试通过，正式配置保持
 status: stable
 tags: [cyanobacteria, annotation, collaboration, accounts]
 generated:
   by: agent:jarvis
-  at: '2026-11-19T17:07:11+08:00'
+  at: '2026-11-19T17:35:36+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-gpu
+    title: ed4818f合入main并完成GPU隔离对照，正式7860及模型进程保持，GPU聚类尚未启用
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-latency
     title: 本人确认保存关闭后，e561e6c于17时03分重启上线7860，五版标签及账号逐表一致，模型预热就绪，工作树回收
     author: agent:jarvis
@@ -65,6 +68,8 @@ sources:
 2026-11-19 17:03，正式7860后端已更新为 `20261119-cluster-latency`，运行来源为 `e561e6c`；分割静态界面沿用 `f06dafb`（`20261119-lake-selection`），默认勾选及显示同步规则见[分割编辑器](segmentation-editor.md#默认勾选与显示同步2026-11-19已上线7860)。成员任务视图和分类双筛选继续可用。分割已保存结果（含历史草稿）统一计入已标注，自动分配、转交和收回只处理尚无保存记录的图片；分类继续按已有人工标签计算。下文保留各次发布时点的流程，数量与运行状态需按服务实查。
 
 ## 聚类延迟修复（2026-11-19，已上线7860）
+
+后续本人要求改成GPU版测试，`ed4818f` 已合入main并完成隔离对照，完整结果见[GPU聚类试验](segmentation-editor.md#gpu聚类试验2026-11-19隔离测试通过)。正式服务继续使用本节CPU运行版本与原配置；GPU聚类尚未启用。
 
 本人反馈首轮提速上线后仍慢，实际请求定位为大页内存整理停顿，修法及真实选区对照见[聚类延迟与计算方式](segmentation-editor.md#聚类延迟与计算方式2026-11-19已上线7860)。实现提交 `1a5eb0b`，同步main刚合入的独立训练改动 `212987e` 后为 `e561e6c`；相对发布前main只更新工作台四个文件。合并后88项CPU检查、46项后端检查和隔离网页验收通过，4项GPU检查排除。
 

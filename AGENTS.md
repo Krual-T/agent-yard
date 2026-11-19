@@ -51,6 +51,6 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 - [DATGS Wiki 的生成链路、并发与冲突](wiki/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) — 11月19日现状已复核：PG正文与修订、固定生成流水线、原文向量及Agent工具；冲突恢复缺口见最新报告
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1已按日期6:2:2隔离并平衡五级，双存Macro-MAE与Macro-F1最佳；E0和A100对照队列已重启
 - [多 Agent 协作：角色、Skill、验收与人的注意力](wiki/research/human-agent-collaboration/调研报告.md) — 对照个人实践、产品开发方法和人机协作论文，整理角色分工、成果验收、人工介入及可读交付的建议
-- [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 11月19日e561e6c已上线7860：聚类内存分配延迟修复，成员视图和分类双筛选可用，五版标签与账号逐表保留
+- [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 11月19日7860运行CPU聚类延迟修复版，成员视图及分类双筛选可用；GPU路径隔离测试通过，正式配置保持
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
