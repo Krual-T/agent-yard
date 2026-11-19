@@ -205,4 +205,8 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 `--probe-input-requests` 用隔离的模拟宿主，对比原版与 React 版在桌面浅色、桌面深色和 390 px 窄屏的表现。两边收到一致的审批及提问回包，并验证关闭卡片后恢复草稿。命令审批、实时 Work、TypeScript 检查和 356 项测试也通过。整页像素门禁仍未通过：深色文件审批与提问分别有 40,337 和 32,172 个差异像素，含卡片外的工作区。见 `.local/workspace-style-input-requests-responsive/report.json`。
 
-原版仍是默认入口。浏览器工作区仍需对齐权限升级审批、MCP 交互表单、复杂工具和产物状态、语音，以及整页像素差异。先验收功能和 UI，再恢复一秒门禁和正式 HTTPS 验收。历史报告里的 `localEditorReadyAt` 仅指可命中编辑器的时间。
+网络与文件访问审批返回当前宿主请求的实际权限和范围，支持拒绝、允许本轮及允许本会话。标准 MCP 表单逐题收集文本、数字、布尔值、单选和多选；跳过仅翻页，取消才结束表单。网页授权需要先打开链接，再明确确认，第一次点击不回传接受。标准表单与 URL 模式以 [MCP 官方 SDK 文档](https://ts.sdk.modelcontextprotocol.io/v2/servers/elicitation) 和 CLI 0.169.1 的实际协议为准。
+
+`--probe-external-requests` 以隔离模拟宿主对照原版与 React 版，共 45 组浅色、深色和 390 px 窄屏截图。审批范围、表单类型和取消、外链两步确认及原草稿恢复通过；整页像素门禁仍未通过，浅色网络审批相差 41,454 像素，浅色网页授权相差 33,907 像素。见 `.local/workspace-style-external-requests-final/report.json`。类型检查、356 项测试、命令及文件审批回归通过；真实 CLI 0.169.1 的发送、停止、导航和附件等回归见 `.local/workspace-source-cli-external-requests/report.json`。审批与 MCP 的专用回包由模拟宿主验证，未用真实账号授予权限。
+
+原版仍是默认入口。浏览器工作区仍需对齐 MCP 扩展表单和用户验证、复杂工具和产物状态、语音，以及整页像素差异。先验收功能和 UI，再恢复一秒门禁和正式 HTTPS 验收。历史报告里的 `localEditorReadyAt` 仅指可命中编辑器的时间。

@@ -33,6 +33,7 @@ const probeProjectOperations = process.argv.includes('--probe-project-operations
 const probeProjectTouch = process.argv.includes('--probe-project-touch');
 const probeApproval = process.argv.includes('--probe-approval');
 const probeInputRequests = process.argv.includes('--probe-input-requests');
+const probeExternalRequests = process.argv.includes('--probe-external-requests');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
 const probeActivityStream = process.argv.includes('--probe-activity-stream');
@@ -1394,6 +1395,147 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.locator(editorSelector).waitFor({ state: 'visible' });
     assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
   }
+  if (probeExternalRequests && peer) {
+    const threadId = firstThreadId, turnId = 'external-request-fixture';
+    const thread = peer.threads.get(threadId)!;
+    if (variant.name.startsWith('mobile') && await page.locator('#app-shell-sidebar').isVisible()) {
+      await page.locator(sidebarToggle).first().click();
+    }
+    const retainedDraft = 'Draft retained during app approval';
+    await page.locator(editorSelector).fill(retainedDraft);
+    const turn = fixtureTurn(turnId, [], 'inProgress');
+    thread.turns.push(turn);
+    peer.broadcast({ method: 'turn/started', params: { threadId, turn } });
+    thread.status = { type: 'active', activeFlags: ['waitingOnApproval'] };
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+    const reason = 'Allow isolated report access?';
+    const permissions = { network: { enabled: true }, fileSystem: null };
+    peer.broadcast({ id: 811, method: 'item/permissions/requestApproval', params: {
+      threadId, turnId, itemId: 'external-permissions', environmentId: null, startedAtMs: Date.now(),
+      cwd: thread.cwd, reason, permissions,
+    } });
+    try { await page.getByText(reason, { exact: true }).first().waitFor({ timeout: 6_000 }); }
+    finally {
+      await take('permissions-request', page, true);
+      await writeFile(join(directory, variant.name + '-permissions-request.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await page.getByRole('button', { name: 'Approval options', exact: true }).click({ timeout: 5_000 });
+    await take('permissions-menu', page, true);
+    await writeFile(join(directory, variant.name + '-permissions-menu.aria.txt'), await page.locator('body').ariaSnapshot());
+    await page.getByRole('button', { name: 'Approval options', exact: true }).click();
+    await page.getByRole('button', { name: 'Deny', exact: true }).click();
+    assert.deepEqual((await peer.waitFor(message => message.id === 811 && 'result' in message)).result, { permissions: {}, scope: 'turn' });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 811 } });
+    const requestedPath = join(thread.cwd, 'report');
+    const fileSystem = { read: null, write: [requestedPath], entries: [{ path: { type: 'path', path: requestedPath }, access: 'write' }] };
+    peer.broadcast({ id: 813, method: 'item/permissions/requestApproval', params: {
+      threadId, turnId, itemId: 'external-file-permissions', environmentId: null, startedAtMs: Date.now(),
+      cwd: thread.cwd, reason: 'Allow isolated report writes?', permissions: { network: null, fileSystem },
+    } });
+    await page.getByText('Allow isolated report writes?', { exact: true }).first().waitFor({ timeout: 6_000 });
+    await take('permissions-files', page, true);
+    await writeFile(join(directory, variant.name + '-permissions-files.aria.txt'), await page.locator('body').ariaSnapshot());
+    await page.getByRole('button', { name: 'Allow once', exact: true }).click({ timeout: 5_000 });
+    const fileReply = (await peer.waitFor(message => message.id === 813 && 'result' in message)).result;
+    assert.deepEqual(fileReply, { permissions: { fileSystem }, scope: 'turn', strictAutoReview: false });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 813 } });
+    peer.broadcast({ id: 814, method: 'item/permissions/requestApproval', params: {
+      threadId, turnId, itemId: 'external-session-permissions', environmentId: null, startedAtMs: Date.now(),
+      cwd: thread.cwd, reason, permissions,
+    } });
+    await page.getByRole('button', { name: 'Approval options', exact: true }).click({ timeout: 5_000 });
+    await page.getByRole('menuitem', { name: 'Allow this conversation', exact: true }).click({ timeout: 5_000 });
+    assert.deepEqual((await peer.waitFor(message => message.id === 814 && 'result' in message)).result,
+      { permissions: { network: permissions.network }, scope: 'session', strictAutoReview: false });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 814 } });
+    thread.status = { type: 'active', activeFlags: ['waitingOnUserInput'] };
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+    const message = 'Configure the isolated report integration.';
+    const formRequest = {
+      threadId, turnId, serverName: 'report-fixture', mode: 'form', _meta: null, message,
+      requestedSchema: { type: 'object', required: ['title', 'copies'], properties: {
+        title: { type: 'string', title: 'Report title', description: 'Name shown on the report' },
+        copies: { type: 'integer', title: 'Copies', minimum: 1, maximum: 9, default: 2 },
+        detailed: { type: 'boolean', title: 'Include details', default: true },
+        format: { type: 'string', title: 'Format', enum: ['Markdown', 'HTML'], default: 'HTML' },
+        sections: { type: 'array', title: 'Sections', items: { type: 'string', enum: ['Summary', 'Changes'] } },
+      } },
+    };
+    peer.broadcast({ id: 812, method: 'mcpServer/elicitation/request', params: formRequest });
+    try { await page.getByText(message, { exact: true }).first().waitFor({ timeout: 6_000 }); }
+    finally {
+      await take('mcp-form', page, true);
+      await writeFile(join(directory, variant.name + '-mcp-form.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await page.getByRole('textbox', { name: 'Report title', exact: true }).fill('Disposable report');
+    for (const [index, label] of ['Copies', 'Include details', 'Format', 'Sections'].entries()) {
+      if (index === 3) await page.getByRole('radio', { name: 'Markdown', exact: true }).press('Space', { timeout: 5_000 });
+      else await page.getByRole('button', { name: 'Next', exact: true }).click({ timeout: 5_000 });
+      await page.getByText(label, { exact: true }).first().waitFor({ timeout: 5_000 });
+      await take('mcp-field-' + index, page, true);
+      await writeFile(join(directory, variant.name + '-mcp-field-' + index + '.aria.txt'), await page.locator('body').ariaSnapshot());
+      if (index === 0) {
+        await page.getByRole('button', { name: 'Previous question', exact: true }).click({ timeout: 5_000 });
+        assert.equal(await page.getByRole('textbox', { name: 'Report title', exact: true }).inputValue(), 'Disposable report');
+        await page.getByRole('button', { name: 'Next question', exact: true }).click({ timeout: 5_000 });
+        await page.getByRole('spinbutton', { name: 'Copies' }).fill('3', { timeout: 5_000 });
+      }
+      if (index === 1) await page.getByRole('checkbox', { name: 'Include details' }).press('Space', { timeout: 5_000 });
+    }
+    await page.getByRole('checkbox', { name: 'Changes', exact: true }).press('Space', { timeout: 5_000 });
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 5_000 });
+    const submittedForm = (await peer.waitFor(message => message.id === 812 && 'result' in message, 5_000)).result;
+    assert.deepEqual(submittedForm, {
+      action: 'accept', content: { title: 'Disposable report', copies: 3, detailed: false, format: 'Markdown', sections: ['Changes'] }, _meta: null,
+    });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 812 } });
+    peer.broadcast({ id: 817, method: 'mcpServer/elicitation/request', params: formRequest });
+    await page.getByRole('textbox', { name: 'Report title', exact: true }).fill('Retained answer');
+    await page.getByRole('button', { name: 'Skip for now', exact: true }).click({ timeout: 5_000 });
+    await page.getByRole('spinbutton', { name: 'Copies' }).waitFor({ timeout: 5_000 });
+    await assert.rejects(peer.waitFor(message => message.id === 817 && 'result' in message, 300), /Timed out/);
+    await page.getByRole('button', { name: 'Previous question', exact: true }).click({ timeout: 5_000 });
+    assert.equal(await page.getByRole('textbox', { name: 'Report title', exact: true }).inputValue(), 'Retained answer');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click({ timeout: 5_000 });
+    assert.deepEqual((await peer.waitFor(message => message.id === 817 && 'result' in message, 5_000)).result,
+      { action: 'cancel', content: null, _meta: null });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 817 } });
+    const websiteRequest = {
+      threadId, turnId: null, serverName: 'report-fixture', mode: 'url', _meta: null, message: 'Finish the isolated report setup.',
+      url: 'https://example.invalid/setup', elicitationId: 'report-setup-fixture',
+    };
+    peer.broadcast({ id: 815, method: 'mcpServer/elicitation/request', params: websiteRequest });
+    try { await page.getByText('Finish the isolated report setup.', { exact: true }).first().waitFor({ timeout: 6_000 }); }
+    finally {
+      await take('mcp-url', page, true);
+      await writeFile(join(directory, variant.name + '-mcp-url.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await page.getByRole('button', { name: /^Not now/ }).click({ timeout: 5_000 });
+    assert.deepEqual((await peer.waitFor(message => message.id === 815 && 'result' in message, 5_000)).result,
+      { action: 'decline', content: null, _meta: null });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 815 } });
+    const context = page.context();
+    await context.route(websiteRequest.url, route => route.fulfill({ status: 200, contentType: 'text/plain', body: 'Disposable setup fixture' }));
+    peer.broadcast({ id: 816, method: 'mcpServer/elicitation/request', params: {
+      ...websiteRequest, elicitationId: 'allowed-setup-fixture',
+    } });
+    const opened = page.waitForEvent('popup', { timeout: 6_000 }).catch(() => undefined);
+    await page.getByRole('button', { name: /^Open link/ }).click({ timeout: 5_000 });
+    await page.getByRole('button', { name: /^Continue/ }).waitFor({ timeout: 5_000 });
+    await take('mcp-url-continue', page, true);
+    await assert.rejects(peer.waitFor(message => message.id === 816 && 'result' in message, 300), /Timed out/);
+    const popup = await opened;
+    assert.ok(popup, 'The consented URL opens in a separate browser tab.');
+    await popup.waitForURL(websiteRequest.url, { timeout: 5_000 });
+    await popup.close();
+    await context.unroute(websiteRequest.url);
+    await page.getByRole('button', { name: /^Continue/ }).click({ timeout: 5_000 });
+    assert.deepEqual((await peer.waitFor(message => message.id === 816 && 'result' in message, 5_000)).result,
+      { action: 'accept', content: {}, _meta: null });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 816 } });
+    await page.locator(editorSelector).waitFor({ state: 'visible', timeout: 5_000 });
+    assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+  }
   // The reference may open a native destination chooser; validate the source action against the real CLI separately.
   if (probeMessageMenu && peer && !reference) {
     const more = page.locator('[data-app-shell-main-content-layout]').getByRole('button', { name: 'More actions', exact: true }).last();
@@ -1692,7 +1834,7 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        const selectedVariants = probeInputRequests ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
+        const selectedVariants = probeInputRequests || probeExternalRequests ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
           : probeProjectHover ? variants.slice(0, 2) : probeProjectOperations || probeProjectMarker ? variants.slice(0, 1)
           : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeActivityStream || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
@@ -1731,7 +1873,8 @@ try {
         homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy, recentsVerified: probeRecents,
         activityStreamVerified: probeActivityStream, projectHoverVerified: probeProjectHover,
         projectMarkerVerified: probeProjectMarker && entries.some(entry => entry.sourceWorkspace),
-        projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch, inputRequestsVerified: probeInputRequests };
+        projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch, inputRequestsVerified: probeInputRequests,
+        externalRequestsVerified: probeExternalRequests };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

@@ -12,7 +12,7 @@ import { TurnStream } from './turn-stream.ts';
 import { ArchiveConfirmation, HeaderChatActions, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { copyChat } from './thread-copy.ts';
-import { useTurnRequests } from './turn-requests.tsx';
+import { isInputRequest, useTurnRequests } from './turn-requests.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { HomeTerminal } from './home-terminal.tsx';
 import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
@@ -179,8 +179,8 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
     const selected = route === active && section === selectedSection;
     const key = section + ':' + route;
     const target = { id: thread.id, hostId, pinned: section === 'pinned', key, title: thread.title };
-    const needsApproval = turnRequests.some(request => request.kind !== 'input' && request.hostId === hostId && request.threadId === thread.id);
-    const needsInput = !needsApproval && turnRequests.some(request => request.kind === 'input' && request.hostId === hostId && request.threadId === thread.id);
+    const needsApproval = turnRequests.some(request => !isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id);
+    const needsInput = !needsApproval && turnRequests.some(request => isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id);
     const isRunning = running.get(route) ?? thread.active;
     return <div key={thread.id} className="yard-source-thread-group" data-in-project={section === 'project' || undefined}>
       {editing === key ? <ThreadNameEditor name={thread.title} rename={name => rename(thread.id, name, hostId)}

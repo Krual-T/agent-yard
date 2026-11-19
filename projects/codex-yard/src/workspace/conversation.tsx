@@ -9,7 +9,7 @@ import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
 import { isActivity, liveBlocks, LiveActivityGroup, TurnActivity } from './turn-activity.tsx';
-import { useTurnRequest } from './turn-requests.tsx';
+import { isInputRequest, useTurnRequest } from './turn-requests.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 
 let messageDate: Intl.DateTimeFormat | undefined;
@@ -199,7 +199,7 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
     </button> : null}
     {turns.map((turn, index) => {
       const active = turn.status === 'inProgress';
-      const waiting = active && request?.turnId === turn.id ? request : undefined;
+      const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
       return <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
@@ -214,7 +214,8 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
               <AssistantMessage key={block.key} text={item.text} active turnId={turn.id} /> : null;
           })}
           <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} awaitingEdit={awaitingEdit}
-            waitingForInput={waiting?.kind === 'input'} />
+            waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
+            externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />
         </> : <>
           {turn.items.map(item => item.type === 'userMessage' ? <PromptMessage key={item.id} item={item} hostId={stream.hostId} /> : null)}
           {turn.items.length > 0 && <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} />}

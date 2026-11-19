@@ -158,8 +158,8 @@ export function LiveActivityGroup({ items }: { items: ThreadItemSummary[] }) {
   </ActivityDetails>;
 }
 
-export function TurnActivity({ threadId, hostId, turn, awaitingEdit, waitingForInput }: {
-  threadId: string; hostId: string; turn: TurnSummary; awaitingEdit?: string; waitingForInput?: boolean;
+export function TurnActivity({ threadId, hostId, turn, awaitingEdit, waitingForInput, externalInput }: {
+  threadId: string; hostId: string; turn: TurnSummary; awaitingEdit?: string; waitingForInput?: boolean; externalInput?: string;
 }) {
   const [expanded, setExpanded] = useState<boolean>();
   const [snapshot, setSnapshot] = useState<ThreadItemSummary[]>();
@@ -179,7 +179,7 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, waitingForI
   }, [snapshot, full, live, hostId, threadId, turn.id]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
   return <div className="yard-source-turn-activity">
-    {live && !items.length && !waitingForInput ? <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
+    {live && !items.length && (!waitingForInput || externalInput !== undefined) ? <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
       <button type="button" aria-expanded={!!open} className="yard-source-turn-activity-toggle"
         onClick={() => setExpanded(!open)}>{activityLabel(turn)} <ChevronRight size={14} aria-hidden="true" /></button>}
     {open && <div className="yard-source-turn-activity-body" aria-busy={pending}>
@@ -187,7 +187,9 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, waitingForI
       {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
       {items.map(item => <ActivityItem key={item.id} item={item} />)}
       {waitingForInput && <>
-        <p className="yard-source-waiting-activity"><CircleHelp size={14} aria-hidden="true" />Asking questions</p>
+        {externalInput === undefined
+          ? <p className="yard-source-waiting-activity"><CircleHelp size={14} aria-hidden="true" />Asking questions</p>
+          : <p className="yard-source-waiting-activity" dir="auto">{externalInput} requests information</p>}
         <p className="yard-source-waiting-activity" role="status"><ListChecks size={14} aria-hidden="true" />Waiting for your answer</p>
       </>}
     </div>}
