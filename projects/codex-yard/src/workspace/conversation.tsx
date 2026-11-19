@@ -1,5 +1,5 @@
 import { ChevronRight, Split } from 'lucide-react';
-import { lazy, memo, Suspense, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, memo, Suspense, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { history, onTurnCompleted } from './host.ts';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt } from './composer-input.ts';
@@ -128,8 +128,9 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
   page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; label?: string;
 }) {
   const live = useSyncExternalStore(stream.subscribe, stream.read);
-  const turns = mergeLiveTurns(page?.turns, live);
+  const turns = useMemo(() => mergeLiveTurns(page?.turns, live), [page?.turns, live]);
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const requestingEarlier = useRef(false);
   const [earlierLoading, setEarlierLoading] = useState(false);
@@ -141,8 +142,18 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
     void more().finally(() => { requestingEarlier.current = false; setEarlierLoading(false); });
   }
   useLayoutEffect(() => {
-    if (follow.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
-  }, [turns]);
+    const node = scroller.current, body = content.current;
+    if (!node || !body) return;
+    // Follow streamed and lazily rendered content after layout, before paint.
+    const observer = new ResizeObserver(() => {
+      if (!follow.current) return;
+      const bottom = node.scrollHeight - node.clientHeight;
+      if (bottom > 0 && bottom !== node.scrollTop) node.scrollTop = bottom;
+    });
+    observer.observe(node);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
   return <div className="yard-source-transcript" role="region" aria-label={label} ref={scroller}
     onWheel={event => { if (event.deltaY < 0 && event.currentTarget.scrollTop <= 32) loadEarlier(); }}
     onScroll={event => {
@@ -151,6 +162,7 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
       follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48;
       if (!wasNearEnd && node.scrollTop <= 32) loadEarlier();
     }}>
+    <div className="yard-source-transcript-content" ref={content}>
     {page?.nextCursor ? <button type="button" disabled={earlierLoading} className="yard-source-earlier-messages"
       onClick={loadEarlier}>
       Load earlier messages <ChevronRight size={14} aria-hidden="true" />
@@ -192,5 +204,6 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
       {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
       {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
     </div>)}
+    </div>
   </div>;
 }

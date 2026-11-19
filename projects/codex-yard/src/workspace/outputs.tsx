@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, File, GalleryVerticalEnd, LayoutGrid, Table2 } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { outputFileUrl, outputTypes, type OutputFile, type OutputType } from './output-types.ts';
 import { loadMessageReader } from './load-message-reader.ts';
@@ -19,11 +19,16 @@ export function Outputs({ create, choose, cwd, turns }: {
   const [expanded, setExpanded] = useState(true);
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<OutputFile[]>([]);
+  useLayoutEffect(() => {
+    if (!open || !menu.current) return;
+    const focus = (keyboard.current && menu.current.querySelector('button')) || menu.current;
+    focus.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!expanded || !cwd || !turns?.some(turn => turn.status === 'completed' &&
         turn.items.some(item => item.type === 'agentMessage' && typeof item.text === 'string' && item.text.includes('[')))) {
-      setFiles([]);
+      setFiles(previous => previous.length ? [] : previous);
       return;
     }
     const controller = new AbortController();
@@ -73,15 +78,7 @@ export function Outputs({ create, choose, cwd, turns }: {
     </div>
     <div popover="auto" role="menu" aria-label="Create a file or site" aria-orientation="vertical" id={menuId} ref={menu} tabIndex={-1}
       className="yard-source-output-menu no-drag rounded-2xl bg-surface-elevated-secondary/90 text-default backdrop-blur-sm"
-      onToggle={event => {
-        const visible = event.newState === 'open';
-        setOpen(visible);
-        if (visible) {
-          const menu = event.currentTarget;
-          const focus = keyboard.current ? menu.querySelector<HTMLButtonElement>('button') : menu;
-          focus?.focus();
-        }
-      }}
+      onToggle={event => setOpen(event.newState === 'open')}
       onKeyDown={event => {
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
         const items = [...event.currentTarget.querySelectorAll('button')];
@@ -92,7 +89,7 @@ export function Outputs({ create, choose, cwd, turns }: {
         event.preventDefault();
         items[next]?.focus();
       }}>
-      {outputTypes.map(type => <button key={type.kind} type="button" role="menuitem" tabIndex={-1}
+      {open && outputTypes.map(type => <button key={type.kind} type="button" role="menuitem" tabIndex={-1}
         className="no-drag _itemBase_bdgpi_2 rounded-xl text-default group _itemInteractive_bdgpi_2 flex flex-col"
         onClick={() => { menu.current?.hidePopover(); create(type); }}>
         <span data-menu-row-content="true" className="flex w-full min-w-0 items-center gap-[var(--spacing-menu-item-content,calc(var(--spacing)*1.5))]">

@@ -69,6 +69,11 @@ function contextOptions(variant: Variant): BrowserContextOptions {
 async function capture(page: Page, variant: Variant, directory: string, url: string, reference: boolean,
   checkSend?: (page: Page) => Promise<void>, peer?: Awaited<ReturnType<typeof createFakeCodex>>) {
   const frames: Frame[] = [];
+  const documentIconPath = '/images/ecosystem/apps/documents/icon.png';
+  let documentIconRequested = false;
+  if (probeOutputs) page.on('request', request => {
+    if (new URL(request.url()).pathname === documentIconPath) documentIconRequested = true;
+  });
   const scheduledRequests = new Set<string>();
   const scheduledResponses: Array<{ responseType?: string; error?: string }> = [];
   if (probeScheduleFork) page.on('websocket', socket => {
@@ -694,7 +699,14 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     const before = peer?.calls('turn/start').length;
     const summary = page.locator('[data-summary-panel-variant="summary"]:visible').first();
     await summary.getByText('Outputs', { exact: true }).waitFor();
-    await summary.getByRole('button', { name: 'Create a file or site', exact: true }).first().click();
+    const create = summary.getByRole('button', { name: 'Create a file or site', exact: true }).first();
+    if (reference) await create.click();
+    else {
+      assert.equal(documentIconRequested, false, 'A closed Outputs menu must not request its document icon.');
+      await create.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'menuitem' &&
+        document.activeElement.closest('[role="menu"]')?.getAttribute('aria-label') === 'Create a file or site');
+    }
     await page.getByText('Create document', { exact: true }).waitFor();
     await take('outputs-menu');
     await page.getByText('Create document', { exact: true }).click();
