@@ -424,6 +424,23 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-file-image { margin: auto; object-fit: contain; width: 100%; min-height: 0; }
 .yard-source-file-status, .yard-source-file-text { padding: 12px; overflow: auto; font-size: 13px; }
 .yard-source-file-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-source-files { display: flex; flex: 1; min-height: 0; flex-direction: column; padding: 8px; gap: 4px; font-size: var(--text-sm); }
+.yard-source-files > form { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--color-border); border-radius: 8px; }
+.yard-source-files > form svg { flex: none; color: var(--color-text-tertiary); }
+.yard-source-files > form input { width: 100%; min-width: 0; padding-block: 2px; outline: none; }
+.yard-source-files > form:focus-within { outline: 1px solid var(--color-ring, var(--color-border)); outline-offset: -1px; }
+.yard-source-files > header { display: flex; align-items: center; flex: none; min-height: 30px; padding-inline: 4px; gap: 4px; color: var(--color-text-secondary); }
+.yard-source-files > header span, .yard-source-files li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-source-files > header span { flex: 1; }
+.yard-source-files > header :is(button, a) { display: grid; flex: none; width: 24px; height: 24px; place-items: center; border-radius: 6px; }
+.yard-source-files > header :is(button, a):hover, .yard-source-files li button:hover, .yard-source-files-more:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-files ul { flex: 1; min-height: 0; overflow: auto; }
+.yard-source-files li button { display: flex; align-items: center; gap: 8px; padding: 4px 8px; min-height: 30px; width: 100%; border-radius: 8px; text-align: start; }
+.yard-source-files li svg { flex: none; color: var(--color-text-secondary); }
+.yard-source-files-more { align-self: start; padding: 4px 8px; border-radius: 8px; }
+.yard-source-files > :is([role="status"], [role="alert"]) { padding: 8px; color: var(--color-text-secondary); }
+.yard-source-files-preview { padding: 8px 0 0; }
+.yard-source-files-preview > header { margin-inline: 8px; border-bottom: 1px solid var(--color-border); }
 
 @container workspace (1096px <= width < 1536px) {
   .yard-source-main:has(~ .yard-source-summary[data-summary-inline="true"]) { margin-inline-end: 308px; }

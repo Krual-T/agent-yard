@@ -37,6 +37,9 @@ const outputName = 'yard report.html';
 const outputTitle = 'Verified HTML from the isolated workspace';
 const outputBody = '<!doctype html><meta charset="utf-8"><h1>' + outputTitle + '</h1>';
 const outputAnswer = 'Created the [Yard output fixture](<./' + outputName + '>).';
+const fileFolder = 'source-fixture';
+const sourceFileName = 'yard-source-fixture.ts';
+const sourceFileBody = 'export const verifiedWorkspaceFile = true;\n';
 const attachmentPrompt = 'Review the isolated attachments.';
 const attachmentAnswer = 'Confirmed a request with file and image attachments.';
 const defaultModel = 'gpt-5.2-codex';
@@ -59,6 +62,8 @@ try {
   const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), workspace = join(root, 'workspace');
   await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(workspace), mkdir(output, { recursive: true })]);
   await writeFile(join(workspace, outputName), outputBody);
+  await mkdir(join(workspace, fileFolder));
+  await writeFile(join(workspace, fileFolder, sourceFileName), sourceFileBody);
   const provider = await createCliResponsesFixture(body => {
     if (previewOnly) return { text: body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
     if (body.includes(outputPrompt)) return { text: outputAnswer };
@@ -153,13 +158,15 @@ try {
           const interrupted: Record<string, unknown>[] = [];
           const scopedLists: Record<string, unknown>[] = [];
           const forks: Record<string, unknown>[] = [];
-          const outputRequests: { pathname: string; method: string }[] = [];
+          const outputRequests: { pathname: string; method: string; filePath: string | null }[] = [];
           const terminalCalls: Record<string, unknown>[] = [];
           const terminalOutput: string[] = [];
+          const directoryCalls: Record<string, unknown>[] = [];
+          const fileSearchCalls: Record<string, unknown>[] = [];
           page.on('request', request => {
             const url = new URL(request.url());
             if (url.pathname.startsWith('/source-chunks/') || url.pathname.startsWith('/api/files/')) {
-              outputRequests.push({ pathname: url.pathname, method: request.method() });
+              outputRequests.push({ pathname: url.pathname, method: request.method(), filePath: url.searchParams.get('path') });
             }
           });
           const reattached = responseGate();
@@ -177,7 +184,9 @@ try {
               const event = record(JSON.parse(String(frame.payload)));
               if (event.type === 'fetch' && String(event.url).endsWith('/terminal')) terminalCalls.push(record(JSON.parse(String(event.body))));
               if (event.type === 'fetch' && String(event.url).endsWith('/model-providers')) providerRequests++;
+              if (event.type === 'fetch' && String(event.url).endsWith('/workspace-directory-entries')) directoryCalls.push(record(JSON.parse(String(event.body))));
               const request = record(event.request);
+              if (request.method === 'fuzzyFileSearch') fileSearchCalls.push(record(request.params));
               if (request.method === 'turn/start') submitted.push(record(request.params));
               if (request.method === 'thread/settings/update') settingsWrites.push(record(request.params));
               if (request.method === 'config/batchWrite') configWrites.push(request.params);
@@ -418,6 +427,8 @@ try {
             await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
             const newTab = page.getByRole('complementary', { name: 'New tab', exact: true });
             await newTab.getByRole('button', { name: 'Side chat', exact: true }).waitFor();
+            assert.equal(directoryCalls.length, 0, 'Directory I/O waits until the Files card is selected.');
+            assert.equal(fileSearchCalls.length, 0, 'Opening tools does not search the filesystem.');
             assert.equal(terminalCount('create'), beforeRightCreate, 'Opening tools does not start a terminal.');
             await newTab.getByRole('button', { name: '更多工具', exact: true }).press('Enter');
             const openBottom = page.getByRole('menuitem', { name: '在底部面板打开终端', exact: true });
@@ -443,6 +454,35 @@ try {
             await rightTerminal.getByRole('button', { name: 'Close tab', exact: true }).click();
             await terminalTab.waitFor({ state: 'detached' });
             assert.equal(terminalCount('close'), beforeRightClose + 1);
+            assert.equal(await editor.textContent(), 'Keep the parent draft.');
+            await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
+            await newTab.getByRole('button', { name: 'Files', exact: true }).click();
+            const filesPanel = page.getByRole('complementary', { name: 'Files', exact: true });
+            await filesPanel.getByRole('button', { name: fileFolder, exact: true }).click();
+            await filesPanel.getByRole('button', { name: sourceFileName, exact: true }).click();
+            await filesPanel.getByText(sourceFileBody.trim(), { exact: true }).waitFor();
+            const [downloaded] = await Promise.all([
+              page.waitForEvent('download'),
+              filesPanel.getByRole('link', { name: 'Download file', exact: true }).click(),
+            ]);
+            assert.equal(downloaded.suggestedFilename(), sourceFileName);
+            assert.equal(await readFile(await downloaded.path(), 'utf8'), sourceFileBody);
+            await filesPanel.getByRole('button', { name: 'Back to files', exact: true }).click();
+            await filesPanel.getByRole('button', { name: 'Parent folder', exact: true }).click();
+            await filesPanel.getByRole('button', { name: fileFolder, exact: true }).waitFor();
+            assert.ok(directoryCalls.every(call => call.workspaceRoot === workspace));
+            assert.ok(directoryCalls.some(call => call.directoryPath === fileFolder));
+            await filesPanel.getByRole('button', { name: 'Close tab', exact: true }).click();
+            await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
+            const fileQuery = newTab.getByRole('searchbox', { name: '搜索文件', exact: true });
+            await fileQuery.fill('yard-source-fixture');
+            await fileQuery.press('Enter');
+            await filesPanel.getByRole('button', { name: fileFolder + '/' + sourceFileName, exact: true }).click();
+            await filesPanel.getByText(sourceFileBody.trim(), { exact: true }).waitFor();
+            assert.deepEqual(fileSearchCalls.map(call => ({ query: call.query, roots: call.roots })), [
+              { query: 'yard-source-fixture', roots: [workspace] },
+            ]);
+            await filesPanel.getByRole('button', { name: 'Close tab', exact: true }).click();
             assert.equal(await editor.textContent(), 'Keep the parent draft.');
             const chatActions = page.getByRole('button', { name: 'Chat actions', exact: true });
             await chatActions.click();
@@ -515,12 +555,13 @@ try {
             assert.deepEqual(submitted.at(-1)?.input, [{ type: 'text', text: outputPrompt, text_elements: [] }]);
             assert.equal(submitted.at(-1)?.threadId, thread.id);
             assert.ok(outputRequests.some(request => request.pathname.startsWith('/source-chunks/output-files-')));
-            assert.equal(outputRequests.filter(request => request.pathname.startsWith('/api/files/')).length, 0);
+            const artifactRequests = () => outputRequests.filter(request => request.filePath === join(workspace, outputName))
+              .map(({ pathname, method }) => ({ pathname, method }));
+            assert.deepEqual(artifactRequests(), []);
             await summary.click();
             await panel.getByRole('button', { name: outputName, exact: true }).waitFor({ timeout: 10_000 });
             assert.ok(outputRequests.some(request => request.pathname.startsWith('/source-chunks/output-files-')));
-            assert.deepEqual(outputRequests.filter(request => request.pathname.startsWith('/api/files/')),
-              [{ pathname: '/api/files/content', method: 'HEAD' }]);
+            assert.deepEqual(artifactRequests(), [{ pathname: '/api/files/content', method: 'HEAD' }]);
             await panel.getByRole('button', { name: outputName, exact: true }).click();
             const preview = page.getByRole('complementary', { name: 'Output preview' });
             await preview.frameLocator('iframe').getByRole('heading', { name: outputTitle }).waitFor();
@@ -763,7 +804,7 @@ try {
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified lazy PTY, right tool tab and terminal retention, model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, native archive, and scoped branching.', errors };
+            result: 'Verified lazy PTY, right tool tab and terminal retention, directory navigation and file search, preview and download, model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, native archive, and scoped branching.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {

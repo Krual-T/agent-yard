@@ -558,6 +558,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       }
       await tools.getByRole('button', { name: 'Terminal', exact: true }).waitFor({ timeout: 6_000 });
       await tools.getByRole('button', { name: 'Side chat', exact: true }).waitFor({ timeout: 6_000 });
+      await tools.getByRole('button', { name: 'Files', exact: true }).waitFor({ timeout: 6_000 });
+      await tools.getByRole('searchbox', { name: reference ? '搜索文件或输入网址' : '搜索文件', exact: true }).waitFor({ timeout: 6_000 });
     } catch (error) {
       await take('right-tools-unavailable');
       throw error;

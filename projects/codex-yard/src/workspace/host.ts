@@ -16,6 +16,9 @@ type WorkspaceWindow = Window & {
   workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
   workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
+  workbenchReadWorkspaceDirectory(workspaceRoot: string, directoryPath: string): Promise<{
+    parentPath: string | null; entries: WorkspaceEntry[];
+  }>;
   workbenchSelectLocalProject(projectId?: string): Promise<{ success: boolean }>;
   workbenchSidechatThreads: BrowserSidechatThreads;
   workbenchStageFiles(files: File[]): Promise<void>;
@@ -33,6 +36,15 @@ export const olderSidebar = (hostId: string, cursor: string) => host.workbenchSt
 export const remoteHosts = () => host.workbenchStartupSidebar.hosts();
 export const selectLocalProject = (projectId?: string) => host.workbenchSelectLocalProject(projectId);
 export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
+
+export type WorkspaceEntry = { name: string; path: string; type: 'directory' | 'file' };
+export const readWorkspaceDirectory = (root: string, directory: string) => host.workbenchReadWorkspaceDirectory(root, directory);
+
+export function searchWorkspaceFiles(root: string, query: string, cancellationToken: string) {
+  return request<{ files: { root: string; path: string; match_type: 'directory' | 'file' }[] }>('fuzzyFileSearch', {
+    roots: [root], query, cancellationToken,
+  });
+}
 
 export const sidechats = host.workbenchSidechatThreads;
 

@@ -340,6 +340,8 @@ Object.assign(window, {
     }
   },
   workbenchProjectlessThreadCwd: () => requestHost('projectless-thread-cwd', {}),
+  workbenchReadWorkspaceDirectory: (workspaceRoot: string, directoryPath: string) =>
+    requestHost('workspace-directory-entries', { workspaceRoot, directoryPath }),
   workbenchSelectLocalProject: (projectId?: string) => requestHost('set-global-state', {
     key: 'selected-project', value: projectId ? { type: 'local', projectId } : null,
   }),
