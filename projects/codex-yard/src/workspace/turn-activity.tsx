@@ -197,7 +197,7 @@ function ActivityItem({ item, threadId, subagents, openSubagent }: {
     const answers = item.answers;
     if (!answers) return <p className="yard-source-waiting-activity">Asking {noun}</p>;
     return <ActivityDetails title={<>Asked <span className="yard-source-request-count">{item.questions.length} {noun}</span></>}
-      icon={<CircleHelp size={14} aria-hidden="true" />}>
+      icon={<CircleHelp size={16} aria-hidden="true" />}>
       {() => <div className="yard-source-request-detail yard-source-question-detail">
         {item.questions.map(({ id, question }, index) => <div className="yard-source-question-answer" key={id}>
           <p dir="auto">{question}</p>
@@ -375,14 +375,18 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
   </>;
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
+  const label = activityLabel(turn);
+  const header = thinking && !turn.retryMessage ? null
+    : stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
+    : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
+      turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{label}</span>
+    : <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open}
+        className="yard-source-turn-activity-toggle" onClick={() => setExpanded(!open)}>
+        {label} <ChevronRight size={14} aria-hidden="true" />
+      </button>;
   return <div className="yard-source-turn-activity">
-    {thinking && !turn.retryMessage ? <p className="yard-source-thinking" role="status">Thinking</p> :
-      stopped && !hasActivity && !turn.retryMessage && full ?
-      <p className="yard-source-turn-activity-toggle">{activityLabel(turn)}</p> :
-      live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
-      turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
-      <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open} className="yard-source-turn-activity-toggle"
-        onClick={() => setExpanded(!open)}>{activityLabel(turn)} <ChevronRight size={14} aria-hidden="true" /></button>}
+    {header && <div className="yard-source-turn-activity-header">{header}</div>}
+    {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
     {open && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
       {body}
       {thinking && turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}

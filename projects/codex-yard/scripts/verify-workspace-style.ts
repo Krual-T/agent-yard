@@ -1556,6 +1556,29 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       const middle = (await receipt.boundingBox())!.y;
       assert.ok((await earlier.boundingBox())!.y < middle && middle < (await later.boundingBox())!.y,
         'The question receipt keeps its position between tool calls.');
+      const work = page.getByRole('button', { name: 'Working', exact: true }).last();
+      const workBox = (await work.boundingBox())!;
+      const firstTool = (await earlier.boundingBox())!;
+      const labelWidth = await work.evaluate(button => {
+        const label = document.createRange();
+        label.selectNodeContents(button);
+        return label.getBoundingClientRect().width;
+      });
+      assert.ok(Math.abs(workBox.width - labelWidth) < 1,
+        'Only the title and arrow toggle Work; the divider is separate.');
+      const firstToolOffset = firstTool.y - workBox.y;
+      const lines = await Promise.all([
+        work, page.getByText(questions[0]!.question, { exact: true }), page.getByText('Dark', { exact: true }),
+        page.getByText(questions[1]!.question, { exact: true }), page.getByText('Custom fixture', { exact: true }),
+      ].map(line => line.evaluate(element => {
+        const css = getComputedStyle(element);
+        return { fontSize: parseFloat(css.fontSize), lineHeight: parseFloat(css.lineHeight) };
+      })));
+      await writeFile(join(directory, variant.name + '-input-request-work-layout.json'),
+        JSON.stringify({ workWidth: workBox.width, firstToolOffset, lines }, null, 2));
+      for (const { fontSize, lineHeight } of lines) assert.ok(Math.abs(lineHeight - fontSize * 1.5) < 0.05);
+      assert.ok(Math.abs(firstToolOffset - (lines[0]!.lineHeight + 21)) < 1,
+        'The title is followed by 4 px, the 1 px divider, and the standard 16 px activity inset.');
     } finally {
       await take('input-request-answered');
       await writeFile(join(directory, variant.name + '-input-request-answered.aria.txt'), await page.locator('body').ariaSnapshot());
@@ -1584,11 +1607,24 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     peer.broadcast({ id: 735, method: 'item/tool/requestUserInput', params: {
       threadId, turnId, itemId: 'dismissed-input', isBlocking: true, autoResolutionMs: null, questions: questions.slice(0, 1),
     } });
+    const dismissStart = peer.messages.length;
     await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 5_000 });
-    assert.deepEqual((await peer.waitFor(message => message.id === 735 && 'result' in message, 5_000)).result, { answers: {} });
+    const dismissal = await peer.waitFor(message => message.id === 735 && 'result' in message, 5_000);
+    assert.deepEqual(dismissal.result, { answers: {} });
+    const interruption = await peer.waitFor(message => message.method === 'turn/interrupt' &&
+      message.params.threadId === threadId && message.params.turnId === turnId, 5_000);
+    assert.ok(peer.messages.indexOf(dismissal) < peer.messages.indexOf(interruption));
     peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 735 } });
+    turn.status = 'interrupted';
+    turn.durationMs = 2_000;
+    thread.status = { type: 'idle' };
+    peer.broadcast({ method: 'turn/completed', params: { threadId, turn } });
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
     await page.locator(editorSelector).waitFor({ state: 'visible' });
     assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+    await page.getByText(/^You stopped(?: after)?/).last().waitFor({ timeout: 6_000 });
+    const stoppedWork = page.getByRole('button', { name: /^You stopped(?: after)?/ }).last();
+    if (await stoppedWork.count() && await stoppedWork.getAttribute('aria-expanded') === 'false') await stoppedWork.click();
     const dismissed = page.getByRole('button', { name: 'Asked 1 question', exact: true });
     try {
       await dismissed.click({ timeout: 6_000 });
@@ -1596,23 +1632,43 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     } finally {
       await take('input-request-dismissed');
       await writeFile(join(directory, variant.name + '-input-request-dismissed.aria.txt'), await page.locator('body').ariaSnapshot());
+      await writeFile(join(directory, variant.name + '-input-request-dismissed.rpc.json'), JSON.stringify(
+        peer.messages.slice(dismissStart).filter(message => message.id === 735 || message.method === 'turn/interrupt')
+      ));
     }
     await dismissed.click();
-    const clearedQuestion = 'Should the fixture keep going?';
+    const continuedTurn = fixtureTurn('input-skip-fixture', [], 'inProgress');
+    thread.turns.push(continuedTurn);
+    thread.status = { type: 'active', activeFlags: ['waitingOnUserInput'] };
+    peer.broadcast({ method: 'turn/started', params: { threadId, turn: continuedTurn } });
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+    const continuationStart = peer.messages.length;
+    const questionOnContinuation = { threadId, turnId: continuedTurn.id, isBlocking: true, autoResolutionMs: null };
     peer.broadcast({ id: 736, method: 'item/tool/requestUserInput', params: {
-      threadId, turnId, itemId: 'cleared-input', isBlocking: true, autoResolutionMs: null,
+      ...questionOnContinuation, itemId: 'skipped-input', questions: questions.slice(0, 1),
+    } });
+    await page.getByRole('button', { name: 'Skip', exact: true }).click({ timeout: 6_000 });
+    assert.deepEqual((await peer.waitFor(message => message.id === 736 && 'result' in message, 5_000)).result, { answers: {} });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 736 } });
+    await page.locator(editorSelector).waitFor({ state: 'visible' });
+    assert.ok(!peer.messages.slice(continuationStart).some(message => message.method === 'turn/interrupt'));
+    const clearedQuestion = 'Should the fixture keep going?';
+    peer.broadcast({ id: 737, method: 'item/tool/requestUserInput', params: {
+      ...questionOnContinuation, itemId: 'cleared-input',
       questions: [{ ...questions[0], id: 'cleared', question: clearedQuestion }],
     } });
     const questionText = page.getByText(clearedQuestion, { exact: true });
     await questionText.waitFor({ timeout: 6_000 });
-    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 736 } });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 737 } });
     await questionText.waitFor({ state: 'hidden', timeout: 6_000 });
     await page.locator(editorSelector).waitFor({ state: 'visible', timeout: 6_000 });
     assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
-    assert.ok(!peer.messages.some(message => message.id === 736 && 'result' in message));
+    assert.ok(!peer.messages.some(message => message.id === 737 && 'result' in message));
+    assert.ok(!peer.messages.slice(continuationStart).some(message => message.method === 'turn/interrupt'));
     try {
       if (!reference) {
-        await page.getByRole('button', { name: 'Asked 1 question', exact: true }).nth(1).click({ timeout: 6_000 });
+        await page.locator('.yard-source-turn[data-turn-status="inProgress"]').last()
+          .getByRole('button', { name: 'Asked 1 question', exact: true }).nth(1).click({ timeout: 6_000 });
         await questionText.waitFor({ timeout: 6_000 });
         await page.getByText('No answer provided', { exact: true }).waitFor({ timeout: 6_000 });
       }

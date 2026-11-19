@@ -199,18 +199,22 @@ export function useTurnRequest(threadId?: string, hostId = 'local') {
 
 function reply(request: TurnRequest, result: { decision: Decision } | { answers: Answers } | PermissionReply | ElicitationReply) {
   const current = pending.find(item => item.hostId === request.hostId && item.id === request.id);
-  if (current !== request || current.submitted) return;
+  if (current !== request || current.submitted) return false;
   const submitted = request.kind === 'mcp' && 'action' in result
     ? { ...request, submitted: true, error: undefined, submittedAction: result.action }
     : request.kind === 'input' && 'answers' in result
       ? { ...request, submitted: true, error: undefined, submittedAnswers: readDisplayAnswers(request.questions, result.answers) }
       : { ...request, submitted: true, error: undefined };
   publish(pending.map(item => item === current ? submitted : item));
-  try { respondToServerRequest(request.id, result, request.hostId); }
+  try {
+    respondToServerRequest(request.id, result, request.hostId);
+    return true;
+  }
   catch (error) {
     publish(pending.map(item => item === submitted ? {
       ...request, submitted: true, error: error instanceof Error ? error.message : String(error),
     } : item));
+    return false;
   }
 }
 
@@ -326,12 +330,15 @@ function FileApprovalCard({ request, item }: { request: FileEdit; item?: ThreadI
   </section>;
 }
 
-export function TurnRequestCard({ request, edit }: { request: TurnRequest; edit?: ThreadItemSummary }) {
+export function TurnRequestCard({ request, edit, interrupt }: {
+  request: TurnRequest; edit?: ThreadItemSummary; interrupt(turnId: string): void;
+}) {
   if (request.kind === 'command') return <CommandApprovalCard approval={request} />;
   if (request.kind === 'file') return <FileApprovalCard request={request} item={edit} />;
   if (request.kind === 'permissions') return <PermissionApprovalCard request={request} />;
   if (request.kind === 'mcp') return <ElicitationCard request={request.elicitation} submitted={request.submitted} error={request.error}
     onReply={value => reply(request, value)} />;
   return <InputRequestCard questions={request.questions} submitted={request.submitted} error={request.error}
-    onAnswer={answers => reply(request, { answers })} />;
+    onAnswer={answers => reply(request, { answers })}
+    onDismiss={() => { if (reply(request, { answers: {} }) && request.turnId) interrupt(request.turnId); }} />;
 }

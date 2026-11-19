@@ -22,11 +22,12 @@ export function parseQuestions(value: unknown): Question[] {
 
 const recommended = /\s*\(Recommended\)\s*$/i;
 
-export function InputRequestCard({ questions, submitted, error, onAnswer }: {
+export function InputRequestCard({ questions, submitted, error, onAnswer, onDismiss }: {
   questions: readonly Question[];
   submitted?: boolean;
   error?: string;
   onAnswer(answers: Answers): void;
+  onDismiss(): void;
 }) {
   const heading = useId();
   const [page, setPage] = useState(0);
@@ -71,7 +72,7 @@ export function InputRequestCard({ questions, submitted, error, onAnswer }: {
       if (submitted || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        onAnswer({});
+        onDismiss();
         return;
       }
       if (!(event.target instanceof HTMLElement) || event.target.closest('input,textarea')) return;
@@ -92,7 +93,7 @@ export function InputRequestCard({ questions, submitted, error, onAnswer }: {
           <button type="button" aria-label="Next question" title="Next question" disabled={last || submitted}
             onClick={() => setPage(page + 1)}><ChevronRight size={14} aria-hidden="true" /></button>
         </>}
-        <button type="button" aria-label="Dismiss" title="Dismiss" disabled={submitted} onClick={() => onAnswer({})}>
+        <button type="button" aria-label="Dismiss" title="Dismiss" disabled={submitted} onClick={onDismiss}>
           <X size={14} aria-hidden="true" />
         </button>
       </div>

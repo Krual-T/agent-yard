@@ -394,7 +394,9 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
         }
       })} />}
     {request && <TurnRequestCard key={JSON.stringify([request.hostId, request.threadId, request.id])}
-      request={request} edit={requestedEdit} />}
+      request={request} edit={requestedEdit} interrupt={turnId => {
+        void stop(turnId).catch(error => setFailure(error instanceof Error ? error.message : String(error)));
+      }} />}
     <div hidden={!!blocked} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>

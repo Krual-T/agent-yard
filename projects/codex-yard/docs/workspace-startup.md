@@ -288,3 +288,7 @@ React 入口在 HTML 上使用与原版一致的 Yard 语言设置默认值，�
 普通提问在 Work 的原位置从 `Asking question(s)` 更新为可展开的 `Asked … question(s)`。相邻命令和文件操作仍各自分组。选项和自填答案可回看，敏感回答只保留掩码；撤回或跳过显示 `No answer provided`。回执只存在当前页面，保留会话切换语义，不写入历史。按 [App Server 协议](https://learn.chatgpt.com/docs/app-server#toolrequestuserinput)，解除通知也可能来自清理请求；只有已提交的同一请求在收到解除通知后才显示其回答。连发提问时，固定原版的撤回用例关闭输入卡后仍暂留 `Asking question`。权限等待继续由审批卡和侧栏展示，审批完成后不额外写入可见 Work 记录。
 
 重建后，`verify-workspace-style.ts --probe-input-requests --probe-external-requests` 完成 69 组浅色、深色和 390 px 对照，键盘打开、工具顺序、回复、跳过、撤回、审批回包和草稿恢复均通过。浅色问答展开整页仍有 33,620 个差异像素，报告见 `.local/workspace-question-receipts-reviewed/report.json`；整页像素门禁继续生效。类型检查、367 项测试、MCP 历史回归和隔离真实 CLI 0.169.1 回归通过。问答和审批回包使用模拟宿主，未在真实账号授予权限。
+
+Work 标题的点击区只包文字和箭头，分隔线仍占满正文宽度。三组视口中，两版测试标题均宽 72.234 px，首个工具行距标题顶部 42 px；标题和问答文本的行高均为 21 px。按 [Playwright 视觉对照指引](https://playwright.dev/docs/test-snapshots)，两版使用同一浏览器环境和视口。69 组截图及几何记录见 `.local/workspace-work-layout-dismiss/`；桌面浅色问答展开差异降至 29,498 像素，整页门禁仍未过。
+
+普通提问的 Dismiss（含 Escape）先答复空答案，再停止该请求所在的轮次；Skip 和宿主撤回继续该轮。两版隔离协议用例验证了调用顺序、轮次范围和草稿恢复。类型检查、367 项测试、运行与收尾状态回归、隔离真实 CLI 0.169.1 的发送、停止和右侧工具回归通过。
