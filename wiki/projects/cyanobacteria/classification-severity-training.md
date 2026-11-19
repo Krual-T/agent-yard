@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: v1.1已按日期6:2:2隔离并平衡五级，双存Macro-MAE与Macro-F1最佳；E0和A100对照队列已重启
+description: v1.1按日期6:2:2隔离并双存best；额外CE已暂停16轮，A100现跑CLOC→ConOrd→SOL，E0继续
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -59,19 +59,19 @@ sources:
 
 ## 当前训练
 
-**北京时间2026-11-19 17:10:50，E0与A100对照队列已按双best协议正式重启。** E0在R740 GPU1，A100 GPU1先跑普通CE对照，随后串行CLOC→ConOrd→SOL。启动状态和产物均由独立控制器维护，训练不依赖对话保持开启。
+**北京时间2026-11-19 17:10:50，E0与A100对照队列已按双best协议正式重启。** E0在R740 GPU1；A100 GPU1启动时被助手安排先跑额外普通CE对照，18:59已暂停该额外实验并切换CLOC→ConOrd→SOL。启动状态和产物均由独立控制器维护，训练不依赖对话保持开启。
 
 | 项目 | R740 E0 | A100对照队列 |
 | --- | --- | --- |
 | SSH | hhu-lab-3090-tsk | hhu-lab-a100-zhoujunyu |
 | 根目录 | `/data1/tsk/cyanobacteria_mae/classification-severity-v11-622-20261119` | `/home/zhoujunyu/tsk-classification-severity-v11-622-20261119` |
-| 控制器／首项训练PID | 2366425／2366628 | 1678569／1678911 |
+| 控制器／当前训练PID | 2366425／2366628 | 1860391／1860569（18:59切换CLOC） |
 | 源码位置 | `/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-622-20261119` | 根目录`code/` |
 | 解释器 | 主仓库`.venv/bin/python` | `/home/zhoujunyu/tsk-classification-mae-20261110/environment/bin/python` |
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-18:55核查：两项训练均为running，控制器与训练进程存活，无错误记录。E0已完成14/60轮，Macro-MAE最佳在第9轮，Macro-F1最佳在第14轮；A100普通CE已完成15/60轮，两套best当前都选中第10轮。CLOC、ConOrd、SOL仍按顺序等待CE完成及两套best验证。以下均为710张验证集的阶段性成绩，最终测试未推理。
+18:55历史进度：当时两项训练均为running，控制器与训练进程存活，无错误记录。E0已完成14/60轮，Macro-MAE最佳在第9轮，Macro-F1最佳在第14轮；A100普通CE已完成15/60轮，两套best当前都选中第10轮。当时CLOC、ConOrd、SOL尚在等待。以下均为710张验证集的阶段性成绩，最终测试未推理。
 
 | 方法与选模 | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -81,6 +81,10 @@ sources:
 
 E0近期每轮约528秒；A100普通CE最近五轮约361—707秒，受共享GPU负载影响。双best及last已在两机实际生成并核查恢复状态，首轮检查凭据为各根目录`first-dual-checkpoints.json`。
 
+18:59范围纠正：本人询问“CE是什么，我好像没让训练这个”。普通CE对照由助手为比较相同训练条件下的序位收益额外加入，没有本人明确点名；将其排在已指定三方法之前延后了原任务。助手暂停CE，保留已完成16轮的日志、双best和last，不把该提问写成本人明确取消实验。A100已改为原指定的CLOC→ConOrd→SOL，18:59:22独立控制器启动，CLOC控制与训练PID为1860391／1860569，状态均为running。E0继续运行，源码、数据、双best规则和共享GPU上限不变。
+
+CE原队列状态、命令与日志归档在A100根目录`history/20261119-185922-extra-ce-paused/`，训练产物仍在`runs/ce_control/`，暂停说明为`pause_reason.json`；新`sequence.json`只列三项有序方法。CE对照仍有配方消融价值，后续是否继续尚未由本人决定。
+
 两机固定源码均为`927e68cc081073070cb7e4fc74ad0915e467adf2`，分支`user/tangshaokun/classification-v11-622`，启动时Git干净；已集成R740本地main，未推送。原始图片分别复用各主机已有副本，A100只重定位本机文件路径，来源、顺序、标签和日期分组一致。
 
 各根目录的`sequence.json`、`controller.log`、`launch.json`记录状态、来源和命令；模型产物为`runs/<e0|ce_control|cloc|conord|sol>/`，日志为`logs/<method>.log`。每项训练成功后独立验证两套best，报告放在`reports/<method>/<macro_mae|macro_f1>/validation_report.json`，并保存逐图预测；验证失败会停止后续队列。
@@ -89,7 +93,7 @@ E0近期每轮约528秒；A100普通CE最近五轮约361—707秒，受共享GPU
 
 ## A100有序方法串行比较
 
-普通CE对照与三项有序方法使用相同v1.1日期划分、SigLIP2五视图骨干、采样器v2、增强与优化超参；均关闭MixUp、均匀平滑、文本／存在性辅助项及EMA。CE对照用于估计相同训练条件下序位目标的收益。E0继续保留旧正则化配方，两者差异明确报告。
+已暂停的普通CE对照与三项有序方法使用相同v1.1日期划分、SigLIP2五视图骨干、采样器v2、增强与优化超参；均关闭MixUp、均匀平滑、文本／存在性辅助项及EMA。CE对照用于估计相同训练条件下序位目标的收益。E0继续保留旧正则化配方，两者差异明确报告。
 
 每轮覆盖全部2,128个训练来源，首轮共2,556次曝光、213批、重复曝光428次，各类抽样数`[504,474,820,528,230]`；无批内重复来源。曝光、优化步数和耗时与E0一起记录。
 

@@ -50,7 +50,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 11月19日聚类计时定位后台与浏览器像素处理，SSH候选传输约0.04秒；GPU路径已测试，正式配置仍为CPU
 - [DATGS Wiki 的生成链路、并发与冲突](wiki/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) — 11月19日现状已复核：PG正文与修订、固定生成流水线、原文向量及Agent工具；冲突恢复缺口见最新报告
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1已按日期6:2:2隔离并平衡五级，双存Macro-MAE与Macro-F1最佳；E0和A100对照队列已重启
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1按日期6:2:2隔离并双存best；额外CE已暂停16轮，A100现跑CLOC→ConOrd→SOL，E0继续
 - [多 Agent 协作：角色、Skill、验收与人的注意力](wiki/research/human-agent-collaboration/调研报告.md) — 对照个人实践、产品开发方法和人机协作论文，整理角色分工、成果验收、人工介入及可读交付的建议
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
