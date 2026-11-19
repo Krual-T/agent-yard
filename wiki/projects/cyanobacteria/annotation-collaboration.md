@@ -6,8 +6,11 @@ status: stable
 tags: [cyanobacteria, annotation, collaboration, accounts]
 generated:
   by: agent:jarvis
-  at: '2026-11-19T14:25:21+08:00'
+  at: '2026-11-19T14:57:56+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-initial-lake-selection
+    title: f06dafb于14时57分静态更新7860，默认勾选与显示同步，后端、模型及正式数据库保持
+    author: agent:jarvis
   - resource: conversation://codex/01a1f240-18d0-7e11-9ecc-5bad16b4fd24
     title: 本人要求查看成员任务视图、按模型预测和标注类别筛选，明确复选框与分区按钮共同选择，并授权发布
     author: human:tang-shaokun
@@ -53,7 +56,7 @@ sources:
 
 本页保存多人账号、任务分工、冲突处理及发布恢复记录。标签含义、分类与分割版本、数据隔离和操作入口统一见[标注工作台](classification-review.md)。
 
-2026-11-19 14:23，正式7860已更新为 `20261119-member-review-filters`，发布来源为main的 `b6f07a5`。分割已保存结果（含历史草稿）统一计入已标注，自动分配、转交和收回只处理尚无保存记录的图片；分类继续按已有人工标签计算。下文保留各次发布时点的流程，数量与运行状态需按服务实查。
+2026-11-19 14:23，正式7860后端已更新为 `20261119-member-review-filters`，后端来源为 `b6f07a5`；14:57分割静态界面更新为 `f06dafb`（`20261119-lake-selection`），默认勾选及显示同步规则与恢复入口见[分割编辑器](segmentation-editor.md#默认勾选与显示同步2026-11-19已上线7860)。分割已保存结果（含历史草稿）统一计入已标注，自动分配、转交和收回只处理尚无保存记录的图片；分类继续按已有人工标签计算。下文保留各次发布时点的流程，数量与运行状态需按服务实查。
 
 ## 成员任务视图与分类筛选（2026-11-19，已上线7860）
 
