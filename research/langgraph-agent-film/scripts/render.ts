@@ -80,7 +80,7 @@ if(preview){
   let meta=';FFMETADATA1\ntitle=从 LLM 调用到可控 Agent\n';
   for(const s of timeline)meta+=`[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(s.start*1000)}\nEND=${Math.round(s.end*1000)}\ntitle=${s.title}\n`;
   await writeFile(`${target}/chapters.ffmeta`,meta);
-  execFileSync(ffmpeg,['-y','-v','error','-f','concat','-safe','0','-i',`${target}/segments.txt`,'-i',resolve('public/media/narration.mp3'),'-i',`${target}/chapters.ffmeta`,'-map','0:v','-map','1:a','-map_metadata','2','-map_chapters','2','-c:v','copy','-c:a','aac','-b:a','160k','-ar','48000','-movflags','+faststart','-shortest',`${target}/agent-film.mp4`]);
+  execFileSync(ffmpeg,['-y','-v','error','-f','concat','-safe','0','-i',`${target}/segments.txt`,'-i',resolve('public/media/narration.mp3'),'-i',`${target}/chapters.ffmeta`,'-map','0:v','-map','1:a','-map_metadata','2','-map_chapters','2','-c:v','copy','-c:a','aac','-b:a','160k','-ar','48000','-movflags','+faststart',`${target}/agent-film.mp4`]);
   console.log(`Film ready: ${target}/agent-film.mp4`);
 }
 await browser.close();
