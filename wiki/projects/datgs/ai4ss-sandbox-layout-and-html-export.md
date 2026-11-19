@@ -1,12 +1,18 @@
 ---
 type: Design Draft
 title: AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
-description: 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
+description: AI4SS 对话和项目文件预览可直读 sandbox 图片，publish 为可选；中文布局与 HTML 图表导出已交付
 tags: [work, datgs, ai4ss, sandbox, export, technical-design]
 status: draft
 generated:
   by: agent:jarvis
 sources:
+  - resource: git://datgs-backend/87833f0697e7e0bfa4c5ea8b9d461a3fc2f93095
+    title: 2026-11-19源码核对；Workspace预览读取sandbox宿主文件，AI4SS图表Prompt允许中文绝对路径
+  - resource: git://datgs-frontend/a0a634c3f4612278fa8f1a44f9b23d724e0798c4
+    title: 2026-11-19源码核对；对话与项目文件共用WorkspaceMarkdown，图片按file_id鉴权读取为blob
+  - resource: git://darpa_fullstack/f7f211ef8a2db8fb0342e98b4724b9a7d1286e23
+    title: 2026-11-19对照；DARPA同样通过WorkspaceMarkdown将任务文件路径转为鉴权预览请求
   - resource: command://ssh/fayu-dev-tsk/2026-11-01T12:17:25+08:00
     title: 按本人要求重新部署5000和5006；页面、18个静态资源、API代理与公网验证通过，运行来源见组件部署记录
   - resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959
@@ -31,6 +37,16 @@ sources:
 # AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
 
 状态：2026-11-01 实施与定向验收完成，后端 [PR #959](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959) 已合入 `develop@eb309254`，前端 [PR #1325](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325) 已合入 `develop@c664d94d`，随后按本人要求重新部署 5000 与 5006；运行来源与部署验证统一见[组件及部署记录](ai4ss/frontend-deployment-2026-10.md#10月31日fe4与ed临时集成)。本人明确说“开始改”，随后同意直接合到 F1，并在交付后要求“重新提pr了吗 提一下然后合入”；本轮按该授权完成平台审批及 `no-fast-forward` 合并。F1 #933 在实施期间由本人合入 develop，后端增量使用其原来源分支 `user/tangshaokun/workspace-file-delivery@22e66960`，合并前目标为 `16070afa`；前端来源为 `user/tangshaokun/ai4ss-sandbox-layout@9c6f45d1`，合并前目标为 `34345545`。
+
+## Sandbox 图片展示（2026-11-19 源码核对）
+
+AI4SS 的对话和项目 Markdown 预览支持直接引用 sandbox 图片，展示图片无需调用 `publish_artifact`。图表规范允许 `img.src` 使用文件工具已确认的 `/项目资料/工作区/…`、`/项目资料/交付区/…`、`/项目资料/上传文件/…` 绝对路径。通用研究和学术研究助手都装配了该规范；两者也仍保留 `publish_artifact` 工具，通用研究 Prompt 将它列为获取资源 URL 的可选方式，因此 agent 仍可能选择发布。
+
+前端在 `src/components/agent-chat/Conversation/WorkspaceMarkdown.tsx:34` 用 `WorkspaceImage` 解析本地图片路径，通过文件树确定唯一 `file_id`，调用 `getWorkspaceFileContent` 获取图片 Blob，再用 `URL.createObjectURL` 显示。`src/services/agentWorkspaceService.ts:63` 对应的请求为 `/api/agent-sessions/threads/{thread_id}/workspace/files/{file_id}/preview`，请求携带鉴权信息。对话的 `MessageList` 和项目的 `WorkspaceFileReader` 都使用该阅读组件。
+
+后端 `app/modules/agent/sessions/workspace/api.py:36` 校验会话归属并确定实际 `sandbox_id`；`workspace/service.py:188` 的 `_public_file` 打开对应 sandbox 宿主文件，`:356` 的 `preview_file` 对图片返回原文件内容。图片展示链路直接读取 sandbox 文件，不依赖上传 OSS。DARPA 的 `frontend/components/agent-chat/workspace-markdown.tsx:27` 同样把 `/任务资料/…` 本地路径解析为文件 ID，再通过鉴权 `/preview` 请求读取图片。
+
+核对位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/`，后端主工作区 `develop@87833f06`、前端 `develop@a0a634c3f`。与本机已抓取的 `origin/develop`（后端 `4bca9277`、前端 `a15db1b2c`）比较，上述图片解析、预览服务和图表 Prompt 没有差异。本次结论来自源码阅读，未执行运行实例的页面展示验证。
 
 ## 目标与设计时依据
 

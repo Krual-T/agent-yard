@@ -16,7 +16,7 @@
 * [DATGS 会话结束流程与客户端版本兼容](ai4ss-harness-lifecycle-review.md) - PR935已合入并保留v1接续；10月31日FE4与E/D临时集成已完成v2真实UI验收，完整SSE录制回放继续后置
 * [AI4SS 消息盒子按轮次接续设计](ai4ss-mailbox-event-driven-design.md) - 消息到达与轮次收尾定向接续，移除全库扫描；PR973已合入72e42226并部署5006，434项回归通过
 * [AI4SS 新页面模块与 API 清单](ai4ss-page-api-inventory.md) - 2026-10-27 按新页面需求核对研究领域、项目、任务、资源、执行历史、文件及成果接口，区分现成 API、扩展基础与结构化状态缺口
-* [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](ai4ss-sandbox-layout-and-html-export.md) - 中文应用布局与HTML图表导出已实现并验证；PR959与PR1325已合入develop，11月1日已按本人授权部署5006与5000
+* [AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](ai4ss-sandbox-layout-and-html-export.md) - AI4SS 对话和项目文件预览可直读 sandbox 图片，publish 为可选；中文布局与 HTML 图表导出已交付
 * [AI4SS UI 问题入口](ai4ss-ui-issues.md) - 按专题和原编号查找UI反馈、修复、验收及截图依据
 * [DATGS 后端目录重构与 develop 融合](backend-layout-refactor.md) - 2026-10-26 前后端主仓库已收拢到开发机 datgs/，预览服务已关闭、两个工作树已回收；后端重构已合入 develop
 * [DATGS 开发分支与交付约定](development-workflow.md) - 前后端以 develop 交付；11月19日开发机 AI4SS 5000 与 API 5006 已按本人要求停止
