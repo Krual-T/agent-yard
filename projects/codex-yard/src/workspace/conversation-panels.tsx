@@ -1,4 +1,4 @@
-import { Download, Folder, MessageSquare, Plus, SquareTerminal, X } from 'lucide-react';
+import { Download, Folders, Globe, MessageSquare, MessageSquarePlus, SquareTerminal, X } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -15,9 +15,15 @@ import { TurnStream } from './turn-stream.ts';
 import { NewTab, newTabMenu } from './new-tab-tools.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { WorkspaceFiles } from './workspace-files.tsx';
+import { BrowserTab, BrowserTabTitle, newTabAddress, parseBrowserAddress, type WorkspaceBrowserView } from './browser-tab.tsx';
+import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 
 const host = 'local';
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
+type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'chat'; view: ConversationView } |
+  { kind: 'output'; file: OutputFile } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
+  { kind: 'files'; cwd: string; query?: string } | { kind: 'browser'; view: WorkspaceBrowserView };
+type ToolTab = { id: string; tool: Tool };
 
 function Sidechat({ view }: { view: ConversationView }) {
   const { page, fault, more } = useConversation(view);
@@ -49,13 +55,13 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   const [inline, setInline] = useState(false);
   const [pinned, setPinned] = useState(true);
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const [tab, setTab] = useState<'new' | ConversationView | { file: OutputFile } |
-    { terminal: WorkspaceTerminalSession } | { files: { cwd: string; query?: string } }>();
+  const [tabs, setTabs] = useState<ToolTab[]>([]);
+  const [selected, setSelected] = useState<string>();
   const [tabVisible, setTabVisible] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [failure, setFailure] = useState<string>();
+  const [expanded, setExpanded] = useState(false);
   const alive = useRef(false);
-  const opening = useRef(0);
+  const opening = useRef(new Map<string, symbol>());
+  const terminalNumber = useRef(0);
   const summaryTrigger = useRef<HTMLButtonElement>(null);
   const summarySurface = useRef<HTMLElement>(null);
   const rightTrigger = useRef<HTMLButtonElement>(null);
@@ -72,6 +78,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   const read = useCallback(() => sidechats.snapshot(host, parentId), [parentId]);
   const branch = useSyncExternalStore(subscribe, read);
   const supported = sidechats.supportsHost(host);
+  const tab = tabs.find(row => row.id === selected) ?? tabs.at(-1);
   const rightOpen = !!tab && tabVisible;
   const summaryOpen = !rightOpen && (inline ? pinned : popoverOpen);
   useEffect(() => {
@@ -99,53 +106,72 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   }, [supported, summaryOpen, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
 
   const rows = mergeSidechats(sidechats, host, branch.children, [], branch.loaded, fallbackTitle);
-  const active = tab && tab !== 'new' && 'stream' in tab ? tab : undefined;
-  const output = tab && tab !== 'new' && 'file' in tab ? tab.file : undefined;
-  const terminal = tab && tab !== 'new' && 'terminal' in tab ? tab.terminal : undefined;
-  const files = tab && tab !== 'new' && 'files' in tab ? tab.files : undefined;
-  const title = rows.find(row => row.conversationId === active?.stream.threadId)?.title ?? 'Side chat';
+  const labels = { new: 'New tab', chat: 'Side chat', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser' };
+  const tabButton = (id: string) => tabId + '-button-' + id;
+  const tabPanel = (id: string) => tabId + '-panel-' + id;
+  function toolTitle(tool: Tool) {
+    if (tool.kind === 'chat') return rows.find(row => row.conversationId === tool.view.stream.threadId)?.title ?? 'Side chat';
+    if (tool.kind === 'output') return tool.file.name;
+    if (tool.kind === 'terminal') return 'Terminal ' + tool.number;
+    return labels[tool.kind];
+  }
+
+  function showTab(tool: Tool = { kind: 'new' }, existing?: ToolTab) {
+    const id = existing?.id ?? crypto.randomUUID();
+    if (!existing) setTabs(current => [...current, { id, tool }]);
+    setSelected(id);
+    setPopoverOpen(false);
+    setTabVisible(true);
+    return id;
+  }
+
+  function replaceTab(id: string, tool: Tool) {
+    opening.current.delete(id);
+    setTabs(current => current.map(row => row.id === id ? { id, tool } : row));
+  }
 
   function openChild(id: string) {
-    setPopoverOpen(false);
-    setTab({ stream: new TurnStream(id) });
-    setTabVisible(true);
+    const existing = tabs.find(row => row.tool.kind === 'chat' && row.tool.view.stream.threadId === id);
+    showTab({ kind: 'chat', view: { stream: new TurnStream(id) } }, existing);
   }
 
   function closeTab() {
-    opening.current++;
-    setTab(undefined);
-    setTabVisible(false);
-    setFailure(undefined);
-    rightTrigger.current?.focus();
+    if (!tab) return;
+    opening.current.delete(tab.id);
+    const index = tabs.indexOf(tab), next = tabs[index + 1] ?? tabs[index - 1];
+    setTabs(current => current.filter(row => row.id !== tab.id));
+    setSelected(next?.id);
+    if (next) document.getElementById(tabButton(next.id))?.focus();
+    else { setTabVisible(false); setExpanded(false); rightTrigger.current?.focus(); }
   }
 
-  async function createChild() {
-    if (creating) return;
-    const request = ++opening.current;
-    const current = () => alive.current && opening.current === request;
-    setCreating(true); setFailure(undefined);
+  async function createChild(id: string) {
+    if (opening.current.has(id)) return;
+    const request = Symbol();
+    replaceTab(id, { kind: 'new', working: true });
+    opening.current.set(id, request);
+    const current = () => alive.current && opening.current.get(id) === request;
     try {
       const thread = await forkSidechat(parentId, current);
-      if (current()) setTab({ stream: new TurnStream(thread.id) });
+      if (current()) replaceTab(id, { kind: 'chat', view: { stream: new TurnStream(thread.id) } });
     } catch (error) {
-      if (current()) setFailure(error instanceof Error ? error.message : String(error));
-    } finally {
-      if (alive.current) setCreating(false);
+      if (current()) replaceTab(id, { kind: 'new', error: error instanceof Error ? error.message : String(error) });
     }
   }
 
   useImperativeHandle(ref, () => ({ createSidechat() {
-    setPopoverOpen(false);
-    setTab('new');
-    setTabVisible(true);
-    void createChild();
+    void createChild(showTab());
   } }));
 
-  const hasRows = rows.length > 0;
-  function openFiles(query?: string) {
-    if (!cwd) return;
-    opening.current++;
-    setTab({ files: { cwd, query } });
+  function openBrowser(id: string, value: string, current?: WorkspaceBrowserView) {
+    const url = parseBrowserAddress(value);
+    const bridge = (window as ChromeWindow).workbenchChrome;
+    if (!url || !bridge) return null;
+    const target = current?.target ?? { conversationId: parentId, browserTabId: id };
+    if (!current) bridge.enableEmbeddedPages();
+    bridge.commandEmbeddedPage(target, { type: 'navigate', url: url.href });
+    if (!current) replaceTab(id, { kind: 'browser', view: { bridge, target } });
+    return target.browserTabId;
   }
   return <>
     <div className="yard-source-right-controls">
@@ -160,18 +186,17 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
       <button type="button" ref={rightTrigger} title={rightOpen ? 'Close right sidebar' : 'Open right sidebar'}
         aria-label={rightOpen ? 'Close right sidebar' : 'Open right sidebar'} aria-controls={tabId} aria-expanded={rightOpen}
         onClick={() => {
-          if (!rightOpen) { setPopoverOpen(false); if (!tab) setTab('new'); }
-          setTabVisible(!rightOpen);
+          if (!rightOpen && !tab) showTab({ kind: 'new', placeholder: true });
+          else { setPopoverOpen(false); setTabVisible(!rightOpen); }
         }}><WorkspaceIcon name={rightOpen ? 'sidebar' : 'sidebarClosed'} className="rotate-180" /></button>
     </div>
     {summaryOpen && <aside className="yard-source-summary rounded-2xl bg-surface-elevated-secondary electron:elevation-prominent" id={summaryId} ref={summarySurface}
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
       <Outputs create={createOutput} cwd={cwd} turns={turns} choose={file => {
-        setPopoverOpen(false);
-        setTab({ file });
-        setTabVisible(true);
+        showTab({ kind: 'output', file }, tabs.find(row => row.tool.kind === 'output' &&
+          outputFileUrl(row.tool.file, 'download') === outputFileUrl(file, 'download')));
       }} />
-      {hasRows && <section className="yard-source-sidechat-list">
+      {rows.length > 0 && <section className="yard-source-sidechat-list">
         <h2>Side chats</h2>
         {rows.map(row => <button type="button" key={row.conversationId}
           data-attached-thread-id={row.conversationId} onClick={() => openChild(row.conversationId)}>
@@ -181,40 +206,62 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
       </section>}
       {branch.error && <p role="alert">{branch.error}</p>}
     </aside>}
-    {tab && <aside className="yard-source-sidechat" id={tabId} hidden={!rightOpen}
-      aria-label={output ? 'Output preview' : active ? 'Side chat' : terminal ? 'Terminal' : files ? 'Files' : 'New tab'}>
+    {tab && <aside className="yard-source-sidechat" id={tabId} hidden={!rightOpen} data-expanded={expanded}
+      aria-label={labels[tab.tool.kind]}>
       <div className="yard-source-sidechat-tabbar">
-        {terminal ? <div className="yard-source-right-terminal-label" role="tablist" aria-label="Chat tabs">
-          <button type="button" role="tab" aria-selected="true" aria-controls={tabId + '-terminal'} id={tabId + '-terminal-tab'}>
-            <SquareTerminal size={14} aria-hidden="true" /><span>Terminal 1</span>
-          </button>
-        </div> : <span>{output?.name ?? (active ? title : files ? 'Files' : 'New tab')}</span>}
-        {output && <a aria-label="Download output" title="Download output" href={outputFileUrl(output, 'download')}>
+        <div className="yard-source-tool-tabs" role="tablist" aria-label="Chat tabs" hidden={tab.tool.kind === 'new' && tab.tool.placeholder}
+          onKeyDown={event => {
+            const index = tabs.indexOf(tab), last = tabs.length - 1;
+            const target = event.key === 'Home' ? 0 : event.key === 'End' ? last :
+              event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + last) % tabs.length : -1;
+            const next = tabs[target];
+            if (!next) return;
+            event.preventDefault(); setSelected(next.id); document.getElementById(tabButton(next.id))?.focus();
+          }}>
+          {tabs.map(({ id, tool }) => <button type="button" role="tab" key={id} id={tabButton(id)} aria-selected={id === tab.id}
+            tabIndex={id === tab.id ? 0 : -1} aria-controls={tabPanel(id)} title={tool.kind === 'browser' ? undefined : toolTitle(tool)} onClick={() => setSelected(id)}>
+            {tool.kind === 'terminal' ? <SquareTerminal size={14} aria-hidden="true" /> : tool.kind === 'browser' ? <Globe size={14} aria-hidden="true" /> : null}
+            <span>{tool.kind === 'browser' ? <BrowserTabTitle view={tool.view} /> : toolTitle(tool)}</span>
+          </button>)}
+        </div>
+        <button type="button" aria-label="New tab" title="New tab" onClick={() => {
+          if (tab.tool.kind === 'new' && tab.tool.placeholder && !tab.tool.working) replaceTab(tab.id, { ...tab.tool, placeholder: false });
+          else showTab();
+        }}><WorkspaceIcon name="plus" /></button>
+        {tab.tool.kind === 'output' && <a aria-label="Download output" title="Download output" href={outputFileUrl(tab.tool.file, 'download')}>
           <Download size={14} aria-hidden="true" />
         </a>}
-        {active && <button type="button" aria-label="New tab" title="New tab" onClick={() => setTab('new')}><Plus size={14} /></button>}
-        <button type="button" aria-label="Close tab" title="Close tab" onClick={closeTab}><X size={14} /></button>
+        {!(tab.tool.kind === 'new' && tab.tool.placeholder) && <button type="button" aria-label="Close tab" title="Close tab" onClick={closeTab}><X size={14} /></button>}
+        <button type="button" className="yard-source-tool-expand" aria-pressed={expanded} aria-label={expanded ? 'Exit full screen' : 'Enter full screen'}
+          title={expanded ? 'Exit full screen' : 'Enter full screen'} onClick={() => setExpanded(value => !value)}>
+          <WorkspaceIcon name={expanded ? 'panelCollapse' : 'panelExpand'} />
+        </button>
       </div>
-      {output ? <OutputPreview file={output} /> : active ? <Sidechat key={active.stream.threadId} view={active} /> : terminal ?
-        <TerminalPanel session={terminal} visible={rightOpen} tab={{ panelId: tabId + '-terminal', labelId: tabId + '-terminal-tab' }} /> :
-        files ? <WorkspaceFiles key={files.cwd} root={files.cwd} initialQuery={files.query} /> :
-        <NewTab menu={newTabMenu} actions={[
-          ...(cwd ? [{ id: 'terminal', title: 'Terminal', icon: <SquareTerminal size={16} aria-hidden="true" /> }] : []),
-          ...(supported ? [{ id: 'side-chat', title: 'Side chat', icon: <MessageSquare size={16} aria-hidden="true" /> }] : []),
-          ...(cwd ? [{ id: 'open-file', title: 'Files', icon: <Folder size={16} aria-hidden="true" /> }] : []),
-        ]}
-        onSearchFiles={cwd ? openFiles : undefined}
-        onActionSelect={action => {
-          if (action.id === 'terminal' && cwd) {
-            opening.current++;
-            setTab({ terminal: { sessionId: crypto.randomUUID(), hostId: host, cwd } });
-          } else if (action.id === 'side-chat') void createChild();
-          else if (action.id === 'open-file') openFiles();
-        }}
-        onToggleBottomPanel={openBottomTerminal}>
-          {creating && <p role="status">Opening side chat…</p>}
-          {failure && <p role="alert">{failure}</p>}
-        </NewTab>}
+      {tabs.map(({ id, tool }) => {
+        const panel = { panelId: tabPanel(id), labelId: tabButton(id) };
+        const visible = id === tab.id && rightOpen;
+        if (tool.kind === 'terminal') return <TerminalPanel key={id} session={tool.session} visible={visible} tab={panel} />;
+        const newTools = (tool.kind === 'new' || tool.kind === 'browser') && <NewTab menu={newTabMenu} actions={[
+              ...(cwd ? [{ id: 'terminal', title: 'Terminal', icon: <SquareTerminal size={16} aria-hidden="true" /> }] : []),
+              ...(supported ? [{ id: 'side-chat', title: 'Side chat', icon: <MessageSquarePlus size={16} aria-hidden="true" /> }] : []),
+              ...(cwd ? [{ id: 'open-file', title: 'Files', icon: <Folders size={16} aria-hidden="true" /> }] : []),
+            ]}
+            yardResolveUrl={newTabAddress} yardOpenUrl={value => openBrowser(id, value, tool.kind === 'browser' ? tool.view : undefined)}
+            onSearchFiles={cwd ? query => replaceTab(id, { kind: 'files', cwd, query }) : undefined}
+            onActionSelect={action => {
+              if (action.id === 'terminal' && cwd) replaceTab(id, { kind: 'terminal', number: ++terminalNumber.current, session: { sessionId: crypto.randomUUID(), hostId: host, cwd } });
+              else if (action.id === 'side-chat') void createChild(id);
+              else if (action.id === 'open-file' && cwd) replaceTab(id, { kind: 'files', cwd });
+            }} onToggleBottomPanel={openBottomTerminal}>
+              {tool.kind === 'new' && tool.working && <p role="status">Opening side chat…</p>}
+              {tool.kind === 'new' && tool.error && <p role="alert">{tool.error}</p>}
+            </NewTab>;
+        return <div className="yard-source-tool-panel" key={id} role="tabpanel" id={panel.panelId} aria-labelledby={panel.labelId} hidden={!visible}>
+          {tool.kind === 'output' ? <OutputPreview file={tool.file} /> : tool.kind === 'chat' ? <Sidechat view={tool.view} /> :
+            tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} /> : tool.kind === 'browser' ?
+            <BrowserTab view={tool.view}>{newTools}</BrowserTab> : newTools}
+        </div>;
+      })}
     </aside>}
   </>;
 }

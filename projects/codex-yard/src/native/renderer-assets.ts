@@ -33,4 +33,6 @@ export const workspaceIconNames = {
   more: 'ellipsis-horizontal-light-16',
   plus: 'plus-lg-light-16',
   close: 'xmark-md-light-16',
+  panelExpand: 'arrow-up-right-arrow-down-left-sm-light-16',
+  panelCollapse: 'arrow-down-left-arrow-up-right-sm-light-16',
 } as const;

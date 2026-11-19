@@ -222,9 +222,9 @@ export function FullAccessNotice({ options }: { options: Options }) {
   if (dismissed || hidden || !unrestricted) return null;
   return <aside className="yard-source-full-access bg-surface rounded-3xl border-primary-outline text-default" role="status" data-source-full-access-notice="">
     <ShieldAlert size={18} aria-hidden="true" />
-    <div className="yard-source-full-access-copy"><h3>Full access is on</h3>
-      <p>ChatGPT can edit any file and run commands with internet access without your approval. This increases the risk of data loss, exposed information, and unexpected changes.
-        {' '}<a href={permissionHelp} target="_blank" rel="noreferrer">Learn more</a> about elevated risks.</p>
+    <div className="yard-source-full-access-copy"><h3 className="text-pretty">Full access is on</h3>
+      <p className="text-pretty"><span className="select-none">ChatGPT can edit any file and run commands with internet access without your approval. This increases the risk of data loss, exposed information, and unexpected changes.
+        {' '}<a className="underline underline-offset-2" href={permissionHelp} target="_blank" rel="noreferrer">Learn more</a> about elevated risks.</span></p>
     </div>
     <div className="yard-source-full-access-actions">
       <button type="button" className="yard-source-full-access-hide" onClick={() => {

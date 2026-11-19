@@ -167,6 +167,10 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 右侧 Files 接回既有工作区目录和 CLI 模糊搜索接口。打开工具页时不读取目录，进入文件工具或提交搜索后才查询。真实 CLI 0.169.1 验证嵌套目录、返回上级、搜索、文本预览和下载字节一致，保留父会话草稿，见 `.local/workspace-source-cli-files-final/report.json`。接通第三张工具卡片和搜索后，桌面工具页差异降到 29,336 像素，见 `.local/workspace-style-right-files/report.json`；网址入口仍待接入。352 项测试通过。三轮同条件冷启动同时绘制为 666–671 ms，首次键入为 828–878 ms，见 `.local/source-startup-files-direct/result.json`。
 
+右栏接回多标签和网址入口。换标签、暂时收起、展开全宽时保留已有的 PTY 和网页文档，关闭单个标签只释放对应资源。新标签页复用原版文件与网址搜索布局；用户提交网址后才创建 iframe。沙箱保留脚本和表单，限制顶层导航与同源访问；禁止嵌入的网站不自动代理或连接 Chrome。网页刷新恢复、Chrome 连接及标注不在本轮，触屏注入在隔离 iframe 内未通过。真实 CLI 验证切换标签保留终端进程和父草稿，见 `.local/workspace-source-cli-multi-tools/report.json`；浏览器对照验证两页导航、表单、键盘切换和 390px 视口，见 `.local/workspace-browser-source-final/result.json`。原版对照回到 `about:blank` 后仍显示静态空页，尚未通过原版独立用例。
+
+同机 10 Mbps、50 ms 三次冷缓存直达，React 候选的真实编辑器、左栏和回复同时出现于 663–717 ms，首次键入绘制在 839–944 ms，见 `.local/source-startup-multi-tools-direct/result.json`。对照原版阈值调整权限标签后，浅色桌面工具页仍有 28,693 个差异像素，会话页仍有 12,208 个，见 `.local/workspace-style-right-compact-control/report.json`。352 项测试与 TypeScript 检查通过；完整接管和正式 HTTPS 门槛仍未通过。
+
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
 候选页先执行宿主脚本，连接和第一批本地会话读取与样式下载重叠，工作区挂载时复用同一个请求。候选不跑原版的侧栏分组刷新，本身的侧栏样式响应支持 gzip，样式内容未变。相同合成样本用 10 Mbps、50 ms 模拟网络，三轮冷导航中宿主握手为 296–331 ms，首批会话数据为 317–353 ms，左栏和真实编辑器同时可用为 639–652 ms，按键绘制为 794–847 ms；接着点会话到历史绘制为从导航起 961–1,029 ms。起始对照见 `.local/source-startup-profile-shaped/result.json`，本轮见 `.local/source-startup-profile-reduced/result.json`。这些数据反映候选同机隔离路径，正式 HTTPS 验收尚未运行。

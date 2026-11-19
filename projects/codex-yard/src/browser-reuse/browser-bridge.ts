@@ -3,7 +3,10 @@ import { targetKey, chromeSnapshot } from './protocol.ts';
 import type { BrowserTarget, ChromeElementComment, ChromePanelState, ChromeRequest, ChromeTransport } from './protocol.ts';
 import type { ChromeConnections, ConnectionRequest } from './client-protocol.ts';
 
-export interface EmbeddedPage { url: string; revision: number; error?: string }
+export interface EmbeddedPage {
+  readonly url: string; readonly revision: number; readonly error?: string;
+  readonly history: readonly string[]; readonly index: number;
+}
 
 export class BrowserChrome {
   private readonly listeners = new Map<string, Set<(state: ChromePanelState) => void>>();
@@ -18,7 +21,7 @@ export class BrowserChrome {
   private comments: Record<string, unknown[]> = {};
   private clientKey?: string;
   private embeddedEnabled = false;
-  private readonly embedded = new Map<string, EmbeddedPage & { history: string[]; index: number }>();
+  private readonly embedded = new Map<string, EmbeddedPage>();
   private readonly chromeTargets = new Set<string>();
   private readonly pageListeners = new Map<string, Set<() => void>>();
   private readonly requestHost: (endpoint: string, body: unknown) => Promise<unknown>;
@@ -85,7 +88,7 @@ export class BrowserChrome {
       tabType: blank ? 'new-tab-page' : 'web',
     } });
   }
-  private pageCommand(target: BrowserTarget, command: ChromeRequest['command']) {
+  commandEmbeddedPage(target: BrowserTarget, command: ChromeRequest['command']) {
     this.embeddedPage(target);
     const key = targetKey(target), previous = this.embedded.get(key)!;
     let page = { ...previous, error: undefined as string | undefined };
@@ -196,7 +199,7 @@ export class BrowserChrome {
     if (['set-design-modifier-pressed', 'clear-comments'].includes((message.command as ChromeRequest['command'])?.type ?? '')) return true;
     const target = { conversationId: String(message.conversationId), browserTabId: String(message.browserTabId) };
     const command = message.command as ChromeRequest['command'];
-    if (this.isEmbedded(target)) { this.pageCommand(target, command); return true; }
+    if (this.isEmbedded(target)) { this.commandEmbeddedPage(target, command); return true; }
     const mountNavigation = () => {
       // A new tab has no webview until a snapshot arrives. Mount the error
       // surface too, so a refused initial connection has a visible retry.

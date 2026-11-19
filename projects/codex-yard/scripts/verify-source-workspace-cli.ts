@@ -451,6 +451,13 @@ try {
             await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
             await terminalLine.waitFor();
             assert.equal(terminalCount('create'), beforeRightCreate + 1);
+            await rightTerminal.getByRole('button', { name: 'New tab', exact: true }).click();
+            await newTab.getByRole('button', { name: 'Files', exact: true }).waitFor();
+            await terminalTab.waitFor({ state: 'hidden' });
+            assert.equal(terminalCount('close'), beforeRightClose, 'Switching tabs keeps the right-side PTY.');
+            await newTab.getByRole('button', { name: 'Close tab', exact: true }).click();
+            await terminalLine.waitFor();
+            assert.equal(terminalCount('create'), beforeRightCreate + 1);
             await rightTerminal.getByRole('button', { name: 'Close tab', exact: true }).click();
             await terminalTab.waitFor({ state: 'detached' });
             assert.equal(terminalCount('close'), beforeRightClose + 1);
@@ -474,7 +481,7 @@ try {
             assert.ok(directoryCalls.some(call => call.directoryPath === fileFolder));
             await filesPanel.getByRole('button', { name: 'Close tab', exact: true }).click();
             await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
-            const fileQuery = newTab.getByRole('searchbox', { name: '搜索文件', exact: true });
+            const fileQuery = newTab.getByRole('searchbox', { name: '搜索文件或输入网址', exact: true });
             await fileQuery.fill('yard-source-fixture');
             await fileQuery.press('Enter');
             await filesPanel.getByRole('button', { name: fileFolder + '/' + sourceFileName, exact: true }).click();
