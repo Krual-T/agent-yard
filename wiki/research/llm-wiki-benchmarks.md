@@ -6,7 +6,7 @@ tags: [llm-wiki, benchmark, knowledge-base, evaluation, ai4ss]
 status: draft
 generated:
   by: process:jarvis
-  at: 2026-11-19T10:40:49+08:00
+  at: 2026-11-19T13:04:38+08:00
 sources:
   - id: owner-goal-20261118
     resource: conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e
@@ -125,6 +125,10 @@ Agent 的 Wiki 搜索跨目录匹配标题、别名、slug、摘要与正文，�
 新版上传批次路径为：逐份解析并分段理解全文 → 等待该批解析终态 → 结合研究空间、同批资料及已有资料目录统一提出归类建议 → 用户确认 → 入队 Wiki/索引生成。全文理解保留字面证据，目录建议失败时等待人工处理；确认前不发布该资料的 Wiki 或搜索索引。相关实现见远端版本的 `classification.py`、`processing_service.py`、`repositories/ingest_repository.py` 及 `repositories/knowledge_repository.py`。
 
 据此修正上一轮全流程描述：新版已增加批次级资料理解、统一归类与人工确认，生产流程应包含这些阶段。其后 Wiki 的候选抽取、身份合并、Wiki目录规划、补链、索引更新及 Agent 消费代码在这次新增提交中均无变化；上述语义误链、增量覆盖和任务驱动修订的判断仍对应这些编译与使用环节。资料目录建议与 Wiki 条目目录分别规划，当前330页产物尚未按新增路径重跑；新增流程的质量仍待实际生成与任务验收。[版本与差异证据](/home/Shaokun.Tang/Downloads/LLM-Wiki-Benchmarks-2026-11-18/ai4ss-develop-sync-check-2026-11-19.json)。
+
+13:04继续刷新远端，仍为 `4bca9277`，核对目录创建与增长行为。资料目录在确认归类时写入原件的 `folder_path`，前端按路径拆出文件夹树。Wiki 条目目录由模型根据新条目的名称、简述和已有路径规划，保存时逐层复用同父同名目录，缺失层级自动创建，最多3层；实体、概念自动归类，文章导读与索引不走该自动归类分支。另有人工创建、改名和移动目录及移动页面的接口。
+
+当前没有按同目录页数、主题复杂度或定时触发的 Wiki 目录重整。`wiki_generation.py:611` 在分类时跳过已有目录的页面，`:865` 保留它们的原路径；`repositories/wiki_repository.py:1279` 对已有目录的页面直接跳过自动归类，三处共同使原位置持续保留。`taxonomy` 中的60是模型调用分批大小，未用作目录容量阈值。finalize 负责补链与短索引，并在资料任务处理完成后清理受影响的空目录；它未承担拆分过大目录、合并近义目录或重分配旧页面的职责。这使目录结构主要随新增条目累积，早期归类缺少自动复审。以上为最新源码与现有测试的只读核对，未运行生成或改变目录。
 
 ### AuthTrace 的来源核对
 
