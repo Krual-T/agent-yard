@@ -8,7 +8,7 @@ generated:
   by: agent:jarvis
 sources:
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
-    title: 本人确认蓝藻1.1分类重新标注完成，要求按以前代码训练E0并继续有序分类研究
+    title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-classification-v11-e0
     title: 主标注库只读核查、清单冻结、CPU回归、匹配文本原型及GPU1正式训练
@@ -202,6 +202,8 @@ E0与CLOC原图测试已按本人要求查看。ConOrd、SOL和专家仍按既�
 三专家在查看测试结果前已固定从**E0 Macro-MAE best第9轮EMA参数**初始化，分别新建优化器与训练状态；仍双保存Macro-MAE／Macro-F1，Macro-MAE早停patience12、最多60轮。沿用11月12日专家正则化配方：三档场景、仅几何在线增强，骨干／头学习率1e-6／2e-5、最低1e-7，冻结0轮、预热3轮，MixUp0.2／0.5、EMA0.999、平滑0.1及原辅助项。
 
 新专家数据沿用相同v1.1标签和日期6∶2∶2；每个专家训练6384、验证2130张派生图，分别来自2128／710张原图。旧暗光／反光缓存复用前核对来源、参数与种子，3,547份旧原图与当前raw原图逐字节一致；低对比度参考池的旧6张中有2张现属新验证集，已移除，只保留新训练集内4张并重新生成低对比度变体。全量31,923张场景已生成，派生图继承原来源标签和分区。机械生成的测试场景不参与专家验证。控制入口`experiment.json`、`controller.log`及`data/pipeline/state.json`，本轮队列止于三个专家及双best独立验证。
+
+**11月20日，本人要求三个专家完成后继续MAE，并研究更适合有序分类的专家真值矩阵。** 本次建议主矩阵保存逐图、逐专家的绝对等级误差，路由训练按类别平衡，RPS另存作概率质量对照；预热样本筛选和路由双best也需适配。研究依据、公式、代码核查及路由训练数据缺口统一见[真值矩阵建议](../../research/cyanobacteria-ordinal-classification/调研报告.md#与现有mae的连接11月20日真值矩阵建议)。当前队列仍止于专家，尚未安排自动路由训练；`router_train`为空，数据来源需在正式启动前落实。
 
 增强参考池随新划分重新隔离，处理的是外观统计从验证数据流入训练的常见数据泄漏问题。这里采用“统计／参考只取训练集，再应用于各分区”的做法，依据见[scikit-learn数据泄漏说明](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)。
 
