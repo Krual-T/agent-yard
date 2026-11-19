@@ -20,6 +20,7 @@ import { SidebarProduct } from './sidebar-product.tsx';
 import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
+import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -640,7 +641,10 @@ function App() {
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
-        {stream ? <Transcript key={route} page={page} stream={stream} more={more} branch={branch} /> : <div className="yard-source-welcome">
+        {stream ? <WorkspaceOutputLinks value={hostId === 'local' && page?.thread?.cwd ?
+          { cwd: page.thread.cwd, open: file => panels.current?.openOutput(file) } : null}>
+          <Transcript key={route} page={page} stream={stream} more={more} branch={branch} />
+        </WorkspaceOutputLinks> : <div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>
             <span className="inline-block max-w-full">What should we work on in <button type="button" popoverTarget={projectMenu}

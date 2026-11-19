@@ -8,7 +8,7 @@ import { outputPluginPath, outputPluginSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
-import { isActivity, liveBlocks, LiveActivityGroup, TurnActivity } from './turn-activity.tsx';
+import { isActivity, TurnActivity } from './turn-activity.tsx';
 import { isInputRequest, useTurnRequest } from './turn-requests.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 
@@ -205,24 +205,15 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
         {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
-        {active ? <>
-          {liveBlocks(turn.items.filter(item => item.type !== 'fileChange' || item.id !== awaitingEdit && item.status !== 'declined')).map(block => {
-            if ('tools' in block) return <LiveActivityGroup key={block.key} items={block.tools} />;
-            const { item } = block;
-            if (item.type === 'userMessage') return <PromptMessage key={block.key} item={item} hostId={stream.hostId} />;
-            return typeof item.text === 'string' && item.text.trim() ?
-              <AssistantMessage key={block.key} text={item.text} active turnId={turn.id} /> : null;
-          })}
-          <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} awaitingEdit={awaitingEdit}
+        {turn.items.map(item => item.type === 'userMessage' ? <PromptMessage key={item.id} item={item} hostId={stream.hostId} /> : null)}
+        {(active || turn.items.length > 0) &&
+          <TurnActivity hostId={stream.hostId} threadId={stream.threadId}
+            turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting}
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
-            externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />
-        </> : <>
-          {turn.items.map(item => item.type === 'userMessage' ? <PromptMessage key={item.id} item={item} hostId={stream.hostId} /> : null)}
-          {turn.items.length > 0 && <TurnActivity hostId={stream.hostId} threadId={stream.threadId} turn={turn} />}
-          {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && !isActivity(item) ?
-            <AssistantMessage key={item.id} text={item.text} active={false} turnId={turn.id}
-              branch={turn.status === 'completed' ? branch : undefined} /> : null)}
-        </>}
+            externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />}
+        {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && item.text.trim() && !isActivity(item) ?
+          <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
+            branch={turn.status === 'completed' ? branch : undefined} /> : null)}
         {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
         {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
       </div>;

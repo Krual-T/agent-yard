@@ -1,5 +1,5 @@
-import { ChevronRight, CircleHelp, FilePenLine, Globe, ListChecks, Plug, SquareTerminal } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BookOpen, ChevronRight, CircleHelp, FilePenLine, Globe, ListChecks, Plug, SquareTerminal } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { readTurnActivity } from './host.ts';
@@ -23,10 +23,14 @@ function activityLabel(turn: TurnSummary) {
 
 function ActivityDetails({ title, openTitle, icon, children }: { title: ReactNode; openTitle?: string; icon: ReactNode; children(): ReactNode }) {
   const [open, setOpen] = useState(false);
-  return <details className="yard-source-activity-item" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary title={typeof title === 'string' ? title : undefined}>{icon}<span>{open && openTitle ? openTitle : title}</span><ChevronRight className="yard-source-activity-caret" size={12} aria-hidden="true" /></summary>
-    {open && <div className="yard-source-activity-detail">{children()}</div>}
-  </details>;
+  const detailId = useId();
+  return <div className="yard-source-activity-item">
+    <button type="button" className="yard-source-activity-summary" title={typeof title === 'string' ? title : undefined}
+      aria-expanded={open} aria-controls={detailId} onClick={() => setOpen(value => !value)}>
+      {icon}<span>{open && openTitle ? openTitle : title}</span><ChevronRight className="yard-source-activity-caret" size={12} aria-hidden="true" />
+    </button>
+    {open && <div id={detailId} className="yard-source-activity-detail">{children()}</div>}
+  </div>;
 }
 
 function OutputText({ label, text }: { label: string; text: string }) {
@@ -80,7 +84,11 @@ function ActivityItem({ item }: { item: ThreadItemSummary }) {
     const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
     const command = item.command;
     const verb = item.status === 'inProgress' ? 'Running ' : item.status === 'failed' ? 'Failed ' : item.status === 'declined' ? 'Declined ' : 'Ran ';
-    return <ActivityDetails icon={<SquareTerminal size={14} aria-hidden="true" />} title={verb + command} openTitle={verb + 'command'}>
+    const action = Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : undefined;
+    const subject = action?.type === 'read' && typeof action.name === 'string' ? action.name : undefined;
+    const reading = subject && (item.status === 'inProgress' ? 'Reading ' + subject : item.status === 'completed' ? 'Read ' + subject : undefined);
+    return <ActivityDetails icon={reading ? <BookOpen size={14} aria-hidden="true" /> : <SquareTerminal size={14} aria-hidden="true" />}
+      title={reading || verb + command} openTitle={reading || verb + 'command'}>
       {() => <section className="yard-source-shell-log" aria-label="Shell">
         <header>Shell</header>
         <div className="yard-source-activity-command"><code><span aria-hidden="true">$ </span>{command}</code><MessageCopy label="Copy command" text={command} /></div>
@@ -123,34 +131,36 @@ function ActivityItem({ item }: { item: ThreadItemSummary }) {
   return null;
 }
 
-type LiveBlock = { key: string; item: ThreadItemSummary } | { key: string; tools: ThreadItemSummary[] };
-export function liveBlocks(items: readonly ThreadItemSummary[]) {
-  const blocks: LiveBlock[] = [];
+type ActivityBlock = { key: string; item: ThreadItemSummary } | { key: string; tools: ThreadItemSummary[] };
+function activityBlocks(items: readonly ThreadItemSummary[]) {
+  const blocks: ActivityBlock[] = [];
   for (const item of items) {
     const tail = blocks.at(-1);
-    if (item.type === 'userMessage' || item.type === 'agentMessage' || item.type === 'plan') blocks.push({ key: item.id, item });
+    if (item.type === 'agentMessage' || item.type === 'plan') blocks.push({ key: item.id, item });
     else if (tail && 'tools' in tail) tail.tools.push(item);
     else blocks.push({ key: item.id, tools: [item] });
   }
   return blocks;
 }
 
-export function LiveActivityGroup({ items }: { items: ThreadItemSummary[] }) {
+function ActivityGroup({ items }: { items: ThreadItemSummary[] }) {
+  if (items.length === 1) return <ActivityItem item={items[0]!} />;
   const filePaths = new Set(items.flatMap(item => item.type === 'fileChange' && Array.isArray(item.changes) ?
     item.changes.flatMap(change => typeof record(change).path === 'string' ? [record(change).path] : []) : []));
   const edited = items.some(item => item.type === 'fileChange');
   const read = items.some(item => item.type === 'commandExecution' && Array.isArray(item.commandActions) &&
     item.commandActions.some(action => ['read', 'listFiles', 'search'].includes(String(record(action).type))));
-  const ran = items.some(item => item.type === 'commandExecution' && (!Array.isArray(item.commandActions) ||
-    !item.commandActions.length || item.commandActions.some(action => record(action).type === 'unknown')));
+  const ran = items.filter(item => item.type === 'commandExecution' && (!Array.isArray(item.commandActions) ||
+    !item.commandActions.length || item.commandActions.some(action => record(action).type === 'unknown'))).length;
   const searched = items.some(item => item.type === 'webSearch');
   const called = items.some(item => ['mcpToolCall', 'dynamicToolCall', 'collabAgentToolCall'].includes(item.type));
   const labels = [edited && (filePaths.size === 1 ? 'edited a file' : 'edited files'),
-    read && 'read files', ran && 'ran commands', searched && 'searched the web', called && 'used tools'].filter((value): value is string => !!value);
+    read && 'read files', ran > 0 && (ran === 1 ? 'ran a command' : 'ran commands'),
+    searched && 'searched the web', called && 'used tools'].filter((value): value is string => !!value);
   const reasoning = items.some(item => item.type === 'reasoning' && Array.isArray(item.summary) && item.summary.some(Boolean));
   if (!labels.length && !reasoning) return null;
   const sentence = labels.join(', ') || 'thinking';
-  const Icon = edited ? FilePenLine : searched && !read && !ran ? Globe : called && !ran ? Plug : SquareTerminal;
+  const Icon = edited ? FilePenLine : searched && !read && !ran ? Globe : called && !ran ? Plug : read && !ran ? BookOpen : SquareTerminal;
   return <ActivityDetails title={sentence[0]!.toUpperCase() + sentence.slice(1)} icon={<Icon size={14} aria-hidden="true" />}>
     {() => <div className="yard-source-live-activity">
       {items.map(item => <ActivityItem key={item.id} item={item} />)}
@@ -158,17 +168,24 @@ export function LiveActivityGroup({ items }: { items: ThreadItemSummary[] }) {
   </ActivityDetails>;
 }
 
-export function TurnActivity({ threadId, hostId, turn, awaitingEdit, waitingForInput, externalInput }: {
-  threadId: string; hostId: string; turn: TurnSummary; awaitingEdit?: string; waitingForInput?: boolean; externalInput?: string;
+export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequest, waitingForInput, externalInput }: {
+  threadId: string; hostId: string; turn: TurnSummary; awaitingEdit?: string; pendingRequest?: boolean;
+  waitingForInput?: boolean; externalInput?: string;
 }) {
+  const bodyId = useId();
   const [expanded, setExpanded] = useState<boolean>();
   const [snapshot, setSnapshot] = useState<ThreadItemSummary[]>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const loading = useRef(false);
   const live = turn.status === 'inProgress', full = turn.itemsView === 'full';
-  const items = (snapshot ?? turn.items).filter(item => isActivity(item) && item.id !== awaitingEdit);
-  const open = expanded ?? (live && (waitingForInput || items.some(item => item.type === 'fileChange' && item.status === 'declined')));
+  const items = (snapshot ?? turn.items).filter(item => {
+    if (!isActivity(item) || item.id === awaitingEdit) return false;
+    if (item.type === 'agentMessage' || item.type === 'plan') return typeof item.text === 'string' && !!item.text.trim();
+    if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
+    return true;
+  });
+  const open = expanded ?? (live && (!!waitingForInput || items.length > 0));
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || live) return;
     loading.current = true;
@@ -179,13 +196,16 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, waitingForI
   }, [snapshot, full, live, hostId, threadId, turn.id]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
   return <div className="yard-source-turn-activity">
-    {live && !items.length && (!waitingForInput || externalInput !== undefined) ? <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
-      <button type="button" aria-expanded={!!open} className="yard-source-turn-activity-toggle"
+    {live && !items.length && !pendingRequest ? <p className="yard-source-thinking" role="status">Thinking</p> :
+      live && !items.length && (!waitingForInput || externalInput !== undefined) ?
+      <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
+      <button type="button" aria-controls={bodyId} aria-expanded={open} className="yard-source-turn-activity-toggle"
         onClick={() => setExpanded(!open)}>{activityLabel(turn)} <ChevronRight size={14} aria-hidden="true" /></button>}
-    {open && <div className="yard-source-turn-activity-body" aria-busy={pending}>
+    {open && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
       {pending && <p role="status">Loading activity…</p>}
       {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
-      {items.map(item => <ActivityItem key={item.id} item={item} />)}
+      {activityBlocks(items).map(block => 'tools' in block ?
+        <ActivityGroup key={block.key} items={block.tools} /> : <ActivityItem key={block.key} item={block.item} />)}
       {waitingForInput && <>
         {externalInput === undefined
           ? <p className="yard-source-waiting-activity"><CircleHelp size={14} aria-hidden="true" />Asking questions</p>

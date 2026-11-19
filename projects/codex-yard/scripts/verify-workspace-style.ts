@@ -38,6 +38,7 @@ const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
 const probeActivityStream = process.argv.includes('--probe-activity-stream');
 const probeProfile = process.argv.includes('--probe-profile');
+const probeTurnPresentation = process.argv.includes('--probe-turn-presentation');
 const probeProduct = process.argv.includes('--probe-product');
 const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
@@ -1002,7 +1003,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     send('item/commandExecution/outputDelta', { itemId: command.id, delta: 'first line\n' });
     send('item/started', { item: command });
     for (const item of [secondComment, plan]) send('item/started', { item });
-    const grouped = page.getByText('Edited files, ran commands, used tools', { exact: true });
+    const grouped = page.getByText('Edited files, ran a command, used tools', { exact: true });
     await grouped.waitFor();
     const first = page.getByText(firstComment.text, { exact: true });
     const second = page.getByText(secondComment.text, { exact: true });
@@ -1051,6 +1052,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.equal(itemReads().length, count, 'Reloading a collapsed turn leaves its activity unread.');
     await page.getByRole('button', { name: 'Worked for 42s', exact: true }).click();
     await page.getByText('Ran fixture-command', { exact: true }).click();
+    await page.getByText('Edited a file, ran a command, used tools', { exact: true }).click();
     await page.getByText('canonical command output', { exact: true }).waitFor();
     await page.getByText('Called fixture · inspect', { exact: true }).click();
     await page.getByText('Stored MCP result', { exact: true }).waitFor();
@@ -1079,6 +1081,112 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.setViewportSize(variant.options.viewport!);
   }
   if (probeMessages) {
+  if (probeTurnPresentation && peer) {
+    const thread = peer.threads.get(firstThreadId)!;
+    const threadId = thread.id;
+    const save = async (state: string) => {
+      await take(state, page, true);
+      await writeFile(join(directory, variant.name + '-' + state + '.aria.txt'), await page.locator('body').ariaSnapshot());
+    };
+    if (variant.name.startsWith('mobile') && await page.locator('#app-shell-sidebar').isVisible()) {
+      await page.locator(sidebarToggle).first().click();
+    }
+    const promptText = '检查工作区的工具记录。';
+    const editor = page.locator(editorSelector).first();
+    await editor.fill(promptText);
+    await page.getByRole('button', { name: /^Send(?: message)?$/, exact: true }).click({ timeout: 6_000 });
+    await peer.waitFor(message => message.method === 'turn/start' && message.params.threadId === threadId, 5_000);
+    try { await page.locator('[data-user-message-bubble]').getByText(promptText, { exact: true }).waitFor({ timeout: 6_000 }); }
+    finally { await save('turn-waiting'); }
+    const started = thread.turns.at(-1)!;
+    assert.equal(started.status, 'inProgress', 'Use the turn accepted by the host.');
+    const turnId = started.id, prompt = started.items[0]!;
+    const send = (method: string, params: object) => peer.broadcast({ method, params: { threadId, turnId, ...params } });
+    send('thread/status/changed', { status: thread.status });
+
+    const first = { ...agentItem('turn-first-progress', ''), text: '先读取报告和目录，再做修改。', phase: 'commentary' as const };
+    const firstLine = page.locator('p').filter({ hasText: first.text }).first();
+    send('item/started', { item: { ...first, text: '' } });
+    send('item/agentMessage/delta', { itemId: first.id, delta: first.text });
+    send('item/completed', { item: first });
+    await firstLine.waitFor({ timeout: 6_000 });
+    const working = page.getByRole('button', { name: 'Working', exact: true }).last();
+    const read = { ...commandItem('turn-read-report', 'report', thread.cwd), command: 'cat report.md',
+      commandActions: [{ type: 'read', command: 'cat report.md', name: 'report.md', path: join(thread.cwd, 'report.md') }] };
+    const list = { ...commandItem('turn-list-files', 'report.md', thread.cwd), command: 'ls',
+      commandActions: [{ type: 'listFiles', command: 'ls', path: thread.cwd }] };
+    send('item/started', { item: { ...read, status: 'inProgress', exitCode: null, aggregatedOutput: '' } });
+    await page.getByText('Reading report.md', { exact: true }).first().waitFor({ timeout: 5_000 });
+    assert.equal(await working.getAttribute('aria-expanded', { timeout: 5_000 }), 'true');
+    await save('turn-reading');
+    send('item/completed', { item: read });
+    send('item/started', { item: list });
+    send('item/completed', { item: list });
+    const file = { id: 'turn-update-report', type: 'fileChange' as const, status: 'completed',
+      changes: [{ path: join(thread.cwd, 'report.md'), kind: { type: 'update' }, diff: '@@ -1 +1 @@\n-old\n+new' }] };
+    send('item/started', { item: file });
+    send('item/completed', { item: file });
+    const run = { ...commandItem('turn-run-check', 'sample check passed', thread.cwd), command: 'fixture-check' };
+    send('item/started', { item: run });
+    send('item/completed', { item: run });
+    const group = page.getByRole('button', { name: /^Edited a file.*read files.*ran a command$/i }).last();
+
+    const second = { ...agentItem('turn-second-progress', ''), text: '修改完成，接着验证结果。', phase: 'commentary' as const };
+    send('item/started', { item: { ...second, text: '' } });
+    send('item/agentMessage/delta', { itemId: second.id, delta: second.text });
+    send('item/completed', { item: second });
+    await page.getByText(second.text, { exact: true }).first().waitFor({ timeout: 6_000 });
+    try { await group.waitFor({ timeout: 6_000 }); }
+    finally { await save('turn-grouped'); }
+    const outputPath = join(thread.cwd, 'turn-presentation-report.md');
+    await writeFile(outputPath, '# Disposable report\n');
+    const final = { ...agentItem('turn-final-response', ''), text: '报告已完成。\n\n[打开报告](' + outputPath + ')', phase: 'final_answer' as const };
+    send('item/started', { item: { ...final, text: '' } });
+    send('item/agentMessage/delta', { itemId: final.id, delta: final.text });
+    await page.getByText('报告已完成。', { exact: true }).first().waitFor({ timeout: 6_000 });
+    await save('turn-streaming-answer');
+    await working.click();
+    await firstLine.waitFor({ state: 'hidden', timeout: 6_000 });
+    await page.getByText('报告已完成。', { exact: true }).first().waitFor({ timeout: 6_000 });
+    await working.click();
+    await group.waitFor({ timeout: 6_000 });
+    send('item/completed', { item: final });
+    const completed = { ...fixtureTurn(turnId, [prompt, first, read, list, file, run, second, final]), durationMs: 42_000 };
+    thread.turns[thread.turns.length - 1] = completed;
+    thread.status = { type: 'idle' };
+    send('turn/completed', { turn: completed });
+    send('thread/status/changed', { status: thread.status });
+    const work = page.getByRole('button', { name: 'Worked for 42s', exact: true }).last();
+    await work.waitFor({ timeout: 6_000 });
+    assert.equal(await work.getAttribute('aria-expanded'), 'true', 'Keep the explicit expansion when the turn completes.');
+    const collapsed = page.getByRole('button', { name: 'Worked for 42s', exact: true, expanded: false }).last();
+    await work.press('Enter');
+    try { await collapsed.waitFor({ timeout: 6_000 }); }
+    finally { await save('turn-completed'); }
+    await work.press('Enter');
+    await page.getByRole('button', { name: 'Worked for 42s', exact: true, expanded: true }).last().waitFor({ timeout: 6_000 });
+    await firstLine.waitFor({ timeout: 6_000 });
+    await group.waitFor({ timeout: 6_000 });
+    await save('turn-work-open');
+    await work.press('Enter');
+    await collapsed.waitFor({ timeout: 6_000 });
+    await firstLine.waitFor({ state: 'hidden', timeout: 6_000 });
+    if (!reference) {
+      const artifact = page.getByRole('button', { name: '打开报告', exact: true });
+      await artifact.click();
+      await page.getByText('# Disposable report', { exact: true }).waitFor({ timeout: 6_000 });
+      const name = 'turn-presentation-report.md';
+      const fileTab = page.getByRole('tab', { name, exact: true });
+      await fileTab.waitFor();
+      await page.screenshot({ path: join(directory, variant.name + '-turn-file-preview.png'), animations: 'disabled', caret: 'hide' });
+      await page.getByRole('button', { name: 'Summary', exact: true }).click();
+      const summaryFile = page.getByRole('button', { name, exact: true });
+      await summaryFile.click({ timeout: 6_000 });
+      assert.equal(await fileTab.count(), 1, 'Outputs and the message link share a single file tab.');
+      await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
+      await page.getByText('报告已完成。', { exact: true }).first().waitFor();
+    }
+  }
     const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
     try {
       await transcript.getByRole('heading', { name: messageHeading, exact: true }).waitFor({ timeout: 10_000 });
@@ -1773,7 +1881,7 @@ async function createFixture(directory: string, project: string) {
         return {};
       });
     }
-    if (probeProjectHover || probeProjectMarker || probeProjectOperations || probeProjectTouch) {
+    if (probeProjectHover || probeProjectMarker || probeProjectOperations || probeProjectTouch || probeTurnPresentation) {
       await mkdir(join(project, 'fixture-folder'), { recursive: true });
       backend.handlers.set('fs/getMetadata', async params => {
         const path = String(params.path);
@@ -1834,7 +1942,7 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        const selectedVariants = probeInputRequests || probeExternalRequests ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
+        const selectedVariants = probeInputRequests || probeExternalRequests || probeTurnPresentation ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
           : probeProjectHover ? variants.slice(0, 2) : probeProjectOperations || probeProjectMarker ? variants.slice(0, 1)
           : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeActivityStream || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
@@ -1874,7 +1982,8 @@ try {
         activityStreamVerified: probeActivityStream, projectHoverVerified: probeProjectHover,
         projectMarkerVerified: probeProjectMarker && entries.some(entry => entry.sourceWorkspace),
         projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch, inputRequestsVerified: probeInputRequests,
-        externalRequestsVerified: probeExternalRequests };
+        externalRequestsVerified: probeExternalRequests,
+        turnPresentationVerified: probeTurnPresentation };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

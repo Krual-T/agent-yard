@@ -1,7 +1,10 @@
-import { CodeXml, WrapText } from 'lucide-react';
+import { CodeXml, File, WrapText } from 'lucide-react';
 import type { Token, Tokens } from 'marked';
-import { createElement, Fragment, memo, useMemo, useState, type ReactNode } from 'react';
+import { createContext, createElement, Fragment, memo, useContext, useMemo, useState, type ReactNode } from 'react';
 import { MessageCopy } from './message-copy.tsx';
+import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
+
+export const WorkspaceOutputLinks = createContext<{ cwd: string; open(file: OutputFile): void } | null>(null);
 
 const languages: Record<string, string> = { sh: 'Bash', bash: 'Bash', shell: 'Bash', ts: 'TypeScript', typescript: 'TypeScript',
   js: 'JavaScript', javascript: 'JavaScript', py: 'Python', python: 'Python', json: 'JSON', css: 'CSS', html: 'HTML' };
@@ -41,6 +44,17 @@ function markup(tokens: Token[]): ReactNode {
   return tokens.map((token, index) => <Fragment key={index}>{renderToken(token)}</Fragment>);
 }
 
+function MessageLink({ token }: { token: Tokens.Link }) {
+  const workspace = useContext(WorkspaceOutputLinks);
+  const href = externalLink(token.href);
+  const file = !href && workspace && workspaceOutputFromLink(token.href, workspace.cwd);
+  const text = markup(token.tokens);
+  if (href) return <a href={href} target="_blank" rel="noopener noreferrer" title={token.title ?? undefined}>{text}</a>;
+  if (file && workspace) return <button type="button" className="yard-source-message-file-link" title={file.name}
+    onClick={() => workspace.open(file)}><File size={14} aria-hidden="true" />{text}</button>;
+  return <span>{text}</span>;
+}
+
 function renderToken(token: Token): ReactNode {
   switch (token.type) {
     case 'space': return null;
@@ -70,12 +84,7 @@ function renderToken(token: Token): ReactNode {
         <ul className="_List_1fgd0_2 _UnorderedList_1fgd0_2" dir="auto">{children}</ul>;
     }
     case 'checkbox': return <input aria-label="Task" type="checkbox" disabled checked={(token as Tokens.Checkbox).checked} readOnly />;
-    case 'link': {
-      const link = token as Tokens.Link;
-      const href = externalLink(link.href);
-      return href ? <a href={href} target="_blank" rel="noopener noreferrer" title={link.title ?? undefined}>{markup(link.tokens)}</a> :
-        <span>{markup(link.tokens)}</span>;
-    }
+    case 'link': return <MessageLink token={token as Tokens.Link} />;
     case 'image': return <span>{(token as Tokens.Image).text}</span>;
     case 'table': {
       const table = token as Tokens.Table;

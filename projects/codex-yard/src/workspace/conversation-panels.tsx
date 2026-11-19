@@ -45,7 +45,11 @@ function Sidechat({ view, transferError }: { view: ConversationView; transferErr
   </>;
 }
 
-export type ConversationPanelsHandle = { createSidechat(): void; openQueuedSidechat(item: QueuedSubmission): Promise<void> };
+export type ConversationPanelsHandle = {
+  createSidechat(): void;
+  openQueuedSidechat(item: QueuedSubmission): Promise<void>;
+  openOutput(file: OutputFile): void;
+};
 export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd, turns, openBottomTerminal }: {
   ref?: Ref<ConversationPanelsHandle>;
   parentId: string; workspace: RefObject<HTMLDivElement | null>;
@@ -185,9 +189,14 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     }
   }
 
+  function openOutput(file: OutputFile) {
+    showTab({ kind: 'output', file }, tabs.find(row => row.tool.kind === 'output' && row.tool.file.path === file.path));
+  }
+
   useImperativeHandle(ref, () => ({
     createSidechat() { void createChild(showTab()); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
+    openOutput,
   }));
 
   function openBrowser(id: string, value: string, current?: WorkspaceBrowserView) {
@@ -219,10 +228,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     </div>
     {summaryOpen && <aside className="yard-source-summary rounded-2xl bg-surface-elevated-secondary electron:elevation-prominent" id={summaryId} ref={summarySurface}
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
-      <Outputs create={createOutput} cwd={cwd} turns={turns} choose={file => {
-        showTab({ kind: 'output', file }, tabs.find(row => row.tool.kind === 'output' &&
-          outputFileUrl(row.tool.file, 'download') === outputFileUrl(file, 'download')));
-      }} />
+      <Outputs create={createOutput} cwd={cwd} turns={turns} choose={openOutput} />
       {rows.length > 0 && <section className="yard-source-sidechat-list">
         <h2>Side chats</h2>
         {rows.map(row => <button type="button" key={row.conversationId}
