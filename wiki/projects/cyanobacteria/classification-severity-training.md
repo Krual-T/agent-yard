@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: v1.1日期6:2:2；E0双best已完成709张测试，F1 best为75.13%；三场景专家接续SigLIP2
+description: v1.1日期6:2:2；E0测试F1为75.13%；CLOC36轮早停、ConOrd训练中，三场景专家已接续
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -68,15 +68,15 @@ sources:
 | --- | --- | --- |
 | SSH | hhu-lab-3090-tsk | hhu-lab-a100-zhoujunyu |
 | 根目录 | `/data1/tsk/cyanobacteria_mae/classification-severity-v11-622-20261119` | `/home/zhoujunyu/tsk-classification-severity-v11-622-20261119` |
-| 控制器／当前训练PID | 已成功退出；原2366425／2366628 | 1860391／1860569（CLOC） |
+| 控制器／当前训练PID | 已成功退出；原2366425／2366628 | 1860391／2214384（ConOrd，22:25核查） |
 | 源码位置 | `/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-622-20261119` | 根目录`code/` |
 | 解释器 | 主仓库`.venv/bin/python` | `/home/zhoujunyu/tsk-classification-mae-20261110/environment/bin/python` |
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-**E0已成功完成，A100继续CLOC→ConOrd→SOL。** E0于19:52:42在第21轮触发早停，连续12轮未刷新Macro-MAE；两套best的独立验证于19:57:23全部完成，每份报告覆盖710张验证图。E0控制器与训练进程已正常退出，无错误。21:52核查时，CLOC已完成31/60轮、仍在第二阶段训练，间隔已冻结，近期每轮约316—357秒；ConOrd与SOL等待。额外CE继续暂停。E0测试于21:53完成，见下节。
+**E0与CLOC已成功完成，A100已进入ConOrd，SOL随后接续。** E0于19:52:42在第21轮触发早停，连续12轮未刷新Macro-MAE；两套best的独立验证于19:57:23全部完成，每份报告覆盖710张验证图。E0控制器与训练进程已正常退出，无错误，原图测试于21:53完成，见下节。CLOC于22:16:52完成第36轮并早停，双best独立验证于22:18:06全部完成；队列自动启动ConOrd，22:25核查时已完成第1轮、正在第2轮，进程与GPU正常。额外CE继续暂停。
 
-以下为训练时验证选模记录；两种标准分别保留，CLOC成绩仍为阶段性结果。
+以下为训练时验证选模记录；E0与CLOC的两种标准分别保留。
 
 | 方法与选模 | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -87,7 +87,7 @@ sources:
 
 E0独立加载报告保存在`reports/e0/{macro_mae,macro_f1}/validation_report.json`。Macro-F1选中模型的独立报告与训练记录一致；Macro-MAE选中模型的独立报告为Macro-MAE0.316917、MAE0.347887、QWK0.850524、跨两级错误率3.2394%、Macro-F167.7763%，与选模时记录略有差异，尚未定位来源，两种来源分开保留。两套模型分别有9／12张重度低估，均有1张重度跨至少两级低估，重度支持量38。报告同时保留Accuracy、逐类Precision／Recall／F1与混淆矩阵。
 
-双best和last均已实际产出；E0最后checkpoint确认早停wait_count=12，CLOC最后checkpoint确认第二阶段状态与两套历史best完整。首轮检查凭据仍为各根目录`first-dual-checkpoints.json`。
+双best和last均已实际产出；E0与CLOC最后checkpoint均确认完整轮和早停wait_count=12。CLOC第二阶段在第20轮后开始，第24轮刷新阶段内早停参考值，随后12轮未改善；全局Macro-MAE／Macro-F1 best仍为第10／12轮。其两份独立验证报告与训练记录一致，均覆盖710张；Macro-MAE best有6/38张重度低估，Macro-F1 best有24/38张重度低估，两者均有1张重度跨至少两级低估。CLOC尚未推理测试集，报告位于A100根目录`reports/cloc/{macro_mae,macro_f1}/validation_report.json`。首轮检查凭据仍为各根目录`first-dual-checkpoints.json`。
 
 18:59范围纠正：本人询问“CE是什么，我好像没让训练这个”。普通CE对照由助手为比较相同训练条件下的序位收益额外加入，没有本人明确点名；将其排在已指定三方法之前延后了原任务。助手暂停CE，保留已完成16轮的日志、双best和last，不把该提问写成本人明确取消实验。A100已改为原指定的CLOC→ConOrd→SOL，18:59:22独立控制器启动，CLOC控制与训练PID为1860391／1860569，状态均为running。E0继续运行，源码、数据、双best规则和共享GPU上限不变。
 
