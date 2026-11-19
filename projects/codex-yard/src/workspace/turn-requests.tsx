@@ -159,7 +159,8 @@ export function isBlockingRequest(request: TurnRequest) {
 }
 
 export function isInputRequest(request: TurnRequest) {
-  return request.kind === 'input' || request.kind === 'mcp' && request.elicitation.mode === 'form';
+  return request.kind === 'input' || request.kind === 'mcp' &&
+    (request.elicitation.mode === 'form' || request.elicitation.mode === 'confirmation' || request.elicitation.mode === 'unsupportedForm');
 }
 
 export function useTurnRequest(threadId?: string, hostId = 'local') {

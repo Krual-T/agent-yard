@@ -684,6 +684,72 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 @container yard-elicitation-link (max-width: 420px) {
   .yard-source-elicitation-link .yard-source-approval-actions { grid-column: 2 / -1; }
 }
+.yard-source-unsupported-form .yard-source-elicitation-content { display: grid; gap: 4px; padding: 16px; }
+.yard-source-unsupported-form h3 { margin: 0; font-size: 13px; font-weight: 500; line-height: 18px; }
+.yard-source-unsupported-form p { color: var(--color-text-tertiary); font-size: 13px; }
+.yard-source-unsupported-form .yard-source-elicitation-actions {
+  padding: 12px 16px; border-color: color-mix(in oklab, var(--color-border) 50%, transparent);
+}
+.yard-source-unsupported-form .yard-source-elicitation-actions button {
+  min-width: 0; padding-inline: 9px; line-height: 18px;
+}
+.yard-source-unsupported-form .yard-source-elicitation-actions button:not([data-primary]) {
+  color: var(--color-chart-red, var(--color-text-danger));
+  background: color-mix(in oklab, currentColor 10%, transparent);
+}
+.yard-source-unsupported-form .yard-source-elicitation-actions button:not([data-primary], :disabled):hover {
+  background: color-mix(in oklab, currentColor 20%, transparent);
+}
+.yard-source-mcp-confirmation { display: grid; justify-items: start; gap: 8px; min-width: 0; }
+.yard-source-mcp-confirmation-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 8px 28px;
+  border-radius: var(--message-bubble-radius, 999px); text-align: start;
+  color: var(--conversation-accent-text, var(--color-text-info, #1684ff));
+  background: color-mix(in oklab, var(--conversation-accent, var(--color-text-info, #1684ff)) 10%, transparent);
+  font-size: 14px; line-height: 20px; overflow-wrap: anywhere;
+}
+.yard-source-mcp-confirmation-chip[data-has-icon] { padding-inline-start: 8px; }
+.yard-source-mcp-confirmation-chip:not(:disabled):is(:hover, [data-open]) {
+  background: color-mix(in oklab, var(--conversation-accent, var(--color-text-info, #1684ff)) 15%, transparent);
+}
+.yard-source-mcp-confirmation-chip:focus-visible,
+.yard-source-mcp-confirmation-dialog button:focus-visible { outline: 2px solid var(--color-ring, #1b91ff); }
+.yard-source-mcp-confirmation-chip:disabled { opacity: .4; }
+.yard-source-mcp-confirmation-icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: white; }
+.yard-source-mcp-confirmation-icon svg { grid-area: 1 / 1; transform: scale(.92); }
+.yard-source-mcp-confirmation-icon svg + svg { transform: scale(.62); clip-path: inset(0 50% 0 0); }
+.yard-source-mcp-confirmation-dialog {
+  inset: 0; margin: auto; width: min(480px, 92vw); max-width: none;
+  max-height: calc(100dvh - 32px); border: 0; padding: 0; border-radius: 24px; overflow: hidden;
+  background: var(--color-surface-elevated-secondary, var(--color-surface)); color: var(--color-text, var(--color-text-primary));
+  font: 14px/21px var(--font-ui-family, var(--font-sans-default)); box-shadow: 0 20px 25px -5px #0000001a;
+}
+.yard-source-mcp-confirmation-dialog::backdrop { background: #e3e3e380; backdrop-filter: var(--dialog-backdrop-fade-filter, blur(1px)); }
+[data-theme="dark"] .yard-source-mcp-confirmation-dialog::backdrop { background: #00000080; }
+.yard-source-mcp-confirmation-dialog form { display: grid; gap: 24px; min-width: 0; padding: 32px; max-height: calc(100dvh - 32px); overflow: auto; }
+.yard-source-mcp-confirmation-dialog header { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.yard-source-mcp-confirmation-dialog .yard-source-mcp-confirmation-icon { width: 58px; height: 58px; border-radius: 12px; border: 1px solid var(--color-border); }
+.yard-source-mcp-confirmation-dialog h2 { margin: 0; padding-inline: 24px; text-align: center; font-size: 24px; line-height: 28px; font-weight: 590; overflow-wrap: anywhere; max-width: 100%; }
+.yard-source-mcp-confirmation-dialog h3 { margin: 0; font-size: 14px; line-height: 21px; font-weight: 510; color: var(--color-text-secondary); }
+.yard-source-mcp-confirmation-dialog .yard-source-mcp-confirmation-close {
+  position: absolute; inset: 16px 16px auto auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+}
+.yard-source-mcp-confirmation-close:not(:disabled):hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-mcp-confirmation-sections, .yard-source-mcp-confirmation-sections section { display: grid; min-width: 0; gap: 20px; }
+.yard-source-mcp-confirmation-sections section { gap: 8px; }
+.yard-source-mcp-confirmation-dialog dl { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 20px; border: 1px solid var(--color-border); border-radius: 16px; }
+.yard-source-mcp-confirmation-dialog dl > div { display: grid; gap: 4px; }
+.yard-source-mcp-confirmation-sections dl > div + div { border-block-start: 1px solid var(--color-border); padding-block-start: 16px; }
+.yard-source-mcp-confirmation-dialog dt { color: var(--color-text-secondary); font-size: 12px; line-height: calc(1.25 / .875); }
+.yard-source-mcp-confirmation-dialog dd, .yard-source-mcp-confirmation-message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-source-mcp-confirmation-dialog footer { display: grid; gap: 8px; min-width: 0; }
+.yard-source-mcp-confirmation-dialog footer button {
+  min-height: 48px; padding: 12px 24px; border-radius: 999px; background: color-mix(in oklab, currentColor 5%, transparent);
+  font-size: 17px; line-height: 24px; font-weight: 510; overflow-wrap: anywhere;
+}
+.yard-source-mcp-confirmation-dialog footer button[type="submit"] { background: var(--color-background-primary-solid, var(--color-text-primary)); color: var(--color-text-primary-solid, var(--color-surface)); }
+.yard-source-mcp-confirmation-dialog footer button[data-destructive] { background: var(--color-text-danger); color: white; }
+.yard-source-mcp-confirmation-dialog footer button:not(:disabled):hover { filter: brightness(.92); }
 .yard-source-input-request [role="radiogroup"] { display: grid; gap: 4px; max-height: min(260px, 32vh); overflow: auto; margin-inline: -6px; padding-inline: 2px; }
 .yard-source-input-request [role="radio"] { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 4px; border-radius: 8px; text-align: start; line-height: 20px; }
 .yard-source-input-request [role="radio"]:not(:disabled):is(:hover, :focus-visible, [data-selected]) { background: var(--color-background-primary-ghost-hover); }

@@ -270,3 +270,11 @@ React 入口在 HTML 上使用与原版一致的 Yard 语言设置默认值，�
 `verify-workspace-tool-groups.ts --probe-sources` 通过固定原版与 React 版的桌面浅色、深色、390 px 三组对照。React 版另验证打开网页后返回、保留草稿、刷新后复现 Sources、上传文件和带插件引用发送、从 Sources 读回附件。实际插件调用与授权未包含在隔离用例中。类型检查、363 项测试、真实 CLI 0.169.1 的发送、停止、草稿和右栏回归通过。
 
 整页仍有像素差。12 组截图对照见 `.local/workspace-sources-image-differences.json`，原始输出弹窗仍有代码高亮、尺寸和蒙层差异。原版窄屏打开 Sources 后需要点外侧收起摘要，本版本打开时直接收起。远程右栏 Sources、文件夹选择和连接器组件仍待对齐。
+
+### 对话中的 MCP 确认
+
+确认请求在输入区显示入口，弹窗分组展示执行端发来的内容和作用范围。取消、关闭和 Esc 不答复执行端；确认后只发送一次结果，等执行端解除阻塞，再恢复同一份草稿。无法显示的表单支持 Skip 和 Dismiss，分别返回 `decline` 和 `cancel`。键盘关闭后焦点回到触发按钮；危险确认先聚焦 Cancel，符合 [W3C 对话框键盘指导](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)。
+
+`verify-workspace-style.ts --probe-mcp-confirmation` 在浅色、深色和 390 px 窄屏对照了 24 组截图。打开、取消、提交、回包和草稿断言通过，另验证 React 版的键盘焦点和重复提交防护。桌面浅色弹窗整页差异从 1,070,660 降为 49,887 个像素，弹窗宽 480 px，两个版本高度仍相差约 3 px。报告见 `.local/workspace-mcp-confirmation-reviewed/report.json`；整页像素门禁仍未通过。原版 Work 展示已经处理的审批及其结果，React 版目前仅展示待处理状态。
+
+类型检查、363 项测试、普通提问和 MCP 请求回归通过。另用独立的真实 CLI 0.169.1 验证发送、流式消息、停止、草稿和右栏；MCP 确认及其权限边界由隔离协议用例验证。

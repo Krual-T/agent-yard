@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, Link2, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { ChevronLeft, ChevronRight, Link2, Shield, X } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { record } from '../native/protocol.ts';
 
 type Value = string | number | boolean | string[];
@@ -10,8 +11,15 @@ type Field = {
   choices: Choice[]; initial?: Value;
   format?: 'email' | 'uri' | 'date' | 'date-time'; min?: number; max?: number;
 };
+type ReviewField = { label: string; value: string };
+type Confirmation = {
+  field: string; title: string; triggerLabel: string; confirmLabel: string;
+  shield: boolean; destructive: boolean; fields: ReviewField[];
+  sections?: { title?: string; body: ReviewField; caption: ReviewField }[];
+};
 export type Elicitation = { serverName: string; message: string } & (
-  { mode: 'form'; fields: Field[] } | { mode: 'url'; url: string } | { mode: 'unsupported' }
+  { mode: 'form'; fields: Field[] } | { mode: 'confirmation'; confirmation: Confirmation } |
+  { mode: 'url'; url: string } | { mode: 'unsupported' } | { mode: 'unsupportedForm' }
 );
 export type ElicitationReply = { action: 'accept' | 'decline' | 'cancel'; content: Record<string, Value> | null; _meta: null };
 
@@ -52,32 +60,82 @@ function readField(key: string, raw: unknown, required: boolean): Field | undefi
   return { ...base, kind: 'multiple', choices, initial, min: limit('minItems'), max: limit('maxItems') };
 }
 
+function reviewText(value: unknown, max: number) {
+  return typeof value === 'string' && value.trim() && value.trim().length <= max ? value.trim() : undefined;
+}
+
+function readConfirmation(raw: unknown, schema: Record<string, unknown>, message: string): Confirmation | undefined {
+  const { version, field, presentation } = record(raw);
+  const { properties, required } = schema;
+  if (version !== 1 || typeof field !== 'string' || !field || !message.trim() || Object.keys(record(properties)).length !== 1 ||
+      !Object.hasOwn(record(properties), field) || record(record(properties)[field]).type !== 'boolean' ||
+      !Array.isArray(required) || required.length !== 1 || required[0] !== field) return;
+  const { title, triggerLabel, confirmLabel, icon, destructive, fields, sections } = record(presentation);
+  const heading = reviewText(title, 120), trigger = reviewText(triggerLabel, 80), confirm = reviewText(confirmLabel, 80);
+  if (!heading || !trigger || !confirm) return;
+  const details = Array.isArray(fields) && fields.length <= 20 ? fields.flatMap(raw => {
+    const { label, value } = record(raw);
+    const name = reviewText(label, 120);
+    return name && typeof value === 'string' && value.length <= 10_000 && value.trim() ? [{ label: name, value }] : [];
+  }) : [];
+  if (fields != null && (!Array.isArray(fields) || fields.length > 20 || fields.length !== details.length)) return;
+  const grouped: Confirmation['sections'] = [];
+  const used = new Set<number>();
+  if (Array.isArray(sections) && sections.length <= 10) for (const raw of sections) {
+    const { title, bodyField, captionField } = record(raw);
+    if (typeof bodyField !== 'number' || typeof captionField !== 'number' || bodyField === captionField ||
+        !Number.isInteger(bodyField) || !Number.isInteger(captionField) || used.has(bodyField) || used.has(captionField) ||
+        !details[bodyField] || !details[captionField] || title !== undefined && !reviewText(title, 120)) break;
+    used.add(bodyField);
+    used.add(captionField);
+    grouped.push({ title: reviewText(title, 120), body: details[bodyField], caption: details[captionField] });
+  }
+  return { field, title: heading, triggerLabel: trigger, confirmLabel: confirm, shield: icon === 'shield', destructive: destructive === true,
+    fields: details, sections: Array.isArray(sections) && grouped.length === sections.length && grouped.length > 0 &&
+      used.size === details.length ? grouped : undefined };
+}
+
 export function readElicitation(params: Record<string, unknown>): Elicitation {
   const serverName = typeof params.serverName === 'string' ? params.serverName : 'MCP server';
   const message = typeof params.message === 'string' ? params.message : typeof params.description === 'string' ? params.description : '';
-  if (params.mode === 'url' && typeof params.url === 'string') {
+  const meta = record(params._meta);
+  const base = { serverName, message };
+  // Privileged browser/connector requests have a separate approval protocol.
+  if (meta.codex_approval_kind != null) return { ...base, mode: 'unsupported' };
+  if (params.mode === 'url' && typeof params.url === 'string' && serverName !== 'codex_apps') {
     try {
       const url = new URL(params.url);
-      if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password) {
-        return { mode: 'url', serverName, message, url: url.href };
+      if (url.protocol === 'https:' && !url.username && !url.password) {
+        return { ...base, mode: 'url', url: url.href };
       }
     } catch { /* Leave the request visible with a cancel action. */ }
   }
-  if (params.mode === 'form') {
-    const schema = record(params.requestedSchema);
+  const extended = params.mode === 'openaiForm' || params.mode === 'openai/form' || Object.hasOwn(meta, 'openai/elicitation');
+  if (params.mode === 'form' || params.mode === 'openaiForm' || params.mode === 'openai/form') {
+    const fallback = { ...base, mode: 'unsupportedForm' as const };
+    const schema = record(params.mode === 'form' && extended ? record(meta['openai/elicitation']).requestedSchema : params.requestedSchema);
     if (schema.type === 'object' && schema.properties && typeof schema.properties === 'object' && !Array.isArray(schema.properties)) {
+      if (Object.hasOwn(meta, 'openai/confirmation')) {
+        const confirmation = readConfirmation(meta['openai/confirmation'], schema, message);
+        return confirmation ? { ...base, mode: 'confirmation', confirmation } : fallback;
+      }
+      if (extended && ['allOf', 'anyOf', 'oneOf', 'not', '$ref'].some(key => Object.hasOwn(schema, key))) return fallback;
       const mandatory = new Set(Array.isArray(schema.required) ? schema.required : []);
       const fields: Field[] = [];
       for (const [key, value] of Object.entries(record(schema.properties))) {
+        if (extended && ['x-openai-input', 'x-openai-suggestions', 'pattern', 'allOf', 'not', '$ref'].some(key => Object.hasOwn(record(value), key))) {
+          return fallback;
+        }
         const field = readField(key, value, mandatory.has(key));
-        if (!field) return { mode: 'unsupported', serverName, message };
+        if (!field) return fallback;
         mandatory.delete(key);
         fields.push(field);
       }
-      if (!mandatory.size) return { mode: 'form', serverName, message, fields };
+      if (!mandatory.size) return { ...base, mode: 'form', fields };
     }
+    return fallback;
   }
-  return { mode: 'unsupported', serverName, message };
+  return { ...base, mode: 'unsupported' };
 }
 
 function result(action: ElicitationReply['action'], content: ElicitationReply['content'] = null): ElicitationReply {
@@ -220,7 +278,94 @@ function ElicitationForm({ request, submitted, error, onReply }: Actions & { req
   </section>;
 }
 
-function ElicitationLink({ request, submitted, error, onReply }: Actions & { request: Exclude<Elicitation, { mode: 'form' }> }) {
+function ConfirmationIcon({ size }: { size: number }) {
+  return <span className="yard-source-mcp-confirmation-icon" aria-hidden="true">
+    <Shield size={size} fill="#4d6fe6" strokeWidth={0} />
+    <Shield size={size} fill="#86a0f2" strokeWidth={0} />
+  </span>;
+}
+
+function ConfirmationDialog({ request, submitted, error, onReply }: Actions & { request: Extract<Elicitation, { mode: 'confirmation' }> }) {
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const confirm = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const { confirmation, message } = request;
+  useLayoutEffect(() => {
+    if (!open) return;
+    const element = dialog.current;
+    element?.showModal();
+    const initialFocus = confirmation.destructive ? cancel.current : confirm.current;
+    initialFocus?.focus({ preventScroll: true });
+    return () => {
+      element?.close();
+      trigger.current?.focus({ preventScroll: true });
+    };
+  }, [open, confirmation.destructive]);
+  function close() { setOpen(false); }
+  function approve() {
+    if (submitted) return;
+    onReply(result('accept', { [confirmation.field]: true }));
+    close();
+  }
+  function details(field: ReviewField) {
+    return <><dt dir="auto">{field.label}</dt><dd dir="auto">{field.value}</dd></>;
+  }
+  return <div className="yard-source-mcp-confirmation" aria-busy={submitted && !error}>
+    <button type="button" ref={trigger} className="yard-source-mcp-confirmation-chip" aria-haspopup="dialog" disabled={submitted}
+      data-open={open || undefined} data-has-icon={confirmation.shield || undefined} onClick={() => setOpen(true)}>
+      {confirmation.shield && <ConfirmationIcon size={24} />}
+      <span dir="auto">{confirmation.triggerLabel}</span>
+    </button>
+    {error && <p role="alert">{error}</p>}
+    {open && createPortal(<dialog ref={dialog} className="yard-source-mcp-confirmation-dialog" aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}
+      onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      <form onSubmit={event => { event.preventDefault(); event.stopPropagation(); approve(); }}>
+        <button className="yard-source-mcp-confirmation-close" type="button" aria-label="Close dialog" title="Close dialog" onClick={close}>
+          <X size={16} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+        <header>
+          {confirmation.shield && <ConfirmationIcon size={32} />}
+          <h2 id={titleId} dir="auto">{confirmation.title}</h2>
+        </header>
+        {confirmation.sections ? <div className="yard-source-mcp-confirmation-sections">
+          {confirmation.sections.map((section, i) => <section key={i}>
+            {section.title && <h3 dir="auto">{section.title}</h3>}
+            <dl><div>{details(section.body)}</div><div>{details(section.caption)}</div></dl>
+          </section>)}
+        </div> : confirmation.fields.length ? <dl>
+          {confirmation.fields.map((field, i) => <div key={i}>{details(field)}</div>)}
+        </dl> : <p className="yard-source-mcp-confirmation-message" dir="auto">{message}</p>}
+        <footer>
+          <button type="submit" ref={confirm} data-destructive={confirmation.destructive || undefined} disabled={submitted}>{confirmation.confirmLabel}</button>
+          <button type="button" ref={cancel} onClick={close}>Cancel</button>
+        </footer>
+      </form>
+    </dialog>, document.body)}
+  </div>;
+}
+
+function UnsupportedForm({ request, submitted, error, onReply }: Actions & { request: Extract<Elicitation, { mode: 'unsupportedForm' }> }) {
+  return <section className="yard-source-approval yard-source-elicitation yard-source-unsupported-form" aria-label="Unsupported form"
+    aria-busy={submitted && !error} onKeyDown={event => {
+      if (event.key === 'Escape' && !submitted) { event.preventDefault(); onReply(result('cancel')); }
+    }}>
+    <div className="yard-source-elicitation-content">
+      <h3>This form isn’t supported in this version</h3>
+      <p>{request.serverName} requested this form. You can skip it and keep going, or dismiss the request</p>
+      {error && <p role="alert">{error}</p>}
+    </div>
+    <div className="yard-source-elicitation-actions">
+      <button type="button" disabled={submitted} onClick={() => onReply(result('cancel'))}>Dismiss</button>
+      <button type="button" data-primary="" disabled={submitted} onClick={() => onReply(result('decline'))}>Skip</button>
+    </div>
+  </section>;
+}
+
+function ElicitationLink({ request, submitted, error, onReply }: Actions & { request: Extract<Elicitation, { mode: 'url' | 'unsupported' }> }) {
   const [opened, setOpened] = useState(false);
   return <section className="yard-source-approval yard-source-elicitation-link" aria-label={request.serverName + ' action required'}
     aria-busy={submitted && !error} data-source-mcp-link="" onKeyDown={event => {
@@ -245,7 +390,9 @@ function ElicitationLink({ request, submitted, error, onReply }: Actions & { req
   </section>;
 }
 
-export function ElicitationCard({ request, submitted, error, onReply }: Actions & { request: Elicitation }) {
-  return request.mode === 'form' ? <ElicitationForm request={request} submitted={submitted} error={error} onReply={onReply} /> :
-    <ElicitationLink request={request} submitted={submitted} error={error} onReply={onReply} />;
+export function ElicitationCard({ request, ...actions }: Actions & { request: Elicitation }) {
+  if (request.mode === 'form') return <ElicitationForm request={request} {...actions} />;
+  if (request.mode === 'confirmation') return <ConfirmationDialog request={request} {...actions} />;
+  if (request.mode === 'unsupportedForm') return <UnsupportedForm request={request} {...actions} />;
+  return <ElicitationLink request={request} {...actions} />;
 }

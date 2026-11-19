@@ -34,6 +34,7 @@ const probeProjectTouch = process.argv.includes('--probe-project-touch');
 const probeApproval = process.argv.includes('--probe-approval');
 const probeInputRequests = process.argv.includes('--probe-input-requests');
 const probeExternalRequests = process.argv.includes('--probe-external-requests');
+const probeMcpConfirmation = process.argv.includes('--probe-mcp-confirmation');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
 const probeActivityStream = process.argv.includes('--probe-activity-stream');
@@ -1053,8 +1054,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.getByText('Finished with recorded activity.', { exact: true }).waitFor();
     assert.equal(itemReads().length, count, 'Reloading a collapsed turn leaves its activity unread.');
     await page.getByRole('button', { name: 'Worked for 42s', exact: true }).click();
-    await page.getByText('Ran fixture-command', { exact: true }).click();
     await page.getByText('Used Fixture integration, edited a file, ran a command', { exact: true }).click();
+    await page.getByText('Ran fixture-command', { exact: true }).click();
     await page.getByText('canonical command output', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Inspect', exact: true }).click();
     await page.getByText('Stored MCP result', { exact: true }).waitFor();
@@ -1082,7 +1083,6 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await take('rich-content-390');
     await page.setViewportSize(variant.options.viewport!);
   }
-  if (probeMessages) {
   if (probeTurnPresentation && peer) {
     const thread = peer.threads.get(firstThreadId)!;
     const threadId = thread.id;
@@ -1247,6 +1247,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       await closeRight.click({ timeout: 6_000 });
     }
   }
+  if (probeMessages) {
     const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
     try {
       await transcript.getByRole('heading', { name: messageHeading, exact: true }).waitFor({ timeout: 10_000 });
@@ -1704,6 +1705,129 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.locator(editorSelector).waitFor({ state: 'visible', timeout: 5_000 });
     assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
   }
+  if (probeMcpConfirmation && peer) {
+    const threadId = firstThreadId, turnId = 'mcp-confirmation-fixture';
+    const thread = peer.threads.get(threadId)!;
+    if (variant.name.startsWith('mobile') && await page.locator('#app-shell-sidebar').isVisible()) {
+      await page.locator(sidebarToggle).first().click();
+    }
+    const retainedDraft = 'Draft retained during a confirmation';
+    await page.locator(editorSelector).fill(retainedDraft);
+    const turn = fixtureTurn(turnId, [], 'inProgress');
+    thread.turns.push(turn);
+    peer.broadcast({ method: 'turn/started', params: { threadId, turn } });
+    thread.status = { type: 'active', activeFlags: ['waitingOnApproval'] };
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId, status: thread.status } });
+    const params = {
+      threadId, turnId, serverName: 'report-fixture', mode: 'form', message: 'Approve changes to the isolated report project.',
+      requestedSchema: { type: 'object', properties: { approved: { type: 'boolean' } }, required: ['approved'] },
+      _meta: { 'openai/confirmation': { version: 1, field: 'approved', presentation: {
+        title: 'Review report change', triggerLabel: 'Review change', confirmLabel: 'Save report rule', icon: 'shield',
+        fields: [
+          { label: 'Rule', value: 'Include weekly reports.\nPreserve any draft.' },
+          { label: 'Scope', value: 'Isolated project only' },
+        ],
+        sections: [{ title: 'Proposed rule', bodyField: 0, captionField: 1 }],
+      } } },
+    };
+    peer.broadcast({ id: 821, method: 'mcpServer/elicitation/request', params });
+    const trigger = page.getByRole('button', { name: 'Review change', exact: true }).last();
+    try { await trigger.waitFor({ timeout: 6_000 }); }
+    finally {
+      await take('mcp-confirmation-request', page, true);
+      await writeFile(join(directory, variant.name + '-mcp-confirmation-request.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await trigger.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Review report change', exact: true });
+    const approve = dialog.getByRole('button', { name: 'Save report rule', exact: true });
+    try {
+      await dialog.waitFor({ timeout: 6_000 });
+      await dialog.getByText('Proposed rule', { exact: true }).waitFor();
+      await dialog.getByText('Isolated project only', { exact: true }).waitFor();
+      const geometry = await dialog.evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return { x, y, width, height, viewport: { width: innerWidth, height: innerHeight },
+          background: style.backgroundColor, radius: style.borderRadius, overflow: element.scrollWidth - element.clientWidth };
+      });
+      assert.ok(geometry.x >= 0 && geometry.y >= 0 && geometry.x + geometry.width <= geometry.viewport.width,
+        'The review stays within the viewport.');
+      assert.ok(geometry.overflow <= 1, 'Review details fit without horizontal scrolling.');
+      await writeFile(join(directory, variant.name + '-mcp-confirmation-geometry.json'), JSON.stringify(geometry, null, 2));
+    } finally {
+      await take('mcp-confirmation-dialog', page, true);
+      await writeFile(join(directory, variant.name + '-mcp-confirmation-dialog.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await assert.rejects(peer.waitFor(message => message.id === 821 && 'result' in message, 250), /Timed out/);
+    if (!reference) {
+      assert.ok(await approve.evaluate(element => element === document.activeElement));
+      await page.keyboard.press('Tab');
+      assert.ok(await dialog.evaluate(element => element.contains(document.activeElement)));
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    if (!reference) {
+      assert.ok(await trigger.evaluate(element => element === document.activeElement), 'Focus returns to the review trigger.');
+    }
+    await assert.rejects(peer.waitFor(message => message.id === 821 && 'result' in message, 250), /Timed out/);
+    await trigger.click();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    await assert.rejects(peer.waitFor(message => message.id === 821 && 'result' in message, 250), /Timed out/);
+    await trigger.click();
+    await approve.click();
+    assert.deepEqual((await peer.waitFor(message => message.id === 821 && 'result' in message, 5_000)).result,
+      { action: 'accept', content: { approved: true }, _meta: null });
+    if (!reference) {
+      await dialog.waitFor({ state: 'hidden' });
+      await trigger.and(page.locator(':disabled')).waitFor({ timeout: 5_000 });
+      assert.equal(await page.locator(editorSelector).isVisible(), false, 'Wait for the host to resolve the request.');
+    }
+    assert.equal(peer.messages.filter(message => message.id === 821 && 'result' in message).length, 1);
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 821 } });
+    const restoredDraft = async () => {
+      await page.locator(editorSelector).waitFor({ state: 'visible', timeout: 5_000 });
+      assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+    };
+    await restoredDraft();
+
+    const unsupported = {
+      ...params, message: 'Fill in the isolated report form.',
+      _meta: { 'openai/elicitation': { requestedSchema: {
+        type: 'object', properties: { rule: { type: 'object', properties: { name: { type: 'string' } } } }, required: ['rule'],
+      } } },
+    };
+    for (const { id, action, name } of [
+      { id: 822, action: 'decline', name: 'Skip' }, { id: 823, action: 'cancel', name: 'Dismiss' },
+    ]) {
+      peer.broadcast({ id, method: 'mcpServer/elicitation/request', params: unsupported });
+      const unsupportedHeading = page.getByText('This form isn’t supported in this version', { exact: true });
+      try { await unsupportedHeading.waitFor({ timeout: 6_000 }); }
+      finally { if (id === 822) await take('mcp-confirmation-unsupported', page, true); }
+      await page.getByRole('button', { name, exact: true }).click();
+      const response: unknown = (await peer.waitFor(message => message.id === id && 'result' in message, 5_000)).result;
+      assert.deepEqual(response, { action, content: null, _meta: null });
+      peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: id } });
+      await restoredDraft();
+    }
+    if (!reference) {
+      const confirmation = params._meta['openai/confirmation'];
+      peer.broadcast({ id: 824, method: 'mcpServer/elicitation/request', params: {
+        ...params, _meta: { 'openai/confirmation': {
+          ...confirmation, presentation: { ...confirmation.presentation, destructive: true },
+        } },
+      } });
+      await trigger.press('Enter', { timeout: 5_000 });
+      await dialog.waitFor({ timeout: 5_000 });
+      const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+      assert.ok(await cancel.evaluate(element => element === document.activeElement));
+      await page.keyboard.press('Enter');
+      await dialog.waitFor({ state: 'hidden' });
+      await assert.rejects(peer.waitFor(message => message.id === 824 && 'result' in message, 250), /Timed out/);
+      peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 824 } });
+      await restoredDraft();
+    }
+  }
   // The reference may open a native destination chooser; validate the source action against the real CLI separately.
   if (probeMessageMenu && peer && !reference) {
     const more = page.locator('[data-app-shell-main-content-layout]').getByRole('button', { name: 'More actions', exact: true }).last();
@@ -2003,7 +2127,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = previewTurn ? variants.slice(0, 1) :
-          probeInputRequests || probeExternalRequests || probeTurnPresentation ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
+          probeInputRequests || probeExternalRequests || probeMcpConfirmation || probeTurnPresentation ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
           : probeProjectHover ? variants.slice(0, 2) : probeProjectOperations || probeProjectMarker ? variants.slice(0, 1)
           : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeActivityStream || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
@@ -2030,6 +2154,11 @@ try {
                 editorTimings[entry.name + ':' + variant.name] = Math.round(captureResult.localEditorReadyAt);
                 assert.deepEqual(errors, [], variant.name);
               } finally { await context.close(); }
+              if (previewTurn) {
+                await browser.close();
+                console.log('PREVIEW_URL=' + app.url + '/local/' + firstThreadId);
+                await delay(45 * 60_000);
+              }
             } finally { await app.close(); }
           } finally { await backend.close(); }
         }
@@ -2043,15 +2172,10 @@ try {
         activityStreamVerified: probeActivityStream, projectHoverVerified: probeProjectHover,
         projectMarkerVerified: probeProjectMarker && entries.some(entry => entry.sourceWorkspace),
         projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch, inputRequestsVerified: probeInputRequests,
-        externalRequestsVerified: probeExternalRequests,
+        externalRequestsVerified: probeExternalRequests, mcpConfirmationVerified: probeMcpConfirmation,
         turnPresentationVerified: probeTurnPresentation };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');
   } finally { await browser.close(); }
 } finally { await rm(root, { recursive: true, force: true }); }
-              if (previewTurn) {
-                await browser.close();
-                console.log('PREVIEW_URL=' + app.url + '/local/' + firstThreadId);
-                await delay(45 * 60_000);
-              }
