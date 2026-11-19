@@ -7,8 +7,16 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-19T13:08:09+08:00'
+  at: '2026-11-19T13:53:59+08:00'
 sources:
+- id: hooks-review-recovery-20261119
+  resource: git://lifekernel/f2c8c088/projects/codex-yard/src/native/browser-entry.ts
+  author: agent:jarvis
+  title: 复用原生提示组件，为动态组件加载失败提供主动刷新入口
+- id: hooks-review-recovery-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-recovery-20261119/
+  author: agent:jarvis
+  title: 屏蔽桌面App和个人配置后的普通测试与真实CLI审批、加载失败及刷新恢复验收
 - id: hooks-review-feedback-20261119
   resource: conversation://codex/01a1f237-6a18-7160-809d-9897b4f3e228
   author: human:tang-shaokun
@@ -331,13 +339,19 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## Hooks 审批入口点击无反应（2026-11-19，刷新恢复）
+## Hooks 审批入口点击无反应（2026-11-19，补充加载失败恢复，待部署）
 
 本人反馈输入框旁的 `Review hooks · 3 need approval` 图标点击后完全无反应；刷新页面后，三项待审批提示消失。同期只读查询正式8765与独立8766，当前LifeKernel目录的4项Hooks均已信任，待审批数为0。本次确认旧页面保留了过期的审批提示。[^hooks-review-feedback-20261119][^hooks-review-diagnostic-20261119]
 
 排查还复现了一条会让该入口无反应的资源加载路径：正式8765当前提供v39资源，v37、v38下的同名审批弹窗均返回404。固定界面 `26.1013.40934` 配合临时协议夹具时，正常入口可以打开包含3项Hooks的原版弹窗；将该弹窗的动态导入指向v38，点击后弹窗数为0，触发 `vite:preloadError`；恢复当前资源并刷新后，弹窗数为1。页面异常事件为0，加载失败留在控制台。用户原标签页的实际资源请求未采集，旧资源失败作为独立复现路径保留。[^hooks-review-diagnostic-20261119]
 
-本次通过刷新恢复使用，未修改Hooks信任配置、Yard源码或共享服务。服务更新后，旧标签页请求过期弹窗资源的处理仍需后续改进。
+首次排查通过刷新恢复使用，未修改Hooks信任配置、Yard源码或共享服务。正常点击该入口会打开原版Hooks审批窗口，可查看详情、允许选中项、允许全部或暂不处理；打开窗口本身不会批准任何Hook。
+
+后续修复 `f2c8c088` 在Yard入口监听原版资源加载器的 `vite:preloadError`，复用原生提示组件，显示“页面组件加载失败”和“刷新页面”按钮。提示保持显示，用户决定何时刷新；原版审批窗口与审批写入沿用现有流程。隔离的真实CLI `0.169.1` 配合固定界面 `26.1013.40934`，已验证正常打开与关闭不批准、弹窗资源实际404时出现提示、等待期间保留草稿与审批状态，以及点击刷新后保留草稿、恢复窗口、允许全部后信任状态持久化。[^hooks-review-recovery-20261119][^hooks-review-recovery-validation-20261119]
+
+合并同期main的项目移除修复后，固定源码 `005d3d82` 在屏蔽桌面App安装与个人Codex配置的源码导出目录中，通过类型检查、353项普通测试和上述真实CLI浏览器验收，页面异常为0。[^hooks-review-recovery-validation-20261119]
+
+正式8765尚未部署这次修复。现有旧标签页需要刷新后才能加载新增的错误提示逻辑；已信任全部Hooks时，待审批入口隐藏。
 
 ## 发送后用户气泡延迟（2026-11-18，已上线）
 
