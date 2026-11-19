@@ -74,16 +74,8 @@ async def main():
                     total.writeframes(wav.readframes(wav.getnframes()))
                     clock += wav.getnframes() / wav.getframerate()
                 row["beats"].append({"start": start, "end": clock})
-                # Short captions use the same phrase-length weighting as the HTML renderer.
-                pieces = []
-                import re
-                for phrase in re.findall(r"[^，。！？；：]+[，。！？；：]?", beat["say"]):
-                    for i in range(0, len(phrase), 22):
-                        chunk = phrase[i:i+22]
-                        if pieces and len(pieces[-1]) + len(chunk) <= 22:
-                            pieces[-1] += chunk
-                        else:
-                            pieces.append(chunk)
+                # The TypeScript exporter supplies the same caption boundaries as the player.
+                pieces = beat["captions"]
                 offset = start
                 length = sum(len(p) for p in pieces)
                 for p in pieces:

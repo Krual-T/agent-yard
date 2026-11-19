@@ -524,6 +524,25 @@ export const scenes: Scene[] = [
   }
 ];
 
+export function captionParts(text:string):string[]{
+  const parts:string[]=[];
+  for(const phrase of text.match(/[^，。！？；：]+[，。！？；：]?/g)??[text]){
+    let start=0;
+    while(start<phrase.length){
+      let end=Math.min(phrase.length,start+22);
+      if(end<phrase.length&&/[A-Za-z0-9_]/.test(phrase[end-1])&&/[A-Za-z0-9_]/.test(phrase[end])){
+        const tail=phrase.slice(start,end).match(/[A-Za-z0-9_]+$/)?.[0]??'';
+        if(tail.length<end-start)end-=tail.length;
+      }
+      const chunk=phrase.slice(start,end);
+      if(parts.length&&parts.at(-1)!.length+chunk.length<=22)parts[parts.length-1]+=chunk;
+      else parts.push(chunk);
+      start=end;
+    }
+  }
+  return parts;
+}
+
 export interface TimedBeat extends Beat { start: number; end: number; }
 export interface TimedScene extends Scene { start: number; end: number; beats: TimedBeat[]; }
 export interface TimingFile { duration: number; scenes: { id: string; start: number; end: number; beats: { start: number; end: number }[] }[]; }

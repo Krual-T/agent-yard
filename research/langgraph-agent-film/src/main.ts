@@ -1,5 +1,5 @@
 import './style.css';
-import { makeTimeline, scenes, sources } from './story.ts';
+import { makeTimeline, sources, captionParts } from './story.ts';
 import type { TimedScene, TimingFile } from './story.ts';
 import { animateVisual, esc, visualMarkup } from './visuals.ts';
 
@@ -65,9 +65,7 @@ function highlighted(line:string):string {
 }
 function captionAt(scene:TimedScene,beat:number,t:number):string {
   const span=scene.beats[beat];
-  const phrases=span.say.match(/[^，。！？；：]+[，。！？；：]?/g)??[span.say];
-  const parts:string[]=[];
-  for(const phrase of phrases) { for(let j=0;j<phrase.length;j+=22){ const chunk=phrase.slice(j,j+22); if(parts.length && parts.at(-1)!.length+chunk.length<=22) parts[parts.length-1]+=chunk; else parts.push(chunk); } }
+  const parts=captionParts(span.say);
   const total=parts.reduce((n,p)=>n+p.length,0);
   const progress=Math.max(0,Math.min(.999,(t-span.start)/(span.end-span.start)))*total;
   let count=0;

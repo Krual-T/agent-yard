@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { scenes, sources, makeTimeline } from '../src/story.ts';
+import { scenes, sources, makeTimeline, captionParts } from '../src/story.ts';
 import type { TimingFile } from '../src/story.ts';
 
 const motion:Record<string,string>={
@@ -29,7 +29,7 @@ const motion:Record<string,string>={
 };
 
 await mkdir('public/media',{recursive:true});
-await writeFile('public/media/story.json',JSON.stringify({scenes,sources},null,2));
+await writeFile('public/media/story.json',JSON.stringify({scenes:scenes.map(s=>({...s,beats:s.beats.map(b=>({...b,captions:captionParts(b.say)}))})),sources},null,2));
 let timing:TimingFile|undefined;
 try{timing=JSON.parse(await readFile('public/media/timing.json','utf8'));}catch{}
 const timeline=makeTimeline(timing);
