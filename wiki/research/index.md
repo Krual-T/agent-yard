@@ -40,6 +40,7 @@
 * [lifekernel-template-upstream](lifekernel-template-upstream/)
 * [linux-input-method-trends](linux-input-method-trends/)
 * [person-reid-distillation](person-reid-distillation/)
+* [pgvector-vs-managed-elasticsearch](pgvector-vs-managed-elasticsearch/)
 * [pytorch-engineering-skills](pytorch-engineering-skills/)
 * [system-prompts](system-prompts/)
 * [taihu-blue-algae-service](taihu-blue-algae-service/)

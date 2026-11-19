@@ -16,12 +16,6 @@ sources:
     resource: s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md
   - id: pg-candidate-liuyang
     resource: s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md
-  - id: pgvector-official
-    resource: https://github.com/pgvector/pgvector
-  - id: paradedb-hybrid-manual
-    resource: https://www.paradedb.com/blog/hybrid-search-in-postgresql-the-missing-manual
-  - id: postgres-row-security
-    resource: https://www.postgresql.org/docs/current/ddl-rowsecurity.html
 ---
 
 # DARPA Agentic RAG 向量检索技术选型
@@ -42,11 +36,7 @@ PostgreSQL + pgvector 被保留为低复杂度基线，优势是业务数据、�
 
 ## 2026-11-19 技术澄清
 
-PostgreSQL 可以在同一数据库中组织整条链路：`pg_search` 等扩展提供 BM25，pgvector 提供向量检索，SQL 条件与正确配置的行级安全策略（RLS）实施知识库和权限过滤，SQL 可以融合两路结果。ParadeDB 官方提供了 BM25 + pgvector + RRF（按两路名次融合）的 SQL 示例；pgvector 官方也说明可结合全文检索及 RRF。原调研列出的混合检索需求，同样适用于这条 PG 路线。[^paradedb-hybrid-manual][^pgvector-official][^postgres-row-security]
-
-“过滤后候选不足”针对使用共享 HNSW/IVFFlat 近似索引的执行方式：索引扫描产生候选后再检查过滤条件，扫描范围内满足条件的条目可能少于查询所需数量。pgvector 0.8.0 起可启用迭代扫描，继续搜索直至结果足够或达到扫描上限；也可按数据情况选用过滤字段索引配合精确距离计算、部分索引或分区。需要评测的是符合条件的候选数量、近似检索召回率与查询耗时。[^pgvector-official]
-
-“混合检索需要自行组织”具体指配置两路候选数量、统一过滤范围、按文档或分块 ID 去重，并用 RRF 或归一化后的加权分数融合排名。可以在一条含多个 CTE 的 SQL 中完成，也可封装为函数；这属于查询组合工作，已有公开实现可参考。PostgreSQL 内置全文检索的 `ts_rank`/`ts_rank_cd` 与 BM25 是不同排名方法，需要 BM25 时可以配套 `pg_search` 等扩展。[^paradedb-hybrid-manual]
+PostgreSQL + pgvector + BM25 扩展可以在同一数据库中组织关键词、向量、知识库与权限过滤、混合排序。原调研列出的混合检索需求同样适用于 PG 路线。后续技术解释、托管产品支持范围与完整 RAG 工程比较统一保存在[PG 与阿里云托管 ES 比较](pgvector-vs-managed-elasticsearch/调研报告.md)。
 
 ## 评测状态与适用范围
 
@@ -60,6 +50,3 @@ PostgreSQL 可以在同一数据库中组织整条链路：`pg_search` 等扩展
 [^decision-chenze]: [2026-09-23 与陈泽私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)。
 [^index-organization-jierongyang]: [2026-09-23 与揭熔阳私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)。
 [^research-doc-snapshot]: [2026-09-23 调研正文归档](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/raw/raw_doc_contents.json)，定位文档 `RWrddfjtwoAj0MxrzqfcC8AQnfe`，revision 21。
-[^pgvector-official]: [pgvector 官方 README](https://github.com/pgvector/pgvector)，Filtering、Iterative Index Scans 与 Hybrid Search，2026-11-19 查阅。
-[^paradedb-hybrid-manual]: [ParadeDB 官方混合检索示例](https://www.paradedb.com/blog/hybrid-search-in-postgresql-the-missing-manual)，2026-11-19 查阅。
-[^postgres-row-security]: [PostgreSQL 行级安全策略](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)，2026-11-19 查阅。
