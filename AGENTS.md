@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [多 Agent 协作：角色、Skill、验收与人的注意力](wiki/research/human-agent-collaboration/调研报告.md) — 对照个人实践、产品开发方法和人机协作论文，整理角色分工、成果验收、人工介入及可读交付的建议
-- [LLM Wiki 评测基准与知识库导入资料](wiki/research/llm-wiki-benchmarks.md) — AI4SS Wiki生产分析：逐篇抽取与对象合并缺少全库整合、Agent任务验证和回源修订闭环；附产物与因果证据。
+- [LLM Wiki 评测基准与知识库导入资料](wiki/research/llm-wiki-benchmarks.md) — 最新develop核对：开发机前后端落后15/33个提交，漏了批次归类确认流程；Wiki编译核心无变化。
 - [DATGS 开发分支与交付约定](wiki/projects/datgs/development-workflow.md) — 前后端以 develop 交付；11月19日开发机 AI4SS 5000 与 API 5006 已按本人要求停止
 - [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 正式4dcd2295完整冷接管6.15–6.65秒，1秒目标待达成；11月19日启动输入卡片已对齐原版上线
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
