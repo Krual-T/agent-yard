@@ -360,6 +360,10 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-turn-activity-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .yard-source-thinking { color: var(--yard-workspace-muted); }
 .yard-source-turn-activity-body { display: flex; flex-direction: column; gap: 16px; padding-block-start: 16px; }
+.yard-source-terminal-activity { padding-block-start: 0; }
+.yard-source-turn-error { display: flex; align-items: flex-start; min-height: 54px; gap: 12px; padding: 16px 20px; border: 1px solid var(--color-border); border-radius: 20px; box-shadow: 0 2px 5px #00000004; font-size: var(--text-sm); }
+.yard-source-turn-error svg { flex: none; margin-block-start: 2px; }
+.yard-source-turn-error p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .yard-source-edit-name { text-decoration: underline dotted; text-underline-offset: 2px; }
 .yard-source-waiting-activity { display: flex; align-items: center; gap: 6px; color: var(--color-text-tertiary); }
 .yard-source-activity-item { min-width: 0; max-width: 100%; }

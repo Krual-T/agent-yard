@@ -1,5 +1,5 @@
 import { ArrowUp, Check, FolderClosed, Mic, Square, X } from 'lucide-react';
-import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
+import { useCallback, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
@@ -133,7 +133,7 @@ function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
 
 const noStream = () => () => {};
 
-export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void };
+export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void; stop(turnId: string): Promise<void> };
 
 export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, openChanges, destinationKnown = true }: {
   ref?: Ref<ComposerHandle>;
@@ -173,8 +173,22 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const [populated, setPopulated] = useState(() => typeof drafts()[scope] === 'string' && !!String(drafts()[scope]).trim());
   const [status, setStatus] = useState<'idle' | 'sending' | 'uncertain'>('idle');
   const [failure, setFailure] = useState<string>();
+  const stop = useCallback(async (turnId: string) => {
+    if (!stream || activeTurn !== turnId || stopRequested.current === turnId) return;
+    stopRequested.current = turnId;
+    setStopping(turnId);
+    setFailure(undefined);
+    try { await interruptTurn(stream.threadId, turnId, stream.hostId); }
+    catch (error) {
+      if (stopRequested.current !== turnId) return;
+      stopRequested.current = undefined;
+      setStopping(undefined);
+      throw error;
+    }
+  }, [activeTurn, stream]);
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
+    stop,
     appendOutput(type) {
       const editor = view.current;
       if (!editor || editor.composing) return;
@@ -186,7 +200,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       editor.dispatch(transaction.replaceWith(transaction.selection.from, transaction.selection.to, prompt));
       editor.dispatch(closeHistory(editor.state.tr));
     },
-  }), []);
+  }), [stop]);
   useLayoutEffect(() => {
     const saved = drafts()[scope];
     recoveredFiles.current = draftFiles(scope);
@@ -303,21 +317,6 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     editor.focus();
   }
 
-  async function stop() {
-    if (!stream || !activeTurn || stopRequested.current === activeTurn) return;
-    const turnId = activeTurn;
-    stopRequested.current = turnId;
-    setStopping(turnId);
-    setFailure(undefined);
-    try { await interruptTurn(stream.threadId, turnId, stream.hostId); }
-    catch (error) {
-      if (stopRequested.current !== turnId) return;
-      stopRequested.current = undefined;
-      setStopping(undefined);
-      setFailure(error instanceof Error ? error.message : String(error));
-    }
-  }
-
   const home = scope === 'new-conversation';
   const hasInput = populated || attachments.items.length > 0;
   const followUp = stream && (activeTurn || editingQueued) ? editingQueued || queue.mode === 'queue' ? 'Queue' : 'Steer' : 'Send message';
@@ -387,7 +386,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
             <Mic size={16} aria-hidden="true" />
           </button>
           {activeTurn && !hasInput ? <button type="button" title="Stop generating" aria-label="Stop generating" className="yard-source-send"
-            disabled={stopping === activeTurn} onClick={() => void stop()}>
+            disabled={stopping === activeTurn} onClick={() => void stop(activeTurn).catch(error =>
+              setFailure(error instanceof Error ? error.message : String(error)))}>
             <Square size={10} fill="currentColor" aria-hidden="true" />
           </button> : <button type="submit" title={followUp} aria-label={followUp} className="yard-source-send"
             disabled={!onSend || !hasInput || queuePending || status !== 'idle' || options.pending || attachments.pending}

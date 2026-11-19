@@ -1,7 +1,9 @@
-import { ChevronRight, Split } from 'lucide-react';
+import { ChevronRight, CircleAlert, Split } from 'lucide-react';
+import * as React from 'react';
 import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
 import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { history, onTurnCompleted } from './host.ts';
+import { createTurnProgressSurface } from '../native/turn-progress.ts';
+import { history, interruptTurn, onTurnCompleted, readContinuationTurns } from './host.ts';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt } from './composer-input.ts';
 import { outputPluginPath, outputPluginSegments } from './output-types.ts';
@@ -15,6 +17,7 @@ import { WorkspaceIcon } from './workspace-icon.tsx';
 
 let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
+const TurnProgress = createTurnProgressSurface(React);
 
 function TurnTime({ seconds }: { seconds: number }) {
   const time = new Date(seconds * 1000);
@@ -141,8 +144,9 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
-export function Transcript({ page, stream, more, branch, openChanges, label = 'Conversation' }: {
-  page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges; label?: string;
+export function Transcript({ page, stream, more, branch, openChanges, stop, label = 'Conversation' }: {
+  page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges;
+  stop?(turnId: string): Promise<void>; label?: string;
 }) {
   const request = useTurnRequest(stream.threadId, stream.hostId);
   const live = useSyncExternalStore(stream.subscribe, stream.read);
@@ -211,16 +215,22 @@ export function Transcript({ page, stream, more, branch, openChanges, label = 'C
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
         {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
         {turn.items.map(item => item.type === 'userMessage' ? <PromptMessage key={item.id} item={item} hostId={stream.hostId} /> : null)}
+        {active && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
+          working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
+          interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
+          read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
         {(active || turn.items.length > 0) &&
           <TurnActivity hostId={stream.hostId} threadId={stream.threadId}
             turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting}
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
             externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />}
         {answers.map((item, index) => <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
-          branch={turn.status === 'completed' ? branch : undefined} changes={index === answers.length - 1 ? changes : undefined} />)}
+          branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
+          changes={index === answers.length - 1 ? changes : undefined} />)}
         {!answers.length && changes}
-        {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
-        {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
+        {turn.status === 'failed' && <div className="yard-source-turn-error" role="alert">
+          <CircleAlert size={16} aria-hidden="true" /><p dir="auto">{turn.error?.message || 'The response failed.'}</p>
+        </div>}
       </div>;
     })}
     </div>

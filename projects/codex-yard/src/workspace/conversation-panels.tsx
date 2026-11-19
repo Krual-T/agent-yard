@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, us
 import type { Ref, RefObject } from 'react';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { mergeSidechats } from '../native/sidechat-thread-view.ts';
-import { Composer, recoverQueuedDraft } from './composer.tsx';
+import { Composer, recoverQueuedDraft, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { deleteQueuedSubmission, forkSidechat, listSidechats, resumeThread, sendExistingThread, sidechats, submitTransferredInput,
@@ -30,14 +30,16 @@ type ToolTab = { id: string; tool: Tool };
 
 function Sidechat({ view, transferError }: { view: ConversationView; transferError?: string }) {
   const { page, fault, more } = useConversation(view);
+  const composer = useRef<ComposerHandle>(null);
   const alive = useRef(false);
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const { stream } = view;
   return <>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
-    <Transcript page={page} stream={stream} more={more} label="Side chat conversation" />
+    <Transcript page={page} stream={stream} more={more} label="Side chat conversation"
+      stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()} />
     <div className="yard-source-composer">
-      <Composer scope={stream.threadId} label="Work with Codex" stream={stream} historyTurns={page?.turns}
+      <Composer ref={composer} scope={stream.threadId} label="Work with Codex" stream={stream} historyTurns={page?.turns}
         onSend={page ? async (text, _permission, attachments) => {
           const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current, attachments);
           if (alive.current) stream.acknowledge(turn);

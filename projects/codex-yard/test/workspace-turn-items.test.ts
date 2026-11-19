@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyTurnItemEvent } from '../src/workspace/turn-item-events.ts';
-import { mergeLiveTurns } from '../src/workspace/turn-stream.ts';
+import { mergeLiveTurns, type WorkspaceTurn } from '../src/workspace/turn-stream.ts';
 import { turnChanges } from '../src/workspace/turn-changes.ts';
 import type { ThreadItemSummary, TurnSummary } from '../lib/codex-protocol.ts';
 
@@ -44,6 +44,15 @@ test('a saved active summary keeps live tools and a saved terminal turn replaces
   assert.deepEqual(mergeLiveTurns([saved], [live]), [saved]);
   assert.deepEqual(mergeLiveTurns([saved], [{ ...live, diff: 'canonical turn patch' }]),
     [{ ...saved, diff: 'canonical turn patch' }]);
+});
+
+test('the renderer keeps the retry notice without replacing a saved terminal error or reopening the turn', () => {
+  const saved: TurnSummary = { id: 'turn', status: 'failed', itemsView: 'summary',
+    error: { message: 'Provider failed' }, items: [{ id: 'user', type: 'userMessage' }] };
+  const late: WorkspaceTurn = { id: saved.id, status: 'inProgress', items: [{ id: 'tool', type: 'commandExecution' }],
+    retryMessage: 'Reconnecting 1/5' };
+  assert.deepEqual(mergeLiveTurns([saved], [late]),
+    [{ ...saved, retryMessage: late.retryMessage }]);
 });
 
 test('the latest turn diff wins over item patches and reports files and line counts', () => {

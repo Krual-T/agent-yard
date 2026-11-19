@@ -644,7 +644,8 @@ function App() {
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
         {stream ? <WorkspaceOutputLinks value={hostId === 'local' && page?.thread?.cwd ?
           { cwd: page.thread.cwd, open: file => panels.current?.openOutput(file) } : null}>
-          <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined} />
+          <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
+            stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()} />
         </WorkspaceOutputLinks> : <div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>

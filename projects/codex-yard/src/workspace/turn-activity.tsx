@@ -1,10 +1,11 @@
-import { BookOpen, ChevronRight, CircleHelp, FilePenLine, Globe, ListChecks, Plug, SquareTerminal } from 'lucide-react';
+import { BookOpen, ChevronRight, CircleHelp, FilePenLine, Globe, ListChecks, Plug, SquareTerminal, Wifi } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { readTurnActivity } from './host.ts';
 import { MessageBody } from './message-body.tsx';
 import { MessageCopy } from './message-copy.tsx';
+import type { WorkspaceTurn } from './turn-stream.ts';
 
 export function isActivity(item: ThreadItemSummary) {
   return item.type !== 'userMessage' && (item.type !== 'agentMessage' || item.phase === 'commentary');
@@ -12,11 +13,14 @@ export function isActivity(item: ThreadItemSummary) {
 
 function activityLabel(turn: TurnSummary) {
   if (turn.status === 'inProgress') return 'Working';
-  if (typeof turn.durationMs === 'number' && turn.durationMs > 0) {
-    const seconds = Math.max(1, Math.round(turn.durationMs / 1000));
+  const stopped = turn.status === 'interrupted';
+  if (typeof turn.durationMs === 'number' && Number.isFinite(turn.durationMs) && (turn.durationMs > 0 || stopped)) {
+    const seconds = Math.max(stopped ? 0 : 1, Math.round(turn.durationMs / 1000));
     const minutes = Math.floor(seconds / 60);
-    return 'Worked for ' + (minutes ? minutes + 'm' + (seconds % 60 ? ' ' + seconds % 60 + 's' : '') : seconds + 's');
+    return (stopped ? 'You stopped after ' : 'Worked for ') +
+      (minutes ? minutes + 'm' + (seconds % 60 ? ' ' + seconds % 60 + 's' : '') : seconds + 's');
   }
+  if (stopped) return 'You stopped';
   const messages = turn.items.filter(isActivity).filter(item => item.type === 'agentMessage').length;
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
 }
@@ -169,7 +173,7 @@ function ActivityGroup({ items }: { items: ThreadItemSummary[] }) {
 }
 
 export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequest, waitingForInput, externalInput }: {
-  threadId: string; hostId: string; turn: TurnSummary; awaitingEdit?: string; pendingRequest?: boolean;
+  threadId: string; hostId: string; turn: WorkspaceTurn; awaitingEdit?: string; pendingRequest?: boolean;
   waitingForInput?: boolean; externalInput?: string;
 }) {
   const bodyId = useId();
@@ -185,7 +189,9 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequ
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
     return true;
   });
-  const open = expanded ?? (live && (!!waitingForInput || items.length > 0));
+  const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
+  const open = failed || (expanded ?? (live && (!!waitingForInput || items.length > 0 || !!turn.retryMessage)));
+  const thinking = live && !items.length && !pendingRequest;
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || live) return;
     loading.current = true;
@@ -195,17 +201,29 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequ
     finally { loading.current = false; setPending(false); }
   }, [snapshot, full, live, hostId, threadId, turn.id]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
+  const retry = turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
+    <Wifi size={14} aria-hidden="true" />{turn.retryMessage}
+  </p>;
+  const body = <>
+    {pending && <p role="status">Loading activity…</p>}
+    {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
+    {retry}
+    {activityBlocks(items).map(block => 'tools' in block ?
+      <ActivityGroup key={block.key} items={block.tools} /> : <ActivityItem key={block.key} item={block.item} />)}
+  </>;
+  if (failed) return items.length || turn.retryMessage || pending || error ?
+    <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
   return <div className="yard-source-turn-activity">
-    {live && !items.length && !pendingRequest ? <p className="yard-source-thinking" role="status">Thinking</p> :
+    {thinking && !turn.retryMessage ? <p className="yard-source-thinking" role="status">Thinking</p> :
+      stopped && !items.length && !turn.retryMessage && full ?
+      <p className="yard-source-turn-activity-toggle">{activityLabel(turn)}</p> :
       live && !items.length && (!waitingForInput || externalInput !== undefined) ?
-      <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
+      turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
       <button type="button" aria-controls={bodyId} aria-expanded={open} className="yard-source-turn-activity-toggle"
         onClick={() => setExpanded(!open)}>{activityLabel(turn)} <ChevronRight size={14} aria-hidden="true" /></button>}
     {open && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
-      {pending && <p role="status">Loading activity…</p>}
-      {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
-      {activityBlocks(items).map(block => 'tools' in block ?
-        <ActivityGroup key={block.key} items={block.tools} /> : <ActivityItem key={block.key} item={block.item} />)}
+      {body}
+      {thinking && turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
       {waitingForInput && <>
         {externalInput === undefined
           ? <p className="yard-source-waiting-activity"><CircleHelp size={14} aria-hidden="true" />Asking questions</p>

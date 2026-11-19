@@ -275,6 +275,10 @@ export function interruptTurn(threadId: string, turnId: string, hostId = 'local'
   return request('turn/interrupt', { threadId, turnId }, { hostId });
 }
 
+export const readContinuationTurns = (threadId: string, hostId: string) => request('thread/turns/list', {
+  threadId, limit: 5, sortDirection: 'desc', itemsView: 'summary',
+}, { hostId });
+
 export const followUpMode = (mode?: FollowUpMode) => host.workbenchFollowUpMode(mode);
 
 export async function listQueuedSubmissions(threadId: string, hostId: string) {

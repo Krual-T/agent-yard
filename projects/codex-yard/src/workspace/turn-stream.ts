@@ -2,7 +2,7 @@ import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts
 import { record } from '../native/protocol.ts';
 import { applyTurnItemEvent } from './turn-item-events.ts';
 
-export type WorkspaceTurn = TurnSummary & { diff?: string };
+export type WorkspaceTurn = TurnSummary & { diff?: string; retryMessage?: string };
 const empty: readonly WorkspaceTurn[] = [];
 function items(previous: ThreadItemSummary[], incoming: ThreadItemSummary[]) {
   const merged = new Map(previous.map(item => [item.id, item]));
@@ -18,7 +18,11 @@ export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: re
   for (const turn of live) {
     const saved = merged.get(turn.id);
     if (saved && saved.status !== 'inProgress') {
-      if (turn.diff !== undefined) merged.set(turn.id, { ...saved, diff: turn.diff });
+      if (turn.diff !== undefined || turn.retryMessage !== undefined) {
+        merged.set(turn.id, { ...saved,
+          ...(turn.diff !== undefined ? { diff: turn.diff } : {}),
+          ...(turn.retryMessage !== undefined ? { retryMessage: turn.retryMessage } : {}) });
+      }
       continue;
     }
     merged.set(turn.id, saved ? { ...turn, items: items(saved.items, turn.items) } : turn);
@@ -83,6 +87,13 @@ export class TurnStream {
       return;
     }
     if (current && current.status !== 'inProgress') return;
+    if (message.method === 'error' && params.willRetry === true) {
+      const { message } = record(params.error);
+      if (typeof message === 'string' && message) {
+        this.patchTurn({ id: params.turnId, status: 'inProgress', items: [], retryMessage: message.replace(/^Reconnecting(?:\.{3}|…)/, 'Reconnecting') });
+      }
+      return;
+    }
     if (!message.method.startsWith('item/')) return;
     const lifecycle = message.method === 'item/started' || message.method === 'item/completed';
     const itemId = lifecycle ? record(params.item).id : params.itemId;
@@ -113,9 +124,9 @@ export class TurnStream {
     let changed = false;
     for (const turn of turns) if (turn.status !== 'inProgress') {
       const live = this.turns.get(turn.id);
-      if (live?.diff !== undefined) {
+      if (live && (live.diff !== undefined || live.retryMessage !== undefined)) {
         if (live.items.length || live.status !== turn.status) {
-          this.turns.set(turn.id, { id: turn.id, status: turn.status, items: [], diff: live.diff });
+          this.turns.set(turn.id, { id: turn.id, status: turn.status, items: [], diff: live.diff, retryMessage: live.retryMessage });
           changed = true;
         }
       } else changed = this.turns.delete(turn.id) || changed;
