@@ -1,3 +1,31 @@
+/* Default light and dark app palettes from the pinned renderer. Its theme
+   provider normally sets these inputs to the shared CSS token mappings. */
+:root[data-theme="light"] {
+  --app-color-background-surface: #fff;
+  --app-color-background-surface-under: #f6f6f6;
+  --app-color-background-button-secondary-hover: rgb(26 28 31 / .053);
+  --app-color-background-button-secondary-active: rgb(26 28 31 / .039);
+  --color-background-control-opaque: #fff;
+  --color-background-composer-action-bar: #f6f6f6;
+  --app-color-border: rgb(26 28 31 / .078);
+  --app-color-border-light: rgb(26 28 31 / .049);
+  --app-color-border-heavy: rgb(26 28 31 / .117);
+  --app-color-text-foreground-tertiary: rgb(26 28 31 / .495);
+}
+
+:root[data-theme="dark"] {
+  --app-color-background-surface: #181818;
+  --app-color-background-surface-under: #141414;
+  --app-color-background-button-secondary-hover: rgb(255 255 255 / .078);
+  --app-color-background-button-secondary-active: rgb(255 255 255 / .12);
+  --color-background-control-opaque: #2d2d2d;
+  --color-background-composer-action-bar: #282828;
+  --app-color-border: rgb(255 255 255 / .084);
+  --app-color-border-light: rgb(255 255 255 / .042);
+  --app-color-border-heavy: rgb(255 255 255 / .156);
+  --app-color-text-foreground-tertiary: rgb(255 255 255 / .498);
+}
+
 .yard-source-frame {
   --yard-sidebar-width: var(--yard-source-sidebar-width, 340px);
   display: flex;
@@ -157,8 +185,8 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-welcome .heading-xl { font-weight: 400; }
 .yard-source-home-project { font: inherit; padding: 0; }
 .yard-source-home-project:is(:hover, :focus-visible) { color: var(--color-text-secondary); }
-.yard-source-transcript { flex: 1; overflow: auto; width: min(100%, 736px); margin-inline: auto; padding-block: 33px 24px; font-size: var(--font-ui-size); line-height: 1.625; }
-.yard-source-transcript-content { display: flex; flex-direction: column; gap: 32px; }
+.yard-source-transcript { --codex-chat-font-size: var(--font-ui-size); --codex-chat-code-font-size: 12px; position: relative; flex: 1; overflow: auto; overflow-anchor: none; width: min(100%, 736px); margin-inline: auto; padding-block: 33px 32px; font-size: var(--font-ui-size); line-height: 1.625; }
+.yard-source-transcript-content { display: flex; flex-direction: column; gap: 12px; }
 .yard-source-turn { display: flex; flex-direction: column; gap: 16px; }
 .yard-source-turn-time { padding-block-start: 16px; margin-block-end: -7px; text-align: center; color: var(--color-text-tertiary); font-size: 13px; }
 .yard-source-turn-activity-toggle { display: flex; align-items: center; width: 100%; gap: 4px; padding-block-end: 4px; border-block-end: 1px solid var(--color-border); color: var(--yard-workspace-muted); text-align: start; }
@@ -180,6 +208,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-message-actions > button[aria-label^="Copy"] { width: 26px; height: 26px; border-radius: 10px; }
 @media (hover: hover) {
   .yard-source-user-turn:not(:hover, :focus-within) .yard-source-message-actions { opacity: 0; }
+  .yard-source-turn[data-source-earlier-turn] .yard-source-agent-message:not(:hover, :focus-within) .yard-source-message-actions { opacity: 0; }
 }
 .yard-source-message-icon { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 9.375px; color: var(--yard-workspace-muted); }
 .yard-source-message-icon:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
@@ -188,23 +217,12 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-message-menu button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
 .yard-source-earlier-messages { display: flex; align-items: center; justify-content: flex-start; gap: 4px; padding-block-end: 6px; border-bottom: 1px solid var(--color-border); color: var(--color-text-tertiary); text-align: start; }
 .yard-source-earlier-messages:hover { color: var(--color-text-primary); }
-.yard-source-message-markdown { overflow-wrap: anywhere; }
-.yard-source-message-markdown :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
-.yard-source-message-markdown :is(h1, h2) { font-size: 18px; }
-.yard-source-message-markdown h3 { font-size: 16px; }
-.yard-source-message-markdown > * + * { margin-block-start: 8px; }
-.yard-source-message-markdown :is(ul, ol) { padding-inline-start: 24px; }
-.yard-source-message-markdown ul { list-style: disc; }
-.yard-source-message-markdown ol { list-style: decimal; }
-.yard-source-message-markdown li + li { margin-block-start: 2px; }
-.yard-source-message-markdown blockquote { border-inline-start: 2px solid var(--color-border); padding-inline-start: 10px; color: var(--color-text-secondary); }
+.yard-source-message-markdown > :first-child { margin-block-start: 0; }
+.yard-source-message-markdown > :last-child { margin-block-end: 0; }
 .yard-source-message-markdown a { text-decoration: underline; text-underline-offset: 2px; }
-.yard-source-message-markdown :not(pre) > code { background: var(--color-background-primary-ghost-hover); padding: 1px 4px; border-radius: 4px; }
-.yard-source-code { overflow: hidden; margin-block-start: 18px; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-background-primary-ghost-hover); }
-.yard-source-code-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; padding-inline: 16px 10px; }
-.yard-source-code-header > div { display: flex; gap: 8px; }
-.yard-source-code pre { padding: 8px 20px 14px; overflow: auto; font-size: 12px; line-height: 18px; }
-.yard-source-code[data-wrap="true"] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-source-message-markdown :not([data-code-block-source]) > code { background: var(--color-background-primary-ghost-hover); padding: 1px 4px; border-radius: 4px; }
+.yard-source-code [data-code-block-source] code { white-space: pre; }
+.yard-source-code[data-wrap="true"] [data-code-block-source] code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .yard-source-table-scroll { overflow-x: auto; }
 .yard-source-message-markdown :is(th, td) { border: 1px solid var(--color-border); padding: 6px 8px; text-align: start; }
 .yard-source-composer {

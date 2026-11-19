@@ -156,6 +156,10 @@ CPU 剖析采到消息区提交阶段的同步滚动高度读取；关闭的 Out
 
 从左栏选择会话和浏览器前进、后退时，导航事件直接发起原有首屏历史请求，React 挂载后消耗同一个结果。10 Mbps、50 ms 的三轮冷启中，首页绘制 657–682 ms，首次字符绘制 873–883 ms；实际点击到历史出现 98–108 ms，每次只读取一页。先输入、清空再点击会话的整个脚本从导航起 1,023–1,033 ms。见 `.local/source-startup-nav-overlap/result.json`。
 
+React 富文本复用固定版本的标题、列表和代码块样式，以及浅色、深色的基础色值。候选多轮会话的标题和代码块边界与参考相差不到 0.3 px；富文本整页仍有 24,820 个差异像素。加载旧消息时保留正在看的位置，继续滚动可到达最早回复。复制 Markdown、复制代码、换行和旧消息可达性均通过，见 `.local/workspace-style-anchored-history/report.json`。语法高亮和滚动状态的像素差异待对齐。
+
+基础色对齐后，普通浅色、深色、窄屏会话分别仍有 12,208、12,550、35,291 个差异像素，见 `.local/workspace-style-palette-full/report.json`。10 Mbps、50 ms 同机冷缓存直达会话三轮，左栏、实际历史和编辑器同时绘制为 667–693 ms，首次按键绘制为 847–870 ms，见 `.local/source-startup-palette-direct/result.json`。352 项自动化测试和真实 CLI 回归通过，CLI 报告见 `.local/workspace-source-cli-palette/report.json`。
+
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
 候选页先执行宿主脚本，连接和第一批本地会话读取与样式下载重叠，工作区挂载时复用同一个请求。候选不跑原版的侧栏分组刷新，本身的侧栏样式响应支持 gzip，样式内容未变。相同合成样本用 10 Mbps、50 ms 模拟网络，三轮冷导航中宿主握手为 296–331 ms，首批会话数据为 317–353 ms，左栏和真实编辑器同时可用为 639–652 ms，按键绘制为 794–847 ms；接着点会话到历史绘制为从导航起 961–1,029 ms。起始对照见 `.local/source-startup-profile-shaped/result.json`，本轮见 `.local/source-startup-profile-reduced/result.json`。这些数据反映候选同机隔离路径，正式 HTTPS 验收尚未运行。

@@ -67,7 +67,7 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
   const plain = <PlainMessage text={content} />;
   return <article className="yard-source-agent-message">
     <h4 className="sr-only">ChatGPT said:</h4>
-    <div className="yard-source-message-markdown" data-markdown-text-style="assistant-message" dir="auto">
+    <div className="yard-source-message-markdown _MarkdownRoot_1fgd0_2" data-markdown-text-style="assistant-message" dir="auto">
       {markdownSyntax.test(content) ? <Suspense fallback={plain}><Markdown text={content} /></Suspense> : plain}
     </div>
     {!active && <div className="yard-source-message-actions">
@@ -132,15 +132,29 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  const earlierAnchor = useRef<{ element: HTMLElement; offset: number; cursor: string } | null>(null);
   const requestingEarlier = useRef(false);
   const [earlierLoading, setEarlierLoading] = useState(false);
-  function loadEarlier() {
+  function loadEarlier(preservePosition: boolean) {
     if (!page?.nextCursor || requestingEarlier.current) return;
+    const first = preservePosition ? content.current?.querySelector<HTMLElement>('[data-turn-status]') : null;
+    earlierAnchor.current = first ? { element: first, offset: first.offsetTop, cursor: page.nextCursor } : null;
     requestingEarlier.current = true;
     follow.current = false;
     setEarlierLoading(true);
     void more().finally(() => { requestingEarlier.current = false; setEarlierLoading(false); });
   }
+  useLayoutEffect(() => {
+    const node = scroller.current, anchor = earlierAnchor.current;
+    if (!node || !anchor) return;
+    if (page?.nextCursor === anchor.cursor) {
+      if (!earlierLoading) earlierAnchor.current = null;
+      return;
+    }
+    earlierAnchor.current = null;
+    // Prepending history must preserve the visible turns, even at scrollTop 0.
+    if (anchor.element.isConnected) node.scrollTop += anchor.element.offsetTop - anchor.offset;
+  }, [earlierLoading, page?.nextCursor]);
   useLayoutEffect(() => {
     const node = scroller.current, body = content.current;
     if (!node || !body) return;
@@ -155,19 +169,20 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
     return () => observer.disconnect();
   }, []);
   return <div className="yard-source-transcript" role="region" aria-label={label} ref={scroller}
-    onWheel={event => { if (event.deltaY < 0 && event.currentTarget.scrollTop <= 32) loadEarlier(); }}
+    onWheel={event => { if (event.deltaY < 0 && event.currentTarget.scrollTop <= 32) loadEarlier(true); }}
     onScroll={event => {
       const node = event.currentTarget;
       const wasNearEnd = follow.current;
       follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48;
-      if (!wasNearEnd && node.scrollTop <= 32) loadEarlier();
+      if (!wasNearEnd && node.scrollTop <= 32) loadEarlier(true);
     }}>
     <div className="yard-source-transcript-content" ref={content}>
     {page?.nextCursor ? <button type="button" disabled={earlierLoading} className="yard-source-earlier-messages"
-      onClick={loadEarlier}>
+      onClick={() => loadEarlier(false)}>
       Load earlier messages <ChevronRight size={14} aria-hidden="true" />
     </button> : null}
-    {turns.map(turn => <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}>
+    {turns.map((turn, index) => <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}
+      data-source-earlier-turn={index < turns.length - 1 || undefined}>
       {typeof turn.startedAt === 'number' && turn.startedAt > 0 ? <TurnTime seconds={turn.startedAt} /> : null}
       {turn.items.map(item => {
         const key = turn.id + ':' + item.id;

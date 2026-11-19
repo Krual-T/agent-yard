@@ -1,4 +1,4 @@
-import { WrapText } from 'lucide-react';
+import { CodeXml, WrapText } from 'lucide-react';
 import type { Token, Tokens } from 'marked';
 import { createElement, Fragment, memo, useMemo, useState, type ReactNode } from 'react';
 import { MessageCopy } from './message-copy.tsx';
@@ -10,15 +10,23 @@ function CodeBlock({ token }: { token: Tokens.Code }) {
   const [wrap, setWrap] = useState(false);
   const language = token.lang?.trim().split(/\s+/, 1)[0] ?? '';
   const name = (Object.hasOwn(languages, language) ? languages[language] : language) || 'Code';
-  return <div className="yard-source-code" data-wrap={wrap}>
-    <div className="yard-source-code-header"><span>{name}</span><div>
-      <button className="yard-source-message-icon" type="button" title={wrap ? 'Disable word wrap' : 'Enable word wrap'}
-        aria-label={wrap ? 'Disable word wrap' : 'Enable word wrap'} aria-pressed={wrap} onClick={() => setWrap(value => !value)}>
-        <WrapText size={14} aria-hidden="true" />
-      </button>
-      <MessageCopy label="Copy code" text={token.text} />
-    </div></div>
-    <pre><code>{token.text}</code></pre>
+  return <div className="yard-source-code _Root_fab4p_2 _CodeSurface_fab4p_2 _Surface_fab4p_2 _CodeBlock_1fgd0_2 relative w-full min-w-0 contain-inline-size overflow-clip rounded-(--radius-3xl-base) border border-subtle text-default"
+    data-code-block="true" data-wrap={wrap}>
+    <div className="flex items-center font-sans text-sm select-none _ActionBar_fab4p_2 min-h-12 gap-2 py-1.5 ps-4 pe-1.5 font-medium text-default md:ps-5">
+      <CodeXml size={20} aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <div className="flex items-center gap-px">
+        <button className="yard-source-message-icon" type="button" title={wrap ? 'Disable word wrap' : 'Enable word wrap'}
+          aria-label={wrap ? 'Disable word wrap' : 'Enable word wrap'} aria-pressed={wrap} onClick={() => setWrap(value => !value)}>
+          <WrapText size={16} aria-hidden="true" />
+        </button>
+        <MessageCopy label="Copy code" text={token.text} />
+      </div>
+    </div>
+    <div className="text-size-chat overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset _Source_fab4p_2 px-4 pt-0 pb-3 md:px-5"
+      dir="ltr" data-code-block-source="true">
+      <code className="block text-size-code _CodeContent_113q4_1">{token.text}</code>
+    </div>
   </div>;
 }
 
@@ -39,25 +47,27 @@ function renderToken(token: Token): ReactNode {
     case 'paragraph': return <p className="_Paragraph_1fgd0_2" dir="auto">{markup((token as Tokens.Paragraph).tokens)}</p>;
     case 'heading': {
       const heading = token as Tokens.Heading;
-      return createElement('h' + heading.depth, { dir: 'auto' }, markup(heading.tokens));
+      return createElement('h' + heading.depth, { dir: 'auto', className: '_Heading_1fgd0_2' }, markup(heading.tokens));
     }
     case 'text': {
       const text = token as Tokens.Text;
       return text.tokens?.length ? markup(text.tokens) : text.text;
     }
     case 'escape': return (token as Tokens.Escape).text;
-    case 'strong': return <strong>{markup((token as Tokens.Strong).tokens)}</strong>;
+    case 'strong': return <strong className="font-semibold">{markup((token as Tokens.Strong).tokens)}</strong>;
     case 'em': return <em>{markup((token as Tokens.Em).tokens)}</em>;
     case 'del': return <del>{markup((token as Tokens.Del).tokens)}</del>;
     case 'codespan': return <code>{(token as Tokens.Codespan).text}</code>;
     case 'code': return <CodeBlock token={token as Tokens.Code} />;
     case 'br': return <br />;
     case 'hr': return <hr />;
-    case 'blockquote': return <blockquote>{markup((token as Tokens.Blockquote).tokens)}</blockquote>;
+    case 'blockquote': return <blockquote className="_Blockquote_1fgd0_2">{markup((token as Tokens.Blockquote).tokens)}</blockquote>;
     case 'list': {
       const list = token as Tokens.List;
-      const children = list.items.map((item, index) => <li key={index} dir="auto">{markup(item.tokens)}</li>);
-      return list.ordered ? <ol start={typeof list.start === 'number' ? list.start : undefined}>{children}</ol> : <ul>{children}</ul>;
+      const children = list.items.map((item, index) => <li key={index} className="_ListItem_1fgd0_2">{markup(item.tokens)}</li>);
+      return list.ordered ?
+        <ol className="_List_1fgd0_2 _OrderedList_1fgd0_2" dir="auto" start={typeof list.start === 'number' ? list.start : undefined}>{children}</ol> :
+        <ul className="_List_1fgd0_2 _UnorderedList_1fgd0_2" dir="auto">{children}</ul>;
     }
     case 'checkbox': return <input aria-label="Task" type="checkbox" disabled checked={(token as Tokens.Checkbox).checked} readOnly />;
     case 'link': {

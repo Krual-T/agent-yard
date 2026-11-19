@@ -172,6 +172,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       noticeLearnMore: '[data-source-full-access-notice] a, aside[role="status"] a',
       userBubble: '[data-user-message-bubble], .yard-source-user-message',
       userText: '[data-user-message-bubble] p, .yard-source-user-message p',
+      formattedHeading: '[aria-label="Conversation"] ._MarkdownRoot_1fgd0_2 h3',
+      formattedCode: '[aria-label="Conversation"] [data-code-block="true"]',
       userCopy: 'button[aria-label="Copy message"]',
       activityToggle: 'div.text-size-chat.text-secondary > button[aria-expanded], .yard-source-turn-activity-toggle',
       assistantText: '[data-local-conversation-final-assistant] p, .yard-source-agent-message p',
@@ -595,7 +597,15 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       }
     }
     await first.waitFor({ timeout: 10_000 });
+    if (!reference) assert.ok(await transcript.evaluate(element => element.scrollTop) > 100,
+      'Prepending older turns retains the visible transcript instead of scrolling to the oldest turn.');
     await take('earlier-messages');
+    await transcript.evaluate(element => { element.scrollTop = 0; });
+    await page.waitForFunction(() => {
+      const region = document.querySelector('[aria-label="Conversation"]');
+      const reply = [...(region?.querySelectorAll('p') ?? [])].find(element => element.textContent === 'First stored reply.');
+      return region && reply && reply.getBoundingClientRect().top >= region.getBoundingClientRect().top;
+    });
   }
   if (probeSidebarActions) {
     await row.click({ button: 'right' });
