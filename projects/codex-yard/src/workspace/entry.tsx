@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, FolderOpen, PanelLeft, Pin, PinOff, Search, SquarePen, SquareTerminal } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
@@ -17,6 +17,7 @@ import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.t
 import { HomeTerminal } from './home-terminal.tsx';
 import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import './workspace.css';
 
 function currentRoute() {
@@ -218,7 +219,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
         return <div key={project.id}>
           <button type="button" className="yard-source-action yard-source-project-row sidebar-item hover:bg-primary-ghost-hover" aria-expanded={!closed.has(key)}
             aria-current={hostId === 'local' && selectedProjectId === project.id ? 'true' : undefined} onClick={() => toggleGroup(key)}>
-            <FolderOpen size={16} aria-hidden="true" /><span>{project.label}</span>
+            <WorkspaceIcon name="projectOpen" /><span>{project.label}</span>
           </button>
           {!closed.has(key) && <>
             {threads.slice(0, limit).map(thread => row(thread, hostId, 'project', selectedSection))}
@@ -254,16 +255,16 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
       <span className="yard-source-brand-wide">Codex Yard</span><span className="yard-source-brand-compact">Yard</span>
       <ChevronDown size={12} className="text-tertiary" />
       <button type="button" className="yard-source-search" title="Search" aria-label="Search" aria-haspopup="dialog"
-        aria-expanded={searchOpen} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}><Search size={14} /></button>
+        aria-expanded={searchOpen} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}><WorkspaceIcon name="search" /></button>
     </div>
     <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={newChat}>
-      <SquarePen size={14} aria-hidden="true" />New chat
+      <WorkspaceIcon name="edit" />New chat
     </button>
     <nav className="yard-source-nav" data-app-action-sidebar-scroll=""
       onScroll={event => revealNearEnd(event.currentTarget)}
       onWheel={event => { if (event.deltaY > 0) revealNearEnd(event.currentTarget); }}>
       <a href={workspacePlugins} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
-        <AtSign size={14} aria-hidden="true" />Plugins
+        <AtSign size={16} aria-hidden="true" />Plugins
       </a>
       {data && sections(data, 'local')}
       {remotes.map(remote => <div key={remote.hostId} className="yard-source-remote" data-source-sidebar-host={remote.hostId}>
@@ -540,12 +541,12 @@ function App() {
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={id ? '' : undefined}>
       <button type="button" title="Back" aria-label="Back" disabled={!backEnabled}
-        onClick={() => window.history.back()}><ArrowLeft size={16} /></button>
+        onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
       <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
-        onClick={() => window.history.forward()}><ArrowRight size={16} /></button>
+        onClick={() => window.history.forward()}><WorkspaceIcon name="back" className="rotate-180" /></button>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
-        onClick={toggleSidebar}><PanelLeft size={16} /></button>
+        onClick={toggleSidebar}><WorkspaceIcon name={sidebarOpen ? 'sidebar' : 'sidebarClosed'} /></button>
       {id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
         rename={name => rename(id, name, hostId)} />}
     </header>
@@ -564,7 +565,7 @@ function App() {
         sidechat={hostId === 'local' && sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
       <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"
         aria-pressed={terminalSessions.has(terminalKey)} disabled={!terminalAvailable} onClick={toggleTerminal}>
-        <SquareTerminal size={14} aria-hidden="true" />
+        <WorkspaceIcon name="dock" />
       </button>
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}

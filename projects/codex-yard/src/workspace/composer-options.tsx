@@ -1,4 +1,5 @@
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Hand, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Hand, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { SessionConfig, SessionSettings } from '../../lib/codex-protocol.ts';
 import { sessionSettings, threadSettings } from '../../lib/session-settings.ts';
@@ -230,7 +231,7 @@ export function FullAccessNotice({ options }: { options: Options }) {
         void writeAtom(fullAccessWarningAtom, Date.now()).then(() => setHidden(true), () => setDismissed(true));
       }}>Don’t show again</button>
       <button type="button" className="yard-source-full-access-close" aria-label="Dismiss Full access warning for this session"
-        onClick={() => setDismissed(true)}><X size={14} aria-hidden="true" /></button>
+        onClick={() => setDismissed(true)}><WorkspaceIcon name="close" /></button>
     </div>
   </aside>;
 }

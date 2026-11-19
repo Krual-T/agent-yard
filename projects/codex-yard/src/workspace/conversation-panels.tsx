@@ -1,4 +1,5 @@
-import { Download, MessageSquare, PanelRight, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { Download, MessageSquare, Plus, X } from 'lucide-react';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
@@ -138,13 +139,13 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
             if (inline) setPinned(true); else setPopoverOpen(true);
           } else if (inline) setPinned(value => !value);
           else setPopoverOpen(value => !value);
-        }}><SlidersHorizontal size={16} aria-hidden="true" /></button>
+        }}><WorkspaceIcon name="summary" /></button>
       <button type="button" ref={rightTrigger} title={tab ? 'Close right sidebar' : 'Open right sidebar'}
         aria-label={tab ? 'Close right sidebar' : 'Open right sidebar'} aria-controls={tabId} aria-expanded={!!tab}
         onClick={() => {
           if (tab) closeTab();
           else { setPopoverOpen(false); setTab('new'); }
-        }}><PanelRight size={16} aria-hidden="true" /></button>
+        }}><WorkspaceIcon name={tab ? 'sidebar' : 'sidebarClosed'} className="rotate-180" /></button>
     </div>
     {summaryOpen && <aside className="yard-source-summary rounded-2xl bg-surface-elevated-secondary electron:elevation-prominent" id={summaryId} ref={summarySurface}
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">

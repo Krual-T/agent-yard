@@ -1,4 +1,5 @@
-import { Archive, ChevronRight, Copy, Ellipsis, GitFork, MessageSquarePlus, Pencil, Pin, PinOff } from 'lucide-react';
+import { Archive, ChevronRight, Copy, GitFork, MessageSquarePlus, Pencil, Pin, PinOff } from 'lucide-react';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { ChatCopy } from './thread-copy.ts';
 
@@ -129,7 +130,7 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
         Object.assign(menu.current!.style, {
           width: width + 'px', left: Math.max(8, Math.min(rect.left, innerWidth - width - 7)) + 'px', top: rect.bottom + 2 + 'px',
         });
-      }}><Ellipsis size={16} aria-hidden="true" /></button>
+      }}><WorkspaceIcon name="more" /></button>
     <div id={id} ref={menu} popover="auto" role="menu" aria-label="Chat actions" className="yard-source-thread-menu yard-source-header-menu"
       onToggle={event => {
         setOpen(event.newState === 'open');

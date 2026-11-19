@@ -1,4 +1,5 @@
-import { Minimize2, PanelRight, SquareTerminal, X } from 'lucide-react';
+import { Minimize2, SquareTerminal, X } from 'lucide-react';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useId, useRef, useState } from 'react';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 
@@ -34,7 +35,7 @@ export function HomeTerminal({ scope, projectId, ready }: { scope?: string; proj
   return <>
     {scope && <button type="button" className="yard-source-home-side-toggle" ref={trigger}
       aria-label="Toggle side panel" title="Toggle side panel" aria-pressed={current?.open ?? false} disabled={!ready}
-      onClick={toggle}><PanelRight size={16} aria-hidden="true" /></button>}
+      onClick={toggle}><WorkspaceIcon name="sidebarClosed" className="rotate-180" /></button>}
     {[...sessions].map(([key, { open, session }]) => {
       const active = key === scope && open;
       const id = panelId + '-' + session.sessionId;

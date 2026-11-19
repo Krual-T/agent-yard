@@ -1,4 +1,4 @@
-import { ChevronRight, Ellipsis, Split } from 'lucide-react';
+import { ChevronRight, Split } from 'lucide-react';
 import { lazy, memo, Suspense, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { history, onTurnCompleted } from './host.ts';
 import { AttachmentCard } from './composer-attachments.tsx';
@@ -9,6 +9,7 @@ import { MessageCopy } from './message-copy.tsx';
 import { loadMessageReader } from './load-message-reader.ts';
 import { MessageMarkdown } from './message-markdown.tsx';
 import { isActivity, TurnActivity } from './turn-activity.tsx';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 
 function PlainMessage({ text }: { text: string }) {
   return <p className="_Paragraph_1fgd0_2" dir="auto">{text}</p>;
@@ -46,7 +47,7 @@ function MessageMore({ branch, turnId }: { branch(turnId: string): Promise<void>
         const rect = event.currentTarget.getBoundingClientRect();
         surface.style.left = Math.max(8, Math.min(innerWidth - 170, Math.round(rect.left) + 1)) + 'px';
         surface.style.top = (rect.top >= 46 ? Math.round(rect.top) - 38 : rect.bottom + 4) + 'px';
-      }}><Ellipsis size={16} aria-hidden="true" /></button>
+      }}><WorkspaceIcon name="more" /></button>
     <div id={id} ref={menu} popover="auto" role="menu" aria-label="More actions"
       className="yard-source-message-menu bg-surface-elevated-secondary/90 backdrop-blur-sm"
       onToggle={event => setOpen(event.newState === 'open')}>
@@ -66,7 +67,7 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
   const plain = <PlainMessage text={content} />;
   return <article className="yard-source-agent-message">
     <h4 className="sr-only">ChatGPT said:</h4>
-    <div className="yard-source-message-markdown">
+    <div className="yard-source-message-markdown" data-markdown-text-style="assistant-message" dir="auto">
       {markdownSyntax.test(content) ? <Suspense fallback={plain}><Markdown text={content} /></Suspense> : plain}
     </div>
     {!active && <div className="yard-source-message-actions">
@@ -161,7 +162,7 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
         if (item.type !== 'userMessage' || !Array.isArray(item.content)) return null;
         return <div key={key} className="yard-source-user-turn">
           <h4 className="sr-only">You said:</h4>
-          <div className="yard-source-user-message bg-user-message">
+          <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
           {item.content.map((part, index) => {
             if (part?.type !== 'text' || typeof part.text !== 'string') return null;
             const prompt = attachedPrompt(part.text);
@@ -170,7 +171,7 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
                 {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment}
                   hostId={stream.hostId} preview={false} />)}
               </div>}
-              {prompt.text && <p>{outputPluginSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
+              {prompt.text && <p className="_Paragraph_1fgd0_2" dir="auto">{outputPluginSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
                 <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
                   data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={outputPluginPath(segment)}>
                   <span aria-hidden="true" />{segment.label}

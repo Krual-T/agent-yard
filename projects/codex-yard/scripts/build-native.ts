@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { readPinnedWorkspaceIcons } from './build-workspace-icons.ts';
 await build({
   absWorkingDir: fileURLToPath(new URL('..', import.meta.url)),
   entryPoints: ['src/native/visualization-sandbox.ts'], outfile: '.local/visualization-sandbox.js',
@@ -65,7 +66,8 @@ await build({
   bundle: true, format: 'esm', target: ['safari17', 'chrome120'], minify: true, logLevel: 'info',
   external: ['/source-chunks/*'],
   define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('output-files.ts').js),
-    __yardTerminalUrl: JSON.stringify(terminalEntry.js), __yardTerminalCss: JSON.stringify(terminalEntry.css) },
+    __yardTerminalUrl: JSON.stringify(terminalEntry.js), __yardTerminalCss: JSON.stringify(terminalEntry.css),
+    __yardWorkspaceIcons: JSON.stringify(await readPinnedWorkspaceIcons()) },
 });
 execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
   cwd: project, stdio: 'inherit',

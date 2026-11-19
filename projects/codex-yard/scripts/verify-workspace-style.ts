@@ -165,6 +165,15 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       notice: '[data-source-full-access-notice], aside[role="status"]:has(h3)',
       noticeHeading: '[data-source-full-access-notice] h3, aside[role="status"] h3',
       noticeLearnMore: '[data-source-full-access-notice] a, aside[role="status"] a',
+      userBubble: '[data-user-message-bubble], .yard-source-user-message',
+      userText: '[data-user-message-bubble] p, .yard-source-user-message p',
+      userCopy: 'button[aria-label="Copy message"]',
+      activityToggle: 'div.text-size-chat.text-secondary > button[aria-expanded], .yard-source-turn-activity-toggle',
+      assistantText: '[data-local-conversation-final-assistant] p, .yard-source-agent-message p',
+      assistantCopy: 'button[aria-label="Copy"], button[aria-label="Copy response"]',
+      assistantActions: 'button[aria-label="More actions"]',
+      chatActions: 'button[aria-label="Chat actions"]',
+      summaryToggle: 'button[aria-label="Toggle pinned summary"], button[aria-label="Summary"]',
     });
     await writeFile(join(directory, name + '.json'), JSON.stringify(layout, null, 2));
     frames.push({ name, png });
@@ -485,11 +494,30 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
         });
         assert.deepEqual(overlap, [], 'Toolbar buttons fit and remain hit-testable beside the sidebar.');
       }
+      async function checkHeaderControls() {
+        const covered = await page.locator([
+          '[data-source-thread-title] > button', 'button[aria-label="Chat actions"]',
+          'button[aria-label="Toggle terminal"]', 'button[aria-label="Open right sidebar"]', 'button[aria-label="Summary"]',
+        ].join(',')).evaluateAll(buttons => buttons.flatMap((button, index) => {
+          const rect = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          const overlaps = buttons.slice(index + 1).some(other => {
+            const next = other.getBoundingClientRect();
+            return rect.left < next.right && rect.right > next.left && rect.top < next.bottom && rect.bottom > next.top;
+          });
+          return rect.width > 0 && button.contains(hit) && !overlaps ? [] : [{
+            control: button.getAttribute('aria-label') ?? button.textContent, rect: rect.toJSON(), overlaps, hit: hit?.tagName,
+          }];
+        }));
+        assert.deepEqual(covered, [], 'The conversation title and header controls remain separately hit-testable.');
+      }
       await checkComposerControls();
+      await checkHeaderControls();
       const originalViewport = variant.options.viewport!;
       await page.setViewportSize({ width: 320, height: originalViewport.height });
       await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
       await checkComposerControls();
+      await checkHeaderControls();
       await page.setViewportSize(originalViewport);
     }
     await page.touchscreen.tap(380, 415);

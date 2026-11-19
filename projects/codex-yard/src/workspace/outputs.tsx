@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronRight, File, GalleryVerticalEnd, LayoutGrid, Plus, Table2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, File, GalleryVerticalEnd, LayoutGrid, Table2 } from 'lucide-react';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { outputFileUrl, outputTypes, type OutputFile, type OutputType } from './output-types.ts';
@@ -57,7 +58,7 @@ export function Outputs({ create, choose, cwd, turns }: {
       </button>
       <button ref={anchor} type="button" className="yard-source-output-add hover:bg-primary-ghost-hover"
         aria-label="Create a file or site" aria-haspopup="menu" aria-expanded={open} popoverTarget={menuId} onClick={position}>
-        <Plus size={16} aria-hidden="true" />
+        <WorkspaceIcon name="plus" />
       </button>
     </header>
     <div id={panelId} hidden={!expanded}>

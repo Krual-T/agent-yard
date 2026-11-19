@@ -1,4 +1,5 @@
 import { ChevronRight, Ghost, LifeBuoy, Settings } from 'lucide-react';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { mountBrowserPet } from '../native/browser-pet.ts';
@@ -129,7 +130,7 @@ export function SidebarProfile({ returnRoute }: { returnRoute?: string }) {
         menu.style.bottom = (innerHeight - bounds.top + 7) + 'px';
         menu.style.width = bounds.width + 'px';
       }}>
-      <Settings size={16} aria-hidden="true" /><span>{label}</span>
+      <WorkspaceIcon name="gear" /><span>{label}</span>
     </button>
     {error && <p role="alert" className="yard-source-sidebar-error">{error}</p>}
     <div ref={surface} id={id} className="yard-source-profile-menu bg-surface-elevated-secondary/90 backdrop-blur-sm"

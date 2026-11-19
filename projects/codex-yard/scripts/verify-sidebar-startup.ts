@@ -17,6 +17,7 @@ const requireFullUnderOneSecond = process.argv.includes('--require-full-under-1s
 assert.ok(!sourceCandidate || (!requireFullUnderOneSecond && !process.argv.includes('--check-handoff')),
   'The source candidate benchmark does not certify the unchanged production renderer or handoff.');
 const { createNativeWorkbench } = await import(pathToFileURL(join(source, 'src/native/server.ts')).href) as typeof import('../src/native/server.ts');
+const { rendererAssets } = await import(pathToFileURL(join(source, 'src/native/renderer-assets.ts')).href) as typeof import('../src/native/renderer-assets.ts');
 const output = resolve(process.env.AGENTS_STARTUP_EVIDENCE ?? (sourceCandidate ? '.local/source-startup' : '.local/sidebar-startup'));
 const root = await mkdtemp('/tmp/yard-startup-');
 const dataDir = join(root, 'data');
@@ -64,8 +65,7 @@ const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, soc
     return createConnection(fake.socketPath);
   }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 if (process.env.AGENTS_STARTUP_RENDERER) {
-  const { rendererAssets: assets } = await import(pathToFileURL(join(source, 'src/native/renderer-assets.ts')).href) as
-    typeof import('../src/native/renderer-assets.ts');
+  const assets = rendererAssets;
   await Promise.all([assets.client, assets.shared, assets.rpc, assets.application, assets.primary, assets.locale,
     assets.applicationStyle, assets.userMessageStyle].map(async path => {
     const response = await fetch(new URL(path, app.url), { headers: { 'Accept-Encoding': 'gzip' } });
@@ -256,6 +256,12 @@ try {
           .map(entry => ({ name: entry.name, at: entry.startTime, ms: entry.duration })),
         workspaceResources: performance.getEntriesByType('resource').map(entry => entry.toJSON()),
       }), paintMark));
+      if (sourceCandidate) {
+        const pinnedModules = [rendererAssets.client, rendererAssets.shared, rendererAssets.application, rendererAssets.primary, '/workbench-pinned-entry.js'];
+        assert.deepEqual(await page.evaluate(paths => performance.getEntriesByType('resource')
+          .map(resource => new URL(resource.name).pathname)
+          .filter(path => paths.includes(path)), pinnedModules), [], 'The interactive source workspace must not need the pinned JavaScript runtime.');
+      }
       if (requireFullUnderOneSecond) {
         await page.waitForFunction(() => performance.getEntriesByName('startup-probe-original-ready').length > 0);
         const observed = await page.evaluate(() => Math.max(

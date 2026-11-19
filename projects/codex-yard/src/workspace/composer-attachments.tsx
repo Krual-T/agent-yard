@@ -1,4 +1,5 @@
-import { FileText, LoaderCircle, Paperclip, Plus, X } from 'lucide-react';
+import { FileText, LoaderCircle, Paperclip, X } from 'lucide-react';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { PromptAttachment } from './composer-input.ts';
 import { stageComposerFile } from './host.ts';
@@ -58,7 +59,7 @@ export function AttachmentPicker({ add, disabled }: { add(files: File[]): void; 
         const body = event.currentTarget.closest('[data-composer-body]')?.getBoundingClientRect();
         if (menu.current && body) Object.assign(menu.current.style, { left: body.left + 'px',
           bottom: innerHeight - body.top + 4 + 'px', width: body.width + 'px' });
-      }}><Plus size={16} aria-hidden="true" /></button>
+      }}><WorkspaceIcon name="addContext" /></button>
     <div id={id} ref={menu} popover="auto" role="dialog" aria-label="Add files and more"
       className="yard-source-add-panel rounded-3xl bg-surface text-default"
       onToggle={event => setOpen(event.newState === 'open')}>

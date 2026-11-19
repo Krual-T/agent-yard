@@ -148,6 +148,10 @@ Recents 首次仅挂载 20 行。滚轮、触屏滚动和键盘可在原列表�
 
 Recents 可以折叠后恢复已加载的范围，折叠和重开均不请求下一页。对齐首页项目高亮、标题内项目入口和输入区工具栏后，15 张截图仍有差异，浅色桌面首页为 5,320 像素、会话为 14,246 像素，390px 宽会话为 42,572 像素。对照见 `.local/workspace-style-selected-project-aligned/report.json`。320px 和 390px 下，全访问提示可以独立滚动，测试逐个命中配置和发送控件，并覆盖触屏置顶和安全归档，见 `.local/workspace-style-narrow-composer-done/report.json`。
 
+会话消息对齐原版气泡宽度、正文行高和回复操作区。从固定版本的图标目录在构建时读取 13 个图标的静态矢量，候选页不执行目录所在的应用模块。浅色桌面首页和会话的差异降到 4,573 和 11,850 像素，见 `.local/workspace-style-pinned-icons-full/report.json`。320px、390px 下，标题、会话菜单、终端、Summary 和侧栏按钮分别可命中，见 `.local/workspace-style-pinned-icons-compact/report.json`。窄屏全访问提示仍有布局差异。真实 CLI 回归见 `.local/workspace-source-cli-pinned-icons/report.json`。
+
+同机 10 Mbps、50 ms 三轮冷缓存下，图标对齐后的首页真实编辑器和左栏绘制为 674–718 ms，键入绘制为 833–890 ms，随后点击到历史绘制为从导航起 983–1,073 ms。见 `.local/source-startup-pinned-icons/result.json`；完整工作区及正式 HTTPS 验收仍未通过。
+
 从左栏选择会话和浏览器前进、后退时，导航事件直接发起原有首屏历史请求，React 挂载后消耗同一个结果。10 Mbps、50 ms 的三轮冷启中，首页绘制 657–682 ms，首次字符绘制 873–883 ms；实际点击到历史出现 98–108 ms，每次只读取一页。先输入、清空再点击会话的整个脚本从导航起 1,023–1,033 ms。见 `.local/source-startup-nav-overlap/result.json`。
 
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。

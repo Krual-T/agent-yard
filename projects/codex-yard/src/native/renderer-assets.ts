@@ -16,3 +16,21 @@ export const rendererAssets = {
   primary: asset('app-primary-f5ea123a0407.js'),
   locale: asset('zh-CN-7ba80cbb133d.js'),
 };
+
+// Static geometry from the pinned renderer's icon catalog. The source
+// workspace never imports or executes that catalog's shared module.
+export const workspaceIconNames = {
+  back: 'arrow-left-lg-light-16',
+  sidebar: 'sidebar-light-16',
+  sidebarClosed: 'sidebar-hidden-light-16',
+  dock: 'dock-light-16',
+  summary: 'list-circle-light-16',
+  search: 'magnifying-glass-lg-light-16',
+  edit: 'square-and-pencil-light-20',
+  projectOpen: 'folder-open-light-16',
+  gear: 'gear-light-16',
+  addContext: 'plus-lg-regular-16',
+  more: 'ellipsis-horizontal-light-16',
+  plus: 'plus-lg-light-16',
+  close: 'xmark-md-light-16',
+} as const;
