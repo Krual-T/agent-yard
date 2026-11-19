@@ -1,7 +1,7 @@
 import { createElement, memo, type ReactElement } from 'react';
 import type { workspaceIconNames } from '../native/renderer-assets.ts';
 
-type Name = keyof typeof workspaceIconNames;
+type Name = keyof typeof workspaceIconNames | 'project:plane' | 'picker:plane';
 type Shape = readonly [tag: string, attributes: Readonly<Record<string, string>>, children?: readonly Shape[]];
 declare const __yardWorkspaceIcons: Readonly<Record<Name, { viewBox: string; shapes: readonly Shape[] }>>;
 

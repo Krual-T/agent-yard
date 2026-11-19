@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { StartupProject } from '../native/startup-sidebar.ts';
 import { browseProjectFolders, readProjectFolders, type ProjectAction } from './host.ts';
 import { WorkspaceIcon } from './workspace-icon.tsx';
+import { ProjectMarkerPicker } from './project-marker-picker.tsx';
 
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -81,10 +82,12 @@ export default function ProjectSettings({ mode, project, hostId, apply, close }:
       <h2 id={title}>Edit project</h2>
       <button type="button" className="yard-source-project-edit-close" title="Close" aria-label="Close" disabled={pending}
         onClick={close}><WorkspaceIcon name="close" /></button>
-      <label className="yard-source-project-name-input"><WorkspaceIcon name="projectOpen" />
+      <div className="yard-source-project-name-input">
+        <ProjectMarkerPicker name={project.label} appearance={project.appearance} disabled={pending} closedFolder change={appearance =>
+          apply({ operation: 'appearance', appearance })} />
         <input ref={nameInput} aria-label="Project name" required value={name} maxLength={240} disabled={pending}
           onChange={event => setName(event.currentTarget.value)} />
-      </label>
+      </div>
       <h3>Source folders</h3>
       <div className="yard-source-project-folders">
         {roots?.map(path => <div key={path} title={path}>

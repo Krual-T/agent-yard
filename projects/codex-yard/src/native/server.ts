@@ -67,6 +67,7 @@ import { adaptStartupModule } from './startup-renderer.ts';
 import { adaptMessageSubmission } from './message-submission-renderer.ts';
 import { sidebarProjectRoots, sidebarThreadProject, startupProjectSelection, startupSidebar } from './startup-sidebar.ts';
 import type { SidebarProjectDetails } from './startup-sidebar.ts';
+import { readProjectAppearance } from './project-appearance.ts';
 import { adaptThreadReadState } from './thread-read-state-renderer.ts';
 import { adaptStateConvergence } from './state-convergence-renderer.ts';
 import { adaptSidebarState } from './sidebar-state-renderer.ts';
@@ -640,7 +641,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(request.method === 'HEAD' ? undefined : useGzip ? entry.compressed : entry.content);
         return;
       }
-      if (options.sourceWorkspace && /^\/source-chunks\/(?:(?:output-files|port-forwarding-view)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css))$/i.test(path) &&
+      if (options.sourceWorkspace && /^\/source-chunks\/(?:(?:output-files|port-forwarding-view)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i.test(path) &&
           (request.method === 'GET' || request.method === 'HEAD')) {
         const chunk = join(projectRoot, '.local', path.slice(1));
         const cached = await rendererCache.load('source:' + chunk, () => readFile(chunk), true);
@@ -1029,6 +1030,12 @@ export async function createNativeWorkbench(options: Options = {}) {
         if (!project) throw new Error('The project is no longer available.');
         if (params.operation === 'pin' && typeof params.pinned === 'boolean') {
           await sidebar.setProjectPinned(hostId, project.id, params.pinned);
+          return { success: true };
+        }
+        if (params.operation === 'appearance') {
+          const appearance = readProjectAppearance(params.appearance);
+          if (params.appearance !== null && !appearance) throw new Error('Invalid project marker.');
+          await sidebar.setProjectAppearance(hostId, project.id, appearance);
           return { success: true };
         }
         if (params.operation === 'folders') return { roots: project.paths };

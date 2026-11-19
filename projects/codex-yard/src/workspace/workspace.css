@@ -108,8 +108,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 #app-shell-sidebar > .yard-source-action { margin-inline: 8px; width: calc(100% - 16px); }
 .yard-source-action { min-height: 30px; color: var(--yard-sidebar-label); }
 .yard-source-project-row { min-height: 30px; height: 30px; border-radius: 12.5px; font-size: var(--text-sm); line-height: calc(1em * 20 / 14); }
-.yard-source-project-row > span { font-size: var(--text-base); line-height: 20px; }
-.yard-source-project-row > svg { flex: none; }
+.yard-source-project-row > span:last-child { font-size: var(--text-base); line-height: 20px; }
 .yard-source-project-row:focus-visible { outline: 2px solid var(--color-ring, currentColor); outline-offset: -2px; }
 .yard-source-project-group { position: relative; }
 .yard-source-project-group + .yard-source-thread-group { margin-block-start: 1px; }
@@ -139,7 +138,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-project-card svg { flex: none; }
 .yard-source-project-card header > button:last-child { margin-inline-start: auto; color: var(--color-text-tertiary); }
 .yard-source-project-card-title { min-width: 0; padding: 0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: var(--text-base); font-weight: 500; }
-.yard-source-project-card header > svg { width: 16px; height: 16px; }
+.yard-source-project-card .yard-project-marker-trigger { flex: none; width: 16px; height: 24px; border-radius: 5px; }
 .yard-source-project-stats { height: 29px; }
 .yard-source-project-stats svg, .yard-source-project-locations svg, .yard-source-project-card footer svg, .yard-source-project-mid { color: var(--color-text-tertiary); }
 .yard-source-project-locations, .yard-source-project-card footer { border-block-start: 1px solid var(--color-border); padding-block-start: 4px; }
@@ -147,10 +146,12 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-project-locations button, .yard-source-project-card footer button { min-height: 24px; }
 .yard-source-project-locations span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .yard-source-project-edit {
+  --yard-project-control-surface: var(--color-surface);
   position: fixed; margin: auto; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 20px;
   border: 0; outline: .5px solid var(--color-border); border-radius: 20px; box-shadow: var(--shadow-lg, var(--shadow-dropdown-overlay)); color: var(--color-text-primary);
   font: 430 13px/20px var(--font-ui-family, var(--font-sans-default));
 }
+[data-theme="dark"] .yard-source-project-edit { --yard-project-control-surface: #2c2c2c; }
 .yard-source-project-edit::backdrop { background: var(--color-dialog-overlay, rgb(0 0 0 / .14)); }
 .yard-source-project-edit h2 { margin: 0 28px 12px 0; font-size: 20px; font-weight: 600; line-height: 28px; }
 .yard-source-project-edit h3 { margin: 10px 0 8px; font-size: 14px; font-weight: 500; }
@@ -158,14 +159,73 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-project-edit-close { position: absolute; inset-block-start: 16px; inset-inline-end: 16px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; }
 .yard-source-project-edit button:is(:hover, :focus-visible):not(:disabled) { background: var(--color-background-primary-ghost-hover); }
 .yard-source-project-name-input {
-  display: flex; width: 100%; min-height: 40px; align-items: center; gap: 8px; padding-inline: 11px 8px;
-  border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
+  display: flex; width: 100%; min-height: 40px; align-items: center; gap: 0; padding-inline-end: 12px;
+  border: 1px solid var(--color-border); border-radius: 12px; background: var(--yard-project-control-surface);
 }
 .yard-source-project-name-input:focus-within { border-color: var(--color-ring, #3b82f6); }
-.yard-source-project-name-input > svg { flex: none; }
+.yard-source-project-name-input > .yard-project-marker-trigger { flex: none; width: 39px; height: 38px; border-end-start-radius: 11px; border-start-start-radius: 11px; }
 .yard-source-project-name-input > input { min-width: 0; flex: 1; min-height: 38px; padding-inline-start: 8px; border-inline-start: 1px solid var(--color-border); outline: none; }
-.yard-source-project-folders { max-height: min(300px, 36dvh); overflow: auto; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
-.yard-source-project-folders > :is(div, button) { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 8px; padding-inline: 12px; text-align: start; }
+.yard-project-marker { flex: none; display: inline-grid; place-items: center; width: 16px; min-height: 16px; }
+.yard-project-marker-emoji { font-size: 14px; line-height: 1; }
+.yard-project-marker-trigger { display: grid; place-items: center; }
+.yard-project-marker-trigger[aria-expanded="true"] { background: var(--color-background-primary-ghost-hover); }
+[data-marker-color="black"] { color: var(--color-text-primary); }
+[data-marker-color="red"] { color: #fa423e; }
+[data-marker-color="orange"] { color: #fb6a22; }
+[data-marker-color="yellow"] { color: #ffc300; }
+[data-marker-color="green"] { color: #04b84c; }
+[data-marker-color="blue"] { color: #0285ff; }
+[data-marker-color="purple"] { color: #924ff7; }
+[data-marker-color="pink"] { color: #ff66ad; }
+[data-theme="dark"] [data-marker-color="red"] { color: #ff6764; }
+[data-theme="dark"] [data-marker-color="orange"] { color: #ff8549; }
+[data-theme="dark"] [data-marker-color="yellow"] { color: #ffd240; }
+[data-theme="dark"] [data-marker-color="green"] { color: #40c977; }
+[data-theme="dark"] [data-marker-color="blue"] { color: #339cff; }
+[data-theme="dark"] [data-marker-color="purple"] { color: #ad7bf9; }
+[data-theme="dark"] [data-marker-color="pink"] { color: #ff8cc1; }
+.yard-project-marker-picker {
+  position: fixed; inset: auto; margin: 0; padding: 8px 10px; width: min(360px, calc(100vw - 16px));
+  max-height: min(350px, calc(100dvh - 16px)); overflow: auto; overscroll-behavior: contain;
+  color: var(--color-text-primary); background: var(--color-surface-elevated-secondary, var(--color-surface));
+  outline: .5px solid var(--color-border); border-radius: 12px; box-shadow: var(--shadow-lg, var(--shadow-dropdown-overlay));
+  font: 430 13px/20px var(--font-ui-family, var(--font-sans-default));
+}
+.yard-project-marker-header { display: flex; justify-content: space-between; gap: 5px; margin-block-end: 8px; }
+.yard-project-marker-header > div { display: flex; align-items: center; gap: 2px; }
+.yard-project-marker-header button { height: 25px; padding-inline: 9px; border-radius: 20px; color: var(--color-text-tertiary); }
+.yard-project-marker-header > button, .yard-project-marker-header button[aria-pressed="true"] {
+  background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary);
+}
+.yard-project-marker-picker > input {
+  display: block; width: 100%; height: 28px; padding-inline: 8px; margin-block-end: 8px;
+  border: 1px solid var(--color-border); border-radius: 8px; background: transparent;
+}
+.yard-project-marker-picker > input:focus { outline: 1px solid var(--color-ring, #3b82f6); outline-offset: -1px; }
+.yard-project-colors, .yard-project-marker-picker [role="row"] {
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: center; gap: 3px;
+}
+.yard-project-colors { display: flex; justify-content: space-between; margin-block: 10px; }
+.yard-project-marker-picker :is(.yard-project-colors, [role="gridcell"]) button {
+  display: grid; place-items: center; width: min(32px, 100%); height: 32px; border-radius: 9px;
+}
+.yard-project-marker-picker .yard-project-colors > button { flex: 0 1 32px; border-radius: 50%; }
+.yard-project-symbol-grid .yard-project-marker { width: 20px; min-height: 20px; }
+.yard-project-marker-picker :is(.yard-project-colors, [role="gridcell"], .yard-project-emoji-categories) button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: var(--color-background-primary-ghost-hover); outline-offset: -2px;
+}
+.yard-project-colors > button span { width: 24px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; background: currentColor; }
+.yard-project-symbol-grid, .yard-project-emoji-scroll [role="rowgroup"] { display: grid; gap: 4px; }
+.yard-project-marker-picker [role="gridcell"] { width: 100%; display: grid; justify-items: center; min-width: 0; }
+.yard-project-emoji-categories { display: flex; justify-content: space-between; gap: 1px; margin-block-end: 8px; }
+.yard-project-emoji-categories button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--color-text-tertiary); }
+.yard-project-emoji-scroll { max-height: min(239px, 40dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.yard-project-emoji-scroll [role="rowgroup"] + [role="rowgroup"] { margin-block-start: 6px; }
+.yard-project-emoji-heading { color: var(--color-text-secondary); }
+.yard-project-emoji-scroll button { font-size: 24px; }
+.yard-project-symbol-empty { padding: 8px 4px; display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--color-text-secondary); }
+.yard-source-project-folders { max-height: min(300px, 36dvh); overflow: auto; border: 1px solid var(--color-border); border-radius: 10px; background: var(--yard-project-control-surface); }
+.yard-source-project-folders > :is(div, button) { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 9px; padding-inline: 12px; text-align: start; }
 .yard-source-project-folders > :not(:first-child) { border-block-start: 1px solid var(--color-border); }
 .yard-source-project-folders :is(svg, button) { flex: none; }
 .yard-source-project-folders svg { color: var(--color-text-tertiary); }

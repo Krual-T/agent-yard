@@ -69,5 +69,45 @@ export async function readPinnedWorkspaceIcons() {
   }
   visit(file);
   assert.equal(pending.size, 0, 'Missing pinned icons: ' + [...pending.keys()].join(', '));
+  // Plane is a legacy inline vector; this pinned renderer has no catalog entry.
+  const application = await readFile(join(rendererRoot, 'assets', basename(rendererAssets.application)), 'utf8');
+  const plane = application.match(/d:`(M12\.731429 2\.982888H12\.142171[\d\sA-Za-z.,+-]+)`,fill:`currentColor`/);
+  assert.ok(plane?.[1], 'Missing pinned project plane vector');
+  found['project:plane'] = { viewBox: '0 0 16 16', shapes: [['path', { d: plane[1], fill: 'currentColor' }]] };
+  found['picker:plane'] = found['project:plane'];
   return found;
+}
+
+export async function readPinnedProjectEmojis() {
+  const filename = join(rendererRoot, 'assets', basename(rendererAssets.symbols));
+  const file = ts.createSourceFile(filename, await readFile(filename, 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+  const categories = {
+    smileys_people: 'Smileys and emotion', animals_nature: 'Animals and nature', food_drink: 'Food and drink',
+    travel_places: 'Travel and places', activities: 'Activities', objects: 'Objects', symbols: 'Symbols', flags: 'Flags',
+  };
+  function array(node: ts.Node | undefined) {
+    assert.ok(node && ts.isArrayLiteralExpression(node), 'Expected static emoji catalog data');
+    return node.elements;
+  }
+  function visit(node: ts.Node): ts.ObjectLiteralExpression | undefined {
+    if (ts.isObjectLiteralExpression(node) && Object.keys(categories).every(key => {
+      const value = property(node, key);
+      return value && ts.isArrayLiteralExpression(value);
+    })) return node;
+    return ts.forEachChild(node, visit);
+  }
+  const catalog = visit(file);
+  assert.ok(catalog, 'Missing pinned emoji catalog');
+  return Object.entries(categories).flatMap(([key, label]) => {
+    const entries = array(property(catalog, key)).map(item => {
+      const hex = literal(property(item, 'u'));
+      const keywords = array(property(item, 'n')).map(literal);
+      assert.ok(hex && /^[\da-f]+(?:-[\da-f]+)*$/i.test(hex) && keywords.length && keywords.every(Boolean), 'Unexpected emoji catalog record');
+      return [String.fromCodePoint(...hex.split('-').map(value => Number.parseInt(value, 16))), keywords] as const;
+    });
+    if (key !== 'smileys_people') return [[label, entries]];
+    const split = entries.findIndex(([emoji]) => emoji === '\u{1f44b}');
+    assert.ok(split > 0, 'Missing People and body boundary');
+    return [[label, entries.slice(0, split)], ['People and body', entries.slice(split)]];
+  });
 }

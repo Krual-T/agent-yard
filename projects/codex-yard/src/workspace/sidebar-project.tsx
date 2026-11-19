@@ -5,6 +5,8 @@ import type { SidebarProjectDetails, StartupProject } from '../native/startup-si
 import { projectSections, readSidebarProject, type ProjectAction } from './host.ts';
 import { ToolMenu, ToolMenuItem, ToolSubmenu } from './new-tab-tools.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
+import { ProjectMarker } from './project-marker.tsx';
+import { ProjectMarkerPicker } from './project-marker-picker.tsx';
 
 const ProjectSettings = lazy(() => import('./project-settings.tsx'));
 const ProjectMenuDialog = lazy(() => import('./project-menu-dialog.tsx'));
@@ -50,7 +52,7 @@ export function SidebarProjectRow({ project, hostId, expanded, selected, toggle,
     observer.observe(element);
     if (card === 'keyboard') element.querySelector('button')?.focus({ preventScroll: true });
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || element.querySelector('.yard-project-marker-picker:popover-open')) return;
       event.preventDefault();
       setCard(undefined);
       if (card === 'keyboard' || element.contains(document.activeElement)) toggleButton.current?.focus({ preventScroll: true });
@@ -121,7 +123,7 @@ export function SidebarProjectRow({ project, hostId, expanded, selected, toggle,
         onClick={() => { dismiss(); toggle(); }} onKeyDown={event => {
           if (event.key === 'ArrowRight') { event.preventDefault(); clear(); setCard('keyboard'); }
         }}>
-        <WorkspaceIcon name="projectOpen" /><span dir="auto">{project.label}</span>
+        <ProjectMarker appearance={project.appearance} /><span dir="auto">{project.label}</span>
       </button>
       <div className="yard-source-project-quick">
         <ToolMenu align="start" className="yard-source-project-actions" label={project.label} deferContent
@@ -150,7 +152,8 @@ export function SidebarProjectRow({ project, hostId, expanded, selected, toggle,
           onClick={() => { dismiss(); start(); }}><WorkspaceIcon name="edit" size={15} /></button>}
       </div>
       {card && <ProjectCard id={detailsId} reference={panel} project={project} hostId={hostId}
-        enter={clear} leave={leave} edit={() => openSettings('edit', toggleButton.current ?? undefined)} pin={() => void pin()} pending={pending} error={error} />}
+        enter={clear} leave={leave} edit={() => openSettings('edit', toggleButton.current ?? undefined)} pin={() => void pin()}
+        changeMarker={appearance => update({ operation: 'appearance', appearance })} pending={pending} error={error} />}
     </div>
     {error && !card && <p role="alert" className="yard-source-sidebar-error">{error}</p>}
     {editing && <Suspense fallback={null}>
@@ -162,9 +165,10 @@ export function SidebarProjectRow({ project, hostId, expanded, selected, toggle,
   </>;
 }
 
-function ProjectCard({ id, reference, project, hostId, enter, leave, edit, pin, pending, error }: {
+function ProjectCard({ id, reference, project, hostId, enter, leave, edit, pin, changeMarker, pending, error }: {
   id: string; reference: React.RefObject<HTMLElement | null>; project: StartupProject; hostId: string;
   enter(): void; leave(): void; edit(): void; pin(): void; pending: boolean; error?: string;
+  changeMarker: React.ComponentProps<typeof ProjectMarkerPicker>['change'];
 }) {
   const [details, setDetails] = useState<SidebarProjectDetails>();
   const [fault, setFault] = useState(false);
@@ -183,7 +187,7 @@ function ProjectCard({ id, reference, project, hostId, enter, leave, edit, pin, 
   return <section id={id} ref={reference} popover="manual" className="yard-source-project-card bg-surface-elevated-secondary"
     aria-label={project.label} onPointerEnter={enter} onPointerLeave={leave}>
     <header>
-      <WorkspaceIcon name="projectOpen" />
+      <ProjectMarkerPicker name={project.label} appearance={project.appearance} change={changeMarker} disabled={pending} />
       <button type="button" className="yard-source-project-card-title" onClick={edit}>{project.label}</button>
       <button type="button" disabled={pending} title={pinLabel} aria-label={pinLabel} onClick={pin}>
         <PinIcon size={13} aria-hidden="true" />

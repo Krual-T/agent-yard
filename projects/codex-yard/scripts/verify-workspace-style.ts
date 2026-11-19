@@ -28,6 +28,7 @@ const probeHeader = process.argv.includes('--probe-header');
 const probeMobileSidebar = process.argv.includes('--probe-mobile-sidebar');
 const probeSidebarActions = process.argv.includes('--probe-sidebar-actions');
 const probeProjectHover = process.argv.includes('--probe-project-hover');
+const probeProjectMarker = process.argv.includes('--probe-project-marker');
 const probeProjectOperations = process.argv.includes('--probe-project-operations');
 const probeProjectTouch = process.argv.includes('--probe-project-touch');
 const probeApproval = process.argv.includes('--probe-approval');
@@ -77,11 +78,16 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   checkSend?: (page: Page) => Promise<void>, peer?: Awaited<ReturnType<typeof createFakeCodex>>) {
   const frames: Frame[] = [];
   const sidebarProjectCalls: string[] = [];
-  if (probeProjectHover || probeProjectTouch) page.on('websocket', socket => {
+  const markerWrites: unknown[] = [];
+  if (probeProjectHover || probeProjectTouch || probeProjectMarker) page.on('websocket', socket => {
     if (!socket.url().endsWith('/native-host')) return;
     socket.on('framesent', frame => {
       const message = JSON.parse(String(frame.payload));
       if (message.type === 'fetch' && message.url === 'vscode://codex/source-sidebar-project') sidebarProjectCalls.push(JSON.parse(message.body).operation);
+      if (message.type === 'fetch' && message.url === 'vscode://codex/set-global-state') {
+        const body = JSON.parse(message.body ?? '{}');
+        if (body.key === 'project-appearances') markerWrites.push(body.value);
+      }
     });
   });
   const documentIconPath = '/images/ecosystem/apps/documents/icon.png';
@@ -302,7 +308,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     }
     await writeFile(join(directory, 'project-operations.json'), JSON.stringify({ sectionItems, newSectionText, archiveText }, null, 2));
   }
-  if (probeProjectHover) {
+  if (probeProjectHover || probeProjectMarker) {
     const projectName = 'Workspace parity project';
     const project = page.locator('[data-app-action-sidebar-project-row]').filter({ hasText: projectName });
     const actions = project.getByRole('button', { name: 'Project actions for ' + projectName, exact: true });
@@ -329,12 +335,6 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.mouse.move(0, 0);
     await edit.waitFor({ state: 'hidden' });
     if (!reference) {
-      const working = page.locator('[data-app-action-sidebar-thread-row] [aria-label="Working"]');
-      assert.equal(await working.count(), 2);
-      const thread = peer!.threads.get(firstThreadId)!;
-      peer!.threads.set(firstThreadId, { ...thread, status: { type: 'idle' } });
-      peer!.broadcast({ method: 'thread/status/changed', params: { threadId: firstThreadId, status: { type: 'idle' } } });
-      await working.first().waitFor({ state: 'detached' });
       const trigger = project.getByRole('button', { name: projectName, exact: true });
       await trigger.press('ArrowRight');
       await edit.waitFor();
@@ -354,12 +354,42 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       'The project actions menu opens next to its own button.');
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'hidden' });
+    async function exerciseMarker() {
+      const marker = page.getByRole('button', { name: 'Change marker for ' + projectName, exact: true });
+      const picker = reference ? page.locator('[data-slot="popover-content"]').last() : page.getByRole('dialog', { name: 'Project marker', exact: true });
+      const search = picker.getByRole('searchbox', { name: 'Search icons', exact: true });
+      await marker.click();
+      await search.click({ trial: true, timeout: 15_000 });
+      await take('project-marker', page, true);
+      await writeFile(join(directory, 'project-marker.txt'), await picker.ariaSnapshot());
+      await picker.getByRole('button', { name: 'Use Blue', exact: true }).click();
+      await search.fill('pencil');
+      await picker.getByRole('button', { name: 'Pencil', exact: true }).click();
+      await peer!.waitFor(message => message.method === 'project/update' &&
+        JSON.parse((message.params.metadata as Record<string, string> | undefined)?.['yard.projectAppearance'] ?? 'null')?.marker?.icon === 'edit');
+      assert.equal(await picker.isVisible(), true, 'The picker stays open after a marker change.');
+      await writeFile(join(directory, 'project-marker-after-icon.json'), JSON.stringify({ writes: markerWrites,
+        updates: peer!.calls('project/update').map(({ params }) => (params.metadata as Record<string, string> | undefined)?.['yard.projectAppearance']).filter(Boolean),
+      }, null, 2));
+      await picker.getByRole('button', { name: 'Emoji', exact: true }).click();
+      await picker.getByRole('grid', { name: 'Emojis', exact: true }).waitFor();
+      await take('project-emoji', page, true);
+      await writeFile(join(directory, 'project-emoji.txt'), (await picker.ariaSnapshot()).slice(0, 12_000));
+      await picker.getByRole('searchbox', { name: 'Search emojis', exact: true }).fill('rocket');
+      await picker.getByRole('button', { name: 'rocket', exact: true }).first().click();
+      await peer!.waitFor(message => message.method === 'project/update' &&
+        JSON.parse((message.params.metadata as Record<string, string> | undefined)?.['yard.projectAppearance'] ?? 'null')?.marker?.emoji === '🚀');
+      await page.keyboard.press('Escape');
+      await picker.waitFor({ state: 'hidden' });
+      await marker.waitFor();
+    }
     if (reference) {
       await actions.press('Enter');
       await menu.getByRole('menuitem', { name: 'Edit', exact: true }).click();
       const dialog = page.getByRole('dialog').last();
       await dialog.waitFor();
       await take('project-edit');
+      if (probeProjectMarker) await exerciseMarker();
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'hidden' });
     }
@@ -375,6 +405,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       const dialog = page.getByRole('dialog', { name: 'Edit project', exact: true });
       await dialog.getByRole('button', { name: 'Add folder', exact: true }).waitFor();
       await take('project-edit');
+      if (probeProjectMarker) await exerciseMarker();
       await dialog.getByRole('textbox', { name: 'Project name' }).fill('Renamed fixture project');
       await dialog.getByRole('button', { name: 'Add folder', exact: true }).click();
       const picker = page.getByRole('dialog', { name: 'Add folder', exact: true });
@@ -392,7 +423,29 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       await dialog.getByRole('textbox', { name: 'Project name' }).fill(projectName);
       await dialog.getByRole('button', { name: 'Save', exact: true }).click();
       await dialog.waitFor({ state: 'hidden' });
-      assert.deepEqual(sidebarProjectCalls, ['read', 'read', 'pin', 'pin', 'folders', 'edit', 'folders', 'edit']);
+      assert.deepEqual(sidebarProjectCalls.filter(operation => operation !== 'appearance'), ['read', 'read', 'pin', 'pin', 'folders', 'edit', 'folders', 'edit']);
+      if (probeProjectMarker) {
+        await page.reload({ waitUntil: 'commit' });
+        await waitForModel(page);
+        await project.locator('.yard-project-marker-emoji').filter({ hasText: '🚀' }).waitFor();
+        await project.getByText(projectName, { exact: true }).hover();
+        await page.getByRole('button', { name: 'Change marker for ' + projectName, exact: true }).click();
+        const picker = page.getByRole('dialog', { name: 'Project marker', exact: true });
+        await picker.getByRole('button', { name: 'Clear', exact: true }).click();
+        await project.locator('.yard-project-marker-emoji').waitFor({ state: 'detached' });
+        await page.keyboard.press('Escape');
+        await picker.waitFor({ state: 'hidden' });
+        assert.equal(await edit.isVisible(), true, 'Escape closes the marker picker before dismissing project details.');
+        await page.keyboard.press('Escape');
+        await edit.waitFor({ state: 'hidden' });
+      } else {
+        const working = page.locator('[data-app-action-sidebar-thread-row] [aria-label="Working"]');
+        assert.equal(await working.count(), 2);
+        const thread = peer!.threads.get(firstThreadId)!;
+        peer!.threads.set(firstThreadId, { ...thread, status: { type: 'idle' } });
+        peer!.broadcast({ method: 'thread/status/changed', params: { threadId: firstThreadId, status: { type: 'idle' } } });
+        await working.first().waitFor({ state: 'detached' });
+      }
     }
     await project.getByText(projectName, { exact: true }).hover();
     await newChat.click({ timeout: 6_000 });
@@ -1412,7 +1465,7 @@ async function createFixture(directory: string, project: string) {
       const id = '00000000-0000-4000-8000-00000000000' + (index + 1);
       backend.threads.set(id, fixtureThread(id, project, {
         name, reasoningEffort: 'high', updatedAt: date.getTime() / 1000 - 3_600 - index * 60, path: join(directory, id + '.jsonl'),
-        ...(probeProjectHover && index === 0 ? { status: { type: 'active', activeFlags: [] } as const } : {}),
+        ...((probeProjectHover || probeProjectMarker) && index === 0 ? { status: { type: 'active', activeFlags: [] } as const } : {}),
         turns: [
           ...(probeChatCopy && index === 0 ? Array.from({ length: copyHistorySize }, (_, position) =>
             fixtureTurn('export-' + position, [
@@ -1448,7 +1501,7 @@ async function createFixture(directory: string, project: string) {
       }));
     }
     backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
-    backend.handlers.set('initialize', () => ({ userAgent: probeRightTools || probeProjectHover || probeProjectOperations || probeProjectTouch ? 'codex-tui/0.169.1 (Linux)' : 'codex-tui/0.163.0 (Linux)' }));
+    backend.handlers.set('initialize', () => ({ userAgent: probeRightTools || probeProjectHover || probeProjectMarker || probeProjectOperations || probeProjectTouch ? 'codex-tui/0.169.1 (Linux)' : 'codex-tui/0.163.0 (Linux)' }));
     backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
     const { config } = backend.defaultResult('config/read', {}) as { config: Record<string, unknown> };
     backend.handlers.set('config/read', () => ({ config: { ...config, profile: null }, origins: {}, layers: null }));
@@ -1465,7 +1518,7 @@ async function createFixture(directory: string, project: string) {
         return {};
       });
     }
-    if (probeProjectHover || probeProjectOperations || probeProjectTouch) {
+    if (probeProjectHover || probeProjectMarker || probeProjectOperations || probeProjectTouch) {
       await mkdir(join(project, 'fixture-folder'), { recursive: true });
       backend.handlers.set('fs/getMetadata', async params => {
         const path = String(params.path);
@@ -1527,7 +1580,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
-          : probeProjectHover ? variants.slice(0, 2) : probeProjectOperations ? variants.slice(0, 1)
+          : probeProjectHover ? variants.slice(0, 2) : probeProjectOperations || probeProjectMarker ? variants.slice(0, 1)
           : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeActivityStream || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
@@ -1563,7 +1616,9 @@ try {
         sendVerified: sendOnly, toolRoutesVerified: probeToolRoutes, mobileSidebarVerified: probeMobileSidebar,
         searchVerified: probeSearch && entries.some(entry => entry.sourceWorkspace), homeProjectVerified: probeHomeProject,
         homeTerminalVerified: probeHomeTerminal, chatCopyVerified: probeChatCopy, recentsVerified: probeRecents,
-        activityStreamVerified: probeActivityStream, projectHoverVerified: probeProjectHover, projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch };
+        activityStreamVerified: probeActivityStream, projectHoverVerified: probeProjectHover,
+        projectMarkerVerified: probeProjectMarker && entries.some(entry => entry.sourceWorkspace),
+        projectOperationsVerified: probeProjectOperations, projectTouchVerified: probeProjectTouch };
       await writeFile(join(output, 'report.json'), JSON.stringify({ screenshots: captures[0]!.map(frame => frame.name), ...report }, null, 2));
       console.log(JSON.stringify({ output, screenshots: captures[0]!.length, ...report }));
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');

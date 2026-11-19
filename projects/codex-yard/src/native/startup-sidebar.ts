@@ -3,9 +3,10 @@ import type { ObjectValue } from './protocol.ts';
 import type { ThreadReadState } from '../../lib/codex-protocol.ts';
 import { comparePriorityThreads } from './thread-priority.ts';
 import type { PriorityThread } from './thread-priority.ts';
+import { readProjectAppearance, type ProjectAppearance } from './project-appearance.ts';
 
 export interface StartupThread { id: string; title: string; projectId: string | null; active?: true }
-export interface StartupProject { id: string; label: string; pinned?: true }
+export interface StartupProject { id: string; label: string; pinned?: true; appearance?: ProjectAppearance }
 export interface SidebarProjectDetails { roots: string[]; count: number; active: number; partial: boolean }
 export interface StartupHost { hostId: string; displayName: string; autoConnect: boolean }
 export type StartupProjectSelection = { type: 'local'; projectId: string } | { type: 'unavailable' };
@@ -62,7 +63,11 @@ export function startupSidebar(threads: ObjectValue[], globals: ObjectValue, rec
   const local = hostId === 'local';
   const projectRoots = sidebarProjectRoots(globals, hostId);
   const pinnedProjects = new Set(Array.isArray(globals['pinned-project-ids']) ? globals['pinned-project-ids'] : []);
-  const projects: StartupProject[] = projectRoots.map(({ id, label }) => ({ id, label, ...(pinnedProjects.has(id) ? { pinned: true } : {}) }));
+  const appearances = record(globals['project-appearances']);
+  const projects: StartupProject[] = projectRoots.map(({ id, label }) => {
+    const appearance = readProjectAppearance(appearances[id]);
+    return { id, label, ...(pinnedProjects.has(id) ? { pinned: true } : {}), ...(appearance ? { appearance } : {}) };
+  });
   const projectFor = sidebarThreadProject(globals, hostId, projectRoots);
   return {
     projects,

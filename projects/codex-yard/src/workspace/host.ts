@@ -1,6 +1,7 @@
 import type { HostMessage } from '../native/protocol.ts';
 import { readWorkspaceHistory, requestWorkspaceRpc } from '../native/browser-workspace-rpc.ts';
 import type { SidebarProjectDetails, StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
+import type { ProjectAppearance } from '../native/project-appearance.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
 import type { ProjectSection, ProjectSectionDestination } from '../native/browser-sidebar-sections.ts';
 import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
@@ -48,7 +49,8 @@ export const readProjectFolders = (hostId: string, id: string) =>
 export const archiveProjectTargets = (hostId: string, id: string) =>
   host.workbenchSidebarProject(hostId, id, { operation: 'archive-targets' }) as Promise<string[]>;
 export const browseProjectFolders = (hostId: string, path?: string) => host.workbenchBrowseProjectFolders(hostId, path);
-export type ProjectAction = { operation: 'pin'; pinned: boolean } | { operation: 'edit'; name: string; roots?: string[] } | { operation: 'remove' };
+export type ProjectAction = { operation: 'pin'; pinned: boolean } | { operation: 'edit'; name: string; roots?: string[] }
+  | { operation: 'appearance'; appearance: ProjectAppearance | null } | { operation: 'remove' };
 export const updateSidebarProject = (hostId: string, id: string, action: ProjectAction) =>
   host.workbenchSidebarProject(hostId, id, action);
 export const projectSections = host.workbenchProjectSections;

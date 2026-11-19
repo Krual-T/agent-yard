@@ -1,5 +1,6 @@
 // Fixed renderer version boundary. Preloads and imports must use the same URL
 // so the original application keeps one React runtime and shared module state.
+import { projectIconCatalog, type ProjectIcon } from './project-appearance.ts';
 import { webRendererPrefix } from './visualizations.ts';
 const asset = (name: string) => webRendererPrefix + '/assets/' + name;
 export const startupApplicationFile = 'app-initial-a68277f60b93.js';
@@ -15,6 +16,7 @@ export const rendererAssets = {
   userMessageStyle: asset('user-message-5f3d424c6182.css'),
   primary: asset('app-primary-f5ea123a0407.js'),
   locale: asset('zh-CN-7ba80cbb133d.js'),
+  symbols: asset('browser-ccfd8879f63d.js'),
 };
 
 // Static geometry from the pinned renderer's icon catalog. The source
@@ -35,4 +37,7 @@ export const workspaceIconNames = {
   close: 'xmark-md-light-16',
   panelExpand: 'arrow-up-right-arrow-down-left-sm-light-16',
   panelCollapse: 'arrow-down-left-arrow-up-right-sm-light-16',
+  ...(Object.fromEntries(Object.entries(projectIconCatalog).flatMap(([id, [, name]]) => name
+    ? [['project:' + id, name], ['picker:' + id, name.replace(/-16$/, '-20')]] : [])) as
+    Record<`${'project' | 'picker'}:${Exclude<ProjectIcon, 'plane'>}`, string>),
 } as const;

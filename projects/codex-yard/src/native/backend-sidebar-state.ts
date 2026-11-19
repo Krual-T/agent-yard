@@ -700,6 +700,15 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       await saveClientValue('pinned-project-ids', pinned ? [...ids, projectId] : ids);
     });
   }
+  async function setProjectAppearance(hostId: string, projectId: string, appearance: unknown) {
+    if (supportsHost(hostId)) return setProjectMetadata(hostId, projectId, { appearance });
+    return enqueue(hostId, async () => {
+      const appearances = { ...record(legacy['project-appearances']) };
+      if (appearance === undefined) delete appearances[projectId];
+      else appearances[projectId] = appearance;
+      await saveClientValue('project-appearances', appearances);
+    });
+  }
   async function editProject(hostId: string, projectId: string, update: { name: string; roots?: string[] } | null) {
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
@@ -912,7 +921,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   }
   return { supportsHost, ensureHost, refreshHost, observeResponse, observeThreadList: (hostId: string, value: unknown) => observeResponse(hostId, 'thread/list', value),
     observeBackend, persistenceGlobals, snapshotForPersistence: persistenceGlobals, request, pins, sectionSnapshot, cachedSectionSnapshot, setSections,
-    getAssignment, setAssignment, restoreAssignment, resolveProjectId, setProjectMetadata, setProjectPinned, editProject, setProjectOrder, projectThreadIds, ownsGlobal, setGlobal, forgetHost, stageClientAssignments,
+    getAssignment, setAssignment, restoreAssignment, resolveProjectId, setProjectMetadata, setProjectPinned, setProjectAppearance, editProject, setProjectOrder, projectThreadIds, ownsGlobal, setGlobal, forgetHost, stageClientAssignments,
     hostForThread: (threadId: string) => knownThreadHosts.get(threadId) ?? 'local',
     projects: (hostId = 'local') => state(hostId).projects.map(project => ({ ...project })),
     async flush() { await Promise.all([...hosts.values()].map(host => host.pending.catch(() => {}))); },
