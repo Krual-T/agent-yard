@@ -62,6 +62,18 @@ sources:
   resource: conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b
   author: human:tang-shaokun
   title: 本人明确先做事件驱动，举例复盘订阅时间点事件、飞书新增任务且@Jarvis后启动处理
+- id: public-main-sync-20261119
+  resource: https://github.com/Krual-T/codex-yard/commit/11b3563488f48b2ea6c6bd6af55820396b06dfde
+  author: agent:jarvis
+  title: 11月19日将最新Yard模块快照快进发布到独立仓库main
+- id: public-main-ci-20261119
+  resource: https://github.com/Krual-T/codex-yard/actions/runs/44443315437
+  author: project:codex-yard
+  title: 新发布提交的安装、类型检查与348项测试通过
+- id: public-standalone-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/publication-20261119/standalone-validation.json
+  author: agent:jarvis
+  title: GitHub干净clone、8766独立实例、40项功能回归及真实模型界面验收
 - id: public-main-sync-20261118
   resource: https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e
   author: agent:jarvis
@@ -201,7 +213,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-19T01:17:47+08:00'
+  at: '2026-11-19T10:45:02+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -320,6 +332,12 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 本人反馈 Codex Yard 无法添加 SSH、无法固定，随后明确要求把仓库挪到 LifeKernel 维护。源码、测试、说明、许可证与运行必需的固定资源从独立仓库 `main@bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c` 通过 Git subtree 导入 `projects/codex-yard/`，完整 `main` 历史随导入保留。日常开发改用 LifeKernel 分支、工作树与本地提交；独立仓库的其他主题分支继续保留。
 
 2026-11-18 首轮按本人要求推送最新版，独立仓库 `main` 从 `bf1ac091` 快进至 [3ea20408](https://github.com/Krual-T/codex-yard/commit/3ea20408ed4e64c565bed468012e6e66bfeff66e)，内容对应 LifeKernel `main@fb87a995` 的 Yard 模块，包含截至 `cfa545a2` 的启动优化、对话滚动与运行中历史恢复等已合入成果。隔离发布工作树通过类型检查与全部251项测试，[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44132197053) 也已成功；这一轮未更新运行服务。同日后续 DeepSeek 接入的部署及第二轮发布见上方正式服务记录。
+
+2026-11-19 再次按本人要求同步，独立仓库 `main` 从 `aca30b56` 快进至 [11b35634](https://github.com/Krual-T/codex-yard/commit/11b3563488f48b2ea6c6bd6af55820396b06dfde)。内容树等于 LifeKernel `e779ffc7` 的 Yard 模块，最近实现为 `e6c4212b`，共更新90个文件，包含启动、侧栏、侧边对话、已读状态和发送修复。发布以前一公开版本为唯一父节点，新增可达历史只有这一条快照提交；类型检查、348项测试与[公开CI](https://github.com/Krual-T/codex-yard/actions/runs/44443315437)通过。[发布回执](../../projects/codex-yard/.local/publication-20261119/result.json)。
+
+本人随后要求从 GitHub 重新拉取并在另一端口单独验证。干净 `main@11b35634` 副本位于本机 `worktrees/codex-yard/github-standalone-20261119/`，测试服务为 `http://127.0.0.1:8766`，独立数据目录为 `~/.local/share/codex-yard-verify-20261119/`。隐藏桌面App安装后完成离线安装与构建；服务复用已授权的独立CLI `0.169.1` 后端。首次完整界面约9.7秒，真实模型的API调用与网页发送、设置、侧栏草稿和390px窄屏通过；历史、侧边对话、发送、启动草稿及预览合计40项回归通过。离线复杂页面按文档使用匿名配置快照，预览脚本另补齐中英文模型提示框处理；测试服务本身使用全新Yard数据，未配置该快照。
+
+此次确认了[收尾空回复导致重开正文缺失](codex-yard/history-recovery-empty-final.md)，原文仍在完整历史中，展开该轮Work可恢复显示。启动时还遇到数据目录过长超过Unix socket路径限制，已改用上述短路径。测试实例和复现会话保留，当前在线状态需实时查询。[独立验收记录](../../projects/codex-yard/.local/publication-20261119/standalone-validation.json)。
 
 本次直接执行 `git subtree split` 的结果含 LifeKernel 私有祖先，发布改用以前一个公开 `main` 为唯一父节点的模块快照提交。发布树与最新模块内容完全一致，新可达历史仅一个提交。后续向独立仓库同步时，仍需核对完整可达历史和目录范围；本次版本对应及验证结果见[发布记录](../../projects/codex-yard/.local/publication-20261118/result.json)。
 
