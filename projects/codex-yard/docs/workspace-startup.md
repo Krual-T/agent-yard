@@ -173,6 +173,8 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 网页全屏时用同一个 ProseMirror 实例显示底部紧凑输入框；空白工具页保持不显示输入框。`verify-embedded-browser.ts --source --compact` 在 320、390、800 和 1280px 逐个命中编辑器、附件、侧栏、页签和退出按钮，核对浮动态写入与切回后的草稿。见 `.local/workspace-browser-compact-source-final/result.json`。原版自身复测在工具页和会话页没有像素差异，首页输入区有 25 个差异像素，见 `.local/workspace-style-right-control-reference/report.json`；像素门槛未放宽。
 
+品牌菜单复用原版转发管理窗口。点击管理项才下载组件并读取现有规则；键盘打开菜单、Escape 返回及关闭管理后回焦均有隔离测试。菜单截图仍有 11,044 个差异像素，管理窗口所在页有 4,460 个。见 `.local/workspace-style-product-menu-built/report.json`。浮动输入框使用目标工具链支持的选择器，Chromium 的四种宽度检查继续通过，见 `.local/workspace-browser-compact-compatible/result.json`。
+
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 
 候选页先执行宿主脚本，连接和第一批本地会话读取与样式下载重叠，工作区挂载时复用同一个请求。候选不跑原版的侧栏分组刷新，本身的侧栏样式响应支持 gzip，样式内容未变。相同合成样本用 10 Mbps、50 ms 模拟网络，三轮冷导航中宿主握手为 296–331 ms，首批会话数据为 317–353 ms，左栏和真实编辑器同时可用为 639–652 ms，按键绘制为 794–847 ms；接着点会话到历史绘制为从导航起 961–1,029 ms。起始对照见 `.local/source-startup-profile-shaped/result.json`，本轮见 `.local/source-startup-profile-reduced/result.json`。这些数据反映候选同机隔离路径，正式 HTTPS 验收尚未运行。

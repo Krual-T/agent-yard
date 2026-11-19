@@ -9,7 +9,7 @@ import { profileLabel, sendHostMessage } from './host.ts';
 export const workspacePlugins = '/?initialRoute=/plugins';
 let petMounted = false;
 
-function settingsUrl(section: string, returnRoute?: string) {
+export function settingsUrl(section: string, returnRoute?: string) {
   const query = new URLSearchParams({ initialRoute: '/settings/' + section });
   if (returnRoute) query.set('workspaceReturn', returnRoute);
   return '/?' + query;

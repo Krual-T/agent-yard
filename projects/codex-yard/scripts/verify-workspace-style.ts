@@ -31,6 +31,7 @@ const probeApproval = process.argv.includes('--probe-approval');
 const probeMessages = process.argv.includes('--probe-messages');
 const probeActivity = process.argv.includes('--probe-activity');
 const probeProfile = process.argv.includes('--probe-profile');
+const probeProduct = process.argv.includes('--probe-product');
 const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
 const probeSearch = process.argv.includes('--probe-search');
@@ -75,6 +76,21 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   if (probeOutputs) page.on('request', request => {
     if (new URL(request.url()).pathname === documentIconPath) documentIconRequested = true;
   });
+  const forwardingCalls: string[] = [];
+  const forwardingChunks: string[] = [];
+  if (probeProduct) {
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith('/source-chunks/port-forwarding-view-')) forwardingChunks.push(path);
+    });
+    page.on('websocket', socket => {
+      if (!socket.url().endsWith('/native-host')) return;
+      socket.on('framesent', frame => {
+        const message = JSON.parse(String(frame.payload));
+        if (message.type === 'fetch' && message.url === 'vscode://codex/port-forwarding') forwardingCalls.push(JSON.parse(message.body).operation);
+      });
+    });
+  }
   const scheduledRequests = new Set<string>();
   const scheduledResponses: Array<{ responseType?: string; error?: string }> = [];
   if (probeScheduleFork) page.on('websocket', socket => {
@@ -209,6 +225,30 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.keyboard.press('Escape');
   }
   await take('home');
+  if (probeProduct) {
+    const trigger = page.getByRole('button', { name: 'Switch mode, current mode: Codex', exact: true });
+    const openForwarding = page.getByRole('menuitem', { name: /^端口转发管理/ });
+    assert.deepEqual(forwardingChunks, []);
+    assert.deepEqual(forwardingCalls, []);
+    await trigger.press('Enter');
+    await openForwarding.waitFor();
+    await take('product-menu');
+    await page.keyboard.press('Escape');
+    await openForwarding.waitFor({ state: 'hidden' });
+    assert.equal(await trigger.evaluate(element => element === document.activeElement), true);
+    assert.deepEqual(forwardingChunks, []);
+    assert.deepEqual(forwardingCalls, []);
+    await trigger.press('Enter');
+    await openForwarding.press('Enter');
+    const dialog = page.getByRole('dialog', { name: '端口转发管理', exact: true });
+    await dialog.getByRole('combobox', { name: '本设备', exact: true }).waitFor();
+    assert.ok(forwardingCalls.length > 0 && forwardingCalls.every(operation => operation === 'list'));
+    assert.equal(forwardingChunks.length, reference ? 0 : 1);
+    await take('port-forwarding');
+    await dialog.getByRole('button', { name: '关闭端口转发管理', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    if (!reference) assert.equal(await trigger.evaluate(element => element === document.activeElement), true);
+  }
   if (probeRecents && peer) {
     const scroll = page.locator('[data-app-action-sidebar-scroll], .yard-source-nav');
     const rows = page.locator('[data-app-action-sidebar-section-heading="Recents"]')
@@ -1091,7 +1131,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.

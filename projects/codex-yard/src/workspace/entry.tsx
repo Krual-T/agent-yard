@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
@@ -16,6 +16,7 @@ import { useCommandApprovals } from './command-approvals.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { HomeTerminal } from './home-terminal.tsx';
 import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
+import { SidebarProduct } from './sidebar-product.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import './workspace.css';
@@ -251,9 +252,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, co
   }
   return <div id="app-shell-sidebar" className="select-none relative box-border flex h-full w-full isolate flex-col">
     <div className="yard-source-brand">
-      <img alt="" width="22" height="22" src="/brand/icon.svg" />
-      <span className="yard-source-brand-wide">Codex Yard</span><span className="yard-source-brand-compact">Yard</span>
-      <ChevronDown size={12} className="text-tertiary" />
+      <SidebarProduct returnRoute={active} />
       <button type="button" className="yard-source-search" title="Search" aria-label="Search" aria-haspopup="dialog"
         aria-expanded={searchOpen} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}><WorkspaceIcon name="search" /></button>
     </div>
