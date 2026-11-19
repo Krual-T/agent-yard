@@ -1,18 +1,23 @@
-import { Folder, MessageCircle, Pin, PinOff } from 'lucide-react';
+import { Archive, Check, Folder, List, MessageCircle, Pin, PinOff } from 'lucide-react';
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { ProjectSection, ProjectSectionDestination } from '../native/browser-sidebar-sections.ts';
 import type { SidebarProjectDetails, StartupProject } from '../native/startup-sidebar.ts';
-import { readSidebarProject, type ProjectAction } from './host.ts';
-import { ToolMenu, ToolMenuItem } from './new-tab-tools.tsx';
+import { projectSections, readSidebarProject, type ProjectAction } from './host.ts';
+import { ToolMenu, ToolMenuItem, ToolSubmenu } from './new-tab-tools.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 
 const ProjectSettings = lazy(() => import('./project-settings.tsx'));
+const ProjectMenuDialog = lazy(() => import('./project-menu-dialog.tsx'));
+type ProjectDialog = 'edit' | 'remove' | 'section' | 'files' | 'archive';
 
-export function SidebarProjectRow({ project, hostId, expanded, selected, toggle, start, update }: {
+export function SidebarProjectRow({ project, hostId, expanded, selected, toggle, start, update, sections, setSections, onArchived }: {
   project: StartupProject; hostId: string; expanded: boolean; selected: boolean;
   toggle(): void; start?: () => void; update(action: ProjectAction): Promise<void>;
+  sections: ProjectSection[]; setSections(next: ProjectSection[]): void;
+  onArchived(ids: string[], failed: number): void;
 }) {
   const [card, setCard] = useState<'pointer' | 'keyboard'>();
-  const [editing, setEditing] = useState<'edit' | 'remove'>();
+  const [editing, setEditing] = useState<ProjectDialog>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const row = useRef<HTMLDivElement>(null);
@@ -71,11 +76,26 @@ export function SidebarProjectRow({ project, hostId, expanded, selected, toggle,
       if (element.matches(':popover-open')) element.hidePopover();
     };
   }, [card]);
-  function openSettings(mode: 'edit' | 'remove', trigger?: HTMLElement) {
+  function openSettings(mode: ProjectDialog, trigger?: HTMLElement) {
     restore.current = trigger ?? row.current?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]') ?? toggleButton.current;
     dismiss();
     setEditing(mode);
   }
+  function closeSettings() {
+    setEditing(undefined);
+    requestAnimationFrame(() => restore.current?.focus({ preventScroll: true }));
+  }
+  async function locate(destination: ProjectSectionDestination) {
+    const next = await projectSections.move(project.id, destination);
+    setSections(next);
+    requestAnimationFrame(() => {
+      const moved = Array.from(document.querySelectorAll<HTMLElement>('[data-app-action-sidebar-project-id]')).find(row =>
+        row.dataset.appActionSidebarProjectId === project.id);
+      moved?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.focus({ preventScroll: true });
+    });
+  }
+  const showError = (failure: unknown) => setError(failure instanceof Error ? failure.message : String(failure));
+  const sectionId = sections.find(section => section.projectIds.includes(project.id))?.id;
   async function pin() {
     if (pending) return;
     setError(undefined);
@@ -104,11 +124,25 @@ export function SidebarProjectRow({ project, hostId, expanded, selected, toggle,
         <WorkspaceIcon name="projectOpen" /><span dir="auto">{project.label}</span>
       </button>
       <div className="yard-source-project-quick">
-        <ToolMenu align="start" className="yard-source-project-actions" label={project.label}
+        <ToolMenu align="start" className="yard-source-project-actions" label={project.label} deferContent
           triggerButton={<button type="button" title="Project actions" aria-label={'Project actions for ' + project.label}
             onClick={dismiss}><WorkspaceIcon name="more" size={14} /></button>}>
           <ToolMenuItem onSelect={() => void pin()}><PinIcon size={15} aria-hidden="true" />{pinLabel}</ToolMenuItem>
           <ToolMenuItem onSelect={() => openSettings('edit')}><WorkspaceIcon name="gear" />Edit</ToolMenuItem>
+          <div role="separator" />
+          <ToolSubmenu label="Section" icon={<List size={15} aria-hidden="true" />} onOpen={() => {
+            setError(undefined);
+            void projectSections.load().then(setSections, showError);
+          }}>
+            {sections.map(section => <ToolMenuItem key={section.id} onSelect={() => void locate({ id: section.id }).catch(showError)}>
+              {section.name}{sectionId === section.id && <Check size={14} aria-hidden="true" />}
+            </ToolMenuItem>)}
+            {sectionId && <ToolMenuItem onSelect={() => void locate(null).catch(showError)}>Remove from section</ToolMenuItem>}
+            <ToolMenuItem onSelect={() => openSettings('section')}><WorkspaceIcon name="projectOpen" />New section…</ToolMenuItem>
+          </ToolSubmenu>
+          {hostId === 'local' && <ToolMenuItem onSelect={() => openSettings('files')}><WorkspaceIcon name="projectOpen" />Open in File Manager</ToolMenuItem>}
+          <div role="separator" />
+          <ToolMenuItem onSelect={() => openSettings('archive')}><Archive size={15} aria-hidden="true" />Archive chats</ToolMenuItem>
           <div role="separator" />
           <ToolMenuItem onSelect={() => openSettings('remove')}><WorkspaceIcon name="close" />Remove project</ToolMenuItem>
         </ToolMenu>
@@ -120,10 +154,10 @@ export function SidebarProjectRow({ project, hostId, expanded, selected, toggle,
     </div>
     {error && !card && <p role="alert" className="yard-source-sidebar-error">{error}</p>}
     {editing && <Suspense fallback={null}>
-      <ProjectSettings mode={editing} project={project} hostId={hostId} apply={update} close={() => {
-        setEditing(undefined);
-        requestAnimationFrame(() => restore.current?.focus({ preventScroll: true }));
-      }} />
+      {editing === 'edit' || editing === 'remove' ?
+        <ProjectSettings mode={editing} project={project} hostId={hostId} apply={update} close={closeSettings} /> :
+        <ProjectMenuDialog mode={editing} project={project} hostId={hostId} createSection={name => locate({ name })}
+          onArchived={onArchived} close={closeSettings} />}
     </Suspense>}
   </>;
 }

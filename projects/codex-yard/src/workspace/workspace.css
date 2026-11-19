@@ -182,6 +182,17 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-project-edit footer .yard-source-project-danger { background: color-mix(in srgb, var(--color-text-danger) 10%, transparent); color: var(--color-text-danger); }
 .yard-source-project-edit form .yard-source-project-danger { margin-inline-end: auto; }
 .yard-source-project-edit button:disabled { opacity: .5; }
+.yard-source-project-command { width: min(420px, calc(100vw - 32px)); }
+.yard-source-project-command h2 { margin-block-end: 4px; }
+.yard-source-project-command p { color: var(--color-text-tertiary); font-size: var(--text-base); line-height: 21px; overflow-wrap: anywhere; }
+.yard-source-project-command footer { margin-block-start: 12px; }
+.yard-source-project-command .yard-source-project-cancel { border: 1px solid var(--color-border); background: var(--color-surface); }
+.yard-source-project-command .yard-source-project-cancel:focus-visible { color: var(--color-text-tertiary); outline: 2px solid var(--color-ring, #0d8bff); }
+.yard-source-section-name { display: block; width: 100%; margin-block-start: 12px; padding: 0 10px; min-height: 36px; border: 1px solid var(--color-border); border-radius: 8px; }
+.yard-source-section-name:focus { border-color: var(--color-ring, #0d8bff); background: var(--color-surface); outline: none; }
+.yard-source-project-browser { width: min(680px, calc(100vw - 32px)); }
+.yard-source-project-browser .yard-source-files { height: min(65dvh, 520px); }
+.yard-source-sidebar-empty { padding: 6px 8px; min-height: 32px; font-size: var(--text-base); color: var(--color-text-quaternary, var(--color-text-tertiary)); }
 .yard-source-project-more { display: block; margin-block: 4px; margin-inline-start: 32px; min-height: 30px; border-radius: 8px; color: var(--color-text-tertiary); font-size: var(--text-base); }
 .yard-source-project-more:is(:hover, :focus-visible) { color: var(--color-text-primary); }
 .yard-source-recent-more:not(:focus-visible) { display: block; height: 1px; width: 1px; padding: 0; clip-path: inset(50%); white-space: nowrap; }
@@ -321,6 +332,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-message-icon { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 9.375px; color: var(--yard-workspace-muted); }
 .yard-source-message-icon:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
 .yard-source-message-menu { position: fixed; inset: auto; margin: 0; max-width: calc(100vw - 16px); padding: 4px; border: 0; outline: 1px solid var(--color-border-overlay); border-radius: 16px; box-shadow: var(--shadow-dropdown-overlay); color: var(--color-text-primary); font: 13px var(--font-ui-family, var(--font-sans-default)); }
+.yard-source-message-menu[data-rendered="false"] { visibility: hidden; }
 .yard-source-message-menu button { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border-radius: 12px; text-align: start; }
 .yard-source-message-menu button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
 .yard-source-message-menu.yard-source-project-actions {
@@ -328,6 +340,12 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
   font-weight: 430; line-height: 20px; box-shadow: var(--shadow-lg, var(--shadow-dropdown-overlay));
 }
 .yard-source-project-actions button { width: 100%; min-height: 28.56px; outline: none; }
+.yard-source-project-actions button[aria-expanded="true"] { background: var(--color-background-primary-ghost-hover); }
+.yard-source-message-menu.yard-source-project-submenu { min-width: 180px; max-height: calc(100dvh - 16px); margin: 0; overflow-y: auto; }
+.yard-source-submenu-chevron { margin-inline-start: auto; color: var(--color-text-tertiary); }
+@media (hover: hover) {
+  .yard-source-nav h2:not(:hover, :focus-within) > .yard-source-projects-toggle[aria-expanded="true"] > svg { opacity: 0; }
+}
 .yard-source-project-actions [role="separator"] { margin: 4px 8px; border-block-start: 1px solid var(--color-border); }
 .yard-source-earlier-messages { display: flex; align-items: center; justify-content: flex-start; gap: 4px; padding-block-end: 6px; border-bottom: 1px solid var(--color-border); color: var(--color-text-tertiary); text-align: start; }
 .yard-source-earlier-messages:hover { color: var(--color-text-primary); }

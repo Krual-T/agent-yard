@@ -2,6 +2,7 @@ import type { HostMessage } from '../native/protocol.ts';
 import { readWorkspaceHistory, requestWorkspaceRpc } from '../native/browser-workspace-rpc.ts';
 import type { SidebarProjectDetails, StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
+import type { ProjectSection, ProjectSectionDestination } from '../native/browser-sidebar-sections.ts';
 import type { BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
 import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import type { publicPermissions } from '../../lib/permissions.ts';
@@ -21,6 +22,7 @@ type WorkspaceWindow = Window & {
   }>;
   workbenchSelectLocalProject(projectId?: string): Promise<{ success: boolean }>;
   workbenchSidebarProject(hostId: string, projectId: string, fields: Record<string, unknown>): Promise<unknown>;
+  workbenchProjectSections: { snapshot(): ProjectSection[]; load(): Promise<ProjectSection[]>; move(id: string, destination: ProjectSectionDestination): Promise<ProjectSection[]> };
   workbenchBrowseProjectFolders(hostId: string, directoryPath?: string): Promise<{
     directoryPath: string; parentPath: string | null; entries: WorkspaceEntry[];
   }>;
@@ -43,10 +45,13 @@ export const readSidebarProject = (hostId: string, id: string) =>
   host.workbenchSidebarProject(hostId, id, { operation: 'read' }) as Promise<SidebarProjectDetails>;
 export const readProjectFolders = (hostId: string, id: string) =>
   host.workbenchSidebarProject(hostId, id, { operation: 'folders' }) as Promise<{ roots: string[] }>;
+export const archiveProjectTargets = (hostId: string, id: string) =>
+  host.workbenchSidebarProject(hostId, id, { operation: 'archive-targets' }) as Promise<string[]>;
 export const browseProjectFolders = (hostId: string, path?: string) => host.workbenchBrowseProjectFolders(hostId, path);
 export type ProjectAction = { operation: 'pin'; pinned: boolean } | { operation: 'edit'; name: string; roots?: string[] } | { operation: 'remove' };
 export const updateSidebarProject = (hostId: string, id: string, action: ProjectAction) =>
   host.workbenchSidebarProject(hostId, id, action);
+export const projectSections = host.workbenchProjectSections;
 export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
 
 export type WorkspaceEntry = { name: string; path: string; type: 'directory' | 'file' };

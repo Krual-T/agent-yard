@@ -17,7 +17,7 @@ import { HistoryStartup, initialWorkspaceRoute, parseWorkspaceThreadRoute, sourc
 import { readWorkspaceHistory } from './browser-workspace-rpc.ts';
 import { BrowserThreadReadState } from './browser-thread-read-state.ts';
 import { BrowserStateConvergence } from './browser-state-convergence.ts';
-import { BrowserSidebarSections, sectionAtom } from './browser-sidebar-sections.ts';
+import { BrowserSidebarSections, sectionAtom, type ProjectSectionDestination } from './browser-sidebar-sections.ts';
 import { BrowserSidebarOrders } from './browser-sidebar-orders.ts';
 import { BrowserSidechatThreads } from './browser-sidechat-threads.ts';
 
@@ -347,6 +347,11 @@ Object.assign(window, {
   }),
   workbenchSidebarProject: (hostId: string, projectId: string, fields: Record<string, unknown>) =>
     requestHost('source-sidebar-project', { ...fields, hostId, projectId }),
+  workbenchProjectSections: {
+    snapshot: () => sidebarSections.projectSections(),
+    load: () => sidebarSections.load().then(() => sidebarSections.projectSections()),
+    move: (id: string, destination: ProjectSectionDestination) => sidebarSections.moveProject(id, destination),
+  },
   workbenchBrowseProjectFolders: (hostId: string, directoryPath?: string) =>
     requestHost('remote-workspace-directory-entries', { hostId, directoryPath, directoriesOnly: true }),
   workbenchTerminal: {

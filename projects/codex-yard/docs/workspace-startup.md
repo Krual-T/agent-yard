@@ -191,4 +191,8 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 同机 10 Mbps、50 ms 三轮冷缓存直达会话中，左栏、历史和真实编辑器同时绘制为 686–709 ms；实际输入绘制从导航起为 963–1,049 ms，两轮超过一秒，含自动化发出按键的耗时。见 `.local/source-startup-project-10mbps/result.json`。正式 HTTPS 门禁未运行。
 
+项目菜单接入分组、新建分组、打开项目目录及批量归档。分组沿用原版偏好，从磁盘恢复项目位置；浏览器在文件面板打开目录。归档前从宿主取得完整项目范围；发现会话范围或运行轮次变化时要求重新确认，不中断未经确认的轮次。`--probe-project-operations` 核对原版菜单及确认框，并验证候选的分组刷新、取消归档、运行中重新确认和保留无关会话，见 `.local/workspace-style-project-operations-positioned/report.json`。最终菜单在打开时才挂载内容；鼠标、键盘及窄屏触控通过，报告见 `.local/workspace-style-project-hover-lazy/report.json` 和 `.local/workspace-style-project-touch-lazy/report.json`。浅色项目菜单的截图差异从 31,494 降到 14,423 像素，深色从 31,649 降到 12,829，整页门禁仍未通过。356 项测试通过，真实 CLI 回归见 `.local/workspace-source-cli-project-operations/report.json`。
+
+同条件冷缓存直达会话，提前挂载菜单时三轮为 755–810 ms，同时测到 1,140–1,228 ms 键入绘制；按需挂载后三轮为 689–799 ms、1,009–1,154 ms。见 `.local/source-startup-project-menu/result.json` 和 `.local/source-startup-project-menu-lazy/result.json`。
+
 报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、复杂工作过程、SSH 管理、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。

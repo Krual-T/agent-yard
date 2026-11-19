@@ -2,8 +2,8 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, Pan
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
-import type { StartupHost, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onThreadName, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError } from './host.ts';
+import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -65,7 +65,7 @@ type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string 
 type ArchiveTarget = { id: string; hostId: string; title: string };
 type ThreadTarget = ArchiveTarget & { pinned: boolean; key: string };
 
-function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, updateProject, connect, rename, pin, archive, loadOlder, commands }: {
+function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, updateProject, connect, rename, pin, archive, projectArchived, loadOlder, commands }: {
   data: StartupSidebar | undefined;
   remotes: Array<StartupHost & RemoteSidebar>;
   active?: string;
@@ -77,10 +77,12 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
   rename(id: string, name: string, hostId: string): Promise<void>;
   pin(id: string, pinned: boolean, hostId: string): Promise<void>;
   archive(target: ArchiveTarget, trigger: HTMLElement): Promise<void>;
+  projectArchived(hostId: string, ids: string[], failed: number): void;
   loadOlder(hostId: string, cursor: string): Promise<void>;
   commands(): WorkspaceCommand[];
 }) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
+  const [customSections, setCustomSections] = useState(projectSections.snapshot);
   const [projectLimits, setProjectLimits] = useState<Map<string, number>>(() => new Map());
   const [recentLimits, setRecentLimits] = useState(() => new Map<string, number>());
   const [pageErrors, setPageErrors] = useState(() => new Map<string, string>());
@@ -229,49 +231,70 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
       else projectThreads.set(thread.projectId, [thread]);
     }
     const projectRow = selected?.projectId && projectThreads.get(selected.projectId)?.indexOf(selected);
+    const projects = [...data.projects].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+    const custom = customSections.flatMap(section => {
+      const members = section.projectIds.flatMap(id => projects.find(project => project.id === id) ?? []);
+      return members.length ? [{ ...section, members }] : [];
+    });
+    const placed = new Map(custom.flatMap(section => section.members.map(project => [project.id, section.id])));
+    const recents = placed.size ? unpinned.filter(thread => !thread.projectId || !placed.has(thread.projectId)) : unpinned;
     const recentLimit = recentLimits.get(hostId) ?? recentPageRows;
     const pageError = pageErrors.get(hostId);
     const recentsGroup = 'recents:' + hostId;
     const projectsGroup = 'projects:' + hostId;
     const showingRecents = !closed.has(recentsGroup);
     const showingProjects = !closed.has(projectsGroup);
+    const sectionGroup = (id: string) => 'custom:' + hostId + ':' + id;
+    const selectedGroup = selected?.projectId ? placed.get(selected.projectId) : undefined;
     const selectedSection = selected && pinnedIds.has(selected.id) ? 'pinned'
-      : showingProjects && selected?.projectId && typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
+      : (selectedGroup ? !closed.has(sectionGroup(selectedGroup)) : showingProjects) && selected?.projectId &&
+        typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
         projectRow < (projectLimits.get(projectKey(selected.projectId)) ?? projectPreviewRows) &&
         data.projects.some(project => project.id === selected.projectId) ? 'project' : 'recent';
+    function projectNode(project: StartupProject) {
+      const key = projectKey(project.id);
+      const threads = projectThreads.get(project.id) ?? [];
+      const limit = projectLimits.get(key) ?? projectPreviewRows;
+      return <div key={project.id}>
+        <SidebarProjectRow project={project} hostId={hostId} expanded={!closed.has(key)}
+          selected={hostId === 'local' && selectedProjectId === project.id} toggle={() => toggleGroup(key)}
+          start={hostId === 'local' ? () => newChat(project.id) : undefined} update={action => updateProject(hostId, project.id, action)}
+          sections={customSections} setSections={setCustomSections} onArchived={(ids, failed) => projectArchived(hostId, ids, failed)} />
+        {!closed.has(key) && <>
+          {threads.slice(0, limit).map(thread => row(thread, hostId, 'project', selectedSection))}
+          {threads.length > limit && <button type="button" className="yard-source-project-more"
+            onClick={() => setProjectLimits(previous => new Map(previous).set(key, (previous.get(key) ?? projectPreviewRows) + 10))}>
+            Show more
+          </button>}
+        </>}
+      </div>;
+    }
     return <>
       {pinned.length ? <section><h2>Pinned</h2>{pinned.map(thread => row(thread, hostId, 'pinned', selectedSection))}</section> : null}
+      {custom.map(section => {
+        const id = sectionGroup(section.id), open = !closed.has(id);
+        return <section key={id} data-app-action-sidebar-section-heading={section.name}><h2>
+          <button type="button" className="yard-source-projects-toggle" aria-expanded={open} aria-controls={id}
+            onClick={() => toggleGroup(id)}>{section.name}<ChevronDown aria-hidden="true" size={13} /></button>
+        </h2><div id={id} hidden={!open}>{open && section.members.map(projectNode)}</div></section>;
+      })}
       {data.projects.length ? <section data-app-action-sidebar-section-heading="Projects"><h2>
         <button type="button" className="yard-source-projects-toggle" aria-expanded={showingProjects} aria-controls={projectsGroup}
           onClick={() => toggleGroup(projectsGroup)}>Projects<ChevronDown aria-hidden="true" size={13} /></button></h2>
-        <div hidden={!showingProjects} id={projectsGroup}>{showingProjects && [...data.projects].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).map(project => {
-        const key = projectKey(project.id);
-        const threads = projectThreads.get(project.id) ?? [];
-        const limit = projectLimits.get(key) ?? projectPreviewRows;
-        return <div key={project.id}>
-          <SidebarProjectRow project={project} hostId={hostId} expanded={!closed.has(key)}
-            selected={hostId === 'local' && selectedProjectId === project.id} toggle={() => toggleGroup(key)}
-            start={hostId === 'local' ? () => newChat(project.id) : undefined} update={action => updateProject(hostId, project.id, action)} />
-          {!closed.has(key) && <>
-            {threads.slice(0, limit).map(thread => row(thread, hostId, 'project', selectedSection))}
-            {threads.length > limit && <button type="button" className="yard-source-project-more"
-              onClick={() => setProjectLimits(previous => new Map(previous).set(key, (previous.get(key) ?? projectPreviewRows) + 10))}>
-              Show more
-            </button>}
-          </>}
-        </div>;
-      })}</div></section> : null}
+        <div hidden={!showingProjects} id={projectsGroup}>{showingProjects && (projects.length === placed.size ?
+          <p className="yard-source-sidebar-empty">No projects</p> : projects.filter(project => !placed.has(project.id)).map(projectNode))}</div></section> : null}
       <section data-app-action-sidebar-section-heading="Recents">
         <h2><button type="button" aria-expanded={showingRecents} aria-controls={recentsGroup} onClick={() => toggleGroup(recentsGroup)}>
           Recents
         </button></h2>
         <div id={recentsGroup} hidden={!showingRecents}>
         {showingRecents && <>
-        {unpinned.slice(0, recentLimit).map(thread => row(thread, hostId, 'recent', selectedSection))}
-        {(unpinned.length > recentLimit || data.nextCursor != null) && <button type="button" data-source-recent-more=""
+        {recents.slice(0, recentLimit).map(thread => row(thread, hostId, 'recent', selectedSection))}
+        {!recents.length && data.nextCursor == null && <p className="yard-source-sidebar-empty">No chats</p>}
+        {(recents.length > recentLimit || data.nextCursor != null) && <button type="button" data-source-recent-more=""
           data-retry={pageError ? 'true' : undefined}
-          className={pageError || !unpinned.length ? 'yard-source-project-more' : 'yard-source-recent-more'}
-          onClick={() => void showMore(hostId, recentLimit, unpinned.length, data.nextCursor)}>
+          className={pageError || !recents.length ? 'yard-source-project-more' : 'yard-source-recent-more'}
+          onClick={() => void showMore(hostId, recentLimit, recents.length, data.nextCursor)}>
           {pageError ? 'Retry loading more chats' : 'Load more chats'}
         </button>}
         {pageError && <p role="status" className="yard-source-sidebar-error">{pageError}</p>}
@@ -501,17 +524,23 @@ function App() {
   }
   async function archive(id: string, hostId: string) {
     await archiveThread(id, hostId);
-    const removeThread = (previous?: StartupSidebar) => previous && { ...previous, threads: previous.threads.filter(thread => thread.id !== id),
-      pinnedIds: previous.pinnedIds.filter(value => value !== id) };
+    archiveRows(hostId, [id], 0);
+  }
+  function archiveRows(hostId: string, ids: string[], failed: number) {
+    if (failed) setFault(`${failed} ${failed === 1 ? 'chat was' : 'chats were'} not archived. Reopen the project menu to review the remaining chats.`);
+    if (!ids.length) return;
+    const archived = new Set(ids);
+    const removeThread = (previous?: StartupSidebar) => previous && { ...previous, threads: previous.threads.filter(thread => !archived.has(thread.id)),
+      pinnedIds: previous.pinnedIds.filter(value => !archived.has(value)) };
     if (hostId === 'local') {
-      unlistedThreads.current.delete(id);
+      for (const id of ids) unlistedThreads.current.delete(id);
       setData(removeThread);
     } else setSnapshots(previous => {
       const snapshot = previous.get(hostId);
       return new Map(previous).set(hostId, { ...snapshot, data: removeThread(snapshot?.data) });
     });
     const selected = parseWorkspaceThreadRoute(currentRoute());
-    if (selected?.threadId === id && selected.hostId === hostId) navigate('/');
+    if (selected?.hostId === hostId && archived.has(selected.threadId)) navigate('/');
     void refreshSidebar(hostId).catch(console.error);
   }
   function reportFault(error: unknown) { setFault(error instanceof Error ? error.message : String(error)); }
@@ -592,7 +621,7 @@ function App() {
             setProject(current => action.operation === 'remove' && owner === 'local' && current?.type === 'local' && current.projectId === projectId ? null : current);
             await refreshSidebar(owner);
           }}
-          pin={pin} archive={requestArchive} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
+          pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}

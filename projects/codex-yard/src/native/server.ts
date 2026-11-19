@@ -1060,7 +1060,7 @@ export async function createNativeWorkbench(options: Options = {}) {
           }
           return { success: true };
         }
-        if (params.operation !== 'read') throw new Error('Invalid project operation.');
+        if (params.operation !== 'read' && params.operation !== 'archive-targets') throw new Error('Invalid project operation.');
         const canonical = sidebar.resolveProjectId(hostId, project.id);
         const projectFor = sidebarThreadProject(globals, hostId);
         const visible = new Map<string, boolean>();
@@ -1085,8 +1085,12 @@ export async function createNativeWorkbench(options: Options = {}) {
           } while (cursors.size < 5);
           return cursor != null;
         }));
-        return { roots: project.paths, count: visible.size, active: [...visible.values()].filter(Boolean).length,
-          partial: !canonical || more.some(Boolean) } satisfies SidebarProjectDetails;
+        const partial = !canonical || more.some(Boolean);
+        if (params.operation === 'archive-targets') {
+          if (partial) throw new Error('The complete project chat list is unavailable. Archive individual chats instead.');
+          return [...visible.keys()].sort();
+        }
+        return { roots: project.paths, count: visible.size, active: [...visible.values()].filter(Boolean).length, partial } satisfies SidebarProjectDetails;
       }
       case 'sidebar-refresh': {
         const ids = sidebarHostIds();
