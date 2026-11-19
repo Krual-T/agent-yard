@@ -57,5 +57,6 @@ export async function runTeachingHttp(){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const result=await runTeachingHttp();await mkdir('public/media',{recursive:true});await writeFile('public/media/execution.json',JSON.stringify(result,null,2));
+ await writeFile('public/media/prices.json',JSON.stringify(prices,null,2));
  console.log(`Real local HTTP: ${result.modelCalls} model requests, ${result.toolCalls} tool executions, ${result.messages.length} messages.`);
 }

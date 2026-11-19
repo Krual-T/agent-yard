@@ -36,11 +36,17 @@ npm run verify
 | `examples/04-middleware.ts` | beforeModel 检查已完成搜索次数，达到三次后跳转 end |
 | `examples/05-execution.ts` | 真实本地 HTTP 请求、参数校验、函数执行和完整事件记录 |
 
-七项测试覆盖原生多工具 ID 对应、失败回填与步数限制、状态保存、三次搜索后结束、并发请求预算隔离、本地 HTTP 完整执行与暂停恢复。测试针对编排逻辑；模型质量不在此教学夹具的验证范围。
+八项测试覆盖原生多工具 ID 对应、失败回填与步数限制、状态保存、三次搜索后结束、并发请求预算隔离、本地 HTTP 完整执行、暂停恢复，以及 Skill 绘图脚本的计算与来源保留。测试针对编排逻辑；模型质量不在此教学夹具的验证范围。
 
 `MemorySaver` 在同一进程内保存状态；跨进程恢复需更换持久化后端。搜索上限属于当前请求的主循环，示例每轮只搜索一次；并行调用和子智能体的总预算需要另行汇总。
 
-sandbox、Skill、子智能体镜头展示接口与调用关系：`task → 子 Agent → read_file → Skill → execute → sandbox`。本项目没有部署云沙箱或真实子智能体服务。
+sandbox、Skill、子智能体镜头展示接口与调用关系：`task → 子 Agent → read_file → Skill → execute → sandbox`。Skill 文件与 Python 绘图脚本位于 `examples/skills/price-brief/`，可以直接生成真实 SVG。`npm run trace` 同时生成 `prices.json`，可运行：
+
+```bash
+python3 examples/skills/price-brief/plot.py public/media/prices.json public/media/chart.svg
+```
+
+本项目没有部署云沙箱或真实子智能体服务；本地运行绘图脚本用于核对输入与文件输出。
 
 ## 生成配音与视频
 

@@ -74,3 +74,19 @@ test('LangGraph resumes saved next nodes without repeating completed tool calls'
   assert.deepEqual(saved.next,[]);
   assert.deepEqual(saved.values.messages.filter((m:unknown)=>m instanceof ToolMessage).map((m:ToolMessage)=>m.name),['web_search','fetch_page','fetch_page','fetch_page']);
 });
+
+
+test('the Skill plotting script generates an SVG from verified prices and preserves sources',async()=>{
+  const {mkdtemp,writeFile,readFile,rm}=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');const {join,resolve}=await import('node:path');const {execFileSync}=await import('node:child_process');
+  const {prices}=await import('./02-fixtures.ts');
+  const folder=await mkdtemp(join(tmpdir(),'agent-film-chart-'));
+  try{
+    await writeFile(join(folder,'prices.json'),JSON.stringify(prices));
+    const stdout=execFileSync('python3',[resolve('examples/skills/price-brief/plot.py'),'prices.json','chart.svg'],{cwd:folder,encoding:'utf8'});
+    assert.equal(JSON.parse(stdout).spread,60);
+    const svg=await readFile(join(folder,'chart.svg'),'utf8');
+    assert.equal((svg.match(/<a href=/g)??[]).length,3);
+    for(const row of prices){assert.ok(svg.includes(row.source));assert.ok(svg.includes(`$${row.price}`));}
+  }finally{await rm(folder,{recursive:true,force:true});}
+});
