@@ -1,13 +1,16 @@
 ---
 type: Note
 title: 蓝藻五级分割区域编辑器
-description: 11月19日聚类计时定位后台与浏览器像素处理，SSH候选传输约0.04秒；GPU路径已测试，正式配置仍为CPU
+description: 11月19日聚类前后端优化已上线7860，12MP合成图5块中位4.30降至2.58秒；Yard链路已核验，正式聚类仍为CPU
 status: stable
 tags: [cyanobacteria, segmentation, annotation]
 generated:
   by: agent:jarvis
-  at: '2026-11-19T18:02:58+08:00'
+  at: '2026-11-19T19:54:38+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-ui-latency
+    title: 10fce60于19时44分上线7860，像素查表、单次候选绘制、调色板PNG及轮询优化通过166项自动检查和10组页面验收，五版标签与账号逐行保留
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-wait-profile
     title: 4032×3024合成图分阶段计时及独立浏览器CPU剖析，定位分区扫描、像素计数和三次重复绘制，记录SSH链路与传输耗时
     author: agent:jarvis
@@ -24,7 +27,7 @@ sources:
     title: 隔离复现未勾选湖面仍着色，f06dafb统一勾选与显示；104项自动化与11组浏览器验收通过，14时57分静态发布7860
     author: agent:jarvis
   - resource: conversation://codex/01a1f240-18d0-7e11-9ecc-5bad16b4fd24
-    title: 本人明确分区选择并授权发布，反馈聚类仍慢并确认保存关闭后更新，随后了解聚类算法并要求改成GPU版测试
+    title: 本人明确分区选择并授权发布，要求GPU测试及排查速度，确认使用Yard转发7860，要求继续优化各部分并再次确认已保存关闭标注页
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-member-review-filters
     title: 87abe10修复共享选择状态及图内合并按钮更新顺序，隔离浏览器验收通过，b6f07a5于14时23分上线7860
@@ -77,9 +80,31 @@ sources:
 
 本页保存区域编辑的操作规则与交互演变。当前五级分割为v1.2；数据版本、正式部署和恢复入口统一见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
 
+## 聚类前后端优化（2026-11-19，已上线7860）
+
+本人确认使用Yard转发的 `http://127.0.0.1:7860/#segmentation`，要求继续优化各部分。实现 `10fce60` 已合入R740本地main，19:44正式健康版本更新为 `20261119-cluster-ui-latency`。正式聚类沿用CPU配置，E0与SAM3使用GPU；发布与数据恢复入口见[多人协作](annotation-collaboration.md#聚类前后端优化发布2026-11-19已上线7860)。
+
+浏览器用固定长度数组完成标签查找、分区回填和像素计数，减少上千万像素上的Set／Map操作；候选显示合并为一次绘制。后台用[PNG调色板](https://pillow.readthedocs.io/en/stable/handbook/image-file-formats.html#png)保存0—16候选编号，浏览器展开后的RGB编号和原尺寸保持一致；5块结果从246384降至92028字节，16块从2191398降至1358645字节。聚类轮询间隔为250毫秒，任务列表仅在状态变化时刷新；模型任务继续500毫秒轮询。
+
+同一4032×3024合成图、初始湖面选区、同一独立浏览器环境对照，5块各三次取中位数，16块各一次。完整页面计时走LifeKernel工作机的SSH转发；Yard链路另行测量。各阶段有包含关系。
+
+| 指标 | 优化前 | 优化后 |
+| --- | ---: | ---: |
+| 5块，点击到候选显示并解除忙碌 | 4.30秒 | 2.58秒，缩短约40% |
+| 16块，单次完整等待 | 5.63秒 | 2.88秒 |
+| 5块，候选解码后构建与显示 | 1.64秒 | 0.33秒 |
+| 5块，分区回填／像素计数 | 709／347毫秒 | 91／55毫秒 |
+| 5块，覆盖层绘制 | 3次，共268毫秒 | 1次，82毫秒 |
+
+当前Yard规则经运行Yard的工作机中继到Windows或Pad。独立临时规则复用正式转发实现，Windows curl测量5块PNG三次约0.087—0.176秒，优化后约0.057—0.115秒；16块约0.244—0.363秒，优化后约0.187—0.207秒。这些是单个资源请求时间，包含连接、服务响应和下载。对照TCP_NODELAY的小响应中位差约1.8毫秒，未形成有意义收益，Yard源码与正式转发规则保持。上线后Windows经正式Yard 7860读取健康接口，93毫秒返回新版。
+
+89项项目CPU、49项后端、28项前端检查通过，另6项GPU检查排除；本轮未改GPU计算器。10组独立页面验收通过，覆盖5／16块新旧像素与元数据一致、取消、确认与自动保存、撤销重做、取消勾选隐藏、合并分级后刷新、390像素布局、原始版只读、三类版加载及多边形分级，无脚本错误。写入限于合成数据。
+
+源码、环境、原始计时、PNG对照、浏览器脚本与截图、检查日志及发布备份保存在R740 `/data1/tsk/cyanobacteria_mae/cluster-ui-latency-20261119/`；前后对照为 `browser/cluster-ui-latency-comparison.json`，页面验收为 `browser/cluster-ui-latency-ui/result.json`。隔离预览与转发已停止，任务工作树和测试环境已回收，主题分支及提交保留。上述秒数是本次固定测试图结果，实际图片及接收设备会影响等待时间。
+
 ## 聚类等待的分阶段排查（2026-11-19）
 
-本人根据GPU网页对照结果追问网络问题。以当前LifeKernel工作机经SSH直连R740的转发链路排查；正式7860也使用该工作机上的SSH转发。用户当前浏览器的完整地址尚未获得，因此以下网络数字限定于这条已实测链路。
+本人根据GPU网页对照结果追问网络问题。首次排查使用LifeKernel工作机经SSH直连R740的转发链路，当时尚未获得本人浏览器地址。本人随后确认使用Yard转发7860；以下数字保留首次SSH测量范围，Yard链路与后续优化见上节。
 
 在main的 `ed4818f` 基线上启动独立CPU预览，用4032×3024合成图及初始湖面选区进行网页计时。两次默认5块、一次16块均通过候选生成与取消，无脚本错误；正式标签和服务未修改。任务时间由数据库创建到完成计算，包含排队及结果写盘；浏览器耗时包含选区准备、PNG编码、解码后的分区构建与显示，扣除候选资源请求时间。
 
@@ -98,11 +123,11 @@ sources:
 
 链路核验中，到R740五次ICMP平均3.11毫秒、未观察到丢包。正式健康接口在服务器回环约2—8毫秒，经SSH转发的curl约56毫秒，部分小响应存在约40毫秒尾部等待，具体成因尚未单独定位；HTTP时间同时包含服务器处理和调度。该固定开销应与浏览器长任务分别评估。
 
-计时使用[Resource Timing](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming)区分请求和处理，并通过[Long Task Timing](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongTaskTiming)及独立Chrome CPU采样核对主线程占用。内置浏览器不可用，使用独立Playwright上下文。脚本、原始计时、CPU采样、截图、网络探测及环境记录保存在R740 `/data1/tsk/cyanobacteria_mae/cluster-wait-profile-20261119/`。隔离预览、临时转发和工作树已回收；正式健康版本仍为 `20261119-cluster-latency`。
+计时使用[Resource Timing](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming)区分请求和处理，并通过[Long Task Timing](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongTaskTiming)及独立Chrome CPU采样核对主线程占用。内置浏览器不可用，使用独立Playwright上下文。脚本、原始计时、CPU采样、截图、网络探测及环境记录保存在R740 `/data1/tsk/cyanobacteria_mae/cluster-wait-profile-20261119/`。隔离预览、临时转发和工作树已回收；排查交付时正式健康版本为 `20261119-cluster-latency`。
 
 ## GPU聚类试验（2026-11-19，隔离测试通过）
 
-本人了解当前K-means算法及CPU耗时后，明确要求“改成gpu版测试一下”。R740实现 `ed4818f` 已合入本地main；正式7860没有重启或启用GPU聚类，仍为下节的 `20261119-cluster-latency` CPU配置、服务PID2329413。原有模型进程及正式数据保持。
+本人了解当前K-means算法及CPU耗时后，明确要求“改成gpu版测试一下”。R740实现 `ed4818f` 已合入本地main；该试验交付时正式7860仍为 `20261119-cluster-latency` CPU配置、服务PID2329413，原有模型进程及正式数据保持。随后19:44的前后端优化发布已更新运行版本，见本页首节；GPU聚类仍未启用。
 
 GPU路径复用现有ModelWorker子进程，在既有PyTorch2.5.1+cu121环境中执行原尺寸sRGB→D65 Lab a*b*及最近中心分配；中心拟合保持CPU的60000点采样、随机种子、K-means++及30轮迭代，分区排序和PNG编码也留在CPU。转换和距离采用双精度、有界分块，不改变分辨率。GPU子进程启动时预热，18次后台请求复用同一进程；预览中观察到该进程约620 MiB显存。通过隔离models.json的cluster项启用，无需给网页环境安装torch；GPU加载或执行失败时明确报错并保留标签。
 

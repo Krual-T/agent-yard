@@ -6,8 +6,11 @@ status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
-  at: '2026-11-19T17:07:11+08:00'
+  at: '2026-11-19T19:54:38+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-ui-latency
+    title: 19时44分7860前后端更新为20261119-cluster-ui-latency，发布恢复见多人协作，聚类前后对照及Yard链路见分割编辑器
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-latency
     title: 17时03分7860更新为20261119-cluster-latency，发布恢复入口见多人协作，聚类算法及实测见分割编辑器
     author: agent:jarvis
@@ -112,7 +115,7 @@ sources:
 
 2026-11-13，汤少坤要求开发分类数据重标注网页，最初使用7861端口，技术栈沿用7860分割标注项目；核心界面为一张图片、原标注、模型预测和五个类别按钮，靠布局解释操作，省去说明性段落。同日进一步要求合并到7860，用左侧栏选择分类与分割标注。
 
-当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。2026-11-19 17:03正式更新为 `20261119-cluster-latency`，成员任务视图和分类双类别筛选继续可用；最近发布及恢复记录见[多人协作](annotation-collaboration.md#聚类延迟修复2026-11-19已上线7860)，分区操作、聚类算法及测速见[分割编辑器](segmentation-editor.md)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
+当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。2026-11-19 19:44前后端更新为 `20261119-cluster-ui-latency`，成员任务视图和分类双类别筛选继续可用；最近发布及恢复记录见[多人协作](annotation-collaboration.md#聚类前后端优化发布2026-11-19已上线7860)，分区操作、聚类算法及测速见[分割编辑器](segmentation-editor.md)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
 
 左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。成员登录后按个人分工进入待办，对应版本和续标规则见[多人协作](annotation-collaboration.md#界面与分工简化2026-11-17已上线)；手机通过左上角菜单切换。分类继续使用正式库；2026-11-14上线的五级分割采用独立正式库，路径见下文。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
 
