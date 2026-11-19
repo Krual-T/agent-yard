@@ -1,13 +1,16 @@
 ---
 type: Note
 title: 蓝藻五级分割区域编辑器
-description: 11月19日聚类提速已上线7860：三张原图默认5块后台约0.8至1.1秒，像素结果一致；分区勾选控制显示
+description: 11月19日聚类延迟修复已上线7860：关闭进程内NumPy大页请求，第60张实际选区后台约1.9至2.3秒；K-means运行于CPU
 status: stable
 tags: [cyanobacteria, segmentation, annotation]
 generated:
   by: agent:jarvis
-  at: '2026-11-19T15:51:15+08:00'
+  at: '2026-11-19T17:07:11+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-latency
+    title: 实际请求复现大页内存整理停顿，1a5eb0b修复并同步main为e561e6c，88项CPU与46项后端检查通过，17时03分上线7860
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-speed
     title: e084c5d复用精确RGB分区并使用SciPy批量最近中心，三张原图及16块逐像素一致，cc466ed于15时49分上线7860
     author: agent:jarvis
@@ -15,7 +18,7 @@ sources:
     title: 隔离复现未勾选湖面仍着色，f06dafb统一勾选与显示；104项自动化与11组浏览器验收通过，14时57分静态发布7860
     author: agent:jarvis
   - resource: conversation://codex/01a1f240-18d0-7e11-9ecc-5bad16b4fd24
-    title: 本人明确分区共同选择及默认勾选并授权发布，随后反馈聚类很慢，要求排查提速
+    title: 本人明确分区选择并授权发布，反馈上线后聚类仍慢，确认保存关闭后更新，随后询问CPU与GPU及聚类模型
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-member-review-filters
     title: 87abe10修复共享选择状态及图内合并按钮更新顺序，隔离浏览器验收通过，b6f07a5于14时23分上线7860
@@ -67,6 +70,18 @@ sources:
 # 蓝藻五级分割区域编辑器
 
 本页保存区域编辑的操作规则与交互演变。当前五级分割为v1.2；数据版本、正式部署和恢复入口统一见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
+
+## 聚类延迟与计算方式（2026-11-19，已上线7860）
+
+15:49版本上线后，本人再次反馈聚类仍慢。只读查询正式任务：第60张整片湖面12167853像素、3块的请求用了9.76秒，随后2207853像素、2块的局部请求为1.54秒。对原请求载荷离线复测，整片后台耗时为9.62／5.35／7.51秒，其中一次生成选区索引用了4.83秒。
+
+R740的透明大页策略为madvise；NumPy请求大页时，内核内存整理产生明显停顿。同一约97.5 MB索引数组的对照分配，大页开启为7.27／3.33秒，关闭为0.089／0.089秒。工作台现在在导入NumPy前默认设置 `NUMPY_MADVISE_HUGEPAGE=0`，并在启动时预加载SciPy和颜色转换依赖；系统配置及独立训练进程保持各自设置。环境变量的导入时机见[NumPy说明](https://numpy.org/doc/2.0/reference/global_state.html)，madvise整理机制见[Linux内核文档](https://kernel.org/doc/html/latest/admin-guide/mm/transhuge.html)。
+
+从修复后的真实app入口启动隔离进程，重放同一整片请求三次，选区解码、聚类及PNG编码合计2.29／1.89／1.90秒，其中聚类为1.36／1.09／1.11秒；局部请求合计1.27—1.36秒。输出与正式任务已保存候选逐像素一致。4032×3024合成图网页验收中，5块点击到显示为4.58／4.47秒，16块为5.36秒；候选解码及页面构建仍约1.3—1.6秒。上述后台与网页测量分别使用真实选区和合成数据。
+
+当前算法在CPU上使用SciPy `kmeans2`：选区抽样最多60000个像素，取Lab的a、b两维颜色，K-means++初始化、固定随机种子、30轮迭代，默认5块，可选2—16块，再按精确RGB缓存将分区回填原尺寸。它按颜色相近程度分组，严重程度由人工赋级。E0与SAM3推理使用GPU。第60张3块的剖析中，中心拟合约0.063秒、整个聚类函数约1.336秒；据此建议优先处理像素数组和候选显示，单独迁移中心拟合到GPU的收益有限。未运行GPU聚类对照；现有SciPy接口的GPU支持限制见[官方文档](https://docs.scipy.org/doc/scipy/reference/generated/scipy.cluster.vq.kmeans2.html)。
+
+实现 `1a5eb0b`，同步独立训练提交 `212987e` 后为 `e561e6c`。合并后88项项目CPU检查及46项工作台后端检查通过，4项GPU检查排除；隔离网页验证5／16块、取消、确认、保存和刷新，无脚本错误。17:03已上线7860，发布与恢复见[聚类延迟修复](annotation-collaboration.md#聚类延迟修复2026-11-19已上线7860)。真实载荷复测、原始剖析、内存分配对照、网页计时和检查日志统一保存在R740 `/data1/tsk/cyanobacteria_mae/cluster-latency-20261119/`。下节三张原图的首轮测速保留为其测量时点记录。
 
 ## 聚类速度（2026-11-19，已上线7860）
 
