@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 收尾空回复导致重开正文缺失
-description: 11月19日独立GitHub副本复现；标题Stop钩子追加空final后摘要隐藏原回复，展开Work可恢复，待修复
+description: 11月19日复现；标题Stop钩子触发续跑后出现空final，摘要隐藏原回复，展开Work可恢复，待修复
 tags: [codex-yard, history, hooks]
 status: draft
 sources:
@@ -25,6 +25,18 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/publication-20261119/standalone-live/history-recovery-result.json
     author: agent:jarvis
     title: 全新页面再次复现，并确认展开Work恢复原文与390px无横向溢出
+  - id: title-stop-source
+    resource: file:///home/Shaokun.Tang/.codex/plugins/cache/codex-task-title-organizer/codex-task-title-organizer/0.5.8+local.20261020/scripts/title_turn_trigger.py
+    author: project:codex-task-title-organizer
+    title: 安装版本的_handle_stop在标题未确认时返回block和标题整理提示
+  - id: title-recovery-instruction
+    resource: file:///home/Shaokun.Tang/.codex/plugins/cache/codex-task-title-organizer/codex-task-title-organizer/0.5.8+local.20261020/skills/organize-codex-task-titles/SKILL.md
+    author: project:codex-task-title-organizer
+    title: Stop恢复要求写标题后结束，不另发标题维护说明
+  - id: cli-stop-implementation
+    resource: https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/core/src/session/turn.rs#L773-L810
+    author: org:openai
+    title: CLI0.169.1在Stop阻止结束时注入钩子提示并继续同一轮
 generated:
   by: agent:jarvis
   at: '2026-11-19T10:45:02+08:00'
@@ -42,7 +54,11 @@ generated:
 - `itemsView: full`、`thread/read` 与该测试会话的rollout仍保留最初的非空最终回复，其后才是标题钩子的过程消息和空最终回复。
 - 页面没有JavaScript异常。展开该轮的 **Work（工作过程）** 后，完整内容加载，原回复重新显示。
 
-当前证据将问题定位到摘要历史的展示与补全路径。后续修复应覆盖“一轮有非空最终回复、收尾钩子继续执行、再追加空最终回复”的情况，并验证重开、刷新及展开Work之前的正文。
+2026-11-19继续追查空回复的触发来源：安装的标题插件 `0.5.8+local.20261020` 在 `_handle_stop` 中检查标题写入回执。达到首次检查点、标题仍未确认且本轮尚未恢复时，返回 `decision: "block"`，要求Agent继续执行标题整理。CLI `0.169.1` 对该返回值的处理是在同一轮记录钩子提示并继续运行。标题技能同时要求恢复成功后结束，不另发标题维护说明。本次实际记录中，这段续跑最终留下了空 `final_answer`；随后摘要选择了该空回复。
+
+修复应同时处理源头和历史读取。建议让标题检查在最终答复前完成，Stop阶段保留已给出的答复，未完成的标题维护留待后续检查。摘要选择应保留最近一条有正文的最终回复；Yard对已受影响的轮次可按需补读原文。标题插件的这项流程调整和Yard补读均尚未实施。
+
+验收应覆盖“一轮有非空最终回复、收尾钩子继续执行、再追加空最终回复”，验证重开、刷新、展开Work之前的正文，以及标题未确认时的正常结束。保留普通轮次的摘要加载路径与工具详情按需加载。
 
 复现会话为 `01a1f1a2-dd84-77c2-a9e5-3cea45bd6895`，在本次8766测试实例中保留。原回复在这次测试的完整历史中可读；恢复办法为展开该轮Work。CLI、插件或代码更新后，需重新验证本页结论。
 
