@@ -229,8 +229,8 @@ function ToolContent({ item }: { item: ThreadItemSummary }) {
   return item.type === 'mcpToolCall' ? <McpCallOutput item={item} /> : <ToolResult item={item} />;
 }
 
-function ActivityItem({ item, threadId, subagents, openSubagent }: {
-  item: ThreadItemSummary; threadId: string; subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
+function ActivityItem({ item, live, threadId, subagents, openSubagent }: {
+  item: ThreadItemSummary; live: boolean; threadId: string; subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
   if (isRequestActivity(item) && item.type === 'yardInputRequest') {
     const noun = item.questions.length === 1 ? 'question' : 'questions';
@@ -258,9 +258,9 @@ function ActivityItem({ item, threadId, subagents, openSubagent }: {
     </ActivityDetails>;
   }
   if (item.type === 'agentMessage' && typeof item.text === 'string') return <article>
-    <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={item.text} />
+    <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={item.text} streaming={live} />
   </article>;
-  if (item.type === 'plan' && typeof item.text === 'string') return <MessageBody text={item.text} />;
+  if (item.type === 'plan' && typeof item.text === 'string') return <MessageBody text={item.text} streaming={live} />;
   if (item.type === 'reasoning') return <PublishedSummary item={item} />;
   if (item.type === 'collabAgentToolCall') {
     const ids = receivers(item, threadId);
@@ -489,7 +489,7 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
       return 'tools' in block ?
         <ActivityGroup key={block.key} items={block.tools} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
           live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
-        <ActivityItem key={block.key} item={block.item} threadId={threadId} subagents={subagents} openSubagent={openSubagent} />;
+        <ActivityItem key={block.key} item={block.item} live={live} threadId={threadId} subagents={subagents} openSubagent={openSubagent} />;
     })}
     {open && agents.size > 0 && <div className="yard-source-agent-task">
       {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}

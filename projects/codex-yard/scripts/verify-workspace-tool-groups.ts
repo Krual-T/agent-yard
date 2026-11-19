@@ -125,7 +125,7 @@ if (withoutAtomicMove) await page.addInitScript(() => Reflect.deleteProperty(Ele
 if (probeSources) await page.route('https://example.test/sample', route => route.fulfill({
   contentType: 'text/html', body: '<!doctype html><title>Fixture source</title><h1>Verified source document</h1>',
 }));
-if (probePresentation || probeSources || probeRepeatedMcp) {
+if (probePresentation || probeSources || probeRepeatedMcp || probeGroupStates) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
 }
 page.setDefaultTimeout(8_000);
@@ -613,8 +613,44 @@ async function verifyTimeline(url: string) {
     const finalAnswer = transcript.getByText(final, { exact: true });
     await finalAnswer.waitFor();
     await snapshot('activity-stage-streamed-answer');
-    notify('item/completed', { item: { ...agentItem('stage-final', final), phase: 'final_answer' } });
-    turn.items.push({ ...agentItem('stage-final', final), phase: 'final_answer' });
+
+    const opening = 'const sample = "' + 'fixture'.repeat(55) + '";';
+    const ending = '\nconsole.log("<span data-code-fixture>sample</span>");';
+    const firstDelta = '\n\n```ts\n' + opening, lastDelta = ending + '\n```';
+    notify('item/agentMessage/delta', { itemId: 'stage-final', delta: firstDelta });
+    const block = transcript.locator('[data-code-block]');
+    const codeSource = block.locator('[data-code-block-source]');
+    const code = codeSource.locator('code');
+    const keyword = code.locator('.hljs-keyword').filter({ hasText: 'const' });
+    const wrap = block.getByRole('button', { name: 'Enable word wrap' });
+    const unWrap = block.getByRole('button', { name: 'Disable word wrap' });
+    const copyCode = block.getByRole('button', { name: 'Copy code', exact: true });
+    await keyword.waitFor();
+    assert.equal(await copyCode.count(), 0, 'Copy is hidden while the streamed code fence is open.');
+    assert.ok(await codeSource.evaluate(element => element.scrollWidth > element.clientWidth));
+    await wrap.click();
+    await unWrap.waitFor();
+    assert.ok(await codeSource.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
+    await snapshot('activity-stage-streaming-code');
+    const latest = transcript.getByRole('button', { name: 'Scroll to bottom', exact: true });
+    await transcript.evaluate(element => { element.scrollTop -= 180; });
+    await latest.waitFor();
+    const readingTop = await transcript.evaluate(element => element.scrollTop);
+    notify('item/agentMessage/delta', { itemId: 'stage-final', delta: lastDelta });
+    await code.locator('.hljs-string').filter({ hasText: '<span data-code-fixture>' }).waitFor();
+    assert.equal(await code.locator('[data-code-fixture]').count(), 0);
+    await unWrap.waitFor();
+    assert.ok(Math.abs(await transcript.evaluate(element => element.scrollTop) - readingTop) <= 1,
+      'New text does not pull the reader away from earlier activity.');
+    await snapshot('activity-stage-reading-tools');
+    await latest.click();
+    await latest.waitFor({ state: 'hidden' });
+    await copyCode.click();
+    const expectedCode = opening + ending;
+    await page.waitForFunction(async expected => (await navigator.clipboard.readText()).trimEnd() === expected, expectedCode);
+    const answer = { ...agentItem('stage-final', final + firstDelta + lastDelta), phase: 'final_answer' };
+    notify('item/completed', { item: answer });
+    turn.items.push(answer);
     turn.status = 'completed'; turn.durationMs = 42_000;
     thread.status = { type: 'idle' };
     notify('turn/completed', { turn });
@@ -623,9 +659,17 @@ async function verifyTimeline(url: string) {
     await completed.waitFor();
     if (await completed.getAttribute('aria-expanded') === 'true') await completed.click();
     await finalAnswer.waitFor();
+    await unWrap.waitFor();
+    await keyword.waitFor();
     await summary.waitFor({ state: 'hidden' });
     assert.equal(await editor.evaluate(element => element.textContent), 'Draft after tools');
     await snapshot('activity-stage-settled-answer');
+    await measure('activity-stage-code-layout', { block, keyword, codeSource, wrap: unWrap, copy: copyCode });
+    await page.reload({ waitUntil: 'commit' });
+    await keyword.waitFor({ timeout: 20_000 });
+    assert.equal((await code.textContent())?.trimEnd(), expectedCode);
+    assert.equal(await editor.evaluate(element => element.textContent), 'Draft after tools');
+    await snapshot('activity-stage-code-restored');
     return;
   }
 

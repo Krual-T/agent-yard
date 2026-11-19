@@ -1,34 +1,75 @@
 import { CodeXml, File, WrapText } from 'lucide-react';
 import type { Token, Tokens } from 'marked';
-import { createContext, createElement, Fragment, memo, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, createElement, Fragment, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { rendererAssets } from '../native/renderer-assets.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
 
 export const WorkspaceOutputLinks = createContext<{ cwd: string; open(file: OutputFile): void } | null>(null);
+const StreamingMarkdown = createContext(false);
 
 const languages: Record<string, string> = { sh: 'Bash', bash: 'Bash', shell: 'Bash', ts: 'TypeScript', typescript: 'TypeScript',
   js: 'JavaScript', javascript: 'JavaScript', py: 'Python', python: 'Python', json: 'JSON', css: 'CSS', html: 'HTML' };
+const codeControl = 'inline-grid size-9 shrink-0 place-items-center rounded-full text-default leading-5 hover:bg-primary-ghost-hover focus-visible:ring-2 focus-visible:ring-ring';
+type HighlightCode = (code: string, language: string) => { html: string; language: string };
+
+function hasOpenFence(raw: string) {
+  const open = /^ {0,3}(`{3,}|~{3,})/.exec(raw)?.[1];
+  if (!open) return false;
+  const tail = raw.trimEnd();
+  const lastLine = tail.lastIndexOf('\n');
+  const close = lastLine >= 0 ? /^ {0,3}(`{3,}|~{3,})$/.exec(tail.slice(lastLine + 1))?.[1] : undefined;
+  return !close || close[0] !== open[0] || close.length < open.length;
+}
+
+function highlightedCode(highlight: HighlightCode, code: string, language: string): ReactNode {
+  try {
+    const result = highlight(code, language);
+    if (result.language === 'plaintext') return code;
+    const template = document.createElement('template');
+    template.innerHTML = result.html;
+    // Keep code as text and syntax spans. Never attach the parsed HTML to the page.
+    function syntax(nodes: NodeListOf<ChildNode>): ReactNode {
+      return Array.from(nodes, (node, index) => node instanceof HTMLSpanElement
+        ? <span key={index} className={node.className}>{syntax(node.childNodes)}</span> : node.textContent);
+    }
+    return template.content.textContent === code ? syntax(template.content.childNodes) : code;
+  } catch { return code; }
+}
 
 function CodeBlock({ token }: { token: Tokens.Code }) {
+  const streaming = useContext(StreamingMarkdown);
   const [wrap, setWrap] = useState(false);
-  const language = token.lang?.trim().split(/\s+/, 1)[0] ?? '';
+  const [highlight, setHighlight] = useState<HighlightCode>();
+  const language = token.lang?.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? '';
   const name = (Object.hasOwn(languages, language) ? languages[language] : language) || 'Code';
+  const canHighlight = !!language && token.text.length <= 64 * 1024;
+  useEffect(() => {
+    if (!canHighlight || highlight) return;
+    let mounted = true;
+    void import(rendererAssets.codeHighlighter).then((module: { highlightCode: HighlightCode }) => {
+      if (mounted) setHighlight(() => module.highlightCode);
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, [canHighlight, highlight]);
+  const code = useMemo(() => highlight && canHighlight ? highlightedCode(highlight, token.text, language) : token.text,
+    [highlight, canHighlight, token.text, language]);
   return <div className="yard-source-code _Root_fab4p_2 _CodeSurface_fab4p_2 _Surface_fab4p_2 _CodeBlock_1fgd0_2 relative w-full min-w-0 contain-inline-size overflow-clip rounded-(--radius-3xl-base) border border-subtle text-default"
     data-code-block="true" data-wrap={wrap}>
     <div className="flex items-center font-sans text-sm select-none _ActionBar_fab4p_2 min-h-12 gap-2 py-1.5 ps-4 pe-1.5 font-medium text-default md:ps-5">
       <CodeXml size={20} aria-hidden="true" className="shrink-0" />
       <span className="min-w-0 flex-1 truncate">{name}</span>
-      <div className="flex items-center gap-px">
-        <button className="yard-source-message-icon" type="button" title={wrap ? 'Disable word wrap' : 'Enable word wrap'}
+      <div className="flex items-center flex-wrap justify-end gap-px print:hidden" data-code-block-controls="true">
+        <button className={codeControl} type="button" title={wrap ? 'Disable word wrap' : 'Enable word wrap'}
           aria-label={wrap ? 'Disable word wrap' : 'Enable word wrap'} aria-pressed={wrap} onClick={() => setWrap(value => !value)}>
           <WrapText size={16} aria-hidden="true" />
         </button>
-        <MessageCopy label="Copy code" text={token.text} />
+        {(!streaming || !hasOpenFence(token.raw)) && <MessageCopy label="Copy code" text={token.text} className={codeControl} />}
       </div>
     </div>
     <div className="text-size-chat overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset _Source_fab4p_2 px-4 pt-0 pb-3 md:px-5"
       dir="ltr" data-code-block-source="true">
-      <code className="block text-size-code _CodeContent_113q4_1">{token.text}</code>
+      <code className={'block text-size-code _CodeContent_113q4_1 ' + (wrap ? 'whitespace-pre-wrap!' : 'whitespace-pre!')}>{code}</code>
     </div>
   </div>;
 }
@@ -99,7 +140,9 @@ function renderToken(token: Token): ReactNode {
   }
 }
 
-export const MessageMarkdown = memo(function MessageMarkdown({ text, lex }: { text: string; lex(text: string): Token[] }) {
+export const MessageMarkdown = memo(function MessageMarkdown({ text, lex, streaming }: {
+  text: string; lex(text: string): Token[]; streaming: boolean;
+}) {
   const tokens = useMemo(() => lex(text), [lex, text]);
-  return markup(tokens);
+  return <StreamingMarkdown value={streaming}>{markup(tokens)}</StreamingMarkdown>;
 });

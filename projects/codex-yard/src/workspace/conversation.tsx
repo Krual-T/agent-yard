@@ -68,7 +68,7 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
   const content = active ? deferred : text;
   return <article className="yard-source-agent-message">
     <h4 className="sr-only">ChatGPT said:</h4>
-    <MessageBody text={content} />
+    <MessageBody text={content} streaming={active} />
     {changes}
     {!active && <div className="yard-source-message-actions">
       <MessageCopy label="Copy" text={text} />
