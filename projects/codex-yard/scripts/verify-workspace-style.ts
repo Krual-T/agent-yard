@@ -40,6 +40,7 @@ const probeShellActions = process.argv.includes('--probe-shell-actions');
 const probeChatCopy = process.argv.includes('--probe-chat-copy');
 const probeRecents = process.argv.includes('--probe-recents');
 const probeScheduleFork = process.argv.includes('--probe-schedule-fork');
+const probeRightTools = process.argv.includes('--probe-right-tools');
 assert.ok(!probeScheduleFork || process.argv.includes('--reference-only'), 'The attached scheduler probe applies to the reference.');
 const fixtureModel = /^fixture model(?:\s|$)/i;
 const olderChat = 'Unique chat beyond the first sidebar page';
@@ -181,6 +182,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       assistantActions: 'button[aria-label="More actions"]',
       chatActions: 'button[aria-label="Chat actions"]',
       summaryToggle: 'button[aria-label="Toggle pinned summary"], button[aria-label="Summary"]',
+      rightTools: '[data-new-tab-scroll-root]',
+      rightToolCard: '.yard-new-tab-card',
     });
     await writeFile(join(directory, name + '.json'), JSON.stringify(layout, null, 2));
     frames.push({ name, png });
@@ -536,6 +539,45 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     const closedMain = await main.boundingBox();
     assert.equal(closedMain?.x, 0);
     assert.equal(closedMain?.width, variant.options.viewport?.width);
+  }
+  if (probeRightTools) {
+    const main = page.locator('[data-app-shell-main-content-layout]').first();
+    const mainBefore = await main.boundingBox();
+    const openRight = page.getByRole('button', { name: reference ? 'Toggle side panel' : 'Open right sidebar', exact: true });
+    await openRight.click();
+    const tools = page.locator('[data-new-tab-scroll-root]:visible');
+    try {
+      if (reference && !await tools.count()) {
+        const addTab = page.getByRole('button', { name: /^(新(?:建)?标签页|New tab)$/ }).first();
+        await addTab.click({ timeout: 4_000 });
+      }
+      await tools.getByRole('button', { name: 'Terminal', exact: true }).waitFor({ timeout: 6_000 });
+      if (reference) {
+        const exit = page.getByRole('button', { name: /^(退出完整视图|Exit full (?:view|screen))$/ });
+        if (await exit.count()) await exit.click();
+      }
+      await tools.getByRole('button', { name: 'Terminal', exact: true }).waitFor({ timeout: 6_000 });
+      await tools.getByRole('button', { name: 'Side chat', exact: true }).waitFor({ timeout: 6_000 });
+    } catch (error) {
+      await take('right-tools-unavailable');
+      throw error;
+    }
+    await take('right-tools');
+    if (!reference) {
+      const draftBefore = await editor.textContent();
+      for (const width of [800, 390]) {
+        const viewport = page.viewportSize()!;
+        await page.setViewportSize({ ...viewport, width });
+        assert.ok(await tools.getByRole('button', { name: 'Terminal', exact: true }).isVisible());
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.setViewportSize(viewport);
+      }
+      assert.equal(await editor.textContent(), draftBefore);
+    }
+    await page.getByRole('button', { name: reference ? 'Toggle side panel' : 'Close right sidebar', exact: true }).click();
+    await tools.waitFor({ state: 'hidden' });
+    await editor.waitFor({ state: 'visible' });
+    if (!reference) assert.equal((await main.boundingBox())?.width, mainBefore?.width, 'Hiding the tool tab restores editor width.');
   }
   if (probeHeader) {
     const titlebar = page.locator('[data-app-shell-titlebar]');
@@ -984,7 +1026,7 @@ async function createFixture(directory: string, project: string) {
       }));
     }
     backend.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
-    backend.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.163.0 (Linux)' }));
+    backend.handlers.set('initialize', () => ({ userAgent: probeRightTools ? 'codex-tui/0.169.1 (Linux)' : 'codex-tui/0.163.0 (Linux)' }));
     backend.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
     const { config } = backend.defaultResult('config/read', {}) as { config: Record<string, unknown> };
     backend.handlers.set('config/read', () => ({ config: { ...config, profile: null }, origins: {}, layers: null }));
@@ -1047,7 +1089,7 @@ try {
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
         const selectedVariants = probeMobileSidebar ? variants.slice(-1)
-          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork
+          : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeProfile || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
         for (const variant of selectedVariants) {
           // A click can update native state; give every snapshot flow a fresh host.

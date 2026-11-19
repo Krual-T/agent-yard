@@ -615,6 +615,7 @@ function App() {
       </main>
       <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} ready={homeDestinationKnown} />
       {id && hostId === 'local' && <ConversationPanels key={route} ref={panels} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns}
+        openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </div>
     </div>

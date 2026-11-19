@@ -17,13 +17,14 @@ export function Outputs({ create, choose, cwd, turns }: {
   const menu = useRef<HTMLDivElement>(null);
   const keyboard = useRef(false);
   const [expanded, setExpanded] = useState(true);
-  const [open, setOpen] = useState(false);
+  const [opening, setOpening] = useState<{ keyboard: boolean } | null>(null);
+  const open = opening !== null;
   const [files, setFiles] = useState<OutputFile[]>([]);
   useLayoutEffect(() => {
-    if (!open || !menu.current) return;
-    const focus = (keyboard.current && menu.current.querySelector('button')) || menu.current;
+    if (!opening || !menu.current) return;
+    const focus = (opening.keyboard && menu.current.querySelector('button')) || menu.current;
     focus.focus();
-  }, [open]);
+  }, [opening]);
 
   useEffect(() => {
     if (!expanded || !cwd || !turns?.some(turn => turn.status === 'completed' &&
@@ -78,7 +79,7 @@ export function Outputs({ create, choose, cwd, turns }: {
     </div>
     <div popover="auto" role="menu" aria-label="Create a file or site" aria-orientation="vertical" id={menuId} ref={menu} tabIndex={-1}
       className="yard-source-output-menu no-drag rounded-2xl bg-surface-elevated-secondary/90 text-default backdrop-blur-sm"
-      onToggle={event => setOpen(event.newState === 'open')}
+      onToggle={event => setOpening(event.newState === 'open' ? { keyboard: keyboard.current } : null)}
       onKeyDown={event => {
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
         const items = [...event.currentTarget.querySelectorAll('button')];

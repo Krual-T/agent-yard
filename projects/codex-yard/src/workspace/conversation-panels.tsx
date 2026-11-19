@@ -1,4 +1,4 @@
-import { Download, MessageSquare, Plus, X } from 'lucide-react';
+import { Download, MessageSquare, Plus, SquareTerminal, X } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -12,6 +12,8 @@ import { Outputs } from './outputs.tsx';
 import { OutputPreview } from './output-preview.tsx';
 import { outputFileUrl, type OutputFile, type OutputType } from './output-types.ts';
 import { TurnStream } from './turn-stream.ts';
+import { NewTab, newTabMenu } from './new-tab-tools.tsx';
+import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 
 const host = 'local';
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
@@ -34,18 +36,20 @@ function Sidechat({ view }: { view: ConversationView }) {
   </>;
 }
 
-export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd, turns }: {
+export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd, turns, openBottomTerminal }: {
   ref?: Ref<{ createSidechat(): void }>;
   parentId: string; workspace: RefObject<HTMLDivElement | null>;
   createOutput(type: OutputType): void;
   cwd?: string;
   turns?: TurnSummary[];
+  openBottomTerminal(): void;
 }) {
   const summaryId = useId(), tabId = useId();
   const [inline, setInline] = useState(false);
   const [pinned, setPinned] = useState(true);
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const [tab, setTab] = useState<'new' | ConversationView | { file: OutputFile }>();
+  const [tab, setTab] = useState<'new' | ConversationView | { file: OutputFile } | { terminal: WorkspaceTerminalSession }>();
+  const [tabVisible, setTabVisible] = useState(false);
   const [creating, setCreating] = useState(false);
   const [failure, setFailure] = useState<string>();
   const alive = useRef(false);
@@ -66,7 +70,8 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   const read = useCallback(() => sidechats.snapshot(host, parentId), [parentId]);
   const branch = useSyncExternalStore(subscribe, read);
   const supported = sidechats.supportsHost(host);
-  const summaryOpen = !tab && (inline ? pinned : popoverOpen);
+  const rightOpen = !!tab && tabVisible;
+  const summaryOpen = !rightOpen && (inline ? pinned : popoverOpen);
   useEffect(() => {
     if (!summaryOpen || inline) return;
     const outside = (event: PointerEvent) => {
@@ -94,16 +99,19 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   const rows = mergeSidechats(sidechats, host, branch.children, [], branch.loaded, fallbackTitle);
   const active = tab && tab !== 'new' && 'stream' in tab ? tab : undefined;
   const output = tab && tab !== 'new' && 'file' in tab ? tab.file : undefined;
+  const terminal = tab && tab !== 'new' && 'terminal' in tab ? tab.terminal : undefined;
   const title = rows.find(row => row.conversationId === active?.stream.threadId)?.title ?? 'Side chat';
 
   function openChild(id: string) {
     setPopoverOpen(false);
     setTab({ stream: new TurnStream(id) });
+    setTabVisible(true);
   }
 
   function closeTab() {
     opening.current++;
     setTab(undefined);
+    setTabVisible(false);
     setFailure(undefined);
     rightTrigger.current?.focus();
   }
@@ -115,7 +123,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     setCreating(true); setFailure(undefined);
     try {
       const thread = await forkSidechat(parentId, current);
-      if (current()) openChild(thread.id);
+      if (current()) setTab({ stream: new TurnStream(thread.id) });
     } catch (error) {
       if (current()) setFailure(error instanceof Error ? error.message : String(error));
     } finally {
@@ -126,6 +134,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   useImperativeHandle(ref, () => ({ createSidechat() {
     setPopoverOpen(false);
     setTab('new');
+    setTabVisible(true);
     void createChild();
   } }));
 
@@ -134,24 +143,25 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     <div className="yard-source-right-controls">
       <button type="button" title="Summary" aria-label="Summary" ref={summaryTrigger} aria-controls={summaryId} aria-expanded={summaryOpen}
         onClick={() => {
-          if (tab) {
-            closeTab();
+          if (rightOpen) {
+            setTabVisible(false);
             if (inline) setPinned(true); else setPopoverOpen(true);
           } else if (inline) setPinned(value => !value);
           else setPopoverOpen(value => !value);
         }}><WorkspaceIcon name="summary" /></button>
-      <button type="button" ref={rightTrigger} title={tab ? 'Close right sidebar' : 'Open right sidebar'}
-        aria-label={tab ? 'Close right sidebar' : 'Open right sidebar'} aria-controls={tabId} aria-expanded={!!tab}
+      <button type="button" ref={rightTrigger} title={rightOpen ? 'Close right sidebar' : 'Open right sidebar'}
+        aria-label={rightOpen ? 'Close right sidebar' : 'Open right sidebar'} aria-controls={tabId} aria-expanded={rightOpen}
         onClick={() => {
-          if (tab) closeTab();
-          else { setPopoverOpen(false); setTab('new'); }
-        }}><WorkspaceIcon name={tab ? 'sidebar' : 'sidebarClosed'} className="rotate-180" /></button>
+          if (!rightOpen) { setPopoverOpen(false); if (!tab) setTab('new'); }
+          setTabVisible(!rightOpen);
+        }}><WorkspaceIcon name={rightOpen ? 'sidebar' : 'sidebarClosed'} className="rotate-180" /></button>
     </div>
     {summaryOpen && <aside className="yard-source-summary rounded-2xl bg-surface-elevated-secondary electron:elevation-prominent" id={summaryId} ref={summarySurface}
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
       <Outputs create={createOutput} cwd={cwd} turns={turns} choose={file => {
         setPopoverOpen(false);
         setTab({ file });
+        setTabVisible(true);
       }} />
       {hasRows && <section className="yard-source-sidechat-list">
         <h2>Side chats</h2>
@@ -163,23 +173,36 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
       </section>}
       {branch.error && <p role="alert">{branch.error}</p>}
     </aside>}
-    {tab && <aside className="yard-source-sidechat" id={tabId} aria-label={output ? 'Output preview' : active ? 'Side chat' : 'New tab'}>
+    {tab && <aside className="yard-source-sidechat" id={tabId} hidden={!rightOpen}
+      aria-label={output ? 'Output preview' : active ? 'Side chat' : terminal ? 'Terminal' : 'New tab'}>
       <div className="yard-source-sidechat-tabbar">
-        <span>{output?.name ?? (active ? title : 'New tab')}</span>
+        {terminal ? <div className="yard-source-right-terminal-label" role="tablist" aria-label="Chat tabs">
+          <button type="button" role="tab" aria-selected="true" aria-controls={tabId + '-terminal'} id={tabId + '-terminal-tab'}>
+            <SquareTerminal size={14} aria-hidden="true" /><span>Terminal 1</span>
+          </button>
+        </div> : <span>{output?.name ?? (active ? title : 'New tab')}</span>}
         {output && <a aria-label="Download output" title="Download output" href={outputFileUrl(output, 'download')}>
           <Download size={14} aria-hidden="true" />
         </a>}
         {active && <button type="button" aria-label="New tab" title="New tab" onClick={() => setTab('new')}><Plus size={14} /></button>}
         <button type="button" aria-label="Close tab" title="Close tab" onClick={closeTab}><X size={14} /></button>
       </div>
-      {output ? <OutputPreview file={output} /> : active ? <Sidechat key={active.stream.threadId} view={active} /> :
-        <div className="yard-source-sidechat-new">
-          <button type="button" disabled={creating || !supported} aria-busy={creating}
-            title={supported ? undefined : 'Requires Codex CLI 0.169.1 or later'} onClick={() => void createChild()}>
-            <MessageSquare size={16} aria-hidden="true" />Side chat
-          </button>
+      {output ? <OutputPreview file={output} /> : active ? <Sidechat key={active.stream.threadId} view={active} /> : terminal ?
+        <TerminalPanel session={terminal} visible={rightOpen} tab={{ panelId: tabId + '-terminal', labelId: tabId + '-terminal-tab' }} /> :
+        <NewTab menu={newTabMenu} actions={[
+          ...(cwd ? [{ id: 'terminal', title: 'Terminal', icon: <SquareTerminal size={16} aria-hidden="true" /> }] : []),
+          ...(supported ? [{ id: 'side-chat', title: 'Side chat', icon: <MessageSquare size={16} aria-hidden="true" /> }] : []),
+        ]}
+        onActionSelect={action => {
+          if (action.id === 'terminal' && cwd) {
+            opening.current++;
+            setTab({ terminal: { sessionId: crypto.randomUUID(), hostId: host, cwd } });
+          } else if (action.id === 'side-chat') void createChild();
+        }}
+        onToggleBottomPanel={openBottomTerminal}>
+          {creating && <p role="status">Opening side chat…</p>}
           {failure && <p role="alert">{failure}</p>}
-        </div>}
+        </NewTab>}
     </aside>}
   </>;
 }

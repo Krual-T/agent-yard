@@ -107,6 +107,7 @@ flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-search
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-home-project
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-home-terminal
+flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-right-tools
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-shell-actions
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-sidebar-startup.ts --source-candidate --source-direct-history
@@ -159,6 +160,10 @@ CPU 剖析采到消息区提交阶段的同步滚动高度读取；关闭的 Out
 React 富文本复用固定版本的标题、列表和代码块样式，以及浅色、深色的基础色值。候选多轮会话的标题和代码块边界与参考相差不到 0.3 px；富文本整页仍有 24,820 个差异像素。加载旧消息时保留正在看的位置，继续滚动可到达最早回复。复制 Markdown、复制代码、换行和旧消息可达性均通过，见 `.local/workspace-style-anchored-history/report.json`。语法高亮和滚动状态的像素差异待对齐。
 
 基础色对齐后，普通浅色、深色、窄屏会话分别仍有 12,208、12,550、35,291 个差异像素，见 `.local/workspace-style-palette-full/report.json`。10 Mbps、50 ms 同机冷缓存直达会话三轮，左栏、实际历史和编辑器同时绘制为 667–693 ms，首次按键绘制为 847–870 ms，见 `.local/source-startup-palette-direct/result.json`。352 项自动化测试和真实 CLI 回归通过，CLI 报告见 `.local/workspace-source-cli-palette/report.json`。
+
+对话右侧工具复用原版新标签页布局，接入侧聊和当前对话目录的真实 PTY。打开工具列表不会启动终端；收起再打开保留终端内容，关闭终端标签释放会话。快速重开 Outputs 菜单时重新将焦点交给第一项。真实 CLI 回归见 `.local/workspace-source-cli-right-tools-width/report.json`。桌面工具打开后，候选父编辑器宽度与原版相差 0.75 px；800px、390px 测试无横向溢出，收起恢复编辑器。文件、网址搜索和多标签待接入，工具整页截图仍有差异，见 `.local/workspace-style-right-tools-width/report.json`。
+
+本轮 10 Mbps、50 ms 三次冷缓存直达中，左栏、实际历史和编辑器同时绘制在 667–681 ms，首次按键绘制在 862–885 ms；终端仍只在打开时加载。见 `.local/source-startup-right-tools-direct/result.json`。
 
 `--source-candidate` 在与原版相同的本机 HTTP 合成样本中测候选。有 180 条会话、五个项目，四个模拟主机均连通。三轮新浏览器上下文测试中，左栏和真实编辑器同时可命中为 270–299 ms；随后真实按键绘制为从导航起 384–426 ms，点选对话至历史内容出现后的两帧为 567–593 ms。后两项包含自动化发出命令的耗时。该模式与 `--require-full-under-1s` 互斥，独立结果见 `.local/source-startup-all-hosts/result.json`。`verify-source-workspace-ssh.ts` 另外使用两个独立的协议后端，验证慢连接、本地和 SSH 同 ID 对话的草稿隔离、附件字节、发送和审批回包。
 

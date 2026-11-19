@@ -413,9 +413,37 @@ try {
             assert.equal(await summary.getAttribute('aria-expanded'), 'false');
             assert.equal(await summary.evaluate(button => button === document.activeElement), true);
             await editor.fill('Keep the parent draft.');
+            const terminalCount = (operation: string) => terminalCalls.filter(call => call.operation === operation).length;
+            const beforeRightCreate = terminalCount('create'), beforeRightClose = terminalCount('close');
             await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
-            await page.getByRole('complementary', { name: 'New tab', exact: true }).getByRole('button', { name: 'Side chat', exact: true }).waitFor();
+            const newTab = page.getByRole('complementary', { name: 'New tab', exact: true });
+            await newTab.getByRole('button', { name: 'Side chat', exact: true }).waitFor();
+            assert.equal(terminalCount('create'), beforeRightCreate, 'Opening tools does not start a terminal.');
+            await newTab.getByRole('button', { name: '更多工具', exact: true }).press('Enter');
+            const openBottom = page.getByRole('menuitem', { name: '在底部面板打开终端', exact: true });
+            await openBottom.waitFor();
+            await page.waitForFunction(() => document.activeElement?.textContent === '在底部面板打开终端');
+            await page.keyboard.press('Escape');
+            await openBottom.waitFor({ state: 'hidden' });
+            await newTab.getByRole('button', { name: 'Terminal', exact: true }).click();
+            const rightTerminal = page.getByRole('complementary', { name: 'Terminal', exact: true });
+            const terminalTab = rightTerminal.getByRole('tabpanel', { name: 'Terminal 1', exact: true });
+            await terminalTab.locator('.xterm-helper-textarea:focus').waitFor({ state: 'attached' });
+            await page.keyboard.insertText('printf "YARD_RIGHT_TERMINAL:%s\\n" "$PWD"');
+            await page.keyboard.press('Enter');
+            const terminalLine = terminalTab.locator('.xterm-rows').getByText(/^YARD_RIGHT_TERMINAL:/);
+            await terminalLine.waitFor();
+            assert.ok(terminalOutput.join('').includes('YARD_RIGHT_TERMINAL:' + workspace));
             await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
+            await terminalTab.waitFor({ state: 'hidden' });
+            assert.equal(terminalCount('close'), beforeRightClose, 'Hiding the side panel keeps the PTY.');
+            await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
+            await terminalLine.waitFor();
+            assert.equal(terminalCount('create'), beforeRightCreate + 1);
+            await rightTerminal.getByRole('button', { name: 'Close tab', exact: true }).click();
+            await terminalTab.waitFor({ state: 'detached' });
+            assert.equal(terminalCount('close'), beforeRightClose + 1);
+            assert.equal(await editor.textContent(), 'Keep the parent draft.');
             const chatActions = page.getByRole('button', { name: 'Chat actions', exact: true });
             await chatActions.click();
             await page.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
@@ -735,7 +763,7 @@ try {
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));
           assert.deepEqual(errors, []);
           const report = { cli: app.control.server?.userAgent, permission: sandbox.type, approvalPolicy,
-            result: 'Verified lazy PTY, model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, native archive, and scoped branching.', errors };
+            result: 'Verified lazy PTY, right tool tab and terminal retention, model and permission controls, draft retention, sends and streaming, IME, scoped stop, saved side chats, Outputs, local attachments, rename, durable pinning, native archive, and scoped branching.', errors };
           await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report));
         } finally {
