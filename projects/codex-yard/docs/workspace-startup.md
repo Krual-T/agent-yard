@@ -282,3 +282,9 @@ React 入口在 HTML 上使用与原版一致的 Yard 语言设置默认值，�
 已处理的 MCP 确认和普通表单在 Work 显示为可展开的记录。位置跟随请求到达前最后一个工具或消息，审批前后的工具维持各自的分组。只有观察到本页发送答复且执行端确认请求解除，才显示具体答复；请求撤回或由其他端处理时显示 Completed。记录按主机、会话和轮次分开，留在当前页面内存，切换会话可以回看。原版刷新后也不保留这类记录；[App Server](https://learn.chatgpt.com/docs/app-server#mcp-server-elicitation-requests) 的解除通知仅携带请求和会话 ID，刷新后仍从后端读取已保存的工具与回复。
 
 `verify-workspace-style.ts --probe-mcp-history` 对照了浅色、深色和 390 px 窄屏的 36 组截图。交互通过，包括两侧工具排序、展开已处理和已撤回的记录、切换会话、刷新后从后端读取。浅色 Work 展开整页有 24,090 个像素差，整页门禁仍未通过。报告见 `.local/workspace-mcp-history-final/report.json`。
+
+### 对话中的普通问答
+
+普通提问在 Work 的原位置从 `Asking question(s)` 更新为可展开的 `Asked … question(s)`。相邻命令和文件操作仍各自分组。选项和自填答案可回看，敏感回答只保留掩码；撤回或跳过显示 `No answer provided`。回执只存在当前页面，保留会话切换语义，不写入历史。按 [App Server 协议](https://learn.chatgpt.com/docs/app-server#toolrequestuserinput)，解除通知也可能来自清理请求；只有已提交的同一请求在收到解除通知后才显示其回答。连发提问时，固定原版的撤回用例关闭输入卡后仍暂留 `Asking question`。权限等待继续由审批卡和侧栏展示，审批完成后不额外写入可见 Work 记录。
+
+重建后，`verify-workspace-style.ts --probe-input-requests --probe-external-requests` 完成 69 组浅色、深色和 390 px 对照，键盘打开、工具顺序、回复、跳过、撤回、审批回包和草稿恢复均通过。浅色问答展开整页仍有 33,620 个差异像素，报告见 `.local/workspace-question-receipts-reviewed/report.json`；整页像素门禁继续生效。类型检查、367 项测试、MCP 历史回归和隔离真实 CLI 0.169.1 回归通过。问答和审批回包使用模拟宿主，未在真实账号授予权限。

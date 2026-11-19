@@ -2,7 +2,7 @@ import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts
 import { record } from '../native/protocol.ts';
 import { applyTurnItemEvent } from './turn-item-events.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
-import { placeMcpRequest } from './turn-request-activity.ts';
+import { placeRequestActivity } from './turn-request-activity.ts';
 
 export type WorkspaceTurn = TurnSummary & { diff?: string; retryMessage?: string };
 const empty: readonly WorkspaceTurn[] = [];
@@ -75,11 +75,12 @@ export class TurnStream {
     if (message.hostId !== this.hostId) return;
     if (message.type === 'mcp-request') {
       const request = record(message.request), { threadId, turnId } = record(request.params), { id } = request;
-      if (request.method === 'mcpServer/elicitation/request' && threadId === this.threadId && typeof turnId === 'string' &&
+      if ((request.method === 'mcpServer/elicitation/request' || request.method === 'item/tool/requestUserInput') &&
+          threadId === this.threadId && typeof turnId === 'string' &&
           (typeof id === 'string' || typeof id === 'number')) {
         const anchor = this.turns.get(turnId)?.items.at(-1)?.id ??
           (this.activeHistoryAnchor?.turnId === turnId ? this.activeHistoryAnchor.itemId : undefined);
-        placeMcpRequest({ hostId: this.hostId, threadId, turnId, id }, anchor ?? null);
+        placeRequestActivity({ hostId: this.hostId, threadId, turnId, id }, anchor ?? null);
       }
       return;
     }

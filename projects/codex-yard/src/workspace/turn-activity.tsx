@@ -10,7 +10,7 @@ import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { workspaceOutputFromLink } from './output-types.ts';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { insertRequestActivity, readRequestActivity, subscribeRequestActivity } from './turn-request-activity.ts';
+import { insertRequestActivity, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from './turn-request-activity.ts';
 import type { TurnStream, WorkspaceTurn } from './turn-stream.ts';
 
 export function isActivity(item: ThreadItemSummary) {
@@ -192,7 +192,21 @@ function ToolContent({ item }: { item: ThreadItemSummary }) {
 function ActivityItem({ item, threadId, subagents, openSubagent }: {
   item: ThreadItemSummary; threadId: string; subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
-  if (item.type === 'yardMcpRequest' && typeof item.serverName === 'string') {
+  if (isRequestActivity(item) && item.type === 'yardInputRequest') {
+    const noun = item.questions.length === 1 ? 'question' : 'questions';
+    const answers = item.answers;
+    if (!answers) return <p className="yard-source-waiting-activity">Asking {noun}</p>;
+    return <ActivityDetails title={<>Asked <span className="yard-source-request-count">{item.questions.length} {noun}</span></>}
+      icon={<CircleHelp size={14} aria-hidden="true" />}>
+      {() => <div className="yard-source-request-detail yard-source-question-detail">
+        {item.questions.map(({ id, question }, index) => <div className="yard-source-question-answer" key={id}>
+          <p dir="auto">{question}</p>
+          <p dir="auto" className="yard-source-request-result">{answers[index] ?? 'No answer provided'}</p>
+        </div>)}
+      </div>}
+    </ActivityDetails>;
+  }
+  if (isRequestActivity(item) && item.type === 'yardMcpRequest') {
     if (!item.outcome) return <p className="yard-source-waiting-activity" dir="auto">{item.serverName} requests information</p>;
     const action = item.outcome === 'accept' ? 'Accepted' : item.outcome === 'decline' ? 'Declined' :
       item.outcome === 'cancel' ? 'Cancelled' : 'Completed';
@@ -319,15 +333,17 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
     if (!isActivity(item) || item.id === awaitingEdit) return false;
     if (item.type === 'agentMessage' || item.type === 'plan') return typeof item.text === 'string' && !!item.text.trim();
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
-    if (item.type === 'yardMcpRequest') return true;
+    if (isRequestActivity(item)) return true;
     if (item.type === 'collabAgentToolCall') return item.senderThreadId === threadId &&
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
     return groupedTools.has(item.type);
   });
   const blocks = activityBlocks(items), tail = blocks.at(-1);
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
-  const hasActivity = items.some(item => item.type !== 'yardMcpRequest' || item.outcome) || agents.size > 0;
-  const hasPendingReceipt = receipts.some(item => !item.outcome && item.serverName === externalInput?.serverName);
+  const hasActivity = items.some(item => !isRequestActivity(item) || !isPendingActivity(item)) || agents.size > 0;
+  const pendingActivity = receipts.filter(isPendingActivity);
+  const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
+  const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
   const open = failed || (expanded ?? (live && (!!waitingForInput || hasActivity || !!turn.retryMessage)));
   const thinking = live && !hasActivity && !pendingRequest;
   const load = useCallback(async () => {
@@ -372,8 +388,8 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
       {thinking && turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
       {waitingForInput && <>
         {externalInput === undefined
-          ? <p className="yard-source-waiting-activity"><CircleHelp size={14} aria-hidden="true" />Asking questions</p>
-          : !hasPendingReceipt && <p className="yard-source-waiting-activity" dir="auto">{externalInput.mode === 'unsupportedForm'
+          ? !hasPendingInput && <p className="yard-source-waiting-activity">Asking questions</p>
+          : !hasPendingMcp && <p className="yard-source-waiting-activity" dir="auto">{externalInput.mode === 'unsupportedForm'
             ? 'Awaiting approval' : externalInput.serverName + ' requests information'}</p>}
         <p className="yard-source-waiting-activity" role="status"><ListChecks size={14} aria-hidden="true" />Waiting for your answer</p>
       </>}

@@ -1,17 +1,18 @@
 import type { RpcId, ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import type { Answers, Question } from './turn-input.tsx';
 
-export type RequestOutcome = 'accept' | 'decline' | 'cancel' | 'resolved';
+type McpOutcome = 'accept' | 'decline' | 'cancel' | 'resolved';
+type Prompt = Pick<Question, 'id' | 'question' | 'secret'>;
+export type DisplayAnswers = readonly (string | null)[];
 type Scope = { hostId: string; threadId: string; turnId: string; id: RpcId };
+type Content = { type: 'yardMcpRequest'; serverName: string; message: string; outcome?: McpOutcome } |
+  { type: 'yardInputRequest'; questions: readonly Prompt[]; answers?: DisplayAnswers };
 type Receipt = ThreadItemSummary & {
-  type: 'yardMcpRequest';
   requestId: RpcId;
-  serverName: string;
-  message: string;
   afterItemId?: string | null;
-  outcome?: RequestOutcome;
-};
+} & Content;
 
-// App Server history has no elicitation item. Keep only receipt display fields for this page session.
+// App Server does not persist these client-side timeline rows.
 const history = new Map<string, Map<string, readonly Receipt[]>>();
 const listeners = new Set<() => void>();
 const empty: readonly Receipt[] = [];
@@ -37,29 +38,47 @@ function save(scope: Scope, receipts: readonly Receipt[]) {
   notify();
 }
 
-export function recordMcpRequest(scope: Scope, serverName: string, message: string) {
+export function isRequestActivity(item: ThreadItemSummary): item is Receipt {
+  return item.type === 'yardMcpRequest' || item.type === 'yardInputRequest';
+}
+
+export function isPendingActivity(item: Receipt) {
+  return item.type === 'yardMcpRequest' ? item.outcome === undefined : item.answers === undefined;
+}
+
+export function readDisplayAnswers(questions: readonly Prompt[], answers: Answers): DisplayAnswers {
+  return questions.map(({ id, secret }) => {
+    const values = Object.hasOwn(answers, id) ? answers[id]?.answers : undefined;
+    return values?.length ? secret ? '\u2022\u2022\u2022\u2022\u2022\u2022' : values.join(', ') : null;
+  });
+}
+
+export function recordRequestActivity(scope: Scope, content: Content) {
   const previous = readRequestActivity(scope);
-  if (previous.some(item => !item.outcome && item.requestId === scope.id)) return;
+  if (previous.some(item => isPendingActivity(item) && item.requestId === scope.id)) return;
   save(scope, [...previous, {
-    type: 'yardMcpRequest', id: 'yard-mcp-request-' + (++sequence), requestId: scope.id, serverName, message,
+    ...content, id: 'yard-request-activity-' + (++sequence), requestId: scope.id,
   }]);
 }
 
 function updateOpen(scope: Scope, update: (item: Receipt) => Receipt) {
   const previous = readRequestActivity(scope);
-  const target = previous.find(item => !item.outcome && item.requestId === scope.id);
+  const target = previous.find(item => isPendingActivity(item) && item.requestId === scope.id);
   if (!target) return;
   const next = update(target);
   if (next === target) return;
   save(scope, previous.map(item => item === target ? next : item));
 }
 
-export function placeMcpRequest(scope: Scope, afterItemId: string | null) {
+export function placeRequestActivity(scope: Scope, afterItemId: string | null) {
   updateOpen(scope, item => item.afterItemId === undefined ? { ...item, afterItemId } : item);
 }
 
-export function resolveMcpRequest(scope: Scope, outcome: RequestOutcome) {
-  updateOpen(scope, item => ({ ...item, outcome }));
+export function settleRequestActivity(scope: Scope, result?: McpOutcome | DisplayAnswers) {
+  updateOpen(scope, item => {
+    if (item.type === 'yardMcpRequest') return { ...item, outcome: typeof result === 'string' ? result : 'resolved' };
+    return { ...item, answers: typeof result === 'string' ? [] : result ?? [] };
+  });
 }
 
 export function clearRequestActivity(hostId: string, threadId: string) {

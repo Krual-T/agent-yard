@@ -407,6 +407,14 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
   color: color-mix(in oklab, var(--color-text, var(--color-text-primary)) 60%, transparent);
 }
 .yard-source-request-result { color: color-mix(in oklab, var(--color-text, var(--color-text-primary)) 30%, transparent); }
+.yard-source-question-detail { gap: 12px; }
+.yard-source-question-answer { display: grid; gap: 4px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-source-activity-summary:not(:is(:hover, :focus-visible)) .yard-source-request-count {
+  color: color-mix(in oklab, var(--color-text, var(--color-text-primary)) 40%, transparent);
+}
+.yard-source-activity-summary:has(.yard-source-request-count):focus-visible {
+  outline: 2px solid var(--color-ring, #1b91ff); outline-offset: -1px;
+}
 .yard-source-activity-item:has(.yard-source-request-detail) > .yard-source-activity-summary:not(:is(:hover, :focus-visible)) {
   color: var(--color-text-secondary);
 }

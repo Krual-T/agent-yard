@@ -1470,7 +1470,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
   if (probeInputRequests && peer) {
     const threadId = firstThreadId, turnId = 'input-request-fixture', itemId = 'requested-file-change', fileRequest = 731;
     const thread = peer.threads.get(threadId)!;
-    if (variant.name.startsWith('mobile') && await page.locator('#app-shell-sidebar').isVisible()) {
+    if (variant.name.startsWith('mobile') && await page.locator(sidebarToggle).first().getAttribute('aria-expanded') === 'true') {
       await page.locator(sidebarToggle).first().click();
     }
     const retainedDraft = 'Draft kept while reviewing a request';
@@ -1500,6 +1500,9 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.deepEqual(response.result, { decision: 'decline' });
     peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: fileRequest } });
     peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: { ...item, status: 'declined' } } });
+    const beforeQuestions = { ...commandItem('before-questions', 'Prepared questions.', thread.cwd), command: 'fixture-prepare-questions' };
+    turn.items.push(beforeQuestions);
+    peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: beforeQuestions } });
     const questions = [
       { id: 'color', header: 'Theme', question: 'Which theme should the isolated fixture use?', isOther: true, isSecret: false,
         options: [{ label: 'Light (Recommended)', description: 'Use the light theme' }, { label: 'Dark', description: 'Use the dark theme' }] },
@@ -1536,6 +1539,28 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.getByText(questions[1]!.question, { exact: true }).waitFor({ state: 'hidden' });
     await page.locator(editorSelector).waitFor({ state: 'visible' });
     assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+    const afterQuestions = { ...commandItem('after-questions', 'Used answers.', thread.cwd), command: 'fixture-continue-questions' };
+    const processed = { ...agentItem('processed-questions', 'The fixture used the answers.'), phase: 'commentary' };
+    turn.items.push(afterQuestions, processed);
+    peer.broadcast({ method: 'item/started', params: { threadId, turnId, item: { ...afterQuestions, status: 'inProgress' } } });
+    peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: afterQuestions } });
+    peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: processed } });
+    const receipt = page.getByRole('button', { name: 'Asked 2 questions', exact: true });
+    try {
+      await receipt.press('Enter', { timeout: 6_000 });
+      await page.getByText('Custom fixture', { exact: true }).waitFor({ timeout: 6_000 });
+      await page.getByText('Dark', { exact: true }).waitFor({ timeout: 6_000 });
+      const earlier = page.getByRole('button', { name: /edited a file.*ran a command/i }).first();
+      const later = page.getByRole('button', { name: 'Ran fixture-continue-questions', exact: true });
+      await later.waitFor({ timeout: 6_000 });
+      const middle = (await receipt.boundingBox())!.y;
+      assert.ok((await earlier.boundingBox())!.y < middle && middle < (await later.boundingBox())!.y,
+        'The question receipt keeps its position between tool calls.');
+    } finally {
+      await take('input-request-answered');
+      await writeFile(join(directory, variant.name + '-input-request-answered.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await receipt.click();
     const secondEdit = { ...item, id: 'requested-second-file-change' };
     turn.items.push(secondEdit);
     peer.broadcast({ method: 'item/started', params: { threadId, turnId, item: secondEdit } });
@@ -1564,11 +1589,42 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 735 } });
     await page.locator(editorSelector).waitFor({ state: 'visible' });
     assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+    const dismissed = page.getByRole('button', { name: 'Asked 1 question', exact: true });
+    try {
+      await dismissed.click({ timeout: 6_000 });
+      await page.getByText('No answer provided', { exact: true }).waitFor({ timeout: 6_000 });
+    } finally {
+      await take('input-request-dismissed');
+      await writeFile(join(directory, variant.name + '-input-request-dismissed.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
+    await dismissed.click();
+    const clearedQuestion = 'Should the fixture keep going?';
+    peer.broadcast({ id: 736, method: 'item/tool/requestUserInput', params: {
+      threadId, turnId, itemId: 'cleared-input', isBlocking: true, autoResolutionMs: null,
+      questions: [{ ...questions[0], id: 'cleared', question: clearedQuestion }],
+    } });
+    const questionText = page.getByText(clearedQuestion, { exact: true });
+    await questionText.waitFor({ timeout: 6_000 });
+    peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 736 } });
+    await questionText.waitFor({ state: 'hidden', timeout: 6_000 });
+    await page.locator(editorSelector).waitFor({ state: 'visible', timeout: 6_000 });
+    assert.equal(await page.locator(editorSelector).textContent(), retainedDraft);
+    assert.ok(!peer.messages.some(message => message.id === 736 && 'result' in message));
+    try {
+      if (!reference) {
+        await page.getByRole('button', { name: 'Asked 1 question', exact: true }).nth(1).click({ timeout: 6_000 });
+        await questionText.waitFor({ timeout: 6_000 });
+        await page.getByText('No answer provided', { exact: true }).waitFor({ timeout: 6_000 });
+      }
+    } finally {
+      await take('input-request-cleared');
+      await writeFile(join(directory, variant.name + '-input-request-cleared.aria.txt'), await page.locator('body').ariaSnapshot());
+    }
   }
   if (probeExternalRequests && peer) {
     const threadId = firstThreadId, turnId = 'external-request-fixture';
     const thread = peer.threads.get(threadId)!;
-    if (variant.name.startsWith('mobile') && await page.locator('#app-shell-sidebar').isVisible()) {
+    if (variant.name.startsWith('mobile') && await page.locator(sidebarToggle).first().getAttribute('aria-expanded') === 'true') {
       await page.locator(sidebarToggle).first().click();
     }
     const retainedDraft = 'Draft retained during app approval';
@@ -1596,19 +1652,33 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.getByRole('button', { name: 'Deny', exact: true }).click();
     assert.deepEqual((await peer.waitFor(message => message.id === 811 && 'result' in message)).result, { permissions: {}, scope: 'turn' });
     peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 811 } });
+    const beforePermission = { ...commandItem('before-permission', 'Prepared the report.', thread.cwd), command: 'fixture-prepare-permission' };
+    turn.items.push(beforePermission);
+    peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: beforePermission } });
     const requestedPath = join(thread.cwd, 'report');
     const fileSystem = { read: null, write: [requestedPath], entries: [{ path: { type: 'path', path: requestedPath }, access: 'write' }] };
     peer.broadcast({ id: 813, method: 'item/permissions/requestApproval', params: {
       threadId, turnId, itemId: 'external-file-permissions', environmentId: null, startedAtMs: Date.now(),
       cwd: thread.cwd, reason: 'Allow isolated report writes?', permissions: { network: null, fileSystem },
     } });
+    const permissionProgressText = 'The fixture is preparing the report.';
+    const permissionProgress = { ...agentItem('permission-progress', permissionProgressText), phase: 'commentary' };
+    turn.items.push(permissionProgress);
+    peer.broadcast({ method: 'item/completed', params: { threadId, turnId, item: permissionProgress } });
     await page.getByText('Allow isolated report writes?', { exact: true }).first().waitFor({ timeout: 6_000 });
     await take('permissions-files', page, true);
     await writeFile(join(directory, variant.name + '-permissions-files.aria.txt'), await page.locator('body').ariaSnapshot());
+    const activityWaiting = page.getByText('Awaiting approval', { exact: true })
+      .and(page.locator('body :not(#app-shell-sidebar *)'));
+    await page.getByText(permissionProgressText, { exact: true }).waitFor({ timeout: 6_000 });
+    assert.equal(await activityWaiting.count(), 0);
     await page.getByRole('button', { name: 'Allow once', exact: true }).click({ timeout: 5_000 });
     const fileReply = (await peer.waitFor(message => message.id === 813 && 'result' in message)).result;
     assert.deepEqual(fileReply, { permissions: { fileSystem }, scope: 'turn', strictAutoReview: false });
     peer.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 813 } });
+    await page.getByText('Allow isolated report writes?', { exact: true }).first().waitFor({ state: 'hidden', timeout: 6_000 });
+    assert.equal(await activityWaiting.count(), 0);
+    await take('permissions-files-resolved');
     peer.broadcast({ id: 814, method: 'item/permissions/requestApproval', params: {
       threadId, turnId, itemId: 'external-session-permissions', environmentId: null, startedAtMs: Date.now(),
       cwd: thread.cwd, reason, permissions,

@@ -7,7 +7,8 @@ import { InputRequestCard, parseQuestions, type Question, type Answers } from '.
 import { fileChangeSummary } from './turn-activity.tsx';
 import { ToolMenu } from './new-tab-tools.tsx';
 import { ElicitationCard, readElicitation, type Elicitation, type ElicitationReply } from './turn-elicitation.tsx';
-import { clearRequestActivity, recordMcpRequest, resolveMcpRequest } from './turn-request-activity.ts';
+import { clearRequestActivity, readDisplayAnswers, recordRequestActivity, settleRequestActivity,
+  type DisplayAnswers } from './turn-request-activity.ts';
 
 const decisionLabels = { decline: 'Deny', cancel: 'Cancel', acceptForSession: 'Allow for this session', accept: 'Allow once' } as const;
 type Decision = keyof typeof decisionLabels;
@@ -23,7 +24,7 @@ type Command = RequestScope & {
   kind: 'command'; label: string; question: string; target: string; permissions?: string; decisions: readonly Decision[];
 };
 type FileEdit = RequestScope & { kind: 'file'; itemId: string; grantRoot?: string };
-type Input = RequestScope & { kind: 'input'; questions: Question[]; blocking: boolean };
+type Input = RequestScope & { kind: 'input'; questions: Question[]; blocking: boolean; submittedAnswers?: DisplayAnswers };
 type GrantedProfile = { network?: { enabled: boolean }; fileSystem?: Record<string, unknown> };
 type PermissionTarget = { path: string; access: 'read' | 'write' | 'deny' };
 type Permission = RequestScope & {
@@ -44,8 +45,9 @@ function remove(match: (request: TurnRequest) => boolean, resolved = false) {
   const next = pending.filter(approval => !match(approval));
   if (next.length === pending.length) return;
   for (const request of pending) {
-    if (request.kind === 'mcp' && request.turnId && match(request)) {
-      resolveMcpRequest({ ...request, turnId: request.turnId }, resolved && request.submittedAction || 'resolved');
+    if (request.turnId && (request.kind === 'mcp' || request.kind === 'input') && match(request)) {
+      const result = !resolved ? undefined : request.kind === 'mcp' ? request.submittedAction : request.submittedAnswers;
+      settleRequestActivity({ ...request, turnId: request.turnId }, result);
     }
   }
   publish(next);
@@ -127,7 +129,9 @@ window.addEventListener('message', event => {
     if (turnId == null || typeof turnId === 'string') {
       const elicitation = readElicitation(params);
       if (turnId && (elicitation.mode === 'form' || elicitation.mode === 'confirmation')) {
-        recordMcpRequest({ id, hostId, threadId, turnId }, elicitation.serverName, elicitation.message);
+        recordRequestActivity({ id, hostId, threadId, turnId }, {
+          type: 'yardMcpRequest', serverName: elicitation.serverName, message: elicitation.message,
+        });
       }
       publish([...pending, { id, hostId, threadId, turnId: turnId ?? null, kind: 'mcp', elicitation }]);
     }
@@ -147,7 +151,11 @@ window.addEventListener('message', event => {
   }
   if (method === 'item/tool/requestUserInput') {
     const questions = parseQuestions(params.questions);
-    if (questions.length) publish([...pending, { ...scope, kind: 'input', questions, blocking: params.isBlocking !== false }]);
+    if (questions.length) {
+      recordRequestActivity(scope, { type: 'yardInputRequest',
+        questions: questions.map(({ id, question, secret }) => ({ id, question, secret })) });
+      publish([...pending, { ...scope, kind: 'input', questions, blocking: params.isBlocking !== false }]);
+    }
     return;
   }
   if (method !== 'item/commandExecution/requestApproval') return;
@@ -194,12 +202,14 @@ function reply(request: TurnRequest, result: { decision: Decision } | { answers:
   if (current !== request || current.submitted) return;
   const submitted = request.kind === 'mcp' && 'action' in result
     ? { ...request, submitted: true, error: undefined, submittedAction: result.action }
-    : { ...request, submitted: true, error: undefined };
+    : request.kind === 'input' && 'answers' in result
+      ? { ...request, submitted: true, error: undefined, submittedAnswers: readDisplayAnswers(request.questions, result.answers) }
+      : { ...request, submitted: true, error: undefined };
   publish(pending.map(item => item === current ? submitted : item));
   try { respondToServerRequest(request.id, result, request.hostId); }
   catch (error) {
     publish(pending.map(item => item === submitted ? {
-      ...item, submittedAction: undefined, error: error instanceof Error ? error.message : String(error),
+      ...request, submitted: true, error: error instanceof Error ? error.message : String(error),
     } : item));
   }
 }
