@@ -17,6 +17,7 @@ const local = await createFakeCodex(localDir), remote = await createFakeCodex(re
 const threadId = '00000000-0000-4000-8000-000000000001';
 const hostId = 'remote-ssh-discovered:source-fixture';
 const host = { hostId, displayName: 'SSH fixture', sshAlias: 'fixture', sshHost: 'fixture.invalid', sshPort: null, identity: null };
+const project = { id: 'ssh-fixture-project', hostId, label: 'SSH fixture project', remotePath: remoteDir };
 const remoteRoute = workspaceThreadRoute(hostId, threadId);
 const text = 'Test attachment on the selected host.\n';
 const report = { localWorkspaceMs: 0, checks: [] as string[], errors: [] as string[] };
@@ -32,7 +33,7 @@ try {
     'remote-connection-auto-connect-by-host-id': { [hostId]: true },
   } }));
   for (const [peer, cwd, name] of [[local, localDir, 'Local'], [remote, remoteDir, 'Remote']] as const) {
-    peer.threads.set(threadId, fixtureThread(threadId, cwd, { name: name + ' thread',
+    peer.threads.set(threadId, fixtureThread(threadId, cwd, { name: name + ' thread', ...(peer === remote ? { projectId: project.id } : {}),
       turns: [fixtureTurn('saved-turn', [{ ...agentItem('answer', name + ' history on its own host'), phase: 'final_answer' }])] }));
     peer.handlers.set('initialize', async () => {
       if (peer === remote) await remoteGate;
@@ -58,7 +59,7 @@ try {
     return {};
   });
   app = await createNativeWorkbench({ port: 0, sourceWorkspace: true, dataDir, workspace: root,
-    codexHome: localDir, socketPath: local.socketPath, hostCatalog: { hosts: [host], projects: [], assignments: {} },
+    codexHome: localDir, socketPath: local.socketPath, hostCatalog: { hosts: [host], projects: [project], assignments: {} },
     sshStream: (_host, paths) => { paths?.({ homeDirectory: remoteDir, codexHome: remoteDir }); return createConnection(remote.socketPath); },
     remoteFileCommand: async () => { throw new Error('The fixture does not invoke SSH commands'); },
     httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
@@ -71,7 +72,8 @@ try {
   const editor = page.getByRole('textbox', { name: 'Work with Codex' });
   const sidebar = page.locator('#app-shell-sidebar');
   const localRow = sidebar.getByRole('button', { name: 'Local thread', exact: true });
-  const remoteRow = sidebar.getByRole('button', { name: 'Remote thread', exact: true });
+  const projects = sidebar.locator('[data-app-action-sidebar-section-heading="Projects"]');
+  const remoteRow = projects.getByRole('button', { name: 'Remote thread', exact: true });
   const back = page.getByRole('button', { name: 'Back', exact: true });
   const forward = page.getByRole('button', { name: 'Forward', exact: true });
   await page.goto(app.url + workspaceThreadRoute('local', threadId), { waitUntil: 'domcontentloaded' });
@@ -87,6 +89,7 @@ try {
   await editor.fill('local draft kept');
   report.checks.push('Local editor, history and sidebar work while remote initialization is held');
   allowRemote();
+  await sidebar.getByRole('button', { name: project.label, exact: true }).waitFor();
   await remoteRow.click();
   await page.getByText('Remote history on its own host', { exact: true }).waitFor();
   assert.equal(await page.getByText('Local history on its own host', { exact: true }).count(), 0);
@@ -148,6 +151,48 @@ try {
   await localRow.click();
   await page.getByText('printf local-request', { exact: true }).waitFor();
   report.checks.push('Approval with the same numeric request ID reaches only its originating daemon');
+  local.broadcast({ method: 'serverRequest/resolved', params: { threadId, requestId: 71 } });
+  const completed = fixtureTurn('active-turn', [], 'completed');
+  remote.threads.get(threadId)!.status = { type: 'idle' };
+  remote.broadcast({ method: 'turn/completed', params: { threadId, turn: completed } });
+  remote.broadcast({ method: 'thread/status/changed', params: { threadId, status: { type: 'idle' } } });
+
+  const actions = page.getByRole('menu', { name: 'Chat actions' });
+  await remoteRow.press('Shift+F10');
+  await actions.getByRole('menuitem', { name: 'Rename', exact: true }).click();
+  const title = page.getByRole('textbox', { name: 'Chat title', exact: true });
+  const changed = 'Renamed on the remote host';
+  await title.fill(changed);
+  await title.press('Enter');
+  const updated = projects.getByRole('button', { name: changed, exact: true });
+  await updated.waitFor();
+  assert.ok(remote.calls('thread/name/set').some(call => call.params.threadId === threadId && call.params.name === changed));
+  assert.deepEqual(local.calls('thread/name/set'), []);
+  assert.equal(local.threads.get(threadId)!.name, 'Local thread');
+  await updated.press('Shift+F10');
+  await actions.getByRole('menuitem', { name: 'Pin', exact: true }).click();
+  const pinned = sidebar.getByRole('button', { name: changed, exact: true });
+  await updated.waitFor({ state: 'hidden' });
+  await pinned.waitFor();
+  assert.equal(await pinned.count(), 1);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await pinned.waitFor();
+  assert.equal(await updated.count(), 0);
+  await pinned.press('Shift+F10');
+  await actions.getByRole('menuitem', { name: 'Unpin', exact: true }).click();
+  await updated.waitFor();
+  await updated.press('Shift+F10');
+  await actions.getByRole('menuitem', { name: 'Archive', exact: true }).click();
+  await updated.waitFor({ state: 'hidden' });
+  assert.equal(await pinned.count(), 0);
+  assert.ok(remote.archived.has(threadId));
+  assert.ok(!local.archived.has(threadId));
+  assert.deepEqual(local.calls('thread/archive'), []);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await localRow.waitFor();
+  await sidebar.getByRole('button', { name: project.label, exact: true }).waitFor();
+  assert.equal(await pinned.count(), 0);
+  report.checks.push('Remote project history, rename, durable pin and unpin, and archive do not write to the local thread with the same ID');
   assert.deepEqual(report.errors, []);
 } finally {
   allowRemote();
