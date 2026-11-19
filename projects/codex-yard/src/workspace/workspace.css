@@ -352,11 +352,16 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-home-project:is(:hover, :focus-visible) { color: var(--color-text-secondary); }
 .yard-source-transcript { --codex-chat-font-size: var(--font-ui-size); --codex-chat-code-font-size: 12px; position: relative; flex: 1; overflow: hidden auto; overflow-anchor: none; width: min(100%, 736px); min-width: 0; margin-inline: auto; padding-block: 33px 32px; font-size: var(--font-ui-size); line-height: 1.625; }
 .yard-source-transcript-content { display: flex; flex-direction: column; gap: 12px; }
+.yard-source-scroll-end { position: sticky; bottom: -8px; height: 0; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+.yard-source-scroll-end button { pointer-events: auto; display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%;
+  border: 1px solid var(--color-border); color: var(--color-text-primary); background: var(--color-surface); }
+.yard-source-scroll-end button:is(:hover, :focus-visible) { background: var(--color-surface-elevated-secondary); }
 .yard-source-turn { display: flex; flex-direction: column; gap: 16px; }
 .yard-source-turn[data-request-open] > .yard-source-turn-activity:only-child { margin-block-start: 16px; }
 .yard-source-turn-time { padding-block-start: 15px; text-align: center; color: var(--color-text-tertiary); font-size: 13px; }
 .yard-source-turn-activity-toggle { display: flex; align-items: center; width: 100%; gap: 4px; padding-block-end: 4px; border-block-end: 1px solid var(--color-border); color: var(--yard-workspace-muted); text-align: start; }
-.yard-source-turn-activity-toggle:hover { color: var(--color-text-primary); }
+.yard-source-turn-activity-toggle:is(:hover, :focus-visible), .yard-source-turn:not([data-turn-status="inProgress"]) .yard-source-turn-activity-toggle[aria-expanded="true"] { color: var(--color-text-primary); }
+.yard-source-turn[data-turn-status="inProgress"] > .yard-source-user-turn ~ .yard-source-turn-activity { margin-block-start: 16px; }
 .yard-source-turn-activity-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .yard-source-thinking { color: var(--yard-workspace-muted); }
 .yard-source-turn-activity-body { display: flex; flex-direction: column; gap: 16px; padding-block-start: 16px; }
@@ -369,6 +374,8 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-activity-item { min-width: 0; max-width: 100%; }
 .yard-source-activity-summary { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 6px; color: var(--color-text-secondary); text-align: start; }
 .yard-source-activity-summary svg { flex: none; }
+.yard-source-activity-summary[data-activity-status="running"] { color: var(--yard-workspace-muted); }
+.yard-source-activity-summary:is([aria-expanded="true"], :hover, :focus-visible) { color: var(--color-text-primary); }
 .yard-source-activity-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yard-source-activity-caret { opacity: 0; }
 .yard-source-activity-summary[aria-expanded="true"] .yard-source-activity-caret { transform: rotate(90deg); opacity: 1; }
@@ -381,13 +388,29 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-shell-log > header { padding: 4px 8px; font-size: var(--text-sm); }
 .yard-source-shell-log :is(code, pre) { font-family: var(--font-mono-default), monospace; font-size: var(--text-sm); }
 .yard-source-shell-log pre { max-height: 144px; min-height: 38px; max-width: 100%; padding: 8px; overflow: auto; }
-.yard-source-live-activity { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.yard-source-live-activity { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .yard-source-activity-output { display: flex; gap: 4px; align-items: start; }
 .yard-source-activity-output pre { flex: 1; min-width: 0; max-height: 240px; padding: 8px; overflow: auto; font-size: 12px; background: var(--color-background-primary-ghost-hover); }
 .yard-source-activity-output button { flex: none; }
 .yard-source-activity-file, .yard-source-activity-search { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .yard-source-activity-file { flex-wrap: wrap; }
 .yard-source-activity-search svg { flex: none; }
+.yard-source-activity-file-link { display: inline; text-decoration: underline dotted; text-underline-offset: 2px; color: var(--yard-workspace-muted); }
+.yard-source-activity-file-link:is(:hover, :focus-visible) { color: var(--color-text-primary); }
+.yard-source-agent-task { display: grid; gap: 4px; min-width: 0; }
+.yard-source-agent-row { display: flex; min-width: 0; align-items: center; gap: 6px; color: var(--color-text-secondary); }
+.yard-source-agent-row > :first-child { display: flex; min-width: 0; align-items: center; gap: 6px; border-radius: 8px; }
+.yard-source-agent-row :is(button, [dir]) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.yard-source-agent-row button:is(:hover, :focus-visible) { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
+.yard-source-agent-row svg { flex: none; }
+.yard-source-agent-row > :first-child svg, .yard-source-subagent-icon { color: var(--color-text-accent, #d576a6); }
+.yard-source-agent-status { display: flex; flex: none; align-items: center; gap: 4px; color: var(--yard-workspace-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .yard-source-agent-status[data-running] svg { animation: yard-source-thread-running 1s linear infinite; }
+}
+.yard-source-subagent-list { margin: 12px 8px 0; }
+.yard-source-subagent-list .yard-source-agent-row > button { min-height: 30px; padding-inline: 12px; gap: 12px; flex: 1; color: var(--color-text-primary); font-size: 13px; }
+.yard-source-subagent-list .yard-source-agent-status { margin-inline-end: 12px; }
 .yard-source-transcript :is(p, li, blockquote, h1, h2, h3, h4, h5, h6) { overflow-wrap: anywhere; }
 .yard-source-transcript p { white-space: pre-wrap; }
 .yard-source-user-turn { display: flex; flex-direction: column; align-items: flex-end; }

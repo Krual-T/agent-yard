@@ -78,6 +78,8 @@ export interface ThreadSummary {
   preview?: string;
   ephemeral?: boolean;
   forkedFromId?: string | null;
+  parentThreadId?: string | null;
+  agentNickname?: string | null;
   /** Experimental in CLI 0.169.1; independent of subagent parentThreadId. */
   attachedToThreadId?: string | null;
   cwd: string;

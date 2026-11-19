@@ -1,6 +1,6 @@
-import { ChevronRight, CircleAlert, Pencil, Split } from 'lucide-react';
+import { ArrowDown, ChevronRight, CircleAlert, Pencil, Split } from 'lucide-react';
 import * as React from 'react';
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
 import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../native/turn-progress.ts';
 import { history, interruptTurn, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, replaceLatestMessage } from './host.ts';
@@ -13,6 +13,7 @@ import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
 import { PromptEdit } from './prompt-edit.tsx';
 import { isActivity, TurnActivity } from './turn-activity.tsx';
+import type { OpenSubagent } from './turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { isInputRequest, useTurnRequest } from './turn-requests.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
@@ -154,9 +155,10 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
-export function Transcript({ page, stream, more, branch, openChanges, stop, runMessageEdit, label = 'Conversation' }: {
+export function Transcript({ page, stream, more, branch, openChanges, stop, runMessageEdit, subagents, openSubagent, label = 'Conversation' }: {
   page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges;
-  stop?(turnId: string): Promise<void>; runMessageEdit?: RunMessageEdit; label?: string;
+  stop?(turnId: string): Promise<void>; runMessageEdit?: RunMessageEdit; subagents?: ReadonlyMap<string, ThreadSummary>;
+  openSubagent?: OpenSubagent; label?: string;
 }) {
   const request = useTurnRequest(stream.threadId, stream.hostId);
   const live = useSyncExternalStore(stream.subscribe, stream.read);
@@ -210,6 +212,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  const [canScrollToEnd, setCanScrollToEnd] = useState(false);
   const earlierAnchor = useRef<{ element: HTMLElement; offset: number; cursor: string } | null>(null);
   const requestingEarlier = useRef(false);
   const [earlierLoading, setEarlierLoading] = useState(false);
@@ -236,22 +239,26 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   useLayoutEffect(() => {
     const node = scroller.current, body = content.current;
     if (!node || !body) return;
-    // Follow streamed and lazily rendered content after layout, before paint.
     const observer = new ResizeObserver(() => {
-      if (!follow.current) return;
       const bottom = node.scrollHeight - node.clientHeight;
-      if (bottom > 0 && bottom !== node.scrollTop) node.scrollTop = bottom;
+      if (follow.current && bottom > 0 && bottom !== node.scrollTop) node.scrollTop = bottom;
+      setCanScrollToEnd(bottom - node.scrollTop > 12);
     });
     observer.observe(node);
     observer.observe(body);
     return () => observer.disconnect();
   }, []);
   return <div className="yard-source-transcript" role="region" aria-label={label} ref={scroller}
+    onClickCapture={event => {
+      if (event.target instanceof Element && event.target.closest('[data-source-inspect]')) follow.current = false;
+    }}
     onWheel={event => { if (event.deltaY < 0 && event.currentTarget.scrollTop <= 32) loadEarlier(true); }}
     onScroll={event => {
       const node = event.currentTarget;
       const wasNearEnd = follow.current;
-      follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48;
+      const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
+      follow.current = distance <= 12;
+      setCanScrollToEnd(!follow.current);
       if (!wasNearEnd && node.scrollTop <= 32) loadEarlier(true);
     }}>
     <div className="yard-source-transcript-content" ref={content}>
@@ -288,7 +295,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
           read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
         {(active || turn.items.length > 0) &&
           <TurnActivity hostId={stream.hostId} threadId={stream.threadId}
-            turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting}
+            turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting} subagents={subagents} openSubagent={openSubagent}
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
             externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />}
         {answers.map((item, index) => <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
@@ -302,5 +309,14 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     })}
     {!editInPlace && inlineEdit}
     </div>
+    {canScrollToEnd && <div className="yard-source-scroll-end">
+      <button type="button" aria-label="Scroll to bottom" title="Scroll to bottom" onClick={() => {
+        const node = scroller.current;
+        if (!node) return;
+        follow.current = true;
+        node.scrollTop = node.scrollHeight - node.clientHeight;
+        setCanScrollToEnd(false);
+      }}><ArrowDown size={16} aria-hidden="true" /></button>
+    </div>}
   </div>;
 }

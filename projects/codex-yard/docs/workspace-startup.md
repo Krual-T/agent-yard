@@ -247,4 +247,10 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 React 入口在 HTML 上使用与原版一致的 Yard 语言设置默认值，保留已保存的语言覆盖。Chromium 桌面对照中，浏览器为 en-US、Yard 为 zh-CN 时，原版实际字体是 Noto Sans CJK SC；修改前候选用 Arial。修改后两侧字形、编辑卡片尺寸 734 × 100 px、行高 18.9 px 和 Send 尺寸一致。另对照了 en-US 覆盖，见两侧的 `edit-style.json`。360 项测试和类型检查通过；`--probe-turn-presentation` 复跑 39 组截图，交互断言通过，整页像素门禁仍未通过，见 `.local/workspace-turn-presentation-edit-message/report.json`。
 
-继续对照复杂工具组、消息和状态的整页像素，以及右栏的其余变更操作、产物和远程工具。右栏与左侧项目操作、对话区同属 1:1 验收范围。
+工具过程按事件顺序分组。连续读取、命令、编辑、MCP、动态工具和网页搜索共享一条摘要；运行中在组标题显示当前工具，进度消息和阶段回复会分隔工具组。阶段回复随 Work 一起折叠，最终回复保持可见。刷新后，只在打开 Work 时分页读取该轮完整过程。展开保留阅读位置；滚回底部或点击向下按钮恢复跟随。
+
+子 Agent 创建独立显示，状态由同一轮的 App Server 事件更新。时间线与本机右栏 Summary 都能打开对应子对话；关闭标签保留父会话草稿。远程子会话从同一主机入口打开，目前未与本机右栏对齐。
+
+`verify-workspace-tool-groups.ts` 使用隔离的 0.169.1 协议场景，对照浅色、深色和 390 px 触屏。覆盖运行中展开、工具完成、失败结果、阶段回复顺序、刷新后恢复和子 Agent 标签。证据见 `.local/workspace-tool-groups-*/report.json`。真实 CLI 另通过发送、停止、草稿和右栏回归（`.local/workspace-source-cli-tool-groups/report.json`）；专用 MCP 和子 Agent 事件由隔离场景验证。39 张全页对照的交互通过，像素门禁仍未过（`.local/workspace-style-turn-grouped-full/report.json`）。
+
+继续对齐工具详情卡尺寸和图标、窄屏状态，右栏 Sources、产物、Changes 的其余操作和远程工具。右栏、左侧项目与对话区都在 1:1 验收范围内。

@@ -1005,7 +1005,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     send('item/commandExecution/outputDelta', { itemId: command.id, delta: 'first line\n' });
     send('item/started', { item: command });
     for (const item of [secondComment, plan]) send('item/started', { item });
-    const grouped = page.getByText('Edited files, ran a command, used tools', { exact: true });
+    const grouped = page.getByText('Used Fixture integration, edited files, ran a command', { exact: true });
     await grouped.waitFor();
     const first = page.getByText(firstComment.text, { exact: true });
     const second = page.getByText(secondComment.text, { exact: true });
@@ -1024,7 +1024,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.getByText('Editing files', { exact: true }).click();
     await page.getByText('+ fixture data', { exact: true }).waitFor();
     send('item/mcpToolCall/progress', { itemId: tool.id, message: 'Reading tool fixture' });
-    await page.getByText('Calling fixture · inspect', { exact: true }).click();
+    await page.getByRole('button', { name: 'Inspect', exact: true }).click();
     await page.getByText('Reading tool fixture', { exact: true }).waitFor();
     send('item/reasoning/summaryTextDelta', { itemId: reason.id, summaryIndex: 0, delta: 'Reviewing the fixture' });
     send('item/reasoning/textDelta', { itemId: reason.id, contentIndex: 0, delta: 'Private reasoning fixture' });
@@ -1054,9 +1054,9 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     assert.equal(itemReads().length, count, 'Reloading a collapsed turn leaves its activity unread.');
     await page.getByRole('button', { name: 'Worked for 42s', exact: true }).click();
     await page.getByText('Ran fixture-command', { exact: true }).click();
-    await page.getByText('Edited a file, ran a command, used tools', { exact: true }).click();
+    await page.getByText('Used Fixture integration, edited a file, ran a command', { exact: true }).click();
     await page.getByText('canonical command output', { exact: true }).waitFor();
-    await page.getByText('Called fixture · inspect', { exact: true }).click();
+    await page.getByRole('button', { name: 'Inspect', exact: true }).click();
     await page.getByText('Stored MCP result', { exact: true }).waitFor();
     await page.getByText('Changed files', { exact: true }).click();
     await page.getByText('+ fixture data', { exact: true }).waitFor();

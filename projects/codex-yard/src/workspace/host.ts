@@ -77,6 +77,23 @@ export function listSidechats(params: Record<string, unknown>, hostId = 'local')
   return request<Page<ThreadSummary>>('thread/list', params, { hostId });
 }
 
+export async function listSubagents(parentId: string, hostId: string) {
+  const rows = new Map<string, ThreadSummary>();
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const page: Page<ThreadSummary> = await request('thread/list', {
+      ancestorThreadId: parentId, sourceKinds: ['subAgentThreadSpawn'], limit: 50, cursor,
+      sortKey: 'created_at', sortDirection: 'asc',
+    }, { hostId });
+    for (const child of page.data) if (child.parentThreadId === parentId && child.id !== parentId) rows.set(child.id, child);
+    cursor = page.nextCursor;
+    if (cursor && seen.has(cursor)) throw new Error('The host returned a repeated subagent cursor.');
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return rows;
+}
+
 export { WorkspaceRequestError };
 
 function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {

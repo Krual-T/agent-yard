@@ -9,6 +9,7 @@ import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
 import { TurnStream } from './turn-stream.ts';
+import { useSubagentDirectory } from './turn-agents.tsx';
 import { ArchiveConfirmation, HeaderChatActions, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { ThreadNameEditor, ThreadTitle } from './thread-title.tsx';
 import { copyChat } from './thread-copy.ts';
@@ -450,6 +451,7 @@ function App() {
     if (hostId === 'local' && unlistedThreads.current.has(id)) void refreshSidebar(hostId).catch(console.error);
   }, [refreshSidebar]);
   const { page, more, fault: historyFault } = useConversation(view, refreshRecent);
+  const subagents = useSubagentDirectory(page?.thread ? id : undefined, hostId);
   const terminalCwd = page?.thread?.cwd;
   const terminalAvailable = id ? !!terminalCwd : homeDestinationKnown;
   const toggleTerminal = useCallback(() => {
@@ -645,6 +647,10 @@ function App() {
         {stream ? <WorkspaceOutputLinks value={hostId === 'local' && page?.thread?.cwd ?
           { cwd: page.thread.cwd, open: file => panels.current?.openOutput(file) } : null}>
           <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
+            subagents={subagents} openSubagent={(childId, name) => {
+              if (hostId === 'local') panels.current?.openSubagent(childId, name);
+              else navigate(workspaceThreadRoute(hostId, childId));
+            }}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
             runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
         </WorkspaceOutputLinks> : <div className="yard-source-welcome">
@@ -696,6 +702,7 @@ function App() {
       </main>
       <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} ready={homeDestinationKnown} />
       {id && hostId === 'local' && <ConversationPanels key={route} ref={panels} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
+        subagents={subagents}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </div>

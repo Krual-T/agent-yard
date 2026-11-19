@@ -1,14 +1,18 @@
-import { BookOpen, ChevronRight, CircleHelp, FilePenLine, Globe, ListChecks, Plug, SquareTerminal, Wifi } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import { BookOpen, Bot, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, ListChecks, Plug, Search, SquareTerminal, Wifi } from 'lucide-react';
+import { useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { readTurnActivity } from './host.ts';
 import { MessageBody } from './message-body.tsx';
 import { MessageCopy } from './message-copy.tsx';
+import { WorkspaceOutputLinks } from './message-markdown.tsx';
+import { workspaceOutputFromLink } from './output-types.ts';
+import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { WorkspaceTurn } from './turn-stream.ts';
 
 export function isActivity(item: ThreadItemSummary) {
-  return item.type !== 'userMessage' && (item.type !== 'agentMessage' || item.phase === 'commentary');
+  return item.type !== 'userMessage' &&
+    (item.type !== 'agentMessage' || item.phase === 'commentary' || item.phase === 'partial_answer');
 }
 
 function activityLabel(turn: TurnSummary) {
@@ -25,12 +29,14 @@ function activityLabel(turn: TurnSummary) {
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
 }
 
-function ActivityDetails({ title, openTitle, icon, children }: { title: ReactNode; openTitle?: string; icon: ReactNode; children(): ReactNode }) {
+type ActivityHeading = { title: ReactNode; openTitle?: string; icon?: ReactNode; status?: unknown };
+function ActivityDetails({ title, openTitle, icon, status, children }: ActivityHeading & { children(): ReactNode }) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
   return <div className="yard-source-activity-item">
-    <button type="button" className="yard-source-activity-summary" title={typeof title === 'string' ? title : undefined}
-      aria-expanded={open} aria-controls={detailId} onClick={() => setOpen(value => !value)}>
+    <button type="button" className="yard-source-activity-summary" data-activity-status={status === 'inProgress' ? 'running' : undefined}
+      title={typeof title === 'string' ? title : undefined}
+      data-source-inspect aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => setOpen(value => !value)}>
       {icon}<span>{open && openTitle ? openTitle : title}</span><ChevronRight className="yard-source-activity-caret" size={12} aria-hidden="true" />
     </button>
     {open && <div id={detailId} className="yard-source-activity-detail">{children()}</div>}
@@ -55,20 +61,16 @@ export function fileChangeSummary(path: string, diff: unknown) {
   return { directory, name, added, removed };
 }
 
-function toolLabel(item: ThreadItemSummary) {
-  const tool = typeof item.tool === 'string' ? item.tool : '';
-  const provider = item.type === 'mcpToolCall' ? item.server : item.namespace;
-  return typeof provider === 'string' && provider ? provider + ' · ' + tool : tool;
+function humanize(value: unknown) {
+  return typeof value === 'string' ? value.replace(/[_-]+/g, ' ').trim() : '';
 }
 
-function ToolDetails({ item }: { item: ThreadItemSummary }) {
-  const tool = toolLabel(item);
-  if (!tool) return null;
+function sentence(text: string) { return text.charAt(0).toUpperCase() + text.slice(1); }
+
+function ToolResult({ item }: { item: ThreadItemSummary }) {
   const result = record(item.result), error = record(item.error);
   const content = item.type === 'mcpToolCall' ? result.content : item.contentItems;
-  const label = item.status === 'failed' ? 'Failed ' : item.status === 'inProgress' ? 'Calling ' : 'Called ';
-  return <ActivityDetails icon={<Plug size={14} aria-hidden="true" />} title={label + tool}>
-    {() => <>
+  return <>
       {typeof item.activityProgress === 'string' && item.status === 'inProgress' && <p role="status">{item.activityProgress}</p>}
       {item.arguments != null && <OutputText label="Arguments" text={JSON.stringify(item.arguments, null, 2)} />}
       {Array.isArray(content) && content.map((value, index) => {
@@ -78,28 +80,31 @@ function ToolDetails({ item }: { item: ThreadItemSummary }) {
       })}
       {result.structuredContent != null && <OutputText label="Structured result" text={JSON.stringify(result.structuredContent, null, 2)} />}
       {typeof error.message === 'string' && <p role="alert">{error.message}</p>}
-    </>}
-  </ActivityDetails>;
+  </>;
 }
 
-function ActivityItem({ item }: { item: ThreadItemSummary }) {
-  if (item.type === 'agentMessage' && typeof item.text === 'string') return <MessageBody text={item.text} />;
+function commandAction(item: ThreadItemSummary) {
+  return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
+}
+
+function toolHeading(item: ThreadItemSummary): ActivityHeading {
+  const status = item.status;
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
-    const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
-    const command = item.command;
-    const verb = item.status === 'inProgress' ? 'Running ' : item.status === 'failed' ? 'Failed ' : item.status === 'declined' ? 'Declined ' : 'Ran ';
-    const action = Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : undefined;
-    const subject = action?.type === 'read' && typeof action.name === 'string' ? action.name : undefined;
-    const reading = subject && (item.status === 'inProgress' ? 'Reading ' + subject : item.status === 'completed' ? 'Read ' + subject : undefined);
-    return <ActivityDetails icon={reading ? <BookOpen size={14} aria-hidden="true" /> : <SquareTerminal size={14} aria-hidden="true" />}
-      title={reading || verb + command} openTitle={reading || verb + 'command'}>
-      {() => <section className="yard-source-shell-log" aria-label="Shell">
-        <header>Shell</header>
-        <div className="yard-source-activity-command"><code><span aria-hidden="true">$ </span>{command}</code><MessageCopy label="Copy command" text={command} /></div>
-        {output && <pre aria-label="Command output" tabIndex={0}>{output}</pre>}
-        {typeof item.exitCode === 'number' && item.exitCode !== 0 && <p role="status">Exit code {item.exitCode}</p>}
-      </section>}
-    </ActivityDetails>;
+    const verb = status === 'inProgress' ? 'Running ' : status === 'failed' ? 'Failed ' : status === 'declined' ? 'Declined ' :
+      status === 'interrupted' ? 'Stopped ' : 'Ran ';
+    const action = commandAction(item), live = status === 'inProgress';
+    if (live || status === 'completed') {
+      if (action.type === 'read' && typeof action.name === 'string') return {
+        title: (live ? 'Reading ' : 'Read ') + action.name, icon: <BookOpen size={14} aria-hidden="true" />, status };
+      if (action.type === 'listFiles') return {
+        title: (live ? 'Listing files' : 'Listed files') + (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
+        icon: <FolderOpen size={14} aria-hidden="true" />, status };
+      if (action.type === 'search') return {
+        title: (live ? 'Searching for ' : 'Searched for ') + (typeof action.query === 'string' && action.query || 'files') +
+          (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
+        icon: <Search size={14} aria-hidden="true" />, status };
+    }
+    return { title: verb + item.command, openTitle: verb + 'command', icon: <SquareTerminal size={14} aria-hidden="true" />, status };
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -107,8 +112,28 @@ function ActivityItem({ item }: { item: ThreadItemSummary }) {
     const file = rejected.length === 1 ? fileChangeSummary(String(rejected[0]!.path), rejected[0]!.diff) : undefined;
     const title = item.status === 'declined' ? (file ? <>Rejected <span className="yard-source-edit-name">{file.name}</span> +{file.added} -{file.removed}</> :
       'Rejected file changes') : item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' : 'Changed files';
-    return <ActivityDetails icon={<FilePenLine size={14} aria-hidden="true" />} title={title}>
-      {() => <>
+    return { title, icon: <FilePenLine size={14} aria-hidden="true" />, status };
+  }
+  if (item.type === 'webSearch') return {
+    title: (item.status === 'inProgress' ? 'Searching the web for ' : 'Searched the web for ') + (typeof item.query === 'string' ? item.query : ''),
+    icon: <Globe size={14} aria-hidden="true" />, status };
+  return { title: sentence(humanize(item.tool)), icon: <Plug size={14} aria-hidden="true" />, status };
+}
+
+function ToolContent({ item }: { item: ThreadItemSummary }) {
+  if (item.type === 'commandExecution' && typeof item.command === 'string') {
+    const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
+    const command = item.command;
+    return <section className="yard-source-shell-log" aria-label="Shell">
+      <header>Shell</header>
+      <div className="yard-source-activity-command"><code><span aria-hidden="true">$ </span>{command}</code><MessageCopy label="Copy command" text={command} /></div>
+      {output && <pre aria-label="Command output" tabIndex={0}>{output}</pre>}
+      {typeof item.exitCode === 'number' && item.exitCode !== 0 && <p role="status">Exit code {item.exitCode}</p>}
+    </section>;
+  }
+  if (item.type === 'fileChange') {
+    const changes = Array.isArray(item.changes) ? item.changes : [];
+    return <>
         <ul>{changes.map((value, index) => {
           const change = record(value), kind = record(change.kind);
           if (typeof change.path !== 'string') return null;
@@ -121,34 +146,93 @@ function ActivityItem({ item }: { item: ThreadItemSummary }) {
           </li>;
         })}</ul>
         {typeof item.activityOutput === 'string' && <OutputText label="Patch output" text={item.activityOutput} />}
-      </>}
+      </>;
+  }
+  return <ToolResult item={item} />;
+}
+
+function ActivityItem({ item, threadId, subagents, openSubagent }: {
+  item: ThreadItemSummary; threadId: string; subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
+}) {
+  if (item.type === 'agentMessage' && typeof item.text === 'string') return <article>
+    <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={item.text} />
+  </article>;
+  if (item.type === 'plan' && typeof item.text === 'string') return <MessageBody text={item.text} />;
+  if (item.type === 'reasoning') return <PublishedSummary item={item} />;
+  if (item.type === 'collabAgentToolCall') {
+    const ids = receivers(item, threadId);
+    const action = item.tool;
+    const status = item.status;
+    const title = action === 'spawnAgent' ? status === 'inProgress' ? 'Creating an agent' : status === 'failed' ? 'Could not create agent' :
+      ids.length > 1 ? 'Created ' + ids.length + ' agents' : 'Created an agent'
+      : action === 'resumeAgent' ? 'Resumed an agent' : action === 'closeAgent' ? 'Closed an agent' :
+        action === 'interruptAgent' ? 'Interrupted an agent' : 'Sent a message to an agent';
+    return <ActivityDetails icon={<Bot size={14} aria-hidden="true" />} title={title} status={status}>
+      {() => <div className="yard-source-agent-task">
+        {typeof item.prompt === 'string' && item.prompt && <MessageBody text={item.prompt} />}
+        {ids.map(id => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))} open={openSubagent} />)}
+      </div>}
     </ActivityDetails>;
   }
-  if (item.type === 'reasoning' && Array.isArray(item.summary)) return <>
-    {item.summary.map((line, index) => typeof line === 'string' && line ? <p key={index} dir="auto">{line}</p> : null)}
-  </>;
-  if (item.type === 'mcpToolCall' || item.type === 'dynamicToolCall') return <ToolDetails item={item} />;
-  if (item.type === 'webSearch' && typeof item.query === 'string') return <div className="yard-source-activity-search">
-    <Globe size={14} aria-hidden="true" /><span>{item.query}</span>
-  </div>;
-  if (item.type === 'plan' && typeof item.text === 'string') return <MessageBody text={item.text} />;
   return null;
 }
 
+const groupedTools = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'webSearch']);
 type ActivityBlock = { key: string; item: ThreadItemSummary } | { key: string; tools: ThreadItemSummary[] };
 function activityBlocks(items: readonly ThreadItemSummary[]) {
   const blocks: ActivityBlock[] = [];
   for (const item of items) {
     const tail = blocks.at(-1);
-    if (item.type === 'agentMessage' || item.type === 'plan') blocks.push({ key: item.id, item });
+    if (item.type === 'reasoning' && tail && 'tools' in tail) tail.tools.push(item);
+    else if (!groupedTools.has(item.type)) blocks.push({ key: item.id, item });
     else if (tail && 'tools' in tail) tail.tools.push(item);
     else blocks.push({ key: item.id, tools: [item] });
   }
   return blocks;
 }
 
-function ActivityGroup({ items }: { items: ThreadItemSummary[] }) {
-  if (items.length === 1) return <ActivityItem item={items[0]!} />;
+function PublishedSummary({ item }: { item: ThreadItemSummary }) {
+  return Array.isArray(item.summary) ? item.summary.map((line, index) => typeof line === 'string' && line
+    ? <p key={index} dir="auto">{line}</p> : null) : null;
+}
+
+function ReadFileRow({ path, name }: { path: string; name: string }) {
+  const workspace = useContext(WorkspaceOutputLinks);
+  const file = workspace && workspaceOutputFromLink(path, workspace.cwd);
+  return <div className="yard-source-activity-search">
+    <BookOpen size={14} aria-hidden="true" /><span>Read {file && workspace ? <button type="button" title={path}
+      className="yard-source-activity-file-link" onClick={() => workspace.open(file)}>{name}</button> : name}</span>
+  </div>;
+}
+
+function ActivityTool({ item }: { item: ThreadItemSummary }) {
+  if (item.type === 'reasoning') return <PublishedSummary item={item} />;
+  const heading = toolHeading(item);
+  const action = item.type === 'commandExecution' ? commandAction(item) : undefined;
+  if (item.status === 'completed' && action?.type === 'read' && typeof action.name === 'string' && typeof action.path === 'string') {
+    return <ReadFileRow name={action.name} path={action.path} />;
+  }
+  if (item.type === 'webSearch') return <div className="yard-source-activity-search">{heading.icon}<span>{heading.title}</span></div>;
+  return <ActivityDetails {...heading}>{() => <ToolContent item={item} />}</ActivityDetails>;
+}
+
+function ActivityGroup({ items, latest }: { items: ThreadItemSummary[]; latest: boolean }) {
+  const first = items[0]!;
+  let running: ThreadItemSummary | undefined;
+  if (latest) for (let index = items.length - 1; index >= 0; index--) {
+    if (items[index]!.status === 'inProgress') { running = items[index]; break; }
+  }
+  const heading = running || items.length === 1 ? toolHeading(running ?? first) : groupHeading(items);
+  if (items.length === 1 && first.type === 'webSearch') return <ActivityTool item={first} />;
+  // Keep the same disclosure when a second tool joins the live group.
+  return <ActivityDetails {...heading}>
+    {() => items.length === 1 ? <ToolContent item={first} /> : <div className="yard-source-live-activity">
+      {items.map(item => <ActivityTool key={item.id} item={item} />)}
+    </div>}
+  </ActivityDetails>;
+}
+
+function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
   const filePaths = new Set(items.flatMap(item => item.type === 'fileChange' && Array.isArray(item.changes) ?
     item.changes.flatMap(change => typeof record(change).path === 'string' ? [record(change).path] : []) : []));
   const edited = items.some(item => item.type === 'fileChange');
@@ -157,24 +241,20 @@ function ActivityGroup({ items }: { items: ThreadItemSummary[] }) {
   const ran = items.filter(item => item.type === 'commandExecution' && (!Array.isArray(item.commandActions) ||
     !item.commandActions.length || item.commandActions.some(action => record(action).type === 'unknown'))).length;
   const searched = items.some(item => item.type === 'webSearch');
-  const called = items.some(item => ['mcpToolCall', 'dynamicToolCall', 'collabAgentToolCall'].includes(item.type));
-  const labels = [edited && (filePaths.size === 1 ? 'edited a file' : 'edited files'),
+  const providers = new Set(items.filter(item => item.type === 'mcpToolCall').map(item => sentence(humanize(item.server))).filter(Boolean));
+  const dynamic = new Set(items.filter(item => item.type === 'dynamicToolCall').map(item => humanize(item.tool)).filter(Boolean));
+  const labels = [...[...providers].map(provider => 'used ' + provider + ' integration'),
+    edited && (filePaths.size === 1 ? 'edited a file' : 'edited files'),
     read && 'read files', ran > 0 && (ran === 1 ? 'ran a command' : 'ran commands'),
-    searched && 'searched the web', called && 'used tools'].filter((value): value is string => !!value);
-  const reasoning = items.some(item => item.type === 'reasoning' && Array.isArray(item.summary) && item.summary.some(Boolean));
-  if (!labels.length && !reasoning) return null;
-  const sentence = labels.join(', ') || 'thinking';
-  const Icon = edited ? FilePenLine : searched && !read && !ran ? Globe : called && !ran ? Plug : read && !ran ? BookOpen : SquareTerminal;
-  return <ActivityDetails title={sentence[0]!.toUpperCase() + sentence.slice(1)} icon={<Icon size={14} aria-hidden="true" />}>
-    {() => <div className="yard-source-live-activity">
-      {items.map(item => <ActivityItem key={item.id} item={item} />)}
-    </div>}
-  </ActivityDetails>;
+    searched && 'searched the web', ...dynamic].filter((value): value is string => !!value);
+  const Icon = providers.size ? Plug : edited ? FilePenLine : searched && !read && !ran ? Globe : read && !ran ? BookOpen : SquareTerminal;
+  return { title: sentence(labels.join(', ') || 'used tools'), icon: <Icon size={14} aria-hidden="true" /> };
 }
 
-export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequest, waitingForInput, externalInput }: {
+export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequest, waitingForInput, externalInput,
+  subagents = emptySubagents, openSubagent }: {
   threadId: string; hostId: string; turn: WorkspaceTurn; awaitingEdit?: string; pendingRequest?: boolean;
-  waitingForInput?: boolean; externalInput?: string;
+  waitingForInput?: boolean; externalInput?: string; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
   const bodyId = useId();
   const [expanded, setExpanded] = useState<boolean>();
@@ -183,15 +263,21 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequ
   const [error, setError] = useState<string>();
   const loading = useRef(false);
   const live = turn.status === 'inProgress', full = turn.itemsView === 'full';
-  const items = (snapshot ?? turn.items).filter(item => {
+  const sourceItems = snapshot ?? turn.items;
+  const agents = collectTurnAgents(sourceItems, threadId);
+  const items = sourceItems.filter(item => {
     if (!isActivity(item) || item.id === awaitingEdit) return false;
     if (item.type === 'agentMessage' || item.type === 'plan') return typeof item.text === 'string' && !!item.text.trim();
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
-    return true;
+    if (item.type === 'collabAgentToolCall') return item.senderThreadId === threadId &&
+      ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
+    return groupedTools.has(item.type);
   });
+  const blocks = activityBlocks(items), tail = blocks.at(-1);
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
-  const open = failed || (expanded ?? (live && (!!waitingForInput || items.length > 0 || !!turn.retryMessage)));
-  const thinking = live && !items.length && !pendingRequest;
+  const hasActivity = items.length > 0 || agents.size > 0;
+  const open = failed || (expanded ?? (live && (!!waitingForInput || hasActivity || !!turn.retryMessage)));
+  const thinking = live && !hasActivity && !pendingRequest;
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || live) return;
     loading.current = true;
@@ -208,18 +294,26 @@ export function TurnActivity({ threadId, hostId, turn, awaitingEdit, pendingRequ
     {pending && <p role="status">Loading activity…</p>}
     {error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
     {retry}
-    {activityBlocks(items).map(block => 'tools' in block ?
-      <ActivityGroup key={block.key} items={block.tools} /> : <ActivityItem key={block.key} item={block.item} />)}
+    {blocks.map((block, index) => 'tools' in block ?
+      <ActivityGroup key={block.key} items={block.tools} latest={live && index === blocks.length - 1} /> :
+      <ActivityItem key={block.key} item={block.item} threadId={threadId} subagents={subagents} openSubagent={openSubagent} />)}
+    {agents.size > 0 && <div className="yard-source-agent-task">
+      {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}
+        status={status} open={openSubagent} />)}
+    </div>}
+    {live && !thinking && !pendingRequest && !turn.retryMessage && tail &&
+      'item' in tail && !turn.items.some(item => item.type === 'agentMessage' && !isActivity(item) && typeof item.text === 'string' && item.text.trim()) &&
+      <p className="yard-source-thinking" role="status">Thinking</p>}
   </>;
-  if (failed) return items.length || turn.retryMessage || pending || error ?
+  if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
   return <div className="yard-source-turn-activity">
     {thinking && !turn.retryMessage ? <p className="yard-source-thinking" role="status">Thinking</p> :
-      stopped && !items.length && !turn.retryMessage && full ?
+      stopped && !hasActivity && !turn.retryMessage && full ?
       <p className="yard-source-turn-activity-toggle">{activityLabel(turn)}</p> :
-      live && !items.length && (!waitingForInput || externalInput !== undefined) ?
+      live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
       turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{activityLabel(turn)}</span> :
-      <button type="button" aria-controls={bodyId} aria-expanded={open} className="yard-source-turn-activity-toggle"
+      <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open} className="yard-source-turn-activity-toggle"
         onClick={() => setExpanded(!open)}>{activityLabel(turn)} <ChevronRight size={14} aria-hidden="true" /></button>}
     {open && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
       {body}
