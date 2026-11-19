@@ -11,6 +11,11 @@ import type { ProviderSnapshot } from '../native/model-selection.ts';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
 
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
+export type FollowUpMode = 'queue' | 'steer';
+export interface QueuedSubmission {
+  id: string; clientUserMessageId: string; input: unknown[];
+  responsesapiClientMetadata?: Record<string, string> | null;
+}
 type WorkspaceWindow = Window & {
   electronBridge: Bridge;
   workbenchTakeSourceHistory(threadId: string, hostId: string): ReturnType<typeof readWorkspaceHistory> | undefined;
@@ -23,6 +28,7 @@ type WorkspaceWindow = Window & {
   }>;
   workbenchSelectLocalProject(projectId?: string): Promise<{ success: boolean }>;
   workbenchSidebarProject(hostId: string, projectId: string, fields: Record<string, unknown>): Promise<unknown>;
+  workbenchFollowUpMode(value?: FollowUpMode): Promise<{ value?: unknown }>;
   workbenchProjectSections: { snapshot(): ProjectSection[]; load(): Promise<ProjectSection[]>; move(id: string, destination: ProjectSectionDestination): Promise<ProjectSection[]> };
   workbenchBrowseProjectFolders(hostId: string, directoryPath?: string): Promise<{
     directoryPath: string; parentPath: string | null; entries: WorkspaceEntry[];
@@ -267,6 +273,57 @@ export async function forkSidechat(threadId: string, stillSelected: () => boolea
 
 export function interruptTurn(threadId: string, turnId: string, hostId = 'local') {
   return request('turn/interrupt', { threadId, turnId }, { hostId });
+}
+
+export const followUpMode = (mode?: FollowUpMode) => host.workbenchFollowUpMode(mode);
+
+export async function listQueuedSubmissions(threadId: string, hostId: string) {
+  const entries: QueuedSubmission[] = [];
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const page: Page<QueuedSubmission> = await request('thread/queue/list', { threadId, cursor, limit: 100 }, { hostId });
+    entries.push(...page.data);
+    cursor = page.nextCursor;
+    if (cursor && seen.has(cursor)) throw new Error('The host returned a repeated queue cursor.');
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return entries;
+}
+
+export function enqueueMessage(threadId: string, text: string, attachments: readonly PromptAttachment[], hostId: string) {
+  return request<{ queuedSubmission: QueuedSubmission }>('thread/queue/add', {
+    threadId, input: composerInput(text, attachments), clientUserMessageId: crypto.randomUUID(),
+  }, { hostId });
+}
+
+export function steerTurn(threadId: string, expectedTurnId: string, input: readonly unknown[], hostId: string,
+  clientUserMessageId = crypto.randomUUID() as string, responsesapiClientMetadata?: Record<string, string> | null) {
+  return request<{ turnId: string }>('turn/steer', {
+    threadId, expectedTurnId, input, clientUserMessageId, responsesapiClientMetadata,
+  }, { hostId });
+}
+
+export function deleteQueuedSubmission(threadId: string, queuedSubmissionId: string, hostId: string) {
+  return request<{ deleted: boolean }>('thread/queue/delete', { threadId, queuedSubmissionId }, { hostId });
+}
+
+export function submitTransferredInput(threadId: string, item: QueuedSubmission, hostId: string) {
+  return request<{ turn: TurnSummary }>('turn/start', { threadId, input: item.input,
+    clientUserMessageId: item.clientUserMessageId, responsesapiClientMetadata: item.responsesapiClientMetadata,
+  }, { hostId });
+}
+
+export function reorderQueuedSubmissions(threadId: string, queuedSubmissionIds: string[], hostId: string) {
+  return request('thread/queue/reorder', { threadId, queuedSubmissionIds }, { hostId });
+}
+
+export async function startQueuedSubmission(threadId: string, queuedSubmissionId: string | undefined, hostId: string,
+  stillSelected: () => boolean) {
+  await ensureSignedIn(hostId);
+  const { thread } = await resumeThread(threadId, hostId);
+  if (thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
+  return request<{ turn: TurnSummary }>('thread/queue/start', { threadId, queuedSubmissionId }, { hostId });
 }
 
 export function renameThread(threadId: string, name: string, hostId = 'local') {

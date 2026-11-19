@@ -347,6 +347,7 @@ Object.assign(window, {
   }),
   workbenchSidebarProject: (hostId: string, projectId: string, fields: Record<string, unknown>) =>
     requestHost('source-sidebar-project', { ...fields, hostId, projectId }),
+  workbenchFollowUpMode: (value?: 'queue' | 'steer') => requestHost(value ? 'set-setting' : 'get-setting', { key: 'followUpQueueMode', value }),
   workbenchProjectSections: {
     snapshot: () => sidebarSections.projectSections(),
     load: () => sidebarSections.load().then(() => sidebarSections.projectSections()),

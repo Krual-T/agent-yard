@@ -4,10 +4,11 @@ import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, us
 import type { Ref, RefObject } from 'react';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { mergeSidechats } from '../native/sidechat-thread-view.ts';
-import { Composer } from './composer.tsx';
+import { Composer, recoverQueuedDraft } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
-import { forkSidechat, listSidechats, sendExistingThread, sidechats } from './host.ts';
+import { deleteQueuedSubmission, forkSidechat, listSidechats, resumeThread, sendExistingThread, sidechats, submitTransferredInput,
+  WorkspaceRequestError, type QueuedSubmission } from './host.ts';
 import { Outputs } from './outputs.tsx';
 import { OutputPreview } from './output-preview.tsx';
 import { outputFileUrl, type OutputFile, type OutputType } from './output-types.ts';
@@ -21,18 +22,18 @@ import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 
 const host = 'local';
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
-type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'chat'; view: ConversationView } |
+type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'chat'; view: ConversationView; error?: string } |
   { kind: 'output'; file: OutputFile } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
   { kind: 'files'; cwd: string; query?: string } | { kind: 'browser'; view: WorkspaceBrowserView };
 type ToolTab = { id: string; tool: Tool };
 
-function Sidechat({ view }: { view: ConversationView }) {
+function Sidechat({ view, transferError }: { view: ConversationView; transferError?: string }) {
   const { page, fault, more } = useConversation(view);
   const alive = useRef(false);
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const { stream } = view;
   return <>
-    {fault && <p role="alert">{fault}</p>}
+    {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation" />
     <div className="yard-source-composer">
       <Composer scope={stream.threadId} label="Work with Codex" stream={stream} historyTurns={page?.turns}
@@ -44,8 +45,9 @@ function Sidechat({ view }: { view: ConversationView }) {
   </>;
 }
 
+export type ConversationPanelsHandle = { createSidechat(): void; openQueuedSidechat(item: QueuedSubmission): Promise<void> };
 export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd, turns, openBottomTerminal }: {
-  ref?: Ref<{ createSidechat(): void }>;
+  ref?: Ref<ConversationPanelsHandle>;
   parentId: string; workspace: RefObject<HTMLDivElement | null>;
   createOutput(type: OutputType): void;
   cwd?: string;
@@ -147,23 +149,46 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     else { setTabVisible(false); setExpanded(false); rightTrigger.current?.focus(); }
   }
 
-  async function createChild(id: string) {
+  async function createChild(id: string, queued?: QueuedSubmission) {
     if (opening.current.has(id)) return;
     const request = Symbol();
     replaceTab(id, { kind: 'new', working: true });
     opening.current.set(id, request);
     const current = () => alive.current && opening.current.get(id) === request;
+    let stream: TurnStream | undefined;
+    let removed = false;
     try {
       const thread = await forkSidechat(parentId, current);
-      if (current()) replaceTab(id, { kind: 'chat', view: { stream: new TurnStream(thread.id) } });
+      if (!current()) return;
+      stream = new TurnStream(thread.id);
+      if (queued) {
+        const { thread: resumed } = await resumeThread(thread.id, host);
+        if (resumed.id !== thread.id || !current()) return;
+        const { deleted } = await deleteQueuedSubmission(parentId, queued.id, host);
+        if (!deleted) throw new Error('This message is no longer queued.');
+        removed = true;
+        if (!current()) { await recoverQueuedDraft(thread.id, queued); return; }
+        stream.acknowledge((await submitTransferredInput(thread.id, queued, host)).turn);
+      }
+      if (current()) replaceTab(id, { kind: 'chat', view: { stream } });
     } catch (error) {
-      if (current()) replaceTab(id, { kind: 'new', error: error instanceof Error ? error.message : String(error) });
+      let message = error instanceof Error ? error.message : String(error);
+      if (stream && queued && removed) {
+        const uncertain = error instanceof WorkspaceRequestError && error.uncertain;
+        if (uncertain) message = 'Delivery to this side chat is unknown. Check the conversation before trying again.';
+        else {
+          await recoverQueuedDraft(stream.threadId, queued);
+          message = 'The message is back in the side chat draft. ' + message;
+        }
+        if (current()) replaceTab(id, { kind: 'chat', view: { stream }, error: message });
+      } else if (current()) replaceTab(id, { kind: 'new', error: message });
     }
   }
 
-  useImperativeHandle(ref, () => ({ createSidechat() {
-    void createChild(showTab());
-  } }));
+  useImperativeHandle(ref, () => ({
+    createSidechat() { void createChild(showTab()); },
+    openQueuedSidechat(item) { return createChild(showTab(), item); },
+  }));
 
   function openBrowser(id: string, value: string, current?: WorkspaceBrowserView) {
     const url = parseBrowserAddress(value);
@@ -260,7 +285,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
               {tool.kind === 'new' && tool.error && <p role="alert">{tool.error}</p>}
             </NewTab>;
         return <div className="yard-source-tool-panel" key={id} role="tabpanel" id={panel.panelId} aria-labelledby={panel.labelId} hidden={!visible}>
-          {tool.kind === 'output' ? <OutputPreview file={tool.file} /> : tool.kind === 'chat' ? <Sidechat view={tool.view} /> :
+          {tool.kind === 'output' ? <OutputPreview file={tool.file} /> : tool.kind === 'chat' ? <Sidechat view={tool.view} transferError={tool.error} /> :
             tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : newTools}
         </div>;

@@ -278,11 +278,12 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
             onClick={() => toggleGroup(id)}>{section.name}<ChevronDown aria-hidden="true" size={13} /></button>
         </h2><div id={id} hidden={!open}>{open && section.members.map(projectNode)}</div></section>;
       })}
-      {data.projects.length ? <section data-app-action-sidebar-section-heading="Projects"><h2>
-        <button type="button" className="yard-source-projects-toggle" aria-expanded={showingProjects} aria-controls={projectsGroup}
-          onClick={() => toggleGroup(projectsGroup)}>Projects<ChevronDown aria-hidden="true" size={13} /></button></h2>
-        <div hidden={!showingProjects} id={projectsGroup}>{showingProjects && (projects.length === placed.size ?
-          <p className="yard-source-sidebar-empty">No projects</p> : projects.filter(project => !placed.has(project.id)).map(projectNode))}</div></section> : null}
+      <section data-app-action-sidebar-section-heading="Projects"><h2>
+        {projects.length > placed.size ? <button type="button" className="yard-source-projects-toggle" aria-expanded={showingProjects} aria-controls={projectsGroup}
+          onClick={() => toggleGroup(projectsGroup)}>Projects<ChevronDown aria-hidden="true" size={13} /></button> : 'Projects'}</h2>
+        {projects.length === placed.size ? <p className="yard-source-sidebar-empty">No projects</p>
+          : <div hidden={!showingProjects} id={projectsGroup}>{showingProjects && projects.filter(project => !placed.has(project.id)).map(projectNode)}</div>}
+      </section>
       <section data-app-action-sidebar-section-heading="Recents">
         <h2><button type="button" aria-expanded={showingRecents} aria-controls={recentsGroup} onClick={() => toggleGroup(recentsGroup)}>
           Recents
@@ -364,7 +365,7 @@ function App() {
   const workspace = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
   const titleControl = useRef<{ edit(): void }>(null);
-  const panels = useRef<{ createSidechat(): void }>(null);
+  const panels = useRef<import('./conversation-panels.tsx').ConversationPanelsHandle>(null);
   const branching = useRef(false);
   const archiving = useRef(false);
   const [confirmation, setConfirmation] = useState<{ target: ArchiveTarget; turnId: string; trigger: HTMLElement }>();
@@ -647,6 +648,9 @@ function App() {
         <div className="yard-source-composer">
           <Composer ref={composer} key={route ?? '/'} scope={id ? hostId === 'local' ? id : hostId + ':' + id : 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
             stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId} destinationKnown={!!id || homeDestinationKnown}
+            openQueuedSidechat={id && hostId === 'local' && sidechats.supportsHost(hostId) ? async item => {
+              await panels.current?.openQueuedSidechat(item);
+            } : undefined}
             projects={id ? undefined : { menuId: projectMenu, options: data?.projects ?? [], selected: project, select: chooseProject }}
             onSend={stream ? page ? async (text, _permission, attachments) => {
               const sendingGeneration = generation.current;

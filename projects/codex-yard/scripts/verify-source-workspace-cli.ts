@@ -16,6 +16,7 @@ import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-source-cli-');
 const previewOnly = process.argv.includes('--preview');
+const queueOnly = process.argv.includes('--queue-only');
 const answer = 'Confirmed reply from the isolated CLI.';
 const seedAnswer = 'Persisted history from the isolated CLI.';
 const previewPrompt = '对照原版工作区：请展示一段中文回复、一个表格，以及需要在块内横向滚动的代码。';
@@ -30,6 +31,8 @@ const projectlessAnswer = 'Independent conversation confirmed.';
 const projectName = 'Isolated workspace project';
 const interruptPrompt = 'Test the stop control on the current turn.';
 const interruptPrefix = 'Reply before interruption';
+const queuedPrompt = 'Run this exact message from the durable queue.';
+const queuedAnswer = 'Confirmed reply to the resumed queued message.';
 const reentryPrompt = 'Start from the other CLI connection.';
 const reentryPrefix = 'Reply after conversation attachment';
 const reentryAnswer = reentryPrefix + ' and navigation.';
@@ -73,6 +76,7 @@ try {
       body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
     if (body.includes(outputPrompt)) return { text: outputAnswer };
     if (body.includes(attachmentPrompt)) return { text: attachmentAnswer };
+    if (queueOnly && body.includes(queuedPrompt)) return { text: queuedAnswer };
     if (body.includes(sidechatPrompt)) return { text: sidechatAnswer,
       split: { offset: sidechatPrefix.length, wait: sidechatEnd.promise } };
     if (body.includes(reentryPrompt)) return { text: reentryAnswer, wait: reentryStart.promise,
@@ -206,6 +210,46 @@ try {
           const editorSelector = '[data-codex-composer="true"][contenteditable="true"]';
           const editor = main.locator(editorSelector);
           const send = main.getByRole('button', { name: 'Send message' });
+          if (queueOnly) {
+            await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
+            await main.getByText(seedAnswer, { exact: true }).waitFor();
+            await editor.fill(interruptPrompt);
+            await send.click();
+            await main.locator('[data-turn-status="inProgress"]').getByText(interruptPrefix, { exact: true }).waitFor();
+            const scope = main.getByRole('region', { name: 'Queued messages', exact: true });
+            await app.control.request('thread/queue/add', { threadId: thread.id, clientUserMessageId: 'external-queue-test',
+              input: [{ type: 'text', text: 'Pending message from another client', text_elements: [] }],
+            }, { mutating: true });
+            await scope.getByRole('button', { name: 'Queued message actions', exact: true }).click();
+            await page.getByRole('menuitem', { name: 'Turn on queueing', exact: true }).click();
+            await scope.getByRole('button', { name: 'Delete queued message', exact: true }).click();
+            await editor.fill(queuedPrompt);
+            await main.getByRole('button', { name: 'Queue', exact: true }).click();
+            await scope.getByText(queuedPrompt, { exact: true }).waitFor();
+            const queued = await app.control.request<Page<{ id: string; input: unknown[] }>>('thread/queue/list', { threadId: thread.id });
+            assert.deepEqual(queued.data.map(item => item.input), [[{ type: 'text', text: queuedPrompt, text_elements: [] }]]);
+            const queueId = queued.data[0]!.id;
+            assert.equal(submitted.length, 1, 'Adding a queued message does not start or interrupt the active turn.');
+            await page.reload({ waitUntil: 'commit' });
+            await scope.getByText(queuedPrompt, { exact: true }).waitFor();
+            await main.getByRole('button', { name: 'Stop generating', exact: true }).click();
+            await scope.getByText('Queue paused because you interrupted', { exact: true }).waitFor();
+            assert.equal(interrupted.length, 1);
+            assert.equal((await app.control.request<Page<{ id: string }>>('thread/queue/list', { threadId: thread.id })).data[0]?.id, queueId);
+            interruptStream.release();
+            await editor.fill('Keep this separate draft while resuming.');
+            await scope.getByRole('button', { name: 'Resume', exact: true }).click();
+            await main.locator('[data-turn-status="completed"]').getByText(queuedAnswer, { exact: true }).waitFor();
+            assert.equal((await app.control.request<Page<unknown>>('thread/queue/list', { threadId: thread.id })).data.length, 0);
+            assert.equal(await editor.textContent(), 'Keep this separate draft while resuming.');
+            assert.deepEqual(errors, []);
+            const report = { cli: app.control.server?.userAgent, queuedAfterRefresh: true,
+              externalQueueNotification: true, pausedAfterStop: true, resumedSameSubmission: true, retainedSeparateDraft: true,
+              result: 'Verified a real app-server queue, interruption, and resume with a browser client.', errors };
+            await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
+            console.log(JSON.stringify(report));
+            break session;
+          }
           async function seeStreaming(prefix: string, full: string, release: () => void) {
             const active = page.locator('[data-turn-status="inProgress"]').getByText(prefix, { exact: true });
             await active.waitFor({ timeout: 12_000 });
@@ -255,6 +299,20 @@ try {
             await projectCard.getByRole('button', { name: 'Pin project', exact: true }).waitFor();
             await projectCard.getByRole('button', { name: 'Edit project', exact: true }).click();
             const projectSettings = page.getByRole('dialog', { name: 'Edit project', exact: true });
+            await projectSettings.getByRole('button', { name: 'Change marker for ' + projectName, exact: true }).click();
+            const markers = page.getByRole('dialog', { name: 'Project marker', exact: true });
+            await markers.getByRole('button', { name: 'Use Purple', exact: true }).click();
+            await markers.getByRole('button', { name: 'Pencil', exact: true }).click();
+            await projectRow.locator('.yard-project-marker[data-marker-color="purple"]').waitFor();
+            await page.waitForFunction(() => document.querySelector('[role="gridcell"] button[aria-label="Pencil"][aria-pressed="true"]'));
+            for (let attempt = 0; ; attempt++) {
+              const appearance = JSON.parse((await persistedProject()).project.metadata['yard.projectAppearance'] ?? 'null');
+              if (appearance?.marker?.icon === 'edit') { assert.equal(appearance.color, 'purple'); break; }
+              assert.ok(attempt < 30, 'The marker must persist in the CLI project metadata.');
+              await delay(100);
+            }
+            await page.keyboard.press('Escape');
+            await markers.waitFor({ state: 'hidden' });
             await projectSettings.getByRole('button', { name: 'Add folder', exact: true }).click();
             const folderPicker = page.getByRole('dialog', { name: 'Add folder', exact: true });
             await folderPicker.getByRole('button', { name: fileFolder, exact: true }).click();
@@ -371,12 +429,15 @@ try {
             assert.equal(submitted.length, 4);
             assert.deepEqual(submitted.at(-1)?.input, [{ type: 'text', text: interruptPrompt + '\nSecond line\u4e2d\u6587', text_elements: [] }]);
             await editor.fill('Retain this next draft while stopping.');
+            await main.getByRole('button', { name: 'Steer', exact: true }).waitFor();
+            assert.equal(await editor.textContent(), 'Retain this next draft while stopping.');
+            await editor.fill('');
             await page.getByRole('button', { name: 'Stop generating' }).click();
             await page.locator('[data-turn-status="interrupted"]').waitFor({ timeout: 12_000 });
             assert.equal(interrupted.length, 1);
             assert.equal(interrupted[0]?.threadId, submitted.at(-1)?.threadId);
             assert.equal(typeof interrupted[0]?.turnId, 'string');
-            assert.equal(await editor.textContent(), 'Retain this next draft while stopping.');
+            await editor.fill('Retain this next draft while stopping.');
             interruptStream.release();
             const external = await app.control.request('turn/start', { threadId: thread.id,
               input: [{ type: 'text', text: reentryPrompt, text_elements: [] }] }, { mutating: true });

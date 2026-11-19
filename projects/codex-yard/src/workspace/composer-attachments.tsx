@@ -40,7 +40,13 @@ export function useComposerAttachments(scope: string, hostId: string) {
     setState(previous => ({ ...previous, items: previous.items.filter(row => !removed.has(row.id)) }));
   }
 
-  return { items, pending: items.some(row => !row.file), error: state.scope === scope ? state.error : undefined, add, remove };
+  function restore(files: readonly PromptAttachment[]) {
+    if (!files.length) return;
+    setState(previous => ({ scope, items: [...previous.items, ...files.filter(file => !previous.items.some(row => row.file?.path === file.path))
+      .map(file => ({ id: crypto.randomUUID(), name: file.name, file }))] }));
+  }
+
+  return { items, pending: items.some(row => !row.file), error: state.scope === scope ? state.error : undefined, add, remove, restore };
 }
 
 export function AttachmentPicker({ add, disabled }: { add(files: File[]): void; disabled: boolean }) {

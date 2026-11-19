@@ -462,9 +462,23 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await take('project-touch-menu');
     await menu.getByRole('menuitem', { name: 'Edit', exact: true }).tap();
     const dialog = page.getByRole('dialog', { name: 'Edit project', exact: true });
+    await dialog.getByRole('button', { name: 'Change marker for ' + projectName, exact: true }).tap();
+    const markerPicker = page.getByRole('dialog', { name: 'Project marker', exact: true });
+    await markerPicker.getByRole('button', { name: 'Plane', exact: true }).waitFor();
+    const box = await markerPicker.boundingBox();
+    assert.ok(box && box.x >= 8 && box.x + box.width <= variant.options.viewport!.width - 8,
+      'The touch marker picker fits the viewport.');
+    await markerPicker.getByRole('button', { name: 'Use Green', exact: true }).tap();
+    await markerPicker.getByRole('button', { name: 'Plane', exact: true }).tap();
+    await markerPicker.getByRole('button', { name: 'Plane', exact: true, pressed: true }).waitFor();
+    await take('project-touch-marker');
+    await markerPicker.getByRole('button', { name: 'Clear', exact: true }).tap();
+    await markerPicker.getByRole('button', { name: 'Folder', exact: true, pressed: true }).waitFor();
+    await dialog.getByRole('button', { name: 'Change marker for ' + projectName, exact: true }).tap();
+    await markerPicker.waitFor({ state: 'hidden' });
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
     await dialog.waitFor({ state: 'hidden' });
-    assert.ok(sidebarProjectCalls.every(operation => operation === 'folders'));
+    assert.ok(sidebarProjectCalls.every(operation => operation === 'folders' || operation === 'appearance'));
     await page.getByRole('button', { name: 'Start new chat in ' + projectName, exact: true }).tap();
     await editor.waitFor();
     await page.locator('.yard-source-project-trigger').getByText(projectName, { exact: true }).waitFor();

@@ -195,4 +195,10 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 同条件冷缓存直达会话，提前挂载菜单时三轮为 755–810 ms，同时测到 1,140–1,228 ms 键入绘制；按需挂载后三轮为 689–799 ms、1,009–1,154 ms。见 `.local/source-startup-project-menu/result.json` 和 `.local/source-startup-project-menu-lazy/result.json`。
 
-报告里的 `localEditorReadyAt` 是冷缓存导航后可命中编辑器的时间，只覆盖候选当前路径，不参加完整接管的一秒门禁。原版仍是默认入口。首页、会话输入区和桌面 Summary 的关键布局已与参考尺寸校准；整页像素、完整草稿格式、复杂工作过程、SSH 管理、语音、消息排队和剩余产物类型仍待验收。逐项回归通过后，再跑完整的一秒门禁和正式 HTTPS 验收。
+### 功能和 UI 对照
+
+项目标记可以从悬停卡片和编辑弹窗修改。30 个矢量图标、Emoji、八种颜色、搜索和清除均接入原版的项目外观元数据；选择立即保存，刷新后恢复。真实 CLI 0.169.1 验证颜色和图标写入原生项目。浅色和深色下的交互通过，`--probe-project-touch` 另验证 390 px 下的触控开合和清除。整页像素门禁仍有差异：浅色、深色的图标面板分别相差 27,082 和 33,538 像素，差异计入背景工作区。见 `.local/workspace-style-project-marker-light-dark/report.json` 与 `.local/workspace-style-project-marker-touch-fixed/report.json`。
+
+待发消息使用宿主原生队列，支持排队、转为当前轮补充、删除、重排、移回编辑器、中断后恢复及本地侧聊转移。浏览器用例验证刷新、排队预览、触控和编辑附件恢复，见 `.local/queue-source-parity-with-files/result.json`、`.local/queue-source-parity-mobile/result.json`。真实 CLI 的 `--queue-only` 验证跨客户端队列更新、刷新、停止后保留、恢复同一条提交和保留独立草稿，见 `.local/workspace-source-cli-queue/report.json`。待发的原生输入类型中，浏览器无法安全重建的内容不提供移回编辑器或侧聊转移。
+
+原版仍是默认入口。普通对话、命令审批和待发队列已有回归；其余审批与询问卡、复杂工具状态、语音和剩余产物形态仍待对齐。整页像素门禁保留；功能和 UI 达成后再恢复一秒门禁和正式 HTTPS 验收。历史报告里的 `localEditorReadyAt` 仅指可命中编辑器的时间。

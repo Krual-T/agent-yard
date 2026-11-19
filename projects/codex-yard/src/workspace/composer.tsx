@@ -8,15 +8,20 @@ import { EditorState, Plugin, Selection } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
-import { browserAtoms, interruptTurn, WorkspaceRequestError, writeAtom } from './host.ts';
+import { record } from '../native/protocol.ts';
+import { browserAtoms, deleteQueuedSubmission, enqueueMessage, interruptTurn, reorderQueuedSubmissions, startQueuedSubmission, steerTurn,
+  WorkspaceRequestError, writeAtom, type QueuedSubmission } from './host.ts';
 import { ComposerToolbar, FullAccessNotice, useComposerOptions } from './composer-options.tsx';
 import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './composer-attachments.tsx';
-import type { PromptAttachment } from './composer-input.ts';
+import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 import { CommandApprovalCard, useCommandApproval } from './command-approvals.tsx';
+import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messages.tsx';
+import { ProjectMarker } from './project-marker.tsx';
 
 const draftKey = 'composer-prompt-drafts-v1';
+const draftFilesKey = 'yard-recovered-composer-files-v1';
 const schema = new Schema({
   nodes: {
     doc: { content: 'paragraph+' },
@@ -43,6 +48,30 @@ const schema = new Schema({
 function drafts() {
   const value = browserAtoms()[draftKey];
   return (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+}
+function draftFiles(scope: string): PromptAttachment[] {
+  const files = record(browserAtoms()[draftFilesKey])[scope];
+  if (!Array.isArray(files)) return [];
+  return files.flatMap(value => {
+    const { name, path, image } = record(value);
+    return typeof name === 'string' && typeof path === 'string' && path.startsWith('/') && typeof image === 'boolean'
+      ? [{ name, path, image }] : [];
+  });
+}
+async function saveDraftFiles(scope: string, files: readonly PromptAttachment[]) {
+  const map = { ...record(browserAtoms()[draftFilesKey]) };
+  if (!files.length && !(scope in map)) return;
+  if (files.length) map[scope] = files;
+  else delete map[scope];
+  await writeAtom(draftFilesKey, map);
+}
+export async function recoverQueuedDraft(scope: string, item: QueuedSubmission) {
+  const prompt = queuedPrompt(item);
+  const saved = drafts();
+  saved[scope] = [saved[scope], prompt.text].filter(part => typeof part === 'string' && part).join('\n\n');
+  await writeAtom(draftKey, saved);
+  const before = draftFiles(scope);
+  await saveDraftFiles(scope, [...before, ...prompt.attachments.filter(file => !before.some(row => row.path === file.path))]);
 }
 
 function outputType(node: Node) {
@@ -80,7 +109,7 @@ function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
     <div data-composer-utility-rail="" className="yard-source-project-rail-surface">
       <button type="button" aria-label={selected ? 'Change project: ' + label : label} className="yard-source-project-trigger hover:bg-primary-ghost-hover"
         popoverTarget={menuId} data-composer-navigation-target="workspace-project" data-selected={selected ? '' : undefined}>
-        <FolderClosed size={16} aria-hidden="true" /><span>{label}</span>
+        {selected?.appearance ? <ProjectMarker appearance={selected.appearance} /> : <FolderClosed size={16} aria-hidden="true" />}<span>{label}</span>
       </button>
       {selected && <button type="button" className="yard-source-project-clear"
         onClick={() => select()} title="Don't work in a project" aria-label="Don't work in a project">
@@ -93,7 +122,8 @@ function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
       </button>
       {options.map(option => <button type="button" key={option.id}
         onClick={() => { select(option.id); menu.current?.hidePopover(); }}>
-        {selected?.id === option.id ? <Check size={14} aria-hidden="true" /> : <FolderClosed size={14} aria-hidden />}
+        {selected?.id === option.id ? <Check size={14} aria-hidden="true" /> : option.appearance
+          ? <ProjectMarker appearance={option.appearance} size={14} /> : <FolderClosed size={14} aria-hidden />}
         <span>{option.label}</span>
       </button>)}
     </div>
@@ -104,7 +134,7 @@ const noStream = () => () => {};
 
 export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void };
 
-export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, destinationKnown = true }: {
+export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, destinationKnown = true }: {
   ref?: Ref<ComposerHandle>;
   scope: string; label: string;
   projectId?: string;
@@ -113,20 +143,28 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   stream?: TurnStream;
   historyTurns?: TurnSummary[];
   onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[]) => Promise<void | (() => void)>;
+  openQueuedSidechat?(item: QueuedSubmission): Promise<void>;
 }) {
   const hostId = stream?.hostId ?? 'local';
   const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
   const mount = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const recoveredFiles = useRef<PromptAttachment[]>([]);
   const busy = useRef(false);
+  const queueBusy = useRef(false);
   const stopRequested = useRef<string | undefined>(undefined);
   const [stopping, setStopping] = useState<string>();
   const approval = useCommandApproval(stream?.threadId, hostId);
-  const activeTurn = useSyncExternalStore(stream?.subscribe ?? noStream, () => {
+  const subscribe = stream?.subscribe ?? noStream;
+  const latestStatus = useSyncExternalStore(subscribe, () => stream && mergeLiveTurns(historyTurns, stream.read()).at(-1)?.status);
+  const activeTurn = useSyncExternalStore(subscribe, () => {
     const latest = stream && mergeLiveTurns(historyTurns, stream.read()).at(-1);
     return latest?.status === 'inProgress' ? latest.id : null;
   });
+  const queue = useQueuedMessages(stream?.threadId, hostId);
+  const [queuePending, setQueuePending] = useState(false);
+  const [editingQueued, setEditingQueued] = useState(false);
   const [populated, setPopulated] = useState(() => typeof drafts()[scope] === 'string' && !!String(drafts()[scope]).trim());
   const [status, setStatus] = useState<'idle' | 'sending' | 'uncertain'>('idle');
   const [failure, setFailure] = useState<string>();
@@ -146,6 +184,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   }), []);
   useLayoutEffect(() => {
     const saved = drafts()[scope];
+    recoveredFiles.current = draftFiles(scope);
     const editor = new EditorView(mount.current!, {
       state: EditorState.create({ doc: content(typeof saved === 'string' ? saved : ''), schema,
         plugins: [placeholder(label), history(), keymap({
@@ -167,12 +206,23 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       },
     });
     view.current = editor;
+    if (recoveredFiles.current.length) attachments.restore(recoveredFiles.current);
     return () => { view.current = null; editor.destroy(); };
   }, [scope, label]);
 
+  function removeAttachments(ids: readonly string[], sentPaths?: readonly string[]) {
+    const paths = sentPaths ?? attachments.items.filter(item => ids.includes(item.id)).map(item => item.file?.path);
+    const next = recoveredFiles.current.filter(file => !paths.includes(file.path));
+    if (next.length !== recoveredFiles.current.length) {
+      recoveredFiles.current = next;
+      void saveDraftFiles(scope, next).catch(console.error);
+    }
+    attachments.remove(ids);
+  }
+
   async function submit() {
     const editor = view.current;
-    if (!editor || !onSend || busy.current || activeTurn || approval || options.pending || attachments.pending) return;
+    if (!editor || !onSend || busy.current || queueBusy.current || approval || options.pending || attachments.pending) return;
     const doc = editor.state.doc;
     const text = doc.textBetween(0, doc.content.size, '\n');
     if ((!text.trim() && !attachments.items.length) || editor.composing) return;
@@ -180,10 +230,17 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     setStatus('sending'); setFailure(undefined);
     try {
       const sent = attachments.items;
-      const accepted = await onSend(text, options.draftPermission?.id, sent.flatMap(row => row.file ? [row.file] : []));
+      const files = sent.flatMap(row => row.file ? [row.file] : []);
+      let accepted: void | (() => void) = undefined;
+      if (stream && (activeTurn || editingQueued)) {
+        if (editingQueued || queue.mode === 'queue') await enqueueMessage(stream.threadId, text, files, hostId);
+        else await steerTurn(stream.threadId, activeTurn!, composerInput(text, files), hostId);
+        queue.refresh();
+        setEditingQueued(false);
+      } else accepted = await onSend(text, options.draftPermission?.id, files);
       // A later edit or a different workspace must not be cleared by this reply.
       if (view.current === editor && editor.state.doc.eq(doc)) editor.dispatch(editor.state.tr.delete(0, doc.content.size));
-      attachments.remove(sent.map(row => row.id));
+      removeAttachments(sent.map(row => row.id), files.map(file => file.path));
       setStatus('idle'); busy.current = false;
       accepted?.();
     } catch (error) {
@@ -195,6 +252,50 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
         setStatus('idle'); busy.current = false;
       }
     }
+  }
+
+  async function runQueue(run: (current: () => boolean) => Promise<void>) {
+    const editor = view.current;
+    if (!editor || busy.current || queueBusy.current) return;
+    queueBusy.current = true;
+    setQueuePending(true);
+    setFailure(undefined);
+    try { await run(() => view.current === editor); }
+    catch (error) {
+      setFailure(error instanceof WorkspaceRequestError && error.uncertain
+        ? 'The host may have applied the queue change. Review the current queue before trying again.'
+        : error instanceof Error ? error.message : String(error));
+    } finally {
+      queueBusy.current = false;
+      setQueuePending(false);
+      queue.refresh();
+    }
+  }
+
+  async function editQueued(item: QueuedSubmission, current: () => boolean) {
+    if (!stream) return;
+    const prompt = queuedPrompt(item);
+    if (!prompt.editable) return;
+    const { deleted } = await deleteQueuedSubmission(stream.threadId, item.id, hostId);
+    if (!deleted) throw new Error('This message is no longer queued.');
+    const editor = current() ? view.current : null;
+    if (!editor) {
+      // A native deletion may commit after this workspace has been closed.
+      // Preserve the recovered prompt (including attached paths) for reopening.
+      await recoverQueuedDraft(scope, item);
+      return;
+    }
+    const { state } = editor;
+    const previous = state.doc.textBetween(0, state.doc.content.size, '\n');
+    const next = content([previous, prompt.text].filter(Boolean).join('\n\n'));
+    const transaction = closeHistory(state.tr).replaceWith(0, state.doc.content.size, next.content);
+    editor.dispatch(transaction.setSelection(Selection.atEnd(transaction.doc)));
+    editor.dispatch(closeHistory(editor.state.tr));
+    attachments.restore(prompt.attachments);
+    recoveredFiles.current = [...recoveredFiles.current, ...prompt.attachments.filter(file => !recoveredFiles.current.some(row => row.path === file.path))];
+    await saveDraftFiles(scope, recoveredFiles.current);
+    setEditingQueued(true);
+    editor.focus();
   }
 
   async function stop() {
@@ -213,6 +314,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   }
 
   const home = scope === 'new-conversation';
+  const hasInput = populated || attachments.items.length > 0;
+  const followUp = stream && (activeTurn || editingQueued) ? editingQueued || queue.mode === 'queue' ? 'Queue' : 'Steer' : 'Send message';
   return <form className="min-w-0 w-full" data-codex-composer-root="" data-composer-placement={home ? 'home' : 'thread'}
     onSubmit={event => { event.preventDefault(); void submit(); }}
     onPasteCapture={event => {
@@ -228,9 +331,27 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       event.preventDefault();
       attachments.add(files);
     }}>
-    {(failure || options.failure || attachments.error) && <p className="yard-source-composer-error" role="alert">{failure ?? options.failure ?? attachments.error}</p>}
+    {(failure || options.failure || attachments.error || queue.items.length > 0 && queue.error) &&
+      <p className="yard-source-composer-error" role="alert">{failure ?? options.failure ?? attachments.error ?? queue.error}</p>}
     {!home && <FullAccessNotice options={options} />}
     {projects && <ProjectRail {...projects} />}
+    {stream && !approval && <QueuedMessages items={queue.items} mode={queue.mode} active={!!activeTurn}
+      paused={latestStatus === 'interrupted'} disabled={queuePending || status !== 'idle' || !!queue.error}
+      setMode={mode => void runQueue(() => queue.setMode(mode))}
+      edit={item => void runQueue(current => editQueued(item, current))}
+      discard={item => void runQueue(async () => { await deleteQueuedSubmission(stream.threadId, item.id, hostId); })}
+      reorder={ids => void runQueue(async () => { await reorderQueuedSubmissions(stream.threadId, ids, hostId); })}
+      openSidechat={openQueuedSidechat && (item => void runQueue(() => openQueuedSidechat(item)))}
+      send={item => void runQueue(async current => {
+        if (activeTurn) {
+          await steerTurn(stream.threadId, activeTurn, item.input, hostId, item.clientUserMessageId, item.responsesapiClientMetadata);
+          const { deleted } = await deleteQueuedSubmission(stream.threadId, item.id, hostId).catch(() => ({ deleted: false }));
+          if (!deleted) throw new Error('The follow-up was sent. Check whether it still appears in the queue.');
+        } else {
+          const { turn } = await startQueuedSubmission(stream.threadId, item.id, hostId, current);
+          if (current()) stream.acknowledge(turn);
+        }
+      })} />}
     {approval && <CommandApprovalCard approval={approval} />}
     <div hidden={!!approval} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
@@ -238,7 +359,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout="multiline" data-composer-body="">
         {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-visible-attachments="">
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
-            remove={() => attachments.remove([row.id])} />)}
+            remove={() => removeAttachments([row.id])} />)}
         </div>}
         <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout="multiline" data-composer-spacing="default"
           data-composer-input-variant="default" data-composer-input="">
@@ -256,11 +377,11 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
           <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
             <Mic size={16} aria-hidden="true" />
           </button>
-          {activeTurn ? <button type="button" title="Stop generating" aria-label="Stop generating" className="yard-source-send"
+          {activeTurn && !hasInput ? <button type="button" title="Stop generating" aria-label="Stop generating" className="yard-source-send"
             disabled={stopping === activeTurn} onClick={() => void stop()}>
             <Square size={10} fill="currentColor" aria-hidden="true" />
-          </button> : <button type="submit" title="Send message" aria-label="Send message" className="yard-source-send"
-            disabled={!onSend || (!populated && !attachments.items.length) || status !== 'idle' || options.pending || attachments.pending}
+          </button> : <button type="submit" title={followUp} aria-label={followUp} className="yard-source-send"
+            disabled={!onSend || !hasInput || queuePending || status !== 'idle' || options.pending || attachments.pending}
             aria-busy={status === 'sending'}>
             <ArrowUp size={16} aria-hidden="true" />
           </button>}

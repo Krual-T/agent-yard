@@ -109,14 +109,10 @@ export function ProjectMarkerPicker({ name, appearance, change, disabled, closed
   const iconRows = Array.from({ length: Math.ceil(icons.length / 8) }, (_, index) => icons.slice(index * 8, index * 8 + 8));
   return <>
     <button type="button" ref={anchor} className="yard-project-marker-trigger" title="Change marker" aria-label={'Change marker for ' + name}
-      aria-haspopup="dialog" aria-controls={id} aria-expanded={open} disabled={disabled} onClick={() => {
-        const popup = panel.current;
-        if (!popup) return;
-        if (popup.matches(':popover-open')) popup.hidePopover();
-        else {
+      aria-haspopup="dialog" aria-controls={id} aria-expanded={open} popoverTarget={id} disabled={disabled} onClick={() => {
+        if (!panel.current?.matches(':popover-open')) {
           setKind(selected.marker.kind);
           setQuery('');
-          popup.showPopover();
         }
       }}><ProjectMarker appearance={displayed} variant={closedFolder ? 'closed' : undefined} /></button>
     <div id={id} ref={panel} role="dialog" aria-label="Project marker" className="yard-project-marker-picker" popover="auto"
