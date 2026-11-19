@@ -1,8 +1,38 @@
 import { CodeXml, LoaderCircle, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { MessageCopy } from './message-copy.tsx';
+
+function rawResult(item: ThreadItemSummary) {
+  const raw = item.result;
+  const result = record(raw);
+  if (item.error != null) return { type: 'error', kind: 'protocol', error: record(item.error).message,
+    rawError: item.error, raw: raw ?? undefined };
+  if (raw == null) return null;
+  const content = Array.isArray(result.content) ? result.content : [];
+  if (item.status === 'failed') {
+    const error = content.map(record).flatMap(part => part.type === 'text' && typeof part.text === 'string' ? [part.text] : []).join('\n');
+    return { type: 'error', kind: 'tool', error: error || JSON.stringify(result.structuredContent ?? content), raw };
+  }
+  return { type: 'success', content, structuredContent: result.structuredContent, raw };
+}
+
+function JsonCode({ text }: { text: string }) {
+  if (text.length > 64_000) return <code>{text}</code>;
+  const body: ReactNode[] = [];
+  let offset = 0;
+  // The input is JSON.stringify output; quoted property names are followed by ':'.
+  for (const match of text.matchAll(/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g)) {
+    const index = match.index, value = match[0];
+    body.push(text.slice(offset, index));
+    offset = index + value.length;
+    const kind = value[0] === '"' ? (text[offset] === ':' ? 'property' : 'string') : /^[\d-]/.test(value) ? 'number' : 'literal';
+    body.push(<span key={index} data-json-token={kind}>{value}</span>);
+  }
+  body.push(text.slice(offset));
+  return <code>{body}</code>;
+}
 
 export function McpCallOutput({ item, preferStructured = false }: { item: ThreadItemSummary; preferStructured?: boolean }) {
   const modal = useRef<HTMLDialogElement>(null);
@@ -23,13 +53,13 @@ export function McpCallOutput({ item, preferStructured = false }: { item: Thread
   const hasDetails = item.result != null || item.error != null || item.arguments != null || !running;
   const callName = [item.server, item.tool].filter(value => typeof value === 'string' && value).join('.');
   const raw = rawOpen ? JSON.stringify({ callId: item.id, invocation: { server: item.server, tool: item.tool, arguments: item.arguments },
-    durationMs: item.durationMs, result: item.result, error: item.error }, null, 2) : '';
+    durationMs: item.durationMs, result: rawResult(item) }, null, 2) : '';
   return <div className="yard-source-mcp-output" data-status={item.status}>
     {running && <div className="yard-source-mcp-progress" role="status"><LoaderCircle size={14} aria-hidden="true" />
       <span>{progress || 'Running tool'}</span></div>}
     {failed && <p role="alert">{failed}</p>}
     {structured && <figure className="yard-source-mcp-json"><figcaption><CodeXml size={14} aria-hidden="true" /> json</figcaption>
-      <pre><code>{structuredText}</code></pre></figure>}
+      <pre><JsonCode text={structuredText} /></pre></figure>}
     {textBlocks.map((part, index) =>
       <figure className="yard-source-mcp-text" key={index}><figcaption>plaintext</figcaption><pre>{String(part.text)}</pre></figure>)}
     {images.map((part, index) => <img key={index} alt="Tool output" src={'data:' + part.mimeType + ';base64,' + part.data} />)}
@@ -39,12 +69,12 @@ export function McpCallOutput({ item, preferStructured = false }: { item: Thread
     {hasDetails && <dialog className="yard-source-mcp-dialog" ref={modal} aria-labelledby={title} onClose={() => setRawOpen(false)}
       onClick={event => { if (event.target === event.currentTarget) modal.current?.close(); }}>
       <div>
-        <header><h3 id={title}>Raw {callName ? callName + ' ' : ''}tool call output</h3>
-          <button type="button" aria-label="Close raw output" title="Close" onClick={() => modal.current?.close()}><X size={16} aria-hidden="true" /></button>
+        <header><h2 id={title}>Raw {callName ? callName + ' ' : ''}tool call output</h2>
+          <button type="button" aria-label="Close dialog" title="Close" onClick={() => modal.current?.close()}><X size={12} aria-hidden="true" /></button>
         </header>
         {rawOpen && <figure className="yard-source-mcp-json">
           <figcaption><CodeXml size={14} aria-hidden="true" /><span>json</span><MessageCopy label="Copy code" text={raw} /></figcaption>
-          <pre><code>{raw}</code></pre>
+          <pre dir="ltr" tabIndex={0}><JsonCode text={raw} /></pre>
         </figure>}
       </div>
     </dialog>}

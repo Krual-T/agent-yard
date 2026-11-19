@@ -14,6 +14,7 @@ const narrow = process.argv.includes('--narrow');
 const dark = process.argv.includes('--dark');
 const probePresentation = process.argv.includes('--probe-presentation');
 const probeGroupStates = process.argv.includes('--probe-group-states');
+const probeRepeatedMcp = process.argv.includes('--probe-repeated-mcp');
 const probeSources = process.argv.includes('--probe-sources');
 const preview = process.argv.includes('--preview');
 assert.ok(!preview || source, 'Preview requires --source.');
@@ -93,7 +94,9 @@ const page = await browser.newPage({ viewport: narrow ? { width: 390, height: 84
 if (probeSources) await page.route('https://example.test/sample', route => route.fulfill({
   contentType: 'text/html', body: '<!doctype html><title>Fixture source</title><h1>Verified source document</h1>',
 }));
-if (probePresentation || probeSources) await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
+if (probePresentation || probeSources || probeRepeatedMcp) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: app.url });
+}
 page.setDefaultTimeout(8_000);
 const errors: string[] = [];
 page.on('pageerror', error => errors.push(error.message));
@@ -161,6 +164,117 @@ async function verifyTimeline(url: string) {
   const say = (id: string, text: string, phase: string) => finish({ ...agentItem(id, text), phase });
   await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.', { exact: true }).waitFor();
   notify('thread/status/changed', { status: thread.status });
+
+  if (probeRepeatedMcp) {
+    const call = (id: string, text: string): ThreadItemSummary => ({
+      id, type: 'mcpToolCall', server: 'fixture', tool: 'inspect_sample', status: 'completed',
+      arguments: { sample: id }, result: { content: [{ type: 'text', text }] }, error: null, durationMs: 15,
+    });
+    const first = call('mcp-first', 'First result from the same tool.');
+    const second = call('mcp-second', 'Second result from the same tool.');
+    finish(first);
+    notify('item/started', { item: { ...second, status: 'inProgress', result: null }, startedAtMs: Date.now() });
+    notify('item/mcpToolCall/progress', { itemId: second.id, message: 'Inspecting the second sample' });
+    const title = transcript.getByRole('button', { name: 'Inspect sample', exact: true });
+    await title.first().press('Enter');
+    await title.nth(1).waitFor();
+    const twoCalls = transcript.getByRole('button', { name: /^Inspect sample · 2 calls$/i });
+    assert.equal(await twoCalls.count(), 0, 'An in-progress call does not merge with a finished one.');
+    await snapshot('mcp-repeat-running');
+
+    notify('item/completed', { item: second, completedAtMs: Date.now() });
+    turn.items.push(second);
+    const third = call('mcp-third', 'Third result from the same tool.');
+    notify('item/started', { item: { ...third, status: 'inProgress', result: null }, startedAtMs: Date.now() });
+    try { await twoCalls.waitFor(); }
+    finally { await snapshot('mcp-repeat-folded'); }
+    assert.equal(await twoCalls.getAttribute('aria-expanded'), 'false');
+    await twoCalls.press('Enter');
+    await title.nth(2).click();
+    const secondResult = transcript.getByText('Second result from the same tool.', { exact: true });
+    await secondResult.waitFor();
+    await snapshot('mcp-repeat-inner');
+
+    // A third result may join the expanded group. A separator and a failed
+    // result must remain in chronological order on their own rows.
+    notify('item/completed', { item: third, completedAtMs: Date.now() });
+    turn.items.push(third);
+    finish({ ...commandItem('mcp-separator', 'Separator output', root), command: 'fixture-repeat-boundary' });
+    finish(call('mcp-separate', 'Result after a command.'));
+    finish({ ...call('mcp-failed', ''), status: 'failed', result: null, error: { message: 'Fixture call failed.' } });
+    finish({ ...call('mcp-other', 'Same tool on a different provider.'), server: 'other-fixture' });
+    const note = 'The repeated tool fixture is complete.';
+    say('mcp-repeat-note', note, 'commentary');
+    await transcript.getByText(note, { exact: true }).waitFor();
+    const threeCalls = transcript.getByRole('button', { name: /^Inspect sample · 3 calls$/i });
+    await threeCalls.waitFor();
+    assert.equal(await threeCalls.getAttribute('aria-expanded'), 'true', 'Growing the group preserves disclosure.');
+    await secondResult.waitFor();
+    assert.equal(await transcript.getByRole('button', { name: /^Inspect sample · \d+ calls$/i }).count(), 1);
+    await assertOrder([threeCalls, transcript.getByRole('button', { name: 'Ran fixture-repeat-boundary', exact: true }),
+      transcript.getByText(note, { exact: true })]);
+    await snapshot('mcp-repeat-boundaries');
+    const raw = transcript.getByRole('button', { name: 'Show raw tool call output', exact: true }).first();
+    await raw.click();
+    const modal = page.getByRole('dialog', { name: 'Raw fixture.inspect_sample tool call output', exact: true });
+    const code = modal.locator('code').first();
+    await code.waitFor();
+    const rawText = (await code.textContent())!;
+    const payload = JSON.parse(rawText);
+    await writeFile(join(output, 'mcp-repeat-raw.json'), JSON.stringify(payload, null, 2) + '\n');
+    await paneSnapshot('mcp-repeat-raw');
+    await measure('mcp-repeat-raw-layout', { modal, heading: modal.getByRole('heading'), codeBlock: code.locator('..'), code });
+    const tokens = await code.evaluate(element => {
+      const styles: Record<string, string> = {};
+      for (const span of element.querySelectorAll('span')) {
+        const text = span.textContent?.trim() ?? '';
+        if (text && text.length < 40) styles[text] = getComputedStyle(span).color;
+      }
+      return styles;
+    });
+    await writeFile(join(output, 'mcp-repeat-raw-colors.json'), JSON.stringify(tokens, null, 2) + '\n');
+    assert.equal(payload.callId, second.id);
+    assert.equal(payload.result.type, 'success');
+    assert.deepEqual(payload.result.raw, second.result);
+    await modal.getByRole('button', { name: /^Copy(?: code)?$/ }).click();
+    if (source) {
+      await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('"callId"'));
+      assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), payload);
+    } else await modal.getByRole('button', { name: 'Copied', exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'hidden' });
+    await secondResult.waitFor();
+    if (source) assert.ok(await raw.evaluate(button => button === document.activeElement));
+    await title.nth(4).click();
+    await transcript.getByText(/Fixture call failed/).first().waitFor();
+    await transcript.getByRole('button', { name: 'Show raw tool call output', exact: true }).last().click();
+    await code.waitFor();
+    const failure = JSON.parse((await code.textContent())!);
+    assert.equal(failure.callId, 'mcp-failed');
+    assert.deepEqual(failure.result, { type: 'error', kind: 'protocol', error: 'Fixture call failed.',
+      rawError: { message: 'Fixture call failed.' } });
+    await paneSnapshot('mcp-repeat-error-raw');
+    await modal.getByRole('button', { name: 'Close dialog', exact: true }).click();
+    await modal.waitFor({ state: 'hidden' });
+
+    const final = 'The repeated calls were recorded.';
+    say('mcp-repeat-final', final, 'final_answer');
+    turn.status = 'completed'; turn.durationMs = 42_000;
+    thread.status = { type: 'idle' };
+    notify('turn/completed', { turn });
+    notify('thread/status/changed', { status: thread.status });
+    const work = transcript.getByRole('button', { name: 'Worked for 42s', exact: true });
+    await work.waitFor();
+    await page.reload({ waitUntil: 'commit' });
+    await transcript.getByText(final, { exact: true }).waitFor({ timeout: 25_000 });
+    await work.press('Enter');
+    const restoredGroup = transcript.getByRole('button', { name: /^Used Fixture.*Other Fixture.*ran a command/i });
+    await restoredGroup.press('Enter');
+    await threeCalls.waitFor();
+    assert.equal(await threeCalls.getAttribute('aria-expanded'), 'false');
+    await snapshot('mcp-repeat-restored');
+    return;
+  }
 
   if (probeGroupStates) {
     function streamNote(id: string, text: string) {
@@ -308,9 +422,19 @@ async function verifyTimeline(url: string) {
       disclosure: transcript.getByRole('button', { name: 'Ran command', exact: true }) });
     if (source) {
       const shellCard = transcript.getByRole('region', { name: 'Shell', exact: true });
-      await shellCard.getByRole('button', { name: 'Copy output', exact: true }).click();
+      const copyOutput = shellCard.getByRole('button', { name: 'Copy output', exact: true });
+      const copyCommand = shellCard.getByRole('button', { name: 'Copy command', exact: true });
+      if (narrow) {
+        const opacity = (button: Locator) => button.evaluate(element => getComputedStyle(element).opacity);
+        assert.equal(await opacity(copyOutput), '0');
+        assert.equal(await opacity(copyCommand), '0');
+        await shellCard.getByRole('region', { name: 'Command output', exact: true }).focus();
+        assert.equal(await opacity(copyOutput), '1', 'Output copy is revealed on keyboard focus.');
+        assert.equal(await opacity(copyCommand), '0');
+      }
+      await copyOutput.click();
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Sample check passed');
-      await shellCard.getByRole('button', { name: 'Copy command', exact: true }).click();
+      await copyCommand.click();
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'fixture-check');
     }
     await transcript.getByRole('button', { name: 'Ran command', exact: true }).click();

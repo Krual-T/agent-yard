@@ -973,8 +973,7 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await page.getByText('Ran fixture-command', { exact: true }).waitFor();
     await take('expanded-activity');
     if (!reference) assert.ok(scoped().some(call => call.params.cursor != null), 'Expanded activity receives additional pages.');
-    await (reference ? page.getByRole('button', { name: 'Ran fixture-command', exact: true })
-      : page.getByText('Ran fixture-command', { exact: true })).click();
+    await page.getByRole('button', { name: 'Ran fixture-command', exact: true }).click();
     const output = page.getByText('Recorded activity output', { exact: true });
     await output.waitFor({ timeout: 7_000 });
     await output.click({ trial: true, timeout: 3_000 });

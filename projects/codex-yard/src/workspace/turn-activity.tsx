@@ -1,4 +1,4 @@
-import { BookOpen, Bot, Check, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, Hand, ListChecks, Plug, Search, SquareTerminal, Wifi } from 'lucide-react';
+import { BookOpen, Bot, Check, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, Hand, ListChecks, Plug, Search, SquareTerminal, Wifi, Workflow } from 'lucide-react';
 import { useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
@@ -199,7 +199,8 @@ function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHea
         (running ? 'Searching the web' : 'Searched the web') + (query ? ' for ' + query : '');
     return { title, icon: <Globe size={14} aria-hidden="true" />, status };
   }
-  return { title: sentence(humanize(item.tool)), icon: <Plug size={14} aria-hidden="true" />, status };
+  const Icon = item.type === 'mcpToolCall' ? Workflow : Plug;
+  return { title: sentence(humanize(item.tool)), icon: <Icon size={14} aria-hidden="true" />, status };
 }
 
 function ToolContent({ item }: { item: ThreadItemSummary }) {
@@ -316,6 +317,39 @@ function ActivityTool({ item }: { item: ThreadItemSummary }) {
   return <ActivityDetails {...heading}>{() => <ToolContent item={item} />}</ActivityDetails>;
 }
 
+function repeatableMcpKey(item: ThreadItemSummary) {
+  if (item.type !== 'mcpToolCall' || item.status !== 'completed' || item.error != null ||
+    typeof item.server !== 'string' || !item.server || item.server === 'computer-use' ||
+    typeof item.tool !== 'string' || !item.tool) return;
+  const result = record(item.result), app = record(item.appContext), meta = record(result._meta);
+  if (!Array.isArray(result.content) || result.isError === true ||
+    (item.server === 'codex_apps' && record(result.structuredContent).isError === true) ||
+    item.mcpAppUi != null || item.mcpAppResourceUri != null || app.resourceUri != null ||
+    meta['codex/toolSurface'] != null ||
+    (Array.isArray(item.automaticApprovalReviews) && item.automaticApprovalReviews.some(value => record(value).status !== 'approved'))) return;
+  return JSON.stringify([item.server, item.tool, item.pluginId, app.connectorId, app.linkId, app.actionName]);
+}
+
+function ActivityToolRows({ items }: { items: ThreadItemSummary[] }) {
+  const runs: ThreadItemSummary[][] = [];
+  let previous: string | undefined;
+  for (const item of items) {
+    const key = repeatableMcpKey(item);
+    if (key !== undefined && key === previous) runs.at(-1)!.push(item);
+    else runs.push([item]);
+    previous = key;
+  }
+  return runs.map(run => {
+    const first = run[0]!;
+    if (run.length === 1) return <ActivityTool key={first.id} item={first} />;
+    const { icon, title } = toolHeading(first);
+    return <ActivityDetails key={first.id} icon={icon}
+      title={<span className="yard-source-repeat-tool"><span>{title}</span>{' '}<span>· {run.length} calls</span></span>}>
+      {() => <div className="yard-source-repeat-tool-rows">{run.map(item => <ActivityTool key={item.id} item={item} />)}</div>}
+    </ActivityDetails>;
+  });
+}
+
 function ActivityGroup({ items, phase }: { items: ThreadItemSummary[]; phase: 'active' | 'thinking' | 'summary' }) {
   const first = items[0]!;
   let running: ThreadItemSummary | undefined;
@@ -333,10 +367,14 @@ function ActivityGroup({ items, phase }: { items: ThreadItemSummary[]; phase: 'a
     : phase === 'thinking' ? { title: <span className="loading-shimmer loading-shimmer-working">Thinking</span> }
     : settled ? toolHeading(settled, 'inProgress')
     : items.length === 1 ? toolHeading(first) : groupHeading(items);
-  if (items.length === 1 && first.type === 'webSearch') return <ActivityTool item={first} />;
+  const standaloneShell = phase === 'summary' && first.type === 'commandExecution' && first.status === 'completed' &&
+    (!Array.isArray(first.commandActions) || first.commandActions.every(action => record(action).type === 'unknown'));
+  if (items.length === 1 && (first.type === 'webSearch' || standaloneShell)) {
+    return <ActivityTool item={first} />;
+  }
   return <ActivityDetails {...heading} openTitle={undefined}>
     {() => <div className="yard-source-live-activity vertical-scroll-fade-mask">
-      {items.map(item => <ActivityTool key={item.id} item={item} />)}
+      <ActivityToolRows items={items} />
     </div>}
   </ActivityDetails>;
 }
@@ -356,7 +394,7 @@ function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
     edited && (filePaths.size === 1 ? 'edited a file' : 'edited files'),
     read && 'read files', ran > 0 && (ran === 1 ? 'ran a command' : 'ran commands'),
     searched && 'searched the web', ...dynamic].filter((value): value is string => !!value);
-  const Icon = providers.size ? Plug : edited ? FilePenLine : searched && !read && !ran ? Globe : read && !ran ? BookOpen : SquareTerminal;
+  const Icon = providers.size ? Workflow : edited ? FilePenLine : searched && !read && !ran ? Globe : read && !ran ? BookOpen : SquareTerminal;
   return { title: sentence(labels.join(', ') || 'used tools'), icon: <Icon size={14} aria-hidden="true" /> };
 }
 

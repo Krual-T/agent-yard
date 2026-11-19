@@ -298,3 +298,13 @@ Work 标题的点击区只包文字和箭头，分隔线仍占满正文宽度。
 工具组展开后最多占 224 px，可在组内滚动。命令完成时，已展开的结果立即更新；外层可保留最后一个运行标题。纯命令组收到进度消息后可继续显示 Thinking，新组开始时旧组显示 Ran commands。含读取和编辑的混合组，以及问答回执后的组，保留各自的工具摘要。标题变化沿用组首条目的键，[保留同一个 React 展开组件的状态](https://react.dev/learn/preserving-and-resetting-state)。Work 运行计时沿用工作区语言；页面在后台时暂停计时更新，返回后按开始时间重新计算。
 
 `verify-workspace-tool-groups.ts --probe-group-states` 用同一协议事件验证命令完成、追加工具、流式进度、长组内滚动、流式正文和收尾。桌面和 390 px 各跑浅、深色，共 36 组配对截图；组内可滚到底查看结果，草稿保留。`.local/workspace-group-stages/` 保存报告。整页像素门禁仍未通过：桌面浅色流式回复还有 29,256 个差异像素；窄屏 Shell 复制按钮的显隐也与原版有差异。
+
+### 重复 MCP 调用和原始输出
+
+Work 将相邻、同一提供方与工具身份的成功调用折成一行，以首个调用 ID 作为 [React 列表键](https://react.dev/learn/rendering-lists#keeping-list-items-in-order-with-key)。第三次调用加入时，组内已展开的结果保持原位。正在运行或失败的调用、交互式工具和被其他操作隔开的调用保留各自的行。Sources 仍按整个会话归集，同一工具的非相邻调用也能在那里一起查看。
+
+Work 和 Sources 共用原始输出弹窗。成功和失败 JSON 保留各自的结果类型和原始载荷，复制内容与弹窗一致；只在打开时生成原始 JSON。弹窗桌面宽 520 px，390 px 视口宽约 359 px，长代码区高 512 px 并独立滚动。窄屏 Shell 复制键默认隐藏，鼠标或键盘焦点进入对应区域时显示。
+
+`verify-workspace-tool-groups.ts --probe-repeated-mcp` 对照桌面和 390 px 浅、深色共 28 组截图，覆盖成功合并、失败分隔、结果复制、键盘关闭及刷新后恢复。报告在 `.local/workspace-mcp-repeat/`。类型检查、367 项测试、Sources 和 Shell 浏览器回归、隔离真实 CLI 0.169.1 回归通过。整页视觉门禁仍保留；该 MCP 用例使用隔离协议宿主。
+
+历史 Work 里只有一条已完成的普通命令时，和原版一样点一次就展开 Shell。两版通过了同一套历史分页、命令展开和重复开合检查。桌面浅色展开 Shell 的整页截图仍有 26,149 个差异像素，报告见 `.local/workspace-mcp-repeat/work-visual/report.json`。实时多工具组及刷新重开回归通过。
