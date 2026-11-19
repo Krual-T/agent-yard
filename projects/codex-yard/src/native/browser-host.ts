@@ -65,7 +65,11 @@ const publish = (message: HostMessage) => {
     else request.resolve(message.body);
   } else window.postMessage(message, location.origin);
 };
-Object.assign(window, { workbenchOpenConversationLink: (message: HostMessage) => openClientBrowser(message, publish) });
+const openConversationLink = (message: HostMessage) => {
+  if (['open-in-browser', 'open-url'].includes(message.type) && typeof message.conversationId === 'string' && typeof message.hostId === 'string') chrome.setConversationHost(message.conversationId, message.hostId);
+  return openClientBrowser(message, publish);
+};
+Object.assign(window, { workbenchOpenConversationLink: openConversationLink });
 let lastSidebarRefresh = 0;
 async function refreshSidebar() {
   if (Date.now() - lastSidebarRefresh < 1000) return;
@@ -219,7 +223,7 @@ async function send(message: HostMessage) {
   if (message.type === 'electron-window-focus-request') { publishFocus(); return; }
   if (mini.handle(message)) return;
   if (chrome.intercept(message)) return;
-  if (openClientBrowser(message, publish)) return;
+  if (openConversationLink(message)) return;
   if (message.type === 'log-message') return;
   if (message.type === 'fetch' && message.url?.endsWith('/automation-create') && typeof message.body === 'string') {
     const body = record(JSON.parse(message.body));
