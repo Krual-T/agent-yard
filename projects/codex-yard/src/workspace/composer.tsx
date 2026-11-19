@@ -16,6 +16,7 @@ import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './comp
 import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { outputPluginMarkup, outputPluginPath, outputPluginSegments, outputTypes, type OutputType } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
+import { ComposerChanges, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } from './turn-requests.tsx';
 import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messages.tsx';
 import { ProjectMarker } from './project-marker.tsx';
@@ -134,7 +135,7 @@ const noStream = () => () => {};
 
 export type ComposerHandle = { appendOutput(type: OutputType): void; focus(): void };
 
-export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, destinationKnown = true }: {
+export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, openChanges, destinationKnown = true }: {
   ref?: Ref<ComposerHandle>;
   scope: string; label: string;
   projectId?: string;
@@ -144,6 +145,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   historyTurns?: TurnSummary[];
   onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[]) => Promise<void | (() => void)>;
   openQueuedSidechat?(item: QueuedSubmission): Promise<void>;
+  openChanges?: OpenTurnChanges;
 }) {
   const hostId = stream?.hostId ?? 'local';
   const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
@@ -338,7 +340,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     }}>
     {(failure || options.failure || attachments.error || queue.items.length > 0 && queue.error) &&
       <p className="yard-source-composer-error" role="alert">{failure ?? options.failure ?? attachments.error ?? queue.error}</p>}
-    {!home && <FullAccessNotice options={options} />}
+    {!home && <ComposerChanges stream={stream} activeTurn={activeTurn} history={historyTurns}
+      open={openChanges} fallback={<FullAccessNotice options={options} />} />}
     {projects && <ProjectRail {...projects} />}
     {stream && !blocked && <QueuedMessages items={queue.items} mode={queue.mode} active={!!activeTurn}
       paused={latestStatus === 'interrupted'} disabled={queuePending || status !== 'idle' || !!queue.error}

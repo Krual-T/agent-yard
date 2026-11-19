@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyTurnItemEvent } from '../src/workspace/turn-item-events.ts';
 import { mergeLiveTurns } from '../src/workspace/turn-stream.ts';
+import { turnChanges } from '../src/workspace/turn-changes.ts';
 import type { ThreadItemSummary, TurnSummary } from '../lib/codex-protocol.ts';
 
 test('early command output and commentary survive a later item start, and persisted output replaces the live text', () => {
@@ -41,4 +42,36 @@ test('a saved active summary keeps live tools and a saved terminal turn replaces
   assert.deepEqual(mergeLiveTurns([history], [live])[0]?.items.map(row => row.id), ['user', 'tool']);
   const saved: TurnSummary = { ...history, status: 'completed', itemsView: 'summary', items: [...history.items, item('answer', 'agentMessage')] };
   assert.deepEqual(mergeLiveTurns([saved], [live]), [saved]);
+  assert.deepEqual(mergeLiveTurns([saved], [{ ...live, diff: 'canonical turn patch' }]),
+    [{ ...saved, diff: 'canonical turn patch' }]);
+});
+
+test('the latest turn diff wins over item patches and reports files and line counts', () => {
+  const diff = 'diff --git a/report.md b/report.md\n--- a/report.md\n+++ b/report.md\n@@ -1 +1,2 @@\n-old\n+new\n++++ heading\n' +
+    'diff --git a/old.md b/new.md\nsimilarity index 100%\nrename from old.md\nrename to new.md\n' +
+    'diff --git a/deleted.md b/deleted.md\ndeleted file mode 100644\n--- a/deleted.md\n+++ /dev/null\n@@ -1 +0,0 @@\n-removed\n';
+  const turn = { id: 'turn', status: 'inProgress', items: [
+    { id: 'file', type: 'fileChange', status: 'completed', changes: [{ path: 'item-only', diff: '+older' }] },
+  ], diff } satisfies TurnSummary & { diff: string };
+  const { files, added, removed } = turnChanges(turn);
+  assert.deepEqual(files.map(({ path, added, removed }) => ({ path, added, removed })), [
+    { path: 'report.md', added: 2, removed: 1 },
+    { path: 'new.md', added: 0, removed: 0 },
+    { path: 'deleted.md', added: 0, removed: 1 },
+  ]);
+  assert.equal(added, 2);
+  assert.equal(removed, 2);
+  assert.equal(turnChanges({ ...turn, diff: '' }).files.length, 0, 'The backend can report a net-zero diff.');
+});
+
+test('history and interrupted turns show applied edits without proposals or declined patches', () => {
+  const file = (status: string, path: string, diff = '@@ -1 +1 @@\n-old\n+new') =>
+    ({ id: path, type: 'fileChange', status, changes: [{ path: '/fixture/project/' + path, diff }] });
+  const items = [file('inProgress', 'pending'), file('declined', 'declined'), file('failed', 'failed'),
+    file('completed', 'report.md'), file('completed', 'report.md', '@@ -1 +1,2 @@\n-new\n+updated\n+second')];
+  const changes = turnChanges({ id: 'turn', status: 'interrupted', items }, '/fixture/project');
+  assert.deepEqual(changes.files.map(file => file.path), ['report.md']);
+  assert.equal(changes.files[0]?.patches.length, 2);
+  assert.equal(changes.added, 3);
+  assert.equal(changes.removed, 2);
 });

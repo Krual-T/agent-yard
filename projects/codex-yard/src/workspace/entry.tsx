@@ -369,6 +369,7 @@ function App() {
   const composer = useRef<ComposerHandle>(null);
   const titleControl = useRef<{ edit(): void }>(null);
   const panels = useRef<import('./conversation-panels.tsx').ConversationPanelsHandle>(null);
+  const openChanges = useCallback((turnId: string) => panels.current?.openChanges(turnId), []);
   const branching = useRef(false);
   const archiving = useRef(false);
   const [confirmation, setConfirmation] = useState<{ target: ArchiveTarget; turnId: string; trigger: HTMLElement }>();
@@ -643,7 +644,7 @@ function App() {
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
         {stream ? <WorkspaceOutputLinks value={hostId === 'local' && page?.thread?.cwd ?
           { cwd: page.thread.cwd, open: file => panels.current?.openOutput(file) } : null}>
-          <Transcript key={route} page={page} stream={stream} more={more} branch={branch} />
+          <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined} />
         </WorkspaceOutputLinks> : <div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>
@@ -654,6 +655,7 @@ function App() {
         <div className="yard-source-composer">
           <Composer ref={composer} key={route ?? '/'} scope={id ? hostId === 'local' ? id : hostId + ':' + id : 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
             stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId} destinationKnown={!!id || homeDestinationKnown}
+            openChanges={id && hostId === 'local' ? openChanges : undefined}
             openQueuedSidechat={id && hostId === 'local' && sidechats.supportsHost(hostId) ? async item => {
               await panels.current?.openQueuedSidechat(item);
             } : undefined}
@@ -691,7 +693,7 @@ function App() {
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>
       <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} ready={homeDestinationKnown} />
-      {id && hostId === 'local' && <ConversationPanels key={route} ref={panels} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns}
+      {id && hostId === 'local' && <ConversationPanels key={route} ref={panels} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </div>

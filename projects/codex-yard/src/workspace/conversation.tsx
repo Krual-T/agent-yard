@@ -1,6 +1,6 @@
 import { ChevronRight, Split } from 'lucide-react';
 import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { history, onTurnCompleted } from './host.ts';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt } from './composer-input.ts';
@@ -9,6 +9,7 @@ import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
 import { isActivity, TurnActivity } from './turn-activity.tsx';
+import { TurnChangeCard, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { isInputRequest, useTurnRequest } from './turn-requests.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 
@@ -49,14 +50,15 @@ function MessageMore({ branch, turnId }: { branch(turnId: string): Promise<void>
   </>;
 }
 
-const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch }: {
-  text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>;
+const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch, changes }: {
+  text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode;
 }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
   return <article className="yard-source-agent-message">
     <h4 className="sr-only">ChatGPT said:</h4>
     <MessageBody text={content} />
+    {changes}
     {!active && <div className="yard-source-message-actions">
       <MessageCopy label="Copy" text={text} />
       {branch && <MessageMore branch={branch} turnId={turnId} />}
@@ -139,8 +141,8 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
-export function Transcript({ page, stream, more, branch, label = 'Conversation' }: {
-  page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; label?: string;
+export function Transcript({ page, stream, more, branch, openChanges, label = 'Conversation' }: {
+  page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges; label?: string;
 }) {
   const request = useTurnRequest(stream.threadId, stream.hostId);
   const live = useSyncExternalStore(stream.subscribe, stream.read);
@@ -201,6 +203,9 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
       const active = turn.status === 'inProgress';
       const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
+      const answers = turn.items.filter((item): item is ThreadItemSummary & { text: string } =>
+        item.type === 'agentMessage' && typeof item.text === 'string' && !!item.text.trim() && !isActivity(item));
+      const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;
       return <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status}
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
@@ -211,9 +216,9 @@ export function Transcript({ page, stream, more, branch, label = 'Conversation' 
             turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting}
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
             externalInput={waiting?.kind === 'mcp' ? waiting.elicitation.serverName : undefined} />}
-        {turn.items.map(item => item.type === 'agentMessage' && typeof item.text === 'string' && item.text.trim() && !isActivity(item) ?
-          <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
-            branch={turn.status === 'completed' ? branch : undefined} /> : null)}
+        {answers.map((item, index) => <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
+          branch={turn.status === 'completed' ? branch : undefined} changes={index === answers.length - 1 ? changes : undefined} />)}
+        {!answers.length && changes}
         {turn.status === 'failed' && <p role="alert">{turn.error?.message ?? 'The response failed.'}</p>}
         {turn.status === 'interrupted' && <p className="text-tertiary">Interrupted</p>}
       </div>;

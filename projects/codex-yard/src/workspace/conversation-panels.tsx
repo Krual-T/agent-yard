@@ -1,4 +1,4 @@
-import { Download, Folders, Globe, MessageSquare, MessageSquarePlus, SquareTerminal, X } from 'lucide-react';
+import { Diff, Download, Folders, Globe, MessageSquare, MessageSquarePlus, SquareTerminal, X } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -13,6 +13,7 @@ import { Outputs } from './outputs.tsx';
 import { OutputPreview } from './output-preview.tsx';
 import { outputFileUrl, type OutputFile, type OutputType } from './output-types.ts';
 import { TurnStream } from './turn-stream.ts';
+import { TurnChangesPanel, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { NewTab, newTabMenu } from './new-tab-tools.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { WorkspaceFiles } from './workspace-files.tsx';
@@ -24,7 +25,7 @@ const host = 'local';
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'chat'; view: ConversationView; error?: string } |
   { kind: 'output'; file: OutputFile } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
-  { kind: 'files'; cwd: string; query?: string } | { kind: 'browser'; view: WorkspaceBrowserView };
+  { kind: 'files'; cwd: string; query?: string } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'changes'; turnId: string; expanded: boolean };
 type ToolTab = { id: string; tool: Tool };
 
 function Sidechat({ view, transferError }: { view: ConversationView; transferError?: string }) {
@@ -49,13 +50,15 @@ export type ConversationPanelsHandle = {
   createSidechat(): void;
   openQueuedSidechat(item: QueuedSubmission): Promise<void>;
   openOutput(file: OutputFile): void;
+  openChanges: OpenTurnChanges;
 };
-export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd, turns, openBottomTerminal }: {
+export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd, turns, stream, openBottomTerminal }: {
   ref?: Ref<ConversationPanelsHandle>;
   parentId: string; workspace: RefObject<HTMLDivElement | null>;
   createOutput(type: OutputType): void;
   cwd?: string;
   turns?: TurnSummary[];
+  stream?: TurnStream;
   openBottomTerminal(): void;
 }) {
   const summaryId = useId(), tabId = useId();
@@ -65,7 +68,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   const [tabs, setTabs] = useState<ToolTab[]>([]);
   const [selected, setSelected] = useState<string>();
   const [tabVisible, setTabVisible] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [toolsExpanded, setToolsExpanded] = useState(false);
   const paneRatio = useRef<number>(undefined);
   const alive = useRef(false);
   const opening = useRef(new Map<string, symbol>());
@@ -87,6 +90,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   const branch = useSyncExternalStore(subscribe, read);
   const supported = sidechats.supportsHost(host);
   const tab = tabs.find(row => row.id === selected) ?? tabs.at(-1);
+  const expanded = tab?.tool.kind === 'changes' ? tab.tool.expanded : toolsExpanded;
   const rightOpen = !!tab && tabVisible;
   const summaryOpen = !rightOpen && (inline ? pinned : popoverOpen);
   useEffect(() => {
@@ -114,7 +118,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
   }, [supported, summaryOpen, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
 
   const rows = mergeSidechats(sidechats, host, branch.children, [], branch.loaded, fallbackTitle);
-  const labels = { new: 'New tab', chat: 'Side chat', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser' };
+  const labels = { new: 'New tab', chat: 'Side chat', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser', changes: 'Changes' };
   const tabButton = (id: string) => tabId + '-button-' + id;
   const tabPanel = (id: string) => tabId + '-panel-' + id;
   function toolTitle(tool: Tool) {
@@ -150,7 +154,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     setTabs(current => current.filter(row => row.id !== tab.id));
     setSelected(next?.id);
     if (next) document.getElementById(tabButton(next.id))?.focus();
-    else { setTabVisible(false); setExpanded(false); rightTrigger.current?.focus(); }
+    else { setTabVisible(false); setToolsExpanded(false); rightTrigger.current?.focus(); }
   }
 
   async function createChild(id: string, queued?: QueuedSubmission) {
@@ -197,6 +201,12 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
     createSidechat() { void createChild(showTab()); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
     openOutput,
+    openChanges(turnId) {
+      const existing = tabs.find(row => row.tool.kind === 'changes');
+      const tool = { kind: 'changes', turnId, expanded: existing?.tool.kind === 'changes' ? existing.tool.expanded : true } as const;
+      if (existing?.tool.kind === 'changes' && existing.tool.turnId !== turnId) replaceTab(existing.id, tool);
+      showTab(tool, existing);
+    },
   }));
 
   function openBrowser(id: string, value: string, current?: WorkspaceBrowserView) {
@@ -254,7 +264,8 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
           }}>
           {tabs.map(({ id, tool }) => <button type="button" role="tab" key={id} id={tabButton(id)} aria-selected={id === tab.id}
             tabIndex={id === tab.id ? 0 : -1} aria-controls={tabPanel(id)} title={tool.kind === 'browser' ? undefined : toolTitle(tool)} onClick={() => setSelected(id)}>
-            {tool.kind === 'terminal' ? <SquareTerminal size={14} aria-hidden="true" /> : tool.kind === 'browser' ? <Globe size={14} aria-hidden="true" /> : null}
+            {tool.kind === 'terminal' ? <SquareTerminal size={14} aria-hidden="true" /> : tool.kind === 'browser' ? <Globe size={14} aria-hidden="true" /> :
+              tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : null}
             <span>{tool.kind === 'browser' ? <BrowserTabTitle view={tool.view} /> : toolTitle(tool)}</span>
           </button>)}
         </div>
@@ -267,7 +278,8 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
         </a>}
         {!(tab.tool.kind === 'new' && tab.tool.placeholder) && <button type="button" aria-label="Close tab" title="Close tab" onClick={closeTab}><X size={14} /></button>}
         <button type="button" className="yard-source-tool-expand" aria-pressed={expanded} aria-label={expanded ? 'Exit full screen' : 'Enter full screen'}
-          title={expanded ? 'Exit full screen' : 'Enter full screen'} onClick={() => setExpanded(value => !value)}>
+          title={expanded ? 'Exit full screen' : 'Enter full screen'} onClick={() =>
+            tab.tool.kind === 'changes' ? replaceTab(tab.id, { ...tab.tool, expanded: !expanded }) : setToolsExpanded(value => !value)}>
           <WorkspaceIcon name={expanded ? 'panelCollapse' : 'panelExpand'} />
         </button>
       </div>
@@ -293,7 +305,8 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, cwd
         return <div className="yard-source-tool-panel" key={id} role="tabpanel" id={panel.panelId} aria-labelledby={panel.labelId} hidden={!visible}>
           {tool.kind === 'output' ? <OutputPreview file={tool.file} /> : tool.kind === 'chat' ? <Sidechat view={tool.view} transferError={tool.error} /> :
             tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} /> : tool.kind === 'browser' ?
-            <BrowserTab view={tool.view}>{newTools}</BrowserTab> : newTools}
+            <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'changes' && stream ?
+            <TurnChangesPanel key={tool.turnId} turnId={tool.turnId} stream={stream} turns={turns} cwd={cwd} /> : newTools}
         </div>;
       })}
     </aside>}

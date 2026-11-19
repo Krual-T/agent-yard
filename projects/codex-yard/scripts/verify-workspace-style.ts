@@ -39,6 +39,8 @@ const probeActivity = process.argv.includes('--probe-activity');
 const probeActivityStream = process.argv.includes('--probe-activity-stream');
 const probeProfile = process.argv.includes('--probe-profile');
 const probeTurnPresentation = process.argv.includes('--probe-turn-presentation');
+const previewTurn = process.argv.includes('--preview-turn');
+assert.ok(!previewTurn || probeTurnPresentation && process.argv.includes('--candidate-only'), 'Use --preview-turn with the candidate turn probe.');
 const probeProduct = process.argv.includes('--probe-product');
 const probeToolRoutes = process.argv.includes('--probe-tool-routes');
 const probeMessageMenu = process.argv.includes('--probe-message-menu');
@@ -1126,6 +1128,8 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       changes: [{ path: join(thread.cwd, 'report.md'), kind: { type: 'update' }, diff: '@@ -1 +1 @@\n-old\n+new' }] };
     send('item/started', { item: file });
     send('item/completed', { item: file });
+    const patch = (line: string) => 'diff --git a/report.md b/report.md\n--- a/report.md\n+++ b/report.md\n@@ -1 +1 @@\n-old\n+' + line;
+    send('turn/diff/updated', { diff: patch('new') });
     const run = { ...commandItem('turn-run-check', 'sample check passed', thread.cwd), command: 'fixture-check' };
     send('item/started', { item: run });
     send('item/completed', { item: run });
@@ -1145,6 +1149,47 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     send('item/agentMessage/delta', { itemId: final.id, delta: final.text });
     await page.getByText('报告已完成。', { exact: true }).first().waitFor({ timeout: 6_000 });
     await save('turn-streaming-answer');
+    const changed = page.getByRole('button', { name: /^1 file changed/ }).last();
+    if (!reference) {
+      await changed.waitFor({ timeout: 6_000 });
+      await page.getByRole('heading', { name: 'Full access is on', exact: true }).waitFor({ state: 'hidden' });
+    }
+    await changed.click({ timeout: 6_000 });
+    const closeRight = page.getByRole('button', { name: reference ? 'Toggle side panel' : 'Close right sidebar', exact: true });
+    const changesPanel = page.getByRole('region', { name: 'Turn changes', exact: true });
+    const changesTab = page.getByRole('tabpanel', { name: 'Changes', exact: true });
+    try {
+      await changesTab.getByRole('button', { name: 'report.md', exact: true }).waitFor({ timeout: 6_000 });
+      await page.getByRole('button', { name: 'Exit full screen', pressed: true }).waitFor();
+      await (reference ? page.getByRole('textbox', { name: 'Working…', exact: true }) : editor)
+        .waitFor({ state: 'visible', timeout: 6_000 });
+    } finally { await save('turn-live-changes'); }
+    if (!reference) {
+      send('turn/diff/updated', { diff: patch('new from the current turn') });
+      await changesPanel.getByText('new from the current turn', { exact: true }).waitFor({ timeout: 6_000 });
+      send('turn/diff/updated', { diff: patch('new') });
+      await changesPanel.getByText('new', { exact: true }).waitFor();
+      const diff = changesPanel.getByLabel('Diff', { exact: true });
+      assert.equal(await diff.getAttribute('data-split'), variant.name.startsWith('mobile') ? 'false' : 'true');
+      await changesPanel.getByRole('button', { name: 'Auto diff: switch to unified diff', exact: true }).click();
+      assert.equal(await diff.getAttribute('data-split'), 'false');
+      await changesPanel.getByRole('button', { name: 'Word wrap', exact: true }).click();
+      assert.equal(await diff.getAttribute('data-wrap'), 'true');
+      await changesPanel.getByRole('button', { name: 'Collapse all diffs', exact: true }).click();
+      await diff.waitFor({ state: 'hidden' });
+      await changesPanel.getByRole('button', { name: 'Jump to file', exact: true }).click();
+      await changesPanel.locator('[popover]').getByRole('button', { name: 'report.md', exact: true }).click();
+      await diff.waitFor();
+      await changesPanel.getByRole('button', { name: 'Word wrap', exact: true }).click();
+      await changesPanel.getByRole('button', { name: 'Unified diff: switch to split diff', exact: true }).click();
+      await changesPanel.getByRole('button', { name: 'Split diff: switch to auto diff', exact: true }).click();
+      await editor.fill('Unsent Changes draft');
+    }
+    await closeRight.click({ timeout: 6_000 });
+    if (!reference) {
+      await editor.getByText('Unsent Changes draft', { exact: true }).waitFor();
+      await editor.fill('');
+    }
     await working.click();
     await firstLine.waitFor({ state: 'hidden', timeout: 6_000 });
     await page.getByText('报告已完成。', { exact: true }).first().waitFor({ timeout: 6_000 });
@@ -1163,6 +1208,17 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
     await work.press('Enter');
     try { await collapsed.waitFor({ timeout: 6_000 }); }
     finally { await save('turn-completed'); }
+    const changeCard = page.getByRole('button', { name: 'View changed files', exact: true }).last();
+    await changeCard.focus();
+    await changeCard.press('Enter', { timeout: 6_000 });
+    try {
+      if (reference) await changesTab.getByRole('button', { name: 'report.md', exact: true }).waitFor({ timeout: 6_000 });
+      else {
+        await changesPanel.getByText('new', { exact: true }).waitFor({ timeout: 6_000 });
+        assert.equal(await page.getByRole('tab', { name: 'Changes', exact: true }).count(), 1);
+      }
+    } finally { await save('turn-completed-changes'); }
+    await closeRight.click({ timeout: 6_000 });
     await work.press('Enter');
     await page.getByRole('button', { name: 'Worked for 42s', exact: true, expanded: true }).last().waitFor({ timeout: 6_000 });
     await firstLine.waitFor({ timeout: 6_000 });
@@ -1185,6 +1241,10 @@ async function capture(page: Page, variant: Variant, directory: string, url: str
       assert.equal(await fileTab.count(), 1, 'Outputs and the message link share a single file tab.');
       await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
       await page.getByText('报告已完成。', { exact: true }).first().waitFor();
+      await page.reload({ waitUntil: 'commit' });
+      await page.getByRole('button', { name: 'View changes', exact: true }).last().click({ timeout: 8_000 });
+      await changesPanel.getByText('new', { exact: true }).waitFor({ timeout: 5_000 });
+      await closeRight.click({ timeout: 6_000 });
     }
   }
     const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
@@ -1942,7 +2002,8 @@ try {
         const directory = join(output, entry.name);
         await mkdir(directory, { recursive: true });
         const frames: Frame[] = [];
-        const selectedVariants = probeInputRequests || probeExternalRequests || probeTurnPresentation ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
+        const selectedVariants = previewTurn ? variants.slice(0, 1) :
+          probeInputRequests || probeExternalRequests || probeTurnPresentation ? variants : probeMobileSidebar || probeProjectTouch ? variants.slice(-1)
           : probeProjectHover ? variants.slice(0, 2) : probeProjectOperations || probeProjectMarker ? variants.slice(0, 1)
           : sendOnly || probeOutputs || probeToolbar || probeAttachments || probeHeader || probeSidebarActions || probeApproval || probeMessages || probeActivity || probeActivityStream || probeProfile || probeProduct || probeMessageMenu || probeToolRoutes || probeSearch || probeHomeProject || probeHomeTerminal || probeShellActions || probeChatCopy || probeRecents || probeScheduleFork || probeRightTools
             ? variants.slice(0, 1) : variants;
@@ -1989,3 +2050,8 @@ try {
       assert.ok(!differences?.length, 'Workspace screenshots differ from the pinned UI; see report.json');
   } finally { await browser.close(); }
 } finally { await rm(root, { recursive: true, force: true }); }
+              if (previewTurn) {
+                await browser.close();
+                console.log('PREVIEW_URL=' + app.url + '/local/' + firstThreadId);
+                await delay(45 * 60_000);
+              }

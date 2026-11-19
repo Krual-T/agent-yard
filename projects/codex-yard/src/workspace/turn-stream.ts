@@ -2,7 +2,8 @@ import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts
 import { record } from '../native/protocol.ts';
 import { applyTurnItemEvent } from './turn-item-events.ts';
 
-const empty: readonly TurnSummary[] = [];
+export type WorkspaceTurn = TurnSummary & { diff?: string };
+const empty: readonly WorkspaceTurn[] = [];
 function items(previous: ThreadItemSummary[], incoming: ThreadItemSummary[]) {
   const merged = new Map(previous.map(item => [item.id, item]));
   for (const item of incoming) merged.set(item.id, item);
@@ -11,12 +12,15 @@ function items(previous: ThreadItemSummary[], incoming: ThreadItemSummary[]) {
 
 /** History is authoritative once a terminal turn is persisted. Active
  * summaries can omit agent items, so retain the live items while it runs. */
-export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: readonly TurnSummary[]) {
+export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: readonly WorkspaceTurn[]): readonly WorkspaceTurn[] {
   if (!live.length) return history;
-  const merged = new Map(history.map(turn => [turn.id, turn]));
+  const merged = new Map<string, WorkspaceTurn>(history.map(turn => [turn.id, turn]));
   for (const turn of live) {
     const saved = merged.get(turn.id);
-    if (saved && saved.status !== 'inProgress') continue;
+    if (saved && saved.status !== 'inProgress') {
+      if (turn.diff !== undefined) merged.set(turn.id, { ...saved, diff: turn.diff });
+      continue;
+    }
     merged.set(turn.id, saved ? { ...turn, items: items(saved.items, turn.items) } : turn);
   }
   return [...merged.values()];
@@ -25,10 +29,10 @@ export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: re
 export class TurnStream {
   readonly threadId: string;
   readonly hostId: string;
-  private readonly turns = new Map<string, TurnSummary>();
+  private readonly turns = new Map<string, WorkspaceTurn>();
   private readonly finishedItems = new Map<string, Set<string>>();
   private readonly listeners = new Set<() => void>();
-  private snapshot: readonly TurnSummary[] = empty;
+  private snapshot: readonly WorkspaceTurn[] = empty;
   private frame: number | undefined;
   private listening = false;
   constructor(threadId: string, hostId = 'local') { this.threadId = threadId; this.hostId = hostId; }
@@ -74,6 +78,10 @@ export class TurnStream {
     }
     if (typeof params.turnId !== 'string') return;
     const current = this.turns.get(params.turnId);
+    if (message.method === 'turn/diff/updated' && typeof params.diff === 'string') {
+      this.patchTurn({ id: params.turnId, status: current?.status ?? 'inProgress', items: [], diff: params.diff });
+      return;
+    }
     if (current && current.status !== 'inProgress') return;
     if (!message.method.startsWith('item/')) return;
     const lifecycle = message.method === 'item/started' || message.method === 'item/completed';
@@ -104,13 +112,19 @@ export class TurnStream {
   persisted(turns: readonly TurnSummary[]) {
     let changed = false;
     for (const turn of turns) if (turn.status !== 'inProgress') {
-      changed = this.turns.delete(turn.id) || changed;
+      const live = this.turns.get(turn.id);
+      if (live?.diff !== undefined) {
+        if (live.items.length || live.status !== turn.status) {
+          this.turns.set(turn.id, { id: turn.id, status: turn.status, items: [], diff: live.diff });
+          changed = true;
+        }
+      } else changed = this.turns.delete(turn.id) || changed;
       this.finishedItems.delete(turn.id);
     }
     if (changed) this.schedule();
   }
 
-  private patchTurn(turn: TurnSummary) {
+  private patchTurn(turn: WorkspaceTurn) {
     const previous = this.turns.get(turn.id);
     if (previous && previous.status !== 'inProgress' && turn.status === 'inProgress') return;
     this.turns.set(turn.id, previous ? { ...previous, ...turn, items: items(previous.items, turn.items) } : turn);
