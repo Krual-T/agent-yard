@@ -1,94 +1,51 @@
-import type { Kind } from './story.ts';
+import type {Scene,Beat} from './story.ts';
 export const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-const C={ink:'#203455',blue:'#3666e8',line:'#d5ddea',paper:'#f4f7fc',red:'#ca594c',white:'#fff'};
-const text=(x:number,y:number,s:string,size=44,color=C.ink,extra='')=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${color}" ${extra}>${esc(s)}</text>`;
-const rect=(x:number,y:number,w:number,h:number,stroke=C.line,fill=C.white,r=24)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
-const path=(d:string,color=C.line)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`;
-const wire=(d:string,phase=0)=>`${path(d)}<path class="wire" data-phase="${phase}" d="${d}" pathLength="1" fill="none" stroke="${C.blue}" stroke-width="5" stroke-linecap="round"/><circle class="flow-dot" data-phase="${phase}" r="9" fill="${C.blue}"/>`;
-const node=(x:number,y:number,label='模型',radius=88)=>`<circle cx="${x}" cy="${y}" r="${radius}" fill="#edf2ff" stroke="${C.blue}" stroke-width="3"/>${text(x,y+15,label,44,C.blue)}`;
-const tool=(x:number,y:number,label='工具',w=280)=>rect(x-w/2,y-75,w,150,C.blue)+text(x,y+15,label,44,C.blue);
-const loop=(label='工具',phase=0)=>wire('M448 240 H860',0)+wire('M1000 315 C1000 530 130 530 292 296',1)+node(360,240)+tool(1000,240,label);
-const mini=(label='工具')=>wire('M265 193 V292',0)+wire('M385 365 C530 365 530 105 337 105',1)+node(265,105,'模型',86)+tool(265,365,label,260);
-const paper=(x:number,y:number,label:string)=>rect(x,y,255,240)+text(x+127,y+84,label,40)+[0,1,2].map(i=>path(`M${x+42} ${y+126+i*34}h${i===2?100:170}`)).join('');
-const file=(x:number,y:number,label:string)=>`<path d="M${x} ${y}h170l50 50v180H${x}z" fill="white" stroke="${C.line}" stroke-width="3"/>${text(x+110,y+135,label,40)}`;
-
-function figure(kind:Kind,b:number,code:boolean):string{
-  if(code){
-    if(kind==='call')return wire('M265 193 V292',0)+node(265,105,'模型',86)+tool(265,365,b?'回复':'请求',260);
-    if(kind==='tool')return mini(b?'调用请求':'工具描述');
-    if(kind==='feedback')return mini(b?'再次调用':'工具结果');
-    if(kind==='loop')return mini('工具');
-    if(kind==='graph')return `<g class="grow-boundary" data-origin="310 250"><rect x="71" y="-1" width="478" height="500" rx="35" fill="none" stroke="#abbfe9" stroke-width="3"/></g>${mini('工具')}`;
-    if(kind==='framework')return mini('网络工具');
-    if(kind==='middleware')return wire('M265 215 V292',b?2:0)+(b?'':wire('M395 365 C536 365 536 127 405 127',1))+
-      rect(120,39,290,174,C.blue)+text(265,112,'beforeModel',39,C.blue)+text(265,170,b?'≥ 3':'< 3',47,C.blue)+tool(265,365,b?'结束':'搜索',260);
-    return mini();
-  }
-  switch(kind){
-    case 'hook':return loop('搜索')+text(685,150,'↻',105,C.blue)+text(685,505,b?'仍未交付':'重复检索',45,C.red);
-    case 'dispatch':return wire('M448 240 H860',0)+node(360,240)+tool(1000,240,'搜索函数')+text(360,425,'选择工具',44)+text(1000,425,'执行函数',44);
-    case 'burden':return wire('M448 240 H860',0)+node(360,240)+tool(1000,240,'工具')+path('M1000 315 C1000 510 720 510 720 390')+text(720,385,b?'恢复状态':'运行中断',54,b?C.blue:C.red);
-    case 'search':return wire('M448 200 H860',0)+node(360,200)+tool(1000,200,'web_search',330)+
-      [0,1,2].map(i=>rect(665+i*195,372,160,108)+text(745+i*195,442,['A','B','C'][i],45)).join('');
-    case 'fetch':return ['A','B','C'].map((v,i)=>rect(165+i*390,85,330,320)+text(330+i*390,175,v,57,C.blue)+text(330+i*390,293,`$${[120,90,150][i]}`,67)+
-      (b===0?text(330+i*390,465,'原文',42):'')).join('')+(b?text(720,475,'还需要生成对比图',48,C.blue):'');
-    case 'compute-problem':return paper(230,100,'价格数据')+wire('M485 220 H850',0)+rect(850,100,350,240,b?C.blue:C.line)+text(1025,240,b?'sandbox':'运行代码',50,b?C.blue:C.ink);
-    case 'sandbox':return `<g class="grow-boundary" data-origin="1000 240">${rect(770,30,465,435,'#9bb3e9','#edf2ff',36)}</g>`+wire('M448 240 H860',0)+wire('M1000 315 C1000 530 130 530 292 296',1)+
-      node(360,240)+text(1000,103,'sandbox',48,C.blue)+tool(1000,240,'execute')+text(1000,414,'chart.svg',44,C.blue);
-    case 'skill-problem':return [0,1,2].map(i=>`<g transform="translate(${i*330} 0)">${paper(230,95,i===0?'引用格式':i===1?'价格口径':'绘图方法')}</g>`).join('')+
-      text(720,478,b?'保存为 Skill':'每次重新说明',49,b?C.blue:C.ink);
-    case 'skill':return paper(240,80,'SKILL.md')+wire('M495 200 H930',0)+node(1018,200)+
-      (b?wire('M1018 288 V376',1)+rect(833,376,370,135,C.blue)+text(1018,458,'execute',48,C.blue):text(720,401,'read_file',51,C.blue));
-    case 'context':return rect(170,20,1100,500)+
-      ['用户目标','网页原文','检索记录','重试记录'].map((label,i)=>`<g class="context-page" data-stack="${i}">${rect(265+i*18,55+i*110,810,95,i===0?C.blue:C.line)}${text(670+i*18,116+i*110,label,43,i===0?C.blue:C.ink)}</g>`).join('');
-    case 'subagent':return wire('M310 240 H800',0)+wire('M1035 465 C1035 565 60 565 140 294',1)+node(220,240,'主 Agent',92)+
-      rect(800,28,490,437,'#9bb3e9','#edf2ff',32)+text(1045,104,'子 Agent',48,C.blue)+
-      path('M970 217 H1125')+path('M1175 292 C1175 382 912 382 912 278')+
-      `<circle cx="917" cy="238" r="54" fill="white" stroke="${C.blue}" stroke-width="3"/>${rect(1125,186,105,105,C.blue)}`+
-      text(1045,420,b?'摘要 + 来源':'ReAct',43,C.blue)+text(563,200,'delegate',45,C.blue);
-    case 'composition':return [ ['主 Agent',170],['子 Agent',440],['Skill',710],['sandbox',980],['图表',1250] ].map(([s,x],i)=>
-      (i?wire(`M${Number(x)-145} 258 H${Number(x)-110}`,i):'')+rect(Number(x)-110,173,220,170,i===Math.min(4,b*3)?C.blue:C.line)+text(Number(x),275,s as string,39,i===Math.min(4,b*3)?C.blue:C.ink)).join('');
-    case 'runaway':return [0,1,2].map(i=>text(330+i*390,236,`${i+1}`,115,C.red)+text(330+i*390,338,'失败',50,C.red)).join('')+text(720,480,b?'达到上限，结束':'还要再试？',59,b?C.blue:C.ink);
-    case 'lifecycle':return wire('M300 292 V408 H1080 V310',1)+wire('M925 230 H490',0)+
-      rect(170,115,320,180,C.blue)+text(330,223,'beforeModel',39,C.blue)+node(1010,230)+text(680,480,b?'检查状态，决定是否继续':'下一轮先经过这里',45,C.blue);
-    case 'replay':return [0,1,2].map(i=>rect(180+i*385,110,310,210,i===2?C.blue:C.line)+text(335+i*385,245,String(i+1),95,i===2?C.blue:C.ink)).join('')+
-      wire('M1105 320 V382',1)+rect(905,382,400,135,C.blue)+text(1105,465,'结束运行',49,C.blue);
-    case 'close':return b?text(720,230,'继续 · 暂停 · 结束',83,C.blue)+text(720,395,'控制 ReAct 生命周期',63):
-      [ ['信息',270],['执行',720],['委派',1170] ].map(([s,x])=>rect(Number(x)-160,133,320,230,C.blue)+text(Number(x),275,s as string,70,C.blue)).join('');
-    default:return loop();
-  }
+function highlight(line:string){
+ const re=/('[^']*'|"[^"]*"|\/\/.*$|\b(?:const|let|await|while|if|for|of|return|throw|new|async|function|true|false)\b|\b\d+\b)/g;
+ let out='',position=0;for(const m of line.matchAll(re)){out+=esc(line.slice(position,m.index));const token=m[0];const cls=token.startsWith('//')?'comment':/^['"]/.test(token)?'string':/^\d/.test(token)?'number':'keyword';out+=`<span class="syntax-${cls}">${esc(token)}</span>`;position=m.index!+token.length;}return out+esc(line.slice(position));
 }
-export function visualMarkup(kind:Kind,beat:number,code=false):string{
-  return `<svg viewBox="0 0 1440 560" role="img" aria-label="Agent 运行过程"><g>${figure(kind,beat,code)}</g></svg>`;
+const defs=`<defs><radialGradient id="sphere"><stop stop-color="#e2faff"/><stop offset=".23" stop-color="#91d7ee"/><stop offset=".6" stop-color="#326780"/><stop offset=".83" stop-color="#122f42"/><stop offset="1" stop-color="#091b2c"/></radialGradient><linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a2eaff"/><stop offset=".5" stop-color="#4da5c5"/><stop offset="1" stop-color="#1c3c52"/></linearGradient><linearGradient id="glass"><stop stop-color="#24465c" stop-opacity=".8"/><stop offset="1" stop-color="#0c1a2c" stop-opacity=".95"/></linearGradient><linearGradient id="gold"><stop stop-color="#ffe2a8"/><stop offset="1" stop-color="#af7a36"/></linearGradient></defs>`;
+const core=(x=0,y=0,r=72)=>`<g class="model-core" transform="translate(${x} ${y})"><ellipse class="core-orbit orbit-a" rx="${r*1.52}" ry="${r*.49}" fill="none" stroke="#79cee7" stroke-width="1.5" opacity=".6"/><ellipse class="core-orbit orbit-b" rx="${r*1.37}" ry="${r*.64}" fill="none" stroke="#c8e3eb" stroke-width="1" opacity=".35" transform="rotate(-42)"/><circle r="${r}" fill="url(#sphere)" stroke="#76bcda" stroke-width="1"/><path d="M${-r*.72} ${-r*.3} Q0 ${-r*1.05} ${r*.7} ${r*.22}" fill="none" stroke="#d4f4ff" opacity=".6" stroke-width="1.5"/><ellipse rx="${r*1.1}" ry="${r*.2}" fill="none" stroke="#79cee7" opacity=".3" transform="rotate(38)"/><circle class="core-satellite" cx="${r*1.5}" cy="0" r="4" fill="#c6efff"/></g>`;
+const report=(compact=false)=>`<div class="report-object ${compact?'compact':''}"><div class="report-top"><b>价格简报</b><span class="report-mark">↗</span></div><div class="report-unit">USD / month</div><div class="report-bars">${[120,90,150].map((n,i)=>`<div class="report-bar-row"><span>${['A','B','C'][i]}</span><div class="report-bar-track"><i style="--bar:${n/150}"></i></div><b>$${n}</b></div>`).join('')}</div><div class="report-bottom"><span>三条原始来源</span><span>chart.svg</span></div><div class="report-ticks"><i></i><i></i><i></i><i></i></div></div>`;
+const outputs=(beat:Beat)=>`<div class="runtime-output">${(beat.output??[]).map((v,i)=>`<div class="runtime-row" data-row="${i}"><i></i><span>${esc(v)}</span></div>`).join('')}</div>`;
+const terminal=(beat:Beat)=>`<aside class="runtime"><div class="runtime-core"><svg viewBox="0 0 400 230">${defs}${core(200,105,63)}<text x="200" y="218" text-anchor="middle" class="svg-type">${({send:'发送请求',receive:'模型返回',execute:'宿主执行',append:'消息回填',parse:'参数解析',schema:'工具声明',loop:'循环运行',stop:'执行停止',checkpoint:'保存状态'} as Record<string,string>)[beat.action??'']??'执行状态'}</text></svg></div>${outputs(beat)}<div class="io-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></aside>`;
+function code(beat:Beat){const lines=beat.code?.split('\n')??[];return `<div class="code-shot"><section class="code-panel"><div class="code-top"><div class="window-dots"><i></i><i></i><i></i></div><span>TypeScript / 执行中</span><b>↗</b></div><pre class="code-lines ${lines.length>7?'dense':''}">${lines.map((line,i)=>`<span class="code-line" data-line="${i+1}"><i class="line-caret">›</i><span>${highlight(line)||' '}</span></span>`).join('')}</pre><div class="code-base"><span>messages</span><div><i></i><i></i><i></i><i></i><i></i></div><span>→</span></div></section>${terminal(beat)}</div>`;}
+const svgWrap=(content:string)=>`<svg class="diagram" viewBox="0 0 1440 500">${defs}${content}</svg>`;
+const box=(x:number,y:number,w:number,h:number,label:string,sub='')=>`<g class="diagram-box"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="15" fill="url(#glass)" stroke="#466176" stroke-width="1.4"/><path d="M${x+18} ${y}H${x+w-18}" stroke="#99c3d1" stroke-width="2"/><text x="${x+w/2}" y="${y+h/2+(sub?-10:11)}" text-anchor="middle" class="svg-type">${esc(label)}</text>${sub?`<text x="${x+w/2}" y="${y+h/2+35}" text-anchor="middle" class="svg-sub">${esc(sub)}</text>`:''}</g>`;
+const path=(d:string,id:string,variant='')=>`<path id="${id}" d="${d}" class="route ${variant}"/><path d="${d}" class="route-light ${variant}"/><circle class="route-particle" data-path="${id}" r="6" fill="${variant==='amber'?'#efc47f':'#92e5ff'}"/>`;
+function flow(scene:Scene,beat:Beat){
+ const composition=scene.id==='composition';
+ if(composition)return `<div class="flow-shot">${svgWrap(`${box(10,180,240,130,'主 Agent')}${path('M250 245H338','compose-1')}${box(340,180,260,130,'子 Agent','独立循环')}${path('M600 245H685','compose-2')}${box(688,180,260,130,'Skill','read_file')}${path('M948 245H1035','compose-3','amber')}${box(1038,180,380,130,'sandbox','execute → chart.svg')}<path d="M1240 310V410H130V310" class="route amber"/><text x="720" y="452" text-anchor="middle" class="svg-sub">图表 + 事实 + 来源，返回主任务</text>`)}</div>`;
+ return `<div class="flow-shot">${svgWrap(`${box(10,170,320,148,'messages','已取得的结果')}${path('M330 244H575','to-model')}${core(710,235,86)}<text x="710" y="375" class="svg-type" text-anchor="middle">模型</text>${path('M845 244H1085','to-tool')}${box(1085,170,340,148,'工具执行','web_search / fetch_page')}${path('M1255 318V445H170V318','to-state','amber')}<text x="710" y="475" class="svg-sub" text-anchor="middle">结果回填，进入下一轮</text><g class="checkpoint-mark" opacity="0"><rect x="460" y="65" width="500" height="65" rx="12" fill="#37291d" stroke="#b9935d"/><text x="710" y="110" text-anchor="middle" class="svg-sub" fill="#e7c490">checkpoint · brief-01</text></g>`)}</div><div class="flow-results">${(beat.output??[]).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`;
 }
-export function animateVisual(root:HTMLElement,time:number,beat:number,progress:number,reduced=false){
-  const kind=root.closest('[data-kind]')?.getAttribute('data-kind');
-  const wires=root.querySelectorAll<SVGPathElement>('.wire');
-  let phase=beat%2;
-  if(kind==='middleware')phase=beat?2:0;
-  const unique=Array.from(wires).map(w=>Number(w.dataset.phase));
-  if(!unique.includes(phase))phase=unique[0]??0;
-  let dotShown=false;
-  root.querySelectorAll<SVGCircleElement>('.flow-dot').forEach(dot=>{
-    const active=Number(dot.dataset.phase)===phase&&!dotShown;
-    const p=dot.previousElementSibling as SVGPathElement;
-    p.style.strokeDasharray='1';p.style.strokeDashoffset=active?String(1-Math.max(0,Math.min(1,progress))):'1';
-    dot.style.opacity=active&&progress>.1?'1':'0';
-    if(active){
-      dotShown=true;
-      const point=p.getPointAtLength(p.getTotalLength()*(reduced?1:Math.max(0,Math.min(1,progress))));
-      dot.setAttribute('cx',String(point.x));dot.setAttribute('cy',String(point.y));
-    }
-  });
-  root.querySelectorAll<SVGGElement>('g.grow-boundary').forEach(g=>{
-    const amount=reduced?1:.72+.28*(1-Math.pow(1-Math.min(1,Math.max(0,progress)),3));
-    const [x,y]=(g.dataset.origin??'1000 240').split(' ').map(Number);
-    g.setAttribute('transform',`translate(${x} ${y}) scale(${amount}) translate(${-x} ${-y})`);
-    g.style.opacity=String(Math.min(1,Math.max(.2,progress)));
-  });
-  root.querySelectorAll<SVGGElement>('.context-page').forEach(g=>{
-    const i=Number(g.dataset.stack);
-    const y=reduced?0:Math.max(0,1-progress)*i*18;
-    g.setAttribute('transform',`translate(0 ${y})`);
-  });
+function sandbox(beat:Beat){return `<div class="sandbox-shot"><section class="execution-card"><span class="large-label">execute</span><pre>${highlight(beat.code??'')}</pre>${outputs(beat)}</section><div class="cube-scene">${svgWrap(`<path d="M450 85L730 5L1050 100L770 210Z" class="cube-top"/><path d="M450 85V345L770 465V210Z" class="cube-side"/><path d="M770 210L1050 100V355L770 465Z" class="cube-front"/><path d="M450 345L730 248L1050 355M730 5V248" class="cube-back"/>${core(762,245,67)}<text x="765" y="420" text-anchor="middle" class="svg-type">sandbox</text><g class="file-object"><rect x="1120" y="190" width="270" height="180" rx="12" fill="url(#glass)" stroke="#d4b47b"/><text x="1255" y="255" text-anchor="middle" class="svg-type" fill="#eac68b">chart.svg</text><path d="M1160 330v-25m45 25v-60m45 60v-40m45 40v-80m45 80v-52" stroke="#dfb46b" stroke-width="16"/></g>${path('M1050 270H1118','sandbox-file','amber')}`)}</div></div>`;}
+function skill(scene:Scene,beat:Beat){return `<div class="skill-shot"><div class="skill-document"><div class="folder-tab">price-brief /</div><h2>SKILL.md</h2><ol><li>核对原始来源</li><li>统一月费口径</li><li>生成对比图表</li></ol><div class="script-file">↳ plot.py</div></div><div class="skill-operation"><div class="large-label">${scene.id==='skill-problem'?'保存可复用的方法':beat.action==='read'?'read_file':'execute'}</div>${beat.code?`<pre>${highlight(beat.code)}</pre>`:''}${outputs(beat)}<div class="skill-call"><span>方法</span><i>→</i><span>工具</span><i>→</i><span>文件</span></div></div></div>`;}
+function delegate(scene:Scene,beat:Beat){if(scene.id==='context')return `<div class="context-shot"><div class="context-main"><svg viewBox="0 0 300 280">${defs}${core(150,125,78)}<text x="150" y="255" text-anchor="middle" class="svg-type">主任务</text></svg></div><div class="context-stack">${Array.from({length:7},(_,i)=>`<div class="context-page" style="--page:${i}"><b>网页 ${i*4+1}–${i*4+4}</b><div></div><div></div><div></div><div></div></div>`).join('')}<span class="context-size">messages 持续增长</span></div></div>`;
+ return `<div class="delegate-shot">${svgWrap(`${core(250,210,80)}<text x="250" y="353" text-anchor="middle" class="svg-type">主 Agent</text>${path('M380 195H860','delegate-request')}<text x="620" y="160" text-anchor="middle" class="svg-sub">task · 核验目标</text><rect x="880" y="25" width="530" height="405" rx="30" fill="#132c3e" fill-opacity=".6" stroke="#51768a" stroke-dasharray="8 8"/>${core(1145,185,67)}<text x="1145" y="320" text-anchor="middle" class="svg-type">子 Agent</text><text x="1145" y="382" text-anchor="middle" class="svg-sub">独立 messages · 模型与工具循环</text>${path('M880 370H420Q380 370 380 330','delegate-return','amber')}<text x="615" y="426" text-anchor="middle" class="svg-sub">事实 + 来源 + 条件</text>`)}</div><div class="delegate-results">${(beat.output??[]).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`;
+}
+function budget(scene:Scene,beat:Beat){const stop=beat.action==='stop';return `<div class="budget-shot"><div class="attempts">${[1,2,3].map(n=>`<div class="attempt" data-attempt="${n}"><span>0${n}</span><b>web_search</b><em>HTTP 503</em><i></i></div>`).join('')}</div><div class="budget-gate ${stop?'is-stop':''}"><div class="gate-halo"></div><span>${scene.id==='failure'?'搜索上限':'beforeModel'}</span><b class="budget-count">3 <i>/ 3</i></b><div class="gate-rule">${stop?'jumpTo: end':beat.action==='retry'?'模型还想继续':'countSearches(state)'}</div><div class="gate-end">${stop?'END':'检查下一步'}</div></div><div class="budget-arrow">→</div></div><div class="budget-results">${(beat.output??[]).slice(-2).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`;}
+export function cinemaMarkup(scene:Scene,beat:Beat){
+ if(scene.view==='hero')return `<div class="hero-copy"><div class="hero-eyebrow">LANGGRAPH · AGENT</div><h1>从一次调用<br><span>到可控 Agent</span></h1><p>把每一步执行，展开给你看。</p></div><div class="hero-world"><div class="world-ring"></div><div class="world-ring second"></div>${report()}<svg class="hero-core" viewBox="0 0 350 300">${defs}${core(175,150,90)}</svg><div class="hero-connector"></div></div>`;
+ if(scene.view==='final')return `<div class="final-copy"><h2>从一次调用<br><span>到可控 Agent</span></h2><div class="final-steps"><span>请求</span><i>→</i><span>执行</span><i>→</i><span>控制</span></div></div><div class="final-world">${report()}</div>`;
+ if(scene.view==='code')return code(beat);
+ if(scene.view==='compress')return `<div class="compress-shot"><div class="native-stack">${['调用模型','执行工具','消息回填','路由与状态'].map((v,i)=>`<div style="--card:${i}"><span>${v}</span></div>`).join('')}</div><div class="compress-transfer">→</div><div class="framework-card"><div class="large-label">createAgent · LangGraph 运行时</div><pre>${highlight(beat.code||"model → tools → model\n\nstate · checkpoint · route")}</pre></div></div>`;
+ if(scene.view==='report')return `<div class="report-shot"><div class="report-intro"><div class="large-label">同一份价格简报</div>${outputs(beat)}</div>${report()}${scene.id==='execute-problem'?'<div class="missing-chart">chart.svg <span>?</span></div>':''}</div>`;
+ if(scene.view==='sandbox')return sandbox(beat);
+ if(scene.view==='skill')return skill(scene,beat);
+ if(scene.view==='delegate')return delegate(scene,beat);
+ if(scene.view==='budget')return budget(scene,beat);
+ return flow(scene,beat);
+}
+const clamp=(v:number,a=0,b=1)=>Math.max(a,Math.min(b,v));
+export function animateCinema(root:HTMLElement,scene:Scene,beat:Beat,t:number,progress:number,reduced:boolean){
+ const p=clamp(progress);root.style.setProperty('--fold',String(beat.code?.includes('createAgent')?.58+p*.42:p*.58));root.style.setProperty('--reveal',String(clamp(progress*7)));root.style.setProperty('--p',String(p));root.style.setProperty('--drift',String(reduced?0:Math.sin(t*.17)));root.style.setProperty('--turn',`${reduced?0:t*7}deg`);
+ const focus=beat.focus??[];const active=focus[Math.min(focus.length-1,Math.floor(p*focus.length*1.04))];
+ root.querySelectorAll<HTMLElement>('.code-line').forEach(el=>{el.classList.toggle('line-active',Number(el.dataset.line)===active);el.classList.toggle('line-seen',focus.indexOf(Number(el.dataset.line))>=0&&Number(el.dataset.line)<=active);});
+ root.querySelectorAll<HTMLElement>('.runtime-row').forEach((el,i)=>{const a=clamp((p-i*.18)*7);el.style.opacity=String(.3+.7*a);el.style.transform=`translateX(${(1-a)*12}px)`;});
+ root.querySelectorAll<SVGCircleElement>('.route-particle').forEach((dot,i)=>{const route=root.querySelector<SVGPathElement>(`#${dot.dataset.path}`);if(!route)return;const sequence=(p*3.3)%3;const local=reduced?1:scene.view==='flow'?sequence-i:(p*1.6-i*.2)%1;const point=route.getPointAtLength(clamp(local)*route.getTotalLength());dot.setAttribute('cx',String(point.x));dot.setAttribute('cy',String(point.y));dot.style.opacity=local<0||local>1?'0':'1';});
+ root.querySelectorAll<HTMLElement>('.route-light').forEach((el,i)=>{el.style.strokeDashoffset=String(-t*35-i*80);});
+ root.querySelectorAll<HTMLElement>('.attempt').forEach((el,i)=>{const done=beat.action!=='retry'||p>(i+.2)/3;el.classList.toggle('failed',done);});
+ const count=root.querySelector('.budget-count');if(count&&beat.action==='retry')count.innerHTML=`${Math.min(3,Math.floor(p*3)+1)} <i>/ 3</i>`;
+ const checkpoint=root.querySelector<SVGElement>('.checkpoint-mark');if(checkpoint)checkpoint.style.opacity=beat.action==='checkpoint'||beat.action==='framework'?'1':scene.id==='runtime-problem'&&p>.4?'1':'0';
+ root.querySelectorAll<HTMLElement>('.io-meter i').forEach((el,i)=>el.style.height=`${8+(reduced?10:Math.abs(Math.sin(t*3+i*1.8))*26)}px`);
 }

@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "story": "node scripts/export-story.ts",
     "render": "node scripts/render.ts",
-    "verify": "node --test examples/agent.test.ts"
+    "verify": "node --test examples/agent.test.ts",
+    "trace": "node examples/05-execution.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

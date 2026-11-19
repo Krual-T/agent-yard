@@ -3,7 +3,7 @@ import { ToolNode } from '@langchain/langgraph/prebuilt';
 import { AIMessage } from '@langchain/core/messages';
 import { TeachingModel,webSearch,fetchPage } from './02-fixtures.ts';
 
-export function buildGraph(){
+export function buildGraph(pauseAfterTools=false){
   const model=new TeachingModel();
   const checkpointer=new MemorySaver();
   return new StateGraph(MessagesAnnotation)
@@ -15,5 +15,5 @@ export function buildGraph(){
       return last instanceof AIMessage && last.tool_calls?.length?'tools':END;
     })
     .addEdge('tools','model')
-    .compile({checkpointer});
+    .compile({checkpointer,interruptAfter:pauseAfterTools?['tools']:undefined});
 }

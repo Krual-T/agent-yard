@@ -10,7 +10,7 @@ import type { TimedScene } from '../src/story.ts';
 const preview = process.argv.includes('--preview');
 const fps = 24;
 const target = resolve(process.env.FILM_OUTPUT ?? 'public/media');
-const base = process.env.FILM_URL ?? 'http://127.0.0.1:5200';
+const base = process.env.FILM_URL ?? 'http://127.0.0.1:5202';
 const browserPath = process.env.FILM_CHROME ?? '/usr/bin/google-chrome';
 await mkdir(`${target}/frames`,{recursive:true});
 const ffmpeg = process.env.FILM_FFMPEG ?? execFileSync('uv',[
@@ -31,18 +31,33 @@ await writeFile(`${target}/render-timeline.json`,JSON.stringify({width:1920,heig
 
 if(preview){
   const overflows:unknown[]=[];
+  let beats=0;
   for(const s of timeline){
-    for(const beat of [0,s.beats.length-1]){
-      const t=s.beats[beat].start+Math.min(3,(s.beats[beat].end-s.beats[beat].start)/2);
+    for(let bi=0;bi<s.beats.length;bi++){
+      const b=s.beats[bi];beats++;
+      const t=b.start+(b.end-b.start)*.53;
       await initial.evaluate(t=>window.film.seek(t),t);
-      await initial.screenshot({path:`${target}/frames/${s.id}-${beat}.jpg`,type:'jpeg',quality:92});
-      const clipped=await initial.evaluate(()=>Array.from(document.querySelectorAll<HTMLElement>('.code-line')).filter(el=>{const r=document.createRange();r.selectNodeContents(el);const bounds=r.getBoundingClientRect();return bounds.width>0&&bounds.right>document.querySelector('.code-panel')!.getBoundingClientRect().right-12;}).map(el=>el.textContent));
-      if(clipped.length)overflows.push({scene:s.id,lines:clipped});
+      await initial.screenshot({path:`${target}/frames/${s.id}-${bi}.jpg`,type:'jpeg',quality:92});
+      const clipped=await initial.evaluate(()=>{
+        const panel=document.querySelector('.shot .code-panel')?.getBoundingClientRect();
+        const lines=Array.from(document.querySelectorAll<HTMLElement>('.shot .code-line'));
+        const failures=lines.filter(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return panel&&(b.right>panel.right-12||b.bottom>panel.bottom-33);}).map(el=>el.textContent);
+        const caption=document.querySelector('.caption')!;if(caption.scrollWidth>caption.clientWidth+2)failures.push('caption overflow');
+        const heading=document.querySelector('.scene-heading h1')!;if(heading.scrollWidth>heading.clientWidth+2)failures.push('title overflow');
+        const rail=document.querySelector('.phase-rail')!.getBoundingClientRect();
+        for(const el of document.querySelectorAll('.shot .runtime-output,.shot .delegate-results,.shot .budget-results')){
+          if(el.getBoundingClientRect().bottom>rail.top-7)failures.push('runtime touches phase rail');
+        }
+        return failures;
+      });
+      if(clipped.length)overflows.push({scene:s.id,beat:bi,lines:clipped});
     }
     console.log(`preview ${s.id}`);
   }
-  // Check text bounds against actual layout rather than matching implementation.
-  console.log(JSON.stringify({errors,overflows}));
+  const report={scenes:timeline.length,beats,errors,overflows};
+  await writeFile(`${target}/visual-check.json`,JSON.stringify(report,null,2));
+  console.log(JSON.stringify(report));
+  if(overflows.length)throw new Error('Resolve layout overflows before rendering');
 }else{
   await initial.close();
   let next=0;
@@ -80,7 +95,7 @@ if(preview){
   let meta=';FFMETADATA1\ntitle=从 LLM 调用到可控 Agent\n';
   for(const s of timeline)meta+=`[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(s.start*1000)}\nEND=${Math.round(s.end*1000)}\ntitle=${s.title}\n`;
   await writeFile(`${target}/chapters.ffmeta`,meta);
-  execFileSync(ffmpeg,['-y','-v','error','-f','concat','-safe','0','-i',`${target}/segments.txt`,'-i',resolve('public/media/narration.mp3'),'-i',`${target}/chapters.ffmeta`,'-map','0:v','-map','1:a','-map_metadata','2','-map_chapters','2','-c:v','copy','-c:a','aac','-b:a','160k','-ar','48000','-movflags','+faststart',`${target}/agent-film.mp4`]);
+  execFileSync(ffmpeg,['-y','-v','error','-f','concat','-safe','0','-i',`${target}/segments.txt`,'-i',resolve('public/media/soundtrack.mp3'),'-i',`${target}/chapters.ffmeta`,'-map','0:v','-map','1:a','-map_metadata','2','-map_chapters','2','-c:v','copy','-c:a','aac','-b:a','160k','-ar','48000','-movflags','+faststart',`${target}/agent-film.mp4`]);
   console.log(`Film ready: ${target}/agent-film.mp4`);
 }
 await browser.close();

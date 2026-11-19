@@ -50,3 +50,27 @@ test('two concurrent invocations each receive their own three-search budget',asy
   const results=await Promise.all(['A','B'].map(name=>agent.invoke({messages:[new HumanMessage(name)]})));
   for(const result of results)assert.equal(result.messages.filter(m=>m instanceof ToolMessage).length,3);
 });
+
+
+test('native HTTP demo sends schemas, carries matching tool results and completes real local requests',async()=>{
+  const {runTeachingHttp}=await import('./05-execution.ts');
+  const result=await runTeachingHttp();
+  assert.equal(result.modelCalls,5);assert.equal(result.toolCalls,4);
+  const requests=result.events.filter(e=>e.type==='model.request').map(e=>e.data as {authorized:boolean;contentType:string;tools:unknown[];messages:Message[]});
+  for(const req of requests){assert.equal(req.authorized,true);assert.equal(req.contentType,'application/json');assert.equal(req.tools.length,2);}
+  assert.deepEqual(requests.map(r=>r.messages.length),[1,3,5,7,9]);
+  const tools=result.messages.filter(m=>m.role==='tool');
+  assert.deepEqual(tools.map(m=>m.tool_call_id),['call_s1','call_p1','call_p2','call_p3']);
+  assert.deepEqual(tools.slice(1).map(m=>JSON.parse(m.content!).price),[120,90,150]);
+  assert.match(result.messages.at(-1)!.content!,/来源/);
+});
+test('LangGraph resumes saved next nodes without repeating completed tool calls',async()=>{
+  const graph=buildGraph(true);const config={configurable:{thread_id:'resume-demo'}};
+  await graph.invoke({messages:[new HumanMessage('查询三家价格')]},config);
+  let saved=await graph.getState(config);
+  assert.deepEqual(saved.next,['model']);
+  assert.equal(saved.values.messages.filter((m:unknown)=>m instanceof ToolMessage).length,1);
+  for(let i=0;i<4&&saved.next.length;i++){await graph.invoke(null,config);saved=await graph.getState(config);}
+  assert.deepEqual(saved.next,[]);
+  assert.deepEqual(saved.values.messages.filter((m:unknown)=>m instanceof ToolMessage).map((m:ToolMessage)=>m.name),['web_search','fetch_page','fetch_page','fetch_page']);
+});
