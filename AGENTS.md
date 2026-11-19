@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [多 Agent 协作：角色、Skill、验收与人的注意力](wiki/research/human-agent-collaboration/调研报告.md) — 对照个人实践、产品开发方法和人机协作论文，整理角色分工、成果验收、人工介入及可读交付的建议
+- [Yard 状态归属与后端复用](wiki/projects/codex-yard/thread-state-ownership.md) — 后端状态归属、预热生命周期与重复项目；11月19日空LifeKernel已移除，删除按钮修复待部署
 - [蓝藻五级严重程度分类E0训练](wiki/projects/cyanobacteria/classification-severity-training.md) — v1.1全部重标后沿用SigLIP2正则化配方重训；保留日期划分、独立产物和验证选模
 - [蓝藻严重程度分类的标签歧义与调整建议](wiki/research/cyanobacteria-ordinal-classification/调研报告.md) — v1.1重标完成后的有序分类路线；先比较加权修正、SORD与CDF，再评估折外纠错和有序路由
 - [Yard 收尾空回复导致重开正文缺失](wiki/projects/codex-yard/history-recovery-empty-final.md) — 标题插件本机已升级0.5.9并信任热刷新，61项测试和安装目录4项回归通过；旧异常历史可展开Work恢复
