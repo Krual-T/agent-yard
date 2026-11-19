@@ -7,6 +7,12 @@ tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
+    title: 本人确认分类v1.1重标完成，要求沿用此前代码重训E0并继续有序分类研究
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-classification-v11-e0
+    title: SQLite只读查询确认4161张全部复核，冻结新标签并启动独立E0训练
+    author: agent:jarvis
   - resource: annotation-collaboration.md
     title: 多人账号、按图片分工、界面简化及任务回收的权威记录
     author: agent:jarvis
@@ -151,6 +157,8 @@ sources:
 R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69ms降到6.56ms，首屏资源合计减少85.15%，包含预览和参考图延迟加载收益；这组数字限于同机HTTP测量。技术设计及独立复核、实际发布记录在R740 `docs/annotation-workspace-audit.md`。外部产物根为 `/data1/tsk/cyanobacteria_mae/annotation-data-isolation-20261115/`，包含全量核验、性能报告和恢复演练；`cutover-20261115T121816Z/`保存旧源码、SQLite online backup、最终同步、运行版本与健康记录。新布局开放写入后，回滚须先备份新旧库并回迁最新审核，禁止用旧快照覆盖。
 
 ## 当前分类标签
+
+**2026-11-19，汤少坤确认分类 v1.1 已重新标注完毕。** 同日只读查询主标注库确认 `4161/4161` 张的 `label` 均非空，0—4级分别为821、770、1507、849、214张。本人要求按此前代码重训E0，并继续有序分类研究；已冻结独立SQLite快照和新清单，运行配置、当前进度及后续查询入口见[五级分类E0训练](classification-severity-training.md)。上述数量为本日快照。
 
 2026-11-13，汤少坤明确以后统一使用以下严重程度标签讨论分类任务，新的标注、保存和导出采用同一编号；旧标签保留为历史副本。后续训练从新标注导出构建清单。
 
