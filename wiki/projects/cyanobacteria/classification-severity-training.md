@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月20日12:45：有序路由完成17轮，场景验证Macro-MAE为0.3460、F1为65.97%；A100已启动全部场景联合训练的单模型baseline
+description: 11月20日14:48：全场景pooled baseline完成3轮验证、第4轮训练接近结束；当前最佳Macro-MAE为0.3451、F1为66.74%，路由已完成
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -42,6 +42,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/2026-11-20-1245-router-complete-and-pooled-baseline
     title: 路由17轮完成与逐图指标独立重算；本人提出全部场景联合训练baseline，同E0初始化、真实GPU短测及A100正式启动
+    author: agent:jarvis
+  - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-20-1448-pooled-baseline-progress
+    title: 实时进程、CSV与三份checkpoint核查；pooled完成3轮验证，第4轮训练接近结束，双best分别为第2与第1轮
     author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
@@ -95,7 +98,7 @@ sources:
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-**截至北京时间2026-11-20 12:45，E0、CLOC、ConOrd、SOL、三个专家及首轮有序路由均已完成训练。** 三专家对应场景双best测试已完成；有序路由于12:31完成17轮与双best验证导出，尚未测路由测试集。本人随后提出补齐全部场景联合训练的单模型baseline，已于12:45在A100 GPU0启动，见[路由结果与联合训练对照](#11月20日真值矩阵与有序路由)。
+**截至北京时间2026-11-20 14:48，E0、CLOC、ConOrd、SOL、三个专家及首轮有序路由均已完成训练；pooled baseline已完成3轮验证，正在第4轮。** 三专家对应场景双best测试已完成；有序路由于12:31完成17轮与双best验证导出，尚未测路由测试集。全部场景联合训练的单模型baseline于12:45在A100 GPU0启动，见[联合训练进度](#全部场景联合训练的单模型baseline)。
 
 ConOrd于03:49:05完成35轮，03:50:50完成双best独立验证，两份均选中第23轮；710张验证结果为Macro-MAE0.311678、MAE0.273239、QWK0.882547、跨至少两级错误率1.5493%、Macro-F171.5735%。重度低估17/38张，其中跨至少两级1张；两份独立报告一致。随后按本人要求于08:57完成双best原图测试，见[新增测试结果](#11月20日conord与已完成专家原图测试)。
 
@@ -333,7 +336,16 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 - 从与三专家相同的**E0验证Macro-MAE best第9轮EMA**初始化，新建优化器及EMA状态。保留骨干／头学习率1e-6／2e-5、最低1e-7、冻结0轮、预热3轮、几何增强、MixUp0.2／0.5、EMA0.999、平滑0.1与原辅助项。micro-batch2×累积6、最多60轮、Macro-MAE早停patience12；验证Macro-MAE／Macro-F1双保存。一个完整训练轮为9,576个微批、1,596个优化步、19,152次图像曝光；后续对照同时报告实际训练曝光。
 - 代码复用干净提交`be375fb`的通用Hydra训练入口`experiment=classification_severity_e0 scene=pooled`，无需修改源码。20张训练／10张验证的真实GPU短流程覆盖三类场景与三档强度，13.39秒完成一轮、EMA训练及双best保存，峰值分配2.58GiB、保留2.74GiB。
 
-**北京时间12:45:24，控制器1021980启动，子进程1021994在A100 GPU0进入第1轮，分配器上限10%。** 根目录为`/home/zhoujunyu/tsk-classification-severity-v11-pooled-20261120`；`launch.json`保存完整配方，`sequence.json`、`train_pooled.log`保存实时状态，训练输出在`runs/pooled/`。数据清单和来源核查在`preparation.json`、`data/protocol.json`；`data/source/e0_epoch9_ema.pt`只导出E0推理网络权重，保留原checkpoint、轮次与EMA前缀的来源元数据，未带入E0优化器。控制器在训练成功后自动独立验证两套best，输出`reports/pooled/{macro_mae,macro_f1}/`；尚未安排最终测试。
+**北京时间12:45:24启动；14:48核查已完成3轮验证，正在第4轮，训练部分接近结束。** 控制器1021980、子进程1021994均存活，A100 GPU0继续训练，分配器上限10%；CSV已记录到全局优化step6299，按每轮1,596步计，第4轮训练至少完成约95%。前三个完整轮耗时约28.0／32.2／36.7分钟，每轮处理19,152张训练图及6,390张验证图。`last.ckpt`已完整保存第3轮；两套best核对checkpoint中的epoch，分别为第2轮与第1轮。
+
+| 当前验证best | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Macro-MAE最低 | 2 | 0.3451 | 0.3524 | 0.8458 | 3.49% | 66.15% |
+| Macro-F1最高 | 1 | 0.3467 | 0.3621 | 0.8352 | 4.12% | 66.74% |
+
+同一6,390张场景验证图上，pooled当前最佳Macro-MAE比路由0.345954低约0.00085，最佳F1比路由65.9736%高约0.76个百分点；两项分别来自各自选模权重，未合并成单一模型成绩。第3轮验证Macro-MAE为0.3568、F1为66.31%，普通MAE为0.3401。训练仍在进行，尚无独立最终验证与测试结果。
+
+根目录为`/home/zhoujunyu/tsk-classification-severity-v11-pooled-20261120`；`launch.json`保存完整配方，`sequence.json`、`train_pooled.log`保存实时状态，训练输出在`runs/pooled/`。数据清单和来源核查在`preparation.json`、`data/protocol.json`；`data/source/e0_epoch9_ema.pt`只导出E0推理网络权重，保留原checkpoint、轮次与EMA前缀的来源元数据，未带入E0优化器。控制器在训练成功后自动独立验证两套best，输出`reports/pooled/{macro_mae,macro_f1}/`；尚未安排最终测试。
 
 ## A100有序方法串行比较
 
