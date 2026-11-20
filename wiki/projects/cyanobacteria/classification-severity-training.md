@@ -1,18 +1,18 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月20日23:19：v1.1.1 E0完成22轮、正在第23轮；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮，早停计数6／12
+description: 11月20日23:49：v1.1.1 E0第28轮早停并完成双best独立验证；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-20T15:19:27.779001+00:00
+  at: 2026-11-20T16:01:13.521583+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-classification-v111-e0
-    title: 在线快照、100项CPU回归、真实GPU短测及E0启动；持续核对CSV、双best、last及早停状态，保存同期对比
+    title: 在线快照、100项CPU回归及E0训练；核对28轮早停、完整检查点及双best独立验证报告，保留同期对比
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -78,14 +78,29 @@ sources:
 | val | 710 | 25 | 139 | 125 | 298 | 130 | 18 |
 | test | 709 | 22 | 139 | 122 | 278 | 150 | 20 |
 
-**21:08:17正式启动；截至23:19，已完成22轮，正在第23轮，状态running。** 骨干为SigLIP2 Base `vit_base_patch16_siglip_384.v2_webli`，使用同一外部图像预训练权重重新初始化，分类头及优化器重新开始。模型、损失、增强、训练器和回调配置与上一轮E0核对一致；类别权重按本轮训练标签重新计算。种子42、batch2×累积6、GPU1显存上限45%、最多60轮；以验证Macro-MAE早停，patience12，同时分别保存Macro-MAE最小和Macro-F1最大的两份best。训练成功后控制器自动独立验证两份best。
+**21:08:17正式启动，23:47完成28轮并早停；23:49完成双best独立验证，整个队列状态success。** 骨干为SigLIP2 Base `vit_base_patch16_siglip_384.v2_webli`，使用同一外部图像预训练权重重新初始化，分类头及优化器重新开始。模型、损失、增强、训练器和回调配置与上一轮E0核对一致；类别权重按本轮训练标签重新计算。种子42、batch2×累积6、GPU1显存上限45%、最多60轮；以验证Macro-MAE早停，patience12，同时分别保存Macro-MAE最小和Macro-F1最大的两份best。训练成功后控制器自动独立验证两份best。
 
 - 主机／源码：`hhu-lab-3090-tsk`，`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-e0`；分支`user/tangshaokun/classification-v111-e0`，提交`bf08e4fc59a7c60c3961cc08f74c2cd3dbcb188b`，启动时Git干净，已快进集成R740本地main。
 - 数据与运行根：`/data1/tsk/cyanobacteria_mae/classification-severity-v111-622-20261120`；`data/protocol.json`、`data/source/review.sqlite3`和`data/splits/`为独立冻结产物，`release-verification.json`保存版本及逐项核对结果。
-- 控制器／训练PID：4095467／4095609；`launch.json`记录启动来源和命令，`sequence.json`记录实时状态，日志为`logs/e0.log`。训练产物为`runs/e0/`，最终独立验证报告写入`reports/e0/{macro_mae,macro_f1}/`。
+- 控制器和训练进程均已成功退出，原PID为4095467／4095609；`launch.json`记录启动来源和命令，`sequence.json`记录实时状态，日志为`logs/e0.log`。训练产物为`runs/e0/`，最终独立验证报告写入`reports/e0/{macro_mae,macro_f1}/`。
 - 验证：100项CPU测试通过，6项可选GPU测试未选中；使用真实新清单和预训练权重完成2个训练batch、1个验证batch的隔离GPU短测，成功保存双best及last。正式进程随后确认在GPU1计算；短测结果不作为模型成绩。依赖仍为torch2.5.1+cu121、torchvision0.20.1+cu121、Lightning2.5.6、Hydra1.3.2、timm1.0.28，记录于`recipe-verification.json`。
 
-本轮训练和默认验证阶段不执行测试集推理。本次标签修订参考了旧E0对全量4161张的预测，包含既有验证与测试来源；后续报告需注明此轮模型辅助复核过程及标签版本。v1.1的旧成绩继续对应旧标签。在线标注库和7860服务持续运行，后续新增人工修改不会自动进入已冻结的v1.1.1训练。工作树仍由训练占用，保留至运行结束。
+本轮训练和默认验证阶段不执行测试集推理。本次标签修订参考了旧E0对全量4161张的预测，包含既有验证与测试来源；后续报告需注明此轮模型辅助复核过程及标签版本。v1.1的旧成绩继续对应旧标签。在线标注库和7860服务持续运行，后续新增人工修改不会自动进入已冻结的v1.1.1训练。训练及验证进程均已退出。原任务工作树暂保留：回收前的容器挂载检查受限于当前账号无法访问Docker daemon，尚未完成；训练产物独立保存在运行根。
+
+### 最终结果：第28轮早停，双best独立验证完成
+
+11月20日23:47:19训练成功结束，23:49:27控制器完成两份best的独立验证后成功退出。正式CSV共28轮；last为第28轮、global_step4984，早停wait_count12、patience12、stopped_epoch27（从0计数），最佳参考Macro-MAE0.175158。自第16轮后连续12轮未改善，按原规则正常早停。第28轮F1为77.6076%、Macro-MAE0.227042；正式交付保留验证集选中的第16／17轮。
+
+两份best均重新加载EMA权重，在710张验证图片上独立推理，与对应训练记录一致：
+
+| 选模／轮次 | Macro-MAE ↓ | Macro-F1 ↑ | MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Macro-MAE best，第16轮 | 0.175158 | 80.3065% | 0.205634 | 0.902408 | 1.2676%（9／710） |
+| Macro-F1 best，第17轮 | 0.177848 | 80.6302% | 0.207042 | 0.900484 | 1.4085%（10／710） |
+
+三份checkpoint均确认为完整轮，可恢复。两套验证模型对18张重度图片均有1张低估一级，没有重度跨至少两级低估；F1 best逐类F1为87.14%、63.60%、83.60%、83.80%、85.00%。第17→28轮训练损失由1.0094降至0.9045，验证损失由1.0348升至1.1610，验证成绩从高点回落；早停保留两份最佳模型。
+
+最终报告与逐图预测位于`reports/e0/{macro_mae,macro_f1}/validation_report.json`及`validation_predictions.jsonl`；`sequence.json`、`run_manifest.json`均为success，原控制器和训练进程已不存在。两份报告均记录`test_opened=false`，本轮尚未执行测试集推理；上述成绩全部为验证集结果。
 
 ### 23:19进度：完成22轮，最佳保留在第16／17轮
 
