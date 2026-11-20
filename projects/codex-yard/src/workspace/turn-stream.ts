@@ -1,6 +1,6 @@
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
-import { applyTurnItemEvent } from './turn-item-events.ts';
+import { applyTurnItemEvent, isActivity } from './turn-item-events.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
 import { placeRequestActivity } from './turn-request-activity.ts';
 
@@ -12,16 +12,22 @@ function items(previous: readonly ThreadItemSummary[], incoming: readonly Thread
   return [...merged.values()];
 }
 
-/** History is authoritative once a terminal turn is persisted. Active
- * summaries can omit agent items, so retain the live items while it runs. */
+function interruptedActivity(saved: TurnSummary, observed: readonly ThreadItemSummary[]) {
+  return saved.status === 'interrupted' && saved.itemsView !== 'full' ? observed.filter(isActivity) : [];
+}
+
+/** Terminal history owns the prompt and final reply. A stopped turn can still
+ * show the activity already on screen while its full saved activity loads. */
 export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: readonly WorkspaceTurn[]): readonly WorkspaceTurn[] {
   if (!live.length) return history;
   const merged = new Map<string, WorkspaceTurn>(history.map(turn => [turn.id, turn]));
   for (const turn of live) {
     const saved = merged.get(turn.id);
     if (saved && saved.status !== 'inProgress') {
-      if (turn.diff !== undefined || turn.retryMessage !== undefined) {
+      const activity = interruptedActivity(saved, turn.items);
+      if (activity.length || turn.diff !== undefined || turn.retryMessage !== undefined) {
         merged.set(turn.id, { ...saved,
+          items: activity.length ? items(activity, saved.items) : saved.items,
           ...(turn.diff !== undefined ? { diff: turn.diff } : {}),
           ...(turn.retryMessage !== undefined ? { retryMessage: turn.retryMessage } : {}) });
       }
@@ -35,7 +41,7 @@ export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: re
 export class TurnStream {
   readonly threadId: string;
   readonly hostId: string;
-  private readonly turns = new Map<string, WorkspaceTurn>();
+  private readonly turns = new Map<string, WorkspaceTurn & { historyOwned?: true }>();
   private readonly finishedItems = new Map<string, Set<string>>();
   private activeHistoryAnchor?: { turnId: string; itemId?: string };
   private readonly listeners = new Set<() => void>();
@@ -157,9 +163,12 @@ export class TurnStream {
     this.activeHistoryAnchor = latest?.status === 'inProgress' ? { turnId: latest.id, itemId: latest.items.at(-1)?.id } : undefined;
     for (const turn of turns) if (turn.status !== 'inProgress') {
       const live = this.turns.get(turn.id);
-      if (live && (live.diff !== undefined || live.retryMessage !== undefined)) {
-        if (live.items.length || live.status !== turn.status) {
-          this.turns.set(turn.id, { id: turn.id, status: turn.status, items: [], diff: live.diff, retryMessage: live.retryMessage });
+      const activity = live ? interruptedActivity(turn, live.items) : [];
+      if (live && (activity.length || live.diff !== undefined || live.retryMessage !== undefined)) {
+        if (!live.historyOwned || live.items.length !== activity.length || live.status !== turn.status) {
+          this.turns.set(turn.id, {
+            id: turn.id, status: turn.status, items: activity, diff: live.diff, retryMessage: live.retryMessage, historyOwned: true,
+          });
           changed = true;
         }
       } else changed = this.turns.delete(turn.id) || changed;
@@ -180,6 +189,12 @@ export class TurnStream {
     const revision = this.historyRevision;
     const activity = await load(this.threadId, turnId, this.hostId);
     if (revision !== this.historyRevision) throw new Error('The conversation changed while loading activity.');
+    const settled = this.turns.get(turnId);
+    if (settled?.historyOwned && settled.status === 'interrupted' && settled.items.length) {
+      if (settled.diff !== undefined || settled.retryMessage !== undefined) this.turns.set(turnId, { ...settled, items: [] });
+      else this.turns.delete(turnId);
+      this.schedule();
+    }
     this.rememberSources(turnId, activity, true);
     return activity;
   }

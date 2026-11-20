@@ -55,6 +55,18 @@ test('the renderer keeps the retry notice without replacing a saved terminal err
     [{ ...saved, retryMessage: late.retryMessage }]);
 });
 
+test('interrupted summaries keep observed activity until full history replaces it', () => {
+  const prompt = { id: 'user', type: 'userMessage' };
+  const liveProgress = { id: 'progress', type: 'agentMessage', phase: 'commentary', text: 'Checking…' };
+  const lateReply = { id: 'live-answer', type: 'agentMessage', phase: 'final_answer', text: 'Uncommitted reply' };
+  const savedReply = { id: 'saved-answer', type: 'agentMessage', phase: 'final_answer', text: 'Saved reply' };
+  const live: WorkspaceTurn = { id: 'turn', status: 'interrupted', items: [prompt, liveProgress, lateReply] };
+  const summary: TurnSummary = { id: live.id, status: 'interrupted', itemsView: 'summary', items: [prompt, savedReply] };
+  assert.deepEqual(mergeLiveTurns([summary], [live]), [{ ...summary, items: [liveProgress, prompt, savedReply] }]);
+  const full: TurnSummary = { ...summary, itemsView: 'full', items: [prompt, { ...liveProgress, text: 'Checked.' }, savedReply] };
+  assert.deepEqual(mergeLiveTurns([full], [live]), [full]);
+});
+
 test('the latest turn diff wins over item patches and reports files and line counts', () => {
   const diff = 'diff --git a/report.md b/report.md\n--- a/report.md\n+++ b/report.md\n@@ -1 +1,2 @@\n-old\n+new\n++++ heading\n' +
     'diff --git a/old.md b/new.md\nsimilarity index 100%\nrename from old.md\nrename to new.md\n' +

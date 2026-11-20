@@ -13,12 +13,8 @@ import { workspaceOutputFromLink } from './output-types.ts';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
 import { insertRequestActivity, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from './turn-request-activity.ts';
+import { isActivity } from './turn-item-events.ts';
 import type { TurnStream, WorkspaceTurn } from './turn-stream.ts';
-
-export function isActivity(item: ThreadItemSummary) {
-  return item.type !== 'userMessage' &&
-    (item.type !== 'agentMessage' || item.phase === 'commentary' || item.phase === 'partial_answer');
-}
 
 function activityLabel(turn: TurnSummary) {
   const stopped = turn.status === 'interrupted';
@@ -463,8 +459,10 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
   const pendingActivity = receipts.filter(isPendingActivity);
   const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
-  const open = failed || (expanded ?? (live && (!!waitingForInput || hasActivity || !!turn.retryMessage)));
+  const open = failed || (expanded ?? (stopped ? hasActivity : live && (!!waitingForInput || hasActivity || !!turn.retryMessage)));
   const thinking = live && !hasActivity && !pendingRequest;
+  const foldedProgress = live && !open && !hasAnswer
+    ? items.filter(item => item.type === 'agentMessage' && item.phase === 'commentary').at(-1) : undefined;
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || live) return;
     loading.current = true;
@@ -478,7 +476,7 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
     <Wifi size={14} aria-hidden="true" />{turn.retryMessage}
   </p>;
   const body = <>
-    {open && pending && <p role="status">Loading activity…</p>}
+    {open && pending && !hasActivity && <p role="status">Loading activity…</p>}
     {open && error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
     {open && retry}
     {blocks.map((block, index) => {
@@ -514,6 +512,10 @@ export function TurnActivity({ stream, turn, awaitingEdit, pendingRequest, waiti
   return <div className="yard-source-turn-activity">
     {header && <div className="yard-source-turn-activity-header">{header}</div>}
     {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
+    {foldedProgress && <div className="yard-source-turn-activity-body">
+      <ActivityItem item={foldedProgress} live={live} threadId={threadId} subagents={subagents} />
+      {!pendingRequest && !turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
+    </div>}
     {(open || hasApp) && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
       {body}
       {open && thinking && turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}

@@ -12,6 +12,11 @@ const string = (value: unknown) => typeof value === 'string' ? value : '';
 const array = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const isIndex = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < 10_000;
 
+export function isActivity(item: ThreadItemSummary) {
+  return item.type !== 'userMessage' &&
+    (item.type !== 'agentMessage' || item.phase === 'commentary' || item.phase === 'partial_answer');
+}
+
 /** Apply public item events; raw reasoning and executable tool payloads are not replayed. */
 export function applyTurnItemEvent(method: string, params: Record<string, unknown>, previous?: ThreadItemSummary): ThreadItemSummary | undefined {
   if (method === 'item/started' || method === 'item/completed') {
