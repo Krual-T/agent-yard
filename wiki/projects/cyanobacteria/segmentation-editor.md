@@ -1,13 +1,16 @@
 ---
 type: Note
 title: 蓝藻五级分割区域编辑器
-description: 11月20日独立自动分割v1.3已上线7860；既有区域编辑与CPU聚类保留，预标效果和补标候选见试点记录
+description: 11月21日DeepLab辅助v1.2.1已上线7860；全量预标见实验记录，区域编辑及CPU聚类继续使用
 status: stable
 tags: [cyanobacteria, segmentation, annotation]
 generated:
   by: agent:jarvis
-  at: '2026-11-19T19:54:38+08:00'
+  at: '2026-11-21T00:07:00+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-deeplab-full-v121-publish
+    title: DeepLab辅助v1.2.1正式上线，当前训练与部署入口见独立实验记录
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-ui-latency
     title: 10fce60于19时44分上线7860，像素查表、单次候选绘制、调色板PNG及轮询优化通过166项自动检查和10组页面验收，五版标签与账号逐行保留
     author: agent:jarvis
@@ -78,9 +81,11 @@ sources:
 
 # 蓝藻五级分割区域编辑器
 
+2026-11-21，[DeepLab辅助分割v1.2.1](deeplab-ordinal-segmentation.md)已上线正式7860，支持在模型初稿上整块改级或局部圈选修订。训练、预标、效果与运行恢复入口统一见该实验记录。
+
 2026-11-20，正式7860已增加独立的v1.3“自动五类分割”，qirz有5张待复核预标；数据、实际效果、DINOv2覆盖与上线核验统一见[自动分割试点](auto-annotation-pilot.md)。既有版本继续使用下述编辑方式。
 
-本页保存区域编辑的操作规则与交互演变。当前五级分割为v1.2；数据版本、正式部署和恢复入口统一见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
+本页保存区域编辑的操作规则与交互演变。五级人工版为v1.2、DeepLab辅助版为v1.2.1；数据隔离约定见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
 
 ## 聚类前后端优化（2026-11-19，已上线7860）
 

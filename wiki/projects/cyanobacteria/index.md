@@ -13,12 +13,12 @@
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
 * [蓝藻标注工作台](classification-review.md) - 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
 * [蓝藻五级严重程度分类训练](classification-severity-training.md) - 11月20日23:49：v1.1.1 E0第28轮早停并完成双best独立验证；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮
-* [DeepLab水面五级有序分割与v1.2.1](deeplab-ordinal-segmentation.md) - A100四组训练完成，背景mask且0级保留；均衡指标与统一解码已补算，v1.2.1修订预览通过，正式切换等待标注结束
+* [DeepLab水面五级有序分割与v1.2.1](deeplab-ordinal-segmentation.md) - 11月21日v1.2.1已上线7860；88张人标全量训练四组各40轮，1112张剩余图全部预测，人标原样保留
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [蓝藻分类原图聚类](image-clustering.md) - 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧
 * [MBAUNet 的 V1 RGB 迁移实验](mbaunet-v1.md) - RGB迁移版在V1测试前景IoU为72.69%、低于E0的76.33%；469万参数、约快三倍，低分集中在低对比度漏检和浑浊水面误检
 * [蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）](pytorch-engineering-review-20261106.md) - 主分割与V1三专家及pooled已迁入Lightning/Hydra并完成恢复和日志回归；历史路由与分类独立训练尚未迁移
 * [SAM 3 蓝藻重标注试验](sam3-v1-pilot.md) - 权重已下载；28图文字预标对提示和阈值敏感，green algae整图产出5／28至13／28张，A01与B02点框辅助效果不同
 * [2026-11-09 蓝藻原图样本导入与盘点](sample-inventory-20261109.md) - R740新增2946张待标注原图，保留源清单、采集间隔、Windows压缩包导入和完整解码检查记录
-* [蓝藻五级分割区域编辑器](segmentation-editor.md) - 11月20日独立自动分割v1.3已上线7860；既有区域编辑与CPU聚类保留，预标效果和补标候选见试点记录
+* [蓝藻五级分割区域编辑器](segmentation-editor.md) - 11月21日DeepLab辅助v1.2.1已上线7860；全量预标见实验记录，区域编辑及CPU聚类继续使用
 * [蓝藻水华严重程度的研究问题](severity-research.md) - 面积与局部密集程度构想、RGB 解释边界和未启动的实施

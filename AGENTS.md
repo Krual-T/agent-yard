@@ -48,8 +48,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [DeepLab水面五级有序分割与v1.2.1](wiki/projects/cyanobacteria/deeplab-ordinal-segmentation.md) — 11月21日v1.2.1已上线7860；88张人标全量训练四组各40轮，1112张剩余图全部预测，人标原样保留
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月20日23:49：v1.1.1 E0第28轮早停并完成双best独立验证；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮
-- [DeepLab水面五级有序分割与v1.2.1](wiki/projects/cyanobacteria/deeplab-ordinal-segmentation.md) — A100四组训练完成，背景mask且0级保留；均衡指标与统一解码已补算，v1.2.1修订预览通过，正式切换等待标注结束
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月20日晚补查无人机RGB有序分类并形成完整开题重写稿；两项候选为自适应分割与水华有序识别，待审阅
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
