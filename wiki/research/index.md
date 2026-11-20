@@ -20,6 +20,7 @@
 * [cyanobacteria-proposal-literature](cyanobacteria-proposal-literature/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [cyanobacteria-second-module](cyanobacteria-second-module/)
+* [cyanobacteria-segmentation-correction](cyanobacteria-segmentation-correction/)
 * [darpa](darpa/)
 * [datgs](datgs/)
 * [deerflow](deerflow/)
