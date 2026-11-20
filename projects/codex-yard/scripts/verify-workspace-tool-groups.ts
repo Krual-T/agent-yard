@@ -17,6 +17,8 @@ const probePresentation = process.argv.includes('--probe-presentation');
 const probeGroupStates = process.argv.includes('--probe-group-states');
 const probeVisualActivity = process.argv.includes('--probe-visual-activity');
 const probeComposerFidelity = process.argv.includes('--probe-composer-fidelity');
+const probeReasoningStates = process.argv.includes('--probe-reasoning-states');
+const probeMessageLinks = process.argv.includes('--probe-message-links');
 const motion = process.argv.includes('--motion');
 const probeWorkSettlement = process.argv.includes('--probe-work-settlement');
 const probeRepeatedMcp = process.argv.includes('--probe-repeated-mcp');
@@ -101,7 +103,7 @@ if ((probeSources || probeComposerFidelity) && source) {
     return { isFile: info.isFile(), isDirectory: info.isDirectory(), modifiedAtMs: info.mtimeMs, createdAtMs: info.birthtimeMs };
   });
 }
-if (probePresentation || probeGroupStates || probeWorkSettlement || probeVisualActivity) fake.handlers.set('turn/start', params => {
+if (probePresentation || probeGroupStates || probeWorkSettlement || probeVisualActivity || probeReasoningStates) fake.handlers.set('turn/start', params => {
   const result = fake.defaultResult('turn/start', params) as { turn: { startedAt: number | null } };
   result.turn.startedAt = Math.floor(Date.now() / 1000);
   return result;
@@ -185,7 +187,7 @@ async function verifyTimeline(url: string) {
   await page.goto(url, { waitUntil: 'commit' });
   await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 25_000 });
   if (!source) await fake.waitForCall('thread/resume');
-  if (narrow && (probeVisualActivity || probeComposerFidelity)) {
+  if (narrow && (probeVisualActivity || probeComposerFidelity || probeReasoningStates || probeMessageLinks)) {
     const sidebar = page.getByRole('button', { name: 'Hide sidebar', exact: true });
     if (await sidebar.count()) await sidebar.click();
   }
@@ -206,6 +208,185 @@ async function verifyTimeline(url: string) {
   const say = (id: string, text: string, phase: string) => finish({ ...agentItem(id, text), phase });
   await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.', { exact: true }).waitFor();
   notify('thread/status/changed', { status: thread.status });
+
+  if (probeMessageLinks) {
+    say('link-note', `[本机隔离预览](${app.url}) · [原版截图](<${join(root, 'native.png')}>) · **[React 截图](<${join(root, 'react.png')}>)** · [说明文件](<${join(root, 'report.md')}>)`, 'commentary');
+    await transcript.getByText('原版截图', { exact: true }).waitFor();
+    const measure = (text: Locator) => text.evaluate(node => {
+        const link = node.closest('a,button,[role="button"],[role="link"]') ?? node;
+        const { color, textDecorationLine, fontWeight, display, gap, lineHeight } = getComputedStyle(link);
+        const mention = link.querySelector('[data-appearance="inline-mention"]') ?? link;
+        const label = link.querySelector('._Label_a4hbb_2') ?? node;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const glyph = range.getBoundingClientRect();
+        return { text: link.textContent, color, textDecorationLine, fontWeight, display, gap, lineHeight, html: link.outerHTML,
+          labelColor: getComputedStyle(mention).color, labelWeight: getComputedStyle(label).fontWeight,
+          mentionDecoration: getComputedStyle(mention).textDecorationLine,
+          mentionDecorationStyle: getComputedStyle(mention).textDecorationStyle,
+          mentionDecorationColor: getComputedStyle(mention).textDecorationColor,
+          mentionDecorationThickness: getComputedStyle(mention).textDecorationThickness,
+          tokens: Object.fromEntries(['--color-text-info', '--color-text', '--inline-mention-base-color',
+            '--inline-mention-dark-base-color', '--inline-mention-resolved-base-color'].map(key => [key, getComputedStyle(mention).getPropertyValue(key)])),
+          parent: link.parentElement?.outerHTML.slice(0, 4000),
+          svg: [...link.querySelectorAll('svg')].map(svg => ({viewBox: svg.getAttribute('viewBox'),
+            paths: [...svg.querySelectorAll('path')].map(path => path.getAttribute('d')),
+            width: svg.getBoundingClientRect().width, height: svg.getBoundingClientRect().height,
+            verticalAlign: getComputedStyle(svg).verticalAlign, margin: getComputedStyle(svg).margin,
+            glyphOffset: [svg.getBoundingClientRect().x - glyph.x, svg.getBoundingClientRect().y - glyph.y].map(value => Math.round(value * 10) / 10) })) };
+    });
+    type Measured = Awaited<ReturnType<typeof measure>>;
+    const metrics: (Measured & { hover: { line: string; style: string; color: string; thickness: string } })[] = [];
+    for (const label of ['本机隔离预览', '原版截图', 'React 截图', '说明文件']) {
+      const text = transcript.getByText(label, { exact: true }).first();
+      const normal = await measure(text);
+      await text.hover();
+      const hovered = await measure(text);
+      metrics.push({ ...normal, hover: { line: hovered.mentionDecoration, style: hovered.mentionDecorationStyle,
+        color: hovered.mentionDecorationColor, thickness: hovered.mentionDecorationThickness } });
+      await page.mouse.move((page.viewportSize()?.width ?? 390) / 2, 1);
+    }
+    await writeFile(join(output, 'message-links.json'), JSON.stringify(metrics, null, 2) + '\n');
+    if (source && referenceOutput) {
+      const original = JSON.parse(await readFile(join(referenceOutput, 'message-links.json'), 'utf8')) as typeof metrics;
+      const presentation = ({ text, labelColor, labelWeight, textDecorationLine, display, lineHeight, svg, hover }: typeof metrics[number]) =>
+        ({ text, labelColor, labelWeight, textDecorationLine, display, lineHeight, svg, hover });
+      assert.deepEqual(metrics.map(presentation), original.map(presentation));
+    }
+    await snapshot('message-links');
+    if (source) {
+      const image = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        return canvas.toDataURL('image/png').split(',')[1]!;
+      });
+      await page.route('**/api/files/content?*', route => route.fulfill({
+        contentType: new URL(route.request().url()).searchParams.get('path')?.endsWith('.png') ? 'image/png' : 'text/plain',
+        body: new URL(route.request().url()).searchParams.get('path')?.endsWith('.png')
+          ? Buffer.from(image, 'base64') : 'Verified message file link.',
+      }));
+      await transcript.getByRole('button', { name: '原版截图', exact: true }).focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('tabpanel', { name: 'native.png', exact: true }).getByRole('img', { name: 'native.png', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Close tab', exact: true }).click();
+      await transcript.getByRole('button', { name: '说明文件', exact: true }).focus();
+      await page.keyboard.press('Space');
+      await page.getByRole('tabpanel', { name: 'report.md', exact: true }).getByText('Verified message file link.', { exact: true }).waitFor();
+    }
+    return;
+  }
+
+  if (probeReasoningStates) {
+    async function state(name: string) {
+      const captions: Record<string, string> = {
+        'thought-partial-heading': '**Checking',
+        'thought-heading': 'Checking the fixture',
+        'thought-paragraph': 'First public paragraph with code and a link.',
+        'thought-comment': 'First public paragraph with code and a link.',
+        'thought-second-part': 'Second public paragraph.',
+        'thought-completed': 'Second public paragraph.',
+        'thought-after-tool': 'Running the final check',
+        'thought-after-commentary': 'Running the final check',
+      };
+      if (captions[name]) await transcript.getByText(captions[name]!, { exact: false }).first().waitFor();
+      await delay(200);
+      await page.mouse.move(page.viewportSize()!.width / 2, 1);
+      assert.equal(await transcript.getByText('Raw reasoning must remain private.', { exact: true }).count(), 0);
+      const aria = await transcript.ariaSnapshot();
+      if (captions[name]) {
+        assert.ok(aria.includes(captions[name]!), name + ': latest public line matches the pinned caption');
+        assert.equal(await transcript.getByRole('button', { name: captions[name], exact: true }).count(), name === 'thought-after-tool' ? 1 : 0,
+          'Live summaries replace an existing tool heading, without adding a disclosure of their own');
+      }
+      assert.ok(!aria.includes('hidden comment') && !aria.includes('[a link]('), 'No comment or Markdown link syntax in the caption');
+      if (['thought-tool-running', 'thought-tool-completed', 'thought-turn-completed',
+        'thought-work-open', 'thought-history-open'].includes(name)) {
+        assert.ok(!/Checking the fixture|First public|Second public|Running the final check/.test(aria),
+          name + ': no stale or historical summary rows');
+      }
+      const metrics = await transcript.evaluate(element => {
+        const rows = [...element.querySelectorAll<HTMLElement>('button,p,span')].filter(node =>
+          /^(?:Thought(?: for .*)?|Thinking|Checking|Inspecting|Running|First public|Second public|Streaming)/.test(node.textContent?.trim() ?? '') &&
+          node.getBoundingClientRect().height > 0);
+        return rows.map(node => {
+          const { fontSize, lineHeight, color, maxHeight, overflowY } = getComputedStyle(node);
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return { tag: node.tagName, text: node.textContent, className: node.className,
+            expanded: node.getAttribute('aria-expanded'), fontSize, lineHeight, color, maxHeight, overflowY,
+            x, y, width, height, html: node.outerHTML.slice(0, 3000) };
+        });
+      });
+      await writeFile(join(output, name + '.json'), JSON.stringify(metrics, null, 2) + '\n');
+      await snapshot(name);
+    }
+    const thought = { id: 'public-thought', type: 'reasoning', summary: [''],
+      content: ['Raw reasoning must remain private.'] };
+    const append = (delta: string, index = 0) => {
+      thought.summary[index] = (thought.summary[index] ?? '') + delta;
+      notify('item/reasoning/summaryTextDelta', { itemId: thought.id, summaryIndex: index, delta });
+    };
+    notify('turn/started', { turn });
+    notify('item/started', { item: { ...thought, summary: [] } });
+    notify('item/reasoning/summaryPartAdded', { itemId: thought.id, summaryIndex: 0 });
+    append('**Checking');
+    await state('thought-partial-heading');
+    append(' the fixture**');
+    await state('thought-heading');
+    append('\n\nFirst public paragraph with `code` and [a link](https://example.test).');
+    await state('thought-paragraph');
+    append('\n\n<!-- hidden comment -->');
+    await state('thought-comment');
+    notify('item/reasoning/summaryPartAdded', { itemId: thought.id, summaryIndex: 1 });
+    append('**Inspecting the next state**\n\nSecond public paragraph.', 1);
+    await state('thought-second-part');
+    notify('item/completed', { item: thought });
+    turn.items.push(thought);
+    await state('thought-completed');
+    const command = commandItem('thought-command', 'Check finished.', root);
+    notify('item/started', { item: { ...command, status: 'inProgress', exitCode: null, aggregatedOutput: null } });
+    await transcript.getByRole('button', { name: 'Running fixture-command', exact: true }).waitFor();
+    await state('thought-tool-running');
+    notify('item/completed', { item: command });
+    turn.items.push(command);
+    await state('thought-tool-completed');
+    const afterTool = { id: 'public-thought-after-tool', type: 'reasoning', summary: ['**Running the final check**'], content: [] };
+    notify('item/started', { item: { ...afterTool, summary: [] } });
+    notify('item/reasoning/summaryPartAdded', { itemId: afterTool.id, summaryIndex: 0 });
+    notify('item/reasoning/summaryTextDelta', { itemId: afterTool.id, summaryIndex: 0, delta: afterTool.summary[0] });
+    await state('thought-after-tool');
+    notify('item/completed', { item: afterTool });
+    turn.items.push(afterTool);
+    say('thought-progress', 'The command is complete.', 'commentary');
+    await transcript.getByText('The command is complete.', { exact: true }).waitFor();
+    await state('thought-after-commentary');
+    say('thought-answer', 'The public summary check finished.', 'final_answer');
+    turn.status = 'completed';
+    turn.durationMs = 4_000;
+    thread.status = { type: 'idle' };
+    notify('turn/completed', { turn });
+    notify('thread/status/changed', { status: thread.status });
+    await transcript.getByText('The public summary check finished.', { exact: true }).waitFor();
+    const work = transcript.getByRole('button', { name: 'Worked for 4s', exact: true });
+    await work.waitFor();
+    await state('thought-turn-completed');
+    if (await work.getAttribute('aria-expanded') !== 'true') await work.click();
+    await state('thought-work-open');
+    const disclosure = transcript.getByRole('button', { name: /^Thought(?: for .*)?$/ }).last();
+    if (await disclosure.count()) {
+      await disclosure.click();
+      await state('thought-disclosure-open');
+    }
+    await page.reload({ waitUntil: 'commit' });
+    await transcript.getByText('The public summary check finished.', { exact: true }).waitFor({ timeout: 25_000 });
+    await work.waitFor();
+    if (await work.getAttribute('aria-expanded') !== 'true') await work.click();
+    await state('thought-history-open');
+    if (await disclosure.count()) {
+      await disclosure.click();
+      await state('thought-history-disclosure-open');
+    }
+    return;
+  }
 
   if (probeComposerFidelity) {
     await editor.press('ArrowUp');

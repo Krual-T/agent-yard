@@ -45,6 +45,9 @@ export const workspaceIconNames = {
   toolAgent: 'robot-light-16',
   toolHand: 'hand-light-16',
   toolMcp: 'circle-grid-2x2-connect-light-16',
+  toolSuccess: 'checkmark-lg-light-12',
+  toolQuestion: 'circle-questionmark-light-16',
+  toolRetry: 'wifi-light-16',
   ...(Object.fromEntries(Object.entries(projectIconCatalog).flatMap(([id, [, name]]) => name
     ? [['project:' + id, name], ['picker:' + id, name.replace(/-16$/, '-20')]] : [])) as
     Record<`${'project' | 'picker'}:${Exclude<ProjectIcon, 'plane'>}`, string>),

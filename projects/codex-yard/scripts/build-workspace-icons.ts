@@ -85,6 +85,19 @@ export async function readPinnedWorkspaceIcons() {
     assert.ok(d, 'Missing pinned tool vector: ' + key);
     found[key] = { viewBox: '0 0 20 20', shapes: [['path', { d, fill: 'currentColor' }]] };
   }
+  for (const [key, viewBox, path, evenodd] of [
+    ['messageImage', '0 0 20 21', /d:\x60(M16\.0012 7\.78796[^\x60]+)\x60/, false],
+    ['messageFile', '0 0 10 10', /d:\x60(M5\.62988 1\.12599[^\x60]+)\x60/, true],
+  ] as const) {
+    const d = shared.match(path)?.[1];
+    assert.ok(d, 'Missing pinned message vector: ' + key);
+    found[key] = { viewBox, shapes: [['path', { d, fill: 'currentColor',
+      ...(evenodd ? { fillRule: 'evenodd', clipRule: 'evenodd' } : {}) }]] };
+  }
+  const waiting = application.match(/d:\x60(M6\.09967 11\.3164[^\x60]+)\x60[^]*?d:\x60(M17\.7335 13\.3301[^\x60]+)\x60[^]*?d:\x60(M7\.89752 3\.78207[^\x60]+)\x60[^]*?d:\x60(M17\.7335 5\.73011[^\x60]+)\x60/);
+  assert.ok(waiting, 'Missing pinned waiting-for-input vector');
+  found.toolWaiting = { viewBox: '0 0 21 21', shapes: waiting.slice(1).map((d, index) => ['path', { d, fill: 'currentColor',
+    ...(index === 0 ? { fillRule: 'evenodd', clipRule: 'evenodd' } : {}) }]) };
   // Activity spinner is also an inline vector rather than a catalog entry.
   const spinner = shared.match(/opacity:\.3,d:\x60(M18 12C18 8\.68629[^`]+)\x60,fill:\x60currentColor\x60\}\),[^}]+d:\x60(M12 4C16\.4183[^`]+)\x60,fill:\x60currentColor\x60/);
   assert.ok(spinner?.[1] && spinner[2], 'Missing pinned activity spinner');

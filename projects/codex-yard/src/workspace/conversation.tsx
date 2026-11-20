@@ -3,7 +3,7 @@ import * as React from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../native/turn-progress.ts';
-import { history, interruptTurn, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, replaceLatestMessage } from './host.ts';
+import { history, interruptTurn, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, recoverConversation, replaceLatestMessage, resumeThread } from './host.ts';
 import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt } from './composer-input.ts';
@@ -133,30 +133,71 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     let current = true;
     let revision = 0;
     let replace = false;
+    let reattach = false;
+    let reading = false;
+    let dirty = false;
+    let anchor = view.seed?.turns.at(-1)?.id;
     const report = (error: unknown) => { if (current) setFailure({ view, message: String(error) }); };
     void (view.pending ?? history(id, null, hostId)).then(page => {
       if (!current || revision) return;
       setSelected({ view, page });
+      anchor = page.turns.at(-1)?.id;
       stream.persisted(page.turns);
     }, error => { if (!revision) report(error); });
-    const unsubscribe = onConversationHistoryChanged(id, reverted => {
+    const refresh = async (reverted = false, attach = false) => {
       replace ||= reverted;
-      const requested = ++revision;
-      void history(id, null, hostId).then(latest => {
-        if (!current || requested !== revision) return;
+      reattach ||= attach;
+      revision++;
+      dirty = true;
+      if (reading) return;
+      reading = true;
+      try { while (current && dirty) {
+        dirty = false;
+        const requested = revision;
+        if (reattach) {
+          reattach = false;
+          try { await resumeThread(id, hostId); }
+          catch (error) { reattach = true; throw error; }
+          if (!current) return;
+        }
+        const latest = await recoverConversation(id, hostId, replace ? undefined : anchor);
+        if (!current) return;
+        if (requested !== revision) { dirty = true; continue; }
         const replaceHistory = replace;
         replace = false;
+        anchor = latest.turns.at(-1)?.id;
+        stream.recover(latest.turns);
         setSelected(current => {
           if (replaceHistory || current?.view !== view) return { view, page: latest };
           const latestIds = new Set(latest.turns.map(turn => turn.id));
           return { view, page: { ...current.page, thread: latest.thread ?? current.page.thread,
             turns: [...current.page.turns.filter(turn => !latestIds.has(turn.id)), ...latest.turns] } };
         });
-        stream.persisted(latest.turns);
+        setFailure(undefined);
         onPersisted?.(id, hostId);
-      }, error => { if (requested === revision) report(error); });
-    }, hostId);
-    return () => { current = false; unsubscribe(); stream.disconnect(); };
+      } } catch (error) { report(error); }
+      finally {
+        reading = false;
+        if (current && dirty) void refresh();
+      }
+    };
+    const unsubscribe = onConversationHistoryChanged(id, (reverted, attach) => { void refresh(reverted, attach); }, hostId);
+    const foreground = () => { if (!document.hidden) void refresh(false, true); };
+    window.addEventListener('focus', foreground);
+    window.addEventListener('pageshow', foreground);
+    window.addEventListener('online', foreground);
+    document.addEventListener('visibilitychange', foreground);
+    // Foreground reconciliation also catches a missed peer event while the
+    // transport stayed open. Writes are never replayed by this recovery path.
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 15_000);
+    void refresh(false, true);
+    return () => {
+      current = false; unsubscribe(); stream.disconnect(); window.clearInterval(timer);
+      window.removeEventListener('focus', foreground);
+      window.removeEventListener('pageshow', foreground);
+      window.removeEventListener('online', foreground);
+      document.removeEventListener('visibilitychange', foreground);
+    };
   }, [view, onPersisted]);
 
   async function more() {

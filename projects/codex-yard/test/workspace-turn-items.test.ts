@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyTurnItemEvent } from '../src/workspace/turn-item-events.ts';
-import { mergeLiveTurns, type WorkspaceTurn } from '../src/workspace/turn-stream.ts';
+import { mergeLiveTurns, TurnStream, type WorkspaceTurn } from '../src/workspace/turn-stream.ts';
 import { turnChanges } from '../src/workspace/turn-changes.ts';
 import type { ThreadItemSummary, TurnSummary } from '../lib/codex-protocol.ts';
 
@@ -33,6 +33,52 @@ test('reasoning summaries, tool progress and patch revisions update only their c
   const changes = [{ path: 'demo.ts', kind: { type: 'add' }, diff: '+sample' }];
   const patch = applyTurnItemEvent('item/fileChange/patchUpdated', { itemId: 'patch', changes });
   assert.deepEqual(patch?.changes, changes);
+});
+
+test('reconnection restores ordered activity and canonical timing without losing deltas received during the read', context => {
+  const browser = new EventTarget();
+  let frame: FrameRequestCallback | undefined;
+  Object.assign(browser, { requestAnimationFrame(callback: FrameRequestCallback) { frame = callback; return 1; },
+    cancelAnimationFrame() { frame = undefined; } });
+  const stream = new TurnStream('thread');
+  context.after(() => stream.disconnect());
+  for (const [key, value] of Object.entries({ window: browser, location: { origin: 'http://workspace.test' } })) {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    context.after(() => { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); });
+  }
+  stream.connect();
+  const flush = () => { const callback = frame; frame = undefined; callback?.(0); };
+  function notify(method: string, params: Record<string, unknown>) {
+    const event = new MessageEvent('message', { origin: 'http://workspace.test', data: {
+      type: 'mcp-notification', hostId: 'local', method, params: { threadId: 'thread', turnId: 'turn', ...params },
+    } });
+    Object.defineProperty(event, 'source', { value: browser });
+    browser.dispatchEvent(event);
+  }
+  const reason = { id: 'reason', type: 'reasoning', summary: ['Checking files', 'Testing results'] };
+  const command = { id: 'command', type: 'commandExecution', status: 'completed', aggregatedOutput: 'done', exitCode: 0 };
+  notify('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  notify('item/started', { item: reason });
+  notify('item/completed', { item: command });
+  flush();
+  assert.equal(typeof stream.read()[0]?.startedAt, 'number', 'a live turn starts timing even before its saved timestamp is available');
+  stream.recover([{ id: 'turn', status: 'inProgress', startedAt: 100, itemsView: 'full', items: [
+    { id: 'prompt', type: 'userMessage' }, { ...reason, summary: ['Checking'] },
+    { ...command, status: 'inProgress', aggregatedOutput: 'do', exitCode: undefined },
+  ] }]);
+  flush();
+  assert.equal(stream.read()[0]?.startedAt, 100);
+  assert.deepEqual(stream.read()[0]?.items.map(item => item.id), ['prompt', 'reason', 'command']);
+  assert.deepEqual(stream.read()[0]?.items[1]?.summary, reason.summary);
+  assert.deepEqual(stream.read()[0]?.items[2], command);
+  notify('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  flush();
+  assert.equal(stream.read()[0]?.startedAt, 100, 'reattachment must preserve the saved start time');
+  notify('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } });
+  stream.recover([{ id: 'turn', status: 'inProgress', startedAt: 100, items: [] }]);
+  flush();
+  assert.equal(stream.read()[0]?.status, 'completed', 'a stale read must not reopen an already completed turn');
 });
 
 test('a saved active summary keeps live tools and a saved terminal turn replaces transient activity', () => {

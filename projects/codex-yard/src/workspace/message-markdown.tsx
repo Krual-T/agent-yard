@@ -1,9 +1,11 @@
-import { CodeXml, File, WrapText } from 'lucide-react';
+import { CodeXml, WrapText } from 'lucide-react';
 import type { Token, Tokens } from 'marked';
 import { createContext, createElement, Fragment, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { rendererAssets } from '../native/renderer-assets.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
+import { WorkspaceIcon } from './workspace-icon.tsx';
+import './message-links.css';
 
 export const WorkspaceOutputLinks = createContext<{ cwd: string; open(file: OutputFile): void } | null>(null);
 const StreamingMarkdown = createContext(false);
@@ -90,9 +92,23 @@ function MessageLink({ token }: { token: Tokens.Link }) {
   const href = externalLink(token.href);
   const file = !href && workspace && workspaceOutputFromLink(token.href, workspace.cwd);
   const text = markup(token.tokens);
-  if (href) return <a href={href} target="_blank" rel="noopener noreferrer" title={token.title ?? undefined}>{text}</a>;
-  if (file && workspace) return <button type="button" className="yard-source-message-file-link" title={file.name}
-    onClick={() => workspace.open(file)}><File size={14} aria-hidden="true" />{text}</button>;
+  const mention = (image?: boolean) => <span className="_Mention_a4hbb_2" data-appearance="inline-mention"
+    data-font-weight="medium" data-layout="inline-flow" data-tone="accent" data-underline-on-hover="">
+    {image !== undefined && <span className="_IconContainer_a4hbb_2 _SlotSizedIconContainer_a4hbb_2">
+      <WorkspaceIcon name={image ? 'messageImage' : 'messageFile'} className="_Icon_a4hbb_2 _SlotSizedIcon_a4hbb_2" />
+    </span>}
+    <span className="_Label_a4hbb_2">{text}</span>
+  </span>;
+  if (href) return <a className="yard-source-message-link _ExternalMarkdownLink_1fgd0_2 _InlineMentionFocusRing_1fgd0_2"
+    data-inline-mention-interactive="" href={href} target="_blank" rel="noopener noreferrer" title={token.title ?? undefined}>
+    {mention()}
+  </a>;
+  if (file && workspace) return <span role="button" tabIndex={0}
+    className="yard-source-message-file-link yard-source-message-link _InlineMentionFocusRing_1fgd0_2"
+    data-inline-mention-interactive="" data-file-reference="true" title={file.name}
+    onKeyDown={event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); workspace.open(file); }
+    }} onClick={() => workspace.open(file)}>{mention(file.preview === 'image')}</span>;
   return <span>{text}</span>;
 }
 

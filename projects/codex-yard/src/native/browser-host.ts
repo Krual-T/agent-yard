@@ -155,6 +155,7 @@ function connect() {
   opened = new Promise((resolve, reject) => {
     socket.addEventListener('open', () => resolve(), { once: true });
     socket.addEventListener('error', () => reject(new Error('无法连接工作台宿主')), { once: true });
+    socket.addEventListener('close', () => reject(new Error('宿主连接已断开')), { once: true });
   });
   // The renderer asks for data during module initialization.
   opened.catch(() => {});
@@ -290,6 +291,10 @@ async function send(message: HostMessage) {
   }
   await historyStartup.wait(message);
   await opened;
+  // A resolved opening promise belongs to the socket's previous connection.
+  // WebSocket.send silently discards messages after close; fail before tracking
+  // or sending so a foreground read cannot block subsequent reconnect recovery.
+  if (socket.readyState !== WebSocket.OPEN) throw new Error('宿主连接已断开，请等待重连后重新读取。');
   if (message.type === 'worker-request' && message.request) pending.set(workerKey(message.workerId, message.request.id), message);
   else if (message.request) {
     threadReadState.begin(message);

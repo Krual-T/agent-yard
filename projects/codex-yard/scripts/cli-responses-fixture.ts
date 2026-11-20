@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 
 /** The scripted loopback Responses fixture shared by standalone CLI checks. */
 export async function createCliResponsesFixture(reply: (body: string) => {
-  text: string; wait?: Promise<void>; split?: { offset: number; wait: Promise<void> };
+  text: string; commentary?: string; wait?: Promise<void>; split?: { offset: number; wait: Promise<void> };
 } | { tool: { name: string; namespace?: string; callId: string; arguments: string } }) {
   let requests = 0;
   const server = createServer(async (request, response) => {
@@ -13,9 +13,11 @@ export async function createCliResponsesFixture(reply: (body: string) => {
     response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
     const event = (type: string, value: object) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`);
     event('response.created', { response: { id, object: 'response', status: 'in_progress', output: [] } });
+    const output: object[] = [];
+    let outputIndex = 0;
     function finish(item: object) {
-      event('response.output_item.done', { output_index: 0, item });
-      event('response.completed', { response: { id, object: 'response', status: 'completed', output: [item],
+      event('response.output_item.done', { output_index: outputIndex, item });
+      event('response.completed', { response: { id, object: 'response', status: 'completed', output: [...output, item],
         usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2, input_tokens_details: { cached_tokens: 0 } } } });
       response.end();
     }
@@ -28,15 +30,25 @@ export async function createCliResponsesFixture(reply: (body: string) => {
       finish(item);
       return;
     }
-    const { text, wait, split } = next;
+    const { text, commentary, wait, split } = next;
+    if (commentary) {
+      const progress = { id: 'progress-' + id, type: 'message', role: 'assistant', phase: 'commentary', status: 'completed',
+        content: [{ type: 'output_text', text: commentary, annotations: [] }] };
+      event('response.output_item.added', { output_index: 0, item: { ...progress, status: 'in_progress', content: [] } });
+      event('response.content_part.added', { output_index: 0, item_id: progress.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
+      event('response.output_text.delta', { output_index: 0, item_id: progress.id, content_index: 0, delta: commentary });
+      event('response.output_item.done', { output_index: 0, item: progress });
+      output.push(progress);
+      outputIndex++;
+    }
     const item = { id: 'message-' + id, type: 'message', role: 'assistant', phase: 'final_answer', status: 'completed',
       content: [{ type: 'output_text', text, annotations: [] }] };
     if (wait) await wait;
     if (response.destroyed) return;
-    event('response.output_item.added', { output_index: 0, item: { ...item, status: 'in_progress', content: [] } });
-    event('response.content_part.added', { output_index: 0, item_id: item.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
+    event('response.output_item.added', { output_index: outputIndex, item: { ...item, status: 'in_progress', content: [] } });
+    event('response.content_part.added', { output_index: outputIndex, item_id: item.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
     function delta(value: string) {
-      event('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta: value });
+      event('response.output_text.delta', { output_index: outputIndex, item_id: item.id, content_index: 0, delta: value });
     }
     if (split) {
       delta(text.slice(0, split.offset));

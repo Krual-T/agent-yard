@@ -1,9 +1,48 @@
-import { Lexer, walkTokens } from 'marked';
+import { decodeHTML } from 'entities';
+import { Lexer, walkTokens, type Token, type Tokens } from 'marked';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
 
 export function lexMessage(text: string) {
   return Lexer.lex(text);
+}
+
+function markdownText(tokens: Token[]): string {
+  return tokens.map(token => {
+    if (token.type === 'list') return (token as Tokens.List).items.map(item => markdownText(item.tokens)).join('');
+    if (token.type === 'image') return decodeHTML((token as Tokens.Image).text);
+    if ('tokens' in token && Array.isArray(token.tokens)) return markdownText(token.tokens);
+    if (token.type === 'html' || token.type === 'code' || token.type === 'codespan') return token.text;
+    if (token.type === 'text' || token.type === 'escape') return decodeHTML(token.text);
+    return '';
+  }).join('');
+}
+
+function onlyComment(line: string) {
+  while (line.startsWith('<!--')) {
+    const end = line.indexOf('-->');
+    if (end < 0) return true;
+    line = line.slice(end + 3).trimStart();
+  }
+  return !line || '<!--'.startsWith(line);
+}
+
+/** Pinned renderer dZa/fZa: the latest visible Markdown line is the live caption.
+ * Public summaries stay inside the existing lazy Markdown parser boundary. */
+export function latestReasoningHeading(summary: string): string | null {
+  const lines = summary.trimEnd().split(/\r?\n/);
+  for (let index = lines.length - 1; index >= 0; index--) {
+    const line = lines[index]!.trim();
+    if (!line || onlyComment(line)) continue;
+    if (/^[\p{L}\p{M}\p{N} .,!?'"’()-]+$/u.test(line) && !line.startsWith('-') && !/^\d+[.)](?: |$)/.test(line)) return line;
+    const tokens = Lexer.lex(line);
+    const text = markdownText(tokens).trim();
+    if (!text) continue;
+    const first = tokens[0];
+    return first?.type === 'paragraph' && first.tokens?.length === 1 && first.tokens[0]?.type === 'strong' && text !== line
+      ? latestReasoningHeading(text) ?? text : text;
+  }
+  return null;
 }
 
 export function linkedWorkspaceOutputs(turns: TurnSummary[], cwd: string) {

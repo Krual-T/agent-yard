@@ -728,6 +728,9 @@ function App() {
 const theme = matchMedia('(prefers-color-scheme: dark)');
 function syncTheme() {
   document.documentElement.dataset.theme = theme.matches ? 'dark' : 'light';
+  // Match the pinned theme provider's default accent; the shared stylesheet's
+  // dark fallback (#99ceff) is lighter than the provider's actual #83c3ff.
+  document.documentElement.style.setProperty('--app-color-text-accent', theme.matches ? 'rgb(131 195 255)' : 'rgb(51 156 255)');
 }
 const html = document.documentElement;
 const stored = browserAtoms();

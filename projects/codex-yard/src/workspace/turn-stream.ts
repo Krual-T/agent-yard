@@ -122,7 +122,8 @@ export class TurnStream {
       if (turn.status !== 'inProgress' && turn.status !== 'completed' && turn.status !== 'failed' && turn.status !== 'interrupted') return;
       this.patchTurn({ id: turn.id, status: turn.status,
         items: Array.isArray(turn.items) ? turn.items as ThreadItemSummary[] : [],
-        ...(typeof turn.startedAt === 'number' ? { startedAt: turn.startedAt } : {}),
+        ...(typeof turn.startedAt === 'number' ? { startedAt: turn.startedAt }
+          : message.method === 'turn/started' ? { startedAt: this.turns.get(turn.id)?.startedAt ?? Date.now() / 1000 } : {}),
         ...(typeof turn.completedAt === 'number' ? { completedAt: turn.completedAt } : {}),
         ...(typeof turn.durationMs === 'number' ? { durationMs: turn.durationMs } : {}),
         ...(typeof turn.itemsView === 'string' ? { itemsView: turn.itemsView } : {}),
@@ -191,10 +192,44 @@ export class TurnStream {
     if (changed) this.schedule();
   }
 
-  private patchTurn(turn: WorkspaceTurn) {
+  recover(turns: readonly TurnSummary[]) {
+    this.persisted(turns);
+    for (const turn of turns) {
+      if (turn.status !== 'inProgress') continue;
+      const previous = this.turns.get(turn.id);
+      const known = new Map(previous?.items.map(item => [item.id, item]));
+      const restored = turn.items.map(saved => {
+        const observed = known.get(saved.id);
+        if (!observed) return saved;
+        if (this.finishedItems.get(turn.id)?.has(saved.id)) return observed;
+        const next = { ...saved };
+        // A read can finish after another delta. Preserve a longer streamed
+        // prefix, while a complete snapshot repairs any gap from a disconnect.
+        for (const key of ['text', 'aggregatedOutput', 'activityOutput']) {
+          const text = observed[key], base = saved[key];
+          if (typeof text === 'string' && typeof base === 'string' && text.startsWith(base)) next[key] = text;
+        }
+        const observedSummary = observed.summary;
+        const savedSummary = saved.summary;
+        if (Array.isArray(savedSummary) && Array.isArray(observedSummary)) next.summary = Array.from({
+          length: Math.max(savedSummary.length, observedSummary.length),
+        }, (_, index) => {
+          const base = savedSummary[index];
+          const text = observedSummary[index];
+          return base === undefined || typeof text === 'string' && typeof base === 'string' && text.startsWith(base) ? text : base;
+        });
+        return next;
+      });
+      const savedIds = new Set(restored.map(item => item.id));
+      this.patchTurn({ ...turn, items: [...restored, ...(previous?.items.filter(item => !savedIds.has(item.id)) ?? [])],
+        startedAt: typeof turn.startedAt === 'number' ? turn.startedAt : previous?.startedAt }, true);
+    }
+  }
+
+  private patchTurn(turn: WorkspaceTurn, replaceItems = false) {
     const previous = this.turns.get(turn.id);
     if (previous && previous.status !== 'inProgress' && turn.status === 'inProgress') return;
-    this.turns.set(turn.id, previous ? { ...previous, ...turn, items: items(previous.items, turn.items) } : turn);
+    this.turns.set(turn.id, previous ? { ...previous, ...turn, items: replaceItems ? turn.items : items(previous.items, turn.items) } : turn);
     this.rememberSources(turn.id, turn.items, turn.itemsView === 'full' && turn.status !== 'inProgress');
     this.schedule();
   }

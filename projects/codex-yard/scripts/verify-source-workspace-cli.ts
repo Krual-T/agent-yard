@@ -21,6 +21,7 @@ const previewOnly = process.argv.includes('--preview');
 const queueOnly = process.argv.includes('--queue-only');
 const editOnly = process.argv.includes('--edit-only');
 const mcpAppOnly = process.argv.includes('--mcp-app-only');
+const syncOnly = process.argv.includes('--sync-only');
 const mcpPrompt = 'Open the interactive sample from the fixture service.';
 const mcpAnswer = 'Interactive sample loaded by the isolated CLI.';
 const mcpCallId = 'fixture-inspect-sample';
@@ -98,6 +99,10 @@ try {
       }
       return { text: 'The fixture model did not receive the interactive tool.' };
     }
+    if (syncOnly) return body.includes('Hold this synchronization turn.')
+      ? { text: reentryAnswer, commentary: 'Checking synchronization while the turn stays active.',
+        split: { offset: reentryPrefix.length, wait: reentryEnd.promise } }
+      : { text: 'Synchronized reply ' + provider.requests };
     if (previewOnly) return { text: provider.requests === 1 ? previewAnswer :
       body.includes('Create a new ') ? 'What should it be about?' : outputAnswer };
     if (editOnly && body.includes(revisedMessage)) return { text: revisedReply };
@@ -211,6 +216,116 @@ for await (const line of createInterface({input: process.stdin})) {
           const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
           const errors: string[] = [];
           page.on('pageerror', error => errors.push(error.message));
+          if (syncOnly) {
+            const url = app.url + '/local/' + thread.id;
+            const trace: unknown[] = [];
+            page.on('websocket', socket => {
+              socket.on('framesent', frame => {
+                const value = record(JSON.parse(String(frame.payload))), request = record(value.request);
+                if (typeof request.method === 'string' && /thread\/(?:resume|read|turns\/list|items\/list)/.test(request.method))
+                  trace.push({ direction: 'sent', at: Date.now(), id: request.id, method: request.method });
+              });
+              socket.on('framereceived', frame => {
+                const value = record(JSON.parse(String(frame.payload))), message = record(value.message);
+                if (value.type === 'codex-app-server-connection-changed' || value.type === 'mcp-response')
+                  trace.push({ direction: 'received', at: Date.now(), type: value.type, state: value.state,
+                    hostId: value.hostId, id: message.id, error: message.error });
+              });
+            });
+            await page.addInitScript(() => {
+              const NativeSocket = WebSocket;
+              const sockets: WebSocket[] = [];
+              const events: unknown[] = [];
+              Object.assign(window, { yardSyncSockets: sockets, yardSyncEvents: events });
+              window.addEventListener('message', event => {
+                if (event.data?.type === 'codex-app-server-connection-changed') events.push({ type: event.data.type,
+                  hostId: event.data.hostId, state: event.data.state, own: event.source === window, origin: event.origin,
+                  hidden: document.hidden });
+              });
+              window.WebSocket = class extends NativeSocket {
+                constructor(...args: ConstructorParameters<typeof NativeSocket>) { super(...args); sockets.push(this); }
+              };
+            });
+            const peer = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+            peer.on('pageerror', error => errors.push(error.message));
+            await page.goto(url, { waitUntil: 'commit' });
+            await peer.goto(url, { waitUntil: 'commit' });
+            await page.getByText('Synchronized reply 1', { exact: true }).waitFor();
+            await peer.getByText('Synchronized reply 1', { exact: true }).waitFor();
+            const editor = page.getByRole('textbox', { name: 'Work with Codex', exact: true });
+            const peerEditor = peer.getByRole('textbox', { name: 'Work with Codex', exact: true });
+            await editor.fill('Keep this draft across reconnects.');
+            async function sendPeer(index: number) {
+              await peerEditor.fill('Peer message ' + index);
+              await peer.getByRole('button', { name: 'Send message', exact: true }).click();
+              await peer.getByText('Synchronized reply ' + (index + 1), { exact: true }).waitFor({ timeout: 15_000 });
+            }
+            async function disconnect() {
+              await page.context().setOffline(true);
+              await page.evaluate(() => {
+                const { yardSyncSockets } = window as unknown as { yardSyncSockets: WebSocket[] };
+                for (const socket of yardSyncSockets) socket.close();
+              });
+            }
+            await sendPeer(1);
+            await page.getByText('Synchronized reply 2', { exact: true }).waitFor({ timeout: 12_000 });
+            await disconnect();
+            for (let index = 2; index <= 5; index++) await sendPeer(index);
+            await page.context().setOffline(false);
+            await page.getByText('Synchronized reply 6', { exact: true }).waitFor({ timeout: 15_000 }).catch(async error => {
+              await writeFile(join(output, 'reconnect-error.aria.txt'), await page.locator('body').ariaSnapshot());
+              await writeFile(join(output, 'reconnect-error.trace.json'), JSON.stringify(trace, null, 2) + '\n');
+              await writeFile(join(output, 'reconnect-error.window.json'), JSON.stringify(await page.evaluate(() => ({
+                events: (window as unknown as { yardSyncEvents: unknown[] }).yardSyncEvents, hidden: document.hidden,
+              })), null, 2) + '\n');
+              await writeFile(join(output, 'reconnect-error.errors.json'), JSON.stringify(errors));
+              throw error;
+            });
+            for (let index = 1; index <= 5; index++) {
+              await page.getByText('Peer message ' + index, { exact: true }).waitFor();
+              assert.equal(await page.getByText('Synchronized reply ' + (index + 1), { exact: true }).count(), 1);
+            }
+            assert.equal(await editor.textContent(), 'Keep this draft across reconnects.');
+            await app.control.request('turn/start', { threadId: thread.id,
+              input: composerInput('Hold this synchronization turn.') }, { mutating: true });
+            await page.getByText(reentryPrefix, { exact: true }).waitFor({ timeout: 12_000 });
+            await page.getByRole('button', { name: /^Working for / }).waitFor({ timeout: 5_000 });
+            const active = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+              threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 1,
+            });
+            const startedAt = active.data[0]?.startedAt;
+            assert.equal(typeof startedAt, 'number');
+            await page.waitForFunction(() => [...document.querySelectorAll('.yard-source-turn-activity-toggle')]
+              .some(node => /Working for (?:[2-9]|\d{2,})/.test(node.textContent ?? '')));
+            await page.reload({ waitUntil: 'commit' });
+            await page.getByText('Checking synchronization while the turn stays active.', { exact: true }).waitFor();
+            await page.getByRole('button', { name: /^Working for / }).waitFor({ timeout: 5_000 });
+            const recoveredElapsed = await page.getByRole('button', { name: /^Working for / }).innerText();
+            const elapsedSeconds = Number(/Working for (\d+)/.exec(recoveredElapsed)?.[1]);
+            assert.ok(Number.isFinite(elapsedSeconds) && Math.abs(elapsedSeconds - (Date.now() / 1000 - startedAt!)) < 2,
+              'reopened elapsed time must follow the saved turn start, including time before navigation');
+            await page.waitForFunction(previous => [...document.querySelectorAll('.yard-source-turn-activity-toggle')]
+              .some(node => node.textContent?.startsWith('Working for ') && node.textContent.trim() !== previous.trim()), recoveredElapsed);
+            await page.screenshot({ path: join(output, 'sync-live.png'), animations: 'disabled', caret: 'hide' });
+            await disconnect();
+            reentryEnd.release();
+            await peer.getByText(reentryAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            await page.context().setOffline(false);
+            await page.getByText(reentryAnswer, { exact: true }).waitFor({ timeout: 15_000 });
+            assert.equal(await page.getByText(reentryAnswer, { exact: true }).count(), 1);
+            await page.getByRole('button', { name: /^Working/ }).waitFor({ state: 'hidden' });
+            await page.reload({ waitUntil: 'commit' });
+            await page.getByText(reentryAnswer, { exact: true }).waitFor({ timeout: 12_000 });
+            assert.equal(await editor.textContent(), 'Keep this draft across reconnects.');
+            await page.screenshot({ path: join(output, 'sync-recovered.png'), animations: 'disabled', caret: 'hide' });
+            assert.deepEqual(errors, []);
+            const report = { cli: app.control.server?.userAgent, twoIndependentPages: true,
+              recoveredMoreThanOneHistoryPage: true, recoveredCompletionWhileOffline: true,
+              liveElapsedTime: true, restoredActiveProgressOnReload: true, draftRetained: true, noDuplicateReplies: true, errors };
+            await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+            console.log(JSON.stringify(report));
+            break session;
+          }
           if (mcpAppOnly) {
             await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
             await page.getByText(seedAnswer, { exact: true }).waitFor();

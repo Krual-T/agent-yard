@@ -170,6 +170,23 @@ export async function readTurnActivity(threadId: string, turnId: string, hostId 
   return [...items.values()];
 }
 
+/** Fill the gap back to the last observed turn, then recover active progress.
+ * Reading metadata alone neither subscribes nor restores a running transcript. */
+export async function recoverConversation(threadId: string, hostId: string, anchor?: string) {
+  let latest = await history(threadId, null, hostId);
+  const cursors = new Set<string>();
+  while (anchor && !latest.turns.some(turn => turn.id === anchor) && latest.nextCursor) {
+    const cursor = latest.nextCursor;
+    if (cursors.has(cursor)) throw new Error('The host returned a repeated conversation cursor.');
+    cursors.add(cursor);
+    const older = await history(threadId, cursor, hostId);
+    latest = { ...latest, turns: [...older.turns, ...latest.turns], nextCursor: older.nextCursor };
+  }
+  const turns = await Promise.all(latest.turns.map(async turn => turn.status === 'inProgress' && turn.itemsView !== 'full'
+    ? { ...turn, items: await readTurnActivity(threadId, turn.id, hostId), itemsView: 'full' } : turn));
+  return { ...latest, turns };
+}
+
 export type ComposerModel = ModelSummary & {
   model?: string; displayName?: string; defaultReasoningEffort?: string | null;
   supportedReasoningEfforts?: { reasoningEffort: string; description: string }[];
@@ -471,11 +488,12 @@ export async function sendNewThread(projectId: string | undefined, text: string,
   return { thread, turn };
 }
 
-export function onConversationHistoryChanged(threadId: string, refresh: (reverted: boolean) => void, hostId = 'local') {
+export function onConversationHistoryChanged(threadId: string, refresh: (reverted: boolean, reattach?: boolean) => void, hostId = 'local') {
   const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string } }>) => {
-    if (event.source === window && event.origin === location.origin && event.data?.type === 'mcp-notification' &&
-        event.data.hostId === hostId && event.data.params?.threadId === threadId &&
-        (event.data.method === 'turn/completed' || event.data.method === 'thread/reverted')) refresh(event.data.method === 'thread/reverted');
+    if (event.source !== window || event.origin !== location.origin || event.data?.hostId !== hostId) return;
+    if (event.data.type === 'codex-app-server-connection-changed' && event.data.state === 'connected') refresh(false, true);
+    if (event.data.type === 'mcp-notification' && event.data.params?.threadId === threadId &&
+        ['turn/started', 'turn/completed', 'thread/reverted'].includes(String(event.data.method))) refresh(event.data.method === 'thread/reverted');
   };
   window.addEventListener('message', receive);
   return () => window.removeEventListener('message', receive);
