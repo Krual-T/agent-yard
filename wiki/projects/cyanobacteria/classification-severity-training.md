@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月20日09:19：暗光与低对比专家对应场景双best测试完成，F1 best为72.37%／71.31%；反光完成7轮，已排场景测试
+description: 11月20日11:00：E0、三项有序方法与三专家均已训练完成；SOL测试F1为56.64%，反光第13轮早停并开始场景测试
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -33,6 +33,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/2026-11-20-experts-and-conord-original-test
     title: 本人要求测试并纠正专家应测各自场景；双best及同场景E0对照、分档结果独立重算与剩余队列
+    author: agent:jarvis
+  - resource: command://ssh/2026-11-20-1100-ordinal-and-expert-progress
+    title: 两机实时核查；SOL第50轮完成及双best测试，反光第13轮完成并自动开始对应场景测试
     author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
@@ -80,19 +83,21 @@ sources:
 | --- | --- | --- |
 | SSH | hhu-lab-3090-tsk | hhu-lab-a100-zhoujunyu |
 | 根目录 | `/data1/tsk/cyanobacteria_mae/classification-severity-v11-622-20261119` | `/home/zhoujunyu/tsk-classification-severity-v11-622-20261119` |
-| 控制器／当前训练PID | 已成功退出；原2366425／2366628 | 1860391／3102138（SOL，11月20日08:46核查） |
+| 控制器／当前训练PID | 已成功退出；原2366425／2366628 | 已成功退出；原1860391／3102138（SOL，11月20日11:00核查） |
 | 源码位置 | `/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-622-20261119` | 根目录`code/` |
 | 解释器 | 主仓库`.venv/bin/python` | `/home/zhoujunyu/tsk-classification-mae-20261110/environment/bin/python` |
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-**截至北京时间2026-11-20 08:46，ConOrd已完成35轮并成功结束，SOL完成31轮，正在第32轮。** ConOrd于03:49:05结束训练，03:50:50完成双best独立验证，两份均选中第23轮；710张验证结果为Macro-MAE0.311678、MAE0.273239、QWK0.882547、跨至少两级错误率1.5493%、Macro-F171.5735%。重度低估17/38张，其中跨至少两级1张；两份独立报告一致。随后按本人要求于08:57完成双best原图测试，见[新增测试结果](#11月20日conord与已完成专家原图测试)。
+**截至北京时间2026-11-20 11:00，E0、CLOC、ConOrd、SOL及三个专家均已完成训练。** A100三方法队列于10:53:03成功结束，SOL双best原图测试于10:53:21结束；反光专家于10:59:44完成第13轮，正在自动进行对应场景双best测试。
 
-SOL于03:50:50接续，控制器与训练进程存活，A100 GPU1利用率98%—100%。第31轮刚刷新最低验证Macro-MAE0.394609，对应Macro-F154.9917%；最高Macro-F155.3957%仍在第23轮。最近五轮训练阶段约6.5分钟，另有约1.5分钟的训练参考库重建及验证开销。当前验证成绩低于已完成的ConOrd，继续原配方和既定早停；日志无Traceback、显存溢出或FloatingPointError。额外CE继续暂停。
+ConOrd于03:49:05完成35轮，03:50:50完成双best独立验证，两份均选中第23轮；710张验证结果为Macro-MAE0.311678、MAE0.273239、QWK0.882547、跨至少两级错误率1.5493%、Macro-F171.5735%。重度低估17/38张，其中跨至少两级1张；两份独立报告一致。随后按本人要求于08:57完成双best原图测试，见[新增测试结果](#11月20日conord与已完成专家原图测试)。
+
+SOL于03:50:50接续，10:51:40完成50轮并早停；Macro-MAE与Macro-F1均选中第38轮。两份独立验证报告一致，710张验证Macro-MAE0.390596、MAE0.461972、QWK0.839928、跨至少两级错误率2.9577%、Macro-F156.0587%，重度低估1/38。A100队列`sequence.json`为success、stage=complete、child_pid为空，当前账号无在训Python进程；额外CE继续暂停。SOL测试结果见[新增小节](#11月20日sol完成与原图测试)。
 
 E0与CLOC均已成功完成：E0于11月19日19:52:42在第21轮触发早停，双best独立验证于19:57:23全部完成，每份报告覆盖710张；原图测试于21:53完成。CLOC于22:16:52完成第36轮并早停，双best独立验证于22:18:06全部完成，原图测试于22:38完成，详见下节。随后队列自动启动ConOrd。
 
-以下为训练时验证选模记录；SOL为11月20日08:46核查时的暂定best。各有序方法为同710张原图验证。
+以下为最终训练时验证选模记录。各有序方法为同710张原图验证。
 
 | 方法与选模 | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -101,8 +106,7 @@ E0与CLOC均已成功完成：E0于11月19日19:52:42在第21轮触发早停，�
 | CLOC，Macro-MAE best | 10 | 0.3201 | 0.3493 | 0.8608 | 2.39% | 65.34% |
 | CLOC，Macro-F1 best | 12 | 0.3500 | 0.2944 | 0.8697 | 1.83% | 68.29% |
 | ConOrd，Macro-MAE／Macro-F1双best | 23 | 0.3117 | 0.2732 | 0.8825 | 1.55% | 71.57% |
-| SOL，Macro-MAE best，训练中 | 31 | 0.3946 | 0.4775 | 0.8341 | 4.23% | 54.99% |
-| SOL，Macro-F1 best，训练中 | 23 | 0.3978 | 0.4662 | 0.8284 | 5.07% | 55.40% |
+| SOL，Macro-MAE／Macro-F1双best | 38 | 0.3906 | 0.4620 | 0.8399 | 2.96% | 56.06% |
 
 E0独立加载报告保存在`reports/e0/{macro_mae,macro_f1}/validation_report.json`。Macro-F1选中模型的独立报告与训练记录一致；Macro-MAE选中模型的独立报告为Macro-MAE0.316917、MAE0.347887、QWK0.850524、跨两级错误率3.2394%、Macro-F167.7763%，与选模时记录略有差异，尚未定位来源，两种来源分开保留。两套模型分别有9／12张重度低估，均有1张重度跨至少两级低估，重度支持量38。报告同时保留Accuracy、逐类Precision／Recall／F1与混淆矩阵。
 
@@ -189,7 +193,7 @@ CLOC原始报告与逐图预测在A100根目录`reports/cloc/{macro_mae,macro_f1
 
 CLOC四份小型结果文件另复制到R740 E0根目录对应`reports/cloc/`。该根目录的`reports/e0-cloc-test/comparison.json`汇总四份完整报告、协议、源码与运行设置，`paired_predictions.jsonl`保留709来源的四模型对应预测。相同MAE选模下，CLOC等级误差更小70张、E0更小42张、相同597张；相同F1选模下分别为44、46、619张。
 
-E0与CLOC原图测试已按本人要求查看。ConOrd已完成既定训练及验证选模；SOL和专家继续原协议，研究报告保留此次测试查看的时间和范围。
+E0与CLOC原图测试已按本人要求查看；ConOrd、SOL及三个专家后续按既定协议完成训练。研究报告保留此次测试查看的时间和范围。
 
 ## 11月20日：ConOrd与已完成专家原图测试
 
@@ -205,7 +209,19 @@ ConOrd两份均有2张跨至少两级的重度低估；重度召回为18/38，�
 
 结果统一汇总于R740专家根目录`original-test-20261120/comparison.json`，`paired_predictions.jsonl`保存709来源、E0／CLOC／ConOrd／暗光／低对比各双best的对应预测，`verify_and_compare.py`从逐图预测重建混淆矩阵并独立重算Accuracy、Macro-MAE、MAE、QWK、跨两级错误率、Macro-F1及重度低估，全部与报告一致。原始专家报告位于同目录`reports/{dark_shadow,low_contrast}/{macro_mae,macro_f1}/test_{report.json,predictions.jsonl}`；ConOrd原始报告位于A100根目录`original-test-20261120/reports/conord/`，另复制到R740汇总目录的`external/conord/`。
 
-反光原图队列PID1566814已在等待阶段取消，`glare-original-test-after-training-20261120/queue.json`记为cancelled，随后改建场景测试队列。SOL保留原图有序分类测试，A100根目录`sol-original-test-after-training-20261120/queue.json`、PID243208，等待训练manifest为success后测试最终验证双best。两机已完成原图测试的控制状态均为`original-test-20261120/state.json`、status=success。此次原图测试查看的范围与时间保留披露，剩余训练继续既定验证选模。
+反光原图队列PID1566814已在等待阶段取消，`glare-original-test-after-training-20261120/queue.json`记为cancelled，随后改建场景测试队列。SOL保留原图有序分类测试，A100根目录`sol-original-test-after-training-20261120/queue.json`、原PID243208，已于10:53:21成功完成最终验证双best测试。两机先前原图测试的控制状态均为`original-test-20261120/state.json`、status=success。此次原图测试查看的范围与时间保留披露，未据此改变选模或参数。
+
+## 11月20日：SOL完成与原图测试
+
+SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为第38轮。10:53:21自动完成两份固定best的同709张、22日期原图测试，双份结果一致：
+
+| 验证选模 | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 | 重度低估／38 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Macro-MAE／Macro-F1双best | 38 | 0.404104 | 0.476728 | 0.825950 | 4.2313%（30张） | 56.6353% | 2 |
+
+重度召回36/38，但132张预测为重度中有96张来自其他等级，重度Precision为27.27%；其中80张为中度、15张为轻度、1张为无水华。此次配置的总体五项主指标均劣于E0 Macro-F1 best及CLOC Macro-MAE best，保留为本轮固定配方的比较结果。验证与测试四份报告的混淆矩阵均独立重算Macro-MAE、MAE、Macro-F1、QWK及跨至少两级错误率，与报告一致；逐图预测条数分别为710与709。
+
+原始验证报告位于A100根目录`reports/sol/{macro_mae,macro_f1}/validation_report.json`，测试报告及逐图预测位于`sol-original-test-after-training-20261120/reports/sol/{macro_mae,macro_f1}/test_{report.json,predictions.jsonl}`；该目录`state.json`与`queue.json`均为success。A100训练源码仍为`927e68c`，测试继续使用`c4e7090`独立入口，训练参考库仅含2,128个训练来源。
 
 ## 11月20日：专家对应场景测试
 
@@ -237,13 +253,13 @@ ConOrd两份均有2张跨至少两级的重度低估；重度召回为18/38，�
 
 `scene-test-20261120/comparison.json`汇总8组固定权重×场景结果及三级强度报告；各原始输出在两评估根目录的`reports/{scene}/{macro_mae,macro_f1}/test_{report.json,predictions.jsonl}`，分档报告为`level_reports.json`。`verify_and_compare.py`核对每场景2,127个派生身份、每档同709来源与标签、专家和E0逐图顺序，从预测独立重建混淆矩阵及五项主指标，与原始报告一致。每份报告保留Accuracy、逐类P／R／F1、混淆矩阵及重度低估结构。汇总重度114张来自38来源的三档变体；两位专家Macro-F1 best的跨至少两级重度低估均为5/114，E0暗光／低对比同口径为12/114与16/114。
 
-反光于09:19核查完成7轮，继续训练；场景队列`glare-scene-test-after-training-20261120/queue.json`、PID1596352为waiting_for_training，等待训练完成后自动测试最终验证双best。输出为反光三档总体及弱／中／强分档报告，原图队列已取消且PID1566814已退出。
+反光于10:59:44完成第13轮并早停，双best最终选中第1／4轮；场景队列`glare-scene-test-after-training-20261120/queue.json`、PID1596352于11:00核查为evaluating，已自动开始最终验证双best的对应场景测试。输出为反光三档总体及弱／中／强分档报告，原图队列已取消且PID1566814已退出。
 
 ## 场景专家接续与骨干选择
 
-**11月20日08:46核查：暗光／阴影专家已完成15轮，低对比度专家已完成13轮，两者状态success；反光／波浪专家完成6轮，正在第7轮。** 暗光于02:53:21结束，低对比度于06:52:54结束，反光于06:53:21开始。控制器3552997、pipeline3578688与反光训练1149711均存活，R740 GPU1利用率99%，三个专家的双best及last均存在；日志无Traceback、显存溢出或FloatingPointError。反光最近五轮训练阶段约13.3—24.5分钟，当前最低Macro-MAE仍在第1轮，最高Macro-F1在第4轮，尚未完成训练。每个专家验证为对应场景三档共2,130张派生图，与原图方法的710张验证分开解释。随后本人要求测试，两位已完成专家于09:01完成原图双best测试；路由尚未启动。
+**11月20日11:00核查：三个专家均已训练完成，暗光15轮、低对比度13轮、反光13轮。** 暗光于02:53:21结束，低对比度于06:52:54结束，反光于06:53:21开始、10:59:44结束；均状态success。pipeline3578688于10:59:57记为success、stage=classifiers_complete、completed包含三个专家、child_pid为空，双best及last均已产出。反光最低验证Macro-MAE在第1轮，最高验证Macro-F1在第4轮。每个专家验证为对应场景三档共2,130张派生图，与原图方法的710张验证分开解释。暗光、低对比度已完成各自场景双best测试，反光对应场景测试正在自动进行；路由尚未启动。
 
-三专家验证选模记录如下；CSV的epoch从0计数，表中已换为第几轮。反光两份best为训练中的暂定结果。
+三专家最终验证选模记录如下；CSV的epoch从0计数，表中已换为第几轮。
 
 | 专家与验证选模 | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -251,8 +267,8 @@ ConOrd两份均有2张跨至少两级的重度低估；重度召回为18/38，�
 | 暗光，Macro-F1 best | 5 | 0.3282 | 0.3291 | 0.8631 | 2.39% | 67.40% |
 | 低对比度，Macro-MAE best | 1 | 0.3530 | 0.3709 | 0.8365 | 4.04% | 65.83% |
 | 低对比度，Macro-F1 best | 6 | 0.3572 | 0.3390 | 0.8522 | 3.00% | 66.28% |
-| 反光，Macro-MAE best，训练中 | 1 | 0.3197 | 0.3573 | 0.8414 | 4.27% | 67.76% |
-| 反光，Macro-F1 best，训练中 | 4 | 0.3223 | 0.3263 | 0.8571 | 3.33% | 68.78% |
+| 反光，Macro-MAE best | 1 | 0.3197 | 0.3573 | 0.8414 | 4.27% | 67.76% |
+| 反光，Macro-F1 best | 4 | 0.3223 | 0.3263 | 0.8571 | 3.33% | 68.78% |
 
 当前E0实际骨干为**SigLIP2 Base，`vit_base_patch16_siglip_384.v2_webli`**；旧Python类名`MultiCropConvNeXtV2MultiTask`仍被复用，骨干由`model_name`配置决定。本轮建议继续SigLIP2完成专家。旧形态五类的362张验证上，ConvNeXtV2 E0 Macro-F1为81.95%，早先图文SigLIP2为83.92%，后续正则化SigLIP2为81.51%；标签任务与训练配方均影响这些结果。v1.1严重程度五级尚无同划分、同配方的ConvNeXtV2对照，当前骨干选择延续已完成的E0与既有工程验证。[旧实验依据](classification-mae-plan.md#siglip2完整图文方案2026-11-12)。
 
