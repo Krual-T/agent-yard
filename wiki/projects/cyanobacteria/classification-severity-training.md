@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月20日23:49：v1.1.1 E0第28轮早停并完成双best独立验证；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮
+description: 11月21日02:34：v1.1.1八项损失对照已启动；R740跑CE＋RPS、A100跑CORN，其余六项排队，自动记录与E0同期指标
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -13,6 +13,9 @@ sources:
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-classification-v111-e0
     title: 在线快照、100项CPU回归及E0训练；核对28轮早停、完整检查点及双best独立验证报告，保留同期对比
+    author: agent:jarvis
+  - resource: command://ssh/2026-11-21-classification-v111-loss-sweep
+    title: 本人确认八项损失；157项CPU回归、八项真实GPU短测、固定源码两机正式队列及E0逐轮比较
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -68,6 +71,58 @@ sources:
 ---
 
 # 蓝藻五级严重程度分类训练
+
+## v1.1.1八项有序损失对照（2026-11-21）
+
+本人要求把此前提到的未试候选都安排训练，与E0对照，随后明确选择“先完成八项损失对照”。本轮范围为SORD、CE＋CDF/RPS、NIMA式EMD、CORAL、CORN、SugarViT式三项KL、SLACE、CE＋期望分数MSE；完整DeQA-Score、Q-Scorer、ArtiMuse另留后续。原“先讨论、不训练”的限制据本轮授权结束；范围确认见[事前判断与回答](../lifekernel-pre-question-judgments.md#2026-11-21--未试分类候选的实验范围)。
+
+**北京时间02:33:22，R740启动CE＋RPS；02:34:19，A100启动CORN。** 02:40复查两个控制器与比较记录器均存活，CE＋RPS完成第1轮、CORN完成第2轮，正式双best与last均为完整轮，分别为global_step178／356。本轮是固定超参、种子42的首轮筛选，完成后依据验证集选后续候选。
+
+首次完整轮的同期对照如下，均在相同710张验证图上计分：
+
+| 模型，第1轮 | Macro-MAE ↓ | Macro-F1 ↑ | MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E0参考 | 0.793610 | 36.1332% | 0.773239 | 0.561685 | 20.1408% |
+| CE＋RPS | 0.668529 | 37.5342% | 0.635211 | 0.656818 | 14.3662% |
+| CORN | 0.702444 | 34.1825% | 0.742254 | 0.595652 | 22.3944% |
+
+CORN第2轮Macro-MAE0.466307、Macro-F148.0525%，相对E0同第2轮分别低0.194351、高7.9107个百分点。当前仍处于早期冻结阶段，继续保留前10轮与后续双best观察；上述快照不作为最终方法排序。
+
+| 方法 | 固定目标或参数 | 启动时状态与队列 |
+| --- | --- | --- |
+| CE＋CDF/RPS，`ce_rps` | 原E0 CE＋1.0倍Squared-CDF；四个有效边界取均值 | R740训练中，随后CORAL |
+| CORAL，`coral` | 共享线性分数＋四个独立偏置，四阈值BCE求和 | R740排队 |
+| CORN，`corn` | 四条件logit，按有效样本／阈值对数归一化 | A100训练中 |
+| SORD，`sord` | `q(i|y)∝exp(-abs(i-y))`，α1 | A100第2项 |
+| NIMA式EMD，`nima_emd` | r=2的CDF均方根距离；单人标签用点分布 | A100第3项 |
+| SugarViT式三项KL，`sugar_kl` | 标签分布KL＋高斯期望KL＋相邻移位对称KL；σ0.6，三项系数均1 | A100第4项 |
+| SLACE，`slace` | 作者SLACE_max的频次邻近目标与累计概率CE，α1 | A100第5项 |
+| CE＋期望分数MSE，`ce_mse` | 原E0 CE＋0.1倍0—4级期望分数MSE | A100第6项 |
+
+### 共同条件与必要差异
+
+直接复用21:04冻结的v1.1.1清单、标签、日期组和来源顺序，训练／验证／测试为2128／710／709，614张缺少可信日期继续排除。R740的`data`链接到原E0冻结数据；A100仅重定位逐图`image`路径，其他行值保留，逐项核对三个集合的数量与五级分布，记录于`preparation.json`。在线复核的后续改动不进入本轮。
+
+沿用SigLIP2 Base五视图及同一官方图像预训练、文本原型、增强、MixUp、EMA和辅助任务；每项重新初始化分类头、优化器与EMA，未从已训练E0 checkpoint初始化。batch2×累积6、16-mixed、确定性训练、梯度检查点；骨干／头学习率5e-6／1e-4，最低5e-7，weight decay0.05，冻结5轮、预热3轮、最多60轮。保存验证Macro-MAE／Macro-F1双best，Macro-MAE早停patience12，完成后自动独立验证两份best。`recipe-verification.json`核对候选公共配置与E0一致。
+
+CE两项保留E0原有逐维类别加权与均匀平滑0.1。替换目标按原始类别的训练频次加权；SORD、高斯标签替换均匀平滑，其余有序目标用硬标签。MixUp按硬标签损失的加权期望扩展；CORN保留按当前microbatch有效风险对数归一化的公式。SLACE将精确的训练类别计数保存进checkpoint，不用验证频次或批内估计。存在性辅助项仍沿用`label>0`的历史约定。
+
+**主选模与主对照统一取五类概率argmax。** CORAL使用共享分数与自由偏置，推理时对累计概率取前缀最小值后转为五类概率；训练仍用原始阈值logit。CORN以条件概率连乘得到累计概率。独立验证另存期望等级、四舍五入预测、阈值计数预测及对应指标，作为解码诊断。Sugar KL使用作者的相邻截断向量归一化，不作首尾环绕。完整公式、配置差异与文献来源在代码仓库`docs/classification-v111-loss-sweep.md`。
+
+两机依赖均为torch2.5.1+cu121、Lightning2.5.6、Hydra1.3.2、timm1.0.28。本人随后允许升级依赖；本轮已用等价三角矩阵乘法解决CUDA浮点累加在严格确定性模式下的兼容问题，保留原环境。两台GPU吞吐与浮点结果可能不同，成绩记录保留实际主机。训练源码提交`8f957f4ce1bca5670a16009b9f579ab6cdf5979e`，已快进集成R740本地main；主标注工作区的其他改动保留，本次训练未操作标注服务。
+
+### 运行与后续查询入口
+
+| 主机 | 正式运行根 | 控制器／训练／比较记录器PID |
+| --- | --- | --- |
+| R740，GPU1，显存分配上限45% | `/data1/tsk/cyanobacteria_mae/classification-severity-v111-losses-20261121` | 1071289／1071658／1071290 |
+| A100，GPU1，显存分配上限15% | `/home/zhoujunyu/tsk-classification-severity-v111-losses-20261121` | 2726607／2726787／2726608 |
+
+R740开发工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-loss-sweep-20261121`，分支`user/tangshaokun/classification-v111-loss-sweep`；A100的`code/`由同一提交的Git bundle克隆，两个队列启动时源码均干净。工作树在后台训练期间保留。运行源码、命令、PID与启动时间在`launch.json`；状态在`sequence.json`，每项训练在`runs/<method>/`，日志在`logs/`，独立验证输出在`reports/<method>/{macro_mae,macro_f1}/`。
+
+`scripts/compare_loss_curves.py`每分钟更新运行根的`comparison.json`与`comparison.md`，合并恢复前后的CSV，保存前10轮及后续各轮的五项验证指标、两种best和相对E0同期差值。R740读取原E0的28轮CSV，A100读取同一CSV副本`baseline/`。本轮测试集保持封存；E0参考为下一节已完成的v1.1.1验证结果。
+
+验证完成：157项完整CPU回归通过，6项可选GPU测试未选；末次定向回归42项通过，Ruff通过。八项均完成真实预训练、未冻结骨干、2轮×每轮2个训练batch＋1个验证batch的独立GPU短测；A100另完成CORN同样短测。短测保留在`smoke-v2/`、`smoke-v3/`和A100的`smoke-corn/`，与正式输出隔离。首次短测暴露CUDA确定性限制，后续发现中文运行记录的编码问题；已修正等价运算并显式设置UTF-8，正式启动前全部通过。队列在每项训练及独立验证前检查空闲显存，遇子进程错误停止并保留状态，支持同源码、配置与完整轮checkpoint恢复。
 
 ## v1.1.1：分歧复核后的E0重训（2026-11-20）
 
