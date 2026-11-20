@@ -53,8 +53,8 @@ function Sidechat({ view, transferError, openOutput, openSubagent }: {
     <div className="yard-source-composer">
       <Composer ref={composer} scope={stream.hostId === 'local' ? stream.threadId : stream.hostId + ':' + stream.threadId}
         label="Work with Codex" stream={stream} historyTurns={page?.turns}
-        onSend={page ? async (text, _permission, attachments) => {
-          const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current, attachments, stream.hostId);
+        onSend={page ? async (text, _permission, attachments, clientUserMessageId) => {
+          const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current, attachments, stream.hostId, clientUserMessageId);
           if (alive.current) stream.acknowledge(turn);
         } : undefined} />
     </div>

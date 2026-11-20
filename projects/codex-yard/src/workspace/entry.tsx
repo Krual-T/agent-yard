@@ -6,7 +6,7 @@ import type { StartupHost, StartupProject, StartupProjectSelection, StartupSideb
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { AsyncQuestionsProvider } from './async-questions.tsx';
-import { Transcript, useConversation } from './conversation.tsx';
+import { HomePendingMessages, Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
 import { McpAppTabs } from './mcp-app.tsx';
@@ -713,13 +713,13 @@ function App() {
             subagents={subagents} openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
             runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
-        </WorkspaceOutputLinks> : <div className="yard-source-welcome">
+        </WorkspaceOutputLinks> : <HomePendingMessages><div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>
             <span className="inline-block max-w-full">What should we work on in <button type="button" popoverTarget={projectMenu}
               aria-haspopup="dialog" className="yard-source-home-project inline-block max-w-full cursor-interaction align-baseline break-words whitespace-normal underline decoration-text-tertiary decoration-dotted decoration-[1px] underline-offset-4 hover:text-secondary">{project.label}?</button></span>
           </> : 'What should we build?'}</div>
-        </div>}
+        </div></HomePendingMessages>}
         <div className="yard-source-composer">
           <Composer ref={composer} key={route ?? '/'} scope={id ? hostId === 'local' ? id : hostId + ':' + id : 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
             stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId} destinationKnown={!!id || homeDestinationKnown}
@@ -728,12 +728,12 @@ function App() {
               await panels.current?.openQueuedSidechat(item);
             } : undefined}
             projects={id ? undefined : { menuId: projectMenu, options: data?.projects ?? [], selected: project, select: chooseProject }}
-            onSend={stream ? page ? async (text, _permission, attachments) => {
+            onSend={stream ? page ? async (text, _permission, attachments, clientUserMessageId) => {
               const sendingGeneration = generation.current;
               const stillSelected = () => generation.current === sendingGeneration;
-              const { turn } = await sendExistingThread(stream.threadId, text, stillSelected, attachments, stream.hostId);
+              const { turn } = await sendExistingThread(stream.threadId, text, stillSelected, attachments, stream.hostId, clientUserMessageId);
               if (stillSelected()) stream.acknowledge(turn);
-            } : undefined : homeDestinationKnown ? async (text, permissionChoice, attachments) => {
+            } : undefined : homeDestinationKnown ? async (text, permissionChoice, attachments, clientUserMessageId) => {
               const sendingGeneration = generation.current;
               const stillComposing = () => generation.current === sendingGeneration && currentRoute() === '/';
               let prepared: TurnStream | undefined;
@@ -741,7 +741,7 @@ function App() {
                 const { thread, turn } = await sendNewThread(projectId, text, stillComposing, id => {
                   prepared = new TurnStream(id);
                   prepared.connect();
-                }, permissionChoice, attachments);
+                }, permissionChoice, attachments, clientUserMessageId);
                 prepared!.acknowledge(turn);
                 const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? projectId ?? null,
                   title: thread.name?.trim() || text.trim().split('\n')[0]!.slice(0, 240) || attachments[0]?.name || thread.preview?.trim() || 'New chat' };
