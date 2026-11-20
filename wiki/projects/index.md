@@ -18,12 +18,12 @@
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 * [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
 * [Fayu Service Hub](company-dashboard.md) - 法雨服务工作台；88ef7a2已部署，按本人逐条确认重建目录
-* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类与分割采用五级标注，MBAUNet的V1对照完成，开题明确MAE与二值数据集层次化两条主线
+* [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类与分割采用五级标注，MBAUNet的V1对照完成，论文主线与写作范围见学业规划
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
 * [法雨设备与服务盘点](fayu-service-hub-inventory.md) - 工作台清空前的历史盘点：8 台设备、49 项服务与资源；保留 DATGS 前后端绑定、共享资源及待核实项
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
-* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 预计11月21日前写开题报告；研究围绕分类与分割MAE、二值数据集层次化，论文题目待定
+* [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 两条主线为MAE与二值数据集层次化；11月20日本人计划本次写作不纳入分类MAE，论文题目待定
 * [LifeKernel 周期复盘](lifekernel-periodic-review-v2.md) - 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口
 * [提问前判断记录](lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel](lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
