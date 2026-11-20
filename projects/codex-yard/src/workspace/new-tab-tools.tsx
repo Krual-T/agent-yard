@@ -20,12 +20,14 @@ export function ToolMenu({ triggerButton, onCloseAutoFocus, children, label, ali
     const anchor = trigger.current.getBoundingClientRect();
     const { width, height } = surface.getBoundingClientRect();
     surface.style.left = Math.max(8, Math.min(align === 'start' ? anchor.left : anchor.right - width, innerWidth - width - 8)) + 'px';
-    surface.style.top = Math.max(8, Math.min(side === 'top' ? anchor.top - height - 4 : anchor.bottom + 4, innerHeight - height - 8)) + 'px';
+    const above = anchor.top - height - 4, below = anchor.bottom + 4;
+    const top = side === 'top' && (above >= 8 || below + height > innerHeight - 8) ? above : below;
+    surface.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
     if (!surface.contains(document.activeElement)) menuItems(surface)[0]?.focus({ preventScroll: true });
   }, [align, open, side]);
   return <>
     {React.cloneElement(triggerButton as React.ReactElement<React.ComponentPropsWithRef<'button'>>, {
-      ref: trigger, popoverTarget: id, 'aria-haspopup': 'menu', 'aria-expanded': open,
+      ref: trigger, popoverTarget: id, 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-controls': id,
     })}
     <div ref={menu} id={id} role="menu" aria-label={label} popover="auto" data-rendered={!deferContent || open}
       className={'yard-source-message-menu bg-surface-elevated-secondary/90 backdrop-blur-sm ' + className}
@@ -42,7 +44,11 @@ export function ToolMenu({ triggerButton, onCloseAutoFocus, children, label, ali
         }
       }}
       onKeyDown={event => {
-        if (!event.defaultPrevented) menuKeys(event);
+        if (event.defaultPrevented) return;
+        if (event.key === 'Tab') {
+          event.currentTarget.hidePopover();
+          trigger.current?.focus({ preventScroll: true });
+        } else menuKeys(event);
       }}>
       {(!deferContent || open) && children}
     </div>
@@ -136,8 +142,9 @@ export function ToolSubmenu({ label, icon, children, onOpen }: {
 
 const Dropdown: NewTabMenu['Dropdown'] = props => <ToolMenu {...props} label="更多工具" />;
 
-export const ToolMenuItem: NewTabMenu['Item'] = ({ onSelect, children }) =>
-  <button type="button" role="menuitem" tabIndex={-1} onClick={event => {
+export const ToolMenuItem = ({ onSelect, children, 'aria-label': label }:
+  React.ComponentProps<NewTabMenu['Item']> & Pick<React.AriaAttributes, 'aria-label'>) =>
+  <button type="button" role="menuitem" tabIndex={-1} aria-label={label} onClick={event => {
     let menu = event.currentTarget.closest<HTMLElement>('[role="menu"][popover]');
     while (menu) {
       if (menu.matches(':popover-open')) menu.hidePopover();

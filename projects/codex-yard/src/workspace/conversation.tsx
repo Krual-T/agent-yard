@@ -1,7 +1,7 @@
 import { ArrowDown, ChevronRight, CircleAlert, Pencil, Split } from 'lucide-react';
 import * as React from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
-import { memo, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../native/turn-progress.ts';
 import { history, interruptTurn, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, replaceLatestMessage } from './host.ts';
 import type { RunMessageEdit } from './composer.tsx';
@@ -12,6 +12,8 @@ import { pluginMentionPath, pluginMentionSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
+import { MessageActions } from './message-actions.tsx';
+import { ToolMenu, ToolMenuItem } from './new-tab-tools.tsx';
 import { PromptEdit } from './prompt-edit.tsx';
 import { TurnActivity } from './turn-activity.tsx';
 import { isActivity } from './turn-item-events.ts';
@@ -22,6 +24,7 @@ import { WorkspaceIcon } from './workspace-icon.tsx';
 
 let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
+let replyTime: Intl.DateTimeFormat | undefined;
 const TurnProgress = createTurnProgressSurface(React);
 const promptSeparatorGap = 3600; // seconds
 
@@ -39,32 +42,29 @@ function TurnTime({ seconds }: { seconds: number }) {
   </time>;
 }
 function MessageMore({ branch, turnId }: { branch(turnId: string): Promise<void>; turnId: string }) {
-  const id = useId();
-  const menu = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  return <>
-    <button type="button" title="More actions" aria-label="More actions" aria-haspopup="menu" aria-expanded={open}
-      className="yard-source-message-icon" popoverTarget={id}
-      onClick={event => {
-        const surface = menu.current;
-        if (!surface) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        surface.style.left = Math.max(8, Math.min(innerWidth - 170, Math.round(rect.left) + 1)) + 'px';
-        surface.style.top = (rect.top >= 46 ? Math.round(rect.top) - 38 : rect.bottom + 4) + 'px';
-      }}><WorkspaceIcon name="more" /></button>
-    <div id={id} ref={menu} popover="auto" role="menu" aria-label="More actions"
-      className="yard-source-message-menu bg-surface-elevated-secondary/90 backdrop-blur-sm"
-      onToggle={event => setOpen(event.newState === 'open')}>
-      <button type="button" role="menuitem" aria-label="Fork chat from here" autoFocus onClick={() => {
-        menu.current?.hidePopover();
-        void branch(turnId);
-      }}><Split size={16} className="rotate-90" aria-hidden="true" />Branch in new chat</button>
-    </div>
-  </>;
+  return <ToolMenu label="More actions" align="start" side="top" className="yard-source-response-menu" deferContent
+    triggerButton={<button type="button" aria-label="More actions" data-message-hint="More actions"
+      className="yard-source-message-icon" onKeyDown={event => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        if (event.currentTarget.getAttribute('aria-expanded') === 'true') return;
+        event.preventDefault();
+        event.currentTarget.click();
+      }}><WorkspaceIcon name="more" /></button>}>
+    <ToolMenuItem aria-label="Fork chat from here" onSelect={() => void branch(turnId)}>
+      <Split size={16} className="rotate-90" aria-hidden="true" />Branch in new chat
+    </ToolMenuItem>
+  </ToolMenu>;
 }
 
-const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch, changes }: {
-  text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode;
+function ReplyTime({ seconds }: { seconds: number }) {
+  const time = new Date(seconds * 1000);
+  if (!Number.isFinite(time.getTime())) return null;
+  replyTime ??= new Intl.DateTimeFormat(document.documentElement.lang, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  return <time className="yard-source-reply-time" dateTime={time.toISOString()}>{replyTime.format(time)}</time>;
+}
+
+const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch, changes, completedAt }: {
+  text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode; completedAt?: number | null;
 }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
@@ -72,10 +72,11 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
     <h4 className="sr-only">ChatGPT said:</h4>
     <MessageBody text={content} streaming={active} />
     {changes}
-    {!active && <div className="yard-source-message-actions">
-      <MessageCopy label="Copy" text={text} />
+    {!active && <MessageActions>
+      <MessageCopy label="Copy" text={text} messageAction />
       {branch && <MessageMore branch={branch} turnId={turnId} />}
-    </div>}
+      {typeof completedAt === 'number' && completedAt > 0 && <ReplyTime seconds={completedAt} />}
+    </MessageActions>}
   </article>;
 });
 
@@ -109,12 +110,12 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
             </span>)}</p>}
         </div>)}
       </div>}
-    <div className="yard-source-message-actions">
+    <MessageActions>
       {sent && Number.isFinite(sent.getTime()) && <time className="yard-source-user-message-time" dateTime={sent.toISOString()}>{timeOfDay(sent)}</time>}
-      {copyText && <MessageCopy label="Copy message" text={copyText} />}
+      {copyText && <MessageCopy label="Copy message" text={copyText} messageAction />}
       {edit && <button ref={editButton} type="button" className="yard-source-message-icon" aria-label="Edit message"
-        title="Edit message" onClick={edit}><Pencil size={14} aria-hidden="true" /></button>}
-    </div>
+        data-message-hint="Edit message" onClick={edit}><Pencil size={14} aria-hidden="true" /></button>}
+    </MessageActions>
   </div>;
 });
 
@@ -323,6 +324,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
             externalInput={waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />}
         {answers.map((item, index) => <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
+          completedAt={index === answers.length - 1 ? turn.completedAt : undefined}
           branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
           changes={index === answers.length - 1 ? changes : undefined} />)}
         {!answers.length && changes}

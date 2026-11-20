@@ -2,13 +2,18 @@ import { Check, Copy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { writeClipboardText } from '../native/browser-clipboard.ts';
 
-export function MessageCopy({ label, text, className = 'yard-source-message-icon' }: { label: string; text: string; className?: string }) {
+export function MessageCopy({ label, text, className = 'yard-source-message-icon', messageAction = false }: {
+  label: string; text: string; className?: string; messageAction?: boolean;
+}) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<number | undefined>(undefined);
+  const hint = state === 'copied' ? 'Copied' : label;
   useEffect(() => () => window.clearTimeout(timer.current), []);
   return <>
-    <button type="button" title={state === 'copied' ? 'Copied' : label} aria-label={label} className={className}
+    <button type="button" title={messageAction ? undefined : hint} aria-label={messageAction ? hint : label} className={className}
+      data-message-hint={messageAction ? hint : undefined} data-message-action={messageAction ? 'copy' : undefined}
       onClick={async event => {
+        if (messageAction && state === 'copied') return;
         const button = event.currentTarget;
         const outcome = await writeClipboardText(text).then(() => 'copied' as const, () => 'failed' as const);
         if (!button.isConnected) return;
