@@ -1,12 +1,16 @@
 ---
 type: Note
 title: "河海硕士学业与蓝藻项目规划"
-description: "11月20日晚补查无人机RGB有序分类并形成完整开题重写稿；两项候选为自适应分割与水华有序识别，待审阅"
+description: "11月21日拟题倾向采用无人机遥感影像表述；完整开题稿围绕自适应分割与水华有序识别，题名待定"
 status: stable
 generated:
   by: process:codex
-  at: 2026-11-20T22:50:33+08:00
+  at: 2026-11-21T01:44:56+08:00
 sources:
+  - id: proposal-title-uav-remote-sensing-20261121
+    resource: conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce
+    author: human:tang-shaokun
+    title: 本人倾向使用无人机遥感影像表述数据来源，并询问总题目如何拟定
   - id: proposal-rewrite-and-ordinal-classification-20261120
     resource: conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce
     author: human:tang-shaokun
@@ -80,6 +84,8 @@ sources:
 **11月20日晚，本人提出第二项工作的叙事需要调整。** 本人说明进行程度标注主要为响应水利部新行标，认为其他领域已有有序分割，贡献不宜放在标注手段本身，提出考虑将有序分割引入蓝藻应用，并要求调查分类与分割两方面的先例。本人随后提供了水利部公开征求意见公告，要求开始重写开题，又询问是否可在第二点加入有序分类，并要求专门调查无人机RGB影像的先例。上述为当前探索要求，尚未冻结最终研究范围与方法。公开稿、先行工作与助手建议统一保存于[文献核查的第二点调整](../research/cyanobacteria-proposal-literature/调研报告.md#第二项工作的定位调整)，标注工具与数据准备的实际进展继续由[自动标注试点](cyanobacteria/auto-annotation-pilot.md)维护。[本人说明](conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce)
 
 **本轮题目反馈：** 本人认为将“层次化标注”和“自适应模型选择”直接并列写入总题目的候选过于具体、直白，表达缺少概括性，并提出这样限制较大。后续继续调整总题目，研究内容沿用上方两条主线；尚未选定新题名。
+
+**2026-11-21题目用词补充：** 本人倾向使用“无人机遥感影像”表述数据来源，并要求据此重新拟定总题目。该用词偏好用于后续拟题，完整题名尚未选定。[本人说明](conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce)
 
 **开题与毕业论文的写作边界：** 开题围绕研究问题、拟研究内容及技术路线组织。本人明确要求，将上述分级实践与方案演变留到毕业论文展开，开题无需写入这段实践过程。[本轮说明](conversation://codex/01a1d764-a9dc-73f1-85a1-e06f015b41a5)
 

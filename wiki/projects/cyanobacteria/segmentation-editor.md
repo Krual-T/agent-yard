@@ -1,12 +1,12 @@
 ---
 type: Note
 title: 蓝藻五级分割区域编辑器
-description: 11月21日DeepLab辅助v1.2.1已上线7860；全量预标见实验记录，区域编辑及CPU聚类继续使用
+description: 11月21日v1.2.1按等级归组已上线；跨领域修订调研建议独立锁定、限制源等级和画笔，尚待实现
 status: stable
 tags: [cyanobacteria, segmentation, annotation]
 generated:
   by: agent:jarvis
-  at: '2026-11-21T00:07:00+08:00'
+  at: '2026-11-21T02:22:27+08:00'
 sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-deeplab-full-v121-publish
     title: DeepLab辅助v1.2.1正式上线，当前训练与部署入口见独立实验记录
@@ -82,6 +82,8 @@ sources:
 # 蓝藻五级分割区域编辑器
 
 2026-11-21，[DeepLab辅助分割v1.2.1](deeplab-ordinal-segmentation.md)已上线正式7860，支持在模型初稿上整块改级或局部圈选修订。训练、预标、效果与运行恢复入口统一见该实验记录。
+
+2026-11-21，已完成[人工修订的跨领域实践调研](../../research/cyanobacteria-segmentation-correction/调研报告.md)，核对医学、病理、GIS、图像编辑和视觉标注工具。建议优先增加仅修改选中等级、独立锁定和像素画笔；这些建议尚未进入正式工作台。当前取消勾选仅隐藏，局部圈选仍可能覆盖圈内其他等级和背景，具体操作范围见报告。
 
 2026-11-20，正式7860已增加独立的v1.3“自动五类分割”，qirz有5张待复核预标；数据、实际效果、DINOv2覆盖与上线核验统一见[自动分割试点](auto-annotation-pilot.md)。既有版本继续使用下述编辑方式。
 
