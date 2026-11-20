@@ -1,7 +1,7 @@
 import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
+import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, usesPinnedToolRenderer, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
@@ -24,6 +24,7 @@ import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
+import { SidebarSplitter } from './sidebar-splitter.tsx';
 import './workspace.css';
 import './activity-style.css';
 
@@ -44,6 +45,7 @@ const canGoForward = () => browserNavigation?.canGoForward ?? true;
 const initialRoute = currentRoute();
 const recent = sidebar();
 function openRoute(route: string): ConversationView | undefined {
+  if (usesPinnedToolRenderer(route)) return;
   const thread = parseWorkspaceThreadRoute(route);
   if (!thread) return;
   const { threadId, hostId } = thread;
@@ -384,7 +386,10 @@ function App() {
   }, []);
   useEffect(() => onThreadName(rememberName), [rememberName]);
   useEffect(() => {
-    const update = () => { generation.current++; setFault(undefined); setView(openRoute(currentRoute())); };
+    const update = () => {
+      if (usesPinnedToolRenderer(currentRoute())) { location.replace(location.href); return; }
+      generation.current++; setFault(undefined); setView(openRoute(currentRoute()));
+    };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
   }, []);
@@ -533,9 +538,14 @@ function App() {
     return () => window.removeEventListener('message', shortcut);
   }, [toggleTerminal]);
   const navigate = useCallback((to: string, prepared?: ConversationView) => {
-    generation.current++;
     const url = new URL('/', location.href);
     if (to !== '/') url.searchParams.set('initialRoute', to);
+    if (usesPinnedToolRenderer(to)) {
+      url.searchParams.set('workspaceReturn', currentRoute());
+      location.assign(url);
+      return;
+    }
+    generation.current++;
     window.history.pushState(null, '', url);
     setFault(undefined); setView(prepared ?? openRoute(to));
   }, []);
@@ -543,7 +553,7 @@ function App() {
     const receive = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'navigate-to-route' ||
           typeof event.data.path !== 'string') return;
-      if (event.data.path === '/' || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
+      if (event.data.path === '/' || usesPinnedToolRenderer(event.data.path) || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
@@ -690,6 +700,7 @@ function App() {
             await refreshSidebar(owner);
           }}
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
+        <SidebarSplitter />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
@@ -722,6 +733,7 @@ function App() {
         </div></HomePendingMessages>}
         <div className="yard-source-composer">
           <Composer ref={composer} key={route ?? '/'} scope={id ? hostId === 'local' ? id : hostId + ':' + id : 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
+            openGoal={(threadId, hostId) => panels.current?.openGoal(threadId, hostId)}
             stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId} destinationKnown={!!id || homeDestinationKnown}
             openChanges={id && hostId === 'local' ? openChanges : undefined}
             openQueuedSidechat={id && sidechats.supportsHost(hostId) ? async item => {

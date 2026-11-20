@@ -22,6 +22,8 @@ import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } fr
 import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messages.tsx';
 import { ProjectMarker } from './project-marker.tsx';
 import { pendingMessages, usePendingMessages } from './pending-messages.ts';
+import { ConversationGoal, useConversationGoal } from './conversation-goal.tsx';
+import { useConversationUsage } from './conversation-usage.tsx';
 
 const draftKey = 'composer-prompt-drafts-v1';
 const draftFilesKey = 'yard-recovered-composer-files-v1';
@@ -225,7 +227,7 @@ export type ComposerHandle = { appendOutput(type: OutputType): void; insertPlugi
   openAttachmentPicker(): void; focus(): void; stop(turnId: string): Promise<void>;
   runMessageEdit: RunMessageEdit };
 
-export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, openChanges, destinationKnown = true }: {
+export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, openGoal, openChanges, destinationKnown = true }: {
   ref?: Ref<ComposerHandle>;
   scope: string; label: string;
   projectId?: string;
@@ -236,11 +238,14 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[], clientUserMessageId: string) => Promise<void | (() => void)>;
   openQueuedSidechat?(item: QueuedSubmission): Promise<void>;
   openChanges?: OpenTurnChanges;
+  openGoal?(threadId: string, hostId: string): void;
 }) {
   const hostId = stream?.hostId ?? 'local';
   const questionOpen = useAsyncQuestionOpen();
   const historyScope = scope === 'new-conversation' ? globalHistory : scope;
   const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
+  const goal = useConversationGoal(stream?.threadId, hostId);
+  const usage = useConversationUsage(stream?.threadId, hostId);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
   const compact = questionOpen && !attachments.items.length;
   const layout = compact ? 'single-line' : 'multiline';
@@ -517,6 +522,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
           if (current()) stream.acknowledge(turn);
         }
       })} />}
+    {!blocked && goal.goal && goal.goal.status !== 'complete' && openGoal && stream &&
+      <ConversationGoal controller={goal} onEdit={() => openGoal(stream.threadId, hostId)} />}
     {request && <TurnRequestCard key={JSON.stringify([request.hostId, request.threadId, request.id])}
       request={request} edit={requestedEdit} interrupt={turnId => {
         void stop(turnId).catch(error => setFailure(error instanceof Error ? error.message : String(error)));
@@ -545,7 +552,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
         </div>
         <div className="yard-source-composer-footer">
           <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={status !== 'idle'} picker={attachmentPicker} />
-          <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} disabled={status !== 'idle'} />
+          <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle'} />
           <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
             <Mic size={16} aria-hidden="true" />
           </button>

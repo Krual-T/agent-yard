@@ -97,7 +97,7 @@ export async function listSubagents(parentId: string, hostId: string) {
 
 export { WorkspaceRequestError };
 
-function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
+export function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
   return requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
 }
 
