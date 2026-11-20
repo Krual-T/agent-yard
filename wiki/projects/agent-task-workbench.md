@@ -14,6 +14,18 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: standalone-capability-requirement-20261121
+  resource: conversation://codex/01a1f952-5f22-7763-a636-222faaedf41a
+  author: human:tang-shaokun
+  title: 本人重申Yard无需Codex App，缺实现就开发、已有能力写接入说明，并确认开发在本机进行
+- id: standalone-capability-implementation-20261121
+  resource: git://lifekernel/6eccc10b/projects/codex-yard/docs/standalone-plugins.md
+  author: agent:jarvis
+  title: 独立JavaScript、文件制品插件、Windows桌面驱动及接入文档
+- id: standalone-capability-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/standalone-integrations-20261121/validation.json
+  author: agent:jarvis
+  title: 无App环境的429项测试与11项插件验收，以及Office、浏览器和Windows实测证据
 - id: public-attachments-sync-20261119
   resource: https://github.com/Krual-T/codex-yard/commit/6ee58a59d755849947cdf39f94b42c4fc3452b05
   author: agent:jarvis
@@ -221,12 +233,16 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-19T10:45:02+08:00'
+  at: '2026-11-21T02:50:45+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
 
 **产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/codex-yard/README.zh-CN.md)和[模块AGENTS](../../projects/codex-yard/AGENTS.md)。
+
+2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；Yard 开发在我们这里的 DT-Home 进行。此次在本机主题工作树完成 `yard-node` 持久 JavaScript、`yard-artifacts` 本地 Word/PDF/表格/PPT 与模板流程，并为现有 `yard-computer` 增加 Windows 主屏驱动。浏览器复用公开 Chrome DevTools MCP，标题复用已有整理插件，通知沿用 Yard Web Push。安装、实际执行宿主的 `CODEX_HOME`、权限、依赖、迁移及回退步骤统一见[独立能力接入说明](../../projects/codex-yard/docs/standalone-plugins.md)。这些本地源码尚未发布到独立仓库，也未部署为星曜的正式插件配置。
+
+合入最新本地 `main` 后，干净源码在屏蔽 App 安装目录和用户插件缓存的环境中，通过类型检查、429 项测试及 11 项真实 CLI/插件/界面验收；JavaScript 在 Yard 连接断开后完成，重连保留变量。公开 Office 依赖完成四种文件读写、模板复用、公式重算和页面检查；公开浏览器 MCP 完成导航、填表和点击。星曜的临时 Windows 测试窗口通过截图、中文替换、滚轮、点击拖动、持锁后取消与恢复，剪贴板序列未变；该 Windows 轮次仍安装运行着 App，独立环境屏蔽验收在 Linux 进行。[私人验证记录](../../projects/codex-yard/.local/standalone-integrations-20261121/validation.json)。WSL 与共享后端调整由侧边会话处理，状态见[星曜部署页](../infrastructure/dcf-xingyao-yard.md)。
 
 现有实现保留 Codex App 的页面、功能和操作体验，并已具备Yard独立调度能力。2026-11-07，本人明确后续参照DeepSeek Superagent开源原型发展，具体目标与参考范围见下节。
 
