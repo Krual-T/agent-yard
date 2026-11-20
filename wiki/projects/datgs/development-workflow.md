@@ -1,13 +1,17 @@
 ---
 type: Decision Record
 title: DATGS 开发分支与交付约定
-description: 前后端以 develop 交付；11月18日开发机已重部署 AI4SS 5000 与 API 5006，四棵未交付或在用工作树保留
+description: 前后端以 develop 交付；11月19日开发机 AI4SS 5000 与 API 5006 已按本人要求停止
 tags: [datgs, development, branches, workflow]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-18T12:16:36+08:00
+  at: 2026-11-19T00:49:22+08:00
 sources:
+  - id: develop-shutdown-20261119
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/services-stopped-20261119.json
+    author: agent:jarvis
+    title: 按本人要求关闭开发机前后端，确认5000与5006端口释放且服务进程退出
   - id: develop-redeploy-20261118
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/develop-redeploy-20261118-115032/deployment-result.json
     author: agent:jarvis
@@ -58,6 +62,10 @@ sources:
 2026-11-11，汤少坤要求重新部署本机环境并关闭 Celery。开发机统一入口 `/home/tsk/projects/datgs/scripts/dev.sh` 已改为默认向后端传入 `--api-only`，本机联调不自动启动 Celery Worker、Beat 或 Flower；原 `--api-only` 参数继续接受。需要 Celery 时按需使用后端原启动入口。[本人要求](conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed)
 
 常用更新命令为 `./scripts/dev.sh restart all --build`，默认前端 5000、API 5006。入口及运行状态属于开发机本地文件，不提交到子仓库；同目录 `scripts/AGENTS.md` 和帮助已同步。构建、重启前仍按通用规则检查任务与共享服务占用。四体裁此次合并与部署的实际版本、验证和遗留问题见[专报撰写 Team](../zhuanbao-writing-agent-team.md)。
+
+## 11月19日：开发机前后端停服
+
+北京时间 00:49，按本人要求关闭下节部署的 AI4SS 前端与后端 API。前端通过 `dev.sh` 管理进程退出，后端使用 `shutdown_all.sh` 优雅停止；停服后确认 `5000`、`5006` 均无监听，两个主目录下已无存活的前后端服务进程。后端停止脚本同时关闭了当前实例的 Sandbox Squid 代理与网络。[停服结果](ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/services-stopped-20261119.json)
 
 ## 11月18日：开发机 develop 与 AI4SS 重部署
 

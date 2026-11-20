@@ -39,14 +39,16 @@ const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, soc
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-const checks: string[] = [], errors: string[] = [], measurements: unknown[] = [];
+const checks: string[] = [], errors: string[] = [], measurements: unknown[] = [], trajectories: unknown[] = [];
 interface ToggleProbe {
   click: number; frames: number[]; widths: number[]; initialWidth: number;
   mainPositions: number[]; initialMainPosition: number; animating: boolean[];
 }
+interface ContinuityFrame { time: number; editor: number; message: number; opacity: number }
+interface ContinuityProbe { initial: ContinuityFrame; frames: ContinuityFrame[] }
 const cpuRate = Number(process.env.AGENTS_SIDEBAR_TOGGLE_CPU_RATE ?? 1);
 const report: Record<string, unknown> = { renderer: '26.1013.40934', realDaemonUsed: false, source,
-  cpuRate, checks, errors, measurements };
+  cpuRate, checks, errors, measurements, trajectories };
 let page: Page | undefined;
 const trigger = () => page!.locator('[data-app-shell-sidebar-trigger]:visible').first();
 async function settled(open: boolean) {
@@ -56,11 +58,21 @@ async function settled(open: boolean) {
     const content = document.querySelector('#app-shell-sidebar');
     const target = content?.getBoundingClientRect().width ?? 0;
     const animating = document.getAnimations().some(animation => animation.id === 'yard-sidebar-transition' && animation.playState === 'running');
-    return !animating && (open ? width > 200 && Math.abs(width - target) < 0.5 : width < 0.5);
+    const synchronizing = (window as unknown as { workbenchAnimateSidebar?: { synchronizing?: () => boolean } })
+      .workbenchAnimateSidebar?.synchronizing?.();
+    return !synchronizing && !animating && (open ? width > 200 && Math.abs(width - target) < 0.5 : width < 0.5);
   }, open);
   await page!.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 async function toggle(open: boolean) { await trigger().click(); await settled(open); }
+async function windowZoom(zoom: number) {
+  await page!.evaluate(async value => {
+    const host = window as unknown as { electronBridge: { sendMessageFromView(message: unknown): Promise<void> } };
+    await host.electronBridge.sendMessageFromView({ type: 'persisted-atom-update', key: 'electron:window-zoom', value });
+  }, zoom);
+  await page!.waitForFunction(value => Number(getComputedStyle(document.documentElement)
+    .getPropertyValue('--codex-window-zoom') || 1) === value, zoom);
+}
 
 try {
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -98,10 +110,10 @@ try {
             probe.widths.push(document.querySelector('[data-yard-sidebar-slot], .app-shell-left-panel')?.getBoundingClientRect().width ?? 0);
             probe.mainPositions.push(anchor.getBoundingClientRect().left);
             probe.animating.push(document.getAnimations().some(animation => animation.id === 'yard-sidebar-transition' && animation.playState === 'running'));
-            if (performance.now() - probe.click < 1000) requestAnimationFrame(frame);
+            if (performance.now() - probe.click < 1000) requestAnimationFrame(() => setTimeout(frame, 0));
             else probe.done = true;
           };
-          requestAnimationFrame(frame);
+          requestAnimationFrame(() => setTimeout(frame, 0));
         }, { once: true, capture: true });
       });
       const before = await cdp.send('Performance.getMetrics');
@@ -242,6 +254,70 @@ try {
     await toggle(false); await toggle(true);
     assert.ok((await panel.boundingBox())!.width > beforeResize + 20);
     checks.push('Dragging the native resize handle changes sidebar width and survives collapse/reopen');
+
+    // A wide sidebar crosses the native Summary/Outputs layout breakpoint.
+    // Its content offset used to spring independently of the sidebar FLIP,
+    // making both the message and composer overshoot and then reverse.
+    await page.setViewportSize({ width: 1920, height: 1012 });
+    const wideHandle = await handle.boundingBox(); assert.ok(wideHandle);
+    await page.mouse.move(wideHandle.x + wideHandle.width - 2, wideHandle.y + wideHandle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(wideHandle.x + wideHandle.width + 200, wideHandle.y + wideHandle.height / 2, { steps: 8 });
+    await page.mouse.up();
+    assert.ok((await panel.boundingBox())!.width >= 500, 'Exercise the wide-sidebar layout breakpoint');
+    const previousZoom = await page.evaluate(() => Number(JSON.parse(localStorage.getItem('native-atoms') ?? '{}')['electron:window-zoom'] ?? 1));
+    for (const zoom of [1, 1.25]) {
+      await windowZoom(zoom);
+      // Allow the native resize (outside the sidebar toggle) to settle first.
+      await page.waitForTimeout(500);
+      for (let index = 0; index < 6; index++) {
+        const open = index % 2 === 1;
+        await page.evaluate(() => {
+          const main = document.querySelector('[data-app-shell-main-content-layout]')!;
+          const editor = main.querySelector('[contenteditable="true"][role="textbox"]')!;
+          const message = main.querySelector('p')!;
+          const panel = document.querySelector('.app-shell-left-panel')!;
+          const sample = () => ({ time: performance.now(), editor: editor.getBoundingClientRect().left,
+            message: message.getBoundingClientRect().left, opacity: Number(getComputedStyle(panel).opacity) });
+          const probe = { initial: sample(), frames: [] as ReturnType<typeof sample>[], done: false };
+          Object.assign(window, { yardContinuity: probe });
+          document.addEventListener('click', event => {
+            if (!(event.target instanceof Element) || !event.target.closest('[data-app-shell-sidebar-trigger]')) return;
+            const start = performance.now();
+            const frame = () => {
+              probe.frames.push(sample());
+              if (performance.now() - start < 700) requestAnimationFrame(() => setTimeout(frame, 0));
+              else probe.done = true;
+            };
+            // Sample after all rAF callbacks, including native postRender.
+            // A pre-render geometry read can observe an unpainted FLIP layout.
+            requestAnimationFrame(() => setTimeout(frame, 0));
+          }, { once: true, capture: true });
+        });
+        await trigger().click();
+        await page.waitForFunction(() => (window as unknown as { yardContinuity: { done: boolean } }).yardContinuity.done);
+        const probe: ContinuityProbe = await page.evaluate(() => (window as unknown as { yardContinuity: ContinuityProbe }).yardContinuity);
+        const paths: Record<string, { distance: number; reversePx: number; overshootPx: number }> =
+          Object.fromEntries((['editor', 'message', 'opacity'] as const).map(key => {
+            const values = [probe.initial[key], ...probe.frames.map(frame => frame[key])];
+            const direction = Math.sign(values.at(-1)! - values[0]!);
+            return [key, { distance: Math.abs(values.at(-1)! - values[0]!),
+              reversePx: Math.max(0, ...values.slice(1).map((value, i) => (values[i]! - value) * direction)),
+              overshootPx: Math.max(0, ...values.map(value => (value - values.at(-1)!) * direction)) }];
+          }));
+        trajectories.push({ zoom, open, index, paths, probe });
+        for (const key of ['editor', 'message']) {
+          assert.ok(paths[key]!.distance > 1, 'The ' + key + ' must actually move');
+          assert.ok(paths[key]!.reversePx <= 0.5 && paths[key]!.overshootPx <= 0.5,
+            `${zoom}x ${open ? 'opening' : 'closing'} ${key} must approach its final position without reversing: ${JSON.stringify(paths[key])}`);
+        }
+        assert.ok(paths.opacity!.reversePx <= 0.02, 'Sidebar opacity must not flash during a toggle');
+        assert.ok(probe.frames.some(frame => frame.opacity > 0.05 && frame.opacity < 0.95), 'The sidebar must have visible intermediate frames');
+        await settled(open);
+      }
+      checks.push(`${zoom}x zoom: wide-sidebar messages, composer and opacity remain continuous across six toggles`);
+    }
+    await windowZoom(previousZoom);
 
     for (const viewport of [{ width: 800, height: 1100 }, { width: 402, height: 874 }]) {
       await page.setViewportSize(viewport);

@@ -57,8 +57,8 @@ const recentPageRows = 20;
 recent.catch(() => {});
 
 function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThread): StartupSidebar {
-  const { projects = [], pinnedIds = [], threads = [] } = snapshot ?? {};
-  return { ...snapshot, projects, pinnedIds, threads: mergeRows([thread], threads) };
+  const { projects = [], pinnedIds = [], threads = [], selectedProjectId = null, locale = 'zh-CN' } = snapshot ?? {};
+  return { ...snapshot, projects, pinnedIds, selectedProjectId, locale, threads: mergeRows([thread], threads) };
 }
 
 function mergeRows(leading: StartupThread[], trailing: StartupThread[]) {
@@ -707,8 +707,8 @@ function App() {
         <AsyncQuestionsProvider key={route ?? '/'} stream={stream} history={page?.turns}>
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
-        {stream ? <WorkspaceOutputLinks value={page?.thread?.cwd ?
-          { cwd: page.thread.cwd, open: file => panels.current?.openOutput(file) } : null}>
+        {stream ? <WorkspaceOutputLinks value={
+          { cwd: page?.thread?.cwd ?? '', open: file => panels.current?.openOutput(file), openPage: url => panels.current?.openPage(url) }}>
           <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
             subagents={subagents} openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}

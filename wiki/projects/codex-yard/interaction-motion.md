@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 整体交互动效优化
-description: 11月18日首轮菜单进出场、HTML模式状态保留及卡片反馈已合入main；347项测试与独立界面验收通过，v35尚未部署
+description: 11月18日22:57已部署4b89a7a9/v37；首轮动效与侧栏正文回跳修复均已上线，线上两种缩放开合通过
 tags: [codex-yard, animation, interaction, performance]
 status: stable
 sources:
@@ -25,7 +25,11 @@ generated:
 
 2026-11-18，汤少坤在讨论60Hz动画的帧节奏、起动延迟和运动连续性后，反馈Yard整体感觉“卡卡的”，很多地方缺少交互细节，在他预期应有动画的状态切换处直接变化，像“闪现”，并要求开始优化。
 
-本轮实现提交为`7692c999`，经`787a04fb`合入本地`main`，资源命名空间为`/web-renderer-v35`。工作在独立主题工作树完成，正式服务尚未更新本轮代码。菜单、HTML显示模式和新标签页卡片是本轮已处理的范围；面板、列表展开与其他内容切换后续继续逐项核对。已有[侧栏开合计时与实现](sidebar-toggle-performance.md)单独维护。
+本轮实现提交为`7692c999`，经`787a04fb`合入本地`main`，初版资源命名空间为`/web-renderer-v35`。工作在独立主题工作树完成；20:45 随侧边对话自主命名修订 `3096b160` 部署到正式 8765，该次资源命名空间为 `/web-renderer-v36`，[部署证据](../../../projects/codex-yard/.local/sidechat-self-title-20261118/deployment/deployment-result.json)可核对实际来源。菜单、HTML显示模式和新标签页卡片是本轮已处理的范围；面板、列表展开与其他内容切换后续继续逐项核对。已有[侧栏开合计时与实现](sidebar-toggle-performance.md)单独维护。
+
+## 录屏追加反馈
+
+汤少坤随后提供侧栏开合录屏，指出正文会抖动、闪一下，并要求排查修复。已复现并修正侧栏与Summary位移叠加，以及125%缩放下主内容边框晚更新造成的二次布局切换；实现、对照数据和验证结果统一维护在[侧栏开合记录](sidebar-toggle-performance.md#录屏中的正文回跳与闪动2026-11-18)。本轮修复已于22:57（UTC+8）随`4b89a7a9`／v37部署到正式8765，线上100%与125%缩放的开合验证通过。
 
 ## 首轮改动
 

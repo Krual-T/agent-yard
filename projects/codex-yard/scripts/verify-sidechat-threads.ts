@@ -25,8 +25,26 @@ await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Sidecha
 await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
 let release!: () => void;
 const gate = new Promise<void>(resolve => { release = resolve; });
+let renameTo: string | undefined;
+let renameWait: Promise<void> | undefined;
+const titleTools: string[] = [], titleResults: string[] = [];
 const provider = await createCliResponsesFixture(body => {
-  const input = record(JSON.parse(body)).input;
+  const request = record(JSON.parse(body)), input = request.input;
+  if (Array.isArray(input)) for (const item of input.map(record)) {
+    if (item.type === 'function_call_output') titleResults.push(JSON.stringify(item.output));
+  }
+  if (renameTo) {
+    const names = (Array.isArray(request.tools) ? request.tools.map(record) : []).flatMap(tool =>
+      tool.type === 'namespace' && Array.isArray(tool.tools)
+        ? tool.tools.map(record).map(child => String(tool.name) + '.' + String(child.name)) : [String(tool.name)]);
+    const name = names.find(name => name.includes('codex_app') && name.endsWith('set_thread_title'));
+    assert.ok(name, 'The sidechat model receives the existing title tool');
+    titleTools.push(name);
+    const title = renameTo, wait = renameWait; renameTo = undefined; renameWait = undefined;
+    return { toolCall: { ...(name.includes('.') ? {
+      namespace: name.slice(0, name.lastIndexOf('.')), name: name.slice(name.lastIndexOf('.') + 1),
+    } : { name }), arguments: { title } }, wait };
+  }
   const user = Array.isArray(input) ? input.map(record).reverse().find(item => item.role === 'user') : null;
   const text = JSON.stringify(user);
   return text.includes('SIDECHAT_RUNNING') ? { text: 'Sidechat background response', wait: gate }
@@ -191,6 +209,8 @@ try {
   await openSidechat();
   const fork = requests.find(request => request.method === 'thread/fork')!;
   assert.equal(record(fork.params).attachToSource, true); assert.equal(record(fork.params).ephemeral, false);
+  assert.ok(String(record(fork.params).developerInstructions).includes('You may rename this side conversation with the available set_thread_title tool.'));
+  assert.ok(String(record(fork.params).developerInstructions).includes('Omit threadId so the tool targets this side conversation.'));
   const children = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id });
   assert.equal(children.data.length, 1);
   const id = children.data[0]!.id;
@@ -206,13 +226,17 @@ try {
   await capture('01-created');
   checks.push('The actual Side chat action creates a persistent attachment in the parent Summary, without a child at the sidebar root');
 
+  renameTo = '🩺 Sidechat named by its agent';
   await page!.getByRole('textbox').last().fill('SIDECHAT_REPLY');
   await page!.getByRole('textbox').last().press('Enter');
   await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 20000 });
   await openSummary(parent.id);
   const titled = (await app!.control.request('thread/read', { threadId: id, includeTurns: false })).thread;
-  assert.ok(titled.name && !/^Side chat(?: \d+)?$/.test(titled.name), 'The first prompt produces a persistent content title');
+  assert.equal(titled.name, '🩺 Sidechat named by its agent', 'The model can rename its own saved sidechat');
+  assert.equal((await app!.control.request('thread/read', { threadId: parent.id, includeTurns: false })).thread.name, 'Parent conversation');
+  assert.ok(titleResults.some(result => result.includes(id) && result.includes('🩺 Sidechat named by its agent')), 'Tool success returns to the sidechat model with its own ID');
   await row(id).getByText(titled.name, { exact: true }).waitFor();
+  checks.push('A model-generated MCP call omits threadId and renames only the sidechat; its tool result and native Summary update agree');
   await app!.control.request('thread/name/set', { threadId: id, name: 'Side chat' }, { mutating: true });
   await row(id).getByText('SIDECHAT_REPLY', { exact: true }).waitFor();
   await app!.control.request('thread/name/set', { threadId: id, name: 'Saved side conversation' }, { mutating: true });
@@ -256,6 +280,7 @@ try {
   const nestedId = nested.data[0]!.id;
   await openSummary(id);
   await row(nestedId).waitFor();
+  renameTo = '🩺 Sidechat renamed in the background'; renameWait = gate;
   await page!.getByRole('textbox').last().fill('SIDECHAT_RUNNING');
   await page!.getByRole('textbox').last().press('Enter');
   for (let attempt = 0; ; attempt++) {
@@ -274,10 +299,12 @@ try {
     await delay(50);
   }
   await openSummary(id);
+  await row(nestedId).getByText('🩺 Sidechat renamed in the background', { exact: true }).waitFor();
+  assert.equal((await app!.control.request('thread/read', { threadId: id, includeTurns: false })).thread.name, 'Saved side conversation');
   await row(nestedId).click();
   await page!.getByText('Sidechat background response', { exact: true }).waitFor();
   await capture('04-background');
-  checks.push('A sidechat can own another sidechat; closing its running panel preserves the task and its eventual reply');
+  checks.push('A nested sidechat can rename itself and finish through the permanent tool host after its running panel closes');
 
   await page!.close(); await app!.close(); await stopBackend();
   await rm(socketPath, { force: true });
@@ -288,6 +315,15 @@ try {
   await openSummary(parent.id);
   await row(id).click();
   await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 20000 });
+  renameTo = '🩺 Sidechat renamed after restart';
+  await page!.getByRole('textbox').last().fill('SIDECHAT_REPLY after restart');
+  await page!.getByRole('textbox').last().press('Enter');
+  await page!.getByText('Sidechat saved response', { exact: true }).last().waitFor({ timeout: 20000 });
+  await openSummary(parent.id);
+  await row(id).getByText('🩺 Sidechat renamed after restart', { exact: true }).waitFor({ timeout: 20000 });
+  assert.equal((await app!.control.request('thread/read', { threadId: parent.id, includeTurns: false })).thread.name, 'Parent conversation');
+  assert.equal(titleTools.length, 3);
+  checks.push('After Yard and app-server restart, the existing sidechat can call the same tool to rename itself again');
   await capture('05-restarted');
   checks.push('A new Yard process, new app-server process and new page restore the Summary child and its saved messages');
   await closeSidechat();
@@ -297,9 +333,10 @@ try {
   assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 0);
   checks.push('Archiving the only child removes the native section');
   assert.deepEqual(errors, []);
-  report.scriptedModelRequests = provider.requests; report.ok = true;
+  report.scriptedModelRequests = provider.requests; report.titleTools = titleTools; report.titleResults = titleResults; report.ok = true;
 } catch (error) {
   report.error = error instanceof Error ? error.stack : String(error);
+  report.titleTools = titleTools; report.titleResults = titleResults;
   await capture('failure').catch(() => {}); throw error;
 } finally {
   release();

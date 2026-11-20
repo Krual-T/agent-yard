@@ -7,7 +7,7 @@ import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import './message-links.css';
 
-export const WorkspaceOutputLinks = createContext<{ cwd: string; open(file: OutputFile): void } | null>(null);
+export const WorkspaceOutputLinks = createContext<{ cwd: string; open(file: OutputFile): void; openPage?(url: string): void } | null>(null);
 const StreamingMarkdown = createContext(false);
 
 const languages: Record<string, string> = { sh: 'Bash', bash: 'Bash', shell: 'Bash', ts: 'TypeScript', typescript: 'TypeScript',
@@ -90,7 +90,7 @@ function markup(tokens: Token[]): ReactNode {
 function MessageLink({ token }: { token: Tokens.Link }) {
   const workspace = useContext(WorkspaceOutputLinks);
   const href = externalLink(token.href);
-  const file = !href && workspace && workspaceOutputFromLink(token.href, workspace.cwd);
+  const file = !href && workspace?.cwd && workspaceOutputFromLink(token.href, workspace.cwd);
   const text = markup(token.tokens);
   const mention = (image?: boolean) => <span className="_Mention_a4hbb_2" data-appearance="inline-mention"
     data-font-weight="medium" data-layout="inline-flow" data-tone="accent" data-underline-on-hover="">
@@ -100,7 +100,12 @@ function MessageLink({ token }: { token: Tokens.Link }) {
     <span className="_Label_a4hbb_2">{text}</span>
   </span>;
   if (href) return <a className="yard-source-message-link _ExternalMarkdownLink_1fgd0_2 _InlineMentionFocusRing_1fgd0_2"
-    data-inline-mention-interactive="" href={href} target="_blank" rel="noopener noreferrer" title={token.title ?? undefined}>
+    data-inline-mention-interactive="" href={href} target="_blank" rel="noopener noreferrer" title={token.title ?? undefined}
+    onClick={event => {
+      if (!workspace?.openPage || !/^https?:/.test(href) || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault(); workspace.openPage(href);
+    }}>
     {mention()}
   </a>;
   if (file && workspace) return <span role="button" tabIndex={0}

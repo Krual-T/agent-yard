@@ -14,6 +14,8 @@ export interface StartupSidebar {
   threads: StartupThread[];
   projects: StartupProject[];
   pinnedIds: string[];
+  selectedProjectId: string | null;
+  locale: string;
   selectedProject?: StartupProjectSelection | null;
   nextCursor?: string | null;
 }
@@ -59,7 +61,7 @@ export function sidebarThreadProject(globals: ObjectValue, hostId: string, proje
 
 /** Only the bounded metadata needed to choose a conversation leaves the host. */
 export function startupSidebar(threads: ObjectValue[], globals: ObjectValue, receipts: Record<string, ThreadReadState> = {},
-  hostId = 'local', hostPins?: string[]): StartupSidebar {
+  hostId = 'local', hostPins?: string[], locale = 'zh-CN'): StartupSidebar {
   const local = hostId === 'local';
   const projectRoots = sidebarProjectRoots(globals, hostId);
   const pinnedProjects = new Set(Array.isArray(globals['pinned-project-ids']) ? globals['pinned-project-ids'] : []);
@@ -68,9 +70,13 @@ export function startupSidebar(threads: ObjectValue[], globals: ObjectValue, rec
     const appearance = readProjectAppearance(appearances[id]);
     return { id, label, ...(pinnedProjects.has(id) ? { pinned: true } : {}), ...(appearance ? { appearance } : {}) };
   });
+  const selected = record(globals['selected-project']);
   const projectFor = sidebarThreadProject(globals, hostId, projectRoots);
   return {
     projects,
+    locale,
+    selectedProjectId: local && selected.type === 'local' && projects.some(project => project.id === selected.projectId)
+      ? String(selected.projectId) : null,
     pinnedIds: hostPins ?? (local && Array.isArray(globals['pinned-thread-ids'])
       ? globals['pinned-thread-ids'].filter((id): id is string => typeof id === 'string') : []),
     threads: threads.filter(thread => typeof thread.id === 'string' && thread.ephemeral !== true && thread.threadSource !== 'ambient_suggestions')

@@ -9,7 +9,7 @@ export function adaptSidechatThreads(path: string, content: Buffer): Buffer {
       ['...t.ephemeral?{ephemeral:!0}:{}},d;if(n.isLocalExecutionHost',
         '...t.ephemeral?{ephemeral:!0}:{},...t.attachToSource?{attachToSource:!0,ephemeral:!1}:{}},d;if(n.isLocalExecutionHost'],
       ['Scheduled updates can’t run in temporary side chats. If the user asks for a recurring monitor here, explain that they should open the main chat or start a new chat, then set up the schedule there. Do not claim scheduled updates were set up in this side chat. Scheduling for another chat or a standalone task remains available.',
-        'This side chat is saved under its parent chat. Closing its panel preserves its history and any running task.'],
+        'This side chat is saved under its parent chat. Closing its panel preserves its history and any running task. You may rename this side conversation with the available set_thread_title tool. Use a title the user specifies; otherwise, once this side conversation\'s topic is clear, choose a concise title following the user\'s naming conventions. Omit threadId so the tool targets this side conversation. Update an automatically chosen title when the topic materially changes.'],
       // Live reads/resumes must not reinsert a child into the flat root list.
       ['!this.isConversationSuppressed(e.id)&&e.ephemeral!==!0&&e.sideConversation!==!0',
         '!this.isConversationSuppressed(e.id)&&!window.workbenchSidechatThreads.isAttached(this.params.hostId,e.id)&&e.ephemeral!==!0&&e.sideConversation!==!0'],

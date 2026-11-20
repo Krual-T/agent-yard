@@ -1,14 +1,102 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 发送气泡立即显示、模型长等待与轻量续接、附件粘贴、会话历史按需加载、HTML跨设备打开与文件预览
+description: React追发消息时间线与异步问题、iPhone输入缩放、Tailscale预览、发送气泡、附件和历史修复
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-18T17:31:06+08:00'
+  at: '2026-11-20T20:34:58+08:00'
 sources:
+- id: react-follow-up-feedback-20261120
+  resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
+  author: human:tang-shaokun
+  title: 指出追发消息被排到turn开头、Ctrl+Enter反向发送与异步问题面板异常
+- id: react-follow-up-implementation-20261120
+  resource: git://lifekernel/926de75dc486981724a4729fc62d1b1ccbd54e16/projects/codex-yard/src/workspace/turn-timeline.ts
+  author: agent:jarvis
+  title: 按原版恢复时间线、异步问题交互与工具卡片状态，修复长标题标签间距
+- id: react-follow-up-validation-20261120
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/worktrees/codex-yard/full-workspace-startup/projects/codex-yard/.local/preview-8764/verification.json
+  author: agent:jarvis
+  title: React预览8764运行926de75d，真实HTTPS读取、资源一致性与转发恢复通过
+- id: mobile-input-deployment-20261120
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-input-20261120/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署be566695，保留后端、通知和转发，正式HTTPS两档手机尺寸检查通过
+- id: mobile-input-publication-20261120
+  resource: https://github.com/Krual-T/codex-yard/commit/0d432db094195d9d42fbbfd4c09311643cfb12f7
+  author: agent:jarvis
+  title: 独立GitHub仓库同步28份文件，包含Yard全部已合入改动，CI通过
+- id: mobile-input-feedback-20261120
+  resource: conversation://codex/01a1f68e-2463-7ea3-8d96-b00e4c1fdaf5
+  author: human:tang-shaokun
+  title: 手机顶部显示异常、输入消息后页面放大，并要求考虑iPhone 15和17屏幕大小
+- id: mobile-input-validation-20261120
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-input-20261120/
+  author: agent:jarvis
+  title: 输入字号与键盘高度修复，九档触屏52项检查及App不可用时独立CLI验证
+- id: hooks-review-online-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-recovery-20261119/deployment/online-public/result.json
+  author: agent:jarvis
+  title: 正式HTTPS脚本配合隔离真实CLI，通过审批窗口、加载失败提示、草稿保留与刷新后批准验收
+- id: hooks-review-deployment-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-recovery-20261119/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765更新至005d3d82，HTTP与HTTPS资源检查通过，后端通知和两条转发保留
+- id: hooks-review-recovery-20261119
+  resource: git://lifekernel/f2c8c088/projects/codex-yard/src/native/browser-entry.ts
+  author: agent:jarvis
+  title: 复用原生提示组件，为动态组件加载失败提供主动刷新入口
+- id: hooks-review-recovery-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-recovery-20261119/
+  author: agent:jarvis
+  title: 屏蔽桌面App和个人配置后的普通测试与真实CLI审批、加载失败及刷新恢复验收
+- id: hooks-review-feedback-20261119
+  resource: conversation://codex/01a1f237-6a18-7160-809d-9897b4f3e228
+  author: human:tang-shaokun
+  title: 反馈Review hooks按钮点击无反应，刷新后确认三项待审批提示消失
+- id: hooks-review-diagnostic-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-review-20261119/result.json
+  author: agent:jarvis
+  title: 线上Hooks信任状态、旧资源404与隔离弹窗加载失败及刷新恢复对照
+- id: optimistic-attachments-online-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/optimistic-attachments-20261119/online-public/result.json
+  author: agent:jarvis
+  title: 正式HTTPS提供的v39资源配合独立后端通过九项发送界面回归
+- id: optimistic-attachments-deployment-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/optimistic-attachments-20261119/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人明确要求部署后正式8765切换至44559f9c与v39，保留后台、通知与两条转发
+- id: optimistic-attachments-request-20261119
+  resource: conversation://codex/01a1eaad-e102-7d00-83e4-146ee4ad64da
+  author: human:tang-shaokun
+  title: 反馈乐观消息遗漏图片和PDF，确认图片缩略图与文件卡片即可
+- id: optimistic-attachments-implementation-20261119
+  resource: git://lifekernel/bbd99b00/projects/codex-yard/src/native/message-submission-renderer.ts
+  author: agent:jarvis
+  title: 准备气泡复用原生图片缩略图和文件卡片，补充附件独立发送
+- id: optimistic-attachments-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/optimistic-attachments-20261119/
+  author: agent:jarvis
+  title: 旧版缺少附件的失败现场、独立界面及真实CLI附件发送验收
+- id: sidebar-web-links-request-20261119
+  resource: conversation://codex/01a1f1b7-6fe1-7d52-8e45-1c9110c7768e
+  author: human:tang-shaokun
+  title: 要求蓝色链接默认右栏与Tailscale自动转发，强调创建关闭时机、异常兜底及冲突时随机换映射
+- id: tailscale-previews-implementation-20261119
+  resource: git://lifekernel/2b1ff3dc/projects/codex-yard/src/native/development-previews.ts
+  author: agent:jarvis
+  title: 按需HTTPS预览、随机映射冲突重试、原始地址恢复及前台Serve生命周期
+- id: tailscale-previews-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/tailscale-previews-20261119/
+  author: agent:jarvis
+  title: 独立设计复审、普通测试、真实Tailscale与屏蔽桌面App后的CLI浏览器验收
+- id: sidebar-web-links-validation-20261119
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-links-20261119/
+  author: agent:jarvis
+  title: 350项普通测试与屏蔽桌面App后的独立CLI浏览器验收
 - id: send-composer-mirror-online-20261118
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-followup-20261118/online-public/result.json
   author: agent:jarvis
@@ -295,6 +383,32 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
+## React 追发消息时间线与异步问题（2026-11-20，已更新预览8764）
+
+本人确认“消息未立即出现”的一项具体原因：运行中追发的用户消息被集中排在本轮初始消息后面，实际应穿插在当时的工作过程中；同期反馈 Ctrl+Enter 无法反向发送、异步问题仅显示文字选项，以及长标题标签与新增按钮之间出现大段空白。[^react-follow-up-feedback-20261120]
+
+实现 `926de75d` 按固定原版代码和隔离浏览器对照恢复时间线：用户消息、阶段性进展、工具活动、异步问题和生成图片按事件位置排列；历史摘要与实时完整记录按共同消息ID合并，刷新后保持顺序。分段活动共用一处 Work 开合状态。任务结束时保留交互工具的消息锚点，避免切换到历史摘要时重挂载并丢失工具内状态。运行中 Ctrl/Cmd+Enter 在 Steer 与 Queue 之间反向选择，排队消息继续留在队列。[^react-follow-up-implementation-20261120]
+
+异步问题接入原版复合问题ID与回答信封，通过现有发送/steer接口回答；支持自动展开、多题选择或自由输入、收起重开、跳过时发送前面答案、修改回答和确定失败后的草稿保留。问题面板的布局、图标与选择后180毫秒推进行为从原版反推，打开时保留同一个主编辑器并切换紧凑布局。标签最大宽度改为固定238像素，新增按钮与可见标签间距由218像素恢复到4像素。[^react-follow-up-implementation-20261120]
+
+类型检查和381项普通测试通过；隔离 App Server 夹具覆盖双向反向发送、追发顺序及刷新、异步问题交互、工具当前操作和交互工具标签页，页面异常为0。固定原版UI为26.1013.40934，夹具模拟独立CLI 0.169.1协议。预览8764已更新到该提交，真实HTTPS上的入口JS与CSS和提交构建逐字节一致，保存的实际回复可见、编辑器可聚焦；现有3090至小新7860转发恢复为running。正式8765保持此前运行版本。[^react-follow-up-validation-20261120]
+
+## Hooks 审批入口点击无反应（2026-11-19，已上线）
+
+本人反馈输入框旁的 `Review hooks · 3 need approval` 图标点击后完全无反应；刷新页面后，三项待审批提示消失。同期只读查询正式8765与独立8766，当前LifeKernel目录的4项Hooks均已信任，待审批数为0。本次确认旧页面保留了过期的审批提示。[^hooks-review-feedback-20261119][^hooks-review-diagnostic-20261119]
+
+排查还复现了一条会让该入口无反应的资源加载路径：正式8765当前提供v39资源，v37、v38下的同名审批弹窗均返回404。固定界面 `26.1013.40934` 配合临时协议夹具时，正常入口可以打开包含3项Hooks的原版弹窗；将该弹窗的动态导入指向v38，点击后弹窗数为0，触发 `vite:preloadError`；恢复当前资源并刷新后，弹窗数为1。页面异常事件为0，加载失败留在控制台。用户原标签页的实际资源请求未采集，旧资源失败作为独立复现路径保留。[^hooks-review-diagnostic-20261119]
+
+首次排查通过刷新恢复使用，未修改Hooks信任配置、Yard源码或共享服务。正常点击该入口会打开原版Hooks审批窗口，可查看详情、允许选中项、允许全部或暂不处理；打开窗口本身不会批准任何Hook。
+
+后续修复 `f2c8c088` 在Yard入口监听原版资源加载器的 `vite:preloadError`，复用原生提示组件，显示“页面组件加载失败”和“刷新页面”按钮。提示保持显示，用户决定何时刷新；原版审批窗口与审批写入沿用现有流程。隔离的真实CLI `0.169.1` 配合固定界面 `26.1013.40934`，已验证正常打开与关闭不批准、弹窗资源实际404时出现提示、等待期间保留草稿与审批状态，以及点击刷新后保留草稿、恢复窗口、允许全部后信任状态持久化。[^hooks-review-recovery-20261119][^hooks-review-recovery-validation-20261119]
+
+合并同期main的项目移除修复后，固定源码 `005d3d82` 在屏蔽桌面App安装与个人Codex配置的源码导出目录中，通过类型检查、353项普通测试和上述真实CLI浏览器验收，页面异常为0。[^hooks-review-recovery-validation-20261119]
+
+2026-11-19 14:25（UTC+8），本人明确要求部署后，正式8765更新至已验收固定源码 `005d3d82`，网页进程3365214，资源v39。HTTP与Tailscale HTTPS的28项资源检查通过，包含Hooks按钮、审批弹窗和新增恢复入口。共享Codex daemon2220244与CLI `0.169.1`保持运行，调度器正常，通知密钥、订阅与偏好核对一致，两条原运行中的转发均已恢复。现有标签页刷新后加载新增的错误提示逻辑；已信任全部Hooks时，待审批入口隐藏。[^hooks-review-deployment-20261119]
+
+部署后使用正式HTTPS返回的脚本和静态资源，配合隔离的真实CLI `0.169.1`与本机脚本模型提供方，通过正常打开不批准、加载失败时提示且保留草稿、点击刷新恢复弹窗及批准结果持久化三组浏览器检查，页面异常为0。桌面App安装和个人Codex配置均被屏蔽，审批只修改临时后端。首次通过浏览器代理转发资源的验收停在启动加载阶段；改为Node读取资源正文后交给隔离页面，三组检查通过，首次失败现场与最终结果均保留。[^hooks-review-online-20261119]
+
 ## 发送后用户气泡延迟（2026-11-18，已上线）
 
 本人反馈发送后消息要过一会儿才进入对话，并明确延迟的是自己发出的消息气泡。[^send-bubble-feedback-20261118]
@@ -334,6 +448,25 @@ sources:
 2026-11-18 17:24（UTC+8），沿用既有重新部署授权，正式8765切换至固定源码 `edf068f1`，网页进程2493734，资源v31。CLI `0.169.1` 和共享daemon2220244保持原值，调度器正常；两台设备的通知密钥、订阅和偏好保留，小新原运行中的转发恢复，另一条保持停止。HTTP及Tailscale HTTPS的22项资源检查通过。[^send-composer-mirror-deployment-20261118]
 
 部署后再以正式HTTPS返回的v31脚本配合隔离协议后端复测，七项发送检查通过，页面异常为0；点击与Enter的原文气泡约31—67毫秒出现，配置读取持续等待时输入框仍为空。该轮核对的是正式部署资源在合成场景中的行为，未向真实会话发送测试消息。[^send-composer-mirror-online-20261118]
+
+### 附件即时预览（2026-11-19）
+
+本人反馈乐观显示的消息遗漏图片、PDF等附件，并确认图片缩略图与文件卡片即可。原准备消息已经保存原生附件上下文，显示层只渲染文字；普通文件选择进入 `addedFiles`，此前也没有在准备气泡中呈现。修复 `bbd99b00` 复用原生图片缩略图和文件名卡片，立即显示已有预览；PDF不额外渲染正文，实际上传与发送继续走原生路径。只发图片或文件也可创建准备消息，空白输入仍不创建；同期主分支同步后的资源版本为v39。[^optimistic-attachments-request-20261119][^optimistic-attachments-implementation-20261119]
+
+旧版夹具在图片与PDF均已准备就绪时，等待准备气泡里的PDF卡片超时；修复后，带文字和图片/PDF、无文字的图片/PDF、仅PDF、明确失败后完整重试及交接通过，页面异常为0。另以旧版适配器复现一项既有边界：带附件等待会话恢复时立即切换，再回来会保留文件而丢失文字草稿；文本独立发送的切换恢复通过。该附件草稿恢复问题仍待修复。[^optimistic-attachments-validation-20261119]
+
+同步main上的网页链接修复后，从固定源码 `44559f9c` 干净导出，屏蔽桌面App安装和个人配置；离线依赖安装、类型检查、350项普通测试及九项发送界面验收通过。独立CLI `0.169.1`、本机脚本提供方和临时OpenSSH服务下，图片、PDF、中文文件名、同名不同内容文件、Word拖入、64MiB文件、本机及SSH路径交接、失败后重新粘贴和上传时切换会话的七项检查通过，页面异常为0；固定UI为 `26.1013.40934`。合成场景中的发送原文约40—72毫秒出现。[^optimistic-attachments-validation-20261119]
+
+代码已合入本地main；首轮因未确认同项目任务对正式实例的占用而暂缓重启。本人随后明确要求“部署一下”，并要求把其他任务已合入的Yard改动一起同步远程。复查确认其他开发验证使用独立工作树、临时数据与实例；正式服务无待处理请求和调度中任务，模块源码与已验收版本一致。2026-11-19 13:03（UTC+8），正式8765从 `9279c1d8` / v37更新至 `44559f9c` / v39，网页进程3272538。共享daemon2220244和CLI `0.169.1`保持原值，通知推送密钥、两台设备的订阅与偏好保留，两条原运行中的转发均恢复。HTTP与Tailscale HTTPS的24项资源检查及入口检查通过；上一版固定源码保留供回退。该来源也包含同期已合入的网页链接默认右栏打开与预览嵌入配置。[^optimistic-attachments-deployment-20261119]
+
+部署后以正式HTTPS返回的v39资源配合可丢弃后端复测，九项发送界面检查通过，页面异常为0。本机合成场景中原文气泡约29—75毫秒出现，图片缩略图和PDF文件卡片在异步准备等待期间已显示；附件独立发送、失败后保留完整附件重试、提前Thinking顺序、输入清空、下一条草稿及队列等待均通过。首轮验收脚本沿用本地页面来源头，请求正式资源被403拒绝；修正验收请求后通过，正式服务未因此改动。远程发布对应版本与CI见[维护位置](../agent-task-workbench.md#维护位置2026-10-30确认)。[^optimistic-attachments-online-20261119]
+
+[^optimistic-attachments-online-20261119]: 私人目录中的九项结果、截图及 `deployment/online-retry.log`；真实会话与消息没有用于此轮界面夹具。
+
+[^optimistic-attachments-deployment-20261119]: 私人部署目录中的元数据、前置检查与转发前后快照；固定来源与独立验收目录保留。
+[^optimistic-attachments-request-20261119]: 本人当前会话明确反馈与缩略图建议。
+[^optimistic-attachments-implementation-20261119]: 项目自有适配器及发送回归脚本；固定上游资源保持原样。
+[^optimistic-attachments-validation-20261119]: 私人目录 `baseline-attachments/result.json`、`cancel-baseline/result.json`、`send-ui-validated/result.json` 及独立验收产物。
 
 [^send-composer-mirror-fix-20261118]: 修复及发送界面回归脚本见sources同名提交；固定上游资源未修改。
 [^send-composer-mirror-baseline-20261118]: 私人证据目录中的 `result.json` 与 `failure.png` 保留旧版配置等待时输入框重复显示原文的失败现场。
@@ -396,6 +529,22 @@ sources:
 本人随后指出新标签页同时出现顶部地址栏和中间搜索框，并明确要求修复重复入口、删除“连接 Chrome”栏。修复 `41317815` 删除“网页／页面帮助／连接 Chrome”整栏及旧远程画面控件；新标签页只保留中间的文件／网址搜索框，打开网页后显示原导航栏。浏览器回到空白页时统一发布新标签页状态，清除顶部导航及其占位。终端、侧边聊天和文件三张卡片继续使用。类型检查和240项测试通过；屏蔽桌面App安装后，真实CLI `0.164.0` 配合固定UI `26.1013.40934` 的九组浏览器验收通过，覆盖800×1100与1280×800布局、中文输入、触控、导航、刷新和空白页切换，页面异常为0；未操作实体Pad。[验收证据](../../../projects/codex-yard/.local/browser-panel-cleanup-20261117/evidence/browser/result.json)。
 
 2026-11-17 12:19（UTC+8），最终组合源码 `1e9798fe` 已合入本地 `main` 并更新正式8765，包含同期已合入的通知跳转和文件粘贴修复。网页进程1475347从固定源码包启动，资源命名空间为v14；共享Codex daemon1870678保持原进程，通知密钥、订阅和偏好核对一致，“蓝藻标注”转发恢复运行。HTTP与Tailscale HTTPS的14项资源均返回200，并核对已包含地址栏条件显示的适配；刷新Yard即可加载。[部署记录](../../../projects/codex-yard/.local/browser-panel-cleanup-20261117/deployment/deployment-result.json)。
+
+### 蓝色链接默认右栏与开发预览嵌入（2026-11-19）
+
+本人要求对话里的蓝色网页链接默认在右侧栏打开。普通点击采用该默认；Ctrl／Cmd 等修饰点击和明确选择外部浏览器仍打开访问设备的新标签页，登录等对话外入口保留原行为。实现复用原生浏览器标签和分屏动作，补齐原界面的链接预处理入口，使初始完整聊天视图也能在右侧展开网页；本机自包含 HTML 链接继续经 Yard 文件传输和隔离沙盒打开。
+
+随后本人补充：预期打开开发服务链接时自动转发相应端口，从而在右栏访问，并明确当前通过 Tailscale 访问 Yard。Jarvis 据此修正建议：预览入口复用现有 Tailscale 网络与 HTTPS 访问链路，SSH 连接不作为前提。本轮实现前，普通网页链接由访问设备浏览器直接加载；本机 `.html` 的专用读取代理仅覆盖自包含 HTML，通用应用及其资源、接口和 WebSocket 尚未接入自动转发。
+
+截图中的8764预览返回 `frame-ancestors 'self'`，浏览器因此拒绝8765页面跨端口嵌入；`127.0.0.1` 还指向访问设备。新增预览实例的 `AGENTS_EMBEDDING_ORIGINS` 配置，显式填写可信父页面的精确来源；默认仍为同源，API 和 WebSocket 的来源限制不变。经过反向代理的预览还需在代理层放行相应文档导航，远程访问使用可达的 HTTPS 入口。
+
+首轮修复通过类型检查和350项普通测试；屏蔽桌面App安装后，独立CLI `0.169.1`、固定UI `26.1013.40934` 和本机脚本提供方验证真实蓝色链接、修饰点击、初始完整视图、平板横竖屏、刷新与草稿、禁止嵌入的站点，以及另一端口的 Yard 页面。该阶段未更新正式8765。[首轮私人验收证据](../../../projects/codex-yard/.local/sidebar-links-20261119/)。
+
+本人继续要求实现，强调创建、关闭时机和异常兜底，随后提出冲突时改用随机映射。实现 `2b1ff3dc` 复用右栏与宿主通道：配置为本机 Tailscale HTTPS 来源时，本机会话的回环开发链接按需创建独立 HTTPS 入口；代理转发静态资源、API、流式响应和 WebSocket，保留目标 Host、Origin 和 HTTPS 证书校验，并为这些本机预览补齐可信父页面的嵌入权限。外部站点保留原策略。地址栏、历史和恢复状态保留原始开发地址，临时 HTTPS 地址仅供 iframe 使用；快速复用入口的状态订阅时序也已修复。
+
+映射端口由操作系统随机分配并避开既有 Serve 端口；遇到创建竞争最多换端口尝试3次，共用15秒总期限，权限和离线错误直接提示。失败会关闭本次代理及前台 Serve，用户可重试；POST 和 WebSocket 消息不自动重放。关标签页保留应用与入口；没有活动请求、流或 WebSocket，且最后活动结束45分钟后才回收入口。Yard 关闭会取消在途创建、拒绝排队请求并清理自己的入口；父进程或 IPC 子进程崩溃也会清理专属 Serve 进程组，保留既有转发配置。
+
+独立设计与冲突专项复审通过，同步最新main后的类型检查和370项普通测试通过。Linux 上使用 Tailscale `1.104.6`、独立 CLI `0.169.1` 和固定 UI `26.1013.40934`，屏蔽桌面App后完成15组真实Tailscale浏览器验收及14组本地直接访问回归，页面异常均为0；覆盖真实蓝色链接、CSS／脚本／API／WebSocket、另一Yard实例、标签切换、刷新和Yard重启恢复。另验证真实Serve端口冲突拒绝覆盖、清理前后既有配置一致，以及可信localhost证书通过、未信任证书和IP名称不匹配被拒绝。当前为本地实现成果，本轮未更新正式8765；截图中的旧8764临时预览已结束，实体Pad未验证。[行为与生命周期](../../../projects/codex-yard/docs/development-previews.md)、[私人验收证据](../../../projects/codex-yard/.local/tailscale-previews-20261119/)。
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
@@ -494,6 +643,20 @@ HTML 原先显示源码，部分对话文件链接还会进入系统打开入口
 11月1日04:01，本人再次发送截图反馈键盘仍挡住输入框。只读核对确认正式服务仍为 `ba8ec299`，HTTP与HTTPS返回的脚本均未包含新输入适配；随后本人明确要求“部署一下最新版本吧”。04:08（UTC+8），正式8765更新到 LifeKernel `main@c1df179adb752865d2ff1e3f03681881c9b5b143`，网页进程2536540，共享 daemon1870678的进程启动标识保持不变。部署前核对同项目任务、后端活动、进程和锁，确认另一活跃任务使用AI4SS独立服务；按既有双锁流程备份原状态和旧构建产物，保留原配置与固定数据目录。
 
 部署后本机HTTP和正式Tailscale HTTPS均返回新键盘适配、外层布局样式、提前加载的气泡样式及原归档适配。正式HTTPS触屏首页验证通过：输入框未自动聚焦，将可视高度模拟为460px后，输入框和发送按钮均处于可见区域；页面异常和本站资源失败均为0。本人随后回复“可以了”，确认当前使用设备上的更新效果；iPhone Safari尚无单独的真机验收记录。运行版本保存在模块 `.local/deployment.json`，该次部署、回退产物与在线验证证据位于上述私人目录的 `deployment/`。
+
+### iPhone 输入缩放与顶部布局（2026-11-20）
+
+本人发送手机截图，反馈顶部显示异常，输入消息后界面会莫名放大，并补充要求考虑 iPhone 15 和 17 的屏幕大小。本轮按两款标准机型的 3 倍像素比，分别验证393×852与402×874 CSS像素及对应横屏；屏幕分辨率来源为 [iPhone 15 官方规格](https://support.apple.com/en-us/111831)和 [iPhone 17 官方规格](https://www.apple.com/iphone-17/specs/)。
+
+隔离页面中输入文字的实际字号为14px，符合 Safari 聚焦小字号输入框时自动放大的触发条件。自有样式将触屏输入区、编辑器子节点与启动草稿输入区的实际字号保持在至少16px，并按应用自身缩放补偿；保留浏览器手动捏合缩放。窄屏移除隐藏历史按钮的占位，为标题和操作按钮释放空间，并给顶部各可见区域补齐背景与分隔线，遮住滚动正文。另发现80%应用缩放时，原百分比高度再次除以缩放系数，将481px可视区域撑至601.25px；改为按可视区域的像素高度补偿，输入区随键盘保持可见。固定上游资源保持原样。
+
+实现提交 `a9711aad`，iPhone尺寸回归提交 `311348bd`。类型检查与370项普通测试通过，侧栏12项交互回归通过。九档触屏加桌面共52项检查通过、页面异常为0，覆盖两款手机横竖屏、长标题与顶部按钮、80%／100%／125%应用缩放、启动草稿交接、键盘伸缩与滚动、关闭键盘、捏合缩放、发送与桌面聚焦。隐藏桌面App安装及个人Codex配置后，干净源码构建和类型检查通过；固定App UI为 `26.1013.40934`，独立CLI为 `0.169.1`，临时脚本提供方配合真实CLI完成402×874及桌面7项检查。上述键盘事件由Chromium合成，真实iPhone Safari聚焦缩放与软键盘仍待设备确认。验证结果、截图和私人复验脚本保存在上述证据目录。
+
+本人随后要求重新部署，并把包含其他会话成果的改动发布到GitHub，明确不要混入LifeKernel。11月20日11:13（UTC+8），正式8765更新至 `be566695`，网页进程3972241，共享daemon2220244保留原进程；通知配置、五个主机登记、调度器与两条原转发均保留。HTTP和正式HTTPS首页及14份关键资源返回200，资源命名空间为 `/web-renderer-v41`。随后直接访问正式HTTPS，在393×852与402×874、DPR 3下验证输入实际字号16px、进入页面不自动聚焦、合成481px可视区域后输入区和发送按钮可见，无横向溢出或页面异常。直接线上检查没有发送用户消息。
+
+首次切换时，私人验收脚本把嵌在HTML中的手机样式放进JS资源检查，误报后触发回退；旧进程退出等待也超时，网页曾短暂中断。恢复旧网页与转发后，先在隔离候选实例跑通HTML和全部14份资源检查，将退出等待调整为45秒，再完成正式切换。共享daemon全程保留。该次失败、恢复和成功部署的证据均在上述目录的 `deployment/`；正式运行源码为其中的 `next-source/`，不得随验证文件清理。
+
+公开发布使用独立克隆 `Krual-T/codex-yard`，从 `be566695:projects/codex-yard` 导出完整模块目录，在既有公开历史 `6ee58a5` 上新增提交 [0d432db](https://github.com/Krual-T/codex-yard/commit/0d432db094195d9d42fbbfd4c09311643cfb12f7)，正常快进推送到公开 `main`，共28份文件变化。范围包括手机修复，以及其他会话已合入的Hooks加载恢复、项目删除与去重、Tailscale自动侧栏预览等；另一会话仍在独立分支开发的工作区React改造保留其现场。五份公开开发与启动文档已在 `be566695` 清理私人路径。公开提交的目录树与源模块一致，未导入LifeKernel历史、Wiki、配置或运行数据；固定上游资源与第三方声明保持原样。[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44666409013)的依赖安装、类型检查与普通测试全部通过。
 
 ## 压缩命令与宿主接口排查（2026-11-01）
 

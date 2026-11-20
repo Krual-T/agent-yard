@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 状态归属与后端复用
-description: 11月18日按官方宿主生命周期修复预热New chat，移除内容过滤；修复待部署
+description: 后端状态归属、预热生命周期与重复项目；11月19日空LifeKernel已移除，删除按钮修复已上线
 tags: [codex-yard, app-server, state, sidebar]
 status: stable
 sources:
@@ -69,9 +69,25 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/prewarm-lifecycle
     author: agent:jarvis
     title: 真实CLI双页面生命周期与清理、三种新建入口和干净归档独立验证
+  - id: duplicate-removal-request-20261119
+    resource: conversation://codex/01a1f23b-fe23-7f90-872a-1cec614b7d90
+    author: human:tang-shaokun
+    title: 反馈两个LifeKernel且空项目无法移除，截图显示Failed to remove LifeKernel
+  - id: duplicate-removal-production-20261119
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/duplicate-project-removal-20261119/after.json
+    author: agent:jarvis
+    title: 原生项目删除后的目录复查与既有普通、归档会话归属保留
+  - id: duplicate-removal-fix-20261119
+    resource: git://lifekernel/7d720f4e/projects/codex-yard/src/native/browser-projects.ts
+    author: agent:jarvis
+    title: 接通本机项目服务，按身份处理同目录项目并兼容撤销后的原生ID别名
+  - id: duplicate-removal-validation-20261119
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/duplicate-project-removal-20261119/validation.json
+    author: agent:jarvis
+    title: 干净源码在App及个人配置不可见时通过353项测试、真实CLI与固定界面验收
 generated:
   by: agent:jarvis
-  at: '2026-11-18T12:15:06+08:00'
+  at: '2026-11-19T13:43:31+08:00'
 ---
 
 # Yard 状态归属与后端复用
@@ -100,11 +116,11 @@ CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`r
 
 本人反馈侧栏出现两个 LifeKernel，并说明新对话发送消息后，原来的 New chat 应更新成正式对话，或从空白阶段就保持隐藏。
 
-正式 CLI `0.164.0` 的只读查询确认：后端已有两个名称和根目录完全相同的项目，ID 分别以 `bf8a87b8`、`01a12bdf` 开头；创建时间均早于本次迁移。普通与归档会话均关联前者，后者两类查询都返回空。Yard 改用后端项目目录后，两条旧记录一起显示。此次保留正式项目数据，空记录尚未移除。
+正式 CLI `0.164.0` 的只读查询确认：后端已有两个名称和根目录完全相同的项目，ID 分别以 `bf8a87b8`、`01a12bdf` 开头；创建时间均早于本次迁移。普通与归档会话均关联前者，后者两类查询都返回空。Yard 改用后端项目目录后，两条旧记录一起显示。11月18日保留两条登记；空记录于11月19日移除，见下文。
 
 空白 New chat 来自 `thread/started` 对预热对话的通知。Yard把该通知转给固定界面后，界面会将其加入最近对话；即使发送另建了正式对话，空白记录仍留在页面内存中。首轮采用本人接受的“空白时隐藏”方案：保留预热状态，只在存在标题、历史预览、轮次或运行状态时显示。若预热被复用，同一会话ID随首条乐观消息显示；另建正式对话时，未使用的预热继续隐藏。过滤同时覆盖最近对话与摘要投影。
 
-修复提交为 `30bef11b`，类型检查和332项测试通过。修复前的隔离界面能复现一条空预热分别出现在项目与最近列表；修复后的项目内新建、全局新建、Ctrl+Enter后台发送均通过。隐藏桌面App与个人Codex配置后，独立 CLI `0.169.1`、脚本模型服务与固定UI `26.1013.40934` 的真实创建和首条消息验收通过，页面异常为0。同一提交的干净模块归档也在App和个人配置不可见时通过离线安装、构建、类型检查与332项测试。当前完成代码修复，正式服务尚未部署此提交。
+修复提交为 `30bef11b`，类型检查和332项测试通过。修复前的隔离界面能复现一条空预热分别出现在项目与最近列表；修复后的项目内新建、全局新建、Ctrl+Enter后台发送均通过。隐藏桌面App与个人Codex配置后，独立 CLI `0.169.1`、脚本模型服务与固定UI `26.1013.40934` 的真实创建和首条消息验收通过，页面异常为0。同一提交的干净模块归档也在App和个人配置不可见时通过离线安装、构建、类型检查与332项测试。该轮验收完成时，正式服务尚未部署此提交。
 
 本人随后追问空白判定是否优雅，以及官方有无更合适的实现。10:33对照相同版本 `26.1013.40934` 的官方已安装包，确认宿主已有明确的预热生命周期处理。`thread-prewarm-start` 经 `handlePrewarmThreadStart` 给请求标记预热；成功响应的ID交给宿主跟踪类 `KL`，初始 `visible:false`。该类过滤这些ID的 `thread/list` 记录，并拦截原始 `thread/started`；发送该ID的 `turn/start` 时，宿主调用 `publishThreadStarted`，发布同一ID一次。未使用预热有过期清理。渲染端也已有按配置核对、消费与丢弃预热的机制。
 
@@ -114,4 +130,12 @@ Yard的 `server.ts` 将 `thread-prewarm-start` 与普通 `mcp-request` 合并处
 
 未使用预热10分钟后清理，显式丢弃复用同一校验。删除前读取运行状态和分页或旧式历史；CLI `0.169.1` 对未落盘预热明确返回“首条用户消息前历史不可用”，实现按对应ID、错误码和完整响应精确识别为空历史，其他读取失败保留数据。校验期间开始首轮发送会阻止删除。宿主关闭只清运行内存和计时器，已使用的对话继续由后端保存。
 
-实现提交为 `251532f3`，真实CLI清理兼容修正为 `0bd7e90b`。类型检查和339项测试通过，覆盖通知与响应两种顺序、跨页面唯一发布、使用中的清理竞态及读取错误保留。App安装和个人配置不可见时，真实独立CLI `0.169.1` 验证双页面隐藏、首次发送同ID各发布一次、正式列表可见、未使用预热删除及已使用对话保留；固定UI `26.1013.40934` 的项目内新建、全局新建和Ctrl+Enter后台发送均通过，页面异常为0。同一最终源码 `0bd7e90b` 的干净归档在App和个人配置不可见时通过离线安装、构建、类型检查、339项测试及上述三种固定UI入口验证。修复尚未部署到正式服务。
+实现提交为 `251532f3`，真实CLI清理兼容修正为 `0bd7e90b`。类型检查和339项测试通过，覆盖通知与响应两种顺序、跨页面唯一发布、使用中的清理竞态及读取错误保留。App安装和个人配置不可见时，真实独立CLI `0.169.1` 验证双页面隐藏、首次发送同ID各发布一次、正式列表可见、未使用预热删除及已使用对话保留；固定UI `26.1013.40934` 的项目内新建、全局新建和Ctrl+Enter后台发送均通过，页面异常为0。同一最终源码 `0bd7e90b` 的干净归档在App和个人配置不可见时通过离线安装、构建、类型检查、339项测试及上述三种固定UI入口验证。该轮验收完成时，修复尚未部署到正式服务。
+
+### 空项目移除与按钮适配（2026-11-19）
+
+本人再次反馈两个LifeKernel，截图中的移除确认框提示`Failed to remove LifeKernel`。当前CLI `0.169.1`复查确认仍是上述两条历史登记：常用项目有129条普通会话和11条归档会话，另一条两类均为空。执行前保存项目记录，再次确认目标为空后，通过正式Yard的原生`project/delete`移除了`01a12bdf`记录。删除后的目录只剩常用LifeKernel；原有140条会话全部保留，并仍归属原项目。文件目录未改动，未调用会话删除接口，正式服务及共享daemon均未重启。
+
+按钮失败来自Yard缺少原版界面调用的`projects`宿主服务。本次接通本机项目操作，复用已有项目目录和会话归属接口；删除失败会恢复此前调整的归属。项目会话查询覆盖普通和归档记录。撤销恢复按项目身份创建独立记录，目录相同的其他项目继续保留；排序在解析原ID与恢复后原生ID的别名后去重，避免把项目移到自己之前。
+
+修复提交为`7d720f4e`。同一模块树的干净Git源码归档，在桌面App与个人Codex配置不可见时通过离线安装、构建、类型检查和353项测试。真实CLI `0.169.1`通过6项侧栏检查，包括同目录空项目的删除、恢复、再次删除及重启后的保留；固定UI `26.1013.40934`通过11项检查，覆盖确认框删除、撤销、重做、刷新和相邻项目会话保留，页面异常为0。空项目在线清理已经生效；按钮修复已随本次[Hooks修复部署](interaction-fixes-2026-11.md)上线。

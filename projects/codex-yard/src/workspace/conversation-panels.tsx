@@ -10,6 +10,7 @@ import { AsyncQuestionsProvider } from './async-questions.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { deleteQueuedSubmission, forkSidechat, listSidechats, resumeThread, sendExistingThread, sidechats, submitTransferredInput,
   WorkspaceRequestError, type QueuedSubmission } from './host.ts';
+import { browserAtoms, writeAtom } from './host.ts';
 import { Outputs } from './outputs.tsx';
 import { OutputPreview } from './output-preview.tsx';
 import { attachmentOutput, outputFileUrl, type OutputFile, type OutputType, type PluginMention } from './output-types.ts';
@@ -26,6 +27,7 @@ import { WorkspaceSplitter } from './workspace-splitter.tsx';
 import { McpAppTabContent, type McpAppTab } from './mcp-app.tsx';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
+import { openClientBrowser } from '../native/client-browser.ts';
 
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'chat'; view: ConversationView; error?: string } |
@@ -35,8 +37,8 @@ type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: str
   { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' } | { kind: 'mcp-app'; app: McpAppTab };
 type ToolTab = { id: string; tool: Tool };
 
-function Sidechat({ view, transferError, openOutput, openSubagent }: {
-  view: ConversationView; transferError?: string; openOutput(file: OutputFile): void; openSubagent: OpenSubagent;
+function Sidechat({ view, transferError, openOutput, openSubagent, openPage }: {
+  view: ConversationView; transferError?: string; openOutput(file: OutputFile): void; openSubagent: OpenSubagent; openPage(url: string): void;
 }) {
   const { page, fault, more } = useConversation(view);
   const composer = useRef<ComposerHandle>(null);
@@ -45,7 +47,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent }: {
   const { stream } = view;
   return <AsyncQuestionsProvider stream={stream} history={page?.turns}>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
-    <WorkspaceOutputLinks value={page?.thread?.cwd ? { cwd: page.thread.cwd, open: openOutput } : null}>
+    <WorkspaceOutputLinks value={{ cwd: page?.thread?.cwd ?? '', open: openOutput, openPage }}>
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation" openSubagent={openSubagent}
       stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
       runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
@@ -65,6 +67,7 @@ export type ConversationPanelsHandle = {
   createSidechat(): void;
   openQueuedSidechat(item: QueuedSubmission): Promise<void>;
   openOutput(file: OutputFile): void;
+  openPage(url: string): void;
   openSubagent: OpenSubagent;
   openChanges: OpenTurnChanges;
   openMcpApp(app: McpAppTab): void;
@@ -83,13 +86,23 @@ export function ConversationPanels({ ref, parentId, hostId, workspace, createOut
   openBottomTerminal(): void;
 }) {
   const summaryId = useId(), tabId = useId();
+  const browserStateKey = 'yard-source-browser-tabs:' + hostId + ':' + parentId;
+  const [savedBrowserState] = useState(() => {
+    const value = browserAtoms()[browserStateKey] as { tabs?: { id?: unknown; url?: unknown }[]; selected?: string; visible?: boolean; expanded?: boolean } | undefined;
+    const bridge = (window as ChromeWindow).workbenchChrome;
+    const entries = bridge && Array.isArray(value?.tabs) ? value.tabs.filter((row): row is { id: string; url: string } =>
+      !!row && typeof row.id === 'string' && typeof row.url === 'string' && !!parseBrowserAddress(row.url)) : [];
+    return { tabs: entries.map(({ id }) => ({ id, tool: { kind: 'browser', view: { bridge: bridge!, target: {
+      conversationId: hostId === 'local' ? parentId : hostId + ':' + parentId, browserTabId: id,
+    } } } } satisfies ToolTab)), entries, selected: value?.selected, visible: value?.visible === true, expanded: value?.expanded === true };
+  });
   const [inline, setInline] = useState(false);
   const [pinned, setPinned] = useState(true);
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const [tabs, setTabs] = useState<ToolTab[]>([]);
-  const [selected, setSelected] = useState<string>();
-  const [tabVisible, setTabVisible] = useState(false);
-  const [toolsExpanded, setToolsExpanded] = useState(false);
+  const [tabs, setTabs] = useState<ToolTab[]>(savedBrowserState.tabs);
+  const [selected, setSelected] = useState<string | undefined>(savedBrowserState.selected);
+  const [tabVisible, setTabVisible] = useState(savedBrowserState.visible);
+  const [toolsExpanded, setToolsExpanded] = useState(savedBrowserState.expanded);
   const paneRatio = useRef<number>(undefined);
   const alive = useRef(false);
   const opening = useRef(new Map<string, symbol>());
@@ -99,6 +112,26 @@ export function ConversationPanels({ ref, parentId, hostId, workspace, createOut
   const rightTrigger = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => {
+    for (const entry of savedBrowserState.entries) {
+      const view = savedBrowserState.tabs.find(tab => tab.id === entry.id)!.tool.view;
+      view.bridge.enableEmbeddedPages();
+      view.bridge.setConversationHost(view.target.conversationId, hostId);
+      view.bridge.commandEmbeddedPage(view.target, { type: 'navigate', url: entry.url });
+    }
+  }, [savedBrowserState, hostId]);
+  useEffect(() => {
+    const browsers = tabs.flatMap(tab => tab.tool.kind === 'browser' ? [{ id: tab.id, view: tab.tool.view }] : []);
+    const persist = () => {
+      const entries = browsers.map(({ id, view }) => ({ id, url: view.bridge.embeddedPage(view.target).url }));
+      // Persist source URLs; HTTPS forwarding leases are resolved again by the host.
+      void writeAtom(browserStateKey, { tabs: entries, selected,
+        visible: tabVisible && entries.some(tab => tab.id === selected), expanded: toolsExpanded }).catch(() => {});
+    };
+    persist();
+    const releases = browsers.map(({ view }) => view.bridge.subscribePage(view.target, persist));
+    return () => { for (const release of releases) release(); };
+  }, [tabs, selected, tabVisible, toolsExpanded, browserStateKey]);
   useEffect(() => {
     if (!workspace.current) return;
     const observer = new ResizeObserver(([entry]) => setInline(entry!.contentRect.width >= 1096));
@@ -248,6 +281,7 @@ export function ConversationPanels({ ref, parentId, hostId, workspace, createOut
     createSidechat() { void createChild(showTab()); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
     openOutput,
+    openPage,
     openSubagent,
     openMcpApp(app) {
       const existing = tabs.find(row => row.id === app.id);
@@ -267,12 +301,22 @@ export function ConversationPanels({ ref, parentId, hostId, workspace, createOut
     },
   }));
 
+  function openPage(url: string) {
+    openClientBrowser({ type: 'open-in-browser', url, conversationId: parentId, hostId }, message => {
+      if (typeof message.url === 'string') {
+        openBrowser(undefined, message.url);
+        setToolsExpanded(false);
+      }
+    });
+  }
+
   function openBrowser(id: string | undefined, value: string, current?: WorkspaceBrowserView) {
     const url = parseBrowserAddress(value);
     const bridge = (window as ChromeWindow).workbenchChrome;
     if (!url || !bridge) return null;
     const target = current?.target ?? { conversationId: hostId === 'local' ? parentId : hostId + ':' + parentId, browserTabId: id ?? crypto.randomUUID() };
     if (!current) bridge.enableEmbeddedPages();
+    bridge.setConversationHost(target.conversationId, hostId);
     bridge.commandEmbeddedPage(target, { type: 'navigate', url: url.href });
     if (!current) {
       const tool: Tool = { kind: 'browser', view: { bridge, target } };
@@ -388,8 +432,8 @@ export function ConversationPanels({ ref, parentId, hostId, workspace, createOut
         return <div className="yard-source-tool-panel" key={id} role="tabpanel" id={panel.panelId} aria-labelledby={panel.labelId} hidden={!visible}>
           {tool.kind === 'mcp-app' ? <McpAppTabContent app={tool.app} /> :
             tool.kind === 'output' ? <OutputPreview file={tool.file} hostId={hostId} /> : tool.kind === 'chat' ?
-            <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} /> :
-            tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} /> :
+            <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} /> :
+            tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} /> :
             tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?
             <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && stream ?

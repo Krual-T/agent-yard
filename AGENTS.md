@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Yard 整体交互动效优化](wiki/projects/codex-yard/interaction-motion.md) — 11月18日首轮菜单进出场、HTML模式状态保留及卡片反馈已合入main；347项测试与独立界面验收通过，v35尚未部署
-- [Yard 左侧对话列表启动耗时](wiki/projects/codex-yard/sidebar-startup-performance.md) — 11月18日正式4dcd2295完整工作区冷接管6.15–6.65秒；本人要求按原版工作区实际绘制和可操作验收1秒
-- [Yard 侧边对话与 Summary](wiki/projects/codex-yard/sidebar-thread-tree.md) — 11月18日已部署4dcd2295：Summary只保留原生Side chats，点击在右侧打开，名称随内容生成
-- [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 11月18日19时10分整图OV3预标注已上线7860；五级1200张重置为未标注，1188张带A区、12张漏检保留空白，旧标签已备份
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月20日22:08：v1.1.1 E0前10轮监督完成，双best均第10轮；Macro-MAE0.1904、Macro-F1 75.52%，第8轮起两项均优于v1.1同期，训练继续
+- [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
+- [蓝藻自动五类分割试点](wiki/projects/cyanobacteria/auto-annotation-pilot.md) — 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
+- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月20日晚讨论将第二点转向水华覆盖程度有序分割；公开行标与先例已核查，开题初稿待修订
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

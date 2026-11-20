@@ -14,7 +14,8 @@ export function newTabAddress(value: string): string | null {
 export function parseBrowserAddress(value: string): URL | undefined {
   try {
     const url = new URL(value);
-    if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password && url.origin !== location.origin) return url;
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password &&
+        (url.origin !== location.origin || url.pathname === '/api/local-html-preview')) return url;
   } catch { /* Invalid address */ }
 }
 
@@ -48,6 +49,8 @@ export function BrowserTab({ view, children }: { view: WorkspaceBrowserView; chi
   }
   if (page.url === 'about:blank') return children;
   const displayAddress = page.url.replace(/^http:\/\/(?=localhost[:/]|127\.|\[::1\])/i, '');
+  const source = page.src ?? page.url;
+  const sameOrigin = new URL(source).origin === location.origin;
 
   return <div className="yard-source-browser" data-codex-character-input-boundary>
     <form className="yard-source-browser-navigation" aria-label="Navigation" role="group" onSubmit={event => {
@@ -67,8 +70,10 @@ export function BrowserTab({ view, children }: { view: WorkspaceBrowserView; chi
     </form>
     {(error || page.error) && <p role="alert">{page.error ?? '请输入其他站点的不含账号密码的 HTTP 或 HTTPS 网址'}</p>}
     <section className="yard-source-browser-page" aria-label="浏览器页面">
-      <iframe key={page.revision} src={page.url} title="网页内容" sandbox="allow-scripts allow-forms allow-modals allow-downloads"
-        referrerPolicy="no-referrer" />
+      {page.loading ? <p role="status">正在连接预览…</p> : !page.error &&
+        <iframe key={page.revision} src={source} title="网页内容"
+          sandbox={'allow-scripts allow-forms allow-modals allow-downloads' + (sameOrigin ? '' : ' allow-same-origin allow-popups allow-popups-to-escape-sandbox')}
+          referrerPolicy="strict-origin-when-cross-origin" />}
     </section>
   </div>;
 }

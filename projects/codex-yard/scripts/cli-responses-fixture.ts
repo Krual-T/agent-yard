@@ -3,13 +3,16 @@ import { createServer } from 'node:http';
 /** The scripted loopback Responses fixture shared by standalone CLI checks. */
 export async function createCliResponsesFixture(reply: (body: string) => {
   text: string; commentary?: string; wait?: Promise<void>; split?: { offset: number; wait: Promise<void> };
-} | { tool: { name: string; namespace?: string; callId: string; arguments: string } }) {
+} | { tool: { name: string; namespace?: string; callId: string; arguments: string }; wait?: Promise<void> }
+  | { toolCall: { name: string; namespace?: string; arguments: object }; wait?: Promise<void> }) {
   let requests = 0;
   const server = createServer(async (request, response) => {
     let body = ''; for await (const chunk of request) body += chunk;
     if (!request.url?.endsWith('/responses')) { response.writeHead(404).end('{}'); return; }
     requests++;
-    const next = reply(body), id = 'fixture-' + crypto.randomUUID();
+    const result = reply(body), id = 'fixture-' + crypto.randomUUID();
+    const next = 'toolCall' in result ? { tool: { ...result.toolCall, callId: 'call-' + id,
+      arguments: JSON.stringify(result.toolCall.arguments) }, wait: result.wait } : result;
     response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
     const event = (type: string, value: object) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`);
     event('response.created', { response: { id, object: 'response', status: 'in_progress', output: [] } });
@@ -22,6 +25,8 @@ export async function createCliResponsesFixture(reply: (body: string) => {
       response.end();
     }
     if ('tool' in next) {
+      if (next.wait) await next.wait;
+      if (response.destroyed) return;
       const { callId, ...tool } = next.tool;
       const item = { ...tool, type: 'function_call', id: 'function-' + id, call_id: callId, status: 'completed' };
       event('response.output_item.added', { output_index: 0, item: { ...item, status: 'in_progress', arguments: '' } });

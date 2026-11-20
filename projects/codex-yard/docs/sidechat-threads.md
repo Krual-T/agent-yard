@@ -6,6 +6,8 @@
 
 空白侧边对话先显示原生 `Side chat` / `Side chat {index}` 默认名；开始交流后沿用原生内容标题生成流程，并以 App Server 保存的标题为准。尚无标题、或上一版只保存了默认名称时，使用原生标签的内容标题或消息预览。自定义标题优先保留，已有历史和名称不做批量改写。
 
+本机侧边对话复用 Yard 常驻工具宿主的 `codex_app.set_thread_title`。智能体省略 `threadId` 即可给当前侧边对话改名，标题保存到 App Server，右侧标签与父对话的 Summary 同步更新。新建侧边对话的指令明确允许在主题清楚后自主命名，遵循用户命名约定，并优先采用用户指定的名称；已经打开的侧边对话也可以直接要求它改名。关闭面板或重启后，常驻工具与保存的标题继续有效。SSH 侧边对话使用执行主机已有的工具配置，Yard 不会在远端自动安装工具。
+
 ## 后端与兼容边界
 
 本机或 SSH **实际连接的 App Server 必须为 CLI 0.169.1 或更新版本**。宿主已启用 `experimentalApi`，通过原生接口保存关系：
@@ -32,7 +34,7 @@ npm test
 flock /tmp/agents-workbench-heavy.lock npm run test:sidechat:cli
 ```
 
-独立验证脚本使用真实 CLI、一次性的 `CODEX_HOME`、本地 Responses 测试服务和 Chromium，无需个人账号或外部模型。它覆盖英文界面、空区块隐藏、原生列表去重、内容标题与改名、Summary 按需查询、右侧打开且父对话保持、关闭与重开、刷新、窄屏、嵌套子项、后台执行，以及 Yard 和 App Server 重启后的关系与消息恢复。
+独立验证脚本使用真实 CLI、一次性的 `CODEX_HOME`、本地 Responses 测试服务和 Chromium，无需个人账号或外部模型。它覆盖英文界面、空区块隐藏、原生列表去重、模型实际调用改名工具且保留父标题、Summary 按需查询、右侧打开且父对话保持、关闭与重开、刷新、窄屏、嵌套子项关闭后通过常驻工具改名与完成，以及 Yard 和 App Server 重启后的消息恢复和再次自主改名。
 
 `AGENTS_TEST_CODEX_BIN`、`AGENTS_TEST_CHROMIUM` 可选择独立依赖；离线时 `AGENTS_TEST_CONFIGURATION_SNAPSHOT` 可提供匿名配置快照。证据写入忽略目录 `.local/sidechat-threads/`，`AGENTS_SIDECHAT_EVIDENCE` 可调整输出位置。`AGENTS_TEST_MASKED_APP` 用于验收时确认被隔离的 App 安装目录为空。
 
