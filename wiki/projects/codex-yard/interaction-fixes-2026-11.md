@@ -1,7 +1,7 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: React工作区Summary、Goal、用量、设置、侧栏与乐观发送对齐，以及手机输入、预览、附件和历史修复
+description: React工作区图片Canvas编辑、Summary、Goal、用量、设置、侧栏与乐观发送对齐，以及手机输入、预览、附件和历史修复
 tags:
 - wiki-curation
 status: draft
@@ -9,6 +9,22 @@ generated:
   by: agent:jarvis
   at: '2026-11-21T00:15:12+08:00'
 sources:
+- id: image-editor-implementation-20261121
+  resource: git://lifekernel/b165e4790bad94e9b591ebd1b360c72d0f151c38/projects/codex-yard
+  author: agent:jarvis
+  title: 按固定原版接通生成图片编辑、Canvas评论、蒙版、比例与现有发送链路
+- id: image-editor-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/react-image-editor-20261121/deployment/
+  author: agent:jarvis
+  title: 屏蔽桌面App的固定源码420项测试、13组图片编辑交互及正式HTTPS只读检查
+- id: image-editor-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/react-image-editor-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765更新至b165e479，保留共享daemon、通知与两条转发，8764维持关闭
+- id: image-editor-publication-20261121
+  resource: https://github.com/Krual-T/codex-yard/commit/4a990c93e83a24fd504ba110dc8f577df6383b25
+  author: agent:jarvis
+  title: 独立仓库main同步19份Yard文件，目录树与固定模块相同，GitHub CI通过
 - id: react-parity-feedback-20261121
   resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
   author: human:tang-shaokun
@@ -419,7 +435,19 @@ sources:
 
 11月21日00:09（UTC+8），正式8765部署 `20c57a25`，网页进程4176360，共享daemon2220244与CLI `0.169.1`保留；通知、五个主机登记、调度器以及两条原运行中的转发均保留。HTTP与Tailscale HTTPS入口JS、CSS及宿主脚本返回200且与固定源码产物一致；旧8764已关闭。运行源码位于证据目录的 `next-source/`，不得当作临时验收文件清理。此前 `926de75d` 于11月20日只部署预览8764，本次成果已进入正式8765。[^react-parity-deployment-20261121][^react-follow-up-validation-20261120]
 
-公开仓库 `Krual-T/codex-yard` 的main已正常快进到 `616093d7`，新增41份文件变化，目录树与已验收Yard模块完全一致，未导入LifeKernel历史、Wiki、配置或运行数据。[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44770104472)通过。本批交付不代表全部复刻完成：生成图片Canvas编辑等主线工作继续保留，Changes仍按本人要求暂缓。[^react-parity-publication-20261121]
+公开仓库 `Krual-T/codex-yard` 的main随后正常快进到 `616093d7`，新增41份文件变化，目录树与这批Yard模块完全一致，未导入LifeKernel历史、Wiki、配置或运行数据。[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44770104472)通过。后续图片编辑交付见下文。[^react-parity-publication-20261121]
+
+### 生成图片编辑与Canvas（2026-11-21，已部署8765）
+
+沿用原版 `26.1013.40934` 的组件、样式和协议证据，补齐生成图片的单图与Canvas视图切换、跨轮图片汇总、缩略图、多选、下载、缩放、点击评论、移除区域及撤销重做、去背景和五档宽高比。图片编辑继续使用原对话的编辑器实例，布局移动保留普通草稿、附件和编辑历史；评论按图片顺序和归一化坐标提交，移除区域提交原尺寸黑白蒙版。生成图附件直接进入图片输入，普通文件继续走既有附件协议。[^image-editor-implementation-20261121]
+
+空闲时图片编辑沿用 `turn/start` 的 `image_edit` 标记；运行中沿用既有Steer或Queue，不额外中断当前轮次。复用乐观发送和消息ID去重，上传与明确发送失败保留可恢复内容；回执不明时保留待确认状态并等待正式事件接替。打开面板后持续读取当前历史与实时流，修复结果写入历史后仍显示旧加载占位的问题，新生成图片可在同一图片条目中接替占位。[^image-editor-implementation-20261121]
+
+固定源码合入 `b165e479`，从干净模块导出并屏蔽 `/usr/lib/chatgpt`、`/opt` 后，通过类型检查、420项普通测试和13组隔离图片编辑交互。交互检查覆盖评论与实际提交顺序、蒙版字节、草稿与编辑器保留、Steer/Queue、上传与发送拒绝、回执不明、实时生成交接及上传期间切换会话，页面异常为0；此前普通图片展示与12组追发回归也通过。图片交互使用隔离协议后端，没有调用真实模型生成图片，SSH图片编辑路径尚未验证。正式HTTPS只读复核通过Goal、输入区、侧栏拖动入口、9个Side chats默认收起与展开限高、设置进入与返回，未发送真实消息或修改Goal。[^image-editor-validation-20261121]
+
+11月21日01:47（UTC+8），正式8765部署 `b165e479`，网页进程11890，运行目录为本批证据下的 `next-source/`。共享daemon2220244、CLI `0.169.1`、五个主机登记、通知和调度器保留，两条原运行中的转发恢复，8764继续关闭；HTTP及正式HTTPS的入口与三个发布资源均检查通过。独立GitHub main已快进到 `4a990c93`，19份文件变化，目录树与固定Yard模块相同，未导入LifeKernel内容，[CI](https://github.com/Krual-T/codex-yard/actions/runs/44786464872)通过。[^image-editor-deployment-20261121][^image-editor-publication-20261121]
+
+完整复刻仍在继续：图片首次使用引导、图片上下文菜单、缩略轨道滚轮交互，以及SSH图片编辑的实际验证尚未完成；Changes继续暂缓，完整工作区冷启动低于1秒也尚未重新验收。
 
 ## Hooks 审批入口点击无反应（2026-11-19，已上线）
 
