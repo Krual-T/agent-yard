@@ -170,7 +170,8 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
 }) {
   const request = useTurnRequest(stream.threadId, stream.hostId);
   const live = useSyncExternalStore(stream.subscribe, stream.read);
-  const turns = useMemo(() => mergeLiveTurns(page?.turns, live), [page?.turns, live]);
+  const inspectedTurnId = useSyncExternalStore(stream.subscribe, stream.readInspectedTurn);
+  const turns = useMemo(() => mergeLiveTurns(page?.turns, live, inspectedTurnId), [page?.turns, live, inspectedTurnId]);
   const [openedAt] = useState(() => Date.now() / 1000);
   const last = turns.at(-1);
   const latestMessages = last?.items.filter(item => item.type === 'userMessage');
@@ -311,7 +312,8 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
           read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
         {(active || turn.items.length > 0) &&
           <TurnActivity stream={stream}
-            turn={turn} awaitingEdit={awaitingEdit} pendingRequest={!!waiting} subagents={subagents} openSubagent={openSubagent}
+            turn={turn} toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
+            pendingRequest={!!waiting} subagents={subagents} openSubagent={openSubagent}
             waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
             externalInput={waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />}
         {answers.map((item, index) => <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}

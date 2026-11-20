@@ -12,19 +12,21 @@ function items(previous: readonly ThreadItemSummary[], incoming: readonly Thread
   return [...merged.values()];
 }
 
-function interruptedActivity(saved: TurnSummary, observed: readonly ThreadItemSummary[]) {
-  return saved.status === 'interrupted' && saved.itemsView !== 'full' ? observed.filter(isActivity) : [];
+function retainedActivity(saved: TurnSummary, observed: readonly ThreadItemSummary[], inspectedTurnId?: string) {
+  return saved.itemsView !== 'full' && (saved.status === 'interrupted' || saved.id === inspectedTurnId)
+    ? observed.filter(isActivity) : [];
 }
 
-/** Terminal history owns the prompt and final reply. A stopped turn can still
- * show the activity already on screen while its full saved activity loads. */
-export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: readonly WorkspaceTurn[]): readonly WorkspaceTurn[] {
+/** Terminal history owns the prompt and final reply. Keep visible activity
+ * while a stopped or inspected turn loads its full saved activity. */
+export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: readonly WorkspaceTurn[],
+  inspectedTurnId?: string): readonly WorkspaceTurn[] {
   if (!live.length) return history;
   const merged = new Map<string, WorkspaceTurn>(history.map(turn => [turn.id, turn]));
   for (const turn of live) {
     const saved = merged.get(turn.id);
     if (saved && saved.status !== 'inProgress') {
-      const activity = interruptedActivity(saved, turn.items);
+      const activity = retainedActivity(saved, turn.items, inspectedTurnId);
       if (activity.length || turn.diff !== undefined || turn.retryMessage !== undefined) {
         merged.set(turn.id, { ...saved,
           items: activity.length ? items(activity, saved.items) : saved.items,
@@ -42,6 +44,7 @@ export class TurnStream {
   readonly threadId: string;
   readonly hostId: string;
   private readonly turns = new Map<string, WorkspaceTurn & { historyOwned?: true }>();
+  private inspectedTurnId?: string;
   private readonly finishedItems = new Map<string, Set<string>>();
   private activeHistoryAnchor?: { turnId: string; itemId?: string };
   private readonly listeners = new Set<() => void>();
@@ -55,6 +58,7 @@ export class TurnStream {
 
   readonly read = () => this.snapshot;
   readonly readSources = () => this.sourceSnapshot;
+  readonly readInspectedTurn = () => this.inspectedTurnId;
   readonly subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
@@ -73,6 +77,15 @@ export class TurnStream {
     window.removeEventListener('message', this.receive);
     if (this.frame !== undefined) window.cancelAnimationFrame(this.frame);
     this.frame = undefined;
+  }
+
+  inspectTool(turnId: string) {
+    if (this.inspectedTurnId === turnId) return;
+    if (this.inspectedTurnId !== undefined && this.turns.get(this.inspectedTurnId)?.status === 'completed') {
+      this.dropHistoryActivity(this.inspectedTurnId);
+    }
+    this.inspectedTurnId = turnId;
+    this.schedule();
   }
 
   private receive = (event: MessageEvent) => {
@@ -95,6 +108,7 @@ export class TurnStream {
     if (params.threadId !== this.threadId) return;
     if (message.method === 'thread/reverted') {
       this.turns.clear();
+      this.inspectedTurnId = undefined;
       this.finishedItems.clear();
       this.activeHistoryAnchor = undefined;
       this.sourceItems = new Map();
@@ -163,7 +177,7 @@ export class TurnStream {
     this.activeHistoryAnchor = latest?.status === 'inProgress' ? { turnId: latest.id, itemId: latest.items.at(-1)?.id } : undefined;
     for (const turn of turns) if (turn.status !== 'inProgress') {
       const live = this.turns.get(turn.id);
-      const activity = live ? interruptedActivity(turn, live.items) : [];
+      const activity = live ? retainedActivity(turn, live.items, this.inspectedTurnId) : [];
       if (live && (activity.length || live.diff !== undefined || live.retryMessage !== undefined)) {
         if (!live.historyOwned || live.items.length !== activity.length || live.status !== turn.status) {
           this.turns.set(turn.id, {
@@ -189,14 +203,17 @@ export class TurnStream {
     const revision = this.historyRevision;
     const activity = await load(this.threadId, turnId, this.hostId);
     if (revision !== this.historyRevision) throw new Error('The conversation changed while loading activity.');
-    const settled = this.turns.get(turnId);
-    if (settled?.historyOwned && settled.status === 'interrupted' && settled.items.length) {
-      if (settled.diff !== undefined || settled.retryMessage !== undefined) this.turns.set(turnId, { ...settled, items: [] });
-      else this.turns.delete(turnId);
-      this.schedule();
-    }
+    if (this.dropHistoryActivity(turnId)) this.schedule();
     this.rememberSources(turnId, activity, true);
     return activity;
+  }
+
+  private dropHistoryActivity(turnId: string) {
+    const settled = this.turns.get(turnId);
+    if (!settled?.historyOwned || !settled.items.length) return false;
+    if (settled.diff !== undefined || settled.retryMessage !== undefined) this.turns.set(turnId, { ...settled, items: [] });
+    else this.turns.delete(turnId);
+    return true;
   }
 
   private rememberSources(turnId: string, incoming: readonly ThreadItemSummary[], full = false) {

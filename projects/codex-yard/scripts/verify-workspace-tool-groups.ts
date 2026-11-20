@@ -199,9 +199,24 @@ async function verifyTimeline(url: string) {
 
   if (probeWorkSettlement) {
     const scenario = process.argv.find(arg => arg.startsWith('--work-case='))?.slice('--work-case='.length) ?? 'auto-open';
-    assert.ok(['auto-open', 'manual-close', 'inspect-tool', 'read-earlier', 'user-stop'].includes(scenario));
+    assert.ok(['auto-open', 'manual-close', 'inspect-tool', 'inspect-result', 'inspect-result-close', 'read-earlier', 'user-stop'].includes(scenario));
+    const inspectResult = scenario === 'inspect-result' || scenario === 'inspect-result-close';
+    const manuallyFold = scenario === 'manual-close' || scenario === 'inspect-result-close';
+    const expectOpen = inspectResult && !manuallyFold;
+    const stopping = scenario === 'user-stop';
     notify('turn/started', { turn });
-    finish(commandItem('settle-check', 'Checked the disposable sample', root));
+    const checked = commandItem('settle-check', 'Checked the disposable sample', root);
+    const toolOutput = transcript.getByText('Checked the disposable sample', { exact: true });
+    if (inspectResult) {
+      notify('item/started', { item: { ...checked, status: 'inProgress', exitCode: null, aggregatedOutput: null }, startedAtMs: Date.now() });
+      const running = transcript.getByRole('button', { name: 'Running fixture-command', exact: true }).first();
+      await running.waitFor();
+      notify('item/completed', { item: checked, completedAtMs: Date.now() });
+      turn.items.push(checked);
+      await running.press('Enter');
+      await transcript.getByRole('button', { name: 'Ran fixture-command', exact: true }).last().click();
+      await toolOutput.waitFor();
+    } else finish(checked);
     if (scenario === 'inspect-tool') {
       const group = transcript.getByRole('button', { name: /^(?:Thinking|Ran fixture-command)$/ }).first();
       await group.click();
@@ -213,7 +228,8 @@ async function verifyTimeline(url: string) {
     const progress = transcript.getByText(note, { exact: true });
     await working.waitFor();
     await progress.waitFor();
-    if (scenario === 'manual-close') {
+    if (inspectResult) await toolOutput.waitFor();
+    if (manuallyFold) {
       await working.click();
       await transcript.getByRole('button', { name: /^Working/, expanded: false }).last().waitFor();
     }
@@ -224,7 +240,7 @@ async function verifyTimeline(url: string) {
     const before = await working.getAttribute('aria-expanded');
     const liveProgress = await progress.isVisible();
     assert.equal(liveProgress, true, 'The current progress stays visible even with Working folded.');
-    if (scenario === 'manual-close') {
+    if (manuallyFold) {
       await page.mouse.move(2, 2);
       // The reference's activity transition can continue after aria-expanded flips.
       await working.evaluate(() => new Promise<void>(done => setTimeout(done, 450)));
@@ -234,52 +250,49 @@ async function verifyTimeline(url: string) {
     const answer = 'Reply: ' + scenario;
     say('settle-answer', answer, 'final_answer');
     await transcript.getByText(answer, { exact: true }).waitFor();
-    let releaseStoppedDetails = () => {};
-    const stoppedDetails = new Promise<void>(resolve => { releaseStoppedDetails = resolve; });
+    const holdDetails = source && (stopping || expectOpen);
+    let releaseDetails = () => {};
+    const savedDetails = new Promise<void>(resolve => { releaseDetails = resolve; });
     const detailReads = fake.calls('thread/items/list').length;
-    if (scenario === 'user-stop') {
-      if (source) fake.handlers.set('thread/items/list', async params => {
-        if (params.threadId === mainId && params.turnId === turn.id) await stoppedDetails;
-        return fake.defaultResult('thread/items/list', params);
-      });
+    if (holdDetails) fake.handlers.set('thread/items/list', async params => {
+      if (params.threadId === mainId && params.turnId === turn.id) await savedDetails;
+      return fake.defaultResult('thread/items/list', params);
+    });
+    if (stopping) {
       await page.getByRole('button', { name: /^Stop(?: generating)?$/, exact: true }).last().click();
       assert.equal((await fake.waitForCall('turn/interrupt'))?.params.turnId, turn.id);
     }
-    turn.status = scenario === 'user-stop' ? 'interrupted' : 'completed';
+    turn.status = stopping ? 'interrupted' : 'completed';
     turn.durationMs = 4_000;
     thread.status = { type: 'idle' };
     notify('turn/completed', { turn });
+    // The summary's final reply is distinct from the notification's live copy.
+    // Wait for that reply to prove that the summary was applied with details still held.
+    const savedReply = holdDetails && expectOpen ? 'Reply from the saved summary.' : answer;
+    turn.items.find(item => item.id === 'settle-answer')!.text = savedReply;
     notify('thread/status/changed', { status: thread.status });
-    const settled = transcript.getByRole('button', { name: 'Worked for 4s', exact: true });
-    if (scenario === 'user-stop') {
-      await working.waitFor({ state: 'hidden' });
-      const label = transcript.getByText(/^(?:Activity|You stopped(?: after .*)?)$/).last();
+    try {
+      const label = stopping ? transcript.getByText(/^(?:Activity|You stopped(?: after .*)?)$/).last() :
+        transcript.getByRole('button', { name: 'Worked for 4s', exact: true, expanded: expectOpen });
       await label.waitFor();
-      try {
-        if (source) assert.equal((await fake.waitForCall('thread/items/list', detailReads + 1))?.params.turnId, turn.id);
-        await progress.waitFor();
-        await transcript.getByText(answer, { exact: true }).waitFor();
-        const result = { scenario, liveProgress, label: await label.textContent(), progress: await progress.isVisible() };
-        assert.equal(await transcript.getByText('Loading activity…', { exact: true }).isVisible(), false);
-        console.log(JSON.stringify(result));
-        await writeFile(join(output, 'work-settlement.json'), JSON.stringify(result, null, 2) + '\n');
-        await snapshot('work-' + scenario);
-        if (source) turn.items.find(item => item.id === 'settle-progress')!.text = 'Saved activity from the full turn.';
-      } finally {
-        releaseStoppedDetails();
-      }
-      if (source) {
-        await transcript.getByText('Saved activity from the full turn.', { exact: true }).waitFor();
-        assert.equal(await progress.isVisible(), false);
-      }
-      return;
+      if (holdDetails) assert.equal((await fake.waitForCall('thread/items/list', detailReads + 1))?.params.turnId, turn.id);
+      await transcript.getByText(savedReply, { exact: true }).waitFor();
+      await progress.waitFor({ state: expectOpen || stopping ? 'visible' : 'hidden' });
+      if (!stopping) await toolOutput.waitFor({ state: 'hidden' });
+      assert.equal(await transcript.getByText('Loading activity…', { exact: true }).isVisible(), false);
+      const result = { scenario, before, liveProgress, label: (await label.textContent())?.trim(),
+        after: await label.getAttribute('aria-expanded'), progress: await progress.isVisible(), output: await toolOutput.isVisible() };
+      console.log(JSON.stringify(result));
+      await writeFile(join(output, 'work-settlement.json'), JSON.stringify(result, null, 2) + '\n');
+      if (holdDetails) turn.items.find(item => item.id === 'settle-progress')!.text = 'Saved activity from the full turn.';
+    } finally {
+      releaseDetails();
     }
-    await settled.waitFor();
-    const result = { scenario, before, liveProgress, after: await settled.getAttribute('aria-expanded'), progress: await progress.isVisible() };
-    assert.equal(result.after, 'false');
-    assert.equal(result.progress, false, 'The final reply replaces the preview on completion.');
-    console.log(JSON.stringify(result));
-    await writeFile(join(output, 'work-settlement.json'), JSON.stringify(result, null, 2) + '\n');
+    await snapshot('work-' + scenario);
+    if (holdDetails) {
+      await transcript.getByText('Saved activity from the full turn.', { exact: true }).waitFor();
+      assert.equal(await progress.isVisible(), false);
+    }
     await snapshot('work-' + scenario);
     return;
   }
@@ -594,7 +607,7 @@ async function verifyTimeline(url: string) {
     notify('turn/completed', { turn });
     notify('thread/status/changed', { status: thread.status });
     const work = transcript.getByRole('button', { name: 'Worked for 42s', exact: true });
-    await work.waitFor();
+    await transcript.getByRole('button', { name: 'Worked for 42s', exact: true, expanded: true }).waitFor();
     await page.reload({ waitUntil: 'commit' });
     await transcript.getByText(final, { exact: true }).waitFor({ timeout: 25_000 });
     await work.press('Enter');
@@ -763,19 +776,20 @@ async function verifyTimeline(url: string) {
     thread.status = { type: 'idle' };
     notify('turn/completed', { turn });
     notify('thread/status/changed', { status: thread.status });
-    const completed = transcript.getByRole('button', { name: 'Worked for 42s', exact: true });
+    const completed = transcript.getByRole('button', { name: 'Worked for 42s', exact: true, expanded: true });
     await completed.waitFor();
+    await summary.waitFor();
+    await transcript.getByRole('button', { name: 'Ran commands', exact: true, expanded: false }).waitFor();
     await recordScroll('turn-completed');
     // Capture the automatic transition before making any manual disclosure changes.
     await snapshot('activity-stage-turn-complete');
-    const collapsedByFixture = await completed.getAttribute('aria-expanded') === 'true';
-    if (collapsedByFixture) await completed.click();
+    await completed.click();
     await finalAnswer.waitFor();
     await unWrap.waitFor();
     await keyword.waitFor();
     await summary.waitFor({ state: 'hidden' });
     assert.equal(await editor.evaluate(element => element.textContent), 'Draft after tools');
-    await recordScroll(collapsedByFixture ? 'work-manually-collapsed' : 'work-already-collapsed');
+    await recordScroll('work-manually-collapsed');
     await writeFile(join(output, 'activity-stage-scroll.json'), JSON.stringify(scrollStages, null, 2) + '\n');
     await snapshot('activity-stage-settled-answer');
     await measure('activity-stage-code-layout', { block, keyword, codeSource, wrap: unWrap, copy: copyCode });

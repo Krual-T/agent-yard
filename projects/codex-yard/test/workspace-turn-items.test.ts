@@ -67,6 +67,18 @@ test('interrupted summaries keep observed activity until full history replaces i
   assert.deepEqual(mergeLiveTurns([full], [live]), [full]);
 });
 
+test('a completed summary only carries over activity for the inspected turn', () => {
+  const command = { id: 'cmd', type: 'commandExecution', aggregatedOutput: 'Observed command result' };
+  const answer = { id: 'saved-answer', type: 'agentMessage', phase: 'final_answer', text: 'Saved reply' };
+  const observed = [{ id: 'turn', status: 'completed', items: [command,
+    { ...answer, id: 'activity-answer', text: 'Stale reply' }] }] satisfies WorkspaceTurn[];
+  const saved: TurnSummary = { id: 'turn', status: 'completed', itemsView: 'summary', items: [answer] };
+  assert.deepEqual(mergeLiveTurns([saved], observed, 'another-turn'), [saved]);
+  assert.deepEqual(mergeLiveTurns([saved], observed, saved.id), [{ ...saved, items: [command, answer] }]);
+  const full: TurnSummary = { ...saved, itemsView: 'full', items: [{ ...command, aggregatedOutput: 'Saved command result' }, answer] };
+  assert.deepEqual(mergeLiveTurns([full], observed, saved.id), [full]);
+});
+
 test('the latest turn diff wins over item patches and reports files and line counts', () => {
   const diff = 'diff --git a/report.md b/report.md\n--- a/report.md\n+++ b/report.md\n@@ -1 +1,2 @@\n-old\n+new\n++++ heading\n' +
     'diff --git a/old.md b/new.md\nsimilarity index 100%\nrename from old.md\nrename to new.md\n' +
