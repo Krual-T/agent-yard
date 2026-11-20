@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: 11月20日分类新版已上线7860；4161张重新未复核，以v1.1人工标注对照SigLIP2，875张分歧可用双类别筛选检查
+description: 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
 status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
@@ -9,7 +9,7 @@ generated:
   at: '2026-11-20T20:08:29+08:00'
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
-    title: 本人要求以v1.1人工标注和SigLIP预测组合筛选不一致场景、全部重新未复核并优化UI；先暂缓服务更新，随后明确要求现在更新
+    title: 本人要求以v1.1人工标注和SigLIP预测组合筛选分歧、重置复核并优化UI；授权上线后继续复核，要求冻结v1.1.1并重训E0
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-classification-disagreement-review
     title: 分类新轮次与紧凑UI已在7860上线，运行4184149、进程3878363；7个数据库备份、最新v1.1基线、SigLIP2预测和875张分歧均核验通过
@@ -192,6 +192,8 @@ R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69m
 预测、完整副本预演、测试日志、界面截图和切换记录统一保存在R740 `/data1/tsk/cyanobacteria_mae/classification-disagreement-review-20261120/`：`predictions/`为全量预测，`validation/`为截图与浏览器验收，`handoff.json`、`delivery-status.json`已更新为实际上线状态，`post-deploy-checks.json`保存正式只读核验。成功切换目录为 `deploy-20261120T120440Z/`，含旧源码、7个数据库的`backup/`、运行日志、逐表保留结果和`restore.txt`；分类新轮次另有正式版本下的 `backups/before-review-round-20261120T120449299442Z/review.sqlite3`。任务工作树和临时预览此前已回收，主题分支保留；本轮没有待执行的切换，勿重复重置。恢复前先停止写入并备份全部当前库，保留本轮后续新增的人工决定。
 
 ## 当前分类标签
+
+**2026-11-20 21:04，本人新一轮分类复核后的有效标签已冻结为v1.1.1，并于21:08启动SigLIP2 E0重训。** 发布采用本轮新人工标签优先、其余沿用冻结v1.1人工基线的规则，逐张记录标签来源。快照、类别分布、固定划分和训练进程统一见[本轮训练记录](classification-severity-training.md#v111分歧复核后的e0重训2026-11-20)。网页继续在原v1.1复核轮次写入，v1.1.1是独立发布快照；后续在线修改另行保存，不会进入本次冻结训练。
 
 **2026-11-19，汤少坤确认分类 v1.1 已重新标注完毕。** 同日只读查询主标注库确认 `4161/4161` 张的 `label` 均非空，0—4级分别为821、770、1507、849、214张。本人要求按此前代码重训E0，并继续有序分类研究；已冻结独立SQLite快照和新清单，运行配置、当前进度及后续查询入口见[五级分类E0训练](classification-severity-training.md)。上述数量为本日快照。
 

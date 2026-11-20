@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月20日分类新版已上线7860；4161张重新未复核，以v1.1人工标注对照SigLIP2，875张分歧可用双类别筛选检查
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月20日21:08：v1.1.1已冻结并启动SigLIP2 E0，4161张有效标签沿用固定6∶2∶2与双best；此前v1.1对照与pooled记录保留
+- [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
 - [蓝藻自动五类分割试点](wiki/projects/cyanobacteria/auto-annotation-pilot.md) — 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月20日已形成七部分开题Markdown初稿，围绕自适应分割与二值数据集层次化；题目和进度待审
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月20日15:31：pooled完成5轮验证，双best仍为第2／1轮；同按Macro-MAE选模时，pooled五项场景验证指标均略优于路由
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

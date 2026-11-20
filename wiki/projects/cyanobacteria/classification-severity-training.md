@@ -1,12 +1,18 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月20日15:31：pooled完成5轮验证，双best仍为第2／1轮；同按Macro-MAE选模时，pooled五项场景验证指标均略优于路由
+description: 11月20日21:08：v1.1.1已冻结并启动SigLIP2 E0，4161张有效标签沿用固定6∶2∶2与双best；此前v1.1对照与pooled记录保留
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
 sources:
+  - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
+    title: 本人完成新一轮分类复核，要求记为1.1.1并重新训练一次E0
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-classification-v111-e0
+    title: 在线只读快照、v1.1人工基线继承、固定划分、100项CPU回归、真实GPU短测及独立E0后台启动
+    author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
     author: human:tang-shaokun
@@ -59,6 +65,29 @@ sources:
 
 # 蓝藻五级严重程度分类训练
 
+## v1.1.1：分歧复核后的E0重训（2026-11-20）
+
+本人要求将重新标注后的版本记为 **v1.1.1**，并用该版本重新训练一次E0。北京时间21:04:08从在线库取得一致SQLite快照：4161张中，本轮人工复核380张，271张相较本轮冻结的v1.1基线改类；3781张尚未在本轮复核，沿用`original_label`中的v1.1人工决定。有效标签统一取`coalesce(label, original_label)`，各清单逐张保留本轮复核状态及标签来源；原始快照保留在线库的v1.1元数据，发布清单和训练协议记录为v1.1.1。0—4级总数为`[825,765,1667,788,116]`。相较11月19日E0实际训练快照，共281张有效标签变化，包含两次冻结间的后续人工修改。
+
+本轮继承上一轮6∶2∶2清单的来源、顺序和日期分组；614张缺少可信日期继续排除。标签更新后，集合分布如下：
+
+| 集合 | 总数 | 日期数 | 0无水华 | 1无明显水华 | 2轻度 | 3中度 | 4重度 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| expert_train | 2128 | 37 | 414 | 378 | 813 | 464 | 59 |
+| val | 710 | 25 | 139 | 125 | 298 | 130 | 18 |
+| test | 709 | 22 | 139 | 122 | 278 | 150 | 20 |
+
+**21:08:17正式启动，当前为running。** 骨干为SigLIP2 Base `vit_base_patch16_siglip_384.v2_webli`，使用同一外部图像预训练权重重新初始化，分类头及优化器重新开始。模型、损失、增强、训练器和回调配置与上一轮E0核对一致；类别权重按本轮训练标签重新计算。种子42、batch2×累积6、GPU1显存上限45%、最多60轮；以验证Macro-MAE早停，patience12，同时分别保存Macro-MAE最小和Macro-F1最大的两份best。训练成功后控制器自动独立验证两份best。
+
+- 主机／源码：`hhu-lab-3090-tsk`，`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-e0`；分支`user/tangshaokun/classification-v111-e0`，提交`bf08e4fc59a7c60c3961cc08f74c2cd3dbcb188b`，启动时Git干净，已快进集成R740本地main。
+- 数据与运行根：`/data1/tsk/cyanobacteria_mae/classification-severity-v111-622-20261120`；`data/protocol.json`、`data/source/review.sqlite3`和`data/splits/`为独立冻结产物，`release-verification.json`保存版本及逐项核对结果。
+- 控制器／训练PID：4095467／4095609；`launch.json`记录启动来源和命令，`sequence.json`记录实时状态，日志为`logs/e0.log`。训练产物为`runs/e0/`，最终独立验证报告写入`reports/e0/{macro_mae,macro_f1}/`。
+- 验证：100项CPU测试通过，6项可选GPU测试未选中；使用真实新清单和预训练权重完成2个训练batch、1个验证batch的隔离GPU短测，成功保存双best及last。正式进程随后确认在GPU1计算；短测结果不作为模型成绩。依赖仍为torch2.5.1+cu121、torchvision0.20.1+cu121、Lightning2.5.6、Hydra1.3.2、timm1.0.28，记录于`recipe-verification.json`。
+
+本轮训练和默认验证阶段不执行测试集推理。本次标签修订参考了旧E0对全量4161张的预测，包含既有验证与测试来源；后续报告需注明此轮模型辅助复核过程及标签版本。v1.1的旧成绩继续对应旧标签。在线标注库和7860服务持续运行，后续新增人工修改不会自动进入已冻结的v1.1.1训练。工作树仍由训练占用，保留至运行结束。
+
+## v1.1训练背景
+
 2026-11-19，本人确认分类v1.1重新标注完成，要求沿用此前代码重训E0，并在A100逐个尝试CLOC、ConOrd、SOL。详细检查后，本人确定采用**按拍摄日期整组隔离、尽量平衡五级分布的6∶2∶2**，并明确**Macro-MAE和Macro-F1双保存best**。E0与有序方法均从同一外部图像预训练权重重新开始。本人随后授权专家训练并要求比较测试表现；E0、CLOC双best均已完成同709张原图测试，三场景专家接续本轮E0。
 
 ## 11月19日详细检查与划分候选
@@ -88,6 +117,8 @@ sources:
 划分依据：[Google训练／验证／测试指南](https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets)、[scikit-learn分组说明](https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data)。
 
 ## 当前训练
+
+本节保留v1.1训练与对照的运行记录；最新v1.1.1 E0见[本轮重训](#v111分歧复核后的e0重训2026-11-20)。
 
 **北京时间2026-11-19 17:10:50，E0与A100对照队列已按双best协议正式重启。** E0在R740 GPU1；A100 GPU1启动时被助手安排先跑额外普通CE对照，18:59已暂停该额外实验并切换CLOC→ConOrd→SOL。启动状态和产物均由独立控制器维护，训练不依赖对话保持开启。
 
