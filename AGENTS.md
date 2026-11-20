@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — R740的7860标注工作台；分类分歧复核与新版UI已验证待上线，正式复核状态保留，含版本、恢复及多人分工入口
-- [蓝藻自动五类分割试点](wiki/projects/cyanobacteria/auto-annotation-pilot.md) — 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
+- [蓝藻自动五类分割试点](wiki/projects/cyanobacteria/auto-annotation-pilot.md) — 11月20日v1.3已上线7860，qirz有5张待复核预标；GPT五图mIoU41.54%，DINOv2发现7个全账号空白簇
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月20日已形成七部分开题Markdown初稿，围绕自适应分割与二值数据集层次化；题目和进度待审
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月20日15:31：pooled完成5轮验证，双best仍为第2／1轮；同按Macro-MAE选模时，pooled五项场景验证指标均略优于路由
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->

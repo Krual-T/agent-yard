@@ -7,7 +7,7 @@
 ## 文档
 
 * [蓝藻标注工作台：多人协作](annotation-collaboration.md) - 11月19日19时44分10fce60已上线7860，聚类前后端提速，五版标签与账号逐行保留，成员视图及分类双筛选可用
-* [蓝藻自动五类分割试点](auto-annotation-pilot.md) - 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
+* [蓝藻自动五类分割试点](auto-annotation-pilot.md) - 11月20日v1.3已上线7860，qirz有5张待复核预标；GPT五图mIoU41.54%，DINOv2发现7个全账号空白簇
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
