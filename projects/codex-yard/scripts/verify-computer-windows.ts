@@ -84,11 +84,14 @@ const desktop = new WindowsDesktop({ run(script, signal) {
   [StructLayout(LayoutKind.Sequential)] public struct FixturePoint { public int x,y; public FixturePoint(int x,int y) {this.x=x;this.y=y;} }
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(FixturePoint point);
   [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr handle, uint flags);
+  [DllImport("user32.dll")] public static extern bool GetCursorPos(out FixturePoint point);
   public static void CheckFixture(int x, int y) { if(GetAncestor(WindowFromPoint(new FixturePoint(x,y)),2).ToInt64()!=${windowHandle}) throw new Exception("Pointer target is outside the disposable fixture; no input sent."); }
+  public static void CheckScrollFixture() { FixturePoint point; if(!GetCursorPos(out point)) throw new Exception("Cannot check the fixture pointer; no input sent."); CheckFixture(point.x,point.y); }
 `).replace('public static void Send(Input[] values) {', `public static void Send(Input[] values) {
     if(GetForegroundWindow().ToInt64()!=${windowHandle}) throw new Exception("Disposable fixture lost focus before SendInput; no input sent.");
 `).replace('if ($events.Count) { [YardDesktop]::Send', `if ($a.type -in @('click','move')) { [YardDesktop]::CheckFixture($a.x,$a.y) }
   if ($a.type -eq 'drag') { [YardDesktop]::CheckFixture($a.fromX,$a.fromY); [YardDesktop]::CheckFixture($a.toX,$a.toY) }
+  if ($a.type -eq 'scroll') { [YardDesktop]::CheckScrollFixture() }
   if ($events.Count) { [YardDesktop]::Send`).replace('switch ($a.type) {', `if ($a.type -eq 'wait') { [IO.File]::WriteAllText(${literal(join(root, 'waiting'))}, 'entered') }
   switch ($a.type) {`);
   assert.notEqual(guarded, script);
