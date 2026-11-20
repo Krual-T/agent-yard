@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月20日晚讨论将第二点转向水华覆盖程度有序分割；公开行标与先例已核查，开题初稿待修订
+- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月20日晚补查无人机RGB有序分类并形成完整开题重写稿；两项候选为自适应分割与水华有序识别，待审阅
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月20日22:24：v1.1.1 E0完成12轮、正在第13轮；双best均第12轮，Macro-MAE0.1864、Macro-F1 77.15%，训练正常
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
 - [蓝藻自动五类分割试点](wiki/projects/cyanobacteria/auto-annotation-pilot.md) — 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
