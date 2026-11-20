@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 蓝藻五级分割区域编辑器
-description: 11月19日聚类前后端优化已上线7860，12MP合成图5块中位4.30降至2.58秒；Yard链路已核验，正式聚类仍为CPU
+description: 11月20日独立自动分割v1.3已上线7860；既有区域编辑与CPU聚类保留，预标效果和补标候选见试点记录
 status: stable
 tags: [cyanobacteria, segmentation, annotation]
 generated:
@@ -77,6 +77,8 @@ sources:
 ---
 
 # 蓝藻五级分割区域编辑器
+
+2026-11-20，正式7860已增加独立的v1.3“自动五类分割”，qirz有5张待复核预标；数据、实际效果、DINOv2覆盖与上线核验统一见[自动分割试点](auto-annotation-pilot.md)。既有版本继续使用下述编辑方式。
 
 本页保存区域编辑的操作规则与交互演变。当前五级分割为v1.2；数据版本、正式部署和恢复入口统一见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
 

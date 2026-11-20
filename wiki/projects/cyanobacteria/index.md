@@ -7,6 +7,7 @@
 ## 文档
 
 * [蓝藻标注工作台：多人协作](annotation-collaboration.md) - 11月19日19时44分10fce60已上线7860，聚类前后端提速，五版标签与账号逐行保留，成员视图及分类双筛选可用
+* [蓝藻自动五类分割试点](auto-annotation-pilot.md) - 11月20日v1.3已上线7860，qirz有5张待复核预标；GPT五图mIoU41.54%，DINOv2发现7个全账号空白簇
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
@@ -18,5 +19,5 @@
 * [蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）](pytorch-engineering-review-20261106.md) - 主分割与V1三专家及pooled已迁入Lightning/Hydra并完成恢复和日志回归；历史路由与分类独立训练尚未迁移
 * [SAM 3 蓝藻重标注试验](sam3-v1-pilot.md) - 权重已下载；28图文字预标对提示和阈值敏感，green algae整图产出5／28至13／28张，A01与B02点框辅助效果不同
 * [2026-11-09 蓝藻原图样本导入与盘点](sample-inventory-20261109.md) - R740新增2946张待标注原图，保留源清单、采集间隔、Windows压缩包导入和完整解码检查记录
-* [蓝藻五级分割区域编辑器](segmentation-editor.md) - 11月19日聚类前后端优化已上线7860，12MP合成图5块中位4.30降至2.58秒；Yard链路已核验，正式聚类仍为CPU
+* [蓝藻五级分割区域编辑器](segmentation-editor.md) - 11月20日独立自动分割v1.3已上线7860；既有区域编辑与CPU聚类保留，预标效果和补标候选见试点记录
 * [蓝藻水华严重程度的研究问题](severity-research.md) - 面积与局部密集程度构想、RGB 解释边界和未启动的实施
