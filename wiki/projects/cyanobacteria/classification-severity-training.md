@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月20日11:45：三专家场景测试完成；复用训练来源的有序路由代码已通过CPU与GPU检查，A100正在构建三专家真值矩阵
+description: 11月20日12:45：有序路由完成17轮，场景验证Macro-MAE为0.3460、F1为65.97%；A100已启动全部场景联合训练的单模型baseline
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
@@ -39,6 +39,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/2026-11-20-1145-ordinal-router-preparation
     title: 本人确认复用专家训练来源；有序代价矩阵与双best路由实现、98项CPU回归、A100真实图片短流程及正式矩阵启动
+    author: agent:jarvis
+  - resource: command://ssh/2026-11-20-1245-router-complete-and-pooled-baseline
+    title: 路由17轮完成与逐图指标独立重算；本人提出全部场景联合训练baseline，同E0初始化、真实GPU短测及A100正式启动
     author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
@@ -92,7 +95,7 @@ sources:
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-**截至北京时间2026-11-20 11:45，E0、CLOC、ConOrd、SOL及三个专家均已完成训练，三专家对应场景双best测试也已完成。** A100三方法队列于10:53:03成功结束，SOL双best原图测试于10:53:21结束；反光专家于10:59:44完成第13轮，场景双best测试于11:10:57完成。A100 GPU0已于11:44启动[真值矩阵构建与后续路由训练](#11月20日真值矩阵与有序路由)。
+**截至北京时间2026-11-20 12:45，E0、CLOC、ConOrd、SOL、三个专家及首轮有序路由均已完成训练。** 三专家对应场景双best测试已完成；有序路由于12:31完成17轮与双best验证导出，尚未测路由测试集。本人随后提出补齐全部场景联合训练的单模型baseline，已于12:45在A100 GPU0启动，见[路由结果与联合训练对照](#11月20日真值矩阵与有序路由)。
 
 ConOrd于03:49:05完成35轮，03:50:50完成双best独立验证，两份均选中第23轮；710张验证结果为Macro-MAE0.311678、MAE0.273239、QWK0.882547、跨至少两级错误率1.5493%、Macro-F171.5735%。重度低估17/38张，其中跨至少两级1张；两份独立报告一致。随后按本人要求于08:57完成双best原图测试，见[新增测试结果](#11月20日conord与已完成专家原图测试)。
 
@@ -293,7 +296,7 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 
 本人明确“见过没关系啊，路由和专家无关吧”，确认本轮**复用现有60%训练来源，不做交叉验证**。专家与路由分别训练参数；路由的离线监督来自冻结专家对训练图的预测误差，因此两者在目标构建上有关联。本轮接受训练内代价作为路由目标，验证及测试仍沿用外层按来源／日期隔离的6∶2∶2。此前将独立路由来源视作启动前提的建议已撤回。
 
-代码提交`be375fb040bb0f1633a08be7806432bc7d77d5b5`已集成到R740本地`main`；A100使用同提交的干净源码副本。R740任务工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-ordinal-routing`暂保留，供正式训练期间修订。复用`classification_mae.py train-complete`及SigLIP2 RGB路由，不新增模型。主要变化：
+代码提交`be375fb040bb0f1633a08be7806432bc7d77d5b5`已集成到R740本地`main`；A100使用同提交的干净源码副本。R740任务工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v11-ordinal-routing`暂保留，供联合训练baseline期间修订。复用`classification_mae.py train-complete`及SigLIP2 RGB路由，不新增模型。主要变化：
 
 - 每张图运行全部三个冻结专家；矩阵保留五类概率、预测、绝对／平方及有符号等级误差、跨两级错误、重度低估、RPS与效用。首轮专家权重统一使用各自**验证Macro-MAE best**，分别为暗光第3、低对比第1、反光第1轮，未按测试成绩换权重。
 - 正式目标为`rank_mae`，拟合`S=1-abs(pred-y)/4`；按2,128个唯一训练来源的类别频次加权。代码也支持独立的`rank_mse`候选，当前只启动绝对等级代价版本。预热保留专家代价有差异的样本，包含三个专家全错但错距不同的图；全量阶段保留全部训练图，关闭TCP辅助目标。
@@ -303,9 +306,34 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 
 验证结果：路由相关22项CPU检查通过；全仓库98项CPU检查通过、6项GPU测试未在CPU回归中运行。A100另用真实20张训练／10张验证走完矩阵、1＋1轮路由、双best及报告导出，耗时20.62秒，峰值分配2.45GiB、保留3.16GiB；两份导出均在独立进程严格加载，矩阵代价独立重算一致，单图预测实际只执行一个专家。短流程指标仅用于工程验证。
 
-**北京时间11:44:11，正式控制器832254启动，子进程832256正在A100 GPU0构建25,542×3的训练／验证矩阵；完成后自动接续冻结骨干预热5轮、末两块微调12轮。** 真实矩阵batch12，微调micro-batch16×累积4，GPU分配器上限10%（8GiB），不停止其他任务。种子42；实际环境为PyTorch2.5.1+cu121、torchvision0.20.1+cu121、timm1.0.28、Lightning2.6.6。
+**北京时间11:44:11启动、12:31:45成功结束。** 控制器832254、子进程832256均已退出；25,542×3的训练／验证矩阵、冻结骨干预热5轮与末两块微调12轮均完成。真实矩阵batch12，微调micro-batch16×累积4，GPU分配器上限10%（8GiB），未停止其他任务。种子42；实际环境为PyTorch2.5.1+cu121、torchvision0.20.1+cu121、timm1.0.28、`lightning`2.5.6；同环境另安装`pytorch-lightning`2.6.6，训练入口实际导入前者。
 
-运行根目录为`hhu-lab-a100-zhoujunyu:/home/zhoujunyu/tsk-classification-severity-v11-router-20261120`：`launch.json`保存完整参数，`sequence.json`、`controller.log`、`train.log`保存后台队列状态；`data/protocol.json`保存数据复用约定。正式产物在`router_rank_mae/`，先写三专家预测缓存及`performance_matrix.jsonl`、`matrix_manifest.json`，随后训练并导出`router_macro_mae.pt`、`router_macro_f1.pt`及对应验证报告，`router.pt`为Macro-MAE主模型。`preflight/`保存真实GPU短流程、峰值显存与独立加载记录。此时尚无正式路由训练成绩，也未进行路由最终测试。
+运行根目录为`hhu-lab-a100-zhoujunyu:/home/zhoujunyu/tsk-classification-severity-v11-router-20261120`：`launch.json`保存完整参数，`sequence.json`、`controller.log`、`train.log`保存后台队列状态；`data/protocol.json`保存数据复用约定。正式产物在`router_rank_mae/`，三专家预测缓存及`performance_matrix.jsonl`、`matrix_manifest.json`均已生成；`router_macro_mae.pt`、`router_macro_f1.pt`与对应验证报告均已导出，`router.pt`为Macro-MAE主模型。`preflight/`保存真实GPU短流程、峰值显存与独立加载记录。
+
+### 路由最终验证结果
+
+两套best均选中**第二阶段第1轮，即总第6轮**，权重及逐图预测一致。以下均为同6,390张场景验证图，来自710来源、25日期；与专家各自场景的2,130张验证和原图710张验证分开解释。
+
+| 同一验证场景并集上的系统 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 始终用暗光专家 | 0.3669 | 0.3704 | 0.8285 | 4.07% | 65.34% |
+| 始终用低对比专家 | 0.3643 | 0.4067 | 0.8231 | 4.90% | 63.87% |
+| 始终用反光专家 | 0.3894 | 0.4202 | 0.7996 | 6.87% | 64.43% |
+| 有序RGB路由 | **0.3460** | **0.3643** | **0.8374** | **3.71%** | **65.97%** |
+
+路由相对验证Macro-MAE最低的固定低对比专家减少0.0183 Macro-MAE；相对验证F1最高的固定暗光专家提高0.63个百分点F1，初步收益较小。路由Accuracy为67.68%；重度低估90/342、其中跨至少两级12/342，342张为38来源的九种场景变体。逐图最小绝对代价参照的Macro-MAE为0.2484、MAE为0.2674，路由的类别等权regret为0.0976。验证路由选择次数为暗光3260、低对比1622、反光1508；三专家均错1561张、至少一位专家答对但路由选错504张。
+
+12:38由两份`validation_predictions_*.jsonl`独立重建路由、三个固定专家及最小代价参照的混淆矩阵，重算五项主指标、Accuracy与重度低估，与报告一致；核对每来源九变体、两套导出参数及预测一致。记录位于`router_rank_mae/formal_verification.json`。本轮路由尚未进行最终测试，待联合训练baseline补齐后比较。
+
+### 全部场景联合训练的单模型baseline
+
+本人随后提出“还要训练一个分类的baseline在全部场景下的训练对吧”。本轮补齐**pooled单模型**：一个SigLIP2五视图分类器在三类场景×三档强度上联合训练。它与三个专项专家具有相同的单模型架构，使用同一训练来源并覆盖全部场景，提供路由系统所需的联合训练对照；先前表中的固定单专家只在各自一种场景训练。
+
+- 数据与路由场景清单逐图一致：训练19,152张／2,128来源／37日期、验证6,390张／710来源／25日期、最终测试6,381张／709来源／22日期。全部场景均指三类派生场景及其弱／中／强，不混入原图；外层日期与来源隔离保持。分类专用视图的`router_train_pooled`为空，不改变已经完成的路由数据及权重。
+- 从与三专家相同的**E0验证Macro-MAE best第9轮EMA**初始化，新建优化器及EMA状态。保留骨干／头学习率1e-6／2e-5、最低1e-7、冻结0轮、预热3轮、几何增强、MixUp0.2／0.5、EMA0.999、平滑0.1与原辅助项。micro-batch2×累积6、最多60轮、Macro-MAE早停patience12；验证Macro-MAE／Macro-F1双保存。一个完整训练轮为9,576个微批、1,596个优化步、19,152次图像曝光；后续对照同时报告实际训练曝光。
+- 代码复用干净提交`be375fb`的通用Hydra训练入口`experiment=classification_severity_e0 scene=pooled`，无需修改源码。20张训练／10张验证的真实GPU短流程覆盖三类场景与三档强度，13.39秒完成一轮、EMA训练及双best保存，峰值分配2.58GiB、保留2.74GiB。
+
+**北京时间12:45:24，控制器1021980启动，子进程1021994在A100 GPU0进入第1轮，分配器上限10%。** 根目录为`/home/zhoujunyu/tsk-classification-severity-v11-pooled-20261120`；`launch.json`保存完整配方，`sequence.json`、`train_pooled.log`保存实时状态，训练输出在`runs/pooled/`。数据清单和来源核查在`preparation.json`、`data/protocol.json`；`data/source/e0_epoch9_ema.pt`只导出E0推理网络权重，保留原checkpoint、轮次与EMA前缀的来源元数据，未带入E0优化器。控制器在训练成功后自动独立验证两套best，输出`reports/pooled/{macro_mae,macro_f1}/`；尚未安排最终测试。
 
 ## A100有序方法串行比较
 
