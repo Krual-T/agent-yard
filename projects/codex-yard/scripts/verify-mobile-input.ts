@@ -129,19 +129,23 @@ async function phoneHeader(page: Page) {
     return { buttons, trigger, slots, width: innerWidth, header: header.getBoundingClientRect().toJSON(),
       scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth };
   });
-  assert.ok(layout.trigger && layout.trigger.x < 24, 'The sidebar trigger must use the phone’s left edge');
+  if (layout.width < 768) assert.ok(layout.trigger && layout.trigger.x < 24, 'The sidebar trigger must use the phone’s left edge');
   assert.ok(layout.buttons.every(button => button.x >= -1 && button.right <= layout.width + 1 && button.y >= layout.header.y - 1
     && button.bottom <= layout.header.bottom + 1), 'Header controls must fit: ' + JSON.stringify(layout));
-  assert.ok(layout.slots.every(color => color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent'), 'Header slots must cover scrolled text');
+  if (layout.width < 768) assert.ok(layout.slots.every(color => color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent'),
+    'Narrow header slots must cover scrolled text');
   assert.ok(layout.scrollWidth <= layout.clientWidth + 1, 'The phone page must not scroll horizontally');
 }
 
 try {
+  // iPhone 15: 393×852; iPhone 17: 402×874 CSS pixels at DPR 3, in both orientations.
   for (const viewport of [{ width: 1280, height: 800 }, { width: 800, height: 1280 }, { width: 390, height: 844 },
-    { width: 402, height: 874 }, { width: 360, height: 800 }, { width: 844, height: 390 }]) {
+    { width: 393, height: 852 }, { width: 402, height: 874 }, { width: 360, height: 800 },
+    { width: 844, height: 390 }, { width: 852, height: 393 }, { width: 874, height: 402 }]) {
     if (!process.env.AGENTS_TEST_CODEX_SOCKET) fake.threads.set(id, structuredClone(initialThread));
     app = await createApp('case-' + viewport.width);
-    const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
+    const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true,
+      deviceScaleFactor: viewport.width < 500 || viewport.height < 500 ? 3 : 1 });
     await context.addInitScript(() => {
       const viewport = window.visualViewport!;
       let metrics: ViewportMetrics | null = null;
@@ -171,9 +175,14 @@ try {
     assert.equal(await editor.evaluate(element => element === document.activeElement), false, 'Entering a conversation must not focus the composer');
     checks.push(`${viewport.width}×${viewport.height}: home and conversation entry keep the keyboard closed`);
     await readableInput(page);
-    if (viewport.width < 768) {
+    if (viewport.width < 768 || viewport.height < 500) {
       await phoneHeader(page);
-      await page.getByRole('button', { name: '隐藏标签页', exact: true }).tap();
+      const hideTabs = page.getByRole('button', { name: '隐藏标签页', exact: true });
+      if (!await hideTabs.isVisible()) {
+        await page.getByRole('button', { name: '退出完整视图', exact: true }).tap();
+        await phoneHeader(page);
+      }
+      await hideTabs.tap();
       await phoneHeader(page);
       await page.screenshot({ path: join(output, `${viewport.width}-header.png`) });
       checks.push(`${viewport.width}×${viewport.height}: long-title header and controls fit with tabs shown and hidden`);
@@ -198,13 +207,13 @@ try {
     const keyboard = { height: Math.max(240, Math.round(viewport.height * .55)), offsetTop: 0, scale: 1 };
     await resize(page, keyboard);
     await visibleComposer(page, keyboard);
-    if (viewport.width === 402) {
+    if (viewport.width === 393 || viewport.width === 402) {
       for (const zoom of [0.8, 1.25, 1]) {
         await windowZoom(page, zoom);
         await readableInput(page);
         await visibleComposer(page, keyboard);
       }
-      checks.push('402×874: editor text stays at least 16 rendered pixels at 80%, 125% and 100% app zoom');
+      checks.push(`${viewport.width}×${viewport.height}: editor text stays at least 16 rendered pixels at 80%, 125% and 100% app zoom`);
     }
     await resize(page, { ...keyboard, offsetTop: 48 });
     await visibleComposer(page, { ...keyboard, offsetTop: 48 });
@@ -234,7 +243,7 @@ try {
   }
   if (!process.env.AGENTS_TEST_CODEX_SOCKET) {
     app = await createApp('startup-phone');
-    const startup = await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true });
+    const startup = await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
     const page = await startup.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await dismissOnboarding(page);
