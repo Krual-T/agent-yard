@@ -68,8 +68,9 @@ export function workspaceOutputFromLink(href: string, cwd: string): OutputFile |
   } catch { /* The URL does not identify a workspace file. */ }
 }
 
-export function outputFileUrl(file: OutputFile, action: 'content' | 'download' | 'html-preview', maxBytes?: number) {
+export function outputFileUrl(file: OutputFile, action: 'content' | 'download' | 'html-preview', hostId: string, maxBytes?: number) {
   const query = new URLSearchParams({ path: file.path, name: file.name });
+  if (hostId !== 'local') query.set('hostId', hostId);
   if (maxBytes) query.set('maxBytes', String(maxBytes));
   return '/api/files/' + action + '?' + query;
 }

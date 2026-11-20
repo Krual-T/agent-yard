@@ -87,7 +87,7 @@ export default function ProjectMenuDialog({ mode, project, hostId, createSection
     <button type="button" className="yard-source-project-edit-close" title="Close dialog" aria-label="Close dialog" onClick={close} disabled={pending}>
       <WorkspaceIcon name="close" />
     </button>
-    {mode === 'files' ? root ? <WorkspaceFiles root={root} /> : !fault && <p role="status">Loading folders…</p> :
+    {mode === 'files' ? root ? <WorkspaceFiles root={root} hostId={hostId} /> : !fault && <p role="status">Loading folders…</p> :
       <form onSubmit={event => { event.preventDefault(); void submit(); }}>
         {mode === 'section' ? <>
           <p>Group chats and projects however you like</p>

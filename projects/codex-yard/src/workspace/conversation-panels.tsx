@@ -24,8 +24,8 @@ import { BrowserTab, BrowserTabTitle, newTabAddress, parseBrowserAddress, type W
 import { WorkspaceSplitter } from './workspace-splitter.tsx';
 import { McpAppTabContent, type McpAppTab } from './mcp-app.tsx';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
+import { WorkspaceOutputLinks } from './message-markdown.tsx';
 
-const host = 'local';
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'chat'; view: ConversationView; error?: string } |
   { kind: 'agent'; view: ConversationView; title: string } |
@@ -34,7 +34,9 @@ type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: str
   { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' } | { kind: 'mcp-app'; app: McpAppTab };
 type ToolTab = { id: string; tool: Tool };
 
-function Sidechat({ view, transferError }: { view: ConversationView; transferError?: string }) {
+function Sidechat({ view, transferError, openOutput, openSubagent }: {
+  view: ConversationView; transferError?: string; openOutput(file: OutputFile): void; openSubagent: OpenSubagent;
+}) {
   const { page, fault, more } = useConversation(view);
   const composer = useRef<ComposerHandle>(null);
   const alive = useRef(false);
@@ -42,13 +44,16 @@ function Sidechat({ view, transferError }: { view: ConversationView; transferErr
   const { stream } = view;
   return <>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
-    <Transcript page={page} stream={stream} more={more} label="Side chat conversation"
+    <WorkspaceOutputLinks value={page?.thread?.cwd ? { cwd: page.thread.cwd, open: openOutput } : null}>
+    <Transcript page={page} stream={stream} more={more} label="Side chat conversation" openSubagent={openSubagent}
       stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
       runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
+    </WorkspaceOutputLinks>
     <div className="yard-source-composer">
-      <Composer ref={composer} scope={stream.threadId} label="Work with Codex" stream={stream} historyTurns={page?.turns}
+      <Composer ref={composer} scope={stream.hostId === 'local' ? stream.threadId : stream.hostId + ':' + stream.threadId}
+        label="Work with Codex" stream={stream} historyTurns={page?.turns}
         onSend={page ? async (text, _permission, attachments) => {
-          const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current, attachments);
+          const { turn } = await sendExistingThread(stream.threadId, text, () => alive.current, attachments, stream.hostId);
           if (alive.current) stream.acknowledge(turn);
         } : undefined} />
     </div>
@@ -64,9 +69,9 @@ export type ConversationPanelsHandle = {
   openMcpApp(app: McpAppTab): void;
   closeMcpApp(id: string): void;
 };
-export function ConversationPanels({ ref, parentId, workspace, createOutput, attachSource, insertPlugin, cwd, turns, stream, subagents, openBottomTerminal }: {
+export function ConversationPanels({ ref, parentId, hostId, workspace, createOutput, attachSource, insertPlugin, cwd, turns, stream, subagents, openBottomTerminal }: {
   ref?: Ref<ConversationPanelsHandle>;
-  parentId: string; workspace: RefObject<HTMLDivElement | null>;
+  parentId: string; hostId: string; workspace: RefObject<HTMLDivElement | null>;
   createOutput(type: OutputType): void;
   attachSource(): void;
   insertPlugin(mention: PluginMention): void;
@@ -100,11 +105,11 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
     return () => observer.disconnect();
   }, [workspace]);
 
-  const subscribe = useCallback((listener: () => void) => sidechats.subscribe(host, parentId, listener), [parentId]);
-  const read = useCallback(() => sidechats.snapshot(host, parentId), [parentId]);
+  const subscribe = useCallback((listener: () => void) => sidechats.subscribe(hostId, parentId, listener), [hostId, parentId]);
+  const read = useCallback(() => sidechats.snapshot(hostId, parentId), [hostId, parentId]);
   const branch = useSyncExternalStore(subscribe, read);
   const sources = useConversationSources(turns, stream);
-  const supported = sidechats.supportsHost(host);
+  const supported = sidechats.supportsHost(hostId);
   const tab = tabs.find(row => row.id === selected) ?? tabs.at(-1);
   const expanded = tab?.tool.kind === 'changes' ? tab.tool.expanded : toolsExpanded;
   const rightOpen = !!tab && tabVisible;
@@ -129,11 +134,12 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
   }, [inline, summaryOpen]);
   useEffect(() => {
     if (!supported || !summaryOpen || branch.loading || branch.error) return;
-    if (!branch.loaded) void sidechats.load(host, parentId, listSidechats);
-    else if (branch.nextCursor) void sidechats.load(host, parentId, listSidechats, true);
-  }, [supported, summaryOpen, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
+    const list = (params: Record<string, unknown>) => listSidechats(params, hostId);
+    if (!branch.loaded) void sidechats.load(hostId, parentId, list);
+    else if (branch.nextCursor) void sidechats.load(hostId, parentId, list, true);
+  }, [supported, summaryOpen, hostId, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
 
-  const rows = mergeSidechats(sidechats, host, branch.children, [], branch.loaded, fallbackTitle);
+  const rows = mergeSidechats(sidechats, hostId, branch.children, [], branch.loaded, fallbackTitle);
   const labels = { new: 'New tab', chat: 'Side chat', agent: 'Subagent', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser',
     changes: 'Changes', sources: 'Sources', 'mcp-app': 'Tool app' };
   const tabButton = (id: string) => tabId + '-button-' + id;
@@ -162,12 +168,12 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
 
   function openChild(id: string) {
     const existing = tabs.find(row => row.tool.kind === 'chat' && row.tool.view.stream.threadId === id);
-    showTab({ kind: 'chat', view: { stream: new TurnStream(id) } }, existing);
+    showTab({ kind: 'chat', view: { stream: new TurnStream(id, hostId) } }, existing);
   }
 
   function openSubagent(id: string, title: string) {
     const existing = tabs.find(row => row.tool.kind === 'agent' && row.tool.view.stream.threadId === id);
-    showTab({ kind: 'agent', view: { stream: new TurnStream(id, host) }, title }, existing);
+    showTab({ kind: 'agent', view: { stream: new TurnStream(id, hostId) }, title }, existing);
     setToolsExpanded(true);
   }
 
@@ -199,17 +205,17 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
     let stream: TurnStream | undefined;
     let removed = false;
     try {
-      const thread = await forkSidechat(parentId, current);
+      const thread = await forkSidechat(parentId, current, hostId);
       if (!current()) return;
-      stream = new TurnStream(thread.id);
+      stream = new TurnStream(thread.id, hostId);
       if (queued) {
-        const { thread: resumed } = await resumeThread(thread.id, host);
+        const { thread: resumed } = await resumeThread(thread.id, hostId);
         if (resumed.id !== thread.id || !current()) return;
-        const { deleted } = await deleteQueuedSubmission(parentId, queued.id, host);
+        const { deleted } = await deleteQueuedSubmission(parentId, queued.id, hostId);
         if (!deleted) throw new Error('This message is no longer queued.');
         removed = true;
-        if (!current()) { await recoverQueuedDraft(thread.id, queued); return; }
-        stream.acknowledge((await submitTransferredInput(thread.id, queued, host)).turn);
+        if (!current()) { await recoverQueuedDraft(hostId === 'local' ? thread.id : hostId + ':' + thread.id, queued); return; }
+        stream.acknowledge((await submitTransferredInput(thread.id, queued, hostId)).turn);
       }
       if (current()) replaceTab(id, { kind: 'chat', view: { stream } });
     } catch (error) {
@@ -218,7 +224,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
         const uncertain = error instanceof WorkspaceRequestError && error.uncertain;
         if (uncertain) message = 'Delivery to this side chat is unknown. Check the conversation before trying again.';
         else {
-          await recoverQueuedDraft(stream.threadId, queued);
+          await recoverQueuedDraft(hostId === 'local' ? stream.threadId : hostId + ':' + stream.threadId, queued);
           message = 'The message is back in the side chat draft. ' + message;
         }
         if (current()) replaceTab(id, { kind: 'chat', view: { stream }, error: message });
@@ -264,7 +270,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
     const url = parseBrowserAddress(value);
     const bridge = (window as ChromeWindow).workbenchChrome;
     if (!url || !bridge) return null;
-    const target = current?.target ?? { conversationId: parentId, browserTabId: id ?? crypto.randomUUID() };
+    const target = current?.target ?? { conversationId: hostId === 'local' ? parentId : hostId + ':' + parentId, browserTabId: id ?? crypto.randomUUID() };
     if (!current) bridge.enableEmbeddedPages();
     bridge.commandEmbeddedPage(target, { type: 'navigate', url: url.href });
     if (!current) {
@@ -293,7 +299,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
     </div>
     {summaryOpen && <aside className="yard-source-summary rounded-2xl bg-surface-elevated-secondary electron:elevation-prominent" id={summaryId} ref={summarySurface}
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
-      <Outputs create={createOutput} cwd={cwd} turns={turns} choose={openOutput} />
+      <Outputs create={createOutput} cwd={cwd} turns={turns} choose={openOutput} hostId={hostId} />
       {subagents.size > 0 && <section className="yard-source-subagent-list">
         <h2>Subagents</h2>
         {[...subagents].map(([id, child]) => <AgentLink key={id} id={id} name={subagentTitle(child)}
@@ -307,7 +313,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
           {row.isResponseInProgress && <span className="yard-source-sidechat-activity" aria-label="In progress" />}
         </button>)}
       </section>}
-      <SourcesSummary data={sources} openDetails={openSources} openFile={openSourceFile} attach={attachSource} cwd={cwd} insertPlugin={insertPlugin} />
+      <SourcesSummary data={sources} openDetails={openSources} openFile={openSourceFile} attach={attachSource} cwd={cwd} insertPlugin={insertPlugin} hostId={hostId} />
       {branch.error && <p role="alert">{branch.error}</p>}
     </aside>}
     {tab && <aside className="yard-source-sidechat" id={tabId} hidden={!rightOpen} data-expanded={expanded} data-tool-kind={tab.tool.kind}
@@ -348,7 +354,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
           if (tab.tool.kind === 'new' && tab.tool.placeholder && !tab.tool.working) replaceTab(tab.id, { ...tab.tool, placeholder: false });
           else showTab();
         }}><WorkspaceIcon name="plus" /></button>
-        {tab.tool.kind === 'output' && <a aria-label="Download output" title="Download output" href={outputFileUrl(tab.tool.file, 'download')}>
+        {tab.tool.kind === 'output' && <a aria-label="Download output" title="Download output" href={outputFileUrl(tab.tool.file, 'download', hostId)}>
           <Download size={14} aria-hidden="true" />
         </a>}
         {tab.tool.kind !== 'sources' && tab.tool.kind !== 'mcp-app' && !(tab.tool.kind === 'new' && tab.tool.placeholder) &&
@@ -371,7 +377,7 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
             yardResolveUrl={newTabAddress} yardOpenUrl={value => openBrowser(id, value, tool.kind === 'browser' ? tool.view : undefined)}
             onSearchFiles={cwd ? query => replaceTab(id, { kind: 'files', cwd, query }) : undefined}
             onActionSelect={action => {
-              if (action.id === 'terminal' && cwd) replaceTab(id, { kind: 'terminal', number: ++terminalNumber.current, session: { sessionId: crypto.randomUUID(), hostId: host, cwd } });
+              if (action.id === 'terminal' && cwd) replaceTab(id, { kind: 'terminal', number: ++terminalNumber.current, session: { sessionId: crypto.randomUUID(), hostId, cwd } });
               else if (action.id === 'side-chat') void createChild(id);
               else if (action.id === 'open-file' && cwd) replaceTab(id, { kind: 'files', cwd });
             }} onToggleBottomPanel={openBottomTerminal}>
@@ -380,9 +386,10 @@ export function ConversationPanels({ ref, parentId, workspace, createOutput, att
             </NewTab>;
         return <div className="yard-source-tool-panel" key={id} role="tabpanel" id={panel.panelId} aria-labelledby={panel.labelId} hidden={!visible}>
           {tool.kind === 'mcp-app' ? <McpAppTabContent app={tool.app} /> :
-            tool.kind === 'output' ? <OutputPreview file={tool.file} /> : tool.kind === 'chat' ? <Sidechat view={tool.view} transferError={tool.error} /> :
-            tool.kind === 'agent' ? <Sidechat view={tool.view} /> :
-            tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} /> : tool.kind === 'browser' ?
+            tool.kind === 'output' ? <OutputPreview file={tool.file} hostId={hostId} /> : tool.kind === 'chat' ?
+            <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} /> :
+            tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} /> :
+            tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?
             <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && stream ?
             <TurnChangesPanel key={tool.turnId} turnId={tool.turnId} stream={stream} turns={turns} cwd={cwd} /> : newTools}

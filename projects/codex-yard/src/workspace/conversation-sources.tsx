@@ -33,14 +33,14 @@ function moveInMenu(event: KeyboardEvent<HTMLDivElement>) {
   items[next]?.focus();
 }
 
-function PluginChoices({ cwd, insert }: { cwd: string | undefined; insert(mention: PluginMention): void }) {
+function PluginChoices({ cwd, insert, hostId }: { cwd: string | undefined; insert(mention: PluginMention): void; hostId: string }) {
   const [query, setQuery] = useState('');
   const [listing, setListing] = useState<PluginMention[] | 'failed'>();
   useEffect(() => {
     let current = true;
-    void listComposerPlugins(cwd).then(plugins => { if (current) setListing(plugins); }, () => { if (current) setListing('failed'); });
+    void listComposerPlugins(cwd, hostId).then(plugins => { if (current) setListing(plugins); }, () => { if (current) setListing('failed'); });
     return () => { current = false; };
-  }, [cwd]);
+  }, [cwd, hostId]);
   const filtered = Array.isArray(listing) ? listing.filter(plugin =>
     (plugin.label + ' ' + plugin.plugin).toLowerCase().includes(query.trim().toLowerCase())) : [];
   return <>
@@ -56,7 +56,7 @@ function PluginChoices({ cwd, insert }: { cwd: string | undefined; insert(mentio
   </>;
 }
 
-function SourceMenu({ attach, cwd, insertPlugin }: { attach(): void; cwd?: string; insertPlugin(mention: PluginMention): void }) {
+function SourceMenu({ attach, cwd, insertPlugin, hostId }: { attach(): void; cwd?: string; insertPlugin(mention: PluginMention): void; hostId: string }) {
   const id = useId(), pluginsId = useId();
   const menu = useRef<HTMLDivElement>(null);
   const pluginMenu = useRef<HTMLDivElement>(null);
@@ -103,7 +103,7 @@ function SourceMenu({ attach, cwd, insertPlugin }: { attach(): void; cwd?: strin
           }
           moveInMenu(event); event.stopPropagation();
         }}>
-        {plugins && <PluginChoices cwd={cwd} insert={plugin => { menu.current?.hidePopover(); insertPlugin(plugin); }} />}
+        {plugins && <PluginChoices cwd={cwd} hostId={hostId} insert={plugin => { menu.current?.hidePopover(); insertPlugin(plugin); }} />}
       </div>
     </div>
   </>;
@@ -118,8 +118,8 @@ function SourcesFiles({ files, openFile }: { files: readonly PromptAttachment[];
 }
 
 type SourceActions = { openFile(file: PromptAttachment): void };
-export function SourcesSummary({ data, openDetails, openFile, attach, insertPlugin, cwd }: SourceActions & {
-  data: ConversationSources; openDetails(): void; attach(): void; insertPlugin(mention: PluginMention): void; cwd?: string;
+export function SourcesSummary({ data, openDetails, openFile, attach, insertPlugin, cwd, hostId }: SourceActions & {
+  data: ConversationSources; openDetails(): void; attach(): void; insertPlugin(mention: PluginMention): void; cwd?: string; hostId: string;
 }) {
   const section = useId();
   const [expanded, setExpanded] = useState(true);
@@ -131,7 +131,7 @@ export function SourcesSummary({ data, openDetails, openFile, attach, insertPlug
         onClick={() => setExpanded(value => !value)}><span>Sources</span>
         {expanded ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
       </button>
-      <SourceMenu attach={attach} cwd={cwd} insertPlugin={insertPlugin} />
+      <SourceMenu attach={attach} cwd={cwd} insertPlugin={insertPlugin} hostId={hostId} />
     </header>
     <div id={section} hidden={!expanded}>
       <ul aria-label="Sources" className="yard-source-sources-list">

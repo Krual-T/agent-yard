@@ -5,11 +5,12 @@ import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { outputFileUrl, outputTypes, type OutputFile, type OutputType } from './output-types.ts';
 import { loadMessageReader } from './load-message-reader.ts';
 
-export function Outputs({ create, choose, cwd, turns }: {
+export function Outputs({ create, choose, cwd, turns, hostId }: {
   create(type: OutputType): void;
   choose(file: OutputFile): void;
   cwd?: string;
   turns?: TurnSummary[];
+  hostId: string;
 }) {
   const menuId = useId();
   const panelId = useId();
@@ -39,14 +40,14 @@ export function Outputs({ create, choose, cwd, turns }: {
       const candidates = linkedWorkspaceOutputs(turns, cwd);
       const present = await Promise.all(candidates.map(async file => {
         try {
-          const response = await fetch(outputFileUrl(file, 'content'), { method: 'HEAD', signal });
+          const response = await fetch(outputFileUrl(file, 'content', hostId), { method: 'HEAD', signal });
           return response.ok ? file : undefined;
         } catch { return undefined; }
       }));
       if (!signal.aborted) setFiles(present.filter(file => file !== undefined));
     }).catch(console.error);
     return () => controller.abort();
-  }, [cwd, turns, expanded]);
+  }, [cwd, turns, expanded, hostId]);
 
   function position(event: MouseEvent<HTMLButtonElement>) {
     if (!anchor.current || !menu.current) return;

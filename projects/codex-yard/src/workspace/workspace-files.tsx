@@ -33,7 +33,7 @@ function Rows({ entries, activate }: { entries: WorkspaceEntry[]; activate(entry
   </>;
 }
 
-export function WorkspaceFiles({ root, initialQuery = '' }: { root: string; initialQuery?: string }) {
+export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: string; initialQuery?: string; hostId: string }) {
   const [token] = useState(() => crypto.randomUUID());
   const [directory, setDirectory] = useState('');
   const [input, setInput] = useState(initialQuery);
@@ -43,7 +43,7 @@ export function WorkspaceFiles({ root, initialQuery = '' }: { root: string; init
   const result = loaded?.query === query && loaded.directory === directory ? loaded : undefined;
   useEffect(() => {
     let current = true;
-    const load = query ? searchWorkspaceFiles(root, query, token).then(({ files }) => {
+    const load = query ? searchWorkspaceFiles(root, query, token, hostId).then(({ files }) => {
       const entries = new Map<string, WorkspaceEntry>();
       for (const file of files) {
         if (file.root !== root || (file.match_type !== 'directory' && file.match_type !== 'file')) continue;
@@ -51,22 +51,22 @@ export function WorkspaceFiles({ root, initialQuery = '' }: { root: string; init
         if (path) entries.set(path, { name: path, path, type: file.match_type });
       }
       return { entries: [...entries.values()] };
-    }) : readWorkspaceDirectory(root, directory);
+    }) : readWorkspaceDirectory(root, directory, hostId);
     void load.then(value => {
       if (current) setLoaded({ directory, query, ...value });
     }, (error: unknown) => {
       if (current) setLoaded({ directory, query, entries: [], error: error instanceof Error ? error.message : String(error) });
     });
     return () => { current = false; };
-  }, [directory, query, root, token]);
+  }, [directory, query, root, token, hostId]);
 
   if (file) return <div className="yard-source-files yard-source-files-preview" aria-label="File preview">
     <header>
       <button type="button" aria-label="Back to files" title="Back to files" onClick={() => setFile(undefined)}><ChevronLeft size={16} aria-hidden="true" /></button>
       <span dir="auto" title={file.name}>{file.name}</span>
-      <a aria-label="Download file" title="Download file" href={outputFileUrl(file, 'download')}><Download size={14} aria-hidden="true" /></a>
+      <a aria-label="Download file" title="Download file" href={outputFileUrl(file, 'download', hostId)}><Download size={14} aria-hidden="true" /></a>
     </header>
-    <OutputPreview file={file} />
+    <OutputPreview file={file} hostId={hostId} />
   </div>;
 
   function openDirectory(path: string) {

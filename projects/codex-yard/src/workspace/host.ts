@@ -24,7 +24,7 @@ type WorkspaceWindow = Window & {
   workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
   workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
   workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
-  workbenchReadWorkspaceDirectory(workspaceRoot: string, directoryPath: string): Promise<{
+  workbenchReadWorkspaceDirectory(workspaceRoot: string, directoryPath: string, hostId: string): Promise<{
     parentPath: string | null; entries: WorkspaceEntry[];
   }>;
   workbenchSelectLocalProject(projectId?: string): Promise<{ success: boolean }>;
@@ -64,12 +64,12 @@ export const projectSections = host.workbenchProjectSections;
 export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
 
 export type WorkspaceEntry = { name: string; path: string; type: 'directory' | 'file' };
-export const readWorkspaceDirectory = (root: string, directory: string) => host.workbenchReadWorkspaceDirectory(root, directory);
+export const readWorkspaceDirectory = (root: string, directory: string, hostId: string) => host.workbenchReadWorkspaceDirectory(root, directory, hostId);
 
-export function searchWorkspaceFiles(root: string, query: string, cancellationToken: string) {
+export function searchWorkspaceFiles(root: string, query: string, cancellationToken: string, hostId: string) {
   return request<{ files: { root: string; path: string; match_type: 'directory' | 'file' }[] }>('fuzzyFileSearch', {
     roots: [root], query, cancellationToken,
-  });
+  }, { hostId });
 }
 
 export const sidechats = host.workbenchSidechatThreads;
@@ -109,8 +109,8 @@ export const readMcpAppTools = ({ hostId, threadId, server }: McpAppScope) =>
 export const callMcpAppTool = ({ hostId, threadId, server }: McpAppScope, tool: string, args: Record<string, unknown>) =>
   request('mcpServer/tool/call', { threadId, server, tool, arguments: args }, { hostId });
 
-export async function listComposerPlugins(cwd: string | undefined) {
-  const result = record(await request('plugin/installed', { cwds: cwd ? [cwd] : [] }));
+export async function listComposerPlugins(cwd: string | undefined, hostId: string) {
+  const result = record(await request('plugin/installed', { cwds: cwd ? [cwd] : [] }, { hostId }));
   if (!Array.isArray(result.marketplaces)) throw new Error("Couldn't load plugins");
   const installed = new Map<string, PluginMention>();
   for (const market of result.marketplaces.map(record)) {

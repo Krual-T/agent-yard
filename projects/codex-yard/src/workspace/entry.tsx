@@ -639,13 +639,13 @@ function App() {
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
       </aside>
       <div className="yard-source-workspace" ref={workspace}>
-      <McpAppTabs value={id && hostId === 'local' ? mcpAppTabs : null}>
+      <McpAppTabs value={id ? mcpAppTabs : null}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
         pending={!!confirmation} rename={() => titleControl.current?.edit()}
         pin={() => void pin(id, !threadSidebar?.pinnedIds.includes(id), hostId).catch(reportFault)} fork={() => void branch()}
         copy={action => void copyChat(action, id, hostId, title, page?.thread?.cwd).catch(reportFault)} hasDirectory={!!page?.thread?.cwd}
         archive={trigger => void requestArchive({ id, hostId, title }, trigger).catch(reportFault)}
-        sidechat={hostId === 'local' && sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
+        sidechat={sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
       <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"
         aria-pressed={terminalSessions.has(terminalKey)} disabled={!terminalAvailable} onClick={toggleTerminal}>
         <WorkspaceIcon name="dock" />
@@ -653,13 +653,10 @@ function App() {
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
-        {stream ? <WorkspaceOutputLinks value={hostId === 'local' && page?.thread?.cwd ?
+        {stream ? <WorkspaceOutputLinks value={page?.thread?.cwd ?
           { cwd: page.thread.cwd, open: file => panels.current?.openOutput(file) } : null}>
           <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
-            subagents={subagents} openSubagent={(childId, name) => {
-              if (hostId === 'local') panels.current?.openSubagent(childId, name);
-              else navigate(workspaceThreadRoute(hostId, childId));
-            }}
+            subagents={subagents} openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
             runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
         </WorkspaceOutputLinks> : <div className="yard-source-welcome">
@@ -673,7 +670,7 @@ function App() {
           <Composer ref={composer} key={route ?? '/'} scope={id ? hostId === 'local' ? id : hostId + ':' + id : 'new-conversation'} label={id ? 'Work with Codex' : 'Do anything'}
             stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId} destinationKnown={!!id || homeDestinationKnown}
             openChanges={id && hostId === 'local' ? openChanges : undefined}
-            openQueuedSidechat={id && hostId === 'local' && sidechats.supportsHost(hostId) ? async item => {
+            openQueuedSidechat={id && sidechats.supportsHost(hostId) ? async item => {
               await panels.current?.openQueuedSidechat(item);
             } : undefined}
             projects={id ? undefined : { menuId: projectMenu, options: data?.projects ?? [], selected: project, select: chooseProject }}
@@ -710,7 +707,7 @@ function App() {
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>
       <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} ready={homeDestinationKnown} />
-      {id && hostId === 'local' && <ConversationPanels key={route} ref={panels} parentId={id} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
+      {id && <ConversationPanels key={route} ref={panels} parentId={id} hostId={hostId} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
         subagents={subagents}
         attachSource={() => composer.current?.openAttachmentPicker()}
         insertPlugin={plugin => composer.current?.insertPlugin(plugin)}
