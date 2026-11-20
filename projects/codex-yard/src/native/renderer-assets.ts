@@ -18,6 +18,7 @@ export const rendererAssets = {
   primary: asset('app-primary-f5ea123a0407.js'),
   locale: asset('zh-CN-7ba80cbb133d.js'),
   symbols: asset('browser-ccfd8879f63d.js'),
+  bookOpen: asset('book-open-93617afb9c9a.js'),
 };
 
 // Static geometry from the pinned renderer's icon catalog. The source
@@ -36,8 +37,14 @@ export const workspaceIconNames = {
   more: 'ellipsis-horizontal-light-16',
   plus: 'plus-lg-light-16',
   close: 'xmark-md-light-16',
+  closeSmall: 'xmark-md-light-12',
   panelExpand: 'arrow-up-right-arrow-down-left-sm-light-16',
   panelCollapse: 'arrow-down-left-arrow-up-right-sm-light-16',
+  toolFind: 'magnifying-glass-md-light-16',
+  toolStop: 'stop-fill-light-16',
+  toolAgent: 'robot-light-16',
+  toolHand: 'hand-light-16',
+  toolMcp: 'circle-grid-2x2-connect-light-16',
   ...(Object.fromEntries(Object.entries(projectIconCatalog).flatMap(([id, [, name]]) => name
     ? [['project:' + id, name], ['picker:' + id, name.replace(/-16$/, '-20')]] : [])) as
     Record<`${'project' | 'picker'}:${Exclude<ProjectIcon, 'plane'>}`, string>),

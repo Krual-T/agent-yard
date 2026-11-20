@@ -24,6 +24,7 @@ import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import './workspace.css';
+import './activity-style.css';
 
 function currentRoute() {
   return sourceWorkspaceRoute(location);
@@ -208,7 +209,9 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
         <span dir="auto">{thread.title}</span>
         {needsApproval && <span className="yard-source-approval-badge">Awaiting approval</span>}
         {needsInput && section !== 'project' && <span className="yard-source-approval-badge" data-needs-input="">Needs input</span>}
-        {isRunning && !needsInput && <span className="yard-source-thread-activity" role="status" aria-label="Working" />}
+        {isRunning && !needsInput && <span className="yard-source-pinned-spinner text-text/70" role="status" aria-label="Working">
+          <WorkspaceIcon name="runningSpinner" className="motion-safe:animate-spin" />
+        </span>}
       </button>
       <div className="yard-source-thread-quick" data-menu-open={menu?.key === key || undefined}>
         <button type="button" title={target.pinned ? 'Unpin chat' : 'Pin chat'} aria-label={target.pinned ? 'Unpin chat' : 'Pin chat'}

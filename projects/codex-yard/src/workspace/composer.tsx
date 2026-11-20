@@ -23,6 +23,8 @@ import { ProjectMarker } from './project-marker.tsx';
 
 const draftKey = 'composer-prompt-drafts-v1';
 const draftFilesKey = 'yard-recovered-composer-files-v1';
+const promptHistoryKey = 'prompt-history';
+const globalHistory = 'global';
 const schema = new Schema({
   nodes: {
     doc: { content: 'paragraph+' },
@@ -90,6 +92,35 @@ function content(text: string) {
     line ? pluginMentionSegments(line).map(segment => typeof segment === 'string' ? schema.text(segment) : pluginMention(segment)) : undefined)));
 }
 
+function promptText(doc: Node) { return doc.textBetween(0, doc.content.size, '\n'); }
+
+function promptHistory(): Record<string, unknown> {
+  const saved = browserAtoms()[promptHistoryKey];
+  return Array.isArray(saved) ? { [globalHistory]: saved } : { ...record(saved) };
+}
+
+function promptEntries(history: Record<string, unknown>, scope: string): unknown[] {
+  const value = history[scope];
+  return Array.isArray(value) ? value : [];
+}
+
+function historyText(entry: unknown) {
+  const { markdown, plain } = record(entry);
+  return typeof entry === 'string' ? entry : typeof markdown === 'string' ? markdown : typeof plain === 'string' ? plain : '';
+}
+
+function rememberPrompt(scope: string, doc: Node) {
+  const plain = promptText(doc);
+  if (!plain.trim()) return;
+  const history = promptHistory();
+  const entries = promptEntries(history, scope);
+  // Match the pinned editor's 20 prompts per scope and 100 thread scopes.
+  delete history[scope];
+  history[scope] = [...entries, { plain, document: doc.toJSON() }].slice(-20);
+  for (const key of Object.keys(history).filter(key => key !== globalHistory && key !== 'chatgpt-global').slice(0, -100)) delete history[key];
+  void writeAtom(promptHistoryKey, history).catch(console.error);
+}
+
 function placeholder(label: string) {
   return new Plugin({
     props: {
@@ -104,7 +135,8 @@ function placeholder(label: string) {
 }
 
 export function mountPromptEditor(mount: HTMLElement, text: string, label: string, onChange: (text: string) => void,
-  attributes: NonNullable<DirectEditorProps['attributes']> = {}) {
+  attributes: NonNullable<DirectEditorProps['attributes']> = {}, historyScope?: string) {
+  let selection: { index: number; text: string } | undefined;
   const editor = new EditorView(mount, {
     state: EditorState.create({ doc: content(text), schema,
       plugins: [placeholder(label), history(), keymap({
@@ -112,10 +144,43 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
       }), keymap(baseKeymap)] }),
     attributes: { ...attributes, 'aria-label': label, 'aria-multiline': 'true',
       'aria-placeholder': label, role: 'textbox', tabindex: '0', dir: 'auto' },
+    handleKeyDown(view, event) {
+      const { key } = event;
+      if (!historyScope || key !== 'ArrowUp' && key !== 'ArrowDown' || event.altKey || event.ctrlKey ||
+          event.shiftKey || event.metaKey || event.isComposing || event.keyCode === 229 || view.composing) return false;
+      const { state } = view;
+      if (!state.selection.empty || !state.selection.eq(Selection.atEnd(state.doc))) return false;
+      const entries = promptEntries(promptHistory(), historyScope);
+      if (!entries.length || !selection && (key === 'ArrowDown' || !!promptText(state.doc).trim())) return false;
+      const index = selection ? (selection.index + (key === 'ArrowUp' ? -1 : 1) + entries.length) % entries.length
+        : entries.length - 1;
+      const end = key === 'ArrowDown' && selection?.index === entries.length - 1;
+      const entry = end ? undefined : entries[index];
+      const text = historyText(entry);
+      let restored = content(text);
+      const json = record(entry).document;
+      if (json != null) {
+        try {
+          const saved = state.schema.nodeFromJSON(json);
+          saved.check();
+          if (saved.type === state.schema.topNodeType && promptText(saved) === text) restored = saved;
+        } catch { /* Older editors may use a different rich-text schema. */ }
+      }
+      selection = end ? undefined : { index, text };
+      const transaction = state.tr.replaceWith(0, state.doc.content.size, restored.content);
+      view.dispatch(transaction.setSelection(Selection.atEnd(transaction.doc)));
+      view.focus();
+      event.stopPropagation();
+      return true;
+    },
     dispatchTransaction(transaction) {
       const next = editor.state.apply(transaction);
       editor.updateState(next);
-      if (transaction.docChanged) onChange(next.doc.textBetween(0, next.doc.content.size, '\n'));
+      if (transaction.docChanged) {
+        const text = promptText(next.doc);
+        if (selection?.text !== text) selection = undefined;
+        onChange(text);
+      }
     },
   });
   return editor;
@@ -171,6 +236,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   openChanges?: OpenTurnChanges;
 }) {
   const hostId = stream?.hostId ?? 'local';
+  const historyScope = scope === 'new-conversation' ? globalHistory : scope;
   const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
   const mount = useRef<HTMLDivElement>(null);
@@ -257,11 +323,11 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       if (text) current[scope] = text;
       else delete current[scope];
       void writeAtom(draftKey, current).catch(console.error);
-    }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' });
+    }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope);
     view.current = editor;
     if (recoveredFiles.current.length) attachments.restore(recoveredFiles.current);
     return () => { view.current = null; editor.destroy(); };
-  }, [scope, label]);
+  }, [scope, label, historyScope]);
 
   function removeAttachments(ids: readonly string[], sentPaths?: readonly string[]) {
     const paths = sentPaths ?? attachments.items.filter(item => ids.includes(item.id)).map(item => item.file?.path);
@@ -277,7 +343,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     const editor = view.current;
     if (!editor || !onSend || busy.current || queueBusy.current || blocked || options.pending || attachments.pending) return;
     const doc = editor.state.doc;
-    const text = doc.textBetween(0, doc.content.size, '\n');
+    const text = promptText(doc);
     if ((!text.trim() && !attachments.items.length) || editor.composing) return;
     busy.current = true;
     setStatus('sending'); setFailure(undefined);
@@ -291,6 +357,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
         queue.refresh();
         setEditingQueued(false);
       } else accepted = await onSend(text, options.draftPermission?.id, files);
+      rememberPrompt(historyScope, doc);
       // A later edit or a different workspace must not be cleared by this reply.
       if (view.current === editor && editor.state.doc.eq(doc)) editor.dispatch(editor.state.tr.delete(0, doc.content.size));
       removeAttachments(sent.map(row => row.id), files.map(file => file.path));
@@ -401,7 +468,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout="multiline" data-composer-body="">
-        {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-visible-attachments="">
+        {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
             remove={() => removeAttachments([row.id])} />)}
         </div>}

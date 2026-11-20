@@ -265,7 +265,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     observer.observe(body);
     return () => observer.disconnect();
   }, []);
-  return <div className="yard-source-transcript" role="region" aria-label={label} ref={scroller}
+  return <div className="yard-source-transcript overflow-y-auto" role="region" aria-label={label} ref={scroller}
     onClickCapture={event => {
       if (event.target instanceof Element && event.target.closest('[data-source-inspect]')) follow.current = false;
     }}

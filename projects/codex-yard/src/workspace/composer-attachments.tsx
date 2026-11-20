@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObj
 import type { PromptAttachment } from './composer-input.ts';
 import { stageComposerFile } from './host.ts';
 import { attachmentUrl } from './output-types.ts';
+import { ImagePreview } from './conversation-images.tsx';
 
 type Upload = { id: string; name: string; file?: PromptAttachment };
 type Uploads = { scope: string; items: Upload[]; error?: string };
@@ -81,11 +82,11 @@ export function AttachmentPicker({ add, disabled, picker }: { add(files: File[])
 export function AttachmentCard({ name, file, remove, preview = true, hostId = 'local' }: {
   name: string; file?: PromptAttachment; hostId?: string; preview?: boolean; remove?(): void;
 }) {
+  if (file?.image && preview) return <ImageAttachment file={file} hostId={hostId} remove={remove} />;
   return <span className="yard-source-attachment">
     <span className="yard-source-attachment-surface bg-surface-secondary rounded-2xl">
       <span className="yard-source-attachment-preview">
-        {file?.image && preview ? <img src={attachmentUrl(hostId, file.path)} alt="" />
-          : file ? <FileText size={28} aria-hidden="true" /> : <LoaderCircle size={20} role="status" aria-label="Uploading" />}
+        {file ? <FileText size={28} aria-hidden="true" /> : <LoaderCircle size={20} role="status" aria-label="Uploading" />}
       </span>
       <span className="yard-source-attachment-name bg-surface"><Paperclip size={12} aria-hidden="true" /><span>{name}</span></span>
       {file && <a className="yard-source-attachment-download" href={attachmentUrl(hostId, file.path, true, name)} download={name} aria-label={name} />}
@@ -93,4 +94,21 @@ export function AttachmentCard({ name, file, remove, preview = true, hostId = 'l
     {remove && <button type="button" className="yard-source-attachment-remove" aria-label={'Remove ' + name}
       onClick={remove}><X size={12} aria-hidden="true" /></button>}
   </span>;
+}
+
+function ImageAttachment({ file, hostId, remove }: { file: PromptAttachment; hostId: string; remove?(): void }) {
+  const [open, setOpen] = useState(false);
+  return <div className="yard-source-image-attachment relative flex size-30.5 shrink-0 group/composer-attachment">
+    <button type="button" className="composer-attachment-surface relative block size-full cursor-interaction overflow-hidden rounded-2xl bg-surface-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      aria-label={file.name} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <img src={attachmentUrl(hostId, file.path)} alt="User attachment" className="size-full object-cover" />
+      <span aria-hidden="true" className="composer-attachment-surface pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-border ring-inset group-hover/composer-attachment:bg-text/5 group-hover/composer-attachment:ring-border-strong group-has-focus-visible/composer-attachment:ring-border-strong" />
+    </button>
+    {remove && <button type="button"
+      className="absolute -top-0.5 -right-0.5 flex size-4 cursor-interaction items-center justify-center rounded-full bg-primary-solid text-primary-solid shadow-sm pointer-events-none opacity-0 ring-2 ring-surface group-focus-visible/composer-attachment:pointer-events-auto group-focus-visible/composer-attachment:opacity-100 group-hover/composer-attachment:pointer-events-auto group-hover/composer-attachment:opacity-100 group-has-focus-visible/composer-attachment:pointer-events-auto group-has-focus-visible/composer-attachment:opacity-100 hover:bg-text/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+      aria-label={'Remove ' + file.name} onClick={remove}>
+      <WorkspaceIcon name="closeSmall" size={12} />
+    </button>}
+    {open && <ImagePreview image={file} hostId={hostId} close={() => setOpen(false)} />}
+  </div>;
 }

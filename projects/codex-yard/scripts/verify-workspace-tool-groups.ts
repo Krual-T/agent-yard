@@ -1,6 +1,6 @@
 // Disposable App Server fixture; run under /tmp/agents-workbench-heavy.lock.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -15,6 +15,9 @@ const narrow = process.argv.includes('--narrow');
 const dark = process.argv.includes('--dark');
 const probePresentation = process.argv.includes('--probe-presentation');
 const probeGroupStates = process.argv.includes('--probe-group-states');
+const probeVisualActivity = process.argv.includes('--probe-visual-activity');
+const probeComposerFidelity = process.argv.includes('--probe-composer-fidelity');
+const motion = process.argv.includes('--motion');
 const probeWorkSettlement = process.argv.includes('--probe-work-settlement');
 const probeRepeatedMcp = process.argv.includes('--probe-repeated-mcp');
 const probeMcpAppTab = process.argv.includes('--probe-mcp-app-tab');
@@ -24,6 +27,7 @@ const probeSources = process.argv.includes('--probe-sources');
 const preview = process.argv.includes('--preview');
 assert.ok(!preview || source, 'Preview requires --source.');
 const output = resolve(process.env.AGENTS_TOOL_GROUP_EVIDENCE ?? '.local/workspace-tool-groups');
+const referenceOutput = process.env.AGENTS_TOOL_GROUP_REFERENCE;
 const root = await mkdtemp('/tmp/yard-tool-groups-');
 const dataDir = join(root, 'data');
 await mkdir(dataDir);
@@ -76,6 +80,8 @@ if (probeSources && source) {
       { id: 'hidden@fixture', name: 'Hidden Fixture', installed: true, enabled: false },
     ] }], marketplaceLoadErrors: [],
   }));
+}
+if ((probeSources || probeComposerFidelity) && source) {
   const uploadPath = (value: unknown) => {
     assert.ok(typeof value === 'string' && isAbsolute(value));
     const child = relative(root, value);
@@ -95,7 +101,7 @@ if (probeSources && source) {
     return { isFile: info.isFile(), isDirectory: info.isDirectory(), modifiedAtMs: info.mtimeMs, createdAtMs: info.birthtimeMs };
   });
 }
-if (probePresentation || probeGroupStates || probeWorkSettlement) fake.handlers.set('turn/start', params => {
+if (probePresentation || probeGroupStates || probeWorkSettlement || probeVisualActivity) fake.handlers.set('turn/start', params => {
   const result = fake.defaultResult('turn/start', params) as { turn: { startedAt: number | null } };
   result.turn.startedAt = Math.floor(Date.now() / 1000);
   return result;
@@ -121,7 +127,7 @@ const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, soc
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: narrow ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-  hasTouch: narrow, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+  hasTouch: narrow, colorScheme: dark ? 'dark' : 'light', reducedMotion: motion ? 'no-preference' : 'reduce' });
 if (withoutAtomicMove) await page.addInitScript(() => Reflect.deleteProperty(Element.prototype, 'moveBefore'));
 if (probeSources) await page.route('https://example.test/sample', route => route.fulfill({
   contentType: 'text/html', body: '<!doctype html><title>Fixture source</title><h1>Verified source document</h1>',
@@ -179,6 +185,10 @@ async function verifyTimeline(url: string) {
   await page.goto(url, { waitUntil: 'commit' });
   await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 25_000 });
   if (!source) await fake.waitForCall('thread/resume');
+  if (narrow && (probeVisualActivity || probeComposerFidelity)) {
+    const sidebar = page.getByRole('button', { name: 'Hide sidebar', exact: true });
+    if (await sidebar.count()) await sidebar.click();
+  }
   const editor = page.getByRole('textbox', { name: 'Work with Codex', exact: true }).first();
   await editor.fill('Inspect the tool fixture.');
   await page.getByRole('button', { name: /^Send(?: message)?$/, exact: true }).click();
@@ -196,6 +206,207 @@ async function verifyTimeline(url: string) {
   const say = (id: string, text: string, phase: string) => finish({ ...agentItem(id, text), phase });
   await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.', { exact: true }).waitFor();
   notify('thread/status/changed', { status: thread.status });
+
+  if (probeComposerFidelity) {
+    await editor.press('ArrowUp');
+    assert.equal((await editor.innerText()).trim(), 'Inspect the tool fixture.');
+    await editor.press('ArrowDown');
+    assert.equal((await editor.innerText()).trim(), '');
+    await editor.fill('Unsent draft');
+    await editor.press('End');
+    await editor.press('ArrowUp');
+    assert.equal((await editor.innerText()).trim(), 'Unsent draft');
+    await editor.fill('');
+    await editor.evaluate(async node => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 80; canvas.height = 50;
+      const picture = canvas.getContext('2d')!;
+      picture.fillStyle = '#16436d';
+      picture.fillRect(0, 0, 80, 50);
+      picture.fillStyle = '#ffcc00';
+      picture.fillRect(20, 15, 40, 20);
+      const png = await new Promise<Blob>(resolve => canvas.toBlob(blob => resolve(blob!), 'image/png'));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([png], 'image.png', { type: 'image/png' }));
+      node.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+    });
+    const attachmentArea = page.locator('[data-composer-attachments]').filter({ has: page.locator('img') }).first();
+    const image = attachmentArea.locator('img').first();
+    await image.waitFor();
+    await image.evaluate(async node => { await (node as HTMLImageElement).decode(); });
+    const imageButton = attachmentArea.getByRole('button', { name: 'image.png', exact: true });
+    const remove = attachmentArea.getByRole('button', { name: 'Remove image.png', exact: true });
+    assert.equal(await attachmentArea.getByText('image.png', { exact: true }).count(), 0, 'No filename strip for images');
+    assert.deepEqual(await image.evaluate(node => [node.clientWidth, node.clientHeight, getComputedStyle(node).objectFit]), [122, 122, 'cover']);
+    assert.equal(await remove.evaluate(node => getComputedStyle(node).opacity), narrow ? '1' : '0');
+    await paneSnapshot('composer-image');
+    await writeFile(join(output, 'composer-image.surface.json'), JSON.stringify(await attachmentArea.evaluate(area =>
+      [...area.querySelectorAll('img, [data-attachment], .composer-attachment-surface, .yard-source-attachment, .yard-source-attachment-name, button')]
+        .map(node => {
+          const { width, height, x, y } = node.getBoundingClientRect();
+          const { objectFit, borderRadius, opacity, display, backgroundColor } = getComputedStyle(node);
+          return { tag: node.tagName, outer: node.outerHTML.replace(/src="[^"]*"/g, 'src="(fixture)"').slice(0, 1400),
+            text: node.textContent, width, height, x, y, objectFit, borderRadius, opacity, display, backgroundColor };
+        })), null, 2) + '\n');
+    if (!narrow) {
+      await imageButton.hover();
+      assert.equal(await remove.evaluate(node => getComputedStyle(node).opacity), '1');
+    }
+    await imageButton.click();
+    const previewDialog = page.getByRole('dialog').filter({ has: page.getByRole('img', { name: 'User attachment' }) }).last();
+    await previewDialog.waitFor();
+    await page.keyboard.press('Escape');
+    await previewDialog.waitFor({ state: 'hidden' });
+    await remove.click();
+    await image.waitFor({ state: 'hidden' });
+    return;
+  }
+
+  if (probeVisualActivity) {
+    async function surface(name: string) {
+      const headings = await transcript.getByRole('button', { name: /^(?:Running fixture|Ran fixture|Read files|Edited a file|Working)/i }).elementHandles();
+      const metrics = await transcript.evaluate((element, headings) => {
+        const box = (node: Element) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          const { margin, padding, gap, color, lineHeight, fontSize, animation, backgroundImage, backgroundSize, maskImage, opacity } = getComputedStyle(node);
+          return { x, y, width, height, margin, padding, gap, color, lineHeight, fontSize, animation, backgroundImage, backgroundSize, maskImage, opacity };
+        };
+        const icon = (node: SVGSVGElement) => {
+          const { x, y, width, height } = node.getBBox();
+          return { outer: node.outerHTML, viewBox: node.getAttribute('viewBox'),
+            paths: [...node.querySelectorAll('path')].map(path => path.getAttribute('d')),
+            draw: [x, y, width, height], ...box(node) };
+        };
+        const row = (node: HTMLElement) => {
+          const trigger = node;
+          const labelId = node.getAttribute('aria-labelledby');
+          const label = labelId ? document.getElementById(labelId) : null;
+          if (label && node.parentElement?.contains(label)) node = node.parentElement;
+          const range = document.createRange();
+          const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+          let text = walker.nextNode();
+          while (text && (!text.textContent?.trim() || text.parentElement?.closest('svg,[aria-hidden="true"]'))) text = walker.nextNode();
+          if (text) range.selectNodeContents(text);
+          const { x, y, width, height } = range.getBoundingClientRect();
+          return { text: trigger.getAttribute('aria-label') || label?.innerText.trim() || node.innerText.trim() || node.textContent?.trim(),
+            outer: node.outerHTML.slice(0, 6200), ...box(node), className: node.className, parent: node.parentElement?.className,
+            glyph: [x, y, width, height], icons: [...node.querySelectorAll<SVGSVGElement>('svg')].map(icon) };
+        };
+        const scrollbar = (node: Element, pseudo: string) => {
+          const { backgroundColor, borderWidth, borderColor, borderRadius, width, scrollbarColor } = getComputedStyle(node, pseudo);
+          return { backgroundColor, borderWidth, borderColor, borderRadius, width, scrollbarColor };
+        };
+        const ancestors: Element[] = [];
+        for (let node: Element | null = element; node; node = node.parentElement) ancestors.push(node);
+        return { transcript: box(element), ancestors: ancestors.map(node => ({ className: node.className, ...box(node), overflow: getComputedStyle(node).overflow })),
+          scrolling: [...ancestors, ...element.querySelectorAll('div')].filter(node => node.clientHeight > 0 && /auto|scroll/.test(getComputedStyle(node).overflowY))
+            .map(node => ({ className: node.className, ...box(node), thumb: scrollbar(node, '::-webkit-scrollbar-thumb'),
+              track: scrollbar(node, '::-webkit-scrollbar'), color: getComputedStyle(node).scrollbarColor, hovered: node.matches(':hover') })),
+          rows: [...element.querySelectorAll<HTMLElement>('summary,button,[role="button"],[role="status"],.yard-source-activity-search')]
+            .filter(node => /Working|typecheck|README|ran a command|searched|edit/i.test(node.innerText || node.textContent || ''))
+            .concat(headings.filter(node => node instanceof HTMLElement)).map(row),
+          reasoning: [...element.querySelectorAll<HTMLElement>('p,span')]
+            .filter(node => node.textContent?.trim() === 'Running typecheck' && node.children.length === 0)
+            .map(node => ({ ...box(node), outer: node.parentElement?.closest('summary,button,[role="button"]')?.outerHTML.slice(0, 7000) })),
+          animations: element.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation)
+            .map(a => ({ name: (a as CSSAnimation).animationName, timing: a.effect?.getTiming() })),
+          sidebar: [...document.querySelectorAll('[data-app-action-sidebar-thread-row] [role="status"]')]
+            .map(node => ({ outer: node.outerHTML, ...box(node), icons: [...node.querySelectorAll<SVGSVGElement>('svg')].map(icon),
+              children: [...node.children].map(child => box(child)) })),
+        };
+      }, headings);
+      await writeFile(join(output, name + '.surface.json'), JSON.stringify(metrics, null, 2) + '\n');
+      if (source && referenceOutput) {
+        const original = JSON.parse(await readFile(join(referenceOutput, name + '.surface.json'), 'utf8')) as typeof metrics;
+        const compare = (values: number[], expected: number[], label: string) => {
+          assert.equal(values.length, expected.length, label);
+          values.forEach((value, index) => assert.ok(Math.abs(value - expected[index]!) <= 0.125,
+            `${name} ${label}: ${values} vs ${expected}`));
+        };
+        const geometry = (row: typeof metrics.rows[number]) => {
+          const [leading, caret] = row.icons;
+          return [row.height, row.glyph[0]! - row.x, row.glyph[1]! - row.y,
+            leading!.x - row.x, leading!.y - row.y, leading!.width, leading!.height,
+            caret!.x + caret!.width - row.x - row.width];
+        };
+        for (const re of [/^Running fixture/, /^Ran fixture/, /^Read files/, /^Edited a file/]) {
+          const want = original.rows.find(row => re.test(row.text ?? '') && row.icons.length === 2);
+          if (!want) continue;
+          const actual = metrics.rows.find(row => re.test(row.text ?? '') && row.icons.length === 2);
+          assert.ok(actual, 'Missing visual heading ' + re);
+          if (name.endsWith('-open')) continue; // Caret rotation can still be in flight.
+          compare(geometry(actual), geometry(want), 'glyph/label alignment for ' + re);
+          assert.deepEqual(actual.icons.map(icon => [icon.viewBox, icon.paths]), want.icons.map(icon => [icon.viewBox, icon.paths]));
+          compare(actual.icons[0]!.draw, want.icons[0]!.draw, 'visible SVG ink for ' + re);
+        }
+        const want = original.sidebar.find(spinner => spinner.width > 0);
+        const actual = metrics.sidebar.find(spinner => spinner.width > 0);
+        if (!narrow && name === 'reasoning-live') assert.ok(want && actual, 'Visible sidebar spinner in both desktop renderers');
+        if (want && actual) {
+          compare([actual.width, actual.height], [want.width, want.height], 'sidebar spinner slot');
+          assert.deepEqual(actual.icons.map(icon => icon.paths), want.icons.map(icon => icon.paths));
+        }
+        if (name === 'reasoning-live') {
+          compare([metrics.transcript.x, metrics.transcript.width], [original.transcript.x, original.transcript.width], 'scroll pane horizontal bounds');
+          assert.equal(metrics.scrolling[0]?.hovered, original.scrolling[0]?.hovered, 'Same transcript hover state');
+          assert.equal(metrics.scrolling[0]?.color, original.scrolling[0]?.color, 'Unhovered transcript scrollbar');
+          if (motion) for (const animation of original.animations.filter(animation => animation.name.startsWith('_cadencedLoadingShimmer'))) {
+            assert.ok(metrics.animations.some(actual => actual.name === animation.name && actual.timing?.duration === animation.timing?.duration),
+              'Matching pinned shimmer keyframe ' + animation.name);
+          }
+        }
+        if (name === 'command-hover') assert.equal(metrics.scrolling[0]?.color, original.scrolling[0]?.color, 'Hovered transcript scrollbar');
+      }
+      await snapshot(name);
+    }
+    notify('turn/started', { turn });
+    say('visual-note', 'I am checking the fixture.', 'commentary');
+    const note = transcript.getByText('I am checking the fixture.', { exact: true });
+    await note.waitFor();
+    const reasoning = { id: 'visual-thinking', type: 'reasoning', summary: ['**Running typecheck**'], content: [] };
+    notify('item/started', { item: { ...reasoning, summary: [] } });
+    notify('item/reasoning/summaryPartAdded', { itemId: reasoning.id, summaryIndex: 0 });
+    notify('item/reasoning/summaryTextDelta', { itemId: reasoning.id, summaryIndex: 0, delta: reasoning.summary[0] });
+    await transcript.getByText(/Running typecheck/).first().waitFor({ timeout: 6000 });
+    await page.mouse.move((page.viewportSize()?.width ?? 390) / 2, 1);
+    if (motion) await delay(750);
+    await surface('reasoning-live');
+    finish(reasoning);
+    const read = { ...commandItem('visual-read', 'One line', root), command: 'cat README.md',
+      commandActions: [{ type: 'read', name: 'README.md', path: join(root, 'README.md'), command: 'cat README.md' }] };
+    finish(read);
+    const command = { ...commandItem('visual-command', 'All checks passed', root), command: 'fixture-typecheck',
+      commandActions: [{ type: 'unknown', command: 'fixture-typecheck' }] };
+    notify('item/started', { item: { ...command, status: 'inProgress', exitCode: null, aggregatedOutput: null }, startedAtMs: Date.now() });
+    const running = transcript.getByRole('button', { name: 'Running fixture-typecheck', exact: true }).first();
+    await running.waitFor();
+    await surface('command-live');
+    if (!narrow) {
+      await running.hover();
+      await surface('command-hover');
+    }
+    notify('item/completed', { item: command, completedAtMs: Date.now() });
+    turn.items.push(command);
+    say('visual-group-note', 'The first two checks finished.', 'commentary');
+    await transcript.getByText('The first two checks finished.', { exact: true }).waitFor();
+    const group = transcript.getByRole('button', { name: /^Read files,?\s*ran a command$/i });
+    await group.waitFor();
+    await surface('read-run-group');
+    if (await group.getAttribute('aria-expanded') !== 'true') await group.click();
+    await transcript.getByText(/Read README.md/).first().waitFor();
+    await surface('read-run-open');
+    finish({ id: 'visual-edit', type: 'fileChange', status: 'completed',
+      changes: [{ path: join(root, 'README.md'), kind: { type: 'update' }, diff: '+Fixture change' }] });
+    finish({ id: 'visual-web', type: 'webSearch', query: 'fixture documentation',
+      action: { type: 'search', query: 'fixture documentation', queries: ['fixture documentation'] }, results: null });
+    say('visual-last-note', 'The edit and lookup finished.', 'commentary');
+    await transcript.getByText('The edit and lookup finished.', { exact: true }).waitFor();
+    await surface('edit-search-group');
+    const editGroup = transcript.getByRole('button', { name: /^Edited a file,?\s*searched the web$/i });
+    await editGroup.click();
+    await surface('edit-search-open');
+    return;
+  }
 
   if (probeWorkSettlement) {
     const scenario = process.argv.find(arg => arg.startsWith('--work-case='))?.slice('--work-case='.length) ?? 'auto-open';
@@ -955,7 +1166,9 @@ async function verifyTimeline(url: string) {
   notify('thread/status/changed', { status: thread.status });
   const work = transcript.getByRole('button', { name: 'Worked for 42s', exact: true });
   await work.waitFor();
-  if (probePresentation && await work.getAttribute('aria-expanded') === 'true') {
+  const retained = await work.getAttribute('aria-expanded') === 'true';
+  if (source) assert.ok(retained, 'Work stays expanded after inspecting a tool result.');
+  if ((source || probePresentation) && retained) {
     await snapshot('completed-work-retained');
     await work.click();
   }

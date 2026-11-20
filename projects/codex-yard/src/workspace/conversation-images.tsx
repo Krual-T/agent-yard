@@ -22,7 +22,7 @@ function ImageThumbnail({ src, open }: { src: string; open: () => void }) {
   </button>;
 }
 
-function ImagePreview({ image, hostId, close, previous, next }: {
+export function ImagePreview({ image, hostId, close, previous, next }: {
   image: PromptImage; hostId: string; close: () => void; previous?: () => void; next?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);

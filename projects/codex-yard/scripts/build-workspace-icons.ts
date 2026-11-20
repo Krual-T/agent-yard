@@ -49,7 +49,8 @@ function literal(node: ts.Node | undefined) {
 
 export async function readPinnedWorkspaceIcons() {
   const filename = join(rendererRoot, 'assets', basename(rendererAssets.shared));
-  const file = ts.createSourceFile(filename, await readFile(filename, 'utf8'), ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+  const shared = await readFile(filename, 'utf8');
+  const file = ts.createSourceFile(filename, shared, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
   const pending = new Map(Object.entries(workspaceIconNames).map(([key, name]) => [name as string, key]));
   const found: Record<string, { viewBox: string; shapes: IconShape[] }> = {};
   function visit(node: ts.Node): true | undefined {
@@ -75,6 +76,22 @@ export async function readPinnedWorkspaceIcons() {
   assert.ok(plane?.[1], 'Missing pinned project plane vector');
   found['project:plane'] = { viewBox: '0 0 16 16', shapes: [['path', { d: plane[1], fill: 'currentColor' }]] };
   found['picker:plane'] = found['project:plane'];
+  const book = await readFile(join(rendererRoot, 'assets', basename(rendererAssets.bookOpen)), 'utf8');
+  for (const [key, asset, path] of [
+    ['toolRead', book, /d:\x60(M16\.3965 5\.01128[^\x60]+)\x60/],
+    ['toolChevron', shared, /d:\x60(M7\.52925 3\.7793[^\x60]+)\x60/],
+  ] as const) {
+    const d = asset.match(path)?.[1];
+    assert.ok(d, 'Missing pinned tool vector: ' + key);
+    found[key] = { viewBox: '0 0 20 20', shapes: [['path', { d, fill: 'currentColor' }]] };
+  }
+  // Activity spinner is also an inline vector rather than a catalog entry.
+  const spinner = shared.match(/opacity:\.3,d:\x60(M18 12C18 8\.68629[^`]+)\x60,fill:\x60currentColor\x60\}\),[^}]+d:\x60(M12 4C16\.4183[^`]+)\x60,fill:\x60currentColor\x60/);
+  assert.ok(spinner?.[1] && spinner[2], 'Missing pinned activity spinner');
+  found.runningSpinner = { viewBox: '0 0 24 24', shapes: [
+    ['path', { d: spinner[1], fill: 'currentColor', opacity: '0.3' }],
+    ['path', { d: spinner[2], fill: 'currentColor' }],
+  ] };
   return found;
 }
 

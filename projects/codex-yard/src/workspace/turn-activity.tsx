@@ -1,4 +1,4 @@
-import { BookOpen, Bot, Check, ChevronRight, CircleHelp, FilePenLine, FolderOpen, Globe, Hand, ListChecks, Plug, Search, SquareTerminal, Wifi, Workflow } from 'lucide-react';
+import { Check, CircleHelp, ListChecks, Wifi } from 'lucide-react';
 import { useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
@@ -15,6 +15,8 @@ import type { Elicitation } from './turn-elicitation.tsx';
 import { insertRequestActivity, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from './turn-request-activity.ts';
 import { isActivity } from './turn-item-events.ts';
 import type { TurnStream, WorkspaceTurn } from './turn-stream.ts';
+import { ActivityShimmer } from './activity-shimmer.tsx';
+import { WorkspaceIcon } from './workspace-icon.tsx';
 
 function activityLabel(turn: TurnSummary) {
   const stopped = turn.status === 'interrupted';
@@ -69,19 +71,21 @@ function WorkingLabel({ startedAt }: { startedAt: number }) {
 }
 
 type ActivityHeading = { title: ReactNode; openTitle?: string; icon?: ReactNode; status?: unknown };
-function ActivityDetails({ title, openTitle, icon, status, onOpen, children }: ActivityHeading & {
-  onOpen?(): void; children(): ReactNode;
+function ActivityDetails({ title, openTitle, icon, status, grouped, reasoning, onOpen, children }: ActivityHeading & {
+  grouped?: boolean; reasoning?: boolean; onOpen?(): void; children(): ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
   return <div className="yard-source-activity-item">
     <button type="button" className="yard-source-activity-summary" data-activity-status={status === 'inProgress' ? 'running' : undefined}
+      data-grouped={grouped ? '' : undefined} data-reasoning={reasoning ? '' : undefined}
       title={typeof title === 'string' ? title : undefined}
       data-source-inspect aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => {
         if (!open) onOpen?.();
         setOpen(!open);
       }}>
-      {icon}<span>{open && openTitle ? openTitle : title}</span><ChevronRight className="yard-source-activity-caret" size={12} aria-hidden="true" />
+      {icon}<span>{open && openTitle ? openTitle : status === 'inProgress' && typeof title === 'string'
+        ? <ActivityShimmer text={title} /> : title}</span><WorkspaceIcon name="toolChevron" className="yard-source-activity-caret" size={14} />
     </button>
     {open && <div id={detailId} className="yard-source-activity-detail">{children()}</div>}
   </div>;
@@ -175,16 +179,17 @@ function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHea
     const action = commandAction(item), live = status === 'inProgress';
     if (live || status === 'completed') {
       if (action.type === 'read' && typeof action.name === 'string') return {
-        title: (live ? 'Reading ' : 'Read ') + action.name, icon: <BookOpen size={14} aria-hidden="true" />, status };
+        title: (live ? 'Reading ' : 'Read ') + action.name, icon: <WorkspaceIcon name="toolRead" />, status };
       if (action.type === 'listFiles') return {
         title: (live ? 'Listing files' : 'Listed files') + (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
-        icon: <FolderOpen size={14} aria-hidden="true" />, status };
+        icon: <WorkspaceIcon name="project:folder" />, status };
       if (action.type === 'search') return {
         title: (live ? 'Searching for ' : 'Searched for ') + (typeof action.query === 'string' && action.query || 'files') +
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
-        icon: <Search size={14} aria-hidden="true" />, status };
+        icon: <WorkspaceIcon name="toolFind" />, status };
     }
-    return { title: verb + item.command, openTitle: verb + 'command', icon: <SquareTerminal size={16} aria-hidden="true" />, status };
+    return { title: verb + item.command, openTitle: verb + 'command',
+      icon: <WorkspaceIcon name={status === 'interrupted' ? 'toolStop' : 'project:terminal'} />, status };
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -192,7 +197,7 @@ function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHea
     const file = rejected.length === 1 ? fileChangeSummary(String(rejected[0]!.path), rejected[0]!.diff) : undefined;
     const title = item.status === 'declined' ? (file ? <>Rejected <span className="yard-source-edit-name">{file.name}</span> +{file.added} -{file.removed}</> :
       'Rejected file changes') : item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' : 'Changed files';
-    return { title, icon: <FilePenLine size={14} aria-hidden="true" />, status };
+    return { title, icon: <WorkspaceIcon name="project:edit" />, status };
   }
   if (item.type === 'webSearch') {
     const action = record(item.action), running = status === 'inProgress';
@@ -200,10 +205,9 @@ function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHea
     const title = action.type === 'openPage' ? (running ? 'Opening page' : 'Opened page') :
       action.type === 'findInPage' ? (running ? 'Finding in page' : 'Searched within page') :
         (running ? 'Searching the web' : 'Searched the web') + (query ? ' for ' + query : '');
-    return { title, icon: <Globe size={14} aria-hidden="true" />, status };
+    return { title, icon: <WorkspaceIcon name="project:globe" />, status };
   }
-  const Icon = item.type === 'mcpToolCall' ? Workflow : Plug;
-  return { title: sentence(humanize(item.tool)), icon: <Icon size={14} aria-hidden="true" />, status };
+  return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? <WorkspaceIcon name="toolMcp" /> : undefined, status };
 }
 
 function ToolContent({ item }: { item: ThreadItemSummary }) {
@@ -251,7 +255,7 @@ function ActivityItem({ item, live, threadId, subagents, openSubagent }: {
     if (!item.outcome) return <p className="yard-source-waiting-activity" dir="auto">{item.serverName} requests information</p>;
     const action = item.outcome === 'accept' ? 'Accepted' : item.outcome === 'decline' ? 'Declined' :
       item.outcome === 'cancel' ? 'Cancelled' : 'Completed';
-    return <ActivityDetails title={item.serverName + ' requested information'} icon={<Hand size={14} aria-hidden="true" />}>
+    return <ActivityDetails title={item.serverName + ' requested information'} icon={<WorkspaceIcon name="toolHand" />}>
       {() => <div className="yard-source-request-detail">
         {typeof item.message === 'string' && item.message && <p dir="auto">{item.message}</p>}
         <p className="yard-source-request-result">{action}</p>
@@ -262,7 +266,7 @@ function ActivityItem({ item, live, threadId, subagents, openSubagent }: {
     <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={item.text} streaming={live} />
   </article>;
   if (item.type === 'plan' && typeof item.text === 'string') return <MessageBody text={item.text} streaming={live} />;
-  if (item.type === 'reasoning') return <PublishedSummary item={item} />;
+  if (item.type === 'reasoning') return <PublishedSummary item={item} active={live} />;
   if (item.type === 'collabAgentToolCall') {
     const ids = receivers(item, threadId);
     const action = item.tool;
@@ -271,7 +275,7 @@ function ActivityItem({ item, live, threadId, subagents, openSubagent }: {
       ids.length > 1 ? 'Created ' + ids.length + ' agents' : 'Created an agent'
       : action === 'resumeAgent' ? 'Resumed an agent' : action === 'closeAgent' ? 'Closed an agent' :
         action === 'interruptAgent' ? 'Interrupted an agent' : 'Sent a message to an agent';
-    return <ActivityDetails icon={<Bot size={14} aria-hidden="true" />} title={title} status={status}>
+    return <ActivityDetails icon={<WorkspaceIcon name="toolAgent" />} title={title} status={status}>
       {() => <div className="yard-source-agent-task">
         {typeof item.prompt === 'string' && item.prompt && <MessageBody text={item.prompt} />}
         {ids.map(id => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))} open={openSubagent} />)}
@@ -289,7 +293,6 @@ function activityBlocks(items: readonly ThreadItemSummary[], live: boolean) {
     const tail = blocks.at(-1);
     const appUri = (live || item.status !== 'inProgress') ? mcpAppUri(item) : undefined;
     if (appUri) blocks.push({ key: item.id, item, appUri });
-    else if (item.type === 'reasoning' && tail && 'tools' in tail) tail.tools.push(item);
     else if (!groupedTools.has(item.type)) blocks.push({ key: item.id, item });
     else if (tail && 'tools' in tail) tail.tools.push(item);
     else blocks.push({ key: item.id, tools: [item] });
@@ -297,22 +300,32 @@ function activityBlocks(items: readonly ThreadItemSummary[], live: boolean) {
   return blocks;
 }
 
-function PublishedSummary({ item }: { item: ThreadItemSummary }) {
-  return Array.isArray(item.summary) ? item.summary.map((line, index) => typeof line === 'string' && line
-    ? <p key={index} dir="auto">{line}</p> : null) : null;
+function PublishedSummary({ item, active }: { item: ThreadItemSummary; active: boolean }) {
+  if (!Array.isArray(item.summary)) return null;
+  const summary = item.summary.filter((line): line is string => typeof line === 'string').join('\n\n').trim();
+  const paragraphs = summary.split(/\n\s*\n/).filter(Boolean);
+  const latest = paragraphs.pop()?.trim();
+  if (!latest) return null;
+  const heading = latest.match(/^\*\*([^\n]*?)(?:\*\*|$)/);
+  const text = (heading?.[1] ?? latest).trim() || 'Thinking';
+  const remainder = heading ? latest.slice(heading[0].length).trimStart() : '';
+  const details = [...paragraphs, remainder].filter(Boolean).join('\n\n');
+  const title = <ActivityShimmer text={text} active={active} />;
+  return details ? <ActivityDetails title={title} reasoning>
+    {() => <div className="yard-source-reasoning-detail"><MessageBody text={details} /></div>}
+  </ActivityDetails> : <div className="yard-source-reasoning-title" dir="auto">{title}</div>;
 }
 
 function ReadFileRow({ path, name }: { path: string; name: string }) {
   const workspace = useContext(WorkspaceOutputLinks);
   const file = workspace && workspaceOutputFromLink(path, workspace.cwd);
   return <div className="yard-source-activity-search">
-    <BookOpen size={14} aria-hidden="true" /><span>Read {file && workspace ? <button type="button" title={path}
+    <WorkspaceIcon name="toolRead" /><span>Read {file && workspace ? <button type="button" title={path}
       className="yard-source-activity-file-link" onClick={() => workspace.open(file)}>{name}</button> : name}</span>
   </div>;
 }
 
 function ActivityTool({ item, onInspect }: { item: ThreadItemSummary; onInspect(): void }) {
-  if (item.type === 'reasoning') return <PublishedSummary item={item} />;
   const heading = toolHeading(item);
   const action = item.type === 'commandExecution' ? commandAction(item) : undefined;
   if (item.status === 'completed' && action?.type === 'read' && typeof action.name === 'string' && typeof action.path === 'string') {
@@ -376,7 +389,7 @@ function ActivityGroup({ items, phase, onInspect }: {
   const settled = phase === 'active' && !running && last?.id === lastRunningId &&
     last?.type === 'commandExecution' && last.status === 'completed' ? last : undefined;
   const heading: ActivityHeading = running ? toolHeading(running)
-    : phase === 'thinking' ? { title: <span className="loading-shimmer loading-shimmer-working">Thinking</span> }
+    : phase === 'thinking' ? { title: <ActivityShimmer text="Thinking" /> }
     : settled ? toolHeading(settled, 'inProgress')
     : items.length === 1 ? toolHeading(first) : groupHeading(items);
   const standaloneShell = phase === 'summary' && first.type === 'commandExecution' && first.status === 'completed' &&
@@ -384,7 +397,7 @@ function ActivityGroup({ items, phase, onInspect }: {
   if (items.length === 1 && (first.type === 'webSearch' || standaloneShell)) {
     return <ActivityTool item={first} onInspect={onInspect} />;
   }
-  return <ActivityDetails {...heading} openTitle={undefined}>
+  return <ActivityDetails {...heading} openTitle={undefined} grouped={items.length > 1 && phase === 'summary'}>
     {() => <div className="yard-source-live-activity vertical-scroll-fade-mask">
       <ActivityToolRows items={items} onInspect={onInspect} />
     </div>}
@@ -406,8 +419,13 @@ function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
     edited && (filePaths.size === 1 ? 'edited a file' : 'edited files'),
     read && 'read files', ran > 0 && (ran === 1 ? 'ran a command' : 'ran commands'),
     searched && 'searched the web', ...dynamic].filter((value): value is string => !!value);
-  const Icon = providers.size ? Workflow : edited ? FilePenLine : searched && !read && !ran ? Globe : read && !ran ? BookOpen : SquareTerminal;
-  return { title: sentence(labels.join(', ') || 'used tools'), icon: <Icon size={14} aria-hidden="true" /> };
+  const iconItem = providers.size ? items.find(item => item.type === 'mcpToolCall')
+    : edited ? items.find(item => item.type === 'fileChange')
+    : read ? items.find(item => item.type === 'commandExecution' && Array.isArray(item.commandActions) &&
+      item.commandActions.some(action => ['read', 'listFiles', 'search'].includes(String(record(action).type))))
+    : ran ? items.find(item => item.type === 'commandExecution')
+    : searched ? items.find(item => item.type === 'webSearch') : undefined;
+  return { title: sentence(labels.join(', ') || 'used tools'), icon: iconItem && toolHeading(iconItem).icon };
 }
 
 export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
@@ -444,10 +462,15 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
     return groupedTools.has(item.type);
   });
-  const blocks = activityBlocks(items, live), tail = blocks.at(-1);
-  const hasApp = blocks.some(block => 'appUri' in block && !!block.appUri);
   const hasAnswer = turn.items.some(item => item.type === 'agentMessage' && !isActivity(item) &&
     typeof item.text === 'string' && item.text.trim());
+  const trackThought = live && !hasAnswer;
+  const latestThought = trackThought ? items.filter(item => item.type === 'reasoning').at(-1) : undefined;
+  const blocks = activityBlocks(trackThought ? items.filter(item => item.type !== 'reasoning') : items, live);
+  const tail = blocks.at(-1);
+  const hasApp = blocks.some(block => 'appUri' in block && !!block.appUri);
+  const showThought = latestThought && !items.some(item => item.status === 'inProgress' && groupedTools.has(item.type)) &&
+    !pendingRequest && !waitingForInput && !turn.retryMessage;
   let lastToolIndex = blocks.length - 1;
   while (lastToolIndex >= 0) {
     const block = blocks[lastToolIndex]!;
@@ -461,7 +484,7 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
   const lastToolBlock = blocks[lastToolIndex], beforeTools = blocks[lastToolIndex - 1];
   // Progress after a shell-only group can keep that group's live heading.
   // Mixed operations and an inline request receipt keep a completed summary.
-  const toolFollowup = live && !hasAnswer && !pendingRequest && !waitingForInput && !turn.retryMessage &&
+  const toolFollowup = live && !hasAnswer && !showThought && !pendingRequest && !waitingForInput && !turn.retryMessage &&
     lastToolIndex < blocks.length - 1 && lastToolBlock && 'tools' in lastToolBlock &&
     lastToolBlock.tools.every(item => item.type === 'commandExecution' &&
       (!Array.isArray(item.commandActions) || item.commandActions.every(action => record(action).type === 'unknown'))) &&
@@ -507,9 +530,10 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
       {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}
         status={status} open={openSubagent} />)}
     </div>}
-    {open && live && !thinking && !pendingRequest && !turn.retryMessage && tail &&
+    {open && showThought && <PublishedSummary key={latestThought.id} item={latestThought} active />}
+    {open && live && !thinking && !showThought && !pendingRequest && !turn.retryMessage && tail &&
       'item' in tail && !tail.appUri && !hasAnswer && !toolFollowup &&
-      <p className="yard-source-thinking" role="status">Thinking</p>}
+      tail.item.type !== 'reasoning' && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
   </>;
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
@@ -521,18 +545,18 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
       turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{label}</span>
     : <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open}
         className="yard-source-turn-activity-toggle" onClick={() => setExpanded(!open)}>
-        {label} <ChevronRight size={14} aria-hidden="true" />
+        {label} <WorkspaceIcon name="toolChevron" size={14} />
       </button>;
   return <div className="yard-source-turn-activity">
     {header && <div className="yard-source-turn-activity-header">{header}</div>}
-    {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
+    {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     {foldedProgress && <div className="yard-source-turn-activity-body">
       <ActivityItem item={foldedProgress} live={live} threadId={threadId} subagents={subagents} />
-      {!pendingRequest && !turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
+      {!pendingRequest && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     </div>}
     {(open || hasApp) && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
       {body}
-      {open && thinking && turn.retryMessage && <p className="yard-source-thinking" role="status">Thinking</p>}
+      {open && thinking && turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
       {open && waitingForInput && <>
         {externalInput === undefined
           ? !hasPendingInput && <p className="yard-source-waiting-activity">Asking questions</p>
