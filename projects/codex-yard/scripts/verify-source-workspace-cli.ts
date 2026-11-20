@@ -883,6 +883,13 @@ for await (const line of createInterface({input: process.stdin})) {
             assert.ok(typeof imagePath === 'string' && imagePath.endsWith('/draft.png'));
             assert.equal((await readFile(imagePath)).subarray(1, 4).toString(), 'PNG');
             assert.equal(await main.locator('[data-composer-attachments]').count(), 0);
+            const sentImage = main.getByRole('region', { name: 'Conversation', exact: true })
+              .getByRole('button', { name: 'User attachment', exact: true });
+            await sentImage.click();
+            await page.getByRole('dialog', { name: 'Image preview', exact: true })
+              .getByRole('img', { name: 'User attachment', exact: true }).waitFor();
+            await page.keyboard.press('Escape');
+            await page.getByRole('dialog', { name: 'Image preview', exact: true }).waitFor({ state: 'hidden' });
 
             const gate = responseGate();
             const waitForUpload = page.waitForRequest('**/api/files/upload?**');

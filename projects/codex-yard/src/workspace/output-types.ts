@@ -45,6 +45,12 @@ export function attachmentOutput(file: PromptAttachment): OutputFile {
     outputFormats.text.test(name) ? 'text' : null };
 }
 
+export function attachmentUrl(hostId: string, path: string, download = false, name?: string) {
+  const query = new URLSearchParams({ hostId, path });
+  if (name) query.set('name', name);
+  return '/api/files/' + (download ? 'download?' : 'content?') + query;
+}
+
 export function workspaceOutputFromLink(href: string, cwd: string): OutputFile | undefined {
   if (!cwd.startsWith('/') || cwd === '/') return;
   try {

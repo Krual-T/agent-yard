@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attachedPrompt, composerInput, editablePrompt } from '../src/workspace/composer-input.ts';
+import { attachedPrompt, composerInput, editablePrompt, promptImages } from '../src/workspace/composer-input.ts';
 
 test('the composer only adds paths and native localImage input for staged attachments', () => {
   const attachments = [
@@ -20,6 +20,18 @@ test('incomplete markup and a misleading attachment name remain literal text', (
   assert.deepEqual(attachedPrompt(text!.text), { text: text!.text, attachments: [] });
   const literal = '\n# Files mentioned by the user:\n\n## a.txt: /a.txt';
   assert.deepEqual(attachedPrompt(literal), { text: literal, attachments: [] });
+});
+
+test('history recognizes structured image parts without interpreting prompt text as an image source', () => {
+  const [annotation, local] = composerInput('Inspect this.', [{ name: 'preview.png', path: '/stage/preview.png', image: true }]);
+  const url = 'data:image/png;base64,AAAA';
+  assert.deepEqual(promptImages([
+    annotation, local, { type: 'image', url }, null,
+    { type: 'localImage', path: 'preview.png' },
+    { type: 'image', url: 'https://example.invalid/cross-origin.png' },
+    { type: 'image', url: 'data:image/svg+xml;base64,AAAA' },
+  ]), [{ path: '/stage/preview.png', name: 'preview.png' }, { url, name: 'image.png' }]);
+  assert.deepEqual(promptImages([annotation]), []);
 });
 
 test('editing replaces only the text while preserving native and Yard attachments', () => {

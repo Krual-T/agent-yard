@@ -6,7 +6,8 @@ import { createTurnProgressSurface } from '../native/turn-progress.ts';
 import { history, interruptTurn, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, replaceLatestMessage } from './host.ts';
 import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
-import { attachedPrompt, editablePrompt, type EditablePrompt } from './composer-input.ts';
+import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt } from './composer-input.ts';
+import { ConversationImages } from './conversation-images.tsx';
 import { pluginMentionPath, pluginMentionSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { MessageCopy } from './message-copy.tsx';
@@ -83,13 +84,20 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
 }) {
   if (!Array.isArray(item.content)) return null;
   const sent = startedAt && startedAt > 0 ? new Date(startedAt * 1000) : undefined;
+  const images = promptImages(item.content);
+  const imagePaths = new Set(images.flatMap(image => image.path ? [image.path] : []));
+  const parts = item.content.flatMap(part => {
+    if (part?.type !== 'text' || typeof part.text !== 'string') return [];
+    const { text, attachments } = attachedPrompt(part.text);
+    return [{ text, attachments: attachments.filter(file => !imagePaths.has(file.path)) }];
+  });
+  const copyText = parts.map(part => part.text).join('\n');
   return <div className="yard-source-user-turn">
     <h4 className="sr-only">You said:</h4>
-    <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
-      {item.content.map((part, index) => {
-        if (part?.type !== 'text' || typeof part.text !== 'string') return null;
-        const prompt = attachedPrompt(part.text);
-        return <div key={index}>
+    {images.length > 0 && <ConversationImages images={images} hostId={hostId} />}
+    {parts.some(part => part.text || part.attachments.length) &&
+      <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
+        {parts.map((prompt, index) => <div key={index}>
           {!!prompt.attachments.length && <div className="yard-source-attachment-row">
             {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment}
               hostId={hostId} preview={false} />)}
@@ -99,13 +107,11 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
               data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={pluginMentionPath(segment)}>
               <span aria-hidden="true" />{segment.label}
             </span>)}</p>}
-        </div>;
-      })}
-    </div>
+        </div>)}
+      </div>}
     <div className="yard-source-message-actions">
       {sent && Number.isFinite(sent.getTime()) && <time className="yard-source-user-message-time" dateTime={sent.toISOString()}>{timeOfDay(sent)}</time>}
-      <MessageCopy label="Copy message" text={item.content.flatMap(part =>
-        part?.type === 'text' && typeof part.text === 'string' ? [attachedPrompt(part.text).text] : []).join('\n')} />
+      {copyText && <MessageCopy label="Copy message" text={copyText} />}
       {edit && <button ref={editButton} type="button" className="yard-source-message-icon" aria-label="Edit message"
         title="Edit message" onClick={edit}><Pencil size={14} aria-hidden="true" /></button>}
     </div>

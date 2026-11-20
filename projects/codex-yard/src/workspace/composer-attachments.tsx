@@ -3,6 +3,7 @@ import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import type { PromptAttachment } from './composer-input.ts';
 import { stageComposerFile } from './host.ts';
+import { attachmentUrl } from './output-types.ts';
 
 type Upload = { id: string; name: string; file?: PromptAttachment };
 type Uploads = { scope: string; items: Upload[]; error?: string };
@@ -75,12 +76,6 @@ export function AttachmentPicker({ add, disabled, picker }: { add(files: File[])
     </div>
     <input type="file" hidden multiple ref={picker} onChange={selected} />
   </>;
-}
-
-function attachmentUrl(hostId: string, path: string, download = false, name?: string) {
-  const query = new URLSearchParams({ hostId, path });
-  if (name) query.set('name', name);
-  return '/api/files/' + (download ? 'download?' : 'content?') + query;
 }
 
 export function AttachmentCard({ name, file, remove, preview = true, hostId = 'local' }: {
