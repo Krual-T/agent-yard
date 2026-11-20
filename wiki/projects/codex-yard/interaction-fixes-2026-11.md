@@ -1,14 +1,34 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: React追发消息时间线与异步问题、iPhone输入缩放、Tailscale预览、发送气泡、附件和历史修复
+description: React工作区Summary、Goal、用量、设置、侧栏与乐观发送对齐，以及手机输入、预览、附件和历史修复
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-20T20:34:58+08:00'
+  at: '2026-11-21T00:15:12+08:00'
 sources:
+- id: react-parity-feedback-20261121
+  resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
+  author: human:tang-shaokun
+  title: 要求修复Goal、用量、设置、侧栏、发送与Summary，并授权部署8765及单独发布Yard
+- id: react-parity-implementation-20261121
+  resource: git://lifekernel/20c57a251acaaac10b6b735dcd4a5b4c859e7c1b/projects/codex-yard
+  author: agent:jarvis
+  title: React工作区交互和Summary对齐，合入同期main后部署的固定项目源码
+- id: react-parity-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/react-parity-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署20c57a25，保留后端通知与两条转发，关闭旧8764
+- id: react-parity-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/react-parity-20261121/deployment/
+  author: agent:jarvis
+  title: 干净固定源码414项测试、隔离浏览器验收及正式HTTPS只读检查
+- id: react-parity-publication-20261121
+  resource: https://github.com/Krual-T/codex-yard/commit/616093d7f01190cc90b15163437ef29ba9f9d9bc
+  author: agent:jarvis
+  title: 独立仓库main发布完整Yard模块，未导入LifeKernel，GitHub CI通过
 - id: react-follow-up-feedback-20261120
   resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
   author: human:tang-shaokun
@@ -383,15 +403,23 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## React 追发消息时间线与异步问题（2026-11-20，已更新预览8764）
+## React 工作区对齐（2026-11-21，已部署8765）
 
-本人确认“消息未立即出现”的一项具体原因：运行中追发的用户消息被集中排在本轮初始消息后面，实际应穿插在当时的工作过程中；同期反馈 Ctrl+Enter 无法反向发送、异步问题仅显示文字选项，以及长标题标签与新增按钮之间出现大段空白。[^react-follow-up-feedback-20261120]
+本人要求优先完整对齐原版功能和UI，性能随后处理，Changes暂缓。本批反馈覆盖追发位置与乐观发送、Ctrl+Enter、异步问题、标签栏、Goal与用量、设置跳转、左栏拖动及对话滚动条；最后要求Summary各组可收起，超过3项默认收起，展开最多半屏并在组内滚动。[^react-parity-feedback-20261121]
 
-实现 `926de75d` 按固定原版代码和隔离浏览器对照恢复时间线：用户消息、阶段性进展、工具活动、异步问题和生成图片按事件位置排列；历史摘要与实时完整记录按共同消息ID合并，刷新后保持顺序。分段活动共用一处 Work 开合状态。任务结束时保留交互工具的消息锚点，避免切换到历史摘要时重挂载并丢失工具内状态。运行中 Ctrl/Cmd+Enter 在 Steer 与 Queue 之间反向选择，排队消息继续留在队列。[^react-follow-up-implementation-20261120]
+当前实现按固定原版 `26.1013.40934` 的代码、样式与协议核对，源码合入 `20c57a25`：
 
-异步问题接入原版复合问题ID与回答信封，通过现有发送/steer接口回答；支持自动展开、多题选择或自由输入、收起重开、跳过时发送前面答案、修改回答和确定失败后的草稿保留。问题面板的布局、图标与选择后180毫秒推进行为从原版反推，打开时保留同一个主编辑器并切换紧凑布局。标签最大宽度改为固定238像素，新增按钮与可见标签间距由218像素恢复到4像素。[^react-follow-up-implementation-20261120]
+- Summary的Sources、Side chats与Subagents使用同一开合组件。未手动操作时，3项以内展开，超过3项自动收起；手动选择在后续数量、标题和运行状态更新中保留。展开内容限高半个可视屏幕，超出组内滚动；Sources箭头沿用原版SVG、尺寸与间距，保留新增和View all入口。
+- 发送时先记录消息ID与当前活动位置、清空输入并显示本地气泡，再等待身份、恢复会话和发送回执；服务端记录按同一ID接替且去重。追发穿插在发送时的工作过程，刷新后保持顺序；明确失败时恢复原内容并保留新草稿，结果不明时保留待确认状态。Ctrl/Cmd+Enter双向切换Steer与Queue，队列保持在正文之外。
+- 异步问题继续使用原版复合问题ID与回答信封，支持多题、自由输入、跳过、重开、修改与失败恢复。工具标签恢复原版图标、内部关闭按钮、238像素宽度、紧邻新增按钮，以及按住Ctrl/Meta后显示的快捷键提示。无Markdown标记的空行也正确分段。
+- 左栏支持240—520像素拖动、方向键调整、双击恢复340像素并保存宽度，调整时保留编辑器实例。对话滚动容器铺满面板，正文单独保持居中宽度，滚动条跟随与右栏的分割线。
+- 设置使用正确的渲染器入口，普通导航和浏览器前进后退均可切换，无需手动刷新。Goal接入真实读取、设置、清除与状态通知，支持六种状态、右栏富文本编辑、草稿保留及长目标附件。上下文用量按最近请求占用计算，遵守既有显示开关；账户额度按真实返回显示并在打开资料菜单时刷新。[^react-parity-implementation-20261121]
 
-类型检查和381项普通测试通过；隔离 App Server 夹具覆盖双向反向发送、追发顺序及刷新、异步问题交互、工具当前操作和交互工具标签页，页面异常为0。固定原版UI为26.1013.40934，夹具模拟独立CLI 0.169.1协议。预览8764已更新到该提交，真实HTTPS上的入口JS与CSS和提交构建逐字节一致，保存的实际回复可见、编辑器可聚焦；现有3090至小新7860转发恢复为running。正式8765保持此前运行版本。[^react-follow-up-validation-20261120]
+干净固定源码通过类型检查与414项普通测试；隔离浏览器通过Summary阈值、手动状态保持、半屏滚动与窄屏、发送前置显示和确认去重、时间线刷新、快捷键与异步问题、侧栏拖动与草稿、Goal与真实协议额度、设置导航及前进后退检查，页面异常为0。正式HTTPS只读检查通过Goal与输入区显示、当前9个Side chats默认收起及展开限高、设置进入与返回；未发送真实消息或修改真实Goal。线上本次未显示账户额度组，额度与上下文显示条件在隔离协议夹具中验证。[^react-parity-validation-20261121]
+
+11月21日00:09（UTC+8），正式8765部署 `20c57a25`，网页进程4176360，共享daemon2220244与CLI `0.169.1`保留；通知、五个主机登记、调度器以及两条原运行中的转发均保留。HTTP与Tailscale HTTPS入口JS、CSS及宿主脚本返回200且与固定源码产物一致；旧8764已关闭。运行源码位于证据目录的 `next-source/`，不得当作临时验收文件清理。此前 `926de75d` 于11月20日只部署预览8764，本次成果已进入正式8765。[^react-parity-deployment-20261121][^react-follow-up-validation-20261120]
+
+公开仓库 `Krual-T/codex-yard` 的main已正常快进到 `616093d7`，新增41份文件变化，目录树与已验收Yard模块完全一致，未导入LifeKernel历史、Wiki、配置或运行数据。[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44770104472)通过。本批交付不代表全部复刻完成：生成图片Canvas编辑等主线工作继续保留，Changes仍按本人要求暂缓。[^react-parity-publication-20261121]
 
 ## Hooks 审批入口点击无反应（2026-11-19，已上线）
 
