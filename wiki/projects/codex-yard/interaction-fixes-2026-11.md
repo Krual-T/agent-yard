@@ -1,14 +1,34 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: React工作区图片Canvas编辑、Summary、Goal、用量、设置、侧栏与乐观发送对齐，以及手机输入、预览、附件和历史修复
+description: React工作区异步提问、图片菜单与Canvas引导及SSH编辑验收，含Summary、设置、侧栏与乐观发送对齐
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T00:15:12+08:00'
+  at: '2026-11-21T03:14:13+08:00'
 sources:
+- id: parity-final-feedback-20261121
+  resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
+  author: human:tang-shaokun
+  title: 指定修复异步提问与图片编辑细节，完成SSH验收后结束本批，不开启目标模式
+- id: parity-final-implementation-20261121
+  resource: git://lifekernel/6948a2c35cee087c964750c6bb594299e8f69e00/projects/codex-yard
+  author: agent:jarvis
+  title: 异步问题状态与回复对齐、图片菜单与引导及滚轮导航，合入同期独立工具改动
+- id: parity-final-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/parity-final-20261121/deployment/
+  author: agent:jarvis
+  title: App不可用时430项测试，7组异步问题、16组图片编辑、9组真实SSH及12组追发检查
+- id: parity-final-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/parity-final-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署6948a2c3并恢复网页入口，共享daemon保留，8764维持关闭
+- id: parity-final-publication-20261121
+  resource: https://github.com/Krual-T/codex-yard/commit/c2bd0d75415adf5b23181032534e0ee9f4c9d802
+  author: agent:jarvis
+  title: 独立仓库main同步38份Yard文件变化，模块目录树一致，未带入LifeKernel
 - id: image-editor-implementation-20261121
   resource: git://lifekernel/b165e4790bad94e9b591ebd1b360c72d0f151c38/projects/codex-yard
   author: agent:jarvis
@@ -447,7 +467,27 @@ sources:
 
 11月21日01:47（UTC+8），正式8765部署 `b165e479`，网页进程11890，运行目录为本批证据下的 `next-source/`。共享daemon2220244、CLI `0.169.1`、五个主机登记、通知和调度器保留，两条原运行中的转发恢复，8764继续关闭；HTTP及正式HTTPS的入口与三个发布资源均检查通过。独立GitHub main已快进到 `4a990c93`，19份文件变化，目录树与固定Yard模块相同，未导入LifeKernel内容，[CI](https://github.com/Krual-T/codex-yard/actions/runs/44786464872)通过。[^image-editor-deployment-20261121][^image-editor-publication-20261121]
 
-完整复刻仍在继续：图片首次使用引导、图片上下文菜单、缩略轨道滚轮交互，以及SSH图片编辑的实际验证尚未完成；Changes继续暂缓，完整工作区冷启动低于1秒也尚未重新验收。
+上述初版遗留的图片首次使用引导、上下文菜单、缩略轨道滚轮交互及SSH图片编辑验证，已在下批完成。Changes继续暂缓；本批按本人明确范围收尾。
+
+### 异步提问与图片交互收尾（2026-11-21，已部署8765）
+
+本人反馈异步问题按钮无反应、“其他”输入删除首字时清空全文，以及提交后引用式问答显示与原版不符；指定连同图片右键菜单、首次引导、缩略图滚轮切换和SSH传输异常验收一起完成，完成后结束本批，不再开启目标模式。[^parity-final-feedback-20261121]
+
+异步问题已将自由输入与选中选项分别保存，修复删除后恰好与选项文字相同时输入区被清空的问题；中文输入法组合期间的Enter保持编辑。选项点击在180毫秒反馈等待中遇到轮次结束仍会提交，失败保留多题草稿并可重试，重复点击只提交一次。已结束的问题可从历史重开，保留原版问题复合ID和回答信封，按当前对话状态启动新轮或追发。回复按原版放入普通用户气泡，每组上方显示灰色单行问题，下方显示答案，恢复省略、行距和组间距。[^parity-final-implementation-20261121]
+
+图片菜单接入单图、Canvas和缩略图，沿用原版样式、操作顺序及宿主支持条件；新标签预览保留图片所属主机，支持复制地址、复制图片、添加到对话及下载。首次使用引导按原版触发与持久化，关闭面板后仍可再次看到未处理的引导。缩略图轨道支持累计滚轮、行/页滚动单位和方向键，保持边界、选中位置与动画；未保存评论会阻止切图，原编辑器、草稿和附件保留。[^parity-final-implementation-20261121]
+
+干净模块屏蔽 `/usr/lib/chatgpt` 与 `/opt` 后通过类型检查；合入同期main的独立工具与共享后端文档后，最终430项普通测试全通过。另通过7组异步问题、16组图片编辑、9组SSH图片编辑及12组追发交互检查，页面异常为0。SSH验收使用临时密钥、独立OpenSSH服务和实际SSH文件命令，覆盖同名不同内容的本机/远程图片、下载、图片与蒙版上传、Steer/Queue、上传和发送失败、同会话ID跨主机切换以及远程侧对话状态隔离。消息后端使用两个隔离协议夹具，未调用真实模型生成图片，未修改个人SSH配置，验收资源已清理。固定原版UI为 `26.1013.40934`，正式CLI为 `0.169.1`。[^parity-final-validation-20261121]
+
+正式8765更新至 `6948a2c3`，网页进程54548，共享daemon2220244及五个主机登记保持，通知设备数量和调度器核对正常。首次部署脚本等待旧进程退出超过45秒；旧网页随后自然退出，已使用原环境文件和固定数据目录启动目标版本，恢复原先仍在运行的一条转发。另一条转发在部署前已报错，重启后为停止状态。HTTP与正式HTTPS的入口、JS、CSS及宿主脚本均返回200并与固定源码产物一致，8764继续关闭。正式HTTPS只读复核通过对话输入、左栏拖动入口、Summary默认收起与半屏滚动、设置进入与返回；未发送真实消息或修改Goal。运行源码保存在本批证据目录的 `next-source/`，不得作为临时验收目录清理。[^parity-final-deployment-20261121]
+
+独立GitHub main已正常快进到 `c2bd0d75`，同步38份Yard文件变化，含同期main已合入的独立工具和共享后端文档。公开提交目录树与已验收模块完全一致，未导入LifeKernel历史、Wiki、个人配置或运行数据。[GitHub CI](https://github.com/Krual-T/codex-yard/actions/runs/44800113899)的依赖安装、类型检查与普通测试全部通过。[^parity-final-publication-20261121]
+
+[^parity-final-feedback-20261121]: 本人当前会话最后一次指定的修复与收尾范围。
+[^parity-final-implementation-20261121]: 两个主题提交为 `6afaf53d` 与 `8ff78a1b`，通过普通merge同步main后以 `6948a2c3` 验收并交付。
+[^parity-final-validation-20261121]: 私人证据目录中的 `checks.json`、各阶段日志及 `next-source/.local/workspace-async-questions/`、`workspace-image-editor/`、`workspace-image-editor-ssh/`、`workspace-follow-ups/` 报告和截图。
+[^parity-final-deployment-20261121]: 私人目录中的 `deployment-result.json`、`occupancy-snapshot.json`、转发前后快照、`recovery-launch.json` 及 `live-readonly-result.json`，保留首次退出超时与后续恢复记录。
+[^parity-final-publication-20261121]: 私人目录中的 `publication-prepared.json` 保存固定来源、公开提交及目录树一致性结果。
 
 ## Hooks 审批入口点击无反应（2026-11-19，已上线）
 
