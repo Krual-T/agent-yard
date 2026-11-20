@@ -6,6 +6,7 @@
 
 ## 文档
 
+* [星曜 Yard 部署与兼容性排查](dcf-xingyao-yard.md) - 2026年11月20日已升级至3f1e1ae9，记录代理端口错位、WSL重启冲突、MCP缺口及App依赖，问题配置保留原值
 * [设备与访问](devices-and-access.md) - 汤少坤的个人设备、服务器访问身份与 Tailscale 节点映射
 * [Langfuse 部署、DARPA 轨迹观察与数据保留](fayu-langfuse-performance.md) - 11月12日查明生产中间件重复采集完整状态，现场已改两天保留；开发机按环境保留并每日物理回收，eval长期保留
 * [Fayu 开发机磁盘容量排查与清理](fayu-storage-capacity.md) - 2026-10-18 累计清理 73 个工作树，根盘可用空间由 2.2 GiB 恢复至 34.4 GiB；共享代理配置已迁回主工作区
