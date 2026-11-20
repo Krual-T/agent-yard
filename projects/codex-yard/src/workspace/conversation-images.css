@@ -6,6 +6,7 @@
   max-width: 100%;
 }
 .yard-source-message-images + .yard-source-user-message { margin-block-start: 8px; }
+.yard-source-inspected-images { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-block-end: 4px; }
 .yard-source-message-thumbnail {
   position: relative;
   display: grid;

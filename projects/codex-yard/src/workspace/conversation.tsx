@@ -26,6 +26,7 @@ let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
 let replyTime: Intl.DateTimeFormat | undefined;
 const TurnProgress = createTurnProgressSurface(React);
+const GeneratedImages = React.lazy(() => import('./generated-images.tsx'));
 const promptSeparatorGap = 3600; // seconds
 
 function timeOfDay(time: Date) {
@@ -368,6 +369,9 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
           completedAt={index === answers.length - 1 ? turn.completedAt : undefined}
           branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
           changes={index === answers.length - 1 ? changes : undefined} />)}
+        {turn.items.some(item => item.type === 'imageGeneration') && <React.Suspense fallback={null}>
+          <GeneratedImages items={turn.items} active={active} hostId={stream.hostId} />
+        </React.Suspense>}
         {!answers.length && changes}
         {turn.status === 'failed' && <div className="yard-source-turn-error" role="alert">
           <CircleAlert size={16} aria-hidden="true" /><p dir="auto">{turn.error?.message || 'The response failed.'}</p>

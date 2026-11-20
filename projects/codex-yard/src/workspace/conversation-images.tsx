@@ -7,23 +7,23 @@ import './conversation-images.css';
 const imageLabel = 'User attachment';
 const zoomStops = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500];
 
-function imageSrc(image: PromptImage, hostId: string) {
+export function imageSrc(image: PromptImage, hostId: string) {
   return image.path !== undefined ? attachmentUrl(hostId, image.path) : image.url;
 }
 
-function ImageThumbnail({ src, open }: { src: string; open: () => void }) {
+function ImageThumbnail({ src, open, label = imageLabel }: { src: string; open: () => void; label?: string }) {
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  return <button type="button" className="yard-source-message-thumbnail" aria-label={imageLabel}
+  return <button type="button" className="yard-source-message-thumbnail" aria-label={label}
     disabled={state !== 'ready'} onClick={open} data-state={state}>
     {state === 'loading' && <LoaderCircle size={16} role="img" aria-label="Loading image" />}
     {state === 'failed' && <ImageOff size={16} role="img" aria-label="Image failed to load" />}
-    {state !== 'failed' && <img src={src} alt={imageLabel} loading="lazy"
+    {state !== 'failed' && <img src={src} alt={label} loading="lazy"
       decoding="async" referrerPolicy="no-referrer" onLoad={() => setState('ready')} onError={() => setState('failed')} />}
   </button>;
 }
 
-export function ImagePreview({ image, hostId, close, previous, next }: {
-  image: PromptImage; hostId: string; close: () => void; previous?: () => void; next?: () => void;
+export function ImagePreview({ image, hostId, close, previous, next, label = imageLabel }: {
+  image: PromptImage; hostId: string; close: () => void; previous?: () => void; next?: () => void; label?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -93,7 +93,7 @@ export function ImagePreview({ image, hostId, close, previous, next }: {
       <div className="yard-source-image-preview-plane"
         onClick={event => { if (event.currentTarget === event.target) dialog.current?.close(); }}>
         {failed === src ? <span className="yard-source-image-preview-failed" role="status">Image failed to load</span> :
-          <img key={src} src={src} alt={imageLabel} draggable={false} decoding="async" referrerPolicy="no-referrer"
+          <img key={src} src={src} alt={label} draggable={false} decoding="async" referrerPolicy="no-referrer"
           style={dimensions && percent !== undefined ? {
             width: dimensions.width * percent / 100, height: dimensions.height * percent / 100,
           } : undefined}
@@ -113,14 +113,16 @@ export function ImagePreview({ image, hostId, close, previous, next }: {
   </dialog>;
 }
 
-export function ConversationImages({ images, hostId }: { images: readonly PromptImage[]; hostId: string }) {
+export function ConversationImages({ images, hostId, label = imageLabel, className = '' }: {
+  images: readonly PromptImage[]; hostId: string; label?: string; className?: string;
+}) {
   const [index, setIndex] = useState<number>();
   const current = index === undefined ? undefined : images[index];
   return <>
-    <div className="yard-source-message-images">
-      {images.map((image, index) => <ImageThumbnail key={index} src={imageSrc(image, hostId)} open={() => setIndex(index)} />)}
+    <div className={'yard-source-message-images ' + className}>
+      {images.map((image, index) => <ImageThumbnail key={index} src={imageSrc(image, hostId)} label={label} open={() => setIndex(index)} />)}
     </div>
-    {current && index !== undefined && <ImagePreview image={current} hostId={hostId} close={() => setIndex(undefined)}
+    {current && index !== undefined && <ImagePreview image={current} hostId={hostId} label={label} close={() => setIndex(undefined)}
       previous={index > 0 ? () => setIndex(index - 1) : undefined}
       next={index + 1 < images.length ? () => setIndex(index + 1) : undefined} />}
   </>;

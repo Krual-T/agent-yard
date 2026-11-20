@@ -41,6 +41,7 @@ export const workspaceIconNames = {
   panelExpand: 'arrow-up-right-arrow-down-left-sm-light-16',
   panelCollapse: 'arrow-down-left-arrow-up-right-sm-light-16',
   toolFind: 'magnifying-glass-md-light-16',
+  toolImage: 'photo-on-tilted-square-light-16',
   toolStop: 'stop-fill-light-16',
   toolAgent: 'robot-light-16',
   toolHand: 'hand-light-16',

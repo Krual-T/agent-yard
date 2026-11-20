@@ -17,6 +17,7 @@ import type { TurnStream, WorkspaceTurn } from './turn-stream.ts';
 import { ActivityShimmer } from './activity-shimmer.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { loadMessageReader } from './load-message-reader.ts';
+import { ConversationImages } from './conversation-images.tsx';
 
 function activityLabel(turn: TurnSummary) {
   const stopped = turn.status === 'interrupted';
@@ -234,9 +235,19 @@ function ToolContent({ item }: { item: ThreadItemSummary }) {
   return item.type === 'mcpToolCall' ? <McpCallOutput item={item} /> : <ToolResult item={item} />;
 }
 
-function ActivityItem({ item, live, threadId, subagents, openSubagent }: {
-  item: ThreadItemSummary; live: boolean; threadId: string; subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
+function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent }: {
+  item: ThreadItemSummary; live: boolean; threadId: string; hostId: string;
+  subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
+  if (item.type === 'imageView') {
+    const paths = Array.isArray(item.imagePaths) ? item.imagePaths.filter((path): path is string => typeof path === 'string')
+      : typeof item.path === 'string' ? [item.path] : [];
+    return <ActivityDetails icon={<WorkspaceIcon name="toolImage" />}
+      title={paths.length === 1 ? 'Viewed an image' : 'Viewed ' + paths.length + ' images'}>
+      {() => <ConversationImages images={paths.map(path => ({ path, name: path.split(/[\\/]/).at(-1) || 'image.png' }))}
+        hostId={hostId} label="Inspected image" className="yard-source-inspected-images" />}
+    </ActivityDetails>;
+  }
   if (isRequestActivity(item) && item.type === 'yardInputRequest') {
     const noun = item.questions.length === 1 ? 'question' : 'questions';
     const answers = item.answers;
@@ -286,6 +297,18 @@ function ActivityItem({ item, live, threadId, subagents, openSubagent }: {
 
 const groupedTools = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'webSearch']);
 type ActivityBlock = { key: string; item: ThreadItemSummary; appUri?: string } | { key: string; tools: ThreadItemSummary[] };
+
+function groupImageViews(items: readonly ThreadItemSummary[]) {
+  const grouped: ThreadItemSummary[] = [];
+  for (const item of items) {
+    const previous = grouped.at(-1);
+    if (item.type === 'imageView' && previous?.type === 'imageView') {
+      grouped[grouped.length - 1] = { ...previous,
+        imagePaths: [...(Array.isArray(previous.imagePaths) ? previous.imagePaths : [previous.path]), item.path] };
+    } else grouped.push(item);
+  }
+  return grouped;
+}
 function activityBlocks(items: readonly ThreadItemSummary[], live: boolean) {
   const blocks: ActivityBlock[] = [];
   for (const item of items) {
@@ -450,12 +473,13 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
     const appItems = knownSources.filter(item => !saved.has(item.id) && item.status === 'completed' && mcpAppUri(item));
     if (appItems.length) turnItems = [...turnItems, ...appItems];
   }
-  const sourceItems = insertRequestActivity(turnItems, receipts);
+  const sourceItems = groupImageViews(insertRequestActivity(turnItems, receipts));
   const agents = collectTurnAgents(sourceItems, threadId);
   const items = sourceItems.filter(item => {
     if (!isActivity(item) || item.id === awaitingEdit) return false;
     if (item.type === 'agentMessage' || item.type === 'plan') return typeof item.text === 'string' && !!item.text.trim();
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
+    if (item.type === 'imageView') return typeof item.path === 'string';
     if (isRequestActivity(item)) return true;
     if (item.type === 'collabAgentToolCall') return item.senderThreadId === threadId &&
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
@@ -493,7 +517,8 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
       (!Array.isArray(item.commandActions) || item.commandActions.every(action => record(action).type === 'unknown'))) &&
     !(beforeTools && 'item' in beforeTools && isRequestActivity(beforeTools.item));
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
-  const hasActivity = items.some(item => !isRequestActivity(item) || !isPendingActivity(item)) || agents.size > 0;
+  const hasActivity = items.some(item => !isRequestActivity(item) || !isPendingActivity(item)) || agents.size > 0 ||
+    live && sourceItems.some(item => item.type === 'imageGeneration' && (item.status === 'inProgress' || item.status === 'in_progress'));
   const pendingActivity = receipts.filter(isPendingActivity);
   const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
@@ -528,7 +553,8 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
         <ActivityGroup key={block.key} items={block.tools} thinkingCaption={index === blocks.length - 1 ? toolThought : undefined}
           onInspect={inspectTool} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
           live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
-        <ActivityItem key={block.key} item={block.item} live={live} threadId={threadId} subagents={subagents} openSubagent={openSubagent} />;
+        <ActivityItem key={block.key} item={block.item} live={live} threadId={threadId} hostId={stream.hostId}
+          subagents={subagents} openSubagent={openSubagent} />;
     })}
     {open && agents.size > 0 && <div className="yard-source-agent-task">
       {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}
@@ -555,7 +581,7 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
     {header && <div className="yard-source-turn-activity-header">{header}</div>}
     {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     {foldedProgress && <div className="yard-source-turn-activity-body">
-      <ActivityItem item={foldedProgress} live={live} threadId={threadId} subagents={subagents} />
+      <ActivityItem item={foldedProgress} live={live} threadId={threadId} hostId={stream.hostId} subagents={subagents} />
       {!pendingRequest && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     </div>}
     {(open || hasApp) && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>

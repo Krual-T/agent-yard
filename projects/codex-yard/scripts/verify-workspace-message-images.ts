@@ -14,6 +14,7 @@ const source = process.argv.includes('--source');
 const narrow = process.argv.includes('--narrow');
 const dark = process.argv.includes('--dark');
 const preview = process.argv.includes('--preview');
+const generated = process.argv.includes('--generated');
 assert.ok(!preview || source, 'Preview requires --source.');
 const evidence = resolve(process.env.AGENTS_IMAGE_MESSAGE_EVIDENCE ?? '.local/workspace-message-images');
 const root = await mkdtemp('/tmp/yard-message-images-');
@@ -54,6 +55,105 @@ async function imageSize(image: Locator) {
   });
 }
 
+async function verifyGeneratedImages(images: string[], first: string, mainId: string) {
+  const second = join(root, 'generated tall.png');
+  await writeFile(second, Buffer.from(images[1]!.split(',')[1]!, 'base64'));
+  const generation = (id: string, result: string, extra: Record<string, unknown> = {}) => ({
+    id, type: 'imageGeneration', status: 'completed', result, revisedPrompt: null, generationId: null, failure: null, ...extra,
+  });
+  const turn = { ...fixtureTurn('generated-turn', [
+    { id: 'generation-prompt', type: 'userMessage', content: [{ type: 'text', text: 'Generate two pictures.', text_elements: [] }] },
+    generation('generated-one', images[0]!.split(',')[1]!), generation('generated-two', images[1]!.split(',')[1]!),
+    { type: 'imageView', id: 'view-one', path: first }, { type: 'imageView', id: 'view-two', path: second },
+    { ...agentItem('generation-answer', 'Your two pictures are ready.'), phase: 'final_answer' },
+  ]), startedAt: Math.floor(Date.now() / 1000) - 30, completedAt: Math.floor(Date.now() / 1000) - 10, durationMs: 20_000 };
+  const thread = fixtureThread(mainId, root, { name: 'Generated pictures', turns: [turn] });
+  fake.threads.set(mainId, thread);
+  const url = app.url + '/?initialRoute=' + encodeURIComponent('/local/' + mainId);
+  await page.goto(url, { waitUntil: 'commit' });
+  await transcript.getByText('Your two pictures are ready.', { exact: true }).waitFor({ timeout: 25_000 });
+  const selected = (number: number) => transcript.getByRole('button', { name: 'Generated image ' + number, exact: true }).getByRole('img');
+  await selected(1).waitFor({ timeout: 10_000 });
+  await page.waitForFunction(() => document.querySelector<HTMLImageElement>('img[alt="Generated image 1"]')?.naturalWidth === 320);
+  const wide = await imageSize(selected(1));
+  assert.equal(wide.naturalWidth, 320);
+  assert.ok(Math.abs(wide.width / wide.height - 2) < .01);
+  await screenshot('generated-history');
+  await transcript.getByRole('button', { name: 'Show generated image 2', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector<HTMLImageElement>('img[alt="Generated image 2"]')?.naturalWidth === 128);
+  const tall = await imageSize(selected(2));
+  assert.equal(tall.naturalWidth, 128);
+  assert.ok(Math.abs(tall.width / tall.height - 128 / 240) < .01);
+  assert.ok(tall.width <= 400);
+  await screenshot('generated-selected');
+  const checks = ['base64 generation history', 'thumbnail selection and natural aspect ratios'];
+  if (source) {
+    await selected(2).click();
+    const modal = page.getByRole('dialog', { name: 'Image preview', exact: true });
+    await modal.getByRole('img', { name: 'Generated image 2', exact: true }).waitFor();
+    const downloaded = page.waitForEvent('download');
+    await modal.getByRole('button', { name: 'Download image', exact: true }).click();
+    const download = await downloaded;
+    assert.deepEqual(await readFile((await download.path())!), Buffer.from(images[1]!.split(',')[1]!, 'base64'));
+    await page.keyboard.press('ArrowLeft');
+    await modal.getByRole('img', { name: 'Generated image 1', exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await transcript.getByRole('button', { name: 'Generated image 2', exact: true }).waitFor();
+    await transcript.getByRole('button', { name: /^Worked for/ }).first().click();
+    const viewed = transcript.getByRole('button', { name: 'Viewed 2 images', exact: true });
+    await viewed.waitFor(); await viewed.click();
+    const inspected = transcript.getByRole('img', { name: 'Inspected image', exact: true });
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('img[alt="Inspected image"]')]
+      .length === 2 && [...document.querySelectorAll<HTMLImageElement>('img[alt="Inspected image"]')].every(image => image.naturalWidth > 0));
+    assert.deepEqual((await Promise.all([imageSize(inspected.nth(0)), imageSize(inspected.nth(1))])).map(image => image.naturalWidth), [320, 128]);
+    await screenshot('generated-inspected');
+    checks.push('preview navigation and byte-exact download', 'consecutive image views grouped with host file previews');
+
+    const live = { ...fixtureTurn('generation-live', [], 'inProgress'), startedAt: Math.floor(Date.now() / 1000) - 5 };
+    thread.turns.push(live); thread.status = { type: 'active', activeFlags: [] };
+    fake.broadcast({ method: 'turn/started', params: { threadId: mainId, turn: live } });
+    const pending = generation('generation-pending', '', { status: 'inProgress' }); live.items.push(pending);
+    fake.broadcast({ method: 'item/started', params: { threadId: mainId, turnId: live.id, item: pending } });
+    const loading = transcript.locator('[aria-label="Generating image..."][aria-busy="true"]').first();
+    await loading.waitFor({ timeout: 8_000 });
+    await loading.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.yard-source-generated-pending canvas');
+      return canvas && canvas.width > 0 && canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.some((value, index) => index % 4 === 3 && value > 0);
+    });
+    await screenshot('generated-pending');
+    const completed = generation(pending.id, '', { savedPath: first }); live.items = [completed];
+    fake.broadcast({ method: 'item/completed', params: { threadId: mainId, turnId: live.id, item: completed } });
+    live.status = 'completed'; live.completedAt = Math.floor(Date.now() / 1000); thread.status = { type: 'idle' };
+    fake.broadcast({ method: 'turn/completed', params: { threadId: mainId, turn: live } });
+    await loading.waitFor({ state: 'detached' });
+    const savedImage = transcript.getByRole('button', { name: 'Generated image 1', exact: true }).last().getByRole('img');
+    await savedImage.waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('img[alt="Generated image 1"]')].at(-1)?.naturalWidth === 320);
+    const request = new URL((await savedImage.getAttribute('src'))!, app.url);
+    assert.equal(request.pathname, '/api/files/content'); assert.equal(request.searchParams.get('path'), first);
+    assert.equal(request.searchParams.get('hostId'), 'local');
+    const reads = fake.calls('thread/turns/list').length;
+    await page.context().setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await page.context().setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await fake.waitFor(() => fake.calls('thread/turns/list').length > reads, 20_000);
+    await page.reload({ waitUntil: 'commit' });
+    await transcript.getByRole('button', { name: 'Generated image 1', exact: true }).last().waitFor({ timeout: 25_000 });
+    assert.equal(await transcript.getByRole('button', { name: 'Generated image 1', exact: true }).count(), 2);
+    assert.equal(await transcript.locator('[aria-label="Generating image..."]').count(), 0);
+    await screenshot('generated-reopened');
+    checks.push('live dot field and completed local file', 'reconnect and reload preserve images without duplicates');
+  } else {
+    await selected(2).click();
+    await page.getByRole('button', { name: 'Remove BG', exact: true }).waitFor({ timeout: 10_000 });
+    await screenshot('generated-native-canvas');
+  }
+  await writeFile(join(evidence, 'geometry.json'), JSON.stringify({ wide, tall, checks }, null, 2) + '\n');
+  assert.deepEqual(errors, []);
+}
+
 try {
   const images = await page.evaluate(() => [
     { width: 320, height: 160, background: '#e7aa63', ink: '#235a6f' },
@@ -73,6 +173,10 @@ try {
   const missing = join(root, 'removed.png');
   const mainId = '00000000-0000-4000-8000-000000000421';
   await writeFile(first, Buffer.from(images[0]!.split(',')[1]!, 'base64'));
+  if (generated) {
+    await verifyGeneratedImages(images, first, mainId);
+    passed = true;
+  } else {
   const answer = 'Both test pictures are in the conversation.';
   const prompt = 'Compare these two samples.';
   const text = (value: string) => ({ type: 'text', text: value, text_elements: [] });
@@ -168,11 +272,12 @@ try {
     console.log('PREVIEW_URL=' + url);
     await delay(45 * 60_000);
   }
+  }
 } catch (error) {
   await screenshot('error').catch(() => {});
   throw error;
 } finally {
-  await writeFile(join(evidence, 'report.json'), JSON.stringify({ passed,
+  await writeFile(join(evidence, 'report.json'), JSON.stringify({ passed, generated,
     renderer: source ? 'React/TypeScript' : '26.1013.40934', screenshots: evidenceNames, errors }, null, 2) + '\n');
   if (browser.isConnected()) await browser.close();
   await app.close();
