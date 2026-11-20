@@ -13,7 +13,7 @@
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
 * [蓝藻标注工作台](classification-review.md) - 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
 * [蓝藻五级严重程度分类训练](classification-severity-training.md) - 11月20日23:49：v1.1.1 E0第28轮早停并完成双best独立验证；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮
-* [DeepLab水面五级有序分割与v1.2.1](deeplab-ordinal-segmentation.md) - 11月21日v1.2.1已上线7860；88张人标全量训练四组各40轮，1112张剩余图全部预测，人标原样保留
+* [DeepLab水面五级有序分割与v1.2.1](deeplab-ordinal-segmentation.md) - v1.2.1全量训练预标已上线；11月21日按污染等级归组验收完成，1112张等级像素不变，待正式页面保存后切换
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [蓝藻分类原图聚类](image-clustering.md) - 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧
 * [MBAUNet 的 V1 RGB 迁移实验](mbaunet-v1.md) - RGB迁移版在V1测试前景IoU为72.69%、低于E0的76.33%；469万参数、约快三倍，低分集中在低对比度漏检和浑浊水面误检
