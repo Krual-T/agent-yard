@@ -6,7 +6,12 @@ tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
+  at: '2026-11-21T02:50:45+08:00'
 sources:
+  - id: standalone-capability-followup
+    resource: conversation://codex/01a1f952-5f22-7763-a636-222faaedf41a
+    author: human:tang-shaokun
+    title: 重申无需App的产品目标，要求开发缺失能力、记录已有能力接入，WSL由侧边会话处理
   - id: owner-request
     resource: conversation://codex/01a1f952-5f22-7763-a636-222faaedf41a
     author: human:tang-shaokun
@@ -44,6 +49,8 @@ sources:
 # 星曜 Yard 部署与兼容性排查
 
 2026-11-20 更新邓采方星曜的 Yard，并按当时要求保留排查出的问题配置。11 月 21 日，汤少坤进一步要求三端共用权威后端，已完成下述切换。后文的 11 月 20 日排查保留为历史快照；11 月 16 日的修复历史见[两机 WSL 排查](wsl-network-and-performance.md)，设备身份见[设备与访问](devices-and-access.md)。
+
+11 月 21 日，本次排查对话继续按本人要求在 DT-Home 开发独立能力，并补全已有能力的接入说明；成果与验收统一见[Yard 项目页](../projects/agent-task-workbench.md)。Windows 驱动已使用星曜的临时测试窗口实测，新增插件和驱动尚未部署到正式 Yard。WSL 与三端后端调整由侧边会话负责，下节保留其已完成的切换记录。
 
 ## 11 月 21 日：三端共用一个后端
 
