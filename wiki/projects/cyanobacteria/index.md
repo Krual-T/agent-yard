@@ -7,12 +7,13 @@
 ## 文档
 
 * [蓝藻标注工作台：多人协作](annotation-collaboration.md) - 11月19日19时44分10fce60已上线7860，聚类前后端提速，五版标签与账号逐行保留，成员视图及分类双筛选可用
-* [蓝藻自动五类分割试点](auto-annotation-pilot.md) - 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
+* [蓝藻自动五类分割试点](auto-annotation-pilot.md) - GPT预标、DINOv2覆盖与涂鸦像素分类的前期试点；后续DeepLab水面五级四组对照和v1.2.1另页维护
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
 * [蓝藻标注工作台](classification-review.md) - 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
-* [蓝藻五级严重程度分类训练](classification-severity-training.md) - 11月20日22:08：v1.1.1 E0前10轮监督完成，双best均第10轮；Macro-MAE0.1904、Macro-F1 75.52%，第8轮起两项均优于v1.1同期，训练继续
+* [蓝藻五级严重程度分类训练](classification-severity-training.md) - 11月20日23:19：v1.1.1 E0完成22轮、正在第23轮；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮，早停计数6／12
+* [DeepLab水面五级有序分割与v1.2.1](deeplab-ordinal-segmentation.md) - A100四组训练完成，背景mask且0级保留；均衡指标与统一解码已补算，v1.2.1修订预览通过，正式切换等待标注结束
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [蓝藻分类原图聚类](image-clustering.md) - 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧
 * [MBAUNet 的 V1 RGB 迁移实验](mbaunet-v1.md) - RGB迁移版在V1测试前景IoU为72.69%、低于E0的76.33%；469万参数、约快三倍，低分集中在低对比度漏检和浑浊水面误检

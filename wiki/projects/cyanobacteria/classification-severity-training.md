@@ -1,18 +1,18 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月20日22:08：v1.1.1 E0前10轮监督完成，双best均第10轮；Macro-MAE0.1904、Macro-F1 75.52%，第8轮起两项均优于v1.1同期，训练继续
+description: 11月20日23:19：v1.1.1 E0完成22轮、正在第23轮；最佳Macro-MAE0.1752在第16轮，最佳F1 80.63%在第17轮，早停计数6／12
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-20T14:11:42.902327+00:00
+  at: 2026-11-20T15:19:27.779001+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-classification-v111-e0
-    title: 在线只读快照、100项CPU回归、真实GPU短测及E0启动；前10轮CSV、旧版同期数据与三份检查点核验，导出六指标曲线
+    title: 在线快照、100项CPU回归、真实GPU短测及E0启动；持续核对CSV、双best、last及早停状态，保存同期对比
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -78,7 +78,7 @@ sources:
 | val | 710 | 25 | 139 | 125 | 298 | 130 | 18 |
 | test | 709 | 22 | 139 | 122 | 278 | 150 | 20 |
 
-**21:08:17正式启动，当前为running。** 骨干为SigLIP2 Base `vit_base_patch16_siglip_384.v2_webli`，使用同一外部图像预训练权重重新初始化，分类头及优化器重新开始。模型、损失、增强、训练器和回调配置与上一轮E0核对一致；类别权重按本轮训练标签重新计算。种子42、batch2×累积6、GPU1显存上限45%、最多60轮；以验证Macro-MAE早停，patience12，同时分别保存Macro-MAE最小和Macro-F1最大的两份best。训练成功后控制器自动独立验证两份best。
+**21:08:17正式启动；截至23:19，已完成22轮，正在第23轮，状态running。** 骨干为SigLIP2 Base `vit_base_patch16_siglip_384.v2_webli`，使用同一外部图像预训练权重重新初始化，分类头及优化器重新开始。模型、损失、增强、训练器和回调配置与上一轮E0核对一致；类别权重按本轮训练标签重新计算。种子42、batch2×累积6、GPU1显存上限45%、最多60轮；以验证Macro-MAE早停，patience12，同时分别保存Macro-MAE最小和Macro-F1最大的两份best。训练成功后控制器自动独立验证两份best。
 
 - 主机／源码：`hhu-lab-3090-tsk`，`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-e0`；分支`user/tangshaokun/classification-v111-e0`，提交`bf08e4fc59a7c60c3961cc08f74c2cd3dbcb188b`，启动时Git干净，已快进集成R740本地main。
 - 数据与运行根：`/data1/tsk/cyanobacteria_mae/classification-severity-v111-622-20261120`；`data/protocol.json`、`data/source/review.sqlite3`和`data/splits/`为独立冻结产物，`release-verification.json`保存版本及逐项核对结果。
@@ -86,6 +86,30 @@ sources:
 - 验证：100项CPU测试通过，6项可选GPU测试未选中；使用真实新清单和预训练权重完成2个训练batch、1个验证batch的隔离GPU短测，成功保存双best及last。正式进程随后确认在GPU1计算；短测结果不作为模型成绩。依赖仍为torch2.5.1+cu121、torchvision0.20.1+cu121、Lightning2.5.6、Hydra1.3.2、timm1.0.28，记录于`recipe-verification.json`。
 
 本轮训练和默认验证阶段不执行测试集推理。本次标签修订参考了旧E0对全量4161张的预测，包含既有验证与测试来源；后续报告需注明此轮模型辅助复核过程及标签版本。v1.1的旧成绩继续对应旧标签。在线标注库和7860服务持续运行，后续新增人工修改不会自动进入已冻结的v1.1.1训练。工作树仍由训练占用，保留至运行结束。
+
+### 23:19进度：完成22轮，最佳保留在第16／17轮
+
+控制器4095467及训练进程4095609正常运行。CSV已记录22轮完整指标，优化器日志step3999超过第22轮结束的3916，确认正在第23轮。最佳Macro-MAE在第16轮，最佳Macro-F1在第17轮；两份best与last均核对为完整轮检查点，last为第22轮。
+
+| 模型／轮次 | Macro-MAE ↓ | Macro-F1 ↑ | MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Macro-MAE best，第16轮 | 0.175158 | 80.3065% | 0.205634 | 0.902408 | 1.2676% |
+| Macro-F1 best，第17轮 | 0.177848 | 80.6302% | 0.207042 | 0.900484 | 1.4085% |
+| 最新完整轮，第22轮 | 0.211727 | 78.7693% | 0.218310 | 0.889812 | 1.6901% |
+
+第17→22轮，训练损失从1.0094降至0.9335，验证损失从1.0348升至1.1091，验证表现从高点回落。last中的早停wait_count为6、patience为12，最佳参考值0.175158，尚未触发早停。保留原配置继续；若之后Macro-MAE始终未改善，将在第28轮结束时满足早停条件。训练结束后由现有控制器自动独立验证两份best，本轮仍未执行测试集推理。
+
+### 22:24进度：第12轮刷新双best
+
+控制器4095467、训练进程4095609均存活，正式CSV已完成12轮，学习率日志已记录优化器step2199，超过第12轮结束的2136，确认正在第13轮。第11轮F1回落，第12轮恢复并刷新两项best：
+
+| 轮次 | Macro-MAE ↓ | Macro-F1 ↑ | MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10 | 0.190448 | 75.5249% | 0.267606 | 0.871915 | 2.2535% |
+| 11 | 0.191593 | 73.6631% | 0.261972 | 0.880209 | 1.9718% |
+| 12 | 0.186369 | 77.1524% | 0.236620 | 0.890600 | 1.4085% |
+
+第12轮训练／验证损失为1.1208／1.0367。相较第10轮，验证F1提高1.6275个百分点，Macro-MAE下降0.004079。两份best和last均只读核对为第12轮、global_step2136、完整轮可恢复。旧版v1.1同第12轮F1为68.5405%、Macro-MAE0.319225；新版分别高8.6119个百分点、低0.132856，两次仍各按自己的标签版本计分。原配置继续训练，尚未早停，也未执行本轮测试集推理。
 
 ### 前10轮监督与v1.1同期对比
 
