@@ -4,8 +4,6 @@
 
 [English](README.md)
 
-2026-10-30 起在 LifeKernel 的 `projects/codex-yard/` 统一维护。独立仓库 `main` 截至 `bf1ac091` 的历史已通过 Git subtree 导入，日常开发使用 LifeKernel 的分支和提交。
-
 通过浏览器继续使用本机和 SSH 主机上的 Codex 会话，在同一工作台查看文件、使用终端、浏览网页和查看交互可视化。
 
 **Yard 是独立运行的 Codex 客户端与能力宿主。即使未安装或已关闭 Codex App，构建、启动、对话、插件管理与已支持的 Computer Use 都应正常使用。** Yard 自己提供所需运行服务，各项功能明确列出系统依赖；Codex CLI 和已配置的模型提供方仍是运行前提。这是 Yard 的产品基本定位，也是新增功能的验收要求。
@@ -53,10 +51,11 @@ npm install -g @openai/codex@0.169.1
 codex login
 ```
 
-在 LifeKernel 检出目录执行：
+克隆本仓库后启动 Yard：
 
 ```bash
-cd projects/codex-yard
+git clone https://github.com/Krual-T/codex-yard.git
+cd codex-yard
 npm ci
 npm start
 ```

@@ -4,8 +4,6 @@
 
 [简体中文](README.zh-CN.md)
 
-Maintained in the LifeKernel repository at `projects/codex-yard/` since 2026-10-30. The standalone repository's `main` history through `bf1ac091` was imported with Git subtree. Day-to-day changes use LifeKernel branches and commits.
-
 A self-hosted browser workspace for Codex. Continue local and SSH-hosted conversations, inspect files, use terminals, and browse web pages from one interface.
 
 **Yard is an independent Codex client and capability host.** Building, starting, chatting, managing plugins and using supported Computer Use must work when Codex App is absent or closed. Yard owns the required runtime services and documents each feature's system dependencies. The Codex CLI and configured model provider remain prerequisites.
@@ -54,10 +52,11 @@ npm install -g @openai/codex@0.169.1
 codex login
 ```
 
-From your LifeKernel checkout:
+Clone this repository and start Yard:
 
 ```bash
-cd projects/codex-yard
+git clone https://github.com/Krual-T/codex-yard.git
+cd codex-yard
 npm ci
 npm start
 ```
