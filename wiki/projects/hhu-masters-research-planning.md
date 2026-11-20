@@ -1,12 +1,16 @@
 ---
 type: Note
 title: "河海硕士学业与蓝藻项目规划"
-description: "两条主线为MAE与二值数据集层次化；11月20日本人计划本次写作不纳入分类MAE，论文题目待定"
+description: "11月20日已形成七部分开题Markdown初稿，围绕自适应分割与二值数据集层次化；题目和进度待审"
 status: stable
 generated:
   by: process:codex
   at: 2026-11-14T08:51:39+08:00
 sources:
+  - id: proposal-markdown-request-20261120
+    resource: conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce
+    author: human:tang-shaokun
+    title: 本人要求参考师兄主体大纲，撰写七部分开题报告与参考文献，先以Markdown交付
   - id: classification-mae-writing-scope-20261120
     resource: conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce
     author: human:tang-shaokun
@@ -58,6 +62,10 @@ sources:
 **本人明确的两条研究主线为MAE，以及二值数据集再层次化。** 11月14日确定这两条主线时，MAE的研究范围同时包含分类与分割；二值数据集层次化作为另一条研究线，具体总题目尚未选定。关于三级标注口径与五级划分的本人实践观察，统一保存于[标注工作台的分级依据](cyanobacteria/classification-review.md#当前分类标签)。
 
 **2026-11-20，本人认为MAE在分类任务上的表现不佳，计划本次写作不纳入分类MAE，并要求重新梳理此前讨论的两个工作点。** 本条保存当前写作取舍；既有分类实验与指标仍由[五级分类训练记录](cyanobacteria/classification-severity-training.md)维护。本次梳理沿原先两条主线展开，将MAE部分聚焦到分割。[本人说明](conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce)
+
+**同日，本人要求正式撰写开题报告，先交付Markdown。** 附件为师兄《基于无人机影像的太湖蓝藻水华智能分割与面积量化方法研究》开题报告，仅参考主体内容与大纲，忽略表格。本人明确结构为选题依据、国内外研究现状、实际应用意义与价值、可能达到的水平、研究设想与创新及重点问题、计划与路线及实验和预期结果、工作量与进度，以及参考文献。[本轮要求](conversation://codex/01a1f7f2-2f2d-72d3-b177-5ec2ebd20fce)
+
+本轮[Markdown初稿](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/论文/开题报告/20261120/开题报告-初稿.md)已形成，围绕自适应分割和二值数据集层次化两项工作组织；[文献依据与写作判断](../research/cyanobacteria-proposal-literature/调研报告.md)单独保存。题名“复杂场景下蓝藻水华图像智能分割与分级方法研究”、开题后12个月及42人周等均为助手拟议稿，尚未经本人或导师审阅。
 
 **本轮题目反馈：** 本人认为将“层次化标注”和“自适应模型选择”直接并列写入总题目的候选过于具体、直白，表达缺少概括性，并提出这样限制较大。后续继续调整总题目，研究内容沿用上方两条主线；尚未选定新题名。
 
