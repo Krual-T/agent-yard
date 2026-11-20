@@ -11,7 +11,7 @@
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
-* [蓝藻标注工作台](classification-review.md) - R740的7860标注工作台；分类分歧复核与新版UI已验证待上线，正式复核状态保留，含版本、恢复及多人分工入口
+* [蓝藻标注工作台](classification-review.md) - 11月20日分类新版已上线7860；4161张重新未复核，以v1.1人工标注对照SigLIP2，875张分歧可用双类别筛选检查
 * [蓝藻五级严重程度分类训练](classification-severity-training.md) - 11月20日15:31：pooled完成5轮验证，双best仍为第2／1轮；同按Macro-MAE选模时，pooled五项场景验证指标均略优于路由
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
 * [蓝藻分类原图聚类](image-clustering.md) - 4161张原图DINOv2聚类；11月17日筛出1949张已复核轻中度，整理中度参照与近似画面分级分歧
