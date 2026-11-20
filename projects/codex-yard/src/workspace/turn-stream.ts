@@ -3,18 +3,34 @@ import { record } from '../native/protocol.ts';
 import { applyTurnItemEvent, isActivity } from './turn-item-events.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
 import { placeRequestActivity } from './turn-request-activity.ts';
+import { mcpAppUri } from './mcp-app-model.ts';
 
 export type WorkspaceTurn = TurnSummary & { diff?: string; retryMessage?: string };
 const empty: readonly WorkspaceTurn[] = [];
 function items(previous: readonly ThreadItemSummary[], incoming: readonly ThreadItemSummary[]) {
-  const merged = new Map(previous.map(item => [item.id, item]));
-  for (const item of incoming) merged.set(item.id, item);
-  return [...merged.values()];
+  const positions = new Map(incoming.map((item, index) => [item.id, index]));
+  const merged: ThreadItemSummary[] = [];
+  let cursor = 0;
+  for (const item of previous) {
+    const at = positions.get(item.id);
+    if (at === undefined) merged.push(item);
+    else if (at >= cursor) {
+      // A summary contains the user messages but omits the activity between
+      // them. Shared IDs anchor the intervening streamed items in place.
+      merged.push(...incoming.slice(cursor, at + 1));
+      cursor = at + 1;
+    }
+  }
+  merged.push(...incoming.slice(cursor));
+  return merged;
 }
 
 function retainedActivity(saved: TurnSummary, observed: readonly ThreadItemSummary[], inspectedTurnId?: string) {
-  return saved.itemsView !== 'full' && (saved.status === 'interrupted' || saved.id === inspectedTurnId)
-    ? observed.filter(isActivity) : [];
+  const anchors = new Set(saved.items.map(item => item.id));
+  // A running app frame keeps its activity anchors until a full saved read.
+  // Otherwise a summary would move it past the final answer and remount it.
+  return saved.itemsView !== 'full' && (saved.status === 'interrupted' || saved.id === inspectedTurnId || observed.some(mcpAppUri))
+    ? observed.filter(item => isActivity(item) || anchors.has(item.id)) : [];
 }
 
 /** Terminal history owns the prompt and final reply. Keep visible activity
@@ -52,6 +68,7 @@ export class TurnStream {
   private sourceItems: SourceItemsByTurn = new Map();
   private sourceSnapshot = this.sourceItems;
   private historyRevision = 0;
+  private readonly activityReads = new Map<string, Promise<ThreadItemSummary[]>>();
   private frame: number | undefined;
   private listening = false;
   constructor(threadId: string, hostId = 'local') { this.threadId = threadId; this.hostId = hostId; }
@@ -235,12 +252,17 @@ export class TurnStream {
   }
 
   async readActivity(turnId: string, load: (threadId: string, turnId: string, hostId: string) => Promise<ThreadItemSummary[]>) {
+    const pending = this.activityReads.get(turnId);
+    if (pending) return pending;
     const revision = this.historyRevision;
-    const activity = await load(this.threadId, turnId, this.hostId);
-    if (revision !== this.historyRevision) throw new Error('The conversation changed while loading activity.');
-    if (this.dropHistoryActivity(turnId)) this.schedule();
-    this.rememberSources(turnId, activity, true);
-    return activity;
+    const read = load(this.threadId, turnId, this.hostId).then(activity => {
+      if (revision !== this.historyRevision) throw new Error('The conversation changed while loading activity.');
+      if (this.dropHistoryActivity(turnId)) this.schedule();
+      this.rememberSources(turnId, activity, true);
+      return activity;
+    }).finally(() => { this.activityReads.delete(turnId); });
+    this.activityReads.set(turnId, read);
+    return read;
   }
 
   private dropHistoryActivity(turnId: string) {

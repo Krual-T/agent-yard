@@ -6,6 +6,7 @@ import type { ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { mergeSidechats } from '../native/sidechat-thread-view.ts';
 import { Composer, recoverQueuedDraft, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
+import { AsyncQuestionsProvider } from './async-questions.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { deleteQueuedSubmission, forkSidechat, listSidechats, resumeThread, sendExistingThread, sidechats, submitTransferredInput,
   WorkspaceRequestError, type QueuedSubmission } from './host.ts';
@@ -42,7 +43,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent }: {
   const alive = useRef(false);
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const { stream } = view;
-  return <>
+  return <AsyncQuestionsProvider stream={stream} history={page?.turns}>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
     <WorkspaceOutputLinks value={page?.thread?.cwd ? { cwd: page.thread.cwd, open: openOutput } : null}>
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation" openSubagent={openSubagent}
@@ -57,7 +58,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent }: {
           if (alive.current) stream.acknowledge(turn);
         } : undefined} />
     </div>
-  </>;
+  </AsyncQuestionsProvider>;
 }
 
 export type ConversationPanelsHandle = {

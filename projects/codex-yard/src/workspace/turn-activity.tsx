@@ -18,6 +18,7 @@ import { ActivityShimmer } from './activity-shimmer.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { loadMessageReader } from './load-message-reader.ts';
 import { ConversationImages } from './conversation-images.tsx';
+import { activityRange } from './turn-timeline.ts';
 
 function activityLabel(turn: TurnSummary) {
   const stopped = turn.status === 'interrupted';
@@ -455,19 +456,23 @@ function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
   return { title: sentence(labels.join(', ') || 'used tools'), icon: iconItem && toolHeading(iconItem).icon };
 }
 
-export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
+export function TurnActivity({ stream, turn, range, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
   subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
+  range?: { after?: string; before?: string };
+  disclosure?: { expanded?: boolean; change(expanded: boolean): void }; showHeader?: boolean;
   waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
   const { threadId } = stream;
   const bodyId = useId();
-  const [expanded, setExpanded] = useState<boolean>();
+  const [localExpanded, setExpanded] = useState<boolean>();
+  const expanded = disclosure?.expanded ?? localExpanded;
   const [snapshot, setSnapshot] = useState<ThreadItemSummary[]>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const loading = useRef(false);
-  const live = turn.status === 'inProgress', full = turn.itemsView === 'full';
+  const ongoing = turn.status === 'inProgress';
+  const live = ongoing && range?.before === undefined, full = turn.itemsView === 'full';
   useEffect(() => { if (live) void loadMessageReader().catch(() => {}); }, [live]);
   const receipts = useSyncExternalStore(subscribeRequestActivity, () => readRequestActivity({ hostId: stream.hostId, threadId, turnId: turn.id }));
   const knownSources = useSyncExternalStore(stream.subscribe, () => stream.readSources().get(turn.id));
@@ -479,7 +484,8 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
     const appItems = knownSources.filter(item => !saved.has(item.id) && item.status === 'completed' && mcpAppUri(item));
     if (appItems.length) turnItems = [...turnItems, ...appItems];
   }
-  const sourceItems = groupImageViews(insertRequestActivity(turnItems, receipts));
+  const ordered = insertRequestActivity(turnItems, receipts);
+  const sourceItems = groupImageViews(range ? activityRange(ordered, range.after, range.before) : ordered);
   const agents = collectTurnAgents(sourceItems, threadId);
   const items = sourceItems.filter(item => {
     if (!isActivity(item) || item.id === awaitingEdit) return false;
@@ -491,7 +497,7 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
     return groupedTools.has(item.type);
   });
-  const hasAnswer = turn.items.some(item => item.type === 'agentMessage' && !isActivity(item) &&
+  const hasAnswer = sourceItems.some(item => item.type === 'agentMessage' && !isActivity(item) &&
     typeof item.text === 'string' && item.text.trim());
   const trackThought = live && !hasAnswer;
   const latestThought = trackThought ? items.filter(item => item.type === 'reasoning').at(-1) : undefined;
@@ -525,25 +531,25 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
   const hasActivity = items.some(item => !isRequestActivity(item) || !isPendingActivity(item)) || agents.size > 0 ||
     live && sourceItems.some(item => item.type === 'imageGeneration' && (item.status === 'inProgress' || item.status === 'in_progress'));
-  const pendingActivity = receipts.filter(isPendingActivity);
+  const pendingActivity = sourceItems.filter(isRequestActivity).filter(isPendingActivity);
   const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
-  const open = failed || (expanded ?? (live ? !!waitingForInput || hasActivity || !!turn.retryMessage
+  const open = failed || (expanded ?? (ongoing ? !!waitingForInput || hasActivity || !!turn.retryMessage
     : toolInspected || stopped && hasActivity));
   const inspectTool = () => stream.inspectTool(turn.id);
   const thinking = live && !hasActivity && !pendingRequest;
   const foldedProgress = live && !open && !hasAnswer
     ? items.filter(item => item.type === 'agentMessage' && item.phase === 'commentary').at(-1) : undefined;
   const load = useCallback(async () => {
-    if (loading.current || snapshot || full || live) return;
+    if (loading.current || snapshot || full || ongoing) return;
     loading.current = true;
     setPending(true); setError(undefined);
     try { setSnapshot(await stream.readActivity(turn.id, readTurnActivity)); }
     catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { loading.current = false; setPending(false); }
-  }, [snapshot, full, live, stream, turn.id]);
+  }, [snapshot, full, ongoing, stream, turn.id]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
-  const retry = turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
+  const retry = range?.before === undefined && turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
     <WorkspaceIcon name="toolRetry" />{turn.retryMessage}
   </p>;
   const body = <>
@@ -573,18 +579,18 @@ export function TurnActivity({ stream, turn, toolInspected, awaitingEdit, pendin
   </>;
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
-  const label = live ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
+  const label = ongoing ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
     ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn);
   const header = thinking && !turn.retryMessage ? null
     : stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
     : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
       turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{label}</span>
     : <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open}
-        className="yard-source-turn-activity-toggle" onClick={() => setExpanded(!open)}>
+        className="yard-source-turn-activity-toggle" onClick={() => disclosure ? disclosure.change(!open) : setExpanded(!open)}>
         {label} <WorkspaceIcon name="toolChevron" size={14} />
       </button>;
   return <div className="yard-source-turn-activity">
-    {header && <div className="yard-source-turn-activity-header">{header}</div>}
+    {showHeader && header && <div className="yard-source-turn-activity-header">{header}</div>}
     {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     {foldedProgress && <div className="yard-source-turn-activity-body">
       <ActivityItem item={foldedProgress} live={live} threadId={threadId} hostId={stream.hostId} subagents={subagents} />

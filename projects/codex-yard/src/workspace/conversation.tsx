@@ -10,6 +10,8 @@ import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt } fro
 import { ConversationImages } from './conversation-images.tsx';
 import { pluginMentionPath, pluginMentionSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
+import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from './async-questions.tsx';
+import { questionReplies } from '../native/async-questions.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { MessageBody } from './message-body.tsx';
 import { MessageActions } from './message-actions.tsx';
@@ -21,6 +23,7 @@ import type { OpenSubagent } from './turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { isInputRequest, useTurnRequest } from './turn-requests.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
+import { turnTimeline } from './turn-timeline.ts';
 
 let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
@@ -93,6 +96,8 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
     const { text, attachments } = attachedPrompt(part.text);
     return [{ text, attachments: attachments.filter(file => !imagePaths.has(file.path)) }];
   });
+  const replies = questionReplies(item);
+  if (replies.length) return <AsyncQuestionReplyMessage item={item} />;
   const copyText = parts.map(part => part.text).join('\n');
   return <div className="yard-source-user-turn">
     <h4 className="sr-only">You said:</h4>
@@ -222,6 +227,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   const inspectedTurnId = useSyncExternalStore(stream.subscribe, stream.readInspectedTurn);
   const turns = useMemo(() => mergeLiveTurns(page?.turns, live, inspectedTurnId), [page?.turns, live, inspectedTurnId]);
   const [openedAt] = useState(() => Date.now() / 1000);
+  const [workOpen, setWorkOpen] = useState(new Map<string, boolean>());
   const last = turns.at(-1);
   const latestMessages = last?.items.filter(item => item.type === 'userMessage');
   const editItem = page && !page.thread?.ephemeral && last?.status !== 'inProgress' && latestMessages?.length === 1
@@ -330,9 +336,13 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
       const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
       const answers = turn.items.filter((item): item is ThreadItemSummary & { text: string } =>
-        item.type === 'agentMessage' && typeof item.text === 'string' && !!item.text.trim() && !isActivity(item));
+        item.type === 'agentMessage' && !(Array.isArray(item.questions) && item.questions.length) && typeof item.text === 'string' && !!item.text.trim() && !isActivity(item));
       const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;
       const firstPrompt = turn.items.find(item => item.type === 'userMessage');
+      const blocks = turnTimeline(turn.items, active, turn.itemsView !== 'full');
+      const lastAnswer = answers.at(-1);
+      const lastActivity = blocks.filter(block => block.kind === 'activity').at(-1);
+      const firstActivity = blocks.find(block => block.kind === 'activity');
       const previous = turns[index - 1];
       const startedAt = turn.startedAt ?? 0;
       const showTime = firstPrompt && startedAt > 0 && (previous ?
@@ -342,8 +352,29 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
         {showTime && <TurnTime seconds={startedAt} />}
-        {turn.items.map(item => {
-          if (item.type !== 'userMessage') return null;
+        {blocks.map(block => {
+          if (block.kind === 'activity') return <React.Fragment key={block.key}>
+            {active && block === lastActivity && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
+              working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
+              interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
+              read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
+            <TurnActivity stream={stream} turn={turn} range={block}
+              showHeader={block === firstActivity} disclosure={{ expanded: workOpen.get(turn.id),
+                change: expanded => setWorkOpen(previous => new Map(previous).set(turn.id, expanded)) }}
+              toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
+              pendingRequest={block === lastActivity && !!waiting} subagents={subagents} openSubagent={openSubagent}
+              waitingForInput={block === lastActivity && !!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
+              externalInput={block === lastActivity && waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />
+          </React.Fragment>;
+          if (block.kind === 'images') return <React.Suspense key={block.key} fallback={null}>
+            <GeneratedImages items={block.items} active={active} hostId={stream.hostId} />
+          </React.Suspense>;
+          const { item } = block;
+          if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
+          if (block.kind === 'answer') return <AssistantMessage key={block.key} text={String(item.text ?? '')} active={active} turnId={turn.id}
+            completedAt={item === lastAnswer ? turn.completedAt : undefined}
+            branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
+            changes={item === lastAnswer ? changes : undefined} />;
           if (edit?.turnId === turn.id && edit.itemId === item.id) return <React.Fragment key={item.id}>{inlineEdit}</React.Fragment>;
           const canEdit = !edit && item === editItem && !!latestPrompt;
           return <PromptMessage key={item.id} item={item} hostId={stream.hostId}
@@ -355,23 +386,6 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
               setEditError(undefined);
             } : undefined} />;
         })}
-        {active && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
-          working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
-          interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
-          read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
-        {(active || turn.items.length > 0) &&
-          <TurnActivity stream={stream}
-            turn={turn} toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
-            pendingRequest={!!waiting} subagents={subagents} openSubagent={openSubagent}
-            waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
-            externalInput={waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />}
-        {answers.map((item, index) => <AssistantMessage key={item.id} text={item.text} active={active} turnId={turn.id}
-          completedAt={index === answers.length - 1 ? turn.completedAt : undefined}
-          branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
-          changes={index === answers.length - 1 ? changes : undefined} />)}
-        {turn.items.some(item => item.type === 'imageGeneration') && <React.Suspense fallback={null}>
-          <GeneratedImages items={turn.items} active={active} hostId={stream.hostId} />
-        </React.Suspense>}
         {!answers.length && changes}
         {turn.status === 'failed' && <div className="yard-source-turn-error" role="alert">
           <CircleAlert size={16} aria-hidden="true" /><p dir="auto">{turn.error?.message || 'The response failed.'}</p>

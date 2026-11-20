@@ -5,6 +5,7 @@ import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute }
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
+import { AsyncQuestionsProvider } from './async-questions.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
@@ -703,6 +704,7 @@ function App() {
         <WorkspaceIcon name="dock" />
       </button>
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
+        <AsyncQuestionsProvider key={route ?? '/'} stream={stream} history={page?.turns}>
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
         {stream ? <WorkspaceOutputLinks value={page?.thread?.cwd ?
@@ -755,6 +757,7 @@ function App() {
               }
             } : undefined} />
         </div>
+        </AsyncQuestionsProvider>
         {[...terminalSessions].map(([key, session]) => <TerminalPanel key={session.sessionId} session={session} visible={key === terminalKey}
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>

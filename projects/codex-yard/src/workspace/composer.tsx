@@ -16,6 +16,7 @@ import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './comp
 import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { pluginMentionMarkup, pluginMentionPath, pluginMentionSegments, validPluginId, type OutputType, type PluginMention } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
+import { AsyncQuestionPanel, useAsyncQuestionOpen } from './async-questions.tsx';
 import { ComposerChanges, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } from './turn-requests.tsx';
 import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messages.tsx';
@@ -236,9 +237,12 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   openChanges?: OpenTurnChanges;
 }) {
   const hostId = stream?.hostId ?? 'local';
+  const questionOpen = useAsyncQuestionOpen();
   const historyScope = scope === 'new-conversation' ? globalHistory : scope;
   const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
+  const compact = questionOpen && !attachments.items.length;
+  const layout = compact ? 'single-line' : 'multiline';
   const mount = useRef<HTMLDivElement>(null);
   const attachmentPicker = useRef<HTMLInputElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -339,7 +343,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     attachments.remove(ids);
   }
 
-  async function submit() {
+  async function submit(reverseFollowUp = false) {
     const editor = view.current;
     if (!editor || !onSend || busy.current || queueBusy.current || blocked || options.pending || attachments.pending) return;
     const doc = editor.state.doc;
@@ -352,7 +356,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       const files = sent.flatMap(row => row.file ? [row.file] : []);
       let accepted: void | (() => void) = undefined;
       if (stream && (activeTurn || editingQueued)) {
-        if (editingQueued || queue.mode === 'queue') await enqueueMessage(stream.threadId, text, files, hostId);
+        const mode = reverseFollowUp ? queue.mode === 'queue' ? 'steer' : 'queue' : queue.mode;
+        if (editingQueued || mode === 'queue') await enqueueMessage(stream.threadId, text, files, hostId);
         else await steerTurn(stream.threadId, activeTurn!, composerInput(text, files), hostId);
         queue.refresh();
         setEditingQueued(false);
@@ -422,6 +427,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const hasInput = populated || attachments.items.length > 0;
   const followUp = stream && (activeTurn || editingQueued) ? editingQueued || queue.mode === 'queue' ? 'Queue' : 'Steer' : 'Send message';
   return <form className="min-w-0 w-full" data-codex-composer-root="" data-composer-placement={home ? 'home' : 'thread'}
+    data-async-question-open={compact || undefined}
     onSubmit={event => { event.preventDefault(); void submit(); }}
     onPasteCapture={event => {
       if (blocked) return;
@@ -464,22 +470,26 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       request={request} edit={requestedEdit} interrupt={turnId => {
         void stop(turnId).catch(error => setFailure(error instanceof Error ? error.message : String(error)));
       }} />}
-    <div hidden={!!blocked} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout="multiline" data-composer-padding-variant="none"
+    <AsyncQuestionPanel hidden={!!blocked} />
+    <div hidden={!!blocked} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout={layout} data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
-      <div className="_ComposerLayoutBody_5est5_2" data-composer-layout="multiline" data-composer-body="">
+      <div className="_ComposerLayoutBody_5est5_2" data-composer-layout={layout} data-composer-body="">
         {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
             remove={() => removeAttachments([row.id])} />)}
         </div>}
-        <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout="multiline" data-composer-spacing="default"
+        <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout={layout} data-composer-spacing="default"
           data-composer-input-variant="default" data-composer-input="">
           <div ref={mount} className="text-size-chat leading-[var(--composer-editor-line-height,1.35)] min-h-[var(--composer-editor-min-height,2.5rem)] _RichTextInput_1ev2o_1 _composer_ilwj8_1"
-            data-rich-text-layout="multiline" data-composer-input-layout="multiline" onKeyDownCapture={event => {
-              if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey ||
+            data-rich-text-layout={layout} data-composer-input-layout={layout} onKeyDownCapture={event => {
+              if (event.key !== 'Enter' || event.shiftKey || event.altKey ||
                   event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || view.current?.composing) return;
+              const reverseFollowUp = event.metaKey || event.ctrlKey;
+              if (reverseFollowUp && !activeTurn) return;
               event.preventDefault();
-              if (!event.repeat) void submit();
+              event.stopPropagation();
+              if (!event.repeat) void submit(reverseFollowUp);
             }} />
         </div>
         <div className="yard-source-composer-footer">

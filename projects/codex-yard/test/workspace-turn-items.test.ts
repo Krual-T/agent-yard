@@ -108,7 +108,7 @@ test('interrupted summaries keep observed activity until full history replaces i
   const savedReply = { id: 'saved-answer', type: 'agentMessage', phase: 'final_answer', text: 'Saved reply' };
   const live: WorkspaceTurn = { id: 'turn', status: 'interrupted', items: [prompt, liveProgress, lateReply] };
   const summary: TurnSummary = { id: live.id, status: 'interrupted', itemsView: 'summary', items: [prompt, savedReply] };
-  assert.deepEqual(mergeLiveTurns([summary], [live]), [{ ...summary, items: [liveProgress, prompt, savedReply] }]);
+  assert.deepEqual(mergeLiveTurns([summary], [live]), [{ ...summary, items: [prompt, liveProgress, savedReply] }]);
   const full: TurnSummary = { ...summary, itemsView: 'full', items: [prompt, { ...liveProgress, text: 'Checked.' }, savedReply] };
   assert.deepEqual(mergeLiveTurns([full], [live]), [full]);
 });

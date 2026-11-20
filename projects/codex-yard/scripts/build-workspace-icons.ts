@@ -51,17 +51,21 @@ export async function readPinnedWorkspaceIcons() {
   const filename = join(rendererRoot, 'assets', basename(rendererAssets.shared));
   const shared = await readFile(filename, 'utf8');
   const file = ts.createSourceFile(filename, shared, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
-  const pending = new Map(Object.entries(workspaceIconNames).map(([key, name]) => [name as string, key]));
+  const pending = new Map<string, string[]>();
+  for (const [key, name] of Object.entries(workspaceIconNames)) {
+    pending.set(name, [...pending.get(name) ?? [], key]);
+  }
   const found: Record<string, { viewBox: string; shapes: IconShape[] }> = {};
   function visit(node: ts.Node): true | undefined {
     if (ts.isObjectLiteralExpression(node)) {
       const name = literal(property(node, 'name'));
-      const key = name && pending.get(name);
-      if (key && name) {
+      const keys = name && pending.get(name);
+      if (keys && name) {
         const viewBox = literal(property(property(node, 'canvas'), 'viewBox'));
         const body = literal(property(node, 'body'));
         assert.ok(body && viewBox, 'Missing vector geometry for ' + name);
-        found[key] = { viewBox, shapes: iconShapes(body) };
+        const geometry = { viewBox, shapes: iconShapes(body) };
+        for (const key of keys) found[key] = geometry;
         pending.delete(name);
         if (!pending.size) return true;
       }
@@ -77,13 +81,14 @@ export async function readPinnedWorkspaceIcons() {
   found['project:plane'] = { viewBox: '0 0 16 16', shapes: [['path', { d: plane[1], fill: 'currentColor' }]] };
   found['picker:plane'] = found['project:plane'];
   const book = await readFile(join(rendererRoot, 'assets', basename(rendererAssets.bookOpen)), 'utf8');
-  for (const [key, asset, path] of [
-    ['toolRead', book, /d:\x60(M16\.3965 5\.01128[^\x60]+)\x60/],
-    ['toolChevron', shared, /d:\x60(M7\.52925 3\.7793[^\x60]+)\x60/],
+  for (const [key, asset, path, viewBox] of [
+    ['toolRead', book, /d:\x60(M16\.3965 5\.01128[^\x60]+)\x60/, '0 0 20 20'],
+    ['toolChevron', shared, /d:\x60(M7\.52925 3\.7793[^\x60]+)\x60/, '0 0 20 20'],
+    ['questionChevron', shared, /d:\x60(M15\.2793 7\.71101[^\x60]+)\x60/, '0 0 20 21'],
   ] as const) {
     const d = asset.match(path)?.[1];
     assert.ok(d, 'Missing pinned tool vector: ' + key);
-    found[key] = { viewBox: '0 0 20 20', shapes: [['path', { d, fill: 'currentColor' }]] };
+    found[key] = { viewBox, shapes: [['path', { d, fill: 'currentColor' }]] };
   }
   for (const [key, viewBox, path, evenodd] of [
     ['messageImage', '0 0 20 21', /d:\x60(M16\.0012 7\.78796[^\x60]+)\x60/, false],

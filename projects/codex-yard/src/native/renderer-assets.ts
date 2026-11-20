@@ -48,6 +48,9 @@ export const workspaceIconNames = {
   toolMcp: 'circle-grid-2x2-connect-light-16',
   toolSuccess: 'checkmark-lg-light-12',
   toolQuestion: 'circle-questionmark-light-16',
+  asyncQuestion: 'chat-bubble-questionmark-light-16',
+  pencil: 'pencil-light-16',
+  microphone: 'microphone-light-16',
   toolRetry: 'wifi-light-16',
   ...(Object.fromEntries(Object.entries(projectIconCatalog).flatMap(([id, [, name]]) => name
     ? [['project:' + id, name], ['picker:' + id, name.replace(/-16$/, '-20')]] : [])) as

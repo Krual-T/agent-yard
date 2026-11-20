@@ -565,6 +565,17 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-queue-paused { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; border-bottom: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: var(--text-sm); }
 .yard-source-queue-paused button { padding-inline: 8px; }
 .yard-source-composer [data-composer-body] { min-height: 98px; padding: 14px 12px 6px; }
+[data-async-question-open] [data-composer-body] { --composer-editor-min-height: 0px; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto repeat(3, 28px); align-items: center; gap: 4px; min-height: 44px; padding: 8px; }
+[data-async-question-open] [data-composer-input] { grid-column: 2; grid-row: 1; margin: 0; padding: 0; }
+[data-async-question-open] [data-rich-text-layout] { min-height: 20px; }
+.yard-source-composer [data-async-question-open] .ProseMirror { min-height: 20px; }
+[data-async-question-open] .yard-source-composer-footer { display: contents; }
+[data-async-question-open] .yard-source-add-context { grid-column: 1; grid-row: 1; }
+[data-async-question-open] .yard-source-toolbar-end { grid-column: 3; grid-row: 1; margin: 0; }
+[data-async-question-open] .yard-source-toolbar-start { grid-column: 4; grid-row: 1; padding: 0; justify-content: center; }
+[data-async-question-open] .yard-source-toolbar-start > span > span { display: none; }
+[data-async-question-open] .yard-source-dictate { grid-column: 5; grid-row: 1; margin: 0; }
+[data-async-question-open] .yard-source-send { grid-column: 6; grid-row: 1; }
 [data-codex-composer-root] [data-composer-layout][hidden] { display: none; }
 .yard-source-approval { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-surface-elevated-secondary, var(--color-surface)); }
 .yard-source-approval-kind { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: 13px; }
@@ -963,7 +974,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-sidechat-tabbar { flex: none; min-height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-block-end: 1px solid var(--color-border); font-size: 13px; }
 .yard-source-sidechat-tabbar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yard-source-tool-tabs { flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; overflow: auto hidden; scrollbar-width: none; }
-.yard-source-sidechat-tabbar .yard-source-tool-tabs button { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: auto; min-width: min(68px, 100%); max-width: min(238px, 100%); padding-inline: 8px; border: 1px solid transparent; border-radius: 8px; }
+.yard-source-sidechat-tabbar .yard-source-tool-tabs button { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: auto; min-width: 68px; max-width: 238px; padding-inline: 8px; border: 1px solid transparent; border-radius: 8px; }
 .yard-source-sidechat-tabbar .yard-source-tool-tabs button[aria-selected="true"] { border-color: var(--color-border); color: var(--color-text-primary); }
 .yard-source-tool-tabs svg { flex: none; }
 .yard-source-sidechat-tabbar .yard-source-tool-expand { margin-inline-start: auto; }
