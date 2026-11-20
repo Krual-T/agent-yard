@@ -1,7 +1,7 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 2026年11月20日已升级至3f1e1ae9，记录代理端口错位、WSL重启冲突、MCP缺口及App依赖，问题配置保留原值
+description: 11月21日已将App、Yard和CLI统一到WSL的.codex与0.171.0常驻后端，保留迁移备份及此前网络、MCP和App依赖排查
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
@@ -29,13 +29,54 @@ sources:
   - id: openai-mcp
     resource: https://learn.chatgpt.com/docs/extend/mcp?surface=cli
     author: OpenAI
+  - id: shared-backend-request
+    resource: conversation://codex/01a1f9f9-ec76-7653-9724-1a196193ce89
+    author: human:tang-shaokun
+    title: 要求去掉多套后端，让桌面App、Yard和CLI使用同一个权威后端
+  - id: shared-backend-deployment
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/backend-unification/20261121-020026/migration-result.json
+    author: agent:jarvis
+  - id: openai-daemon
+    resource: https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md
+    author: OpenAI
 ---
 
 # 星曜 Yard 部署与兼容性排查
 
-2026-11-20，按汤少坤要求更新邓采方星曜上的 Yard，并检查现有配置。网络、权限、MCP 和系统配置中的问题保留原值。本页是当晚快照；11 月 16 日的修复历史见[两机 WSL 排查](wsl-network-and-performance.md)，设备身份见[设备与访问](devices-and-access.md)。
+2026-11-20 更新邓采方星曜的 Yard，并按当时要求保留排查出的问题配置。11 月 21 日，汤少坤进一步要求三端共用权威后端，已完成下述切换。后文的 11 月 20 日排查保留为历史快照；11 月 16 日的修复历史见[两机 WSL 排查](wsl-network-and-performance.md)，设备身份见[设备与访问](devices-and-access.md)。
 
-## 本次部署
+## 11 月 21 日：三端共用一个后端
+
+02:14 后确认，Windows 桌面 App、Yard 和 CLI 已连接 Ubuntu WSL 中同一个 `0.171.0` daemon，实际会话后端 PID 为 `248218`。权威目录为 `/home/clingmoon/.codex`，SQLite 为其中的 `sqlite/`。原 `.codex-app` 目录已经归档，活动路径下没有第二个 Codex home。
+
+| 入口 | 当前接入方式与证据 |
+| --- | --- |
+| Yard | `.env` 与启动脚本使用 `.codex`，socket 为 `.codex/app-server-control/app-server-control.sock`。网页 PID `248550`；HTTPS `/api/status` 返回 `connected=true`、`appServerVersion=0.171.0`、`executionMode=shared-daemon` |
+| Linux CLI | `~/.local/bin/codex` 统一设置 Linux home，使用 daemon 的 `current/bin/codex`，会话命令显式指定 `--remote unix://...`。真实 TTY 中 `resume --all` 已显示原有会话列表，未发送模型请求 |
+| Windows CLI | 用户 `.local/bin/codex.ps1` 和 `codex.cmd` 调用 WSL 的同一入口，保留工作目录与参数；PowerShell `Get-Command codex` 已命中新入口，`--version` 返回 `0.171.0` |
+| Windows App | 原版本 `26.1111.2228.0`，在已登录桌面的 Session 1 运行，主进程 PID `26552`。通过 `CODEX_APP_SERVER_WS_URL=ws://127.0.0.1:18766/rpc` 接入；其 TCP 连接所有者为该 App，日志报告 `currentVersion=0.171.0`、初始化成功、状态转为 `connected` |
+
+`18766` 由独立 Linux Node 进程 `248350` 转发到唯一的 Unix socket，只绑定 `127.0.0.1`。它负责协议转发，没有单独的模型后端或会话目录。daemon 的更新进程为 `248295`。先前的两个 daemon、两个更新进程及 App 自管 WSL stdio 后端均已停止；没有改 App 安装包。
+
+公共启动入口为 `/home/clingmoon/.local/bin/codex-backend-start`。Yard 的 Windows 登录启动项继续调用 `codex-yard-start`，后者先启动或复用公共后端与转发入口，并显式设置 Linux PATH。Windows 用户级 `CODEX_HOME` 及 `WSLENV` 中原有 `CODEX_HOME/p` 已移除；Windows App 的界面偏好仍使用默认 Windows 用户目录。认证文件已保存到 Linux 权威 home，权限为 `0600`，不再通过符号链接读取 Windows 认证文件。新 daemon 没有继承旧进程的 `7897` 代理环境；Clash 与 WSL 网络模式未调整。
+
+### 迁移与回退
+
+切换前确认 Yard、普通 WSL daemon 的已加载会话为空，App 已加载的两个会话均为 `idle`。停止相关进程后备份 SQLite、配置及启动入口，再迁移插件缓存、Skills、规则、会话和附属数据。共享库保留 161 条会话记录，并将其 rollout 路径统一为权威 home；迁移前可读的 83 份 rollout，迁移后仍全部可读。其余 78 条记录在本次切换前已有文件缺失，保留记录，未删除或声称已经恢复。
+
+Linux 备份位于 `/home/clingmoon/.local/share/codex-yard/backend-unification/20261121-020026/`：`files/` 保存原配置，`sqlite.before/` 保存数据库快照，`legacy-codex-app/` 保存原 home，`before.json` 和 `migration-result.json` 记录迁移前后状态。Windows 环境变量与 Tailscale 配置备份位于 `%LOCALAPPDATA%\CodexYard\BackendUnification-20261121\`。回退前同样需要确认三端无活动任务，再停公共入口、恢复配置、旧 home 和 Windows 变量，最后启动旧服务。仅在切换后尚未产生新数据时整体恢复 SQLite 快照；已有新会话时需保留当前库和文件，反向迁移路径并合并所需状态。保留备份期间不要让旧更新进程继续运行。
+
+Tailscale HTTPS 仍为原 `8765` 入口，前后配置一致。此次按原已知顺序临时关闭这一条 Serve 入口，启动 WSL 网页后恢复，没有更改端口或防火墙。App 的第一次 SSH 启动落在 Session 0，进程退出后改为通过该用户的交互式一次性计划任务启动；验证任务成功后已删除该临时任务。辅助启动脚本保留在 `%LOCALAPPDATA%\CodexYard\Start-Shared-Codex.ps1`。
+
+### 仍需处理的能力与网络问题
+
+本次统一了会话后端。原有 Node REPL、Computer Use 和通知配置仍有 Windows App 安装目录、服务或私有管道依赖，需要继续开发独立运行时或补全接入。补齐配置引用的 `.tmp/bundled-marketplaces` 后，`plugin/installed` 已确认原有 `codex-app-tools`、`unified-computer-use`、`computer-use`、`visualize` 四项仍为已安装且启用。五类文档插件及其他能力仍按原审计补全安装与独立运行时。WSL SSH alias 缺口、旧 cwd、外部 MCP 握手和镜像网络同号端口重绑问题也保留为后续事项。App 重新打开后，已有 Windows SSH 连接还出现远端连接超时，未修改其主机或密钥配置。
+
+在可丢弃 home 和仅指向 localhost 的模型配置中检查 CLI 参数：`exec` 可使用共享 endpoint；独立 `codex review` 在 `0.171.0` 会直接拒绝 `--remote`，当前公共入口保留这一错误，代码审查可从共享 TUI 的 `/review` 发起。该探测没有使用真实认证或向模型发送请求。
+
+Windows 桌面接入使用当前安装包实际支持的环境变量，App 升级后需复验。静态检查同时覆盖已安装 `26.1117.3838.0` 的相同 WebSocket 覆盖入口，但没有切换到该版本运行；REA 证据 `ev_485a3735e5466b738834b8e7295722116dcbda9c7d6048e865fa20518f42ca95` 只覆盖选定的旧版传输模块，实际连接结论另由新进程、TCP 连接和初始化日志确认。通用接入说明见 [Yard 共享后端文档](../../projects/codex-yard/docs/shared-backend.md)。
+
+## 11 月 20 日 Yard 升级
 
 22:45（UTC+8），`dcf-xingyao` 的 Ubuntu WSL2 中，`/home/clingmoon/projects/codex-yard` 的 `main` 已从 `11b35634` 快进至 GitHub 最新 `3f1e1ae9`。该公开版本对应本机已部署的 React 工作区。此次增加 `AGENTS_SOURCE_WORKSPACE=1`，启用相同的新界面；其余 `.env` 配置保留。
 
@@ -49,7 +90,7 @@ sources:
 
 回退源码、旧依赖、原 `.env` 和部署前状态保存在远端 `/home/clingmoon/.local/share/codex-yard/deployment-backups/20261120-1438/`。回退源码中的 `.env` 仍指向原固定数据目录。启动时需注意下述 Tailscale 与 WSL 端口顺序，不能直接重启网页后假定它一定能绑定成功。
 
-## 优先处理的问题
+## 11 月 20 日排查快照
 
 | 问题 | 当晚证据 | 影响与建议，均未实施 |
 | --- | --- | --- |
