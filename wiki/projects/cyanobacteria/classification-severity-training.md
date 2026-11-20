@@ -6,7 +6,7 @@ status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-20T16:01:13.521583+00:00
+  at: 2026-11-20T16:09:25+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -55,6 +55,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-20-1531-pooled-router-comparison
     title: 本人指出baseline已超过路由；核查5轮验证与冻结路由报告，同按Macro-MAE选模时单份pooled权重五项指标均略优
+    author: agent:jarvis
+  - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-21-0009-pooled-completion
+    title: 策略讨论前只读核查；旧v1.1 pooled已完成14轮与双best独立验证，未测试
     author: agent:jarvis
   - resource: classification-review.md
     title: 五级分类标签、标注版本与主标注库
@@ -207,7 +210,7 @@ sources:
 | CUDA分配器上限 | 45% | 10%，8192MiB |
 | batch | 2×累积6 | 真实12×累积1 |
 
-**截至北京时间2026-11-20 15:31，E0、CLOC、ConOrd、SOL、三个专家及首轮有序路由均已完成训练；pooled baseline已完成5轮验证，训练继续。** 三专家对应场景双best测试已完成；有序路由于12:31完成17轮与双best验证导出，尚未测路由测试集。全部场景联合训练的单模型baseline于12:45在A100 GPU0启动，见[联合训练进度](#全部场景联合训练的单模型baseline)。
+**截至北京时间2026-11-21 00:09核查，v1.1的E0、CLOC、ConOrd、SOL、三个专家、首轮有序路由及pooled baseline均已完成训练。** 三专家对应场景双best测试已完成；有序路由于11月20日12:31完成17轮与双best验证导出，尚未测路由测试集。全部场景联合训练的单模型baseline完成14轮及双best独立验证，见[联合训练结果](#全部场景联合训练的单模型baseline)。
 
 ConOrd于03:49:05完成35轮，03:50:50完成双best独立验证，两份均选中第23轮；710张验证结果为Macro-MAE0.311678、MAE0.273239、QWK0.882547、跨至少两级错误率1.5493%、Macro-F171.5735%。重度低估17/38张，其中跨至少两级1张；两份独立报告一致。随后按本人要求于08:57完成双best原图测试，见[新增测试结果](#11月20日conord与已完成专家原图测试)。
 
@@ -445,18 +448,18 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 - 从与三专家相同的**E0验证Macro-MAE best第9轮EMA**初始化，新建优化器及EMA状态。保留骨干／头学习率1e-6／2e-5、最低1e-7、冻结0轮、预热3轮、几何增强、MixUp0.2／0.5、EMA0.999、平滑0.1与原辅助项。micro-batch2×累积6、最多60轮、Macro-MAE早停patience12；验证Macro-MAE／Macro-F1双保存。一个完整训练轮为9,576个微批、1,596个优化步、19,152次图像曝光；后续对照同时报告实际训练曝光。
 - 代码复用干净提交`be375fb`的通用Hydra训练入口`experiment=classification_severity_e0 scene=pooled`，无需修改源码。20张训练／10张验证的真实GPU短流程覆盖三类场景与三档强度，13.39秒完成一轮、EMA训练及双best保存，峰值分配2.58GiB、保留2.74GiB。
 
-**北京时间12:45:24启动；15:31核查已完成5轮验证，训练继续。** 控制器状态running、stage=train_pooled，子进程1021994继续在A100 GPU0训练，分配器上限10%。两套best仍分别为第2轮与第1轮；14:48已核对保存checkpoint中的epoch及完整轮标志。前三个完整轮耗时约28.0／32.2／36.7分钟，每轮处理19,152张训练图及6,390张验证图。
+**北京时间11月20日12:45:24启动，完成14轮，19:36:32结束双best独立验证；11月21日00:09只读核查确认status=success、stage=complete、child_pid为空。** 两套best分别为第2轮与第1轮，与15:31完成5轮时的选择一致；最终第14轮验证Macro-MAE0.372805、Macro-F165.4804%。第2轮之后连续12轮Macro-MAE未改善，按既定patience12结束。前三个完整轮耗时约28.0／32.2／36.7分钟，每轮处理19,152张训练图及6,390张验证图。
 
-| 当前验证best | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
+| 最终独立验证best | 轮次 | Macro-MAE | MAE | QWK | 跨至少两级错误率 | Macro-F1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Macro-MAE最低 | 2 | 0.3451 | 0.3524 | 0.8458 | 3.49% | 66.15% |
-| Macro-F1最高 | 1 | 0.3467 | 0.3621 | 0.8352 | 4.12% | 66.74% |
+| Macro-F1最高 | 1 | 0.3473 | 0.3623 | 0.8350 | 4.13% | 66.74% |
 
 同一6,390张场景验证图上，pooled当前最佳Macro-MAE比路由0.345954低约0.00085，最佳F1比路由65.9736%高约0.76个百分点；两项分别来自各自选模权重。本人随后指出baseline已高于路由；15:31进一步按相同Macro-MAE选模标准比较：**pooled第2轮这一份权重的五项验证指标均略优于路由**，具体为Macro-MAE0.3451／0.3460、MAE0.3524／0.3643、QWK0.8458／0.8374、跨至少两级错误率3.49%／3.71%、Macro-F166.15%／65.97%（pooled／路由）。差距较小，当前判断优先将pooled作为主要候选；当前路由增加模型及推理开销，尚未体现出联合训练单模型之上的验证收益。保持训练与选模协议，最终判断依据训练完成后冻结best的同场景测试。
 
-第5轮验证Macro-MAE为0.3717、MAE为0.3444、QWK为0.8522、跨至少两级错误率2.80%、F1为64.77%，未刷新两套best。训练仍在进行，尚无独立最终验证与测试结果。
+第5轮验证Macro-MAE为0.3717、MAE为0.3444、QWK为0.8522、跨至少两级错误率2.80%、F1为64.77%，未刷新两套best。最终两份独立验证报告均使用EMA、同6,390张场景图，记录`test_opened=false`；表中以独立报告重算值为准。
 
-根目录为`/home/zhoujunyu/tsk-classification-severity-v11-pooled-20261120`；`launch.json`保存完整配方，`sequence.json`、`train_pooled.log`保存实时状态，训练输出在`runs/pooled/`。数据清单和来源核查在`preparation.json`、`data/protocol.json`；`data/source/e0_epoch9_ema.pt`只导出E0推理网络权重，保留原checkpoint、轮次与EMA前缀的来源元数据，未带入E0优化器。控制器在训练成功后自动独立验证两套best，输出`reports/pooled/{macro_mae,macro_f1}/`；尚未安排最终测试。
+根目录为`/home/zhoujunyu/tsk-classification-severity-v11-pooled-20261120`；`launch.json`保存完整配方，`sequence.json`、`train_pooled.log`保存队列状态，训练输出在`runs/pooled/`。数据清单和来源核查在`preparation.json`、`data/protocol.json`；`data/source/e0_epoch9_ema.pt`只导出E0推理网络权重，保留原checkpoint、轮次与EMA前缀的来源元数据，未带入E0优化器。双best独立验证已完成，输出`reports/pooled/{macro_mae,macro_f1}/`；尚未安排最终测试。
 
 ## A100有序方法串行比较
 
