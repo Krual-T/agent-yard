@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: iPhone输入缩放与顶部布局、Tailscale预览、发送气泡、长等待续接、附件粘贴、会话历史和文件预览
+description: React追发消息时间线与异步问题、iPhone输入缩放、Tailscale预览、发送气泡、附件和历史修复
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-20T11:28:00+08:00'
+  at: '2026-11-20T20:34:58+08:00'
 sources:
+- id: react-follow-up-feedback-20261120
+  resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
+  author: human:tang-shaokun
+  title: 指出追发消息被排到turn开头、Ctrl+Enter反向发送与异步问题面板异常
+- id: react-follow-up-implementation-20261120
+  resource: git://lifekernel/926de75dc486981724a4729fc62d1b1ccbd54e16/projects/codex-yard/src/workspace/turn-timeline.ts
+  author: agent:jarvis
+  title: 按原版恢复时间线、异步问题交互与工具卡片状态，修复长标题标签间距
+- id: react-follow-up-validation-20261120
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/worktrees/codex-yard/full-workspace-startup/projects/codex-yard/.local/preview-8764/verification.json
+  author: agent:jarvis
+  title: React预览8764运行926de75d，真实HTTPS读取、资源一致性与转发恢复通过
 - id: mobile-input-deployment-20261120
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-input-20261120/deployment/deployment-result.json
   author: agent:jarvis
@@ -370,6 +382,16 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## React 追发消息时间线与异步问题（2026-11-20，已更新预览8764）
+
+本人确认“消息未立即出现”的一项具体原因：运行中追发的用户消息被集中排在本轮初始消息后面，实际应穿插在当时的工作过程中；同期反馈 Ctrl+Enter 无法反向发送、异步问题仅显示文字选项，以及长标题标签与新增按钮之间出现大段空白。[^react-follow-up-feedback-20261120]
+
+实现 `926de75d` 按固定原版代码和隔离浏览器对照恢复时间线：用户消息、阶段性进展、工具活动、异步问题和生成图片按事件位置排列；历史摘要与实时完整记录按共同消息ID合并，刷新后保持顺序。分段活动共用一处 Work 开合状态。任务结束时保留交互工具的消息锚点，避免切换到历史摘要时重挂载并丢失工具内状态。运行中 Ctrl/Cmd+Enter 在 Steer 与 Queue 之间反向选择，排队消息继续留在队列。[^react-follow-up-implementation-20261120]
+
+异步问题接入原版复合问题ID与回答信封，通过现有发送/steer接口回答；支持自动展开、多题选择或自由输入、收起重开、跳过时发送前面答案、修改回答和确定失败后的草稿保留。问题面板的布局、图标与选择后180毫秒推进行为从原版反推，打开时保留同一个主编辑器并切换紧凑布局。标签最大宽度改为固定238像素，新增按钮与可见标签间距由218像素恢复到4像素。[^react-follow-up-implementation-20261120]
+
+类型检查和381项普通测试通过；隔离 App Server 夹具覆盖双向反向发送、追发顺序及刷新、异步问题交互、工具当前操作和交互工具标签页，页面异常为0。固定原版UI为26.1013.40934，夹具模拟独立CLI 0.169.1协议。预览8764已更新到该提交，真实HTTPS上的入口JS与CSS和提交构建逐字节一致，保存的实际回复可见、编辑器可聚焦；现有3090至小新7860转发恢复为running。正式8765保持此前运行版本。[^react-follow-up-validation-20261120]
 
 ## Hooks 审批入口点击无反应（2026-11-19，已上线）
 
