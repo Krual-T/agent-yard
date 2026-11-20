@@ -1,13 +1,19 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: R740的7860标注工作台；分类与分割五个独立版本、五级标签、数据恢复及多人分工入口
+description: R740的7860标注工作台；分类分歧复核与新版UI已验证待上线，正式复核状态保留，含版本、恢复及多人分工入口
 status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
-  at: '2026-11-19T19:54:38+08:00'
+  at: '2026-11-20T18:44:00+08:00'
 sources:
+  - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
+    title: 本人要求以v1.1人工标注和SigLIP预测组合筛选不一致场景、全部重新未复核并优化UI；验证完成后选择先保留正式服务稍后更新
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-classification-disagreement-review
+    title: 53cb1fb已合入R740本地main，SigLIP2全量预测及新轮次副本验证通过；正式进程3465421与数据库保持不变，切换脚本及预览已保存
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-19-cluster-ui-latency
     title: 19时44分7860前后端更新为20261119-cluster-ui-latency，发布恢复见多人协作，聚类前后对照及Yard链路见分割编辑器
     author: agent:jarvis
@@ -115,7 +121,7 @@ sources:
 
 2026-11-13，汤少坤要求开发分类数据重标注网页，最初使用7861端口，技术栈沿用7860分割标注项目；核心界面为一张图片、原标注、模型预测和五个类别按钮，靠布局解释操作，省去说明性段落。同日进一步要求合并到7860，用左侧栏选择分类与分割标注。
 
-当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。2026-11-19 19:44前后端更新为 `20261119-cluster-ui-latency`，成员任务视图和分类双类别筛选继续可用；最近发布及恢复记录见[多人协作](annotation-collaboration.md#聚类前后端优化发布2026-11-19已上线7860)，分区操作、聚类算法及测速见[分割编辑器](segmentation-editor.md)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
+当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。截至2026-11-20 18:44，正式进程3465421的健康版本为 `20261120-auto-five-class-pilot`，包含分割v1.3，相关试验见[自动标注小试](auto-annotation-pilot.md)；分类新版源码已合入main，但按本人要求暂不重启或重置正式复核状态，见下方待上线记录。此前聚类发布及恢复记录见[多人协作](annotation-collaboration.md#聚类前后端优化发布2026-11-19已上线7860)，分区操作、聚类算法及测速见[分割编辑器](segmentation-editor.md)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
 
 左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。成员登录后按个人分工进入待办，对应版本和续标规则见[多人协作](annotation-collaboration.md#界面与分工简化2026-11-17已上线)；手机通过左上角菜单切换。分类继续使用正式库；2026-11-14上线的五级分割采用独立正式库，路径见下文。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
 
@@ -169,6 +175,22 @@ sources:
 
 R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69ms降到6.56ms，首屏资源合计减少85.15%，包含预览和参考图延迟加载收益；这组数字限于同机HTTP测量。技术设计及独立复核、实际发布记录在R740 `docs/annotation-workspace-audit.md`。外部产物根为 `/data1/tsk/cyanobacteria_mae/annotation-data-isolation-20261115/`，包含全量核验、性能报告和恢复演练；`cutover-20261115T121816Z/`保存旧源码、SQLite online backup、最终同步、运行版本与健康记录。新布局开放写入后，回滚须先备份新旧库并回迁最新审核，禁止用旧快照覆盖。
 
+## 分类分歧复核与新版界面（2026-11-20，待上线）
+
+本人准备重点检查人工标注和模型预测不一致的场景，明确用“我的标注”和“模型预测”两个类别下拉框组合筛选，不增加单独的不一致按钮；原标注应取v1.1人工重标结果，并要求4161张全部重新归为未复核。本人随后要求优化UI。
+
+实现已提交并合入R740本地main `53cb1fb22e6c184203aaf0fbd05a525ba7c421e7`。新界面收紧顶部和筛选栏，图片作为主区域，右侧并排显示v1.1原标注、预测类别与置信度，五个等级按钮保留0—4快捷键。两个类别筛选取交集，并与复核状态、成员任务范围叠加；“我的标注（v1.1）”始终对应本轮冻结的人工基线，保存后的新决定单独记录，便于持续检查同一组分歧。复核状态只提供未复核、已复核、全部图片。
+
+正式页原先仍使用2026-10-20的ConvNeXtV2预测。本次已用[重训E0](classification-severity-training.md)的 **SigLIP2 Base**（`vit_base_patch16_siglip_384.v2_webli`）对4161张原图完成全量推理，固定使用验证Macro-F1最佳的第14轮EMA权重，检查点为 `/data1/tsk/cyanobacteria_mae/classification-severity-v11-622-20261119/runs/e0/checkpoints/best_macro_f1.ckpt`。全量人工复核预测包含训练来源；与同检查点既有709张测试预测的类别逐张一致。
+
+新轮次在完整数据库副本上预演通过：4161张均为未复核，人工基线与预测不一致875张，其中人工轻度、预测中度136张。基线取最新v1.1的`label`；此前重新排队而为空的3张（#3003、#3155、#3534）从各自最新`requeue.before_label`恢复，不回退到v1.0。原事件和分工完整保留，修订号递增，旧浏览历史和撤销凭据失效；每轮变更前保存完整SQLite备份。实际切换时将重新读取最新人工决定。
+
+验证通过98项项目CPU测试、18项分类测试、50项工作台测试、Ruff和JS语法检查；隔离浏览器覆盖两个类别交集、保存、撤销、刷新恢复、空筛选、v1.0只读和320像素窄屏，另检查真实图片的桌面与手机布局。正式库未写入测试标签。
+
+**当前交付边界：源码已合入，正式服务与复核状态尚未更新。** 上线检查期间成员仍在保存分割标注，本人选择“先保留服务，稍后再更新”。当时正式分类保留4158张已复核、3张未复核，进程和健康版本不变。待本人通知切换后，重新检查活跃任务、主分支、PID、业务写入和锁；按保存关闭窗口停止服务，备份全部7个正式数据库，再开启分类新轮次并启动服务，保留分割v1.3。无需再次推理。
+
+预测、完整副本预演、测试日志、界面截图、切换脚本及待办记录统一保存在R740 `/data1/tsk/cyanobacteria_mae/classification-disagreement-review-20261120/`：`predictions/`为全量预测，`validation/`为截图与浏览器验收，`handoff.json`记录本人暂缓更新的指令；`deploy.py`默认只读预检，约定窗口后才执行`--apply`。任务工作树和临时预览已回收，主题分支保留。新轮次备份及实际运行号须在完成切换后补记；恢复时须保留后续新增的人工决定。
+
 ## 当前分类标签
 
 **2026-11-19，汤少坤确认分类 v1.1 已重新标注完毕。** 同日只读查询主标注库确认 `4161/4161` 张的 `label` 均非空，0—4级分别为821、770、1507、849、214张。本人要求按此前代码重训E0，并继续有序分类研究；已冻结独立SQLite快照和新清单，运行配置、当前进度及后续查询入口见[五级分类E0训练](classification-severity-training.md)。上述数量为本日快照。
@@ -201,7 +223,7 @@ R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69m
 
 分类原图原来源为 `/data1/tsk/cyanobacteria_mae/蓝藻-分类/cls_dataset`，4161张已复制并逐字节核对到新数据集raw。当前预测采用2026-10-20的ConvNeXtV2全量复测：`experiments/cls-legacy-full-20261020-9jxj8ado/predictions.jsonl`，已核对全部路径覆盖，881张预测与原标注不一致。页面显示模型来源、日期和预测概率；预测作为人工复核参考。既有分类模型复测背景见[分类恢复记录](classification-recovery.md)。
 
-分类页面中图片居左，右侧依次为原标注、模型预测和上述五个新标签按钮。图片标题栏左侧显示编号与文件名，中间放筛选、前后翻页和编号输入，右侧放原图放大；编号输入后按回车跳转。页面右上角导出标注，“跳过”和“撤销上次”并排放在类别按钮下方，跳过的图片保持待复核。点击类别或按0—4保存并进入下一张，默认优先显示预测不一致且概率较高的图片。支持稳定编号跳转及待复核／不一致待复核／已复核／全部筛选。
+11月13日初版分类页面中图片居左，右侧依次为原标注、模型预测和上述五个新标签按钮。图片标题栏左侧显示编号与文件名，中间放筛选、前后翻页和编号输入，右侧放原图放大；编号输入后按回车跳转。页面右上角导出标注，“跳过”和“撤销上次”并排放在类别按钮下方，跳过的图片保持待复核。点击类别或按0—4保存并进入下一张，默认优先显示预测不一致且概率较高的图片。初版提供待复核／不一致待复核／已复核／全部筛选，11月20日开发的新版筛选见上方待上线记录。
 
 当前主标注库为 `/data1/tsk/cyanobacteria_mae/datasets/classification/annotations/v1.1/review.sqlite3`，旧 `/data1/tsk/cyanobacteria_mae/classification-review-20261113/` 已停止在线写入并保留。`samples.original_label`保留原分类决定并换算到新编号，`prediction`保留换算后的模型预测，`label`单独保存人工新标注；`label`为空表示尚未复核。`events`逐条保存修改前后的类别与撤销记录，修订号和时间继续保留。`metadata`记录有序类别、标签版本、原始预测来源和旧库备份位置。
 
