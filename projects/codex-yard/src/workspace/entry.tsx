@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from '../native/history-startup.ts';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError } from './host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -96,7 +96,6 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
   const [editing, setEditing] = useState<string>();
   const [pending, setPending] = useState<string>();
   const [actionError, setActionError] = useState<string>();
-  const [running, setRunning] = useState(() => new Map<string, boolean>());
   const turnRequests = useTurnRequests();
   const closeMenu = useCallback(() => setMenu(undefined), []);
   useEffect(() => {
@@ -109,27 +108,6 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
     }
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, []);
-  useEffect(() => {
-    function observe(event: MessageEvent) {
-      if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'mcp-notification') return;
-      const { method, hostId, params } = event.data;
-      if (typeof hostId !== 'string' || typeof params?.threadId !== 'string') return;
-      const active = method === 'thread/status/changed' ? params.status?.type === 'active'
-        : method === 'turn/started' ? true : method === 'turn/completed' ? false : undefined;
-      if (active === undefined) return;
-      const route = workspaceThreadRoute(hostId, params.threadId);
-      setRunning(previous => {
-        if (previous.get(route) === active) return previous;
-        const next = new Map(previous);
-        next.delete(route);
-        next.set(route, active);
-        if (next.size > 250) next.delete(next.keys().next().value!);
-        return next;
-      });
-    }
-    window.addEventListener('message', observe);
-    return () => window.removeEventListener('message', observe);
   }, []);
   async function act(action: ThreadAction, target: ThreadTarget, trigger: HTMLElement) {
     if (pending) return;
@@ -185,7 +163,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
     const target = { id: thread.id, hostId, pinned: section === 'pinned', key, title: thread.title };
     const needsApproval = turnRequests.some(request => !isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id);
     const needsInput = !needsApproval && turnRequests.some(request => isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id);
-    const isRunning = running.get(route) ?? thread.active;
+    const isRunning = thread.active;
     return <div key={thread.id} className="yard-source-thread-group" data-in-project={section === 'project' || undefined}>
       {editing === key ? <ThreadNameEditor name={thread.title} rename={name => rename(thread.id, name, hostId)}
         finish={() => setEditing(undefined)} /> : <>
@@ -385,12 +363,18 @@ function App() {
   const unlistedThreads = useRef(new Map<string, StartupThread>());
   const sidebarRevisions = useRef(new Map<string, number>());
   const sidebarCursors = useRef(new Map<string, Set<string>>());
+  const sidebarSizes = useRef(new Map<string, number>());
+  const loadedSidebarHosts = useRef(new Set(['local']));
+  useEffect(() => {
+    if (data) sidebarSizes.current.set('local', data.threads.length);
+    for (const [hostId, snapshot] of snapshots) if (snapshot.data) sidebarSizes.current.set(hostId, snapshot.data.threads.length);
+  }, [data, snapshots]);
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
   const toggleSidebar = () => setSidebarOpen(value => !value);
   useEffect(() => {
     recent.then(data => {
       for (const thread of unlistedThreads.current.values()) data = recentThread(data, thread);
-      setData(data);
+      setData(previous => previous ?? data);
     }, error => setFault(String(error)));
   }, []);
   const rememberName = useCallback((id: string, name: string, hostId: string) => {
@@ -408,20 +392,41 @@ function App() {
     const revision = (revisions.get(hostId) ?? 0) + 1;
     revisions.set(hostId, revision);
     sidebarCursors.current.delete(hostId);
-    const refresh = (next: StartupSidebar, previous?: StartupSidebar) => previous
-      ? { ...next, threads: mergeRows(next.threads, previous.threads) } : next;
-    if (hostId !== 'local') setSnapshots(previous => new Map(previous).set(hostId, { data: previous.get(hostId)?.data, pending: true }));
+    if (hostId !== 'local') setSnapshots(previous => previous.get(hostId)?.data ? previous
+      : new Map(previous).set(hostId, { pending: true }));
     try {
       let next = await sidebar(hostId);
       if (revisions.get(hostId) !== revision) return;
+      // Re-read the already visible pages so external archives disappear and
+      // recency changes keep backend ordering. Appending the old head keeps ghosts.
+      const visibleCount = sidebarSizes.current.get(hostId) ?? 0;
+      const cursors = new Set<string>();
+      while (next.threads.length < visibleCount && next.nextCursor) {
+        const cursor = next.nextCursor;
+        if (cursors.has(cursor)) { next = { ...next, nextCursor: null }; break; }
+        cursors.add(cursor);
+        const page = await olderSidebar(hostId, cursor);
+        if (revisions.get(hostId) !== revision) return;
+        next = { ...next, threads: mergeRows(next.threads, page.threads), nextCursor: page.nextCursor };
+      }
+      sidebarCursors.current.set(hostId, cursors);
+      loadedSidebarHosts.current.add(hostId);
+      setNames(previous => {
+        const names = new Map(previous);
+        for (const thread of next.threads) {
+          const key = workspaceThreadRoute(hostId, thread.id);
+          if (names.get(key) === thread.title) names.delete(key);
+        }
+        return names.size === previous.size ? previous : names;
+      });
       if (hostId !== 'local') {
-        setSnapshots(previous => new Map(previous).set(hostId, { data: refresh(next, previous.get(hostId)?.data) }));
+        setSnapshots(previous => new Map(previous).set(hostId, { data: next }));
         return;
       }
       // Retain confirmed thread identities until the DB-only lister sees them.
       for (const thread of next.threads) unlistedThreads.current.delete(thread.id);
       for (const thread of unlistedThreads.current.values()) next = recentThread(next, thread);
-      setData(previous => refresh(next, previous));
+      setData(next);
     } catch (error) {
       if (revisions.get(hostId) !== revision) return;
       if (hostId !== 'local') setSnapshots(previous => new Map(previous).set(hostId, { data: previous.get(hostId)?.data,
@@ -429,6 +434,53 @@ function App() {
       throw error;
     }
   }, []);
+  useEffect(() => {
+    let disposed = false, timer: number | undefined;
+    const pending = new Set<string>(), reading = new Set<string>();
+    const schedule = () => {
+      if (!disposed && timer === undefined && !document.hidden) timer = window.setTimeout(flush, 100);
+    };
+    function flush() {
+      timer = undefined;
+      if (disposed || document.hidden) return;
+      for (const hostId of pending) {
+        if (reading.has(hostId)) continue;
+        pending.delete(hostId); reading.add(hostId);
+        void refreshSidebar(hostId).catch(console.error).finally(() => {
+          reading.delete(hostId);
+          if (pending.has(hostId)) schedule();
+        });
+      }
+    }
+    const refresh = ({ hostId, threadId, removed, active }: SidebarChange = {}) => {
+      if (disposed) return;
+      if (hostId && !loadedSidebarHosts.current.has(hostId)) return;
+      if (hostId && threadId && (removed || active !== undefined)) {
+        sidebarRevisions.current.set(hostId, (sidebarRevisions.current.get(hostId) ?? 0) + 1);
+        const update = (previous?: StartupSidebar) => previous && {
+          ...previous, threads: removed ? previous.threads.filter(thread => thread.id !== threadId)
+            : previous.threads.map(thread => thread.id === threadId ? { ...thread, active: active ? true as const : undefined } : thread),
+        };
+        if (hostId === 'local') { if (removed) unlistedThreads.current.delete(threadId); setData(update); }
+        else setSnapshots(previous => {
+          const snapshot = previous.get(hostId);
+          return new Map(previous).set(hostId, { ...snapshot, data: update(snapshot?.data) });
+        });
+      }
+      for (const id of hostId ? [hostId] : loadedSidebarHosts.current) pending.add(id);
+      schedule();
+    };
+    const foreground = () => { if (!document.hidden) refresh(); };
+    const unsubscribe = onSidebarChanged(refresh);
+    window.addEventListener('focus', foreground); window.addEventListener('pageshow', foreground);
+    window.addEventListener('online', foreground); document.addEventListener('visibilitychange', foreground);
+    const reconcile = window.setInterval(foreground, 15_000);
+    return () => {
+      disposed = true; if (timer !== undefined) clearTimeout(timer); clearInterval(reconcile); unsubscribe();
+      window.removeEventListener('focus', foreground); window.removeEventListener('pageshow', foreground);
+      window.removeEventListener('online', foreground); document.removeEventListener('visibilitychange', foreground);
+    };
+  }, [refreshSidebar]);
   const loadOlder = useCallback(async (hostId: string, cursor: string) => {
     const revision = sidebarRevisions.current.get(hostId);
     const page = await olderSidebar(hostId, cursor);

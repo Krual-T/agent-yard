@@ -469,6 +469,31 @@ export function onThreadName(update: (threadId: string, name: string, hostId: st
   return () => window.removeEventListener('message', receive);
 }
 
+export type SidebarChange = { hostId?: string; threadId?: string; removed?: boolean; active?: boolean };
+export function onSidebarChanged(update: (change: SidebarChange) => void) {
+  const methods = new Set(['thread/started', 'thread/name/updated', 'thread/status/changed', 'thread/readState/changed',
+    'thread/archived', 'thread/deleted', 'thread/unarchived', 'thread/section/changed', 'thread/project/updated',
+    'project/changed', 'turn/started', 'turn/completed']);
+  const keys = new Set(['local-projects', 'remote-projects', 'project-order', 'project-appearances',
+    'sidebar-project-thread-orders', 'pinned-project-ids', 'pinned-thread-ids', 'thread-project-assignments']);
+  const receive = (event: MessageEvent) => {
+    if (event.source !== window || event.origin !== location.origin) return;
+    const message = record(event.data);
+    if (message.type === 'mcp-notification' && typeof message.hostId === 'string' && methods.has(String(message.method))) {
+      const params = record(message.params);
+      update({ hostId: message.hostId, threadId: typeof params.threadId === 'string' ? params.threadId : undefined,
+        removed: message.method === 'thread/archived' || message.method === 'thread/deleted',
+        active: message.method === 'thread/status/changed' ? record(params.status).type === 'active'
+          : message.method === 'turn/started' ? true : message.method === 'turn/completed' ? false : undefined });
+    } else if (message.type === 'codex-app-server-connection-changed' && message.state === 'connected') {
+      update({ hostId: typeof message.hostId === 'string' ? message.hostId : undefined });
+    } else if (message.type === 'pinned-threads-updated' || message.type === 'thread-project-memberships-updated' ||
+        message.type === 'global-state-updated' && Array.isArray(message.keys) && message.keys.some(key => keys.has(String(key)))) update({});
+  };
+  window.addEventListener('message', receive);
+  return () => window.removeEventListener('message', receive);
+}
+
 export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean,
   observe: (id: string) => void, permissionChoice?: string, attachments: readonly PromptAttachment[] = []) {
   const check = () => {

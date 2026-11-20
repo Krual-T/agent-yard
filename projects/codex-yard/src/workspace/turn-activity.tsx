@@ -408,10 +408,16 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect }: {
   const last = items.at(-1);
   const settled = phase === 'active' && !running && last?.id === lastRunningId &&
     last?.type === 'commandExecution' && last.status === 'completed' ? last : undefined;
+  // Pinned Xe/Ze keeps the final read/search/list caption while exploration
+  // continues. Other live groups use the public thinking caption or Thinking.
+  const exploration = phase === 'active' && last?.type === 'commandExecution' && last.status === 'completed' &&
+    ['read', 'listFiles', 'search'].includes(String(commandAction(last)?.type)) ? last : undefined;
   const heading: ActivityHeading = running ? toolHeading(running)
+    : exploration ? toolHeading(exploration, 'inProgress')
     : phase === 'active' && thinkingCaption ? { title: <SummaryCaption item={thinkingCaption} /> }
     : phase === 'thinking' ? { title: <ActivityShimmer text="Thinking" /> }
     : settled ? toolHeading(settled, 'inProgress')
+    : phase === 'active' ? { title: <ActivityShimmer text="Thinking" /> }
     : items.length === 1 ? toolHeading(first) : groupHeading(items);
   const standaloneShell = phase === 'summary' && first.type === 'commandExecution' && first.status === 'completed' &&
     (!Array.isArray(first.commandActions) || first.commandActions.every(action => record(action).type === 'unknown'));

@@ -18,6 +18,7 @@ const probeGroupStates = process.argv.includes('--probe-group-states');
 const probeVisualActivity = process.argv.includes('--probe-visual-activity');
 const probeComposerFidelity = process.argv.includes('--probe-composer-fidelity');
 const probeReasoningStates = process.argv.includes('--probe-reasoning-states');
+const probeLiveOperation = process.argv.includes('--probe-live-operation');
 const probeMessageLinks = process.argv.includes('--probe-message-links');
 const motion = process.argv.includes('--motion');
 const probeWorkSettlement = process.argv.includes('--probe-work-settlement');
@@ -103,7 +104,7 @@ if ((probeSources || probeComposerFidelity) && source) {
     return { isFile: info.isFile(), isDirectory: info.isDirectory(), modifiedAtMs: info.mtimeMs, createdAtMs: info.birthtimeMs };
   });
 }
-if (probePresentation || probeGroupStates || probeWorkSettlement || probeVisualActivity || probeReasoningStates) fake.handlers.set('turn/start', params => {
+if (probePresentation || probeGroupStates || probeWorkSettlement || probeVisualActivity || probeReasoningStates || probeLiveOperation) fake.handlers.set('turn/start', params => {
   const result = fake.defaultResult('turn/start', params) as { turn: { startedAt: number | null } };
   result.turn.startedAt = Math.floor(Date.now() / 1000);
   return result;
@@ -208,6 +209,65 @@ async function verifyTimeline(url: string) {
   const say = (id: string, text: string, phase: string) => finish({ ...agentItem(id, text), phase });
   await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.', { exact: true }).waitFor();
   notify('thread/status/changed', { status: thread.status });
+
+  if (probeLiveOperation) {
+    async function state(name: string, label?: string) {
+      await delay(750);
+      const rows = await transcript.evaluate(node => [...node.querySelectorAll<HTMLElement>('button,[role="button"],p,div.yard-source-reasoning-title,[class*="group/activity-header"]')]
+        .filter(element => element.getBoundingClientRect().height && /Reading sync|Checking sync|Edited|Read files|Reading sync\.ts|Ran commands|Thinking/.test(element.textContent ?? ''))
+        .map(element => {
+          const visible = element.cloneNode(true) as HTMLElement;
+          visible.querySelectorAll('[aria-hidden="true"]').forEach(child => child.remove());
+          const style = getComputedStyle(element), bounds = element.getBoundingClientRect();
+          const shimmer = element.querySelector('._cadencedShimmer_wne66_2');
+          return { text: visible.textContent, className: element.className,
+            color: style.color, lineHeight: style.lineHeight, gap: style.gap,
+            x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
+            shimmer: !!shimmer, shimmerAnimation: shimmer?.querySelector('._cadencedShimmerSweep_wne66_35')?.getAnimations()
+              .map(animation => ({ duration: animation.effect?.getTiming().duration })),
+            html: element.outerHTML.slice(0, 2500), expanded: element.getAttribute('aria-expanded') };
+        }));
+      await writeFile(join(output, name + '.json'), JSON.stringify(rows, null, 2));
+      if (label) {
+        const row = rows.find(row => row.text?.trim() === label);
+        assert.ok(row, name + ' shows the current operation: ' + label);
+        assert.ok(row.shimmer, name + ' uses the original cadenced shimmer');
+      }
+      await snapshot(name);
+    }
+    notify('turn/started', { turn });
+    finish({ ...commandItem('mixed-read', 'Read old file.', root),
+      command: 'cat old.ts', commandActions: [{ type: 'read', command: 'cat old.ts', name: 'old.ts', path: join(root, 'old.ts') }] });
+    finish({ id: 'mixed-edit', type: 'fileChange', status: 'completed', changes: [
+      { path: join(root, 'sync.ts'), kind: { type: 'update' }, diff: '+updated' },
+    ] });
+    finish({ ...commandItem('mixed-shell', 'Check finished.', root), command: 'npm run check' });
+    await state('live-mixed-settled', 'Thinking');
+    const reason = { id: 'mixed-reason', type: 'reasoning', summary: ['**Reading sync scripts**'] };
+    notify('item/started', { item: { ...reason, summary: [] } });
+    notify('item/reasoning/summaryTextDelta', { itemId: reason.id, summaryIndex: 0, delta: reason.summary[0] });
+    await state('live-mixed-reasoning', 'Reading sync scripts');
+    notify('item/completed', { item: reason }); turn.items.push(reason);
+    const running = { ...commandItem('mixed-current', 'Current file read.', root),
+      command: 'cat sync.ts', commandActions: [{ type: 'read', command: 'cat sync.ts', name: 'sync.ts', path: join(root, 'sync.ts') }] };
+    notify('item/started', { item: { ...running, status: 'inProgress', exitCode: null } });
+    await state('live-mixed-running', 'Reading sync.ts');
+    notify('item/completed', { item: running }); turn.items.push(running);
+    await state('live-mixed-completed', 'Reading sync.ts');
+    const next = { id: 'mixed-next-reason', type: 'reasoning', summary: ['**Checking sync results**'] };
+    notify('item/started', { item: { ...next, summary: [] } });
+    notify('item/reasoning/summaryTextDelta', { itemId: next.id, summaryIndex: 0, delta: next.summary[0] });
+    await state('live-mixed-next-reasoning', 'Reading sync.ts');
+    notify('item/completed', { item: next }); turn.items.push(next);
+    say('mixed-progress', 'The sync scripts are ready for the next check.', 'commentary');
+    await state('live-mixed-commentary');
+    say('mixed-answer', 'Sync checks completed.', 'final_answer');
+    turn.status = 'completed'; thread.status = { type: 'idle' };
+    notify('turn/completed', { turn });
+    await state('live-mixed-turn-completed');
+    await transcript.getByText('Sync checks completed.', { exact: true }).waitFor();
+    return;
+  }
 
   if (probeMessageLinks) {
     say('link-note', `[本机隔离预览](${app.url}) · [原版截图](<${join(root, 'native.png')}>) · **[React 截图](<${join(root, 'react.png')}>)** · [说明文件](<${join(root, 'report.md')}>)`, 'commentary');

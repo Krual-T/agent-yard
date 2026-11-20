@@ -6,6 +6,7 @@ import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { parseWorkspaceThreadRoute, workspaceThreadRoute } from '../src/native/history-startup.ts';
@@ -139,6 +140,84 @@ try {
   report.checks.push('Local editor, history and sidebar work while remote initialization is held');
   allowRemote();
   await sidebar.getByRole('button', { name: project.label, exact: true }).waitFor();
+  await remoteRow.waitFor();
+  const pagedThreads = Array.from({ length: 52 }, (_, index) => fixtureThread(
+    '10000000-0000-4000-8000-' + String(index).padStart(12, '0'), localDir,
+    { name: 'Paged external ' + index, updatedAt: local.threads.get(threadId)!.updatedAt - index - 1 }));
+  for (const thread of pagedThreads) local.threads.set(thread.id, thread);
+  local.broadcast({ method: 'thread/started', params: { thread: { ...pagedThreads[0], turns: [] } } });
+  const localRecents = sidebar.locator('[data-app-action-sidebar-section-heading="Recents"]')
+    .filter({ has: page.locator('[data-app-action-sidebar-thread-host-id="local"]') });
+  await localRecents.getByRole('button', { name: pagedThreads[0]!.name!, exact: true }).waitFor();
+  const lastPaged = pagedThreads.at(-1)!;
+  for (let page = 0; page < 4 && !await localRecents.getByRole('button', { name: lastPaged.name!, exact: true }).isVisible(); page++) {
+    await localRecents.getByRole('button', { name: 'Load more chats', exact: true }).press('Enter');
+  }
+  await localRecents.getByRole('button', { name: lastPaged.name!, exact: true }).waitFor();
+  const pageReads = local.calls('thread/list').filter(call => call.params.cursor === '50').length;
+  local.archived.add(lastPaged.id);
+  local.broadcast({ method: 'thread/archived', params: { threadId: lastPaged.id } });
+  await localRecents.getByRole('button', { name: lastPaged.name!, exact: true }).waitFor({ state: 'detached' });
+  await local.waitFor(() => local.calls('thread/list').filter(call => call.params.cursor === '50').length > pageReads, 5_000);
+  await localRecents.getByRole('button', { name: pagedThreads.at(-2)!.name!, exact: true }).waitFor();
+  await delay(200);
+  assert.equal(await localRecents.getByRole('button', { name: lastPaged.name!, exact: true }).count(), 0,
+    'a refreshed older page cannot revive an archived row');
+  for (const thread of pagedThreads) {
+    local.archived.add(thread.id);
+    local.broadcast({ method: 'thread/archived', params: { threadId: thread.id } });
+  }
+  await localRecents.getByRole('button', { name: pagedThreads[0]!.name!, exact: true }).waitFor({ state: 'detached' });
+  report.checks.push('Refreshing already expanded history re-reads its visible pages and removes archived rows without losing the remaining older page');
+  for (const [peer, cwd, owner, label] of [[local, localDir, 'local', 'Local'], [remote, remoteDir, hostId, 'Remote']] as const) {
+    const original = peer.threads.get(threadId)!;
+    const addedId = '00000000-0000-4000-8000-000000000099';
+    const added = fixtureThread(addedId, cwd, { name: label + ' externally created',
+      ...(owner === hostId ? { projectId: project.id } : {}), updatedAt: original.updatedAt + 100 });
+    const row = sidebar.locator('[data-app-action-sidebar-thread-host-id="' + owner + '"]')
+      .filter({ has: page.getByText(added.name!, { exact: true }) }).first();
+    peer.threads.set(addedId, added);
+    peer.broadcast({ method: 'thread/started', params: { thread: { ...added, turns: [] } } });
+    await row.waitFor({ timeout: 5_000 });
+    added.status = { type: 'active', activeFlags: [] };
+    peer.broadcast({ method: 'thread/status/changed', params: { threadId: addedId, status: added.status } });
+    await row.getByRole('status', { name: 'Working', exact: true }).waitFor({ timeout: 2_000 });
+    await delay(400); // Let the preceding lifecycle refresh finish before measuring text events.
+    const beforeDeltas = peer.calls('thread/list').length;
+    for (let index = 0; index < 30; index++) peer.broadcast({ method: 'item/agentMessage/delta',
+      params: { threadId: addedId, turnId: 'external-turn', itemId: 'external-answer', delta: '.' } });
+    await delay(400);
+    assert.equal(peer.calls('thread/list').length, beforeDeltas, 'streamed text does not poll the history list');
+    added.status = { type: 'idle' };
+    peer.broadcast({ method: 'turn/completed', params: { threadId: addedId, turn: { id: 'external-turn', status: 'completed', items: [] } } });
+    await row.getByRole('status', { name: 'Working', exact: true }).waitFor({ state: 'detached', timeout: 2_000 });
+    const renamed = label + ' externally renamed';
+    added.name = renamed;
+    peer.broadcast({ method: 'thread/name/updated', params: { threadId: addedId, threadName: renamed } });
+    const changed = sidebar.getByRole('button', { name: renamed, exact: true }).first();
+    await changed.waitFor({ timeout: 5_000 });
+    const recents = sidebar.locator('[data-app-action-sidebar-section-heading="Recents"]');
+    assert.equal(await recents.locator('[data-app-action-sidebar-thread-host-id="' + owner + '"]').first().getAttribute('aria-label'), renamed);
+    peer.archived.add(addedId);
+    peer.broadcast({ method: 'thread/archived', params: { threadId: addedId } });
+    await changed.waitFor({ state: 'detached', timeout: 2_000 });
+    peer.archived.delete(addedId);
+    peer.broadcast({ method: 'thread/unarchived', params: { threadId: addedId } });
+    await changed.waitFor({ timeout: 5_000 });
+    // A missed event while offline must be repaired on returning to the page.
+    await context.setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    added.name = label + ' changed while offline';
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await sidebar.getByRole('button', { name: added.name, exact: true }).first().waitFor({ timeout: 10_000 });
+    peer.archived.add(addedId);
+    peer.broadcast({ method: 'thread/archived', params: { threadId: addedId } });
+    await sidebar.getByRole('button', { name: added.name, exact: true }).first().waitFor({ state: 'detached', timeout: 2_000 });
+    // Archived threads remain readable in the daemon, including on reconnect.
+  }
+  report.checks.push('Local and SSH history follow external creation, running state, recency, rename, archive and unarchive without per-token reads',
+    'Returning online reconciles missed local and SSH sidebar changes');
   await remoteRow.click();
   await page.getByText('Remote history on its own host', { exact: true }).waitFor();
   assert.equal(await page.getByText('Local history on its own host', { exact: true }).count(), 0);
@@ -387,6 +466,15 @@ try {
   assert.equal(await pinned.count(), 0);
   report.checks.push('Remote project history, rename, durable pin and unpin, and archive do not write to the local thread with the same ID');
   assert.deepEqual(report.errors, []);
+} catch (error) {
+  const page = browser?.contexts()[0]?.pages()[0];
+  if (page) {
+    await page.screenshot({ path: join(output, 'error.png') });
+    await writeFile(join(output, 'error.aria.txt'), await page.locator('body').ariaSnapshot());
+  }
+  await writeFile(join(output, 'sidebar-reads.json'), JSON.stringify({ local: local.calls('thread/list').slice(-12),
+    remote: remote.calls('thread/list').slice(-12) }, null, 2));
+  throw error;
 } finally {
   allowRemote();
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
