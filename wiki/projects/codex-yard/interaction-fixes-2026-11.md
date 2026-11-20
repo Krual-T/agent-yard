@@ -1,14 +1,22 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: Tailscale自动预览与右栏链接、发送气泡、长等待续接、附件粘贴、会话历史和文件预览
+description: iPhone输入缩放与顶部布局、Tailscale预览、发送气泡、长等待续接、附件粘贴、会话历史和文件预览
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-19T14:32:53+08:00'
+  at: '2026-11-20T10:08:44+08:00'
 sources:
+- id: mobile-input-feedback-20261120
+  resource: conversation://codex/01a1f68e-2463-7ea3-8d96-b00e4c1fdaf5
+  author: human:tang-shaokun
+  title: 手机顶部显示异常、输入消息后页面放大，并要求考虑iPhone 15和17屏幕大小
+- id: mobile-input-validation-20261120
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-input-20261120/
+  author: agent:jarvis
+  title: 输入字号与键盘高度修复，九档触屏52项检查及App不可用时独立CLI验证
 - id: hooks-review-online-20261119
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/hooks-recovery-20261119/deployment/online-public/result.json
   author: agent:jarvis
@@ -605,6 +613,14 @@ HTML 原先显示源码，部分对话文件链接还会进入系统打开入口
 11月1日04:01，本人再次发送截图反馈键盘仍挡住输入框。只读核对确认正式服务仍为 `ba8ec299`，HTTP与HTTPS返回的脚本均未包含新输入适配；随后本人明确要求“部署一下最新版本吧”。04:08（UTC+8），正式8765更新到 LifeKernel `main@c1df179adb752865d2ff1e3f03681881c9b5b143`，网页进程2536540，共享 daemon1870678的进程启动标识保持不变。部署前核对同项目任务、后端活动、进程和锁，确认另一活跃任务使用AI4SS独立服务；按既有双锁流程备份原状态和旧构建产物，保留原配置与固定数据目录。
 
 部署后本机HTTP和正式Tailscale HTTPS均返回新键盘适配、外层布局样式、提前加载的气泡样式及原归档适配。正式HTTPS触屏首页验证通过：输入框未自动聚焦，将可视高度模拟为460px后，输入框和发送按钮均处于可见区域；页面异常和本站资源失败均为0。本人随后回复“可以了”，确认当前使用设备上的更新效果；iPhone Safari尚无单独的真机验收记录。运行版本保存在模块 `.local/deployment.json`，该次部署、回退产物与在线验证证据位于上述私人目录的 `deployment/`。
+
+### iPhone 输入缩放与顶部布局（2026-11-20）
+
+本人发送手机截图，反馈顶部显示异常，输入消息后界面会莫名放大，并补充要求考虑 iPhone 15 和 17 的屏幕大小。本轮按两款标准机型的 3 倍像素比，分别验证393×852与402×874 CSS像素及对应横屏；屏幕分辨率来源为 [iPhone 15 官方规格](https://support.apple.com/en-us/111831)和 [iPhone 17 官方规格](https://www.apple.com/iphone-17/specs/)。
+
+隔离页面中输入文字的实际字号为14px，符合 Safari 聚焦小字号输入框时自动放大的触发条件。自有样式将触屏输入区、编辑器子节点与启动草稿输入区的实际字号保持在至少16px，并按应用自身缩放补偿；保留浏览器手动捏合缩放。窄屏移除隐藏历史按钮的占位，为标题和操作按钮释放空间，并给顶部各可见区域补齐背景与分隔线，遮住滚动正文。另发现80%应用缩放时，原百分比高度再次除以缩放系数，将481px可视区域撑至601.25px；改为按可视区域的像素高度补偿，输入区随键盘保持可见。固定上游资源保持原样。
+
+实现提交 `a9711aad`，iPhone尺寸回归提交 `311348bd`。类型检查与370项普通测试通过，侧栏12项交互回归通过。九档触屏加桌面共52项检查通过、页面异常为0，覆盖两款手机横竖屏、长标题与顶部按钮、80%／100%／125%应用缩放、启动草稿交接、键盘伸缩与滚动、关闭键盘、捏合缩放、发送与桌面聚焦。隐藏桌面App安装及个人Codex配置后，干净源码构建和类型检查通过；固定App UI为 `26.1013.40934`，独立CLI为 `0.169.1`，临时脚本提供方配合真实CLI完成402×874及桌面7项检查。上述键盘事件由Chromium合成，真实iPhone Safari聚焦缩放与软键盘仍待设备确认。本轮尚未更新共享8765服务；验证结果、截图和私人复验脚本保存在上述证据目录。
 
 ## 压缩命令与宿主接口排查（2026-11-01）
 
