@@ -1,7 +1,7 @@
 ---
 type: Experiment Record
 title: 蓝藻自动五类分割试点
-description: 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
+description: GPT预标、DINOv2覆盖与涂鸦像素分类的前期试点；后续DeepLab水面五级四组对照和v1.2.1另页维护
 status: stable
 tags: [cyanobacteria, segmentation, annotation, dinov2, active-learning]
 generated:
@@ -26,6 +26,8 @@ sources:
 ---
 
 # 蓝藻自动五类分割试点
+
+后续直接微调DeepLab、背景mask口径、四组有序损失实测与v1.2.1人工修订进展统一维护在[DeepLab水面五级有序分割](deeplab-ordinal-segmentation.md)。本页保留此前GPT预标、覆盖分析和冻结特征／涂鸦试点。
 
 2026-11-20，本人要求在3090或A100尝试附件方案，提供实际效果，审查本地化问题并指出需要本人补充的标注。本人明确优先使用qirz账号的标注，新开独立v1.3；定级模型改用GPT 6.1 Sol。[模型选择事前判断及回答](../lifekernel-pre-question-judgments.md#2026-11-20--蓝藻自动分割试点的视觉定级模型)保留原记录。
 

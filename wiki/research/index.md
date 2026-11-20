@@ -16,6 +16,7 @@
 * [cyanobacteria-e0-failure-analysis](cyanobacteria-e0-failure-analysis/)
 * [cyanobacteria-multilevel-annotation-patent](cyanobacteria-multilevel-annotation-patent/)
 * [cyanobacteria-ordinal-classification](cyanobacteria-ordinal-classification/)
+* [cyanobacteria-ordinal-metrics](cyanobacteria-ordinal-metrics/)
 * [cyanobacteria-proposal-literature](cyanobacteria-proposal-literature/)
 * [cyanobacteria-scene-augmentation](cyanobacteria-scene-augmentation/)
 * [cyanobacteria-second-module](cyanobacteria-second-module/)
