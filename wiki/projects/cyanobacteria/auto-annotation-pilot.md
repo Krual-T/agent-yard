@@ -1,12 +1,12 @@
 ---
 type: Experiment Record
 title: 蓝藻自动五类分割试点
-description: 11月20日v1.3已上线7860，qirz有5张待复核预标；GPT五图mIoU41.54%，DINOv2发现7个全账号空白簇
+description: 11月20日v1.3已上线；qirz23张冻结特征模型跨日期mIoU17.57%，同图模拟涂鸦随机森林54.31%
 status: stable
 tags: [cyanobacteria, segmentation, annotation, dinov2, active-learning]
 generated:
   by: agent:jarvis
-  at: '2026-11-20T18:16:28+08:00'
+  at: '2026-11-20T18:45:37+08:00'
 sources:
   - resource: conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251
     author: human:tang-shaokun
@@ -18,6 +18,11 @@ sources:
     title: DINOv2官方模型
   - resource: https://arxiv.org/abs/1708.00489
     title: 主动学习的core-set选样
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-fewshot-pixel-pilot
+    author: agent:jarvis
+    title: qirz23张按日期交叉验证、全量标签分类头和五图同图模拟涂鸦验证
+  - resource: https://www.ilastik.org/documentation/pixelclassification/pixelclassification
+    title: ilastik交互式像素分类
 ---
 
 # 蓝藻自动五类分割试点
@@ -70,6 +75,26 @@ qirz的2025-04-17共13张留作验证，其余日期10张作为色卡来源。�
 
 3090另用广义水域提示词测试#45、60、331、545，单图2.44—3.91秒、峰值约5.35GiB；#331从空ROI得到候选，#545仍为空，#45几乎全图被纳入，岸线有误收风险。该探针保留独立产物，未替换上述评测及v1.3几何；附件的孤立植被强制保留规则尚未验证。
 
+## 23张标注训练与涂鸦验证
+
+2026-11-20，本人追问能否用已标注的20张训练分割模型，以及能否支持涂鸦像素分类。再次只读核对后，qirz仍有23张，全部修订号与试点快照一致。现有正式训练配方的损失和指标按二分类计算；工作台已有区域编辑，尚未接入从笔画学习的工作流。
+
+在R740的3090 GPU1做短试验：冻结DINOv2 ViT-B/14，重新提取37×37局部patch特征，融合14维颜色和纹理，训练六类线性像素头。此前整图CLS覆盖特征没有用于像素分类。完整标注按每图每类最多2000像素抽样；另一组从训练真值模拟每个已有类别3条20px、宽3px笔画。255未标注像素不参与监督，5背景保留独立类别。固定600次更新、seed42，不按验证结果选轮次。
+
+按四个拍摄日期轮流留出，汇总23张验证图的像素混淆矩阵后计算水华0—4 mIoU：完整标注采样监督17.57%，模拟涂鸦监督16.04%。完整标注组的六类mIoU26.27%、像素一致率54.59%。4月17日留出时，训练集完全没有0级。当前轻量模型的跨日期泛化较弱；这项结果对应冻结编码器和线性像素头，后续全模型微调需另外适配六类损失和指标并验证。
+
+另在#45、54、60、72、81做同图交互诊断：仅给当前图每个已有类别3条模拟笔画，训练后评估其余未画像素。每图488—827个监督像素，约0.062%—0.105%。相同笔画和特征下，线性头汇总水华mIoU48.86%，固定64棵树随机森林54.31%（六类57.88%）。随机森林逐图水华mIoU为44.84%、52.52%、60.31%、39.29%、48.32%；汇总指标由像素混淆矩阵计算，各图均值另有含义。
+
+笔画由真值引导选取和裁剪，属于理想化模拟；尚未测真人选点、标注耗时或连续修正效果。上述54.31%衡量当前图得到少量监督后的补全，自动跨日期效果单独见17.57%。随机森林拟合0.25—0.36秒，未优化的特征、拟合及预测合计每图4.66—13.58秒。浅色藻带可恢复，细边界和混合等级仍需人工修订。
+
+另用全部23张完整标签的168794个采样像素训练并保存`qirz23_pixel_head.pt`，权重安全加载及六输出推理通过；它仍需要冻结DINOv2骨干和对应特征代码，独立新图效果待测。23图交叉验证、两组五图交互实验均已完成；98项CPU检查、稀疏标签与六类学习冒烟、Ruff、桌面及390px离线结果页验收通过。未修改正式标注库或重启服务。
+
+实验根为`/data1/tsk/cyanobacteria_mae/fewshot-pixel-pilot-20261120`，含完整结果、逐图预测、模拟笔画及可切换的`comparison.html`；本机副本在`tmp/fewshot-pixel-pilot-20261120/`。源码和复现说明见R740主仓库`docs/fewshot_pixel_pilot.md`；跨日期实验实际来源提交845512f，交互实验各自JSON保留实际来源提交。
+
+本轮5个源码与说明文件已随提交4184149进入R740的main，保留已合入的分类复核变更。独立任务工作树已回收，主题分支与实验产物保留。
+
+当前建议优先验证真人涂鸦辅助修订，再用覆盖分析选出的新场景积累标签。本人介入重点是其他日期的0级、稀有4级以及1／2级局部标准。暂不要求本人重做现有完整标注。
+
 ## v1.3交付状态
 
 代码提交`67a6a6a`已快进到R740的main，主题分支为`user/tangshaokun/auto-annotation-pilot`，基线为`be375fb`。复用[现有标注工作台](segmentation-editor.md)，新建独立v1.3库：5张GPT结果为pending基线，分配qirz；其余1195张保留水域几何，内部等级uncertain／255。初始人工保存数为0，自动预标不计完成、不进入人工标签导出；人工保存后沿用“自动保存即标签”。
@@ -88,4 +113,4 @@ R740完整实验根为`/data1/tsk/cyanobacteria_mae/auto-annotation-pilot-202611
 
 本机展示副本为`/home/Shaokun.Tang/Projects/LifeKernel/tmp/auto-annotation-pilot-20261120/results/`，包含`comparison.html`、`comparison_overview.jpg`、`review_examples.jpg`、`v1.3-editor.png`和`01_sampling/coverage.html`、`pilot_overview.jpg`、`coverage.json`。完整混淆矩阵见`evaluation.json`；GPU与特征复用来源见各manifest。
 
-下一步先请本人确认#60灰绿水面沿用1级的尺度，[事前判断](../lifekernel-pre-question-judgments.md#2026-11-20--自动分割的1级与2级局部参照)已保存。补足0级和重度在不同光照下的局部参照，再检查优先候选中的灰水、反光及岸边混杂区域。已展示的5张后续用作校准诊断；校准后的独立质量结论需另外留出日期和标签。
+下一步优先检验真人涂鸦的补全效果与修订耗时，并在覆盖分析的候选中补足其他日期的0级和重度参照。#60灰绿水面1／2级尺度的[事前判断](../lifekernel-pre-question-judgments.md#2026-11-20--自动分割的1级与2级局部参照)保留待回答。已展示的5张后续用作校准诊断；校准后的独立质量结论需另外留出日期和标签。
