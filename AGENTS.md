@@ -48,8 +48,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日18:42 v1.1.2 NIMA完成4轮，验证Macro-F1为56.54%、Macro-MAE为0.3660，第4轮为双best，训练继续
 - [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日18:31已上线全部五个分割版本：五级版本共享判级参照，两类和三类各自保存；原UI和标签保留，qirz逐版及手机验收通过
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日18:22已在R740 GPU1启动v1.1.2 NIMA原图重训，冻结754张复核与400张改类；v1.1.1专家队列独立继续
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月21日v1.1.2分歧复核已完成并冻结NIMA重训；逐轮固定上一版标签对照，修订存新版本，分割SAM3已移除
 - [Yard 特定对话进入慢与插件查询超时](wiki/projects/codex-yard/conversation-load-timeout.md) — 11月21日已部署并行加载和请求合并；本机点击365毫秒显示历史，元数据、摘要与恢复各一次，插件云端默认关闭
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->

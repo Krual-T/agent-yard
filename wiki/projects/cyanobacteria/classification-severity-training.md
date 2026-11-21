@@ -1,13 +1,16 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日18:22已在R740 GPU1启动v1.1.2 NIMA原图重训，冻结754张复核与400张改类；v1.1.1专家队列独立继续
+description: 11月21日18:42 v1.1.2 NIMA完成4轮，验证Macro-F1为56.54%、Macro-MAE为0.3660，第4轮为双best，训练继续
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: '2026-11-21T18:26:48+08:00'
+  at: '2026-11-21T18:42:01+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-1842-v112-nima-progress
+    title: 前10轮进度查询时已完成4轮，CSV与三份checkpoint核对一致，Macro-MAE和Macro-F1双best均为第4轮，进程正常
+    author: agent:jarvis
   - resource: conversation://codex/01a1fd48-a2eb-7f23-87bb-fc4a87828b6d
     title: 本人确认v1.1.2已标注完成，要求用NIMA再训练该版本模型，并移除分割SAM3
     author: human:tang-shaokun
@@ -123,6 +126,19 @@ sources:
 正式产物根为`/data1/tsk/cyanobacteria_mae/classification-severity-v112-nima-20261121/`：`data/protocol.json`与`data/source/review.sqlite3`保存冻结数据；`preparation.json`保存划分与标签核验；`recipe-verification.json`保存配方、依赖和短测重载结果；`launch.json`、`sequence.json`记录启动与队列状态；逐轮指标在`runs/nima_emd/csv/`，训练日志在`logs/nima_emd.log`，最终独立验证在`reports/nima_emd/{macro_mae,macro_f1}/`。
 
 本次人工复核查看了此前全量NIMA预测，其中包含固定测试来源，相关背景已写入`annotation_review_exposure`。本轮正式训练不执行测试推理，测试结果不参与选模。
+
+### 前10轮进度查询（18:42快照，已完成4轮）
+
+本人要求汇报10轮进度时，实际已完成4轮，控制器163006、训练163489均正常，无资源等待或错误。以下为同一710张v1.1.2验证图的训练期EMA指标；轮次从1开始。
+
+| 轮次 | 验证Macro-F1 ↑ | Macro-MAE ↓ | MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 27.3172% | 0.706036 | 0.812676 | 0.610542 | 16.3380% |
+| 2 | 33.6607% | 0.601467 | 0.690141 | 0.652854 | 10.9859% |
+| 3 | 48.0533% | 0.513890 | 0.494366 | 0.719636 | 6.0563% |
+| 4 | 56.5356% | 0.366007 | 0.445070 | 0.774919 | 5.6338% |
+
+当前准确率61.1268%，三份checkpoint均为第4轮完整状态，global_step712；双best监控分数与CSV吻合。前5轮骨干冻结，第6轮开始解冻，配方继续保持。前四轮记录的epoch训练耗时约3.84—5.03分钟，后续耗时随解冻阶段及共享资源变化。此次未执行测试集推理。完整查询快照在正式运行根`progress-20261121-first10.json`，其中明确记录目标10轮、当前完成4轮及各checkpoint轮次。
 
 ## v1.1.1 NIMA场景专家与路由（2026-11-21）
 
