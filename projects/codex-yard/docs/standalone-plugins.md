@@ -75,7 +75,7 @@ const path = await import('node:path');
 nodeRepl.write(path.basename(nodeRepl.cwd));
 ```
 
-Bindings remain until native reset or kernel teardown. Timeout/cancellation behavior belongs to the original supervisor; Yard never retries submitted code. Closing a Yard page does not stop the backend-owned execution. The CLI's administrative `mcpServer/tool/call` path does not reproduce model-turn authority: test writes and desktop actions through an actual model turn. Native read-only sandbox denial is expected, and must not be worked around by disabling the sandbox.
+Bindings remain until native reset or kernel teardown. Timeout/cancellation behavior belongs to the original supervisor; Yard never retries submitted code. Closing a Yard page does not stop the backend-owned execution. The CLI's administrative `mcpServer/tool/call` path does not reproduce model-turn authority: test writes and desktop actions through an actual model turn. Keep the native approval and sandbox configuration in effect when testing.
 
 Permission validation with CLI 0.169.1 found a concrete boundary: the default read-only conversation with `approval_policy = "never"` rejects the model's Node tool call. Explicit `mcp_servers.node_repl.tools.js.approval_mode = "approve"` authorizes execution and permits a repository write, even in that read-only conversation. The administrative tool-call endpoint also executes outside that model approval check. Yard preserves these native settings; it does not add `approve` for Node. Review an inherited explicit approval if you expect read-only execution. These probes verify native approval behavior, not an independent OS filesystem boundary after explicit tool approval.
 
@@ -159,7 +159,7 @@ These are checks and setup instructions. This change does not modify Xingyao's W
 
 ## Validation and rollback
 
-Run `npm run typecheck` and `npm test`. `node scripts/verify-plugins.ts --ui` uses a disposable CLI home to install/uninstall all eight packages, check exact original descriptors, render Plugins and test disconnect/reset. `dbus-run-session -- node scripts/verify-original-runtime.ts` additionally needs Xvfb (`AGENTS_TEST_XVFB` or the test fixture path) and disposable Chromium; it exercises the actual model/tool path and read-only denial without an external model. `node scripts/verify-artifact-runtime.ts` exercises original file generation/rendering and template create/update against the prepared manifest.
+Run `npm run typecheck` and `npm test`. `node scripts/verify-plugins.ts --ui` uses a disposable CLI home to install/uninstall all eight packages, check exact original descriptors, render Plugins and test disconnect/reset. `dbus-run-session -- node scripts/verify-original-runtime.ts` additionally needs Xvfb (`AGENTS_TEST_XVFB` or the test fixture path) and disposable Chromium; it exercises the actual model/tool path, default MCP approval denial and an explicit per-tool-approved write without an external model. `node scripts/verify-artifact-runtime.ts` exercises original file generation/rendering and template create/update against the prepared manifest.
 
 For standalone acceptance, mask the App installation and the original primary-runtime cache while those probes run. Evidence, runtime copies and outputs remain private under `.local/`; no account or conversation data belongs in Git. Upstream provenance and retained terms are listed in [THIRD_PARTY.md](../THIRD_PARTY.md).
 
