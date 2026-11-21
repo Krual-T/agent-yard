@@ -1,12 +1,12 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日独立原名能力与Skill加载已验收；保留Hooks待审、Chrome扩展前提、WSL旧市场路径与会话历史问题
+description: 11月21日独立能力已验收，新对话实测约9秒完成；161条历史中159条引用链齐全，2条审阅对话待补源文件
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T14:57:39+08:00'
+  at: '2026-11-21T16:23:48+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -60,6 +60,10 @@ sources:
     resource: https://github.com/openai/codex/blob/main/codex-rs/thread-store/src/local/rollout_lineage.rs
     author: project:codex
     title: 分页历史按history_base解析源rollout，查找不到时返回missing source rollout
+  - id: wsl-conversation-health-20261121
+    resource: command://ssh/dcf-xingyao/2026-11-21-shared-home-history-audit-and-real-turn
+    author: agent:jarvis
+    title: 核对三端实际入口、含压缩表示的161条历史引用链，正式Yard临时会话真实回复OK并完成，抽测另一旧对话恢复成功
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -102,7 +106,7 @@ Computer Use、Browser、Chrome 的九项新钩子在正式后端仍为 `untrust
 
 ### 迁移与回退
 
-切换前确认 Yard、普通 WSL daemon 的已加载会话为空，App 已加载的两个会话均为 `idle`。停止相关进程后备份 SQLite、配置及启动入口，再迁移插件缓存、Skills、规则、会话和附属数据。共享库保留 161 条会话记录，并将其 rollout 路径统一为权威 home；迁移前可读的 83 份 rollout，迁移后仍全部可读。其余 78 条记录在本次切换前已有文件缺失，保留记录，未删除或声称已经恢复。
+切换前确认 Yard、普通 WSL daemon 的已加载会话为空，App 已加载的两个会话均为 `idle`。停止相关进程后备份 SQLite、配置及启动入口，再迁移插件缓存、Skills、规则、会话和附属数据。共享库保留 161 条会话记录，并将其 rollout 路径统一为权威 home。切换验收按数据库原始路径命中 83 份当前文件，其余 78 条具有 `.jsonl.zst` 压缩表示，已于当天 16:23 补查确认。此前将这 78 条记为文件缺失的判断漏计了压缩表示；161 条当前文件均可定位，其中两条审阅对话的祖先文件缺失，详见下方历史检查。
 
 Linux 备份位于 `/home/clingmoon/.local/share/codex-yard/backend-unification/20261121-020026/`：`files/` 保存原配置，`sqlite.before/` 保存数据库快照，`legacy-codex-app/` 保存原 home，`before.json` 和 `migration-result.json` 记录迁移前后状态。Windows 环境变量与 Tailscale 配置备份位于 `%LOCALAPPDATA%\CodexYard\BackendUnification-20261121\`。回退前同样需要确认三端无活动任务，再停公共入口、恢复配置、旧 home 和 Windows 变量，最后启动旧服务。仅在切换后尚未产生新数据时整体恢复 SQLite 快照；已有新会话时需保留当前库和文件，反向迁移路径并合并所需状态。保留备份期间不要让旧更新进程继续运行。
 
@@ -127,6 +131,16 @@ Windows 桌面接入使用当前安装包实际支持的环境变量，App 升�
 使用同一 `0.171.0` 二进制和 SQLite 一致性快照，在两个临时隔离 home 做对照；模型地址限定到回环未监听端口，没有发送模型消息。缺少原始页的副本稳定复现同一错误；另一副本只增加未改动的 Windows 原件，恢复约 236 毫秒，状态为 `idle`，14 轮历史均为 `completed`，读取到末尾没有下一页。隔离目录和自建进程已清理。
 
 当前完成排查与隔离恢复验证，正式权威目录尚待补回上述原件。恢复操作只需将原件作为普通文件复制到 `/home/clingmoon/.codex/sessions/2026/11/20/` 的同名位置，权限设为 `0600`，再复测正式 Yard 的恢复与历史读取。保留现有后续页、会话 ID 和数据库；若需撤回新增文件，先确认会话空闲及新增文件未被改写，再仅撤回该新增副本。正式三端进程可继续使用现有后端。
+
+### 16:23：三端入口、历史范围与真实一轮测试
+
+本人继续询问以后是否统一在 WSL、其他对话是否正常，并要求确认能否开启一轮对话。本轮读取正式配置与连接状态，并通过正式 Yard 测试。
+
+Yard 的 `.env` 仍指定 `/home/clingmoon/.codex`、其中的 `sqlite/` 及共享 socket；Linux CLI 启动入口强制同一 home 并连接同一 daemon。Windows 用户级 `CODEX_APP_SERVER_WS_URL` 为 `ws://127.0.0.1:18766/rpc`，桌面 App 的 `ChatGPT` 进程 PID `17132` 实际连接该端口，用户级 `CODEX_HOME` 为空。按当前统一配置，三端新增会话历史写入 WSL 权威 home；Windows 仍保留界面偏好和迁移前的历史原件。
+
+完整扫描 WSL 的 `sessions/` 与 `archived_sessions/`，共 246 份历史文件，其中 201 份为 `.jsonl.zst`；所有文件头均可读取。计入压缩表示后，数据库 161 条记录的当前文件全部可定位，159 条的祖先引用链齐全。“审阅开题报告表述与框架图”及已归档的“审阅开题报告表述与框架图 (2)”均缺同一原始文件，ID 分别为 `01a1f885-1ed0-7161-ad9b-81ff37ed2db9`、`01a1f911-a5d4-7820-a90a-013b1c30119d`。正式目录尚待补回该文件。
+
+在 `/home/clingmoon/Moonguard` 经正式 Yard 创建临时 `ephemeral` 会话，使用当前 `fayu/gpt-6.1-sol`、`max` 默认设置与只读权限，输入仅要求回复 `OK`。会话创建约 269 毫秒；真实模型返回 `OK`，从测试开始至 `turn/completed` 约 8.95 秒，状态为 `completed`、无错误。测试结束已取消订阅，未创建持久对话。另抽测既有“生成双路线科研绘图提示词”（`01a1f978-852e-7a12-b950-5428505f0e53`），恢复约 213 毫秒、状态 `idle`，最近两轮均可读。文件与引用链检查覆盖全部 161 条；真实恢复抽测这一条其他旧对话，真实模型轮次使用临时测试会话。
 
 ## 11 月 20 日 Yard 升级
 
