@@ -54,6 +54,7 @@ try {
     catch { if (child.exitCode !== null || Date.now() > deadline) throw new Error(log || 'CLI startup timed out'); await delay(50); }
   }
   app = await createNativeWorkbench({ port: 0, dataDir, workspace, socketPath, codexHome,
+    sourceWorkspace: process.argv.includes('--source-workspace'),
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const messages: Record<string, any>[] = [];
@@ -89,6 +90,12 @@ try {
   const after = await rpc('plugin/read', { marketplacePath, pluginName: 'yard-computer' });
   assert.equal(after.plugin.summary.installed, true);
   assert.equal(after.plugin.summary.enabled, true);
+  for (const enabled of [false, true]) {
+    await rpc('config/batchWrite', { edits: [{ keyPath: 'plugins."yard-computer@codex-yard".enabled', value: enabled, mergeStrategy: 'upsert' }],
+      filePath: null, expectedVersion: null, reloadUserConfig: true });
+    assert.equal((await rpc('plugin/read', { marketplacePath, pluginName: 'yard-computer' })).plugin.summary.enabled, enabled);
+  }
+  checks.push('Native plugin enable controls use the real CLI configuration contract');
   checks.push('Real CLI installs and enables the self-contained Computer Use plugin without a desktop App');
   const installed = await rpc('plugin/installed', { cwds: [workspace] });
   assert.ok(installed.marketplaces.flatMap((value: any) => value.plugins).some((value: any) => value.id === 'yard-computer@codex-yard' && value.installed));
@@ -116,12 +123,13 @@ try {
     page.on('pageerror', cause => errors.push(cause.message));
     try {
       await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/plugins'), { waitUntil: 'commit' });
-      await page.getByRole('link', { name: /yard[- ]computer/i }).first().waitFor({ timeout: 60000 });
-      await page.getByRole('link', { name: /yard[- ]computer/i }).first().click();
+      const plugin = page.getByRole(process.argv.includes('--source-workspace') ? 'button' : 'link', { name: /yard[- ]computer/i }).first();
+      await plugin.waitFor({ timeout: 60000 });
+      await plugin.click();
       await page.getByRole('heading', { name: /yard[- ]computer/i }).waitFor();
       await page.screenshot({ path: join(output, 'plugins.png') });
       assert.deepEqual(errors, []);
-      checks.push('Pinned original Plugins page renders the installed standalone plugin with the real CLI and no page exceptions');
+      checks.push('Plugins page renders the installed standalone plugin with the real CLI and no page exceptions');
     } catch (cause) {
       report.uiText = await page.locator('body').innerText();
       await page.screenshot({ path: join(output, 'plugins-failure.png') });
