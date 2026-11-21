@@ -68,6 +68,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 }
 :root[data-theme="dark"] .yard-source-sidebar { --yard-sidebar-section: rgb(255 255 255 / .498); }
 .yard-source-sidebar[hidden] { display: none; }
+.yard-source-sidebar-dismiss { display: none; }
 .yard-source-brand { height: 32px; font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--yard-sidebar-label); }
 .yard-source-product-trigger { min-width: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding-inline: 6px; margin-inline-start: -6px; border-radius: 12px; }
 .yard-source-product-trigger :is(svg, img) { flex: none; }
@@ -1066,19 +1067,35 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   .yard-source-main:has(~ .yard-source-sidechat:not([hidden])) { visibility: hidden; }
 }
 @media (max-width: 767px) {
-  .yard-source-frame { --yard-sidebar-width: min(240px, 85vw, calc(100vw - 129px)); }
+  :root:has(.yard-source-frame) { overscroll-behavior-x: none; }
+  .yard-source-frame { container: yard-mobile-shell / inline-size; --yard-sidebar-width: 82cqw; --yard-sidebar-offset: 0px; --yard-sidebar-duration: 200ms; }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] { --yard-sidebar-offset: var(--yard-sidebar-width); --yard-sidebar-duration: 240ms; }
+  .yard-source-body { position: relative; }
+  /* Both surfaces retain their full width. Translation reveals the sidebar
+     without reflowing messages, the composer, or the right-hand panels. */
+  .yard-source-sidebar {
+    display: block; position: absolute; inset: 0 auto 0 0;
+    transform: translateX(calc(var(--yard-sidebar-offset) - var(--yard-sidebar-width)));
+  }
+  .yard-source-workspace { flex: none; width: 100%; background: var(--color-surface); }
+  .yard-source-workspace, .yard-source-titlebar { transform: translateX(var(--yard-sidebar-offset)); }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 0; border-radius: 20px 0 0 20px; box-shadow: -8px 0 32px #00000012; }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-titlebar { --yard-header-content-left: 0px; }
+  .yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar { transition: transform var(--yard-sidebar-duration) cubic-bezier(.2, 0, .2, 1); }
+  .yard-source-frame[data-yard-sidebar-dragging] :is(.yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar) { transition: none; user-select: none; }
+  :root[data-reduced-motion="true"] :is(.yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar) { transition: none; }
+  .yard-source-titlebar > [data-app-shell-sidebar-trigger] { order: -1; }
+  .yard-source-sidebar-dismiss {
+    display: block; position: absolute; z-index: 20; inset: 46px 0 0 var(--yard-sidebar-offset);
+    background: #0000000a; opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-sidebar-dismiss { opacity: 1; visibility: visible; pointer-events: auto; }
   .yard-source-brand-compact { display: inline; }
   .yard-source-brand-wide { display: none; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 108px; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-tab { margin-inline-start: max(0px, calc(var(--yard-header-content-left) - 104px)); padding-inline-start: 5px; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-tab .yard-source-chat-title { padding-inline: 2px; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-tab-project { display: none; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-header-actions { inset-inline-end: 82px; width: 24px; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace:has(> .yard-source-right-controls) > .yard-source-terminal-toggle { inset-inline-end: 30px; width: 24px; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-right-controls { inset-inline-end: 4px; gap: 2px; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-right-controls button { width: 24px; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-right-controls button + button { margin-inline-start: 26px; }
   .yard-source-welcome .heading-xl { max-width: calc(100% - 8px); overflow-wrap: anywhere; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar { transition: none; }
 }
 @container yard-composer (max-width: 180px) {
   .yard-source-composer-footer { gap: 1.5px; margin-inline: -6px; }
