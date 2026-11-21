@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日16:23：NIMA暗光完成8轮、第9轮训练中；最佳F1 80.52%在第2轮，最佳Macro-MAE0.1919在第4轮，连续4轮主指标未改善
+description: 11月21日16:44已启动低对比NIMA专家；暗光按要求停止于8个完整轮次，双best及last保留，后续反光、pooled和路由自动接续
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T08:22:49+00:00
+  at: 2026-11-21T08:51:12+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -37,6 +37,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-1623-nima-expert-progress
     title: 本人要求专家训练汇报；核查8轮CSV、16:22优化器更新与last及双best完整checkpoint，连续4轮主指标未改善，后续专家仍排队
+    author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-stop-dark-continue-experts
+    title: 本人要求停止暗光并训练其他专家；16:38停止自有进程，保留8个完整轮次、双best及last备份，重载验证后16:44正式启动低对比
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -109,7 +112,7 @@ sources:
 
 正式队列于北京时间12:32:12在R740 GPU0启动，来源工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-nima-experts-router`，分支`user/tangshaokun/classification-v111-nima-experts-router`，提交`652a8bbf622db13d26850f4407456fe8f06a34cd`；已合入本地main，标注模块的其他改动保留。启动时工作树干净，控制器3138928与暗光训练3139275均存活，状态`train_dark_shadow`，无错误或资源等待，首轮进行中。GPU显存上限30%，每阶段启动前至少8192MB空闲；运行期间保留源码工作树。后续顺序为低对比、反光浪纹、pooled，再自动训练路由。配置与启动证据在`recipe-verification.json`、`launch.json`，进度在`sequence.json`、`runs/<scene>/csv/`和`logs/`。
 
-16:23核查：暗光专家已完成8个完整轮次，当前第9轮训练中；低对比、反光浪纹、pooled与正式路由仍排队。控制器3138928和训练3139275均存活，队列无错误或资源等待；TensorBoard最新优化器记录为16:22:17、step4479，已持续推进。以下为2130张暗光验证图（三档强度合计）的训练期EMA指标，正式双best独立重载验证将在该专家结束后执行：
+本人在16:23进度汇报后明确要求“停了吧，训练其他的”。16:38:15向精确核对命令的暗光训练3139275和控制器3138928发送SIGINT，16:38:19原训练退出，整个自有进程组随后确认已退出。暗光保留8个完整轮次，第9轮的未完成训练不计成绩；低对比、反光浪纹、pooled和路由继续按原顺序接续。以下为2130张暗光验证图（三档强度合计）的训练期EMA指标：
 
 | 轮次 | 训练Macro-F1 ↑ | 验证Macro-F1 ↑ | 验证Macro-MAE ↓ | 验证QWK ↑ | 跨至少两级错误率 ↓ | 每轮耗时 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -122,9 +125,15 @@ sources:
 | 7 | 84.5392% | 78.2521% | 0.226176 | 0.892045 | 1.3615% | 24.08分 |
 | 8 | 84.9673% | 77.6851% | 0.237682 | 0.886788 | 1.5962% | 20.92分 |
 
-最佳Macro-F1来自第2轮80.5227%，最佳Macro-MAE来自第4轮0.191868，分别保存。最近四轮训练loss从0.130314降至0.120584，验证loss从0.137651升至0.149904，训练指标改善而验证回落，已有过拟合迹象。重度类验证F1从第2轮88.6792%降至第8轮76.5957%，是退步最明显的类别。当前按原Macro-MAE早停规则执行，checkpoint中wait_count为4、patience为12；若此后一直没有改善，将在第16轮触发早停。
+最佳Macro-F1来自第2轮80.5227%，最佳Macro-MAE来自第4轮0.191868，分别保存。最近四轮训练loss从0.130314降至0.120584，验证loss从0.137651升至0.149904，训练指标改善而验证回落，已有过拟合迹象。重度类验证F1从第2轮88.6792%降至第8轮76.5957%，是退步最明显的类别。停止前早停计数为4/12；本次根据本人指令提前结束。
 
 第3轮曾耗时63.98分，第4轮35.86分，最近四轮已恢复到20—26分／轮。16:23已CPU重载last和两份best，三者完整轮标记均为true：last对应完成第8轮（epoch字段7、global_step4256），Macro-MAE best对应第4轮，Macro-F1 best对应第2轮；last保存的早停best_score为0.1918675303。速度波动继续保留观察，线程争用仍未确认为根因。
+
+停止及接续记录在运行根的`user-stop-dark.json`和`continuation-after-dark.json`；`control/stop-dark-20261121T083815Z/`保留停止前sequence、停止前及中断后的manifest、完整第8轮last副本和一次性收尾脚本。三份checkpoint再次CPU核对完整，最佳轮次及成绩与CSV一致。暗光以`completion_reason=user_requested_stop`、`training_stopped_by_user=true`登记手动结束，供下游验证及路由使用；原始interrupted状态保留在上述快照中。
+
+16:41:34以相同源码`652a8bbf622db13d26850f4407456fe8f06a34cd`和同配方加`--resume`恢复队列，控制器3981665。暗光两份best已严格重载EMA并完成2130张场景验证，测试集未打开。Macro-F1 best复验F1为80.5227%、Macro-MAE为0.194376。第4轮Macro-MAE best的默认离线结果为Macro-MAE0.190801、F1 79.5919%，与该轮训练CSV的0.191868／79.5420%存在小幅差异；16:51确认对齐训练确定性参数后的独立复验已完成，Macro-MAE为0.191867533、F1为79.542004%，两项均与训练CSV相差小于1e-6。复验输出与启动记录保存在`reports/dark_shadow/macro_mae_deterministic/`和`revalidate_dark_mae_deterministic.json`，原默认输出也保留；本次未修改正在运行队列的冻结源码。
+
+16:44:06队列已进入`train_low_contrast`，训练3990735于16:44:14开始。实际manifest核对`model.method=nima_emd`、场景low_contrast、训练6384张／验证2130张、从共同NIMA第13轮EMA网络初始化、源码工作树干净。首轮已记录至少100次优化器更新，预热期骨干／头部学习率分别为3.3333e-7／6.6667e-6，状态running，无错误或资源等待。反光浪纹、pooled和路由继续自动接续。
 
 本次本人再次确认专家和路由是否都加入NIMA。已明确说明当前公式：专家和pooled直接优化NIMA-EMD；路由以`1−EMD`为监督目标，优化类别加权MSE。当前路由采用NIMA代价监督，尚未正式开训。
 
