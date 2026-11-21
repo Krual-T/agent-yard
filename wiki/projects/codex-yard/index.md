@@ -2,7 +2,7 @@
 
 ## 文档
 
-* [Yard 特定对话进入慢与插件查询超时](conversation-load-timeout.md) - 11月21日插件云端默认关闭已部署；后续确认首次历史结果被丢弃，首屏需等待恢复及运行记录补齐，调用链与复现已记录
+* [Yard 特定对话进入慢与插件查询超时](conversation-load-timeout.md) - 11月21日已部署并行加载和请求合并；本机点击365毫秒显示历史，元数据、摘要与恢复各一次，插件云端默认关闭
 * [Codex Yard 10月部署与迁移历史](deployment-history-2026-10.md) - 早期发布、宿主实现、部署、回退及原验收安排，保留日期与限制
 * [Yard 收尾空回复导致重开正文缺失](history-recovery-empty-final.md) - 标题插件本机已升级0.5.9并信任热刷新，61项测试和安装目录4项回归通过；旧异常历史可展开Work恢复
 * [Codex Yard 独立定时任务](independent-scheduling.md) - 11月21日日程已迁入React并部署8765，切换不再刷新；四项任务继续启用，原时间表和19条历史保留
