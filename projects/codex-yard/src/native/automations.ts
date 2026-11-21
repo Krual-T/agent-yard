@@ -206,7 +206,7 @@ export function createAutomations(options: Options) {
       changeRun(run, { sourceCwd: cwd });
       const { thread } = await connection.request('thread/start', { cwd, historyMode: 'paginated',
         ...(projectId ? { projectId } : {}),
-        config: { ...options.configFor(item.hostId), ...(item.reasoningEffort ? { model_reasoning_effort: item.reasoningEffort } : {}) },
+        config: { ...await options.configFor(item.hostId, cwd), ...(item.reasoningEffort ? { model_reasoning_effort: item.reasoningEffort } : {}) },
         ...(item.model ? { model: item.model } : {}),
       }, { mutating: true });
       changeRun(run, { threadId: thread.id });

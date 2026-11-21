@@ -14,7 +14,7 @@ import { CodexConnection, RpcError } from '../../lib/codex.ts';
 import type { RpcMessage } from '../../lib/codex.ts';
 import { permissionStart, publicPermissions } from '../../lib/permissions.ts';
 import { createAppTools } from '../../lib/app-tools.ts';
-import { computerConfig } from '../../lib/computer.ts';
+import { installedPluginIds, nodeReplConfig, nodeReplOverrides, standalonePluginConfig } from '../../lib/standalone-tools.ts';
 import { createHostToolHandler } from '../../lib/host-tools.ts';
 import { createNativeAppToolHost } from '../../lib/native-app-tools.ts';
 import type { NativeProject } from '../../lib/native-app-tools.ts';
@@ -141,7 +141,6 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
 }
 
 export async function createNativeWorkbench(options: Options = {}) {
-  const computer = computerConfig();
   const port = options.port ?? Number(process.env.PORT || 8765);
   const codexHome = options.codexHome || process.env.CODEX_HOME || join(homedir(), '.codex');
   const workspace = await realpath(options.workspace || process.env.AGENTS_WORKSPACE || homedir());
@@ -339,8 +338,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     connections: hostId => [...(hostId === 'local' ? [control] : fileConnections.has(hostId) ? [fileConnections.get(hostId)!] : []), ...[...clients.values()].flatMap(connections => {
       const connection = connections.get(hostId); return connection ? [connection] : [];
     })],
-    async sessionConfig(hostId, provider, connection) {
-      const config = hostId === 'local' ? { ...hostTools.config } : {};
+    async sessionConfig(hostId, provider, connection, cwd) {
+      const config = await sessionToolsConfig(hostId, cwd || workspace);
       const catalog = await modelProviders.catalogPath(hostId, connection, provider);
       if (catalog) return { ...config, model_catalog_json: catalog };
       if (!isDeepseekProvider(await modelProviders.definition(hostId, connection, provider))) return config;
@@ -474,7 +473,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     supportsSidebarState: sidebar.supportsHost,
     projectIdForStart: async (project: NativeProject, hostId: string) => await threadProjects('getThreadStartProjectId', {
       projectKind: project.projectKind, projectId: project.projectId, ...(project.projectKind === 'remote' ? { hostId } : {}) }) as string | null,
-    projectlessRoot: join(dataDir, 'workspaces'), configFor: (hostId: string) => hostId === 'local' ? hostTools.config : {},
+    projectlessRoot: join(dataDir, 'workspaces'), configFor: sessionToolsConfig,
     setMembership: setNativeMembership };
   // Acquire scheduler ownership before opening the shared tools socket.
   const automations = createAutomations({ ...taskHost, dataDir, changed: () => broadcast({ type: 'automation-runs-updated' }),
@@ -489,7 +488,14 @@ export async function createNativeWorkbench(options: Options = {}) {
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,
   }).catch(async error => { await automations.close(); throw error; });
-  Object.assign(hostTools.config, computer);
+  async function sessionToolsConfig(hostId: string, cwd: string, overrides: Record<string, unknown> = {}) {
+    if (hostId !== 'local') return overrides;
+    const { config } = await control.request('config/read', { includeLayers: false, cwd });
+    const installed = record(record(config).features).plugins === false ? [] : installedPluginIds(await control.request('plugin/installed', { cwds: [cwd] }));
+    const folded = nodeReplOverrides(record(config), overrides);
+    return { ...hostTools.config, ...standalonePluginConfig(installed), ...folded.remaining,
+      ...nodeReplConfig(folded.effective, process.env, installed) };
+  }
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
     fetch: options.notificationFetch, intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
@@ -942,13 +948,16 @@ export async function createNativeWorkbench(options: Options = {}) {
         delete params.yardPermissionChoice;
       }
       if (hostId === 'local' && (method === 'thread/start' || method === 'thread/fork')) {
-        params.config = { ...record(params.config), ...hostTools.config };
+        const cwd = typeof params.cwd === 'string' ? params.cwd : method === 'thread/fork'
+          ? (await connection.request('thread/read', { threadId: params.threadId, includeTurns: false })).thread.cwd : workspace;
+        params.config = await sessionToolsConfig(hostId, cwd, record(params.config));
         requestParams = params;
       }
       if (hostId === 'local' && method === 'thread/resume') {
         const loaded = await connection.request('thread/loaded/list', {});
         if (!loaded.data.some(id => id === params.threadId)) {
-          params.config = { ...record(params.config), ...hostTools.config };
+          const cwd = typeof params.cwd === 'string' ? params.cwd : (await connection.request('thread/read', { threadId: params.threadId, includeTurns: false })).thread.cwd;
+          params.config = await sessionToolsConfig(hostId, cwd, record(params.config));
           requestParams = params;
         }
       }

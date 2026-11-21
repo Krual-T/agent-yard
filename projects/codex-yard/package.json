@@ -75,7 +75,8 @@
     "test:send:ui": "node scripts/verify-message-submission.ts",
     "test:terminal:ui": "node --use-env-proxy scripts/verify-terminal.ts",
     "pretest:notifications:ui": "npm run build:host",
-    "test:notifications:ui": "node scripts/verify-notifications.ts"
+    "test:notifications:ui": "node scripts/verify-notifications.ts",
+    "artifacts:prepare": "node scripts/prepare-artifact-runtime.ts"
   },
   "dependencies": {
     "@xterm/addon-fit": "0.11.0",
