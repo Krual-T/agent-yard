@@ -35,9 +35,10 @@ const files = fileDaemonFixture();
 for (const method of ['fs/getMetadata', 'fs/readFile', 'fs/readDirectory']) fake.handlers.set(method, params => files(method, params));
 const id = '00000000-0000-4000-8000-000000000001';
 const thread = fixtureThread(id, root, { name: 'Markdown rendering fixture',
-  turns: [fixtureTurn('saved', [agentItem('setext', 'Setext heading\n=============='),
-    agentItem('entities', 'Standalone &amp; entity.'), agentItem('escape', 'Escaped\\.'),
-    { ...agentItem('saved-answer', answer), phase: 'final_answer' }])] });
+  turns: [fixtureTurn('setext', [agentItem('setext', 'Setext heading\n==============')]),
+    fixtureTurn('entities', [agentItem('entities', 'Standalone &amp; entity.')]),
+    fixtureTurn('escape', [agentItem('escape', 'Escaped\\.')]),
+    fixtureTurn('saved', [{ ...agentItem('saved-answer', answer), phase: 'final_answer' }])] });
 fake.threads.set(id, thread);
 const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: !reference,
