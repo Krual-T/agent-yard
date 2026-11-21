@@ -5,14 +5,18 @@ description: 实际下载五篇蓝藻论文全文，比较引言论证路径；�
 status: draft
 generated:
   by: process:codex
-  at: 2026-11-21T23:43:17+08:00
+  at: 2026-11-22T00:42:44+08:00
 sources:
+  - id: chapter-one-label-noise-feedback
+    resource: conversation://codex/01a1fea9-8ab1-7440-9993-21c88606f739
+    author: human:tang-shaokun
+    title: 本人说明Kappa只是顺带提及，第一章删去该指标，保留程度标注偏差影响F1评价的动机
   - id: chapter-one-narrative-request
     resource: conversation://codex/01a1fea9-8ab1-7440-9993-21c88606f739
     author: human:tang-shaokun
     title: 本人对开题整体叙事不满意，要求实际下载蓝藻论文精读Introduction，先重写第一章并提出两类挑战的叙事
   - id: chapter-one-draft-artifact
-    resource: s3://lifekernel/data/wiki/cyanobacteria-proposal-literature/introduction-reading-20261121/chapter-1-draft.md?versionId=4281a40f-0a56-4e3c-8f10-cf41393b74c2
+    resource: s3://lifekernel/data/wiki/cyanobacteria-proposal-literature/introduction-reading-20261121/chapter-1-draft.md?versionId=13e8a7e3-8359-4c16-a679-416589ce2a35
     author: process:codex
     title: 第一章候选Markdown固定版本，已完整回读核对
   - id: wang-2023-publisher
@@ -75,14 +79,14 @@ sources:
     resource: https://arxiv.org/html/2407.20959v2
     author: Ricardo P. M. Cruz et al.
     title: 像素有序表示与空间结构约束
-  - id: weighted-kappa
-    resource: https://pubmed.ncbi.nlm.nih.gov/19673146/
-    author: Jacob Cohen
-    title: Weighted kappa，1968，DOI 10.1037/h0026256
-  - id: kappa-definition
-    resource: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html
+  - id: f1-definition
+    resource: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html
     author: scikit-learn developers
-    title: Cohen Kappa定义及线性、二次加权选项
+    title: F1的计算定义及参考标签参数
+  - id: test-label-errors
+    resource: https://arxiv.org/abs/2103.14749
+    author: Curtis G. Northcutt et al.
+    title: Pervasive Label Errors in Test Sets Destabilize Machine Learning Benchmarks
 ---
 
 # 蓝藻论文Introduction精读与开题第一章重写
@@ -91,7 +95,7 @@ sources:
 
 2026年11月21日晚，汤少坤对已有开题的整体叙事不满意，要求先把第一章写成能够承担论文Introduction功能的内容：说明研究对象和实际任务、已有研究、具体挑战，再引出本课题的研究内容与题目。本人提供了两条叙事线索：复杂成像条件下的场景专家与轻量选择；治理需求下的程度有序监督、跨级误判及人工标注分歧。后续章节留待以后讨论。[本轮说明](conversation://codex/01a1fea9-8ab1-7440-9993-21c88606f739)
 
-本轮交付[第一章候选稿](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/论文/开题报告/20261121/第一章-选题依据-重写稿.md)，正文约2400个汉字、11个自然段、10条本章参考文献。题目继续建议为“基于无人机遥感影像的蓝藻水华视觉感知与分级方法研究”，等待本人审阅。本章引用独立编号；整份旧稿保留，其他章节尚未随本轮叙事重写。
+本轮交付[第一章候选稿](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/论文/开题报告/20261121/第一章-选题依据-重写稿.md)，正文约2400个汉字、11个自然段。按11月22日本人补充，正文删去Kappa及其文献，目前为9条本章参考文献。题目继续建议为“基于无人机遥感影像的蓝藻水华视觉感知与分级方法研究”，等待本人审阅。本章引用独立编号；整份旧稿保留，其他章节尚未随本轮叙事重写。
 
 ## 实际下载与阅读范围
 
@@ -123,11 +127,11 @@ Schloer稿件的AnyDoc结果丢失Introduction标题，并有双栏段落交错�
 
 人工判读方面，明确区分等级边界的合理分歧和需要纠正的误标。本人描述了前后判读可能不同的情形，本轮尚无重复标注数据及其统计结果。有序监督及软目标的作用属于拟研究内容，不能据此预先保证所有标注问题均可消除。
 
-## Kappa的准确含义
+## 标注偏差与评价
 
-Cohen Kappa衡量同一组对象的两套类别判定之间、经随机一致性校正后的一致程度。对于程度等级，可以采用加权Kappa，让相邻等级分歧与跨多个等级分歧获得不同权重；常用权重包括线性和二次形式，二次加权Kappa通常记为QWK。[官方定义](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html)、[Cohen原始论文条目](https://pubmed.ncbi.nlm.nih.gov/19673146/)
+11月22日本人要求收回Kappa的展开，只需说明程度标注容易出现偏差，F1评价也可能受影响；写作要求由[开题规划](../../projects/hhu-masters-research-planning.md#当前阶段)维护。本章据此将该段改为“相邻等级标注偏差—参考标签影响F1—结合判据、复核和等级误差分析”，不另行引入一致性指标。
 
-若分析同一人的判读稳定性，需要对同一批影像进行间隔后的盲重复标注，再计算配对一致性；分析不同人的一致性，也需对同一批影像分别标注。Kappa描述这些配对判断的分歧情况，确定哪次标签需要更正仍依赖判据和复核。用模型预测与参考标签计算QWK时，评价对象则是模型预测的一致性。等级单位距离或平方距离属于评价约定，未被解释为等量污染、浓度或毒性变化。
+F1基于预测与参考标签计算TP、FP和FN，参考标签的偏差会影响计算结果。[官方定义](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html) 测试标签错误影响模型评价已有公开研究，可作为这一通用问题的依据。[标签错误研究](https://arxiv.org/abs/2103.14749) 本课题尚未估计实际误标比例与指标偏移方向。等级偏差和跨级误判有助于描述错误程度，其计算同样依赖参考标签质量；标签复核与这些指标分别承担校验参考和描述误差的作用。
 
 ## 写作边界与复核结果
 
@@ -135,5 +139,5 @@ Cohen Kappa衡量同一组对象的两套类别判定之间、经随机一致性
 - “污染程度”在正式正文中落为“水华表观严重程度”和“局部覆盖程度”，使输出与RGB图像的可见证据一致。
 - 业务需求按已核读的公开征求意见稿表述；第一章简要提及，不展开公告时间、附录和条款，该处沿本人此前偏好不加引用。完整公开稿依据保留在[主文献记录](调研报告.md#公开行标提供的任务依据)。
 - 专家选择按分类和分割分别研究；整图与像素等级各自定义。没有预设单一联合网络，也没有将两种等级要求为逐级相等。
-- 章节使用顺序编码制及上标方括号，按首次引用整理10条文献。Wang论文作者著录核对了期刊当前页面和出版社提交的Crossref元数据；Nasios实际精读版本及Schloer接收稿状态在本页注明。
-- 复核中保留了全场景单模型对照、方法收益的拟研究状态以及标注一致性的具体含义；题目与正文尚待本人审阅。
+- 章节使用顺序编码制及上标方括号，按首次引用整理9条文献。Wang论文作者著录核对了期刊当前页面和出版社提交的Crossref元数据；Nasios实际精读版本及Schloer接收稿状态在本页注明。
+- 复核中保留了全场景单模型对照、方法收益的拟研究状态以及标注偏差影响评价的边界；题目与正文尚待本人审阅。
