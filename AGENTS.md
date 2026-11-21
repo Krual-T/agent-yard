@@ -51,6 +51,6 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 - [Yard 特定对话进入慢与插件查询超时](wiki/projects/codex-yard/conversation-load-timeout.md) — 11月21日定位冷恢复等待联网插件清单30秒；当天另有五次全局OOM，修复与部署尚未执行
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月21日NIMA验证准确率81.27%，重度18张全对、中度116/130；模型筛选与连续翻页修复已验证，等待7860停写窗口
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日12:32：NIMA三专家、pooled及EMD代价路由正式队列已启动暗光专家；172项CPU回归与GPU端到端短测通过，CORAL阈值追加对照已暂停
-- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日判级参照已实现：原图透明描边、典型与临界两组常驻；65项后端、41项前端及8组页面验收通过，待标注页保存关闭后切换7860
+- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日按本人要求把参照移到原标注区下方；工具栏、分区与分页保留原样，五种宽度逐项对照通过；待切换7860
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
