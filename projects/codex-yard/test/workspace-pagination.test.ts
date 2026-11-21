@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HistoryStartup, initialWorkspaceRoute, usesPinnedToolRenderer } from '../src/native/history-startup.ts';
+import { HistoryStartup, initialWorkspaceRoute, isWorkspacePageRoute, parseWorkspaceThreadRoute, usesPinnedToolRenderer } from '../src/native/history-startup.ts';
 import type { HostMessage } from '../src/native/protocol.ts';
 
 const list = (cursor: string | null): HostMessage => ({ type: 'mcp-request', hostId: 'local', request: {
@@ -51,14 +51,17 @@ test('workspace paint does not release a directly opened history conversation', 
   assert.equal(resumed, true);
 });
 
-test('only legacy tool routes load the pinned renderer in the source host', () => {
+test('settings, scheduling and plugin routes use the source workspace without becoming conversation routes', () => {
   for (const route of ['/settings', '/settings/general-settings', '/settings/appearance?tab=theme',
-    '/plugins', '/plugins/example', '/skills', '/automations', '/automations?filter=active', '/avatar-overlay?initialRoute=%2Favatar-overlay']) {
-    assert.ok(usesPinnedToolRenderer(route), route);
+    '/plugins', '/plugins/example', '/skills', '/automations', '/automations?filter=active']) {
+    assert.ok(!usesPinnedToolRenderer(route), route);
+    assert.ok(isWorkspacePageRoute(route), route);
+    assert.equal(parseWorkspaceThreadRoute(route), undefined, route);
   }
   for (const route of ['/', '/local/conversation', '/remote-ssh-fixture/plugins', '/settings-preview', '/automations-preview', '//plugins/other']) {
     assert.ok(!usesPinnedToolRenderer(route), route);
   }
+  assert.ok(usesPinnedToolRenderer('/avatar-overlay?initialRoute=%2Favatar-overlay'));
 });
 
 test('initial route honors metadata, notification query and direct paths', () => {

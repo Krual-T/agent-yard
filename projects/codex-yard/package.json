@@ -39,6 +39,8 @@
     "pretest:file-paste:ui": "npm run build:host",
     "test:file-paste:ui": "node scripts/verify-file-paste.ts",
     "test:tablet:ui": "node --use-env-proxy scripts/verify-tablet-sidebar.ts",
+    "pretest:workspace-pages:ui": "npm run build:host",
+    "test:workspace-pages:ui": "node scripts/verify-workspace-pages.ts",
     "test:mobile-input:ui": "node --use-env-proxy scripts/verify-mobile-input.ts",
     "test:sidebar-copy-models:ui": "node --use-env-proxy scripts/verify-sidebar-copy-models.ts",
     "pretest:sidebar-toggle:ui": "npm run build:host",

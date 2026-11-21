@@ -1325,7 +1325,8 @@ export async function createNativeWorkbench(options: Options = {}) {
       case 'codex-command-keymap-state': return { bindings: [], keymapPath: null, supported: false,
         primaryNumberShortcutTarget: settings['primary-number-shortcut-target'] ?? 'tabs' };
       case 'get-setting': return { value: settings[String(params.key)] };
-      case 'set-setting': settings[String(params.key)] = params.value; await persist(); petOverlay.settingChanged(String(params.key)); return { success: true };
+      case 'set-setting': settings[String(params.key)] = params.value; await persist(); petOverlay.settingChanged(String(params.key));
+        broadcast({ type: 'settings-updated', key: String(params.key) }); return { success: true };
       case 'get-global-state': await sidebar.ensureHost('local'); return { value: globals[String(params.key)] };
       case 'set-global-state': {
         const key = String(params.key);

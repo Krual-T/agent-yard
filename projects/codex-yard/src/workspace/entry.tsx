@@ -1,7 +1,7 @@
 import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, usesPinnedToolRenderer, workspaceThreadRoute } from '../native/history-startup.ts';
+import { isWorkspacePageRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, usesPinnedToolRenderer, workspaceThreadRoute } from '../native/history-startup.ts';
 import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupProject, type StartupProjectSelection, type StartupSidebar, type StartupThread } from '../native/startup-sidebar.ts';
 import { installMobileInput } from '../native/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
@@ -19,7 +19,8 @@ import { copyChat } from './thread-copy.ts';
 import { isInputRequest, useTurnRequests } from './turn-requests.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { HomeTerminal } from './home-terminal.tsx';
-import { scheduledTasksUrl, SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
+import { SidebarProfile } from './sidebar-profile.tsx';
+import { startWorkspacePreferences } from './preferences.ts';
 import { SidebarProduct } from './sidebar-product.tsx';
 import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
@@ -30,6 +31,9 @@ import './workspace.css';
 import './activity-style.css';
 
 installMobileInput();
+const ScheduledPage = lazy(() => import('./scheduled.tsx'));
+const SettingsPage = lazy(() => import('./settings.tsx'));
+const PluginsPage = lazy(() => import('./plugins.tsx'));
 
 function currentRoute() {
   return sourceWorkspaceRoute(location);
@@ -57,6 +61,10 @@ function openRoute(route: string): ConversationView | undefined {
   return { stream: new TurnStream(threadId, hostId), pending };
 }
 const initialView = openRoute(initialRoute);
+function routedView(previous: ConversationView | undefined, route: string) {
+  const target = parseWorkspaceThreadRoute(route);
+  return target && previous?.stream.threadId === target.threadId && previous.stream.hostId === target.hostId ? previous : openRoute(route);
+}
 const projectPreviewRows = 5;
 const recentPageRows = 20;
 recent.catch(() => {});
@@ -318,7 +326,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, syncError, select, 
   }
   return <div id="app-shell-sidebar" className="select-none relative box-border flex h-full w-full isolate flex-col">
     <div className="yard-source-brand">
-      <SidebarProduct returnRoute={active} />
+      <SidebarProduct navigate={select} />
       <button type="button" className="yard-source-search" title="Search" aria-label="Search" aria-haspopup="dialog"
         aria-expanded={searchOpen} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}><WorkspaceIcon name="search" /></button>
     </div>
@@ -328,10 +336,14 @@ function Sidebar({ data, remotes, active, selectedProjectId, syncError, select, 
     <nav className="yard-source-nav" data-app-action-sidebar-scroll=""
       onScroll={event => revealNearEnd(event.currentTarget)}
       onWheel={event => { if (event.deltaY > 0) revealNearEnd(event.currentTarget); }}>
-      <a href={scheduledTasksUrl(active)} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
+      <a href="/?initialRoute=/automations" aria-current={active === '/automations' ? 'page' : undefined}
+        onClick={event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); select('/automations'); } }}
+        className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
         <CalendarClock size={16} aria-hidden="true" />Scheduled
       </a>
-      <a href={workspacePlugins} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
+      <a href="/?initialRoute=/plugins" aria-current={active?.startsWith('/plugins') ? 'page' : undefined}
+        onClick={event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); select('/plugins'); } }}
+        className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
         <AtSign size={16} aria-hidden="true" />Plugins
       </a>
       {syncError && <p role="status" className="yard-source-sidebar-error">{syncError}</p>}
@@ -346,7 +358,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, syncError, select, 
         {remote.error && <p className="yard-source-sidebar-error" role="alert">{remote.error}</p>}
       </div>)}
     </nav>
-    <SidebarProfile returnRoute={active} />
+    <SidebarProfile navigate={select} />
     {menu && <SidebarThreadMenu key={menu.key} x={menu.x} y={menu.y} trigger={menu.trigger} pinned={menu.pinned}
       choose={action => void act(action, menu, menu.trigger)} close={closeMenu} />}
     {searchOpen && <WorkspaceSearch sources={[{ hostId: 'local', data }, ...remotes.flatMap(remote =>
@@ -357,6 +369,9 @@ function Sidebar({ data, remotes, active, selectedProjectId, syncError, select, 
 }
 
 function App() {
+  const [pageRoute, setPageRoute] = useState(initialRoute);
+  const toolPage = isWorkspacePageRoute(pageRoute);
+  const [chatMounted, setChatMounted] = useState(!isWorkspacePageRoute(initialRoute));
   const [view, setView] = useState(initialView);
   const stream = view?.stream;
   const id = stream?.threadId;
@@ -421,7 +436,9 @@ function App() {
   useEffect(() => {
     const update = () => {
       if (usesPinnedToolRenderer(currentRoute())) { location.replace(location.href); return; }
-      generation.current++; setFault(undefined); setView(openRoute(currentRoute()));
+      const to = currentRoute();
+      generation.current++; setFault(undefined); setPageRoute(to);
+      if (!isWorkspacePageRoute(to)) { setChatMounted(true); setView(previous => routedView(previous, to)); }
     };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
@@ -632,13 +649,15 @@ function App() {
     }
     generation.current++;
     window.history.pushState(null, '', url);
-    setFault(undefined); setView(prepared ?? openRoute(to));
+    if (matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+    setPageRoute(to); setFault(undefined);
+    if (!isWorkspacePageRoute(to)) { setChatMounted(true); setView(previous => prepared ?? routedView(previous, to)); }
   }, []);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'navigate-to-route' ||
           typeof event.data.path !== 'string') return;
-      if (event.data.path === '/' || usesPinnedToolRenderer(event.data.path) || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
+      if (event.data.path === '/' || isWorkspacePageRoute(event.data.path) || usesPinnedToolRenderer(event.data.path) || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
@@ -646,8 +665,8 @@ function App() {
   // Register after the route listener, so a notification received during startup
   // can be delivered without reloading the page or losing its draft.
   useEffect(() => {
-    void sendHostMessage({ type: 'browser-sidebar-owner-sync', ownerRoutePath: route ?? '/' }).catch(console.error);
-  }, [route]);
+    void sendHostMessage({ type: 'browser-sidebar-owner-sync', ownerRoutePath: pageRoute }).catch(console.error);
+  }, [pageRoute]);
   const branch = useCallback(async (turnId?: string) => {
     if (!stream || branching.current) return;
     const selected = generation.current;
@@ -757,13 +776,14 @@ function App() {
       { key: 'sidebar', label: 'Toggle sidebar', group: 'Panels', icon: <PanelLeft size={14} />, run: toggleSidebar },
       ...(terminalAvailable ? [{ key: 'terminal', label: 'Open terminal', group: 'Panels', icon: <SquareTerminal size={14} />, run: toggleTerminal }] : []),
       { key: 'scheduled', label: 'Go to scheduled tasks', group: 'Navigation', icon: <CalendarClock size={14} />,
-        run: () => location.assign(scheduledTasksUrl(route)) },
-      { key: 'plugins', label: 'Go to skills', group: 'Skills', icon: <AtSign size={14} />, run: () => location.assign(workspacePlugins) },
+        run: () => navigate('/automations') },
+      { key: 'plugins', label: 'Go to skills', group: 'Skills', icon: <AtSign size={14} />, run: () => navigate('/skills') },
+      { key: 'settings', label: 'Open settings', group: 'Navigation', run: () => navigate('/settings/general-settings') },
     ];
   }
   return <div className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
-    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={id ? '' : undefined}>
+    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && id ? '' : undefined}>
       <button type="button" title="Back" aria-label="Back" disabled={!backEnabled}
         onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
       <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
@@ -771,12 +791,12 @@ function App() {
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onClick={toggleSidebar}><WorkspaceIcon name={sidebarOpen ? 'sidebar' : 'sidebarClosed'} /></button>
-      {id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
+      {!toolPage && id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
         rename={name => rename(id, name, hostId)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
-        <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={route} selectedProjectId={id ? undefined : projectId} syncError={sidebarError}
+        <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={pageRoute} selectedProjectId={id ? undefined : projectId} syncError={sidebarError}
           newChat={nextProject => {
             navigate('/');
             if (nextProject !== undefined) chooseProject(nextProject);
@@ -790,7 +810,15 @@ function App() {
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
         <SidebarSplitter />
       </aside>
-      <div className="yard-source-workspace" ref={workspace}>
+      {toolPage && <div className="yard-source-workspace yard-source-tool-workspace"><Suspense fallback={<p role="status">Loading…</p>}>
+        {(() => {
+          const props = { route: pageRoute, navigate, hosts: [{ hostId: 'local', label: 'Local' }, ...hosts.map(host => ({ hostId: host.hostId, label: host.displayName }))],
+            projects: [{ hostId: 'local', data }, ...remotes].flatMap(source =>
+            (source.data?.projects ?? []).map(project => ({ id: project.id, label: project.label, hostId: source.hostId }))) };
+          return pageRoute.startsWith('/settings') ? <SettingsPage {...props} /> : pageRoute.startsWith('/automations') ? <ScheduledPage {...props} /> : <PluginsPage {...props} />;
+        })()}
+      </Suspense></div>}
+      {chatMounted && <div className="yard-source-workspace" ref={workspace} hidden={toolPage} inert={toolPage}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
         pending={!!confirmation} rename={() => titleControl.current?.edit()}
@@ -872,7 +900,7 @@ function App() {
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </McpAppTabs>
-      </div>
+      </div>}
     </div>
     {confirmation && <ArchiveConfirmation title={confirmation.target.title}
       cancel={() => { setConfirmation(undefined); confirmation.trigger.focus({ preventScroll: true }); }}
@@ -880,21 +908,10 @@ function App() {
   </div>;
 }
 
-const theme = matchMedia('(prefers-color-scheme: dark)');
-function syncTheme() {
-  document.documentElement.dataset.theme = theme.matches ? 'dark' : 'light';
-  // Match the pinned theme provider's default accent; the shared stylesheet's
-  // dark fallback (#99ceff) is lighter than the provider's actual #83c3ff.
-  document.documentElement.style.setProperty('--app-color-text-accent', theme.matches ? 'rgb(131 195 255)' : 'rgb(51 156 255)');
-}
 const html = document.documentElement;
 const stored = browserAtoms();
 const width = stored['sidebar-width'];
 if (typeof width === 'number' && Number.isFinite(width)) html.style.setProperty('--yard-source-sidebar-width', Math.max(240, Math.min(520, width)) + 'px');
 Object.assign(html.dataset, { codexWindowType: 'electron', windowType: 'electron', codexOs: 'linux', codexWindowChrome: 'application-menu' });
-html.style.setProperty('--font-ui-size', '14px');
-html.style.setProperty('--text-base', '14px');
-html.style.setProperty('--text-sm', '13px');
-syncTheme();
-theme.addEventListener('change', syncTheme);
+startWorkspacePreferences();
 createRoot(document.getElementById('root')!).render(<App />);
