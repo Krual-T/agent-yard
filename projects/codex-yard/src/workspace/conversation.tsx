@@ -3,7 +3,7 @@ import * as React from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../native/turn-progress.ts';
-import { history, interruptTurn, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, recoverConversation, replaceLatestMessage, resumeThread } from './host.ts';
+import { history, interruptTurn, markThreadRead, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, recoverConversation, replaceLatestMessage, resumeThread } from './host.ts';
 import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt } from './composer-input.ts';
@@ -188,7 +188,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
         setSelected(current => {
           if (replaceHistory || current?.view !== view) return { view, page: latest };
           const latestIds = new Set(latest.turns.map(turn => turn.id));
-          return { view, page: { ...current.page, thread: latest.thread ?? current.page.thread,
+          return { view, page: { ...current.page, thread: latest.thread ?? current.page.thread, readState: latest.readState,
             turns: [...current.page.turns.filter(turn => !latestIds.has(turn.id)), ...latest.turns] } };
         });
         setFailure(undefined);
@@ -299,6 +299,28 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     }
   }, [lastPreparation]);
   const [canScrollToEnd, setCanScrollToEnd] = useState(false);
+  const acknowledged = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const state = page?.readState;
+    if (!state?.firstUnread || canScrollToEnd) return;
+    const unread = state.firstUnread;
+    if (unread.type === 'turn' && !turns.some(turn => turn.id === unread.turnId)) return;
+    const key = stream.hostId + ':' + stream.threadId + ':' + state.revision;
+    const acknowledge = () => {
+      if (document.hidden || !document.hasFocus() || acknowledged.current === key) return;
+      acknowledged.current = key;
+      // Acknowledge only the revision whose content has reached this transcript.
+      // A newer backend revision wins if another turn arrives concurrently.
+      void markThreadRead(stream.threadId, state.revision, stream.hostId).catch(console.error);
+    };
+    acknowledge();
+    window.addEventListener('focus', acknowledge);
+    document.addEventListener('visibilitychange', acknowledge);
+    return () => {
+      window.removeEventListener('focus', acknowledge);
+      document.removeEventListener('visibilitychange', acknowledge);
+    };
+  }, [stream, page?.readState, turns, canScrollToEnd]);
   const earlierAnchor = useRef<{ element: HTMLElement; offset: number; cursor: string } | null>(null);
   const requestingEarlier = useRef(false);
   const [earlierLoading, setEarlierLoading] = useState(false);

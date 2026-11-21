@@ -294,6 +294,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-archive-dialog button { min-height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--color-border); }
 .yard-source-archive-dialog button:last-child { background: var(--color-text-primary); color: var(--color-surface); }
 :is(.yard-source-thread, .yard-source-project-row)[aria-current] { background: rgb(26 28 31 / .055); }
+.yard-source-unread { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-info, var(--color-text-primary)); }
 :root[data-theme="dark"] :is(.yard-source-thread, .yard-source-project-row)[aria-current] { background: rgb(255 255 255 / .08); }
 .yard-source-thread-menu { position: fixed; inset: auto; margin: 0; width: min(210px, calc(100vw - 16px)); padding: 4px 8px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface-elevated-secondary); color: var(--color-text-primary); box-shadow: var(--shadow-dropdown-overlay); font-family: var(--font-ui-family, var(--font-sans-default)); font-size: 13px; }
 .yard-source-thread-menu button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; text-align: start; padding: 0 3px; border-radius: 6px; }
