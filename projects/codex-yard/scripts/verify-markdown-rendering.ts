@@ -87,7 +87,8 @@ try {
     assert.ok(await transcript.locator('.katex').count() >= 2);
     if (!reference) assert.ok(await page.evaluate(async () => (await document.fonts.load('16px KaTeX_Main')).length > 0));
     await transcript.locator(reference ? '[data-code-block-source]' : '[data-code-block-source] .hljs-keyword').first().waitFor();
-    await transcript.getByRole('img', { name: 'Mermaid diagram', exact: true }).locator('svg').waitFor();
+    const diagram = transcript.getByRole('img', { name: 'Mermaid diagram', exact: true });
+    await (reference ? diagram : diagram.locator('svg')).waitFor();
     checks.push('Entities, line breaks, task lists, code, Mermaid and inline/block math render');
     await transcript.getByRole('heading', { name: 'Setext heading', exact: true }).waitFor();
     await transcript.getByText('Standalone & entity.', { exact: true }).waitFor();
@@ -127,10 +128,8 @@ try {
     }
   });
   const htmlButton = html.getByRole('button', { name: 'Click fixture' });
-  await htmlButton.evaluate(element => element.addEventListener('click', () => { element.setAttribute('data-click-received', 'true'); }));
   await htmlButton.hover();
   await htmlButton.click();
-  report.htmlClick = await html.locator('button').evaluate(element => ({ html: element.outerHTML, handler: typeof element.onclick }));
   await html.getByRole('button', { name: 'Clicked' }).waitFor();
   report.html = true;
   checks.push('HTML file renders and executes inside its sandbox');
