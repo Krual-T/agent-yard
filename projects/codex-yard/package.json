@@ -52,6 +52,10 @@
     "test:history:ui": "node scripts/verify-conversation-history.ts",
     "pretest:history:cli": "npm run build:host",
     "test:history:cli": "node scripts/verify-conversation-history-cli.ts",
+    "pretest:message-navigation:ui": "npm run build:host",
+    "test:message-navigation:ui": "node scripts/verify-message-navigation.ts",
+    "pretest:message-navigation:cli": "npm run build:host",
+    "test:message-navigation:cli": "node scripts/verify-message-navigation-cli.ts",
     "pretest:read-state:cli": "npm run build:host",
     "test:read-state:cli": "node scripts/verify-thread-read-state.ts",
     "pretest:sidebar-state:cli": "npm run build:host",
@@ -77,7 +81,8 @@
     "test:send:ui": "node scripts/verify-message-submission.ts",
     "test:terminal:ui": "node --use-env-proxy scripts/verify-terminal.ts",
     "pretest:notifications:ui": "npm run build:host",
-    "test:notifications:ui": "node scripts/verify-notifications.ts"
+    "test:notifications:ui": "node scripts/verify-notifications.ts",
+    "artifacts:prepare": "node scripts/prepare-artifact-runtime.ts"
   },
   "dependencies": {
     "@xterm/addon-fit": "0.11.0",
