@@ -6,7 +6,7 @@ tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T16:59:06+08:00'
+  at: '2026-11-21T17:06:32+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -72,6 +72,14 @@ sources:
     resource: file:///tmp/yard-xingyao-auth-live/result.json
     author: agent:jarvis
     title: 隔离浏览器验证正式HTTPS页面发送3.8秒完成、侧栏点击审阅439毫秒显示原消息，测试对话已归档
+  - id: local-xingyao-auth-config-comparison-20261121
+    resource: command://codex-yard/2026-11-21-local-and-xingyao-auth-configuration-comparison
+    author: agent:jarvis
+    title: 对照两端config.toml及实时account/read；本机provider关闭内置OpenAI认证，星曜开启并使用API Key账号
+  - id: upstream-provider-auth-status
+    resource: https://github.com/openai/codex/blob/main/codex-rs/app-server/src/request_processors/account_processor.rs
+    author: project:codex
+    title: 认证状态根据当前model provider的requires_openai_auth配置返回
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -161,6 +169,8 @@ Yard 的 `.env` 仍指定 `/home/clingmoon/.codex`、其中的 `sqlite/` 及共�
 切换前等待“规划开题报告实验结果”结束并确认两条已加载会话均为 `idle`，调度器和待处理请求均为零；持有现有部署锁及服务更新锁后构建。仅切换 Yard 网页，公共 daemon PID 仍为 `67`；Tailscale HTTPS 8765 配置前后相同，通知订阅和调度器正常，正式 Git 工作区干净。源码与构建备份、构建日志和结果保存在 `~/.local/share/codex-yard/deployment-backups/20261121-auth-guard/`。
 
 最终从正式 HTTPS 网页新建 Moonguard 测试对话，点击发送后约 3.815 秒显示 `OK` 并结束生成；测试对话 `01a1fd52-de7c-7392-836b-3536b68da6e5` 已通过界面归档。随后从侧栏实际点击原审阅对话，约 439 毫秒显示原有消息，输入框可见，无页面脚本异常。旧浏览器页面需要刷新加载新的登录判断。私人截图、页面可访问树和结果暂存 `/tmp/yard-xingyao-auth-live/`，未纳入 Git。
+
+17:06 本人进一步追问为何本机没有触发、星曜触发。直接对照两端配置与实时 API：本机选中的 provider 为 `OpenAI`，其 `requires_openai_auth=false`，`account/read` 返回 `requiresOpenaiAuth:false, account:null`；星曜选中 `fayu`，其 `requires_openai_auth=true`，返回 `requiresOpenaiAuth:true, account:{type:"apiKey"}`。旧前端在本机跳过错误拦截，在星曜会进入错误拦截。两边实际 CLI 版本分别为 `0.169.1` 与 `0.171.0`；直接触发差异已在 provider 认证配置中确认。既有模拟后端同样默认返回 `false`，测试也一直跳过该错误分支，现已补上上述四种账号状态回归。此次对照未修改两端认证配置或重启服务。
 
 ## 11 月 20 日 Yard 升级
 
