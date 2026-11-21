@@ -1,13 +1,17 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日23:37按要求恢复Yard HTTP与HTTPS的8765端口，隐藏常驻；启动顺序自动协调，本机与外部访问通过
+description: 11月21日23:46更新富内容与文档预览至公开版b5dff5ef，484项测试通过；保留8765、隐藏常驻和共享后端
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T23:37:04+08:00'
+  at: '2026-11-21T23:49:00+08:00'
 sources:
+  - id: rich-previews-deployment-20261121
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/rich-previews-20261121/deployment-result.json
+    author: agent:jarvis
+    title: 部署8fb99402，源码树与公开版b5dff5ef一致，保留8765、隐藏启动、通知与daemon
   - id: restore-port-8765-20261121
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/restore-port-8765-20261121-233521/result.json
     author: agent:jarvis
@@ -309,6 +313,16 @@ Linux 配置备份及结果在 `~/.local/share/codex-yard/deployment-backups/bac
 23:37 验证：Windows 本机 `http://127.0.0.1:8765/api/status` 返回 HTTP 200、`connected=true`；原 Tailscale HTTPS 地址同样健康。WSL 唯一网页监听为 `127.0.0.1:8765`，PID `106948`，`8766` 无监听；CLI `0.171.0` daemon PID `67` 及启动标识保持原值，Windows App 仍连接 `18766`。Session 1 可见终端为零、隐藏 WScript 宿主一份。五个已加载会话在切换前均空闲、队列为空，操作持有现有部署与服务更新锁；未做整机重启验收。
 
 本次配置与结果备份在 Linux `~/.local/share/codex-yard/deployment-backups/restore-port-8765-20261121-233521/`；Windows 对应 `%LOCALAPPDATA%\CodexYard\Backups\restore-port-8765-20261121-233521\`，其中 `restore.ps1` 在空闲检查后回退本次端口变更、恢复此前的隐藏常驻 `8766` 配置。回滚脚本只做语法检查，未在线执行。首次切换在网页和 HTTPS 已健康后，旧端口的可绑定检查返回 `EADDRINUSE` 并触发自动回退；改用实际监听状态核对后完成本次恢复。
+
+### 23:46：富内容、文档预览与交互可视化更新
+
+本人要求接入渲染排查发现的缺口、重新部署本机、同步GitHub，并将星曜更新到最新版本。本机已运行`79df572b`，GitHub `main`已推送`b5dff5ef`；星曜在隔离工作树合并公开提交，正式`main`从`62ca0900`快进至`8fb99402`，保留星曜已有提交。三个来源的Yard源码树一致，正式工作区干净。
+
+这次恢复流式表格、Mermaid、公式、代码及Markdown/HTML文件渲染，并补齐Word、Excel、PowerPoint、PDF预览和特殊交互可视化引用。实现与独立运行验收统一记在[渲染回归记录](../projects/codex-yard/markdown-rendering.md)。星曜安装与类型检查通过；修复原有TCP测试夹具对预期连接重置的处理后，完整484项测试通过。依赖通过npm直连安装，公开Git增量包经已授权SSH传入并核对源码树。
+
+切换前读取已加载会话与待发队列，确认会话空闲、队列为空、调度器与请求均空闲，持有现有`deployment.lock`和`service-update.lock`。通过既有隐藏Windows任务停止并恢复网页，当前网页PID为`114709`；CLI `0.171.0` daemon PID `67`及启动标识保持原值。`.env`、`codex-yard-start`、Windows任务定义、Tailscale映射和通知订阅设置均与切换前一致，继续使用内外`8765`。健康入口及新版本JS/CSS返回正常，部署SSH断开后公共HTTPS仍健康；402px正式网页输入框可用、文档无横向溢出，未见页面脚本异常或本站资源加载失败。
+
+源码、旧依赖和实例配置回退材料保留在`~/.local/share/codex-yard/deployment-backups/rich-previews-20261121/`，其中`deployment-result.json`记录版本与健康状态，`node_modules.before`保留旧依赖；含凭证配置的备份权限为`0600`。异常路径会恢复旧源码及依赖，再调用同一隐藏启动任务；本次升级成功，未触发回滚。
 
 ## 11 月 20 日 Yard 升级
 

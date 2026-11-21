@@ -8,7 +8,7 @@
 * [Codex Yard 独立定时任务](independent-scheduling.md) - 11月21日日程已迁入React并部署8765，切换不再刷新；四项任务继续启用，原时间表和19条历史保留
 * [Codex Yard 11月交互与宿主修复](interaction-fixes-2026-11.md) - 11月21日日程、设置、插件和技能已迁入React并部署8765，切换保留聊天和终端；钢琴键随右栏空间显隐，Pad6及通知修复保留
 * [Yard 整体交互动效优化](interaction-motion.md) - 11月18日22:57已部署4b89a7a9/v37；首轮动效与侧栏正文回跳修复均已上线，线上两种缩放开合通过
-* [Yard 对话与文件的 Markdown 渲染回归](markdown-rendering.md) - 11月21日修复流式表格、Mermaid、公式和Markdown文件预览，隔离验收通过，正式服务待更新
+* [Yard 对话与文件的 Markdown 渲染回归](markdown-rendering.md) - 11月21日恢复流式表格、富内容、Office与PDF预览及交互可视化，已部署本机和星曜并同步GitHub
 * [Codex Yard 已停止的 React 迁移](react-migration-2026-10.md) - 10月28—30日React重建、审查及停止恢复原版快照的历史
 * [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 正式4dcd2295完整冷接管6.15–6.65秒，1秒目标待达成；11月19日启动输入卡片已对齐原版上线
 * [Yard 侧边对话与 Summary](sidebar-thread-tree.md) - 11月18日20:45已部署3096b160：保留原生Side chats与右侧打开，侧边智能体可用现有工具自主改名
