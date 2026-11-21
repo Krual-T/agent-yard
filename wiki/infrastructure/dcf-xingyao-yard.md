@@ -1,13 +1,21 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日已将App、Yard和CLI统一到WSL的.codex与0.171.0常驻后端，保留迁移备份及此前网络、MCP和App依赖排查
+description: 11月21日原名插件和独立Node、Windows桌面及Browser已部署，文件能力实测通过，保留Chrome扩展前提与WSL共享后端记录
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T02:50:45+08:00'
+  at: '2026-11-21T14:06:55+08:00'
 sources:
+  - id: final-original-capabilities-release-20261121
+    resource: https://github.com/Krual-T/codex-yard/commit/1887f00a77f0d140301afad40100b2c3f29ef788
+    author: project:codex-yard
+    title: 原版能力、独立Windows与Browser宿主、系统依赖接入和默认本地插件清单的公开源码
+  - id: original-capabilities-deployment-20261121
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/20261121-original-tools/
+    author: agent:jarvis
+    title: 原名插件与独立宿主部署、原生会话和文件及Browser验证、Kimi清理与保留项
   - id: standalone-capability-followup
     resource: conversation://codex/01a1f952-5f22-7763-a636-222faaedf41a
     author: human:tang-shaokun
@@ -50,13 +58,28 @@ sources:
 
 2026-11-20 更新邓采方星曜的 Yard，并按当时要求保留排查出的问题配置。11 月 21 日，汤少坤进一步要求三端共用权威后端，已完成下述切换。后文的 11 月 20 日排查保留为历史快照；11 月 16 日的修复历史见[两机 WSL 排查](wsl-network-and-performance.md)，设备身份见[设备与访问](devices-and-access.md)。
 
-11 月 21 日，本次排查对话继续按本人要求在 DT-Home 开发独立能力，并补全已有能力的接入说明；成果与验收统一见[Yard 项目页](../projects/agent-task-workbench.md)。Windows 驱动已使用星曜的临时测试窗口实测，新增插件和驱动尚未部署到正式 Yard。WSL 与三端后端调整由侧边会话负责，下节保留其已完成的切换记录。
+11 月 21 日，本次对话按本人要求在 LifeKernel 本机开发独立能力，补全接入说明，同步到公开 GitHub 并部署星曜。原名插件与独立宿主现已安装，当前验收见下节；产品实现与本机验证见[Yard 项目页](../projects/agent-task-workbench.md)。WSL 与三端后端统一由侧边会话完成，其切换记录继续保留。
+
+## 11 月 21 日：独立能力部署与验收
+
+正式仓库仍为 `/home/clingmoon/projects/codex-yard`，权威 home 为 `/home/clingmoon/.codex`，实际 backend 仍是 CLI `0.171.0`。本次只重启 Yard 网页，部署前后共享 daemon PID 都是 `67`；通知仍有 1 台订阅设备，定时任务正常、无执行中任务。Tailscale HTTPS 8765 的配置前后相同。正式源码已快进至 GitHub `1887f00a77f0d140301afad40100b2c3f29ef788`，工作区干净；公开 CI 通过。
+
+原名 `documents`、`pdf`、`spreadsheets`、`presentations`、`template-creator`、`computer-use`、`browser`、`chrome` 八个 `@codex-yard` 包均已通过原生后端安装。新包全局默认关闭，Yard 按会话启用并关闭同名旧包及 App 管理的 `unified-computer-use`，保留 App 的全局配置。新 Yard 临时会话的 `codex_app`、`node_repl` 均 connected，`cua_repl` disabled；原 REPL 实算返回 42，无外部模型请求。已有加载会话需新建或派生后采用新配置。新钩子保留原生审核要求，需在 Hooks 中检查和信任，未自动写入信任状态。
+
+- **Windows Computer Use：** 原版 Windows Sky 0.7.24 已复制到 `%LOCALAPPDATA%\CodexYard\Standalone\computer-use`，独立 Windows Node 24.11.1 和独立 CLI 承载当前用户交互式、Limited 的 `Codex Yard Computer Use` 任务，生产管道为 `\\.\pipe\codex-yard-computer-use`。生产任务和管道运行正常，验证任务已移除；原版输入、窗口、截图和关闭动作此前在隔离测试窗口通过。Windows 原 REPL 在交互式用户会话返回 42；Session 0 出现 `0xC0000142`，因此后台桌面能力依赖用户已登录且桌面解锁。
+- **Browser：** Yard 自带 Agent Browser 使用独立 Chromium，入口为右侧 More tools → Agent Browser，无需 GPT/ChatGPT 扩展。星曜原 Browser client/service + CLI 0.171.0 + Chromium 156.0.8078.4（正常 sandbox）19 项检查通过，覆盖点击、输入、iframe、截图、弹窗、会话隔离和结束清理。个人 Chrome 路线另外需要官方扩展及独立 native host；官方扩展当前未安装，未完成个人 Chrome 端到端验收。
+- **文件：** 独立文件运行时位于 `~/.local/share/codex-yard/artifact-runtime`，原包 26.909.61513、artifact-tool 2.8.59。Ubuntu 22.04 的 glibc 2.35 与随包 LibreOffice/Poppler ABI 不兼容；已安装 Jammy LibreOffice 7.3.7.2，私有 runtime override 明确链接该版本与系统 Poppler 22.02，原链接已备份。Word/PDF 生成读取与渲染、XLSX 公式42导出重读与渲染、PPTX 导出渲染、模板创建更新全部实测通过。没有升级系统 glibc，接入与回退写入项目说明。
+- **标题整理：** 现有 `0.5.9+local.20261121` 插件已安装并启用，真实共享后端 Skills 清单可见、无加载错误，既有三项钩子已 trusted；未用另一份上传目录覆盖它，也未声称完成真实对话自动触发验收。
+
+按本人新要求，Kimi WebBridge 后台、目录、Windows/WSL Skills 已删除，10086 端口已关闭。备份在 `%LOCALAPPDATA%\CodexYard\Backups\kimi-webbridge-20261121`。Kimi Chrome 扩展 `fldmhceldgbpfpkbgopacenieobmligc` 仍在：原 Computer Use 的浏览器 URL 校验拒绝继续操作后已停止，没有改用其他方式处理 Chrome。个人 Chrome 官方扩展缺失及这项残留需分别处理。
+
+运行文件与配置的备份、安装结果及验证保存在 `~/.local/share/codex-yard/deployment-backups/20261121-original-tools/`，Windows Computer 安装目录有独立 `restore.ps1`。本轮发现 WSL 进程随 SSH 会话结束退出，现用当前用户的 `Codex Yard WSL - foreground` 计划任务持有前台启动入口，服务在 SSH 退出后继续运行；该任务尚未设置登录触发，原登录启动项保留，未做重启机器验收。没有改 WSL 网络模式或防火墙。Draw.io 启动失败、OpenAI 文档 MCP 403、缺失 SSH alias、旧 cwd 等仍按下文历史证据跟进。
 
 ## 11 月 21 日：三端共用一个后端
 
-02:14 后确认，Windows 桌面 App、Yard 和 CLI 已连接 Ubuntu WSL 中同一个 `0.171.0` daemon，实际会话后端 PID 为 `248218`。权威目录为 `/home/clingmoon/.codex`，SQLite 为其中的 `sqlite/`。原 `.codex-app` 目录已经归档，活动路径下没有第二个 Codex home。
+02:14 切换验收时，Windows 桌面 App、Yard 和 CLI 已连接 Ubuntu WSL 中同一个 `0.171.0` daemon，实际会话后端 PID 为 `248218`。权威目录为 `/home/clingmoon/.codex`，SQLite 为其中的 `sqlite/`。原 `.codex-app` 目录已经归档，活动路径下没有第二个 Codex home。
 
-| 入口 | 当前接入方式与证据 |
+| 入口 | 02:14 切换验收时的接入方式与证据 |
 | --- | --- |
 | Yard | `.env` 与启动脚本使用 `.codex`，socket 为 `.codex/app-server-control/app-server-control.sock`。网页 PID `248550`；HTTPS `/api/status` 返回 `connected=true`、`appServerVersion=0.171.0`、`executionMode=shared-daemon` |
 | Linux CLI | `~/.local/bin/codex` 统一设置 Linux home，使用 daemon 的 `current/bin/codex`，会话命令显式指定 `--remote unix://...`。真实 TTY 中 `resume --all` 已显示原有会话列表，未发送模型请求 |
@@ -77,7 +100,7 @@ Tailscale HTTPS 仍为原 `8765` 入口，前后配置一致。此次按原已�
 
 ### 仍需处理的能力与网络问题
 
-本次统一了会话后端。原有 Node REPL、Computer Use 和通知配置仍有 Windows App 安装目录、服务或私有管道依赖，需要继续开发独立运行时或补全接入。补齐配置引用的 `.tmp/bundled-marketplaces` 后，`plugin/installed` 已确认原有 `codex-app-tools`、`unified-computer-use`、`computer-use`、`visualize` 四项仍为已安装且启用。五类文档插件及其他能力仍按原审计补全安装与独立运行时。WSL SSH alias 缺口、旧 cwd、外部 MCP 握手和镜像网络同号端口重绑问题也保留为后续事项。App 重新打开后，已有 Windows SSH 连接还出现远端连接超时，未修改其主机或密钥配置。
+三端统一后的独立能力补齐已完成本页上节所列部署；下文 11 月 20 日的工具与插件差异保留为历史快照。WSL SSH alias、旧 cwd、外部 MCP 握手和镜像网络同号端口重绑问题仍需跟进。App 重新打开后的 Windows SSH 远端连接超时未修改其主机或密钥配置。
 
 在可丢弃 home 和仅指向 localhost 的模型配置中检查 CLI 参数：`exec` 可使用共享 endpoint；独立 `codex review` 在 `0.171.0` 会直接拒绝 `--remote`，当前公共入口保留这一错误，代码审查可从共享 TUI 的 `/review` 发起。该探测没有使用真实认证或向模型发送请求。
 

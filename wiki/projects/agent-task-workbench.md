@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: original-host-completion-20261121
+  resource: git://lifekernel/82f0dce4/projects/codex-yard/docs/standalone-plugins.md
+  author: agent:jarvis
+  title: 独立IAB面板、Windows原版宿主和资源、Ubuntu22系统依赖接入与原名插件选择
 - id: original-capability-implementation-20261121
   resource: git://lifekernel/c23ed58c/projects/codex-yard/docs/standalone-plugins.md
   author: agent:jarvis
@@ -249,7 +253,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-21T11:40:58+08:00'
+  at: '2026-11-21T14:06:55+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -260,9 +264,9 @@ generated:
 
 Yard 复用共享后端，在本地新建、派生、计划任务和冷恢复时读取目标目录的有效配置，按会话选择独立运行时及已安装原名插件，保留禁用、必需、审批和超时设置。启动过程不改全局 `config.toml`。原生安装会启用包；若只供 Yard 使用，安装后需将新包设为全局默认关闭。已经加载的会话沿用现有工具；双客户端竞争冷恢复时以先加载的配置为准，采用新工具应新建或派生。旧 `yard-*` 包退出新市场目录，源码保留给既有安装。
 
-干净索引导出在屏蔽 App 安装目录和原文件运行时缓存后，通过类型检查、普通测试、9项插件/界面检查、14项原运行时/桌面检查及3项文件运行时检查，未调用外部模型。原 REPL 在网页断开后继续执行并保留变量；Sky 完成截图、窗口/可访问性树、点击与中文输入。原 Linux 助手退出会遗留拖拽，Yard 通过薄转发层调用同一助手的原生结束命令，重置、超时和中断均释放鼠标；只截图的助手退出时保留其他助手持有的输入。复制的文件运行时通过 Word/PDF生成与渲染、表格公式重算/导入导出、PPT导出与渲染、模板创建及更新。原钩子需要在 Hooks 页面审核信任，Yard 不自动批准。
+最终 Git 干净导出在屏蔽 App 安装目录与缓存、源码只读的环境下，通过类型检查和467项普通测试；此前同一能力实现通过9项插件/界面检查、14项原运行时/桌面检查及3项文件运行时检查，未调用外部模型。原 REPL 在网页断开后继续执行并保留变量；Sky 完成截图、窗口/可访问性树、点击与中文输入。原 Linux 助手退出会遗留拖拽，Yard 通过薄转发层调用同一助手的原生结束命令，重置、超时和中断均释放鼠标；只截图的助手退出时保留其他助手持有的输入。复制的文件运行时通过 Word/PDF生成与渲染、表格公式重算/导入导出、PPT导出与渲染、模板创建及更新。原钩子需要在 Hooks 页面审核信任，Yard 不自动批准。
 
-实测权限边界：CLI `0.169.1` 下，默认只读且禁止审批的会话拒绝 Node 工具调用；显式设置该工具 `approval_mode=approve` 后可以写入仓库文件。Yard 保留原生设置，不据此声称批准后仍有独立的OS只读隔离。当前随附原始二进制支持 Linux x64；Windows原版助手、原 `iab` 宿主仍待补齐，Chrome个人扩展登录未做端到端验收。此前自建 Windows 驱动的验证属于[旧实现记录](../../projects/codex-yard/.local/standalone-integrations-20261121/validation.json)。本轮没有发布或更新星曜正式服务，WSL与共享后端由侧边会话处理，状态见[星曜部署页](../infrastructure/dcf-xingyao-yard.md)。
+实测权限边界：CLI `0.169.1` 下，默认只读且禁止审批的会话拒绝 Node 工具调用；显式设置该工具 `approval_mode=approve` 后可以写入仓库文件。Yard 保留原生设置，不据此声称批准后仍有独立的OS只读隔离。当前随附 Linux x64 与 Windows x64 原始 Node/Sky 资源，Yard 宿主支持 Linux/WSL，Windows 桌面由独立交互式宿主承载。原 `iab` 宿主和 React 浏览器面板已补齐，共享服务持有浏览器工作，关闭页面后仍保留；原 Browser 接口在隐藏 App 的干净检出中通过19项检查、真实 Yard 界面6项检查，Windows原助手在隔离窗口完成输入、点击、截图和关闭。独立 Windows Node REPL 在交互式会话返回42，Session 0 的系统DLL初始化限制已记录。Chrome个人扩展仍是独立前提，未做登录用户端到端验收。代码已同步公开 GitHub 并更新星曜；八项插件、系统兼容依赖、Kimi清理和残留、实际部署版本及共享后端状态统一见[星曜部署页](../infrastructure/dcf-xingyao-yard.md)。
 
 现有实现保留 Codex App 的页面、功能和操作体验，并已具备Yard独立调度能力。2026-11-07，本人明确后续参照DeepSeek Superagent开源原型发展，具体目标与参考范围见下节。
 
