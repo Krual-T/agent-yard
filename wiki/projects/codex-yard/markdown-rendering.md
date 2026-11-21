@@ -32,6 +32,14 @@ sources:
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/rich-previews-20261121/deployment-result.json
     author: agent:jarvis
     title: 星曜更新8fb99402，源码树与公开版一致，保留8765及隐藏常驻入口
+  - id: sup-frontmatter-followup
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-followup-20261122/result.json
+    author: agent:jarvis
+    title: 11月22日隔离浏览器复验当前组件，上标HTML及caret原样显示，frontmatter被普通Markdown解析
+  - id: sup-frontmatter-reference
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-followup-20261122/reference-result.json
+    author: agent:jarvis
+    title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
 
 2026年11月21日，汤少坤反馈对话和文件区的多种内容退回源码或显示不完整，要求按旧版行为检查，并主动寻找同类遗漏。随后明确要求接入发现的剩余能力，重新部署本机、同步GitHub并更新星曜。全部已完成：本机运行`79df572b`，GitHub `main`为`b5dff5ef`，星曜保留本地历史并合入至`8fb99402`；三者的Yard源码树一致。
@@ -51,3 +59,7 @@ sources:
 23:44本机、23:46星曜完成正式切换，均先确认任务空闲并持有部署锁。本机CLI仍为`0.169.1`，星曜仍为`0.171.0`，两个共享daemon均保留原进程；通知、定时任务、主机配置和本机原有端口转发保留。公开仓库只同步Yard项目源码，发布前核对提交历史边界。星曜继续使用内外`8765`和隐藏后台启动，详情见[部署记录](../../infrastructure/dcf-xingyao-yard.md)。
 
 部署后通过两个正式HTTPS入口复查1440px和402px页面，输入框正常、页面无横向溢出，未出现页面脚本异常或本站资源加载失败。GitHub该提交的[CI](https://github.com/Krual-T/codex-yard/actions/runs/44920873391)已通过。
+
+11月22日，本人追问上标和frontmatter支持情况。对当前部署源码`79df572b`补做隔离浏览器检查，确认`X<sup>2</sup>`和`X^2^`在对话及Markdown文件预览中均按字面显示；公式`$x^{2}$`能生成KaTeX上标。文件顶部YAML frontmatter尚未单独解析，开头`---`成为分隔线，字段与结尾`---`组合成二级标题，正文仍可正常渲染。
+
+同一夹具对照固定旧版`26.1013.40934`：Markdown文件的frontmatter会进入独立的Metadata区，展示`title`和`tags`，正文正常显示；普通HTML和caret上标仍按字面显示。frontmatter是已确认的文件预览迁移遗漏，上标需另外补充支持。这两项在前一轮排查中遗漏，本次只核查并补记，没有修改渲染代码或重新部署。
