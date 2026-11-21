@@ -16,7 +16,7 @@
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
 * [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
-* [Codex 对话标题插件：图标偏好与运行维护](codex-task-title-organizer.md) - 语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过
+* [Codex 对话标题插件：标题格式、侧栏主题与运行维护](codex-task-title-organizer.md) - 11月21日确定图标、项目和任务短句格式，侧栏按独立问题主题分组；源码 ad988a9 完成，61项回归通过，安装版待同步
 * [Fayu Service Hub](company-dashboard.md) - 法雨服务工作台；88ef7a2已部署，按本人逐条确认重建目录
 * [蓝藻水华图像自适应智能识别模型库及水华面积算法研发](cyanobacteria-water-bloom-vision.md) - 蓝藻交付与论文进展；分类与分割采用五级标注，MBAUNet的V1对照完成，论文主线与写作范围见学业规划
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
