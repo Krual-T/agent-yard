@@ -1,12 +1,12 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日独立能力已验收，新对话实测约9秒完成；161条历史中159条引用链齐全，2条审阅对话待补源文件
+description: 11月21日已补回审阅对话历史并部署登录误判修复；正式网页发送3.8秒完成，侧栏点击审阅约0.4秒显示消息
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T16:23:48+08:00'
+  at: '2026-11-21T17:06:32+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -64,6 +64,22 @@ sources:
     resource: command://ssh/dcf-xingyao/2026-11-21-shared-home-history-audit-and-real-turn
     author: agent:jarvis
     title: 核对三端实际入口、含压缩表示的161条历史引用链，正式Yard临时会话真实回复OK并完成，抽测另一旧对话恢复成功
+  - id: auth-guard-and-review-repair-20261121
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/20261121-auth-guard/deployment-result.json
+    author: agent:jarvis
+    title: 补回审阅源文件，部署1e0aaa04登录判断修复；正式网页点击发送完成一轮并从侧栏打开审阅对话
+  - id: auth-guard-ui-evidence-20261121
+    resource: file:///tmp/yard-xingyao-auth-live/result.json
+    author: agent:jarvis
+    title: 隔离浏览器验证正式HTTPS页面发送3.8秒完成、侧栏点击审阅439毫秒显示原消息，测试对话已归档
+  - id: local-xingyao-auth-config-comparison-20261121
+    resource: command://codex-yard/2026-11-21-local-and-xingyao-auth-configuration-comparison
+    author: agent:jarvis
+    title: 对照两端config.toml及实时account/read；本机provider关闭内置OpenAI认证，星曜开启并使用API Key账号
+  - id: upstream-provider-auth-status
+    resource: https://github.com/openai/codex/blob/main/codex-rs/app-server/src/request_processors/account_processor.rs
+    author: project:codex
+    title: 认证状态根据当前model provider的requires_openai_auth配置返回
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -74,7 +90,7 @@ sources:
 
 ## 11 月 21 日：独立能力部署与验收
 
-正式仓库仍为 `/home/clingmoon/projects/codex-yard`，权威 home 为 `/home/clingmoon/.codex`，实际 backend 仍是 CLI `0.171.0`。本次只重启 Yard 网页，部署前后共享 daemon PID 都是 `67`；通知仍有 1 台订阅设备，定时任务正常、无执行中任务。Tailscale HTTPS 8765 的配置前后相同。正式源码已快进至 GitHub `6fcb73a9b2694560987c0c39ea7570a2195ee26c`，工作区干净；[公开 CI 通过](https://github.com/Krual-T/codex-yard/actions/runs/44877624423)。
+正式仓库仍为 `/home/clingmoon/projects/codex-yard`，权威 home 为 `/home/clingmoon/.codex`，实际 backend 仍是 CLI `0.171.0`。独立能力发布时只重启 Yard 网页，部署前后共享 daemon PID 都是 `67`；通知仍有 1 台订阅设备，定时任务正常、无执行中任务。Tailscale HTTPS 8765 的配置前后相同。独立能力源码为 GitHub `6fcb73a9b2694560987c0c39ea7570a2195ee26c`，当时工作区干净；[公开 CI 通过](https://github.com/Krual-T/codex-yard/actions/runs/44877624423)。16:59 正式源码已在这一版本上增加登录判断修复，运行版本为 `1e0aaa04`，见下方修复记录。
 
 原名 `documents`、`pdf`、`spreadsheets`、`presentations`、`template-creator`、`computer-use`、`browser`、`chrome` 八个 `@codex-yard` 包均已通过原生后端安装。新包全局默认关闭，Yard 用原生嵌套 `plugins` 配置按会话启用并关闭同名旧包及 App 管理的 `unified-computer-use`，保留 App 的全局配置。最终现场读取到九项原名 Skill，均指向已安装缓存，目录约146毫秒、新临时会话约210毫秒；原 REPL 返回42，标题整理的三项已信任钩子继续加载，全局八包仍为false。原生0.171真实模型请求另已验证会话专用开关能注入原Skill，旧quoted flat配置负对照失败。此前同一宿主的 `codex_app`、`node_repl` 均 connected，`cua_repl` disabled；本轮无外部模型请求。已有加载会话需新建或派生后采用新配置。
 
@@ -106,7 +122,7 @@ Computer Use、Browser、Chrome 的九项新钩子在正式后端仍为 `untrust
 
 ### 迁移与回退
 
-切换前确认 Yard、普通 WSL daemon 的已加载会话为空，App 已加载的两个会话均为 `idle`。停止相关进程后备份 SQLite、配置及启动入口，再迁移插件缓存、Skills、规则、会话和附属数据。共享库保留 161 条会话记录，并将其 rollout 路径统一为权威 home。切换验收按数据库原始路径命中 83 份当前文件，其余 78 条具有 `.jsonl.zst` 压缩表示，已于当天 16:23 补查确认。此前将这 78 条记为文件缺失的判断漏计了压缩表示；161 条当前文件均可定位，其中两条审阅对话的祖先文件缺失，详见下方历史检查。
+切换前确认 Yard、普通 WSL daemon 的已加载会话为空，App 已加载的两个会话均为 `idle`。停止相关进程后备份 SQLite、配置及启动入口，再迁移插件缓存、Skills、规则、会话和附属数据。共享库保留 161 条会话记录，并将其 rollout 路径统一为权威 home。切换验收按数据库原始路径命中 83 份当前文件，其余 78 条具有 `.jsonl.zst` 压缩表示，已于当天 16:23 补查确认。此前将这 78 条记为文件缺失的判断漏计了压缩表示；161 条当前文件均可定位。两条审阅对话共用的祖先文件当时缺失，16:59 前已补回并完成正式读取，详见下方修复记录。
 
 Linux 备份位于 `/home/clingmoon/.local/share/codex-yard/backend-unification/20261121-020026/`：`files/` 保存原配置，`sqlite.before/` 保存数据库快照，`legacy-codex-app/` 保存原 home，`before.json` 和 `migration-result.json` 记录迁移前后状态。Windows 环境变量与 Tailscale 配置备份位于 `%LOCALAPPDATA%\CodexYard\BackendUnification-20261121\`。回退前同样需要确认三端无活动任务，再停公共入口、恢复配置、旧 home 和 Windows 变量，最后启动旧服务。仅在切换后尚未产生新数据时整体恢复 SQLite 快照；已有新会话时需保留当前库和文件，反向迁移路径并合并所需状态。保留备份期间不要让旧更新进程继续运行。
 
@@ -130,7 +146,7 @@ Windows 桌面接入使用当前安装包实际支持的环境变量，App 升�
 
 使用同一 `0.171.0` 二进制和 SQLite 一致性快照，在两个临时隔离 home 做对照；模型地址限定到回环未监听端口，没有发送模型消息。缺少原始页的副本稳定复现同一错误；另一副本只增加未改动的 Windows 原件，恢复约 236 毫秒，状态为 `idle`，14 轮历史均为 `completed`，读取到末尾没有下一页。隔离目录和自建进程已清理。
 
-当前完成排查与隔离恢复验证，正式权威目录尚待补回上述原件。恢复操作只需将原件作为普通文件复制到 `/home/clingmoon/.codex/sessions/2026/11/20/` 的同名位置，权限设为 `0600`，再复测正式 Yard 的恢复与历史读取。保留现有后续页、会话 ID 和数据库；若需撤回新增文件，先确认会话空闲及新增文件未被改写，再仅撤回该新增副本。正式三端进程可继续使用现有后端。
+14:01 当时完成排查与隔离恢复验证，正式权威目录尚未补回原件。16:59 前已完成下述正式恢复。恢复保留现有后续文件、会话 ID 和数据库；若需撤回新增文件，先确认会话空闲及新增文件未被改写，再仅撤回该新增副本。
 
 ### 16:23：三端入口、历史范围与真实一轮测试
 
@@ -138,9 +154,23 @@ Windows 桌面接入使用当前安装包实际支持的环境变量，App 升�
 
 Yard 的 `.env` 仍指定 `/home/clingmoon/.codex`、其中的 `sqlite/` 及共享 socket；Linux CLI 启动入口强制同一 home 并连接同一 daemon。Windows 用户级 `CODEX_APP_SERVER_WS_URL` 为 `ws://127.0.0.1:18766/rpc`，桌面 App 的 `ChatGPT` 进程 PID `17132` 实际连接该端口，用户级 `CODEX_HOME` 为空。按当前统一配置，三端新增会话历史写入 WSL 权威 home；Windows 仍保留界面偏好和迁移前的历史原件。
 
-完整扫描 WSL 的 `sessions/` 与 `archived_sessions/`，共 246 份历史文件，其中 201 份为 `.jsonl.zst`；所有文件头均可读取。计入压缩表示后，数据库 161 条记录的当前文件全部可定位，159 条的祖先引用链齐全。“审阅开题报告表述与框架图”及已归档的“审阅开题报告表述与框架图 (2)”均缺同一原始文件，ID 分别为 `01a1f885-1ed0-7161-ad9b-81ff37ed2db9`、`01a1f911-a5d4-7820-a90a-013b1c30119d`。正式目录尚待补回该文件。
+完整扫描 WSL 的 `sessions/` 与 `archived_sessions/`，共 246 份历史文件，其中 201 份为 `.jsonl.zst`；所有文件头均可读取。计入压缩表示后，数据库 161 条记录的当前文件全部可定位，159 条的祖先引用链齐全。“审阅开题报告表述与框架图”及已归档的“审阅开题报告表述与框架图 (2)”当时均缺同一原始文件，ID 分别为 `01a1f885-1ed0-7161-ad9b-81ff37ed2db9`、`01a1f911-a5d4-7820-a90a-013b1c30119d`。该文件已于后续修复中补回。
 
 在 `/home/clingmoon/Moonguard` 经正式 Yard 创建临时 `ephemeral` 会话，使用当前 `fayu/gpt-6.1-sol`、`max` 默认设置与只读权限，输入仅要求回复 `OK`。会话创建约 269 毫秒；真实模型返回 `OK`，从测试开始至 `turn/completed` 约 8.95 秒，状态为 `completed`、无错误。测试结束已取消订阅，未创建持久对话。另抽测既有“生成双路线科研绘图提示词”（`01a1f978-852e-7a12-b950-5428505f0e53`），恢复约 213 毫秒、状态 `idle`，最近两轮均可读。文件与引用链检查覆盖全部 161 条；真实恢复抽测这一条其他旧对话，真实模型轮次使用临时测试会话。
+
+### 16:59：正式恢复审阅对话并修复网页发送
+
+本人再次反馈无法使用，截图在新对话输入框上方显示 `Sign in to Codex to send a message.`。正式 `account/read` 同时返回 `requiresOpenaiAuth:true` 和 `account:{type:"apiKey"}`。`src/workspace/host.ts` 的 `ensureSignedIn()` 原先仅根据前者抛错，把服务的认证要求当成了账号缺失；既有模拟后端默认返回 `account:null, requiresOpenaiAuth:false`，没有覆盖这组已登录状态。16:23 的真实模型测试经后端 RPC 发起，跳过了前端检查，因此需要补做网页发送验收。
+
+已将未改动的 2,744,031 字节 Windows 原件原子补入 WSL 权威 home 的同名路径，权限 `0600`；保留 Windows 原件、WSL 后续文件和数据库。正式 `thread/resume` 约 922 毫秒返回 `idle`，原对话 14 轮历史完整读到末尾。已归档副本保持归档，直接读取其 19 轮历史成功。
+
+登录检查改为同时满足“需要认证”和“账号为空”才拒绝发送。LifeKernel 主题提交 `a835a2dc` 已集成到 `main`；星曜通过仅含 Yard 模块内容的增量 bundle 快进到 `1e0aaa04d5d2e86c5e9dc41824dfcd4e27312b61`，父节点是已部署的公开 `6fcb73a9`，本次未向公开远端推送。类型检查、472 项普通测试通过；新增的隔离 React 页面回归覆盖 API Key、ChatGPT、无需 OpenAI 认证的自定义服务三种可发送状态，以及账号缺失时拒绝发送并保留草稿。
+
+切换前等待“规划开题报告实验结果”结束并确认两条已加载会话均为 `idle`，调度器和待处理请求均为零；持有现有部署锁及服务更新锁后构建。仅切换 Yard 网页，公共 daemon PID 仍为 `67`；Tailscale HTTPS 8765 配置前后相同，通知订阅和调度器正常，正式 Git 工作区干净。源码与构建备份、构建日志和结果保存在 `~/.local/share/codex-yard/deployment-backups/20261121-auth-guard/`。
+
+最终从正式 HTTPS 网页新建 Moonguard 测试对话，点击发送后约 3.815 秒显示 `OK` 并结束生成；测试对话 `01a1fd52-de7c-7392-836b-3536b68da6e5` 已通过界面归档。随后从侧栏实际点击原审阅对话，约 439 毫秒显示原有消息，输入框可见，无页面脚本异常。旧浏览器页面需要刷新加载新的登录判断。私人截图、页面可访问树和结果暂存 `/tmp/yard-xingyao-auth-live/`，未纳入 Git。
+
+17:06 本人进一步追问为何本机没有触发、星曜触发。直接对照两端配置与实时 API：本机选中的 provider 为 `OpenAI`，其 `requires_openai_auth=false`，`account/read` 返回 `requiresOpenaiAuth:false, account:null`；星曜选中 `fayu`，其 `requires_openai_auth=true`，返回 `requiresOpenaiAuth:true, account:{type:"apiKey"}`。旧前端在本机跳过错误拦截，在星曜会进入错误拦截。两边实际 CLI 版本分别为 `0.169.1` 与 `0.171.0`；直接触发差异已在 provider 认证配置中确认。既有模拟后端同样默认返回 `false`，测试也一直跳过该错误分支，现已补上上述四种账号状态回归。此次对照未修改两端认证配置或重启服务。
 
 ## 11 月 20 日 Yard 升级
 
