@@ -6,7 +6,7 @@ tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T17:30:35+08:00'
+  at: '2026-11-21T17:44:04+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -100,6 +100,14 @@ sources:
     resource: https://learn.microsoft.com/en-us/windows/wsl/filesystems
     author: Microsoft
     title: Windows与WSL文件系统互操作及路径格式
+  - id: attachment-portability-source-review-20261121
+    resource: command://codex-yard/2026-11-21-attachment-portability-source-and-design-review
+    author: agent:jarvis
+    title: 核实既有上传链、失败项被移除及Linux命令边界；附件跨系统方案经独立审阅修订通过，尚未实施
+  - id: openai-app-server-attachments
+    resource: https://learn.chatgpt.com/docs/app-server
+    author: OpenAI
+    title: 图片输入支持image URL或localImage本地路径
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -207,6 +215,16 @@ Yard 的 `.env` 仍指定 `/home/clingmoon/.codex`、其中的 `sqlite/` 及共�
 原 PNG 仍存在于 Windows Temp，WSL 经 `/mnt/c/Users/Clingmoon/AppData/Local/Temp/…` 及短目录名 `/mnt/c/Users/CLINGM~1/…` 均能读取，大小为 98,433 字节，PNG 文件头正确。当前会话历史与工作目录仍在 WSL：`/home/clingmoon/.codex/sessions/…`、`/home/clingmoon/Moonguard`。公共 `~/.local/share/codex-yard/backend-forwarder.ts` 使用 `client.pipe(upstream).pipe(client)` 原样转发，没有附件上传或 Windows→WSL 路径转换。
 
 根因是后端统一到 WSL 后，Windows 粘贴端提交的本地文件路径仍按 Windows 格式发送。此前真实发送验收覆盖文字，遗漏了 Windows 剪贴板图片。需要在发送边界将附件暂存到 WSL 并更新引用，补验真实粘贴后的模型图片输入。本轮完成原因核查，尚未修改转发器、会话或图片文件。
+
+### 17:44：跨系统附件方案，尚未实施
+
+本人继续询问解决方法及各系统下的鲁棒性。建议统一为“源端取得字节→上传到目标执行主机→完成保存并返回目标路径→构造附件引用→启动该轮”。浏览器上传直接复用 `BrowserClipboard`、`BrowserFiles.importFiles` 与 `stageComposerFile`；SSH 目标继续复用 `uploadLocalFileAttachments`。本地最终文件位于固定绝对 `AGENTS_DATA_DIR/uploads/pick-*`，远端文件位于目标 `CODEX_HOME/attachments/<uuid>/`，随会话一同备份和迁移，当前不新增附件数据库或自动清理机制。
+
+独立源码审阅确认：`useComposerAttachments` 当前会删除上传失败项，而发送入口只阻止仍在上传的附件，多文件发送因此可能遗漏失败项。修订方案要求在现有 hook 保留原始 `File`、失败状态和重试入口；全部成功或用户主动移除失败项后才能发送。切换会话后的旧回执不得改变新草稿；模型提交回执未知时先读取会话核对，避免自动重复发送。
+
+Windows 原版 App→同机 WSL 的既有 18766 入口需升级为消息级附件处理：通过系统工具转换已识别的 Windows 附件路径，复制至 WSL 持久目录后，同步更新图片输入与相应生成说明，再转交原请求。透明转发复用 `ws` 与 Unix socket 连接方式，保留初始化、原请求 ID、通知和双向审批回包；现有 `CodexConnection` 会主动初始化并重编号，不用于这层透明桥。跨物理主机必须由源端上传字节，只有路径的连接需明确报错；原版 App 的草稿恢复行为须实测。
+
+当前 README 只登记 Linux x64 服务端验证，SSH 文件读取还使用 GNU `stat`、`realpath`、`timeout`，macOS 和 Windows 原生后端须分别适配和实测。实施前需取得当前 App 的匿名请求样本，确认发送、补充、排队入口及生成说明格式；验收包括真实粘贴后模型能识别测试图、文件工具可读，以及刷新、恢复对话和服务重启后附件仍可读取。方案已按独立审阅意见修订并通过复审，未运行实现测试，未修改代码或线上服务。
 
 ## 11 月 20 日 Yard 升级
 
