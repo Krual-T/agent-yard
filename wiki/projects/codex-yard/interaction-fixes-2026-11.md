@@ -7,8 +7,16 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T11:54:40+08:00'
+  at: '2026-11-21T04:30:43.567624+00:00'
 sources:
+- id: workspace-pages-react-20261121
+  resource: git://lifekernel/369c3a46/projects/codex-yard/src/workspace/entry.tsx
+  author: agent:jarvis
+  title: 日程、设置、插件和技能迁入React工作区，保留聊天与终端并使用应用内导航
+- id: workspace-pages-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/source-pages-20261121/validation.json
+  author: agent:jarvis
+  title: 屏蔽桌面App的干净源码通过448项测试、八项页面检查、实际CLI日程与十项插件检查
 - id: message-navigation-react-20261121
   resource: git://lifekernel/958000a6/projects/codex-yard/src/workspace/message-navigation.tsx
   author: agent:jarvis
@@ -494,6 +502,16 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 日程、设置和插件迁入React工作区（2026-11-21）
+
+本人反馈点击新增的Scheduled入口会刷新页面，随后要求设置等页面统一到新版。此前会话区已使用React源码，Scheduled、Settings、Plugins和Skills路由仍跳回固定旧渲染器。提交`369c3a46`将四类页面接入同一React工作区，侧栏、命令搜索、Ctrl/Cmd+,、前进和后退均使用应用内导航。切换页面时保留原聊天DOM、草稿、流式会话和终端，返回原会话继续复用；直接打开页面也使用新版入口。宠物独立小窗继续复用固定原版资源。[^workspace-pages-react-20261121]
+
+设置保留15个分类，接入原有外观偏好、输入行为、通知、模型供应商、配置读写、用户指令、归档恢复、SSH登记、Chrome配对、Pets、插件、MCP和Hooks接口。外观修改即时作用于工作区，并可跨窗口同步。Git、Environments和Worktrees按Yard实际能力展示项目路径及配置文件入口，明确自动创建或清理工作树、桌面Git发布尚未接入。插件页面支持市场登记、搜索、安装、详情、启停和卸载，技能支持查看和启停；日程保留任务编辑、暂停、立即执行、运行记录、会话跳转和结果不明时的核查解除。
+
+干净导出最终源码并屏蔽`/usr/lib/chatgpt`和`/opt`后，类型检查和448项测试通过。八项页面检查覆盖设置保存及后端拒绝、15类页面单文档切换、SSH登记、插件和技能操作、终端及草稿保留、直接刷新恢复和手机布局。实际CLI`0.169.1`配合临时配置及本机脚本模型提供方通过七项日程检查，并通过十项插件生命周期检查；插件验证未发出模型请求。普通页面切换未加载固定旧渲染器JS，页面异常为0。手机截图复查发现的顶部按钮遮挡也已修正并加入界面断言。[^workspace-pages-validation-20261121]
+
+正式部署待共享实例的另一项发布完成后按锁串行执行，状态以模块`.local/deployment.json`为准。
 
 ## Pad 6 输入、通知跳转与运行圆圈（2026-11-21，已部署8765）
 

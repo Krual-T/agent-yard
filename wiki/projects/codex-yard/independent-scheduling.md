@@ -34,6 +34,10 @@ sources:
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
 
+## Scheduled页面迁移（2026-11-21）
+
+本人随后反馈点击Scheduled入口会刷新页面，并要求设置等页面统一新版。日程已随设置、插件和技能迁入React工作区，切换入口、前进和后退均保留同一页面与聊天草稿；任务读写继续复用Yard独立调度服务。代码、页面和真实CLI验收结果见[日程、设置和插件迁移记录](interaction-fixes-2026-11.md#日程设置和插件迁入react工作区2026-11-21)。正式部署结果待共享实例串行切换后补充。
+
 ## 新前端后的入口与执行故障（2026-11-21）
 
 本人反馈换新前端后定时任务似乎消失。只读核查确认正式8765的调度器仍运行，日、周、月、年四项复盘任务均为`ACTIVE`，数据仍在`projects/agents-workbench/.local/automations.sqlite`。新版React侧栏漏了`Scheduled`入口，命令搜索和`/?initialRoute=%2Fautomations`仍可进入原任务页面。
