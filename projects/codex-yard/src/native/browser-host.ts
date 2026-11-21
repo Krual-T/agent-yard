@@ -253,7 +253,7 @@ async function send(message: HostMessage) {
   if (message.type === 'log-message') return;
   if (message.type === 'fetch' && message.url?.endsWith('/automation-create') && typeof message.body === 'string') {
     const body = record(JSON.parse(message.body));
-    message = { ...message, body: JSON.stringify({ ...body, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }) };
+    message = { ...message, body: JSON.stringify({ ...body, timeZone: body.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone }) };
   }
   if (files.intercept(message, publish)) return;
   // The Web host does not consume desktop shared objects or runtime config

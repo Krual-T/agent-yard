@@ -1,6 +1,7 @@
 import { ArrowUp, Check, FolderClosed, Mic, Square, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
+import { preference } from './preferences.ts';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { Fragment, Schema, type Node } from 'prosemirror-model';
@@ -438,7 +439,10 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const enterKey = useRef<(event: KeyboardEvent) => boolean>(() => false);
   useLayoutEffect(() => {
     enterKey.current = event => {
-      const reverseFollowUp = event.metaKey || event.ctrlKey;
+      const mode = preference<string>('composerEnterBehavior', 'enter');
+      const commandToSend = mode === 'cmdAlways' || mode === 'cmdIfMultiline' && !!view.current?.state.doc.textBetween(0, view.current.state.doc.content.size, '\n').includes('\n');
+      if (commandToSend && !event.metaKey && !event.ctrlKey) return false;
+      const reverseFollowUp = (event.metaKey || event.ctrlKey) && !commandToSend;
       if (reverseFollowUp && !activeTurn) return false;
       if (!event.repeat) void submit(reverseFollowUp);
       return true;

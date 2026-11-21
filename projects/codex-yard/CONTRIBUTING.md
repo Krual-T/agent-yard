@@ -6,6 +6,8 @@ Use a topic branch and keep each change focused. Production modules use strict T
 
 Run `npm ci`, `npm run typecheck`, and `npm test` before submitting a change. These commands work without Codex App and include the vendored official adapter checks. Renderer integration changes require a full-UI check using the pinned App resource version and a validated Codex CLI backend. Keep the CLI/daemon and App reference versions separate in validation reports.
 
+For source-workspace settings, plugins, skills or scheduling changes, run `flock /tmp/agents-workbench-heavy.lock npm run test:workspace-pages:ui` and `node scripts/verify-automations.ts --source-workspace`. These use disposable fixtures to check document reuse, settings persistence and errors, plugin operations, retained terminals and chat drafts. Validate the real backend with `node scripts/verify-automation-cli.ts --ui --source-workspace` and `node scripts/verify-plugins.ts --ui --source-workspace`, under the same browser lock. Both CLI checks use temporary Codex homes and avoid personal accounts.
+
 Describe the user-visible behavior, the changed host contract, and the validation performed. Include remaining platform or runtime limitations. Use synthetic conversations for screenshots and reports.
 
 `npm run test:hooks:ui` checks the native Hooks review dialog against an isolated real CLI and a loopback scripted model provider. It covers opening without approving, a missing lazy chunk, the persistent refresh action and retained draft, and approval persistence after reload. It uses disposable configuration and conversations; evidence stays under ignored `.local/hooks-review/`. `AGENTS_TEST_CHROMIUM` selects Chromium and `AGENTS_HOOKS_EVIDENCE` selects the evidence directory.
