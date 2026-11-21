@@ -45,6 +45,8 @@
     "test:sidebar-copy-models:ui": "node --use-env-proxy scripts/verify-sidebar-copy-models.ts",
     "pretest:sidebar-toggle:ui": "npm run build:host",
     "test:sidebar-toggle:ui": "node scripts/verify-sidebar-toggle.ts",
+    "pretest:sidebar-gestures:ui": "npm run build:host",
+    "test:sidebar-gestures:ui": "node scripts/verify-sidebar-gestures.ts",
     "pretest:sidebar-visibility:ui": "npm run build:host",
     "test:sidebar-visibility:ui": "node scripts/verify-sidebar-visibility.ts",
     "pretest:startup:ui": "npm run build:host",
