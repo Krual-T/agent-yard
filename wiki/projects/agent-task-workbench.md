@@ -14,6 +14,14 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: original-capability-implementation-20261121
+  resource: git://lifekernel/c23ed58c/projects/codex-yard/docs/standalone-plugins.md
+  author: agent:jarvis
+  title: 原版Node REPL与Sky、五项独立文件Skill、Browser及Chrome原包的会话接入
+- id: original-capability-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/original-contracts-20261121/summary.json
+  author: agent:jarvis
+  title: 干净检出屏蔽App及原文件运行时缓存的插件、桌面、文件能力验收与权限边界
 - id: standalone-capability-requirement-20261121
   resource: conversation://codex/01a1f952-5f22-7763-a636-222faaedf41a
   author: human:tang-shaokun
@@ -241,24 +249,20 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-21T10:04:35+08:00'
+  at: '2026-11-21T11:40:58+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
 
 **产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/codex-yard/README.zh-CN.md)和[模块AGENTS](../../projects/codex-yard/AGENTS.md)。
 
-2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；Yard 开发在我们这里的 DT-Home 进行。此次在本机主题工作树完成 `yard-node` 持久 JavaScript、`yard-artifacts` 本地 Word/PDF/表格/PPT 与模板流程，并为现有 `yard-computer` 增加 Windows 主屏驱动。浏览器复用公开 Chrome DevTools MCP，标题复用已有整理插件，通知沿用 Yard Web Push。安装、实际执行宿主的 `CODEX_HOME`、权限、依赖、迁移及回退步骤统一见[独立能力接入说明](../../projects/codex-yard/docs/standalone-plugins.md)。这些本地源码尚未发布到独立仓库，也未部署为星曜的正式插件配置。
+2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；开发在 DT-Home 进行，并要求沿用原工具和多个原始 Skill 的名称、优先复制现成程序。当前本机实现复制原版 `node_repl`、Sky 及其 Linux 助手，保留原 MCP 名称、描述和参数；文件插件拆回 `documents:documents`、`pdf:pdf`、`spreadsheets:Spreadsheets`、`presentations:Presentations`、`template-creator:template-creator`，保留原脚本并增加独立运行时接入段落。原版 Computer Use 通过 `node_repl` 中的 `@oai/sky` 提供。原 Browser/Chrome 包也已复制；标题继续用已有整理插件，通知沿用 Yard Web Push。[接入、迁移和回退说明](../../projects/codex-yard/docs/standalone-plugins.md)。
 
-同次续聊，本人明确提出“三个 yard 我都想用原始名字，而不是自己起一个”。此项作为后续命名要求保存；当前包名和工具接口尚未修改。
+Yard 复用共享后端，在本地新建、派生、计划任务和冷恢复时读取目标目录的有效配置，按会话选择独立运行时及已安装原名插件，保留禁用、必需、审批和超时设置。启动过程不改全局 `config.toml`。原生安装会启用包；若只供 Yard 使用，安装后需将新包设为全局默认关闭。已经加载的会话沿用现有工具；双客户端竞争冷恢复时以先加载的配置为准，采用新工具应新建或派生。旧 `yard-*` 包退出新市场目录，源码保留给既有安装。
 
-本人随后要求核对原工具名称、描述、参数和多个原始 Skill 的复用，并追问能否直接复制原程序。隔离验证已确认：Linux x64 原版 `node_repl` 虽为编译后的可执行文件，复制到新目录并指定独立 Node `24.16.0` 后，在屏蔽整个 App 安装目录、关闭网络的环境中，仍保持与原版相同的工具名称、描述和参数；持久变量重声明、动态导入、模块目录及重置、图片输出等六项检查通过。可优先复用原程序，由 Yard 的 TypeScript 代码负责启动与配置，无需重写 REPL；此轮尚未替换正式运行时。[验证记录](../../projects/codex-yard/.local/original-runtime-copy-20261121/portable-report.json)。原版 Computer Use 的代码另有启动独立助手的路径，Linux 包内包含助手，但其桌面操作和 Windows 助手仍需无 App 验证。五项文件 Skill 的 Markdown 与脚本可复用，其中表格、PPT 还依赖 `@oai/artifact-tool` 等运行库，复制说明文件后仍需补齐独立依赖。
+干净索引导出在屏蔽 App 安装目录和原文件运行时缓存后，通过类型检查、普通测试、9项插件/界面检查、14项原运行时/桌面检查及3项文件运行时检查，未调用外部模型。原 REPL 在网页断开后继续执行并保留变量；Sky 完成截图、窗口/可访问性树、点击与中文输入。原 Linux 助手退出会遗留拖拽，Yard 通过薄转发层调用同一助手的原生结束命令，重置、超时和中断均释放鼠标；只截图的助手退出时保留其他助手持有的输入。复制的文件运行时通过 Word/PDF生成与渲染、表格公式重算/导入导出、PPT导出与渲染、模板创建及更新。原钩子需要在 Hooks 页面审核信任，Yard 不自动批准。
 
-随后在可丢弃 home 中使用 CLI `0.169.1` 验证：同一后端可让不同会话的同名 MCP 指向不同实现，插件及其技能可按会话关闭，独立插件也可在安装后设为默认关闭、仅由指定会话启用。会话覆盖没有改写全局配置；同一个 loaded 会话在不同客户端间共用当前工具，冷恢复若未重新注入则采用全局默认。双客户端竞争冷恢复时，两边共用一个生效结果，Yard 恢复后需核对实际工具，失配时保留状态并新建或派生。
-
-当前建议复用 Yard 现有本机执行主机的会话配置入口，默认注入独立实现并保留 App 的全局工具状态；安装登记、完整原名接口适配和星曜 `0.171.0` 的接入验收仍待实施。补测确认当前 `plugin/install` 会覆盖预置的 `enabled=false`，必须把一次性安装与日常启动分开，并在确认安装完成、默认关闭后启用；安装期间普通 App 新会话可能加载新包。本轮仅完成[隔离探针与方案](../../projects/codex-yard/.local/tool-profile-probe-20261121/plan.md)，外部模型请求为零，未修改正式源码或配置。
-
-合入最新本地 `main` 后，干净源码在屏蔽 App 安装目录和用户插件缓存的环境中，通过类型检查、429 项测试及 11 项真实 CLI/插件/界面验收；JavaScript 在 Yard 连接断开后完成，重连保留变量。公开 Office 依赖完成四种文件读写、模板复用、公式重算和页面检查；公开浏览器 MCP 完成导航、填表和点击。星曜的临时 Windows 测试窗口通过截图、中文替换、滚轮、点击拖动、持锁后取消与恢复，剪贴板序列未变；该 Windows 轮次仍安装运行着 App，独立环境屏蔽验收在 Linux 进行。[私人验证记录](../../projects/codex-yard/.local/standalone-integrations-20261121/validation.json)。WSL 与共享后端调整由侧边会话处理，状态见[星曜部署页](../infrastructure/dcf-xingyao-yard.md)。
+实测权限边界：CLI `0.169.1` 下，默认只读且禁止审批的会话拒绝 Node 工具调用；显式设置该工具 `approval_mode=approve` 后可以写入仓库文件。Yard 保留原生设置，不据此声称批准后仍有独立的OS只读隔离。当前随附原始二进制支持 Linux x64；Windows原版助手、原 `iab` 宿主仍待补齐，Chrome个人扩展登录未做端到端验收。此前自建 Windows 驱动的验证属于[旧实现记录](../../projects/codex-yard/.local/standalone-integrations-20261121/validation.json)。本轮没有发布或更新星曜正式服务，WSL与共享后端由侧边会话处理，状态见[星曜部署页](../infrastructure/dcf-xingyao-yard.md)。
 
 现有实现保留 Codex App 的页面、功能和操作体验，并已具备Yard独立调度能力。2026-11-07，本人明确后续参照DeepSeek Superagent开源原型发展，具体目标与参考范围见下节。
 

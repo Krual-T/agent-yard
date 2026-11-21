@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { request } from './host.ts';
 import { failureText, PageDialog, PageError, PageSection, SettingRow, Toggle, usePageData, type WorkspacePageProps } from './page-controls.tsx';
 
-interface Plugin { id: string; name: string; installed: boolean; enabled: boolean; interface?: { displayName?: string; shortDescription?: string }; disabledReason?: string | null }
+interface Plugin { id: string; name: string; installed: boolean; enabled: boolean; version?: string | null; localVersion?: string | null; interface?: { displayName?: string; shortDescription?: string }; disabledReason?: string | null }
 interface Marketplace { name: string; path: string | null; plugins: Plugin[] }
 interface Catalog { marketplaces: Marketplace[]; marketplaceLoadErrors?: { message: string; marketplaceName?: string }[] }
 interface Skill { name: string; description: string; path: string; enabled: boolean }
@@ -90,13 +90,14 @@ export function PluginInventory({ hostId, cwd, computerOnly = false }: { hostId:
 function PluginDetails({ plugin, market, hostId, busy, error, close, uninstall }: {
   plugin: Plugin; market: Marketplace; hostId: string; busy: boolean; error: string; close(): void; uninstall(): void;
 }) {
-  const read = useCallback(() => request<{ plugin: { description?: string; mcpServers?: string[]; skills?: unknown[] } }>('plugin/read', {
+  const read = useCallback(() => request<{ plugin: { summary?: Plugin; description?: string; mcpServers?: string[]; skills?: unknown[] } }>('plugin/read', {
     ...(market.path ? { marketplacePath: market.path } : { remoteMarketplaceName: market.name }), pluginName: plugin.name,
   }, { hostId }), [market.path, market.name, plugin.name, hostId]);
   const data = usePageData(read);
   const [confirm, setConfirm] = useState(false);
   return <PageDialog title={plugin.interface?.displayName ?? plugin.name} close={close}>
     <p>{data.value?.plugin.description ?? plugin.interface?.shortDescription ?? plugin.id}</p>
+    {(data.value?.plugin.summary?.localVersion ?? plugin.localVersion ?? plugin.version) && <p>{data.value?.plugin.summary?.localVersion ?? plugin.localVersion ?? plugin.version}</p>}
     {data.value?.plugin.mcpServers?.length ? <p>MCP servers: {data.value.plugin.mcpServers.join(', ')}</p> : null}
     <PageError error={error || data.error} retry={data.refresh} />
     {plugin.installed && <footer>{confirm ? <><span>Uninstall {plugin.name}?</span><button type="button" disabled={busy} onClick={uninstall}>Confirm uninstall</button></> :

@@ -1,10 +1,22 @@
 ---
 type: Diagnostic
 title: Yard 状态归属与后端复用
-description: 后端状态归属、预热生命周期与重复项目；11月19日空LifeKernel已移除，删除按钮修复已上线
+description: 后端状态归属、预热生命周期与重复项目；11月21日补齐React工作区的已读、跨页排序和手动顺序接线
 tags: [codex-yard, app-server, state, sidebar]
 status: stable
 sources:
+  - id: react-state-review-20261121
+    resource: conversation://codex/01a1fbdd-1d32-7690-b752-b80e3d00d071
+    author: human:tang-shaokun
+    title: 要求复查后端维护对话状态及左侧排序，并反馈点开对话后运行圆圈消失
+  - id: react-state-repair-20261121
+    resource: git://lifekernel/c7825d6a/projects/codex-yard/docs/state-ownership.md
+    author: agent:jarvis
+    title: 新工作区补齐后端已读和最近活动投影、分页重排、手动顺序及带revision的阅读确认
+  - id: react-state-cli-validation-20261121
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/validation/mobile-notification-cli/result.json
+    author: agent:jarvis
+    title: CLI0.169.1双页面验证已读写回、外部已读与未读、刷新、后台完成及运行圆圈保留
   - id: request-20261118
     resource: conversation://codex/01a1ea9c-fb05-75c1-82ed-f54afe62821a
     author: human:tang-shaokun
@@ -87,7 +99,7 @@ sources:
     title: 干净源码在App及个人配置不可见时通过353项测试、真实CLI与固定界面验收
 generated:
   by: agent:jarvis
-  at: '2026-11-19T13:43:31+08:00'
+  at: '2026-11-21T11:30:00+08:00'
 ---
 
 # Yard 状态归属与后端复用
@@ -111,6 +123,14 @@ CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`r
 状态迁移这轮部署采用源码 `39947232`，当次Web进程PID 2055976；CLI daemon PID 1870678保持运行。HTTP与正式HTTPS共20项入口和资源检查通过，通知密钥、订阅及设备偏好保留，两条原有端口转发规则继续保持停止状态。正式HTTPS页面显示23条侧栏行，完整工作区出现约5.92秒；页面异常0、验证过程中会话创建、发送和已读写入均为0。这次页面测量用于功能验收，未作为启动性能对照实验。
 
 正式远端复查完成：0.156与0.165主机均成功连接并完成迁移。`native-state.json`中的旧本机项目、会话归属和置顶记录均为0；远端项目剩1项，属于缺少项目API的0.147主机`hhu-lab-3090-tsk`，继续使用已验收的兼容路径。其余共享事实由app server保存，服务健康检查connected=true、pendingRequests=0、scheduler.inFlight=0。
+
+## React工作区接线复核（2026-11-21）
+
+本人要求确认新版仍由后端维护对话状态，并复查左侧排序。源码与真实CLI `0.169.1`核对后，项目、会话历史、运行状态、未读、置顶及普通待发队列继续使用原生后端接口。新React入口漏掉了已读回执、未读与最近活动字段、项目内手动顺序的部分投影；本轮在既有读取与内存投影上补齐，没有增加浏览器持久化的会话事实。旧浏览器未读集合在统一状态收敛入口清除。[^react-state-review-20261121][^react-state-repair-20261121]
+
+时间排序继续采用本页既定的“已完成未读、进行中、其余”，档内按后端最近活动时间倒序，后续分页加入同一排序；首屏仍为50条，置顶及手动顺序保留。阅读确认要求页面可见、有焦点、滚动到底部且未读目标已渲染，携带本次读取的`expectedRevision`写回后端，避免并发新消息被误标为已读。点击后圆圈消失另有触摸悬停隐藏样式的原因；修复已随`43f018e0`部署正式8765，见[交互修复与上线记录](interaction-fixes-2026-11.md)。[^react-state-repair-20261121]
+
+真实CLI双页面验收通过：点开会话写回已读，另一页面同步重排；外部标记未读和已读均同步并在刷新后保留；后台完成产生共享未读；打开和刷新运行会话保留圆圈。验证使用独立脚本模型服务和可丢弃数据，桌面App与个人配置不可见。旧SSH后端仍按上文的版本能力边界使用已有兼容路径，本轮没有升级远端CLI。[^react-state-cli-validation-20261121]
 
 ## 侧栏重复项目与空白对话（2026-11-18）
 

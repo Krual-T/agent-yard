@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日10:41：KL24轮F1 70.13%；CORAL低分定位阈值收敛，训练集校准后验证F1从33.06%升至74.96%／77.68%，正式配置未改
+description: 11月21日11:32：阈值提速CORAL完成4轮F1 28.37%、Macro-MAE0.6557；同期SORD64.33%、CORN61.03%；KL完成33轮
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T02:43:29+00:00
+  at: 2026-11-21T03:32:38+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -22,6 +22,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-coral-threshold-diagnosis
     title: 本人指出原生CORAL仍偏低；checkpoint及公式梯度核查、训练集输出头拟合、三档学习率控制与独立诊断图
+    author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-coral-threshold-lr-control
+    title: 本人回复试试；164项CPU回归及真实GPU验证通过，11:14启动阈值学习率对照；11:32核查前四轮并与其他损失同期比较
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -176,9 +179,45 @@ KL的F1同期差距从第12轮16.1245个百分点缩小到第24轮6.8901个百�
 | 1e-3 | 0.792067 | 72.6383% | 0.257421 |
 | 1e-2 | 0.709802 | 74.4419% | 0.276188 |
 
-建议追加CORAL阈值偏置单独使用1e-3学习率的端到端对照，其他配方保持原值；该档在此控制中Macro-MAE最低。此建议尚未启动正式训练，现有固定配方保留。上述拟合与学习率控制属于输出头诊断，单独保存，不计入八项正式方法的排名。
+诊断后建议追加CORAL阈值偏置单独使用1e-3学习率的端到端对照，其他配方保持原值；该档在此控制中Macro-MAE最低。本人随后回复“试试”，已按下节启动独立正式训练。上述拟合与学习率控制属于输出头诊断，单独保存，不计入八项正式方法的排名。
 
 [诊断图PNG](../../../tmp/cyanobacteria/coral-threshold-diagnosis-20261121/coral-threshold-diagnosis.png)及[SVG](../../../tmp/cyanobacteria/coral-threshold-diagnosis-20261121/coral-threshold-diagnosis.svg)已生成并视觉核对；JSON、两张图、绘图脚本及学习率控制脚本均保存在上述远程诊断目录，本地交付在`tmp/cyanobacteria/coral-threshold-diagnosis-20261121/`。
+
+### CORAL阈值学习率1e-3追加对照（11:14启动）
+
+本人授权后，11:14:14在R740的GPU0启动独立正式训练。四个`classifier.bias`从公共head参数组移入单独组，基础学习率设为1e-3；共享分数与其余头仍为1e-4，骨干仍为5e-6。三组均保留weight decay0.05，阈值组沿用头部的3轮预热及余弦衰减，绝对最低学习率5e-7。原生阈值计数解码与CORAL损失不变。
+
+与原生CORAL固定配方逐项比对模型、数据、训练器、回调、监控指标及初始化配置，仅新增`model.threshold_lr=0.001`；独立工作树、运行目录和数据软链接路径已归一后核对。仍用同一份v1.1.1冻结清单（2128／710／709张，37／25／22个日期组）、同一SigLIP2外部预训练、种子42、冻结5轮、batch2×累积6、16-mixed、增强、MixUp、EMA和辅助任务；从新头、新优化器和新EMA开始。最多60轮，以验证Macro-MAE早停patience12，训练后独立验证Macro-MAE／Macro-F1双best。测试集保持封存。
+
+- 源码：`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-coral-threshold-lr`，分支`user/tangshaokun/classification-v111-coral-threshold-lr`，提交`e8b595943e0dd31da915c51d8a73af0b76142131`；已快进集成R740本地main，原标注工作区的其他改动保留。正式启动时来源工作树干净，后台进程占用期间保留。
+- 正式运行根：`/data1/tsk/cyanobacteria_mae/classification-severity-v111-coral-threshold-lr-20261121`。`data`软链接到原v1.1.1 E0冻结数据；原始CORAL运行根继续保留并训练，用于同期比较。
+- GPU0显存上限30%、启动前至少8192MB空闲；实际检查有9167MB空闲，显卡同为RTX 3090。11:14:59确认控制器2827390、训练2827734、比较记录器2827391均存活，状态running，无资源等待或错误。
+- 启动参数为`scripts/run_ordinal_sequence.py --methods coral --coral-threshold-lr .001`，其余见`launch.json`。该参数进入队列身份及完整轮恢复契约；默认未指定时保留原两组优化器。新增三组预热、余弦、无预热解冻重置及恢复回归。
+
+验证：164项CPU回归通过，6项可选GPU未选，Ruff通过。使用真实图片、真实预训练、骨干不冻结完成3轮×4训练batch＋1验证batch的隔离GPU短测；last为global_step12、EMA更新9次，偏置确有更新，检查点保存三个参数组，基础学习率为`[5e-6,1e-4,1e-3]`，阈值组恰含四个偏置组成的一个Parameter。严格重载EMA后，在同一短测验证batch的原生预测和两项监控指标均与训练记录一致。
+
+11:17:07正式CSV记录的预热期骨干／其余头／阈值组实际学习率为`1.6667e-6／3.3333e-5／3.3333e-4`；11:29确认阈值组已达到基础学习率1e-3，其余头为1e-4。
+
+**11:32:38核查前四个完整轮次：新CORAL完成4轮，控制器、训练和比较记录器均存活，无错误或资源等待。** 新CORAL四轮Macro-MAE依次为0.736932、0.808562、0.733557、0.655659，第2轮回落后连续两轮改善。下表统一取第1—4轮的训练期验证记录，各轮F1均为Macro-F1；末列为第4轮Macro-MAE，按该列升序排列。
+
+| 方法 | 第1轮F1 | 第2轮F1 | 第3轮F1 | 第4轮F1 | 第4轮Macro-MAE ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SORD | 44.53% | 57.13% | 59.83% | 64.33% | 0.3070 |
+| CORN | 34.18% | 48.05% | 49.38% | 61.03% | 0.3393 |
+| CE＋RPS | 37.53% | 40.92% | 47.94% | 52.67% | 0.4156 |
+| E0 | 36.13% | 40.14% | 46.16% | 51.59% | 0.4259 |
+| NIMA式EMD | 21.41% | 39.84% | 50.98% | 45.34% | 0.4533 |
+| SugarViT式KL | 41.72% | 33.96% | 43.76% | 44.62% | 0.4709 |
+| CORAL，阈值LR1e-3 | 22.03% | 19.64% | 22.79% | 28.37% | 0.6557 |
+| CORAL，原阈值LR1e-4 | 20.90% | 18.49% | 20.65% | 22.82% | 0.7377 |
+
+第4轮新CORAL相较原版F1提高5.5456个百分点、Macro-MAE降低0.082014；同期E0的F1高出新CORAL23.2206个百分点。SORD和CORN在这个早期窗口领先；新CORAL的阈值提速已带来改善，仍与其余候选存在较大差距。前5轮骨干冻结，继续保持配方观察第6轮解冻后的表现，最终成绩仍按原定双best与早停规则取得。
+
+该快照中原版CORAL完成23轮、继续运行；Sugar KL完成33轮，第33轮F1为73.0187%、Macro-MAE0.199694，当前最佳Macro-MAE为第28轮0.193625。SLACE、CE＋MSE仍待Sugar KL结束后接续。CE＋RPS、CORN、SORD、NIMA均已完成训练，表中统一使用其历史第1—4轮记录。
+
+四轮[曲线PNG](../../../tmp/cyanobacteria/coral-threshold-lr-first-four-20261121-1132/first-four-curves.png)、[SVG](../../../tmp/cyanobacteria/coral-threshold-lr-first-four-20261121-1132/first-four-curves.svg)和[逐轮CSV](../../../tmp/cyanobacteria/coral-threshold-lr-first-four-20261121-1132/same_epoch_metrics.csv)已生成；同目录保留`curves.json`和`plot_curves.py`，原始证据仍在两机各运行根的逐轮CSV。测试集保持封存。
+
+准备记录见`preparation.json`，唯一配方差异与依赖版本见`recipe-verification.json`，短测及重载证据见`smoke-verification.json`和`smoke/`。正式运行仍由`sequence.json`、`runs/coral/`、`logs/coral.log`与`reports/coral/{macro_mae,macro_f1}/`追踪；`comparison.json`和`comparison.md`每分钟保存相对E0的同期指标，原始CORAL另从其独立运行根对齐。此次追加对照单独报告。
 
 ### 固定方法参数与状态
 
