@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日14:11：NIMA暗光完成3轮，最佳F1 80.52%；KL与SLACE已完成，CE＋MSE开训；路由为EMD代价监督＋MSE
+description: 11月21日16:23：NIMA暗光完成8轮、第9轮训练中；最佳F1 80.52%在第2轮，最佳Macro-MAE0.1919在第4轮，连续4轮主指标未改善
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T06:11:13+00:00
+  at: 2026-11-21T08:22:49+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -34,6 +34,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/2026-11-21-1411-classification-training-status
     title: 本人要求指标表并确认路由loss；两机CSV、TensorBoard、独立验证与完整checkpoint核查，暗光完成3轮，KL及SLACE完成，CE＋MSE开训
+    author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-1623-nima-expert-progress
+    title: 本人要求专家训练汇报；核查8轮CSV、16:22优化器更新与last及双best完整checkpoint，连续4轮主指标未改善，后续专家仍排队
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -106,15 +109,22 @@ sources:
 
 正式队列于北京时间12:32:12在R740 GPU0启动，来源工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-nima-experts-router`，分支`user/tangshaokun/classification-v111-nima-experts-router`，提交`652a8bbf622db13d26850f4407456fe8f06a34cd`；已合入本地main，标注模块的其他改动保留。启动时工作树干净，控制器3138928与暗光训练3139275均存活，状态`train_dark_shadow`，无错误或资源等待，首轮进行中。GPU显存上限30%，每阶段启动前至少8192MB空闲；运行期间保留源码工作树。后续顺序为低对比、反光浪纹、pooled，再自动训练路由。配置与启动证据在`recipe-verification.json`、`launch.json`，进度在`sequence.json`、`runs/<scene>/csv/`和`logs/`。
 
-14:11核查：暗光专家已完成3个完整轮次，当前进入第4轮；低对比、反光浪纹、pooled与正式路由仍排队。以下为2130张暗光验证图（三档强度合计）的训练期EMA指标，正式双best独立重载验证将在该专家结束后执行：
+16:23核查：暗光专家已完成8个完整轮次，当前第9轮训练中；低对比、反光浪纹、pooled与正式路由仍排队。控制器3138928和训练3139275均存活，队列无错误或资源等待；TensorBoard最新优化器记录为16:22:17、step4479，已持续推进。以下为2130张暗光验证图（三档强度合计）的训练期EMA指标，正式双best独立重载验证将在该专家结束后执行：
 
-| 轮次 | Macro-F1 ↑ | Macro-MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ | 每轮耗时 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 79.6318% | 0.196777 | 0.881157 | 2.0657% | 14.94分 |
-| 2 | 80.5227% | 0.194376 | 0.889248 | 1.7371% | 13.84分 |
-| 3 | 79.5194% | 0.193182 | 0.888788 | 1.6432% | 63.98分 |
+| 轮次 | 训练Macro-F1 ↑ | 验证Macro-F1 ↑ | 验证Macro-MAE ↓ | 验证QWK ↑ | 跨至少两级错误率 ↓ | 每轮耗时 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 77.6042% | 79.6318% | 0.196777 | 0.881157 | 2.0657% | 14.94分 |
+| 2 | 79.0851% | 80.5227% | 0.194376 | 0.889248 | 1.7371% | 13.84分 |
+| 3 | 81.3546% | 79.5194% | 0.193182 | 0.888788 | 1.6432% | 63.98分 |
+| 4 | 82.3853% | 79.5420% | 0.191868 | 0.891811 | 1.5023% | 35.86分 |
+| 5 | 83.2978% | 77.6866% | 0.206722 | 0.888759 | 1.4554% | 20.38分 |
+| 6 | 83.8715% | 78.2772% | 0.222584 | 0.890019 | 1.4085% | 25.93分 |
+| 7 | 84.5392% | 78.2521% | 0.226176 | 0.892045 | 1.3615% | 24.08分 |
+| 8 | 84.9673% | 77.6851% | 0.237682 | 0.886788 | 1.5962% | 20.92分 |
 
-最佳Macro-F1来自第2轮，最佳Macro-MAE来自第3轮，分别保存。第3轮耗时明显增加，13:31之后曾长时间没有新的优化器日志；检查时主进程在线程等待、GPU采样空闲，随后第3轮完成。14:08已CPU重载last，确认完整轮标记、epoch字段2（从0开始）、global_step1596和两个优化器参数组均在。速度下降作为运行问题保留观察，未将线程争用推测写成已确定根因。
+最佳Macro-F1来自第2轮80.5227%，最佳Macro-MAE来自第4轮0.191868，分别保存。最近四轮训练loss从0.130314降至0.120584，验证loss从0.137651升至0.149904，训练指标改善而验证回落，已有过拟合迹象。重度类验证F1从第2轮88.6792%降至第8轮76.5957%，是退步最明显的类别。当前按原Macro-MAE早停规则执行，checkpoint中wait_count为4、patience为12；若此后一直没有改善，将在第16轮触发早停。
+
+第3轮曾耗时63.98分，第4轮35.86分，最近四轮已恢复到20—26分／轮。16:23已CPU重载last和两份best，三者完整轮标记均为true：last对应完成第8轮（epoch字段7、global_step4256），Macro-MAE best对应第4轮，Macro-F1 best对应第2轮；last保存的早停best_score为0.1918675303。速度波动继续保留观察，线程争用仍未确认为根因。
 
 本次本人再次确认专家和路由是否都加入NIMA。已明确说明当前公式：专家和pooled直接优化NIMA-EMD；路由以`1−EMD`为监督目标，优化类别加权MSE。当前路由采用NIMA代价监督，尚未正式开训。
 
