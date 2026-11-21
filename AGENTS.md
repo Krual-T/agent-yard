@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月22日01:32补齐上标和frontmatter，更新至公开版86e9a205，488项测试通过；保留8765、隐藏常驻和共享后端
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月22日00:43 NIMA反光专家完成1轮、F1为81.05%、Macro-MAE为0.164286，第2轮训练中；暗光8轮手停、低对比15轮早停，pooled与路由排队
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月21日晚要求重构第一章；已下载五篇蓝藻论文并精读引言，形成约2400字候选，后续章节待讨论
 - [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日23:45已上线当前选区直设参照：五个分割版本及手机验收通过，等级按分区预填，孔洞和不相连边界保留，标注数据一致
-- [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月21日23:46更新富内容与文档预览至公开版b5dff5ef，484项测试通过；保留8765、隐藏常驻和共享后端
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

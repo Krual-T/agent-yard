@@ -1,13 +1,17 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日23:46更新富内容与文档预览至公开版b5dff5ef，484项测试通过；保留8765、隐藏常驻和共享后端
+description: 11月22日01:32补齐上标和frontmatter，更新至公开版86e9a205，488项测试通过；保留8765、隐藏常驻和共享后端
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T23:49:00+08:00'
+  at: '2026-11-22T01:34:08+08:00'
 sources:
+  - id: markdown-metadata-deployment-20261122
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/markdown-metadata-20261122/deployment-result.json
+    author: agent:jarvis
+    title: 01:32部署d7a6f476，与公开版86e9a205源码树一致，保留8765、隐藏启动、通知与daemon
   - id: rich-previews-deployment-20261121
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/rich-previews-20261121/deployment-result.json
     author: agent:jarvis
@@ -323,6 +327,12 @@ Linux 配置备份及结果在 `~/.local/share/codex-yard/deployment-backups/bac
 切换前读取已加载会话与待发队列，确认会话空闲、队列为空、调度器与请求均空闲，持有现有`deployment.lock`和`service-update.lock`。通过既有隐藏Windows任务停止并恢复网页，当前网页PID为`114709`；CLI `0.171.0` daemon PID `67`及启动标识保持原值。`.env`、`codex-yard-start`、Windows任务定义、Tailscale映射和通知订阅设置均与切换前一致，继续使用内外`8765`。健康入口及新版本JS/CSS返回正常，部署SSH断开后公共HTTPS仍健康；402px正式网页输入框可用、文档无横向溢出，未见页面脚本异常或本站资源加载失败。
 
 源码、旧依赖和实例配置回退材料保留在`~/.local/share/codex-yard/deployment-backups/rich-previews-20261121/`，其中`deployment-result.json`记录版本与健康状态，`node_modules.before`保留旧依赖；含凭证配置的备份权限为`0600`。异常路径会恢复旧源码及依赖，再调用同一隐藏启动任务；本次升级成功，未触发回滚。
+
+## 11 月 22 日 01:32：上标与 frontmatter 渲染更新
+
+正式`main`从`8fb99402`快进至保留星曜历史的合并提交`d7a6f476`，源码树与GitHub公开版`86e9a205`一致。此次补齐对话和Markdown文件的HTML、caret上标，恢复文件独立Metadata区，具体行为及本机验收见[Markdown渲染记录](../projects/codex-yard/markdown-rendering.md)。星曜先在独立工作树完成安装、类型检查和488项测试，再持有既有部署锁和服务更新锁，确认已加载会话空闲、队列为空后切换。
+
+正式网页PID为`134481`，共享CLI `0.171.0` daemon PID `67`及启动标识保持原值。`.env`、`codex-yard-start`、Windows隐藏任务、Tailscale映射和通知订阅设置均与切换前一致，继续使用内外`8765`。部署SSH断开后，正式HTTPS健康；402px网页输入框正常、无横向溢出，未见页面脚本异常或本站资源加载失败。JS、CSS和后台脚本已核对为新构建。回退源码、旧依赖和配置保存在`~/.local/share/codex-yard/deployment-backups/markdown-metadata-20261122/`；本次未触发回滚。
 
 ## 11 月 20 日 Yard 升级
 

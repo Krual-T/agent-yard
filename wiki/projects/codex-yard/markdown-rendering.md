@@ -1,13 +1,29 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月21日恢复流式表格、富内容、Office与PDF预览及交互可视化，已部署本机和星曜并同步GitHub
+description: 11月22日补齐上标与文件frontmatter，488项测试通过，已部署本机和星曜并同步公开版86e9a205
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T23:49:00+08:00'
+  at: '2026-11-22T01:34:08+08:00'
 sources:
+  - id: sup-frontmatter-implementation-20261122
+    resource: https://github.com/Krual-T/codex-yard/commit/86e9a205acdc3e88ede6578a39057ac0c8ab576d
+    author: agent:jarvis
+    title: 对话与文件支持HTML和caret上标，Markdown文件恢复独立Metadata区并保留源码
+  - id: sup-frontmatter-validation-20261122
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-metadata-20261122/deployment/validation-summary.json
+    author: agent:jarvis
+    title: 488项测试、屏蔽App的干净构建、桌面与窄屏、真实CLI及SSH文件预览通过
+  - id: sup-frontmatter-local-deployment-20261122
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-metadata-20261122/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 本机01:26部署c7455a0f，保留共享daemon、通知与原端口转发
+  - id: sup-frontmatter-live-smoke-20261122
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-metadata-20261122/deployment/live-smoke.json
+    author: agent:jarvis
+    title: 本机1440px与星曜402px正式HTTPS入口无脚本异常、本站资源失败或横向溢出
   - id: user-feedback
     resource: conversation://codex/01a1fe30-9d3b-73e1-a195-9ec93cee42f8
     author: human:tang-shaokun
@@ -42,7 +58,9 @@ sources:
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
 
-2026年11月21日，汤少坤反馈对话和文件区的多种内容退回源码或显示不完整，要求按旧版行为检查，并主动寻找同类遗漏。随后明确要求接入发现的剩余能力，重新部署本机、同步GitHub并更新星曜。全部已完成：本机运行`79df572b`，GitHub `main`为`b5dff5ef`，星曜保留本地历史并合入至`8fb99402`；三者的Yard源码树一致。
+2026年11月22日，上标与文件frontmatter补充修复已完成。本机运行`c7455a0f`，GitHub `main`为`86e9a205`，星曜已同步相同源码树，运行版本见[星曜部署记录](../../infrastructure/dcf-xingyao-yard.md)。
+
+此前11月21日，汤少坤反馈对话和文件区的多种内容退回源码或显示不完整，要求按旧版行为检查，并主动寻找同类遗漏。随后明确要求接入发现的剩余能力，重新部署本机、同步GitHub并更新星曜；当晚富内容、文档与可视化修复已交付。
 
 根因集中在React迁移后的渲染入口：消息先经简化规则判断是否使用Markdown，省略首尾竖线的合法表格、部分标题、实体与转义会落入纯文本分支；代码块缺少Mermaid和HTML/SVG预览；文件预览把Markdown一律显示为源码；自有表格样式覆盖了原版字号、间距和列对齐。旧版和原先新版都能逐行显示带首尾竖线的标准表格，问题范围应按具体语法与入口判断。
 
@@ -60,6 +78,10 @@ sources:
 
 部署后通过两个正式HTTPS入口复查1440px和402px页面，输入框正常、页面无横向溢出，未出现页面脚本异常或本站资源加载失败。GitHub该提交的[CI](https://github.com/Krual-T/codex-yard/actions/runs/44920873391)已通过。
 
-11月22日，本人追问上标和frontmatter支持情况。对当前部署源码`79df572b`补做隔离浏览器检查，确认`X<sup>2</sup>`和`X^2^`在对话及Markdown文件预览中均按字面显示；公式`$x^{2}$`能生成KaTeX上标。文件顶部YAML frontmatter尚未单独解析，开头`---`成为分隔线，字段与结尾`---`组合成二级标题，正文仍可正常渲染。
+11月22日，本人追问上标和frontmatter支持情况。对更新前部署源码`79df572b`补做隔离浏览器检查，确认`X<sup>2</sup>`和`X^2^`在对话及Markdown文件预览中均按字面显示；公式`$x^{2}$`能生成KaTeX上标。文件顶部YAML frontmatter尚未单独解析，开头`---`成为分隔线，字段与结尾`---`组合成二级标题，正文仍可正常渲染。
 
-同一夹具对照固定旧版`26.1013.40934`：Markdown文件的frontmatter会进入独立的Metadata区，展示`title`和`tags`，正文正常显示；普通HTML和caret上标仍按字面显示。frontmatter是已确认的文件预览迁移遗漏，上标需另外补充支持。这两项在前一轮排查中遗漏，本次只核查并补记，没有修改渲染代码或重新部署。
+同一夹具对照固定旧版`26.1013.40934`：Markdown文件的frontmatter会进入独立的Metadata区，展示`title`和`tags`，正文正常显示；普通HTML和caret上标仍按字面显示。frontmatter是已确认的文件预览迁移遗漏，上标需另外补充支持。这两项在前一轮排查中遗漏；该追问首先触发核查与补记，随后本人明确要求修复并部署。
+
+补充修复后，对话和Markdown文件均支持`<sup>2</sup>`及`^2^`，上标使用原生`sup`元素，嵌套行内格式正常；行内代码、围栏代码、转义字符和数学公式保留各自语义。文件顶部完整的YAML frontmatter进入独立Metadata区，列表、嵌套对象、多行字符串均可读，正文不再出现额外分隔线和字段标题。无效YAML保留原文并继续显示正文；不完整头部保留全部内容，源码模式保留原文件。YAML解析仅随文件预览按需加载，对话中的普通分隔线照常处理。
+
+本机和星曜分别通过类型检查与488项测试。干净源码屏蔽Codex App安装后，桌面及390px暗色Markdown验收通过；真实CLI文件预览和402px SSH文件夹具确认元数据、上标、源码及图片主机路由正确，Office/PDF与HTML回归通过。01:26本机、01:32星曜完成切换，两个正式HTTPS入口复验正常。GitHub公开版`86e9a205`的[CI已通过](https://github.com/Krual-T/codex-yard/actions/runs/44930129266)，发布历史只包含Yard项目。
