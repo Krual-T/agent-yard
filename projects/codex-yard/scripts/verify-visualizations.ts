@@ -87,7 +87,7 @@ root.querySelector('#follow-up').addEventListener('click',()=>window.openai.send
   await frame.locator('#total').filter({ hasText: '70' }).waitFor({ timeout: 60000 });
   checks.push('Refresh restores interaction state through the official renderer');
   await frame.getByRole('heading', { name: '交互可视化验收' }).hover();
-  await page.getByRole('button', { name: '展开可视化预览', exact: true }).click();
+  await page.getByRole('button', { name: /^(?:展开可视化预览|Expand visualization)$/ }).click();
   await page.getByRole('dialog').waitFor();
   await capture('02-expanded');
   await page.keyboard.press('Escape');
@@ -106,7 +106,7 @@ root.querySelector('#follow-up').addEventListener('click',()=>window.openai.send
   checks.push('402px layout has no horizontal overflow');
   await rm(path);
   await page.reload({ waitUntil: 'commit' });
-  await page.getByText('可视化内部发生错误', { exact: true }).waitFor({ timeout: 60000 });
+  await page.getByText(/^(?:可视化内部发生错误|An error occurred inside the visualization)$/).waitFor({ timeout: 60000 });
   await page.getByText('可视化结束', { exact: true }).waitFor();
   await capture('04-missing-file');
   checks.push('An unavailable source displays the original error and keeps the chat readable');

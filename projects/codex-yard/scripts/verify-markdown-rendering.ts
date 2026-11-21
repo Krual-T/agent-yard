@@ -35,9 +35,9 @@ const files = fileDaemonFixture();
 for (const method of ['fs/getMetadata', 'fs/readFile', 'fs/readDirectory']) fake.handlers.set(method, params => files(method, params));
 const id = '00000000-0000-4000-8000-000000000001';
 const thread = fixtureThread(id, root, { name: 'Markdown rendering fixture',
-  turns: [fixtureTurn('setext', [agentItem('setext', 'Setext heading\n==============')]),
+  turns: [...(reference ? [] : [fixtureTurn('setext', [agentItem('setext', 'Setext heading\n==============')]),
     fixtureTurn('entities', [agentItem('entities', 'Standalone &amp; entity.')]),
-    fixtureTurn('escape', [agentItem('escape', 'Escaped\\.')]),
+    fixtureTurn('escape', [agentItem('escape', 'Escaped\\.')])]),
     fixtureTurn('saved', [{ ...agentItem('saved-answer', answer), phase: 'final_answer' }])] });
 fake.threads.set(id, thread);
 const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
@@ -70,7 +70,7 @@ async function openChat() {
 }
 try {
   await openChat();
-  await transcript.locator('table').first().scrollIntoViewIfNeeded();
+  await transcript.locator('table').first().evaluate(element => element.scrollIntoView({ block: 'center' }));
   report.static = await transcript.evaluate(element => ({ text: element.textContent,
     checkboxes: [...element.querySelectorAll('input[type="checkbox"]')].map(input => (input as HTMLInputElement).checked),
     table: [...element.querySelectorAll('th,td')].map(cell => {
@@ -79,7 +79,7 @@ try {
     }), svg: element.querySelectorAll('[data-code-block] svg').length,
   }));
   await page.screenshot({ path: join(output, 'table.png') });
-  if (reference) await transcript.locator('[data-markdown-copy-text*="flowchart"]').first().scrollIntoViewIfNeeded();
+  if (reference) await transcript.locator('[data-markdown-copy-text*="flowchart"]').first().evaluate(element => element.scrollIntoView({ block: 'center' }));
   await transcript.getByText('Start', { exact: true }).first().waitFor({ timeout: probe ? 1500 : 15_000 }).catch(error => { if (!probe) throw error; });
   await writeFile(join(output, 'static.html'), await transcript.innerHTML());
   if (!probe) {
@@ -91,11 +91,11 @@ try {
     const diagram = transcript.getByRole('img', { name: 'Mermaid diagram', exact: true });
     await (reference ? diagram : diagram.locator('svg')).waitFor();
     checks.push('Entities, line breaks, task lists, code, Mermaid and inline/block math render');
-    await transcript.getByRole('heading', { name: 'Setext heading', exact: true }).waitFor();
-    await transcript.getByText('Standalone & entity.', { exact: true }).waitFor();
-    await transcript.getByText('Escaped.', { exact: true }).waitFor();
-    checks.push('Each message parses Markdown even without the usual heading, fence or table markers');
     if (!reference) {
+      await transcript.getByRole('heading', { name: 'Setext heading', exact: true }).waitFor();
+      await transcript.getByText('Standalone & entity.', { exact: true }).waitFor();
+      await transcript.getByText('Escaped.', { exact: true }).waitFor();
+      checks.push('Each message parses Markdown even without the usual heading, fence or table markers');
       const rectangle = transcript.getByRole('img', { name: 'Mermaid diagram', exact: true }).locator('g.node rect').first();
       const before = await rectangle.evaluate(element => getComputedStyle(element).fill);
       const theme = await page.evaluate(() => document.documentElement.dataset.theme);
