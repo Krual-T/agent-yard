@@ -8,6 +8,9 @@ generated:
   by: agent:jarvis
   at: '2026-11-22T00:43:28+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-22-0043-v112-nima-progress
+    title: 实时核查22轮CSV、进程及完整last，global_step3916、早停wait_count9/12，第23轮进行中；双best仍为第19与第13轮
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-22-0043-nima-expert-progress
     title: 本人再次查询专家进度；反光完成首轮验证，F1为81.0515%、Macro-MAE为0.164286，第2轮已落盘step699，控制器与训练存活
     author: agent:jarvis
@@ -135,6 +138,17 @@ sources:
 正式产物根为`/data1/tsk/cyanobacteria_mae/classification-severity-v112-nima-20261121/`：`data/protocol.json`与`data/source/review.sqlite3`保存冻结数据；`preparation.json`保存划分与标签核验；`recipe-verification.json`保存配方、依赖和短测重载结果；`launch.json`、`sequence.json`记录启动与队列状态；逐轮指标在`runs/nima_emd/csv/`，训练日志在`logs/nima_emd.log`，最终独立验证在`reports/nima_emd/{macro_mae,macro_f1}/`。
 
 本次人工复核查看了此前全量NIMA预测，其中包含固定测试来源，相关背景已写入`annotation_review_exposure`。本轮正式训练不执行测试推理，测试结果不参与选模。
+
+### 00:43进度：完成22轮，第23轮进行中（2026-11-22）
+
+00:43只读核查正式任务的CSV、TensorBoard及进程，已完成22轮，第23轮末段／验证结果尚未写出；控制器163006与训练163489仍存活，无错误或资源等待。以下延续下方同期对照口径，各版按各自冻结标签计分：
+
+| 轮次 | v1.1.1 Macro-F1 ↑ | v1.1.2 Macro-F1 ↑ | v1.1.1 Macro-MAE ↓ | v1.1.2 Macro-MAE ↓ | v1.1.2准确率 ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 21 | 77.7104% | 87.7865% | 0.247737 | 0.133813 | 87.4648% |
+| 22 | 76.2154% | 88.2609% | 0.267847 | 0.128394 | 87.8873% |
+
+第22轮F1比第21轮回升0.4744个百分点，跨至少两级错误仍为6/710张。当前最佳Macro-F1仍是第19轮88.6787%，最佳Macro-MAE仍是第13轮0.102491。CPU读取last确认完整第22轮、global_step3916，早停wait_count为9/12；后续若连续3轮Macro-MAE仍未改善，将按原配置自动早停。第21、22轮记录耗时分别为18.9、22.5分钟，运行配方保持原样。
 
 ### 前20轮结果与v1.1.1同期对照（2026-11-21 23:43）
 
