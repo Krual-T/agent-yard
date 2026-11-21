@@ -1,13 +1,17 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日附件交接与网页重试已部署；22:50确认桌面终端来自前台启动任务，Yard服务健康，隐藏常驻启动待处理
+description: 11月21日23:12已改Yard隐藏常驻，配置登录自启、重试和日志；内部8766，原HTTPS8765可用，桌面终端已消失
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T22:52:11+08:00'
+  at: '2026-11-21T23:12:33+08:00'
 sources:
+  - id: background-resident-deployment-20261121
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/background-service-20261121-230358/result.json
+    author: agent:jarvis
+    title: 隐藏常驻启动部署，内部端口分离，SSH断开后的健康、单实例与桌面窗口验收
   - id: foreground-terminal-diagnosis-20261121
     resource: command://ssh/dcf-xingyao/2026-11-21-yard-foreground-terminal-readonly-inspection
     author: agent:jarvis
@@ -151,7 +155,7 @@ Computer Use、Browser、Chrome 的九项新钩子在正式后端仍为 `untrust
 
 按本人新要求，Kimi WebBridge 后台、目录、Windows/WSL Skills 已删除，10086 端口已关闭。备份在 `%LOCALAPPDATA%\CodexYard\Backups\kimi-webbridge-20261121`。Kimi Chrome 扩展 `fldmhceldgbpfpkbgopacenieobmligc` 仍在：原 Computer Use 的浏览器 URL 校验拒绝继续操作后已停止，没有改用其他方式处理 Chrome。个人 Chrome 官方扩展缺失及这项残留需分别处理。
 
-运行文件与配置的备份、安装结果及验证保存在 `~/.local/share/codex-yard/deployment-backups/20261121-original-tools/`，最终代码更新记录在其 `final-deploy-3-session-skills/`，Windows Computer 安装目录有独立 `restore.ps1`。本轮发现 WSL 进程随 SSH 会话结束退出，现用当前用户的 `Codex Yard WSL - foreground` 计划任务持有前台启动入口，服务在 SSH 退出后继续运行；该任务尚未设置登录触发，原登录启动项保留，未做重启机器验收。没有改 WSL 网络模式或防火墙。最终 Skill 清单另报告一条旧 `openai-primary-runtime` 市场路径仍指向 Windows `C:\Users\Clingmoon\.cache\codex-runtimes\…`，在 WSL 中 ENOENT；保留此共享配置，新的八包独立目录正常。Draw.io 启动失败、OpenAI 文档 MCP 403、缺失 SSH alias、旧 cwd 等仍按下文历史证据跟进。
+运行文件与配置的备份、安装结果及验证保存在 `~/.local/share/codex-yard/deployment-backups/20261121-original-tools/`，最终代码更新记录在其 `final-deploy-3-session-skills/`，Windows Computer 安装目录有独立 `restore.ps1`。独立能力部署时发现 WSL 进程随 SSH 会话结束退出，曾使用当前用户的前台计划任务保活；23:09 已将同一任务改为隐藏常驻并增加登录触发，见下方后台启动记录。没有改 WSL 网络模式或防火墙。最终 Skill 清单另报告一条旧 `openai-primary-runtime` 市场路径仍指向 Windows `C:\Users\Clingmoon\.cache\codex-runtimes\…`，在 WSL 中 ENOENT；保留此共享配置，新的八包独立目录正常。Draw.io 启动失败、OpenAI 文档 MCP 403、缺失 SSH alias、旧 cwd 等仍按下文历史证据跟进。
 
 ## 11 月 21 日：三端共用一个后端
 
@@ -166,7 +170,7 @@ Computer Use、Browser、Chrome 的九项新钩子在正式后端仍为 `untrust
 
 `18766` 由独立 Linux Node 进程 `248350` 转发到唯一的 Unix socket，只绑定 `127.0.0.1`。它负责协议转发，没有单独的模型后端或会话目录。daemon 的更新进程为 `248295`。先前的两个 daemon、两个更新进程及 App 自管 WSL stdio 后端均已停止；没有改 App 安装包。
 
-公共启动入口为 `/home/clingmoon/.local/bin/codex-backend-start`。Yard 的 Windows 登录启动项继续调用 `codex-yard-start`，后者先启动或复用公共后端与转发入口，并显式设置 Linux PATH。Windows 用户级 `CODEX_HOME` 及 `WSLENV` 中原有 `CODEX_HOME/p` 已移除；Windows App 的界面偏好仍使用默认 Windows 用户目录。认证文件已保存到 Linux 权威 home，权限为 `0600`，不再通过符号链接读取 Windows 认证文件。新 daemon 没有继承旧进程的 `7897` 代理环境；Clash 与 WSL 网络模式未调整。
+公共启动入口为 `/home/clingmoon/.local/bin/codex-backend-start`。Yard 的 `codex-yard-start` 先启动或复用公共后端与转发入口，并显式设置 Linux PATH；Windows 登录触发及隐藏常驻方式见下方后台启动记录。Windows 用户级 `CODEX_HOME` 及 `WSLENV` 中原有 `CODEX_HOME/p` 已移除；Windows App 的界面偏好仍使用默认 Windows 用户目录。认证文件已保存到 Linux 权威 home，权限为 `0600`，不再通过符号链接读取 Windows 认证文件。新 daemon 没有继承旧进程的 `7897` 代理环境；Clash 与 WSL 网络模式未调整。
 
 ### 迁移与回退
 
@@ -280,7 +284,17 @@ Windows 原版 App→同机 WSL 的兼容候选是在既有 18766 入口增加�
 
 前台脚本最终执行 `npm start`，终端承载服务并持续显示日志，因此每次运行这个入口都会出现并保留窗口。该任务没有触发器，失败重试次数为零；Task Scheduler 的 Operational 日志关闭，历史反复弹出的次数及调用来源尚未核验。截图中构建成功，`.local/chrome.env` 通过 `--env-file-if-exists` 可选读取，缺少时继续启动。
 
-登录启动项 `Codex Yard.lnk` 仍调用 `Start-Yard-Hidden.vbs`，其 `WScript.Shell.Run(..., 0, True)` 隐藏启动 `codex-yard-start --background`；当前显示的窗口由另一条前台计划任务产生。前台任务用于此前 SSH 结束后 WSL 服务退出的保活处理。建议保留常驻生命周期、隐藏 Windows 启动窗口并将输出写入日志，完成后实测 SSH 断开与重新登录。本轮只诊断，未修改远端任务或脚本、未重启服务；当前窗口宜最小化，关闭可能中断 Yard 网页服务。[只读核查](command://ssh/dcf-xingyao/2026-11-21-yard-foreground-terminal-readonly-inspection)
+当时的登录启动项 `Codex Yard.lnk` 调用 `Start-Yard-Hidden.vbs`，通过 `WScript.Shell.Run(..., 0, True)` 隐藏启动 `codex-yard-start --background`；显示的窗口由另一条前台计划任务产生。22:50 完成只读诊断后，建议保留常驻生命周期、隐藏 Windows 启动窗口并将输出写入日志。本人随后确认修改，已完成下述切换。[只读核查](command://ssh/dcf-xingyao/2026-11-21-yard-foreground-terminal-readonly-inspection)
+
+### 23:09：隐藏常驻启动已部署
+
+本人明确要求改成后台常驻后，保留 `Codex Yard WSL - foreground` 任务名称，执行入口改为 `wscript.exe //B //NoLogo "%LOCALAPPDATA%\CodexYard\Start-Yard-Hidden.vbs"`。VBS 以隐藏窗口、等待退出的方式持有 WSL 的 `codex-yard-start --foreground`，输出追加到 `/home/clingmoon/projects/codex-yard/.local/server.log`，启动与退出写入 Windows `Startup.log`。任务以 Clingmoon 已登录会话、Limited 权限运行，新增该用户登录触发、无限运行时间、失败后每隔一分钟重启、最多三次，保留单实例策略；脚本自身沿用最多三次、间隔十秒的失败重试。旧 Startup 文件夹的重复快捷方式已备份并移除，手动 `Start-Yard.cmd` 改为调用同一任务。
+
+为避开已有的 Windows/WSL 同号端口重绑故障，`.env` 和启动健康检查统一改为内部 HTTP `127.0.0.1:8766`，Tailscale HTTPS `8765` 的上游同步改为该地址。原 [HTTPS 访问地址](https://clingmoon-xingyao.taildeb999.ts.net:8765/) 保持可用；本机直连 HTTP 改用 `8766`。Yard 源码仍为 `62ca0900`，正式 Git 工作区干净。
+
+切换前五个已加载会话均为 `idle`、待发队列为空，调度器执行数和请求数均为零；持有现有部署锁与服务更新锁执行。23:12 验证：SSH 部署连接结束后正式 HTTPS 状态正常；网页 PID `101902`，共享 CLI `0.171.0` daemon PID `67` 及启动标识保持原值，Windows App PID `17132` 仍连接 `18766`。在 Session 1 枚举得到可见终端窗口为零，原窗口已消失；后台 WScript 宿主只有一个，重复启动后网页 PID 保持不变。通知仍有一台订阅设备，定时调度器正常；两个临时验证任务已清理。登录自启和失败重试已核对配置，未重启整机或注销当前用户验收。
+
+Linux 配置备份及结果在 `~/.local/share/codex-yard/deployment-backups/background-service-20261121-230358/`，目录 `0700`、含凭证的 `.env` 备份 `0600`；Windows 任务、入口、Serve 备份及桌面验证在 `%LOCALAPPDATA%\CodexYard\Backups\background-service-20261121-230358\`。其 `restore.ps1` 会检查空闲状态，恢复原配置、前台任务和 HTTPS 上游。回滚脚本已做语法检查，未在线执行回滚。
 
 ## 11 月 20 日 Yard 升级
 
