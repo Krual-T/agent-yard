@@ -1,13 +1,19 @@
 ---
 type: Note
 title: 蓝藻五级分割区域编辑器
-description: 11月21日12:03已更新7860：勾选即显示、取消即隐藏，移除分区眼睛按钮；确认候选后保留独立分区
+description: 11月21日18:18已移除分割SAM3选项与运行配置，保留E0；勾选显隐、候选独立分区与现有编辑功能延续
 status: stable
 tags: [cyanobacteria, segmentation, annotation]
 generated:
   by: agent:jarvis
-  at: '2026-11-21T12:08:24+08:00'
+  at: '2026-11-21T18:26:48+08:00'
 sources:
+  - resource: conversation://codex/01a1fd48-a2eb-7f23-87bb-fc4a87828b6d
+    title: 本人明确分割SAM3可以去掉，已经不需要
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-remove-segmentation-sam3
+    title: dbe370a快进main，18:18静态移除SAM3选项并原子更新模型配置，7860原进程保持运行
+    author: agent:jarvis
   - resource: conversation://lifekernel/2026-11-21-segmentation-selection-visibility
     title: 本人再次明确可见性由勾选表示，反馈新增眼睛按钮及未选中却显示覆盖层
     author: human:tang-shaokun
@@ -103,6 +109,12 @@ sources:
 2026-11-20，正式7860已增加独立的v1.3“自动五类分割”，qirz有5张待复核预标；数据、实际效果、DINOv2覆盖与上线核验统一见[自动分割试点](auto-annotation-pilot.md)。既有版本继续使用下述编辑方式。
 
 本页保存区域编辑的操作规则与交互演变。五级人工版为v1.2、DeepLab辅助版为v1.2.1；数据隔离约定见[标注工作台](classification-review.md#数据隔离与性能改造2026-11-15已上线)。下文的PID、提交号、旧库路径和检查结果保留各次发布时点；现行服务已于11月15日晚完成数据隔离改造。
+
+## 移除SAM3辅助分割（2026-11-21，18:18已上线7860）
+
+本人明确分割SAM3已不需要。提交`dbe370a`已快进合入R740本地main，页面的辅助分割模型只保留E0；`datasets/segmentation/runtime/models.json`原子移除`sam3`配置。运行配置由现有服务按请求读取，后续启动也使用该配置。切换前确认没有常驻SAM3进程或活动SAM3任务，7860进程4155496持续运行，无须重启。18个原有修改或未跟踪文件逐字节保留，健康检查通过；177项项目CPU回归、20项工作台测试通过。
+
+原模型配置、改动前源码和发布记录在R740`/data1/tsk/cyanobacteria_mae/classification-severity-v112-nima-20261121/sam3-removal-20261121T101846Z/`及其上级`sam3-removal.json`。历史试验、权重和已保存标注继续归档。11月14日起的双模型常驻与推理记录保留为当时状态。
 
 ## 勾选与显示恢复同步（2026-11-21，12:03已上线7860）
 

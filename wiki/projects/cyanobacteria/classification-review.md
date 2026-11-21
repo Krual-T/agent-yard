@@ -1,18 +1,21 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: 11月21日v1.1.2 NIMA复核版已上线7860，固定对比v1.1.1人工标签；4161张中754张分歧，支持交集筛选、连续翻页与回看改标
+description: 11月21日v1.1.2分歧复核已完成并冻结NIMA重训；逐轮固定上一版标签对照，修订存新版本，分割SAM3已移除
 status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
-  at: '2026-11-21T17:25:49+08:00'
+  at: '2026-11-21T18:26:48+08:00'
 sources:
+  - resource: classification-severity-training.md
+    title: v1.1.2复核完成后的冻结数据、固定划分与NIMA正式重训记录
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-classification-v112-nima-review
     title: 4161张NIMA全量预测、v1.1.1冻结基线核验、v1.1.2交集筛选翻页改标验收及7860切换，9个数据库备份并逐表保留
     author: agent:jarvis
   - resource: conversation://codex/01a1fd48-a2eb-7f23-87bb-fc4a87828b6d
-    title: 本人要求新建v1.1.2 NIMA复核，明确对比上一版人工标签，并要求记住逐轮区分人工错标与模型错分的迭代流程
+    title: 本人要求v1.1.2对比上一版标签、记录逐轮判错流程，随后确认复核完成并要求NIMA重训与移除分割SAM3
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-nima-review-navigation
     title: NIMA第13轮710张验证预测逐图核对、重度中度清单及缩略图、172项CPU与43项分类账号测试、连续翻页浏览器验证
@@ -205,7 +208,7 @@ R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69m
 
 源码分支为 `user/tangshaokun/classification-v112-nima-review`，提交 `e7667224fdcd0bb61c3571658cdd508864cd9c6f`；172项项目CPU回归、27项分类与导航测试、20项账号集成测试、Ruff和JS语法检查通过。本人确认“已保存并停写，现在更新”后，17:20停止原7860进程组，备份3个分类版本、5个分割版本及账号库共9个数据库，再快进合入R740本地main并重新启动。启动后9库的人工标签、分割掩膜、历史、账号与分工数据逐表逐行核对保留，临时登录会话与登录尝试未做逐行对照；主目录原有18个修改或未跟踪文件逐字节保留。健康入口200并列出v1.1.2，登录页200，匿名业务与静态请求按现有鉴权返回401。原分割页面已重新连接。上线核验未向正式库提交测试标签。
 
-17:24收尾检查发现SAM3预加载未成功：GPU0约9959 MiB空闲，低于既有启动门槛11000 MiB，其他GPU任务继续保留。分割页面的保存与聚类已成功完成请求；分类复核读取预先生成的NIMA预测。该显存限制已进入部署记录。任务工作树无进程占用、仅剩可重建测试缓存；因Docker挂载查询无权限、免密sudo不可用，按回收规则暂留工作树，待可核对容器占用后再回收。
+17:24收尾检查发现SAM3预加载未成功：GPU0约9959 MiB空闲，低于既有启动门槛11000 MiB，其他GPU任务继续保留。分割页面的保存与聚类已成功完成请求；分类复核读取预先生成的NIMA预测。18:18按本人后续要求移除SAM3，现行模型与配置见[分割编辑器](segmentation-editor.md#移除sam3辅助分割2026-11-211818已上线7860)。本次复核功能的任务工作树无进程占用、仅剩可重建测试缓存；因Docker挂载查询无权限、免密sudo不可用，按回收规则暂留，待可核对容器占用后再回收。
 
 预测、版本核验、浏览器结果与截图、源码备份、部署及恢复计划统一保存在R740 `/data1/tsk/cyanobacteria_mae/classification-v112-nima-review-20261121/`。`deployment-plan.json`记录已完成切换；`deploy-20261121T092034Z/`保存9库备份、逐表核对、启动日志与健康结果。验收脚本最初把匿名工作台请求预期为200，核对既有鉴权逻辑后已修正为401，无须再次重启。恢复时先保存最新数据，只恢复对应源码，保留v1.1.2及后续人工修订。
 
@@ -248,6 +251,8 @@ R740独立分支 `user/tangshaokun/classification-nima-review-navigation` 已提
 
 ## 当前分类标签
 
+**2026-11-21，本人确认v1.1.2已经标注完成，要求使用NIMA重新训练。** 本轮分歧图的人工决定和上一版继承标签已冻结为独立v1.1.2训练快照；18:22正式训练启动，标签分布、固定日期划分与进程入口见[v1.1.2 NIMA重训](classification-severity-training.md#v112nima原图重训2026-11-211822已启动)。在线库继续独立保存后续修订。
+
 **2026-11-20 21:04，本人新一轮分类复核后的有效标签已冻结为v1.1.1，并于21:08启动SigLIP2 E0重训。** 发布采用本轮新人工标签优先、其余沿用冻结v1.1人工基线的规则，逐张记录标签来源。快照、类别分布、固定划分和训练进程统一见[本轮训练记录](classification-severity-training.md#v111分歧复核后的e0重训2026-11-20)。网页继续在原v1.1复核轮次写入，v1.1.1是独立发布快照；后续在线修改另行保存，不会进入本次冻结训练。
 
 **2026-11-19，汤少坤确认分类 v1.1 已重新标注完毕。** 同日只读查询主标注库确认 `4161/4161` 张的 `label` 均非空，0—4级分别为821、770、1507、849、214张。本人要求按此前代码重训E0，并继续有序分类研究；已冻结独立SQLite快照和新清单，运行配置、当前进度及后续查询入口见[五级分类E0训练](classification-severity-training.md)。上述数量为本日快照。
@@ -278,11 +283,11 @@ R740独立分支 `user/tangshaokun/classification-nima-review-navigation` 已提
 
 ## 数据与操作
 
-分类原图原来源为 `/data1/tsk/cyanobacteria_mae/蓝藻-分类/cls_dataset`，4161张已复制并逐字节核对到新数据集raw。当前预测采用上方11月20日的SigLIP2 E0全量预测。此前页面采用2026-10-20的ConvNeXtV2全量复测：`experiments/cls-legacy-full-20261020-9jxj8ado/predictions.jsonl`，当时已核对全部路径覆盖，881张预测与原标注不一致；该来源已作为历史保留。页面显示模型来源、日期和预测概率；预测作为人工复核参考。既有分类模型复测背景见[分类恢复记录](classification-recovery.md)。
+分类原图原来源为 `/data1/tsk/cyanobacteria_mae/蓝藻-分类/cls_dataset`，4161张已复制并逐字节核对到新数据集raw。当前v1.1.2页面使用上方11月21日NIMA第13轮EMA的全量预测；v1.1保留11月20日SigLIP2 E0预测。更早页面采用2026-10-20的ConvNeXtV2全量复测：`experiments/cls-legacy-full-20261020-9jxj8ado/predictions.jsonl`，当时已核对全部路径覆盖，881张预测与原标注不一致；该来源已作为历史保留。页面显示模型来源、日期和预测概率；预测作为人工复核参考。既有分类模型复测背景见[分类恢复记录](classification-recovery.md)。
 
 11月13日初版分类页面中图片居左，右侧依次为原标注、模型预测和上述五个新标签按钮。图片标题栏左侧显示编号与文件名，中间放筛选、前后翻页和编号输入，右侧放原图放大；编号输入后按回车跳转。页面右上角导出标注，“跳过”和“撤销上次”并排放在类别按钮下方，跳过的图片保持待复核。点击类别或按0—4保存并进入下一张，默认优先显示预测不一致且概率较高的图片。初版提供待复核／不一致待复核／已复核／全部筛选，11月20日上线的新版筛选见上方新轮次记录。
 
-当前主标注库为 `/data1/tsk/cyanobacteria_mae/datasets/classification/annotations/v1.1/review.sqlite3`，旧 `/data1/tsk/cyanobacteria_mae/classification-review-20261113/` 已停止在线写入并保留。自11月20日新轮次起，`samples.original_label`冻结切换时的v1.1人工决定，`prediction`保存SigLIP2预测，`label`单独保存本轮人工新标注；`label`为空表示尚未复核。`events`逐条保存新轮次、修改前后的类别与撤销记录，修订号和时间继续保留。`metadata`记录有序类别、标签版本、预测来源、轮次和旧库备份位置。
+当前v1.1.2主标注库为 `/data1/tsk/cyanobacteria_mae/datasets/classification/annotations/v1.1.2/review.sqlite3`；`samples.original_label`冻结v1.1.1人工基线，`prediction`保存NIMA预测，`label`单独保存本轮人工新标注，空值表示本轮未复核并沿用基线。v1.1旧轮次继续独立保存在同级目录。旧 `/data1/tsk/cyanobacteria_mae/classification-review-20261113/` 已停止在线写入并保留。`events`逐条保存新轮次、修改前后的类别与撤销记录，修订号和时间继续保留；`metadata`记录有序类别、标签版本、预测来源、轮次和旧库备份位置。
 
 切换新标签时的完整旧库保存在同一批次的 `backups/before-severity-20261113T090943579390Z/review.sqlite3`，原格式的原标注、预测、人工决定及历史均可从该副本恢复。主库同步换算所有标签和概率顺序，保留4161张图片、492张已复核决定及532条历史事件；分割数据在服务切换前后逐条一致。原图和旧分类目录保持原样，作为图像来源及历史溯源。
 

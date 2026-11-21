@@ -1,13 +1,19 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日16:44已启动低对比NIMA专家；暗光按要求停止于8个完整轮次，双best及last保留，后续反光、pooled和路由自动接续
+description: 11月21日18:22已在R740 GPU1启动v1.1.2 NIMA原图重训，冻结754张复核与400张改类；v1.1.1专家队列独立继续
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T08:51:12+00:00
+  at: '2026-11-21T18:26:48+08:00'
 sources:
+  - resource: conversation://codex/01a1fd48-a2eb-7f23-87bb-fc4a87828b6d
+    title: 本人确认v1.1.2已标注完成，要求用NIMA再训练该版本模型，并移除分割SAM3
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-classification-v112-nima-training
+    title: v1.1.2一致快照、固定划分逐图核验、177项CPU回归、GPU两轮短测和严格重载，18:22启动NIMA正式训练
+    author: agent:jarvis
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
     author: human:tang-shaokun
@@ -95,6 +101,28 @@ sources:
 ---
 
 # 蓝藻五级严重程度分类训练
+
+## v1.1.2：NIMA原图重训（2026-11-21，18:22已启动）
+
+本人确认v1.1.2标注完成并要求重新训练NIMA；消息中的“NIAM”按本轮已选NIMA理解。18:17:46从独立v1.1.2在线库取得一致SQLite快照：754张上一版人工与NIMA预测有分歧的图片全部复核，其中400张改类；其余3407张沿用冻结的v1.1.1人工基线。4161张有效标签取`coalesce(label, original_label)`，0—4级总数为`[724,754,1883,686,114]`。在线后续修改继续单独保存。
+
+本轮继承v1.1.1清单的图片来源、顺序和日期组，614张缺少可靠日期的图片继续排除。各行标签、版本和来源与冻结库逐张核对；训练、验证、测试分别有178、67、77张标签变化。划分如下：
+
+| 集合 | 图片数 | 日期数 | 0无水华 | 1无明显水华 | 2轻度 | 3中度 | 4重度 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| expert_train | 2128 | 37 | 393 | 343 | 927 | 406 | 59 |
+| val | 710 | 25 | 122 | 138 | 313 | 117 | 20 |
+| test | 709 | 22 | 126 | 106 | 331 | 128 | 18 |
+
+模型采用SigLIP2 Base五视图与NIMA式EMD，沿用既有全场景原图配方，从同一外部图像预训练重新初始化分类头、优化器及EMA。骨干／头学习率为5e-6／1e-4，最低5e-7；冻结骨干5轮、预热3轮，batch2×累积6、16-mixed、种子42，保留RandAugment、MixUp、EMA和辅助任务。类别权重从本轮训练标签重新计算。最多60轮，验证Macro-MAE早停patience12，分别保存Macro-MAE最小、Macro-F1最大的best；完成后队列自动严格重载并独立验证双best。
+
+177项项目CPU回归、20项工作台测试和Ruff通过。GPU短测在独立`preflight/`输出中跑两轮，每轮2个训练batch和1个验证batch，解冻骨干检查完整训练路径；两份best和last均严格重载成功，短测结果排除正式方法比较。依赖保留torch2.5.1+cu121、torchvision0.20.1+cu121、Lightning2.5.6、Hydra1.3.2、timm1.0.28。
+
+18:22:10启动正式控制器163006，训练进程163489于18:22:23进入运行，R740 GPU1显存上限45%，各阶段启动前至少12288 MiB空闲。源码工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v112-nima-training`，分支`user/tangshaokun/classification-v112-nima-training`，提交`dbe370a79481b61b81d47dd4a7ef4174ad2fe156`已快进合入本地main；训练期间保留该工作树。v1.1.1专家队列继续使用原冻结来源运行。
+
+正式产物根为`/data1/tsk/cyanobacteria_mae/classification-severity-v112-nima-20261121/`：`data/protocol.json`与`data/source/review.sqlite3`保存冻结数据；`preparation.json`保存划分与标签核验；`recipe-verification.json`保存配方、依赖和短测重载结果；`launch.json`、`sequence.json`记录启动与队列状态；逐轮指标在`runs/nima_emd/csv/`，训练日志在`logs/nima_emd.log`，最终独立验证在`reports/nima_emd/{macro_mae,macro_f1}/`。
+
+本次人工复核查看了此前全量NIMA预测，其中包含固定测试来源，相关背景已写入`annotation_review_exposure`。本轮正式训练不执行测试推理，测试结果不参与选模。
 
 ## v1.1.1 NIMA场景专家与路由（2026-11-21）
 
