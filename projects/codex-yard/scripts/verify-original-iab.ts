@@ -17,6 +17,7 @@ import { record } from '../src/native/protocol.ts';
 import type { RpcMessage } from '../lib/codex-protocol.ts';
 
 const root = await mkdtemp('/tmp/yard-iab-'), home = join(root, 'home'), workspace = join(root, 'workspace'), socket = join(root, 'codex.sock');
+const codex = process.env.AGENTS_TEST_CODEX_BIN || process.env.AGENTS_CODEX_BIN || 'codex';
 const evidence = resolve(process.env.AGENTS_IAB_EVIDENCE || '.local/original-iab');
 await Promise.all([mkdir(home), mkdir(workspace), mkdir(evidence, { recursive: true })]);
 const checks: string[] = [], events: RpcMessage[] = [], report: Record<string, unknown> = { checks, externalModelRequests: 0 };
@@ -91,7 +92,7 @@ requires_openai_auth=false
 code_mode=false
 plugins=true
 `);
-  child = spawn(process.env.AGENTS_TEST_CODEX_BIN || 'codex', ['app-server', '--listen', 'unix://' + socket], { env: { ...process.env, CODEX_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'] });
+  child = spawn(codex, ['app-server', '--listen', 'unix://' + socket], { env: { ...process.env, CODEX_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'] });
   let launchError: Error | undefined;
   exited = new Promise(resolve => child!.once('close', () => resolve()));
   child.once('error', error => { launchError = error; });
@@ -107,7 +108,8 @@ plugins=true
   assert.equal(browserHooks.length, 3);
   await backend.request('config/batchWrite', { edits: browserHooks.map(hook => ({ keyPath: `hooks.state.${JSON.stringify(hook.key)}.trusted_hash`, value: hook.currentHash, mergeStrategy: 'upsert' })), filePath: null, expectedVersion: null, reloadUserConfig: true });
   const config = nodeReplConfig({ mcp_servers: { node_repl: { tools: { js: { approval_mode: 'approve' } } } } }, {
-    ...process.env, YARD_IAB_SOCKET: iab.socketPath, YARD_BROWSER_BACKEND_PATHS: iab.socketPath,
+    ...process.env, AGENTS_CODEX_BIN: codex, CODEX_HOME: home,
+    YARD_IAB_SOCKET: iab.socketPath, YARD_BROWSER_BACKEND_PATHS: iab.socketPath,
   }, ['browser@codex-yard']);
   config['mcp_servers.node_repl'].env.BROWSER_USE_DISABLE_AMBIENT_NETWORK = '1';
   const started = await backend.request('thread/start', { cwd: workspace, ephemeral: true, config }), threadId = started.thread.id;

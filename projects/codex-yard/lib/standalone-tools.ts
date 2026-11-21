@@ -1,5 +1,6 @@
 import { constants, accessSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
 import { projectRoot } from './app-resources.ts';
 import { isRecord } from './codex-protocol.ts';
 
@@ -42,6 +43,7 @@ export function nodeReplConfig(effective: Record<string, unknown>, env: NodeJS.P
       NODE_REPL_NODE_PATH: env.YARD_NODE_REPL_NODE || process.execPath,
       PATH: [dirname(env.YARD_NODE_REPL_NODE || process.execPath), String(cleanEnv.PATH || env.PATH || process.env.PATH || '')].join(delimiter),
       CODEX_CLI_PATH: codexExecutable(env),
+      CODEX_HOME: env.CODEX_HOME || join(homedir(), '.codex'),
       NODE_REPL_NODE_MODULE_DIRS: modules,
       NODE_REPL_TRUSTED_CODE_PATHS: [modules, join(projectRoot, 'lib'), ...(browser ? [join(projectRoot, 'plugins/browser'), join(projectRoot, 'plugins/chrome')] : [])].join(delimiter),
       NODE_REPL_TRUSTED_SERVICES: JSON.stringify({ ...sky, ...(browser ? { browser: browserService } : {}) }),

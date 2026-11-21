@@ -64,6 +64,8 @@ await Promise.all([new Promise<void>(r => provider.listen(0, '127.0.0.1', r)), n
 const providerPort = (provider.address() as { port: number }).port, siteOrigin = 'http://127.0.0.1:' + (site.address() as { port: number }).port;
 const executable = process.env.AGENTS_TEST_CHROMIUM || join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome');
 const oldExecutable = process.env.YARD_BROWSER_EXECUTABLE, oldHeadless = process.env.YARD_BROWSER_HEADLESS;
+const oldCodex = process.env.AGENTS_CODEX_BIN;
+const codex = process.env.AGENTS_TEST_CODEX_BIN || oldCodex || 'codex';
 let child: ReturnType<typeof spawn> | undefined, exited: Promise<void> | undefined;
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, web: WebSocket | undefined, browser: Browser | undefined, page: Page | undefined;
 async function until(predicate: () => boolean | Promise<boolean>, label: string, timeout = 30_000) {
@@ -103,7 +105,10 @@ plugins=true
     await chmod(wrapper, 0o700); process.env.YARD_BROWSER_EXECUTABLE = wrapper;
   } else process.env.YARD_BROWSER_EXECUTABLE = executable;
   process.env.YARD_BROWSER_HEADLESS = 'true';
-  child = spawn(process.env.AGENTS_TEST_CODEX_BIN || 'codex', ['app-server', '--listen', 'unix://' + socketPath], { env: { ...process.env, CODEX_HOME: codexHome }, stdio: ['ignore', 'ignore', 'pipe'] });
+  // The native REPL's config helper must use the same independent CLI as the
+  // backend, including when the caller selects only AGENTS_TEST_CODEX_BIN.
+  process.env.AGENTS_CODEX_BIN = codex;
+  child = spawn(codex, ['app-server', '--listen', 'unix://' + socketPath], { env: { ...process.env, CODEX_HOME: codexHome }, stdio: ['ignore', 'ignore', 'pipe'] });
   let launchError: Error | undefined;
   exited = new Promise(resolve => child!.once('close', () => resolve())); child.once('error', error => { launchError = error; });
   child.stderr!.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-12000); });
@@ -195,5 +200,6 @@ plugins=true
   await Promise.all([new Promise<void>(r => site.close(() => r())), new Promise<void>(r => provider.close(() => r()))]);
   if (oldExecutable === undefined) delete process.env.YARD_BROWSER_EXECUTABLE; else process.env.YARD_BROWSER_EXECUTABLE = oldExecutable;
   if (oldHeadless === undefined) delete process.env.YARD_BROWSER_HEADLESS; else process.env.YARD_BROWSER_HEADLESS = oldHeadless;
+  if (oldCodex === undefined) delete process.env.AGENTS_CODEX_BIN; else process.env.AGENTS_CODEX_BIN = oldCodex;
   await rm(root, { recursive: true, force: true }); console.log(JSON.stringify(report, null, 2));
 }

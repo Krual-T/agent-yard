@@ -245,7 +245,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   let iab: Awaited<ReturnType<typeof startIabHost>> | undefined;
   let windowsChrome: Awaited<ReturnType<typeof startWindowsChromeBridge>> | undefined;
   const browserPaths = [iabOptions?.socketPath, windowsChromePath, process.env.YARD_BROWSER_BACKEND_PATHS].filter(Boolean).join(process.platform === 'win32' ? ';' : ':');
-  const sessionEnvironment = { ...process.env, ...(iabOptions ? { YARD_IAB_SOCKET: iabOptions.socketPath } : {}),
+  const sessionEnvironment = { ...process.env, CODEX_HOME: codexHome, ...(iabOptions ? { YARD_IAB_SOCKET: iabOptions.socketPath } : {}),
     ...(browserPaths ? { YARD_BROWSER_BACKEND_PATHS: browserPaths } : {}) };
   async function load(name: string, fallback: unknown) {
     try { return JSON.parse(await readFile(join(dataDir, name), 'utf8')); }

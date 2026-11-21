@@ -5,10 +5,11 @@ import { nodeReplConfig, nodeReplOverrides, standalonePluginConfig, filePluginNa
 test('original Node transport replaces App bindings and preserves disabled, required, approval and timeout policy', () => {
   const previous = { enabled: false, required: true, command: '/old/App/node_repl', url: 'http://old.invalid',
     args: ['--disable-sandbox'], cwd: '/old/App', http_headers: { Authorization: 'obsolete' },
-    env: { NODE_REPL_NODE_PATH: '/old/App/node', SKY_CUA_NATIVE_PIPE: '1', CDP_BROWSER_BACKEND_PIPE_PATH: '/old/App/browser', KEEP_SETTING: 'keep' },
+    env: { CODEX_HOME: '/old/App/home', NODE_REPL_NODE_PATH: '/old/App/node', SKY_CUA_NATIVE_PIPE: '1', CDP_BROWSER_BACKEND_PIPE_PATH: '/old/App/browser', KEEP_SETTING: 'keep' },
     env_vars: ['NODE_REPL_NODE_PATH', 'CDP_BROWSER_BACKEND_PIPE_PATH', 'KEEP_VARIABLE'], startup_timeout_sec: 30, tool_timeout_sec: 500,
     default_tools_approval_mode: 'prompt', tools: { js: { approval_mode: 'approve' } } };
-  const result = nodeReplConfig({ mcp_servers: { node_repl: previous } })['mcp_servers.node_repl'];
+  const result = nodeReplConfig({ mcp_servers: { node_repl: previous } }, { ...process.env, CODEX_HOME: '/private/backend-home' })['mcp_servers.node_repl'];
+  assert.equal(result.env.CODEX_HOME, '/private/backend-home');
   assert.equal(result.enabled, false); assert.equal(result.required, true);
   assert.equal(result.startup_timeout_sec, 30); assert.equal(result.tool_timeout_sec, 500);
   assert.deepEqual(result.tools, previous.tools); assert.equal(result.default_tools_approval_mode, 'prompt');
