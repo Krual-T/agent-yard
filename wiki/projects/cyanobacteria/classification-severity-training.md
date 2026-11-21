@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日02:34：v1.1.1八项损失对照已启动；R740跑CE＋RPS、A100跑CORN，其余六项排队，自动记录与E0同期指标
+description: 11月21日09:07：八项损失已完成四项；CORN最佳Macro-MAE0.1574，NIMA最佳F1 82.61%；Sugar KL完成7轮，修正后的CORAL完成1轮
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-20T16:09:25+00:00
+  at: 2026-11-21T01:07:32+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -16,6 +16,9 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/2026-11-21-classification-v111-loss-sweep
     title: 本人确认八项损失；157项CPU回归、八项真实GPU短测、固定源码两机正式队列及E0逐轮比较
+    author: agent:jarvis
+  - resource: command://ssh/2026-11-21-0907-classification-loss-progress-and-coral-fix
+    title: 四项完成双best独立验证；发现CORAL的argmax适配缺陷，160项回归及真实GPU重载通过，原生解码新任务启动
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -76,28 +79,52 @@ sources:
 
 本人要求把此前提到的未试候选都安排训练，与E0对照，随后明确选择“先完成八项损失对照”。本轮范围为SORD、CE＋CDF/RPS、NIMA式EMD、CORAL、CORN、SugarViT式三项KL、SLACE、CE＋期望分数MSE；完整DeQA-Score、Q-Scorer、ArtiMuse另留后续。原“先讨论、不训练”的限制据本轮授权结束；范围确认见[事前判断与回答](../lifekernel-pre-question-judgments.md#2026-11-21--未试分类候选的实验范围)。
 
-**北京时间02:33:22，R740启动CE＋RPS；02:34:19，A100启动CORN。** 02:40复查两个控制器与比较记录器均存活，CE＋RPS完成第1轮、CORN完成第2轮，正式双best与last均为完整轮，分别为global_step178／356。本轮是固定超参、种子42的首轮筛选，完成后依据验证集选后续候选。
+**北京时间09:07核查：四项完成双best独立验证，两项训练中，两项待跑。** 已完成CE＋RPS、CORN、SORD、NIMA式EMD；A100的Sugar KL完成7轮、正在第8轮，第7轮Macro-MAE0.391377、Macro-F1 50.5790%。CORAL修正解码后于09:03从原始预训练重新启动，已完成第1轮；SLACE、CE＋期望分数MSE在A100后续队列。本轮为固定超参、种子42的首轮筛选，全部在相同710张v1.1.1验证图片上计分，测试集保持封存。
 
-首次完整轮的同期对照如下，均在相同710张验证图上计分：
+以下两列分别取各自选模指标的best，CORN、SORD及E0的两列对应不同checkpoint；均已重新加载EMA权重独立验证：
 
-| 模型，第1轮 | Macro-MAE ↓ | Macro-F1 ↑ | MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ |
+| 方法 | 完整训练轮数 | 最佳Macro-MAE ↓（轮次） | 最佳Macro-F1 ↑（轮次） |
+| --- | ---: | ---: | ---: |
+| E0参考 | 28 | 0.175158（16） | 80.6302%（17） |
+| CE＋RPS | 28 | 0.169200（16） | 81.5415%（16） |
+| CORN | 26 | 0.157393（14） | 81.8059%（16） |
+| SORD | 25 | 0.165398（13） | 81.5251%（22） |
+| NIMA式EMD | 25 | 0.158479（13） | 82.6054%（13） |
+
+四项已完成方法的两项最佳指标均优于E0。当前CORN的最佳Macro-MAE最低，相对E0降低约10.1%；NIMA的最佳Macro-F1最高，比E0提高1.9752个百分点。全部八项完成后再决定复跑和后续专家／pooled目标。
+
+按主指标Macro-MAE选中的同一份模型比较其他指标：
+
+| 方法／轮次 | Macro-MAE ↓ | Macro-F1 ↑ | MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| E0参考 | 0.793610 | 36.1332% | 0.773239 | 0.561685 | 20.1408% |
-| CE＋RPS | 0.668529 | 37.5342% | 0.635211 | 0.656818 | 14.3662% |
-| CORN | 0.702444 | 34.1825% | 0.742254 | 0.595652 | 22.3944% |
+| E0／16 | 0.175158 | 80.3065% | 0.205634 | 0.902408 | 1.2676% |
+| CE＋RPS／16 | 0.169200 | 81.5415% | 0.198592 | 0.906183 | 1.1268% |
+| CORN／14 | 0.157393 | 81.5890% | 0.208451 | 0.903755 | 0.8451% |
+| SORD／13 | 0.165398 | 80.7658% | 0.214085 | 0.901706 | 0.8451% |
+| NIMA式EMD／13 | 0.158479 | 82.6054% | 0.200000 | 0.903446 | 1.2676% |
 
-CORN第2轮Macro-MAE0.466307、Macro-F148.0525%，相对E0同第2轮分别低0.194351、高7.9107个百分点。当前仍处于早期冻结阶段，继续保留前10轮与后续双best观察；上述快照不作为最终方法排序。
+### CORAL解码修正与独立重跑
 
-| 方法 | 固定目标或参数 | 启动时状态与队列 |
+最初统一argmax的适配存在缺陷：CORAL共享分数的四个偏置在第15轮为`[1.12485,0.84454,0.39593,0.11108]`，将阈值概率转为五类概率再argmax，在该偏置范围下仅能选中0、4级；正式验证中间三级F1均为0。此次异常归因于Jarvis引入的解码适配错误，旧成绩退出方法排名。原训练损失与梯度不变，但选模、早停受错误预测影响，因此完整重启该项。
+
+旧任务已停止，保留15轮CSV、best、last及`coral-decoder-correction.json`。修正后采用作者原生的四个原始阈值logit大于0的计数，覆盖0—4级；训练指标、双best选模、独立EMA验证与断点恢复统一使用该规则。源码提交`a216b2c1fd341ddd40e88a9ee817304c6e670587`已集成R740本地main，其他七项继续使用原源码，训练配方与数据不变。新增回归覆盖全部五级可达、偏置交叉、训练与离线验证一致、完整轮恢复；160项CPU测试通过、6项可选GPU未选，Ruff通过，真实图片GPU短训及严格checkpoint重载通过。09:03:16在独立运行根启动新的CORAL队列，未沿用旧任务权重或优化器。
+
+09:07确认新任务已完成第1个完整轮，优化器global_step178；验证Macro-MAE0.753118、Macro-F1 20.8990%，五级F1均非零，中间三级已可输出。训练、控制器和逐轮比较记录器均存活，未处于显存等待。
+
+### 固定方法参数与状态
+
+| 方法 | 固定目标或参数 | 09:07状态与队列 |
 | --- | --- | --- |
-| CE＋CDF/RPS，`ce_rps` | 原E0 CE＋1.0倍Squared-CDF；四个有效边界取均值 | R740训练中，随后CORAL |
-| CORAL，`coral` | 共享线性分数＋四个独立偏置，四阈值BCE求和 | R740排队 |
-| CORN，`corn` | 四条件logit，按有效样本／阈值对数归一化 | A100训练中 |
-| SORD，`sord` | `q(i|y)∝exp(-abs(i-y))`，α1 | A100第2项 |
-| NIMA式EMD，`nima_emd` | r=2的CDF均方根距离；单人标签用点分布 | A100第3项 |
-| SugarViT式三项KL，`sugar_kl` | 标签分布KL＋高斯期望KL＋相邻移位对称KL；σ0.6，三项系数均1 | A100第4项 |
-| SLACE，`slace` | 作者SLACE_max的频次邻近目标与累计概率CE，α1 | A100第5项 |
-| CE＋期望分数MSE，`ce_mse` | 原E0 CE＋0.1倍0—4级期望分数MSE | A100第6项 |
+| CE＋CDF/RPS，`ce_rps` | 原E0 CE＋1.0倍Squared-CDF；四个有效边界取均值 | R740完成28轮及双best验证 |
+| CORAL，`coral` | 共享线性分数＋四个独立偏置，四阈值BCE求和；原生阈值计数解码 | R740修正后完成1轮，训练中 |
+| CORN，`corn` | 四条件logit，按有效样本／阈值对数归一化 | A100完成26轮及双best验证 |
+| SORD，`sord` | `q(i|y)∝exp(-abs(i-y))`，α1 | A100完成25轮及双best验证 |
+| NIMA式EMD，`nima_emd` | r=2的CDF均方根距离；单人标签用点分布 | A100完成25轮及双best验证 |
+| SugarViT式三项KL，`sugar_kl` | 标签分布KL＋高斯期望KL＋相邻移位对称KL；σ0.6，三项系数均1 | A100完成7轮，训练中 |
+| SLACE，`slace` | 作者SLACE_max的频次邻近目标与累计概率CE，α1 | A100后续第1项 |
+| CE＋期望分数MSE，`ce_mse` | 原E0 CE＋0.1倍0—4级期望分数MSE | A100后续第2项 |
+
+历史启动：02:33:22，R740启动CE＋RPS；02:34:19，A100启动CORN。02:40时两项分别完成1／2轮，正式双best与last均为完整轮。首轮E0／CE＋RPS／CORN的Macro-MAE为0.793610／0.668529／0.702444，Macro-F1为36.1332%／37.5342%／34.1825%；CORN第2轮Macro-MAE0.466307、Macro-F1 48.0525%。逐轮同期差值继续由运行根的比较文件保存。
 
 ### 共同条件与必要差异
 
@@ -107,18 +134,21 @@ CORN第2轮Macro-MAE0.466307、Macro-F148.0525%，相对E0同第2轮分别低0.1
 
 CE两项保留E0原有逐维类别加权与均匀平滑0.1。替换目标按原始类别的训练频次加权；SORD、高斯标签替换均匀平滑，其余有序目标用硬标签。MixUp按硬标签损失的加权期望扩展；CORN保留按当前microbatch有效风险对数归一化的公式。SLACE将精确的训练类别计数保存进checkpoint，不用验证频次或批内估计。存在性辅助项仍沿用`label>0`的历史约定。
 
-**主选模与主对照统一取五类概率argmax。** CORAL使用共享分数与自由偏置，推理时对累计概率取前缀最小值后转为五类概率；训练仍用原始阈值logit。CORN以条件概率连乘得到累计概率。独立验证另存期望等级、四舍五入预测、阈值计数预测及对应指标，作为解码诊断。Sugar KL使用作者的相邻截断向量归一化，不作首尾环绕。完整公式、配置差异与文献来源在代码仓库`docs/classification-v111-loss-sweep.md`。
+**E0与七项候选采用五类概率argmax；修正后的CORAL采用原始阈值logit大于0的计数。** CORAL的训练损失使用原始阈值logit；其诊断概率对累计概率取前缀最小值后转为五类概率，不参与原生阈值计数。CORN以条件概率连乘得到累计概率，再取五类argmax。独立验证另存期望等级、四舍五入预测、阈值计数预测及对应指标，作为解码诊断。Sugar KL使用作者的相邻截断向量归一化，不作首尾环绕。完整公式、配置差异与文献来源在代码仓库`docs/classification-v111-loss-sweep.md`。
 
 两机依赖均为torch2.5.1+cu121、Lightning2.5.6、Hydra1.3.2、timm1.0.28。本人随后允许升级依赖；本轮已用等价三角矩阵乘法解决CUDA浮点累加在严格确定性模式下的兼容问题，保留原环境。两台GPU吞吐与浮点结果可能不同，成绩记录保留实际主机。训练源码提交`8f957f4ce1bca5670a16009b9f579ab6cdf5979e`，已快进集成R740本地main；主标注工作区的其他改动保留，本次训练未操作标注服务。
 
 ### 运行与后续查询入口
 
-| 主机 | 正式运行根 | 控制器／训练／比较记录器PID |
+| 主机／09:07状态 | 正式运行根 | 控制器／训练／比较记录器PID |
 | --- | --- | --- |
-| R740，GPU1，显存分配上限45% | `/data1/tsk/cyanobacteria_mae/classification-severity-v111-losses-20261121` | 1071289／1071658／1071290 |
-| A100，GPU1，显存分配上限15% | `/home/zhoujunyu/tsk-classification-severity-v111-losses-20261121` | 2726607／2726787／2726608 |
+| R740旧队列：CE＋RPS成功，CORAL修正前已中断 | `/data1/tsk/cyanobacteria_mae/classification-severity-v111-losses-20261121` | 原1071289／1785969／1071290，均已退出 |
+| R740新CORAL，GPU1，显存分配上限45% | `/data1/tsk/cyanobacteria_mae/classification-severity-v111-coral-native-20261121` | 2371370／2371679／2371371，均存活 |
+| A100 Sugar KL，GPU1，显存分配上限15% | `/home/zhoujunyu/tsk-classification-severity-v111-losses-20261121` | 2726607／3223496／2726608，均存活 |
 
 R740开发工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-loss-sweep-20261121`，分支`user/tangshaokun/classification-v111-loss-sweep`；A100的`code/`由同一提交的Git bundle克隆，两个队列启动时源码均干净。工作树在后台训练期间保留。运行源码、命令、PID与启动时间在`launch.json`；状态在`sequence.json`，每项训练在`runs/<method>/`，日志在`logs/`，独立验证输出在`reports/<method>/{macro_mae,macro_f1}/`。
+
+新CORAL使用独立工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-coral-decoder`，分支`user/tangshaokun/classification-v111-coral-decoder`；正式启动时提交`a216b2c`、源码干净。新运行根保留`smoke-status.json`、`smoke/`，正式训练位于`runs/coral/`；原运行根保留CE＋RPS有效结果和CORAL旧产物，未覆盖。两个原工作树均为后续结果复现保留，新工作树由训练进程占用。
 
 `scripts/compare_loss_curves.py`每分钟更新运行根的`comparison.json`与`comparison.md`，合并恢复前后的CSV，保存前10轮及后续各轮的五项验证指标、两种best和相对E0同期差值。R740读取原E0的28轮CSV，A100读取同一CSV副本`baseline/`。本轮测试集保持封存；E0参考为下一节已完成的v1.1.1验证结果。
 
