@@ -1,14 +1,18 @@
 ---
 type: Note
 title: Codex Yard 独立定时任务
-description: 11月21日新版侧栏漏入口与旧项目ID导致复盘失败的排查及修复状态；保留独立调度上线历史
+description: 11月21日Scheduled入口与旧项目关联修复已上线，四项任务启用且时间表和19条历史保留；每日准备今晚23:30运行
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T10:51:53.448441+08:00'
+  at: '2026-11-21T03:02:56.162Z'
 sources:
+- id: scheduled-tasks-live-verification-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/deployment/live-verification.json
+  author: agent:jarvis
+  title: 正式版本、四项项目引用迁移、原时间表和19条历史保留的线上验收
 - id: scheduled-tasks-repair-20261121
   resource: git://lifekernel/b2ecf4e1/projects/codex-yard/src/native/automations.ts
   author: agent:jarvis
@@ -34,11 +38,15 @@ sources:
 
 本人反馈换新前端后定时任务似乎消失。只读核查确认正式8765的调度器仍运行，日、周、月、年四项复盘任务均为`ACTIVE`，数据仍在`projects/agents-workbench/.local/automations.sqlite`。新版React侧栏漏了`Scheduled`入口，命令搜索和`/?initialRoute=%2Fautomations`仍可进入原任务页面。
 
-四项任务仍以LifeKernel目录路径作为项目ID；项目迁到app-server后使用UUID，后端`yard.legacyProjectIds`保留了旧路径映射，调度器却未读取这份映射。11月18、19、20日23:30的每日准备，以及21日10:00的周报，均在创建会话前失败，错误为“项目已移除，未启动会话”。最近一次成功的每日准备在11月17日23:30。本次核查没有修改正式任务、触发补跑或发送通知。
+初次核查时，四项任务仍以LifeKernel目录路径作为项目ID；项目迁到app-server后使用UUID，后端`yard.legacyProjectIds`保留了旧路径映射，调度器却未读取这份映射。11月18、19、20日23:30的每日准备，以及21日10:00的周报，均在创建会话前失败，错误为“项目已移除，未启动会话”。最近一次成功的每日准备在11月17日23:30。
 
 修复提交`b2ecf4e1`恢复侧栏入口，并复用后端旧ID映射更新任务引用，保留原任务ID、周期起点、下次时间、提示词、模型和运行历史。缺少映射的已删除项目继续显示失败。实际CLI页面验收还发现供应商选择器保存的`yard-model:`标识未接入定时执行，已让这类任务复用现有模型路由；原任务的普通模型名继续继承后端配置。
 
-修复同步手机输入及侧栏状态改动后，通过类型检查、436项普通测试，以及新版界面的任务创建、执行、暂停、结果核查解除和聊天草稿保留。屏蔽App安装目录、使用实际CLI`0.169.1`和本机脚本模型服务，已通过无网页到期触发、重启去重、收件回执共享、审批恢复，以及供应商模型从页面创建、执行并暂停的七项验收。干净导出的合并源码已在无App环境安装依赖、构建并再次通过新版页面验收。验证记录保存在`projects/codex-yard/.local/scheduled-tasks-repair-20261121/`；未调用个人模型账户。代码尚未切换到正式服务，正式任务的旧项目引用仍待修复版本生效。
+修复同步手机输入及侧栏状态改动后，通过类型检查、436项普通测试，以及新版界面的任务创建、执行、暂停、结果核查解除和聊天草稿保留。屏蔽App安装目录、使用实际CLI`0.169.1`和本机脚本模型服务，已通过无网页到期触发、重启去重、收件回执共享、审批恢复，以及供应商模型从页面创建、执行并暂停的七项验收。干净导出的合并源码已在无App环境安装依赖、构建并再次通过新版页面验收。验证记录保存在`projects/codex-yard/.local/scheduled-tasks-repair-20261121/`；未调用个人模型账户。
+
+本人随后明确要求“部署”。核对发现修复已随手机通知合并版本于11月21日10:56上线，正式8765运行`main@e56750b0`、网页进程157340、共享CLI`0.169.1`。11:01完成线上验收：实际运行源码包含本次修复，HTTP及Tailscale HTTPS均提供新版入口资源，调度器运行且无诊断错误。通过正式任务列表将四项旧项目引用迁到后端已有映射的UUID；SQLite备份及迁移后回读确认，原任务ID、启用状态、时间表、提示词、模型和全部19条运行历史保留。本轮没有另行重启服务或手动补跑。
+
+验收时的下次时间均为北京时间：每日准备11月21日23:30，周报11月28日10:00，月报12月1日11:00，年报2027年1月2日12:00。过去失败的记录继续保留；任务管理入口为正式Yard侧栏的`Scheduled`。
 
 ## 独立定时任务（2026-11-06）
 
