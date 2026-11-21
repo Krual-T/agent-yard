@@ -30,6 +30,10 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/tool-profile-probe-20261121/report.json
   author: agent:jarvis
   title: CLI0.169.1同名MCP、插件会话开关、技能提示及冷恢复的隔离验证
+- id: original-runtime-copy-probe-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/original-runtime-copy-20261121/portable-report.json
+  author: agent:jarvis
+  title: 原版Node REPL复制后配合系统Node，在屏蔽App安装目录时保持原工具接口并通过六项执行验证
 - id: public-attachments-sync-20261119
   resource: https://github.com/Krual-T/codex-yard/commit/6ee58a59d755849947cdf39f94b42c4fc3452b05
   author: agent:jarvis
@@ -237,7 +241,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-21T09:39:21+08:00'
+  at: '2026-11-21T10:04:35+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -247,6 +251,8 @@ generated:
 2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；Yard 开发在我们这里的 DT-Home 进行。此次在本机主题工作树完成 `yard-node` 持久 JavaScript、`yard-artifacts` 本地 Word/PDF/表格/PPT 与模板流程，并为现有 `yard-computer` 增加 Windows 主屏驱动。浏览器复用公开 Chrome DevTools MCP，标题复用已有整理插件，通知沿用 Yard Web Push。安装、实际执行宿主的 `CODEX_HOME`、权限、依赖、迁移及回退步骤统一见[独立能力接入说明](../../projects/codex-yard/docs/standalone-plugins.md)。这些本地源码尚未发布到独立仓库，也未部署为星曜的正式插件配置。
 
 同次续聊，本人明确提出“三个 yard 我都想用原始名字，而不是自己起一个”。此项作为后续命名要求保存；当前包名和工具接口尚未修改。
+
+本人随后要求核对原工具名称、描述、参数和多个原始 Skill 的复用，并追问能否直接复制原程序。隔离验证已确认：Linux x64 原版 `node_repl` 虽为编译后的可执行文件，复制到新目录并指定独立 Node `24.16.0` 后，在屏蔽整个 App 安装目录、关闭网络的环境中，仍保持与原版相同的工具名称、描述和参数；持久变量重声明、动态导入、模块目录及重置、图片输出等六项检查通过。可优先复用原程序，由 Yard 的 TypeScript 代码负责启动与配置，无需重写 REPL；此轮尚未替换正式运行时。[验证记录](../../projects/codex-yard/.local/original-runtime-copy-20261121/portable-report.json)。原版 Computer Use 的代码另有启动独立助手的路径，Linux 包内包含助手，但其桌面操作和 Windows 助手仍需无 App 验证。五项文件 Skill 的 Markdown 与脚本可复用，其中表格、PPT 还依赖 `@oai/artifact-tool` 等运行库，复制说明文件后仍需补齐独立依赖。
 
 随后在可丢弃 home 中使用 CLI `0.169.1` 验证：同一后端可让不同会话的同名 MCP 指向不同实现，插件及其技能可按会话关闭，独立插件也可在安装后设为默认关闭、仅由指定会话启用。会话覆盖没有改写全局配置；同一个 loaded 会话在不同客户端间共用当前工具，冷恢复若未重新注入则采用全局默认。双客户端竞争冷恢复时，两边共用一个生效结果，Yard 恢复后需核对实际工具，失配时保留状态并新建或派生。
 
