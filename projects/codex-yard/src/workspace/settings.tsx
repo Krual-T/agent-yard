@@ -68,9 +68,9 @@ function AppearanceSettings() {
       ['system', 'System'], ['light', 'Light'], ['dark', 'Dark'],
     ]} />
     <PreferenceRow label="UI font size" setting="sansFontSize" fallback={14} numeric={{ min: 11, max: 24 }} />
-    <PreferenceRow label="Code font size" setting="codeFontSize" fallback={13} numeric={{ min: 10, max: 24 }} />
+    <PreferenceRow label="Code font size" setting="codeFontSize" fallback={12} numeric={{ min: 10, max: 24 }} />
     <PreferenceRow label="Reduce motion" setting="reduced-motion-preference" fallback="system" options={[
-      ['system', 'Follow system'], ['reduce', 'Reduce motion'],
+      ['system', 'Follow system'], ['on', 'Reduce motion'], ['off', 'Off'],
     ]} />
   </PageSection>;
 }
@@ -204,7 +204,7 @@ function PetsSettings() {
     <PreferenceRow label="Pet" setting="selected-avatar-id" fallback="codex" options={[
       ...['Codex', 'Dewey', 'Fireball', 'Hoots', 'Rocky', 'Seedy', 'Stacky', 'BSOD', 'Null Signal'].map(name => [name.toLowerCase().replaceAll(' ', '-'), name] as [string, string]),
       ...(data.value?.avatars.map(avatar => [avatar.id, avatar.displayName] as [string, string]) ?? []),
-    ]} /><PreferenceRow label="Pet size" setting="avatar-overlay-mascot-width-px" fallback={144} numeric={{ min: 64, max: 320 }} />
+    ]} /><PreferenceRow label="Pet size" setting="avatar-overlay-mascot-width-px" fallback={112} numeric={{ min: 64, max: 320 }} />
     {data.value && <p>Custom pets: <code>{data.value.avatarDirectory}</code></p>}<PageError error={error || data.error} retry={data.refresh} />
   </PageSection>;
 }

@@ -71,7 +71,7 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   await content.getByRole('spinbutton', { name: 'UI font size', exact: true }).fill('16');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-ui-size') === '16px');
-  await content.getByRole('combobox', { name: 'Reduce motion', exact: true }).selectOption('reduce');
+  await content.getByRole('combobox', { name: 'Reduce motion', exact: true }).selectOption('on');
   await page.waitForFunction(() => document.documentElement.dataset.reducedMotion === 'true');
   await page.screenshot({ path: join(output, 'appearance-dark.png') });
   checks.push('Appearance changes persist through the existing host and immediately affect the source workspace');
