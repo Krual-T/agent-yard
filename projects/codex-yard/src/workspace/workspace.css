@@ -347,6 +347,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 :root[data-theme="dark"] .yard-source-workspace { --yard-workspace-muted: rgb(255 255 255 / .498); }
 .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 1px solid var(--color-border); }
 .yard-source-main { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; padding: 46px 16px 16px; }
+.yard-source-workspace[hidden] { display:none; }
 .yard-source-welcome { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 1; gap: 24px; padding-bottom: 56px; }
 .yard-source-welcome .heading-xl { font-weight: 400; }
 .yard-source-home-project { font: inherit; padding: 0; }

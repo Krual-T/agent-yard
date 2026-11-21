@@ -61,6 +61,10 @@ function openRoute(route: string): ConversationView | undefined {
   return { stream: new TurnStream(threadId, hostId), pending };
 }
 const initialView = openRoute(initialRoute);
+function routedView(previous: ConversationView | undefined, route: string) {
+  const target = parseWorkspaceThreadRoute(route);
+  return target && previous?.stream.threadId === target.threadId && previous.stream.hostId === target.hostId ? previous : openRoute(route);
+}
 const projectPreviewRows = 5;
 const recentPageRows = 20;
 recent.catch(() => {});
@@ -351,6 +355,8 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
 
 function App() {
   const [pageRoute, setPageRoute] = useState(initialRoute);
+  const toolPage = isWorkspacePageRoute(pageRoute);
+  const [chatMounted, setChatMounted] = useState(!isWorkspacePageRoute(initialRoute));
   const [view, setView] = useState(initialView);
   const stream = view?.stream;
   const id = stream?.threadId;
@@ -409,7 +415,9 @@ function App() {
   useEffect(() => {
     const update = () => {
       if (usesPinnedToolRenderer(currentRoute())) { location.replace(location.href); return; }
-      generation.current++; setFault(undefined); setPageRoute(currentRoute()); setView(openRoute(currentRoute()));
+      const to = currentRoute();
+      generation.current++; setFault(undefined); setPageRoute(to);
+      if (!isWorkspacePageRoute(to)) { setChatMounted(true); setView(previous => routedView(previous, to)); }
     };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
@@ -571,7 +579,8 @@ function App() {
     generation.current++;
     window.history.pushState(null, '', url);
     if (matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
-    setPageRoute(to); setFault(undefined); setView(prepared ?? openRoute(to));
+    setPageRoute(to); setFault(undefined);
+    if (!isWorkspacePageRoute(to)) { setChatMounted(true); setView(previous => prepared ?? routedView(previous, to)); }
   }, []);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
@@ -703,7 +712,7 @@ function App() {
   }
   return <div className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
-    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={id ? '' : undefined}>
+    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && id ? '' : undefined}>
       <button type="button" title="Back" aria-label="Back" disabled={!backEnabled}
         onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
       <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
@@ -711,7 +720,7 @@ function App() {
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onClick={toggleSidebar}><WorkspaceIcon name={sidebarOpen ? 'sidebar' : 'sidebarClosed'} /></button>
-      {id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
+      {!toolPage && id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
         rename={name => rename(id, name, hostId)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
@@ -730,15 +739,15 @@ function App() {
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
         <SidebarSplitter />
       </aside>
-      <div className="yard-source-workspace" ref={workspace}>
-      {isWorkspacePageRoute(pageRoute) ? <Suspense fallback={<p role="status">Loading…</p>}>
+      {toolPage && <div className="yard-source-workspace"><Suspense fallback={<p role="status">Loading…</p>}>
         {(() => {
           const props = { route: pageRoute, navigate, hosts: [{ hostId: 'local', label: 'Local' }, ...hosts.map(host => ({ hostId: host.hostId, label: host.displayName }))],
             projects: [{ hostId: 'local', data }, ...remotes].flatMap(source =>
             (source.data?.projects ?? []).map(project => ({ id: project.id, label: project.label, hostId: source.hostId }))) };
           return pageRoute.startsWith('/settings') ? <SettingsPage {...props} /> : pageRoute.startsWith('/automations') ? <ScheduledPage {...props} /> : <PluginsPage {...props} />;
         })()}
-      </Suspense> : <>
+      </Suspense></div>}
+      {chatMounted && <div className="yard-source-workspace" ref={workspace} hidden={toolPage} inert={toolPage}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
         pending={!!confirmation} rename={() => titleControl.current?.edit()}
@@ -820,8 +829,7 @@ function App() {
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </McpAppTabs>
-      </>}
-      </div>
+      </div>}
     </div>
     {confirmation && <ArchiveConfirmation title={confirmation.target.title}
       cancel={() => { setConfirmation(undefined); confirmation.trigger.focus({ preventScroll: true }); }}

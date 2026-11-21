@@ -39,6 +39,20 @@ fake.handlers.set('plugin/uninstall', () => { installed = false; return {}; });
 fake.handlers.set('skills/list', () => ({ data: [{ cwd: root, skills: [{ name: 'Fixture skill', description: 'Synthetic skill', path: join(root, 'SKILL.md'), enabled: skillEnabled }], errors: [] }] }));
 fake.handlers.set('skills/config/write', params => { skillEnabled = params.enabled === true; return {}; });
 fake.handlers.set('hooks/list', () => ({ data: [{ cwd: root, hooks: [], warnings: [], errors: [] }] }));
+let shellHandle: string;
+fake.handlers.set('process/spawn', (params, { send }) => {
+  const processHandle = String(params.processHandle);
+  if (params.tty) {
+    shellHandle = processHandle;
+    send({ method: 'process/outputDelta', params: { processHandle, stream: 'stdout', deltaBase64: Buffer.from('\x1e' + processHandle + '\x1f/bin/bash\x1f1234\x1fFixture shell ready\r\n').toString('base64'), capReached: false } });
+  } else {
+    for (const handle of [shellHandle, processHandle]) send({ method: 'process/exited', params: { processHandle: handle, exitCode: 0, stdout: '', stderr: '', stdoutCapReached: false, stderrCapReached: false } });
+  }
+  return {};
+});
+fake.handlers.set('process/resizePty', () => ({}));
+fake.handlers.set('process/writeStdin', () => ({}));
+fake.handlers.set('process/kill', (params, { send }) => { send({ method: 'process/exited', params: { processHandle: params.processHandle, exitCode: 137, stdout: '', stderr: '', stdoutCapReached: false, stderrCapReached: false } }); return {}; });
 const threadId = '00000000-0000-4000-8000-000000000001';
 fake.threads.set(threadId, fixtureThread(threadId, root, { name: 'Fixture chat', turns: [fixtureTurn('before', [agentItem('answer', 'Fixture response')])] }));
 const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath: fake.socketPath,
@@ -47,6 +61,11 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 const checks: string[] = [], errors: string[] = [], resources: string[] = [];
+const terminalOperations: string[] = [];
+page.on('websocket', socket => socket.on('framesent', frame => {
+  const message = JSON.parse(String(frame.payload)) as { type?: string; url?: string; body?: string };
+  if (message.type === 'fetch' && message.url?.endsWith('/terminal') && message.body) terminalOperations.push(String(JSON.parse(message.body).operation));
+}));
 let documents = 0;
 page.on('pageerror', error => errors.push(error.message));
 page.on('response', response => resources.push(response.url()));
@@ -63,6 +82,10 @@ try {
   }
   await page.goto(app.url + '/local/' + threadId, { waitUntil: 'commit' });
   await editor.fill('A draft survives every settings page');
+  await page.getByRole('button', { name: 'Toggle terminal', exact: true }).click();
+  await page.locator('[data-codex-terminal] .xterm-screen').waitFor();
+  await page.waitForFunction(() => !document.querySelector('[data-codex-terminal] [role=alert]'));
+  const originalEditor = await editor.elementHandle();
   await page.keyboard.press('Control+,');
   await content.getByRole('heading', { name: 'General', exact: true }).waitFor();
   assert.equal(documents, 1);
@@ -124,6 +147,14 @@ try {
   assert.equal(skillEnabled, false);
   await page.screenshot({ path: join(output, 'skills.png') });
   checks.push('Plugin enable, details, uninstall, install and skill enable all complete through native RPCs');
+  assert.equal(terminalOperations.filter(operation => operation === 'create').length, 1);
+  assert.equal(terminalOperations.filter(operation => operation === 'close').length, 0);
+  await page.getByRole('button', { name: 'Fixture chat', exact: true }).first().click();
+  await editor.waitFor();
+  assert.equal(await originalEditor?.evaluate(node => node.isConnected && node === document.querySelector('[data-codex-composer]')), true);
+  assert.equal(await editor.textContent(), 'A draft survives every settings page');
+  await originalEditor?.dispose();
+  checks.push('Settings and plugin navigation leave the existing terminal running');
   await page.keyboard.press('Control+,');
   await settings.getByRole('link', { name: 'Appearance', exact: true }).click();
   await page.reload({ waitUntil: 'commit' });

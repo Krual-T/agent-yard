@@ -93,7 +93,7 @@ function ConfigurationSettings({ hostId, cwd }: { hostId: string; cwd?: string }
       filePath: null, expectedVersion: null, reloadUserConfig: true }, { hostId }); data.refresh(); }
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
-  return <PageSection title="Agent defaults"><p>Defaults apply to new chats. Project instructions and managed policies may also apply.</p>
+  return <PageSection title="Agent defaults"><p>Changes save to this host’s user configuration and apply to new chats. Project overrides and managed policies may take precedence.</p>
     <button type="button" onClick={() => {
       void fetchHost<{ codexHome: string }>('codex-home', {}, hostId).then(value => setFile(value.codexHome + '/config.toml')).catch(error => setError(failureText(error)));
     }}>Edit config.toml</button>
