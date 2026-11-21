@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日改名为判级参照，分割主图旁常驻典型与临界两组；真实原图无填色描边，交互原型已验证，正式功能未实施
+- [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月21日NIMA验证准确率81.27%，重度18张全对、中度116/130；模型筛选与连续翻页修复已验证，等待7860停写窗口
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日12:32：NIMA三专家、pooled及EMD代价路由正式队列已启动暗光专家；172项CPU回归与GPU端到端短测通过，CORAL阈值追加对照已暂停
+- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日判级参照已实现：原图透明描边、典型与临界两组常驻；65项后端、41项前端及8组页面验收通过，待标注页保存关闭后切换7860
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 11月21日12:03已更新7860：勾选即显示、取消即隐藏，移除分区眼睛按钮；确认候选后保留独立分区
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日11:32：阈值提速CORAL完成4轮F1 28.37%、Macro-MAE0.6557；同期SORD64.33%、CORN61.03%；KL完成33轮
-- [DeepLab水面五级有序分割与v1.2.1](wiki/projects/cyanobacteria/deeplab-ordinal-segmentation.md) — 11月21日02:04已更新7860的v1.2.1；1112张预标按污染等级归组、最多6区，等级像素不变，88份人标保留
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

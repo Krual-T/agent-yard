@@ -1,14 +1,30 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日Pad6发送键、键盘避让、通知跳转与运行圆圈修复已部署正式8765，后端已读和左侧排序接线已恢复
+description: 11月21日日程、设置、插件和技能已迁入React并部署8765，切换保留聊天和终端；钢琴键随右栏空间显隐，Pad6及通知修复保留
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T11:54:40+08:00'
+  at: '2026-11-21T04:44:55.346512+00:00'
 sources:
+- id: workspace-pages-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/source-pages-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署369c3a46，HTTP与HTTPS资源通过，线上四类页面无刷新切换，原任务和历史保留
+- id: workspace-pages-react-20261121
+  resource: git://lifekernel/369c3a46/projects/codex-yard/src/workspace/entry.tsx
+  author: agent:jarvis
+  title: 日程、设置、插件和技能迁入React工作区，保留聊天与终端并使用应用内导航
+- id: workspace-pages-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/source-pages-20261121/validation.json
+  author: agent:jarvis
+  title: 屏蔽桌面App的干净源码通过448项测试、八项页面检查、实际CLI日程与十项插件检查
+- id: message-navigation-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-navigation-20261121-958000a6/deployment
+  author: agent:jarvis
+  title: 正式8765首发26a56964，随后组合发布369c3a46；两版八种真实会话布局验收通过
 - id: message-navigation-react-20261121
   resource: git://lifekernel/958000a6/projects/codex-yard/src/workspace/message-navigation.tsx
   author: agent:jarvis
@@ -495,6 +511,16 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
+## 日程、设置和插件迁入React工作区（2026-11-21）
+
+本人反馈点击新增的Scheduled入口会刷新页面，随后要求设置等页面统一到新版。此前会话区已使用React源码，Scheduled、Settings、Plugins和Skills路由仍跳回固定旧渲染器。提交`369c3a46`将四类页面接入同一React工作区，侧栏、命令搜索、Ctrl/Cmd+,、前进和后退均使用应用内导航。切换页面时保留原聊天DOM、草稿、流式会话和终端，返回原会话继续复用；直接打开页面也使用新版入口。宠物独立小窗继续复用固定原版资源。[^workspace-pages-react-20261121]
+
+设置保留15个分类，接入原有外观偏好、输入行为、通知、模型供应商、配置读写、用户指令、归档恢复、SSH登记、Chrome配对、Pets、插件、MCP和Hooks接口。外观修改即时作用于工作区，并可跨窗口同步。Git、Environments和Worktrees按Yard实际能力展示项目路径及配置文件入口，明确自动创建或清理工作树、桌面Git发布尚未接入。插件页面支持市场登记、搜索、安装、详情、启停和卸载，技能支持查看和启停；日程保留任务编辑、暂停、立即执行、运行记录、会话跳转和结果不明时的核查解除。
+
+干净导出最终源码并屏蔽`/usr/lib/chatgpt`和`/opt`后，类型检查和448项测试通过。八项页面检查覆盖设置保存及后端拒绝、15类页面单文档切换、SSH登记、插件和技能操作、终端及草稿保留、直接刷新恢复和手机布局。实际CLI`0.169.1`配合临时配置及本机脚本模型提供方通过七项日程检查，并通过十项插件生命周期检查；插件验证未发出模型请求。普通页面切换未加载固定旧渲染器JS，页面异常为0。手机截图复查发现的顶部按钮遮挡也已修正并加入界面断言。[^workspace-pages-validation-20261121]
+
+11月21日12:38（北京时间），正式8765从`26a56964`切换至`369c3a46`，网页进程284300，运行源码为上述私人证据目录的`deployment/next-source/`。本次在钢琴键导航的线上复验结束后，持共享锁串行更新；共享CLI daemon2220244及`0.169.1`版本、原数据目录、通知配置和主机登记保留。HTTP与Tailscale HTTPS的首页和关键资源均通过核对；正式页面再次确认日程、15个设置分类、插件和技能使用同一文档，未加载旧渲染器JS，页面异常为0。四项任务继续为ACTIVE，任务定义与全部19条历史逐项比较一致；本轮未手动触发真实任务。部署和线上证据均在上述目录的`deployment/`，运行版本以模块`.local/deployment.json`为准。[^workspace-pages-deployment-20261121]
+
 ## Pad 6 输入、通知跳转与运行圆圈（2026-11-21，已部署8765）
 
 本人反馈Pad 6的Yard输入法只能换行，并提供横屏截图：键盘顶部截住了输入框底部工具栏。通过已有SSH与DroidBridge只读检查，确认当前默认输入法为豆包，浏览器为Android Chrome 157。诊断时正式8765为`6948a2c3`，启用自有React工作区。[^pad6-input-feedback-20261121][^pad6-input-diagnosis-20261121]
@@ -774,7 +800,11 @@ sources:
 
 11月21日，React对话区重新接回“钢琴键”导航。沿用原版的至少4项及实际左侧留白不少于48 CSS px的显示条件，按滚动容器的渲染尺寸校正缩放；观察对话容器、正文及祖先样式变化，右栏开合或拖宽后即时重新判断。留白充足时继续显示，空间恢复后自动出现。点击定位、悬停预览、已加载消息间拖动扫选、Alt+↑/↓及减少动态效果设置均已接入。每条用户消息独立建键，同轮追加输入、图片和异步问题回答保留可读预览。[^message-navigation-react-20261121]
 
-目录仍按10页、每页100轮读取。悬停延迟读取并缓存目标轮次的summary；远处点击恢复目标前后各最多4轮、合计最多9轮的summary窗口，支持继续向前或向后加载，工具日志沿用显式展开。浏览历史期间的新回复保留当前阅读位置，返回最新消息后继续跟随；切换目标、切换会话或回退历史时隔离旧请求。类型检查和448项测试通过；132轮夹具验证右栏拖动、缩放、预览缓存、同轮追加输入、失败重试、请求取消和新回复到达，显隐结果逐次与原版函数对照一致。干净Git源码导出屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.169.1` 与本机脚本提供方验证旧消息预览、定位、返回最新及草稿保留，固定UI参考版本为 `26.1013.40934`。本轮未更新正式服务。[^message-navigation-validation-20261121]
+目录仍按10页、每页100轮读取。悬停延迟读取并缓存目标轮次的summary；远处点击恢复目标前后各最多4轮、合计最多9轮的summary窗口，支持继续向前或向后加载，工具日志沿用显式展开。浏览历史期间的新回复保留当前阅读位置，返回最新消息后继续跟随；切换目标、切换会话或回退历史时隔离旧请求。类型检查和448项测试通过；132轮夹具验证右栏拖动、缩放、预览缓存、同轮追加输入、失败重试、请求取消和新回复到达，显隐结果逐次与原版函数对照一致。干净Git源码导出屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.169.1` 与本机脚本提供方验证旧消息预览、定位、返回最新及草稿保留，固定UI参考版本为 `26.1013.40934`。以上实现与独立验收阶段未更新正式服务。[^message-navigation-validation-20261121]
+
+本人随后明确要求“部署”。11月21日12:30（UTC+8），正式8765从 `43f018e0` 切换至已验收的固定源码 `26a56964aed39241c25a0b3e1121930bbd6d4842`，网页进程273190；发布时main中的Yard源码树与该提交一致。发布包在独立目录预先构建，核对同项目任务、进程、固定数据目录及在途请求后，持原重型锁与重启锁切换网页进程。共享CLI daemon2220244及 `0.169.1` 版本、主机登记、原数据目录、通知密钥和订阅保留，旧源码保留供回退；原有两条转发规则均处于错误状态，本次未将其启动。HTTP与Tailscale HTTPS首页及8项关键资源检查通过。正式HTTPS下的14项长会话完成点击旧消息定位，并在宽屏、右栏展开、最大宽度、最小宽度、拖动、关闭、窄屏和125%缩放共8种布局中逐次匹配原版显隐函数，页面异常为0：正文实际左侧留白不足48 CSS px时隐藏，空间恢复后重新显示。本任务当前仅2条用户消息，按原版至少4项的条件隐藏。另一次未加载的Pad6历史会话等待40秒后仍停留于“Loading model”，未完成该会话的历史恢复验收，观察保存在同目录 `history-load-observation.json`；本轮未定位这项等待。[^message-navigation-deployment-20261121]
+
+同日12:38，另一个已授权的Yard发布任务将正式8765组合更新至 `369c3a469757d5af27a978c50aba4b5f8314a6f6`，网页进程284300，该提交包含上述导航实现。12:41在该最终运行版本再次完成14项长会话的旧消息点击定位与全部8种布局检查，结果逐项匹配原版，页面异常为0。实际运行版本以模块 `.local/deployment.json` 为准，后一次验收保存在同一部署证据目录的 `live-ui-result.json`，首次发布验收保留于 `initial-release/`。
 
 ## HTML 完整可视化与大文件预览（2026-11-16）
 
