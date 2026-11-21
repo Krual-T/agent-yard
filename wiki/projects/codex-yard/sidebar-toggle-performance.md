@@ -1,10 +1,22 @@
 ---
 type: Diagnostic
 title: Yard 左侧边栏开合与过渡动画
-description: 11月18日22:57已部署4b89a7a9/v37；侧栏正文回跳修复，线上100%与125%缩放开合均无回跳或过冲
+description: 11月21日手机侧栏改为82%推开布局并支持跟手滑动，已合入main、尚未部署；原版开合动效保留历史
 tags: [codex-yard, performance, sidebar, animation]
 status: stable
 sources:
+  - id: mobile-sidebar-request-20261121
+    resource: conversation://codex/01a1fda3-757e-7d91-a42d-3bf8d71d9ca0
+    author: human:tang-shaokun
+    title: 用手机截图说明侧栏应推开对话、扩大占比，并补充左右拖动手势要求
+  - id: mobile-sidebar-implementation-20261121
+    resource: git://lifekernel/337dca7a/projects/codex-yard/src/workspace/sidebar-gesture.ts
+    author: agent:jarvis
+    title: React手机侧栏保持正文宽度、82%展开、跟手拖动与距离速度判定
+  - id: mobile-sidebar-validation-20261121
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-push-20261121/report.json
+    author: agent:jarvis
+    title: 320至767px的20项布局和触摸检查，以及同目录的隔离运行与真实CLI验收
   - id: sidebar-jump-release-20261118
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-jump-20261118/deployment/deployment-result.json
     author: agent:jarvis
@@ -78,6 +90,16 @@ generated:
 ---
 
 # Yard 左侧边栏开合与过渡动画
+
+## 手机推开布局与拖动手势（2026-11-21，已合入、未部署）
+
+汤少坤提供手机截图，要求展开左栏时把对话整体向右推开、保持原宽，并将左栏从约占半屏扩大；随后补充可用手势拖动切换侧栏与对话。该要求用于手机侧栏。
+
+实现`337dca7a`已合入本地`main`。React工作区在不超过767px的视口中使用82%屏宽的侧栏，对话、输入框与标题栏保持原宽平移；右侧留出18%的对话区域，点击可收回。界面跟随手指移动，松手按距离和速度展开、收起或回弹；按钮和Escape继续可用。竖向滚动、输入框编辑、长按选字和代码横滚保留原操作，草稿、阅读位置和侧栏DOM均保留。桌面沿用可调宽度的双栏布局。
+
+屏蔽桌面App安装与个人Codex目录后，类型检查、474项自动化测试、20项手机布局与触摸检查、12项原侧栏检查，以及真实CLI `0.169.1`的会话与导航验收通过。手机检查覆盖320、402、600、767px、125%缩放与减少动态效果，页面异常为0；iPhone/Safari仍待真机验收。正式8765尚未更新本次改动。[模拟效果截图](../../../projects/codex-yard/.local/sidebar-push-20261121/402-open.png)和上述验收记录保存在项目私有运行目录。
+
+## 11月18日的原版开合与发布
 
 2026-11-18，汤少坤反馈左侧边栏展开和收起都很卡，并追加要求改善过渡动画、让操作更顺滑。本轮实现保留普通开合时的侧栏组件，加入展开240ms、收起200ms的平移和淡入淡出；最终实现`5fb327f8`已合入本地`main`。12:10（UTC+8）随发送输入修复来源`8fa87889`上线正式8765，页面使用`/web-renderer-v27`；部署与后台保留情况见[发送修复记录](interaction-fixes-2026-11.md#发送后用户气泡延迟2026-11-18已上线)。
 
