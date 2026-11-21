@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日钢琴键导航已部署正式8765，随右栏宽度和实际留白显隐；Pad6输入、通知跳转与侧栏状态修复继续保留
+description: 11月21日日程、设置、插件和技能已迁入React并部署8765，切换保留聊天和终端；钢琴键随右栏空间显隐，Pad6及通知修复保留
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T12:42:39+08:00'
+  at: '2026-11-21T04:44:55.346512+00:00'
 sources:
+- id: workspace-pages-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/source-pages-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署369c3a46，HTTP与HTTPS资源通过，线上四类页面无刷新切换，原任务和历史保留
+- id: workspace-pages-react-20261121
+  resource: git://lifekernel/369c3a46/projects/codex-yard/src/workspace/entry.tsx
+  author: agent:jarvis
+  title: 日程、设置、插件和技能迁入React工作区，保留聊天与终端并使用应用内导航
+- id: workspace-pages-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/source-pages-20261121/validation.json
+  author: agent:jarvis
+  title: 屏蔽桌面App的干净源码通过448项测试、八项页面检查、实际CLI日程与十项插件检查
 - id: message-navigation-deployment-20261121
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-navigation-20261121-958000a6/deployment
   author: agent:jarvis
@@ -498,6 +510,16 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 日程、设置和插件迁入React工作区（2026-11-21）
+
+本人反馈点击新增的Scheduled入口会刷新页面，随后要求设置等页面统一到新版。此前会话区已使用React源码，Scheduled、Settings、Plugins和Skills路由仍跳回固定旧渲染器。提交`369c3a46`将四类页面接入同一React工作区，侧栏、命令搜索、Ctrl/Cmd+,、前进和后退均使用应用内导航。切换页面时保留原聊天DOM、草稿、流式会话和终端，返回原会话继续复用；直接打开页面也使用新版入口。宠物独立小窗继续复用固定原版资源。[^workspace-pages-react-20261121]
+
+设置保留15个分类，接入原有外观偏好、输入行为、通知、模型供应商、配置读写、用户指令、归档恢复、SSH登记、Chrome配对、Pets、插件、MCP和Hooks接口。外观修改即时作用于工作区，并可跨窗口同步。Git、Environments和Worktrees按Yard实际能力展示项目路径及配置文件入口，明确自动创建或清理工作树、桌面Git发布尚未接入。插件页面支持市场登记、搜索、安装、详情、启停和卸载，技能支持查看和启停；日程保留任务编辑、暂停、立即执行、运行记录、会话跳转和结果不明时的核查解除。
+
+干净导出最终源码并屏蔽`/usr/lib/chatgpt`和`/opt`后，类型检查和448项测试通过。八项页面检查覆盖设置保存及后端拒绝、15类页面单文档切换、SSH登记、插件和技能操作、终端及草稿保留、直接刷新恢复和手机布局。实际CLI`0.169.1`配合临时配置及本机脚本模型提供方通过七项日程检查，并通过十项插件生命周期检查；插件验证未发出模型请求。普通页面切换未加载固定旧渲染器JS，页面异常为0。手机截图复查发现的顶部按钮遮挡也已修正并加入界面断言。[^workspace-pages-validation-20261121]
+
+11月21日12:38（北京时间），正式8765从`26a56964`切换至`369c3a46`，网页进程284300，运行源码为上述私人证据目录的`deployment/next-source/`。本次在钢琴键导航的线上复验结束后，持共享锁串行更新；共享CLI daemon2220244及`0.169.1`版本、原数据目录、通知配置和主机登记保留。HTTP与Tailscale HTTPS的首页和关键资源均通过核对；正式页面再次确认日程、15个设置分类、插件和技能使用同一文档，未加载旧渲染器JS，页面异常为0。四项任务继续为ACTIVE，任务定义与全部19条历史逐项比较一致；本轮未手动触发真实任务。部署和线上证据均在上述目录的`deployment/`，运行版本以模块`.local/deployment.json`为准。[^workspace-pages-deployment-20261121]
 
 ## Pad 6 输入、通知跳转与运行圆圈（2026-11-21，已部署8765）
 
