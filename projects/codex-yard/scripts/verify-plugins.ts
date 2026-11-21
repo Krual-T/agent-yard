@@ -47,6 +47,9 @@ child.stderr.on('data', data => { log = (log + String(data)).slice(-32000); });
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, socket: WebSocket | undefined;
 const checks: string[] = [];
 const report: Record<string, unknown> = { checks, modelRequests: 0, root };
+const startWorkbench = () => createNativeWorkbench({ port: 0, dataDir, workspace, socketPath, codexHome,
+  sourceWorkspace: process.argv.includes('--source-workspace'),
+  hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) {
     assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
@@ -57,9 +60,7 @@ try {
     try { await access(socketPath); break; }
     catch { if (child.exitCode !== null || Date.now() > deadline) throw new Error(log || 'CLI startup timed out'); await delay(50); }
   }
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace, socketPath, codexHome,
-    sourceWorkspace: process.argv.includes('--source-workspace'),
-    hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+  app = await startWorkbench();
   report.cli = app.control.server?.userAgent;
   const messages: Record<string, any>[] = [];
   async function connect() {
@@ -165,7 +166,11 @@ try {
   checks.push('The real CLI resets the standalone JavaScript kernel');
   const originalRoot = process.env.YARD_NODE_REPL_ROOT;
   process.env.YARD_NODE_REPL_ROOT = join(root, 'missing-runtime');
-  try { for (const state of ['disabled', 'optional', 'required'] as const) {
+  try {
+    // Runtime environment is captured when the host starts. Restart the
+    // disposable Yard, keeping the CLI alive, to test a missing deployment.
+    socket!.terminate(); await app.close(); app = await startWorkbench(); await connect();
+    for (const state of ['disabled', 'optional', 'required'] as const) {
     const config = { 'mcp_servers.node_repl': { enabled: state !== 'disabled', required: state === 'required' } };
     if (state === 'required') {
       await assert.rejects(rpc('thread/start', { cwd: workspace, ephemeral: true, config }), /required|MCP|mcp|spawn|No such file/);
