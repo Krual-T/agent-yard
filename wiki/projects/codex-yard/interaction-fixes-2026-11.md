@@ -1,13 +1,13 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日Pad6键盘问题已定位到移动适配与发送语义缺口；Thinking顺序修复已合入本地main待部署
+description: 11月21日Pad6键盘问题已定位到移动适配与发送语义缺口；Thinking顺序修复已部署正式8765
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T10:15:19+08:00'
+  at: '2026-11-21T10:20:04+08:00'
 sources:
 - id: pad6-input-feedback-20261121
   resource: conversation://codex/01a1fbdd-1d32-7690-b752-b80e3d00d071
@@ -17,6 +17,10 @@ sources:
   resource: command://local/2026-11-21-yard-pad6-input-readonly-diagnosis
   author: agent:jarvis
   title: 对照正式6948a2c3源码与8765实际资源，确认新入口未调用移动适配且编辑器缺少发送键声明
+- id: thinking-order-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/thinking-order-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人要求更新后正式8765部署fab9199b，保留共享后端、通知与运行中的转发，正式HTTPS页面及刷新检查通过
 - id: thinking-order-feedback-20261121
   resource: conversation://codex/01a1fbc6-30d0-7261-9e23-371a59cdfade
   author: human:tang-shaokun
@@ -461,13 +465,13 @@ sources:
 
 ## Pad 6 软键盘换行与遮挡（2026-11-21，已诊断）
 
-本人反馈Pad 6的Yard输入法只能换行，并提供横屏截图：键盘顶部截住了输入框底部工具栏。通过已有SSH与DroidBridge只读检查，确认当前默认输入法为豆包，浏览器为Android Chrome 157。正式8765仍为`6948a2c3`，启用自有React工作区。[^pad6-input-feedback-20261121][^pad6-input-diagnosis-20261121]
+本人反馈Pad 6的Yard输入法只能换行，并提供横屏截图：键盘顶部截住了输入框底部工具栏。通过已有SSH与DroidBridge只读检查，确认当前默认输入法为豆包，浏览器为Android Chrome 157。诊断时正式8765为`6948a2c3`，启用自有React工作区。[^pad6-input-feedback-20261121][^pad6-input-diagnosis-20261121]
 
 键盘避让的缺口在工作区入口：旧`src/native/browser-entry.ts`会调用`installMobileInput()`，根据`VisualViewport`更新可视高度；新`src/workspace/entry.tsx`没有接入该调用。正式页面保留了依赖`data-workbench-mobile-viewport`的样式，但实际`/workbench-entry.js`不含对应属性与高度变量的更新逻辑，工作区仍使用`100svh`，键盘弹出后输入区无法完整跟随剩余可视区域。[^pad6-input-diagnosis-20261121]
 
 发送方面，`src/workspace/composer.tsx`使用多行`contenteditable`编辑器，缺少`enterkeyhint="send"`，提交只监听React的`onKeyDownCapture`并跳过组合输入与229键码。应补齐软键盘的发送语义和编辑事件处理，保留中文选词与正常换行。具体按键事件序列留待真机复验；本轮完成诊断，产品源码及正式服务保持原状态。后续修复需将已有可视区域适配接入React入口，并在Pad 6真实豆包键盘上同时验收发送、中文选词、换行和底部按钮可见性。[^pad6-input-diagnosis-20261121]
 
-## 新轮消息与Thinking顺序（2026-11-21，待部署）
+## 新轮消息与Thinking顺序（2026-11-21，已部署8765）
 
 本人截图中，上一轮回复下方先显示 `Thinking`，新发出的用户消息被排在其后。隔离界面通过先发送空的 `turn/started`、暂缓请求回复和历史回读，复现了相同顺序：乐观消息原来总是追加到当前轮次列表末尾，晚到的新轮次通知会占据它前面的位置。[^thinking-order-feedback-20261121][^thinking-order-validation-20261121]
 
@@ -475,7 +479,7 @@ sources:
 
 类型检查及432项普通测试通过。屏蔽桌面App安装目录后，13项浏览器回归覆盖通知先到、回执先于请求回复、确认去重、追发位置、刷新、队列和拒绝后草稿恢复；页面错误为0。另以隔离的真实CLI `0.169.1` 和本机脚本提供方完成编辑器发送、用户消息在Thinking上方、最终回复及刷新后无重复消息四项检查，未调用个人模型账户。修复前后截图与报告保存在验证目录。[^thinking-order-validation-20261121]
 
-本轮未重启共享实例，正式8765仍运行 `6948a2c3`；未向公开仓库推送。
+本人随后明确要求“更新”。11月21日10:18，正式8765从 `6948a2c3` 更新至 `fab9199b`：固定源码在桌面App安装目录不可用时独立构建，HTTP与HTTPS的页面和脚本、样式资源均通过检查；共享Codex后端进程保持运行，通知订阅与原本运行中的一条转发保留，8764继续关闭。正式HTTPS页面只读验收确认本对话用户消息显示一次且位于本轮活动之前，刷新后仍无重复，页面错误为0。本轮未向公开仓库推送。[^thinking-order-deployment-20261121]
 
 ## React 工作区对齐（2026-11-21，已部署8765）
 
