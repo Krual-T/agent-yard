@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月21日已部署Windows到WSL附件持久化与网页失败重试，正式入口和网页识图、刷新读取通过；认证开关false
 - [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日18:56当前选区直设参照已完成并验收；正式7860仍为全版本版，待v1.2第45张保存关闭后切换
 - [Yard 左侧边栏开合与过渡动画](wiki/projects/codex-yard/sidebar-toggle-performance.md) — 11月21日19:07手机侧栏82%推开布局与跟手滑动已部署8765，线上开合、左右拖动及草稿保留验收通过
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日18:42 v1.1.2 NIMA完成4轮，验证Macro-F1为56.54%、Macro-MAE为0.3660，第4轮为双best，训练继续
-- [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月21日v1.1.2分歧复核已完成并冻结NIMA重训；逐轮固定上一版标签对照，修订存新版本，分割SAM3已移除
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
