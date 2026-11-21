@@ -6,6 +6,17 @@ import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
 // Keep the message parser separate from output discovery and Marked's globals.
 // Math runs before escape/text tokens and never changes fenced or inline code.
 const messageParser = new Marked({ extensions: [
+  { name: 'visualization', level: 'block', start: text => text.indexOf('visualize'), tokenizer(text) {
+    const match = /^visualize([^\n]*?)(?:[ \t]*\n|$)/.exec(text);
+    if (!match) return;
+    try {
+      const value: unknown = JSON.parse(match[1]!);
+      if (value && typeof value === 'object' && 'path' in value && typeof value.path === 'string' &&
+          value.path.startsWith('/') && /\.html?$/i.test(value.path) && !/[\x00-\x1f]/.test(value.path)) {
+        return { type: 'visualization', raw: match[0], path: value.path, wide: 'mode' in value && value.mode === 'wide' };
+      }
+    } catch { /* Incomplete and invalid references stay readable. */ }
+  } },
   { name: 'math', level: 'block', start: text => text.search(/\\\[|\$\$/), tokenizer(text) {
     const match = /^(?:\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$)(?:[ \t]*\n|$)/.exec(text);
     if (match) return { type: 'math', raw: match[0], text: (match[1] ?? match[2]!).trim(), display: true };

@@ -105,7 +105,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent, openPage, ope
   const { stream } = view;
   return <AsyncQuestionsProvider stream={stream} history={page?.turns}>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
-    <WorkspaceOutputLinks value={{ cwd: page?.thread?.cwd ?? '', hostId: stream.hostId, open: openOutput, openPage,
+    <WorkspaceOutputLinks value={{ cwd: page?.thread?.cwd ?? '', hostId: stream.hostId, threadId: stream.threadId, open: openOutput, openPage,
       openImages: (images, selectedId) => openImages(images, selectedId, { composer: () => composer.current, stream, turns: page?.turns,
         readHistory: () => imageHistory.current, title: page?.thread?.name ?? undefined, ownerTabId: tabId }) }}>
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation" openSubagent={openSubagent}

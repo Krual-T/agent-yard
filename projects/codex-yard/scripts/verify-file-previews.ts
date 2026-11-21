@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, FrameLocator, Page } from 'playwright-core';
 import type { Page as RpcPage, TurnSummary } from '../lib/codex-protocol.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 
@@ -39,9 +39,11 @@ function largeZip(input: Buffer) {
 function pdf() {
   let document = '%PDF-1.4\n';
   const stream = 'BT /F1 24 Tf 50 700 Td (PDF_PREVIEW_OK) Tj ET';
-  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`];
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>',
+    `<< /Length ${stream.replace('PDF_PREVIEW_OK', 'PDF_PAGE_2_OK').length} >>\nstream\n${stream.replace('PDF_PREVIEW_OK', 'PDF_PAGE_2_OK')}\nendstream`];
   const offsets = [0];
   objects.forEach((object, index) => { offsets.push(document.length); document += `${index + 1} 0 obj\n${object}\nendobj\n`; });
   const xref = document.length;
@@ -113,8 +115,8 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
 let backendLog = ''; child.stdout.on('data', chunk => { backendLog += chunk; }); child.stderr.on('data', chunk => { backendLog += chunk; });
 let startupError: Error | undefined; child.on('error', error => { startupError = error; });
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
-const errors: string[] = [], checks: string[] = [];
-const report: Record<string, unknown> = { renderer: sourceWorkspace ? 'React/TypeScript (reference 26.1013.40934)' : '26.1013.40934', hostId, checks, errors };
+const errors: string[] = [], consoleErrors: string[] = [], checks: string[] = [];
+const report: Record<string, unknown> = { renderer: sourceWorkspace ? 'React/TypeScript (reference 26.1013.40934)' : '26.1013.40934', hostId, checks, errors, consoleErrors };
 async function waitUntil(read: () => Promise<boolean>) {
   const until = Date.now() + 60000;
   while (Date.now() < until) { if (await read()) return; await delay(100); }
@@ -138,8 +140,9 @@ try {
   await waitUntil(async () => (await app!.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.some(turn => turn.status === 'completed'));
   browser = process.env.AGENTS_TEST_BROWSER_WS ? await chromium.connect(process.env.AGENTS_TEST_BROWSER_WS)
     : await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page = await browser.newPage({ viewport: process.argv.includes('--narrow') ? { width: 402, height: 874 } : { width: 1440, height: 1000 } });
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   await page.addLocatorHandler(page.getByRole('button', { name: '继续使用当前模型', exact: true }), async button => { await button.click(); });
   const route = app.url + '/?initialRoute=' + encodeURIComponent('/local/' + thread.id + (sshFixture ? '?hostId=' + hostId : ''));
   const openChat = async () => {
@@ -157,13 +160,25 @@ try {
     // available as the original output-panel buttons.
     const link = /\.(html|md|csv)$/.test(name) ? page.getByText(name, { exact: true }).first() : await card.isVisible() ? card : page.getByRole('button', { name, exact: true }).last();
     await link.waitFor({ timeout: 60000 }); await link.click();
+    if (sourceWorkspace && /\.(xlsx|pptx|docx|pdf)$/.test(name)) await Promise.race([
+      (name.endsWith('.docx') ? page.frameLocator('iframe[title="Word document"]').locator('.docx').first() : page.locator('.yard-source-document-preview canvas').first()).waitFor({ timeout: 60000 }),
+      page.locator('.yard-source-document-preview [role="alert"]').waitFor().then(() => { throw new Error('Document preview failed: ' + consoleErrors.join('\n')); }),
+    ]);
     if (name.endsWith('.docx')) {
       const text = name === '大文档.docx' ? process.env.AGENTS_PREVIEW_DOCX_TEXT ?? 'Project Brief' : 'Project Brief';
-      await page.getByText(text, { exact: false }).last().waitFor({ timeout: 60000 });
+      const documentView: Page | FrameLocator = sourceWorkspace ? page.frameLocator('iframe[title="Word document"]') : page;
+      await documentView.getByText(text, { exact: false }).last().waitFor({ timeout: 60000 });
+      await documentView.locator('body').evaluate(async () => { await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); });
       await page.waitForFunction(() => [...document.images].filter(image => image.src.startsWith('blob:') || image.src.startsWith('data:')).every(image => image.complete && image.naturalWidth > 0));
-      const images: { complete: boolean; width: number }[] = await page.evaluate(() => [...document.images].filter(image => image.src.startsWith('blob:') || image.src.startsWith('data:')).map(image => ({ complete: image.complete, width: image.naturalWidth })));
+      const images: { complete: boolean; width: number }[] = await documentView.locator('body').evaluate(() => [...document.images].filter(image => image.src.startsWith('blob:') || image.src.startsWith('data:')).map(image => ({ complete: image.complete, width: image.naturalWidth })));
       assert.ok(images.every(image => image.complete && image.width > 0));
-      checks.push(name + ': document text and ' + images.length + ' embedded images render');
+      if (sourceWorkspace) {
+        const frame = page.locator('iframe[title="Word document"]');
+        assert.equal(await frame.getAttribute('sandbox'), 'allow-same-origin');
+        assert.ok(await frame.evaluate(element => element.clientWidth >= element.parentElement!.clientWidth - 2));
+        assert.ok(await documentView.locator('section.docx').first().evaluate(page => page.getBoundingClientRect().right <= document.documentElement.clientWidth + 2));
+      }
+      checks.push(name + ': document text and ' + images.length + ' embedded images render at the pane width');
     } else if (name === '页面.html') {
       const frame = page.frameLocator('iframe[title="页面.html"]');
       await frame.getByRole('heading', { name: 'HTML_PREVIEW_OK 中文' }).waitFor();
@@ -214,18 +229,32 @@ try {
       if (sshFixture) { assert.ok(remoteCommands.length > 0); checks.push('SSH image requests preserve the selected host and render different remote image bytes'); }
     } else if (name.endsWith('.pdf')) {
       await page.getByText('PDF_PREVIEW_OK', { exact: true }).waitFor({ timeout: 60000 });
-      checks.push('PDF renders its page and text layer');
+      if (sourceWorkspace) {
+        await page.getByRole('button', { name: 'Next page', exact: true }).click();
+        await page.getByText('PDF_PAGE_2_OK', { exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Previous page', exact: true }).click();
+        await page.getByText('PDF_PREVIEW_OK', { exact: true }).waitFor();
+        await page.getByLabel('Zoom', { exact: true }).selectOption('1.25');
+        await page.waitForFunction(() => document.querySelector<HTMLCanvasElement>('.yard-source-pdf canvas')?.width === Math.ceil(595 * 1.25 * Math.min(devicePixelRatio || 1, 2)));
+        await page.getByLabel('Zoom', { exact: true }).selectOption('fit');
+      }
+      checks.push('PDF renders pages and selectable text; page navigation and zoom work');
     } else if (name.endsWith('.csv')) {
       await page.locator(sourceWorkspace ? '.yard-source-file-text' : '[data-pierre-editor-surface]').waitFor();
       await page.getByText('CSV_PREVIEW_OK', { exact: false }).waitFor();
       checks.push('CSV renders its source text');
     } else {
-      if (name.endsWith('.pptx')) await page.getByRole('navigation', { name: 'Table of contents' }).getByText(/^[1-9][0-9]* slides$/).waitFor({ timeout: 60000 });
+      if (name.endsWith('.pptx')) {
+        const contents = page.getByRole('button', { name: 'Show table of contents', exact: true });
+        if (await contents.isVisible()) await contents.click();
+        await page.getByRole('navigation', { name: 'Table of contents' }).getByText(/^[1-9][0-9]* slides$/).waitFor({ timeout: 60000 });
+      }
       await page.locator('canvas').first().waitFor({ timeout: 60000 });
       await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some(canvas => canvas.width > 200 && canvas.height > 100));
       assert.doesNotMatch(await page.locator('body').innerText(), /Couldn.t load this preview|无法加载此预览/);
       checks.push(name + ': native document canvas renders');
     }
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': viewport has no horizontal overflow');
     await page.screenshot({ path: join(output, `${index + 1}-${name}.png`) });
     await writeFile(join(output, `${index + 1}.txt`), await page.locator('body').ariaSnapshot());
     console.log(checks.at(-1));

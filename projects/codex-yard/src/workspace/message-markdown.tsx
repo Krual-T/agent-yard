@@ -9,8 +9,9 @@ import { WorkspaceIcon } from './workspace-icon.tsx';
 import './message-links.css';
 import type { EditableImage } from './image-edit-model.ts';
 import { HtmlCodePreview, MathFormula, MermaidDiagram } from './markdown-rich-content.tsx';
+import { Visualization } from './visualization.tsx';
 
-export const WorkspaceOutputLinks = createContext<{ cwd: string; hostId?: string; open(file: OutputFile): void; openPage?(url: string): void;
+export const WorkspaceOutputLinks = createContext<{ cwd: string; hostId?: string; threadId?: string; open(file: OutputFile): void; openPage?(url: string): void;
   openImages?(images: readonly EditableImage[], selectedId: string): void } | null>(null);
 const StreamingMarkdown = createContext(false);
 
@@ -178,6 +179,7 @@ function renderToken(token: Token): ReactNode {
         </table></div></div></div>;
     }
     case 'math': return <MathFormula text={token.text as string} display={token.display === true} />;
+    case 'visualization': return <Visualization key={token.path as string} path={token.path as string} wide={token.wide === true} />;
     case 'html': return /^<br\s*\/?>$/i.test(token.raw.trim()) ? <br /> : token.raw;
     // React escapes unsupported HTML; model output never becomes live markup.
     default: return token.raw;

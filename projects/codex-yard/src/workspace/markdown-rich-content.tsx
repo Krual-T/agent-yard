@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { rendererAssets } from '../native/renderer-assets.ts';
 
 interface Mermaid {
@@ -10,51 +10,7 @@ function loadMermaid() {
   return mermaid ??= import(rendererAssets.mermaid).then(module => module.default as Mermaid);
 }
 
-/** Use the existing opaque-origin document and its HTTP CSP. srcDoc inherits
- * the workspace CSP, which deliberately disallows authored scripts. */
-export function HtmlCodePreview({ html }: { html: string }) {
-  const frame = useRef<HTMLIFrameElement>(null);
-  const id = useId();
-  const [failed, setFailed] = useState<string>();
-  useEffect(() => {
-    const element = frame.current;
-    if (!element) return;
-    let api: Record<string, MessagePort> | undefined;
-    const replies = new Set<MessagePort>();
-    const call = (method: string, value: unknown) => {
-      const target = api?.[method];
-      if (!target) return;
-      const { port1, port2 } = new MessageChannel();
-      replies.add(port1);
-      port1.onmessage = event => {
-        if (event.data?.[0] === 'REJECT') setFailed(html);
-        port1.close(); replies.delete(port1);
-      };
-      target.postMessage(['CALL', value], [port2]);
-    };
-    const theme = () => ({ theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' });
-    const initialize = (event: MessageEvent) => {
-      if (event.source !== element.contentWindow || event.origin !== 'null' || event.data?.type !== 'init' || api) return;
-      api = event.data.ports as Record<string, MessagePort>;
-      event.data.replyPort.postMessage({});
-      event.data.replyPort.close();
-      call('renderHtml', { html, widgetId: id, ...theme() });
-    };
-    window.addEventListener('message', initialize);
-    const observer = new MutationObserver(() => call('setTheme', theme()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    element.src = '/?app=skybridge';
-    return () => {
-      window.removeEventListener('message', initialize); observer.disconnect();
-      for (const port of Object.values(api ?? {})) port.close();
-      for (const port of replies) port.close();
-    };
-  }, [html, id]);
-  return <>
-    {failed === html && <p role="status">Unable to render this preview. View its source to check the HTML.</p>}
-    <iframe ref={frame} className="yard-source-code-preview" title="Code preview" sandbox="allow-scripts" referrerPolicy="no-referrer" />
-  </>;
-}
+export { VisualizationFrame as HtmlCodePreview } from './visualization-frame.tsx';
 
 /** The pinned Mermaid engine sanitizes SVG in strict mode. Render off-screen so
  * an obsolete async render can never append nodes into the active diagram. */

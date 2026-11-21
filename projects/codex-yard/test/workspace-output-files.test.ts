@@ -18,9 +18,24 @@ test('Message math survives Markdown escaping while code and monetary amounts re
   assert.deepEqual(prices.tokens!.map(token => token.type), ['text']);
 });
 
-test('HTML, Markdown and SVG attachments select the same preview as workspace files', () => {
-  for (const [name, preview] of [['page.html', 'html'], ['report.markdown', 'text'], ['plot.svg', 'image']] as const) {
+test('Attachments select the same document preview as workspace files', () => {
+  for (const [name, preview] of [['page.html', 'html'], ['report.markdown', 'text'], ['plot.svg', 'image'],
+    ['report.DOCX', 'office'], ['data.xlsx', 'office'], ['slides.pptx', 'office'], ['paper.pdf', 'pdf'], ['archive.zip', null]] as const) {
     assert.equal(attachmentOutput({ name, path: '/tmp/' + name, image: false }).preview, preview);
+  }
+});
+
+test('Visualization references render only after a complete, valid standalone block arrives', () => {
+  const reference = 'visualize{"path":"/tmp/a chart.html","mode":"wide"}';
+  const tokens = lexMessage('Before\n\n' + reference + '\n\nAfter');
+  const visualization = tokens.find(token => token.type === 'visualization') as Tokens.Generic;
+  assert.equal(visualization.path, '/tmp/a chart.html');
+  assert.equal(visualization.wide, true);
+  assert.equal(tokens.filter(token => token.type === 'paragraph').length, 2);
+  for (const text of [reference.slice(0, -1), 'visualize{"path":"../outside.html"}',
+    'visualize{"path":"https://example.test/a.html"}', 'visualize{"path":"/tmp/a.js"}',
+    'visualizenot JSON', '`' + reference + '`', '```text\n' + reference + '\n```']) {
+    assert.equal(lexMessage(text).some(token => token.type === 'visualization'), false, text);
   }
 });
 
@@ -68,6 +83,6 @@ test('Outputs only discover completed assistant links inside the thread workspac
   assert.deepEqual(files, [
     { path: cwd + '/A report.html', name: 'A report.html', preview: 'html' },
     { path: cwd + '/image.png', name: 'image.png', preview: 'image' },
-    { path: cwd + '/sheet.xlsx', name: 'sheet.xlsx', preview: null },
+    { path: cwd + '/sheet.xlsx', name: 'sheet.xlsx', preview: 'office' },
   ]);
 });
