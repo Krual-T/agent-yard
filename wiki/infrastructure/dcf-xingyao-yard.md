@@ -1,12 +1,12 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日已补回审阅对话历史并部署登录误判修复；正式网页发送3.8秒完成，侧栏点击审阅约0.4秒显示消息
+description: 11月21日已恢复审阅对话并修复发送拦截；星曜模型服务认证开关已改为false，正式网页真实发送通过
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T17:06:32+08:00'
+  at: '2026-11-21T17:19:09+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -80,6 +80,18 @@ sources:
     resource: https://github.com/openai/codex/blob/main/codex-rs/app-server/src/request_processors/account_processor.rs
     author: project:codex
     title: 认证状态根据当前model provider的requires_openai_auth配置返回
+  - id: provider-auth-false-owner-request-20261121
+    resource: conversation://codex/01a1fcab-5142-74d1-a6ef-840f336ae922
+    author: human:tang-shaokun
+    title: 要求把星曜模型服务的requires_openai_auth全部改为false
+  - id: provider-auth-false-deployment-20261121
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/20261121-provider-auth-false/result.json
+    author: agent:jarvis
+    title: 唯一fayu认证开关改为false，沿用现有API Key，正式网页发送及原审阅对话打开通过
+  - id: upstream-custom-provider-credentials
+    resource: https://github.com/openai/codex/blob/main/codex-rs/model-provider/src/auth.rs
+    author: project:codex
+    title: requires_openai_auth为false时使用provider专用Bearer凭证；缺少专用凭证时不附带认证头
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -171,6 +183,14 @@ Yard 的 `.env` 仍指定 `/home/clingmoon/.codex`、其中的 `sqlite/` 及共�
 最终从正式 HTTPS 网页新建 Moonguard 测试对话，点击发送后约 3.815 秒显示 `OK` 并结束生成；测试对话 `01a1fd52-de7c-7392-836b-3536b68da6e5` 已通过界面归档。随后从侧栏实际点击原审阅对话，约 439 毫秒显示原有消息，输入框可见，无页面脚本异常。旧浏览器页面需要刷新加载新的登录判断。私人截图、页面可访问树和结果暂存 `/tmp/yard-xingyao-auth-live/`，未纳入 Git。
 
 17:06 本人进一步追问为何本机没有触发、星曜触发。直接对照两端配置与实时 API：本机选中的 provider 为 `OpenAI`，其 `requires_openai_auth=false`，`account/read` 返回 `requiresOpenaiAuth:false, account:null`；星曜选中 `fayu`，其 `requires_openai_auth=true`，返回 `requiresOpenaiAuth:true, account:{type:"apiKey"}`。旧前端在本机跳过错误拦截，在星曜会进入错误拦截。两边实际 CLI 版本分别为 `0.169.1` 与 `0.171.0`；直接触发差异已在 provider 认证配置中确认。既有模拟后端同样默认返回 `false`，测试也一直跳过该错误分支，现已补上上述四种账号状态回归。此次对照未修改两端认证配置或重启服务。
+
+### 17:19：按要求关闭星曜模型服务的内置账号认证要求
+
+汤少坤随后明确要求把星曜的 `requires_openai_auth` 全部改为 `false`。权威 `/home/clingmoon/.codex/config.toml` 中只有 `[model_providers.fayu]` 一处为 `true`，现已原子改为 `false`，该字段剩余 `true` 为零。切换前确认已加载的三条会话均为 `idle`，持有现有部署锁和服务更新锁；没有修改其他功能布尔开关。
+
+关闭该要求后，Codex 从模型服务自身读取凭证。已沿用原 `auth.json` 中同一 API Key，配置为 `fayu.experimental_bearer_token`，模型地址和密钥值保持原样，原 `auth.json` 保留；配置与备份均为 `0600`，备份目录为 `0700`。认证配置和密钥未进入 Git，未重启 Yard 或 daemon，公共 daemon PID 仍为 `67`。
+
+正式 `account/read` 与 `getAuthStatus` 都已返回 `requiresOpenaiAuth:false`。新建 Moonguard 网页测试对话约 7.966 秒显示 `OK` 并结束，原审阅对话仍能从侧栏打开，无页面脚本异常；测试对话 `01a1fd66-579b-7332-80dc-db6cbc28c213` 已归档。状态接口仍为 `connected=true`、CLI `0.171.0`、`shared-daemon`，调度器与待处理请求为空。原配置与验证结果位于 `~/.local/share/codex-yard/deployment-backups/20261121-provider-auth-false/`，私人页面证据暂存在 `/tmp/yard-xingyao-auth-live/auth-false-*`。
 
 ## 11 月 20 日 Yard 升级
 

@@ -50,7 +50,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月21日v1.1.2 NIMA复核库已建，固定对比v1.1.1人工标签，4161张中754张分歧；翻页改标验收通过，待7860停写更新
 - [Yard 特定对话进入慢与插件查询超时](wiki/projects/codex-yard/conversation-load-timeout.md) — 11月21日插件云端默认关闭已部署；后续确认首次历史结果被丢弃，首屏需等待恢复及运行记录补齐，调用链与复现已记录
-- [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月21日已补回审阅对话历史并部署登录误判修复；正式网页发送3.8秒完成，侧栏点击审阅约0.4秒显示消息
+- [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月21日已恢复审阅对话并修复发送拦截；星曜模型服务认证开关已改为false，正式网页真实发送通过
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日16:44已启动低对比NIMA专家；暗光按要求停止于8个完整轮次，双best及last保留，后续反光、pooled和路由自动接续
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
