@@ -1,13 +1,19 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日23:43 v1.1.2 NIMA前20轮完成，F1最佳19轮88.68%、Macro-MAE最佳13轮0.1025；同新标签旧最佳F1为90.69%，训练继续
+description: 11月22日00:43 NIMA反光专家完成1轮、F1为81.05%、Macro-MAE为0.164286，第2轮训练中；暗光8轮手停、低对比15轮早停，pooled与路由排队
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: '2026-11-21T23:43:59+08:00'
+  at: '2026-11-22T00:43:28+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-22-0043-nima-expert-progress
+    title: 本人再次查询专家进度；反光完成首轮验证，F1为81.0515%、Macro-MAE为0.164286，第2轮已落盘step699，控制器与训练存活
+    author: agent:jarvis
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-2352-nima-expert-progress
+    title: 本人查询专家进度；低对比15轮正常早停、双best独立验证完成，反光浪纹23:39接续首轮，pooled与路由尚未启动
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-v112-v111-same-epoch-monitor
     title: 本人要求持续汇报至20轮并对照上一版；23:43完成20轮，双best为19轮F1与13轮Macro-MAE，last完整20轮，统一新标签下旧最佳90.69%、新最佳88.68%
     author: agent:jarvis
@@ -226,6 +232,30 @@ CPU核验三份checkpoint完整：`best_macro_mae.ckpt`为第13轮、global_step
 16:44:06队列已进入`train_low_contrast`，训练3990735于16:44:14开始。实际manifest核对`model.method=nima_emd`、场景low_contrast、训练6384张／验证2130张、从共同NIMA第13轮EMA网络初始化、源码工作树干净。首轮已记录至少100次优化器更新，预热期骨干／头部学习率分别为3.3333e-7／6.6667e-6，状态running，无错误或资源等待。反光浪纹、pooled和路由继续自动接续。
 
 本次本人再次确认专家和路由是否都加入NIMA。已明确说明当前公式：专家和pooled直接优化NIMA-EMD；路由以`1−EMD`为监督目标，优化类别加权MSE。当前路由采用NIMA代价监督，尚未正式开训。
+
+### 23:52进度：低对比15轮早停，反光浪纹首轮训练
+
+11月21日23:52只读核查R740队列、逐轮CSV、低对比三份checkpoint及双best独立验证报告。低对比23:36训练成功结束，23:39完成双best验证并自动接续反光浪纹；控制器3981665与反光训练1228169均存活，当前阶段为`train_glare_wave`，未见错误或资源等待。三名专家仍使用冻结的v1.1.1标签。
+
+| 任务 | 当前进度 | 训练期最佳Macro-F1 ↑ | 训练期最佳Macro-MAE ↓ |
+| --- | --- | ---: | ---: |
+| 暗光 | 按本人要求停于8个完整轮次，双best已验证 | 第2轮80.5227% | 第4轮0.191868 |
+| 低对比 | 15轮正常早停，双best已验证 | 第5轮78.8377% | 第3轮0.197774 |
+| 反光浪纹 | 23:39启动，第1轮训练中，尚无完整验证结果 | — | — |
+| pooled | 排队，等待反光浪纹结束 | — | — |
+| 路由 | 排队，等待专家与pooled队列结束 | — | — |
+
+上述最佳值分别来自各自2130张场景验证图的训练期EMA指标，两个指标独立选模。低对比第3轮之后连续12轮Macro-MAE未改善，按patience12正常早停；第15轮F1为76.3004%、Macro-MAE为0.254719。CPU重载核对last为第15轮、global_step7980，早停wait_count12、stopped_epoch14；Macro-MAE best为第3轮、global_step1596，Macro-F1 best为第5轮、global_step2660，与CSV和manifest一致。
+
+低对比两份best均已严格重载并独立验证2130张图：Macro-MAE best复验F1为78.5122%、Macro-MAE为0.197773701，与训练记录相符；Macro-F1 best默认复验F1为78.7947%、Macro-MAE为0.209535，比训练记录的78.8377%低0.0430个百分点，保留两套原始结果。两份报告均为`test_opened=false`。
+
+反光浪纹最新已落盘优化器记录为step299，即至少300次更新；单轮计划532次更新，尚未产生验证成绩。GPU0即时利用率67%，训练进程存活。低对比前10轮约13.8—21.3分钟／轮，后5轮约37.1—64.5分钟／轮，速度波动仍在；未修改运行配方。后续继续按原队列自动执行pooled与NIMA代价路由。
+
+### 11月22日00:43进度：反光浪纹完成1轮，正在第2轮
+
+00:43再次只读核查。反光浪纹首轮已完成2130张场景图的训练期EMA验证：Macro-F1为81.0515%、Macro-MAE为0.164286、准确率为78.9671%、QWK为0.900080，跨至少两级错误18张。当前两项最佳均为第1轮，`best_macro_f1.ckpt`、`best_macro_mae.ckpt`与`last.ckpt`均已落盘；本次未新增独立验证推理。
+
+队列仍为`train_glare_wave`，控制器3981665与训练1228169存活。CSV最近写入时间为00:42:45，最新step699；按每轮532次优化器更新计算，第2轮至少完成168次，约31.6%，本轮尚未验证。首轮记录耗时3018.79秒，约50.3分钟，速度仍偏慢；日志未出现错误，本次未改配方或重启。暗光仍为本人手动停止的8轮，低对比仍为15轮正常早停；pooled运行目录尚未创建，路由尚未启动，继续等待专家队列自动接续。
 
 ## v1.1.1八项有序损失对照（2026-11-21）
 
