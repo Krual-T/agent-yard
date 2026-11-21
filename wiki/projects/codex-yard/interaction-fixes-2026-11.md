@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: React工作区异步提问、图片菜单与Canvas引导及SSH编辑验收，含Summary、设置、侧栏与乐观发送对齐
+description: 11月21日Thinking顺序修复已合入本地main待部署；保留React工作区交互与宿主修复记录
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T03:14:13+08:00'
+  at: '2026-11-21T09:58:43+08:00'
 sources:
+- id: thinking-order-feedback-20261121
+  resource: conversation://codex/01a1fbc6-30d0-7261-9e23-371a59cdfade
+  author: human:tang-shaokun
+  title: 截图反馈用户消息与Thinking显示顺序异常
+- id: thinking-order-implementation-20261121
+  resource: git://lifekernel/fab9199b/projects/codex-yard
+  author: agent:jarvis
+  title: 新轮乐观消息固定在发送时上一轮之后，正式消息按客户端ID接替
+- id: thinking-order-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/thinking-order-20261121/
+  author: agent:jarvis
+  title: 修复前后截图、432项测试、13项浏览器回归及真实CLI发送与刷新验收
 - id: parity-final-feedback-20261121
   resource: conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a
   author: human:tang-shaokun
@@ -438,6 +450,16 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 新轮消息与Thinking顺序（2026-11-21，待部署）
+
+本人截图中，上一轮回复下方先显示 `Thinking`，新发出的用户消息被排在其后。隔离界面通过先发送空的 `turn/started`、暂缓请求回复和历史回读，复现了相同顺序：乐观消息原来总是追加到当前轮次列表末尾，晚到的新轮次通知会占据它前面的位置。[^thinking-order-feedback-20261121][^thinking-order-validation-20261121]
+
+修复 `fab9199b` 在发送时保存上一轮的位置，让普通发送和图片编辑的乐观消息保持在该轮之后、随后到达的处理状态之前。正式用户消息仍按客户端消息ID接替临时消息；追发继续按当前活动项定位。源码已合入本地 `main`。[^thinking-order-implementation-20261121]
+
+类型检查及432项普通测试通过。屏蔽桌面App安装目录后，13项浏览器回归覆盖通知先到、回执先于请求回复、确认去重、追发位置、刷新、队列和拒绝后草稿恢复；页面错误为0。另以隔离的真实CLI `0.169.1` 和本机脚本提供方完成编辑器发送、用户消息在Thinking上方、最终回复及刷新后无重复消息四项检查，未调用个人模型账户。修复前后截图与报告保存在验证目录。[^thinking-order-validation-20261121]
+
+本轮未重启共享实例，正式8765仍运行 `6948a2c3`；未向公开仓库推送。
 
 ## React 工作区对齐（2026-11-21，已部署8765）
 
