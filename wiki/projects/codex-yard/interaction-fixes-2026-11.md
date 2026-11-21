@@ -1,14 +1,22 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日Thinking顺序修复已合入本地main待部署；保留React工作区交互与宿主修复记录
+description: 11月21日Pad6键盘问题已定位到移动适配与发送语义缺口；Thinking顺序修复已合入本地main待部署
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T09:58:43+08:00'
+  at: '2026-11-21T10:15:19+08:00'
 sources:
+- id: pad6-input-feedback-20261121
+  resource: conversation://codex/01a1fbdd-1d32-7690-b752-b80e3d00d071
+  author: human:tang-shaokun
+  title: 反馈Yard中键盘只能换行，并截图指出键盘遮挡输入框底部
+- id: pad6-input-diagnosis-20261121
+  resource: command://local/2026-11-21-yard-pad6-input-readonly-diagnosis
+  author: agent:jarvis
+  title: 对照正式6948a2c3源码与8765实际资源，确认新入口未调用移动适配且编辑器缺少发送键声明
 - id: thinking-order-feedback-20261121
   resource: conversation://codex/01a1fbc6-30d0-7261-9e23-371a59cdfade
   author: human:tang-shaokun
@@ -450,6 +458,14 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## Pad 6 软键盘换行与遮挡（2026-11-21，已诊断）
+
+本人反馈Pad 6的Yard输入法只能换行，并提供横屏截图：键盘顶部截住了输入框底部工具栏。通过已有SSH与DroidBridge只读检查，确认当前默认输入法为豆包，浏览器为Android Chrome 157。正式8765仍为`6948a2c3`，启用自有React工作区。[^pad6-input-feedback-20261121][^pad6-input-diagnosis-20261121]
+
+键盘避让的缺口在工作区入口：旧`src/native/browser-entry.ts`会调用`installMobileInput()`，根据`VisualViewport`更新可视高度；新`src/workspace/entry.tsx`没有接入该调用。正式页面保留了依赖`data-workbench-mobile-viewport`的样式，但实际`/workbench-entry.js`不含对应属性与高度变量的更新逻辑，工作区仍使用`100svh`，键盘弹出后输入区无法完整跟随剩余可视区域。[^pad6-input-diagnosis-20261121]
+
+发送方面，`src/workspace/composer.tsx`使用多行`contenteditable`编辑器，缺少`enterkeyhint="send"`，提交只监听React的`onKeyDownCapture`并跳过组合输入与229键码。应补齐软键盘的发送语义和编辑事件处理，保留中文选词与正常换行。具体按键事件序列留待真机复验；本轮完成诊断，产品源码及正式服务保持原状态。后续修复需将已有可视区域适配接入React入口，并在Pad 6真实豆包键盘上同时验收发送、中文选词、换行和底部按钮可见性。[^pad6-input-diagnosis-20261121]
 
 ## 新轮消息与Thinking顺序（2026-11-21，待部署）
 
