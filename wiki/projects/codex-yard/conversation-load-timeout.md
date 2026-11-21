@@ -1,12 +1,12 @@
 ---
 type: Diagnostic
 title: Yard 特定对话进入慢与插件查询超时
-description: 11月21日已部署插件云端默认关闭及代理设置，目标对话冷恢复由30秒超时降至288毫秒；当天另有五次全局OOM
+description: 11月21日插件云端默认关闭已部署；后续确认首次历史结果被丢弃，首屏需等待恢复及运行记录补齐，调用链与复现已记录
 tags: [codex-yard, performance, plugins, memory]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T13:48:35+08:00'
+  at: '2026-11-21T16:32:19+08:00'
 sources:
   - id: user-report
     resource: conversation://codex/01a1fc76-758f-76f1-b394-61f3092b455d
@@ -29,6 +29,10 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/plugin-network-20261121/deployment/live-verification.json
     author: agent:jarvis
     title: 正式8765的默认开关、本地清单及原报错对话冷恢复计时
+  - id: click-investigation
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/conversation-click-20261121/report.json
+    author: agent:jarvis
+    title: 16时的正式服务接口计时及源代码首屏丢弃逻辑复现
 ---
 
 2026年11月21日，正式8765运行`369c3a46`、CLI daemon为`0.169.1`。本轮稳定复现到冷恢复会话等待联网插件清单30秒后失败；当天主机还发生过五次全局内存耗尽。这两项问题均有直接证据。原截图发生时的完整调用与内存采样未保留，因此按本次复现说明确定的触发路径。
@@ -60,3 +64,30 @@ CLI 的代理在进程启动时生效，所以选择插件代理时，由独立�
 实现已合入本地 `main`，正式8765部署提交为 `4cad8826`，Yard PID为`343471`，共享 CLI daemon PID仍为`2220244`。467项自动化测试通过，设置与定时任务页面、真实CLI原名插件生命周期、关闭App安装目录后的干净检出验收通过。使用虚构账号和回环代理，实测真实CLI的`/ps/plugins/installed`请求经过指定代理；关闭开关后，查询进程退出，后续本地读取不再产生代理流量。
 
 正式实例复测：11个已安装插件读取为22.7毫秒；原截图目标对话在daemon尚未加载的条件下，`thread/resume`成功，耗时287.6毫秒，最近两轮摘要读取为3.7毫秒。设置接口确认`cloudEnabled=false`、代理地址为空。内存耗尽的历史事件保留为独立问题，本轮未调整主机内存配置。
+
+16:32，汤少坤再次反馈点击进入对话比以前慢，要求列出接口。正式服务仍为`4cad8826`。本次发现首屏显示存在明确退化：`useConversation()`注册首次历史的回调后，立即调用`refresh(false, true)`，同步递增`revision`。首次历史回调的`if (!current || revision) return`因此丢弃返回值。页面要等另一条串行路径完成：`thread/resume → thread/read → thread/turns/list(summary) → 运行中轮次的全部thread/items/list`。这段立即恢复逻辑来自11月20日13:45提交`c051ebc5d`。使用修改前与部署中的原函数、相同受控Promise复现：修改前在resume完成前显示历史；部署中的函数要等resume结束才显示。复现脚本与结果在同一私有证据目录，未修改产品代码。
+
+此外，`useComposerOptions()`在两次动画帧后另发一次`thread/resume`，读取模型与权限设置；宿主按会话串行处理resume，未合并同次打开的两个请求。每次resume还先检查`thread/loaded/list`；未加载时再读取cwd、调用`sessionToolsConfig()`读取配置和本地插件状态，然后才真正resume。首屏历史与实时恢复本来可以分别推进，目前被上述版本号守卫连在了一起。
+
+普通侧栏切换复用`/native-host` WebSocket，接口名为其中的RPC方法或Yard fetch操作；无需重新加载整页。按部署代码，调用如下，次数不含并发通知触发的再次恢复：
+
+| 接口或操作 | 次数与用途 |
+| --- | --- |
+| `thread/read` | 前端通常2次：首次元数据与恢复后的重读；首次结果当前被丢弃 |
+| `thread/turns/list`，`summary`、`limit:2` | 通常2次：首次最近两轮与恢复后的重读 |
+| `thread/resume` | 通常2次：实时恢复与输入框设置 |
+| `thread/turns/list`，`notLoaded`、`limit:100` | 消息导航目录，最多10页；并行执行 |
+| `thread/items/list`，`limit:100` | 有运行中轮次时逐页读取完整记录；当前首屏会等待 |
+| `thread/goal/get` | 每次打开读取目标状态 |
+| `thread/queue/list`，`limit:100` | 每次打开读取待发送消息，按需翻页 |
+| Yard `get-setting`，`followUpQueueMode` | 每次打开读取排队或插话模式 |
+| `account/rateLimits/read` | 输入框随路由重新挂载时读取账号用量 |
+| `thread/list`，`ancestorThreadId` | 历史就绪后读取子智能体目录，按需翻页 |
+| `model/list` | 会话设置就绪后读取模型标签；前端按主机缓存，普通读取复用结果，打开模型菜单主动刷新 |
+| `thread/readState/update` | 有未读且页面可见、获得焦点并位于底部时确认已读 |
+
+条件操作另有：侧聊概览展开时的`thread/list`；打开权限菜单时的Yard`source-workspace-permissions`；打开模型菜单时的Yard`model-providers`；打开插件选择器时的`plugin/installed`。页面重新加载还会初始化连接、侧栏和主机列表。每15秒以及重新聚焦、恢复在线等事件会再次触发历史恢复；这些应与单次点击区分。
+
+正式8765两次采样，截图对话和本轮对话均已加载：元数据与摘要约2–10毫秒，resume约6–20毫秒，模型目录约5–8毫秒，本地已安装插件约11毫秒。运行中的本轮对话额外读取69条活动记录，响应366,957字节，宿主请求约12毫秒。这些是主机回环连接的API耗时；用户设备的网络、传输与浏览器渲染未在本轮计时。活动记录增加了首屏前的传输和解析量，长运行轮次还会增加分页等待。
+
+当前可用内存约3.4 GiB，2 GiB swap仍满；内存压力三个时间窗口均为0，采样时无持续换入换出，13:48部署后内核未新增OOM记录。当前证据优先指向已复现的首屏依赖退化与重复请求。建议先让首次摘要直接显示、合并同次打开的resume，并把完整活动记录放到首屏后补齐。本次只排查和留档，未修改或重启正式服务。
