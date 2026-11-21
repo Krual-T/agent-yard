@@ -6,7 +6,7 @@ tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T17:44:04+08:00'
+  at: '2026-11-21T18:16:47+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -108,6 +108,14 @@ sources:
     resource: https://learn.chatgpt.com/docs/app-server
     author: OpenAI
     title: 图片输入支持image URL或localImage本地路径
+  - id: upstream-windows-wsl-image-issue
+    resource: https://github.com/openai/codex/issues/27552
+    author: project:codex
+    title: 原版Windows App的WSL图片路径故障报告及远端图片分支核查记录
+  - id: original-app-attachment-static-inspection
+    resource: command://codex-yard/2026-11-21-original-app-attachment-static-inspection
+    author: agent:jarvis
+    title: 只读核对26.1013.40934发行包；本地路径、远端图片data URL及fs/writeFile或文件上传分支
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -222,9 +230,17 @@ Yard 的 `.env` 仍指定 `/home/clingmoon/.codex`、其中的 `sqlite/` 及共�
 
 独立源码审阅确认：`useComposerAttachments` 当前会删除上传失败项，而发送入口只阻止仍在上传的附件，多文件发送因此可能遗漏失败项。修订方案要求在现有 hook 保留原始 `File`、失败状态和重试入口；全部成功或用户主动移除失败项后才能发送。切换会话后的旧回执不得改变新草稿；模型提交回执未知时先读取会话核对，避免自动重复发送。
 
-Windows 原版 App→同机 WSL 的既有 18766 入口需升级为消息级附件处理：通过系统工具转换已识别的 Windows 附件路径，复制至 WSL 持久目录后，同步更新图片输入与相应生成说明，再转交原请求。透明转发复用 `ws` 与 Unix socket 连接方式，保留初始化、原请求 ID、通知和双向审批回包；现有 `CodexConnection` 会主动初始化并重编号，不用于这层透明桥。跨物理主机必须由源端上传字节，只有路径的连接需明确报错；原版 App 的草稿恢复行为须实测。
+Windows 原版 App→同机 WSL 的兼容候选是在既有 18766 入口增加消息级附件处理：通过系统工具转换已识别的 Windows 附件路径，复制至 WSL 持久目录后，同步更新图片输入与相应生成说明，再转交原请求。透明转发复用 `ws` 与 Unix socket 连接方式，保留初始化、原请求 ID、通知和双向审批回包；现有 `CodexConnection` 会主动初始化并重编号，不用于这层透明桥。跨物理主机必须由源端上传字节，只有路径的连接需明确报错；原版 App 的草稿恢复行为须实测。后续原版代码核查确认已有远端传输分支，实施前应先核实能否复用该能力，桥接候选不代表最终改动位置已经确定。
 
 当前 README 只登记 Linux x64 服务端验证，SSH 文件读取还使用 GNU `stat`、`realpath`、`timeout`，macOS 和 Windows 原生后端须分别适配和实测。实施前需取得当前 App 的匿名请求样本，确认发送、补充、排队入口及生成说明格式；验收包括真实粘贴后模型能识别测试图、文件工具可读，以及刷新、恢复对话和服务重启后附件仍可读取。方案已按独立审阅意见修订并通过复审，未运行实现测试，未修改代码或线上服务。
+
+### 18:16：原版 App 已有远端附件传输分支
+
+本人追问原版 Codex App 的解决方式。只读检查本机 `/usr/lib/chatgpt/resources/app.asar`，包内版本为 `26.1013.40934`，与 Yard 固定界面快照一致。主进程 `persistImageFileToTemp` 将字节写入当前操作系统的 `os.tmpdir()/codex-clipboard-<uuid>.<ext>`，以独占方式创建、权限 `0600`，返回本地路径。渲染器 `oS` 优先为“非远端且有 localPath”生成 `localImage`；远端图片已有 data URL 时生成携带图片内容的 `image` 输入。调用处以主机 ID 是否为 `local` 等条件决定远端分支。普通附件的 `uploadLocalFiles` 对本地主机直接返回原路径，对远端创建附件目录，通过 `fs/writeFile` 写入 Base64 字节，或调用文件上传能力，再返回远端路径。
+
+因此原版已经具备跨主机传图片内容、传普通文件的机制。Windows 前端与 WSL 后端若仍被归为 `local`，本地图片路径分支会跨越两个文件系统；上游问题 #27552 也公开报告原版 WSL 模式的相同症状。此前将故障归因于星曜自建转发层遗漏、并直接确定必须修改该脚本的判断收窄为：当前接入层确实原样转发，附件在消费前缺少跨文件系统交接；原版本身也存在相关报告。下一步优先核实如何复用既有传输逻辑并补齐目标文件系统识别，再确定公共实现和部署位置。
+
+结论来自发行包静态读取及上游公开报告，未对当前 Windows 安装版本做运行验证。REA 6.7.0 对主进程完整语义分析在 45 秒预算内超时，保留部分 Evidence `ev_c0d4334b184557eb1e7b68a0885410d656a1cb8a891a32b9fa45a0c6f373fc8d`；上述具体分支另经同一 ASAR 的直接只读提取核对，未把静态结果记为运行验证。提取与核查摘要暂存 `/tmp/yard-original-app-attachment/`，未纳入 Git，未修改 App、转发器或服务。
 
 ## 11 月 20 日 Yard 升级
 
