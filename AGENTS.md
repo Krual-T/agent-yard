@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月21日晚要求按Introduction重构第一章；已精读五篇蓝藻全文，形成约2400字候选，后续章节待讨论
 - [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日23:45已上线当前选区直设参照：五个分割版本及手机验收通过，等级按分区预填，孔洞和不相连边界保留，标注数据一致
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日23:43 v1.1.2 NIMA前20轮完成，F1最佳19轮88.68%、Macro-MAE最佳13轮0.1025；同新标签旧最佳F1为90.69%，训练继续
+- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日23:52 NIMA低对比专家15轮早停、最佳F1为78.84%，反光浪纹首轮训练；v1.1.2原图前20轮最佳F1为88.68%
 - [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月21日23:37按要求恢复Yard HTTP与HTTPS的8765端口，隐藏常驻；启动顺序自动协调，本机与外部访问通过
-- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月21日开题按MAE分类与分割、水华有序分级两项工作重写；建议视觉感知与分级题名，尚待审阅
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
