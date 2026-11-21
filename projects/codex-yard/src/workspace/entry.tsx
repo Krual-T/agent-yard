@@ -739,7 +739,7 @@ function App() {
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands} />
         <SidebarSplitter />
       </aside>
-      {toolPage && <div className="yard-source-workspace"><Suspense fallback={<p role="status">Loading…</p>}>
+      {toolPage && <div className="yard-source-workspace yard-source-tool-workspace"><Suspense fallback={<p role="status">Loading…</p>}>
         {(() => {
           const props = { route: pageRoute, navigate, hosts: [{ hostId: 'local', label: 'Local' }, ...hosts.map(host => ({ hostId: host.hostId, label: host.displayName }))],
             projects: [{ hostId: 'local', data }, ...remotes].flatMap(source =>

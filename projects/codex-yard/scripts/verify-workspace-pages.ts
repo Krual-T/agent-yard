@@ -163,6 +163,9 @@ try {
   checks.push('A direct settings reload starts the source renderer and restores saved preferences');
   await page.setViewportSize({ width: 430, height: 932 });
   await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+  const categoryBounds = await settings.boundingBox(), titlebarBounds = await page.locator('.yard-source-titlebar').boundingBox();
+  assert.ok(categoryBounds && titlebarBounds && categoryBounds.y >= titlebarBounds.y + titlebarBounds.height,
+    'Mobile settings must stay below the application navigation buttons');
   await page.screenshot({ path: join(output, 'appearance-mobile.png') });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.goto(app.url + '/local/' + threadId, { waitUntil: 'commit' });
