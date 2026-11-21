@@ -12,4 +12,4 @@
 * [Yard 侧边对话与 Summary](sidebar-thread-tree.md) - 11月18日20:45已部署3096b160：保留原生Side chats与右侧打开，侧边智能体可用现有工具自主改名
 * [Yard 左侧边栏开合与过渡动画](sidebar-toggle-performance.md) - 11月18日22:57已部署4b89a7a9/v37；侧栏正文回跳修复，线上100%与125%缩放开合均无回跳或过冲
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
-* [Yard 状态归属与后端复用](thread-state-ownership.md) - 后端状态归属、预热生命周期与重复项目；11月21日补齐React工作区的已读、跨页排序和手动顺序接线
+* [Yard 状态归属与后端复用](thread-state-ownership.md) - 后端状态归属、预热生命周期与重复项目；11月21日补齐React已读、侧栏预览外重要会话可见和状态刷新
