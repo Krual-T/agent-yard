@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 独立定时任务
-description: 11月6日独立调度实现、隔离验收、正式切换与复盘任务迁移
+description: 11月21日新版侧栏漏入口与旧项目ID导致复盘失败的排查及修复状态；保留独立调度上线历史
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-06T23:04:13+08:00'
+  at: '2026-11-21T10:42:00+08:00'
 sources:
+- id: scheduled-tasks-repair-20261121
+  resource: git://lifekernel/b2ecf4e1/projects/codex-yard/src/native/automations.ts
+  author: agent:jarvis
+  title: 恢复Scheduled入口、旧项目引用与供应商模型路由
+- id: scheduled-tasks-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/validation.json
+  author: agent:jarvis
+  title: 435项测试、新版页面及无App的实际CLI调度验收
+- id: scheduled-tasks-diagnosis-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/diagnosis.json
+  author: agent:jarvis
+  title: 正式任务数据库与后端项目旧ID映射的只读核查
 - id: original-record-1
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md
   author: project:lifekernel
@@ -17,6 +29,16 @@ sources:
 # Codex Yard 独立定时任务
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
+
+## 新前端后的入口与执行故障（2026-11-21）
+
+本人反馈换新前端后定时任务似乎消失。只读核查确认正式8765的调度器仍运行，日、周、月、年四项复盘任务均为`ACTIVE`，数据仍在`projects/agents-workbench/.local/automations.sqlite`。新版React侧栏漏了`Scheduled`入口，命令搜索和`/?initialRoute=%2Fautomations`仍可进入原任务页面。
+
+四项任务仍以LifeKernel目录路径作为项目ID；项目迁到app-server后使用UUID，后端`yard.legacyProjectIds`保留了旧路径映射，调度器却未读取这份映射。11月18、19、20日23:30的每日准备，以及21日10:00的周报，均在创建会话前失败，错误为“项目已移除，未启动会话”。最近一次成功的每日准备在11月17日23:30。本次核查没有修改正式任务、触发补跑或发送通知。
+
+修复提交`b2ecf4e1`恢复侧栏入口，并复用后端旧ID映射更新任务引用，保留原任务ID、周期起点、下次时间、提示词、模型和运行历史。缺少映射的已删除项目继续显示失败。实际CLI页面验收还发现供应商选择器保存的`yard-model:`标识未接入定时执行，已让这类任务复用现有模型路由；原任务的普通模型名继续继承后端配置。
+
+当前修复通过类型检查、435项普通测试，以及新版界面的任务创建、执行、暂停、结果核查解除和聊天草稿保留。屏蔽App安装目录、使用实际CLI`0.169.1`和本机脚本模型服务，已通过无网页到期触发、重启去重、收件回执共享、审批恢复，以及供应商模型从页面创建、执行并暂停的七项验收。验证记录保存在`projects/codex-yard/.local/scheduled-tasks-repair-20261121/`；未调用个人模型账户。代码尚未切换到正式服务，正式任务的旧项目引用仍待修复版本生效。
 
 ## 独立定时任务（2026-11-06）
 
