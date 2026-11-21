@@ -1,12 +1,12 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日已恢复审阅对话并修复发送拦截；星曜模型服务认证开关已改为false，正式网页真实发送通过
+description: 11月21日已恢复审阅与文字发送，认证开关改为false；Windows剪贴板图片因路径未转换读取失败，待修复
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T17:19:09+08:00'
+  at: '2026-11-21T17:30:35+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -92,6 +92,14 @@ sources:
     resource: https://github.com/openai/codex/blob/main/codex-rs/model-provider/src/auth.rs
     author: project:codex
     title: requires_openai_auth为false时使用provider专用Bearer凭证；缺少专用凭证时不附带认证头
+  - id: windows-clipboard-wsl-path-diagnosis-20261121
+    resource: command://ssh/dcf-xingyao/2026-11-21-windows-clipboard-wsl-path-diagnosis
+    author: agent:jarvis
+    title: 原始会话记录确认Windows图片路径读取失败；WSL挂载路径可读98433字节PNG，公共转发器只转发字节
+  - id: microsoft-filesystems
+    resource: https://learn.microsoft.com/en-us/windows/wsl/filesystems
+    author: Microsoft
+    title: Windows与WSL文件系统互操作及路径格式
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -191,6 +199,14 @@ Yard 的 `.env` 仍指定 `/home/clingmoon/.codex`、其中的 `sqlite/` 及共�
 关闭该要求后，Codex 从模型服务自身读取凭证。已沿用原 `auth.json` 中同一 API Key，配置为 `fayu.experimental_bearer_token`，模型地址和密钥值保持原样，原 `auth.json` 保留；配置与备份均为 `0600`，备份目录为 `0700`。认证配置和密钥未进入 Git，未重启 Yard 或 daemon，公共 daemon PID 仍为 `67`。
 
 正式 `account/read` 与 `getAuthStatus` 都已返回 `requiresOpenaiAuth:false`。新建 Moonguard 网页测试对话约 7.966 秒显示 `OK` 并结束，原审阅对话仍能从侧栏打开，无页面脚本异常；测试对话 `01a1fd66-579b-7332-80dc-db6cbc28c213` 已归档。状态接口仍为 `connected=true`、CLI `0.171.0`、`shared-daemon`，调度器与待处理请求为空。原配置与验证结果位于 `~/.local/share/codex-yard/deployment-backups/20261121-provider-auth-false/`，私人页面证据暂存在 `/tmp/yard-xingyao-auth-live/auth-false-*`。
+
+### 17:30：Windows 剪贴板图片路径未适配 WSL
+
+本人指出附件 `codex-clipboard-9cbdbb97-c497-4632-b5a9-fa3dab75c67f.png` 仍显示 Windows Temp 路径。只读核查“规划开题报告实验结果”（`01a1fd46-efe3-7021-afb8-fccf67604a17`）及其子会话（`01a1fd47-9633-7e23-9a6a-29d8112680af`）：16:44 的原始用户消息带有 `C:/Users/CLINGM~1/AppData/Local/Temp/…` 附件标记，紧接着明确记录 `Codex could not read the local image … No such file or directory (os error 2)`。该消息只有两项 `input_text`，没有成功生成图片输入，子会话也继承了相同错误。
+
+原 PNG 仍存在于 Windows Temp，WSL 经 `/mnt/c/Users/Clingmoon/AppData/Local/Temp/…` 及短目录名 `/mnt/c/Users/CLINGM~1/…` 均能读取，大小为 98,433 字节，PNG 文件头正确。当前会话历史与工作目录仍在 WSL：`/home/clingmoon/.codex/sessions/…`、`/home/clingmoon/Moonguard`。公共 `~/.local/share/codex-yard/backend-forwarder.ts` 使用 `client.pipe(upstream).pipe(client)` 原样转发，没有附件上传或 Windows→WSL 路径转换。
+
+根因是后端统一到 WSL 后，Windows 粘贴端提交的本地文件路径仍按 Windows 格式发送。此前真实发送验收覆盖文字，遗漏了 Windows 剪贴板图片。需要在发送边界将附件暂存到 WSL 并更新引用，补验真实粘贴后的模型图片输入。本轮完成原因核查，尚未修改转发器、会话或图片文件。
 
 ## 11 月 20 日 Yard 升级
 
