@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：标题格式、侧栏主题与运行维护
-description: '11月21日确定三项标题格式与侧栏主题归组；保留合适的当前组并按语义复用，源码 b1990a5 完成，61项回归通过，安装版待同步'
+description: '11月21日本机与DCF星曜WSL已安装0.5.9+local.20261121，三个Hook受信任；标题与独立侧栏主题规则及图标偏好已同步'
 tags:
 - codex
 - plugin
@@ -9,6 +9,10 @@ tags:
 - workflow
 status: stable
 sources:
+- id: title-plugin-deployment-20261121
+  resource: command://codex-plugin/2026-11-21-local-and-dcf-wsl-install
+  author: agent:jarvis
+  title: 本机实际宿主热加载、星曜WSL原生CLI安装与独立API验收
 - id: sidebar-topic-preference-20261121
   resource: conversation://codex/01a1fc22-ff42-7583-b886-1ef01744c2b6
   author: human:tang-shaokun
@@ -43,7 +47,22 @@ Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐�
 - 现有分组无法容纳且能形成可复用主题时，才在已配置的新建权限、允许名单和数量上限内创建新组；主题或目的分组不明确时保持原位置。
 - 自动归组保持共享分组名稳定；对话主线实质变化时调整它的归属，单纯切换工作阶段继续留在原主题。已有分组改名作为本人明确要求的单独操作处理。
 
-侧栏规则提交为 `b1990a5`，61项现有回归及Skill格式校验通过。源码位于 `/home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer` 的 `main`，本轮两次修改均尚未同步到已安装插件，也未执行真实侧栏分组操作。
+侧栏规则提交为 `b1990a5`，61项现有回归及Skill格式校验通过。源码位于 `/home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer` 的 `main`，后续按本人要求同步安装，当前部署见下节。本轮没有执行真实侧栏分组操作。
+
+## 当前部署（2026-11-21核实）
+
+本人要求同步本机插件，并把同一插件及个人设置复制安装到DCF星曜。源码提交 `0689e88` 将本轮标题、侧栏与执行顺序调整打包为 `0.5.9+local.20261121`；61项回归、Skill格式校验通过。两端均使用原生插件CLI安装，缓存中的8个插件文件与提交源码逐字节一致。
+
+| 宿主 | 用户与市场目录 | 加载与验证 |
+| --- | --- | --- |
+| LifeKernel本机 / DT-Home | `Shaokun.Tang`；`/home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer` | CLI `0.169.1`；通过实际活动宿主的 `thread/loaded/list` 确认本对话属于该进程，再以 `config/batchWrite` 精确信任三个Hook并热加载；当前对话的 `hooks/list` 返回新版路径、启用且受信任，新版Skill已识别 |
+| DCF星曜 Ubuntu WSL | `clingmoon`；`/home/clingmoon/.local/share/codex-marketplaces/codex-task-title-organizer` | CLI `0.171.0`；直接使用 `/home/clingmoon/.codex/packages/app-server-daemon/current/bin/codex` 安装；独立短暂app-server核验三个Hook启用且受信任、新版Skill已识别，验证进程已退出 |
+
+星曜Windows的命令入口会转发到上述WSL环境；本次只在这套已确认的实际CLI链安装，没有改动独立的Windows原生插件存储。星曜未发现活动任务宿主，因此未做既有会话热加载，也未重启服务；下次启动WSL Codex会话时读取新安装。安装验证没有创建测试对话或批量改名历史标题。
+
+星曜的 `/home/clingmoon/.codex/AGENTS.md` 仅合并本页所述标题图标偏好，原有 `luna-setup` 协作指令保留。没有复制本人的其他用户指令、凭据、会话或插件计数状态。检查点沿用 `2,4,10`；两端自动侧栏分组仍默认关闭，启用时按已确定的独立问题主题规则执行。
+
+回滚材料：本机 `/home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261121-124955/` 保留原版市场归档及旧Hook信任值；星曜 `/home/clingmoon/.local/state/codex-task-title-organizer-install/20261121T045438.062586Z/` 保留安装前配置和用户指令，文件权限为 `0600`。本机可用原市场归档重新通过插件CLI安装旧版；星曜首次安装的退出入口是原生CLI移除本插件及其市场，再按备份恢复本次偏好与具体Hook配置，保留之后新增的其他设置。
 
 ## 当前图标偏好
 
@@ -59,7 +78,7 @@ Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐�
 | 文档、汇报 | 🖊️ | 🟨 |
 | 环境、工具、自动化 | ⚙️ | 🟫 |
 
-偏好通过本机 / DT-Home 用户级 `/home/Shaokun.Tang/.codex/AGENTS.md` 部署，使用插件已有的自定义标记机制。本会话已收到更新后的用户级指令；新会话读取该指令后采用此表，已有会话再次读取后按此表维护。插件的格式、2/4/10 检查点、成功回执及 Stop 规则继续由原 Skill 和 Hook 维护，安装版本保持 `0.5.8+local.20261020`。Fayu 的用户级配置本次未变更。恢复插件默认样式时移除用户级文件中的“Codex 标题图标偏好”节；历史标题如需恢复，可按此表逆向替换。
+偏好最初通过本机 / DT-Home 用户级 `/home/Shaokun.Tang/.codex/AGENTS.md` 部署，使用插件已有的自定义标记机制；2026-11-21又按本人要求复制到上述星曜WSL用户配置。新会话读取该指令后采用此表，已有会话再次读取后按此表维护。插件格式、2/4/10检查点、成功回执及Stop规则由Skill和Hook维护；10月20日当次安装为 `0.5.8+local.20261020`，当前版本见上节。Fayu用户级配置未随这两次操作变更。恢复插件默认样式时移除用户级文件中的“Codex 标题图标偏好”节；历史标题如需恢复，可按此表逆向替换。
 
 偏好适用于全部标题生成与改名：App 的初始短标题使用同一图标表，保留短标题格式；插件检查点再按完整格式整理。此前“使用 `organize-codex-task-titles` 时”的限定已于同日修正，依据见下节。
 
@@ -88,7 +107,7 @@ Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐�
 
 2026-10-10，汤少坤要求完整接入调研中的第一个项目 `znbsf/codex-task-title-organizer`，同时接入 Fayu 开发机。明确采用原版先用一段时间，从使用感受中判断需要哪些个性化，不先按 Jarvis 的设想简化或重写规则。本次没有约定试用结束日期，也没有创建定期维护任务。[本人要求](conversation://codex/01a1251f-54db-77f1-b81a-ad4e2f9d6a0b)
 
-## 已安装范围
+## 初次安装范围（2026-10-10核实）
 
 2026-10-10 安装验证时，两边 Codex CLI 均为 `0.156.0`，插件 ID 均为 `codex-task-title-organizer@codex-task-title-organizer`，版本为 `0.5.0+codex.20260902073352`，对应上游提交 `50ee5fdeced03abe7a18da5db06aaf6e525d8739`。
 
@@ -101,7 +120,7 @@ Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐�
 
 已通过 Codex 原生插件安装命令启用插件。Jarvis 审查实际 Hook 命令及脚本后，通过 `hooks/list` 和 `config/batchWrite` 为这两个具体 Hook 写入当前定义的信任记录，再核验为 `enabled: true`、`trustStatus: trusted`。未放开其他 Hook；这属于本人本次完整接入请求的实施范围，不代表以后自动安装其他插件。
 
-## 原版行为
+## 原版行为（初次安装）
 
 - 默认第 2、4、10 次被插件观察到的用户输入产生标题检查提醒，后续检查按上下文是否发生实质变化决定是否改名。
 - 标题格式保留 `标记 领域｜项目或仓库｜工作类型｜具体对象：目的或症状`，默认使用上游颜色块。
