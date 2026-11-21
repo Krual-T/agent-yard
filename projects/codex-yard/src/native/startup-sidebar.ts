@@ -1,12 +1,12 @@
 import { record } from './protocol.ts';
 import type { ObjectValue } from './protocol.ts';
 import type { ThreadReadState } from '../../lib/codex-protocol.ts';
-import { comparePriorityThreads } from './thread-priority.ts';
+import { comparePriorityThreads, threadRecency } from './thread-priority.ts';
 import type { PriorityThread } from './thread-priority.ts';
 import { readProjectAppearance, type ProjectAppearance } from './project-appearance.ts';
 
-export interface StartupThread { id: string; title: string; projectId: string | null; active?: true }
-export interface StartupProject { id: string; label: string; pinned?: true; appearance?: ProjectAppearance }
+export interface StartupThread { id: string; title: string; projectId: string | null; active?: true; unread?: true; recencyAt?: number }
+export interface StartupProject { id: string; label: string; pinned?: true; appearance?: ProjectAppearance; threadOrder?: string[] }
 export interface SidebarProjectDetails { roots: string[]; count: number; active: number; partial: boolean }
 export interface StartupHost { hostId: string; displayName: string; autoConnect: boolean }
 export type StartupProjectSelection = { type: 'local'; projectId: string } | { type: 'unavailable' };
@@ -18,6 +18,12 @@ export interface StartupSidebar {
   locale: string;
   selectedProject?: StartupProjectSelection | null;
   nextCursor?: string | null;
+}
+
+/** Re-sort all loaded pages using the same backend-derived priority as startup. */
+export function compareStartupThreads(a: StartupThread, b: StartupThread) {
+  const priority = (thread: StartupThread) => thread.active ? 1 : thread.unread ? 0 : 2;
+  return priority(a) - priority(b) || (b.recencyAt ?? 0) - (a.recencyAt ?? 0);
 }
 
 export function startupProjectSelection(value: unknown): StartupProjectSelection | null {
@@ -66,9 +72,12 @@ export function startupSidebar(threads: ObjectValue[], globals: ObjectValue, rec
   const projectRoots = sidebarProjectRoots(globals, hostId);
   const pinnedProjects = new Set(Array.isArray(globals['pinned-project-ids']) ? globals['pinned-project-ids'] : []);
   const appearances = record(globals['project-appearances']);
+  const orders = record(globals['sidebar-project-thread-orders']);
   const projects: StartupProject[] = projectRoots.map(({ id, label }) => {
     const appearance = readProjectAppearance(appearances[id]);
-    return { id, label, ...(pinnedProjects.has(id) ? { pinned: true } : {}), ...(appearance ? { appearance } : {}) };
+    const order = record(orders[id]).threadIds;
+    return { id, label, ...(pinnedProjects.has(id) ? { pinned: true } : {}), ...(appearance ? { appearance } : {}),
+      ...(Array.isArray(order) ? { threadOrder: order.filter((id): id is string => typeof id === 'string') } : {}) };
   });
   const selected = record(globals['selected-project']);
   const projectFor = sidebarThreadProject(globals, hostId, projectRoots);
@@ -85,6 +94,8 @@ export function startupSidebar(threads: ObjectValue[], globals: ObjectValue, rec
         const name = typeof thread.name === 'string' ? thread.name.trim() : '';
         const preview = typeof thread.preview === 'string' ? thread.preview.trim().split('\n')[0] : '';
         return { id, title: (name || preview || '新对话').slice(0, 240), projectId,
+          ...(receipts[id]?.firstUnread != null ? { unread: true } as const : {}),
+          ...(threadRecency(thread as unknown as PriorityThread) ? { recencyAt: threadRecency(thread as unknown as PriorityThread) } : {}),
           ...(record(thread.status).type === 'active' ? { active: true } as const : {}) };
       }),
   };

@@ -65,5 +65,6 @@ export async function readWorkspaceHistory(send: Send, threadId: string, cursor:
       threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary',
     }, { hostId }),
   ]);
-  return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor };
+  return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor,
+    ...(thread?.readState ? { readState: thread.readState } : {}) };
 }

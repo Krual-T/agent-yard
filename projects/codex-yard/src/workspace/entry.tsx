@@ -2,8 +2,9 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, Pan
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseWorkspaceThreadRoute, sourceWorkspaceRoute, usesPinnedToolRenderer, workspaceThreadRoute } from '../native/history-startup.ts';
-import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '../native/startup-sidebar.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
+import { compareStartupThreads, type StartupHost, type StartupProject, type StartupProjectSelection, type StartupSidebar, type StartupThread } from '../native/startup-sidebar.ts';
+import { installMobileInput } from '../native/mobile-input.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { AsyncQuestionsProvider } from './async-questions.tsx';
 import { HomePendingMessages, Transcript, useConversation } from './conversation.tsx';
@@ -27,6 +28,8 @@ import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { SidebarSplitter } from './sidebar-splitter.tsx';
 import './workspace.css';
 import './activity-style.css';
+
+installMobileInput();
 
 function currentRoute() {
   return sourceWorkspaceRoute(location);
@@ -65,7 +68,7 @@ function recentThread(snapshot: StartupSidebar | undefined, thread: StartupThrea
 
 function mergeRows(leading: StartupThread[], trailing: StartupThread[]) {
   const ids = new Set(leading.map(thread => thread.id));
-  return [...leading, ...trailing.filter(thread => !ids.has(thread.id))];
+  return [...leading, ...trailing.filter(thread => !ids.has(thread.id))].sort(compareStartupThreads);
 }
 
 type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string };
@@ -189,10 +192,11 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
       }}>
         <span dir="auto">{thread.title}</span>
         {needsApproval && <span className="yard-source-approval-badge">Awaiting approval</span>}
-        {needsInput && section !== 'project' && <span className="yard-source-approval-badge" data-needs-input="">Needs input</span>}
-        {isRunning && !needsInput && <span className="yard-source-pinned-spinner text-text/70" role="status" aria-label="Working">
+        {needsInput && <span className="yard-source-approval-badge" data-needs-input="">Needs input</span>}
+        {isRunning && <span className="yard-source-pinned-spinner text-text/70" role="status" aria-label="Working">
           <WorkspaceIcon name="runningSpinner" className="motion-safe:animate-spin" />
         </span>}
+        {!isRunning && thread.unread && <span className="yard-source-unread" aria-label="Unread" />}
       </button>
       <div className="yard-source-thread-quick" data-menu-open={menu?.key === key || undefined}>
         <button type="button" title={target.pinned ? 'Unpin chat' : 'Pin chat'} aria-label={target.pinned ? 'Unpin chat' : 'Pin chat'}
@@ -218,6 +222,11 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
       const items = projectThreads.get(thread.projectId);
       if (items) items.push(thread);
       else projectThreads.set(thread.projectId, [thread]);
+    }
+    for (const project of data.projects) {
+      const positions = new Map(project.threadOrder?.map((id, index) => [id, index]));
+      if (positions.size) projectThreads.get(project.id)?.sort((a, b) =>
+        (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity) || compareStartupThreads(a, b));
     }
     const projectRow = selected?.projectId && projectThreads.get(selected.projectId)?.indexOf(selected);
     const projects = [...data.projects].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
@@ -563,6 +572,11 @@ function App() {
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
   }, [navigate]);
+  // Register after the route listener, so a notification received during startup
+  // can be delivered without reloading the page or losing its draft.
+  useEffect(() => {
+    void sendHostMessage({ type: 'browser-sidebar-owner-sync', ownerRoutePath: route ?? '/' }).catch(console.error);
+  }, [route]);
   const branch = useCallback(async (turnId?: string) => {
     if (!stream || branching.current) return;
     const selected = generation.current;
@@ -572,6 +586,7 @@ function App() {
       const thread = await forkConversation(stream.threadId, turnId, stream.hostId);
       if (stream.hostId === 'local') {
         const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? null,
+          recencyAt: thread.recencyAt ?? thread.updatedAt ?? thread.createdAt,
           title: (thread.name?.trim() || thread.preview?.trim().split('\n')[0] || 'New chat').slice(0, 240) };
         unlistedThreads.current.set(thread.id, item);
         setData(data => recentThread(data, item));
@@ -760,6 +775,7 @@ function App() {
                 }, permissionChoice, attachments, clientUserMessageId);
                 prepared!.acknowledge(turn);
                 const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? projectId ?? null,
+                  active: true, recencyAt: thread.recencyAt ?? thread.updatedAt ?? thread.createdAt,
                   title: thread.name?.trim() || text.trim().split('\n')[0]!.slice(0, 240) || attachments[0]?.name || thread.preview?.trim() || 'New chat' };
                 unlistedThreads.current.set(thread.id, item);
                 setData(data => recentThread(data, item));
