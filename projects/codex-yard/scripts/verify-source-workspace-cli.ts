@@ -547,6 +547,7 @@ for await (const line of createInterface({input: process.stdin})) {
             await projectSettings.getByRole('button', { name: 'Change marker for ' + projectName, exact: true }).click();
             const markers = page.getByRole('dialog', { name: 'Project marker', exact: true });
             await markers.getByRole('button', { name: 'Use Purple', exact: true }).click();
+            await projectRow.locator('.yard-project-marker[data-marker-color="purple"]').waitFor();
             await markers.getByRole('button', { name: 'Pencil', exact: true }).click();
             await projectRow.locator('.yard-project-marker[data-marker-color="purple"]').waitFor();
             await page.waitForFunction(() => document.querySelector('[role="gridcell"] button[aria-label="Pencil"][aria-pressed="true"]'));
