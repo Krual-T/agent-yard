@@ -25,7 +25,18 @@ for (const [i, id] of ids.entries()) {
     status: active ? { type: 'active', activeFlags: i === 18 ? ['waitingOnApproval'] : i === 19 ? ['waitingOnUserInput'] : [] } : { type: 'idle' },
     turns: [fixtureTurn('turn-' + i, [agentItem('answer-' + i, 'Synthetic answer ' + i)], active ? 'inProgress' : 'completed')] }));
 }
-fake.readStates.set(ids[16], { revision: 'unread-16', firstUnread: { type: 'turn', turnId: 'turn-16' } });
+fake.threads.get(ids[16])!.turns = Array.from({ length: 6 }, (_, i) => fixtureTurn(`turn-16-${i}`,
+  [agentItem(`answer-16-${i}`, `Paginated answer ${i}`)]));
+fake.readStates.set(ids[16], { revision: 'unread-16', firstUnread: { type: 'turn', turnId: 'turn-16-0' } });
+fake.handlers.set('thread/turns/list', params => {
+  if (params.threadId !== ids[16]) return fake.defaultResult('thread/turns/list', params);
+  const turns = [...fake.threads.get(ids[16])!.turns];
+  if (params.sortDirection !== 'asc') turns.reverse();
+  const offset = Number(params.cursor ?? 0), end = offset + Number(params.limit ?? 2);
+  return { data: turns.slice(offset, end).map(turn => ({ ...turn,
+    items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full' })),
+    nextCursor: end < turns.length ? String(end) : null, backwardsCursor: null };
+});
 // Hidden startup rows must not use activity to enter the ordinary sidebar.
 fake.threads.get(ids[45])!.ephemeral = true;
 fake.threads.get(ids[46])!.threadSource = 'ambient_suggestions';
@@ -206,6 +217,60 @@ try {
   await page.screenshot({ path: join(output, 'narrow.png') });
   assert.equal(await page.locator(selector(ids[60])).count(), 1);
   checks.push('Backend cursor paging, history expansion and narrow sidebar toggles keep loaded active rows available.');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.bringToFront();
+  await page.locator(selector(ids[16])).click();
+  await page.getByText('Paginated answer 5', { exact: true }).waitFor();
+  await page.waitForFunction(id => {
+    const rows = [...document.querySelectorAll(`[data-app-action-sidebar-thread-id="local:${id}"]`)];
+    return rows.length > 0 && rows.every(row => !row.querySelector('[aria-label="Unread"]'));
+  }, ids[16], { timeout: 4000 });
+  assert.equal(fake.readStates.get(ids[16])!.firstUnread, null);
+  await other.waitForFunction(id => [...document.querySelectorAll(`[data-app-action-sidebar-thread-id="local:${id}"]`)]
+    .every(row => !row.querySelector('[aria-label="Unread"]')), ids[16]);
+  checks.push('Opening a completed conversation clears its blue unread badge even when the first unread turn precedes the latest history page.');
+
+  await page.locator(selector(ids[0])).click();
+  let rejectRead = true, readAttempts = 0;
+  fake.handlers.set('thread/readState/update', params => {
+    if (params.threadId === ids[16]) {
+      readAttempts++;
+      if (rejectRead) throw new Error('Temporary read receipt failure');
+    }
+    return fake.defaultResult('thread/readState/update', params);
+  });
+  fake.readStates.set(ids[16], { revision: 'retry-16', firstUnread: { type: 'turn', turnId: 'turn-16-0' } });
+  notify('thread/readState/changed', ids[16]);
+  await state(page, ids[16], 'unread');
+  await page.locator(selector(ids[16])).click();
+  await fake.waitFor(message => message.method === 'thread/readState/update' && message.params.expectedRevision === 'retry-16');
+  await state(other, ids[16], 'unread');
+  assert.ok(fake.readStates.get(ids[16])!.firstUnread);
+  rejectRead = false;
+  await other.bringToFront(); await page.bringToFront();
+  await page.waitForFunction(id => [...document.querySelectorAll(`[data-app-action-sidebar-thread-id="local:${id}"]`)]
+    .every(row => !row.querySelector('[aria-label="Unread"]')), ids[16]);
+  assert.equal(fake.readStates.get(ids[16])!.firstUnread, null);
+  assert.ok(readAttempts >= 2);
+  checks.push('A failed read confirmation retains the blue badge and retries the same revision on returning to the page.');
+
+  await page.keyboard.press('Control+,');
+  await page.getByRole('article', { name: 'Settings', exact: true }).waitFor();
+  fake.readStates.set(ids[16], { revision: 'hidden-16', firstUnread: { type: 'turn', turnId: 'hidden-turn' } });
+  fake.threads.get(ids[16])!.turns.push(fixtureTurn('hidden-turn', [agentItem('hidden-answer', 'Answer arriving behind settings')]));
+  notify('thread/readState/changed', ids[16]);
+  notify('turn/completed', ids[16]);
+  await page.getByText('Answer arriving behind settings', { exact: true }).waitFor({ state: 'attached' });
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  assert.ok(fake.readStates.get(ids[16])!.firstUnread);
+  await state(page, ids[16], 'unread');
+  await page.locator(selector(ids[16])).click();
+  await page.getByText('Answer arriving behind settings', { exact: true }).waitFor();
+  await page.waitForFunction(id => [...document.querySelectorAll(`[data-app-action-sidebar-thread-id="local:${id}"]`)]
+    .every(row => !row.querySelector('[aria-label="Unread"]')), ids[16]);
+  assert.equal(fake.readStates.get(ids[16])!.firstUnread, null);
+  checks.push('A conversation retained behind Settings stays unread until its latest content is visible again.');
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ renderer: 'react-ts', peer: 'disposable protocol fixture', checks, errors }, null, 2));
 } catch (error) {

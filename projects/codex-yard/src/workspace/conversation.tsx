@@ -308,20 +308,29 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   useEffect(() => {
     const state = page?.readState;
     if (!state?.firstUnread || canScrollToEnd || navigation.past) return;
-    const unread = state.firstUnread;
-    if (unread.type === 'turn' && !turns.some(turn => turn.id === unread.turnId)) return;
     const key = stream.hostId + ':' + stream.threadId + ':' + state.revision;
+    if (acknowledged.current === key) return;
     const acknowledge = () => {
-      if (document.hidden || !document.hasFocus() || acknowledged.current === key) return;
+      const node = scroller.current;
+      if (document.hidden || !document.hasFocus() || !node?.getClientRects().length ||
+          node.scrollHeight - node.scrollTop - node.clientHeight > 12 || acknowledged.current === key) return;
       acknowledged.current = key;
-      // Acknowledge only the revision whose content has reached this transcript.
-      // A newer backend revision wins if another turn arrives concurrently.
-      void markThreadRead(stream.threadId, state.revision, stream.hostId).catch(console.error);
+      // Reaching the latest page also reads earlier unread turns outside it.
+      // expectedRevision preserves new activity arriving after this history read.
+      void markThreadRead(stream.threadId, state.revision, stream.hostId).catch(error => {
+        if (acknowledged.current === key) acknowledged.current = undefined;
+        console.error(error);
+      });
     };
     acknowledge();
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) acknowledge();
+    });
+    if (scroller.current) observer.observe(scroller.current);
     window.addEventListener('focus', acknowledge);
     document.addEventListener('visibilitychange', acknowledge);
     return () => {
+      observer.disconnect();
       window.removeEventListener('focus', acknowledge);
       document.removeEventListener('visibilitychange', acknowledge);
     };

@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 import type { BrowserContext, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { record } from '../src/native/protocol.ts';
-import type { RpcMessage, ThreadReadState, ThreadSummary } from '../lib/codex-protocol.ts';
+import type { Page as RpcPage, RpcMessage, ThreadReadState, ThreadSummary, TurnSummary } from '../lib/codex-protocol.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const source = process.argv.includes('--source');
@@ -55,28 +55,44 @@ try {
   report.cli = app.control.server?.userAgent;
   const ids: string[] = [], names = ['Older unread', 'Active task', 'Latest read'];
   for (let i = 0; i < names.length; i++) {
-    const { thread } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+    const started: { thread: ThreadSummary } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+    const thread: ThreadSummary = started.thread;
     ids.push(thread.id);
     await app.control.request('thread/name/set', { threadId: thread.id, name: names[i] }, { mutating: true });
-    const completed = i === 1 ? Promise.resolve() : new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('CLI turn timed out')), 15000);
-      const listener = (message: RpcMessage) => {
-        if (message.method === 'turn/completed' && record(message.params).threadId === thread.id) {
-          clearTimeout(timer); app!.control.off('message', listener); resolve();
-        }
-      };
-      app!.control.on('message', listener);
-    });
-    await app.control.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: i === 1 ? 'WAIT_FOR_READ_STATE_TEST' : 'Read state fixture', text_elements: [] }] }, { mutating: true });
-    await completed;
-    if (i !== 1) {
-      const stateResponse: { readState?: ThreadReadState | null } = await app.control.request<{ readState?: ThreadReadState | null }>('thread/read', { threadId: thread.id, includeTurns: false });
-      const readState: ThreadReadState | null | undefined = stateResponse.readState;
-      assert.ok(readState);
-      await app.control.request('thread/readState/update', { threadId: thread.id, expectedRevision: readState.revision,
-        operation: { type: i === 0 ? 'unread' : 'read' } }, { mutating: true });
+    for (let turn = 0; turn < (source && i === 0 ? 4 : 1); turn++) {
+      const completed = i === 1 ? Promise.resolve() : new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('CLI turn timed out')), 15000);
+        const listener = (message: RpcMessage) => {
+          if (message.method === 'turn/completed' && record(message.params).threadId === thread.id) {
+            clearTimeout(timer); app!.control.off('message', listener); resolve();
+          }
+        };
+        app!.control.on('message', listener);
+      });
+      await app.control.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: i === 1 ? 'WAIT_FOR_READ_STATE_TEST' : 'Read state fixture', text_elements: [] }] }, { mutating: true });
+      await completed;
+      if (turn === 0 && i !== 1) {
+        const stateResponse: { readState?: ThreadReadState | null } = await app.control.request<{ readState?: ThreadReadState | null }>('thread/read', { threadId: thread.id, includeTurns: false });
+        const readState: ThreadReadState | null | undefined = stateResponse.readState;
+        assert.ok(readState);
+        await app.control.request('thread/readState/update', { threadId: thread.id, expectedRevision: readState.revision,
+          operation: { type: i === 0 && !source ? 'unread' : 'read' } }, { mutating: true });
+      }
     }
     await delay(1100);
+  }
+  if (source) {
+    const { readState } = await app.control.request<{ readState: ThreadReadState }>('thread/read', { threadId: ids[0], includeTurns: false });
+    const latest = await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', {
+      threadId: ids[0], limit: 2, sortDirection: 'desc', itemsView: 'summary',
+    });
+    assert.equal(latest.data.length, 2);
+    assert.ok(latest.nextCursor);
+    assert.equal(readState.firstUnread?.type, 'turn');
+    if (readState.firstUnread?.type !== 'turn') throw new Error('Expected a turn read receipt');
+    const firstUnreadTurn = readState.firstUnread.turnId;
+    assert.ok(!latest.data.some(turn => turn.id === firstUnreadTurn));
+    report.paginatedUnread = { firstUnreadTurn, latestTurnIds: latest.data.map(turn => turn.id) };
   }
   const probes: Record<string, unknown> = {};
   for (const method of ['project/list', 'threadSection/list', 'thread/queue/list', 'thread/attachment/list']) {
@@ -139,7 +155,8 @@ try {
   await waitReceipt(ids[0], false);
   await waitBrowserReceipt(pages[1], ids[0], false);
   await waitFirstRow(pages[1], names[1]);
-  checks.push('Opening a conversation marks it read in app-server and synchronizes the second browser');
+  checks.push('Opening a conversation marks it read in app-server and synchronizes the second browser' +
+    (source ? ', even when its first unread turn is outside the latest history page' : ''));
   await pages[0].goto(app.url);
   await pages[0].waitForFunction(() => !document.getElementById('yard-startup'));
   const row = pages[1].locator('#app-shell-sidebar [data-app-action-sidebar-thread-row]').filter({ hasText: names[0] }).first();
