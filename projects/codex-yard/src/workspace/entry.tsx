@@ -18,7 +18,7 @@ import { copyChat } from './thread-copy.ts';
 import { isInputRequest, useTurnRequests } from './turn-requests.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from './terminal-panel.tsx';
 import { HomeTerminal } from './home-terminal.tsx';
-import { SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
+import { scheduledTasksUrl, SidebarProfile, workspacePlugins } from './sidebar-profile.tsx';
 import { SidebarProduct } from './sidebar-product.tsx';
 import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
@@ -305,6 +305,9 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
     <nav className="yard-source-nav" data-app-action-sidebar-scroll=""
       onScroll={event => revealNearEnd(event.currentTarget)}
       onWheel={event => { if (event.deltaY > 0) revealNearEnd(event.currentTarget); }}>
+      <a href={scheduledTasksUrl(active)} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
+        <CalendarClock size={16} aria-hidden="true" />Scheduled
+      </a>
       <a href={workspacePlugins} className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
         <AtSign size={16} aria-hidden="true" />Plugins
       </a>
@@ -667,11 +670,8 @@ function App() {
       ...(forwardEnabled ? [{ key: 'forward', label: 'Forward', group: 'Navigation', icon: <ArrowRight size={14} />, run: () => window.history.forward() }] : []),
       { key: 'sidebar', label: 'Toggle sidebar', group: 'Panels', icon: <PanelLeft size={14} />, run: toggleSidebar },
       ...(terminalAvailable ? [{ key: 'terminal', label: 'Open terminal', group: 'Panels', icon: <SquareTerminal size={14} />, run: toggleTerminal }] : []),
-      { key: 'scheduled', label: 'Go to scheduled tasks', group: 'Navigation', icon: <CalendarClock size={14} />, run: () => {
-        const query = new URLSearchParams({ initialRoute: '/automations' });
-        if (route) query.set('workspaceReturn', route);
-        location.assign('/?' + query);
-      } },
+      { key: 'scheduled', label: 'Go to scheduled tasks', group: 'Navigation', icon: <CalendarClock size={14} />,
+        run: () => location.assign(scheduledTasksUrl(route)) },
       { key: 'plugins', label: 'Go to skills', group: 'Skills', icon: <AtSign size={14} />, run: () => location.assign(workspacePlugins) },
     ];
   }

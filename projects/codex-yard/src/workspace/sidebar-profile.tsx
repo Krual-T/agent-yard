@@ -9,6 +9,11 @@ import { AccountUsageSummary, useConversationUsage } from './conversation-usage.
 import { rateLimitBuckets } from './conversation-metrics.ts';
 
 export const workspacePlugins = '/?initialRoute=/plugins';
+export function scheduledTasksUrl(returnRoute?: string) {
+  const query = new URLSearchParams({ initialRoute: '/automations' });
+  if (returnRoute) query.set('workspaceReturn', returnRoute);
+  return '/?' + query;
+}
 let petMounted = false;
 
 export function settingsUrl(section: string, returnRoute?: string) {
