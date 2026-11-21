@@ -490,7 +490,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
           const latest = stream && mergeLiveTurns(historyTurns, stream.read()).at(-1);
           preparing.current = { id, doc: editor.state.doc, text: '', files: [] };
           pendingMessages.add(scope, { id, input: composerInput(text, files), startedAt: Date.now() / 1000,
-            ...(activeTurn ? { turnId: activeTurn, after: latest?.items.at(-1)?.id } : {}) });
+            ...(activeTurn ? { turnId: activeTurn, after: latest?.items.at(-1)?.id } : { afterTurnId: latest?.id }) });
         }
         if (stream && activeTurn) {
           if (queued) await enqueueMessage(stream.threadId, text, files, hostId);
@@ -557,7 +557,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       const latest = stream && mergeLiveTurns(historyTurns, stream.read()).at(-1);
       preparing.current = { id: clientUserMessageId, doc, text, files };
       pendingMessages.add(scope, { id: clientUserMessageId, input: composerInput(submittedText, files), startedAt: Date.now() / 1000,
-        ...(activeTurn ? { turnId: activeTurn, after: latest?.items.at(-1)?.id } : {}) });
+        ...(activeTurn ? { turnId: activeTurn, after: latest?.items.at(-1)?.id } : { afterTurnId: latest?.id }) });
       recoveredFiles.current = [...recoveredFiles.current, ...files.filter(file => !recoveredFiles.current.some(row => row.path === file.path))];
       void saveDraftFiles(scope, recoveredFiles.current).catch(console.error);
       editor.dispatch(closeHistory(editor.state.tr).delete(0, doc.content.size));
