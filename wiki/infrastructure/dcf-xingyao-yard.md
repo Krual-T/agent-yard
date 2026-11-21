@@ -1,13 +1,17 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日23:12已改Yard隐藏常驻，配置登录自启、重试和日志；内部8766，原HTTPS8765可用，桌面终端已消失
+description: 11月21日23:37按要求恢复Yard HTTP与HTTPS的8765端口，隐藏常驻；启动顺序自动协调，本机与外部访问通过
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T23:12:33+08:00'
+  at: '2026-11-21T23:37:04+08:00'
 sources:
+  - id: restore-port-8765-20261121
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/restore-port-8765-20261121-233521/result.json
+    author: agent:jarvis
+    title: 按要求恢复HTTP8765，后台入口自动释放并恢复Tailscale HTTPS；本机、外部和桌面验证通过
   - id: background-resident-deployment-20261121
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/background-service-20261121-230358/result.json
     author: agent:jarvis
@@ -290,11 +294,21 @@ Windows 原版 App→同机 WSL 的兼容候选是在既有 18766 入口增加�
 
 本人明确要求改成后台常驻后，保留 `Codex Yard WSL - foreground` 任务名称，执行入口改为 `wscript.exe //B //NoLogo "%LOCALAPPDATA%\CodexYard\Start-Yard-Hidden.vbs"`。VBS 以隐藏窗口、等待退出的方式持有 WSL 的 `codex-yard-start --foreground`，输出追加到 `/home/clingmoon/projects/codex-yard/.local/server.log`，启动与退出写入 Windows `Startup.log`。任务以 Clingmoon 已登录会话、Limited 权限运行，新增该用户登录触发、无限运行时间、失败后每隔一分钟重启、最多三次，保留单实例策略；脚本自身沿用最多三次、间隔十秒的失败重试。旧 Startup 文件夹的重复快捷方式已备份并移除，手动 `Start-Yard.cmd` 改为调用同一任务。
 
-为避开已有的 Windows/WSL 同号端口重绑故障，`.env` 和启动健康检查统一改为内部 HTTP `127.0.0.1:8766`，Tailscale HTTPS `8765` 的上游同步改为该地址。原 [HTTPS 访问地址](https://clingmoon-xingyao.taildeb999.ts.net:8765/) 保持可用；本机直连 HTTP 改用 `8766`。Yard 源码仍为 `62ca0900`，正式 Git 工作区干净。
+23:09 切换曾将 `.env` 和启动健康检查改为内部 HTTP `127.0.0.1:8766`，以避开已有的 Windows/WSL 同号端口重绑故障，Tailscale HTTPS `8765` 同步转发至该地址。本人随后明确要求恢复 `8765`，已完成下节的恢复；Yard 源码仍为 `62ca0900`，正式 Git 工作区干净。
 
 切换前五个已加载会话均为 `idle`、待发队列为空，调度器执行数和请求数均为零；持有现有部署锁与服务更新锁执行。23:12 验证：SSH 部署连接结束后正式 HTTPS 状态正常；网页 PID `101902`，共享 CLI `0.171.0` daemon PID `67` 及启动标识保持原值，Windows App PID `17132` 仍连接 `18766`。在 Session 1 枚举得到可见终端窗口为零，原窗口已消失；后台 WScript 宿主只有一个，重复启动后网页 PID 保持不变。通知仍有一台订阅设备，定时调度器正常；两个临时验证任务已清理。登录自启和失败重试已核对配置，未重启整机或注销当前用户验收。
 
 Linux 配置备份及结果在 `~/.local/share/codex-yard/deployment-backups/background-service-20261121-230358/`，目录 `0700`、含凭证的 `.env` 备份 `0600`；Windows 任务、入口、Serve 备份及桌面验证在 `%LOCALAPPDATA%\CodexYard\Backups\background-service-20261121-230358\`。其 `restore.ps1` 会检查空闲状态，恢复原配置、前台任务和 HTTPS 上游。回滚脚本已做语法检查，未在线执行回滚。
+
+### 23:35：按要求恢复 HTTP 与 HTTPS 的 8765 端口
+
+本人明确要求换回 `8765`，并询问 Windows HTTPS 的含义和是否有其他服务占用。23:32 实查，Windows 只有 `tailscaled.exe` PID `9756` 在 Tailscale IPv4/IPv6 地址监听 `8765`，其唯一根路径转发至 Yard；当时 WSL 的 Yard 在 `8766`。两者组成 Yard 的加密访问入口与内部网页服务，未发现无关应用占用该端口。
+
+现已将 `.env` 的 `PORT`、`codex-yard-start` 的健康检查与 Tailscale HTTPS 上游全部恢复为 `8765`。为保留同号端口下的后台自启，在既有 Linux 启动脚本中增加顺序处理：启动前暂时释放 Tailscale 的 `8765` 入口，WSL 网页监听且健康后自动恢复 HTTPS→HTTP `127.0.0.1:8765`。健康监视随本次启动进程存活，启动失败由既有重试接管；隐藏 VBS 宿主、登录触发、Limited 权限和日志设置保留。
+
+23:37 验证：Windows 本机 `http://127.0.0.1:8765/api/status` 返回 HTTP 200、`connected=true`；原 Tailscale HTTPS 地址同样健康。WSL 唯一网页监听为 `127.0.0.1:8765`，PID `106948`，`8766` 无监听；CLI `0.171.0` daemon PID `67` 及启动标识保持原值，Windows App 仍连接 `18766`。Session 1 可见终端为零、隐藏 WScript 宿主一份。五个已加载会话在切换前均空闲、队列为空，操作持有现有部署与服务更新锁；未做整机重启验收。
+
+本次配置与结果备份在 Linux `~/.local/share/codex-yard/deployment-backups/restore-port-8765-20261121-233521/`；Windows 对应 `%LOCALAPPDATA%\CodexYard\Backups\restore-port-8765-20261121-233521\`，其中 `restore.ps1` 在空闲检查后回退本次端口变更、恢复此前的隐藏常驻 `8766` 配置。回滚脚本只做语法检查，未在线执行。首次切换在网页和 HTTPS 已健康后，旧端口的可绑定检查返回 `EADDRINUSE` 并触发自动回退；改用实际监听状态核对后完成本次恢复。
 
 ## 11 月 20 日 Yard 升级
 
