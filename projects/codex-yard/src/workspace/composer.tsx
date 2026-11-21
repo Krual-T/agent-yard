@@ -741,6 +741,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout={layout} data-composer-body="">
         {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
+            error={row.error} retry={() => attachments.retry(row.id)}
             remove={() => removeAttachments([row.id])} />)}
         </div>}
         <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout={layout} data-composer-spacing="default"
