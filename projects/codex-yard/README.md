@@ -75,6 +75,8 @@ The sidebar opens with up to 50 current local conversations, read directly from 
 
 Unread state comes from app-server, shared with other clients of that backend. Automatic read acknowledgements and manual marks use its revision-guarded updates; old browser unread markers are removed. With chronological sorting, loaded conversations rank unread inactive threads first, active threads second, then other threads, newest first within each group. The initial request remains limited to 50; existing pagination continues without an extra history scan. Pinned and explicit manual orders stay in place. Projects, membership, pins, sections and compatible queued messages use the same backend. Legacy data is migrated per host; browser preferences retain cross-host navigation and unsent intent. See [State ownership and migration](docs/state-ownership.md).
 
+In the React workspace, each project previews five chats and Recents previews twenty. Loaded working, unread, waiting-for-input/approval and currently open chats remain visible beyond that preview, in the existing order. Collapsed projects and groups show activity counts for their loaded chats. Show more continues to expand ordinary history; older pages use the existing cursor. Counts and visibility apply to loaded conversations, so this does not discover active tasks beyond the pages already fetched.
+
 To share the twelve conversation tools with desktop clients using that daemon,
 preview `npm run tools:configure` from the deployed checkout. Add `-- --apply`
 after reviewing the plan. See [registration and migration](docs/native-app-tools.md#explicit-registration-for-app-and-yard).

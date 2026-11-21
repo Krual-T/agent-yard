@@ -108,7 +108,9 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 #app-shell-sidebar > .yard-source-action { margin-inline: 8px; width: calc(100% - 16px); }
 .yard-source-action { min-height: 30px; color: var(--yard-sidebar-label); }
 .yard-source-project-row { min-height: 30px; height: 30px; border-radius: 12.5px; font-size: var(--text-sm); line-height: calc(1em * 20 / 14); }
-.yard-source-project-row > span:last-child { font-size: var(--text-base); line-height: 20px; }
+.yard-source-project-row > .yard-source-project-label { font-size: var(--text-base); line-height: 20px; min-width: 0; }
+.yard-source-sidebar-activity { margin-inline-start: auto; min-width: 0; flex: 0 1 auto; font-size: 11px; line-height: 16px; color: var(--color-text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yard-source-project-row > .yard-source-sidebar-activity { font-size: 11px; }
 .yard-source-project-row:focus-visible { outline: 2px solid var(--color-ring, currentColor); outline-offset: -2px; }
 .yard-source-project-group { position: relative; }
 .yard-source-project-group + .yard-source-thread-group { margin-block-start: 1px; }
