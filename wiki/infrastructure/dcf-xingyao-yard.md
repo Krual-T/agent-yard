@@ -1,15 +1,15 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日原名独立能力已部署并实测；保留Chrome扩展前提、WSL共享后端与审阅会话缺原始历史页的恢复证据
+description: 11月21日独立原名能力与Skill加载已验收；保留Hooks待审、Chrome扩展前提、WSL旧市场路径与会话历史问题
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T14:09:07+08:00'
+  at: '2026-11-21T14:57:39+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
-    resource: https://github.com/Krual-T/codex-yard/commit/1887f00a77f0d140301afad40100b2c3f29ef788
+    resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
     author: project:codex-yard
     title: 原版能力、独立Windows与Browser宿主、系统依赖接入和默认本地插件清单的公开源码
   - id: original-capabilities-deployment-20261121
@@ -70,18 +70,20 @@ sources:
 
 ## 11 月 21 日：独立能力部署与验收
 
-正式仓库仍为 `/home/clingmoon/projects/codex-yard`，权威 home 为 `/home/clingmoon/.codex`，实际 backend 仍是 CLI `0.171.0`。本次只重启 Yard 网页，部署前后共享 daemon PID 都是 `67`；通知仍有 1 台订阅设备，定时任务正常、无执行中任务。Tailscale HTTPS 8765 的配置前后相同。正式源码已快进至 GitHub `1887f00a77f0d140301afad40100b2c3f29ef788`，工作区干净；公开 CI 通过。
+正式仓库仍为 `/home/clingmoon/projects/codex-yard`，权威 home 为 `/home/clingmoon/.codex`，实际 backend 仍是 CLI `0.171.0`。本次只重启 Yard 网页，部署前后共享 daemon PID 都是 `67`；通知仍有 1 台订阅设备，定时任务正常、无执行中任务。Tailscale HTTPS 8765 的配置前后相同。正式源码已快进至 GitHub `6fcb73a9b2694560987c0c39ea7570a2195ee26c`，工作区干净；[公开 CI 通过](https://github.com/Krual-T/codex-yard/actions/runs/44877624423)。
 
-原名 `documents`、`pdf`、`spreadsheets`、`presentations`、`template-creator`、`computer-use`、`browser`、`chrome` 八个 `@codex-yard` 包均已通过原生后端安装。新包全局默认关闭，Yard 按会话启用并关闭同名旧包及 App 管理的 `unified-computer-use`，保留 App 的全局配置。新 Yard 临时会话的 `codex_app`、`node_repl` 均 connected，`cua_repl` disabled；原 REPL 实算返回 42，无外部模型请求。已有加载会话需新建或派生后采用新配置。新钩子保留原生审核要求，需在 Hooks 中检查和信任，未自动写入信任状态。
+原名 `documents`、`pdf`、`spreadsheets`、`presentations`、`template-creator`、`computer-use`、`browser`、`chrome` 八个 `@codex-yard` 包均已通过原生后端安装。新包全局默认关闭，Yard 用原生嵌套 `plugins` 配置按会话启用并关闭同名旧包及 App 管理的 `unified-computer-use`，保留 App 的全局配置。最终现场读取到九项原名 Skill，均指向已安装缓存，目录约146毫秒、新临时会话约210毫秒；原 REPL 返回42，标题整理的三项已信任钩子继续加载，全局八包仍为false。原生0.171真实模型请求另已验证会话专用开关能注入原Skill，旧quoted flat配置负对照失败。此前同一宿主的 `codex_app`、`node_repl` 均 connected，`cua_repl` disabled；本轮无外部模型请求。已有加载会话需新建或派生后采用新配置。
+
+Computer Use、Browser、Chrome 的九项新钩子在正式后端仍为 `untrusted`。原界面的 Hooks 清单读取全局插件开关，需本人先在 Settings → Plugins 临时启用要审核的包，打开新 Yard 会话，从原生 Review hooks 弹窗检查并允许，随后再关闭该包的全局开关。未自动写入信任状态；生产会话的结束清理需完成这一步后使用。原界面的独立 Skills 设置页按原设计隐藏插件 Skill；输入框 Skill 选择器使用完整目录，新工作台的 Skills 页也可直接查看。
 
 - **Windows Computer Use：** 原版 Windows Sky 0.7.24 已复制到 `%LOCALAPPDATA%\CodexYard\Standalone\computer-use`，独立 Windows Node 24.11.1 和独立 CLI 承载当前用户交互式、Limited 的 `Codex Yard Computer Use` 任务，生产管道为 `\\.\pipe\codex-yard-computer-use`。生产任务和管道运行正常，验证任务已移除；原版输入、窗口、截图和关闭动作此前在隔离测试窗口通过。Windows 原 REPL 在交互式用户会话返回 42；Session 0 出现 `0xC0000142`，因此后台桌面能力依赖用户已登录且桌面解锁。
-- **Browser：** Yard 自带 Agent Browser 使用独立 Chromium，入口为右侧 More tools → Agent Browser，无需 GPT/ChatGPT 扩展。星曜原 Browser client/service + CLI 0.171.0 + Chromium 156.0.8078.4（正常 sandbox）19 项检查通过，覆盖点击、输入、iframe、截图、弹窗、会话隔离和结束清理。个人 Chrome 路线另外需要官方扩展及独立 native host；官方扩展当前未安装，未完成个人 Chrome 端到端验收。
+- **Browser：** Yard 自带 Agent Browser 使用独立 Chromium，入口为右侧 More tools → Agent Browser，无需 GPT/ChatGPT 扩展。星曜原 Browser client/service + CLI 0.171.0 + Chromium 156.0.8078.4（正常 sandbox）20 项检查通过，覆盖会话专用Skill加载、点击、输入、iframe、截图、弹窗、会话隔离和已授权钩子的结束清理。个人 Chrome 路线另外需要官方扩展及独立 native host；官方扩展当前未安装，未完成个人 Chrome 端到端验收。
 - **文件：** 独立文件运行时位于 `~/.local/share/codex-yard/artifact-runtime`，原包 26.909.61513、artifact-tool 2.8.59。Ubuntu 22.04 的 glibc 2.35 与随包 LibreOffice/Poppler ABI 不兼容；已安装 Jammy LibreOffice 7.3.7.2，私有 runtime override 明确链接该版本与系统 Poppler 22.02，原链接已备份。Word/PDF 生成读取与渲染、XLSX 公式42导出重读与渲染、PPTX 导出渲染、模板创建更新全部实测通过。没有升级系统 glibc，接入与回退写入项目说明。
 - **标题整理：** 现有 `0.5.9+local.20261121` 插件已安装并启用，真实共享后端 Skills 清单可见、无加载错误，既有三项钩子已 trusted；未用另一份上传目录覆盖它，也未声称完成真实对话自动触发验收。
 
 按本人新要求，Kimi WebBridge 后台、目录、Windows/WSL Skills 已删除，10086 端口已关闭。备份在 `%LOCALAPPDATA%\CodexYard\Backups\kimi-webbridge-20261121`。Kimi Chrome 扩展 `fldmhceldgbpfpkbgopacenieobmligc` 仍在：原 Computer Use 的浏览器 URL 校验拒绝继续操作后已停止，没有改用其他方式处理 Chrome。个人 Chrome 官方扩展缺失及这项残留需分别处理。
 
-运行文件与配置的备份、安装结果及验证保存在 `~/.local/share/codex-yard/deployment-backups/20261121-original-tools/`，Windows Computer 安装目录有独立 `restore.ps1`。本轮发现 WSL 进程随 SSH 会话结束退出，现用当前用户的 `Codex Yard WSL - foreground` 计划任务持有前台启动入口，服务在 SSH 退出后继续运行；该任务尚未设置登录触发，原登录启动项保留，未做重启机器验收。没有改 WSL 网络模式或防火墙。Draw.io 启动失败、OpenAI 文档 MCP 403、缺失 SSH alias、旧 cwd 等仍按下文历史证据跟进。
+运行文件与配置的备份、安装结果及验证保存在 `~/.local/share/codex-yard/deployment-backups/20261121-original-tools/`，最终代码更新记录在其 `final-deploy-3-session-skills/`，Windows Computer 安装目录有独立 `restore.ps1`。本轮发现 WSL 进程随 SSH 会话结束退出，现用当前用户的 `Codex Yard WSL - foreground` 计划任务持有前台启动入口，服务在 SSH 退出后继续运行；该任务尚未设置登录触发，原登录启动项保留，未做重启机器验收。没有改 WSL 网络模式或防火墙。最终 Skill 清单另报告一条旧 `openai-primary-runtime` 市场路径仍指向 Windows `C:\Users\Clingmoon\.cache\codex-runtimes\…`，在 WSL 中 ENOENT；保留此共享配置，新的八包独立目录正常。Draw.io 启动失败、OpenAI 文档 MCP 403、缺失 SSH alias、旧 cwd 等仍按下文历史证据跟进。
 
 ## 11 月 21 日：三端共用一个后端
 

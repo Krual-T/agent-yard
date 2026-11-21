@@ -15,7 +15,7 @@ tags:
 status: draft
 sources:
 - id: original-host-completion-20261121
-  resource: git://lifekernel/82f0dce4/projects/codex-yard/docs/standalone-plugins.md
+  resource: git://lifekernel/7a5eee6c/projects/codex-yard/docs/standalone-plugins.md
   author: agent:jarvis
   title: 独立IAB面板、Windows原版宿主和资源、Ubuntu22系统依赖接入与原名插件选择
 - id: original-capability-implementation-20261121
@@ -262,9 +262,9 @@ generated:
 
 2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；开发在 DT-Home 进行，并要求沿用原工具和多个原始 Skill 的名称、优先复制现成程序。当前本机实现复制原版 `node_repl`、Sky 及其 Linux 助手，保留原 MCP 名称、描述和参数；文件插件拆回 `documents:documents`、`pdf:pdf`、`spreadsheets:Spreadsheets`、`presentations:Presentations`、`template-creator:template-creator`，保留原脚本并增加独立运行时接入段落。原版 Computer Use 通过 `node_repl` 中的 `@oai/sky` 提供。原 Browser/Chrome 包也已复制；标题继续用已有整理插件，通知沿用 Yard Web Push。[接入、迁移和回退说明](../../projects/codex-yard/docs/standalone-plugins.md)。
 
-Yard 复用共享后端，在本地新建、派生、计划任务和冷恢复时读取目标目录的有效配置，按会话选择独立运行时及已安装原名插件，保留禁用、必需、审批和超时设置。启动过程不改全局 `config.toml`。原生安装会启用包；若只供 Yard 使用，安装后需将新包设为全局默认关闭。已经加载的会话沿用现有工具；双客户端竞争冷恢复时以先加载的配置为准，采用新工具应新建或派生。旧 `yard-*` 包退出新市场目录，源码保留给既有安装。
+Yard 复用共享后端，在本地新建、派生、计划任务和冷恢复时读取目标目录的有效配置，按会话选择独立运行时及已安装原名插件，保留禁用、必需、审批和超时设置。启动过程不改全局 `config.toml`。原生安装会启用包；若只供 Yard 使用，先人工审核所需Hooks，再将新包设为全局默认关闭。会话开关使用原生嵌套 `plugins` 表；Yard 从原生插件详情取得Skill元数据，校对源码与缓存后使用实际安装路径，按原生User/SessionFlags层保留个人禁用设置。已经加载的会话沿用现有工具；双客户端竞争冷恢复时以先加载的配置为准，采用新工具应新建或派生。旧 `yard-*` 包退出新市场目录，源码保留给既有安装。
 
-最终 Git 干净导出在屏蔽 App 安装目录与缓存、源码只读的环境下，通过类型检查和467项普通测试；此前同一能力实现通过9项插件/界面检查、14项原运行时/桌面检查及3项文件运行时检查，未调用外部模型。原 REPL 在网页断开后继续执行并保留变量；Sky 完成截图、窗口/可访问性树、点击与中文输入。原 Linux 助手退出会遗留拖拽，Yard 通过薄转发层调用同一助手的原生结束命令，重置、超时和中断均释放鼠标；只截图的助手退出时保留其他助手持有的输入。复制的文件运行时通过 Word/PDF生成与渲染、表格公式重算/导入导出、PPT导出与渲染、模板创建及更新。原钩子需要在 Hooks 页面审核信任，Yard 不自动批准。
+最终 Git 干净导出在屏蔽 App 安装目录、整个插件缓存与原运行时缓存、源码只读的环境下，通过类型检查和472项普通测试，22,393项文件内容与执行位均匹配提交。两套界面分别通过12项真实CLI插件接入检查，八包全局关闭时九项原Skill元数据与缓存路径准确，单项禁用与原生加载器结果一致；此前同一能力实现通过14项原运行时/桌面检查及3项文件运行时检查，未调用外部模型。原 REPL 在网页断开后继续执行并保留变量；Sky 完成截图、窗口/可访问性树、点击与中文输入。原 Linux 助手退出会遗留拖拽，Yard 通过薄转发层调用同一助手的原生结束命令，重置、超时和中断均释放鼠标；只截图的助手退出时保留其他助手持有的输入。复制的文件运行时通过 Word/PDF生成与渲染、表格公式重算/导入导出、PPT导出与渲染、模板创建及更新。原钩子仍需人工审核，Yard 不自动批准。
 
 实测权限边界：CLI `0.169.1` 下，默认只读且禁止审批的会话拒绝 Node 工具调用；显式设置该工具 `approval_mode=approve` 后可以写入仓库文件。Yard 保留原生设置，不据此声称批准后仍有独立的OS只读隔离。当前随附 Linux x64 与 Windows x64 原始 Node/Sky 资源，Yard 宿主支持 Linux/WSL，Windows 桌面由独立交互式宿主承载。原 `iab` 宿主和 React 浏览器面板已补齐，共享服务持有浏览器工作，关闭页面后仍保留；原 Browser 接口在隐藏 App 的干净检出中通过19项检查、真实 Yard 界面6项检查，Windows原助手在隔离窗口完成输入、点击、截图和关闭。独立 Windows Node REPL 在交互式会话返回42，Session 0 的系统DLL初始化限制已记录。Chrome个人扩展仍是独立前提，未做登录用户端到端验收。代码已同步公开 GitHub 并更新星曜；八项插件、系统兼容依赖、Kimi清理和残留、实际部署版本及共享后端状态统一见[星曜部署页](../infrastructure/dcf-xingyao-yard.md)。
 
