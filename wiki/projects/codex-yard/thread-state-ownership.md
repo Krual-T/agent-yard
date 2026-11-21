@@ -1,10 +1,30 @@
 ---
 type: Diagnostic
 title: Yard 状态归属与后端复用
-description: 后端状态归属、预热生命周期与重复项目；11月21日补齐React工作区的已读、跨页排序和手动顺序接线
+description: 后端状态归属、预热生命周期与重复项目；11月21日修复侧栏折叠漏看运行对话和长对话已读蓝点残留
 tags: [codex-yard, app-server, state, sidebar]
 status: stable
 sources:
+  - id: sidebar-visibility-request-20261121
+    resource: conversation://codex/01a1fc1f-a12e-7d53-80d0-39b142969f12
+    author: human:tang-shaokun
+    title: 反馈侧栏五条限制漏看运行对话及点开完成对话后蓝点残留，要求保证稳定并批准实施
+  - id: sidebar-visibility-fix-20261121
+    resource: git://lifekernel/56a3b8ed/projects/codex-yard/docs/state-ownership.md
+    author: agent:jarvis
+    title: 已加载重要会话越过预览限制，同主机刷新代次和完成状态确认
+  - id: sidebar-visibility-validation-20261121
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-visibility-20261121-56a3b8ed/source.json
+    author: agent:jarvis
+    title: 合并源码9d1c4f68在App与个人配置不可见时通过453项测试及页面和真实CLI验收
+  - id: paginated-read-fix-20261121
+    resource: git://lifekernel/690f01a4/projects/codex-yard/docs/state-ownership.md
+    author: agent:jarvis
+    title: 最新历史页可确认更早的未读轮次，失败允许重试，隐藏对话保留未读
+  - id: paginated-read-validation-20261121
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-visibility-20261121-56a3b8ed/blue-badge/source.json
+    author: agent:jarvis
+    title: 长对话蓝点残留的修复前复现与干净源码验收记录
   - id: react-state-review-20261121
     resource: conversation://codex/01a1fbdd-1d32-7690-b752-b80e3d00d071
     author: human:tang-shaokun
@@ -131,6 +151,24 @@ CLI `thread/list` 单次接受一个排序键：`created_at`、`updated_at`、`r
 时间排序继续采用本页既定的“已完成未读、进行中、其余”，档内按后端最近活动时间倒序，后续分页加入同一排序；首屏仍为50条，置顶及手动顺序保留。阅读确认要求页面可见、有焦点、滚动到底部且未读目标已渲染，携带本次读取的`expectedRevision`写回后端，避免并发新消息被误标为已读。点击后圆圈消失另有触摸悬停隐藏样式的原因；修复已随`43f018e0`部署正式8765，见[交互修复与上线记录](interaction-fixes-2026-11.md)。[^react-state-repair-20261121]
 
 真实CLI双页面验收通过：点开会话写回已读，另一页面同步重排；外部标记未读和已读均同步并在刷新后保留；后台完成产生共享未读；打开和刷新运行会话保留圆圈。验证使用独立脚本模型服务和可丢弃数据，桌面App与个人配置不可见。旧SSH后端仍按上文的版本能力边界使用已有兼容路径，本轮没有升级远端CLI。[^react-state-cli-validation-20261121]
+
+### 侧栏五条折叠与刷新（2026-11-21）
+
+本人反馈项目超过五个对话时，运行中的对话可能被 Show more 隐藏，并要求实现时保证稳定，随后批准修改。实现提交 `56a3b8ed` 保留原有置顶、分组和手动排序，显示项目原前五条或 Recents 原前二十条，加上已加载的运行中、未读、待输入／授权和当前打开的普通会话，按 ID 去重。手动收起后显示已加载范围的活动数量；原有展开额度和游标分页继续使用。[^sidebar-visibility-request-20261121][^sidebar-visibility-fix-20261121]
+
+状态继续由 app server 维护。运行、已读回执和待处理请求的通知让同主机旧查询失效；完成通知先保留原行，刷新时对普通列表中受影响的 ID 读取一次 metadata，同时确认状态和回执，失败时保留最后成功行并提示待同步。页面内存只增加待确认 ID 与查询代次；隐藏、归档和已加载范围仍由普通列表决定。本轮没有增加全量活跃任务扫描。
+
+同步最新 `main` 后，源码 `9d1c4f68` 的干净模块归档在桌面 App 安装和个人 Codex 配置不可见时，通过离线安装、类型检查和 453 项测试。React 侧栏通过九组检查，覆盖手动排序后方的重要会话、收起计数、实时非阻塞输入请求、旧列表和 metadata 延迟、读取失败后重试、双页同步、归档、分页及断线后打开会话重新连接。真实独立 CLI `0.169.1` 的 React 已读生命周期通过六组检查，固定 UI `26.1013.40934` 的侧栏回归通过十二组、会话历史与流式发送通过七组；页面异常为零。记录完成时，正式服务尚未更新。[^sidebar-visibility-validation-20261121]
+
+随后合入同期原生设置与定时任务页面改动，合并提交 `48bd4cf3` 在侧栏入口同时保留页面导航状态和同步提示。该提交的干净工作树在相同 App／个人配置遮蔽环境下，再次通过 453 项测试、九组侧栏检查、六组真实 CLI 已读检查及八组原生页面检查；页面异常为零，正式服务仍未更新。验证来源和两轮结果统一保存在同一证据入口。[^sidebar-visibility-validation-20261121]
+
+### 点开完成对话后蓝点残留（2026-11-21）
+
+本人随后补充：点击已完成的对话进入后，小蓝色未读标记没有消失。隔离复现确认：对话有六轮、首屏只取最新两轮，最早未读轮次在更早历史页时，旧代码因该轮次不在当前渲染列表而跳过已读确认。[^sidebar-visibility-request-20261121][^paginated-read-validation-20261121]
+
+修复 `690f01a4` 在最新内容已显示、页面有焦点且滚动到底部时确认已读，允许最早未读轮次位于更早分页。首次历史请求先读取回执，再读取最新内容，写回携带该回执的 `expectedRevision`；之后到达的新活动由后端版本校验保留。请求失败释放本页的尝试标记，恢复焦点或历史刷新后重试。对话保留在设置页背后时不确认，重新显示后再确认。[^paginated-read-fix-20261121]
+
+该提交的干净模块归档在桌面 App 和个人 Codex 配置不可见时，通过离线安装、类型检查、454 项测试、12 组侧栏检查、6 组真实 CLI 已读检查及 8 组原生页面检查，页面异常为零。真实 CLI `0.169.1` 用四轮对话验证：最早未读轮次位于首屏两轮之外，点开后后端及另一页面同步已读。侧栏检查另覆盖确认失败后重试，以及设置页背后收到回复仍保留蓝点、返回后清除。该轮完成时，正式服务尚未更新。[^paginated-read-validation-20261121]
 
 ## 侧栏重复项目与空白对话（2026-11-18）
 

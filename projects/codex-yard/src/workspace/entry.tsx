@@ -2,9 +2,9 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, Pan
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, usesPinnedToolRenderer, workspaceThreadRoute } from '../native/history-startup.ts';
-import { compareStartupThreads, type StartupHost, type StartupProject, type StartupProjectSelection, type StartupSidebar, type StartupThread } from '../native/startup-sidebar.ts';
+import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupProject, type StartupProjectSelection, type StartupSidebar, type StartupThread } from '../native/startup-sidebar.ts';
 import { installMobileInput } from '../native/mobile-input.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, projectSections, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, type ComposerHandle } from './composer.tsx';
 import { AsyncQuestionsProvider } from './async-questions.tsx';
 import { HomePendingMessages, Transcript, useConversation } from './conversation.tsx';
@@ -83,11 +83,16 @@ type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; error?: string 
 type ArchiveTarget = { id: string; hostId: string; title: string };
 type ThreadTarget = ArchiveTarget & { pinned: boolean; key: string };
 
-function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, updateProject, connect, rename, pin, archive, projectArchived, loadOlder, commands }: {
+function SidebarActivity({ text }: { text: string }) {
+  return text ? <span className="yard-source-sidebar-activity" title={'Loaded chats: ' + text} aria-hidden="true">{text}</span> : null;
+}
+
+function Sidebar({ data, remotes, active, selectedProjectId, syncError, select, newChat, updateProject, connect, rename, pin, archive, projectArchived, loadOlder, commands }: {
   data: StartupSidebar | undefined;
   remotes: Array<StartupHost & RemoteSidebar>;
   active?: string;
   selectedProjectId?: string;
+  syncError?: string;
   select(route: string): void;
   newChat(projectId?: string): void;
   updateProject(hostId: string, projectId: string, action: Parameters<typeof updateSidebarProject>[2]): Promise<void>;
@@ -175,8 +180,8 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
     const selected = route === active && section === selectedSection;
     const key = section + ':' + route;
     const target = { id: thread.id, hostId, pinned: section === 'pinned', key, title: thread.title };
-    const needsApproval = turnRequests.some(request => !isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id);
-    const needsInput = !needsApproval && turnRequests.some(request => isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id);
+    const needsApproval = thread.attention === 'approval' || turnRequests.some(request => !isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id);
+    const needsInput = !needsApproval && (thread.attention === 'input' || turnRequests.some(request => isInputRequest(request) && request.hostId === hostId && request.threadId === thread.id));
     const isRunning = thread.active;
     return <div key={thread.id} className="yard-source-thread-group" data-in-project={section === 'project' || undefined}>
       {editing === key ? <ThreadNameEditor name={thread.title} rename={name => rename(thread.id, name, hostId)}
@@ -219,6 +224,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
   }
   function sections(data: StartupSidebar, hostId: string) {
     const matching = data.threads;
+    const pendingIds = new Set(turnRequests.filter(request => request.hostId === hostId).map(request => request.threadId));
     const pinnedIds = new Set(data.pinnedIds);
     const pinned = data.pinnedIds.flatMap(id => matching.find(thread => thread.id === id) ?? []);
     const unpinned = matching.filter(thread => !pinnedIds.has(thread.id));
@@ -236,7 +242,8 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
       if (positions.size) projectThreads.get(project.id)?.sort((a, b) =>
         (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity) || compareStartupThreads(a, b));
     }
-    const projectRow = selected?.projectId && projectThreads.get(selected.projectId)?.indexOf(selected);
+    const projectViews = new Map(data.projects.map(project => [project.id, visibleSidebarThreads(projectThreads.get(project.id) ?? [],
+      projectLimits.get(projectKey(project.id)) ?? projectPreviewRows, selected?.id, pendingIds)]));
     const projects = [...data.projects].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
     const custom = customSections.flatMap(section => {
       const members = section.projectIds.flatMap(id => projects.find(project => project.id === id) ?? []);
@@ -250,27 +257,28 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
     const projectsGroup = 'projects:' + hostId;
     const showingRecents = !closed.has(recentsGroup);
     const showingProjects = !closed.has(projectsGroup);
+    const recentView = visibleSidebarThreads(recents, recentLimit, selected?.id, pendingIds);
     const sectionGroup = (id: string) => 'custom:' + hostId + ':' + id;
     const selectedGroup = selected?.projectId ? placed.get(selected.projectId) : undefined;
     const selectedSection = selected && pinnedIds.has(selected.id) ? 'pinned'
       : (selectedGroup ? !closed.has(sectionGroup(selectedGroup)) : showingProjects) && selected?.projectId &&
-        typeof projectRow === 'number' && projectRow >= 0 && !closed.has(projectKey(selected.projectId)) &&
-        projectRow < (projectLimits.get(projectKey(selected.projectId)) ?? projectPreviewRows) &&
+        !closed.has(projectKey(selected.projectId)) && projectViews.get(selected.projectId)?.rows.some(row => row.id === selected.id) &&
         data.projects.some(project => project.id === selected.projectId) ? 'project' : 'recent';
     function projectNode(project: StartupProject) {
       const key = projectKey(project.id);
-      const threads = projectThreads.get(project.id) ?? [];
-      const limit = projectLimits.get(key) ?? projectPreviewRows;
+      const view = projectViews.get(project.id)!;
+      const activity = sidebarActivity(matching.filter(thread => thread.projectId === project.id), pendingIds);
       return <div key={project.id}>
         <SidebarProjectRow project={project} hostId={hostId} expanded={!closed.has(key)}
+          activity={closed.has(key) ? activity : undefined}
           selected={hostId === 'local' && selectedProjectId === project.id} toggle={() => toggleGroup(key)}
           start={hostId === 'local' ? () => newChat(project.id) : undefined} update={action => updateProject(hostId, project.id, action)}
           sections={customSections} setSections={setCustomSections} onArchived={(ids, failed) => projectArchived(hostId, ids, failed)} />
         {!closed.has(key) && <>
-          {threads.slice(0, limit).map(thread => row(thread, hostId, 'project', selectedSection))}
-          {threads.length > limit && <button type="button" className="yard-source-project-more"
+          {view.rows.map(thread => row(thread, hostId, 'project', selectedSection))}
+          {view.hidden > 0 && <button type="button" className="yard-source-project-more"
             onClick={() => setProjectLimits(previous => new Map(previous).set(key, (previous.get(key) ?? projectPreviewRows) + 10))}>
-            Show more
+            Show more ({view.hidden})
           </button>}
         </>}
       </div>;
@@ -280,25 +288,31 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
       {custom.map(section => {
         const id = sectionGroup(section.id), open = !closed.has(id);
         return <section key={id} data-app-action-sidebar-section-heading={section.name}><h2>
-          <button type="button" className="yard-source-projects-toggle" aria-expanded={open} aria-controls={id}
-            onClick={() => toggleGroup(id)}>{section.name}<ChevronDown aria-hidden="true" size={13} /></button>
+          <button type="button" className="yard-source-projects-toggle" aria-label={section.name} aria-expanded={open} aria-controls={id}
+            aria-description={!open ? 'Loaded chats: ' + sidebarActivity(matching.filter(thread => section.members.some(project => project.id === thread.projectId)), pendingIds) : undefined}
+            onClick={() => toggleGroup(id)}>{section.name}<ChevronDown aria-hidden="true" size={13} />
+            {!open && <SidebarActivity text={sidebarActivity(matching.filter(thread => section.members.some(project => project.id === thread.projectId)), pendingIds)} />}</button>
         </h2><div id={id} hidden={!open}>{open && section.members.map(projectNode)}</div></section>;
       })}
       <section data-app-action-sidebar-section-heading="Projects"><h2>
-        {projects.length > placed.size ? <button type="button" className="yard-source-projects-toggle" aria-expanded={showingProjects} aria-controls={projectsGroup}
-          onClick={() => toggleGroup(projectsGroup)}>Projects<ChevronDown aria-hidden="true" size={13} /></button> : 'Projects'}</h2>
+        {projects.length > placed.size ? <button type="button" className="yard-source-projects-toggle" aria-label="Projects" aria-expanded={showingProjects} aria-controls={projectsGroup}
+          aria-description={!showingProjects ? 'Loaded chats: ' + sidebarActivity(matching.filter(thread => thread.projectId && !placed.has(thread.projectId)), pendingIds) : undefined}
+          onClick={() => toggleGroup(projectsGroup)}>Projects<ChevronDown aria-hidden="true" size={13} />
+          {!showingProjects && <SidebarActivity text={sidebarActivity(matching.filter(thread => thread.projectId && !placed.has(thread.projectId)), pendingIds)} />}</button> : 'Projects'}</h2>
         {projects.length === placed.size ? <p className="yard-source-sidebar-empty">No projects</p>
           : <div hidden={!showingProjects} id={projectsGroup}>{showingProjects && projects.filter(project => !placed.has(project.id)).map(projectNode)}</div>}
       </section>
       <section data-app-action-sidebar-section-heading="Recents">
-        <h2><button type="button" aria-expanded={showingRecents} aria-controls={recentsGroup} onClick={() => toggleGroup(recentsGroup)}>
+        <h2><button type="button" className="yard-source-projects-toggle" aria-label="Recents" aria-expanded={showingRecents} aria-controls={recentsGroup}
+          aria-description={!showingRecents ? 'Loaded chats: ' + sidebarActivity(recents, pendingIds) : undefined} onClick={() => toggleGroup(recentsGroup)}>
           Recents
+          {!showingRecents && <SidebarActivity text={sidebarActivity(recents, pendingIds)} />}
         </button></h2>
         <div id={recentsGroup} hidden={!showingRecents}>
         {showingRecents && <>
-        {recents.slice(0, recentLimit).map(thread => row(thread, hostId, 'recent', selectedSection))}
+        {recentView.rows.map(thread => row(thread, hostId, 'recent', selectedSection))}
         {!recents.length && data.nextCursor == null && <p className="yard-source-sidebar-empty">No chats</p>}
-        {(recents.length > recentLimit || data.nextCursor != null) && <button type="button" data-source-recent-more=""
+        {(recentView.hidden > 0 || data.nextCursor != null) && <button type="button" data-source-recent-more=""
           data-retry={pageError ? 'true' : undefined}
           className={pageError || !recents.length ? 'yard-source-project-more' : 'yard-source-recent-more'}
           onClick={() => void showMore(hostId, recentLimit, recents.length, data.nextCursor)}>
@@ -332,6 +346,7 @@ function Sidebar({ data, remotes, active, selectedProjectId, select, newChat, up
         className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
         <AtSign size={16} aria-hidden="true" />Plugins
       </a>
+      {syncError && <p role="status" className="yard-source-sidebar-error">{syncError}</p>}
       {data && sections(data, 'local')}
       {remotes.map(remote => <div key={remote.hostId} className="yard-source-remote" data-source-sidebar-host={remote.hostId}>
         <h2>{remote.displayName}</h2>
@@ -369,6 +384,7 @@ function App() {
   const [snapshots, setSnapshots] = useState(() => new Map<string, RemoteSidebar>());
   const [names, setNames] = useState(() => new Map<string, string>());
   const [fault, setFault] = useState<string>();
+  const [sidebarError, setSidebarError] = useState<string>();
   const projectMenu = useId();
   const [projectOverride, setProject] = useState<StartupProjectSelection | null>();
   const projectSelection = projectOverride === undefined ? data?.selectedProject : projectOverride;
@@ -392,6 +408,7 @@ function App() {
   const [confirmation, setConfirmation] = useState<{ target: ArchiveTarget; turnId: string; trigger: HTMLElement }>();
   const unlistedThreads = useRef(new Map<string, StartupThread>());
   const sidebarRevisions = useRef(new Map<string, number>());
+  const sidebarChangedThreads = useRef(new Map<string, Set<string>>());
   const sidebarCursors = useRef(new Map<string, Set<string>>());
   const sidebarSizes = useRef(new Map<string, number>());
   const loadedSidebarHosts = useRef(new Set(['local']));
@@ -402,10 +419,14 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
   const toggleSidebar = () => setSidebarOpen(value => !value);
   useEffect(() => {
+    const revision = sidebarRevisions.current.get('local') ?? 0;
     recent.then(data => {
+      if ((sidebarRevisions.current.get('local') ?? 0) !== revision) return;
       for (const thread of unlistedThreads.current.values()) data = recentThread(data, thread);
-      setData(previous => previous ?? data);
-    }, error => setFault(String(error)));
+      setData(previous => (sidebarRevisions.current.get('local') ?? 0) === revision ? previous ?? data : previous);
+    }, error => {
+      if ((sidebarRevisions.current.get('local') ?? 0) === revision) setFault(String(error));
+    });
   }, []);
   const rememberName = useCallback((id: string, name: string, hostId: string) => {
     const key = workspaceThreadRoute(hostId, id);
@@ -430,6 +451,7 @@ function App() {
     if (hostId !== 'local') setSnapshots(previous => previous.get(hostId)?.data ? previous
       : new Map(previous).set(hostId, { pending: true }));
     try {
+      const changed = sidebarChangedThreads.current.get(hostId);
       let next = await sidebar(hostId);
       if (revisions.get(hostId) !== revision) return;
       // Re-read the already visible pages so external archives disappear and
@@ -444,9 +466,39 @@ function App() {
         if (revisions.get(hostId) !== revision) return;
         next = { ...next, threads: mergeRows(next.threads, page.threads), nextCursor: page.nextCursor };
       }
+      if (hostId === 'local') {
+        // Retain confirmed thread identities until the DB-only lister sees them.
+        for (const thread of next.threads) unlistedThreads.current.delete(thread.id);
+        for (const thread of unlistedThreads.current.values()) next = recentThread(next, thread);
+      }
+      const listedIds = new Set(next.threads.map(thread => thread.id));
+      // Confirm only ordinary loaded rows. Hidden or off-page conversations
+      // cannot block this sidebar refresh or enter through a metadata read.
+      const confirmations = await Promise.all([...(changed ?? [])].filter(id => listedIds.has(id)).map(async id => {
+        try { return { id, result: await readSidebarThread(id, hostId) }; }
+        catch { return { id, result: undefined }; }
+      }));
+      if (revisions.get(hostId) !== revision) return;
       sidebarCursors.current.set(hostId, cursors);
       loadedSidebarHosts.current.add(hostId);
+      const confirmed = new Map(confirmations.map(value => [value.id, value.result]));
+      const failed = new Set(confirmations.filter(value => !value.result).map(value => value.id));
+      const syncError = failed.size ? 'Some chat statuses could not be refreshed. Retrying…' : undefined;
+      for (const { id, result } of confirmations) if (result) changed?.delete(id);
+      for (const id of changed ?? []) if (!listedIds.has(id)) changed?.delete(id);
+      const apply = (previous?: StartupSidebar) => {
+        if (revisions.get(hostId) !== revision) return previous;
+        const previousRows = new Map(previous?.threads.map(row => [row.id, row]));
+        return { ...next, threads: next.threads.map(row => {
+          const result = confirmed.get(row.id);
+          if (result) return reconcileSidebarThread(row, result);
+          // Keep the last confirmed row while its metadata read is unavailable.
+          // It can leave only through the ordinary list or an archive event.
+          return failed.has(row.id) ? previousRows.get(row.id) ?? row : row;
+        }).sort(compareStartupThreads) };
+      };
       setNames(previous => {
+        if (revisions.get(hostId) !== revision) return previous;
         const names = new Map(previous);
         for (const thread of next.threads) {
           const key = workspaceThreadRoute(hostId, thread.id);
@@ -455,16 +507,16 @@ function App() {
         return names.size === previous.size ? previous : names;
       });
       if (hostId !== 'local') {
-        setSnapshots(previous => new Map(previous).set(hostId, { data: next }));
+        setSnapshots(previous => revisions.get(hostId) !== revision ? previous
+          : new Map(previous).set(hostId, { data: apply(previous.get(hostId)?.data), error: syncError }));
         return;
       }
-      // Retain confirmed thread identities until the DB-only lister sees them.
-      for (const thread of next.threads) unlistedThreads.current.delete(thread.id);
-      for (const thread of unlistedThreads.current.values()) next = recentThread(next, thread);
-      setData(next);
+      setData(apply);
+      setSidebarError(syncError);
     } catch (error) {
       if (revisions.get(hostId) !== revision) return;
-      if (hostId !== 'local') setSnapshots(previous => new Map(previous).set(hostId, { data: previous.get(hostId)?.data,
+      if (hostId === 'local') setSidebarError('Chats may be out of date. Retrying…');
+      else setSnapshots(previous => revisions.get(hostId) !== revision ? previous : new Map(previous).set(hostId, { data: previous.get(hostId)?.data,
         error: error instanceof Error ? error.message : String(error) }));
       throw error;
     }
@@ -487,14 +539,27 @@ function App() {
         });
       }
     }
-    const refresh = ({ hostId, threadId, removed, active }: SidebarChange = {}) => {
+    const refresh = ({ hostId, threadId, removed, active, reconcile, disconnected }: SidebarChange = {}) => {
       if (disposed) return;
       if (hostId && !loadedSidebarHosts.current.has(hostId)) return;
-      if (hostId && threadId && (removed || active !== undefined)) {
-        sidebarRevisions.current.set(hostId, (sidebarRevisions.current.get(hostId) ?? 0) + 1);
+      const hosts = hostId ? [hostId] : [...loadedSidebarHosts.current];
+      // Every observed change invalidates older list and metadata responses,
+      // including read receipts and requests for input or approval.
+      for (const id of hosts) sidebarRevisions.current.set(id, (sidebarRevisions.current.get(id) ?? 0) + 1);
+      if (hostId && threadId) {
+        let changed = sidebarChangedThreads.current.get(hostId);
+        if (removed) changed?.delete(threadId);
+        else if (reconcile) {
+          if (!changed) { changed = new Set(); sidebarChangedThreads.current.set(hostId, changed); }
+          changed.add(threadId);
+        }
+      }
+      // Completion keeps the row until its activity and receipt are confirmed
+      // together. An active=false event alone must not hide the conversation.
+      if (hostId && threadId && (removed || active === true)) {
         const update = (previous?: StartupSidebar) => previous && {
           ...previous, threads: removed ? previous.threads.filter(thread => thread.id !== threadId)
-            : previous.threads.map(thread => thread.id === threadId ? { ...thread, active: active ? true as const : undefined } : thread),
+            : previous.threads.map(thread => thread.id === threadId ? { ...thread, active: true as const } : thread),
         };
         if (hostId === 'local') { if (removed) unlistedThreads.current.delete(threadId); setData(update); }
         else setSnapshots(previous => {
@@ -502,7 +567,13 @@ function App() {
           return new Map(previous).set(hostId, { ...snapshot, data: update(snapshot?.data) });
         });
       }
-      for (const id of hostId ? [hostId] : loadedSidebarHosts.current) pending.add(id);
+      if (disconnected) {
+        if (hosts.includes('local')) setSidebarError('Connection lost. Chat statuses may be out of date.');
+        setSnapshots(previous => new Map([...previous].map(([id, snapshot]) => hosts.includes(id)
+          ? [id, { ...snapshot, error: 'Connection lost. Chat statuses may be out of date.' }] : [id, snapshot])));
+        return;
+      }
+      for (const id of hosts) pending.add(id);
       schedule();
     };
     const foreground = () => { if (!document.hidden) refresh(); };
@@ -524,7 +595,7 @@ function App() {
     cursors.add(cursor);
     sidebarCursors.current.set(hostId, cursors);
     const nextCursor = page.nextCursor != null && !cursors.has(page.nextCursor) ? page.nextCursor : null;
-    const append = (previous?: StartupSidebar) => previous?.nextCursor === cursor
+    const append = (previous?: StartupSidebar) => sidebarRevisions.current.get(hostId) === revision && previous?.nextCursor === cursor
       ? { ...previous, threads: mergeRows(previous.threads, page.threads), nextCursor } : previous;
     if (hostId === 'local') setData(append);
     else setSnapshots(previous => {
@@ -725,7 +796,7 @@ function App() {
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside hidden={!sidebarOpen} className="yard-source-sidebar" aria-label="Sidebar">
-        <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={pageRoute} selectedProjectId={id ? undefined : projectId}
+        <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={pageRoute} selectedProjectId={id ? undefined : projectId} syncError={sidebarError}
           newChat={nextProject => {
             navigate('/');
             if (nextProject !== undefined) chooseProject(nextProject);
