@@ -1,9 +1,11 @@
 ---
 name: computer-use
-description: Control the Linux desktop through @oai/sky from node_repl. Use for tasks that require screenshots, clicking, dragging, moving the pointer, pressing keys, scrolling, or typing text.
+description: Control the selected Linux desktop or Windows apps through @oai/sky from node_repl. Use for tasks that require screenshots, clicking, dragging, moving the pointer, pressing keys, scrolling, or typing text.
 ---
 
 # Sky Full Desktop API
+
+Initialize `var sky = (await import("@oai/sky")).sky` and read `sky.target`. For `windows`, read and follow [the original Windows Skill](references/windows.md) before acting. The API reference below applies to `linux`; the two targets have different window and screenshot arguments. Yard selects the desktop explicitly through its service configuration.
 
 ## Reading accessibility trees
 

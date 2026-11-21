@@ -12,6 +12,8 @@
 
 这是一个实验阶段的独立项目。当前界面对标 **Codex App 26.1013.40934**，自有宿主和扩展采用 TypeScript + React。仓库内的原版界面是编译后的 JS、CSS、字体和其他资源，不包含 App 原始 TypeScript / TSX 源码。[第三方组件说明](THIRD_PARTY.md)
 
+原版 `node_repl`、Computer Use、五个文件插件和 Browser/Chrome 的独立安装、Windows/WSL 接入与回退见[插件接入说明](docs/standalone-plugins.md)。
+
 ## 当前功能与后续方向
 
 当前支持共享 daemon 会话、本机与 SSH 项目、SSH 连接发现和新增、侧栏聊天置顶、工作区标签、历史恢复、待发消息、文件与图片粘贴、侧边对话、文件、终端、右栏网页，以及聊天中的交互 HTML 可视化。

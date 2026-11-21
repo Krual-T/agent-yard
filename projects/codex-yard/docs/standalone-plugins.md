@@ -8,21 +8,21 @@ Yard selects independent tool transports for its local sessions. It shares the e
 | --- | --- | --- |
 | Conversation management | `codex_app` | Original adapter and conversation kernel, hosted by Yard |
 | Persistent JavaScript | `node_repl`: `js`, `js_reset`, `js_add_node_module_dir`, hidden `turn_ended` | Original executable, independent Node and Codex CLI |
-| Computer Use | `computer-use:computer-use`, `@oai/sky` through `node_repl` | Original Sky library/helper; explicitly selected X11 desktop and accessibility bus |
+| Computer Use | `computer-use:computer-use`, `@oai/sky` through `node_repl` | Original Sky library/helper; selected X11 desktop or independent Windows interactive host |
 | Word | `documents:documents` | Original Skill/scripts and copied file runtime |
 | PDF | `pdf:pdf` | Original Skill/scripts and copied file runtime |
 | Spreadsheet files | `spreadsheets:Spreadsheets` | Original Skill/scripts and `@oai/artifact-tool` |
 | PPT | `presentations:Presentations` | Original Skill/scripts and `@oai/artifact-tool` |
 | Personal templates | `template-creator:template-creator` | Original generator; its generated Skills live in the selected Codex home |
 | Chrome | `chrome:control-chrome` | Original Browser service/client, official browser extension, independent native messaging host |
-| In-app Browser | `browser:control-in-app-browser` | Original package retained; also needs a compatible browser backend. Yard's preview panel alone does not supply this backend |
+| In-app Browser | `browser:control-in-app-browser` | Original package and Yard-owned Chromium backend; no browser extension required |
 | Title organization | `codex-task-title-organizer:organize-codex-task-titles` | Install the existing title organizer separately; it is not one of the file plugins |
 | Connectors | `codex_apps` | Their own MCP endpoint, account and OAuth; independent from Yard's `codex_app` conversation tools |
 | Notifications | Yard Web Push | [Browser notifications](browser-notifications.md) |
 
 The five file plugins are separate packages with their original Skill names, descriptions, bodies, scripts and notices. Their short Yard setup paragraph replaces the App's workspace dependency loader with the package's `runtime.ts`. Native MCP descriptions, parameter schemas and annotations come directly from the original Node executable. Computer Use is a library behind that REPL, rather than a renamed `yard_computer` tool.
 
-The bundled original Node/Sky/extension-host executables currently target **Linux x64**. Other platforms require matching independent original runtime assets and platform validation. The original Node executable is compiled native code; it is copied, not translated into TypeScript. Yard's configuration and lifecycle adapters are TypeScript.
+The repository includes original **Linux x64** Node/Sky/Chrome resources and original **Windows x64** Node/Sky/extension-host resources. The Yard server is validated on Linux, including WSL controlling a Windows desktop. Windows desktop access uses an independent host in the signed-in user session. Other architectures need matching original assets and platform validation. The original Node executable is compiled native code; it is copied, not translated into TypeScript. Yard's configuration and lifecycle adapters are TypeScript.
 
 ## What changes in a session
 
@@ -116,7 +116,32 @@ A headless host can use its own Xvfb desktop and `dbus-run-session`, with applic
 
 The original Linux helper releases keys on exit but can leave an active drag button held. A small Yard stdio forwarder preserves the native protocol and, when its parent exits, ends only a drag started through that helper. It waits for the original cleanup response before closing the helper. This covers cancellation/reset that destroys the trusted-service process before turn hooks can run; it adds no desktop API or persistent service.
 
-Windows needs a Windows original Node REPL/Sky runtime and independent native helper on the unlocked interactive desktop. The shipped Linux helper cannot control a Windows desktop from WSL. This change does not prepare or validate those missing Windows assets. Existing installations of the earlier `yard-computer` Windows driver remain an explicit compatibility option; its primary-monitor interface differs from original Sky. WSL environment/service changes are a separate deployment step.
+## Windows desktop from WSL
+
+Install independent Windows Node.js (24.5 or later) and a native Windows Codex CLI `.exe`. The Linux CLI remains the conversation backend. The original Windows desktop helper also needs a Windows CLI and a private Windows Codex home for its own control process; it does not use the App installation or replace the shared WSL backend.
+
+Run the setup with standalone Node from this checkout. It previews changes first; `--apply` prepares the copied runtime, backs up the previous host/task configuration and registers the current user's **interactive**, limited-privilege logon task:
+
+```powershell
+node scripts/install-windows-computer.ts --codex C:\standalone\codex.exe
+node scripts/install-windows-computer.ts --codex C:\standalone\codex.exe --apply
+```
+
+`--auth-source` selects an existing authorized `auth.json`; the default is the Windows user's `.codex/auth.json`. The private helper home receives that file without the old App's config, model catalog or MCP paths. `--destination`, `--codex-home`, `--task-name` and `--pipe` select explicit locations. Keep the generated backups private. Windows must be signed in with its desktop unlocked. SSH-created processes normally run in Session 0 and cannot substitute for this interactive host.
+
+Windows native Node REPL also needs a user-interactive session: the copied executable completed `initialize`, `tools/list` and JavaScript under an interactive task with independent Node 24.11.1. The same probe from SSH Session 0 failed to start its kernel with `0xC0000142`; changing Node versions did not resolve that environment restriction. The supported Yard deployment described here runs the Linux REPL in WSL and uses the interactive Windows host for desktop actions.
+
+Set these in the WSL Yard service's `.env`, then open a new Yard conversation:
+
+```dotenv
+YARD_COMPUTER_TARGET=windows
+YARD_WINDOWS_NODE="C:\Program Files\nodejs\node.exe"
+YARD_WINDOWS_SKY_PIPE=\\.\pipe\codex-yard-computer-use
+```
+
+Do not also select `YARD_COMPUTER_DISPLAY`. WSL forwards the original helper protocol through the private named pipe. The Windows host owns the original helper, its Windows parent PID and input release. Disconnect cleanup waits for pending operations, sends the original `end_turn` and `close`, and reports cleanup failures. The Skill reads `sky.target` and chooses the original Windows reference before using its window/screenshot arguments.
+
+To remove this host, finish active desktop work, stop and unregister its named scheduled task, and retain or remove its private installation as needed. The installer prints the private backup's `restore.ps1` command. That script restores the previous host, runtime, authentication and task registration; it leaves the restored task stopped for inspection before starting it. Keep the shared WSL Codex home and daemon intact.
 
 ## Chrome and Browser connection
 
@@ -135,9 +160,22 @@ await install({ appServerRuntimePaths: {
 
 This is an administrative setup command: on Linux it writes NativeMessagingHosts manifests for supported browsers, and on Windows the original installer also writes HKCU registration. It is not run by Yard startup or tests against a personal profile. Use the host binary matching the browser's OS/architecture; a WSL Linux host cannot replace the Windows native host. Retain existing manifests for rollback and validate with the installed extension's diagnostics. Account/browser authorization remains with the original extension.
 
-`YARD_BROWSER_BACKEND_PATHS` can select absolute compatible backend socket paths (platform path-list delimiter). Do not point it at an App process for an independent deployment. Default extension discovery uses the original service. A successful Skill installation or empty browser inventory is not an end-to-end Chrome test. This change verifies package loading, not a signed-in personal extension session.
+For Windows Chrome from WSL, use the Windows native host and standalone Windows executables. `node scripts/install-windows-chrome.ts --codex C:\standalone\codex.exe` previews registration; `--apply` backs up the original manifest/registry registration and copies the Chrome package to a stable Windows directory. Reconnect the official extension afterwards. Set `YARD_CHROME_WINDOWS=true` and `YARD_WINDOWS_NODE` in WSL Yard. Yard bridges only extension backends, excluding an App-owned `iab`. Multiple connected Chrome profiles require an explicit `YARD_CHROME_WINDOWS_PIPE` selector. A missing extension remains a browser installation prerequisite; package installation alone does not establish a working Chrome connection.
 
-The original `browser` Skill expects an `iab` backend for an in-app-browser request. Yard's existing preview/Chrome companion uses a different protocol and does not implement that original host. The original package is available for a compatible independent backend, but **in-app Browser is not yet supplied by this integration**. Install Chrome alone for the extension workflow; keep `browser@codex-yard` uninstalled until its backend is ready. Do not label a preview panel or Chrome session as `iab` to bypass this requirement.
+`YARD_BROWSER_BACKEND_PATHS` supplies compatible socket paths, separated by the execution platform's path-list delimiter. This explicit list replaces the original service's default socket discovery. Yard adds its configured IAB and Windows Chrome bridge sockets to the list. When combining Yard IAB with Linux Chrome, also put the actual independent extension socket in `YARD_BROWSER_BACKEND_PATHS`; otherwise only IAB will be discovered. Retain existing manifests for rollback and validate with the installed extension's diagnostics. Chrome's platform registration and framing are described in the [official native-messaging documentation](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging); WSL path/argument handling follows [Microsoft's interoperability documentation](https://learn.microsoft.com/en-us/windows/wsl/filesystems).
+
+## In-app Browser without an extension
+
+Install `browser@codex-yard` and an independent Chromium executable, then set:
+
+```dotenv
+YARD_BROWSER_EXECUTABLE=/absolute/path/to/chromium
+YARD_BROWSER_HEADLESS=true
+```
+
+Yard starts Chromium lazily and hosts the original `iab` pipe contract. The original Browser Skill/client/service still implement DOM reading, Playwright actions, screenshots and their approvals. No GPT/ChatGPT browser extension, App process or App resource path is required. In a local chat, open a tool tab and select **Agent Browser** to see and interact with the same tabs as the Agent. Closing the panel or resetting Node REPL preserves the host's pages. The original Stop hook closes temporary Agent-created tabs; `markHandoff` / `markDeliverable` and user-created tabs survive. Different conversations receive separate tabs.
+
+This host currently accepts unrestricted network policy only. It rejects a restricted policy before attaching or executing browser actions because worker/frame coverage is incomplete. Keep native policy and approval settings; the host does not silently weaken a restriction. Chromium retains its normal OS sandbox. Supply a correctly configured executable; Yard does not download a browser or disable its sandbox at startup. The browser profile stays under Yard's private data directory. Browser tabs belong to the running Yard service; a service restart closes its browser process.
 
 ## Connectors, titles and deployment checks
 
@@ -155,11 +193,11 @@ Configure `codex_apps` with its supported endpoint and account; validate OAuth a
 | Chrome host missing after App upgrade | Native messaging manifest uses a stable independent host path |
 | Read-only Node or desktop denial | Effective project/turn/tool policy and CLI/runtime metadata; keep sandbox enforcement |
 
-These are checks and setup instructions. This change does not modify Xingyao's Windows/WSL network, SSH configuration, service, permissions or production installation.
+Keep each execution host's configuration and prerequisites explicit. Updating Yard does not repair unrelated SSH aliases, network settings or historical working directories.
 
 ## Validation and rollback
 
-Run `npm run typecheck` and `npm test`. `node scripts/verify-plugins.ts --ui` uses a disposable CLI home to install/uninstall all eight packages, check exact original descriptors, render Plugins and test disconnect/reset. `dbus-run-session -- node scripts/verify-original-runtime.ts` additionally needs Xvfb (`AGENTS_TEST_XVFB` or the test fixture path) and disposable Chromium; it exercises the actual model/tool path, default MCP approval denial and an explicit per-tool-approved write without an external model. `node scripts/verify-artifact-runtime.ts` exercises original file generation/rendering and template create/update against the prepared manifest.
+Run `npm run typecheck` and `npm test`. `node scripts/verify-plugins.ts --ui` uses a disposable CLI home to install/uninstall all eight packages, check exact original descriptors, render Plugins and test disconnect/reset. `dbus-run-session -- node scripts/verify-original-runtime.ts` additionally needs Xvfb (`AGENTS_TEST_XVFB` or the test fixture path) and disposable Chromium; it exercises the actual model/tool path, default MCP approval denial and an explicit per-tool-approved write without an external model. `node scripts/verify-artifact-runtime.ts` exercises original file generation/rendering and template create/update against the prepared manifest. `node scripts/verify-original-iab.ts` runs the original Browser client/service through native Node REPL and a disposable CLI/model loopback, including shared panel state, lifecycle, reset and rejection of restricted network policy.
 
 For standalone acceptance, mask the App installation and the original primary-runtime cache while those probes run. Evidence, runtime copies and outputs remain private under `.local/`; no account or conversation data belongs in Git. Upstream provenance and retained terms are listed in [THIRD_PARTY.md](../THIRD_PARTY.md).
 

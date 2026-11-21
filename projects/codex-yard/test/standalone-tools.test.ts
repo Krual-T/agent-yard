@@ -44,3 +44,18 @@ test('canonical packages replace only their installed counterparts in Yard sessi
   assert.equal(config['plugins."unrelated@custom".enabled'], undefined);
   assert.equal(standalonePluginConfig(['yard-artifacts@old'])['plugins."yard-artifacts@old".enabled'], undefined);
 });
+
+test('WSL Windows desktop selection uses independent helpers without inheriting App pipes', () => {
+  const env = { ...process.env, YARD_COMPUTER_TARGET: 'windows', YARD_WINDOWS_NODE: 'C:\\Node\\node.exe',
+    YARD_WINDOWS_CODEX_BIN: 'C:\\Codex\\codex.exe', YARD_IAB_SOCKET: '/private/browser.sock', YARD_BROWSER_BACKEND_PATHS: '/private/browser.sock:/private/chrome.sock' };
+  const config = nodeReplConfig({}, env, ['browser@codex-yard', 'chrome@codex-yard'])['mcp_servers.node_repl'];
+  assert.match(config.env.OAI_SKY_CONFIG_PATH, /sky-windows-options\.json$/);
+  assert.match(config.env.OAI_SKY_WINDOWS_BIN, /sky-windows-helper\.ts$/);
+  assert.equal(config.env.YARD_WINDOWS_NODE, env.YARD_WINDOWS_NODE);
+  assert.equal(config.env.YARD_WINDOWS_CODEX_BIN, env.YARD_WINDOWS_CODEX_BIN);
+  assert.equal(config.env.SKY_CUA_NATIVE_PIPE, '0');
+  assert.equal(config.env.BROWSER_USE_AVAILABLE_BACKENDS, 'iab,chrome');
+  assert.equal(config.env.BROWSER_USE_BACKEND_PATHS, env.YARD_BROWSER_BACKEND_PATHS);
+  assert.match(config.env.NODE_REPL_TRUSTED_SERVICES, /browser-service\.mjs/);
+  assert.throws(() => nodeReplConfig({}, { ...env, YARD_COMPUTER_DISPLAY: ':0' }), /Choose either/);
+});
