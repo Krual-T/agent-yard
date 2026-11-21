@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 左侧边栏开合与过渡动画
-description: 11月21日手机侧栏改为82%推开布局并支持跟手滑动，已合入main、尚未部署；原版开合动效保留历史
+description: 11月21日19:07手机侧栏82%推开布局与跟手滑动已部署8765，线上开合、左右拖动及草稿保留验收通过
 tags: [codex-yard, performance, sidebar, animation]
 status: stable
 sources:
@@ -17,6 +17,14 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-push-20261121/report.json
     author: agent:jarvis
     title: 320至767px的20项布局和触摸检查，以及同目录的隔离运行与真实CLI验收
+  - id: mobile-sidebar-release-20261121
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-push-20261121/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 19点07分发布337dca7a到正式8765，保留daemon和通知并恢复端口转发
+  - id: mobile-sidebar-live-20261121
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-push-20261121/deployment/live-verification.json
+    author: agent:jarvis
+    title: 正式HTTPS当前对话的82%宽度、触摸拖动、草稿保留及桌面双栏验收
   - id: sidebar-jump-release-20261118
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-jump-20261118/deployment/deployment-result.json
     author: agent:jarvis
@@ -91,13 +99,15 @@ generated:
 
 # Yard 左侧边栏开合与过渡动画
 
-## 手机推开布局与拖动手势（2026-11-21，已合入、未部署）
+## 手机推开布局与拖动手势（2026-11-21，已上线）
 
 汤少坤提供手机截图，要求展开左栏时把对话整体向右推开、保持原宽，并将左栏从约占半屏扩大；随后补充可用手势拖动切换侧栏与对话。该要求用于手机侧栏。
 
 实现`337dca7a`已合入本地`main`。React工作区在不超过767px的视口中使用82%屏宽的侧栏，对话、输入框与标题栏保持原宽平移；右侧留出18%的对话区域，点击可收回。界面跟随手指移动，松手按距离和速度展开、收起或回弹；按钮和Escape继续可用。竖向滚动、输入框编辑、长按选字和代码横滚保留原操作，草稿、阅读位置和侧栏DOM均保留。桌面沿用可调宽度的双栏布局。
 
-屏蔽桌面App安装与个人Codex目录后，类型检查、474项自动化测试、20项手机布局与触摸检查、12项原侧栏检查，以及真实CLI `0.169.1`的会话与导航验收通过。手机检查覆盖320、402、600、767px、125%缩放与减少动态效果，页面异常为0；iPhone/Safari仍待真机验收。正式8765尚未更新本次改动。[模拟效果截图](../../../projects/codex-yard/.local/sidebar-push-20261121/402-open.png)和上述验收记录保存在项目私有运行目录。
+屏蔽桌面App安装与个人Codex目录后，类型检查、474项自动化测试、20项手机布局与触摸检查、12项原侧栏检查，以及真实CLI `0.169.1`的会话与导航验收通过。手机检查覆盖320、402、600、767px、125%缩放与减少动态效果，页面异常为0；iPhone/Safari仍待真机验收。[模拟效果截图](../../../projects/codex-yard/.local/sidebar-push-20261121/402-open.png)和上述验收记录保存在项目私有运行目录。
+
+19:07（UTC+8）将`337dca7a`部署到正式8765，网页进程为`450615`，保留CLI／daemon `0.169.1`、通知订阅与原运行中的端口转发。HTTP和HTTPS的入口及样式资源均与发布构建一致。正式HTTPS当前对话在402px的Chromium触摸模拟中，展开侧栏约329.6px，正文维持402px、输入框维持370px；右滑展开、左滑收回、露出区域点击收回均通过，草稿及会话路由保留。1440px桌面仍为可调宽度双栏，页面异常和模型消息提交均为0。[线上验收记录](../../../projects/codex-yard/.local/sidebar-push-20261121/deployment/live-verification.json)及[展开截图](../../../projects/codex-yard/.local/sidebar-push-20261121/deployment/live-mobile-open.png)可核对。
 
 ## 11月18日的原版开合与发布
 
