@@ -1,7 +1,7 @@
 ---
 type: Integration Note
-title: Codex 对话标题插件：图标偏好与运行维护
-description: '语义图标偏好与本机 0.5.8 维护边界；2026-10-20 上游 PR #1 已按评审收紧为每检查点补救一次，57 项测试通过'
+title: Codex 对话标题插件：标题格式、侧栏主题与运行维护
+description: '11月21日确定图标、项目和任务短句格式，侧栏按独立问题主题分组；源码 ad988a9 完成，61项回归通过，安装版待同步'
 tags:
 - codex
 - plugin
@@ -9,6 +9,10 @@ tags:
 - workflow
 status: stable
 sources:
+- id: sidebar-topic-preference-20261121
+  resource: conversation://codex/01a1fc22-ff42-7583-b886-1ef01744c2b6
+  author: human:tang-shaokun
+  title: 标题字段顺序与独立侧栏主题讨论
 - id: before-organization-20261106
   resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/codex-task-title-organizer.md
   author: project:lifekernel
@@ -18,11 +22,19 @@ generated:
   at: '2026-11-06T23:09:00+08:00'
 ---
 
-# Codex 对话标题插件：图标偏好与运行维护
+# Codex 对话标题插件：标题格式、侧栏主题与运行维护
 
 ## 记录导航
 
-下面的安装与上游状态以2026-10-20核实记录为准；上游PR的后续状态需实时回查。10月18—20日的故障、修复与阶段验证移至[Hook修订历史](codex-task-title-organizer/hook-history.md)，现行图标偏好与维护入口继续保留在本页。
+本轮标题格式与侧栏主题见下节；后文标注2026-10-20的安装与上游状态保留当时记录，上游PR的后续状态需实时回查。10月18—20日的故障、修复与阶段验证移至[Hook修订历史](codex-task-title-organizer/hook-history.md)，现行偏好与维护入口继续保留在本页。
+
+## 侧栏主题（2026-11-21确认）
+
+汤少坤确认侧栏分组主题独立于对话标题，围绕当前问题组织，不必按固定领域分类得很细，也不要求等于标题中的某一段。[本人确认](conversation://codex/01a1fc22-ff42-7583-b886-1ef01744c2b6)
+
+同轮本人选定保留图标、项目和最后的任务描述字段，目标格式为 `图标 项目｜任务短句`。最后一段应以一个短句完整、清晰地陈述任务要做什么，并关注动词、宾语、名词及其限定、主语等语法成分，使任务含义明确。独立领域、工作类型和固定的“对象：目的”拆分退出新格式。
+
+Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐必要范围、条件或目标；执行者影响含义时写出主语，其余情况使用自然且无歧义的省略。该规则与此前已认可的执行顺序调整一起修改到本机市场源码，提交 `ad988a9`；61项现有回归及Skill格式校验通过。源码位于 `/home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer` 的 `main`，本轮尚未同步到已安装插件，也未执行真实侧栏分组操作。
 
 ## 当前图标偏好
 
