@@ -30,13 +30,16 @@ const socketPath = join(root, 'backend.sock');
 const daemon = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
   env: { PATH: process.env.PATH, HOME: root, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'ignore', 'pipe'],
 });
-let log = ''; daemon.stderr.on('data', chunk => { log += chunk; });
+let log = '', spawnError: Error | undefined;
+daemon.stderr.on('data', chunk => { log += chunk; });
+daemon.on('error', error => { spawnError = error; });
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [], checks: string[] = [];
 const report: Record<string, unknown> = { errors, checks, referenceUi: '26.1013.40934', provider: 'loopback scripted Responses' };
 try {
   for (let tick = 0; ; tick++) {
+    if (spawnError) throw spawnError;
     try { await access(socketPath); break; } catch {
       if (tick >= 100 || daemon.exitCode !== null) throw new Error(log || 'CLI socket did not start');
       await delay(100);
@@ -103,7 +106,7 @@ try {
 finally {
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
   await browser?.close(); await app?.close();
-  if (daemon.exitCode === null && daemon.signalCode === null) { daemon.kill('SIGTERM'); await once(daemon, 'exit'); }
+  if (daemon.pid && daemon.exitCode === null && daemon.signalCode === null) { daemon.kill('SIGTERM'); await once(daemon, 'exit'); }
   await new Promise<void>(resolve => provider.server.close(() => resolve()));
   await rm(root, { recursive: true, force: true });
   console.log(JSON.stringify(report));
