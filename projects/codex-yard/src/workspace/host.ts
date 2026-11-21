@@ -282,7 +282,7 @@ export function onThreadSettings(threadId: string, update: (settings: ThreadSett
 
 async function ensureSignedIn(hostId = 'local') {
   const account = await request<Account>('account/read', { refreshToken: false }, { hostId });
-  if (account.requiresOpenaiAuth) throw new Error('Sign in to Codex to send a message.');
+  if (account.requiresOpenaiAuth && !account.account) throw new Error('Sign in to Codex to send a message.');
 }
 
 export async function stageComposerFile(file: File, hostId = 'local'): Promise<PromptAttachment> {
