@@ -54,6 +54,8 @@
     "test:history:ui": "node scripts/verify-conversation-history.ts",
     "pretest:history:cli": "npm run build:host",
     "test:history:cli": "node scripts/verify-conversation-history-cli.ts",
+    "pretest:conversation-loading:ui": "npm run build:host",
+    "test:conversation-loading:ui": "node scripts/verify-conversation-loading.ts",
     "pretest:message-navigation:ui": "npm run build:host",
     "test:message-navigation:ui": "node scripts/verify-message-navigation.ts",
     "pretest:message-navigation:cli": "npm run build:host",

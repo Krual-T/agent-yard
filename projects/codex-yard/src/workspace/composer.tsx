@@ -286,7 +286,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const hostId = stream?.hostId ?? 'local';
   const questionOpen = useAsyncQuestionOpen();
   const historyScope = scope === 'new-conversation' ? globalHistory : scope;
-  const options = useComposerOptions(stream?.threadId, projectId, hostId, destinationKnown);
+  const options = useComposerOptions(stream, projectId, hostId, destinationKnown);
   const goal = useConversationGoal(stream?.threadId, hostId);
   const usage = useConversationUsage(stream?.threadId, hostId);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);

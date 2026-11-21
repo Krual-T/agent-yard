@@ -765,7 +765,10 @@ for await (const line of createInterface({input: process.stdin})) {
             await newTab.getByRole('button', { name: '更多工具', exact: true }).press('Enter');
             const openBottom = page.getByRole('menuitem', { name: '在底部面板打开终端', exact: true });
             await openBottom.waitFor();
-            await page.waitForFunction(() => document.activeElement?.textContent === '在底部面板打开终端');
+            await page.waitForFunction(() => {
+              const first = document.querySelector('[role="menu"]:popover-open [role^="menuitem"]:not(:disabled)');
+              return first !== null && first === document.activeElement;
+            });
             await page.keyboard.press('Escape');
             await openBottom.waitFor({ state: 'hidden' });
             await newTab.getByRole('button', { name: 'Terminal', exact: true }).click();

@@ -528,7 +528,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   async function sessionToolsConfig(hostId: string, cwd: string, overrides: Record<string, unknown> = {}) {
     if (hostId !== 'local') return overrides;
     const { config } = await control.request('config/read', { includeLayers: false, cwd });
-    const installed = record(record(config).features).plugins === false ? [] : installedPluginIds(await plugins.request(hostId, 'plugin/installed', { cwds: [cwd] }));
+    const installed = record(record(config).features).plugins === false ? [] : installedPluginIds(await plugins.installedForSession(hostId, cwd, record(config)));
     const folded = nodeReplOverrides(record(config), overrides);
     return { ...hostTools.config, ...standalonePluginConfig(installed, folded.remaining),
       ...nodeReplConfig(folded.effective, sessionEnvironment, installed) };
