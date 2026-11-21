@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日09:19：Sugar KL完成9轮、F1 57.42%，同期落后E0；已完成四项中CORN最佳Macro-MAE0.1574、NIMA最佳F1 82.61%
+description: 11月21日09:33：八项损失同期曲线已出，KL完成12轮F1 61.03%、CORAL完成5轮；第10轮NIMA与SORD领先E0
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T01:19:06+00:00
+  at: 2026-11-21T01:33:30+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -15,7 +15,7 @@ sources:
     title: 在线快照、100项CPU回归及E0训练；核对28轮早停、完整检查点及双best独立验证报告，保留同期对比
     author: agent:jarvis
   - resource: command://ssh/2026-11-21-classification-v111-loss-sweep
-    title: 本人确认八项损失；157项CPU回归、八项真实GPU短测、固定源码两机队列；09:19核查Sugar KL第9轮及E0同期差值
+    title: 本人确认八项损失；157项CPU回归、八项真实GPU短测与两机队列；09:33采集逐轮CSV并绘制各方法同期曲线
     author: agent:jarvis
   - resource: command://ssh/2026-11-21-0907-classification-loss-progress-and-coral-fix
     title: 四项完成双best独立验证；发现CORAL的argmax适配缺陷，160项回归及真实GPU重载通过，原生解码新任务启动
@@ -79,7 +79,7 @@ sources:
 
 本人要求把此前提到的未试候选都安排训练，与E0对照，随后明确选择“先完成八项损失对照”。本轮范围为SORD、CE＋CDF/RPS、NIMA式EMD、CORAL、CORN、SugarViT式三项KL、SLACE、CE＋期望分数MSE；完整DeQA-Score、Q-Scorer、ArtiMuse另留后续。原“先讨论、不训练”的限制据本轮授权结束；范围确认见[事前判断与回答](../lifekernel-pre-question-judgments.md#2026-11-21--未试分类候选的实验范围)。
 
-**北京时间09:07核查：四项完成双best独立验证，两项训练中，两项待跑。** 已完成CE＋RPS、CORN、SORD、NIMA式EMD；A100的Sugar KL完成7轮、正在第8轮，第7轮Macro-MAE0.391377、Macro-F1 50.5790%。CORAL修正解码后于09:03从原始预训练重新启动，已完成第1轮；SLACE、CE＋期望分数MSE在A100后续队列。本轮为固定超参、种子42的首轮筛选，全部在相同710张v1.1.1验证图片上计分，测试集保持封存。
+**北京时间09:33核查：四项完成双best独立验证，两项训练中，两项待跑。** 已完成CE＋RPS、CORN、SORD、NIMA式EMD；A100的Sugar KL完成12轮，第12轮刷新当前双best，Macro-MAE0.284856、Macro-F1 61.0279%。CORAL修正解码后于09:03从原始预训练重新启动，已完成5轮，第5轮Macro-MAE0.712886、Macro-F1 22.8028%；SLACE、CE＋期望分数MSE在A100后续队列。本轮为固定超参、种子42的首轮筛选，全部在相同710张v1.1.1验证图片上计分，测试集保持封存。
 
 以下两列分别取各自选模指标的best，CORN、SORD及E0的两列对应不同checkpoint；均已重新加载EMA权重独立验证：
 
@@ -103,7 +103,26 @@ sources:
 | SORD／13 | 0.165398 | 80.7658% | 0.214085 | 0.901706 | 0.8451% |
 | NIMA式EMD／13 | 0.158479 | 82.6054% | 0.200000 | 0.903446 | 1.2676% |
 
-### SugarViT三项KL进度（09:19）
+### 各方法同期曲线（09:33快照）
+
+本人要求按轮次比较各方法并画折线图。从两机正式CSV采集E0及八项损失的完整轮验证指标，以从1开始的训练轮次对齐。当前7个方法有有效曲线；CORAL采用修正后的原生阈值计数，旧15轮错误解码结果排除。SLACE、CE＋期望分数MSE尚待启动。曲线保留原始波动，止于各方法实际完成轮次。
+
+四面板图上排为前10轮、下排为完整记录，左列Macro-MAE、右列Macro-F1；E0为黑色虚线，阴影为前5轮骨干冻结阶段。第10轮的直接同期比较如下：
+
+| 方法 | 第10轮Macro-MAE ↓ | 第10轮Macro-F1 ↑ |
+| --- | ---: | ---: |
+| E0 | 0.190448 | 75.5249% |
+| CE＋RPS | 0.189659 | 75.6593% |
+| CORN | 0.195821 | 74.2547% |
+| SORD | 0.171023 | 77.7920% |
+| NIMA式EMD | 0.168031 | 79.5226% |
+| SugarViT三项KL | 0.316481 | 57.9245% |
+
+第10轮NIMA的两项指标领先，F1比E0高3.9977个百分点；SORD的F1高2.2671个百分点。KL在第12轮F1为61.0279%，E0同期77.1524%，仍低16.1245个百分点；对应Macro-MAE分别为0.284856／0.186369。完整曲线显示NIMA、CORN在第13—16轮达到各自主指标best后回落，SORD的后期曲线较平稳。图固定为09:33快照，训练继续。
+
+交付图为[PNG](../../../tmp/cyanobacteria/v111-loss-comparison-20261121-0933/loss-curves.png)、[SVG](../../../tmp/cyanobacteria/v111-loss-comparison-20261121-0933/loss-curves.svg)，逐轮对照为[CSV](../../../tmp/cyanobacteria/v111-loss-comparison-20261121-0933/same_epoch_metrics.csv)。持久副本在R740原损失运行根的`comparisons/20261121-0933/`，同时保留`curves.json`、`summary.json`和绘图脚本`plot_curves.py`；本机交付目录为`tmp/cyanobacteria/v111-loss-comparison-20261121-0933/`。
+
+### SugarViT三项KL进度（09:19历史快照）
 
 A100的`sugar_kl`已完成9轮，正在第10轮；控制器2726607、训练3223496均存活，没有显存等待或错误。正式CSV最后完整轮为第9轮，优化器日志已到step1699，超过第9轮结束位置1602。第9轮同时刷新当前双best：Macro-MAE0.315689、Macro-F1 57.4194%，MAE0.395775、QWK0.842938、跨至少两级错误率3.2394%。此处为训练期验证记录，最终双best独立重载验证尚待训练结束。
 
@@ -125,14 +144,14 @@ A100的`sugar_kl`已完成9轮，正在第10轮；控制器2726607、训练32234
 
 ### 固定方法参数与状态
 
-| 方法 | 固定目标或参数 | 09:07状态与队列 |
+| 方法 | 固定目标或参数 | 09:33状态与队列 |
 | --- | --- | --- |
 | CE＋CDF/RPS，`ce_rps` | 原E0 CE＋1.0倍Squared-CDF；四个有效边界取均值 | R740完成28轮及双best验证 |
-| CORAL，`coral` | 共享线性分数＋四个独立偏置，四阈值BCE求和；原生阈值计数解码 | R740修正后完成1轮，训练中 |
+| CORAL，`coral` | 共享线性分数＋四个独立偏置，四阈值BCE求和；原生阈值计数解码 | R740修正后完成5轮，训练中 |
 | CORN，`corn` | 四条件logit，按有效样本／阈值对数归一化 | A100完成26轮及双best验证 |
 | SORD，`sord` | `q(i|y)∝exp(-abs(i-y))`，α1 | A100完成25轮及双best验证 |
 | NIMA式EMD，`nima_emd` | r=2的CDF均方根距离；单人标签用点分布 | A100完成25轮及双best验证 |
-| SugarViT式三项KL，`sugar_kl` | 标签分布KL＋高斯期望KL＋相邻移位对称KL；σ0.6，三项系数均1 | A100完成7轮，训练中 |
+| SugarViT式三项KL，`sugar_kl` | 标签分布KL＋高斯期望KL＋相邻移位对称KL；σ0.6，三项系数均1 | A100完成12轮，训练中 |
 | SLACE，`slace` | 作者SLACE_max的频次邻近目标与累计概率CE，α1 | A100后续第1项 |
 | CE＋期望分数MSE，`ce_mse` | 原E0 CE＋0.1倍0—4级期望分数MSE | A100后续第2项 |
 
