@@ -1,14 +1,18 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日Pad6发送键、键盘避让、通知跳转与运行圆圈修复已部署正式8765，后端已读和左侧排序接线已恢复
+description: 11月21日日程、设置、插件和技能迁入React并部署8765，页面切换保留聊天和终端；Pad6及通知修复保留
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T04:30:43.567624+00:00'
+  at: '2026-11-21T04:39:45.382088+00:00'
 sources:
+- id: workspace-pages-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/source-pages-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署369c3a46，HTTP与HTTPS资源通过，线上四类页面无刷新切换，原任务和历史保留
 - id: workspace-pages-react-20261121
   resource: git://lifekernel/369c3a46/projects/codex-yard/src/workspace/entry.tsx
   author: agent:jarvis
@@ -511,7 +515,7 @@ sources:
 
 干净导出最终源码并屏蔽`/usr/lib/chatgpt`和`/opt`后，类型检查和448项测试通过。八项页面检查覆盖设置保存及后端拒绝、15类页面单文档切换、SSH登记、插件和技能操作、终端及草稿保留、直接刷新恢复和手机布局。实际CLI`0.169.1`配合临时配置及本机脚本模型提供方通过七项日程检查，并通过十项插件生命周期检查；插件验证未发出模型请求。普通页面切换未加载固定旧渲染器JS，页面异常为0。手机截图复查发现的顶部按钮遮挡也已修正并加入界面断言。[^workspace-pages-validation-20261121]
 
-正式部署待共享实例的另一项发布完成后按锁串行执行，状态以模块`.local/deployment.json`为准。
+11月21日12:38（北京时间），正式8765从`26a56964`切换至`369c3a46`，网页进程284300，运行源码为上述私人证据目录的`deployment/next-source/`。本次在钢琴键导航的线上复验结束后，持共享锁串行更新；共享CLI daemon2220244及`0.169.1`版本、原数据目录、通知配置和主机登记保留。HTTP与Tailscale HTTPS的首页和关键资源均通过核对；正式页面再次确认日程、15个设置分类、插件和技能使用同一文档，未加载旧渲染器JS，页面异常为0。四项任务继续为ACTIVE，任务定义与全部19条历史逐项比较一致；本轮未手动触发真实任务。部署和线上证据均在上述目录的`deployment/`，运行版本以模块`.local/deployment.json`为准。[^workspace-pages-deployment-20261121]
 
 ## Pad 6 输入、通知跳转与运行圆圈（2026-11-21，已部署8765）
 
