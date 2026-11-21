@@ -1,12 +1,12 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日已恢复审阅与文字发送，认证开关改为false；Windows剪贴板图片因路径未转换读取失败，待修复
+description: 11月21日已部署Windows到WSL附件持久化与网页失败重试，正式入口和网页识图、刷新读取通过；认证开关false
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T18:16:47+08:00'
+  at: '2026-11-21T19:09:35+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
@@ -116,6 +116,14 @@ sources:
     resource: command://codex-yard/2026-11-21-original-app-attachment-static-inspection
     author: agent:jarvis
     title: 只读核对26.1013.40934发行包；本地路径、远端图片data URL及fs/writeFile或文件上传分支
+  - id: attachment-handoff-implementation-20261121
+    resource: command://codex-yard/2026-11-21-attachment-handoff-implementation-and-validation
+    author: agent:jarvis
+    title: 公共实现d11d662e与独立复审；本机481项、网页重试、屏蔽App安装后的CLI与UI验证
+  - id: attachment-handoff-deployment-20261121
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/20261121-attachment-handoff/
+    author: agent:jarvis
+    title: 星曜62ca0900部署、WSL真实CLI三入口图片字节、正式网关与网页识图、空闲切换和原App重连
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -241,6 +249,26 @@ Windows 原版 App→同机 WSL 的兼容候选是在既有 18766 入口增加�
 因此原版已经具备跨主机传图片内容、传普通文件的机制。Windows 前端与 WSL 后端若仍被归为 `local`，本地图片路径分支会跨越两个文件系统；上游问题 #27552 也公开报告原版 WSL 模式的相同症状。此前将故障归因于星曜自建转发层遗漏、并直接确定必须修改该脚本的判断收窄为：当前接入层确实原样转发，附件在消费前缺少跨文件系统交接；原版本身也存在相关报告。下一步优先核实如何复用既有传输逻辑并补齐目标文件系统识别，再确定公共实现和部署位置。
 
 结论来自发行包静态读取及上游公开报告，未对当前 Windows 安装版本做运行验证。REA 6.7.0 对主进程完整语义分析在 45 秒预算内超时，保留部分 Evidence `ev_c0d4334b184557eb1e7b68a0885410d656a1cb8a891a32b9fa45a0c6f373fc8d`；上述具体分支另经同一 ASAR 的直接只读提取核对，未把静态结果记为运行验证。提取与核查摘要暂存 `/tmp/yard-original-app-attachment/`，未纳入 Git，未修改 App、转发器或服务。
+
+### 19:09：附件交接与网页重试已部署
+
+本人明确回复“ok 开始改吧”后，在本机独立工作树完成公共实现，主题提交 `d11d662e` 已合入 LifeKernel `main`。星曜只接收本主题的 13 个文件变更，在原 `1e0aaa04` 上形成 `62ca09002e2fbeeca161d638f5a7186d14ce78e9`，正式仓库已快进到该提交；没有携带其他本机主题或私人 Wiki。公共接入与边界见[共享后端说明](../../projects/codex-yard/docs/shared-backend.md)。
+
+共享入口改由仓库 `scripts/forward-shared-backend.ts` 托管，使用现有 `ws` 依赖，一对一接原 Unix socket。启用同机 Windows/WSL 交接后，`turn/start`、`turn/steer` 和 `thread/queue/add` 中的 Windows 附件经 `wslpath` 定位，完整复制到 `CODEX_HOME/attachments/handoff-*/` 后才提交，并一致更新图片输入和生成的附件头；用户正文保留。普通文档同样处理，沿用 64 MiB 上限及 `0700` 目录、`0600` 文件。复制失败在入口返回原请求 ID 的错误，图片缺失的消息不交给模型。默认入口对只有 Windows 路径、没有传输方式的连接明确报错；跨物理主机继续使用源端上传。
+
+初始化、请求 ID 和双向协议字段保持原样；审批回包绕过其他输入的附件复制，普通请求与通知保持顺序。入口固定绑定回环地址，握手校验本机 Host 并拒绝 Origin，浏览器使用 Yard 原有入口。独立审阅发现的握手边界和审批阻塞已修复并经定点复审通过。网页直接扩展现有上传 hook：保留失败项、原始 `File`、错误和重试入口，全部成功或主动移除失败项后才可发送；切换主机或对话后忽略旧回执。未完成上传的原始文件保留在当前页面，刷新页面后需重新选择。
+
+验证结果：
+
+- 本机类型检查、481 项完整测试和 React 网页上传失败、保留草稿、重试、移除及切换对话检查通过。隔离进程用 Bubblewrap 屏蔽 `/usr/lib/chatgpt` 后，真实 CLI 附件验证和完整 React 附件 UI 检查仍通过。
+- 星曜隔离目录中，12 项附件及输入测试通过。真实 WSL CLI `0.171.0` 使用 Windows Temp 文件与真实 `wslpath`，验证发送、补充、待发均向模型接口交付正确 `input_image` 字节；删除源文件后待发和恢复仍可读。本机 CLI `0.169.1` 同样通过。
+- 正式 `18766` 入口使用 `C:/Users/CLINGM~1/…` 短目录路径，真实模型约 8.166 秒正确读出测试图的随机六位字符；原 Temp 图在回复前已删除。缺失图片先被明确拒绝，连接随后仍能成功发送正确图片。测试对话已归档。
+- 正式 HTTPS 网页故意中断第一次上传后保留草稿和附件，第二次上传成功，真实模型约 4.585 秒正确识图；刷新后历史图片仍能加载，测试对话已归档。本轮未操控当前 Windows 原版 App 的粘贴或选择界面，已验证其进程自动重连新入口；实际原版 UI 的失败草稿恢复仍未单独验收。
+- 星曜完整测试为 478/479：既有端口转发测试清理连接时出现 `ECONNRESET`。未修改的 `1e0aaa04` 同一用例也复现，本主题未改该模块。该 WSL 基线问题保留跟进；macOS 和 Windows 原生后端也未据此登记支持。
+
+部署时发现 Yard 网页进程已停止，Windows 前台任务为 Ready，日志仍有同号端口 `EADDRINUSE`。持有现有部署和服务更新锁，仅暂时关闭原 Tailscale HTTPS 8765 映射，通过既有前台任务恢复网页后原样恢复 Serve；前后配置相同，调度器正常、执行数为零。等待原“审阅”任务完成并两次确认加载任务、待发队列和请求均空闲后，于 19:06 切换原生入口。新入口 PID `56164`，公共 daemon 全程仍为 `67`；Windows 原 App PID `17132` 已自动重新连接 `127.0.0.1:18766`。启动脚本直接调用仓库维护的通用实现，星曜仅保留实例参数。
+
+备份、空闲切换日志、部署结果、实际识图及失败用例证据保存在 `~/.local/share/codex-yard/deployment-backups/20261121-attachment-handoff/`。本机网页证据在 `/tmp/yard-xingyao-attachment-live/`。原版 App 文件、认证配置和 daemon 均保持原运行配置，后续新增图片走新的附件交接入口。
 
 ## 11 月 20 日 Yard 升级
 
