@@ -83,6 +83,20 @@ try {
   await page.evaluate(() => (window as unknown as { setFixtureViewport(height: number, top: number): void }).setFixtureViewport(450, 30));
   await page.waitForFunction(() => Math.abs(document.getElementById('root')!.getBoundingClientRect().top - 30) < 1);
   checks.push('The complete composer and toolbar fit above a resized and panned visual viewport');
+  const device = await context.newCDPSession(page);
+  await device.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 32 } });
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+  const safeLayout = await page.evaluate(() => ({
+    root: document.getElementById('root')!.getBoundingClientRect().bottom,
+    frame: document.querySelector('[data-app-shell-frame]')!.getBoundingClientRect().bottom,
+    toolbar: document.querySelector('.yard-source-composer-footer')!.getBoundingClientRect().bottom,
+  }));
+  assert.ok(safeLayout.root <= 449 && safeLayout.frame <= 449 && safeLayout.toolbar <= 449,
+    'Viewport height must reserve the 32px system safe area: ' + JSON.stringify(safeLayout));
+  await page.screenshot({ path: join(output, 'keyboard-safe-area.png') });
+  await device.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 0 } });
+  await device.detach();
+  checks.push('Android system safe-area insets keep the composer and toolbar clear of the bottom overlay');
   await editor.fill('第一行'); await editor.press('Shift+Enter'); await editor.pressSequentially('第二行');
   assert.equal((await editor.innerText()).replace(/\n+/g, '\n'), '第一行\n第二行');
   assert.equal(fake.calls('turn/start').length, 0);
