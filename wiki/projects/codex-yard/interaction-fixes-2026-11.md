@@ -1,14 +1,38 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日Pad6键盘问题已定位到移动适配与发送语义缺口；Thinking顺序修复已部署正式8765
+description: 11月21日Pad6发送键、键盘避让、通知跳转与运行圆圈修复已部署正式8765，后端已读和左侧排序接线已恢复
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T10:20:04+08:00'
+  at: '2026-11-21T11:30:00+08:00'
 sources:
+- id: pad6-live-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/pad6
+  author: agent:jarvis
+  title: Pad6真机发送键与浮动键盘截图，最终全幅键盘避让尚未完成真机验收
+- id: mobile-safe-area-repair-20261121
+  resource: git://lifekernel/bd0e87c6/projects/codex-yard/src/native/visual-feedback.ts
+  author: agent:jarvis
+  title: 依据Pad6诊断页报告的32px底部安全区补齐高度计算，436项测试及七项移动通知验收通过
+- id: mobile-notification-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/safe-area-deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署43f018e0，HTTP与HTTPS资源通过，保留共享daemon、通知订阅及原运行转发
+- id: chrome-edge-to-edge-safe-area
+  resource: https://developer.chrome.com/docs/css-ui/edge-to-edge
+  author: organization:google
+  title: Chrome官方底部系统遮挡与safe-area-inset-bottom处理说明
+- id: mobile-notification-repair-20261121
+  resource: git://lifekernel/c7825d6a/projects/codex-yard
+  author: agent:jarvis
+  title: React入口补齐可视区域、通知路由就绪与已读排序接线，编辑器处理软键盘发送并保留触摸后的运行圆圈
+- id: mobile-notification-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/validation
+  author: agent:jarvis
+  title: 433项测试、六项移动通知检查、真实CLI双页面已读同步，以及追发和编辑消息回归
 - id: pad6-input-feedback-20261121
   resource: conversation://codex/01a1fbdd-1d32-7690-b752-b80e3d00d071
   author: human:tang-shaokun
@@ -463,13 +487,21 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## Pad 6 软键盘换行与遮挡（2026-11-21，已诊断）
+## Pad 6 输入、通知跳转与运行圆圈（2026-11-21，已部署8765）
 
 本人反馈Pad 6的Yard输入法只能换行，并提供横屏截图：键盘顶部截住了输入框底部工具栏。通过已有SSH与DroidBridge只读检查，确认当前默认输入法为豆包，浏览器为Android Chrome 157。诊断时正式8765为`6948a2c3`，启用自有React工作区。[^pad6-input-feedback-20261121][^pad6-input-diagnosis-20261121]
 
 键盘避让的缺口在工作区入口：旧`src/native/browser-entry.ts`会调用`installMobileInput()`，根据`VisualViewport`更新可视高度；新`src/workspace/entry.tsx`没有接入该调用。正式页面保留了依赖`data-workbench-mobile-viewport`的样式，但实际`/workbench-entry.js`不含对应属性与高度变量的更新逻辑，工作区仍使用`100svh`，键盘弹出后输入区无法完整跟随剩余可视区域。[^pad6-input-diagnosis-20261121]
 
-发送方面，`src/workspace/composer.tsx`使用多行`contenteditable`编辑器，缺少`enterkeyhint="send"`，提交只监听React的`onKeyDownCapture`并跳过组合输入与229键码。应补齐软键盘的发送语义和编辑事件处理，保留中文选词与正常换行。具体按键事件序列留待真机复验；本轮完成诊断，产品源码及正式服务保持原状态。后续修复需将已有可视区域适配接入React入口，并在Pad 6真实豆包键盘上同时验收发送、中文选词、换行和底部按钮可见性。[^pad6-input-diagnosis-20261121]
+发送方面，`src/workspace/composer.tsx`使用多行`contenteditable`编辑器，缺少`enterkeyhint="send"`，提交只监听React的`onKeyDownCapture`。修复接入既有移动适配，声明软键盘发送动作，并把Enter提交接到ProseMirror的按键处理，覆盖Android通过DOM变更生成的Enter；中文组合输入保留选词语义，Shift+Enter继续换行。[^pad6-input-diagnosis-20261121][^mobile-notification-repair-20261121]
+
+本人随后要求修改并部署，并反馈通知无法跳转、点开对话后进行中的圆圈消失，还要求复查后端状态归属与左侧排序。通知点击已由宿主接收并确认，但新React入口漏发路由就绪信号，导致待跳转目标留在宿主队列；现已在安装导航监听后通知宿主，覆盖页面启动前收到的点击，并保留切换前的草稿。圆圈消失来自侧栏在hover或focus时隐藏运行图标的CSS，触屏会保留该状态；已移除隐藏规则，等待输入时也保留运行圆圈和提示。状态与排序复核见[后端状态归属](thread-state-ownership.md#react工作区接线复核2026-11-21)。[^pad6-input-feedback-20261121][^mobile-notification-repair-20261121]
+
+源码修复提交`c7825d6a`，通过`eb62a8ae`合入本地main。首轮上线后，真实Pad 6的豆包键盘已显示“发送”；工具栏仍有遮挡，临时诊断页确认浏览器报告32px底部安全区。追加修复`bd0e87c6`将该安全区从可视高度中扣除，并让根节点与应用缩放后的框架使用同一高度。隔离验收在修复前复现工具栏越界，修复后通过。临时诊断服务已停止。[^mobile-notification-repair-20261121][^mobile-safe-area-repair-20261121][^chrome-edge-to-edge-safe-area]
+
+最终类型检查和436项测试通过；屏蔽桌面App与个人Codex配置后，七项移动通知检查覆盖启动前点击、同页跳转和草稿保留、可视区域与底部安全区避让、Android DOM Enter与组合输入、运行圆圈和跨页排序。真实CLI `0.169.1`另通过六项双页面状态同步检查；13项追发与消息编辑回归通过，页面异常为0。真实Pad6已显示“发送”，最终版本下浮动键盘和输入框底部按钮可见；全幅键盘避让尚未完成最终真机验收。未发送真实测试消息，发送与组合输入行为的自动验收使用隔离页面。[^mobile-notification-validation-20261121][^mobile-safe-area-repair-20261121][^pad6-live-validation-20261121]
+
+正式8765最终更新为`43f018e0`，包含此前已合入的定时任务修复。固定源码在桌面App与个人配置不可见时独立构建，HTTP与HTTPS的主页及四个发布资源检查通过。共享daemon2220244与CLI `0.169.1`保留，通知密钥、订阅与偏好核对一致，原运行中的一条转发恢复，8764继续关闭。本轮未向公开仓库推送。[^mobile-notification-deployment-20261121]
 
 ## 新轮消息与Thinking顺序（2026-11-21，已部署8765）
 
