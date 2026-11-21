@@ -85,6 +85,9 @@ try {
   if (!probe) {
     assert.match(await transcript.innerText(), /A & B/);
     assert.equal(await transcript.locator(reference ? '[role="checkbox"][aria-checked="true"]' : 'input:checked').count(), 1);
+    if (!reference) assert.ok(await transcript.locator('input[type="checkbox"]').first().evaluate(element => {
+      const bounds = element.getBoundingClientRect(); return bounds.width >= 12 && bounds.height >= 12;
+    }));
     assert.ok(await transcript.locator('.katex').count() >= 2);
     if (!reference) assert.ok(await page.evaluate(async () => (await document.fonts.load('16px KaTeX_Main')).length > 0));
     await transcript.locator(reference ? '[data-code-block-source]' : '[data-code-block-source] .hljs-keyword').first().waitFor();
