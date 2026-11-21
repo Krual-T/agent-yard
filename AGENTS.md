@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月21日晚要求按Introduction重构第一章；已精读五篇蓝藻全文，形成约2400字候选，后续章节待讨论
+- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月21日晚要求重构第一章；已下载五篇蓝藻论文并精读引言，形成约2400字候选，后续章节待讨论
 - [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日23:45已上线当前选区直设参照：五个分割版本及手机验收通过，等级按分区预填，孔洞和不相连边界保留，标注数据一致
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日23:43 v1.1.2 NIMA前20轮完成，F1最佳19轮88.68%、Macro-MAE最佳13轮0.1025；同新标签旧最佳F1为90.69%，训练继续
 - [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月21日23:46更新富内容与文档预览至公开版b5dff5ef，484项测试通过；保留8765、隐藏常驻和共享后端
