@@ -25,9 +25,12 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Preview Word, Excel, PowerPoint, PDF, Markdown and HTML files inside Yard.
 - Schedule recurring prompts from Scheduled, with persistent task and run history. Yard runs them while Codex App and all browser pages are closed.
 - Receive task completion, failure and approval/input reminders through browser Web Push, including while Yard tabs are closed. Enable each browser in Settings → General → Notifications.
+- Use original `node_repl`, Computer Use, file plugins and Browser/Chrome with independently installed runtimes. See [standalone plugin setup](docs/standalone-plugins.md) for installation and platform prerequisites.
 - Use twelve native conversation tools through a permanent host, with the original
   argument schemas, history projection and passive wait behavior. See
   [tool behavior and migration limits](docs/native-app-tools.md).
+
+Windows desktop control from WSL requires the independent interactive host described in the plugin setup guide; the Windows user must be signed in with the desktop unlocked.
 
 The next product direction is a task dashboard: clarify and assign work, see which Agent is doing what, and distribute queued tasks to available workers. Worker assignment and its dashboard are planned features. Recurring prompts already run in the Yard service.
 
@@ -137,7 +140,7 @@ Cloud plugin access is **off by default**. The installed-plugin and local market
 
 Yard uses the original `node_repl` executable with independent Node and Codex CLI, and keeps its native tool names, descriptions, parameters and sandbox. The marketplace restores the separate original `documents`, `pdf`, `spreadsheets`, `presentations`, `template-creator`, `computer-use`, `browser` and `chrome` packages. File workflows use an explicitly copied original primary runtime; Linux Computer Use uses the original Sky helper on a selected X11/accessibility session.
 
-New and cold-resumed local conversations receive session overrides based on their target directory. Yard startup does not change shared `config.toml`; loaded conversations retain their backend-owned tools and variables. Keep the existing title organizer and independently authorized connectors. Original runtime assets currently cover Linux x64; Chrome needs the official extension/native host, and an original in-app Browser backend is not included. [Installation, original runtime preparation, platform limits and validation](docs/standalone-plugins.md).
+New and cold-resumed local conversations receive session overrides based on their target directory. Yard startup does not change shared `config.toml`; loaded conversations retain their backend-owned tools and variables. Keep the existing title organizer and independently authorized connectors. Original runtime assets cover Linux x64 and Windows x64. WSL can control the signed-in Windows desktop through an independent interactive host. Yard's Agent Browser uses independent Chromium and needs no ChatGPT extension; controlling personal Chrome requires the official extension and native host. [Installation, original runtime preparation, platform limits and validation](docs/standalone-plugins.md).
 
 ## Scheduled tasks
 

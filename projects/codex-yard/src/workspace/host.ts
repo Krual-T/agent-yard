@@ -1,5 +1,6 @@
 import { record, type HostMessage } from '../native/protocol.ts';
-import { readWorkspaceHistory, requestWorkspaceRpc, WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
+import { readWorkspaceHistory, requestWorkspaceRpc, requestWorkspaceFetch, WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
+import type { IabPanelRequest, IabPanelState } from '../browser-reuse/iab-protocol.ts';
 import type { SidebarProjectDetails, StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
 import type { ProjectAppearance } from '../native/project-appearance.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
@@ -64,6 +65,7 @@ export const updateSidebarProject = (hostId: string, id: string, action: Project
   host.workbenchSidebarProject(hostId, id, action);
 export const projectSections = host.workbenchProjectSections;
 export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
+export const requestIabBrowser = (params: IabPanelRequest) => requestWorkspaceFetch<IabPanelState>(sendHostMessage, 'iab-browser', { ...params });
 
 export type WorkspaceEntry = { name: string; path: string; type: 'directory' | 'file' };
 export const readWorkspaceDirectory = (root: string, directory: string, hostId: string) => host.workbenchReadWorkspaceDirectory(root, directory, hostId);
