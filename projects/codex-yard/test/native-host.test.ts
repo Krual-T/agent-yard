@@ -122,7 +122,7 @@ test('startup sidebar reads current bounded metadata before renderer ready throu
     return (await client.until(message => message.requestId === requestId)).body;
   };
   const first = await read('startup-1');
-  assert.deepEqual(first.threads, [{ id: 'first', title: 'First title', projectId: null }]);
+  assert.deepEqual(first.threads, [{ id: 'first', title: 'First title', projectId: null, recencyAt: 1700000000 }]);
   assert.equal(first.locale, 'zh-CN');
   const request = h.fake.calls('thread/list').at(-1)!;
   assert.equal(request.params.limit, 50);

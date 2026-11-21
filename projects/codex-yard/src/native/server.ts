@@ -477,6 +477,11 @@ export async function createNativeWorkbench(options: Options = {}) {
     setMembership: setNativeMembership };
   // Acquire scheduler ownership before opening the shared tools socket.
   const automations = createAutomations({ ...taskHost, dataDir, changed: () => broadcast({ type: 'automation-runs-updated' }),
+    request: providerRouting.request.bind(providerRouting),
+    async resolveProjectId(hostId, projectId) {
+      await sidebar.ensureHost(hostId);
+      return sidebar.supportsHost(hostId) ? sidebar.resolveProjectId(hostId, projectId) : projectId;
+    },
     runChanged(run) {
       if (run.threadId && run.turnId) notifications.watch(run.hostId, run.threadId, run.turnId);
       else if (run.status === 'failed') void notifications.publish({ id: 'automation-failed:' + run.id, kind: 'failed',

@@ -1,14 +1,50 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日Thinking顺序修复已合入本地main待部署；保留React工作区交互与宿主修复记录
+description: 11月21日Pad6发送键、键盘避让、通知跳转与运行圆圈修复已部署正式8765，后端已读和左侧排序接线已恢复
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T09:58:43+08:00'
+  at: '2026-11-21T11:30:00+08:00'
 sources:
+- id: pad6-live-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/pad6
+  author: agent:jarvis
+  title: Pad6真机发送键与浮动键盘截图，最终全幅键盘避让尚未完成真机验收
+- id: mobile-safe-area-repair-20261121
+  resource: git://lifekernel/bd0e87c6/projects/codex-yard/src/native/visual-feedback.ts
+  author: agent:jarvis
+  title: 依据Pad6诊断页报告的32px底部安全区补齐高度计算，436项测试及七项移动通知验收通过
+- id: mobile-notification-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/safe-area-deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署43f018e0，HTTP与HTTPS资源通过，保留共享daemon、通知订阅及原运行转发
+- id: chrome-edge-to-edge-safe-area
+  resource: https://developer.chrome.com/docs/css-ui/edge-to-edge
+  author: organization:google
+  title: Chrome官方底部系统遮挡与safe-area-inset-bottom处理说明
+- id: mobile-notification-repair-20261121
+  resource: git://lifekernel/c7825d6a/projects/codex-yard
+  author: agent:jarvis
+  title: React入口补齐可视区域、通知路由就绪与已读排序接线，编辑器处理软键盘发送并保留触摸后的运行圆圈
+- id: mobile-notification-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/validation
+  author: agent:jarvis
+  title: 433项测试、六项移动通知检查、真实CLI双页面已读同步，以及追发和编辑消息回归
+- id: pad6-input-feedback-20261121
+  resource: conversation://codex/01a1fbdd-1d32-7690-b752-b80e3d00d071
+  author: human:tang-shaokun
+  title: 反馈Yard中键盘只能换行，并截图指出键盘遮挡输入框底部
+- id: pad6-input-diagnosis-20261121
+  resource: command://local/2026-11-21-yard-pad6-input-readonly-diagnosis
+  author: agent:jarvis
+  title: 对照正式6948a2c3源码与8765实际资源，确认新入口未调用移动适配且编辑器缺少发送键声明
+- id: thinking-order-deployment-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/thinking-order-20261121/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 本人要求更新后正式8765部署fab9199b，保留共享后端、通知与运行中的转发，正式HTTPS页面及刷新检查通过
 - id: thinking-order-feedback-20261121
   resource: conversation://codex/01a1fbc6-30d0-7261-9e23-371a59cdfade
   author: human:tang-shaokun
@@ -451,7 +487,23 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## 新轮消息与Thinking顺序（2026-11-21，待部署）
+## Pad 6 输入、通知跳转与运行圆圈（2026-11-21，已部署8765）
+
+本人反馈Pad 6的Yard输入法只能换行，并提供横屏截图：键盘顶部截住了输入框底部工具栏。通过已有SSH与DroidBridge只读检查，确认当前默认输入法为豆包，浏览器为Android Chrome 157。诊断时正式8765为`6948a2c3`，启用自有React工作区。[^pad6-input-feedback-20261121][^pad6-input-diagnosis-20261121]
+
+键盘避让的缺口在工作区入口：旧`src/native/browser-entry.ts`会调用`installMobileInput()`，根据`VisualViewport`更新可视高度；新`src/workspace/entry.tsx`没有接入该调用。正式页面保留了依赖`data-workbench-mobile-viewport`的样式，但实际`/workbench-entry.js`不含对应属性与高度变量的更新逻辑，工作区仍使用`100svh`，键盘弹出后输入区无法完整跟随剩余可视区域。[^pad6-input-diagnosis-20261121]
+
+发送方面，`src/workspace/composer.tsx`使用多行`contenteditable`编辑器，缺少`enterkeyhint="send"`，提交只监听React的`onKeyDownCapture`。修复接入既有移动适配，声明软键盘发送动作，并把Enter提交接到ProseMirror的按键处理，覆盖Android通过DOM变更生成的Enter；中文组合输入保留选词语义，Shift+Enter继续换行。[^pad6-input-diagnosis-20261121][^mobile-notification-repair-20261121]
+
+本人随后要求修改并部署，并反馈通知无法跳转、点开对话后进行中的圆圈消失，还要求复查后端状态归属与左侧排序。通知点击已由宿主接收并确认，但新React入口漏发路由就绪信号，导致待跳转目标留在宿主队列；现已在安装导航监听后通知宿主，覆盖页面启动前收到的点击，并保留切换前的草稿。圆圈消失来自侧栏在hover或focus时隐藏运行图标的CSS，触屏会保留该状态；已移除隐藏规则，等待输入时也保留运行圆圈和提示。状态与排序复核见[后端状态归属](thread-state-ownership.md#react工作区接线复核2026-11-21)。[^pad6-input-feedback-20261121][^mobile-notification-repair-20261121]
+
+源码修复提交`c7825d6a`，通过`eb62a8ae`合入本地main。首轮上线后，真实Pad 6的豆包键盘已显示“发送”；工具栏仍有遮挡，临时诊断页确认浏览器报告32px底部安全区。追加修复`bd0e87c6`将该安全区从可视高度中扣除，并让根节点与应用缩放后的框架使用同一高度。隔离验收在修复前复现工具栏越界，修复后通过。临时诊断服务已停止。[^mobile-notification-repair-20261121][^mobile-safe-area-repair-20261121][^chrome-edge-to-edge-safe-area]
+
+最终类型检查和436项测试通过；屏蔽桌面App与个人Codex配置后，七项移动通知检查覆盖启动前点击、同页跳转和草稿保留、可视区域与底部安全区避让、Android DOM Enter与组合输入、运行圆圈和跨页排序。真实CLI `0.169.1`另通过六项双页面状态同步检查；13项追发与消息编辑回归通过，页面异常为0。真实Pad6已显示“发送”，最终版本下浮动键盘和输入框底部按钮可见；全幅键盘避让尚未完成最终真机验收。未发送真实测试消息，发送与组合输入行为的自动验收使用隔离页面。[^mobile-notification-validation-20261121][^mobile-safe-area-repair-20261121][^pad6-live-validation-20261121]
+
+正式8765最终更新为`43f018e0`，包含此前已合入的定时任务修复。固定源码在桌面App与个人配置不可见时独立构建，HTTP与HTTPS的主页及四个发布资源检查通过。共享daemon2220244与CLI `0.169.1`保留，通知密钥、订阅与偏好核对一致，原运行中的一条转发恢复，8764继续关闭。本轮未向公开仓库推送。[^mobile-notification-deployment-20261121]
+
+## 新轮消息与Thinking顺序（2026-11-21，已部署8765）
 
 本人截图中，上一轮回复下方先显示 `Thinking`，新发出的用户消息被排在其后。隔离界面通过先发送空的 `turn/started`、暂缓请求回复和历史回读，复现了相同顺序：乐观消息原来总是追加到当前轮次列表末尾，晚到的新轮次通知会占据它前面的位置。[^thinking-order-feedback-20261121][^thinking-order-validation-20261121]
 
@@ -459,7 +511,7 @@ sources:
 
 类型检查及432项普通测试通过。屏蔽桌面App安装目录后，13项浏览器回归覆盖通知先到、回执先于请求回复、确认去重、追发位置、刷新、队列和拒绝后草稿恢复；页面错误为0。另以隔离的真实CLI `0.169.1` 和本机脚本提供方完成编辑器发送、用户消息在Thinking上方、最终回复及刷新后无重复消息四项检查，未调用个人模型账户。修复前后截图与报告保存在验证目录。[^thinking-order-validation-20261121]
 
-本轮未重启共享实例，正式8765仍运行 `6948a2c3`；未向公开仓库推送。
+本人随后明确要求“更新”。11月21日10:18，正式8765从 `6948a2c3` 更新至 `fab9199b`：固定源码在桌面App安装目录不可用时独立构建，HTTP与HTTPS的页面和脚本、样式资源均通过检查；共享Codex后端进程保持运行，通知订阅与原本运行中的一条转发保留，8764继续关闭。正式HTTPS页面只读验收确认本对话用户消息显示一次且位于本轮活动之前，刷新后仍无重复，页面错误为0。本轮未向公开仓库推送。[^thinking-order-deployment-20261121]
 
 ## React 工作区对齐（2026-11-21，已部署8765）
 

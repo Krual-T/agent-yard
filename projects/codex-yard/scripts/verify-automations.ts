@@ -48,6 +48,13 @@ try {
     const editor = page.locator('[data-codex-composer="true"][contenteditable="true"]').first();
     await page.goto(initial, { waitUntil: 'commit' });
     await editor.fill('Conversation draft while managing schedules');
+    await page.screenshot({ path: join(output, 'source-sidebar.png') });
+    await page.getByRole('link', { name: 'Scheduled', exact: true }).click();
+    await page.getByRole('button', { name: 'Create scheduled task options' }).waitFor({ timeout: 45_000 });
+    assert.equal(new URL(page.url()).searchParams.get('workspaceReturn'), '/local/' + startingConversation);
+    await page.goBack();
+    assert.equal(await editor.textContent(), 'Conversation draft while managing schedules');
+    report.sidebarScheduled = true;
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('combobox').fill('Go to scheduled tasks');
     await page.getByRole('option', { name: 'Go to scheduled tasks' }).click();
@@ -66,6 +73,11 @@ try {
   await page.getByRole('textbox', { name: 'Prompt', exact: true }).fill('Reply with SCHEDULE_STANDALONE_OK.');
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Schedule project' }).click();
+  const model = page.getByRole('button', { name: 'Model', exact: true });
+  if ((await model.innerText()).includes('Select model')) {
+    await model.click();
+    await page.getByRole('menuitem').first().click();
+  }
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByText('Independent review fixture', { exact: true }).first().waitFor({ timeout: 10000 });
   const saved = await app.automations.fetch('list-automations', {}) as {
