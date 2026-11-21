@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日09:07：八项损失已完成四项；CORN最佳Macro-MAE0.1574，NIMA最佳F1 82.61%；Sugar KL完成7轮，修正后的CORAL完成1轮
+description: 11月21日09:19：Sugar KL完成9轮、F1 57.42%，同期落后E0；已完成四项中CORN最佳Macro-MAE0.1574、NIMA最佳F1 82.61%
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T01:07:32+00:00
+  at: 2026-11-21T01:19:06+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -15,7 +15,7 @@ sources:
     title: 在线快照、100项CPU回归及E0训练；核对28轮早停、完整检查点及双best独立验证报告，保留同期对比
     author: agent:jarvis
   - resource: command://ssh/2026-11-21-classification-v111-loss-sweep
-    title: 本人确认八项损失；157项CPU回归、八项真实GPU短测、固定源码两机正式队列及E0逐轮比较
+    title: 本人确认八项损失；157项CPU回归、八项真实GPU短测、固定源码两机队列；09:19核查Sugar KL第9轮及E0同期差值
     author: agent:jarvis
   - resource: command://ssh/2026-11-21-0907-classification-loss-progress-and-coral-fix
     title: 四项完成双best独立验证；发现CORAL的argmax适配缺陷，160项回归及真实GPU重载通过，原生解码新任务启动
@@ -102,6 +102,18 @@ sources:
 | CORN／14 | 0.157393 | 81.5890% | 0.208451 | 0.903755 | 0.8451% |
 | SORD／13 | 0.165398 | 80.7658% | 0.214085 | 0.901706 | 0.8451% |
 | NIMA式EMD／13 | 0.158479 | 82.6054% | 0.200000 | 0.903446 | 1.2676% |
+
+### SugarViT三项KL进度（09:19）
+
+A100的`sugar_kl`已完成9轮，正在第10轮；控制器2726607、训练3223496均存活，没有显存等待或错误。正式CSV最后完整轮为第9轮，优化器日志已到step1699，超过第9轮结束位置1602。第9轮同时刷新当前双best：Macro-MAE0.315689、Macro-F1 57.4194%，MAE0.395775、QWK0.842938、跨至少两级错误率3.2394%。此处为训练期验证记录，最终双best独立重载验证尚待训练结束。
+
+| 轮次 | KL Macro-MAE ↓ | E0同期 Macro-MAE ↓ | KL Macro-F1 ↑ | E0同期 Macro-F1 ↑ |
+| --- | ---: | ---: | ---: | ---: |
+| 7 | 0.391377 | 0.289070 | 50.5790% | 61.1753% |
+| 8 | 0.342264 | 0.228897 | 55.7275% | 69.2540% |
+| 9 | 0.315689 | 0.191342 | 57.4194% | 73.8966% |
+
+最近三轮持续改善；第9轮验证损失0.651379，低于第6轮的0.784467。当前仍落后E0同期：第9轮Macro-MAE高0.124346，Macro-F1低16.4772个百分点。保留原配置继续完成本次筛选；最近解冻后的每轮约303—309秒，原有Macro-MAE早停patience12与双best规则不变，测试集未打开。原始曲线及同期差值位于A100运行根的`comparison.json`与`runs/sugar_kl/csv/`；后续队列仍为SLACE、CE＋期望分数MSE。
 
 ### CORAL解码修正与独立重跑
 
