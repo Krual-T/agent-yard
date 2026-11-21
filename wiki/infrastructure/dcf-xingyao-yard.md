@@ -1,13 +1,17 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日已部署Windows到WSL附件持久化与网页失败重试，正式入口和网页识图、刷新读取通过；认证开关false
+description: 11月21日附件交接与网页重试已部署；22:50确认桌面终端来自前台启动任务，Yard服务健康，隐藏常驻启动待处理
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T19:09:35+08:00'
+  at: '2026-11-21T22:52:11+08:00'
 sources:
+  - id: foreground-terminal-diagnosis-20261121
+    resource: command://ssh/dcf-xingyao/2026-11-21-yard-foreground-terminal-readonly-inspection
+    author: agent:jarvis
+    title: 核对Windows计划任务、终端进程、隐藏登录入口、WSL启动脚本及实时服务健康
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/6fcb73a9b2694560987c0c39ea7570a2195ee26c
     author: project:codex-yard
@@ -269,6 +273,14 @@ Windows 原版 App→同机 WSL 的兼容候选是在既有 18766 入口增加�
 部署时发现 Yard 网页进程已停止，Windows 前台任务为 Ready，日志仍有同号端口 `EADDRINUSE`。持有现有部署和服务更新锁，仅暂时关闭原 Tailscale HTTPS 8765 映射，通过既有前台任务恢复网页后原样恢复 Serve；前后配置相同，调度器正常、执行数为零。等待原“审阅”任务完成并两次确认加载任务、待发队列和请求均空闲后，于 19:06 切换原生入口。新入口 PID `56164`，公共 daemon 全程仍为 `67`；Windows 原 App PID `17132` 已自动重新连接 `127.0.0.1:18766`。启动脚本直接调用仓库维护的通用实现，星曜仅保留实例参数。
 
 备份、空闲切换日志、部署结果、实际识图及失败用例证据保存在 `~/.local/share/codex-yard/deployment-backups/20261121-attachment-handoff/`。本机网页证据在 `/tmp/yard-xingyao-attachment-live/`。原版 App 文件、认证配置和 daemon 均保持原运行配置，后续新增图片走新的附件交接入口。
+
+### 22:50：桌面终端来自前台启动任务
+
+本人提供持续显示 Yard 构建与启动输出的 Windows Terminal 截图。只读连接星曜核对，当前 `Codex Yard WSL - foreground` 计划任务直接执行 `wsl.exe -d Ubuntu -u clingmoon -- /home/clingmoon/.local/bin/codex-yard-start --foreground`，以已登录用户的交互式会话运行。Windows 进程 `36004` 与 Terminal、WSL 内的 `npm start` 均在 19:01 启动，网页进程 `54889` 自 19:01 持续运行至检查时；实时 `/api/status` 返回 `connected=true`、`appServerVersion=0.171.0`、`executionMode=shared-daemon`、`error=null`。
+
+前台脚本最终执行 `npm start`，终端承载服务并持续显示日志，因此每次运行这个入口都会出现并保留窗口。该任务没有触发器，失败重试次数为零；Task Scheduler 的 Operational 日志关闭，历史反复弹出的次数及调用来源尚未核验。截图中构建成功，`.local/chrome.env` 通过 `--env-file-if-exists` 可选读取，缺少时继续启动。
+
+登录启动项 `Codex Yard.lnk` 仍调用 `Start-Yard-Hidden.vbs`，其 `WScript.Shell.Run(..., 0, True)` 隐藏启动 `codex-yard-start --background`；当前显示的窗口由另一条前台计划任务产生。前台任务用于此前 SSH 结束后 WSL 服务退出的保活处理。建议保留常驻生命周期、隐藏 Windows 启动窗口并将输出写入日志，完成后实测 SSH 断开与重新登录。本轮只诊断，未修改远端任务或脚本、未重启服务；当前窗口宜最小化，关闭可能中断 Yard 网页服务。[只读核查](command://ssh/dcf-xingyao/2026-11-21-yard-foreground-terminal-readonly-inspection)
 
 ## 11 月 20 日 Yard 升级
 
