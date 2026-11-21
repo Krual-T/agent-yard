@@ -50,7 +50,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 <!-- memory-recent:start -->
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月21日NIMA验证准确率81.27%，重度18张全对、中度116/130；模型筛选与连续翻页修复已验证，等待7860停写窗口
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日12:32：NIMA三专家、pooled及EMD代价路由正式队列已启动暗光专家；172项CPU回归与GPU端到端短测通过，CORAL阈值追加对照已暂停
-- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日改名为判级参照，分割主图旁常驻典型与临界两组；真实原图无填色描边，交互原型已验证，正式功能未实施
+- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日判级参照已实现：原图透明描边、典型与临界两组常驻；65项后端、41项前端及8组页面验收通过，待标注页保存关闭后切换7860
 - [蓝藻五级分割区域编辑器](wiki/projects/cyanobacteria/segmentation-editor.md) — 11月21日12:03已更新7860：勾选即显示、取消即隐藏，移除分区眼睛按钮；确认候选后保留独立分区
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
