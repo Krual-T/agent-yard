@@ -1,12 +1,12 @@
 ---
 type: Diagnostic
 title: Yard 特定对话进入慢与插件查询超时
-description: 11月21日定位冷恢复等待联网插件清单30秒；当天另有五次全局OOM，修复与部署尚未执行
+description: 11月21日已部署插件云端默认关闭及代理设置，目标对话冷恢复由30秒超时降至288毫秒；当天另有五次全局OOM
 tags: [codex-yard, performance, plugins, memory]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T13:07:47+08:00'
+  at: '2026-11-21T13:48:35+08:00'
 sources:
   - id: user-report
     resource: conversation://codex/01a1fc76-758f-76f1-b394-61f3092b455d
@@ -22,6 +22,13 @@ sources:
   - id: upstream-plugin-handler
     resource: https://github.com/openai/codex/blob/main/codex-rs/app-server/src/request_processors/plugins.rs
     title: 上游plugin/installed合并本地与远端安装清单，plugin/list另读取推荐插件
+  - id: deployed-fix
+    resource: git://lifekernel/4cad882698b2aab16659c1cfa2d9a52e1ead8ed2/projects/codex-yard/src/native/plugins.ts
+    title: 默认只读本地插件清单，设置可开启云端查询并配置独立代理
+  - id: deployed-verification
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/plugin-network-20261121/deployment/live-verification.json
+    author: agent:jarvis
+    title: 正式8765的默认开关、本地清单及原报错对话冷恢复计时
 ---
 
 2026年11月21日，正式8765运行`369c3a46`、CLI daemon为`0.169.1`。本轮稳定复现到冷恢复会话等待联网插件清单30秒后失败；当天主机还发生过五次全局内存耗尽。这两项问题均有直接证据。原截图发生时的完整调用与内存采样未保留，因此按本次复现说明确定的触发路径。
@@ -46,4 +53,10 @@ sources:
 
 主机物理内存约7.4 GiB，2 GiB swap在排查期间接近用满。内核当天11:43:54、12:08:59、12:12:45、12:21:34、12:22:21分别杀过RustFS、RustFS、plasmashell、Chrome、RustFS。排查初期可用内存约2.3 GiB，实时内存压力一度为0；此时仍能复现30秒插件等待。
 
-建议优先让冷恢复的工具配置准备读取本地安装状态，将远端目录刷新移出必经路径，并用远端不可达场景验证新建、冷恢复及原名工具仍可用。内存治理另行控制同机浏览器验收与构建的并发负载。当前完成诊断，运行代码、共享服务和全局配置均保持现状。
+13:48，按汤少坤本轮要求完成修复并重新部署。`plugin/installed` 接口保留，默认关闭插件云端访问，从目标主机的有效配置、本地安装缓存和本地市场读取状态；目录与搜索同样遵守该开关。设置 → Plugins → Cloud plugin access 可以开启云端访问，并保存 HTTP 代理地址或端口，例如 `7897`。代理只用于本机的云端安装清单、目录和搜索；SSH 主机沿用自己的网络环境。原生安装、卸载、本地详情和 MCP 授权继续走已有后端。
+
+CLI 的代理在进程启动时生效，所以选择插件代理时，由独立的临时 CLI 进程查询插件元数据；关闭开关、修改代理或空闲30秒后退出。设置保存在 Yard 自身状态中，重启后保留。会话 daemon 和共享 `config.toml` 未改动。
+
+实现已合入本地 `main`，正式8765部署提交为 `4cad8826`，Yard PID为`343471`，共享 CLI daemon PID仍为`2220244`。467项自动化测试通过，设置与定时任务页面、真实CLI原名插件生命周期、关闭App安装目录后的干净检出验收通过。使用虚构账号和回环代理，实测真实CLI的`/ps/plugins/installed`请求经过指定代理；关闭开关后，查询进程退出，后续本地读取不再产生代理流量。
+
+正式实例复测：11个已安装插件读取为22.7毫秒；原截图目标对话在daemon尚未加载的条件下，`thread/resume`成功，耗时287.6毫秒，最近两轮摘要读取为3.7毫秒。设置接口确认`cloudEnabled=false`、代理地址为空。内存耗尽的历史事件保留为独立问题，本轮未调整主机内存配置。

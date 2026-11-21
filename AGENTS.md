@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [Yard 特定对话进入慢与插件查询超时](wiki/projects/codex-yard/conversation-load-timeout.md) — 11月21日定位冷恢复等待联网插件清单30秒；当天另有五次全局OOM，修复与部署尚未执行
+- [Yard 特定对话进入慢与插件查询超时](wiki/projects/codex-yard/conversation-load-timeout.md) — 11月21日已部署插件云端默认关闭及代理设置，目标对话冷恢复由30秒超时降至288毫秒；当天另有五次全局OOM
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月21日NIMA验证准确率81.27%，重度18张全对、中度116/130；模型筛选与连续翻页修复已验证，等待7860停写窗口
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月21日12:32：NIMA三专家、pooled及EMD代价路由正式队列已启动暗光专家；172项CPU回归与GPU端到端短测通过，CORAL阈值追加对照已暂停
 - [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月21日按本人要求把参照移到原标注区下方；工具栏、分区与分页保留原样，五种宽度逐项对照通过；待切换7860
