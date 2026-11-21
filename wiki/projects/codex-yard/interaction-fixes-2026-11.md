@@ -7,8 +7,16 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T11:30:00+08:00'
+  at: '2026-11-21T11:54:40+08:00'
 sources:
+- id: message-navigation-react-20261121
+  resource: git://lifekernel/958000a6/projects/codex-yard/src/workspace/message-navigation.tsx
+  author: agent:jarvis
+  title: React对话区复刻用户消息钢琴键导航，按实际左侧留白适配右栏和缩放
+- id: message-navigation-validation-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/message-navigation-20261121-958000a6
+  author: agent:jarvis
+  title: 干净提交源码屏蔽桌面App后，448项测试、132轮界面回归及真实CLI导航验证通过
 - id: pad6-live-validation-20261121
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/mobile-notification-20261121/pad6
   author: agent:jarvis
@@ -756,13 +764,17 @@ sources:
 
 00:50正式HTTPS只读验收中，进行中轮次summary的助手消息数为0，页面自动补读1页后显示已完成的进度回复，原生Work可收起和展开。已完成对话首次进入及翻到旧内容后重新打开时，视口到底部的距离均为0，页面异常为0。HTTP和HTTPS均返回滚动定位、运行中补读与Work展开修复，服务连接、CLI `0.164.0`和调度器正常。[^live-history-online-20261118]
 
-### 对话导航条与正文分页（2026-11-17核对）
+### 对话导航条与正文分页（11月17日核对、11月21日React复刻）
 
-左侧竖排短线是固定客户端的用户消息导航条。正文和导航目录分别读取：当前交付源码首屏经Yard适配请求 `thread/turns/list`，使用 `limit: 2`、`itemsView: "summary"`；先前已上线的修正版使用三轮full。导航目录沿用上游的 `prompt-rail-history` 查询，使用 `limit: 100`、`itemsView: "notLoaded"`、`sortDirection: "desc"`，按 `nextCursor` 继续读取，只保存轮次ID、所在页游标和页内偏移。固定版本最多读取10页；目录完整后才能为尚未加载正文的轮次建立导航占位。导航组件至少需要4个导航项才显示。[^prompt-rail-source-20261117]
+左侧竖排短线是固定客户端的用户消息导航条。11月17日核对时，正文和导航目录分别读取：交付源码首屏经Yard适配请求 `thread/turns/list`，使用 `limit: 2`、`itemsView: "summary"`；先前已上线的修正版使用三轮full。导航目录沿用上游的 `prompt-rail-history` 查询，使用 `limit: 100`、`itemsView: "notLoaded"`、`sortDirection: "desc"`，按 `nextCursor` 继续读取，只保存轮次ID、所在页游标和页内偏移。固定版本最多读取10页；目录完整后才能为尚未加载正文的轮次建立导航占位。导航组件至少需要4个导航项才显示。[^prompt-rail-source-20261117]
 
 悬停尚未加载的刻度会延迟读取目标轮次，生成并缓存用户输入和助手回复的预览，各截到240个字符。点击已加载目标时直接滚动；点击未加载目标时，先取得该轮用户消息位置，再沿用搜索定位的局部历史恢复：以目标游标分别向前、向后各请求最多5轮，合并为目标附近的历史区段，必要时继续读取目标轮次的item，直到找到用户消息，再滚动到对应元素。此路径中前端的 `itemsView: "full"` 读取可以由原历史适配层拆成轮次目录及 `thread/items/list` 请求。[^prompt-rail-source-20261117]
 
 已有线上验收中，同一会话的三轮 `full` 响应为940,439字节，导航 `notLoaded` 响应为2,416字节。目录读取保留了跨历史定位能力，正文按首屏、向上翻页及导航交互分别加载。11月16—17日的优化修改正文读取数量、依赖与自动预读时机，保留了这套上游导航机制。本轮为源码与已有抓包核对，未新增悬停、点击的实时验收。[^prompt-rail-capture-20261117]
+
+11月21日，React对话区重新接回“钢琴键”导航。沿用原版的至少4项及实际左侧留白不少于48 CSS px的显示条件，按滚动容器的渲染尺寸校正缩放；观察对话容器、正文及祖先样式变化，右栏开合或拖宽后即时重新判断。留白充足时继续显示，空间恢复后自动出现。点击定位、悬停预览、已加载消息间拖动扫选、Alt+↑/↓及减少动态效果设置均已接入。每条用户消息独立建键，同轮追加输入、图片和异步问题回答保留可读预览。[^message-navigation-react-20261121]
+
+目录仍按10页、每页100轮读取。悬停延迟读取并缓存目标轮次的summary；远处点击恢复目标前后各最多4轮、合计最多9轮的summary窗口，支持继续向前或向后加载，工具日志沿用显式展开。浏览历史期间的新回复保留当前阅读位置，返回最新消息后继续跟随；切换目标、切换会话或回退历史时隔离旧请求。类型检查和448项测试通过；132轮夹具验证右栏拖动、缩放、预览缓存、同轮追加输入、失败重试、请求取消和新回复到达，显隐结果逐次与原版函数对照一致。干净Git源码导出屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.169.1` 与本机脚本提供方验证旧消息预览、定位、返回最新及草稿保留，固定UI参考版本为 `26.1013.40934`。本轮未更新正式服务。[^message-navigation-validation-20261121]
 
 ## HTML 完整可视化与大文件预览（2026-11-16）
 
