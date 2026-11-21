@@ -1,12 +1,12 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月21日原名插件和独立Node、Windows桌面及Browser已部署，文件能力实测通过，保留Chrome扩展前提与WSL共享后端记录
+description: 11月21日原名独立能力已部署并实测；保留Chrome扩展前提、WSL共享后端与审阅会话缺原始历史页的恢复证据
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-21T14:06:55+08:00'
+  at: '2026-11-21T14:09:07+08:00'
 sources:
   - id: final-original-capabilities-release-20261121
     resource: https://github.com/Krual-T/codex-yard/commit/1887f00a77f0d140301afad40100b2c3f29ef788
@@ -52,6 +52,14 @@ sources:
   - id: openai-daemon
     resource: https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md
     author: OpenAI
+  - id: review-thread-history-diagnosis
+    resource: command://ssh/dcf-xingyao/2026-11-21-review-thread-missing-ancestor-diagnosis
+    author: agent:jarvis
+    title: 正式Yard复现missing source rollout，核对Windows源文件及迁移快照，使用0.171.0隔离副本验证恢复14轮历史
+  - id: upstream-rollout-lineage
+    resource: https://github.com/openai/codex/blob/main/codex-rs/thread-store/src/local/rollout_lineage.rs
+    author: project:codex
+    title: 分页历史按history_base解析源rollout，查找不到时返回missing source rollout
 ---
 
 # 星曜 Yard 部署与兼容性排查
@@ -105,6 +113,18 @@ Tailscale HTTPS 仍为原 `8765` 入口，前后配置一致。此次按原已�
 在可丢弃 home 和仅指向 localhost 的模型配置中检查 CLI 参数：`exec` 可使用共享 endpoint；独立 `codex review` 在 `0.171.0` 会直接拒绝 `--remote`，当前公共入口保留这一错误，代码审查可从共享 TUI 的 `/review` 发起。该探测没有使用真实认证或向模型发送请求。
 
 Windows 桌面接入使用当前安装包实际支持的环境变量，App 升级后需复验。静态检查同时覆盖已安装 `26.1117.3838.0` 的相同 WebSocket 覆盖入口，但没有切换到该版本运行；REA 证据 `ev_485a3735e5466b738834b8e7295722116dcbda9c7d6048e865fa20518f42ca95` 只覆盖选定的旧版传输模块，实际连接结论另由新进程、TCP 连接和初始化日志确认。通用接入说明见 [Yard 共享后端文档](../../projects/codex-yard/docs/shared-backend.md)。
+
+## 11 月 21 日：审阅对话缺少原始历史页
+
+14:01 完成排查。“审阅开题报告表述与框架图”的 ID 为 `01a1f885-1ed0-7161-ad9b-81ff37ed2db9`。正式 Yard 当时运行 `e6cbdc48`，连接 WSL 的 `0.171.0` daemon；读取元数据约 4.8 毫秒，最近两轮摘要约 4.1 毫秒，恢复请求约 369 毫秒返回 `invalid paginated history lineage for 01a1f885-1ed0-7161-ad9b-81ff37ed2db9: missing source rollout`。
+
+当前历史页位于 `/home/clingmoon/.codex/sessions/2026/11/20/rollout-2026-11-20T21-04-10-01a1f885-1ed0-7161-ad9b-81ff37ed2db9_01a1f90e-a956-7970-82ff-67bee18de23c.jsonl`，大小 11,915,181 字节，984 行均能解析。其 `history_base` 引用同一会话的原始页，截止序号为 473、截止字节为 2,726,344。WSL 权威 home 缺少该原始页；完整原件仍在 Windows 的 `/mnt/c/Users/Clingmoon/.codex/sessions/2026/11/20/rollout-2026-11-20T18-33-56-01a1f885-1ed0-7161-ad9b-81ff37ed2db9.jsonl`，大小 2,744,031 字节。原件头部 ID 匹配、没有更早的 `history_base`；指定截止位置正好包含序号 0–472 的 473 行，下一行为序号 473。
+
+后端统一前的 `sqlite.before/state_5.sqlite` 记录指向 Windows 的后续页，统一后指向 WSL 的后续页。迁移记录中的“83 份 rollout 迁移前后均可读”核对的是数据库直接引用的当前文件；这条分页会话还依赖未进入新 home 的原始页。因此后续迁移验收需要沿 `history_base` 检查完整引用链。会话工作目录实际存在；排查时 WSL 可用内存约 14 GiB、swap 使用为零。
+
+使用同一 `0.171.0` 二进制和 SQLite 一致性快照，在两个临时隔离 home 做对照；模型地址限定到回环未监听端口，没有发送模型消息。缺少原始页的副本稳定复现同一错误；另一副本只增加未改动的 Windows 原件，恢复约 236 毫秒，状态为 `idle`，14 轮历史均为 `completed`，读取到末尾没有下一页。隔离目录和自建进程已清理。
+
+当前完成排查与隔离恢复验证，正式权威目录尚待补回上述原件。恢复操作只需将原件作为普通文件复制到 `/home/clingmoon/.codex/sessions/2026/11/20/` 的同名位置，权限设为 `0600`，再复测正式 Yard 的恢复与历史读取。保留现有后续页、会话 ID 和数据库；若需撤回新增文件，先确认会话空闲及新增文件未被改写，再仅撤回该新增副本。正式三端进程可继续使用现有后端。
 
 ## 11 月 20 日 Yard 升级
 
