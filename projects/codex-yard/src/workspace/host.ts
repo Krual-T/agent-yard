@@ -131,6 +131,10 @@ export function history(threadId: string, cursor: string | null = null, hostId =
   return readWorkspaceHistory(sendHostMessage, threadId, cursor, hostId);
 }
 
+export function markThreadRead(threadId: string, expectedRevision: string, hostId: string) {
+  return request('thread/readState/update', { threadId, expectedRevision, operation: { type: 'read' } }, { hostId });
+}
+
 export function initialHistory(threadId: string, hostId: string) {
   return host.workbenchTakeSourceHistory(threadId, hostId)?.catch(() => history(threadId, null, hostId))
     ?? history(threadId, null, hostId);

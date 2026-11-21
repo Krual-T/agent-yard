@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { startupProjectSelection, startupSidebar } from '../src/native/startup-sidebar.ts';
+import { compareStartupThreads, startupProjectSelection, startupSidebar } from '../src/native/startup-sidebar.ts';
 
 test('startup metadata respects explicit memberships, project roots and bounded titles without exposing history', () => {
   const globals = {
@@ -42,4 +42,16 @@ test('source startup distinguishes no project from an unavailable saved destinat
     { type: 'local', projectId: 'project-1' });
   assert.deepEqual(startupProjectSelection({ type: 'local', projectId: '' }), { type: 'unavailable' });
   assert.deepEqual(startupProjectSelection({ type: 'remote', projectId: 'project-1', hostId: 'remote' }), { type: 'unavailable' });
+});
+
+test('loaded pages retain backend unread, activity and recency so older priority rows sort ahead of the first page', () => {
+  const head = startupSidebar([{ id: 'latest', updatedAt: 500 }, { id: 'running', status: { type: 'active' }, updatedAt: 400 }], {});
+  const older = startupSidebar([{ id: 'unread', updatedAt: 100 }, { id: 'older', updatedAt: 50 }], {}, {
+    unread: { revision: 'r1', firstUnread: { type: 'turn', turnId: 'done' } },
+  });
+  assert.deepEqual([...head.threads, ...older.threads].sort(compareStartupThreads).map(thread => thread.id),
+    ['unread', 'running', 'latest', 'older']);
+  const manual = startupSidebar([], { 'local-projects': { project: { name: 'Project' } },
+    'sidebar-project-thread-orders': { project: { threadIds: ['older', 'latest'] } } });
+  assert.deepEqual(manual.projects[0]?.threadOrder, ['older', 'latest']);
 });
