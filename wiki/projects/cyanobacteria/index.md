@@ -11,7 +11,7 @@
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
 * [蓝藻分类源码恢复与数据盘点](classification-recovery.md) - 2026-10-20 恢复 ConvNeXtV2；4161 张全量复测准确率 78.83%，并非独立测试，614 张来源仍待查
-* [蓝藻标注工作台](classification-review.md) - 11月20日双类别筛选与新界面已上线7860；分歧复核后的有效标签已冻结为v1.1.1并启动E0重训，在线复核继续
+* [蓝藻标注工作台](classification-review.md) - 11月21日NIMA验证准确率81.27%，重度18张全对、中度116/130；模型筛选与连续翻页修复已验证，等待7860停写窗口
 * [蓝藻五级严重程度分类训练](classification-severity-training.md) - 11月21日12:32：NIMA三专家、pooled及EMD代价路由正式队列已启动暗光专家；172项CPU回归与GPU端到端短测通过，CORAL阈值追加对照已暂停
 * [DeepLab水面五级有序分割与v1.2.1](deeplab-ordinal-segmentation.md) - 11月21日02:04已更新7860的v1.2.1；1112张预标按污染等级归组、最多6区，等级像素不变，88份人标保留
 * [蓝藻项目交付与导师汇报](delivery-and-report.md) - 汇报完成状态、实施方案排期及分类工作的恢复入口
