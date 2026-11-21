@@ -26,6 +26,10 @@ sources:
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/standalone-integrations-20261121/validation.json
   author: agent:jarvis
   title: 无App环境的429项测试与11项插件验收，以及Office、浏览器和Windows实测证据
+- id: standalone-session-profile-probe-20261121
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/tool-profile-probe-20261121/report.json
+  author: agent:jarvis
+  title: CLI0.169.1同名MCP、插件会话开关、技能提示及冷恢复的隔离验证
 - id: public-attachments-sync-20261119
   resource: https://github.com/Krual-T/codex-yard/commit/6ee58a59d755849947cdf39f94b42c4fc3452b05
   author: agent:jarvis
@@ -233,7 +237,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-21T09:05:02+08:00'
+  at: '2026-11-21T09:31:25+08:00'
 ---
 
 # Codex Yard（原 AgentWorkbench）
@@ -243,6 +247,8 @@ generated:
 2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；Yard 开发在我们这里的 DT-Home 进行。此次在本机主题工作树完成 `yard-node` 持久 JavaScript、`yard-artifacts` 本地 Word/PDF/表格/PPT 与模板流程，并为现有 `yard-computer` 增加 Windows 主屏驱动。浏览器复用公开 Chrome DevTools MCP，标题复用已有整理插件，通知沿用 Yard Web Push。安装、实际执行宿主的 `CODEX_HOME`、权限、依赖、迁移及回退步骤统一见[独立能力接入说明](../../projects/codex-yard/docs/standalone-plugins.md)。这些本地源码尚未发布到独立仓库，也未部署为星曜的正式插件配置。
 
 同次续聊，本人明确提出“三个 yard 我都想用原始名字，而不是自己起一个”。此项作为后续命名要求保存；当前包名和工具接口尚未修改。
+
+随后在可丢弃 home 中使用 CLI `0.169.1` 验证：同一后端可让不同会话的同名 MCP 指向不同实现，插件及其技能可按会话关闭，独立插件也可在安装后默认关闭、仅由指定会话启用。会话覆盖没有改写全局配置；同一个 loaded 会话在不同客户端间共用当前工具，冷恢复若未重新注入则采用全局默认。当前建议复用 Yard 现有会话配置入口，默认注入独立实现并保留 App 的全局工具状态；安装登记、完整原名接口适配和星曜 `0.171.0` 的接入验收仍待实施。本轮仅完成[隔离探针与方案](../../projects/codex-yard/.local/tool-profile-probe-20261121/plan.md)，外部模型请求为零，未修改正式源码或配置。
 
 合入最新本地 `main` 后，干净源码在屏蔽 App 安装目录和用户插件缓存的环境中，通过类型检查、429 项测试及 11 项真实 CLI/插件/界面验收；JavaScript 在 Yard 连接断开后完成，重连保留变量。公开 Office 依赖完成四种文件读写、模板复用、公式重算和页面检查；公开浏览器 MCP 完成导航、填表和点击。星曜的临时 Windows 测试窗口通过截图、中文替换、滚轮、点击拖动、持锁后取消与恢复，剪贴板序列未变；该 Windows 轮次仍安装运行着 App，独立环境屏蔽验收在 Linux 进行。[私人验证记录](../../projects/codex-yard/.local/standalone-integrations-20261121/validation.json)。WSL 与共享后端调整由侧边会话处理，状态见[星曜部署页](../infrastructure/dcf-xingyao-yard.md)。
 
