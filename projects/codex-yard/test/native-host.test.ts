@@ -1749,6 +1749,7 @@ test('new, forked and cold-resumed Yard threads read the target cwd policy; load
   const a = await client.rpc(101, 'thread/start', { cwd: first });
   assert.equal(a.error, undefined, JSON.stringify(a.error));
   const policy = record(h.fake.calls('thread/start').at(-1)!.params.config)['mcp_servers.node_repl'] as Record<string, unknown>;
+  assert.equal(record(policy.env).CODEX_HOME, join(h.root, 'codex'), 'auxiliary tools share Yard\'s selected backend home');
   assert.equal(policy.enabled, false); assert.equal(policy.required, true); assert.equal(policy.url, undefined);
   assert.equal(policy.tool_timeout_sec, 80); assert.deepEqual(policy.tools, { js: { approval_mode: 'prompt' } });
   await client.rpc(102, 'thread/start', { cwd: second, config: { 'mcp_servers.node_repl.tool_timeout_sec': 240 } });
