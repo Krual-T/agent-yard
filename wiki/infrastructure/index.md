@@ -6,7 +6,7 @@
 
 ## 文档
 
-* [星曜 Yard 部署与兼容性排查](dcf-xingyao-yard.md) - 11月21日已将App、Yard和CLI统一到WSL的.codex与0.171.0常驻后端，保留迁移备份及此前网络、MCP和App依赖排查
+* [星曜 Yard 部署与兼容性排查](dcf-xingyao-yard.md) - 11月21日三端已统一WSL后端；审阅对话因缺原始历史页无法恢复，Windows原件仍在，隔离补回后14轮可读
 * [设备与访问](devices-and-access.md) - 汤少坤的个人设备、服务器访问身份与 Tailscale 节点映射
 * [Langfuse 部署、DARPA 轨迹观察与数据保留](fayu-langfuse-performance.md) - 11月12日查明生产中间件重复采集完整状态，现场已改两天保留；开发机按环境保留并每日物理回收，eval长期保留
 * [Fayu 开发机磁盘容量排查与清理](fayu-storage-capacity.md) - 2026-10-18 累计清理 73 个工作树，根盘可用空间由 2.2 GiB 恢复至 34.4 GiB；共享代理配置已迁回主工作区
