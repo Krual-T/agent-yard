@@ -7,7 +7,7 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T10:42:00+08:00'
+  at: '2026-11-21T10:51:53.448441+08:00'
 sources:
 - id: scheduled-tasks-repair-20261121
   resource: git://lifekernel/b2ecf4e1/projects/codex-yard/src/native/automations.ts
@@ -16,7 +16,7 @@ sources:
 - id: scheduled-tasks-validation-20261121
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/validation.json
   author: agent:jarvis
-  title: 435项测试、新版页面及无App的实际CLI调度验收
+  title: 合并后436项测试、新版页面及无App的实际CLI调度验收
 - id: scheduled-tasks-diagnosis-20261121
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/diagnosis.json
   author: agent:jarvis
@@ -38,7 +38,7 @@ sources:
 
 修复提交`b2ecf4e1`恢复侧栏入口，并复用后端旧ID映射更新任务引用，保留原任务ID、周期起点、下次时间、提示词、模型和运行历史。缺少映射的已删除项目继续显示失败。实际CLI页面验收还发现供应商选择器保存的`yard-model:`标识未接入定时执行，已让这类任务复用现有模型路由；原任务的普通模型名继续继承后端配置。
 
-当前修复通过类型检查、435项普通测试，以及新版界面的任务创建、执行、暂停、结果核查解除和聊天草稿保留。屏蔽App安装目录、使用实际CLI`0.169.1`和本机脚本模型服务，已通过无网页到期触发、重启去重、收件回执共享、审批恢复，以及供应商模型从页面创建、执行并暂停的七项验收。验证记录保存在`projects/codex-yard/.local/scheduled-tasks-repair-20261121/`；未调用个人模型账户。代码尚未切换到正式服务，正式任务的旧项目引用仍待修复版本生效。
+修复同步手机输入及侧栏状态改动后，通过类型检查、436项普通测试，以及新版界面的任务创建、执行、暂停、结果核查解除和聊天草稿保留。屏蔽App安装目录、使用实际CLI`0.169.1`和本机脚本模型服务，已通过无网页到期触发、重启去重、收件回执共享、审批恢复，以及供应商模型从页面创建、执行并暂停的七项验收。干净导出的合并源码已在无App环境安装依赖、构建并再次通过新版页面验收。验证记录保存在`projects/codex-yard/.local/scheduled-tasks-repair-20261121/`；未调用个人模型账户。代码尚未切换到正式服务，正式任务的旧项目引用仍待修复版本生效。
 
 ## 独立定时任务（2026-11-06）
 
