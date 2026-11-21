@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日11:32：阈值提速CORAL完成4轮F1 28.37%、Macro-MAE0.6557；同期SORD64.33%、CORN61.03%；KL完成33轮
+description: 11月21日12:32：NIMA三专家、pooled及EMD代价路由正式队列已启动暗光专家；172项CPU回归与GPU端到端短测通过，CORAL阈值追加对照已暂停
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T03:32:38+00:00
+  at: 2026-11-21T04:32:12+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -25,6 +25,12 @@ sources:
     author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-coral-threshold-lr-control
     title: 本人回复试试；164项CPU回归及真实GPU验证通过，11:14启动阈值学习率对照；11:32核查前四轮并与其他损失同期比较
+    author: agent:jarvis
+  - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a/nima-experts-router
+    title: 本人澄清暂停CORAL，随后明确只选NIMA；安排v1.1.1三场景专家、同损失pooled及EMD代价路由
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-nima-experts-router
+    title: CORAL追加对照完整轮暂停；v1.1.1场景清单换标、NIMA共同初始化、172项CPU回归及独立GPU短测，12:32启动正式队列
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -81,6 +87,22 @@ sources:
 
 # 蓝藻五级严重程度分类训练
 
+## v1.1.1 NIMA场景专家与路由（2026-11-21）
+
+本人要求准备专家及后续路由，并明确“就选一种就行，就用这个NIMA的”。本轮只新增NIMA式EMD的暗光、低对比、反光浪纹三个专家和同损失的全场景pooled baseline，完成后训练一套EMD代价路由。pooled独立比较，路由只在三个专家之间选择。已完成的原图筛选中，NIMA第13轮EMA在710张验证图上Macro-F1为82.6054%、Macro-MAE为0.158479，为此次选择的依据；场景微调成绩待正式训练取得。
+
+三个专家和pooled共同从上述NIMA第13轮EMA网络初始化，重新建立优化器与EMA。骨干／头部学习率为1e-6／2e-5，最低1e-7；不冻结骨干，预热3轮，在线仅几何增强。保留原SigLIP2 Base五视图、MixUp、EMA及presence／text辅助任务，batch2×累积6、16-mixed、种子42；最多60轮，Macro-MAE早停patience12，保存Macro-MAE／Macro-F1双best并分别严格重载验证。
+
+场景图片复用已有三场景×三强度缓存，标签逐源替换为冻结的v1.1.1，242个已入划分来源的标签发生更新。训练／验证／测试来源仍为2128／710／709张，对应37／25／22个日期组，来源与顺序逐项匹配原清单。单专家训练6384、验证2130张；pooled训练19152、验证6390张。低对比参考图的四个来源均属外层训练集。测试集只保留清单，训练和路由开发不加载测试图片。
+
+路由冻结三个专家，以各专家Macro-MAE所选EMA生成逐图概率矩阵。对真值等级y，沿五级顺序计算NIMA距离 `D=||CDF(p)-CDF(one_hot(y))||₂/√5`，以`1-D`为专家效用，拟合类别加权MSE；专家编号本身不作有序标签。warmup包含EMD代价不同的样本，保留全错样本，TCP辅助项权重为0。先训路由头5轮，再解冻SigLIP2最后两个block训12轮，top-one推理只调用所选专家。沿用此前允许的训练来源复用策略，路由训练限于外层训练日期，验证／测试日期隔离。
+
+运行根：`/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121`。`data/`用于分类器，`router-data/`用于路由，后者的expert_train清单仅供训练量统计；`preparation.json`保存换标、来源与日期检查。共同初始化在`initialization/nima_emd_epoch13_ema.pt`，保留原选模轮次与EMA前缀。版本化入口为`scripts/run_nima_experts.py`，依次训练三个专家与pooled、独立验证双best、训练路由、严格重载并做单图推理。
+
+验证：172项CPU回归通过，6项可选GPU未选，修改文件Ruff与diff检查通过。独立`smoke/`仅用20个训练来源、10个验证来源做两轮工程短测，三个专家和pooled全部完成，双best独立EMA验证与训练所选成绩相符；随后完成路由1＋1轮训练、双best导出及新进程严格重载的top-one推理，实际只执行一个分类专家。独立NumPy重算90张矩阵图片×三个专家的EMD，270项最大差为6.33e-8，双best的EMD oracle及路由regret均吻合，测试集未打开。证据在`smoke-verification.json`及`verify_smoke.py`，短测不参与方法排名。另修正队列续训时初始化与完整checkpoint参数的互斥，专门回归及上述完整CPU回归通过。
+
+正式队列于北京时间12:32:12在R740 GPU0启动，来源工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-nima-experts-router`，分支`user/tangshaokun/classification-v111-nima-experts-router`，提交`652a8bbf622db13d26850f4407456fe8f06a34cd`；已合入本地main，标注模块的其他改动保留。启动时工作树干净，控制器3138928与暗光训练3139275均存活，状态`train_dark_shadow`，无错误或资源等待，首轮进行中。GPU显存上限30%，每阶段启动前至少8192MB空闲；运行期间保留源码工作树。后续顺序为低对比、反光浪纹、pooled，再自动训练路由。配置与启动证据在`recipe-verification.json`、`launch.json`，进度在`sequence.json`、`runs/<scene>/csv/`和`logs/`。
+
 ## v1.1.1八项有序损失对照（2026-11-21）
 
 本人要求把此前提到的未试候选都安排训练，与E0对照，随后明确选择“先完成八项损失对照”。本轮范围为SORD、CE＋CDF/RPS、NIMA式EMD、CORAL、CORN、SugarViT式三项KL、SLACE、CE＋期望分数MSE；完整DeQA-Score、Q-Scorer、ArtiMuse另留后续。原“先讨论、不训练”的限制据本轮授权结束；范围确认见[事前判断与回答](../lifekernel-pre-question-judgments.md#2026-11-21--未试分类候选的实验范围)。
@@ -97,7 +119,7 @@ sources:
 | SORD | 25 | 0.165398（13） | 81.5251%（22） |
 | NIMA式EMD | 25 | 0.158479（13） | 82.6054%（13） |
 
-四项已完成方法的两项最佳指标均优于E0。当前CORN的最佳Macro-MAE最低，相对E0降低约10.1%；NIMA的最佳Macro-F1最高，比E0提高1.9752个百分点。全部八项完成后再决定复跑和后续专家／pooled目标。
+四项已完成方法的两项最佳指标均优于E0。当前CORN的最佳Macro-MAE最低，相对E0降低约10.1%；NIMA的最佳Macro-F1最高，比E0提高1.9752个百分点。本人随后明确后续专家／pooled及路由只选NIMA，见上节。
 
 按主指标Macro-MAE选中的同一份模型比较其他指标：
 
@@ -183,7 +205,9 @@ KL的F1同期差距从第12轮16.1245个百分点缩小到第24轮6.8901个百�
 
 [诊断图PNG](../../../tmp/cyanobacteria/coral-threshold-diagnosis-20261121/coral-threshold-diagnosis.png)及[SVG](../../../tmp/cyanobacteria/coral-threshold-diagnosis-20261121/coral-threshold-diagnosis.svg)已生成并视觉核对；JSON、两张图、绘图脚本及学习率控制脚本均保存在上述远程诊断目录，本地交付在`tmp/cyanobacteria/coral-threshold-diagnosis-20261121/`。
 
-### CORAL阈值学习率1e-3追加对照（11:14启动）
+### CORAL阈值学习率1e-3追加对照（11:14启动，11:43暂停）
+
+本人澄清要暂停CORAL任务后，11:43:48向本项控制器、训练和比较记录器发送SIGINT；三个精确匹配的自有进程均已退出，队列记为interrupted，文件全部保留。最后完成5轮，Macro-F1为33.0049%、Macro-MAE为0.602742。last及Macro-MAE／Macro-F1 best三个完整checkpoint均已CPU重载，标记完整轮，epoch为5、global_step为890，包含三个优化器参数组。暂停及恢复证据保存在本运行根的`user-pause.json`；以后可用同源码、同配方加`--resume`恢复。本次只暂停阈值提速追加对照，原生CORAL独立任务及A100剩余损失队列继续运行。以下为此前启动及11:32的四轮历史快照。
 
 本人授权后，11:14:14在R740的GPU0启动独立正式训练。四个`classifier.bias`从公共head参数组移入单独组，基础学习率设为1e-3；共享分数与其余头仍为1e-4，骨干仍为5e-6。三组均保留weight decay0.05，阈值组沿用头部的3轮预热及余弦衰减，绝对最低学习率5e-7。原生阈值计数解码与CORAL损失不变。
 
@@ -211,7 +235,7 @@ KL的F1同期差距从第12轮16.1245个百分点缩小到第24轮6.8901个百�
 | CORAL，阈值LR1e-3 | 22.03% | 19.64% | 22.79% | 28.37% | 0.6557 |
 | CORAL，原阈值LR1e-4 | 20.90% | 18.49% | 20.65% | 22.82% | 0.7377 |
 
-第4轮新CORAL相较原版F1提高5.5456个百分点、Macro-MAE降低0.082014；同期E0的F1高出新CORAL23.2206个百分点。SORD和CORN在这个早期窗口领先；新CORAL的阈值提速已带来改善，仍与其余候选存在较大差距。前5轮骨干冻结，继续保持配方观察第6轮解冻后的表现，最终成绩仍按原定双best与早停规则取得。
+第4轮新CORAL相较原版F1提高5.5456个百分点、Macro-MAE降低0.082014；同期E0的F1高出新CORAL23.2206个百分点。SORD和CORN在这个早期窗口领先；新CORAL的阈值提速已带来改善，仍与其余候选存在较大差距。前5轮骨干冻结；该项随后按本人要求暂停于第5轮，未进入第6轮解冻阶段。
 
 该快照中原版CORAL完成23轮、继续运行；Sugar KL完成33轮，第33轮F1为73.0187%、Macro-MAE0.199694，当前最佳Macro-MAE为第28轮0.193625。SLACE、CE＋MSE仍待Sugar KL结束后接续。CE＋RPS、CORN、SORD、NIMA均已完成训练，表中统一使用其历史第1—4轮记录。
 

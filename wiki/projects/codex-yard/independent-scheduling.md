@@ -1,13 +1,13 @@
 ---
 type: Note
 title: Codex Yard 独立定时任务
-description: 11月21日Scheduled入口与旧项目关联修复已上线，四项任务启用且时间表和19条历史保留；每日准备今晚23:30运行
+description: 11月21日日程已迁入React并部署8765，切换不再刷新；四项任务继续启用，原时间表和19条历史保留
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T03:02:56.162Z'
+  at: '2026-11-21T04:39:45.384808+00:00'
 sources:
 - id: scheduled-tasks-live-verification-20261121
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/deployment/live-verification.json
@@ -33,6 +33,10 @@ sources:
 # Codex Yard 独立定时任务
 
 相关入口：[Codex Yard（原 AgentWorkbench）](../agent-task-workbench.md)。
+
+## Scheduled页面迁移（2026-11-21）
+
+本人随后反馈点击Scheduled入口会刷新页面，并要求设置等页面统一新版。日程已随设置、插件和技能迁入React工作区，切换入口、前进和后退均保留同一页面与聊天草稿；任务读写继续复用Yard独立调度服务。代码、页面和真实CLI验收结果见[日程、设置和插件迁移记录](interaction-fixes-2026-11.md#日程设置和插件迁入react工作区2026-11-21)。11月21日12:38（北京时间）正式8765已更新至`369c3a46`，线上确认切换页面不重新加载；部署前后逐项回读，四项任务定义和19条历史均保持原样，未手动补跑。
 
 ## 新前端后的入口与执行故障（2026-11-21）
 

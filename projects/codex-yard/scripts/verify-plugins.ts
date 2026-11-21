@@ -56,6 +56,7 @@ try {
     catch { if (child.exitCode !== null || Date.now() > deadline) throw new Error(log || 'CLI startup timed out'); await delay(50); }
   }
   app = await createNativeWorkbench({ port: 0, dataDir, workspace, socketPath, codexHome,
+    sourceWorkspace: process.argv.includes('--source-workspace'),
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const messages: Record<string, any>[] = [];
@@ -90,6 +91,12 @@ try {
     assert.equal(plugin.plugin.summary.installed, true);
     assert.equal(plugin.plugin.summary.enabled, true);
   }
+  for (const enabled of [false, true]) {
+    await rpc('config/batchWrite', { edits: [{ keyPath: 'plugins."computer-use@codex-yard".enabled', value: enabled, mergeStrategy: 'upsert' }],
+      filePath: null, expectedVersion: null, reloadUserConfig: true });
+    assert.equal((await rpc('plugin/read', { marketplacePath, pluginName: 'computer-use' })).plugin.summary.enabled, enabled);
+  }
+  checks.push('Native plugin enable controls use the real CLI configuration contract');
   const allSkills = await rpc('skills/list', { cwds: [workspace], forceReload: true });
   const expectedSkills = ['documents:documents', 'pdf:pdf', 'spreadsheets:Spreadsheets', 'presentations:Presentations',
     'template-creator:template-creator', 'computer-use:computer-use', 'browser:control-in-app-browser', 'chrome:control-chrome'];
@@ -107,12 +114,13 @@ try {
     page.on('pageerror', cause => errors.push(cause.message));
     try {
       await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/plugins'), { waitUntil: 'commit' });
-      await page.getByRole('link', { name: /^Documents$/i }).first().waitFor({ timeout: 60000 });
-      await page.getByRole('link', { name: /^Documents$/i }).first().click();
+      const documentPlugin = page.getByRole(process.argv.includes('--source-workspace') ? 'button' : 'link', { name: /^Documents$/i }).first();
+      await documentPlugin.waitFor({ timeout: 60000 });
+      await documentPlugin.click();
       await page.getByText('26.909.61513', { exact: true }).waitFor();
       await page.screenshot({ path: join(output, 'plugins.png') });
       assert.deepEqual(errors, []);
-      checks.push('Pinned original Plugins page renders the installed standalone plugin with the real CLI and no page exceptions');
+      checks.push('Plugins page renders the installed standalone plugin with the real CLI and no page exceptions');
     } catch (cause) {
       report.uiText = await page.locator('body').innerText();
       await page.screenshot({ path: join(output, 'plugins-failure.png') });
