@@ -110,7 +110,9 @@ File paste requires the browser to expose file contents in its clipboard event. 
 
 ## File previews
 
-The checked-in document viewers render `.docx`, `.xlsx`, `.pptx` and PDF. Markdown uses the existing rich-text preview; small CSV files open as source text. HTML opens in a sandboxed page with Preview / Source controls; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 64 MiB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.
+The pinned renderer's checked-in document viewers render `.docx`, `.xlsx`, `.pptx` and PDF; the React workspace currently offers downloads for these formats. Markdown (`.md` and `.markdown`) and HTML provide Preview / Source controls in the React workspace; CSV opens as source text. HTML opens in a sandboxed page; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 64 MiB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.
+
+React conversations and Markdown files share the same renderer, including tables, task lists, syntax highlighting, Mermaid and inline/block math. Tables update as headers and rows arrive during streaming, including tables without outer pipes. Mermaid draws when its code fence closes and follows appearance changes. HTML/SVG code blocks offer a sandboxed preview. Switching file or code preview modes preserves the mounted page's interaction state.
 
 Markdown file previews load image references through Yard's file transport on the document's local or registered SSH host. Absolute paths, paths relative to the Markdown file, `file://` URLs, URL-encoded names and reference-style images are supported.
 

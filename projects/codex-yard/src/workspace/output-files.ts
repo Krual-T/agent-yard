@@ -1,11 +1,22 @@
 import { decodeHTML } from 'entities';
-import { Lexer, walkTokens, type Token, type Tokens } from 'marked';
+import { Lexer, Marked, walkTokens, type Token, type Tokens } from 'marked';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
 
-export function lexMessage(text: string) {
-  return Lexer.lex(text);
-}
+// Keep the message parser separate from output discovery and Marked's globals.
+// Math runs before escape/text tokens and never changes fenced or inline code.
+const messageParser = new Marked({ extensions: [
+  { name: 'math', level: 'block', start: text => text.search(/\\\[|\$\$/), tokenizer(text) {
+    const match = /^(?:\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$)(?:[ \t]*\n|$)/.exec(text);
+    if (match) return { type: 'math', raw: match[0], text: (match[1] ?? match[2]!).trim(), display: true };
+  } },
+  { name: 'math', level: 'inline', start: text => text.search(/\\\(|\$/), tokenizer(text) {
+    const match = /^(?:\\\(([^\n]*?)\\\)|\$(?!\s|\$)((?:\\.|[^$\n])+?)(?<!\s)\$(?!\d))/.exec(text);
+    if (match) return { type: 'math', raw: match[0], text: match[1] ?? match[2]!, display: false };
+  } },
+] });
+
+export function lexMessage(text: string) { return messageParser.lexer(text); }
 
 function markdownText(tokens: Token[]): string {
   return tokens.map(token => {

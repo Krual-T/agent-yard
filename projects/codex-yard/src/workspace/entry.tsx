@@ -837,7 +837,7 @@ function App() {
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
         {stream ? <WorkspaceOutputLinks value={
-          { cwd: page?.thread?.cwd ?? '', open: file => panels.current?.openOutput(file), openPage: url => panels.current?.openPage(url),
+          { cwd: page?.thread?.cwd ?? '', hostId, open: file => panels.current?.openOutput(file), openPage: url => panels.current?.openPage(url),
             openImages: (images, selectedId) => panels.current?.openImages(images, selectedId, { composer: () => composer.current, stream,
               turns: page?.turns, readHistory: () => imageHistory.current, title }) }}>
           <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}

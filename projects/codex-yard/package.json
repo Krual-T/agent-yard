@@ -40,6 +40,8 @@
     "test:tabs:ui": "node --use-env-proxy scripts/verify-workspace-tabs.ts",
     "pretest:previews:ui": "npm run build:host",
     "test:previews:ui": "node scripts/verify-file-previews.ts",
+    "pretest:markdown:ui": "npm run build:host",
+    "test:markdown:ui": "node scripts/verify-markdown-rendering.ts",
     "pretest:file-paste:ui": "npm run build:host",
     "test:file-paste:ui": "node scripts/verify-file-paste.ts",
     "test:tablet:ui": "node --use-env-proxy scripts/verify-tablet-sidebar.ts",

@@ -34,14 +34,14 @@ export type OutputFile = {
 
 const outputFormats = {
   html: /\.html?$/i,
-  text: /\.(md|txt|csv)$/i,
-  image: /\.(png|jpe?g|webp|gif|avif)$/i,
+  text: /\.(md|markdown|txt|csv)$/i,
+  image: /\.(png|jpe?g|webp|gif|avif|svg)$/i,
   download: /\.(pdf|docx|pptx|xlsx)$/i,
 };
 
 export function attachmentOutput(file: PromptAttachment): OutputFile {
   const { name, path } = file;
-  return { name, path, preview: file.image && outputFormats.image.test(name) ? 'image' :
+  return { name, path, preview: outputFormats.html.test(name) ? 'html' : outputFormats.image.test(name) ? 'image' :
     outputFormats.text.test(name) ? 'text' : null };
 }
 

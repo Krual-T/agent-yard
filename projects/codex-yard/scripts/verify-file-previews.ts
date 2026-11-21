@@ -20,6 +20,7 @@ const root = await mkdtemp('/tmp/yard-file-preview-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), files = join(root, 'files');
 const output = resolve(process.env.AGENTS_PREVIEW_EVIDENCE ?? '.local/file-previews');
 const sshFixture = process.env.AGENTS_PREVIEW_SSH === '1';
+const sourceWorkspace = process.argv.includes('--source-workspace');
 const hostId = sshFixture ? 'remote-ssh-discovered:previews' : 'local';
 const remoteRoot = join(root, 'remote');
 const remoteCommands: string[] = [];
@@ -113,7 +114,7 @@ let backendLog = ''; child.stdout.on('data', chunk => { backendLog += chunk; });
 let startupError: Error | undefined; child.on('error', error => { startupError = error; });
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
 const errors: string[] = [], checks: string[] = [];
-const report: Record<string, unknown> = { renderer: '26.1013.40934', hostId, checks, errors };
+const report: Record<string, unknown> = { renderer: sourceWorkspace ? 'React/TypeScript (reference 26.1013.40934)' : '26.1013.40934', hostId, checks, errors };
 async function waitUntil(read: () => Promise<boolean>) {
   const until = Date.now() + 60000;
   while (Date.now() < until) { if (await read()) return; await delay(100); }
@@ -122,7 +123,7 @@ async function waitUntil(read: () => Promise<boolean>) {
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) { assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []); report.desktopInstallationUnavailable = true; }
   await waitUntil(async () => { if (startupError) throw startupError; try { await access(socketPath); return true; } catch { if (child.exitCode != null) throw new Error(backendLog); return false; } });
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: files, socketPath, codexHome,
+  app = await createNativeWorkbench({ port: 0, dataDir, workspace: files, socketPath, codexHome, sourceWorkspace,
     hostCatalog: { hosts: sshFixture ? [{ hostId, displayName: 'Preview SSH fixture', sshAlias: 'preview-fixture', sshHost: 'preview-fixture', sshPort: null, identity: null }] : [], projects: [], assignments: {} },
     sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: root, codexHome }); return createConnection(socketPath); },
     remoteFileCommand: async (host, command, maxBytes, signal) => {
@@ -143,11 +144,13 @@ try {
   const route = app.url + '/?initialRoute=' + encodeURIComponent('/local/' + thread.id + (sshFixture ? '?hostId=' + hostId : ''));
   const openChat = async () => {
     await page!.goto(route, { waitUntil: 'domcontentloaded' });
-    const tab = page!.getByRole('tab', { name: /文件预览验收/ }).first();
-    await tab.waitFor({ timeout: 60000 }); await tab.click();
+    if (!sourceWorkspace) {
+      const tab = page!.getByRole('tab', { name: /文件预览验收/ }).first();
+      await tab.waitFor({ timeout: 60000 }); await tab.click();
+    } else await page!.getByRole('region', { name: 'Conversation', exact: true }).getByText('文件预览验收', { exact: true }).waitFor({ timeout: 60000 });
   };
   await openChat();
-  const selected = process.argv.slice(2);
+  const selected = process.argv.slice(2).filter(value => !value.startsWith('--'));
   for (const [index, name] of (selected.length ? selected : names).entries()) {
     const card = page.getByRole('button', { name: '打开 ' + name, exact: true }).first();
     // Only the first three artifacts appear as cards; later files remain
@@ -167,25 +170,29 @@ try {
       await frame.getByRole('button', { name: '点击验证' }).click();
       await frame.getByRole('button', { name: 'CLICK_OK' }).waitFor();
       assert.equal(await frame.locator('body').evaluate(() => { try { return !!parent.document; } catch { return false; } }), false);
-      await page.getByRole('button', { name: '源码', exact: true }).click();
-      await page.locator('[data-pierre-editor-surface]').waitFor();
-      const sourceEditor = await page.locator('[data-pierre-editor-surface]').elementHandle();
-      assert.equal(await page.locator('.yard-html-mode').filter({ has: page.locator('iframe') }).getAttribute('inert'), '');
-      await page.getByRole('button', { name: '预览', exact: true }).click();
+      const modes = page.getByRole('group', { name: sourceWorkspace ? '文件显示方式' : 'HTML 显示方式' });
+      const editor = page.locator(sourceWorkspace ? '.yard-source-file-mode pre' : '[data-pierre-editor-surface]');
+      const mode = page.locator(sourceWorkspace ? '.yard-source-file-mode' : '.yard-html-mode');
+      await modes.getByRole('button', { name: '源码', exact: true }).click();
+      await editor.waitFor();
+      const sourceEditor = await editor.elementHandle();
+      assert.equal(await mode.filter({ has: page.locator('iframe') }).getAttribute('inert'), '');
+      await modes.getByRole('button', { name: '预览', exact: true }).click();
       await frame.getByRole('button', { name: 'CLICK_OK' }).waitFor();
-      await page.getByRole('button', { name: '源码', exact: true }).click();
-      assert.ok(await page.locator('[data-pierre-editor-surface]').evaluate((editor, previous) => editor === previous, sourceEditor));
+      await modes.getByRole('button', { name: '源码', exact: true }).click();
+      assert.ok(await editor.evaluate((editor, previous) => editor === previous, sourceEditor));
       // Rapid reversals must leave exactly one interactive mode and preserve
       // the preview's state. The hidden mode stays out of keyboard navigation.
-      await page.getByRole('button', { name: '预览', exact: true }).click();
-      await page.getByRole('button', { name: '源码', exact: true }).click();
-      await page.getByRole('button', { name: '预览', exact: true }).click();
+      await modes.getByRole('button', { name: '预览', exact: true }).click();
+      await modes.getByRole('button', { name: '源码', exact: true }).click();
+      await modes.getByRole('button', { name: '预览', exact: true }).click();
       await frame.getByRole('button', { name: 'CLICK_OK' }).waitFor();
-      assert.equal(await page.locator('.yard-html-mode:not([inert])').count(), 1);
-      assert.equal(await page.locator('.yard-html-mode[inert]').getAttribute('aria-hidden'), 'true');
+      const modeSelector = sourceWorkspace ? '.yard-source-file-mode' : '.yard-html-mode';
+      assert.equal(await page.locator(modeSelector + ':not([inert])').count(), 1);
+      assert.equal(await page.locator(modeSelector + '[inert]').evaluate(element => element.hasAttribute('hidden') || element.getAttribute('aria-hidden') === 'true'), true);
       await page.waitForFunction(() => [...document.querySelectorAll('.yard-html-mode')].every(mode =>
         !mode.getAnimations().some(animation => animation.playState === 'running')));
-      assert.equal(await page.locator('.yard-html-mode[inert]').evaluate(mode => getComputedStyle(mode).visibility), 'hidden');
+      assert.equal(await page.locator(modeSelector + '[inert]').evaluate(element => getComputedStyle(element).visibility === 'hidden' || getComputedStyle(element).display === 'none'), true);
       await sourceEditor?.dispose();
       checks.push('HTML retains preview and editor state across repeated/rapid mode switches; hidden content is inert and the sandbox blocks parent access');
     } else if (name.endsWith('.md')) {
@@ -209,7 +216,7 @@ try {
       await page.getByText('PDF_PREVIEW_OK', { exact: true }).waitFor({ timeout: 60000 });
       checks.push('PDF renders its page and text layer');
     } else if (name.endsWith('.csv')) {
-      await page.locator('[data-pierre-editor-surface]').waitFor();
+      await page.locator(sourceWorkspace ? '.yard-source-file-text' : '[data-pierre-editor-surface]').waitFor();
       await page.getByText('CSV_PREVIEW_OK', { exact: false }).waitFor();
       checks.push('CSV renders its source text');
     } else {

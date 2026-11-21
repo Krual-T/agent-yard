@@ -1,7 +1,28 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { latestReasoningHeading, linkedWorkspaceOutputs } from '../src/workspace/output-files.ts';
+import { latestReasoningHeading, lexMessage, linkedWorkspaceOutputs } from '../src/workspace/output-files.ts';
+import { attachmentOutput } from '../src/workspace/output-types.ts';
 import { fixtureTurn } from './fake-codex.ts';
+import type { Tokens } from 'marked';
+
+test('Message math survives Markdown escaping while code and monetary amounts remain literal', () => {
+  const tokens = lexMessage([String.raw`\(x^2\)`, String.raw`\[\frac{1}{2}\]`, '$$x+y$$',
+    'The prices are $5 and $10.', '`$literal$`', '```tex\n$x$\n```'].join('\n\n'));
+  assert.deepEqual(tokens.filter(token => token.type === 'math').map(token => [(token as Tokens.Generic).text, (token as Tokens.Generic).display]),
+    [[String.raw`\frac{1}{2}`, true], ['x+y', true]]);
+  const paragraph = tokens[0] as Tokens.Paragraph;
+  assert.equal(paragraph.tokens[0]!.type, 'math');
+  assert.equal((paragraph.tokens[0] as Tokens.Generic).text, 'x^2');
+  assert.equal((tokens.find(token => token.type === 'code') as Tokens.Code).text, '$x$');
+  const prices = tokens.find(token => token.type === 'paragraph' && token.raw.startsWith('The prices')) as Tokens.Paragraph;
+  assert.deepEqual(prices.tokens!.map(token => token.type), ['text']);
+});
+
+test('HTML, Markdown and SVG attachments select the same preview as workspace files', () => {
+  for (const [name, preview] of [['page.html', 'html'], ['report.markdown', 'text'], ['plot.svg', 'image']] as const) {
+    assert.equal(attachmentOutput({ name, path: '/tmp/' + name, image: false }).preview, preview);
+  }
+});
 
 test('Public reasoning captions match the pinned Markdown and comment cases', () => {
   const cases = [

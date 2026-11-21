@@ -516,11 +516,17 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-message-markdown > :first-child { margin-block-start: 0; }
 .yard-source-message-markdown > :last-child { margin-block-end: 0; }
 .yard-source-message-markdown a { text-decoration: underline; text-underline-offset: 2px; }
-.yard-source-message-markdown :not([data-code-block-source]) > code { background: var(--color-background-primary-ghost-hover); padding: 1px 4px; border-radius: 4px; }
 .yard-source-code [data-code-block-source] code { white-space: pre; }
 .yard-source-code[data-wrap="true"] [data-code-block-source] code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .yard-source-table-scroll { max-width: 100%; overflow-x: auto; }
-.yard-source-message-markdown :is(th, td) { border: 1px solid var(--color-border); padding: 6px 8px; text-align: start; }
+.yard-source-code-mode { padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+.yard-source-code-mode:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-source-code-preview { width: 100%; min-height: 320px; border: 0; background: white; }
+.yard-source-mermaid { padding: 16px; overflow: auto; text-align: center; }
+.yard-source-mermaid > svg { max-width: 100%; height: auto; }
+.yard-source-math { overflow-x: auto; }
+.yard-source-markdown-image { display: inline-block; max-width: 100%; height: auto; }
+.yard-source-message-markdown input[type="checkbox"] { margin-inline-end: 8px; vertical-align: middle; }
 .yard-source-composer {
   /* Default desktop palettes from the pinned UI's applied app theme. */
   --yard-composer-rail-background: #f6f6f6;
@@ -1007,6 +1013,12 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-file-image { margin: auto; object-fit: contain; width: 100%; min-height: 0; }
 .yard-source-file-status, .yard-source-file-text { padding: 12px; overflow: auto; font-size: 13px; }
 .yard-source-file-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-source-file-preview, .yard-source-file-mode { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.yard-source-file-mode[hidden] { display: none; }
+.yard-source-file-modes { display: flex; flex: none; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--color-border); }
+.yard-source-file-modes button { padding: 4px 12px; border-radius: 6px; }
+.yard-source-file-modes button[aria-pressed="true"] { background: var(--color-background-primary-ghost-hover); font-weight: 600; }
+.yard-source-file-markdown { overflow: auto; padding: 20px; }
 .yard-source-files { display: flex; flex: 1; min-height: 0; flex-direction: column; padding: 8px; gap: 4px; font-size: var(--text-sm); }
 .yard-source-files > form { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--color-border); border-radius: 8px; }
 .yard-source-files > form svg { flex: none; color: var(--color-text-tertiary); }

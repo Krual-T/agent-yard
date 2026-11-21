@@ -13,8 +13,8 @@ function relativePath(root: string, path: string) {
 
 function workspacePreview(root: string, entry: WorkspaceEntry): OutputFile {
   const preview = /\.html?$/i.test(entry.name) ? 'html' :
-    /\.(png|jpe?g|gif|webp|avif)$/i.test(entry.name) ? 'image' :
-    /\.(md|txt|ts|tsx|js|jsx|mjs|cjs|jsonc?|ya?ml|log|csv|css|scss|py|rs|sh|toml|xml|go|rb|java|sql)$/i.test(entry.name) ? 'text' : null;
+    /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(entry.name) ? 'image' :
+    /\.(md|markdown|txt|ts|tsx|js|jsx|mjs|cjs|jsonc?|ya?ml|log|csv|css|scss|py|rs|sh|toml|xml|go|rb|java|sql)$/i.test(entry.name) ? 'text' : null;
   return { path: root.replace(/\/+$/, '') + '/' + entry.path, name: entry.name, preview };
 }
 
@@ -66,7 +66,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: stri
       <span dir="auto" title={file.name}>{file.name}</span>
       <a aria-label="Download file" title="Download file" href={outputFileUrl(file, 'download', hostId)}><Download size={14} aria-hidden="true" /></a>
     </header>
-    <OutputPreview file={file} hostId={hostId} />
+    <OutputPreview file={file} hostId={hostId} openFile={setFile} />
   </div>;
 
   function openDirectory(path: string) {
