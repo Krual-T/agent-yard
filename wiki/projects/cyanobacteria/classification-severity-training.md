@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻五级严重程度分类训练
-description: 11月21日12:32：NIMA三专家、pooled及EMD代价路由正式队列已启动暗光专家；172项CPU回归与GPU端到端短测通过，CORAL阈值追加对照已暂停
+description: 11月21日14:11：NIMA暗光完成3轮，最佳F1 80.52%；KL与SLACE已完成，CE＋MSE开训；路由为EMD代价监督＋MSE
 status: stable
 tags: [cyanobacteria, classification, severity, training, e0, ordinal-classification]
 generated:
   by: agent:jarvis
-  at: 2026-11-21T04:32:12+00:00
+  at: 2026-11-21T06:11:13+00:00
 sources:
   - resource: conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a
     title: 本人要求冻结1.1.1并重训E0，随后要求监督前10轮指标变化及对照上一版同期进度
@@ -31,6 +31,9 @@ sources:
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-nima-experts-router
     title: CORAL追加对照完整轮暂停；v1.1.1场景清单换标、NIMA共同初始化、172项CPU回归及独立GPU短测，12:32启动正式队列
+    author: agent:jarvis
+  - resource: command://ssh/2026-11-21-1411-classification-training-status
+    title: 本人要求指标表并确认路由loss；两机CSV、TensorBoard、独立验证与完整checkpoint核查，暗光完成3轮，KL及SLACE完成，CE＋MSE开训
     author: agent:jarvis
   - resource: conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188
     title: 本人要求重训蓝藻1.1 E0、研究有序分类，并在三个专家后继续MAE及调整真值矩阵
@@ -103,11 +106,23 @@ sources:
 
 正式队列于北京时间12:32:12在R740 GPU0启动，来源工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-nima-experts-router`，分支`user/tangshaokun/classification-v111-nima-experts-router`，提交`652a8bbf622db13d26850f4407456fe8f06a34cd`；已合入本地main，标注模块的其他改动保留。启动时工作树干净，控制器3138928与暗光训练3139275均存活，状态`train_dark_shadow`，无错误或资源等待，首轮进行中。GPU显存上限30%，每阶段启动前至少8192MB空闲；运行期间保留源码工作树。后续顺序为低对比、反光浪纹、pooled，再自动训练路由。配置与启动证据在`recipe-verification.json`、`launch.json`，进度在`sequence.json`、`runs/<scene>/csv/`和`logs/`。
 
+14:11核查：暗光专家已完成3个完整轮次，当前进入第4轮；低对比、反光浪纹、pooled与正式路由仍排队。以下为2130张暗光验证图（三档强度合计）的训练期EMA指标，正式双best独立重载验证将在该专家结束后执行：
+
+| 轮次 | Macro-F1 ↑ | Macro-MAE ↓ | QWK ↑ | 跨至少两级错误率 ↓ | 每轮耗时 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 79.6318% | 0.196777 | 0.881157 | 2.0657% | 14.94分 |
+| 2 | 80.5227% | 0.194376 | 0.889248 | 1.7371% | 13.84分 |
+| 3 | 79.5194% | 0.193182 | 0.888788 | 1.6432% | 63.98分 |
+
+最佳Macro-F1来自第2轮，最佳Macro-MAE来自第3轮，分别保存。第3轮耗时明显增加，13:31之后曾长时间没有新的优化器日志；检查时主进程在线程等待、GPU采样空闲，随后第3轮完成。14:08已CPU重载last，确认完整轮标记、epoch字段2（从0开始）、global_step1596和两个优化器参数组均在。速度下降作为运行问题保留观察，未将线程争用推测写成已确定根因。
+
+本次本人再次确认专家和路由是否都加入NIMA。已明确说明当前公式：专家和pooled直接优化NIMA-EMD；路由以`1−EMD`为监督目标，优化类别加权MSE。当前路由采用NIMA代价监督，尚未正式开训。
+
 ## v1.1.1八项有序损失对照（2026-11-21）
 
 本人要求把此前提到的未试候选都安排训练，与E0对照，随后明确选择“先完成八项损失对照”。本轮范围为SORD、CE＋CDF/RPS、NIMA式EMD、CORAL、CORN、SugarViT式三项KL、SLACE、CE＋期望分数MSE；完整DeQA-Score、Q-Scorer、ArtiMuse另留后续。原“先讨论、不训练”的限制据本轮授权结束；范围确认见[事前判断与回答](../lifekernel-pre-question-judgments.md#2026-11-21--未试分类候选的实验范围)。
 
-**北京时间10:41核查：四项完成双best独立验证，两项训练中，两项待跑。** 已完成CE＋RPS、CORN、SORD、NIMA式EMD；A100的Sugar KL完成24轮，第24轮刷新当前双best，Macro-MAE0.210566、Macro-F1 70.1297%。CORAL修正解码后于09:03从原始预训练重新启动，已完成17轮，第17轮刷新当前双best：Macro-MAE0.538951、Macro-F1 33.9395%。CORAL低分已定位到输出头阈值收敛瓶颈，训练集拟合的独立诊断见下文，正式配置保持不变。SLACE、CE＋期望分数MSE在A100后续队列。本轮为固定超参、种子42的首轮筛选，全部在相同710张v1.1.1验证图片上计分，测试集保持封存。
+**北京时间14:11核查：六项完成双best独立验证，两项训练中。** CE＋RPS、CORN、SORD、NIMA式EMD、Sugar KL、SLACE已完成；KL共40轮，SLACE共24轮，两者均已严格重载双best，独立验证与CSV所选成绩一致。CE＋期望分数MSE已自动接续，尚未完成首轮验证。原生CORAL完成37轮，当前Macro-F1 37.5032%、Macro-MAE0.492258；阈值学习率追加对照仍按本人要求暂停于第5轮，单独报告。本轮为固定超参、种子42的首轮筛选，全部在相同710张v1.1.1验证图片上计分，测试集保持封存。
 
 以下两列分别取各自选模指标的best，CORN、SORD及E0的两列对应不同checkpoint；均已重新加载EMA权重独立验证：
 
@@ -118,8 +133,10 @@ sources:
 | CORN | 26 | 0.157393（14） | 81.8059%（16） |
 | SORD | 25 | 0.165398（13） | 81.5251%（22） |
 | NIMA式EMD | 25 | 0.158479（13） | 82.6054%（13） |
+| SugarViT三项KL | 40 | 0.193625（28） | 74.7199%（40） |
+| SLACE | 24 | 0.168053（12） | 80.1027%（17） |
 
-四项已完成方法的两项最佳指标均优于E0。当前CORN的最佳Macro-MAE最低，相对E0降低约10.1%；NIMA的最佳Macro-F1最高，比E0提高1.9752个百分点。本人随后明确后续专家／pooled及路由只选NIMA，见上节。
+当前CORN的最佳Macro-MAE最低，相对E0降低约10.1%；NIMA的最佳Macro-F1最高，比E0提高1.9752个百分点。SLACE的最佳Macro-MAE优于E0，最佳F1略低；KL两项最佳均落后于E0。本人已明确后续专家／pooled及路由只选NIMA，见上节。
 
 按主指标Macro-MAE选中的同一份模型比较其他指标：
 
@@ -130,6 +147,8 @@ sources:
 | CORN／14 | 0.157393 | 81.5890% | 0.208451 | 0.903755 | 0.8451% |
 | SORD／13 | 0.165398 | 80.7658% | 0.214085 | 0.901706 | 0.8451% |
 | NIMA式EMD／13 | 0.158479 | 82.6054% | 0.200000 | 0.903446 | 1.2676% |
+| SugarViT三项KL／28 | 0.193625 | 72.8225% | 0.245070 | 0.894400 | 1.4085% |
+| SLACE／12 | 0.168053 | 78.9904% | 0.236620 | 0.892968 | 0.9859% |
 
 ### 各方法同期曲线（10:41快照）
 
