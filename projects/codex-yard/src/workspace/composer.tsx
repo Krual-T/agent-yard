@@ -478,10 +478,10 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     if (!editor || busy.current || editor.composing) return;
     const text = await attachments.readPastedText(id);
     if (text === undefined || view.current !== editor || busy.current || editor.composing) return;
-    // A paste may contain several paragraphs; replace the selection with the
-    // whole slice so line breaks and undo history survive moving it back.
+    // Restoring appends after the existing request, including after reload when
+    // the editor's default selection is at the start. Keep all paragraph breaks.
     const slice = content(text).slice(0);
-    editor.dispatch(closeHistory(editor.state.tr).replaceSelection(slice).scrollIntoView());
+    editor.dispatch(closeHistory(editor.state.tr).setSelection(Selection.atEnd(editor.state.doc)).replaceSelection(slice).scrollIntoView());
     editor.focus();
     removeAttachments([id]);
   }
@@ -720,9 +720,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       if (blocked) return;
       const text = event.clipboardData.getData('text/plain');
       const editor = view.current;
-      if (text.length >= pastedTextThreshold && editor && event.target instanceof Element && editor.dom.contains(event.target)) {
+      if (text.length >= pastedTextThreshold && editor && !editor.composing && event.target instanceof Element && editor.dom.contains(event.target)) {
         event.preventDefault();
-        if (status !== 'idle' || editor.composing) return;
         attachments.addPastedText(text);
         if (!editor.state.selection.empty) editor.dispatch(closeHistory(editor.state.tr).deleteSelection());
         return;

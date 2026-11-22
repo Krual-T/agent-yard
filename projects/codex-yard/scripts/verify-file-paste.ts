@@ -235,6 +235,24 @@ try {
     await until(async () => (await local.connection.request('thread/read', { threadId: local.threadId, includeTurns: false })).thread.status?.type !== 'active', 'mixed turn completes');
     checks.push('Mixed ordinary documents and pasted content keep their respective roles alongside the user’s short request');
 
+    await open(local); await editor.fill('Keep this text.'); await pasteText(sample(5000)); await ready();
+    await page.route('**/api/files/content?**', route => route.fulfill({ status: 503, body: 'Fixture read interrupted' }));
+    await move(); await cards.getByRole('alert').filter({ hasText: 'Could not read pasted text' }).waitFor();
+    assert.equal(await editorText(), 'Keep this text.');
+    assert.equal(await cards.count(), 1);
+    await page.unroute('**/api/files/content?**');
+    checks.push('A failed restore read shows an error and retains both the card and existing request');
+    let releaseRead!: () => void;
+    const reading = new Promise<void>(done => { releaseRead = done; }); releases.push(releaseRead);
+    let readRequested = false;
+    await page.route('**/api/files/content?**', async route => { readRequested = true; await reading; await route.continue(); });
+    await move(); await until(() => readRequested, 'held pasted file read');
+    await remove(); await cards.waitFor({ state: 'detached' });
+    const readResponse = page.waitForResponse(response => response.url().includes('/api/files/content?'));
+    releaseRead(); await readResponse; await page.unroute('**/api/files/content?**');
+    assert.equal(await editorText(), 'Keep this text.');
+    checks.push('Removing a pasted card while its restore read is pending discards the late text');
+
     await open(local); await editor.fill('');
     let releaseUpload!: () => void;
     const held = new Promise<void>(done => { releaseUpload = done; }); releases.push(releaseUpload);
@@ -249,6 +267,8 @@ try {
     assert.equal(await cards.count(), 0); assert.equal(await editorText(), '');
     checks.push('Switching conversation during a pasted upload discards its late result without changing the new editor');
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+    await page.getByRole('button', { name: 'Show sidebar', exact: true }).waitFor();
     await pasteText(sample(5000)); await ready();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: join(output, 'pasted-text-mobile.png') });
