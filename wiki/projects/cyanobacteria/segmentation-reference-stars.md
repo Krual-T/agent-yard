@@ -229,3 +229,5 @@ ReviewStore增加少量JSON读写方法，沿用原生JS、CSS和已有依赖，
 184项项目CPU、42项前端及10组隔离页面检查通过，6项GPU检查未启用。除原五版与手机检查外，逐像素核对带孔主区域和独立小岛的覆盖、孔洞及区外透明；验证主控件调整到55%后卡片与大图同步更新，表单改级及嵌套放大颜色一致。全部隔离标注库逐表一致，测试参照只在隔离数据创建并移出，页面脚本错误为0。
 
 17:38持有现有三把锁，将正式main从`dcc359a`快进至`43eccb6`，正式HTML、CSS、JS与验收源码一致，静态版本为`20261122-colored-reference-selection`。服务PID389999持续运行，其他任务未提交修改保持，正式标签和参照写入均为0，验证临时会话已撤销。证据在R740的`/data1/tsk/cyanobacteria_mae/reference-colored-overlay-20261122/`，包括`verification.json`、`deployment.json`、测试日志及`colored-desktop.png`、`colored-mobile.png`、`colored-expanded.png`、`colored-draft.png`；回退资源备份为同目录`publish-20261122T173832/`，回退保留最新业务数据。
+
+隔离预览和本轮SSH转发已停止，临时Node运行文件已移除。主题工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/reference-all-grades-20261122`干净且已交付main；当前账号读取Docker容器挂载被拒，`sudo -n`要求密码，按回收规则暂留工作树，待能核实容器使用后回收。详情见同产物目录`cleanup.json`。
