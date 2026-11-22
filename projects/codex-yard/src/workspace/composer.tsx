@@ -454,16 +454,22 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   });
   useLayoutEffect(() => {
     const saved = drafts()[scope];
-    recoveredFiles.current = draftFiles(scope);
     const editor = mountPromptEditor(mount.current!, typeof saved === 'string' ? saved : '', label, text => {
       setPopulated(!!text.trim());
       persistDraft(text);
     }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event));
     view.current = editor;
     stagedImages.current.clear();
-    if (recoveredFiles.current.length) attachments.restore(recoveredFiles.current);
     return () => { view.current = null; editor.destroy(); };
   }, [scope, label, historyScope]);
+
+  useLayoutEffect(() => {
+    // The home project's async arrival resets the attachment context. Recover
+    // after that destination is known, and whenever the context changes.
+    if (!destinationKnown) return;
+    recoveredFiles.current = draftFiles(scope);
+    attachments.restore(recoveredFiles.current);
+  }, [scope, projectId, hostId, destinationKnown]);
 
   useEffect(() => {
     const added = attachments.items.flatMap(row => row.file?.pastedText &&

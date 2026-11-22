@@ -101,6 +101,7 @@ try {
   await writeFile(join(root, 'bin', 'ssh'), `#!/bin/sh\nexec /usr/bin/ssh -F /dev/null -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${root}/known_hosts -o IdentitiesOnly=yes "$@"\n`, { mode: 0o700 });
   process.env.PATH = join(root, 'bin') + ':' + originalPath;
   await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [remoteId]: true } } }));
+  if (pastedTextOnly) await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Paste draft project', path: root }]));
   app = await createNativeWorkbench({ port: 0, sourceWorkspace, dataDir, codexHome: local.home, socketPath: local.socket, workspace: root,
     hostCatalog: { hosts: [{ hostId: remoteId, displayName: 'Paste SSH fixture', sshAlias: null, sshHost: userInfo().username + '@127.0.0.1', sshPort, identity: clientKey }], projects: [], assignments: {} },
     sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: root, codexHome: remote.home }); return createConnection(remote.socket); },
@@ -151,6 +152,29 @@ try {
     const move = () => cards.getByRole('button', { name: 'Move Pasted text.txt to composer', exact: true }).click();
     const waitSaved = () => until(() => page!.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('native-atoms') ?? '{}')
       ['yard-recovered-composer-files-v1'] ?? {}).includes('characterCount')), 'saved pasted draft metadata');
+    await page.goto(app.url + '/?initialRoute=%2F', { waitUntil: 'domcontentloaded' });
+    await editor.waitFor();
+    await page.evaluate(async () => {
+      const host = window as unknown as {
+        workbenchStartupSidebar: { load(): Promise<{ projects: { id: string }[] }> };
+        workbenchSelectLocalProject(id: string): Promise<unknown>;
+      };
+      const { projects } = await host.workbenchStartupSidebar.load();
+      if (!projects[0]) throw new Error('Missing pasted draft project');
+      await host.workbenchSelectLocalProject(projects[0].id);
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' }); await editor.waitFor();
+    await page.locator('.yard-source-home-project').waitFor();
+    await editor.fill('Keep the home request.'); await pasteText(sample(5000)); await ready(); await waitSaved();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('.yard-source-home-project').waitFor(); await ready();
+    assert.equal(await editorText(), 'Keep the home request.');
+    assert.ok((await cards.innerText()).includes('5,000 characters'));
+    await move(); await cards.waitFor({ state: 'detached' });
+    assert.ok((await editorText()).startsWith('Keep the home request.'));
+    assert.ok((await editorText()).endsWith(sample(5000)));
+    await editor.fill('');
+    checks.push('A new-chat draft with a saved project survives async project loading after reload, retaining its request and exact pasted file');
     await open(local);
     await pasteText(sample(4999));
     assert.equal(await editorText(), sample(4999)); assert.equal(await cards.count(), 0);
