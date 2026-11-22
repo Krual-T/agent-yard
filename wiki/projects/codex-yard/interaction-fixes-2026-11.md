@@ -1,14 +1,26 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月22日长文本粘贴与Side chats标题已合入main，通过494项测试和两组各9项界面验收，尚未更新8765；此前React与移动修复保留
+description: 11月22日正式8765已更新8a7e25e8，长文本卡片与Side chats短标题生效；新建对话刷新恢复已补齐，桌面与窄屏线上验收通过
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-22T13:23:32.279Z'
+  at: '2026-11-22T13:58:54.418Z'
 sources:
+- id: long-text-paste-deployment-20261122
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/long-text-paste-20261122/deployment/refresh-release/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765最终部署8a7e25e8，HTTP与HTTPS资源一致，原共享daemon、通知、转发及四项任务20条历史保留
+- id: long-text-paste-live-validation-20261122
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/long-text-paste-20261122/deployment/live-smoke.json
+  author: agent:jarvis
+  title: 正式桌面HTTP与390px HTTPS均通过5000字符粘贴、精确原文、短请求保留、刷新与移回验证，无模型请求及页面异常
+- id: long-text-paste-home-draft-repair-20261122
+  resource: git://lifekernel/8a7e25e8/projects/codex-yard/
+  author: agent:jarvis
+  title: 依据线上复现调整附件恢复时机，屏蔽App后的真实CLI与OpenSSH通过含新建对话刷新在内的10项界面验收
 - id: long-text-paste-implementation-20261122
   resource: git://lifekernel/e447a1e0/projects/codex-yard/
   author: agent:jarvis
@@ -527,9 +539,9 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## 长文本粘贴与Side chats标题（2026-11-22，已合入main，未部署）
+## 长文本粘贴与Side chats标题（2026-11-22，已部署8765）
 
-本人要求接入原版App的长文本粘贴卡片，复用Yard上传及SSH通道，补齐预览、移回输入框和草稿恢复，并保留粘贴内容作为用户请求的标记。源码提交为`961b784e`、`0c3d6a9e`和`e447a1e0`，通过`413ec373`合入本地`main`。正式8765仍运行`85614932`，本轮未更新共享服务。
+本人要求接入原版App的长文本粘贴卡片，复用Yard上传及SSH通道，补齐预览、移回输入框和草稿恢复，并保留粘贴内容作为用户请求的标记。源码提交为`961b784e`、`0c3d6a9e`和`e447a1e0`，通过`413ec373`合入本地`main`。本人随后要求“更新”，正式8765于11月22日21:58（北京时间）最终运行`8a7e25e8`，包含新建对话草稿恢复补修。
 
 React编辑器按JavaScript字符串长度5,000接管纯文本粘贴，生成`Pasted text.txt`并走既有`useComposerAttachments()`、`stageComposerFile()`和本机HTTP/SSH通道。卡片显示预览与字符数，支持下载、移除、失败重试；25,000字符以内可完整移回输入框，追加到已有短请求后并保留换行及撤销。上传完成的卡片及短请求可在刷新后恢复；上传、恢复读取和会话切换均检查当前归属，迟到结果不会写入其他草稿，读取失败保留原卡片与请求。
 
@@ -538,6 +550,10 @@ React编辑器按JavaScript字符串长度5,000接管纯文本粘贴，生成`Pa
 Side chats创建时的命名指令同时覆盖固定参考界面与当前React工作区，复用同一段指令。本人确认的子对话和主对话标题约定见[标题插件记录](../codex-task-title-organizer.md#当前标题格式与本机部署2026-11-22)。子对话继续复用常驻改名工具，父子关系、父标题和关闭后任务生命周期保持原有机制。
 
 屏蔽`/usr/lib/chatgpt`和`/opt`中的桌面App后，构建、类型检查及494项测试通过。独立CLI`0.169.1`、本机脚本Responses提供方、Chromium及临时真实OpenSSH服务通过9项长文本检查，覆盖阈值、UTF-8与换行、刷新、失败重试、纯粘贴及混合发送、移回失败、迟到结果和390px布局。当前React界面另通过9项Side chats检查：三次模型工具调用只改当前子对话，父标题保持原样，关闭重开、嵌套子对话后台完成及Yard/App Server重启后均可恢复。两组页面异常均为0，未调用个人模型账户。证据保存在`projects/codex-yard/.local/long-text-paste-20261122/`；固定旧界面的完整页面验收仍需其匿名功能配置快照，本轮运行验收使用当前React工作区。回退按上述主题提交恢复代码，数据格式继续使用现有附件与草稿存储。
+
+首次发布`413ec373`后，线上新建对话页复验发现卡片刷新未恢复：文件及短请求仍在浏览器草稿中，但首页异步载入已选项目时清空了附件上下文，原恢复逻辑只在编辑器挂载时执行。补修`8a7e25e8`将附件恢复独立出来，等待目标项目就绪，并随附件归属变化同步。新增“已选项目的新建对话刷新”回归后，屏蔽App目录的真实CLI与临时OpenSSH共10项长文本界面检查通过，类型检查及494项测试再次通过。
+
+修复版从固定提交导出并在App目录不可见时独立构建，持既有部署锁串行更新。正式HTTP和Tailscale HTTPS首页及四个发布资源均为200，资源与构建逐字节一致；独立浏览器在1280px HTTP和390px HTTPS实测5,000字符卡片、预览与字符数、完整下载、短请求保留、刷新恢复及移回全文全部通过，页面异常为0，未创建对话或发送模型请求。共享daemon2220244及CLI`0.169.1`、原数据目录、通知密钥与两台设备设置、主机登记及原运行转发均保留；四项ACTIVE定时任务和全部20条历史前后逐项一致。正式网页进程718459，运行源码为上述证据目录的`deployment/refresh-release/next-source/`，须在服务使用期间保留；当前版本以模块`.local/deployment.json`为准。
 
 ## 日程、设置和插件迁入React工作区（2026-11-21）
 
