@@ -6,7 +6,7 @@
 
 空白侧边对话先显示原生 `Side chat` / `Side chat {index}` 默认名；开始交流后沿用原生内容标题生成流程，并以 App Server 保存的标题为准。Side chats 的自主命名采用 `图标 任务短句`，省略独立项目字段和分隔符；主对话保留自己的标题格式。右侧标签和父对话 Summary 显示同一份子对话标题。尚无标题、或上一版只保存了默认名称时，使用原生标签的内容标题或消息预览。自定义标题优先保留，已有历史和名称不做批量改写。
 
-本机侧边对话复用 Yard 常驻工具宿主的 `codex_app.set_thread_title`。智能体省略 `threadId` 即可给当前侧边对话改名，标题保存到 App Server，右侧标签与父对话的 Summary 同步更新。新建侧边对话的指令明确允许在主题清楚后自主命名，遵循用户命名约定，并优先采用用户指定的名称；已经打开的侧边对话也可以直接要求它改名。关闭面板或重启后，常驻工具与保存的标题继续有效。SSH 侧边对话使用执行主机已有的工具配置，Yard 不会在远端自动安装工具。
+本机侧边对话复用 Yard 常驻工具宿主的 `codex_app.set_thread_title`。智能体省略 `threadId` 即可给当前侧边对话改名，标题保存到 App Server，右侧标签与父对话的 Summary 同步更新。React工作区与固定参考界面的创建入口使用同一段子对话指令，明确允许在主题清楚后自主命名，遵循用户命名约定，并优先采用用户指定的名称；已经打开的侧边对话也可以直接要求它改名。关闭面板或重启后，常驻工具与保存的标题继续有效。SSH 侧边对话使用执行主机已有的工具配置，Yard 不会在远端自动安装工具。
 
 ## 后端与兼容边界
 
@@ -32,10 +32,11 @@
 npm run typecheck
 npm test
 flock /tmp/agents-workbench-heavy.lock npm run test:sidechat:cli
+flock /tmp/agents-workbench-heavy.lock npm run test:sidechat:cli -- --source-workspace
 ```
 
 独立验证脚本使用真实 CLI、一次性的 `CODEX_HOME`、本地 Responses 测试服务和 Chromium，无需个人账号或外部模型。它覆盖英文界面、空区块隐藏、原生列表去重、模型实际调用改名工具且保留父标题、Summary 按需查询、右侧打开且父对话保持、关闭与重开、刷新、窄屏、嵌套子项关闭后通过常驻工具改名与完成，以及 Yard 和 App Server 重启后的消息恢复和再次自主改名。
 
-`AGENTS_TEST_CODEX_BIN`、`AGENTS_TEST_CHROMIUM` 可选择独立依赖；离线时 `AGENTS_TEST_CONFIGURATION_SNAPSHOT` 可提供匿名配置快照。证据写入忽略目录 `.local/sidechat-threads/`，`AGENTS_SIDECHAT_EVIDENCE` 可调整输出位置。`AGENTS_TEST_MASKED_APP` 用于验收时确认被隔离的 App 安装目录为空。
+`--source-workspace` 验证当前React工作区，默认模式验证固定参考界面。`AGENTS_TEST_CODEX_BIN`、`AGENTS_TEST_CHROMIUM` 可选择独立依赖；固定界面离线验收时，`AGENTS_TEST_CONFIGURATION_SNAPSHOT` 应提供包含工作区标签能力的匿名配置快照。证据写入忽略目录 `.local/sidechat-threads/`，`AGENTS_SIDECHAT_EVIDENCE` 可调整输出位置。`AGENTS_TEST_MASKED_APP` 用于验收时确认被隔离的 App 安装目录为空。
 
 布局变更另外执行 `test:sidebar-toggle:ui` 与 `scripts/verify-conversation-history-cli.ts`，使用同一个重型浏览器锁。固定界面为 `26.1013.40934`；自有适配位于 `sidechat-thread-renderer.ts`、`sidechat-thread-view.ts` 与 `browser-sidechat-threads.ts`，上游 vendor 原文件保持原样。
