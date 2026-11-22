@@ -1,7 +1,7 @@
 ---
 type: Note
 title: 蓝藻单次日期折外路由对照：A100 与 batch 24
-description: 11月22日本人指定本轮六位临时教师均用batch 24、停用3090；A100新队列从公共权重重训，保留旧轮检查点
+description: 11月23日A100调度恢复，保留首位末轮权重；严格折外暗光在570个监测变体上F1为67.29%、重度6/9，第二位样本内暗光已接续
 status: stable
 generated:
   by: agent:jarvis
@@ -13,6 +13,9 @@ sources:
   - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-22-nima-a10024
     author: agent:jarvis
     title: 运行根、设备门槛、冻结清单、旧轮归档与新暗光教师优化器更新实测
+  - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-23-nima-a10024-resume
+    author: agent:jarvis
+    title: 系统软件包升级日志、末轮检查点与A100折内复评、同一运行根的接续回执
 ---
 
 # 蓝藻单次日期折外路由对照：A100 与 batch 24
@@ -22,3 +25,7 @@ sources:
 运行主机为 `hhu-lab-a100-zhoujunyu`，根目录 `/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC`。`status.json` 给出当前阶段、卡号和队列；`live.md` 是六位教师折内监测；`final_report.md` 在矩阵和路由头全部完成后生成。训练调度器只选择空闲显存至少 52 GiB 的 A100。1 号卡首先启动严格折外暗光，0 号卡当时余约 9 GiB。随后的显存和进度以实时记录为准。
 
 此前混用两张 3090 和一张 A100 的队列、回传服务和延后测 batch 32 的任务已停止。R740 与 A100 的旧运行根都保存了 `a10024-cutover.json`，核对了五份可恢复的末轮检查点；它们不作为新轮的监督。复用的代码在 R740 的 `cyanobacteria_mae` 本地 `main`，提交 `8bcb993`。这条硬件约定只针对本轮实验。
+
+11 月 22 日 23:50，主机把 NVIDIA 用户态库从 595.71.05 升为 595.91.07；在用的内核模块仍是 595.71.05，新启动的显卡查询返回错误 18，调度器退出。已运行的严格折外暗光教师在 23:59 前后正常完成 20 轮、2,920 次参数更新。11 月 23 日在 A100 上用末轮 EMA 和原定批量 24 复评 570 个暗光监测变体：准确率 73.86%，五级 Macro-F1 67.29%，Macro-MAE 0.35666，QWK 0.7503；4 级答对 6/9，另 3 个均预测为 3 级。9 个重度变体来自 3 张原图，以上均为教师折内监测指标。
+
+恢复只为实验进程加载了与内核匹配、经 Ubuntu 归档签名和包校验值核验的用户态库；未安装系统包、重启主机或改动其他进程。接续逻辑核对运行目录、分组、训练契约、20 轮完整性和 EMA 权重后保留完成教师。源码 `67f112a` 已快进合入 R740 本地 `main`，191 项 CPU 测试通过。11 月 23 日 01:23，原运行根在 1 号 A100 启动样本内暗光教师。两组的数据组成和路由验收口径见[单次日期折外协议](../../../research/cyanobacteria-classification-routing/nima-single-date-oof-pilot.md)。
