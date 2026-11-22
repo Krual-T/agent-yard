@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月22日合并为第1章，含1.1选题目的与依据、1.2国内外研究动态；最多三级标题，删除末尾研究评述，统一文件维护
-- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月22日17:05参照图悬停放大镜和点击大图已上线，边界固定1屏幕像素，去掉完整原图角标，五版及触屏验证通过
+- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月22日17:38参照选区改为与分割同色的半透明覆盖，共用透明度控件；0至4级纵向全展开，五版与手机验证通过并上线
 - [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 11月22日16时16分39bdc41上线7860，管理员可直接修改其他成员标注，十库逐表保留，正式权限与E0就绪核验通过
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月22日本人确认v1.1.3改标完成；14:16冻结4161张，相对v1.1.2改级111张，专家诊断使用该版并单列三张口头判级差异
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
