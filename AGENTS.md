@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月22日16:44细边界已上线7860：外线2像素、内线1像素，参照卡和添加预览可隐藏边界，五版及手机验证通过
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月22日以本人提供的第一章叙事继续写第二章，沿用Jarvis较平实的文风；研究现状约3300字、20篇文献，待审阅
 - [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 11月22日16时16分39bdc41上线7860，管理员可直接修改其他成员标注，十库逐表保留，正式权限与E0就绪核验通过
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月22日本人确认v1.1.3改标完成；14:16冻结4161张，相对v1.1.2改级111张，专家诊断使用该版并单列三张口头判级差异
-- [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月22日核查：v1.1.2 NIMA于01:13结束，25轮正常早停，双best独立复验通过；F1最佳19轮88.68%，Macro-MAE最佳13轮0.1025
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->
