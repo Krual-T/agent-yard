@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 11月22日管理员跨成员改标39bdc41已合入R740 main，324项自动检查与11组页面验收通过，待重启7860生效
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月22日第一章按选题依据改写约1700字，去除论文引文与综述；由任务和两类挑战引出研究内容，后续章节待讨论
 - [蓝藻标注工作台](wiki/projects/cyanobacteria/classification-review.md) — 11月22日本人确认v1.1.3改标完成；14:16冻结4161张，相对v1.1.2改级111张，专家诊断使用该版并单列三张口头判级差异
 - [蓝藻五级严重程度分类训练](wiki/projects/cyanobacteria/classification-severity-training.md) — 11月22日核查：v1.1.2 NIMA于01:13结束，25轮正常早停，双best独立复验通过；F1最佳19轮88.68%，Macro-MAE最佳13轮0.1025
-- [星曜 Yard 部署与兼容性排查](wiki/infrastructure/dcf-xingyao-yard.md) — 11月22日01:32补齐上标和frontmatter，更新至公开版86e9a205，488项测试通过；保留8765、隐藏常驻和共享后端
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

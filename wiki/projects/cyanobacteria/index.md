@@ -6,7 +6,7 @@
 
 ## 文档
 
-* [蓝藻标注工作台：多人协作](annotation-collaboration.md) - 11月19日19时44分10fce60已上线7860，聚类前后端提速，五版标签与账号逐行保留，成员视图及分类双筛选可用
+* [蓝藻标注工作台：多人协作](annotation-collaboration.md) - 11月22日管理员跨成员改标39bdc41已合入R740 main，324项自动检查与11组页面验收通过，待重启7860生效
 * [蓝藻自动五类分割试点](auto-annotation-pilot.md) - GPT预标、DINOv2覆盖与涂鸦像素分类的前期试点；后续DeepLab水面五级四组对照和v1.2.1另页维护
 * [蓝藻分类 MAE 首轮与监督探索历史](classification-mae-history.md) - 保存11月9—11日medium首轮协议、成本、验证与BCE监督对照；三档v2当前状态另见推进方案
 * [蓝藻分类 MAE 推进方案](classification-mae-plan.md) - 保留旧形态分类MAE的训练与评测记录；11月13日起分类采用五级严重程度，现行标注版本见工作台
