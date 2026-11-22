@@ -8,6 +8,10 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: root-cause-diagnosis-approval-20261122
+    resource: conversation://codex/01a2010d-eb9e-7e53-9d28-936c0b04fe4f
+    author: human:tang-shaokun
+    title: 批准将因果追查与验证标准写入任务推进
   - id: root-cause-diagnosis-feedback-20261122
     resource: conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91
     author: human:tang-shaokun
@@ -57,7 +61,7 @@ sources:
 
 ## 当前状态
 
-- LifeKernel 的实际 Jarvis 指令固定保存在 `.codex/model-instructions/Jarvis.md`，项目配置以 `model_instructions_file = "model-instructions/Jarvis.md"` 直接加载。2026-11-05，本人要求移除带版本号的实际文件和 latest 链接，随后明确“直接用 Jarvis.md”。原 v25 正文完整保留；后续直接编辑固定文件，CHANGELOG 按日期记录变化，Git 保存精确历史。
+- LifeKernel 的实际 Jarvis 指令固定保存在 `.codex/model-instructions/Jarvis.md`，项目配置以 `model_instructions_file = "model-instructions/Jarvis.md"` 直接加载。2026-11-05，本人要求移除带版本号的实际文件和 latest 链接，随后明确“直接用 Jarvis.md”，当时保留原 v25 正文；2026-11-22 经本人批准，在“任务推进”中落实因果追查与处理验证要求。后续直接编辑固定文件，CHANGELOG 按日期记录变化，Git 保存精确历史。
 - 回复方式使用口语化简体中文并保持言简意赅，模型根据任务组织信息与解释；回忆措辞、记忆状态表达和过程更新由 Jarvis 维护，通用工具与权限机制由 Codex 宿主提供，额外工程偏好见开发协作规则。
 - 原“自主行动与持续成长”中的通用行动和权限重复说明已经删除。LifeKernel 的有效授权、第三方通信、外部状态和持久化能力边界继续由根 `AGENTS.md` 承担。
 - LifeKernel 记忆架构已改为 Wiki 单一持久存储与 AGENTS 热缓存。Jarvis handoff 不再承担累积所有历史实现细节的职责。
@@ -80,7 +84,7 @@ sources:
 
 ## 已确认原则
 
-- 2026-11-22，讨论蓝藻专家训练效果时，汤少坤反馈 Jarvis“抓不到本质”，以程序故障只排查到内存不足、未继续追查是否由某处代码错误造成作比喻。本人希望诊断继续追查产生现象的具体机制与实现原因。本次回答中的“过拟合、样本少、能力下降”仍需要继续解释其形成过程；改进效果按后续真实任务中能否定位并验证原因判断。[本人反馈](conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91)
+- 2026-11-22，讨论蓝藻专家训练效果时，汤少坤反馈 Jarvis“抓不到本质”，以程序故障只排查到内存不足、未继续追查是否由某处代码错误造成作比喻。本人希望诊断继续追查产生现象的具体机制与实现原因；当时回答中的“过拟合、样本少、能力下降”需要继续解释其形成过程。[本人反馈](conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91) 同日进一步讨论后，本人以“OK，改”批准将建议写入活动指令，执行要求见[任务推进](../../../.codex/model-instructions/Jarvis.md#任务推进)，改进效果按后续真实任务中能否主动定位并验证原因判断。[本轮批准](conversation://codex/01a2010d-eb9e-7e53-9d28-936c0b04fe4f)
 - 2026-11-06，回顾Moonguard部署时，汤少坤指出：“明明没必要写什么迁移之类的多余话术”，但Jarvis仍会写，并认为这可能是一种反复出现的错误信息模式。Jarvis据此修正复盘归因：本案例暴露了将执行过程写入日常运行入口的信息筛选错误，不能据此归结为LifeKit复用能力不足或本人尚需形成更多迁移经验。面向日常使用的常驻说明应直接描述有效规则、路径和使用所需事实；每段内容应帮助后续读者理解或执行任务。有回顾价值的变更经过放到已有项目记录或Git中。现有[写作规则](../../../.agents/skills/writing-pack/ai-writing-rules/SKILL.md#根因编辑)已要求清理过渡说明，本案例的改进重点是交付前落实该规则，后续按实际产出观察重复纠正是否减少。公开写作方法可参考[Google长期文档指南](https://developers.google.com/style/timeless-documentation)，其对当前用法的描述原则与本案例适用；本人关于错误模式反复出现的评价按本人反馈保存。[本人反馈](conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c)
 - 2026-10-24，讨论 DATGS、DARPA 的测试用例、边界、behavior 和门禁时，汤少坤明确希望先了解行业已有的测试标准与成熟做法，再据此审视项目约定；不希望在尚未理解已有做法时自创一整套测试方法。同轮进一步说明，更需要看到别人真实的 FastAPI 测试代码、运行实践，以及 Agent 怎样落实，担心当前测试偏离行业惯例或遗漏步骤。后续解释和选型应给出源码实例、适用条件和执行证据，明确项目自行增加的约定。[本人说明](conversation://codex/01a169a9-dc19-7b21-a571-917e30311114)；[本轮源码实例与实测](../../research/testing/2026-10-24-fastapi-code-examples.md)。
 - 2026-10-10，在回看10月4—7日、讨论6—7日反复纠正实验推进的经历时，汤少坤说明自己发现模型“很容易进入一些死结”，因此不断提醒使用第一性原理，回到最初的目的思考问题。这是本人对反复提醒原因的解释；不据此推断其情绪，也不把已有提示词要求视为已经解决该问题。[本人回述](conversation://codex/01a124fc-433b-7302-8635-259344b28243)
