@@ -5,7 +5,10 @@ import { createContext, createElement, Fragment, memo, useContext, useEffect, us
 import { createPortal } from 'react-dom';
 import { rendererAssets } from '../native/renderer-assets.ts';
 import { MessageCopy } from './message-copy.tsx';
-import { outputFromLink, type OutputFile } from './output-types.ts';
+import { fileFromLink, type OutputFile } from './output-types.ts';
+import type { MessageDirective } from './message-directives.ts';
+import { messageLinkTarget } from './message-link-target.ts';
+import { NativeMessageDirective, NativeOutputCards, SpecialMessageLink } from './message-native-content.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import './message-links.css';
 import type { EditableImage } from './image-edit-model.ts';
@@ -14,6 +17,7 @@ import { Visualization } from './visualization.tsx';
 import { ImagePreview } from './conversation-images.tsx';
 
 export const WorkspaceOutputLinks = createContext<{ cwd: string; hostId?: string; threadId?: string; open(file: OutputFile): void; openPage?(url: string): void;
+  appendPrompt?(text: string): void;
   openImages?(images: readonly EditableImage[], selectedId: string): void } | null>(null);
 const StreamingMarkdown = createContext(false);
 const MarkdownLinkContent = createContext(false);
@@ -109,9 +113,11 @@ function markup(tokens: Token[]): ReactNode {
 
 function MessageLink({ token }: { token: Tokens.Link }) {
   const workspace = useContext(WorkspaceOutputLinks);
-  const href = externalLink(token.href);
-  const file = !href && workspace?.cwd && outputFromLink(token.href, workspace.cwd);
+  const special = messageLinkTarget(token.href, token.text);
+  const href = special?.kind === 'external' ? special.href : externalLink(token.href);
+  const file = !href && fileFromLink(token.href, workspace?.cwd ?? '');
   const text = <MarkdownLinkContent value>{markup(token.tokens)}</MarkdownLinkContent>;
+  if (special && special.kind !== 'external') return <SpecialMessageLink href={token.href} label={token.text}>{text}</SpecialMessageLink>;
   const mention = (image?: boolean) => <span className="_Mention_a4hbb_2" data-appearance="inline-mention"
     data-font-weight="medium" data-layout="inline-flow" data-tone="accent" data-underline-on-hover="">
     {image !== undefined && <span className="_IconContainer_a4hbb_2 _SlotSizedIconContainer_a4hbb_2">
@@ -140,7 +146,18 @@ function MessageLink({ token }: { token: Tokens.Link }) {
 function renderToken(token: Token): ReactNode {
   switch (token.type) {
     case 'space': return null;
-    case 'paragraph': return <p className="_Paragraph_1fgd0_2" dir="auto">{markup((token as Tokens.Paragraph).tokens)}</p>;
+    case 'paragraph': {
+      const inline = (token as Tokens.Paragraph).tokens;
+      // Cards and frames are block content even if an assistant emits a single-colon directive mid-paragraph.
+      const blocks: ReactNode[] = [], pending: Token[] = [];
+      const flush = () => { if (pending.length) blocks.push(<p key={blocks.length} className="_Paragraph_1fgd0_2" dir="auto">{markup(pending.splice(0))}</p>); };
+      for (const item of inline) {
+        if (item.type === 'message-directive' && ['artifact-template', 'task-stub', 'github-details', 'codex-inline-vis'].includes((item as MessageDirective).name)) {
+          flush(); blocks.push(<Fragment key={blocks.length}>{renderToken(item)}</Fragment>);
+        } else pending.push(item);
+      }
+      flush(); return <>{blocks}</>;
+    }
     case 'heading': {
       const heading = token as Tokens.Heading;
       return createElement('h' + heading.depth, { dir: 'auto', className: '_Heading_1fgd0_2' }, markup(heading.tokens));
@@ -154,6 +171,7 @@ function renderToken(token: Token): ReactNode {
     case 'em': return <em>{markup((token as Tokens.Em).tokens)}</em>;
     case 'del': return <del>{markup((token as Tokens.Del).tokens)}</del>;
     case 'sup': return <sup>{markup(token.tokens as Token[])}</sup>;
+    case 'message-directive': return <NativeMessageDirective token={token as MessageDirective}>{token.tokens ? markup(token.tokens as Token[]) : undefined}</NativeMessageDirective>;
     case 'codespan': return <code className="_InlineCode_1fgd0_2">{(token as Tokens.Codespan).text}</code>;
     case 'code': return <CodeBlock token={token as Tokens.Code} />;
     case 'br': return <br />;
@@ -194,7 +212,7 @@ export const MessageMarkdown = memo(function MessageMarkdown({ text, lex, stream
   text: string; lex(text: string): Token[]; streaming: boolean;
 }) {
   const tokens = useMemo(() => lex(text), [lex, text]);
-  return <StreamingMarkdown value={streaming}>{markup(tokens)}</StreamingMarkdown>;
+  return <StreamingMarkdown value={streaming}>{markup(tokens)}<NativeOutputCards tokens={tokens} /></StreamingMarkdown>;
 });
 
 function MarkdownImage({ token }: { token: Tokens.Image }) {

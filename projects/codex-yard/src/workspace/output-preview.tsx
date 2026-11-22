@@ -1,4 +1,4 @@
-import { lazy, Suspense, useContext, useEffect, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { outputFileUrl, type OutputFile } from './output-types.ts';
 
@@ -6,6 +6,7 @@ const DocumentPreview = lazy(() => import('./document-preview.tsx'));
 const MarkdownDocument = lazy(() => import('./markdown-document.tsx'));
 
 function InlineFile({ file, preview, hostId, source = false }: { file: OutputFile; preview: 'image' | 'text'; hostId: string; source?: boolean }) {
+  const textContainer = useRef<HTMLPreElement>(null);
   const [result, setResult] = useState<string>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -30,14 +31,19 @@ function InlineFile({ file, preview, hostId, source = false }: { file: OutputFil
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [file, preview, hostId]);
+  useEffect(() => {
+    if (result && file.line) textContainer.current?.querySelector('[data-selected-line="true"]')?.scrollIntoView({ block: 'center' });
+  }, [result, file.line, file.endLine]);
   if (failed) return <p className="yard-source-file-status" role="alert">Preview unavailable.</p>;
   if (result === undefined) return <p className="yard-source-file-status" role="status">Loading…</p>;
   if (preview === 'image') return <img className="yard-source-file-image" src={result} alt={file.name} onError={() => setFailed(true)} />;
-  return !source && /\.(md|markdown)$/i.test(file.name)
+  return !source && !file.line && /\.(md|markdown)$/i.test(file.name)
     ? <div className="yard-source-file-markdown"><Suspense fallback={<p role="status">Loading…</p>}>
       <MarkdownDocument text={result} />
     </Suspense></div>
-    : <pre className="yard-source-file-text">{result}</pre>;
+    : <pre ref={textContainer} className="yard-source-file-text">{file.line ? result.split('\n').map((line, index) =>
+      <span key={index} className="yard-reply-source-line" data-source-line={index + 1}
+        data-selected-line={index + 1 >= file.line! && index + 1 <= (file.endLine ?? file.line!)}>{line + '\n'}</span>) : result}</pre>;
 }
 
 type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void };
@@ -48,8 +54,11 @@ export function OutputPreview(props: FilePreviewProps) {
 
 function FilePreview({ file, hostId, openFile, openPage }: FilePreviewProps) {
   const links = useContext(WorkspaceOutputLinks);
-  const [source, setSource] = useState(false);
-  const [sourceVisited, setSourceVisited] = useState(false);
+  const [source, setSource] = useState(!!file.line);
+  const [sourceVisited, setSourceVisited] = useState(!!file.line);
+  useEffect(() => {
+    if (file.line) { setSource(true); setSourceVisited(true); }
+  }, [file.line, file.endLine]);
   const rich = file.preview === 'html' || /\.(md|markdown)$/i.test(file.name);
   if (!file.preview) return <p className="yard-source-file-status">Preview unavailable.</p>;
   if (file.preview === 'office' || file.preview === 'pdf') return <Suspense fallback={<p role="status">Loading…</p>}>
@@ -57,6 +66,7 @@ function FilePreview({ file, hostId, openFile, openPage }: FilePreviewProps) {
   </Suspense>;
   if (!rich) return <InlineFile file={file} preview={file.preview as 'image' | 'text'} hostId={hostId} />;
   return <WorkspaceOutputLinks value={{ cwd: file.path.slice(0, file.path.lastIndexOf('/')), hostId, threadId: links?.threadId,
+    appendPrompt: links?.appendPrompt,
     open: openFile ?? links?.open ?? (() => {}), openPage: openPage ?? links?.openPage }}>
     <section className="yard-source-file-preview" aria-label="File preview">
       <div className="yard-source-file-modes" role="group" aria-label="文件显示方式">

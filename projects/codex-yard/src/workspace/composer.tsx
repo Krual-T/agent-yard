@@ -265,6 +265,7 @@ export type ImageComposerPlacement = { left: number; bottom: number; width: numb
 export type ComposerImageAttachments = { images: readonly string[]; comments: readonly ImageCommentGroup[]; pendingEditId?: string };
 const emptyImageAttachments: ComposerImageAttachments = { images: [], comments: [] };
 export type ComposerHandle = { appendOutput(type: OutputType): void; insertPlugin(mention: PluginMention): void;
+  appendPrompt(text: string): void;
   openAttachmentPicker(): void; focus(): void; stop(turnId: string): Promise<void>;
   imageEdit(action: ImageEditAction): Promise<void>;
   element(): HTMLFormElement | null;
@@ -397,6 +398,14 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   }, [activeTurn, stream]);
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
+    appendPrompt(text) {
+      const editor = view.current;
+      if (!editor || editor.composing) return;
+      const { state } = editor;
+      const prefix = state.doc.textContent && !/\s$/.test(state.doc.textContent) ? '\n\n' : '';
+      const transaction = closeHistory(state.tr).setSelection(Selection.atEnd(state.doc)).insertText(prefix + text);
+      editor.dispatch(transaction.scrollIntoView()); editor.focus();
+    },
     imageEdit,
     element: () => form.current,
     placeImageEditor(placement) { setImagePlacement(before => before?.left === placement?.left &&

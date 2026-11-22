@@ -62,6 +62,16 @@ export const workspaceIconNames = {
   usageGauge: 'gauge-light-16',
   goalRevert: 'arrow-uturn-left-light-16',
   toolRetry: 'wifi-light-16',
+  fileWord: 'ms-word-light-20',
+  fileExcel: 'ms-excel-light-20',
+  filePowerPoint: 'ms-powerpoint-light-20',
+  filePdf: 'pdf-document-light-20',
+  fileText: 'text-document-light-20',
+  mentionSkill: 'cube-light-16',
+  mentionPlugin: 'bookmark-fill-light-16',
+  mentionResource: 'paperclip-light-16',
+  mentionSite: 'sites-light-16',
+  templateCreator: 'shapes-light-16',
   ...(Object.fromEntries(Object.entries(projectIconCatalog).flatMap(([id, [, name]]) => name
     ? [['project:' + id, name], ['picker:' + id, name.replace(/-16$/, '-20')]] : [])) as
     Record<`${'project' | 'picker'}:${Exclude<ProjectIcon, 'plane'>}`, string>),

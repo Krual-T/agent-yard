@@ -26,15 +26,24 @@ export function pluginMentionSegments(text: string): (string | PluginMention)[] 
   return segments;
 }
 
+export type ArtifactNavigation =
+  | { artifactKind: 'document'; pageNumber: number }
+  | { artifactKind: 'presentation'; slideNumber?: number; slideId?: string; objectId?: string }
+  | { artifactKind: 'workbook'; sheet: string; range: string }
+  | { artifactKind: 'workbook'; sheet: string; objectId: string; objectKind?: string };
+
 export type OutputFile = {
   path: string;
   name: string;
   preview: 'html' | 'text' | 'image' | 'office' | 'pdf' | null;
+  line?: number;
+  endLine?: number;
+  artifact?: { label?: string; target: ArtifactNavigation };
 };
 
 export function outputPreview(name: string): OutputFile['preview'] {
   return /\.(docx|xlsx|pptx)$/i.test(name) ? 'office' : /\.pdf$/i.test(name) ? 'pdf' :
-    outputFormats.html.test(name) ? 'html' : outputFormats.image.test(name) ? 'image' : outputFormats.text.test(name) ? 'text' : null;
+    outputFormats.html.test(name) ? 'html' : outputFormats.image.test(name) ? 'image' : outputFormats.text.test(name) || sourceFormats.test(name) ? 'text' : null;
 }
 
 const outputFormats = {
@@ -43,6 +52,7 @@ const outputFormats = {
   image: /\.(png|jpe?g|webp|gif|avif|svg)$/i,
   download: /\.(pdf|docx|pptx|xlsx)$/i,
 };
+const sourceFormats = /\.(ts|tsx|js|jsx|mjs|cjs|py|rs|go|java|c|h|cpp|hpp|cc|css|scss|json|jsonc|yaml|yml|toml|xml|sh|bash|sql|r|swift|kt|vue|svelte|log|diff|patch)$/i;
 
 export function attachmentOutput(file: PromptAttachment): OutputFile {
   const { name, path } = file;
@@ -57,16 +67,27 @@ export function attachmentUrl(hostId: string, path: string, download = false, na
 
 /** Explicit file links resolve on the selected host, including temporary outputs. */
 export function outputFromLink(href: string, cwd: string): OutputFile | undefined {
-  if (!cwd.startsWith('/') || cwd === '/') return;
+  const file = fileFromLink(href, cwd);
+  return file && Object.values(outputFormats).some(format => format.test(file.name)) ? file : undefined;
+}
+
+/** File mentions can open any file; automatic output collection remains limited to previews. */
+export function fileFromLink(href: string, cwd: string): OutputFile | undefined {
   try {
-    const base = new URL('file://' + cwd.replace(/\/+$/, '').split('/').map(encodeURIComponent).join('/') + '/');
-    const url = new URL(href.startsWith('sandbox:/') ? href.slice('sandbox:'.length) : href, base);
+    const position = /^(.*?)(?::(\d+)(?::\d+)?(?:[-–](\d+))?|#L(\d+)(?:-L?(\d+))?)$/.exec(href);
+    const reference = position?.[1] ?? href;
+    const base = cwd.startsWith('/') ? new URL('file://' + cwd.replace(/\/+$/, '').split('/').map(encodeURIComponent).join('/') + '/') : undefined;
+    if (!base && !reference.startsWith('/') && !reference.startsWith('file:/') && !reference.startsWith('sandbox:/')) return;
+    const url = new URL(reference.startsWith('sandbox:/') ? reference.slice('sandbox:'.length) : reference, base ?? 'file:///');
     if (url.protocol !== 'file:' || url.host || /%2f|%5c/i.test(url.pathname)) return;
     const path = decodeURIComponent(url.pathname);
     if (/[\x00-\x1f\\]/.test(path)) return;
     const name = path.slice(path.lastIndexOf('/') + 1);
+    if (!name) return;
     const preview = outputPreview(name);
-    if (preview || outputFormats.download.test(name)) return { path, name, preview };
+    const line = Number(position?.[2] ?? position?.[4]), endLine = Number(position?.[3] ?? position?.[5]);
+    return { path, name, preview, ...(Number.isSafeInteger(line) && line > 0 ? { line,
+      ...(Number.isSafeInteger(endLine) && endLine >= line ? { endLine } : {}) } : {}) };
   } catch { /* The URL does not identify a workspace file. */ }
 }
 

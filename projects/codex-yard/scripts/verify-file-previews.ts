@@ -95,7 +95,11 @@ if (sshFixture) {
 }
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
 const names = ['Word.docx', '大文档.docx', 'Excel.xlsx', 'PowerPoint.pptx', '文档.pdf', '页面.html', '说明.md', '数据.csv'];
-const answer = '文件预览验收\n\n' + names.map(name => `[${name}](${join(files, name)})`).join('\n\n');
+const nativeCitations = process.argv.includes('--native-citations');
+const answer = '文件预览验收\n\n' + names.map(name => nativeCitations
+  ? ':codex-file-citation{path=' + JSON.stringify(join(files, name)) + ' purpose="output"}'
+  : `[${name}](${join(files, name)})`).join('\n\n') + (nativeCitations ? [2, 1].map(page =>
+    '\n\n:codex-file-citation{path=' + JSON.stringify(join(files, '文档.pdf')) + ' purpose="source" artifact_kind="document" page_number="' + page + '" label="Reference"}').join('') : '');
 const provider = createServer(async (request, response) => {
   for await (const _chunk of request) { /* Consume the scripted fixture request. */ }
   const id = 'preview-response', item = { id: 'preview-message', type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: answer, annotations: [] }] };
@@ -271,6 +275,14 @@ try {
     await writeFile(join(output, `${index + 1}.txt`), await page.locator('body').ariaSnapshot());
     console.log(checks.at(-1));
     await openChat();
+  }
+  if (nativeCitations && sourceWorkspace) {
+    for (const number of [2, 1]) {
+      await page.getByRole('region', { name: 'Conversation', exact: true }).getByRole('button', { name: `文档.pdf (page ${number})`, exact: true }).click();
+      await page.getByText(number === 2 ? 'PDF_PAGE_2_OK' : 'PDF_PREVIEW_OK', { exact: true }).waitFor();
+      if (process.argv.includes('--narrow')) await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
+    }
+    checks.push('Native document citations navigate directly between pages of the same open PDF');
   }
   assert.deepEqual(errors, []);
   const download = await fetch(app.url + '/api/files/download?' + new URLSearchParams({ path: join(files, '大文档.docx') }));

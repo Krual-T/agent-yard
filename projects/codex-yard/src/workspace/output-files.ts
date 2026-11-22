@@ -2,10 +2,13 @@ import { decodeHTML } from 'entities';
 import { Lexer, Marked, walkTokens, type Token, type Tokens } from 'marked';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { outputFromLink, type OutputFile } from './output-types.ts';
+import { citationFile, legacyCitationExtension, messageDirectiveExtensions, type MessageDirective } from './message-directives.ts';
+import { messageLinkTarget } from './message-link-target.ts';
 
 // Keep the message parser separate from output discovery and Marked's globals.
 // Math runs before escape/text tokens and never changes fenced or inline code.
 const messageParser = new Marked({ extensions: [
+  ...messageDirectiveExtensions, legacyCitationExtension,
   { name: 'visualization', level: 'block', start: text => text.indexOf('visualize'), tokenizer(text) {
     const match = /^visualize([^\n]*?)(?:[ \t]*\n|$)/.exec(text);
     if (!match) return;
@@ -34,6 +37,18 @@ const messageParser = new Marked({ extensions: [
 ] });
 
 export function lexMessage(text: string) { return messageParser.lexer(text); }
+
+export function nativeCitationOutputs(tokens: Token[], cwd: string) {
+  const files = new Map<string, OutputFile>();
+  walkTokens(tokens, token => {
+    if (files.size >= 16 || token.type !== 'message-directive') return;
+    const citation = token as MessageDirective;
+    if (!citation.complete || citation.name !== 'codex-file-citation' || citation.attributes.purpose !== 'output') return;
+    const file = citationFile(citation.attributes, cwd);
+    if (file && !files.has(file.path)) files.set(file.path, file);
+  });
+  return [...files.values()];
+}
 
 function markdownText(tokens: Token[]): string {
   return tokens.map(token => {
@@ -86,10 +101,14 @@ export function linkedWorkspaceOutputs(turns: TurnSummary[], cwd: string) {
       if (item.type !== 'agentMessage' || typeof item.text !== 'string') continue;
       const text = item.text.slice(0, remaining);
       remaining -= text.length;
-      if (!text.includes('[')) continue;
-      walkTokens(Lexer.lex(text), token => {
-        if (found.size >= 16 || (token.type !== 'link' && token.type !== 'image')) return;
-        const file = outputFromLink(token.href, cwd);
+      if (!/[\[:]/.test(text)) continue;
+      // Use the same token tree as the message, so code/escapes and native citations agree.
+      walkTokens(lexMessage(text), token => {
+        if (found.size >= 16) return;
+        if (token.type === 'link' && messageLinkTarget(token.href, token.text)?.kind === 'skill') return;
+        const citation = token.type === 'message-directive' ? token as MessageDirective : undefined;
+        const file = citation?.complete && citation.name === 'codex-file-citation' && citation.attributes.purpose === 'output'
+          ? citationFile(citation.attributes, cwd) : token.type === 'link' || token.type === 'image' ? outputFromLink(token.href, cwd) : undefined;
         if (file?.path.startsWith(directory) && !found.has(file.path)) found.set(file.path, file);
       });
     }

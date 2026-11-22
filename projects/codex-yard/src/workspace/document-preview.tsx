@@ -45,7 +45,9 @@ function OfficePreview({ bytes, file, onError }: PreviewProps & { file: OutputFi
       const react = runtime.gzt();
       const props = { initialSourceBytes: bytes, initialSourceFormat: workbook ? 'xlsx' : 'pptx', title: file.name,
         className: 'h-full min-h-0', theme: 'codex', isEditing: false, manualEditUiEnabled: false, annotationsEnabled: false,
-        alignComposer: false, enablePageNavigation: true, onImportError: onError, onWorkerFailure: onError };
+        alignComposer: false, enablePageNavigation: true, onImportError: onError, onWorkerFailure: onError,
+        navigationCommand: file.artifact && file.artifact.target.artifactKind === (workbook ? 'workbook' : 'presentation')
+          ? { ...file.artifact.target, requestId: JSON.stringify(file.artifact.target) } : undefined };
       let element = react.createElement(workbook ? panel.WorkbookPanel : panel.t, props);
       for (let scope: Scope | undefined = initial.dwr; scope; scope = scope.parent) {
         element = react.createElement(runtime.zxt, { scope, value: { clientThreadId: 'yard-file-preview:' + scopeId, pathname: '/', routeKind: 'other' } }, element);
@@ -56,13 +58,17 @@ function OfficePreview({ bytes, file, onError }: PreviewProps & { file: OutputFi
       root.render(react.createElement(runtime.jDt, { locale: 'en', messages: {} }, element));
     }).catch(() => { if (active) onError(); });
     return () => { active = false; root?.unmount(); queries?.clear(); };
-  }, [bytes, file.name, onError, scopeId]);
+  }, [bytes, file.name, file.artifact, onError, scopeId]);
   return <div ref={container} className="yard-source-document-surface yard-source-office-preview" />;
 }
 
 interface WordEngine { renderAsync(bytes: Uint8Array, body: HTMLElement, styles: HTMLElement, options: Record<string, unknown>): Promise<unknown> }
-function WordPreview({ bytes, onError }: PreviewProps) {
+function WordPreview({ bytes, onError, pageNumber }: PreviewProps & { pageNumber?: number }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const [rendered, setRendered] = useState(false);
+  useEffect(() => {
+    if (rendered && pageNumber) frame.current?.contentDocument?.querySelectorAll('section.docx')[pageNumber - 1]?.scrollIntoView();
+  }, [rendered, pageNumber]);
   useEffect(() => {
     let active = true, resize: ResizeObserver | undefined;
     const element = frame.current!;
@@ -81,6 +87,7 @@ function WordPreview({ bytes, onError }: PreviewProps) {
           target.body.style.zoom = String(scale); target.body.style.width = '100%';
         };
         resize = new ResizeObserver(fit); resize.observe(element); fit();
+        setRendered(true);
         // The frame permits DOM rendering by Yard, with authored scripts,
         // forms, popups and navigation to the parent all disabled.
         target.addEventListener('click', event => { if ((event.target as Element).closest('a')) event.preventDefault(); });
@@ -102,10 +109,13 @@ interface PdfEngine {
   getDocument(options: Record<string, unknown>): { promise: Promise<PdfDocument>; destroy(): Promise<void> };
   TextLayer: new (options: Record<string, unknown>) => { render(): Promise<void>; cancel(): void };
 }
-function PdfPreview({ bytes, onError }: PreviewProps) {
+function PdfPreview({ bytes, onError, pageNumber }: PreviewProps & { pageNumber?: number }) {
   const container = useRef<HTMLDivElement>(null), surface = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<{ engine: PdfEngine; document: PdfDocument }>();
   const [page, setPage] = useState(1), [width, setWidth] = useState(0), [zoom, setZoom] = useState('fit');
+  useEffect(() => {
+    if (loaded && pageNumber) setPage(Math.min(pageNumber, loaded.document.numPages));
+  }, [loaded, pageNumber]);
   useEffect(() => {
     let active = true, task: ReturnType<PdfEngine['getDocument']> | undefined;
     stylesheet('pdf-preview-panel-a00a474e19b1.css');
@@ -177,7 +187,7 @@ export default function DocumentPreview({ file, hostId }: { file: OutputFile; ho
   return <div className="yard-source-document-preview">
     {failed ? <p className="yard-source-file-status" role="alert">Couldn’t load this preview. You can download the file.</p> :
       !bytes ? <p className="yard-source-file-status" role="status">Loading…</p> : /\.docx$/i.test(file.name) ?
-        <WordPreview bytes={bytes} onError={fail} /> : /\.pdf$/i.test(file.name) ?
-        <PdfPreview bytes={bytes} onError={fail} /> : <OfficePreview bytes={bytes} file={file} onError={fail} />}
+        <WordPreview bytes={bytes} onError={fail} pageNumber={file.artifact?.target.artifactKind === 'document' ? file.artifact.target.pageNumber : undefined} /> : /\.pdf$/i.test(file.name) ?
+        <PdfPreview bytes={bytes} onError={fail} pageNumber={file.artifact?.target.artifactKind === 'document' ? file.artifact.target.pageNumber : undefined} /> : <OfficePreview bytes={bytes} file={file} onError={fail} />}
   </div>;
 }

@@ -106,6 +106,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent, openPage, ope
   return <AsyncQuestionsProvider stream={stream} history={page?.turns}>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
     <WorkspaceOutputLinks value={{ cwd: page?.thread?.cwd ?? '', hostId: stream.hostId, threadId: stream.threadId, open: openOutput, openPage,
+      appendPrompt: text => composer.current?.appendPrompt(text),
       openImages: (images, selectedId) => openImages(images, selectedId, { composer: () => composer.current, stream, turns: page?.turns,
         readHistory: () => imageHistory.current, title: page?.thread?.name ?? undefined, ownerTabId: tabId }) }}>
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation" openSubagent={openSubagent}
@@ -414,7 +415,9 @@ export function ConversationPanels({ ref, parentId, hostId, workspace, createOut
   }
 
   function openOutput(file: OutputFile) {
-    showTab({ kind: 'output', file }, tabs.find(row => row.tool.kind === 'output' && row.tool.file.path === file.path));
+    const existing = tabs.find(row => row.tool.kind === 'output' && row.tool.file.path === file.path);
+    if (existing) replaceTab(existing.id, { kind: 'output', file });
+    showTab({ kind: 'output', file }, existing);
   }
 
   function openSourceFile(file: PromptAttachment) { openOutput(attachmentOutput(file)); }

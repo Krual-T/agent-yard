@@ -29,7 +29,7 @@ export function Outputs({ create, choose, cwd, turns, hostId }: {
 
   useEffect(() => {
     if (!expanded || !cwd || !turns?.some(turn => turn.status === 'completed' &&
-        turn.items.some(item => item.type === 'agentMessage' && typeof item.text === 'string' && item.text.includes('[')))) {
+        turn.items.some(item => item.type === 'agentMessage' && typeof item.text === 'string' && /[\[:]/.test(item.text)))) {
       setFiles(previous => previous.length ? [] : previous);
       return;
     }

@@ -26,6 +26,7 @@ import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
+import { WorkspaceMessageActions } from './message-native-content.tsx';
 import { SidebarSplitter } from './sidebar-splitter.tsx';
 import { useSidebarGesture } from './sidebar-gesture.ts';
 import './workspace.css';
@@ -397,6 +398,7 @@ function App() {
   const generation = useRef(0);
   const workspace = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
+  const [suggestedPrompt, setSuggestedPrompt] = useState<{ text: string }>();
   const titleControl = useRef<{ edit(): void }>(null);
   const panels = useRef<import('./conversation-panels.tsx').ConversationPanelsHandle>(null);
   const mcpAppTabs = useMemo<NonNullable<React.ContextType<typeof McpAppTabs>>>(() => ({
@@ -656,6 +658,11 @@ function App() {
     if (!isWorkspacePageRoute(to)) { setChatMounted(true); setView(previous => prepared ?? routedView(previous, to)); }
   }, []);
   useEffect(() => {
+    if (suggestedPrompt && !id && composer.current) {
+      composer.current.appendPrompt(suggestedPrompt.text); setSuggestedPrompt(undefined);
+    }
+  }, [suggestedPrompt, id]);
+  useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'navigate-to-route' ||
           typeof event.data.path !== 'string') return;
@@ -821,6 +828,7 @@ function App() {
         })()}
       </Suspense></div>}
       {chatMounted && <div className="yard-source-workspace" ref={workspace} hidden={toolPage} inert={toolPage || (mobile && sidebarOpen)} aria-hidden={toolPage || (mobile && sidebarOpen)}>
+      <WorkspaceMessageActions value={{ navigate, suggestTask: text => { navigate('/'); setSuggestedPrompt({ text }); } }}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
         pending={!!confirmation} rename={() => titleControl.current?.edit()}
@@ -838,6 +846,7 @@ function App() {
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
         {stream ? <WorkspaceOutputLinks value={
           { cwd: page?.thread?.cwd ?? '', hostId, threadId: stream.threadId, open: file => panels.current?.openOutput(file), openPage: url => panels.current?.openPage(url),
+            appendPrompt: text => composer.current?.appendPrompt(text),
             openImages: (images, selectedId) => panels.current?.openImages(images, selectedId, { composer: () => composer.current, stream,
               turns: page?.turns, readHistory: () => imageHistory.current, title }) }}>
           <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
@@ -902,6 +911,7 @@ function App() {
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </McpAppTabs>
+      </WorkspaceMessageActions>
       </div>}
     </div>
     <button type="button" className="yard-source-sidebar-dismiss" aria-label="Close sidebar" tabIndex={-1}
