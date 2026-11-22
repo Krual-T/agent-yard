@@ -3,6 +3,7 @@
 ## 目录
 
 * [expert-generalization-20261122](expert-generalization-20261122/)
+* [minority-data-20261122](minority-data-20261122/)
 * [rgb-uav-and-losses](rgb-uav-and-losses/)
 
 ## 文档
