@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：标题格式、侧栏主题与运行维护
-description: '11月22日本人确认标题只留图标和任务短句；本机0.5.9+local.20261122已安装、热加载并重新信任三个Hook，星曜仍为11月21日版本'
+description: '11月22日澄清短标题仅用于Side chats；主对话保留项目字段，本机0.5.9+local.20261122.1已热加载且三个Hook受信任'
 tags:
 - codex
 - plugin
@@ -12,13 +12,13 @@ sources:
 - id: title-format-preference-20261122
   resource: conversation://codex/01a20275-6812-7710-9968-c8e380b874b1
   author: human:tang-shaokun
-  title: 明确标题去掉项目字段，并批准重新信任本机新版三个Hook
+  title: 澄清Side chats独立于左侧列表与主对话，短标题仅省略子对话的项目字段；批准信任本机三个Hook
 - id: title-format-implementation-20261122
-  resource: git://codex-task-title-organizer/e54354a
+  resource: git://codex-task-title-organizer/81486ed
   author: agent:jarvis
-  title: Skill、Hook提示、样式示例和侧栏路由统一改成标记加任务短句
+  title: 恢复主对话项目字段，Skill与Hook按持久化Side chats区分标题格式
 - id: title-format-runtime-20261122
-  resource: file:///home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261122-title-format/verified.json
+  resource: file:///home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261122-sidechat-format/verified.json
   author: agent:jarvis
   title: 本对话实际后端热加载、三个Hook受信任及新版Skill识别回执
 - id: title-plugin-deployment-20261121
@@ -35,7 +35,7 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-22T17:17:06+08:00'
+  at: '2026-11-22T13:23:32.279Z'
 ---
 
 # Codex 对话标题插件：标题格式、侧栏主题与运行维护
@@ -46,19 +46,19 @@ generated:
 
 ## 当前标题格式与本机部署（2026-11-22）
 
-本人明确“标题里去掉项目，只留图标和任务短句”。现行格式为 `图标 任务短句`，继续使用下方自定义语义图标表。任务短句保留具体动作、对象和必要条件；项目名在需要说明任务对象时可自然进入句子，独立项目字段及其分隔符退出生成规则。侧栏继续按问题主题组织，主题由任务短句推断。
+本人明确这里的“侧边聊天”指主对话旁边打开的 **Side chats 子对话**。Side chats 标题采用 `图标 任务短句`，省略独立项目字段与分隔符；主对话继续采用 `图标 项目｜任务短句`。两种格式均使用下方语义图标表，短句保留具体动作、对象和必要条件。Side chats 右侧标签和父对话 Summary 使用同一份子对话标题；左侧聊天列表与侧栏分组是另一个概念。
 
-本机市场源码 `main@e54354a` 同步修改 Skill、Hook 提醒、样式示例、插件描述和侧栏规则，删除项目或日期兜底要求。61项现有测试及Skill格式校验通过。通过原生CLI安装 `0.5.9+local.20261122`，8个安装文件与源码一致。
+本轮起初在 `e54354a` 将短格式错误扩展到所有对话；收到本人纠正后，以 `main@81486ed` 恢复主对话规则，仅对已由当前指令或既有 `attachedToThreadId` 元数据确认的持久化 Side chats 使用短格式。子智能体与临时对话继续跳过；Side chats 维持父子归属并跳过侧栏路由。61项测试及Skill格式校验通过，原生CLI安装 `0.5.9+local.20261122.1`，8个安装文件与源码一致。
 
-在 `thread/loaded/list` 确认本对话属于实际活动后端后，先热加载配置；三个Hook因包内容变化返回 `modified`。本人逐项范围授权“确认，信任本机新版三个 Hook”后，以原生 `config/batchWrite` 只更新这三个Hook的信任值并热加载，复查全部为 `enabled=true, trustStatus=trusted`，`skills/list` 已识别新版路径。当前对话的改名工具也返回了新格式标题。本轮未重启服务、批量改历史标题或同步星曜；星曜仍沿用下方11月21日版本。
+在 `thread/loaded/list` 确认本对话属于实际活动后端后，以原生 `config/batchWrite` 热加载。沿用本人“确认，信任本机新版三个 Hook”的范围授权，核对修正版三个Hook的命令、匹配器、超时和事件均与已审阅版本一致，仅更新这三项信任值；复查全部为 `enabled=true, trustStatus=trusted`，`skills/list` 识别修正版路径。未重启服务、批量改历史标题或同步星曜；星曜仍沿用下方11月21日版本。
 
-执行命令、工具匹配器和2/4/10检查点保持现有定义。安装前配置和运行回执保存在 `/home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261122-title-format/`；旧版安装缓存保留，回退时通过原生CLI恢复旧包并按其实际内容重新核对信任值。
+执行命令、工具匹配器和2/4/10检查点保持现有定义。修正版安装配置与回执保存在 `/home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261122-sidechat-format/`，本轮最初安装备份仍在同级 `deploy-20261122-title-format/`；回退通过原生CLI恢复旧包并按实际内容核对信任值。
 
-## 侧栏主题与旧字段方案（2026-11-21）
+## 侧栏主题与主对话字段（2026-11-21）
 
 汤少坤确认侧栏分组主题独立于对话标题，围绕当前问题组织，不必按固定领域分类得很细，也不要求等于标题中的某一段。[本人确认](conversation://codex/01a1fc22-ff42-7583-b886-1ef01744c2b6)
 
-同轮本人当时选定保留图标、项目和最后的任务描述字段，目标格式为 `图标 项目｜任务短句`；11月22日已改为上节的单短句格式。任务短句应完整、清晰地陈述任务要做什么，并关注动词、宾语、名词及其限定、主语等语法成分，使任务含义明确。独立领域、工作类型和固定的“对象：目的”拆分退出生成规则。
+同轮本人选定主对话保留图标、项目和最后的任务描述字段，目标格式为 `图标 项目｜任务短句`；11月22日进一步明确Side chats使用上节短格式。任务短句应完整、清晰地陈述任务要做什么，并关注动词、宾语、名词及其限定、主语等语法成分，使任务含义明确。独立领域、工作类型和固定的“对象：目的”拆分退出生成规则。
 
 Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐必要范围、条件或目标；执行者影响含义时写出主语，其余情况使用自然且无歧义的省略。该规则与此前已认可的执行顺序调整一起修改到本机市场源码，提交 `ad988a9`。
 

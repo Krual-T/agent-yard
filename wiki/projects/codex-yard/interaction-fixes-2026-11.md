@@ -1,14 +1,22 @@
 ---
 type: Note
 title: Codex Yard 11月交互与宿主修复
-description: 11月21日日程、设置、插件和技能已迁入React并部署8765，切换保留聊天和终端；钢琴键随右栏空间显隐，Pad6及通知修复保留
+description: 11月22日长文本粘贴与Side chats标题已合入main，通过494项测试和两组各9项界面验收，尚未更新8765；此前React与移动修复保留
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-22T17:17:06+08:00'
+  at: '2026-11-22T13:23:32.279Z'
 sources:
+- id: long-text-paste-implementation-20261122
+  resource: git://lifekernel/e447a1e0/projects/codex-yard/
+  author: agent:jarvis
+  title: 长文本卡片、本机与SSH复用传输、用户请求标记及两种界面的统一Side chats指令
+- id: long-text-paste-validation-20261122
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/long-text-paste-20261122/delivery.json
+  author: agent:jarvis
+  title: main合入413ec373，App不可用时494项测试及长文本、Side chats各9项真实CLI界面验收通过
 - id: long-text-paste-research-20261122
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/long-text-paste-research-20261122/result.json
   author: agent:jarvis
@@ -519,15 +527,17 @@ sources:
 
 # Codex Yard 11月交互与宿主修复
 
-## 长文本粘贴接入核对（2026-11-22，待实现）
+## 长文本粘贴与Side chats标题（2026-11-22，已合入main，未部署）
 
-本人询问原版App把过长粘贴变成类似文件区域的机制及Yard接入方式。本轮基于原版固定资源 `26.1013.40934` 和 LifeKernel `main@88c0649f` 查阅，完成隔离试验，未修改或部署Yard功能。
+本人要求接入原版App的长文本粘贴卡片，复用Yard上传及SSH通道，补齐预览、移回输入框和草稿恢复，并保留粘贴内容作为用户请求的标记。源码提交为`961b784e`、`0c3d6a9e`和`e447a1e0`，通过`413ec373`合入本地`main`。正式8765仍运行`85614932`，本轮未更新共享服务。
 
-原版编辑器在纯文本或转换后Markdown的JavaScript字符串长度达到5,000时，发出 `pasted-text` 事件。本机与SSH会话的处理器创建 `Pasted text.txt`，写入目标执行主机的 Codex home 下 `attachments/<UUID>/`，卡片保留预览、字符数、移除及移回输入框。移回输入框的字符数范围为5,000至25,000，读取后再次核验上限。发送使用文件路径；与普通附件分开列入 `# Files pasted by the user:`，纯粘贴发送时附加 `Pasted text contains the user's request.`，保留原文作为请求的含义。上述原版机制来自静态代码；本轮原版完整页面未完成离线启动，没有将其记为运行验收通过。
+React编辑器按JavaScript字符串长度5,000接管纯文本粘贴，生成`Pasted text.txt`并走既有`useComposerAttachments()`、`stageComposerFile()`和本机HTTP/SSH通道。卡片显示预览与字符数，支持下载、移除、失败重试；25,000字符以内可完整移回输入框，追加到已有短请求后并保留换行及撤销。上传完成的卡片及短请求可在刷新后恢复；上传、恢复读取和会话切换均检查当前归属，迟到结果不会写入其他草稿，读取失败保留原卡片与请求。
 
-当前React编辑器 `mountPromptEditor()` 尚无这段粘贴处理，表单的 `onPasteCapture` 只接文件。隔离协议后端和Chromium中，真实Ctrl+V粘贴4,999、5,000和6,000字符均逐字保留在编辑器，没有生成文本卡片。把长文本包装成普通 `.txt` 文件后，现有 `stageComposerFile()` 完整暂存UTF-8内容，`composerInput()` 提交文件路径和用户短请求，未把文件全文内联到 `turn/start`；页面异常为零。此试验使用合成后端，未调用真实模型。
+发送时用`# Files pasted by the user:`保留粘贴身份，纯粘贴附加`Pasted text contains the user's request.`；普通文档、粘贴和用户短请求可以同时发送。协议提交文件路径，文件全文由目标执行主机读取，历史展示、编辑、队列及Windows工具交接保留粘贴身份。原版阈值与序列化取自固定资源`26.1013.40934`的静态代码；此前隔离试验曾确认旧React入口将4,999、5,000和6,000字符全部直接插入编辑器，本轮已补上缺失处理。
 
-建议在现有模块接入：编辑器按5,000阈值接管粘贴，以现有 `useComposerAttachments()` 和 `stageComposerFile()` 上传；为该类附件保留粘贴标记、字符数和预览，卡片补移回输入框；在 `composerInput()` 和草稿恢复中保留该标记，并按原版序列化为用户粘贴内容。继续复用本机HTTP暂存与已登记SSH传输。落地时验证阈值、UTF-8原文、纯粘贴发送、上传失败重试、撤销与恢复、切换会话的迟到结果、草稿恢复和本机/SSH发送；回退使用主题提交恢复原编辑器与附件行为。证据保存在本页来源所指的 `.local/long-text-paste-research-20261122/`。
+Side chats创建时的命名指令同时覆盖固定参考界面与当前React工作区，复用同一段指令。本人确认的子对话和主对话标题约定见[标题插件记录](../codex-task-title-organizer.md#当前标题格式与本机部署2026-11-22)。子对话继续复用常驻改名工具，父子关系、父标题和关闭后任务生命周期保持原有机制。
+
+屏蔽`/usr/lib/chatgpt`和`/opt`中的桌面App后，构建、类型检查及494项测试通过。独立CLI`0.169.1`、本机脚本Responses提供方、Chromium及临时真实OpenSSH服务通过9项长文本检查，覆盖阈值、UTF-8与换行、刷新、失败重试、纯粘贴及混合发送、移回失败、迟到结果和390px布局。当前React界面另通过9项Side chats检查：三次模型工具调用只改当前子对话，父标题保持原样，关闭重开、嵌套子对话后台完成及Yard/App Server重启后均可恢复。两组页面异常均为0，未调用个人模型账户。证据保存在`projects/codex-yard/.local/long-text-paste-20261122/`；固定旧界面的完整页面验收仍需其匿名功能配置快照，本轮运行验收使用当前React工作区。回退按上述主题提交恢复代码，数据格式继续使用现有附件与草稿存储。
 
 ## 日程、设置和插件迁入React工作区（2026-11-21）
 

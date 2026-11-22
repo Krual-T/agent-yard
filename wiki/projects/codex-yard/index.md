@@ -6,7 +6,7 @@
 * [Codex Yard 10月部署与迁移历史](deployment-history-2026-10.md) - 早期发布、宿主实现、部署、回退及原验收安排，保留日期与限制
 * [Yard 收尾空回复导致重开正文缺失](history-recovery-empty-final.md) - 标题插件本机已升级0.5.9并信任热刷新，61项测试和安装目录4项回归通过；旧异常历史可展开Work恢复
 * [Codex Yard 独立定时任务](independent-scheduling.md) - 11月21日日程已迁入React并部署8765，切换不再刷新；四项任务继续启用，原时间表和19条历史保留
-* [Codex Yard 11月交互与宿主修复](interaction-fixes-2026-11.md) - 11月21日日程、设置、插件和技能已迁入React并部署8765，切换保留聊天和终端；钢琴键随右栏空间显隐，Pad6及通知修复保留
+* [Codex Yard 11月交互与宿主修复](interaction-fixes-2026-11.md) - 11月22日长文本粘贴与Side chats标题已合入main，通过494项测试和两组各9项界面验收，尚未更新8765；此前React与移动修复保留
 * [Yard 整体交互动效优化](interaction-motion.md) - 11月18日22:57已部署4b89a7a9/v37；首轮动效与侧栏正文回跳修复均已上线，线上两种缩放开合通过
 * [Yard 对话与文件的 Markdown 渲染回归](markdown-rendering.md) - 11月22日本机85614932修复临时原图链接和正文图片放大，489项测试及四张原图线上复验通过；含此前富内容修复
 * [Codex Yard 已停止的 React 迁移](react-migration-2026-10.md) - 10月28—30日React重建、审查及停止恢复原版快照的历史
