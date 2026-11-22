@@ -1,13 +1,25 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月22日补齐上标与文件frontmatter，488项测试通过，已部署本机和星曜并同步公开版86e9a205
+description: 11月22日本机85614932修复临时原图链接和正文图片放大，489项测试及四张原图线上复验通过；含此前富内容修复
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-22T01:34:08+08:00'
+  at: '2026-11-22T11:50:13+08:00'
 sources:
+  - id: temporary-image-feedback-20261122
+    resource: conversation://codex/01a20147-adef-7070-8bff-2fab61d69122
+    author: human:tang-shaokun
+    title: 本人反馈四张蓝藻原图未显示，要求对照原版行为、修复并重新部署
+  - id: temporary-image-validation-20261122
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/tool-image-links-20261122/deployment/validation-summary.json
+    author: agent:jarvis
+    title: 固定原版对照、489项测试、无App干净构建、桌面与窄屏验收及正式入口四图复验通过
+  - id: temporary-image-deployment-20261122
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/tool-image-links-20261122/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 本机部署85614932，保留共享daemon、通知、定时任务和原端口转发
   - id: sup-frontmatter-implementation-20261122
     resource: https://github.com/Krual-T/codex-yard/commit/86e9a205acdc3e88ede6578a39057ac0c8ab576d
     author: agent:jarvis
@@ -58,7 +70,13 @@ sources:
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
 
-2026年11月22日，上标与文件frontmatter补充修复已完成。本机运行`c7455a0f`，GitHub `main`为`86e9a205`，星曜已同步相同源码树，运行版本见[星曜部署记录](../../infrastructure/dcf-xingyao-yard.md)。
+2026年11月22日，本机图片显示修复已部署`85614932`。此前上标与文件frontmatter的公开版为`86e9a205`，星曜运行版本见[星曜部署记录](../../infrastructure/dcf-xingyao-yard.md)。
+
+本次反馈来自蓝藻会话中的`#612`、`#2405`、`#2757`、`#2758`四个原图链接。文件均位于`/tmp`且接口返回正常；React迁移时，显式文件链接复用了自动收集项目产物的目录限制，被渲染成普通文字。正文Markdown图片另缺少点击放大入口。
+
+同一夹具运行固定原版UI `26.1013.40934`，确认临时原图链接可打开文件预览，正文图片可打开图片查看弹窗，`imageView`工具记录收在工作区。修复后，显式链接按当前主机解析临时文件，自动产物列表继续按项目目录收集；正文图片复用已有缩放与下载弹窗，链接内的缩略图跟随外层原图链接打开。
+
+类型检查与489项测试通过。干净源码屏蔽`/usr/lib/chatgpt`和`/opt`后，构建、类型检查、1440px桌面及390px暗色Markdown浏览器验收通过。正式8765切换保留CLI `0.169.1`的共享daemon、通知、定时任务与原有转发；本机HTTP桌面及HTTPS手机尺寸逐张打开四图，均为4032×3024，原图下载字节一致，页面无脚本异常、本站资源失败或横向溢出。本次部署范围为本机。
 
 此前11月21日，汤少坤反馈对话和文件区的多种内容退回源码或显示不完整，要求按旧版行为检查，并主动寻找同类遗漏。随后明确要求接入发现的剩余能力，重新部署本机、同步GitHub并更新星曜；当晚富内容、文档与可视化修复已交付。
 
