@@ -1,13 +1,16 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: 11月21日v1.1.2分歧复核已完成并冻结NIMA重训；逐轮固定上一版标签对照，修订存新版本，分割SAM3已移除
+description: 11月22日v1.1.3已上线，4161张NIMA第19轮预测对照v1.1.2人工标签，422张分歧；交集筛选、连续翻页，修订存新版本
 status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
-  at: '2026-11-21T18:26:48+08:00'
+  at: '2026-11-22T11:52:32+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-22-classification-v113-nima-review
+    title: v1.1.3全量4161张预测与710张验证结果逐张一致，冻结v1.1.2人工基线，交集翻页改标验收及7860重载，10库逐表保留
+    author: agent:jarvis
   - resource: classification-severity-training.md
     title: v1.1.2复核完成后的冻结数据、固定划分与NIMA正式重训记录
     author: agent:jarvis
@@ -15,7 +18,7 @@ sources:
     title: 4161张NIMA全量预测、v1.1.1冻结基线核验、v1.1.2交集筛选翻页改标验收及7860切换，9个数据库备份并逐表保留
     author: agent:jarvis
   - resource: conversation://codex/01a1fd48-a2eb-7f23-87bb-fc4a87828b6d
-    title: 本人要求v1.1.2对比上一版标签、记录逐轮判错流程，随后确认复核完成并要求NIMA重训与移除分割SAM3
+    title: 本人要求逐轮对照上一版人工标签，完成v1.1.2后重训NIMA、移除分割SAM3，11月22日继续创建v1.1.3复核
     author: human:tang-shaokun
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-21-nima-review-navigation
     title: NIMA第13轮710张验证预测逐图核对、重度中度清单及缩略图、172项CPU与43项分类账号测试、连续翻页浏览器验证
@@ -133,7 +136,7 @@ sources:
 
 2026-11-13，汤少坤要求开发分类数据重标注网页，最初使用7861端口，技术栈沿用7860分割标注项目；核心界面为一张图片、原标注、模型预测和五个类别按钮，靠布局解释操作，省去说明性段落。同日进一步要求合并到7860，用左侧栏选择分类与分割标注。
 
-当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。2026-11-21 17:20，NIMA v1.1.2复核版完成切换，健康发布号为 `20261121-classification-v112-nima`，本次启动进程为4128544；迭代规则、数据与恢复记录见下方。分割v1.3相关试验见[自动标注小试](auto-annotation-pilot.md)。此前分类新轮次和新版界面于11月20日20:04上线，保留在下方历史记录；聚类发布及恢复记录见[多人协作](annotation-collaboration.md#聚类前后端优化发布2026-11-19已上线7860)，分区操作、聚类算法及测速见[分割编辑器](segmentation-editor.md)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
+当前统一工作台已在R740上线，监听 `127.0.0.1:7860`。入口源码位于 `/home/tsk/projects/cyanobacteria_mae/tools/annotation_workspace`。2026-11-22 11:52，分类新增NIMA v1.1.3复核版，运行main为 `85793204a42193905d8fb3ca2aedb3dc675e535f`，启动进程3680485；健康入口已列出v1.1.3，工作台发布号沿用 `20261121-current-selection-references`。迭代规则、数据与恢复记录见下方。分割v1.3相关试验见[自动标注小试](auto-annotation-pilot.md)。此前分类新轮次和新版界面于11月20日20:04上线，保留在下方历史记录；聚类发布及恢复记录见[多人协作](annotation-collaboration.md#聚类前后端优化发布2026-11-19已上线7860)，分区操作、聚类算法及测速见[分割编辑器](segmentation-editor.md)。数据布局沿用11月15日 `cea6272` 的隔离改造，网页使用独立 Python3.13.9、SQLite3.51.3 和 Gradio6.31 环境，训练依赖保持原配置。11月13日初版启动记录保留于 `/data1/tsk/cyanobacteria_mae/annotation-workspace-20261113/`；主目录原有 `luna_annotation` 未提交修改保留。当前数据位置与回迁约束见下方改造记录。
 
 左侧两个入口分别打开 `/classification/` 和 `/segmentation/`，页面保存在各自iframe中；切换保留当前图片、筛选、撤销状态与尚未保存的分割编辑。成员登录后按个人分工进入待办，对应版本和续标规则见[多人协作](annotation-collaboration.md#界面与分工简化2026-11-17已上线)；手机通过左上角菜单切换。分类继续使用正式库；2026-11-14上线的五级分割采用独立正式库，路径见下文。原7861分类服务在整合时暂留，同日按本人确认已关闭该服务及本机7861转发；分类和分割统一通过7860访问。关闭后已确认7860进程保持运行，两个页面配置与健康入口均正常。
 
@@ -196,7 +199,19 @@ R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69m
 3. 直接修改继承的上一版标签，修订保存到新的标注版本；上一版人工基线及本轮预测继续保留，改标后仍能沿原筛选结果浏览、回看和继续修改。
 4. 逐轮保留版本、预测来源与人工修改历史，便于回头查找反复出错的图片和类别组合。后续训练使用另行冻结、明确版本的人工标签。
 
-本次版本关系为 **v1.1.1人工基线 → NIMA预测对照 → v1.1.2人工复核修订**。v1.1.1已于11月20日冻结并用于训练；新一轮对比始终取该上一版标签。本人同日追加要求“记录一下这个流程，我就是要逐步迭代看看哪些图片容易出错，是我标错还是模型认错”。
+11月21日的版本关系为 **v1.1.1人工基线 → NIMA预测对照 → v1.1.2人工复核修订**。v1.1.1已于11月20日冻结并用于训练。本人同日追加要求“记录一下这个流程，我就是要逐步迭代看看哪些图片容易出错，是我标错还是模型认错”。11月22日继续按此流程创建下一轮v1.1.3。
+
+### v1.1.3 NIMA复核版（2026-11-22，已上线7860）
+
+本人要求“继续按上次1.1.2那样，弄个1.1.3，我准备检查一下”。本轮关系为 **v1.1.2有效人工标签 → v1.1.2数据训练的NIMA预测 → v1.1.3人工修订**。创建时在线v1.1.2与训练快照的4161张有效标签逐张一致，按 `coalesce(label, original_label)` 冻结，0—4级分布为 `[724,754,1883,686,114]`。新版本位于 `datasets/classification/annotations/v1.1.3/`，初始化4161张未复核；原标注写入固定的 `original_label`，本轮修改独立保存到v1.1.3的 `label`，v1.1.2保留原样。
+
+全量预测使用[本轮NIMA训练](classification-severity-training.md)验证Macro-F1最佳的第19轮EMA，检查点为 `classification-severity-v112-nima-20261121/runs/nima_emd/checkpoints/best_macro_f1.ckpt`。4161张中有422张人工与模型类别不同，最大一组为人工轻度、预测中度100张，其次为人工轻度、预测无明显水华85张。710张验证图的类别和概率与既有第19轮报告逐张完全一致。全量预测包含训练与既有测试来源，用于人工看图复核；本次未计算新的独立测试成绩。
+
+隔离全量数据库副本已验证轻度×中度100张交集、上一张/下一张、保存后回看并再次修改、改后保留原筛选组、刷新事件恢复位置及4161行版本化导出；正式库未写入测试标签。网页配置显示v1.1.3、上一版v1.1.2及“第19轮EMA”。本轮环境未提供可用浏览器RPC或X11桌面，验收通过真实Gradio事件绑定与登录后的HTTP接口完成；界面沿用上轮实现。
+
+预测入口移除只接受v1.1的限制，并按训练方法正确显示NIMA来源，源码提交 `85793204a42193905d8fb3ca2aedb3dc675e535f` 已从 `user/tangshaokun/classification-v113-nima-review` 快进合入R740本地main。181项项目CPU检查、27项分类导航检查、20项账号工作台检查及Ruff通过。重载前确认无客户端连接、无排队或运行中的标注任务，原有18个未提交或未跟踪文件均早于在跑服务启动；切换后10个数据库的标签、分割、历史、账号与分工逐表逐行保留，临时登录会话及登录尝试未做逐行比较。健康入口200并列出v1.1.3，匿名业务入口继续返回401。
+
+外部产物根为 `/data1/tsk/cyanobacteria_mae/classification-v113-nima-review-20261122/`，包含 `baseline/review.sqlite3`、`predictions/`、`prediction-verification.json`、`acceptance-results.json` 和已完成的 `deployment-plan.json`；`deploy-20261122T035210Z/` 保存10库备份、逐表核对及启动日志。恢复时先备份最新数据库，保留各版后续人工修改。任务工作树干净且无进程占用，Docker挂载查询仍无权限，按回收规则暂留。
 
 ### v1.1.2 NIMA复核版（2026-11-21，已上线7860）
 
