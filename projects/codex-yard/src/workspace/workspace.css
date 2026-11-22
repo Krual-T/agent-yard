@@ -852,6 +852,16 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-attachment-name span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .yard-source-attachment-download { position: absolute; inset: 0; border-radius: 16px; }
 .yard-source-attachment-remove { position: absolute; display: grid; place-items: center; inset: -2px -2px auto auto; width: 16px; height: 16px; border-radius: 50%; background: var(--color-text-primary); color: var(--color-surface); box-shadow: 0 0 0 2px var(--color-surface); }
+.yard-source-pasted-text { width: 208px; height: auto; min-height: 148px; }
+.yard-source-pasted-text > .yard-source-attachment-surface { height: 148px; }
+.yard-source-pasted-text-preview { flex: 1; min-height: 0; padding: 10px 10px 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; line-height: 1.4; color: var(--color-text-secondary); }
+.yard-source-pasted-text-info { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 8px 10px 4px; font-size: 11px; }
+.yard-source-pasted-text-info > span:last-child { color: var(--color-text-secondary); }
+.yard-source-pasted-text-actions { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 8px 6px; font-size: 11px; }
+.yard-source-pasted-text-actions button { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 4px; }
+.yard-source-pasted-text-actions button:hover { background: var(--color-background-secondary); }
+.yard-source-pasted-text-actions button:focus-visible { outline: 2px solid var(--color-ring); }
+.yard-source-pasted-text-actions button:disabled { opacity: .5; }
 @media (hover: hover) {
   .yard-source-attachment:not(:hover, :focus-within) .yard-source-attachment-remove { opacity: 0; }
 }

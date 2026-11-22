@@ -44,6 +44,8 @@
     "test:markdown:ui": "node scripts/verify-markdown-rendering.ts",
     "pretest:file-paste:ui": "npm run build:host",
     "test:file-paste:ui": "node scripts/verify-file-paste.ts",
+    "pretest:pasted-text:ui": "npm run build:host",
+    "test:pasted-text:ui": "node scripts/verify-file-paste.ts --pasted-text-only",
     "test:tablet:ui": "node --use-env-proxy scripts/verify-tablet-sidebar.ts",
     "pretest:workspace-pages:ui": "npm run build:host",
     "test:workspace-pages:ui": "node scripts/verify-workspace-pages.ts",

@@ -11,6 +11,7 @@ import { createNativeWorkbench } from '../src/native/server.ts';
 import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '../lib/codex-protocol.ts';
 import { record } from '../src/native/protocol.ts';
 import { deepseekModels } from '../src/native/deepseek-models.ts';
+import { savedSidechatInstructions } from '../src/native/browser-sidechat-threads.ts';
 import type { SidebarProject } from '../src/native/backend-sidebar-state.ts';
 import { composerInput } from '../src/workspace/composer-input.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
@@ -843,7 +844,8 @@ for await (const line of createInterface({input: process.stdin})) {
             assert.equal(children[0]!.attachedToThreadId, thread.id);
             assert.ok(!children[0]!.ephemeral);
             assert.equal(submitted.at(-1)?.threadId, childId);
-            assert.deepEqual(forks, [{ threadId: thread.id, attachToSource: true, ephemeral: false, excludeTurns: true }]);
+            assert.deepEqual(forks, [{ threadId: thread.id, attachToSource: true, ephemeral: false, excludeTurns: true,
+              developerInstructions: savedSidechatInstructions }]);
             assert.equal(await page.locator('[data-app-action-sidebar-thread-id="local:' + childId + '"]').count(), 0);
             await childEditor.fill('Keep the side chat draft.');
             await child.locator('.yard-source-labeled-tab[data-active="true"] > [data-app-shell-tab-close-button]').click();
