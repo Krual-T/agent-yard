@@ -108,6 +108,15 @@ Paste copied files into the composer or drop them onto it. Yard uploads the brow
 
 File paste requires the browser to expose file contents in its clipboard event. If it supplies only text or a path, select the file through the attachment menu.
 
+In the React composer, pasting at least 5,000 characters creates a `Pasted text.txt`
+attachment with an excerpt and character count. It uses the same local upload or
+SSH transfer as selected files. Completed pasted attachments survive draft reloads;
+failed uploads retain the original bytes for retry or removal. Up to 25,000
+characters can be moved back into the editor, including after reopening a draft.
+Pasted files are sent under `Files pasted by the user`; a paste-only submission
+states that the file contains the user's request. The full text remains in the
+file on the execution host. Reference documents keep their existing heading.
+
 ## File previews
 
 Both workspaces preview `.docx`, `.xlsx`, `.pptx` and PDF using checked-in rendering engines. The React workspace opens Office files read-only, isolates Word content in a frame with scripts disabled, and provides PDF page navigation, selectable text and zoom. Markdown (`.md` and `.markdown`) and HTML provide Preview / Source controls in the React workspace; CSV opens as source text. HTML opens in a sandboxed page; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 64 MiB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.

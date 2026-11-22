@@ -211,6 +211,8 @@ try {
   assert.equal(record(fork.params).attachToSource, true); assert.equal(record(fork.params).ephemeral, false);
   assert.ok(String(record(fork.params).developerInstructions).includes('You may rename this side conversation with the available set_thread_title tool.'));
   assert.ok(String(record(fork.params).developerInstructions).includes('Omit threadId so the tool targets this side conversation.'));
+  assert.ok(String(record(fork.params).developerInstructions).includes('Side chats omit the separate project field and field separator.'));
+  assert.ok(String(record(fork.params).developerInstructions).includes('The parent main chat keeps its own title format.'));
   const children = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id });
   assert.equal(children.data.length, 1);
   const id = children.data[0]!.id;

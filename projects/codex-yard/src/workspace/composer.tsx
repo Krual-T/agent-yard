@@ -14,7 +14,7 @@ import { browserAtoms, deleteQueuedSubmission, enqueueMessage, interruptTurn, re
   stageComposerFile, WorkspaceRequestError, writeAtom, type QueuedSubmission, type SubmissionOptions } from './host.ts';
 import { ComposerToolbar, FullAccessNotice, useComposerOptions } from './composer-options.tsx';
 import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './composer-attachments.tsx';
-import { composerInput, type PromptAttachment } from './composer-input.ts';
+import { composerInput, pastedTextThreshold, type PromptAttachment } from './composer-input.ts';
 import { pluginMentionMarkup, pluginMentionPath, pluginMentionSegments, validPluginId, type OutputType, type PluginMention } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 import { AsyncQuestionPanel, useAsyncQuestionOpen } from './async-questions.tsx';
@@ -65,10 +65,14 @@ function draftFiles(scope: string): PromptAttachment[] {
   const files = record(browserAtoms()[draftFilesKey])[scope];
   if (!Array.isArray(files)) return [];
   return files.flatMap(value => {
-    const { name, path, image, generatedImage } = record(value);
+    const { name, path, image, generatedImage, pastedText } = record(value);
     const generated = record(generatedImage);
+    const pasted = record(pastedText);
     return typeof name === 'string' && typeof path === 'string' && path.startsWith('/') && typeof image === 'boolean'
-      ? [{ name, path, image, ...(image && typeof generated.id === 'string' && typeof generated.label === 'string'
+      ? [{ name, path, image, ...(!image && pastedText && typeof pastedText === 'object' ? { pastedText: {
+        ...(Number.isSafeInteger(pasted.characterCount) && Number(pasted.characterCount) >= 0 ? { characterCount: Number(pasted.characterCount) } : {}),
+        ...(typeof pasted.preview === 'string' ? { preview: pasted.preview.slice(0, 500) } : {}),
+      } } : {}), ...(image && typeof generated.id === 'string' && typeof generated.label === 'string'
         && Array.isArray(generated.comments) ? { generatedImage: { id: generated.id, label: generated.label,
           comments: generated.comments.flatMap(value => {
             const comment = record(value);
@@ -461,6 +465,27 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     return () => { view.current = null; editor.destroy(); };
   }, [scope, label, historyScope]);
 
+  useEffect(() => {
+    const added = attachments.items.flatMap(row => row.file?.pastedText &&
+      !recoveredFiles.current.some(file => file.path === row.file!.path) ? [row.file] : []);
+    if (!added.length) return;
+    recoveredFiles.current = [...recoveredFiles.current, ...added];
+    void saveDraftFiles(scope, recoveredFiles.current).catch(console.error);
+  }, [attachments.items, scope]);
+
+  async function restorePastedText(id: string) {
+    const editor = view.current;
+    if (!editor || busy.current || editor.composing) return;
+    const text = await attachments.readPastedText(id);
+    if (text === undefined || view.current !== editor || busy.current || editor.composing) return;
+    // A paste may contain several paragraphs; replace the selection with the
+    // whole slice so line breaks and undo history survive moving it back.
+    const slice = content(text).slice(0);
+    editor.dispatch(closeHistory(editor.state.tr).replaceSelection(slice).scrollIntoView());
+    editor.focus();
+    removeAttachments([id]);
+  }
+
   function removeAttachments(ids: readonly string[], sentPaths?: readonly string[]) {
     const paths = sentPaths ?? attachments.items.filter(item => ids.includes(item.id)).map(item => item.file?.path);
     const next = recoveredFiles.current.filter(file => !paths.includes(file.path));
@@ -693,8 +718,17 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     onSubmit={event => { event.preventDefault(); void submit(); }}
     onPasteCapture={event => {
       if (blocked) return;
+      const text = event.clipboardData.getData('text/plain');
+      const editor = view.current;
+      if (text.length >= pastedTextThreshold && editor && event.target instanceof Element && editor.dom.contains(event.target)) {
+        event.preventDefault();
+        if (status !== 'idle' || editor.composing) return;
+        attachments.addPastedText(text);
+        if (!editor.state.selection.empty) editor.dispatch(closeHistory(editor.state.tr).deleteSelection());
+        return;
+      }
       const files = Array.from(event.clipboardData.files);
-      if (!files.length || event.clipboardData.getData('text/plain').trim()) return;
+      if (!files.length || text.trim()) return;
       event.preventDefault();
       attachments.add(files);
     }}
@@ -742,6 +776,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
         {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
             error={row.error} retry={() => attachments.retry(row.id)}
+            pastedText={row.pastedText ?? row.file?.pastedText}
+            restoreText={status === 'idle' ? () => restorePastedText(row.id) : undefined}
             remove={() => removeAttachments([row.id])} />)}
         </div>}
         <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout={layout} data-composer-spacing="default"
