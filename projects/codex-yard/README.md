@@ -118,6 +118,8 @@ Superscripts support `<sup>2</sup>` and `^2^` in conversations and Markdown file
 
 Markdown file previews load image references through Yard's file transport on the document's local or registered SSH host. Absolute paths, paths relative to the Markdown file, `file://` URLs, URL-encoded names and reference-style images are supported.
 
+Click images in conversations or Markdown previews to open a zoomable viewer. Explicit file links also open temporary outputs outside the project directory on the selected host. Automatic output discovery collects files inside the conversation's project directory.
+
 Self-contained `http://localhost:<port>/*.html` links from local conversations also open through Yard, so a visiting computer or tablet reads the page on the Yard machine. These pages use the same 64 MiB ceiling and sandbox as HTML file previews. Yard does not forward browser credentials or follow redirects. Other local services use automatic Tailscale previews when configured, or manual Port forwarding. Inline conversation visualizations retain their separate 5 MB limit. The React workspace renders `visualize` references with the original HTML kit, saves interaction state across reloads, follows appearance changes and preserves the page when expanded. Follow-up prompts and external links require confirmation.
 
 Binary document reads use HTTP, so they do not inherit the JSON WebSocket's 10 MiB read limit. The HTTP transfer ceiling is 64 MiB; each viewer can request a smaller limit (the Office importer requests 40 MiB). Text/RPC reads retain their existing 10 MiB limit. Registered SSH hosts use the same bounded reads and retain their selected host identity. Downloads preserve the original file bytes.

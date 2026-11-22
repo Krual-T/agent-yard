@@ -8,7 +8,7 @@ import { McpCallOutput } from './mcp-call-output.tsx';
 import { McpAppCard } from './mcp-app.tsx';
 import { mcpAppUri } from './mcp-app-model.ts';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
-import { workspaceOutputFromLink } from './output-types.ts';
+import { outputFromLink } from './output-types.ts';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
 import { insertRequestActivity, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from './turn-request-activity.ts';
@@ -339,7 +339,7 @@ function SummaryCaption({ item }: { item: ThreadItemSummary }) {
 
 function ReadFileRow({ path, name }: { path: string; name: string }) {
   const workspace = useContext(WorkspaceOutputLinks);
-  const file = workspace && workspaceOutputFromLink(path, workspace.cwd);
+  const file = workspace && outputFromLink(path, workspace.cwd);
   return <div className="yard-source-activity-search">
     <WorkspaceIcon name="toolRead" /><span>Read {file && workspace ? <button type="button" title={path}
       className="yard-source-activity-file-link" onClick={() => workspace.open(file)}>{name}</button> : name}</span>

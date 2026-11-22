@@ -1,7 +1,7 @@
 import { decodeHTML } from 'entities';
 import { Lexer, Marked, walkTokens, type Token, type Tokens } from 'marked';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
-import { workspaceOutputFromLink, type OutputFile } from './output-types.ts';
+import { outputFromLink, type OutputFile } from './output-types.ts';
 
 // Keep the message parser separate from output discovery and Marked's globals.
 // Math runs before escape/text tokens and never changes fenced or inline code.
@@ -75,6 +75,7 @@ export function latestReasoningHeading(summary: string): string | null {
 
 export function linkedWorkspaceOutputs(turns: TurnSummary[], cwd: string) {
   if (!cwd.startsWith('/') || cwd === '/') return [];
+  const directory = cwd.replace(/\/+$/, '') + '/';
   const found = new Map<string, OutputFile>();
   let remaining = 256 * 1024;
   for (let i = turns.length - 1; i >= 0 && remaining > 0 && found.size < 16; i--) {
@@ -88,8 +89,8 @@ export function linkedWorkspaceOutputs(turns: TurnSummary[], cwd: string) {
       if (!text.includes('[')) continue;
       walkTokens(Lexer.lex(text), token => {
         if (found.size >= 16 || (token.type !== 'link' && token.type !== 'image')) return;
-        const file = workspaceOutputFromLink(token.href, cwd);
-        if (file && !found.has(file.path)) found.set(file.path, file);
+        const file = outputFromLink(token.href, cwd);
+        if (file?.path.startsWith(directory) && !found.has(file.path)) found.set(file.path, file);
       });
     }
   }

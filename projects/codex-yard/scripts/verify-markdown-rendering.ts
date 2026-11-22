@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
@@ -14,6 +15,9 @@ const narrow = process.argv.includes('--narrow');
 const output = resolve(process.env.AGENTS_MARKDOWN_EVIDENCE ?? '.local/markdown-rendering/' + (reference ? 'reference' : 'source') + (narrow ? '-narrow' : ''));
 await mkdir(output, { recursive: true });
 const root = await mkdtemp('/tmp/yard-markdown-');
+const temporaryOutputs = await mkdtemp('/tmp/yard-image-outputs-');
+const originalPath = join(temporaryOutputs, 'original.svg');
+await writeFile(originalPath, '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"><rect width="96" height="48" fill="purple"/></svg>');
 await mkdir(join(root, 'data'));
 const diagram = 'flowchart LR\n  A[Start] --> B[Finish]';
 const table = '| Name | Count |\n| :--- | ---: |\n| Alpha | 42 |';
@@ -26,7 +30,12 @@ await writeFile(join(root, 'picture.svg'), '<svg xmlns="http://www.w3.org/2000/s
 const answer = ['# Rendering fixture', 'A &amp; B<br>Next line.', superscripts, '- [x] Done\n- [ ] Pending', table,
   '```ts\nconst answer = 42;\n```', '```mermaid\n' + diagram + '\n```',
   '```html\n<h1>Inline HTML</h1><button onclick="this.textContent=\'Clicked\'">Click code</button>\n```', '\\(x^2\\)\n\n\\[\\frac{1}{2}\\]',
-  '[Open Markdown](./report.md)\n\n[Open HTML](./page.html)'].join('\n\n');
+  '[Open Markdown](./report.md)\n\n[Open HTML](./page.html)',
+  ...(!reference ? ['![Temporary preview](' + originalPath + ')',
+    '[Open temporary original](' + originalPath + ')',
+    '[Open file URL original](' + pathToFileURL(originalPath).href + ')',
+    '[Open sandbox original](sandbox:' + originalPath + ')',
+    '[![Linked preview](' + originalPath + ')](' + originalPath + ')'] : [])].join('\n\n');
 const fake = await createFakeCodex(root);
 fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
@@ -72,6 +81,32 @@ async function openChat() {
 }
 try {
   await openChat();
+  if (!reference && !probe) {
+    const inline = transcript.getByRole('img', { name: 'Temporary preview', exact: true });
+    await inline.scrollIntoViewIfNeeded();
+    await inline.evaluate(image => (image as HTMLImageElement).decode());
+    assert.equal(await inline.evaluate(image => (image as HTMLImageElement).naturalWidth), 96);
+    await transcript.getByRole('button', { name: 'Temporary preview', exact: true }).click();
+    const imagePreview = page.getByRole('dialog', { name: 'Image preview', exact: true });
+    const enlarged = imagePreview.getByRole('img', { name: 'Temporary preview', exact: true });
+    await enlarged.evaluate(image => (image as HTMLImageElement).decode());
+    const initialWidth = await enlarged.evaluate(image => image.getBoundingClientRect().width);
+    await imagePreview.getByRole('button', { name: 'Zoom in image', exact: true }).click();
+    assert.ok(await enlarged.evaluate(image => image.getBoundingClientRect().width) > initialWidth);
+    await imagePreview.getByRole('button', { name: 'Close image preview', exact: true }).click();
+    await imagePreview.waitFor({ state: 'detached' });
+    for (const label of ['Open temporary original', 'Open file URL original', 'Open sandbox original', 'Linked preview']) {
+      await transcript.getByRole('button', { name: label, exact: true }).click();
+      const original = page.getByRole('img', { name: 'original.svg', exact: true });
+      await original.evaluate(image => (image as HTMLImageElement).decode());
+      assert.equal(await original.evaluate(image => (image as HTMLImageElement).naturalWidth), 96);
+      await page.getByRole('button', { name: 'Close original.svg tab', exact: true }).click();
+    }
+    assert.equal(await transcript.locator('[role="button"] button').count(), 0);
+    checks.push('Temporary images render inline, open a zoomable preview and explicit absolute, file URL and sandbox links open their original outside the project');
+    await page.screenshot({ path: join(output, 'temporary-image.png') });
+    await openChat();
+  }
   await transcript.locator('table').first().evaluate(element => element.scrollIntoView({ block: 'center' }));
   report.static = await transcript.evaluate(element => ({ text: element.textContent,
     checkboxes: [...element.querySelectorAll('input[type="checkbox"]')].map(input => (input as HTMLInputElement).checked),
@@ -235,6 +270,7 @@ try {
 } finally {
   await writeFile(join(output, 'page.txt'), await page.locator('body').ariaSnapshot());
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
-  await browser.close(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true });
+  await browser.close(); await app.close(); await fake.close();
+  await Promise.all([rm(root, { recursive: true, force: true }), rm(temporaryOutputs, { recursive: true, force: true })]);
   console.log(JSON.stringify(report));
 }

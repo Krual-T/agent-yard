@@ -55,16 +55,15 @@ export function attachmentUrl(hostId: string, path: string, download = false, na
   return '/api/files/' + (download ? 'download?' : 'content?') + query;
 }
 
-export function workspaceOutputFromLink(href: string, cwd: string): OutputFile | undefined {
+/** Explicit file links resolve on the selected host, including temporary outputs. */
+export function outputFromLink(href: string, cwd: string): OutputFile | undefined {
   if (!cwd.startsWith('/') || cwd === '/') return;
   try {
     const base = new URL('file://' + cwd.replace(/\/+$/, '').split('/').map(encodeURIComponent).join('/') + '/');
-    const directory = decodeURIComponent(base.pathname);
-    if (directory === '/') return;
     const url = new URL(href.startsWith('sandbox:/') ? href.slice('sandbox:'.length) : href, base);
     if (url.protocol !== 'file:' || url.host || /%2f|%5c/i.test(url.pathname)) return;
     const path = decodeURIComponent(url.pathname);
-    if (!path.startsWith(directory) || /[\x00-\x1f\\]/.test(path)) return;
+    if (/[\x00-\x1f\\]/.test(path)) return;
     const name = path.slice(path.lastIndexOf('/') + 1);
     const preview = outputPreview(name);
     if (preview || outputFormats.download.test(name)) return { path, name, preview };
