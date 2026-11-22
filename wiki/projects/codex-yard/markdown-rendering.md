@@ -1,13 +1,21 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月22日本机85614932修复临时原图链接和正文图片放大，489项测试及四张原图线上复验通过；含此前富内容修复
+description: 11月23日定位原生文件引用漏渲染，固定Codex回复组件确认8类适配缺口，诊断已复现，修复待实施；保留此前Markdown与图片修复
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-22T11:50:13+08:00'
+  at: '2026-11-23T00:38:27+08:00'
 sources:
+  - id: native-reply-feedback-20261123
+    resource: conversation://codex/01a20415-8917-76c3-8a09-52ded964d421
+    author: human:tang-shaokun
+    title: 截图反馈Word成稿回复中的文件入口未显示，要求排查并盘点同类应用接入缺口
+  - id: native-reply-audit-20261123
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/rich-reply-audit-20261123/report.md
+    author: agent:jarvis
+    title: 正式8a7e25e8资源的隔离浏览器复现、原版19个指令注册与特殊链接分派对照
   - id: temporary-image-feedback-20261122
     resource: conversation://codex/01a20147-adef-7070-8bff-2fab61d69122
     author: human:tang-shaokun
@@ -69,6 +77,31 @@ sources:
     author: agent:jarvis
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
+
+## 原生文件引用与回复组件漏接（2026-11-23，待修复）
+
+本人截图中的Word交付回复已保存，但`:codex-file-citation{…}`被当作普通文字显示，文件卡片缺失。成稿存在，321,403字节，正式文件接口HEAD返回200。接入的Word、PDF、表格Skill要求使用这种原生引用，幻灯片Skill在宿主支持时也使用它；四类制品共用同一处渲染缺口。
+
+原因位于React迁移后的消息解析和展示：`output-files.ts`仅扩展可视化、公式与上标，`message-markdown.tsx`没有原生冒号指令分派；Outputs另用普通Markdown链接扫描，也漏掉原生引用。原版的指令注册表没有完整迁入，现有Markdown验收未覆盖这些输入。
+
+以固定UI`26.1013.40934`的Codex对话注册表和特殊链接分派为范围，按用户可见能力确认8类缺口，含本次文件引用，另外还有7类：
+
+| 缺口 | 格式与当前后果 |
+| --- | --- |
+| 文件及代码位置引用 | `codex-file-citation`及旧式行号引用露出原文，Outputs不收录；普通代码文件链接也可能退化成文字 |
+| 原生可视化引用 | `codex-inline-vis`露出原文；已有`visualize…`格式正常 |
+| 制品模板卡片 | `artifact-template`没有模板展示和操作 |
+| 建议任务卡片 | `task-stub`没有任务入口 |
+| 页面预览卡片 | `page-preview`没有卡片或原版回退链接 |
+| 折叠详情 | `github-details`没有折叠控件 |
+| 特殊链接 | 应用、插件、会话和页面链接保留文字，丢失点击动作 |
+| 控制标记隐藏 | 原版应隐藏的13种指令在正文中露出原文 |
+
+原版Codex基础注册与条件可视化注册共19种名称：6种有可见组件，13种返回空。另一个分派处理特殊链接。这是当前Codex对话展示的定向盘点，整个App及ChatGPT业务能力另有范围。
+
+用正式部署`8a7e25e8`的构建资源、一次性协议夹具和隔离Chromium复现：7个样例覆盖6种组件及旧式代码引用，均露出原文；13种隐藏指令均可见；应用、插件、会话、页面和代码文件链接均没有link/button。原生引用的Outputs为空，普通Markdown引用可被识别；普通文件预览和已接入的可视化按钮交互通过，页面脚本异常为0。本轮完成诊断，产品代码与正式服务未变更。后续优先统一原生指令解析、正文展示与Outputs发现，再接回组件和特殊链接。详细注册清单、结果和截图见[诊断材料](../../../projects/codex-yard/.local/rich-reply-audit-20261123/report.md)。
+
+## 此前Markdown与图片修复
 
 2026年11月22日，本机图片显示修复已部署`85614932`。此前上标与文件frontmatter的公开版为`86e9a205`，星曜运行版本见[星曜部署记录](../../infrastructure/dcf-xingyao-yard.md)。
 
