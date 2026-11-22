@@ -5,8 +5,16 @@ description: 下载五篇蓝藻论文并比较引言；11月22日第一章改为
 status: draft
 generated:
   by: process:codex
-  at: 2026-11-22T14:23:39+08:00
+  at: 2026-11-22T15:36:11+08:00
 sources:
+  - id: chapter-one-applied-closing-feedback
+    resource: conversation://codex/01a1fea9-8ab1-7440-9993-21c88606f739
+    author: human:tang-shaokun
+    title: 本人建议删去题目用词解释，以实际需求、研究工作和业务支撑收束第一章
+  - id: implementation-plan-applied-context
+    resource: ../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx
+    author: project-document
+    title: 本轮经AnyDoc核读第1.1、1.2及2.3节，确认太湖业务目标及面积换算所需的信息
   - id: chapter-one-selection-rationale-feedback
     resource: conversation://codex/01a1fea9-8ab1-7440-9993-21c88606f739
     author: human:tang-shaokun
@@ -20,7 +28,7 @@ sources:
     author: human:tang-shaokun
     title: 本人对开题整体叙事不满意，要求实际下载蓝藻论文精读Introduction，先重写第一章并提出两类挑战的叙事
   - id: chapter-one-draft-artifact
-    resource: s3://lifekernel/data/wiki/cyanobacteria-proposal-literature/introduction-reading-20261121/chapter-1-draft.md?versionId=4ae0dcf7-466d-4092-84b6-f6920d58e743
+    resource: s3://lifekernel/data/wiki/cyanobacteria-proposal-literature/introduction-reading-20261121/chapter-1-draft.md?versionId=16cc44e1-705b-40cd-b07b-b15a14f1ba96
     author: process:codex
     title: 第一章候选Markdown固定版本，已完整回读核对
   - id: wang-2023-publisher
@@ -119,7 +127,11 @@ Schloer稿件的AnyDoc结果丢失Introduction标题，并有双栏段落交错�
 
 ## 本章采用的叙事
 
-先说明水华监测要获取位置、范围和程度；再介绍无人机RGB输入及两类输出：整图表观严重程度、像素局部覆盖程度。随后直接从实际任务展开复杂成像条件与程度判读两类挑战，引出拟研究内容和题目。第一章已删除逐篇论文介绍、模型名称比较和论文引文。
+先说明水华监测要获取位置、范围和程度；再介绍无人机RGB输入及两类输出：整图表观严重程度、像素局部覆盖程度。随后直接从实际任务展开复杂成像条件与程度判读两类挑战，引出拟研究内容，结尾落到太湖监测需求、程度与分布信息的输出及业务支撑。拟题保留在文首。第一章已删除逐篇论文介绍、模型名称比较和论文引文。
+
+11月22日本人进一步建议删除结尾对题目用词的解释，提供了面向太湖流域水文水资源监测中心、侧重分割与实际面积量化的示例。当前候选借鉴其需求、工作和价值的结构，按本人的自适应感知与有序分级两项研究表述分类、分割及程度信息输出。该机构名称来自本人本轮示例，正文以面向其监测需求的方式表述，未据此更新项目正式合作单位或合同主体记录。
+
+本轮用固定AnyDoc运行时转换并核读了项目目录中的实施方案。其第1.1、1.2节将太湖水华监测、预警研判与治理调度列为应用目标，第2.3节说明面积测算需要将分割像素与无人机航拍参数结合。结尾据此围绕视觉信息对监测应用的支撑收束；面积算法作为项目既有范围，由实施方案及[交付记录](../../projects/cyanobacteria/delivery-and-report.md)维护。
 
 第一类挑战来自成像条件。反光遮蔽颜色纹理，暗光削弱细节，低对比减小水华与清水的差异；这些机制分别连接到整图误判、区域遗漏、误检和边界偏移。本课题的研究问题是蓝藻场景下的专家互补、选择可行性与实际执行开销。专家选择／条件计算的已有方法留存在本页及主文献记录，供第二章组织。
 
