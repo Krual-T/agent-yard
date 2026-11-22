@@ -1,13 +1,19 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: 11月22日v1.1.3已上线，4161张NIMA第19轮预测对照v1.1.2人工标签，422张分歧；交集筛选、连续翻页，修订存新版本
+description: 11月22日本人确认v1.1.3改标完成；14:16冻结4161张，相对v1.1.2改级111张，专家诊断使用该版并单列三张口头判级差异
 status: stable
 tags: [cyanobacteria, classification, segmentation, annotation, gradio]
 generated:
   by: agent:jarvis
   at: '2026-11-22T11:52:32+08:00'
 sources:
+  - resource: conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91
+    title: 本人确认v1.1.3改标完成并授权分析，另给出四张中度偏重的看图判断
+    author: human:tang-shaokun
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-22-minority-data-v113
+    title: 14:16只读冻结v1.1.3，4161张有效标签、111张改级及三张口头判级差异核查
+    author: agent:jarvis
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-22-classification-v113-nima-review
     title: v1.1.3全量4161张预测与710张验证结果逐张一致，冻结v1.1.2人工基线，交集翻页改标验收及7860重载，10库逐表保留
     author: agent:jarvis
@@ -201,9 +207,11 @@ R740 loopback HTTP抽查5张图，元数据请求的样本中位耗时从995.69m
 
 11月21日的版本关系为 **v1.1.1人工基线 → NIMA预测对照 → v1.1.2人工复核修订**。v1.1.1已于11月20日冻结并用于训练。本人同日追加要求“记录一下这个流程，我就是要逐步迭代看看哪些图片容易出错，是我标错还是模型认错”。11月22日继续按此流程创建下一轮v1.1.3。
 
-### v1.1.3 NIMA复核版（2026-11-22，已上线7860）
+### v1.1.3 NIMA复核版（2026-11-22，已上线且本人确认改标完成）
 
 本人要求“继续按上次1.1.2那样，弄个1.1.3，我准备检查一下”。本轮关系为 **v1.1.2有效人工标签 → v1.1.2数据训练的NIMA预测 → v1.1.3人工修订**。创建时在线v1.1.2与训练快照的4161张有效标签逐张一致，按 `coalesce(label, original_label)` 冻结，0—4级分布为 `[724,754,1883,686,114]`。新版本位于 `datasets/classification/annotations/v1.1.3/`，初始化4161张未复核；原标注写入固定的 `original_label`，本轮修改独立保存到v1.1.3的 `label`，v1.1.2保留原样。
+
+11月22日下午，本人明确“1.1.3我改标好了，你可以用这个分析”。专家诊断于14:16:56只读冻结4161张，有效标签分布为`[710,707,1968,666,110]`；本轮382张有保存记录，相对v1.1.2改级111张。训练／验证的固定来源分别为2128／710张，沿用日期隔离。三张当前口头判为中度偏重的图在快照仍继承4，主评分保留版本值，另列口头复核评分。冻结来源、编号及完整结果统一见[专家训练中的重度标签复核](../../research/cyanobacteria-ordinal-classification/minority-data-20261122/调研报告.md)，训练以该版的明确冻结标签为准。
 
 全量预测使用[本轮NIMA训练](classification-severity-training.md)验证Macro-F1最佳的第19轮EMA，检查点为 `classification-severity-v112-nima-20261121/runs/nima_emd/checkpoints/best_macro_f1.ckpt`。4161张中有422张人工与模型类别不同，最大一组为人工轻度、预测中度100张，其次为人工轻度、预测无明显水华85张。710张验证图的类别和概率与既有第19轮报告逐张完全一致。全量预测包含训练与既有测试来源，用于人工看图复核；本次未计算新的独立测试成绩。
 
@@ -265,6 +273,8 @@ R740独立分支 `user/tangshaokun/classification-nima-review-navigation` 已提
 预测、完整副本预演、测试日志、界面截图和切换记录统一保存在R740 `/data1/tsk/cyanobacteria_mae/classification-disagreement-review-20261120/`：`predictions/`为全量预测，`validation/`为截图与浏览器验收，`handoff.json`、`delivery-status.json`已更新为实际上线状态，`post-deploy-checks.json`保存正式只读核验。成功切换目录为 `deploy-20261120T120440Z/`，含旧源码、7个数据库的`backup/`、运行日志、逐表保留结果和`restore.txt`；分类新轮次另有正式版本下的 `backups/before-review-round-20261120T120449299442Z/review.sqlite3`。任务工作树和临时预览此前已回收，主题分支保留；本轮没有待执行的切换，勿重复重置。恢复前先停止写入并备份全部当前库，保留本轮后续新增的人工决定。
 
 ## 当前分类标签
+
+11月22日，本人补充了中度偏重样例的看图判断。相关稳定编号、3／4级边界信息、工作台修订状态与指标复算统一见[专家训练中的重度标签复核](../../research/cyanobacteria-ordinal-classification/minority-data-20261122/调研报告.md)。后续冻结训练标签时一并核对该复核记录。
 
 **2026-11-21，本人确认v1.1.2已经标注完成，要求使用NIMA重新训练。** 本轮分歧图的人工决定和上一版继承标签已冻结为独立v1.1.2训练快照；18:22正式训练启动，标签分布、固定日期划分与进程入口见[v1.1.2 NIMA重训](classification-severity-training.md#v112nima原图重训2026-11-211822已启动)。在线库继续独立保存后续修订。
 
