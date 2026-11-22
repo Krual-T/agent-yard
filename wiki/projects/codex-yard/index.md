@@ -15,3 +15,4 @@
 * [Yard 左侧边栏开合与过渡动画](sidebar-toggle-performance.md) - 11月21日19:07手机侧栏82%推开布局与跟手滑动已部署8765，线上开合、左右拖动及草稿保留验收通过
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
 * [Yard 状态归属与后端复用](thread-state-ownership.md) - 后端状态归属、预热生命周期与重复项目；11月21日修复侧栏折叠漏看运行对话和长对话已读蓝点残留
+* [Yard 对话、侧栏与文件的原生对齐审查](ui-parity-audit-20261123.md) - 11月23日复现首条消息消失、Summary遗漏旧文件、空侧聊持久化和右栏硬切，补查计划、状态、附件与左栏差异；仅审查，修复待实施
