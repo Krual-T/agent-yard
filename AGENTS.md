@@ -48,8 +48,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [蓝藻单次日期折外路由对照：A100 与 batch 24](wiki/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) — 11月23日A100调度恢复，保留首位末轮权重；严格折外暗光在570个监测变体上F1为67.29%、重度6/9，第二位样本内暗光已接续
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月22日统一开题报告完成两轮语言优化，精简防御性表述与空泛总结、解释术语；五章、两图及33篇文献统一维护
-- [蓝藻单次日期折外路由对照：A100 与 batch 24](wiki/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) — 11月22日本人指定本轮六位临时教师均用batch 24、停用3090；A100新队列从公共权重重训，保留旧轮检查点
 - [蓝藻分割操作与判级参照设计](wiki/projects/cyanobacteria/segmentation-reference-stars.md) — 11月22日17:38参照选区改为与分割同色的半透明覆盖，共用透明度控件；0至4级纵向全展开，五版与手机验证通过并上线
 - [蓝藻标注工作台：多人协作](wiki/projects/cyanobacteria/annotation-collaboration.md) — 11月22日16时16分39bdc41上线7860，管理员可直接修改其他成员标注，十库逐表保留，正式权限与E0就绪核验通过
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
