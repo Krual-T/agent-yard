@@ -1,7 +1,7 @@
 ---
 type: Integration Note
 title: Codex 对话标题插件：标题格式、侧栏主题与运行维护
-description: '11月21日本机与DCF星曜WSL已安装0.5.9+local.20261121，三个Hook受信任；标题与独立侧栏主题规则及图标偏好已同步'
+description: '11月22日本人确认标题只留图标和任务短句；本机0.5.9+local.20261122已安装、热加载并重新信任三个Hook，星曜仍为11月21日版本'
 tags:
 - codex
 - plugin
@@ -9,6 +9,18 @@ tags:
 - workflow
 status: stable
 sources:
+- id: title-format-preference-20261122
+  resource: conversation://codex/01a20275-6812-7710-9968-c8e380b874b1
+  author: human:tang-shaokun
+  title: 明确标题去掉项目字段，并批准重新信任本机新版三个Hook
+- id: title-format-implementation-20261122
+  resource: git://codex-task-title-organizer/e54354a
+  author: agent:jarvis
+  title: Skill、Hook提示、样式示例和侧栏路由统一改成标记加任务短句
+- id: title-format-runtime-20261122
+  resource: file:///home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261122-title-format/verified.json
+  author: agent:jarvis
+  title: 本对话实际后端热加载、三个Hook受信任及新版Skill识别回执
 - id: title-plugin-deployment-20261121
   resource: command://codex-plugin/2026-11-21-local-and-dcf-wsl-install
   author: agent:jarvis
@@ -23,20 +35,30 @@ sources:
   title: 拆分前原文及完整来源
 generated:
   by: agent:jarvis
-  at: '2026-11-06T23:09:00+08:00'
+  at: '2026-11-22T17:17:06+08:00'
 ---
 
 # Codex 对话标题插件：标题格式、侧栏主题与运行维护
 
 ## 记录导航
 
-本轮标题格式与侧栏主题见下节；后文标注2026-10-20的安装与上游状态保留当时记录，上游PR的后续状态需实时回查。10月18—20日的故障、修复与阶段验证移至[Hook修订历史](codex-task-title-organizer/hook-history.md)，现行偏好与维护入口继续保留在本页。
+现行标题格式与本机部署见下节，11月21日的字段方案和部署保留为历史基线；后文标注2026-10-20的安装与上游状态保留当时记录，上游PR的后续状态需实时回查。10月18—20日的故障、修复与阶段验证移至[Hook修订历史](codex-task-title-organizer/hook-history.md)。
 
-## 侧栏主题（2026-11-21确认）
+## 当前标题格式与本机部署（2026-11-22）
+
+本人明确“标题里去掉项目，只留图标和任务短句”。现行格式为 `图标 任务短句`，继续使用下方自定义语义图标表。任务短句保留具体动作、对象和必要条件；项目名在需要说明任务对象时可自然进入句子，独立项目字段及其分隔符退出生成规则。侧栏继续按问题主题组织，主题由任务短句推断。
+
+本机市场源码 `main@e54354a` 同步修改 Skill、Hook 提醒、样式示例、插件描述和侧栏规则，删除项目或日期兜底要求。61项现有测试及Skill格式校验通过。通过原生CLI安装 `0.5.9+local.20261122`，8个安装文件与源码一致。
+
+在 `thread/loaded/list` 确认本对话属于实际活动后端后，先热加载配置；三个Hook因包内容变化返回 `modified`。本人逐项范围授权“确认，信任本机新版三个 Hook”后，以原生 `config/batchWrite` 只更新这三个Hook的信任值并热加载，复查全部为 `enabled=true, trustStatus=trusted`，`skills/list` 已识别新版路径。当前对话的改名工具也返回了新格式标题。本轮未重启服务、批量改历史标题或同步星曜；星曜仍沿用下方11月21日版本。
+
+执行命令、工具匹配器和2/4/10检查点保持现有定义。安装前配置和运行回执保存在 `/home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261122-title-format/`；旧版安装缓存保留，回退时通过原生CLI恢复旧包并按其实际内容重新核对信任值。
+
+## 侧栏主题与旧字段方案（2026-11-21）
 
 汤少坤确认侧栏分组主题独立于对话标题，围绕当前问题组织，不必按固定领域分类得很细，也不要求等于标题中的某一段。[本人确认](conversation://codex/01a1fc22-ff42-7583-b886-1ef01744c2b6)
 
-同轮本人选定保留图标、项目和最后的任务描述字段，目标格式为 `图标 项目｜任务短句`。最后一段应以一个短句完整、清晰地陈述任务要做什么，并关注动词、宾语、名词及其限定、主语等语法成分，使任务含义明确。独立领域、工作类型和固定的“对象：目的”拆分退出新格式。
+同轮本人当时选定保留图标、项目和最后的任务描述字段，目标格式为 `图标 项目｜任务短句`；11月22日已改为上节的单短句格式。任务短句应完整、清晰地陈述任务要做什么，并关注动词、宾语、名词及其限定、主语等语法成分，使任务含义明确。独立领域、工作类型和固定的“对象：目的”拆分退出生成规则。
 
 Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐必要范围、条件或目标；执行者影响含义时写出主语，其余情况使用自然且无歧义的省略。该规则与此前已认可的执行顺序调整一起修改到本机市场源码，提交 `ad988a9`。
 
@@ -47,9 +69,9 @@ Jarvis据此将生成规则写为：使用具体动作和明确对象，补齐�
 - 现有分组无法容纳且能形成可复用主题时，才在已配置的新建权限、允许名单和数量上限内创建新组；主题或目的分组不明确时保持原位置。
 - 自动归组保持共享分组名稳定；对话主线实质变化时调整它的归属，单纯切换工作阶段继续留在原主题。已有分组改名作为本人明确要求的单独操作处理。
 
-侧栏规则提交为 `b1990a5`，61项现有回归及Skill格式校验通过。源码位于 `/home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer` 的 `main`，后续按本人要求同步安装，当前部署见下节。本轮没有执行真实侧栏分组操作。
+侧栏规则提交为 `b1990a5`，61项现有回归及Skill格式校验通过。源码位于 `/home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer` 的 `main`，后续按本人要求同步安装，当日部署见下节。本轮没有执行真实侧栏分组操作。
 
-## 当前部署（2026-11-21核实）
+## 部署基线（2026-11-21核实）
 
 本人要求同步本机插件，并把同一插件及个人设置复制安装到DCF星曜。源码提交 `0689e88` 将本轮标题、侧栏与执行顺序调整打包为 `0.5.9+local.20261121`；61项回归、Skill格式校验通过。两端均使用原生插件CLI安装，缓存中的8个插件文件与提交源码逐字节一致。
 

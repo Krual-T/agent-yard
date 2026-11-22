@@ -7,8 +7,16 @@ tags:
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-21T04:44:55.346512+00:00'
+  at: '2026-11-22T17:17:06+08:00'
 sources:
+- id: long-text-paste-research-20261122
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/long-text-paste-research-20261122/result.json
+  author: agent:jarvis
+  title: Chromium隔离页面验证当前React长文本粘贴及既有文本附件传输
+- id: long-text-paste-reference-20261122
+  resource: git://lifekernel/88c0649f/projects/codex-yard/vendor/codex-app/26.1013.40934/webview/assets/app-initial-a68277f60b93.js
+  author: project:codex-yard
+  title: 原版长文本粘贴阈值、托管文件及用户请求语义的静态证据
 - id: workspace-pages-deployment-20261121
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/source-pages-20261121/deployment/deployment-result.json
   author: agent:jarvis
@@ -510,6 +518,16 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 长文本粘贴接入核对（2026-11-22，待实现）
+
+本人询问原版App把过长粘贴变成类似文件区域的机制及Yard接入方式。本轮基于原版固定资源 `26.1013.40934` 和 LifeKernel `main@88c0649f` 查阅，完成隔离试验，未修改或部署Yard功能。
+
+原版编辑器在纯文本或转换后Markdown的JavaScript字符串长度达到5,000时，发出 `pasted-text` 事件。本机与SSH会话的处理器创建 `Pasted text.txt`，写入目标执行主机的 Codex home 下 `attachments/<UUID>/`，卡片保留预览、字符数、移除及移回输入框。移回输入框的字符数范围为5,000至25,000，读取后再次核验上限。发送使用文件路径；与普通附件分开列入 `# Files pasted by the user:`，纯粘贴发送时附加 `Pasted text contains the user's request.`，保留原文作为请求的含义。上述原版机制来自静态代码；本轮原版完整页面未完成离线启动，没有将其记为运行验收通过。
+
+当前React编辑器 `mountPromptEditor()` 尚无这段粘贴处理，表单的 `onPasteCapture` 只接文件。隔离协议后端和Chromium中，真实Ctrl+V粘贴4,999、5,000和6,000字符均逐字保留在编辑器，没有生成文本卡片。把长文本包装成普通 `.txt` 文件后，现有 `stageComposerFile()` 完整暂存UTF-8内容，`composerInput()` 提交文件路径和用户短请求，未把文件全文内联到 `turn/start`；页面异常为零。此试验使用合成后端，未调用真实模型。
+
+建议在现有模块接入：编辑器按5,000阈值接管粘贴，以现有 `useComposerAttachments()` 和 `stageComposerFile()` 上传；为该类附件保留粘贴标记、字符数和预览，卡片补移回输入框；在 `composerInput()` 和草稿恢复中保留该标记，并按原版序列化为用户粘贴内容。继续复用本机HTTP暂存与已登记SSH传输。落地时验证阈值、UTF-8原文、纯粘贴发送、上传失败重试、撤销与恢复、切换会话的迟到结果、草稿恢复和本机/SSH发送；回退使用主题提交恢复原编辑器与附件行为。证据保存在本页来源所指的 `.local/long-text-paste-research-20261122/`。
 
 ## 日程、设置和插件迁入React工作区（2026-11-21）
 
