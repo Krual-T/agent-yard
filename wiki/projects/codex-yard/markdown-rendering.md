@@ -1,17 +1,25 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月23日定位原生文件引用漏渲染，固定Codex回复组件确认8类适配缺口，诊断已复现，修复待实施；保留此前Markdown与图片修复
+description: 11月23日接齐8类原生回复组件与特殊链接，19种指令按原版显示或隐藏，文件卡与明暗样式对照通过；本地实现待部署
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-23T00:38:27+08:00'
+  at: '2026-11-23T01:59:12+08:00'
 sources:
   - id: native-reply-feedback-20261123
     resource: conversation://codex/01a20415-8917-76c3-8a09-52ded964d421
     author: human:tang-shaokun
-    title: 截图反馈Word成稿回复中的文件入口未显示，要求排查并盘点同类应用接入缺口
+    title: 截图反馈Word成稿文件入口未显示，要求排查、接齐同类缺口并对齐样式
+  - id: native-reply-implementation-20261123
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/src/workspace/message-native-content.tsx
+    author: agent:jarvis
+    title: 755f7317接入原生回复组件、特殊链接、文件位置导航和原版静态图标
+  - id: native-reply-validation-20261123
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/native-replies-20261123/summary.json
+    author: agent:jarvis
+    title: 原版明暗样式对照、独立构建、502项测试与CLI及SSH运输夹具验收
   - id: native-reply-audit-20261123
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/rich-reply-audit-20261123/report.md
     author: agent:jarvis
@@ -78,28 +86,36 @@ sources:
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
 
-## 原生文件引用与回复组件漏接（2026-11-23，待修复）
+## 原生文件引用与回复组件接入（2026-11-23，已实现待部署）
 
 本人截图中的Word交付回复已保存，但`:codex-file-citation{…}`被当作普通文字显示，文件卡片缺失。成稿存在，321,403字节，正式文件接口HEAD返回200。接入的Word、PDF、表格Skill要求使用这种原生引用，幻灯片Skill在宿主支持时也使用它；四类制品共用同一处渲染缺口。
 
 原因位于React迁移后的消息解析和展示：`output-files.ts`仅扩展可视化、公式与上标，`message-markdown.tsx`没有原生冒号指令分派；Outputs另用普通Markdown链接扫描，也漏掉原生引用。原版的指令注册表没有完整迁入，现有Markdown验收未覆盖这些输入。
 
-以固定UI`26.1013.40934`的Codex对话注册表和特殊链接分派为范围，按用户可见能力确认8类缺口，含本次文件引用，另外还有7类：
+以固定UI`26.1013.40934`的Codex对话注册表和特殊链接分派为范围，共确认8类缺口。本人随后要求全部接入并对齐样式，以下能力已实现：
 
-| 缺口 | 格式与当前后果 |
+| 能力 | 接入结果 |
 | --- | --- |
-| 文件及代码位置引用 | `codex-file-citation`及旧式行号引用露出原文，Outputs不收录；普通代码文件链接也可能退化成文字 |
-| 原生可视化引用 | `codex-inline-vis`露出原文；已有`visualize…`格式正常 |
-| 制品模板卡片 | `artifact-template`没有模板展示和操作 |
-| 建议任务卡片 | `task-stub`没有任务入口 |
-| 页面预览卡片 | `page-preview`没有卡片或原版回退链接 |
-| 折叠详情 | `github-details`没有折叠控件 |
-| 特殊链接 | 应用、插件、会话和页面链接保留文字，丢失点击动作 |
-| 控制标记隐藏 | 原版应隐藏的13种指令在正文中露出原文 |
+| 文件及代码位置引用 | 原生与旧式引用可打开文件；保留代码行、文档页码、幻灯片和工作表位置。交付文件显示预览、下载卡片，并进入项目Outputs |
+| 原生可视化引用 | `codex-inline-vis`复用已有可视化沙箱，两种引用格式均可交互 |
+| 制品模板卡片 | 展示模板类型，打开详情及参照文件，使用或编辑模板时填入草稿 |
+| 建议任务卡片 | `task-stub`新建可编辑草稿；不完整的流式内容保留禁用状态 |
+| 页面预览卡片 | `page-preview`沿用原版未配置云端Pages时的Open page回退 |
+| 折叠详情 | `github-details`可展开、折叠，并保留嵌套Markdown |
+| 特殊链接 | 应用、插件、MCP资源读取当前主机详情；技能打开文件，会话可跳转，页面与浏览器引用保留入口，Sites保留原版标签展示 |
+| 控制标记隐藏 | 原版应隐藏的13种指令隐藏；渲染过程不执行其Git或会话管理动作 |
 
 原版Codex基础注册与条件可视化注册共19种名称：6种有可见组件，13种返回空。另一个分派处理特殊链接。这是当前Codex对话展示的定向盘点，整个App及ChatGPT业务能力另有范围。
 
-用正式部署`8a7e25e8`的构建资源、一次性协议夹具和隔离Chromium复现：7个样例覆盖6种组件及旧式代码引用，均露出原文；13种隐藏指令均可见；应用、插件、会话、页面和代码文件链接均没有link/button。原生引用的Outputs为空，普通Markdown引用可被识别；普通文件预览和已接入的可视化按钮交互通过，页面脚本异常为0。本轮完成诊断，产品代码与正式服务未变更。后续优先统一原生指令解析、正文展示与Outputs发现，再接回组件和特殊链接。详细注册清单、结果和截图见[诊断材料](../../../projects/codex-yard/.local/rich-reply-audit-20261123/report.md)。
+诊断使用正式部署`8a7e25e8`的构建资源与隔离Chromium，复现7个组件样例露出原文、13种隐藏指令可见，以及特殊链接丢失动作。原生引用的Outputs为空，普通Markdown引用、文件预览和已有可视化交互正常。详细注册清单与截图见[诊断材料](../../../projects/codex-yard/.local/rich-reply-audit-20261123/report.md)。
+
+实现提交`755f7317`将正文渲染、文件卡与Outputs统一到同一套引用解析，保留代码和转义语义、完整路径以及主机身份。临时文件可从显式引用打开，自动产物继续按项目目录收集；技能说明文件不再混入产物。应用与插件复用已有CLI接口，已安装插件可使用缓存摘要；MCP资源复用现有读取接口。
+
+样式使用仓库内固定原版的组件类和静态图标。1440px明色与390px暗色共166项属性对照通过，覆盖任务、模板、折叠详情、文件卡及按钮的颜色、边框、字号、间距和尺寸；任务按钮宽度随中英文文案变化。桌面和窄屏交互验收覆盖文件预览与下载、不同代码行跳转、模板详情、草稿填入和刷新恢复。真实CLI为`0.169.1`，SSH运输夹具验证选定主机的文件与图片路由；13项文件预览检查包含PDF引用在同一文件内直接切换页码。Markdown与可视化回归通过，页面脚本异常为0。
+
+从`755f7317`导出全部已跟踪项目源码后，使用独立依赖目录离线安装，屏蔽`/usr/lib/chatgpt`，类型检查、构建及502项测试通过，桌面与窄屏各11项原生回复交互验收通过。截图中的原始回复可解析出对应Word交付文件；该文件321,403字节，真实CLI预览渲染出正文和3张嵌入图片，下载字节与原件一致。
+
+本次仅交付本地代码，正式服务尚未重启；云端Pages、Sites账号服务与模板图库后台仍按现有项目边界处理。验收结果与独立构建证据保存在[接入验收材料](../../../projects/codex-yard/.local/native-replies-20261123/summary.json)。
 
 ## 此前Markdown与图片修复
 
