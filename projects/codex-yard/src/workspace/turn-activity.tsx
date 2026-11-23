@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Check, LoaderCircle } from 'lucide-react';
 import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import { record } from '../native/protocol.ts';
 import { readTurnActivity } from './host.ts';
@@ -19,6 +20,7 @@ import { WorkspaceIcon } from './workspace-icon.tsx';
 import { loadMessageReader } from './load-message-reader.ts';
 import { ConversationImages } from './conversation-images.tsx';
 import { activityRange } from './turn-timeline.ts';
+import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 
 function activityLabel(turn: TurnSummary) {
   const stopped = turn.status === 'interrupted';
@@ -277,7 +279,15 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent }:
   if (item.type === 'agentMessage' && typeof item.text === 'string') return <article>
     <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={item.text} streaming={live} />
   </article>;
-  if (item.type === 'plan' && typeof item.text === 'string') return <MessageBody text={item.text} streaming={live} />;
+  if (item.type === 'contextCompaction') {
+    const complete = item.completed !== false;
+    const title = complete ? item.source === 'manual' ? 'Context compacted' : 'Context automatically compacted'
+      : live ? 'Compacting context' : 'Context compaction interrupted';
+    return <p className="yard-source-waiting-activity" role="status" data-source-context-compaction="">
+      {complete ? <Check size={14} aria-hidden="true" /> : <LoaderCircle size={14} className={live ? 'yard-source-state-spinner' : undefined} aria-hidden="true" />}{title}
+    </p>;
+  }
+  if (item.type === 'automaticApprovalReview') return <ApprovalReviewActivity item={item} active={live} />;
   if (item.type === 'collabAgentToolCall') {
     const ids = receivers(item, threadId);
     const action = item.tool;
@@ -489,7 +499,9 @@ export function TurnActivity({ stream, turn, range, disclosure, showHeader = tru
   const agents = collectTurnAgents(sourceItems, threadId);
   const items = sourceItems.filter(item => {
     if (!isActivity(item) || item.id === awaitingEdit) return false;
-    if (item.type === 'agentMessage' || item.type === 'plan') return typeof item.text === 'string' && !!item.text.trim();
+    if (item.type === 'agentMessage') return typeof item.text === 'string' && !!item.text.trim();
+    if (item.type === 'contextCompaction') return true;
+    if (item.type === 'automaticApprovalReview') return item.status !== 'approved';
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
     if (item.type === 'imageView') return typeof item.path === 'string';
     if (isRequestActivity(item)) return true;

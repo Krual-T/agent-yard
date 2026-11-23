@@ -27,6 +27,8 @@ import { turnTimeline } from './turn-timeline.ts';
 import { conversationScope, pendingMessages, usePendingMessages, withPendingMessages } from './pending-messages.ts';
 import { useMessageNavigation } from './message-navigation.tsx';
 import { messageNavigationId } from './message-navigation-history.ts';
+import { PlanCard } from './turn-plan.tsx';
+import { TurnStateNotices } from './turn-state-notices.tsx';
 
 let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
@@ -283,7 +285,9 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   const live = useSyncExternalStore(stream.subscribe, stream.read);
   const inspectedTurnId = useSyncExternalStore(stream.subscribe, stream.readInspectedTurn);
   const pending = usePendingMessages(conversationScope(stream.threadId, stream.hostId));
-  useEffect(() => { pendingMessages.confirm(conversationScope(stream.threadId, stream.hostId), page?.turns ?? []); }, [stream, page?.turns]);
+  useEffect(() => {
+    pendingMessages.confirm(conversationScope(stream.threadId, stream.hostId), [...page?.turns ?? [], ...live]);
+  }, [stream, page?.turns, live]);
   const recent = useMemo(() => withPendingMessages(mergeLiveTurns(page?.turns, live, inspectedTurnId), pending), [page?.turns, live, inspectedTurnId, pending]);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -472,6 +476,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
             <GeneratedImages items={block.items} active={active} hostId={stream.hostId} turnId={turn.id} startedAt={turn.startedAt} />
           </React.Suspense>;
           const { item } = block;
+          if (block.kind === 'plan') return <PlanCard key={block.key} item={item} active={active} navigationId={messageNavigationId(turn.id, item.id)} />;
           if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
           if (block.kind === 'answer') return <AssistantMessage key={block.key} text={String(item.text ?? '')} active={active} turnId={turn.id}
             completedAt={item === lastAnswer ? turn.completedAt : undefined}
@@ -490,6 +495,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
               setEditError(undefined);
             } : undefined} />;
         })}
+        <TurnStateNotices turn={turn} />
         {!answers.length && changes}
         {turn.status === 'failed' && <div className="yard-source-turn-error" role="alert">
           <CircleAlert size={16} aria-hidden="true" /><p dir="auto">{turn.error?.message || 'The response failed.'}</p>

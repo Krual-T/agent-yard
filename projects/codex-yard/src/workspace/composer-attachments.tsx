@@ -1,10 +1,16 @@
-import { FileText, LoaderCircle, Paperclip, RotateCw, Undo2, X } from 'lucide-react';
+import { Download, FileText, LoaderCircle, Paperclip, RotateCw, Undo2, X } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
+import { lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { pastedTextRestoreLimit, type PastedText, type PromptAttachment } from './composer-input.ts';
 import { stageComposerFile } from './host.ts';
-import { attachmentUrl, outputFileUrl } from './output-types.ts';
+import { attachmentOutput, attachmentUrl, outputFileUrl, type OutputFile } from './output-types.ts';
 import { ImagePreview } from './conversation-images.tsx';
+import { WorkspaceOutputLinks } from './message-markdown.tsx';
+import { FileTypeIcon } from './file-type-icon.tsx';
+import { AttachmentThumbnail } from './attachment-thumbnail.tsx';
+import './composer-file-attachments.css';
+
+const OutputPreview = lazy(() => import('./output-preview.tsx').then(module => ({ default: module.OutputPreview })));
 
 type Upload = { id: string; name: string; file?: PromptAttachment; source?: File; error?: string; pastedText?: PastedText };
 type Uploads = { scope: string; items: Upload[] };
@@ -125,6 +131,13 @@ export function AttachmentCard({ name, file, error, retry, remove, pastedText = 
   name: string; file?: PromptAttachment; error?: string; hostId?: string; preview?: boolean; retry?(): void; remove?(): void;
   pastedText?: PastedText; restoreText?(): Promise<void>;
 }) {
+  const links = useContext(WorkspaceOutputLinks);
+  const [opened, setOpened] = useState<OutputFile>();
+  const openFile = () => {
+    if (!file) return;
+    const output = attachmentOutput(file);
+    if (links) links.open(output); else setOpened(output);
+  };
   if (file?.image && preview) return <ImageAttachment file={file} hostId={hostId} remove={remove} />;
   if (pastedText) return <PastedTextAttachment name={name} file={file} text={pastedText} error={error}
     retry={retry} remove={remove} restore={restoreText} hostId={hostId} />;
@@ -133,14 +146,33 @@ export function AttachmentCard({ name, file, error, retry, remove, pastedText = 
       <span className="yard-source-attachment-preview">
         {error ? <button type="button" className="yard-source-attachment-retry" title={error}
           aria-label={'Retry upload ' + name} onClick={retry}><RotateCw size={20} aria-hidden="true" /><span>Retry upload</span></button>
-          : file ? <FileText size={28} aria-hidden="true" /> : <LoaderCircle size={20} role="status" aria-label="Uploading" />}
+          : file ? preview ? <AttachmentThumbnail file={file} hostId={hostId} /> : <FileTypeIcon name={name} size={28} />
+            : <LoaderCircle size={20} role="status" aria-label="Uploading" />}
       </span>
       <span className="yard-source-attachment-name bg-surface"><Paperclip size={12} aria-hidden="true" /><span>{name}</span></span>
-      {file && <a className="yard-source-attachment-download" href={attachmentUrl(hostId, file.path, true, name)} download={name} aria-label={name} />}
+      {file && <>
+        <button type="button" className="yard-source-attachment-open" aria-label={'Preview ' + name} onClick={openFile} />
+        <a className="yard-source-attachment-file-download" href={attachmentUrl(hostId, file.path, true, name)} download={name}
+          title={'Download ' + name} aria-label={'Download ' + name}><Download size={13} aria-hidden="true" /></a>
+      </>}
     </span>
     {remove && <button type="button" className="yard-source-attachment-remove" aria-label={'Remove ' + name}
       onClick={remove}><X size={12} aria-hidden="true" /></button>}
+    {opened && <AttachmentPreview file={opened} hostId={hostId} close={() => setOpened(undefined)} />}
   </span>;
+}
+
+function AttachmentPreview({ file, hostId, close }: { file: OutputFile; hostId: string; close(): void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  return <dialog ref={dialog} className="yard-source-attachment-dialog" aria-label={'Preview ' + file.name}
+    onCancel={close} onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <section><header><FileTypeIcon name={file.name} /><span dir="auto">{file.name}</span>
+      <a href={outputFileUrl(file, 'download', hostId)} download={file.name} aria-label={'Download ' + file.name}><Download size={16} aria-hidden="true" /></a>
+      <button type="button" aria-label="Close file preview" onClick={close}><X size={16} aria-hidden="true" /></button></header>
+      <Suspense fallback={<p role="status">Loading…</p>}><OutputPreview file={file} hostId={hostId} /></Suspense>
+    </section>
+  </dialog>;
 }
 
 function PastedTextAttachment({ name, file, text, error, retry, remove, restore, hostId }: {

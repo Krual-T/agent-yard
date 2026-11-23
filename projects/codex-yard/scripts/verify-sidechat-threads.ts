@@ -220,6 +220,18 @@ try {
   checks.push('Native sidebar rows have no wrapper or disclosure; the original Summary lazily loads sidechats');
 
   await openSidechat();
+  if (sourceWorkspace) {
+    assert.equal(requests.filter(request => request.method === 'thread/fork').length, 0);
+    assert.equal((await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
+    await closeSidechat();
+    assert.equal((await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
+    await openSidechat();
+    renameTo = '🩺 Sidechat named by its agent';
+    await page!.getByRole('textbox').last().fill('SIDECHAT_REPLY');
+    await page!.getByRole('textbox').last().press('Enter');
+    await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 20000 });
+    checks.push('Opening and closing an empty React sidechat makes no backend child; its first send creates and persists exactly one child');
+  }
   const fork = requests.find(request => request.method === 'thread/fork')!;
   assert.equal(record(fork.params).attachToSource, true); assert.equal(record(fork.params).ephemeral, false);
   assert.ok(String(record(fork.params).developerInstructions).includes('You may rename this side conversation with the available set_thread_title tool.'));
@@ -241,11 +253,12 @@ try {
   await capture('01-created');
   checks.push('The actual Side chat action creates a persistent attachment in the parent Summary, without a child at the sidebar root');
 
-  renameTo = '🩺 Sidechat named by its agent';
-  if (sourceWorkspace) await row(id).click();
-  await page!.getByRole('textbox').last().fill('SIDECHAT_REPLY');
-  await page!.getByRole('textbox').last().press('Enter');
-  await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 20000 });
+  if (!sourceWorkspace) {
+    renameTo = '🩺 Sidechat named by its agent';
+    await page!.getByRole('textbox').last().fill('SIDECHAT_REPLY');
+    await page!.getByRole('textbox').last().press('Enter');
+    await page!.getByText('Sidechat saved response', { exact: true }).waitFor({ timeout: 20000 });
+  }
   await openSummary(parent.id);
   const titled = (await app!.control.request('thread/read', { threadId: id, includeTurns: false })).thread;
   assert.equal(titled.name, '🩺 Sidechat named by its agent', 'The model can rename its own saved sidechat');
@@ -291,15 +304,23 @@ try {
   await openPage(id);
   await openSummary(id);
   await openSidechat();
+  if (sourceWorkspace) {
+    renameTo = '🩺 Sidechat renamed in the background'; renameWait = gate;
+    await page!.getByRole('textbox').last().fill('SIDECHAT_RUNNING');
+    await page!.getByRole('textbox').last().press('Enter');
+    await page!.getByRole('region', { name: 'Side chat conversation', exact: true }).waitFor();
+  }
   const nested = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: id });
   assert.equal(nested.data.length, 1);
   const nestedId = nested.data[0]!.id;
   await openSummary(id);
   await row(nestedId).waitFor();
-  renameTo = '🩺 Sidechat renamed in the background'; renameWait = gate;
   if (sourceWorkspace) await row(nestedId).click();
-  await page!.getByRole('textbox').last().fill('SIDECHAT_RUNNING');
-  await page!.getByRole('textbox').last().press('Enter');
+  else {
+    renameTo = '🩺 Sidechat renamed in the background'; renameWait = gate;
+    await page!.getByRole('textbox').last().fill('SIDECHAT_RUNNING');
+    await page!.getByRole('textbox').last().press('Enter');
+  }
   for (let attempt = 0; ; attempt++) {
     if ((await app!.control.request('thread/read', { threadId: nestedId, includeTurns: false })).thread.status.type === 'active') break;
     if (attempt > 100) throw new Error('The nested sidechat did not start');

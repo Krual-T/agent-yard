@@ -1,12 +1,13 @@
-import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useState } from 'react';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { outputFileUrl, type OutputFile } from './output-types.ts';
+import { TextFileViewer } from './text-file-viewer.tsx';
+import './output-preview.css';
 
 const DocumentPreview = lazy(() => import('./document-preview.tsx'));
 const MarkdownDocument = lazy(() => import('./markdown-document.tsx'));
 
 function InlineFile({ file, preview, hostId, source = false }: { file: OutputFile; preview: 'image' | 'text'; hostId: string; source?: boolean }) {
-  const textContainer = useRef<HTMLPreElement>(null);
   const [result, setResult] = useState<string>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -30,10 +31,7 @@ function InlineFile({ file, preview, hostId, source = false }: { file: OutputFil
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file, preview, hostId]);
-  useEffect(() => {
-    if (result && file.line) textContainer.current?.querySelector('[data-selected-line="true"]')?.scrollIntoView({ block: 'center' });
-  }, [result, file.line, file.endLine]);
+  }, [file.path, file.name, preview, hostId]);
   if (failed) return <p className="yard-source-file-status" role="alert">Preview unavailable.</p>;
   if (result === undefined) return <p className="yard-source-file-status" role="status">Loading…</p>;
   if (preview === 'image') return <img className="yard-source-file-image" src={result} alt={file.name} onError={() => setFailed(true)} />;
@@ -41,18 +39,16 @@ function InlineFile({ file, preview, hostId, source = false }: { file: OutputFil
     ? <div className="yard-source-file-markdown"><Suspense fallback={<p role="status">Loading…</p>}>
       <MarkdownDocument text={result} />
     </Suspense></div>
-    : <pre ref={textContainer} className="yard-source-file-text">{file.line ? result.split('\n').map((line, index) =>
-      <span key={index} className="yard-reply-source-line" data-source-line={index + 1}
-        data-selected-line={index + 1 >= file.line! && index + 1 <= (file.endLine ?? file.line!)}>{line + '\n'}</span>) : result}</pre>;
+    : <TextFileViewer text={result} name={file.name} line={file.line} endLine={file.endLine} />;
 }
 
-type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void };
+type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void };
 
 export function OutputPreview(props: FilePreviewProps) {
   return <FilePreview key={props.hostId + ':' + props.file.path} {...props} />;
 }
 
-function FilePreview({ file, hostId, openFile, openPage }: FilePreviewProps) {
+function FilePreview({ file, hostId, openFile, openPage, appendPrompt }: FilePreviewProps) {
   const links = useContext(WorkspaceOutputLinks);
   const [source, setSource] = useState(!!file.line);
   const [sourceVisited, setSourceVisited] = useState(!!file.line);
@@ -61,9 +57,14 @@ function FilePreview({ file, hostId, openFile, openPage }: FilePreviewProps) {
   }, [file.line, file.endLine]);
   const rich = file.preview === 'html' || /\.(md|markdown)$/i.test(file.name);
   if (!file.preview) return <p className="yard-source-file-status">Preview unavailable.</p>;
-  if (file.preview === 'office' || file.preview === 'pdf') return <Suspense fallback={<p role="status">Loading…</p>}>
-    <DocumentPreview file={file} hostId={hostId} />
+  if (file.preview === 'office' || file.preview === 'pdf' || file.preview === 'notebook') return <Suspense fallback={<p role="status">Loading…</p>}>
+    <DocumentPreview file={file} hostId={hostId} appendPrompt={appendPrompt ?? links?.appendPrompt} />
   </Suspense>;
+  if (file.preview === 'image' && file.url) return <img className="yard-source-file-image" src={outputFileUrl(file, 'content', hostId)} alt={file.name} />;
+  if (/\.tex$/i.test(file.name)) return <section className="yard-source-tex-preview" aria-label="TeX source">
+    <p role="note">PDF preview is unavailable for TeX files. The source is shown below.</p>
+    <InlineFile file={file} preview="text" hostId={hostId} source />
+  </section>;
   if (!rich) return <InlineFile file={file} preview={file.preview as 'image' | 'text'} hostId={hostId} />;
   return <WorkspaceOutputLinks value={{ cwd: file.path.slice(0, file.path.lastIndexOf('/')), hostId, threadId: links?.threadId,
     appendPrompt: links?.appendPrompt,
