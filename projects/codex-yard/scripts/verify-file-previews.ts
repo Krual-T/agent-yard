@@ -15,6 +15,7 @@ import { chromium } from 'playwright-core';
 import type { Browser, FrameLocator, Page } from 'playwright-core';
 import type { Page as RpcPage, TurnSummary } from '../lib/codex-protocol.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
+import { networkScopeKey } from '../src/workspace/document-network-model.ts';
 
 const root = await mkdtemp('/tmp/yard-file-preview-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), files = join(root, 'files');
@@ -54,6 +55,11 @@ function pdf() {
 const word = await readFile(join(assets, 'project-brief-e08b85749970.docx'));
 const imageDirectory = join(files, '配图');
 await mkdir(imageDirectory);
+await mkdir(join(files, '文档网络'));
+await Promise.all([
+  writeFile(join(files, '文档网络', 'start.md'), '---\ntags: [knowledge]\n---\n# NETWORK_CLI_START\n\n[Next](./next.md)'),
+  writeFile(join(files, '文档网络', 'next.md'), '# NETWORK_CLI_NEXT\n\n[[start]]'),
+]);
 const imagePath = join(imageDirectory, '图片.svg');
 const image = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><rect width="48" height="24" fill="green"/></svg>';
 await Promise.all([
@@ -285,6 +291,34 @@ try {
       if (process.argv.includes('--narrow')) await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
     }
     checks.push('Native document citations navigate directly between pages of the same open PDF');
+  }
+  if (sourceWorkspace) {
+    const openNetwork = async () => {
+      await openChat();
+      const openPanel = page!.getByRole('button', { name: 'Open right sidebar', exact: true });
+      if (await openPanel.count()) await openPanel.click();
+      await page!.getByRole('button', { name: 'New tab', exact: true }).last().click();
+      await page!.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
+      await page!.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+    };
+    await openNetwork();
+    const network = page.getByRole('region', { name: '文档网络', exact: true });
+    const picker = network.getByRole('form', { name: '选择文档范围', exact: true });
+    await picker.getByRole('list', { name: '选择文档文件夹', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+    await picker.getByRole('button', { name: '打开文档网络', exact: true }).click();
+    const graph = network.getByRole('group', { name: '文档关系图', exact: true });
+    await graph.getByRole('button', { name: '选择文档 NETWORK_CLI_START', exact: true }).locator('.yard-network-node').click();
+    assert.equal(await graph.getByRole('button').count(), 2);
+    await network.getByRole('region', { name: '选中文档', exact: true }).getByRole('heading', { name: '出链 1', exact: true }).waitFor();
+    await network.getByRole('region', { name: '选中文档', exact: true }).getByRole('button', { name: '打开文档', exact: true }).click();
+    await page.getByRole('heading', { name: 'NETWORK_CLI_START', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Back to files', exact: true }).click();
+    await openNetwork();
+    await network.getByText('已记住', { exact: true }).waitFor();
+    assert.equal(await graph.getByRole('button').count(), 2);
+    assert.equal(JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8')).settings[networkScopeKey(hostId, files)], '文档网络');
+    await page.screenshot({ path: join(output, 'document-network.png') });
+    checks.push('Document network reads Markdown and double links through the selected real CLI host, opens originals and restores its saved folder');
   }
   assert.deepEqual(errors, []);
   const download = await fetch(app.url + '/api/files/download?' + new URLSearchParams({ path: join(files, '大文档.docx') }));

@@ -1,4 +1,4 @@
-import { ChevronLeft, Download, Search } from 'lucide-react';
+import { ChevronLeft, Download, Files, Network, Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { readWorkspaceDirectory, searchWorkspaceFiles, type WorkspaceEntry } from './host.ts';
 import { OutputPreview } from './output-preview.tsx';
@@ -81,8 +81,8 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: stri
   return <div className="yard-source-files-container">
     <div className="yard-source-files-pages" hidden={!!file} inert={!!file}>
       <div className="yard-source-files-view-modes" role="group" aria-label="项目文件视图">
-        <button type="button" aria-pressed={!network} onClick={() => setNetwork(false)}>Files</button>
-        <button type="button" aria-pressed={network} onClick={() => { setNetworkDirectory(directory); setNetwork(true); }}>文档网络</button>
+        <button type="button" aria-pressed={!network} onClick={() => setNetwork(false)}><Files size={13} aria-hidden="true" />Files</button>
+        <button type="button" aria-pressed={network} onClick={() => { setNetworkDirectory(directory); setNetwork(true); }}><Network size={13} aria-hidden="true" />文档网络</button>
       </div>
       <section className="yard-source-files" aria-label="Workspace files" hidden={network} inert={network}>
     <form role="search" onSubmit={event => { event.preventDefault(); setQuery(input.trim()); }}>
@@ -106,7 +106,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: stri
       }} /> : <p role="status">{query ? 'No matching files' : 'Empty folder'}</p>}
       </section>
       {networkDirectory !== undefined && <div className="yard-source-network-view" hidden={!network} inert={!network}>
-        <Suspense fallback={<p role="status">Loading…</p>}><DocumentNetwork key={hostId + ':' + root + ':' + networkDirectory}
+        <Suspense fallback={<p role="status">Loading…</p>}><DocumentNetwork key={hostId + ':' + root}
           root={root} directory={networkDirectory} hostId={hostId} active={network && !file} openFile={setFile} /></Suspense>
       </div>}
     </div>

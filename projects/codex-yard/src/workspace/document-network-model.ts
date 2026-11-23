@@ -11,6 +11,33 @@ export type DocumentNetworkData = {
   notes: string[];
 };
 
+export const networkScopeKey = (hostId: string, root: string) => 'document-network-scope:' + JSON.stringify([hostId, root.replace(/\/+$/, '') || '/']);
+
+/** A saved scope is relative to its project, including the empty string for the whole project. */
+export function networkScopeDirectory(value: unknown): string | undefined {
+  if (typeof value !== 'string' || /[\\\0]/.test(value)) return;
+  return value === '' || value.split('/').every(part => part && part !== '.' && part !== '..') ? value : undefined;
+}
+
+export function networkNeighborhood(center: string, edges: DocumentNetworkData['edges'], depth: number) {
+  const adjacent = new Map<string, Set<string>>();
+  for (const { source, target } of edges) {
+    if (!adjacent.has(source)) adjacent.set(source, new Set());
+    if (!adjacent.has(target)) adjacent.set(target, new Set());
+    adjacent.get(source)!.add(target); adjacent.get(target)!.add(source);
+  }
+  const found = new Set([center]);
+  let frontier = [center];
+  for (let step = 0; step < depth; step++) {
+    const next: string[] = [];
+    for (const path of frontier) for (const neighbor of adjacent.get(path) ?? []) if (!found.has(neighbor)) {
+      found.add(neighbor); next.push(neighbor);
+    }
+    frontier = next;
+  }
+  return found;
+}
+
 const parser = new Marked({ extensions: [{ name: 'wikilink', level: 'inline', start: text => text.indexOf('[['), tokenizer(text) {
   const match = /^\[\[([^\]\n]+)\]\]/.exec(text);
   if (match) return { type: 'wikilink', raw: match[0], href: match[1]!.split('|')[0]!.trim() };
@@ -155,7 +182,8 @@ export async function scanDocumentNetwork(root: string, access: NetworkFileAcces
 }
 
 /** Stable force layout; the view bounds drawing separately from the index size. */
-export function documentNetworkLayout(paths: string[], edges: DocumentNetworkData['edges']) {
+export function documentNetworkLayout(paths: string[], edges: DocumentNetworkData['edges'],
+  { width = 680, height = 420, linkDistance = 100 }: { width?: number; height?: number; linkDistance?: number } = {}) {
   const nodes = paths.map((path, index) => ({ path, x: Math.cos(index * 2.39996) * Math.sqrt(index + 1) * 18,
     y: Math.sin(index * 2.39996) * Math.sqrt(index + 1) * 18 }));
   const byPath = new Map(nodes.map(node => [node.path, node]));
@@ -173,10 +201,11 @@ export function documentNetworkLayout(paths: string[], edges: DocumentNetworkDat
     }
     for (const [source, target] of links) {
       const dx = target!.x - source!.x, dy = target!.y - source!.y;
-      const force = (Math.hypot(dx, dy) - 65) / Math.max(1, Math.hypot(dx, dy)) * 0.08 * cooling;
+      const force = (Math.hypot(dx, dy) - linkDistance) / Math.max(1, Math.hypot(dx, dy)) * 0.08 * cooling;
       source!.x += dx * force; source!.y += dy * force; target!.x -= dx * force; target!.y -= dy * force;
     }
   }
-  const scale = Math.min(1, 290 / Math.max(1, ...nodes.map(node => Math.abs(node.x))), 175 / Math.max(1, ...nodes.map(node => Math.abs(node.y))));
-  return nodes.map(node => ({ ...node, x: 340 + node.x * scale, y: 210 + node.y * scale }));
+  const scale = Math.min(1.8, Math.max(20, width / 2 - 85) / Math.max(1, ...nodes.map(node => Math.abs(node.x))),
+    Math.max(20, height / 2 - 65) / Math.max(1, ...nodes.map(node => Math.abs(node.y))));
+  return nodes.map(node => ({ ...node, x: width / 2 + node.x * scale, y: height / 2 + node.y * scale }));
 }

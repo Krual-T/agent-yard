@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
+import { networkScopeKey } from '../src/workspace/document-network-model.ts';
 
 const reference = process.argv.includes('--reference');
 const probe = process.argv.includes('--probe');
@@ -15,6 +16,8 @@ const narrow = process.argv.includes('--narrow');
 const output = resolve(process.env.AGENTS_MARKDOWN_EVIDENCE ?? '.local/markdown-rendering/' + (reference ? 'reference' : 'source') + (narrow ? '-narrow' : ''));
 await mkdir(output, { recursive: true });
 const root = await mkdtemp('/tmp/yard-markdown-');
+const otherRoot = await mkdtemp('/tmp/yard-network-project-');
+await writeFile(join(otherRoot, 'start.md'), '# Another project');
 const temporaryOutputs = await mkdtemp('/tmp/yard-image-outputs-');
 const originalPath = join(temporaryOutputs, 'original.svg');
 await writeFile(originalPath, '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"><rect width="96" height="48" fill="purple"/></svg>');
@@ -57,6 +60,8 @@ const thread = fixtureThread(id, root, { name: 'Markdown rendering fixture',
     fixtureTurn('escape', [agentItem('escape', 'Escaped\\.')])]),
     fixtureTurn('saved', [{ ...agentItem('saved-answer', answer), phase: 'final_answer' }])] });
 fake.threads.set(id, thread);
+const otherId = '00000000-0000-4000-8000-000000000002';
+fake.threads.set(otherId, fixtureThread(otherId, otherRoot, { name: 'Other project', turns: [fixtureTurn('other', [agentItem('other-answer', '# Another project chat')])] }));
 const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: !reference,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
@@ -245,18 +250,56 @@ try {
     await page.getByRole('list', { name: 'Workspace files', exact: true }).getByRole('button', { name: 'notes', exact: true }).click();
     await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
     const network = page.getByRole('region', { name: '文档网络', exact: true });
-    const statistics = network.getByRole('definition');
+    const picker = network.getByRole('form', { name: '选择文档范围', exact: true });
+    const statistics = network.locator('.yard-source-network-stats dd');
+    if (!narrow) await page.getByRole('button', { name: 'Enter full screen', exact: true }).last().click();
+    await picker.getByRole('heading', { name: '选择文档范围', exact: true }).waitFor();
+    assert.equal(await picker.getByRole('checkbox', { name: /记住这个项目的选择/ }).isChecked(), true);
+    await page.screenshot({ path: join(output, 'document-network-scope.png') });
+    await picker.getByRole('button', { name: '打开文档网络', exact: true }).click();
     await network.getByRole('group', { name: '文档关系图', exact: true }).waitFor();
-    assert.equal(await network.getByLabel('文档网络范围', { exact: true }).inputValue(), 'folder');
+    await network.getByText('已记住', { exact: true }).waitFor();
+    assert.equal(await network.getByRole('button', { name: '更改文档范围', exact: true }).innerText(), 'notes/');
     assert.deepEqual((await statistics.allTextContents()).slice(0, 5), ['3', '2', '1', '1', '1']);
     const graph = network.getByRole('group', { name: '文档关系图', exact: true });
+    async function showSettings() {
+      const button = network.getByRole('button', { name: '图谱设置', exact: true });
+      if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
+    }
+    async function reopenNetwork(threadId = id) {
+      await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + threadId), { waitUntil: 'commit' });
+      await page.getByRole('heading', { name: threadId === id ? 'Rendering fixture' : 'Another project chat', exact: true }).waitFor();
+      const openPanel = page.getByRole('button', { name: 'Open right sidebar', exact: true });
+      if (await openPanel.count()) await openPanel.click();
+      await page.getByRole('button', { name: 'New tab', exact: true }).last().click();
+      await page.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
+      await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+    }
     assert.equal(await graph.getByRole('button').count(), 3);
     await network.getByRole('button', { name: '放大关系图', exact: true }).click();
     assert.match(await graph.locator(':scope > g').getAttribute('transform') ?? '', /scale\(1.25\)/);
     await network.getByRole('button', { name: '重置关系图', exact: true }).click();
+    await graph.hover();
+    await page.mouse.wheel(0, -100);
+    await page.waitForFunction(() => Number.parseInt(document.querySelector('[aria-label="缩放比例"]')?.textContent ?? '0') > 100);
+    await network.getByRole('button', { name: '重置关系图', exact: true }).click();
+    if (await network.getByRole('button', { name: '图谱设置', exact: true }).getAttribute('aria-expanded') === 'true') {
+      await network.getByRole('button', { name: '关闭图谱设置', exact: true }).click();
+    }
+    const entry = graph.getByRole('button', { name: '选择文档 Entry note', exact: true });
+    const beforeDrag = await entry.getAttribute('transform'), bounds = await entry.locator('.yard-network-node').boundingBox();
+    assert.ok(bounds);
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await page.mouse.down(); await page.mouse.move(bounds.x + 40, bounds.y + 30, { steps: 5 }); await page.mouse.up();
+    assert.notEqual(await entry.getAttribute('transform'), beforeDrag);
+    await entry.locator('.yard-network-node').click();
     await network.getByRole('button', { name: '当前页关联', exact: true }).click();
     assert.equal(await graph.getByRole('button').count(), 2);
+    await network.getByLabel('局部关系深度', { exact: true }).focus();
+    await network.getByLabel('局部关系深度', { exact: true }).press('End');
+    assert.equal(await network.getByLabel('局部关系深度', { exact: true }).inputValue(), '4');
     await network.getByRole('button', { name: '全局', exact: true }).click();
+    await showSettings();
     await network.getByLabel('搜索文档网络', { exact: true }).fill('Orphan');
     await graph.getByRole('button', { name: '选择文档 Orphan note', exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelectorAll('.yard-source-network-graph g[role="button"]').length === 1);
@@ -264,7 +307,21 @@ try {
     await network.getByLabel('筛选文档', { exact: true }).selectOption('orphans');
     assert.equal(await graph.getByRole('button').count(), 1);
     await network.getByLabel('筛选文档', { exact: true }).selectOption('all');
-    await graph.getByRole('button', { name: '选择文档 Destination', exact: true }).click();
+    await network.locator('.yard-network-settings-section > summary').filter({ hasText: /^分组$/ }).click();
+    await network.getByLabel('文档分组方式', { exact: true }).selectOption('tag');
+    assert.equal(await graph.locator('.yard-network-node[style]').count(), 3);
+    await network.getByLabel('文档分组方式', { exact: true }).selectOption('none');
+    await network.locator('.yard-network-settings-section > summary').filter({ hasText: /^显示$/ }).click();
+    await network.getByLabel('显示链接箭头', { exact: true }).check();
+    assert.equal(await graph.locator('line[marker-end]').count(), 2);
+    await network.getByLabel('显示文档名称', { exact: true }).uncheck();
+    assert.equal(await graph.locator('text').first().evaluate(node => getComputedStyle(node).visibility), 'hidden');
+    await network.getByLabel('显示文档名称', { exact: true }).check();
+    await network.locator('.yard-network-settings-section > summary').filter({ hasText: /^显示$/ }).click();
+    await network.locator('.yard-network-settings-section > summary').filter({ hasText: /^分组$/ }).click();
+    await network.locator('.yard-network-settings-section > summary').filter({ hasText: /^统计$/ }).click();
+    await network.getByRole('button', { name: '关闭图谱设置', exact: true }).click();
+    await graph.getByRole('button', { name: '选择文档 Destination', exact: true }).locator('.yard-network-node').click();
     const selection = network.getByRole('region', { name: '选中文档', exact: true });
     await selection.getByRole('heading', { name: '入链 1', exact: true }).waitFor();
     await selection.getByRole('heading', { name: '出链 1', exact: true }).waitFor();
@@ -280,15 +337,37 @@ try {
     await network.getByRole('button', { name: '刷新文档网络', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.includes('文档间链接3'));
     assert.deepEqual((await statistics.allTextContents()).slice(0, 5), ['3', '3', '2', '0', '1']);
-    await network.getByLabel('文档网络范围', { exact: true }).selectOption('project');
+    await network.getByRole('button', { name: '更改文档范围', exact: true }).click();
+    await picker.getByRole('navigation', { name: '文档范围路径', exact: true }).getByRole('button').first().click();
+    await picker.getByRole('checkbox', { name: /记住这个项目的选择/ }).uncheck();
+    await picker.getByRole('button', { name: '打开文档网络', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.startsWith('文档5'));
     assert.deepEqual((await statistics.allTextContents()).slice(0, 5), ['5', '5', '4', '0', '1']);
-    checks.push('Project Files indexes a selected folder without a wiki directory; graph, search, filters, backlinks, opening, retained index, refresh and project scope work');
-    await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: 'Files', exact: true }).click();
-    await page.getByRole('button', { name: 'Parent folder', exact: true }).click();
-    await page.getByRole('list', { name: 'Workspace files', exact: true }).getByRole('button', { name: 'empty', exact: true }).click();
-    await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
-    await network.getByText('此范围没有可读取的 Markdown 文档。可返回 Files 选择其他文件夹。', { exact: true }).waitFor();
+    await network.getByText('仅此次', { exact: true }).waitFor();
+    await reopenNetwork();
+    await network.getByText('已记住', { exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.startsWith('文档3'));
+    assert.equal(await network.getByRole('button', { name: '更改文档范围', exact: true }).innerText(), 'notes/');
+    await reopenNetwork(otherId);
+    await picker.getByRole('heading', { name: '选择文档范围', exact: true }).waitFor();
+    await picker.getByRole('button', { name: '打开文档网络', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.startsWith('文档1'));
+    await reopenNetwork();
+    await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.startsWith('文档3'));
+    const { readFile } = await import('node:fs/promises');
+    const persisted = JSON.parse(await readFile(join(root, 'data', 'native-state.json'), 'utf8'));
+    assert.equal(persisted.settings[networkScopeKey('local', root)], 'notes');
+    assert.equal(persisted.settings[networkScopeKey('local', otherRoot)], '');
+    checks.push('Directory choice is persisted per project through Yard settings; cold page restores it and a temporary override preserves the saved choice');
+    checks.push('Obsidian-style graph supports wheel zoom, node dragging, local depth, groups, labels, arrows, search, backlinks and original documents');
+    await network.getByRole('button', { name: '更改文档范围', exact: true }).click();
+    await picker.getByRole('button', { name: '清除已保存的范围', exact: true }).click();
+    assert.equal(await picker.getByText('已保存：notes/', { exact: true }).count(), 0);
+    await picker.getByRole('navigation', { name: '文档范围路径', exact: true }).getByRole('button').first().click();
+    await picker.getByRole('list', { name: '选择文档文件夹', exact: true }).getByRole('button', { name: 'empty', exact: true }).click();
+    await picker.getByRole('checkbox', { name: /记住这个项目的选择/ }).uncheck();
+    await picker.getByRole('button', { name: '打开文档网络', exact: true }).click();
+    await network.getByText('此范围没有可读取的 Markdown 文档。', { exact: true }).waitFor();
     checks.push('Folders with no Markdown have a normal empty state');
   }
   // Reload clears file panels; deltas must update a table before item/turn completion.
@@ -336,6 +415,6 @@ try {
   await writeFile(join(output, 'page.txt'), await page.locator('body').ariaSnapshot());
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   await browser.close(); await app.close(); await fake.close();
-  await Promise.all([rm(root, { recursive: true, force: true }), rm(temporaryOutputs, { recursive: true, force: true })]);
+  await Promise.all([rm(root, { recursive: true, force: true }), rm(otherRoot, { recursive: true, force: true }), rm(temporaryOutputs, { recursive: true, force: true })]);
   console.log(JSON.stringify(report));
 }

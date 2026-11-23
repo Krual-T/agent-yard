@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { connectDocuments, documentNetworkLayout, networkDocument, scanDocumentNetwork } from '../src/workspace/document-network-model.ts';
+import { connectDocuments, documentNetworkLayout, networkDocument, networkNeighborhood, networkScopeDirectory, networkScopeKey, scanDocumentNetwork } from '../src/workspace/document-network-model.ts';
 
 test('Document relationships use Markdown, reference links, aliases, double links and optional nested properties without a wiki directory', () => {
   const root = '/project/notes';
@@ -59,4 +59,24 @@ test('Cancellation stops indexing and cyclic YAML properties remain bounded', as
   }, controller.signal), { name: 'AbortError' });
   const document = networkDocument('/project/self.md', '---\nself: &self\n  next: *self\n---\n# Cyclic');
   assert.deepEqual(document.references, []);
+});
+
+test('Remembered directories distinguish hosts and project roots and cannot escape their project', () => {
+  assert.notEqual(networkScopeKey('local', '/same'), networkScopeKey('ssh', '/same'));
+  assert.notEqual(networkScopeKey('local', '/same'), networkScopeKey('local', '/other'));
+  assert.equal(networkScopeKey('local', '/same/'), networkScopeKey('local', '/same'));
+  assert.equal(networkScopeDirectory(''), '');
+  assert.equal(networkScopeDirectory('文档/子目录'), '文档/子目录');
+  for (const value of [null, {}, '/etc', '../other', 'docs/../other', 'docs//child', 'docs\\child', './docs', 'docs\0child']) {
+    assert.equal(networkScopeDirectory(value), undefined);
+  }
+});
+
+test('Local graph depth follows incoming and outgoing links without repeating cycles', () => {
+  const edges = [{ source: 'a', target: 'b' }, { source: 'c', target: 'b' }, { source: 'c', target: 'd' }, { source: 'd', target: 'a' }];
+  assert.deepEqual([...networkNeighborhood('a', edges, 1)].sort(), ['a', 'b', 'd']);
+  assert.deepEqual([...networkNeighborhood('a', edges, 2)].sort(), ['a', 'b', 'c', 'd']);
+  assert.deepEqual([...networkNeighborhood('orphan', edges, 4)], ['orphan']);
+  const positions = documentNetworkLayout(['a', 'b', 'c', 'd'], edges, { width: 300, height: 500 });
+  assert.ok(positions.every(node => node.x > 0 && node.x < 300 && node.y > 0 && node.y < 500));
 });
