@@ -19,7 +19,14 @@ const hasObservedState = (turn: WorkspaceTurn) => turn.plan !== undefined || tur
 function items(previous: readonly ThreadItemSummary[], incoming: readonly ThreadItemSummary[], preferPrevious = false) {
   if (preferPrevious) {
     const observed = new Map(previous.map(item => [item.id, item]));
-    incoming = incoming.map(item => observed.get(item.id) ?? item);
+    incoming = incoming.map(item => {
+      const previous = observed.get(item.id);
+      if (!previous) return item;
+      // A saved final reply can repair a missed suffix after a disconnect.
+      if (item.type === 'agentMessage' && typeof item.text === 'string' &&
+          typeof previous.text === 'string' && item.text.startsWith(previous.text)) return { ...previous, ...item };
+      return previous;
+    });
   }
   const positions = new Map(incoming.map((item, index) => [item.id, index]));
   const merged: ThreadItemSummary[] = [];

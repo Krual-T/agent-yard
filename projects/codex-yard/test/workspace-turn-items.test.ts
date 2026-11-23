@@ -200,6 +200,9 @@ test('multiple streamed reply blocks survive sparse refreshes, completion and Wo
   const shortTerminal = { ...terminal, items: [prompt, { ...second, text: '' }] };
   assert.equal(mergeLiveTurns([shortTerminal], stream.read())[0]?.items.find(item => item.id === second.id)?.text, second.text,
     'a summary with the same item ID must not overwrite the completed text already rendered');
+  const extendedTerminal = { ...terminal, items: [prompt, { ...second, text: second.text + ' with a missed suffix' }] };
+  assert.equal(mergeLiveTurns([extendedTerminal], stream.read())[0]?.items.find(item => item.id === second.id)?.text,
+    second.text + ' with a missed suffix', 'a saved final reply can repair a missing suffix');
   await stream.readActivity('turn', async () => [prompt, first, progress, second]); flush();
   assert.deepEqual(mergeLiveTurns([terminal], stream.read())[0]?.items.map(item => item.id), expected,
     'loading Work must not remove assistant blocks from the transcript');

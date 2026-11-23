@@ -74,7 +74,7 @@ fake.handlers.set('thread/fork', params => {
 const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root,
   socketPath: fake.socketPath, codexHome: join(root, 'codex'), sourceWorkspace: true,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
-const browser = await chromium.launch({ executablePath: join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
+const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
   headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: 'no-preference' });
 page.setDefaultTimeout(10_000);

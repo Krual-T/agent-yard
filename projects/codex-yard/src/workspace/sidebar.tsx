@@ -680,4 +680,3 @@ export function Sidebar({ data, remotes, active, currentThread, selectedProjectI
     {actionError && <p className="yard-source-sidebar-error" role="alert">{actionError}</p>}
   </div>;
 }
-
