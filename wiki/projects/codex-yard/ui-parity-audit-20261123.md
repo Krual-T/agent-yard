@@ -1,7 +1,7 @@
 ---
 type: Diagnostic
 title: Yard 对话、侧栏与文件的原生对齐审查
-description: 11月23日复现首条消息消失、Summary遗漏旧文件、空侧聊持久化和右栏硬切，补查计划、状态、附件与左栏差异；仅审查，修复待实施
+description: 11月23日对话、侧栏和文件的原生差异诊断与隔离复现；后续44项实施、消息块丢失修复及验收统一见修复Items
 tags: [codex-yard, ui, rendering, conversation, sidebar, files]
 status: stable
 generated:
@@ -33,7 +33,7 @@ sources:
 | 右栏开关与主区宽度硬切 | 正常动效偏好下各采样32帧，右栏宽度仅0/759.25px，主区仅951/499.75px，transition为0s、无运行中动画。原生协调可见进度、面板尺寸和卸载时机。 |
 | 非图片附件点击直接下载 | 已发送 docx/xlsx/pptx 共用整卡 download 链接，点击 docx 实际下载且无预览tab；同文件从 Summary Sources 已能打开预览。主点击应复用该预览入口。 |
 
-原生文件引用等8类特殊回复组件缺口继续由[Markdown 渲染诊断](markdown-rendering.md#原生文件引用与回复组件漏接2026-11-23待修复)维护；其解析、正文与 Outputs 发现应一起补全。
+此审查阶段发现的原生文件引用等8类特殊回复组件，后续已由[Markdown 渲染记录](markdown-rendering.md)记载接入与本机发布。本批实施继续回归这些组件；其余状态统一见修复Items。
 
 ## 功能、状态和样式差异
 
