@@ -9,6 +9,7 @@
 * [codex](codex/)
 * [codex-hooks](codex-hooks/)
 * [codex-usage](codex-usage/)
+* [codex-yard](codex-yard/)
 * [cyanobacteria](cyanobacteria/)
 * [darpa](darpa/)
 * [datgs](datgs/)

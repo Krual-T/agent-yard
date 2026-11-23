@@ -56,7 +56,11 @@ generated:
 
 **后续回应（2026-11-23）：** 本人要求先查看大概样式，并展示不同项目是否记住选择以及目录选择页面。Jarvis提供[交互样式稿](../../projects/codex-yard/.local/document-network-proposal/document-network-proposal.html)：建议按主机与项目分别保存范围，默认勾选“记住这个项目的选择”；仅本次切换保留原默认范围，可更改或清除；关系索引仍在页面内按需生成。该持久偏好流程处于样式稿阶段，尚未作为真实服务的已实现行为或本人最终偏好记录。
 
-**后续回应与落实（2026-11-23）：** 本人评价样式一般，要求参考 Obsidian 并开始实施。维持项目 Files 与通用目录范围的判断，界面采用大画布、折叠设置及悬停高亮，补齐缩放、拖动、局部关系、分组与统计。范围偏好复用 Yard 现有设置，按主机和项目根目录分别保存；临时覆盖保留原默认值，可更改或清除。实现 `2f7be15d` 已合入本地 main，通过 541 项测试、桌面与 390px 界面验收，以及屏蔽桌面 App 后的本机／SSH 真实 CLI 文件验收。[实际界面截图](../../projects/codex-yard/.local/document-network-validation/document-network-gallery/graph-dark.png)已保留；共享运行服务尚未更新。
+**后续回应与落实（2026-11-23）：** 本人评价样式一般，要求参考 Obsidian 并开始实施。维持项目 Files 与通用目录范围的判断，界面采用大画布、折叠设置及悬停高亮，补齐缩放、拖动、局部关系、分组与统计。范围偏好复用 Yard 现有设置，按主机和项目根目录分别保存；临时覆盖保留原默认值，可更改或清除。实现 `2f7be15d` 已合入本地 main，通过 541 项测试、桌面与 390px 界面验收，以及屏蔽桌面 App 后的本机／SSH 真实 CLI 文件验收。[实际界面截图](../../projects/codex-yard/.local/document-network-validation/document-network-gallery/graph-dark.png)已保留；当时共享运行服务尚未更新。
+
+**部署落实（2026-11-23）：** 本人随后要求“更新”。本机8765已切换至 `fd780706` 的独立发布目录，共享CLI进程保持运行；4项自动化、21条运行历史、2台通知设备和原端口转发均已核对保留。本地HTTP及Tailscale HTTPS资源验证通过；真实项目文件的元数据默认折叠、嵌套属性、16篇文档与31条链接的网络入口，以及390px布局验收通过。证据见[部署结果](../../projects/codex-yard/.local/document-network-deployment/deployment-result.json)和[线上界面验收](../../projects/codex-yard/.local/document-network-deployment/live-smoke.json)。
+
+**界面反馈与调研（2026-11-23）：** 本人继续反馈图谱拥挤、样式欠佳和统计价值低，要求参考其他产品的算法、性能与Wiki统计实践。Jarvis完成[调研与真实数据诊断](../research/codex-yard/document-network-20261123/调研报告.md)：963篇文档当前只画前240篇，正式画面存在256对节点重叠；目录导航漏算268条，离线接回后孤立页面由24篇降至1篇。维持通用Files入口和范围隔离的判断，建议先修关系口径，再验证D3力模拟、Worker与Canvas，并将统计改成可打开具体页面的内容分布、引用入口和待整理列表。以上改版建议尚未进入产品。
 
 ## 2026-11-23 · 单项目下的会话导航形态
 
