@@ -1,12 +1,12 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月23日接齐8类原生回复组件与特殊链接，19种指令按原版显示或隐藏，文件卡与明暗样式对照通过；本地实现待部署
+description: 11月23日本机8765已部署8类原生回复组件与特殊链接，19种指令和明暗样式对齐；原会话Word引用、预览及下载线上复验通过
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-23T01:59:12+08:00'
+  at: '2026-11-23T08:53:04+08:00'
 sources:
   - id: native-reply-feedback-20261123
     resource: conversation://codex/01a20415-8917-76c3-8a09-52ded964d421
@@ -20,6 +20,18 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/native-replies-20261123/summary.json
     author: agent:jarvis
     title: 原版明暗样式对照、独立构建、502项测试与CLI及SSH运输夹具验收
+  - id: native-reply-deployment-20261123
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/native-replies-20261123/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 本人授权更新后，本机8765切换bee6635a，保留共享CLI、通知与原端口转发
+  - id: native-reply-live-smoke-20261123
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/native-replies-20261123/deployment/live-smoke.json
+    author: agent:jarvis
+    title: 正式HTTP桌面明色与HTTPS窄屏暗色复验原会话Word引用、三张嵌入图片和原字节下载
+  - id: native-reply-business-state-20261123
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/native-replies-20261123/deployment/business-state-check.json
+    author: agent:jarvis
+    title: 4项定时任务定义、21条运行历史和另一Yard实例均保留
   - id: native-reply-audit-20261123
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/rich-reply-audit-20261123/report.md
     author: agent:jarvis
@@ -86,7 +98,7 @@ sources:
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
 
-## 原生文件引用与回复组件接入（2026-11-23，已实现待部署）
+## 原生文件引用与回复组件接入（2026-11-23，已部署本机）
 
 本人截图中的Word交付回复已保存，但`:codex-file-citation{…}`被当作普通文字显示，文件卡片缺失。成稿存在，321,403字节，正式文件接口HEAD返回200。接入的Word、PDF、表格Skill要求使用这种原生引用，幻灯片Skill在宿主支持时也使用它；四类制品共用同一处渲染缺口。
 
@@ -115,7 +127,9 @@ sources:
 
 从`755f7317`导出全部已跟踪项目源码后，使用独立依赖目录离线安装，屏蔽`/usr/lib/chatgpt`，类型检查、构建及502项测试通过，桌面与窄屏各11项原生回复交互验收通过。截图中的原始回复可解析出对应Word交付文件；该文件321,403字节，真实CLI预览渲染出正文和3张嵌入图片，下载字节与原件一致。
 
-本次仅交付本地代码，正式服务尚未重启；云端Pages、Sites账号服务与模板图库后台仍按现有项目边界处理。验收结果与独立构建证据保存在[接入验收材料](../../../projects/codex-yard/.local/native-replies-20261123/summary.json)。
+本人随后明确要求更新。11月23日08:51，本机8765从`8a7e25e8`更新到本地`main`的`bee6635a`，其中Yard源码与已验证的实现`755f7317`一致。发布目录由已跟踪源码单独导出，离线安装、构建和类型检查通过；在既有重启锁下等待请求空档后切换Web进程，共享CLI `0.169.1`进程保持运行。4项定时任务定义、21条运行历史、2台通知设备的配置与密钥、原运行中的端口转发均保留，另一8766实例继续运行。
+
+正式HTTP入口1440px明色和HTTPS入口390px暗色均从原会话复验：原生引用显示为可点击文件名，交付文件卡可见，Word正文及3张嵌入图片正常渲染，下载与321,403字节原件一致；页面脚本异常、本站资源失败和横向溢出均为0。HTTP与HTTPS的4项前端资源分别与发布文件逐字节一致。云端Pages、Sites账号服务与模板图库后台仍按现有项目边界处理。验收结果、独立构建及本机部署证据保存在[接入验收材料](../../../projects/codex-yard/.local/native-replies-20261123/summary.json)。
 
 ## 此前Markdown与图片修复
 
