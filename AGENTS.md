@@ -49,7 +49,7 @@ Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量�
 
 <!-- memory-recent:start -->
 - [蓝藻水华视觉识别项目总览](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻资料总入口；按数据版本、分类、分割、实验及交付查找当前结论与原始证据
-- [Yard 原生对齐修复 Items](wiki/projects/codex-yard/ui-parity-items.md) — 44项中43项已验收并合入本地main，含流式消息块丢失修复；535项测试与无App真实CLI验收通过，TeX编译待补，未更新服务
+- [Yard 原生对齐修复 Items](wiki/projects/codex-yard/ui-parity-items.md) — 44项中43项已验收并上线本机8765，含流式消息块丢失修复；535项测试与无App真实CLI验收通过，运行3ffcfd1a，TeX编译待补
 - [Yard 对话、侧栏与文件的原生对齐审查](wiki/projects/codex-yard/ui-parity-audit-20261123.md) — 11月23日对话、侧栏和文件的原生差异诊断与隔离复现；后续44项实施、消息块丢失修复及验收统一见修复Items
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月22日统一开题报告完成两轮语言优化，精简防御性表述与空泛总结、解释术语；五章、两图及33篇文献统一维护
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
