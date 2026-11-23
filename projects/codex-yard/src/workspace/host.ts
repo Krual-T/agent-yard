@@ -67,7 +67,7 @@ export const projectSections = host.workbenchProjectSections;
 export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
 export const requestIabBrowser = (params: IabPanelRequest) => requestWorkspaceFetch<IabPanelState>(sendHostMessage, 'iab-browser', { ...params });
 
-export type WorkspaceEntry = { name: string; path: string; type: 'directory' | 'file' };
+export type WorkspaceEntry = { name: string; path: string; type: 'directory' | 'file'; isSymlink?: boolean };
 export const readWorkspaceDirectory = (root: string, directory: string, hostId: string) => host.workbenchReadWorkspaceDirectory(root, directory, hostId);
 
 export function searchWorkspaceFiles(root: string, query: string, cancellationToken: string, hostId: string) {
