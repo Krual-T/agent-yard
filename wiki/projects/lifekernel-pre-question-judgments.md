@@ -56,6 +56,8 @@ generated:
 
 **后续回应（2026-11-23）：** 本人要求先查看大概样式，并展示不同项目是否记住选择以及目录选择页面。Jarvis提供[交互样式稿](../../projects/codex-yard/.local/document-network-proposal/document-network-proposal.html)：建议按主机与项目分别保存范围，默认勾选“记住这个项目的选择”；仅本次切换保留原默认范围，可更改或清除；关系索引仍在页面内按需生成。该持久偏好流程处于样式稿阶段，尚未作为真实服务的已实现行为或本人最终偏好记录。
 
+**后续回应与落实（2026-11-23）：** 本人评价样式一般，要求参考 Obsidian 并开始实施。维持项目 Files 与通用目录范围的判断，界面采用大画布、折叠设置及悬停高亮，补齐缩放、拖动、局部关系、分组与统计。范围偏好复用 Yard 现有设置，按主机和项目根目录分别保存；临时覆盖保留原默认值，可更改或清除。实现 `2f7be15d` 已合入本地 main，通过 541 项测试、桌面与 390px 界面验收，以及屏蔽桌面 App 后的本机／SSH 真实 CLI 文件验收。[实际界面截图](../../projects/codex-yard/.local/document-network-validation/document-network-gallery/graph-dark.png)已保留；共享运行服务尚未更新。
+
 ## 2026-11-23 · 单项目下的会话导航形态
 
 记录时间：2026-11-23 09:23（Asia/Shanghai）；会话来源：[Codex Yard 交互形态探索](conversation://codex/01a20448-680e-7bd0-838a-8c2620333c89)。写于询问主要会话使用行为之前。
