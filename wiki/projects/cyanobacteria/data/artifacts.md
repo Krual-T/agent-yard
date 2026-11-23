@@ -8,6 +8,10 @@ generated:
   by: agent:jarvis
   at: 2026-11-23T12:39:46+08:00
 sources:
+  - resource: s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-evidence-manifest.json?versionId=c0d5a39f-82cc-4031-b155-f1fd84c2eedb
+    title: 旧同步进程停止后的最终证据版本；保留初次归档清单
+  - resource: s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/cleanup-receipt.json?versionId=d4a4397d-3fa7-429b-bff7-dcd888eacf59
+    title: 88份本机副本清理回执、引用及程序占用核对
   - resource: s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/inventory-manifest.json?versionId=48422f85-4021-4e9f-accb-29b4ad85f880
     title: 两机目录、正式报告摘要、逐轮CSV轮数与页面迁移对照
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-23-cyanobacteria-curation-inventory
@@ -88,7 +92,9 @@ sources:
 - 11月22日旧日期折外进度。
 - 11月23日A100折外最终摘要、固定专家池对照脚本及JSON。
 
-Wiki正文与来源已改用固定版本URI。按[对象存储约定](../../../../scripts/rustfs/README.md)直接读取；清理状态和本次引用核对记录见本页关联清单。服务器上的权重、数据库、逐图预测和现有复现实验路径继续作为原始资产使用。
+Wiki正文与来源已改用固定版本URI，按[对象存储约定](../../../../scripts/rustfs/README.md)直接读取。初次归档之后，旧R740日期折外任务的本机同步进程仍每5分钟写入状态：其退出条件仅含success／failed，遗漏了superseded。11月23日再次只读确认旧任务为superseded、控制器和子进程均已退出，替代目录为A100 batch24；随后仅停止本机同步进程，并补存最后两份状态文件。最终版本映射见[最终证据清单](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-evidence-manifest.json?versionId=c0d5a39f-82cc-4031-b155-f1fd84c2eedb)，清单同时保留初次版本及停止记录。
+
+主分支引用迁移后，再次逐字节回读88份固定版本，核对全Wiki来源与链接、相关程序和运行占用，删除了对应88份本机临时副本，共69.5MiB。匹配到的12份程序或JSON引用分别指向服务器实验目录或可重建的输出目录，均不读取这些本机副本。详细路径及核对记录见[清理回执](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/cleanup-receipt.json?versionId=d4a4397d-3fa7-429b-bff7-dcd888eacf59)；未归档的日志、锁文件和其他材料仍保留。服务器上的权重、数据库、逐图预测和现有复现实验路径继续作为原始资产使用。
 
 ## 继续保存结果
 

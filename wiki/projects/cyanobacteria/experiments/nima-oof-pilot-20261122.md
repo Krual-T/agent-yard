@@ -21,7 +21,7 @@ sources:
 
 **当前运行入口：** 11月22日晚，本人指定本轮六位教师统一用A100、物理batch 24重新训练；原混合设备队列及回传已停止。设备门槛、新运行根、当前进度与旧检查点的保存位置统一见[A100与batch 24切换记录](nima-date-oof-a10024.md)。下文保留16:55启动时的分组、原始配方与检验设计；配方中的batch设置已由该次切换更新。
 
-2026-11-22 16:55先在R740 GPU0启动，GPU正反向短测完成后，严格OOF暗光教师进入正式训练。启动记录不含正式路由成绩。[旧队列进度及对比表](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/nima-oof-20261122-q82Zlc/%E5%AE%9E%E9%AA%8C%E6%8A%A5%E5%91%8A.md?versionId=25ee8c34-de67-489c-94ec-c38b73b144d6)当时每5分钟同步一次，停止回传后作为历史入口。旧R740运行根为 `/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc`；原设计约定末阶段生成 `final_report.md`、三种子明细 `results.json` 和逐图专家选择 `outer_choices.npz`。
+2026-11-22 16:55先在R740 GPU0启动，GPU正反向短测完成后，严格OOF暗光教师进入正式训练。启动记录不含正式路由成绩。[旧队列进度及对比表](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-relay/tmp/nima-oof-20261122-q82Zlc/%E5%AE%9E%E9%AA%8C%E6%8A%A5%E5%91%8A.md?versionId=07448d22-ba78-4ebb-aafe-99df5428b948)当时每5分钟同步一次，停止回传后作为历史入口。旧R740运行根为 `/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc`；原设计约定末阶段生成 `final_report.md`、三种子明细 `results.json` 和逐图专家选择 `outer_choices.npz`。
 
 ## 两套教师只交换哪些来源
 
