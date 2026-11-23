@@ -20,7 +20,7 @@ sources:
 
 2026年11月23日，汤少坤要求系统审查 Yard 与原生的功能、状态和样式差异，重点为对话区、侧边栏、文件区和渲染。本人明确排除 Changes/change；侧边聊天期望首次发送消息才算创建，打开空草稿不应留下持久聊天。
 
-本轮只审查并保存证据，未修改产品代码、正式服务或真实用户会话。以下为当日状态，修复待实施。此前侧聊、动效和状态修复的历史分别见[侧边对话](sidebar-thread-tree.md)、[交互动效](interaction-motion.md)和[状态归属](thread-state-ownership.md)。
+本轮只审查并保存证据，未修改产品代码、正式服务或真实用户会话。以下为审查时状态。本人随后要求全部登记并持续推进，当前实施状态统一见[修复Items](ui-parity-items.md)。此前侧聊、动效和状态修复的历史分别见[侧边对话](sidebar-thread-tree.md)、[交互动效](interaction-motion.md)和[状态归属](thread-state-ownership.md)。
 
 ## 已复现的主要缺陷
 
