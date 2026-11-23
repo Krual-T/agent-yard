@@ -224,12 +224,14 @@ try {
       checks.push('Markdown renders its heading, bold text and table');
       if (sourceWorkspace) {
         const preview = page.getByRole('region', { name: 'File preview', exact: true });
+        assert.equal(await preview.getByRole('region', { name: 'Metadata', exact: true }).isVisible(), false);
+        await preview.locator('summary').filter({ hasText: '元数据' }).click();
         await preview.getByRole('region', { name: 'Metadata', exact: true }).getByText('文件元数据', { exact: true }).waitFor();
         assert.deepEqual(await preview.locator('sup').allTextContents(), ['2', '3']);
         const modes = preview.getByRole('group', { name: '文件显示方式', exact: true });
         await modes.getByRole('button', { name: '源码', exact: true }).click();
         await preview.locator('.yard-source-file-text:visible').waitFor();
-        assert.equal(await preview.locator('.yard-source-file-text:visible').textContent(), await readFile(join(files, name), 'utf8'));
+        assert.equal((await preview.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').slice(0, -1), await readFile(join(files, name), 'utf8'));
         await modes.getByRole('button', { name: '预览', exact: true }).click();
         checks.push('Markdown metadata and superscripts render through the real CLI; source retains original YAML');
       }
