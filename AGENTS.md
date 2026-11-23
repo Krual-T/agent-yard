@@ -48,7 +48,7 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月23日本人提交修订Word，要求结合既有实验独立判断实验设计是否过于简洁；本轮评审以该附件为准
+- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月23日修订Word的独立评审入口；已整理零上下文实验资料，明确数据快照、权重、训练与评分条件及未完成事项
 - [蓝藻水华视觉识别项目总览](wiki/projects/cyanobacteria-water-bloom-vision.md) — 蓝藻资料总入口；按数据版本、分类、分割、实验及交付查找当前结论与原始证据
 - [Yard 原生对齐修复 Items](wiki/projects/codex-yard/ui-parity-items.md) — 44项中43项已验收并上线本机8765，含流式消息块丢失修复；535项测试与无App真实CLI验收通过，运行3ffcfd1a，TeX编译待补
 - [Yard 对话、侧栏与文件的原生对齐审查](wiki/projects/codex-yard/ui-parity-audit-20261123.md) — 11月23日对话、侧栏和文件的原生差异诊断与隔离复现；后续44项实施、消息块丢失修复及验收统一见修复Items
