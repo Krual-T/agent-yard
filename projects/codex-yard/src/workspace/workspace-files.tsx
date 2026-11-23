@@ -1,9 +1,12 @@
 import { ChevronLeft, Download, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { readWorkspaceDirectory, searchWorkspaceFiles, type WorkspaceEntry } from './host.ts';
 import { OutputPreview } from './output-preview.tsx';
 import { outputFileUrl, outputPreview, type OutputFile } from './output-types.ts';
 import { FileTypeIcon } from './file-type-icon.tsx';
+import './document-network.css';
+
+const DocumentNetwork = lazy(() => import('./document-network.tsx'));
 
 function relativePath(root: string, path: string) {
   const prefix = root.replace(/\/+$/, '') + '/';
@@ -38,6 +41,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: stri
   const [input, setInput] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery);
   const [file, setFile] = useState<OutputFile>();
+  const [network, setNetwork] = useState(false), [networkDirectory, setNetworkDirectory] = useState<string>();
   const [loaded, setLoaded] = useState<{ directory: string; query: string; entries: WorkspaceEntry[]; parentPath?: string | null; error?: string }>();
   const result = loaded?.query === query && loaded.directory === directory ? loaded : undefined;
   useEffect(() => {
@@ -59,7 +63,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: stri
     return () => { current = false; };
   }, [directory, query, root, token, hostId]);
 
-  if (file) return <div className="yard-source-files yard-source-files-preview" aria-label="File preview">
+  const fileView = file && <div className="yard-source-files yard-source-files-preview" aria-label="File preview">
     <header>
       <button type="button" aria-label="Back to files" title="Back to files" onClick={() => setFile(undefined)}><ChevronLeft size={16} aria-hidden="true" /></button>
       <span dir="auto" title={file.name}>{file.name}</span>
@@ -74,7 +78,13 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: stri
     setQuery('');
   }
 
-  return <section className="yard-source-files" aria-label="Workspace files">
+  return <div className="yard-source-files-container">
+    <div className="yard-source-files-pages" hidden={!!file} inert={!!file}>
+      <div className="yard-source-files-view-modes" role="group" aria-label="项目文件视图">
+        <button type="button" aria-pressed={!network} onClick={() => setNetwork(false)}>Files</button>
+        <button type="button" aria-pressed={network} onClick={() => { setNetworkDirectory(directory); setNetwork(true); }}>文档网络</button>
+      </div>
+      <section className="yard-source-files" aria-label="Workspace files" hidden={network} inert={network}>
     <form role="search" onSubmit={event => { event.preventDefault(); setQuery(input.trim()); }}>
       <Search size={14} aria-hidden="true" />
       <input type="search" aria-label="Search files" placeholder="Search files" value={input}
@@ -94,5 +104,12 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId }: { root: stri
         if (entry.type === 'directory') openDirectory(path);
         else setFile(workspacePreview(root, { ...entry, path, name: path.split('/').at(-1)! }));
       }} /> : <p role="status">{query ? 'No matching files' : 'Empty folder'}</p>}
-  </section>;
+      </section>
+      {networkDirectory !== undefined && <div className="yard-source-network-view" hidden={!network} inert={!network}>
+        <Suspense fallback={<p role="status">Loading…</p>}><DocumentNetwork key={hostId + ':' + root + ':' + networkDirectory}
+          root={root} directory={networkDirectory} hostId={hostId} active={network && !file} openFile={setFile} /></Suspense>
+      </div>}
+    </div>
+    {fileView}
+  </div>;
 }

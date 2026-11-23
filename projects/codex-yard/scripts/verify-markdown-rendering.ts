@@ -22,9 +22,15 @@ await mkdir(join(root, 'data'));
 const diagram = 'flowchart LR\n  A[Start] --> B[Finish]';
 const table = '| Name | Count |\n| :--- | ---: |\n| Alpha | 42 |';
 const superscripts = 'HTML exponent: x<sup>2</sup>; caret exponent: y^3^; literal: `z^4^ <sup>5</sup>`.';
-const markdownDocument = '---\ntitle: Metadata fixture\ntags: [one, two]\nauthor:\n  name: Ada\n---\n'
+const markdownDocument = '---\ntitle: Metadata fixture\ntags: [one, two]\nauthor:\n  name: Ada\ndescription: "**Rich property**"\nsources:\n  - resource: ./linked.md\n    title: Linked source\n---\n'
   + '# Preview heading\n\n**Preview bold**\n\n' + superscripts + '\n\n' + table + '\n\n![Local picture](./picture.svg)\n\n```mermaid\n' + diagram + '\n```';
 await writeFile(join(root, 'report.md'), markdownDocument);
+await writeFile(join(root, 'linked.md'), '# Linked document\n\n[Back](./report.md)');
+await mkdir(join(root, 'notes'));
+await mkdir(join(root, 'empty'));
+await writeFile(join(root, 'notes', 'intro.md'), '---\ntags: [graph]\nsources:\n  - resource: ./target.markdown\n---\n# Entry note\n\n[[dest]] [Missing](./missing.md)');
+await writeFile(join(root, 'notes', 'target.markdown'), '---\ntitle: Destination\naliases: [dest]\ntags: [graph]\n---\n# Destination heading\n\n[Back](./intro.md)');
+await writeFile(join(root, 'notes', 'orphan.md'), '# Orphan note');
 await writeFile(join(root, 'page.html'), '<!doctype html><meta charset="utf-8"><h1>HTML preview</h1><button onclick="this.textContent=\'Clicked\'">Click fixture</button>');
 await writeFile(join(root, 'picture.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><rect width="48" height="24" fill="green"/></svg>');
 const answer = ['# Rendering fixture', 'A &amp; B<br>Next line.', superscripts, '- [x] Done\n- [ ] Pending', table,
@@ -203,12 +209,21 @@ try {
     if (!reference) {
       const preview = page.getByRole('region', { name: 'File preview', exact: true });
       const metadata = preview.getByRole('region', { name: 'Metadata', exact: true });
+      assert.equal(await metadata.isVisible(), false);
+      await preview.locator('summary').filter({ hasText: '元数据' }).click();
       await metadata.getByText('Metadata fixture', { exact: true }).waitFor();
-      assert.match(await metadata.innerText(), /one[\s\S]*two[\s\S]*name: Ada/);
+      assert.deepEqual(await metadata.locator('ul').first().locator('li').allTextContents(), ['one', 'two']);
+      await metadata.locator('dl dl').getByText('Ada', { exact: true }).waitFor();
+      await metadata.locator('strong').getByText('Rich property', { exact: true }).waitFor();
+      await metadata.getByRole('button', { name: './linked.md', exact: true }).click();
+      await page.getByRole('heading', { name: 'Linked document', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Close linked.md tab', exact: true }).click();
       assert.deepEqual(await preview.locator('sup').allTextContents(), ['2', '3']);
-      assert.deepEqual(await preview.locator('h2').allTextContents(), ['Metadata']);
+      assert.deepEqual(await preview.locator('h2').allTextContents(), []);
       assert.equal(await preview.locator('hr').count(), 0);
-      checks.push('File frontmatter renders as separate metadata with nested YAML and superscript body content');
+      await preview.locator('summary').filter({ hasText: '元数据' }).click();
+      assert.equal(await metadata.isVisible(), false);
+      checks.push('Frontmatter starts collapsed; lists, nested fields, Markdown and source links render when expanded');
     }
     checks.push('Markdown files render headings, tables and relative SVG images' + (reference ? '' : ' plus Mermaid diagrams'));
   }
@@ -222,10 +237,59 @@ try {
     const modes = page.getByRole('group', { name: '文件显示方式', exact: true });
     await modes.getByRole('button', { name: '源码', exact: true }).click();
     await page.locator('.yard-source-file-text:visible').getByText(/# Preview heading/).waitFor();
-    assert.equal(await page.locator('.yard-source-file-text:visible').textContent(), markdownDocument);
+    assert.equal((await page.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').replace(/\n$/, ''), markdownDocument);
     await modes.getByRole('button', { name: '预览', exact: true }).click();
     await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     checks.push('Files opened through the right-side file browser share rich Markdown and source modes');
+    await page.getByRole('button', { name: 'Back to files', exact: true }).click();
+    await page.getByRole('list', { name: 'Workspace files', exact: true }).getByRole('button', { name: 'notes', exact: true }).click();
+    await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+    const network = page.getByRole('region', { name: '文档网络', exact: true });
+    const statistics = network.getByRole('definition');
+    await network.getByRole('group', { name: '文档关系图', exact: true }).waitFor();
+    assert.equal(await network.getByLabel('文档网络范围', { exact: true }).inputValue(), 'folder');
+    assert.deepEqual((await statistics.allTextContents()).slice(0, 5), ['3', '2', '1', '1', '1']);
+    const graph = network.getByRole('group', { name: '文档关系图', exact: true });
+    assert.equal(await graph.getByRole('button').count(), 3);
+    await network.getByRole('button', { name: '放大关系图', exact: true }).click();
+    assert.match(await graph.locator(':scope > g').getAttribute('transform') ?? '', /scale\(1.25\)/);
+    await network.getByRole('button', { name: '重置关系图', exact: true }).click();
+    await network.getByRole('button', { name: '当前页关联', exact: true }).click();
+    assert.equal(await graph.getByRole('button').count(), 2);
+    await network.getByRole('button', { name: '全局', exact: true }).click();
+    await network.getByLabel('搜索文档网络', { exact: true }).fill('Orphan');
+    await graph.getByRole('button', { name: '选择文档 Orphan note', exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('.yard-source-network-graph g[role="button"]').length === 1);
+    await network.getByLabel('搜索文档网络', { exact: true }).fill('');
+    await network.getByLabel('筛选文档', { exact: true }).selectOption('orphans');
+    assert.equal(await graph.getByRole('button').count(), 1);
+    await network.getByLabel('筛选文档', { exact: true }).selectOption('all');
+    await graph.getByRole('button', { name: '选择文档 Destination', exact: true }).click();
+    const selection = network.getByRole('region', { name: '选中文档', exact: true });
+    await selection.getByRole('heading', { name: '入链 1', exact: true }).waitFor();
+    await selection.getByRole('heading', { name: '出链 1', exact: true }).waitFor();
+    await page.screenshot({ path: join(output, 'document-network.png') });
+    const directoryReads = () => fake.messages.filter(message => message.method === 'fs/readDirectory').length;
+    const beforeOpen = directoryReads();
+    await selection.getByRole('button', { name: '打开文档', exact: true }).click();
+    await page.getByRole('heading', { name: 'Destination heading', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Back to files', exact: true }).click();
+    await selection.getByRole('heading', { name: '入链 1', exact: true }).waitFor();
+    assert.equal(directoryReads(), beforeOpen);
+    await writeFile(join(root, 'notes', 'orphan.md'), '# Orphan note\n\n[Entry](./intro.md) #new-tag');
+    await network.getByRole('button', { name: '刷新文档网络', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.includes('文档间链接3'));
+    assert.deepEqual((await statistics.allTextContents()).slice(0, 5), ['3', '3', '2', '0', '1']);
+    await network.getByLabel('文档网络范围', { exact: true }).selectOption('project');
+    await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.startsWith('文档5'));
+    assert.deepEqual((await statistics.allTextContents()).slice(0, 5), ['5', '5', '4', '0', '1']);
+    checks.push('Project Files indexes a selected folder without a wiki directory; graph, search, filters, backlinks, opening, retained index, refresh and project scope work');
+    await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: 'Files', exact: true }).click();
+    await page.getByRole('button', { name: 'Parent folder', exact: true }).click();
+    await page.getByRole('list', { name: 'Workspace files', exact: true }).getByRole('button', { name: 'empty', exact: true }).click();
+    await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+    await network.getByText('此范围没有可读取的 Markdown 文档。可返回 Files 选择其他文件夹。', { exact: true }).waitFor();
+    checks.push('Folders with no Markdown have a normal empty state');
   }
   // Reload clears file panels; deltas must update a table before item/turn completion.
   await openChat();
@@ -250,6 +314,7 @@ try {
     const delta = '\n\n```mermaid\nflowchart LR\n A[Streaming] --> B[Rendered]\n';
     item.text += delta; send('item/agentMessage/delta', { itemId: item.id, delta });
     await transcript.locator('[data-code-block-source]:visible').getByText(/A\[Streaming\]/).waitFor();
+    await transcript.getByRole('img', { name: 'Mermaid diagram', exact: true }).first().waitFor();
     assert.equal(await transcript.getByRole('img', { name: 'Mermaid diagram', exact: true }).count(), 1);
     item.text += '```'; send('item/agentMessage/delta', { itemId: item.id, delta: '```' });
     await transcript.getByRole('img', { name: 'Mermaid diagram', exact: true }).last().getByText('Streaming', { exact: true }).waitFor();
