@@ -53,6 +53,7 @@ const workspaceChunks = await build({
     'output-files': 'src/workspace/output-files.ts',
     'terminal-runtime': 'src/workspace/terminal-runtime.ts',
     'port-forwarding-view': 'src/native/port-forwarding-view.tsx',
+    'document-network-worker': 'src/workspace/document-network-worker.ts',
   }, outdir: '.local/source-chunks',
   entryNames: '[name]-[hash]', metafile: true, bundle: true, format: 'esm', target: ['safari17', 'chrome120'],
   minify: true, logLevel: 'info',
@@ -73,6 +74,7 @@ await build({
   define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('src/workspace/output-files.ts').js),
     __yardTerminalUrl: JSON.stringify(terminalEntry.js), __yardTerminalCss: JSON.stringify(terminalEntry.css),
     __yardPortForwardingUrl: JSON.stringify(workspaceEntry('src/native/port-forwarding-view.tsx').js),
+    __yardDocumentNetworkWorkerUrl: JSON.stringify(workspaceEntry('src/workspace/document-network-worker.ts').js),
     __yardProjectEmojiUrl: JSON.stringify(projectEmojiUrl),
     __yardWorkspaceIcons: JSON.stringify(await readPinnedWorkspaceIcons()) },
 });

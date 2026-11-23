@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { connectDocuments, documentNetworkLayout, networkDocument, networkNeighborhood, networkScopeDirectory, networkScopeKey, scanDocumentNetwork } from '../src/workspace/document-network-model.ts';
+import { connectDocuments, networkConnections, networkDocument, networkNeighborhood, networkScopeDirectory, networkScopeKey, scanDocumentNetwork } from '../src/workspace/document-network-model.ts';
+import { networkSimulation } from '../src/workspace/document-network-layout.ts';
+import { networkLabels } from '../src/workspace/document-network-geometry.ts';
 
 test('Document relationships use Markdown, reference links, aliases, double links and optional nested properties without a wiki directory', () => {
   const root = '/project/notes';
@@ -11,8 +13,8 @@ test('Document relationships use Markdown, reference links, aliases, double link
   const target = networkDocument(root + '/sub/target.md', '---\naliases: [别名]\n---\n# Target\n[Back](../start.md)');
   const data = connectDocuments(root, [start, target, networkDocument(root + '/orphan.markdown', 'Plain document')]);
   assert.deepEqual(start.tags, ['body-tag', 'project', 'shared']);
-  assert.deepEqual(data.edges, [{ source: start.path, target: target.path }, { source: target.path, target: start.path }]);
-  assert.deepEqual(data.unresolved, []);
+  assert.deepEqual(data.edges, [{ source: start.path, target: target.path, kinds: ['reference', 'source'] }, { source: target.path, target: start.path, kinds: ['reference'] }]);
+  assert.deepEqual(data.unresolved, [{ source: start.path, href: '../external.md', status: 'outside', target: '/project/external.md' }]);
   assert.equal(data.documents.length, 3);
 });
 
@@ -20,10 +22,9 @@ test('Missing and ambiguous document destinations stay unresolved, while relativ
   const root = '/project';
   const data = connectDocuments(root, [networkDocument(root + '/index.md', '[[Same]] [[Missing]] [Encoded](<./空 格.md#header>)'),
     networkDocument(root + '/a/same.md', '# Same\n[[same]]'), networkDocument(root + '/b/same.md', '# Same'), networkDocument(root + '/空 格.md', '# 中文')]);
-  assert.deepEqual(data.unresolved, [{ source: root + '/index.md', href: 'Same' }, { source: root + '/index.md', href: 'Missing' }]);
-  assert.deepEqual(data.edges, [{ source: root + '/index.md', target: root + '/空 格.md' }]);
-  const positions = documentNetworkLayout(data.documents.map(document => document.path), data.edges);
-  assert.ok(positions.every(node => Number.isFinite(node.x) && Number.isFinite(node.y)));
+  assert.deepEqual(data.unresolved.map(({ source, href, status }) => ({ source, href, status })), [
+    { source: root + '/index.md', href: 'Same', status: 'ambiguous' }, { source: root + '/index.md', href: 'Missing', status: 'missing' }]);
+  assert.deepEqual(data.edges, [{ source: root + '/index.md', target: root + '/空 格.md', kinds: ['navigation'] }]);
 });
 
 test('Folder scanning skips hidden files, dependencies and symlinks and reports limits and partial reads', async () => {
@@ -77,6 +78,62 @@ test('Local graph depth follows incoming and outgoing links without repeating cy
   assert.deepEqual([...networkNeighborhood('a', edges, 1)].sort(), ['a', 'b', 'd']);
   assert.deepEqual([...networkNeighborhood('a', edges, 2)].sort(), ['a', 'b', 'c', 'd']);
   assert.deepEqual([...networkNeighborhood('orphan', edges, 4)], ['orphan']);
-  const positions = documentNetworkLayout(['a', 'b', 'c', 'd'], edges, { width: 300, height: 500 });
-  assert.ok(positions.every(node => node.x > 0 && node.x < 300 && node.y > 0 && node.y < 500));
+});
+
+test('Directory links connect real entry files, prefer index over README and keep relationship types', () => {
+  const root = '/project';
+  const data = connectDocuments(root, [networkDocument(root + '/index.md', '[Guide](./指南/) [Ambiguous](./both/) [Root](./)'),
+    networkDocument(root + '/指南/README.md', '[Article](../article.md)'), networkDocument(root + '/article.md', '---\nsources:\n  - resource: ./指南/README.md\n---\n# Article'),
+    networkDocument(root + '/both/index.md', '# Index'), networkDocument(root + '/both/README.md', '# Readme')]);
+  assert.deepEqual(data.edges, [
+    { source: root + '/index.md', target: root + '/指南/README.md', kinds: ['navigation'] },
+    { source: root + '/index.md', target: root + '/both/index.md', kinds: ['navigation'] },
+    { source: root + '/指南/README.md', target: root + '/article.md', kinds: ['navigation'] },
+    { source: root + '/article.md', target: root + '/指南/README.md', kinds: ['source'] },
+  ]);
+  assert.deepEqual(data.unresolved, []);
+  const counts = networkConnections(data);
+  assert.equal(counts.get(root + '/指南/README.md')?.references.size, 1);
+  assert.equal(counts.get(root + '/指南/README.md')?.navigation.size, 1);
+  assert.equal(counts.get(root + '/article.md')?.incoming.size, 1);
+  const filesystemRoot = connectDocuments('/', [networkDocument('/a/start.md', '[Root](/)'), networkDocument('/index.md', '# Root')]);
+  assert.equal(filesystemRoot.edges[0]?.target, '/index.md');
+});
+
+test('Incomplete scans distinguish unknown, unreadable, outside and missing targets', () => {
+  const root = '/project', start = networkDocument(root + '/start.md', '[Missing](./missing.md) [Skipped](./skipped.md) [Denied](./denied.md) [Outside](../outside.md) [Dependency](node_modules/lib/note.md)');
+  const coverage = { files: [start.path, root + '/skipped.md', root + '/denied.md'], directories: [root], unreadable: [root + '/denied.md'], excluded: [root + '/node_modules'], complete: true };
+  assert.deepEqual(connectDocuments(root, [start], [], coverage).unresolved.map(link => link.status), ['missing', 'unscanned', 'unreadable', 'outside', 'unscanned']);
+  assert.equal(connectDocuments(root, [start], [], { ...coverage, complete: false }).unresolved[0]?.status, 'unscanned');
+});
+
+test('The force simulation includes all nodes, respects node radii and is deterministic', () => {
+  const paths = Array.from({ length: 280 }, (_, index) => 'document-' + index);
+  const edges = paths.slice(1).map((target, index) => ({ source: paths[Math.floor(index / 4)]!, target, kinds: ['reference' as const] }));
+  const input = { paths, edges, linkDistance: 100, nodeSize: 1 };
+  const first = networkSimulation(input); first.simulation.tick(216);
+  const second = networkSimulation(input); second.simulation.tick(216);
+  assert.equal(first.nodes.length, 280);
+  assert.deepEqual(first.nodes.map(({ x, y }) => ({ x, y })), second.nodes.map(({ x, y }) => ({ x, y })));
+  for (let a = 0; a < first.nodes.length; a++) {
+    const node = first.nodes[a]!;
+    assert.ok(Number.isFinite(node.x) && Number.isFinite(node.y));
+    for (const other of first.nodes.slice(a + 1)) assert.ok(Math.hypot(node.x - other.x, node.y - other.y) >= node.radius + other.radius, 'Visible node circles overlap');
+  }
+});
+
+test('Screen labels avoid circles, other labels and viewport boundaries while keeping a fixed text size', () => {
+  const nodes = Array.from({ length: 100 }, (_, index) => ({ path: String(index), title: '中文 document ' + index,
+    x: 25 + index % 10 * 65, y: 25 + Math.floor(index / 10) * 42, radius: 3, priority: index }));
+  const labels = networkLabels(nodes, 700, 450, text => text.length * 9, '99');
+  assert.ok(labels.length > 0 && labels.length < nodes.length);
+  assert.equal(labels[0]?.path, '99');
+  for (const label of labels) {
+    assert.equal(label.height, 18);
+    assert.ok(label.x >= 0 && label.y >= 0 && label.x + label.width <= 700 && label.y + label.height <= 450);
+    for (const node of nodes.filter(node => node.path !== label.path)) assert.ok(
+      Math.hypot(node.x - Math.max(label.x, Math.min(label.x + label.width, node.x)), node.y - Math.max(label.y, Math.min(label.y + label.height, node.y))) >= node.radius,
+      'A label covers another document circle');
+    for (const other of labels.filter(other => other.path !== label.path)) assert.ok(label.x >= other.x + other.width || label.x + label.width <= other.x || label.y >= other.y + other.height || label.y + label.height <= other.y);
+  }
 });

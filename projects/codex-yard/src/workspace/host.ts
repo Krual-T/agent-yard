@@ -102,7 +102,12 @@ export async function listSubagents(parentId: string, hostId: string) {
 export { WorkspaceRequestError };
 
 export function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
-  return requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
+  const pending = requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
+  if (method !== 'fs/writeFile') return pending;
+  return pending.then(value => {
+    if (typeof params.path === 'string') window.dispatchEvent(new CustomEvent('yard-workspace-file-saved', { detail: { path: params.path, hostId: options?.hostId ?? 'local' } }));
+    return value;
+  });
 }
 
 export type McpAppScope = { hostId: string; threadId: string; server: string };

@@ -285,6 +285,7 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       if (html && !/\.html?$/i.test(target)) throw new Error('HTML 预览需要 .html 或 .htm 文件');
       const maxBytes = content && url.searchParams.has('maxBytes') ? limit(Number(url.searchParams.get('maxBytes')), fileTransferLimit) : fileTransferLimit;
       const info = await metadata(hostId, target);
+      const modified = info.mtimeMs > 0 && Number.isFinite(info.mtimeMs) ? { 'Last-Modified': new Date(info.mtimeMs).toUTCString() } : {};
       if (!info.isFile) throw new Error('路径不是普通文件');
       if (info.sizeBytes > maxBytes) {
         if (content || html) {
@@ -294,12 +295,12 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
         throw new Error('文件超出大小限制');
       }
       if (request.method === 'HEAD') {
-        response.writeHead(200, { 'Content-Length': info.sizeBytes, 'Cache-Control': 'no-store' }); response.end(); return true;
+        response.writeHead(200, { 'Content-Length': info.sizeBytes, 'Cache-Control': 'no-store', ...modified }); response.end(); return true;
       }
       const data = await bytes(hostId, target, maxBytes, info);
       if (html) new TextDecoder('utf-8', { fatal: true }).decode(data);
       response.writeHead(200, { 'Content-Type': html ? 'text/html; charset=utf-8' : mediaType(target, data), 'Content-Length': data.length,
-        'Cache-Control': 'no-store',
+        'Cache-Control': 'no-store', ...modified,
         ...(content && data.length <= previewLimit && /\.(xlsx|pptx)$/i.test(target)
           ? { 'X-Yard-File-Revision': revision(hostId, target, data) } : {}),
         ...(html ? { 'Content-Security-Policy': htmlPolicy, 'X-Content-Type-Options': 'nosniff' }
