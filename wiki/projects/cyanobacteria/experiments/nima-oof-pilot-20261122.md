@@ -1,14 +1,14 @@
 ---
 type: ExperimentReport
 title: NIMA水华路由：单次日期折外监督对照
-description: 单次日期折外监督对照的冻结设计与16:55启动记录；11月22日晚改为A100、batch 24重训，当前运行入口见算力切换记录
+description: 保留单次日期折外监督的冻结设计；11月23日A100末轮与折内最佳对照均完成，未达五折启动条件，结果见独立实验页
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-22T23:36:42+08:00'
+  at: '2026-11-23T23:34:38+08:00'
 sources:
   - resource: nima-date-oof-a10024.md
-    title: 11月22日晚A100与batch 24切换、旧队列停止及当前进度入口
+    title: 11月22日晚A100与batch 24切换、旧队列停止及11月23日最终对照结果
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc/design.json
     title: 冻结的日期、来源、五级计数、教师与路由超参数及推进判据
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc/status.json
@@ -19,7 +19,7 @@ sources:
 
 # NIMA水华路由：单次日期折外监督对照
 
-**当前运行入口：** 11月22日晚，本人指定本轮六位教师统一用A100、物理batch 24重新训练；原混合设备队列及回传已停止。设备门槛、新运行根、当前进度与旧检查点的保存位置统一见[A100与batch 24切换记录](nima-date-oof-a10024.md)。下文保留16:55启动时的分组、原始配方与检验设计；配方中的batch设置已由该次切换更新。
+**完成状态（2026-11-23）：** A100、物理batch 24的六位教师及末轮／折内最佳两套路由对照均已完成，未达预设的五折启动条件。最终结果、本人限定的后续比较范围及权重位置统一见[A100与batch 24实验记录](nima-date-oof-a10024.md)，固定专家的补充比较见[公平性审计](../../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。本页保留11月22日16:55启动时的分组、原始配方与检验设计；batch设置已在当晚切换时更新，教师选模后来按本人决定另加折内最佳对照。
 
 2026-11-22 16:55先在R740 GPU0启动，GPU正反向短测完成后，严格OOF暗光教师进入正式训练。启动记录不含正式路由成绩。[旧队列进度及对比表](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-relay/tmp/nima-oof-20261122-q82Zlc/%E5%AE%9E%E9%AA%8C%E6%8A%A5%E5%91%8A.md?versionId=07448d22-ba78-4ebb-aafe-99df5428b948)当时每5分钟同步一次，停止回传后作为历史入口。旧R740运行根为 `/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc`；原设计约定末阶段生成 `final_report.md`、三种子明细 `results.json` 和逐图专家选择 `outer_choices.npz`。
 
