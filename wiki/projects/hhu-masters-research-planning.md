@@ -1,12 +1,18 @@
 ---
 type: Note
 title: "河海硕士学业与蓝藻项目规划"
-description: "11月23日技术路线图补充训练与推理阶段标识、统一分级术语；本人要求直接展示图片，本轮不插入Word"
+description: "11月23日本人提交修订Word，要求结合既有实验独立判断实验设计是否过于简洁；本轮评审以该附件为准"
 status: stable
 generated:
   by: process:codex
-  at: 2026-11-23T15:22:00+08:00
+  at: 2026-11-23T15:45:05+08:00
 sources:
+  - id: proposal-revised-word-experiment-review-20261123
+    resource: conversation://codex/01a20759-9721-7101-84a4-83603108b6cd
+    author: human:tang-shaokun
+    title: 本人提交修改后的开题Word，要求结合已经完成的内容独立判断实验设计是否过于简洁，避免迎合
+  - resource: ../../projects/agents-workbench/.local/uploads/pick-dwf8cT/专业学位研究生论文计划及开题报告书-reviewing.docx
+    title: 本轮本人提供的修订版开题报告Word；仅作为评审来源，原件未修改
   - id: proposal-route-stage-and-terms-feedback-20261123
     resource: conversation://codex/01a203cb-3d64-7260-aeed-970a9ecc52a4
     author: human:tang-shaokun
@@ -144,6 +150,8 @@ sources:
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
+
+**2026-11-23，本人提交修改后的[《专业学位研究生论文计划及开题报告书-reviewing.docx》](../../projects/agents-workbench/.local/uploads/pick-dwf8cT/专业学位研究生论文计划及开题报告书-reviewing.docx)，要求结合已经完成的实验，独立判断实验设计是否过于简洁，并明确要求避免迎合。** 本轮评审以该附件为准。附件保留两项研究及4.3的四部分实验方案，已包含按日期或航次划分、场景选模对照、有序方法对照、消融、四组组合验证和效率评价；此处登记评审来源，不表示具体方法及后续实验已获批准。[本人本轮要求](conversation://codex/01a20759-9721-7101-84a4-83603108b6cd)
 
 **2026-11-22，本人将当前大纲调整为“1 选题目的与依据及国内外研究动态”，下设“1.1 选题目的与依据”和“1.2 国内外研究动态”。** 标题最多三级，删除原“现有研究评述”整节，末尾无需另做汇总。1.2保留水华图像识别、复杂成像鲁棒感知与自适应计算、水华程度识别与有序学习三个三级标题，原更深层标题并入自然段。当前仍统一维护[《开题报告.md》](../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/论文/开题报告/开题报告.md)，1.1保留本人提供的五段选题依据，1.2研究动态约3700个汉字、33篇参考文献。[本人本轮要求](conversation://codex/01a1fea9-8ab1-7440-9993-21c88606f739)
 
