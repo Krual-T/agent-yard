@@ -16,9 +16,10 @@ type Settings = {
   values: Partial<SessionSettings>;
 };
 
-export function useComposerOptions(stream?: TurnStream, projectId?: string, hostId = 'local', destinationKnown = true) {
+export function useComposerOptions(stream?: TurnStream, projectId?: string, hostId = 'local', destinationKnown = true, draftSource?: TurnStream) {
   const threadId = stream?.threadId;
-  const key = threadId ? hostId + ':' + threadId : 'new:' + (projectId ?? '');
+  const source = stream ?? draftSource;
+  const key = threadId ? hostId + ':' + threadId : draftSource ? 'draft:' + hostId + ':' + draftSource.threadId : 'new:' + (projectId ?? '');
   const [snapshot, setSnapshot] = useState<Settings>();
   const [permission, setPermission] = useState<{ key: string; choice: ComposerPermission }>();
   const [pending, setPending] = useState<string>();
@@ -31,8 +32,8 @@ export function useComposerOptions(stream?: TurnStream, projectId?: string, host
   }, [key]);
 
   async function read(refresh = false): Promise<Settings> {
-    if (stream) {
-      const result = await stream.resume(resumeThread, refresh);
+    if (source) {
+      const result = await source.resume(resumeThread, refresh);
       return { key, cwd: result.thread.cwd, values: threadSettings(result) };
     }
     const cwd = projectId ? await projectRoot(projectId, hostId) : undefined;
@@ -44,7 +45,7 @@ export function useComposerOptions(stream?: TurnStream, projectId?: string, host
     if (!destinationKnown) return;
     let current = true;
     let received: Partial<SessionSettings> = {};
-    const cleanup = threadId && onThreadSettings(threadId, event => {
+    const cleanup = source && onThreadSettings(source.threadId, event => {
       received = { ...received, ...threadSettings(event) };
       setSnapshot(previous => ({ ...(previous?.key === key ? previous : { key }), values: {
         ...(previous?.key === key ? previous.values : {}), ...received,
@@ -64,7 +65,7 @@ export function useComposerOptions(stream?: TurnStream, projectId?: string, host
       cancelAnimationFrame(frame);
       cancelAnimationFrame(afterPaint);
     };
-  }, [key, threadId, projectId, hostId, destinationKnown, stream]);
+  }, [key, projectId, hostId, destinationKnown, source]);
 
   const settings = destinationKnown && snapshot?.key === key ? snapshot : undefined;
   const draftPermission = permission?.key === key ? permission.choice : undefined;
@@ -96,13 +97,15 @@ export function useComposerOptions(stream?: TurnStream, projectId?: string, host
 
   return {
     hostId, settings, draftPermission, pending: pending === key, failure: failure?.key === key ? failure.message : undefined,
-    projectless: !threadId && !projectId,
+    projectless: !source && !projectId,
     choosePermission(choice: ComposerPermission) {
+      if (draftSource && !stream) return;
       if (!choice.allowed) return;
       if (threadId) void change(() => updateComposerThread(threadId, { yardPermissionChoice: choice.id }, hostId));
       else setPermission({ key, choice });
     },
     chooseModel(model: string, effort?: string) {
+      if (draftSource && !stream) return;
       if (threadId) void change(() => updateComposerThread(threadId, { model, effort }, hostId));
       else if (settings?.config) void change(() => saveComposerModel(settings.config!, model, effort, hostId));
     },

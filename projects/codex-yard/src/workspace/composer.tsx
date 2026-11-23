@@ -11,7 +11,7 @@ import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
 import { record } from '../native/protocol.ts';
 import { browserAtoms, deleteQueuedSubmission, enqueueMessage, interruptTurn, reorderQueuedSubmissions, startQueuedSubmission, steerTurn,
-  stageComposerFile, WorkspaceRequestError, writeAtom, type QueuedSubmission, type SubmissionOptions } from './host.ts';
+  setConversationMode, stageComposerFile, WorkspaceRequestError, writeAtom, type QueuedSubmission, type SubmissionOptions } from './host.ts';
 import { ComposerToolbar, FullAccessNotice, useComposerOptions } from './composer-options.tsx';
 import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './composer-attachments.tsx';
 import { composerInput, pastedTextThreshold, type PromptAttachment } from './composer-input.ts';
@@ -22,11 +22,12 @@ import { ComposerChanges, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } from './turn-requests.tsx';
 import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messages.tsx';
 import { ProjectMarker } from './project-marker.tsx';
-import { pendingMessages, usePendingMessages } from './pending-messages.ts';
+import { pendingMessages, usePendingMessages, type PendingMessage } from './pending-messages.ts';
 import { ConversationGoal, useConversationGoal } from './conversation-goal.tsx';
 import { useConversationUsage } from './conversation-usage.tsx';
 import { imageCommentPrompt, imageEditPrompt, type EditableImage, type ImageCommentGroup, type ImageEditAction } from './image-edit-model.ts';
 import './image-edit-composer.css';
+import { TurnPlanControls } from './turn-plan.tsx';
 
 const draftKey = 'composer-prompt-drafts-v1';
 const draftFilesKey = 'yard-recovered-composer-files-v1';
@@ -88,6 +89,36 @@ async function saveDraftFiles(scope: string, files: readonly PromptAttachment[])
   if (files.length) map[scope] = files;
   else delete map[scope];
   await writeAtom(draftFilesKey, map);
+}
+const unknownDeliveryKey = (scope: string) => 'unknown-delivery:' + scope;
+function savedUnknownDelivery(scope: string): PendingMessage | undefined {
+  const value = record(drafts()[unknownDeliveryKey(scope)]);
+  return typeof value.id === 'string' && Array.isArray(value.input) && typeof value.startedAt === 'number' &&
+    (value.deliveryUnknown === 'creation' || value.deliveryUnknown === 'delivery')
+    ? { id: value.id, input: value.input, startedAt: value.startedAt, deliveryUnknown: value.deliveryUnknown,
+      ...(typeof value.turnId === 'string' ? { turnId: value.turnId } : {}) } : undefined;
+}
+export async function persistUnknownDelivery(scope: string) {
+  const message = pendingMessages.read(scope).find(message => message.deliveryUnknown);
+  const map = drafts(), key = unknownDeliveryKey(scope);
+  if (message) map[key] = message;
+  else if (!(key in map)) return;
+  else delete map[key];
+  await writeAtom(draftKey, map);
+}
+/** Called after the submitted preparation is released, or after a closed
+ * composer receives a definite rejection. Keep later input with its child. */
+export async function moveComposerDraft(from: string, to: string) {
+  if (from === to) return;
+  const map = drafts(), files = draftFiles(from), before = draftFiles(to);
+  const text = map[from];
+  if (typeof text === 'string' && text) map[to] = [map[to], text].filter(part => typeof part === 'string' && part).join('\n\n');
+  delete map[from];
+  await writeAtom(draftKey, map);
+  if (files.length) {
+    await saveDraftFiles(to, [...before, ...files.filter(file => !before.some(row => row.path === file.path))]);
+    await saveDraftFiles(from, []);
+  }
 }
 export async function recoverQueuedDraft(scope: string, item: QueuedSubmission) {
   const prompt = queuedPrompt(item);
@@ -274,24 +305,25 @@ export type ComposerHandle = { appendOutput(type: OutputType): void; insertPlugi
   subscribeImageAttachments(listener: () => void): () => void;
   runMessageEdit: RunMessageEdit };
 
-export function Composer({ ref, scope, label, projectId, projects, stream, historyTurns, onSend, openQueuedSidechat, openGoal, openChanges, destinationKnown = true }: {
+export function Composer({ ref, scope, label, projectId, projects, stream, draftSource, historyTurns, onSend, openQueuedSidechat, openGoal, openChanges, destinationKnown = true }: {
   ref?: Ref<ComposerHandle>;
   scope: string; label: string;
   projectId?: string;
   destinationKnown?: boolean;
   projects?: ProjectPicker;
   stream?: TurnStream;
+  draftSource?: TurnStream;
   historyTurns?: TurnSummary[];
   onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[], clientUserMessageId: string,
-    options?: SubmissionOptions) => Promise<void | (() => void)>;
+    options?: SubmissionOptions) => Promise<void | (() => void | Promise<void>)>;
   openQueuedSidechat?(item: QueuedSubmission): Promise<void>;
   openChanges?: OpenTurnChanges;
   openGoal?(threadId: string, hostId: string): void;
 }) {
-  const hostId = stream?.hostId ?? 'local';
+  const hostId = stream?.hostId ?? draftSource?.hostId ?? 'local';
   const questionOpen = useAsyncQuestionOpen();
   const historyScope = scope === 'new-conversation' ? globalHistory : scope;
-  const options = useComposerOptions(stream, projectId, hostId, destinationKnown);
+  const options = useComposerOptions(stream, projectId, hostId, destinationKnown, draftSource);
   const goal = useConversationGoal(stream?.threadId, hostId);
   const usage = useConversationUsage(stream?.threadId, hostId);
   const attachments = useComposerAttachments(JSON.stringify([scope, projectId]), hostId);
@@ -354,8 +386,15 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
   const [queuePending, setQueuePending] = useState(false);
   const [editingQueued, setEditingQueued] = useState(false);
   const [populated, setPopulated] = useState(() => typeof drafts()[scope] === 'string' && !!String(drafts()[scope]).trim());
-  const [status, setStatus] = useState<'idle' | 'sending' | 'uncertain'>('idle');
+  const [operationStatus, setStatus] = useState<'idle' | 'sending' | 'uncertain'>('idle');
+  const unknownDelivery = preparations.find(message => message.deliveryUnknown);
+  const status = unknownDelivery ? 'uncertain' : draftSource && preparations.length ? 'sending' : operationStatus;
   const [failure, setFailure] = useState<string>();
+  useLayoutEffect(() => {
+    const saved = savedUnknownDelivery(scope);
+    if (saved && !pendingMessages.read(scope).some(message => message.id === saved.id)) pendingMessages.add(scope, saved);
+    return pendingMessages.subscribe(scope, () => { void persistUnknownDelivery(scope).catch(console.error); });
+  }, [scope]);
   function persistDraft(text: string) {
     const current = drafts();
     // Keep the submitted draft recoverable until delivery is known, while
@@ -428,7 +467,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     stop,
     async runMessageEdit(run) {
       const editor = view.current;
-      if (!editor || busy.current || queueBusy.current || options.pending || blocked) {
+      if (!editor || status !== 'idle' || busy.current || queueBusy.current || options.pending || blocked) {
         throw new Error('Wait for the current message operation to finish.');
       }
       busy.current = true;
@@ -543,7 +582,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
 
   async function imageEdit(action: ImageEditAction) {
     const editor = view.current;
-    if (!editor || busy.current || queueBusy.current || blocked || attachments.pending) {
+    if (!editor || status !== 'idle' || busy.current || queueBusy.current || blocked || attachments.pending) {
       throw new Error('Wait for the current message operation to finish.');
     }
     if (action.kind === 'edit') {
@@ -572,7 +611,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
           if (queued) await enqueueMessage(stream.threadId, text, files, hostId);
           else await steerTurn(stream.threadId, activeTurn, composerInput(text, files), hostId, id);
           queue.refresh();
-        } else { const accepted = await onSend(text, options.draftPermission?.id, files, id, { turnTrigger: 'image_edit' }); accepted?.(); }
+        } else { const accepted = await onSend(text, options.draftPermission?.id, files, id, { turnTrigger: 'image_edit' }); await accepted?.(); }
         releasePreparation(id);
         setStatus('idle'); busy.current = false;
       } catch (error) {
@@ -606,7 +645,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
 
   async function submit(reverseFollowUp = false, preparedFiles?: readonly PromptAttachment[]) {
     const editor = view.current;
-    if (!editor || !onSend || busy.current || queueBusy.current || blocked || options.pending || attachments.pending) return false;
+    if (!editor || !onSend || status !== 'idle' || busy.current || queueBusy.current || blocked || options.pending || attachments.pending) return false;
     const doc = editor.state.doc;
     const text = promptText(doc);
     if ((!text.trim() && !attachments.items.length && !preparedFiles?.length) || editor.composing) return false;
@@ -640,7 +679,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       attachments.remove(sentIds);
     }
     try {
-      let accepted: void | (() => void) = undefined;
+      let accepted: void | (() => void | Promise<void>) = undefined;
       if (stream && (activeTurn || editingQueued)) {
         if (queued) await enqueueMessage(stream.threadId, submittedText, files, hostId);
         else await steerTurn(stream.threadId, activeTurn!, composerInput(submittedText, files), hostId, clientUserMessageId);
@@ -654,7 +693,10 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       releasePreparation(clientUserMessageId);
       if (!stream) pendingMessages.remove(scope, clientUserMessageId);
       setStatus('idle'); busy.current = false;
-      accepted?.();
+      // Transport has already accepted the message. A UI/draft handoff failure
+      // must not restore that submitted message as an unsent request.
+      try { await accepted?.(); }
+      catch (error) { setFailure(error instanceof Error ? error.message : String(error)); }
       return true;
     } catch (error) {
       if (error instanceof WorkspaceRequestError && error.uncertain) {
@@ -682,7 +724,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
 
   async function runQueue(run: (current: () => boolean) => Promise<void>) {
     const editor = view.current;
-    if (!editor || busy.current || queueBusy.current) return;
+    if (!editor || status !== 'idle' || busy.current || queueBusy.current) return;
     queueBusy.current = true;
     setQueuePending(true);
     setFailure(undefined);
@@ -724,6 +766,45 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     editor.focus();
   }
 
+  async function respondToPlan(text?: string, collaborationMode?: 'plan' | 'default') {
+    if (!stream || !onSend || status !== 'idle' || busy.current || queueBusy.current || blocked || options.pending) {
+      throw new Error('Wait for the current message operation to finish.');
+    }
+    busy.current = true; setStatus('sending');
+    const id = crypto.randomUUID();
+    if (text) pendingMessages.add(scope, { id, input: composerInput(text, []), startedAt: Date.now() / 1000,
+      afterTurnId: mergeLiveTurns(historyTurns, stream.read()).at(-1)?.id });
+    try {
+      if (text) {
+        const accepted = await onSend(text, undefined, [], id, { collaborationMode,
+          turnTrigger: collaborationMode === 'default' ? 'plan_implementation' : 'plan_feedback' });
+        await accepted?.();
+      } else await setConversationMode(stream.threadId, 'default', stream.hostId);
+    } catch (error) {
+      if (error instanceof WorkspaceRequestError && error.uncertain) {
+        pendingMessages.markUnknown(scope, id, 'delivery');
+        await persistUnknownDelivery(scope);
+      } else pendingMessages.remove(scope, id);
+      throw error;
+    } finally { busy.current = false; setStatus('idle'); }
+  }
+
+  function retrySidechatCreation() {
+    if (unknownDelivery?.deliveryUnknown !== 'creation') return;
+    const held = preparing.current, editor = view.current;
+    preparing.current = undefined;
+    if (held?.id === unknownDelivery.id && editor) {
+      const current = editor.state.doc;
+      const recovered = promptText(current).trim() ? schema.node('doc', null, held.doc.content.append(current.content)) : held.doc;
+      const transaction = closeHistory(editor.state.tr).replaceWith(0, current.content.size, recovered.content);
+      editor.dispatch(transaction.setSelection(Selection.atEnd(transaction.doc)));
+      attachments.restore(held.files);
+    }
+    pendingMessages.remove(scope, unknownDelivery.id);
+    busy.current = false; setStatus('idle'); setFailure(undefined);
+    editor?.focus();
+  }
+
   const home = scope === 'new-conversation';
   const hasInput = populated || attachments.items.length > 0;
   const followUp = stream && (activeTurn || editingQueued) ? editingQueued || queue.mode === 'queue' ? 'Queue' : 'Steer' : 'Send message';
@@ -734,6 +815,9 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
     onPasteCapture={event => {
       if (blocked) return;
       const text = event.clipboardData.getData('text/plain');
+      if (!stream && status !== 'idle' && (text.length >= pastedTextThreshold || event.clipboardData.files.length)) {
+        event.preventDefault(); return;
+      }
       const editor = view.current;
       if (text.length >= pastedTextThreshold && editor && !editor.composing && event.target instanceof Element && editor.dom.contains(event.target)) {
         event.preventDefault();
@@ -752,10 +836,22 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
       const files = Array.from(event.dataTransfer.files);
       if (!files.length) return;
       event.preventDefault();
+      if (!stream && status !== 'idle') return;
       attachments.add(files);
     }}>
-    {(failure || options.failure || attachments.error || queue.items.length > 0 && queue.error) &&
-      <p className="yard-source-composer-error" role="alert">{failure ?? options.failure ?? attachments.error ?? queue.error}</p>}
+    {stream && <TurnPlanControls stream={stream} historyTurns={historyTurns}
+      blocked={!!blocked || options.pending || queuePending || status !== 'idle' || !onSend}
+      showProposal={options.settings?.values.collaborationMode !== 'default'}
+      onImplement={text => respondToPlan('Implement the following plan:\n' + text, 'default')}
+      onFeedback={text => respondToPlan(text, 'plan')} onDismiss={() => respondToPlan()} />}
+    {(unknownDelivery || failure || options.failure || attachments.error || queue.items.length > 0 && queue.error) &&
+      <p className="yard-source-composer-error" role="alert">{unknownDelivery?.deliveryUnknown === 'creation'
+        ? 'The side chat creation result is unknown. Your message has not been sent. Check Side chats before trying again.'
+        : unknownDelivery ? 'Delivery is unknown. Waiting for the conversation receipt before another message can be sent.'
+        : failure ?? options.failure ?? attachments.error ?? queue.error}</p>}
+    {unknownDelivery?.deliveryUnknown === 'creation' && <button type="button" onClick={retrySidechatCreation}>
+      Retry creating side chat
+    </button>}
     {!home && <ComposerChanges stream={stream} activeTurn={activeTurn} history={historyTurns}
       open={openChanges} fallback={<FullAccessNotice options={options} />} />}
     {projects && <ProjectRail {...projects} />}
@@ -801,7 +897,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, histo
         </div>
         <div className="yard-source-composer-footer">
           <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={status !== 'idle'} picker={attachmentPicker} />
-          <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle'} />
+          <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle' || !!draftSource && !stream} />
           <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
             <Mic size={16} aria-hidden="true" />
           </button>

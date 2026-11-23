@@ -4,7 +4,7 @@ import type { IabPanelRequest, IabPanelState } from '../browser-reuse/iab-protoc
 import type { SidebarProjectDetails, StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
 import type { ProjectAppearance } from '../native/project-appearance.ts';
 import type { SidebarProject } from '../native/backend-sidebar-state.ts';
-import type { ProjectSection, ProjectSectionDestination } from '../native/browser-sidebar-sections.ts';
+import type { SidebarSectionsBridge } from '../native/browser-sidebar-sections.ts';
 import { savedSidechatInstructions, type BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
 import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
 import type { publicPermissions } from '../../lib/permissions.ts';
@@ -31,7 +31,7 @@ type WorkspaceWindow = Window & {
   workbenchSelectLocalProject(projectId?: string): Promise<{ success: boolean }>;
   workbenchSidebarProject(hostId: string, projectId: string, fields: Record<string, unknown>): Promise<unknown>;
   workbenchFollowUpMode(value?: FollowUpMode): Promise<{ value?: unknown }>;
-  workbenchProjectSections: { snapshot(): ProjectSection[]; load(): Promise<ProjectSection[]>; move(id: string, destination: ProjectSectionDestination): Promise<ProjectSection[]> };
+  workbenchProjectSections: SidebarSectionsBridge;
   workbenchBrowseProjectFolders(hostId: string, directoryPath?: string): Promise<{
     directoryPath: string; parentPath: string | null; entries: WorkspaceEntry[];
   }>;
@@ -295,14 +295,27 @@ export async function stageComposerFile(file: File, hostId = 'local'): Promise<P
   return { name: file.name, path, image: /^image\/(?:png|jpeg|gif|webp)$/i.test(file.type) };
 }
 
-export type SubmissionOptions = { turnTrigger?: 'image_edit' | 'send_user_message_async_question' };
+export type SubmissionOptions = { turnTrigger?: 'image_edit' | 'send_user_message_async_question' | 'plan_implementation' | 'plan_feedback';
+  collaborationMode?: 'default' | 'plan' };
+
+function collaborationMode(mode: 'default' | 'plan', settings: ThreadSettingsResponse) {
+  if (!settings.model?.trim()) throw new Error('Wait for the conversation model settings to load.');
+  return { mode, settings: { model: settings.model, reasoning_effort: settings.reasoningEffort ?? settings.effort ?? null,
+    developer_instructions: null } };
+}
+
+export async function setConversationMode(threadId: string, mode: 'default' | 'plan', hostId = 'local') {
+  const current = await resumeThread(threadId, hostId);
+  return request('thread/settings/update', { threadId, collaborationMode: collaborationMode(mode, current) }, { hostId });
+}
 
 function startTurn(threadId: string, text: string, attachments: readonly PromptAttachment[], hostId = 'local', clientUserMessageId = crypto.randomUUID() as string,
-  options?: SubmissionOptions) {
+  options?: SubmissionOptions, settings?: ThreadSettingsResponse) {
   return request<{ turn: TurnSummary }>('turn/start', {
     threadId, clientUserMessageId,
     input: composerInput(text, attachments),
     ...(options?.turnTrigger ? { turnTrigger: options.turnTrigger } : {}),
+    ...(options?.collaborationMode && settings ? { collaborationMode: collaborationMode(options.collaborationMode, settings) } : {}),
   }, { hostId });
 }
 
@@ -353,7 +366,7 @@ export async function sendExistingThread(threadId: string, text: string, stillSe
   if (resumed.thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
   // Send on the resumed native session, leaving its permissions and model
   // configuration in the daemon. Do not retry a turn whose outcome is unknown.
-  return startTurn(threadId, text, attachments, hostId, clientUserMessageId, options);
+  return startTurn(threadId, text, attachments, hostId, clientUserMessageId, options, resumed);
 }
 
 export function resumeThread(threadId: string, hostId = 'local') {

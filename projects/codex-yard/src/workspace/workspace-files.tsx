@@ -1,8 +1,9 @@
-import { ChevronLeft, Download, File, Folder, Search } from 'lucide-react';
+import { ChevronLeft, Download, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { readWorkspaceDirectory, searchWorkspaceFiles, type WorkspaceEntry } from './host.ts';
 import { OutputPreview } from './output-preview.tsx';
 import { outputFileUrl, outputPreview, type OutputFile } from './output-types.ts';
+import { FileTypeIcon } from './file-type-icon.tsx';
 
 function relativePath(root: string, path: string) {
   const prefix = root.replace(/\/+$/, '') + '/';
@@ -12,8 +13,7 @@ function relativePath(root: string, path: string) {
 }
 
 function workspacePreview(root: string, entry: WorkspaceEntry): OutputFile {
-  const preview = outputPreview(entry.name) ??
-    (/\.(ts|tsx|js|jsx|mjs|cjs|jsonc?|ya?ml|log|css|scss|py|rs|sh|toml|xml|go|rb|java|sql)$/i.test(entry.name) ? 'text' : null);
+  const preview = outputPreview(entry.name);
   return { path: root.replace(/\/+$/, '') + '/' + entry.path, name: entry.name, preview };
 }
 
@@ -23,7 +23,7 @@ function Rows({ entries, activate }: { entries: WorkspaceEntry[]; activate(entry
     <ul aria-label="Workspace files">
       {entries.slice(0, limit).map(entry => <li key={entry.path}>
         <button type="button" onClick={() => activate(entry)} title={entry.path}>
-          {entry.type === 'directory' ? <Folder size={16} aria-hidden="true" /> : <File size={16} aria-hidden="true" />}
+          <FileTypeIcon name={entry.name} directory={entry.type === 'directory'} size={16} />
           <span dir="auto">{entry.name}</span>
         </button>
       </li>)}

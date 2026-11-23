@@ -4,6 +4,7 @@ import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { outputFromLink, type OutputFile } from './output-types.ts';
 import { citationFile, legacyCitationExtension, messageDirectiveExtensions, type MessageDirective } from './message-directives.ts';
 import { messageLinkTarget } from './message-link-target.ts';
+import { extractGeneratedImages } from './image-edit-model.ts';
 
 // Keep the message parser separate from output discovery and Marked's globals.
 // Math runs before escape/text tokens and never changes fenced or inline code.
@@ -41,7 +42,7 @@ export function lexMessage(text: string) { return messageParser.lexer(text); }
 export function nativeCitationOutputs(tokens: Token[], cwd: string) {
   const files = new Map<string, OutputFile>();
   walkTokens(tokens, token => {
-    if (files.size >= 16 || token.type !== 'message-directive') return;
+    if (token.type !== 'message-directive') return;
     const citation = token as MessageDirective;
     if (!citation.complete || citation.name !== 'codex-file-citation' || citation.attributes.purpose !== 'output') return;
     const file = citationFile(citation.attributes, cwd);
@@ -88,28 +89,37 @@ export function latestReasoningHeading(summary: string): string | null {
   return null;
 }
 
-export function linkedWorkspaceOutputs(turns: TurnSummary[], cwd: string) {
-  if (!cwd.startsWith('/') || cwd === '/') return [];
-  const directory = cwd.replace(/\/+$/, '') + '/';
+export function linkedWorkspaceOutputs(turns: readonly TurnSummary[], cwd: string) {
+  const directory = cwd.startsWith('/') && cwd !== '/' ? cwd.replace(/\/+$/, '') + '/' : undefined;
   const found = new Map<string, OutputFile>();
-  let remaining = 256 * 1024;
-  for (let i = turns.length - 1; i >= 0 && remaining > 0 && found.size < 16; i--) {
+  for (let i = turns.length - 1; i >= 0; i--) {
     const turn = turns[i]!;
     if (turn.status !== 'completed') continue;
-    for (let j = turn.items.length - 1; j >= 0 && remaining > 0 && found.size < 16; j--) {
+    for (let j = turn.items.length - 1; j >= 0; j--) {
       const item = turn.items[j]!;
+      if (item.type === 'imageGeneration') {
+        // Saved images and URL-only generation events use the same normalization
+        // as the conversation gallery. They explicitly identify an output.
+        const generated = extractGeneratedImages([{ ...item, result: item.src ?? item.result }])[0]?.image;
+        if (generated?.path) {
+          const file = outputFromLink(generated.path, cwd);
+          if (file && !found.has(file.path)) found.set(file.path, file);
+        } else if (generated?.url) {
+          const path = 'generated-image:' + turn.id + ':' + item.id;
+          found.set(path, { path, name: generated.name, preview: 'image', url: generated.url });
+        }
+        continue;
+      }
       if (item.type !== 'agentMessage' || typeof item.text !== 'string') continue;
-      const text = item.text.slice(0, remaining);
-      remaining -= text.length;
+      const text = item.text;
       if (!/[\[:]/.test(text)) continue;
       // Use the same token tree as the message, so code/escapes and native citations agree.
       walkTokens(lexMessage(text), token => {
-        if (found.size >= 16) return;
         if (token.type === 'link' && messageLinkTarget(token.href, token.text)?.kind === 'skill') return;
         const citation = token.type === 'message-directive' ? token as MessageDirective : undefined;
         const file = citation?.complete && citation.name === 'codex-file-citation' && citation.attributes.purpose === 'output'
           ? citationFile(citation.attributes, cwd) : token.type === 'link' || token.type === 'image' ? outputFromLink(token.href, cwd) : undefined;
-        if (file?.path.startsWith(directory) && !found.has(file.path)) found.set(file.path, file);
+        if (file && directory && file.path.startsWith(directory) && !found.has(file.path)) found.set(file.path, file);
       });
     }
   }

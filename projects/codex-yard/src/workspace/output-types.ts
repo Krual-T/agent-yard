@@ -1,4 +1,5 @@
 import type { PromptAttachment } from './composer-input.ts';
+import { fileType } from './file-type.ts';
 
 export const outputTypes = [
   { kind: 'document', label: 'Documents', plugin: 'documents@openai-primary-runtime' },
@@ -35,24 +36,25 @@ export type ArtifactNavigation =
 export type OutputFile = {
   path: string;
   name: string;
-  preview: 'html' | 'text' | 'image' | 'office' | 'pdf' | null;
+  preview: 'html' | 'text' | 'image' | 'office' | 'pdf' | 'notebook' | null;
+  /** Generated images can be returned without a saved host file. */
+  url?: string;
   line?: number;
   endLine?: number;
   artifact?: { label?: string; target: ArtifactNavigation };
 };
 
 export function outputPreview(name: string): OutputFile['preview'] {
-  return /\.(docx|xlsx|pptx)$/i.test(name) ? 'office' : /\.pdf$/i.test(name) ? 'pdf' :
-    outputFormats.html.test(name) ? 'html' : outputFormats.image.test(name) ? 'image' : outputFormats.text.test(name) || sourceFormats.test(name) ? 'text' : null;
+  return /\.(docx|xlsx|xlsm|pptx|csv|tsv)$/i.test(name) ? 'office' : /\.pdf$/i.test(name) ? 'pdf' : /\.ipynb$/i.test(name) ? 'notebook' :
+    outputFormats.html.test(name) ? 'html' : outputFormats.image.test(name) ? 'image' : outputFormats.text.test(name) || ['code', 'text'].includes(fileType(name)) ? 'text' : null;
 }
 
 const outputFormats = {
   html: /\.html?$/i,
-  text: /\.(md|markdown|txt|csv)$/i,
+  text: /\.(md|markdown|txt|tex|ipynb|csv|tsv)$/i,
   image: /\.(png|jpe?g|webp|gif|avif|svg)$/i,
-  download: /\.(pdf|docx|pptx|xlsx)$/i,
+  download: /\.(pdf|docx|pptx|xlsx|xlsm)$/i,
 };
-const sourceFormats = /\.(ts|tsx|js|jsx|mjs|cjs|py|rs|go|java|c|h|cpp|hpp|cc|css|scss|json|jsonc|yaml|yml|toml|xml|sh|bash|sql|r|swift|kt|vue|svelte|log|diff|patch)$/i;
 
 export function attachmentOutput(file: PromptAttachment): OutputFile {
   const { name, path } = file;
@@ -92,6 +94,7 @@ export function fileFromLink(href: string, cwd: string): OutputFile | undefined 
 }
 
 export function outputFileUrl(file: OutputFile, action: 'content' | 'download' | 'html-preview', hostId: string, maxBytes?: number) {
+  if (file.preview === 'image' && file.url && /^(?:https?:\/\/|data:image\/(?:png|jpeg|gif|webp|avif|svg\+xml);base64,)/i.test(file.url)) return file.url;
   const query = new URLSearchParams({ path: file.path, name: file.name });
   if (hostId !== 'local') query.set('hostId', hostId);
   if (maxBytes) query.set('maxBytes', String(maxBytes));
