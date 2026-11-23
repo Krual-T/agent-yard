@@ -1,0 +1,131 @@
+---
+type: Method Record
+title: 蓝藻 MAE：样本构造、监督与课程演变
+description: 从逐图专家表现到路由训练，说明分割、NIMA正式路由和日期折外小试各自使用的课程、采样与输入
+tags: [cyanobacteria, mae, routing, curriculum-learning, supervision]
+aliases: [MAE方法细节, MAE样本构造, MAE课程学习, MAE真值矩阵]
+status: stable
+generated:
+  by: agent:jarvis
+  at: 2026-11-23T13:12:43+08:00
+sources:
+  - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/MECHANISM_SCENES_V1.md
+  - resource: ../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md
+  - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_RUN_20261007.md
+  - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_TIES_20261007.md
+  - resource: experiments/classification-v111-nima-experts.md
+  - resource: experiments/nima-oof-pilot-20261122.md
+  - resource: experiments/nima-date-oof-a10024.md
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121/router_nima_emd/history.json
+    title: 11月23日只读核对的正式路由逐轮样本数与选模记录
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121/router_nima_emd/matrix_manifest.json
+    title: 矩阵覆盖、专家权重、训练来源复用和实际源码版本
+  - resource: git://cyanobacteria_mae/652a8bbf622db13d26850f4407456fe8f06a34cd/src/cyanobacteria_mae/classification_mae.py
+    title: 正式NIMA路由的效用公式、热身筛选、加权MSE与两阶段训练
+  - resource: git://cyanobacteria_mae/594110218912af57708e67691a3e0c2020a2cd49/scripts/fit_nima_date_pilot.py
+    title: 日期折外小试固定特征、65%抽样、重要性校正和残差训练
+  - resource: git://cyanobacteria_mae/594110218912af57708e67691a3e0c2020a2cd49/scripts/report_nima_date_pilot.py
+    title: 场景默认专家与阈值改选的实际规则
+  - resource: git://cyanobacteria_mae/594110218912af57708e67691a3e0c2020a2cd49/src/cyanobacteria_mae/models/components/classification_router.py
+    title: 分类路由整图预处理、768维特征及末两块解冻
+  - resource: conversation://codex/01a2063d-e4cf-7690-a514-cbe4d6cccec5
+    author: human:tang-shaokun
+    title: 11月23日指出研究过程中课程学习、MAE样本构造等方法细节逐渐淡化
+---
+
+# 蓝藻 MAE：样本构造、监督与课程演变
+
+本页把各轮实验中的方法连接起来，回答一条MAE训练样本如何生成、路由具体学什么、课程后来怎样变化。11月23日整理后的总览偏重结果和版本，汤少坤进一步指出课程、样本构造与实现细节逐渐淡化；这里结合旧实验、冻结源码及正式训练日志补齐方法入口。成绩与停止理由仍由[实验总表](experiments/catalog.md)及各实验页维护。
+
+## MAE中的三个训练对象
+
+本项目的MAE根据输入图片选择一位专家完成分类或分割。三个场景专家分别学习暗光、低对比、反光浪纹；pooled是在全部场景联合训练的独立单模型对照。训练专家、生成专家表现矩阵、训练路由是三个独立步骤。
+
+离线构造监督时，对同一张图运行三位冻结专家，并借助人工真值计算各自表现。路由以RGB图像或其特征为输入，学习这些表现之间的关系。实际推理先计算路由分数，再调用所选的一位专家；真值及另外两位专家的结果用于离线监督与评价。
+
+## 一条MAE样本怎样构造
+
+先对独立原图按日期划分集合，再生成场景变体。同一来源的三个场景、各三档强度共九个变体继承同一集合，场景名、强度和源图日期随样本保留。专家训练只读取自己的场景；路由训练覆盖三个场景。当前各版来源与划分见[数据页](data/labels-and-versions.md)。
+
+| 步骤 | 每条记录保留什么 | 在训练中的作用 |
+| --- | --- | --- |
+| 原图与人工真值 | source_id、采集日期、集合、标签版本，以及分类等级或分割掩膜 | 确定来源隔离和评价标准 |
+| 场景变体 | image_id、RGB路径、场景、强度、增强种子、参考图来源 | 确定本次路由面对的具体输入 |
+| 三专家离线推理 | 每位专家的概率／预测，或像素混淆计数与IoU；记录所用权重 | 在同一张图上比较专家 |
+| 监督目标 | 三项效用或代价，必要的两两差值、类别权重、课程筛选结果 | 决定路由学习的信号 |
+| 路由输入 | 按本轮预处理得到的图像或固定特征 | 训练选择头，部分正式方案同时微调编码器 |
+
+因此，三项专家分数属于同一条样本的监督向量。原图的九个场景变体形成九条相关样本，每条都包含三位专家的表现。
+
+### 九个场景变体怎样生成
+
+增强也有版本。10月4日分割机制版由`mechanism_transforms.py`生成，输入RGB、强度、随机种子与训练参考，保持像素几何；掩膜按一致尺寸最近邻缩放。每来源、每机制的弱中强三档共用种子和参考，逐图参数保存在`samples.jsonl`。
+
+| 10月4日机制版 | 生成方式 | 弱／中／强主参数 |
+| --- | --- | --- |
+| 低照度与噪声 | 曝光衰减，加入shot/read噪声与12-bit量化 | EV −0.65／−1.20／−1.80；shot scale 0.00010／0.00022／0.00045；read std 0.00030／0.00060／0.00100 |
+| 藻水弱分离 | 平滑基底和细节分解，迁移训练参考的低频颜色统计，保留局部亮度细节 | 迁移强度0.30／0.58／0.84；色度细节保留0.98／0.95／0.90 |
+| 局部反光 | 柔边区域叠加1800个多尺度、近同向的随机耀斑 | 峰值混合0.38／0.62／0.82；长轴sigma为图像短边0.1%—1.2% |
+
+这版使用12张训练参考，完整筛选与生成入口见[机制增强记录](../../research/cyanobacteria/segmentation/v1-scene-routing/MECHANISM_SCENES_V1.md)。更早10月2日的[三场景配方](../../research/cyanobacteria/segmentation/v1-scene-routing/THREE_SCENES_V1.md#场景与增强配方)使用了另一组曝光、通道缩放及反光参数，应按日期回查。正式NIMA分类复用其已有场景缓存，低对比的四个参考来源已核对均属分类训练集；生成配方和参考归属见[正式运行记录](experiments/classification-v111-nima-experts.md)及[导出审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md)。
+
+### 各轮矩阵覆盖范围
+
+| 实验 | 生成路由监督的训练图 | 开发验证图 | 监督来自谁 |
+| --- | ---: | ---: | --- |
+| 二值分割V1标准划分 | 821来源×9＝7,389 | 186来源×9＝1,674 | 固定三位分割专家的逐图前景IoU及混淆计数 |
+| NIMA v1.1.1正式路由 | 2,128来源×9＝19,152 | 710来源×9＝6,390 | 正式三位NIMA专家按Macro-MAE选出的权重 |
+| 单次日期折外小试 | 460来源、8日×9＝4,140 | 同一外层6,390 | 样本内／严格折外两组三位临时教师；外层仍用正式三专家输出 |
+
+前两组复用专家的训练来源生成路由监督。日期折外小试专门改变教师是否见过目标来源及日期；严格教师从公共预训练开始，以隔离通过共同原图初始化间接见到目标图的路径。完整分组见[折外协议](experiments/nima-oof-pilot-20261122.md#两套教师只交换哪些来源)。
+
+## 路由学到的分数是什么
+
+**二值分割。** 记三专家的逐图前景IoU为q。主要方案按三对专家的IoU差加权排序损失：每一对使用绝对分差作为权重，并鼓励表现更好的专家获得更高路由分数。若三者为90／89／80，三对权重依次为1／10／9；90与89接近，80与前两者的差距更大。归一化使用当前训练阶段的固定平均权重和，保留跨样本的代价大小。后续并列方案仅在前景IoU精确相同时，用背景IoU补充该对的监督。[公式及课程分析](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md)、[并列对照](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_TIES_20261007.md)
+
+**五级分类v1.1。** 由预测等级与真值的距离定义效用：`u_j = 1 - abs(pred_j-y)/4`。路由为三位专家各输出一项得分，经sigmoid后以类别加权MSE拟合三项效用。该目标保留三专家全错但错距不同的样本。[原始实验](experiments/classification-severity-v11.md#11月20日真值矩阵与有序路由)
+
+**NIMA v1.1.1正式路由。** 使用完整五级概率分布：沿0—4级取累积概率，与真值所在等级的单点分布比较，`D_j = sqrt(mean((CDF(p_j)-CDF(one_hot(y)))²))`，`u_j = 1-D_j`。路由损失为`w_y × mean_j((sigmoid(z_j)-u_j)²)`，类别权重由唯一训练来源的频次计算，TCP辅助权重为0。专家本身优化NIMA-EMD，路由用该距离构造效用、再优化MSE；两处训练目标在实现中分别定义。[正式配方](experiments/classification-v111-nima-experts.md)
+
+## 课程具体怎样变化
+
+样本课程控制先用哪些图、何时扩展；冻结和解冻控制更新哪些参数。早期方案将这两件事放在相同阶段边界，后续实验分别改变过它们。
+
+| 阶段／方案 | 先训练哪些样本 | 随后怎样扩展 | 编码器与目标 |
+| --- | --- | --- | --- |
+| 早期分割课程 | 按第一名与第二名IoU差，在各赢家组中取正分差最大的前50% | 第二阶段使用全量训练图 | 先冻结编码器，再解冻末端；后续使用pairwise代价监督 |
+| 10月7日分割新课程 | `max(q)-min(q) ≥ 0.05`，共3,378／7,389图 | 第二阶段全量7,389图 | 官方SigLIP2起点；pairwise／cost CE独立对照 |
+| 分割low_lr与并列补背景 | 沿用range≥0.05的easy子集，固定训练头5轮 | 全量训练12轮 | 微调最后两块，编码器lr1e-6、头lr1e-4；并列方案两阶段共用修订后的pairwise |
+| NIMA v1.1.1正式分类路由 | 只要求三项训练效用不全相等，实际18,646／19,152图，5轮 | 全量19,152图，12轮 | 先冻结SigLIP2，再解冻末两块及末端归一化／池化；类别加权MSE |
+| 最近日期折外小试G1／G2 | 全部4,140目标图，自然打乱 | 同一集合固定12轮 | 固定特征，只训练768→128→3小头；类别加权MSE |
+| 最近日期折外小试G3 | 从全部目标图中有放回抽样，高分差前25%的图占65%期望抽样量 | 12轮沿用相同抽样规则，每轮抽N个实例 | 固定特征，场景先验加残差；Expected Regret及残差惩罚，并按抽样概率校正 |
+
+早期top2课程遗漏了313张训练变体：前两名分差小于1点，最好与最差却相差至少5点。range课程让这类“两个都可以，但第三个明显差”的图进入第一阶段。这段具体修改和当时的比较见[课程实验](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_RUN_20261007.md)。
+
+11月23日只读核对正式NIMA路由的冻结代码与`history.json`：前5轮每轮确实使用18,646张，后12轮每轮19,152张。热身已经覆盖97.36%的训练变体，样本集合的变化主要是补入训练效用相同的506张；这轮的主要阶段变化是解冻编码器。该事实对应“分类课程筛选已变弱”的判断，性能影响仍需独立的同配方课程对照。
+
+该数量按训练代码中的float32效用判断和实际日志记录；直接对JSON序列化的EMD数值判等，会得到不同的同分数。复核筛选时应沿同一数值计算路径。
+
+最近G3强调高分差图的抽样频次，整个12轮采用相同分布，属于固定的加权采样安排。其训练没有沿用早期先easy子集、再全量并微调编码器的阶段流程。
+
+## 最近G3怎样从场景直连改选
+
+固定SigLIP2图像特征上，先用合成场景标签拟合岭回归探针，得到三项场景分数s，默认专家为`argmax(s)`。正式NIMA路由预热前的公共SigLIP2特征缓存被复用，教师的五级标签训练边界另按折外协议检查。
+
+残差小头为768→128→3，隐藏层ReLU、dropout0.2，最后输出层权重与偏置初始化为0；组合分数`z = αs + Δ(x)`，α＝1。开始训练时，选择与场景探针相同。定义每位专家的遗憾代价`r_j = max(u)-u_j`，优化`w_y × sum_j(softmax(z)_j × r_j) + 0.05 × sum_j(Δ_j²)`。
+
+高分差按三项效用的最大值减最小值排序，前四分之一占65%期望抽样量；每图总损失除以`N × 实际抽样概率`，同时校正遗憾与残差惩罚。训练12轮，AdamW，lr1e-3、wd1e-4、batch64，cosine降至1e-4；三个配对种子为42／43／44。
+
+阈值及G4结构在目标8日内部按6日训练、2日调节后确定，再用8日全目标重训。推理时在默认场景专家之外找最高分候选，只有“候选分数−默认专家分数>δ”才改选；关闭改判则直接沿用场景专家。外层另保存全阈值曲线及最佳点，作为探索分析。正式成绩仍以[日期折外实验](experiments/nima-date-oof-a10024.md)登记的预设口径为准。
+
+## 输入和选模也随任务分别记录
+
+分割路由曾使用896中心ROI再缩至384；分类路由读取全RGB，最长边缩至1024、反射填充1024正方形，再bicubic缩至384，以mean/std＝0.5归一化、不裁剪。正式分类路由在线不做MixUp、随机翻转、裁剪或颜色扰动；专家另有五视图及在线增强，和路由的单幅384输入分别实现。分类预处理可回查源码`models/components/classification_router.py`。
+
+分割按开发集聚合前景IoU选模；正式分类独立保存开发集Macro-MAE最低与Macro-F1最高权重；日期折外小试的小头固定12轮，内部日期选择阈值与结构。专家所选权重、矩阵生成范围和路由选模分别记录。最新小试保留正式三专家，临时教师负责生成监督，两组角色及其绝对能力分别分析。[同组专家比较](../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)
+
+## 方法记录需要保持连续
+
+每次改动路由，在对应实验中写清原图来源与变体、专家权重及其已见范围、逐图表现矩阵、效用公式、课程或抽样、编码器更新范围，以及选模规则。版本表中的变化由具体源码、配置和运行记录支撑；课程、监督和采样的收益由相应对照实验维护。
+
+当前已确认的演变包括：分割的top2课程改为range课程，分类的效用从等级误差改为NIMA距离，正式NIMA预热使用近全量样本，最近折外诊断固定编码器并引入高分差抽样。这些方法应分别呈现在研究说明中；下一轮采用哪一种，由待检验的问题和同配方对照决定。

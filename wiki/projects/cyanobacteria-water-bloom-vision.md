@@ -29,6 +29,7 @@ sources:
 
 | 想查什么 | 入口 |
 | --- | --- |
+| MAE样本怎样构造，课程、监督与路由如何训练 | [MAE方法说明](cyanobacteria/mae-method.md) |
 | 标签是什么意思，当前有哪些数据版本 | [数据与标签版本](cyanobacteria/data/labels-and-versions.md) |
 | 哪些实验可以比较，结论是什么 | [实验总表](cyanobacteria/experiments/catalog.md) |
 | 五级分类、NIMA专家和路由的当前结果 | [分类研究](cyanobacteria/classification.md) |
