@@ -1,0 +1,53 @@
+---
+type: Project
+title: 蓝藻分类研究
+description: 五级分类当前结论；连接标签版本、原图损失对照、NIMA专家与路由，旧形态分类独立回查
+tags: [cyanobacteria, classification, severity, nima, routing]
+status: stable
+generated:
+  by: agent:jarvis
+  at: 2026-11-23T12:39:46+08:00
+sources:
+  - resource: experiments/classification-v112-nima.md
+  - resource: experiments/classification-v111-losses.md
+  - resource: experiments/classification-v111-nima-experts.md
+  - resource: experiments/nima-date-oof-a10024.md
+  - resource: ../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md
+---
+
+# 蓝藻分类研究
+
+当前分类目标为整图0—4级可见水华严重程度，标签字典和各轮冻结关系见[数据页](data/labels-and-versions.md)。旧形态五分类的协议与结果放在本页末尾的历史入口。
+
+## 原图分类
+
+| 训练与评分版本 | 评价对象与选模 | 结果 | 详细记录 |
+| --- | --- | --- | --- |
+| v1.1.1 E0 | 710张原图验证，分别按Macro-MAE／Macro-F1选模 | 最低Macro-MAE 0.175158（16轮）；最高Macro-F1 80.6302%（17轮） | [E0重训](experiments/classification-v111-e0.md) |
+| v1.1.1 八项损失 | 相同710张原图验证，seed42，双best分别报告 | NIMA最佳F1 82.6054%；CORN最低Macro-MAE 0.157393；八项最终报告均已存在 | [损失对照](experiments/classification-v111-losses.md) |
+| v1.1.2 NIMA | 710张原图验证，双best分别报告 | 最高F1 88.6787%（19轮）；最低Macro-MAE 0.102491（13轮） | [NIMA重训](experiments/classification-v112-nima.md) |
+
+同一行中两项最优值可以来自不同权重。两版原图验证来源相同，但67张标签修订；按各自标签计分的同期曲线与固定旧权重按新标签重评分，均在[v1.1.2实验](experiments/classification-v112-nima.md)中单列。
+
+v1.1.3复核版已冻结用于专家诊断。[正式路由审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md)另列既有NIMA预测按v1.1.3重评分；本页的原图训练结果仍对应上表所列版本。
+
+## NIMA专家与路由
+
+正式专家由v1.1.1原图NIMA第13轮EMA初始化，再分别训练暗光、低对比和反光浪纹专家；pooled是独立全场景单模型对照。训练配方、完整轮数和历史进度见[专家实验](experiments/classification-v111-nima-experts.md)，最终逐图评分见[导出审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md)。
+
+最新日期折外对照固定同一组正式专家，在25个开发日期、710张原图的6,390个场景变体上比较：
+
+| 选法 | 教师取末轮F1 | 教师取折内最佳F1 | 重度召回 |
+| --- | ---: | ---: | ---: |
+| 场景直连 | 79.49% | 79.49% | 93.83%（152/162） |
+| 允许改选G3 | 79.50% | 79.49% | 93.83%（152/162） |
+
+两套均未达到预设的五折启动条件。本人的后续讨论范围为场景直连与允许改选，每次固定同一组三位专家。实验协议、三种子和条件边界见[正式实验](experiments/nima-date-oof-a10024.md)，同组专家内的对照解释见[公平性审计](../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。
+
+## 诊断与研究依据
+
+[专家泛化与过拟合](../../research/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md)、[少数类与重度标签](../../research/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)、[路由版本与收益](../../research/cyanobacteria/classification/routing/version-and-gain-analysis.md)分别解释专家能力、标注影响和选人误差。损失的文献依据见[方法适配](../../research/cyanobacteria/classification/methods.md)与[RGB无人机有序损失](../../research/cyanobacteria/classification/ordinal/rgb-uav-losses.md)。
+
+## 按版本回查
+
+[实验总表](experiments/catalog.md)覆盖v1.1的原图与场景测试、v1.1.1筛选和专家、v1.1.2重训及后续路由。旧形态任务另见[源码恢复与数据盘点](history/classification-recovery.md)、[MAE首轮](history/classification-morphology-first-round.md)、[MAE v2协议与结果](history/classification-morphology-v2.md)，不与本页五级严重程度成绩混排。

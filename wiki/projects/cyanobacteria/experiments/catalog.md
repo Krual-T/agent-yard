@@ -1,0 +1,72 @@
+---
+type: Experiment Catalog
+title: 蓝藻实验总表
+description: 按任务、训练标签与评分口径导航已有实验；当前结论、旧方案、重评分和部署试点分别标明
+tags: [cyanobacteria, experiments, reproducibility]
+status: stable
+generated:
+  by: agent:jarvis
+  at: 2026-11-23T12:39:46+08:00
+sources:
+  - resource: ../classification.md
+  - resource: ../segmentation.md
+  - resource: ../data/labels-and-versions.md
+  - resource: ../data/artifacts.md
+---
+
+# 蓝藻实验总表
+
+按任务和数据口径分组查找。表中结果是带条件的摘要，详细页维护完整配方、代码版本、指标、选模规则及运行目录；源文件位置汇总在[产物清单](../data/artifacts.md)。原图分类F1、场景变体F1、二值像素IoU和五级分割指标分别比较。
+
+## 五级分类：原图、专家与路由
+
+| 实验与问题 | 训练标签 → 评分标签／对象 | 状态与主要结论 |
+| --- | --- | --- |
+| [v1.1原图、专家、路由与pooled](classification-severity-v11.md) | v1.1 → v1.1；原图710验证／709测试，场景各自另列 | 11月19—21日结果；有序方法、三场景专家、路由和单模型对照；测试已使用 |
+| [v1.1.1 E0重训](classification-v111-e0.md) | v1.1.1 → v1.1.1；710原图验证 | 28轮早停；Macro-MAE最优0.175158（16轮），F1最优80.6302%（17轮） |
+| [v1.1.1八项损失](classification-v111-losses.md) | v1.1.1 → v1.1.1；同一710原图验证，seed42 | 八项均有最终双best报告；NIMA最高F1 82.6054%，CORN最低Macro-MAE 0.157393 |
+| [v1.1.1 NIMA专家与pooled](classification-v111-nima-experts.md) | v1.1.1 → v1.1.1；同场景2,130变体或全场景6,390变体 | 暗光／低对比／反光8／15／13轮，pooled14轮；不同评价范围分别报告 |
+| [NIMA正式路由导出审计](../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md) | v1.1.1 → v1.1.1；固定专家，6,390开发变体 | Macro-MAE选模路由F1 77.63%，pooled77.79%，路由重度召回85.80% |
+| [v1.1.2 NIMA原图重训](classification-v112-nima.md) | v1.1.2 → v1.1.2；710原图验证 | 25轮早停；F1最佳88.6787%（19轮），Macro-MAE最佳0.102491（13轮） |
+| [旧预测按新标签重评分](../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md) | 固定v1.1.1专家／路由 → v1.1.3标签 | 只改变计分标签；结果与重新训练分开记录 |
+| [相对代价监督配对对照](router-relative-cost-v112.md) | 冻结v1.1专家，路由用v1.1.2 → v1.1.2；6,390开发变体 | 冻结特征小头、同配方三种子；F1均值70.3318%→70.9141%，训练与评分条件独立于NIMA专家组 |
+| [NIMA场景直连](nima-scene-direct.md) | v1.1.1；场景标签训练探针 → v1.1.1水华标签评分 | 固定正式专家，场景探针直连F1 79.49%，作为后续参照 |
+| [NIMA遗憾、采样与软融合](nima-router-probes.md) | 固定NIMA预测与特征；详页逐组配对 | 记录低成本配对试验与其适用范围，保留有效与失败的候选 |
+| [首轮单次日期折外准备](nima-oof-pilot-20261122.md) | v1.1.1，训练内部另分教师与目标日期 | 原R740／迁移试跑被A100 batch24版本替代，保留设计和接续证据 |
+| [A100 batch24日期折外正式实验](nima-date-oof-a10024.md) | v1.1.1；正式同组三专家、25开发日／6,390变体 | 教师取末轮／折内最佳分别比较；G3 F1 79.50%／79.49%，直连79.49%，未达五折启动条件 |
+| [固定专家与八日公平性审计](../../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md) | 同组专家、同训练日、同开发图；主实验与事后补充分开 | 在样本内／严格折外专家各组比较直连、打分及改选，未见稳定改进 |
+
+同一实验的双best对应不同权重时分别列出；上述损失筛选的最低Macro-MAE与最高F1也可以来自不同方法。三种子表示路由头随机性的重复，不等于三个日期折。最新实验的重度162变体来自18张原图、2个开发日期。
+
+## 二值分割与五级分割
+
+| 实验与问题 | 数据与评价对象 | 状态与主要结论 |
+| --- | --- | --- |
+| [早期基线与数据隔离](early-baselines.md) | 二值V1/V2；历史日期划分和E0 | 保存迁移、基础增强、数据重合与测试使用边界 |
+| [V1三场景专家](segmentation-experts-v1.md) | 二值V1，821／186／193原图；三场景三强度 | 完整轮次与机制版训练完成；pooled独立对照，三专家保持候选 |
+| [V1路由目标与泛化](segmentation-routing-v1.md) | 机制版固定专家；增强test1,737 | low_lr前景IoU75.71949%；并列背景对照75.73078%，基本持平；test已用于诊断 |
+| [MBAUNet RGB迁移](mbaunet-v1.md) | 原二值V1；193测试原图、896中心ROI | 测试前景IoU72.69%，E0 76.33%；参数与前向耗时另有同机测量 |
+| [V2原图测试](../../../research/cyanobacteria/segmentation/v1-scene-routing/MAE_V2_ORIGINAL_TEST_20261015.md) | 二值V2原图，掩膜与V1口径不同 | 评测、失败样例与标注差异；不作为V1独立外部验证 |
+| [SAM3重标试验](sam3-v1-pilot.md) | 28图文字预标与A01/B02点框辅助 | 对提示与阈值敏感，保留实际效果及适用条件 |
+| [DeepLab水面五级](deeplab-v121.md) | 旧70张快照43训练／27验证；随后88人标全量训练 | 两次协议独立记录；正式v1.2.1为四组40轮末轮预测，1,112张初稿，本轮无留出质量排名 |
+| [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；独立v1.3 | 预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
+
+二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](../../../research/cyanobacteria/segmentation/v1-scene-routing/)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
+
+## 旧形态分类与标注准备
+
+| 材料 | 范围与用途 |
+| --- | --- |
+| [分类源码恢复与数据盘点](../history/classification-recovery.md) | 旧ConvNeXtV2及4,161张全量复测；可能含训练来源，按历史资产恢复理解 |
+| [MAE首轮与监督探索](../history/classification-morphology-first-round.md) | 11月9—11日旧形态任务，medium专家和BCE／TCP监督 |
+| [MAE v2协议与结果](../history/classification-morphology-v2.md) | 11月11—12日旧形态任务，统一验证、最终测试及后续正则化方案 |
+| [颜色分区8图小试](../annotation/history/color-partition-20261030.md) | 原图颜色分区准备与观察，供标注方法回查 |
+| [Terra与反光两阶段试验](../annotation/history/terra-reassessment-20261104.md) | 人工重评和反光处理的早期证据 |
+| [三类工作台与审核Agent](../annotation/history/luna-workbench-20261102-10.md) | 三类标注工具、反馈、重聚类及实际验收 |
+| [旧范围映射与双Luna](../annotation/history/luna-three-class-pipeline.md) | 保存已被替代流程、停止状态和来源 |
+
+## 新结果怎样接入
+
+先找到所属问题和数据版本，在已有详细实验页补充；新问题或独立协议才单独成页。每个结果关联训练标签、评分标签、来源及日期划分、输入范围、推理时的专家数量、选模指标、种子和实际运行目录。重评分、诊断、短测、正式验证和测试在原页中分别注明。
+
+原始图像、标签库、模型权重和逐图预测由所属数据目录或已归档对象保存，Wiki保留结论、必要理由和可访问来源。

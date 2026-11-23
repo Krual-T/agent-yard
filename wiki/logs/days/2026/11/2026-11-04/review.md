@@ -15,10 +15,10 @@ sources:
     resource: ../../../../../projects/cyanobacteria-water-bloom-vision.md
     author: agent:jarvis
   - id: annotation-workflow
-    resource: ../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
+    resource: ../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
     author: agent:jarvis
   - id: returned-reassessment
-    resource: ../../../../../research/cyanobacteria-scene-augmentation/TERRA_REASSESSMENT_RETURNED_20261104.md
+    resource: ../../../../../projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md
     author: agent:jarvis
   - id: knowledge-base
     resource: ../../../../../projects/datgs/knowledge-base-v2.md
@@ -49,20 +49,20 @@ sources:
 
 ## 这一天发生的主要事情
 
-- **蓝藻轻重标注换了一套更明确的操作口径。** 上一版三组机器流程结束后，你认可17张打回样本的 A/B 两组试跑，启动1200张新版 V1；两名 Luna 共用你已采纳的参考图，旧范围外固定背景，组内仅选轻或重。旧批次及人工决定继续保留。[标注准备与两组全量](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#v1-两组全量已认可试跑并启动2026-11-04)
-- **打回样本揭示了自动分组的局限。** 按你的要求，Jarvis 组织完成首批30张 Terra 重评，并为随后锁定的74张生成反光两阶段对照；#260仍有残余光照干扰。你认为效果一般，进一步要求人工选取反光区 T、重聚类及逐组定级，明确最终轻重并集保持旧标注范围。[重评与反光试验](../../../../../research/cyanobacteria-scene-augmentation/TERRA_REASSESSMENT_RETURNED_20261104.md)、[人工定级](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#人工定级与暂时排除-t2026-11-04)
-- **标注页围绕高频动作继续修改。** 7860统一为一份最终分级、一个保存入口，支持套用或修改模型方案、高亮组别、多边形选 T，并修复打开工具就误锁保存。21:27更新时，337条既有采纳记录逐条保持一致；这只是当时进度。19:18的机器队列记录还保留4张审核错误，人工复核和训练标签导出仍有后续工作。[交互、进度与保存修复](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#统一最终分级与交互提速2026-11-04)
+- **蓝藻轻重标注换了一套更明确的操作口径。** 上一版三组机器流程结束后，你认可17张打回样本的 A/B 两组试跑，启动1200张新版 V1；两名 Luna 共用你已采纳的参考图，旧范围外固定背景，组内仅选轻或重。旧批次及人工决定继续保留。[标注准备与两组全量](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#v1-两组全量已认可试跑并启动2026-11-04)
+- **打回样本揭示了自动分组的局限。** 按你的要求，Jarvis 组织完成首批30张 Terra 重评，并为随后锁定的74张生成反光两阶段对照；#260仍有残余光照干扰。你认为效果一般，进一步要求人工选取反光区 T、重聚类及逐组定级，明确最终轻重并集保持旧标注范围。[重评与反光试验](../../../../../projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md)、[人工定级](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#人工定级与暂时排除-t2026-11-04)
+- **标注页围绕高频动作继续修改。** 7860统一为一份最终分级、一个保存入口，支持套用或修改模型方案、高亮组别、多边形选 T，并修复打开工具就误锁保存。21:27更新时，337条既有采纳记录逐条保持一致；这只是当时进度。19:18的机器队列记录还保留4张审核错误，人工复核和训练标签导出仍有后续工作。[交互、进度与保存修复](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#统一最终分级与交互提速2026-11-04)
 - **知识库的产品动作和数据处理方向更具体了。** 你明确上传、收藏、对话维护 Wiki、知识网络的关系，知识素材兼有完整成果和提炼条目；要求完整比较表、字段及使用流程，并提出取消强制 Parquet、让 Agent 读取文件分析。当日晚的设计据此采用14张基础表、保留原格式、在 Sandbox 中计算；又补充了用例分析和图示。应用迁移与部署尚未开始，收藏的具体政策仍有建议项。[知识库讨论](../../../../../projects/datgs/knowledge-base-v2.md)、[当日总设计](../../../../../research/ai4ss/2026-11-04-knowledge-schema/调研报告.md)
 - **消息接续的简化方案完成交付。** 此前你对补偿进程提出的质疑，在本窗口内落实为消息到达、轮次完整收尾时定向接续，移除两秒全库扫描；异常重启后的历史队列由显式操作恢复。PR973已合入，12:51更新5006。实现和部署由助手执行；真实模型使用效果仍待观察。[消息盒子交付](../../../../../projects/datgs/ai4ss-mailbox-event-driven-design.md#10-2026-11-04实施与验证)
 - **前端5000更新到包含页签 hover 改造的版本。** 14:16部署 `develop@565bb7b5`，包含已合入的PR1344；这是相对前一晚未含该PR部署的实际变化。资源与代理核验完成，未新增真实研究任务。[前后端部署记录](../../../../../projects/datgs/ai4ss-frontend-components.md#空间项目管理与视觉统一当前)
 
 ## 人工复核开始拥有改变答案的直接手段
 
-此前的蓝藻工作已经暴露过标注标准的歧义：你在10月18日说，人类也很难判断一些泛绿水面；10月26日又说明颜色聚类当时仍是可以发展的研究灵感。11月4日，这条探索落到了具体分级和逐图操作上，是否能支撑论文研究仍待另行论证。[标注歧义的本人补充](../../../../../projects/cyanobacteria-water-bloom-vision.md#分割数据与历史实验)、[此前灵感与论文关系](../../10/2026-10-20/reflection.md#2026-10-26蓝藻灵感与论文第二创新点)
+此前的蓝藻工作已经暴露过标注标准的歧义：你在10月18日说，人类也很难判断一些泛绿水面；10月26日又说明颜色聚类当时仍是可以发展的研究灵感。11月4日，这条探索落到了具体分级和逐图操作上，是否能支撑论文研究仍待另行论证。[标注歧义的本人补充](../../../../../projects/cyanobacteria/history/project-context-202608-202611.md#分割数据与历史实验)、[此前灵感与论文关系](../../10/2026-10-20/reflection.md#2026-10-26蓝藻灵感与论文第二创新点)
 
-首批30张打回样本里，两名 Luna 有29张组级答案一致；Terra 对其中25张建议至少改一组。几种机器意见仍须人工判断，但这组材料已经说明：在本人挑出的困难样本中，两模型一致仍会留下需要核对的局部问题。该快照具有主动挑错的选择范围，整体错误率和 Terra 的准确率都没有由此得到测量。[样本与逐图建议](../../../../../research/cyanobacteria-scene-augmentation/TERRA_REASSESSMENT_RETURNED_20261104.md#逐图结果)
+首批30张打回样本里，两名 Luna 有29张组级答案一致；Terra 对其中25张建议至少改一组。几种机器意见仍须人工判断，但这组材料已经说明：在本人挑出的困难样本中，两模型一致仍会留下需要核对的局部问题。该快照具有主动挑错的选择范围，整体错误率和 Terra 的准确率都没有由此得到测量。[样本与逐图建议](../../../../../projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md#逐图结果)
 
-**Jarvis 的判断，经11月5日本人补充后具体化：你在把纠正分组变成审核中可操作的一步。** 11月4日已提供固定旧范围 M、暂时排除 T 后重聚类、给 A/B/T 分级的人工手段；11月5日复盘时，本人提出复用现有区域及让审核 Agent 自行操作的后续设想，具体陈述、状态和方法依据统一见[复盘补充](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)。我据此把改进方向从减少人工重复选区，扩展到让 Agent 使用纠正工具、观察结果并再次判断；prompt 需要约定操作依据和边界。该设想的效率、判断质量及实际人工负担仍待验证。强反光遮挡、组内浓淡混合及跨人判级一致性继续构成限制，当天没有形成新增训练成绩。
+**Jarvis 的判断，经11月5日本人补充后具体化：你在把纠正分组变成审核中可操作的一步。** 11月4日已提供固定旧范围 M、暂时排除 T 后重聚类、给 A/B/T 分级的人工手段；11月5日复盘时，本人提出复用现有区域及让审核 Agent 自行操作的后续设想，具体陈述、状态和方法依据统一见[复盘补充](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#复盘补充复用现有分组设置-t2026-11-05)。我据此把改进方向从减少人工重复选区，扩展到让 Agent 使用纠正工具、观察结果并再次判断；prompt 需要约定操作依据和边界。该设想的效率、判断质量及实际人工负担仍待验证。强反光遮挡、组内浓淡混合及跨人判级一致性继续构成限制，当天没有形成新增训练成绩。
 
 ## 简化方案时，开始追问新增机制承担什么职责
 
@@ -82,7 +82,7 @@ sources:
 
 ## 蓝藻自动化优先争取每张图少花时间
 
-11月4日自动反光对照仍有残余干扰，本人要求能直接控制分组；11月5日复盘又提出让审核 Agent 自行操作。Jarvis据此建议保留可推进标注的人工路径，同时比较后续自动修正的收益。11月6日本人明确最希望“每张图少花时间”。[原话及验证方向](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)
+11月4日自动反光对照仍有残余干扰，本人要求能直接控制分组；11月5日复盘又提出让审核 Agent 自行操作。Jarvis据此建议保留可推进标注的人工路径，同时比较后续自动修正的收益。11月6日本人明确最希望“每张图少花时间”。[原话及验证方向](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#复盘补充复用现有分组设置-t2026-11-05)
 
 Jarvis据此将验收重点放在从打开图到完成决定的实际用时，包含看图、操作、阻塞等待和返工，并继续保持既定标注要求。整组 A 转 T、审核 Agent 自行操作仍是待实施的方向，具体节省目标与效果尚未测量。[事前判断与回答后的更新](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-06--11月4日复盘自动化试验继续投入的标准)
 

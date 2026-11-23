@@ -24,16 +24,16 @@ sources:
     resource: ../../../../weeks/2026/2026-W46/review.md
     author: agent:jarvis
   - id: annotation-workspace
-    resource: ../../../../../projects/cyanobacteria/classification-review.md
+    resource: ../../../../../projects/cyanobacteria/annotation/workspace.md
     author: agent:jarvis
   - id: annotation-collaboration
-    resource: ../../../../../projects/cyanobacteria/annotation-collaboration.md
+    resource: ../../../../../projects/cyanobacteria/annotation/multiuser.md
     author: agent:jarvis
   - id: boundary-examples
-    resource: ../../../../../projects/cyanobacteria/image-clustering.md
+    resource: ../../../../../projects/cyanobacteria/data/image-clustering.md
     author: agent:jarvis
   - id: ordinal-classification
-    resource: ../../../../../research/cyanobacteria-ordinal-classification/调研报告.md
+    resource: ../../../../../research/cyanobacteria/classification/ordinal/label-ambiguity.md
     author: agent:jarvis
   - id: graduate-planning
     resource: ../../../../../projects/hhu-masters-research-planning.md
@@ -75,15 +75,15 @@ sources:
 
 ## 蓝藻：难定级的原因，进一步落到了整图标准
 
-昨天你提出用两半互换训练、预测和复核来寻找疑似错标。今天继续说明相邻等级很接近，希望训练兼顾合理邻级，并询问现有分类工作需要怎样调整。当天调研据此区分有序分类、合理的标签歧义和错误标注，提出保留已有工程、调整新任务监督与评价的建议；具体训练和改库尚未启动。[昨天的起点](../2026-11-16/review.md#蓝藻先看到了数据差异也重新遇到了分级依据)、[当天研究与实施边界](../../../../../research/cyanobacteria-ordinal-classification/调研报告.md)
+昨天你提出用两半互换训练、预测和复核来寻找疑似错标。今天继续说明相邻等级很接近，希望训练兼顾合理邻级，并询问现有分类工作需要怎样调整。当天调研据此区分有序分类、合理的标签歧义和错误标注，提出保留已有工程、调整新任务监督与评价的建议；具体训练和改库尚未启动。[昨天的起点](../2026-11-16/review.md#蓝藻先看到了数据差异也重新遇到了分级依据)、[当天研究与实施边界](../../../../../research/cyanobacteria/classification/ordinal/label-ambiguity.md)
 
-讨论“大部分轻度、只有小片重度”如何赋整图等级时，你表示难以界定，尚不清楚水利院的想法。随后给出两个明确参照：#3058为经典的无明显水华，#3386为经典的轻度，并补充聚集型也可归轻度。整图汇总原则与轻／中度的具体边界继续待确认。[本人说明与参照](../../../../../projects/cyanobacteria/classification-review.md#当前分类标签)
+讨论“大部分轻度、只有小片重度”如何赋整图等级时，你表示难以界定，尚不清楚水利院的想法。随后给出两个明确参照：#3058为经典的无明显水华，#3386为经典的轻度，并补充聚集型也可归轻度。整图汇总原则与轻／中度的具体边界继续待确认。[本人说明与参照](../../../../../projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)
 
-助手按16:55的标签快照筛出已复核轻度1146张、中度803张，复用昨日DINOv2聚类组织1949张样例；这次没有重新提特征或重拟合。原8簇都包含两类，观察中找到近似画面却不同级的图对，以及#3058无明显／#3059中度这组跨级候选。样例用于集中复核，当前没有据此改标；浏览页的浏览器内交互验收仍有缺口。[样例、方法与候选限制](../../../../../projects/cyanobacteria/image-clustering.md#2026-11-17轻中度交界样本复核)
+助手按16:55的标签快照筛出已复核轻度1146张、中度803张，复用昨日DINOv2聚类组织1949张样例；这次没有重新提特征或重拟合。原8簇都包含两类，观察中找到近似画面却不同级的图对，以及#3058无明显／#3059中度这组跨级候选。样例用于集中复核，当前没有据此改标；浏览页的浏览器内交互验收仍有缺口。[样例、方法与候选限制](../../../../../projects/cyanobacteria/data/image-clustering.md#2026-11-17轻中度交界样本复核)
 
 **Jarvis的判断：现在优先明确“整图等级要代表什么”，能让后续纠错和训练比较有共同依据。** 本人给定的参照已经缩小了讨论范围，近似图对又提供了可直接比较的对象。若规则明确后仍有合理邻级分歧，再评价软目标等训练建议；若分歧随整图口径统一而消失，则先更新受影响样本的规则和版本。已有原图、标注历史和工程继续保留。这延续了你11月6日认可的从实际问题出发，也为二值数据集层次化提供了具体问题；开题材料如何组织，仍沿已确认的两条研究主线推进。
 
-多人标注也进入实际使用：你明确按图片分工，助手上线账号、角色、管理员移交和冲突保护。初版之后，你反馈“ui和分配逻辑太细了”，又指出无法重新分配或删除已分配图片；后续将成员待办、团队进度和账号维护分开，并在成员行露出转交、收回入口。最近一次发布保留正式标签和已有分工，任务回收处理未完成图片。[本人反馈、现行规则与发布](../../../../../projects/cyanobacteria/annotation-collaboration.md)
+多人标注也进入实际使用：你明确按图片分工，助手上线账号、角色、管理员移交和冲突保护。初版之后，你反馈“ui和分配逻辑太细了”，又指出无法重新分配或删除已分配图片；后续将成员待办、团队进度和账号维护分开，并在成员行露出转交、收回入口。最近一次发布保留正式标签和已有分工，任务回收处理未完成图片。[本人反馈、现行规则与发布](../../../../../projects/cyanobacteria/annotation/multiuser.md)
 
 **这两轮反馈直接指出了助手初版交付中需要补齐的操作路径。** 成员接到任务后能否直接开始、管理员能否收回再分配，应在交付时连贯走通。现有权限和冲突检查提供了协作条件，团队实际分工后的判级一致性、逐图操作及返工用时仍待观察；本日记录没有将这些效果写成已取得的收益。
 
@@ -131,6 +131,6 @@ Pad6校园网在查明旧周期任务自11月7日起卡住后，按你的授权�
 
 浏览全库885篇Markdown的目录、篇幅、状态及日期线索，重点读取蓝藻工作台、聚类和有序分类调研，Yard本日交互、转发与启动测量，Wiki本日修复、冲突及v0.9生命周期审阅，Pad修复和窗口末DeepSeek调研。回看16日草稿、W46周草稿、4日已采纳改进、11日页中的12日反馈，以及学业规划当前阶段与既有分工。范围较长的项目页选读本日和直接相关段落，未将整页未来更新倒写成本日事实。
 
-**本日Wiki整理：** 将工作台中的账号、图片分工、简化反馈及三次发布恢复记录迁入[多人协作](../../../../../projects/cyanobacteria/annotation-collaboration.md)，原记录保留完整，原页保留相应章节入口；同时更新[工作台概览](../../../../../projects/cyanobacteria/classification-review.md)，让标签、版本与数据恢复更容易查找。多人功能事实以新页为权威，标签与数据版本以原页为权威。其余长篇研究参考与未完成修改保留，未仅凭篇幅拆页；导航、OKF校验和检索按Using Wiki同步。
+**本日Wiki整理：** 将工作台中的账号、图片分工、简化反馈及三次发布恢复记录迁入[多人协作](../../../../../projects/cyanobacteria/annotation/multiuser.md)，原记录保留完整，原页保留相应章节入口；同时更新[工作台概览](../../../../../projects/cyanobacteria/annotation/workspace.md)，让标签、版本与数据恢复更容易查找。多人功能事实以新页为权威，标签与数据版本以原页为权威。其余长篇研究参考与未完成修改保留，未仅凭篇幅拆页；导航、OKF校验和检索按Using Wiki同步。
 
 本轮依据已登记Wiki及其历史恢复经历，未另行回查原始Codex、飞书工作活动或PR差异，未重访远端业务服务、训练机及实体Pad。部署、实验和修复结果均按原页观察时点引用。关键缺口为水利院整图口径、判级一致性与人工总用时、新标签训练结果、一页开题材料、Wiki新增审阅问题的后续，以及实体设备使用效果。S3日状态保存本页指针、selected范围和通知回执，保持待聊；准备完成后结束本轮。

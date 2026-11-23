@@ -16,7 +16,7 @@ sources:
 
 # 蓝藻五级分类v1.1：日期划分、专家与路由
 
-本页保留2026年11月19—21日的v1.1实验记录。运行状态及“本轮”均按各段观察日期解释；后续v1.1.1损失筛选、NIMA专家和v1.1.2重训见[当前训练](../classification-severity-training.md)。原始指标、选择过程、测试查看范围及产物位置完整保留。
+本页保留2026年11月19—21日的v1.1实验记录。运行状态及“本轮”均按各段观察日期解释；后续v1.1.1损失筛选、NIMA专家和v1.1.2重训见[当前训练](../classification.md)。原始指标、选择过程、测试查看范围及产物位置完整保留。
 
 ## v1.1训练背景
 
@@ -50,7 +50,7 @@ sources:
 
 ## v1.1训练与结果
 
-本节保留v1.1训练与对照的运行记录；最新v1.1.1 E0见[本轮重训](../classification-severity-training.md#v111分歧复核后的e0重训2026-11-20)。
+本节保留v1.1训练与对照的运行记录；最新v1.1.1 E0见[本轮重训](classification-v111-e0.md#v111分歧复核后的e0重训2026-11-20)。
 
 **北京时间2026-11-19 17:10:50，E0与A100对照队列已按双best协议正式重启。** E0在R740 GPU1；A100 GPU1启动时被助手安排先跑额外普通CE对照，18:59已暂停该额外实验并切换CLOC→ConOrd→SOL。启动状态和产物均由独立控制器维护，训练不依赖对话保持开启。
 
@@ -247,7 +247,7 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 | 反光，Macro-MAE best | 1 | 0.3197 | 0.3573 | 0.8414 | 4.27% | 67.76% |
 | 反光，Macro-F1 best | 4 | 0.3223 | 0.3263 | 0.8571 | 3.33% | 68.78% |
 
-当前E0实际骨干为**SigLIP2 Base，`vit_base_patch16_siglip_384.v2_webli`**；旧Python类名`MultiCropConvNeXtV2MultiTask`仍被复用，骨干由`model_name`配置决定。本轮建议继续SigLIP2完成专家。旧形态五类的362张验证上，ConvNeXtV2 E0 Macro-F1为81.95%，早先图文SigLIP2为83.92%，后续正则化SigLIP2为81.51%；标签任务与训练配方均影响这些结果。v1.1严重程度五级尚无同划分、同配方的ConvNeXtV2对照，当前骨干选择延续已完成的E0与既有工程验证。[旧实验依据](../classification-mae-plan.md#siglip2完整图文方案2026-11-12)。
+当前E0实际骨干为**SigLIP2 Base，`vit_base_patch16_siglip_384.v2_webli`**；旧Python类名`MultiCropConvNeXtV2MultiTask`仍被复用，骨干由`model_name`配置决定。本轮建议继续SigLIP2完成专家。旧形态五类的362张验证上，ConvNeXtV2 E0 Macro-F1为81.95%，早先图文SigLIP2为83.92%，后续正则化SigLIP2为81.51%；标签任务与训练配方均影响这些结果。v1.1严重程度五级尚无同划分、同配方的ConvNeXtV2对照，当前骨干选择延续已完成的E0与既有工程验证。[旧实验依据](../history/classification-morphology-v2.md#siglip2完整图文方案2026-11-12)。
 
 [SigLIP2论文](https://arxiv.org/abs/2502.14786)介绍图文预训练与视觉表征改进；[ConvNeXtV2论文](https://arxiv.org/abs/2301.00808)介绍卷积骨干与全卷积掩码预训练。后续骨干比较应固定本轮v1.1分组和五项指标，并对齐增强、视图、优化预算及文本辅助项的设置。
 
@@ -257,7 +257,7 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 
 新专家数据沿用相同v1.1标签和日期6∶2∶2；每个专家训练6384、验证2130张派生图，分别来自2128／710张原图。旧暗光／反光缓存复用前核对来源、参数与种子，3,547份旧原图与当前raw原图逐字节一致；低对比度参考池的旧6张中有2张现属新验证集，已移除，只保留新训练集内4张并重新生成低对比度变体。全量31,923张场景已生成，派生图继承原来源标签和分区。机械生成的测试场景不参与专家验证。控制入口`experiment.json`、`controller.log`及`data/pipeline/state.json`，本轮队列止于三个专家及双best独立验证。
 
-**11月20日，本人要求三个专家完成后继续MAE，并研究更适合有序分类的专家真值矩阵。** 主矩阵采用逐图、逐专家的绝对等级误差，路由按类别平衡训练，RPS另存作概率质量对照；预热筛选和双best已适配。本人随后明确允许专家与路由共享训练来源，实施与运行状态见下节；研究依据与目标取舍见[真值矩阵建议](../../../research/cyanobacteria-ordinal-classification/调研报告.md#与现有mae的连接11月20日真值矩阵建议)。
+**11月20日，本人要求三个专家完成后继续MAE，并研究更适合有序分类的专家真值矩阵。** 主矩阵采用逐图、逐专家的绝对等级误差，路由按类别平衡训练，RPS另存作概率质量对照；预热筛选和双best已适配。本人随后明确允许专家与路由共享训练来源，实施与运行状态见下节；研究依据与目标取舍见[真值矩阵建议](../../../research/cyanobacteria/classification/ordinal/label-ambiguity.md#与现有mae的连接11月20日真值矩阵建议)。
 
 增强参考池随新划分重新隔离，处理的是外观统计从验证数据流入训练的常见数据泄漏问题。这里采用“统计／参考只取训练集，再应用于各分区”的做法，依据见[scikit-learn数据泄漏说明](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)。
 
@@ -294,7 +294,7 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 
 12:38由两份`validation_predictions_*.jsonl`独立重建路由、三个固定专家及最小代价参照的混淆矩阵，重算五项主指标、Accuracy与重度低估，与报告一致；核对每来源九变体、两套导出参数及预测一致。记录位于`router_rank_mae/formal_verification.json`。本轮路由尚未进行最终测试，待联合训练baseline补齐后比较。
 
-11月21日，本人要求重新分析专家路由效果并核对训练版本。已只读复算本轮冻结矩阵、路由和pooled预测，补充已知场景选择参照、差异样本上的错选与训练曲线分析；完整依据和11月各轮版本对照见[分类路由失效分析](../../../research/cyanobacteria-classification-routing/调研报告.md)。
+11月21日，本人要求重新分析专家路由效果并核对训练版本。已只读复算本轮冻结矩阵、路由和pooled预测，补充已知场景选择参照、差异样本上的错选与训练曲线分析；完整依据和11月各轮版本对照见[分类路由失效分析](../../../research/cyanobacteria/classification/routing/version-and-gain-analysis.md)。
 
 ### 全部场景联合训练的单模型baseline
 
@@ -342,7 +342,7 @@ SOL于10:51:40完成50轮并早停，验证Macro-MAE及Macro-F1两套best均为�
 
 每轮CSV／TensorBoard和训练进度记录五项主指标。manifest的`best_checkpoints`分别保存选中路径、轮次、分数和方向；兼容字段`best_checkpoint`指向Macro-MAE主模型。两套模型分别输出完整验证报告。实施以Macro-MAE作为早停主指标，patience12、上限60完整轮，CLOC第一阶段保护保留。不做交叉验证；测试在训练和方法选择期间封存，后续最终比较使用验证选出的模型。
 
-标注版本、全部复核数量和五级总分布由[标注工作台](../classification-review.md#当前分类标签)维护。新根目录的`data/protocol.json`、`data/source/review.sqlite3`、`data/splits/`及`excluded.jsonl`保存冻结身份；未自动修改人工标签。
+标注版本、全部复核数量和五级总分布由[标注工作台](../data/labels-and-versions.md#当前分类标签)维护。新根目录的`data/protocol.json`、`data/source/review.sqlite3`、`data/splits/`及`excluded.jsonl`保存冻结身份；未自动修改人工标签。
 
 ## 沿用的配方与必要适配
 
@@ -350,7 +350,7 @@ E0继承`classification_siglip_regularized`：SigLIP2 Base图像骨干，1024画
 
 损失保留类别加权CE、均匀平滑0.1、0.05存在性BCE与0.1固定文本辅助项。新训练权重仅统计2,128张来源，约为`[1.0330,1.1230,0.5630,0.9133,3.7009]`。存在性仍为`label>0`的既有辅助约定；第1级业务含义按标注需求解释。
 
-类别名称和输出顺序对应新的五级语义，文本原型未加入未经确认的面积、浓度或毒性阈值；图像预训练仍为同一SigLIP2官方权重。文本余弦相似度0.9721—0.9961，轻／中／重之间0.9942—0.9961；均匀平滑与逐维类别权重的交互也保留在E0。它们是后续诊断／消融内容，见[有序分类研究](../../../research/cyanobacteria-ordinal-classification/调研报告.md#2026-11-19重标完成后的改进路线)。
+类别名称和输出顺序对应新的五级语义，文本原型未加入未经确认的面积、浓度或毒性阈值；图像预训练仍为同一SigLIP2官方权重。文本余弦相似度0.9721—0.9961，轻／中／重之间0.9942—0.9961；均匀平滑与逐维类别权重的交互也保留在E0。它们是后续诊断／消融内容，见[有序分类研究](../../../research/cyanobacteria/classification/ordinal/label-ambiguity.md#2026-11-19重标完成后的改进路线)。
 
 ## 已替代的运行与产物
 

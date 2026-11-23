@@ -44,7 +44,7 @@ sources:
     resource: ../../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
     author: agent:jarvis
   - id: training-engineering
-    resource: ../../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md
+    resource: ../../../../../projects/cyanobacteria/engineering.md
     author: agent:jarvis
   - id: independent-scheduling
     resource: ../../../../../projects/codex-yard/independent-scheduling.md
@@ -78,9 +78,9 @@ sources:
 
 ## 训练工程：规范化的目标具体了
 
-6日，本人先要求审查蓝藻训练工程，再选择Lightning/Hydra模板并授权重构。助手完成主分割、三专家与pooled的迁移、恢复行为验证及本地合入；当天没有启动正式长训练，分类独立训练和历史路由仍待迁移。本人追问模板维护时间，记录补明其主分支停在2023年，后续兼容性由本项目承担。[实施范围与维护责任](../../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)
+6日，本人先要求审查蓝藻训练工程，再选择Lightning/Hydra模板并授权重构。助手完成主分割、三专家与pooled的迁移、恢复行为验证及本地合入；当天没有启动正式长训练，分类独立训练和历史路由仍待迁移。本人追问模板维护时间，记录补明其主分支停在2023年，后续兼容性由本项目承担。[实施范围与维护责任](../../../../../projects/cyanobacteria/engineering.md#lightninghydra-模板实施2026-11-06)
 
-跨日复盘中，本人将迁移目标明确为“规范化。让我们更像正规军而不是野路子”，具体关注代码架构、代码风格和训练日志。截至本轮回应，本人尚未自己查看迁移后的新架构与训练日志。[本人原话与确认范围](../../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md#复盘补充迁移的目标是规范化)
+跨日复盘中，本人将迁移目标明确为“规范化。让我们更像正规军而不是野路子”，具体关注代码架构、代码风格和训练日志。截至本轮回应，本人尚未自己查看迁移后的新架构与训练日志。[本人原话与确认范围](../../../../../projects/cyanobacteria/engineering.md#复盘补充迁移的目标是规范化)
 
 **Jarvis的理解：** 架构为实验改动提供明确的职责位置，代码风格帮助理解实现，训练日志保存实际运行依据。这三项共同连接实验意图、代码实现与运行结果。下一次本来就要开展的研究实验，可以沿相关代码、实际配置和日志理解新工程，逐步形成自己的质量判断。此为助手建议，尚未形成新增行动安排。
 

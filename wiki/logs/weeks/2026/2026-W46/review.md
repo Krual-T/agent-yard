@@ -21,16 +21,16 @@ sources:
     resource: ../../../../projects/hhu-masters-research-planning.md
     author: agent:jarvis
   - id: classification-results
-    resource: ../../../../projects/cyanobacteria/classification-mae-plan.md
+    resource: ../../../../projects/cyanobacteria/history/classification-morphology-v2.md
     author: agent:jarvis
   - id: classification-diagnosis
-    resource: ../../../../research/cyanobacteria-classification-mae-v2-diagnosis/调研报告.md
+    resource: ../../../../research/cyanobacteria/classification/morphology-v2-diagnosis.md
     author: agent:jarvis
   - id: label-review-and-failure-analysis
-    resource: ../../../../research/cyanobacteria-e0-failure-analysis/调研报告.md
+    resource: ../../../../research/cyanobacteria/classification/diagnostics/e0-failures.md
     author: agent:jarvis
   - id: annotation-workspace
-    resource: ../../../../projects/cyanobacteria/classification-review.md
+    resource: ../../../../projects/cyanobacteria/annotation/workspace.md
     author: agent:jarvis
   - id: service-hub
     resource: ../../../../projects/company-dashboard.md
@@ -54,19 +54,19 @@ sources:
 
 ## 科研：结果让问题具体了，标签也成为检查对象
 
-此前，本人已明确从实际问题出发找题；7日接续W45复盘时补充第二点倾向结构优化，8日又采纳了形成一页候选的目标。这周的分类实验提供了更具体的问题材料：旧medium版在固定专家和特征后，调整监督与课程，验证Macro-F1由75.59%到77.73%，暗光切片下降；新v2完整训练结束后，三场景并集测试Macro-F1为69.98%，验证选定的固定暗光专家为69.85%，精确差值约0.12个百分点。两组数字分别属于开发验证和最终测试，评测图及配方也不同。[旧版监督对照](../../../../projects/cyanobacteria/classification-mae-history.md#已完成的低成本监督对照)、[v2统一评测](../../../../projects/cyanobacteria/classification-mae-plan.md#本轮统一验证与最终测试2026-11-12)
+此前，本人已明确从实际问题出发找题；7日接续W45复盘时补充第二点倾向结构优化，8日又采纳了形成一页候选的目标。这周的分类实验提供了更具体的问题材料：旧medium版在固定专家和特征后，调整监督与课程，验证Macro-F1由75.59%到77.73%，暗光切片下降；新v2完整训练结束后，三场景并集测试Macro-F1为69.98%，验证选定的固定暗光专家为69.85%，精确差值约0.12个百分点。两组数字分别属于开发验证和最终测试，评测图及配方也不同。[旧版监督对照](../../../../projects/cyanobacteria/history/classification-morphology-first-round.md#已完成的低成本监督对照)、[v2统一评测](../../../../projects/cyanobacteria/history/classification-morphology-v2.md#本轮统一验证与最终测试2026-11-12)
 
-**本周新增的判断依据，在于能够解释收益卡在哪里。** v2的1,152个测试错误中，804个是三专家共同答错，348个是存在正确专家但路由选错。再取两版完全相同的medium验证图，专家池的离线选择上限从89.32%降到83.89%，堆积类共同错误贡献了约82%的上限下降；定向回查发现，三张堆积原图在共同E0中已被判成片状，新专家微调后保留了这些错误。固定这批专家，路由可以利用的正确答案受到具体限制。共同初始化、学习率和增强同时改变，各项原因的贡献继续按后续对照解释。[同输入回归与错例](../../../../research/cyanobacteria-classification-mae-v2-diagnosis/调研报告.md#0-与首轮比较回归发生在哪一层)
+**本周新增的判断依据，在于能够解释收益卡在哪里。** v2的1,152个测试错误中，804个是三专家共同答错，348个是存在正确专家但路由选错。再取两版完全相同的medium验证图，专家池的离线选择上限从89.32%降到83.89%，堆积类共同错误贡献了约82%的上限下降；定向回查发现，三张堆积原图在共同E0中已被判成片状，新专家微调后保留了这些错误。固定这批专家，路由可以利用的正确答案受到具体限制。共同初始化、学习率和增强同时改变，各项原因的贡献继续按后续对照解释。[同输入回归与错例](../../../../research/cyanobacteria/classification/morphology-v2-diagnosis.md#0-与首轮比较回归发生在哪一层)
 
 ReID也出现了对比较条件的追问。本人要求按官方CLIP-ReID设置重跑，并继续运行Mamba强基线。官方教师的60轮学生套件中，完整教师组合蒸馏相对基线增加2.86个百分点mAP；另一套160轮强学生配置，截至10日10:08已记录的特征蒸馏为89.38%，无蒸馏为89.13%，单种子差值0.25个百分点。两套协议分别解释，160轮其余条件的最终结果尚未进入本次已读记录。[官方套件](../../../../projects/person-reid.md#官方-clip-reid-复现与双教师蒸馏2026-11-09)、[强基线快照](../../../../projects/person-reid.md#160-轮全局强基线与蒸馏2026-11-10-核查)
 
-**Jarvis据这两段经历形成的判断是：评估组合方法时，应先查它增加了哪些可利用的正确判断。** 分类要看专家在哪些图上互补，蒸馏要看教师能提供什么学生尚未掌握的监督。这样更容易决定下一步查专家、教师、路由还是匹配方式。当前证据足以支持这一诊断顺序；具体新配方的价值仍由其完整对照决定。本人12日已明确先跑整套、有效果后再尝试消融，后续接续沿这项选择组织结果。[本人选择与配方](../../../../projects/cyanobacteria/classification-mae-plan.md)
+**Jarvis据这两段经历形成的判断是：评估组合方法时，应先查它增加了哪些可利用的正确判断。** 分类要看专家在哪些图上互补，蒸馏要看教师能提供什么学生尚未掌握的监督。这样更容易决定下一步查专家、教师、路由还是匹配方式。当前证据足以支持这一诊断顺序；具体新配方的价值仍由其完整对照决定。本人12日已明确先跑整套、有效果后再尝试消融，后续接续沿这项选择组织结果。[本人选择与配方](../../../../projects/cyanobacteria/history/classification-morphology-v2.md)
 
-到了12日晚至13日，检查继续落到标签。本人指出部分标注疑似有误，提出反光、绳索和颗粒误标的可能；原图回查也发现混合形态、相邻画面异标签等候选。13日本人要求建立重标注网页，明确分类以后采用0无水华、1无明显水华、2轻度、3中度、4重度。助手完成工作台、历史保留与导出，人工已能逐图纠正。旧形态实验和新严重程度任务各自保留版本，旧模型分数继续按原标签解释。[失败场景与复核候选](../../../../research/cyanobacteria-e0-failure-analysis/调研报告.md#34-标注质量训练与验证都需要复核)、[13日标签决定](../../../../projects/cyanobacteria/classification-review.md#当前分类标签)
+到了12日晚至13日，检查继续落到标签。本人指出部分标注疑似有误，提出反光、绳索和颗粒误标的可能；原图回查也发现混合形态、相邻画面异标签等候选。13日本人要求建立重标注网页，明确分类以后采用0无水华、1无明显水华、2轻度、3中度、4重度。助手完成工作台、历史保留与导出，人工已能逐图纠正。旧形态实验和新严重程度任务各自保留版本，旧模型分数继续按原标签解释。[失败场景与复核候选](../../../../research/cyanobacteria/classification/diagnostics/e0-failures.md#34-标注质量训练与验证都需要复核)、[13日标签决定](../../../../projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)
 
 **这段变化值得保留的地方，是你愿意沿实际错例重新检查任务和数据。** 专家共同答错、疑似错标、类别含义改变分别需要解释；重标注可以落实新的判断标准，其效果还要看固定版本上的一致性和后续模型表现。数据日期覆盖、少数类来源和训练配方同样有已记录的限制，后续诊断继续保留这些因素。
 
-这里对应经典的受控实验问题：要解释某项改动的效果，需要跟踪或控制其他影响测量的条件。[NIST实验设计说明](https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm)给出这一原则。本项目的具体应用是保留标签版本、数据划分和评测范围，在共同条件下比较模型；这也是现有[失败分析页](../../../../research/cyanobacteria-e0-failure-analysis/调研报告.md#34-标注质量训练与验证都需要复核)已经提出的做法，本轮沿用。
+这里对应经典的受控实验问题：要解释某项改动的效果，需要跟踪或控制其他影响测量的条件。[NIST实验设计说明](https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm)给出这一原则。本项目的具体应用是保留标签版本、数据划分和评测范围，在共同条件下比较模型；这也是现有[失败分析页](../../../../research/cyanobacteria/classification/diagnostics/e0-failures.md#34-标注质量训练与验证都需要复核)已经提出的做法，本轮沿用。
 
 ## AI协作：把理解和核对提前，同时减少助手造成的返工
 
@@ -96,9 +96,9 @@ ReID在本周有了明确的关系背景：10日本人说明这是dcf的项目�
 | 交付先讲通完整任务 | 后端包含与调用示例得到过“感觉可以”的反馈；工作台仍有难读和范围扩大反馈，Prompt及原文整理仍需纠偏；12日新增明确的动手前说明要求 | Jarvis在下一次相关执行前讲清计划与做法，交付时沿实际任务说明结果；回看本人能否判断方向、仍需补问或纠正什么 |
 | 标注改进按逐图操作、等待与返工合计用时评价 | 整组转T、审核工具、回看续标及分类重标注陆续可用；13日旧分割轮次已有1,200张采纳的记录。尚无同口径逐图用时或一致性比较 | Jarvis在下一次自然使用反馈或流程评价时沿原口径回看，区分操作能力、人工质量与实际耗时 |
 
-原认可和分工见[W45约定](../2026-W45/review.md#已认可做法及本次回看)、[完整任务示例反馈](../../../../ideas/ai-backend-design-explanation.md)及[标注操作记录](../../../../projects/cyanobacteria/classification-review.md)。旧分割轮次的采纳状态保留其原标签含义；14日新五级分割采用独立轮次，完成情况另行记录。
+原认可和分工见[W45约定](../2026-W45/review.md#已认可做法及本次回看)、[完整任务示例反馈](../../../../ideas/ai-backend-design-explanation.md)及[标注操作记录](../../../../projects/cyanobacteria/annotation/workspace.md)。旧分割轮次的采纳状态保留其原标签含义；14日新五级分割采用独立轮次，完成情况另行记录。
 
-**窗后信息，按14日接续：** 今晨本人已将论文范围明确为“MAE（覆盖分类与分割）”和“二值数据集再层次化”，预计11月21日前写开题报告，总题目尚未确定；开题围绕拟解决的问题与研究内容组织，分级实践过程留到毕业论文展开。这更新了当前讨论的起点。本周候选页的交付缺口照实保留，后续按两条已明确的主线继续梳理。14日补充的三级实践口径与五级建议，以及新五级分割上线，均属于窗后进展。[当前学业规划](../../../../projects/hhu-masters-research-planning.md#当前阶段)、[分级依据与新轮次](../../../../projects/cyanobacteria/classification-review.md)
+**窗后信息，按14日接续：** 今晨本人已将论文范围明确为“MAE（覆盖分类与分割）”和“二值数据集再层次化”，预计11月21日前写开题报告，总题目尚未确定；开题围绕拟解决的问题与研究内容组织，分级实践过程留到毕业论文展开。这更新了当前讨论的起点。本周候选页的交付缺口照实保留，后续按两条已明确的主线继续梳理。14日补充的三级实践口径与五级建议，以及新五级分割上线，均属于窗后进展。[当前学业规划](../../../../projects/hhu-masters-research-planning.md#当前阶段)、[分级依据与新轮次](../../../../projects/cyanobacteria/annotation/workspace.md)
 
 **本轮建议保留三项做法：** 由具体错例和可用监督决定模型诊断的下一步；助手动手前讲清实际计划并落实已有复用及修改范围；把已有研究材料收拢成能解释问题、数据与独立贡献的开题内容。前两项分别沿现有研究记录和12日明确的协作要求执行；第三项接续原候选页分工与14日新目标。新增解释属于Jarvis判断，本轮未新增本人采纳决定、实验或日程安排。
 

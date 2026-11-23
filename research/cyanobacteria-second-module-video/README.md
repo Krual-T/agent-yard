@@ -23,7 +23,7 @@
 
 ## 来源与适用范围
 
-详细研究依据见[20个任务的Benchmark、数据与已有解法](../../wiki/research/cyanobacteria-second-module/任务与Benchmark.md)。本片使用前轮已核实的资料，没有新增实验结果。
+详细研究依据见[20个任务的Benchmark、数据与已有解法](../../wiki/research/cyanobacteria/research-directions/任务与Benchmark.md)。本片使用前轮已核实的资料，没有新增实验结果。
 
 - 垂向剖面：[Greifen公开数据](https://doi.org/10.25678/000C8P)，[数据论文](https://www.nature.com/articles/s41597-025-04988-9)。数据中藻蓝蛋白覆盖2020年7月至2023年6月；藻蓝蛋白是蓝藻代理量，不能直接当作毒素浓度。本片曲线为生成的示意曲线。
 - 监测布点：[NASA CyAN数据入口](https://oceandata.sci.gsfc.nasa.gov/api/cyan_file_search)，[监测优先位置的淡水蓝藻研究](https://doi.org/10.1111/jpy.70215)。本片三个点位是动画设定，不是运行选址算法的结果。

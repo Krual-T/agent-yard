@@ -35,7 +35,7 @@ Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有
 
 ## 当前实施结果
 
-- 原 `research/` 的 126 篇正文已进入 [Wiki 研究目录](../../research/index.md)。两篇蓝藻稿的原有未提交修改先保存于 Git `c7a80f9`，再迁移：[路由审阅](../../research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md)、[导师汇报](../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md)。导师汇报导出入口已同步，实测仍可导出含 8 幅图的 PDF，Wiki 元数据不进入打印正文。收藏库原 `queues/pdf-parsing.md` 的研究分析另迁入 [Wiki](../../research/favorites/pdf-parsing.md)。
+- 原 `research/` 的 126 篇正文已进入 [Wiki 研究目录](../../research/index.md)。两篇蓝藻稿的原有未提交修改先保存于 Git `c7a80f9`，再迁移：[路由审阅](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTING_REVIEW_20261005.md)、[导师汇报](../../research/cyanobacteria/segmentation/v1-scene-routing/advisor-report-20261009/report.md)。导师汇报导出入口已同步，实测仍可导出含 8 幅图的 PDF，Wiki 元数据不进入打印正文。收藏库原 `queues/pdf-parsing.md` 的研究分析另迁入 [Wiki](../../research/favorites/pdf-parsing.md)。
 - 正式日、周、月、年报告共 200 篇归入 [wiki/logs](../../logs/index.md)，16 篇已收尾的个人复盘全文归入对应日目录。状态机、聚合、自动化入口和引用同步改造；待聊日期不自动成稿。95 份原 sealed manifest 不改字节，读取时解析历史路径；首轮迁移时旧 `.incomplete` 保持原位，后续 tmp 迁移规则见下文。
 - 首轮上传了 84 个日报日期实际引用的 84 个 sealed run，路径为 `data/daily_log/YYYY/MM/DD/runs/<原 run_id>/`，共 54,257 份 run 对象、921,778,406 字节，另保存所引用的外置 supplement。撤销本地日目录时又补存了 11 个旧 sealed run，当前归档总数和本地清理结果见下文；正式日报绑定的 evidence_run 未因此改变，采集完整度仍由原 manifest 定义。
 - 5 批收藏合并为 708 条，平台稳定路径为 `data/favorites/{xhs,douyin,bilibili}/`；保留原日期、批次、覆盖口径及收藏夹、合集、订阅资料。新旧统一索引逐字节一致；当前查询直接读取固定 manifest 与平台版本，在内存构建索引，实测仍为 708 条且不生成本地缓存。版本清单最后发布；实现与入口见[收藏库](../private-favorites-library.md)。

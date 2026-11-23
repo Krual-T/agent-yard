@@ -24,22 +24,22 @@ sources:
     resource: ../../../../weeks/2026/2026-W45/review.md
     author: agent:jarvis
   - id: annotation-workspace
-    resource: ../../../../../projects/cyanobacteria/classification-review.md
+    resource: ../../../../../projects/cyanobacteria/annotation/workspace.md
     author: agent:jarvis
   - id: classification-failures
-    resource: ../../../../../research/cyanobacteria-e0-failure-analysis/调研报告.md
+    resource: ../../../../../research/cyanobacteria/classification/diagnostics/e0-failures.md
     author: agent:jarvis
   - id: classification-plan
-    resource: ../../../../../projects/cyanobacteria/classification-mae-plan.md
+    resource: ../../../../../projects/cyanobacteria/history/classification-morphology-v2.md
     author: agent:jarvis
   - id: cyanobacteria-overview
     resource: ../../../../../projects/cyanobacteria-water-bloom-vision.md
     author: agent:jarvis
   - id: hab-transfer-review
-    resource: ../../../../../research/cyanobacteria-classification-methods/调研报告.md
+    resource: ../../../../../research/cyanobacteria/classification/methods.md
     author: agent:jarvis
   - id: mbaunet-experiment
-    resource: ../../../../../projects/cyanobacteria/mbaunet-v1.md
+    resource: ../../../../../projects/cyanobacteria/experiments/mbaunet-v1.md
     author: agent:jarvis
   - id: writing-genres
     resource: ../../../../../projects/zhuanbao-writing-agent-team.md
@@ -60,23 +60,23 @@ sources:
 
 ## 分类与标注：把疑似问题推进到逐图纠正
 
-**期初已有的线索。** 12日晚的E0诊断确认后期过拟合，也发现相邻航拍画面异标签的复核候选。你指出“标注问题也挺大的，有些好像都标注错了”，随后又提出反光、绳索及颗粒误标为带状的可能性。这些是本人观察与待检验解释，原有错误比例和具体错标仍按复核证据判断。[诊断及本人观察](../../../../../research/cyanobacteria-e0-failure-analysis/调研报告.md#34-标注质量训练与验证都需要复核)
+**期初已有的线索。** 12日晚的E0诊断确认后期过拟合，也发现相邻航拍画面异标签的复核候选。你指出“标注问题也挺大的，有些好像都标注错了”，随后又提出反光、绳索及颗粒误标为带状的可能性。这些是本人观察与待检验解释，原有错误比例和具体错标仍按复核证据判断。[诊断及本人观察](../../../../../research/cyanobacteria/classification/diagnostics/e0-failures.md#34-标注质量训练与验证都需要复核)
 
-**本日有了直接改标的入口。** 你要求建立分类重标注网页，再与分割合并到7860，随后明确以后统一用0无水华、1无明显水华、2轻度、3中度、4重度讨论分类任务。助手完成旧编号换算，保留旧库、原分类决定、模型预测和逐条修改历史；后续训练从新标注导出构建清单。标签迁移时的记录已有492张人工复核决定，晚间操作历史继续增加，不能把历史事件数当作已复核图片数。[标签与存储](../../../../../projects/cyanobacteria/classification-review.md#当前分类标签)
+**本日有了直接改标的入口。** 你要求建立分类重标注网页，再与分割合并到7860，随后明确以后统一用0无水华、1无明显水华、2轻度、3中度、4重度讨论分类任务。助手完成旧编号换算，保留旧库、原分类决定、模型预测和逐条修改历史；后续训练从新标注导出构建清单。标签迁移时的记录已有492张人工复核决定，晚间操作历史继续增加，不能把历史事件数当作已复核图片数。[标签与存储](../../../../../projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)
 
-你还要求参考样例、实际操作历史回看、刷新续标和放大后的缩放。分割中22张审核异常恢复为人工待处理，后续保存导航记录显示1,200张均已采纳。恢复过程保留原模型输出和人工决定；这些状态说明人工已能继续处理具体图片。逐图用时、判断一致性与重做次数，本日材料尚无可比测量。[复核与恢复](../../../../../projects/cyanobacteria/classification-review.md#数据与操作)、[浏览与参考图](../../../../../projects/cyanobacteria/classification-review.md#浏览缩放与参考图)
+你还要求参考样例、实际操作历史回看、刷新续标和放大后的缩放。分割中22张审核异常恢复为人工待处理，后续保存导航记录显示1,200张均已采纳。恢复过程保留原模型输出和人工决定；这些状态说明人工已能继续处理具体图片。逐图用时、判断一致性与重做次数，本日材料尚无可比测量。[复核与恢复](../../../../../projects/cyanobacteria/annotation/workspace.md#数据与操作)、[浏览与参考图](../../../../../projects/cyanobacteria/annotation/workspace.md#浏览缩放与参考图)
 
 **Jarvis的解释：这把此前分割的人工控制路径扩展到了分类。** 4日复盘中，你希望每张图少花时间；本日把回看、纠正、撤销和继续下一张放进同一流程，能够处理当下的标注工作。参考图也为类别边界提供了可共同查看的实例。现有记录支持“人工纠正更容易接续”，实际省时与新标签质量仍待使用证据。后续比较模型时，应保留标签版本与冻结划分；五级标签的编号换算、人工重判和模型变化分别记录，才能解释分数的来源。
 
-**对干扰因素的认识也变得更具体。** 13日对16张定向样例做了注意力与类别归因，并在4张上局部干预。02号无藻误报图中，同图水面替换岸边绿植区域后，颗粒分数由70.92%降到50.73%，等面积水面对照仅下降0.43个百分点；该图所选反光区域的修改响应较小。这为“先看岸边背景依赖”提供了个例依据。其他图的绳索、浮拦与真实藻带响应各异，本批继续按探索性个例解释。[局部干预](../../../../../research/cyanobacteria-e0-failure-analysis/调研报告.md#36-注意力类别归因与局部干预2026-11-13)
+**对干扰因素的认识也变得更具体。** 13日对16张定向样例做了注意力与类别归因，并在4张上局部干预。02号无藻误报图中，同图水面替换岸边绿植区域后，颗粒分数由70.92%降到50.73%，等面积水面对照仅下降0.43个百分点；该图所选反光区域的修改响应较小。这为“先看岸边背景依赖”提供了个例依据。其他图的绳索、浮拦与真实藻带响应各异，本批继续按探索性个例解释。[局部干预](../../../../../research/cyanobacteria/classification/diagnostics/e0-failures.md#36-注意力类别归因与局部干预2026-11-13)
 
 这段经历值得继续理解的是：发现模型与目视判断不一致后，你对哪些图片该判哪一级，是否已经形成了更清楚的依据。当前材料还缺“无水华／无明显水华”等相邻等级在实际混合画面中的本人判据，以及返工主要来自判定困难还是操作等待。草稿保留这些区分，回来后择一个实际例子接续。
 
 ## 科研候选：把论文的模型放回现有输入、标签和代码中判断
 
-**你限定了论文调研要回答的问题。** 对两篇HAB工作，你要求看模型能否直接推理、或用现有数据训练，保持当前任务；随后询问能否借用改进点。助手的核查分别覆盖输入通道、标签含义、权重可得性，以及项目已经采用的损失与网络机制。当前材料把RGB视觉等级、细胞浓度等级、遥感指数风险图的定义分别保留，也把已有Dice、像素加权和图文监督对应到了现有实现。[本日迁移评估](../../../../../research/cyanobacteria-classification-methods/调研报告.md#14-两篇hab模型迁移到现有任务的价值2026-11-13)
+**你限定了论文调研要回答的问题。** 对两篇HAB工作，你要求看模型能否直接推理、或用现有数据训练，保持当前任务；随后询问能否借用改进点。助手的核查分别覆盖输入通道、标签含义、权重可得性，以及项目已经采用的损失与网络机制。当前材料把RGB视觉等级、细胞浓度等级、遥感指数风险图的定义分别保留，也把已有Dice、像素加权和图文监督对应到了现有实现。[本日迁移评估](../../../../../research/cyanobacteria/classification/methods.md#14-两篇hab模型迁移到现有任务的价值2026-11-13)
 
-晚间你另要求在V1上运行MBAUNet。助手按论文做RGB迁移，保留原V1二值标签、日期隔离和896评测入口，训练结束后自动与E0同口径评测。论文未找到作者代码，编码器版本和部分接线由本次实现补定；22:58因GPU1已有其他训练，实验从同一初始化转到GPU0。读取到的23:07记录仍为完整训练已启动，尚无最终对照。[实验范围与运行入口](../../../../../projects/cyanobacteria/mbaunet-v1.md)
+晚间你另要求在V1上运行MBAUNet。助手按论文做RGB迁移，保留原V1二值标签、日期隔离和896评测入口，训练结束后自动与E0同口径评测。论文未找到作者代码，编码器版本和部分接线由本次实现补定；22:58因GPU1已有其他训练，实验从同一初始化转到GPU0。读取到的23:07记录仍为完整训练已启动，尚无最终对照。[实验范围与运行入口](../../../../../projects/cyanobacteria/experiments/mbaunet-v1.md)
 
 **Jarvis的判断：这些动作使候选的筛选条件更明确。** 模型需要具备可接入的输入、与现有标签相符的输出，以及相对现有代码的新增机制；实际价值再由固定数据上的对照决定。MBAUNet提供了一个正在运行的具体候选，HAB评估保留了取舍依据。W45已采纳的“一页第二工作点候选”仍需说明研究问题、可用数据和独立贡献；本次读到的材料尚无该页定案，实验结果与独立贡献继续各自核对。
 
@@ -112,6 +112,6 @@ sources:
 
 本日重点读取标注工作台和MBAUNet页全篇，E0失败分析的当前判断、口径、复核及局部干预部分；分类推进页的旧目标与正则化队列快照；方法报告的范围说明、来源及第14节。另读专报项目页六体裁决定与旧四体裁边界、原文资料页的来源和导航范围，以及Yard页。蓝藻总览读取了来源、现行标签、MBAUNet入口与当前规划部分。论文与运行证据使用这些页面已记录的结论，本轮未重新打开论文全文、读取全部旧Prompt或回查原始对话、飞书活动、PR差异与实时运行。
 
-**本日Wiki整理：** 修正[分类推进页](../../../../../projects/cyanobacteria/classification-mae-plan.md)、[方法报告开头](../../../../../research/cyanobacteria-classification-methods/调研报告.md)和[项目总览当前规划](../../../../../projects/cyanobacteria-water-bloom-vision.md#当前规划任务)，将旧形态实验、11月12日训练快照与13日起的五级分类标签分开说明，现行类别仍只在标注工作台维护。总览接入MBAUNet实验入口，保留尚无完整结果的状态。长篇候选中的协议手册、历史实验及综合方法页沿用既有目录；本轮整理聚焦已核实的时态与标签冲突，未改写研究原文或历史成绩。其他任务未完成的Prompt、判断记录与工作树修改保留原样；导航、OKF和检索按Using Wiki同步。
+**本日Wiki整理：** 修正[分类推进页](../../../../../projects/cyanobacteria/history/classification-morphology-v2.md)、[方法报告开头](../../../../../research/cyanobacteria/classification/methods.md)和[项目总览当前规划](../../../../../projects/cyanobacteria/history/project-context-202608-202611.md#当前规划任务)，将旧形态实验、11月12日训练快照与13日起的五级分类标签分开说明，现行类别仍只在标注工作台维护。总览接入MBAUNet实验入口，保留尚无完整结果的状态。长篇候选中的协议手册、历史实验及综合方法页沿用既有目录；本轮整理聚焦已核实的时态与标签冲突，未改写研究原文或历史成绩。其他任务未完成的Prompt、判断记录与工作树修改保留原样；导航、OKF和检索按Using Wiki同步。
 
 具体缺口为旧分类队列的后续结果、新标注的固定训练版本、MBAUNet完整对照、六体裁实际选用与成文效果，以及本人对复核耗时和当日经历的体验。状态与通知回执通过既有S3日状态保存；材料准备后结束本轮，待本人择时交流。

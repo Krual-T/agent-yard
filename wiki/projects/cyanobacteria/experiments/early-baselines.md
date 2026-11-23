@@ -30,7 +30,7 @@ sources:
 
 # 蓝藻与水葫芦 MAE 的早期基线
 
-这些结果来自 2026-08-27—31 的审查与实验，解释后续路线的起点；“当时缺少 MAE／分组划分”等状态已被后续[场景专家](scene-experts.md)与[路由实验](router-findings.md)推进替代，最新项目以[项目页](../../cyanobacteria-water-bloom-vision.md)为准。
+这些结果来自 2026-08-27—31 的审查与实验，解释后续路线的起点；“当时缺少 MAE／分组划分”等状态已被后续[场景专家](segmentation-experts-v1.md)与[路由实验](segmentation-routing-v1.md)推进替代，最新项目以[项目页](../../cyanobacteria-water-bloom-vision.md)为准。
 
 ## 水葫芦 MAE 审查
 
@@ -69,4 +69,4 @@ RecepNet → V1 的验证 mIoU 0.8803、Macro Dice 0.9361，低于历史 V1 Imag
 
 V1 场景索引覆盖 1,200 图；统计代理只用于排序，不等于真实场景标签。已有 1,186 图形态标签中存在“无蓝藻”与大面积前景掩膜冲突。错误常见于稀疏／窄带／低对比水华、反光波纹、岸线设施与植被，相同光学条件可能产生 FP 或 FN，应结合可见条件与错误位置理解。产物在 `docs/analysis/v1-e0-gamma-error-review/`。[场景审查](command://ssh/hhu-lab-3090-tsk/2026-08-28-v1-scene-and-e0-error-audit)
 
-本人只复核可见条件和代表错误组，生态语义由领域人员确认，详见[领域边界](../severity-research.md)。8 月曾提出先人工场景复核、逐个训练 E1/E2 的候选方案；10 月本人改为直接构建三个完整场景并推进专家训练，早期建议不作为当前待办。
+本人只复核可见条件和代表错误组，生态语义由领域人员确认，详见[领域边界](../../../research/cyanobacteria/severity-research.md)。8 月曾提出先人工场景复核、逐个训练 E1/E2 的候选方案；10 月本人改为直接构建三个完整场景并推进专家训练，早期建议不作为当前待办。

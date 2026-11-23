@@ -27,7 +27,7 @@ sources:
     resource: ../../../../../projects/cyanobacteria-water-bloom-vision.md
     author: agent:jarvis
   - id: second-module-research
-    resource: ../../../../../research/cyanobacteria-second-module/调研报告.md
+    resource: ../../../../../research/cyanobacteria/research-directions/调研报告.md
     author: agent:jarvis
   - id: knowledge-base
     resource: ../../../../../projects/datgs/knowledge-base-v2.md
@@ -52,7 +52,7 @@ sources:
 
 ## 当日经历
 
-- **蓝藻第二工作点继续探索，阅读从领域问题出发。** 3日已扩展到20个跨领域候选，数据可得性、偏水利和独立贡献都是本人提出的约束。5日本人要求先找分割／分类中的未解决问题，读综述的challenges和discussion，再联系已有轻重分级、反光处理及实际模型。Jarvis完成首轮文献与源码结构核查，第二点仍未确定，本轮没有改模型或启动训练。[学业与选题](../../../../../projects/hhu-masters-research-planning.md#当前阶段)、[项目边界](../../../../../projects/cyanobacteria-water-bloom-vision.md#与毕业论文的关系)、[调研记录](../../../../../research/cyanobacteria-second-module/调研报告.md#从目标推导调研顺序)
+- **蓝藻第二工作点继续探索，阅读从领域问题出发。** 3日已扩展到20个跨领域候选，数据可得性、偏水利和独立贡献都是本人提出的约束。5日本人要求先找分割／分类中的未解决问题，读综述的challenges和discussion，再联系已有轻重分级、反光处理及实际模型。Jarvis完成首轮文献与源码结构核查，第二点仍未确定，本轮没有改模型或启动训练。[学业与选题](../../../../../projects/hhu-masters-research-planning.md#当前阶段)、[项目边界](../../../../../projects/cyanobacteria/history/project-context-202608-202611.md#与毕业论文的关系)、[调研记录](../../../../../research/cyanobacteria/research-directions/调研报告.md#从目标推导调研顺序)
 - **知识库设计补充了实现归属与整体阅读路径。** 本人要求用例关联API、Service、Repository，随后要求接口提示、细节按需展开，以及面向未参与设计者的整体总览与可转交的单文件。窗口内应用仍在设计阶段，删页政策和部分收藏行为待明确。[设计与阅读反馈](../../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)
 - **复盘取材与分析要求重新落实。** 本人指出停顿与消耗、耗时有关，要求复用已有Wiki，并帮助分析自身变化。流程由本人授权修改，同日开始11月4日复盘；交流中又提醒助手回到复盘约定。[反馈与实施](../../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-因消耗与耗时停顿)、[真实交流校正](../../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-真实复盘中的执行校正)
 - **Moonguard迁入LifeKit，日常入口经本人纠正后精简。** 本人审阅并授权六项能力迁入，后续要求核对旧会话接续、恢复Luna原生指令加载、精简根AGENTS，并批准ISTJ版Luna指令。迁移和修正由助手执行，旧现场与历史保留；真实宿主的Wiki Hook信任仍待完成。同日LifeKernel按本人要求固定使用Jarvis.md，Git保存精确历史。[迁移与修正](../../../../../projects/moonguard-lifekit-migration.md#目标与当前交付)、[Jarvis入口](../../../../../projects/lifekernel/jarvis-assistant.md#当前状态)

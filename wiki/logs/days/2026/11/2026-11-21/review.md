@@ -24,19 +24,19 @@ sources:
     resource: ../../../../../projects/hhu-masters-research-planning.md
     author: agent:jarvis
   - id: classification-iteration
-    resource: ../../../../../projects/cyanobacteria/classification-review.md
+    resource: ../../../../../projects/cyanobacteria/annotation/workspace.md
     author: agent:jarvis
   - id: classification-training
-    resource: ../../../../../projects/cyanobacteria/classification-severity-training.md
+    resource: ../../../../../projects/cyanobacteria/classification.md
     author: agent:jarvis
   - id: routing-analysis
-    resource: ../../../../../research/cyanobacteria-classification-routing/调研报告.md
+    resource: ../../../../../research/cyanobacteria/classification/routing/version-and-gain-analysis.md
     author: agent:jarvis
   - id: segmentation-operations
-    resource: ../../../../../projects/cyanobacteria/segmentation-editor.md
+    resource: ../../../../../projects/cyanobacteria/annotation/segmentation-editor.md
     author: agent:jarvis
   - id: grading-references
-    resource: ../../../../../projects/cyanobacteria/segmentation-reference-stars.md
+    resource: ../../../../../projects/cyanobacteria/annotation/reference-stars.md
     author: agent:jarvis
   - id: yard-interaction
     resource: ../../../../../projects/codex-yard/interaction-fixes-2026-11.md
@@ -72,17 +72,17 @@ sources:
 
 ## 蓝藻：复核流程明确了，训练比较也出现了新的条件
 
-17日准备时，轻／中度边界和整图等级的含义仍是重点。今天你明确要求逐步迭代，逐张判断“是我标错还是模型认错”，并要求记录流程。工作台固定上一版人工标签及 NIMA 预测，按两者分歧筛图，人工决定后写入新版本；旧标签、预测及修改历史继续保留。这让一次改标可以回到具体版本和图像检查。[本人确认的迭代流程](../../../../../projects/cyanobacteria/classification-review.md#分类标签与模型的逐轮迭代2026-11-21本人确认)
+17日准备时，轻／中度边界和整图等级的含义仍是重点。今天你明确要求逐步迭代，逐张判断“是我标错还是模型认错”，并要求记录流程。工作台固定上一版人工标签及 NIMA 预测，按两者分歧筛图，人工决定后写入新版本；旧标签、预测及修改历史继续保留。这让一次改标可以回到具体版本和图像检查。[本人确认的迭代流程](../../../../../projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分类标签与模型的逐轮迭代2026-11-21本人确认)
 
-你随后确认 v1.1.2 复核完成并要求重训 NIMA。18:17 冻结快照显示，754张分歧图全部复核，其中400张改类；训练、验证和测试分别有178、67、77张标签变化。训练沿原日期划分，验证仍为相同710张图。22:53的最后已读观察为完成17轮，当前双best均在第13轮：Macro-F1 87.1306%、Macro-MAE 0.102491；继续跟进至20轮，正式训练尚未结束。[冻结、训练及观察时点](../../../../../projects/cyanobacteria/classification-severity-training.md#v112nima原图重训2026-11-211822已启动)
+你随后确认 v1.1.2 复核完成并要求重训 NIMA。18:17 冻结快照显示，754张分歧图全部复核，其中400张改类；训练、验证和测试分别有178、67、77张标签变化。训练沿原日期划分，验证仍为相同710张图。22:53的最后已读观察为完成17轮，当前双best均在第13轮：Macro-F1 87.1306%、Macro-MAE 0.102491；继续跟进至20轮，正式训练尚未结束。[冻结、训练及观察时点](../../../../../projects/cyanobacteria/experiments/classification-v112-nima.md)
 
-**Jarvis的判断：这轮复核已经改变了评分依据，解释重训效果需要把标签变化单独算清。** 两版各按自己的标签计分时，新版第13轮 F1 比旧版同期高4.5252个百分点；复用旧模型同一份预测、统一按 v1.1.2 标签计分，旧模型 F1 为90.6912%，高于新版当前最佳87.1306%。67张验证修订中，58张改为旧模型预测类别，旧模型得分因而也随标签修订提高。当前证据支持新版较早取得较高的本版验证分数；重训的净收益继续用同版标签比较，最终成绩等训练结束后读取。[统一标签重计分](../../../../../projects/cyanobacteria/classification-severity-training.md#旧版第13轮按v112标签重计分)
+**Jarvis的判断：这轮复核已经改变了评分依据，解释重训效果需要把标签变化单独算清。** 两版各按自己的标签计分时，新版第13轮 F1 比旧版同期高4.5252个百分点；复用旧模型同一份预测、统一按 v1.1.2 标签计分，旧模型 F1 为90.6912%，高于新版当前最佳87.1306%。67张验证修订中，58张改为旧模型预测类别，旧模型得分因而也随标签修订提高。当前证据支持新版较早取得较高的本版验证分数；重训的净收益继续用同版标签比较，最终成绩等训练结束后读取。[统一标签重计分](../../../../../projects/cyanobacteria/experiments/classification-v112-nima.md#旧版第13轮按v112标签重计分)
 
 这里最有价值的未知是：400张改类中，明显误标修正、整图汇总规则调整和合理邻级取舍各占什么位置。若主要是明显误标，接下来可继续用分歧图集中纠错；若主要是口径变化，则需要先把典型与临界样例及理由写清，再解释不同版本的成绩。上述是待区分的解释，现有记录未给出这种分类，也未评价本人改标是否正确。
 
-本轮全量预测曾包含既有测试来源，人工复核也参考了这些预测。原训练页已保留这一暴露背景；本轮训练没有新增测试推理。后续研究报告应继续披露标签修订过程，独立泛化结论需要另有未参与迭代的数据支持。模型选择与测试评估分开是常见处理原则；本日没有新增数据、重划集合或启动验证。[实际暴露记录](../../../../../projects/cyanobacteria/classification-severity-training.md#v112nima原图重训2026-11-211822已启动)、[通用评估原则](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)
+本轮全量预测曾包含既有测试来源，人工复核也参考了这些预测。原训练页已保留这一暴露背景；本轮训练没有新增测试推理。后续研究报告应继续披露标签修订过程，独立泛化结论需要另有未参与迭代的数据支持。模型选择与测试评估分开是常见处理原则；本日没有新增数据、重划集合或启动验证。[实际暴露记录](../../../../../projects/cyanobacteria/experiments/classification-v112-nima.md)、[通用评估原则](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)
 
-方法筛选也已有具体取舍。14:11已读记录中，六项损失完成独立验证，NIMA的最佳F1为82.6054%，CORN的最佳Macro-MAE为0.157393，分别领先所比较方法的相应指标。你决定后续专家与路由只选 NIMA；暗光专家出现训练改善、验证回落后，你要求停止暗光并接续其他场景。当天复算的旧 v1.1 路由仍略落后于 pooled，新 v1.1.1 NIMA 路由尚未开训。版本、场景和选模标准需要随结论保留，后续用匹配的 pooled 检查增加路由的收益。[损失筛选与本人选择](../../../../../projects/cyanobacteria/classification-severity-training.md#v111八项有序损失对照2026-11-21)、[专家停止与接续](../../../../../projects/cyanobacteria/classification-severity-training.md#v111-nima场景专家与路由2026-11-21)、[旧路由复算](../../../../../research/cyanobacteria-classification-routing/调研报告.md)
+方法筛选也已有具体取舍。14:11已读记录中，六项损失完成独立验证，NIMA的最佳F1为82.6054%，CORN的最佳Macro-MAE为0.157393，分别领先所比较方法的相应指标。你决定后续专家与路由只选 NIMA；暗光专家出现训练改善、验证回落后，你要求停止暗光并接续其他场景。当天复算的旧 v1.1 路由仍略落后于 pooled，新 v1.1.1 NIMA 路由尚未开训。版本、场景和选模标准需要随结论保留，后续用匹配的 pooled 检查增加路由的收益。[损失筛选与本人选择](../../../../../projects/cyanobacteria/experiments/classification-v111-losses.md#v111八项有序损失对照2026-11-21)、[专家停止与接续](../../../../../projects/cyanobacteria/experiments/classification-v111-nima-experts.md#v111-nima场景专家与路由2026-11-21)、[旧路由复算](../../../../../research/cyanobacteria/classification/routing/version-and-gain-analysis.md)
 
 ## 开题：两项工作的应用问题更清楚了，具体方法仍保留研究空间
 
@@ -94,7 +94,7 @@ sources:
 
 ## 工具：真实操作揭示了交付验收遗漏的位置
 
-分割工具今天补上局部画笔、锁定和参照，但初版又引入了同级分区合并展示、选择与显隐分离。你指出聚类确认后分区入口减少、取消勾选后仍有覆盖层，助手随后恢复独立分区，以及“勾选即显示、取消即隐藏”的约定。判级参照已在全部分割版本上线；你进一步指出应直接使用当前选区，该修订已验收，窗口末仍等待 v1.2 第45张保存关闭后切换。[反馈、修复与发布](../../../../../projects/cyanobacteria/segmentation-editor.md)、[参照的正式范围与待切换修订](../../../../../projects/cyanobacteria/segmentation-reference-stars.md)
+分割工具今天补上局部画笔、锁定和参照，但初版又引入了同级分区合并展示、选择与显隐分离。你指出聚类确认后分区入口减少、取消勾选后仍有覆盖层，助手随后恢复独立分区，以及“勾选即显示、取消即隐藏”的约定。判级参照已在全部分割版本上线；你进一步指出应直接使用当前选区，该修订已验收，窗口末仍等待 v1.2 第45张保存关闭后切换。[反馈、修复与发布](../../../../../projects/cyanobacteria/annotation/segmentation-editor.md)、[参照的正式范围与待切换修订](../../../../../projects/cyanobacteria/annotation/reference-stars.md)
 
 Yard也出现了同类差距：星曜后端真实轮次曾能返回结果，网页发送仍被错误的认证判断拦住；补验网页点击发送后才完成这条路径。Windows 与 WSL 共用后端后，附件又需要跨文件系统交接；19:09部署后已记录正式入口识图与网页失败重试验证，原版 Windows App 的实际粘贴界面仍有单独验收缺口。23:12隐藏常驻切换完成，可见终端窗口消失，整机重启后的自启效果仍待观察。[星曜各阶段证据与限制](../../../../../infrastructure/dcf-xingyao-yard.md)
 

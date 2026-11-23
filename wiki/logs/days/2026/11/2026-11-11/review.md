@@ -42,13 +42,13 @@ sources:
     resource: ../../../../../projects/zhuanbao-writing-agent-team.md
     author: agent:jarvis
   - id: current-classification
-    resource: ../../../../../projects/cyanobacteria/classification-mae-plan.md
+    resource: ../../../../../projects/cyanobacteria/history/classification-morphology-v2.md
     author: agent:jarvis
   - id: classification-history
-    resource: ../../../../../projects/cyanobacteria/classification-mae-history.md
+    resource: ../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md
     author: agent:jarvis
   - id: classification-recovery
-    resource: ../../../../../projects/cyanobacteria/classification-recovery.md
+    resource: ../../../../../projects/cyanobacteria/history/classification-recovery.md
     author: agent:jarvis
   - id: ai4ss-deployment
     resource: ../../../../../projects/datgs/ai4ss/ui/conversation-and-search.md
@@ -87,7 +87,7 @@ sources:
 
 ## 分类MAE：监督对照有了结果，新配方仍在形成可比产物
 
-昨天的首轮分析将228个错误分为117个专家全错、111个有正确专家却错选。今天10:03完成的低成本对照固定旧专家和冻结ResNet18特征，改变监督及课程范围，得到以下三场景并集验证结果。[对照记录](../../../../../projects/cyanobacteria/classification-mae-history.md#已完成的低成本监督对照)
+昨天的首轮分析将228个错误分为117个专家全错、111个有正确专家却错选。今天10:03完成的低成本对照固定旧专家和冻结ResNet18特征，改变监督及课程范围，得到以下三场景并集验证结果。[对照记录](../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md#已完成的低成本监督对照)
 
 | 旧medium版比较对象 | Macro-F1 |
 | --- | ---: |
@@ -98,11 +98,11 @@ sources:
 
 第三项较原路由高2.14个百分点，有正确专家却错选从111降至103；暗光Macro-F1从77.51%降至73.63%，保留了场景取舍。BCE替换、beta移除及课程扩展共同变化，来源为同一seed的开发验证。**Jarvis据此维持昨天对路由选择值得改进的判断，并将其具体化为监督目标和有选择差异样本的利用。** 新结果为这条方向提供了实际支持，跨种子稳定性及收益归因继续按原实验条件理解。
 
-你随后从分割IoU的连续程度出发，追问分类0／1信号能否细分，并继续了解置信度。讨论最后收敛为共同E0、三档场景专家、SigLIP2及正确性BCE＋TCP辅助的完整单一配方；你要求先推进这套训练，margin对照和旧43/44路由及统一测试保持暂停。**Jarvis的判断是，这次问题已经深入到“用什么监督，怎样支持先路由、再只运行一个专家”的具体机制。** 分割经验的迁移需要同时核对输入、监督含义和部署动作，今天的讨论已把这些条件展开。[监督探索](../../../../../projects/cyanobacteria/classification-mae-history.md#连续细分信号的补充候选2026-11-11)、[当前配方](../../../../../projects/cyanobacteria/classification-mae-plan.md#本轮完整训练方案2026-11-11)
+你随后从分割IoU的连续程度出发，追问分类0／1信号能否细分，并继续了解置信度。讨论最后收敛为共同E0、三档场景专家、SigLIP2及正确性BCE＋TCP辅助的完整单一配方；你要求先推进这套训练，margin对照和旧43/44路由及统一测试保持暂停。**Jarvis的判断是，这次问题已经深入到“用什么监督，怎样支持先路由、再只运行一个专家”的具体机制。** 分割经验的迁移需要同时核对输入、监督含义和部署动作，今天的讨论已把这些条件展开。[监督探索](../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md#连续细分信号的补充候选2026-11-11)、[当前配方](../../../../../projects/cyanobacteria/history/classification-morphology-v2.md#本轮完整训练方案2026-11-11)
 
-截至已读笔记的 **20:02快照**，E0完成30轮并早停，选中第18轮，原图362张验证Macro-F1为81.95%；暗光、弱对比、反光专家分别完成1／2／1轮并继续训练。初次队列曾因解释器路径解析丢失虚拟环境而在训练入口前失败，14:54修复后恢复，旧失败现场和完整checkpoint保留。路由、新跨场景矩阵及最终测试仍待后续阶段。[运行与恢复记录](../../../../../projects/cyanobacteria/classification-mae-plan.md#本轮启动与运行入口2026-11-11)
+截至已读笔记的 **20:02快照**，E0完成30轮并早停，选中第18轮，原图362张验证Macro-F1为81.95%；暗光、弱对比、反光专家分别完成1／2／1轮并继续训练。初次队列曾因解释器路径解析丢失虚拟环境而在训练入口前失败，14:54修复后恢复，旧失败现场和完整checkpoint保留。路由、新跨场景矩阵及最终测试仍待后续阶段。[运行与恢复记录](../../../../../projects/cyanobacteria/history/classification-morphology-v2.md#本轮启动与运行入口2026-11-11)
 
-81.95%属于新E0原图切片；77.73%属于旧medium路由的三场景并集，两者分别保存。新三档pooled尚未训练，你已明确当前先看v2、可以不报告pooled；完整比较时再回看这一缺口。**Jarvis建议先读完既定v2流程的跨场景结果，再决定下一项研究动作。** 这项建议保留既有暂停及训练范围，不新增实验安排。多项组件同时变化后，本版系统效果与单个组件贡献需分别解释。[汇报与基线口径](../../../../../projects/cyanobacteria/classification-mae-plan.md#汇报口径与基线核对2026-11-11)
+81.95%属于新E0原图切片；77.73%属于旧medium路由的三场景并集，两者分别保存。新三档pooled尚未训练，你已明确当前先看v2、可以不报告pooled；完整比较时再回看这一缺口。**Jarvis建议先读完既定v2流程的跨场景结果，再决定下一项研究动作。** 这项建议保留既有暂停及训练范围，不新增实验安排。多项组件同时变化后，本版系统效果与单个组件贡献需分别解释。[汇报与基线口径](../../../../../projects/cyanobacteria/history/classification-morphology-v2.md#汇报口径与基线核对2026-11-11)
 
 ## 其余经历，沿实际交付阶段接续
 
@@ -137,7 +137,7 @@ sources:
 
 ## 11月12日接续：分类实验与路线认识
 
-本人要求继续下一个topic，Jarvis据既有接续位置转向分类MAE。先回看11日从IoU追问分类监督的讨论，再读取11月12日已完成的v2统一测试及[低收益诊断](../../../../../research/cyanobacteria-classification-mae-v2-diagnosis/调研报告.md)。这些是窗口结束后的后续信息，11日原20:02快照继续按当时状态理解。
+本人要求继续下一个topic，Jarvis据既有接续位置转向分类MAE。先回看11日从IoU追问分类监督的讨论，再读取11月12日已完成的v2统一测试及[低收益诊断](../../../../../research/cyanobacteria/classification/morphology-v2-diagnosis.md)。这些是窗口结束后的后续信息，11日原20:02快照继续按当时状态理解。
 
 Jarvis的当前判断是，后续按“有没有专家能答对”与“路由是否挑对”分别分析改进，当前系统相对固定单专家的测试收益很小，两类错误均有实际记录。本人对路线的认识尚待补充；[事前判断](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-12--11月11日复盘分类mae的实际收益与路线认识)保存了依据、具体缺口及改判条件。接续询问本人对按场景训练专家、再由路由选择一个的思路是否有新想法，本轮未新增实验或选题决定。
 
@@ -147,6 +147,6 @@ Jarvis的当前判断是，后续按“有没有专家能答对”与“路由�
 
 `writing-agent-prompts.md`为任务开始前已有未提交修改，本轮只读其当前工作区记录并保留现场。为核实晚间审阅要求的事件时间，只回查登记的LifeKernel线程 `01a1c8ce-2c6d-7690-8eed-beb79507d937` 中相关用户消息，确认16:55的四体裁纠正、20:03取消提交、20:21恢复Chat使用Skill；该线程含三处压缩上下文标记，未将其视为完整过程覆盖。其他Codex线程、飞书全天活动、PR差异及远端运行状态本轮未全量读取；模型进度采用原笔记20:02快照，之后结果未核实。Microsoft Research公开指南仅用于理解通用交互方法。
 
-**Wiki整理：** 将原610行分类计划分成[当前计划](../../../../../projects/cyanobacteria/classification-mae-plan.md)和[首轮与监督探索历史](../../../../../projects/cyanobacteria/classification-mae-history.md)，旧协议、成本、候选及当时状态完整保留，旧43/44暂停与v2分别说明；修正9日和10日复盘的相关引用，使其继续指向当时方案及成绩。更新[源码恢复页](../../../../../projects/cyanobacteria/classification-recovery.md#下一步的具体起点)中“尚未生成新划分或启动训练”的过期描述，614张来源待查及旧权重名单缺口继续保留。其他任务的未完成修改不纳入本轮提交。导航、OKF与检索按Using Wiki同步。
+**Wiki整理：** 将原610行分类计划分成[当前计划](../../../../../projects/cyanobacteria/history/classification-morphology-v2.md)和[首轮与监督探索历史](../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md)，旧协议、成本、候选及当时状态完整保留，旧43/44暂停与v2分别说明；修正9日和10日复盘的相关引用，使其继续指向当时方案及成绩。更新[源码恢复页](../../../../../projects/cyanobacteria/history/classification-recovery.md#下一步的具体起点)中“尚未生成新划分或启动训练”的过期描述，614张来源待查及旧权重名单缺口继续保留。其他任务的未完成修改不纳入本轮提交。导航、OKF与检索按Using Wiki同步。
 
 覆盖为selected；尚缺最新训练结果、本人的确认体验及一天中的其他经历。材料未覆盖的内容按具体缺口接续。日待聊状态和飞书本人通知回执由既有S3日状态保存，准备后不代本人收尾。

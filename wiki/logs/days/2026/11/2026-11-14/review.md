@@ -27,16 +27,16 @@ sources:
     resource: ../../../../weeks/2026/2026-W46/review.md
     author: agent:jarvis
   - id: mbaunet-results-and-label-audit
-    resource: ../../../../../projects/cyanobacteria/mbaunet-v1.md
+    resource: ../../../../../projects/cyanobacteria/experiments/mbaunet-v1.md
     author: agent:jarvis
   - id: sam3-pilot
-    resource: ../../../../../projects/cyanobacteria/sam3-v1-pilot.md
+    resource: ../../../../../projects/cyanobacteria/experiments/sam3-v1-pilot.md
     author: agent:jarvis
   - id: annotation-workspace
-    resource: ../../../../../projects/cyanobacteria/classification-review.md
+    resource: ../../../../../projects/cyanobacteria/annotation/workspace.md
     author: agent:jarvis
   - id: bloom-definition-research
-    resource: ../../../../../research/cyanobacteria-bloom-identification/调研报告.md
+    resource: ../../../../../research/cyanobacteria/data/bloom-definition-and-labeling.md
     author: agent:jarvis
   - id: graduate-planning
     resource: ../../../../../projects/hhu-masters-research-planning.md
@@ -60,27 +60,27 @@ sources:
 
 ## 看低分样本时，开始重新检查“该标哪里”
 
-昨晚准备时，MBAUNet还在完整训练。本日00:08结束，验证选模后按原V1二值标签和同一896中心ROI完成对照：测试前景IoU为72.69%，E0为76.33%，相差3.64个百分点。RGB迁移版约469万参数；同一RTX3090的模型前向中位耗时12.71ms，E0为38.02ms。这个候选的精度、参数和前向速度有了可分别衡量的取舍，成绩仍对应原二值标签与既有测试集。[完整结果与适配范围](../../../../../projects/cyanobacteria/mbaunet-v1.md#完整结果)
+昨晚准备时，MBAUNet还在完整训练。本日00:08结束，验证选模后按原V1二值标签和同一896中心ROI完成对照：测试前景IoU为72.69%，E0为76.33%，相差3.64个百分点。RGB迁移版约469万参数；同一RTX3090的模型前向中位耗时12.71ms，E0为38.02ms。这个候选的精度、参数和前向速度有了可分别衡量的取舍，成绩仍对应原二值标签与既有测试集。[完整结果与适配范围](../../../../../projects/cyanobacteria/experiments/mbaunet-v1.md#完整结果)
 
-你要求再找更多低分示例，查看新增24图后指出：有些很淡的区域被标了，有些更绿的区域却没标，并点名A01、B02。助手核对发现，两图原始ISAT多边形与现有掩膜逐像素一致，记录里没有解释稀薄藻边界的备注；Jarvis据图像形成“纳入标准疑似不一致、应成对复核”的判断。两图的新真值还待裁决，诊断中的漏检和误检继续按与旧标签的差异解释。[本人质疑与核对](../../../../../projects/cyanobacteria/mbaunet-v1.md#标注口径质疑与解释修正2026-11-14)
+你要求再找更多低分示例，查看新增24图后指出：有些很淡的区域被标了，有些更绿的区域却没标，并点名A01、B02。助手核对发现，两图原始ISAT多边形与现有掩膜逐像素一致，记录里没有解释稀薄藻边界的备注；Jarvis据图像形成“纳入标准疑似不一致、应成对复核”的判断。两图的新真值还待裁决，诊断中的漏检和误检继续按与旧标签的差异解释。[本人质疑与核对](../../../../../projects/cyanobacteria/experiments/mbaunet-v1.md#标注口径质疑与解释修正2026-11-14)
 
 **Jarvis认为，这次值得保留的做法是把模型分歧连同标注一起看。** 对A01/B02，原始标注到掩膜的转换已对齐，接下来需要核对前景的纳入规则、拍摄条件和可辨线索。相同颜色在不同光照、水体背景下的含义仍可能不同。该判断适用于这对疑例，整批数据的错标比例和新规范效果继续等待证据。
 
-这属于经典的标注一致性问题。通用做法是把类别的纳入／排除条件、正反样例、模糊边界及疑区处理写清，再通过试标分歧修正规则；本轮查阅了[CVAT标注指南](https://www.cvat.ai/resources/blog/how-to-create-data-annotation-guidelines)。项目已有[水华口径调研](../../../../../research/cyanobacteria-bloom-identification/调研报告.md)，其中“可见水面聚集范围”和成对样例校准仍为Jarvis的候选建议。下一次接续可直接看A01/B02的一块具体区域，补上本人采用的判据，无须重讲实验背景。
+这属于经典的标注一致性问题。通用做法是把类别的纳入／排除条件、正反样例、模糊边界及疑区处理写清，再通过试标分歧修正规则；本轮查阅了[CVAT标注指南](https://www.cvat.ai/resources/blog/how-to-create-data-annotation-guidelines)。项目已有[水华口径调研](../../../../../research/cyanobacteria/data/bloom-definition-and-labeling.md)，其中“可见水面聚集范围”和成对样例校准仍为Jarvis的候选建议。下一次接续可直接看A01/B02的一块具体区域，补上本人采用的判据，无须重讲实验背景。
 
 ## SAM3与工作台：把自动候选和人工判断接到同一张图上
 
-你在标注质疑后要求下载SAM3实际试效果。固定28张诊断图的文字预标对提示和阈值敏感：`green algae`在整图、概念置信度0.5／0.2时，分别有5／28和13／28张产生非空掩膜。A01交互点选会把指定为背景的反光点纳入，B02点框则提供了满足提示的靠岸候选。这些是有意选择样本上的表现，原页建议将SAM3用于候选生成和人工辅助；本人尚未采纳该批新掩膜。[试验口径与结果](../../../../../projects/cyanobacteria/sam3-v1-pilot.md#实测结果与判断)
+你在标注质疑后要求下载SAM3实际试效果。固定28张诊断图的文字预标对提示和阈值敏感：`green algae`在整图、概念置信度0.5／0.2时，分别有5／28和13／28张产生非空掩膜。A01交互点选会把指定为背景的反光点纳入，B02点框则提供了满足提示的靠岸候选。这些是有意选择样本上的表现，原页建议将SAM3用于候选生成和人工辅助；本人尚未采纳该批新掩膜。[试验口径与结果](../../../../../projects/cyanobacteria/experiments/sam3-v1-pilot.md#实测结果与判断)
 
-随后你明确基于现有数据重标，要求合并分区、框选模型候选、可选聚类块数，沿用分类五级类别，并要求区域名统一。五级区域编辑器于09:21按你的指令切到正式7860，采用独立库和新一轮人工完成状态，旧1200张采纳决定保留。新区域默认0无水华，人工点击完成后才进入本轮导出；存疑／忽略以无效区域保存。0与1的局部语义判据仍待样例统一。[五级分割与保存边界](../../../../../projects/cyanobacteria/classification-review.md#五级分割重标2026-11-14已上线7860)
+随后你明确基于现有数据重标，要求合并分区、框选模型候选、可选聚类块数，沿用分类五级类别，并要求区域名统一。五级区域编辑器于09:21按你的指令切到正式7860，采用独立库和新一轮人工完成状态，旧1200张采纳决定保留。新区域默认0无水华，人工点击完成后才进入本轮导出；存疑／忽略以无效区域保存。0与1的局部语义判据仍待样例统一。[五级分割与保存边界](../../../../../projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)
 
-当天的后续反馈都落在实际改图动作上：原图与单区显示、图内分区菜单、撤销重做、多边形锚点拖动、自由圈选，以及新选区避让已有人工区域。你还要求E0与SAM3常驻GPU0，助手实现复用模型进程；同一选框的第二次正式接口请求记录为E0约1.69秒、SAM3约1.60秒。此前“每张图少花时间”的目标已有可检查的操作路径，完整人工用时仍需包含看图、等待和返工一起比较。[交互与常驻记录](../../../../../projects/cyanobacteria/classification-review.md#五级分割重标2026-11-14已上线7860)
+当天的后续反馈都落在实际改图动作上：原图与单区显示、图内分区菜单、撤销重做、多边形锚点拖动、自由圈选，以及新选区避让已有人工区域。你还要求E0与SAM3常驻GPU0，助手实现复用模型进程；同一选框的第二次正式接口请求记录为E0约1.69秒、SAM3约1.60秒。此前“每张图少花时间”的目标已有可检查的操作路径，完整人工用时仍需包含看图、等待和返工一起比较。[交互与常驻记录](../../../../../projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)
 
 **Jarvis的解释是，人工纠正现在更容易直接落到具体区域。** 统一候选与确认后的名称、颜色和像素范围，避免你再次对应结果；撤销和选区保护则让已有判断可以保留并继续修改。收益要结合真实使用反馈判断。新选区保护哪些分区，当前仍有一项助手实现假设：保护人工新建、明确赋级、存疑／忽略和T区，初始默认0参考区可继续圈选；本人尚未直接回答两个范围选项。[事前判断及实施假设](../../../../../projects/lifekernel-pre-question-judgments.md#2026-11-14--标注选区自动扣除交集的保护范围)
 
 ## 开题：两条研究主线明确了，问题与贡献继续收拢
 
-此前W45已认可下一周形成一页能与导师讨论的第二点候选，写清问题、数据和独立贡献；13日草稿仍在回看模型与标签方面的新输入。今晨你明确预计11月21日前写开题报告，研究围绕“MAE，覆盖分类与分割”和“二值数据集再层次化”。你还补充，无／轻度／重度的实践容易出现口径不一致，推荐五级划分；这项实践观察由标注工作台保存。[当前学业目标](../../../../../projects/hhu-masters-research-planning.md#当前阶段)、[本人分级依据](../../../../../projects/cyanobacteria/classification-review.md#当前分类标签)
+此前W45已认可下一周形成一页能与导师讨论的第二点候选，写清问题、数据和独立贡献；13日草稿仍在回看模型与标签方面的新输入。今晨你明确预计11月21日前写开题报告，研究围绕“MAE，覆盖分类与分割”和“二值数据集再层次化”。你还补充，无／轻度／重度的实践容易出现口径不一致，推荐五级划分；这项实践观察由标注工作台保存。[当前学业目标](../../../../../projects/hhu-masters-research-planning.md#当前阶段)、[本人分级依据](../../../../../projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)
 
 你对把“层次化标注”和“自适应模型选择”直接并列的总题目反馈过于具体、直白，限制较大，并明确开题写研究问题、拟研究内容与路线，实践演变留到毕业论文。这里形成了具体的写作边界：总题目要能概括研究范围，正文仍须说明各部分解决什么、凭什么构成独立贡献。新题名与完整开题稿尚未进入本次已读记录。[题目反馈与写作边界](../../../../../projects/hhu-masters-research-planning.md#当前阶段)
 

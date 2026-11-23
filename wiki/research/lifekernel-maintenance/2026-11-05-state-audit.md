@@ -73,8 +73,8 @@ RustFS 用户服务处于 running，`http://127.0.0.1:9000/health` 返回 HTTP 2
 
 排除代码块、行内代码、占位示例和本机无法核验的绝对路径后，发现 4 篇研究页共有 26 处相对路径无法在当前仓库解析：
 
-- [蓝藻原图测试](../cyanobacteria-scene-augmentation/MAE_V2_ORIGINAL_TEST_20261015.md)：1 处 Wiki 页引用。
-- [蓝藻视觉复核](../cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md)：18 处图片引用。
+- [蓝藻原图测试](../cyanobacteria/segmentation/v1-scene-routing/MAE_V2_ORIGINAL_TEST_20261015.md)：1 处 Wiki 页引用。
+- [蓝藻视觉复核](../cyanobacteria/segmentation/v1-scene-routing/MAE_V2_VISUAL_REVIEW_20261015.md)：18 处图片引用。
 - [DARPA 已发布说明审计](../darpa/pr-20261017/published-description-audit.md)：5 处 Wiki 页引用。
 - [DARPA 呈现复核](../darpa/benchmarking-eval/presentation-review-20261014.md)：2 处旧站内路由。
 

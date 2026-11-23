@@ -21,7 +21,7 @@ sources:
     resource: ../../../../projects/hhu-masters-research-planning.md
     author: agent:jarvis
   - id: annotation-workflow
-    resource: ../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
+    resource: ../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
     author: agent:jarvis
   - id: knowledge-design
     resource: ../../../../projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
@@ -33,7 +33,7 @@ sources:
     resource: ../../../../projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md
     author: agent:jarvis
   - id: training-engineering
-    resource: ../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md
+    resource: ../../../../projects/cyanobacteria/engineering.md
     author: agent:jarvis
   - id: skill-coordination
     resource: ../../../../projects/lifekernel/methodology-consolidation-proposal.md
@@ -110,9 +110,9 @@ Skill整理出现了相近的推进顺序：6日你要求先盘点，再确定�
 
 ## 规范化和自动化已有落点，实际收益继续检验
 
-蓝藻分级从2日让Luna沿颜色分区辅助标注，经过3日旧范围内三组映射、4日两组轻重试跑，进一步增加了固定原标注范围、人工选择T并重聚类、修改最终等级的操作。自动反光对照效果一般时，你要求能直接纠正分组；5日又提出整组转T和让审核Agent自行操作的设想，6日明确优先争取“每张图少花时间”。两项自动操作仍待实施，人工复核、标签导出与训练成绩各有自己的完成条件。[标注流程与已认可的逐图评价方式](../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)
+蓝藻分级从2日让Luna沿颜色分区辅助标注，经过3日旧范围内三组映射、4日两组轻重试跑，进一步增加了固定原标注范围、人工选择T并重聚类、修改最终等级的操作。自动反光对照效果一般时，你要求能直接纠正分组；5日又提出整组转T和让审核Agent自行操作的设想，6日明确优先争取“每张图少花时间”。两项自动操作仍待实施，人工复核、标签导出与训练成绩各有自己的完成条件。[标注流程与已认可的逐图评价方式](../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#复盘补充复用现有分组设置-t2026-11-05)
 
-6日训练工程完成主分割、三专家及pooled的Lightning/Hydra迁移；分类独立训练和历史路由仍留在原路径，当天没有正式长训练。7日你补充迁移目标是规范化，具体关注架构、代码风格和训练日志，并说明尚未自己看过新架构与日志。该目标解释了6日的选择，使用体验仍待后续实验。模板后续维护责任已在项目页说明。[工程实施与本人目标](../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md)
+6日训练工程完成主分割、三专家及pooled的Lightning/Hydra迁移；分类独立训练和历史路由仍留在原路径，当天没有正式长训练。7日你补充迁移目标是规范化，具体关注架构、代码风格和训练日志，并说明尚未自己看过新架构与日志。该目标解释了6日的选择，使用体验仍待后续实验。模板后续维护责任已在项目页说明。[工程实施与本人目标](../../../../projects/cyanobacteria/engineering.md)
 
 复盘的运行与分析也各有进展。5日你指出消耗大、运行久，并要求复用已有Wiki、分析自身变化，流程按此调整；6日实查又发现旧任务虽为ACTIVE，实际运行停在10月29日。按你“App没运行也能使用”的要求，Yard独立调度随后接管四项周期准备，并真实准备、通知了5日材料。[体验与调度核查](../../../../projects/lifekernel/periodic-review/experience-feedback.md)、[独立调度交付](../../../../projects/codex-yard/independent-scheduling.md)
 
@@ -160,8 +160,8 @@ Jarvis沿本周已有记录看到产品、设计、交付理解与实际运行�
 
 **以下为Jarvis提出的跨日分析，尚待本人评价：**
 
-- **工作怎样组织得清楚。** 训练工程迁移的本人目标是规范化，具体关切为架构、代码风格和日志；Skill整理则从察觉混乱、先盘点和定位问题开始，后来将多个入口怎样配合不明确选为最贴合的解释。两处经历共同支持关注各部分职责及接续方式这一分析。值得保留的是先找实际的混乱点，再决定如何组织。训练迁移的本人目标不自动外推为全部工具改造的动机；新架构本人尚未查看、Skill组合效果也待使用验证。事实及实际日期见[训练规范化](../../../../projects/cyanobacteria/pytorch-engineering-review-20261106.md#复盘补充迁移的目标是规范化)与[Skill问题界定](../../../../projects/lifekernel/methodology-consolidation-proposal.md#复盘补充整理从混乱感和问题未明开始)。
-- **让自动化中的错误容易纠正。** 蓝藻自动反光试验效果一般后，本人要求能选择T、重聚类及修改组别，随后提出复用现有区域、让审核Agent自行操作的设想，并将每张图少花时间选为验收重点。Jarvis认为这一经历说明工具价值也可以来自提供有效的纠错手段；人工已经能介入的功能与尚未实现的自动操作分别保留。后续沿已认可的操作、等待和返工合计用时回看效果，当前不宣称已省时。权威记录见[标注流程与复盘补充](../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)。
+- **工作怎样组织得清楚。** 训练工程迁移的本人目标是规范化，具体关切为架构、代码风格和日志；Skill整理则从察觉混乱、先盘点和定位问题开始，后来将多个入口怎样配合不明确选为最贴合的解释。两处经历共同支持关注各部分职责及接续方式这一分析。值得保留的是先找实际的混乱点，再决定如何组织。训练迁移的本人目标不自动外推为全部工具改造的动机；新架构本人尚未查看、Skill组合效果也待使用验证。事实及实际日期见[训练规范化](../../../../projects/cyanobacteria/engineering.md#复盘补充迁移的目标是规范化)与[Skill问题界定](../../../../projects/lifekernel/methodology-consolidation-proposal.md#复盘补充整理从混乱感和问题未明开始)。
+- **让自动化中的错误容易纠正。** 蓝藻自动反光试验效果一般后，本人要求能选择T、重聚类及修改组别，随后提出复用现有区域、让审核Agent自行操作的设想，并将每张图少花时间选为验收重点。Jarvis认为这一经历说明工具价值也可以来自提供有效的纠错手段；人工已经能介入的功能与尚未实现的自动操作分别保留。后续沿已认可的操作、等待和返工合计用时回看效果，当前不宣称已省时。权威记录见[标注流程与复盘补充](../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#复盘补充复用现有分组设置-t2026-11-05)。
 - **自动运行需要在到期时兑现。** 6日查出旧任务实际运行停在10月29日，前次核验漏看运行记录属于Jarvis的缺口。随后按本人App关闭也能运行的要求，Yard接管周期准备并完成过一次真实日材料准备。Jarvis认为后续应沿实际到期运行、可读产物与既有通知回执评价可靠性；持续可靠运行仍待后续周期，未因独立调度已启用新增任务或权限。依据见[体验与核验遗漏](../../../../projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-核实调度停顿与-yard-缺口)和[独立调度](../../../../projects/codex-yard/independent-scheduling.md#独立定时任务2026-11-06)。
 
 **11月7日晚继续：** 本人问“聊啥”。Jarvis最初拟从规范化省去什么麻烦切入，恢复此前反馈后，将这一切口收至本周实际感受：训练规范化目标和具体关切已经说明，新架构本人尚未查看，不重复要求评价效果。当前已知AI4SS开发最占心力，整体成就感与疲惫尚未获得本人说明；以前的状态继续按当时日期保留。下一问及具体缺口已保存到[事前判断](../../../../projects/lifekernel-pre-question-judgments.md#2026-11-07--w45周复盘忙碌中的实际感受)，等待本人回答。本次方向调整为Jarvis的执行判断，不把“聊啥”扩写为本人明确的负面体验评价。
@@ -180,6 +180,6 @@ Jarvis沿本周已有记录看到产品、设计、交付理解与实际运行�
 
 本轮没有回查原始Codex线程、飞书活动或PR差异，工程状态复用Wiki中的当时证据，未重新核验远端服务。周初经历主要由开发同步和主题页恢复，未补建31日至3日的日报。准备阶段检索命中的[日常片段](../../../../life/daily-moments.md)当时最后陈述为10月18日；本轮本人补充见上文及生活记录。完整作息、关系中的其他经历、会议及工时仍缺具体材料；旧感受不外推到本周。
 
-同步整理了一处已过时的当前说明：[标注准备页](../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#当前开发与审核入口3090-项目内-gradio)不再沿用“父训练项目仍没有Git”，改为关联6日已建立版本管理的训练工程记录。其余方法与本人补充继续引用已有权威页。
+同步整理了一处已过时的当前说明：[标注准备页](../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#当前开发与审核入口3090-项目内-gradio)不再沿用“父训练项目仍没有Git”，改为关联6日已建立版本管理的训练工程记录。其余方法与本人补充继续引用已有权威页。
 
 本页作为本周交流入口，保留现有判断和缺口。规范化、纠错和可靠运行的分析尚未得到本人评价；本人已说明AI4SS开发带来的成就感与疲惫都有，对具体成就感时刻的追问回答“没啥感觉”。本周每天仍有和蛋炒饭一起放松的时间，最近追剧及观感已补充；旧生活片段按原日期理解。本人于11月8日采纳下一周形成一页第二点候选的目标，分工及回看标准已补入上表和学业页。收到补充后更新本页；未反馈不表示认可或整场收尾。本人补充继续写入本页，明确收尾后再整理为完成记录。周流程本次保存Wiki草稿；实例既有飞书通知授权适用于每日准备，本次未发送通知。

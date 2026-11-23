@@ -27,13 +27,13 @@ sources:
     resource: ../../../../../projects/datgs/writing-ui-design.md
     author: agent:jarvis
   - id: annotation-workflow
-    resource: ../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
+    resource: ../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
     author: agent:jarvis
   - id: service-hub
     resource: ../../../../../projects/company-dashboard.md
     author: agent:jarvis
   - id: classification-comparison
-    resource: ../../../../../projects/cyanobacteria/classification-mae-history.md
+    resource: ../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md
     author: agent:jarvis
   - id: reid-comparison-and-purpose
     resource: ../../../../../projects/person-reid.md
@@ -77,7 +77,7 @@ sources:
 
 **白山撰写从多阶段展示收敛到三节点和一个中央工作区。** 你要求首条消息发送后同时出现“写作意图、研究方案、启动撰写”；阶段确认时中央显示所需文本，其他时候展示对应Agent的处理过程。内部阶段归入连接进度，沿用任务与方案两处确认。你对这一方向说“差不多是我想要的状态”，随后要求复用现有问答组件、梳理API并更新离线动态原型。助手已交付参考稿和接口映射，最新视觉细节及真实业务接入仍待后续反馈。[多轮要求、当前方案与交付范围](../../../../../projects/datgs/writing-ui-design.md)
 
-**蓝藻复核把回看、纠正和保存放到同一个操作区。** 你指出历史图片难以重选、界面嵌套过多，要求第N张与下一张未采纳跳转、图片旁的模型依据入口，以及同框分级、选区和保存。助手按授权于22:27更新7860，旧修订和正式记录保留。凌晨重审样例还留下一个具体后续：#284的审核Agent自主将A转T并重聚类，其他样例仍有分级错误。人工纠正入口与模型自主选择质量各有了新的可观察材料。[界面调整与上线](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#历史回看编号跳转与界面扁平化2026-11-10)、[首批重审样例](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#未采纳图片用新版审核重跑2026-11-10)
+**蓝藻复核把回看、纠正和保存放到同一个操作区。** 你指出历史图片难以重选、界面嵌套过多，要求第N张与下一张未采纳跳转、图片旁的模型依据入口，以及同框分级、选区和保存。助手按授权于22:27更新7860，旧修订和正式记录保留。凌晨重审样例还留下一个具体后续：#284的审核Agent自主将A转T并重聚类，其他样例仍有分级错误。人工纠正入口与模型自主选择质量各有了新的可观察材料。[界面调整与上线](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#历史回看编号跳转与界面扁平化2026-11-10)、[首批重审样例](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#未采纳图片用新版审核重跑2026-11-10)
 
 **Fayu Service Hub有了真实依赖，阅读顺序仍需改善。** 你确定名称、开发机直接访问及7006端口，推动目录与采集上线；助手登记真实服务关系并交付交互网络。之后你仍反馈图很乱、没有层次，要求先分析树状结构是否更合适。Jarvis提出按入口、应用、后台与下游、基础设施分层并折叠同类节点，当前仍是建议，尚未确认或实施。[目标、交付与最新反馈](../../../../../projects/company-dashboard.md)
 
@@ -87,7 +87,7 @@ sources:
 
 ## 两项实验把下一步选择收窄到了具体差距
 
-分类MAE在本窗口开始后启动，10日13:05已完成seed 42完整链路。你明确把新增图片排除本轮，沿用已有分类库和固定清单；三专家、独立pooled、路由与四份ONNX由助手实施。下表使用同一三场景并集验证来源，最终测试仍封存。[协议、验证结论与成本](../../../../../projects/cyanobacteria/classification-mae-history.md#seed-42-验证结论与方法冻结)
+分类MAE在本窗口开始后启动，10日13:05已完成seed 42完整链路。你明确把新增图片排除本轮，沿用已有分类库和固定清单；三专家、独立pooled、路由与四份ONNX由助手实施。下表使用同一三场景并集验证来源，最终测试仍封存。[协议、验证结论与成本](../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md#seed-42-验证结论与方法冻结)
 
 | 比较对象 | 三场景验证Macro-F1 | 当前含义 |
 | --- | ---: | --- |
@@ -97,7 +97,7 @@ sources:
 
 更有用的诊断是228个MAE错误中，117个为三专家全错，111个为有专家答对而路由选错；反光切片有48个错选。**Jarvis据此判断，下一轮问题应同时检查专家正确覆盖和路由选择。** 改进路由可以利用现有互补，专家全错的样本则需要回到专家、数据或标签分析。已有执行记录保留原MLP、冻结方法并接续seed 43/44，先用重复结果理解差值；截至本轮采用的23:18快照，多种子仍在推进。
 
-成本也已经进入同一比较：含已测离线矩阵及完整epoch，首轮MAE累计11.284单卡小时，pooled为5.983单卡小时；两者来自各自实际硬件，初始化、写盘等另列。该成本与验证表现一起，为后续决定是否增加系统复杂度提供依据。最终泛化表现、多种子稳定性及完整端到端成本继续等现有队列与统一测试。[成本口径和当前接续](../../../../../projects/cyanobacteria/classification-mae-history.md#执行进展)
+成本也已经进入同一比较：含已测离线矩阵及完整epoch，首轮MAE累计11.284单卡小时，pooled为5.983单卡小时；两者来自各自实际硬件，初始化、写盘等另列。该成本与验证表现一起，为后续决定是否增加系统复杂度提供依据。最终泛化表现、多种子稳定性及完整端到端成本继续等现有队列与统一测试。[成本口径和当前接续](../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md#执行进展)
 
 ReID也有了新的比较条件。10:08核查时，160轮强基线套件完成2/7组；相同学生预算下，无蒸馏mAP为89.13%，纯视觉教师特征蒸馏89.38%，单种子差值0.25个百分点。此前60轮套件的完整教师组合相对其基线增加2.86个百分点，各自的模型、训练和评测设置留在原记录。**Jarvis的判断是，当前候选的价值应在目标学生配置中继续检验；完整强基线套件将决定后续更值得查教师、监督目标还是匹配方式。** 10:08之后的队列结果本轮未核实。[强基线与教师比较](../../../../../projects/person-reid.md#160-轮全局强基线与蒸馏2026-11-10-核查)
 
@@ -107,7 +107,7 @@ ReID也有了新的比较条件。10:08核查时，160轮强基线套件完成2/
 
 - **评测培训由总体讲解细化到具体角色。** 陈泽追问审验、搜索以及两产品不同智能体怎样评价；你推动第二版按角色写输入、预期与规则，先给本人审核，再授权只发文件。助手已于16:28发送第二版。样题和阈值仍属待审核建议，对方的使用与反馈尚未取得。这给“讲通完整任务”留下了一个实际交付样本。[需求、两版材料与发送结果](../../../../../projects/zhenyan-agent-evaluation.md)
 - **专报四体裁进入开发计划与模块规则阶段。** 你明确体裁名称、完整Team范围、每个角色的Prompt路径与缺失回退，并决定当前缺少示例时先不引入体裁Skill。已有计划和规则，运行代码与真实成文质量尚未实施验证。[当前范围](../../../../../projects/zhuanbao-writing-agent-team.md#开发计划与模块规则)
-- **蓝藻多级标注转换专利形成V0.5技术稿。** 你要求概括到可配置多等级，补充Agent与连续细分，并要求局限逐项对应调研文献；当前文稿待发明人核实，尚未提交申请。学业页已有的“一页第二点候选”目标仍需单独回看，本日已读材料未见该页成稿。[专利进展](../../../../../projects/cyanobacteria-water-bloom-vision.md#多级标签转换发明专利)、[学业目标](../../../../../projects/hhu-masters-research-planning.md#当前阶段)
+- **蓝藻多级标注转换专利形成V0.5技术稿。** 你要求概括到可配置多等级，补充Agent与连续细分，并要求局限逐项对应调研文献；当前文稿待发明人核实，尚未提交申请。学业页已有的“一页第二点候选”目标仍需单独回看，本日已读材料未见该页成稿。[专利进展](../../../../../projects/cyanobacteria/history/project-context-202608-202611.md#多级标签转换发明专利)、[学业目标](../../../../../projects/hhu-masters-research-planning.md#当前阶段)
 - **已有工程问题继续分阶段推进。** DATGS对话并发PR1038于21:13完成5006更新；普通发送与队列乐观显示PR1409仍待合入部署。凌晨开发机Langfuse已按授权回收删除掩码，并把物理回收接入原每日入口；本轮未回查当天03:20的自动运行日志。Wiki检索完成方案调研，具体工具对照与部署尚未执行。[对话交付记录](../../../../../projects/datgs/ai4ss/ui/conversation-and-search.md)、[开发机清理后续](../../../../../infrastructure/fayu-langfuse-performance.md#开发机回收与定时任务衔接)、[检索探索](../../../../../projects/lifekernel/wiki-retrieval-runtime.md#下一步)
 
 ## 已认可改进与下次接续
@@ -130,4 +130,4 @@ ReID也有了新的比较条件。10:08核查时，160轮强基线套件完成2/
 
 **覆盖为selected。** 没有全量采集Codex、飞书活动或PR差异，没有重新登录业务服务器或执行模型评测；工程结果沿原笔记的核验时点引用。未覆盖全天其他会议和项目、完整工时与个人感受；来源未读或后续未核实不代表事件未发生。飞书仅按既有授权发送准备状态通知，回执由原日状态保存。
 
-已浏览全库目录、页面篇幅与本日更新线索，重点整理两处：将[分类页](../../../../../projects/cyanobacteria/classification-mae-history.md)的当前执行状态移到开头，把初始工期和迁入前状态明确归入11月9日原计划；更新[蓝藻项目简介及标注入口](../../../../../projects/cyanobacteria-water-bloom-vision.md)，使专利版本和7860能力与已有正文一致，并区分凌晨重审快照和晚间部署快照。详细依据继续留在各权威主题页，长篇协议与历史材料沿现有分组保存。本轮未发现需要另建目录的主题，其他任务的未完成修改保留。导航、OKF与检索同步按Using Wiki执行。
+已浏览全库目录、页面篇幅与本日更新线索，重点整理两处：将[分类页](../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md)的当前执行状态移到开头，把初始工期和迁入前状态明确归入11月9日原计划；更新[蓝藻项目简介及标注入口](../../../../../projects/cyanobacteria-water-bloom-vision.md)，使专利版本和7860能力与已有正文一致，并区分凌晨重审快照和晚间部署快照。详细依据继续留在各权威主题页，长篇协议与历史材料沿现有分组保存。本轮未发现需要另建目录的主题，其他任务的未完成修改保留。导航、OKF与检索同步按Using Wiki执行。

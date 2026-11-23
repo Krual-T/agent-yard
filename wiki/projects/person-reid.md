@@ -140,7 +140,7 @@ Jarvis 当前判断：教师相对强学生的精度优势偏小，值得优先�
 - 训练与蒸馏实现：`7457da27a47651112da63f45804a96cb821c9d78`，2026-11-08 已合入 `main`。
 - 开发约定保存在远端项目 `AGENTS.md`；使用独立主题分支与 `/home/tsk/projects/worktrees/person-reid/<task>/` 工作树。
 
-目录参考 Cookiecutter Data Science、Lightning-Hydra-Template 的配置分组，以及 Lightning 官方 Style Guide。此前讨论与模板维护状态见[蓝藻工程审查及科研模板记录](cyanobacteria/pytorch-engineering-review-20261106.md#lightninghydra-模板实施2026-11-06)。
+目录参考 Cookiecutter Data Science、Lightning-Hydra-Template 的配置分组，以及 Lightning 官方 Style Guide。此前讨论与模板维护状态见[蓝藻工程审查及科研模板记录](cyanobacteria/engineering.md#lightninghydra-模板实施2026-11-06)。
 
 ## 当前工程
 

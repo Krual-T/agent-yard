@@ -37,19 +37,19 @@ sources:
     resource: ../../../../../projects/hhu-masters-research-planning.md
     author: agent:jarvis
   - id: annotation-tools-and-accepted-timing
-    resource: ../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md
+    resource: ../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
     author: agent:jarvis
   - id: cyanobacteria-project
     resource: ../../../../../projects/cyanobacteria-water-bloom-vision.md
     author: agent:jarvis
   - id: new-image-inventory
-    resource: ../../../../../projects/cyanobacteria/sample-inventory-20261109.md
+    resource: ../../../../../projects/cyanobacteria/data/sample-inventory-20261109.md
     author: agent:jarvis
   - id: classification-plan
-    resource: ../../../../../projects/cyanobacteria/classification-mae-history.md
+    resource: ../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md
     author: agent:jarvis
   - id: classification-recovery
-    resource: ../../../../../projects/cyanobacteria/classification-recovery.md
+    resource: ../../../../../projects/cyanobacteria/history/classification-recovery.md
     author: agent:jarvis
   - id: knowledge-base-current
     resource: ../../../../../projects/datgs/knowledge-base-v2.md
@@ -96,11 +96,11 @@ sources:
 
 ## 蓝藻审核：此前提出的纠正手段已经上线
 
-5日本人提出将现有A区域直接设为T、再聚类A/B，并设想让审核Agent自行操作；6日进一步明确优先争取“每张图少花时间”，认可将操作、等待和返工一起计入评价。今天本人要求开发页面按钮、审核工具及prompt，助手完成实现，并按后续授权在23:22更新正式7860。操作沿用原标注范围固定、T最终也分轻重的约束；部署回读确认351条既有采纳保持一致。[已采纳目标与后续交付](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#复盘补充复用现有分组设置-t2026-11-05)、[正式上线](../../../../../research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md#整组转-t-与审核-agent-工具2026-11-09)
+5日本人提出将现有A区域直接设为T、再聚类A/B，并设想让审核Agent自行操作；6日进一步明确优先争取“每张图少花时间”，认可将操作、等待和返工一起计入评价。今天本人要求开发页面按钮、审核工具及prompt，助手完成实现，并按后续授权在23:22更新正式7860。操作沿用原标注范围固定、T最终也分轻重的约束；部署回读确认351条既有采纳保持一致。[已采纳目标与后续交付](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#复盘补充复用现有分组设置-t2026-11-05)、[正式上线](../../../../../projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#整组转-t-与审核-agent-工具2026-11-09)
 
 **Jarvis的判断：从表达纠正意图，到提供可用操作，这次已有完整的后续进展；实际使用收益进入下一次回看。** 工程验收中，整组操作显示新分组约6.6秒；一次被验收指令触发的真实模型审核完整耗时约268.5秒。另两张自然审核没有调用工具。现有记录支持操作和反馈链路可运行，自主选择质量及人工等待由后续实际使用评估。下一次沿已认可的逐图口径，观察哪些样本减少圈选、哪些样本增加等待或返工，再判断适用范围；本轮未新增正式人工判级。
 
-新增原图和分类安排也有进展：2,946张原图已导入R740并完整解码，尚无标签；同批图片间隔很近，后续划分需考虑采集批次。[样本盘点](../../../../../projects/cyanobacteria/sample-inventory-20261109.md)保存数据边界。分类MAE形成了数据隔离、三专家、独立pooled基线、路由和统一评测的[推进方案](../../../../../projects/cyanobacteria/classification-mae-history.md)，首轮加复现的工期属于助手建议。已读计划没有新训练或新划分，历史分类复测继续按诊断成绩解释。这些材料各按项目用途保存，论文第二点仍依照上述目标推进。
+新增原图和分类安排也有进展：2,946张原图已导入R740并完整解码，尚无标签；同批图片间隔很近，后续划分需考虑采集批次。[样本盘点](../../../../../projects/cyanobacteria/data/sample-inventory-20261109.md)保存数据边界。分类MAE形成了数据隔离、三专家、独立pooled基线、路由和统一评测的[推进方案](../../../../../projects/cyanobacteria/history/classification-morphology-first-round.md)，首轮加复现的工期属于助手建议。已读计划没有新训练或新划分，历史分类复测继续按诊断成绩解释。这些材料各按项目用途保存，论文第二点仍依照上述目标推进。
 
 ## 知识库交付与方案讲解：核对的对象更清楚了
 
@@ -150,4 +150,4 @@ Jarvis按这一需求完成代表性文献梳理，核对四项直接CLIP指导M
 
 **实际覆盖为selected。** 本轮没有全量阅读Codex、飞书活动或PR差异，没有重新登录项目服务器、启动训练、改动业务服务或复验生产状态。原页中的工具结果沿其原时间与范围引用。官方ReID套件启动后的结果、分类计划后的实施、标注真实逐图耗时和自主选择质量、知识库最新服务及业务效果、当天其他会议与个人感受均未覆盖；这些来源没有被视为空记录。
 
-浏览全库目录分布、篇幅及本日更新线索后，完成两项相关整理：将蓝藻新增原图的详细盘点拆到[独立数据页](../../../../../projects/cyanobacteria/sample-inventory-20261109.md)，项目原章节保留导航及原锚点，源记录和日期完整保留；将[ReID工程页](../../../../../projects/person-reid.md)重复的教师及学生恢复说明合并。较长协议、字段参考与带日期研究材料沿用其独立查阅用途，本轮未扩大重组。导航、OKF校验和检索同步按Using Wiki执行；其他任务的未完成修改保留。
+浏览全库目录分布、篇幅及本日更新线索后，完成两项相关整理：将蓝藻新增原图的详细盘点拆到[独立数据页](../../../../../projects/cyanobacteria/data/sample-inventory-20261109.md)，项目原章节保留导航及原锚点，源记录和日期完整保留；将[ReID工程页](../../../../../projects/person-reid.md)重复的教师及学生恢复说明合并。较长协议、字段参考与带日期研究材料沿用其独立查阅用途，本轮未扩大重组。导航、OKF校验和检索同步按Using Wiki执行；其他任务的未完成修改保留。

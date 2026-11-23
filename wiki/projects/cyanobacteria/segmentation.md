@@ -1,0 +1,45 @@
+---
+type: Project
+title: 蓝藻分割研究
+description: 分开组织二值V1与五级水面分割；连接专家路由、MBAUNet对照、DeepLab全量训练及标注版本
+tags: [cyanobacteria, segmentation, ordinal-segmentation]
+status: stable
+generated:
+  by: agent:jarvis
+  at: 2026-11-23T12:39:46+08:00
+sources:
+  - resource: experiments/segmentation-experts-v1.md
+  - resource: experiments/segmentation-routing-v1.md
+  - resource: experiments/mbaunet-v1.md
+  - resource: experiments/deeplab-v121.md
+  - resource: annotation/auto-annotation-pilot.md
+---
+
+# 蓝藻分割研究
+
+分割材料包含两个任务：旧V1/V2的背景／蓝藻二值分割，以及水域内0—4级的五级严重程度分割。二者的掩膜含义、划分与指标分别记录，版本关系见[数据页](data/labels-and-versions.md)。
+
+## 二值分割
+
+| 实验 | 条件与已知结果 | 入口 |
+| --- | --- | --- |
+| V1三场景专家与pooled | 日期隔离821／186／193原图；比较完整系统和专家互补，后续采用机制版专家路由 | [专家训练](experiments/segmentation-experts-v1.md) |
+| V1机制版路由 | 增强test 1,737张；low_lr前景IoU 75.71949%，并列补背景版本75.73078%，基本持平 | [路由结论](experiments/segmentation-routing-v1.md) |
+| MBAUNet RGB迁移 | 原V1测试193张、896中心ROI；前景IoU 72.69%，同口径E0为76.33% | [完整对照](experiments/mbaunet-v1.md) |
+| V2原图复评 | 与V1有重合来源且掩膜口径变化；保留性能和逐图标注复核 | [V2评测](../../research/cyanobacteria/segmentation/v1-scene-routing/MAE_V2_ORIGINAL_TEST_20261015.md)、[视觉复核](../../research/cyanobacteria/segmentation/v1-scene-routing/MAE_V2_VISUAL_REVIEW_20261015.md) |
+
+机制版场景专家与原图E0、MBAUNet对应不同输入范围和实验配方，按各自表格比较。V1/V2测试均已有历史使用，具体开发边界随各实验保留。
+
+## 五级水面分割
+
+当前标签为水面0—4级、背景5、忽略255。11月20日晚的DeepLab v1.2.1使用v1.2中88份人工保存标签全部训练，四种损失各40轮，使用末轮权重，对其余1,112张生成初稿；该轮验证与测试清单为空。
+
+正式初稿采用CE＋Dice基线、有序中位数解码。11月21日已按等级归组，最多含背景的6个分区，逐像素等级保持一致。完整实验、旧70张留出探索、正式发布与恢复见[DeepLab实验](experiments/deeplab-v121.md)。
+
+v1.3是另一路自动五级分割试点，初始仅5张GPT预标，其余保留水域几何与不确定等级；其预标和试点评测见[自动标注试点](annotation/auto-annotation-pilot.md)，人工保存数量按实际版本读取。
+
+## 标注与后续分析
+
+实际操作见[分割编辑器](annotation/segmentation-editor.md)、[区域判级参照](annotation/reference-stars.md)和[多人协作](annotation/multiuser.md)。水华、均匀绿水与RGB标签的适用范围见[标注口径研究](../../research/cyanobacteria/data/bloom-definition-and-labeling.md)，五级评价定义见[有序分割指标](../../research/cyanobacteria/segmentation/ordinal-metrics.md)。
+
+二值阶段的已试路线与过程回查[研究资料](../../research/cyanobacteria/segmentation/v1-scene-routing/)；所有独立实验由[实验总表](experiments/catalog.md)导航。

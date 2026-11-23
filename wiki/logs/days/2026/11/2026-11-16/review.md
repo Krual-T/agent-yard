@@ -24,13 +24,13 @@ sources:
     resource: ../../../../weeks/2026/2026-W46/review.md
     author: agent:jarvis
   - id: annotation-workspace
-    resource: ../../../../../projects/cyanobacteria/classification-review.md
+    resource: ../../../../../projects/cyanobacteria/annotation/workspace.md
     author: agent:jarvis
   - id: classification-owner-observation
     resource: conversation://codex/01a1e447-a5b6-7243-855e-bbd00d4f3395
     author: human:tang-shaokun
   - id: image-clustering
-    resource: ../../../../../projects/cyanobacteria/image-clustering.md
+    resource: ../../../../../projects/cyanobacteria/data/image-clustering.md
     author: agent:jarvis
   - id: graduate-planning
     resource: ../../../../../projects/hhu-masters-research-planning.md
@@ -75,9 +75,9 @@ sources:
 
 ## 蓝藻：先看到了数据差异，也重新遇到了分级依据
 
-本日按你要求，助手在A100对4161张分类原图提取DINOv2特征，比较K-Means和HDBSCAN并生成完整浏览页。人工标签未参与聚类；7—8簇便于浏览视觉差异，默认HDBSCAN得到8簇、覆盖31.5%，另外2850张未归簇。代表图中能看到构图、水华聚集、反光及岸边植被等差异。这些观察用于理解原图结构，现行分类仍沿用已确定的五级严重程度。[实验与解释范围](../../../../../projects/cyanobacteria/image-clustering.md)
+本日按你要求，助手在A100对4161张分类原图提取DINOv2特征，比较K-Means和HDBSCAN并生成完整浏览页。人工标签未参与聚类；7—8簇便于浏览视觉差异，默认HDBSCAN得到8簇、覆盖31.5%，另外2850张未归簇。代表图中能看到构图、水华聚集、反光及岸边植被等差异。这些观察用于理解原图结构，现行分类仍沿用已确定的五级严重程度。[实验与解释范围](../../../../../projects/cyanobacteria/data/image-clustering.md)
 
-20:16，你在另一个对话直接说明，很多图片很难界定污染级别，询问能否一半训练、预测另一半，再反过来，查看错误集中在哪些类别和图片，复核疑似错标后反复迭代。这项设想仍为候选，本日选读材料没有对应训练或改标结果。[本人原话](conversation://codex/01a1e447-a5b6-7243-855e-bbd00d4f3395)、[工作台记录](../../../../../projects/cyanobacteria/classification-review.md#当前分类标签)
+20:16，你在另一个对话直接说明，很多图片很难界定污染级别，询问能否一半训练、预测另一半，再反过来，查看错误集中在哪些类别和图片，复核疑似错标后反复迭代。这项设想仍为候选，本日选读材料没有对应训练或改标结果。[本人原话](conversation://codex/01a1e447-a5b6-7243-855e-bbd00d4f3395)、[工作台记录](../../../../../projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)
 
 **Jarvis的初步理解：你开始尝试把难以逐张判断的问题，组织成可以集中比较、优先复核的样本集合。** 这接上了11月6日认可的“从实际问题出发”选题认识，也为二值数据集层次化提供了具体困难。当前仍需区分几种来源：已有标签中的零星错误、相邻等级的判据含混，以及模型受构图或光照影响的识别困难。不同原因对应不同处理；本轮材料尚未给出这些原因的分布。
 
@@ -131,6 +131,6 @@ DATGS聊天PPT排查先用合成样本验证格式支持，后用你提供的原
 
 为核实标注困难的本人原意，按Registry仅回查LifeKernel线程`01a1e447-a5b6-7243-855e-bbd00d4f3395`在本窗口的可见用户消息，显式应用既有排除名单并排除当前准备线程。原记录为本机`rollout-2026-11-16T20-14-28-01a1e447-a5b6-7243-855e-bbd00d4f3395.jsonl`第14行，UTC12:16:50，即北京时间20:16:50；读取器未报告上下文缺口或失败。公开检索并阅读Cleanlab官方样本外预测说明，作为方法参照。
 
-**本日Wiki整理：** 在[标注工作台的分类标签段](../../../../../projects/cyanobacteria/classification-review.md#当前分类标签)补上[原图聚类](../../../../../projects/cyanobacteria/image-clustering.md)入口，便于从难定级反馈找回簇数比较和样例。现有工作台、区域编辑器、聚类实验，以及设备总览与WSL诊断已分别成页，本轮沿用该分组；核对本日Wiki与Yard页面对历史、正式部署和待复验状态的区分。其他任务的未完成修改保持原样，不为留痕拆分页面。导航、OKF校验与检索按Using Wiki同步。
+**本日Wiki整理：** 在[标注工作台的分类标签段](../../../../../projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)补上[原图聚类](../../../../../projects/cyanobacteria/data/image-clustering.md)入口，便于从难定级反馈找回簇数比较和样例。现有工作台、区域编辑器、聚类实验，以及设备总览与WSL诊断已分别成页，本轮沿用该分组；核对本日Wiki与Yard页面对历史、正式部署和待复验状态的区分。其他任务的未完成修改保持原样，不为留痕拆分页面。导航、OKF校验与检索按Using Wiki同步。
 
 本轮未全量回查飞书活动、Codex或PR，未重访远端业务服务，也未重新验证各项部署；项目结果按原页的观察时点引用。关键缺口为难例的实际判断过程、判级一致性与逐图总用时、新标签训练结果、一页开题材料、HTML最终界面复验、历史加载修复的正式上线及使用效果。S3日状态保存本页指针、selected范围和通知回执，保持待聊；准备后结束本轮。
