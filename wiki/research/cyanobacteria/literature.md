@@ -8,6 +8,10 @@ generated:
   by: lifekernel-agent
   at: 2026-11-12T11:37:14+08:00
 sources:
+  - id: related-work-as-research-reference-20261123
+    resource: conversation://codex/01a2063d-e4cf-7690-a514-cbe4d6cccec5
+    author: human:tang-shaokun
+    title: 研究迷茫时回看相近工作如何推进；以Okran裂缝路由和CoTTA为具体讨论对象
   - id: classification-literature-20261112
     resource: classification/literature.md
     title: 分类专家路由、蓝藻增强与常见架构的原始论文核查
@@ -136,6 +140,16 @@ sources:
 3. **项目行动层**：具体复现、实验设计和待办仍进入蓝藻项目 handoff，不让论文库退化成任务流水账。
 
 Wiki-only 方案虽然便于 Agent 检索和 Git 审计，但不适合管理 PDF、BibTeX、引用键、重复文献、附件同步和数百篇条目。文献管理器只解决“有什么资料”，Wiki 解决“这些资料对汤少坤的目标意味着什么”；二者不应互相替代。
+
+## 研究卡住时怎样回看相近工作（2026-11-23）
+
+汤少坤指出，Okran等裂缝分割工作的主干与自己的专家路由设想相近，并说明提出这篇论文的用意：以后研究迷茫时，回看别人怎样做。后续恢复蓝藻研究、遇到方法或实验卡点时，主动沿已有文献回查其数据构造、监督、训练和验证安排，把可借鉴的环节对应到当前具体问题。
+
+Okran等继续作为优先参照。原文的方法链是多个异构专家→折外逐图IoU→轻量RGB gate→Top-K输出；对照我们的同架构场景专家、IoU或EMD效用监督与Top-1推理，分别检查专家构造、监督来源和推理预算。具体公式与实现边界由[原始核查](segmentation/v1-scene-routing/ROUTING_REVIEW_20261005.md#分割直接先例逐图-iou-监督-rgb-gate)维护，当前配方与演变由[MAE方法页](../../projects/cyanobacteria/mae-method.md)维护。
+
+相近工作进入相关工作和实验对照；研究贡献按本人实际完成的专家构造、任务适配和验证结果说明。当前已经完成的日期折外小试及其结果见[公平性审计](classification/routing/nima-within-pool-fairness.md)，后续回看文献时结合这些结果定位差异。
+
+同日本人提出CoTTA值得试，并询问路由训练集构造是否存在类似误差积累。原文机制、当前监督的适用判断及候选小试范围已补入[方法页](../../projects/cyanobacteria/mae-method.md#相近文献怎样指导下一步)。本次讨论尚未启动CoTTA训练。
 
 ## 2026-10-05 性能监督路由调研
 

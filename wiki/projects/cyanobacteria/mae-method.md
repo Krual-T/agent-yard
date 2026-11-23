@@ -9,6 +9,13 @@ generated:
   by: agent:jarvis
   at: 2026-11-23T13:12:43+08:00
 sources:
+  - resource: https://www.mdpi.com/2079-9292/15/2/407
+    title: Okran等：折外逐图IoU软监督与Top-K专家融合
+  - resource: https://arxiv.org/html/2203.13591v1
+    title: CoTTA原论文的持续测试时更新、平均教师预测与随机恢复机制
+  - resource: https://github.com/qinenergy/cotta/blob/main/cifar/cotta.py
+    title: CoTTA作者实现中的教师EMA、条件增强平均和随机参数恢复
+  - resource: ../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md
   - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/MECHANISM_SCENES_V1.md
   - resource: ../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md
   - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_RUN_20261007.md
@@ -30,7 +37,7 @@ sources:
     title: 分类路由整图预处理、768维特征及末两块解冻
   - resource: conversation://codex/01a2063d-e4cf-7690-a514-cbe4d6cccec5
     author: human:tang-shaokun
-    title: 11月23日指出研究过程中课程学习、MAE样本构造等方法细节逐渐淡化
+    title: 11月23日讨论MAE方法细节、CoTTA候选及研究卡点时回看相近文献的用法
 ---
 
 # 蓝藻 MAE：样本构造、监督与课程演变
@@ -123,6 +130,29 @@ sources:
 分割路由曾使用896中心ROI再缩至384；分类路由读取全RGB，最长边缩至1024、反射填充1024正方形，再bicubic缩至384，以mean/std＝0.5归一化、不裁剪。正式分类路由在线不做MixUp、随机翻转、裁剪或颜色扰动；专家另有五视图及在线增强，和路由的单幅384输入分别实现。分类预处理可回查源码`models/components/classification_router.py`。
 
 分割按开发集聚合前景IoU选模；正式分类独立保存开发集Macro-MAE最低与Macro-F1最高权重；日期折外小试的小头固定12轮，内部日期选择阈值与结构。专家所选权重、矩阵生成范围和路由选模分别记录。最新小试保留正式三专家，临时教师负责生成监督，两组角色及其绝对能力分别分析。[同组专家比较](../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)
+
+## 相近文献怎样指导下一步
+
+11月23日，汤少坤强调研究迷茫时应回看相近工作如何处理问题；长期回看入口见[文献库](../../research/cyanobacteria/literature.md#研究卡住时怎样回看相近工作2026-11-23)。
+
+**Okran等的裂缝路由与当前监督构造。** [原论文](https://www.mdpi.com/2079-9292/15/2/407)用四个不同架构的专家，在折外图上计算逐图IoU，直接归一化成软目标，以KL训练RGB gate，最后融合Top-2专家的概率输出。可按“评分是否来自专家未见来源”“是否保留相近专家的分差”“选一位和融合两位分别获得多少收益”回查当前方案。我们的同架构场景专家与Top-1预算由各实验独立验证；原文OOF初始化的未展开处仍按[已有核查](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTING_REVIEW_20261005.md#分割直接先例逐图-iou-监督-rgb-gate)处理。
+
+**CoTTA与当前矩阵的关系。** [CoTTA原论文](https://arxiv.org/html/2203.13591v1)在无目标真值的连续输入上，以平均教师预测产生伪标签、更新学生，再更新教师EMA，并随机恢复部分源模型参数。源模型置信度低时使用多次增强的教师预测平均；该安排针对自训练时预测错误随持续更新放大的机制。
+
+当前路由矩阵由固定专家预测和人工真值共同计算，矩阵生成期间专家权重保持不变。例如专家对真值1级的图给出偏向4级的分布，会通过EMD得到较低效用；预测错误参与评价后形成监督。现有生成流程没有逐图伪标签反向更新专家的反馈链。需继续检查的候选问题包括：训练内评分偏乐观、相近专家分差对输入变化敏感，以及专家相对表现到新日期后发生变化。
+
+[正式审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md#专家分差与路由代价)记录训练68.07%、验证59.89%的图专家效用分差小于0.01。这个统计提示应检查微小分差的稳定性，尚未直接测量多次增强下的排名变化。已有一次日期折外小试没有给出稳定优于场景直连的结果，具体条件和配对区间见[公平性审计](../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。
+
+### 两个候选小试分别回答什么
+
+| 候选 | 固定条件与改变 | 要回答的问题 |
+| --- | --- | --- |
+| 专家评分稳定性 | 冻结同一专家，对原输入和保持整图内容的翻转等变换分别预测；比较单次与多次平均的效用、排名及错选代价 | 当前矩阵的分差是否受预测波动影响，平均是否让评分更可靠 |
+| CoTTA在线适应 | 固定场景直连和专家起点；按相同日期顺序比较冻结预测、仅预测平均、完整CoTTA；更新只读取当前及历史未标注输入 | 新输入上的持续适应是否改善实际识别，是否出现随时间下降 |
+
+前一个小试借用增强平均思想；完整CoTTA还包含教师／学生更新与随机恢复。若修改了生成监督的专家预测方式，后续推理需采用对应预测方式，并记录额外前向成本。若让专家在线更新，逐图表现还依赖其历史状态与输入顺序，矩阵需记录这些条件。
+
+在线适应候选先在既有开发集诊断，人工等级仅用于独立评分，报告Macro-F1、Macro-MAE、重度召回、按日期变化、源能力探针及耗时；保持同源九个变体的关联。增强应保留用于分级的画面内容，学习率与停止条件在独立校准范围确定。11月23日本次完成原文核对与候选范围界定，两个小试均尚未执行。
 
 ## 方法记录需要保持连续
 
