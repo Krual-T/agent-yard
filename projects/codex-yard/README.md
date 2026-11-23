@@ -129,7 +129,7 @@ Streamed assistant blocks retain their IDs and order when sparse history summari
 
 React conversations and Markdown files share the same renderer, including tables, task lists, syntax highlighting, Mermaid and inline/block math. Tables update as headers and rows arrive during streaming, including tables without outer pipes. Mermaid draws when its code fence closes and follows appearance changes. HTML/SVG code blocks offer a sandboxed preview. Switching file or code preview modes preserves the mounted page's interaction state.
 
-Superscripts support `<sup>2</sup>` and `^2^` in conversations and Markdown files; inline and fenced code stay literal. Markdown files display leading YAML frontmatter in a separate Metadata section, including lists and nested values. Invalid metadata keeps its raw text visible, and Source mode preserves the entire original file.
+Superscripts support `<sup>2</sup>` and `^2^` in conversations and Markdown files; inline and fenced code stay literal. Markdown files keep leading YAML frontmatter in a Metadata disclosure, collapsed by default. Expand it to see lists, nested fields, Markdown formatting and links on the document's host. Invalid metadata retains its raw text, and Source mode preserves the entire original file.
 
 Markdown file previews load image references through Yard's file transport on the document's local or registered SSH host. Absolute paths, paths relative to the Markdown file, `file://` URLs, URL-encoded names and reference-style images are supported.
 
