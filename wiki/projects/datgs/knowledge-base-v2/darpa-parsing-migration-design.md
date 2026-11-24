@@ -1,12 +1,12 @@
 ---
 type: Technical Design
 title: DARPA 解析流程迁入 DATGS 的技术设计
-description: 固定11月24日最新源码，完整迁入解析器选择、OCR、Office、音频、URL、图片增强与父子分块，贯通原文和旧素材链
+description: 固定11月24日最新源码，完整迁入解析器选择、OCR、Office、音频、URL、图片增强与父子分块，贯通资料与知识素材两个入口
 tags: [datgs, ai4ss, darpa, parsing, ocr, technical-design]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T16:36:35+08:00
+  at: 2026-11-24T16:50:57+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
@@ -35,7 +35,16 @@ sources:
 
 ## 目标与交付边界
 
-汤少坤要求：“我要1:1对齐到datgs”。本设计把 DARPA 知识库的**输入处理、解析器选择、解析结果、图片增强、分块及失败行为**完整接入 AI4SS。新原文 `originals` 与旧素材 `materials` 使用同一个解析服务；DATGS 现有空间权限、资源存储、Celery、版本、检索及 Wiki 发布继续管理业务状态。
+汤少坤要求：“我要1:1对齐到datgs”。本设计把 DARPA 知识库的**输入处理、解析器选择、解析结果、图片增强、分块及失败行为**完整接入 AI4SS。界面中的“资料”与“知识素材”使用同一个解析服务；DATGS 现有空间权限、资源存储、Celery、版本、检索及 Wiki 发布继续管理业务状态。
+
+两个入口按当前界面和操作区分，两类记录均属于当前研究空间：
+
+| 界面入口 | 用户操作示例 | 对应代码 |
+| --- | --- | --- |
+| 资料 | 在空间中上传一篇论文PDF，保留原件并构建导读、知识卡片 | `OriginalLibrary / originals` |
+| 知识素材 | 将对话选段、手写笔记或Agent生成的文件保存为可复用材料 | `KnowledgeMaterials / materials` |
+
+知识素材仍在使用。本文此前“新原文、旧素材”的叫法混入了实现历史，现统一采用界面名称。名称依据前端固定提交中的`SpaceKnowledgeManager.tsx`与`KnowledgeSaveDialog.tsx`核实；此次称呼修正不改变解析设计。
 
 完成后，上传扫描 PDF 会按默认规则提交 PaddleOCR-VL，Office 走 AnyDoc，文字文件走 Builtin；图片、URL、手动文本和启用后的音频也能进入同一流程。用户能读到完整 Markdown、原位图片、可检索分块和真实来源位置。指定解析器失败时显示失败，保留诊断供重试。
 
@@ -58,9 +67,9 @@ DARPA 路径下文以 `app/modules/knowledge/` 为根；DATGS 后端以 `app/mod
 | 当前事实 | 代码依据 | 本次处理 |
 | --- | --- | --- |
 | DARPA 已有统一解析、整篇 Markdown 分块和图片增强 | `documents/processing_service.py:184、349`；`documents/parsing/`；`documents/chunks/chunking.py`；`documents/multimodal.py` | 迁入源算法和行为，保留来源提交，调整宿主依赖 |
-| 新原文固定本地 PDF 解析，再按物理页切成1600字符块 | `originals_parser.py:55`；`originals_service.py:348` | 替换为共享解析服务，移除这条链上的二次切块 |
-| 新原文另开 PDF 截图，资产失败会降级为空 | `originals_assets.py:24`；`originals_service.py:303` | 直接使用解析器资产及图片增强结果，按源行为处理失败 |
-| 旧素材走 `parse_attachment`，写入强制 `chunk_type="text"`，VLM配置被拒绝 | `processing_service.py:79、313`；`repositories/knowledge_repository.py:930` | 改用共享结果，贯通现有多模态字段 |
+| 资料入口固定本地 PDF 解析，再按物理页切成1600字符块 | `originals_parser.py:55`；`originals_service.py:348` | 替换为共享解析服务，移除这条链上的二次切块 |
+| 资料入口另开 PDF 截图，资产失败会降级为空 | `originals_assets.py:24`；`originals_service.py:303` | 直接使用解析器资产及图片增强结果，按源行为处理失败 |
+| 知识素材走 `parse_attachment`，写入强制 `chunk_type="text"`，VLM配置被拒绝 | `processing_service.py:79、313`；`repositories/knowledge_repository.py:930` | 改用共享结果，贯通现有多模态字段 |
 | 最新代码已经采用服务类、Protocol与显式装配 | `dependencies.py`；`contracts.py` | 按最新结构注入，事务保留在 repository |
 | 原文导读、抽取和前端均假设有PDF页码 | `originals_profile.py:49、105`；`ingest_agent.py:199`；原文前端 | 同步接收通用定位，已知页码继续展示 |
 
@@ -77,14 +86,14 @@ DARPA 路径下文以 `app/modules/knowledge/` 为根；DATGS 后端以 `app/mod
 5. VLM 开启时，对已被正文块引用的图片执行源 OCR 与描述流程，新增 `image_ocr / image_caption` 块。这里保留源提示词、参数、清理和失败处理。
 6. 原文仓储核验领取令牌、输入和版本，在一个事务内写入不可变版本、完整资产清单并绑定全部资源。成功后唤醒现有导读和知识构建流程；后续确认、索引及发布沿用 DATGS 现有状态。
 
-旧素材执行相同解析步骤，最后由 `commit_parse` 提交到既有 `KnowledgeModel / ChunkModel`。两条链分别拥有自己的业务事务。
+知识素材执行相同解析步骤，最后由 `commit_parse` 提交到既有 `KnowledgeModel / ChunkModel`。两个入口分别拥有自己的业务事务。
 
-旧素材保留现有多输入结构：原件、description.md和每份data_description附件分别调用共享解析服务，每份输入独立执行“解析→资产改写→整篇分块→图片增强”，完成后由素材服务合并提交。任务payload保存`input_states`，以来源relation和资源身份区分输入；description.md使用固定输入键，并随来源快照失效。每项保存独立processing_id、首次started_at及暂存资源记录，在首次外部请求前checkpoint；同一输入恢复沿用，输入或有效配置改变后更新。合并保留relation、resource_id和源内字符区间，合并Markdown的展示偏移和全局块序号单独映射；源块边界、父子关系与输入内部前后块链接保持原值。
+知识素材保留现有多输入结构：原件、description.md和每份data_description附件分别调用共享解析服务，每份输入独立执行“解析→资产改写→整篇分块→图片增强”，完成后由素材服务合并提交。任务payload保存`input_states`，以来源relation和资源身份区分输入；description.md使用固定输入键，并随来源快照失效。每项保存独立processing_id、首次started_at及暂存资源记录，在首次外部请求前checkpoint；同一输入恢复沿用，输入或有效配置改变后更新。合并保留relation、resource_id和源内字符区间，合并Markdown的展示偏移和全局块序号单独映射；源块边界、父子关系与输入内部前后块链接保持原值。
 
 ```mermaid
 flowchart LR
   A[原文服务：上传或重解析] --> C[共享解析服务]
-  B[旧素材处理服务] --> C
+  B[知识素材处理服务] --> C
   C --> D[DARPA：识别、选引擎、解析]
   D --> E[DATGS：暂存资产并映射引用]
   E --> F[DARPA：整篇分块、图片OCR与描述]
@@ -127,7 +136,7 @@ Builtin、MarkItDown 和 OpenDataLoader 的实际能力亦迁入，包括 Builti
 
 | 对象 | 处理与职责 | 当前消费者与必要性 |
 | --- | --- | --- |
-| 新 `knowledge/parsing/` 包 | 迁入源parsers、provider、transport、chunking与multimodal核心，记录固定来源；只调整宿主依赖 | 两条知识库链共享同一套格式及算法；避免两份独立实现继续漂移 |
+| 新 `knowledge/parsing/` 包 | 迁入源parsers、provider、transport、chunking与multimodal核心，记录固定来源；只调整宿主依赖 | 资料与知识素材共享同一套格式及算法；避免两份独立实现继续漂移 |
 | 新 `KnowledgeParsingService` | 组织读取源文件、解析、资产暂存与引用映射、整篇分块、VLM，返回结果及暂存资源；不领取或发布业务任务 | `KnowledgeOriginalsService`与`KnowledgeProcessingService`注入调用；当前不存在同职责服务 |
 | `dependencies.py / contracts.py` | 装配共享服务及资源、模型依赖 | 继续使用最新DI结构；解析服务不反向依赖原文、素材或任务服务 |
 | `originals_service.py / processing_service.py` | 保留权限、任务、续租、错误状态及各自提交入口；改为消费共享结果 | 兼容已有队列与原文/素材身份 |
@@ -152,10 +161,10 @@ VLM沿用源“正文引用绑定图片”的条件、OCR与caption两次调用�
 | 数据 | 存放位置及读写方 | 变更 |
 | --- | --- | --- |
 | 原文输入与运行上下文 | `Original.parse_context`：`source`记录upload/manual/url及原始与最终URL；`run`记录processing_id、started_at和配置快照；原文worker读写 | 新增一个`json_document`列；原文目前没有任务JSON，远端恢复需要持久事实 |
-| 旧素材任务上下文 | `TaskPendingOp.payload`的源快照、配置和逐输入`input_states`；素材worker读写，每项独立保存远端身份、开始时间和暂存资源 | 扩展现有JSON，无新任务表 |
+| 知识素材任务上下文 | `TaskPendingOp.payload`的源快照、配置和逐输入`input_states`；素材worker读写，每项独立保存远端身份、开始时间和暂存资源 | 扩展现有JSON，无新任务表 |
 | URL待抓取原文 | `Original.resource_id`在尚未完成抓取时为空，source.url必须存在；上传和手动文本仍须绑定资源 | 允许空值；仓储校验此条件，所有下载/claim路径同步处理；用于保持异步URL任务和原文身份 |
 | 页数 | `OriginalVersion.page_count`，仅已知物理页数写正整数 | 允许null；无页数格式及未知输出需要此表示 |
-| Markdown及块 | 原文既有`markdown/chunks`；旧素材既有parsed resource及ChunkModel字段 | 原文`text/chunk_id`映射源`content/id`；扩展现有JSON保存chunk_type、父子关系、字符位置和真实定位；素材不再硬编码text |
+| Markdown及块 | 原文既有`markdown/chunks`；知识素材既有parsed resource及ChunkModel字段 | 原文`text/chunk_id`映射源`content/id`；扩展现有JSON保存chunk_type、父子关系、字符位置和真实定位；素材不再硬编码text |
 | 资产与解析诊断 | 原文既有`assets`清单升schema2，保留artifact_id/inventory_status/assets及每项asset_id/file_name/resource_id，增加parse节点存engine/version/warnings/quality_signals/配置快照；素材用既有metadata_保存等价信息与资产映射 | 无新版本metadata列；纯文本也保存空资产清单及parse诊断 |
 
 迁移使用DATGS已有`json_document / uuid_column_type`及跨数据库写法，兼顾PostgreSQL与达梦。当前三个必要结构变化为：新增原文parse_context、放开URL前的resource_id空值、放开未知page_count空值。现有分块和资产JSON可承接其余结果；不新增逐页表、资产别名表或另一套任务表。
@@ -166,7 +175,7 @@ VLM沿用源“正文引用绑定图片”的条件、OCR与caption两次调用�
 | --- | --- | --- |
 | 上传或替换原件 | 先保存原件资源，再创建/更新原文并排队；保留真实后缀、MIME及文件名，支持源provider实际接受的格式 | `store_pdf_upload`改为通用文件保存，`originals.upload`及`vfs_service.py:130`共同调用；前端移除仅PDF校验与强制MIME |
 | 新建URL原文 | 新`POST /originals/url`接收url、title及源支持的文件名/类型提示；校验公开HTTP(S)地址，事务保存pending原文与URL，异步抓取。成功抓取后受claim约束地绑定原件资源，再解析 | 复用原文队列、source快照与资源绑定；抓取前下载返回409并展示等待状态，失败保留同一原文身份 |
-| 手动文本 | 新`POST /originals/manual`接收title/content/folder_path；正文固化为`manual.md`后走相同上传建档流程 | 复用资源与原文创建代码；已有MaterialNote仍经旧素材入口使用共享解析服务 |
+| 手动文本 | 新`POST /originals/manual`接收title/content/folder_path；正文固化为`manual.md`后走相同上传建档流程 | 复用资源与原文创建代码；已有MaterialNote仍经知识素材入口使用共享解析服务 |
 | 读取原件 | 新`GET /originals/{id}/source`返回真实MIME/文件名，复用现有`pdf_resource`的空间、版本、发布及resource active校验 | 保留`/pdf`供既有PDF调用，实际非PDF返回415；URL未抓取时返回409 |
 | 阅读解析正文 | 复用`GET /originals/{id}/document.md?version_id=...`；前端为非PDF或未知页码提供Markdown预览及chunk定位 | `open_markdown`、source/pdf、manifest和asset共用下述当前版本阅读权限；资产URI在已授权版本清单中解析 |
 | 配置及重解析 | 有效解析配置进入任务快照；显式重解析新建逻辑processing_id，重用已保存原件。URL已有资源时按源行为重解析保存的内容 | 沿用现有配置和reparse接口；重解析对Wiki引用的撤回、版本失效及重新确认继续按DATGS现有规则执行 |
@@ -186,9 +195,9 @@ URL抓取复制源`SafeURLFetcher`的120秒总期限、最多5次重定向、逐
 - `originals_profile.py`：`_Citation.page`改为可空，输入不再因未知page报`profile.invalid_chunk`；引用查验按chunk身份与正文执行。图片通过资产handle、父文本块关联，按页关联仅在页码已知时辅助使用。
 - `ingest_agent.py`与相关提示词、证据类型：保留chunk_id/quote，page可空；未知页码显示来源及正文位置，取消强制“第N页”和仅保留正整数页码的过滤。已有页码引用维持原值。
 - `originals_index`、搜索返回、profile/ingest输入：按chunk_type识别父块和叶子证据；旧版本没有chunk_type时按text读取。
-- 旧素材列表、索引、命中复核、Wiki输入和引用失效：同时处理chunk_type、parent_chunk_id和context_header。块及其现有祖先均存在、属于同一资料且启用，才可作为有效叶子证据；当前源结构最多检查父块和祖父块。父块不生成独立检索文档，在本轮索引完成时同步维护现有就绪状态。启停父块或带图片子块的文本块时，复用既有索引清理、重建及Wiki失效流程，将影响范围扩到后代；前端素材管理显示块类型与父子关系，继续使用已有启停接口。无需新增effective_enabled或另一套块状态。
+- 知识素材列表、索引、命中复核、Wiki输入和引用失效：同时处理chunk_type、parent_chunk_id和context_header。块及其现有祖先均存在、属于同一资料且启用，才可作为有效叶子证据；当前源结构最多检查父块和祖父块。父块不生成独立检索文档，在本轮索引完成时同步维护现有就绪状态。启停父块或带图片子块的文本块时，复用既有索引清理、重建及Wiki失效流程，将影响范围扩到后代；前端素材管理显示块类型与父子关系，继续使用已有启停接口。无需新增effective_enabled或另一套块状态。
 - 原文仓储的资产Markdown：直接使用源图片原位和资源映射，移除追加PDF截图及固定“第N页”的处理，防止同一图片重复进入正文。
-- 前端原文库、引用展示和下载：PDF且有可靠页码时使用`iframe#page`；其他情况打开当前版本Markdown并定位chunk。图片OCR或描述引用定位到对应资产及其块正文。阅读入口使用上述统一可见性，搜索另保留索引就绪要求。
+- 前端资料入口、引用展示和下载：PDF且有可靠页码时使用`iframe#page`；其他情况打开当前版本Markdown并定位chunk。图片OCR或描述引用定位到对应资产及其块正文。阅读入口使用上述统一可见性，搜索另保留索引就绪要求。
 
 旧资料已有的页码与引用不回填或改写。任何未知页码都不能填1、用段落序号代替，或通过重新按页切块改变DARPA分块边界。
 
@@ -212,7 +221,7 @@ VLM与ASR的配置标识统一采用DATGS现有`provider/name`，启用时校验
 
 当前固定Celery为5.3.4。部署配置必须同时处理worker pool默认时限与task时限；单独传None或0可能继承pool默认值。专用worker使用`--time-limit=0 --soft-time-limit=0`，对应两项task显式为0，其他worker继续原配置。实施时以当前lockfile的真实worker验证生效，证据包括超过原840秒阈值的正常解析和default队列任务仍可执行。有关继承关系可核对[Celery5.3.4源码](https://github.com/celery/celery/blob/v5.3.4/celery/worker/request.py)及[billiard源码](https://github.com/celery/billiard/blob/v4.2.0/billiard/pool.py)。
 
-每次有效领取启动60秒续租；原文沿用15分钟窗口，素材沿用5400秒窗口。续租、checkpoint和最终提交都必须核验当前领取令牌、任务身份及来源快照。每份输入的首次外部请求之前，先保存其独立processing_id、started_at及有效配置；原文单输入写parse_context.run，旧素材多输入写payload.input_states。租约过期重新领取同一输入时保留这些值；原文version_id仍按现有claim规则生成。Paddle的幂等键只依赖processing_id，各输入不得共用标识。
+每次有效领取启动60秒续租；原文沿用15分钟窗口，素材沿用5400秒窗口。续租、checkpoint和最终提交都必须核验当前领取令牌、任务身份及来源快照。每份输入的首次外部请求之前，先保存其独立processing_id、started_at及有效配置；原文单输入写parse_context.run，知识素材多输入写payload.input_states。租约过期重新领取同一输入时保留这些值；原文version_id仍按现有claim规则生成。Paddle的幂等键只依赖processing_id，各输入不得共用标识。
 
 新的上传替换、显式重解析或配置变更引起输入失效，产生新逻辑任务及各输入的processing_id；同一输入的worker恢复保留旧值。素材任务`invalidate`重建payload时必须区分这两种情况。源总期限按每份输入各自首次started_at连续计算，恢复不延长远端处理期限。
 
