@@ -6,8 +6,28 @@ tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T12:11:01+08:00
+  at: 2026-11-24T15:44:10+08:00
 sources:
+  - id: darpa-paddle-introduction
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/commit/4832b9716ed926b960f28f995bd378069c3a4992
+    author: project:darpa-backend
+    title: 9月21日Shaokun.Tang引入自部署与云端PaddleOCR-VL解析器
+  - id: ai4ss-initial-parser
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/d781efc620d68522cd66232fba3c1cc39bdb01f6/app/modules/agent/applications/ai4ss/knowledge/processing_service.py
+    author: project:datgs-backend
+    title: 11月6日知识库v2首次实现已复用本地附件解析并拒绝图像与VLM配置
+  - id: originals-initial-parser
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/c61d4b1417ac19b7e80df054bc9e6145f56ab8b8/app/modules/agent/applications/ai4ss/knowledge/originals_parser.py
+    author: project:datgs-backend
+    title: 11月20日陈泽引入originals链时直接调用PdfLocalProvider
+  - id: parser-lineage-audit-20261124
+    resource: command://ssh/fayu-dev-tsk/2026-11-24-ai4ss-paddle-lineage
+    author: agent:jarvis
+    title: 抓取DATGS全部远端分支及DARPA main，追溯解析历史并实测三种合成PDF
+  - id: parser-lineage-request-20261124
+    resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
+    author: human:tang-shaokun
+    title: 本人记得开发过OCR，追问是否被修改以及此前要求复用DARPA的执行情况
   - id: originals-construction-source-20261124
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/5f89f260ba8cb98ebd407d7e66a07991c08177af/app/modules/agent/applications/ai4ss/knowledge/originals_service.py
     author: project:datgs-backend
@@ -123,6 +143,22 @@ sources:
 代码定位均相对于`app/modules/agent/applications/ai4ss/`：`knowledge/originals_service.py:103,350,482,509,556,684`；`knowledge/originals_parser.py:22,55`；`knowledge/originals_profile.py:83,137`；`knowledge/ingest_agent.py:533,609,713,731,1036,1114,1180`；`knowledge/ingest_wiki_plan.py:89`；`knowledge/repositories/originals_repository.py:976,1448`；`knowledge/repositories/wiki_repository.py:1514,1771,1956`；`tools/space_search_tools.py:150`。
 
 交互演示为本机单文件[知识构建流程HTML](../../../../tmp/ai4ss-knowledge-build-20261124/index.html)，含总览、逐步播放、证据原句、新建／补证／CSV拒绝场景和交接标记。使用虚构社科资料说明数据交接，已验证浏览器交互、窄屏、减少动画偏好与无JavaScript降级。六类社科目录属于[本人提案](../knowledge-base-v2.md#当前分工与优先级2026-11-24)，待设计具体规则。
+
+## PDF OCR的迁入历史（2026-11-24核查）
+
+本人询问AI4SS是否调用PaddleOCR，随后追问自己开发过的能力是否被修改，以及此前要求复用DARPA的执行情况。只读核查已抓取的DATGS远端分支历史、最新`develop@5f89f260`、DARPA迁入基线`2c2317f8`及最新`main@2dee7cfd`，确认**DARPA已有PaddleOCR-VL，AI4SS原生知识库v2在首次实现时使用本地解析，OCR未随之迁入。**
+
+| 日期、提交 | Git作者 | 解析能力及变化 |
+| --- | --- | --- |
+| 9月21日，DARPA `4832b971` | Shaokun.Tang | 引入自部署和云端PaddleOCR-VL provider，自部署实现实际请求`/layout-parsing`。 |
+| 10月8日，DARPA `1998a7bc` | Shaokun.Tang | 集中默认配置，PDF及常见图片的`engine`为`paddleocr_vl`。AI4SS迁入采用的`2c2317f8`已包含该规则和provider；最新DARPA仍保留。 |
+| 11月6日，DATGS `d781efc62`，后经PR992合入 | Shaokun.Tang | AI4SS知识库v2首次实现的`processing_service._parse()`调用`parse_attachment()`，PDF进入`PdfLocalProvider`；非空`image_processing_config`和`vlm_config`返回422。 |
+| 11月7日，DATGS `68ce448c3`，后经PR1001合入 | Shaokun.Tang | 按本人要求迁入DARPA分层Wiki生成器，PDF解析继续使用本地附件provider。 |
+| 11月20日，DATGS `c61d4b141` | 陈泽 | 新增原文PDF入库与逐页检索；`originals_parser.parse_pdf()`从引入时就直接调用`PdfLocalProvider`。11月21日`2ab78e88b`调整分块，保留该provider。 |
+
+上述两条AI4SS原生链在引入时就使用本地PDF解析器，相关路径的全分支历史中未见接入Paddle后再移除的提交。11月6日的[交付记录](implementation-2026-11-06.md#当前实施状态2026-11-06)和11月7日的[生成器迁入修正](#darpa生成器迁入修正2026-11-07)保存了当时执行与验收范围；[11月9日能力审阅](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md#其他通用能力与产品范围)已经记录PDF／图片OCR差异，该能力仍未迁入。
+
+针对最新原文解析器，把同一段文字生成文字层PDF、纯图片PDF和混合PDF进行最小实验：文字层PDF正常产出分块，纯图片PDF为0个分块并记录`text_missing`，混合PDF只产出文字页分块；三次解析的网络连接调用次数均为0。源码将无分块的原文标为`unreadable`，存在非空白页缺口的原文标为`partial`。核查未发起业务OCR任务或修改服务。
 
 ## 11月19日及更早的核查范围
 
