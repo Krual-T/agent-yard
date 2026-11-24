@@ -1,13 +1,21 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 11月24日复核新originals链：两轮Map、共享摘要与profile/Wiki分支、主题归组和增量补证；早期material流程保留为历史
+description: 区分11月24日午间构建链快照与晚间解析迁入、真实入库恢复；保留两轮Map、共享摘要及profile/Wiki分支的依据
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T17:51:49+08:00
+  at: 2026-11-24T23:37:53+08:00
 sources:
+  - id: parsing-implementation-20261124
+    resource: darpa-parsing-migration-design.md
+    author: agent:jarvis
+    title: 晚间开发机已启动DARPA解析实现，配套develop PR待评审合入
+  - id: original-index-recovery-20261124
+    resource: original-index-recovery-20261124.md
+    author: agent:jarvis
+    title: 补齐检索投影后，真实PDF和DOCX的索引、导读及Wiki恢复
   - id: darpa-paddle-introduction
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/commit/4832b9716ed926b960f28f995bd378069c3a4992
     author: project:darpa-backend
@@ -126,7 +134,9 @@ sources:
 
 ## 当前原文构建链（2026-11-24）
 
-本人在与陈泽交接后表示还不清楚知识构建过程，要求用HTML动态讲解。本轮只读核对开发机最新后端`develop@5f89f260`、前端`develop@5c6b87b45`，确认会议中的原文列表走`/originals`。新链由`originals_service.py`和`IngestAgent`编排，以下结论对应这条链。11月19日的material／ingest-batches报告保留其历史适用范围。未操作业务数据、调用模型或复验线上运行版本。
+本人在与陈泽交接后表示还不清楚知识构建过程，要求用HTML动态讲解。本节主体记录11月24日午间的只读核查：后端`develop@5f89f260`、前端`develop@5c6b87b45`，会议中的原文列表走`/originals`，由`originals_service.py`和`IngestAgent`编排。下表和代码定位按这份固定快照理解；该次核查未操作业务数据、调用模型或复验线上运行版本。11月19日的material／ingest-batches报告保留其历史适用范围。
+
+**晚间开发机状态：** 资料与知识素材已接入DARPA共享解析，默认PDF／图片走PaddleOCR-VL，Office走AnyDoc；实现已从任务工作树启动，前后端develop PR仍待评审合入，见[解析迁入实施记录](darpa-parsing-migration-design.md#实施状态与验证2026-11-24)。当晚两份原文的解析结果曾被后续索引失败阻断；补齐独立检索投影后，PDF和DOCX的索引、导读及Wiki均完成，见[真实入库恢复](original-index-recovery-20261124.md)。下表用于回查午间的构建机制与解析边界，开发机运行状态沿上述晚间记录恢复。
 
 | 环节 | 输入、处理与交接 |
 | --- | --- |
@@ -162,9 +172,9 @@ sources:
 | 11月7日，DATGS `68ce448c3`，后经PR1001合入 | Shaokun.Tang | 按本人要求迁入DARPA分层Wiki生成器，PDF解析继续使用本地附件provider。 |
 | 11月20日，DATGS `c61d4b141` | 陈泽 | 新增原文PDF入库与逐页检索；`originals_parser.parse_pdf()`从引入时就直接调用`PdfLocalProvider`。11月21日`2ab78e88b`调整分块，保留该provider。 |
 
-上述两条AI4SS原生链在引入时就使用本地PDF解析器，相关路径的全分支历史中未见接入Paddle后再移除的提交。11月6日的[交付记录](implementation-2026-11-06.md#当前实施状态2026-11-06)和11月7日的[生成器迁入修正](#darpa生成器迁入修正2026-11-07)保存了当时执行与验收范围；[11月9日能力审阅](../../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md#其他通用能力与产品范围)已经记录PDF／图片OCR差异，该能力仍未迁入。
+上述两条AI4SS原生链在引入时就使用本地PDF解析器，相关路径的全分支历史中未见接入Paddle后再移除的提交。11月6日的[交付记录](implementation-2026-11-06.md#当前实施状态2026-11-06)和11月7日的[生成器迁入修正](#darpa生成器迁入修正2026-11-07)保存了当时执行与验收范围；[11月9日能力审阅](../../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md#其他通用能力与产品范围)已经记录PDF／图片OCR差异。午间核查的develop快照仍有此项遗漏；晚间任务分支已补齐并在开发机启动，合入状态见[解析迁入实施记录](darpa-parsing-migration-design.md#提交与开发机运行)。
 
-针对最新原文解析器，把同一段文字生成文字层PDF、纯图片PDF和混合PDF进行最小实验：文字层PDF正常产出分块，纯图片PDF为0个分块并记录`text_missing`，混合PDF只产出文字页分块；三次解析的网络连接调用次数均为0。源码将无分块的原文标为`unreadable`，存在非空白页缺口的原文标为`partial`。核查未发起业务OCR任务或修改服务。
+针对午间固定版本的原文解析器，把同一段文字生成文字层PDF、纯图片PDF和混合PDF进行最小实验：文字层PDF正常产出分块，纯图片PDF为0个分块并记录`text_missing`，混合PDF只产出文字页分块；三次解析的网络连接调用次数均为0。源码将无分块的原文标为`unreadable`，存在非空白页缺口的原文标为`partial`。该次核查未发起业务OCR任务或修改服务。
 
 ## 11月19日及更早的核查范围
 
