@@ -6,12 +6,13 @@ tags: [cyanobacteria, experiments, reproducibility]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-24T22:43:02+08:00'
+  at: '2026-11-24T23:37:53+08:00'
 sources:
   - resource: ../classification.md
   - resource: ../segmentation.md
   - resource: ../data/labels-and-versions.md
   - resource: ../data/artifacts.md
+  - resource: ../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md
 ---
 
 # 蓝藻实验总表
@@ -52,7 +53,7 @@ sources:
 | [SAM3重标试验](sam3-v1-pilot.md) | 28图文字预标与A01/B02点框辅助 | 对提示与阈值敏感，保留实际效果及适用条件 |
 | [DeepLab水面五级](deeplab-v121.md) | 旧70张快照43训练／27验证；随后88人标全量训练 | 两次协议独立记录；正式v1.2.1为四组40轮末轮预测，1,112张初稿，本轮无留出质量排名 |
 | [156张重训与v1.3覆盖](deeplab-v13-20261124.md) | 仅qirz和孔星宇人标；156张全量训练，无验证／测试 | batch32、CE＋Dice、固定40轮；v1.3继承156份可信人标，导入1,044张预测，排除杜的人标 |
-| [156张SORD／EMD＋Dice对照](../../../journal/experiments/2026/11/24/cyanobacteria-sord-emd-dice.md) | 同一156张、同初值，batch32固定40轮；训练集整图评分 | mIoU为CE73.7591%／SORD74.0749%／EMD73.0980%；SORD的Macro-MAE最低，独立留出验证待做 |
+| [156张SORD／EMD＋Dice对照](../../../journal/experiments/2026/11/24/cyanobacteria-sord-emd-dice.md) | 同一156张、同初值，batch32固定40轮；训练集整图评分 | mIoU为CE73.7591%／SORD74.0749%／EMD73.0980%；SORD的Macro-MAE最低，后续日期留出对照已在下行185张实验完成 |
 | [185张三组损失与留出验证](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md) | 合并29份新增人标；129训练／56验证，日期隔离，seed42 | 三组batch32、各40轮完成；MAP mIoU为CE35.0807%／SORD38.7882%／EMD²36.4971%，完整七项指标见原记录 |
 | [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 
