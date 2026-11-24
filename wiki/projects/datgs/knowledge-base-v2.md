@@ -1,12 +1,12 @@
 ---
 type: Project Note
 title: DATGS 知识库 v2
-description: 分层生成主体已迁入，11月9日三项P2修复已随11月10日main部署5000/5006；通用能力仍有差异
+description: 11月24日与陈泽明确分工：少坤优先社科知识构建并核查抽取、摘要与格式流程；陈泽负责检索、推理及索引进度显示
 tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-10T15:24:00+08:00
+  at: 2026-11-24T11:31:49+08:00
 sources:
   - id: implementation-20261106
     resource: knowledge-base-v2/implementation-2026-11-06.md
@@ -20,13 +20,46 @@ sources:
   - id: parity-review-20261109
     resource: ../../research/datgs/2026-11-09-knowledge-base-darpa-review.md
     author: agent:jarvis
+  - id: owner-acceptance-20261124
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8065
+    title: 11月24日00:17陈泽提出交接AI4SS知识网络，00:20汤少坤回应没问题
+  - id: construction-handoff-20261124
+    resource: https://lawftech.feishu.cn/minutes/obcne67e27gd7z37s71d49nw
+    title: 11月24日10:29—10:45两人会议；读取10:31:30开始的完整13分50秒录制逐字稿
+  - id: social-science-proposal-20261124
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8071
+    author: human:tang-shaokun
+    title: 11月24日10:24本人发送社科知识组织的六类目录提案
+  - id: progress-display-owner-20261124
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8074
+    title: 11月24日10:46陈泽回复上传与Wiki索引状态截图，说明这项由他处理并合PR
 ---
 
 # DATGS 知识库 v2
 
 知识库 v2 服务 AI4SS 研究空间：多个项目共享资料与 Wiki，项目中的研究产出可经显式收藏或委托 Agent 维护回到空间。原文件保留格式和来源，Agent 在 Sandbox 中进行 Python/R 分析；空间资料、知识素材与 Wiki 提供相应操作入口。产品定义的演变及本人说明见[设计讨论](knowledge-base-v2/design-discussions-2026-11.md#本人已明确的意向)。
 
-## 当前实施状态（2026-11-10）
+## 当前分工与优先级（2026-11-24）
+
+陈泽在11月24日00:17提出将AI4SS知识网络交给汤少坤完善，本人00:20回应“没问题”。当天10:29—10:45两人继续对齐；录制从10:31:30开始，时长13分50秒。以下时间均相对[录制](https://lawftech.feishu.cn/minutes/obcne67e27gd7z37s71d49nw)。本次仅核对会议、会前后私聊及会中分享的文档入口，未检查当前源码或实施情况。
+
+**汤少坤接手知识构建，优先做社科方向的 skill。** 00:06:37陈泽先建议优先优化；00:06:46本人明确偏好先做社科，陈泽随即同意。00:06:57—00:09:16陈泽进一步交接构建环节，本人答应。
+
+| 范围 | 具体问题与工作 | 录制定位 |
+| --- | --- | --- |
+| 社科知识构建 | 先推进社科方向的skill，具体抽取规则与组织方式继续设计 | 00:05:10—00:06:51 |
+| 抽取质量 | 陈泽演示关键实体漏抽、中英文名称混用、知识卡片抽取混乱，交由后续优化处理 | 00:01:54—00:03:43、00:05:10 |
+| 摘要职责 | 梳理profile、Wiki摘要及知识卡片摘要的重复与使用场景；陈泽认为存在冲突，具体合并方式尚未确定 | 00:01:54—00:02:58、00:06:57 |
+| 文件格式 | 核查实际支持的格式及处理方式，重点看CSV、Excel等数据文件；陈泽对当前支持范围有疑问，要求补齐这一环 | 00:06:57—00:09:16 |
+| 整体构建流程 | 通读现有流程，检查资料处理、知识抽取和构建的安排是否合理 | 00:08:57—00:09:16 |
+
+会前10:24，本人已发出六类组织提案：`sources/`文献与原始资料、`concepts/`构念与概念、`theories/`理论框架、`methods/`研究方法与数据、`claims/`带语境的论断、`debates/`学术争鸣与Gap。提案强调概念多重定义与操作化、论断的样本／地区／年份／证据条件，以及相互矛盾论断对应的研究缺口。该消息作为社科方案输入保存，录制中没有逐项确认六个目录或字段。[本人提案](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8071)
+
+**陈泽负责知识推理与检索设计。** 00:09:42—00:13:43，他说明将补Wiki索引，设计文本分块、文档profile和Wiki卡片三路同时召回，各自可有独立工具，并提供混合检索及quota分配。三路并行的关系已在会上澄清。会后10:46，他回复10:36的上传／Wiki索引状态截图，表示“这个我来弄了”“我早晨合一个PR”；该项指截图中的处理进度与索引状态显示。[会后认领](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8074)
+
+MapReduce在会上作为当前选用方式保留，陈泽给出的理由是长文覆盖和稳定性。数据库接入由本人回顾为后续可扩展方向，当前仍可保留原件、由对话Agent加工；本次没有确定完整数据库兼容的交付范围。会议没有约定汤少坤的明确截止时间。[录制00:04:27—00:04:44、00:07:46—00:09:16](https://lawftech.feishu.cn/minutes/obcne67e27gd7z37s71d49nw)
+
+## 最近已保存的实施记录（截至2026-11-10）
 
 11月9日按本人要求，对照DATGS后端`02cdac4b`、前端`e078949f`与DARPA后端`2c2317f8`完成源码审阅。分层Wiki生成的主要算法已迁入；审阅确认的搜索遗漏、生成引用上限和跨分页链接三项P2，随后按本人要求全部修复，并通过后端PR1017与前端PR1393普通合入`develop`。后端71个独立回归用例、前端25项定向回归与AI4SS类型检查通过，来源、合入提交及验证范围统一见[三项修复交付](knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。URL、OCR/VLM、部分格式、取消、分块管理和检索配置仍有通用能力差异，完整证据与范围见[能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)。
 
@@ -53,7 +86,7 @@ sources:
 
 - **兼容真实使用者。** 本人11月6日明确 AI4SS 当前没有使用者，本次发布的兼容性对象是旧 DATGS 客户端。相关旧登录、知识库、量化库、写作、审验、会话和工具按其真实消费者核查；旧 AI4SS 数据迁移沿用其当前优先级。[本人说明与核验](knowledge-base-v2/implementation-2026-11-06.md#旧客户端兼容性核查2026-11-06)
 - **自动生成按单份资料处理。** DARPA分层生成代码已随PR1001合入，后续测试部署流水线已恢复成功，业务流程尚待本轮复验。跨资料消歧、矛盾对照与研究综合、稳定双链输出及研究语料评测继续待完善。主动删页政策待定，当前没有删页接口。[生成与并发边界](knowledge-base-v2/wiki-generation-and-concurrency.md)
-- **专项数据解析按真实需求安排。** 本人已说明可先让 Agent 处理原件，CSV/XLSX 专项流程当前优先级不高；Agent 自动修复文件的既有设想尚待上线。[取舍与适用条件](knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)
+- **数据文件处理按最新分工推进。** 11月24日交接增加了文件格式支持及CSV／Excel处理方式的核查，见[当前分工](#当前分工与优先级2026-11-24)。保留原件、由Agent按问题加工的历史依据见[取舍与适用条件](knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)；完整数据库兼容范围仍待确定。
 
 ## 设计、复盘方法与历史
 
