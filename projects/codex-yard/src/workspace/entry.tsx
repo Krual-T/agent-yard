@@ -589,7 +589,7 @@ function App() {
               const stillSelected = () => generation.current === sendingGeneration;
               const { turn } = await sendExistingThread(stream.threadId, text, stillSelected, attachments, stream.hostId, clientUserMessageId, options);
               if (stillSelected()) stream.acknowledge(turn);
-            } : undefined : homeDestinationKnown ? async (text, permissionChoice, attachments, clientUserMessageId) => {
+            } : undefined : homeDestinationKnown ? async (text, permissionChoice, attachments, clientUserMessageId, options) => {
               const sendingGeneration = generation.current;
               const stillComposing = () => generation.current === sendingGeneration && currentRoute() === '/';
               let prepared: TurnStream | undefined;
@@ -597,7 +597,7 @@ function App() {
                 const { thread, turn } = await sendNewThread(projectId, text, stillComposing, id => {
                   prepared = new TurnStream(id);
                   prepared.connect();
-                }, permissionChoice, attachments, clientUserMessageId);
+                }, permissionChoice, attachments, clientUserMessageId, options);
                 prepared!.acknowledge(turn);
                 if (clientUserMessageId) pendingMessages.move('new-conversation', conversationScope(thread.id, 'local'), clientUserMessageId, turn.id);
                 const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? projectId ?? null,

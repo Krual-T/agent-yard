@@ -1,5 +1,5 @@
 import { ArrowUp, Check, FolderClosed, Mic, Square, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
 import { preference } from './preferences.ts';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
@@ -11,10 +11,10 @@ import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
 import { record } from '../native/protocol.ts';
 import { browserAtoms, deleteQueuedSubmission, enqueueMessage, interruptTurn, reorderQueuedSubmissions, startQueuedSubmission, steerTurn,
-  setConversationMode, stageComposerFile, WorkspaceRequestError, writeAtom, type QueuedSubmission, type SubmissionOptions } from './host.ts';
-import { ComposerToolbar, FullAccessNotice, useComposerOptions } from './composer-options.tsx';
+  request as requestCommand, setConversationMode, stageComposerFile, WorkspaceRequestError, writeAtom, type QueuedSubmission, type SubmissionOptions } from './host.ts';
+import { ComposerToolbar, FullAccessNotice, useComposerOptions, type ComposerToolbarHandle } from './composer-options.tsx';
 import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './composer-attachments.tsx';
-import { composerInput, pastedTextThreshold, type PromptAttachment } from './composer-input.ts';
+import { composerInput, pastedTextThreshold, skillMentionMarkup, skillMentionSegments, type PromptAttachment } from './composer-input.ts';
 import { pluginMentionMarkup, pluginMentionPath, pluginMentionSegments, validPluginId, type OutputType, type PluginMention } from './output-types.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 import { AsyncQuestionPanel, useAsyncQuestionOpen } from './async-questions.tsx';
@@ -24,10 +24,14 @@ import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messag
 import { ProjectMarker } from './project-marker.tsx';
 import { pendingMessages, usePendingMessages, type PendingMessage } from './pending-messages.ts';
 import { ConversationGoal, useConversationGoal } from './conversation-goal.tsx';
-import { useConversationUsage } from './conversation-usage.tsx';
+import { AccountUsageSummary, useConversationUsage } from './conversation-usage.tsx';
 import { imageCommentPrompt, imageEditPrompt, type EditableImage, type ImageCommentGroup, type ImageEditAction } from './image-edit-model.ts';
 import './image-edit-composer.css';
 import { TurnPlanControls } from './turn-plan.tsx';
+import { useComposerCommands, type ComposerCommand } from './composer-commands.tsx';
+import { PageDialog } from './page-controls.tsx';
+
+const ComposerMcp = lazy(() => import('./plugins.tsx').then(module => ({ default: module.McpSettings })));
 
 const draftKey = 'composer-prompt-drafts-v1';
 const draftFilesKey = 'yard-recovered-composer-files-v1';
@@ -38,6 +42,17 @@ const schema = new Schema({
     doc: { content: 'paragraph+' },
     paragraph: { content: 'inline*', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
     text: { group: 'inline' },
+    skillMention: {
+      inline: true, group: 'inline', atom: true, attrs: { name: {}, path: {} },
+      leafText: node => skillMentionMarkup({ name: node.attrs.name, path: node.attrs.path }),
+      toDOM: node => ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'data-skill-path': node.attrs.path,
+        'data-skill-name': node.attrs.name, contenteditable: 'false', title: node.attrs.path }, '$' + node.attrs.name],
+      parseDOM: [{ tag: 'span[data-skill-path]', getAttrs: (element: HTMLElement) => {
+        const name = element.getAttribute('data-skill-name'), path = element.getAttribute('data-skill-path');
+        return name && path && skillMentionSegments(skillMentionMarkup({ name, path })).some(segment => typeof segment !== 'string')
+          ? { name, path } : false;
+      } }],
+    },
     pluginMention: {
       inline: true, group: 'inline', atom: true, attrs: { plugin: {}, label: {} },
       leafText: node => pluginMentionMarkup(mentionFromNode(node)),
@@ -139,7 +154,9 @@ function pluginMention(mention: PluginMention) {
 
 function content(text: string) {
   return schema.node('doc', null, text.split('\n').map(line => schema.node('paragraph', null,
-    line ? pluginMentionSegments(line).map(segment => typeof segment === 'string' ? schema.text(segment) : pluginMention(segment)) : undefined)));
+    line ? pluginMentionSegments(line).flatMap(segment => typeof segment === 'string'
+      ? skillMentionSegments(segment).map(part => typeof part === 'string' ? schema.text(part) : schema.node('skillMention', part))
+      : [pluginMention(segment)]) : undefined)));
 }
 
 function promptText(doc: Node) { return doc.textBetween(0, doc.content.size, '\n'); }
@@ -185,7 +202,8 @@ function placeholder(label: string) {
 }
 
 export function mountPromptEditor(mount: HTMLElement, text: string, label: string, onChange: (text: string) => void,
-  attributes: NonNullable<DirectEditorProps['attributes']> = {}, historyScope?: string, onEnter?: (event: KeyboardEvent) => boolean) {
+  attributes: NonNullable<DirectEditorProps['attributes']> = {}, historyScope?: string, onEnter?: (event: KeyboardEvent) => boolean,
+  suggestions?: { keyDown(view: EditorView, event: KeyboardEvent): boolean; update(view: EditorView): void }) {
   let selection: { index: number; text: string } | undefined;
   const editor = new EditorView(mount, {
     state: EditorState.create({ doc: content(text), schema,
@@ -196,6 +214,7 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
       'aria-placeholder': label, role: 'textbox', tabindex: '0', dir: 'auto' },
     handleDOMEvents: {
       keydown(view, event) {
+        if (suggestions?.keyDown(view, event)) { event.preventDefault(); event.stopPropagation(); return true; }
         if (event.key !== 'Enter' || !(event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) ||
             event.isComposing || event.keyCode === 229 || view.composing) return false;
         // Android's synthesized Enter omits modifiers. Handle explicit physical
@@ -212,6 +231,7 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
     },
     handleKeyDown(view, event) {
       const { key } = event;
+      if (suggestions?.keyDown(view, event)) { event.stopPropagation(); return true; }
       // ProseMirror routes Android/iOS DOM-based Enter through this handler too.
       // React's DOM keydown listener never sees those synthesized editor events.
       if (key === 'Enter' && !event.shiftKey && !event.altKey && !event.isComposing && event.keyCode !== 229 &&
@@ -249,6 +269,7 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
     dispatchTransaction(transaction) {
       const next = editor.state.apply(transaction);
       editor.updateState(next);
+      suggestions?.update(editor);
       if (transaction.docChanged) {
         const text = promptText(next.doc);
         if (selection?.text !== text) selection = undefined;
@@ -364,6 +385,9 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const layout = compact ? 'single-line' : 'multiline';
   const mount = useRef<HTMLDivElement>(null);
   const attachmentPicker = useRef<HTMLInputElement>(null);
+  const folderPicker = useRef<HTMLInputElement>(null);
+  const toolbar = useRef<ComposerToolbarHandle>(null);
+  const [commandDialog, setCommandDialog] = useState<'status' | 'mcp'>();
   const view = useRef<EditorView | null>(null);
   const recoveredFiles = useRef<PromptAttachment[]>([]);
   const preparing = useRef<{ id: string; doc: Node; text: string; files: readonly PromptAttachment[] } | undefined>(undefined);
@@ -390,6 +414,34 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const unknownDelivery = preparations.find(message => message.deliveryUnknown);
   const status = unknownDelivery ? 'uncertain' : draftSource && preparations.length ? 'sending' : operationStatus;
   const [failure, setFailure] = useState<string>();
+  const commandDisabled = status !== 'idle' || !!blocked || options.pending || !destinationKnown;
+  const commandItems: ComposerCommand[] = [
+    { id: 'files', title: 'Files and folders', description: 'Attach files from this device', group: 'Add',
+      run: () => attachmentPicker.current?.click() },
+    { id: 'folder', title: 'Upload folder', description: 'Attach the files in a folder from this device', group: 'Add',
+      run: () => folderPicker.current?.click() },
+    { id: 'model', title: 'Model', description: 'Choose a model and reasoning effort', disabled: !options.settings,
+      run: () => toolbar.current?.model() },
+    { id: 'permissions', title: 'Permissions', description: 'Change approval and access settings', disabled: !options.settings,
+      run: () => toolbar.current?.permissions() },
+    { id: 'plan', title: options.mode === 'plan' ? 'Turn off plan mode' : 'Plan mode', description: 'Plan before making changes',
+      disabled: !!activeTurn || !options.settings, run: () => options.chooseMode(options.mode === 'plan' ? 'default' : 'plan') },
+    { id: 'chat', title: 'Chat mode', description: 'Return to the default conversation mode',
+      disabled: !!activeTurn || !options.settings, run: () => options.chooseMode('default') },
+    { id: 'status', title: 'Status', description: 'Show chat ID, context usage and rate limits',
+      run: () => { setCommandDialog('status'); void usage.refresh(); } },
+    { id: 'mcp', title: 'MCP', description: 'Show connected MCP servers', run: () => setCommandDialog('mcp') },
+    { id: 'init', title: 'Init', description: 'Create an AGENTS.md guide for this project', requiresEmpty: true,
+      insert: 'Create an AGENTS.md file for this repository. Inspect its structure, development commands and conventions, and write a concise contributor guide.' },
+    ...(stream ? [{ id: 'compact', title: 'Compact', description: 'Summarize this chat to free context', requiresEmpty: true,
+      disabled: !!activeTurn, run: () => requestCommand('thread/compact/start', { threadId: stream.threadId }, { hostId }) }] : []),
+    ...(stream && openGoal ? [{ id: 'goal', title: 'Goal', description: 'Set or edit this conversation’s goal',
+      run: () => openGoal(stream.threadId, hostId) }] : []),
+  ];
+  const commandMenu = useComposerCommands({ editor: view, anchor: form, scope, hostId, cwd: options.settings?.cwd,
+    disabled: commandDisabled, commands: commandItems, parse: text => content(text).firstChild!.content, fail: setFailure });
+  const suggestions = useRef(commandMenu);
+  useLayoutEffect(() => { suggestions.current = commandMenu; });
   useLayoutEffect(() => {
     const saved = savedUnknownDelivery(scope);
     if (saved && !pendingMessages.read(scope).some(message => message.id === saved.id)) pendingMessages.add(scope, saved);
@@ -505,7 +557,9 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
     const editor = mountPromptEditor(mount.current!, typeof saved === 'string' ? saved : '', label, text => {
       setPopulated(!!text.trim());
       persistDraft(text);
-    }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event));
+    }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event), {
+      keyDown: (view, event) => suggestions.current.keyDown(view, event), update: view => suggestions.current.update(view),
+    });
     view.current = editor;
     stagedImages.current.clear();
     return () => { view.current = null; editor.destroy(); };
@@ -663,12 +717,14 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
         image: { path: file.path, name: file.name } }, comments: file.generatedImage.comments, imageNumber }] : [];
     });
     const submittedText = imageCommentPrompt(commentGroups, text);
-    const submissionOptions: SubmissionOptions | undefined = files.some(file => file.generatedImage) ? { turnTrigger: 'image_edit' } : undefined;
+    const submissionOptions: SubmissionOptions | undefined = files.some(file => file.generatedImage) || options.mode === 'plan'
+      ? { ...(files.some(file => file.generatedImage) ? { turnTrigger: 'image_edit' as const } : {}),
+        ...(options.mode === 'plan' ? { collaborationMode: 'plan' as const } : {}) } : undefined;
     const clientUserMessageId = crypto.randomUUID();
     const mode = reverseFollowUp ? queue.mode === 'queue' ? 'steer' : 'queue' : queue.mode;
     const queued = !!stream && (!!activeTurn || editingQueued) && (editingQueued || mode === 'queue');
     if (!queued) {
-      if (submissionOptions) setPendingImageEdit(clientUserMessageId);
+      if (files.some(file => file.generatedImage)) setPendingImageEdit(clientUserMessageId);
       const latest = stream && mergeLiveTurns(historyTurns, stream.read()).at(-1);
       preparing.current = { id: clientUserMessageId, doc, text, files };
       pendingMessages.add(scope, { id: clientUserMessageId, input: composerInput(submittedText, files), startedAt: Date.now() / 1000,
@@ -879,6 +935,15 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
         void stop(turnId).catch(error => setFailure(error instanceof Error ? error.message : String(error)));
       }} />}
     <AsyncQuestionPanel hidden={!!blocked} />
+    {commandMenu.menu}
+    {commandDialog && <PageDialog title={commandDialog === 'mcp' ? 'MCP servers' : 'Conversation status'} close={() => setCommandDialog(undefined)}>
+      {commandDialog === 'mcp' ? <Suspense fallback={<p role="status">Loading MCP servers…</p>}><ComposerMcp hostId={hostId} /></Suspense> : <>
+        <p>Chat ID: {stream?.threadId ?? 'New chat'}</p><p>Host: {hostId}</p>
+        <p>Model: {options.settings?.values.model ?? 'Loading…'}</p>
+        <p>Context usage: {usage.contextUsage.percent == null ? 'Not available yet' : Math.round(usage.contextUsage.percent) + '%'}</p>
+        {usage.error ? <p role="alert">{usage.error}</p> : <AccountUsageSummary rateLimits={usage.rateLimits} selectedModel={options.settings?.values.model} />}
+      </>}
+    </PageDialog>}
     <div hidden={!!blocked} className="_ComposerLayoutRoot_5est5_2 gap-2" data-composer-layout={layout} data-composer-padding-variant="none"
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
@@ -896,8 +961,11 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
             data-rich-text-layout={layout} data-composer-input-layout={layout} />
         </div>
         <div className="yard-source-composer-footer">
-          <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={status !== 'idle'} picker={attachmentPicker} />
-          <ComposerToolbar key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle' || !!draftSource && !stream} />
+          <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={commandDisabled} picker={attachmentPicker}
+            folderPicker={folderPicker} open={commandMenu.open} opened={commandMenu.opened} />
+          <ComposerToolbar ref={toolbar} key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle' || !!draftSource && !stream} />
+          {options.mode === 'plan' && <button type="button" className="yard-source-plan-mode" aria-label="Turn off plan mode"
+            disabled={commandDisabled || !!activeTurn} onClick={() => void options.chooseMode('default')}>Plan <X size={12} aria-hidden /></button>}
           <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
             <Mic size={16} aria-hidden="true" />
           </button>

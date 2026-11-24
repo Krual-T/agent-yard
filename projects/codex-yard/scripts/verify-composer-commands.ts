@@ -1,0 +1,211 @@
+// Run after building, under /tmp/agents-workbench-heavy.lock. No personal account.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium, type Browser, type Page } from 'playwright-core';
+import type { ThreadResponse, ThreadSettingsResponse } from '../lib/codex-protocol.ts';
+import { createNativeWorkbench } from '../src/native/server.ts';
+import { createCliResponsesFixture } from './cli-responses-fixture.ts';
+
+const root = await mkdtemp('/tmp/yard-commands-'), codexHome = join(root, 'codex'), dataDir = join(root, 'data');
+const evidence = resolve(process.env.AGENTS_COMPOSER_EVIDENCE ?? '.local/composer-commands');
+const skillName = 'composer-menu-fixture', skillDir = join(codexHome, 'skills', '中文 (fixture)');
+const folder = join(root, 'folder-upload');
+await Promise.all([mkdir(skillDir, { recursive: true }), mkdir(dataDir), mkdir(evidence, { recursive: true }), mkdir(folder)]);
+await writeFile(join(skillDir, 'SKILL.md'), `---\nname: ${skillName}\ndescription: Exercise the composer skill menu\n---\nCOMPOSER_SKILL_FIXTURE_INSTRUCTION\n`);
+await writeFile(join(folder, 'folder-one.txt'), 'First folder file');
+await writeFile(join(folder, 'folder-two.txt'), 'Second folder file');
+await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Composer fixture', path: root }]));
+const bodies: string[] = [];
+let holdNext = false, releaseHeld: (() => void) | undefined;
+const provider = await createCliResponsesFixture(body => {
+  bodies.push(body);
+  return { text: 'Composer fixture response ' + bodies.length,
+    ...(holdNext ? { wait: new Promise<void>(resolve => { holdNext = false; releaseHeld = resolve; }) } : {}) };
+});
+await writeFile(join(codexHome, 'config.toml'), `model = "gpt-5.2-codex"
+model_provider = "fixture"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+[features]
+code_mode = false
+[model_providers.fixture]
+name = "Composer fixture"
+base_url = "http://127.0.0.1:${provider.port}/v1"
+wire_api = "responses"
+requires_openai_auth = false
+`, { mode: 0o600 });
+const socketPath = join(root, 'backend.sock');
+const cli = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
+  cwd: root, env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
+});
+let cliLog = '';
+cli.stdout.on('data', value => { cliLog = (cliLog + value).slice(-32000); });
+cli.stderr.on('data', value => { cliLog = (cliLog + value).slice(-32000); });
+let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
+const checks: string[] = [], errors: string[] = [];
+const report: Record<string, unknown> = { reference: '26.1013.40934', checks, errors };
+async function waitFor(check: () => boolean | Promise<boolean>, label: string) {
+  for (let attempt = 0; attempt < 200; attempt++) { if (await check()) return; await delay(100); }
+  throw new Error('Timed out: ' + label);
+}
+try {
+  if (process.env.AGENTS_TEST_MASKED_APP) {
+    assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
+    report.desktopInstallationUnavailable = true;
+  }
+  await waitFor(async () => { try { await access(socketPath); return true; } catch { return false; } }, 'CLI socket');
+  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: true,
+    hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+  report.cli = app.control.server?.userAgent;
+  const { thread } = await app.control.request<ThreadResponse>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+  await app.control.request('thread/name/set', { threadId: thread.id, name: 'Composer command fixture' }, { mutating: true });
+  browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
+    join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  page = await context.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
+  const editor = () => page!.locator('main [data-codex-composer="true"]').first();
+  const menu = () => page!.getByRole('dialog', { name: 'Composer commands', exact: true });
+  const option = (name: string) => menu().getByRole('option', { name, exact: true });
+  const choose = async (query: string, name: string) => {
+    await editor().fill('/' + query);
+    await option(name).click();
+  };
+  await editor().waitFor({ timeout: 60000 });
+  await waitFor(async () => (await editor().getAttribute('contenteditable')) === 'true', 'editor');
+  await editor().fill('/');
+  await option(skillName).waitFor();
+  await page.screenshot({ path: join(evidence, 'slash-desktop.png') });
+  await editor().fill('/status');
+  await waitFor(async () => await menu().getByRole('option').count() === 1 && await option('Status').isVisible(), 'status filtering');
+  await editor().press('ArrowDown'); await editor().press('Enter');
+  await page.getByRole('dialog', { name: 'Conversation status' }).waitFor();
+  assert.equal(bodies.length, 0, 'Choosing a command must not send a model request');
+  await page.getByRole('dialog', { name: 'Conversation status' }).getByRole('button', { name: 'Close' }).click();
+  await editor().fill('Keep this unsent draft /sta');
+  await menu().waitFor(); await editor().press('Escape');
+  await menu().waitFor({ state: 'hidden' });
+  assert.equal(await editor().innerText(), 'Keep this unsent draft /sta');
+  await editor().press('Home');
+  await menu().waitFor({ state: 'hidden' });
+  await editor().fill('/tmp/example/file.txt');
+  await menu().waitFor({ state: 'hidden' });
+  checks.push('Slash filtering, arrow/Enter selection and Escape retain the draft; paths stay literal and commands do not send messages.');
+
+  await editor().fill('Keep this draft');
+  await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search commands and skills' }).fill('model');
+  await option('Model').click();
+  await page.getByRole('menuitem', { name: 'Select model', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await editor().innerText(), 'Keep this draft');
+  await choose('permissions', 'Permissions');
+  await page.getByRole('menu', { name: 'Change permissions' }).waitFor();
+  await page.keyboard.press('Escape');
+  checks.push('Plus and slash commands open the existing model and permissions pickers without changing the draft.');
+
+  await choose('mcp', 'MCP');
+  await page.getByRole('dialog', { name: 'MCP servers', exact: true }).waitFor();
+  await page.getByRole('dialog', { name: 'MCP servers', exact: true }).getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
+  const chosenFile = page.waitForEvent('filechooser');
+  await option('Files and folders').click();
+  await (await chosenFile).setFiles({ name: 'selected.txt', mimeType: 'text/plain', buffer: Buffer.from('Selected file bytes') });
+  await page.getByRole('button', { name: 'Preview selected.txt', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
+  const chosenFolder = page.waitForEvent('filechooser');
+  await option('Upload folder').click();
+  await (await chosenFolder).setFiles(folder);
+  for (const name of ['folder-one.txt', 'folder-two.txt']) await page.getByRole('button', { name: 'Preview ' + name, exact: true }).waitFor();
+  checks.push('Files and folder selection upload actual bytes through the existing attachment pipeline; MCP opens its existing host page.');
+
+  await editor().fill('/composer-menu-fixture');
+  await option(skillName).waitFor(); await editor().press('Tab');
+  await editor().locator('[data-skill-name="composer-menu-fixture"]').waitFor();
+  await editor().press('End'); await page.keyboard.insertText(' Follow the selected skill.');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await waitFor(() => bodies.length > 0, 'skill request');
+  assert.match(bodies.at(-1)!, /COMPOSER_SKILL_FIXTURE_INSTRUCTION/, 'The real CLI must load the selected skill content');
+  await page.getByText('Composer fixture response 1', { exact: true }).waitFor();
+  checks.push('A real CLI loads the selected skill, including a path with spaces, parentheses and Chinese characters.');
+
+  await page.goto(app.url + '/', { waitUntil: 'commit' });
+  await editor().waitFor();
+  await choose('plan', 'Plan mode');
+  await page.getByRole('button', { name: 'Turn off plan mode', exact: true }).waitFor();
+  await editor().fill('Plan the composer fixture task.');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await page.waitForURL(url => (url.searchParams.get('initialRoute') ?? url.pathname).startsWith('/local/'));
+  await waitFor(() => bodies.length >= 2, 'new plan request');
+  const location = new URL(page.url());
+  const planId = (location.searchParams.get('initialRoute') ?? location.pathname).split('/local/')[1]!;
+  await page.getByText('Composer fixture response 2', { exact: true }).waitFor();
+  const planned = await app.control.request<ThreadSettingsResponse>('thread/resume', { threadId: planId, historyMode: 'paginated' });
+  assert.equal(typeof planned.collaborationMode === 'string' ? planned.collaborationMode : planned.collaborationMode?.mode, 'plan');
+  await choose('chat', 'Chat mode');
+  await waitFor(async () => {
+    const current = await app!.control.request<ThreadSettingsResponse>('thread/resume', { threadId: planId, historyMode: 'paginated' });
+    return (typeof current.collaborationMode === 'string' ? current.collaborationMode : current.collaborationMode?.mode) === 'default';
+  }, 'default collaboration mode');
+  checks.push('Plan mode reaches the first turn of a new real CLI chat; Chat mode changes the existing conversation back to default.');
+
+  await choose('compact', 'Compact');
+  await waitFor(() => bodies.length >= 3, 'context compaction');
+  await waitFor(async () => {
+    const result = await app!.control.request<ThreadResponse>('thread/read', { threadId: planId, includeTurns: true });
+    return result.thread.turns?.some(turn => turn.items.some(item => item.type === 'contextCompaction')) ?? false;
+  }, 'native compaction item');
+  checks.push('Compact calls the real backend and records a native contextCompaction item.');
+
+  holdNext = true;
+  await editor().fill('HOLD_COMPOSER_TURN');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await waitFor(() => !!releaseHeld, 'running turn');
+  await editor().fill('/compact'); await option('Compact').waitFor();
+  assert.equal(await option('Compact').isDisabled(), true);
+  const count = bodies.length;
+  await editor().press('Enter');
+  assert.equal(await editor().innerText(), '/compact');
+  assert.equal(bodies.length, count);
+  await editor().press('Escape'); await editor().fill('');
+  await page.getByRole('button', { name: 'Stop generating', exact: true }).click();
+  releaseHeld?.(); releaseHeld = undefined;
+  checks.push('A running task disables Compact; Enter cannot send the disabled command or create another request.');
+
+  await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 390, height: 844 });
+  if (await page.getByRole('button', { name: 'Close sidebar', exact: true }).isVisible()) {
+    await page.getByRole('button', { name: 'Close sidebar', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
+  await menu().waitFor();
+  const box = await menu().boundingBox();
+  assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0);
+  await page.screenshot({ path: join(evidence, 'plus-mobile-dark.png') });
+  await page.getByRole('searchbox', { name: 'Search commands and skills' }).fill('status');
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog', { name: 'Conversation status' }).waitFor();
+  checks.push('The shared plus menu fits 390px dark screens and supports keyboard selection from its search field.');
+  assert.deepEqual(errors, []);
+  report.ok = true;
+} catch (error) {
+  report.ok = false; report.error = error instanceof Error ? error.stack : String(error);
+  if (page && !page.isClosed()) {
+    await page.screenshot({ path: join(evidence, 'failure.png') }).catch(() => {});
+    await writeFile(join(evidence, 'failure.txt'), await page.locator('body').ariaSnapshot().catch(() => 'Unavailable'));
+  }
+  process.exitCode = 1;
+} finally {
+  releaseHeld?.();
+  await writeFile(join(evidence, 'result.json'), JSON.stringify(report, null, 2));
+  await writeFile(join(evidence, 'cli.log'), cliLog);
+  await browser?.close(); await app?.close(); cli.kill('SIGTERM');
+  await new Promise<void>(resolve => provider.server.close(() => resolve()));
+  await rm(root, { recursive: true, force: true });
+  console.log(JSON.stringify(report, null, 2));
+}
