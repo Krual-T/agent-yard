@@ -1,13 +1,21 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 11月19日现状已复核：PG正文与修订、固定生成流水线、原文向量及Agent工具；冲突恢复缺口见最新报告
+description: 11月24日复核新originals链：两轮Map、共享摘要与profile/Wiki分支、主题归组和增量补证；早期material流程保留为历史
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-19T17:13:04+08:00
+  at: 2026-11-24T12:11:01+08:00
 sources:
+  - id: originals-construction-source-20261124
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/5f89f260ba8cb98ebd407d7e66a07991c08177af/app/modules/agent/applications/ai4ss/knowledge/originals_service.py
+    author: project:datgs-backend
+    title: 11月24日固定develop只读核查；新原文入库、共享摘要与profile/Wiki独立构建
+  - id: originals-ui-source-20261124
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/blob/5c6b87b451a25818415bafd39ac136101e8cd073/src/components/ai4ss/OriginalLibrary.tsx
+    author: project:datgs-frontend
+    title: 原文列表使用originals入口；分块数、已发布卡片和文件状态与会议截图对应
   - id: storage-ingest-agent-review-20261119
     resource: ../../../research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md
     author: agent:jarvis
@@ -96,7 +104,29 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-2026年11月19日，本人再次询问Wiki的存储、编辑与版本条件、并发、生成方案、向量及Agent访问方式。当前结论与源码证据统一见[存储、Ingest与Agent接口调研报告](../../../research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md)，固定最新后端`develop@4bca9277`、前端`develop@a15db1b2`。本页以下保留11月7日至17日各次核查及交付历史；旧租约、重试、生成方式和人工页保护等描述按各自日期理解，当前实现以新报告为准。
+## 当前原文构建链（2026-11-24）
+
+本人在与陈泽交接后表示还不清楚知识构建过程，要求用HTML动态讲解。本轮只读核对开发机最新后端`develop@5f89f260`、前端`develop@5c6b87b45`，确认会议中的原文列表走`/originals`。新链由`originals_service.py`和`IngestAgent`编排，以下结论对应这条链。11月19日的material／ingest-batches报告保留其历史适用范围。未操作业务数据、调用模型或复验线上运行版本。
+
+| 环节 | 输入、处理与交接 |
+| --- | --- |
+| 上传与解析 | 入口检查PDF扩展名及文件头，保存原件；PyMuPDF逐页提取正文，约1600字符切块并保留页码、资产和解析缺口。生成不可变解析版本，可读后自动安排后续任务，新链无必经的人工入库确认。当前本地解析器没有OCR，CSV／Excel在上传入口返回415。 |
+| 原文索引 | 解析后独立投影原文chunks，写入PostgreSQL词法与向量索引；知识构建另起任务，profile或Wiki的进度不要求与原文索引同时完成。 |
+| 第一轮Map与共享摘要 | 正文每批最多6000字符、8个片段；当前逐批调用并保存检查点。模型从编号证据窗口提取带`section`的`claims`，代码按原文顺序汇集`source_summary_topic`。每条主张的`evidence`含`id/chunk_id/page/quote`；同次构建通过锁与缓存共享摘要结果。 |
+| profile分支 | 摘要完成后，与Wiki分支可并发。将共享摘要生成profile v2：L0含整篇定位、文档类型、关键词与适用问题；L1含范围边界及阅读提纲。保存在`ai4ss_original_profiles`，提供整篇导读；当前无独立同名abstract／overview字段。 |
+| Wiki第二轮Map与Shuffle | Wiki还会逐批读正文，提出实体、概念、方法及其主张，模型核验引文支持程度。先在同一原文版本内按主题身份、对象与范围归组，合并主张、别名和证据；不确定的候选可以分开或保留不完整状态。 |
+| Reduce与发布 | 取当前全库快照，召回旧卡候选并对照完整旧卡和本篇证据。计划中的`change.action`可为`create/add_evidence/no_change`，也可暂缓；人工维护卡、证据或身份不足等会影响自动发布。发布检查任务租约、解析版本、旧页版本与证据归属；主题正文按主张模板渲染，补证追加“证据：资料名”区块并保留旧正文。冲突时重新读取规划。 |
+| 链接与使用 | 保存来源摘要卡、主题卡和有证据的关系，来源摘要与主题双向关联，更新反链并异步安排Wiki向量。实体和概念可自动进入entity／concept目录；method、summary、synthesis当前在根层。用户知识搜索将原文、profile和Wiki按三组返回，未跨组统一排名。 |
+
+正文Map会跳过标成图片、表格、图注等类型的块及识别出的图注行；若表格转写被标成正文，仍可能进入。因此抽取质量需连同解析结果一起检查。profile用于整篇定位，Wiki来源摘要保存分节要点，二者共用前置摘要；Wiki主题Map仍然另读正文。Wiki向量用于构建时的候选匹配，用户侧Wiki搜索当前仍是词法匹配。
+
+代码定位均相对于`app/modules/agent/applications/ai4ss/`：`knowledge/originals_service.py:103,350,482,509,556,684`；`knowledge/originals_parser.py:22,55`；`knowledge/originals_profile.py:83,137`；`knowledge/ingest_agent.py:533,609,713,731,1036,1114,1180`；`knowledge/ingest_wiki_plan.py:89`；`knowledge/repositories/originals_repository.py:976,1448`；`knowledge/repositories/wiki_repository.py:1514,1771,1956`；`tools/space_search_tools.py:150`。
+
+交互演示为本机单文件[知识构建流程HTML](../../../../tmp/ai4ss-knowledge-build-20261124/index.html)，含总览、逐步播放、证据原句、新建／补证／CSV拒绝场景和交接标记。使用虚构社科资料说明数据交接，已验证浏览器交互、窄屏、减少动画偏好与无JavaScript降级。六类社科目录属于[本人提案](../knowledge-base-v2.md#当前分工与优先级2026-11-24)，待设计具体规则。
+
+## 11月19日及更早的核查范围
+
+2026年11月19日，本人询问Wiki的存储、编辑与版本条件、并发、生成方案、向量及Agent访问方式。[当日存储、Ingest与Agent接口报告](../../../research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md)固定后端`develop@4bca9277`、前端`develop@a15db1b2`。以下保留11月7日至17日各次核查及交付历史；旧租约、重试、生成方式和人工页保护等描述按各自日期与入口理解。
 
 ## WeKnora式Wiki内核交付（2026-11-17）
 

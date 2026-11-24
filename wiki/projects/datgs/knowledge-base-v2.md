@@ -6,7 +6,7 @@ tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T11:31:49+08:00
+  at: 2026-11-24T12:11:01+08:00
 sources:
   - id: implementation-20261106
     resource: knowledge-base-v2/implementation-2026-11-06.md
@@ -41,7 +41,7 @@ sources:
 
 ## 当前分工与优先级（2026-11-24）
 
-陈泽在11月24日00:17提出将AI4SS知识网络交给汤少坤完善，本人00:20回应“没问题”。当天10:29—10:45两人继续对齐；录制从10:31:30开始，时长13分50秒。以下时间均相对[录制](https://lawftech.feishu.cn/minutes/obcne67e27gd7z37s71d49nw)。本次仅核对会议、会前后私聊及会中分享的文档入口，未检查当前源码或实施情况。
+陈泽在11月24日00:17提出将AI4SS知识网络交给汤少坤完善，本人00:20回应“没问题”。当天10:29—10:45两人继续对齐；录制从10:31:30开始，时长13分50秒。以下时间均相对[录制](https://lawftech.feishu.cn/minutes/obcne67e27gd7z37s71d49nw)。分工依据会议及会前后私聊；随后按本人要求核对了当前源码，实际构建链及HTML入口见[11月24日流程说明](knowledge-base-v2/wiki-generation-and-concurrency.md#当前原文构建链2026-11-24)。
 
 **汤少坤接手知识构建，优先做社科方向的 skill。** 00:06:37陈泽先建议优先优化；00:06:46本人明确偏好先做社科，陈泽随即同意。00:06:57—00:09:16陈泽进一步交接构建环节，本人答应。
 
@@ -85,7 +85,7 @@ MapReduce在会上作为当前选用方式保留，陈泽给出的理由是长�
 ## 当前范围与限制
 
 - **兼容真实使用者。** 本人11月6日明确 AI4SS 当前没有使用者，本次发布的兼容性对象是旧 DATGS 客户端。相关旧登录、知识库、量化库、写作、审验、会话和工具按其真实消费者核查；旧 AI4SS 数据迁移沿用其当前优先级。[本人说明与核验](knowledge-base-v2/implementation-2026-11-06.md#旧客户端兼容性核查2026-11-06)
-- **自动生成按单份资料处理。** DARPA分层生成代码已随PR1001合入，后续测试部署流水线已恢复成功，业务流程尚待本轮复验。跨资料消歧、矛盾对照与研究综合、稳定双链输出及研究语料评测继续待完善。主动删页政策待定，当前没有删页接口。[生成与并发边界](knowledge-base-v2/wiki-generation-and-concurrency.md)
+- **当前原文构建按11月24日源码理解。** 新链对单份资料分两轮Map，生成共享来源摘要与profile、归组主题，再与全库旧卡规划新建或补证；具备可选的跨来源综述与有证据的关系生成。社科抽取质量及六类组织规则继续设计。当前入口、索引与发布边界见[构建链说明](knowledge-base-v2/wiki-generation-and-concurrency.md#当前原文构建链2026-11-24)。
 - **数据文件处理按最新分工推进。** 11月24日交接增加了文件格式支持及CSV／Excel处理方式的核查，见[当前分工](#当前分工与优先级2026-11-24)。保留原件、由Agent按问题加工的历史依据见[取舍与适用条件](knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)；完整数据库兼容范围仍待确定。
 
 ## 设计、复盘方法与历史
@@ -93,7 +93,7 @@ MapReduce在会上作为当前选用方式保留，陈泽给出的理由是长�
 | 需要回看什么 | 权威入口 |
 | --- | --- |
 | 与DARPA的完整能力比较、三项P2问题及审阅时运行快照 | [11月9日能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md) |
-| 上传至Wiki全链路、并发控制、冲突与使用边界，11月7日源码核对 | [Wiki生成与并发](knowledge-base-v2/wiki-generation-and-concurrency.md) |
+| 11月24日新原文构建链、动态HTML及早期Wiki生成历史 | [Wiki生成与并发](knowledge-base-v2/wiki-generation-and-concurrency.md) |
 | 11月6日主体交付、验收、发布、主题修复、ES恢复及现场位置 | [交付与故障恢复](knowledge-base-v2/implementation-2026-11-06.md) |
 | 本人定义、原格式分析取舍、设计阅读反馈与6日认可的交付方法 | [11月设计讨论与判断依据](knowledge-base-v2/design-discussions-2026-11.md) |
 | 完整数据库与字段、接口、事务和失败恢复设计 | [总设计](../../research/ai4ss/2026-11-04-knowledge-schema/调研报告.md)、[实现设计](../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md) |
