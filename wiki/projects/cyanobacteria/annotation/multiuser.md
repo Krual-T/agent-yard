@@ -1,13 +1,16 @@
 ---
 type: Note
 title: 蓝藻标注工作台：多人协作
-description: 11月22日16时16分39bdc41上线7860，管理员可直接修改其他成员标注，十库逐表保留，正式权限与E0就绪核验通过
+description: 管理员可跨成员改标；11月24日将15份新标归回v1.2，并将qirz全部进度任务转到tangshaokun，原操作历史保留
 status: stable
 tags: [cyanobacteria, annotation, collaboration, accounts]
 generated:
   by: agent:jarvis
-  at: '2026-11-22T16:16:13+08:00'
+  at: '2026-11-24T22:43:02+08:00'
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-24-account-task-transfer
+    title: 十库备份与副本预演，15份v1.3人标补回v1.2，qirz全部已完成及待标任务迁入tangshaokun，正式网页与逐表保留核验通过
+    author: agent:jarvis
   - resource: conversation://codex/01a20221-b5a4-70b3-a031-767fe52c46c0
     title: 本人要求管理员可以修改其他成员负责的标注，并授权更新网站
     author: human:tang-shaokun
@@ -75,6 +78,30 @@ sources:
 本页保存多人账号、任务分工、冲突处理及发布恢复记录。标签含义、分类与分割版本、数据隔离和操作入口统一见[标注工作台](workspace.md)。
 
 2026-11-19 19:44，正式7860前后端已更新为 `20261119-cluster-ui-latency`，运行来源为 `10fce60`；默认勾选及显示同步规则见[分割编辑器](history/segmentation-editor-20261114-21.md#默认勾选与显示同步2026-11-19已上线7860)。成员任务视图和分类双筛选继续可用。分割已保存结果（含历史草稿）统一计入已标注，自动分配、转交和收回只处理尚无保存记录的图片；分类继续按已有人工标签计算。下文保留各次发布时点的流程，数量与运行状态需按服务实查。
+
+## qirz进度与任务转到tangshaokun（2026-11-24）
+
+本人明确要求把本轮新增五级分割标注统一归入v1.2的qirz任务，再把qirz全部标注进度和待标任务转到tangshaokun。21:59:49已完成：v1.3的15份qirz新标补回v1.2，另14份后补已经在v1.2；对应任务中8张原属杜、1张原属孔，均按指令转移。其中4张在v1.2已有杜的保存结果，本次由qirz新标替换，原保存事件保留。此次新增来源和185份训练快照见[三组损失实验](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)。
+
+qirz所有已有任务归属从账号1改为tangshaokun账号4，包含已完成与待标，保存历史仍记录原操作者。迁移完成时的进度如下；后续数量按在线库实时读取。
+
+| 分割版本 | tangshaokun任务总数 | 已完成 | 待标 |
+| --- | ---: | ---: | ---: |
+| v1.2 | 404 | 84 | 320 |
+| v1.2.1 | 1,144 | 33 | 1,111 |
+| v1.3 | 1,099 | 70 | 1,029 |
+
+以上版本qirz的任务归属均已归零；其他人的非目标任务保留。分类版本没有qirz任务归属，本次分类标签和任务均保留。账号身份、角色、密码与原会话保持，使用tangshaokun登录并选择“我的任务”查看新进度。任务转移由现有分配事务接口的同一实现记录assign事件，导入另记import事件及v1.3源保存者、修订号和时间。
+
+执行前备份四版分类、五版分割和账号共十库，在副本完成预演，再持现有三把部署锁和数据库写事务应用。15份导入mask与regions逐字节等于源保存，其余人工标签不变；九个标签库的非目标表、原工作事件、基线、v1.3固定排序元数据逐项核对保留，账号身份与鉴权字段不变。正式7860接口以tangshaokun核对三版进度及15张已完成归属；临时核验会话已撤销。网站持续运行，无需重载。
+
+证据与恢复材料在R740 `/data1/tsk/cyanobacteria_mae/segmentation-185-losses-20261124/`：`merge-and-transfer.py`、`account-transfer-preview.json`、`account-transfer-completion.json`、`account-transfer-online-verification.json`与`account-transfer-preservation-verification.json`。`account-transfer-backups/`保存操作前十库，目录0700、账号库0600。后续已存在新保存时，应按目标记录恢复，保留之后的修改。
+
+同日晚，用户截图显示tangshaokun已标注20／270。正式v1.3接口复查：这是“出现4级重度水华”的类别子集，总账号进度为70／1,099，与迁移前qirz的70／1,099一致，qirz剩余任务为0。证据为`progress-filter-online-verification.json`。`5e85443`已将类别筛选下的文字改为“当前筛选已标注20／270 · 总进度70／1099”；切回全部类别显示账号总进度，固定像素排序保留。
+
+迁移后原qirz的“我的任务”为空，页面初始化调用`setBusy(false)`，继而`render()`访问空`state.regions`，触发截图中的`Cannot read properties of null (reading 'regions')`。同一提交为尚未载入图片的渲染增加空状态处理，禁用保存和编辑控件，保留版本、归属与筛选选择；切换到有图队列后恢复正常。新增回归测试先复现相同异常，修复后前端48项与CPU201项检查通过，6项GPU检查按约定排除。隔离浏览器验证空任务、切到全部加载保存标签、切回空任务、类别进度与总进度的显示，页面无脚本异常且未提交标注写入。
+
+静态HTML／JS已合入R740 main并发布，更新缓存版本号；正式7860返回的脚本与提交文件逐字节一致，无需重启服务。验证记录在`empty-task-node-tests.log`、`empty-task-cpu-tests.log`、`verify-empty-task-browser.mjs`和`empty-task-publish-verification.json`。另一次“分区列表多个、图上像整屏单区”的反馈，用户随后确认是小分区在当前缩放下未看见，未据此修改标签或绘制逻辑。
 
 ## 管理员跨成员改标（2026-11-22，已上线7860）
 

@@ -6,7 +6,7 @@ status: stable
 tags: [cyanobacteria, ordinal-segmentation, evaluation, class-imbalance]
 generated:
   by: agent:jarvis
-  at: '2026-11-20T23:04:30+08:00'
+  at: '2026-11-24T22:43:02+08:00'
 sources:
   - resource: conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251
     author: human:tang-shaokun
@@ -23,6 +23,7 @@ sources:
     title: Adapting performance metrics for ordinal classification to interval scale，2025
   - resource: https://www.mdpi.com/2075-4418/16/17/2752
     title: Ordered ER-IHC Segmentation的不平衡策略对照，2026-08-27
+  - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-deeplab-water-ordinal-metrics
     author: agent:jarvis
     title: 四组冻结预测的逐等级、跨级和空间指标重算
@@ -115,3 +116,20 @@ RPS是预测CDF与真实CDF的平方差，五级时对四个有效阈值取平�
 验证只有一个拍摄日期，4级只出现于一张验证图、两张训练图。优先补充不同日期的重度、无水华及强反光示例。后续按日期或场景分组验证，给出逐日期和逐图分布；统计置信区间应以独立图片或日期组为重采样单位，保留相邻帧相关性，避免将像素当成独立样本。
 
 完整预测、混淆矩阵、逐级与阈值指标在R740实验根`/data1/tsk/cyanobacteria_mae/deeplab-annotation-pilot-20261120/four-group-comparison/`；本机展示副本为`tmp/deeplab-annotation-pilot-20261120/four-group-comparison/`。训练与标注版本进展另见[DeepLab四组实验](../../projects/cyanobacteria/experiments/deeplab-v121.md)。
+
+
+## 185张实验使用的七项汇报口径（2026-11-24）
+
+本人要求新一轮统一报告Macro-MAE、Cumulative mIoU、QWK、SMR、mIoU及中度／重度Recall。本轮统一MAP解码，按同一56张验证图的有效水面0—4级汇总混淆矩阵；背景忽略。数值与选模条件见[185张三组损失实验](../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)。
+
+| 名称 | 本轮计算口径 |
+| --- | --- |
+| Macro-MAE | 对真实0—4级分别算绝对等级误差，再五级等权平均；单位为等级步数 |
+| Cumulative mIoU | 对t=1、2、3、4分别将真实与预测转为“等级≥t”的二值正类，计算TP／(TP＋FP＋FN)，再四阈值平均；同时保留各阈值IoU |
+| QWK | 二次加权Cohen κ；等级差平方作为不一致代价，期望矩阵由真实与预测边际构造 |
+| SMR | 全部有效水面像素中，绝对等级误差≥2的比例；与本文前述“按真实等级均衡的大错分率”分别报告 |
+| mIoU | 先在全验证混淆矩阵计算0—4级各IoU，再五级等权平均 |
+| 中度Recall | 真实3级中预测为3级的比例 |
+| 重度Recall | 真实4级中预测为4级的比例 |
+
+Cumulative mIoU采用上述本轮明确的累计正类IoU定义；每阈值把正负两类IoU再平均属于另一口径，引用或对比外部结果时须先对齐公式。这里五个等级及四阈值均有真实支持；单图缺类继续沿用本文的N/A规则。

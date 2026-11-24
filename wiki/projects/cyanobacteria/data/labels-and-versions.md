@@ -6,7 +6,7 @@ tags: [cyanobacteria, dataset, annotation, labels, versioning]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-23T12:39:46+08:00
+  at: '2026-11-24T22:43:02+08:00'
 sources:
   - resource: ../annotation/history/workspace-20261113-22.md
   - resource: ../experiments/classification-severity-v11.md
@@ -88,6 +88,8 @@ sources:
 | v1.2 | 五级人工标注基线 | 后续训练读取带时点的人工保存快照 |
 | v1.2.1 | 继承88份人标；四组DeepLab各对其余1,112张推理，正式初稿采用CE＋Dice | 11月21日按等级归组，最多含背景6区，等级像素不变 |
 | v1.3 | 11月24日按本人要求覆盖为156张可信人标训练的DeepLab结果；排除杜的标注 | 发布时继承156份人标、导入1,044张待复核预测；详见[本轮协议](../experiments/deeplab-v13-20261124.md) |
+
+11月24日晚，本人确认将v1.2后补14份和v1.3新标15份合并到v1.2，共185份可信人标，按129训练／56验证完成三组损失对照。原qirz的任务和已完成进度已迁到tangshaokun；历史操作者保留。来源、原尺寸像素比例与固定日期划分见[185张实验](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)，账号进度见[多人协作](../annotation/multiuser.md#qirz进度与任务转到tangshaokun2026-11-24)。
 
 v1.2.1的88张和11月24日v1.3的156张均为全量训练，验证与测试清单为空；更早70张快照的43训练／27验证是独立的历史探索。v1.3最初的GPT五图预标已覆盖，五图留出评测仍按原试点的标签与协议回看。详见[分割研究](../segmentation.md)、[自动标注试点](../annotation/auto-annotation-pilot.md)和[工作台版本历史](../annotation/history/workspace-20261113-22.md#分割标注版本2026-11-15)。
 
