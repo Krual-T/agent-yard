@@ -43,6 +43,8 @@ sources:
 
 11月24日本人要求使用孔星宇与qirz的标注重训初步模型，明确排除杜星宇，并要求调大batch、覆盖临时v1.3。DeepLab基线已用156张人标、batch32完成40轮全量训练；正式v1.3继承两人最新156份人标，导入其余1,044张预测，按等级归组。训练标签筛选、检查点、发布与核验见[本轮实验](experiments/deeplab-v13-20261124.md)。本轮沿用全量训练协议，验证与测试清单为空。
 
+同日补跑SORD＋Dice与EMD²＋Dice，同一156张快照、初值、batch32和40轮。SORD在训练集整图mIoU及Macro-MAE上领先，0、1级IoU降低，RPS升高；建议下一步用独立留出数据验证。完整配方、逐级结果与运行产物见[损失对照](../../journal/experiments/2026/11/24/cyanobacteria-sord-emd-dice.md)。
+
 v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点评测保留为[历史实验](annotation/auto-annotation-pilot.md)。在线人工保存数量按实际版本读取。
 
 ## 标注与后续分析
