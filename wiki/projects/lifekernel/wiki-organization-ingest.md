@@ -1,8 +1,8 @@
 ---
 type: Technical Design
 title: LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程
-description: 明确来源摘要、可复用知识、过程记录和 RustFS 原件的分工，设计目录迁移、定期归档与接收材料流程
-status: draft
+description: Wiki 现行目录、RustFS 原件接收与回读、周期整理归档及迁移验收和回滚入口
+status: stable
 tags: [lifekernel, wiki, ingest, rustfs, knowledge-management]
 sources:
   - id: owner-request-20261124
@@ -22,7 +22,7 @@ generated:
 
 # LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程
 
-本文面向汤少坤和后续实施 Agent。汤少坤已在2026年11月24日以“go”批准实施，目录、消费者和规则已在任务工作树完成迁移；交付验收见文末。需求来自2026年11月24日的当前对话；仓库取证基线为 ThinkPad 上 LifeKernel `main@1487043c`。设计分支为 `user/tangshaokun/wiki-ingest-design`，实施分支为 `user/tangshaokun/wiki-layout-ingest`。
+本文面向汤少坤和后续维护 Agent。汤少坤已在2026年11月24日以“go”批准实施，目录、消费者和规则已合入 ThinkPad 上 LifeKernel 的本地 main，并完成入口核验与调度恢复；交付验收见文末。需求来自2026年11月24日的当前对话；初始取证基线为 `main@1487043c`。设计分支为 `user/tangshaokun/wiki-ingest-design`，实施分支为 `user/tangshaokun/wiki-layout-ingest`。
 
 ## 目标与目录职责
 
@@ -187,7 +187,7 @@ Wiki 的正式日常记录、摘要和知识正文继续保留于 Git。RustFS �
 
 ## 2026年11月24日实施验收
 
-实施在 ThinkPad 的独立工作树完成，基线为 `ef091e4d`；本地交付分支为 main。迁移清单、复盘回归与[本次维护记录](../../journal/maintenance/2026/11/24/wiki-layout-ingest.md)保存具体范围和证据。日常记录统一为 `journal/days/YYYY/MM/DD/`，原有研究正文分流到 topics、projects 和 journal。
+实施在 ThinkPad 的独立工作树完成，基线为 `ef091e4d`；迁移及同期 main 成果已通过 `2f396cdd` 集成到本地 main。迁移清单、330项相关回归与[本次维护记录](../../journal/maintenance/2026/11/24/wiki-layout-ingest.md)保存具体范围和证据。日常记录统一为 `journal/days/YYYY/MM/DD/`，原有研究正文分流到 topics、projects 和 journal。主目录的旧待聊恢复、新路径生成和 RustFS 固定版本回读均通过，4个原有 Yard 复盘任务已恢复启用。
 
 Using Wiki 已增加 ingest；原件上传复用现有 object_store，不增加后台服务。首份[知识蒸馏论文摘要](../../sources/papers/hinton-2015-distilling.md)保留已读范围与接续位置，原文 PDF 在 RustFS 的固定版本完整回读一致，相同材料重试复用同一版本，不同字节的不可变重试被拒绝。周整理和月归档使用现有复盘入口，月归档按明确结项依据执行。
 
