@@ -6,7 +6,7 @@ tags: [datgs, ai4ss, darpa, parsing, ocr, technical-design]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T21:34:02+08:00
+  at: 2026-11-24T22:20:48+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
@@ -91,13 +91,21 @@ sources:
 
 ### 提交与开发机运行
 
-2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`，领先1个提交、落后0个提交，没有合并冲突。当前均为 `UNDER_REVIEW`；尚待评审批准，未合并。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
+2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`；后端领先1个提交，前端后续侧栏调整后领先2个提交，两端落后0个提交，没有合并冲突。当前均为 `UNDER_REVIEW`；尚待评审批准，未合并。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
 
 本轮代码已从任务工作树启动。[开发机运行记录](../development-workflow.md#11月24日darpa解析开发环境启动)保存实际提交、5000/5006入口、专用worker、消息库隔离、历史迁移登记修正、数据数量及维护位置。
 
 同日按本人提供的新凭据，在后端解析工作树的 `.env` 配置Paddle地址、API key和可信源；配置文件权限为0600，并由Git忽略。完整 `load_settings` 加载通过，使用保存后的配置实际识别合成图片成功，耗时约2.3秒。工作树配置副本停用了已废弃的 `KNOWLEDGE_SUMMARY_MODEL_ID`；密钥与地址不写入本文或Git。验证回执位于任务树 `.test-impact/paddle-key-validation.json`。
 
 原主目录的旧代码与环境文件保留；当前API及worker读取任务工作树中已验证的Paddle配置。启动后确认默认VLM与ASR模型可从现有目录解析且凭据已配置。真实服务测试使用显式加载的已授权配置及合成/公开样本。LibreOffice、Java和解析Python依赖已在开发机验证，运行环境需保持这些依赖。
+
+### 后续侧栏与知识素材管理页调整
+
+同日晚间，本人根据截图要求删除“知识素材”的设置按钮及独立管理页，并将“我的项目”“知识素材”分组标题和条目以空间名称的左边界对齐，取消额外层级缩进。本人随后明确：两个分组标题用灰色，内部项目和素材条目用黑色。首页和对话空间面板均按此调整，保留分组折叠、项目创建、选中状态及素材预览。
+
+旧素材管理页面、对话侧栏的管理跳转及对应URL映射已删除。收藏成功后关闭收藏弹窗，继续留在当前对话，素材列表按既有缓存刷新；空间资料页继续提供解析配置。旧页专有的编辑、Wiki设置及片段启停界面和对应页面测试随之退役。
+
+此次75项定向回归通过：8个测试文件65项，组件配置下选中10项，另36项因筛选未执行。类型检查通过，修改源码ESLint无error，CSS对照无新增Stylelint诊断；正式客户构建通过并更新开发机前端。颜色、缩进和悬停效果仍待浏览器人工验收。前端提交为 `3ecdb0f34aea59483acaa55364d1a314c79b25fe`，已推送同一PR；实际构建和运行版本见[开发机记录](../development-workflow.md#11月24日darpa解析开发环境启动)。
 
 ## 固定版本与当前缺口
 
