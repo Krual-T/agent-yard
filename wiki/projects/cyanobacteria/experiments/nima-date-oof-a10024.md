@@ -46,7 +46,7 @@ sources:
 
 ## 末轮路由与固定专家的理论上限
 
-**最终状态（11 月 23 日 10:00）：** 末轮与折内最佳的正式实验均已完成。固定正式专家时，两次都未稳定超过场景直连；额外把选人训练限制到同样的 8 天，并在每组内固定三位临时专家，也未见稳定增益。专家训练条件、六种选人办法的差异、两套正式结果和四行组内配对分数见[新旧路由公平性审计](../../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。未启封测试集。
+**最终状态（11 月 23 日 10:00）：** 末轮与折内最佳的正式实验均已完成。固定正式专家时，两次都未稳定超过场景直连；额外把选人训练限制到同样的 8 天，并在每组内固定三位临时专家，也未见稳定增益。专家训练条件、六种选人办法的差异、两套正式结果和四行组内配对分数见[新旧路由公平性审计](../../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。未启封测试集。
 
 11 月 23 日 09:26，第 20 轮教师的四组路由全部完成；折内 Macro-F1 最佳教师另成一套，后续矩阵和四组路由也已完成。两套沿用 6,390 张开发变体、18 张重度来源和 42／43／44 三个配对种子。[最终上限与路由汇总](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/nima-oof-a10024-summary/latest.md?versionId=620a08cc-7e85-45f0-9c90-57882c0030c2)保存10:00的两套最终结果。
 

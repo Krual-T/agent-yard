@@ -149,13 +149,13 @@ def parse_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
 
 
 def day_output_paths(report_root: Path, target: date) -> tuple[Path, Path]:
-    parent = report_root / "days" / f"{target:%Y}" / f"{target:%m}" / target.isoformat()
+    parent = report_root / "days" / f"{target:%Y}" / f"{target:%m}" / f"{target:%d}"
     return parent / "facts.md", parent / "analysis.md"
 
 
 def daily_evidence_root(report_root: Path) -> Path:
     """Keep the real Wiki free of raw evidence; scratch bundles remain isolated."""
-    if report_root.name == "logs" and report_root.parent.name == "wiki":
+    if report_root.name in {"journal", "logs"} and report_root.parent.name == "wiki":
         from daily_storage import LOCAL_ROOT
         return report_root.parent.parent / LOCAL_ROOT
     return report_root / "evidence/daily"
@@ -163,7 +163,7 @@ def daily_evidence_root(report_root: Path) -> Path:
 
 def daily_evidence_dir(report_root: Path, target: date) -> Path:
     root = daily_evidence_root(report_root)
-    if report_root.name == "logs" and report_root.parent.name == "wiki":
+    if report_root.name in {"journal", "logs"} and report_root.parent.name == "wiki":
         return root / f"{target:%Y/%m/%d}"
     return root / f"{target:%Y/%m}" / target.isoformat()
 
@@ -181,7 +181,7 @@ def resolve_stored_path(project: Path, value: str | Path) -> Path:
         raise ValueError("a resource URI is not a local evidence path")
     from daily_storage import LOCAL_ROOT, OBJECT_ROOT
     daily_prefixes = (LOCAL_ROOT + "/", "tmp/periodic-review/daily_log/", OBJECT_ROOT + "/", "data/daily_log/")
-    for prefix in (*daily_prefixes, "feishu/logs/", "wiki/logs/"):
+    for prefix in (*daily_prefixes, "feishu/logs/", "wiki/logs/", "wiki/journal/"):
         marker = "/" + prefix
         if raw.startswith(prefix):
             relative = raw
@@ -195,13 +195,21 @@ def resolve_stored_path(project: Path, value: str | Path) -> Path:
                 target = date.fromisoformat(tail[2])
                 suffix = "/".join(tail[3:])
                 if suffix == "review/reflection.md":
-                    return reflection_path(project / "wiki/logs", target)
+                    return reflection_path(project / "wiki/journal", target)
                 return project / LOCAL_ROOT / f"{target:%Y/%m/%d}" / suffix
         elif relative.startswith("feishu/logs/") and not relative.startswith("feishu/logs/evidence/"):
-            return project / "wiki/logs" / relative.removeprefix("feishu/logs/")
+            relative = "wiki/logs/" + relative.removeprefix("feishu/logs/")
         for daily_prefix in daily_prefixes:
             if relative.startswith(daily_prefix):
                 return project / LOCAL_ROOT / relative.removeprefix(daily_prefix)
+        if relative.startswith(("wiki/logs/", "wiki/journal/")):
+            relative = re.sub(r"^wiki/(?:logs|journal)/", "wiki/journal/", relative)
+            match = re.match(r"wiki/journal/days/(\d{4})/(\d{2})/(\d{4}-\d{2}-\d{2})(/.*)?$", relative)
+            if match:
+                target = date.fromisoformat(match[3])
+                if (target.year, target.month) != (int(match[1]), int(match[2])):
+                    raise ValueError("stored Wiki day path does not match its date")
+                relative = f"wiki/journal/days/{target:%Y/%m/%d}" + (match[4] or "")
         return project / relative
     return project / value
 

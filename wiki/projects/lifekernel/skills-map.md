@@ -68,7 +68,7 @@ sources:
 
 `find-methodology` 已由用户级迁入项目，`research` 保持名称与通用调研职责。`presentation-style` 原名 `output-style`。两项本地第三方安装随目录迁移，新的工作树需要另行准备；当前任务工作树已复制入口和资源用于验证。产品隐藏参考库继续保持固定版本、本地安装和独立许可边界。
 
-PyTorch 的来源和同日项目级迁移见[安装记录](../../research/pytorch-engineering-skills/调研报告.md#改为-lifekernel-项目级启用同日)。其他用户级和插件入口保持原有作用域，见后文。
+PyTorch 的来源和同日项目级迁移见[安装记录](../../topics/ml/pytorch-engineering.md#改为-lifekernel-项目级启用同日)。其他用户级和插件入口保持原有作用域，见后文。
 
 ## find-methodology 当前保存的内容
 

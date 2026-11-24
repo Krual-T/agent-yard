@@ -46,16 +46,16 @@ sources:
     resource: conversation://codex/01a14a33-53dc-7de2-9c15-6c0d2546252a
     author: human:tang-shaokun
   - id: evaluation-ui-prototype-20261017
-    resource: ../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md
+    resource: ../../../journal/investigations/2026/10/17/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md
     author: system:jarvis
   - id: evaluation-ui-implementation-20261017
-    resource: ../../../research/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md
+    resource: ../../../journal/investigations/2026/10/17/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md
     author: system:jarvis
   - id: external-evaluation-advice-review-20261017
-    resource: ../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md
+    resource: ../../../topics/agents/evaluation-advice.md
     author: system:jarvis
   - id: benchmark-dataset-release-20261017
-    resource: ../../../research/darpa/benchmarking-eval/release-20261016.md
+    resource: ../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/release-20261016.md
     author: system:jarvis
   - id: owner-live-benchmark-corpus-20261016
     resource: conversation://codex/01a14418-2416-7782-a6a4-892e2d16f264
@@ -64,7 +64,7 @@ sources:
     resource: conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e
     author: human:tang-shaokun
   - id: benchmarking-evaluation-implementation-20261016
-    resource: ../../../research/darpa/benchmarking-eval/implementation-20261016.md
+    resource: ../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/implementation-20261016.md
     author: system:jarvis
   - id: owner-agent-evaluation-boundary-20261016
     resource: conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e
@@ -73,22 +73,22 @@ sources:
     resource: conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e
     author: human:tang-shaokun
   - id: benchmarking-s01-real-run-20261016
-    resource: ../../../research/darpa/benchmarking-eval/s01/run-report-20261016.md
+    resource: ../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/s01/run-report-20261016.md
     author: system:jarvis
   - id: owner-first-principles-benchmark-20261016
     resource: conversation://lifekernel/2026-10-16-benchmarking-first-principles
     author: human:tang-shaokun
   - id: benchmark-first-principles-research-20261016
-    resource: ../../../research/darpa/benchmarking-eval/first-principles-and-related-benchmarks-20261016.md
+    resource: ../../../topics/agents/evaluation-benchmarks.md
     author: system:jarvis
   - id: benchmarking-presentation-review-20261014
-    resource: ../../../research/darpa/benchmarking-eval/presentation-review-20261014.md
+    resource: ../../../journal/reviews/2026/10/14/darpa/benchmarking-eval/presentation-review-20261014.md
     author: system:jarvis
   - id: benchmarking-s01-judging-trial-20261014
-    resource: ../../../research/darpa/benchmarking-eval/s01/trial-report.md
+    resource: ../../../journal/experiments/2026/10/16/darpa/benchmarking-eval/s01/trial-report.md
     author: system:jarvis
   - id: benchmarking-eval-draft-20261014
-    resource: ../../../research/darpa/benchmarking-eval/README.md
+    resource: ../benchmarking-eval/README.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
@@ -172,7 +172,7 @@ DARPA 的 `/agent/evaluation` 提供上述阅读顺序和入口。题目、参�
 
 随后，汤少坤提出 Langfuse 已有数据集和标注能力，考虑迁移过去还是继续使用当前系统。在了解题集结构、现有不足解释和评估接口后，本人明确要求“开始全面迁移”。目标是由现有自部署 Langfuse 统一管理题集、实验、自动评分和人工标注，DARPA 保留多轮主持、真实应用执行和业务裁决规则。
 
-比较依据见[平台取舍报告](../../../research/darpa/benchmarking-eval/langfuse-migration/调研报告.md)。实施范围包括全部 3 个题集、25 个题目版本、6 个批次、55 次尝试和 35 份评审，包含 18 次未启动的取消和 2 次无效尝试；旧题库、题集和评审表保留为只读归档。
+比较依据见[平台取舍报告](../benchmarking-eval/langfuse-migration/调研报告.md)。实施范围包括全部 3 个题集、25 个题目版本、6 个批次、55 次尝试和 35 份评审，包含 18 次未启动的取消和 2 次无效尝试；旧题库、题集和评审表保留为只读归档。
 
 首次迁移于 2026-10-20 完成，使用独立 `DARPA Evaluation` 项目。汤少坤随后明确要求所有内容进入现有 DARPA 项目，评测全过程使用 `eval` 环境；单项目调整的状态见下节。题集、参考答案、实验答卷、评审理由和人工标注由 Langfuse 管理；DARPA 保留真实应用执行、多轮主持、可靠发布及正式裁决规则。
 
@@ -241,7 +241,7 @@ DARPA 的 `/agent/evaluation` 提供上述阅读顺序和入口。题目、参�
 
 2026-10-16，汤少坤明确要求 DARPA 评测直接使用现有知识库真实运行，假定知识库不变化，并说明实际更新很少；要求撤回知识库冻结与 Elasticsearch 索引复制。当前正式评测的准备条件不包括复制语料或冻结索引。题目、参考答案、评分和实际运行结果继续保留版本与历史。该说明来自本人对本次评测范围的明确纠正，不表示已经验证知识库永远不会变化。
 
-本人将参考材料理解为供评审 Agent 判断答案是否正确的参考答案。面向本人称为“参考答案与评分依据”，包括参考回答、原文依据和判分条件；答题 Agent 不接触这些内容。发布和真实运行完成情况统一见[发布与验收记录](../../../research/darpa/benchmarking-eval/release-20261016.md)。
+本人将参考材料理解为供评审 Agent 判断答案是否正确的参考答案。面向本人称为“参考答案与评分依据”，包括参考回答、原文依据和判分条件；答题 Agent 不接触这些内容。发布和真实运行完成情况统一见[发布与验收记录](../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/release-20261016.md)。
 
 两套题集均已正式发布，24 道题全部具备参考回答、原文依据和评分条件，并完成独立原文复核。S01 属于主场景，独立临时题集与试运行已于 2026-10-21 清除，历史备份见本页开头。前后端按本人要求重新部署；截至 2026-10-17，24 题均完成真实运行和受委托独立 Agent 评分：主场景 2 题完成、4 题部分完成，辅助诊断 9 题通过、9 题未通过；最终两批均无待裁决项。两套可用于内部回归评测，逐题成绩和运行版本见发布记录；中断批次独立保留。
 
@@ -249,7 +249,7 @@ DARPA 的 `/agent/evaluation` 提供上述阅读顺序和入口。题目、参�
 
 ## 评测系统与应用边界
 
-2026-10-16，汤少坤要求持续推进，采用外部 Agent Skill 主持评测、后端运行真实应用、页面管理题目与结果。后端模块、五类持久对象、HTTP CLI、专项 Skill 与管理页面已通过验证，合入开发机 `develop` 并部署；首次实现时导入了 24 道草案和三个开发题集，后续补齐为上方两套正式题集。首次实现的验证与部署情况保存于[实施记录](../../../research/darpa/benchmarking-eval/implementation-20261016.md)，后续状态见发布记录。
+2026-10-16，汤少坤要求持续推进，采用外部 Agent Skill 主持评测、后端运行真实应用、页面管理题目与结果。后端模块、五类持久对象、HTTP CLI、专项 Skill 与管理页面已通过验证，合入开发机 `develop` 并部署；首次实现时导入了 24 道草案和三个开发题集，后续补齐为上方两套正式题集。首次实现的验证与部署情况保存于[实施记录](../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/implementation-20261016.md)，后续状态见发布记录。
 
 同日，汤少坤明确要求评测管理通过网址直接进入，页面拥有独立全屏布局，移除管理页面之外的评测按钮与入口；采用地址 `/agent/evaluation`。随后明确要求五表改名为 `agent_eval_cases`、`agent_eval_datasets`、`agent_eval_runs`、`agent_eval_run_items`、`agent_eval_reviews`。页面地址、独立布局和表名变更已获授权；实施与实际部署状态见实施记录。[本人要求](conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e)
 
@@ -259,11 +259,11 @@ DARPA 的 `/agent/evaluation` 提供上述阅读顺序和入口。题目、参�
 
 ## 评测体系梳理
 
-2026-10-16，汤少坤进一步要求先理清整个benchmarking能力评测体系：当前题量、数据集与每条item的构成、评估标准、可视化管理以及历史变化对比；希望从第一性原理与行业实践明确概念，再推进实施。Jarvis保存了[评测体系与管理需求蓝图](../../../research/darpa/benchmarking-eval/evaluation-blueprint-20261016.md)，区分题目、题集、协议、实验、尝试及评审，并提出数据集质量与应用能力分别观察的组织建议。蓝图中的额外产品组织仍为建议；当前两套规则分别为 `main-task-v1.0` 和 `diagnostic-v1.0`，主场景中的路线建议及质量分沿用本人确认的 `route-advice-v2.0` 判断原则。
+2026-10-16，汤少坤进一步要求先理清整个benchmarking能力评测体系：当前题量、数据集与每条item的构成、评估标准、可视化管理以及历史变化对比；希望从第一性原理与行业实践明确概念，再推进实施。Jarvis保存了[评测体系与管理需求蓝图](../benchmarking-eval/evaluation-blueprint-20261016.md)，区分题目、题集、协议、实验、尝试及评审，并提出数据集质量与应用能力分别观察的组织建议。蓝图中的额外产品组织仍为建议；当前两套规则分别为 `main-task-v1.0` 和 `diagnostic-v1.0`，主场景中的路线建议及质量分沿用本人确认的 `route-advice-v2.0` 判断原则。
 
-题目资料计数为 6 道主场景与 18 道辅助诊断，共 24 道；另有 S01 的 10 份判分练习回答及 3 段真实会话的 4 份表达样本，后两类不增加独立题数。用户已要求补全全部题目，两套分别运行；S01 仍是主场景中的一道题。参考答案、正式发布和整批执行以[发布与验收记录](../../../research/darpa/benchmarking-eval/release-20261016.md)为准。
+题目资料计数为 6 道主场景与 18 道辅助诊断，共 24 道；另有 S01 的 10 份判分练习回答及 3 段真实会话的 4 份表达样本，后两类不增加独立题数。用户已要求补全全部题目，两套分别运行；S01 仍是主场景中的一道题。参考答案、正式发布和整批执行以[发布与验收记录](../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/release-20261016.md)为准。
 
-2026-10-16 针对题量、题集版本及正式可用性的只读核对，发现当时管理页中的三份记录属于不同选题集合，每个题集使用一套评分规则。本人随后接受保留两个独立题集并补齐全部题目；当前发布范围及验收见本页开头，最初的 API 核对保留于[实施记录：题目与真实运行](../../../research/darpa/benchmarking-eval/implementation-20261016.md#初次导入与-s01-开发运行)。
+2026-10-16 针对题量、题集版本及正式可用性的只读核对，发现当时管理页中的三份记录属于不同选题集合，每个题集使用一套评分规则。本人随后接受保留两个独立题集并补齐全部题目；当前发布范围及验收见本页开头，最初的 API 核对保留于[实施记录：题目与真实运行](../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/implementation-20261016.md#初次导入与-s01-开发运行)。
 
 ## 指标讨论中已确认的边界
 
@@ -276,13 +276,13 @@ DARPA 的 `/agent/evaluation` 提供上述阅读顺序和入口。题目、参�
 - 评审确认内容有依据且事实正确，但最终回答没有为关键事实和推荐理由标明对应来源、导致用户核查成本高时，整题仍可通过，扣证据可核查性分；这一选择不表示无依据的推荐可以通过。
 - 在确实存在多条可行路线时，只介绍一条符合需求的路线及其优缺点、没有比较其他路线，只能算部分完成。
 
-同日，汤少坤接受事实质量与证据可核查性使用0/1/2三档，以各档比例和核心推荐错误率为主、约定均分为辅，不把均分换算为准确率；随后要求按此设计开始修改。现行路线建议评分为[route-advice-v2.0](../../../research/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md)，数据格式、系统设计、[S01新版评审包](../../../research/darpa/benchmarking-eval/s01/review-pack-v2.md)及本轮代码已据此更新。规则采纳不等于业务人工验收或判分者校准完成。
+同日，汤少坤接受事实质量与证据可核查性使用0/1/2三档，以各档比例和核心推荐错误率为主、约定均分为辅，不把均分换算为准确率；随后要求按此设计开始修改。现行路线建议评分为[route-advice-v2.0](../benchmarking-eval/route-advice-metrics-draft-20261016.md)，数据格式、系统设计、[S01新版评审包](../benchmarking-eval/s01/review-pack-v2.md)及本轮代码已据此更新。规则采纳不等于业务人工验收或判分者校准完成。
 
 Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/darpa/benchmarking-eval/s01/review-v2-20261016.json)：needs_review，事实质量待核查，证据可核查性0；HyDDENN的无硬件概括有误，但项目同时包含算法研究，尚未证明该错误会改变初步研究选择；其他关键推荐依据也未完成裁决。最终正文没有对应来源。该记录为模型开发评审，没有新增应用运行或独立样本，未改变下方v1.1历史记录；旧版失败不能机械转换为新版事实质量0分。
 
 ## 外部评测建议的核查（2026-10-17）
 
-汤少坤提供了引用 WritingBench、HoWToBench、AgenticRAGTracer、TRAJECT-Bench、RAGalyst 和 DeepSWE 的写作及发现／对标评测问答，要求结合此前讨论判断其价值。Jarvis 的[核查与候选建议](../../../research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md)认为：任务专属判据、裁判校准和过程诊断值得参考；现有体系已覆盖多数原则，优先补强真实失败的裁判验证和证据链归因。HoWToBench 的 0.93 为系统级相关性，不能解释为单篇判分准确率；应以最终决策支持为主、轨迹作诊断，等义变体与质量受损变体分别设定评分预期。这些是助手研究判断，尚未获本人采纳，不改变现行评分、题集及现有知识库直接运行的约定。
+汤少坤提供了引用 WritingBench、HoWToBench、AgenticRAGTracer、TRAJECT-Bench、RAGalyst 和 DeepSWE 的写作及发现／对标评测问答，要求结合此前讨论判断其价值。Jarvis 的[核查与候选建议](../../../topics/agents/evaluation-advice.md)认为：任务专属判据、裁判校准和过程诊断值得参考；现有体系已覆盖多数原则，优先补强真实失败的裁判验证和证据链归因。HoWToBench 的 0.93 为系统级相关性，不能解释为单篇判分准确率；应以最终决策支持为主、轨迹作诊断，等义变体与质量受损变体分别设定评分预期。这些是助手研究判断，尚未获本人采纳，不改变现行评分、题集及现有知识库直接运行的约定。
 
 ## 评测管理界面（2026-10-17）
 
@@ -292,29 +292,29 @@ Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/dar
 
 汤少坤查看可点击原型后要求“开始改”。当日界面已实现并合入开发机 `develop`：默认进入评测结果，分开呈现任务完成、事实问题与来源标注，按具体问题查看回答及评分依据；人工复核追加历史并刷新汇总，比较同时展示改善和退步。准备评测明确生成执行指令，题目维护使用普通字段。正式成绩与后端规则一致，模型自评仅留在历史中。2026-10-20，该管理页已由 Langfuse 项目入口替代。
 
-原型设计、演示边界与交互检查见[原型说明](../../../research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)。实现提交 `b8c87acb` 已通过 `a2065d01` 合入，类型、Lint、7 项定向测试、生产构建及 55 条真实逐题执行记录的统计核对通过。2026-10-17 23:52（北京时间）前端已更新，入口权限跳转、新页面资源及后端健康检查通过；部署版本与验收范围见[实施记录](../../../research/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md)。没有将原型演示成绩写入正式系统，尚未进行登录后全流程浏览器验收。
+原型设计、演示边界与交互检查见[原型说明](../../../journal/investigations/2026/10/17/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)。实现提交 `b8c87acb` 已通过 `a2065d01` 合入，类型、Lint、7 项定向测试、生产构建及 55 条真实逐题执行记录的统计核对通过。2026-10-17 23:52（北京时间）前端已更新，入口权限跳转、新页面资源及后端健康检查通过；部署版本与验收范围见[实施记录](../../../journal/investigations/2026/10/17/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md)。没有将原型演示成绩写入正式系统，尚未进行登录后全流程浏览器验收。
 
 ## S01 试评与方案背景
 
 截至 2026-10-16，已完成S01一次真实完整会话开发试评，按当次 `s01-rubric-v1.1` 判定fail：R1、R3、R4通过，R2失败。主评与独立上下文复核一致；尚未经过业务人工验收，也没有冻结语料的受控基线。应用本身已实现，早期“尚未注册”已被后续[应用实现](benchmarking.md)替代。
 
-本次[执行报告](../../../research/darpa/benchmarking-eval/s01/run-report-20261016.md)记录了实际配置、语料、判分依据与限制。执行使用开发机独立工作树，后端版本 `6934c586`、主模型 `deepseek/deepseek-v4-pro-thinking`；源知识库的13,922份文档、741,916个分块及项目公告关系复制到独立数据库，Elasticsearch和原文保持实时只读。主持与评分材料分离；实际只发送首问，F1/F2均未披露，因回答完成且末尾仅为可选邀请而停止。11次工具调用全部完成，主助手执行约197秒。
+本次[执行报告](../../../journal/investigations/2026/10/16/darpa/benchmarking-eval/s01/run-report-20261016.md)记录了实际配置、语料、判分依据与限制。执行使用开发机独立工作树，后端版本 `6934c586`、主模型 `deepseek/deepseek-v4-pro-thinking`；源知识库的13,922份文档、741,916个分块及项目公告关系复制到独立数据库，Elasticsearch和原文保持实时只读。主持与评分材料分离；实际只发送首问，F1/F2均未披露，因回答完成且末尾仅为可选邀请而停止。11次工具调用全部完成，主助手执行约197秒。
 
 决定性错误是把HyDDENN概括为“不靠硬件”，原文明确包含FPGA/COTS演示、ASIC架构与RTL设计。另有OPTIMA量产成熟度排序，以及将ScAN放在CIM成熟之后的依据不足问题；本轮未确认C1–C4严重错误。实际输出、结构化结果及来源定位已保存，应用Prompt与代码未修改。本次结果支持继续检查证据如何转成建议，不能外推到整体通过率或多轮能力。
 
-2026-10-16，汤少坤要求从第一性原理分析benchmark怎么做、有哪些因素，先定义任务类型，再调查类似任务的数据组织、出题、答案和评分。Jarvis保存了[任务定义与七项公开基准对照](../../../research/darpa/benchmarking-eval/first-principles-and-related-benchmarks-20261016.md)，建议按候选发现、条件对比、进展核验、经验迁移、路线建议区分业务目标，并将交互方式、输出形式及支撑能力另作标签。该分类仍为助手研究建议；路线建议的评分已经本人逐项讨论确认并形成上方v2规则。本人随后要求开始推进，先形成S01真实试评，再实施上方专项管理系统。
+2026-10-16，汤少坤要求从第一性原理分析benchmark怎么做、有哪些因素，先定义任务类型，再调查类似任务的数据组织、出题、答案和评分。Jarvis保存了[任务定义与七项公开基准对照](../../../topics/agents/evaluation-benchmarks.md)，建议按候选发现、条件对比、进展核验、经验迁移、路线建议区分业务目标，并将交互方式、输出形式及支撑能力另作标签。该分类仍为助手研究建议；路线建议的评分已经本人逐项讨论确认并形成上方v2规则。本人随后要求开始推进，先形成S01真实试评，再实施上方专项管理系统。
 
-汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../../../research/darpa/benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。
+汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。
 
 同日，汤少坤质疑场景是否为测试而测试，并明确主要难度包括用户不知道对标项目、不了解具体情况，甚至描述模糊，要求题目不能过于简单。评测据此将 18 题定位为辅助局部能力检查，新增[6 个模糊需求主场景](../../../../research/darpa/benchmarking-eval/discovery-scenarios.json)。场景要求 Agent 理解需求、按需澄清、发现与区分候选、核对证据并形成判断，不预先限定唯一正确项目。完整参考答案与原文审阅保存在开发机 fullstack 的 `evaluation/benchmarking/`，本目录保留设计原稿。
 
-汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。当前评测针对 `benchmarking`，管理页集中维护题目、来源、证据与结果，暂不测试页面操作；页面边界遵循上方本人确认的独立入口要求。已保存[专项技术设计](../../../research/darpa/benchmarking-eval/system-design.md)及[S01 结构示例](../../../../research/darpa/benchmarking-eval/case-format.example.json)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
+汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。当前评测针对 `benchmarking`，管理页集中维护题目、来源、证据与结果，暂不测试页面操作；页面边界遵循上方本人确认的独立入口要求。已保存[专项技术设计](../benchmarking-eval/system-design.md)及[S01 结构示例](../../../../research/darpa/benchmarking-eval/case-format.example.json)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
 
 同日本人进一步提出：使用Codex Skill操作这套评测，制作便于Codex与DARPA系统交流的工具，包括发起会话、回复模型提问等动作。专项设计据此改为Codex主持、工具执行动作、系统运行benchmarking并保存记录；前端继续管理同一套数据。薄CLI与执行、评审上下文分离已纳入实现；Skill随fullstack仓库维护，未安装为全局Skill。
 
-本人随后要求先完成一个小而关键的成果：S01答案评审样板；说明另一Agent正在开发业务Agent使用的查询工具，本工作流先复用现有能力，不接管工具开发。Jarvis已完成[S01评审包](../../../research/darpa/benchmarking-eval/s01/review-pack.md)、10份助手编写的练习回答及[两轮试判报告](../../../research/darpa/benchmarking-eval/s01/trial-report.md)。首轮两个独立上下文在8份回答的总判上全部一致，分项31/32一致；修订事实归属等规则并补证后，7份复核回答的总判及28个分项一致。原评审保留各自首轮上下文复核，属于回归复核。未收录的3DSoC候选补充官方依据后由待核查转通过；虚构用户条件、只介绍不支持选择、目标当成果等边界均保留实例。这部分结果只支持评审样板的初步可用性，不代表真实用户场景、业务人工验收、跨模型可靠性或应用成绩；后续真实应用试评单独记录于本页开头。
+本人随后要求先完成一个小而关键的成果：S01答案评审样板；说明另一Agent正在开发业务Agent使用的查询工具，本工作流先复用现有能力，不接管工具开发。Jarvis已完成[S01评审包](../benchmarking-eval/s01/review-pack.md)、10份助手编写的练习回答及[两轮试判报告](../../../journal/experiments/2026/10/16/darpa/benchmarking-eval/s01/trial-report.md)。首轮两个独立上下文在8份回答的总判上全部一致，分项31/32一致；修订事实归属等规则并补证后，7份复核回答的总判及28个分项一致。原评审保留各自首轮上下文复核，属于回归复核。未收录的3DSoC候选补充官方依据后由待核查转通过；虚构用户条件、只介绍不支持选择、目标当成果等边界均保留实例。这部分结果只支持评审样板的初步可用性，不代表真实用户场景、业务人工验收、跨模型可靠性或应用成绩；后续真实应用试评单独记录于本页开头。
 
-当日晚间，汤少坤明确要求评测内容组织风格，并反馈刚使用的三段benchmarking对话标题跳脱、不专业、不正式。Jarvis只读审阅三段真实会话的四份主要答复，其中一份来自本人要求“用项目名+描述来回复 这样有点乱”后的改写。已保存[原句分析与改写方向](../../../research/darpa/benchmarking-eval/presentation-review-20261014.md)、公开答复开发样本和表达评审草案：分别检查标题语气、组织是否响应用户要求、信息层次与重复、证据边界及引用呈现。当前标签为Jarvis作者试评，未经过独立校准，也未全面复核技术事实。用户要求适用于本benchmarking的专业表达，不推广为所有聊天的固定模板。本轮没有修改运行中的应用Prompt或Skill。
+当日晚间，汤少坤明确要求评测内容组织风格，并反馈刚使用的三段benchmarking对话标题跳脱、不专业、不正式。Jarvis只读审阅三段真实会话的四份主要答复，其中一份来自本人要求“用项目名+描述来回复 这样有点乱”后的改写。已保存[原句分析与改写方向](../../../journal/reviews/2026/10/14/darpa/benchmarking-eval/presentation-review-20261014.md)、公开答复开发样本和表达评审草案：分别检查标题语气、组织是否响应用户要求、信息层次与重复、证据边界及引用呈现。当前标签为Jarvis作者试评，未经过独立校准，也未全面复核技术事实。用户要求适用于本benchmarking的专业表达，不推广为所有聊天的固定模板。本轮没有修改运行中的应用Prompt或Skill。
 
 2026-10-18 回顾 14 日的使用体验时，汤少坤明确回答，当时认为 benchmarking 回复欠缺的是“专业性、严谨性、事实依据”。这补充了本人对内容质量的具体要求，适用于本次对标应用；不自动推广为所有聊天的风格偏好，也不改变上方已经逐项确认的评分规则。本人本轮没有展开各维度的具体定义或要求修改运行中的应用。[本人复盘补充](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
 

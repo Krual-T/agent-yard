@@ -28,15 +28,15 @@ sources:
 | [v1.1.1 E0重训](classification-v111-e0.md) | v1.1.1 → v1.1.1；710原图验证 | 28轮早停；Macro-MAE最优0.175158（16轮），F1最优80.6302%（17轮） |
 | [v1.1.1八项损失](classification-v111-losses.md) | v1.1.1 → v1.1.1；同一710原图验证，seed42 | 八项均有最终双best报告；NIMA最高F1 82.6054%，CORN最低Macro-MAE 0.157393 |
 | [v1.1.1 NIMA专家与pooled](classification-v111-nima-experts.md) | v1.1.1 → v1.1.1；同场景2,130变体或全场景6,390变体 | 暗光／低对比／反光8／15／13轮，pooled14轮；不同评价范围分别报告 |
-| [NIMA正式路由导出审计](../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md) | v1.1.1 → v1.1.1；固定专家，6,390开发变体 | Macro-MAE选模路由F1 77.63%，pooled77.79%，路由重度召回85.80% |
+| [NIMA正式路由导出审计](../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md) | v1.1.1 → v1.1.1；固定专家，6,390开发变体 | Macro-MAE选模路由F1 77.63%，pooled77.79%，路由重度召回85.80% |
 | [v1.1.2 NIMA原图重训](classification-v112-nima.md) | v1.1.2 → v1.1.2；710原图验证 | 25轮早停；F1最佳88.6787%（19轮），Macro-MAE最佳0.102491（13轮） |
-| [旧预测按新标签重评分](../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md) | 固定v1.1.1专家／路由 → v1.1.3标签 | 只改变计分标签；结果与重新训练分开记录 |
+| [旧预测按新标签重评分](../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md) | 固定v1.1.1专家／路由 → v1.1.3标签 | 只改变计分标签；结果与重新训练分开记录 |
 | [相对代价监督配对对照](router-relative-cost-v112.md) | 冻结v1.1专家，路由用v1.1.2 → v1.1.2；6,390开发变体 | 冻结特征小头、同配方三种子；F1均值70.3318%→70.9141%，训练与评分条件独立于NIMA专家组 |
 | [NIMA场景直连](nima-scene-direct.md) | v1.1.1；场景标签训练探针 → v1.1.1水华标签评分 | 固定正式专家，场景探针直连F1 79.49%，作为后续参照 |
 | [NIMA遗憾、采样与软融合](nima-router-probes.md) | 固定NIMA预测与特征；详页逐组配对 | 记录低成本配对试验与其适用范围，保留有效与失败的候选 |
 | [首轮单次日期折外准备](nima-oof-pilot-20261122.md) | v1.1.1，训练内部另分教师与目标日期 | 原R740／迁移试跑被A100 batch24版本替代，保留设计和接续证据 |
 | [A100 batch24日期折外正式实验](nima-date-oof-a10024.md) | v1.1.1；正式同组三专家、25开发日／6,390变体 | 教师取末轮／折内最佳分别比较；G3 F1 79.50%／79.49%，直连79.49%，未达五折启动条件 |
-| [固定专家与八日公平性审计](../../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md) | 同组专家、同训练日、同开发图；主实验与事后补充分开 | 在样本内／严格折外专家各组比较直连、打分及改选，未见稳定改进 |
+| [固定专家与八日公平性审计](../../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md) | 同组专家、同训练日、同开发图；主实验与事后补充分开 | 在样本内／严格折外专家各组比较直连、打分及改选，未见稳定改进 |
 
 同一实验的双best对应不同权重时分别列出；上述损失筛选的最低Macro-MAE与最高F1也可以来自不同方法。三种子表示路由头随机性的重复，不等于三个日期折。最新实验的重度162变体来自18张原图、2个开发日期。
 
@@ -48,13 +48,13 @@ sources:
 | [V1三场景专家](segmentation-experts-v1.md) | 二值V1，821／186／193原图；三场景三强度 | 完整轮次与机制版训练完成；pooled独立对照，三专家保持候选 |
 | [V1路由目标与泛化](segmentation-routing-v1.md) | 机制版固定专家；增强test1,737 | low_lr前景IoU75.71949%；并列背景对照75.73078%，基本持平；test已用于诊断 |
 | [MBAUNet RGB迁移](mbaunet-v1.md) | 原二值V1；193测试原图、896中心ROI | 测试前景IoU72.69%，E0 76.33%；参数与前向耗时另有同机测量 |
-| [V2原图测试](../../../research/cyanobacteria/segmentation/v1-scene-routing/MAE_V2_ORIGINAL_TEST_20261015.md) | 二值V2原图，掩膜与V1口径不同 | 评测、失败样例与标注差异；不作为V1独立外部验证 |
+| [V2原图测试](../../../journal/experiments/2026/10/15/cyanobacteria/segmentation/MAE_V2_ORIGINAL_TEST_20261015.md) | 二值V2原图，掩膜与V1口径不同 | 评测、失败样例与标注差异；不作为V1独立外部验证 |
 | [SAM3重标试验](sam3-v1-pilot.md) | 28图文字预标与A01/B02点框辅助 | 对提示与阈值敏感，保留实际效果及适用条件 |
 | [DeepLab水面五级](deeplab-v121.md) | 旧70张快照43训练／27验证；随后88人标全量训练 | 两次协议独立记录；正式v1.2.1为四组40轮末轮预测，1,112张初稿，本轮无留出质量排名 |
 | [156张重训与v1.3覆盖](deeplab-v13-20261124.md) | 仅qirz和孔星宇人标；156张全量训练，无验证／测试 | batch32、CE＋Dice、固定40轮；v1.3继承156份可信人标，导入1,044张预测，排除杜的人标 |
 | [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 
-二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](../../../research/cyanobacteria/segmentation/v1-scene-routing/)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
+二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](..)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
 
 ## 旧形态分类与标注准备
 

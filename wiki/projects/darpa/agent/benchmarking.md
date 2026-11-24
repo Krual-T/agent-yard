@@ -82,10 +82,10 @@ sources:
     resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
     author: human:tang-shaokun
   - id: benchmarking-code-design-20261014
-    resource: ../../../research/darpa/benchmarking-code-design-20261014.md
+    resource: ../benchmarking-code-design-20261014.md
     author: system:jarvis
   - id: benchmarking-capability-audit-20261014
-    resource: ../../../research/darpa/benchmarking-eval/capability-audit-20261014.md
+    resource: ../../../journal/investigations/2026/10/14/darpa/benchmarking-eval/capability-audit-20261014.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
@@ -113,7 +113,7 @@ sources:
 
 本人认可搜索按文档聚合命中片段，项目和公告各返回一次标题摘要并通过关系连接；先取最终命中再分组，`limit` 仍统计命中项。`group` 的提问指搜索返回分组，`list_related` 分组是助手设计，不是本人单独指定。
 
-最后批准的阅读契约为：`read_document` 读取 `parsed.md`，与通用 `read` 统一使用 `line_offset=0`、`line_limit=2000`（上限 5000），按完整行返回并提供 `next_line_offset`；chunk 正文不允许编辑，启停控制召回，全文保留原文。具体实现状态和验证以[代码设计](../../../research/darpa/benchmarking-code-design-20261014.md)及开发机后端经验记录为准，设计认可与运行验收分别判断。
+最后批准的阅读契约为：`read_document` 读取 `parsed.md`，与通用 `read` 统一使用 `line_offset=0`、`line_limit=2000`（上限 5000），按完整行返回并提供 `next_line_offset`；chunk 正文不允许编辑，启停控制召回，全文保留原文。具体实现状态和验证以[代码设计](../benchmarking-code-design-20261014.md)及开发机后端经验记录为准，设计认可与运行验收分别判断。
 
 ## 上下文与 Skill 分工
 
@@ -127,7 +127,7 @@ sources:
 
 2026-10-14 的多次真实模型两轮对话能执行搜索、全文读取及空关联查询，但仍把最低交付要求推断为实际成熟度、引入用户未给出的负载、改写指标或添加无出处机制；有的轮次未读取已挂载 Skill、没有来源链接。固定英文摘录和仅关键词索引的运行结果不证明全库向量召回或非空关系正确。
 
-首轮手工能力走查见[能力审查](../../../research/darpa/benchmarking-eval/capability-audit-20261014.md)，后续[评测设计](evaluation.md)与业务端到端验收分开维护。全部实现与验证证据位于开发机后端 `docs/experience/benchmarking-application.md`。
+首轮手工能力走查见[能力审查](../../../journal/investigations/2026/10/14/darpa/benchmarking-eval/capability-audit-20261014.md)，后续[评测设计](evaluation.md)与业务端到端验收分开维护。全部实现与验证证据位于开发机后端 `docs/experience/benchmarking-application.md`。
 
 ## 2026-10-20 引用接入检查
 
@@ -303,7 +303,7 @@ DATGS 的 `list_doc_chunks`（`document_tools.py:257`）只深读，不入账或
 
 本轮核对开发机后端 `8a383d38`、fullstack `2cabe1a2` 与 DATGS 后端 `38ebda93`；独立审阅时 fullstack 已前进到 `af7365fa`，引用相关实现未变。DARPA 已完成的统一账本、五个知识工具登记、消息与文件补全、展示及导出可以继续使用。子助手自动交回文件仍保存模型原文，通用与对标主助手可以复用现有 `verify_citations` 补全；审阅 Prompt 的数字复算依据需要从模型生成的 `desc` 调整为原文摘录和原始数据。对标主助手还需在角色声明中加入现有 reviewer。具体权限边界、交接责任、自然语言 Prompt 和验证范围在方案中维护。
 
-2026-10-20 曾讨论取消补全、前端按编号查询、PostgreSQL 来源表及来源池传输，均未实施。用户本次明确保留 SQLite 与补全后，这些候选不再作为当前改动安排。此前对附加字段的精简偏好针对候选新表；本次不改现有表结构。有关 HTTP 与 SSE 的[公开实现研究](../../../research/agent-citation-delivery/调研报告.md)保留其调研时点和适用前提。
+2026-10-20 曾讨论取消补全、前端按编号查询、PostgreSQL 来源表及来源池传输，均未实施。用户本次明确保留 SQLite 与补全后，这些候选不再作为当前改动安排。此前对附加字段的精简偏好针对候选新表；本次不改现有表结构。有关 HTTP 与 SSE 的[公开实现研究](../../../topics/agents/citation-delivery.md)保留其调研时点和适用前提。
 
 ### 按编号查询的性能与前端缓存
 

@@ -36,7 +36,7 @@ sources:
 
 本人在10月21日认可跨期比较带来的理解；10月26日反馈逐项概括缺少回应空间；11月5日指出重复全量取材、消耗大和变化分析不足；11月6日对5日复盘明确反馈没有获得新增理解。这些反馈的原话、适用范围、六层收获要求和后续助手分析集中在[体验与分析反馈](lifekernel/periodic-review/experience-feedback.md)。
 
-11月5日复盘已经本人明确收尾并成稿，见[当日记录](../logs/days/2026/11/2026-11-05/review.md)。补充分析的效果继续保留其尚未经本人评价的状态。
+11月5日复盘已经本人明确收尾并成稿，见[当日记录](../journal/days/2026/11/05/review.md)。补充分析的效果继续保留其尚未经本人评价的状态。
 
 ## 每日Wiki整理
 
@@ -49,5 +49,5 @@ sources:
 | 准备、交流、成稿及通知的现行约定 | [周期复盘实例](../../.agents/skills/memory-pack/periodic-review/AGENTS.md) |
 | 本人对复盘价值、分析及交互的具体反馈 | [体验与分析反馈](lifekernel/periodic-review/experience-feedback.md) |
 | 旧采集事务、覆盖问题、验收和暂停决定 | [实施历史](lifekernel/periodic-review/implementation-history.md) |
-| 当前待聊或已完成的具体日期 | [周期日志](../logs/index.md)及`daily_review.py plan/show` |
+| 当前待聊或已完成的具体日期 | [周期日志](../journal/index.md)及`daily_review.py plan/show` |
 | 提问前判断与回答后的变化 | [判断记录](lifekernel-pre-question-judgments.md) |

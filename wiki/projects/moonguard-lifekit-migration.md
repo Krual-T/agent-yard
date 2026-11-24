@@ -281,4 +281,4 @@ Git 撤回内容后仍保留 F 及公共提交的祖先关系。再次采用该�
 
 正式 `.codex/model-instructions/Luna-v0.instructions.md` 已替换为获批的 47 行 ISTJ 精简版，保留人格、沟通、讨论中的独立判断与任务推进，整篇没有“工作规则”章节。提交为 `3199c00`；实际文件与获批候选逐字比较一致，Git 差异检查通过，提交后目标工作区干净。Codex 加载路径继续沿用原配置，未修改自动任务或发起模型请求。讨论判断记录按需要保存在 `wiki/projects/moonguard-pre-question-judgments.md`，本轮没有需要预先提问的实质讨论，尚未建立该页。
 
-Jarvis 活动指令保持原样。工程取舍、哈希使用限制与按未决问题安排验证属于额外工程偏好，建议在开发约定中保留，尚未迁移这些规则。此前覆盖方式失效的背景以[Codex 基础提示词覆盖调查](../research/codex-instruction-override-compatibility.md)为准，本轮未重跑服务探针或修改加载配置。
+Jarvis 活动指令保持原样。工程取舍、哈希使用限制与按未决问题安排验证属于额外工程偏好，建议在开发约定中保留，尚未迁移这些规则。此前覆盖方式失效的背景以[Codex 基础提示词覆盖调查](../topics/codex/instruction-override.md)为准，本轮未重跑服务探针或修改加载配置。

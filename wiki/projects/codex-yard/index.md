@@ -1,5 +1,12 @@
 # codex-yard
 
+## 目录
+
+* [design](design/)
+* [document-network-20261123](document-network-20261123/)
+* [holographic-workspace-20261124](holographic-workspace-20261124/)
+* [providers](providers/)
+
 ## 文档
 
 * [Yard 特定对话进入慢与插件查询超时](conversation-load-timeout.md) - 11月21日已部署并行加载和请求合并；本机点击365毫秒显示历史，元数据、摘要与恢复各一次，插件云端默认关闭

@@ -15,11 +15,11 @@ sources:
     title: CoTTA原论文的持续测试时更新、平均教师预测与随机恢复机制
   - resource: https://github.com/qinenergy/cotta/blob/main/cifar/cotta.py
     title: CoTTA作者实现中的教师EMA、条件增强平均和随机参数恢复
-  - resource: ../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md
-  - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/MECHANISM_SCENES_V1.md
-  - resource: ../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md
-  - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_RUN_20261007.md
-  - resource: ../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_TIES_20261007.md
+  - resource: ../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md
+  - resource: ../../journal/experiments/2026/10/04/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md
+  - resource: ../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md
+  - resource: ../../journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md
+  - resource: ../../journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_TIES_20261007.md
   - resource: experiments/classification-v111-nima-experts.md
   - resource: experiments/nima-oof-pilot-20261122.md
   - resource: experiments/nima-date-oof-a10024.md
@@ -74,7 +74,7 @@ sources:
 | 藻水弱分离 | 平滑基底和细节分解，迁移训练参考的低频颜色统计，保留局部亮度细节 | 迁移强度0.30／0.58／0.84；色度细节保留0.98／0.95／0.90 |
 | 局部反光 | 柔边区域叠加1800个多尺度、近同向的随机耀斑 | 峰值混合0.38／0.62／0.82；长轴sigma为图像短边0.1%—1.2% |
 
-这版使用12张训练参考，完整筛选与生成入口见[机制增强记录](../../research/cyanobacteria/segmentation/v1-scene-routing/MECHANISM_SCENES_V1.md)。更早10月2日的[三场景配方](../../research/cyanobacteria/segmentation/v1-scene-routing/THREE_SCENES_V1.md#场景与增强配方)使用了另一组曝光、通道缩放及反光参数，应按日期回查。正式NIMA分类复用其已有场景缓存，低对比的四个参考来源已核对均属分类训练集；生成配方和参考归属见[正式运行记录](experiments/classification-v111-nima-experts.md)及[导出审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md)。
+这版使用12张训练参考，完整筛选与生成入口见[机制增强记录](../../journal/experiments/2026/10/04/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md)。更早10月2日的[三场景配方](../../journal/experiments/2026/10/02/cyanobacteria/segmentation/THREE_SCENES_V1.md#场景与增强配方)使用了另一组曝光、通道缩放及反光参数，应按日期回查。正式NIMA分类复用其已有场景缓存，低对比的四个参考来源已核对均属分类训练集；生成配方和参考归属见[正式运行记录](experiments/classification-v111-nima-experts.md)及[导出审计](../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md)。
 
 ### 各轮矩阵覆盖范围
 
@@ -88,7 +88,7 @@ sources:
 
 ## 路由学到的分数是什么
 
-**二值分割。** 记三专家的逐图前景IoU为q。主要方案按三对专家的IoU差加权排序损失：每一对使用绝对分差作为权重，并鼓励表现更好的专家获得更高路由分数。若三者为90／89／80，三对权重依次为1／10／9；90与89接近，80与前两者的差距更大。归一化使用当前训练阶段的固定平均权重和，保留跨样本的代价大小。后续并列方案仅在前景IoU精确相同时，用背景IoU补充该对的监督。[公式及课程分析](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md)、[并列对照](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_TIES_20261007.md)
+**二值分割。** 记三专家的逐图前景IoU为q。主要方案按三对专家的IoU差加权排序损失：每一对使用绝对分差作为权重，并鼓励表现更好的专家获得更高路由分数。若三者为90／89／80，三对权重依次为1／10／9；90与89接近，80与前两者的差距更大。归一化使用当前训练阶段的固定平均权重和，保留跨样本的代价大小。后续并列方案仅在前景IoU精确相同时，用背景IoU补充该对的监督。[公式及课程分析](../../journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md)、[并列对照](../../journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_TIES_20261007.md)
 
 **五级分类v1.1。** 由预测等级与真值的距离定义效用：`u_j = 1 - abs(pred_j-y)/4`。路由为三位专家各输出一项得分，经sigmoid后以类别加权MSE拟合三项效用。该目标保留三专家全错但错距不同的样本。[原始实验](experiments/classification-severity-v11.md#11月20日真值矩阵与有序路由)
 
@@ -107,7 +107,7 @@ sources:
 | 最近日期折外小试G1／G2 | 全部4,140目标图，自然打乱 | 同一集合固定12轮 | 固定特征，只训练768→128→3小头；类别加权MSE |
 | 最近日期折外小试G3 | 从全部目标图中有放回抽样，高分差前25%的图占65%期望抽样量 | 12轮沿用相同抽样规则，每轮抽N个实例 | 固定特征，场景先验加残差；Expected Regret及残差惩罚，并按抽样概率校正 |
 
-早期top2课程遗漏了313张训练变体：前两名分差小于1点，最好与最差却相差至少5点。range课程让这类“两个都可以，但第三个明显差”的图进入第一阶段。这段具体修改和当时的比较见[课程实验](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_RUN_20261007.md)。
+早期top2课程遗漏了313张训练变体：前两名分差小于1点，最好与最差却相差至少5点。range课程让这类“两个都可以，但第三个明显差”的图进入第一阶段。这段具体修改和当时的比较见[课程实验](../../journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md)。
 
 11月23日只读核对正式NIMA路由的冻结代码与`history.json`：前5轮每轮确实使用18,646张，后12轮每轮19,152张。热身已经覆盖97.36%的训练变体，样本集合的变化主要是补入训练效用相同的506张；这轮的主要阶段变化是解冻编码器。该事实对应“分类课程筛选已变弱”的判断，性能影响仍需独立的同配方课程对照。
 
@@ -129,19 +129,19 @@ sources:
 
 分割路由曾使用896中心ROI再缩至384；分类路由读取全RGB，最长边缩至1024、反射填充1024正方形，再bicubic缩至384，以mean/std＝0.5归一化、不裁剪。正式分类路由在线不做MixUp、随机翻转、裁剪或颜色扰动；专家另有五视图及在线增强，和路由的单幅384输入分别实现。分类预处理可回查源码`models/components/classification_router.py`。
 
-分割按开发集聚合前景IoU选模；正式分类独立保存开发集Macro-MAE最低与Macro-F1最高权重；日期折外小试的小头固定12轮，内部日期选择阈值与结构。专家所选权重、矩阵生成范围和路由选模分别记录。最新小试保留正式三专家，临时教师负责生成监督，两组角色及其绝对能力分别分析。[同组专家比较](../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)
+分割按开发集聚合前景IoU选模；正式分类独立保存开发集Macro-MAE最低与Macro-F1最高权重；日期折外小试的小头固定12轮，内部日期选择阈值与结构。专家所选权重、矩阵生成范围和路由选模分别记录。最新小试保留正式三专家，临时教师负责生成监督，两组角色及其绝对能力分别分析。[同组专家比较](../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md)
 
 ## 相近文献怎样指导下一步
 
-11月23日，汤少坤强调研究迷茫时应回看相近工作如何处理问题；长期回看入口见[文献库](../../research/cyanobacteria/literature.md#研究卡住时怎样回看相近工作2026-11-23)。
+11月23日，汤少坤强调研究迷茫时应回看相近工作如何处理问题；长期回看入口见[文献库](../../topics/computer-vision/bloom-vision-literature.md#研究卡住时怎样回看相近工作2026-11-23)。
 
-**Okran等的裂缝路由与当前监督构造。** [原论文](https://www.mdpi.com/2079-9292/15/2/407)用四个不同架构的专家，在折外图上计算逐图IoU，直接归一化成软目标，以KL训练RGB gate，最后融合Top-2专家的概率输出。可按“评分是否来自专家未见来源”“是否保留相近专家的分差”“选一位和融合两位分别获得多少收益”回查当前方案。我们的同架构场景专家与Top-1预算由各实验独立验证；原文OOF初始化的未展开处仍按[已有核查](../../research/cyanobacteria/segmentation/v1-scene-routing/ROUTING_REVIEW_20261005.md#分割直接先例逐图-iou-监督-rgb-gate)处理。
+**Okran等的裂缝路由与当前监督构造。** [原论文](https://www.mdpi.com/2079-9292/15/2/407)用四个不同架构的专家，在折外图上计算逐图IoU，直接归一化成软目标，以KL训练RGB gate，最后融合Top-2专家的概率输出。可按“评分是否来自专家未见来源”“是否保留相近专家的分差”“选一位和融合两位分别获得多少收益”回查当前方案。我们的同架构场景专家与Top-1预算由各实验独立验证；原文OOF初始化的未展开处仍按[已有核查](../../journal/experiments/2026/10/05/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md#分割直接先例逐图-iou-监督-rgb-gate)处理。
 
 **CoTTA与当前矩阵的关系。** [CoTTA原论文](https://arxiv.org/html/2203.13591v1)在无目标真值的连续输入上，以平均教师预测产生伪标签、更新学生，再更新教师EMA，并随机恢复部分源模型参数。源模型置信度低时使用多次增强的教师预测平均；该安排针对自训练时预测错误随持续更新放大的机制。
 
 当前路由矩阵由固定专家预测和人工真值共同计算，矩阵生成期间专家权重保持不变。例如专家对真值1级的图给出偏向4级的分布，会通过EMD得到较低效用；预测错误参与评价后形成监督。现有生成流程没有逐图伪标签反向更新专家的反馈链。需继续检查的候选问题包括：训练内评分偏乐观、相近专家分差对输入变化敏感，以及专家相对表现到新日期后发生变化。
 
-[正式审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md#专家分差与路由代价)记录训练68.07%、验证59.89%的图专家效用分差小于0.01。这个统计提示应检查微小分差的稳定性，尚未直接测量多次增强下的排名变化。已有一次日期折外小试没有给出稳定优于场景直连的结果，具体条件和配对区间见[公平性审计](../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。
+[正式审计](../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md#专家分差与路由代价)记录训练68.07%、验证59.89%的图专家效用分差小于0.01。这个统计提示应检查微小分差的稳定性，尚未直接测量多次增强下的排名变化。已有一次日期折外小试没有给出稳定优于场景直连的结果，具体条件和配对区间见[公平性审计](../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。
 
 ### 两个候选小试分别回答什么
 

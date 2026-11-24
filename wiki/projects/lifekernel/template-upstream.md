@@ -17,7 +17,7 @@ sources:
     author: human:tang-shaokun
     title: 盘点待同步 Skill，并按私人侧先实践的约定取消 upstream
   - id: synchronization-audit-20261106
-    resource: ../../research/lifekernel-template-upstream/2026-11-06/同步盘点.md
+    resource: upstream/2026-11-06/同步盘点.md
     author: agent:jarvis
   - id: native-initialization-approval-20261105
     resource: conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805
@@ -29,16 +29,16 @@ sources:
     resource: conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1
     author: human:tang-shaokun
   - id: research-20261019
-    resource: ../../research/lifekernel-template-upstream/2026-10-19/调研报告.md
+    resource: upstream/2026-10-19/调研报告.md
     author: agent:jarvis
   - id: t0-extraction-design
-    resource: ../../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md
+    resource: upstream/2026-10-19/T0提取方案.md
     author: agent:jarvis
   - id: t0-extraction-result
-    resource: ../../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md
+    resource: upstream/2026-10-19/T0首批提取与验收.md
     author: agent:jarvis
   - id: review-extraction-result
-    resource: ../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md
+    resource: upstream/2026-10-19/T0复盘提取与验收.md
     author: agent:jarvis
   - id: optional-title-plugin-choice
     resource: conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4
@@ -65,7 +65,7 @@ sources:
 
 日常能力在 LifeKernel 开发和实际使用，成熟后由 LifeKit 按功能提取、去除实例内容并验证。LifeKit 继续维护独立公共历史和发布入口；公共候选从 LifeKit 的历史建立，只带入选定功能的文件改动。今后需要采纳 KIT 独有修复时，按具体内容单独处理。其他使用者从 KIT 建立实例并接收公共更新的方式继续适用。
 
-[同步盘点与交付记录](../../research/lifekernel-template-upstream/2026-11-06/同步盘点.md)先核对了 LifeKernel 的15个项目 Skill 与 KIT 的10个入口。本人随后以“pack 这种组织。方式也改一下吧 go”批准实施，并提醒还更新过 Assistant 和 AGENTS 的 ini 模板。2026-11-07，KIT 本地 `main@0614de2` 已完成12项公共 Skill 的分组、新增与更新；根层保留方法和调研入口，其余归入科研、写作、工程、记忆四个 pack。
+[同步盘点与交付记录](upstream/2026-11-06/同步盘点.md)先核对了 LifeKernel 的15个项目 Skill 与 KIT 的10个入口。本人随后以“pack 这种组织。方式也改一下吧 go”批准实施，并提醒还更新过 Assistant 和 AGENTS 的 ini 模板。2026-11-07，KIT 本地 `main@0614de2` 已完成12项公共 Skill 的分组、新增与更新；根层保留方法和调研入口，其余归入科研、写作、工程、记忆四个 pack。
 
 本轮版本包含此前的初始化修复 `303b47f`、本次能力迁移 `350be25` 及升级说明 `0614de2`。已核对 `Assistant.ini.md`、`AGENTS.ini.md` 和配置模板的更新均在其中；两份 Markdown 模板的正文与 LifeKernel 当前通用模板一致，AGENTS 中已更新分组路径。163项相关测试、12项真实宿主入口发现、新实例初始化和旧实例升级验证通过。个人实例配置、私人示例、受限 ISO 资产继续留在私人侧，第三方科研入门与 Langfuse 仅提供原作者的可选安装入口。
 
@@ -75,7 +75,7 @@ sources:
 
 2026-10-19，本人希望把 LifeKernel 的公共能力供他人复用，同时继续通过私有 Git 保存自己的日常 Wiki 和全部旧历史，并持续接收公共更新。“开个分支”是在讨论拆分方式，没有要求把私人历史直接发布。[本人澄清](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-本人回复“ok 就这个路子”，接受 Quartz 式路线：建立无私人祖先的公共根 T0，现有私人仓库一次性合并接入，以后普通 Git merge；新用户 clone 公共历史，以公共仓库为 upstream、自己的私有仓库为 origin。Git 祖先关系与 GitHub fork、模板按钮的区别及行业依据见[调研报告](../../research/lifekernel-template-upstream/2026-10-19/调研报告.md)。
+本人回复“ok 就这个路子”，接受 Quartz 式路线：建立无私人祖先的公共根 T0，现有私人仓库一次性合并接入，以后普通 Git merge；新用户 clone 公共历史，以公共仓库为 upstream、自己的私有仓库为 origin。Git 祖先关系与 GitHub fork、模板按钮的区别及行业依据见[调研报告](upstream/2026-10-19/调研报告.md)。
 
 本人随后要求开始首批提取，提出人格也应模板化；又要求使用 AGENTS.ini.md、将模板放进 .codex，并明确“Jarvis还是改成Assistant吧”。公共默认名称据此使用 Assistant，三个模板为 `.codex/templates/AGENTS.ini.md`、`Assistant.ini.md` 和 `config.toml`。规则合入 AGENTS 初始化模板，说明合入 README，不另设 docs；当前私人活动 Jarvis 保留。
 
@@ -101,7 +101,7 @@ sources:
 
 本人进一步纠正：两个 ini 属于复盘 Skill，现有采集脚本应进入它的 `sources/`。随后用“用户注册了这些信源，你可以根据每个信源的阅读方式进行每日、周、月、年的复盘”明确预期，并回复“对 开始改”。因此公共 Skill 采用阅读指引：实际 AGENTS 定义个人要求，实际 Registry 登记来源与阅读方式，Agent 依此取材和复盘。新的来源可以只有说明或链接，同类来源可以登记多份；不要求固定 Python 接口、统一采集封存管线、S3 或完整下级报告。原提议将这两个样板放进 `.codex/templates/` 已撤回。[方向核对及回答](pre-question-judgments/2026-W43.md#2026-10-19--2250--公共复盘-skill-是否需要统一执行管线)
 
-公共在 `.agents/skills/memory-pack/periodic-review/` 提供 `AGENTS.ini.md`、`Registry.ini.md`、`.env.example`、初始化说明及写法示例。私人在同目录维护实际 AGENTS、Registry 和来源参数。公共 `sources/` 提供飞书、Codex、Git、笔记的阅读说明与五个可选脚本。`.env` 只提供临时目录、可选对象存储配置路径和对象前缀，不承载账号、调度或复盘内容结构。[完整改动与验收](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)
+公共在 `.agents/skills/memory-pack/periodic-review/` 提供 `AGENTS.ini.md`、`Registry.ini.md`、`.env.example`、初始化说明及写法示例。私人在同目录维护实际 AGENTS、Registry 和来源参数。公共 `sources/` 提供飞书、Codex、Git、笔记的阅读说明与五个可选脚本。`.env` 只提供临时目录、可选对象存储配置路径和对象前缀，不承载账号、调度或复盘内容结构。[完整改动与验收](upstream/2026-10-19/T0复盘提取与验收.md)
 
 ## 2026-11-05：初始化指令更新
 
@@ -123,7 +123,7 @@ sources:
 
 私人到公共按功能单独制作补丁，分支从 LifeKit 的公共历史建立，不把 LifeKernel 的私人分支或整段历史合入公共仓库。公共到私人仍使用普通 Git 合并；私人保留同路径源码、自己的配置与 Wiki，运行时使用本实例源码。三个初始化模板继续保留，模板更新后人工采纳，没有额外公共指令加载层或模板同步器。提取与本地提交不代表获得公开发布授权。
 
-全量范围按上文的本人选择确定。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图与 Git 接入机制见[全量拆分方案](../../research/lifekernel-template-upstream/2026-10-19/T0提取方案.md)；其中旧版“通用状态机、必须飞书、统一封存”的复盘计划已由阅读式实现取代。Git 数据边界继续遵守[数据策略](../../decisions/lifekernel-data-placement.md)。
+全量范围按上文的本人选择确定。实际 AGENTS、人格、来源选择、身份、通知授权、Wiki 和轻量状态属于私人实例。功能地图与 Git 接入机制见[全量拆分方案](upstream/2026-10-19/T0提取方案.md)；其中旧版“通用状态机、必须飞书、统一封存”的复盘计划已由阅读式实现取代。Git 数据边界继续遵守[数据策略](../../decisions/lifekernel-data-placement.md)。
 
 公共仓库为 [Krual-T/LifeKit](https://github.com/Krual-T/LifeKit)，本地位于 `/home/Shaokun.Tang/Projects/LifeKit`，名称调整提交为 `6fcd506`。根提交仍为 `5f0e0fcf8f6586d35d627433b55de06f4461d37f`，无私人祖先。公共能力包括助手三模板、Wiki 导航检索、7 个通用 Skills、产品经理、PDF、通用 S3、RustFS，以及本轮阅读式周期复盘与可选信源工具。公共 PDF 随附可分发思源字体；私人命令显式保留原版宋体、黑体和 Times New Roman。产品经理隐藏库按固定版本恢复；飞书安装写入根 README。
 
@@ -131,9 +131,9 @@ sources:
 
 私人通过双父合并 `bf0cdc26525a3c10b9b92017bdb16d252a30d5d7` 接入公共历史：第一父为原私人 `a223d00`，第二父为公共 `5b07b60`。私人恢复引用为 `codex/before-public-upstream`；当时 `upstream` 指向 `/home/Shaokun.Tang/Projects/LifeKit`，后续用普通 fetch、merge 接收公共更新，无须再使用 `--allow-unrelated-histories`。2026-11-06 已取消该远程，现行协作方向见本页开头。公共仓库没有私人祖先，`origin` 指向 `https://github.com/Krual-T/LifeKit.git`；本地公共 `main` 跟踪 `origin/main`。
 
-本轮复盘公共提交 `4986f8c` 已合入 LifeKit main，LifeKernel 经普通合并 `d6204d8` 接收并合入自己的 main。完整复盘与存储归档离线回归共 298 项通过；本机排除名单迁入 Skill，保持全部 44 条记录，原 S3 前缀和定时配置沿用。逐项提取方式、实际路径与验证边界见[复盘验收记录](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md)。
+本轮复盘公共提交 `4986f8c` 已合入 LifeKit main，LifeKernel 经普通合并 `d6204d8` 接收并合入自己的 main。完整复盘与存储归档离线回归共 298 项通过；本机排除名单迁入 Skill，保持全部 44 条记录，原 S3 前缀和定时配置沿用。逐项提取方式、实际路径与验证边界见[复盘验收记录](upstream/2026-10-19/T0复盘提取与验收.md)。
 
-2026-10-20，全公共仓库审阅未发现必须访问私人 LifeKernel、作者账号或机器的运行依赖；发现的旧周报目录扫描、宿主时区依赖及数字任务完成时间漏标已修复。公共修复提交 `41e3cc6`，私人普通合并接入提交 `23b882b`，73 项相关离线测试通过。具体影响、修法及未验证的外部能力见[公共耦合审阅](../../research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md#公共耦合审阅2026-10-20)。
+2026-10-20，全公共仓库审阅未发现必须访问私人 LifeKernel、作者账号或机器的运行依赖；发现的旧周报目录扫描、宿主时区依赖及数字任务完成时间漏标已修复。公共修复提交 `41e3cc6`，私人普通合并接入提交 `23b882b`，73 项相关离线测试通过。具体影响、修法及未验证的外部能力见[公共耦合审阅](upstream/2026-10-19/T0复盘提取与验收.md#公共耦合审阅2026-10-20)。
 
 同日发布前检查覆盖截至 `ca22822` 的 10 个公共提交：仅有独立 T0 根，未包含私人 Wiki、飞书账号文件或实际 `.env`；按已知私人标识与常见凭据格式检索未发现私人资料或实际凭据，早期 README 中的 `Jarvis.ini.md` 只是改名示例。标题插件的实例配置原被忽略，已由公共提交 `745c909` 放行 `.codex/task-title-organizer.json`，其余本机状态和凭据仍被忽略。检查当时 GitHub 登录账号为 `Krual-T`，`Krual-T/LifeKit` 返回 404；预检查阶段没有创建或上传仓库。[检查记录](command://LifeKit/release-readiness/2026-10-20)
 
@@ -143,4 +143,4 @@ sources:
 
 名称调整覆盖公共 README、初始化模板、项目元数据、工具帮助和引用说明。S3 配置、RustFS 服务和 AnyDoc 缓存继续使用既有 `lifekernel` 路径；不为品牌改名搬迁运行文件或触碰另一任务的复盘存储迁移。共享 Wiki 导航标题改为通用的“Wiki”，实例名称与助手名称仍由各自维护。
 
-Jarvis 的实际加载、个人 Wiki、飞书、复盘、收藏、DSH 和实际宿主配置保留；本轮未重启 RustFS、注册自动化、发送消息或切换用户级工具。新实例初始化、后续普通合并、真实私人接入的 65 项 Wiki/检索回归，以及 PDF 和存储验收见[提取与接入记录](../../research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md#独立能力扩展与真实私人接入)。
+Jarvis 的实际加载、个人 Wiki、飞书、复盘、收藏、DSH 和实际宿主配置保留；本轮未重启 RustFS、注册自动化、发送消息或切换用户级工具。新实例初始化、后续普通合并、真实私人接入的 65 项 Wiki/检索回归，以及 PDF 和存储验收见[提取与接入记录](upstream/2026-10-19/T0首批提取与验收.md#独立能力扩展与真实私人接入)。

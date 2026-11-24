@@ -62,7 +62,7 @@ Jarvis 的视觉判断：颜色分组具有继续小试的价值。第 5、6 张
 
 ## 已核查的论文
 
-1. **Barrientos-Espillco 等，Applied Soft Computing，2023。** *Semantic segmentation based on Deep learning for the detection of Cyanobacterial Harmful Algal Blooms (CyanoHABs) using synthetic images*。文中真实蓝藻斑块提取环节将 RGB 转 HSV，采用 K-Means++，示例设置 `K=4`，再处理目标簇以获取斑块。作者同时讨论同一藻区可能占多个颜色簇、不同图片所需簇数不同的问题，后续主体方法为合成数据加深度分割。可借鉴颜色辅助提取和预标注；轻重分级需另行定义。[原文](https://doi.org/10.1016/j.asoc.2023.110315)。此前已收录该文，其他结论见[论文库](../../../../research/cyanobacteria/literature.md#蓝藻直接证据真实斑块合成优先)。
+1. **Barrientos-Espillco 等，Applied Soft Computing，2023。** *Semantic segmentation based on Deep learning for the detection of Cyanobacterial Harmful Algal Blooms (CyanoHABs) using synthetic images*。文中真实蓝藻斑块提取环节将 RGB 转 HSV，采用 K-Means++，示例设置 `K=4`，再处理目标簇以获取斑块。作者同时讨论同一藻区可能占多个颜色簇、不同图片所需簇数不同的问题，后续主体方法为合成数据加深度分割。可借鉴颜色辅助提取和预标注；轻重分级需另行定义。[原文](https://doi.org/10.1016/j.asoc.2023.110315)。此前已收录该文，其他结论见[论文库](../../../../topics/computer-vision/bloom-vision-literature.md#蓝藻直接证据真实斑块合成优先)。
 2. **Silva 等，Integrated Environmental Assessment and Management，2025。** *RGB sensor integrated into unmanned aerial vehicle for monitoring cyanobacterial density in reservoirs*。使用无人机 RGB 图像建立蓝藻密度等量的预测模型，现场水样与影像同日、同地点采集，测量浮游植物密度、生物体积和叶绿素 a。它提供 RGB 外观与实测量建立联系的先例；部署到本项目的浓度或生物量解释仍需相应标定。[摘要与题录](https://pubmed.ncbi.nlm.nih.gov/39879207/)。
 3. **Cao 等，Remote Sensing，2023，15(1):215。** *Innovative Remote Sensing Identification of Cyanobacterial Blooms Inspired from Pseudo Water Color*。以伪水色的色相、饱和度、亮度构建 P-FUI 和决策树识别蓝藻，可借鉴颜色空间和阈值规则的组织方式。采用多光谱卫星及伪彩色波段组合，含近红外、短波红外等信息，阈值不可直接搬到无人机 RGB。[原文](https://www.mdpi.com/2072-4292/15/1/215)。
 

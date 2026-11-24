@@ -42,7 +42,7 @@ sources:
   author: human:tang-shaokun
   title: 要求按项目、仓库、共享资源和服务依赖的讨论给出整理后的 xlsx
 - id: catalog-model-research-20261111
-  resource: ../research/fayu-service-hub-data-model/调研报告.md
+  resource: fayu/service-hub/fayu-service-hub-data-model/调研报告.md
   author: agent:jarvis
   title: 应本人要求，对照 Backstage、NetBox、GitLab 和 iTop 的实际模型及来源规则
 - id: fresh-schema-examples-20261111
@@ -143,9 +143,9 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 Jarvis曾据此制作“公司总览→系统工作区→服务详情”的对话内原型，区分系统与共享基础设施，支持查看配置、运行和依赖；该原型尚未部署。本人随后继续反馈不满意，要求先想清楚进入页面希望看到什么、prod/test/dev如何区分、各环境配置如何管理，并调研同类产品，记录每个产品的UI形式及功能。
 
-2026-11-11，本人进一步确认：**DATGS有多个独立前端，每个环境内共用一套后端。** 客户前端、部署环境和运行版本分别管理；[已有客户配置调查](../research/datgs/2026-10-26-customer-configuration/调研报告.md)提供20份源码配置的核查线索，实际在用客户端入口和后端绑定仍需逐个补齐。
+2026-11-11，本人进一步确认：**DATGS有多个独立前端，每个环境内共用一套后端。** 客户前端、部署环境和运行版本分别管理；[已有客户配置调查](datgs/2026-10-26-customer-configuration/调研报告.md)提供20份源码配置的核查线索，实际在用客户端入口和后端绑定仍需逐个补齐。
 
-Jarvis完成[多环境、客户前端与配置管理调研](../research/fayu-service-hub-product-ui/调研报告.md)，记录Railway、Coolify、Port、Infisical的官方界面与功能，查看7张官方图片并注明版本和证据边界。建议公司首页采用“系统×prod/test/dev”矩阵；进入DATGS某个环境后，以客户前端列表和一份共享后端为主体，再展开任务、资源及局部依赖。配置绑定部署，区分客户构建参数与运行参数，以保存、发布、应用、实际采用版本表达生效过程；工作台请求状态与受控摘要，配置原文通过受控导入或发布路径管理。本人看过多环境原型后同意实施，并要求同时盘点实际设备和服务。
+Jarvis完成[多环境、客户前端与配置管理调研](fayu/service-hub/fayu-service-hub-product-ui/调研报告.md)，记录Railway、Coolify、Port、Infisical的官方界面与功能，查看7张官方图片并注明版本和证据边界。建议公司首页采用“系统×prod/test/dev”矩阵；进入DATGS某个环境后，以客户前端列表和一份共享后端为主体，再展开任务、资源及局部依赖。配置绑定部署，区分客户构建参数与运行参数，以保存、发布、应用、实际采用版本表达生效过程；工作台请求状态与受控摘要，配置原文通过受控导入或发布路径管理。本人看过多环境原型后同意实施，并要求同时盘点实际设备和服务。
 
 产品层次参考[Backstage系统模型](https://backstage.io/docs/features/software-catalog/system-model/)与[渐进披露](https://www.nngroup.com/articles/progressive-disclosure/)。依赖展开时可继续采用分层布局；[ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html)支持按层排列、减少交叉和正交走线，[React Flow布局说明](https://reactflow.dev/learn/layouting/layouting)列出Dagre、ELK等现成方案。实际实现复用目录和依赖模型；环境内用三列显示上游、焦点部署和下游，以虚线标识跨环境边，全量图保留在目录入口。
 
@@ -220,7 +220,7 @@ Jarvis只读提取清空前备份，生成实际值清单。初版为 6 张业�
 
 **项目、仓库与依赖模型（本轮清单）**
 
-2026-11-11，本人继续质疑表设计，要求调查其他系统。[数据模型对照调研](../research/fayu-service-hub-data-model/调研报告.md)已核对 Backstage、NetBox、GitLab 的公开模型源码和 iTop 的同步文档，并回查现行 `main b4488ac`。Jarvis建议先明确组件、资源、实例的含义，修正 `shared` 与环境混用、资源强制归项目、依赖缺少类型和来源无法逐字段追溯的问题，再确定物理拆表。以下保留的是已交付清单的候选组织方式，尚未定为最终表设计；新调研建议也未实施。
+2026-11-11，本人继续质疑表设计，要求调查其他系统。[数据模型对照调研](fayu/service-hub/fayu-service-hub-data-model/调研报告.md)已核对 Backstage、NetBox、GitLab 的公开模型源码和 iTop 的同步文档，并回查现行 `main b4488ac`。Jarvis建议先明确组件、资源、实例的含义，修正 `shared` 与环境混用、资源强制归项目、依赖缺少类型和来源无法逐字段追溯的问题，再确定物理拆表。以下保留的是已交付清单的候选组织方式，尚未定为最终表设计；新调研建议也未实施。
 
 本人继续询问：代码仓库是否应归项目、共享基础设施是否应作为项目，以及完整 DATGS 中 Web、API、Docker、Celery 等条目的组成和依赖如何表达。
 

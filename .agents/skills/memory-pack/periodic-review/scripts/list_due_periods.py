@@ -54,7 +54,7 @@ def is_complete_fact(path: Path, period: str) -> bool:
         from report_common import DAILY_REVIEW_START_DATE
         from project_dialogues import coverage_matches, source_config
         try:
-            target = date.fromisoformat(path.parent.name)
+            target = date.fromisoformat("-".join(path.parent.parts[-3:]))
             if target >= DAILY_REVIEW_START_DATE:
                 review = read_review(path.parents[4], target)
                 if not review or review.get("state") != "completed":
@@ -66,7 +66,7 @@ def is_complete_fact(path: Path, period: str) -> bool:
                 if not run_id or Path(str(run_id)).name != run_id:
                     return False
                 bundle = path.parents[4]
-                project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+                project = bundle.parent.parent if bundle.name in {"journal", "logs"} and bundle.parent.name == "wiki" else bundle.parent
                 manifest = load_evidence_manifest(project, day_root / "runs" / run_id / "manifest.json")
                 if manifest.get("status") != "complete" or any(
                     not coverage_matches(manifest.get("source_status", {}).get(s["id"], {}), s, complete=True)
@@ -103,7 +103,7 @@ def complete_day_dates(report_root: Path) -> list[date]:
     result = []
     for path in report_root.glob("days/*/*/*/facts.md"):
         try:
-            target = date.fromisoformat(path.parent.name)
+            target = date.fromisoformat("-".join(path.parent.parts[-3:]))
         except ValueError:
             continue
         if is_complete_fact(path, "day"):
@@ -148,7 +148,8 @@ def complete_period_starts(report_root: Path, period: str) -> list[date]:
 
 def expected_fact_window(path: Path, period: str) -> tuple[datetime, datetime] | None:
     try:
-        return period_window_for_id(period, path.parent.name)
+        period_id = "-".join(path.parent.parts[-3:]) if period == "day" else path.parent.name
+        return period_window_for_id(period, period_id)
     except ValueError:
         return None
 
@@ -322,7 +323,7 @@ def list_due_periods(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--period", required=True, choices=("day", "week", "month", "year"))
-    parser.add_argument("--report-root", default="wiki/logs")
+    parser.add_argument("--report-root", default="wiki/journal")
     parser.add_argument("--now", help="Override the Asia/Shanghai current time (ISO 8601)")
     parser.add_argument("--today", help="Legacy date override; interpreted at 23:59:59")
     args = parser.parse_args()

@@ -10,9 +10,9 @@ sources:
   - resource: conversation://codex/01a19c40-083d-78b3-a1d2-2e9eaf1f76fe
     author: human:tang-shaokun
     title: 2026-11-02至03明确共享核心与必要协议差异，要求沿用Page和开发惯例、维持原TypeScript版本与现有界面、复用或兼容同语义能力
-  - resource: ../../research/datgs/2026-11-02-ai4ss-client-architecture.md
+  - resource: 2026-11-02-ai4ss-client-architecture.md
     title: 对照DATGS两套客户端和DARPA组件入口的源码分析、结构建议及PR1339实施结果
-  - resource: ../../research/datgs/2026-11-03-ai4ss-target-structure.md
+  - resource: 2026-11-03-ai4ss-target-structure.md
     title: 11月3日的前后目录、迁移清单与最终实施；移除顶层agent-conversation并收敛共享运行能力
   - resource: conversation://codex/01a192a8-9faf-7fa3-a1e4-a85a0af17e4a
     author: human:tang-shaokun
@@ -74,16 +74,16 @@ sources:
 
 - 沿用Next.js Pages Router和既有Page、组件、Hook、services、types的职责划分。11月3日本人进一步明确：页面由组件组合而成，UI可按各客户端需求定制；客户端可复用默认UI、组合或替换视图，底层状态、动作及协议能力共用核心。页面与公共能力之间保持清晰依赖，UI定制能力也属于设计与验收目标。
 - 现有AI4SS及其他受影响客户端的布局、配色、字体、间距、动画和可见交互保持原样；组件整理不得借机统一外观或替换UI风格。
-- 本人回忆原TypeScript版本可能为4.4.5，并要求核实，随后强调依据应是AI4SS时间线开始前的源码版本。首个AI4SS提交的前一版本`77aec745`中`package.json`明确声明4.4.4，以此为兼容基线，锁文件只核对安装结果。声明、锁文件及实际验证编译器需要一致，版本沿革证据见[源码分析的版本核查](../../research/datgs/2026-11-02-ai4ss-client-architecture.md#页面组织与typescript版本核查2026-11-03)。
+- 本人回忆原TypeScript版本可能为4.4.5，并要求核实，随后强调依据应是AI4SS时间线开始前的源码版本。首个AI4SS提交的前一版本`77aec745`中`package.json`明确声明4.4.4，以此为兼容基线，锁文件只核对安装结果。声明、锁文件及实际验证编译器需要一致，版本沿革证据见[源码分析的版本核查](2026-11-02-ai4ss-client-architecture.md#页面组织与typescript版本核查2026-11-03)。
 - 相同逻辑复用现有实现；同语义异协议优先升级既有能力到v2或在原实现内兼容。快照、事件、队列等真实语义差异按需保留，现有两条运行路径只作为分步迁移的起点，是否继续保留由当前消费者和兼容需求决定。
 
 此前10月27日已确认DATGS内统一底层、DARPA独立维护，并要求复制DARPA的现有会话实现。当前约束要求迁入代码适应DATGS既有工程模式。
 
-11月3日PR1339第一阶段`f611aa8f`完成Page组合、部分services/types归位及HTTP/SSE共享，恢复TypeScript 4.4.4。当时仍保留顶层迁入目录和两条运行路径；这一阶段的证据见[原分析与实施记录](../../research/datgs/2026-11-02-ai4ss-client-architecture.md#实施结果2026-11-03)。
+11月3日PR1339第一阶段`f611aa8f`完成Page组合、部分services/types归位及HTTP/SSE共享，恢复TypeScript 4.4.4。当时仍保留顶层迁入目录和两条运行路径；这一阶段的证据见[原分析与实施记录](2026-11-02-ai4ss-client-architecture.md#实施结果2026-11-03)。
 
-同日本人追问`agent-conversation`为何仍在，并明确授权按最终目标修改。后续完整重构已移除顶层`src/agent-conversation/`，代码归入既有目录；AI4SS与普通DATGS共用`components/agent-chat/hooks/useAgentSessionRuntime.ts`，各自组合和定制UI，保留必要的revision/thread协议处理。普通客户端的`useChatSession`只承担业务适配和展示投影，不另存时间线。完整前后目录、迁移与验证见[目标目录及实施结果](../../research/datgs/2026-11-03-ai4ss-target-structure.md)。本人随后授权合并和重启，PR1339已合入并部署5000，实际版本以[当前部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)为准；核心最终产品名未确定，也未新增独立核心包。
+同日本人追问`agent-conversation`为何仍在，并明确授权按最终目标修改。后续完整重构已移除顶层`src/agent-conversation/`，代码归入既有目录；AI4SS与普通DATGS共用`components/agent-chat/hooks/useAgentSessionRuntime.ts`，各自组合和定制UI，保留必要的revision/thread协议处理。普通客户端的`useChatSession`只承担业务适配和展示投影，不另存时间线。完整前后目录、迁移与验证见[目标目录及实施结果](2026-11-03-ai4ss-target-structure.md)。本人随后授权合并和重启，PR1339已合入并部署5000，实际版本以[当前部署记录](ai4ss-frontend-components.md#空间项目管理与视觉统一当前)为准；核心最终产品名未确定，也未新增独立核心包。
 
-现有客户的首批内部整理范围：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。同日另提出下方 AI4SS 专项方向，允许讨论前后端共同演进；该专项的实施范围与架构仍在梳理。
+现有客户的首批内部整理范围：汤少坤要求客户完全看不出改动，且后端无需修改接口，希望通过图和目录示意理解客户配置划分；随后明确要求动手实施，并要求有办法确认多个客户的结果一致。首批聚焦配置类型、现有预设解析归位及客户构建隔离，复用现有组件、样式、URL、请求和事件处理，以改造前后对照作为验收依据。客户号关系及完整建议目录见[客户配置调研报告](2026-10-26-customer-configuration/调研报告.md#客户号与建议目录2026-10-26-补充)。同日另提出下方 AI4SS 专项方向，允许讨论前后端共同演进；该专项的实施范围与架构仍在梳理。
 
 ## 统一底层、业务与界面边界（2026-10-27）
 
@@ -105,7 +105,7 @@ Jarvis 建议能力域名称为 **Agent Conversation（Agent 会话）**，共�
 
 已核查的前端入口是 `AgentChatPage`：它调用 `useAgentChat`，提供 Sidebar、MessageList、Composer 替换位置。工具展示沿用已有 Presenter/View 注册表及结构化对象引用；当前 `toolRegistryOverrides` 只替换 View。后端公开投影、历史与详情读取和前端消费者一并迁入。颜色已有 background、foreground、primary、border 等 CSS 变量，可以在应用主题范围覆盖，弹窗和菜单的 portal 容器同样需要继承主题。
 
-2026-10-27 再次核对，DARPA 前端提交 `80ba74dd`、后端提交 `520e52c8` 的结构化工具引用已包含在本页固定的 `origin/main` 基线中。Skill 的名称和 `category: skill` 由后端 `presentation/skill_access.py` 根据实际挂载信息生成，前端 `tool-presenter.ts` 根据分类组合展示。通过既有 read/bash 等工具访问新增 Skill 时，前端无需增加该 Skill 名称的匹配；新增工具的展示继续按现有注册表复用 Presenter/View。公共对象字段及示例统一见[工具协议与展示示例](../../research/darpa/2026-10-21-tool-protocol-examples.md)。
+2026-10-27 再次核对，DARPA 前端提交 `80ba74dd`、后端提交 `520e52c8` 的结构化工具引用已包含在本页固定的 `origin/main` 基线中。Skill 的名称和 `category: skill` 由后端 `presentation/skill_access.py` 根据实际挂载信息生成，前端 `tool-presenter.ts` 根据分类组合展示。通过既有 read/bash 等工具访问新增 Skill 时，前端无需增加该 Skill 名称的匹配；新增工具的展示继续按现有注册表复用 Presenter/View。公共对象字段及示例统一见[工具协议与展示示例](../darpa/2026-10-21-tool-protocol-examples.md)。
 
 前后端必须共同承接 DARPA 的事件和历史语义。DARPA 前端还消费会话快照、轮次状态、运行中输入、上下文用量、工具详情和文件预览接口。路径与请求形态适配优先放在既有 `lib/agent/api.ts` 和后端 router；AI4SS 任务先经 DATGS Research 入口创建，再把返回的 thread_id 交给共享控制器。
 
@@ -235,9 +235,9 @@ G1 先迁入完整资源包及注册、清单、引用与运行目录复制验�
 
 ## AI4SS 作为新应用入口的历史方向（2026-10-26）
 
-汤少坤说明即将负责 AI4SS，并计划同时开发前后端；希望以 AI4SS 为新的应用入口，把 DARPA 已积累及后来新增的功能、UI 处理逻辑迁入 DATGS。此前的[AI4SS 接手调研](../../research/ai4ss/2026-10-22-handover/调研报告.md)提供产品背景，本次说明补充了本人承担前后端的范围。
+汤少坤说明即将负责 AI4SS，并计划同时开发前后端；希望以 AI4SS 为新的应用入口，把 DARPA 已积累及后来新增的功能、UI 处理逻辑迁入 DATGS。此前的[AI4SS 接手调研](ai4ss/2026-10-22-handover/调研报告.md)提供产品背景，本次说明补充了本人承担前后端的范围。
 
-本人点名的迁移内容包括异步子智能体、文件传输性能和历史对话分页，并要求补查此前评估之后的新增改动。迁移依据包括[10 月 22 日评估](../../research/darpa/2026-10-22-datgs-migration/调研报告.md)、[文件与历史读取优化](../../research/darpa/2026-10-22-file-loading-performance/调研报告.md)及本页前后端比较。完整候选、当前代码状态和移植依赖需在后续源码核查中收口。
+本人点名的迁移内容包括异步子智能体、文件传输性能和历史对话分页，并要求补查此前评估之后的新增改动。迁移依据包括[10 月 22 日评估](../darpa/2026-10-22-datgs-migration/调研报告.md)、[文件与历史读取优化](../../journal/investigations/2026/10/22/darpa/2026-10-22-file-loading-performance/调研报告.md)及本页前后端比较。完整候选、当前代码状态和移植依赖需在后续源码核查中收口。
 
 本人当时希望DATGS采用DARPA的App Router组织方式，考虑由AI4SS先使用，并因原底层耦合提出第二套底层的可能方向。该方向在11月3日明确为沿用Page和既有工程习惯、共享核心；本段保留历史讨论，不再作为当前路由与底层组织要求。
 
@@ -247,7 +247,7 @@ Jarvis当时建议以AI4SS验证可复用的Agent会话能力，再逐步向其�
 
 2026-10-27，汤少坤明确计划当天调研跨对话并梳理迁移，10 月 28 日开始开发，要求一份能表达本人意图、便于阅读的开发同步计划。随后补充当天还要了解 AI4SS 当前状态，并核查共享 Sandbox 是否已实现；当前实现情况尚未确认。已据此更新[AI4SS 开发同步计划](ai4ss-development-plan.md)草稿；具体首批实现顺序与后续排期待当天调研收口。
 
-2026-10-26 的 [React 最佳实践专项审阅](../../research/datgs/2026-10-26-react-architecture-review.md)判断当前前端部分符合：新版聊天已有运行 Hook、纯函数和界面注入点，应优先稳定 QueryClient 生命周期、修复已复现的大纲 Hook 顺序错误，再收紧流式 Context、容器职责和共享模块归属。审阅以 `develop@b8c97f35` 为基线，未修改 DATGS 源码；具体证据、验证范围和建议顺序保存在专项报告中。
+2026-10-26 的 [React 最佳实践专项审阅](../../journal/reviews/2026/10/26/datgs/2026-10-26-react-architecture-review.md)判断当前前端部分符合：新版聊天已有运行 Hook、纯函数和界面注入点，应优先稳定 QueryClient 生命周期、修复已复现的大纲 Hook 顺序错误，再收紧流式 Context、容器职责和共享模块归属。审阅以 `develop@b8c97f35` 为基线，未修改 DATGS 源码；具体证据、验证范围和建议顺序保存在专项报告中。
 
 ## 比较范围
 
@@ -310,7 +310,7 @@ SPA（Single Page Application，单页应用）描述浏览器主要通过切换
 
 ### 客户配置专项核查（2026-10-26）
 
-汤少坤进一步要求细看客户配置，并明确表达希望改造、同时担心影响已有客户。已逐项检查注册配置及其消费链，完整客户差异、构建冲突、配置类型分叉和改造顺序见[客户配置调研报告](../../research/datgs/2026-10-26-customer-configuration/调研报告.md)。
+汤少坤进一步要求细看客户配置，并明确表达希望改造、同时担心影响已有客户。已逐项检查注册配置及其消费链，完整客户差异、构建冲突、配置类型分叉和改造顺序见[客户配置调研报告](2026-10-26-customer-configuration/调研报告.md)。
 
 Jarvis 建议保留客户独立声明，复用现有 UI 预设和聊天组件替换入口，将重复路由与权限项归到所属业务模块。首批已实施配置类型修正、原预设解析归位与新构建入口，重复菜单抽取及客户布局分支整理留待后续。线上客户入口、采用版本与后端实例的对应关系仍待核查。
 

@@ -727,7 +727,7 @@ class TransactionTests(IsolatedTest):
         result = seal_day.seal(self.context)
         final = self.root / "tmp/periodic-review/daily_log/2026/09/05/runs/test-run"
         self.assertTrue((final / "manifest.json").is_file())
-        self.assertEqual(result["facts_output"], "wiki/logs/days/2026/09/2026-09-05/facts.md")
+        self.assertEqual(result["facts_output"], "wiki/journal/days/2026/09/05/facts.md")
         plan = final / Path(self.job["source_plan_path"]).relative_to(self.staging)
         entry = final / Path(self.job["input_path"]).relative_to(self.staging)
         self.assertEqual(plan.read_bytes(), original_plan)
@@ -862,12 +862,12 @@ class PrepareTests(IsolatedTest):
         self.assertEqual((self.collect.call_count, self.reader.call_count, self.verify.call_count), calls)
 
     def test_resume_counts_tmp_transaction_and_legacy_symlink_once(self):
-        _, work = self.invoke("--prepare", "--run-id", "first", "--report-root", "wiki/logs")
+        _, work = self.invoke("--prepare", "--run-id", "first", "--report-root", "wiki/journal")
         legacy = self.root / "feishu/logs/evidence/daily/2026/09/2026-09-05/.incomplete-first"
         legacy.parent.mkdir(parents=True)
         legacy.symlink_to(Path(work["staging"]), target_is_directory=True)
         calls = (self.collect.call_count, self.reader.call_count, self.verify.call_count)
-        code, resumed = self.invoke("--resume-only", "--report-root", "wiki/logs")
+        code, resumed = self.invoke("--resume-only", "--report-root", "wiki/journal")
         self.assertEqual(code, 0)
         self.assertEqual(resumed, work)
         self.assertEqual((self.collect.call_count, self.reader.call_count, self.verify.call_count), calls)
@@ -908,7 +908,7 @@ class PrepareTests(IsolatedTest):
 class RolloutTests(IsolatedTest):
     def test_old_complete_dialogue_report_is_debt_until_git_component_complete(self):
         report = self.root / "reports"
-        fact = report / "days/2026/09/2026-09-05/facts.md"
+        fact = report / "days/2026/09/05/facts.md"
         fact.parent.mkdir(parents=True)
         fact.write_text("---\ntype: Daily Fact Record\nstatus: stable\nx-lifekernel:\n  period: day\n  coverage: complete\n  evidence_run: run\n---\n# fact\n")
         manifest_path = report / "evidence/daily/2026/09/2026-09-05/runs/run/manifest.json"
@@ -945,7 +945,7 @@ class RolloutTests(IsolatedTest):
         report = self.root / "reports"
         facts = []
         for target in (date(2026, 9, 4), TARGET):
-            path = report / "days" / f"{target:%Y/%m}" / target.isoformat() / "facts.md"
+            path = report / "days" / f"{target:%Y/%m}" / f"{target:%d}" / "facts.md"
             path.parent.mkdir(parents=True)
             path.write_text(
                 "---\ntype: Daily Fact Record\nstatus: stable\nx-lifekernel:\n"

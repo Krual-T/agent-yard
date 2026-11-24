@@ -78,7 +78,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Prepare inputs for a periodic report")
     parser.add_argument("--period", choices=("week", "month", "year"), required=True)
     parser.add_argument("--target", help="YYYY-WNN, YYYY-MM, or YYYY")
-    parser.add_argument("--report-root", default="wiki/logs")
+    parser.add_argument("--report-root", default="wiki/journal")
     args = parser.parse_args()
 
     project_root = Path.cwd().resolve()

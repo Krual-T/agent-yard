@@ -16,12 +16,12 @@
 | 小红书、抖音、B 站的收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 用 `node scripts/favorites/sync.mjs query` 直接查询 RustFS 中已发布的收藏；默认不保存本地副本或索引 |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 索引只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
 | 开始或继续日周月年复盘、聊完后写日报 | [`周期复盘实例约定`](.agents/skills/memory-pack/periodic-review/AGENTS.md) | 按已登记来源阅读；已有待聊记录继续恢复，本人收尾才成稿 |
-| 已发生的飞书活动、日期与周期进展 | [`wiki/logs/index.md`](wiki/logs/index.md) | 需要当前状态时改用相应飞书 skill |
+| 已发生的飞书活动、日期与周期进展 | [`wiki/journal/index.md`](wiki/journal/index.md) | 需要当前状态时改用相应飞书 skill |
 | 飞书身份与账号归属 | [`feishu/身份/accounts.yaml`](feishu/身份/accounts.yaml) | `open_id` 与应用绑定，不凭显示名或最近登录推断 |
 | Git 数据与提交边界 | [数据放置与 Git 策略](wiki/decisions/lifekernel-data-placement.md) | 密钥、token、raw 附件和运行环境不得进入 Git |
 | 原始证据、收藏的存取与本地副本清理 | [RustFS 使用与维护](scripts/rustfs/README.md) | 原件、清单与运行状态保存在 S3，按 URI 直读；未上传日材料暂存 `tmp/periodic-review/`，核验成功后清理 |
 | 开发位置、工作树、合入、服务更新与回收 | [开发协作规则](.agents/development.md) | 开始开发任务前读取正文，项目具体约定另读目标仓库 |
-| 可调用能力与维护流程 | [`.agents/skills/`](.agents/skills/) | 优先组合现有 skill，再判断是否需要扩展能力 |
+| 可调用能力与维护流程 | [`.agents/skills/`](.agents/skills) | 优先组合现有 skill，再判断是否需要扩展能力 |
 
 ## 记忆维护
 
@@ -48,8 +48,8 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
-- [蓝藻分割研究](wiki/projects/cyanobacteria/segmentation.md) — 分开组织二值V1与五级水面分割；连接专家路由、MBAUNet对照、DeepLab全量训练及标注版本
 - [LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](wiki/projects/lifekernel/wiki-organization-ingest.md) — 明确来源摘要、可复用知识、过程记录和 RustFS 原件的分工，设计目录迁移、定期归档与接收材料流程
+- [蓝藻分割研究](wiki/projects/cyanobacteria/segmentation.md) — 分开组织二值V1与五级水面分割；连接专家路由、MBAUNet对照、DeepLab全量训练及标注版本
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 11月24日与陈泽明确分工：少坤优先社科知识构建并核查抽取、摘要与格式流程；陈泽负责检索、推理及索引进度显示
 - [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月23日修订Word的独立评审入口；已整理零上下文实验资料，明确数据快照、权重、训练与评分条件及未完成事项
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->

@@ -111,4 +111,4 @@ Git 的 [revert 合并说明](https://git-scm.com/docs/howto/revert-a-faulty-mer
 
 当前开发服务、test 与数据库的实际运行版本不由 Git main 的变化自动决定，本次没有进行运行版本或部署核查。各主题原工作树、提交和验证证据继续保留，不批量清理。
 
-开发规则与发布 Skill 的修改由现有 worktree 流程对话继续，本记录不并行修改它负责的文件。已确认的长期流程见[开发环境记忆](../darpa-dev-environment.md)和[流程方案](../../research/git-worktree/2026-10-22/开发流程改造方案.md)。
+开发规则与发布 Skill 的修改由现有 worktree 流程对话继续，本记录不并行修改它负责的文件。已确认的长期流程见[开发环境记忆](../darpa-dev-environment.md)和[流程方案](../lifekernel/development/development-workflow-design.md)。

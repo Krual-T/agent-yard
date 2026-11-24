@@ -19,9 +19,9 @@ sources:
     title: 独立重读76680条预测，复算F1、Macro-MAE和误选数；核对配对初始化及完整轮checkpoint
   - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/scripts/compare_frozen_router_losses.py
     title: R740提交be7f8b85cf106eb043f47193535cf8cf5ca0ea66；冻结特征对照入口
-  - resource: ../../../research/cyanobacteria/classification/routing/related-work-and-remedies.md
+  - resource: ../../../topics/computer-vision/expert-routing.md
     title: 相对代价目标的推导与相关论文
-  - resource: ../../../research/cyanobacteria/classification/routing/version-and-gain-analysis.md
+  - resource: ../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/version-and-gain-analysis.md
     title: 20号原路由、pooled与固定三专家选择上限的冻结预测诊断
 ---
 
@@ -29,7 +29,7 @@ sources:
 
 **相对代价监督带来小幅、方向一致的收益：按验证Macro-MAE选模，三组种子的平均F1从70.3318%提高到70.9141%，增加0.5822个百分点；Macro-MAE从0.207433降到0.205657，下降约0.86%。六次40轮训练合计258.74秒，每轮约1.08秒，全程使用CPU。**
 
-2026年11月22日本人要求先试[调研方案](../../../research/cyanobacteria/classification/routing/related-work-and-remedies.md)中的相对代价监督。本轮冻结20号的三个专家及SigLIP2特征，只训练小路由头；重新训练同条件MSE作为配对参照。未增加专家候选。
+2026年11月22日本人要求先试[调研方案](../../../topics/computer-vision/expert-routing.md)中的相对代价监督。本轮冻结20号的三个专家及SigLIP2特征，只训练小路由头；重新训练同条件MSE作为配对参照。未增加专家候选。
 
 ## 配方与数据
 
@@ -80,7 +80,7 @@ MSE三组最优轮次为9／13／13，相对代价为14／5／12。平均准确�
 
 ## 判断与适用范围
 
-三组配对对照均改善F1和Macro-MAE，支持保留相对代价作为后续路由目标候选。本轮收益约半个百分点；同批冻结预测中的pooled参照为F1 71.0120%、Macro-MAE0.193678，继续保留作为整体性能参照，原数据见[诊断报告](../../../research/cyanobacteria/classification/routing/version-and-gain-analysis.md#33-同一批旧预测按v112冻结标签重计分)。
+三组配对对照均改善F1和Macro-MAE，支持保留相对代价作为后续路由目标候选。本轮收益约半个百分点；同批冻结预测中的pooled参照为F1 71.0120%、Macro-MAE0.193678，继续保留作为整体性能参照，原数据见[诊断报告](../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/version-and-gain-analysis.md#33-同一批旧预测按v112冻结标签重计分)。
 
 本轮MSE与相对代价只改变损失。此前20号原路由包含末两块解冻且使用旧标签训练，和本轮之间还存在监督标签、冻结方式及预算变化。损失贡献以本页的配对对照判断。NIMA专家使用另一套预测与代价，需要另行验证该目标。
 

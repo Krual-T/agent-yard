@@ -12,7 +12,7 @@ sources:
   - resource: experiments/classification-v111-losses.md
   - resource: experiments/classification-v111-nima-experts.md
   - resource: experiments/nima-date-oof-a10024.md
-  - resource: ../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md
+  - resource: ../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md
 ---
 
 # 蓝藻分类研究
@@ -33,11 +33,11 @@ sources:
 
 同一行中两项最优值可以来自不同权重。两版原图验证来源相同，但67张标签修订；按各自标签计分的同期曲线与固定旧权重按新标签重评分，均在[v1.1.2实验](experiments/classification-v112-nima.md)中单列。
 
-v1.1.3复核版已冻结用于专家诊断。[正式路由审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md)另列既有NIMA预测按v1.1.3重评分；本页的原图训练结果仍对应上表所列版本。
+v1.1.3复核版已冻结用于专家诊断。[正式路由审计](../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md)另列既有NIMA预测按v1.1.3重评分；本页的原图训练结果仍对应上表所列版本。
 
 ## NIMA专家与路由
 
-正式专家由v1.1.1原图NIMA第13轮EMA初始化，再分别训练暗光、低对比和反光浪纹专家；pooled是独立全场景单模型对照。训练配方、完整轮数和历史进度见[专家实验](experiments/classification-v111-nima-experts.md)，最终逐图评分见[导出审计](../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md)。
+正式专家由v1.1.1原图NIMA第13轮EMA初始化，再分别训练暗光、低对比和反光浪纹专家；pooled是独立全场景单模型对照。训练配方、完整轮数和历史进度见[专家实验](experiments/classification-v111-nima-experts.md)，最终逐图评分见[导出审计](../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md)。
 
 最新日期折外对照固定同一组正式专家，在25个开发日期、710张原图的6,390个场景变体上比较：
 
@@ -46,11 +46,11 @@ v1.1.3复核版已冻结用于专家诊断。[正式路由审计](../../research
 | 场景直连 | 79.49% | 79.49% | 93.83%（152/162） |
 | 允许改选G3 | 79.50% | 79.49% | 93.83%（152/162） |
 
-两套均未达到预设的五折启动条件。本人的后续讨论范围为场景直连与允许改选，每次固定同一组三位专家。实验协议、三种子和条件边界见[正式实验](experiments/nima-date-oof-a10024.md)，同组专家内的对照解释见[公平性审计](../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。
+两套均未达到预设的五折启动条件。本人的后续讨论范围为场景直连与允许改选，每次固定同一组三位专家。实验协议、三种子和条件边界见[正式实验](experiments/nima-date-oof-a10024.md)，同组专家内的对照解释见[公平性审计](../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。
 
 ## 诊断与研究依据
 
-[专家泛化与过拟合](../../research/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md)、[少数类与重度标签](../../research/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)、[路由版本与收益](../../research/cyanobacteria/classification/routing/version-and-gain-analysis.md)分别解释专家能力、标注影响和选人误差。损失的文献依据见[方法适配](../../research/cyanobacteria/classification/methods.md)与[RGB无人机有序损失](../../research/cyanobacteria/classification/ordinal/rgb-uav-losses.md)。
+[专家泛化与过拟合](../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md)、[少数类与重度标签](../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)、[路由版本与收益](../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/version-and-gain-analysis.md)分别解释专家能力、标注影响和选人误差。损失的文献依据见[方法适配](../../topics/computer-vision/bloom-classification-methods.md)与[RGB无人机有序损失](../../topics/computer-vision/ordinal-rgb-uav-losses.md)。
 
 ## 按版本回查
 

@@ -486,7 +486,7 @@ def render_all(bundle: Path) -> list[Path]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Render LifeKernel periodic report visuals")
-    parser.add_argument("--bundle", default="wiki/logs")
+    parser.add_argument("--bundle", default="wiki/journal")
     parser.add_argument("--analysis")
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()

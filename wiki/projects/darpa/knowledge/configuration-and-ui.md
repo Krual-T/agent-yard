@@ -22,16 +22,16 @@ sources:
     resource: command://ssh/fayu-dev-tsk/2026-10-18-knowledge-file-consumers
     author: system:jarvis
   - id: local-ingestion-progress-proposal
-    resource: ../../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
+    resource: ../2026-10-11-local-ingestion-and-progress-proposal.md
     author: system:jarvis
   - id: knowledge-inspection-ui
-    resource: ../../../research/darpa/2026-10-09-knowledge-inspection-ui.md
+    resource: ../2026-10-09-knowledge-inspection-ui.md
     author: system:jarvis
   - id: knowledge-base-config-decisions
-    resource: ../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md
+    resource: ../2026-10-08-knowledge-base-config-decisions.md
     author: system:jarvis
   - id: ingestion-implementation
-    resource: ../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md
+    resource: ../../../journal/investigations/2026/10/08/darpa/2026-10-08-knowledge-ingestion-implementation.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
     author: process:codex
@@ -41,13 +41,13 @@ sources:
 
 ## 配置与数据归属
 
-截至 2026-10-12 的已确认设计：创建知识库时独立复制统一默认 `KnowledgeBaseConfiguration`，保存到已有配置列；处理配置只读，不提供配置修改 API 或单文档覆盖，名称和说明可编辑。摘要开关为 `indexing_strategy.summary_enabled`，默认开启。[配置决定](../../../research/darpa/2026-10-08-knowledge-base-config-decisions.md)
+截至 2026-10-12 的已确认设计：创建知识库时独立复制统一默认 `KnowledgeBaseConfiguration`，保存到已有配置列；处理配置只读，不提供配置修改 API 或单文档覆盖，名称和说明可编辑。摘要开关为 `indexing_strategy.summary_enabled`，默认开启。[配置决定](../2026-10-08-knowledge-base-config-decisions.md)
 
 已批准父段 4096／子段 1024 字符、父重叠 200／子派生 204、auto、`token_limit=0`、`languages=[en]`；这是选定参数，未声称实测最优。Markdown/TXT/HTML 使用 builtin，PDF／受支持图片使用 paddleocr_vl，Word/PPT/Excel 使用 AnyDoc。图片增强、英文描述、重复 OCR 保留；单文档摘要、向量及关键词开启；问题生成、整库简介、ASR/Wiki/graph/extract 关闭，FAQ 配置为空。早期串行直接调用和材料并发 1 已被[后台队列](../task-queue.md)替代。
 
 DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 Excel 模板规则，共享解析、图片、索引与摘要。目录从 SQL 文档 metadata 读取直接归属，再查项目、公告及映射表；同一文档可出现在多个分组，复用 document_id。ES 只传播已实现的 DARPA 归属字段，项目／公告范围在召回前过滤，同时选择取交集。
 
-每库自定义属性、SQL JSONB 权威、允许过滤属性传播 ES、数值／日期映射与更新同步属于后续讨论；通用属性传播尚未实施。现有 `custom_metadata` 并不会自动进入 DARPA 范围索引。[metadata 讨论](../../../research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md#2-文档-metadata向量过滤与关系数据库)
+每库自定义属性、SQL JSONB 权威、允许过滤属性传播 ES、数值／日期映射与更新同步属于后续讨论；通用属性传播尚未实施。现有 `custom_metadata` 并不会自动进入 DARPA 范围索引。[metadata 讨论](../2026-10-11-local-ingestion-and-progress-proposal.md#2-文档-metadata向量过滤与关系数据库)
 
 ## 材料浏览和摘要
 
@@ -85,4 +85,4 @@ DARPA 专用库隔离普通上传、项目公告目录、检索条件和两张 E
 
 本人询问应用图片增强与 Paddle 能力是否重叠。实读代码：Paddle 请求关闭 `useOcrForImageBlock` 和 `useChartRecognition`；后端图片增强对可关联图片各执行一次 VLM OCR 和描述，由同一个 enabled 控制，没有复用 Paddle OCR 结果的跳过判断。单独图片经 Paddle 解析后还保留原图，存在再次OCR路径；PDF插图可补充未解析的图片内容。本人明确“重复ocr先不管”，本轮保留。结构化提取指业务字段/实体/关系提取，当前配置校验禁止开启。
 
-项目在研／非在研和公告状态细节曾由本人暂缓；页面上线不等于该状态已完整入库。实现与验证集中于[材料检查界面](../../../research/darpa/2026-10-09-knowledge-inspection-ui.md)、[配置实现](../../../research/darpa/2026-10-08-knowledge-ingestion-implementation.md)。
+项目在研／非在研和公告状态细节曾由本人暂缓；页面上线不等于该状态已完整入库。实现与验证集中于[材料检查界面](../2026-10-09-knowledge-inspection-ui.md)、[配置实现](../../../journal/investigations/2026/10/08/darpa/2026-10-08-knowledge-ingestion-implementation.md)。

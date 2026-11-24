@@ -10,7 +10,7 @@
 | DATGS 后端项目记录 | 已启用，按缺口回查 | [Codex](sources/codex/README.md)与 [PR](sources/git/README.md) | 项目配置中 `codex-datgs-backend`，使用其指定开发机、仓库与会话目录 |
 | DARPA 前端 PR | 已启用，按结果疑点回查 | [PR 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-frontend`；不读取 DARPA Codex 对话 |
 | DARPA 后端 PR | 已启用，按结果疑点回查 | [PR 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-backend`；不读取 DARPA Codex 对话 |
-| 已归档日证据与既有复盘 | 已启用 | [对象存储直读](../../../../scripts/rustfs/README.md)及 Wiki 原文 | 按既有 S3 引用读取；正式正文在 `wiki/logs/`，不为阅读恢复整批原件 |
+| 已归档日证据与既有复盘 | 已启用 | [对象存储直读](../../../../scripts/rustfs/README.md)及 Wiki 原文 | 按既有 S3 引用读取；正式正文在 `wiki/journal/`，不为阅读恢复整批原件 |
 
 项目参数以 `sources/projects.json` 的具体条目为准。读取本仓库 Wiki 的 Git 历史仅用于恢复笔记版本，不增加 LifeKernel 代码改动信源。后来新增来源不代表旧报告已经包含它；历史封存报告按其实际 run 解释覆盖，新复盘按实际阅读页面和回查范围说明缺口。
 

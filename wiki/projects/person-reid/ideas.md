@@ -21,7 +21,7 @@ sources:
     resource: conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2
     author: human:tang-shaokun
   - id: visual-distillation-literature
-    resource: ../../research/person-reid-distillation/调研报告.md
+    resource: ../../topics/computer-vision/knowledge-distillation.md
     author: agent:jarvis
   - id: clip-reid
     resource: https://arxiv.org/abs/2211.13977
@@ -268,9 +268,9 @@ $$
 
 ### 按传递的知识选择
 
-经典方法按输出、表示及其关系理解，对比、掩码、局部和图文目标可以组合。2026年11月10日进一步核读后，将通用方法地图和直接CLIP→Mamba论文整理到[独立文献报告](../../research/person-reid-distillation/调研报告.md)。报告新增核对VideoMamba、DM-CLIP、ViT-Linearizer和Tiny-vGamba；本页保留当前学生的适配条件与项目候选，不重复维护通用分类表。
+经典方法按输出、表示及其关系理解，对比、掩码、局部和图文目标可以组合。2026年11月10日进一步核读后，将通用方法地图和直接CLIP→Mamba论文整理到[独立文献报告](../../topics/computer-vision/knowledge-distillation.md)。报告新增核对VideoMamba、DM-CLIP、ViT-Linearizer和Tiny-vGamba；本页保留当前学生的适配条件与项目候选，不重复维护通用分类表。
 
-当前全局特征、batch相似度关系及二者组合已有实验。后续具体选择仍可沿以下线索检验：少量中间层按相对深度配对；[PDRD](https://www.sciencedirect.com/science/article/abs/pii/S0031320324002061)的相似度差值与PCL-CLIP的身份原型；规则水平区域或部位特征；固定身份文本原型。归一化特征MSE等于两倍余弦距离，比较时注意损失尺度。局部监督需共享几何映射，对比目标需识别同身份多图。以上属于本项目候选，研究定位继续沿[报告的阅读建议](../../research/person-reid-distillation/调研报告.md#当前路线怎样组织下一步阅读)接续。
+当前全局特征、batch相似度关系及二者组合已有实验。后续具体选择仍可沿以下线索检验：少量中间层按相对深度配对；[PDRD](https://www.sciencedirect.com/science/article/abs/pii/S0031320324002061)的相似度差值与PCL-CLIP的身份原型；规则水平区域或部位特征；固定身份文本原型。归一化特征MSE等于两倍余弦距离，比较时注意损失尺度。局部监督需共享几何映射，对比目标需识别同身份多图。以上属于本项目候选，研究定位继续沿[报告的阅读建议](../../topics/computer-vision/knowledge-distillation.md#当前路线怎样组织下一步阅读)接续。
 
 训练 ID 与测试 ID 不重合，输出蒸馏可作为训练期辅助监督，最终仍评测未见身份的嵌入检索。原生 CLIP／SigLIP 先要有相应 ID 头或共同的文本／视觉原型，才能提供对应的 ID 软目标；分类器蒸馏还需固定分类分支、身份顺序及 BNNeck。当前官方教师导出仅保存视觉编码器，新增 logit 蒸馏需从原生 checkpoint 恢复所选分类分支。PDRD 本轮按出版方摘要纳入；其完整实现细节留待复现前核读。
 

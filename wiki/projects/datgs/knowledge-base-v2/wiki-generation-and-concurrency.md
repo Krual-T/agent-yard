@@ -6,7 +6,7 @@ tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T17:21:34+08:00
+  at: 2026-11-24T17:51:49+08:00
 sources:
   - id: darpa-paddle-introduction
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/commit/4832b9716ed926b960f28f995bd378069c3a4992
@@ -37,15 +37,15 @@ sources:
     author: project:datgs-frontend
     title: 原文列表使用originals入口；分块数、已发布卡片和文件状态与会议截图对应
   - id: storage-ingest-agent-review-20261119
-    resource: ../../../research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md
+    resource: ../2026-11-19-wiki-storage-ingest-agent/调研报告.md
     author: agent:jarvis
     title: 最新develop的存储、权限版本、并发、双层ingest、向量与Agent接口核查
   - id: develop-v090-review-20261117
-    resource: ../../../research/datgs/2026-11-17-wiki-v090-review.md
+    resource: ../../../journal/reviews/2026/11/17/datgs/2026-11-17-wiki-v090-review.md
     author: agent:jarvis
     title: 当前develop对照官方v0.9.0的目录、拆页、CRUD与来源生命周期审阅
   - id: weknora-backend-review-20261116
-    resource: ../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md
+    resource: ../../../journal/reviews/2026/11/16/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md
     author: agent:jarvis
     title: 后端PR1098按原始开发意图复审、缺陷复现及六项修复交付
   - id: weknora-alignment-request-20261116
@@ -77,7 +77,7 @@ sources:
     author: agent:jarvis
     title: 开发库只读事务统计Wiki页面、目录及正文双链
   - id: weknora-lifecycle-comparison-20261116
-    resource: ../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md
+    resource: ../ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md
     author: agent:jarvis
     title: AI4SS与WeKnora在相同输入和事件下的Wiki内核机制对照
   - id: parity-fixes-delivery-20261109
@@ -85,7 +85,7 @@ sources:
     author: agent:jarvis
     title: 三项P2修复、真实数据库容量回归与合入记录
   - id: parity-review-20261109
-    resource: ../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md
+    resource: ../../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md
     author: agent:jarvis
     title: 最新远端源码比较与开发机5006运行核查
   - id: backend-source
@@ -101,7 +101,7 @@ sources:
     author: project:darpa-backend
     title: 2026年11月7日只读Wiki生成器、配置与页面合成核查
   - id: earlier-darpa-explanation
-    resource: ../../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md
+    resource: ../ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md
     author: agent:jarvis
     title: 第16.2节Wiki生成、编辑、版本和双链
   - id: generation-implementation-history
@@ -142,6 +142,10 @@ sources:
 
 共享摘要的具体交接：将文档X的阅读批次记为A₁…Aₙ，各批的结构化摘要记为S₁…Sₙ。`source_summary_topic()`使用`claims = [claim for batch in mapped for claim in batch]`，按批次顺序将所有要点及证据放进一个文档级对象S_X。profile读取S_X的要点，再由模型生成简短概括与导航；Wiki将同一个S_X加入发布候选，按小节渲染成来源摘要页。`prepare_source_wiki()`另行输入原文批次的证据窗口提取主题。HTML已补充[Sᵢ汇集与后续去向](../../../../tmp/ai4ss-knowledge-build-20261124/index.html#shared-summary)，区分代码汇集、模型概括、来源页渲染和原文主题提取。
 
+长文入模边界：S_X的要点及证据随批次数累积。`build_profile_index()`将相邻同标题的要点归节后，使用`source_sections[:40]`及每节`claims[:6]`组装模型输入；这是摘要小节数量，与原文页数或阅读批次数不同。用固定提交中的真实组装方法处理41节、每节7条要点的合成输入，得到40节、240条入模要点；第41节及各节第7条未进入profile请求。实验只捕获入模数据，未调用模型或修改业务状态。该截取会使后部独有内容缺少进入导读的依据；S_X的完整要点仍被保留为来源摘要候选。
+
+改造建议尚未实施：保留带证据的完整分节要点；生成profile时按token预算逐层分组归纳，并保留摘要到来源的映射，验证后段结论、适用条件和限制的覆盖。通用递归汇总机制可参照[LlamaIndex TreeSummarize](https://developers.llamaindex.ai/python/framework-api-reference/response_synthesizers/tree_summarize/#treesummarize)，具体分组与输出预算仍需按本项目模型和质量目标评估。
+
 代码定位均相对于`app/modules/agent/applications/ai4ss/`：`knowledge/originals_service.py:103,350,482,509,556,684`；`knowledge/originals_parser.py:22,55`；`knowledge/originals_profile.py:83,137`；`knowledge/ingest_agent.py:533,609,713,731,1036,1114,1180`；`knowledge/ingest_wiki_plan.py:89`；`knowledge/repositories/originals_repository.py:976,1448`；`knowledge/repositories/wiki_repository.py:1514,1771,1956`；`tools/space_search_tools.py:150`。
 
 交互演示为本机单文件[知识构建流程HTML](../../../../tmp/ai4ss-knowledge-build-20261124/index.html)，含总览、逐步播放、证据原句、新建／补证／CSV拒绝场景和交接标记。使用虚构社科资料说明数据交接，已验证浏览器交互、窄屏、减少动画偏好与无JavaScript降级。六类社科目录属于[本人提案](../knowledge-base-v2.md#当前分工与优先级2026-11-24)，待设计具体规则。
@@ -158,23 +162,23 @@ sources:
 | 11月7日，DATGS `68ce448c3`，后经PR1001合入 | Shaokun.Tang | 按本人要求迁入DARPA分层Wiki生成器，PDF解析继续使用本地附件provider。 |
 | 11月20日，DATGS `c61d4b141` | 陈泽 | 新增原文PDF入库与逐页检索；`originals_parser.parse_pdf()`从引入时就直接调用`PdfLocalProvider`。11月21日`2ab78e88b`调整分块，保留该provider。 |
 
-上述两条AI4SS原生链在引入时就使用本地PDF解析器，相关路径的全分支历史中未见接入Paddle后再移除的提交。11月6日的[交付记录](implementation-2026-11-06.md#当前实施状态2026-11-06)和11月7日的[生成器迁入修正](#darpa生成器迁入修正2026-11-07)保存了当时执行与验收范围；[11月9日能力审阅](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md#其他通用能力与产品范围)已经记录PDF／图片OCR差异，该能力仍未迁入。
+上述两条AI4SS原生链在引入时就使用本地PDF解析器，相关路径的全分支历史中未见接入Paddle后再移除的提交。11月6日的[交付记录](implementation-2026-11-06.md#当前实施状态2026-11-06)和11月7日的[生成器迁入修正](#darpa生成器迁入修正2026-11-07)保存了当时执行与验收范围；[11月9日能力审阅](../../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md#其他通用能力与产品范围)已经记录PDF／图片OCR差异，该能力仍未迁入。
 
 针对最新原文解析器，把同一段文字生成文字层PDF、纯图片PDF和混合PDF进行最小实验：文字层PDF正常产出分块，纯图片PDF为0个分块并记录`text_missing`，混合PDF只产出文字页分块；三次解析的网络连接调用次数均为0。源码将无分块的原文标为`unreadable`，存在非空白页缺口的原文标为`partial`。核查未发起业务OCR任务或修改服务。
 
 ## 11月19日及更早的核查范围
 
-2026年11月19日，本人询问Wiki的存储、编辑与版本条件、并发、生成方案、向量及Agent访问方式。[当日存储、Ingest与Agent接口报告](../../../research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md)固定后端`develop@4bca9277`、前端`develop@a15db1b2`。以下保留11月7日至17日各次核查及交付历史；旧租约、重试、生成方式和人工页保护等描述按各自日期与入口理解。
+2026年11月19日，本人询问Wiki的存储、编辑与版本条件、并发、生成方案、向量及Agent访问方式。[当日存储、Ingest与Agent接口报告](../2026-11-19-wiki-storage-ingest-agent/调研报告.md)固定后端`develop@4bca9277`、前端`develop@a15db1b2`。以下保留11月7日至17日各次核查及交付历史；旧租约、重试、生成方式和人工页保护等描述按各自日期与入口理解。
 
 ## WeKnora式Wiki内核交付（2026-11-17）
 
-11月17日本人进一步指定对照官方 **v0.9**，按相同输入和变更事件审阅完整处理逻辑，并要求交互HTML。固定后端`develop@db2e9d52`、前端`develop@32284fbb9`（已包含PR1429），官方`v0.9.0@f17ee8a8`。本轮查明目录为独立树、旧页无自动拆分；重解析遗漏主题、模型失败收口、自动目录层级、粒度传播、页数限制、历史恢复来源及维护入口仍有行为差异，并确认目录分页隐藏、移动产生额外修订、UI缺少搜索三项缺口。完整证据与HTML入口见[生命周期审阅](../../../research/datgs/2026-11-17-wiki-v090-review.md)。本轮未实施修复或更新业务服务；以下保留内核交付与早间冲突核查的原时间范围。
+11月17日本人进一步指定对照官方 **v0.9**，按相同输入和变更事件审阅完整处理逻辑，并要求交互HTML。固定后端`develop@db2e9d52`、前端`develop@32284fbb9`（已包含PR1429），官方`v0.9.0@f17ee8a8`。本轮查明目录为独立树、旧页无自动拆分；重解析遗漏主题、模型失败收口、自动目录层级、粒度传播、页数限制、历史恢复来源及维护入口仍有行为差异，并确认目录分页隐藏、移动产生额外修订、UI缺少搜索三项缺口。完整证据与HTML入口见[生命周期审阅](../../../journal/reviews/2026/11/17/datgs/2026-11-17-wiki-v090-review.md)。本轮未实施修复或更新业务服务；以下保留内核交付与早间冲突核查的原时间范围。
 
-主体机制符合本人要求的增量维护方向。复审发现的表格补链、索引失败收口、显式重建收尾、循环正文拒写、提取粒度及完成资料分块启停传播六项缺口，已按本人本轮授权修复并更新原PR。逐项行为、原始复现和验证边界见[PR1098审阅与修复记录](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md)。
+主体机制符合本人要求的增量维护方向。复审发现的表格补链、索引失败收口、显式重建收尾、循环正文拒写、提取粒度及完成资料分块启停传播六项缺口，已按本人本轮授权修复并更新原PR。逐项行为、原始复现和验证边界见[PR1098审阅与修复记录](../../../journal/reviews/2026/11/16/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md)。
 
-本人确认目标为对齐WeKnora的实际生成和维护机制，根据相同资料、旧页面及变更事件检查算法和行为；字段名、数据库和入口可适配AI4SS既有合同。对照固定官方`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，早期差异见[调研报告](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)。
+本人确认目标为对齐WeKnora的实际生成和维护机制，根据相同资料、旧页面及变更事件检查算法和行为；字段名、数据库和入口可适配AI4SS既有合同。对照固定官方`ad9149dd1bd27eafcdd100a6ab48dfbce26080c3`，早期差异见[调研报告](../ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)。
 
-当前[后端PR1098](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098)来源为`ce647143fd6f87e56606c384664e5d0f020f87b9`，已合入`develop@db2e9d52fb52e992cff89bcab69625e3007d934e`；[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)修复时来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。分支均为`user/tangshaokun/weknora-wiki-core`。11月17日早间的冲突检查确认，陈泽后端PR1101仍待审阅，与已包含PR1098的develop有10个文件冲突；两版来源存储及人工维护策略的差异见[兼容性审阅](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md#与陈泽pr1101的兼容性2026-11-17)。前端PR及部署状态未在本次冲突检查结束时复验，未操作业务页面。
+当前[后端PR1098](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098)来源为`ce647143fd6f87e56606c384664e5d0f020f87b9`，已合入`develop@db2e9d52fb52e992cff89bcab69625e3007d934e`；[前端PR1429](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429)修复时来源为`8f422710054990730dc3ccb18599fcd334094636`，同步`develop@aa7790f18`。分支均为`user/tangshaokun/weknora-wiki-core`。11月17日早间的冲突检查确认，陈泽后端PR1101仍待审阅，与已包含PR1098的develop有10个文件冲突；两版来源存储及人工维护策略的差异见[兼容性审阅](../../../journal/reviews/2026/11/16/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md#与陈泽pr1101的兼容性2026-11-17)。前端PR及部署状态未在本次冲突检查结束时复验，未操作业务页面。
 
 主要行为：
 
@@ -195,7 +199,7 @@ sources:
 
 本人询问AI4SS的Wiki提取为何没有互相连接，以及页面、目录何时新增和页面怎样移入目录。首次分析阶段只读核查开发机代码和业务库，未修改应用、业务数据或服务。后端检出为 `develop@7bfbeacdd9`，本地远端引用为 `origin/develop@5bc7ecc16a`；两者在AI4SS knowledge与对应测试范围无差异。前端检出为 `user/tangshaokun/write-genre-cleanup-20261112@86436ab7e`，本轮涉及的编辑器与请求服务相对其 `origin/develop` 无差异；未抓取远端。以下是这次快照，测试机和生产库不在核查范围内。
 
-本人随后要求事无巨细比较WeKnora，并明确排除等价入口和命名差异，只比较实际内核。详见[同一输入下的Wiki内核机制对照](../../../research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)，固定WeKnora官方 `ad9149dd1b`，按相同原文、已有页面和变更事件比较身份解析、证据选择、正文合成、关系生成、分类、维护权、撤回与一致性。当前AI4SS `wiki_enabled` 强制为true，API拒绝关闭，解析提交无条件排Wiki；只改Wiki处理规则也会令全库未删除资料从document重新处理。此前设计讨论中的开关描述保留其历史时间范围。
+本人随后要求事无巨细比较WeKnora，并明确排除等价入口和命名差异，只比较实际内核。详见[同一输入下的Wiki内核机制对照](../ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md)，固定WeKnora官方 `ad9149dd1b`，按相同原文、已有页面和变更事件比较身份解析、证据选择、正文合成、关系生成、分类、维护权、撤回与一致性。当前AI4SS `wiki_enabled` 强制为true，API拒绝关闭，解析提交无条件排Wiki；只改Wiki处理规则也会令全库未删除资料从document重新处理。此前设计讨论中的开关描述保留其历史时间范围。
 
 **实际数据：** 使用后端现有配置连接开发库，在只读事务内查询 `wiki_pages`、`wiki_folders`、`knowledge_bases`。6个未删除知识库共有191个未删除页面，全部为published并位于根目录；186页最后由pipeline维护，另有3页agent、2页user。191页正文均无 `[[`，保存的出链与入链总数均为0，未删除目录记录为0。这批页面在持久化内容中缺少页面间链接。
 
@@ -220,7 +224,7 @@ sources:
 
 ## 既有交付与历史快照
 
-11月9日的[完整能力审阅](../../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)确认分层生成主体已保留，同时发现超过10,000个有效分块时的生成提交限制。该限制随后通过PR1017修复并合入`develop`，自动生成完整保留引用，10,000与10,001分块的生成、保存、编辑和恢复回归通过，实际范围见[三项修复交付](implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机共享5006此前已按本人要求更新到包含PR1001的版本并重启，API与10个worker检查通过，见[开发机更新](implementation-2026-11-06.md#11月9日开发机5006更新)；三项修复合入后本轮未再更新5000/5006，测试机运行未复验。
+11月9日的[完整能力审阅](../../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md)确认分层生成主体已保留，同时发现超过10,000个有效分块时的生成提交限制。该限制随后通过PR1017修复并合入`develop`，自动生成完整保留引用，10,000与10,001分块的生成、保存、编辑和恢复回归通过，实际范围见[三项修复交付](implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机共享5006此前已按本人要求更新到包含PR1001的版本并重启，API与10个worker检查通过，见[开发机更新](implementation-2026-11-06.md#11月9日开发机5006更新)；三项修复合入后本轮未再更新5000/5006，测试机运行未复验。
 
 2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，当晚自动部署受缺失审验迁移阻断。11月8日复核团队后续部署流水线241、242均成功，最新业务运行版本与流程尚未在本轮复验。实际合入与部署记录见[交付与故障记录](implementation-2026-11-06.md#11月8日部署流水线恢复)。
 
@@ -317,7 +321,7 @@ summary覆盖资料整体，concept围绕可复用概念，entity围绕具体对
 
 ## 找回的 DARPA 生成流程与差异
 
-本人11月7日记得DARPA开发时曾解释过流程。已找回[11月4日DARPA字段手册第16.2节](../../../research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md#162-wiki-生成编辑版本和双链)，并读取同一 `2c2317f8` 快照的实际生成器。下述路径相对DARPA后端；本轮核对源码能力，未操作DARPA生成任务或验收运行开关。
+本人11月7日记得DARPA开发时曾解释过流程。已找回[11月4日DARPA字段手册第16.2节](../ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md#162-wiki-生成编辑版本和双链)，并读取同一 `2c2317f8` 快照的实际生成器。下述路径相对DARPA后端；本轮核对源码能力，未操作DARPA生成任务或验收运行开关。
 
 DARPA单份资料的内部过程为：
 
@@ -345,7 +349,7 @@ DARPA单份资料的内部过程为：
 
 ### 生成器的引入历史与复用偏差（2026-11-07）
 
-本人追问为何没有直接复制DARPA的现成代码、为何简化并另行实现。[11月5日实现设计](../../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md#1-在目标仓库怎样组织)将 `K/processing_service.py` 定为“迁入并适配”；此前本人已要求复用DARPA。当前生成器与源实现存在行为差异，应作为迁入遗漏处理。
+本人追问为何没有直接复制DARPA的现成代码、为何简化并另行实现。[11月5日实现设计](../ai4ss/2026-11-04-knowledge-schema/实现设计.md#1-在目标仓库怎样组织)将 `K/processing_service.py` 定为“迁入并适配”；此前本人已要求复用DARPA。当前生成器与源实现存在行为差异，应作为迁入遗漏处理。
 
 | 提交 | 已核实的生成器变化 |
 | --- | --- |

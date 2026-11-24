@@ -31,7 +31,7 @@ sources:
     resource: conversation://codex/01a15d6e-1c0f-73c2-83fc-146806fdaa73
     author: human:tang-shaokun
   - id: agent-model-develop-integration-20261021
-    resource: ../../../research/darpa/2026-10-21-pr-develop-integration.md
+    resource: ../../../journal/investigations/2026/10/21/darpa/2026-10-21-pr-develop-integration.md
     author: process:codex
   - id: glm-flash-reasoning-parameters-20261020
     resource: https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md
@@ -71,9 +71,9 @@ Jarvis 从本人给出的绘图强度选项中选择 `low`：GLM-5.3-Flash 官�
 
 DeepSeek Flash 支持 `view_image` 工具消息中的图片。[Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/)明确列出多模态 tool content。当前锁定的 `langchain-deepseek 1.1.1` 会把工具内容块序列化为普通 JSON 字符串；本次在请求编码时恢复含 `image_url` 的内容块数组，保留调用 ID、文字、图片顺序和原始历史消息。真实 API 已验证直接传递工具图片及 checkpoint 续接。
 
-最初实现使用开发机工作树 `/home/tsk/projects/worktrees/darpa/agent-model-thinking/darpa_fullstack/darpa_backend` 的 `dev/agent-model-thinking`，提交为 `9d01f7ae`，基于中央 `main@8e4ea59e`。[PR #37](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/37) 于 2026-10-20 20:10（北京时间）合入 `main`，合并提交为 `0e957890`；2026-10-21 的[PR 核查](../../../research/darpa/2026-10-21-pr-merge-audit.md)确认远程主线包含这一结果。PR 链接与配置说明已发送到本人飞书。
+最初实现使用开发机工作树 `/home/tsk/projects/worktrees/darpa/agent-model-thinking/darpa_fullstack/darpa_backend` 的 `dev/agent-model-thinking`，提交为 `9d01f7ae`，基于中央 `main@8e4ea59e`。[PR #37](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/37) 于 2026-10-20 20:10（北京时间）合入 `main`，合并提交为 `0e957890`；2026-10-21 的[PR 核查](../../../journal/investigations/2026/10/21/darpa/2026-10-21-pr-merge-audit.md)确认远程主线包含这一结果。PR 链接与配置说明已发送到本人飞书。
 
-2026-10-21 17:38，模型调整已补齐到开发机 `develop@e4e89838`，并通过既有 service 入口完成后端更新。主 PID 为 `1067282`，API 与全部 worker 就绪，前端登录、后端文档和 OpenAPI 入口均返回 200。最终版本保留图片内容块直接传递、draw.io 预览及 Skill 初始化修复，角色配置与上表一致。当天 15:50 核查时发现的 develop 同步缺口已经处理；其他部署实例未核实。整合范围、验证结果和日志位置见[本次执行记录](../../../research/darpa/2026-10-21-pr-develop-integration.md)。
+2026-10-21 17:38，模型调整已补齐到开发机 `develop@e4e89838`，并通过既有 service 入口完成后端更新。主 PID 为 `1067282`，API 与全部 worker 就绪，前端登录、后端文档和 OpenAPI 入口均返回 200。最终版本保留图片内容块直接传递、draw.io 预览及 Skill 初始化修复，角色配置与上表一致。当天 15:50 核查时发现的 develop 同步缺口已经处理；其他部署实例未核实。整合范围、验证结果和日志位置见[本次执行记录](../../../journal/investigations/2026/10/21/darpa/2026-10-21-pr-develop-integration.md)。
 
 本人确认既有流程：开发完成先合入 `develop`，提 PR 时按 `generate-pr` 使用 `user/tangshaokun/{YYYYMMDD}_{change_kind}_{short_topic}` 命名，再推送并用 `yx` 创建 PR。开发规则和开发机 `.agents/skills/fayu-team/generate-pr/SKILL.md` 支持这一流程；`develop` 作为基础分支保留，提 PR 的功能分支按要求改名或创建。本轮已完成开发分支整合，并按本人授权关闭三条命名不合规的开放 PR、改名推送其来源分支，详情见上述执行记录。[本人核对](conversation://codex/01a15d6e-1c0f-73c2-83fc-146806fdaa73) [开发协作规则](../../../../.agents/development.md)
 

@@ -45,7 +45,7 @@ def main():
     for offset in range((args.end - args.start).days + 1):
         target = args.start + timedelta(days=offset)
         day = target.isoformat()
-        evidence_day = daily_evidence_dir(Path.cwd() / "wiki/logs", target)
+        evidence_day = daily_evidence_dir(Path.cwd() / "wiki/journal", target)
         latest = select_latest(Path.cwd(), evidence_day)
         if latest is None:
             raise ValueError(f"no sealed Feishu snapshot for {target}")

@@ -46,7 +46,7 @@ s3://lifekernel/data/favorites/
     └── subscriptions.jsonl
 ```
 
-收藏衍生研究进入 Wiki，已有 [PDF 解析核验](../../wiki/research/favorites/pdf-parsing.md)。旧日期快照已退出当前 Git；完整历史采集 manifest 保存在发布清单的 `batches[].metadata`，每条收藏保留真实来源日期与批次。迁移原件的保留与清理按[对象存储维护说明](../../scripts/rustfs/README.md)执行。
+收藏衍生研究进入 Wiki，已有 [PDF 解析核验](../../wiki/topics/document-processing/pdf-parsing.md)。旧日期快照已退出当前 Git；完整历史采集 manifest 保存在发布清单的 `batches[].metadata`，每条收藏保留真实来源日期与批次。迁移原件的保留与清理按[对象存储维护说明](../rustfs/README.md)执行。
 
 不保存 Cookie、token、签名参数、头像、封面或媒体地址。分类用于标题筛选，收藏不代表本人认可其中主张。
 

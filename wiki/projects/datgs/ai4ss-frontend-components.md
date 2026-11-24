@@ -123,11 +123,11 @@ DARPA对应规范位于`app/modules/agent/harness/prompts/shared/zh/output_forma
 
 PR1342部署时在独立工作树复制原环境和依赖，使用`NEXT_PUBLIC_SERVER_URL=/api yarn build:customer ai4ss`构建，旧5000持续提供服务。切换前同项目其他活跃任务已结束、业务部署检查返回true；在既有集成锁及frontend锁下核验旧supervisor的PID与启动token，快进原目录并移入预构建产物及配套依赖，再经原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。当时supervisor为`146239`，启动token为`1790542655`，5000进程为`146287`。四份前端环境文件及后端`.env`逐字cmp保持原样，原目录保留既有`.env.local`和`.env.production`本地差异；5006六个进程的PID及启动时间保持。该轮部署日志、核验JSON、配置副本及前版`0c27bc41`的构建和依赖保存在开发机权限受限目录`.dev/ai4ss-tab-corners-release-20261103.cibtiV/`，配置不进入Git。
 
-此前11月3日本人授权合并架构重构并从最新develop重新部署。PR1339来源为`2eb56827`，目标为`a7eb2884`；云效合并接口返回405，沿用普通Git merge进入`0c27bc41`，合并树与已验证来源无文件差异，yx回查状态为`MERGED`。组件及协议验证见[最终结构与验证](../../research/datgs/2026-11-03-ai4ss-target-structure.md#最终验证与交付边界)。
+此前11月3日本人授权合并架构重构并从最新develop重新部署。PR1339来源为`2eb56827`，目标为`a7eb2884`；云效合并接口返回405，沿用普通Git merge进入`0c27bc41`，合并树与已验证来源无文件差异，yx回查状态为`MERGED`。组件及协议验证见[最终结构与验证](2026-11-03-ai4ss-target-structure.md#最终验证与交付边界)。
 
 PR1339部署时先在独立工作树、原环境副本和独立依赖下安装锁定依赖并构建，旧5000继续运行。切换前核对同项目活跃任务仅做只读分析、部署接口200及既有服务锁，并等待会话mutation锁释放；实时运行owner、mutation和研究租约均为0后才停止旧实例。在`.dev/ai4ss-integration.lock`及`frontend.lock`下验证原supervisor的PID和启动token，快进原目录，移入已验证的构建及其依赖，再以原`dev.sh start frontend --frontend-port 5000 --backend-port 5006`启动。当时supervisor为`3766124`，启动token为`1789162154`，5000进程为`3766221`。四份前端环境文件和后端`.env`逐字cmp保持原样；原目录的`.env.local`及沿用原注释/格式的`.env.production`保留本地配置差异。5006的六个主进程和worker的PID及启动时间均保持。
 
-该轮日志、脚本、环境副本及核验JSON位于开发机`.dev/ai4ss-pr1339-release-20261103.1EugS5/`；`build-before/`与`node_modules-before/`保留原`9b9caa41`的构建和依赖，配置备份仅保存在权限受限的运行目录，不进入Git。原Page和共享组件的外观回归沿用已验证来源，当时没有发起真实模型任务。历史分支及worktree清理结果见[合入与清理记录](../../research/datgs/2026-11-03-ai4ss-target-structure.md#11月3日合入与环境清理)。
+该轮日志、脚本、环境副本及核验JSON位于开发机`.dev/ai4ss-pr1339-release-20261103.1EugS5/`；`build-before/`与`node_modules-before/`保留原`9b9caa41`的构建和依赖，配置备份仅保存在权限受限的运行目录，不进入Git。原Page和共享组件的外观回归沿用已验证来源，当时没有发起真实模型任务。历史分支及worktree清理结果见[合入与清理记录](2026-11-03-ai4ss-target-structure.md#11月3日合入与环境清理)。
 
 此前11月2日本人要求合并当时两个前端PR并重启5000。两份改动在`worktrees/datgs-frontend/ai4ss-pr1327-pr1328-merge`组合后无文本冲突；长列表滚动2690px时知识素材位置不变，列表末项菜单通过Portal展示，编辑弹窗关闭后焦点返回原按钮，窄屏末项仍可操作。组合通过113项应用／状态／创建／接口测试及28项工作区测试，专项类型检查和正式构建通过。云效合并接口对该评审返回405，按已有普通Git merge流程依次合入；PR1328来源同步PR1327后的develop，正式合入树与已验证组合无文件差异，云效回查两PR均为`MERGED`。浏览器使用合成数据，未新增真实模型任务。[组合效果图](/home/Shaokun.Tang/.codex/visualizations/2026/11/02/01a19acb-5414-7962-954e-012ad3882505/pr1327-pr1328-combined.png)。
 

@@ -84,7 +84,7 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 
 三个尚未在主目录相同路径找到的文件合计 **357,779 字节，约 349 KiB**，原来均位于开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion/data/knowledge/objects/8cc68ae0-616a-4808-9ac8-fa985462b250/883fe263-057e-454d-bbfa-fa8fba2c4c43/parsed/`：`IUMfEDtPCw63cddjszJcog`、`2VcvimZjVbkbNxM9g7TdAw.md`、`zSKG0fkjYqgpi_hQPHlslw`。11:57 复核时尚未执行归档，也未核对其他路径的副本；后续已完成备份与清理，见下节。
 
-两处 Git 故障现场各有 2,254 个 data 文件，均与主目录同路径文件逐字节一致；没有发现这部分数据独有或不同的文件。目录中大量“未跟踪”主要与测试改写 HEAD、index 有关，不能据此判断存在数百项未完成需求。历史依据见[转换修复与故障现场](../research/darpa/2026-10-13-conversion-cleanup-design.md)、[测试门禁修复](../research/darpa/2026-10-14-testing-policy-audit.md)。对话容量用途见[上下文整理](../projects/darpa/agent/context-memory.md)，PR 用途见[发布记录](../projects/darpa/development-history.md)。
+两处 Git 故障现场各有 2,254 个 data 文件，均与主目录同路径文件逐字节一致；没有发现这部分数据独有或不同的文件。目录中大量“未跟踪”主要与测试改写 HEAD、index 有关，不能据此判断存在数百项未完成需求。历史依据见[转换修复与故障现场](../projects/darpa/2026-10-13-conversion-cleanup-design.md)、[测试门禁修复](../journal/investigations/2026/10/14/darpa/2026-10-14-testing-policy-audit.md)。对话容量用途见[上下文整理](../projects/darpa/agent/context-memory.md)，PR 用途见[发布记录](../projects/darpa/development-history.md)。
 
 ### 继续清理（12:10）
 
@@ -102,7 +102,7 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 
 三文件曾单独备份到上述备份目录的 `delivery-unique-files/` 下，保留从 `data/knowledge/objects/` 开始的完整原相对路径；14:34 按本人进一步要求删除，见下节。两张图片未进行视觉内容判断。
 
-用途追查确认：三文件来自 2026-10-09 [真实材料导入演示](../research/darpa/2026-10-09-real-material-demo.md)中的同一份 `SPRINT-_HR001123S0031_Final.docx`，属于 `DARPA test 知识库` 的早期解析产物。Markdown 第 878、884 行分别通过 `resource://` 引用上述两个 PNG。正文用于阅读展示、分段、摘要与检索索引，图片用于展示、OCR 和图片描述处理。这份文档于 10 月 10 日在主目录完成[重新解析与图片处理修复](../research/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)；[10 月 16 日评测发布记录](../research/darpa/benchmarking-eval/release-20261016.md#资料基线)确认旧测试库已无文档，评测资料已对应主知识库。
+用途追查确认：三文件来自 2026-10-09 [真实材料导入演示](../journal/investigations/2026/10/09/darpa/2026-10-09-real-material-demo.md)中的同一份 `SPRINT-_HR001123S0031_Final.docx`，属于 `DARPA test 知识库` 的早期解析产物。Markdown 第 878、884 行分别通过 `resource://` 引用上述两个 PNG。正文用于阅读展示、分段、摘要与检索索引，图片用于展示、OCR 和图片描述处理。这份文档于 10 月 10 日在主目录完成[重新解析与图片处理修复](../projects/darpa/2026-10-09-knowledge-inspection-ui.md#日志与图片质量核查2026-10-10)；[10 月 16 日评测发布记录](../journal/investigations/2026/10/16/darpa/benchmarking-eval/release-20261016.md#资料基线)确认旧测试库已无文档，评测资料已对应主知识库。
 
 `benchmark-dataset-release` 两个工作树继续保留：`sandbox-squid-proxy` 仍挂载其后端 `docker/sandbox/squid.conf`，其他用户的 `sandbox-session-2a1f5881` 仍在运行。本轮未迁移绑定或重启代理。12:10 验收时 Langfuse 返回 `OK / 4.59.0`，DARPA 前端 `/login`、后端 `/docs` 均为 HTTP 200；Langfuse 依赖容器和代理健康，容器身份、启动时间和重启次数与清理前一致。
 

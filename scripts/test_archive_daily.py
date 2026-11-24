@@ -39,7 +39,7 @@ class ArchiveLifecycleTests(unittest.TestCase):
         return archive_daily.archive(self.root, self.root, self.target, Path("unused"))
 
     def test_s3_encoded_run_is_selected_once(self):
-        facts = self.root / "wiki/logs/days/2026/10/2026-10-17/facts.md"
+        facts = self.root / "wiki/journal/days/2026/10/17/facts.md"
         facts.parent.mkdir(parents=True)
         facts.write_text("---\ntype: Note\nx-lifekernel:\n  evidence_run: 20261018T102430+0800\n---\n"
                          f"[source](s3://test/{self.prefix}/runs/20261018T102430%2B0800/draft.md)\n")

@@ -13,7 +13,7 @@ sources:
 
 # v1.1.1 NIMA场景专家与路由（2026-11-21）
 
-截至11月23日，正式三位专家、pooled及路由训练已经结束。下文按原观察时间保留启动和进度；最终逐图评分见[正式导出审计](../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md)，后续对照见[场景直连](nima-scene-direct.md)和[日期折外实验](nima-date-oof-a10024.md)。
+截至11月23日，正式三位专家、pooled及路由训练已经结束。下文按原观察时间保留启动和进度；最终逐图评分见[正式导出审计](../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md)，后续对照见[场景直连](nima-scene-direct.md)和[日期折外实验](nima-date-oof-a10024.md)。
 
 
 11月23日只读核对运行根：sequence.json为success／complete；暗光、低对比、反光、pooled分别完成8／15／13／14轮。暗光为本人手停后保留的8轮，其余按原协议结束。最终路由已于11月22日15:26完成，具体成绩由下方导出审计维护。
@@ -21,7 +21,7 @@ sources:
 ## 11月21—22日训练与进度记录
 
 
-11月22日补测的同场景基线、专家原图能力、重度类退化及标签版本影响，见[NIMA场景专家效果诊断](../../../research/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md)。
+11月22日补测的同场景基线、专家原图能力、重度类退化及标签版本影响，见[NIMA场景专家效果诊断](../../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md)。
 
 本人要求准备专家及后续路由，并明确“就选一种就行，就用这个NIMA的”。本轮只新增NIMA式EMD的暗光、低对比、反光浪纹三个专家和同损失的全场景pooled baseline，完成后训练一套EMD代价路由。pooled独立比较，路由只在三个专家之间选择。已完成的原图筛选中，NIMA第13轮EMA在710张验证图上Macro-F1为82.6054%、Macro-MAE为0.158479，为此次选择的依据；场景微调成绩待正式训练取得。
 

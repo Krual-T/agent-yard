@@ -25,7 +25,7 @@ import daily_storage as storage
 
 
 def selected_runs(project, target):
-    day = daily_evidence_dir(project / "wiki/logs", target)
+    day = daily_evidence_dir(project / "wiki/journal", target)
     selected = set()
     for file, field in ((day / "latest.json", "run_id"), (day / "review/manifest.json", "evidence_run")):
         record = storage.read_metadata(file, required=False, local=field == "run_id")
@@ -33,7 +33,7 @@ def selected_runs(project, target):
             value = record.get(field)
             if value:
                 selected.add(value)
-    facts = day_output_paths(project / "wiki/logs", target)[0]
+    facts = day_output_paths(project / "wiki/journal", target)[0]
     if facts.is_file():
         metadata, body = parse_frontmatter(facts)
         value = metadata.get("x-lifekernel", {}).get("evidence_run")
@@ -49,7 +49,7 @@ def selected_runs(project, target):
 
 
 def source_run(source_root, target, run_id):
-    modern = daily_evidence_dir(source_root / "wiki/logs", target) / "runs" / run_id
+    modern = daily_evidence_dir(source_root / "wiki/journal", target) / "runs" / run_id
     previous = source_root / "data/daily_log" / f"{target:%Y/%m/%d}" / "runs" / run_id
     legacy = source_root / "feishu/logs/evidence/daily" / f"{target:%Y/%m}" / target.isoformat() / "runs" / run_id
     for candidate in (modern, previous, legacy):
@@ -108,7 +108,7 @@ def release_run(s3, bucket, run_dir, receipt):
 
 def archive(project, source_root, target, config, *, extra_runs=(), release=True):
     storage.CONFIG = config
-    day = daily_evidence_dir(project / "wiki/logs", target)
+    day = daily_evidence_dir(project / "wiki/journal", target)
     receipt_path = day / "archive.json"
     s3, bucket = storage.storage_client()
     with storage.day_lock(day):

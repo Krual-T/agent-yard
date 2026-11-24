@@ -10,6 +10,9 @@ generated:
   by: lifekernel-wiki/1
   at: 2026-10-19T15:07:46+08:00
 sources:
+  - id: wiki-layout-approval-20261124
+    resource: conversation://codex/01a20b4b-d578-7d71-a373-9554937ab924
+    author: human:tang-shaokun
   - id: workspace-closeout-20261020
     resource: conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4
     author: process:codex
@@ -47,14 +50,16 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 ## 已确认的迁移目标
 
+2026年11月24日，本人批准 [Wiki 分层、ingest 与归档方案](../projects/lifekernel/wiki-organization-ingest.md)：日常与过程记录使用 journal；可复用知识使用 topics；精读来源摘要使用 sources，PDF 等原件保存到 RustFS。接收暂存位于 `tmp/ingest/<材料>/`；原件按指定版本回读核验、正文及导航验证并提交后，再清理本次暂存。每周整理、每月归档明确结项的项目，原件保留策略沿用现有授权。
+
 2026 年 10 月 19 日，汤少坤选择先试用 RustFS，并明确纠正归档范围：飞书正式日志、个人复盘和研究正文归 Wiki，证据与业务数据进入对象存储；收藏按平台组织、不加日期层，旧周报证据放入 `legacy`。本人要求按实际用途分清保留与剔除；此前“完整 research 进入对象存储”已由最新说明替代，对 `improvements/` 也不再整目录照搬。[本人确认与纠正](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
 | 内容 | 目标位置 |
 | --- | --- |
-| 正式日、周、月、年事实、分析及个人复盘内容 | `wiki/logs/` 管理完整正文；有用的本人纠正、感受与决定保留陈述时间和会话来源 |
+| 正式日、周、月、年事实、分析及个人复盘内容 | `wiki/journal/` 管理完整正文，日目录为 `days/YYYY/MM/DD/`；有用的本人纠正、感受与决定保留陈述时间和会话来源 |
 | 每日原文、附件、被采用的提取稿、会议转写等补充原件及有用的历史回补证据 | 自控设备上的对象存储，Wiki 通过稳定引用访问；复盘正文不再复制一份进入对象存储 |
 | `data/` 中的业务数据，包括收藏数据、来源清单和仍有用途的队列 | 纳入对象存储；收藏采用 `data/favorites/<平台>/`，不加日期层，日期与覆盖信息保存在元数据中 |
-| `research/` 中的研究报告、分析与结论 | 归入 `wiki/research/<主题>/`，Wiki 保存完整正文和来源，不另存对象存储版正文 |
+| `research/` 中的研究报告、分析与结论 | 按用途归入 `wiki/topics/`（复用知识）、`wiki/projects/`（设计与交付）或 `wiki/journal/`（过程），精读外部输入摘要进入 `wiki/sources/`；Wiki 保存正文和来源 |
 | 研究原文快照、附件、实验数据等依据 | 由 Wiki 页面引用，目标为对象存储 `data/wiki/<主题>/`；活跃实验代码继续按代码维护 |
 | 旧周报仍有用的独有证据 | 归入 `data/legacy/weekly_log/<周>/`，只作历史回查，停止新增周报 raw |
 | 旧 `improvements/` 历史评估材料 | 本地目录已按本人要求删除；信源观察归 Wiki，保留的评估依据归 `data/wiki/lifekernel-evolution/`，其余退出长期资料库；去向与恢复位置见[归档记录](../projects/lifekernel/evidence-storage.md#improvements-清理) |
@@ -65,7 +70,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 本人实质补充及时写入 Wiki draft `reflection.md`，不等收尾才保存，也不依赖本地 dialogue。待聊提要由 `ready` 上传 S3 后清 tmp，本人明确收尾才 `finish`；成稿并 finalize 后删除远端 brief 当前版本。状态流转、旧 prepared 的一次性迁移链接与清理细则集中在[存储入口](../../scripts/rustfs/README.md#本地工作材料与清理)。
 
-完成后的复盘提要、重复草稿及旧流程展示退出长期归档；`backfills/` 和 `improvements/` 中有用的分析归 Wiki，原件与实验数据归对应证据主题，不延续独立分类。收藏旧快照需按内容 ID 合并后再处理；review 中的有用内容先接入 Wiki 并修改消费者，不能直接删除仍被事实页引用的唯一记录。逐项依据见[范围分析](../research/lifekernel-object-storage/2026-10-19/调研报告.md#目录纳入范围)。
+完成后的复盘提要、重复草稿及旧流程展示退出长期归档；`backfills/` 和 `improvements/` 中有用的分析归 Wiki，原件与实验数据归对应证据主题，不延续独立分类。收藏旧快照需按内容 ID 合并后再处理；review 中的有用内容先接入 Wiki 并修改消费者，不能直接删除仍被事实页引用的唯一记录。逐项依据见[范围分析](../projects/lifekernel/storage/2026-10-19/调研报告.md#目录纳入范围)。
 
 **RustFS 已在个人 ThinkPad 部署；126 篇研究正文、正式日志与个人复盘已归入 Wiki，收藏及被采用的日证据接入对象存储。** 两篇蓝藻稿包含本人授权的未提交修改。旧周报证据位于 `data/legacy/weekly_log/` 并已上传；实验代码、数据与原文快照仍在现有位置，由 Wiki 引用，后续筛选进入 `data/wiki/`。实施和恢复验证见[对象存储与知识归档](../projects/lifekernel/evidence-storage.md)。
 
@@ -93,13 +98,13 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - Codex Yard 源码、测试、说明与运行必需的固定界面和工具适配器快照：`projects/codex-yard/`。2026-10-30 按本人要求迁回 LifeKernel 统一维护，独立仓库 `main` 历史随源码导入；模块 `.local/`、依赖、凭据与私人验收材料继续忽略。[维护位置决定](../projects/agent-task-workbench.md)
 - 项目级 Codex 配置、固定上游模型目录与 Jarvis 指令资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。实际指令固定为 `Jarvis.md`，由项目配置直接加载；`CHANGELOG.md` 记录变化，Git 保存精确历史，`baseline/` 保存注明来源的上游比较材料。维护约定见 [Jarvis 指令说明](../../.codex/model-instructions/README.md)，当前状态见 [Jarvis 演进记录](../projects/lifekernel/jarvis-assistant.md)。
 - 有明确消费者且不含密钥的共享配置，放在消费者所属模块并进入 Git；无消费者的配置直接删除，不为保留目录而保留。
-- 有持续用途的研究报告、分析和结论进入 `wiki/research/`；保留来源、适用日期与验证边界，不因迁移自动升级为已人工复核。`research/` 当前仍保存活跃实验代码和配套资料，原始资料的对象存储迁移另行筛选实施。
+- 有持续用途的研究报告、分析和结论按用途进入 `wiki/topics/`、`wiki/projects/` 或 `wiki/journal/`；保留来源、适用日期与验证边界，不因迁移自动升级为已人工复核。`research/` 当前仍保存活跃实验代码和配套资料，原始资料的对象存储迁移另行筛选实施。
 - 项目级技术设计审阅角色：`.codex/agents/technical_design_reviewer.toml`；只保存角色说明与只读设置，不保存运行会话或鉴权信息。
 - 飞书知识：`feishu/身份/`、`feishu/联系人/`、`feishu/群组/`。
-- 日、周、月、年的 OKF 事实、分析、本人复盘、索引和最终日志：`wiki/logs/`（包括历史周报最终事实、分析和简报）。原始证据不进入 Wiki。
+- 日、周、月、年的 OKF 事实、分析、本人复盘、索引和最终日志：`wiki/journal/`（包括历史周报最终事实、分析和简报）。原始证据不进入 Wiki。
 - Wiki 中以后仍需回想的长期和短期记忆、索引和更新日志：`wiki/`。Wiki 是跨对话记忆的唯一持久存储；`AGENTS.md` 提供记忆入口，通常指向近期相关的短期记忆，移除入口不删除对应 Wiki 页面。汤少坤本人直接、明确、以后仍需回想且无冲突的私人或敏感叙述可以进入当前私有仓库，不要求再次批准文件写入；推断、歧义、冲突和第三方未经核验的客观主张仍需确认。
 - 经人工确认的设备与访问资产：设备身份、用途、稳定主机名、网络地址、SSH 别名、登录用户名和认证方式说明；不含任何认证材料或短期运行状态。
-- 私人收藏库的生成器、同步入口和说明：`scripts/favorites/`。稳定平台数据与发布清单以 RustFS 为权威，日常直接读取并在内存查询，不保留磁盘索引和视图；收藏衍生的研究正文进入 `wiki/research/favorites/`。本地不再使用 `data/favorites/`，S3 对象路径继续采用 `data/favorites/`。
+- 私人收藏库的生成器、同步入口和说明：`scripts/favorites/`。稳定平台数据与发布清单以 RustFS 为权威，日常直接读取并在内存查询，不保留磁盘索引和视图；收藏精读摘要进入 `wiki/sources/`，可复用结论进入 `wiki/topics/`，阅读流水进入 `wiki/journal/`。本地不再使用 `data/favorites/`，S3 对象路径继续采用 `data/favorites/`。
 - 共用对象存储客户端及部署说明：`scripts/object_store.py`、`scripts/archive_daily.py`、`scripts/rustfs/`；本机凭据与卷数据不进入 Git。
 
 ## 不进入 Git
@@ -159,9 +164,9 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 ### 2026 年 10 月 19 日：旧周报证据标记为 legacy
 
-本人提出将旧 `周报/` 收入临时区并标记为 legacy。核对后，正式周事实、分析和简报已在 `wiki/logs/weeks/`，旧目录仅剩 8 个历史周的 raw、drafts 和附件。当时先移至 `tmp/legacy-weekly-reports/`，原有 1,964 个文件全部保留。[本人要求](conversation://codex/01a14fd6-b520-7453-8262-5c6738023d56)
+本人提出将旧 `周报/` 收入临时区并标记为 legacy。核对后，正式周事实、分析和简报已在 `wiki/journal/weeks/`，旧目录仅剩 8 个历史周的 raw、drafts 和附件。当时先移至 `tmp/legacy-weekly-reports/`，原有 1,964 个文件全部保留。[本人要求](conversation://codex/01a14fd6-b520-7453-8262-5c6738023d56)
 
-当前资料中的原始证据路径改为归档位置，正式报告入口保持 `wiki/logs/weeks/`；历史报告的 `migrated_from` 继续记录当初迁移前的路径。归档不再参与自动采集，部分历史报告和联系人资料仍引用其中证据，清理前须确认引用不再需要或已有可恢复副本。
+当前资料中的原始证据路径改为归档位置，正式报告入口保持 `wiki/journal/weeks/`；历史报告的 `migrated_from` 继续记录当初迁移前的路径。归档不再参与自动采集，部分历史报告和联系人资料仍引用其中证据，清理前须确认引用不再需要或已有可恢复副本。
 
 ### 2026 年 10 月 19 日：研究正文归 Wiki，旧周报证据归 legacy
 

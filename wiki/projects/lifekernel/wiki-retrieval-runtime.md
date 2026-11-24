@@ -158,7 +158,7 @@ Jarvis 阅读六篇目标页后，为每篇构造一条带名称的查询和一�
 
 ## 下一步
 
-2026-11-10，汤少坤进一步要求从经典 RAG 问题出发探索 Wiki 方案。后续[方案调研](../../research/wiki-retrieval/2026-11-10/调研报告.md)核查 QMD、上下文检索、PageIndex、RAPTOR、OpenKB、LLM-Wiki、SearchWiki 和图检索路线；Jarvis 据此建议先用 QMD 做现成工具对照，并复用现有标题树和链接导航，再决定是否局部自研。现有工具继续按已确认约定运行；具体试验和部署尚未执行。
+2026-11-10，汤少坤进一步要求从经典 RAG 问题出发探索 Wiki 方案。后续[方案调研](../../topics/knowledge-systems/wiki-retrieval.md)核查 QMD、上下文检索、PageIndex、RAPTOR、OpenKB、LLM-Wiki、SearchWiki 和图检索路线；Jarvis 据此建议先用 QMD 做现成工具对照，并复用现有标题树和链接导航，再决定是否局部自研。现有工具继续按已确认约定运行；具体试验和部署尚未执行。
 
 ## 资料
 
