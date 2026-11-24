@@ -15,6 +15,7 @@
 .yard-composer-commands [role="option"]:is([data-active="true"], :hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
 .yard-composer-commands [role="option"]:disabled { opacity: .45; cursor: default; }
 .yard-composer-commands [role="option"] > svg { flex: none; }
+.yard-composer-mcp-icon path { fill: currentColor; }
 .yard-composer-command-title, .yard-composer-command-description { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yard-composer-command-title { flex: 0 1 auto; max-width: 60%; }
 .yard-composer-command-description { flex: 1; }

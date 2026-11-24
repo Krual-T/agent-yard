@@ -186,7 +186,8 @@ export function useComposerCommands({ editor, anchor, scope, cwd, hostId, disabl
               onPointerMove={() => { const index = enabled.indexOf(command); if (index >= 0) setSelected(index); }}
               onMouseDown={event => event.preventDefault()} onClick={() => choose(command)}>
               <WorkspaceIcon name={command.group === 'Skills' ? 'mentionSkill' : command.group === 'Plugins' ? 'mentionPlugin'
-                : commandIcons[command.id as keyof typeof commandIcons] ?? 'tabFile'} />
+                : commandIcons[command.id as keyof typeof commandIcons] ?? 'tabFile'}
+                className={command.id === 'mcp' ? 'yard-composer-mcp-icon' : undefined} />
               <span className="yard-composer-command-title">{command.title}</span>
               {(menu.source === 'slash' || command.id === 'goal') && <span id={id + '-description-' + index}
                 className="yard-composer-command-description text-codex-description">{command.description}</span>}
