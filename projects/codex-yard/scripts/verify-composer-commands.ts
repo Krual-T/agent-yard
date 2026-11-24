@@ -1,6 +1,7 @@
 // Run after building, under /tmp/agents-workbench-heavy.lock. No personal account.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -227,7 +228,11 @@ try {
   releaseHeld?.();
   await writeFile(join(evidence, 'result.json'), JSON.stringify(report, null, 2));
   await writeFile(join(evidence, 'cli.log'), cliLog);
-  await browser?.close(); await app?.close(); cli.kill('SIGTERM');
+  await browser?.close(); await app?.close();
+  if (cli.exitCode === null && cli.signalCode === null) {
+    const closed = once(cli, 'close');
+    cli.kill('SIGTERM'); await closed;
+  }
   await new Promise<void>(resolve => provider.server.close(() => resolve()));
   await rm(root, { recursive: true, force: true });
   console.log(JSON.stringify(report, null, 2));
