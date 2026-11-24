@@ -966,7 +966,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
             folderPicker={folderPicker} open={commandMenu.open} opened={commandMenu.opened} />
           <ComposerToolbar ref={toolbar} key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle' || !!draftSource && !stream} />
           {options.mode === 'plan' && <button type="button" className="yard-source-plan-mode" aria-label="Turn off plan mode"
-            disabled={commandDisabled || !!activeTurn} onClick={() => void options.chooseMode('default')}>Plan <X size={12} aria-hidden /></button>}
+            disabled={commandDisabled || settingsDisabled || !!activeTurn} onClick={() => void options.chooseMode('default')}>Plan <X size={12} aria-hidden /></button>}
           <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
             <Mic size={16} aria-hidden="true" />
           </button>
