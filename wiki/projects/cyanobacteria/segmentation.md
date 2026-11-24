@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-24T22:43:02+08:00'
+  at: '2026-11-25T02:23:00+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -14,6 +14,7 @@ sources:
   - resource: experiments/deeplab-v121.md
   - resource: experiments/deeplab-v13-20261124.md
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md
+  - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md
   - resource: annotation/auto-annotation-pilot.md
 ---
 
@@ -47,6 +48,8 @@ sources:
 同日补跑SORD＋Dice与EMD²＋Dice，同一156张快照、初值、batch32和40轮。SORD在训练集整图mIoU及Macro-MAE上领先，0、1级IoU降低，RPS升高；建议下一步用独立留出数据验证。完整配方、逐级结果与运行产物见[损失对照](../../journal/experiments/2026/11/24/cyanobacteria-sord-emd-dice.md)。
 
 11月24日晚新增29份可信人标后，本人确认合并185份、统一回v1.2，并将qirz全部进度与任务迁到tangshaokun。三组已按129张训练／56张验证的日期隔离划分完成batch32、各40轮训练，按验证mIoU选模；统一MAP的mIoU为CE35.0807%、SORD38.7882%、EMD²36.4971%。SORD的Macro-MAE较低、EMD²的重度Recall较高；来源、像素占比和七项指标见[185张留出验证](../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)。
+
+随后按本人要求完成同一185张的整日期五折，另留内部验证选模，三组共15次、batch32、各40轮。外层测试mIoU折均值为CE29.66%±2.06、SORD30.06%±2.68、EMD²28.39%±3.35，误差项为样本标准差的百分点；三组区域分割差距较小，并有明显的跨日期拟合落差。完整七项指标、185张各测试一次的汇总与诊断见[五折测试记录](../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md)。
 
 v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点评测保留为[历史实验](annotation/auto-annotation-pilot.md)。在线人工保存数量按实际版本读取。
 
