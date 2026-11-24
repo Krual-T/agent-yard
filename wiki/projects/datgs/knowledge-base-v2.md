@@ -6,7 +6,7 @@ tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T12:11:01+08:00
+  at: 2026-11-24T16:36:35+08:00
 sources:
   - id: implementation-20261106
     resource: knowledge-base-v2/implementation-2026-11-06.md
@@ -33,6 +33,10 @@ sources:
   - id: progress-display-owner-20261124
     resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8074
     title: 11月24日10:46陈泽回复上传与Wiki索引状态截图，说明这项由他处理并合PR
+  - id: parsing-parity-owner-20261124
+    resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
+    author: human:tang-shaokun
+    title: 本人要求更新最新代码、追查PaddleOCR遗漏，并规划DARPA解析逻辑1:1迁入DATGS
 ---
 
 # DATGS 知识库 v2
@@ -52,6 +56,8 @@ sources:
 | 摘要职责 | 梳理profile、Wiki摘要及知识卡片摘要的重复与使用场景；陈泽认为存在冲突，具体合并方式尚未确定 | 00:01:54—00:02:58、00:06:57 |
 | 文件格式 | 核查实际支持的格式及处理方式，重点看CSV、Excel等数据文件；陈泽对当前支持范围有疑问，要求补齐这一环 | 00:06:57—00:09:16 |
 | 整体构建流程 | 通读现有流程，检查资料处理、知识抽取和构建的安排是否合理 | 00:08:57—00:09:16 |
+
+11月24日下午，本人进一步明确要求将DARPA解析逻辑1:1迁入DATGS。已按最新源码整理[解析迁入技术设计](knowledge-base-v2/darpa-parsing-migration-design.md)，覆盖新原文与旧素材链，以及格式、引擎、OCR、图片增强、分块、配置、引用和失败恢复；当前为方案阶段，应用代码尚未实施。此前OCR迁入遗漏及来源提交见[核查记录](knowledge-base-v2/wiki-generation-and-concurrency.md#pdf-ocr的迁入历史2026-11-24核查)。
 
 会前10:24，本人已发出六类组织提案：`sources/`文献与原始资料、`concepts/`构念与概念、`theories/`理论框架、`methods/`研究方法与数据、`claims/`带语境的论断、`debates/`学术争鸣与Gap。提案强调概念多重定义与操作化、论断的样本／地区／年份／证据条件，以及相互矛盾论断对应的研究缺口。该消息作为社科方案输入保存，录制中没有逐项确认六个目录或字段。[本人提案](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8071)
 
