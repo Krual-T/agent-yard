@@ -51,7 +51,8 @@ sources:
 | [V2原图测试](../../../research/cyanobacteria/segmentation/v1-scene-routing/MAE_V2_ORIGINAL_TEST_20261015.md) | 二值V2原图，掩膜与V1口径不同 | 评测、失败样例与标注差异；不作为V1独立外部验证 |
 | [SAM3重标试验](sam3-v1-pilot.md) | 28图文字预标与A01/B02点框辅助 | 对提示与阈值敏感，保留实际效果及适用条件 |
 | [DeepLab水面五级](deeplab-v121.md) | 旧70张快照43训练／27验证；随后88人标全量训练 | 两次协议独立记录；正式v1.2.1为四组40轮末轮预测，1,112张初稿，本轮无留出质量排名 |
-| [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；独立v1.3 | 预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
+| [156张重训与v1.3覆盖](deeplab-v13-20261124.md) | 仅qirz和孔星宇人标；156张全量训练，无验证／测试 | batch32、CE＋Dice、固定40轮；v1.3继承156份可信人标，导入1,044张预测，排除杜的人标 |
+| [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 
 二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](../../../research/cyanobacteria/segmentation/v1-scene-routing/)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
 
