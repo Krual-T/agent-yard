@@ -1,5 +1,5 @@
 .yard-source-thread .yard-sidebar-thread-title { flex: 1 1 auto; min-width: 0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.yard-sidebar-thread-title > span { display: inline-block; min-width: 100%; }
+.yard-sidebar-thread-title > span { display: inline-block; vertical-align: top; min-width: 100%; }
 .yard-source-thread .yard-sidebar-status-rail { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; margin-inline-start: auto; overflow: visible; }
 .yard-sidebar-status-rail .yard-source-pinned-spinner { margin-inline-start: 0; }
 .yard-sidebar-status-rail:empty { display: none; }
