@@ -6,7 +6,7 @@ status: stable
 tags: [cyanobacteria, segmentation, ordinal-regression, validation]
 generated:
   by: agent:jarvis
-  at: '2026-11-24T22:43:02+08:00'
+  at: '2026-11-24T23:16:14+08:00'
 sources:
   - resource: conversation://codex/01a20cc0-1ad5-7282-93ee-c6a9e8c841e7
     author: human:tang-shaokun
@@ -19,6 +19,11 @@ sources:
     title: ec754eb源码快照、A100 GPU1的三组40轮训练与同一56张验证集评估
   - resource: cyanobacteria-sord-emd-dice.md
   - resource: ../../../../../projects/cyanobacteria/annotation/multiuser.md
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-24-severe-recall-audit
+    author: agent:jarvis
+    title: 重度召回的混淆方向、逐日期分布与40轮冻结裁剪回放
+  - resource: https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.loss.CrossEntropyLoss.html
+    title: 类别加权交叉熵的官方定义
   - resource: https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data
   - resource: https://lightning.ai/docs/pytorch/stable/api/lightning.pytorch.callbacks.ModelCheckpoint.html
 ---
@@ -75,6 +80,38 @@ Macro-MAE按真实等级等权，单位是等级步数；QWK为二次加权κ。
 
 这是单seed、一次按日期分组的留出对照，56张验证图同时用于选模，尚无独立测试集。原156张训练集评分与本轮留出分数的用途和样本不同，分别保留在各自实验记录。
 
+
+## 重度Recall排查（2026-11-24）
+
+本人追问为何中度Recall较高、重度较低，以及训练是否考虑不平衡。复核冻结配置、真实训练损失实现、验证混淆矩阵和每图／日期统计，确认本轮使用了三项处理：训练集像素逆平方根类别权重、按有真实支持的等级平均的Multi-class Dice、50%按当前图已有类别引导裁剪。0—4级权重为0.8634、0.6295、0.6727、1.3893、1.4450；重度单像素主损失权重约为1级的2.30倍、为中度的1.04倍。三组相同。加权CE的作用与[PyTorch定义](https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.loss.CrossEntropyLoss.html)一致，SORD和EMD的自定义主项也按真实等级标量加权。
+
+按原seed42与确定性种子策略，逐图逐轮回放129×40=5,160次512裁剪；背景先转255，翻转和90度旋转不改变像素计数。得到：
+
+| 项目 | 中度3级 | 重度4级 |
+| --- | ---: | ---: |
+| 训练原图中的有效像素占比 | 7.3266% | 6.7724% |
+| 裁剪后有效像素占比 | 7.3943% | 7.2705% |
+| 出现该级的训练图 | 81 / 129 | 36 / 129 |
+| 出现该级的训练裁剪 | 2,744 / 5,160 | 1,280 / 5,160 |
+| 该级占比最多的训练日期 | 20250826，52.5021% | 20250824，88.4170% |
+
+原图比例的分母为129张训练图0—4级像素合计，区别于上文全185张统计。裁剪将3、4级的像素份额拉得接近；每张图每轮一次的策略仍让重度的图像／裁剪覆盖较少。类别引导在当前图已有类别中选择，未额外重复抽取含重度图片。训练重度88.4170%来自20250824，验证重度85.1575%来自20250915；以整日期留出，检测的是跨日期表现。不同日期外观和标注边界对误差的贡献，适合结合难例复核及采样对照继续区分。
+
+统一MAP的混淆结果：
+
+| 方法 | 中度Recall | 中度Precision | 重度Recall | 重度Precision | 真实重度→中度 | 真实重度→轻度 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CE＋Dice | 76.2521% | 31.2604% | 33.5981% | 77.6371% | 28.5946% | 37.7989% |
+| SORD＋Dice | 85.3942% | 35.6555% | 35.7295% | 85.5104% | 39.4884% | 24.7821% |
+| EMD²＋Dice | 76.8783% | 27.9622% | 55.4768% | 77.2737% | 21.4917% | 23.0305% |
+
+SORD将17.8235%的有效水面预测为中度，真实中度占7.4420%；预测为重度的面积占2.4483%，真实重度占5.8595%。中度Recall85.3942%伴随Precision35.6555%，体现中度区域过度预测；真实重度39.4884%落到中度、24.7821%落到轻度。重度Precision85.5104%则反映其重度判定较保守。
+
+重度表现随日期变化：SORD在20250417、20250420、20250423、20250915的Recall4分别为7.3758%、70.4316%、28.6729%、37.8999%；20250425没有真实4级，记N/A。EMD²在上述四日分别为2.3759%、82.3381%、42.6901%、61.0642%。整体重度Recall对20250915这一天有较强依赖。各日期混淆矩阵先核对汇总等于正式全验证矩阵，再计算分日结果。
+
+训练权重和Dice针对类别不平衡，当前采样针对图内已有类别，选模目标为五级平均IoU；三者均未单独设定重度漏检成本。面积平衡后的重度场景覆盖集中，以及验证中偏向中度的预测分布，是本次确认的具体问题。建议下一步优先增加不同日期的重度样例，并在固定验证划分上对照含重度图片／裁剪的采样策略，同时跟踪3、4级Precision、Recall与IoU；EMD²保留作重度识别候选。采样改变的实际收益需通过该对照确认。
+
+本次只读分析未重训或更换模型。脚本`analyze-severe-recall.py`与完整`severe-recall-analysis.json`保存在R740原运行根；统计包含类别权重、原图覆盖、精确裁剪回放、两种解码的混淆方向及逐日期结果。
 
 ## 实现与产物
 
