@@ -116,15 +116,21 @@ try {
 
   await editor().fill('Keep this draft');
   await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
-  await page.getByRole('searchbox', { name: 'Search commands and skills' }).fill('model');
+  await option('Files and folders').waitFor();
+  assert.equal(await menu().getByRole('searchbox').count(), 0);
+  assert.equal(await option('Model').count(), 0);
+  assert.equal(await menu().getByText('Add', { exact: true }).count(), 1);
+  await page.keyboard.press('Escape');
+  assert.equal(await editor().innerText(), 'Keep this draft');
+  await editor().press('End'); await page.keyboard.insertText(' /model');
   await option('Model').click();
   await page.getByRole('menuitem', { name: 'Select model', exact: true }).waitFor();
   await page.keyboard.press('Escape');
-  assert.equal(await editor().innerText(), 'Keep this draft');
+  assert.equal(await editor().innerText(), 'Keep this draft ');
   await choose('permissions', 'Permissions');
   await page.getByRole('menu', { name: 'Change permissions' }).waitFor();
   await page.keyboard.press('Escape');
-  checks.push('Plus and slash commands open the existing model and permissions pickers without changing the draft.');
+  checks.push('Plus presents the native Add section without a search field or settings; slash commands open existing model and permissions pickers and retain the draft.');
 
   await choose('mcp', 'MCP');
   await page.getByRole('dialog', { name: 'MCP servers', exact: true }).waitFor();
@@ -211,10 +217,20 @@ try {
   const box = await menu().boundingBox();
   assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0);
   await page.screenshot({ path: join(evidence, 'plus-mobile-dark.png') });
-  await page.getByRole('searchbox', { name: 'Search commands and skills' }).fill('status');
+  await page.keyboard.press('ArrowUp');
+  const keyboardFolder = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
+  const directoryPicker = await keyboardFolder;
+  assert.equal(await directoryPicker.element().getAttribute('webkitdirectory'), '');
+  await directoryPicker.setFiles(folder);
+  await editor().fill('/status');
+  await option('Status').waitFor();
+  await page.screenshot({ path: join(evidence, 'slash-mobile-dark.png') });
+  const slashBox = await menu().boundingBox();
+  assert.ok(slashBox && slashBox.x >= 0 && slashBox.x + slashBox.width <= 390 && slashBox.y >= 0);
+  await editor().press('Enter');
   await page.getByRole('dialog', { name: 'Conversation status' }).waitFor();
-  checks.push('The shared plus menu fits 390px dark screens and supports keyboard selection from its search field.');
+  checks.push('Plus and slash menus fit 390px dark screens; keyboard selection opens the folder picker and executes a filtered slash command.');
   assert.deepEqual(errors, []);
   report.ok = true;
 } catch (error) {

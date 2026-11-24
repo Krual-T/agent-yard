@@ -70,6 +70,12 @@ export const workspaceIconNames = {
   mentionSkill: 'cube-light-16',
   mentionPlugin: 'bookmark-fill-light-16',
   mentionResource: 'paperclip-light-16',
+  commandFiles: 'multicolor-paperclip-light-16',
+  commandMcp: 'mcp-light-16',
+  commandPermissions: 'shield-light-16',
+  commandPlan: 'lightbulb-light-16',
+  commandStatus: 'circle-info-light-16',
+  commandGoal: 'target-light-16',
   mentionSite: 'sites-light-16',
   templateCreator: 'shapes-light-16',
   ...(Object.fromEntries(Object.entries(projectIconCatalog).flatMap(([id, [, name]]) => name

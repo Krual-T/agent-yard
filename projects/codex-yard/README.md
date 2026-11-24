@@ -119,16 +119,19 @@ file on the execution host. Reference documents keep their existing heading.
 
 ## Composer commands
 
-Type `/` in the React composer or open **+** to search commands, enabled skills
-and installed plugins for the selected host and project. Use Up/Down and
+Type `/` in the React composer to search commands, enabled skills and installed
+plugins for the selected host and project. Use Up/Down and
 Enter/Tab to choose, or Escape to dismiss. Model and Permissions open the existing
 pickers; Plan and Chat change collaboration mode. Plan also applies to the first
 message of a new chat. Compact frees context in an idle, existing conversation.
 Status shows usage, MCP opens server settings, Goal opens the existing goal
 editor, and Init prepares an editable AGENTS.md request.
 
-The plus menu also selects files or uploads the files in a selected folder from
-the visiting device. Existing attachment limits and local/SSH transfers apply.
+The **+** menu uses the original Add section for files, folder uploads and the
+available goal action, followed by installed plugins. Commands use the original
+single-row icon, title and description layout. Both menus share the pinned
+renderer's spacing, colors and selection styles. Existing attachment limits and
+local/SSH transfers apply to uploads from the visiting device.
 Selecting a skill inserts a mention and sends Codex's native skill input, which
 survives drafts and queued messages. Skill and plugin discovery starts when the
 menu opens, and each list appears as soon as it is available.
