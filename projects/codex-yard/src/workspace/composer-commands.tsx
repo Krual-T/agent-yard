@@ -170,9 +170,13 @@ export function useComposerCommands({ editor, anchor, scope, cwd, hostId, disabl
     menu: <div id={id} ref={surface} popover="auto" role="dialog" aria-label="Composer commands" tabIndex={-1}
       className="yard-composer-commands bg-surface-elevated-secondary text-default text-sm" data-source={menu?.source}
       onKeyDown={event => { if (keyDown(undefined, event.nativeEvent)) { event.preventDefault(); event.stopPropagation(); } }}
-      onToggle={event => { if (event.target === event.currentTarget && event.newState === 'closed') close(); }}>
+      onToggle={event => {
+        if (event.target !== event.currentTarget) return;
+        if (event.newState === 'closed') close();
+        else if (menu?.source === 'button') surface.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+      }}>
       {menu && <>
-        <div id={id + '-list'} role="listbox" aria-label="Commands and skills" tabIndex={-1}
+        <div id={id + '-list'} role="listbox" aria-label="Commands and skills" tabIndex={-1} autoFocus={menu.source === 'button'}
           className="vertical-scroll-fade-mask"
           aria-activedescendant={activeItem ? id + '-option-' + items.indexOf(activeItem) : undefined}>
           {items.map((command, index) => <ReactFragment key={command.id}>
