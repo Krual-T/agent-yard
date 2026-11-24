@@ -49,21 +49,23 @@ uv run scripts/archive_daily.py 2026-10-17
 node scripts/favorites/sync.mjs query 'PDF'
 ```
 
+原件接收按 [Using Wiki ingest](../../.agents/skills/memory-pack/using-wiki/SKILL.md#接收材料ingest) 查重与分流，暂存使用 `tmp/ingest/<材料>/`。上传时添加 `--immutable`，按返回版本 `get` 到另一个临时文件后用 `cmp` 与原件核对；正文和导航验证、提交成功后再清理这次暂存。失败保留原件、草稿和回执。
+
 `put` 返回版本 URI；`--immutable` 只接受新对象或与现存对象字节一致的重试。`read` 直接输出、不创建文件；`stat` 检查指定对象或版本的大小。只有用户需要本地文件，或 PDF/Office 工具必须接受文件路径时才使用 `get`，临时转换结束后清理该文件。`get` 下载成功后替换目标，失败保留原文件；`restore` 是显式导出整批对象的工具，不用于日常读取。完整 run 导出须额外按原 sealed manifest 核验。
 
 周期复盘按实例需要使用这些存取命令；来源已有可读入口时可直接引用，无需先归档。保留原件时，核实远端内容可回读后再按实例规则清理临时副本，上传命令成功不代表整个工作目录都可删除。存储失败需如实报告，不作为空来源或重采历史的依据。
 
-本实例已选择自动日报归档：只上传 facts、review 或 latest 实际引用的 sealed run，未完成 `.incomplete` 与没有消费者的重复实验不整包归档；此前一次性迁移补存了 11 个旧 sealed run，范围见[实施记录](../../wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。正文及个人复盘在 `wiki/logs/`，原件和运行记录在 S3 的 `data/daily_log/`。收藏的版本发布、离线使用与故障恢复见[收藏说明](../favorites/README.md)。
+本实例已选择自动日报归档：只上传 facts、review 或 latest 实际引用的 sealed run，未完成 `.incomplete` 与没有消费者的重复实验不整包归档；此前一次性迁移补存了 11 个旧 sealed run，范围见[实施记录](../../wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。正文及个人复盘在 `wiki/journal/`，原件和运行记录在 S3 的 `data/daily_log/`。收藏的版本发布、离线使用与故障恢复见[收藏说明](../favorites/README.md)。
 
 ## 本地工作材料与清理
 
-新的 Wiki 复盘直接在 `wiki/logs/.../review.md` 保存来源、分析与本人补充。`ready --document PATH` 仅将文档指针、阅读范围和待聊状态写入既有 S3 review manifest；无需原始证据 run 或临时 brief。明确收尾后 finish、整理同页并 publish；正文继续保留于 Wiki 与 Git，不作为临时稿清理。下方 seal、archive 和 brief 生命周期用于历史封存报告。
+新的 Wiki 复盘直接在 `wiki/journal/.../review.md` 保存来源、分析与本人补充。`ready --document PATH` 仅将文档指针、阅读范围和待聊状态写入既有 S3 review manifest；无需原始证据 run 或临时 brief。明确收尾后 finish、整理同页并 publish；正文继续保留于 Wiki 与 Git，不作为临时稿清理。下方 seal、archive 和 brief 生命周期用于历史封存报告。
 
 日证据使用以下位置。运行清单和状态均不进入 Git，也不留常驻本地副本。
 
 ```text
 本地工作树/
-├── wiki/logs/days/YYYY/MM/YYYY-MM-DD/
+├── wiki/journal/days/YYYY/MM/DD/
 │   ├── facts.md
 │   ├── analysis.md
 │   ├── reflection.md             # 历史封存报告的本人补充
@@ -85,7 +87,7 @@ s3://lifekernel/data/daily_log/YYYY/MM/DD/
     └── brief.md                 # 历史待聊提要，completed 后删除当前版本
 ```
 
-流程按 `seal → archive → 重新取得 S3 runtime → 写 tmp brief → ready → notify` 执行。`archive_daily.py` 上传被引用的 sealed run、清单和归档回执，核验回执与远端对象后，连同本地 manifest 一并清理已成功上传的工作文件。`collect_day.py --date D --resume-only` 再返回可用的 S3 来源；不要继续使用归档前已失效的本地路径。正式 `wiki/logs/` 的 `ready` 要求证据 run 已归档，未归档时报错，调用者先完成 `archive_daily.py D`，不能把 `ready` 当作自动归档入口。
+流程按 `seal → archive → 重新取得 S3 runtime → 写 tmp brief → ready → notify` 执行。`archive_daily.py` 上传被引用的 sealed run、清单和归档回执，核验回执与远端对象后，连同本地 manifest 一并清理已成功上传的工作文件。`collect_day.py --date D --resume-only` 再返回可用的 S3 来源；不要继续使用归档前已失效的本地路径。正式 `wiki/journal/` 的 `ready` 要求证据 run 已归档，未归档时报错，调用者先完成 `archive_daily.py D`，不能把 `ready` 当作自动归档入口。
 
 `ready` 上传提要、持久化 review 状态并清理本地临时稿，之后才允许 `notify`。本人给出实质补充即更新 Wiki 中的 draft `reflection.md`；只有本人明确收尾才调用 `finish`，生成 facts/analysis 并 finalize。完成状态写入 S3 后清除远端 brief 的当前版本及其状态指针；桶的历史版本不在此步骤批量清除。跨对话用 `plan/show` 读 S3 状态和 Wiki reflection，无须本地 `dialogue.md`。
 
@@ -109,7 +111,7 @@ s3://lifekernel/data/daily_log/YYYY/MM/DD/
 
 旧 prepared 迁入 tmp 时，保留一次性原路径链接，使冻结原文、路径和字节预算仍可正常恢复；不得为了搬家改写已冻结计划或 sealed manifest。正常 seal 后清除迁移链接，再按上面的归档流程处理。不要直接操作 RustFS 内部卷来清理对象。
 
-Codex 排除名单现在由复盘 Skill 的 `sources/codex/excluded-threads.json` 维护。`feishu/logs/evidence/excluded-threads.json` 保留为迁移副本，`feishu/logs/` 还可能有指向 tmp 的旧 prepared 和 backfills 恢复链接；正式报告在 `wiki/logs/`。旧网页与已确认的副本已移入回收站，具体恢复位置见[实施记录](../../wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。不要直接整目录删除尚有用途的副本和恢复链接。
+Codex 排除名单现在由复盘 Skill 的 `sources/codex/excluded-threads.json` 维护。`feishu/logs/evidence/excluded-threads.json` 保留为迁移副本，`feishu/logs/` 还可能有指向 tmp 的旧 prepared 和 backfills 恢复链接；正式报告在 `wiki/journal/`。旧网页与已确认的副本已移入回收站，具体恢复位置见[实施记录](../../wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。不要直接整目录删除尚有用途的副本和恢复链接。
 
 ## 运维与恢复边界
 

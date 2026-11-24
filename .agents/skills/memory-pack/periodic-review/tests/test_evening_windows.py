@@ -153,8 +153,8 @@ class EveningWindowTests(unittest.TestCase):
                 self.assertEqual(spec.end, now)
                 self.assertEqual((spec.start, spec.end), period_window_for_id(kind, label))
                 self.assertEqual(len(spec.input_paths), count)
-                self.assertEqual(spec.input_paths[0].parent.name, first)
-                self.assertEqual(spec.input_paths[-1].parent.name, last)
+                self.assertEqual("-".join(spec.input_paths[0].parent.parts[-3:]) if kind != "year" else spec.input_paths[0].parent.name, first)
+                self.assertEqual("-".join(spec.input_paths[-1].parent.parts[-3:]) if kind != "year" else spec.input_paths[-1].parent.name, last)
 
 
 if __name__ == "__main__":

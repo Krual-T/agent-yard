@@ -1,5 +1,9 @@
 # fayu
 
+## 目录
+
+* [service-hub](service-hub/)
+
 ## 文档
 
 * [Fayu 业务与系统架构整理](business-architecture.md) - 恢复以用户手绘调整为基线的 Fayu 主画板、Agent Runtime 装配与执行细节及 Session/Sandbox 边界

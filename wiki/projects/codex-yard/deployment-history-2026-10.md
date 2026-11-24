@@ -154,7 +154,7 @@ Chrome 复用已安装浏览器，在原版面板内显示截图并传递坐标�
 
 该阶段桌面外部服务、原有远端插件和遥测仍有告警。首批实现了本机持久侧聊、文件/附件选择、终端、宠物及图标动效，后续官方整改恢复临时侧聊并接通图片全链路。完整消息控制、SSH双聊和真实手机继续验收。
 
-前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；正式入口复验另存 `tmp/native-formal-current.json` 与同前缀截图。交互及渲染机制另见[Codex 对话体验拆解](../../research/agents-workbench/2026-10-23-codex-chat.md)。
+前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；正式入口复验另存 `tmp/native-formal-current.json` 与同前缀截图。交互及渲染机制另见[Codex 对话体验拆解](design/2026-10-23-codex-chat.md)。
 
 项目归属的静态依据为原版主进程两个模块的 REA Evidence `ev_0f8819fa792423e9e1f2ace3d10d4a16514d20b1635e2072a6fb58d3c1e07985`，confidence为derived，覆盖范围与限制见 PARITY。正式入口的操作结果、截图和压缩证据保存在主工作区的忽略目录 `tmp/agents-project-chat/`。
 

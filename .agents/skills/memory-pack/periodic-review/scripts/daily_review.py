@@ -205,7 +205,8 @@ def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -
         if state.get("notification"):
             return {"already_sent": True, **state["notification"]}
         if state.get("document"):
-            read_review_document(project, bundle, target, state["document"])
+            path, _ = read_review_document(project, bundle, target, state["document"])
+            state["document"] = project_relative(path, project)
         else:
             load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
             read_brief(directory, state)
@@ -248,7 +249,9 @@ def finish_review(project: Path, bundle: Path, target: date, conversation: str) 
             raise ValueError("write the daily Wiki review with the user's statements and closing conversation source first")
         state.update(state="ready_to_write", closed_at=now_local().isoformat(),
                      conversation=conversation)
-        if not state.get("document"):
+        if state.get("document"):
+            state["document"] = project_relative(reflection, project)
+        else:
             state["reflection"] = project_relative(reflection, project)
         save_review(directory, state)
         return state
@@ -367,8 +370,9 @@ def mark_completed(bundle: Path, target: date) -> None:
         if not state or state["state"] not in {"ready_to_write", "completed"}:
             raise ValueError("cannot complete a report before the user closes the reflection")
         if state.get("document"):
-            project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+            project = bundle.parent.parent if bundle.name in {"journal", "logs"} and bundle.parent.name == "wiki" else bundle.parent
             path, data = read_review_document(project, bundle, target, state["document"])
+            state["document"] = project_relative(path, project)
             if (data.get("status") != "stable" or not state.get("closed_at")
                     or not state.get("conversation") or state["conversation"] not in path.read_text()):
                 raise ValueError("complete the review Note with stable status and its user's closing source first")
@@ -385,7 +389,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["plan", "ready", "show", "notify", "finish", "publish", "refresh-evidence"])
     parser.add_argument("--date", type=date.fromisoformat)
-    parser.add_argument("--bundle", type=Path, default=Path("wiki/logs"))
+    parser.add_argument("--bundle", type=Path, default=Path("wiki/journal"))
     parser.add_argument("--thread-id")
     parser.add_argument("--conversation")
     parser.add_argument("--closed-by-user", action="store_true")

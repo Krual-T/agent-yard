@@ -28,7 +28,7 @@ sources:
     resource: conversation://codex/01a14dcb-b6f8-7f20-84a3-3b3ebb19c73d
     author: human:tang-shaokun
   - id: knowledge-tools-pr-release-20261018
-    resource: ../../../research/darpa/pr-20261017/README.md
+    resource: ../../../journal/delivery/2026/10/17/darpa/pr-20261017/README.md
     author: process:codex
   - id: knowledge-tools-implementation-20261018
     resource: command://ssh/fayu-dev-tsk/2026-10-18-agent-knowledge-tools-implementation
@@ -82,10 +82,10 @@ sources:
     resource: conversation://lifekernel/2026-10-15-research-skill-depth-feedback
     author: human:tang-shaokun
   - id: benchmarking-research-depth-20261015
-    resource: ../../../research/darpa/benchmarking-research-depth-20261015.md
+    resource: ../../../topics/agents/research-depth.md
     author: system:jarvis
   - id: benchmarking-instruction-responsibilities-20261014
-    resource: ../../../research/darpa/benchmarking-instruction-responsibilities-20261014.md
+    resource: ../benchmarking-instruction-responsibilities-20261014.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
@@ -172,7 +172,7 @@ sources:
 
 ## 2026-10-18 的实现与发布
 
-2026-10-18，汤少坤要求修复 benchmarking 研究者的工具缺失，并完成 Agent 模块 `TODOS.md` 全部事项、同步前端。当前实现采用应用研究者继承内置角色，通用与 DARPA 工具分别命名，Python 能力声明直接引用工具对象和角色定义类。此前“通用工具暂缓”已被本次明确要求替代。后端 `ba936aaf`、前端 `f9066402` 已验证并合入开发机各自的 `develop`，开发服务已更新且入口正常。随后按本人要求加入原有前后端 PR，并以 `f61ca9af`、`f9c72961` 推送中央远程；两个 PR 均待合并。Codeup、本地文案和统一飞书文档已同步，完整发布与发送结果见[PR 发布记录](../../../research/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb) [实施验证](command://ssh/fayu-dev-tsk/2026-10-18-agent-knowledge-tools-implementation)
+2026-10-18，汤少坤要求修复 benchmarking 研究者的工具缺失，并完成 Agent 模块 `TODOS.md` 全部事项、同步前端。当前实现采用应用研究者继承内置角色，通用与 DARPA 工具分别命名，Python 能力声明直接引用工具对象和角色定义类。此前“通用工具暂缓”已被本次明确要求替代。后端 `ba936aaf`、前端 `f9066402` 已验证并合入开发机各自的 `develop`，开发服务已更新且入口正常。随后按本人要求加入原有前后端 PR，并以 `f61ca9af`、`f9c72961` 推送中央远程；两个 PR 均待合并。Codeup、本地文案和统一飞书文档已同步，完整发布与发送结果见[PR 发布记录](../../../journal/delivery/2026/10/17/darpa/pr-20261017/README.md#知识工具与研究者更新2026-10-18)。[本人要求](conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb) [实施验证](command://ssh/fayu-dev-tsk/2026-10-18-agent-knowledge-tools-implementation)
 
 模型仍有证据含义扩大、引用遗漏等既有内容质量问题，persona 主动读取 Skill 也不稳定。本次工具与能力调整没有重新评测模型成稿质量，完整调研质量仍未验收通过。
 
@@ -271,6 +271,6 @@ sources:
 
 领域 Skill 名称为 `technology-project-analysis`（科技项目发现与对标分析），应用与助手仍为 `benchmarking`、`benchmarking/default`。入口维护共同证据方法，项目发现、比较分析和不同报告类型按 reference 使用。早期“暂不引入 evidence-research”属于改名阶段，后续已转向通用 `research` 与 `orchestrate-subagents`。
 
-本人要求主 Prompt 维护高级分析师的业务责任、证据边界和必要澄清；正式克制的标题、项目名加描述，减少重复，服从最新格式要求。Skill 维护研究方法，应用上下文维护资料关系和工具能力。职责设计见[分析说明](../../../research/darpa/benchmarking-instruction-responsibilities-20261014.md)，方法研究见[调研深度报告](../../../research/darpa/benchmarking-research-depth-20261015.md)。
+本人要求主 Prompt 维护高级分析师的业务责任、证据边界和必要澄清；正式克制的标题、项目名加描述，减少重复，服从最新格式要求。Skill 维护研究方法，应用上下文维护资料关系和工具能力。职责设计见[分析说明](../benchmarking-instruction-responsibilities-20261014.md)，方法研究见[调研深度报告](../../../topics/agents/research-depth.md)。
 
 后续引用卡片、小窗口及项目／公告关联的展示需求已记录，形式与协议仍待确定；不得据此认为引用改造已经实施。历史实现与全部验证记录以开发机后端 `docs/experience/benchmarking-application.md` 为准。

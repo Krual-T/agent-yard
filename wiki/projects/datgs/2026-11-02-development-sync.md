@@ -20,7 +20,7 @@ sources:
     title: 运行收尾、v1与v2兼容及恢复边界
   - resource: ai4ss-sandbox-layout-and-html-export.md
     title: 中文Sandbox、HTML图表、预览和导出实施与验收
-  - resource: ../../research/ai4ss/2026-10-27-product-logic/调研报告.md
+  - resource: ai4ss/2026-10-27-product-logic/调研报告.md
     title: 与陈泽会议确认的产品顺序，以及资料与知识沉淀的未决边界
   - resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019
     title: 只读核对10月26日至11月1日开发群消息，作为团队工作背景
@@ -54,7 +54,7 @@ sources:
 ## 汇报时要说清的边界
 
 - **首页研究线索仍是示例。** 热点日历、热词趋势、命题跟踪、待办、推荐选题和领域动态六张卡片已恢复展示，保留示例标记；最新项目使用真实接口。[页面状态](ai4ss-frontend-components.md#2026-11-01-dashboard-mock恢复与工作区侧栏简化)
-- **五类研究任务目前共用对话交互。** 专属任务界面、独立撰写、知识素材和知识网络仍要继续开发。空间资料已有授权知识库的读取接线，直接上传及新空间如何积累资料还需收口。[产品顺序与未决边界](../../research/ai4ss/2026-10-27-product-logic/调研报告.md#10-月-27-日晚间会议本轮执行口径)
+- **五类研究任务目前共用对话交互。** 专属任务界面、独立撰写、知识素材和知识网络仍要继续开发。空间资料已有授权知识库的读取接线，直接上传及新空间如何积累资料还需收口。[产品顺序与未决边界](ai4ss/2026-10-27-product-logic/调研报告.md#10-月-27-日晚间会议本轮执行口径)
 - **AI4SS当前采用单主助手。** 通用研究和学术研究入口暂不挂载Skill或子智能体；跨对话的list_projects、list_threads、read_thread三个只读工具仍待确定契约和接入。已有通用基础能力与应用实际启用范围分别管理。[开发范围](ai4ss/design-2026-10-28.md#当前七项后端讨论范围)
 - **文件流程还需补完整业务验收。** 剩余项包括真实附件上传与重发、原中文Markdown成果点击、真实OSS下的含图Markdown及Word/PDF下载，以及新中文布局在目标实例的实际业务流程。F2工具文件引用与交付事实持久化增强继续独立后置；macOS本地后端的原件传输兼容问题仍待修复。[文件验收边界](ai4ss/ui/files-and-previews.md#19-打开成果文件显示not-found2026-10-31)
 - **恢复仍有特定场景待验。** 真实failed状态后的UI重试、完整SSE录制回放尚未完成；上下文压缩后无法安全定位历史输入的编辑重发会明确拒绝。空间与项目层级的单行路径交互稿也仍待验收。[会话约定](ai4ss-frontend-contract.md#压缩后的继续与定点重发)、[层级交互稿](ai4ss/ui/navigation-refinements.md#22-研究空间与项目的视觉层级混淆2026-11-01)

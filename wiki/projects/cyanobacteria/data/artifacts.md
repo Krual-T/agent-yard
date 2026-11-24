@@ -36,7 +36,7 @@ sources:
 | 本机：`projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/` | 实施方案、论文与开题文稿、专利文稿、文献和部分评测材料 |
 | RustFS：`s3://lifekernel/data/wiki/cyanobacteria/` | Wiki采用的长期实验及诊断证据；按返回的固定版本URI读取 |
 
-本机前两项资料目录在初步盘点时分别有225份／约17.5MiB、179份／约244.3MiB文件，包含程序、缓存、图片和文稿；本次归类没有将它们整体改称Wiki，也未把大文件纳入Git。当前论文与专利版本由[学业页](../../hhu-masters-research-planning.md)和[专利研究资料](../../../research/cyanobacteria/patent/)指向。
+本机前两项资料目录在初步盘点时分别有225份／约17.5MiB、179份／约244.3MiB文件，包含程序、缓存、图片和文稿；本次归类没有将它们整体改称Wiki，也未把大文件纳入Git。当前论文与专利版本由[学业页](../../hhu-masters-research-planning.md)和[专利研究资料](../patent)指向。
 
 ## 图像、在线库与冻结标签
 

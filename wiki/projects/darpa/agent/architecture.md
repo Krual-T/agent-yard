@@ -160,7 +160,7 @@ sources:
     resource: conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b
     author: human:tang-shaokun
   - id: application-model-selector-audit-20261017
-    resource: ../../../research/darpa/2026-10-17-application-model-selector-audit.md
+    resource: ../../../journal/investigations/2026/10/17/darpa/2026-10-17-application-model-selector-audit.md
     author: process:codex
   - id: owner-agent-selection-20261016
     resource: conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe
@@ -184,21 +184,21 @@ sources:
     resource: command://browser/darpa/2026-10-15-conversation-transition-recording
     author: system:jarvis
   - id: agent-tool-display-inspection-20261015
-    resource: ../../../research/darpa/2026-10-15-agent-tool-display.md
+    resource: ../2026-10-15-agent-tool-display.md
     author: system:jarvis
   - id: owner-tool-display-constraints-20261016
     resource: conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603
     author: human:tang-shaokun
   - id: tool-group-summary-implementation-20261016
-    resource: ../../../research/darpa/2026-10-16-tool-group-summary-design.md
+    resource: ../2026-10-16-tool-group-summary-design.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md
     author: process:codex
   - id: assistant-prompt-resources-20261013
-    resource: ../../../research/darpa/2026-10-13-assistant-prompt-resources.md
+    resource: ../2026-10-13-assistant-prompt-resources.md
     author: system:jarvis
   - id: manuscript-inspection-20261013
-    resource: ../../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md
+    resource: ../prompts/datgs-writing-tools.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
     author: process:codex
@@ -210,11 +210,11 @@ sources:
 
 ## 核心对话、工具展示与应用界面
 
-2026-10-16，汤少坤确认共用核心对话、应用可替换样式的方向后，明确要求“开始改”。前端 `d146b74c` 与后端 `560f5b93` 已分别合入开发机两仓库的 `develop`；完整实现、验证结果及限制见[工具展示改造记录](../../../research/darpa/2026-10-15-agent-tool-display.md#实施结果2026-10-16)。[本人要求与实施会话](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
+2026-10-16，汤少坤确认共用核心对话、应用可替换样式的方向后，明确要求“开始改”。前端 `d146b74c` 与后端 `560f5b93` 已分别合入开发机两仓库的 `develop`；完整实现、验证结果及限制见[工具展示改造记录](../2026-10-15-agent-tool-display.md#实施结果2026-10-16)。[本人要求与实施会话](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
 
 本人确认的展示要求：资料按名称和数量显示，网站来源可显示小图标；文件阅读、写入沿用后端公开文件名；智能体操作显示类型名称并绑定真实 ID，统一悬停任务简述和点击跳转；连续工具调用折叠，兼顾非编程用户、企业内部信息保护及页面性能。2026-10-16 验收过程中本人进一步明确：手动滑到最底部就自动恢复跟随，不要求点击“回到最新”；参考截图中的悬浮入口平时显示省略号，悬停时显示向下箭头。
 
-同日本人以 Codex 录屏确认文件工作区样式：子智能体与各文件共用一排标签，目录位于最右侧并能独立收起，正文保留主要阅读空间；放大、还原和收起按钮有中文悬停提示。对话滚动条更细、更淡，底部由输入区域遮挡；工作区分界线平时是细灰线，悬停后整条加粗并显示左右拖动光标。前端 `7aefaeaa` 已合入开发机 `develop` 并构建启动，默认对话、对标应用和平行对话复用共享文件工作区与输入区域布局；类型检查、Lint、4 项文件链接回归、生产构建及真实页面交互通过。详细实现与验收范围见[工作区与滚动界面记录](../../../research/darpa/2026-10-15-agent-tool-display.md#文件工作区滚动条与分界线2026-10-16)。
+同日本人以 Codex 录屏确认文件工作区样式：子智能体与各文件共用一排标签，目录位于最右侧并能独立收起，正文保留主要阅读空间；放大、还原和收起按钮有中文悬停提示。对话滚动条更细、更淡，底部由输入区域遮挡；工作区分界线平时是细灰线，悬停后整条加粗并显示左右拖动光标。前端 `7aefaeaa` 已合入开发机 `develop` 并构建启动，默认对话、对标应用和平行对话复用共享文件工作区与输入区域布局；类型检查、Lint、4 项文件链接回归、生产构建及真实页面交互通过。详细实现与验收范围见[工作区与滚动界面记录](../2026-10-15-agent-tool-display.md#文件工作区滚动条与分界线2026-10-16)。
 
 当前实现的职责分工：
 
@@ -262,7 +262,7 @@ sources:
 
 前端提交 `06f9b201`、`0cea261e` 与后端提交 `034c401b` 已分别合入开发机两个仓库的 `develop`。前端类型检查、相关 ESLint、图片弹层与标签行为回归、真实前后端集成及正式构建通过；图片回归覆盖版本变化、重复渲染和旧图片资源释放。后端提交检查为 892 项通过、35 项跳过、17 项未选择，覆盖 root-only、主子智能体调用、多级子智能体和实时／历史投影。未进行浏览器交互或视觉验收。
 
-八项优化于 2026-10-21 19:26 首次部署，随后继续完成项目／公告正文入口和引用上标去底色，并整合 develop 的工作区路径与专家图标改动。最新运行版本、验证限制及前后端配套 PR 统一见[工具返回完整性审查的交付记录](../../../research/darpa/2026-10-21-tool-return-completeness-audit.md#实际验证与交付状态)。
+八项优化于 2026-10-21 19:26 首次部署，随后继续完成项目／公告正文入口和引用上标去底色，并整合 develop 的工作区路径与专家图标改动。最新运行版本、验证限制及前后端配套 PR 统一见[工具返回完整性审查的交付记录](../../../journal/investigations/2026/10/21/darpa/2026-10-21-tool-return-completeness-audit.md#实际验证与交付状态)。
 
 按本人本次要求，保留 `fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/agent-ui-polish/darpa_fullstack` 及其嵌套 `darpa_backend` 工作树，两者分支均为 `dev/agent-ui-polish`。后续反馈继续在原工作树修复，验证后合入各自的 `develop` 并更新服务。本次保留要求限定于此任务。
 
@@ -280,21 +280,21 @@ sources:
 
 同日后续本人确认欢迎页标题改为「对标镜鉴」，与 simulator 入口名称一致，并采纳 28px 字号、36px 行高，沿用原有字重。标题样式通过应用标记限定在 benchmarking；下方说明、三条建议及布局沿用现有版本。文案提交 `4d3908d4` 与字号提交 `41201a1e` 已合入开发机 `develop`。[本人确认](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[文案实现](git://darpa_fullstack/4d3908d4/frontend/lib/agent/applications.ts)，[字号实现](git://darpa_fullstack/41201a1e/frontend/components/agent-chat/message-list.tsx)
 
-同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；失败和部分完成保留真实状态，详情随工具组折叠，摘要显示未完成数量，待用户回复的交互继续可见。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)，[折叠修复与验证](../../../research/darpa/2026-10-21-agent-tool-errors.md)
+同日本人采纳句内文字引用与等待显示建议：子智能体名字使用淡下划线，悬停或键盘聚焦展示名字、任务说明和当前状态，点击仍按真实 ID 打开对应对话；句内引用旁不重复显示状态。正常结束的 `wait_agent` 默认隐藏，不占用工具组摘要，展开过程可查看“等待结束”记录；失败和部分完成保留真实状态，详情随工具组折叠，摘要显示未完成数量，待用户回复的交互继续可见。历史与实时对话共用这些规则，等待结束不代表子智能体任务完成。[本人采纳](conversation://codex/01a15c26-37f8-7322-9171-c38ab0f6734d)，[折叠修复与验证](../../../journal/investigations/2026/10/21/darpa/2026-10-21-agent-tool-errors.md)
 
 同日本人批准等待详情的可视化方案并要求实施：等待摘要显示子智能体人数，名称集中在展开后的紧凑无边框列表中；每行使用共享单人图标，右侧显示当前状态，完成状态沿用主题绿色。任务说明通过悬停或键盘聚焦查看，名称继续按真实 ID 跳转。详情根据公开输入中的目标 ID 与会话当前目录生成，历史等待记录也显示当前状态。前端实现 `83d46837` 已合入开发机 `develop`。[本人批准的预览与实施要求](conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa)，[实现依据](git://darpa_fullstack/83d46837/frontend/components/agent-chat/tool-default-view.tsx)
 
-同日按本人要求创建前端 [PR #19「统一对标镜鉴与子智能体界面展示」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19)，涵盖本节的图标、欢迎区、建议、智能体引用、等待展示，以及工具失败折叠与状态组件统一。来源分支为 `user/tangshaokun/20261021_opt_benchmarking_ui`，目标为 `main`，当前没有合并冲突，保持待审阅。最新提交、验证、开发服务状态及短 ID 建议统一见[排查与修复记录](../../../research/darpa/2026-10-21-agent-tool-errors.md)。开发与 PR 临时工作树已回收，分支和提交保留。
+同日按本人要求创建前端 [PR #19「统一对标镜鉴与子智能体界面展示」](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19)，涵盖本节的图标、欢迎区、建议、智能体引用、等待展示，以及工具失败折叠与状态组件统一。来源分支为 `user/tangshaokun/20261021_opt_benchmarking_ui`，目标为 `main`，当前没有合并冲突，保持待审阅。最新提交、验证、开发服务状态及短 ID 建议统一见[排查与修复记录](../../../journal/investigations/2026/10/21/darpa/2026-10-21-agent-tool-errors.md)。开发与 PR 临时工作树已回收，分支和提交保留。
 
 ### 工具执行过程与资料展示
 
-2026-10-16，本人要求单工具在执行中也说明具体对象，并确认“正在等待〈资料调研专家 A〉完成工作”的文案。文件显示公开文件名，知识资料显示授权后取得的标题，搜索显示公开主题，命令显示业务用途；失败和停止保留对象，批量部分成功只用成功资料作为代表。此摘要由 `ToolPresenter` 共用，独立工具行、展开内容和并发轮播保持相同语义。标题通过现有 Cell 更新并保留到历史，使用现有数据库结构。字段、示例与实施状态见[单工具具体对象记录](../../../research/darpa/2026-10-16-tool-group-summary-design.md#单工具的具体对象2026-10-16)。[本人确认](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
+2026-10-16，本人要求单工具在执行中也说明具体对象，并确认“正在等待〈资料调研专家 A〉完成工作”的文案。文件显示公开文件名，知识资料显示授权后取得的标题，搜索显示公开主题，命令显示业务用途；失败和停止保留对象，批量部分成功只用成功资料作为代表。此摘要由 `ToolPresenter` 共用，独立工具行、展开内容和并发轮播保持相同语义。标题通过现有 Cell 更新并保留到历史，使用现有数据库结构。字段、示例与实施状态见[单工具具体对象记录](../2026-10-16-tool-group-summary-design.md#单工具的具体对象2026-10-16)。[本人确认](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
 
 后端实时和历史返回紧凑摘要，资料等完整结果在展开后通过授权详情接口分页读取，每页 20 条；内部 prompt、协作通信正文及原始日志不进入普通客户端。工具文件引用使用后端确认的 Workspace catalog `file_id`，正文文件链接继续由已有正文链接功能处理。网页图标从引用的 `content.url` 取得已授权来源站点，读取固定 `favicon.ico`，限制公共 IP、大小、超时及并发，缓存后提供；失败显示通用网站图标。2026-10-20 核查时，主会话历史已使用每页三轮的分页读取；未提供分页回调的消息列表按最近 20 轮分段挂载。
 
 首次工具展示改造完成时，开发环境运行前端 `d146b74c`、后端 `560f5b93`，两个 HTTP 入口正常；后续工作区和启动修复版本见相应记录。前端 16 项行为测试、TypeScript、相关 ESLint 和生产构建通过；后端门禁 governance 44 passed、业务 557 passed／5 deselected。真实页面已验证：回复中上滑暂停、仅手动滑到底部就恢复并持续跟随到结束；圆形按钮省略号 hover 变箭头；连续工具折叠、同类型双智能体分别跳转、文件预览、稿件检查摘要，以及历史来源 20+16 分页。当次开发机外网站点 DNS 解析超时，真实网页图标验收确认的是通用图标回退；沙箱命令调用也返回不可用，文件读写与稿件检查正常。这两项环境现象不视为全功能通过。图片用途分类仍缺少可靠字段，保留公开图片引用。
 
-2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../../../research/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
+2026-10-16 后续排查确认沙箱不可用的直接原因为缺少 `sandbox_network` 和代理容器，镜像及 Docker 本身正常。现已恢复网络和健康代理，并将依赖准备接入统一启动流程；真实容器内命令执行及代理端口连接通过。当前启动、停止规则与验证记录见[开发环境](../../darpa-dev-environment.md#后端统一启动与停止2026-10-16)，修复前证据见[沙箱排查记录](../2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
 
 ### 工具公开引用与展示（2026-10-21）
 
@@ -304,9 +304,9 @@ sources:
 
 前端覆盖 34 个 Harness 工具和 3 个 benchmarking 工具，复用 `{ presenter, View }` 注册与专用交互。完整公开结果保存到既有存储，聊天预览最多四项，资料详情按需分页，并增加 Wiki 问题详情。引用继承字号、行高和基线，移除纵向 padding；文件按 `file_id` 打开，知识资料按明确 ID 打开。Wiki 阅读使用实际返回片段数，排队消息显示已提交，等待展示遵循前述等待记录规则。本人要求保持已有样式，技能及文件操作使用单行展示，阅读行数不显示；其他样式调整先讨论。
 
-实现保留 `EventProjector` 和 `ToolProjector` 命名，前端 View 负责 render。全部协议、边界示例、最终提交与验证状态集中维护在[37 个工具公开协议示例](../../../research/darpa/2026-10-21-tool-protocol-examples.md)。
+实现保留 `EventProjector` 和 `ToolProjector` 命名，前端 View 负责 render。全部协议、边界示例、最终提交与验证状态集中维护在[37 个工具公开协议示例](../2026-10-21-tool-protocol-examples.md)。
 
-同日按本人后续要求，完成 PR #43 前后全部 37 个工具的返回信息核对，并区分模型原始结果与前端公开结果。项目／公告正文入口、KB ID 的用途和模型可见性、suggested_path 的展示取舍，以及评测证据范围统一见[工具返回完整性审查](../../../research/darpa/2026-10-21-tool-return-completeness-audit.md)。后续正文入口与扁平来源行修复已合入 develop 并更新服务，查询继续使用业务 ID；配套 PR 与验证范围在该记录维护。
+同日按本人后续要求，完成 PR #43 前后全部 37 个工具的返回信息核对，并区分模型原始结果与前端公开结果。项目／公告正文入口、KB ID 的用途和模型可见性、suggested_path 的展示取舍，以及评测证据范围统一见[工具返回完整性审查](../../../journal/investigations/2026/10/21/darpa/2026-10-21-tool-return-completeness-audit.md)。后续正文入口与扁平来源行修复已合入 develop 并更新服务，查询继续使用业务 ID；配套 PR 与验证范围在该记录维护。
 
 ### 共享消息导航（2026-10-20）
 
@@ -335,9 +335,9 @@ sources:
 
 同日八项 UI 优化已实现共享 `ZoomableImage`，覆盖对话 Markdown、工作区 Markdown 和原件图片，入口使用整图压暗与中央“放大查看”。题注居中加粗。工作区图片请求依赖稳定的文件解析器和实际文件版本，正文及回调变化不再重新获取 blob；目录变化会核对元数据，图片版本改变时才重新请求并释放旧 object URL。真实 FastAPI、JWT、PostgreSQL、Redis 及 PNG 文件回归确认：连续五次更换回调和正文仍保持一次图片请求；无关目录版本增加不重新请求；图片 mtime 变化后仅增加一次请求。[本人进一步反馈与实施授权](conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007)，[实现与继续修复的工作树](#对话与工作区八项-ui-优化2026-10-21)
 
-2026-10-23，本人确认不再需要独立草稿中的阅读区内连续缩放功能，`workspace-image-zoom` 工作树已回收；草稿保存为可恢复快照。main 继续使用共享 `ZoomableImage`。创建时间、实现差异、本人决定及恢复入口统一见[工作树核查与回收记录](../../../research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md#workspace-image-zoom-核查2026-10-23)。
+2026-10-23，本人确认不再需要独立草稿中的阅读区内连续缩放功能，`workspace-image-zoom` 工作树已回收；草稿保存为可恢复快照。main 继续使用共享 `ZoomableImage`。创建时间、实现差异、本人决定及恢复入口统一见[工作树核查与回收记录](../../../journal/investigations/2026/10/23/git-worktrees/2026-10-23-worktree-inventory.md#workspace-image-zoom-核查2026-10-23)。
 
-图表、题注与文件展示已实施：对话和任务 Markdown 共用 `/任务资料/…` 绝对地址，公网图片使用完整 HTTP(S) URL；带题注图片使用 `figure/img/figcaption`，表格使用 `table/caption`。行内反引号中的完整网页链接和已确认的任务文件链接显示为加粗的可点击名称，其余内容加粗，独立代码块保持代码展示。用户通过已有下载按钮选择 PDF/DOCX，系统转换并嵌入图片。实现、验证范围及开发服务版本见[图表与文件输出规范](../../../research/darpa/2026-10-21-figure-table-format-prompt.md)。
+图表、题注与文件展示已实施：对话和任务 Markdown 共用 `/任务资料/…` 绝对地址，公网图片使用完整 HTTP(S) URL；带题注图片使用 `figure/img/figcaption`，表格使用 `table/caption`。行内反引号中的完整网页链接和已确认的任务文件链接显示为加粗的可点击名称，其余内容加粗，独立代码块保持代码展示。用户通过已有下载按钮选择 PDF/DOCX，系统转换并嵌入图片。实现、验证范围及开发服务版本见[图表与文件输出规范](../2026-10-21-figure-table-format-prompt.md)。
 
 本人要求排查规则冲突与冗余并授权修改后，输出规范集中为一份共享 Prompt，包含系统能力、5 条规则和 6 组 few-shot；应用角色、专业角色、Skill 和工具说明中的重复或冲突格式要求已整理。实际角色加载、真实模型格式输出、真实会话文件点击，以及包含中文空格地址、图表题注与来源脚注的 PDF/DOCX 导出均已验证；完整记录集中在上述规范页。
 
@@ -422,13 +422,13 @@ Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里
 
 同日后续讨论中，本人明确不希望地址栏显示 `?assistant=benchmarking%2Fdefault`，要求为 `/agent` 左侧会话记录提供独立筛选并展示归属，其他业务页面不显示这些控件。讨论共用对话核心、默认界面与内部调试台的分工后，本人确认“开始改”，同时要求压缩进行中提示“· 可能需要几分钟”。[本人补充要求与实施授权](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
 
-后续功能提交 `45b88cfe` 与扩展说明 `53c51e1b` 已合入开发机 fullstack `develop`。`/agent` 以“Agent 调试台”为侧栏标题，默认列出后端目录支持的应用会话；应用／助手筛选与输入框选择独立，条目展示中文归属。通过 `components.Sidebar`、`historyScope`、`conversationScope` 和 `onThreadConfig` 复用并扩展默认界面，共用层不按路由判断业务。实际验证与开发服务状态见[调试台后续改造记录](../../../research/darpa/2026-10-17-application-model-selector-audit.md#调试台历史筛选与简洁地址2026-10-17-后续改造)。
+后续功能提交 `45b88cfe` 与扩展说明 `53c51e1b` 已合入开发机 fullstack `develop`。`/agent` 以“Agent 调试台”为侧栏标题，默认列出后端目录支持的应用会话；应用／助手筛选与输入框选择独立，条目展示中文归属。通过 `components.Sidebar`、`historyScope`、`conversationScope` 和 `onThreadConfig` 复用并扩展默认界面，共用层不按路由判断业务。实际验证与开发服务状态见[调试台后续改造记录](../../../journal/investigations/2026/10/17/darpa/2026-10-17-application-model-selector-audit.md#调试台历史筛选与简洁地址2026-10-17-后续改造)。
 
 2026-10-17，汤少坤要求 `/agent` 采用 application/model 二级菜单，二级对应后端可独立实现的助手，前端无需了解具体 Agent 类型。本人明确名称读取 `AssistantDefinition.name`，`default` 保留作内部标识；只有 `/agent` 显示菜单，其他页面继续固定助手。查看可交互预览后，本人确认“就是这个意思 开始改”，实施采用 `general` 作为通用应用 ID。[本人要求与确认](conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b)
 
 两级选项按本人后续要求统一命名为“通用 → 专业版”和“对标镜鉴 → 专业版”，主助手 ID 分别为 `general/default`、`benchmarking/default`。菜单位于发送按钮左侧，向上展开；点击左列应用更新右列助手，点击助手完成选择。平行对话继续要求具体人物，从专用页面进入。
 
-2026-10-17 源码核查：顶层助手的注册、应用归属、会话配置、前端选择和历史筛选都使用完整 `assistant_id`，两个应用下的主助手可以同名。`AssistantDefinition.name` 还用于日志、实例显示名称和协作消息中的发送者称呼，因此并非只供前端展示；子智能体的 `spawn_agent(subagent_type)` 按名称解析，同一 Bundle 的子角色名称须唯一。本次只修改两个顶层助手的名称，子角色和业务 ID 保持原值。前端测试 `b8d1388b`、后端名称 `46603b42` 已合入 `develop`；后端整合版本 `7ec2966f` 于 2026-10-18 00:04 重启生效，实时目录和原 62 条历史读取正常。615 项后端门禁测试及 10 项真实前后端集成场景通过。完整边界见[名称用途核查记录](../../../research/darpa/2026-10-17-application-model-selector-audit.md#主助手统一命名为专业版)。
+2026-10-17 源码核查：顶层助手的注册、应用归属、会话配置、前端选择和历史筛选都使用完整 `assistant_id`，两个应用下的主助手可以同名。`AssistantDefinition.name` 还用于日志、实例显示名称和协作消息中的发送者称呼，因此并非只供前端展示；子智能体的 `spawn_agent(subagent_type)` 按名称解析，同一 Bundle 的子角色名称须唯一。本次只修改两个顶层助手的名称，子角色和业务 ID 保持原值。前端测试 `b8d1388b`、后端名称 `46603b42` 已合入 `develop`；后端整合版本 `7ec2966f` 于 2026-10-18 00:04 重启生效，实时目录和原 62 条历史读取正常。615 项后端门禁测试及 10 项真实前后端集成场景通过。完整边界见[名称用途核查记录](../../../journal/investigations/2026/10/17/darpa/2026-10-17-application-model-selector-audit.md#主助手统一命名为专业版)。
 
 新目录接口 `GET /api/agent/applications` 需要登录，复用应用注册表与 `AssistantManager.list_active()`，返回应用名称、顶层助手 ID 与本地化名称，以及默认联网和知识库能力。后端控制目录可见性，persona 与子智能体不进入通用菜单。前端与新建请求移除固定 ID 清单；请求按真实注册表校验，默认历史查询与标题资格随注册信息处理，同一应用可以提供多个顶层助手。
 
@@ -436,7 +436,7 @@ Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里
 
 迁移 `20261017_0057` 更新明确保存助手 ID 的会话、恢复配置和 checkpoint metadata 字段；`test/researcher` 同步改为 `general/researcher`。消息正文、父子关系、沙箱与 checkpoint ID 保留。真实 PostgreSQL 升级、恢复和降级测试已通过。前端 97 项测试通过，其中真实后端入口包含 7 个场景；后端门禁 48 项治理检查、723 项业务测试通过，5 项 external 排除；TypeScript、相关 Lint 和正式构建通过。
 
-前端 `7a820e6e`、后端 `e10dd55d` 已合入开发机两仓库的 `develop`，完成迁移并经既有 service 入口重启生效。原 8 个主会话和 2 个子会话保留，所查字段中的旧 ID 清零；鉴权后的后端及前端代理目录、8 个主会话历史读取通过，旧链接响应包含保留 `thread` 的 Next.js 跳转指令。前后端 HTTP 入口正常，未进行浏览器视觉复验或真实模型新对话。完整实现、版本与验收边界见[应用／助手选择实施记录](../../../research/darpa/2026-10-17-application-model-selector-audit.md)。
+前端 `7a820e6e`、后端 `e10dd55d` 已合入开发机两仓库的 `develop`，完成迁移并经既有 service 入口重启生效。原 8 个主会话和 2 个子会话保留，所查字段中的旧 ID 清零；鉴权后的后端及前端代理目录、8 个主会话历史读取通过，旧链接响应包含保留 `thread` 的 Next.js 跳转指令。前后端 HTTP 入口正常，未进行浏览器视觉复验或真实模型新对话。完整实现、版本与验收边界见[应用／助手选择实施记录](../../../journal/investigations/2026/10/17/darpa/2026-10-17-application-model-selector-audit.md)。
 
 改造前源码核查确认，选择时 URL 仍在 `/agent`，页面变化来自 assistant ID 被用作 React `key`，导致整个对话组件重新创建。原有草稿与附件能够恢复，联网和知识库设置会重新初始化；公开接口当时只有会话内主子智能体查询，没有全局可选目录。这些现象是本次改造的依据。
 
@@ -464,17 +464,17 @@ Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里
 
 连续可展示工具不超过 3 个直接显示，超过 3 个形成紧凑工具组，正文和用户消息划分连续范围。整轮和工具组独立折叠，展开“用时”不会改变内部工具组的选择；收起整轮后再打开，工具组恢复用户原来的展开或收起状态。该选择在会话展示层保存，按轮次、修订和首个工具 Cell 区分，切换会话时清空。折叠组按调用顺序循环展示进行中的工具，每 2 秒切换；完成项移出，新调用追加，右侧显示进行中数量。悬停、键盘聚焦或展开明细时暂停轮换；只剩一项时稳定显示，全部结束后显示简短动作摘要。工具组自身收起时，组内失败和待回答内容保持可见；这项规则受整轮折叠范围约束。
 
-单工具与工具组的箭头统一紧随摘要文字，收起时在悬停或键盘聚焦后显示，展开后向下箭头常显，触屏常显；用时入口的箭头始终显示。当前悬停反馈使用文字加深及 150ms 颜色、箭头过渡，字重保持稳定。鼠标点击收起后移出区域，普通焦点不继续维持悬停外观；键盘焦点通过 `:focus-visible` 保留提示。本人特别要求保留原有黑色文字流光，悬停时加深流光基色并继续动画。菜单与行内引用排版见[交互优化记录](../../../research/darpa/2026-10-17-application-model-selector-audit.md#助手菜单与工具悬停优化2026-10-20)。
+单工具与工具组的箭头统一紧随摘要文字，收起时在悬停或键盘聚焦后显示，展开后向下箭头常显，触屏常显；用时入口的箭头始终显示。当前悬停反馈使用文字加深及 150ms 颜色、箭头过渡，字重保持稳定。鼠标点击收起后移出区域，普通焦点不继续维持悬停外观；键盘焦点通过 `:focus-visible` 保留提示。本人特别要求保留原有黑色文字流光，悬停时加深流光基色并继续动画。菜单与行内引用排版见[交互优化记录](../../../journal/investigations/2026/10/17/darpa/2026-10-17-application-model-selector-audit.md#助手菜单与工具悬停优化2026-10-20)。
 
 同日本人进一步明确：工具组展开后全部左对齐，标题、工具行和详情不再逐层增加缩进。前端 `68fb46b4` 已合入开发机 `develop` 并构建启动，正常浏览器实测组标题与四项工具图标的左侧位置相同。
 
 本人随后认可工具组摘要使用“动作＋代表性文件名＋总量”的方向，例如“已阅读《文件名…》等 N 份资料”，名称可以截断；允许“已搜索并阅读了一些资料”等定性表达，进行中可用“正在搜索相关资料”。本人要求整理全部情况并支持新增工具适配，明确混合业务动作最多显示两项合并摘要，其余统一写“等多项操作”，随后授权实现。[本人要求](conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603)
 
-前端 `2a09e92f` 已合入开发机 `develop` 并生产构建、启动。`ToolPresenter.getGroupContribution` 提供动作与成功对象，公共 `summarizeToolGroup` 按身份去重，将搜索与阅读合句、写入与修改合为更新。部分成功保留已确认成果；跨调用对象身份不完整时使用定性数量，搜索命中不进入阅读数量。新工具声明或继承相同贡献结构后自动参与聚合，未知工具沿用通用操作摘要。文件与来源引用独立点击，紧凑名称支持截断及完整名称提示；轮播、黑色流光和手动展开选择继续复用。36 项相关测试、TypeScript、ESLint 和生产构建通过；正常浏览器实测历史摘要、文件打开、四项工具明细、整轮收放后的展开选择及键盘路径提示，前后端 HTTP 入口正常。详细规则和实际验收范围见[工具组摘要实施记录](../../../research/darpa/2026-10-16-tool-group-summary-design.md)。
+前端 `2a09e92f` 已合入开发机 `develop` 并生产构建、启动。`ToolPresenter.getGroupContribution` 提供动作与成功对象，公共 `summarizeToolGroup` 按身份去重，将搜索与阅读合句、写入与修改合为更新。部分成功保留已确认成果；跨调用对象身份不完整时使用定性数量，搜索命中不进入阅读数量。新工具声明或继承相同贡献结构后自动参与聚合，未知工具沿用通用操作摘要。文件与来源引用独立点击，紧凑名称支持截断及完整名称提示；轮播、黑色流光和手动展开选择继续复用。36 项相关测试、TypeScript、ESLint 和生产构建通过；正常浏览器实测历史摘要、文件打开、四项工具明细、整轮收放后的展开选择及键盘路径提示，前后端 HTTP 入口正常。详细规则和实际验收范围见[工具组摘要实施记录](../2026-10-16-tool-group-summary-design.md)。
 
 本人确认的其他要求：子智能体标签通过概览或对话引用点击打开，不常驻；缩短对话滚动条滑块；移除消息操作行耗时，悬停复制或下载任意按钮时，在两按钮右边显示消息发送时间，使用 24 小时制。
 
-前端 `e679b3be` 已合入开发机 `develop` 并生产构建、启动。整体折叠入口为左侧“用时 N 秒 ›”，下方一条灰色分割线；打开后顺序显示模型公开正文和工具组。切换折叠时暂停跟随并保持入口位置。本次 24 项相关测试、TypeScript、Lint、生产构建通过；真实历史会话确认打开整轮时四项工具仍折叠，工具组的手动展开和收起选择均可跨整轮收放保留，模型说明与最终答复完整可见。真实指针悬停确认摘要文字加深、浅灰背景出现、箭头紧随文字，字重保持不变。此前整轮结束与流式滚动验收、旧测试的已知限制见[执行段实施记录](../../../research/darpa/2026-10-15-agent-tool-display.md#执行段折叠与中途输入2026-10-16)。
+前端 `e679b3be` 已合入开发机 `develop` 并生产构建、启动。整体折叠入口为左侧“用时 N 秒 ›”，下方一条灰色分割线；打开后顺序显示模型公开正文和工具组。切换折叠时暂停跟随并保持入口位置。本次 24 项相关测试、TypeScript、Lint、生产构建通过；真实历史会话确认打开整轮时四项工具仍折叠，工具组的手动展开和收起选择均可跨整轮收放保留，模型说明与最终答复完整可见。真实指针悬停确认摘要文字加深、浅灰背景出现、箭头紧随文字，字重保持不变。此前整轮结束与流式滚动验收、旧测试的已知限制见[执行段实施记录](../2026-10-15-agent-tool-display.md#执行段折叠与中途输入2026-10-16)。
 
 2026-10-20，依据本人提供的录屏、会话 `ea9d1ffd-ff23-4bc8-8ac3-f5618c140523` 和原始确认对话复核整轮范围。前端 `78195e76` 已合入 `develop` 并构建、重启：较早异常工具随整轮过程收起，共用悬停样式区分鼠标焦点与键盘焦点。23 项相关回归、TypeScript、ESLint 和正式构建通过；前后端 HTTP 入口返回 200。没有进行浏览器视觉验收。
 
@@ -486,11 +486,11 @@ Jarvis 对企业部署的建议：若采用云托管，结合 DARPA 已在阿里
 
 2026-10-15，源码中的消息更新会无条件调用底部 `scrollIntoView`，会反复打断向上阅读。本人另外要求移除“正在连接会话更新…”并录制发送衔接。正常 Chrome 的真实录制与每 25 毫秒位置采样确认：连接提示出现和消失造成约 28 CSS 像素位移，完成时新增用时行造成正文约 40 CSS 像素位移；等待状态出现前有约 0.4 秒仅显示用户消息。上述数字属于当次运行，不作为固定延迟。此次实现移除连接提示、让等待状态随乐观用户消息出现，并把用时放到正文后的操作行。
 
-原速 12 秒视频为 `tmp/darpa-chat-transition-20261015/send-transition-12s.webm`，完整视频为同目录 `send-transition.webm`，位置采样为 `final-new-conversation-trace.json`；媒体与原始采样不进入 Git。完整工具调查和实施前源码版本见[改造记录](../../../research/darpa/2026-10-15-agent-tool-display.md)。
+原速 12 秒视频为 `tmp/darpa-chat-transition-20261015/send-transition-12s.webm`，完整视频为同目录 `send-transition.webm`，位置采样为 `final-new-conversation-trace.json`；媒体与原始采样不进入 Git。完整工具调查和实施前源码版本见[改造记录](../2026-10-15-agent-tool-display.md)。
 
 ## 已确认工程组织
 
-2026-10-13，本人进一步确认 Agent 定义改用完整 `model_id`，六个内置子智能体统一为 `deepseek/deepseek-v4-pro`；应用角色统一在 `assistants/` 下，主角色直接位于 `main/`，专属子角色位于 `subagent/<role>/`。Chat 直接引用内置角色，仅保留增加知识库工具的 `chat/researcher`。本人选择删除 Wiki Fixer 专用角色并保留底层工具；删除前开发库历史会话含已删除记录数量为零。本人还确认合并并行的 `Path(__file__).parent` Prompt 定位修改，最终通过 `prompt_paths` 有序列表声明与共享资源。后端提交 `291eaa6`，工作区干净；门禁治理 28 passed、相关业务 450 passed／12 deselected，安装包 18 组渲染对照通过、9 份资源齐全。本人确认本轮按相关测试及提交门禁验收，全量回归已中断，不计为通过。未推送、部署或重启。详见[模型与目录验证记录](../../../research/darpa/2026-10-13-assistant-prompt-resources.md#模型-id应用角色目录与-path-定位验证)。
+2026-10-13，本人进一步确认 Agent 定义改用完整 `model_id`，六个内置子智能体统一为 `deepseek/deepseek-v4-pro`；应用角色统一在 `assistants/` 下，主角色直接位于 `main/`，专属子角色位于 `subagent/<role>/`。Chat 直接引用内置角色，仅保留增加知识库工具的 `chat/researcher`。本人选择删除 Wiki Fixer 专用角色并保留底层工具；删除前开发库历史会话含已删除记录数量为零。本人还确认合并并行的 `Path(__file__).parent` Prompt 定位修改，最终通过 `prompt_paths` 有序列表声明与共享资源。后端提交 `291eaa6`，工作区干净；门禁治理 28 passed、相关业务 450 passed／12 deselected，安装包 18 组渲染对照通过、9 份资源齐全。本人确认本轮按相关测试及提交门禁验收，全量回归已中断，不计为通过。未推送、部署或重启。详见[模型与目录验证记录](../2026-10-13-assistant-prompt-resources.md#模型-id应用角色目录与-path-定位验证)。
 
 Harness 提供 Agent 定义基础能力和六个内置子智能体，Applications 定义业务主智能体及专属子智能体，也可复用内置角色。整份 Prompt 可继承复用，共享片段通过静态 Jinja include 展开；后续已采用 `prompt_paths` 有序路径声明。该结构已完成渲染、安装包资源和相关回归验证。
 
@@ -531,8 +531,8 @@ Harness 提供 Agent 定义基础能力和六个内置子智能体，Application
 
 2026-10-13，本人与助手逐模块确认通用主 Prompt：角色说明与用户协作、持续推进目标，以及工具、文件和多智能体环境；任务决策改为“与用户协作”，按用户反馈精简，专业表达规则仅作用于对应应用。
 
-工作区交付文件使用 `../交付区/`。相对图片通过鉴权文件接口读取，下载回答和报告携带资源，Word/PDF 导出嵌入图片；正文与附件的交付能力已实现，不能把历史 51 行／1,142 字符当作后续 Prompt 的固定长度。依据见[主 Prompt 与文件交付研究目录](../../../research/system-prompts/darpa-harness-comparison)。
+工作区交付文件使用 `../交付区/`。相对图片通过鉴权文件接口读取，下载回答和报告携带资源，Word/PDF 导出嵌入图片；正文与附件的交付能力已实现，不能把历史 51 行／1,142 字符当作后续 Prompt 的固定长度。依据见[主 Prompt 与文件交付研究目录](../../../topics)。
 
-2026-10-13，按本人要求将 DATGS 稿件辅助检查接入 DARPA，字数统计归入同一个 `check_manuscript(file_path)`；本人明确始终只报告字数，工具只接收文件路径，不设置篇幅目标或达标判断。主助手及写作、审验角色可用，保留七类非阻断疑点提示，支持工作区和 `../交付区/`。提交门禁 946 passed／2 skipped，定向复验 63 passed；全量回归受并行删除工具文件影响中断，不能称为全量通过。服务未重启，正式解析任务未操作。实现、统计口径与验证结果见[稿件辅助检查](../../../research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md#darpa-稿件辅助检查)。
+2026-10-13，按本人要求将 DATGS 稿件辅助检查接入 DARPA，字数统计归入同一个 `check_manuscript(file_path)`；本人明确始终只报告字数，工具只接收文件路径，不设置篇幅目标或达标判断。主助手及写作、审验角色可用，保留七类非阻断疑点提示，支持工作区和 `../交付区/`。提交门禁 946 passed／2 skipped，定向复验 63 passed；全量回归受并行删除工具文件影响中断，不能称为全量通过。服务未重启，正式解析任务未操作。实现、统计口径与验证结果见[稿件辅助检查](../prompts/datgs-writing-tools.md#darpa-稿件辅助检查)。
 
 对标应用的角色、方法和上下文分工见[调研与写作](research-and-writing.md)。

@@ -33,7 +33,7 @@ def directories_with_content(bundle: Path) -> list[Path]:
 
 
 def rebuild_indexes(bundle: Path) -> None:
-    if bundle.name == "logs" and bundle.parent.name == "wiki":
+    if bundle.name in {"journal", "logs"} and bundle.parent.name == "wiki":
         subprocess.run(["wiki-index", "ensure", "--project-root", str(bundle.parent.parent)], check=True)
         return
     content_directories = directories_with_content(bundle)
@@ -71,7 +71,7 @@ def rebuild_indexes(bundle: Path) -> None:
             lines.append("## 目录")
             lines.append("")
             for child in subdirectories:
-                lines.append(f"* [{child.name}]({child.name}/) - {child.name} 飞书周期日志")
+                lines.append(f"* [{child.name}]({child.name}) - {child.name} 飞书周期日志")
             lines.append("")
         if concepts:
             lines.append("## 文档")
@@ -102,7 +102,7 @@ def update_log(bundle: Path, facts: Path, analysis: Path) -> None:
 
 def checked_period_inputs(bundle: Path, facts: Path, analysis: Path, manifest: Path) -> Path:
     """Bind cleanup to the exact prepared input used by this report transaction."""
-    project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+    project = bundle.parent.parent if bundle.name in {"journal", "logs"} and bundle.parent.name == "wiki" else bundle.parent
     profile = parse_frontmatter(facts)[0].get("x-lifekernel") or {}
     period, period_id = profile.get("period"), str(profile.get("period_id", ""))
     path = manifest.resolve()
@@ -132,7 +132,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Finalize one generated LifeKernel report period")
     parser.add_argument("--facts", required=True)
     parser.add_argument("--analysis", required=True)
-    parser.add_argument("--bundle", default="wiki/logs")
+    parser.add_argument("--bundle", default="wiki/journal")
     parser.add_argument("--inputs", type=Path, help="exact aggregation inputs.json from the preparation runtime")
     args = parser.parse_args()
     bundle = Path(args.bundle).resolve()

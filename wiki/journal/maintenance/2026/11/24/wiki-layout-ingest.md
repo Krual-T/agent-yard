@@ -1,0 +1,32 @@
+---
+type: Maintenance Record
+title: 2026年11月24日 Wiki 目录迁移与 ingest 验收
+description: 记录 journal 短日期、研究正文分流、RustFS 论文接收、周期归档规则及回滚验证
+status: draft
+sources:
+  - id: approved-design
+    resource: ../../../../../projects/lifekernel/wiki-organization-ingest.md
+  - id: file-map
+    resource: ../../../../../../scripts/wiki-layout-20261124.json
+  - id: owner-approval
+    resource: conversation://codex/01a20b4b-d578-7d71-a373-9554937ab924
+    author: human:tang-shaokun
+generated:
+  by: agent:jarvis
+---
+
+# Wiki 目录迁移与 ingest 验收
+
+2026年11月24日，本人批准 [Wiki 分层与接收归档方案](../../../../../projects/lifekernel/wiki-organization-ingest.md)。实施基线为 `ef091e4d`，目标为 ThinkPad LifeKernel 的本地 main，任务分支 `user/tangshaokun/wiki-layout-ingest`。
+
+旧 logs 382个跟踪文件整体迁移到 journal，105个日目录从完整日期缩短为 DD。旧 research 的255篇正文和4份配套文件按用途归类：61份进入 topics，86份进入 projects，112份进入 journal（包括4份配套文件）。[逐文件清单](../../../../../../scripts/wiki-layout-20261124.json)保存目标和理由，生成导航重新构建。PlantUML 源码、两份可复现实验脚本随对应资料保留；用例 HTML 含独立交互、概览与布局，随项目保留为可维护展示源。
+
+已修复日期生成、到期发现、正式 Wiki 的 tmp/S3 落点、旧工作树路径恢复和消费者默认值。普通 Wiki 记录使用通用对象可读性和 OKF generated 契约；带 profile 的封存报告继续检查日、run、封存清单与聚合层次。11月23日真实待聊 show 已返回 `wiki/journal/days/2026/11/23/review.md`，保留 awaiting_user。
+
+验证包括312项复盘回归、6项日存储回归、10项归档回归，以及真实 journal bundle 的完整来源验证。6,530个原有本地目标、6,774个历史 S3/Git URI 和1,091个带锚点本地引用纳入迁移比较，新增悬空目标为0，历史 URI 保持原样。普通文档、封存日报错误 run、月初与闰日、旧相对与绝对指针、show/finish/publish 和回滚三种状态均有行为验证。
+
+首份 [Hinton 等蒸馏论文摘要](../../../../../sources/papers/hinton-2015-distilling.md)接入现有主题。PDF 原件106,630字节，已保存 RustFS 指定版本，完整回读逐字节一致；相同内容重试返回 unchanged 和原版本，不同字节的同 key 重试被拒绝。正文、导航验证提交后清理本次 tmp/ingest 材料，失败时保留原件和回执的规则已进入 Using Wiki。
+
+每周六复盘接续 ingest、提炼主题和整理项目流水；每月1日复盘归档明确结束项目的入口及专属记录，sources、topics、journal 保留权威位置。项目归档按结项依据触发，原件与历史版本沿用现有保留政策。
+
+切换前检查实际调度及写入占用，合入前同步 main 的并行成果；既有未提交修改保留。独立验收修复了旧 helper 下反向指针选错 bundle 的问题，反向处理在日锁内仅更新 document，保留最新个人补充、阶段和通知回执。交付提交与维护窗口结果在切换后补齐。

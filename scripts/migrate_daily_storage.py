@@ -35,7 +35,7 @@ def normalized_review(value):
 
 def publish_day(project, old_day, config):
     target = date.fromisoformat("-".join(old_day.parts[-3:]))
-    day = daily_evidence_dir(project / "wiki/logs", target)
+    day = daily_evidence_dir(project / "wiki/journal", target)
     s3, bucket = storage.storage_client()
     with storage.day_lock(day):
         receipt_path = day / "archive.json"
@@ -74,7 +74,7 @@ def publish_day(project, old_day, config):
         if review.exists():
             value = normalized_review(json.loads(review.read_bytes()))
             if value["state"] == "completed":
-                if not reflection_path(project / "wiki/logs", target).is_file():
+                if not reflection_path(project / "wiki/journal", target).is_file():
                     raise ValueError(f"completed reflection is missing: {old_day}")
             else:
                 brief = old_day / "review/brief.md"
@@ -98,7 +98,7 @@ def remove_empty(root):
 
 def cleanup_day(project, old_day):
     target = date.fromisoformat("-".join(old_day.parts[-3:]))
-    day = daily_evidence_dir(project / "wiki/logs", target)
+    day = daily_evidence_dir(project / "wiki/journal", target)
     s3, bucket = storage.storage_client()
     released = moved = trashed = 0
     with storage.day_lock(day):
@@ -137,7 +137,7 @@ def cleanup_day(project, old_day):
             source.unlink()
             released += 1
         if review and review["state"] == "completed":
-            if not reflection_path(project / "wiki/logs", target).is_file():
+            if not reflection_path(project / "wiki/journal", target).is_file():
                 raise ValueError("completed reflection is missing")
             for name in ("brief.md", "dialogue.md", "preparation-notes.md", "preparation-checkpoint.md"):
                 source = old_day / "review" / name
@@ -166,7 +166,7 @@ def move_prepared(project):
         if source.is_symlink():
             continue
         target = date.fromisoformat(source.parent.name)
-        destination = daily_evidence_dir(project / "wiki/logs", target) / source.name
+        destination = daily_evidence_dir(project / "wiki/journal", target) / source.name
         with storage.day_lock(destination.parent):
             if destination.exists():
                 raise ValueError(f"prepared destination already exists: {destination}")

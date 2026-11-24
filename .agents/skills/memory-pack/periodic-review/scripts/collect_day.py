@@ -384,7 +384,7 @@ def main() -> int:
         "--date",
         help="Report cycle label (YYYY-MM-DD); the exact window comes from the schedule contract",
     )
-    parser.add_argument("--report-root", default="wiki/logs")
+    parser.add_argument("--report-root", default="wiki/journal")
     parser.add_argument("--config-dir", default="feishu")
     parser.add_argument("--lark-profile", help="Must match accounts.yaml defaults.periodic_report")
     parser.add_argument("--run-id")
@@ -427,7 +427,7 @@ def main() -> int:
     if not args.recollect:
         candidates = sorted(day_root.glob(".incomplete-*/work_context.json"))
         legacy_day = project_root / "feishu/logs/evidence/daily" / f"{target:%Y/%m}" / target.isoformat()
-        if report_root == project_root / "wiki/logs" and legacy_day != day_root:
+        if report_root == project_root / "wiki/journal" and legacy_day != day_root:
             candidates += sorted(legacy_day.glob(".incomplete-*/work_context.json"))
         candidates = sorted({path.resolve() for path in candidates})
         if len(candidates) > 1:
@@ -473,7 +473,7 @@ def main() -> int:
     reused = None
     if args.reuse_feishu_manifest:
         reuse_path = resolve_stored_path(project_root, args.reuse_feishu_manifest).resolve()
-        official_runs = daily_evidence_dir(project_root / "wiki/logs", target) / "runs"
+        official_runs = daily_evidence_dir(project_root / "wiki/journal", target) / "runs"
         if not any(reuse_path.is_relative_to(root.resolve()) for root in (day_root / "runs", official_runs)):
             raise RuntimeError("reuse must reference this day's immutable evidence run")
         reused = load_evidence_manifest(project_root, reuse_path)

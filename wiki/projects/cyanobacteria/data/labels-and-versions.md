@@ -14,7 +14,7 @@ sources:
   - resource: ../experiments/classification-v112-nima.md
   - resource: ../experiments/deeplab-v121.md
   - resource: ../annotation/auto-annotation-pilot.md
-  - resource: ../../../research/cyanobacteria/classification/diagnostics/minority-labels-20261122.md
+  - resource: ../../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-23-cyanobacteria-curation-inventory
     title: 只读核对分类与分割在线标注版本目录和冻结实验目录
 ---
@@ -37,11 +37,11 @@ sources:
 
 字典标识为 `bloom-severity/v1`。11月13日上线时的编号迁移记录为：旧编号0／1／2／3／4依次换算为1／2／3／4／0，旧预测概率相应取原第4／0／1／2／3维。该记录按当时工作台解释；历史形态模型与已冻结实验仍按各自类别及版本解释。
 
-11月14日本人说明，实践中“无／轻度／重度”三档容易产生不一致，建议使用五级。11月16—17日仍反馈相邻等级难以界定，提出交替训练复核以及兼顾邻级和错误标签的设想；当时建议与实施范围见[标签歧义研究](../../../research/cyanobacteria/classification/ordinal/label-ambiguity.md)。
+11月14日本人说明，实践中“无／轻度／重度”三档容易产生不一致，建议使用五级。11月16—17日仍反馈相邻等级难以界定，提出交替训练复核以及兼顾邻级和错误标签的设想；当时建议与实施范围见[标签歧义研究](../../../topics/computer-vision/ordinal-label-ambiguity.md)。
 
 已确认的参照为：#3058（`DJI_20250524100906.jpg`）是经典的无明显水华；#3386（`DJI_20250901110414_0042_V.jpeg`）是经典的轻度水华，有聚集也可以归轻度。轻／中度的固定面积或浓集阈值尚未确定。[聚类复核](image-clustering.md)保留具体样图与分歧。
 
-对“大部分轻度、仅小片重度”的整图如何汇总，本人当时表示尚难界定，也不清楚需求方意见。这项判据继续待确认。局部像素等级与整图标签分别解释；RGB外观与水体监测等级、毒性或局部暴露风险的对应范围见[水华定义与标注口径](../../../research/cyanobacteria/data/bloom-definition-and-labeling.md)。
+对“大部分轻度、仅小片重度”的整图如何汇总，本人当时表示尚难界定，也不清楚需求方意见。这项判据继续待确认。局部像素等级与整图标签分别解释；RGB外观与水体监测等级、毒性或局部暴露风险的对应范围见[水华定义与标注口径](../../../topics/computer-vision/bloom-definition-and-labeling.md)。
 
 ## 分类版本血缘
 
@@ -53,7 +53,7 @@ sources:
 | v1.1，11月19日 | 4,161张均已人工保存；0—4级为821／770／1507／849／214 | [v1.1原图、专家、路由及测试](../experiments/classification-severity-v11.md) |
 | v1.1.1，11月20日21:04冻结 | 本轮复核380张，相对冻结人工基线改类271张；有效分布825／765／1667／788／116。相对前次实际训练快照改类281张，两项差值的基线不同 | [E0重训](../experiments/classification-v111-e0.md)、[损失筛选](../experiments/classification-v111-losses.md)、[NIMA专家](../experiments/classification-v111-nima-experts.md) |
 | v1.1.2，11月21日18:17冻结 | 754张人机分歧均完成复核，其中400张改类；分布724／754／1883／686／114 | [NIMA原图重训](../experiments/classification-v112-nima.md) |
-| v1.1.3，11月22日14:16冻结 | 本轮382张有保存记录，相对v1.1.2改级111张；分布710／707／1968／666／110 | [重度诊断](../../../research/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)、[固定NIMA预测重评分](../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md) |
+| v1.1.3，11月22日14:16冻结 | 本轮382张有保存记录，相对v1.1.2改级111张；分布710／707／1968／666／110 | [重度诊断](../../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)、[固定NIMA预测重评分](../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md) |
 
 有效标签采用 `coalesce(label, original_label)`；本轮未复核图片继承冻结的上一版人工标签。模型预测供本人看图复核，人工标签与模型标签分别保存。完整迭代流程、各轮模型来源和上线证据见[工作台历史](../annotation/history/workspace-20261113-22.md#分类标签与模型的逐轮迭代2026-11-21本人确认)。
 

@@ -118,11 +118,11 @@ DATGS提审基线为 `98fbb3aec0585d1d2da82ea8a868b28e7037d77d`，南网提审�
 
 **开发服务状态**：摘要实现此前已进入开发机后端develop，本次仅重建独立PR历史；没有操作其他任务正在修改的共享develop。最终版本尚未由本任务重启，服务占用情况尚未确认。DATGS和南网按PR审阅方式交付，没有更新相应服务。
 
-2026-10-23 已核对三个交付来源进入各自远端目标并回收工作树，分支与证据保留。DATGS 的旧摘要工作树另保存了未提交现场快照，恢复入口见[开发机回收记录](../../../research/git-worktree/2026-10-22/2026-10-23-development-disk-audit.md)。最早 `dev/context-compact` 的任务工作树也已回收，分支和提交保留。
+2026-10-23 已核对三个交付来源进入各自远端目标并回收工作树，分支与证据保留。DATGS 的旧摘要工作树另保存了未提交现场快照，恢复入口见[开发机回收记录](../../../journal/investigations/2026/10/23/git-worktrees/2026-10-23-development-disk-audit.md)。最早 `dev/context-compact` 的任务工作树也已回收，分支和提交保留。
 
 ## 2026-10-15至18日交互与问题依据
 
-- 本人于2026-10-17要求压缩时提示等待时长，消息区running显示“正在整理前面的对话 · 可能需要几分钟”。前端提交 `45b88cfe` 已合入develop，详见[调试台后续改造](../../../research/darpa/2026-10-17-application-model-selector-audit.md#调试台历史筛选与简洁地址2026-10-17-后续改造)。
+- 本人于2026-10-17要求压缩时提示等待时长，消息区running显示“正在整理前面的对话 · 可能需要几分钟”。前端提交 `45b88cfe` 已合入develop，详见[调试台后续改造](../../../journal/investigations/2026/10/17/darpa/2026-10-17-application-model-selector-audit.md#调试台历史筛选与简洁地址2026-10-17-后续改造)。
 - 发送按钮旁显示容量圆环，浮层为“本次对话记忆”“已用 XX%”“内容较多时会自动整理”。用量为零或为空时隐藏。`agent_sessions_thread.context_usage` 保存 `input_tokens` 和 `context_limit_tokens`；后端按阈值计算百分比，主、子助手分别保存，迟到的旧请求不覆盖新快照。
 - 原实现基于 `langchain 1.4.0`、`langchain-core 1.6.3` 的 `SummarizationMiddleware.trim_tokens_to_summarize=4000`，只把旧消息末尾约4K tokens送给模型，却以摘要替换整个旧区间。早期要求与上一份摘要可能缺席。独立中间件完整提供材料和上一份摘要，覆盖这一实现机制问题；具体业务会话损失尚未判定。
 - 2026-10-18补15日复盘时，本人回应此前是否遇过忘记早期要求：“还没 darpa我没有深度使用 比较少遇到这个问题”。截至该次回应，本人未深度使用DARPA，也未提供与上述机制明确对应的实际经历。[本人回述](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
@@ -133,4 +133,4 @@ DATGS提审基线为 `98fbb3aec0585d1d2da82ea8a868b28e7037d77d`，南网提审�
 - DARPA开发机：`tsk@fayu-dev-tsk`，主后端 `/home/tsk/projects/darpa_fullstack/darpa_backend`。遵循fullstack、后端及目标模块的 `AGENTS.md`，服务入口为fullstack的 `service/`。
 - DARPA中间件：`app/modules/agent/harness/middleware/context_compact.py`，主、子装配：`orchestrator.py`。说明为 `docs/experience/context-compaction.md`，真实模型评估入口为 `scripts/evaluate_context_compact.py`。
 - DATGS 与南网原任务工作树已回收；继续修改时分别从最新远端 `develop`、`nanwang/develop` 创建主题工作树，原来源分支见上方交付表。
-- 原摘要修复工作树 `persona-context-memory` 已在 2026-10-23 回收，分支与证据保留，见[工作树总盘点](../../../research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md)。人物资料开发仍见[平行对话开发现状](persona.md)。
+- 原摘要修复工作树 `persona-context-memory` 已在 2026-10-23 回收，分支与证据保留，见[工作树总盘点](../../../journal/investigations/2026/10/23/git-worktrees/2026-10-23-worktree-inventory.md)。人物资料开发仍见[平行对话开发现状](persona.md)。

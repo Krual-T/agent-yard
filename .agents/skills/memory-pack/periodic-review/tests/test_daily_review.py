@@ -160,7 +160,7 @@ class DailyReviewTests(unittest.TestCase):
         self.assertEqual(plan["target"], "2026-11-04")
         self.assertEqual(plan["prepare"], ["2026-11-04"])
         self.assertEqual(plan["awaiting_user"], [])
-        self.assertTrue(plan["document"].endswith("2026-11-04/review.md"))
+        self.assertTrue(plan["document"].endswith("2026/11/04/review.md"))
 
     def test_preparation_requires_closed_window_and_does_not_publish(self):
         with patch.object(review, "now_local", return_value=datetime(2026, 10, 2, 23, 29, tzinfo=TIMEZONE)):

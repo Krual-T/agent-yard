@@ -19,7 +19,7 @@ sources:
 
 # NIMA水华路由：单次日期折外监督对照
 
-**完成状态（2026-11-23）：** A100、物理batch 24的六位教师及末轮／折内最佳两套路由对照均已完成，未达预设的五折启动条件。最终结果、本人限定的后续比较范围及权重位置统一见[A100与batch 24实验记录](nima-date-oof-a10024.md)，固定专家的补充比较见[公平性审计](../../../research/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。本页保留11月22日16:55启动时的分组、原始配方与检验设计；batch设置已在当晚切换时更新，教师选模后来按本人决定另加折内最佳对照。
+**完成状态（2026-11-23）：** A100、物理batch 24的六位教师及末轮／折内最佳两套路由对照均已完成，未达预设的五折启动条件。最终结果、本人限定的后续比较范围及权重位置统一见[A100与batch 24实验记录](nima-date-oof-a10024.md)，固定专家的补充比较见[公平性审计](../../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md)。本页保留11月22日16:55启动时的分组、原始配方与检验设计；batch设置已在当晚切换时更新，教师选模后来按本人决定另加折内最佳对照。
 
 2026-11-22 16:55先在R740 GPU0启动，GPU正反向短测完成后，严格OOF暗光教师进入正式训练。启动记录不含正式路由成绩。[旧队列进度及对比表](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-relay/tmp/nima-oof-20261122-q82Zlc/%E5%AE%9E%E9%AA%8C%E6%8A%A5%E5%91%8A.md?versionId=07448d22-ba78-4ebb-aafe-99df5428b948)当时每5分钟同步一次，停止回传后作为历史入口。旧R740运行根为 `/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc`；原设计约定末阶段生成 `final_report.md`、三种子明细 `results.json` 和逐图专家选择 `outer_choices.npz`。
 

@@ -1,0 +1,4982 @@
+{
+  "version": 1,
+  "approved_on": "2026-11-24",
+  "baseline": "ef091e4d05d1e715516ed22554350f7a721c6c92",
+  "source": "conversation://codex/01a20b4b-d578-7d71-a373-9554937ab924",
+  "files": [
+    {
+      "old": "wiki/research/agent-citation-delivery/调研报告.md",
+      "new": "wiki/topics/agents/citation-delivery.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/agent-wiki-memory.md",
+      "new": "wiki/topics/agents/wiki-memory.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/agentic-rag-vector-search-selection.md",
+      "new": "wiki/projects/darpa/retrieval/vector-search-selection.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/agents-workbench/2026-10-23-codex-chat.md",
+      "new": "wiki/projects/codex-yard/design/2026-10-23-codex-chat.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-10-22-handover/调研报告.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-10-22-handover/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-10-27-product-logic/调研报告.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-10-27-product-logic/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-10-31-product-modules.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-10-31-product-modules.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-11-04-knowledge-schema/darpa字段手册.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/weknora字段手册.md",
+      "new": "wiki/topics/knowledge-systems/weknora-fields.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/实现设计.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-11-04-knowledge-schema/实现设计.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/用例分析.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-11-04-knowledge-schema/用例分析.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/用例图.html",
+      "new": "wiki/projects/datgs/ai4ss/2026-11-04-knowledge-schema/用例图.html",
+      "kind": "supporting-source",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/用例图.puml",
+      "new": "wiki/projects/datgs/ai4ss/2026-11-04-knowledge-schema/用例图.puml",
+      "kind": "supporting-source",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/调研报告.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-11-04-knowledge-schema/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md",
+      "new": "wiki/journal/reviews/2026/11/16/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-11-16-weknora-wiki-comparison/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cloud-sandbox-versioning/调研报告.md",
+      "new": "wiki/topics/agents/sandbox-versioning.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/app-server-methods.md",
+      "new": "wiki/topics/codex/protocol/app-server-methods.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/app-tool-contracts.md",
+      "new": "wiki/topics/codex/protocol/app-tool-contracts.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/cli-0164-delta.md",
+      "new": "wiki/topics/codex/protocol/cli-0164-delta.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/environment-and-history.md",
+      "new": "wiki/journal/experiments/2026/10/27/codex-tools/environment-and-history.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/protocol-types.md",
+      "new": "wiki/topics/codex/protocol/protocol-types.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/response-samples.md",
+      "new": "wiki/journal/experiments/2026/10/27/codex-tools/response-samples.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/state-and-events.md",
+      "new": "wiki/topics/codex/protocol/state-and-events.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/subagent-tool-contracts.md",
+      "new": "wiki/topics/codex/protocol/subagent-tool-contracts.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md",
+      "new": "wiki/topics/codex/protocol/调研报告.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-28-cross-conversation-read-contract/调研报告.md",
+      "new": "wiki/topics/codex/cross-conversation-read-contract.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex/2026-11-17-deepseek-provider.md",
+      "new": "wiki/projects/codex-yard/providers/deepseek-provider.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/codex/2026-11-18-gpt-6-2.md",
+      "new": "wiki/journal/investigations/2026/11/18/codex/2026-11-18-gpt-6-2.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/codex/2026-11-18-superagent/调研报告.md",
+      "new": "wiki/topics/agents/superagent.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex-context-notes-research.md",
+      "new": "wiki/topics/codex/context-notes.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex-cross-client-session-ownership.md",
+      "new": "wiki/topics/codex/session-ownership.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/调研报告.md",
+      "new": "wiki/topics/codex/hooks/调研报告.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/调研资料/官方能力/调研中间材料.md",
+      "new": "wiki/topics/codex/hooks/调研资料/官方能力/调研中间材料.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/项目对比.md",
+      "new": "wiki/topics/codex/hooks/项目对比.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex-hooks/wiki-index-sync-design.md",
+      "new": "wiki/projects/lifekernel/wiki-index-sync-design.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/codex-instruction-override-compatibility.md",
+      "new": "wiki/topics/codex/instruction-override.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/codex-usage/2026-10-21/调研报告.md",
+      "new": "wiki/journal/investigations/2026/10/21/codex-usage.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/codex-yard/document-network-20261123/调研报告.md",
+      "new": "wiki/projects/codex-yard/document-network-20261123/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/codex-yard/holographic-workspace-20261124/调研报告.md",
+      "new": "wiki/projects/codex-yard/holographic-workspace-20261124/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/annotation/interactive-correction.md",
+      "new": "wiki/topics/computer-vision/interactive-segmentation.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/diagnostics/e0-failures.md",
+      "new": "wiki/journal/experiments/2026/11/12/cyanobacteria/classification/diagnostics/e0-failures.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md",
+      "new": "wiki/journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/diagnostics/minority-labels-20261122.md",
+      "new": "wiki/journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/literature.md",
+      "new": "wiki/topics/computer-vision/bloom-classification-literature.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/methods.md",
+      "new": "wiki/topics/computer-vision/bloom-classification-methods.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/morphology-v2-diagnosis.md",
+      "new": "wiki/journal/experiments/2026/11/12/cyanobacteria/classification/morphology-v2-diagnosis.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/ordinal/label-ambiguity.md",
+      "new": "wiki/topics/computer-vision/ordinal-label-ambiguity.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/ordinal/rgb-uav-losses.md",
+      "new": "wiki/topics/computer-vision/ordinal-rgb-uav-losses.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/routing/nima-final-validation-audit.md",
+      "new": "wiki/journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/routing/nima-within-pool-fairness.md",
+      "new": "wiki/journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/routing/related-work-and-remedies.md",
+      "new": "wiki/topics/computer-vision/expert-routing.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/routing/version-and-gain-analysis.md",
+      "new": "wiki/journal/experiments/2026/11/22/cyanobacteria/classification/routing/version-and-gain-analysis.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/data/bloom-definition-and-labeling.md",
+      "new": "wiki/topics/computer-vision/bloom-definition-and-labeling.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/literature.md",
+      "new": "wiki/topics/computer-vision/bloom-vision-literature.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/patent/20261112-V0.5复核报告.md",
+      "new": "wiki/projects/cyanobacteria/patent/20261112-V0.5复核报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/patent/20261112-交底要素与授权案例.md",
+      "new": "wiki/projects/cyanobacteria/patent/20261112-交底要素与授权案例.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/patent/专利筛查清单.md",
+      "new": "wiki/projects/cyanobacteria/patent/专利筛查清单.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/patent/调研报告.md",
+      "new": "wiki/projects/cyanobacteria/patent/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/research-directions/20个迁移选题.md",
+      "new": "wiki/projects/cyanobacteria/research-directions/20个迁移选题.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/research-directions/任务与Benchmark.md",
+      "new": "wiki/projects/cyanobacteria/research-directions/任务与Benchmark.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/research-directions/调研报告.md",
+      "new": "wiki/projects/cyanobacteria/research-directions/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/ordinal-metrics.md",
+      "new": "wiki/topics/computer-vision/ordinal-segmentation-metrics.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ADAPTED_ROUTER_DIAGNOSIS_20261006.md",
+      "new": "wiki/journal/experiments/2026/10/06/cyanobacteria/segmentation/ADAPTED_ROUTER_DIAGNOSIS_20261006.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/EPOCH_RETRAIN_V1.md",
+      "new": "wiki/journal/experiments/2026/10/03/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/EVIDENCE_REVIEW_20261004.md",
+      "new": "wiki/journal/experiments/2026/10/04/cyanobacteria/segmentation/EVIDENCE_REVIEW_20261004.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/MAE_V2_ORIGINAL_TEST_20261015.md",
+      "new": "wiki/journal/experiments/2026/10/15/cyanobacteria/segmentation/MAE_V2_ORIGINAL_TEST_20261015.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/MAE_V2_VISUAL_REVIEW_20261015.md",
+      "new": "wiki/journal/experiments/2026/10/15/cyanobacteria/segmentation/MAE_V2_VISUAL_REVIEW_20261015.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/MATCHED_RETRAIN_V1.md",
+      "new": "wiki/journal/experiments/2026/10/03/cyanobacteria/segmentation/MATCHED_RETRAIN_V1.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/MATCHED_RUN_STOPPED.md",
+      "new": "wiki/journal/experiments/2026/10/03/cyanobacteria/segmentation/MATCHED_RUN_STOPPED.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/MECHANISM_SCENES_V1.md",
+      "new": "wiki/journal/experiments/2026/10/04/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ORIGINAL_TRAINING_REVIEW_20261006.md",
+      "new": "wiki/journal/experiments/2026/10/06/cyanobacteria/segmentation/ORIGINAL_TRAINING_REVIEW_20261006.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/README.md",
+      "new": "wiki/projects/cyanobacteria/segmentation/scene-routing.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_ADAPTED_BACKBONES_20261006.md",
+      "new": "wiki/journal/experiments/2026/10/06/cyanobacteria/segmentation/ROUTER_ADAPTED_BACKBONES_20261006.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_AND_SELECTION_20261006.md",
+      "new": "wiki/journal/experiments/2026/10/06/cyanobacteria/segmentation/ROUTER_COST_AND_SELECTION_20261006.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_COST_CURRICULUM_RUN_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_CURRICULUM_20261006.md",
+      "new": "wiki/journal/experiments/2026/10/06/cyanobacteria/segmentation/ROUTER_CURRICULUM_20261006.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_DIAGNOSIS_20261006.md",
+      "new": "wiki/journal/experiments/2026/10/06/cyanobacteria/segmentation/ROUTER_DIAGNOSIS_20261006.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_DIAGNOSTIC_TRAINING_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_FAILURE_ANALYSIS_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_FAILURE_ANALYSIS_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_LEARNING_DIAGNOSIS_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_LEARNING_DIAGNOSIS_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_RESNET18_20261006.md",
+      "new": "wiki/journal/experiments/2026/10/06/cyanobacteria/segmentation/ROUTER_RESNET18_20261006.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_SCENE_PRETRAIN_RESULTS_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_SCENE_PRETRAIN_RESULTS_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_SPLIT_TRAINING_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_SPLIT_TRAINING_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_TIES_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_TIES_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTER_UTILITY_20261007.md",
+      "new": "wiki/journal/experiments/2026/10/07/cyanobacteria/segmentation/ROUTER_UTILITY_20261007.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/ROUTING_REVIEW_20261005.md",
+      "new": "wiki/journal/experiments/2026/10/05/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/SCENE_EVALUATION_V1.md",
+      "new": "wiki/journal/experiments/2026/10/03/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/SEGMENTATION_EXPLORATION_PROCESS_20261009.md",
+      "new": "wiki/journal/experiments/2026/10/09/cyanobacteria/segmentation/SEGMENTATION_EXPLORATION_PROCESS_20261009.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/SEGMENTATION_WORK_SUMMARY_20261009.md",
+      "new": "wiki/journal/experiments/2026/10/09/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/THREE_SCENES_V1.md",
+      "new": "wiki/journal/experiments/2026/10/02/cyanobacteria/segmentation/THREE_SCENES_V1.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/advisor-report-20261009/report.md",
+      "new": "wiki/projects/cyanobacteria/delivery/advisor-report-20261009.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/results-epoch-20261004/diagnosis.md",
+      "new": "wiki/journal/experiments/2026/10/04/cyanobacteria/segmentation/results-epoch-20261004/diagnosis.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/results-epoch-20261004/visual-review.md",
+      "new": "wiki/journal/experiments/2026/10/04/cyanobacteria/segmentation/results-epoch-20261004/visual-review.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/severity-research.md",
+      "new": "wiki/projects/cyanobacteria/severity-research.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/thesis/introduction-reading.md",
+      "new": "wiki/projects/cyanobacteria/thesis/introduction-reading.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/thesis/mae-position-20261005.md",
+      "new": "wiki/projects/cyanobacteria/thesis/mae-position-20261005.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/thesis/实验上下文-20261123.md",
+      "new": "wiki/projects/cyanobacteria/thesis/实验上下文-20261123.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/thesis/调研报告.md",
+      "new": "wiki/projects/cyanobacteria/thesis/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-28-data-readiness-audit.md",
+      "new": "wiki/journal/investigations/2026/09/28/darpa/2026-09-28-data-readiness-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-28-entity-and-retrieval-review.md",
+      "new": "wiki/journal/investigations/2026/09/28/darpa/2026-09-28-entity-and-retrieval-review.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-28-parsing-materials-and-ids.md",
+      "new": "wiki/projects/darpa/2026-09-28-parsing-materials-and-ids.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-28-raw-data-rebuild-audit.md",
+      "new": "wiki/journal/investigations/2026/09/28/darpa/2026-09-28-raw-data-rebuild-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-28-relational-model-and-field-dictionary.md",
+      "new": "wiki/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-30-delivery-spec.md",
+      "new": "wiki/projects/darpa/2026-09-30-delivery-spec.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-30-material-inventory.md",
+      "new": "wiki/journal/investigations/2026/09/30/darpa/2026-09-30-material-inventory.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-30-notice-type-audit.md",
+      "new": "wiki/journal/investigations/2026/09/30/darpa/2026-09-30-notice-type-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-30-pre-export-snapshot.md",
+      "new": "wiki/journal/investigations/2026/09/30/darpa/2026-09-30-pre-export-snapshot.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-09-30-six-type-export.md",
+      "new": "wiki/journal/investigations/2026/09/30/darpa/2026-09-30-six-type-export.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-08-chunk-size-research.md",
+      "new": "wiki/topics/retrieval/english-chunk-sizes.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-08-knowledge-base-config-decisions.md",
+      "new": "wiki/projects/darpa/2026-10-08-knowledge-base-config-decisions.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-08-knowledge-configuration-audit.md",
+      "new": "wiki/journal/investigations/2026/10/08/darpa/2026-10-08-knowledge-configuration-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-08-knowledge-ingestion-implementation.md",
+      "new": "wiki/journal/investigations/2026/10/08/darpa/2026-10-08-knowledge-ingestion-implementation.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-09-demo-official-source-audit.md",
+      "new": "wiki/journal/investigations/2026/10/09/darpa/2026-10-09-demo-official-source-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-09-ingestion-config-scenarios.md",
+      "new": "wiki/projects/darpa/2026-10-09-ingestion-config-scenarios.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-09-knowledge-inspection-ui.md",
+      "new": "wiki/projects/darpa/2026-10-09-knowledge-inspection-ui.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-09-real-material-demo.md",
+      "new": "wiki/journal/investigations/2026/10/09/darpa/2026-10-09-real-material-demo.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-10-delivery-package-audit.md",
+      "new": "wiki/journal/investigations/2026/10/10/darpa/2026-10-10-delivery-package-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-11-image-padding-and-zip-preparation.md",
+      "new": "wiki/journal/investigations/2026/10/11/darpa/2026-10-11-image-padding-and-zip-preparation.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md",
+      "new": "wiki/projects/darpa/2026-10-11-local-ingestion-and-progress-proposal.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-11-parsing-issues-inventory.md",
+      "new": "wiki/journal/investigations/2026/10/11/darpa/2026-10-11-parsing-issues-inventory.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-11-prod-es-capacity.md",
+      "new": "wiki/journal/investigations/2026/10/11/darpa/2026-10-11-prod-es-capacity.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-11-rag-es-capacity-audit.md",
+      "new": "wiki/journal/investigations/2026/10/11/darpa/2026-10-11-rag-es-capacity-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-12-archives-validation.md",
+      "new": "wiki/journal/investigations/2026/10/12/darpa/2026-10-12-archives-validation.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-12-async-task-queue-evaluation.md",
+      "new": "wiki/topics/engineering/python-task-queues.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-12-parsing-reliability-fixes.md",
+      "new": "wiki/projects/darpa/2026-10-12-parsing-reliability-fixes.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-12-queue-release-validation.md",
+      "new": "wiki/journal/investigations/2026/10/12/darpa/2026-10-12-queue-release-validation.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-12-taskiq-peer-integration.md",
+      "new": "wiki/journal/investigations/2026/10/12/darpa/2026-10-12-taskiq-peer-integration.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-assistant-prompt-resources.md",
+      "new": "wiki/projects/darpa/2026-10-13-assistant-prompt-resources.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md",
+      "new": "wiki/journal/investigations/2026/10/13/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-conversion-cleanup-design.md",
+      "new": "wiki/projects/darpa/2026-10-13-conversion-cleanup-design.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-import-progress-errors.md",
+      "new": "wiki/projects/darpa/2026-10-13-import-progress-errors.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-knowledge-content-safety.md",
+      "new": "wiki/projects/darpa/2026-10-13-knowledge-content-safety.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-main-merge.md",
+      "new": "wiki/journal/investigations/2026/10/13/darpa/2026-10-13-main-merge.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-resume-idempotency-fix.md",
+      "new": "wiki/journal/investigations/2026/10/13/darpa/2026-10-13-resume-idempotency-fix.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-retry-write-audit.md",
+      "new": "wiki/journal/investigations/2026/10/13/darpa/2026-10-13-retry-write-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-selective-test-gate.md",
+      "new": "wiki/projects/darpa/2026-10-13-selective-test-gate.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-13-summary-inspection-diagnosis.md",
+      "new": "wiki/journal/investigations/2026/10/13/darpa/2026-10-13-summary-inspection-diagnosis.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-14-datgs-rag-count-reconciliation.md",
+      "new": "wiki/journal/investigations/2026/10/14/darpa/2026-10-14-datgs-rag-count-reconciliation.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-14-prod-es-capacity.md",
+      "new": "wiki/journal/investigations/2026/10/14/darpa/2026-10-14-prod-es-capacity.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-14-rag-kb-document-ranking.md",
+      "new": "wiki/journal/investigations/2026/10/14/darpa/2026-10-14-rag-kb-document-ranking.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-14-rag-kb-memory-ranking.md",
+      "new": "wiki/journal/investigations/2026/10/14/darpa/2026-10-14-rag-kb-memory-ranking.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-14-testing-policy-audit.md",
+      "new": "wiki/journal/investigations/2026/10/14/darpa/2026-10-14-testing-policy-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-15-agent-tool-display.md",
+      "new": "wiki/projects/darpa/2026-10-15-agent-tool-display.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-15-async-subagents-research.md",
+      "new": "wiki/topics/agents/async-subagents.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-15-async-turn-presentation-audit.md",
+      "new": "wiki/journal/investigations/2026/10/15/darpa/2026-10-15-async-turn-presentation-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-15-langgraph-state-storage.md",
+      "new": "wiki/topics/agents/langgraph-state-storage.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-15-summary-content-diagnosis.md",
+      "new": "wiki/journal/investigations/2026/10/15/darpa/2026-10-15-summary-content-diagnosis.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-16-tool-group-summary-design.md",
+      "new": "wiki/projects/darpa/2026-10-16-tool-group-summary-design.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-16-unified-startup.md",
+      "new": "wiki/projects/darpa/2026-10-16-unified-startup.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-17-application-model-selector-audit.md",
+      "new": "wiki/journal/investigations/2026/10/17/darpa/2026-10-17-application-model-selector-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-agent-sse-performance/调研报告.md",
+      "new": "wiki/journal/investigations/2026/10/20/darpa/2026-10-20-agent-sse-performance/调研报告.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-free-threading/调研报告.md",
+      "new": "wiki/topics/engineering/python-free-threading.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-ry-bug-diagnosis.md",
+      "new": "wiki/journal/investigations/2026/10/20/darpa/2026-10-20-ry-bug-diagnosis.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-tool-display-design-walkthrough.md",
+      "new": "wiki/projects/darpa/2026-10-20-tool-display-design-walkthrough.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-tool-protocol-diff.md",
+      "new": "wiki/projects/darpa/2026-10-20-tool-protocol-diff.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-agent-tool-errors.md",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-agent-tool-errors.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-figure-table-format-prompt.md",
+      "new": "wiki/projects/darpa/2026-10-21-figure-table-format-prompt.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-pr-develop-integration.md",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-pr-develop-integration.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-pr-main-sequence.md",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-pr-main-sequence.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-pr-merge-audit.md",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-pr-merge-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-reasoning-compression/调研报告.md",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-reasoning-compression/调研报告.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-tool-protocol-examples.md",
+      "new": "wiki/projects/darpa/2026-10-21-tool-protocol-examples.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-tool-return-completeness-audit.md",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-tool-return-completeness-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-22-datgs-migration/调研报告.md",
+      "new": "wiki/projects/darpa/2026-10-22-datgs-migration/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-22-file-loading-performance/PDF加载对照实验.md",
+      "new": "wiki/journal/investigations/2026/10/22/darpa/2026-10-22-file-loading-performance/PDF加载对照实验.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-22-file-loading-performance/调研报告.md",
+      "new": "wiki/journal/investigations/2026/10/22/darpa/2026-10-22-file-loading-performance/调研报告.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-code-design-20261014.md",
+      "new": "wiki/projects/darpa/benchmarking-code-design-20261014.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/README.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/README.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/capability-audit-20261014.md",
+      "new": "wiki/journal/investigations/2026/10/14/darpa/benchmarking-eval/capability-audit-20261014.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/evaluation-blueprint-20261016.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/evaluation-blueprint-20261016.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md",
+      "new": "wiki/journal/investigations/2026/10/17/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md",
+      "new": "wiki/journal/investigations/2026/10/17/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md",
+      "new": "wiki/topics/agents/evaluation-advice.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/first-principles-and-related-benchmarks-20261016.md",
+      "new": "wiki/topics/agents/evaluation-benchmarks.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/implementation-20261016.md",
+      "new": "wiki/journal/investigations/2026/10/16/darpa/benchmarking-eval/implementation-20261016.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/langfuse-migration/调研报告.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/langfuse-migration/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/presentation-review-20261014.md",
+      "new": "wiki/journal/reviews/2026/10/14/darpa/benchmarking-eval/presentation-review-20261014.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/presentation-rubric.md",
+      "new": "wiki/topics/writing/research-presentation-rubric.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/release-20261016.md",
+      "new": "wiki/journal/investigations/2026/10/16/darpa/benchmarking-eval/release-20261016.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/s01/review-pack-v2.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/s01/review-pack-v2.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/s01/review-pack.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/s01/review-pack.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/s01/run-report-20261016.md",
+      "new": "wiki/journal/investigations/2026/10/16/darpa/benchmarking-eval/s01/run-report-20261016.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/s01/trial-report.md",
+      "new": "wiki/journal/experiments/2026/10/16/darpa/benchmarking-eval/s01/trial-report.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/system-design.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/system-design.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-instruction-responsibilities-20261014.md",
+      "new": "wiki/projects/darpa/benchmarking-instruction-responsibilities-20261014.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-mvp-plan-20261014.md",
+      "new": "wiki/projects/darpa/benchmarking-mvp-plan-20261014.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-research-depth-20261015.md",
+      "new": "wiki/topics/agents/research-depth.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-retrieval-design-20261014.md",
+      "new": "wiki/projects/darpa/benchmarking-retrieval-design-20261014.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-tool-interfaces-20261014.md",
+      "new": "wiki/projects/darpa/benchmarking-tool-interfaces-20261014.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/darpa/context-compaction-harness-research-20261015.md",
+      "new": "wiki/topics/agents/context-compaction.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261017/README.md",
+      "new": "wiki/journal/delivery/2026/10/17/darpa/pr-20261017/README.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261017/published-description-audit.md",
+      "new": "wiki/journal/delivery/2026/10/17/darpa/pr-20261017/published-description-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261017/review.md",
+      "new": "wiki/journal/delivery/2026/10/17/darpa/pr-20261017/review.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261019/README.md",
+      "new": "wiki/journal/delivery/2026/10/19/darpa/pr-20261019/README.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/darpa-docx-conversion-check.md",
+      "new": "wiki/journal/experiments/2026/10/12/darpa-docx-conversion-check.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/datgs/2026-10-26-customer-configuration/调研报告.md",
+      "new": "wiki/projects/datgs/2026-10-26-customer-configuration/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/datgs/2026-10-26-react-architecture-review.md",
+      "new": "wiki/journal/reviews/2026/10/26/datgs/2026-10-26-react-architecture-review.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-02-ai4ss-client-architecture.md",
+      "new": "wiki/projects/datgs/2026-11-02-ai4ss-client-architecture.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-03-ai4ss-target-structure.md",
+      "new": "wiki/projects/datgs/2026-11-03-ai4ss-target-structure.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-09-knowledge-base-darpa-review.md",
+      "new": "wiki/journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-12-report-writing/六类专报写作与维度路由.md",
+      "new": "wiki/topics/writing/六类专报写作与维度路由.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-12-report-writing/调研报告.md",
+      "new": "wiki/topics/writing/调研报告.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-17-wiki-v090-review.md",
+      "new": "wiki/journal/reviews/2026/11/17/datgs/2026-11-17-wiki-v090-review.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md",
+      "new": "wiki/projects/datgs/2026-11-19-wiki-storage-ingest-agent/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/deerflow/2026-10-21-v2.1/调研报告.md",
+      "new": "wiki/topics/agents/deerflow-v2.1.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/doubao-linux-input/调研报告.md",
+      "new": "wiki/topics/linux/doubao-input.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/dsh-context/2026-10-21/调研报告.md",
+      "new": "wiki/topics/agents/dsh-context.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/embodied-feedback-agent/EXPERIMENT_PROPOSAL_20261008.md",
+      "new": "wiki/projects/person-reid/embodied-feedback-proposal.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/favorites/2026-11-11/调研报告.md",
+      "new": "wiki/journal/readings/2026/11/11/favorites.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/favorites/pdf-parsing.md",
+      "new": "wiki/topics/document-processing/pdf-parsing.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/fayu-service-hub-data-model/调研报告.md",
+      "new": "wiki/projects/fayu/service-hub/fayu-service-hub-data-model/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/fayu-service-hub-product-ui/调研报告.md",
+      "new": "wiki/projects/fayu/service-hub/fayu-service-hub-product-ui/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/git-worktree/2026-10-22/2026-10-23-concurrent-development-audit.md",
+      "new": "wiki/journal/investigations/2026/10/23/git-worktrees/2026-10-23-concurrent-development-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/git-worktree/2026-10-22/2026-10-23-development-disk-audit.md",
+      "new": "wiki/journal/investigations/2026/10/23/git-worktrees/2026-10-23-development-disk-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/git-worktree/2026-10-22/2026-10-23-worktree-inventory.md",
+      "new": "wiki/journal/investigations/2026/10/23/git-worktrees/2026-10-23-worktree-inventory.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/git-worktree/2026-10-22/开发流程改造方案.md",
+      "new": "wiki/projects/lifekernel/development/development-workflow-design.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/git-worktree/2026-10-22/调研报告.md",
+      "new": "wiki/topics/engineering/git-worktrees.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/harness-token-budgets/2026-10-23/调研报告.md",
+      "new": "wiki/topics/agents/token-budgets.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration/调研报告.md",
+      "new": "wiki/topics/agents/human-collaboration/调研报告.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration/调研资料/人工监督/调研中间材料.md",
+      "new": "wiki/topics/agents/human-collaboration/调研资料/人工监督/调研中间材料.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/industrial-agents/2026-10-09-demand-and-substitutability.md",
+      "new": "wiki/topics/agents/industrial-use-cases.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/kde-macos-customization/快捷键变更清单.md",
+      "new": "wiki/topics/linux/kde-shortcuts.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/kde-macos-customization/调研报告.md",
+      "new": "wiki/topics/linux/kde-macos.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/langfuse-storage/2026-11-12/benchmark.py",
+      "new": "wiki/journal/experiments/2026/11/12/langfuse-storage/benchmark.py",
+      "kind": "supporting-source",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/langfuse-storage/2026-11-12/generation_http_comparison.py",
+      "new": "wiki/journal/experiments/2026/11/12/langfuse-storage/generation_http_comparison.py",
+      "kind": "supporting-source",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/langfuse-storage/2026-11-12/调研报告.md",
+      "new": "wiki/journal/experiments/2026/11/12/langfuse-storage/调研报告.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/langgraph-agent-film/调研报告.md",
+      "new": "wiki/topics/presentation/agent-video.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/lifekernel-maintenance/2026-11-05-state-audit.md",
+      "new": "wiki/journal/maintenance/2026/11/05/2026-11-05-state-audit.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/lifekernel-maintenance/2026-11-06-maintenance-closeout.md",
+      "new": "wiki/journal/maintenance/2026/11/06/2026-11-06-maintenance-closeout.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/2026-10-19/实施方案.md",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19/实施方案.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/2026-10-19/调研报告.md",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/2026-10-19/调研资料/目录盘点.md",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19/调研资料/目录盘点.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-periodic-review/source-expansion-observation-20261008.md",
+      "new": "wiki/journal/experiments/2026/10/08/lifekernel-periodic-review/source-expansion-observation-20261008.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/T0复盘提取与验收.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/T0复盘提取与验收.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/T0提取方案.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/T0提取方案.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/T0首批提取与验收.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/T0首批提取与验收.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/调研报告.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/调研报告.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/调研资料/官方依据与本地验证.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/调研资料/官方依据与本地验证.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-11-06/同步盘点.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-11-06/同步盘点.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/linux-input-method-trends/微信输入法试用.md",
+      "new": "wiki/journal/experiments/2026/10/20/linux-input-method-trends/微信输入法试用.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/linux-input-method-trends/调研报告.md",
+      "new": "wiki/topics/linux/input-methods.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/llm-wiki-benchmarks.md",
+      "new": "wiki/topics/knowledge-systems/benchmarks.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/person-reid-distillation/调研报告.md",
+      "new": "wiki/topics/computer-vision/knowledge-distillation.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/pgvector-vs-managed-elasticsearch/调研报告.md",
+      "new": "wiki/topics/retrieval/pgvector-elasticsearch.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/pytorch-engineering-skills/调研报告.md",
+      "new": "wiki/topics/ml/pytorch-engineering.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/system-prompts/2026-09-05/README.md",
+      "new": "wiki/topics/agents/system-prompts.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/system-prompts/darpa-harness-comparison/README.md",
+      "new": "wiki/projects/darpa/prompts/README.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md",
+      "new": "wiki/projects/darpa/prompts/datgs-writing-tools.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/system-prompts/darpa-harness-comparison/pruning-results.md",
+      "new": "wiki/journal/experiments/2026/10/13/system-prompts/darpa-harness-comparison/pruning-results.md",
+      "kind": "content",
+      "reason": "保留该次实验、核查、实施或测量的条件与时间线；以原记录日期分桶"
+    },
+    {
+      "old": "wiki/research/taihu-blue-algae-service/总体服务方案-编写说明.md",
+      "new": "wiki/projects/cyanobacteria/delivery/taihu/总体服务方案-编写说明.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/taihu-blue-algae-service/总体服务方案-需求对照与大纲.md",
+      "new": "wiki/projects/cyanobacteria/delivery/taihu/总体服务方案-需求对照与大纲.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/taihu-blue-algae-service/总体服务方案.md",
+      "new": "wiki/projects/cyanobacteria/delivery/taihu/总体服务方案.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/research/testing/2026-10-24-fastapi-code-examples.md",
+      "new": "wiki/topics/engineering/fastapi-testing.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/uav-water-segmentation/调研报告.md",
+      "new": "wiki/topics/computer-vision/water-segmentation.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/wiki-retrieval/2026-11-10/调研报告.md",
+      "new": "wiki/topics/knowledge-systems/wiki-retrieval.md",
+      "kind": "content",
+      "reason": "跨材料可复用的方法、机制或技术参考，保留原版本、来源与历史观察"
+    },
+    {
+      "old": "wiki/research/zhenyan-agent-evaluation-training.md",
+      "new": "wiki/projects/datgs/training/zhenyan-agent-evaluation.md",
+      "kind": "content",
+      "reason": "项目的配置、设计、交付或研究定位，作为项目专属正文保留"
+    },
+    {
+      "old": "wiki/logs/AGENTS.md",
+      "new": "wiki/journal/AGENTS.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-26/analysis.md",
+      "new": "wiki/journal/days/2026/07/26/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-26/facts.md",
+      "new": "wiki/journal/days/2026/07/26/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-26/index.md",
+      "new": "wiki/journal/days/2026/07/26/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-27/analysis.md",
+      "new": "wiki/journal/days/2026/07/27/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-27/facts.md",
+      "new": "wiki/journal/days/2026/07/27/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-27/index.md",
+      "new": "wiki/journal/days/2026/07/27/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-28/analysis.md",
+      "new": "wiki/journal/days/2026/07/28/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-28/facts.md",
+      "new": "wiki/journal/days/2026/07/28/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-28/index.md",
+      "new": "wiki/journal/days/2026/07/28/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-29/analysis.md",
+      "new": "wiki/journal/days/2026/07/29/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-29/facts.md",
+      "new": "wiki/journal/days/2026/07/29/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-29/index.md",
+      "new": "wiki/journal/days/2026/07/29/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-30/analysis.md",
+      "new": "wiki/journal/days/2026/07/30/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-30/facts.md",
+      "new": "wiki/journal/days/2026/07/30/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-30/index.md",
+      "new": "wiki/journal/days/2026/07/30/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-31/analysis.md",
+      "new": "wiki/journal/days/2026/07/31/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-31/facts.md",
+      "new": "wiki/journal/days/2026/07/31/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/2026-07-31/index.md",
+      "new": "wiki/journal/days/2026/07/31/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/07/index.md",
+      "new": "wiki/journal/days/2026/07/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-01/analysis.md",
+      "new": "wiki/journal/days/2026/08/01/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-01/facts.md",
+      "new": "wiki/journal/days/2026/08/01/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-01/index.md",
+      "new": "wiki/journal/days/2026/08/01/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-02/analysis.md",
+      "new": "wiki/journal/days/2026/08/02/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-02/facts.md",
+      "new": "wiki/journal/days/2026/08/02/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-02/index.md",
+      "new": "wiki/journal/days/2026/08/02/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-03/analysis.md",
+      "new": "wiki/journal/days/2026/08/03/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-03/facts.md",
+      "new": "wiki/journal/days/2026/08/03/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-03/index.md",
+      "new": "wiki/journal/days/2026/08/03/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-04/analysis.md",
+      "new": "wiki/journal/days/2026/08/04/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-04/facts.md",
+      "new": "wiki/journal/days/2026/08/04/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-04/index.md",
+      "new": "wiki/journal/days/2026/08/04/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-05/analysis.md",
+      "new": "wiki/journal/days/2026/08/05/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-05/facts.md",
+      "new": "wiki/journal/days/2026/08/05/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-05/index.md",
+      "new": "wiki/journal/days/2026/08/05/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-06/analysis.md",
+      "new": "wiki/journal/days/2026/08/06/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-06/facts.md",
+      "new": "wiki/journal/days/2026/08/06/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-06/index.md",
+      "new": "wiki/journal/days/2026/08/06/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-07/analysis.md",
+      "new": "wiki/journal/days/2026/08/07/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-07/facts.md",
+      "new": "wiki/journal/days/2026/08/07/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-07/index.md",
+      "new": "wiki/journal/days/2026/08/07/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-08/analysis.md",
+      "new": "wiki/journal/days/2026/08/08/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-08/facts.md",
+      "new": "wiki/journal/days/2026/08/08/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-08/index.md",
+      "new": "wiki/journal/days/2026/08/08/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-09/analysis.md",
+      "new": "wiki/journal/days/2026/08/09/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-09/facts.md",
+      "new": "wiki/journal/days/2026/08/09/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-09/index.md",
+      "new": "wiki/journal/days/2026/08/09/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-10/analysis.md",
+      "new": "wiki/journal/days/2026/08/10/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-10/facts.md",
+      "new": "wiki/journal/days/2026/08/10/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-10/index.md",
+      "new": "wiki/journal/days/2026/08/10/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-11/analysis.md",
+      "new": "wiki/journal/days/2026/08/11/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-11/facts.md",
+      "new": "wiki/journal/days/2026/08/11/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-11/index.md",
+      "new": "wiki/journal/days/2026/08/11/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-12/analysis.md",
+      "new": "wiki/journal/days/2026/08/12/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-12/facts.md",
+      "new": "wiki/journal/days/2026/08/12/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-12/index.md",
+      "new": "wiki/journal/days/2026/08/12/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-13/analysis.md",
+      "new": "wiki/journal/days/2026/08/13/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-13/facts.md",
+      "new": "wiki/journal/days/2026/08/13/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-13/index.md",
+      "new": "wiki/journal/days/2026/08/13/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-14/analysis.md",
+      "new": "wiki/journal/days/2026/08/14/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-14/facts.md",
+      "new": "wiki/journal/days/2026/08/14/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-14/index.md",
+      "new": "wiki/journal/days/2026/08/14/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-15/analysis.md",
+      "new": "wiki/journal/days/2026/08/15/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-15/facts.md",
+      "new": "wiki/journal/days/2026/08/15/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-15/index.md",
+      "new": "wiki/journal/days/2026/08/15/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-16/analysis.md",
+      "new": "wiki/journal/days/2026/08/16/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-16/facts.md",
+      "new": "wiki/journal/days/2026/08/16/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-16/index.md",
+      "new": "wiki/journal/days/2026/08/16/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-17/analysis.md",
+      "new": "wiki/journal/days/2026/08/17/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-17/facts.md",
+      "new": "wiki/journal/days/2026/08/17/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-17/index.md",
+      "new": "wiki/journal/days/2026/08/17/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-18/analysis.md",
+      "new": "wiki/journal/days/2026/08/18/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-18/facts.md",
+      "new": "wiki/journal/days/2026/08/18/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-18/index.md",
+      "new": "wiki/journal/days/2026/08/18/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-19/analysis.md",
+      "new": "wiki/journal/days/2026/08/19/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-19/facts.md",
+      "new": "wiki/journal/days/2026/08/19/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-19/index.md",
+      "new": "wiki/journal/days/2026/08/19/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-20/analysis.md",
+      "new": "wiki/journal/days/2026/08/20/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-20/facts.md",
+      "new": "wiki/journal/days/2026/08/20/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-20/index.md",
+      "new": "wiki/journal/days/2026/08/20/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-21/analysis.md",
+      "new": "wiki/journal/days/2026/08/21/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-21/facts.md",
+      "new": "wiki/journal/days/2026/08/21/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-21/index.md",
+      "new": "wiki/journal/days/2026/08/21/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-22/analysis.md",
+      "new": "wiki/journal/days/2026/08/22/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-22/facts.md",
+      "new": "wiki/journal/days/2026/08/22/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-22/index.md",
+      "new": "wiki/journal/days/2026/08/22/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-23/analysis.md",
+      "new": "wiki/journal/days/2026/08/23/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-23/facts.md",
+      "new": "wiki/journal/days/2026/08/23/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-23/index.md",
+      "new": "wiki/journal/days/2026/08/23/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-24/analysis.md",
+      "new": "wiki/journal/days/2026/08/24/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-24/facts.md",
+      "new": "wiki/journal/days/2026/08/24/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-24/index.md",
+      "new": "wiki/journal/days/2026/08/24/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-25/analysis.md",
+      "new": "wiki/journal/days/2026/08/25/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-25/facts.md",
+      "new": "wiki/journal/days/2026/08/25/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-25/index.md",
+      "new": "wiki/journal/days/2026/08/25/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-26/analysis.md",
+      "new": "wiki/journal/days/2026/08/26/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-26/facts.md",
+      "new": "wiki/journal/days/2026/08/26/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-26/index.md",
+      "new": "wiki/journal/days/2026/08/26/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-27/analysis.md",
+      "new": "wiki/journal/days/2026/08/27/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-27/facts.md",
+      "new": "wiki/journal/days/2026/08/27/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-27/index.md",
+      "new": "wiki/journal/days/2026/08/27/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-28/analysis.md",
+      "new": "wiki/journal/days/2026/08/28/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-28/facts.md",
+      "new": "wiki/journal/days/2026/08/28/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-28/index.md",
+      "new": "wiki/journal/days/2026/08/28/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-29/analysis.md",
+      "new": "wiki/journal/days/2026/08/29/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-29/facts.md",
+      "new": "wiki/journal/days/2026/08/29/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-29/index.md",
+      "new": "wiki/journal/days/2026/08/29/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-30/analysis.md",
+      "new": "wiki/journal/days/2026/08/30/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-30/facts.md",
+      "new": "wiki/journal/days/2026/08/30/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-30/index.md",
+      "new": "wiki/journal/days/2026/08/30/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-31/analysis.md",
+      "new": "wiki/journal/days/2026/08/31/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-31/facts.md",
+      "new": "wiki/journal/days/2026/08/31/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/2026-08-31/index.md",
+      "new": "wiki/journal/days/2026/08/31/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/08/index.md",
+      "new": "wiki/journal/days/2026/08/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-01/analysis.md",
+      "new": "wiki/journal/days/2026/09/01/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-01/facts.md",
+      "new": "wiki/journal/days/2026/09/01/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-01/index.md",
+      "new": "wiki/journal/days/2026/09/01/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-02/analysis.md",
+      "new": "wiki/journal/days/2026/09/02/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-02/facts.md",
+      "new": "wiki/journal/days/2026/09/02/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-02/index.md",
+      "new": "wiki/journal/days/2026/09/02/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-03/analysis.md",
+      "new": "wiki/journal/days/2026/09/03/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-03/facts.md",
+      "new": "wiki/journal/days/2026/09/03/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-03/index.md",
+      "new": "wiki/journal/days/2026/09/03/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-04/analysis.md",
+      "new": "wiki/journal/days/2026/09/04/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-04/facts.md",
+      "new": "wiki/journal/days/2026/09/04/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-04/index.md",
+      "new": "wiki/journal/days/2026/09/04/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-05/analysis.md",
+      "new": "wiki/journal/days/2026/09/05/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-05/facts.md",
+      "new": "wiki/journal/days/2026/09/05/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-05/index.md",
+      "new": "wiki/journal/days/2026/09/05/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-06/analysis.md",
+      "new": "wiki/journal/days/2026/09/06/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-06/facts.md",
+      "new": "wiki/journal/days/2026/09/06/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-06/index.md",
+      "new": "wiki/journal/days/2026/09/06/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-07/analysis.md",
+      "new": "wiki/journal/days/2026/09/07/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-07/facts.md",
+      "new": "wiki/journal/days/2026/09/07/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-07/index.md",
+      "new": "wiki/journal/days/2026/09/07/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-08/analysis.md",
+      "new": "wiki/journal/days/2026/09/08/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-08/facts.md",
+      "new": "wiki/journal/days/2026/09/08/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-08/index.md",
+      "new": "wiki/journal/days/2026/09/08/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-09/analysis.md",
+      "new": "wiki/journal/days/2026/09/09/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-09/facts.md",
+      "new": "wiki/journal/days/2026/09/09/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-09/index.md",
+      "new": "wiki/journal/days/2026/09/09/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-10/analysis.md",
+      "new": "wiki/journal/days/2026/09/10/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-10/facts.md",
+      "new": "wiki/journal/days/2026/09/10/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-10/index.md",
+      "new": "wiki/journal/days/2026/09/10/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-11/analysis.md",
+      "new": "wiki/journal/days/2026/09/11/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-11/facts.md",
+      "new": "wiki/journal/days/2026/09/11/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-11/index.md",
+      "new": "wiki/journal/days/2026/09/11/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-12/analysis.md",
+      "new": "wiki/journal/days/2026/09/12/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-12/facts.md",
+      "new": "wiki/journal/days/2026/09/12/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-12/index.md",
+      "new": "wiki/journal/days/2026/09/12/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-13/analysis.md",
+      "new": "wiki/journal/days/2026/09/13/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-13/facts.md",
+      "new": "wiki/journal/days/2026/09/13/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-13/index.md",
+      "new": "wiki/journal/days/2026/09/13/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-14/analysis.md",
+      "new": "wiki/journal/days/2026/09/14/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-14/facts.md",
+      "new": "wiki/journal/days/2026/09/14/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-14/index.md",
+      "new": "wiki/journal/days/2026/09/14/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-15/analysis.md",
+      "new": "wiki/journal/days/2026/09/15/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-15/facts.md",
+      "new": "wiki/journal/days/2026/09/15/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-15/index.md",
+      "new": "wiki/journal/days/2026/09/15/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-16/analysis.md",
+      "new": "wiki/journal/days/2026/09/16/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-16/facts.md",
+      "new": "wiki/journal/days/2026/09/16/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-16/index.md",
+      "new": "wiki/journal/days/2026/09/16/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-17/analysis.md",
+      "new": "wiki/journal/days/2026/09/17/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-17/facts.md",
+      "new": "wiki/journal/days/2026/09/17/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-17/index.md",
+      "new": "wiki/journal/days/2026/09/17/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-18/analysis.md",
+      "new": "wiki/journal/days/2026/09/18/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-18/facts.md",
+      "new": "wiki/journal/days/2026/09/18/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-18/index.md",
+      "new": "wiki/journal/days/2026/09/18/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-19/analysis.md",
+      "new": "wiki/journal/days/2026/09/19/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-19/facts.md",
+      "new": "wiki/journal/days/2026/09/19/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-19/index.md",
+      "new": "wiki/journal/days/2026/09/19/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-20/analysis.md",
+      "new": "wiki/journal/days/2026/09/20/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-20/facts.md",
+      "new": "wiki/journal/days/2026/09/20/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-20/index.md",
+      "new": "wiki/journal/days/2026/09/20/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-21/analysis.md",
+      "new": "wiki/journal/days/2026/09/21/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-21/facts.md",
+      "new": "wiki/journal/days/2026/09/21/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-21/index.md",
+      "new": "wiki/journal/days/2026/09/21/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-22/analysis.md",
+      "new": "wiki/journal/days/2026/09/22/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-22/facts.md",
+      "new": "wiki/journal/days/2026/09/22/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-22/index.md",
+      "new": "wiki/journal/days/2026/09/22/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-23/analysis.md",
+      "new": "wiki/journal/days/2026/09/23/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-23/facts.md",
+      "new": "wiki/journal/days/2026/09/23/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-23/index.md",
+      "new": "wiki/journal/days/2026/09/23/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-24/analysis.md",
+      "new": "wiki/journal/days/2026/09/24/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-24/facts.md",
+      "new": "wiki/journal/days/2026/09/24/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-24/index.md",
+      "new": "wiki/journal/days/2026/09/24/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-25/analysis.md",
+      "new": "wiki/journal/days/2026/09/25/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-25/facts.md",
+      "new": "wiki/journal/days/2026/09/25/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-25/index.md",
+      "new": "wiki/journal/days/2026/09/25/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-26/analysis.md",
+      "new": "wiki/journal/days/2026/09/26/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-26/facts.md",
+      "new": "wiki/journal/days/2026/09/26/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-26/index.md",
+      "new": "wiki/journal/days/2026/09/26/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-27/analysis.md",
+      "new": "wiki/journal/days/2026/09/27/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-27/facts.md",
+      "new": "wiki/journal/days/2026/09/27/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-27/index.md",
+      "new": "wiki/journal/days/2026/09/27/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-28/analysis.md",
+      "new": "wiki/journal/days/2026/09/28/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-28/facts.md",
+      "new": "wiki/journal/days/2026/09/28/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-28/index.md",
+      "new": "wiki/journal/days/2026/09/28/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-29/analysis.md",
+      "new": "wiki/journal/days/2026/09/29/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-29/facts.md",
+      "new": "wiki/journal/days/2026/09/29/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-29/index.md",
+      "new": "wiki/journal/days/2026/09/29/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-30/analysis.md",
+      "new": "wiki/journal/days/2026/09/30/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-30/facts.md",
+      "new": "wiki/journal/days/2026/09/30/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/2026-09-30/index.md",
+      "new": "wiki/journal/days/2026/09/30/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/09/index.md",
+      "new": "wiki/journal/days/2026/09/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-01/analysis.md",
+      "new": "wiki/journal/days/2026/10/01/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-01/facts.md",
+      "new": "wiki/journal/days/2026/10/01/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-01/index.md",
+      "new": "wiki/journal/days/2026/10/01/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-02/analysis.md",
+      "new": "wiki/journal/days/2026/10/02/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-02/facts.md",
+      "new": "wiki/journal/days/2026/10/02/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-02/index.md",
+      "new": "wiki/journal/days/2026/10/02/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-02/reflection.md",
+      "new": "wiki/journal/days/2026/10/02/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-03/analysis.md",
+      "new": "wiki/journal/days/2026/10/03/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-03/facts.md",
+      "new": "wiki/journal/days/2026/10/03/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-03/index.md",
+      "new": "wiki/journal/days/2026/10/03/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-03/reflection.md",
+      "new": "wiki/journal/days/2026/10/03/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-04/analysis.md",
+      "new": "wiki/journal/days/2026/10/04/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-04/facts.md",
+      "new": "wiki/journal/days/2026/10/04/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-04/index.md",
+      "new": "wiki/journal/days/2026/10/04/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-04/reflection.md",
+      "new": "wiki/journal/days/2026/10/04/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-05/analysis.md",
+      "new": "wiki/journal/days/2026/10/05/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-05/facts.md",
+      "new": "wiki/journal/days/2026/10/05/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-05/index.md",
+      "new": "wiki/journal/days/2026/10/05/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-05/reflection.md",
+      "new": "wiki/journal/days/2026/10/05/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-06/analysis.md",
+      "new": "wiki/journal/days/2026/10/06/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-06/facts.md",
+      "new": "wiki/journal/days/2026/10/06/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-06/index.md",
+      "new": "wiki/journal/days/2026/10/06/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-06/reflection.md",
+      "new": "wiki/journal/days/2026/10/06/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-07/analysis.md",
+      "new": "wiki/journal/days/2026/10/07/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-07/facts.md",
+      "new": "wiki/journal/days/2026/10/07/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-07/index.md",
+      "new": "wiki/journal/days/2026/10/07/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-07/reflection.md",
+      "new": "wiki/journal/days/2026/10/07/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-08/analysis.md",
+      "new": "wiki/journal/days/2026/10/08/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-08/facts.md",
+      "new": "wiki/journal/days/2026/10/08/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-08/index.md",
+      "new": "wiki/journal/days/2026/10/08/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-08/reflection.md",
+      "new": "wiki/journal/days/2026/10/08/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-09/analysis.md",
+      "new": "wiki/journal/days/2026/10/09/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-09/facts.md",
+      "new": "wiki/journal/days/2026/10/09/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-09/index.md",
+      "new": "wiki/journal/days/2026/10/09/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-09/reflection.md",
+      "new": "wiki/journal/days/2026/10/09/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-10/analysis.md",
+      "new": "wiki/journal/days/2026/10/10/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-10/facts.md",
+      "new": "wiki/journal/days/2026/10/10/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-10/index.md",
+      "new": "wiki/journal/days/2026/10/10/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-10/reflection.md",
+      "new": "wiki/journal/days/2026/10/10/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-11/analysis.md",
+      "new": "wiki/journal/days/2026/10/11/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-11/facts.md",
+      "new": "wiki/journal/days/2026/10/11/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-11/index.md",
+      "new": "wiki/journal/days/2026/10/11/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-11/reflection.md",
+      "new": "wiki/journal/days/2026/10/11/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-12/analysis.md",
+      "new": "wiki/journal/days/2026/10/12/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-12/facts.md",
+      "new": "wiki/journal/days/2026/10/12/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-12/index.md",
+      "new": "wiki/journal/days/2026/10/12/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-12/reflection.md",
+      "new": "wiki/journal/days/2026/10/12/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-13/analysis.md",
+      "new": "wiki/journal/days/2026/10/13/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-13/facts.md",
+      "new": "wiki/journal/days/2026/10/13/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-13/index.md",
+      "new": "wiki/journal/days/2026/10/13/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-13/reflection.md",
+      "new": "wiki/journal/days/2026/10/13/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-14/analysis.md",
+      "new": "wiki/journal/days/2026/10/14/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-14/facts.md",
+      "new": "wiki/journal/days/2026/10/14/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-14/index.md",
+      "new": "wiki/journal/days/2026/10/14/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-14/reflection.md",
+      "new": "wiki/journal/days/2026/10/14/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-15/analysis.md",
+      "new": "wiki/journal/days/2026/10/15/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-15/facts.md",
+      "new": "wiki/journal/days/2026/10/15/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-15/index.md",
+      "new": "wiki/journal/days/2026/10/15/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-15/reflection.md",
+      "new": "wiki/journal/days/2026/10/15/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-16/analysis.md",
+      "new": "wiki/journal/days/2026/10/16/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-16/facts.md",
+      "new": "wiki/journal/days/2026/10/16/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-16/index.md",
+      "new": "wiki/journal/days/2026/10/16/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-16/reflection.md",
+      "new": "wiki/journal/days/2026/10/16/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-17/analysis.md",
+      "new": "wiki/journal/days/2026/10/17/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-17/facts.md",
+      "new": "wiki/journal/days/2026/10/17/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-17/index.md",
+      "new": "wiki/journal/days/2026/10/17/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-17/reflection.md",
+      "new": "wiki/journal/days/2026/10/17/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-18/analysis.md",
+      "new": "wiki/journal/days/2026/10/18/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-18/facts.md",
+      "new": "wiki/journal/days/2026/10/18/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-18/index.md",
+      "new": "wiki/journal/days/2026/10/18/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-18/reflection.md",
+      "new": "wiki/journal/days/2026/10/18/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-19/analysis.md",
+      "new": "wiki/journal/days/2026/10/19/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-19/facts.md",
+      "new": "wiki/journal/days/2026/10/19/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-19/index.md",
+      "new": "wiki/journal/days/2026/10/19/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-19/reflection.md",
+      "new": "wiki/journal/days/2026/10/19/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-20/analysis.md",
+      "new": "wiki/journal/days/2026/10/20/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-20/facts.md",
+      "new": "wiki/journal/days/2026/10/20/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-20/index.md",
+      "new": "wiki/journal/days/2026/10/20/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-20/reflection.md",
+      "new": "wiki/journal/days/2026/10/20/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-21/index.md",
+      "new": "wiki/journal/days/2026/10/21/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/2026-10-21/reflection.md",
+      "new": "wiki/journal/days/2026/10/21/reflection.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/10/index.md",
+      "new": "wiki/journal/days/2026/10/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-04/index.md",
+      "new": "wiki/journal/days/2026/11/04/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-04/review.md",
+      "new": "wiki/journal/days/2026/11/04/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-05/index.md",
+      "new": "wiki/journal/days/2026/11/05/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-05/review.md",
+      "new": "wiki/journal/days/2026/11/05/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-06/index.md",
+      "new": "wiki/journal/days/2026/11/06/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-06/review.md",
+      "new": "wiki/journal/days/2026/11/06/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-07/index.md",
+      "new": "wiki/journal/days/2026/11/07/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-07/review.md",
+      "new": "wiki/journal/days/2026/11/07/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-08/index.md",
+      "new": "wiki/journal/days/2026/11/08/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-08/review.md",
+      "new": "wiki/journal/days/2026/11/08/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-09/index.md",
+      "new": "wiki/journal/days/2026/11/09/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-09/review.md",
+      "new": "wiki/journal/days/2026/11/09/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-10/index.md",
+      "new": "wiki/journal/days/2026/11/10/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-10/review.md",
+      "new": "wiki/journal/days/2026/11/10/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-11/index.md",
+      "new": "wiki/journal/days/2026/11/11/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-11/review.md",
+      "new": "wiki/journal/days/2026/11/11/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-12/index.md",
+      "new": "wiki/journal/days/2026/11/12/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-12/review.md",
+      "new": "wiki/journal/days/2026/11/12/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-13/index.md",
+      "new": "wiki/journal/days/2026/11/13/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-13/review.md",
+      "new": "wiki/journal/days/2026/11/13/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-14/index.md",
+      "new": "wiki/journal/days/2026/11/14/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-14/review.md",
+      "new": "wiki/journal/days/2026/11/14/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-15/index.md",
+      "new": "wiki/journal/days/2026/11/15/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-15/review.md",
+      "new": "wiki/journal/days/2026/11/15/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-16/index.md",
+      "new": "wiki/journal/days/2026/11/16/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-16/review.md",
+      "new": "wiki/journal/days/2026/11/16/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-17/index.md",
+      "new": "wiki/journal/days/2026/11/17/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-17/review.md",
+      "new": "wiki/journal/days/2026/11/17/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-21/index.md",
+      "new": "wiki/journal/days/2026/11/21/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-21/review.md",
+      "new": "wiki/journal/days/2026/11/21/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-22/index.md",
+      "new": "wiki/journal/days/2026/11/22/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-22/review.md",
+      "new": "wiki/journal/days/2026/11/22/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-23/index.md",
+      "new": "wiki/journal/days/2026/11/23/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/2026-11-23/review.md",
+      "new": "wiki/journal/days/2026/11/23/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/11/index.md",
+      "new": "wiki/journal/days/2026/11/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/2026/index.md",
+      "new": "wiki/journal/days/2026/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/days/index.md",
+      "new": "wiki/journal/days/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/index.md",
+      "new": "wiki/journal/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/log.md",
+      "new": "wiki/journal/log.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/months/2026/2026-09/analysis.md",
+      "new": "wiki/journal/months/2026/2026-09/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/months/2026/2026-09/facts.md",
+      "new": "wiki/journal/months/2026/2026-09/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/months/2026/2026-09/index.md",
+      "new": "wiki/journal/months/2026/2026-09/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/months/2026/index.md",
+      "new": "wiki/journal/months/2026/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/months/index.md",
+      "new": "wiki/journal/months/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W22/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W22/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W22/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W22/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W22/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W22/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W23/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W23/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W23/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W23/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W23/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W23/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W24/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W24/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W24/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W24/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W24/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W24/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W25/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W25/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W25/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W25/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W25/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W25/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W26/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W26/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W26/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W26/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W26/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W26/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W29/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W29/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W29/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W29/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W29/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W29/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W30/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W30/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W30/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W30/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W30/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W30/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W31/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W31/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W31/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W31/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W31/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W31/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W32/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W32/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W32/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W32/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W32/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W32/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W34/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W34/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W34/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W34/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W34/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W34/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W35/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W35/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W35/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W35/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W35/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W35/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W36/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W36/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W36/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W36/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W36/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W36/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W37/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W37/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W37/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W37/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W37/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W37/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W38/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W38/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W38/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W38/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W38/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W38/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W39/analysis.md",
+      "new": "wiki/journal/weeks/2026/2026-W39/analysis.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W39/facts.md",
+      "new": "wiki/journal/weeks/2026/2026-W39/facts.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W39/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W39/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W45/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W45/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W45/review.md",
+      "new": "wiki/journal/weeks/2026/2026-W45/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W46/index.md",
+      "new": "wiki/journal/weeks/2026/2026-W46/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/2026-W46/review.md",
+      "new": "wiki/journal/weeks/2026/2026-W46/review.md",
+      "kind": "content",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/2026/index.md",
+      "new": "wiki/journal/weeks/2026/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/logs/weeks/index.md",
+      "new": "wiki/journal/weeks/index.md",
+      "kind": "navigation",
+      "reason": "整体迁移周期与日常记录，日目录压缩为 YYYY/MM/DD"
+    },
+    {
+      "old": "wiki/research/agent-citation-delivery/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/agents-workbench/index.md",
+      "new": "wiki/projects/codex-yard/design/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-10-22-handover/index.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-10-22-handover/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-10-27-product-logic/index.md",
+      "new": "wiki/projects/datgs/ai4ss/2026-10-27-product-logic/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-16-weknora-wiki-comparison/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/ai4ss/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cloud-sandbox-versioning/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-28-cross-conversation-read-contract/index.md",
+      "new": "wiki/topics/codex/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex/2026-11-18-superagent/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/index.md",
+      "new": "wiki/topics/codex/hooks/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/调研资料/index.md",
+      "new": "wiki/topics/codex/hooks/调研资料/官方能力/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/调研资料/官方能力/index.md",
+      "new": "wiki/topics/codex/hooks/调研资料/官方能力/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-hooks/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-usage/2026-10-21/index.md",
+      "new": "wiki/journal/investigations/2026/10/21/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-usage/index.md",
+      "new": "wiki/journal/investigations/2026/10/21/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-yard/document-network-20261123/index.md",
+      "new": "wiki/projects/codex-yard/document-network-20261123/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-yard/holographic-workspace-20261124/index.md",
+      "new": "wiki/projects/codex-yard/holographic-workspace-20261124/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/codex-yard/index.md",
+      "new": "wiki/projects/codex-yard/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/annotation/index.md",
+      "new": "wiki/topics/computer-vision/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/diagnostics/index.md",
+      "new": "wiki/journal/experiments/2026/11/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/index.md",
+      "new": "wiki/projects/cyanobacteria/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/ordinal/index.md",
+      "new": "wiki/topics/computer-vision/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/routing/index.md",
+      "new": "wiki/projects/cyanobacteria/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/data/index.md",
+      "new": "wiki/topics/computer-vision/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/index.md",
+      "new": "wiki/projects/cyanobacteria/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/patent/index.md",
+      "new": "wiki/projects/cyanobacteria/patent/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/research-directions/index.md",
+      "new": "wiki/projects/cyanobacteria/research-directions/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/index.md",
+      "new": "wiki/projects/cyanobacteria/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/advisor-report-20261009/index.md",
+      "new": "wiki/projects/cyanobacteria/delivery/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/index.md",
+      "new": "wiki/projects/cyanobacteria/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/results-epoch-20261004/index.md",
+      "new": "wiki/journal/experiments/2026/10/04/cyanobacteria/segmentation/results-epoch-20261004/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/thesis/index.md",
+      "new": "wiki/projects/cyanobacteria/thesis/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-agent-sse-performance/index.md",
+      "new": "wiki/journal/investigations/2026/10/20/darpa/2026-10-20-agent-sse-performance/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-free-threading/index.md",
+      "new": "wiki/topics/engineering/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-reasoning-compression/index.md",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-reasoning-compression/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-22-datgs-migration/index.md",
+      "new": "wiki/projects/darpa/2026-10-22-datgs-migration/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-22-file-loading-performance/index.md",
+      "new": "wiki/journal/investigations/2026/10/22/darpa/2026-10-22-file-loading-performance/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/index.md",
+      "new": "wiki/projects/darpa/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/langfuse-migration/index.md",
+      "new": "wiki/projects/darpa/benchmarking-eval/langfuse-migration/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/s01/index.md",
+      "new": "wiki/projects/darpa/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/index.md",
+      "new": "wiki/projects/darpa/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261017/index.md",
+      "new": "wiki/journal/delivery/2026/10/17/darpa/pr-20261017/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261019/index.md",
+      "new": "wiki/journal/delivery/2026/10/19/darpa/pr-20261019/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/datgs/2026-10-26-customer-configuration/index.md",
+      "new": "wiki/projects/datgs/2026-10-26-customer-configuration/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-12-report-writing/index.md",
+      "new": "wiki/topics/writing/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-19-wiki-storage-ingest-agent/index.md",
+      "new": "wiki/projects/datgs/2026-11-19-wiki-storage-ingest-agent/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/datgs/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/deerflow/2026-10-21-v2.1/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/deerflow/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/doubao-linux-input/index.md",
+      "new": "wiki/topics/linux/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/dsh-context/2026-10-21/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/dsh-context/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/embodied-feedback-agent/index.md",
+      "new": "wiki/projects/person-reid/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/favorites/2026-11-11/index.md",
+      "new": "wiki/journal/readings/2026/11/11/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/favorites/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/fayu-service-hub-data-model/index.md",
+      "new": "wiki/projects/fayu/service-hub/fayu-service-hub-data-model/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/fayu-service-hub-product-ui/index.md",
+      "new": "wiki/projects/fayu/service-hub/fayu-service-hub-product-ui/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/git-worktree/2026-10-22/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/git-worktree/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/harness-token-budgets/2026-10-23/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/harness-token-budgets/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration/index.md",
+      "new": "wiki/topics/agents/human-collaboration/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration/调研资料/index.md",
+      "new": "wiki/topics/agents/human-collaboration/调研资料/人工监督/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration/调研资料/人工监督/index.md",
+      "new": "wiki/topics/agents/human-collaboration/调研资料/人工监督/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/industrial-agents/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/kde-macos-customization/index.md",
+      "new": "wiki/topics/linux/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/langfuse-storage/2026-11-12/index.md",
+      "new": "wiki/journal/experiments/2026/11/12/langfuse-storage/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/langfuse-storage/index.md",
+      "new": "wiki/journal/experiments/2026/11/12/langfuse-storage/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/langgraph-agent-film/index.md",
+      "new": "wiki/topics/presentation/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-maintenance/index.md",
+      "new": "wiki/journal/maintenance/2026/11/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/2026-10-19/index.md",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/2026-10-19/调研资料/index.md",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19/调研资料/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/index.md",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-periodic-review/index.md",
+      "new": "wiki/journal/experiments/2026/10/08/lifekernel-periodic-review/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/index.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/调研资料/index.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/调研资料/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-11-06/index.md",
+      "new": "wiki/projects/lifekernel/upstream/2026-11-06/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/index.md",
+      "new": "wiki/projects/lifekernel/upstream/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/linux-input-method-trends/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/person-reid-distillation/index.md",
+      "new": "wiki/topics/computer-vision/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/pgvector-vs-managed-elasticsearch/index.md",
+      "new": "wiki/topics/retrieval/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/pytorch-engineering-skills/index.md",
+      "new": "wiki/topics/ml/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/system-prompts/2026-09-05/index.md",
+      "new": "wiki/topics/agents/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/system-prompts/darpa-harness-comparison/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/system-prompts/index.md",
+      "new": "wiki/topics/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/taihu-blue-algae-service/index.md",
+      "new": "wiki/projects/cyanobacteria/delivery/taihu/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/testing/index.md",
+      "new": "wiki/topics/engineering/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/uav-water-segmentation/index.md",
+      "new": "wiki/topics/computer-vision/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/wiki-retrieval/2026-11-10/index.md",
+      "new": "wiki/topics/knowledge-systems/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/wiki-retrieval/index.md",
+      "new": "wiki/topics/knowledge-systems/index.md",
+      "kind": "navigation",
+      "reason": "旧导航链接归并到相应用途的生成导航"
+    },
+    {
+      "old": "wiki/research/agent-citation-delivery",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/agents-workbench",
+      "new": "wiki/projects/codex-yard/design",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-10-22-handover",
+      "new": "wiki/projects/datgs/ai4ss/2026-10-22-handover",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-10-27-product-logic",
+      "new": "wiki/projects/datgs/ai4ss/2026-10-27-product-logic",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-04-knowledge-schema",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/ai4ss/2026-11-16-weknora-wiki-comparison",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/ai4ss",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cloud-sandbox-versioning",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-27-cross-conversation-tools",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex/2026-10-28-cross-conversation-read-contract",
+      "new": "wiki/topics/codex",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex/2026-11-18-superagent",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18",
+      "new": "wiki/topics/codex/hooks",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/调研资料",
+      "new": "wiki/topics/codex/hooks/调研资料/官方能力",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-hooks/2026-10-18/调研资料/官方能力",
+      "new": "wiki/topics/codex/hooks/调研资料/官方能力",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-hooks",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-usage/2026-10-21",
+      "new": "wiki/journal/investigations/2026/10/21",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-usage",
+      "new": "wiki/journal/investigations/2026/10/21",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-yard/document-network-20261123",
+      "new": "wiki/projects/codex-yard/document-network-20261123",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-yard/holographic-workspace-20261124",
+      "new": "wiki/projects/codex-yard/holographic-workspace-20261124",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/codex-yard",
+      "new": "wiki/projects/codex-yard",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/annotation",
+      "new": "wiki/topics/computer-vision",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/diagnostics",
+      "new": "wiki/journal/experiments/2026/11",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification",
+      "new": "wiki/projects/cyanobacteria",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/ordinal",
+      "new": "wiki/topics/computer-vision",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/classification/routing",
+      "new": "wiki/projects/cyanobacteria",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/data",
+      "new": "wiki/topics/computer-vision",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria",
+      "new": "wiki/projects/cyanobacteria",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/patent",
+      "new": "wiki/projects/cyanobacteria/patent",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/research-directions",
+      "new": "wiki/projects/cyanobacteria/research-directions",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation",
+      "new": "wiki/projects/cyanobacteria",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/advisor-report-20261009",
+      "new": "wiki/projects/cyanobacteria/delivery",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing",
+      "new": "wiki/projects/cyanobacteria",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/segmentation/v1-scene-routing/results-epoch-20261004",
+      "new": "wiki/journal/experiments/2026/10/04/cyanobacteria/segmentation/results-epoch-20261004",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/cyanobacteria/thesis",
+      "new": "wiki/projects/cyanobacteria/thesis",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-agent-sse-performance",
+      "new": "wiki/journal/investigations/2026/10/20/darpa/2026-10-20-agent-sse-performance",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-20-free-threading",
+      "new": "wiki/topics/engineering",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-21-reasoning-compression",
+      "new": "wiki/journal/investigations/2026/10/21/darpa/2026-10-21-reasoning-compression",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-22-datgs-migration",
+      "new": "wiki/projects/darpa/2026-10-22-datgs-migration",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/2026-10-22-file-loading-performance",
+      "new": "wiki/journal/investigations/2026/10/22/darpa/2026-10-22-file-loading-performance",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval",
+      "new": "wiki/projects/darpa",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/langfuse-migration",
+      "new": "wiki/projects/darpa/benchmarking-eval/langfuse-migration",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/benchmarking-eval/s01",
+      "new": "wiki/projects/darpa",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa",
+      "new": "wiki/projects/darpa",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261017",
+      "new": "wiki/journal/delivery/2026/10/17/darpa/pr-20261017",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/darpa/pr-20261019",
+      "new": "wiki/journal/delivery/2026/10/19/darpa/pr-20261019",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/datgs/2026-10-26-customer-configuration",
+      "new": "wiki/projects/datgs/2026-10-26-customer-configuration",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-12-report-writing",
+      "new": "wiki/topics/writing",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/datgs/2026-11-19-wiki-storage-ingest-agent",
+      "new": "wiki/projects/datgs/2026-11-19-wiki-storage-ingest-agent",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/datgs",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/deerflow/2026-10-21-v2.1",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/deerflow",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/doubao-linux-input",
+      "new": "wiki/topics/linux",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/dsh-context/2026-10-21",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/dsh-context",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/embodied-feedback-agent",
+      "new": "wiki/projects/person-reid",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/favorites/2026-11-11",
+      "new": "wiki/journal/readings/2026/11/11",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/favorites",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/fayu-service-hub-data-model",
+      "new": "wiki/projects/fayu/service-hub/fayu-service-hub-data-model",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/fayu-service-hub-product-ui",
+      "new": "wiki/projects/fayu/service-hub/fayu-service-hub-product-ui",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/git-worktree/2026-10-22",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/git-worktree",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/harness-token-budgets/2026-10-23",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/harness-token-budgets",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration",
+      "new": "wiki/topics/agents/human-collaboration",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration/调研资料",
+      "new": "wiki/topics/agents/human-collaboration/调研资料/人工监督",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/human-agent-collaboration/调研资料/人工监督",
+      "new": "wiki/topics/agents/human-collaboration/调研资料/人工监督",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/industrial-agents",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/kde-macos-customization",
+      "new": "wiki/topics/linux",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/langfuse-storage/2026-11-12",
+      "new": "wiki/journal/experiments/2026/11/12/langfuse-storage",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/langfuse-storage",
+      "new": "wiki/journal/experiments/2026/11/12/langfuse-storage",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/langgraph-agent-film",
+      "new": "wiki/topics/presentation",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-maintenance",
+      "new": "wiki/journal/maintenance/2026/11",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/2026-10-19",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage/2026-10-19/调研资料",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19/调研资料",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-object-storage",
+      "new": "wiki/projects/lifekernel/storage/2026-10-19",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-periodic-review",
+      "new": "wiki/journal/experiments/2026/10/08/lifekernel-periodic-review",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-10-19/调研资料",
+      "new": "wiki/projects/lifekernel/upstream/2026-10-19/调研资料",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream/2026-11-06",
+      "new": "wiki/projects/lifekernel/upstream/2026-11-06",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/lifekernel-template-upstream",
+      "new": "wiki/projects/lifekernel/upstream",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/linux-input-method-trends",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/person-reid-distillation",
+      "new": "wiki/topics/computer-vision",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/pgvector-vs-managed-elasticsearch",
+      "new": "wiki/topics/retrieval",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/pytorch-engineering-skills",
+      "new": "wiki/topics/ml",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/system-prompts/2026-09-05",
+      "new": "wiki/topics/agents",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/system-prompts/darpa-harness-comparison",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/system-prompts",
+      "new": "wiki/topics",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/taihu-blue-algae-service",
+      "new": "wiki/projects/cyanobacteria/delivery/taihu",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/testing",
+      "new": "wiki/topics/engineering",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/uav-water-segmentation",
+      "new": "wiki/topics/computer-vision",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/wiki-retrieval/2026-11-10",
+      "new": "wiki/topics/knowledge-systems",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    },
+    {
+      "old": "wiki/research/wiki-retrieval",
+      "new": "wiki/topics/knowledge-systems",
+      "kind": "directory",
+      "reason": "目录链接随原导航归并到对应的新目录"
+    }
+  ]
+}

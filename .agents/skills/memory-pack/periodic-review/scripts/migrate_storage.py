@@ -76,7 +76,7 @@ def mutable_paths(value, project: Path):
         return {key: mutable_paths(item, project) for key, item in value.items()}
     if isinstance(value, list):
         return [mutable_paths(item, project) for item in value]
-    if isinstance(value, str) and (value.startswith(("feishu/logs/", "wiki/logs/", "data/daily_log/"))
+    if isinstance(value, str) and (value.startswith(("feishu/logs/", "wiki/journal/", "data/daily_log/"))
                                    or (value.startswith("/") and ("/feishu/logs/" in value or "/data/daily_log/" in value))):
         path = resolve_stored_path(project, value)
         return str(path) if value.startswith("/") else path.relative_to(project).as_posix()
@@ -133,7 +133,7 @@ def migrate_metadata(project: Path, source_root: Path) -> dict:
         conversation = state.get("conversation")
         if not conversation or conversation not in original.read_text():
             raise ValueError(f"reflection has no verifiable conversation source: {original}")
-        destination = reflection_path(project / "wiki/logs", target)
+        destination = reflection_path(project / "wiki/journal", target)
         old_location = project / original.relative_to(source_root)
         body = remap_markdown(original.read_text(), old_location, destination, project)
         if not body.startswith("---\n"):
@@ -159,7 +159,7 @@ def copy_local_data(project: Path, source_root: Path) -> dict:
         if not original_day.is_dir():
             continue
         target = date.fromisoformat(original_day.name)
-        destination_day = daily_evidence_dir(project / "wiki/logs", target)
+        destination_day = daily_evidence_dir(project / "wiki/journal", target)
         for source in sorted(original_day.rglob("*")):
             if not source.is_file() or source.is_symlink():
                 continue

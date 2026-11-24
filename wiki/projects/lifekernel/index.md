@@ -2,8 +2,11 @@
 
 ## 目录
 
+* [development](development/)
 * [periodic-review](periodic-review/)
 * [pre-question-judgments](pre-question-judgments/)
+* [storage](storage/)
+* [upstream](upstream/)
 
 ## 文档
 
@@ -14,5 +17,6 @@
 * [LifeKernel 技能盘点与安装历史](skills-history.md) - 保存技能盘点、安装与退役依据，记录2026-11-06目录分组和find-methodology项目级重构
 * [LifeKernel 方法论与技能使用地图](skills-map.md) - 现行15项Skill按2个根层入口与4个用途分组组织；find-methodology保留11项思考方法和2项专题流程
 * [LifeKernel 能力源与 LifeKit 公共发布](template-upstream.md) - LifeKernel 先实践验证，LifeKit 按功能提取；已取消 upstream，12项Skill分组与初始化模板更新已发布至公共 main 0614de2
+* [Wiki 索引同步 Hook：触发、反馈与规则迁移](wiki-index-sync-design.md) - 研究记录：Wiki 索引同步 Hook：触发、反馈与规则迁移；适用日期与验证范围见正文
 * [LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](wiki-organization-ingest.md) - 明确来源摘要、可复用知识、过程记录和 RustFS 原件的分工，设计目录迁移、定期归档与接收材料流程
 * [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](wiki-retrieval-runtime.md) - OKF 检索运行层、LifeKernel 记忆路由及 DATGS 开发者 Wiki 维护退役记录

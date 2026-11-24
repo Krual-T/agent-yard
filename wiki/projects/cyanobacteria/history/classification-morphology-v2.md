@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: ../annotation/workspace.md
     title: 11月13日本人确定的五级严重程度标签、新标注导出与旧标签保留方式
-  - resource: ../../../research/cyanobacteria/classification/diagnostics/e0-failures.md
+  - resource: ../../../journal/experiments/2026/11/12/cyanobacteria/classification/diagnostics/e0-failures.md
     title: E0同口径复算、标注复核候选、日期长尾与加权标签平滑交互
   - id: classification-siglip-regularized-progress-2313
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-12-classification-siglip-regularized-progress-2313
@@ -48,7 +48,7 @@ sources:
     title: SigLIP2提交、CPU回归、GPU预检及正式视觉骨干对照
     author: agent:jarvis
   - id: classification-siglip-methods
-    resource: ../../../research/cyanobacteria/classification/methods.md
+    resource: ../../../topics/computer-vision/bloom-classification-methods.md
     title: 第12节，固定类别文本、Sigmoid辅助损失、LP++与ProLIP／RLA
   - id: original-head-no-tcp-request
     resource: conversation://lifekernel/2026-11-12-cyanobacteria-original-head-no-tcp
@@ -63,7 +63,7 @@ sources:
     resource: command://ssh/hhu-lab-3090-tsk+hhu-lab-a100-zhoujunyu/2026-11-12-classification-method-trials
     author: agent:jarvis
   - id: seed42-v2-oracle-diagnosis
-    resource: ../../../research/cyanobacteria/classification/morphology-v2-diagnosis.md
+    resource: ../../../journal/experiments/2026/11/12/cyanobacteria/classification/morphology-v2-diagnosis.md
     author: agent:jarvis
   - id: seed42-v2-completed-20261112-0840
     resource: command://ssh/hhu-lab-3090-tsk+hhu-lab-a100-zhoujunyu/2026-11-12-seed42-v2-completion-0840
@@ -136,7 +136,7 @@ sources:
   - id: multi-expert-correctness
     resource: https://proceedings.mlr.press/v206/verma23a.html
   - id: final-segmentation-method
-    resource: ../../../research/cyanobacteria/segmentation/v1-scene-routing/SEGMENTATION_WORK_SUMMARY_20261009.md
+    resource: ../../../journal/experiments/2026/10/09/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md
   - id: seed44-dark-completed
     resource: command://ssh/hhu-lab-3090-tsk/2026-11-10-classification-mae-seed44-dark-shadow-completion
     author: agent:jarvis
@@ -205,9 +205,9 @@ sources:
 
 GPU0暗光专家22:59开始，已完成第1／60轮，三档暗光验证Macro-F1 78.39%、Accuracy 79.37%、堆积F1 71.11%，首轮816.63秒。GPU1弱对比专家22:58开始，23:13仍在首轮，CSV已到约500／530次优化器步数，尚无完整验证成绩；两者进程存活、GPU利用率均约95%。反光专家排在GPU0暗光之后，路由等待三个专家齐备。专家数据含三档场景，首轮耗时约14分钟；整体还需数小时，后续时长取决于各阶段最佳成绩和早停。暗光与E0验证图像域不同，这两个F1分别记录。完整流程继续按E0→三专家→重建正确性矩阵→SigLIP2路由5＋12轮→完整验证／单专家推理推进，消融后置；当前队列未打开最终测试。
 
-本轮完成后，按本人要求从误分、长尾和过拟合等方面复算；本人随后指出部分标注疑似有误。详细证据及待复核样例统一见[E0失败分析](../../../research/cyanobacteria/classification/diagnostics/e0-failures.md)：已确认后期过拟合，标注边界与类别权重／标签平滑交互需优先处理。本轮仅做只读诊断，保留原标签与当前专家训练队列。
+本轮完成后，按本人要求从误分、长尾和过拟合等方面复算；本人随后指出部分标注疑似有误。详细证据及待复核样例统一见[E0失败分析](../../../journal/experiments/2026/11/12/cyanobacteria/classification/diagnostics/e0-failures.md)：已确认后期过拟合，标注边界与类别权重／标签平滑交互需优先处理。本轮仅做只读诊断，保留原标签与当前专家训练队列。
 
-此前已经使用随机翻转、±15°旋转、Gamma、离线三档场景、Dropout0.2、DropPath0.1、标签平滑0.03、权重衰减0.05、分层学习率、余弦衰减和梯度累积。初次过拟合核查及新配方实施依据见[方法报告第13节](../../../research/cyanobacteria/classification/methods.md#13-siglip过拟合诊断与正则化配方2026-11-12)，后续结论以上方E0失败分析为准。
+此前已经使用随机翻转、±15°旋转、Gamma、离线三档场景、Dropout0.2、DropPath0.1、标签平滑0.03、权重衰减0.05、分层学习率、余弦衰减和梯度累积。初次过拟合核查及新配方实施依据见[方法报告第13节](../../../topics/computer-vision/bloom-classification-methods.md#13-siglip过拟合诊断与正则化配方2026-11-12)，后续结论以上方E0失败分析为准。
 
 新配方保持原分类／存在性头、五个固定文本原型、0.1图文辅助项、五视图512和原split／seed42。E0使用温和RandAugment（2操作、强度5/30，仅亮度、对比度、色彩、锐度）＋既有几何变换；专家保留各自离线三档场景与geometry。所有分类器加入MixUp α0.2／概率0.5，三种监督共用混合系数；标签平滑升至0.1；EMA decay0.999用于验证、选best、专家初始化及部署。E0冻结5轮，骨干／头学习率5e-6／1e-4；专家不冻结，1e-6／2e-5，均加3轮预热后余弦衰减。类别权重为`N/(5*n_class)`，损失按样本数固定平均，避免小批次权重归一化抵消重加权。SigLIP继续使用配套的0.5／0.5归一化。本轮保持模型结构，CutMix、Focal及额外注意力模块后置。
 
@@ -219,7 +219,7 @@ GPU0暗光专家22:59开始，已完成第1／60轮，三档暗光验证Macro-F1
 
 ## SigLIP2完整图文方案（2026-11-12）
 
-本人先要求分类专家换用SigLIP，随后询问图文损失和固定类别描述，最终明确“先跑个全套的，以后有效果再尝试消融吧”。该版本17:14启动，后因本人要求加强正则化而于20:35被上方新队列替代。原图验证最佳Macro-F1为83.92%（第28轮），旧ConvNeXtV2 E0为81.95%（第18轮），提高1.97个百分点；所选轮次Accuracy为81.49%，旧版为84.25%，降低2.76个百分点。最佳轮次堆积F1为92.31%，验证仅7个原图来源。训练／验证差距和少数类波动的具体证据见方法报告第13节；此前将单次Macro-F1骤降笼统归为全模型过拟合的表述已修正。三个专家和路由未进入本版本训练，由新配方继续完整流程。原方案原理与论文依据见[方法报告第12节](../../../research/cyanobacteria/classification/methods.md#12-siglip2引入固定类别文本和图文损失2026-11-12)。
+本人先要求分类专家换用SigLIP，随后询问图文损失和固定类别描述，最终明确“先跑个全套的，以后有效果再尝试消融吧”。该版本17:14启动，后因本人要求加强正则化而于20:35被上方新队列替代。原图验证最佳Macro-F1为83.92%（第28轮），旧ConvNeXtV2 E0为81.95%（第18轮），提高1.97个百分点；所选轮次Accuracy为81.49%，旧版为84.25%，降低2.76个百分点。最佳轮次堆积F1为92.31%，验证仅7个原图来源。训练／验证差距和少数类波动的具体证据见方法报告第13节；此前将单次Macro-F1骤降笼统归为全模型过拟合的表述已修正。三个专家和路由未进入本版本训练，由新配方继续完整流程。原方案原理与论文依据见[方法报告第12节](../../../topics/computer-vision/bloom-classification-methods.md#12-siglip2引入固定类别文本和图文损失2026-11-12)。
 
 分类网络保留五视图注意力／max融合、原五分类头及存在性头，骨干为`vit_base_patch16_siglip_384.v2_webli`。损失为`类别加权CE（label smoothing=0.03）＋0.05存在性BCE＋0.1类别图文Sigmoid`。每张图与五个固定类别原型配对，本类为正、其余为负；重复类别共享正例。每类3条固定英文航拍形态描述，文本编码器冻结，分别归一化后平均再归一化。图文项接全局视图的原生MAP输出，共享既有一次五视图前向；局部裁剪沿用聚合分类监督。相似度scale从10、bias从`−log(4)`开始学习。
 
@@ -300,7 +300,7 @@ H0／H1的最佳轮均为第1轮，H2为第4轮。cRT训练损失由首轮0.1628
 - **自动验证：** 每个训练成功后，使用所选best评估原图362张、三场景三档3258张，保存到A100的`evaluations/<实验名>/report.json`及`predictions_val.jsonl`；同时计算替换反光专家后的逐类覆盖。A的验证控制器等现有训练结束，B等A的验证控制器成功后接续。
 - **数据复用：** A继续读取上轮A100冻结数据；B／C的`data/`覆盖层保留相同protocol和来源划分，训练与原生验证直接引用同一批已有反光图片。另补齐暗光验证和原图验证，15:00全量核对6354张训练、3620张验证文件均存在，审计为`data/validation_transfer_audit.json`。GPU分配器均上限45%，既有服务继续运行。
 
-方法机制和后续选择条件见[论文深读与适配报告](../../../research/cyanobacteria/classification/methods.md)。当前收益由这轮验证对照判断，再决定是否扩展到另外两位专家及重新训练路由。
+方法机制和后续选择条件见[论文深读与适配报告](../../../topics/computer-vision/bloom-classification-methods.md)。当前收益由这轮验证对照判断，再决定是否扩展到另外两位专家及重新训练路由。
 
 **当前进度（2026-11-12 08:40，Asia/Shanghai）：** seed42 v2既定的E0、三专家、SigLIP2路由、单专家实际执行验收、版本冻结与一次最终测试已全部完成。主队列于08:38:55以`success / complete`结束。弱对比专家于07:49完成38轮并早停，07:51全部A100专家导回成功；路由于08:25完成5＋12轮，选中阶段2第1轮。08:25:25冻结后执行最终测试，最终报告于08:38:52生成，测试run状态为`success`，`test_opened=true`。本轮未训练新pooled，旧版43/44路由与测试继续暂停。
 
@@ -342,15 +342,15 @@ MAE三场景并集验证Accuracy为80.51%、最终测试Accuracy为76.34%。验�
 
 单图实际推理验收已完成，执行分类专家数量为1。验证报告为数据根下`router/seed42/validation_report.json`，最终测试报告为`reports/seed42-test/evaluation_report.json`；九个强度切片、逐类指标、混淆矩阵与路由分析在报告中。路由best／last／部署权重、三个专家checkpoint和`pipeline/method_freeze.json`均已保存。
 
-**2026-11-12效果诊断：** 固定当前三专家，测试Macro-F1的精确oracle上限为77.62%，与实际相差7.64个百分点；验证上限为83.63%。测试1,152个错误中804个为三专家全错、348个为路由错选。反光专家在反光测试图上仅获4.07%的分配，片状与堆积的专家覆盖也偏低。完整计算、逐类证据与下一轮优先级见[上限与低收益诊断](../../../research/cyanobacteria/classification/morphology-v2-diagnosis.md)。
+**2026-11-12效果诊断：** 固定当前三专家，测试Macro-F1的精确oracle上限为77.62%，与实际相差7.64个百分点；验证上限为83.63%。测试1,152个错误中804个为三专家全错、348个为路由错选。反光专家在反光测试图上仅获4.07%的分配，片状与堆积的专家覆盖也偏低。完整计算、逐类证据与下一轮优先级见[上限与低收益诊断](../../../journal/experiments/2026/11/12/cyanobacteria/classification/morphology-v2-diagnosis.md)。
 
 **同日旧版回归排查：** 在逐字节相同的1,086张medium验证图上，旧BCE路由为77.73%、v2为77.36%；专家池oracle上限由89.32%降至83.89%。堆积类覆盖从20/21降至12/21，三个新专家的共同误判均指向片状。12张验证图的E0小规模推理确认，这三张原图及九张场景图在共同初始化时已存在相同误判，微调后保留。下一轮优先分项验证初始化、低学习率和在线颜色增强，再固定专家池检查路由；具体证据与二维决策交换见上述诊断报告。
 
-**同日论文方法深读：** 已结合现有五视图融合、加权CE和BCE＋TCP代码整理[方法适配与最小实验顺序](../../../research/cyanobacteria/classification/methods.md)。本人随后要求尝试前三条方法，执行状态见本页“方法对照”；MixStyle、形态对比学习和显式互补目标按错误类型后续选择。
+**同日论文方法深读：** 已结合现有五视图融合、加权CE和BCE＋TCP代码整理[方法适配与最小实验顺序](../../../topics/computer-vision/bloom-classification-methods.md)。本人随后要求尝试前三条方法，执行状态见本页“方法对照”；MixStyle、形态对比学习和显式互补目标按错误类型后续选择。
 
 ## 汇报口径与基线核对（2026-11-11）
 
-本人要求分类汇报参照此前分割报告，完整展示每个专家及Baseline在各场景的表现。已回看[10月9日导师报告](../../../research/cyanobacteria/segmentation/v1-scene-routing/advisor-report-20261009/report.md)及[分割工作总结](../../../research/cyanobacteria/segmentation/v1-scene-routing/SEGMENTATION_WORK_SUMMARY_20261009.md)：Baseline是pooled混合通用模型，使用三场景训练集并集；E0承担共同初始化与原图参照。分割报告比较了pooled、三个专家和MAE的总体及三个场景结果。
+本人要求分类汇报参照此前分割报告，完整展示每个专家及Baseline在各场景的表现。已回看[10月9日导师报告](../delivery/advisor-report-20261009.md)及[分割工作总结](../../../journal/experiments/2026/10/09/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)：Baseline是pooled混合通用模型，使用三场景训练集并集；E0承担共同初始化与原图参照。分割报告比较了pooled、三个专家和MAE的总体及三个场景结果。
 
 分类沿用此定义。“全部训练数据”指固定专家训练来源所生成的三场景并集；路由训练、验证和测试来源继续独立保留。旧medium版pooled每轮使用6354张图；按当前weak／medium／strong三档配方，匹配的pooled应使用2118个专家训练来源生成的19062张场景图。E0每轮使用2118张原图，每个场景专家每轮使用对应场景6354张图。
 

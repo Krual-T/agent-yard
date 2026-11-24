@@ -90,7 +90,7 @@ sources:
 
 DATGS 后端已有 `pause_turn/continue_turn`，继续操作保留原 `turn_id`；通用聊天的按钮接入另属前端范围。Celery 与 Taskiq 的选择、业务应用种类，以及多工具同文件或每工具一个文件的组织方式，均需按实际消费者判断，不将形式差异直接登记为缺陷。
 
-10 月 22 日的[迁移评估](../../research/darpa/2026-10-22-datgs-migration/调研报告.md)保留当时的版本快照；其中旧 `server/agent_runtime` 路径已迁移，容量状态应以上述本次核查为准。本轮没有授权实施这些剩余机制变更。
+10 月 22 日的[迁移评估](../darpa/2026-10-22-datgs-migration/调研报告.md)保留当时的版本快照；其中旧 `server/agent_runtime` 路径已迁移，容量状态应以上述本次核查为准。本轮没有授权实施这些剩余机制变更。
 
 ## 验证与交付
 

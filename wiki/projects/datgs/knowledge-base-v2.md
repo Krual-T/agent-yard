@@ -18,7 +18,7 @@ sources:
     resource: knowledge-base-v2/early-proposals-and-references.md
     author: agent:jarvis
   - id: parity-review-20261109
-    resource: ../../research/datgs/2026-11-09-knowledge-base-darpa-review.md
+    resource: ../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md
     author: agent:jarvis
   - id: owner-acceptance-20261124
     resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8065
@@ -67,7 +67,7 @@ MapReduce在会上作为当前选用方式保留，陈泽给出的理由是长�
 
 ## 最近已保存的实施记录（截至2026-11-10）
 
-11月9日按本人要求，对照DATGS后端`02cdac4b`、前端`e078949f`与DARPA后端`2c2317f8`完成源码审阅。分层Wiki生成的主要算法已迁入；审阅确认的搜索遗漏、生成引用上限和跨分页链接三项P2，随后按本人要求全部修复，并通过后端PR1017与前端PR1393普通合入`develop`。后端71个独立回归用例、前端25项定向回归与AI4SS类型检查通过，来源、合入提交及验证范围统一见[三项修复交付](knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。URL、OCR/VLM、部分格式、取消、分块管理和检索配置仍有通用能力差异，完整证据与范围见[能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md)。
+11月9日按本人要求，对照DATGS后端`02cdac4b`、前端`e078949f`与DARPA后端`2c2317f8`完成源码审阅。分层Wiki生成的主要算法已迁入；审阅确认的搜索遗漏、生成引用上限和跨分页链接三项P2，随后按本人要求全部修复，并通过后端PR1017与前端PR1393普通合入`develop`。后端71个独立回归用例、前端25项定向回归与AI4SS类型检查通过，来源、合入提交及验证范围统一见[三项修复交付](knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。URL、OCR/VLM、部分格式、取消、分块管理和检索配置仍有通用能力差异，完整证据与范围见[能力审阅](../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md)。
 
 开发机5006在11月9日21时更新到包含PR1001的版本，API与后台worker检查通过，详见[开发机更新](knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)。11月10日本人要求合并收藏与连接验活PR并重新部署，5000/5006已更新到各自合并后的`main`，包含上述三项P2的前后端来源提交；实际版本、构建与进程及接口检查统一见[11月10日本机部署](ai4ss/ui/conversation-and-search.md#11月10日合入与本机部署)。本轮未重新调用模型生成Wiki，测试机运行版本没有复验。
 
@@ -98,11 +98,11 @@ MapReduce在会上作为当前选用方式保留，陈泽给出的理由是长�
 
 | 需要回看什么 | 权威入口 |
 | --- | --- |
-| 与DARPA的完整能力比较、三项P2问题及审阅时运行快照 | [11月9日能力审阅](../../research/datgs/2026-11-09-knowledge-base-darpa-review.md) |
+| 与DARPA的完整能力比较、三项P2问题及审阅时运行快照 | [11月9日能力审阅](../../journal/reviews/2026/11/09/datgs/2026-11-09-knowledge-base-darpa-review.md) |
 | 11月24日新原文构建链、动态HTML及早期Wiki生成历史 | [Wiki生成与并发](knowledge-base-v2/wiki-generation-and-concurrency.md) |
 | 11月6日主体交付、验收、发布、主题修复、ES恢复及现场位置 | [交付与故障恢复](knowledge-base-v2/implementation-2026-11-06.md) |
 | 本人定义、原格式分析取舍、设计阅读反馈与6日认可的交付方法 | [11月设计讨论与判断依据](knowledge-base-v2/design-discussions-2026-11.md) |
-| 完整数据库与字段、接口、事务和失败恢复设计 | [总设计](../../research/ai4ss/2026-11-04-knowledge-schema/调研报告.md)、[实现设计](../../research/ai4ss/2026-11-04-knowledge-schema/实现设计.md) |
+| 完整数据库与字段、接口、事务和失败恢复设计 | [总设计](ai4ss/2026-11-04-knowledge-schema/调研报告.md)、[实现设计](ai4ss/2026-11-04-knowledge-schema/实现设计.md) |
 | 早期分类、用途模板、本体与目录建议，WeKnora当时源码事实 | [早期提案与外部参考](knowledge-base-v2/early-proposals-and-references.md) |
 
 此前认可的交付改进继续待验证效果：由 Jarvis 先讲通一个实际任务的输入、处理与结果，再将字段和接口关联到各环节；下一次相关复盘观察本人是否仍需反复追问流程如何衔接。[本人认可及验证约定](knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)

@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-11-22T15:58:00+08:00'
 sources:
-  - resource: ../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md
+  - resource: ../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md
     title: 正式NIMA路由数据分割、权重、监督、专家分差与开发验证基线
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-router-regret-diagnostic-20261122-7VXOxG/audit.json
     title: NumPy独立重放18个选中头，核对正式评分，补充v1.1.3、反光专家独有正确和重度来源差异

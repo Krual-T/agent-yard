@@ -103,7 +103,7 @@ Thumbs.db
 data/legacy/weekly_log/
 data/wiki/
 feishu/logs/**/visual.html
-wiki/logs/**/visual.html
+wiki/journal/**/visual.html
 data/daily_log/
 feishu/logs/evidence/*
 # The existing mutable exclusion list belongs to the Codex source.

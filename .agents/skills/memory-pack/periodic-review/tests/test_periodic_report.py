@@ -94,7 +94,7 @@ def write_v2_week_bundle(
     fact_claims = []
     for day in range(20, 25):
         period_id = f"2026-07-{day:02d}"
-        daily = bundle / "days" / "2026" / "07" / period_id / "facts.md"
+        daily = bundle / "days" / "2026" / "07" / period_id[-2:] / "facts.md"
         daily.parent.mkdir(parents=True, exist_ok=True)
         daily.write_text(
             f"""---
@@ -114,12 +114,12 @@ x-lifekernel:
         source_lines.extend(
             [
                 f"  - id: {source_id}",
-                f"    resource: ../../../days/2026/07/{period_id}/facts.md",
+                f"    resource: ../../../days/2026/07/{period_id[-2:]}/facts.md",
             ]
         )
         fact_claims.append(
             f"- **07-{day:02d}** 状态发生变化。"
-            f"[{source_id}](../../../days/2026/07/{period_id}/facts.md)"
+            f"[{source_id}](../../../days/2026/07/{period_id[-2:]}/facts.md)"
         )
 
     if include_baseline:
@@ -268,7 +268,7 @@ class PeriodTests(unittest.TestCase):
         spec = build_period_spec(root, "month", "2026-07", date(2026, 8, 1))
         self.assertEqual(spec.period_id, "2026-07")
         self.assertEqual(len(spec.input_paths), 31)
-        self.assertTrue(str(spec.input_paths[0]).endswith("2026-07-01/facts.md"))
+        self.assertTrue(str(spec.input_paths[0]).endswith("2026/07/01/facts.md"))
         self.assertTrue(str(spec.facts_output).endswith("months/2026/2026-07/facts.md"))
         self.assertTrue(str(spec.baseline_path).endswith("months/2026/2026-06/facts.md"))
         self.assertEqual(spec.start.isoformat(), "2026-07-01T08:05:00+08:00")
@@ -451,8 +451,8 @@ class CollectionTests(unittest.TestCase):
                     manifest = {
                         "status": status, "date": "2026-08-16",
                         "period": {"start": start.isoformat(), "end": end.isoformat()},
-                        "facts_output": str(root / "logs/days/2026/08/2026-08-16/facts.md"),
-                        "analysis_output": str(root / "logs/days/2026/08/2026-08-16/analysis.md"),
+                        "facts_output": str(root / "logs/days/2026/08/16/facts.md"),
+                        "analysis_output": str(root / "logs/days/2026/08/16/analysis.md"),
                     }
                     if profile is not None:
                         manifest["lark_profile"] = profile
@@ -716,7 +716,7 @@ class AutomationContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp)
             for day in (15, 16, 18):
-                path = bundle / f"days/2026/08/2026-08-{day}/facts.md"
+                path = bundle / f"days/2026/08/{day}/facts.md"
                 write_complete_fact(path, "day", f"2026-08-{day}")
                 if day == 16:
                     path.write_text(path.read_text().replace("coverage: complete", "coverage: partial"))
@@ -725,7 +725,7 @@ class AutomationContractTests(unittest.TestCase):
             self.assertEqual(result["blocked"], [])
             # Publishing later days does not hide a partial; repairing it does
             # remove it from subsequent runs without blocking other gaps.
-            repaired = bundle / "days/2026/08/2026-08-16/facts.md"
+            repaired = bundle / "days/2026/08/16/facts.md"
             write_complete_fact(repaired, "day", "2026-08-16")
             self.assertEqual(list_due_periods(bundle, "day", datetime(2026, 8, 20, 8, 6, tzinfo=TIMEZONE))["targets"],
                              ["2026-08-17", "2026-08-19"])
@@ -744,7 +744,7 @@ class AutomationContractTests(unittest.TestCase):
     def test_due_days_keeps_legacy_complete_windows(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp)
-            path = bundle / "days/2026/08/2026-08-14/facts.md"
+            path = bundle / "days/2026/08/14/facts.md"
             write_complete_fact(path, "day", "2026-08-14")
             path.write_text(path.read_text().replace("T08:05:00+08:00", "T00:00:00+08:00"))
             self.assertEqual(list_due_periods(bundle, "day", datetime(2026, 8, 17, 8, 6, tzinfo=TIMEZONE))["targets"],
@@ -753,7 +753,7 @@ class AutomationContractTests(unittest.TestCase):
     def test_due_days_resume_after_latest_stable_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"
-            first = bundle / "days" / "2026" / "08" / "2026-08-10" / "facts.md"
+            first = bundle / "days" / "2026" / "08" / "10" / "facts.md"
             write_complete_fact(first, "day", "2026-08-10")
 
             result = list_due_periods(
@@ -770,7 +770,7 @@ class AutomationContractTests(unittest.TestCase):
             previous = bundle / "weeks" / "2026" / "2026-W30" / "facts.md"
             write_complete_fact(previous, "week", "2026-W30")
             for target in [date(2026, 7, day) for day in range(25, 31)]:
-                day_path = bundle / "days" / "2026" / "07" / target.isoformat() / "facts.md"
+                day_path = bundle / "days" / "2026" / "07" / f"{target:%d}" / "facts.md"
                 write_complete_fact(day_path, "day", target.isoformat())
 
             result = list_due_periods(
@@ -781,7 +781,7 @@ class AutomationContractTests(unittest.TestCase):
             self.assertEqual(result["targets"], [])
             self.assertEqual(result["blocked"], ["2026-W31"])
 
-            friday = bundle / "days" / "2026" / "07" / "2026-07-31" / "facts.md"
+            friday = bundle / "days" / "2026" / "07" / "31" / "facts.md"
             write_complete_fact(friday, "day", "2026-07-31")
             result = list_due_periods(
                 bundle,
@@ -794,11 +794,11 @@ class AutomationContractTests(unittest.TestCase):
     def test_due_month_skips_partial_history_before_first_complete_month(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"
-            july = bundle / "days" / "2026" / "07" / "2026-07-26" / "facts.md"
+            july = bundle / "days" / "2026" / "07" / "26" / "facts.md"
             write_complete_fact(july, "day", "2026-07-26")
             _, _, august_days = month_dates(date(2026, 8, 1))
             for target in august_days:
-                path = bundle / "days" / "2026" / "08" / target.isoformat() / "facts.md"
+                path = bundle / "days" / "2026" / "08" / f"{target:%d}" / "facts.md"
                 write_complete_fact(path, "day", target.isoformat())
 
             result = list_due_periods(
@@ -818,7 +818,7 @@ class AutomationContractTests(unittest.TestCase):
             bundle = Path(tmp) / "logs"
             _, _, september_days = month_dates(date(2026, 9, 1))
             for target in september_days:
-                path = bundle / "days" / "2026" / "09" / target.isoformat() / "facts.md"
+                path = bundle / "days" / "2026" / "09" / f"{target:%d}" / "facts.md"
                 write_complete_fact(path, "day", target.isoformat())
 
             result = list_due_periods(
@@ -841,8 +841,8 @@ class AutomationContractTests(unittest.TestCase):
             with self.subTest(filename=filename):
                 text = (prompts / filename).read_text(encoding="utf-8")
                 self.assertIn("stage only the current report outputs", text)
-                self.assertIn("under `wiki/logs/`", text)
-                self.assertNotIn("git add -- wiki/logs data/daily_log", text)
+                self.assertIn("under `wiki/journal/`", text)
+                self.assertNotIn("git add -- wiki/journal data/daily_log", text)
                 self.assertIn("git diff --cached --check", text)
                 self.assertIn(subject, text)
                 self.assertIn("Do not push", text)
@@ -874,8 +874,8 @@ class AutomationContractTests(unittest.TestCase):
         runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
         self.assertIn("lifekernel-report.lock", runner)
         self.assertIn("flock 9", runner)
-        self.assertIn("git status --porcelain=v1 --untracked-files=all -- wiki/logs", runner)
-        self.assertNotIn("-- wiki/logs data/daily_log", runner)
+        self.assertIn("git status --porcelain=v1 --untracked-files=all -- wiki/journal", runner)
+        self.assertNotIn("-- wiki/journal data/daily_log", runner)
         self.assertIn("report Agent did not create a Git commit", runner)
         self.assertIn("report Agent left uncommitted files", runner)
 
@@ -894,7 +894,7 @@ class AggregationCleanupTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.project = Path(temporary.name)
-        self.bundle = self.project / "wiki/logs"
+        self.bundle = self.project / "wiki/journal"
         self.facts = self.bundle / "months/2026/2026-09/facts.md"
         self.analysis = self.facts.with_name("analysis.md")
         write_complete_fact(self.facts, "month", "2026-09")
@@ -954,7 +954,7 @@ class OkfTests(unittest.TestCase):
     def test_daily_v2_facts_without_inherited_section_pass_bundle_validation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp)
-            path = bundle / "days/2026/08/2026-08-16/facts.md"
+            path = bundle / "days/2026/08/16/facts.md"
             write_complete_fact(path, "day", "2026-08-16")
             source = bundle / "evidence/source.md"
             source.parent.mkdir()
@@ -973,7 +973,7 @@ class OkfTests(unittest.TestCase):
     def test_valid_bundle_and_generated_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"
-            concept = bundle / "days" / "2026" / "07" / "2026-07-26" / "facts.md"
+            concept = bundle / "days" / "2026" / "07" / "26" / "facts.md"
             source = bundle / "evidence" / "source.md"
             concept.parent.mkdir(parents=True)
             source.parent.mkdir(parents=True)
@@ -1008,7 +1008,7 @@ Claim.[source](../../../../evidence/source.md)
             root_index = (bundle / "index.md").read_text(encoding="utf-8")
             month_index = (concept.parent.parent / "index.md").read_text(encoding="utf-8")
             self.assertIn('okf_version: "0.2"', root_index)
-            self.assertIn("2026-07-26", month_index)
+            self.assertIn("[26](26)", month_index)
             self.assertFalse((concept.parent / "index.md").exists())
 
     def test_evidence_markdown_is_not_an_okf_concept(self) -> None:
@@ -1136,7 +1136,7 @@ Claim.[raw]({raw.as_posix()})
             citation_lines = []
             for day in range(20, 25):
                 period_id = f"2026-07-{day:02d}"
-                daily = bundle / "days" / "2026" / "07" / period_id / "facts.md"
+                daily = bundle / "days" / "2026" / "07" / period_id[-2:] / "facts.md"
                 daily.parent.mkdir(parents=True, exist_ok=True)
                 daily.write_text(
                     f"""---
@@ -1156,12 +1156,12 @@ x-lifekernel:
                 source_lines.extend(
                     [
                         f"  - id: {source_id}",
-                        f"    resource: ../../../days/2026/07/{period_id}/facts.md",
+                        f"    resource: ../../../days/2026/07/{period_id[-2:]}/facts.md",
                     ]
                 )
                 citation_lines.append(
                     f"Claim {day}.[{source_id}]"
-                    f"(../../../days/2026/07/{period_id}/facts.md)"
+                    f"(../../../days/2026/07/{period_id[-2:]}/facts.md)"
                 )
 
             weekly = bundle / "weeks" / "2026" / "2026-W30" / "facts.md"
@@ -1323,7 +1323,7 @@ x-lifekernel:
     def test_custom_sections_are_mapped_without_rewriting_content(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "logs"
-            report_dir = bundle / "days" / "2026" / "08" / "2026-08-11"
+            report_dir = bundle / "days" / "2026" / "08" / "11"
             report_dir.mkdir(parents=True)
             analysis = report_dir / "analysis.md"
             analysis.write_text(

@@ -36,8 +36,8 @@ sources:
 | 二值分割与五级分割的当前结果 | [分割研究](cyanobacteria/segmentation.md) |
 | 图片、标签快照、权重、预测和报告在哪里 | [数据与实验产物位置](cyanobacteria/data/artifacts.md) |
 | 怎样使用标注工作台与分割编辑器 | [工作台](cyanobacteria/annotation/workspace.md)、[分割操作](cyanobacteria/annotation/segmentation-editor.md)、[判级参照](cyanobacteria/annotation/reference-stars.md) |
-| 相关论文、方法和原因分析 | [蓝藻研究资料](../research/cyanobacteria/)、[领域论文脉络](../research/cyanobacteria/literature.md) |
-| 开题、专利及合作项目汇报 | [学业与开题规划](hhu-masters-research-planning.md)、[专利资料](../research/cyanobacteria/patent/)、[交付与汇报](cyanobacteria/delivery-and-report.md) |
+| 相关论文、方法和原因分析 | [蓝藻研究资料](cyanobacteria)、[领域论文脉络](../topics/computer-vision/bloom-vision-literature.md) |
+| 开题、专利及合作项目汇报 | [学业与开题规划](hhu-masters-research-planning.md)、[专利资料](cyanobacteria/patent)、[交付与汇报](cyanobacteria/delivery-and-report.md) |
 
 ## 当前研究状态
 
@@ -54,12 +54,12 @@ sources:
 ## 研究中仍需回答的问题
 
 - 固定专家后，路由怎样在新日期上取得稳定收益；最新小试的具体结论与继续条件见[日期折外对照](cyanobacteria/experiments/nima-date-oof-a10024.md)。
-- 重度样本的独立原图与日期较少，标签修订会改变指标；现有证据见[重度标签复核](../research/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)。
+- 重度样本的独立原图与日期较少，标签修订会改变指标；现有证据见[重度标签复核](../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)。
 - 混合轻重区域如何形成整图等级，局部等级与整图覆盖怎样对应；本人已确认的判据和待确认项见[标签字典](cyanobacteria/data/labels-and-versions.md)。
 - 合成场景上的专家互补能在多大程度上迁移到真实天气与采集变化；历史分割与当前分类分别回查[实验总表](cyanobacteria/experiments/catalog.md)。
 
 ## 资料维护
 
-当前摘要放在本页、分类页和分割页；每项独立实验由详细实验页维护配方、结果、选模与限制，汇总表注明评价条件并链接原文。方法调研和原因分析放在研究目录；按日期保留的旧方案、上线记录和试验过程从[历史记录](cyanobacteria/history/)及[标注历史](cyanobacteria/annotation/history/)回查。
+当前摘要放在本页、分类页和分割页；每项独立实验由详细实验页维护配方、结果、选模与限制，汇总表注明评价条件并链接原文。方法调研和原因分析放在研究目录；按日期保留的旧方案、上线记录和试验过程从[历史记录](cyanobacteria/history)及[标注历史](cyanobacteria/annotation/history)回查。
 
 新增实验沿用已有运行目录名称，关联训练标签、评分标签、来源划分、选模规则、种子、代码版本和产物位置。标签或评分口径变化时另列比较。源图及同源变体的数量同时保留；测试集的使用范围按每项实验记录。

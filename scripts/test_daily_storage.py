@@ -135,7 +135,7 @@ class DailyMetadataTests(unittest.TestCase):
         target = date(2026, 10, 19)
         with patch.multiple(daily_storage, TMP_ROOT=tmp_root, LOCAL_ROOT=local_root, OBJECT_ROOT=prefix), \
                 patch.object(daily_storage, "_main_project", return_value=main) as owner:
-            day = daily_evidence_dir(worktree / "wiki/logs", target)
+            day = daily_evidence_dir(worktree / "wiki/journal", target)
             self.assertEqual(day, worktree / local_root / "2026/10/19")
             path = day / "review/manifest.json"
             daily_storage.save_metadata(path, {"state": "awaiting_user"})

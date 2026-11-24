@@ -12,7 +12,7 @@ standard modes. Disabling Lite therefore no longer restores the top-level
 `instructions` field. An isolated binary request capture and synthetic requests
 to the currently configured provider confirmed this distinction. Current
 findings, evidence limits, and maintenance guidance live in the
-[instruction compatibility record](../../wiki/research/codex-instruction-override-compatibility.md).
+[instruction compatibility record](../../wiki/topics/codex/instruction-override.md).
 
 The remainder describes the workaround verified on **0.147.0 in August 2026**.
 

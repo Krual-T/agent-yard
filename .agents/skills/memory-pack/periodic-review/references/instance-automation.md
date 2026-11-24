@@ -16,7 +16,9 @@
 
 周复盘采用既有周六至周五窗口，月与年按完整目标周期回看。日期边界复用 `report_common` 的 `latest_completed_week`、`previous_month`、`latest_completed_year` 及 `period_window_for_id`；以 Asia/Shanghai 解释。定时入口只处理最近一个到期周期，用户指定范围时按当前请求。
 
-直接使用该时期的相关 Wiki、既有复盘和定点回查材料，连接跨期变化。缺少日报或月报时按实际材料说明缺口，不调用旧 `prepare_period.py` 将下级完整报告作为前置条件。已存在本期 `review.md` 时先恢复，不覆盖本人补充，不重复成稿。输出位置沿用 `wiki/logs/weeks/YYYY/YYYY-Www/review.md`、`months/YYYY/YYYY-MM/review.md`、`years/YYYY/review.md`。
+直接使用该时期的相关 Wiki、既有复盘和定点回查材料，连接跨期变化。缺少日报或月报时按实际材料说明缺口，不调用旧 `prepare_period.py` 将下级完整报告作为前置条件。已存在本期 `review.md` 时先恢复，不覆盖本人补充，不重复成稿。输出位置沿用 `wiki/journal/weeks/YYYY/YYYY-Www/review.md`、`months/YYYY/YYYY-MM/review.md`、`years/YYYY/review.md`。
+
+周复盘同时执行 [Wiki整理](../AGENTS.md#wiki整理)中的 ingest 接续、主题提炼与流水整理；月复盘执行其中的明确结项归档与已核验暂存清理。整理结果及恢复入口写在本次 review 中，正文、引用和生成导航一并验证提交。
 
 ## 中断与历史处理
 

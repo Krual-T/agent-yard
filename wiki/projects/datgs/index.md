@@ -2,14 +2,19 @@
 
 ## 目录
 
+* [2026-10-26-customer-configuration](2026-10-26-customer-configuration/)
+* [2026-11-19-wiki-storage-ingest-agent](2026-11-19-wiki-storage-ingest-agent/)
 * [ai4ss](ai4ss/)
 * [incidents](incidents/)
 * [knowledge-base-v2](knowledge-base-v2/)
 * [nanwang](nanwang/)
+* [training](training/)
 
 ## 文档
 
+* [AI4SS 前端结构、重复实现与组件边界分析](2026-11-02-ai4ss-client-architecture.md) - 按既有Page与组件惯例收敛AI4SS，保留界面及原TypeScript基线；相同逻辑复用，同语义协议差异升级或原地兼容
 * [AI4SS 开发同步（2026年11月2日）](2026-11-02-development-sync.md) - 回顾10月26日至11月1日的会话底层、产品页面和研究流程联调，附会前环境更新与后续分工建议
+* [AI4SS 与共享对话能力的目标目录及迁移清单](2026-11-03-ai4ss-target-structure.md) - 对照AI4SS引入前与迁入后的目录，记录PR1339移除顶层agent-conversation、共享运行能力及定制客户端UI的最终实现
 * [AI4SS 开发进展与历史入口](ai4ss-development-plan.md) - AI4SS最近进展的专题入口及10月27—31日设计、集成和验收历史
 * [AI4SS 前端页面与组件约定](ai4ss-frontend-components.md) - 前端页面与组件约定及历史；5000／5006的当前部署来源统一见对话与搜索页
 * [AI4SS 前端接口复用与 mock 开发约定](ai4ss-frontend-contract.md) - 复用DARPA会话客户端；FE4与E/D已交独立PR，补充压缩上下文后的继续与重发拒绝边界及断流恢复约定

@@ -17,6 +17,7 @@ from report_common import (
     RESERVED_MARKDOWN,
     archived_source_path,
     _object_reference,
+    day_output_paths,
     daily_evidence_dir,
     load_evidence_manifest,
     parse_frontmatter,
@@ -84,14 +85,7 @@ def expected_concept_path(
     try:
         if period == "day":
             target = date.fromisoformat(period_id)
-            return (
-                bundle
-                / "days"
-                / str(target.year)
-                / f"{target.month:02d}"
-                / period_id
-                / filename
-            ).resolve()
+            return day_output_paths(bundle, target)[0].with_name(filename).resolve()
         if period == "week":
             match = re.fullmatch(r"(\d{4})-W\d{2}", period_id)
             if not match:
@@ -166,7 +160,7 @@ def validate_concept(path: Path, bundle: Path, *, check_objects: bool = True) ->
     local_sources: list[Path] = []
     source_records: list[tuple[dict[str, Any], Path | str]] = []
     archived_sources: list[Path] = []
-    project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+    project = bundle.parent.parent if bundle.name in {"journal", "logs"} and bundle.parent.name == "wiki" else bundle.parent
     sources = data.get("sources", [])
     if sources and not isinstance(sources, list):
         errors.append(f"sources must be a list: {path}")
@@ -435,7 +429,7 @@ def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tup
                 if resource.startswith("s3://"):
                     archived_resources[resource] = None
     if not errors and archived_resources:
-        project = bundle.parent.parent if bundle.name == "logs" and bundle.parent.name == "wiki" else bundle.parent
+        project = bundle.parent.parent if bundle.name in {"journal", "logs"} and bundle.parent.name == "wiki" else bundle.parent
         try:
             stat_archived_resources(project, archived_resources)
         except (OSError, ValueError, KeyError, TypeError, StorageError) as exc:
@@ -445,7 +439,7 @@ def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tup
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate the LifeKernel OKF bundle")
-    parser.add_argument("--bundle", default="wiki/logs")
+    parser.add_argument("--bundle", default="wiki/journal")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     bundle = Path(args.bundle).resolve()

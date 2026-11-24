@@ -10,11 +10,12 @@ okf_version: "0.2"
 * [ideas](ideas/)
 * [identity](identity/)
 * [infrastructure](infrastructure/)
+* [journal](journal/)
 * [life](life/)
-* [logs](logs/)
 * [people](people/)
 * [projects](projects/)
-* [research](research/)
+* [sources](sources/)
+* [topics](topics/)
 
 ## 文档
 

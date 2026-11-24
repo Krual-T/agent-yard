@@ -32,7 +32,7 @@ class StoragePathTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.project = Path(self.temp.name)
-        self.bundle = self.project / "wiki/logs"
+        self.bundle = self.project / "wiki/journal"
         self.target = date(2026, 10, 17)
         self.day = daily_evidence_dir(self.bundle, self.target)
         self.run = self.day / "runs/fixture"
@@ -139,7 +139,7 @@ class StoragePathTests(unittest.TestCase):
             result = daily_review.load_evidence(self.project, self.bundle, self.target, self.run / "manifest.json")
         request.assert_not_called()
         self.assertEqual(result["draft_sources"][0]["path"], (self.run / "drafts/draft.md").relative_to(self.project).as_posix())
-        self.assertEqual(result["facts_output"], "wiki/logs/days/2026/10/2026-10-17/facts.md")
+        self.assertEqual(result["facts_output"], "wiki/journal/days/2026/10/17/facts.md")
         self.assertEqual(self.snapshot(), saved)
         self.assertEqual(resolve_stored_path(self.project, "/old-host/" + self.old_root + "/drafts/draft.md"), self.run / "drafts/draft.md")
 

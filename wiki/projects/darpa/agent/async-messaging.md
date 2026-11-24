@@ -46,13 +46,13 @@ sources:
     resource: conversation://codex/01a13fe2-b83b-7881-9470-2711ae953fd4
     author: human:tang-shaokun
   - id: langgraph-state-storage-20261015
-    resource: ../../../research/darpa/2026-10-15-langgraph-state-storage.md
+    resource: ../../../topics/agents/langgraph-state-storage.md
     author: system:jarvis
   - id: async-subagents-research-20261015
-    resource: ../../../research/darpa/2026-10-15-async-subagents-research.md
+    resource: ../../../topics/agents/async-subagents.md
     author: system:jarvis
   - id: async-turn-presentation-audit-20261015
-    resource: ../../../research/darpa/2026-10-15-async-turn-presentation-audit.md
+    resource: ../../../journal/investigations/2026/10/15/darpa/2026-10-15-async-turn-presentation-audit.md
     author: system:jarvis
   - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
     author: process:codex
@@ -132,7 +132,7 @@ XML 是模型收到的 `HumanMessage.content`，没有改变消息角色、优�
 
 ## 异步运行与界面记录
 
-2026-10-15，本人要求调研 Codex 主子智能体交互、同步等待和 LangChain／LangGraph 的异步支持，明确目标系统为 DARPA，随后授权实施并合入开发机 develop。确认操作为 `spawn_agent`、`send_message`、`wait_agent`、`cancel_agent`、`list_agents`；主子智能体共用 `immediate`／`after_current`，闲置时收信启动新一轮。每轮结束释放执行资源，保留 Thread、checkpoint 和成果。实现复用现有运行协调器，使用持久收件箱和会话级持续事件流；任务分支按本人要求改为 `dev/async-agent-messaging`。基础功能于当天合入开发机前后端 `develop`，14:43 按本人要求完成 `0051` 结构迁移、正式前端构建和两端重启；登录页与 API 入口通过检查，新接口已注册，沿用已有 Taskiq。初次部署依据见[异步子智能体调研与实施记录](../../../research/darpa/2026-10-15-async-subagents-research.md)；后续交互及事故修复见下文。进程意外退出后的自动续跑不在此次范围内。
+2026-10-15，本人要求调研 Codex 主子智能体交互、同步等待和 LangChain／LangGraph 的异步支持，明确目标系统为 DARPA，随后授权实施并合入开发机 develop。确认操作为 `spawn_agent`、`send_message`、`wait_agent`、`cancel_agent`、`list_agents`；主子智能体共用 `immediate`／`after_current`，闲置时收信启动新一轮。每轮结束释放执行资源，保留 Thread、checkpoint 和成果。实现复用现有运行协调器，使用持久收件箱和会话级持续事件流；任务分支按本人要求改为 `dev/async-agent-messaging`。基础功能于当天合入开发机前后端 `develop`，14:43 按本人要求完成 `0051` 结构迁移、正式前端构建和两端重启；登录页与 API 入口通过检查，新接口已注册，沿用已有 Taskiq。初次部署依据见[异步子智能体调研与实施记录](../../../topics/agents/async-subagents.md)；后续交互及事故修复见下文。进程意外退出后的自动续跑不在此次范围内。
 
 2026-10-15，本人进一步确认异步输入交互，并授权实施。运行时普通发送统一使用 `after_current`，本人明确要求去掉输入框右下角的发送方式选择下拉框；输入框上方显示动态待处理队列，不负责历史输入存档。队列使用 `status.pending_inputs`，其中 `status` 明确指 DARPA 会话状态对象／接口。再次编辑需等待服务端成功撤回，再将正文及附件返回输入框，同时保留已有草稿。引导修改同一输入为 `immediate`，立即在当前步骤下方显示用户气泡，标记本人选择的文案“待查看”；当前步骤后续输出继续显示在上方。输入进入下一次模型调用上下文后，同 ID 正式 Cell 替换该气泡。
 
@@ -144,9 +144,9 @@ XML 是模型收到的 `HumanMessage.content`，没有改变消息角色、优�
 
 本人随后要求子智能体使用原角色名，并可加 A、B、C 等后缀；明确暂时不提供用户向子智能体发送消息的界面，移除底部输入框；主输入框也去掉“发给主智能体”的提示行。前端提交 `b929ab33` 已合入开发机 `develop`：概览、列表与详情从启动记录读取原角色名，同角色按会话中的顺序添加字母后缀；子智能体详情只读，保留任务描述、协作消息与执行记录，移除用户发送、历史编辑、队列操作和提问回答入口。协作消息复用已有读取接口，区分主智能体、其他协作智能体和系统来源，展示等待交付、已交付或已取消。此项属于前端交互调整，未修改后端接口权限或数据库结构。类型检查、定向 ESLint、15 项异步协议检查及生产构建通过。等待当前业务执行结束后，于同日 21:49 完成前端更新与验证：前端进程 `2614236`，登录页、两份新版业务脚本及后端文档入口均返回 200；后端进程 `2357153` 保持运行，版本为 `6934c586`。没有运行浏览器截图验收。[本人要求与实施](conversation://codex/01a13d76-0931-7d12-acc7-503e434ec6c6/2026-10-15-ui)
 
-存储调研使用开发机真实 LangGraph 小图确认：同一 Thread 可以跨轮接续 State；外部 `aupdate_state` 会创建独立版本，运行中的图不会自动采用该更新。DARPA 的 `messages` 使用 DeltaChannel 增量保存及周期快照，新 checkpoint 不等于整份会话重复存储。动态队列可以存入 AgentState，但仍需处理收信与执行的同步。本次实现复用已有持久消息表，经 status 提供动态投影，没有更换存储方式或新增数据库迁移。机制、实验脚本与适用边界见 [State 与存储调研](../../../research/darpa/2026-10-15-langgraph-state-storage.md)。
+存储调研使用开发机真实 LangGraph 小图确认：同一 Thread 可以跨轮接续 State；外部 `aupdate_state` 会创建独立版本，运行中的图不会自动采用该更新。DARPA 的 `messages` 使用 DeltaChannel 增量保存及周期快照，新 checkpoint 不等于整份会话重复存储。动态队列可以存入 AgentState，但仍需处理收信与执行的同步。本次实现复用已有持久消息表，经 status 提供动态投影，没有更换存储方式或新增数据库迁移。机制、实验脚本与适用边界见 [State 与存储调研](../../../topics/agents/langgraph-state-storage.md)。
 
-Turn 展示与修订使用独立 Turn 元数据、逐轮状态和有序 Cells，保留空 Turn；通过 `turn_id + revision` 确认当前执行，旧 revision 的待处理输入继续留在队列。历史编辑按消息 ID 定位 checkpoint，保留目标之前的用户及内部输入与上下文；独立重试使用本轮完整输入，保留原输入 ID，重新确认采用状态。输入顺序沿当前 checkpoint 分支恢复，不用入队时间替代；摘要删除的输入也纳入恢复。checkpoint 恢复不撤销文件写入或其他外部工具副作用。四组原始问题及复现证据见[异步 Turn 展示核查](../../../research/darpa/2026-10-15-async-turn-presentation-audit.md)。
+Turn 展示与修订使用独立 Turn 元数据、逐轮状态和有序 Cells，保留空 Turn；通过 `turn_id + revision` 确认当前执行，旧 revision 的待处理输入继续留在队列。历史编辑按消息 ID 定位 checkpoint，保留目标之前的用户及内部输入与上下文；独立重试使用本轮完整输入，保留原输入 ID，重新确认采用状态。输入顺序沿当前 checkpoint 分支恢复，不用入队时间替代；摘要删除的输入也纳入恢复。checkpoint 恢复不撤销文件写入或其他外部工具副作用。四组原始问题及复现证据见[异步 Turn 展示核查](../../../journal/investigations/2026/10/15/darpa/2026-10-15-async-turn-presentation-audit.md)。
 
 同日排查本人提供的异常会话，确认两个相互关联的问题：后台 Task 继承父运行 Context，导致子事件进入父流、错误投影到不存在的 Turn，同时旧 metadata.run_id 使新输入被 LangGraph 误认为恢复已经完成的执行；未采用的初始输入在收尾重新入队，又放大为重复完成通知。修复使用独立 Context、真实 Thread/Turn 投影和初始输入防重领，并在消费异常或取消时显式关闭图流。原始会话、日志与 Langfuse 证据保存在上述核查记录中，业务会话数据未清理。
 

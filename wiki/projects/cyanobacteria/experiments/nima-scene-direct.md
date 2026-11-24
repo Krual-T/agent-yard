@@ -19,7 +19,7 @@ sources:
     title: Guo等关于现代神经网络的置信度校准与单参数温度缩放
   - resource: nima-router-probes.md
     title: 采用相同特征和训练日期的原始场景探针，以及损失与采样三种子对照
-  - resource: ../../../research/cyanobacteria/classification/routing/nima-final-validation-audit.md
+  - resource: ../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md
     title: 正式专家权重、数据划分、标签版本与验证导出
 ---
 

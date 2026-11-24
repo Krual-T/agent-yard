@@ -83,6 +83,6 @@ A100产物：/home/zhoujunyu/tsk-deeplab-full-v121-20261120。full-<method>/保�
 
 上一轮21:15冻结70张，43张训练、2025-04-17的27张验证，按日期隔离，按验证水面mIoU选best。四组best为第9／17／11／11轮。本轮全量训练使用上述新协议。
 
-[评价指标调研](../../../research/cyanobacteria/segmentation/ordinal-metrics.md)保存旧快照的AMAE、mIoU、Macro-Dice、QWK、均衡大跨度错误、逐级召回、空间CS、统一解码和RPS。原生解码下，基线mIoU27.19%、AMAE0.947，CORN21.78%、0.812；有序中位数补算后基线29.20%、0.874，CORN保持21.78%、0.812。0级与稀有4级存在明显问题，旧实验未确定综合优胜组。
+[评价指标调研](../../../topics/computer-vision/ordinal-segmentation-metrics.md)保存旧快照的AMAE、mIoU、Macro-Dice、QWK、均衡大跨度错误、逐级召回、空间CS、统一解码和RPS。原生解码下，基线mIoU27.19%、AMAE0.947，CORN21.78%、0.812；有序中位数补算后基线29.20%、0.874，CORN保持21.78%、0.812。0级与稀有4级存在明显问题，旧实验未确定综合优胜组。
 
 旧产物保存在R740 /data1/tsk/cyanobacteria_mae/deeplab-annotation-pilot-20261120及A100同名目录。最初六类诊断、仅#932的编辑试用稿及旧页面作为历史保留；正式v1.2.1已使用本轮全量训练初稿。
