@@ -1,12 +1,12 @@
 ---
 type: Technical Design
 title: DARPA 解析流程迁入 DATGS 的技术设计
-description: 固定11月24日最新源码，完整迁入解析器选择、OCR、Office、音频、URL、图片增强与父子分块，贯通资料与知识素材两个入口
+description: 11月24日已在开发机实现资料与知识素材共享DARPA解析，记录源码对照、真实OCR与模型、长任务和权限验证，以及提交门禁阻塞
 tags: [datgs, ai4ss, darpa, parsing, ocr, technical-design]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T16:50:57+08:00
+  at: 2026-11-24T18:51:09+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
@@ -29,6 +29,14 @@ sources:
   - id: trace-guidance
     resource: https://langfuse.com/docs/observability/best-practices
     title: 11月24日读取的现行追踪文档，用于规划复用现有观测入口
+  - id: implementation-validation
+    resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
+    author: agent:jarvis
+    title: 本人确认开始实施后，开发机隔离工作树的源码、真实服务、数据库、worker与前端验证
+  - id: side-chat-handoff
+    resource: conversation://codex/01a20cde-ae46-7512-9301-7646bd63b257
+    author: agent:jarvis
+    title: 分支会话已停止写入；主任务核对交接与实际文件后完成差异整合
 ---
 
 # DARPA 解析流程迁入 DATGS 的技术设计
@@ -50,19 +58,40 @@ sources:
 
 “1:1”的验收单位是同一份输入、同一有效配置和同一份上游实际产物：选用引擎、请求参数、Markdown、资产字节、分块正文及边界、父子关系、警告和错误类别应一致。两套产品的业务 ID、资源位置、任务标识和索引后端通过适配处理。模型的独立请求存在输出波动，精确比较使用已保存的真实响应，同时保留两端真实服务验收。
 
-本次交付为设计；应用代码、数据库、服务和线上配置尚未修改。普通聊天附件、审验助手以及 Wiki 抽取算法是相邻消费者，本次只处理它们因知识库解析结果变化而必须适配的契约。
+本人确认“开始改，改之前同步最新代码”后，已完成前后端实现及定向验证。普通聊天附件、审验助手以及 Wiki 抽取算法是相邻消费者，本次处理它们因知识库解析结果变化而必须适配的契约。应用改动尚未提交、发起PR、合并或部署，状态与证据见下节。
+
+## 实施状态与验证（2026-11-24）
+
+开发位置为 `fayu-dev-tsk`。后端任务工作树是 `/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-parsing-parity`，前端是同级 `datgs-frontend/darpa-parsing-parity`，分支均为 `user/tangshaokun/darpa-parsing-parity`。开工前重新抓取最新 `develop`，后端基线为 `4da97c4e`，前端为 `7adcce71`；收尾再次抓取，两端远端均未变化。后端后续修正在 `darpa-parsing-review-fixes` 隔离验证，再将28份差异整合回任务工作树，125份任务文件逐字节一致。
+
+资料与知识素材已共用 `KnowledgeParsingService`。默认PDF和图片选择PaddleOCR-VL，Office选择AnyDoc，整篇Markdown沿用源父子分块及图片OCR/描述；URL、手动文本、ASR配置、通用下载、无页码引用、源块关系、两库迁移及专用Celery worker已接入。素材原件、文字说明与每份附件独立保存处理标识和首次开始时间。有效配置变化重置在途任务身份与失败次数；同配置恢复保留身份，并续期有效暂存资源，移除已过期或删除项。
+
+消费端使用祖先有效且正文非空的叶子证据。原始父块和空白块保留；素材、Wiki及历史图片读取支持UUID和handle，并校验实际来源及版本绑定。重解析后的回收保留历史仍引用的图片。原文写入与VFS统一按知识库到原文的顺序加锁；重复上传相同文件按文件指纹、主张和引文去重，分块ID继续用于定位。独立源码收尾复核通过。
+
+各验证组有重叠，按组记录：
+
+- 固定DARPA `2dee7cfd` 独立对照：480组整篇分块配置、12个真实格式输入、21类失败边界均无差异；比较Markdown、sections、警告、资产字节、块边界及关系，仅规范化随机ID和等长handle。
+- 真实外部服务3项通过：混合两页PDF的Paddle OCR与同任务恢复、图片OCR/VLM、公开音频ASR。3条Langfuse trace已核对模型、用量和父子关系，未额外保存原文或凭据。
+- 真实prefork/Redis长任务运行850.754秒后落库，续租有效，期间默认队列资源回收约0.08秒完成；该长任务的Paddle边界使用本地协议模拟器。四输入的真实进程接管与最终回收另有1项通过。
+- 整合后的素材38项、配置与恢复7项通过；新增图片权限40个业务组合及14个旧消费者有有效通过记录；原文审查92个不同用例、VFS并发及回归30项、重复来源23项通过。
+- 前端17个文件123项测试与AI4SS类型检查通过，ESLint无错误。未执行浏览器交互、构建或共享服务重启，前端按仓库要求保留未提交改动。
+- PostgreSQL实际执行迁移、历史数据和模式核对；达梦完成离线SQL检查，真实达梦连接与运行未验证。
+
+后端完整提交门禁未通过：干净 `origin/develop` 自身有110项测试规范错误，任务树剩81项，按规则、路径、作用域和消息比较新增错误为0。遵循开发协作规则保留现场，未绕过门禁提交或推送。根因包括既有测试docstring、私有接口和文本断言等规范违规；原始对照为任务树 `.test-impact/parsing-final-gate-comparison.json`，完整门禁日志同目录。定向业务测试通过与提交门禁失败分别记录。
+
+共享部署环境未修改。上线前仍须准备Paddle地址、凭据和可信源，确认视觉/转写模型目录及移除目标 `.env` 中过时的 `KNOWLEDGE_SUMMARY_MODEL_ID`；真实服务测试使用显式加载的已授权配置及合成/公开样本。LibreOffice、Java和解析Python依赖已在开发机验证，运行环境需保持这些依赖。
 
 ## 固定版本与当前缺口
 
-2026年11月24日已抓取远端目标分支。源码通过固定提交读取，避免把开发机主工作区的旧 HEAD 当作最新代码。
+2026年11月24日设计初次核查的DATGS后端/前端分别为 `d33a52f7`、`5c6b87b4`；实施前再次抓取，使用下表基线。源码通过固定提交读取。
 
 | 对象 | 主机与仓库 | 基线 |
 | --- | --- | --- |
 | DARPA 后端 | `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend` | `main@2dee7cfd0fedb431bbe06623b038cac61873791b` |
-| DATGS 后端 | `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend` | `develop@d33a52f7c81d5cec0704c2fb085872f4b7368800` |
-| DATGS 前端 | `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend` | `develop@5c6b87b451a25818415bafd39ac136101e8cd073` |
+| DATGS 后端 | `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend` | `develop@4da97c4ee93b01193b24c03fd1659ff86c275a55` |
+| DATGS 前端 | `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend` | `develop@7adcce71d645f90df5162fa61ddb0c76e4a14647` |
 
-DARPA 路径下文以 `app/modules/knowledge/` 为根；DATGS 后端以 `app/modules/agent/applications/ai4ss/knowledge/` 为根。新实现从重新抓取的 `develop` 创建独立工作树，若基线变化，先检查本设计所列消费者。
+DARPA 路径下文以 `app/modules/knowledge/` 为根；DATGS 后端以 `app/modules/agent/applications/ai4ss/knowledge/` 为根。以下缺口表记录实施前的差异，处理结果以本页实施状态为准。
 
 | 当前事实 | 代码依据 | 本次处理 |
 | --- | --- | --- |
@@ -288,6 +317,6 @@ AnyDoc清理失败的`ParserCleanupError`必须传播并记录；不能只取消
 
 复用目标`app/core/observability.py`的Langfuse客户端及现有LLM追踪，保留目标`langfuse>=4.14.1,<4.16`的lockfile解析版本，本次不改SDK版本。按[现行文档](https://langfuse.com/docs/observability/best-practices)关联一次解析及其引擎、分块、VLM/ASR调用，记录稳定操作名、版本、processing_id、模型、耗时、用量及错误阶段；API Key、原始文件字节和业务正文不额外进入日志。普通运维仍可从数据库任务状态和日志定位错误，追踪关闭不影响解析。
 
-本设计已核查固定源码、配置模型、现有测试和真实消费者；此前已用本地PDF触发条件确认扫描页遗漏。**本轮尚未实施迁入、执行迁入测试或调用真实OCR/模型服务。** 上述验收均为实施门槛，实际部署地址、凭据可用性、模型服务和目标依赖兼容性在实现的隔离环境确认。
+已按固定源码实现迁入，并执行本页记录的精确对照、真实OCR/模型服务、持久化、队列、权限和前端定向验证。上述样本表继续作为验收标准；当前尚未验证的真实达梦、浏览器交互与部署条件见实施状态。
 
-独立技术审阅：v1（274行）初审需修改；v2已定向复核多输入身份、阅读权限、父子块启停、ASR标识及既有resource.handle五项修订与关联规则，设计通过。本轮未实施应用改动或执行迁入测试，实际行为按上述验收门槛验证。
+独立技术审阅：v1（274行）初审需修改；v2定向复核多输入身份、阅读权限、父子块启停、ASR标识及既有resource.handle五项修订后通过。实现审查发现并修正handle下载、Wiki历史资产绑定、配置失败预算及VFS锁顺序等问题；收尾复核通过。

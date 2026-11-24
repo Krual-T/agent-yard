@@ -6,7 +6,7 @@ tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T16:50:57+08:00
+  at: 2026-11-24T18:51:09+08:00
 sources:
   - id: implementation-20261106
     resource: knowledge-base-v2/implementation-2026-11-06.md
@@ -57,7 +57,7 @@ sources:
 | 文件格式 | 核查实际支持的格式及处理方式，重点看CSV、Excel等数据文件；陈泽对当前支持范围有疑问，要求补齐这一环 | 00:06:57—00:09:16 |
 | 整体构建流程 | 通读现有流程，检查资料处理、知识抽取和构建的安排是否合理 | 00:08:57—00:09:16 |
 
-11月24日下午，本人进一步明确要求将DARPA解析逻辑1:1迁入DATGS。已按最新源码整理[解析迁入技术设计](knowledge-base-v2/darpa-parsing-migration-design.md)，覆盖界面“资料”与“知识素材”两个入口，以及格式、引擎、OCR、图片增强、分块、配置、引用和失败恢复。资料承接上传的原始文件，知识素材承接收藏的对话选段、笔记与Agent产物；后者仍在使用，方案已修正“新原文、旧素材”的混淆叫法。当前为方案阶段，应用代码尚未实施。此前OCR迁入遗漏及来源提交见[核查记录](knowledge-base-v2/wiki-generation-and-concurrency.md#pdf-ocr的迁入历史2026-11-24核查)。
+11月24日下午，本人进一步明确要求将DARPA解析逻辑1:1迁入DATGS，并确认开始实施、开工前同步最新代码。资料与知识素材已在开发机独立工作树共用DARPA解析，接入默认Paddle OCR、Office、URL、手动文本、音频配置、图片增强及源分块；真实OCR/模型、长任务恢复、资源权限及前端定向验证通过。完整实现、基线与验收记录见[解析迁入设计与实施状态](knowledge-base-v2/darpa-parsing-migration-design.md#实施状态与验证2026-11-24)。后端提交门禁被仓库既有测试规范错误阻断，前后端改动均未提交、合并或部署。资料承接原始文件，知识素材承接收藏的对话选段、笔记与Agent产物，两个入口均保留。此前OCR迁入遗漏及来源提交见[核查记录](knowledge-base-v2/wiki-generation-and-concurrency.md#pdf-ocr的迁入历史2026-11-24核查)。
 
 会前10:24，本人已发出六类组织提案：`sources/`文献与原始资料、`concepts/`构念与概念、`theories/`理论框架、`methods/`研究方法与数据、`claims/`带语境的论断、`debates/`学术争鸣与Gap。提案强调概念多重定义与操作化、论断的样本／地区／年份／证据条件，以及相互矛盾论断对应的研究缺口。该消息作为社科方案输入保存，录制中没有逐项确认六个目录或字段。[本人提案](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8071)
 
