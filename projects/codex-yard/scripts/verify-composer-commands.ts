@@ -87,34 +87,38 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
   const editor = () => page!.locator('main [data-codex-composer="true"]').first();
+  const replaceDraft = async (text: string) => {
+    await editor().press('ControlOrMeta+a'); await editor().press('Backspace');
+    if (text) await page!.keyboard.insertText(text);
+  };
   const menu = () => page!.getByRole('dialog', { name: 'Composer commands', exact: true });
   const option = (name: string) => menu().getByRole('option', { name, exact: true });
   const choose = async (query: string, name: string) => {
-    await editor().fill('/' + query);
+    await replaceDraft('/' + query);
     await option(name).click();
   };
   await editor().waitFor({ timeout: 60000 });
   await waitFor(async () => (await editor().getAttribute('contenteditable')) === 'true', 'editor');
-  await editor().fill('/');
+  await replaceDraft('/');
   await option(skillName).waitFor();
   await page.screenshot({ path: join(evidence, 'slash-desktop.png') });
-  await editor().fill('/status');
+  await replaceDraft('/status');
   await waitFor(async () => await menu().getByRole('option').count() === 1 && await option('Status').isVisible(), 'status filtering');
   await editor().press('ArrowDown'); await editor().press('Enter');
   await page.getByRole('dialog', { name: 'Conversation status' }).waitFor();
   assert.equal(bodies.length, 0, 'Choosing a command must not send a model request');
   await page.getByRole('dialog', { name: 'Conversation status' }).getByRole('button', { name: 'Close' }).click();
-  await editor().fill('Keep this unsent draft /sta');
+  await replaceDraft('Keep this unsent draft /sta');
   await menu().waitFor(); await editor().press('Escape');
   await menu().waitFor({ state: 'hidden' });
   assert.equal(await editor().innerText(), 'Keep this unsent draft /sta');
   await editor().press('Home');
   await menu().waitFor({ state: 'hidden' });
-  await editor().fill('/tmp/example/file.txt');
+  await replaceDraft('/tmp/example/file.txt');
   await menu().waitFor({ state: 'hidden' });
   checks.push('Slash filtering, arrow/Enter selection and Escape retain the draft; paths stay literal and commands do not send messages.');
 
-  await editor().fill('Keep this draft');
+  await replaceDraft('Keep this draft');
   await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
   await option('Files and folders').waitFor();
   assert.equal(await menu().getByRole('searchbox').count(), 0);
@@ -147,7 +151,7 @@ try {
   for (const name of ['folder-one.txt', 'folder-two.txt']) await page.getByRole('button', { name: 'Preview ' + name, exact: true }).waitFor();
   checks.push('Files and folder selection upload actual bytes through the existing attachment pipeline; MCP opens its existing host page.');
 
-  await editor().fill('/composer-menu-fixture');
+  await replaceDraft('/composer-menu-fixture');
   await option(skillName).waitFor(); await editor().press('Tab');
   await editor().locator('[data-skill-name="composer-menu-fixture"]').waitFor();
   await editor().press('End'); await page.keyboard.insertText(' Follow the selected skill.');
@@ -160,7 +164,7 @@ try {
   deferConfig = true;
   await page.goto(app.url + '/', { waitUntil: 'commit' });
   await editor().waitFor();
-  await editor().fill('/status'); await option('Status').waitFor();
+  await replaceDraft('/status'); await option('Status').waitFor();
   await waitFor(() => heldConfig.length > 0, 'delayed composer settings');
   deferConfig = false; heldConfig.splice(0).forEach(release => release()); configIds.clear();
   await waitFor(() => page!.locator('.yard-source-model-trigger-group button[aria-haspopup="menu"]').isEnabled(), 'loaded model settings');
@@ -169,7 +173,7 @@ try {
   checks.push('A slash menu opened before project settings load remains usable after the real config reply arrives.');
   await choose('plan', 'Plan mode');
   await page.getByRole('button', { name: 'Turn off plan mode', exact: true }).waitFor();
-  await editor().fill('Plan the composer fixture task.');
+  await replaceDraft('Plan the composer fixture task.');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await page.waitForURL(url => (url.searchParams.get('initialRoute') ?? url.pathname).startsWith('/local/'));
   await waitFor(() => bodies.length >= 2, 'new plan request');
@@ -194,16 +198,16 @@ try {
   checks.push('Compact calls the real backend and records a native contextCompaction item.');
 
   holdNext = true;
-  await editor().fill('HOLD_COMPOSER_TURN');
+  await replaceDraft('HOLD_COMPOSER_TURN');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await waitFor(() => !!releaseHeld, 'running turn');
-  await editor().fill('/compact'); await option('Compact').waitFor();
+  await replaceDraft('/compact'); await option('Compact').waitFor();
   assert.equal(await option('Compact').isDisabled(), true);
   const count = bodies.length;
   await editor().press('Enter');
   assert.equal(await editor().innerText(), '/compact');
   assert.equal(bodies.length, count);
-  await editor().press('Escape'); await editor().fill('');
+  await editor().press('Escape'); await replaceDraft('');
   await page.getByRole('button', { name: 'Stop generating', exact: true }).click();
   releaseHeld?.(); releaseHeld = undefined;
   checks.push('A running task disables Compact; Enter cannot send the disabled command or create another request.');
@@ -223,7 +227,7 @@ try {
   const directoryPicker = await keyboardFolder;
   assert.equal(await directoryPicker.element().getAttribute('webkitdirectory'), '');
   await directoryPicker.setFiles(folder);
-  await editor().fill('/status');
+  await replaceDraft('/status');
   await option('Status').waitFor();
   await page.screenshot({ path: join(evidence, 'slash-mobile-dark.png') });
   const slashBox = await menu().boundingBox();
