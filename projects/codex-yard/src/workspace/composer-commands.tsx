@@ -39,7 +39,7 @@ export function useComposerCommands({ editor, anchor, scope, cwd, hostId, disabl
   const key = JSON.stringify([scope, hostId, cwd]), current = useRef(key);
   current.current = key;
   const opened = !!menu;
-  useEffect(() => { setMenu(undefined); setCatalog(undefined); dismissed.current = undefined; }, [key]);
+  useEffect(() => { setMenu(undefined); setCatalog(undefined); dismissed.current = undefined; }, [scope, hostId]);
   useEffect(() => {
     if (!opened) return;
     let active = true;

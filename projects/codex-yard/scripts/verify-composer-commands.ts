@@ -68,6 +68,21 @@ try {
     args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   page = await context.newPage();
+  let deferConfig = false;
+  const configIds = new Set<string>(), heldConfig: (() => void)[] = [];
+  await page.routeWebSocket('**/native-host', socket => {
+    const backend = socket.connectToServer();
+    socket.onMessage(bytes => {
+      const message = JSON.parse(String(bytes));
+      if (deferConfig && message.type === 'mcp-request' && message.request?.method === 'config/read') configIds.add(message.request.id);
+      backend.send(bytes);
+    });
+    backend.onMessage(bytes => {
+      const message = JSON.parse(String(bytes));
+      if (deferConfig && message.type === 'mcp-response' && configIds.has(message.message?.id)) heldConfig.push(() => socket.send(bytes));
+      else socket.send(bytes);
+    });
+  });
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
   const editor = () => page!.locator('main [data-codex-composer="true"]').first();
@@ -135,8 +150,16 @@ try {
   await page.getByText('Composer fixture response 1', { exact: true }).waitFor();
   checks.push('A real CLI loads the selected skill, including a path with spaces, parentheses and Chinese characters.');
 
+  deferConfig = true;
   await page.goto(app.url + '/', { waitUntil: 'commit' });
   await editor().waitFor();
+  await editor().fill('/status'); await option('Status').waitFor();
+  await waitFor(() => heldConfig.length > 0, 'delayed composer settings');
+  deferConfig = false; heldConfig.splice(0).forEach(release => release()); configIds.clear();
+  await waitFor(() => page!.locator('.yard-source-model-trigger-group button[aria-haspopup="menu"]').isEnabled(), 'loaded model settings');
+  await option('Status').click();
+  await page.getByRole('dialog', { name: 'Conversation status' }).getByRole('button', { name: 'Close' }).click();
+  checks.push('A slash menu opened before project settings load remains usable after the real config reply arrives.');
   await choose('plan', 'Plan mode');
   await page.getByRole('button', { name: 'Turn off plan mode', exact: true }).waitFor();
   await editor().fill('Plan the composer fixture task.');
