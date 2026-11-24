@@ -16,6 +16,31 @@ const requestHeading = '\n\n## My request:\n';
 const pastedRequest = '\n\nPasted text contains the user\'s request.\n';
 const imageNote = '\nImage attachment: true';
 
+export type ComposerSkill = { name: string; path: string };
+export function skillMentionMarkup(skill: ComposerSkill) {
+  return '[$' + skill.name + '](' + encodeURI(skill.path).replaceAll('(', '%28').replaceAll(')', '%29') + ')';
+}
+export function skillMentionSegments(text: string): (string | ComposerSkill)[] {
+  const segments: (string | ComposerSkill)[] = [];
+  let end = 0;
+  for (const match of text.matchAll(/\[\$([^\s\[\]]+)\]\(([^\s()]+)\)/g)) {
+    try {
+      const path = decodeURIComponent(match[2]!);
+      if (/^(?:\/|[A-Za-z]:[\\/])/.test(path) && /[\\/]SKILL\.md$/.test(path) && !/[\x00-\x1f]/.test(path)) {
+        if (end < match.index) segments.push(text.slice(end, match.index));
+        segments.push({ name: match[1]!, path });
+        end = match.index + match[0].length;
+      }
+    } catch { /* Incomplete or invalid references stay ordinary text. */ }
+  }
+  if (end < text.length) segments.push(text.slice(end));
+  return segments;
+}
+export function composerSkills(text: string): ComposerSkill[] {
+  return [...new Map(skillMentionSegments(text).flatMap(segment =>
+    typeof segment === 'string' ? [] : [[segment.path, segment] as const])).values()];
+}
+
 export function composerInput(text: string, attachments: readonly PromptAttachment[] = []) {
   const listed = attachments.filter(attachment => !attachment.generatedImage);
   const mentioned = listed.filter(attachment => !attachment.pastedText);
@@ -25,7 +50,8 @@ export function composerInput(text: string, attachments: readonly PromptAttachme
   const prompt = listed.length ? section(prefix, mentioned) + section(pastedPrefix, pasted) + (mentioned.length ? documentNote : '') +
     (pasted.length && !text.trim() ? pastedRequest : requestHeading + text + '\n') : text;
   return [{ type: 'text', text: prompt, text_elements: [] },
-    ...attachments.filter(attachment => attachment.image).map(attachment => ({ type: 'localImage' as const, path: attachment.path }))] as const;
+    ...attachments.filter(attachment => attachment.image).map(attachment => ({ type: 'localImage' as const, path: attachment.path })),
+    ...composerSkills(text).map(skill => ({ type: 'skill' as const, ...skill }))] as const;
 }
 
 export function attachedPrompt(text: string): { text: string; attachments: PromptAttachment[] } {
@@ -71,9 +97,15 @@ export function editablePrompt(item: ThreadItemSummary) {
   if (text.length !== 1 || typeof text[0].text !== 'string' ||
       Array.isArray(text[0].text_elements) && text[0].text_elements.length) return;
   const prompt = attachedPrompt(text[0].text);
+  const referencedSkills = new Set(composerSkills(prompt.text).map(skill => skill.path));
   return { ...prompt, hasFiles: !!prompt.attachments.length || parts.some(part => part.type === 'image' || part.type === 'localImage'),
-    input: (value: string) => parts.map(part => part === text[0]
-      ? { ...part, text: composerInput(value, prompt.attachments)[0].text, text_elements: [] } : part) };
+    input: (value: string) => {
+      const input = composerInput(value, prompt.attachments), skills = composerSkills(value);
+      const replaced = new Set([...referencedSkills, ...skills.map(skill => skill.path)]);
+      return [...parts.flatMap(part => part.type === 'skill' && typeof part.path === 'string' && replaced.has(part.path) ? []
+        : [part === text[0] ? { ...part, text: input[0].text, text_elements: [] } : part]),
+      ...skills.map(skill => ({ type: 'skill', ...skill }))];
+    } };
 }
 
 export type EditablePrompt = NonNullable<ReturnType<typeof editablePrompt>>;

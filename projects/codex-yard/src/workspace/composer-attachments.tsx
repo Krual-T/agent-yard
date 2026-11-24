@@ -1,6 +1,6 @@
 import { Download, FileText, LoaderCircle, Paperclip, RotateCw, Undo2, X } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
-import { lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { pastedTextRestoreLimit, type PastedText, type PromptAttachment } from './composer-input.ts';
 import { stageComposerFile } from './host.ts';
 import { attachmentOutput, attachmentUrl, outputFileUrl, type OutputFile } from './output-types.ts';
@@ -99,31 +99,21 @@ export function useComposerAttachments(scope: string, hostId: string) {
     add, addPastedText, readPastedText, retry, remove, restore, replaceGenerated };
 }
 
-export function AttachmentPicker({ add, disabled, picker }: { add(files: File[]): void; disabled: boolean; picker: RefObject<HTMLInputElement | null> }) {
-  const id = useId();
-  const menu = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+export function AttachmentPicker({ add, disabled, picker, folderPicker, open, opened }: {
+  add(files: File[]): void; disabled: boolean; picker: RefObject<HTMLInputElement | null>;
+  folderPicker: RefObject<HTMLInputElement | null>; open(): void; opened: boolean;
+}) {
   function selected(event: ChangeEvent<HTMLInputElement>) {
     add(Array.from(event.currentTarget.files ?? []));
     event.currentTarget.value = '';
   }
   return <>
     <button type="button" aria-label="Add files and more" title="Add files and more" className="yard-source-add-context"
-      data-composer-navigation-target="add-context" aria-haspopup="dialog" aria-expanded={open} popoverTarget={id} disabled={disabled}
-      onClick={event => {
-        const body = event.currentTarget.closest('[data-composer-body]')?.getBoundingClientRect();
-        if (menu.current && body) Object.assign(menu.current.style, { left: body.left + 'px',
-          bottom: innerHeight - body.top + 4 + 'px', width: body.width + 'px' });
-      }}><WorkspaceIcon name="addContext" /></button>
-    <div id={id} ref={menu} popover="auto" role="dialog" aria-label="Add files and more"
-      className="yard-source-add-panel rounded-3xl bg-surface text-default"
-      onToggle={event => setOpen(event.newState === 'open')}>
-      <p>Add</p>
-      <button type="button" onClick={() => { menu.current?.hidePopover(); picker.current?.click(); }}>
-        <Paperclip size={14} aria-hidden="true" /><span>Files and folders</span>
-      </button>
-    </div>
+      data-composer-navigation-target="add-context" aria-haspopup="dialog" aria-expanded={opened} disabled={disabled}
+      onClick={open}><WorkspaceIcon name="addContext" /></button>
     <input type="file" hidden multiple ref={picker} onChange={selected} />
+    <input type="file" hidden multiple ref={folderPicker} onChange={selected}
+      {...{ webkitdirectory: '' } as Record<string, string>} />
   </>;
 }
 

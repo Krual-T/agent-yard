@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attachedPrompt, composerInput, editablePrompt, promptImages } from '../src/workspace/composer-input.ts';
+import { attachedPrompt, composerInput, editablePrompt, promptImages, skillMentionMarkup } from '../src/workspace/composer-input.ts';
+
+test('chosen skills reach Codex as native inputs and survive draft and queue text round trips', () => {
+  const skill = { name: 'review-code', path: '/project/中文 skills/review (code)/SKILL.md' };
+  const text = skillMentionMarkup(skill) + ' Check the changes. ' + skillMentionMarkup(skill);
+  const file = { name: 'input.txt', path: '/uploads/input.txt', image: false };
+  const input = composerInput(text, [file]);
+  assert.deepEqual(input.slice(1), [{ type: 'skill', ...skill }]);
+  const restored = attachedPrompt(input[0].text);
+  assert.deepEqual(composerInput(restored.text, restored.attachments), input);
+  const edit = editablePrompt({ id: 'skill-prompt', type: 'userMessage', content: [...input] });
+  assert.deepEqual(edit?.input(text), input);
+  assert.deepEqual(edit?.input('No skill needed.'), composerInput('No skill needed.', [file]));
+  assert.equal(composerInput('[$review-code](https://example.com/SKILL.md)').length, 1);
+  assert.equal(composerInput('[$review-code](/project/%00/SKILL.md)').length, 1);
+});
 
 test('the composer only adds paths and native localImage input for staged attachments', () => {
   const attachments = [

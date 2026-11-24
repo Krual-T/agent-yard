@@ -117,6 +117,22 @@ Pasted files are sent under `Files pasted by the user`; a paste-only submission
 states that the file contains the user's request. The full text remains in the
 file on the execution host. Reference documents keep their existing heading.
 
+## Composer commands
+
+Type `/` in the React composer or open **+** to search commands, enabled skills
+and installed plugins for the selected host and project. Use Up/Down and
+Enter/Tab to choose, or Escape to dismiss. Model and Permissions open the existing
+pickers; Plan and Chat change collaboration mode. Plan also applies to the first
+message of a new chat. Compact frees context in an idle, existing conversation.
+Status shows usage, MCP opens server settings, Goal opens the existing goal
+editor, and Init prepares an editable AGENTS.md request.
+
+The plus menu also selects files or uploads the files in a selected folder from
+the visiting device. Existing attachment limits and local/SSH transfers apply.
+Selecting a skill inserts a mention and sends Codex's native skill input, which
+survives drafts and queued messages. Skill and plugin discovery starts when the
+menu opens, and each list appears as soon as it is available.
+
 ## File previews
 
 Both workspaces preview `.docx`, `.xlsx`, `.pptx` and PDF using checked-in rendering engines. The React workspace isolates Word content in a frame with scripts disabled, and provides PDF page navigation, selectable text and zoom. CSV, TSV and XLSM use the workbook renderer; saved notebook cells and outputs have a read-only preview. Markdown (`.md` and `.markdown`) and HTML provide Preview / Source controls. Code and text, including TeX source, support highlighting, find and line navigation. HTML opens in a sandboxed page; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 64 MiB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.
