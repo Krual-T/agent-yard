@@ -6,7 +6,7 @@ tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T17:21:34+08:00
+  at: 2026-11-24T17:51:49+08:00
 sources:
   - id: darpa-paddle-introduction
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/commit/4832b9716ed926b960f28f995bd378069c3a4992
@@ -141,6 +141,10 @@ sources:
 正文Map会跳过标成图片、表格、图注等类型的块及识别出的图注行；若表格转写被标成正文，仍可能进入。因此抽取质量需连同解析结果一起检查。profile用于整篇定位，Wiki来源摘要保存分节要点，二者共用前置摘要；Wiki主题Map仍然另读正文。Wiki向量用于构建时的候选匹配，用户侧Wiki搜索当前仍是词法匹配。
 
 共享摘要的具体交接：将文档X的阅读批次记为A₁…Aₙ，各批的结构化摘要记为S₁…Sₙ。`source_summary_topic()`使用`claims = [claim for batch in mapped for claim in batch]`，按批次顺序将所有要点及证据放进一个文档级对象S_X。profile读取S_X的要点，再由模型生成简短概括与导航；Wiki将同一个S_X加入发布候选，按小节渲染成来源摘要页。`prepare_source_wiki()`另行输入原文批次的证据窗口提取主题。HTML已补充[Sᵢ汇集与后续去向](../../../../tmp/ai4ss-knowledge-build-20261124/index.html#shared-summary)，区分代码汇集、模型概括、来源页渲染和原文主题提取。
+
+长文入模边界：S_X的要点及证据随批次数累积。`build_profile_index()`将相邻同标题的要点归节后，使用`source_sections[:40]`及每节`claims[:6]`组装模型输入；这是摘要小节数量，与原文页数或阅读批次数不同。用固定提交中的真实组装方法处理41节、每节7条要点的合成输入，得到40节、240条入模要点；第41节及各节第7条未进入profile请求。实验只捕获入模数据，未调用模型或修改业务状态。该截取会使后部独有内容缺少进入导读的依据；S_X的完整要点仍被保留为来源摘要候选。
+
+改造建议尚未实施：保留带证据的完整分节要点；生成profile时按token预算逐层分组归纳，并保留摘要到来源的映射，验证后段结论、适用条件和限制的覆盖。通用递归汇总机制可参照[LlamaIndex TreeSummarize](https://developers.llamaindex.ai/python/framework-api-reference/response_synthesizers/tree_summarize/#treesummarize)，具体分组与输出预算仍需按本项目模型和质量目标评估。
 
 代码定位均相对于`app/modules/agent/applications/ai4ss/`：`knowledge/originals_service.py:103,350,482,509,556,684`；`knowledge/originals_parser.py:22,55`；`knowledge/originals_profile.py:83,137`；`knowledge/ingest_agent.py:533,609,713,731,1036,1114,1180`；`knowledge/ingest_wiki_plan.py:89`；`knowledge/repositories/originals_repository.py:976,1448`；`knowledge/repositories/wiki_repository.py:1514,1771,1956`；`tools/space_search_tools.py:150`。
 
