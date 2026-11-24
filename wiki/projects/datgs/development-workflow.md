@@ -6,7 +6,7 @@ tags: [datgs, development, branches, workflow]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-24T22:20:48+08:00
+  at: 2026-11-24T22:59:08+08:00
 sources:
   - id: parsing-deployment-20261124
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json
@@ -78,11 +78,11 @@ sources:
 | 服务 | 运行源码 | 提交与入口 |
 | --- | --- | --- |
 | API、解析/default worker及Beat | `/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-parsing-parity` | `ace93640af6bb6010b908d0d4b42b3514f7ff196`，API 5006 |
-| AI4SS前端 | `/home/tsk/projects/datgs/worktrees/datgs-frontend/darpa-parsing-parity` | `3ecdb0f34aea59483acaa55364d1a314c79b25fe`，[5000公网入口](http://182.92.185.42:5000/ai4ss) |
+| AI4SS前端 | `/home/tsk/projects/datgs/worktrees/datgs-frontend/darpa-parsing-parity` | `490d33630ed7dfa2f1abef3cc41c7c4c4bcda074`，[5000公网入口](http://182.92.185.42:5000/ai4ss) |
 
 提交前再次抓取远端，后端 `develop@4da97c4e`、前端 `develop@7adcce71` 均未变化。两棵运行工作树已用Git worktree lock标记，保留在原位；PR及评审状态统一见[解析交付记录](knowledge-base-v2/darpa-parsing-migration-design.md#提交与开发机运行)。
 
-前端通过 `yarn run build:customer ai4ss` 完成正式构建；首轮247.77秒，晚间按本人要求调整侧栏和移除素材管理页后再次构建，236.65秒完成。当前产物为 `.next-customers/ai4ss`，Build ID `0IwyBB4khG4DvBfbcyJee`；使用客户启动入口在5000监听，`/api`代理到5006。此次仅重启前端，API、解析/default worker和Beat的PID及启动令牌保持原值。API通过任务树原 `start.sh --api-only --skip-docker` 启动，另以原生CLI启动解析worker、default worker与Beat。解析worker实际监听 `ai4ss_parsing`，并发2，pool软硬超时均为0；首轮运行核验已有定时任务成功消费记录。
+前端通过 `yarn run build:customer ai4ss` 完成正式构建；最新侧栏主题修正构建耗时246.59秒。当前产物为 `.next-customers/ai4ss`，Build ID `1A4qz8Xkq3Yt3J4j4RjPN`；使用客户启动入口在5000监听，`/api`代理到5006。此次仅重启前端，API、解析/default worker和Beat的PID及启动令牌保持原值。API通过任务树原 `start.sh --api-only --skip-docker` 启动，另以原生CLI启动解析worker、default worker与Beat。解析worker实际监听 `ai4ss_parsing`，并发2，pool软硬超时均为0；首轮运行核验已有定时任务成功消费记录。
 
 原Redis broker 31上有另一主机的旧worker。本轮先核实181、182为空库，再将任务树API、worker与Beat统一配置为broker 181、result backend 182，cache仍为33。既有资料目录及登录私钥使用原主目录的持久路径，日志保存在任务树；OCR key仅在被Git忽略的0600环境文件中。默认VLM `dashscope/qwen3.8-flash` 与ASR `dashscope/qwen3-asr-flash` 均可从当前模型目录解析，凭据已配置。
 
@@ -90,7 +90,7 @@ sources:
 
 登录页、AI4SS页、后端OpenAPI及前端API代理返回200，匿名用户接口返回401；代理OpenAPI字节一致，21项静态资源与产物一致，公网标题和Build ID匹配。浏览器交互和DM实库未验收，前端构建的既有 `IconPieChart` 导出告警已记录在PR。
 
-运行回执和结构备份位于 `/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/`，晚间前端更新另存 `frontend-sidebar-build.json` 和 `frontend-sidebar-http.json`。维护本轮服务先读取该目录 `services.json`，核对源码路径、PID和启动令牌；API自己的PID在任务树 `.tmp/app.pid`，前端沿用 `.dev/frontend.lock` 与 `.dev/frontend.pid`。统一 `dev.sh` 仍管理原主目录版本，后续切换按实际运行位置操作。[部署回执](ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json)
+运行回执和结构备份位于 `/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/`；最新前端更新保存为 `frontend-caret-build.json`、`frontend-caret-http.json` 及 `frontend-caret-browser.json`，包含公开部署页面的侧栏测量和只读合成数据验证，截图同目录保存。维护本轮服务先读取该目录 `services.json`，核对源码路径、PID和启动令牌；API自己的PID在任务树 `.tmp/app.pid`，前端沿用 `.dev/frontend.lock` 与 `.dev/frontend.pid`。统一 `dev.sh` 仍管理原主目录版本，后续切换按实际运行位置操作。[部署回执](ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json)
 
 ## 11月19日：开发机前后端停服
 

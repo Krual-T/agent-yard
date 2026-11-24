@@ -6,7 +6,7 @@ tags: [datgs, ai4ss, darpa, parsing, ocr, technical-design]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T22:20:48+08:00
+  at: 2026-11-24T22:59:08+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
@@ -91,7 +91,7 @@ sources:
 
 ### 提交与开发机运行
 
-2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`；后端领先1个提交，前端后续侧栏调整后领先2个提交，两端落后0个提交，没有合并冲突。当前均为 `UNDER_REVIEW`；尚待评审批准，未合并。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
+2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`；后端领先1个提交，前端完成侧栏及主题修正后领先3个提交，两端落后0个提交，没有合并冲突。当前均为 `UNDER_REVIEW`；尚待评审批准，未合并。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
 
 本轮代码已从任务工作树启动。[开发机运行记录](../development-workflow.md#11月24日darpa解析开发环境启动)保存实际提交、5000/5006入口、专用worker、消息库隔离、历史迁移登记修正、数据数量及维护位置。
 
@@ -105,7 +105,9 @@ sources:
 
 旧素材管理页面、对话侧栏的管理跳转及对应URL映射已删除。收藏成功后关闭收藏弹窗，继续留在当前对话，素材列表按既有缓存刷新；空间资料页继续提供解析配置。旧页专有的编辑、Wiki设置及片段启停界面和对应页面测试随之退役。
 
-此次75项定向回归通过：8个测试文件65项，组件配置下选中10项，另36项因筛选未执行。类型检查通过，修改源码ESLint无error，CSS对照无新增Stylelint诊断；正式客户构建通过并更新开发机前端。颜色、缩进和悬停效果仍待浏览器人工验收。前端提交为 `3ecdb0f34aea59483acaa55364d1a314c79b25fe`，已推送同一PR；实际构建和运行版本见[开发机记录](../development-workflow.md#11月24日darpa解析开发环境启动)。
+首轮75项定向回归通过：8个测试文件65项，组件配置下选中10项，另36项因筛选未执行。本人随后截图指出左箭头重复、标题仍为黑色、右箭头距文字过远。定位到 `src/theme/ai4ss.css` 对首页侧栏 `summary` 另加左侧伪元素并覆盖模块颜色，首轮漏改了这一层。现已删除该伪元素，将客户主题标题改为灰色与常规字重；组件中的唯一折叠箭头紧跟标题，间隔6px，首页条目图标与空间名称左边界一致。
+
+这次修正重新运行侧栏及知识位置两份测试，共11项通过；类型检查、ESLint、diff检查通过，3份CSS对照无新增Stylelint诊断。Chromium读取已部署的公网正式页面，以只读合成空间、项目和素材拦截API：两种侧栏标题实际为 `#6b7380`，条目为 `#242830`，均无左侧伪元素或原生marker，每组只有一个箭头且距文字6px；项目折叠展开、新建弹窗打开取消、切换项目均通过。测量结果和两张截图保存在运行目录的 `frontend-caret-browser.json` 与 `frontend-caret-*.png`；此验证覆盖本次侧栏样式和交互。前端提交为 `490d33630ed7dfa2f1abef3cc41c7c4c4bcda074`，已推送同一PR并更新开发机；实际构建和运行版本见[开发机记录](../development-workflow.md#11月24日darpa解析开发环境启动)。
 
 ## 固定版本与当前缺口
 
