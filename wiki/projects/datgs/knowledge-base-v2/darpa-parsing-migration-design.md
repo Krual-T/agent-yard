@@ -79,7 +79,9 @@ sources:
 
 后端完整提交门禁未通过：干净 `origin/develop` 自身有110项测试规范错误，任务树剩81项，按规则、路径、作用域和消息比较新增错误为0。遵循开发协作规则保留现场，未绕过门禁提交或推送。根因包括既有测试docstring、私有接口和文本断言等规范违规；原始对照为任务树 `.test-impact/parsing-final-gate-comparison.json`，完整门禁日志同目录。定向业务测试通过与提交门禁失败分别记录。
 
-共享部署环境未修改。上线前仍须准备Paddle地址、凭据和可信源，确认视觉/转写模型目录及移除目标 `.env` 中过时的 `KNOWLEDGE_SUMMARY_MODEL_ID`；真实服务测试使用显式加载的已授权配置及合成/公开样本。LibreOffice、Java和解析Python依赖已在开发机验证，运行环境需保持这些依赖。
+同日按本人提供的新凭据，在后端解析工作树的 `.env` 配置Paddle地址、API key和可信源；配置文件权限为0600，并由Git忽略。完整 `load_settings` 加载通过，使用保存后的配置实际识别合成图片成功，耗时约2.3秒。工作树配置副本停用了已废弃的 `KNOWLEDGE_SUMMARY_MODEL_ID`；密钥与地址不写入本文或Git。验证回执位于任务树 `.test-impact/paddle-key-validation.json`。
+
+共享部署环境未修改，其旧版配置模型尚不接受新增的Paddle字段。上线时须同步配套代码与已验证的Paddle配置，确认视觉/转写模型目录；真实服务测试使用显式加载的已授权配置及合成/公开样本。LibreOffice、Java和解析Python依赖已在开发机验证，运行环境需保持这些依赖。
 
 ## 固定版本与当前缺口
 
