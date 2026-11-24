@@ -16,6 +16,7 @@ from report_common import (
     RESERVED_DIRECTORIES,
     RESERVED_MARKDOWN,
     archived_source_path,
+    _object_reference,
     daily_evidence_dir,
     load_evidence_manifest,
     parse_frontmatter,
@@ -136,7 +137,7 @@ def validate_v2_body(path: Path, period: str, concept_type: str, body: str) -> l
     return errors
 
 
-def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
+def validate_concept(path: Path, bundle: Path, *, check_objects: bool = True) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -145,11 +146,14 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
         return [str(exc)], warnings
     if not str(data.get("type", "")).strip():
         errors.append(f"missing type: {path}")
+    profile = data.get("x-lifekernel")
     generated = data.get("generated")
     if generated is not None and (
-        not isinstance(generated, dict) or not generated.get("by") or not generated.get("at")
+        not isinstance(generated, dict) or not generated.get("by")
+        or (profile is not None and not generated.get("at"))
     ):
-        errors.append(f"generated requires by and at: {path}")
+        required = "by and at" if profile is not None else "by"
+        errors.append(f"generated requires {required}: {path}")
     status = data.get("status", "stable")
     if status not in {"draft", "stable", "deprecated"}:
         errors.append(f"invalid status {status!r}: {path}")
@@ -157,6 +161,7 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
     if NON_COMMONMARK_CITATION_RE.search(body):
         errors.append(f"footnote-like citations are not CommonMark; use inline links: {path}")
 
+    generic_objects: dict[str, int | None] = {}
     source_ids: set[str] = set()
     local_sources: list[Path] = []
     source_records: list[tuple[dict[str, Any], Path | str]] = []
@@ -188,7 +193,12 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
             source_records.append((source, str(source["resource"])))
             if str(source["resource"]).startswith("s3://"):
                 try:
-                    archived_sources.append(archived_source_path(project, str(source["resource"])))
+                    resource = str(source["resource"])
+                    _object_reference(resource)
+                    if profile is not None:
+                        archived_sources.append(archived_source_path(project, resource))
+                    else:
+                        generic_objects[resource] = None
                 except (OSError, ValueError, KeyError, TypeError) as exc:
                     errors.append(f"invalid archived source ({exc}): {path}")
 
@@ -201,7 +211,11 @@ def validate_concept(path: Path, bundle: Path) -> tuple[list[str], list[str]]:
         if str(source["resource"]) not in cited_resources:
             warnings.append(f"source {source.get('id')!r} is not linked in body: {path}")
 
-    profile = data.get("x-lifekernel")
+    if check_objects and generic_objects:
+        try:
+            stat_archived_resources(project, generic_objects)
+        except (OSError, ValueError, KeyError, TypeError, StorageError) as exc:
+            errors.append(f"source object unavailable ({exc}): {path}")
     if profile is not None:
         if not isinstance(profile, dict):
             errors.append(f"x-lifekernel must be a mapping: {path}")
@@ -408,7 +422,7 @@ def validate_bundle(bundle: Path, selected: Iterable[Path] | None = None) -> tup
         if path.name in RESERVED_MARKDOWN:
             continue
         try:
-            concept_errors, concept_warnings = validate_concept(path, bundle)
+            concept_errors, concept_warnings = validate_concept(path, bundle, check_objects=False)
         except StorageError as exc:
             errors.append(str(exc))
             break
