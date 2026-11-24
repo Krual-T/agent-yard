@@ -1,12 +1,12 @@
 ---
 type: Technical Design
 title: DARPA 解析流程迁入 DATGS 的技术设计
-description: 11月24日已在开发机实现资料与知识素材共享DARPA解析，记录源码对照、真实OCR与模型、长任务和权限验证，以及提交门禁阻塞
+description: 11月24日DARPA解析迁入已提交并在开发机启动，后端PR1127与前端PR1463指向develop，待评审合入
 tags: [datgs, ai4ss, darpa, parsing, ocr, technical-design]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T18:51:09+08:00
+  at: 2026-11-24T21:34:02+08:00
 sources:
   - id: owner-request
     resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
@@ -19,7 +19,7 @@ sources:
   - id: datgs-source
     resource: command://ssh/fayu-dev-tsk/datgs-backend/d33a52f7c81d5cec0704c2fb085872f4b7368800
     author: project:datgs-backend
-    title: 最新origin/develop，包含11月24日服务类和依赖注入重构
+    title: 设计初查origin/develop，包含11月24日服务类和依赖注入重构
   - id: datgs-frontend
     resource: command://ssh/fayu-dev-tsk/datgs-frontend/5c6b87b451a25818415bafd39ac136101e8cd073
     author: project:datgs-frontend
@@ -37,6 +37,16 @@ sources:
     resource: conversation://codex/01a20cde-ae46-7512-9301-7646bd63b257
     author: agent:jarvis
     title: 分支会话已停止写入；主任务核对交接与实际文件后完成差异整合
+  - id: development-deployment-20261124
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json
+    author: agent:jarvis
+    title: 开发机运行版本、迁移、独立消息库、HTTP与PR状态核验
+  - id: backend-parsing-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127
+    title: DARPA解析与恢复流程后端develop PR
+  - id: frontend-parsing-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463
+    title: DARPA解析配置与通用原文预览前端develop PR
 ---
 
 # DARPA 解析流程迁入 DATGS 的技术设计
@@ -58,7 +68,7 @@ sources:
 
 “1:1”的验收单位是同一份输入、同一有效配置和同一份上游实际产物：选用引擎、请求参数、Markdown、资产字节、分块正文及边界、父子关系、警告和错误类别应一致。两套产品的业务 ID、资源位置、任务标识和索引后端通过适配处理。模型的独立请求存在输出波动，精确比较使用已保存的真实响应，同时保留两端真实服务验收。
 
-本人确认“开始改，改之前同步最新代码”后，已完成前后端实现及定向验证。普通聊天附件、审验助手以及 Wiki 抽取算法是相邻消费者，本次处理它们因知识库解析结果变化而必须适配的契约。应用改动尚未提交、发起PR、合并或部署，状态与证据见下节。
+本人确认“开始改，改之前同步最新代码”后，已完成前后端实现及定向验证。普通聊天附件、审验助手以及 Wiki 抽取算法是相邻消费者，本次处理它们因知识库解析结果变化而必须适配的契约。随后按本人要求提交推送、创建develop PR并启动开发机前后端，当前待评审合入，状态与证据见下节。
 
 ## 实施状态与验证（2026-11-24）
 
@@ -74,14 +84,20 @@ sources:
 - 真实外部服务3项通过：混合两页PDF的Paddle OCR与同任务恢复、图片OCR/VLM、公开音频ASR。3条Langfuse trace已核对模型、用量和父子关系，未额外保存原文或凭据。
 - 真实prefork/Redis长任务运行850.754秒后落库，续租有效，期间默认队列资源回收约0.08秒完成；该长任务的Paddle边界使用本地协议模拟器。四输入的真实进程接管与最终回收另有1项通过。
 - 整合后的素材38项、配置与恢复7项通过；新增图片权限40个业务组合及14个旧消费者有有效通过记录；原文审查92个不同用例、VFS并发及回归30项、重复来源23项通过。
-- 前端17个文件123项测试与AI4SS类型检查通过，ESLint无错误。未执行浏览器交互、构建或共享服务重启，前端按仓库要求保留未提交改动。
+- 前端17个文件123项测试与AI4SS类型检查通过，ESLint无错误；按后续授权完成AI4SS客户构建和开发机启动。页面、静态资源与API代理验证通过，浏览器交互尚待人工验收。
 - PostgreSQL实际执行迁移、历史数据和模式核对；达梦完成离线SQL检查，真实达梦连接与运行未验证。
 
-后端完整提交门禁未通过：干净 `origin/develop` 自身有110项测试规范错误，任务树剩81项，按规则、路径、作用域和消息比较新增错误为0。遵循开发协作规则保留现场，未绕过门禁提交或推送。根因包括既有测试docstring、私有接口和文本断言等规范违规；原始对照为任务树 `.test-impact/parsing-final-gate-comparison.json`，完整门禁日志同目录。定向业务测试通过与提交门禁失败分别记录。
+后端首轮完整提交门禁被既有测试规范阻断：干净 `origin/develop` 有110项错误，初始任务树剩81项，新增错误为0。随后按正式门禁要求修复23个测试及支持文件，使用公开入口、结构化断言和真实隔离数据库保留业务覆盖，规则、hook及baseline保持原样。83个不同选定场景均有最终通过记录，0跳过，首次失败和定向复跑日志保留；正式 `commit --staged` 门禁通过，测试规则扫描0 error。额外范围为原暂存任务之外的21个既有测试文件与1个共享测试工厂。初始对照为 `.test-impact/parsing-final-gate-comparison.json`，修复汇总为同目录 `commit-gate-policy-result.md`，正式门禁及提交日志为 `deployment-final-commit.log`。
+
+### 提交与开发机运行
+
+2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`，领先1个提交、落后0个提交，没有合并冲突。当前均为 `UNDER_REVIEW`；尚待评审批准，未合并。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
+
+本轮代码已从任务工作树启动。[开发机运行记录](../development-workflow.md#11月24日darpa解析开发环境启动)保存实际提交、5000/5006入口、专用worker、消息库隔离、历史迁移登记修正、数据数量及维护位置。
 
 同日按本人提供的新凭据，在后端解析工作树的 `.env` 配置Paddle地址、API key和可信源；配置文件权限为0600，并由Git忽略。完整 `load_settings` 加载通过，使用保存后的配置实际识别合成图片成功，耗时约2.3秒。工作树配置副本停用了已废弃的 `KNOWLEDGE_SUMMARY_MODEL_ID`；密钥与地址不写入本文或Git。验证回执位于任务树 `.test-impact/paddle-key-validation.json`。
 
-共享部署环境未修改，其旧版配置模型尚不接受新增的Paddle字段。上线时须同步配套代码与已验证的Paddle配置，确认视觉/转写模型目录；真实服务测试使用显式加载的已授权配置及合成/公开样本。LibreOffice、Java和解析Python依赖已在开发机验证，运行环境需保持这些依赖。
+原主目录的旧代码与环境文件保留；当前API及worker读取任务工作树中已验证的Paddle配置。启动后确认默认VLM与ASR模型可从现有目录解析且凭据已配置。真实服务测试使用显式加载的已授权配置及合成/公开样本。LibreOffice、Java和解析Python依赖已在开发机验证，运行环境需保持这些依赖。
 
 ## 固定版本与当前缺口
 

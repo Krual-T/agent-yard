@@ -1,13 +1,21 @@
 ---
 type: Decision Record
 title: DATGS 开发分支与交付约定
-description: 前后端以 develop 交付；11月19日开发机 AI4SS 5000 与 API 5006 已按本人要求停止
+description: 前后端以develop交付；11月24日开发机5000/5006已启动DARPA解析版本，配套PR待评审合入
 tags: [datgs, development, branches, workflow]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-19T00:49:22+08:00
+  at: 2026-11-24T21:34:02+08:00
 sources:
+  - id: parsing-deployment-20261124
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json
+    author: agent:jarvis
+    title: DARPA解析任务工作树的运行版本、迁移、消息库隔离、HTTP及PR检查
+  - id: owner-startup-and-pr-20261124
+    resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
+    author: human:tang-shaokun
+    title: 本人要求在开发机启动最新前后端，并提PR准备合并develop
   - id: develop-shutdown-20261119
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/services-stopped-20261119.json
     author: agent:jarvis
@@ -62,6 +70,27 @@ sources:
 2026-11-11，汤少坤要求重新部署本机环境并关闭 Celery。开发机统一入口 `/home/tsk/projects/datgs/scripts/dev.sh` 已改为默认向后端传入 `--api-only`，本机联调不自动启动 Celery Worker、Beat 或 Flower；原 `--api-only` 参数继续接受。需要 Celery 时按需使用后端原启动入口。[本人要求](conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed)
 
 常用更新命令为 `./scripts/dev.sh restart all --build`，默认前端 5000、API 5006。入口及运行状态属于开发机本地文件，不提交到子仓库；同目录 `scripts/AGENTS.md` 和帮助已同步。构建、重启前仍按通用规则检查任务与共享服务占用。四体裁此次合并与部署的实际版本、验证和遗留问题见[专报撰写 Team](../zhuanbao-writing-agent-team.md)。
+
+## 11月24日：DARPA解析开发环境启动
+
+按本人要求，从两棵 `darpa-parsing-parity` 任务工作树启动本轮已推送的代码。当前运行位置如下，原主目录及其环境文件保留。
+
+| 服务 | 运行源码 | 提交与入口 |
+| --- | --- | --- |
+| API、解析/default worker及Beat | `/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-parsing-parity` | `ace93640af6bb6010b908d0d4b42b3514f7ff196`，API 5006 |
+| AI4SS前端 | `/home/tsk/projects/datgs/worktrees/datgs-frontend/darpa-parsing-parity` | `faf60a56369419a89f68287b1945e9d80b7a7044`，[5000公网入口](http://182.92.185.42:5000/ai4ss) |
+
+提交前再次抓取远端，后端 `develop@4da97c4e`、前端 `develop@7adcce71` 均未变化。两棵运行工作树已用Git worktree lock标记，保留在原位；PR及评审状态统一见[解析交付记录](knowledge-base-v2/darpa-parsing-migration-design.md#提交与开发机运行)。
+
+前端通过 `yarn run build:customer ai4ss` 完成正式构建，247.77秒，产物为 `.next-customers/ai4ss`，Build ID `qEOTx2qKdBi44jaXcVngw`；使用客户启动入口在5000监听，`/api`代理到5006。API通过任务树原 `start.sh --api-only --skip-docker` 启动，另以原生CLI启动解析worker、default worker与Beat。解析worker实际监听 `ai4ss_parsing`，并发2，pool软硬超时均为0；定时任务已有成功消费记录，运行日志未见错误。
+
+原Redis broker 31上有另一主机的旧worker。本轮先核实181、182为空库，再将任务树API、worker与Beat统一配置为broker 181、result backend 182，cache仍为33。既有资料目录及登录私钥使用原主目录的持久路径，日志保存在任务树；OCR key仅在被Git忽略的0600环境文件中。默认VLM `dashscope/qwen3.8-flash` 与ASR `dashscope/qwen3-asr-flash` 均可从当前模型目录解析，凭据已配置。
+
+开发库原登记 `20261119_0001`，被Alembic按前缀匹配为原文修订 `20261119_0001_ai4ss_p1`，实库却没有原文表。逐表核对发现现有模型所需列齐全，仅缺10张后续表；保存public结构和版本登记后，将起点校正为已具备结构的 `20261116_0001` 与 `20261114_0001` 两条分支，再执行新增迁移至 `20261124_0002`。迁移前后素材60份、Wiki896页、资源124份、研究成果3份及版本5份等核对数量一致。
+
+登录页、AI4SS页、后端OpenAPI及前端API代理返回200，匿名用户接口返回401；代理OpenAPI字节一致，21项静态资源与产物一致，公网标题和Build ID匹配。浏览器交互和DM实库未验收，前端构建的既有 `IconPieChart` 导出告警已记录在PR。
+
+运行回执和结构备份位于 `/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/`。维护本轮服务先读取该目录 `services.json`，核对源码路径、PID和启动令牌；API自己的PID在任务树 `.tmp/app.pid`，前端沿用 `.dev/frontend.lock` 与 `.dev/frontend.pid`。统一 `dev.sh` 仍管理原主目录版本，后续切换按实际运行位置操作。[部署回执](ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json)
 
 ## 11月19日：开发机前后端停服
 
