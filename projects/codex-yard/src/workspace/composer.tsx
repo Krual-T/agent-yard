@@ -415,19 +415,20 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const status = unknownDelivery ? 'uncertain' : draftSource && preparations.length ? 'sending' : operationStatus;
   const [failure, setFailure] = useState<string>();
   const commandDisabled = status !== 'idle' || !!blocked || options.pending || !destinationKnown;
+  const settingsDisabled = !options.settings || !!draftSource && !stream;
   const commandItems: ComposerCommand[] = [
     { id: 'files', title: 'Files and folders', description: 'Attach files from this device', group: 'Add',
       run: () => attachmentPicker.current?.click() },
     { id: 'folder', title: 'Upload folder', description: 'Attach the files in a folder from this device', group: 'Add',
       run: () => folderPicker.current?.click() },
-    { id: 'model', title: 'Model', description: 'Choose a model and reasoning effort', disabled: !options.settings,
+    { id: 'model', title: 'Model', description: 'Choose a model and reasoning effort', disabled: settingsDisabled,
       run: () => toolbar.current?.model() },
-    { id: 'permissions', title: 'Permissions', description: 'Change approval and access settings', disabled: !options.settings,
+    { id: 'permissions', title: 'Permissions', description: 'Change approval and access settings', disabled: settingsDisabled,
       run: () => toolbar.current?.permissions() },
     { id: 'plan', title: options.mode === 'plan' ? 'Turn off plan mode' : 'Plan mode', description: 'Plan before making changes',
-      disabled: !!activeTurn || !options.settings, run: () => options.chooseMode(options.mode === 'plan' ? 'default' : 'plan') },
+      disabled: !!activeTurn || settingsDisabled, run: () => options.chooseMode(options.mode === 'plan' ? 'default' : 'plan') },
     { id: 'chat', title: 'Chat mode', description: 'Return to the default conversation mode',
-      disabled: !!activeTurn || !options.settings, run: () => options.chooseMode('default') },
+      disabled: !!activeTurn || settingsDisabled, run: () => options.chooseMode('default') },
     { id: 'status', title: 'Status', description: 'Show chat ID, context usage and rate limits',
       run: () => { setCommandDialog('status'); void usage.refresh(); } },
     { id: 'mcp', title: 'MCP', description: 'Show connected MCP servers', run: () => setCommandDialog('mcp') },
