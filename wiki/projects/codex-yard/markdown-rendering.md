@@ -1,13 +1,25 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月25日本机8765已部署带行号Markdown链接的预览切换修复，正式HTTP与HTTPS触控复验原文件通过；既有回复组件和预览修复见正文
+description: Markdown可用图片引用嵌入交互HTML，11月25日实现与独立验收完成、尚未部署；本机已上线的Markdown行号切换及既有渲染修复见正文
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-25T10:06:13+08:00'
+  at: '2026-11-25T12:37:48+08:00'
 sources:
+  - id: markdown-html-embed-request-20261125
+    resource: conversation://codex/01a210ed-4fb2-70c0-b81f-9ed883a5a2fa
+    author: human:tang-shaokun
+    title: 本人澄清希望Markdown文档像图片一样引用HTML组成的内容，在文件预览正文内呈现
+  - id: markdown-html-embed-implementation-20261125
+    resource: git://lifekernel/be9071e3/projects/codex-yard/src/workspace/message-markdown.tsx
+    author: agent:jarvis
+    title: HTML图片引用复用可视化组件，补齐右栏对话上下文，隐藏引用定义并保留源码和交互状态
+  - id: markdown-html-embed-validation-20261125
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-html-embeds-20261125/summary.json
+    author: agent:jarvis
+    title: 546项测试、17项可视化、桌面和窄屏Markdown及真实CLI本机和SSH运输夹具通过
   - id: markdown-line-link-implementation-20261125
     resource: git://lifekernel/df99f91c/projects/codex-yard/src/workspace/output-preview.tsx
     author: agent:jarvis
@@ -121,6 +133,18 @@ sources:
     author: agent:jarvis
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
+
+## Markdown 中嵌入交互 HTML（2026-11-25，已实现，尚未部署）
+
+本人要求在 Markdown 文档里像引用图片一样引用 HTML 图解，打开右侧文件预览就能在正文里看到并操作；该要求适用于已有文档和 Jarvis 编写的文档。
+
+实现采用 `![图解说明](./图解.html)`，也支持引用式图片写法。HTML 路径相对 Markdown 所在目录解析，保留文档的本机或已登记 SSH 主机。图解复用对话区的 `Visualization` 组件，提供相同样式、控件、展开、widgetState 保存及经确认的继续提问、外链操作。源码切换保留已挂载的页面；代码中的引用保持原样。嵌入沿用可视化的 5 MB 上限，独立 HTML 文件预览继续使用原有 64 MiB 上限。这是 Yard 的 Markdown 扩展，其他阅读器可能显示说明或图片加载失败。
+
+此前图片组件一律生成 `img`，HTML 引用无法显示；右栏工具面板另缺少主对话上下文，使文档中的可视化无法读取文件及恢复所属状态。提交 `be9071e3` 补齐 HTML 分派和右栏上下文，把含图解的段落分成文本与独立可视化块，同时隐藏引用定义。验收提交 `3c0d9de9` 等待移动端侧栏几何位置稳定后再截图。
+
+在屏蔽 `/usr/lib/chatgpt` 的环境中，提交后的干净源码离线安装、构建、类型检查及 546 项测试通过。17 项可视化验收覆盖嵌入、引用式写法、相对文档目录、交互、源码切换、展开、重新打开、文件浏览器、确认后向当前主对话提问、沙箱隔离和 402px 布局。1440px 明色与 390px 暗色的既有 Markdown 回归各 16 项通过；真实 CLI `0.169.1` 的本机检查 6 项、402px SSH 文件运输夹具 7 项通过，并以不同的本机／远端 HTML 内容确认主机归属。上述界面检查的页面异常均为 0，CLI 与 Markdown 回归的控制台错误也为 0。SSH 使用文件运输夹具，未以该结果代替实体 SSH 主机验收。
+
+本轮交付到 LifeKernel 本地 `main`，正式 Yard 尚未部署。用法见[项目说明](../../../projects/codex-yard/README.zh-CN.md)，截图、原触发条件复现与验收日志见[交付目录](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/)。
 
 ## 带行号的 Markdown 链接切预览仍显示源码（2026-11-25，已部署本机）
 
