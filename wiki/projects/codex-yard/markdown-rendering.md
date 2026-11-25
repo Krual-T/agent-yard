@@ -1,12 +1,12 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: Markdown可用图片引用嵌入交互HTML，11月25日实现与独立验收完成、尚未部署；本机已上线的Markdown行号切换及既有渲染修复见正文
+description: Markdown图片引用可嵌入交互HTML，11月25日已部署本机，编写文档的主动配图规则已补入presentation-style；含Markdown行号切换及既有渲染修复
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-25T12:37:48+08:00'
+  at: '2026-11-25T14:21:41+08:00'
 sources:
   - id: markdown-html-embed-request-20261125
     resource: conversation://codex/01a210ed-4fb2-70c0-b81f-9ed883a5a2fa
@@ -20,6 +20,18 @@ sources:
     resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-html-embeds-20261125/summary.json
     author: agent:jarvis
     title: 546项测试、17项可视化、桌面和窄屏Markdown及真实CLI本机和SSH运输夹具通过
+  - id: markdown-html-embed-skill-20261125
+    resource: git://lifekernel/2b85b3a5/.agents/skills/writing-pack/presentation-style/SKILL.md
+    author: agent:jarvis
+    title: 按理解需要主动为Markdown配图，使用相对HTML图片引用并随文档交付和验证
+  - id: markdown-html-embed-deployment-20261125
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-html-embeds-20261125/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 本机8765部署2b85b3a5，保留共享daemon、业务数据、通知与转发配置
+  - id: markdown-html-embed-live-validation-20261125
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/markdown-html-embeds-20261125/deployment/live-smoke.json
+    author: agent:jarvis
+    title: 正式HTTP与HTTPS实测Markdown相对HTML引用、交互、源码切换、展开、重新打开及402px布局共12项通过
   - id: markdown-line-link-implementation-20261125
     resource: git://lifekernel/df99f91c/projects/codex-yard/src/workspace/output-preview.tsx
     author: agent:jarvis
@@ -134,7 +146,7 @@ sources:
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
 
-## Markdown 中嵌入交互 HTML（2026-11-25，已实现，尚未部署）
+## Markdown 中嵌入交互 HTML（2026-11-25，已部署本机）
 
 本人要求在 Markdown 文档里像引用图片一样引用 HTML 图解，打开右侧文件预览就能在正文里看到并操作；该要求适用于已有文档和 Jarvis 编写的文档。
 
@@ -144,7 +156,13 @@ sources:
 
 在屏蔽 `/usr/lib/chatgpt` 的环境中，提交后的干净源码离线安装、构建、类型检查及 546 项测试通过。17 项可视化验收覆盖嵌入、引用式写法、相对文档目录、交互、源码切换、展开、重新打开、文件浏览器、确认后向当前主对话提问、沙箱隔离和 402px 布局。1440px 明色与 390px 暗色的既有 Markdown 回归各 16 项通过；真实 CLI `0.169.1` 的本机检查 6 项、402px SSH 文件运输夹具 7 项通过，并以不同的本机／远端 HTML 内容确认主机归属。上述界面检查的页面异常均为 0，CLI 与 Markdown 回归的控制台错误也为 0。SSH 使用文件运输夹具，未以该结果代替实体 SSH 主机验收。
 
-本轮交付到 LifeKernel 本地 `main`，正式 Yard 尚未部署。用法见[项目说明](../../../projects/codex-yard/README.zh-CN.md)，截图、原触发条件复现与验收日志见[交付目录](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/)。
+本人随后要求补上使用规则并重新部署。提交 `2b85b3a5` 在已有 [`presentation-style`](../../../.agents/skills/writing-pack/presentation-style/SKILL.md) 中明确：编写 Markdown 也按理解需要主动加入静态或交互图解，使用相对路径 HTML 图片引用，把可编辑 HTML 保存在稳定的文档资源目录，并在实际预览中验证。片段、样式与沙箱资源规范复用 `visualize`；跨阅读器交付提供静态图或 Mermaid 图及 HTML 链接。Skill 的 `quick_validate.py` 校验通过；正式 Yard 的 `skills/list` 强制刷新后，确认已启用仓库内这份 Skill，描述包含新增 Markdown 场景，见[运行时发现结果](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/deployment/skill-discovery.json)。
+
+14:17（UTC+8），本机正式 `8765` 从 `efa7e9dc` 切换至固定发布版本 `2b85b3a5`，网页 PID 为 `1301628`。发布源码从已提交的 `main` 导出，离线安装依赖，并在屏蔽 App 安装目录的环境中构建。共享 daemon `2220244`、CLI `0.169.1`、原数据目录、4 项定时任务、23 条历史、通知密钥与 2 台设备设置保留；3 条端口转发定义保留，切换前均未运行。HTTP、Tailscale HTTPS 首页及两侧共 10 个发布资源返回 200，资源与本次构建逐字节一致。
+
+正式 HTTP 明色桌面和 HTTPS 暗色触控模拟均从 Files 打开真实 Markdown 文件，完成相对 HTML 引用、按钮与滑杆、源码往返、展开关闭、重新打开后状态恢复及 402px 无横向溢出检查，共 12 项通过，页面异常、控制台错误和本站资源失败均为 0。交互值从默认 `20` 经按钮变为 `30`，滑杆设为 `7` 后显示 `70`，切换和重开后保留 `70`，窄屏再次操作变为 `80`。本次验收使用隔离浏览器，未发送模型请求；首次测试因文件浏览器隐藏 `.local` 而停在目录选择，已将夹具移至可见的 `tmp` 目录完成验收。发布首次尝试在停服前因健康请求连接关闭而退出，补充有限重试后完成切换。
+
+本轮已交付到 LifeKernel 本地 `main` 并部署本机。用法见[项目说明](../../../projects/codex-yard/README.zh-CN.md)，截图、原触发条件复现、验收日志、发布及回退来源见[交付目录](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/)；正式页面验证见[线上结果](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/deployment/live-smoke.json)。
 
 ## 带行号的 Markdown 链接切预览仍显示源码（2026-11-25，已部署本机）
 

@@ -62,6 +62,8 @@ generated:
 
 **后续回应与落实（2026-11-25）：** 本人要求把开发沟通总结和刚刚认可的实验说明分成两个 Markdown，供表达风格 Skill 引用为具体场景案例。已在 `presentation-style/references/` 创建[开发项目案例](../../.agents/skills/writing-pack/presentation-style/references/case-development.md)与[实验说明案例](../../.agents/skills/writing-pack/presentation-style/references/case-experiment.md)，并在 [Skill 入口](../../.agents/skills/writing-pack/presentation-style/SKILL.md#场景案例)按场景引用。维持分别组织说明的判断；本次明确授权将建议作为参考案例接入，开发说明的具体深度和理解效果继续通过实际任务调整。
 
+**模板试用与判断（补记，2026-11-25T13:35:28+08:00）：** 本人提出“透明化开发交付规范”，询问用它交付开发案例会怎样。模板要求披露方案偏离、代码与模型的能力边界、未验证项和临时方案，并将交付固定为改动清单、数据流、取舍与局限、验证证据、遗留项与接手入口五个板块。Jarvis已从开发机只读核对 `c8077f7a` 的文件差异和函数，将[原开发案例](../../.agents/skills/writing-pack/presentation-style/references/case-development.md#具体案例datgs-生成器迁入修正)按五块试排，保留历史交付时点与验证范围。Jarvis判断五块适合本案例，尤其有助于分开模型回放、集成回归和目标环境部署；“存在多个合理方案就暂停”会把日常工程取舍频繁上交，建议由助手在已知目标和授权内选择并说明，只有影响范围、资源投入、关键质量要求或本人偏好的实质取舍才暂停依赖部分。对于验证，建议逐项写明真实组件、替代响应和未实测范围。此轮为按本人提供的规范试用案例，整体强制规则尚未另行采用。
+
 ## 2026-11-25 · 帮蛋炒饭推进 ReID 时怎样分工
 
 记录时间：2026-11-25T00:11:08+08:00；来源：[本次日周合看会话](conversation://codex/01a20e3f-ad50-7572-95e3-beb7cb3db107)。写于询问之前。
