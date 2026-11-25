@@ -46,7 +46,7 @@ sources:
 
 11月24日本人要求使用孔星宇与qirz的标注重训初步模型，明确排除杜星宇，并要求调大batch、覆盖临时v1.3。DeepLab基线已用156张人标、batch32完成40轮全量训练；正式v1.3继承两人最新156份人标，导入其余1,044张预测，按等级归组。训练标签筛选、检查点、发布与核验见[本轮实验](experiments/deeplab-v13-20261124.md)。本轮沿用全量训练协议，验证与测试清单为空。
 
-同日补跑SORD＋Dice与EMD²＋Dice，同一156张快照、初值、batch32和40轮。SORD在训练集整图mIoU及Macro-MAE上领先，0、1级IoU降低，RPS升高；建议下一步用独立留出数据验证。完整配方、逐级结果与运行产物见[损失对照](../../journal/experiments/2026/11/24/cyanobacteria-sord-emd-dice.md)。
+同日补跑SORD＋Dice与EMD²＋Dice，同一156张快照、初值、batch32和40轮。SORD在训练集整图mIoU及Macro-MAE上领先，0、1级IoU降低，RPS升高；这轮记录训练拟合，后续185张的日期留出与五折测试见下文。完整配方、逐级结果与运行产物见[损失对照](../../journal/experiments/2026/11/24/cyanobacteria-sord-emd-dice.md)。
 
 11月24日晚新增29份可信人标后，本人确认合并185份、统一回v1.2，并将qirz全部进度与任务迁到tangshaokun。三组已按129张训练／56张验证的日期隔离划分完成batch32、各40轮训练，按验证mIoU选模；统一MAP的mIoU为CE35.0807%、SORD38.7882%、EMD²36.4971%。SORD的Macro-MAE较低、EMD²的重度Recall较高；来源、像素占比和七项指标见[185张留出验证](../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)。
 

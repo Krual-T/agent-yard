@@ -6,13 +6,16 @@ tags: [cyanobacteria, experiments, reproducibility]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-24T23:37:53+08:00'
+  at: '2026-11-25T23:36:22+08:00'
 sources:
   - resource: ../classification.md
   - resource: ../segmentation.md
   - resource: ../data/labels-and-versions.md
   - resource: ../data/artifacts.md
   - resource: ../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md
+  - resource: ../../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md
+  - resource: ../../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md
+  - resource: ../../../journal/experiments/2026/11/25/cyanobacteria-classification-ignore-five.md
 ---
 
 # 蓝藻实验总表
@@ -38,8 +41,11 @@ sources:
 | [首轮单次日期折外准备](nima-oof-pilot-20261122.md) | v1.1.1，训练内部另分教师与目标日期 | 原R740／迁移试跑被A100 batch24版本替代，保留设计和接续证据 |
 | [A100 batch24日期折外正式实验](nima-date-oof-a10024.md) | v1.1.1；正式同组三专家、25开发日／6,390变体 | 教师取末轮／折内最佳分别比较；G3 F1 79.50%／79.49%，直连79.49%，未达五折启动条件 |
 | [固定专家与八日公平性审计](../../../journal/experiments/2026/11/23/cyanobacteria/classification/routing/nima-within-pool-fairness.md) | 同组专家、同训练日、同开发图；主实验与事后补充分开 | 在样本内／严格折外专家各组比较直连、打分及改选，未见稳定改进 |
+| [11月25日排除五图及固定预测重评分](../../../journal/experiments/2026/11/25/cyanobacteria-classification-ignore-five.md) | 固定v1.1.2第19轮NIMA、既有专家和G3 → 当天v1.1.3标签 | 五图均不在710张验证来源，排除对验证指标影响为0；原图F1 92.2613%，同场景同专家的直连／G3为82.9320%／82.9422%，两种输入范围分开比较 |
 
-同一实验的双best对应不同权重时分别列出；上述损失筛选的最低Macro-MAE与最高F1也可以来自不同方法。三种子表示路由头随机性的重复，不等于三个日期折。最新实验的重度162变体来自18张原图、2个开发日期。
+同一实验的双best对应不同权重时分别列出；上述损失筛选的最低Macro-MAE与最高F1也可以来自不同方法。三种子表示路由头随机性的重复，不等于三个日期折。日期折外实验按v1.1.1计分时，重度162变体来自18张原图、2个开发日期；11月25日按v1.1.3重评分时，重度为19张原图、171个场景变体，真实支持随计分标签分别记录。
+
+11月25日晚，最新在线分类人标已接续为v1.1.4，旧版保留并标记弃用；训练与重评分继续按发生时的版本解释，未因改名重训或改变预测。工作台当前入口与来源说明见[版本状态](../annotation/version-visibility.md)。
 
 ## 二值分割与五级分割
 
@@ -55,6 +61,8 @@ sources:
 | [156张重训与v1.3覆盖](deeplab-v13-20261124.md) | 仅qirz和孔星宇人标；156张全量训练，无验证／测试 | batch32、CE＋Dice、固定40轮；v1.3继承156份可信人标，导入1,044张预测，排除杜的人标 |
 | [156张SORD／EMD＋Dice对照](../../../journal/experiments/2026/11/24/cyanobacteria-sord-emd-dice.md) | 同一156张、同初值，batch32固定40轮；训练集整图评分 | mIoU为CE73.7591%／SORD74.0749%／EMD73.0980%；SORD的Macro-MAE最低，后续日期留出对照已在下行185张实验完成 |
 | [185张三组损失与留出验证](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md) | 合并29份新增人标；129训练／56验证，日期隔离，seed42 | 三组batch32、各40轮完成；MAP mIoU为CE35.0807%／SORD38.7882%／EMD²36.4971%，完整七项指标见原记录 |
+| [185张整日期五折测试](../../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md) | 16日期，训练／内部验证／外层测试隔离；185张每图外层测试一次，seed42 | 三组共15次训练，batch32、各40轮；MAP mIoU折均值CE29.66%／SORD30.06%／EMD²28.39%，SORD训练拟合均值67.77%；合并混淆矩阵结果另列 |
+| [重度区域Copy-Paste五折对照](../../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md) | 固定上行日期划分和SORD基线；供体仅来自当前折训练日期，seed42 | A100 80GB、batch32、五次40轮，正式运行37分03秒；重度Recall折均值40.03%→51.26%，mIoU30.06%→28.92%，当前建议保留原SORD基线 |
 | [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 
 二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](..)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
