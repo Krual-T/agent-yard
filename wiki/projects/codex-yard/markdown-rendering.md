@@ -1,13 +1,21 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月23日本机8765已部署8类原生回复组件与特殊链接，19种指令和明暗样式对齐；原会话Word引用、预览及下载线上复验通过
+description: 11月25日定位带行号的Markdown链接切预览仍显示源码，桌面及触控模拟复现，待修复；既有原生回复组件和文件预览修复见正文
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-23T08:53:04+08:00'
+  at: '2026-11-25T09:38:49+08:00'
 sources:
+  - id: markdown-line-link-feedback-20261125
+    resource: conversation://codex/01a21054-c040-7ea1-a008-9b2cced5991b
+    author: human:tang-shaokun
+    title: Pad截图中level-1-text.md选择预览后仍显示行号与Markdown源码，要求排查
+  - id: markdown-line-link-diagnosis-20261125
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-markdown-diagnosis-20261125/result.json
+    author: agent:jarvis
+    title: 正式3335d31c构建资源的隔离触控及桌面复现，普通链接正常，带行号及行范围链接切预览失败
   - id: native-reply-feedback-20261123
     resource: conversation://codex/01a20415-8917-76c3-8a09-52ded964d421
     author: human:tang-shaokun
@@ -97,6 +105,16 @@ sources:
     author: agent:jarvis
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
+
+## 带行号的 Markdown 链接切预览仍显示源码（2026-11-25，待修复）
+
+本人提供Pad截图，`level-1-text.md`的“预览”按钮已选中，正文仍显示源码，第3行被选中，Go to line为3。使用本机正式部署`3335d31c`的固定源码与构建资源、同一文档内容及一次性协议夹具，在1440×900触控模拟（DPR 2）和桌面浏览器中均复现这一状态；本轮未直接控制Pad。
+
+原因位于`src/workspace/output-preview.tsx`：外层`FilePreview`根据链接行号首次打开源码，点击“预览”后把`source`切为false；内层`InlineFile`却额外要求`!file.line`才渲染Markdown。链接中的行号始终保留，内层继续返回`TextFileViewer`，使按钮状态与正文显示不一致。`fileFromLink`支持的`:3`与`#L7-L9`都会触发。相同文件使用无行号链接时，标题、加粗和列表正常，源码与预览可以往返切换；从失败状态重新打开无行号链接也能恢复，页面脚本异常为0。
+
+修复应保留按行号首次定位源码的行为，移除`InlineFile`渲染条件中的`!file.line`，让后续模式切换由`source`控制。现有Markdown验收覆盖普通文件的模式切换，原生引用验收覆盖代码的行号定位，应补上“Markdown带行号打开→预览→源码”的组合。本轮完成诊断和复现，产品代码及正式服务未改动。临时可关闭右侧标签后，从Files或无行号链接重新打开文件。
+
+复现脚本、两种入口的截图和结果位于[私人诊断目录](../../../projects/codex-yard/.local/pad-markdown-diagnosis-20261125/)。
 
 ## 原生文件引用与回复组件接入（2026-11-23，已部署本机）
 
