@@ -6,7 +6,7 @@ tags: [datgs, ai4ss, wiki, incident, retry]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-25T16:56:34+08:00
+  at: 2026-11-25T19:44:34+08:00
 sources:
   - id: validation-runtime-log
     resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/model-validation-errors.json
@@ -35,6 +35,10 @@ sources:
     resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/commit/cd140604a6be56d31416f50d01b75ecfcd79d711
     author: project:datgs-backend
     title: rebase后的PR1127来源版本，与运行版对比确认抽取、反馈和原文构建状态逻辑相同
+  - id: structured-output-probe
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/structured-output-probe.json
+    author: agent:jarvis
+    title: 通过现有模型封装向真实DashScope接口提交完整Wiki Schema与一条假证据，单次结构校验通过
 ---
 
 # AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
@@ -61,7 +65,9 @@ sources:
 
 ## 发生机制
 
-`knowledge/ingest_agent.py:308`默认使用DashScope的`deepseek-v4.1-flash`并绑定`response_format={"type":"json_object"}`。`originals_profile.py:179`将JSON Schema放入提示词，再由Pydantic严格校验返回值；`evidence_ids`必须为正整数列表，额外字段被拒绝。阿里云官方文档说明，JSON Object只约束JSON语法。11月25日复核时，该文档已把`deepseek-v4.1-flash`列为JSON Schema支持模型；当前应用Schema与调用链的兼容性仍需小范围实测。
+`knowledge/ingest_agent.py:308`默认使用DashScope配置项`deepseek-v4.1-flash`，实际模型名为`deepseek-v4.1-flash-1017`，并绑定`response_format={"type":"json_object"}`。`originals_profile.py:179`将JSON Schema放入提示词，再由Pydantic严格校验返回值；`evidence_ids`必须为正整数列表，额外字段被拒绝。阿里云官方文档说明，JSON Object只约束JSON语法。11月25日复核时，该文档已把上述模型列为JSON Schema支持模型。
+
+同日以`cd140604`的现有`get_llm(...).bind(...).ainvoke(...)`链路做单次真实接口小试，传入`response_format.type=json_schema`、`json_schema.strict=true`和完整的`_WikiDraft.model_json_schema()`，输入仅为一条假证据。39.96秒后正常结束，返回1个主题，`evidence_ids=[1]`且元素为整数，通过现有严格Pydantic校验。该结果确认当前封装和接口接受这份Schema；真实资料的证据支持校验、连续多轮与任务恢复仍需在实施时回归。本次小试未修改应用代码或共享模型配置。
 
 `IngestAgent._validated_output`每批最多尝试3次。遇到`ProfileValidationError`时，程序把字段位置和错误类型保存为`diagnostics`，但反馈给下一次模型调用的内容只合入`exc.details`。该异常没有`details`属性，所以结构错误重试只收到`profile.invalid_model_output`通用错误码，缺少具体字段诊断。这是已确认的反馈遗漏；现有证据不用于预测补齐反馈后每次都能成功。
 
