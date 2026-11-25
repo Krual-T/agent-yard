@@ -177,6 +177,10 @@ root.querySelector('#follow-up').addEventListener('click',()=>window.openai.send
     await page.setViewportSize({ width: 402, height: 874 });
     const hideSidebar = page.getByRole('button', { name: 'Hide sidebar', exact: true });
     if (await hideSidebar.isVisible()) await hideSidebar.click();
+    await page.waitForFunction(() => [...document.querySelectorAll('iframe[title="Report diagram"]')].some(frame => {
+      const box = frame.getBoundingClientRect();
+      return box.width > 0 && box.left >= -1 && box.right <= innerWidth + 1;
+    }));
     await embedded.getByRole('heading', { name: '交互可视化验收' }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await capture('04-markdown-embed-narrow');
