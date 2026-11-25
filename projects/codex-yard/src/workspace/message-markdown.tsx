@@ -143,21 +143,24 @@ function MessageLink({ token }: { token: Tokens.Link }) {
   return <span>{text}</span>;
 }
 
+function MessageParagraph({ tokens }: { tokens: Token[] }) {
+  const workspace = useContext(WorkspaceOutputLinks);
+  // Frames and native cards need their own block, including images embedded in prose.
+  const blocks: ReactNode[] = [], pending: Token[] = [];
+  const flush = () => { if (pending.length) blocks.push(<p key={blocks.length} className="_Paragraph_1fgd0_2" dir="auto">{markup(pending.splice(0))}</p>); };
+  for (const item of tokens) {
+    const htmlImage = item.type === 'image' && fileFromLink((item as Tokens.Image).href, workspace?.cwd ?? '')?.preview === 'html';
+    if (htmlImage || item.type === 'message-directive' && ['artifact-template', 'task-stub', 'github-details', 'codex-inline-vis'].includes((item as MessageDirective).name)) {
+      flush(); blocks.push(<Fragment key={blocks.length}>{renderToken(item)}</Fragment>);
+    } else pending.push(item);
+  }
+  flush(); return <>{blocks}</>;
+}
+
 function renderToken(token: Token): ReactNode {
   switch (token.type) {
-    case 'space': return null;
-    case 'paragraph': {
-      const inline = (token as Tokens.Paragraph).tokens;
-      // Cards and frames are block content even if an assistant emits a single-colon directive mid-paragraph.
-      const blocks: ReactNode[] = [], pending: Token[] = [];
-      const flush = () => { if (pending.length) blocks.push(<p key={blocks.length} className="_Paragraph_1fgd0_2" dir="auto">{markup(pending.splice(0))}</p>); };
-      for (const item of inline) {
-        if (item.type === 'message-directive' && ['artifact-template', 'task-stub', 'github-details', 'codex-inline-vis'].includes((item as MessageDirective).name)) {
-          flush(); blocks.push(<Fragment key={blocks.length}>{renderToken(item)}</Fragment>);
-        } else pending.push(item);
-      }
-      flush(); return <>{blocks}</>;
-    }
+    case 'space': case 'def': return null;
+    case 'paragraph': return <MessageParagraph tokens={(token as Tokens.Paragraph).tokens} />;
     case 'heading': {
       const heading = token as Tokens.Heading;
       return createElement('h' + heading.depth, { dir: 'auto', className: '_Heading_1fgd0_2' }, markup(heading.tokens));
@@ -221,6 +224,9 @@ function MarkdownImage({ token }: { token: Tokens.Image }) {
   const [failed, setFailed] = useState<string>();
   const [preview, setPreview] = useState(false);
   const alt = decodeHTML(token.text);
+  const file = fileFromLink(token.href, workspace?.cwd ?? '');
+  if (file?.preview === 'html') return linked ? <span>{alt}</span> :
+    <Visualization key={file.path} path={file.path} wide={false} title={alt || token.title || undefined} />;
   let src: string | undefined;
   let name = 'image';
   try {

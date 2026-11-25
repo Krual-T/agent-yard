@@ -622,7 +622,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     }
     return target.browserTabId;
   }
-  return <>
+  return <WorkspaceOutputLinks value={{ cwd: cwd ?? '', hostId, threadId: parentId, open: openOutput, openPage, appendPrompt }}>
     <div className="yard-source-right-controls">
       <button type="button" title="Summary" aria-label="Summary" ref={summaryTrigger} aria-controls={summaryId} aria-expanded={summaryOpen}
         onClick={() => {
@@ -776,5 +776,5 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
       })}
       </>}
     </aside>
-  </>;
+  </WorkspaceOutputLinks>;
 }

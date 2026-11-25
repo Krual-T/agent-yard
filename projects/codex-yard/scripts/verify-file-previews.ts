@@ -62,8 +62,12 @@ await Promise.all([
 ]);
 const imagePath = join(imageDirectory, '图片.svg');
 const image = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><rect width="48" height="24" fill="green"/></svg>';
+const htmlImageName = '交互 #1%.html';
+const htmlImage = '<h2 id="embedded-host">LOCAL_HTML_EMBED</h2><button onclick="this.textContent=\'EMBED_CLICK_OK\'">交互验证</button>'
+  + '<script>document.documentElement.dataset.widgetBridge=String(!!window.openai)</script>';
 await Promise.all([
   writeFile(imagePath, image),
+  writeFile(join(imageDirectory, htmlImageName), htmlImage),
   writeFile(join(imageDirectory, '空格 #1%.svg'), image),
   writeFile(join(root, '外部图片.svg'), image),
 ]);
@@ -84,7 +88,8 @@ await Promise.all([
   writeFile(join(files, '说明.md'), '---\ntitle: 文件元数据\ntags: [preview, 中文]\n---\n'
     + '# MARKDOWN_PREVIEW_OK 中文\n\n**加粗正文**\n\nx<sup>2</sup> + y^3^\n\n| 列 | 值 |\n|---|---|\n| 测试 | 42 |\n\n'
     + markdownImages.map(([label, path]) => `![${label}](${path})`).join('\n\n')
-    + '\n\n![引用式图片][fixture-image]\n\n[fixture-image]: ./配图/图片.svg\n'),
+    + '\n\n![引用式图片][fixture-image]\n\n[fixture-image]: ./配图/图片.svg\n'
+    + (sourceWorkspace ? '\n\n![嵌入图解](./配图/' + encodeURIComponent(htmlImageName) + ')\n' : '')),
   writeFile(join(files, '数据.csv'), 'name,value\nCSV_PREVIEW_OK,42\n'),
 ]);
 if (sshFixture) {
@@ -95,6 +100,7 @@ if (sshFixture) {
   await Promise.all([
     writeFile(join(remoteRoot, 'files', '配图', '图片.svg'), remoteImage),
     writeFile(join(remoteRoot, 'files', '配图', '空格 #1%.svg'), remoteImage),
+    writeFile(join(remoteRoot, 'files', '配图', htmlImageName), htmlImage.replace('LOCAL_HTML_EMBED', 'REMOTE_HTML_EMBED')),
     writeFile(join(remoteRoot, '外部图片.svg'), remoteImage),
     writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [hostId]: true } } })),
   ]);
@@ -240,6 +246,15 @@ try {
         assert.equal((await preview.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').slice(0, -1), await readFile(join(files, name), 'utf8'));
         await modes.getByRole('button', { name: '预览', exact: true }).click();
         checks.push('Markdown metadata and superscripts render through the real CLI; source retains original YAML');
+        const embedded = preview.frameLocator('iframe[title="嵌入图解"]');
+        await embedded.getByRole('heading', { name: sshFixture ? 'REMOTE_HTML_EMBED' : 'LOCAL_HTML_EMBED', exact: true }).waitFor();
+        assert.equal(await embedded.locator('html').getAttribute('data-widget-bridge'), 'true');
+        await embedded.getByRole('button', { name: '交互验证', exact: true }).click();
+        await embedded.getByRole('button', { name: 'EMBED_CLICK_OK', exact: true }).waitFor();
+        await modes.getByRole('button', { name: '源码', exact: true }).click();
+        await modes.getByRole('button', { name: '预览', exact: true }).click();
+        await embedded.getByRole('button', { name: 'EMBED_CLICK_OK', exact: true }).waitFor();
+        checks.push('Markdown HTML embeds resolve encoded relative paths on the selected host, expose the visualization bridge and retain controls across source switches');
       }
       report.markdownRoute = page.url();
       for (const label of [...markdownImages.map(([label]) => label), '引用式图片']) {

@@ -67,7 +67,7 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt }: FilePre
   </section>;
   if (!rich) return <InlineFile file={file} preview={file.preview as 'image' | 'text'} hostId={hostId} />;
   return <WorkspaceOutputLinks value={{ cwd: file.path.slice(0, file.path.lastIndexOf('/')), hostId, threadId: links?.threadId,
-    appendPrompt: links?.appendPrompt,
+    appendPrompt: appendPrompt ?? links?.appendPrompt,
     open: openFile ?? links?.open ?? (() => {}), openPage: openPage ?? links?.openPage }}>
     <section className="yard-source-file-preview" aria-label="File preview">
       <div className="yard-source-file-modes" role="group" aria-label="文件显示方式">
