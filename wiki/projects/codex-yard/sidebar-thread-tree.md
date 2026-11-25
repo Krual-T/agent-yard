@@ -1,10 +1,22 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话与 Summary
-description: 11月18日20:45已部署3096b160：保留原生Side chats与右侧打开，侧边智能体可用现有工具自主改名
+description: 11月26日确认React侧聊缺少官方身份与父历史边界，fork指令在0.169.1和0.172.0未进入模型输入；原生历史注入修法已隔离验证，尚未实施上线
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
+- id: identity-feedback-20261126
+  resource: conversation://codex/01a213b4-5312-7153-9aed-c084759aaab7
+  author: human:tang-shaokun
+  title: 反馈侧边聊天似乎不知道自己的身份，要求核对与官方接入的差异
+- id: identity-request-probe-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-identity-20261126/result.json
+  author: agent:jarvis
+  title: 两个真实CLI的fork、热恢复和冷恢复模型请求对照
+- id: identity-injection-probe-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-identity-20261126/injected-result.json
+  author: agent:jarvis
+  title: 原生thread/inject_items注入侧聊身份和边界后，两版本六次模型请求均保留说明
 - id: requirement-20261118
   resource: conversation://codex/01a1ec52-0e6c-7960-9cd6-ec57d127b577
   author: human:tang-shaokun
@@ -110,6 +122,19 @@ generated:
 本人认可调整后的样式，随后要求给侧边对话提供重命名工具，让它能自主改名。
 
 **2026-11-18 20:45，正式 8765 已部署 `3096b160`，347 项测试、独立界面与正式 HTTPS 验收通过。侧边智能体复用现有改名工具，新建时明确引导它在主题清楚后自主命名，并优先采用用户指定的名称。Summary 继续只保留一处原生 `Side chats`，点击在右侧打开，主区保留父对话；关闭、刷新和重启后的关系、历史与任务仍由 0.169.1 App Server 保存。**
+
+## 侧聊身份排查（2026-11-26）
+
+本人反馈侧聊似乎不知道自己是侧聊。本轮确认 ThinkPad 正式 8765 使用 React 工作区（`AGENTS_SOURCE_WORKSPACE=1`），实际共享后端为 CLI `0.169.1`；运行源码中的指令与当前 `main` 一致。
+
+定位到两层问题：
+
+- **React 创建入口漏掉官方角色说明。** 固定参考 App `26.1013.40934` 的 `Uyl` 在 fork 时拼接通用开发者指令和 `Gyl` 侧聊指令。后者明确侧聊身份、父历史只作参考、不要继续父任务、修改工作区须由用户在侧聊明确提出，并限制子智能体操作。Yard 的 `src/workspace/host.ts:forkSidechat` 仅传 `savedSidechatInstructions`，内容为保存历史和命名约定。旧参考界面的 TypeScript 适配仍保留 `Gyl`，这项遗漏发生在 React 入口。
+- **已测试后端的 fork 覆盖没有进入模型历史。** 使用独立临时 `CODEX_HOME`、合成父对话和本机 Responses 服务，对真实 CLI `0.169.1`、`0.172.0` 抓取请求。每版测试 Yard 指令的持久 fork、补齐官方说明的持久 fork，以及官方形式的临时 fork。七次侧聊模型请求均保留父指令和父历史，缺少传入的侧聊指令，覆盖首轮、热恢复及持久会话冷恢复。检查范围包括完整请求，未发现指令出现在其他字段；没有请求外部模型。`attachedToThreadId` 保存的界面归属不会自动成为模型能读懂的身份说明。
+
+已验证的修法方向：保留原生持久附属关系、保存与命名约定，在创建后、首条用户消息前，通过 `thread/inject_items` 追加官方侧聊开发者说明和明确的父历史边界。两版 CLI 各验证首轮、热恢复、重启后的冷恢复，六次实际模型请求都保留了注入内容。Yard 的现有写方法允许该原生接口，无需另建协议或关系存储。
+
+**本轮交付为诊断与协议实验，尚未修改生产代码、补写用户已有侧聊或部署。** 实验证明指令可以到达模型；用户实际使用模型的行为验收、旧会话补齐方式与界面回归留待实现阶段完成。可复现实验脚本与请求产物位于上述两个来源所在目录。历史347项与自主命名验证使用脚本化模型响应，未检查侧聊身份指令是否到达模型，因此保留其原验证范围。
 
 ## 版本与字段
 
