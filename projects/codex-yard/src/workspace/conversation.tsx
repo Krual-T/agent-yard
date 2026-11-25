@@ -1,4 +1,4 @@
-import { ArrowDown, ChevronRight, CircleAlert, Pencil, Split } from 'lucide-react';
+import { ArrowDown, ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
@@ -28,7 +28,9 @@ import { conversationScope, pendingMessages, usePendingMessages, withPendingMess
 import { useMessageNavigation } from './message-navigation.tsx';
 import { messageNavigationId } from './message-navigation-history.ts';
 import { PlanCard } from './turn-plan.tsx';
-import { TurnStateNotices } from './turn-state-notices.tsx';
+import { HookStatsDialog, TurnStateNotices } from './turn-state-notices.tsx';
+import { finishedHookRuns } from './turn-state-events.ts';
+import type { ObservedHookRun } from './turn-types.ts';
 
 let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
@@ -50,19 +52,31 @@ function TurnTime({ seconds }: { seconds: number }) {
     {messageDate.format(time) + ' at ' + timeOfDay(time)}
   </time>;
 }
-function MessageMore({ branch, turnId }: { branch(turnId: string): Promise<void>; turnId: string }) {
-  return <ToolMenu label="More actions" align="start" side="top" className="yard-source-response-menu" deferContent
+function MessageMore({ branch, turnId, hookRuns }: {
+  branch?: (turnId: string) => Promise<void>; turnId: string; hookRuns?: readonly ObservedHookRun[];
+}) {
+  const [showHookStats, setShowHookStats] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return <><ToolMenu label="More actions" align="start" side="top" className="yard-source-response-menu" deferContent
     triggerButton={<button type="button" aria-label="More actions" data-message-hint="More actions"
-      className="yard-source-message-icon" onKeyDown={event => {
+      className="yard-source-message-icon" onClick={event => { trigger.current = event.currentTarget; }} onKeyDown={event => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         if (event.currentTarget.getAttribute('aria-expanded') === 'true') return;
         event.preventDefault();
         event.currentTarget.click();
       }}><WorkspaceIcon name="more" /></button>}>
-    <ToolMenuItem aria-label="Fork chat from here" onSelect={() => void branch(turnId)}>
+    {branch && <ToolMenuItem aria-label="Fork chat from here" onSelect={() => void branch(turnId)}>
       <Split size={16} className="rotate-90" aria-hidden="true" />Branch in new chat
-    </ToolMenuItem>
-  </ToolMenu>;
+    </ToolMenuItem>}
+    {!!hookRuns?.length && <ToolMenuItem onSelect={() => setShowHookStats(true)}>
+      <Terminal size={16} aria-hidden="true" />Hook stats
+    </ToolMenuItem>}
+  </ToolMenu>
+    {showHookStats && hookRuns && <HookStatsDialog runs={hookRuns} close={() => {
+      setShowHookStats(false);
+      requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+    }} />}
+  </>;
 }
 
 function ReplyTime({ seconds }: { seconds: number }) {
@@ -72,8 +86,9 @@ function ReplyTime({ seconds }: { seconds: number }) {
   return <time className="yard-source-reply-time" dateTime={time.toISOString()}>{replyTime.format(time)}</time>;
 }
 
-const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch, changes, completedAt }: {
+const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch, changes, completedAt, hookRuns }: {
   text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode; completedAt?: number | null;
+  hookRuns?: readonly ObservedHookRun[];
 }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
@@ -83,7 +98,7 @@ const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, 
     {changes}
     {!active && <MessageActions>
       <MessageCopy label="Copy" text={text} messageAction />
-      {branch && <MessageMore branch={branch} turnId={turnId} />}
+      {(branch || !!hookRuns?.length) && <MessageMore branch={branch} turnId={turnId} hookRuns={hookRuns} />}
       {typeof completedAt === 'number' && completedAt > 0 && <ReplyTime seconds={completedAt} />}
     </MessageActions>}
   </article>;
@@ -439,6 +454,9 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     </button> : null}
     {turns.map((turn, index) => {
       const active = turn.status === 'inProgress' && !turn.id.startsWith('preparing:');
+      // Match the pinned turn: publish stats only after the turn ends and
+      // exclude unfinished invocations, including hooks still cleaning up.
+      const hookRuns = finishedHookRuns(turn);
       const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
       const answers = turn.items.filter((item): item is ThreadItemSummary & { text: string } =>
@@ -480,6 +498,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
           if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
           if (block.kind === 'answer') return <AssistantMessage key={block.key} text={String(item.text ?? '')} active={active} turnId={turn.id}
             completedAt={item === lastAnswer ? turn.completedAt : undefined}
+            hookRuns={item === lastAnswer ? hookRuns : undefined}
             branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
             changes={item === lastAnswer ? changes : undefined} />;
           const navigationId = messageNavigationId(turn.id, item === firstPrompt ? undefined : item.id);
@@ -496,6 +515,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
             } : undefined} />;
         })}
         <TurnStateNotices turn={turn} />
+        {!answers.length && !!hookRuns?.length && <MessageActions><MessageMore turnId={turn.id} hookRuns={hookRuns} /></MessageActions>}
         {!answers.length && changes}
         {turn.status === 'failed' && <div className="yard-source-turn-error" role="alert">
           <CircleAlert size={16} aria-hidden="true" /><p dir="auto">{turn.error?.message || 'The response failed.'}</p>

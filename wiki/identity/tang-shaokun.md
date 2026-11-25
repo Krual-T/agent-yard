@@ -13,6 +13,10 @@ verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-development-visual-and-plain-language-20261125
+    resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
+    author: human:tang-shaokun
+    title: 开发交付使用具体教学假数据、Mermaid图和问题加处理的完整表达，修订执行中的暂停条件
   - id: owner-experiment-approved-development-open-20261125
     resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
     author: human:tang-shaokun
@@ -172,7 +176,8 @@ Jarvis 对当前成长阶段的暂定概括是：已积累具体功能与系统�
 
 ## 工作输出偏好
 
-- 2026 年 11 月 25 日讨论两个工作场景时，本人明确“实验的没问题”，认可按实际数据、模型、训练配置与变化、执行规模、耗时及结果适用条件还原实验的示例。开发项目的说明方式仍需思考；本人准备向 Gemini 求意见，并要求 Jarvis 调研以往团队怎样处理此类沟通问题。开发方式继续讨论，调研建议见[开发协作说明专项调研](../topics/agents/human-collaboration/development-handoffs.md)，判断变化见[本次讨论记录](../projects/lifekernel-pre-question-judgments.md#2026-11-25--开发与实验配置的工作说明)。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
+- 2026 年 11 月 25 日讨论两个工作场景时，本人明确“实验的没问题”，认可按实际数据、模型、训练配置与变化、执行规模、耗时及结果适用条件还原实验的示例。开发说明起初继续讨论，本人准备向 Gemini 求意见，并要求 Jarvis 调研以往团队怎样处理此类沟通问题；随后提供透明化交付模板及补充要求，具体开发格式由[开发项目案例](../../.agents/skills/writing-pack/presentation-style/references/case-development.md)维护。调研依据见[专项调研](../topics/agents/human-collaboration/development-handoffs.md)，判断变化见[本次讨论记录](../projects/lifekernel-pre-question-judgments.md#2026-11-25--开发与实验配置的工作说明)。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
+- 同日本人进一步要求，开发交付的数据示例要用可直接理解的具体假数据，流程或交互配 Mermaid 图，每条改动说明写清具体问题与处理办法；日常技术选型在目标和授权明确时直接推进，放弃约定复用、削减需求或显著改变成本、质量、接口契约时暂停并请示。详细规则由上述开发案例维护。[本人要求](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 - 2026 年 11 月 25 日本人明确反馈：Jarvis 喜欢用自造词压缩表达，并不断指代一些信息，已经造成严重理解困扰。后续交流应使用已有术语或直白名称，讲清具体对象及其关系。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 - 同日本人指出，最终回复会省略很多实际操作细节，举例包括未主动汇报训练的 batch size。最终交付应保留影响判断的操作、参数实际值及变化、运行条件与结果，便于本人核对。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 - 同日本人批评执行策略过于保守，以在 A100 上将训练 batch size 设为 4 为例。执行策略应根据实际硬件、任务目标与试跑结果主动选择合适规模，具体参数和取舍向本人说明。相关历史实例见[11月24日DeepLab训练记录](../projects/cyanobacteria/experiments/deeplab-v13-20261124.md#标签与训练)。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)

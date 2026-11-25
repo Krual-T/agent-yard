@@ -1,37 +1,61 @@
-import { Check, CircleAlert, LoaderCircle, ShieldCheck } from 'lucide-react';
+import { ChevronRight, CircleAlert, LoaderCircle, ShieldCheck } from 'lucide-react';
+import { useId } from 'react';
 import { record } from '../native/protocol.ts';
 import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import type { WorkspaceTurn } from './turn-types.ts';
+import { PageDialog } from './page-controls.tsx';
+import type { ObservedHookRun, WorkspaceTurn } from './turn-types.ts';
 import './turn-state.css';
+
+const hookStatuses: Record<string, string> = { completed: 'Completed', blocked: 'Blocked', failed: 'Failed', stopped: 'Stopped' };
+const hookSources: Record<string, string> = { system: 'Admin', mdm: 'Admin', cloudRequirements: 'Admin', cloudManagedConfig: 'Admin',
+  legacyManagedConfigFile: 'Admin', legacyManagedConfigMdm: 'Admin', user: 'User', project: 'Project', plugin: 'Plugin', sessionFlags: 'Session' };
+const hookOutputs = { warning: 'Message', feedback: 'Feedback', error: 'Error', stop: 'Stop reason' };
+
+export function HookStatsDialog({ runs, close }: { runs: readonly ObservedHookRun[]; close(): void }) {
+  const historyId = useId();
+  return <PageDialog title="Hook stats" close={close}>
+    <div className="yard-source-hook-stats" data-source-hook-stats="">
+      <dl>
+        <dt>Runs</dt><dd>{runs.length}</dd>
+        <dt>Blocked</dt><dd>{runs.filter(({ run }) => run.status === 'blocked').length}</dd>
+        <dt>Failed</dt><dd>{runs.filter(({ run }) => run.status === 'failed').length}</dd>
+      </dl>
+      <h3 id={historyId}>Run history</h3>
+      <ul aria-labelledby={historyId} tabIndex={0}>{runs.map(({ id, run }) => <li key={id}>
+        <details data-status={run.status}>
+          <summary>
+            <span><ChevronRight size={14} aria-hidden="true" />{hookStatuses[run.status] ?? 'Unknown'}</span>
+            <span>{run.eventName.charAt(0).toUpperCase() + run.eventName.slice(1)}</span>
+            <span>{hookSources[run.source] ?? 'Unknown'}</span>
+          </summary>
+          {run.statusMessage?.trim() && <p dir="auto">{run.statusMessage.trim()}</p>}
+          {run.entries.map(({ kind, text }, index) => <div key={index} data-kind={kind}>
+            <span>{hookOutputs[kind]}</span><p dir="auto">{text}</p>
+          </div>)}
+          {!run.entries.length && run.status !== 'completed' && <p>{run.status === 'blocked' ? 'The hook did not provide a reason'
+            : run.status === 'failed' ? 'The hook did not provide error details' : 'The hook did not provide a stop reason'}</p>}
+        </details>
+      </li>)}</ul>
+    </div>
+  </PageDialog>;
+}
 
 export function TurnStateNotices({ turn }: { turn: WorkspaceTurn }) {
   const hooks = turn.hookRuns ?? [];
-  const blocked = hooks.filter(({ run }) => run.status === 'blocked');
-  const failed = hooks.filter(({ run }) => run.status === 'failed');
-  const running = hooks.filter(({ run }) => run.status === 'running');
-  const feedback = hooks.flatMap(({ id, run }) => run.eventName === 'stop' ? run.entries.filter(entry => entry.kind === 'feedback')
+  const blockedPrompts = hooks.filter(({ run }) => run.status === 'blocked' && run.eventName === 'userPromptSubmit');
+  const feedback = hooks.flatMap(({ id, run }) => run.status !== 'running' && run.eventName === 'stop' ? run.entries.filter(entry => entry.kind === 'feedback')
     .map((entry, index) => ({ id: id + ':' + index, source: run.source, text: entry.text })) : []);
-  const summary = blocked.length ? blocked.some(({ run }) => run.eventName === 'userPromptSubmit') ? 'Hook blocked this prompt' : 'Hook blocked an action'
-    : failed.length ? `${failed.length} ${failed.length === 1 ? 'hook failed' : 'hooks failed'}`
-    : running.length ? 'Running hooks' : `${hooks.length} ${hooks.length === 1 ? 'hook ran' : 'hooks ran'}`;
   return <>
     {turn.items.filter(item => item.type === 'modelRerouted' && item.reason === 'highRiskCyberActivity').map(item =>
       <p key={item.id} className="yard-source-state-notice" role="status" data-source-model-rerouted="">
         <CircleAlert size={15} aria-hidden="true" />
         <span>This request was routed from {String(item.fromModel)} to {String(item.toModel)} for high-risk cybersecurity activity.</span>
       </p>)}
-    {hooks.length > 0 && <details className="yard-source-hook-results" open={blocked.length > 0 || failed.length > 0 || undefined}
-      data-source-hook-results="">
-      <summary>{running.length ? <LoaderCircle className="yard-source-state-spinner" size={14} aria-hidden="true" /> : blocked.length || failed.length
-        ? <CircleAlert size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
-        <span role="status">{summary}</span>
-      </summary>
-      <div>{hooks.map(({ id, run }) => <section key={id} aria-label={run.eventName + ' hook'} data-status={run.status}>
-        <p><strong>{run.eventName}</strong> · {run.source} · {run.status}</p>
-        {run.statusMessage && <p dir="auto">{run.statusMessage}</p>}
-        {run.entries.map(({ kind, text }, index) => <p key={index} dir="auto" data-kind={kind}>{text}</p>)}
-      </section>)}</div>
-    </details>}
+    {blockedPrompts.map(({ id, run }) => <div key={id} className="yard-source-hook-feedback" role="status">
+      <strong>Hook blocked this prompt</strong>
+      {run.statusMessage?.trim() && <p dir="auto">{run.statusMessage.trim()}</p>}
+      {run.entries.map(({ text }, index) => <p key={index} dir="auto">{text}</p>)}
+    </div>)}
     {feedback.map(entry => <div key={entry.id} className="yard-source-hook-feedback" role="status">
       <strong>{entry.source} hook feedback</strong><p dir="auto">{entry.text}</p>
     </div>)}

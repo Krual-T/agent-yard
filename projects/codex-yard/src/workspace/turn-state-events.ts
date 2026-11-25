@@ -41,6 +41,13 @@ export function readHookRun(value: unknown): HookRun | undefined {
     completedAt: typeof run.completedAt === 'number' ? run.completedAt : null, entries };
 }
 
+/** Match the pinned client's completed-turn statistics, including stopped runs. */
+export function finishedHookRuns(turn: WorkspaceTurn): readonly ObservedHookRun[] | undefined {
+  if (turn.status === 'inProgress') return;
+  const runs = turn.hookRuns?.filter(({ run }) => run.status !== 'running');
+  return runs?.length ? runs : undefined;
+}
+
 /** Reused hook IDs represent new executions after a completed run. */
 export function upsertHookRun(previous: readonly ObservedHookRun[] = [], run: HookRun): readonly ObservedHookRun[] {
   let at = -1;
