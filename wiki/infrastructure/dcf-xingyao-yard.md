@@ -1,13 +1,25 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月25日22:11更新至公开版867d120f，含文件区对齐和空闲订阅回收；560项测试与正式HTTPS桌面、窄屏验收通过，后端任务继续运行
+description: 11月26日将Windows App切换为官方原生SSH，复用Moonguard的daemon PID67；三端同会话、图片及11MiB文件、重连与关闭App验收通过，保留桌面MCP反向端口冲突限制
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-25T22:21:00+08:00'
+  at: '2026-11-26T00:35:00+08:00'
 sources:
+  - id: native-ssh-deployment-20261126
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/native-ssh-20261125/result.json
+    author: agent:jarvis
+    title: App原生SSH复用daemon67，三端同会话、附件、重连和关闭App验收；配置备份及回退说明同目录
+  - id: native-ssh-owner-request-20261126
+    resource: conversation://codex/01a21321-b9ef-72e0-ade6-92fbc494c046
+    author: human:tang-shaokun
+    title: 追问为何使用中转以及官方直连能否使用，并要求解决
+  - id: official-native-remote-connections
+    resource: https://learn.chatgpt.com/docs/remote-connections
+    author: OpenAI
+    title: App原生远程主机连接入口
   - id: latest-yard-deployment-20261125
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/latest-20261125/deployment-result.json
     author: agent:jarvis
@@ -156,9 +168,31 @@ sources:
 
 # 星曜 Yard 部署与兼容性排查
 
-2026-11-20 更新邓采方星曜的 Yard，并按当时要求保留排查出的问题配置。11 月 21 日，汤少坤进一步要求三端共用权威后端，已完成下述切换。后文的 11 月 20 日排查保留为历史快照；11 月 16 日的修复历史见[两机 WSL 排查](wsl-network-and-performance.md)，设备身份见[设备与访问](devices-and-access.md)。
+2026-11-20 更新邓采方星曜的 Yard，11 月 21 日按汤少坤要求统一三端权威后端，11 月 26 日进一步切换为 App 官方原生 SSH 接入。现行连接以本页 11 月 26 日记录为准，后文保留各日期的部署快照。11 月 16 日的修复历史见[两机 WSL 排查](wsl-network-and-performance.md)，设备身份见[设备与访问](devices-and-access.md)。
 
-11 月 21 日，本次对话按本人要求在 LifeKernel 本机开发独立能力，补全接入说明，同步到公开 GitHub 并部署星曜。原名插件与独立宿主现已安装，当前验收见下节；产品实现与本机验证见[Yard 项目页](../projects/agent-task-workbench.md)。WSL 与三端后端统一由侧边会话完成，其切换记录继续保留。
+11 月 21 日，按本人要求在 LifeKernel 本机开发独立能力，补全接入说明，同步到公开 GitHub 并部署星曜。原名插件与独立宿主已安装，该次验收保留在后文；产品实现与本机验证见[Yard 项目页](../projects/agent-task-workbench.md)。
+
+## 11 月 26 日：App 使用官方 SSH 连接共享后台
+
+Windows App `26.1120.6357.0` 现使用 SSH 主机 `星曜 WSL（共享后台）`，别名 `Xingyao-WSL-Shared`，连接原有 Linux daemon `0.171.0`。Moonguard 的权威 home 仍为 `/home/clingmoon/.codex`，daemon PID `67`、Yard PID `934248` 在此次切换和验收期间持续运行。Yard 正式源码、`.env`、8765 入口及 Tailscale HTTPS 沿用原部署。
+
+| 客户端 | 现行连接 |
+| --- | --- |
+| Windows App | 原生 SSH → Windows OpenSSH → `wsl.exe` 标准输入输出上的系统 `sshd -i` → 官方 `codex app-server proxy` → 原 Unix socket |
+| Yard | `/home/clingmoon/.codex/app-server-control/app-server-control.sock` |
+| CLI | 原 Linux 入口及显式 `--remote unix:///home/clingmoon/.codex/app-server-control/app-server-control.sock` |
+
+旧部署通过 `CODEX_APP_SERVER_WS_URL` 和自维护 Node `18766` 入口连接共享后台，App 将全局 WebSocket 的宿主归入 Windows，本地附件路径和命令环境随之出现跨系统错误。后来恢复的 App WSL stdio 模式又会单独启动后台。本次实读已安装 App 的原生 SSH 实现并完成实际连接，将 Moonguard 项目绑定到 SSH 主机，App 因而采用 Linux 远端身份和自己的附件上传流程。`18766` 已退出且无监听；Windows 用户级 `CODEX_APP_SERVER_WS_URL`、`CODEX_APP_SERVER_FORCE_CLI` 保持清除。
+
+Linux 新增 `/home/clingmoon/.local/bin/codex-wsl-ssh-session`，每条 SSH 连接启动系统的非 root `sshd -i`，先通过原 `codex-backend-start` 幂等复用后台。专用配置、主机密钥和授权公钥位于 `~/.ssh/codex-wsl-*`；Windows 专用身份及主机固定记录位于 `~/.ssh/codex_xingyao_wsl_*`，SSH 别名追加在原配置末尾。安装系统 `openssh-server`、SFTP 支持及对应安全更新，`ssh.service`、`ssh.socket` 均禁用，没有新增 SSH TCP 监听端口。SSH 会话设置 `CODEX_SSH_SKIP_APP_SERVER_BOOT=true`，避免 App 的引导逻辑另外启动后台。
+
+App 的原 Moonguard 项目 ID、目录和名称保留，只迁移其主机绑定及相关已保存的会话归属。正常启动仍使用已注册的 App 和 `%LOCALAPPDATA%\CodexYard\Start-Shared-Codex.ps1`；测试用调试启动已退出，正常入口已验证连接成功。
+
+实际验收使用一个临时会话：App 在 `/home/clingmoon/Moonguard` 执行只读命令，返回 Linux WSL2 内核；图片识别为绿色；文本首行与校验值一致；11 MiB 文件通过 App 的原生 SFTP 分支上传，读取到 `11,534,336` 字节及正确首行。Yard 通过自身 `/native-host` 入口读到同一 thread ID 和完成结果，CLI 在该会话续接后，回复实时显示在 App 中。模拟终止单条 SSH 传输后约 2 秒重连；关闭 App 后，原 daemon、Yard 和 12 项固定会话工具继续服务。新会话的独立 `node_repl` 工具实际调用返回校验值。
+
+保留一项版本限制：App 的原生桌面 MCP 反向转发在 mirrored 网络中与 Windows 同号端口冲突，日志为 `Address already in use`，App 随后成功建立没有该桌面 MCP 的聊天连接。现有 Yard 独立会话工具及 Node REPL 已单独验收。没有修改 App 安装包、WSL 网络模式或 daemon 版本，也没有通过 `ClearAllForwardings` 隐藏失败。显式点击 App 的“重启后台”可能影响共享 daemon，维护前仍须确认所有客户端空闲。
+
+备份、验收回执与回退步骤位于 `/home/clingmoon/.local/share/codex-yard/deployment-backups/native-ssh-20261125/`。回退时先确认空闲并关闭 App，再按 `rollback.md` 选择性恢复 SSH 别名与项目主机绑定；保留之后产生的会话、数据库和其他 App 状态。不要整体覆盖旧 `.codex-global-state.json` 或 SQLite。通用配置见[共享后台说明](../../projects/codex-yard/docs/shared-backend.md)。
 
 ## 11 月 25 日 22:11：发布最新版并更新星曜
 
