@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T11:37:00+08:00
+  at: 2026-11-25T14:22:38+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: xiaoxin-thinkpad-ssh-key-selection-20261125
+    resource: command://ssh/xiaoxin/2026-11-25-thinkpad-ssh-login
+    author: agent:jarvis
+    title: 核对Windows与WSL的DT-Home配置，复现直接连校园网IP时默认密钥被拒，使用已配置密钥从Windows登录成功
   - id: yard-browser-xhs-cdn-direct-20261125
     resource: command://local/2026-11-25-yard-browser-xhs-cdn-direct
     author: agent:jarvis
@@ -314,6 +318,8 @@ sources:
 | DATGS 依赖的 RAG Server | `iZ2zeisw0vj7lk7pp2cwf5Z` | Linux | `ssh root@60.205.255.95`，端口 `22` | AlgoRAG Server；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | DATGS 依赖的 RAG Worker | `autodl-container-4c5e4083c6-ceb67e0d` | Linux 容器 | `ssh -p 22482 root@connect.westx.seetacloud.com` | AutoDL 上的 AlgoRAG Worker；2026-10-04 汤少坤确认保存此地址，当日使用飞书已有认证信息验证 root 登录成功。未创建 SSH 别名或配置公钥。 |
 | Fayu Paddle OCR AutoDL 服务器 | `autodl-container-3ec3448547-d4eba495` | Linux 容器 | `fayu-paddle-ocr-autodl` → `root@connect.nmb2.seetacloud.com:20463` | 2026-11-16 按本人提供的新地址替换旧实例入口；本机沿用 `~/.ssh/fayu-paddle-ocr-autodl`，开发机沿用 `~/.ssh/seetacloud-paddleocr`、别名 `seetacloud-paddleocr`，两端均验证免交互密钥登录。新主机公钥分别固定在本机 `~/.ssh/known_hosts_fayu_paddle_ocr_autodl`、开发机 `~/.ssh/known_hosts_seetacloud_paddleocr`，启用严格校验。当前 HTTP 入口与调用方配置见 [PaddleOCR 记录](../projects/fayu/paddle-ocr-api-key.md#当前入口与开发机配置2026-11-16)。[迁移核验](command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration) |
+
+2026-11-25，小新 Windows 与 WSL 的 `DT-Home` 均配置为 `Shaokun.Tang@100.92.227.64`，指定身份文件 `~/.ssh/id_rsa.hhu.lab.tsk`；LifeKernel 主机上的同名别名则用于本机回环，各端分别读取自己的 SSH 配置。当日从小新 Windows 直接执行 `ssh Shaokun.Tang@10.113.237.176`，默认提交的 `id_ed25519` 被拒，返回 `Permission denied (publickey)`；显式指定 `-i ~/.ssh/id_rsa.hhu.lab.tsk` 后登录成功，`ssh DT-Home` 也验证成功。`10.113.237.176` 是当日核对的校园网地址，后续连接需重新确认。服务端日志同时确认 `krual` 在此 ThinkPad 上不存在，登录账户应为 `Shaokun.Tang`。[配置与登录实测](command://ssh/xiaoxin/2026-11-25-thinkpad-ssh-login)
 
 2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块收敛为 15 个具名入口，每个 `Host` 只保留一个名称；重复设备名、纯 IP、`localhost` 及回环地址别名均已移除。初次整理时逐项比对确认保留入口的生效参数一致，`DT-Home`、小新和星曜均通过密钥登录验证。3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。同日 Paddle OCR 已按新实例地址恢复连接，当前“待核对的连接”仅保留南网主机公钥不符这一项。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge) [OCR 迁移核验](command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration)
 
