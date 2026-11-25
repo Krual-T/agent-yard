@@ -5,6 +5,10 @@ description: 从代码评审、架构文档与源码讲解的一手资料，研�
 tags: [human-ai-collaboration, software-development, code-review, communication]
 status: draft
 sources:
+  - id: owner-case-integration-20261125
+    resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
+    author: human:tang-shaokun
+    title: 要求开发与实验分别总结为两个 Markdown，供表达风格 Skill 引用为场景案例
   - id: owner-development-communication-20261125
     resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
     author: human:tang-shaokun
@@ -47,7 +51,7 @@ generated:
 
 # 开发协作中怎样说明改动、传递设计理由并支持接手
 
-调研日期：2026-11-25。起点是本人已认可实验说明示例，开发项目的说明仍需讨论。本页研究历史上的团队工程做法及其在人与编程 Agent 协作中的应用；以下候选建议尚未获本人采纳为开发规则。
+调研日期：2026-11-25。起点是本人已认可实验说明示例，开发项目的说明仍需讨论。本页研究历史上的团队工程做法及其在人与编程 Agent 协作中的应用。本人随后要求将开发与实验分别整理为 Markdown，供表达风格 Skill 引用；已归纳为[开发项目案例](../../../../.agents/skills/writing-pack/presentation-style/references/case-development.md)和[实验说明案例](../../../../.agents/skills/writing-pack/presentation-style/references/case-experiment.md)。本页保留研究依据，案例的理解效果继续通过实际任务校准。
 
 ## 判断与发生机制
 
@@ -81,7 +85,7 @@ generated:
 
 ## 可在下一次真实开发任务尝试的做法
 
-以下为 Jarvis 综合建议，仍待本人反馈和真实交付验证。
+以下为 Jarvis 综合建议，已按本人要求归入表达参考案例，具体说明深度继续通过本人反馈和真实交付调整。
 
 1. **开始时交代原有结构与改动打算。** 说明准备复用哪个现有模块、主要修改哪个环节、预期行为怎样变化，让本人能判断方向和范围。
 2. **执行中说明重要决定的变化。** 当原定复用改为另写、数据结构或接口语义改变、关键能力被简化时，说明触发原因、实际影响和处理建议。授权范围内的日常可逆工作继续推进；需要本人决定的具体取舍单独提出。
@@ -92,6 +96,6 @@ generated:
 
 ## 阅读范围与后续
 
-本轮阅读了 Google 两份指南、arc42 相关章节和提示、Nygard 原文、Willison 两个实例，以及微软研究的摘要及方法、理解困难、建议和局限相关段落。开发建议处于研究讨论阶段。
+本轮阅读了 Google 两份指南、arc42 相关章节和提示、Nygard 原文、Willison 两个实例，以及微软研究的摘要及方法、理解困难、建议和局限相关段落。
 
-实验说明方式的认可已记录在[工作输出偏好](../../../identity/tang-shaokun.md#工作输出偏好)。开发建议可与本人向 Gemini 获取的意见对照，再选一个实际开发交付校准。
+实验说明方式的认可已记录在[工作输出偏好](../../../identity/tang-shaokun.md#工作输出偏好)。两个场景的归纳由 [presentation-style](../../../../.agents/skills/writing-pack/presentation-style/SKILL.md#场景案例)按需引用，开发建议可继续与本人向 Gemini 获取的意见及实际开发交付对照。

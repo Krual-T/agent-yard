@@ -60,6 +60,8 @@ generated:
 
 **研究后的判断（2026-11-25）：** 对照[代码评审、架构文档与源码讲解的调研](../topics/agents/human-collaboration/development-handoffs.md)，Jarvis 判断本题涉及团队分工后的共同理解与接手。开发说明应把原有结构、实际改动、重要决定及其理由、真实模块和数据交接、验证结果联系起来，并在执行过程中说明重要方案变化。此前判断中“沿实际操作讲流程”保留为入口；进一步强调让流程对应实际代码，并核对原定方案与实现差异。依据包括 DATGS 的生成内部机制追问和复用偏差，以及一手团队实践。这些为研究后的建议，尚未获本人采纳为开发规则。
 
+**后续回应与落实（2026-11-25）：** 本人要求把开发沟通总结和刚刚认可的实验说明分成两个 Markdown，供表达风格 Skill 引用为具体场景案例。已在 `presentation-style/references/` 创建[开发项目案例](../../.agents/skills/writing-pack/presentation-style/references/case-development.md)与[实验说明案例](../../.agents/skills/writing-pack/presentation-style/references/case-experiment.md)，并在 [Skill 入口](../../.agents/skills/writing-pack/presentation-style/SKILL.md#场景案例)按场景引用。维持分别组织说明的判断；本次明确授权将建议作为参考案例接入，开发说明的具体深度和理解效果继续通过实际任务调整。
+
 ## 2026-11-25 · 帮蛋炒饭推进 ReID 时怎样分工
 
 记录时间：2026-11-25T00:11:08+08:00；来源：[本次日周合看会话](conversation://codex/01a20e3f-ad50-7572-95e3-beb7cb3db107)。写于询问之前。
