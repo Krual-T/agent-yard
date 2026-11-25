@@ -1,12 +1,12 @@
 ---
 type: Investigation
 title: ThinkPad Yard 与 SSH 间歇连接失败
-description: 2026年11月25日追查小新到ThinkPad断连，确认Yard会话订阅回收缺口、内存突发与SSH资源组耦合，并查明STUN长期关闭
+description: 2026年11月25日确认Yard订阅滞留与内存峰值触发SSH重启，已按原版策略修复订阅回收并完成隔离验证，尚未部署
 tags: [thinkpad, yard, ssh, tailscale, oom]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T16:09:00+08:00
+  at: 2026-11-25T20:02:39+08:00
 sources:
   - id: connection-diagnosis
     resource: command://local/2026-11-25-yard-ssh-tailscale-diagnosis
@@ -28,11 +28,15 @@ sources:
     resource: command://local/2026-11-25-thinkpad-memory-pressure-1652
     author: agent:jarvis
     title: 16时52分后复查进程PSS、交换空间、子工具运行时长及16时47至51分内核OOM记录
+  - id: idle-subscription-implementation
+    resource: command://local/2026-11-25-yard-idle-subscriptions-validation
+    author: agent:jarvis
+    title: 订阅回收实现8c2859f0、全量560项测试、浏览器时钟检查及Codex0.169.1双客户端真实验证
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
 
-2026-11-25，汤少坤反馈最近反复连不上 Yard，SSH 也失败，并确认连接方向为小新 → ThinkPad 的 Yard／DT-Home。设备与账号入口见[设备与访问](../devices-and-access.md)。本次完成诊断和连接验证，未修改系统、SSH、Yard、中继或 Tailscale 配置，未停止业务进程。
+2026-11-25，汤少坤反馈最近反复连不上 Yard，SSH 也失败，并确认连接方向为小新 → ThinkPad 的 Yard／DT-Home。设备与账号入口见[设备与访问](../devices-and-access.md)。诊断后已按原版 App 的策略实现 Yard 空闲订阅回收并合入本地 `main`，尚未部署。系统、SSH、中继和 Tailscale 配置保持原样，本任务未停止业务进程。
 
 ## 已确认的主要故障机制
 
@@ -48,7 +52,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 追溯到的故障链为：**Yard 切换对话后保留后端订阅 → 空闲会话及工具持续占用资源 → 构建、搜索等内存高峰触发全机 OOM → 业务与 SSH 共用的资源组触发 `OOMPolicy=stop` → SSH 重启，Yard 同时受内存停顿和连接重置影响。** 以下证据分别覆盖资源滞留、突发负载与故障传播；各轮 OOM 的占用组成有所不同。
 
-### Yard 对话切换缺少后端取消订阅
+### 诊断时 Yard 对话切换缺少后端取消订阅
 
 运行实例 PID 1342187 的工作目录为 `projects/codex-yard/.local/hook-stats-parity-20261125/deployment/next-source`，核对过的会话、流、传输及服务端相关源码与项目源码一致。
 
@@ -77,7 +81,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 - **App 客户端层：** 无活跃视图、没有其他跟随窗口依赖、由本窗口持有事件流的可回收会话进入空闲跟踪。普通空闲候选最多保留 **10 个**（`D9t=10`），超过时按最早进入空闲的顺序取消订阅；候选空闲达到 **3 小时**（`T9t=108e5` 毫秒）也取消订阅。正在运行、存在未完成发送等需要保留的会话被排除。取消失败约 **15 秒**后重试。取消成功会将本地状态改为 `needs_resume`，并在符合条件时释放前端历史缓存。
 - **后端层：** 最后一个连接取消订阅或断开后，后端结合空闲状态和等待间隔自动卸载内存中的会话运行实例，回收会话所属工具资源。若还有订阅者或仍处于活跃状态，则继续保留。[当前在线文档](https://learn.chatgpt.com/docs/app-server#unsubscribe-from-a-loaded-thread)写明默认等待 **60 秒**，支持 `thread_unload_delay_secs`；本机 0.169.1 的默认等待值本轮没有单独计时测定，前述隔离试验使用显式 `0`。
 
-据此将修复建议细化为**有数量上限、有超时、保护活跃任务与其他客户端的空闲订阅回收**。页面切换可进入缓存期；Yard 目前缺少这套空闲退出路径，持续存在的订阅会阻止后端进入无订阅回收条件。
+据此确定修复采用**有数量上限、有超时、保护活跃任务与其他客户端的空闲订阅回收**。诊断时 Yard 缺少这套空闲退出路径，持续存在的订阅会阻止后端进入无订阅回收条件。现已完成的实现与验证见下方。
 
 ### 资源基线与触发 OOM 的突发负载
 
@@ -129,11 +133,29 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 直接向 Tailscale IP 的 8765 端口发送明文 HTTP 会返回 400，该端口由 Tailscale Serve 提供 HTTPS；正式验证使用上表 HTTPS 域名。
 
+## 已完成的订阅修复，尚未部署
+
+汤少坤确认按前述原版策略修改后，完成实现提交 `8c2859f0` 和验证提交 `d7c6a9a3`，通过 `f25442fb` 集成到本地 `main`。[订阅管理器](../../../projects/codex-yard/src/workspace/thread-subscriptions.ts)复用 Yard 的请求通道；[会话视图](../../../projects/codex-yard/src/workspace/conversation.tsx)通过引用计数申明依赖，[流连接](../../../projects/codex-yard/src/workspace/turn-stream.ts)在退出后清除旧 attachment，保证再次打开会重新订阅。
+
+| 条件 | 实现后的处理 |
+| --- | --- |
+| 切换到其他对话 | 原对话满足回收条件后进入空闲缓存 |
+| 普通空闲候选超过 10 个 | 优先取消最早进入空闲的订阅；此前没有数量上限 |
+| 候选空闲满 3 小时 | 取消该客户端订阅；此前没有空闲超时 |
+| 当前仍有视图依赖、任务执行中、保留未发送输入、发送未完成或等待审批／回答 | 保留订阅，满足空闲条件后重新计时 |
+| 取消失败 | 15 秒后重试；释放前重新读取后端状态，保护漏收活跃通知的任务 |
+| 再次打开 | 新的 `thread/resume` 恢复订阅，保留磁盘历史；其他客户端持有各自的订阅 |
+
+缓存预算按页面、按主机分别计算；后端自动卸载规则与正式 `thread_unload_delay_secs` 均未修改。取消订阅前后发生切换、迟到的 RPC 回复和断线重连均有定向验证。
+
+完整类型检查通过，全量 `npm test` **560 项通过、0 失败、0 跳过**。重验证在小新 WSL 的独立临时目录运行，Node 24.16.0，Codex CLI 0.169.1，App 资源参考 26.1013.40934，环境没有 Codex App 安装；使用临时后端、脚本化本机模型服务及虚构对话。8 组浏览器检查覆盖切换 13 个对话、推进浏览器时钟超过 3 小时、草稿保护、后台任务及重新打开；7 组真实 CLI 检查确认返回 `unsubscribed`，第二窗口继续收到新回复，第一窗口重新打开后恢复正常。两个页面检查均没有前端错误。
+
+本机私有[验证记录及日志](../../../projects/codex-yard/.local/idle-subscriptions-validation/20261125/README.md)保留命令、版本、结果 JSON 和截图。源码与证据已交付，线上实例尚未由本任务更新；部署后再测量长期加载数、工具资源下降与连接稳定性。回退为部署修复前的构建。
+
 ## 后续处理建议，尚未实施
 
-1. 为 Yard 增加空闲订阅的数量上限与超时回收，参考原版 App 的双层生命周期，并按 ThinkPad 实际内存确定缓存规模；处理切换与 `resume` 返回的竞态，保护活跃任务与其他客户端的订阅。验证反复切换空闲会话后加载数与工具进程能按策略回落，并覆盖后台运行任务和第二客户端仍在订阅的情况。回退为修复前构建。
-2. 为构建、测试、搜索等重任务设置跨任务的并发与内存预算，将 Yard、Codex 和工具放入独立用户服务资源组，使 SSH 控制连接与业务 OOM 隔离。评估恢复 `UsePAM yes`，同时保留密钥认证约束；调整前备份 SSH 配置、检查有效配置和 PAM 会话行为，保留原连接，通过新连接验证后再结束旧连接。回退原配置并重新加载，撤销本次新增资源组配置。
-3. 根据正常并发占用，评估将 swap 从 2 GiB 增至 8 GiB，作为突发缓冲。执行前检查磁盘和文件系统，分文件新增并验证；回退时在内存允许的条件下停用新增 swap、移除对应 fstab 条目。
-4. 在现有自建中继方案中补齐可达的 STUN 服务。先查明服务部署与 UDP 放行条件，备份 DERP Map，再将 `STUNPort=-1` 改为实测可达端口；核对 `netcheck`、Rebind 日志和小新持续 SSH／Yard 连接。回退恢复原地图与本次新增服务配置。
+1. 为构建、测试、搜索等重任务设置跨任务的并发与内存预算，将 Yard、Codex 和工具放入独立用户服务资源组，使 SSH 控制连接与业务 OOM 隔离。评估恢复 `UsePAM yes`，同时保留密钥认证约束；调整前备份 SSH 配置、检查有效配置和 PAM 会话行为，保留原连接，通过新连接验证后再结束旧连接。回退原配置并重新加载，撤销本次新增资源组配置。
+2. 根据正常并发占用，评估将 swap 从 2 GiB 增至 8 GiB，作为突发缓冲。执行前检查磁盘和文件系统，分文件新增并验证；回退时在内存允许的条件下停用新增 swap、移除对应 fstab 条目。
+3. 在现有自建中继方案中补齐可达的 STUN 服务。先查明服务部署与 UDP 放行条件，备份 DERP Map，再将 `STUNPort=-1` 改为实测可达端口；核对 `netcheck`、Rebind 日志和小新持续 SSH／Yard 连接。回退恢复原地图与本次新增服务配置。
 
 验收应覆盖实际并发负载，确认新的 OOM／SSH 重启不再出现，并观察持续 SSH 与 Yard HTTPS／WebSocket。涉及持久配置及共享服务操作时，按当前授权、活跃任务和回滚条件执行。
