@@ -1,18 +1,22 @@
 ---
 type: Identity Profile
 title: 汤少坤
-description: LifeKernel 所有者的规范身份、成长与教育经历、生日习惯及带时间边界的当前角色
+description: LifeKernel 所有者的规范身份、教育经历、技术理解特点、协作方式及带时间边界的当前角色
 tags: [identity, owner, personal, education, birthday, work]
 aliases: [Krual, Shaokun.Tang]
-keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, 三年制专硕, 毕业论文, 发明专利, Fayu, 发给我, 飞书, 交付渠道, 确认偏好, 对话风格, 设靶反驳]
+keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程技术大学, 河海大学, 研一, 三年制专硕, 毕业论文, 发明专利, Fayu, 发给我, 飞书, 交付渠道, 确认偏好, 对话风格, 设靶反驳, 概念理解, 术语记忆, 技术讲解]
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-08-30T21:31:58+08:00
+  at: 2026-11-25T09:35:33+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-technical-understanding-and-terminology-20261125
+    resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
+    author: human:tang-shaokun
+    title: 计算机专业背景，能理解大部分概念，但记不住术语名称
   - id: owner-pre-action-explanation-20261112
     resource: conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca
     author: human:tang-shaokun
@@ -118,6 +122,12 @@ sources:
 - 毕业论文需要包含两个大模块，对应两个主要创新点。2026年10月5日本人进一步表示，这是学校毕业的严格要求，两个模块都需要改动，并认为不能只是小改动；后续选题建议按两个实质技术模块规划，不能以普通系统搭建替代第二模块。此处记录本人说明，不将其写成已经核验的学校细则原文。[原始来源](conversation://lifekernel/2026-08-27-academic-state) [进一步说明](conversation://lifekernel/2026-10-05-masters-two-substantial-modules)
 - 除毕业论文外，还需要一项发明专利获得受理；当前已确认的要求是受理，不是授权。[来源](conversation://lifekernel/2026-08-27-academic-state)
 - 以上是本人当前明确提到的毕业约束，不据此推断不存在课程、学分、实践或其他培养要求。
+
+## 技术理解与术语记忆
+
+2026 年 11 月 25 日本人说明：自己是计算机专业的，能理解大部分概念，但术语的名字不容易记住。[本人说明](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
+
+据此，Jarvis 的讲解适配是：默认已有计算机专业基础，保持专业深度；提到术语时，用一句直白解释或具体例子帮助把名称与概念对应起来。这是助手据当前画像采取的讲解方式。
 
 ## 当前技术角色
 
