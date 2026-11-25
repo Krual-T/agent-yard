@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T10:49:00+08:00
+  at: 2026-11-25T11:37:00+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: yard-browser-xhs-cdn-direct-20261125
+    resource: command://local/2026-11-25-yard-browser-xhs-cdn-direct
+    author: agent:jarvis
+    title: 捕获5个遗漏的xhscdn域名经过日本代理，补齐排除规则后18秒观测为0，登录仍报300012
   - id: yard-browser-xhs-direct-20261125
     resource: command://local/2026-11-25-yard-browser-xhs-direct
     author: agent:jarvis
@@ -409,8 +413,9 @@ Unattended-Upgrade::Origins-Pattern {
 ## 本机浏览器自动化
 
 - 2026-11-25，按本人授权为 Yard 配置独立 Browser：已安装 `browser@codex-yard`（`26.1103.60933`），全局保持 `enabled = false`，由 Yard 为其会话启用。共享环境文件 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.env` 新增 `YARD_BROWSER_EXECUTABLE=/usr/bin/google-chrome`、`YARD_BROWSER_HEADLESS=true`；浏览器使用 Yard 数据目录中的独立 profile。预检确认浏览器可执行文件、Browser 服务和 Node 运行时均存在，并能生成包含 `iab,chrome` 的新会话配置。随后继续任务时已连通 Yard Browser，实际导航、DOM 读取和截图均成功；小红书当日跳转到 `rednote.com`，通过 Notifications 入口调出扫码登录面板。独立 profile 尚需本人登录，收藏页读取待完成。当前会话仅发现 Yard Browser，未连接到个人 Chrome 扩展。[授权](conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8) [预检](command://local/2026-11-25-yard-browser-setup) [生效验证](command://browser/2026-11-25-yard-browser-activation)
-- 同日按本人提出的代理疑问核对：Yard 配置浏览器前的环境文件已含 `HTTPS_PROXY=http://127.0.0.1:7897`，独立 Chrome 继承该设置。浏览器出口位于日本，本机直连出口位于国内；Clash 为 `global` 模式，实际记录到 rednote CDN 经日本 AWS 节点。已在共享 `.env` 的原 `NO_PROXY` 中追加 `xiaohongshu.com`、`rednote.com`、`rednotecdn.com` 及各自子域匹配，保留其他代理设置。等待共享服务请求归零后重载同一部署，Codex daemon 保持原进程；新 Chrome 已继承直连域名列表，小红书回到国内站，登录激活接口仍返回 `300012`。收藏续存进展见[当前状态](../projects/private-favorites-library.md#当前状态)。Linux Chromium 的环境代理与域名排除机制见[官方实现](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/net/proxy_resolution/proxy_config_service_linux.cc)。[核对与重载](command://local/2026-11-25-yard-browser-xhs-direct)
-- 本次原配置与回执保存在 `~/.local/state/lifekernel/browser-setup/2026-11-25-ywj85yil/`（目录 `0700`，文件 `0600`）。直连变更前的环境文件为 `yard.env.before-xhs-direct`，重载回执为 `xhs-direct-reload.json`；撤销直连时仅移除本次追加的域名，保留原排除项与代理设置。撤销 Browser 接入时仅移除新增的两项浏览器环境设置与 `browser@codex-yard`，保留后续其他配置。环境变更需要重载 Yard 网页服务；已有对话保留已加载的工具连接，新建、fork 或冷恢复对话才采用新的会话配置。生效与操作条件见[独立插件接入说明](../../projects/codex-yard/docs/standalone-plugins.md#chrome-and-browser-connection)。
+- 同日按本人提出的代理疑问核对：Yard 配置浏览器前的环境文件已含 `HTTPS_PROXY=http://127.0.0.1:7897`，独立 Chrome 继承该设置。浏览器出口位于日本，本机直连出口位于国内；Clash 为 `global` 模式，实际记录到 rednote CDN 经日本 AWS 节点。首轮在原 `NO_PROXY` 中追加 `xiaohongshu.com`、`rednote.com`、`rednotecdn.com` 及子域匹配后，页面回到国内站。随后同步观测 Chrome 网络进程 socket 与 Clash 连接，发现遗漏的 `xhscdn.com` 仍走日本节点：`fe-static`、`sns-webpic-qc`、`sns-avatar-qc`、`fe-video-qc`、`fe-platform` 共 5 个子域。此前将首轮结果称为小红书全部直连的表述已纠正。[首轮核对](command://local/2026-11-25-yard-browser-xhs-direct)
+- 已补入 `xhscdn.com`、`.xhscdn.com`，等待业务请求归零后重载同一部署；Codex daemon 保持原进程。新 Chrome 继承完整排除列表，18 秒页面加载观测中，小红书代理域名从 5 个降为 0；主站、`edith.xiaohongshu.com` 及上述 5 个资源域名的 DNS 地址均匹配 Chrome 的直接连接对端。代理程序和 `HTTPS_PROXY` 仍保留，浏览器的 Google 后台请求仍经日本节点，Clash 的 TUN 未开启。登录激活接口 `/api/sns/web/v1/login/activate` 仍触发 `300012`，没有新二维码；具体平台判定原因尚未取得。收藏续存进展见[当前状态](../projects/private-favorites-library.md#当前状态)。Linux Chromium 的代理排除机制见[官方实现](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/net/proxy_resolution/proxy_config_service_linux.cc)。[连接对照与修复](command://local/2026-11-25-yard-browser-xhs-cdn-direct)
+- 本次原配置与回执保存在 `~/.local/state/lifekernel/browser-setup/2026-11-25-ywj85yil/`（目录 `0700`，文件 `0600`）。首轮前的环境文件为 `yard.env.before-xhs-direct`，补齐 CDN 前的环境文件为 `yard.env.before-xhs-cdn-direct`；重载回执分别为 `xhs-direct-reload.json`、`xhs-cdn-direct-reload.json`，连接对照摘要为 `proxy-diagnosis-summary.json`，前后原始连接记录为 `network-route-observed.json`、`network-route-after-cdn-fix.json`。撤销直连时仅移除本次追加的域名，保留原排除项与代理设置。撤销 Browser 接入时仅移除新增的两项浏览器环境设置与 `browser@codex-yard`，保留后续其他配置。环境变更需要重载 Yard 网页服务；已有对话保留已加载的工具连接，新建、fork 或冷恢复对话才采用新的会话配置。生效与操作条件见[独立插件接入说明](../../projects/codex-yard/docs/standalone-plugins.md#chrome-and-browser-connection)。
 - 2026-11-11，排查小红书收藏读取失败：Chrome 启动后扩展可以列出标签页，但导航、DOM 读取和截图均报 `Cannot read properties of undefined (reading 'timeoutMs')`。实查系统 ChatGPT 为 `26.1013.40934`，Chrome 扩展为 `1.26.1102.11740`；旧浏览器服务发送的 `attach` 缺少新版扩展必需的 `networkPolicy`，扩展读取其 `timeoutMs` 时失败。[授权与排查](conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab)
 - 经本人授权，从官方 `chatgpt 26.1103.60933` 软件包提取 browser、chrome 组件，安装到 `~/.codex/plugins/cache/openai-bundled/` 对应新版目录，并将用户配置的浏览器可信服务路径指向新版；当前会话仍引用的旧版 `browser-service.mjs` 同步替换为官方新版。新版通过既有配置取得并传递网络策略，原权限设置保持。刷新本会话连接后，小红书导航、DOM 读取与页面截图均成功；随后本人手机扫码，通过官方工具点击页面空白处恢复页面活动后，网页显示登录成功并可读取收藏列表。系统 `chatgpt` 软件包仍为旧版；本轮没有重启共享 daemon，后续整包升级需要管理员认证。[恢复验证](command://local/2026-11-11-browser-policy-compatibility)
 - 本次恢复前的 `config.toml` 与旧 `browser-service.mjs` 保存在 `~/.local/state/lifekernel/browser-repair/2026-11-11/`，目录权限 `0700`。回退时恢复对应服务文件，并仅撤销用户配置中的本次服务路径变更，避免整份覆盖后续配置；备份和登录二维码不进入 Git。
