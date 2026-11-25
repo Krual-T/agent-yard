@@ -6,7 +6,7 @@ tags: [codex-yard, composer, commands]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-24T11:43:56.486126+00:00
+  at: 2026-11-25T06:26:01+00:00
 sources:
   - id: composer-feedback-20261124
     resource: conversation://codex/01a20cd8-dfa6-71e1-a47c-87fb88738c1f
@@ -48,6 +48,18 @@ sources:
     resource: ../../../projects/codex-yard/.local/composer-style/deployment/live-smoke.json
     author: agent:jarvis
     title: 正式HTTP桌面及HTTPS窄屏的Add布局、斜杠操作和深色图标复验
+  - id: composer-height-request-20261125
+    resource: conversation://codex/01a2112d-fa73-7252-973c-ebcd5f55519a
+    author: human:tang-shaokun
+    title: 反馈长内容使对话输入区异常增高，要求核对并对齐原版处理
+  - id: composer-height-implementation-20261125
+    resource: git://lifekernel/f4f7aa68/projects/codex-yard/src/workspace/workspace.css
+    author: agent:jarvis
+    title: 恢复原版编辑区高度上限与内部滚动，移走消息容器的固定留白并保留紧凑输入布局
+  - id: composer-height-validation-20261125
+    resource: ../../../projects/codex-yard/.local/composer-height/final/result.json
+    author: agent:jarvis
+    title: 屏蔽App后的真实CLI输入区验收与三个视口的80行草稿高度
 
 ---
 
@@ -66,3 +78,13 @@ sources:
 功能首版来源为 `a05dd96e`；样式修正已合入 `main@3335d31c`，11月24日更新本机8765。原版与React的浅深色菜单字体、字重、行高、内边距、圆角、边框、背景、阴影及附件图标通过逐项对照。正式HTTP桌面与HTTPS的390px深色页面通过斜杠状态、实际启用技能、Add布局、键盘模型选择、深色MCP图标与草稿清理检查。保留共享Codex后端、4项定时任务及22条运行历史、通知订阅和原有转发；回滚来源见部署回执。两轮任务工作树均已回收，分支 `user/tangshaokun/yard-composer-commands` 与 `user/tangshaokun/yard-composer-style` 保留。
 
 界面验收脚本使用全选、退格和键盘输入替换ProseMirror草稿。此前直接清空DOM曾在无App验收中留下 `/compact`，导致停止步骤失败。附件菜单另指定列表原生自动聚焦，并在弹出完成后确认焦点，处理窄屏连续按键选择。修正后的九组无App真实CLI回归连续两轮通过。
+
+## 长草稿高度与滚动（2026-11-25）
+
+汤少坤反馈长内容使输入区异常增高，要求对齐原版。固定原版 `26.1013.40934` 的 `app-initial-a68277f60b93.js` 中，`Ucr` 编辑容器使用 `max-height: min(25dvh, var(--composer-editor-max-height, 25dvh))` 和 `overflow-y: auto`。高度约束在 ProseMirror 的外层；编辑器正文保留完整内容，通过外层滚动访问。隔离页面中，同样80行草稿、493px高视口，原版编辑区为123.25px，React版缺少上限而增高至1600px。
+
+实现 `f4f7aa68` 在自有样式恢复原版限制，紧凑阅读面板也统一由编辑容器滚动。460px低视口还复现了消息滚动容器的33px顶部、32px底部留白阻止收缩，导致发送按钮越界；将这65px留白移到消息内容层，保留阅读间距并让消息视口按可用空间收缩。
+
+在独立工作树离线安装依赖，并屏蔽 `/usr/lib/chatgpt`、`/opt` 和个人 `.codex` 后，类型检查、构建及546项普通测试通过。原版UI参考版本仍为 `26.1013.40934`，独立CLI为 `0.169.1`，模型使用本机Responses测试服务。12组输入区检查通过：80行草稿在1440×1000、390×844、390×460下分别限制为250px、211px、115px，可滚到首尾，删除后回到44px，发送按钮始终可见；既有命令、附件、Plan和Compact操作继续通过。另通过真实CLI的历史定位、回到最新、草稿保留与右栏回归，页面异常为0。小屏为Chromium模拟，未做实体软键盘验收。
+
+本轮交付到LifeKernel本地 `main`，未更新正式8765服务。验证JSON、日志与截图保存到 `projects/codex-yard/.local/composer-height/`；原版大文件的REA整文件分析因资源占用异常终止，以上原版结论来自定点代码阅读与实际页面对照。
