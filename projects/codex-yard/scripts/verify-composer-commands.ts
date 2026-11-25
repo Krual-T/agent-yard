@@ -48,7 +48,8 @@ cli.stdout.on('data', value => { cliLog = (cliLog + value).slice(-32000); });
 cli.stderr.on('data', value => { cliLog = (cliLog + value).slice(-32000); });
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
 const checks: string[] = [], errors: string[] = [];
-const report: Record<string, unknown> = { reference: '26.1013.40934', checks, errors };
+const draftHeights: Record<string, unknown>[] = [];
+const report: Record<string, unknown> = { reference: '26.1013.40934', checks, errors, draftHeights };
 async function waitFor(check: () => boolean | Promise<boolean>, label: string) {
   for (let attempt = 0; attempt < 200; attempt++) { if (await check()) return; await delay(100); }
   throw new Error('Timed out: ' + label);
@@ -91,6 +92,33 @@ try {
     await editor().press('ControlOrMeta+a'); await editor().press('Backspace');
     if (text) await page!.keyboard.insertText(text);
   };
+  const verifyDraftHeight = async (label: string) => {
+    const draft = Array.from({ length: 80 }, (_, index) => `第${index + 1}行：长草稿应在输入区内滚动。`).join('\n');
+    const measure = () => editor().evaluate(element => {
+      const scroll = element.parentElement!, rect = scroll.getBoundingClientRect();
+      return { height: rect.height, top: rect.top, bottom: rect.bottom, viewport: innerHeight,
+        client: scroll.clientHeight, content: scroll.scrollHeight, scrollTop: scroll.scrollTop };
+    });
+    await replaceDraft('Short draft');
+    const short = await measure();
+    await replaceDraft(draft);
+    const long = await measure();
+    draftHeights.push({ label, short, long });
+    assert.ok(long.height > short.height && long.height <= long.viewport / 4 + 1, label + ': bounded growth');
+    assert.ok(long.top >= 0 && long.bottom < long.viewport && long.content > long.client, label + ': internal scrolling');
+    assert.equal((await editor().locator('p').allTextContents()).join('\n'), draft);
+    await editor().press('ControlOrMeta+End');
+    await waitFor(async () => (await measure()).scrollTop > 0, label + ': last line reachable');
+    const send = await page!.getByRole('button', { name: 'Send message', exact: true }).boundingBox();
+    assert.ok(send && send.y >= 0 && send.y + send.height <= long.viewport, label + ': send stays visible');
+    await page!.screenshot({ path: join(evidence, label.toLowerCase().replaceAll(' ', '-') + '.png') });
+    await editor().press('ControlOrMeta+Home');
+    await waitFor(async () => (await measure()).scrollTop === 0, label + ': first line reachable');
+    await replaceDraft('Short draft');
+    assert.equal((await measure()).height, short.height, label + ': shrinks after deletion');
+    await replaceDraft('');
+    checks.push(label + ': 80-line drafts grow to the pinned viewport limit, scroll to both ends, retain text and shrink after deletion.');
+  };
   const menu = () => page!.getByRole('dialog', { name: 'Composer commands', exact: true });
   const option = (name: string) => menu().getByRole('option', { name, exact: true });
   const choose = async (query: string, name: string) => {
@@ -99,6 +127,7 @@ try {
   };
   await editor().waitFor({ timeout: 60000 });
   await waitFor(async () => (await editor().getAttribute('contenteditable')) === 'true', 'editor');
+  await verifyDraftHeight('Desktop composer');
   await replaceDraft('/');
   await option(skillName).waitFor();
   await page.screenshot({ path: join(evidence, 'slash-desktop.png') });
@@ -216,6 +245,10 @@ try {
   if (await page.getByRole('button', { name: 'Close sidebar', exact: true }).isVisible()) {
     await page.getByRole('button', { name: 'Close sidebar', exact: true }).click();
   }
+  await verifyDraftHeight('Narrow composer');
+  await page.setViewportSize({ width: 390, height: 460 });
+  await verifyDraftHeight('Reduced viewport composer');
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
   await menu().waitFor();
   const box = await menu().boundingBox();
