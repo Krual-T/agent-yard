@@ -7,6 +7,13 @@ sources:
   - id: original-research-record
     resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/codex-hooks/wiki-index-sync-design.md"
     author: project:lifekernel
+  - id: sync-timeout-diagnosis-20261125
+    resource: conversation://codex/01a211ac-b4d2-7d92-ae0c-9b595d12c00c
+    author: agent:jarvis
+    title: 当前 Wiki 规模下的同步耗时、并发超时复现与恢复
+generated:
+  by: agent:jarvis
+  at: '2026-11-25T16:02:44+08:00'
 ---
 
 # Wiki 索引同步 Hook：触发、反馈与规则迁移
@@ -118,3 +125,11 @@ sources:
 本轮既有 App 会话的临时页探针未触发自动同步；探针已清理并恢复 `fresh=true`。需重新加载会话后继续验证上述真实事件、同步等待与上下文送达，当前会话显式 `ensure`。回退时移除本项目新增的 Hook 配置，按未启用流程执行；正文、近期入口和既有检索工具继续使用。只产生派生索引和导航，无数据迁移及外部上传。
 
 独立审阅：原方案已修正数据库发布后的失败语义、重复导航扫描及回退范围，并通过限定范围复审。2026-10-19 按本人要求改为单一 PostToolUse 入口；本次限定复审确认触发、反馈及规则迁移主线成立，并要求补齐同一个 code mode 脚本内连续编辑和提交的顺序约束，本文已补入规则及验收，修订后限定复审通过，无剩余修订项。同步核心沿用已审范围。实现的自动化测试位于 `using-wiki/tests/test_wiki_index.py` 与 `test_wiki_sync_hook.py`；设计审阅和脚本测试不代替真实 App Hook 验收。
+
+## 2026年11月25日超时诊断
+
+当前 Wiki 有1,090个 Markdown 文件，共约13.13 MB。正式主目录手动完整同步实测11.07秒并返回 `ok=true, fresh=true`；另一次分阶段测量总耗时12.444秒，其中导航规划3.772秒、检索同步4.901秒、最终导航检查3.486秒。原20秒预算同时承担等锁与完整流程，在并发修改触发第二轮时会耗尽；等待同一导航锁的其他 Hook 也会超时。诊断时两把锁均已释放，成功状态缓存与实际文件一致。
+
+独立副本中，在首轮检索完成后修改一页，20秒预算于20.612秒返回未完成；60秒预算下两轮用36.916秒完成并返回 `fresh=true`。此前 Yard 输入区任务的正式主目录同步也曾耗时33.593秒，自动 Hook 先后报告 `lock`、`concurrency` 阶段超时。恢复可使用 `wiki-index ensure --project-root <实际工作树> --timeout 60`，并核对退出码、`ok` 与 `fresh`。本次未修改自动 Hook 的20秒设置，性能与并发处理仍需修复后验收。
+
+同期另有命令定位错误：任务调用了不存在的 `.venv/bin/wiki-index`，退出码127；当前 ThinkPad 可用入口为 `~/.local/bin/wiki-index`，先用 `command -v wiki-index` 确认，不假定每个工作树都有该虚拟环境。
