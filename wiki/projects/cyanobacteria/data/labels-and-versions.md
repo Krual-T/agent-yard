@@ -6,7 +6,7 @@ tags: [cyanobacteria, dataset, annotation, labels, versioning]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-24T22:43:02+08:00'
+  at: '2026-11-25T22:05:00+08:00'
 sources:
   - resource: ../annotation/history/workspace-20261113-22.md
   - resource: ../experiments/classification-severity-v11.md
@@ -14,6 +14,7 @@ sources:
   - resource: ../experiments/classification-v112-nima.md
   - resource: ../experiments/deeplab-v121.md
   - resource: ../annotation/auto-annotation-pilot.md
+  - resource: ../annotation/version-visibility.md
   - resource: ../../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-23-cyanobacteria-curation-inventory
     title: 只读核对分类与分割在线标注版本目录和冻结实验目录
@@ -45,7 +46,7 @@ sources:
 
 ## 分类版本血缘
 
-旧形态分类 → 11月13日起五级严重程度 → v1.1全量重标 → v1.1.1冻结复核快照 → NIMA辅助复核得到v1.1.2 → 再次辅助复核得到v1.1.3。旧形态与五级程度之间的任务变化单独保留。
+旧形态分类 → 11月13日起五级严重程度 → v1.1全量重标 → v1.1.1冻结复核快照 → NIMA辅助复核得到v1.1.2 → 再次辅助复核得到v1.1.3 → 11月25日最新在线修订接续为v1.1.4。旧形态与五级程度之间的任务变化单独保留。
 
 | 版本／时点 | 有效标签与变化 | 对应用途 |
 | --- | --- | --- |
@@ -54,10 +55,11 @@ sources:
 | v1.1.1，11月20日21:04冻结 | 本轮复核380张，相对冻结人工基线改类271张；有效分布825／765／1667／788／116。相对前次实际训练快照改类281张，两项差值的基线不同 | [E0重训](../experiments/classification-v111-e0.md)、[损失筛选](../experiments/classification-v111-losses.md)、[NIMA专家](../experiments/classification-v111-nima-experts.md) |
 | v1.1.2，11月21日18:17冻结 | 754张人机分歧均完成复核，其中400张改类；分布724／754／1883／686／114 | [NIMA原图重训](../experiments/classification-v112-nima.md) |
 | v1.1.3，11月22日14:16冻结 | 本轮382张有保存记录，相对v1.1.2改级111张；分布710／707／1968／666／110 | [重度诊断](../../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)、[固定NIMA预测重评分](../../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md) |
+| v1.1.4，11月25日22:03发布 | 接续原在线v1.1.3的4,161张与383张本轮保存，相对v1.1.2改级112张；分布710／706／1969／666／110。与11月22日v1.1.3冻结相比，仅#3338从1改为2 | 当前分类人工修订入口；预测继续沿用v1.1.2标签训练的NIMA第19轮EMA，[接续与部署](../annotation/version-visibility.md) |
 
 有效标签采用 `coalesce(label, original_label)`；本轮未复核图片继承冻结的上一版人工标签。模型预测供本人看图复核，人工标签与模型标签分别保存。完整迭代流程、各轮模型来源和上线证据见[工作台历史](../annotation/history/workspace-20261113-22.md#分类标签与模型的逐轮迭代2026-11-21本人确认)。
 
-**v1.1.1是独立训练发布快照。** 当时在线v1.1继续接收复核，冻结SQLite内部仍可能带v1.1元数据；其数据和协议位于v1.1.1实验运行根。11月23日实查在线分类目录只有v1.0、v1.1、v1.1.2、v1.1.3，不能通过是否存在同名在线目录判定v1.1.1实验缺失。
+**v1.1.1是独立训练发布快照。** 当时在线v1.1继续接收复核，冻结SQLite内部仍可能带v1.1元数据；其数据和协议位于v1.1.1实验运行根。11月23日实查在线分类目录为v1.0、v1.1、v1.1.2、v1.1.3；11月25日新增v1.1.4。是否存在同名在线目录不决定v1.1.1实验是否存在。当前分类旧四版标为弃用并保留入口，状态与来源由[版本记录](../annotation/version-visibility.md)维护。
 
 ## 分类的固定划分与评分
 
@@ -83,10 +85,10 @@ sources:
 
 | 工作台版本 | 内容与来源 | 状态记录 |
 | --- | --- | --- |
-| v1.0 | 原始二值掩膜：0无水华、1水华 | 只读查看 |
-| v1.1 | 三类分割：0无水华、1轻度、2重度 | 独立复核轮次；历史三类标注流程另存 |
+| v1.0 | 原始二值掩膜：0无水华、1水华 | 11月25日起标为弃用，保留只读查看 |
+| v1.1 | 三类分割：0无水华、1轻度、2重度 | 11月25日起标为弃用，保留历史标注和草稿 |
 | v1.2 | 五级人工标注基线 | 后续训练读取带时点的人工保存快照 |
-| v1.2.1 | 继承88份人标；四组DeepLab各对其余1,112张推理，正式初稿采用CE＋Dice | 11月21日按等级归组，最多含背景6区，等级像素不变 |
+| v1.2.1 | 继承88份人标；四组DeepLab各对其余1,112张推理，正式初稿采用CE＋Dice | 11月21日按等级归组，最多含背景6区，等级像素不变；11月25日本人确认弃用，保留89份保存记录，独有#1为原样保存模型初稿，详见[核验](../annotation/version-visibility.md#分割1实际保存了什么) |
 | v1.3 | 11月24日按本人要求覆盖为156张可信人标训练的DeepLab结果；排除杜的标注 | 发布时继承156份人标、导入1,044张待复核预测；详见[本轮协议](../experiments/deeplab-v13-20261124.md) |
 
 11月24日晚，本人确认将v1.2后补14份和v1.3新标15份合并到v1.2，共185份可信人标，按129训练／56验证完成三组损失对照。原qirz的任务和已完成进度已迁到tangshaokun；历史操作者保留。来源、原尺寸像素比例与固定日期划分见[185张实验](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)，账号进度见[多人协作](../annotation/multiuser.md#qirz进度与任务转到tangshaokun2026-11-24)。

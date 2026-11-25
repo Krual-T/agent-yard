@@ -6,18 +6,21 @@ tags: [cyanobacteria, classification, severity, nima, routing]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-25T20:00:45+08:00'
+  at: '2026-11-25T22:05:00+08:00'
 sources:
   - resource: experiments/classification-v112-nima.md
   - resource: experiments/classification-v111-losses.md
   - resource: experiments/classification-v111-nima-experts.md
   - resource: experiments/nima-date-oof-a10024.md
   - resource: ../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md
+  - resource: annotation/version-visibility.md
 ---
 
 # 蓝藻分类研究
 
 当前分类目标为整图0—4级可见水华严重程度，标签字典和各轮冻结关系见[数据页](data/labels-and-versions.md)。旧形态五分类的协议与结果放在本页末尾的历史入口。
+
+11月25日，最新在线人工修订已接续登记为 **v1.1.4**，默认入口同步更新；预测仍沿用v1.1.2训练的NIMA第19轮EMA。旧分类版标为弃用并保留入口、历史快照和实验名称，详情见[标注版本状态](annotation/version-visibility.md)。
 
 ## MAE怎样训练
 
