@@ -832,6 +832,12 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   max-height: min(25dvh, var(--composer-editor-max-height, 25dvh));
   overflow-y: auto;
 }
+.yard-source-composer [data-codex-composer-root][data-composer-expanded] [data-rich-text-layout="multiline"] {
+  max-height: min(60dvh, var(--yard-composer-expanded-limit, 60dvh));
+}
+.yard-source-main:has(> .yard-source-composer [data-composer-expanded]) > .yard-source-welcome { display: none; }
+.yard-source-composer-expand { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9999px; color: var(--color-text-tertiary); }
+.yard-source-composer-expand:is(:hover, :focus-visible) { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
 .yard-source-composer .ProseMirror { outline: none; min-height: 44px; }
 .yard-source-composer .ProseMirror p[data-empty-paragraph]::before { color: var(--yard-composer-muted); }
 .yard-source-composer-footer { display: flex; align-items: center; gap: 5px; height: 32px; margin-block-start: 2px; margin-inline: -4px; }
@@ -1097,6 +1103,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
     display: grid; grid-template-columns: 28px minmax(0, 1fr) repeat(3, 28px); align-items: center;
     column-gap: 1px; min-height: 44px; padding: 4px 8px; border-radius: 24px;
   }
+  & .yard-source-composer [data-composer-body]:has(.yard-source-composer-expand) { grid-template-columns: 28px minmax(0, 1fr) repeat(4, 28px); }
   & .yard-source-composer [data-composer-input] { grid-area: 2 / 2; padding-inline: 5px; margin: 0; }
   & .yard-source-composer :is([data-rich-text-layout], .ProseMirror) { min-height: 24px; }
   & .yard-source-composer [data-rich-text-layout] { max-height: min(128px, 28svh); overflow-y: auto; }
@@ -1107,6 +1114,8 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   & .yard-source-model-trigger-group { grid-area: 2 / 3; }
   & .yard-source-toolbar-start { grid-area: 2 / 4; }
   & .yard-source-send { grid-area: 2 / 5; }
+  & .yard-source-composer-expand { grid-area: 2 / 5; }
+  & .yard-source-composer [data-composer-body]:has(.yard-source-composer-expand) .yard-source-send { grid-area: 2 / 6; }
   & .yard-source-dictate { display: none; }
   & .yard-source-toolbar-trigger { justify-content: center; width: 28px; padding: 0; }
   & .yard-source-toolbar-end > span > :not(.yard-source-compact-model-icon),

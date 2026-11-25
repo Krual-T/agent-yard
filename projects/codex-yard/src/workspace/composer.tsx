@@ -1,4 +1,4 @@
-import { ArrowUp, Check, FolderClosed, Mic, Square, X } from 'lucide-react';
+import { ArrowUp, Check, FolderClosed, Maximize2, Mic, Minimize2, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, splitBlock } from 'prosemirror-commands';
 import { preference } from './preferences.ts';
@@ -384,6 +384,9 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   }, [imageSnapshot]);
   const layout = compact ? 'single-line' : 'multiline';
   const mount = useRef<HTMLDivElement>(null);
+  const editorId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
   const attachmentPicker = useRef<HTMLInputElement>(null);
   const folderPicker = useRef<HTMLInputElement>(null);
   const toolbar = useRef<ComposerToolbarHandle>(null);
@@ -557,6 +560,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
     const saved = drafts()[scope];
     const editor = mountPromptEditor(mount.current!, typeof saved === 'string' ? saved : '', label, text => {
       setPopulated(!!text.trim());
+      if (!text.trim()) setExpanded(false);
       persistDraft(text);
     }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event), {
       keyDown: (view, event) => suggestions.current.keyDown(view, event), update: view => suggestions.current.update(view),
@@ -565,6 +569,28 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
     stagedImages.current.clear();
     return () => { view.current = null; editor.destroy(); };
   }, [scope, label, historyScope]);
+
+  useLayoutEffect(() => {
+    const input = mount.current, editor = view.current?.dom, root = form.current;
+    if (!input || !editor || !root || compact) return;
+    function measure() {
+      if (!input!.clientHeight) return;
+      if (expanded) {
+        // Leave room for the title bar, footer, notices and attachments.
+        const chrome = root!.getBoundingClientRect().height - input!.getBoundingClientRect().height;
+        input!.style.setProperty('--yard-composer-expanded-limit', Math.max(44, innerHeight - 64 - chrome) + 'px');
+      }
+      setOverflowing(input!.scrollHeight > input!.clientHeight + 1);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(input); observer.observe(editor); observer.observe(root);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      observer.disconnect(); window.removeEventListener('resize', measure);
+      input.style.removeProperty('--yard-composer-expanded-limit');
+    };
+  }, [scope, label, compact, expanded]);
 
   useLayoutEffect(() => {
     // The home project's async arrival resets the attachment context. Recover
@@ -866,6 +892,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const hasInput = populated || attachments.items.length > 0;
   const followUp = stream && (activeTurn || editingQueued) ? editingQueued || queue.mode === 'queue' ? 'Queue' : 'Steer' : 'Send message';
   return <form ref={form} className="min-w-0 w-full" data-codex-composer-root="" data-composer-placement={home ? 'home' : 'thread'}
+    data-composer-expanded={!compact && expanded || undefined}
     data-image-preview-composer={imagePlacement ? '' : undefined} data-image-preview-compact={imagePlacement && compact ? '' : undefined}
     data-async-question-open={compact || undefined}
     onSubmit={event => { event.preventDefault(); void submit(); }}
@@ -958,7 +985,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
         </div>}
         <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-layout={layout} data-composer-spacing="default"
           data-composer-input-variant="default" data-composer-input="">
-          <div ref={mount} className="text-size-chat leading-[var(--composer-editor-line-height,1.35)] min-h-[var(--composer-editor-min-height,2.5rem)] _RichTextInput_1ev2o_1 _composer_ilwj8_1"
+          <div ref={mount} id={editorId} className="text-size-chat leading-[var(--composer-editor-line-height,1.35)] min-h-[var(--composer-editor-min-height,2.5rem)] _RichTextInput_1ev2o_1 _composer_ilwj8_1"
             data-rich-text-layout={layout} data-composer-input-layout={layout} />
         </div>
         <div className="yard-source-composer-footer">
@@ -967,6 +994,12 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
           <ComposerToolbar ref={toolbar} key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle' || !!draftSource && !stream} />
           {options.mode === 'plan' && <button type="button" className="yard-source-plan-mode" aria-label="Turn off plan mode"
             disabled={commandDisabled || settingsDisabled || !!activeTurn} onClick={() => void options.chooseMode('default')}>Plan <X size={12} aria-hidden /></button>}
+          {!compact && (overflowing || expanded) && <button type="button" className="yard-source-composer-expand"
+            aria-label={expanded ? 'Collapse text input' : 'Expand text input'} title={expanded ? 'Collapse text input' : 'Expand text input'}
+            aria-expanded={expanded} aria-controls={editorId} onMouseDown={event => event.preventDefault()}
+            onClick={() => setExpanded(value => !value)}>
+            {expanded ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+          </button>}
           <button type="button" aria-label="Dictate" className="yard-source-dictate" disabled>
             <Mic size={16} aria-hidden="true" />
           </button>
