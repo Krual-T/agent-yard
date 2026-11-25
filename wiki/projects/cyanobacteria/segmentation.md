@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-25T10:38:00+08:00'
+  at: '2026-11-26T00:15:29+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -16,6 +16,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md
   - resource: ../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md
+  - resource: ../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md
   - resource: annotation/auto-annotation-pilot.md
 ---
 
@@ -53,6 +54,8 @@ sources:
 随后按本人要求完成同一185张的整日期五折，另留内部验证选模，三组共15次、batch32、各40轮。外层测试mIoU折均值为CE29.66%±2.06、SORD30.06%±2.68、EMD²28.39%±3.35，误差项为样本标准差的百分点；三组区域分割差距较小，并有明显的跨日期拟合落差。完整七项指标、185张各测试一次的汇总与诊断见[五折测试记录](../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md)。
 
 11月25日按本人要求加入重度区域复制粘贴、随机丢弃、大角度旋转与柔化边缘，完成同一日期五折的SORD对照。重度识别改善，综合指标下降，当前保留原SORD基线；重度日期覆盖、实际预览规则和完整对照见[Copy-Paste实验](../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md)。
+
+11月26日本人补充人标后，已重新盘点在用v1.2与v1.3、排除杜来源记录并按最新人工保存去重，导出独立可信数据快照。当前数量、相对185张的新增与改级、历史版范围和运行目录见[最新标注盘点](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md)。
 
 v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点评测保留为[历史实验](annotation/auto-annotation-pilot.md)。在线人工保存数量按实际版本读取。
 
