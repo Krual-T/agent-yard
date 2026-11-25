@@ -1,12 +1,12 @@
 ---
 type: Engineering Note
 title: Yard 输入区命令与加号菜单
-description: 11月24日按原版重做Add分组和单行命令菜单并更新本机8765；浅深色样式对照、546项测试及无App真实CLI验收通过
+description: 对齐原版命令与加号菜单；长草稿默认限制25%视口高度，灰色箭头可向上展开至60%，11月25日部署8765并通过真实CLI和线上验收
 tags: [codex-yard, composer, commands]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T06:26:01+00:00
+  at: 2026-11-25T07:19:37+00:00
 sources:
   - id: composer-feedback-20261124
     resource: conversation://codex/01a20cd8-dfa6-71e1-a47c-87fb88738c1f
@@ -60,6 +60,30 @@ sources:
     resource: ../../../projects/codex-yard/.local/composer-height/final/result.json
     author: agent:jarvis
     title: 屏蔽App后的真实CLI输入区验收与三个视口的80行草稿高度
+  - id: composer-height-deployment-20261125
+    resource: ../../../projects/codex-yard/.local/composer-height/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 高度限制版本e01ce717的8765部署及共享后台保留回执
+  - id: composer-expand-implementation-20261125
+    resource: git://lifekernel/bcc64a797f0adba4d7ee6da274ae81522215795d/projects/codex-yard/src/workspace/composer.tsx
+    author: agent:jarvis
+    title: 按后续要求添加灰色双向斜箭头、向上展开与收起及剩余空间限制
+  - id: composer-expand-validation-20261125
+    resource: ../../../projects/codex-yard/.local/composer-expand/final/result.json
+    author: agent:jarvis
+    title: 无App真实CLI下12组输入区交互、三个视口的展开收起及撤销恢复
+  - id: composer-expand-reading-20261125
+    resource: ../../../projects/codex-yard/.local/composer-expand/navigation/report.json
+    author: agent:jarvis
+    title: 全宽阅读输入区展开、按钮无重叠、草稿保留及消息导航回归
+  - id: composer-expand-deployment-20261125
+    resource: ../../../projects/codex-yard/.local/composer-expand/deployment/deployment-result.json
+    author: agent:jarvis
+    title: bcc64a79正式部署、资源一致性及后台和任务设置保留
+  - id: composer-expand-live-20261125
+    resource: ../../../projects/codex-yard/.local/composer-expand/deployment/live-smoke.json
+    author: agent:jarvis
+    title: 正式HTTP及HTTPS页面的80行草稿展开、收起和清空实测
 
 ---
 
@@ -87,4 +111,12 @@ sources:
 
 在独立工作树离线安装依赖，并屏蔽 `/usr/lib/chatgpt`、`/opt` 和个人 `.codex` 后，类型检查、构建及546项普通测试通过。原版UI参考版本仍为 `26.1013.40934`，独立CLI为 `0.169.1`，模型使用本机Responses测试服务。12组输入区检查通过：80行草稿在1440×1000、390×844、390×460下分别限制为250px、211px、115px，可滚到首尾，删除后回到44px，发送按钮始终可见；既有命令、附件、Plan和Compact操作继续通过。另通过真实CLI的历史定位、回到最新、草稿保留与右栏回归，页面异常为0。小屏为Chromium模拟，未做实体软键盘验收。
 
-本轮交付到LifeKernel本地 `main`，未更新正式8765服务。验证JSON、日志与截图保存到 `projects/codex-yard/.local/composer-height/`；原版大文件的REA整文件分析因资源占用异常终止，以上原版结论来自定点代码阅读与实际页面对照。
+高度限制版本 `e01ce717` 已于11月25日14:41部署到正式8765，HTTP与HTTPS页面的80行草稿、内部首尾滚动及删除收缩通过复验。验证JSON、日志与截图保存到 `projects/codex-yard/.local/composer-height/`；原版大文件的REA整文件分析因资源占用异常终止，以上原版结论来自定点代码阅读与实际页面对照。
+
+## 长草稿展开与收起（2026-11-25）
+
+汤少坤随后要求：输入区出现滚动条时，增加灰色的左下、右上双向斜箭头，点击后向上延伸。实现 `bcc64a79` 在发送按钮旁加入28px按钮，使用16px的Maximize2图标和现有灰色变量；展开后换为Minimize2，支持鼠标与键盘收起。默认上限保持25%视口高度，展开上限为60%，同时按标题栏、通知和附件占用限制剩余空间。保留原编辑器及撤销记录；清空后恢复默认状态，紧凑问答布局不显示该按钮。
+
+屏蔽桌面App、使用独立CLI `0.169.1` 和本机Responses服务，通过类型检查、构建、546项测试及12组输入区验收。80行草稿在1440×1000下从250px展开到600px，在390×844下从211px展开到约506.4px；390×460且保留Full access提示时按剩余空间从115px展开到约130.8px。向上展开时编辑区底边保持不动，发送按钮可见；收起、窗口变矮、清空、撤销与恢复均通过。全宽阅读面板还通过图标与发送按钮无重叠、草稿保留和消息导航回归；页面异常为0。窄屏为Chromium模拟。
+
+11月25日15:14已将 `bcc64a79` 部署到8765。正式HTTP和HTTPS页面在780×493视口下均验证：80行草稿从123.25px展开到约295.8px，收起回到123.25px，清空回到44px；发送按钮始终可见，控制台错误为0，未发送模型请求，测试草稿已清理。共享Codex后台PID `2220244` 保留，4项定时任务、23条历史、通知设置与3条转发规则核对一致。回退来源和发布回执位于 `projects/codex-yard/.local/composer-expand/deployment/`，完整验证产物位于 `projects/codex-yard/.local/composer-expand/`。
