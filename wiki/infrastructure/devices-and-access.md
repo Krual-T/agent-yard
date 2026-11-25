@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T14:22:38+08:00
+  at: 2026-11-25T14:34:02+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: xiaoxin-campus-ssh-alias-20261125
+    resource: command://ssh/xiaoxin/2026-11-25-hhu-dt-home-config
+    author: agent:jarvis
+    title: 按本人要求在小新Windows与WSL新增hhu-dt-home校园网入口，两端均验证免交互密钥登录
   - id: xiaoxin-thinkpad-ssh-key-selection-20261125
     resource: command://ssh/xiaoxin/2026-11-25-thinkpad-ssh-login
     author: agent:jarvis
@@ -322,6 +326,10 @@ sources:
 2026-11-25，小新 Windows 与 WSL 的 `DT-Home` 均配置为 `Shaokun.Tang@100.92.227.64`，指定身份文件 `~/.ssh/id_rsa.hhu.lab.tsk`；LifeKernel 主机上的同名别名则用于本机回环，各端分别读取自己的 SSH 配置。当日从小新 Windows 直接执行 `ssh Shaokun.Tang@10.113.237.176`，默认提交的 `id_ed25519` 被拒，返回 `Permission denied (publickey)`；显式指定 `-i ~/.ssh/id_rsa.hhu.lab.tsk` 后登录成功，`ssh DT-Home` 也验证成功。`10.113.237.176` 是当日核对的校园网地址，后续连接需重新确认。服务端日志同时确认 `krual` 在此 ThinkPad 上不存在，登录账户应为 `Shaokun.Tang`。[配置与登录实测](command://ssh/xiaoxin/2026-11-25-thinkpad-ssh-login)
 
 2026-11-16，本机 `~/.ssh/config` 已按用途分组，16 个配置块收敛为 15 个具名入口，每个 `Host` 只保留一个名称；重复设备名、纯 IP、`localhost` 及回环地址别名均已移除。初次整理时逐项比对确认保留入口的生效参数一致，`DT-Home`、小新和星曜均通过密钥登录验证。3090 的 `tsk`、`root` 使用不同账户和密钥，各自保留。同日 Paddle OCR 已按新实例地址恢复连接，当前“待核对的连接”仅保留南网主机公钥不符这一项。[分组核验](command://local/2026-11-16-ssh-config-audit) [入口收敛核验](command://local/2026-11-16-ssh-device-alias-merge) [OCR 迁移核验](command://ssh/fayu-paddle-ocr-autodl/2026-11-16-endpoint-migration)
+
+2026-11-25，按本人要求，在小新 Windows 的 `C:\Users\Krual\.ssh\config` 和 WSL 的 `/home/krual/.ssh/config` 新增 `Host hhu-dt-home`，`HostName 10.113.237.176`、`User Shaokun.Tang`、`IdentityFile ~/.ssh/id_rsa.hhu.lab.tsk`、`IdentitiesOnly yes`。两端均在 `BatchMode=yes`、`StrictHostKeyChecking=yes` 和禁用 SSH Agent 的条件下，使用 `ssh hhu-dt-home` 成功返回账户 `Shaokun.Tang` 与主机名 `Shaokun.Tang-ThinkPad`。[配置与双端验证](command://ssh/xiaoxin/2026-11-25-hhu-dt-home-config)
+
+本次只新增上述配置块，原配置分别备份为 Windows 的 `C:\Users\Krual\.ssh\config.before-hhu-dt-home-20261125-143220` 和 WSL 的 `/home/krual/.ssh/config.before-hhu-dt-home-20261125-143222`。回退时删除新增的 `Host hhu-dt-home` 块；仅在之后没有其他配置变更时，才整份恢复备份。
 
 `xiaoxin-wsl` 的 Yard 接入（2026-11-16）：原 `XiaoXin` 登录 Windows CMD，Yard 的 POSIX 启动命令在该环境报错；按本人要求改为登录现有 `Ubuntu-24.04` WSL，Linux 用户为 `krual`。本机 SSH `ProxyCommand` 通过已有 Windows SSH 通道执行 `wsl.exe -d Ubuntu-24.04 -u root`，按需启动 WSL 的 `sshd -i`。WSL 已安装 `openssh-server`，其常驻 `ssh.service`、`ssh.socket` 均禁用，SSH 字节流通过该通道转发。WSL 独立身份文件为 `~/.ssh/id_ed25519_xiaoxin_wsl`，主机公钥固定在 `~/.ssh/known_hosts_xiaoxin_wsl`；Windows 跳板沿用 `~/.ssh/id_ed25519_krual_xiaoxinpro` 与 `~/.ssh/known_hosts_krual_xiaoxinpro`。原配置备份为 `~/.ssh/config.before-xiaoxin-wsl-20261116-143124`。[原故障核验](command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe) [接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
 
