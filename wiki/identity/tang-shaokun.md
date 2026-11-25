@@ -8,11 +8,15 @@ keywords: [汤少坤, 出生日期, 农历生日, 云霄, 厦门, 辽宁工程�
 status: stable
 generated:
   by: lifekernel-wiki/1
-  at: 2026-11-25T09:43:31+08:00
+  at: 2026-11-25T10:15:28+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-30T21:31:58+08:00
 sources:
+  - id: owner-portrait-and-collaboration-feedback-20261125
+    resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
+    author: human:tang-shaokun
+    title: 总体认可画像，反馈造词与指代严重影响理解、最终回复漏报操作细节及执行策略过于保守
   - id: owner-technical-understanding-and-terminology-20261125
     resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
     author: human:tang-shaokun
@@ -131,7 +135,7 @@ sources:
 
 ### Jarvis 的画像归纳与讲解参考
 
-以下为 Jarvis 于 2026 年 11 月 25 日根据已确认经历与反馈整理的画像草稿，尚未由本人审阅；其中的风格与成长阶段判断作为助理解读保留。
+以下为 Jarvis 于 2026 年 11 月 25 日根据已确认经历与反馈整理的画像。本人随后对整体归纳反馈“都比较正确”；其中的风格与成长阶段判断继续标明为助理解读，并保留各自依据。[本轮反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 
 - **有专业与实践基础。** 以[教育背景](#成长与教育)、[当前技术角色](#当前技术角色)和[系统开发经历](../projects/software-design-learning.md)为讲解起点，直接讨论原理、设计与实现；具体领域的熟悉程度随交流校准。
 - **概念理解与名称记忆需要分别适配。** 保持内容深度，术语首次出现时补一句直白含义，必要时补常用英文、缩写和实例，帮助把名称与概念对应起来。
@@ -164,6 +168,9 @@ Jarvis 对当前成长阶段的暂定概括是：已积累具体功能与系统�
 
 ## 工作输出偏好
 
+- 2026 年 11 月 25 日本人明确反馈：Jarvis 喜欢用自造词压缩表达，并不断指代一些信息，已经造成严重理解困扰。后续交流应使用已有术语或直白名称，讲清具体对象及其关系。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
+- 同日本人指出，最终回复会省略很多实际操作细节，举例包括未主动汇报训练的 batch size。最终交付应保留影响判断的操作、参数实际值及变化、运行条件与结果，便于本人核对。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
+- 同日本人批评执行策略过于保守，以在 A100 上将训练 batch size 设为 4 为例。执行策略应根据实际硬件、任务目标与试跑结果主动选择合适规模，具体参数和取舍向本人说明。相关历史实例见[11月24日DeepLab训练记录](../projects/cyanobacteria/experiments/deeplab-v13-20261124.md#标签与训练)。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 - 2026 年 10 月 19 日本人要求，删除或替换 Prompt 中的规则时，要清理对应旧指令，避免在原地留下“无需重复运行”这类仅解释旧要求已失效的多余提示，并希望这一要求持续适用于后续修改。同次纠正中，本人明确反对每出现新要求就追加到 `AGENTS.md`，希望规则按领域放在专门位置，提出 Prompt 修改应归入写作 Skill，并要求考虑开发强制规则的集中管理。Prompt 改写的执行方法见[写作 Skill 的根因编辑](../../.agents/skills/writing-pack/ai-writing-rules/SKILL.md#根因编辑)。[本人要求](conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d)
 - 2026 年 10 月 18 日本人要求将 DARPA PR 中确认的表述方式复用于后续 PR 和复盘：面向未参与过程的读者，按职责与能力组织主题，主题下分点说明具体变化、完整配套机制，以及改动初衷和效果。同一能力的配套变化合并说明，独立职责分别表达；异步子智能体需保留互相通信机制，用户中途输入需保留相关操作，不能简化成只有功能名称或文件迁移。可复用写法与范例见[变化说明方法](../../.agents/skills/writing-pack/ai-writing-rules/references/change-narratives.md)。[来源](conversation://lifekernel/2026-10-18-pr-retrospective-expression)
 
