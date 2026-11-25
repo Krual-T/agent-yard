@@ -1,13 +1,29 @@
 ---
 type: Diagnostic
 title: Yard 对话与文件的 Markdown 渲染回归
-description: 11月25日定位带行号的Markdown链接切预览仍显示源码，桌面及触控模拟复现，待修复；既有原生回复组件和文件预览修复见正文
+description: 11月25日本机8765已部署带行号Markdown链接的预览切换修复，正式HTTP与HTTPS触控复验原文件通过；既有回复组件和预览修复见正文
 tags: [codex-yard, markdown, rendering, regression]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-25T09:38:49+08:00'
+  at: '2026-11-25T10:06:13+08:00'
 sources:
+  - id: markdown-line-link-implementation-20261125
+    resource: git://lifekernel/df99f91c/projects/codex-yard/src/workspace/output-preview.tsx
+    author: agent:jarvis
+    title: 移除Markdown预览对行号的持续限制，现有验收增加单行和行范围的模式往返用例
+  - id: markdown-line-link-validation-20261125
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-markdown-fix-20261125/validation.json
+    author: agent:jarvis
+    title: 类型检查、546项测试、桌面及窄屏各16项Markdown检查、真实CLI及SSH文件运输夹具13项检查通过
+  - id: markdown-line-link-deployment-20261125
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-markdown-fix-20261125/deployment/deployment-result.json
+    author: agent:jarvis
+    title: 本人要求修复并部署后，10:01本机8765切换efa7e9dc，保留共享daemon、定时任务和通知配置
+  - id: markdown-line-link-live-smoke-20261125
+    resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/pad-markdown-fix-20261125/deployment/live-smoke.json
+    author: agent:jarvis
+    title: 正式HTTP桌面与HTTPS触控模拟中点击原文件第3行链接，渲染20条列表和21处加粗，源码定位往返正常
   - id: markdown-line-link-feedback-20261125
     resource: conversation://codex/01a21054-c040-7ea1-a008-9b2cced5991b
     author: human:tang-shaokun
@@ -106,15 +122,19 @@ sources:
     title: 固定旧版文件预览有独立Metadata区，HTML和caret上标同样按字面显示
 ---
 
-## 带行号的 Markdown 链接切预览仍显示源码（2026-11-25，待修复）
+## 带行号的 Markdown 链接切预览仍显示源码（2026-11-25，已部署本机）
 
 本人提供Pad截图，`level-1-text.md`的“预览”按钮已选中，正文仍显示源码，第3行被选中，Go to line为3。使用本机正式部署`3335d31c`的固定源码与构建资源、同一文档内容及一次性协议夹具，在1440×900触控模拟（DPR 2）和桌面浏览器中均复现这一状态；本轮未直接控制Pad。
 
 原因位于`src/workspace/output-preview.tsx`：外层`FilePreview`根据链接行号首次打开源码，点击“预览”后把`source`切为false；内层`InlineFile`却额外要求`!file.line`才渲染Markdown。链接中的行号始终保留，内层继续返回`TextFileViewer`，使按钮状态与正文显示不一致。`fileFromLink`支持的`:3`与`#L7-L9`都会触发。相同文件使用无行号链接时，标题、加粗和列表正常，源码与预览可以往返切换；从失败状态重新打开无行号链接也能恢复，页面脚本异常为0。
 
-修复应保留按行号首次定位源码的行为，移除`InlineFile`渲染条件中的`!file.line`，让后续模式切换由`source`控制。现有Markdown验收覆盖普通文件的模式切换，原生引用验收覆盖代码的行号定位，应补上“Markdown带行号打开→预览→源码”的组合。本轮完成诊断和复现，产品代码及正式服务未改动。临时可关闭右侧标签后，从Files或无行号链接重新打开文件。
+本人随后要求“修复并部署”。提交`df99f91c`移除`InlineFile`渲染条件中的`!file.line`，让后续模式切换由`source`控制，保留按行号首次定位源码的行为。现有Markdown验收增加`:3`及`#L11-L13`两种入口，检查首次源码定位、预览渲染和切回源码后的行范围；窄屏按正常操作先关闭文件标签再打开下一个链接。修复已合入LifeKernel本地`main`。
 
-复现脚本、两种入口的截图和结果位于[私人诊断目录](../../../projects/codex-yard/.local/pad-markdown-diagnosis-20261125/)。
+类型检查与546项自动测试通过；构建和测试在屏蔽App安装目录的环境中运行。桌面明色、390px暗色各16项Markdown验收通过，另用原文在1440×900触控模拟中确认单行及行范围切换。真实CLI`0.169.1`与SSH文件运输夹具的13项相关预览检查通过，覆盖Markdown、HTML、Word、Excel、PPT、PDF、文档网络及原始字节下载。额外全格式脚本的CSV分支仍等待旧源码视图，当前CSV已进入表格预览；本次未改该旧断言，相关七种文件格式使用脚本的既有筛选入口完整通过。
+
+10:01（UTC+8），正式8765从`3335d31c`切换至固定发布目录`efa7e9dc`，网页PID为`1259653`，共享daemon PID`2220244`及CLI版本保留。4项定时任务、23条历史、通知密钥与2台设备设置核对一致，Tailscale入口与转发定义保留。切换前没有运行中的转发规则。正式HTTP桌面与HTTPS触控模拟均从当前对话点击原文件的`:3`链接：首次定位源码，点击预览后出现标题、20条列表及21处加粗，切回源码仍选中第3行；页面异常与本站资源失败均为0。本次部署范围为本机。
+
+初次复现见[私人诊断目录](../../../projects/codex-yard/.local/pad-markdown-diagnosis-20261125/)；修复验证、发布、线上截图与回退来源见[交付目录](../../../projects/codex-yard/.local/pad-markdown-fix-20261125/)。
 
 ## 原生文件引用与回复组件接入（2026-11-23，已部署本机）
 
