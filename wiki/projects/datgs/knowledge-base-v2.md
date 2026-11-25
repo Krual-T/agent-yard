@@ -6,7 +6,7 @@ tags: [work, datgs, knowledge-base, wiki, ontology]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T21:34:02+08:00
+  at: 2026-11-25T21:12:09+08:00
 sources:
   - id: implementation-20261106
     resource: knowledge-base-v2/implementation-2026-11-06.md
@@ -57,7 +57,7 @@ sources:
 | 文件格式 | 核查实际支持的格式及处理方式，重点看CSV、Excel等数据文件；陈泽对当前支持范围有疑问，要求补齐这一环 | 00:06:57—00:09:16 |
 | 整体构建流程 | 通读现有流程，检查资料处理、知识抽取和构建的安排是否合理 | 00:08:57—00:09:16 |
 
-11月24日下午，本人进一步明确要求将DARPA解析逻辑1:1迁入DATGS，并确认开始实施、开工前同步最新代码。资料与知识素材已在开发机独立工作树共用DARPA解析，接入默认Paddle OCR、Office、URL、手动文本、音频配置、图片增强及源分块；真实OCR/模型、长任务恢复、资源权限及前端定向验证通过。既有测试规范问题修复后，正式提交门禁通过；按本人后续要求，前后端已提交推送、创建指向develop的配套PR，并启动开发机环境，当前待评审合入。完整实现、PR与验收记录见[解析迁入实施状态](knowledge-base-v2/darpa-parsing-migration-design.md#实施状态与验证2026-11-24)，实际运行位置见[开发机记录](development-workflow.md#11月24日darpa解析开发环境启动)。资料承接原始文件，知识素材承接收藏的对话选段、笔记与Agent产物，两个入口均保留。此前OCR迁入遗漏及来源提交见[核查记录](knowledge-base-v2/wiki-generation-and-concurrency.md#pdf-ocr的迁入历史2026-11-24核查)。
+11月24日下午，本人进一步明确要求将DARPA解析逻辑1:1迁入DATGS，并确认开始实施、开工前同步最新代码。资料与知识素材已在开发机独立工作树共用DARPA解析，接入默认Paddle OCR、Office、URL、手动文本、音频配置、图片增强及源分块；真实OCR/模型、长任务恢复、资源权限及前端定向验证通过。既有测试规范问题修复后，正式提交门禁通过；按本人后续要求，前后端已提交推送、创建指向develop的配套PR，并启动开发机环境。11月25日晚，两端PR连同Wiki输出与有限续跑修复已按本人授权快进合入develop，开发机尚未更新到本次合入版。完整实现、PR与验收记录见[解析迁入实施状态](knowledge-base-v2/darpa-parsing-migration-design.md#当前-pr-与-rebase2026-11-25)，实际运行位置见[开发机记录](development-workflow.md#11月24日darpa解析开发环境启动)。资料承接原始文件，知识素材承接收藏的对话选段、笔记与Agent产物，两个入口均保留。此前OCR迁入遗漏及来源提交见[核查记录](knowledge-base-v2/wiki-generation-and-concurrency.md#pdf-ocr的迁入历史2026-11-24核查)。
 
 会前10:24，本人已发出六类组织提案：`sources/`文献与原始资料、`concepts/`构念与概念、`theories/`理论框架、`methods/`研究方法与数据、`claims/`带语境的论断、`debates/`学术争鸣与Gap。提案强调概念多重定义与操作化、论断的样本／地区／年份／证据条件，以及相互矛盾论断对应的研究缺口。该消息作为社科方案输入保存，录制中没有逐项确认六个目录或字段。[本人提案](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8071)
 

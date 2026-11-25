@@ -1,12 +1,12 @@
 ---
 type: Technical Note
 title: AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
-description: 11月25日查明第3批Wiki抽取失败机制；已在PR1127修复严格Schema、字段反馈与三轮延迟续跑，真实原批回放和Langfuse回读通过，尚未合并部署
+description: 11月25日修复第3批Wiki抽取失败的严格Schema、字段反馈与三轮延迟续跑，真实原批回放和Langfuse回读通过；PR1127已合入develop，尚未部署
 tags: [datgs, ai4ss, wiki, incident, retry]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-25T20:40:11+08:00
+  at: 2026-11-25T21:12:09+08:00
 sources:
   - id: validation-runtime-log
     resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/model-validation-errors.json
@@ -57,7 +57,7 @@ sources:
 
 11月25日，汤少坤反馈蓝藻分割资料曾停在Wiki，手动重试后恢复。日志、数据库与Langfuse阶段事件确认：Wiki第3批模型输出连续三次校验失败，故障版本保留已完成页面并进入`partial`，随后需手动重试。重试成功复用了已保存的批次。
 
-当晚按本人指令修复严格JSON Schema、字段诊断反馈和有限自动续跑，并将前后端rebase到最新develop。修复进入原PR1127，原故障第3批隔离回放和Langfuse诊断回读均通过；目前尚未合并或部署，开发机服务仍运行故障排查时的版本。
+当晚按本人指令修复严格JSON Schema、字段诊断反馈和有限自动续跑，并将前后端rebase到最新develop。原故障第3批隔离回放和Langfuse诊断回读均通过；随后按本人授权，后端PR1127与前端PR1463均已快进合入develop，平台门禁全部通过。合入提交与回执见[解析迁入交付状态](darpa-parsing-migration-design.md#当前-pr-与-rebase2026-11-25)。修复尚未部署，开发机服务仍运行故障排查时的版本。
 
 ## 资料与时间线
 
