@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T00:36:17+08:00'
+  at: '2026-11-26T01:15:16+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -17,6 +17,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md
   - resource: ../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md
   - resource: ../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md
+  - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md
   - resource: annotation/auto-annotation-pilot.md
 ---
 
@@ -56,6 +57,8 @@ sources:
 11月25日按本人要求加入重度区域复制粘贴、随机丢弃、大角度旋转与柔化边缘，完成同一日期五折的SORD对照。重度识别改善，综合指标下降，当前保留原SORD基线；重度日期覆盖、实际预览规则和完整对照见[Copy-Paste实验](../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md)。
 
 11月26日本人补充人标后，已重新盘点在用v1.2与v1.3，排除杜来源记录并按最新人工保存去重。本人确认合并后命名为v1.4；正式工作台已上线该版本，初始216张可信人标、984张待复核。相对185张的新增与改级、来源范围、数据导出和发布核验见[v1.4合并与发布](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md)。
+
+随后按本人要求启动v1.4的Fold0纯监督与在线半监督对照，使用1024×768整图。已重新冻结五折，Fold0为173张训练／43张人工验证，984张未标池按验证日期隔离后剩963张；3090 GPU1串行运行两组40轮，目前纯监督在跑。Teacher机制、显存自检、两组实际更新预算、A100占用诊断与运行入口见[本轮实验](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md)，其余折待本人核对后决定。
 
 v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点评测保留为[历史实验](annotation/auto-annotation-pilot.md)。在线人工保存数量按实际版本读取。
 
