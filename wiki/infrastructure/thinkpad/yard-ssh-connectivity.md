@@ -6,7 +6,7 @@ tags: [thinkpad, yard, ssh, tailscale, oom]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T15:58:00+08:00
+  at: 2026-11-25T16:09:00+08:00
 sources:
   - id: connection-diagnosis
     resource: command://local/2026-11-25-yard-ssh-tailscale-diagnosis
@@ -20,6 +20,10 @@ sources:
     resource: command://local/2026-11-25-yard-ssh-root-cause-verification
     author: agent:jarvis
     title: 运行源码对照、会话状态聚合、同版本后端隔离回收试验、内核OOM进程表及中继启动参数核查
+  - id: upstream-app-lifecycle
+    resource: https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst
+    author: organization:openai
+    title: 本地保留的Codex App 26.1013.40934原始打包代码中的空闲订阅回收实现
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
@@ -60,6 +64,16 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 | 关闭该客户端连接 | 0 | 0 |
 
 源码中的清理缺口与同版本后端的回收结果共同确认了可修复的资源滞留机制。既有每个工具进程与具体空闲会话的对应关系未逐一映射。
+
+### 原版 App 的两层回收策略
+
+16:09 继续核对[原始 App 快照](../../../projects/codex-yard/vendor/codex-app/README.md)，版本为 **26.1013.40934**。[打包代码](../../../projects/codex-yard/vendor/codex-app/26.1013.40934/webview/assets/app-initial-a68277f60b93.js)第 1776 行的 `O9t` 类负责空闲订阅回收，第 1830 行创建该管理器并将对话视图的引用计数变化接入。以下来自对原始 JavaScript 的定向静态查阅；本轮未执行原版 App 的交互场景，未将该快照的参数外推到其他版本。
+
+- **订阅层：** `thread/resume` 等操作建立当前客户端连接与会话的实时事件订阅；`thread/unsubscribe` 移除这一连接的订阅。正常持久对话的磁盘历史保留，再次打开可重新加载。任务执行状态与订阅关系分别管理。
+- **App 客户端层：** 无活跃视图、没有其他跟随窗口依赖、由本窗口持有事件流的可回收会话进入空闲跟踪。普通空闲候选最多保留 **10 个**（`D9t=10`），超过时按最早进入空闲的顺序取消订阅；候选空闲达到 **3 小时**（`T9t=108e5` 毫秒）也取消订阅。正在运行、存在未完成发送等需要保留的会话被排除。取消失败约 **15 秒**后重试。取消成功会将本地状态改为 `needs_resume`，并在符合条件时释放前端历史缓存。
+- **后端层：** 最后一个连接取消订阅或断开后，后端结合空闲状态和等待间隔自动卸载内存中的会话运行实例，回收会话所属工具资源。若还有订阅者或仍处于活跃状态，则继续保留。[当前在线文档](https://learn.chatgpt.com/docs/app-server#unsubscribe-from-a-loaded-thread)写明默认等待 **60 秒**，支持 `thread_unload_delay_secs`；本机 0.169.1 的默认等待值本轮没有单独计时测定，前述隔离试验使用显式 `0`。
+
+据此将修复建议细化为**有数量上限、有超时、保护活跃任务与其他客户端的空闲订阅回收**。页面切换可进入缓存期；Yard 目前缺少这套空闲退出路径，持续存在的订阅会阻止后端进入无订阅回收条件。
 
 ### 资源基线与触发 OOM 的突发负载
 
@@ -108,7 +122,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 ## 后续处理建议，尚未实施
 
-1. 修复 Yard 对话切换的订阅清理：释放离开页面的订阅，处理切换与 `resume` 返回的竞态，复用后端对活跃任务和多客户端订阅的生命周期。验证反复切换空闲会话后加载数与工具进程能回落，并覆盖后台运行任务和第二客户端仍在订阅的情况。回退为修复前构建。
+1. 为 Yard 增加空闲订阅的数量上限与超时回收，参考原版 App 的双层生命周期，并按 ThinkPad 实际内存确定缓存规模；处理切换与 `resume` 返回的竞态，保护活跃任务与其他客户端的订阅。验证反复切换空闲会话后加载数与工具进程能按策略回落，并覆盖后台运行任务和第二客户端仍在订阅的情况。回退为修复前构建。
 2. 为构建、测试、搜索等重任务设置跨任务的并发与内存预算，将 Yard、Codex 和工具放入独立用户服务资源组，使 SSH 控制连接与业务 OOM 隔离。评估恢复 `UsePAM yes`，同时保留密钥认证约束；调整前备份 SSH 配置、检查有效配置和 PAM 会话行为，保留原连接，通过新连接验证后再结束旧连接。回退原配置并重新加载，撤销本次新增资源组配置。
 3. 根据正常并发占用，评估将 swap 从 2 GiB 增至 8 GiB，作为突发缓冲。执行前检查磁盘和文件系统，分文件新增并验证；回退时在内存允许的条件下停用新增 swap、移除对应 fstab 条目。
 4. 在现有自建中继方案中补齐可达的 STUN 服务。先查明服务部署与 UDP 放行条件，备份 DERP Map，再将 `STUNPort=-1` 改为实测可达端口；核对 `netcheck`、Rebind 日志和小新持续 SSH／Yard 连接。回退恢复原地图与本次新增服务配置。
