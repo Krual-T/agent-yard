@@ -1,12 +1,12 @@
 ---
 type: Investigation
 title: ThinkPad Yard 与 SSH 间歇连接失败
-description: 2026年11月25日核对小新到ThinkPad的连接，发现反复OOM导致SSH重启，以及自建中继关闭STUN后持续Rebind
+description: 2026年11月25日追查小新到ThinkPad断连，确认Yard会话订阅回收缺口、内存突发与SSH资源组耦合，并查明STUN长期关闭
 tags: [thinkpad, yard, ssh, tailscale, oom]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T15:39:00+08:00
+  at: 2026-11-25T15:58:00+08:00
 sources:
   - id: connection-diagnosis
     resource: command://local/2026-11-25-yard-ssh-tailscale-diagnosis
@@ -16,6 +16,10 @@ sources:
     resource: conversation://lifekernel/2026-11-25-yard-ssh-connectivity
     author: human:tang-shaokun
     title: 本人反馈最近反复无法连接Yard和SSH，并确认方向为小新到ThinkPad
+  - id: root-cause-verification
+    resource: command://local/2026-11-25-yard-ssh-root-cause-verification
+    author: agent:jarvis
+    title: 运行源码对照、会话状态聚合、同版本后端隔离回收试验、内核OOM进程表及中继启动参数核查
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
@@ -32,11 +36,46 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 - 15:12:38，内核明确记录 `chrome` 被 OOM 杀掉，`task_memcg=/system.slice/ssh.service`；同秒 `ssh.service` 记录 OOM 失败，15:12:40 重新监听 22 端口。服务策略对组内 OOM 的处理与 [systemd 官方说明](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#OOMPolicy=)一致。
 - `ssh.service` 还使用 `KillMode=process`；业务子进程能跨 SSH 主进程重启继续存活，需要按所属后端管理其生命周期。
 
-## 内存占用的上游线索
+## 内存占用的上游根因
+
+追溯到的故障链为：**Yard 切换对话后保留后端订阅 → 空闲会话及工具持续占用资源 → 构建、搜索等内存高峰触发全机 OOM → 业务与 SSH 共用的资源组触发 `OOMPolicy=stop` → SSH 重启，Yard 同时受内存停顿和连接重置影响。** 以下证据分别覆盖资源滞留、突发负载与故障传播；各轮 OOM 的占用组成有所不同。
+
+### Yard 对话切换缺少后端取消订阅
+
+运行实例 PID 1342187 的工作目录为 `projects/codex-yard/.local/hook-stats-parity-20261125/deployment/next-source`，核对过的会话、流、传输及服务端相关源码与项目源码一致。
+
+- [`conversation.tsx`](../../../projects/codex-yard/src/workspace/conversation.tsx) 进入对话时调用 `stream.resume(resumeThread)`；[`host.ts`](../../../projects/codex-yard/src/workspace/host.ts) 的 `resumeThread` 发送 `thread/resume`，为当前连接订阅该会话。
+- 对话组件清理时调用的 `unsubscribe()` 是 `onConversationHistoryChanged` 返回的本地事件取消函数；[`turn-stream.ts`](../../../projects/codex-yard/src/workspace/turn-stream.ts) 的 `disconnect()` 只移除浏览器消息监听并取消动画帧。此处缺少 `thread/unsubscribe`，切换到其他对话后，原会话的后端订阅继续存在。
+- 项目中另有切换模型供应商时的取消订阅逻辑；该分支与页面切换清理分开，且当前后端版本会拒绝跨供应商原地切换。浏览器 WebSocket 真正关闭时服务端会关闭对应 Codex 连接，浏览器内切换对话继续复用连接。
+- 只读统计一轮得到后端加载 43 个会话，其中 38 个为空闲，26 个空闲会话超过 24 小时未更新。统计只保留数量与状态，没有保存会话 ID、名称或正文。`mcp_connection_sharing=false`、`mcp_lazy_stdio_startup=false`，会话工具连接的保留会增加资源占用。
+
+按 [OpenAI 官方协议](https://developers.openai.com/codex/app-server)，`thread/unsubscribe` 释放当前连接的订阅；最后一个订阅者离开后，空闲会话可经后端回收流程卸载，活跃任务按后端生命周期处理。正式运行的卸载等待参数未修改，未以新版文档的默认等待值替代本机版本行为。
+
+**隔离验证：** 使用正在运行的同一个 Codex 0.169.1 可执行文件，在临时 `CODEX_HOME` 启动独立后端、两个临时会话及最小 MCP 探针。仅试验配置将 `thread_unload_delay_secs` 设为 `0`，通过第二连接观察数量。没有发起模型请求，没有修改实际会话、正式配置或业务进程；完成后终止试验后端并清理临时目录。
+
+| 试验动作 | 后端加载会话数 | 存活 MCP 探针进程数 |
+| --- | --- | --- |
+| 同一客户端建立两个会话，保留订阅 | 2 | 2 |
+| 对第一个空闲会话发送 `thread/unsubscribe`，返回 `unsubscribed` | 1 | 1 |
+| 关闭该客户端连接 | 0 | 0 |
+
+源码中的清理缺口与同版本后端的回收结果共同确认了可修复的资源滞留机制。既有每个工具进程与具体空闲会话的对应关系未逐一映射。
+
+### 资源基线与触发 OOM 的突发负载
 
 15:33 左右的进程快照中，SSH 资源组内 69 个 `MainThread` 进程合计约 1,805 MiB RSS、1,021 MiB swap；5 个 Codex 进程约 524 MiB RSS；13 个 Chrome 进程约 567 MiB RSS。RustFS 当时约 1,368 MiB RSS，也在当天多次被 OOM 杀掉后重新运行。RSS 汇总包含共享页，不作为全机独占内存的精确加总。
 
-其中 43 个 MCP 工具进程仍引用 11 月 18—25 日不同的 Yard 部署快照，父进程均为同一常驻 Codex 后端（当时 PID 2220244，11 月 18 日启动）。这给出了应检查的会话资源回收范围。是否仍有会话需要这些工具，以及工具何时应被释放，留待后续核对；本轮保留全部业务进程。
+其中 43 个 MCP 工具进程仍引用 11 月 18—25 日不同的 Yard 部署快照，父进程均为同一常驻 Codex 后端（当时 PID 2220244，11 月 18 日启动）。15:45 左右这批进程合计约 860.7 MiB RSS、704.6 MiB swap，最老进程已运行约 146 小时。其时间跨度与长期加载会话共同说明基线资源持续保留；本轮保留全部业务进程。
+
+内核 OOM 进程表进一步给出实际触发负载：
+
+| 时间 | OOM 时的占用证据 |
+| --- | --- |
+| 11 月 18 日 01:04 | 三个 `esbuild` 分别约 528、398、294 MiB RSS；RustFS 约 1,178 MiB，另有多个 Node 进程 |
+| 11 月 25 日 14:10 | 构建／测试期间两个 Node `MainThread` 分别约 473、910 MiB RSS，合计约 1.35 GiB；相邻进程表可见 `npm test`、`npm run build:h` 与 `esbuild` |
+| 11 月 25 日 14:38 | 同一 `rg` 进程在连续 OOM 快照中从约 1,594 MiB 增至 1,887 MiB RSS，约 1.84 GiB；期间 Chrome 与桌面进程接连被杀 |
+
+退出进程的完整历史命令行未保留，本次没有将具体搜索参数或任务归属写成确定事实。上述负载叠加当时的常驻占用、7.4 GiB 物理内存与已满的 2 GiB swap，形成反复 OOM 的条件。当前 `npm test` 已限制 `--test-concurrency=2`，构建的一部分也有 Node 堆限制；多个任务合计占用仍缺少统一内存预算。实际共用的 `ssh.service` 资源组 `MemoryHigh`、`MemoryMax`、`MemorySwapMax` 均为 `infinity`，OOM 会向整台主机扩散。
 
 ## Tailscale 的另一项异常
 
@@ -47,6 +86,8 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 [官方字段定义](https://github.com/tailscale/tailscale/blob/main/tailcfg/derpmap.go)确认 `-1` 关闭 STUN；[netcheck 实现](https://github.com/tailscale/tailscale/blob/main/net/netcheck/netcheck.go)会跳过这个端口，[magicsock 实现](https://github.com/tailscale/tailscale/blob/main/wgengine/magicsock/magicsock.go)将未能发送探测的结果用于下一轮 Rebind。主线实现与本机日志相符；当前客户端标示的构建提交未从公开仓库取到，源码对照范围为官方主线。
 
 同网络小新与 ThinkPad 的实际 UDP 直连可用。公网 STUN 的临时对照复用官方 DERP Map，按 [Tailscale 请求实现](https://github.com/tailscale/tailscale/blob/main/net/stun/stun.go)生成含 `SOFTWARE=tailnode` 与 FINGERPRINT 的请求：新加坡节点在 76 ms 内返回有效响应，事务 ID 匹配；自建中继 UDP 3478 与香港节点在 2 秒内未收到响应。Fayu 主机监听检查也未发现 3478 服务。公网 UDP 存在已实测可用的探测路径，后续可据此补齐 STUN，再通过持续连接测试评价改善。未改动现有 DERP Map。
+
+继续追溯配置来源：Fayu 的 `derper-krual.service` 自 7 月 31 日 11:54:39 启动，进程参数明确含 `-a=:5005 -http-port=80 -stun=false -hostname=182.92.185.42 -verify-clients`，与地图的 `STUNPort=-1` 一致。11 月 1 日起已检索到持续 Rebind，11 月 1—24 日每天约 2,741—3,702 次。`dpkg` 日志记录客户端在 11 月 11 日 17:53 从 1.98.10 升到 1.104.6，持续 Rebind 在升级前已存在。这是长期配置问题；本轮未改变正式配置做单变量对照，其对近期断连的独立影响仍待验证。
 
 15:27:56 另出现协调服务器 3 分 39 秒、中继 2 分 53 秒未响应的告警，同秒恢复；当时系统还有 journald watchdog 与 OOM。保留这一时间关联，具体超时中有多少来自主机停顿、多少来自网络，尚未做单变量对照。
 
@@ -67,8 +108,8 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 ## 后续处理建议，尚未实施
 
-1. 核对已加载会话与工具进程，优先回收确认闲置的工具；将 Yard、Codex 与工具生命周期纳入独立用户服务管理，避免业务 OOM 反复触发 SSH 服务重启。
-2. 评估恢复 `UsePAM yes`，同时保留密钥认证约束；调整前备份 SSH 配置、检查有效配置和 PAM 会话行为，保留原连接，通过新连接验证后再结束旧连接。回退为原配置并重新加载。
+1. 修复 Yard 对话切换的订阅清理：释放离开页面的订阅，处理切换与 `resume` 返回的竞态，复用后端对活跃任务和多客户端订阅的生命周期。验证反复切换空闲会话后加载数与工具进程能回落，并覆盖后台运行任务和第二客户端仍在订阅的情况。回退为修复前构建。
+2. 为构建、测试、搜索等重任务设置跨任务的并发与内存预算，将 Yard、Codex 和工具放入独立用户服务资源组，使 SSH 控制连接与业务 OOM 隔离。评估恢复 `UsePAM yes`，同时保留密钥认证约束；调整前备份 SSH 配置、检查有效配置和 PAM 会话行为，保留原连接，通过新连接验证后再结束旧连接。回退原配置并重新加载，撤销本次新增资源组配置。
 3. 根据正常并发占用，评估将 swap 从 2 GiB 增至 8 GiB，作为突发缓冲。执行前检查磁盘和文件系统，分文件新增并验证；回退时在内存允许的条件下停用新增 swap、移除对应 fstab 条目。
 4. 在现有自建中继方案中补齐可达的 STUN 服务。先查明服务部署与 UDP 放行条件，备份 DERP Map，再将 `STUNPort=-1` 改为实测可达端口；核对 `netcheck`、Rebind 日志和小新持续 SSH／Yard 连接。回退恢复原地图与本次新增服务配置。
 
