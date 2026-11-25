@@ -24,6 +24,10 @@ sources:
     resource: https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst
     author: organization:openai
     title: 本地保留的Codex App 26.1013.40934原始打包代码中的空闲订阅回收实现
+  - id: memory-pressure-recheck
+    resource: command://local/2026-11-25-thinkpad-memory-pressure-1652
+    author: agent:jarvis
+    title: 16时52分后复查进程PSS、交换空间、子工具运行时长及16时47至51分内核OOM记录
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
@@ -88,8 +92,13 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 | 11 月 18 日 01:04 | 三个 `esbuild` 分别约 528、398、294 MiB RSS；RustFS 约 1,178 MiB，另有多个 Node 进程 |
 | 11 月 25 日 14:10 | 构建／测试期间两个 Node `MainThread` 分别约 473、910 MiB RSS，合计约 1.35 GiB；相邻进程表可见 `npm test`、`npm run build:h` 与 `esbuild` |
 | 11 月 25 日 14:38 | 同一 `rg` 进程在连续 OOM 快照中从约 1,594 MiB 增至 1,887 MiB RSS，约 1.84 GiB；期间 Chrome 与桌面进程接连被杀 |
+| 11 月 25 日 16:47—16:51 | 同一 `esbuild`（PID 1367107）在 OOM 表中从约 1,356 MiB 增长到 3,056 MiB RSS；16:49 多个 Chrome 与 RustFS 被杀，16:51:25 该 `esbuild` 被杀，SSH 同秒记录 OOM 失败并重启 |
 
 退出进程的完整历史命令行未保留，本次没有将具体搜索参数或任务归属写成确定事实。上述负载叠加当时的常驻占用、7.4 GiB 物理内存与已满的 2 GiB swap，形成反复 OOM 的条件。当前 `npm test` 已限制 `--test-concurrency=2`，构建的一部分也有 Node 堆限制；多个任务合计占用仍缺少统一内存预算。实际共用的 `ssh.service` 资源组 `MemoryHigh`、`MemoryMax`、`MemorySwapMax` 均为 `infinity`，OOM 会向整台主机扩散。
+
+16:52 后复查时，可用内存先回升到约 2.3 GiB，后续一轮约 2.0 GiB，2 GiB swap 仍满。按 `/proc/*/smaps_rollup` 的 PSS 分摊共享页后，一轮采样中 RustFS 约 922 MiB、Codex 后端及 CLI 合计 657 MiB、Chrome 合计 572 MiB、KDE 核心 532 MiB。进一步核对常驻 Codex 的直接子进程：43 个 `server.mjs` 工具服务合计约 1,020 MiB PSS、446 MiB swap，其中 21 个超过 24 小时；28 个 `server.ts` 子服务合计约 484 MiB PSS、375 MiB swap，其中 19 个超过 24 小时；44 个 `node_repl` 合计约 42 MiB PSS、26 MiB swap。最老子工具已运行约 147 小时。数量为采样值，后续客户端加载会继续变化。
+
+该轮检查中 RustFS 的独立资源组也没有内存上限，已自动重启 13 次；16:49:44 被杀后在 16:49:54 自动启动。常驻资源和构建峰值共同挤占物理内存，swap 用满后出现明显停顿与 OOM。用户看到的约 700 MiB 可用内存来自此前重检查时的采样，后续回升不代表长期订阅与资源隔离问题已经解决。该次已退出的 `esbuild` 尚未定位到具体构建命令；本轮订阅修复工作树没有启动 `build-native.ts`，类型检查已手动停止，重验证转到小新临时目录后已暂停。
 
 ## Tailscale 的另一项异常
 

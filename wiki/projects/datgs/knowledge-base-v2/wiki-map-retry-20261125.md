@@ -6,7 +6,7 @@ tags: [datgs, ai4ss, wiki, incident, retry]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-25T16:26:07+08:00
+  at: 2026-11-25T16:56:34+08:00
 sources:
   - id: validation-runtime-log
     resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/model-validation-errors.json
@@ -29,8 +29,12 @@ sources:
     author: project:datgs-backend
     title: 开发机运行工作树固定版本；核查抽取校验、检查点与任务领取机制
   - id: model-studio-structured-output
-    resource: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen-structured-output
+    resource: https://www.alibabacloud.com/help/en/model-studio/qwen-structured-output
     title: 阿里云官方文档区分JSON Object与JSON Schema的结构约束及模型支持范围
+  - id: rebased-source-review
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/commit/cd140604a6be56d31416f50d01b75ecfcd79d711
+    author: project:datgs-backend
+    title: rebase后的PR1127来源版本，与运行版对比确认抽取、反馈和原文构建状态逻辑相同
 ---
 
 # AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
@@ -57,11 +61,13 @@ sources:
 
 ## 发生机制
 
-`knowledge/ingest_agent.py:308`默认使用DashScope的`deepseek-v4.1-flash`并绑定`response_format={"type":"json_object"}`。`originals_profile.py:179`将JSON Schema放入提示词，再由Pydantic严格校验返回值；`evidence_ids`必须为正整数列表，额外字段被拒绝。阿里云官方文档说明，JSON Object只约束JSON语法，具体结构需另行约束；当前选用模型能否使用服务端严格Schema还需要单独核验。
+`knowledge/ingest_agent.py:308`默认使用DashScope的`deepseek-v4.1-flash`并绑定`response_format={"type":"json_object"}`。`originals_profile.py:179`将JSON Schema放入提示词，再由Pydantic严格校验返回值；`evidence_ids`必须为正整数列表，额外字段被拒绝。阿里云官方文档说明，JSON Object只约束JSON语法。11月25日复核时，该文档已把`deepseek-v4.1-flash`列为JSON Schema支持模型；当前应用Schema与调用链的兼容性仍需小范围实测。
 
 `IngestAgent._validated_output`每批最多尝试3次。遇到`ProfileValidationError`时，程序把字段位置和错误类型保存为`diagnostics`，但反馈给下一次模型调用的内容只合入`exc.details`。该异常没有`details`属性，所以结构错误重试只收到`profile.invalid_model_output`通用错误码，缺少具体字段诊断。这是已确认的反馈遗漏；现有证据不用于预测补齐反馈后每次都能成功。
 
-`prepare_source_wiki`将耗尽尝试的批次记为不完整，保留可用主题，且不给失败批次写成功检查点。`originals_repository.finish_wiki`在已有页面发布、仍需重试时保存`partial`。`claim_profile`自动领取`pending/running`及到期的`waiting_index`，不领取`partial`。前端对应显示“部分完成”、停止活动轮询，并提供“重试 Wiki”。
+第2次的`ingest.unsupported_wiki_topic`属于另一层检查：代码另调模型判断主张是否被引文完整支持，并检查证据ID归属；主题没有留下合格主张时被拒绝。该`KnowledgeError`携带的主题标识与标题会通过`details`传回重试。现场没有保存这次模型返回的主题与主张正文，因此具体被拒内容需在后续复现时取证。
+
+`prepare_source_wiki`将耗尽尝试的批次记为不完整，保留可用主题，且不给失败批次写成功检查点。`originals_repository.finish_wiki_draft`在已有页面发布、仍需重试时保存`partial`。`claim_profile`自动领取`pending/running`及到期的`waiting_index`，不领取`partial`。前端对应显示“部分完成”、停止活动轮询，并提供“重试 Wiki”。
 
 手动`retry-wiki`保留已有检查点，把Wiki改回`pending`并将任务尝试次数归零。批次摘要匹配后复用成功结果；本次仅第3批Wiki抽取重新调用模型并成功，随后重新执行后续归组、规划与发布。没有重新调用OCR或重建导读。
 
@@ -69,6 +75,8 @@ sources:
 
 首轮Langfuse trace为`6e048eb891bb2d2ff9881cebb7e887c3`，重试为`a0f3119950c3ca9bbe1b72cdb69b74cf`。分别读取20和18个阶段observation，均未包含GENERATION记录；代码在`wiki_validation`分支也提前返回，细项未导出到Langfuse。因此字段类型错误以worker日志为据，不能据此补写模型原始字段值、额外字段名称或被拒主题正文。
 
-建议先将结构校验的字段位置与类型要求反馈给模型，再为可恢复的失败批次增加有上限的延迟自动续跑，最终仍保留“部分完成”与明确错误原因。继续保留整数证据ID、证据归属和主张支持校验。若采用服务端严格JSON Schema，先确认所用模型与供应商支持，再验证迁移行为。
+建议先将结构校验的字段位置与类型要求反馈给模型，再为可恢复的失败批次增加有上限的延迟自动续跑，最终仍保留“部分完成”与明确错误原因。继续保留整数证据ID、证据归属和主张支持校验。服务端严格JSON Schema先验证当前应用Schema与调用链的兼容性，通过后接入；主题的证据支持程度继续独立检查。
+
+11月25日16:56复核：开发机运行版`6fb249d2`与rebase后的PR1127来源`cd140604`中，`ingest_agent.py`、`originals_profile.py`、`originals_service.py`和`repositories/originals_repository.py`四个文件内容一致，本问题在最新PR中仍存在。`claim_profile`已有整轮Wiki最多3次的计数门槛，但`partial/failed`不会进入领取条件；自动恢复应复用现有计数与成功批次检查点，并给可恢复错误设置延迟和耗尽后的终态。
 
 本次完成原因排查与证据留存，未修改应用代码、业务数据、模型配置或运行服务。
