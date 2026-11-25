@@ -1,0 +1,74 @@
+---
+type: Technical Note
+title: AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
+description: 11月25日第3批Wiki抽取连续三次校验失败后停在partial；手动重试复用成功批次并于15时05分发布，查明字段反馈遗漏和自动领取边界
+tags: [datgs, ai4ss, wiki, incident, retry]
+status: draft
+generated:
+  by: agent:jarvis
+  at: 2026-11-25T16:26:07+08:00
+sources:
+  - id: validation-runtime-log
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/model-validation-errors.json
+    author: agent:jarvis
+    title: 从default.log提取同一原文版本第3批的三次校验失败，保留原始行号
+  - id: runtime-event-timeline
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/runtime-event-timeline.json
+    author: agent:jarvis
+    title: 两轮任务的启动、批次复用与发布日志
+  - id: readonly-task-state
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/current-task-state.json
+    author: agent:jarvis
+    title: 开发库只读查询确认原文版本、解析器、分块与最终构建状态
+  - id: langfuse-events
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/langfuse-events.json
+    author: agent:jarvis
+    title: 通过Langfuse observations API读取两轮任务的阶段事件，未保存原文及模型正文
+  - id: runtime-source
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/commit/6fb249d2a32c563d107199c645ab6926897e2115
+    author: project:datgs-backend
+    title: 开发机运行工作树固定版本；核查抽取校验、检查点与任务领取机制
+  - id: model-studio-structured-output
+    resource: https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen-structured-output
+    title: 阿里云官方文档区分JSON Object与JSON Schema的结构约束及模型支持范围
+---
+
+# AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
+
+11月25日，汤少坤反馈蓝藻分割资料曾停在Wiki，手动重试后恢复。本次只读核查开发机日志、数据库与Langfuse阶段事件，确认触发原因是Wiki第3批模型输出连续三次校验失败。任务保留已完成页面并进入`partial`；现有后台领取条件不包含该状态，需显式重试。重试成功复用了已保存的批次。
+
+## 资料与时间线
+
+空间为“蓝藻分割方向”，文件为“汤少坤 专业学位研究生论文计划及开题报告书.pdf”，当天14:49:25上传。原文ID为`13c9a08e-1e32-4bcf-995a-bf2f90569d95`，解析版本为`b097c64d-f6a2-470f-9c96-0c650c194f52`。以下均为北京时间。
+
+| 时间 | 实际事件 |
+| --- | --- |
+| 14:49:27 | 首轮知识构建开始，输入49个片段，安排导读和Wiki两个分支。解析器为`paddleocr_vl:darpa-2dee7cfd`。 |
+| 14:50:17 | 整篇导读完成；6批共享摘要均已成功。 |
+| 14:50:35 | Wiki第3批第1次返回未通过`_WikiDraft`结构校验：`topics[3].claims[1].evidence_ids[0]`要求整数，实际类型不符合，错误为`int_type`。 |
+| 14:50:44 | 第2次返回出现`ingest.unsupported_wiki_topic`，至少一个主题没有通过主张与证据的核验。 |
+| 14:50:49 | 第3次返回的`topics[2].claims[0].evidence_ids`不符合列表类型，另有未允许的字段，分别为`list_type`和`extra_forbidden`。该批进入`wiki_map_partial`。 |
+| 14:52:51 | 首轮发布结束，本轮写入6个页面，Wiki状态为`partial`，摘要为`ready`。 |
+| 15:03:19 | 手动重试启动，`run_profile=false`、`run_wiki=true`，仍使用同一解析版本的49个片段。 |
+| 15:03:34 | 第3批重新生成并通过；其余5批Wiki抽取及6批共享摘要全部`resumed=true`。后续主题归组和发布规划继续执行。 |
+| 15:05:27 | 本轮写入5个页面，Wiki状态为`published`，摘要为`ready`。写入数量包含维护已有页面，不按新增页数理解。 |
+
+16:25左右再次只读查询：解析`readable`、索引`indexed`、导读`ready`、Wiki`published`，原文`error_code`为空。此次故障与[11月24日检索投影缺失事件](original-index-recovery-20261124.md)分别发生在不同原文ID和版本上。
+
+## 发生机制
+
+`knowledge/ingest_agent.py:308`默认使用DashScope的`deepseek-v4.1-flash`并绑定`response_format={"type":"json_object"}`。`originals_profile.py:179`将JSON Schema放入提示词，再由Pydantic严格校验返回值；`evidence_ids`必须为正整数列表，额外字段被拒绝。阿里云官方文档说明，JSON Object只约束JSON语法，具体结构需另行约束；当前选用模型能否使用服务端严格Schema还需要单独核验。
+
+`IngestAgent._validated_output`每批最多尝试3次。遇到`ProfileValidationError`时，程序把字段位置和错误类型保存为`diagnostics`，但反馈给下一次模型调用的内容只合入`exc.details`。该异常没有`details`属性，所以结构错误重试只收到`profile.invalid_model_output`通用错误码，缺少具体字段诊断。这是已确认的反馈遗漏；现有证据不用于预测补齐反馈后每次都能成功。
+
+`prepare_source_wiki`将耗尽尝试的批次记为不完整，保留可用主题，且不给失败批次写成功检查点。`originals_repository.finish_wiki`在已有页面发布、仍需重试时保存`partial`。`claim_profile`自动领取`pending/running`及到期的`waiting_index`，不领取`partial`。前端对应显示“部分完成”、停止活动轮询，并提供“重试 Wiki”。
+
+手动`retry-wiki`保留已有检查点，把Wiki改回`pending`并将任务尝试次数归零。批次摘要匹配后复用成功结果；本次仅第3批Wiki抽取重新调用模型并成功，随后重新执行后续归组、规划与发布。没有重新调用OCR或重建导读。
+
+## 证据边界与处理建议
+
+首轮Langfuse trace为`6e048eb891bb2d2ff9881cebb7e887c3`，重试为`a0f3119950c3ca9bbe1b72cdb69b74cf`。分别读取20和18个阶段observation，均未包含GENERATION记录；代码在`wiki_validation`分支也提前返回，细项未导出到Langfuse。因此字段类型错误以worker日志为据，不能据此补写模型原始字段值、额外字段名称或被拒主题正文。
+
+建议先将结构校验的字段位置与类型要求反馈给模型，再为可恢复的失败批次增加有上限的延迟自动续跑，最终仍保留“部分完成”与明确错误原因。继续保留整数证据ID、证据归属和主张支持校验。若采用服务端严格JSON Schema，先确认所用模型与供应商支持，再验证迁移行为。
+
+本次完成原因排查与证据留存，未修改应用代码、业务数据、模型配置或运行服务。
