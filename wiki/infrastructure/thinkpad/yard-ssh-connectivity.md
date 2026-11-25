@@ -1,12 +1,12 @@
 ---
 type: Investigation
 title: ThinkPad Yard 与 SSH 间歇连接失败
-description: 2026年11月25日确认内存峰值触发SSH重启，页面订阅回收已部署；21时11分复查38个空闲子智能体仍驻留，后台保留路径待定位
+description: 2026年11月25日确认OOM触发SSH重启；页面订阅回收已部署，关闭持有正式后端订阅的8766旧验证实例后，38个空闲子会话全部卸载
 tags: [thinkpad, yard, ssh, tailscale, oom]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T21:11:18+08:00
+  at: 2026-11-25T21:40:21+08:00
 sources:
   - id: connection-diagnosis
     resource: command://local/2026-11-25-yard-ssh-tailscale-diagnosis
@@ -40,11 +40,15 @@ sources:
     resource: command://local/2026-11-25-yard-live-reclamation-followup
     author: agent:jarvis
     title: 42个加载会话的来源分类、38个空闲子智能体、默认60秒卸载试验及旧子会话取消订阅后95秒仍驻留
+  - id: legacy-subscriber-reclamation
+    resource: command://local/2026-11-25-yard-legacy-subscriber-reclamation
+    author: agent:jarvis
+    title: 8766旧实例现存连接取消订阅验证、本人授权关闭、加载数42降至4及正式入口健康检查
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
 
-2026-11-25，汤少坤反馈最近反复连不上 Yard，SSH 也失败，并确认连接方向为小新 → ThinkPad 的 Yard／DT-Home。设备与账号入口见[设备与访问](../devices-and-access.md)。诊断后已按原版 App 的策略实现 Yard 空闲订阅回收，合入本地 `main`，并于 20:43 按本人“部署”的指令更新 ThinkPad 实例。SSH、中继和 Tailscale 配置保持原样；本次构建引发的桌面退出及恢复情况见下方。
+2026-11-25，汤少坤反馈最近反复连不上 Yard，SSH 也失败，并确认连接方向为小新 → ThinkPad 的 Yard／DT-Home。设备与账号入口见[设备与访问](../devices-and-access.md)。诊断后已按原版 App 的策略实现 Yard 空闲订阅回收，合入本地 `main`，并于 20:43 按本人“部署”的指令更新 ThinkPad 实例。随后定位到连接正式后端的 8766 旧验证实例，21:29 按本人指令关闭；21:32 确认 38 个空闲子会话全部卸载，加载总数从 42 降至 4。SSH、中继和 Tailscale 配置保持原样；本次构建引发的桌面退出及恢复情况见下方。
 
 ## 已确认的主要故障机制
 
@@ -58,7 +62,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 ## 资源滞留与已确认的故障传播
 
-已确认的故障传播为：**长期加载会话及工具抬高资源基线 → 构建、搜索等内存高峰触发全机 OOM → 业务与 SSH 共用的资源组触发 `OOMPolicy=stop` → SSH 重启，Yard 同时受内存停顿和连接重置影响。** 页面切换缺少取消订阅已核实并修复。21:11 按会话 `source` 复查发现，当前主要驻留对象为 38 个后台子智能体；此前将这批驻留主要归因于页面订阅，诊断范围不完整。后台子智能体的具体保留路径仍需定位，最新证据见后文。各轮 OOM 的占用组成有所不同。
+已确认的故障传播为：**长期加载会话及工具抬高资源基线 → 构建、搜索等内存高峰触发全机 OOM → 业务与 SSH 共用的资源组触发 `OOMPolicy=stop` → SSH 重启，Yard 同时受内存停顿和连接重置影响。** 页面切换缺少取消订阅已核实并修复。21:11 按会话 `source` 复查发现，主要驻留对象为 38 个后台子智能体；此前将这批驻留主要归因于页面订阅，诊断范围不完整。进一步在 8766 旧验证实例的现存控制连接上确认了旧子会话订阅：即使没有页面用户，这个实例仍连接正式后端，阻止该样本进入无订阅回收条件。样本取消订阅并关闭旧实例后，38 个空闲子会话全部卸载，详见后文。各轮 OOM 的占用组成有所不同。
 
 ### 诊断时 Yard 对话切换缺少后端取消订阅
 
@@ -176,13 +180,29 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 汤少坤追问是否已经回收、是否已取消订阅。通过独立检查连接只读查询正式后端的 `thread/loaded/list` 和 `thread/read(includeTurns=false)`，**21:11:18** 仍有 **42 个**加载会话：**38 个空闲子智能体、3 个执行中的普通会话、1 个空闲普通会话**。38 个子智能体的来源均为 `source.subAgent.thread_spawn`，分属 18 个父会话；其中 31 个子会话的父会话已不在加载列表，5 个的父会话正在执行，2 个的父会话仍加载但空闲。31 个前述子会话最后更新时间均超过 3 小时，其中 30 个超过 24 小时；更新时间不等同于页面管理器的空闲计时。
 
-本次部署的订阅管理器只管理经该页面 `thread/start`、`thread/fork`、`thread/resume` 建立的订阅，后台子智能体的创建与保留涉及额外生命周期。全局加载数中的这 38 个子智能体没有因页面的 10 个普通空闲候选上限而批量释放。当前页面回收已部署，旧子会话的资源回收尚未完成。
+本次部署的订阅管理器只管理经该页面 `thread/start`、`thread/fork`、`thread/resume` 建立的订阅，后台子智能体的创建与保留涉及额外生命周期。全局加载数中的这 38 个子智能体没有因页面的 10 个普通空闲候选上限而批量释放。截至此次复查，页面回收已部署，旧子会话的资源回收尚未完成；随后定位和处理结果见下一节。
 
 追加两项隔离试验，均使用正式后端同一 0.169.1 可执行文件、临时 `CODEX_HOME`，未发起模型请求，完成后清理临时后端：未设置卸载参数时，取消临时空闲会话订阅返回 `unsubscribed`，**60.151 秒**后卸载；新检查连接初始化、读取会话元数据后分别取消订阅，均返回 `notSubscribed`，这两步没有自动建立订阅。
 
-再选取一个父会话已不加载、超过一天未更新且当前空闲的旧子会话进行正式后端小试。检查连接起初返回 `notSubscribed`，经 `thread/resume(excludeTurns=true)` 建立本连接订阅，再取消时返回 **`unsubscribed`**。观察 **95 秒**后该子会话仍在加载列表，约 1.8 MB 的磁盘历史保留。此次只确认了检查连接的订阅取消成功；其他连接的订阅归属，以及后端子智能体生命周期是否另行保留实例，仍未查清。本轮没有批量取消这 38 个子智能体的其他订阅，没有强制卸载或停止后端。
+再选取一个父会话已不加载、超过一天未更新且当前空闲的旧子会话进行正式后端小试。检查连接起初返回 `notSubscribed`，经 `thread/resume(excludeTurns=true)` 建立本连接订阅，再取消时返回 **`unsubscribed`**。观察 **95 秒**后该子会话仍在加载列表，约 1.8 MB 的磁盘历史保留。此次确认了检查连接的订阅取消成功，其他连接的订阅归属在当时仍未查清。该轮没有批量取消这 38 个子智能体的其他订阅，没有强制卸载或停止后端；后续直接检查旧实例的现存连接，确认了另一订阅者。
 
-私有证据：[正式后端复查](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/live-reclamation-followup.json)、[来源及父会话分布](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/live-reclamation-sources.json)、[默认卸载计时](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/default-unload-probe.json)、[读取与订阅关系](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/read-subscription-probe.json)、[旧子会话小试](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/orphan-reclamation-probe.json)。下一步需要定位这些子会话与具体连接或后台所有者的关联，核对其退出流程，再确定处理方式。
+私有证据：[正式后端复查](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/live-reclamation-followup.json)、[来源及父会话分布](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/live-reclamation-sources.json)、[默认卸载计时](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/default-unload-probe.json)、[读取与订阅关系](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/read-subscription-probe.json)、[旧子会话小试](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/orphan-reclamation-probe.json)。
+
+## 21:29 关闭旧验证实例，38 个空闲子会话已回收
+
+残留进程 PID `3151226` 从 11 月 19 日起运行，监听 `127.0.0.1:8766`，工作目录为 `worktrees/codex-yard/github-standalone-20261119`。它使用独立的 `codex-yard-verify-20261119` 数据目录，但 `CODEX_HOME` 和控制 socket 均指向正式 Codex 后端。端口和网页数据目录分开后，后端连接仍然共用。
+
+检查时旧实例的页面连接数、待处理请求、调度器在途任务和通知观察数均为 **0**。在该进程上临时启用仅监听本机的 Node 调试接口，通过已有 `CodexConnection` 对象访问现存控制连接，对上述旧子会话样本调用 `thread/unsubscribe`，返回 **`unsubscribed`**。21:27:19 样本已从加载列表消失，加载数 **42 → 41**；这次检查使用的是实际持有订阅的旧连接。诊断接口检查结束即关闭。
+
+汤少坤明确要求“把这个旧实例也关了”。核对其他活跃任务、旧实例业务状态并取得现有服务更新锁后，于 **21:29:57.869** 向 `3151226` 发送 `SIGTERM`，**21:29:57.985** 确认正常退出，父级 `bwrap` 进程 `3151225` 随后退出，8766 端口关闭。共享 Codex 0.169.1 后端 PID `2220244` 和启动标记保持不变。旧工作树和磁盘对话历史保留。
+
+**21:32:17** 复查正式后端：加载会话总数为 **4**，其中 **2 个执行中、2 个空闲的普通会话，子智能体为 0**。原先 38 个空闲子会话已全部卸载。已有后端在订阅释放后完成了自动回收，本次未增加新的回收器。观察期间，另一项已授权的文件浏览器任务于 21:31:27 更新了 8765 正式网页服务；样本在该更新前已独立完成卸载，其余会话的最终计数在更新后取得。
+
+21:35:55 核查本地 HTTP 和 Tailscale HTTPS 正式入口均为 **200**，后端连接正常，错误为空，调度器运行且无在途任务；RustFS 健康检查 **200**，SSH 保持运行，重启计数仍为 **27**。未发现该旧实例的用户自启或 cron 入口。临时调试端口已关闭。
+
+后续验证实例若需要隔离后端，应同时使用临时 `CODEX_HOME`、独立后端及控制 socket，并在验证结束后退出实例；仅分开网页端口与数据目录仍会连接同一后端。
+
+私有证据：[现存连接与样本取消订阅](../../../projects/codex-yard/.local/idle-subscriptions-20261125/retention-fix/connections-3151226-release-sample.json)、[样本卸载结果](../../../projects/codex-yard/.local/idle-subscriptions-20261125/retention-fix/legacy-sample-after.json)、[旧实例停止结果](../../../projects/codex-yard/.local/idle-subscriptions-20261125/retention-fix/legacy-stop-result.json)、[加载会话最终复查](../../../projects/codex-yard/.local/idle-subscriptions-20261125/retention-fix/after-legacy-stop.json)、[正式入口与服务检查](../../../projects/codex-yard/.local/idle-subscriptions-20261125/retention-fix/final-checks.json)。
 
 ## 后续处理建议，尚未实施
 
