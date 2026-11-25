@@ -6,11 +6,15 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T15:12:43+08:00
+  at: 2026-11-25T15:46:27+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: xiaoxin-thinkpad-codex-upgrade-20261125
+    resource: command://codex-exec-server/2026-11-25-xiaoxin-agent-thinkpad-executor
+    author: agent:jarvis
+    title: 按本人要求升级小新WSL及ThinkPad的Codex CLI，核对版本并完成两端模型请求与跨机工具验证
   - id: desktop-chrome-xhs-favorites-20261125
     resource: command://local/2026-11-25-desktop-chrome-xhs-favorites
     author: agent:jarvis
@@ -337,7 +341,9 @@ sources:
 
 `xiaoxin-wsl` 的 Yard 接入（2026-11-16）：原 `XiaoXin` 登录 Windows CMD，Yard 的 POSIX 启动命令在该环境报错；按本人要求改为登录现有 `Ubuntu-24.04` WSL，Linux 用户为 `krual`。本机 SSH `ProxyCommand` 通过已有 Windows SSH 通道执行 `wsl.exe -d Ubuntu-24.04 -u root`，按需启动 WSL 的 `sshd -i`。WSL 已安装 `openssh-server`，其常驻 `ssh.service`、`ssh.socket` 均禁用，SSH 字节流通过该通道转发。WSL 独立身份文件为 `~/.ssh/id_ed25519_xiaoxin_wsl`，主机公钥固定在 `~/.ssh/known_hosts_xiaoxin_wsl`；Windows 跳板沿用 `~/.ssh/id_ed25519_krual_xiaoxinpro` 与 `~/.ssh/known_hosts_krual_xiaoxinpro`。原配置备份为 `~/.ssh/config.before-xiaoxin-wsl-20261116-143124`。[原故障核验](command://ssh/XiaoXin/2026-11-16-yard-bootstrap-and-wsl-probe) [接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
 
-WSL 沿用 `/home/krual/.local/bin/codex`、`node` 和已有登录状态，Codex 版本为 `0.144.6`。`/etc/systemd/system/codex-app-server.service` 以用户 `krual` 运行 `codex app-server --listen unix://`，已启用随 WSL 启动；本地控制 socket 为 `/home/krual/.codex/app-server-control/app-server-control.sock`。Yard 中的入口统一为 `xiaoxin-wsl`，开启自动连接；已用 Yard 原生 SSH transport 完成初始化，运行中 Yard API 返回 `state: connected`、`error: null`，其余三个连接配置保持原值。[接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
+WSL 沿用 `/home/krual/.local/bin/codex`、`node` 和已有登录状态，2026-11-16 核验时 Codex 版本为 `0.144.6`。`/etc/systemd/system/codex-app-server.service` 以用户 `krual` 运行 `codex app-server --listen unix://`，已启用随 WSL 启动；本地控制 socket 为 `/home/krual/.codex/app-server-control/app-server-control.sock`。Yard 中的入口统一为 `xiaoxin-wsl`，开启自动连接；已用 Yard 原生 SSH transport 完成初始化，运行中 Yard API 返回 `state: connected`、`error: null`，其余三个连接配置保持原值。[接入核验](command://ssh/xiaoxin-wsl/2026-11-16-ssh-and-yard-connection)
+
+2026-11-25，按本人要求通过官方 npm 包 `@openai/codex@0.172.0` 更新两台机器的 Linux CLI：小新 WSL 从 `0.144.6` 升为 `0.172.0`，路径 `/home/krual/.local/bin/codex`；ThinkPad 从 `0.169.1` 升为 `0.172.0`，路径 `/home/Shaokun.Tang/.local/bin/codex`。两端 `--version` 均已核验，新启动 CLI 的真实模型请求均返回 `CODEX_UPGRADE_OK`、退出码 `0`。小新配置 `/home/krual/.codex/config.toml` 的 `[model_providers.fayu]` 补入 `requires_openai_auth = true`，使用已有登录凭据；原文件备份为 `/home/krual/.codex/config.toml.before-cli-0.172.0-20261125-154600`。回退认证兼容修改时删除这条新增设置；之后无其他配置变化时也可恢复备份。小新模型请求本轮使用进程级直连设置，具体条件和跨机工具验证见[远程 Agent 与本机执行](../ideas/remote-agent-local-execution.md)。此次更新只涉及 Linux CLI，已有共享 daemon 和 Yard 未重启，运行中的旧进程版本需另行核验。[升级与实测](command://codex-exec-server/2026-11-25-xiaoxin-agent-thinkpad-executor)
 
 小新与 DCF 星曜的 WSL 网络、代理、DNS、跨盘文件性能和工具链问题，见[2026-11-16 排查与修复记录](wsl-network-and-performance.md)；两机均已启用镜像网络与自动代理并通过真实 Codex 请求。小新同时恢复自动 DNS、补齐 SSH 和 Yard 服务环境；星曜已安装 Linux 原生 Codex。
 
