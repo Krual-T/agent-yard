@@ -1,12 +1,12 @@
 ---
 type: Investigation
 title: ThinkPad Yard 与 SSH 间歇连接失败
-description: 2026年11月25日确认Yard订阅滞留与内存峰值触发SSH重启，已按原版策略修复订阅回收并完成隔离验证，尚未部署
+description: 2026年11月25日确认Yard订阅滞留与内存峰值触发SSH重启，20时43分部署订阅回收；记录构建触发oomd退出桌面及用户服务恢复
 tags: [thinkpad, yard, ssh, tailscale, oom]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T20:02:39+08:00
+  at: 2026-11-25T20:43:39+08:00
 sources:
   - id: connection-diagnosis
     resource: command://local/2026-11-25-yard-ssh-tailscale-diagnosis
@@ -32,11 +32,15 @@ sources:
     resource: command://local/2026-11-25-yard-idle-subscriptions-validation
     author: agent:jarvis
     title: 订阅回收实现8c2859f0、全量560项测试、浏览器时钟检查及Codex0.169.1双客户端真实验证
+  - id: idle-subscription-deployment
+    resource: command://local/2026-11-25-yard-idle-subscriptions-deployment
+    author: agent:jarvis
+    title: f25442fb部署结果、双入口资源核对、候选页面验证、oomd会话退出日志及sudo恢复用户服务
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
 
-2026-11-25，汤少坤反馈最近反复连不上 Yard，SSH 也失败，并确认连接方向为小新 → ThinkPad 的 Yard／DT-Home。设备与账号入口见[设备与访问](../devices-and-access.md)。诊断后已按原版 App 的策略实现 Yard 空闲订阅回收并合入本地 `main`，尚未部署。系统、SSH、中继和 Tailscale 配置保持原样，本任务未停止业务进程。
+2026-11-25，汤少坤反馈最近反复连不上 Yard，SSH 也失败，并确认连接方向为小新 → ThinkPad 的 Yard／DT-Home。设备与账号入口见[设备与访问](../devices-and-access.md)。诊断后已按原版 App 的策略实现 Yard 空闲订阅回收，合入本地 `main`，并于 20:43 按本人“部署”的指令更新 ThinkPad 实例。SSH、中继和 Tailscale 配置保持原样；本次构建引发的桌面退出及恢复情况见下方。
 
 ## 已确认的主要故障机制
 
@@ -133,7 +137,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 直接向 Tailscale IP 的 8765 端口发送明文 HTTP 会返回 400，该端口由 Tailscale Serve 提供 HTTPS；正式验证使用上表 HTTPS 域名。
 
-## 已完成的订阅修复，尚未部署
+## 已部署的订阅修复
 
 汤少坤确认按前述原版策略修改后，完成实现提交 `8c2859f0` 和验证提交 `d7c6a9a3`，通过 `f25442fb` 集成到本地 `main`。[订阅管理器](../../../projects/codex-yard/src/workspace/thread-subscriptions.ts)复用 Yard 的请求通道；[会话视图](../../../projects/codex-yard/src/workspace/conversation.tsx)通过引用计数申明依赖，[流连接](../../../projects/codex-yard/src/workspace/turn-stream.ts)在退出后清除旧 attachment，保证再次打开会重新订阅。
 
@@ -150,7 +154,19 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 完整类型检查通过，全量 `npm test` **560 项通过、0 失败、0 跳过**。重验证在小新 WSL 的独立临时目录运行，Node 24.16.0，Codex CLI 0.169.1，App 资源参考 26.1013.40934，环境没有 Codex App 安装；使用临时后端、脚本化本机模型服务及虚构对话。8 组浏览器检查覆盖切换 13 个对话、推进浏览器时钟超过 3 小时、草稿保护、后台任务及重新打开；7 组真实 CLI 检查确认返回 `unsubscribed`，第二窗口继续收到新回复，第一窗口重新打开后恢复正常。两个页面检查均没有前端错误。
 
-本机私有[验证记录及日志](../../../projects/codex-yard/.local/idle-subscriptions-validation/20261125/README.md)保留命令、版本、结果 JSON 和截图。源码与证据已交付，线上实例尚未由本任务更新；部署后再测量长期加载数、工具资源下降与连接稳定性。回退为部署修复前的构建。
+本机私有[验证记录及日志](../../../projects/codex-yard/.local/idle-subscriptions-validation/20261125/README.md)保留命令、版本、结果 JSON 和截图。
+
+2026-11-25 **20:43:39**，从干净归档部署集成提交 `f25442fb693f749eb7bfefa621bbc489434bf20b`，替换原 `c1d6d2a7`。网页服务 PID 从 `1398672` 改为 `1409627`，共享 Codex 0.169.1 后端 PID `2220244` 及其启动标记保持不变。部署按现有服务锁串行执行，切换前确认没有待处理请求和调度器在途任务。两个通知设备的密钥、订阅和偏好保持一致；3 条端口转发规则原本均停止，部署后仍保持该状态。
+
+候选产物重新通过 **8 组**隔离页面检查，页面错误为 **0**，包括 13 个对话的数量回收、虚拟时钟超过 3 小时、草稿及活跃任务保护。订阅修复的前端重新编译；原版启动资源沿用旧部署产物，复用前逐字节核对生成脚本、依赖锁、相关模块和原始 App 输入均一致。本地 `http://127.0.0.1:8765` 和 Tailscale HTTPS 入口均返回 **200**，两入口共 12 项 JS／CSS 资源均与候选文件逐字节一致；后端连接正常、调度器运行、错误为空。私有[部署结果](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/deployment-result.json)与[候选页面结果](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/candidate-browser-check/result.json)可回查。
+
+所有已打开的 Yard 页面需要刷新一次才运行新订阅管理器。长期加载数、工具资源下降和连接稳定性仍需观察；回收按页面、主机及空闲条件逐步发生。旧 `c1d6d2a7` 部署目录保留为回滚来源，记录于同目录 `rollback-source.json`。
+
+### 部署构建触发的用户会话退出
+
+20:32 在 ThinkPad 运行完整构建，单独的用户 scope 设置 `MemoryHigh=1400M`、`MemoryMax=1800M`、`MemorySwapMax=0`，Go 内存软上限 `512MiB`、并发 `2`。前端编译已完成，生成未改动的原版启动资源时持续发生内存回收压力。**20:33:27**，`systemd-oomd` 记录用户服务资源组压力 **83.08% > 50%** 持续超过 **20 秒**，选择杀死 `user@1000.service/init.scope`；用户管理进程退出后，桌面和用户服务随之停止。该次构建退出码为 `137`。这次隔离没有覆盖上层 oomd 的连带回收，后续完整重构建应放在经过验证的外部环境，或先验证独立于桌面会话的资源组策略。
+
+汤少坤随后授权 sudo。20:41 前后已重新启动 `user@1000.service`，RustFS 自动恢复，`http://127.0.0.1:9000/health` 返回 **200**，用户服务无失败项。SSH 服务从 17:24:43 起持续运行，重启计数仍为 `27`，原 Yard 与共享 Codex 后端在此次退出期间均存活。原桌面会话已结束，ThinkPad 停在登录界面，仍需本人重新登录。私有[事故日志](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/build-session-incident.log)和[恢复检查](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/session-recovery.json)保留具体证据。
 
 ## 后续处理建议，尚未实施
 
