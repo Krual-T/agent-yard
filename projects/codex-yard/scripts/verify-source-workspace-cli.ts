@@ -802,8 +802,8 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
             await newTab.getByRole('button', { name: 'Files', exact: true }).click();
             const filesPanel = page.getByRole('complementary', { name: 'Files', exact: true });
-            await filesPanel.getByRole('button', { name: fileFolder, exact: true }).click();
-            await filesPanel.getByRole('button', { name: sourceFileName, exact: true }).click();
+            await filesPanel.getByRole('treeitem', { name: fileFolder, exact: true }).click();
+            await filesPanel.getByRole('treeitem', { name: sourceFileName, exact: true }).click();
             await filesPanel.getByText(sourceFileBody.trim(), { exact: true }).waitFor();
             const [downloaded] = await Promise.all([
               page.waitForEvent('download'),
@@ -811,9 +811,7 @@ for await (const line of createInterface({input: process.stdin})) {
             ]);
             assert.equal(downloaded.suggestedFilename(), sourceFileName);
             assert.equal(await readFile(await downloaded.path(), 'utf8'), sourceFileBody);
-            await filesPanel.getByRole('button', { name: 'Back to files', exact: true }).click();
-            await filesPanel.getByRole('button', { name: 'Parent folder', exact: true }).click();
-            await filesPanel.getByRole('button', { name: fileFolder, exact: true }).waitFor();
+            await filesPanel.getByRole('treeitem', { name: fileFolder, exact: true }).waitFor();
             assert.ok(directoryCalls.every(call => call.workspaceRoot === workspace));
             assert.ok(directoryCalls.some(call => call.directoryPath === fileFolder));
             await filesPanel.locator('.yard-source-labeled-tab[data-active="true"] > [data-app-shell-tab-close-button]').click();
@@ -913,7 +911,7 @@ for await (const line of createInterface({input: process.stdin})) {
             assert.equal(await preview.locator('iframe').getAttribute('sandbox'), 'allow-scripts');
             await page.screenshot({ path: join(output, 'mobile-output-preview.png') });
             const download = page.waitForEvent('download');
-            await preview.getByRole('link', { name: 'Download output', exact: true }).click();
+            await preview.getByRole('link', { name: 'Download file', exact: true }).click();
             const saved = await download;
             assert.equal(saved.suggestedFilename(), outputName);
             assert.equal(await readFile(await saved.path(), 'utf8'), outputBody);

@@ -195,9 +195,9 @@ try {
   report.html = true;
   checks.push('HTML file renders and executes inside its sandbox');
   if (!probe || reference) {
-    const modes = reference ? page.getByRole('group', { name: 'HTML 显示方式' }) : page.getByRole('group', { name: '文件显示方式' });
-    await modes.getByRole('button', { name: '源码', exact: true }).click();
-    await modes.getByRole('button', { name: '预览', exact: true }).click();
+    const modes = reference ? page.getByRole('group', { name: 'HTML 显示方式' }) : page.getByRole('region', { name: 'File preview', exact: true }).locator('.yard-file-toolbar');
+    await modes.getByRole('button', { name: reference ? '源码' : 'View source', exact: true }).click();
+    await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
     await html.getByRole('button', { name: 'Clicked' }).waitFor();
     assert.equal(await html.locator('body').evaluate(() => { try { return !!parent.document; } catch { return false; } }), false);
     checks.push('HTML preview survives source/preview switches');
@@ -239,37 +239,58 @@ try {
       if (narrow) await page.getByRole('button', { name: 'Close report.md tab', exact: true }).click();
       await transcript.getByRole('button', { name: label, exact: true }).click();
       const preview = page.getByRole('region', { name: 'File preview', exact: true });
-      const modes = preview.getByRole('group', { name: '文件显示方式', exact: true });
+      const modes = preview.locator('.yard-file-toolbar');
       const selected = preview.locator('.yard-source-text-viewer:visible [data-selected-line="true"]');
       await preview.locator(`.yard-source-text-viewer:visible [data-source-line="${line}"][data-selected-line="true"]`).waitFor();
       assert.equal(await selected.count(), endLine - line + 1);
-      assert.equal(await modes.getByRole('button', { name: '源码', exact: true }).getAttribute('aria-pressed'), 'true');
-      await modes.getByRole('button', { name: '预览', exact: true }).click();
+      assert.equal(await modes.getByRole('button', { name: 'View preview', exact: true }).isVisible(), true);
+      await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
       await preview.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
       await preview.locator('strong').getByText('Preview bold', { exact: true }).waitFor();
       assert.equal(await preview.locator('.yard-source-text-viewer:visible').count(), 0);
-      await modes.getByRole('button', { name: '源码', exact: true }).click();
+      await modes.getByRole('button', { name: reference ? '源码' : 'View source', exact: true }).click();
       await preview.locator(`.yard-source-text-viewer:visible [data-source-line="${line}"][data-selected-line="true"]`).waitFor();
       assert.equal(await selected.count(), endLine - line + 1);
-      await modes.getByRole('button', { name: '预览', exact: true }).click();
+      await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
       await preview.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     }
     checks.push('Markdown line and range links initially reveal source, render after selecting preview, and retain the selected range when returning to source');
     await page.getByRole('button', { name: 'New tab', exact: true }).last().click();
     await page.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
-    await page.getByRole('list', { name: 'Workspace files' }).getByRole('button', { name: 'report.md', exact: true }).click();
+    await page.getByRole('treeitem', { name: 'report.md', exact: true }).click();
     await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     await page.getByRole('region', { name: 'File preview', exact: true }).getByRole('img', { name: 'Mermaid diagram', exact: true }).locator('svg').waitFor();
-    const modes = page.getByRole('group', { name: '文件显示方式', exact: true });
-    await modes.getByRole('button', { name: '源码', exact: true }).click();
+    const modes = page.getByRole('region', { name: 'File preview', exact: true }).locator('.yard-file-toolbar');
+    await modes.getByRole('button', { name: reference ? '源码' : 'View source', exact: true }).click();
     await page.locator('.yard-source-file-text:visible').getByText(/# Preview heading/).waitFor();
     assert.equal((await page.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').replace(/\n$/, ''), markdownDocument);
-    await modes.getByRole('button', { name: '预览', exact: true }).click();
+    await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
     await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     checks.push('Files opened through the right-side file browser share rich Markdown and source modes');
-    await page.getByRole('button', { name: 'Back to files', exact: true }).click();
-    await page.getByRole('list', { name: 'Workspace files', exact: true }).getByRole('button', { name: 'notes', exact: true }).click();
-    await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+    if (narrow) await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
+    const fileTree = page.getByRole('complementary', { name: 'Workspace files', exact: true });
+    const fileRow = fileTree.getByRole('treeitem', { name: 'report.md', exact: true });
+    report.fileTree = await fileRow.evaluate(element => {
+      const style = getComputedStyle(element), box = element.getBoundingClientRect();
+      return { font: style.fontFamily, size: style.fontSize, weight: style.fontWeight, height: box.height,
+        gap: style.getPropertyValue('--trees-item-row-gap').trim(), shadow: element.getRootNode() instanceof ShadowRoot };
+    });
+    assert.deepEqual({ ...(report.fileTree as object), font: undefined }, { font: undefined, size: '13px', weight: '400', height: 28, gap: '5px', shadow: true });
+    assert.equal(await page.getByRole('group', { name: '文件显示方式', exact: true }).count(), 0);
+    if (!narrow) {
+      const document = await page.getByRole('region', { name: 'File preview', exact: true }).boundingBox();
+      const tree = await fileTree.boundingBox();
+      assert.ok(document && tree && document.x + document.width <= tree.x + 1);
+      const handle = page.getByRole('separator', { name: 'Resize file tree', exact: true });
+      await handle.focus(); await handle.press('ArrowLeft');
+      const resized = await fileTree.boundingBox();
+      assert.ok(resized && resized.width >= tree.width + 9);
+    }
+    await page.getByRole('treeitem', { name: 'notes', exact: true }).click();
+    await fileTree.getByRole('treeitem', { name: 'intro.md', exact: true }).waitFor();
+    await page.screenshot({ path: join(output, 'file-tree.png') });
+    checks.push('Pinned shadow-DOM tree keeps the right pane, lazy folder expansion, keyboard resizing and native 13px/400/28px/5px metrics');
+    await page.getByRole('button', { name: '文档网络', exact: true }).click();
     const network = page.getByRole('region', { name: '文档网络', exact: true });
     const picker = network.getByRole('form', { name: '选择文档范围', exact: true });
     const statistics = network.locator('.yard-source-network-stats dd');
@@ -294,7 +315,7 @@ try {
       if (await openPanel.count()) await openPanel.click();
       await page.getByRole('button', { name: 'New tab', exact: true }).last().click();
       await page.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
-      await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+      await page.getByRole('button', { name: '文档网络', exact: true }).click();
     }
     const graphCanvas = graph.locator('canvas');
     await graph.locator('canvas[data-layout="ready"][data-nodes="3"]').waitFor();
@@ -352,7 +373,8 @@ try {
     const beforeOpen = directoryReads();
     await selection.getByRole('button', { name: '打开文档', exact: true }).click();
     await page.getByRole('heading', { name: 'Destination heading', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Back to files', exact: true }).click();
+    if (narrow) await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
+    await page.getByRole('button', { name: '文档网络', exact: true }).click();
     await selection.getByRole('heading', { name: '入链 1', exact: true }).waitFor();
     assert.equal(directoryReads(), beforeOpen);
     await writeFile(join(root, 'notes', 'orphan.md'), '# Orphan note\n\n[Entry](./intro.md) #new-tag');

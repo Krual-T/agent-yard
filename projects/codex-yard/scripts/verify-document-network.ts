@@ -99,7 +99,7 @@ try {
     await page.locator(`[data-app-action-sidebar-project-id="${projectId}"]`).hover();
     await page.getByRole('button', { name: 'Project actions for 文档项目', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Open in File Manager', exact: true }).click();
-    await page.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+    await page.getByRole('button', { name: '文档网络', exact: true }).click();
   };
   await openProject();
   const dialog = page.getByRole('dialog', { name: '文档项目', exact: true });

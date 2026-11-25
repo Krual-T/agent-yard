@@ -202,22 +202,22 @@ try {
       await frame.getByRole('button', { name: '点击验证' }).click();
       await frame.getByRole('button', { name: 'CLICK_OK' }).waitFor();
       assert.equal(await frame.locator('body').evaluate(() => { try { return !!parent.document; } catch { return false; } }), false);
-      const modes = page.getByRole('group', { name: sourceWorkspace ? '文件显示方式' : 'HTML 显示方式' });
+      const modes = sourceWorkspace ? page.getByRole('region', { name: 'File preview', exact: true }).locator('.yard-file-toolbar') : page.getByRole('group', { name: 'HTML 显示方式' });
       const editor = page.locator(sourceWorkspace ? '.yard-source-file-mode pre' : '[data-pierre-editor-surface]');
       const mode = page.locator(sourceWorkspace ? '.yard-source-file-mode' : '.yard-html-mode');
-      await modes.getByRole('button', { name: '源码', exact: true }).click();
+      await modes.getByRole('button', { name: sourceWorkspace ? 'View source' : '源码', exact: true }).click();
       await editor.waitFor();
       const sourceEditor = await editor.elementHandle();
       assert.equal(await mode.filter({ has: page.locator('iframe') }).getAttribute('inert'), '');
-      await modes.getByRole('button', { name: '预览', exact: true }).click();
+      await modes.getByRole('button', { name: sourceWorkspace ? 'View preview' : '预览', exact: true }).click();
       await frame.getByRole('button', { name: 'CLICK_OK' }).waitFor();
-      await modes.getByRole('button', { name: '源码', exact: true }).click();
+      await modes.getByRole('button', { name: sourceWorkspace ? 'View source' : '源码', exact: true }).click();
       assert.ok(await editor.evaluate((editor, previous) => editor === previous, sourceEditor));
       // Rapid reversals must leave exactly one interactive mode and preserve
       // the preview's state. The hidden mode stays out of keyboard navigation.
-      await modes.getByRole('button', { name: '预览', exact: true }).click();
-      await modes.getByRole('button', { name: '源码', exact: true }).click();
-      await modes.getByRole('button', { name: '预览', exact: true }).click();
+      await modes.getByRole('button', { name: sourceWorkspace ? 'View preview' : '预览', exact: true }).click();
+      await modes.getByRole('button', { name: sourceWorkspace ? 'View source' : '源码', exact: true }).click();
+      await modes.getByRole('button', { name: sourceWorkspace ? 'View preview' : '预览', exact: true }).click();
       await frame.getByRole('button', { name: 'CLICK_OK' }).waitFor();
       const modeSelector = sourceWorkspace ? '.yard-source-file-mode' : '.yard-html-mode';
       assert.equal(await page.locator(modeSelector + ':not([inert])').count(), 1);
@@ -240,19 +240,19 @@ try {
         await preview.locator('summary').filter({ hasText: '元数据' }).click();
         await preview.getByRole('region', { name: 'Metadata', exact: true }).getByText('文件元数据', { exact: true }).waitFor();
         assert.deepEqual(await preview.locator('sup').allTextContents(), ['2', '3']);
-        const modes = preview.getByRole('group', { name: '文件显示方式', exact: true });
-        await modes.getByRole('button', { name: '源码', exact: true }).click();
+        const modes = preview.locator('.yard-file-toolbar');
+        await modes.getByRole('button', { name: sourceWorkspace ? 'View source' : '源码', exact: true }).click();
         await preview.locator('.yard-source-file-text:visible').waitFor();
         assert.equal((await preview.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').slice(0, -1), await readFile(join(files, name), 'utf8'));
-        await modes.getByRole('button', { name: '预览', exact: true }).click();
+        await modes.getByRole('button', { name: sourceWorkspace ? 'View preview' : '预览', exact: true }).click();
         checks.push('Markdown metadata and superscripts render through the real CLI; source retains original YAML');
         const embedded = preview.frameLocator('iframe[title="嵌入图解"]');
         await embedded.getByRole('heading', { name: sshFixture ? 'REMOTE_HTML_EMBED' : 'LOCAL_HTML_EMBED', exact: true }).waitFor();
         assert.equal(await embedded.locator('html').getAttribute('data-widget-bridge'), 'true');
         await embedded.getByRole('button', { name: '交互验证', exact: true }).click();
         await embedded.getByRole('button', { name: 'EMBED_CLICK_OK', exact: true }).waitFor();
-        await modes.getByRole('button', { name: '源码', exact: true }).click();
-        await modes.getByRole('button', { name: '预览', exact: true }).click();
+        await modes.getByRole('button', { name: sourceWorkspace ? 'View source' : '源码', exact: true }).click();
+        await modes.getByRole('button', { name: sourceWorkspace ? 'View preview' : '预览', exact: true }).click();
         await embedded.getByRole('button', { name: 'EMBED_CLICK_OK', exact: true }).waitFor();
         checks.push('Markdown HTML embeds resolve encoded relative paths on the selected host, expose the visualization bridge and retain controls across source switches');
       }
@@ -279,9 +279,20 @@ try {
       }
       checks.push('PDF renders pages and selectable text; page navigation and zoom work');
     } else if (name.endsWith('.csv')) {
-      await page.locator(sourceWorkspace ? '.yard-source-file-text' : '[data-pierre-editor-surface]').waitFor();
-      await page.getByText('CSV_PREVIEW_OK', { exact: false }).waitFor();
-      checks.push('CSV renders its source text');
+      if (sourceWorkspace) {
+        const formula = page.getByRole('textbox', { name: 'Formula bar', exact: true });
+        await formula.waitFor();
+        assert.equal(await formula.inputValue(), 'name');
+        await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some(canvas => canvas.width > 200 && canvas.height > 100));
+        const download = await page.getByRole('link', { name: 'Download file', exact: true }).getAttribute('href');
+        assert.ok(download);
+        assert.equal(await (await page.request.get(new URL(download, page.url()).href)).text(), await readFile(join(files, name), 'utf8'));
+        checks.push('CSV renders in the native spreadsheet with the first cell selected and its original data available');
+      } else {
+        await page.locator('[data-pierre-editor-surface]').waitFor();
+        await page.getByText('CSV_PREVIEW_OK', { exact: false }).waitFor();
+        checks.push('CSV renders its source text');
+      }
     } else {
       if (name.endsWith('.pptx')) {
         const contents = page.getByRole('button', { name: 'Show table of contents', exact: true });
@@ -314,7 +325,7 @@ try {
       if (await openPanel.count()) await openPanel.click();
       await page!.getByRole('button', { name: 'New tab', exact: true }).last().click();
       await page!.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
-      await page!.getByRole('group', { name: '项目文件视图', exact: true }).getByRole('button', { name: '文档网络', exact: true }).click();
+      await page!.getByRole('button', { name: '文档网络', exact: true }).click();
     };
     await openNetwork();
     const network = page.getByRole('region', { name: '文档网络', exact: true });
@@ -328,7 +339,6 @@ try {
     await network.getByRole('region', { name: '选中文档', exact: true }).getByRole('heading', { name: '出链 1', exact: true }).waitFor();
     await network.getByRole('region', { name: '选中文档', exact: true }).getByRole('button', { name: '打开文档', exact: true }).click();
     await page.getByRole('heading', { name: 'NETWORK_CLI_START', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Back to files', exact: true }).click();
     await openNetwork();
     await network.getByText('已记住', { exact: true }).waitFor();
     await graph.locator('canvas[data-layout="ready"][data-nodes="2"]').waitFor();
