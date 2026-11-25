@@ -35,7 +35,7 @@ function InlineFile({ file, preview, hostId, source = false }: { file: OutputFil
   if (failed) return <p className="yard-source-file-status" role="alert">Preview unavailable.</p>;
   if (result === undefined) return <p className="yard-source-file-status" role="status">Loading…</p>;
   if (preview === 'image') return <img className="yard-source-file-image" src={result} alt={file.name} onError={() => setFailed(true)} />;
-  return !source && !file.line && /\.(md|markdown)$/i.test(file.name)
+  return !source && /\.(md|markdown)$/i.test(file.name)
     ? <div className="yard-source-file-markdown"><Suspense fallback={<p role="status">Loading…</p>}>
       <MarkdownDocument text={result} />
     </Suspense></div>
