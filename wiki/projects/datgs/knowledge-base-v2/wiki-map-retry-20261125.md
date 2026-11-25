@@ -1,12 +1,12 @@
 ---
 type: Technical Note
 title: AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
-description: 11月25日第3批Wiki抽取连续三次校验失败后停在partial；手动重试复用成功批次并于15时05分发布，查明字段反馈遗漏和自动领取边界
+description: 11月25日修复第3批Wiki抽取失败的严格Schema、字段反馈与三轮延迟续跑，真实原批回放和Langfuse回读通过；PR1127已合入develop，尚未部署
 tags: [datgs, ai4ss, wiki, incident, retry]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-25T19:44:34+08:00
+  at: 2026-11-25T21:12:09+08:00
 sources:
   - id: validation-runtime-log
     resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/model-validation-errors.json
@@ -39,11 +39,25 @@ sources:
     resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-incident-20261125/structured-output-probe.json
     author: agent:jarvis
     title: 通过现有模型封装向真实DashScope接口提交完整Wiki Schema与一条假证据，单次结构校验通过
+  - id: wiki-output-fix-pr
+    resource: https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127
+    author: project:datgs-backend
+    title: 严格结构输出、具体诊断反馈、有限续跑及最新develop兼容修复
+  - id: original-batch-replay
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-output-fix-20261125/backend/original-batch-3-replay.json
+    author: agent:jarvis
+    title: 只读原故障版本，复用前两批缓存并隔离重放第3批，生成2个主题
+  - id: validation-trace-proof
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-output-fix-20261125/backend/langfuse-probe-results.json
+    author: agent:jarvis
+    title: 公开服务链在隔离PG中触发校验失败，Langfuse回读3次字段诊断并与数据库逐项对齐
 ---
 
 # AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
 
-11月25日，汤少坤反馈蓝藻分割资料曾停在Wiki，手动重试后恢复。本次只读核查开发机日志、数据库与Langfuse阶段事件，确认触发原因是Wiki第3批模型输出连续三次校验失败。任务保留已完成页面并进入`partial`；现有后台领取条件不包含该状态，需显式重试。重试成功复用了已保存的批次。
+11月25日，汤少坤反馈蓝藻分割资料曾停在Wiki，手动重试后恢复。日志、数据库与Langfuse阶段事件确认：Wiki第3批模型输出连续三次校验失败，故障版本保留已完成页面并进入`partial`，随后需手动重试。重试成功复用了已保存的批次。
+
+当晚按本人指令修复严格JSON Schema、字段诊断反馈和有限自动续跑，并将前后端rebase到最新develop。原故障第3批隔离回放和Langfuse诊断回读均通过；随后按本人授权，后端PR1127与前端PR1463均已快进合入develop，平台门禁全部通过。合入提交与回执见[解析迁入交付状态](darpa-parsing-migration-design.md#当前-pr-与-rebase2026-11-25)。修复尚未部署，开发机服务仍运行故障排查时的版本。
 
 ## 资料与时间线
 
@@ -63,7 +77,7 @@ sources:
 
 16:25左右再次只读查询：解析`readable`、索引`indexed`、导读`ready`、Wiki`published`，原文`error_code`为空。此次故障与[11月24日检索投影缺失事件](original-index-recovery-20261124.md)分别发生在不同原文ID和版本上。
 
-## 发生机制
+## 故障版本的机制
 
 `knowledge/ingest_agent.py:308`默认使用DashScope配置项`deepseek-v4.1-flash`，实际模型名为`deepseek-v4.1-flash-1017`，并绑定`response_format={"type":"json_object"}`。`originals_profile.py:179`将JSON Schema放入提示词，再由Pydantic严格校验返回值；`evidence_ids`必须为正整数列表，额外字段被拒绝。阿里云官方文档说明，JSON Object只约束JSON语法。11月25日复核时，该文档已把上述模型列为JSON Schema支持模型。
 
@@ -85,4 +99,18 @@ sources:
 
 11月25日16:56复核：开发机运行版`6fb249d2`与rebase后的PR1127来源`cd140604`中，`ingest_agent.py`、`originals_profile.py`、`originals_service.py`和`repositories/originals_repository.py`四个文件内容一致，本问题在最新PR中仍存在。`claim_profile`已有整轮Wiki最多3次的计数门槛，但`partial/failed`不会进入领取条件；自动恢复应复用现有计数与成功批次检查点，并给可恢复错误设置延迟和耗尽后的终态。
 
-本次完成原因排查与证据留存，未修改应用代码、业务数据、模型配置或运行服务。
+原因排查阶段未修改应用代码、业务数据或运行服务。随后按本人指令实施以下修复。
+
+## 修复与验证
+
+共用生成入口按每次调用的Pydantic模型发送`response_format.type=json_schema`、`json_schema.strict=true`，继续保留本地严格解析、重复JSON键、截断响应、证据ID归属和主张支持校验。字段路径、错误类型和原因通过安全`diagnostics`回传下一次请求；`wiki_validation`复用既有构建事件和Langfuse导出。
+
+每批每轮最多纠错3次。整轮仍需恢复时，复用`wiki_attempts`和成功批次检查点，第1、2轮保存`pending`，分别设置最早30秒、120秒后领取；第3轮按本原文当前版本实际已发布页面收为`partial`或`failed`。现有Beat每60秒补扫，实际开始时间还受扫描与worker空闲影响。手动重试清除延迟并重置轮次；已就绪导读、共享摘要和成功批次复用。模型失败优先消耗这三轮预算，单纯索引等待继续使用原600秒预算；旧版本、删除及失效租约的回写继续被拒绝。
+
+旧`build_profile`恢复入口也调用共用生成函数。相同完整`_Draft` Schema与假证据下，旧Pro模型30.63秒返回供应商Schema编译错误；当前Flash模型14.30秒正常结束，整数证据ID均合法。因此仅将这个旧入口显式切到现有Flash模型，全局模型目录保持原配置。
+
+确定性验证覆盖8个模型协议场景、55个现有消费者场景、28个数据库场景，以及rebase后的92个研究任务与默认联网场景。数据库使用真实迁移的可丢弃PostgreSQL，模型、解析和embedding依赖按协议固定响应。新增JSON时间筛选及当前版本页面查询已通过PG和达梦SQL编译；未配置达梦实库，本轮未做达梦运行验收。
+
+真实回放在`599a5f33`上只读49个原片段及已有检查点，输入第3批的8行、3955字符和18条证据。第1、2批缓存命中；第3批经历一次`ingest.incomplete_review`纠错后生成2个主题，用时15.66秒。后续捕获的5次请求均为严格Schema并正常结束；首个请求的探针回调漏记，证据已标注`request_capture_complete=false`。回放只将新结果保存在内存，停止于第3批map，不写业务页面或重做OCR。
+
+另用公开服务入口、隔离PG和固定模型错误触发完整失败链。新Langfuse trace为`1c2c36b1b0a01b7b0e5dcc96aa45f696`，回读13个阶段事件，3个`wiki_validation`均包含`stage=wiki_map`、批次1、尝试1/2/3、最多3次及具体字段诊断，与PG落盘逐字段一致。这次验证覆盖诊断导出，未扩展既有模型generation/token/cost仪表。

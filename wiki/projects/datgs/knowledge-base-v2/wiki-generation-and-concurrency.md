@@ -1,12 +1,12 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 记录11月25日Wiki批次失败与重试恢复；区分11月24日构建链快照与晚间解析迁入，保留两轮Map、共享摘要及profile/Wiki分支的依据
+description: 连接11月25日已合入develop的Wiki字段反馈与有限续跑修复；区分尚未部署的修复、开发机运行版及11月24日构建快照
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-25T16:26:07+08:00
+  at: 2026-11-25T21:12:09+08:00
 sources:
   - id: parsing-implementation-20261124
     resource: darpa-parsing-migration-design.md
@@ -132,13 +132,13 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-11月25日蓝藻开题报告在Wiki第3批抽取连续三次校验失败后进入`partial`，手动重试复用成功批次并完成发布。已查明结构校验反馈遗漏和`partial`不自动领取的机制，见[故障与恢复记录](wiki-map-retry-20261125.md)。
+11月25日蓝藻开题报告在Wiki第3批抽取连续三次校验失败后进入`partial`，手动重试复用成功批次并完成发布。当晚已在PR1127修复严格Schema、字段反馈和有限延迟续跑，原批次回放及Langfuse回读通过；前后端PR均已合入develop，修复尚未部署。参数、复用边界和证据统一见[故障与恢复记录](wiki-map-retry-20261125.md#修复与验证)，下文保留其标明日期的构建快照。
 
 ## 当前原文构建链（2026-11-24）
 
 本人在与陈泽交接后表示还不清楚知识构建过程，要求用HTML动态讲解。本节主体记录11月24日午间的只读核查：后端`develop@5f89f260`、前端`develop@5c6b87b45`，会议中的原文列表走`/originals`，由`originals_service.py`和`IngestAgent`编排。下表和代码定位按这份固定快照理解；该次核查未操作业务数据、调用模型或复验线上运行版本。11月19日的material／ingest-batches报告保留其历史适用范围。
 
-**晚间开发机状态：** 资料与知识素材已接入DARPA共享解析，默认PDF／图片走PaddleOCR-VL，Office走AnyDoc；实现已从任务工作树启动，前后端develop PR仍待评审合入，见[解析迁入实施记录](darpa-parsing-migration-design.md#实施状态与验证2026-11-24)。当晚两份原文的解析结果曾被后续索引失败阻断；补齐独立检索投影后，PDF和DOCX的索引、导读及Wiki均完成，见[真实入库恢复](original-index-recovery-20261124.md)。下表用于回查午间的构建机制与解析边界，开发机运行状态沿上述晚间记录恢复。
+**11月24日晚间开发机状态：** 资料与知识素材已接入DARPA共享解析，默认PDF／图片走PaddleOCR-VL，Office走AnyDoc；实现已从任务工作树启动，当时前后端develop PR仍待评审合入，见[解析迁入实施记录](darpa-parsing-migration-design.md#实施状态与验证2026-11-24)。当晚两份原文的解析结果曾被后续索引失败阻断；补齐独立检索投影后，PDF和DOCX的索引、导读及Wiki均完成，见[真实入库恢复](original-index-recovery-20261124.md)。下表用于回查午间的构建机制与解析边界，开发机运行状态沿上述晚间记录恢复。
 
 | 环节 | 输入、处理与交接 |
 | --- | --- |

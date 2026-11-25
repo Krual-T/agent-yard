@@ -1,13 +1,17 @@
 ---
 type: Technical Design
 title: DARPA 解析流程迁入 DATGS 的技术设计
-description: 11月25日两端解析PR已rebase到最新develop，迁移与任务模式兼容修复通过，开发服务继续运行11月24日验证版本
+description: 11月25日前后端解析PR及Wiki输出恢复修复已快进合入develop；后端227、前端331个用例通过，开发服务尚未更新到合入版
 tags: [datgs, ai4ss, darpa, parsing, ocr, technical-design]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-25T16:24:56+08:00
+  at: 2026-11-25T21:19:08+08:00
 sources:
+  - id: parsing-merge-20261125
+    resource: command://ssh/fayu-dev-tsk/home/tsk/projects/datgs/.dev/wiki-output-fix-20261125/merge-receipt.json
+    author: agent:jarvis
+    title: 本人授权后两端PR快进合入develop，平台门禁与远端来源提交核验
   - id: parsing-rebase-20261125
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-rebase-20261125/rebase-state.json
     author: agent:jarvis
@@ -72,9 +76,26 @@ sources:
 
 “1:1”的验收单位是同一份输入、同一有效配置和同一份上游实际产物：选用引擎、请求参数、Markdown、资产字节、分块正文及边界、父子关系、警告和错误类别应一致。两套产品的业务 ID、资源位置、任务标识和索引后端通过适配处理。模型的独立请求存在输出波动，精确比较使用已保存的真实响应，同时保留两端真实服务验收。
 
-本人确认“开始改，改之前同步最新代码”后，已完成前后端实现及定向验证。普通聊天附件、审验助手以及 Wiki 抽取算法是相邻消费者，本次处理它们因知识库解析结果变化而必须适配的契约。随后按本人要求提交推送、创建develop PR并启动开发机前后端，当前待评审合入，状态与证据见下节。
+本人确认“开始改，改之前同步最新代码”后，已完成前后端实现及定向验证。普通聊天附件、审验助手以及 Wiki 抽取算法是相邻消费者，本次处理它们因知识库解析结果变化而必须适配的契约。随后按本人要求提交推送、创建develop PR并启动开发机前后端。11月25日晚两端PR已按本人授权合入develop，开发服务尚未更新到本次合入版，状态与证据见下节。
 
 ## 当前 PR 与 rebase（2026-11-25）
+
+### 晚间修复与合入
+
+Wiki字段诊断反馈与有限续跑修复完成后，再次rebase两端最新develop，保留上游沙箱交付、深度研究及默认联网行为。后端既有`assistant_mode`修复已被上游吸收。后端227个、前端331个不同用例最终通过；后端完整151个PR文件通过正式commit门禁，前端AI4SS类型检查通过。原故障第3批真实回放、Langfuse诊断回读及达梦验证边界见[Wiki修复记录](wiki-map-retry-20261125.md#修复与验证)。
+
+随后本人明确要求“帮我合并了”。来源与上一轮验证提交一致，目标分支没有继续前移；完成平台要求的评审批准后，前后端均以`ff-only`合入develop，服务端返回`MERGED`，全部门禁通过。重新抓取远端确认如下：
+
+| 仓库 | 合入前develop | 合入后develop（与来源一致） |
+| --- | --- | --- |
+| 后端PR1127 | `ffbbf8d36b7b5fd3806193eb805f976dc30cd856` | `5c9851037e4db47b5e56a3f711236a58ceb757fd` |
+| 前端PR1463 | `1962025a4dc7e4ec6c16e71ba1350eebd7e1de73` | `4ff75d173f245b5c188b20c8e76481a9e237ac79` |
+
+合入回执及两端平台详情位于开发机`/home/tsk/projects/datgs/.dev/wiki-output-fix-20261125/`，分别为`merge-receipt.json`、`backend-pr-merged.json`和`frontend-pr-merged.json`。本次没有重启服务或执行数据库迁移，开发机仍运行下方记录的已验证版本。
+
+合入后已回收不再使用的后端`darpa-parsing-rebase-20261125`任务工作树。原`.test-impact`中的77份证据归档至上述回执目录的`backend-worktree-test-impact.tar.gz`，已逐份比对内容；当前展开的验证汇总仍在同目录`backend/`中。前端工作树仍承载开发服务，继续保留，两端主题分支均保留。回收结果见同目录`cleanup-receipt.json`。
+
+### 下午首次rebase记录
 
 按本人本次要求使用 rebase 同步两端 `develop`。保留原主题分支 `user/tangshaokun/darpa-parsing-parity` 和两单 PR，以带明确旧提交校验的 `force-with-lease` 更新来源。执行期间前端又合入字体和知识抽屉更新，后端又合入 DOCX 大纲更新，均继续同步并定向验证。
 
@@ -119,7 +140,7 @@ sources:
 
 ### 提交与开发机运行
 
-2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`；11月24日推送时后端领先1个提交，前端完成侧栏及主题修正后领先3个提交，两端落后0个提交，没有合并冲突。此后11月25日的来源提交与PR状态见本页当前rebase记录。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
+2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`；11月24日推送时后端领先1个提交，前端完成侧栏及主题修正后领先3个提交，两端落后0个提交，没有合并冲突。当时前端评审人列表为空，CLI人员维护接口返回404，后端待汤少坤评审。此后11月25日的来源提交与已合入状态见本页当前PR记录。
 
 本轮代码已从任务工作树启动。[开发机运行记录](../development-workflow.md#11月24日darpa解析开发环境启动)保存实际提交、5000/5006入口、专用worker、消息库隔离、历史迁移登记修正、数据数量及维护位置。
 
