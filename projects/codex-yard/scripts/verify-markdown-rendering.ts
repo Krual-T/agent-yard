@@ -40,6 +40,7 @@ const answer = ['# Rendering fixture', 'A &amp; B<br>Next line.', superscripts, 
   '```ts\nconst answer = 42;\n```', '```mermaid\n' + diagram + '\n```',
   '```html\n<h1>Inline HTML</h1><button onclick="this.textContent=\'Clicked\'">Click code</button>\n```', '\\(x^2\\)\n\n\\[\\frac{1}{2}\\]',
   '[Open Markdown](./report.md)\n\n[Open HTML](./page.html)',
+  ...(!reference ? ['[Markdown line](./report.md:3)\n\n[Markdown range](./report.md#L11-L13)'] : []),
   ...(!reference ? ['![Temporary preview](' + originalPath + ')',
     '[Open temporary original](' + originalPath + ')',
     '[Open file URL original](' + pathToFileURL(originalPath).href + ')',
@@ -234,6 +235,26 @@ try {
   }
   await page.screenshot({ path: join(output, 'markdown-ready.png') });
   if (!reference && !probe) {
+    for (const [label, line, endLine] of [['Markdown line', 3, 3], ['Markdown range', 11, 13]] as const) {
+      if (narrow) await page.getByRole('button', { name: 'Close report.md tab', exact: true }).click();
+      await transcript.getByRole('button', { name: label, exact: true }).click();
+      const preview = page.getByRole('region', { name: 'File preview', exact: true });
+      const modes = preview.getByRole('group', { name: '文件显示方式', exact: true });
+      const selected = preview.locator('.yard-source-text-viewer:visible [data-selected-line="true"]');
+      await preview.locator(`.yard-source-text-viewer:visible [data-source-line="${line}"][data-selected-line="true"]`).waitFor();
+      assert.equal(await selected.count(), endLine - line + 1);
+      assert.equal(await modes.getByRole('button', { name: '源码', exact: true }).getAttribute('aria-pressed'), 'true');
+      await modes.getByRole('button', { name: '预览', exact: true }).click();
+      await preview.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
+      await preview.locator('strong').getByText('Preview bold', { exact: true }).waitFor();
+      assert.equal(await preview.locator('.yard-source-text-viewer:visible').count(), 0);
+      await modes.getByRole('button', { name: '源码', exact: true }).click();
+      await preview.locator(`.yard-source-text-viewer:visible [data-source-line="${line}"][data-selected-line="true"]`).waitFor();
+      assert.equal(await selected.count(), endLine - line + 1);
+      await modes.getByRole('button', { name: '预览', exact: true }).click();
+      await preview.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
+    }
+    checks.push('Markdown line and range links initially reveal source, render after selecting preview, and retain the selected range when returning to source');
     await page.getByRole('button', { name: 'New tab', exact: true }).last().click();
     await page.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
     await page.getByRole('list', { name: 'Workspace files' }).getByRole('button', { name: 'report.md', exact: true }).click();
