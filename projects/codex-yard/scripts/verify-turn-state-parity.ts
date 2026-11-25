@@ -90,6 +90,18 @@ async function snapshot(name: string) {
   await page.screenshot({ path: join(output, name + '.png'), animations: 'disabled', caret: 'hide' });
   await writeFile(join(output, name + '.aria.txt'), await page.locator('body').ariaSnapshot());
 }
+async function openHookStats(turnId: string) {
+  const more = transcript.locator('[data-message-navigation-turn=' + JSON.stringify(turnId) + ']')
+    .getByRole('button', { name: 'More actions', exact: true }).last();
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Hook stats', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Hook stats', exact: true });
+  await dialog.waitFor();
+  const bounds = (await dialog.boundingBox())!, viewport = page.viewportSize()!;
+  assert.ok(Math.abs(bounds.x + bounds.width / 2 - viewport.width / 2) <= 1, 'Hook stats is centered');
+  assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height, 'Hook stats fits the viewport');
+  return { more, dialog };
+}
 async function offerPlan(id: string) {
   turn = fixtureTurn(id, [prompt(id + '-prompt', 'Plan fixture: ' + id)], 'inProgress');
   thread.turns.push(turn); thread.status = { type: 'active', activeFlags: [] };
@@ -152,20 +164,27 @@ try {
 
   const hook = { id: 'tool-hook', eventName: 'preToolUse', source: 'project', status: 'running', entries: [], completedAt: null };
   notify('hook/started', { run: hook });
-  await transcript.getByText('Running hooks', { exact: true }).waitFor();
   notify('hook/completed', { run: { ...hook, status: 'blocked', completedAt: 10,
     entries: [{ kind: 'error', text: 'Fixture hook blocked this command.' }, { kind: 'context', text: 'MODEL_ONLY_HOOK_CONTEXT' }] } });
-  await transcript.getByText('Hook blocked an action', { exact: true }).waitFor();
-  await transcript.getByText('Fixture hook blocked this command.', { exact: true }).waitFor();
-  assert.equal(await page.getByText('MODEL_ONLY_HOOK_CONTEXT', { exact: true }).count(), 0);
+  notify('hook/completed', { run: { ...hook, id: 'failed-hook', status: 'failed', completedAt: 11 } });
+  notify('hook/completed', { run: { ...hook, id: 'stopped-hook', status: 'stopped', completedAt: 12 } });
+  notify('hook/completed', { run: { ...hook, id: 'completed-hook', source: 'cloudManagedConfig', status: 'completed', completedAt: 13,
+    entries: [{ kind: 'warning', text: 'Fixture informational hook output.' }] } });
+  notify('hook/started', { run: { ...hook, id: 'cleanup-hook', eventName: 'stop' } });
   notify('hook/completed', { run: { ...hook, id: 'stop-hook', eventName: 'stop', status: 'completed', completedAt: 20,
     entries: [{ kind: 'feedback', text: 'Fixture hook feedback is visible.' }] } });
   await transcript.locator('.yard-source-hook-feedback').getByText('Fixture hook feedback is visible.', { exact: true }).waitFor();
+  assert.equal(await transcript.locator('[data-source-hook-results]').count(), 0);
+  assert.equal(await transcript.getByText(/^(Running hooks|\d+ hooks? ran)$/).count(), 0);
+  assert.equal(await transcript.getByRole('button', { name: 'More actions', exact: true }).count(), 0,
+    'A completed Hook cannot publish statistics while its turn is still active');
+  assert.equal(await page.getByText('Fixture hook blocked this command.', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('MODEL_ONLY_HOOK_CONTEXT', { exact: true }).count(), 0);
   notify('model/rerouted', { fromModel: 'fixture-from', toModel: 'HIDDEN_OTHER_REROUTE', reason: 'other' });
   notify('model/rerouted', { fromModel: 'fixture-from', toModel: 'fixture-safe', reason: 'highRiskCyberActivity' });
   await transcript.locator('[data-source-model-rerouted]').filter({ hasText: 'fixture-safe' }).waitFor();
   assert.equal(await page.getByText('HIDDEN_OTHER_REROUTE', { exact: false }).count(), 0);
-  checks.push('Hook results, blocking and stop feedback render without model-only context; reroute notice uses the confirmed reason');
+  checks.push('Active turns have no inline Hook statistics; Stop feedback remains visible and reroute notices use the confirmed reason');
 
   const review = { reviewId: 'approved-review', targetItemId: 'fixture-command', startedAtMs: Date.now(),
     action: { type: 'command', source: 'unifiedExec', command: 'printf fixture', cwd: root },
@@ -185,6 +204,27 @@ try {
   finish({ id: 'initial-plan', type: 'plan', text: planText }); complete();
   const card = transcript.getByRole('article', { name: 'Plan', exact: true }).last();
   await card.getByText('Visible proposed plan', { exact: true }).waitFor();
+  const { more: hookMore, dialog: hookStats } = await openHookStats(turn.id);
+  assert.deepEqual(await hookStats.locator('dd').allTextContents(), ['5', '1', '1']);
+  assert.equal(await hookStats.locator('details').count(), 5, 'Unfinished cleanup is excluded');
+  await hookStats.locator('[data-status="blocked"] summary').click();
+  await hookStats.getByText('Fixture hook blocked this command.', { exact: true }).waitFor();
+  await hookStats.locator('[data-status="failed"] summary').click();
+  await hookStats.getByText('The hook did not provide error details', { exact: true }).waitFor();
+  await hookStats.locator('[data-status="stopped"] summary').click();
+  await hookStats.getByText('The hook did not provide a stop reason', { exact: true }).waitFor();
+  await hookStats.locator('[data-status="completed"]').filter({ hasText: 'Admin' }).locator('summary').click();
+  await hookStats.getByText('Message', { exact: true }).waitFor();
+  await hookStats.getByText('Fixture informational hook output.', { exact: true }).waitFor();
+  assert.equal(await page.getByText('MODEL_ONLY_HOOK_CONTEXT', { exact: true }).count(), 0);
+  await snapshot('hook-stats');
+  notify('hook/completed', { run: { ...hook, id: 'cleanup-hook', eventName: 'stop', status: 'completed', completedAt: 21 } });
+  await page.waitForFunction(() => document.querySelector('[data-source-hook-stats] dd')?.textContent === '6');
+  notify('hook/completed', { run: { ...hook, id: 'cleanup-hook', eventName: 'stop', status: 'completed', completedAt: 21 } });
+  await page.keyboard.press('Escape');
+  await hookStats.waitFor({ state: 'hidden' });
+  await page.waitForFunction(button => document.activeElement === button, await hookMore.elementHandle());
+  checks.push('Completed turns without a reply expose Hook stats from More actions: finished-only counts, all four outcomes, output labels, hidden context and late cleanup');
   assert.equal(await card.getAttribute('data-message-navigation-id'), JSON.stringify([turn.id, 'initial-plan']));
   const summaryButton = page.getByRole('button', { name: 'Summary', exact: true });
   const summary = page.getByRole('complementary', { name: 'Conversation summary', exact: true });
@@ -228,6 +268,12 @@ try {
   assert.ok(JSON.stringify(implemented.params.input).includes(planText.replaceAll('\n', '\\n')));
   await controls.waitFor({ state: 'hidden' });
   finish({ ...agentItem('implemented-answer', 'Implementation fixture completed.'), phase: 'final_answer' }); complete();
+  notify('hook/completed', { run: { ...hook, id: 'reply-hook', status: 'completed', completedAt: 22 } });
+  const { dialog: replyHookStats } = await openHookStats(turn.id);
+  assert.deepEqual(await replyHookStats.locator('dd').allTextContents(), ['1', '0', '0']);
+  await replyHookStats.getByRole('button', { name: 'Close', exact: true }).click();
+  await replyHookStats.waitFor({ state: 'hidden' });
+  checks.push('A completed assistant reply shares its existing More actions menu with Hook stats');
   checks.push('Completed plans have copy, Markdown download and expanded-view actions; implementation retries known failure and starts once with default mode atomically');
 
   await offerPlan('feedback-plan');
