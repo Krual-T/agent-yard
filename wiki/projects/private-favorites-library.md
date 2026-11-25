@@ -5,6 +5,10 @@ description: 直接查询 RustFS 三平台收藏的入口、增量更新方法�
 tags: [favorites, xiaohongshu, object-storage]
 status: stable
 sources:
+  - id: favorites-direct-retry-20261125
+    resource: command://local/2026-11-25-yard-browser-xhs-direct
+    author: agent:jarvis
+    title: 小红书改为直连后回到国内站，登录激活接口及返回首页重试仍报300012，未发布收藏批次
   - id: favorites-increment-request-20261125
     resource: conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8
     author: human:tang-shaokun
@@ -48,7 +52,7 @@ sources:
 
 **当前直接读取 RustFS，不保留持久本地缓存。** 查询先固定已发布清单版本，再在内存里读取其引用的数据版本。常用入口为 `node scripts/favorites/sync.mjs query '关键词'`、`list --platform xhs --limit 10` 和 `status`。收藏程序、测试和说明已迁入 `scripts/favorites/`，本地 `data/favorites/` 退出当前结构。更新成功后也不在本地留下合并后的全库；只有显式 `export <新目录>` 才导出文件。
 
-2026-11-25 继续更新：Yard 独立浏览器已可导航、读取页面和截图。本人扫码确认后，网页显示“安全限制 / IP at risk. Switch to a secure network and retry.”，错误码 `300012`；点击“返回首页”后仍显示登录面板。尚未读取本次收藏列表，也未发布新批次。已保留浏览器页面，等待本人手动处理提示并确认可进入收藏页。浏览器配置与回退方式见[本机浏览器自动化](../infrastructure/devices-and-access.md#本机浏览器自动化)。[请求与反馈](conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8) [页面与清单核对](command://browser/2026-11-25-xhs-login-limit)
+2026-11-25 继续更新：本人扫码确认后，网页显示“安全限制 / IP at risk. Switch to a secure network and retry.”，错误码 `300012`。随后按本人提出的代理疑问核对并为小红书设置直连，重载后页面回到国内站；登录激活接口 `/api/sns/web/v1/login/activate` 仍返回同一错误，按页面“返回首页”入口重试后再次进入安全限制页，未能调出新的登录二维码。当前个人 Chrome 扩展未连接。尚未读取本次收藏列表，也未发布新批次；已保留页面，待平台允许正常登录后接续。代理机制、直连设置与回退方式见[本机浏览器自动化](../infrastructure/devices-and-access.md#本机浏览器自动化)。[请求与反馈](conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8) [初次登录核对](command://browser/2026-11-25-xhs-login-limit) [直连重试](command://local/2026-11-25-yard-browser-xhs-direct)
 
 最近一次平台采集为 **2026-11-11**：登录浏览器实读收藏列表前 40 条，前 28 条均未命中原有 454 条索引，第 29—40 条连续对应旧库首 12 条；已保存 28 条新增。合并后小红书累计去重 **482 条**，抖音 129 条、B 站 125 条，三平台共 **736 条**。最新段首条为“量化界最高的山已经出现 #金融 #量化 #开源”（小密），ID 为 `6ae47e8e000000001900299f`；旧边界为 `6ac70b7100000000120363fe`。批次元数据保存在稳定清单的 `batches` 中。
 
