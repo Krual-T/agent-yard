@@ -8,6 +8,10 @@ generated:
   by: lifekernel-continuity/1
   at: 2026-08-26T13:23:15+08:00
 sources:
+  - id: development-and-experiment-communication-20261125
+    resource: conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93
+    author: human:tang-shaokun
+    title: 反馈造词指代、操作细节遗漏与执行保守，分别讨论开发和实验说明
   - id: root-cause-diagnosis-approval-20261122
     resource: conversation://codex/01a2010d-eb9e-7e53-9d28-936c0b04fe4f
     author: human:tang-shaokun
@@ -62,7 +66,7 @@ sources:
 ## 当前状态
 
 - LifeKernel 的实际 Jarvis 指令固定保存在 `.codex/model-instructions/Jarvis.md`，项目配置以 `model_instructions_file = "model-instructions/Jarvis.md"` 直接加载。2026-11-05，本人要求移除带版本号的实际文件和 latest 链接，随后明确“直接用 Jarvis.md”，当时保留原 v25 正文；2026-11-22 经本人批准，在“任务推进”中落实因果追查与处理验证要求。后续直接编辑固定文件，CHANGELOG 按日期记录变化，Git 保存精确历史。
-- 回复方式使用口语化简体中文并保持言简意赅，模型根据任务组织信息与解释；回忆措辞、记忆状态表达和过程更新由 Jarvis 维护，通用工具与权限机制由 Codex 宿主提供，额外工程偏好见开发协作规则。
+- 回复方式使用口语化简体中文，以信息完整、对象明确、容易理解为先，再精简冗余；同一对象保持稳定名称，交付保留影响判断的操作细节与数字。回忆措辞、记忆状态表达和过程更新由 Jarvis 维护，通用工具与权限机制由 Codex 宿主提供，额外工程偏好见开发协作规则。
 - 原“自主行动与持续成长”中的通用行动和权限重复说明已经删除。LifeKernel 的有效授权、第三方通信、外部状态和持久化能力边界继续由根 `AGENTS.md` 承担。
 - LifeKernel 记忆架构已改为 Wiki 单一持久存储与 AGENTS 热缓存。Jarvis handoff 不再承担累积所有历史实现细节的职责。
 - 能力扫描、Command Center App automation、旧 evolution 扫描链和 `operate-life-kernel` Skill 已经退役。当前态势直接从 OKF Wiki 与 using-wiki 恢复；日程、任务和消息等实时状态按需读取飞书。
@@ -71,6 +75,7 @@ sources:
 
 以下条目保留各次发布和观察的日期；活动指令以 `Jarvis.md` 为准。
 
+- 2026-11-25，根据本人关于造词指代、最终回复漏报实际操作和执行过度保守的反馈，已修改活动指令及写作、PyTorch 技能，补充稳定名称、实际参数和验证交付、按资源及实测主动选择执行规模的要求。随后本人认可实验说明示例，开发说明仍在讨论；具体反馈以[工作输出偏好](../../identity/tang-shaokun.md#工作输出偏好)为准，[开发沟通调研](../../topics/agents/human-collaboration/development-handoffs.md)中的新建议尚未写入行为指令。
 - 2026-10-19，汤少坤反馈未感受到 `evolve-life-kernel` 的收益并提出删除，已退役 Skill 与活动入口；同日按本人进一步要求删除旧改进项与快照，Git 保留删除前历史。原始目标、效果核查、反馈和改判见[效果评估与退役记录](evolution-effectiveness.md)。
 - 同日此前已按本人“go”的批准发布 v25，移除与 Codex 宿主重复的“工作规则”章节；工程判断与阶段提交偏好归入 [开发协作规则](../../../.agents/development.md)，开发机 `fayu-dev-tsk:/home/tsk/.codex/lifekernel/development.md` 已同步并逐字核对一致。人格、沟通、独立判断与任务推进保留。
 - v25 保留了本人此前未提交的第一性原理修改：每次思考是否存在经典解法，识别到时简要说明并尝试搜索常见做法。该轮验证确认，删除“工作规则”后的正文与原 v24 加上这项已有修改逐字一致，工程偏好完整保留。文件名调整继续沿用这份正文，本轮没有发起模型请求；已有会话是否重新加载需按实际宿主核对。公共初始化模板的配套修正见 [LifeKit 上游记录](template-upstream.md#2026-11-05初始化指令更新)。
