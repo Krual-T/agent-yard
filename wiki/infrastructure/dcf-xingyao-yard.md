@@ -1,13 +1,21 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月22日01:32补齐上标和frontmatter，更新至公开版86e9a205，488项测试通过；保留8765、隐藏常驻和共享后端
+description: 11月25日22:11更新至公开版867d120f，含文件区对齐和空闲订阅回收；560项测试与正式HTTPS桌面、窄屏验收通过，后端任务继续运行
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-22T01:34:08+08:00'
+  at: '2026-11-25T22:21:00+08:00'
 sources:
+  - id: latest-yard-deployment-20261125
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/latest-20261125/deployment-result.json
+    author: agent:jarvis
+    title: 部署9f56ddc1，与公开版867d120f源码树一致，仅替换Web并保留daemon PID67
+  - id: latest-public-release-20261125
+    resource: https://github.com/Krual-T/codex-yard/commit/867d120f4c2ba7d2e5fd47f7d61045841752c12f
+    author: project:codex-yard
+    title: 最新文件区与空闲订阅回收公开源码，560项CI测试通过
   - id: markdown-metadata-deployment-20261122
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/markdown-metadata-20261122/deployment-result.json
     author: agent:jarvis
@@ -151,6 +159,20 @@ sources:
 2026-11-20 更新邓采方星曜的 Yard，并按当时要求保留排查出的问题配置。11 月 21 日，汤少坤进一步要求三端共用权威后端，已完成下述切换。后文的 11 月 20 日排查保留为历史快照；11 月 16 日的修复历史见[两机 WSL 排查](wsl-network-and-performance.md)，设备身份见[设备与访问](devices-and-access.md)。
 
 11 月 21 日，本次对话按本人要求在 LifeKernel 本机开发独立能力，补全接入说明，同步到公开 GitHub 并部署星曜。原名插件与独立宿主现已安装，当前验收见下节；产品实现与本机验证见[Yard 项目页](../projects/agent-task-workbench.md)。WSL 与三端后端统一由侧边会话完成，其切换记录继续保留。
+
+## 11 月 25 日 22:11：发布最新版并更新星曜
+
+GitHub `main` 从 `86e9a205` 更新至 [867d120f](https://github.com/Krual-T/codex-yard/commit/867d120f4c2ba7d2e5fd47f7d61045841752c12f)，对应 LifeKernel `33e2b649` 的 Yard 模块，源码树为 `9ceeb7da673d79a01f643b39f49c279505ea191a`。发布历史只带入独立产品内容，[公开 CI](https://github.com/Krual-T/codex-yard/actions/runs/45628614056) 类型检查和全部 560 项测试通过。星曜正式 `main` 从 `d7a6f476` 快进到保留两端历史的合并提交 `9f56ddc1`，源码树与公开版本相同。
+
+此次包含[文件区图标、路径和布局修复](../projects/codex-yard/ui-parity-items.md)，以及[空闲订阅回收](thinkpad/yard-ssh-connectivity.md)。普通会话、侧边聊天和已打开的子智能体视图都接入同一订阅管理器：每个页面、每个主机最多保留 10 个符合回收条件的空闲订阅，空闲 3 小时后释放；超过 10 个时先释放较旧的条目。仍挂载的视图、运行中任务、未发送输入、在途写入和待回答请求继续保留。后端运行资源是否卸载还取决于其他客户端和后端自身的生命周期，不删除历史或父子关系。
+
+额外使用独立 CLI `0.172.0`、临时 home 和回环模拟模型完成 11 项侧边聊天检查，实际观察到关闭视图后 3 小时自动发出 `thread/unsubscribe`，随后重新打开恢复原有消息和父会话关系；关闭运行中面板后的任务、工具调用及服务重启后恢复也通过。子智能体视图的覆盖范围经共享 `Sidechat` / `useConversation` / `ThreadSubscriptions` 调用路径核对。实际星曜 daemon 继续使用 `0.171.0`。
+
+星曜隔离工作树完成安装、类型检查和全部 560 项测试。持有原有构建、部署和服务更新锁后，仅通过既有隐藏 Windows 任务替换 Web，网页 PID 从 `134481` 变为 `934248`，共享 daemon 的 PID `67`、启动标识和版本均保持原值。本人明确授权 Web 在后端工作期间重启；部署前 4 个运行中会话在事后复查时，2 个继续 `inProgress`，2 个正常 `completed`，最近轮次错误均为空。
+
+`.env`、权威数据目录、启动脚本、Windows 任务定义、Tailscale HTTPS 8765 映射、1 台通知设备的注册与偏好，以及定时任务定义和历史均保持。正式 HTTPS 在 1440px 桌面、390px 窄屏通过检查，沿用星曜现有浅色设置：原版文件树、13px 字号与 28px 行高、蓝色切换按钮、12px 目录箭头、路径选文件、文件标签、Markdown 默认渲染、源码切换和原件下载一致性均正常；页面异常、本站资源失败和创建或修改会话的 RPC 均为 0。
+
+部署回执、旧依赖、回退材料、隔离构建和后端连续性检查保存在 `/home/clingmoon/.local/share/codex-yard/deployment-backups/latest-20261125/`；验证工作树已回收，主题分支与提交保留。汇总、侧边聊天及正式网页证据见[本次发布报告](../../projects/codex-yard/.local/github-xingyao-20261125/report.md)。已打开的旧网页刷新后采用新版前端与回收策略。
 
 ## 11 月 21 日：独立能力部署与验收
 
