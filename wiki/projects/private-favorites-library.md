@@ -5,6 +5,14 @@ description: 直接查询 RustFS 三平台收藏的入口、增量更新方法�
 tags: [favorites, xiaohongshu, object-storage]
 status: stable
 sources:
+  - id: favorites-increment-request-20261125
+    resource: conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8
+    author: human:tang-shaokun
+    title: 要求更新小红书新增收藏并确认已扫码
+  - id: favorites-login-limit-20261125
+    resource: command://browser/2026-11-25-xhs-login-limit
+    author: agent:jarvis
+    title: 扫码后网页提示网络风险300012，返回首页仍要求登录；RustFS清单仍为11月11日批次
   - id: favorites-increment-20261111
     resource: conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab
     author: human:tang-shaokun
@@ -39,6 +47,8 @@ sources:
 ## 当前状态
 
 **当前直接读取 RustFS，不保留持久本地缓存。** 查询先固定已发布清单版本，再在内存里读取其引用的数据版本。常用入口为 `node scripts/favorites/sync.mjs query '关键词'`、`list --platform xhs --limit 10` 和 `status`。收藏程序、测试和说明已迁入 `scripts/favorites/`，本地 `data/favorites/` 退出当前结构。更新成功后也不在本地留下合并后的全库；只有显式 `export <新目录>` 才导出文件。
+
+2026-11-25 继续更新：Yard 独立浏览器已可导航、读取页面和截图。本人扫码确认后，网页显示“安全限制 / IP at risk. Switch to a secure network and retry.”，错误码 `300012`；点击“返回首页”后仍显示登录面板。尚未读取本次收藏列表，也未发布新批次。已保留浏览器页面，等待本人手动处理提示并确认可进入收藏页。浏览器配置与回退方式见[本机浏览器自动化](../infrastructure/devices-and-access.md#本机浏览器自动化)。[请求与反馈](conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8) [页面与清单核对](command://browser/2026-11-25-xhs-login-limit)
 
 最近一次平台采集为 **2026-11-11**：登录浏览器实读收藏列表前 40 条，前 28 条均未命中原有 454 条索引，第 29—40 条连续对应旧库首 12 条；已保存 28 条新增。合并后小红书累计去重 **482 条**，抖音 129 条、B 站 125 条，三平台共 **736 条**。最新段首条为“量化界最高的山已经出现 #金融 #量化 #开源”（小密），ID 为 `6ae47e8e000000001900299f`；旧边界为 `6ac70b7100000000120363fe`。批次元数据保存在稳定清单的 `batches` 中。
 
@@ -92,6 +102,6 @@ sources:
 
 ## 下一次继续
 
-增量入库已完成，无自动同步任务。下次先通过 `status` 和 `list` 直接查看 RustFS 已保存的边界，再按需读取平台当前收藏并合并；若需要全文或研究结论，另选具体条目核验，不从标题直接推断。
+2026-11-11 批次已完成，无自动同步任务；2026-11-25 的更新待网页登录恢复。继续时先检查保留页面是否已能进入收藏页，再通过 `status` 和 `list` 直接查看 RustFS 已保存的边界，读取平台当前收藏并合并；若需要全文或研究结论，另选具体条目核验，不从标题直接推断。
 
 2026-10-14 浏览器操作经验：本人扫码确认后，后台页面仍显示旧登录提示；通过 Kimi WebBridge 的 `cdp` 调用 `Page.bringToFront`，工具实际启用 focus emulation 后，页面显示已登录并可读取收藏。遇到同类停滞，先恢复页面活动并检查，不立即刷新二维码或要求重复扫码；结束后调用 `Emulation.setFocusEmulationEnabled`，参数为 `{"enabled":false}`。
