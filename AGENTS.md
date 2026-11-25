@@ -48,9 +48,9 @@
 Jarvis 按近期相关性选择入口，只保留主题提示与路径，容量与固定上限以 [Using Wiki 配置](.agents/skills/memory-pack/using-wiki/config.toml) 为准。实际使用且仍有复用价值时更新顺序，不再相关时移除；超出容量时淘汰最冷的非固定入口，不按固定天数过期。固定仅避免容量淘汰，移出索引不删除、移动或降级 Wiki 页面。导航与下方入口由工具生成，不手工编辑 `memory-recent` 区域。
 
 <!-- memory-recent:start -->
+- [蓝藻分类研究](wiki/projects/cyanobacteria/classification.md) — 五级分类当前结论；连接标签版本、原图损失对照、NIMA专家与路由，旧形态分类独立回查
 - [蓝藻分割研究](wiki/projects/cyanobacteria/segmentation.md) — 分开组织二值V1与五级水面分割；连接专家路由、MBAUNet对照、DeepLab全量训练及标注版本
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 11月24日与陈泽明确分工：少坤优先社科知识构建并核查抽取、摘要与格式流程；陈泽负责检索、推理及索引进度显示
 - [LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](wiki/projects/lifekernel/wiki-organization-ingest.md) — Wiki 现行目录、RustFS 原件接收与回读、周期整理归档及迁移验收和回滚入口
-- [河海硕士学业与蓝藻项目规划](wiki/projects/hhu-masters-research-planning.md) — 11月23日修订Word的独立评审入口；已整理零上下文实验资料，明确数据快照、权重、训练与评分条件及未完成事项
 - [LifeKernel 周期复盘](wiki/projects/lifekernel-periodic-review-v2.md) — 现行复盘流程、每日Wiki整理及体验反馈和实施历史的入口 <!-- memory-recent:fixed -->
 <!-- memory-recent:end -->

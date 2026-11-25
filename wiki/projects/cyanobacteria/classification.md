@@ -6,7 +6,7 @@ tags: [cyanobacteria, classification, severity, nima, routing]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-23T12:39:46+08:00
+  at: '2026-11-25T20:00:45+08:00'
 sources:
   - resource: experiments/classification-v112-nima.md
   - resource: experiments/classification-v111-losses.md
@@ -34,6 +34,8 @@ sources:
 同一行中两项最优值可以来自不同权重。两版原图验证来源相同，但67张标签修订；按各自标签计分的同期曲线与固定旧权重按新标签重评分，均在[v1.1.2实验](experiments/classification-v112-nima.md)中单列。
 
 v1.1.3复核版已冻结用于专家诊断。[正式路由审计](../../journal/experiments/2026/11/22/cyanobacteria/classification/routing/nima-final-validation-audit.md)另列既有NIMA预测按v1.1.3重评分；本页的原图训练结果仍对应上表所列版本。
+
+11月25日按本人指定的五张图完成固定权重排除重评分，并回查场景探针直连及G3。全库复核统计、五张图的训练／划分排除归属、当前v1.1.3下的原图与场景验证结果，以及完整复算入口见[本次重评分](../../journal/experiments/2026/11/25/cyanobacteria-classification-ignore-five.md)。
 
 ## NIMA专家与路由
 
