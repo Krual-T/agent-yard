@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T00:15:29+08:00'
+  at: '2026-11-26T00:36:17+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -55,7 +55,7 @@ sources:
 
 11月25日按本人要求加入重度区域复制粘贴、随机丢弃、大角度旋转与柔化边缘，完成同一日期五折的SORD对照。重度识别改善，综合指标下降，当前保留原SORD基线；重度日期覆盖、实际预览规则和完整对照见[Copy-Paste实验](../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md)。
 
-11月26日本人补充人标后，已重新盘点在用v1.2与v1.3、排除杜来源记录并按最新人工保存去重，导出独立可信数据快照。当前数量、相对185张的新增与改级、历史版范围和运行目录见[最新标注盘点](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md)。
+11月26日本人补充人标后，已重新盘点在用v1.2与v1.3，排除杜来源记录并按最新人工保存去重。本人确认合并后命名为v1.4；正式工作台已上线该版本，初始216张可信人标、984张待复核。相对185张的新增与改级、来源范围、数据导出和发布核验见[v1.4合并与发布](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md)。
 
 v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点评测保留为[历史实验](annotation/auto-annotation-pilot.md)。在线人工保存数量按实际版本读取。
 

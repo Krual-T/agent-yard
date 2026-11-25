@@ -6,7 +6,7 @@ tags: [cyanobacteria, dataset, annotation, labels, versioning]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-25T22:05:00+08:00'
+  at: '2026-11-26T00:36:17+08:00'
 sources:
   - resource: ../annotation/history/workspace-20261113-22.md
   - resource: ../experiments/classification-severity-v11.md
@@ -15,6 +15,7 @@ sources:
   - resource: ../experiments/deeplab-v121.md
   - resource: ../annotation/auto-annotation-pilot.md
   - resource: ../annotation/version-visibility.md
+  - resource: ../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md
   - resource: ../../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-23-cyanobacteria-curation-inventory
     title: 只读核对分类与分割在线标注版本目录和冻结实验目录
@@ -90,6 +91,7 @@ sources:
 | v1.2 | 五级人工标注基线 | 后续训练读取带时点的人工保存快照 |
 | v1.2.1 | 继承88份人标；四组DeepLab各对其余1,112张推理，正式初稿采用CE＋Dice | 11月21日按等级归组，最多含背景6区，等级像素不变；11月25日本人确认弃用，保留89份保存记录，独有#1为原样保存模型初稿，详见[核验](../annotation/version-visibility.md#分割1实际保存了什么) |
 | v1.3 | 11月24日按本人要求覆盖为156张可信人标训练的DeepLab结果；排除杜的标注 | 发布时继承156份人标、导入1,044张待复核预测；详见[本轮协议](../experiments/deeplab-v13-20261124.md) |
+| v1.4 | 11月26日合并v1.3的202份与v1.2独有14份最新可信人标，排除杜来源 | 正式工作台已上线，初始216张已标注、984张待复核；[合并与发布](../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md) |
 
 11月24日晚，本人确认将v1.2后补14份和v1.3新标15份合并到v1.2，共185份可信人标，按129训练／56验证完成三组损失对照。原qirz的任务和已完成进度已迁到tangshaokun；历史操作者保留。来源、原尺寸像素比例与固定日期划分见[185张实验](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)，账号进度见[多人协作](../annotation/multiuser.md#qirz进度与任务转到tangshaokun2026-11-24)。
 
