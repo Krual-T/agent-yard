@@ -24,4 +24,4 @@
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
 * [Yard 状态归属与后端复用](thread-state-ownership.md) - 后端状态归属、预热生命周期与重复项目；11月21日修复侧栏折叠漏看运行对话和长对话已读蓝点残留
 * [Yard 对话、侧栏与文件的原生对齐审查](ui-parity-audit-20261123.md) - 11月23日对话、侧栏和文件的原生差异诊断与隔离复现；后续44项实施、消息块丢失修复及验收统一见修复Items
-* [Yard 原生对齐修复 Items](ui-parity-items.md) - 原44项中43项已验收上线，TeX编译待补；11月25日Item45已接入原版文件树、左右布局与单按钮工具栏，合入main待部署
+* [Yard 原生对齐修复 Items](ui-parity-items.md) - 原44项中43项已验收上线，TeX编译待补；11月25日Item45原版文件树、左右布局与单按钮工具栏已部署8765，正式桌面与窄屏复验通过

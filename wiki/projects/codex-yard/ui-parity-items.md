@@ -1,7 +1,7 @@
 ---
 type: Engineering Note
 title: Yard 原生对齐修复 Items
-description: 原44项中43项已验收上线，TeX编译待补；11月25日Item45已接入原版文件树、左右布局与单按钮工具栏，合入main待部署
+description: 原44项中43项已验收上线，TeX编译待补；11月25日Item45原版文件树、左右布局与单按钮工具栏已部署8765，正式桌面与窄屏复验通过
 tags: [codex-yard, implementation, ui, parity, items]
 status: stable
 generated:
@@ -27,7 +27,11 @@ sources:
   - id: native-file-tree-fix-20261125
     resource: ../../../projects/codex-yard/.local/native-file-browser-20261125/report.md
     author: agent:jarvis
-    title: 原版文件树修复c1d6d2a7及main集成c72634bd，桌面窄屏、546项测试和无App真实CLI验收通过，未部署
+    title: 原版文件树修复c1d6d2a7及main集成c72634bd，桌面窄屏、546项测试和无App真实CLI验收通过
+  - id: native-file-tree-deployment-20261125
+    resource: ../../../projects/codex-yard/.local/native-file-browser-20261125/deployment/report.md
+    author: agent:jarvis
+    title: 本人要求部署后，正式8765更新c1d6d2a7；HTTP桌面、HTTPS窄屏和后台业务保留复验通过
 ---
 
 本页是本轮修复的唯一任务清单，诊断依据保留在[审查记录](ui-parity-audit-20261123.md)及其详细报告。2026年11月23日，汤少坤要求全部记录为 item 并开始持续推进。Changes/change 继续排除。已存在的实现先验收再补缺口；观察项先核实触发条件。实现、验收、合入、上线分别记录，代码合入不代表正式服务已更新。
@@ -80,7 +84,7 @@ sources:
 | 42 | 已验收并上线 | 通用代码/文本查看、高亮、文件内查找、行定位和代码引用跳转。 |
 | 43 | 已验收并上线 | XLSX/PPTX显式编辑保存、版本冲突和失败恢复；工作簿/演示导出PDF；Word选区、页码与评论进入草稿。已核实该原生路径无Word正文编辑/DOCX导出接口。 |
 | 44 | 已验收并上线 | 已修复稀疏摘要清掉旧回复、恢复顺序、partial_answer分类和冷历史Work漏旧final；真实CLI同turn双回复六组及无App最终验收通过。 |
-| 45 | 已实现、验收并合入，待部署 | 直接接入固定原版文件树核心，右侧树保留展开与选中状态，左侧切换正文；支持调宽和窄屏浮层，Markdown默认渲染，源码切换收进文件工具栏；默认13px、字重400、行高28px、间距5px。 |
+| 45 | 已验收并上线 | 直接接入固定原版文件树核心，右侧树保留展开与选中状态，左侧切换正文；支持调宽和窄屏浮层，Markdown默认渲染，源码切换收进文件工具栏；默认13px、字重400、行高28px、间距5px。 |
 
 ## Item 45：文件树、正文布局与视觉细节
 
@@ -92,7 +96,9 @@ sources:
 
 本人随后要求修复。产品提交 `c1d6d2a7` 直接复用固定资源中的 `qvt` 文件树核心与 `Jvt` 初始化，保留原版shadow DOM、文件图标、展开、键盘及虚拟滚动；自有适配层沿用现有host目录和搜索接口。文件树常驻右侧，正文在左侧切换，默认宽240px，可在200px至面板60%之间调节；窄面板用可收起浮层。实测默认字体族system-ui、13px、字重400、行高28px、间距5px。源码切换收进工具栏单图标，保留HTML状态、行号、下载和文档网络。
 
-已通过类型检查及546项测试；1440×1000浅色桌面和390×844暗色窄屏各17组界面检查通过，页面异常为0。真实CLI `agents_workbench/0.172.0` 验证Word（含大文件）、Excel、PPT、PDF、HTML、Markdown与CSV；干净导出并屏蔽桌面App安装和个人配置后，离线构建及SSH主机夹具9项验收通过。通过 `c72634bd` 集成到本地main，正式8765未更新或重启。截图、日志、平台边界及原版截图缺失限制见[修复验收报告](../../../projects/codex-yard/.local/native-file-browser-20261125/report.md)。
+已通过类型检查及546项测试；1440×1000浅色桌面和390×844暗色窄屏各17组界面检查通过，页面异常为0。真实CLI `agents_workbench/0.172.0` 验证Word（含大文件）、Excel、PPT、PDF、HTML、Markdown与CSV；干净导出并屏蔽桌面App安装和个人配置后，离线构建及SSH主机夹具9项验收通过。通过 `c72634bd` 集成到本地main。截图、日志、平台边界及原版截图缺失限制见[修复验收报告](../../../projects/codex-yard/.local/native-file-browser-20261125/report.md)。
+
+本人随后明确要求部署，11月25日19:58将正式8765从 `0200da5b` 更新到 `c1d6d2a7`。发布目录从该提交单独导出并完成无App构建，仅切换网页进程，共享daemon仍为 `0.169.1`。正式HTTP桌面和HTTPS的390px暗色模拟均通过文件切换、展开保留、选中态、默认Markdown渲染、源码切换和下载核对；实测13px、字重400、行高28px，页面异常、资源失败和横向溢出为0。12项资源响应与构建文件一致，4项定时任务及23条运行历史、2台通知设备配置与密钥、端口转发定义保持；8766独立实例未重启。回退目录、正式截图和部署回执见[部署记录](../../../projects/codex-yard/.local/native-file-browser-20261125/deployment/report.md)。
 
 ## 实施与验收记录
 
