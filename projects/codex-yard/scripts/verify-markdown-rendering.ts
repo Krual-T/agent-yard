@@ -12,7 +12,9 @@ import { networkScopeKey } from '../src/workspace/document-network-model.ts';
 
 const reference = process.argv.includes('--reference');
 const probe = process.argv.includes('--probe');
-const narrow = process.argv.includes('--narrow');
+const viewportWidth = Number(process.argv.find(value => value.startsWith('--width='))?.slice('--width='.length)
+  ?? (process.argv.includes('--narrow') ? 390 : 1440));
+const narrow = viewportWidth < 768;
 const output = resolve(process.env.AGENTS_MARKDOWN_EVIDENCE ?? '.local/markdown-rendering/' + (reference ? 'reference' : 'source') + (narrow ? '-narrow' : ''));
 await mkdir(output, { recursive: true });
 const root = await mkdtemp('/tmp/yard-markdown-');
@@ -68,13 +70,13 @@ const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), 
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-const page = await browser.newPage({ viewport: narrow ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
+const page = await browser.newPage({ viewport: { width: viewportWidth, height: narrow ? 844 : 1000 },
   colorScheme: narrow ? 'dark' : 'light', reducedMotion: 'reduce' });
 page.setDefaultTimeout(10_000);
 const errors: string[] = [], checks: string[] = [];
 const consoleErrors: string[] = [];
 const navigations: string[] = [];
-const report: Record<string, unknown> = { reference, narrow, errors, checks, consoleErrors };
+const report: Record<string, unknown> = { reference, narrow, viewportWidth, errors, checks, consoleErrors };
 page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1000)); });
 page.on('framenavigated', frame => { if (frame !== page.mainFrame()) navigations.push(frame.url()); });
@@ -255,8 +257,25 @@ try {
       await preview.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     }
     checks.push('Markdown line and range links initially reveal source, render after selecting preview, and retain the selected range when returning to source');
+    const exitFullScreen = page.getByRole('button', { name: 'Exit full screen', exact: true });
+    if (!narrow && await exitFullScreen.isVisible()) await exitFullScreen.click();
     await page.getByRole('button', { name: 'New tab', exact: true }).last().click();
     await page.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
+    const fileBrowser = page.locator('.yard-file-browser:visible');
+    await page.getByRole('treeitem', { name: 'report.md', exact: true }).waitFor();
+    if (viewportWidth === 1280) {
+      const workspaceSplitter = page.getByRole('separator', { name: 'Resize workspace panes', exact: true });
+      await workspaceSplitter.focus(); await workspaceSplitter.press('Home');
+      for (let step = 0; step < 8; step++) await workspaceSplitter.press('ArrowLeft');
+    }
+    if (!narrow) {
+      assert.equal(await fileBrowser.getAttribute('data-narrow'), 'false');
+      assert.equal(await fileBrowser.locator('.yard-file-browser-document').isVisible(), true);
+      const box = await fileBrowser.boundingBox();
+      report.fileBrowserWidth = box?.width;
+      if (viewportWidth === 1280) assert.ok(box && box.width < 520, 'Regression viewport exercises a desktop file pane below the old 520px cutoff');
+      checks.push('A desktop file pane keeps the document area visible before opening a file, including below 520px');
+    }
     await page.getByRole('treeitem', { name: 'report.md', exact: true }).click();
     await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     await page.getByRole('region', { name: 'File preview', exact: true }).getByRole('img', { name: 'Mermaid diagram', exact: true }).locator('svg').waitFor();
@@ -267,8 +286,30 @@ try {
     await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
     await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     checks.push('Files opened through the right-side file browser share rich Markdown and source modes');
-    if (narrow) await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
     const fileTree = page.getByRole('complementary', { name: 'Workspace files', exact: true });
+    assert.equal(await page.getByRole('tab', { name: 'report.md', exact: true }).last().isVisible(), true);
+    const breadcrumb = page.getByRole('navigation', { name: 'File path', exact: true });
+    assert.equal(await breadcrumb.getByRole('button', { name: 'report.md', exact: true }).getAttribute('title'), join(root, 'report.md'));
+    await breadcrumb.getByRole('button', { name: root.split('/').at(-1)!, exact: true }).click();
+    const folderPicker = page.getByRole('dialog', { name: 'Browse folder', exact: true });
+    await folderPicker.getByRole('treeitem', { name: 'linked.md', exact: true }).click();
+    await page.getByRole('heading', { name: 'Linked document', exact: true }).waitFor();
+    await folderPicker.waitFor({ state: 'hidden' });
+    if (narrow) await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
+    await fileTree.getByRole('treeitem', { name: 'report.md', exact: true }).click();
+    await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
+    checks.push('Opened files rename the tab; the path breadcrumb opens a folder tree and selects a sibling document');
+    if (narrow) {
+      const treePane = fileBrowser.locator('.yard-file-tree-pane');
+      assert.equal(await treePane.isVisible(), false);
+      await page.setViewportSize({ width: 1280, height: 1000 });
+      await treePane.waitFor();
+      assert.equal(await fileBrowser.getAttribute('data-narrow'), 'false');
+      await page.setViewportSize({ width: viewportWidth, height: 844 });
+      await treePane.waitFor({ state: 'hidden' });
+      await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
+      checks.push('Expanding a mobile viewport restores the desktop tree after automatic collapse; shrinking restores the mobile document view');
+    }
     const fileRow = fileTree.getByRole('treeitem', { name: 'report.md', exact: true });
     report.fileTree = await fileRow.evaluate(element => {
       const style = getComputedStyle(element), box = element.getBoundingClientRect();
@@ -276,18 +317,35 @@ try {
         gap: style.getPropertyValue('--trees-item-row-gap').trim(), shadow: element.getRootNode() instanceof ShadowRoot };
     });
     assert.deepEqual({ ...(report.fileTree as object), font: undefined }, { font: undefined, size: '13px', weight: '400', height: 28, gap: '5px', shadow: true });
+    const toggle = page.getByRole('button', { name: 'Toggle file tree', exact: true });
+    // Captured from the pinned App in light and dark appearance; dark blue is lighter.
+    assert.equal(await toggle.evaluate(element => getComputedStyle(element).color), narrow ? 'rgb(131, 195, 255)' : 'rgb(51, 156, 255)');
+    const directoryIcon = fileTree.getByRole('treeitem', { name: 'notes', exact: true }).locator('[data-item-section="icon"] svg');
+    assert.deepEqual(await directoryIcon.evaluate(icon => ({ width: icon.getAttribute('width'), height: icon.getAttribute('height'),
+      symbol: icon.querySelector('use')?.getAttribute('href') })), { width: '12', height: '12', symbol: '#chevron-down-md-light-12' });
+    checks.push('The active file-tree button uses the App blue, and directory rows use the pinned 12px chevron');
     assert.equal(await page.getByRole('group', { name: '文件显示方式', exact: true }).count(), 0);
     if (!narrow) {
       const document = await page.getByRole('region', { name: 'File preview', exact: true }).boundingBox();
       const tree = await fileTree.boundingBox();
       assert.ok(document && tree && document.x + document.width <= tree.x + 1);
       const handle = page.getByRole('separator', { name: 'Resize file tree', exact: true });
-      await handle.focus(); await handle.press('ArrowLeft');
+      await handle.focus(); await handle.press('ArrowRight');
       const resized = await fileTree.boundingBox();
-      assert.ok(resized && resized.width >= tree.width + 9);
+      assert.ok(resized && resized.width <= tree.width - 9);
     }
     await page.getByRole('treeitem', { name: 'notes', exact: true }).click();
     await fileTree.getByRole('treeitem', { name: 'intro.md', exact: true }).waitFor();
+    await fileTree.getByRole('treeitem', { name: 'intro.md', exact: true }).click();
+    await page.getByRole('heading', { name: 'Entry note', exact: true }).waitFor();
+    assert.equal(await breadcrumb.getByRole('button', { name: 'notes', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('tab', { name: 'intro.md', exact: true }).count(), 1);
+    if (narrow) await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
+    assert.equal(await fileTree.getByRole('treeitem', { name: 'notes', exact: true }).getAttribute('aria-expanded'), 'true');
+    await fileTree.getByRole('treeitem', { name: 'report.md', exact: true }).click();
+    await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
+    if (narrow) await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
+    assert.equal(await fileTree.getByRole('treeitem', { name: 'notes', exact: true }).getAttribute('aria-expanded'), 'true');
     await page.screenshot({ path: join(output, 'file-tree.png') });
     checks.push('Pinned shadow-DOM tree keeps the right pane, lazy folder expansion, keyboard resizing and native 13px/400/28px/5px metrics');
     await page.getByRole('button', { name: '文档网络', exact: true }).click();

@@ -64,7 +64,7 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
       if (!active) return;
       tree = new runtime.FileTree({ paths: latest.current.paths, initialExpandedPaths: expanded.current,
         initialSelectedPaths: latest.current.selectedPath ? [latest.current.selectedPath] : undefined,
-        itemHeight: 28, stickyFolders: true, search: false, unsafeCSS: treeStyle,
+        icons: runtime.icons, itemHeight: 28, stickyFolders: true, search: false, unsafeCSS: treeStyle,
         onSelectionChange: selection => {
           const path = selection[0];
           if (!path || !tree) return;

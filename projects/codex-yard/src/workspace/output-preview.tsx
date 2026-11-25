@@ -43,13 +43,14 @@ function InlineFile({ file, preview, hostId, source = false }: { file: OutputFil
     : <TextFileViewer text={result} name={file.name} line={file.line} endLine={file.endLine} />;
 }
 
-type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void; actions?: ReactNode };
+type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
+  actions?: ReactNode; navigation?: ReactNode };
 
 export function OutputPreview(props: FilePreviewProps) {
   return <FilePreview key={props.hostId + ':' + props.file.path} {...props} />;
 }
 
-function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions }: FilePreviewProps) {
+function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, navigation }: FilePreviewProps) {
   const links = useContext(WorkspaceOutputLinks);
   const [source, setSource] = useState(!!file.line);
   const [sourceVisited, setSourceVisited] = useState(!!file.line);
@@ -79,10 +80,10 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions }
     open: openFile ?? links?.open ?? (() => {}), openPage: openPage ?? links?.openPage }}>
     <section className="yard-source-file-preview" aria-label="File preview">
       <header className="yard-file-toolbar">
-        <span dir="auto" title={file.path}>{file.name}</span>
+        {navigation ?? <span dir="auto" title={file.path}>{file.name}</span>}
         {rich && <button type="button" aria-label={source ? 'View preview' : 'View source'} title={source ? 'View preview' : 'View source'}
           onClick={() => { if (!source) setSourceVisited(true); setSource(!source); }}>
-          {source ? <BookOpen size={16} aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
+          {navigation ? source ? 'View preview' : 'View source' : source ? <BookOpen size={16} aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
         </button>}
         {actions}
         <a aria-label="Download file" title="Download file" href={outputFileUrl(file, 'download', hostId)}><Download size={16} aria-hidden="true" /></a>

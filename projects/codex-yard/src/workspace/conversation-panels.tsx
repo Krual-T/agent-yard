@@ -87,7 +87,7 @@ const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat 
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'draft-chat' } | { kind: 'chat'; view: ConversationView; error?: string } |
   { kind: 'agent'; view: ConversationView; title: string } |
   { kind: 'output'; file: OutputFile } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
-  { kind: 'files'; cwd: string; query?: string } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'iab' } |
+  { kind: 'files'; cwd: string; query?: string; file?: OutputFile } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'iab' } |
   { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' } | { kind: 'mcp-app'; app: McpAppTab } |
   { kind: 'goal'; threadId: string; hostId: string } | { kind: 'image-preview'; image: EditableImage; hostId: string } | ImageEditorTool;
 type ToolTab = { id: string; tool: Tool };
@@ -431,6 +431,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     if (tool.kind === 'chat') return rows.find(row => row.conversationId === tool.view.stream.threadId)?.title ?? 'Side chat';
     if (tool.kind === 'agent') return subagents.has(tool.view.stream.threadId) ? subagentTitle(subagents.get(tool.view.stream.threadId)) : tool.title;
     if (tool.kind === 'output') return tool.file.name;
+    if (tool.kind === 'files' && tool.file) return tool.file.name;
     if (tool.kind === 'terminal') return 'Terminal ' + tool.number;
     if (tool.kind === 'mcp-app') return tool.app.name;
     if (tool.kind === 'image-editor') return tool.target.title ?? 'Generated image';
@@ -698,7 +699,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
             {tool.kind === 'agent' ? <Bot className="yard-source-subagent-icon" size={14} aria-hidden="true" /> :
               tool.kind === 'terminal' ? <WorkspaceIcon name="tabTerminal" /> : tool.kind === 'browser' || tool.kind === 'iab' || tool.kind === 'new' ? <WorkspaceIcon name="tabBrowser" /> :
               tool.kind === 'chat' || tool.kind === 'draft-chat' ? <WorkspaceIcon name="tabChat" /> : tool.kind === 'output' ? <FileTypeIcon name={tool.file.name} size={14} /> :
-              tool.kind === 'files' ? <WorkspaceIcon name="tabFiles" /> :
+              tool.kind === 'files' ? tool.file ? <FileTypeIcon name={tool.file.name} size={14} /> : <WorkspaceIcon name="tabFiles" /> :
               tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : tool.kind === 'sources' ? <Workflow size={13} aria-hidden="true" /> :
               tool.kind === 'mcp-app' ? <AtSign size={14} aria-hidden="true" /> : tool.kind === 'goal' ? <GoalIcon name="goal" size={16} /> :
               tool.kind === 'image-editor' || tool.kind === 'image-preview' ? <WorkspaceIcon name="toolImage" /> : null}
@@ -762,7 +763,8 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
               openImages={openImages} tabId={id} /> :
             tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :
-            tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} /> : tool.kind === 'browser' ?
+            tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} file={tool.file}
+              onSelectFile={file => replaceTab(id, { ...tool, file })} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?
             <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && stream ?
             <TurnChangesPanel key={tool.turnId} turnId={tool.turnId} stream={stream} turns={turns} cwd={cwd} /> :

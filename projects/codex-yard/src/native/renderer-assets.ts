@@ -46,6 +46,7 @@ export const workspaceIconNames = {
   tabFile: 'document-light-16',
   tabTerminal: 'terminal-light-16',
   tabFiles: 'folder-on-folder-light-16',
+  fileTree: 'folder-on-folder-light-20',
   panelExpand: 'arrow-up-right-arrow-down-left-sm-light-16',
   panelCollapse: 'arrow-down-left-arrow-up-right-sm-light-16',
   toolFind: 'magnifying-glass-md-light-16',
