@@ -84,6 +84,12 @@ page.on('websocket', socket => {
 });
 const count = (method: string, threadId = activeId, view?: string) => requests.filter(request => request.method === method &&
   request.params.threadId === threadId && (!view || request.params.itemsView === view)).length;
+// Assets use their own fifty-turn summaries and completed-turn item reads.
+// Count only the transcript's two-turn summaries and running-turn activity.
+const summaryReads = () => requests.filter(request => request.method === 'thread/turns/list' &&
+  request.params.threadId === activeId && request.params.itemsView === 'summary' && request.params.limit === 2).length;
+const activityReads = () => requests.filter(request => request.method === 'thread/items/list' &&
+  request.params.threadId === activeId && request.params.turnId === active.id).length;
 const row = (id: string) => page.locator(`[data-app-action-sidebar-thread-id="local:${id}"]`).first();
 async function until(check: () => boolean) {
   for (let i = 0; !check(); i++) { assert.ok(i < 100, 'Expected fixture request did not arrive'); await delay(25); }
@@ -100,7 +106,7 @@ try {
   assert.equal(await editor.innerText(), 'Draft while background services are pending');
   await until(() => count('thread/resume') === 1 && fake.calls('account/rateLimits/read').length > 0);
   assert.equal(count('thread/read'), 1);
-  assert.equal(count('thread/turns/list', activeId, 'summary'), 1);
+  assert.equal(summaryReads(), 1);
   assert.equal(count('thread/goal/get'), 1);
   assert.equal(count('thread/queue/list'), 1);
   assert.equal(requests.filter(request => request.method === 'account/rateLimits/read').length, 1);
@@ -108,10 +114,10 @@ try {
   await page.screenshot({ path: join(output, 'first-history.png') });
 
   resume.release();
-  await until(() => count('thread/items/list') === 1);
+  await until(() => activityReads() === 1);
   assert.equal(count('thread/resume'), 1, 'composer reuses the same completed runtime attachment');
   assert.equal(count('thread/read'), 1, 'runtime completion does not reread unchanged metadata');
-  assert.equal(count('thread/turns/list', activeId, 'summary'), 1);
+  assert.equal(summaryReads(), 1);
   assert.ok(await page.getByText('Previous response A', { exact: true }).isVisible());
   fake.broadcast({ method: 'item/agentMessage/delta', params: { threadId: activeId, turnId: active.id,
     itemId: 'live-progress', delta: 'Live progress during blocked activity read' } });
@@ -119,7 +125,8 @@ try {
   checks.push('One resume serves history and composer; slow activity reads preserve summaries and live output.');
   activity.release(); models.release(); navigation.release(); auxiliary.release();
   await page.getByText('Restored progress A', { exact: true }).waitFor();
-  assert.equal(count('thread/items/list'), 2, 'each activity cursor is requested once');
+  await until(() => activityReads() === 2);
+  assert.equal(activityReads(), 2, 'each activity cursor is requested once');
   assert.equal(await page.getByText('Live progress during blocked activity read', { exact: true }).count(), 1);
   await until(() => count('thread/turns/list', activeId, 'notLoaded') === 1);
   const directoryReads = count('thread/turns/list', activeId, 'notLoaded');
@@ -131,7 +138,7 @@ try {
   assert.equal(count('thread/turns/list', activeId, 'notLoaded'), directoryReads);
   assert.equal(count('thread/resume'), 2, 'one attachment per actual entry');
   assert.equal(count('thread/read'), 2);
-  assert.equal(count('thread/turns/list', activeId, 'summary'), 2);
+  assert.equal(summaryReads(), 2);
   checks.push('Switching back reuses the navigation directory and makes exactly one history read and attachment per entry.');
 
   const beforeResume = count('thread/resume'), beforeHistory = count('thread/read');
