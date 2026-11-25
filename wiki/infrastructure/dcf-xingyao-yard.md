@@ -1,13 +1,21 @@
 ---
 type: Deployment and Diagnostic Record
 title: 星曜 Yard 部署与兼容性排查
-description: 11月26日将Windows App切换为官方原生SSH，复用Moonguard的daemon PID67；三端同会话、图片及11MiB文件、重连与关闭App验收通过，保留桌面MCP反向端口冲突限制
+description: 11月26日经授权将WSL从mirrored改为NAT，恢复App原生MCP反向转发；三端共用daemon59，Yard三层访问、模型、附件及独立工具验收通过
 tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T00:35:00+08:00'
+  at: '2026-11-26T01:20:00+08:00'
 sources:
+  - id: nat-network-deployment-20261126
+    resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/nat-network-20261126/result.json
+    author: agent:jarvis
+    title: 经授权切换NAT并重启WSL，恢复原生MCP转发及认证初始化，记录三端、HTTPS、附件和独立工具验收
+  - id: microsoft-wsl-network-configuration
+    resource: https://learn.microsoft.com/en-us/windows/wsl/wsl-config
+    author: Microsoft
+    title: WSL2默认NAT，网络模式和ignoredPorts的配置及重启范围
   - id: native-ssh-deployment-20261126
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/native-ssh-20261125/result.json
     author: agent:jarvis
@@ -172,9 +180,25 @@ sources:
 
 11 月 21 日，按本人要求在 LifeKernel 本机开发独立能力，补全接入说明，同步到公开 GitHub 并部署星曜。原名插件与独立宿主已安装，该次验收保留在后文；产品实现与本机验证见[Yard 项目页](../projects/agent-task-workbench.md)。
 
+## 11 月 26 日 01:03：切换 NAT，恢复 App 原生 MCP
+
+汤少坤明确批准“允许，并改为 nat”。执行前复查共享 daemon 的 9 个已加载会话均为空闲，无训练、构建或发布进程，并取得既有部署锁与服务更新锁。Windows `%USERPROFILE%\.wslconfig` 仅将 `networkingMode=mirrored` 改为 `networkingMode=nat`，保留 `dnsTunneling=true`、`autoProxy=true` 和默认 `localhostForwarding=true`。先关闭 App、停止 Yard 启动任务并请求 daemon 正常退出，再执行 `wsl --shutdown`，通过原有任务和 App 入口恢复服务。WSL 实际报告 `nat`。
+
+当前 Moonguard 三端共用 daemon PID `59`、版本 `0.171.0`，Yard PID 为 `360`；此次重启替换了原 PID `67` 和 `934248`。权威 home、Unix socket、Yard 源码与 `.env` 沿用原配置，`18766` 转发保持停用。Windows 桌面工具宿主继续使用原命名管道。
+
+NAT 解除 Windows 与 WSL 的同号端口占用。验证 App 时，SSH 在 Linux `127.0.0.1:50629` 建立真实 `sshd` 监听，App 成功连接，原生 MCP 完成认证初始化并提供本版本的 4 项 `codex_app` 工具目录；正常 App 入口重开也没有再出现 `desktop_mcp_unavailable`。此处做了只读协议验收，没有向其他会话发送消息或创建委派任务。
+
+App 的实际对话执行了 Linux 命令，CLI 在同一 thread ID 接续回复并显示于 App，Yard 通过自身入口读到相同历史。App 再次上传并读取 27 字节文本附件，校验首行一致；一条切换前的 Moonguard 业务会话可读取 3 轮历史。Yard 新测试会话完成模型回复，独立 `node_repl` 实际输出校验值。关闭 App 后，Yard、daemon 和 12 项固定会话工具继续工作，独立工具能列出 Moonguard 项目。
+
+App 原生工具与 Yard 独立工具分别验收：该 App 测试会话未提供 `node_repl`，Yard 测试会话提供并执行成功。工具可用范围还取决于各客户端的插件选择和会话配置，网络切换没有统一这些选择。版本差异见[会话工具注册说明](../../projects/codex-yard/docs/native-app-tools.md#explicit-registration-for-app-and-yard)。
+
+WSL 本地 HTTP、Windows `localhost:8765`、外部 Tailscale HTTPS 均通过，健康状态为 `connected=true`、`executionMode=shared-daemon`。Yard 保存的界面状态、通知密钥、设备和偏好与切换前一致，通知发送记录因本轮测试增长。两个测试会话已归档，调试启动已退出，正常入口已恢复。
+
+备份、逐项验收和回退步骤保存在 `/home/clingmoon/.local/share/codex-yard/deployment-backups/nat-network-20261126/`。回退只恢复 `.wslconfig` 的 `mirrored` 原值，并在空闲维护窗口重启 WSL、按原入口恢复服务；保留新增会话和 SQLite。此前原生 SSH 接入及附件验收见下节。
+
 ## 11 月 26 日：App 使用官方 SSH 连接共享后台
 
-Windows App `26.1120.6357.0` 现使用 SSH 主机 `星曜 WSL（共享后台）`，别名 `Xingyao-WSL-Shared`，连接原有 Linux daemon `0.171.0`。Moonguard 的权威 home 仍为 `/home/clingmoon/.codex`，daemon PID `67`、Yard PID `934248` 在此次切换和验收期间持续运行。Yard 正式源码、`.env`、8765 入口及 Tailscale HTTPS 沿用原部署。
+Windows App `26.1120.6357.0` 使用 SSH 主机 `星曜 WSL（共享后台）`，别名 `Xingyao-WSL-Shared`，连接 Linux daemon `0.171.0`。Moonguard 的权威 home 为 `/home/clingmoon/.codex`。首次 SSH 切换期间，daemon PID `67`、Yard PID `934248` 持续运行；其后经授权的 NAT 重启更新了 PID，当前值见上节。Yard 正式源码、`.env`、8765 入口及 Tailscale HTTPS 沿用原部署。
 
 | 客户端 | 现行连接 |
 | --- | --- |
@@ -190,7 +214,7 @@ App 的原 Moonguard 项目 ID、目录和名称保留，只迁移其主机绑�
 
 实际验收使用一个临时会话：App 在 `/home/clingmoon/Moonguard` 执行只读命令，返回 Linux WSL2 内核；图片识别为绿色；文本首行与校验值一致；11 MiB 文件通过 App 的原生 SFTP 分支上传，读取到 `11,534,336` 字节及正确首行。Yard 通过自身 `/native-host` 入口读到同一 thread ID 和完成结果，CLI 在该会话续接后，回复实时显示在 App 中。模拟终止单条 SSH 传输后约 2 秒重连；关闭 App 后，原 daemon、Yard 和 12 项固定会话工具继续服务。新会话的独立 `node_repl` 工具实际调用返回校验值。
 
-保留一项版本限制：App 的原生桌面 MCP 反向转发在 mirrored 网络中与 Windows 同号端口冲突，日志为 `Address already in use`，App 随后成功建立没有该桌面 MCP 的聊天连接。现有 Yard 独立会话工具及 Node REPL 已单独验收。没有修改 App 安装包、WSL 网络模式或 daemon 版本，也没有通过 `ClearAllForwardings` 隐藏失败。显式点击 App 的“重启后台”可能影响共享 daemon，维护前仍须确认所有客户端空闲。
+首次 SSH 切换后，App 原生桌面 MCP 在 mirrored 网络中与 Windows 同号端口冲突，日志为 `Address already in use`，随后回退到聊天连接；此问题已在上节 NAT 切换后恢复。没有修改 App 安装包或 daemon 版本，也没有通过 `ClearAllForwardings` 隐藏失败。显式点击 App 的“重启后台”可能影响共享 daemon，维护前仍须确认所有客户端空闲。
 
 备份、验收回执与回退步骤位于 `/home/clingmoon/.local/share/codex-yard/deployment-backups/native-ssh-20261125/`。回退时先确认空闲并关闭 App，再按 `rollback.md` 选择性恢复 SSH 别名与项目主机绑定；保留之后产生的会话、数据库和其他 App 状态。不要整体覆盖旧 `.codex-global-state.json` 或 SQLite。通用配置见[共享后台说明](../../projects/codex-yard/docs/shared-backend.md)。
 

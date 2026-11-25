@@ -106,6 +106,10 @@ App 选择 `WSL-Shared` 及 `/home/alice/project`。已有 WSL 项目需要改�
 
 Windows App 的桌面 MCP（供智能体调用的桌面工具）需要 SSH 反向端口转发。上述 App 在 WSL mirrored 网络中会尝试绑定与 Windows 本地工具服务相同的端口，可能得到 `Address already in use`，随后回退到没有该桌面工具服务的聊天连接。这个版本限制不会阻断聊天或附件；需要工具时，按[独立插件部署](standalone-plugins.md)和[固定会话工具注册](native-app-tools.md#explicit-registration-for-app-and-yard)使用执行主机的常驻能力宿主，并分别验收。
 
+需要恢复该原生 MCP 通道时，已验证的标准配置修法是将 WSL 的 `networkingMode` 从 `mirrored` 改成 `nat`，保留 `localhostForwarding=true`。NAT 让两侧分别绑定端口，SSH 可以在 Linux 建立实际反向监听。App 的端口随机变化，静态 `ignoredPorts` 列表不适合长期维护。配置、默认值和重启要求见[微软 WSL 配置文档](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)。
+
+该设置影响全部 WSL2 实例，必须安排空闲窗口、备份 `.wslconfig` 后重启 WSL。NAT 下 Linux 访问 Windows `127.0.0.1` 的语义会变化，先检查模型端点、代理和工具宿主的连接方式。切换后实际验收 MCP 认证初始化、模型请求，以及 Linux 本地、Windows localhost 和外部 HTTPS 三层 Yard 访问；必要链路失败时恢复原模式并重启。保留新增会话与数据库。原生桌面 MCP 由 App 托管，独立工具应按上面的部署说明单独验收。
+
 不要通过 `ClearAllForwardings yes` 隐藏该失败：App 还会检查远端反向监听是否建立。保持官方 App 原样，也不要为了这个检查重启共享 daemon。
 
 仓库的 `backend:forward` 与 `--windows-wsl-attachments` 保留给既有部署。早期使用全局 `CODEX_APP_SERVER_WS_URL` 的方式缺少 SSH 远端主机身份，可能把 Linux 项目按 Windows 处理；新部署优先使用上面的原生 SSH 流程。切换后停用旧转发进程并移除其启动项，确认没有消费者后再回收相关配置。
@@ -116,7 +120,7 @@ Windows App 的桌面 MCP（供智能体调用的桌面工具）需要 SSH 反�
 
 分别检查 Yard `/api/status`、CLI 的显式远端连接，以及 App 日志中的 SSH 主机和初始化结果。用一个临时会话验证三端看到相同 thread ID，App 执行命令得到 Linux 目录与内核，并能读取图片、小文件及超过 10 MiB 的 SFTP 附件。版本相同还需结合实际 socket、daemon PID 和会话结果核对。
 
-模拟 SSH 断线，确认 App 自动重连且 daemon PID 保持；关闭 App 后，确认 Yard、CLI 和独立能力宿主继续工作，再通过正常 App 入口启动复验。App 的显式“重启后台”会影响共享执行主机，应先确认该 daemon 上全部任务空闲。回退只恢复本次连接配置，保留切换后的会话和数据库。WSL 镜像网络下，Windows HTTPS 与 Linux HTTP 继续使用不同端口。
+模拟 SSH 断线，确认 App 自动重连且 daemon PID 保持；关闭 App 后，确认 Yard、CLI 和独立能力宿主继续工作，再通过正常 App 入口启动复验。App 的显式“重启后台”会影响共享执行主机，应先确认该 daemon 上全部任务空闲。回退只恢复本次连接配置，保留切换后的会话和数据库。涉及 WSL 网络切换时重启会更新 PID，验收三端共用同一个新 daemon。
 
 MCP 配置也随权威 home 统一。插件还需要完成实际安装，并具有对应平台的独立运行时；固定到 App 版本目录的 Node REPL、Computer Use 服务或私有管道仍需迁移。相关要求见[独立插件与 Computer Use](standalone-plugins.md)及[对话工具注册](native-app-tools.md#explicit-registration-for-app-and-yard)。
 
