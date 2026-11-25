@@ -6,11 +6,19 @@ tags: [infrastructure, devices, tailscale, ssh]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-17T17:11:24+08:00
+  at: 2026-11-25T09:57:00+08:00
 verified:
   by: human:tang-shaokun
   at: 2026-08-23T23:00:00+08:00
 sources:
+  - id: yard-browser-setup-20261125
+    resource: conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8
+    author: human:tang-shaokun
+    title: 授权配置Yard浏览器，以继续更新小红书新增收藏
+  - id: yard-browser-setup-preflight-20261125
+    resource: command://local/2026-11-25-yard-browser-setup
+    author: agent:jarvis
+    title: 安装Browser插件、写入独立浏览器配置并核对未来会话的服务与运行时路径
   - id: hhu-lab-3090-duxingyu-account-20261117
     resource: command://ssh/hhu-lab-3090-root/2026-11-17-duxingyu-account-create-and-login
     author: agent:jarvis
@@ -392,6 +400,8 @@ Unattended-Upgrade::Origins-Pattern {
 
 ## 本机浏览器自动化
 
+- 2026-11-25，按本人授权为 Yard 配置独立 Browser：已安装 `browser@codex-yard`（`26.1103.60933`），全局保持 `enabled = false`，由 Yard 为其会话启用。共享环境文件 `/home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.env` 新增 `YARD_BROWSER_EXECUTABLE=/usr/bin/google-chrome`、`YARD_BROWSER_HEADLESS=true`；浏览器使用 Yard 数据目录中的独立 profile。预检确认浏览器可执行文件、Browser 服务和 Node 运行时均存在，并能生成包含 `iab,chrome` 的新会话配置。配置保存后，同实例另有 Yard 更新任务正在运行，本轮尚未重载共享服务，也未完成收藏页读取验证。[授权](conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8) [预检](command://local/2026-11-25-yard-browser-setup)
+- 本次原配置与回执保存在 `~/.local/state/lifekernel/browser-setup/2026-11-25-ywj85yil/`（目录 `0700`，文件 `0600`）。回退时仅移除本次新增的两项浏览器环境设置与 `browser@codex-yard`，保留后续其他配置。Yard 读取这份环境文件后需要重载网页服务；已有对话保留已加载的工具连接，新建、fork 或冷恢复对话才采用新的会话配置。生效与操作条件见[独立插件接入说明](../../projects/codex-yard/docs/standalone-plugins.md#chrome-and-browser-connection)。
 - 2026-11-11，排查小红书收藏读取失败：Chrome 启动后扩展可以列出标签页，但导航、DOM 读取和截图均报 `Cannot read properties of undefined (reading 'timeoutMs')`。实查系统 ChatGPT 为 `26.1013.40934`，Chrome 扩展为 `1.26.1102.11740`；旧浏览器服务发送的 `attach` 缺少新版扩展必需的 `networkPolicy`，扩展读取其 `timeoutMs` 时失败。[授权与排查](conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab)
 - 经本人授权，从官方 `chatgpt 26.1103.60933` 软件包提取 browser、chrome 组件，安装到 `~/.codex/plugins/cache/openai-bundled/` 对应新版目录，并将用户配置的浏览器可信服务路径指向新版；当前会话仍引用的旧版 `browser-service.mjs` 同步替换为官方新版。新版通过既有配置取得并传递网络策略，原权限设置保持。刷新本会话连接后，小红书导航、DOM 读取与页面截图均成功；随后本人手机扫码，通过官方工具点击页面空白处恢复页面活动后，网页显示登录成功并可读取收藏列表。系统 `chatgpt` 软件包仍为旧版；本轮没有重启共享 daemon，后续整包升级需要管理员认证。[恢复验证](command://local/2026-11-11-browser-policy-compatibility)
 - 本次恢复前的 `config.toml` 与旧 `browser-service.mjs` 保存在 `~/.local/state/lifekernel/browser-repair/2026-11-11/`，目录权限 `0700`。回退时恢复对应服务文件，并仅撤销用户配置中的本次服务路径变更，避免整份覆盖后续配置；备份和登录二维码不进入 Git。
