@@ -33,6 +33,23 @@ test('history and composer share one attachment through completion; refreshes jo
   assert.equal(calls, 3);
 });
 
+test('reentering a disconnected view creates a fresh attachment after its idle subscription may have expired', async context => {
+  const browser = new EventTarget();
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: browser });
+  context.after(() => { if (descriptor) Object.defineProperty(globalThis, 'window', descriptor); else Reflect.deleteProperty(globalThis, 'window'); });
+  const stream = new TurnStream('thread');
+  let calls = 0;
+  const load = async () => { calls++; return { thread: { id: 'thread' } } as ThreadResponse; };
+  stream.connect();
+  const previous = stream.resume(load); await previous;
+  stream.disconnect(); stream.connect();
+  const resumed = stream.resume(load); await resumed;
+  assert.notEqual(resumed, previous);
+  assert.equal(calls, 2);
+  stream.disconnect();
+});
+
 test('early command output and commentary survive a later item start, and persisted output replaces the live text', () => {
   let output = applyTurnItemEvent('item/commandExecution/outputDelta', { itemId: 'cmd', delta: 'first\n' });
   output = applyTurnItemEvent('item/started', { item: { id: 'cmd', type: 'commandExecution', command: 'fixture', aggregatedOutput: null } }, output);

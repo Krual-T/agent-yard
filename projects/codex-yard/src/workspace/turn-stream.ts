@@ -139,6 +139,7 @@ export class TurnStream {
   disconnect() {
     if (!this.listening) return;
     this.listening = false;
+    this.attachment = undefined;
     window.removeEventListener('message', this.receive);
     if (this.frame !== undefined) window.cancelAnimationFrame(this.frame);
     this.frame = undefined;

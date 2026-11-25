@@ -11,6 +11,8 @@ import type { publicPermissions } from '../../lib/permissions.ts';
 import type { ProviderSnapshot } from '../native/model-selection.ts';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { validPluginId, type PluginMention } from './output-types.ts';
+import { ThreadSubscriptions } from './thread-subscriptions.ts';
+import { conversationScope, pendingMessages } from './pending-messages.ts';
 
 type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
 export type FollowUpMode = 'queue' | 'steer';
@@ -42,6 +44,37 @@ type WorkspaceWindow = Window & {
   workbenchModelProviders(params: unknown): Promise<ProviderSnapshot>;
 };
 const host = window as unknown as WorkspaceWindow;
+const subscriptions = new Map<string, ThreadSubscriptions>();
+function threadSubscriptions(hostId: string) {
+  let value = subscriptions.get(hostId);
+  if (!value) {
+    value = new ThreadSubscriptions({
+      read: threadId => requestWorkspaceRpc(sendHostMessage, 'thread/read', { threadId, includeTurns: false }, { hostId }),
+      unsubscribe: threadId => requestWorkspaceRpc(sendHostMessage, 'thread/unsubscribe', { threadId }, { hostId }),
+      hasUnsentInput: threadId => {
+        const scope = conversationScope(threadId, hostId), atoms = browserAtoms();
+        const drafts = record(atoms['composer-prompt-drafts-v1']), files = record(atoms['yard-recovered-composer-files-v1'])[scope];
+        return !!String(drafts[scope] ?? '').trim() || !!drafts['unknown-delivery:' + scope] ||
+          Array.isArray(files) && files.length > 0 || pendingMessages.read(scope).length > 0;
+      },
+      onError: error => console.warn('Inactive conversation cleanup will retry.', error),
+    });
+    subscriptions.set(hostId, value);
+  }
+  return value;
+}
+export const retainThreadSubscription = (threadId: string, hostId: string) => threadSubscriptions(hostId).retain(threadId);
+window.addEventListener('message', event => {
+  if (event.source !== window || event.origin !== location.origin) return;
+  const message = record(event.data), hostId = typeof message.hostId === 'string' ? message.hostId : 'local';
+  const value = subscriptions.get(hostId);
+  if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected') value?.reset();
+  if (message.type === 'mcp-notification') value?.observe(message);
+  if (message.type === 'mcp-request') value?.observe(record(message.request));
+  if (message.type === 'persisted-atom-updated' && ['composer-prompt-drafts-v1', 'yard-recovered-composer-files-v1'].includes(String(message.key))) {
+    for (const cache of subscriptions.values()) cache.refresh();
+  }
+});
 
 export function sidebar(hostId = 'local', searchTerm?: string) {
   return host.workbenchStartupSidebar.load(hostId, searchTerm);
@@ -102,7 +135,8 @@ export async function listSubagents(parentId: string, hostId: string) {
 export { WorkspaceRequestError };
 
 export function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
-  const pending = requestWorkspaceRpc<T>(sendHostMessage, method, params, options);
+  const pending = threadSubscriptions(options?.hostId ?? 'local').request(method, params,
+    () => requestWorkspaceRpc<T>(sendHostMessage, method, params, options));
   if (method !== 'fs/writeFile') return pending;
   return pending.then(value => {
     if (typeof params.path === 'string') window.dispatchEvent(new CustomEvent('yard-workspace-file-saved', { detail: { path: params.path, hostId: options?.hostId ?? 'local' } }));

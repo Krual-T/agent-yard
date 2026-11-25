@@ -31,6 +31,11 @@ fake.threads.set(activeId, fixtureThread(activeId, root, { name: 'Loading fixtur
 fake.threads.set(otherId, fixtureThread(otherId, root, { name: 'Loading fixture B', turns: [
   fixtureTurn('other', [agentItem('answer-b', 'Previous response B')]),
 ] }));
+const cachedIds = Array.from({ length: 13 }, (_, index) => '00000000-0000-4000-8000-' + String(700 + index).padStart(12, '0'));
+for (const [index, id] of cachedIds.entries()) fake.threads.set(id, fixtureThread(id, root, {
+  name: 'Cache fixture ' + index, path: join(root, id + '.jsonl'),
+  turns: [fixtureTurn('cache-' + index, [agentItem('cache-answer-' + index, 'Cache response ' + index)])],
+}));
 let resume = gate(), activity = gate();
 const navigation = gate(), models = gate(), auxiliary = gate();
 let failResume = false;
@@ -61,14 +66,22 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.clock.install();
 const errors: string[] = [], checks: string[] = [];
 const requests: { method: string; params: Record<string, unknown> }[] = [];
+const inFlight = new Set<string>();
 const report: Record<string, unknown> = { renderer: 'React / reference 26.1013.40934', backend: 'synthetic 0.169.1', checks, errors };
 page.on('pageerror', error => errors.push(error.message));
-page.on('websocket', socket => socket.on('framesent', frame => {
-  const message = record(JSON.parse(String(frame.payload))), request = record(message.request);
-  if (typeof request.method === 'string') requests.push({ method: request.method, params: record(request.params) });
-}));
+page.on('websocket', socket => {
+  socket.on('framesent', frame => {
+    const message = record(JSON.parse(String(frame.payload))), request = record(message.request);
+    if (typeof request.method === 'string') { requests.push({ method: request.method, params: record(request.params) }); inFlight.add(String(request.id)); }
+  });
+  socket.on('framereceived', frame => {
+    const message = record(JSON.parse(String(frame.payload)));
+    if (message.type === 'mcp-response') inFlight.delete(String(record(message.message).id));
+  });
+});
 const count = (method: string, threadId = activeId, view?: string) => requests.filter(request => request.method === method &&
   request.params.threadId === threadId && (!view || request.params.itemsView === view)).length;
 const row = (id: string) => page.locator(`[data-app-action-sidebar-thread-id="local:${id}"]`).first();
@@ -143,6 +156,60 @@ try {
   await page.getByText('Fixture runtime unavailable', { exact: false }).first().waitFor();
   assert.ok(await page.getByText('Previous response A', { exact: true }).isVisible());
   checks.push('A runtime failure leaves persisted history readable.');
+
+  failResume = false;
+  await editor.fill('');
+  await until(() => inFlight.size === 0);
+  // A fresh page owns a fresh cache. The running thread remains subscribed
+  // after leaving its view, while a second page independently views cache 0.
+  await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + activeId));
+  await page.getByText('Previous response A', { exact: true }).waitFor();
+  const second = await browser.newPage({ viewport: { width: 800, height: 900 } });
+  second.on('pageerror', error => errors.push(error.message));
+  await second.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + cachedIds[0]));
+  await second.getByText('Cache response 0', { exact: true }).waitFor();
+  for (const [index, id] of cachedIds.entries()) {
+    await row(id).click();
+    await page.getByText('Cache response ' + index, { exact: true }).waitFor();
+    await until(() => count('thread/resume', id) > 0 && inFlight.size === 0);
+  }
+  await until(() => count('thread/unsubscribe', cachedIds[0]) === 1 && count('thread/unsubscribe', cachedIds[1]) === 1);
+  assert.equal(count('thread/unsubscribe', cachedIds.at(-1)!), 0);
+  assert.equal(count('thread/unsubscribe', activeId), 0);
+  assert.ok(await second.getByText('Cache response 0', { exact: true }).isVisible());
+  checks.push('Thirteen visited chats retain ten idle subscriptions, keep the visible and running chats, and release only this page\'s oldest two.');
+
+  await editor.fill('Retained cache draft');
+  const resumes = count('thread/resume', cachedIds[0]);
+  await row(cachedIds[0]!).click();
+  await page.getByText('Cache response 0', { exact: true }).waitFor();
+  await until(() => count('thread/resume', cachedIds[0]) === resumes + 1 && inFlight.size === 0);
+  await page.clock.fastForward(3 * 60 * 60 * 1000 + 1);
+  await until(() => cachedIds.slice(1, -1).every(id => count('thread/unsubscribe', id) >= 1));
+  assert.equal(count('thread/unsubscribe', cachedIds.at(-1)!), 0, 'unsent input protects a background chat');
+  assert.equal(count('thread/unsubscribe', cachedIds[0]), 1, 'reopened current chat is retained');
+  assert.equal(count('thread/unsubscribe', activeId), 0, 'background task stays subscribed');
+  assert.equal(fake.calls('turn/interrupt').length, 0);
+  await page.screenshot({ path: join(output, 'idle-cache-released.png') });
+  checks.push('Advancing the browser clock beyond three hours releases idle chats; reopening restores a fresh attachment without interrupting background work.');
+
+  await row(cachedIds.at(-1)!).click();
+  await page.getByText('Cache response 12', { exact: true }).waitFor();
+  assert.equal(await editor.innerText(), 'Retained cache draft');
+  await editor.fill('');
+  await row(cachedIds[0]!).click();
+  await page.getByText('Cache response 0', { exact: true }).waitFor();
+  fake.threads.get(activeId)!.status = { type: 'idle' };
+  active.status = 'completed';
+  fake.broadcast({ method: 'turn/completed', params: { threadId: activeId, turn: active } });
+  await delay(50);
+  await until(() => inFlight.size === 0);
+  await page.clock.fastForward(3 * 60 * 60 * 1000 + 1);
+  await until(() => count('thread/unsubscribe', activeId) === 1 && count('thread/unsubscribe', cachedIds.at(-1)!) === 1);
+  assert.ok(await page.getByText('Cache response 0', { exact: true }).isVisible());
+  assert.ok(await second.getByText('Cache response 0', { exact: true }).isVisible());
+  checks.push('Drafts survive cache expiry; clearing the draft and completing background work starts their three-hour idle periods, while both visible clients remain usable.');
+  await second.close();
   assert.deepEqual(errors, []);
   report.ok = true;
 } catch (error) {

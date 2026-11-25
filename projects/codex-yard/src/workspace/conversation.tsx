@@ -3,7 +3,7 @@ import * as React from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../native/turn-progress.ts';
-import { history, interruptTurn, markThreadRead, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, readTurnActivity, recoverConversation, replaceLatestMessage, resumeThread } from './host.ts';
+import { history, interruptTurn, markThreadRead, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, readTurnActivity, recoverConversation, replaceLatestMessage, retainThreadSubscription, resumeThread } from './host.ts';
 import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt } from './composer-input.ts';
@@ -166,6 +166,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   useEffect(() => {
     if (!view) return;
     const { stream } = view, { threadId: id, hostId } = stream;
+    const releaseSubscription = retainThreadSubscription(id, hostId);
     stream.connect();
     let current = true;
     let revision = 0;
@@ -272,7 +273,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     observeAttachment();
     void refresh();
     return () => {
-      current = false; unsubscribe(); stream.disconnect(); window.clearInterval(timer);
+      current = false; unsubscribe(); stream.disconnect(); releaseSubscription(); window.clearInterval(timer);
       window.removeEventListener('focus', foreground);
       window.removeEventListener('pageshow', foreground);
       window.removeEventListener('online', foreground);
