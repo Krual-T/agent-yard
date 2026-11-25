@@ -1,12 +1,12 @@
 ---
 type: Investigation
 title: ThinkPad Yard 与 SSH 间歇连接失败
-description: 2026年11月25日确认Yard订阅滞留与内存峰值触发SSH重启，20时43分部署订阅回收；记录构建触发oomd退出桌面及用户服务恢复
+description: 2026年11月25日确认内存峰值触发SSH重启，页面订阅回收已部署；21时11分复查38个空闲子智能体仍驻留，后台保留路径待定位
 tags: [thinkpad, yard, ssh, tailscale, oom]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T20:43:39+08:00
+  at: 2026-11-25T21:11:18+08:00
 sources:
   - id: connection-diagnosis
     resource: command://local/2026-11-25-yard-ssh-tailscale-diagnosis
@@ -36,6 +36,10 @@ sources:
     resource: command://local/2026-11-25-yard-idle-subscriptions-deployment
     author: agent:jarvis
     title: f25442fb部署结果、双入口资源核对、候选页面验证、oomd会话退出日志及sudo恢复用户服务
+  - id: live-reclamation-followup
+    resource: command://local/2026-11-25-yard-live-reclamation-followup
+    author: agent:jarvis
+    title: 42个加载会话的来源分类、38个空闲子智能体、默认60秒卸载试验及旧子会话取消订阅后95秒仍驻留
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
@@ -52,9 +56,9 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 - 15:12:38，内核明确记录 `chrome` 被 OOM 杀掉，`task_memcg=/system.slice/ssh.service`；同秒 `ssh.service` 记录 OOM 失败，15:12:40 重新监听 22 端口。服务策略对组内 OOM 的处理与 [systemd 官方说明](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#OOMPolicy=)一致。
 - `ssh.service` 还使用 `KillMode=process`；业务子进程能跨 SSH 主进程重启继续存活，需要按所属后端管理其生命周期。
 
-## 内存占用的上游根因
+## 资源滞留与已确认的故障传播
 
-追溯到的故障链为：**Yard 切换对话后保留后端订阅 → 空闲会话及工具持续占用资源 → 构建、搜索等内存高峰触发全机 OOM → 业务与 SSH 共用的资源组触发 `OOMPolicy=stop` → SSH 重启，Yard 同时受内存停顿和连接重置影响。** 以下证据分别覆盖资源滞留、突发负载与故障传播；各轮 OOM 的占用组成有所不同。
+已确认的故障传播为：**长期加载会话及工具抬高资源基线 → 构建、搜索等内存高峰触发全机 OOM → 业务与 SSH 共用的资源组触发 `OOMPolicy=stop` → SSH 重启，Yard 同时受内存停顿和连接重置影响。** 页面切换缺少取消订阅已核实并修复。21:11 按会话 `source` 复查发现，当前主要驻留对象为 38 个后台子智能体；此前将这批驻留主要归因于页面订阅，诊断范围不完整。后台子智能体的具体保留路径仍需定位，最新证据见后文。各轮 OOM 的占用组成有所不同。
 
 ### 诊断时 Yard 对话切换缺少后端取消订阅
 
@@ -83,7 +87,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 - **订阅层：** `thread/resume` 等操作建立当前客户端连接与会话的实时事件订阅；`thread/unsubscribe` 移除这一连接的订阅。正常持久对话的磁盘历史保留，再次打开可重新加载。任务执行状态与订阅关系分别管理。
 - **App 客户端层：** 无活跃视图、没有其他跟随窗口依赖、由本窗口持有事件流的可回收会话进入空闲跟踪。普通空闲候选最多保留 **10 个**（`D9t=10`），超过时按最早进入空闲的顺序取消订阅；候选空闲达到 **3 小时**（`T9t=108e5` 毫秒）也取消订阅。正在运行、存在未完成发送等需要保留的会话被排除。取消失败约 **15 秒**后重试。取消成功会将本地状态改为 `needs_resume`，并在符合条件时释放前端历史缓存。
-- **后端层：** 最后一个连接取消订阅或断开后，后端结合空闲状态和等待间隔自动卸载内存中的会话运行实例，回收会话所属工具资源。若还有订阅者或仍处于活跃状态，则继续保留。[当前在线文档](https://learn.chatgpt.com/docs/app-server#unsubscribe-from-a-loaded-thread)写明默认等待 **60 秒**，支持 `thread_unload_delay_secs`；本机 0.169.1 的默认等待值本轮没有单独计时测定，前述隔离试验使用显式 `0`。
+- **后端层：** 最后一个连接取消订阅或断开后，后端结合空闲状态和等待间隔自动卸载内存中的会话运行实例，回收会话所属工具资源。若还有订阅者或仍处于活跃状态，则继续保留。[当前在线文档](https://learn.chatgpt.com/docs/app-server#unsubscribe-from-a-loaded-thread)写明默认等待 **60 秒**，支持 `thread_unload_delay_secs`。最初的隔离试验使用显式 `0`；21:00 追加同一 0.169.1 可执行文件的默认参数试验，临时空闲会话取消订阅后 **60.151 秒**卸载，正式配置未修改。
 
 据此确定修复采用**有数量上限、有超时、保护活跃任务与其他客户端的空闲订阅回收**。诊断时 Yard 缺少这套空闲退出路径，持续存在的订阅会阻止后端进入无订阅回收条件。现已完成的实现与验证见下方。
 
@@ -167,6 +171,18 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 20:32 在 ThinkPad 运行完整构建，单独的用户 scope 设置 `MemoryHigh=1400M`、`MemoryMax=1800M`、`MemorySwapMax=0`，Go 内存软上限 `512MiB`、并发 `2`。前端编译已完成，生成未改动的原版启动资源时持续发生内存回收压力。**20:33:27**，`systemd-oomd` 记录用户服务资源组压力 **83.08% > 50%** 持续超过 **20 秒**，选择杀死 `user@1000.service/init.scope`；用户管理进程退出后，桌面和用户服务随之停止。该次构建退出码为 `137`。这次隔离没有覆盖上层 oomd 的连带回收，后续完整重构建应放在经过验证的外部环境，或先验证独立于桌面会话的资源组策略。
 
 汤少坤随后授权 sudo。20:41 前后已重新启动 `user@1000.service`，RustFS 自动恢复，`http://127.0.0.1:9000/health` 返回 **200**，用户服务无失败项。SSH 服务从 17:24:43 起持续运行，重启计数仍为 `27`，原 Yard 与共享 Codex 后端在此次退出期间均存活。原桌面会话已结束，ThinkPad 停在登录界面，仍需本人重新登录。私有[事故日志](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/build-session-incident.log)和[恢复检查](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/session-recovery.json)保留具体证据。
+
+## 21:11 实际回收复查：旧子智能体仍驻留
+
+汤少坤追问是否已经回收、是否已取消订阅。通过独立检查连接只读查询正式后端的 `thread/loaded/list` 和 `thread/read(includeTurns=false)`，**21:11:18** 仍有 **42 个**加载会话：**38 个空闲子智能体、3 个执行中的普通会话、1 个空闲普通会话**。38 个子智能体的来源均为 `source.subAgent.thread_spawn`，分属 18 个父会话；其中 31 个子会话的父会话已不在加载列表，5 个的父会话正在执行，2 个的父会话仍加载但空闲。31 个前述子会话最后更新时间均超过 3 小时，其中 30 个超过 24 小时；更新时间不等同于页面管理器的空闲计时。
+
+本次部署的订阅管理器只管理经该页面 `thread/start`、`thread/fork`、`thread/resume` 建立的订阅，后台子智能体的创建与保留涉及额外生命周期。全局加载数中的这 38 个子智能体没有因页面的 10 个普通空闲候选上限而批量释放。当前页面回收已部署，旧子会话的资源回收尚未完成。
+
+追加两项隔离试验，均使用正式后端同一 0.169.1 可执行文件、临时 `CODEX_HOME`，未发起模型请求，完成后清理临时后端：未设置卸载参数时，取消临时空闲会话订阅返回 `unsubscribed`，**60.151 秒**后卸载；新检查连接初始化、读取会话元数据后分别取消订阅，均返回 `notSubscribed`，这两步没有自动建立订阅。
+
+再选取一个父会话已不加载、超过一天未更新且当前空闲的旧子会话进行正式后端小试。检查连接起初返回 `notSubscribed`，经 `thread/resume(excludeTurns=true)` 建立本连接订阅，再取消时返回 **`unsubscribed`**。观察 **95 秒**后该子会话仍在加载列表，约 1.8 MB 的磁盘历史保留。此次只确认了检查连接的订阅取消成功；其他连接的订阅归属，以及后端子智能体生命周期是否另行保留实例，仍未查清。本轮没有批量取消这 38 个子智能体的其他订阅，没有强制卸载或停止后端。
+
+私有证据：[正式后端复查](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/live-reclamation-followup.json)、[来源及父会话分布](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/live-reclamation-sources.json)、[默认卸载计时](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/default-unload-probe.json)、[读取与订阅关系](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/read-subscription-probe.json)、[旧子会话小试](../../../projects/codex-yard/.local/idle-subscriptions-20261125/deployment/orphan-reclamation-probe.json)。下一步需要定位这些子会话与具体连接或后台所有者的关联，核对其退出流程，再确定处理方式。
 
 ## 后续处理建议，尚未实施
 
