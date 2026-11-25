@@ -1,13 +1,17 @@
 ---
 type: Decision Record
 title: DATGS 开发分支与交付约定
-description: 前后端以develop交付；11月24日开发机5000/5006已启动DARPA解析版本，配套PR待评审合入
+description: 前后端以develop交付；11月25日解析PR已rebase，源码与在线旧构建分开记录，5000/5006服务保持运行
 tags: [datgs, development, branches, workflow]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-24T22:59:08+08:00
+  at: 2026-11-25T16:24:56+08:00
 sources:
+  - id: parsing-rebase-20261125
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-rebase-20261125/rebase-state.json
+    author: agent:jarvis
+    title: 解析PR重放后的源码位置、验证、运行未变及云效核验
   - id: parsing-deployment-20261124
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json
     author: agent:jarvis
@@ -71,9 +75,19 @@ sources:
 
 常用更新命令为 `./scripts/dev.sh restart all --build`，默认前端 5000、API 5006。入口及运行状态属于开发机本地文件，不提交到子仓库；同目录 `scripts/AGENTS.md` 和帮助已同步。构建、重启前仍按通用规则检查任务与共享服务占用。四体裁此次合并与部署的实际版本、验证和遗留问题见[专报撰写 Team](../zhuanbao-writing-agent-team.md)。
 
+## 11月25日：rebase后的源码与运行版本
+
+按本人本次要求，前后端主题分支已rebase到各自最新 `develop` 并更新原PR。来源提交、两端基线、兼容修复及验证统一见[解析交付记录](knowledge-base-v2/darpa-parsing-migration-design.md#当前-pr-与-rebase2026-11-25)。本次没有合并或重启服务。
+
+后端PR的源码工作树改为 `/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-parsing-rebase-20261125`，分支仍为 `user/tangshaokun/darpa-parsing-parity`。原运行工作树 `/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-parsing-parity` 保持在rebase前的 `6fb249d2a32c563d107199c645ab6926897e2115` 并处于detached HEAD；该提交相对API启动时的 `ace93640` 仅增加检索投影说明，运行代码内容保持不变。隔离树新建独立 `.venv`，从已有缓存同步dev及dameng依赖，没有复制运行环境文件或修改业务库。
+
+前端源码仍在原 `darpa-parsing-parity` 工作树，已更新为PR最新提交；5000上的生产进程继续使用下节记录的 `490d336` 构建产物，Build ID仍为 `1A4qz8Xkq3Yt3J4j4RjPN`。源码HEAD与运行构建的来源应分开读取。
+
+核验API、解析/default worker、Beat及前端共5个进程的PID与启动令牌均与原回执匹配；5000页面、5006 OpenAPI和前端API代理均200。新结果在 `/home/tsk/projects/datgs/.dev/darpa-parsing-rebase-20261125/` 的 `runtime-unchanged.json` 与 `live-http-after-rebase.json`。服务维护仍先读原运行目录 `darpa-parsing-20261124/services.json`；新隔离源码及原运行树均保留，不回收。
+
 ## 11月24日：DARPA解析开发环境启动
 
-按本人要求，从两棵 `darpa-parsing-parity` 任务工作树启动本轮已推送的代码。当前运行位置如下，原主目录及其环境文件保留。
+11月24日按本人要求，从两棵 `darpa-parsing-parity` 任务工作树启动已推送的代码。启动时的目录与构建来源如下，原主目录及其环境文件保留；11月25日源码rebase后的运行区别见上节。
 
 | 服务 | 运行源码 | 提交与入口 |
 | --- | --- | --- |
