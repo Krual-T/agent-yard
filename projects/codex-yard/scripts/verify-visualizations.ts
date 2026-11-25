@@ -142,11 +142,11 @@ root.querySelector('#follow-up').addEventListener('click',()=>window.openai.send
     checks.push('Markdown image and reference syntax embed HTML from the document directory, split paragraphs around frames, and leave code literal');
     await embedded.getByRole('button', { name: '增加', exact: true }).click();
     await embedded.locator('#total').filter({ hasText: '90' }).waitFor();
-    const modes = preview.getByRole('group', { name: '文件显示方式', exact: true });
-    await modes.getByRole('button', { name: '源码', exact: true }).click();
+    const modes = preview.locator('.yard-file-toolbar');
+    await modes.getByRole('button', { name: 'View source', exact: true }).click();
     await preview.locator('.yard-source-file-text:visible').waitFor();
     assert.equal((await preview.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').replace(/\n$/, ''), markdown);
-    await modes.getByRole('button', { name: '预览', exact: true }).click();
+    await modes.getByRole('button', { name: 'View preview', exact: true }).click();
     await embedded.locator('#total').filter({ hasText: '90' }).waitFor();
     await preview.getByRole('region', { name: 'Report diagram', exact: true }).getByRole('button', { name: 'Expand visualization', exact: true }).click();
     await embedded.locator('#total').filter({ hasText: '90' }).waitFor();
@@ -170,8 +170,8 @@ root.querySelector('#follow-up').addEventListener('click',()=>window.openai.send
     await embedded.locator('#total').filter({ hasText: '90' }).waitFor();
     await page.getByRole('button', { name: 'New tab', exact: true }).last().click();
     await page.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
-    await page.getByRole('list', { name: 'Workspace files' }).getByRole('button', { name: 'notes', exact: true }).click();
-    await page.getByRole('list', { name: 'Workspace files' }).getByRole('button', { name: 'report.md', exact: true }).click();
+    await page.getByRole('treeitem', { name: 'notes', exact: true }).click();
+    await page.getByRole('treeitem', { name: 'report.md', exact: true }).click();
     await embedded.locator('#total').filter({ hasText: '90' }).waitFor();
     checks.push('Reopening Markdown and opening it through the right-side file browser restore the same HTML widget state');
     await page.setViewportSize({ width: 402, height: 874 });
@@ -185,7 +185,7 @@ root.querySelector('#follow-up').addEventListener('click',()=>window.openai.send
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await capture('04-markdown-embed-narrow');
     checks.push('Embedded HTML is visible in the 402px file preview without page overflow');
-    await page.getByRole('button', { name: 'Back to files', exact: true }).click();
+    await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
     await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
   }
   await page.setViewportSize({ width: 402, height: 874 });

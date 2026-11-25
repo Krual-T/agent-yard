@@ -1,4 +1,4 @@
-import { AtSign, Bot, Diff, Download, Folders, MessageSquare, MessageSquarePlus, SquareTerminal, Workflow } from 'lucide-react';
+import { AtSign, Bot, Diff, Folders, MessageSquare, MessageSquarePlus, SquareTerminal, Workflow } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -12,8 +12,7 @@ import { deleteQueuedSubmission, forkSidechat, listSidechats, resumeThread, send
   WorkspaceRequestError, type QueuedSubmission } from './host.ts';
 import { browserAtoms, writeAtom } from './host.ts';
 import { Outputs } from './outputs.tsx';
-import { OutputPreview } from './output-preview.tsx';
-import { attachmentOutput, outputFileUrl, type OutputFile, type OutputType, type PluginMention } from './output-types.ts';
+import { attachmentOutput, type OutputFile, type OutputType, type PluginMention } from './output-types.ts';
 import { SourcesPanel, SourcesSummary, useConversationSources } from './conversation-sources.tsx';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { conversationScope, pendingMessages } from './pending-messages.ts';
@@ -720,9 +719,6 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
           if (tab.tool.kind === 'new' && tab.tool.placeholder && !tab.tool.working) replaceTab(tab.id, { ...tab.tool, placeholder: false });
           else showTab();
         }}><WorkspaceIcon name="plus" /></button>
-        {tab.tool.kind === 'output' && <a aria-label="Download output" title="Download output" href={outputFileUrl(tab.tool.file, 'download', hostId)}>
-          <Download size={14} aria-hidden="true" />
-        </a>}
         <button type="button" className="yard-source-tool-expand" aria-pressed={expanded} aria-label={expanded ? 'Exit full screen' : 'Enter full screen'}
           title={expanded ? 'Exit full screen' : 'Enter full screen'} onClick={() => {
             setActiveSurface('tool');
@@ -758,7 +754,9 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
           hidden={!visible && !ownsImageComposer} inert={!visible && !ownsImageComposer} data-image-composer-owner={ownsImageComposer ? '' : undefined}>
           {tool.kind === 'iab' ? visible && <IabBrowserPanel sessionId={parentId} request={requestIabBrowser} /> :
             tool.kind === 'mcp-app' ? <McpAppTabContent app={tool.app} /> :
-            tool.kind === 'output' ? <OutputPreview file={tool.file} hostId={hostId} openFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ?
+            tool.kind === 'output' ? <WorkspaceFiles root={cwd || tool.file.path.slice(0, tool.file.path.lastIndexOf('/'))}
+              file={tool.file} hostId={hostId} onSelectFile={file => replaceTab(id, { kind: 'output', file })}
+              openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ?
             <DraftSidechat source={parentStream} promote={view => replaceTab(id, { kind: 'chat', view })} /> : tool.kind === 'chat' ?
             <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :

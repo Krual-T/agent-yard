@@ -1,12 +1,12 @@
 ---
 type: Technical Note
 title: DATGS Wiki 的生成链路、并发与冲突
-description: 区分11月24日午间构建链快照与晚间解析迁入、真实入库恢复；保留两轮Map、共享摘要及profile/Wiki分支的依据
+description: 记录11月25日Wiki批次失败与重试恢复；区分11月24日构建链快照与晚间解析迁入，保留两轮Map、共享摘要及profile/Wiki分支的依据
 tags: [datgs, ai4ss, wiki, concurrency, knowledge-base]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T23:37:53+08:00
+  at: 2026-11-25T16:26:07+08:00
 sources:
   - id: parsing-implementation-20261124
     resource: darpa-parsing-migration-design.md
@@ -131,6 +131,8 @@ sources:
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
+
+11月25日蓝藻开题报告在Wiki第3批抽取连续三次校验失败后进入`partial`，手动重试复用成功批次并完成发布。已查明结构校验反馈遗漏和`partial`不自动领取的机制，见[故障与恢复记录](wiki-map-retry-20261125.md)。
 
 ## 当前原文构建链（2026-11-24）
 

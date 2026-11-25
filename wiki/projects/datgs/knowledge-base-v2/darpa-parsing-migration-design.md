@@ -1,13 +1,17 @@
 ---
 type: Technical Design
 title: DARPA 解析流程迁入 DATGS 的技术设计
-description: 11月24日DARPA解析迁入已提交并在开发机启动，后端PR1127与前端PR1463指向develop，待评审合入
+description: 11月25日两端解析PR已rebase到最新develop，迁移与任务模式兼容修复通过，开发服务继续运行11月24日验证版本
 tags: [datgs, ai4ss, darpa, parsing, ocr, technical-design]
 status: draft
 generated:
   by: agent:jarvis
-  at: 2026-11-24T22:59:08+08:00
+  at: 2026-11-25T16:24:56+08:00
 sources:
+  - id: parsing-rebase-20261125
+    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-rebase-20261125/rebase-state.json
+    author: agent:jarvis
+    title: 本人要求rebase前后端并处理显性与隐性冲突后的提交、验证及PR状态
   - id: owner-request
     resource: conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72
     author: human:tang-shaokun
@@ -60,7 +64,7 @@ sources:
 | 界面入口 | 用户操作示例 | 对应代码 |
 | --- | --- | --- |
 | 资料 | 在空间中上传一篇论文PDF，保留原件并构建导读、知识卡片 | `OriginalLibrary / originals` |
-| 知识素材 | 将对话选段、手写笔记或Agent生成的文件保存为可复用材料 | `KnowledgeMaterials / materials` |
+| 知识素材 | 将对话选段、手写笔记或Agent生成的文件保存为可复用材料 | `SpaceKnowledge / materials` |
 
 知识素材仍在使用。本文此前“新原文、旧素材”的叫法混入了实现历史，现统一采用界面名称。名称依据前端固定提交中的`SpaceKnowledgeManager.tsx`与`KnowledgeSaveDialog.tsx`核实；此次称呼修正不改变解析设计。
 
@@ -69,6 +73,30 @@ sources:
 “1:1”的验收单位是同一份输入、同一有效配置和同一份上游实际产物：选用引擎、请求参数、Markdown、资产字节、分块正文及边界、父子关系、警告和错误类别应一致。两套产品的业务 ID、资源位置、任务标识和索引后端通过适配处理。模型的独立请求存在输出波动，精确比较使用已保存的真实响应，同时保留两端真实服务验收。
 
 本人确认“开始改，改之前同步最新代码”后，已完成前后端实现及定向验证。普通聊天附件、审验助手以及 Wiki 抽取算法是相邻消费者，本次处理它们因知识库解析结果变化而必须适配的契约。随后按本人要求提交推送、创建develop PR并启动开发机前后端，当前待评审合入，状态与证据见下节。
+
+## 当前 PR 与 rebase（2026-11-25）
+
+按本人本次要求使用 rebase 同步两端 `develop`。保留原主题分支 `user/tangshaokun/darpa-parsing-parity` 和两单 PR，以带明确旧提交校验的 `force-with-lease` 更新来源。执行期间前端又合入字体和知识抽屉更新，后端又合入 DOCX 大纲更新，均继续同步并定向验证。
+
+| 仓库 | 最终 develop 基线 | 已推送来源 | 云效核验 |
+| --- | --- | --- | --- |
+| 后端 PR1127 | `d981e09ed298d392c3e85f43ab36aa17dba5deb3` | `cd140604a6be56d31416f50d01b75ecfcd79d711` | 领先3、落后0，`NO_CONFLICT` |
+| 前端 PR1463 | `9ef4d0281f8d27111c3d8134b27224d97c9f4b0d` | `e41b9a4296446d59e962ef0c6ee8dcfe5fb0d121` | 领先4、落后0，`NO_CONFLICT` |
+
+两单目标仍为 `develop`，状态均为 `UNDER_REVIEW`，评审要求尚未满足，未合并。新来源已保留后端此前的检索投影说明提交。
+
+处理的兼容问题：
+
+- develop 已接入同一份解析 revision；保留后续写作迁移组成的唯一链，PG head 为 `20261124_0010`，DM head 为 `20261124_dm_0003`。迁移测试跟随全链 head，DM 解析增量离线检查范围明确截止解析 revision。
+- develop 的研究任务创建漏传 `assistant_mode`，实际触发 `NameError`；补齐创建入口传参及默认值。默认、极速、专业模式正确保存，临时对话沿用默认助手，学术项目拒绝不适用的通用模式且不落库。
+- 前端保留临时对话、历史记录、共享 `ProjectDialog`、项目概览及写作入口，同时恢复知识素材列表。素材管理页及设置入口继续移除，分组标题保持灰色，条目保持黑色，单个箭头紧邻文字；补回首页当前项目选中标记，更新受影响的组件测试和浏览器合同样例。
+- 最新 DOCX 大纲测试的异常文案断言被正式门禁拒绝。改为验证有效 DOCX 无标题样式时拒绝、同一段落补标题后可成功重试，并按规则整理该文件导入。
+
+本次后端共149个不同测试节点通过：模式创建、PG新旧库迁移、生产生命周期与运行上下文32项，配置恢复/原文解析/素材/权限/API消费者115项，新增DOCX大纲2项。前端236个不同用例最终通过：`tests/ai4ss` 139项、组件组合/状态/弹窗96项、知识抽屉1项；首次失败及定向复跑保留，重复节点不累计。AI4SS类型检查通过，受影响组件ESLint为0 error、7条warning，完整PR diff检查通过。后端正式commit profile检查全部145个PR文件通过，测试规则0 error。DM本次仅验证解析增量离线SQL，未验证DM真实在线全链升级。
+
+完整回执位于开发机 `/home/tsk/projects/datgs/.dev/darpa-parsing-rebase-20261125/`，包含 `rebase-state.json`、两端PR状态、测试和推送日志。后端定向用例与完整node IDs在新隔离树 `.test-impact/rebase-20261125/`；前序外部OCR/VLM/ASR、DARPA固定对照及长任务证据继续按下节记录复用，本次未重跑这些外部实验。
+
+此次仅更新PR来源，开发服务继续运行此前验证版本。后端PR源码移至 `/home/tsk/projects/datgs/worktrees/datgs-backend/darpa-parsing-rebase-20261125`；原运行树保持文件内容并脱离分支，避免rebase改动在线加载路径。前端源码已rebase，运行产物仍为原 `490d336` 构建。API、两个worker、Beat和前端PID及启动令牌与原回执相同，原Build ID未变；5000页面、5006 OpenAPI及前端API代理均200。当前运行位置和后续更新入口见[开发机记录](../development-workflow.md#11月25日rebase后的源码与运行版本)。
 
 ## 实施状态与验证（2026-11-24）
 
@@ -91,7 +119,7 @@ sources:
 
 ### 提交与开发机运行
 
-2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`；后端领先1个提交，前端完成侧栏及主题修正后领先3个提交，两端落后0个提交，没有合并冲突。当前均为 `UNDER_REVIEW`；尚待评审批准，未合并。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
+2026年11月24日已推送同名主题分支，创建[后端PR1127](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127)和[前端PR1463](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)，两单目标均由服务端核实为 `develop`；11月24日推送时后端领先1个提交，前端完成侧栏及主题修正后领先3个提交，两端落后0个提交，没有合并冲突。此后11月25日的来源提交与PR状态见本页当前rebase记录。前端评审人列表为空，CLI人员维护接口返回404；后端待汤少坤评审。
 
 本轮代码已从任务工作树启动。[开发机运行记录](../development-workflow.md#11月24日darpa解析开发环境启动)保存实际提交、5000/5006入口、专用worker、消息库隔离、历史迁移登记修正、数据数量及维护位置。
 

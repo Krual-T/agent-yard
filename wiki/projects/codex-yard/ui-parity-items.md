@@ -1,7 +1,7 @@
 ---
 type: Engineering Note
 title: Yard 原生对齐修复 Items
-description: 44项中43项已验收并上线本机8765，含流式消息块丢失修复；535项测试与无App真实CLI验收通过，运行3ffcfd1a，TeX编译待补
+description: 原44项中43项已验收上线，TeX编译待补；11月25日Item45已接入原版文件树、左右布局与单按钮工具栏，合入main待部署
 tags: [codex-yard, implementation, ui, parity, items]
 status: stable
 generated:
@@ -20,6 +20,14 @@ sources:
     resource: ui-parity-audit-20261123.md
     author: agent:jarvis
     title: 对话、侧栏、文件审查结论与隔离复现
+  - id: file-tree-followup-20261125
+    resource: conversation://codex/01a211b1-e81e-7031-9db2-d5f220128ed4
+    author: human:tang-shaokun
+    title: 更正参考为Codex App，指出右侧树与左侧文件正文缺失，要求排查原版复刻和字体细节
+  - id: native-file-tree-fix-20261125
+    resource: ../../../projects/codex-yard/.local/native-file-browser-20261125/report.md
+    author: agent:jarvis
+    title: 原版文件树修复c1d6d2a7及main集成c72634bd，桌面窄屏、546项测试和无App真实CLI验收通过，未部署
 ---
 
 本页是本轮修复的唯一任务清单，诊断依据保留在[审查记录](ui-parity-audit-20261123.md)及其详细报告。2026年11月23日，汤少坤要求全部记录为 item 并开始持续推进。Changes/change 继续排除。已存在的实现先验收再补缺口；观察项先核实触发条件。实现、验收、合入、上线分别记录，代码合入不代表正式服务已更新。
@@ -72,6 +80,19 @@ sources:
 | 42 | 已验收并上线 | 通用代码/文本查看、高亮、文件内查找、行定位和代码引用跳转。 |
 | 43 | 已验收并上线 | XLSX/PPTX显式编辑保存、版本冲突和失败恢复；工作簿/演示导出PDF；Word选区、页码与评论进入草稿。已核实该原生路径无Word正文编辑/DOCX导出接口。 |
 | 44 | 已验收并上线 | 已修复稀疏摘要清掉旧回复、恢复顺序、partial_answer分类和冷历史Work漏旧final；真实CLI同turn双回复六组及无App最终验收通过。 |
+| 45 | 已实现、验收并合入，待部署 | 直接接入固定原版文件树核心，右侧树保留展开与选中状态，左侧切换正文；支持调宽和窄屏浮层，Markdown默认渲染，源码切换收进文件工具栏；默认13px、字重400、行高28px、间距5px。 |
+
+## Item 45：文件树、正文布局与视觉细节
+
+2026年11月25日，汤少坤指出 Codex App 的右侧文件树会保留，点文件后正文显示在树左侧，文档直接渲染；同时觉得原版配色相近却更舒服，追问此前要求复用原版组件或实现方式是否落实。补查时 `WorkspaceFiles` 是自有一级目录列表，点文件通过 `hidden={!!file}` 隐藏列表并换成 `OutputPreview`，未接入原版 `BaseFileTree` 与文件编辑器侧树结构；配色沿用原版资源，交互结构存在明确偏差。
+
+固定原版默认文件树为13px、CSS字重400、每行28px、图标文字间距5px；修复前页面为13px、字重430、每行30px、间距8px。两者均以系统字体为基础，最终逐字形字体尚未测量。原版Markdown默认渲染，源码切换是工具栏单按钮；Yard此前额外增加“预览／源码”整行按钮。颜色、字号相近仍会呈现不同密度与层次。
+
+本机安装包与仓库固定资源 `26.1013.40934` 的文件树、右侧树、文本编辑器及共享CSS四个文件逐字节一致。11月23日的验收未覆盖本项，原44项的历史状态保留。原版运行夹具遇到浏览器CDP超时，未完成运行截图对照；排查依据见[文件区诊断](../../../projects/codex-yard/.local/file-ui-audit-20261125/report.md)。
+
+本人随后要求修复。产品提交 `c1d6d2a7` 直接复用固定资源中的 `qvt` 文件树核心与 `Jvt` 初始化，保留原版shadow DOM、文件图标、展开、键盘及虚拟滚动；自有适配层沿用现有host目录和搜索接口。文件树常驻右侧，正文在左侧切换，默认宽240px，可在200px至面板60%之间调节；窄面板用可收起浮层。实测默认字体族system-ui、13px、字重400、行高28px、间距5px。源码切换收进工具栏单图标，保留HTML状态、行号、下载和文档网络。
+
+已通过类型检查及546项测试；1440×1000浅色桌面和390×844暗色窄屏各17组界面检查通过，页面异常为0。真实CLI `agents_workbench/0.172.0` 验证Word（含大文件）、Excel、PPT、PDF、HTML、Markdown与CSV；干净导出并屏蔽桌面App安装和个人配置后，离线构建及SSH主机夹具9项验收通过。通过 `c72634bd` 集成到本地main，正式8765未更新或重启。截图、日志、平台边界及原版截图缺失限制见[修复验收报告](../../../projects/codex-yard/.local/native-file-browser-20261125/report.md)。
 
 ## 实施与验收记录
 

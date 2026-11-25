@@ -729,7 +729,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(request.method === 'HEAD' ? undefined : useGzip ? entry.compressed : entry.content);
         return;
       }
-      if (options.sourceWorkspace && /^\/source-chunks\/(?:(?:output-files|port-forwarding-view|document-network-worker)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i.test(path) &&
+      if (options.sourceWorkspace && /^\/source-chunks\/(?:(?:output-files|port-forwarding-view|document-network-worker|native-file-tree)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i.test(path) &&
           (request.method === 'GET' || request.method === 'HEAD')) {
         const chunk = join(projectRoot, '.local', path.slice(1));
         const cached = await rendererCache.load('source:' + chunk, () => readFile(chunk), true);
