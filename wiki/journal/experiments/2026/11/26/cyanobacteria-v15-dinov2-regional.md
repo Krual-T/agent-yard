@@ -1,12 +1,12 @@
 ---
 type: Experiment Record
 title: v1.5 Fold0冲分：DINOv2与区域KL合并训练
-description: 19:37核实已完成520/800步；Student TTA最佳58.85%在240步，同一v1.5验证标签较旧模型提高5.34个百分点，batch16继续训练
-status: draft
+description: 19:53完成800次成功更新；最佳Student TTA为240步58.85%，同一v1.5验证标签较旧模型提高5.34个百分点，完整检查点已核验
+status: stable
 tags: [cyanobacteria, segmentation, dinov2, regional-loss, slic]
 generated:
   by: agent:jarvis
-  at: '2026-11-26T19:37:42+08:00'
+  at: '2026-11-26T20:42:33+08:00'
 sources:
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
     author: human:tang-shaokun
@@ -27,6 +27,8 @@ sources:
 # v1.5 Fold0冲分：DINOv2与区域KL合并训练
 
 本人要求优先提高mIoU、争取80%。本轮只安排两项实验：已有权重的独立推理后处理，以及DINOv2加区域分布KL的合并训练。独立后处理已完成。首版训练18:27启动，记录到80次成功更新后，按本人提出的显存疑问及配置修改要求中断；保存的完整last为40步。完成核查和修订后，本人回复“开跑 我看到过程了”，18:53在3090 GPU1从官方reg4权重重新开始800步。本人随后改为“用16吧”：19:09将物理及有效batch由32降为16，从reg4的40步完整检查点续训，保留优化器、EMA、AMP和学习率进度，总预算800步。后续再做消融对照，80%是目标。
+
+本轮于19:53正常结束，完成800次成功更新，四路best和完整last均已保存。最终选中第240步Student四向TTA，mIoU为58.8516%，在同一v1.5验证标签下比旧Student的53.5070%提高5.3446个百分点。本轮尚未达到80%目标。
 
 ## 两项实验
 
@@ -66,20 +68,20 @@ reg4首次40步验证已完成：Student raw／TTA为38.4374%／38.7024%，Teach
 
 batch16恢复后的第80步Student raw／TTA为48.8504%／47.3720%，Teacher为29.4727%／29.0570%，当时人标曝光1920次、AMP跳步0。
 
-19:37实时核查：完整last已保存520次成功更新，调度器也为520；人标曝光8976次，AMP累计跳步1次，未消耗成功更新预算。GPU1整卡占用13,091MiB，约12.78GiB，利用率100%，物理16／累积1／有效16继续执行800步。
+19:37核查时，完整last已到520次成功更新，人标曝光8976次；运行中GPU1整卡占用13,091MiB，约12.78GiB。19:53完成800步，batch16续训阶段耗时43分54秒。20:42核查完整last：成功更新800、Adam状态步数800、调度器800、学习率归零，epoch完整；实际人标曝光13,456次，AMP跳步1次，该次额外曝光16张且未消耗成功更新预算。总控及训练清单均为success、退出码0，训练进程已退出，GPU1回落到15MiB。
 
-| 分支 | 第520步mIoU | 当前最佳mIoU | 最佳步数 |
+| 分支 | 第800步mIoU | 最佳mIoU | 最佳步数 |
 | --- | --- | --- | --- |
-| Student原图 | 49.4248% | 56.8961% | 240 |
-| Student四向TTA | 49.8290% | 58.8516% | 240 |
-| Teacher原图 | 50.5254% | 50.5254% | 520 |
-| Teacher四向TTA | 49.8208% | 49.8208% | 520 |
+| Student原图 | 51.3875% | 56.8961% | 240 |
+| Student四向TTA | 51.9330% | 58.8516% | 240 |
+| Teacher原图 | 51.5515% | 51.7243% | 680 |
+| Teacher四向TTA | 52.0330% | 52.0954% | 680 |
 
-最佳Student的权重文件实读确认step=240、prediction=tta、mIoU=58.8516%。相同43张v1.5验证标签下，旧Student TTA为53.5070%，本轮提高5.3446个百分点。最佳模型逐级IoU为[65.9044%,78.1949%,70.8659%,26.9969%,52.2958%]，逐级Precision为[78.5722%,84.0568%,86.5689%,32.3726%,88.4418%]。4级IoU由旧模型30.0255%提高至52.2958%，3级IoU由24.9653%提高至26.9969%，其Precision由27.8113%提高至32.3726%。Student在240步之后明显波动，训练区间平均损失从40步1.058降至520步0.410；当前保留240步best，继续原定800步预算。
+最佳Student的权重文件实读确认step=240、prediction=tta、mIoU=58.8516%。相同43张v1.5验证标签下，旧Student TTA为53.5070%，本轮提高5.3446个百分点。最佳模型逐级IoU为[65.9044%,78.1949%,70.8659%,26.9969%,52.2958%]，逐级Precision为[78.5722%,84.0568%,86.5689%,32.3726%,88.4418%]。4级IoU由旧模型30.0255%提高至52.2958%，3级IoU由24.9653%提高至26.9969%，其Precision由27.8113%提高至32.3726%。Student在240步之后波动，后续未刷新best，训练区间平均损失从40步1.058降至800步0.375；交付240步best，800步last用于完整恢复与后续分析。该成绩来自Fold0验证选模，其余折尚未执行本配方。
 
 ## 已完成检查
 
-初版实现为`925fce4fdd442aa9285e5d1828c9da3d9359259e`，batch32配置为`da3024acdec488e6aa6e12349c0fc894607aa507`，reg4修订为`18d3b414c3134052f4e6e68472438fb5241024f5`；当前batch16续训来源为`2e308952966790b07a01575c3c088e06e6d125d0`，均已快进集成至R740项目main。主工作区18份无关Luna修改逐字节保持。任务工作树保留供当前实验使用：`/home/tsk/projects/worktrees/cyanobacteria_mae/segmentation-regional-v15-20261126`，分支`user/tangshaokun/segmentation-regional-v15`。
+初版实现为`925fce4fdd442aa9285e5d1828c9da3d9359259e`，batch32配置为`da3024acdec488e6aa6e12349c0fc894607aa507`，reg4修订为`18d3b414c3134052f4e6e68472438fb5241024f5`；当前batch16续训来源为`2e308952966790b07a01575c3c088e06e6d125d0`，均已快进集成至R740项目main。主工作区18份无关Luna修改逐字节保持。任务工作树为`/home/tsk/projects/worktrees/cyanobacteria_mae/segmentation-regional-v15-20261126`，分支`user/tangshaokun/segmentation-regional-v15`；训练已结束且工作树干净，容器挂载核查因Docker套接字权限不足未完成，因此暂留工作树。
 
 CPU门禁255项通过、2项因训练环境没有scikit-image跳过、6项GPU测试未选中；现有图像处理环境另跑5项全部通过，包含上述两项SLIC。Ruff与差异检查通过。检查覆盖补边及梯度、区域分布/边缘/忽略像素、逐图Dice、完整训练入口、中断续训、成功步数完成边界、四份最佳权重重载及后处理合成端到端评分。已补充防护：不足配置预算不得记为成功；完成预算的检查点在恢复前拒绝继续更新。
 
@@ -119,10 +121,10 @@ batch16续训增加默认关闭的显式选项`allow_batch_size_change_on_resume
 
 R740材料目录：`/data1/tsk/cyanobacteria_mae/segmentation-regional-v15-20261126`。当前配置为`batch16-approved-resume-config.yaml`，启动参数为`batch16-command.json`，状态与日志为`batch16-run-state.json`、`batch16-training.log`。`batch16-resume-boundary.json`记录40步恢复边界，原检查点另存`batch32-step40-before-resume.ckpt`。`plan.json`为冻结划分，`experiment-preparation.json`保存原轮次、reg4初启及当前batch16续训的来源和本人授权。
 
-19:37进展快照为`progress-20261126T1937.json`；当前最佳为`dinov2-reg4-regional-fold0/best_student_fold0.pth`，逐次验证见同目录`metrics.csv`，完整恢复状态为`checkpoints/last.ckpt`。
+19:37进展快照为`progress-20261126T1937.json`，最终核验回执为`completed-result.json`；交付最佳为`dinov2-reg4-regional-fold0/best_student_fold0.pth`，逐次验证见同目录`metrics.csv`，完整恢复状态为`checkpoints/last.ckpt`。
 
 reg4最初batch32配置、启动参数和状态分别保留在`revised-reg4-approved-config.yaml`、`revised-reg4-command.json`、`revised-reg4-run-state.json`，日志为`revised-reg4-training.log`；`revised-reg4-resolved-probe.json`核查实际学习率和模型状态。`revised-reg4-cpu-gate.log`、`batch16-resume-cpu-gate.log`、`audit-*.log`保存检查证据。
 
 旧`approved-config.yaml`、`run-state.json`、`dinov2-regional-fold0/`保留首版被中断实验，旧总控退出码1对应人为中断后的预算未完成，未发生OOM。原`proposed-config.yaml`保留最初batch16提案。
 
-当前合并训练通过现有`cyanobacteria_mae.train`入口执行，输出在`dinov2-reg4-regional-fold0/`。reg4的batch32总控PID3607698、训练PID3607699已按本人要求停止；19:09的batch16续训总控PID3663968、训练PID3664008，已从40步恢复全部状态。后处理概率与原标签评分分别在`postprocessing-probabilities/`和`postprocessing-results/`，v1.5复评分为`old-student-v15-labels.json`。读取状态时结合真实进程、当前状态文件与训练`run_manifest.json`，保留每40步的四路验证及最佳权重，最终核实800次成功更新。
+合并训练通过现有`cyanobacteria_mae.train`入口完成，输出在`dinov2-reg4-regional-fold0/`。reg4的batch32总控PID3607698、训练PID3607699已按本人要求停止；19:09的batch16续训总控PID3663968、训练PID3664008在19:53正常结束。后处理概率与原标签评分分别在`postprocessing-probabilities/`和`postprocessing-results/`，v1.5复评分为`old-student-v15-labels.json`。20次验证、四路best及完整800步last均已保留。
