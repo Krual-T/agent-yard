@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T16:23:14+08:00'
+  at: '2026-11-26T16:32:04+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -21,6 +21,17 @@ sources:
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
   - resource: annotation/auto-annotation-pilot.md
+  - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
+    author: human:tang-shaokun
+    title: 本人说明按范围整体赋等级而非细致按颜色逐像素描绘，询问区域连贯性、自回归、DINOv2及区域损失
+  - resource: https://www.epfl.ch/labs/ivrl/research/slic-superpixels/
+    title: SLIC原作者说明颜色与空间联合聚类
+  - resource: https://github.com/facebookresearch/dinov2
+    title: DINOv2官方骨干与语义分割头
+  - resource: https://arxiv.org/abs/2112.01527
+    title: Mask2Former区域掩膜预测与masked attention
+  - resource: https://arxiv.org/abs/2105.15203
+    title: SegFormer分层Transformer与多尺度特征
 ---
 
 # 蓝藻分割研究
@@ -71,6 +82,18 @@ v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点
 本人随后指出360步未完成原定800步，并要求分析欠拟合。修正配方已于14:46累计完成800次成功更新，保留优化器、EMA、AMP与原800步学习率轨迹，累计fit45分07秒；Student最佳仍为360步原图49.19%、TTA52.86%，末次800步为39.91%／43.75%。同协议固定权重复测中，训练原图mIoU从77.44%升至84.88%，验证49.18%降至39.90%，验证损失0.570升至0.700，后半程呈现明显过拟合和跨日泛化差距，退步主要在0／4级。四路best、完整800步last、拟合复测与曲线均已保存，详见同一[实验记录](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md)。
 
 ## 标注与后续分析
+
+### 11月26日：按范围赋等级与预测连贯性
+
+本人说明，标注时会“一个范围视为某个等级”，不会细致地按颜色把每个像素单独描出。本人提出用DINOv2 ViT-B/14、SLIC超像素概率平均，以及SORD＋0.5 Dice之外的1/16分辨率区域分布KL损失。该说明记录本人的实际操作方式；区域的最小尺度、何种小块必须另分等级仍需结合样例确定。
+
+Jarvis当前建议按“局部范围的整体严重程度”理解这类监督：允许圈内颜色和纹理变化，同时在真实等级变化处保留边界。现有MiT-B3本身已使用Transformer上下文；DINOv2可以提供另一套预训练特征，区域连贯性还需要在解码或监督中体现。优先比较轻量多尺度分割头和区域一致性辅助监督；Mask2Former一次预测区域掩膜及类别，更贴近显式区域建模，可以作为后续对照。逐像素自回归会引入生成顺序和串行推理成本，当前建议排在这些并行方案之后。这些是方案判断，本轮未启动新训练或后处理实验。
+
+SLIC联合颜色与位置形成紧凑小块，与人工整体判级的范围可能不同；反光、波纹和真实细藻带需要分别观察。建议先复用已有Fold0权重及原43张冻结验证标签，对比原概率解码、轻度概率平滑、300／600块SLIC区域平均，报告实测mIoU、3级Precision、4级Recall和耗时，并检查预测小连通块面积与人工标签的差异。后处理只读取原图、预测概率及部署可获得的水域范围，人工验证标签用于评分。该对照记录每种后处理的实际收益，区域模型效果后续单独验证。
+
+AvgPool＋KL约束局部类别占比。例如同样一半1级、一半2级，左右各一大片与棋盘状交错可以得到同一分布损失；成片性需要另加区内一致性或由区域解码结构表达。在原SORD＋0.5 Dice上，0.2倍区域KL可作为待验证候选：真值先转成五通道one-hot，再与预测概率按有效水面像素池化；背景5、忽略255和全无效块分别屏蔽，按有效块归一化。区域一致性建议限定在同一人工等级的局部内部，保护跨级边界；当前同级分区可能含多个不相连块，不能直接将一个区域ID当作一个连续几何区域。边界模糊的样例可进一步评估降低边界监督权重，原人工标签继续保留。
+
+后续训练使用v1.5时，按日期隔离建立新快照，并分别记录标签版本与选模条件；已有216张／43张验证的成绩继续按原冻结口径解释。原图输入保持整图，DINOv2的patch尺寸整除要求可通过补边及输出还原处理。
 
 实际操作见[分割编辑器](annotation/segmentation-editor.md)、[区域判级参照](annotation/reference-stars.md)和[多人协作](annotation/multiuser.md)。水华、均匀绿水与RGB标签的适用范围见[标注口径研究](../../topics/computer-vision/bloom-definition-and-labeling.md)，五级评价定义见[有序分割指标](../../topics/computer-vision/ordinal-segmentation-metrics.md)。
 
