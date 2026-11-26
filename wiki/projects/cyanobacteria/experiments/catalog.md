@@ -6,7 +6,7 @@ tags: [cyanobacteria, experiments, reproducibility]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T14:50:00+08:00'
+  at: '2026-11-26T22:20:00+08:00'
 sources:
   - resource: ../classification.md
   - resource: ../segmentation.md
@@ -18,6 +18,8 @@ sources:
   - resource: ../../../journal/experiments/2026/11/25/cyanobacteria-classification-ignore-five.md
   - resource: ../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md
   - resource: ../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
+  - resource: ../../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md
+  - resource: ../../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md
 ---
 
 # 蓝藻实验总表
@@ -67,6 +69,8 @@ sources:
 | [重度区域Copy-Paste五折对照](../../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md) | 固定上行日期划分和SORD基线；供体仅来自当前折训练日期，seed42 | A100 80GB、batch32、五次40轮，正式运行37分03秒；重度Recall折均值40.03%→51.26%，mIoU30.06%→28.92%，当前建议保留原SORD基线 |
 | [v1.4整图Fold0监督／半监督对照](../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md) | 216张新日期五折，Fold0为173训练／43验证，984张未标池日期隔离后963张 | 3090整图两组40轮完成，验证mIoU纯监督41.03%／Teacher51.15%；实际更新239／2,439次，未标损失权重0时Student已52.81%；后续按本人要求先快速提点，其余折未启动 |
 | [v1.4 Fold0快速增强监督800步与退步核查](../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md) | 同一173训练／43验证，整图；独立纯监督239步／有效batch32、增强800步及修正800步／有效batch16，逐项保留配置差异 | 三组Student原图best为41.03%→43.09%→49.19%；修正版已完整800步，用时45分07秒，最佳仍在360步，TTA52.86%。训练拟合77.44%→84.88%、验证49.18%→39.90%，后半程过拟合；旧半监督热身365步原图52.81%另列，旧Teacher偏置54.96%仍为本折验证调参候选 |
+| [v1.5 Fold0 DINOv2与区域KL合并800步](../../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md) | v1.5冻结260张，217训练／43验证；整图1024×768，reg4全量微调 | 已完成800次成功更新；Student TTA最佳58.85%在240步，Teacher最佳52.10%在680步；原图最佳56.90%；仅Fold0 |
+| [v1.5 Fold0的3级误报诊断与400步对照](../../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md) | 同一217／43，A／B共用初值、batch16、400步、EMA0.97，B只关闭SORD类别权重 | 两组均已完成；Student TTA为55.67%／55.27%，原图为59.46%／56.03%；最高A原图比原800步最佳高0.61个百分点。原240步3级误报99.06%集中在8月24日；偏置探针60.10%仅作诊断 |
 | [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 
 二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](..)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
