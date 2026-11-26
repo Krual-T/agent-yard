@@ -19,7 +19,7 @@
 * [Yard 对话与文件的 Markdown 渲染回归](markdown-rendering.md) - Markdown图片引用可嵌入交互HTML，11月25日已部署本机，编写文档的主动配图规则已补入presentation-style；含Markdown行号切换及既有渲染修复
 * [Codex Yard 已停止的 React 迁移](react-migration-2026-10.md) - 10月28—30日React重建、审查及停止恢复原版快照的历史
 * [Yard 左侧对话列表启动耗时](sidebar-startup-performance.md) - 正式4dcd2295完整冷接管6.15–6.65秒，1秒目标待达成；11月19日启动输入卡片已对齐原版上线
-* [Yard 侧边对话与 Summary](sidebar-thread-tree.md) - 11月26日10:41已部署c318fc79：原生侧聊身份与父历史边界、首条消息初始化标题及后续自主改名；561项测试、两版CLI和正式HTTPS验收通过
+* [Yard 侧边对话与 Summary](sidebar-thread-tree.md) - 11月26日23:48正式8765已部署54774d0e：Outputs默认预览5项，超过显示Show more剩余数；GitHub main与CI同步完成
 * [Yard 左侧边栏开合与过渡动画](sidebar-toggle-performance.md) - 11月21日19:07手机侧栏82%推开布局与跟手滑动已部署8765，线上开合、左右拖动及草稿保留验收通过
 * [Yard 的 DS Super-agent 适配架构](superagent-architecture.md) - 以DS公开原型为首版功能基线，保留Router、并行Worker、订阅直通与主动研判，适配Yard执行宿主
 * [Yard 状态归属与后端复用](thread-state-ownership.md) - 后端状态归属、预热生命周期与重复项目；11月21日修复侧栏折叠漏看运行对话和长对话已读蓝点残留

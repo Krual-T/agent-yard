@@ -1,10 +1,30 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话与 Summary
-description: 11月26日10:41已部署c318fc79：原生侧聊身份与父历史边界、首条消息初始化标题及后续自主改名；561项测试、两版CLI和正式HTTPS验收通过
+description: 11月26日23:48正式8765已部署54774d0e：Outputs默认预览5项，超过显示Show more剩余数；GitHub main与CI同步完成
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
+- id: summary-outputs-requirement-20261126
+  resource: conversation://codex/01a2187c-2f50-72e0-93f5-4e9d6bd98cbb
+  author: human:tang-shaokun
+  title: 要求Summary的Outputs超过5项显示Show more及具体数量，并部署和同步GitHub
+- id: summary-outputs-verification-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/summary-outputs-20261126/verification/report.json
+  author: agent:jarvis
+  title: 隐藏App安装与个人Codex配置后，真实CLI0.172.0通过六组Outputs浏览器检查，类型检查和561项测试通过
+- id: summary-outputs-deployment-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/summary-outputs-20261126/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765部署54774d0e，保留共享daemon、定时任务、通知与原转发，HTTP及HTTPS资源核对通过
+- id: summary-outputs-online-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/summary-outputs-20261126/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS前端配合隔离CLI0.172.0与临时文件接口完成六组验收，页面异常为0
+- id: summary-outputs-github-20261126
+  resource: https://github.com/Krual-T/codex-yard/commit/48b24d6e04939f12b73ac7fe364607abedc448ad
+  author: agent:jarvis
+  title: 独立Yard仓库main发布五项Outputs预览，公开目录树与本地模块一致
 - id: native-sidechat-deployment-authorization-20261126
   resource: conversation://codex/01a213b4-5312-7153-9aed-c084759aaab7
   author: human:tang-shaokun
@@ -142,6 +162,14 @@ generated:
 本人认可调整后的样式，随后要求给侧边对话提供重命名工具，让它能自主改名。
 
 **2026-11-18 20:45，正式 8765 已部署 `3096b160`，347 项测试、独立界面与正式 HTTPS 验收通过。侧边智能体复用现有改名工具，新建时明确引导它在主题清楚后自主命名，并优先采用用户指定的名称。Summary 继续只保留一处原生 `Side chats`，点击在右侧打开，主区保留父对话；关闭、刷新和重启后的关系、历史与任务仍由 0.169.1 App Server 保存。**
+
+## Outputs 五项预览（2026-11-26）
+
+本人要求右上角 Summary 的 Outputs 默认最多显示5项，超过后显示 `Show more (剩余数量)`，完成后部署并同步最新代码到GitHub。现有组件已经按剩余项数生成按钮，原来的默认显示上限为50；本次只将 `src/workspace/outputs.tsx` 的初始上限从50改为5，沿用已有展开行为。
+
+实现提交 `54774d0e` 已合入本地 `main`。屏蔽桌面App与个人Codex配置后，类型检查及561项测试通过；独立真实CLI `0.172.0` 配合本机脚本响应通过六组浏览器检查：5项无按钮、6项显示 `Show more (1)`、展开并预览隐藏文件、展开后继续接收产出、刷新恢复5项、390px窄屏与键盘操作。页面异常为0。
+
+独立GitHub `main` 已发布 `48b24d6e`，目录树与上述Yard模块一致，[CI通过](https://github.com/Krual-T/codex-yard/actions/runs/45852040568)。23:48，待定时任务完成后，正式8765从 `ffde6cb2` 更新至 `54774d0e`，网页进程为2280137。共享CLI `0.169.1` 后端PID 2220244保持不变，4个定时任务及25条运行记录、通知订阅和3条转发规则的运行状态均保留。本机HTTP与正式HTTPS共12项静态资源逐字节匹配验收产物；部署回执、前后业务快照和回退来源保存在 `.local/summary-outputs-20261126/deployment/`。正式HTTPS加载发布的前端资源，浏览器内将API与WebSocket接到独立CLI `0.172.0` 和临时文件接口，重复上述六组界面检查全部通过，页面异常为0；此项检查的后端为隔离夹具，正式共享后端仍为 `0.169.1`。刷新已有Yard页面后运行新代码。
 
 ## 侧聊身份排查（2026-11-26）
 
