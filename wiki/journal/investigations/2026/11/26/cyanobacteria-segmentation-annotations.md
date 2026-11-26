@@ -6,7 +6,7 @@ status: stable
 tags: [cyanobacteria, segmentation, annotation, data-audit]
 generated:
   by: agent:jarvis
-  at: '2026-11-26T00:36:17+08:00'
+  at: '2026-11-26T16:23:14+08:00'
 sources:
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
     author: human:tang-shaokun
@@ -19,6 +19,7 @@ sources:
     title: 正式库只读事务盘点、按实际人工保存时间去重、可信快照及现有导出脚本核验
   - resource: ../../../../experiments/2026/11/24/cyanobacteria-185-losses-validation.md
   - resource: ../../../../../projects/cyanobacteria/annotation/version-visibility.md
+  - resource: cyanobacteria-segmentation-v15.md
 ---
 
 # 五级分割v1.4的216张可信人标合并与发布
@@ -26,6 +27,8 @@ sources:
 2026年11月26日本人说明又补充了分割标注，要求整理最新结果、排除杜的标注并统计数量。00:13:46—00:15:29（北京时间）在R740读取正式库并完成独立导出：当前在用五级版本合计 **216张可信人工保存，较上一轮185张新增31张**，覆盖19个采集日期，占1,200张原图的18%。最新人工保存时间为11月25日19:32:58。
 
 随后本人确认合并后命名为1.4。**v1.4 合并人工标注**于00:36:16在正式7860工作台上线，初始216张已标注、984张待复核；工作台可以选择该版本继续标注。两项数量合计1,200张，984为本轮未标注总池，按验证日期隔离后的训练数量另行计算。
+
+11月26日下午重新核查发现，下文按任务归属排除的3份qirz最新保存（#19、#22、#25）应当保留。v1.5已改按实际保存者合并、补回三张并转至tangshaokun，最新发布为260张已标注／940张待复核；见[v1.5来源与任务核查](cyanobacteria-segmentation-v15.md)。本页216／984记录原发布时点及既有实验冻结快照。
 
 ## 版本去重与来源筛选
 

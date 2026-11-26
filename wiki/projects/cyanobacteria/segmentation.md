@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T14:50:00+08:00'
+  at: '2026-11-26T16:23:14+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -17,6 +17,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md
   - resource: ../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md
   - resource: ../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md
+  - resource: ../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
   - resource: annotation/auto-annotation-pilot.md
@@ -42,6 +43,8 @@ sources:
 机制版场景专家与原图E0、MBAUNet对应不同输入范围和实验配方，按各自表格比较。V1/V2测试均已有历史使用，具体开发边界随各实验保留。
 
 ## 五级水面分割
+
+最新人工标注版本为11月26日16:21发布的 **v1.5：260张已标注、940张待复核**。相对最初v1.4的216张增加44张，其中41张为后续新增保存，3张为实际由qirz保存、仍归杜名下而漏筛的旧记录；这3张任务已转至tangshaokun。本人重新标注的25张原杜任务全部保留，筛选依据改为实际保存者。来源、任务归属与发布证据见[v1.5核查记录](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md)。下文既有Fold0实验继续使用当时冻结的v1.4／216张口径。
 
 当前标签为水面0—4级、背景5、忽略255。11月20日晚的DeepLab v1.2.1使用v1.2中88份人工保存标签全部训练，四种损失各40轮，使用末轮权重，对其余1,112张生成初稿；该轮验证与测试清单为空。
 
