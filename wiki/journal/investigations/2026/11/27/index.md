@@ -2,4 +2,4 @@
 
 ## 文档
 
-* [Pad 6 内存压力、Clash 被杀与 7860 断连排查](pad6-memory-pressure.md) - 11月27日确认低内存机制杀掉Clash；本人重启后system_server原生堆从4.14GiB降至约31MiB，具体泄漏函数待查
+* [Pad 6 内存压力、Clash 被杀与 7860 断连排查](pad6-memory-pressure.md) - 11月27日重启前系统原生堆4.14GiB，4.5小时后64—69MiB；Clash持续运行，7860规则停止，泄漏函数待查

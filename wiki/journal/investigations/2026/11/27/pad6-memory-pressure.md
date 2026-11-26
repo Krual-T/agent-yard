@@ -1,12 +1,12 @@
 ---
 type: Diagnostic Record
 title: Pad 6 内存压力、Clash 被杀与 7860 断连排查
-description: 11月27日确认低内存机制杀掉Clash；本人重启后system_server原生堆从4.14GiB降至约31MiB，具体泄漏函数待查
+description: 11月27日重启前系统原生堆4.14GiB，4.5小时后64—69MiB；Clash持续运行，7860规则停止，泄漏函数待查
 tags: [pad6, android, memory, clash, ssh, codex-yard]
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-27T01:05:44+08:00'
+  at: '2026-11-27T05:38:55+08:00'
 sources:
   - id: owner-report
     resource: conversation://codex/01a218c0-c6dd-72e0-81fb-34be50468194
@@ -24,6 +24,10 @@ sources:
     resource: s3://lifekernel/data/wiki/pad6/memory-pressure/2026-11-27/after-reboot-0105.json?versionId=527d6aa9-9fa3-4f59-80d1-a82ffc3aafda
     author: agent:jarvis
     title: 本人重启后01时04分41秒至01时05分44秒五次内存与低内存事件采样，按指定版本回读并经cmp核对
+  - id: recheck-0539-evidence
+    resource: s3://lifekernel/data/wiki/pad6/memory-pressure/2026-11-27/recheck-0539.json?versionId=6daaa973-063d-4a0d-bf78-72eeb78913b8
+    author: agent:jarvis
+    title: 重启约4.5小时后内存、Clash进程启动时间及低内存记录，按指定版本回读并经cmp核对
   - id: heap-profiling-reference
     resource: https://perfetto.dev/docs/data-sources/native-heap-profiler
     author: project:perfetto
@@ -76,6 +80,16 @@ Clash自动化现场仍为`state=visible`、`closeDeadlineUptime=0`，SSH保活�
 
 01:04:41—01:05:44，每约15秒采样一次，共5次。原生堆已分配量为27,599、26,854、26,816、27,398、27,495 KiB，约26.2—27.0 MiB；可用内存在1.56—1.75 GiB间波动，交换空间使用量始终为0。各次内核日志均无新的低内存杀进程记录。该观察覆盖重启后短时使用；长期积累的触发操作和增长速度仍待复现。
 
-Yard中的Pad转发仍停在原SSH错误状态，Pad本机7860没有监听。后续需重新启动现有规则，并在原使用条件下验证Clash、转发及系统原生堆的长期稳定性。本人执行了这次重启；助手尚未恢复转发或调整设置。
+01:03—01:05时，Yard中的Pad转发仍停在原SSH错误状态，Pad本机7860没有监听。后续需重新启动现有规则，并在原使用条件下验证Clash、转发及系统原生堆的长期稳定性。本人执行了这次重启；助手尚未恢复转发或调整设置。
 
-设备访问身份及Clash常驻机制入口见[设备与访问](../../../../../infrastructure/devices-and-access.md#pad-6-clash-常驻)。两份取证JSON均已按指定S3版本回读并逐字节核对；临时采样文件和本次MCP诊断隧道已清理。
+## 05:37—05:39，重启约四个半小时后复查
+
+本人再次询问当前状态。设备uptime约4小时35分钟，`system_server`仍为PID 1875。其原生堆已分配量先为70,966 KiB、后为65,702 KiB，约64.2—69.3 MiB；01:05的基线为26.2—27.0 MiB。当前已有开机初期与四个半小时后的对照，增长阶段及泄漏触发操作仍待后续多点取样定位。
+
+Clash主进程PID 3439、后台PID 4213均与01:03相同，`/proc`启动时间也保持在本次开机初期，表明这两个进程连续运行至此次复查。后台PSS约55 MiB。内核05:36:16记录了3个低优先级后台进程被低内存机制回收，优先级调整值为955—965；这次保留日志中的被杀对象没有Clash。自动化仍为`visible`，停止计时为0，开发者PSS统计设置仍为1。
+
+可用物理内存约1.0—1.2 GiB，交换空间约使用1.8—2.0 GiB／4 GiB。`dumpsys meminfo`显示系统内存状态为`normal`，压缩交换实际占用物理内存约0.52 GiB。按当次系统PSS输出，阅读应用`com.dragon.read`及两个附属进程合计约0.88 GiB，Chrome主进程及两个子进程合计约0.65 GiB。
+
+本次Yard只读快照中，Pad的7860规则为`stopped`，小新规则为`running`；Pad回环7860请求仍立即连接失败。助手没有启动或修改规则，本轮继续保留只读检查范围。
+
+设备访问身份及Clash常驻机制入口见[设备与访问](../../../../../infrastructure/devices-and-access.md#pad-6-clash-常驻)。三份取证JSON均已按指定S3版本回读并逐字节核对；初次诊断的临时采样文件和MCP诊断隧道已清理。
