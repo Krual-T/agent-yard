@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T16:32:04+08:00'
+  at: '2026-11-26T17:12:43+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -20,6 +20,7 @@ sources:
   - resource: ../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
+  - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md
   - resource: annotation/auto-annotation-pilot.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
     author: human:tang-shaokun
@@ -94,6 +95,8 @@ SLIC联合颜色与位置形成紧凑小块，与人工整体判级的范围可�
 AvgPool＋KL约束局部类别占比。例如同样一半1级、一半2级，左右各一大片与棋盘状交错可以得到同一分布损失；成片性需要另加区内一致性或由区域解码结构表达。在原SORD＋0.5 Dice上，0.2倍区域KL可作为待验证候选：真值先转成五通道one-hot，再与预测概率按有效水面像素池化；背景5、忽略255和全无效块分别屏蔽，按有效块归一化。区域一致性建议限定在同一人工等级的局部内部，保护跨级边界；当前同级分区可能含多个不相连块，不能直接将一个区域ID当作一个连续几何区域。边界模糊的样例可进一步评估降低边界监督权重，原人工标签继续保留。
 
 后续训练使用v1.5时，按日期隔离建立新快照，并分别记录标签版本与选模条件；已有216张／43张验证的成绩继续按原冻结口径解释。原图输入保持整图，DINOv2的patch尺寸整除要求可通过补边及输出还原处理。
+
+本人随后明确以提点为重心、争取80%mIoU，要求独立使用推理后处理，把DINOv2与区域KL合并为一次训练，代码检查完成后先确认配置。本轮已完成实现、255项CPU检查及3090整图容量短测，准备v1.5训练217张／验证43张、物理batch16、800次成功更新；截至17:12仍待本人确认，正式实验尚未启动。完整配置、#274验证标签修订、显存与续训检查见[实验准备记录](../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md)。
 
 实际操作见[分割编辑器](annotation/segmentation-editor.md)、[区域判级参照](annotation/reference-stars.md)和[多人协作](annotation/multiuser.md)。水华、均匀绿水与RGB标签的适用范围见[标注口径研究](../../topics/computer-vision/bloom-definition-and-labeling.md)，五级评价定义见[有序分割指标](../../topics/computer-vision/ordinal-segmentation-metrics.md)。
 
