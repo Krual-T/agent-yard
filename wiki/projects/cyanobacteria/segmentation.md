@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: 五级分割v1.5的43张验证图已入重标队列，Fold0最高候选为A原图59.46%；连接区域判级与二值分割历史
+description: v1.5前景六类与双头半监督已开跑，43张验证图待重标；连接Fold0候选、区域判级与二值历史
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-27T01:23:46+08:00'
+  at: '2026-11-27T02:14:04+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -22,6 +22,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md
+  - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md
   - resource: annotation/auto-annotation-pilot.md
   - resource: annotation/workspace.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
@@ -69,6 +70,8 @@ sources:
 三组使用v1.5冻结260张、217张训练／43张验证，按日期隔离，整图1024×768、seed42；验证日期为20250416、20250420、20250824。现有成绩来自同一Fold0反复选模，Fold1—4尚未执行新配方。v1.5修订过验证图#274：旧Student的同一预测按旧标签为52.8560%、按v1.5为53.5070%；DINOv2合并配方的58.8516%相对后者提高5.3446个百分点，保留新增人标、骨干及配方的共同变化。[标签重评分与800步训练](../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md)
 
 当前最高A原图的3级IoU为23.39%、4级IoU为61.57%；原800步TTA相应为27.00%、52.30%。A的主要收益来自4级，3级继续待改进。上述候选权重已保存并复评；截至这些实验记录，在线标注服务预测未更新。
+
+11月27日按本人要求启动前景六分类与DINOv2水面／等级双头的两组半监督对照。背景5单独学习，SORD仅覆盖水面0–4级，0级清水保留为前景。两组沿用冻结217／43张和日期隔离后的919张未标，整图、每流batch16、40轮，在3090 GPU1串行运行；已完成270项CPU检查与两组真实GPU反向／全验证短测，正式成绩待完成。配置继承范围、完整图像五级mIoU与水面内等级mIoU的区别见[前景半监督实验](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。
 
 ### 历史实验与已确认的机制
 
