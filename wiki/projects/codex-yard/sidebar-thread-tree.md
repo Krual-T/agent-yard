@@ -1,10 +1,22 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话与 Summary
-description: 11月26日恢复原生侧聊身份与父历史边界，首条消息初始化标题、模型后续改名；561项测试和两版CLI验收通过，已合入main，待更新正式服务
+description: 11月26日10:41已部署c318fc79：原生侧聊身份与父历史边界、首条消息初始化标题及后续自主改名；561项测试、两版CLI和正式HTTPS验收通过
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
+- id: native-sidechat-deployment-authorization-20261126
+  resource: conversation://codex/01a213b4-5312-7153-9aed-c084759aaab7
+  author: human:tang-shaokun
+  title: 本人明确要求部署原生侧聊身份与首条消息命名修复
+- id: native-sidechat-deployment-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-native-identity-20261126/deployment/deployment-result.json
+  author: agent:jarvis
+  title: 正式8765发布c318fc79，保留共享0.169.1后端、调度配置、通知订阅与转发状态
+- id: native-sidechat-online-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-native-identity-20261126/deployment/online-result.json
+  author: agent:jarvis
+  title: 正式HTTPS验证首消息标题、身份入历史、原生工具改名与关闭刷新恢复；拦截模型发送并归档验收对话
 - id: native-title-flow-requirement-20261126
   resource: conversation://codex/01a213b4-5312-7153-9aed-c084759aaab7
   author: human:tang-shaokun
@@ -152,7 +164,11 @@ generated:
 
 在屏蔽 `/usr/lib/chatgpt` 和个人 `.codex` 的独立环境中，类型检查、构建与561项测试全部通过。真实 CLI `0.169.1` 和 `0.172.0` 的 React 工作区，以及 `0.169.1` 的固定参考界面均通过生命周期验收：18次侧聊模型请求保留身份与边界；首条消息标题、模型发出改名调用、关闭重开、嵌套侧聊后台改名及后端重启后再次改名均通过。首发失败重试保留用户改名的界面检查也通过。模型响应来自本机脚本化 Responses 服务，验证范围为协议、指令到达与界面生命周期；真实模型的遵循体验在实际使用中检查。
 
-实现提交 `2869e92c` 已通过 `1cf6b455` 集成到本地 `main`，验收产物见来源 `native-sidechat-verification-20261126`。**正式8765服务尚未更新；更新后对新建侧聊生效，已有侧聊没有批量补写或改名。** 使用与复现入口见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。
+实现提交 `2869e92c` 已通过 `1cf6b455` 集成到本地 `main`，验收产物见来源 `native-sidechat-verification-20261126`。使用与复现入口见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。
+
+**2026-11-26 10:41，本人要求部署后，正式8765从 `49f0f2fb` 更新为 `c318fc79`，网页服务PID为1852429。刷新页面后，新建侧聊按上述身份与命名流程运行；已有侧聊没有批量补写或改名。** 共享App Server PID 2220244、CLI `0.169.1` 保持运行，4个定时任务配置及24条运行记录保持一致，2台设备的通知密钥和订阅保留，3条原有转发规则均保持停止。本机HTTP与正式HTTPS的12项静态资源检查通过，发布源目录和回退入口记录在来源 `native-sidechat-deployment-20261126`。
+
+正式HTTPS通过独立浏览器验证：首发创建一个持久子聊、首条消息成为保存的标题、完整开发者身份与父历史边界写入原生历史，MCP改名工具省略 `threadId` 时只修改调用它的子聊，标签与Summary同步且父标题保留；关闭重开和刷新后标题与附属关系保留。这轮线上验收拦截了实际模型发送，检查范围为生产界面、持久化与真实工具调用；此前18次脚本模型请求的检查结果保留原范围。两个验收用父子对话已归档，页面异常与清理错误均为0，详见来源 `native-sidechat-online-20261126`。
 
 ## 版本与字段
 
