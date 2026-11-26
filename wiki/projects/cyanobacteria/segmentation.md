@@ -21,6 +21,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md
+  - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md
   - resource: annotation/auto-annotation-pilot.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
     author: human:tang-shaokun
@@ -97,6 +98,8 @@ AvgPool＋KL约束局部类别占比。例如同样一半1级、一半2级，左
 后续训练使用v1.5时，按日期隔离建立新快照，并分别记录标签版本与选模条件；已有216张／43张验证的成绩继续按原冻结口径解释。原图输入保持整图，DINOv2的patch尺寸整除要求可通过补边及输出还原处理。
 
 本人随后明确以提点为重心、争取80%mIoU，要求独立使用推理后处理，把DINOv2与区域KL合并为一次训练。独立后处理已完成：旧43张冻结标签下原TTA52.8560%，5×5概率均值52.8970%，SLIC300／600为52.6410%／52.6786%，未见明显提点。首版训练在80次成功更新后按本人核查要求中断，确认骨干实际更新、整图补边及完整反向，低显存来自FlashAttention和梯度检查点。按本人要求修订为reg4全量微调、Batch Dice、ColorJitter／Blur／CutMix、骨干峰值1e-5／头部5e-4、60步预热，EMA自动爬坡且上限0.99；整图batch32反向短测通过。本人明确“开跑”后，18:53在3090 GPU1从官方reg4权重重新开始800步，v1.5训练217张／验证43张；本人随后改为batch16，19:09从40步完整检查点接续，保留优化器、EMA及原学习率进度，物理16／累积1／有效16。19:53正常完成800次成功更新、实际人标曝光13,456次、AMP跳步1次；完整检查点的优化器及调度器均已核实到800。Student TTA最佳58.85%在240步，较同一v1.5验证标签的旧Student53.51%提高5.34个百分点；Teacher TTA最佳52.10%在680步，末次800步Student／Teacher TTA为51.93%／52.03%，交付240步Student最佳权重。258项CPU检查通过，GPU1已释放，其余折尚未执行该配方。完整配置、#274标签修订、显存证据和最终产物见[本轮实验](../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md)。
+
+随后按本人明确配置，先完成240步Student的43张四向TTA诊断：预测3级中真值2／4级分别占33.97%／33.36%，99.06%的3级假阳性集中在2025-08-24；delta=−0.40的验证诊断mIoU为60.10%，Macro-MAE升至0.31，偏置未参与选模。A于21:13开始400步、batch16、Warmup40、EMA上限0.97的训练；B将在A完整结束后串行执行，触发“原SORD有加权”分支，只把SORD权重改为全1，区域KL保留0.20。A／B共用官方reg4加seed42解码头初值，CPU门禁261项通过；其余折未启动。完整诊断、日期表、探针、误报拼图与运行状态见[400步对照](../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md)。
 
 实际操作见[分割编辑器](annotation/segmentation-editor.md)、[区域判级参照](annotation/reference-stars.md)和[多人协作](annotation/multiuser.md)。水华、均匀绿水与RGB标签的适用范围见[标注口径研究](../../topics/computer-vision/bloom-definition-and-labeling.md)，五级评价定义见[有序分割指标](../../topics/computer-vision/ordinal-segmentation-metrics.md)。
 
