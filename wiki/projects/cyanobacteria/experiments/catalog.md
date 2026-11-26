@@ -6,7 +6,7 @@ tags: [cyanobacteria, experiments, reproducibility]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T01:15:16+08:00'
+  at: '2026-11-26T09:06:23+08:00'
 sources:
   - resource: ../classification.md
   - resource: ../segmentation.md
@@ -64,7 +64,7 @@ sources:
 | [185张三组损失与留出验证](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md) | 合并29份新增人标；129训练／56验证，日期隔离，seed42 | 三组batch32、各40轮完成；MAP mIoU为CE35.0807%／SORD38.7882%／EMD²36.4971%，完整七项指标见原记录 |
 | [185张整日期五折测试](../../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md) | 16日期，训练／内部验证／外层测试隔离；185张每图外层测试一次，seed42 | 三组共15次训练，batch32、各40轮；MAP mIoU折均值CE29.66%／SORD30.06%／EMD²28.39%，SORD训练拟合均值67.77%；合并混淆矩阵结果另列 |
 | [重度区域Copy-Paste五折对照](../../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md) | 固定上行日期划分和SORD基线；供体仅来自当前折训练日期，seed42 | A100 80GB、batch32、五次40轮，正式运行37分03秒；重度Recall折均值40.03%→51.26%，mIoU30.06%→28.92%，当前建议保留原SORD基线 |
-| [v1.4整图Fold0监督／半监督对照](../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md) | 216张新日期五折，Fold0为173训练／43验证，984张未标池日期隔离后963张 | 3090 GPU1串行两组40轮，当前纯监督在跑；整图1024×768、名义有效batch32，保留两组实际更新预算差异，暂不扩其余折 |
+| [v1.4整图Fold0监督／半监督对照](../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md) | 216张新日期五折，Fold0为173训练／43验证，984张未标池日期隔离后963张 | 3090整图两组40轮完成，验证mIoU纯监督41.03%／Teacher51.15%；实际更新239／2,439次，未标损失权重0时Student已52.81%，建议补等预算监督对照；其余折未启动 |
 | [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 
 二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](..)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。

@@ -1,12 +1,12 @@
 ---
 type: Experiment Record
 title: v1.4整图Fold0的SORD纯监督与在线半监督对照
-description: 216张重新冻结日期五折，Fold0为173训练与43验证，984张未标池隔离后963张；3090串行运行两组40轮
-status: draft
+description: 3090整图Fold0两组40轮完成，纯监督41.03%与Teacher51.15%；热身Student已52.81%，下一步建议补等更新预算监督对照
+status: stable
 tags: [cyanobacteria, segmentation, semi-supervised, sord, date-isolation]
 generated:
   by: agent:jarvis
-  at: '2026-11-26T01:22:26+08:00'
+  at: '2026-11-26T09:06:23+08:00'
 sources:
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
     author: human:tang-shaokun
@@ -16,7 +16,7 @@ sources:
   - resource: ../24/cyanobacteria-185-fivefold.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-26-segmentation-v14-fold0-ssl
     author: agent:jarvis
-    title: 216与984清单、全新日期五折、整图Teacher自检、CPU门禁及3090后台串行启动
+    title: 216与984清单、新日期五折、整图自检与两组40轮完成结果；09:05—09:06核对清单、逐轮指标及检查点
   - resource: command://ssh/hhu-lab-a100-zhoujunyu/2026-11-26-gpu-usage
     author: agent:jarvis
     title: 两张A100的进程账号、显存、20次利用率采样、ComfyUI队列与训练输出更新时间
@@ -28,7 +28,9 @@ sources:
 
 本人要求先完成Fold0纯监督40轮，再运行在线半监督40轮，检查3／4级表现后决定其余折。后续确认原始未标注池为984张、使用整图训练；最终训练位置为R740的RTX3090 GPU1，同时排查A100占用。
 
-**2026年11月26日01:15正式启动；01:22核查时纯监督已完成9／40轮，半监督等待前序成功。两组最终成绩尚未形成。** 总控PID73754，训练子进程PID73768。首次启动为核对batch与显存而中断，现场单独保留；本次两组从共同ImageNet初值重新开始。
+**2026年11月26日06:02两组40轮均成功完成。纯监督Student最佳mIoU为41.0266%，在线半监督Teacher为51.1486%，相差+10.1221个百分点。** 09:05—09:06核查两份运行清单、80行逐轮指标、验证记录和best／last检查点；进程已退出，GPU1显存降至15MiB。Fold1—4未启动。
+
+正式任务01:15启动。首次启动为核对batch与显存而中断，现场单独保留；本次两组从共同ImageNet初值重新开始。当前建议先补等更新预算的纯监督对照，再决定扩五折：半监督组在未标损失权重为0的第6轮，Student已达到52.8111%。后续比较同时考虑人标重复曝光、优化更新、EMA与伪标签项。
 
 ## 冻结输入与日期隔离
 
@@ -68,11 +70,44 @@ Teacher使用经典Mean Teacher的权重滑动平均机制，推理eval且无梯
 
 强增强brightness／contrast为0.25、saturation为0.2、hue为0，不做灰度；20%概率轻量GaussianBlur。相同CutMix供体和矩形同步处理强图、Teacher概率、水面和熵掩码。两个损失分开反向传播，在同一次参数更新前累计，以降低整图显存峰值。
 
+## Fold0完成结果
+
+以下使用相同43张人工验证图、整图MAP解码，按整套像素混淆矩阵计算。两组各自按验证mIoU选择best；这是本折验证选模成绩，未额外设独立测试集。
+
+| 项目 | 纯监督Student | 在线半监督Teacher |
+| --- | ---: | ---: |
+| best轮 | 40 | 14 |
+| mIoU | 41.0266% | 51.1486% |
+| Macro-MAE | 0.479891 | 0.378131 |
+| QWK | 0.787316 | 0.840253 |
+| 严重错级率SMR | 3.0724% | 1.8509% |
+| best时成功更新 | 239 | 853 |
+| 完成轮数／总成功更新 | 40／239 | 40／2,439 |
+| 总人标曝光／未标曝光 | 6,920／0 | 38,520／38,520 |
+| 阶段起止（北京时间） | 01:15:16—01:43:34 | 01:43:34—06:02:46 |
+| 含启动开销耗时 | 28分17秒 | 4小时19分12秒 |
+
+串行总耗时4小时47分30秒。两组80轮指标均为有限值，日志无OOM或异常回溯，退出码均为0。名义计划240／2,440次更新，AMP实际成功次数分别为239／2,439。
+
+| 等级 | 纯监督IoU | Teacher IoU | 纯监督Recall | Teacher Recall |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 25.53% | 45.53% | 30.80% | 51.67% |
+| 1 | 65.08% | 75.63% | 82.52% | 88.05% |
+| 2 | 61.74% | 69.77% | 71.34% | 78.20% |
+| 3 | 18.47% | 21.96% | 46.61% | 50.57% |
+| 4 | 34.31% | 42.86% | 42.78% | 51.94% |
+
+3级IoU／Recall分别提高3.49／3.97个百分点，4级提高8.55／9.15个百分点；3级IoU仍为五类最低。最佳Teacher的伪标签0—4级占比为29.39%、30.71%、28.46%、7.08%、4.36%，水面保留比例55.00004%，3／4级均保留有效伪标签。
+
+训练曲线还提供两个后续判断依据：第11轮未标损失权重仍为0时，Teacher已达50.6104%；第14轮权重0.05时取得51.1486%，比前者高0.5383个百分点；第40轮Teacher回落至49.4093%。Student全程最高52.8111%出现在第6轮、365次更新、未标损失权重0。下一步建议保持本折清单和初值，补齐相同采样与更新预算的监督对照，再测EMA与未标KL各自带来的变化。该建议尚未执行。
+
 ## 实测与代码交付
 
 RTX3090每卡24GiB。10次成功参数更新＋43张完整验证的自检耗时90.89秒，监督和无监督损失有限，水面通过比例为55.00004%；已查看对齐拼图。batch2每流的PyTorch峰值已分配12,774MiB、已预留13,848MiB。另测尾部batch3每流，1次更新＋完整验证成功，峰值已预留19,608MiB，约19.1GiB。这里“已预留”指进程已经占住的张量与缓存显存。
 
 最终CPU门禁234项通过、6项GPU回归按项目规则排除；实际GPU自检另行完成。Ruff与`git diff --check`通过。源码`1487c81ff7cd17e16a52c4ee605173cdadfa795e`已快进合入R740本地main，主工作区既有18项Luna改动保留；开发工作树已回收，运行使用独立固定源码快照。
+
+正式运行清单记录的PyTorch峰值已预留显存为纯监督19,924MiB、半监督19,896MiB，均约19.4GiB；对应已分配峰值为18,372.59与18,653.73MiB。实际物理batch、累积与16-mixed配置保持上表不变。
 
 | 新增／修改文件 | 用途 |
 | --- | --- |
@@ -97,7 +132,7 @@ RTX3090每卡24GiB。10次成功参数更新＋43张完整验证的自检耗时9
 
 R740运行根：`/data1/tsk/cyanobacteria_mae/segmentation-v14-fold0-ssl-20261126/`。
 
-启动命令为`bash /data1/tsk/cyanobacteria_mae/segmentation-v14-fold0-ssl-20261126/run.sh`，启动器脱离SSH后台执行；该文件固定GPU1与参数，`run.py`只顺序启动两组。总控PID73754；当前子进程和阶段以`serial-state.json`为准。Fold1—4不会自动启动。
+启动命令为`bash /data1/tsk/cyanobacteria_mae/segmentation-v14-fold0-ssl-20261126/run.sh`，启动器脱离SSH后台执行；该文件固定GPU1与参数，`run.py`只顺序启动两组。总控PID73754、监督子进程73768与半监督子进程169601均已退出；`serial-state.json`记录success。Fold1—4未启动。
 
 - `splits/v14_216_date_5fold.json`：完整新名单、日期、修订号、等级像素与未标池身份。
 - `dataset/`、`unlabeled/`、`imagenet-initialization-5channel.pt`：216张人标导出、984张RGB／水面ROI及共同初值。
@@ -107,7 +142,7 @@ R740运行根：`/data1/tsk/cyanobacteria_mae/segmentation-v14-fold0-ssl-2026112
 - `startup-verification.json`：01:22核查快照，总控与训练进程存活，已完成9轮且指标有限；GPU1当时占用20,331MiB、利用率87%。
 - `a100-usage.json`：其他账号进程、20次利用率与队列／训练输出证据，按上述采样时间解释。
 - `supervised/`与`semi-supervised/`：每轮`metrics.csv`、`validation.jsonl`、`run_manifest.json`、best／last完整检查点，以及`best_sup_fold0.pth`／`best_teacher_fold0.pth`。
-- 两组成功后自动生成`comparison.json`、`comparison.csv`、`comparison.md`，包含各自best轮、整体mIoU、0—4级IoU／Recall、Macro-MAE、QWK和实际更新数。
+- 已生成`comparison.json`、`comparison.csv`、`comparison.md`，包含各自best轮、整体mIoU、0—4级IoU／Recall、Macro-MAE、QWK和实际更新数。
 - `interrupted-initial-start/`：此前未完成的启动现场，保留独立中断说明，未计入正式比较。
 
-后续成绩以两组成功完成的运行文件核实，再更新本页和分割入口；当前不扩展其余折。
+09:06已将对比表与最终运行状态复制到LifeKernel的`tmp/segmentation-v14-fold0-ssl-20261126/`便于本地核对，权重和完整日志仍在R740运行根。当前交付完成，等待本人核对本折成绩后再决定后续实验。
