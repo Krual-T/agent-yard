@@ -211,7 +211,8 @@ try {
   assert.equal(await page!.locator('#app-shell-sidebar .yard-thread-disclosure').count(), 0);
   assert.equal(await page!.locator('#app-shell-sidebar .yard-thread-branch').count(), 0);
   await openSummary(parent.id);
-  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 0, 'Empty parents have no Side chats section');
+  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), sourceWorkspace ? 1 : 0,
+    'The React Summary keeps Side chats visible for an empty parent');
   await page!.getByRole('button', { name: /summary|摘要|概要|总结/i }).last().press('Enter');
   await page!.waitForFunction(summaryPainted, false);
   await page!.waitForTimeout(350);
@@ -221,8 +222,19 @@ try {
   await page!.waitForTimeout(300);
   assert.equal(childReads(), before, 'A hidden Summary does not read children after focus');
   await openSummary(parent.id);
-  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 0);
+  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), sourceWorkspace ? 1 : 0);
   checks.push('Native sidebar rows have no wrapper or disclosure; the original Summary lazily loads sidechats');
+
+  if (sourceWorkspace) {
+    await capture('00-empty-sidechats');
+    await summary().getByRole('button', { name: 'New side chat', exact: true }).click();
+    await page!.getByRole('complementary', { name: 'Side chat', exact: true }).getByRole('textbox').waitFor();
+    assert.equal(requests.filter(request => request.method === 'thread/fork').length, 0);
+    await closeSidechat();
+    await openSummary(parent.id);
+    await summary().getByRole('button', { name: 'New side chat', exact: true }).waitFor();
+    checks.push('Empty Summary retains Side chats and its plus opens a local draft without creating a backend child');
+  }
 
   await openSidechat();
   if (sourceWorkspace) {
@@ -230,7 +242,8 @@ try {
     assert.equal((await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
     await closeSidechat();
     assert.equal((await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
-    await openSidechat();
+    await openSummary(parent.id);
+    await summary().getByRole('button', { name: 'New side chat', exact: true }).click();
     renameTo = '🩺 Sidechat named by its agent'; renameWait = initialTitleGate;
     await page!.getByRole('textbox').last().fill('SIDECHAT_REPLY');
     await page!.getByRole('textbox').last().press('Enter');
@@ -386,8 +399,10 @@ try {
   await openSummary(parent.id);
   await app!.control.request('thread/archive', { threadId: id }, { mutating: true });
   await row(id).waitFor({ state: 'hidden' });
-  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), 0);
-  checks.push('Archiving the only child removes the native section');
+  assert.equal(await summary().getByText('Side chats', { exact: true }).count(), sourceWorkspace ? 1 : 0);
+  if (sourceWorkspace) await summary().getByRole('button', { name: 'New side chat', exact: true }).waitFor();
+  checks.push(sourceWorkspace ? 'Archiving the only child retains the Side chats heading and creation button'
+    : 'Archiving the only child removes the native section');
   assert.deepEqual(errors, []);
   const sidechatRequests = modelRequests.slice(1);
   assert.ok(sidechatRequests.length >= 6);
