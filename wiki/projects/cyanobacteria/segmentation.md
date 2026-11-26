@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T14:26:45+08:00'
+  at: '2026-11-26T14:50:00+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -65,7 +65,7 @@ sources:
 
 v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点评测保留为[历史实验](annotation/auto-annotation-pilot.md)。在线人工保存数量按实际版本读取。
 
-本人随后指出360步未完成原定800步，并要求分析欠拟合。14:21已从完整360步检查点恢复修正配方，保留优化器、EMA、AMP与原800步学习率轨迹，目标累计800次成功更新；14:26已验证到440步。固定360步Student的训练／验证原图mIoU为77.44%／49.18%，后半程训练和拟合诊断继续执行，结果接续同一[实验记录](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md)。
+本人随后指出360步未完成原定800步，并要求分析欠拟合。修正配方已于14:46累计完成800次成功更新，保留优化器、EMA、AMP与原800步学习率轨迹，累计fit45分07秒；Student最佳仍为360步原图49.19%、TTA52.86%，末次800步为39.91%／43.75%。同协议固定权重复测中，训练原图mIoU从77.44%升至84.88%，验证49.18%降至39.90%，验证损失0.570升至0.700，后半程呈现明显过拟合和跨日泛化差距，退步主要在0／4级。四路best、完整800步last、拟合复测与曲线均已保存，详见同一[实验记录](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md)。
 
 ## 标注与后续分析
 

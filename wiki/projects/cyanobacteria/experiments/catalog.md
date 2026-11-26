@@ -6,7 +6,7 @@ tags: [cyanobacteria, experiments, reproducibility]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T14:14:31+08:00'
+  at: '2026-11-26T14:50:00+08:00'
 sources:
   - resource: ../classification.md
   - resource: ../segmentation.md
@@ -66,7 +66,7 @@ sources:
 | [185张整日期五折测试](../../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md) | 16日期，训练／内部验证／外层测试隔离；185张每图外层测试一次，seed42 | 三组共15次训练，batch32、各40轮；MAP mIoU折均值CE29.66%／SORD30.06%／EMD²28.39%，SORD训练拟合均值67.77%；合并混淆矩阵结果另列 |
 | [重度区域Copy-Paste五折对照](../../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md) | 固定上行日期划分和SORD基线；供体仅来自当前折训练日期，seed42 | A100 80GB、batch32、五次40轮，正式运行37分03秒；重度Recall折均值40.03%→51.26%，mIoU30.06%→28.92%，当前建议保留原SORD基线 |
 | [v1.4整图Fold0监督／半监督对照](../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md) | 216张新日期五折，Fold0为173训练／43验证，984张未标池日期隔离后963张 | 3090整图两组40轮完成，验证mIoU纯监督41.03%／Teacher51.15%；实际更新239／2,439次，未标损失权重0时Student已52.81%；后续按本人要求先快速提点，其余折未启动 |
-| [v1.4 Fold0快速增强监督800步与退步核查](../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md) | 同一173训练／43验证，整图；对照独立纯监督239步／有效batch32、新800步及修正360步／有效batch16，逐项保留其余配置差异 | 三组Student原图best为41.03%→43.09%→49.19%；修正TTA52.86%、用时20分27秒。旧半监督热身Student365步原图52.81%另列；旧Teacher TTA52.78%，偏置校准54.96%单列为验证调参候选 |
+| [v1.4 Fold0快速增强监督800步与退步核查](../../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md) | 同一173训练／43验证，整图；独立纯监督239步／有效batch32、增强800步及修正800步／有效batch16，逐项保留配置差异 | 三组Student原图best为41.03%→43.09%→49.19%；修正版已完整800步，用时45分07秒，最佳仍在360步，TTA52.86%。训练拟合77.44%→84.88%、验证49.18%→39.90%，后半程过拟合；旧半监督热身365步原图52.81%另列，旧Teacher偏置54.96%仍为本折验证调参候选 |
 | [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 
 二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](..)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
