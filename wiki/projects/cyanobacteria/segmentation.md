@@ -6,7 +6,7 @@ tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T11:33:00+08:00'
+  at: '2026-11-26T12:43:24+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -61,7 +61,7 @@ sources:
 
 随后按本人要求完成v1.4的Fold0纯监督与在线半监督对照，使用1024×768整图。新日期五折的Fold0为173张训练／43张人工验证，984张未标池按验证日期隔离后剩963张；3090 GPU1串行两组40轮，于11月26日06:02结束。验证best mIoU为纯监督41.03%、Teacher51.15%，3／4级IoU分别18.47%→21.96%、34.31%→42.86%。半监督组在人标重复曝光与更新预算上更高，未标损失权重0的第6轮Student已达52.81%。完整结果、机制与运行入口见[本轮实验](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md)，其余折尚未启动。
 
-本人随后明确优先最快提高mIoU，暂停归因对照，完成[800步快速增强监督与解码校准](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md)：同一Fold0、整图batch8／累积2／有效16，增强、CutMix、平滑权重及EMA，3090 GPU1用时33分04秒，Student／Teacher最佳TTA分别45.51%／43.36%。已有Teacher四向TTA为52.78%，再用3级偏置1.0得到54.96%的本折验证调参成绩，未达56%目标。该候选4级Recall升至81.86%，3级Recall降至19.92%；保留逐级取舍，待折外确认，在线服务预测未更新。
+本人随后明确优先最快提高mIoU，完成[800步快速增强监督与后续退步核查](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md)：同一Fold0、整图batch8／累积2／有效16，增强、CutMix、平滑权重及EMA，3090 GPU1用时33分04秒，Student／Teacher最佳TTA分别45.51%／43.36%。本人质疑退步后，核查确认批内Dice和BatchNorm受物理batch影响；360步对照中，关闭新增增强后Student TTA为44.13%，再恢复物理2／累积8后为52.86%、原图49.19%，后者用时20分27秒，权重已保存。旧Student原图52.81%仍高3.62个百分点，旧半监督损失权重0时也会通过未标前向更新BN，完整条件见实验记录。已有Teacher TTA为52.78%；其3级偏置1.0的54.96%单列为本折验证调参候选，3级Recall降至19.92%，待折外确认。当前保留物理2／累积8作为准确率基线，在线服务预测未更新。
 
 v1.3最初的GPT五图预标已由上述DeepLab结果覆盖，旧预标和试点评测保留为[历史实验](annotation/auto-annotation-pilot.md)。在线人工保存数量按实际版本读取。
 
