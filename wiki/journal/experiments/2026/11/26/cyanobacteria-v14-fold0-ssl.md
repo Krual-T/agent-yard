@@ -1,12 +1,12 @@
 ---
 type: Experiment Record
 title: v1.4整图Fold0的SORD纯监督与在线半监督对照
-description: 3090整图Fold0两组40轮完成，纯监督41.03%与Teacher51.15%；热身Student已52.81%，下一步建议补等更新预算监督对照
+description: 3090整图Fold0两组40轮完成，纯监督41.03%与Teacher51.15%；热身Student已52.81%，后续按本人要求转快速增强监督
 status: stable
 tags: [cyanobacteria, segmentation, semi-supervised, sord, date-isolation]
 generated:
   by: agent:jarvis
-  at: '2026-11-26T10:07:31+08:00'
+  at: '2026-11-26T11:05:00+08:00'
 sources:
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
     author: human:tang-shaokun
@@ -30,7 +30,7 @@ sources:
 
 **2026年11月26日06:02两组40轮均成功完成。纯监督Student最佳mIoU为41.0266%，在线半监督Teacher为51.1486%，相差+10.1221个百分点。** 09:05—09:06核查两份运行清单、80行逐轮指标、验证记录和best／last检查点；进程已退出，GPU1显存降至15MiB。Fold1—4未启动。
 
-正式任务01:15启动。首次启动为核对batch与显存而中断，现场单独保留；本次两组从共同ImageNet初值重新开始。当前建议先补等更新预算的纯监督对照，再决定扩五折：半监督组在未标损失权重为0的第6轮，Student已达到52.8111%。后续比较同时考虑人标重复曝光、优化更新、EMA与伪标签项。
+正式任务01:15启动。首次启动为核对batch与显存而中断，现场单独保留；本次两组从共同ImageNet初值重新开始。09:06核查时曾建议先补等更新预算的纯监督对照：半监督组在未标损失权重为0的第6轮，Student已达到52.8111%。随后本人明确优先最快提高mIoU，暂停归因对照，转向下方关联的800步快速增强监督实验。
 
 ## 冻结输入与日期隔离
 
@@ -110,7 +110,7 @@ Teacher使用经典Mean Teacher的权重滑动平均机制，推理eval且无梯
 
 第14轮Teacher选模时，同轮Student的mIoU为48.0082%；第40轮Teacher为49.4093%。本次按Teacher验证mIoU保存best，现有检查点为第14轮的`best-13.ckpt`与第40轮的`last.ckpt`，未保留第6轮Student检查点；第6轮成绩可以在逐轮指标中核对。
 
-训练曲线还显示：第11轮未标损失权重仍为0时，Teacher已达50.6104%；第14轮权重0.05时取得51.1486%，比前者高0.5383个百分点。下一步建议保持本折清单和初值，补齐相同采样与更新预算的监督对照，再测EMA与未标KL各自带来的变化。该建议尚未执行。
+训练曲线还显示：第11轮未标损失权重仍为0时，Teacher已达50.6104%；第14轮权重0.05时取得51.1486%，比前者高0.5383个百分点。当时提出的等预算监督、EMA与未标KL拆分建议尚未执行；本人随后选择先做快速提点实验。
 
 ## 实测与代码交付
 
@@ -156,4 +156,4 @@ R740运行根：`/data1/tsk/cyanobacteria_mae/segmentation-v14-fold0-ssl-2026112
 - 已生成`comparison.json`、`comparison.csv`、`comparison.md`，包含各自best轮、整体mIoU、0—4级IoU／Recall、Macro-MAE、QWK和实际更新数。
 - `interrupted-initial-start/`：此前未完成的启动现场，保留独立中断说明，未计入正式比较。
 
-09:06已将对比表与最终运行状态复制到LifeKernel的`tmp/segmentation-v14-fold0-ssl-20261126/`便于本地核对，权重和完整日志仍在R740运行根。当前交付完成，等待本人核对本折成绩后再决定后续实验。
+09:06已将对比表与最终运行状态复制到LifeKernel的`tmp/segmentation-v14-fold0-ssl-20261126/`便于本地核对，权重和完整日志仍在R740运行根。本轮交付完成；后续按本人“先最快提高mIoU”的要求执行[800步快速增强监督](cyanobacteria-v14-fold0-fast800.md)，等预算归因对照暂停。
