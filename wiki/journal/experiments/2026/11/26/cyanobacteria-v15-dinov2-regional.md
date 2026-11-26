@@ -1,12 +1,12 @@
 ---
 type: Experiment Record
 title: v1.5 Fold0冲分：DINOv2与区域KL合并训练
-description: 独立后处理完成；reg4合并训练首次验证已保存，19:09按本人最新要求将batch32改为16，从40步完整检查点接续至800步
+description: 19:37核实已完成520/800步；Student TTA最佳58.85%在240步，同一v1.5验证标签较旧模型提高5.34个百分点，batch16继续训练
 status: draft
 tags: [cyanobacteria, segmentation, dinov2, regional-loss, slic]
 generated:
   by: agent:jarvis
-  at: '2026-11-26T19:09:12+08:00'
+  at: '2026-11-26T19:37:42+08:00'
 sources:
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
     author: human:tang-shaokun
@@ -64,7 +64,18 @@ sources:
 
 reg4首次40步验证已完成：Student raw／TTA为38.4374%／38.7024%，Teacher为18.5024%／18.2966%。当时尚在60步预热期，完整last及四路best均已保存。随后仅将batch32→16，学习率峰值和800步调度保持；边界检查点记录1280次人标曝光、Adam步数40、调度器步数40，下一步学习率为骨干6.6667e-6／头部3.3333e-4。计划总曝光由全程batch32的25,600次改为13,440次。
 
-batch16真实续训已到80次成功更新、人标曝光1920次、AMP跳步0；第80步Student raw／TTA为48.8504%／47.3720%，Teacher为29.4727%／29.0570%。GPU1当时整卡占用13,091MiB，约12.78GiB，利用率100%。训练继续至800步；上述为阶段性验证。
+batch16恢复后的第80步Student raw／TTA为48.8504%／47.3720%，Teacher为29.4727%／29.0570%，当时人标曝光1920次、AMP跳步0。
+
+19:37实时核查：完整last已保存520次成功更新，调度器也为520；人标曝光8976次，AMP累计跳步1次，未消耗成功更新预算。GPU1整卡占用13,091MiB，约12.78GiB，利用率100%，物理16／累积1／有效16继续执行800步。
+
+| 分支 | 第520步mIoU | 当前最佳mIoU | 最佳步数 |
+| --- | --- | --- | --- |
+| Student原图 | 49.4248% | 56.8961% | 240 |
+| Student四向TTA | 49.8290% | 58.8516% | 240 |
+| Teacher原图 | 50.5254% | 50.5254% | 520 |
+| Teacher四向TTA | 49.8208% | 49.8208% | 520 |
+
+最佳Student的权重文件实读确认step=240、prediction=tta、mIoU=58.8516%。相同43张v1.5验证标签下，旧Student TTA为53.5070%，本轮提高5.3446个百分点。最佳模型逐级IoU为[65.9044%,78.1949%,70.8659%,26.9969%,52.2958%]，逐级Precision为[78.5722%,84.0568%,86.5689%,32.3726%,88.4418%]。4级IoU由旧模型30.0255%提高至52.2958%，3级IoU由24.9653%提高至26.9969%，其Precision由27.8113%提高至32.3726%。Student在240步之后明显波动，训练区间平均损失从40步1.058降至520步0.410；当前保留240步best，继续原定800步预算。
 
 ## 已完成检查
 
@@ -107,6 +118,8 @@ batch16续训增加默认关闭的显式选项`allow_batch_size_change_on_resume
 ## 运行材料与接续
 
 R740材料目录：`/data1/tsk/cyanobacteria_mae/segmentation-regional-v15-20261126`。当前配置为`batch16-approved-resume-config.yaml`，启动参数为`batch16-command.json`，状态与日志为`batch16-run-state.json`、`batch16-training.log`。`batch16-resume-boundary.json`记录40步恢复边界，原检查点另存`batch32-step40-before-resume.ckpt`。`plan.json`为冻结划分，`experiment-preparation.json`保存原轮次、reg4初启及当前batch16续训的来源和本人授权。
+
+19:37进展快照为`progress-20261126T1937.json`；当前最佳为`dinov2-reg4-regional-fold0/best_student_fold0.pth`，逐次验证见同目录`metrics.csv`，完整恢复状态为`checkpoints/last.ckpt`。
 
 reg4最初batch32配置、启动参数和状态分别保留在`revised-reg4-approved-config.yaml`、`revised-reg4-command.json`、`revised-reg4-run-state.json`，日志为`revised-reg4-training.log`；`revised-reg4-resolved-probe.json`核查实际学习率和模型状态。`revised-reg4-cpu-gate.log`、`batch16-resume-cpu-gate.log`、`audit-*.log`保存检查证据。
 
