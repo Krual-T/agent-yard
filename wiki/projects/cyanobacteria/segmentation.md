@@ -96,7 +96,7 @@ AvgPool＋KL约束局部类别占比。例如同样一半1级、一半2级，左
 
 后续训练使用v1.5时，按日期隔离建立新快照，并分别记录标签版本与选模条件；已有216张／43张验证的成绩继续按原冻结口径解释。原图输入保持整图，DINOv2的patch尺寸整除要求可通过补边及输出还原处理。
 
-本人随后明确以提点为重心、争取80%mIoU，要求独立使用推理后处理，把DINOv2与区域KL合并为一次训练，代码检查完成后先确认配置。本轮已完成实现、255项CPU检查及3090整图容量短测，准备v1.5训练217张／验证43张、物理batch16、800次成功更新；截至17:12仍待本人确认，正式实验尚未启动。完整配置、#274验证标签修订、显存与续训检查见[实验准备记录](../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md)。
+本人随后明确以提点为重心、争取80%mIoU，要求独立使用推理后处理，把DINOv2与区域KL合并为一次训练，代码检查完成后先确认配置。本轮完成实现、255项CPU检查及3090整图容量短测后，本人指定batch32；18:27已启动实验流程，使用v1.5训练217张／验证43张、物理及有效batch32、800次成功更新。完整配置、#274验证标签修订、显存与续训检查及当前进程入口见[本轮实验](../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md)。
 
 实际操作见[分割编辑器](annotation/segmentation-editor.md)、[区域判级参照](annotation/reference-stars.md)和[多人协作](annotation/multiuser.md)。水华、均匀绿水与RGB标签的适用范围见[标注口径研究](../../topics/computer-vision/bloom-definition-and-labeling.md)，五级评价定义见[有序分割指标](../../topics/computer-vision/ordinal-segmentation-metrics.md)。
 
