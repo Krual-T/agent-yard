@@ -1,10 +1,18 @@
 ---
 type: Engineering Note
 title: Yard 侧边对话与 Summary
-description: 11月26日确认React侧聊缺少官方身份与父历史边界，fork指令在0.169.1和0.172.0未进入模型输入；原生历史注入修法已隔离验证，尚未实施上线
+description: 11月26日恢复原生侧聊身份与父历史边界，首条消息初始化标题、模型后续改名；561项测试和两版CLI验收通过，已合入main，待更新正式服务
 tags: [codex-yard, app-server, sidebar, side-chat]
 status: draft
 sources:
+- id: native-title-flow-requirement-20261126
+  resource: conversation://codex/01a213b4-5312-7153-9aed-c084759aaab7
+  author: human:tang-shaokun
+  title: 确认按原生侧聊方式修复，首条发送消息直接作为初始抬头，后续由模型自行重命名
+- id: native-sidechat-verification-20261126
+  resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidechat-native-identity-20261126/verification.json
+  author: agent:jarvis
+  title: 屏蔽桌面App与个人Codex配置后通过561项测试、三轮界面生命周期及18次侧聊模型请求身份检查
 - id: identity-feedback-20261126
   resource: conversation://codex/01a213b4-5312-7153-9aed-c084759aaab7
   author: human:tang-shaokun
@@ -134,7 +142,17 @@ generated:
 
 已验证的修法方向：保留原生持久附属关系、保存与命名约定，在创建后、首条用户消息前，通过 `thread/inject_items` 追加官方侧聊开发者说明和明确的父历史边界。两版 CLI 各验证首轮、热恢复、重启后的冷恢复，六次实际模型请求都保留了注入内容。Yard 的现有写方法允许该原生接口，无需另建协议或关系存储。
 
-**本轮交付为诊断与协议实验，尚未修改生产代码、补写用户已有侧聊或部署。** 实验证明指令可以到达模型；用户实际使用模型的行为验收、旧会话补齐方式与界面回归留待实现阶段完成。可复现实验脚本与请求产物位于上述两个来源所在目录。历史347项与自主命名验证使用脚本化模型响应，未检查侧聊身份指令是否到达模型，因此保留其原验证范围。
+排查阶段先交付诊断与协议实验，随后按本人确认进入下述实现阶段。可复现实验脚本与请求产物位于上述两个来源所在目录。历史347项与自主命名验证使用脚本化模型响应，未检查侧聊身份指令是否到达模型，因此保留其原验证范围。
+
+## 原生身份修复与首条消息命名（2026-11-26）
+
+本人确认按原生侧聊方式修复，并明确命名流程：发送的首条消息先成为侧聊抬头，后续由模型根据话题重命名，与普通聊天保持一致。
+
+实现已恢复完整官方侧聊说明，并通过原生 `thread/inject_items` 在首发前写入开发者说明和父历史边界，覆盖 React 与固定参考界面的创建入口。边界进入模型历史，界面中不显示为用户消息。React 首次创建子聊后直接调用 `thread/name/set`，用首条消息的首行、最多240个字符初始化标题；只发附件时使用第一个附件名。实测 fork 会继承父标题，因此初始化按首次创建触发。失败后重试复用原子聊并保留后续用户或模型改名，右侧标签与 Summary 同步使用保存的标题。
+
+在屏蔽 `/usr/lib/chatgpt` 和个人 `.codex` 的独立环境中，类型检查、构建与561项测试全部通过。真实 CLI `0.169.1` 和 `0.172.0` 的 React 工作区，以及 `0.169.1` 的固定参考界面均通过生命周期验收：18次侧聊模型请求保留身份与边界；首条消息标题、模型发出改名调用、关闭重开、嵌套侧聊后台改名及后端重启后再次改名均通过。首发失败重试保留用户改名的界面检查也通过。模型响应来自本机脚本化 Responses 服务，验证范围为协议、指令到达与界面生命周期；真实模型的遵循体验在实际使用中检查。
+
+实现提交 `2869e92c` 已通过 `1cf6b455` 集成到本地 `main`，验收产物见来源 `native-sidechat-verification-20261126`。**正式8765服务尚未更新；更新后对新建侧聊生效，已有侧聊没有批量补写或改名。** 使用与复现入口见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。
 
 ## 版本与字段
 
