@@ -13,6 +13,7 @@
 | 长期或短期记忆：身份、偏好、经历、感受、灵感、状态等 | [Using Wiki：查](.agents/skills/memory-pack/using-wiki/SKILL.md#查) | 有路径直接读原文；没有路径按 skill 检索，按需补查目录或文本 |
 | 灵感、尚未展开的想法 | [灵感箱](wiki/ideas/index.md) | 按主题保存灵感原意，相关调研与实验通过链接关联 |
 | 个人设备、服务器、网络节点与访问关系 | [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md) | 保存稳定资产与访问身份；在线状态和连接健康需要实时查询 |
+| 远端项目的本机文件入口与 SSH 执行 | [`SSHFS 挂载表与使用`](wiki/infrastructure/device-mounts.md) | 先确认挂载状态，再编辑远端文件；Git、检索与代码执行通过 SSH 在对应主机进行 |
 | 小红书、抖音、B 站的收藏与增量入库 | [`私人收藏库续存入口`](wiki/projects/private-favorites-library.md) | 用 `node scripts/favorites/sync.mjs query` 直接查询 RustFS 中已发布的收藏；默认不保存本地副本或索引 |
 | 近期主题的完整来龙去脉 | 下方“最近”的 Wiki 路径 | 索引只提供入口；命中后读取对应 Wiki 原文，未命中时查询 Wiki |
 | 开始或继续日周月年复盘、聊完后写日报 | [`周期复盘实例约定`](.agents/skills/memory-pack/periodic-review/AGENTS.md) | 按已登记来源阅读；已有待聊记录继续恢复，本人收尾才成稿 |

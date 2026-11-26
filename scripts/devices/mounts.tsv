@@ -1,0 +1,4 @@
+name	host	remote	local
+datgs	fayu-dev-tsk	/home/tsk/projects/datgs	projects/fayu/datgs
+cyanobacteria	hhu-lab-3090-tsk	/home/tsk/projects/cyanobacteria_mae	projects/lab/cyanobacteria_mae
+cyanobacteria-worktrees	hhu-lab-3090-tsk	/home/tsk/projects/worktrees/cyanobacteria_mae	projects/lab/cyanobacteria-worktrees

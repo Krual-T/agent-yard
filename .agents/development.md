@@ -5,7 +5,7 @@
 ## 开发位置
 
 - 开始修改项目前，读取项目的 `AGENTS.md` 和已确认的开发环境记录，核对实际主机、Git 仓库根目录及工作树。当前会话目录或同名本地副本不能作为开发位置的依据。
-- 已指定远程开发机的项目，在该主机创建工作树、编辑、验证、提交和准备 PR。本地副本仅用于查阅；连接失败时报告具体阻塞，不自行切换到本地开发。用户当前明确指定的开发位置优先。
+- 已指定远程开发机的项目，在该主机创建工作树，并执行 Git、代码检索、依赖安装、构建、测试、训练和 PR 操作。编辑可用本机 SSHFS 挂载直接读写远端任务工作树；从挂载入口编辑前，运行挂载所在 LifeKernel 的 `scripts/devices/mounts.py list` 确认状态，按 `scripts/devices/mounts.tsv` 和目标项目 `AGENTS.md` 核对主机与路径。保留的本地克隆仅用于查阅。连接失败时保留现场并报告具体阻塞。用户当前明确指定的开发位置优先。
 - DARPA 的开发入口是 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/AGENTS.md`；后端另读其中 `darpa_backend/AGENTS.md`。从本地副本开始任务时，也先读取这两个开发机入口。
 - DATGS 的开发入口是 `fayu-dev-tsk:/home/tsk/projects/datgs/AGENTS.md`；前后端日常开发的目标分支均为 `develop`，按该入口和目标仓库规则执行。
 - 任务开始时，用一句话说明实际开发主机、仓库或工作树路径及分支；交接任务时传递同样的信息。
