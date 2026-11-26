@@ -396,6 +396,8 @@ MFT25 的用途为水下多鱼跟踪。另在 `/home/liuyi2/section3/Person-ReID
 
 ## Pad 6 Clash 常驻
 
+2026-11-27，Clash反复关闭与Pad本机7860断连的取证、系统内存异常及待验证的恢复步骤见[Pad 6 内存压力排查](../journal/investigations/2026/11/27/pad6-memory-pressure.md)。
+
 2026-11-16 只读实查：`/data/adb/pad_ai_ssh/enabled` 为 `1`，`visible.awk` 会据此持续返回 `yes`；Clash 自动化状态为 `visible`，自动断开计时为 `0`，Clash 后台进程与 VPN 连接均在运行。当前常驻配置不依赖 Chrome 界面保持前台；SSH 保活启用时，应用隐藏 30 秒的停 VPN 分支不会触发。此前仅凭该停 VPN 分支判断需要修改保活规则，遗漏了实际已启用的 SSH 保活条件，此处更正。FCM 的设备端分流与通知实际接收仍需另行验证，本次未修改设备配置。[只读实查](command://ssh/pad6/2026-11-16-clash-persistence-readonly-inspection)
 
 ## ThinkPad 桌面切换
