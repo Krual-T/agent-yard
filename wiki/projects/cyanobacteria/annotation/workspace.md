@@ -5,7 +5,7 @@ description: R740统一7860工作台的使用入口、分类复核与分割重�
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-27T00:06:00+08:00
+  at: 2026-11-27T01:23:46+08:00
 sources:
   - resource: history/workspace-20261113-22.md
   - resource: multiuser.md
@@ -15,6 +15,9 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-26-segmentation-relabel-queue
     author: agent:jarvis
     title: f509125上线重标状态、筛选和原始预测入口，逐库核验并将五张误报图归入本人队列
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-27-validation-relabel
+    author: agent:jarvis
+    title: 按本人要求将Fold0全部43张验证图归入待重标，原标签保留并逐张核验正式接口及原始预测
 ---
 
 # 蓝藻标注工作台
@@ -39,9 +42,11 @@ sources:
 
 已保存图片可点击“加入重标队列”，把现有`samples.status`改成`relabel`，原人工掩码和分区保持。页面按“未标注／待重标／已标注”独立筛选，可与“我的任务”和等级筛选组合。待重标图片的自动保存继续保持`relabel`；人工确认后点击“完成重标”才恢复`complete`。团队进度把待重标算作未完成，训练导出暂时排除这些图片；既有冻结训练快照保持原样。
 
-11月26日23:57发布`20261126-relabel-queue`，源码`f509125`已进入R740本地`main`。v1.5的3级误报Top-5 **#284、#275、#287、#265、#282**全部归到`tangshaokun`并标为待重标；发布时为255张已标注、5张待重标、940张未标注。进入“v1.5 → 我的任务 → 待重标”即可查看。4月16日的#38、#39、#41、#42仅作目视复核，未加入队列。
+11月26日23:57发布`20261126-relabel-queue`，源码`f509125`已进入R740本地`main`。最初将v1.5的3级误报Top-5 **#284、#275、#287、#265、#282**归到`tangshaokun`并标为待重标；发布时为255张已标注、5张待重标、940张未标注。
 
-五图的“模型原始预测”打开只读对照，保留的是原800步实验Student最佳第240步、四向翻转TTA、无偏置argmax的输出。类别PNG逐字节保存在`/data1/tsk/cyanobacteria_mae/datasets/segmentation/annotations/v1.5/model_predictions/{图ID}/prediction.png`，同目录另有`comparison.png`及记录来源的`source.json`。图片与诊断入口见[400步实验记录](../../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md#6-产物路径)。
+11月27日01:23:46，本人要求将上述三个验证日期的全部图片改为待重新标注，现已扩展到 **43张**：2025-04-16的4张、2025-04-20的6张、2025-08-24的33张。新增38张状态，原5张继续保留待重标；19张原属其他成员的任务转至`tangshaokun`，43张均可在“v1.5 → 我的任务 → 待重标”查看。操作完成时为 **217张已标注、43张待重标、940张未标注**。本次在同一数据库写事务内修改状态、归属并记录审计事件，当前人工掩码与分区逐张核对保持，既有260张实验冻结快照保留；服务持续运行。
+
+43张均可点击“模型原始预测”打开只读对照，保留的是原800步实验Student最佳第240步、四向翻转TTA、无偏置argmax的输出，本次补充38张预测归档。类别PNG逐字节保存在`/data1/tsk/cyanobacteria_mae/datasets/segmentation/annotations/v1.5/model_predictions/{图ID}/prediction.png`，同目录另有`comparison.png`及记录来源的`source.json`。图片与诊断入口见[400步实验记录](../../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md#6-产物路径)。本次43张的正式接口状态、编辑权限、原始预测及对照图读取均已核验，临时核验会话已删除；备份与回执在`/data1/tsk/cyanobacteria_mae/segmentation-validation-relabel-20261127T012331/`。
 
 发布前后核验13个数据库及18份无关源码修改，除指定五图状态、三图归属及对应审计事件外，原有内容保持。CPU门禁261项、工作台78项、前端51项检查通过；补充修正团队分配状态后，账号与重标相关28项检查通过。正式服务的队列、权限、原始预测读取和模型就绪已核验；按钮、自动保存及筛选恢复使用隔离数据验收。发布、备份、日志及回执位于`/data1/tsk/cyanobacteria_mae/segmentation-relabel-queue-20261126/`。源码已合入，任务工作树已回收，主题分支保留。
 

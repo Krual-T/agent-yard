@@ -6,7 +6,7 @@ status: stable
 tags: [cyanobacteria, segmentation, dinov2, class3, loss-ablation]
 generated:
   by: agent:jarvis
-  at: '2026-11-27T01:10:57+08:00'
+  at: '2026-11-27T01:23:46+08:00'
 sources:
   - resource: cyanobacteria-v15-dinov2-regional.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
@@ -264,7 +264,7 @@ Top-5按有效水面上3级假阳性像素数降序排列；拼图依次为原�
 
 图265主要为4→3；图287主要为2→3；其余三张两侧均有较多像素落入3级。展示图使用本轮整图输入1024×768，左侧为原图，右侧将冻结标签着色：2级绿、4级红、忽略区域深灰。图284、275、287可见细碎的2/4级标签交错，模型在较大的连续区域预测3级；这些过渡区域的等级标准值得优先人工复核。
 
-本人随后要求把这五张加入可筛选的重标队列并保留模型原始预测，已于11月26日23:57上线；原人工标注及实验冻结快照保留，具体状态与操作见[工作台重标队列](../../../../../projects/cyanobacteria/annotation/workspace.md#分割重标队列)。4月16日四图仅展示，未加入队列。
+本人随后要求把这五张加入可筛选的重标队列并保留模型原始预测，已于11月26日23:57上线，当时4月16日四图仅展示。11月27日进一步要求将三个验证日期的全部43张都设为待重新标注，已完成，43张均可查看原始预测；当前人工标注及实验冻结快照保留，具体状态、操作与核验见[工作台重标队列](../../../../../projects/cyanobacteria/annotation/workspace.md#分割重标队列)。本报告实验指标继续对应原冻结标签。
 
 原800步权重、配置和日志保留于`/data1/tsk/cyanobacteria_mae/segmentation-regional-v15-20261126/`。冻结数据为`/data1/tsk/cyanobacteria_mae/segmentation-v15-20261126/snapshot-20261126T080606/dataset`，划分为`/data1/tsk/cyanobacteria_mae/segmentation-regional-v15-20261126/plan.json`。本次源码`72d214a7f8c117ba602cd2859fa0593d42fa129e`；CPU门禁261项通过、2项跳过、6项GPU测试未选中，Ruff和差异检查通过。跳过项为训练环境未安装scikit-image的既有SLIC检查，本任务诊断未使用SLIC。
 

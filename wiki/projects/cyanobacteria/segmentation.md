@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: 五级分割v1.5的5张误报图已入重标队列，Fold0最高候选为A原图59.46%；连接区域判级与二值分割历史
+description: 五级分割v1.5的43张验证图已入重标队列，Fold0最高候选为A原图59.46%；连接区域判级与二值分割历史
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-27T00:06:00+08:00'
+  at: '2026-11-27T01:23:46+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -60,7 +60,7 @@ sources:
 
 最新人工标注版本为11月26日16:21发布的 **v1.5，发布时260张已标注、940张待复核**，标签为水面0—4级、背景5、忽略255。相对最初v1.4的216张增加44张：41张后续新增保存，3张为实际由qirz保存、因任务仍归杜名下而漏筛的旧记录。三张已转至tangshaokun，本人重新标注的25张原杜任务全部保留；后续筛选按最新可信实际保存者，任务归属单独记录。[v1.5来源与发布](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md)
 
-11月26日23:57，按本人要求将3级误报Top-5转为待重标：在线计数变为 **255张已标注、5张待重标、940张未标注**，原有人工标签及260张训练冻结快照保留。队列全部归`tangshaokun`，界面可加入、筛选和完成重标，并查看保留的第240步模型预测；操作、图ID及上线核验统一见[工作台重标队列](annotation/workspace.md#分割重标队列)。4月16日0级Recall14.17%的逐图定位已补入[诊断记录](../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md#3-按验证日期拆账)。
+11月26日先将3级误报Top-5转为待重标；11月27日按本人要求扩展至 **Fold0全部43张验证图**，均归`tangshaokun`。操作完成时在线计数为 **217张已标注、43张待重标、940张未标注**，当前人工标签及260张训练冻结快照保留。界面可加入、筛选和完成重标，并查看保留的第240步模型预测；操作、图ID及核验统一见[工作台重标队列](annotation/workspace.md#分割重标队列)。三个验证日期的逐级表现与集中错误位置见[诊断记录](../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md#3-按验证日期拆账)。
 
 ### 当前模型候选与评价范围
 
