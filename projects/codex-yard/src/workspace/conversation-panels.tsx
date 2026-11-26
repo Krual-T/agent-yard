@@ -8,7 +8,7 @@ import { Composer, moveComposerDraft, persistUnknownDelivery, recoverQueuedDraft
 import { Transcript, useConversation } from './conversation.tsx';
 import { AsyncQuestionsProvider } from './async-questions.tsx';
 import type { ConversationView } from './conversation.tsx';
-import { deleteQueuedSubmission, forkSidechat, listSidechats, resumeThread, sendExistingThread, sidechats, submitTransferredInput,
+import { deleteQueuedSubmission, forkSidechat, listSidechats, renameThread, resumeThread, sendExistingThread, sidechats, submitTransferredInput,
   WorkspaceRequestError, type QueuedSubmission } from './host.ts';
 import { browserAtoms, writeAtom } from './host.ts';
 import { Outputs } from './outputs.tsx';
@@ -129,6 +129,10 @@ function DraftSidechat({ source, promote }: { source: TurnStream; promote(view: 
               const thread = await forkSidechat(source.threadId, () => true, source.hostId);
               child.current = { stream: new TurnStream(thread.id, source.hostId), seed: { thread, turns: [], nextCursor: null } };
               child.current.stream.connect();
+              // A fork can inherit its parent's name. Initialize only on creation,
+              // so a failed first send never overwrites a later user/model title.
+              const title = text.trim().split('\n')[0]!.slice(0, 240) || attachments[0]?.name;
+              if (title) { await renameThread(thread.id, title, source.hostId); thread.name = title; }
             }
             const view = child.current;
             const { turn } = await sendExistingThread(view.stream.threadId, text, () => true, attachments, source.hostId, clientUserMessageId, options);
