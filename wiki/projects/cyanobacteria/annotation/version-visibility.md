@@ -1,11 +1,11 @@
 ---
 type: Note
 title: 蓝藻标注版本的弃用标识与来源说明
-description: 分类v1.1.4与分割v1.4继续使用，旧版本保留入口并标记弃用；记录各版来源、分割#1核验和发布证据
+description: 最新分类v1.1.4与分割v1.5可用，各版按已有弃用状态保留入口；记录来源、分割#1核验和发布证据
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T00:36:17+08:00'
+  at: '2026-11-26T16:23:14+08:00'
 sources:
   - resource: conversation://codex/01a21289-4ff9-7313-b3e8-b152fa475119
     author: human:tang-shaokun
@@ -16,6 +16,7 @@ sources:
   - resource: ../data/labels-and-versions.md
   - resource: multiuser.md
   - resource: ../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md
+  - resource: ../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md
 ---
 
 # 蓝藻标注版本的弃用标识与来源说明
@@ -37,6 +38,9 @@ sources:
 | 分割 | v1.2.1 | 继承88份人标，其余初稿来自这88张训练的DeepLab CE＋Dice第40轮 | 弃用，89份保存记录保留 |
 | 分割 | v1.3 | 继承156份可信人标，其余初稿来自这156张训练的DeepLab CE＋Dice第40轮，后续继续人工修订 | 继续使用，DeepLab辅助复核入口 |
 | 分割 | v1.4 | 11月26日合并v1.3的202份与v1.2独有14份可信人标，排除杜来源，其余984张沿用v1.3初稿 | 继续使用，合并人工标注；[发布记录](../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md) |
+| 分割 | v1.5 | 11月26日16:21合并v1.4最新257张及按实际保存者补回的v1.2三张，其余940张继承初稿 | 最新合并人工标注版本，260张已标；[核查与发布](../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md) |
+
+v1.5新增后，分割页面仍按URL或浏览器已选版本打开，需要在菜单切换；v1.4及其他历史版本保持各自已有状态。
 
 v1.1.1是独立训练冻结版，工作台原本没有同名入口。各版标签、冻结时点与固定划分统一见[数据与标签版本](../data/labels-and-versions.md)。旧实验名称按实验发生时保留；11月25日排除五图的评分口径见[重评分记录](../../../journal/experiments/2026/11/25/cyanobacteria-classification-ignore-five.md)。
 
