@@ -1,17 +1,20 @@
 ---
 type: Project
 title: 蓝藻标注工作台
-description: R740统一7860工作台的使用入口、分类复核与分割操作；版本、上线记录和数据位置分别链接
+description: R740统一7860工作台的使用入口、分类复核与分割重标队列；保留原标注和模型预测对照
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-25T22:05:00+08:00
+  at: 2026-11-27T00:06:00+08:00
 sources:
   - resource: history/workspace-20261113-22.md
   - resource: multiuser.md
   - resource: segmentation-editor.md
   - resource: ../data/labels-and-versions.md
   - resource: version-visibility.md
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-26-segmentation-relabel-queue
+    author: agent:jarvis
+    title: f509125上线重标状态、筛选和原始预测入口，逐库核验并将五张误报图归入本人队列
 ---
 
 # 蓝藻标注工作台
@@ -30,7 +33,17 @@ sources:
 
 分类页面支持五级保存、原标注与预测对照、撤销、回看和版本化CSV导出；0—4级编号见[标签字典](../data/labels-and-versions.md#当前分类标签)。训练使用另行冻结的清单，在线后续修改继续保存在标注库中。
 
-分割选择对应版本，人工保存后计入“已标注”；自动预标与待复核初稿按该版本规则显示。当前局部圈选、分区改级和自动保存见[分割操作](segmentation-editor.md)。
+分割选择对应版本，人工保存后计入“已标注”；自动预标与待复核初稿按该版本规则显示。已保存的图片可按下节加入“待重标”，继续编辑时保留待重标状态。当前局部圈选、分区改级和自动保存见[分割操作](segmentation-editor.md)。
+
+## 分割重标队列
+
+已保存图片可点击“加入重标队列”，把现有`samples.status`改成`relabel`，原人工掩码和分区保持。页面按“未标注／待重标／已标注”独立筛选，可与“我的任务”和等级筛选组合。待重标图片的自动保存继续保持`relabel`；人工确认后点击“完成重标”才恢复`complete`。团队进度把待重标算作未完成，训练导出暂时排除这些图片；既有冻结训练快照保持原样。
+
+11月26日23:57发布`20261126-relabel-queue`，源码`f509125`已进入R740本地`main`。v1.5的3级误报Top-5 **#284、#275、#287、#265、#282**全部归到`tangshaokun`并标为待重标；发布时为255张已标注、5张待重标、940张未标注。进入“v1.5 → 我的任务 → 待重标”即可查看。4月16日的#38、#39、#41、#42仅作目视复核，未加入队列。
+
+五图的“模型原始预测”打开只读对照，保留的是原800步实验Student最佳第240步、四向翻转TTA、无偏置argmax的输出。类别PNG逐字节保存在`/data1/tsk/cyanobacteria_mae/datasets/segmentation/annotations/v1.5/model_predictions/{图ID}/prediction.png`，同目录另有`comparison.png`及记录来源的`source.json`。图片与诊断入口见[400步实验记录](../../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md#6-产物路径)。
+
+发布前后核验13个数据库及18份无关源码修改，除指定五图状态、三图归属及对应审计事件外，原有内容保持。CPU门禁261项、工作台78项、前端51项检查通过；补充修正团队分配状态后，账号与重标相关28项检查通过。正式服务的队列、权限、原始预测读取和模型就绪已核验；按钮、自动保存及筛选恢复使用隔离数据验收。发布、备份、日志及回执位于`/data1/tsk/cyanobacteria_mae/segmentation-relabel-queue-20261126/`。源码已合入，任务工作树已回收，主题分支保留。
 
 ## 浏览、缩放与参考图
 

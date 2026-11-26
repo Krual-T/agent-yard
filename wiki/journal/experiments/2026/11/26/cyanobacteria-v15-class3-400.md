@@ -6,7 +6,7 @@ status: stable
 tags: [cyanobacteria, segmentation, dinov2, class3, loss-ablation]
 generated:
   by: agent:jarvis
-  at: '2026-11-26T22:17:52+08:00'
+  at: '2026-11-27T00:06:00+08:00'
 sources:
   - resource: cyanobacteria-v15-dinov2-regional.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
@@ -98,6 +98,8 @@ sources:
 
 0级Recall的日期差异也很明显：4月16日为14.17%，4月20日为90.25%；4级在8月24日的Recall为55.89%。
 
+逐图复核发现，4月16日的4张验证图为#38、#39、#41、#42；全部141,352个0级真值像素均位于 **#38（DJI_20250416135828_0064_V.jpeg）**。模型正确识别20,035个，其余121,317个全部预测为1级，占0级真值85.83%，因此当天0级Recall为14.17%。另外三张有效水面真值均为1级，不进入0级召回率分母。原图、冻结标签和第240步四向TTA预测的逐图矩阵与阶段1诊断逐项一致；#38标注的0级主要在右上范围，模型仅在右侧零散位置预测0级。该记录定位复核区域，未据此改判人工等级。
+
 日期mIoU沿用训练实现：先按日期汇总混淆矩阵，再对真值或预测并集非空的类别取均值；它与全验证集汇总mIoU的类别支持不同，三天分数不可直接平均得到总分。
 
 ## 4. 3级Logit偏置探针与期望解码
@@ -184,6 +186,7 @@ B：2026-11-26T21:43:52.602051+08:00至2026-11-26T22:14:03.655677+08:00，30.18�
 | 产物 | 目录内相对路径 |
 | --- | --- |
 | Top-5误报拼图 | debug_class3_fp/ |
+| 4月16日四图对照及0级漏报标红 | review_april16/；总览april16_contact_sheet.png；#38详图01_20250416_000038_review.png |
 | 完整诊断与原始矩阵 | phase1/diagnostics.json |
 | 逐图无偏置预测 | phase1/predictions/ |
 | A／B最佳Student权重 | A/best_student_fold0.pth；B/best_student_fold0.pth |
@@ -218,8 +221,10 @@ Top-5按有效水面上3级假阳性像素数降序排列；拼图依次为原�
 
 图265主要为4→3；图287主要为2→3；其余三张两侧均有较多像素落入3级。展示图使用本轮整图输入1024×768，左侧为原图，右侧将冻结标签着色：2级绿、4级红、忽略区域深灰。图284、275、287可见细碎的2/4级标签交错，模型在较大的连续区域预测3级；这些过渡区域的等级标准值得优先人工复核。
 
+本人随后要求把这五张加入可筛选的重标队列并保留模型原始预测，已于11月26日23:57上线；原人工标注及实验冻结快照保留，具体状态与操作见[工作台重标队列](../../../../../projects/cyanobacteria/annotation/workspace.md#分割重标队列)。4月16日四图仅展示，未加入队列。
+
 原800步权重、配置和日志保留于`/data1/tsk/cyanobacteria_mae/segmentation-regional-v15-20261126/`。冻结数据为`/data1/tsk/cyanobacteria_mae/segmentation-v15-20261126/snapshot-20261126T080606/dataset`，划分为`/data1/tsk/cyanobacteria_mae/segmentation-regional-v15-20261126/plan.json`。本次源码`72d214a7f8c117ba602cd2859fa0593d42fa129e`；CPU门禁261项通过、2项跳过、6项GPU测试未选中，Ruff和差异检查通过。跳过项为训练环境未安装scikit-image的既有SLIC检查，本任务诊断未使用SLIC。
 
 8份新best权重均已在CPU严格加载成功。另从磁盘重载A的220步原图最佳权重，在相同43张冻结验证图上复评：原图59.46%、四向TTA55.33%，与保存时的成绩在两位小数上相同。完整回执为`selected-weights-reload.json`；FP16前向导致的微小数值差异保留在回执中。本轮最高可用权重为`A/best_student_raw_fold0.pth`，推理使用原图解码；该选择未采用第240步的Logit偏置探针。
 
-代码开发位置：R740 `/home/tsk/projects/worktrees/cyanobacteria_mae/segmentation-class3-400-v15-20261126`，分支`user/tangshaokun/segmentation-class3-400-v15`。源码已快进集成至当地`main`，18份无关修改逐字节保持。训练与复评均已结束；Docker套接字无读取权限，容器挂载核查尚未完成，因此暂留任务工作树。
+代码开发位置：R740 `/home/tsk/projects/worktrees/cyanobacteria_mae/segmentation-class3-400-v15-20261126`，分支`user/tangshaokun/segmentation-class3-400-v15`。源码已快进集成至当地`main`，18份无关修改逐字节保持。训练与复评均已结束。11月27日00:05通过已有root入口只读核查120个容器，确认无挂载关联；工作树仅剩可丢弃测试缓存，无运行进程占用，随后正常回收，主题分支与提交保留。回执为`/data1/tsk/cyanobacteria_mae/segmentation-relabel-queue-20261126/cleanup.json`。
