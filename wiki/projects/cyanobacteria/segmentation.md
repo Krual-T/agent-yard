@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: v1.5前景六类与双头半监督已开跑，43张验证图待重标；连接Fold0候选、区域判级与二值历史
+description: v1.5前景六类与双头半监督恢复800步重跑，43张验证图待重标；连接Fold0候选与区域判级
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-27T02:14:04+08:00'
+  at: '2026-11-27T03:36:06+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -71,7 +71,7 @@ sources:
 
 当前最高A原图的3级IoU为23.39%、4级IoU为61.57%；原800步TTA相应为27.00%、52.30%。A的主要收益来自4级，3级继续待改进。上述候选权重已保存并复评；截至这些实验记录，在线标注服务预测未更新。
 
-11月27日按本人要求启动前景六分类与DINOv2水面／等级双头的两组半监督对照。背景5单独学习，SORD仅覆盖水面0–4级，0级清水保留为前景。两组沿用冻结217／43张和日期隔离后的919张未标，整图、每流batch16、40轮，在3090 GPU1串行运行；已完成270项CPU检查与两组真实GPU反向／全验证短测，正式成绩待完成。配置继承范围、完整图像五级mIoU与水面内等级mIoU的区别见[前景半监督实验](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。
+11月27日按本人要求测试前景六分类与DINOv2水面／等级双头的两组半监督对照。背景5单独学习，SORD仅覆盖水面0–4级，0级清水保留为前景。Jarvis误将预算恢复为40轮，本人指出此前要求800步后，已停止旧运行并于03:36从共同初值重跑：每组800次有效更新、每40步验证、学习率预热60步、未标预热200步后用200步升至0.2。两组沿用冻结217／43张及日期隔离后的919张未标，整图、每流batch16、EMA上限0.99，在3090 GPU1串行运行；272项检查和两组GPU反向／全验证短测通过。旧运行日志和权重保留，修正后正式成绩待完成；具体配置与指标口径见[前景半监督实验](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。
 
 ### 历史实验与已确认的机制
 

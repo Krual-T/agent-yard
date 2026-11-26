@@ -2,4 +2,4 @@
 
 ## 文档
 
-* [v1.5 Fold0前景六分类与双头半监督对照](cyanobacteria-v15-foreground-ssl.md) - 11月27日02:57六分类完成10轮，Student水面等级最好50.87%、前景IoU98.91%，未标升权尚未开始；双头待接续
+* [v1.5 Fold0前景六分类与双头半监督对照](cyanobacteria-v15-foreground-ssl.md) - 40轮误配已停止；11月27日03:36两组按800次有效更新重新启动，272项检查及两组GPU短测通过
