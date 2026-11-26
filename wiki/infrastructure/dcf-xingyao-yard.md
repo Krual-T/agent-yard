@@ -6,7 +6,7 @@ tags: [infrastructure, codex-yard, xingyao, windows, wsl, mcp]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T01:20:00+08:00'
+  at: '2026-11-26T23:36:12+08:00'
 sources:
   - id: nat-network-deployment-20261126
     resource: ssh://dcf-xingyao/home/clingmoon/.local/share/codex-yard/deployment-backups/nat-network-20261126/result.json
@@ -274,11 +274,11 @@ Tailscale HTTPS 仍为原 `8765` 入口，前后配置一致。此次按原已�
 
 ### 仍需处理的能力与网络问题
 
-三端统一后的独立能力补齐已完成本页上节所列部署；下文 11 月 20 日的工具与插件差异保留为历史快照。WSL SSH alias、旧 cwd、外部 MCP 握手和镜像网络同号端口重绑问题仍需跟进。App 重新打开后的 Windows SSH 远端连接超时未修改其主机或密钥配置。
+本节接续11月21日的状态。后续11月26日已配置并验收原生SSH入口，切换NAT后恢复App原生MCP同号端口反向转发；现行连接与恢复范围见[26日记录](#11-月-26-日-0103切换-nat恢复-app-原生-mcp)。旧cwd和其他外部MCP握手未在该次验收中逐项复查，继续按具体对象保留缺口。下文11月20日的工具与插件差异保留为历史快照。
 
 在可丢弃 home 和仅指向 localhost 的模型配置中检查 CLI 参数：`exec` 可使用共享 endpoint；独立 `codex review` 在 `0.171.0` 会直接拒绝 `--remote`，当前公共入口保留这一错误，代码审查可从共享 TUI 的 `/review` 发起。该探测没有使用真实认证或向模型发送请求。
 
-Windows 桌面接入使用当前安装包实际支持的环境变量，App 升级后需复验。静态检查同时覆盖已安装 `26.1117.3838.0` 的相同 WebSocket 覆盖入口，但没有切换到该版本运行；REA 证据 `ev_485a3735e5466b738834b8e7295722116dcbda9c7d6048e865fa20518f42ca95` 只覆盖选定的旧版传输模块，实际连接结论另由新进程、TCP 连接和初始化日志确认。通用接入说明见 [Yard 共享后端文档](../../projects/codex-yard/docs/shared-backend.md)。
+11月21日的Windows桌面接入使用当时安装包支持的环境变量。静态检查同时覆盖已安装 `26.1117.3838.0` 的相同 WebSocket 覆盖入口，但没有切换到该版本运行；REA 证据 `ev_485a3735e5466b738834b8e7295722116dcbda9c7d6048e865fa20518f42ca95` 只覆盖选定的旧版传输模块，实际连接结论另由新进程、TCP 连接和初始化日志确认。该环境变量接入已于26日由原生SSH替代；通用接入说明见 [Yard 共享后端文档](../../projects/codex-yard/docs/shared-backend.md)。
 
 ## 11 月 21 日：审阅对话缺少原始历史页
 
@@ -444,7 +444,7 @@ Linux 配置备份及结果在 `~/.local/share/codex-yard/deployment-backups/bac
 
 ## 网络实际可达范围
 
-WSL 仍为 `mirrored`；`.wslconfig` 保留 `dnsTunneling=true`、`autoProxy=true`，`resolv.conf` 自动生成并使用 `10.255.255.254`。Windows 当前关闭系统代理，因此 autoProxy 不会替后台旧环境纠正端口。微软文档说明镜像网络允许 Windows/WSL 通过 localhost 通信，代理与防火墙仍需按实际应用路径核对。[说明](https://learn.microsoft.com/en-us/windows/wsl/networking)
+**本节为11月20日的网络探测快照。** 当时WSL使用`mirrored`，`.wslconfig`保留`dnsTunneling=true`、`autoProxy=true`，`resolv.conf`自动生成并使用`10.255.255.254`；Windows关闭系统代理，autoProxy未替后台旧环境纠正端口。11月26日已切换为NAT，App原生MCP及Yard三层访问通过验收，见[现行状态](#11-月-26-日-0103切换-nat恢复-app-原生-mcp)。下表供应商、GitHub及外部服务的逐项结果保留原探测时间。镜像网络机制的原参考为[微软说明](https://learn.microsoft.com/en-us/windows/wsl/networking)。
 
 | 探测 | 结果 |
 | --- | --- |
@@ -464,7 +464,7 @@ Windows 防火墙三种配置均启用。LifeKernel 可以访问实际 HTTPS，�
 
 ## MCP 与插件差异
 
-下表比较本机会话与星曜 Yard 使用的 `.codex-app` 后台。MCP 服务、通过 MCP 执行的插件 Skill、模型内置工具分别核对；插件 enabled、缓存存在和会话实际加载是三个不同状态。
+下表为11月20日本机会话与星曜Yard使用`.codex-app`后台的历史比较。后续独立能力补齐、共享后台统一及26日原生SSH／MCP恢复见前文；下表中的home、工具入口和失败状态均按原日期解释。MCP服务、通过MCP执行的插件Skill、模型内置工具分别核对；插件enabled、缓存存在和会话实际加载是三个不同状态。
 
 | 能力 | 本机 | 星曜 |
 | --- | --- | --- |
@@ -485,6 +485,8 @@ Windows 防火墙三种配置均启用。LifeKernel 可以访问实际 HTTPS，�
 
 ## 仍依赖 Codex App 的部分
 
+本节保留11月20日的安装依赖快照，下面的版本路径和生命周期限制属于当时配置。11月26日已实际验证关闭App后Yard、共享daemon及12项固定会话工具继续工作；App原生工具与Yard独立工具的范围分别见[26日验收](#11-月-26-日-0103切换-nat恢复-app-原生-mcp)。
+
 星曜 Yard 的网页进程使用 Linux 原生 Node，`codex_app` 使用仓库内 `vendor/native-app-tools/26.1013.40934/server.mjs`，通过 Yard 数据目录下的 socket 提供服务；这些会话管理工具已经由 Yard 承载。仓库自带的固定 UI/适配资源也随源码存在。
 
 以下运行依赖仍指向安装中的 Windows App：
@@ -499,6 +501,8 @@ Windows 防火墙三种配置均启用。LifeKernel 可以访问实际 HTTPS，�
 此次没有退出她的 Codex App、隐藏安装目录或重新授权桌面控制。独立性结论来自进程、配置、真实工具调用和独立 Linux 后台连接检查；App 缺失时的 Computer Use 端到端测试尚未进行。
 
 ## 权限、路径与后台生命周期
+
+以下为11月20日排查时的权限、路径和进程快照，后续共享后台、SSH及NAT变更以本页对应日期记录为准。
 
 | 项目 | 现场状态及意义 |
 | --- | --- |
@@ -515,6 +519,8 @@ Windows 防火墙三种配置均启用。LifeKernel 可以访问实际 HTTPS，�
 
 ### 版本与配置分裂
 
+下表为11月20日版本快照；11月26日三端已共用`/home/clingmoon/.codex`中的daemon `0.171.0`，App版本为`26.1120.6357.0`，现行连接见页首。
+
 | 使用入口 | Home / 实际版本 |
 | --- | --- |
 | 登录 shell 的独立 Linux CLI | `/home/clingmoon/.local/bin/codex`，`0.170.0` |
@@ -527,6 +533,8 @@ Windows 防火墙三种配置均启用。LifeKernel 可以访问实际 HTTPS，�
 不同 home 的模型默认值、MCP 和插件状态不同；Windows App 与 WSL CLI 的默认配置本来就分别存储。[OpenAI WSL 说明](https://learn.chatgpt.com/docs/windows/wsl)与[MCP 配置说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)可用于后续统一入口时核对边界。
 
 ## 验证与限制
+
+本节为11月20日部署的验收与限制，保留当时测试环境、缺口及恢复过程；后续修复和正式运行状态在各日期记录中接续。
 
 远端安装、构建和类型检查完成。完整普通测试 **403/404 通过**；`test/port-forwarding.test.ts:37` 的停止连接用例在新旧版本都稳定返回 `ECONNRESET`，对应产品代码和测试文件在本次版本间未变。补充最小诊断验证字节转发成功、停止后状态变为 stopped，错误发生在停止时的测试客户端连接。保留了这项既有平台差异，没有修改产品代码或测试以获得通过结果。
 
