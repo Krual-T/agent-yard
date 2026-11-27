@@ -1,12 +1,12 @@
 ---
 type: Experiment Record
 title: v1.5 Fold0前景六分类与双头半监督对照
-description: 05:36六分类完成800步，最佳水面等级51.94%；双头400／800步、最佳54.44%，六类含背景指标另列
-status: draft
+description: 六分类与双头均完成800步，最佳水面等级分别51.94%与54.44%；双头第200步六类含背景mIoU60.54%
+status: stable
 tags: [cyanobacteria, segmentation, foreground, ordinal-segmentation, semi-supervised]
 generated:
   by: agent:jarvis
-  at: '2026-11-27T05:36:33+08:00'
+  at: '2026-11-27T16:09:20+08:00'
 sources:
   - resource: ../26/cyanobacteria-v14-fold0-ssl.md
     title: 原40轮Mean Teacher半监督配置与日期隔离
@@ -21,32 +21,36 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-27-0536-foreground-ssl-progress
     author: agent:jarvis
     title: 实查两组状态、完整CSV及保存权重；核对六类／完整图五级／水面条件等级三种指标
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-27-foreground-ssl-complete
+    author: agent:jarvis
+    title: 核对两组完整800步运行清单、20个验证节点、最终对照及双头源码与Loss
+  - resource: cyanobacteria-dual-head-config-code.md
 ---
 
 # v1.5 Fold0前景六分类与双头半监督对照
 
 本人要求测试“背景＋0–4级”的六分类模型，以及共享DINOv2骨干的水面／等级双头模型，并沿用此前半监督配置；随后指出背景没有五级之间的有序连续关系。**本轮将背景作为独立名义类别，SORD只覆盖水面0–4级。0级清水仍属于水面前景。**
 
-**截至11月27日05:36，六分类`flat`已完成800／800次有效更新，双头`dual`完成400／800步并继续运行。** 两组于03:36在RTX3090 GPU1从共同初值串行启动，仅运行Fold0。完整对照待双头结束。
+**11月27日06:20前，六分类`flat`与双头`dual`均已完成800／800次有效更新。** 两组于03:36在RTX3090 GPU1从共同初值串行启动，仅运行Fold0。本文成绩使用原v1.5标签；双头完整配置、Loss、代码和后续v1.6固定权重复评见[双头训练与评测文档](cyanobacteria-dual-head-config-code.md)。
 
-## 05:36进展与指标核对
+## 已完成的800步对照
 
-六分类于04:57:22完成，用时81.14分钟，20个验证节点齐全，无AMP跳步；双头于04:57:32开始，05:36完成第400步及第10次验证，进程存活。两组继续使用每流batch16、累积1、16-mixed、整图1024×768、217张人标训练／43张验证／919张未标。日志未见OOM、非有限损失或异常退出。GPU1查询占用12393MiB，GPU0既有服务保持运行。
+六分类于04:57:22完成，用时81.14分钟，800次尝试均成功，无AMP跳步；双头于04:57:32开始、06:19:56完成，用时82.39分钟，801次尝试中800次成功、1次AMP跳步。两组各有20个验证节点，均使用每流batch16、累积1、16-mixed、整图1024×768、217张人标训练／43张验证／919张未标。双头每流累计曝光12,699张次；未发生OOM或异常退出。
 
 下表取每组当前按完整图五级mIoU选出的最佳Student，三列指标来自同一权重；含背景的六类指标也已计算，未与旧水面等级成绩混用。
 
 | 模型／权重 | 有效更新进度 | 最佳步数／解码 | 含背景六类mIoU | 完整图五级mIoU | 水面内等级mIoU | 背景IoU |
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
 | 六分类Student | 800／800，已完成 | 160／原图 | 58.39% | 51.54% | 51.94% | 92.63% |
-| 双头Student | 400／800，运行中 | 200／TTA | 60.54% | 53.97% | 54.44% | 93.38% |
+| 双头Student | 800／800，已完成 | 200／TTA | 60.54% | 53.97% | 54.44% | 93.38% |
 
-六分类Teacher最高为200步原图：水面内42.75%、完整图五级42.31%；双头Teacher截至400步最高为240步原图：水面内46.76%、完整图五级46.32%。Student／Teacher各自原图与TTA的四份best和最近完整`last.ckpt`均存在。
+六分类Teacher最高为200步原图：水面内42.75%、完整图五级42.31%；双头Teacher最高为240步原图：水面内46.76%、完整图五级46.32%。Student／Teacher各自原图与TTA的四份best和最近完整`last.ckpt`均存在。
 
-六分类800步末Student原图／TTA的水面内等级mIoU分别43.17%／41.71%，均低于160步最佳。双头400步Student TTA为43.41%，低于200步最佳54.44%；此时未标权重已达到0.2。两组各自最佳Student均出现在未标升权前；这些时点与成绩作为后续分析依据记录。
+六分类800步末Student原图／TTA的水面内等级mIoU分别43.17%／41.71%，双头800步末分别35.77%／40.00%，均低于各自最佳。双头400步Student TTA曾为43.41%，此时未标权重达到0.2。两组各自最佳Student均出现在未标升权前；这些时点与成绩作为后续分析依据记录。
 
-本轮最高水面内54.44%仍比此前同口径59.46%低5.02个百分点。双头最佳的3级IoU24.86%、Precision27.49%、Recall72.20%，3级误报仍多。完整训练对照待双头800步结束，现有结果不替换旧最高候选。按已测速度估计双头还需约40—50分钟，约06:20结束；这是进度估计。
+本轮最高水面内54.44%仍比此前同口径59.46%低5.02个百分点。双头最佳的3级IoU24.86%、Precision27.49%、Recall72.20%。以上为旧v1.5标签下的完整训练结果；v1.6重评分分别记录，保留各版标签口径。
 
-进度快照保存在当前运行根的`progress-latest.json`；实际数据以各组`metrics.csv`、`validation.jsonl`及运行清单为准。
+运行根的`serial-state.json`为success，`comparison.json`、`comparison.md`及两组曲线均已生成；逐步数据以各组`metrics.csv`、`validation.jsonl`及运行清单为准。`progress-latest.json`保留查询时的进度快照。
 
 ## 800步预算修正
 
@@ -146,17 +150,17 @@ CPU门禁为`CUDA_VISIBLE_DEVICES="" uv run --no-sync --group dev pytest -m "not
 
 双头首次AMP溢出按机制跳过一次更新，随后补足3次有效更新；均无OOM。正式预算按800次有效更新执行，停止条件检查该计数；日志中的epoch表示验证区段编号。
 
-修正源码`53f163ba801845b7c0455995ccee4ba8cca47e65`已快进合入R740本地`main`，保留18项既有Luna修改；初版源码为`b7cde56`。正式训练读取干净的主题工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/segmentation-foreground-ssl`，因训练进程占用而保留。未更新或重启在线标注服务。
+修正源码`53f163ba801845b7c0455995ccee4ba8cca47e65`已快进合入R740本地`main`，保留18项既有Luna修改；初版源码为`b7cde56`。正式训练读取主题工作树`/home/tsk/projects/worktrees/cyanobacteria_mae/segmentation-foreground-ssl`，训练结束后该目录仍保留。未更新或重启在线标注服务。
 
 ## 运行与产物
 
 当前800步运行根：`/data1/tsk/cyanobacteria_mae/segmentation-foreground-ssl-800-v15-20261127/`。
 
-- `launch.json`、`serial-state.json`、`serial.log`、`run.py`：启动、实时状态、串行控制与完成后报告生成；新总控PID1181368。
+- `launch.json`、`serial-state.json`、`serial.log`、`run.py`：启动、完成状态、串行控制与报告生成；启动时总控PID1181368，任务已结束。
 - `protocol.json`、`commands.json`、`flat-resolved-config.yaml`、`dual-resolved-config.yaml`：修正依据、冻结数据引用、准确配置与复现命令。
 - 冻结`plan.json`、`initialization.json`和两份`*-initialization.pth`仍使用旧运行根内的不可变文件；具体绝对路径保存在命令和协议中。
 - `targeted-tests.log`、`cpu-tests.log`、`gpu-preflight.json`、`preflight/`与两份`preflight-*.log`：检查依据。
 - `flat/`、`dual/`与各自`.log`：每40步`metrics.csv`、`validation.jsonl`、独立Student／Teacher原图／TTA最佳权重及`checkpoints/last.ckpt`。后一组在前一组完成后创建。
-- 两组均成功完成后自动生成`comparison.json`、`comparison.md`、`flat-curves.png`和`dual-curves.png`；当前尚未生成正式比较结果。
+- 两组成功完成后已生成`comparison.json`、`comparison.md`、`flat-curves.png`和`dual-curves.png`。
 
 已停止的40轮误配运行保留在`/data1/tsk/cyanobacteria_mae/segmentation-foreground-ssl-v15-20261127/`，其`serial-state.json`和`flat/run_manifest.json`均为`interrupted`，`budget-correction.json`记录停止原因与最后完整检查点。

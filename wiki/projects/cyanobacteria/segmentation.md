@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: 前景六类800步已完成，双头400步水面等级最高54.44%；旧最高59.46%保留，43张验证图待重标
+description: v1.6冻结260张、46张实际改级；固定双头200步权重在43张新标签上六类mIoU65.33%，旧标签成绩分别保留
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-27T05:36:33+08:00'
+  at: '2026-11-27T15:50:19+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -18,6 +18,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md
   - resource: ../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md
   - resource: ../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md
+  - resource: ../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-ssl.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md
@@ -59,7 +60,9 @@ sources:
 
 ## 五级水面分割
 
-最新人工标注版本为11月26日16:21发布的 **v1.5，发布时260张已标注、940张待复核**，标签为水面0—4级、背景5、忽略255。相对最初v1.4的216张增加44张：41张后续新增保存，3张为实际由qirz保存、因任务仍归杜名下而漏筛的旧记录。三张已转至tangshaokun，本人重新标注的25张原杜任务全部保留；后续筛选按最新可信实际保存者，任务归属单独记录。[v1.5来源与发布](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md)
+最新人工标注冻结快照为 **11月27日15:26的v1.6，260张已完成人标、940张待标、待重标0张**。对全部260张核对后，47张有新保存、46张像素等级改变，其中12张在原43张待重标队列之外；原尺寸分区与语义标签均保留，另导出兼容既有训练的1024×768数据。线上编辑仍为v1.5。固定双头Student第200步在同一43张验证图上按新标签重评分，四向TTA六类mIoU为 **65.33%**，旧标签同权重为60.54%；完整图五级／水面内等级mIoU为59.66%／60.19%。[v1.6差异、尺寸与复评](../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md)
+
+上版v1.5于11月26日16:21发布，初始260张已标注、940张待复核，标签为水面0—4级、背景5、忽略255。相对最初v1.4的216张增加44张：41张后续新增保存，3张为实际由qirz保存、因任务仍归杜名下而漏筛的旧记录。三张已转至tangshaokun，本人重新标注的25张原杜任务全部保留；后续筛选按最新可信实际保存者，任务归属单独记录。[v1.5来源与发布](../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md)
 
 11月26日先将3级误报Top-5转为待重标；11月27日按本人要求扩展至 **Fold0全部43张验证图**，均归`tangshaokun`。操作完成时在线计数为 **217张已标注、43张待重标、940张未标注**，当前人工标签及260张训练冻结快照保留。界面可加入、筛选和完成重标，并查看保留的第240步模型预测；操作、图ID及核验统一见[工作台重标队列](annotation/workspace.md#分割重标队列)。三个验证日期的逐级表现与集中错误位置见[诊断记录](../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md#3-按验证日期拆账)。
 
@@ -69,9 +72,9 @@ sources:
 
 三组使用v1.5冻结260张、217张训练／43张验证，按日期隔离，整图1024×768、seed42；验证日期为20250416、20250420、20250824。现有成绩来自同一Fold0反复选模，Fold1—4尚未执行新配方。v1.5修订过验证图#274：旧Student的同一预测按旧标签为52.8560%、按v1.5为53.5070%；DINOv2合并配方的58.8516%相对后者提高5.3446个百分点，保留新增人标、骨干及配方的共同变化。[标签重评分与800步训练](../../journal/experiments/2026/11/26/cyanobacteria-v15-dinov2-regional.md)
 
-当前最高A原图的3级IoU为23.39%、4级IoU为61.57%；原800步TTA相应为27.00%、52.30%。A的主要收益来自4级，3级继续待改进。上述候选权重已保存并复评；截至这些实验记录，在线标注服务预测未更新。
+v1.5旧标签上最高A原图的3级IoU为23.39%、4级IoU为61.57%；原800步TTA相应为27.00%、52.30%。A的主要收益来自4级，3级继续待改进。上述候选权重已保存并复评；截至这些实验记录，在线标注服务预测未更新。
 
-11月27日按本人要求测试前景六分类与DINOv2水面／等级双头的两组半监督对照。背景5单独学习，SORD仅覆盖水面0–4级，0级清水保留为前景。Jarvis误恢复40轮后，按本人纠正停止旧运行，于03:36从共同初值按每组800次有效更新重跑。截至05:36，六分类800步已完成，最佳Student为160步原图，水面内等级mIoU51.94%；双头完成400步，最佳Student为200步TTA、水面内54.44%，仍低于旧最高59.46%。上述两份权重的含背景六类mIoU分别58.39%／60.54%，完整图五级mIoU分别51.54%／53.97%。两组使用冻结217／43张及919张未标、整图、每流batch16、EMA0.99，在3090 GPU1串行运行；双头仍在继续。完整配置、预算修正和三种指标定义见[前景半监督实验](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。
+11月27日按本人要求测试前景六分类与DINOv2水面／等级双头的两组半监督对照。背景5单独学习，SORD仅覆盖水面0–4级，0级清水保留为前景。Jarvis误恢复40轮后，按本人纠正停止旧运行，于03:36从共同初值按每组800次有效更新重跑，06:20前两组均完成。六分类最佳Student为160步原图，v1.5水面内等级mIoU51.94%；双头最佳Student为200步TTA、v1.5水面内54.44%。上述两份权重的含背景六类mIoU分别58.39%／60.54%，完整图五级mIoU分别51.54%／53.97%。两组使用冻结217／43张及919张未标、整图、每流batch16、EMA0.99，在3090 GPU1串行完成。预算修正见[前景半监督实验](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)；双头的实际Loss、源码、新旧标签六类混淆矩阵汇总于[训练与评测完整文档](../../journal/experiments/2026/11/27/cyanobacteria-dual-head-config-code.md)。
 
 ### 历史实验与已确认的机制
 

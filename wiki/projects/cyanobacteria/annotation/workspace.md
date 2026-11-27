@@ -5,7 +5,7 @@ description: R740统一7860工作台的使用入口、分类复核与分割重�
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-27T01:23:46+08:00
+  at: 2026-11-27T16:09:20+08:00
 sources:
   - resource: history/workspace-20261113-22.md
   - resource: multiuser.md
@@ -18,6 +18,7 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-27-validation-relabel
     author: agent:jarvis
     title: 按本人要求将Fold0全部43张验证图归入待重标，原标签保留并逐张核验正式接口及原始预测
+  - resource: ../../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md
 ---
 
 # 蓝藻标注工作台
@@ -44,7 +45,9 @@ sources:
 
 11月26日23:57发布`20261126-relabel-queue`，源码`f509125`已进入R740本地`main`。最初将v1.5的3级误报Top-5 **#284、#275、#287、#265、#282**归到`tangshaokun`并标为待重标；发布时为255张已标注、5张待重标、940张未标注。
 
-11月27日01:23:46，本人要求将上述三个验证日期的全部图片改为待重新标注，现已扩展到 **43张**：2025-04-16的4张、2025-04-20的6张、2025-08-24的33张。新增38张状态，原5张继续保留待重标；19张原属其他成员的任务转至`tangshaokun`，43张均可在“v1.5 → 我的任务 → 待重标”查看。操作完成时为 **217张已标注、43张待重标、940张未标注**。本次在同一数据库写事务内修改状态、归属并记录审计事件，当前人工掩码与分区逐张核对保持，既有260张实验冻结快照保留；服务持续运行。
+11月27日01:23:46，本人要求将上述三个验证日期的全部图片改为待重新标注，当时扩展到 **43张**：2025-04-16的4张、2025-04-20的6张、2025-08-24的33张。新增38张状态，原5张继续保留待重标；19张原属其他成员的任务转至`tangshaokun`。操作完成时为 **217张已标注、43张待重标、940张未标注**，43张当时均可在“v1.5 → 我的任务 → 待重标”查看。本次在同一数据库写事务内修改状态、归属并记录审计事件，当时人工掩码与分区逐张核对保持，既有260张实验冻结快照保留；服务持续运行。
+
+11月27日15:26冻结v1.6时，上述43张已全部恢复complete，在线为 **260张已标注、待重标0张、940张待标**。本人同时修改了队列外的图片，已逐张纳入新快照；完整差异与保存状态统一见[v1.6核验记录](../../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md)。
 
 43张均可点击“模型原始预测”打开只读对照，保留的是原800步实验Student最佳第240步、四向翻转TTA、无偏置argmax的输出，本次补充38张预测归档。类别PNG逐字节保存在`/data1/tsk/cyanobacteria_mae/datasets/segmentation/annotations/v1.5/model_predictions/{图ID}/prediction.png`，同目录另有`comparison.png`及记录来源的`source.json`。图片与诊断入口见[400步实验记录](../../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md#6-产物路径)。本次43张的正式接口状态、编辑权限、原始预测及对照图读取均已核验，临时核验会话已删除；备份与回执在`/data1/tsk/cyanobacteria_mae/segmentation-validation-relabel-20261127T012331/`。
 

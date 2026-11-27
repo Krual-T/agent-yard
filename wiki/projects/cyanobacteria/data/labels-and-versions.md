@@ -6,7 +6,7 @@ tags: [cyanobacteria, dataset, annotation, labels, versioning]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-26T16:23:14+08:00'
+  at: '2026-11-27T15:50:19+08:00'
 sources:
   - resource: ../annotation/history/workspace-20261113-22.md
   - resource: ../experiments/classification-severity-v11.md
@@ -17,6 +17,7 @@ sources:
   - resource: ../annotation/version-visibility.md
   - resource: ../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md
   - resource: ../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md
+  - resource: ../../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md
   - resource: ../../../journal/experiments/2026/11/22/cyanobacteria/classification/diagnostics/minority-labels-20261122.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-23-cyanobacteria-curation-inventory
     title: 只读核对分类与分割在线标注版本目录和冻结实验目录
@@ -85,7 +86,7 @@ sources:
 
 五级分割中，**水面0—4级正常参与监督，背景5和忽略255分别存储**。DeepLab v1.2.1训练读取时把背景5映射为255忽略，0级清水仍是有效水面类别。具体水域来源、推理与区域编码见[DeepLab实验](../experiments/deeplab-v121.md)。
 
-| 工作台版本 | 内容与来源 | 状态记录 |
+| 工作台版本／快照 | 内容与来源 | 状态记录 |
 | --- | --- | --- |
 | v1.0 | 原始二值掩膜：0无水华、1水华 | 11月25日起标为弃用，保留只读查看 |
 | v1.1 | 三类分割：0无水华、1轻度、2重度 | 11月25日起标为弃用，保留历史标注和草稿 |
@@ -94,6 +95,7 @@ sources:
 | v1.3 | 11月24日按本人要求覆盖为156张可信人标训练的DeepLab结果；排除杜的标注 | 发布时继承156份人标、导入1,044张待复核预测；详见[本轮协议](../experiments/deeplab-v13-20261124.md) |
 | v1.4 | 11月26日合并v1.3的202份与v1.2独有14份最新可信人标，排除杜来源 | 正式工作台已上线，初始216张已标注、984张待复核；[合并与发布](../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-annotations.md) |
 | v1.5 | 合并v1.4后续257张及v1.2漏筛3张，按实际保存者排除杜来源，保留本人在原杜任务上的重标 | 11月26日16:21正式发布，初始260张已标注、940张待复核；[来源核查、任务转移与导出](../../../journal/investigations/2026/11/26/cyanobacteria-segmentation-v15.md) |
+| v1.6冻结快照 | 11月27日15:26接续v1.5最新260张完成人标，47张新保存、46张实际改级，其中12张在原重标队列之外 | 原尺寸分区与语义标签完整保存，另有兼容原训练的1024×768导出；线上编辑仍为v1.5；[逐图差异、尺寸与双头重评分](../../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md) |
 
 11月24日晚，本人确认将v1.2后补14份和v1.3新标15份合并到v1.2，共185份可信人标，按129训练／56验证完成三组损失对照。原qirz的任务和已完成进度已迁到tangshaokun；历史操作者保留。来源、原尺寸像素比例与固定日期划分见[185张实验](../../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md)，账号进度见[多人协作](../annotation/multiuser.md#qirz进度与任务转到tangshaokun2026-11-24)。
 
