@@ -6,13 +6,16 @@ status: stable
 tags: [cyanobacteria, segmentation, fold0, sun-glint]
 generated:
   by: agent:jarvis
-  at: '2026-11-27T21:36:54+08:00'
+  at: '2026-11-27T23:36:44+08:00'
 sources:
   - resource: cyanobacteria-v16-dual-jump-blr.md
   - resource: ../../../../investigations/2026/11/27/cyanobacteria-segmentation-v16.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-27-v16-fold0-solar-glint
     author: agent:jarvis
     title: 两组各400次成功更新、保存权重复评和指定五张原图对比
+  - resource: s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-27/old-vs-A-diagnosis.json?versionId=9a930dd7-d136-49d2-b740-10d2a4a5d7cd
+    author: agent:jarvis
+    title: 固定旧权重与A组的同图新旧标签交叉复评；复盘整理时按指定版本回读并经cmp核对
 ---
 
 # v1.6 Fold 0：纯监督双头与水面过曝模拟
@@ -53,3 +56,20 @@ sources:
 - R740 权重根目录：`/data1/tsk/cyanobacteria_mae/segmentation-v16-solar-glint-20261127/`
 - A：`A/best_teacher_raw_fold0.pth`；B：`B/best_teacher_fold0.pth`；两组各自的最佳 Student 另存为 `A/best_student_raw_fold0.pth`、`B/best_student_fold0.pth`。
 - [完整 JSON](/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyano-v16-glint/complete-results.json)；R740 同一根目录下的 `complete-results.json` 为归档原件。
+
+## 5. 旧双头与无过曝 A 组的差距核对（22:22记录，复盘时归并）
+
+本节接续[分割入口](../../../../../projects/cyanobacteria/segmentation.md)原有诊断，保留11月27日晚的结果。固定两份最佳权重、同用43张验证原图和严格端到端五级指标，再分别对照v1.5与v1.6标签；本次没有重训。
+
+| 固定权重／推理 | v1.5严格五级 | v1.6严格五级 |
+| --- | ---: | ---: |
+| 旧Student第200步／原图 | 50.85% | 57.15% |
+| 旧Student第200步／四向翻转 | 53.97% | 59.66% |
+| A Teacher第180步／原图 | 50.44% | 56.92% |
+| A Teacher第180步／四向翻转 | 50.47% | 56.77% |
+
+原图推理时两份权重在v1.6上相差0.23个百分点；各取自身较高分的推理方式时，相差2.74个百分点（按未取整值相减）。旧权重受益于四向翻转，A组在原图与翻转之间接近持平。此前同口径错分诊断记录，按各自较高分的推理方式，A更常把真1判成2（12.57%→27.23%）、真2判成3（14.38%→20.33%）；这两项比例沿原分割入口的记录保留，交叉复评JSON保存的是总体／逐类IoU及训练上下文。
+
+两组203份初始张量逐份相同。v1.5→v1.6实际修改了12张训练图与34张验证图；旧模型／A在第200步的头学习率分别为4.5772e-4／2.9556e-4，骨干分别为9.1544e-6／5.9112e-6，采样流程也不同。此时旧模型与A的未标损失权重均为0。Jarvis据此将差距解释为训练标签、调度、采样及推理方式共同变化下的结果，各因素贡献继续待单独对照。
+
+[交叉复评原件](s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-27/old-vs-A-diagnosis.json?versionId=9a930dd7-d136-49d2-b740-10d2a4a5d7cd)共4,195字节，复盘整理时上传并按指定版本回读，`cmp`逐字节一致；本机原件继续保留，供原任务使用。

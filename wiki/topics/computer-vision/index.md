@@ -11,5 +11,5 @@
 * [视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作](knowledge-distillation.md) - 梳理视觉蒸馏的知识目标，核对四项直接CLIP到Mamba类学生的工作，并分析其与当前RGB行人重识别实验的关系
 * [蓝藻严重程度分类的标签歧义与调整建议](ordinal-label-ambiguity.md) - v1.1有序分类与专家路由；绝对等级代价与双best路由已实现，11月20日确认复用训练来源，RPS保留为概率质量对照
 * [RGB无人机与跨领域有序分类损失对照](ordinal-rgb-uav-losses.md) - 区分RGB无人机与跨领域损失；11月21日v1.1.1八项对照已完成四项，Sugar KL训练中、CORAL修正解码后重跑
-* [类别不平衡的蓝藻有序分割评价指标](ordinal-segmentation-metrics.md) - 建议AMAE与水面mIoU共同评价，配合QWK、逐等级召回和均衡跨级错误；四组实测存在明显取舍
+* [类别不平衡的蓝藻有序分割评价指标](ordinal-segmentation-metrics.md) - 区分严格五级、含背景六类、水面内等级与边界容差mIoU，结合Macro-MAE及逐级表现解释取舍
 * [无人机 RGB 水体分割：近期领先方法与十张随机试跑](water-segmentation.md) - 2026-11-18核对无人机水体领先方法；同10张完成512至2048分块、重叠及融合对照，当前优先使用SegEarth-OV3整图

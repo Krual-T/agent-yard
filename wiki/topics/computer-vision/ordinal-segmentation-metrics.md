@@ -1,12 +1,12 @@
 ---
 type: Research Report
 title: 类别不平衡的蓝藻有序分割评价指标
-description: 建议AMAE与水面mIoU共同评价，配合QWK、逐等级召回和均衡跨级错误；四组实测存在明显取舍
+description: 区分严格五级、含背景六类、水面内等级与边界容差mIoU，结合Macro-MAE及逐级表现解释取舍
 status: stable
 tags: [cyanobacteria, ordinal-segmentation, evaluation, class-imbalance]
 generated:
   by: agent:jarvis
-  at: '2026-11-24T22:43:02+08:00'
+  at: '2026-11-27T23:36:44+08:00'
 sources:
   - resource: conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251
     author: human:tang-shaokun
@@ -24,6 +24,9 @@ sources:
   - resource: https://www.mdpi.com/2075-4418/16/17/2752
     title: Ordered ER-IHC Segmentation的不平衡策略对照，2026-08-27
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md
+  - resource: ../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md
+  - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md
+  - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-deeplab-water-ordinal-metrics
     author: agent:jarvis
     title: 四组冻结预测的逐等级、跨级和空间指标重算
@@ -31,9 +34,25 @@ sources:
 
 # 类别不平衡的蓝藻有序分割评价指标
 
-调研日期：2026-11-20。目标是给蓝藻0—4级有序语义分割选择评价与选模方式，并复核四组DeepLab结果。背景由mask排除；0级无水华水面保留在全部评价中。
+首次调研日期为2026-11-20，复核四组DeepLab结果；11月24日补充七项汇报口径，11月27日补充分离水面／背景后的评价定义。0级无水华水面始终是有效前景；背景是否参与评分随下节口径明确。
 
-建议将 **AMAE／Macro-MAE与水面mIoU作为两个主要评价维度**，同时报告QWK、各等级召回与IoU、按真实等级均衡的大跨度错误。用于辅助标注时，还应测真人修订时间与操作次数。当前数据上，CORN改善等级偏差和2／3级识别，基线保留0级更好；两者应继续对照。
+建议将 **AMAE／Macro-MAE与mIoU作为两个主要评价维度**，同时报告QWK、各等级召回与IoU、按真实等级均衡的大跨度错误。用于辅助标注时，还应测真人修订时间与操作次数。11月20日的70张快照对照中，CORN改善等级偏差和2／3级识别，基线保留0级更好；该历史对照的条件与结果保留在下文。
+
+## 六类、水面五级与边界容差（2026-11-27）
+
+设整幅图像的6×6混淆矩阵为C，行是真值、列是预测，类别0—4为水面等级、5为背景，255忽略。每类IoU用该类TP除以TP＋FP＋FN；全部43张图先合并像素计数，再计算类别平均。
+
+| 名称 | 使用的像素、预测及平均方式 |
+| --- | --- |
+| 严格端到端五级mIoU | 使用整幅6×6矩阵，平均0—4级IoU；水面与背景互判均计入相应FP／FN。11月27日的训练按此项选模。 |
+| 含背景六类mIoU | 使用同一矩阵，平均0—5级IoU；背景作为第六类参与平均。 |
+| 水面内等级mIoU | 仅取真值水面像素，直接用五级条件分布argmax，跳过水面／背景门控，再算五类IoU。 |
+| 真值水面上的门控五级mIoU | 仅取真值水面行，保留门控后的六类预测；判为背景仍扣分。该口径用于边界诊断的半径0参照。 |
+| Relaxed五级mIoU | 在上述边界诊断范围中，预测等级属于指定半径内的真实水面等级集合时记为本类命中；预测背景仍错。须同时给出半径及严格分数。 |
+
+固定旧双头Student第200步、v1.6的43张验证图和四向翻转推理，同一预测得到严格五级 **59.66%**、含背景六类 **65.33%**、水面内等级 **60.19%**；边界诊断半径0为 **59.94%**，半径8的Relaxed为 **63.30%**。这些差异来自计分范围和容差定义。[固定权重复评](../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md)、[边界定义与拆账](../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md)
+
+跨标签版本比较时，先固定权重、图像和推理方式，分别按旧／新标签重评分；训练配方比较再统一评分标签、指标及推理条件。v1.6中34张验证图实际改级，同一旧双头TTA的六类mIoU由60.54%变为65.33%，变化归于评分标签更新。新配方B的严格五级60.52%与旧权重59.66%同在v1.6上计算；其Macro-MAE为0.30级，旧权重为0.27级，选模时继续保留区域准确度与等级误差的取舍。[标签核验](../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md)、[过曝对照](../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md)
 
 ## 文献中实际使用什么
 
@@ -63,7 +82,7 @@ sources:
 
 本次验证集五类都存在。单图没有某一级时，该级标为N/A；汇总按全验证集的五类混淆矩阵计算，不能先把每图缺失类别填0再平均。按图片等权的统计另报，和全局类别均衡具有不同含义。
 
-普通MAE按像素等权。当前验证集0／1／2级占约94.8%，因此总体MAE容易掩盖3／4级的错误。mIoU已经分别计算各类IoU再平均，能体现稀有类别，但把相邻与跨多级错分同等计入FP／FN。[NeurIPS 2023](https://papers.nips.cc/paper_files/paper/2023/hash/bd3611971089d466ab4ca96a20f7ab13-Abstract-Datasets_and_Benchmarks.html)还指出全数据集mIoU存在大对象面积偏向，提出细粒度及最差情况指标。
+普通MAE按像素等权。11月20日70张快照的27张验证图中，0／1／2级占约94.8%，因此总体MAE容易掩盖3／4级的错误。mIoU已经分别计算各类IoU再平均，能体现稀有类别，但把相邻与跨多级错分同等计入FP／FN。[NeurIPS 2023](https://papers.nips.cc/paper_files/paper/2023/hash/bd3611971089d466ab4ca96a20f7ab13-Abstract-Datasets_and_Benchmarks.html)还指出全数据集mIoU存在大对象面积偏向，提出细粒度及最差情况指标。
 
 MAE与QWK都依赖数字等级的代价约定。这里的“差一级”是等级步数，并不代表相同的藻密度或生物量差；这一限制与[2025年尺度分析](https://link.springer.com/article/10.1007/s10994-024-06654-4)一致。QWK的期望一致性还依赖真实与预测边际分布，因此应和类别均衡指标并列。
 
