@@ -1,12 +1,12 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: v1.6冻结260张；旧双头严格五级59.66%、六类65.33%；Fold 0纯监督与分层边界松弛对照已完成
+description: v1.6冻结260张；Fold 0纯监督双头采用水面过曝模拟后，严格五级60.52%、含背景六类66.08%
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
-  at: '2026-11-27T18:35:25+08:00'
+  at: '2026-11-27T21:36:54+08:00'
 sources:
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -25,6 +25,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md
+  - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md
   - resource: annotation/auto-annotation-pilot.md
   - resource: annotation/workspace.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
@@ -60,6 +61,8 @@ sources:
 机制版场景专家与原图E0、MBAUNet对应不同输入范围和实验配方，按各自表格比较。V1/V2测试均已有历史使用，具体开发边界随各实验保留。
 
 ## 五级水面分割
+
+11月27日晚，在同一 v1.6 Fold 0 上，全量微调的纯监督双头只做翻转时，最佳严格五级 mIoU 为 56.92%；再加训练时的水面过曝模拟后，第 200 步 Teacher 四向翻转达到 60.52%，超过旧双头 59.66%。指定五张强光图里四张提高，五图合并从 56.45% 到 59.13%；这是单折结果。[两组成绩、逐级对照与强光拼图](../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md)
 
 11月27日完成 v1.6 Fold 0 两组 400 步纯监督双头对照。旧双头水面错分中 85.09% 在半径 8 像素的核心区。固定 Student 四向翻转推理，常规基线与分层边界松弛的严格端到端五级 mIoU 分别为 51.72% 和 51.61%；后者的 3、4 级 IoU 提升，0–2 级下降。两组各选四个版本中最高分仍低于旧双头在同标签上的 59.66%。未启动其他折，保留旧权重作分数基准。[边界拆账、训练配置与完整对照](../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md)
 

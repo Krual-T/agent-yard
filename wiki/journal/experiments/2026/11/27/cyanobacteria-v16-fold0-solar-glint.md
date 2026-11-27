@@ -1,0 +1,55 @@
+---
+type: Experiment Record
+title: v1.6 Fold 0 水面太阳过曝模拟对照
+description: 全量微调的纯监督双头在217训练、43验证上各跑400步；A与过曝增强B的严格五级、逐类指标和五张强光图
+status: stable
+tags: [cyanobacteria, segmentation, fold0, sun-glint]
+generated:
+  by: agent:jarvis
+  at: '2026-11-27T21:36:54+08:00'
+sources:
+  - resource: cyanobacteria-v16-dual-jump-blr.md
+  - resource: ../../../../investigations/2026/11/27/cyanobacteria-segmentation-v16.md
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-27-v16-fold0-solar-glint
+    author: agent:jarvis
+    title: 两组各400次成功更新、保存权重复评和指定五张原图对比
+---
+
+# v1.6 Fold 0：纯监督双头与水面过曝模拟
+
+## 1. 三句结论
+
+1. 组 A 没有重回 60%：在 v1.6 Fold 0 上，最高是第 180 步 Teacher 原图推理的 **56.92%**。
+2. 只在训练时加水面过曝模拟后，组 B 的最佳严格五级 mIoU 达到 **60.52%**，比 A 高 **3.60 个百分点**，也超过旧权重的 59.66%（同用 Teacher 四向翻转比较，A 为 56.77%，B 为 60.52%）。
+3. 指定五张强光图里 **4 张改善**，合并 mIoU 从 **56.45% 升到 59.13%**；284 号提高 12.76 点，275 号下降 12.65 点。
+
+## 2. 总成绩
+
+仅跑 Fold 0；217 张训练、43 张验证，两组各 400 步。六类包含背景，Macro-MAE 是按真实等级等权计算的平均判级误差，越低越好。末步列在同一推理方式下读第 400 步；旧权重只重评了第 200 步。
+
+| 权重（推理方式） | 最佳步数 | 严格五级 % | 六类 % | Macro-MAE（级） | 8/24 严格五级 % | 末步严格五级 % |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 旧 v1.5 Student 四向翻转 | 200 | 59.66 | 65.33 | 0.27 | 34.59 | 未重评 |
+| A Student 原图 | 200 | 54.33 | 60.95 | 0.37 | 31.67 | 49.21 |
+| A Teacher 原图 | 180 | 56.92 | 63.10 | 0.32 | 33.65 | 49.18 |
+| B Student 四向翻转 | 320 | 58.44 | 64.37 | 0.33 | 34.08 | 56.26 |
+| B Teacher 四向翻转 | 200 | 60.52 | 66.08 | 0.30 | 36.03 | 56.21 |
+
+## 3. 各等级 IoU / 查准率 / 召回率（%）
+
+| 等级 | 旧 Student 四向翻转 | A Teacher 原图 | B Teacher 四向翻转 |
+| :--- | ---: | ---: | ---: |
+| 0 | 56.18 / 62.04 / 85.60 | 62.03 / 86.93 / 68.41 | 63.04 / 91.80 / 66.80 |
+| 1 | 74.32 / 94.36 / 77.77 | 62.88 / 85.28 / 70.53 | 70.86 / 85.85 / 80.23 |
+| 2 | 69.08 / 80.57 / 82.89 | 58.26 / 72.77 / 74.51 | 61.48 / 76.54 / 75.75 |
+| 3 | 47.87 / 60.48 / 69.66 | 44.65 / 56.86 / 67.52 | 46.42 / 59.22 / 68.23 |
+| 4 | 50.85 / 74.27 / 61.72 | 56.78 / 75.20 / 69.86 | 60.78 / 77.75 / 73.58 |
+| 5 背景 | 93.71 / 97.19 / 96.32 | 94.00 / 97.18 / 96.63 | 93.87 / 97.23 / 96.45 |
+
+## 4. 产物路径
+
+- [四张增强自检图](/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyano-v16-glint/debug/glint_aug_check.png)
+- [五张强光对比拼图](/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyano-v16-glint/debug/noon_glint_compare/) · [五张总览](/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyano-v16-glint/debug/noon_overview.jpg)
+- R740 权重根目录：`/data1/tsk/cyanobacteria_mae/segmentation-v16-solar-glint-20261127/`
+- A：`A/best_teacher_raw_fold0.pth`；B：`B/best_teacher_fold0.pth`；两组各自的最佳 Student 另存为 `A/best_student_raw_fold0.pth`、`B/best_student_fold0.pth`。
+- [完整 JSON](/home/Shaokun.Tang/Projects/LifeKernel/tmp/cyano-v16-glint/complete-results.json)；R740 同一根目录下的 `complete-results.json` 为归档原件。
