@@ -10,6 +10,7 @@ sources:
     title: 确认三位专家、混合基线与半监督，沿用场景训法、不加载二值权重
   - resource: git://cyanobacteria_mae/966a6b3/scripts/run_six_class_scene_ssl.py
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/queue.json
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/dark_shadow/comparison.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/stopped-by-user.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/view-audit.json
 ---
@@ -48,6 +49,20 @@ ssh hhu-lab-3090-tsk 'cat /data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scen
 ```
 
 训练代码已合入R740本地 `main@966a6b3`。运行期间保留任务工作树 `/home/tsk/projects/worktrees/cyanobacteria_mae/six-class-mae-ssl`。
+
+## 暗光专家的结果
+
+11:09，暗光专家完成训练和公共集评测，低对比专家接着开训。暗光组800次成功更新、0次跳步，做了20次验证；含评测共用时79分24秒。按129张暗光验证图选出的最佳教师在第280步，严格五级mIoU为58.05%；末步为47.26%，比峰值低10.79个百分点。下表重载第280步权重，对同一组验证原图及其场景变体做单次推理。三个场景合计行按387张图的总像素混淆矩阵计算。
+
+| 暗光专家的验证输入 | 张数 | 严格水面五级mIoU | 含背景六类mIoU |
+| --- | ---: | ---: | ---: |
+| 原始验证图 | 43 | 58.03% | 63.98% |
+| 暗光 | 129 | 58.05% | 64.00% |
+| 低对比 | 129 | 44.04% | 52.30% |
+| 反光浪纹 | 129 | 54.91% | 61.34% |
+| 三个场景合计 | 387 | 52.17% | 59.08% |
+
+对43张原图改用四向翻转平均，严格五级为57.24%，六类为63.32%。暗光专家在低对比图上得分最低，待低对比专家和混合基线评完，再比较它们在相同输入上的分数。
 
 ## 已停的60轮队列
 
