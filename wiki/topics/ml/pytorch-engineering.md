@@ -1,13 +1,22 @@
 ---
 type: Research
 title: PyTorch 训练工程：社区实践与 Skill 选型
-description: 路由版pytorch-patterns已迁入LifeKernel项目级并移除用户级副本，保留fork来源、五类训练工程实践与选型依据
+description: 训练工程实践与项目级pytorch-patterns入口，保留选型依据，并用蓝藻实验说明物理batch、成功更新预算和恢复条件
 status: stable
 tags: [PyTorch, 训练工程, Skill, 实验管理]
 generated:
   by: process:codex
   at: 2026-11-06T21:11:54+08:00
 sources:
+  - id: physical-batch-and-full-budget-20261126
+    resource: ../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md
+    author: agent:jarvis
+  - id: budget-inheritance-correction-20261127
+    resource: ../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md
+    author: agent:jarvis
+  - id: physical-batch-mechanism-review
+    resource: ../../journal/days/2026/11/26/review.md
+    author: agent:jarvis
   - id: project-scope-request-20261106
     resource: conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90
     author: human:tang-shaokun
@@ -56,6 +65,16 @@ sources:
 # PyTorch 训练工程：社区实践与 Skill 选型
 
 2026-11-06，汤少坤反馈平常写训练代码和日志时感觉工程性不够，希望找到类似 React 开发最佳实践的 Skill。初次调研按训练代码组织、配置与实验记录、日志、断点恢复和验证方法查找，直接阅读候选的 `SKILL.md`，并对关键技术要求查阅官方文档。随后完成[蓝藻工程审查与迁移](../../projects/cyanobacteria/engineering.md)；本人又指出所选模板维护较早，要求进一步调查社区做法。
+
+## 实际训练中的比较条件与预算（2026-11-26—27）
+
+下面是蓝藻实验带来的工程经验。适用范围、配置和反例随原实验保留，不能把某个batch或训练步数推广为其他模型的默认值。
+
+**物理batch与梯度累积要分别记录。** 物理batch指一次前向／反向处理的图片数，梯度累积指做几次反向才更新参数。MiT-B3分割的相邻对照保持有效人标batch16、相同173／43张日期划分、共同初值、seed42、仅翻转增强及800步学习率曲线；在同360次成功更新处，物理8／累积2的Student四向翻转mIoU为44.13%，物理2／累积8为52.86%，后者多耗时约5分06秒。该实现的Batch Dice按物理batch汇总，BatchNorm也按物理batch计算统计量，累积梯度保留了这些分组差异。两项机制的各自贡献尚未拆开。[相邻对照](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md#退步核查)、[机制说明与其他骨干的适用边界](../../journal/days/2026/11/26/review.md#分割退步容量训练行为与完成预算开始分开核对)
+
+**继承配方时，先落定当前预算的单位和停止条件。** 11月26日诊断在360步暂停后，执行者一度遗漏原定800步；27日“沿用此前半监督配置”又把已明确的800步覆盖为早期40轮。修正后按成功参数更新计数，混合精度溢出的跳步另记，学习率、EMA和未标损失权重使用同一成功更新进度。双头实际801次尝试、800次成功，包含一次跳步。执行者应在启动时给出最终配置和预算，结束时给出成功更新数、尝试数、最佳权重位置及末次完整状态；诊断暂停与正式完成分别说明。[预算覆盖、修正与运行证据](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md#800步预算修正)
+
+**恢复训练要延续原学习率曲线，并观察训练与验证如何变化。** 修正MiT配方从360步完整状态续到800步，保留优化器、EMA、混合精度和原调度。固定权重在干净训练集／验证集共同复测：训练mIoU为77.44%→84.88%，验证为49.18%→39.90%，最佳仍在360步。这使本折后续优先级转向泛化和配方；继续相同训练的收益由这些观察约束。其他折、种子、骨干和数据版本需要各自验证。[恢复与拟合诊断](../../journal/experiments/2026/11/26/cyanobacteria-v14-fold0-fast800.md#修正配方续跑至800步与拟合诊断)
 
 ## 社区做法补查（2026-11-06）
 

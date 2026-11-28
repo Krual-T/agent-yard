@@ -2,4 +2,4 @@
 
 ## 文档
 
-* [PyTorch 训练工程：社区实践与 Skill 选型](pytorch-engineering.md) - 路由版pytorch-patterns已迁入LifeKernel项目级并移除用户级副本，保留fork来源、五类训练工程实践与选型依据
+* [PyTorch 训练工程：社区实践与 Skill 选型](pytorch-engineering.md) - 训练工程实践与项目级pytorch-patterns入口，保留选型依据，并用蓝藻实验说明物理batch、成功更新预算和恢复条件
