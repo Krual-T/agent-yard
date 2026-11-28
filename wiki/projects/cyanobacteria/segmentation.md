@@ -30,6 +30,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md
   - resource: ../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md
+  - resource: ../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-router.md
   - resource: annotation/auto-annotation-pilot.md
   - resource: annotation/workspace.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
@@ -58,6 +59,8 @@ sources:
 11月28日15:14，暗光、低对比、反光浪纹三位六类专家，以及混合三个场景的单模型基线（pooled），均完成800次成功更新和公共验证集评测。专家沿用[二值版的分场景训法](experiments/segmentation-experts-v1.md)，基线独立比较、不参与路由。四组共用217张训练、43张验证、919张未标原图以及相同的预训练骨干和新双头初值，使用[近期半监督训练方法](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。
 
 汤少坤明确要求按场景比较：每位专家只与同一个混合基线在该专家场景的同一批129张验证图上对照。本折单次推理，专家相对基线的六类mIoU差值依次为暗光−0.31、低对比−2.04、反光浪纹+0.37个百分点。[三组逐场景对照与权重入口](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md#四组最终成绩)
+
+11月28日18:33完成六类路由。1,953张有标训练变体各有三位专家的逐图真值分数；387张变体独立用于验证。自动路由在暗光、低对比、反光浪纹上的六类mIoU依次为56.29%、57.45%、64.55%，比混合基线低8.02、低5.82、高0.16个百分点，三组均低于直接使用对应专家。详见[矩阵、分场景结果和路由权重](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-router.md)。
 
 ## 二值分割
 
