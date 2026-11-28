@@ -1,8 +1,8 @@
 ---
 type: Experiment Record
 title: 六类 MAE：三个场景专家与混合基线的半监督训练
-description: v1.6 Fold 0 的三个场景专家和混合基线各训800步；09:50从共同初值重开，每40步验证
-status: draft
+description: 四组均完成800步；387张场景变体单次推理的六类mIoU，混合基线64.01%，按已知场景分给专家63.28%
+status: stable
 tags: [cyanobacteria, segmentation, mae, semi-supervised]
 sources:
   - resource: conversation://codex/01a21fa3-019a-7442-9a2b-359b0bd86d24
@@ -12,13 +12,40 @@ sources:
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/queue.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/dark_shadow/comparison.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/low_contrast/comparison.json
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/glare_wave/comparison.json
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/pooled/comparison.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/stopped-by-user.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/view-audit.json
 ---
 
 # 六类 MAE：三位场景专家与一个混合基线
 
-11月28日09:50，R740 的 RTX 3090（GPU 1，24 GiB）按每组 **800次成功更新** 重新开训，顺序是暗光、低对比、反光浪纹、混合基线。四组从同一份训练前初值出发；独立短测和旧队列的权重不进入正式实验。GPU 0留给已有服务；本次没有训练路由。
+11月28日09:50至15:14，R740 的 RTX 3090（GPU 1，24 GiB）完成四组训练和公共验证集评测，含评测用时5小时24分42秒。暗光、低对比、反光浪纹和混合基线均从同一份初值出发，各完成800次成功更新、20次验证，跳步均为0。独立短测和旧队列的权重不进入正式实验；本次没有训练自动路由器。
+
+## 四组最终成绩
+
+每组用本组验证集上严格水面五级mIoU最高的教师权重，对相同的43张原图及其387张变体做单次推理。下表是含背景的六类mIoU；总分由各图的像素混淆矩阵相加后计算。387张变体来自43张原图，均为同一开发折。
+
+| 模型 | 最佳步数 | 原图43张 | 暗光129张 | 低对比129张 | 反光浪纹129张 | 三场景合计387张 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 暗光专家 | 280 | 63.98% | 64.00% | 52.30% | 61.34% | 59.08% |
+| 低对比专家 | 240 | 61.12% | 45.22% | 61.23% | 58.81% | 55.34% |
+| 反光浪纹专家 | 360 | **64.83%** | 44.17% | 52.90% | **64.75%** | 54.18% |
+| 混合基线 | 360 | 64.22% | **64.31%** | **63.27%** | 64.38% | **64.01%** |
+
+反光浪纹专家在13:45完成评测，混合基线在15:14完成。四组在本组选模集上的严格五级mIoU，从最佳步到第800步分别为：暗光58.05%→47.26%，低对比54.73%→47.27%，反光浪纹58.84%→49.87%，混合基线57.99%→54.61%。对外比较使用表中的最佳权重。
+
+### 分场景和逐图选择
+
+从四份 `comparison.json` 按原图ID、变体ID、场景和强度对齐逐图记录，核对了387张变体、43张原图和逐组汇总结果。以下三行都在同一批387张变体上单次推理；基线独立比较，不加入三位专家的候选名单。
+
+| 如何选模型 | 严格水面五级mIoU | 含背景六类mIoU |
+| --- | ---: | ---: |
+| 全部交给混合基线 | 57.99% | 64.01% |
+| 根据生成时记录的场景，选对应专家 | 57.15% | 63.28% |
+| 看过人工标注后，逐图选严格五级mIoU最高的专家 | 61.82% | 67.15% |
+
+按场景分工比基线低0.72个百分点；允许按每张图的人工标注事后挑选，则比基线高3.14个百分点（差值按未取整数值计算）。在387张图上分别选中暗光131次、低对比137次、反光浪纹119次。在43张原图上同样事后挑选，严格五级65.92%、六类70.60%。这些逐图分数依赖验证真值，不是已训练路由器的表现。下一步若训练选择器，训练目标应针对单图实际表现，评测时只给图像。
 
 ## 数据与训练
 
@@ -43,7 +70,7 @@ sources:
 - 正式选模：教师对本组增强验证集原图单次推理，用整幅6×6混淆矩阵中水面0–4的平均IoU选模，并记录含背景的六类mIoU。
 - 每组完成后重载最佳教师，对相同43张原图、387张三场景变体分别评分，保留单次与四向翻转两种推理结果。公共比较表按各集合的累计像素混淆矩阵计算；各专家自己的129张选模分数分别查。该折重复用于开发，不作独立测试集。
 
-R740 正式目录：`/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/`。根目录有四份 `*-resolved.yaml`、`four-group-preflight.json`、`cpu-tests.log` 和 `smoke.log`。后台队列独立于SSH，PID见 `queue.pid`。各组会写入 `<组>/metrics.csv`、`<组>/validation.jsonl`；评分结束后写入 `<组>/comparison.json`（含逐图矩阵）并更新 `comparison.md`。本机可查实时进度：
+R740 正式目录：`/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/`。根目录保留四份 `*-resolved.yaml`、`four-group-preflight.json`、`cpu-tests.log` 和 `smoke.log`。每组的 `metrics.csv` 和 `validation.jsonl` 记录训练与验证；`best_teacher_fold0.pth` 是选中权重，`comparison.json` 含逐图矩阵。原图及三场景合计的单次／四向翻转结果另存于根目录 `comparison.md`。本机可查队列回执：
 
 ```bash
 ssh hhu-lab-3090-tsk 'cat /data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/queue.json'
@@ -77,7 +104,7 @@ ssh hhu-lab-3090-tsk 'cat /data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scen
 | 反光浪纹 | 129 | 61.34% | 58.81% |
 | 三个场景合计 | 387 | 59.08% | 55.34% |
 
-两位专家在各自场景上占优。取暗光和低对比共258张变体，按已知的增强场景选择对应专家，将两组像素混淆矩阵相加后，六类mIoU为62.61%。同样258张全部交给暗光专家为57.88%，全部交给低对比专家为53.22%。这项对照使用生成时记录的场景标签；自动路由的实际成绩和混合基线的成绩另行评测。
+在这两位专家之间，各自在本场景占优。取暗光和低对比共258张变体，按已知的增强场景选择对应专家，将两组像素混淆矩阵相加后，六类mIoU为62.61%。同样258张全部交给暗光专家为57.88%，全部交给低对比专家为53.22%。混合基线和全部三场景的完整对照见[四组最终成绩](#四组最终成绩)。
 
 ## 已停的60轮队列
 
