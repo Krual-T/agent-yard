@@ -11,6 +11,7 @@ sources:
   - resource: git://cyanobacteria_mae/966a6b3/scripts/run_six_class_scene_ssl.py
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/queue.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/dark_shadow/comparison.json
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/low_contrast/comparison.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/stopped-by-user.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/view-audit.json
 ---
@@ -62,11 +63,21 @@ ssh hhu-lab-3090-tsk 'cat /data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scen
 | 反光浪纹 | 129 | 54.91% | 61.34% |
 | 三个场景合计 | 387 | 52.17% | 59.08% |
 
-对43张原图改用四向翻转平均，严格五级为57.24%，六类为63.32%。暗光专家在低对比图上得分最低，待低对比专家和混合基线评完，再比较它们在相同输入上的分数。
+对43张原图改用四向翻转平均，严格五级为57.24%，六类为63.32%。暗光专家在低对比图上得分最低。
 
-## 低对比专家的阶段结果
+## 低对比专家与两组交叉评测
 
-11月28日12:10，低对比专家已完成第640步验证（目标800步）。前16次验证中，第240步教师在本场景129张图上最好：单次推理的严格水面五级mIoU为54.73%，含背景六类为61.23%；第640步分别为45.79%和53.94%。在相同129张低对比图上，暗光专家第280步权重的两项成绩为44.04%和52.30%。按未四舍五入的分数算，低对比专家阶段最佳分别高10.70和8.93个百分点。该组尚未完成43张原图和387张三场景图的统一评测。
+12:26，低对比专家完成800次成功更新及公共集评测，跳步0次。20次验证中第240步教师最好：在129张低对比图上，单次推理的严格水面五级mIoU为54.73%、含背景六类为61.23%；第800步分别为47.27%和55.18%。反光浪纹专家随即开训，混合基线排在最后。
+
+| 同一批验证输入 | 张数 | 暗光专家（第280步），六类mIoU | 低对比专家（第240步），六类mIoU |
+| --- | ---: | ---: | ---: |
+| 原图 | 43 | 63.98% | 61.12% |
+| 暗光 | 129 | 64.00% | 45.22% |
+| 低对比 | 129 | 52.30% | 61.23% |
+| 反光浪纹 | 129 | 61.34% | 58.81% |
+| 三个场景合计 | 387 | 59.08% | 55.34% |
+
+两位专家在各自场景上占优。取暗光和低对比共258张变体，按已知的增强场景选择对应专家，将两组像素混淆矩阵相加后，六类mIoU为62.61%。同样258张全部交给暗光专家为57.88%，全部交给低对比专家为53.22%。这项对照使用生成时记录的场景标签；自动路由的实际成绩和混合基线的成绩另行评测。
 
 ## 已停的60轮队列
 
