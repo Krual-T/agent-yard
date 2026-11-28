@@ -3,13 +3,14 @@ import { CodeXml, WrapText } from 'lucide-react';
 import type { Token, Tokens } from 'marked';
 import { createContext, createElement, Fragment, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { rendererAssets } from '../native/renderer-assets.ts';
+import type { highlightCode } from './code-highlighter.ts';
 import { MessageCopy } from './message-copy.tsx';
 import { fileFromLink, type OutputFile } from './output-types.ts';
 import type { MessageDirective } from './message-directives.ts';
 import { messageLinkTarget } from './message-link-target.ts';
 import { NativeMessageDirective, NativeOutputCards, SpecialMessageLink } from './message-native-content.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
+import './code-highlighting.css';
 import './message-links.css';
 import type { EditableImage } from './image-edit-model.ts';
 import { HtmlCodePreview, MathFormula, MermaidDiagram } from './markdown-rich-content.tsx';
@@ -25,7 +26,8 @@ const MarkdownLinkContent = createContext(false);
 const languages: Record<string, string> = { sh: 'Bash', bash: 'Bash', shell: 'Bash', ts: 'TypeScript', typescript: 'TypeScript',
   js: 'JavaScript', javascript: 'JavaScript', py: 'Python', python: 'Python', json: 'JSON', css: 'CSS', html: 'HTML' };
 const codeControl = 'inline-grid size-9 shrink-0 place-items-center rounded-full text-default leading-5 hover:bg-primary-ghost-hover focus-visible:ring-2 focus-visible:ring-ring';
-type HighlightCode = (code: string, language: string) => { html: string; language: string };
+declare const __yardCodeHighlighterUrl: string;
+type HighlightCode = typeof highlightCode;
 
 function hasOpenFence(raw: string) {
   const open = /^ {0,3}(`{3,}|~{3,})/.exec(raw)?.[1];
@@ -67,7 +69,7 @@ function CodeBlock({ token }: { token: Tokens.Code }) {
   useEffect(() => {
     if (!canHighlight || highlight) return;
     let mounted = true;
-    void import(rendererAssets.codeHighlighter).then((module: { highlightCode: HighlightCode }) => {
+    void (import(__yardCodeHighlighterUrl) as Promise<typeof import('./code-highlighter.ts')>).then(module => {
       if (mounted) setHighlight(() => module.highlightCode);
     }).catch(() => {});
     return () => { mounted = false; };
@@ -95,7 +97,7 @@ function CodeBlock({ token }: { token: Tokens.Code }) {
     </div>}
     <div className="text-size-chat overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset _Source_fab4p_2 px-4 pt-0 pb-3 md:px-5"
       dir="ltr" data-code-block-source="true" hidden={showingPreview} inert={showingPreview}>
-      <code className={'block text-size-code _CodeContent_113q4_1 ' + (wrap ? 'whitespace-pre-wrap!' : 'whitespace-pre!')}>{code}</code>
+      <code className={'yard-syntax block text-size-code _CodeContent_113q4_1 ' + (wrap ? 'whitespace-pre-wrap!' : 'whitespace-pre!')}>{code}</code>
     </div>
   </div>;
 }

@@ -1,12 +1,12 @@
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { rendererAssets } from '../native/renderer-assets.ts';
 import { textFileLanguage } from './file-type.ts';
 import { findTextMatches, sourceLine, type TextMatch } from './text-file-model.ts';
+import './code-highlighting.css';
 import './text-file-viewer.css';
 
 type Run = { text: string; className?: string };
-type Highlight = (text: string, language: string) => { html: string; language: string };
+declare const __yardCodeHighlighterUrl: string;
 
 function syntaxLines(text: string, html: string): Run[][] | undefined {
   const template = document.createElement('template');
@@ -71,7 +71,7 @@ export function TextFileViewer({ text, name, line, endLine }: { text: string; na
     setHighlighted(undefined);
     if (text.length > 256 * 1024 || language === 'plaintext') return;
     let active = true;
-    void (import(rendererAssets.codeHighlighter) as Promise<{ highlightCode: Highlight }>).then(module => {
+    void (import(__yardCodeHighlighterUrl) as Promise<typeof import('./code-highlighter.ts')>).then(module => {
       const result = module.highlightCode(text, language);
       if (active && result.language !== 'plaintext') setHighlighted(syntaxLines(text, result.html));
     }).catch(() => {});
@@ -106,7 +106,7 @@ export function TextFileViewer({ text, name, line, endLine }: { text: string; na
       </form>
     </div>
     <div ref={container} className="yard-source-text-scroll">
-      <pre className="yard-source-file-text"><code>{lines.slice(0, shown).map((value, index) => <span key={index} className="yard-source-text-line"
+      <pre className="yard-source-file-text"><code className="yard-syntax">{lines.slice(0, shown).map((value, index) => <span key={index} className="yard-source-text-line"
         data-source-line={index + 1} data-selected-line={active ? index + 1 === active.line : !!target && index + 1 >= target && index + 1 <= (target === line ? endLine ?? target : target)}>
         <span className="yard-source-line-number" aria-hidden="true">{index + 1}</span><span className="yard-source-line-content">
           <HighlightedLine runs={highlighted?.[index] ?? [{ text: value }]} matches={byLine.get(index + 1) ?? []} active={active} />{'\n'}</span>

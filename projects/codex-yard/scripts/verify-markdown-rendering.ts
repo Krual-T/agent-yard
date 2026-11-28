@@ -31,6 +31,7 @@ const markdownDocument = '---\ntitle: Metadata fixture\ntags: [one, two]\nauthor
   + '# Preview heading\n\n**Preview bold**\n\n' + superscripts + '\n\n' + table + '\n\n![Local picture](./picture.svg)\n\n```mermaid\n' + diagram + '\n```';
 await writeFile(join(root, 'report.md'), markdownDocument);
 await writeFile(join(root, 'linked.md'), '# Linked document\n\n[Back](./report.md)');
+await writeFile(join(root, 'example.ts'), 'const answer = 42;\n');
 await mkdir(join(root, 'notes'));
 await mkdir(join(root, 'empty'));
 await writeFile(join(root, 'notes', 'intro.md'), '---\ntags: [graph]\nsources:\n  - resource: ./target.markdown\n---\n# Entry note\n\n[[dest]] [Missing](./missing.md)');
@@ -42,7 +43,7 @@ const answer = ['# Rendering fixture', 'A &amp; B<br>Next line.', superscripts, 
   '```ts\nconst answer = 42;\n```', '```mermaid\n' + diagram + '\n```',
   '```html\n<h1>Inline HTML</h1><button onclick="this.textContent=\'Clicked\'">Click code</button>\n```', '\\(x^2\\)\n\n\\[\\frac{1}{2}\\]',
   '[Open Markdown](./report.md)\n\n[Open HTML](./page.html)',
-  ...(!reference ? ['[Markdown line](./report.md:3)\n\n[Markdown range](./report.md#L11-L13)'] : []),
+  ...(!reference ? ['[Open TS source](./example.ts)\n\n[Markdown line](./report.md:3)\n\n[Markdown range](./report.md#L11-L13)'] : []),
   ...(!reference ? ['![Temporary preview](' + originalPath + ')',
     '[Open temporary original](' + originalPath + ')',
     '[Open file URL original](' + pathToFileURL(originalPath).href + ')',
@@ -77,6 +78,20 @@ const errors: string[] = [], checks: string[] = [];
 const consoleErrors: string[] = [];
 const navigations: string[] = [];
 const report: Record<string, unknown> = { reference, narrow, viewportWidth, errors, checks, consoleErrors };
+const legacyMarkdownRequests: string[] = [];
+const markdownResponses = new Map<string, number>();
+if (!reference) {
+  await page.route(url => url.origin === app.url &&
+    /^\/web-renderer-v\d+\/assets\/(?:highlight-code-|mermaid[.-]|katex-|KaTeX_)/i.test(url.pathname), async route => {
+    legacyMarkdownRequests.push(new URL(route.request().url()).pathname);
+    await route.abort('blockedbyclient');
+  });
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (url.origin === app.url && url.pathname.startsWith('/source-markdown/')) markdownResponses.set(url.pathname, response.status());
+  });
+  report.legacyMarkdownRequests = legacyMarkdownRequests;
+}
 page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1000)); });
 page.on('framenavigated', frame => { if (frame !== page.mainFrame()) navigations.push(frame.url()); });
@@ -140,12 +155,29 @@ try {
       const bounds = element.getBoundingClientRect(); return bounds.width >= 12 && bounds.height >= 12;
     }));
     assert.ok(await transcript.locator('.katex').count() >= 2);
-    if (!reference) assert.ok(await page.evaluate(async () => (await document.fonts.load('16px KaTeX_Main')).length > 0));
+    if (!reference) assert.ok(await page.evaluate(async () => (await document.fonts.load('16px YardKaTeX_Main')).length > 0));
     await transcript.locator(reference ? '[data-code-block-source]' : '[data-code-block-source] .hljs-keyword').first().waitFor();
     const diagram = transcript.getByRole('img', { name: 'Mermaid diagram', exact: true });
     await (reference ? diagram : diagram.locator('svg')).waitFor();
     checks.push('Entities, line breaks, task lists, code, Mermaid and inline/block math render');
+    const code = transcript.locator('[data-code-block-source]').filter({ hasText: 'const answer = 42;' });
+    const formula = transcript.locator('[data-math-source="x^2"] .katex').first();
+    const graph = reference ? diagram : diagram.locator('svg');
+    report.richContent = await Promise.all([code, formula, graph].map(locator => locator.evaluate(element => {
+      const style = getComputedStyle(element), { width, height } = element.getBoundingClientRect();
+      const accent = element.querySelector('.hljs-keyword, g.node rect');
+      return { width, height, font: style.fontFamily, size: style.fontSize, color: style.color,
+        ...(accent ? { accent: getComputedStyle(accent).color, fill: getComputedStyle(accent).fill } : {}) };
+    })));
+    for (const [name, locator] of [['code', code], ['formula', formula], ['diagram', graph]] as const) {
+      await locator.screenshot({ path: join(output, name + '.png'), animations: 'disabled' });
+    }
     if (!reference) {
+      await transcript.getByText('Open TS source', { exact: true }).click();
+      const source = page.getByRole('region', { name: 'example.ts source', exact: true });
+      assert.equal(await source.locator('.hljs-keyword').first().innerText(), 'const');
+      await page.getByRole('button', { name: 'Close example.ts tab', exact: true }).click();
+      checks.push('Code blocks and the text file preview both use the standalone highlighter');
       assert.deepEqual(await transcript.locator('sup').allTextContents(), ['2', '3']);
       assert.ok(await transcript.locator('sup').first().evaluate(element => {
         const style = getComputedStyle(element), parent = getComputedStyle(element.parentElement!);
@@ -507,6 +539,14 @@ try {
     assert.deepEqual(errors, []);
     if (!reference) assert.deepEqual(consoleErrors, []);
   }
+  if (!reference && !probe) {
+    assert.deepEqual(legacyMarkdownRequests, []);
+    for (const pattern of [/\/code-highlight-/, /\/katex-[a-z\d]+\.js$/i, /\/katex-style-/, /\/fonts\/KaTeX_/, /\/mermaid-/]) {
+      assert.ok([...markdownResponses].some(([path, status]) => pattern.test(path) && status === 200), 'Missing published Markdown asset: ' + pattern);
+    }
+    assert.ok([...markdownResponses.values()].every(status => status === 200 || status === 304));
+    checks.push('Standalone engines, CSS and fonts succeed with all replaced App assets blocked');
+  }
   report.ok = true;
 } catch (error) {
   report.ok = false; report.failure = String(error); process.exitCode = 1;
@@ -514,6 +554,7 @@ try {
   report.frames = await Promise.all(page.frames().map(async frame => ({ url: frame.url(), body: await frame.locator('body').innerText().catch(String) })));
   await page.screenshot({ path: join(output, 'failure.png') });
 } finally {
+  if (!reference) report.markdownResponses = Object.fromEntries(markdownResponses);
   await writeFile(join(output, 'page.txt'), await page.locator('body').ariaSnapshot());
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   await browser.close(); await app.close(); await fake.close();
