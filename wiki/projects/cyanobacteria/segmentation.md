@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: v1.6冻结260张；Fold 0纯监督双头采用水面过曝模拟后，严格五级60.52%、含背景六类66.08%
+description: v1.6冻结260张；六类MAE三专家与混合基线已启动半监督训练，已有纯监督过曝对照六类66.08%
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
@@ -54,7 +54,7 @@ sources:
 
 ### 六类 MAE 的四组训练
 
-11月28日，汤少坤明确本轮要在水面0—4级、背景5上重新训练：暗光、低对比、反光浪纹各训一位能输出完整六类的场景专家，再单独训练一个混合三种场景的基线（pooled）。四组沿用[二值版的分场景训法](experiments/segmentation-experts-v1.md)，结合[近期半监督训练](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。基线用于比较，与三位专家分开。本次讨论时四组尚未开训。
+11月28日，汤少坤确认在水面0—4级、背景5上重新训练暗光、低对比、反光浪纹三位六类专家，以及混合三种场景的单模型基线（pooled）。四组沿用[二值版的分场景训法](experiments/segmentation-experts-v1.md)，结合[近期半监督训练](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)；基线独立比较，不参与路由。09:28已在R740启动正式队列。四组保留217张训练、43张验证，共用官方预训练骨干与相同的新双头初值，不加载旧二值权重。[训练配置、实时队列和同图比较入口](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md)
 
 ## 二值分割
 
