@@ -14,6 +14,10 @@ tags:
 - product-discovery
 status: draft
 sources:
+- id: independent-ui-parity-requirement-20261128
+  resource: conversation://codex/01a22022-7d4e-7610-89a8-3f926e0bf9f3
+  author: human:tang-shaokun
+  title: 本人明确 Yard 不依赖 vendor/codex-app/，界面样式与原版 1:1 对齐
 - id: original-host-completion-20261121
   resource: git://lifekernel/7a5eee6c/projects/codex-yard/docs/standalone-plugins.md
   author: agent:jarvis
@@ -259,6 +263,8 @@ generated:
 # Codex Yard（原 AgentWorkbench）
 
 **产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/codex-yard/README.zh-CN.md)和[模块AGENTS](../../projects/codex-yard/AGENTS.md)。
+
+**界面独立实现与原版对齐（2026-11-28本人明确）：Yard 不依赖 `vendor/codex-app/`，界面样式与原版 Codex App 1:1 对齐。** 原版用于对照；Yard 的界面构建、启动和日常使用不能依赖该快照或换路径保存的同一套旧界面。查明此时的 TypeScript 界面构建及宿主仍读取快照，打开文件树、文档等功能也会加载其中的模块。此次记录目标和现状，尚未迁移。
 
 2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；开发在 DT-Home 进行，并要求沿用原工具和多个原始 Skill 的名称、优先复制现成程序。当前本机实现复制原版 `node_repl`、Sky 及其 Linux 助手，保留原 MCP 名称、描述和参数；文件插件拆回 `documents:documents`、`pdf:pdf`、`spreadsheets:Spreadsheets`、`presentations:Presentations`、`template-creator:template-creator`，保留原脚本并增加独立运行时接入段落。原版 Computer Use 通过 `node_repl` 中的 `@oai/sky` 提供。原 Browser/Chrome 包也已复制；标题继续用已有整理插件，通知沿用 Yard Web Push。[接入、迁移和回退说明](../../projects/codex-yard/docs/standalone-plugins.md)。
 
