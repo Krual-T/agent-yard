@@ -70,7 +70,7 @@ const workspaceChunks = await build({
 const markdownChunks = await build({
   absWorkingDir: project, entryPoints: {
     'code-highlight': 'src/workspace/code-highlighter.ts',
-    'mermaid': 'mermaid',
+    'mermaid': 'src/workspace/mermaid-renderer.ts',
     'katex': 'katex',
     'katex-style': 'katex/dist/katex.min.css',
   }, outdir: '.local/source-markdown',

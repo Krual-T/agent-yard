@@ -3,11 +3,7 @@ import { useEffect, useId, useState } from 'react';
 declare const __yardMermaidUrl: string;
 declare const __yardKatexUrl: string;
 declare const __yardKatexCss: string;
-type Mermaid = typeof import('mermaid').default;
-let mermaid: Promise<Mermaid> | undefined;
-function loadMermaid() {
-  return mermaid ??= (import(__yardMermaidUrl) as Promise<typeof import('mermaid')>).then(module => module.default);
-}
+type MermaidRenderer = typeof import('./mermaid-renderer.ts');
 
 export { VisualizationFrame as HtmlCodePreview } from './visualization-frame.tsx';
 
@@ -28,13 +24,9 @@ export function MermaidDiagram({ code }: { code: string }) {
     const staging = document.createElement('div');
     staging.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden';
     document.body.append(staging);
-    void loadMermaid().then(async engine => {
-      engine.initialize({
-        startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme,
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontSize: 14,
-      });
-      return engine.render(id, code, staging);
-    }).then(({ svg }) => { if (current) setResult({ code, theme, svg }); }, () => {
+    void (import(__yardMermaidUrl) as Promise<MermaidRenderer>)
+      .then(({ renderDiagram }) => renderDiagram(id, code, theme === 'dark', staging))
+      .then(({ svg }) => { if (current) setResult({ code, theme, svg }); }, () => {
       if (current) setResult({ code, theme, error: 'Unable to render this diagram. View its source to check the Mermaid syntax.' });
     }).finally(() => staging.remove());
     return () => { current = false; };

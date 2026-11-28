@@ -1,6 +1,6 @@
 // Disposable protocol fixtures; run under /tmp/agents-workbench-heavy.lock.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +12,7 @@ import { networkScopeKey } from '../src/workspace/document-network-model.ts';
 
 const reference = process.argv.includes('--reference');
 const probe = process.argv.includes('--probe');
+const diagramOnly = process.argv.includes('--diagram-only');
 const viewportWidth = Number(process.argv.find(value => value.startsWith('--width='))?.slice('--width='.length)
   ?? (process.argv.includes('--narrow') ? 390 : 1440));
 const narrow = viewportWidth < 768;
@@ -99,7 +100,7 @@ const transcript = page.getByRole('region', { name: 'Conversation', exact: true 
 const route = app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id);
 async function openChat() {
   await page.goto(route, { waitUntil: 'commit' });
-  if (reference) {
+  if (reference && !narrow) {
     await page.locator('#app-shell-sidebar').getByRole('button', { name: 'Markdown rendering fixture', exact: true }).first().waitFor({ timeout: 40_000 });
     for (const button of await page.getByRole('button', { name: /^Close (?:page.html|report.md) tab$/ }).all()) {
       if (await button.isVisible()) await button.click();
@@ -108,8 +109,52 @@ async function openChat() {
   }
   await transcript.getByRole('heading', { name: 'Rendering fixture' }).waitFor({ timeout: 40_000 });
 }
-try {
+
+async function captureFlowchart() {
+  const diagram = transcript.getByRole('img', { name: 'Mermaid diagram', exact: true });
+  const graph = reference ? diagram : diagram.locator('svg');
+  await graph.waitFor();
+  if (diagramOnly) await writeFile(join(output, 'diagram.svg'), await graph.evaluate(element => element.outerHTML));
+  report.flowchart = await graph.evaluate(element => {
+    const { width, height } = element.getBoundingClientRect();
+    const nodes = [...element.querySelectorAll('g.node')].map(node => {
+      const rect = node.querySelector('rect')!;
+      const text = node.querySelector('text')!;
+      const shape = getComputedStyle(rect);
+      const label = getComputedStyle(text);
+      return { transform: node.getAttribute('transform'), fill: shape.fill, stroke: shape.stroke,
+        radius: rect.getAttribute('rx') ?? shape.rx, height: rect.getAttribute('height'),
+        font: label.fontFamily, size: label.fontSize, weight: label.fontWeight, text: label.fill };
+    });
+    const path = element.querySelector('path.flowchart-link[data-edge]')!;
+    const arrow = element.querySelector('marker[id$="-pointEnd"] path')!;
+    return { width, height, viewBox: element.getAttribute('viewBox'), nodes,
+      path: path.getAttribute('d'), line: getComputedStyle(path).stroke,
+      arrow: arrow.getAttribute('d'), arrowFill: getComputedStyle(arrow).fill };
+  });
+  await graph.screenshot({ path: join(output, 'diagram.png'), animations: 'disabled' });
+  const match = process.env.AGENTS_FLOWCHART_REFERENCE;
+  if (!reference && match) {
+    const expected = JSON.parse(await readFile(match, 'utf8'));
+    assert.equal(expected.reference && expected.ok && expected.viewportWidth === viewportWidth, true);
+    assert.deepEqual(report.flowchart, expected.flowchart);
+    checks.push('Flowchart geometry and styles match the App reference');
+  }
+  return graph;
+}
+
+async function run() {
   await openChat();
+  if (diagramOnly) {
+    await captureFlowchart();
+    assert.deepEqual(errors, []);
+    if (!reference) {
+      assert.deepEqual(consoleErrors, []);
+      assert.deepEqual(legacyMarkdownRequests, []);
+    }
+    checks.push('The conversation flowchart renders with its node and edge styles');
+    return;
+  }
   if (!reference && !probe) {
     const inline = transcript.getByRole('img', { name: 'Temporary preview', exact: true });
     await inline.scrollIntoViewIfNeeded();
@@ -157,19 +202,17 @@ try {
     assert.ok(await transcript.locator('.katex').count() >= 2);
     if (!reference) assert.ok(await page.evaluate(async () => (await document.fonts.load('16px YardKaTeX_Main')).length > 0));
     await transcript.locator(reference ? '[data-code-block-source]' : '[data-code-block-source] .hljs-keyword').first().waitFor();
-    const diagram = transcript.getByRole('img', { name: 'Mermaid diagram', exact: true });
-    await (reference ? diagram : diagram.locator('svg')).waitFor();
+    const graph = await captureFlowchart();
     checks.push('Entities, line breaks, task lists, code, Mermaid and inline/block math render');
     const code = transcript.locator('[data-code-block-source]').filter({ hasText: 'const answer = 42;' });
     const formula = transcript.locator('[data-math-source="x^2"] .katex').first();
-    const graph = reference ? diagram : diagram.locator('svg');
     report.richContent = await Promise.all([code, formula, graph].map(locator => locator.evaluate(element => {
       const style = getComputedStyle(element), { width, height } = element.getBoundingClientRect();
       const accent = element.querySelector('.hljs-keyword, g.node rect');
       return { width, height, font: style.fontFamily, size: style.fontSize, color: style.color,
         ...(accent ? { accent: getComputedStyle(accent).color, fill: getComputedStyle(accent).fill } : {}) };
     })));
-    for (const [name, locator] of [['code', code], ['formula', formula], ['diagram', graph]] as const) {
+    for (const [name, locator] of [['code', code], ['formula', formula]] as const) {
       await locator.screenshot({ path: join(output, name + '.png'), animations: 'disabled' });
     }
     if (!reference) {
@@ -547,6 +590,10 @@ try {
     assert.ok([...markdownResponses.values()].every(status => status === 200 || status === 304));
     checks.push('Standalone engines, CSS and fonts succeed with all replaced App assets blocked');
   }
+}
+
+try {
+  await run();
   report.ok = true;
 } catch (error) {
   report.ok = false; report.failure = String(error); process.exitCode = 1;
