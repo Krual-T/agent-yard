@@ -543,8 +543,6 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-code-mode { padding: 6px 10px; border-radius: 8px; font-size: 12px; }
 .yard-source-code-mode:hover { background: var(--color-background-primary-ghost-hover); }
 .yard-source-code-preview { width: 100%; min-height: 320px; border: 0; background: white; }
-.yard-source-mermaid { padding: 16px; overflow: auto; text-align: center; }
-.yard-source-mermaid > svg { max-width: 100%; height: auto; }
 .yard-source-math { overflow-x: auto; }
 .yard-source-markdown-image { display: inline-block; max-width: 100%; height: auto; }
 .yard-source-message-markdown input[type="checkbox"] { appearance: auto; width: 14px; height: 14px; margin-inline-end: 8px; vertical-align: middle; accent-color: var(--color-text-primary); }

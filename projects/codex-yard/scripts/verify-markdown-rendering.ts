@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright-core';
+import { chromium, type Locator } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
@@ -83,7 +83,7 @@ const legacyMarkdownRequests: string[] = [];
 const markdownResponses = new Map<string, number>();
 if (!reference) {
   await page.route(url => url.origin === app.url &&
-    /^\/web-renderer-v\d+\/assets\/(?:highlight-code-|mermaid[.-]|katex-|KaTeX_)/i.test(url.pathname), async route => {
+    /^\/web-renderer-v\d+\/assets\/(?:highlight-code-|mermaid[.-]|chatgpt-mermaid-preview-actions-|katex-|KaTeX_)/i.test(url.pathname), async route => {
     legacyMarkdownRequests.push(new URL(route.request().url()).pathname);
     await route.abort('blockedbyclient');
   });
@@ -143,10 +143,75 @@ async function captureFlowchart() {
   return graph;
 }
 
+async function captureDiagramSurface(graph: Locator) {
+  const block = graph.locator('xpath=ancestor::*[@data-wide-markdown-block-kind="mermaid" or @data-mermaid-block][1]');
+  await block.scrollIntoViewIfNeeded();
+  await page.mouse.move(viewportWidth / 2, 6);
+  report.diagramSurface = await block.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    const box = (child: Element) => {
+      const rect = child.getBoundingClientRect();
+      const style = getComputedStyle(child);
+      return { x: rect.x - bounds.x, y: rect.y - bounds.y, width: rect.width, height: rect.height,
+        background: style.backgroundColor, border: style.borderTopWidth, radius: style.borderRadius, color: style.color,
+        opacity: style.opacity };
+    };
+    const svg = element.querySelector('svg.flowchart')!;
+    const actions = element.querySelector('[data-block-actions], [data-mermaid-actions], [data-code-block-controls]');
+    let parent: Element | null = element;
+    while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') parent = parent.parentElement;
+    return { block: box(element), graph: box(svg), actions: actions && box(actions),
+      backgrounds: { surface: parent && getComputedStyle(parent).backgroundColor, page: getComputedStyle(document.body).backgroundColor },
+      buttons: [...element.querySelectorAll('button')].filter(button => button.getClientRects().length > 0).map(button => ({
+        label: button.getAttribute('aria-label') ?? button.textContent, ...box(button),
+      })) };
+  });
+  await block.screenshot({ path: join(output, 'mermaid-default.png'), animations: 'disabled' });
+  await block.hover();
+  await block.screenshot({ path: join(output, 'mermaid-hover.png'), animations: 'disabled' });
+  const options = block.getByRole('button', { name: 'Diagram options', exact: true });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await options.click();
+  const menu = page.getByRole('menu', { name: 'Diagram options', exact: true });
+  await menu.waitFor();
+  report.diagramMenu = await menu.ariaSnapshot();
+  await menu.screenshot({ path: join(output, 'mermaid-options.png') });
+  await menu.getByRole('menuitem', { name: 'Copy as code', exact: true }).click();
+  await page.waitForFunction(async code => (await navigator.clipboard.readText()) === code, diagram);
+  report.diagramClipboard = await page.evaluate(() => navigator.clipboard.readText());
+  if (!reference) {
+    await options.click();
+    const download = page.waitForEvent('download');
+    await menu.getByRole('menuitem', { name: 'Download image', exact: true }).click();
+    const file = await download;
+    assert.equal(file.suggestedFilename(), 'mermaid-diagram.png');
+    await file.saveAs(join(output, 'mermaid-diagram.png'));
+    const png = await readFile(join(output, 'mermaid-diagram.png'));
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    report.diagramDownload = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+    checks.push('Diagram options copy the Mermaid code and download a PNG');
+  }
+  await block.getByRole('button', { name: 'Expand diagram', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Image preview', exact: true });
+  await dialog.waitFor();
+  const preview = dialog.locator('img, svg.flowchart').first();
+  await preview.evaluate(element => element instanceof HTMLImageElement ? element.decode() : undefined);
+  report.diagramDialog = await dialog.ariaSnapshot();
+  await page.screenshot({ path: join(output, 'mermaid-expanded.png'), animations: 'disabled' });
+  if (!reference) {
+    const width = await preview.evaluate(element => element.getBoundingClientRect().width);
+    await dialog.getByRole('button', { name: 'Zoom in image', exact: true }).click();
+    assert.ok(await preview.evaluate(element => element.getBoundingClientRect().width) > width);
+  }
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  checks.push('Expand diagram opens the image preview and Escape closes it');
+}
+
 async function run() {
   await openChat();
   if (diagramOnly) {
-    await captureFlowchart();
+    await captureDiagramSurface(await captureFlowchart());
     assert.deepEqual(errors, []);
     if (!reference) {
       assert.deepEqual(consoleErrors, []);
@@ -218,7 +283,7 @@ async function run() {
     if (!reference) {
       await transcript.getByText('Open TS source', { exact: true }).click();
       const source = page.getByRole('region', { name: 'example.ts source', exact: true });
-      assert.equal(await source.locator('.hljs-keyword').first().innerText(), 'const');
+      await source.locator('.hljs-keyword').filter({ hasText: /^const$/ }).first().waitFor();
       await page.getByRole('button', { name: 'Close example.ts tab', exact: true }).click();
       checks.push('Code blocks and the text file preview both use the standalone highlighter');
       assert.deepEqual(await transcript.locator('sup').allTextContents(), ['2', '3']);

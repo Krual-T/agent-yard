@@ -111,7 +111,8 @@ const nativeCitations = process.argv.includes('--native-citations');
 const answer = '文件预览验收\n\n' + names.map(name => nativeCitations
   ? ':codex-file-citation{path=' + JSON.stringify(join(files, name)) + ' purpose="output"}'
   : `[${name}](${join(files, name)})`).join('\n\n') + (nativeCitations ? [2, 1].map(page =>
-    '\n\n:codex-file-citation{path=' + JSON.stringify(join(files, '文档.pdf')) + ' purpose="source" artifact_kind="document" page_number="' + page + '" label="Reference"}').join('') : '');
+    '\n\n:codex-file-citation{path=' + JSON.stringify(join(files, '文档.pdf')) + ' purpose="source" artifact_kind="document" page_number="' + page + '" label="Reference"}').join('') : '')
+  + (sourceWorkspace ? '\n\n```mermaid\nflowchart LR\n  A[Start] --> B[Finish]\n```' : '');
 const provider = createServer(async (request, response) => {
   for await (const _chunk of request) { /* Consume the scripted fixture request. */ }
   const id = 'preview-response', item = { id: 'preview-message', type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: answer, annotations: [] }] };
@@ -170,6 +171,17 @@ try {
     } else await page!.getByRole('region', { name: 'Conversation', exact: true }).getByText('文件预览验收', { exact: true }).waitFor({ timeout: 60000 });
   };
   await openChat();
+  if (sourceWorkspace) {
+    const block = page.getByRole('region', { name: 'Conversation', exact: true }).locator('[data-mermaid-block]');
+    await block.getByRole('img', { name: 'Mermaid diagram', exact: true }).waitFor();
+    await block.hover();
+    await block.getByRole('button', { name: 'Expand diagram', exact: true }).click();
+    const preview = page.getByRole('dialog', { name: 'Image preview', exact: true });
+    await preview.getByRole('img', { name: 'Mermaid diagram', exact: true }).evaluate(image => (image as HTMLImageElement).decode());
+    await page.keyboard.press('Escape');
+    await preview.waitFor({ state: 'hidden' });
+    checks.push('Mermaid from a real CLI reply renders and opens the standalone image preview');
+  }
   const selected = process.argv.slice(2).filter(value => !value.startsWith('--'));
   for (const [index, name] of (selected.length ? selected : names).entries()) {
     const card = page.getByRole('button', { name: '打开 ' + name, exact: true }).first();

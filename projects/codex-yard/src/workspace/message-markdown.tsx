@@ -55,14 +55,20 @@ function highlightedCode(highlight: HighlightCode, code: string, language: strin
 
 function CodeBlock({ token }: { token: Tokens.Code }) {
   const streaming = useContext(StreamingMarkdown);
+  const language = token.lang?.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? '';
+  const complete = !streaming || !hasOpenFence(token.raw);
+  const surface = <CodeSurface token={token} language={language} complete={complete} />;
+  return complete && (language === 'mermaid' || language === 'mmd')
+    ? <MermaidDiagram code={token.text} fallback={surface} />
+    : surface;
+}
+
+function CodeSurface({ token, language, complete }: { token: Tokens.Code; language: string; complete: boolean }) {
   const [wrap, setWrap] = useState(false);
   const [highlight, setHighlight] = useState<HighlightCode>();
-  const language = token.lang?.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? '';
-  const diagram = language === 'mermaid' || language === 'mmd';
-  const previewable = diagram || language === 'html' || language === 'svg';
-  const complete = !streaming || !hasOpenFence(token.raw);
-  const [source, setSource] = useState(!diagram);
-  const [previewVisited, setPreviewVisited] = useState(diagram);
+  const previewable = language === 'html' || language === 'svg';
+  const [source, setSource] = useState(true);
+  const [previewVisited, setPreviewVisited] = useState(false);
   const showingPreview = previewable && !source && complete;
   const name = (Object.hasOwn(languages, language) ? languages[language] : language) || 'Code';
   const canHighlight = !!language && token.text.length <= 64 * 1024;
@@ -88,12 +94,11 @@ function CodeBlock({ token }: { token: Tokens.Code }) {
           aria-label={wrap ? 'Disable word wrap' : 'Enable word wrap'} aria-pressed={wrap} onClick={() => setWrap(value => !value)}>
           <WrapText size={16} aria-hidden="true" />
         </button>
-        {(!streaming || !hasOpenFence(token.raw)) && <MessageCopy label="Copy code" text={token.text} className={codeControl} />}
+        {complete && <MessageCopy label="Copy code" text={token.text} className={codeControl} />}
       </div>
     </div>
     {previewVisited && complete && <div hidden={!showingPreview} inert={!showingPreview}>
-      {diagram ? <MermaidDiagram code={token.text} /> :
-        <HtmlCodePreview html={token.text} />}
+      <HtmlCodePreview html={token.text} />
     </div>}
     <div className="text-size-chat overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset _Source_fab4p_2 px-4 pt-0 pb-3 md:px-5"
       dir="ltr" data-code-block-source="true" hidden={showingPreview} inert={showingPreview}>
