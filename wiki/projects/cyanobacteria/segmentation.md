@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: v1.6冻结260张；六类MAE三位专家和混合基线各训800步，已有纯监督过曝对照六类66.08%
+description: v1.6六类MAE本场景对比：反光浪纹专家比混合基线高0.37个百分点，暗光和低对比分别低0.31和2.04个百分点
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
@@ -29,6 +29,7 @@ sources:
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md
+  - resource: ../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md
   - resource: annotation/auto-annotation-pilot.md
   - resource: annotation/workspace.md
   - resource: conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888
@@ -54,7 +55,9 @@ sources:
 
 ### 六类 MAE 的四组训练
 
-11月28日，汤少坤确认在水面0—4级、背景5上训练暗光、低对比、反光浪纹三位六类专家，以及混合三种场景的单模型基线（pooled）。专家沿用[二值版的分场景训法](experiments/segmentation-experts-v1.md)，基线独立比较、不参与路由。四组共用217张训练、43张验证、919张未标原图以及官方预训练骨干和相同的新双头初值。训练预算沿用[近期半监督实验](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)：每组800次成功更新、每40步验证。09:50已在R740从初值重新启动，早先按60轮启动的运行已停并留档。[实验记录、实时队列和同图比较入口](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md)
+11月28日15:14，暗光、低对比、反光浪纹三位六类专家，以及混合三个场景的单模型基线（pooled），均完成800次成功更新和公共验证集评测。专家沿用[二值版的分场景训法](experiments/segmentation-experts-v1.md)，基线独立比较、不参与路由。四组共用217张训练、43张验证、919张未标原图以及相同的预训练骨干和新双头初值，使用[近期半监督训练方法](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。
+
+汤少坤明确要求按场景比较：每位专家只与同一个混合基线在该专家场景的同一批129张验证图上对照。本折单次推理，专家相对基线的六类mIoU差值依次为暗光−0.31、低对比−2.04、反光浪纹+0.37个百分点。[三组逐场景对照与权重入口](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md#四组最终成绩)
 
 ## 二值分割
 
