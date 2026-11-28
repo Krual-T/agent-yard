@@ -13,6 +13,9 @@ sources:
   - resource: experiments/mbaunet-v1.md
   - resource: experiments/deeplab-v121.md
   - resource: experiments/deeplab-v13-20261124.md
+  - resource: conversation://codex/01a21fa3-019a-7442-9a2b-359b0bd86d24
+    author: human:tang-shaokun
+    title: 六类MAE沿用旧版三场景专家训练，另训混合三场景的baseline，结合近期半监督方法
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-losses-validation.md
   - resource: ../../journal/experiments/2026/11/24/cyanobacteria-185-fivefold.md
   - resource: ../../journal/experiments/2026/11/25/cyanobacteria-severe-copy-paste.md
@@ -48,6 +51,10 @@ sources:
 ## MAE怎样训练
 
 二值V1先对每张训练变体运行三位冻结专家，以逐图IoU差构造路由监督。课程从按前两名差距筛选，改为最好与最差专家相差至少5个百分点先训，再扩展到全量图；low_lr及后续并列方案沿用5轮头部训练、12轮末端微调。完整样本、损失、选模与后续分类版本的变化统一见[MAE方法说明](mae-method.md)。
+
+### 六类 MAE 的四组训练
+
+11月28日，汤少坤明确本轮要在水面0—4级、背景5上重新训练：暗光、低对比、反光浪纹各训一位能输出完整六类的场景专家，再单独训练一个混合三种场景的基线（pooled）。四组沿用[二值版的分场景训法](experiments/segmentation-experts-v1.md)，结合[近期半监督训练](../../journal/experiments/2026/11/27/cyanobacteria-v15-foreground-ssl.md)。基线用于比较，与三位专家分开。本次讨论时四组尚未开训。
 
 ## 二值分割
 
