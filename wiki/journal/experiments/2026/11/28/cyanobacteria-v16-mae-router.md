@@ -1,7 +1,7 @@
 ---
 type: Experiment Record
 title: 六类 MAE 路由：逐图真值矩阵与分场景验证
-description: 用三位冻结专家的1953行真值训练RGB路由；暗光、低对比、反光浪纹六类mIoU分别为56.29%、57.45%、64.55%
+description: 1024×768整图训练与验证的路由在暗光、低对比、反光浪纹上的六类mIoU为54.57%、59.46%、64.71%
 status: stable
 tags: [cyanobacteria, segmentation, mae, router]
 sources:
@@ -16,9 +16,31 @@ sources:
   - resource: s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-28/mae-router-matrix-and-evaluation.tar.gz?versionId=17986d66-0da8-4f60-a84f-4140463545fe
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-router-20261128/router/protocol.json
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-router-input-probe-rf2cldls/result.json
+  - resource: git://cyanobacteria_mae/0763d13/src/cyanobacteria_mae/models/scene_router.py
+  - resource: s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-28/mae-router-native1024-evaluation.tar.gz?versionId=b17045ee-3734-48c6-87f3-f7d352dd3906
 ---
 
 # 六类 MAE 路由：逐图真值矩阵与分场景验证
+
+## 1024×768 整图训练与验证
+
+汤少坤指定路由训练和验证都用1024×768整图。11月28日19:54至20:06，R740用官方SigLIP2 B/16视觉权重和种子42的新路由头开训，只把位置网格调到48×64。全部图像保持原尺寸和比例，不裁剪、不缩放、不补边。三位专家、混合基线及整图真值矩阵沿用原权重和结果。
+
+| Fold 0 验证场景，每组129张 | 整图路由六类mIoU | 对应专家 | 同一混合基线 | 路由减基线（百分点） |
+| --- | ---: | ---: | ---: | ---: |
+| 暗光 | 54.57% | 64.00% | 64.31% | −9.74 |
+| 低对比 | 59.46% | 61.23% | 63.27% | −3.81 |
+| 反光浪纹 | 64.71% | 64.75% | 64.38% | +0.32 |
+
+三个场景固定用同一份最佳权重：第二阶段第12轮。暗光129张中，路由分给暗光／低对比／反光专家各72／6／51张；低对比是6／37／86张；反光是0／4／125张。三组都略低或明显低于本场景专家。另在相同43张未增强原图上，路由67.32%、混合基线64.22%；这是同一开发折的补评。
+
+正式训练有1,953张有标变体；第一阶段在1,618张分差达标图上冻结编码器训头5轮，第二阶段在全部训练图上开放编码器末两块训12轮。两阶段共502次参数更新。RTX 3090 GPU 1，阶段一物理批64、头部FP32；阶段二物理批8，完整更新累积8个微批、有效批64，BF16混合精度。训练及重载复评共12分27秒，峰值显存分配2,277 MiB。冻结特征为2,340×3,072×768个FP32数，约20.6 GiB，保存在主机内存，按微批传入GPU。
+
+从最佳权重重载后，从RGB重新读入全部387张验证变体，逐张选择均与选模时一致。每个场景各抽一张，实际路由到三条不同专家分支；三张输出均为1024×768，6×6混淆矩阵逐项等于原真值记录。CPU回归296项通过、2项跳过、6项GPU专测未纳入；独立原尺寸真机短测完成2次更新，未用作正式初值。
+
+R740 正式权重：`/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-router-native1024-20261128/router/router.pt`。同目录有 `comparison.json`、`predictions.jsonl` 和 `native-verification.json`。配置、训练历史、逐图结果与核验记录已[按版本归档并回读核对](s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-28/mae-router-native1024-evaluation.tar.gz?versionId=b17045ee-3734-48c6-87f3-f7d352dd3906)。代码已合入R740本地 `main@0763d13`；没有部署。
+
+## 首轮中心裁剪路由
 
 11月28日18:33，R740 完成路由训练。路由只看RGB，每张图只调用一位六类专家。按同一批图比较，在三个场景上均低于直接使用本场景专家；与混合基线相比，反光浪纹略高，暗光和低对比明显较低。本轮保留权重做研究，没有部署。
 
@@ -77,7 +99,7 @@ sources:
 | 整图等比缩至512×384，无补边 | 52.42% | 55.98% | 64.87% | 7.48 ms |
 | 整图1024×768，原分辨率 | 57.20% | 53.78% | 64.75% | 18.44 ms |
 
-原分辨率下，低对比场景的129张中有109张被送给反光专家（旧输入104张），反光场景的129张全部送给反光专家。原分辨率可以用于这台机器上的推理；当前权重直接换尺寸的结果不支持替换现行输入。要检验保留细节能否改善路由，建议固定专家、真值矩阵和划分，分别按512×384、1024×768整图训练路由，用同尺寸推理并逐场景比较。本轮没有重训或更改正式配置。四种输入的逐图选择和计时记录在R740的 `/data1/tsk/cyanobacteria_mae/segmentation-v16-router-input-probe-rf2cldls/`。
+原分辨率下，低对比场景的129张中有109张被送给反光专家（旧输入104张），反光场景的129张全部送给反光专家。这次仅测旧权重变更输入后的推理；随后的[原尺寸重训](#1024768-整图训练与验证)是独立实验。四种输入的逐图选择和计时记录在R740的 `/data1/tsk/cyanobacteria_mae/segmentation-v16-router-input-probe-rf2cldls/`。
 
 ## 产物
 
