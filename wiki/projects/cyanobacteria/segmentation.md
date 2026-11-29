@@ -80,6 +80,8 @@ sources:
 
 两次两步整图试跑已分别验证半监督和 E0 权重接力，常规两张／三张尾批的峰值分配显存为 12.50／18.24 GiB。R740 运行目录为 `/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-e0-mae-20261129/`；`pipeline.json` 记录完成时间，`original/metrics.csv` 保存 E0 验证曲线，`router/comparison.md` 列出混合总分、分场景及原图成绩，`router/comparison.json` 保留对应的像素计数。
 
+11 月 29 日晚冻结专家继续做路由诊断：纯场景探针只训练五轮选择头，混合六类 mIoU 为 55.30%，在这个开发折比混合基线高 1.02 个百分点。课程训练行里 87.96% 存在缺失等级的误报零分，去掉该项后 19.64% 的行跌出原门槛。[赢家、指标敏感性、探针及三折日期摸底](../../journal/experiments/2026/11/29/cyanobacteria-deeplab-mae-diagnostics.md)
+
 ## 二值分割
 
 | 实验 | 条件与已知结果 | 入口 |
