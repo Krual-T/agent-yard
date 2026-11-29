@@ -82,6 +82,8 @@ sources:
 
 11 月 29 日晚冻结专家继续做路由诊断：纯场景探针只训练五轮选择头，混合六类 mIoU 为 55.30%，在这个开发折比混合基线高 1.02 个百分点。课程训练行里 87.96% 存在缺失等级的误报零分，去掉该项后 19.64% 的行跌出原门槛。[赢家、指标敏感性、探针及三折日期摸底](../../journal/experiments/2026/11/29/cyanobacteria-deeplab-mae-diagnostics.md)
 
+11 月 29 日深夜另启 DeepLab 修复实验。按本人锁定的日期在 217 张有标图内留出 75／72／70 张，三个训练子集与留出子集均含 0–4 级；每折低对比增强的参考图也从该折训练日期重新选择。全程不加载未标图。原图 E0 固定 320 步，各专家和全量混合基线固定 240 步，统一取末步 EMA（上限 0.97），微调时每 16 张严格含 4 张未增强原图。1,953 行路由监督使用专家未训练过的日期；单图质量只平均真值实际出现的水面等级 IoU。11 月 29 日原有的 387 张验证变体、43 张原图继续单列比较。R740 [本轮进度](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/pipeline.json)；[划分与冻结配方](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/preflight.json)。
+
 ## 二值分割
 
 | 实验 | 条件与已知结果 | 入口 |
