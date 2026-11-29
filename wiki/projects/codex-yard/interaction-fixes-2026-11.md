@@ -9,6 +9,10 @@ generated:
   by: agent:jarvis
   at: '2026-11-22T13:58:54.418Z'
 sources:
+- id: new-chat-switch-feedback-20261129
+  resource: conversation://codex/01a22792-c07e-7f61-a21c-990564a155de
+  author: human:tang-shaokun
+  title: 反馈新建对话发出首条消息后马上切走，偶尔找不到该对话
 - id: long-text-paste-deployment-20261122
   resource: file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/long-text-paste-20261122/deployment/refresh-release/deployment-result.json
   author: agent:jarvis
@@ -538,6 +542,14 @@ sources:
 ---
 
 # Codex Yard 11月交互与宿主修复
+
+## 首发后立即切换（2026-11-29）
+
+本人反馈，新建对话发出首条消息后马上切走，偶尔找不到该对话。旧 React 工作区收到创建回执时会再次检查用户是否还在新建页；切走后，Yard 跳过 `turn/start`，后端只留下侧栏不展示的空预热对话。隔离回归扣住创建回执，切到旧对话后再放行，复现了首条消息未发出的时序。[^new-chat-switch-feedback-20261129]
+
+修复 `94fe4d71` 已合入本地 `main`。发送使用点击时选定的项目，切换页面只改变是否自动打开新对话。确认成功后侧栏显示新对话；后端明确拒绝时提示失败并保留草稿。Chromium 里 4 项隔离回归通过；真实 CLI `0.169.1` 与本机测试模型通过 3 项，三条首发各到模型一次，刷新可读。正式 ThinkPad 8765 未更新。[修复前回执](../../../projects/codex-yard/.local/new-chat-send-race/baseline/result.json) · [浏览器回归](../../../projects/codex-yard/.local/new-chat-send-race/fixture/result.json) · [真实 CLI 回归](../../../projects/codex-yard/.local/new-chat-send-race/cli/result.json)
+
+[^new-chat-switch-feedback-20261129]: [本次用户反馈](conversation://codex/01a22792-c07e-7f61-a21c-990564a155de)。
 
 ## 长文本粘贴与Side chats标题（2026-11-22，已部署8765）
 
