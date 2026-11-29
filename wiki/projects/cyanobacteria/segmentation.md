@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: v1.6六类分割在387张混合验证图上的路由／基线mIoU：DINOv2为59.64%／64.01%，DeepLabV3+为53.33%／54.29%
+description: v1.6 六类 DeepLab 日期折外修复版在 387 张混合验证图上：质量路由 53.04%、纯场景探针 52.52%、混合基线 56.01%
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
@@ -83,6 +83,8 @@ sources:
 11 月 29 日晚冻结专家继续做路由诊断：纯场景探针只训练五轮选择头，混合六类 mIoU 为 55.30%，在这个开发折比混合基线高 1.02 个百分点。课程训练行里 87.96% 存在缺失等级的误报零分，去掉该项后 19.64% 的行跌出原门槛。[赢家、指标敏感性、探针及三折日期摸底](../../journal/experiments/2026/11/29/cyanobacteria-deeplab-mae-diagnostics.md)
 
 11 月 29 日深夜另启 DeepLab 修复实验。按本人锁定的日期在 217 张有标图内留出 75／72／70 张，三个训练子集与留出子集均含 0–4 级；每折低对比增强的参考图也从该折训练日期重新选择。全程不加载未标图。原图 E0 固定 320 步，各专家和全量混合基线固定 240 步，统一取末步 EMA（上限 0.97），微调时每 16 张严格含 4 张未增强原图。1,953 行路由监督使用专家未训练过的日期；单图质量只平均真值实际出现的水面等级 IoU。11 月 29 日原有的 387 张验证变体、43 张原图继续单列比较。R740 [本轮进度](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/pipeline.json)；[划分与冻结配方](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/preflight.json)。
+
+11 月 30 日 02:18，17 个分割模型和两套路由完成。折外矩阵的暗光／低对比／反光赢家占比为 41.88%／29.70%／28.42%；旧同源矩阵按同一指标 A 重算，低对比占 39.68%（旧六类口径 44.24%）。387 张混合验证变体上，修复版质量路由六类／水面五级 mIoU 为 53.04%／45.12%，超过纯场景探针 52.52%／44.49%，低于混合基线 56.01%／48.70%。按 A 事后逐图选专家也只有 56.40%／49.16%。43 张原图上，质量路由和混合基线六类分数分别由旧版 53.32%、54.54% 升至 55.21%、59.04%；本轮 E0 为 52.49%。[完整五块报告、权重与复算数据入口](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/report.md)。
 
 ## 二值分割
 
