@@ -565,22 +565,16 @@ export function onSidebarChanged(update: (change: SidebarChange) => void) {
   return () => window.removeEventListener('message', receive);
 }
 
-export async function sendNewThread(projectId: string | undefined, text: string, stillComposing: () => boolean,
+export async function sendNewThread(projectId: string | undefined, text: string,
   observe: (id: string) => void, permissionChoice?: string, attachments: readonly PromptAttachment[] = [], clientUserMessageId?: string,
   options?: SubmissionOptions) {
-  const check = () => {
-    if (!stillComposing()) throw new Error('The workspace changed before the message was sent.');
-  };
   await ensureSignedIn();
-  check();
   const cwd = projectId === undefined ? (await host.workbenchProjectlessThreadCwd()).cwd : await projectRoot(projectId);
-  check();
-  // Reuse the native hidden-start flow. A change of destination during start
-  // leaves the thread private, to be cleaned up by the same host expiry.
+  // The first send owns the chosen destination even if the user leaves the
+  // composer. Keep the new thread private until it has a turn to send.
   const started = await request<ThreadResponse & ThreadSettingsResponse>('thread/start', { cwd, historyMode: 'paginated',
     ...(projectId ? { projectId } : {}), ...(permissionChoice ? { yardPermissionChoice: permissionChoice } : {}) }, { type: 'thread-prewarm-start' });
   const { thread } = started;
-  check();
   observe(thread.id);
   const { turn } = await startTurn(thread.id, text, attachments, 'local', clientUserMessageId, options, started);
   return { thread, turn };
