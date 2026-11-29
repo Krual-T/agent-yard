@@ -1,13 +1,18 @@
 ---
 type: Note
 title: DATGS 知识库 v2：11月设计讨论与判断依据
-description: 保留11月设计讨论、流程解释反馈，以及7日明确要求直接迁入DARPA生成器的纠正与执行入口
+description: 保留11月设计与流程反馈，接续29日两种构建样例的跨资料关联问题、本人试验认识及已确认的下周对照计划
 tags: [datgs, knowledge-base, wiki-curation]
 status: draft
 generated:
   by: agent:jarvis
   at: 2026-11-06T23:40:21+08:00
 sources:
+  - id: construction-comparison-20261129
+    resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850
+    title: 11月29日17:42—18:42汤少坤与陈泽的构建样例讨论，正文保留消息ID
+  - resource: ../../fayu/weekly-2026-11-23.md
+    title: 本人确认并授权写入的下周质量、成本与格式核查计划
   - id: original-knowledge-v2-record
     resource: git://lifekernel/aaf5d82758f4107231015e9a6c40104963a0b322/wiki/projects/datgs/knowledge-base-v2.md
     author: project:lifekernel
@@ -19,7 +24,15 @@ sources:
 
 # DATGS 知识库 v2：11月设计讨论与判断依据
 
-本页按原日期保留11月2—5日的讨论与源码快照、11月6日复盘补充及7日生成流程说明反馈。各段“当前”“未实施”“待讨论”表达当时状态；11月6日实施后，现行能力和限制从[知识库 v2 入口](../knowledge-base-v2.md)恢复。本人认识与助手建议继续分别归因。
+本页按原日期保留11月设计与流程反馈，并接续29日的构建样例比较。各段“当前”“未实施”“待讨论”表达当时状态；现行能力和限制从[知识库 v2 入口](../knowledge-base-v2.md)恢复。本人认识与助手建议继续分别归因。
+
+## 构建样例与跨资料关联（2026-11-29）
+
+17:42—18:02，本人与陈泽对照Agent和MapReduce（分段抽取再汇总）的构建样例。本人17:46指出“两个方法都没有关联”，18:02明确是三个文件之间没有关联，并在17:47提出让Agent读取全局Wiki的设想。这里保存本人对样例的反馈；本次复盘读取文字消息，未下载四张样例截图或重新核验生成产物。定位消息分别为`om_x100b7f8b061930a0c3cbbd2ef39e0c2`、`om_x100b7f8bcc3910acc1ee6dfff5db4ab`、`om_x100b7f8b071e10a8df2d01f00f395b6`。[私聊入口](https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850)
+
+陈泽将当前MapReduce样例的问题解释为分段独立抽取、内容琐碎、缺少全局理解，并表示缓存未命中使成本较高；这些继续按他的观察与解释归因，未升级为对所有MapReduce方案的结论。18:16，本人回应“算是有经验了 不都试试看不出来哪个方法适合我们”（`om_x100b7f8bf634e0a0ce48711f0319ae1`），并提出以后可能加入子智能体抽取以应对更大规模、逐步调整稳定性（`om_x100b7f8bf98d7ca4b4cc79f15a9394d`）。陈泽随后提出按空间排队抽取、并行需处理版本控制；本次讨论未确定并行实现，也未确定用某方案替换现行构建链。
+
+当晚本人确认公司周报提纲并授权写入。已确认的下周顺序为：用同组社科长文比较构建质量与成本；根据结果明确首版抽取规则和摘要分工；核对测试环境并回归多格式入库、失败续跑，补CSV／Excel样例。对照关注跨文献关联、尾章关键论断与证据追溯，具体计划以[已确认周报](../../fayu/weekly-2026-11-23.md)为准；实际实施和效果待后续记录。
 
 ## 本人已明确的意向
 

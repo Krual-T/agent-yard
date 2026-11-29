@@ -27,6 +27,8 @@ sources:
   - resource: ../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md
   - resource: ../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md
+  - resource: ../../journal/experiments/2026/11/29/cyanobacteria-deeplab-mae-diagnostics.md
+    title: 单图缺失类零分、专家赢家与课程门槛的冻结矩阵诊断
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-20-deeplab-water-ordinal-metrics
     author: agent:jarvis
     title: 四组冻结预测的逐等级、跨级和空间指标重算
@@ -53,6 +55,14 @@ sources:
 固定旧双头Student第200步、v1.6的43张验证图和四向翻转推理，同一预测得到严格五级 **59.66%**、含背景六类 **65.33%**、水面内等级 **60.19%**；边界诊断半径0为 **59.94%**，半径8的Relaxed为 **63.30%**。这些差异来自计分范围和容差定义。[固定权重复评](../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md)、[边界定义与拆账](../../journal/experiments/2026/11/27/cyanobacteria-v16-dual-jump-blr.md)
 
 跨标签版本比较时，先固定权重、图像和推理方式，分别按旧／新标签重评分；训练配方比较再统一评分标签、指标及推理条件。v1.6中34张验证图实际改级，同一旧双头TTA的六类mIoU由60.54%变为65.33%，变化归于评分标签更新。新配方B的严格五级60.52%与旧权重59.66%同在v1.6上计算；其Macro-MAE为0.30级，旧权重为0.27级，选模时继续保留区域准确度与等级误差的取舍。[标签核验](../../journal/investigations/2026/11/27/cyanobacteria-segmentation-v16.md)、[过曝对照](../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md)
+
+## 单图路由监督与整集评分（2026-11-29）
+
+整集成绩先合并所有图的6×6像素混淆矩阵，再算五级或六类mIoU；用于路由训练的质量分则逐图计算，两者的类别支持范围不同。11月29日的DeepLab诊断发现：单图真值缺少某个水面等级时，专家只要误报该级，该级IoU就成为参与平均的零分；两边都没有该级时则跳过。因此，微量误报就可能改变参与平均的类别数，影响三位专家的分差及课程筛选。[诊断条件与计数](../../journal/experiments/2026/11/29/cyanobacteria-deeplab-mae-diagnostics.md#表-2缺失类零分与赢家稳定性)
+
+诊断中的指标A只平均该图真值实际出现的水面0—4级。每一级仍从完整6×6矩阵计算IoU，背景误判成该级、该级漏判成背景均进入分母；背景5及真值缺失的水面级不单独参加平均。指标B在真值水面上按实际出现等级计算Macro-MAE，再取`1 − Macro-MAE/4`，水面漏判背景按最大误差4计。A与B表达不同的质量目标，使用时保留各自定义。
+
+该轮1,512个课程样本中，1,330个（87.96%）触发上述零分；保留背景计分、仅移除缺失水面类的额外零分，就有297个（19.64%）跌出原0.05分差门槛。指标A与原六类mIoU选中同一专家的比例为76.72%。这些是固定预测的指标敏感性结果，后续采用新质量分训练路由的效果由对应实验评价。正式混合验证分数继续合并387张图的像素计数，原43张未增强图另报。
 
 ## 文献中实际使用什么
 
