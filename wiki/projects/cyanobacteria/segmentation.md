@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: v1.6六类MAE本场景对比：反光浪纹专家比混合基线高0.37个百分点，暗光和低对比分别低0.31和2.04个百分点
+description: v1.6六类分割在387张混合验证图上的路由／基线mIoU：DINOv2为59.64%／64.01%，DeepLabV3+为53.33%／54.29%
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
@@ -76,9 +76,9 @@ sources:
 | 低对比 | 15:04 | 320 | 44.20% | 52.40% | 49.39% |
 | 反光浪纹 | 16:36 | 120 | 50.61% | 57.71% | 54.17% |
 
-16:36，混合基线从同一 E0 开训。此时真值矩阵和路由仍在队列中，387 张混合验证图上的系统对照要等路由训练和复评完成。
+混合基线同样从 E0 训练 800 步，选中第 120 步教师，18:25 完成复评。三位专家对 1,953 张有标训练变体打分后，SigLIP2 整图路由完成 5＋12 轮、492 次参数更新。11 月 29 日 18:46，全队列结束。387 张混合验证图上的六类 mIoU：**自动路由 53.33%，混合基线 54.29%，差 −0.96 个百分点**。暗光和反光的同名专家分别领先同场景基线 3.23、2.26 个百分点，但自动路由在三个场景均低于基线。逐图复算的像素计数与正式报告一致。[最终分场景对照、选模与路由诊断](../../../research/cyanobacteria-scene-augmentation/MAE_V16_SIX_CLASS_HANDOFF.md#10-deeplabv3原图-e0四组微调及路由的最终结果)
 
-两次两步整图试跑已分别验证半监督和 E0 权重接力，常规两张／三张尾批的峰值分配显存为 12.50／18.24 GiB。R740 运行目录为 `/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-e0-mae-20261129/`；`pipeline.json` 记录实时阶段，`original/metrics.csv` 记录 E0 已验证步数。路由训练完成后，`router/comparison.md` 先列 387 张的混合总分，再列分场景和原图；`router/comparison.json` 保留相应的像素计数。
+两次两步整图试跑已分别验证半监督和 E0 权重接力，常规两张／三张尾批的峰值分配显存为 12.50／18.24 GiB。R740 运行目录为 `/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-e0-mae-20261129/`；`pipeline.json` 记录完成时间，`original/metrics.csv` 保存 E0 验证曲线，`router/comparison.md` 列出混合总分、分场景及原图成绩，`router/comparison.json` 保留对应的像素计数。
 
 ## 二值分割
 
