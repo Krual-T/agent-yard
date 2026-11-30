@@ -543,7 +543,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const mount = useRef<HTMLDivElement>(null);
   const editorId = useId();
   const [expanded, setExpanded] = useState(false);
-  const [overflowing, setOverflowing] = useState(false);
+  const [expandable, setExpandable] = useState(false);
   const attachmentPicker = useRef<HTMLInputElement>(null);
   const folderPicker = useRef<HTMLInputElement>(null);
   const toolbar = useRef<ComposerToolbarHandle>(null);
@@ -709,7 +709,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const enterKey = useRef<(event: KeyboardEvent) => boolean>(() => false);
   useLayoutEffect(() => {
     enterKey.current = event => {
-      const mode = preference<string>('composerEnterBehavior', 'enter');
+      const mode = expanded ? 'cmdAlways' : preference<string>('composerEnterBehavior', 'enter');
       const commandToSend = mode === 'cmdAlways' || mode === 'cmdIfMultiline' && !!view.current?.state.doc.textBetween(0, view.current.state.doc.content.size, '\n').includes('\n');
       if (commandToSend && !event.metaKey && !event.ctrlKey) return false;
       const reverseFollowUp = (event.metaKey || event.ctrlKey) && !commandToSend;
@@ -742,7 +742,10 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
         const chrome = root!.getBoundingClientRect().height - input!.getBoundingClientRect().height;
         input!.style.setProperty('--yard-composer-expanded-limit', Math.max(44, innerHeight - 64 - chrome) + 'px');
       }
-      setOverflowing(input!.scrollHeight > input!.clientHeight + 1);
+      const doc = view.current?.state.doc;
+      const lineHeight = Number.parseFloat(getComputedStyle(editor!).lineHeight);
+      setExpandable(!!doc && (doc.childCount > 1 || doc.textBetween(0, doc.content.size, '\n').includes('\n'))
+        || editor!.offsetHeight >= lineHeight * 5 || input!.scrollHeight > input!.clientHeight + 1);
     }
     const observer = new ResizeObserver(measure);
     observer.observe(input); observer.observe(editor); observer.observe(root);
@@ -1157,7 +1160,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
           <ComposerToolbar ref={toolbar} key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle' || !!draftSource && !stream} />
           {options.mode === 'plan' && <button type="button" className="yard-source-plan-mode" aria-label="Turn off plan mode"
             disabled={commandDisabled || settingsDisabled || !!activeTurn} onClick={() => void options.chooseMode('default')}>Plan <X size={12} aria-hidden /></button>}
-          {!compact && (overflowing || expanded) && <button type="button" className="yard-source-composer-expand"
+          {!compact && (expandable || expanded) && <button type="button" className="yard-source-composer-expand"
             aria-label={expanded ? 'Collapse text input' : 'Expand text input'} title={expanded ? 'Collapse text input' : 'Expand text input'}
             aria-expanded={expanded} aria-controls={editorId} onMouseDown={event => event.preventDefault()}
             onClick={() => setExpanded(value => !value)}>

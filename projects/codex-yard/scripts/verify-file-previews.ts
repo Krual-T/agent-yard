@@ -362,6 +362,31 @@ try {
     await page.screenshot({ path: join(output, 'document-network.png') });
     checks.push('Document network reads Markdown and double links through the selected real CLI host, opens originals and restores its saved folder');
   }
+  if (sourceWorkspace && process.argv.includes('--floating-chat')) {
+    await openChat();
+    await page.getByText('说明.md', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Enter full screen', exact: true }).click();
+    const floating = page.locator('[data-floating-chat]');
+    const composer = floating.getByRole('textbox', { name: 'Work with Codex', exact: true });
+    const draft = 'Floating CLI fixture.\nRetain this second line.';
+    await composer.fill(draft);
+    await floating.getByRole('button', { name: 'Expand text input', exact: true }).click();
+    await composer.press('End'); await composer.press('Enter');
+    const before = (await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.length;
+    await floating.getByRole('button', { name: 'Expand floating chat', exact: true }).click();
+    await floating.getByRole('region', { name: 'Conversation', exact: true }).getByText('文件预览验收', { exact: true }).waitFor();
+    await floating.getByRole('button', { name: 'Minimize floating chat', exact: true }).click();
+    await floating.getByRole('button', { name: 'Restore floating chat', exact: true }).click();
+    assert.match(await composer.innerText(), /Retain this second line/);
+    assert.equal((await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.length, before);
+    await composer.press('Control+Enter');
+    await waitUntil(async () => (await app!.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.filter(turn => turn.status === 'completed').length > before);
+    const turns = (await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data;
+    assert.ok(turns.some(turn => turn.items.some(item => item.type === 'userMessage' && JSON.stringify(item.content).includes('Floating CLI fixture.'))));
+    await page.waitForFunction(() => !document.querySelector('[data-floating-chat] [data-codex-composer]')?.textContent?.trim());
+    await page.screenshot({ path: join(output, 'floating-chat-real-cli.png') });
+    checks.push('real CLI receives Ctrl+Enter from the expanded floating input; Enter, minimize and restore preserve a single unsent draft and one backend turn');
+  }
   assert.deepEqual(errors, []);
   const download = await fetch(app.url + '/api/files/download?' + new URLSearchParams({ path: join(files, '大文档.docx') }));
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), await readFile(join(files, '大文档.docx')));

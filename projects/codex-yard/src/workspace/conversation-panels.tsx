@@ -1,5 +1,4 @@
-import { AtSign, Bot, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus, Minus, Plus, SquareTerminal, Workflow } from 'lucide-react';
-import { createPortal } from 'react-dom';
+import { AtSign, Bot, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus, SquareTerminal, Workflow } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -37,6 +36,8 @@ import { ConversationGoalEditor, useConversationGoal } from './conversation-goal
 import { GoalIcon } from './conversation-goal-icons.tsx';
 import { SummarySection } from './summary-section.tsx';
 import { extractGeneratedImages, type EditableImage } from './image-edit-model.ts';
+import { FloatingChat, readFloatingChat } from './floating-chat.tsx';
+import { isBlockingRequest, useTurnRequest } from './turn-requests.tsx';
 
 const GeneratedImageEditor = lazy(() => import('./generated-image-editor.tsx'));
 type ImageEditorTarget = { composer(): ComposerHandle | null; stream: TurnStream; turns?: readonly TurnSummary[];
@@ -310,16 +311,20 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   const renderTabs = closing && !tabs.some(row => row.id === closing.tab.id) ? [...tabs, closing.tab] : tabs;
   const keepMainComposer = expanded && !mainSelected && !!tab && !['chat', 'draft-chat', 'agent', 'terminal', 'image-preview', 'image-editor'].includes(tab.tool.kind);
   const preserveMainComposer = keepMainComposer || rightOpen && !mainSelected && tab?.tool.kind === 'image-editor' && !tab.tool.target.ownerTabId;
-  const [floatingComposer, setFloatingComposer] = useState<HTMLElement>();
-  const [floatingMinimized, setFloatingMinimized] = useState(false);
+  const [floatingSurface, setFloatingSurface] = useState<HTMLElement>();
+  const floatingScope = hostId + ':' + parentId;
+  const [floatingState, setFloatingState] = useState(() => readFloatingChat(floatingScope));
+  const floatingRequest = useTurnRequest(parentId, hostId);
+  const forceFloatingExpanded = !!floatingRequest && isBlockingRequest(floatingRequest);
+  const floatingMinimized = !forceFloatingExpanded && floatingState.minimized;
+  const showFloatingTranscript = rightOpen && keepMainComposer && !floatingMinimized && (forceFloatingExpanded || floatingState.presentation === 'expanded');
   useLayoutEffect(() => {
     const wrapper = workspace.current?.querySelector<HTMLElement>(':scope > .yard-source-main > .yard-source-composer');
-    if (!wrapper || !rightOpen || !keepMainComposer) { setFloatingComposer(undefined); return; }
-    setFloatingComposer(wrapper);
-    wrapper.dataset.floatingMinimized = String(floatingMinimized);
+    if (!wrapper || !rightOpen || !keepMainComposer) { setFloatingSurface(undefined); return; }
+    setFloatingSurface(wrapper.parentElement!);
     const form = wrapper.querySelector<HTMLElement>('[data-codex-composer-root]');
     if (form) form.inert = floatingMinimized;
-    return () => { delete wrapper.dataset.floatingMinimized; if (form) form.inert = false; };
+    return () => { if (form) form.inert = false; };
   }, [workspace, rightOpen, keepMainComposer, floatingMinimized]);
   useEffect(() => {
     if (!closing) return;
@@ -332,7 +337,10 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     if (!main) return;
     const hideMain = rightOpen && !mainSelected && (expanded || narrow);
     const children = [...main.children].filter((node): node is HTMLElement => node instanceof HTMLElement);
-    const hidden = children.filter(node => hideMain && !(preserveMainComposer && node.classList.contains('yard-source-composer')));
+    const hidden = children.filter(node => hideMain
+      && !(preserveMainComposer && node.classList.contains('yard-source-composer'))
+      && !(showFloatingTranscript && node.classList.contains('yard-source-transcript'))
+      && !node.className.startsWith('yard-floating-chat-'));
     if (hidden.some(node => node.contains(document.activeElement))) {
       document.getElementById(tabId + '-button-' + tab?.id)?.focus({ preventScroll: true });
     }
@@ -348,18 +356,18 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
       for (const node of children) { node.inert = false; node.removeAttribute('aria-hidden'); }
       if (main.id === mainPanelId) { main.removeAttribute('id'); main.removeAttribute('role'); main.removeAttribute('aria-labelledby'); }
     };
-  }, [workspace, rightOpen, expanded, narrow, mainSelected, preserveMainComposer, tab?.id, mainTabId, mainPanelId, tabId]);
+  }, [workspace, rightOpen, expanded, narrow, mainSelected, preserveMainComposer, showFloatingTranscript, tab?.id, mainTabId, mainPanelId, tabId]);
   useLayoutEffect(() => {
     const pane = rightPane.current;
     const composer = workspace.current?.querySelector<HTMLElement>(':scope > .yard-source-main > .yard-source-composer');
     if (!pane || !composer || !rightOpen || !keepMainComposer) return;
     const measure = () => {
       const box = pane.getBoundingClientRect(), scale = box.width / pane.offsetWidth || 1;
-      pane.style.setProperty('--right-panel-composer-overlay-reserve', (composer.getBoundingClientRect().height / scale + 32) + 'px');
+      pane.style.setProperty('--right-panel-composer-overlay-reserve', (floatingMinimized ? 68 : composer.getBoundingClientRect().height / scale + 78) + 'px');
     };
     const observer = new ResizeObserver(measure); observer.observe(composer); observer.observe(pane); measure();
     return () => { observer.disconnect(); pane.style.removeProperty('--right-panel-composer-overlay-reserve'); };
-  }, [workspace, rightOpen, keepMainComposer]);
+  }, [workspace, rightOpen, keepMainComposer, floatingMinimized]);
   const imageTarget = rightOpen && !mainSelected && tab?.tool.kind === 'image-editor' ? tab.tool.target : undefined;
   useLayoutEffect(() => {
     const pane = rightPane.current, editor = imageTarget?.composer();
@@ -827,13 +835,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
       })}
       </>}
     </aside>
-    {floatingComposer && createPortal(<div className="yard-floating-chat-header">
-      <button type="button" title={mainLabel} aria-label="Open main conversation" onClick={() => setActiveSurface('main')}>
-        <WorkspaceIcon name="tabChat" /><span>{mainLabel}</span><ChevronDown size={13} aria-hidden />
-      </button>
-      <button type="button" aria-label={floatingMinimized ? 'Expand floating chat' : 'Minimize floating chat'}
-        title={floatingMinimized ? 'Expand floating chat' : 'Minimize floating chat'} aria-expanded={!floatingMinimized}
-        onClick={() => setFloatingMinimized(value => !value)}>{floatingMinimized ? <Plus size={14} aria-hidden /> : <Minus size={14} aria-hidden />}</button>
-    </div>, floatingComposer)}
+    {floatingSurface && <FloatingChat surface={floatingSurface} scope={floatingScope} title={mainLabel} state={floatingState} change={setFloatingState}
+      forceExpanded={forceFloatingExpanded} openMain={() => setActiveSurface('main')} />}
   </WorkspaceOutputLinks>;
 }
