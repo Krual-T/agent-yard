@@ -1,13 +1,14 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: DeepLab V2域内预训练加3061张扩容终审未通过：Pooled六类49.89%、水面五级41.60%，同名专才落后1.60/1.91点，Oracle仅领先0.91/1.13点
+description: SORD修正伪标v2上限终审：Pooled六类／五级55.99／48.85%，同名专才差+0.66／+0.75点、Oracle差+2.86／+3.40点
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
   at: '2026-11-27T23:36:44+08:00'
 sources:
+  - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md
   - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
@@ -92,6 +93,12 @@ sources:
 11月30日13:50，按本人新锁定配方完成6个短分割阶段：3,061张真实V2二值图先训400步，217张金标＋843张同日伪标＋2,001张跨日伪标再训六类通才480步，随后同一G0分叉混合基线和三位专才，各200步。三场景387张冻结验证图上，混合基线六类／严格五级mIoU为49.89%／41.60%，比上一轮56.01%／48.70%下降6.12／7.10点；同名专才相对本轮混合基线低1.60／1.91点，按单图指标A事后选专家仅高0.91／1.13点。两种口径均未越过本人设定的“同名专才至少高1.5点且Oracle至少高2.5点”，本轮配方止损，未训练OOF或路由。
 
 扩容入口 `data_hub/annotations/sixclass_pseudo/v1` 已冻结2,844张静态伪标签，日期及原始图像内容均与43张验证图隔离。同日／跨日有效像素保留率为36.89%／19.63%；跨日有效像素89.66%是背景，1级、3级为零，2级仅出现在1张图。后续优先修正筛选后的等级覆盖。全部1,680次成功更新完成，独立像素复算与报告一致。[完整配方、质检、成绩和产物](../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md)。
+
+### 修正SORD阈值的伪标v2终审
+
+11月30日16:31，改用逐类SORD参考峰值和前两名概率差筛选，2,844张伪标两档均通过水面等级占比硬熔断；原伪标v1已在总索引标为deprecated。复用原400步V2-Pretrain，更新为每批8金标＋4同日＋4跨日、权重1／0.5／0.25、Dice仅合并8金标，完成G0 480步及四个分支各200步。
+
+冻结387张混合验证图上，Pooled六类／水面五级为55.99／48.85%，较旧纯人标56.01／48.70%变化-0.02／+0.16点；同名专才较Pooled为+0.66／+0.75点，按指标A事后选三位专才为+2.86／+3.40点。Oracle六类与水面五级均越过2.5点，同名专才均未达到1.5点；按本人锁定的双门槛，本轮DeepLab六类MAE止损，不接OOF路由。[本轮完整配方、质量分布、成绩与验收](../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md)。
 
 ## 二值分割
 
