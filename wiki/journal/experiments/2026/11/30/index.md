@@ -7,4 +7,4 @@
 * [DINOv2-B与YOLO26m-sem的三场景异构互补推理](cyanobacteria-dino-yolo-complementarity.md) - 430张四向TTA约114秒完成；混合严格五级47.24%→指标A Oracle49.87%、0.7DINO软融合48.42%，YOLO暗光明显退化
 * [六类MAE冻结预测的Macro-MAE与QWK复算](cyanobacteria-mae-ordinal-audit.md) - 仅CPU复算：DeepLab同名专才混合MAE／QWK改善0.0108／0.0122，DINO同名专才两项下降；Oracle按单图MAE重选
 * [v1.6固定过曝配方的四架构纯监督对照](cyanobacteria-v16-architecture-glint.md) - 四组各400步已完成；严格五级YOLO26为55.11、UNet51.35、SegFormer47.56、Mask2Former双头适配46.31%，均低于DINOv2的60.61%
-* [v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照](cyanobacteria-v16-convnext-swin-base.md) - 固定DINOv2 B的400步配方；ConvNeXt已完成，最佳严格五级48.71%、六类55.97%，Swin于22时55分接续训练
+* [v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照](cyanobacteria-v16-convnext-swin-base.md) - 两组各400步及八份权重重载完成；Swin严格五级57.44%、ConvNeXt48.71%，均低于DINOv2 B的60.61%
