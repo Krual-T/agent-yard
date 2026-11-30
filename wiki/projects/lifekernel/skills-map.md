@@ -160,7 +160,7 @@ PyTorch 的来源和同日项目级迁移见[安装记录](../../topics/ml/pytor
 | 向不熟悉背景的人说明变化 | [变化说明参考](../../../.agents/skills/writing-pack/ai-writing-rules/references/change-narratives.md)按实际差异形成主题，连接动作、机制与直接效果；[学习记录](../darpa/learning-and-reflection.md)保存个人体会 |
 | 用可视化说明复杂状态 | [DARPA 学习记录](../darpa/learning-and-reflection.md)记录通过可视化说清不同状态的预期效果；相关制作流程位于 `presentation-style` |
 | 持续加工和修订知识 | [DARPA 学习记录](../darpa/learning-and-reflection.md)保存个人理解；`using-wiki` 与复盘参考已有对应整理、回看做法 |
-| 复用已有实现、按实际需要决定新增对象 | [开发协作规则](../../../.agents/development.md#工程判断)及技术设计 Skill 中已有相应工程判断要求 |
+| 复用已有实现、按实际需要决定新增对象 | [通用开发协作原则](../development.md#5-工程克制与-worktree-回收)及技术设计 Skill 中已有相应工程判断要求 |
 
 ## 工程专用和工具入口的登记
 

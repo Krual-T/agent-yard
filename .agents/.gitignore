@@ -1,7 +1,6 @@
 # Keep repository-owned skills and private instance extensions.
 /*
 !/.gitignore
-!/development.md
 !/automations/
 /automations/*
 !/automations/*.md

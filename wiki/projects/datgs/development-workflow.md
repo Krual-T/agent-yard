@@ -63,11 +63,11 @@ sources:
 
 2026-11-10，汤少坤明确纠正：**所有 DATGS 开发默认合并到 `develop`**。适用前端与后端；实际分支名为小写 `develop`。普通开发的主题工作树从最新 `origin/develop` 创建，PR 明确指定目标 `develop`；后续合并按已有授权执行。Prompt 任务按下文的原地修改约定执行。使用 `main` 作为本次目标须有用户明确指令。[本人纠正](conversation://codex/01a1c625-7d3b-7eb1-a050-3367741ec789)
 
-执行入口为开发机的 [DATGS 工作区规则](ssh://fayu-dev-tsk/home/tsk/projects/datgs/AGENTS.md)，通用流程见 [LifeKernel 开发协作规则](../../../.agents/development.md)。前后端仓库分别位于 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend` 和 `datgs-backend`。
+执行入口为开发机的 [DATGS 工作区规则](ssh://fayu-dev-tsk/home/tsk/projects/datgs/AGENTS.md)，通用流程见 [通用开发协作原则](../development.md)。前后端仓库分别位于 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-frontend` 和 `datgs-backend`。
 
 ## Prompt 原地修改
 
-2026-11-11，汤少坤说明会通过 VS Code 直接查看工作，要求修改 Prompt 时使用项目原目录。本轮通用写作 Schema 与体裁 Skill 调整也明确指定直接在后端原仓库的 `develop` 上进行，并清理已无用途的工作树。通用执行规则已写入 [开发协作规则](../../../.agents/development.md#分支与工作树)；该例外覆盖本轮直接关联的 Skill、Schema 和验证，其余开发继续遵守普通工作树流程。[本人要求](conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937)
+2026-11-11，汤少坤说明会通过 VS Code 直接查看工作，要求修改 Prompt 时使用项目原目录。本轮通用写作 Schema 与体裁 Skill 调整也明确指定直接在后端原仓库的 `develop` 上进行，并清理已无用途的工作树。该例外覆盖本轮直接关联的 Skill、Schema 和验证，其余开发按 DATGS 工作区规则处理。通用入口见 [开发位置](../development.md#1-开发位置默认原地改按需开-worktree)。[本人要求](conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937)
 
 ## 本机联调启动
 

@@ -1,8 +1,8 @@
 ---
 type: Infrastructure Profile
 title: SSHFS 挂载表与使用
-description: DATGS 与蓝藻项目的 SSHFS 挂载入口、本机编辑与远端执行约定，以及旧克隆恢复位置
-tags: [infrastructure, sshfs, mounts, ssh, datgs, cyanobacteria]
+description: DATGS、DARPA 与蓝藻项目的按需 SSHFS 挂载、本机编辑、远端执行与旧克隆恢复入口
+tags: [infrastructure, sshfs, mounts, ssh, datgs, darpa, cyanobacteria]
 status: stable
 generated:
   by: agent:jarvis
@@ -20,20 +20,23 @@ sources:
 
 # SSHFS 挂载表与使用
 
-2026-11-27，汤少坤要求先接入 DATGS 和蓝藻：在 ThinkPad 用本机工具直接编辑远端文件，执行代码时通过 SSH 到对应设备运行。Git、代码检索、依赖安装、构建、测试和训练沿用远端开发环境；编辑前仍按[开发协作规则](../../.agents/development.md)选择任务工作树并读取目标项目规则。
+在 ThinkPad 用本机工具直接编辑按需挂载的文件；Git、代码检索、依赖安装、构建、测试和训练都通过 SSH 在对应主机执行。动手前先读[通用开发协作原则](../projects/development.md)和目标项目 `AGENTS.md`。不要把远端源码拷到本机 `tmp/` 改完再打补丁回远端。
 
 ## 挂载表
 
 主机和路径映射统一维护在 [`scripts/devices/mounts.tsv`](../../scripts/devices/mounts.tsv)。每行依次为名称、SSH 别名、远端绝对路径和相对 LifeKernel 根目录的本机路径；SSH 别名及身份沿用[设备与访问](devices-and-access.md)，凭据继续留在原 SSH 配置中。
 
-当前登记三个入口：`datgs` 包含前后端仓库及任务工作树；`cyanobacteria` 是 R740 的主仓库；`cyanobacteria-worktrees` 是 R740 位于主仓库外的任务工作树目录。三个入口已于上述日期挂载并验证，实时状态以 `list` 为准。
+| 名称 | 远端根目录 | 本机入口（相对 LifeKernel 根） |
+| --- | --- | --- |
+| `datgs` | `fayu-dev-tsk:/home/tsk/projects/datgs` | `remotes/fayu-dev-tsk/datgs/` |
+| `darpa` | `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack` | `remotes/fayu-dev-tsk/darpa_fullstack/` |
+| `cyanobacteria` | `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_mae` | `remotes/hhu-lab-3090-tsk/cyanobacteria_mae/` |
 
 ```bash
 # 以下命令在 LifeKernel 根目录执行。
 python3 scripts/devices/mounts.py list
-python3 scripts/devices/mounts.py mount             # 挂载表中全部入口
-python3 scripts/devices/mounts.py mount datgs       # 按名称挂载；已有正确挂载时复用
-python3 scripts/devices/mounts.py unmount datgs     # 正常卸载；目录被占用时报告错误
+python3 scripts/devices/mounts.py ensure datgs      # 按名称挂载；已有且健康则复用
+python3 scripts/devices/mounts.py umount datgs      # 普通卸载；目标被占用时提示并跳过
 
 # exec 总是在登记的远端主机、远端根目录运行，也可直接使用 ssh。
 python3 scripts/devices/mounts.py exec datgs -- sh -lc 'cd datgs-backend && git status --short'
@@ -41,9 +44,11 @@ python3 scripts/devices/mounts.py exec cyanobacteria -- hostname
 ssh fayu-dev-tsk 'cd /home/tsk/projects/datgs/datgs-backend && git status --short'
 ```
 
-编辑前确认入口为 `mounted`，再打开对应本机路径。需要新任务时先在远端创建工作树，再通过挂载目录打开该工作树；远端工作树 `.git` 中的绝对路径按远端主机解析，因此 Git 操作也通过 SSH 执行。
+编辑前运行 `ensure <项目名>`。工具先从 Linux 的 `/proc/self/mountinfo` 确认挂载来源，再探测文件元数据；确认传输端点断开时先普通卸载再挂。超时或其他探测错误不触发卸载。工具拒绝覆盖非空目录或卸载不同来源的文件系统；`list` 只显示挂载登记，不探测健康。
 
-挂载按需启动，现有连接可在本次会话结束后继续使用；重启机器后重新执行 `mount`，本次没有配置开机自启。工具读取 Linux 的 `/proc/self/mountinfo` 判断状态，拒绝覆盖非空目录或卸载其他来源的文件系统。
+项目根内的 `worktrees/` 随主目录可见，不单独挂载；远端工作树 `.git` 中的绝对路径由远端主机解析。DARPA 团队约定的外置工作树、蓝藻旧外置工作树不在新入口范围内，通过 SSH 查看其真实路径。
+
+任务结束时可运行 `umount <项目名>`，只做普通卸载，不用 `-f` 或 `-l`。如果目录正被占用，保留挂载并跳过。重启机器后按需重新运行 `ensure`，未配置开机自启。旧 `projects/fayu/` 和 `projects/lab/` 挂载不由新表管理。
 
 ## 安装与连接参数
 

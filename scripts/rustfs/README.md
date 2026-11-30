@@ -21,6 +21,8 @@ SSH 会话若未继承用户 bus，给 `systemctl` 命令设置 `XDG_RUNTIME_DIR
 
 ## 日常读取与更新
 
+本机 RustFS 保存个人记忆快照、收藏，以及 Wiki 正文直接引用的少数精读原件与核心证据。远端项目资产留在对应服务器或业务存储；一次性截图、诊断 JSON 和临时文件验收后清理。新的个人日快照归档优先按日聚合或打包，下面介绍的是脚本现行的逐对象归档流程。数据准入见[数据放置与 Git 策略](../../wiki/decisions/lifekernel-data-placement.md#rustfs-与任务暂存)。
+
 已归档原件、运行记录和收藏直接通过 S3 读取，默认不在仓库保留副本或磁盘索引。日采集只在 `tmp/periodic-review/daily_log/YYYY/MM/DD/` 暂存工作材料，上传核验成功后自动清理；收藏程序位于 `scripts/favorites/`。本地已撤销 `data/daily_log/` 与 `data/favorites/`。RustFS 的持久卷在上方固定目录。S3 对象 key 的 `data/...` 是存储命名，与本地是否存在同名文件无关。
 
 Wiki 正文和 `sources[].resource` 对同一原件使用相同的 `s3://lifekernel/<key>`；需要固定历史版本时保留 `?versionId=...`。路径中的空格、`#`、`?` 等用 URI 编码，工具返回的地址可以直接复用。Wiki 页面之间继续使用相对链接。凭据与 endpoint 从本机配置读取，Wiki 不保存密码或短期签名链接，也不依赖额外的本机网页入口。
@@ -30,7 +32,7 @@ Wiki 正文和 `sources[].resource` 对同一原件使用相同的 `s3://lifeker
 | 收藏检索 | `node scripts/favorites/sync.mjs query '关键词'`；`list` 列举、`status` 查看覆盖，均在内存处理已发布版本 | `node scripts/favorites/sync.mjs update <增量目录>`；平台文件先上传、版本清单最后发布 |
 | 个人日复盘 | `uv run .agents/skills/memory-pack/periodic-review/scripts/daily_review.py plan` 查看最近闭合日；`show --date YYYY-MM-DD` 返回 Wiki 文档或历史证据入口 | 新复盘用 `ready --date D --document PATH` 保存 Wiki 草稿指针，正文在 Git；历史证据仍先 seal、archive，再用不带 document 的 ready 上传 brief |
 | Wiki 引用的日证据、旧周报原件 | `uv run scripts/object_store.py read 's3://lifekernel/<key>'`，直接输出对象字节 | sealed 日证据和 legacy 原件按不可变 key 保存；补采另建 run |
-| 研究原件 | 已归档对象用 `read`；尚未迁移的材料按 Wiki 的实际位置读取 | 筛选后上传 `data/wiki/<主题>/`，保存返回的版本 URI；当前配套材料尚未全量迁移 |
+| 精读原件与核心证据 | 已归档对象用 `read`；其余材料按 Wiki 记录的位置读取 | 为 Wiki 正文直接引用所需的少数原件和证据上传到 `data/wiki/<主题>/`，保存返回的版本 URI |
 
 收藏查询不访问平台采集新收藏；读取固定清单版本所引用的平台版本，避免混入未完成发布的数据。`show` 需要已有 review 状态，早期无 review 的日报可直接按 Wiki 的 S3 来源读取。日证据里的相对链接以当前对象 URI 为基准解析，例如 draft 的 `../raw/file.json` 指向同 run 内的对象。
 

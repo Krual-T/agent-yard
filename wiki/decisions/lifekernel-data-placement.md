@@ -72,7 +72,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 完成后的复盘提要、重复草稿及旧流程展示退出长期归档；`backfills/` 和 `improvements/` 中有用的分析归 Wiki，原件与实验数据归对应证据主题，不延续独立分类。收藏旧快照需按内容 ID 合并后再处理；review 中的有用内容先接入 Wiki 并修改消费者，不能直接删除仍被事实页引用的唯一记录。逐项依据见[范围分析](../projects/lifekernel/storage/2026-10-19/调研报告.md#目录纳入范围)。
 
-**RustFS 已在个人 ThinkPad 部署；126 篇研究正文、正式日志与个人复盘已归入 Wiki，收藏及被采用的日证据接入对象存储。** 两篇蓝藻稿包含本人授权的未提交修改。旧周报证据位于 `data/legacy/weekly_log/` 并已上传；实验代码、数据与原文快照仍在现有位置，由 Wiki 引用，后续筛选进入 `data/wiki/`。实施和恢复验证见[对象存储与知识归档](../projects/lifekernel/evidence-storage.md)。
+**RustFS 已在个人 ThinkPad 部署；126 篇研究正文、正式日志与个人复盘已归入 Wiki，收藏及被采用的日证据接入对象存储。** 两篇蓝藻稿包含本人授权的未提交修改。旧周报证据已归档至 `data/legacy/weekly_log/`；实验代码和项目数据留在项目原位，Wiki 记录路径和版本。精读原件和核心证据按下文边界筛选。实施和恢复验证见[对象存储与知识归档](../projects/lifekernel/evidence-storage.md)。
 
 ## 放置判断
 
@@ -88,11 +88,18 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 | 机器本地备份副本 | `${XDG_DATA_HOME:-$HOME/.local/share}/lifekernel/backups/` | 不作为当前仓库内容进入 |
 | 密钥、token、Cookie、私钥和可重放鉴权材料 | 原凭据系统 | 禁止进入 |
 
+### RustFS 与任务暂存
+
+- **本机个人记忆与知识附件库。** LifeKernel 的 RustFS 仅通过 `127.0.0.1` 访问。只归档个人数据快照（飞书、日摘要、收藏）及 Wiki 正文直接引用的少数精读原件与核心证据。后者保存到 `s3://lifekernel/data/wiki/<主题>/`，Wiki 保留可回读的版本 URI。
+- **项目资产留在原位。** 远端训练数据、模型权重、批量图片、业务知识库及 OSS 原件留在对应服务器或业务存储，不同步到本机 RustFS。Wiki 记录原路径与版本。
+- **临时产物验收后清理。** 一次性回归截图、大体积诊断 JSON 和中间文件在任务期间放 `tmp/`，验收后直接清理，不归档。确需作为 Wiki 长期引用的原件或核心证据，上传并按返回版本回读核验后再清理本地副本；核验失败或归属不明的材料保留现场。
+- **个人日快照优先按日聚合或打包。** 同一日的原件和证据优先归为一个包或少数聚合对象，避免批量写入零碎小对象。存量对象和现行归档读写格式保持原样；[当前归档脚本](../../scripts/archive_daily.py)尚未切换到按日打包。
+
 `.lifekernel/` 已于 2026 年 9 月 8 日停用，不再作为项目目录或通用忽略边界。新代码不得重新创建它，也不得把目录名当成生命周期或保密保证；数据必须直接进入上表所列的实际所有者位置。
 
 ## 进入 Git
 
-- 项目指令、开发协作规则、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`.agents/development.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。开发协作正文按本人 2026 年 10 月 19 日要求在 LifeKernel 统一维护，用户级 `AGENTS.md` 仅提供读取入口，其他主机使用同步部署副本。[本人要求](conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204)
+- 项目指令、[通用开发协作原则](../projects/development.md)、自动化入口和依赖定义：`AGENTS.md`、`CLAUDE.md`、`wiki/projects/development.md`、`.agents/automations/`、`pyproject.toml`、`uv.lock`。开发协作正文在 LifeKernel 统一维护，本机由仓库根 [`AGENTS.md`](../../AGENTS.md) 提供入口。
 - LifeKernel 自有自动化与技能：`.agents/skills/memory-pack/periodic-review/`、`.agents/skills/memory-pack/using-wiki/`、`.agents/skills/engineering-pack/orchestrate-subagents/`、`.agents/skills/engineering-pack/write-technical-design/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - Codex Yard 源码、测试、说明与运行必需的固定界面和工具适配器快照：`projects/codex-yard/`。2026-10-30 按本人要求迁回 LifeKernel 统一维护，独立仓库 `main` 历史随源码导入；模块 `.local/`、依赖、凭据与私人验收材料继续忽略。[维护位置决定](../projects/agent-task-workbench.md)

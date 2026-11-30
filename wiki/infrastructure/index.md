@@ -7,7 +7,7 @@
 ## 文档
 
 * [星曜 Yard 部署与兼容性排查](dcf-xingyao-yard.md) - 11月26日经授权将WSL从mirrored改为NAT，恢复App原生MCP反向转发；三端共用daemon59，Yard三层访问、模型、附件及独立工具验收通过
-* [SSHFS 挂载表与使用](device-mounts.md) - DATGS 与蓝藻项目的 SSHFS 挂载入口、本机编辑与远端执行约定，以及旧克隆恢复位置
+* [SSHFS 挂载表与使用](device-mounts.md) - DATGS、DARPA 与蓝藻项目的按需 SSHFS 挂载、本机编辑、远端执行与旧克隆恢复入口
 * [设备与访问](devices-and-access.md) - 汤少坤的个人设备、服务器访问身份与 Tailscale 节点映射
 * [Langfuse 部署、DARPA 轨迹观察与数据保留](fayu-langfuse-performance.md) - 11月12日查明生产中间件重复采集完整状态，现场已改两天保留；开发机按环境保留并每日物理回收，eval长期保留
 * [Fayu 开发机磁盘容量排查与清理](fayu-storage-capacity.md) - 2026-10-18 累计清理 73 个工作树，根盘可用空间由 2.2 GiB 恢复至 34.4 GiB；共享代理配置已迁回主工作区

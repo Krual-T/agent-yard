@@ -21,6 +21,7 @@
 * [蓝藻水华视觉识别项目总览](cyanobacteria-water-bloom-vision.md) - 蓝藻资料总入口；按数据版本、分类、分割、实验及交付查找当前结论与原始证据
 * [DARPA 对标镜鉴实体与检索建模](darpa-benchmark-retrieval-model.md) - 业务关系、材料交付、知识库处理与质量问题的主题入口
 * [DARPA 开发机前后端联调环境](darpa-dev-environment.md) - DARPA 从最新远端 main 建主题工作树，独立开发、测试与提 PR；开发主机、分支前缀和服务入口
+* [通用开发协作原则](development.md) - 跨项目的开发位置、分支与工作树、环境隔离、提交交付、服务更新及回收规则
 * [法雨设备与服务盘点](fayu-service-hub-inventory.md) - 工作台清空前的历史盘点：8 台设备、49 项服务与资源；保留 DATGS 前后端绑定、共享资源及待核实项
 * [前端开发 Skills 的选型与安装](frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](hhu-masters-research-planning.md) - 11月23日修订Word的独立评审入口；已整理零上下文实验资料，明确数据快照、权重、训练与评分条件及未完成事项

@@ -1,7 +1,6 @@
 # Machine-local agent installs. Repository-owned paths are listed in .agents/.gitignore.
 .agents/*
 !.agents/.gitignore
-!.agents/development.md
 !.agents/skills/
 .claude/
 
@@ -40,6 +39,7 @@ node_modules/
 
 # Local lab materials and external project checkouts. They live inside the
 # LifeKernel workspace for access, but keep their own source-of-truth boundary.
+/remotes/
 projects/*
 !projects/okf-retrieval/
 !projects/okf-retrieval/**

@@ -69,7 +69,7 @@ develop 已退出常驻运行，其中的旧 Docker 测试改造未带入当前 
 
 自行创建的工作树使用 `/home/tsk/projects/worktrees/darpa/<任务名>/darpa_fullstack`，后端工作树放在其中的 `darpa_backend`，分别由各自仓库创建。前后端需要共用 Skill、构建或测试入口时保留嵌套结构，当前任务已有工作树时复用。
 
-开发协作规则统一维护在 LifeKernel 的 [`.agents/development.md`](../../.agents/development.md)。本机 `/home/Shaokun.Tang/.codex/AGENTS.md` 读取主工作区中的该文件；开发机 `/home/tsk/.codex/AGENTS.md` 读取 `/home/tsk/.codex/lifekernel/development.md` 部署副本。开发机副本随规则修改同步，不单独维护。Codex 分支前缀由本机 `/home/Shaokun.Tang/.codex/config.toml` 和开发机 `/home/tsk/.codex/config.toml` 的 `[desktop].git-branch-prefix` 配置，10 月 23 日均由 `dev/` 改为 `user/tangshaokun/`，创建时仍核对实际名称。
+本机从 LifeKernel 根 [`AGENTS.md`](../../AGENTS.md) 进入 [通用开发协作原则](development.md)。开发机 `/home/tsk/.codex/AGENTS.md` 仍指向 `/home/tsk/.codex/lifekernel/development.md` 的部署副本。Codex 分支前缀由本机 `/home/Shaokun.Tang/.codex/config.toml` 和开发机 `/home/tsk/.codex/config.toml` 的 `[desktop].git-branch-prefix` 配置，10 月 23 日均由 `dev/` 改为 `user/tangshaokun/`，创建时仍核对实际名称。
 
 10 月 22 日的规则修改曾仅集成到 develop：fullstack 来源 `ef047b82`、集成 `4f644fef`；backend 来源 `d1ca3969`、集成 `6a3bd7e1`。10 月 23 日核查时，远端 main 的项目入口仍包含旧约定。此前 10 月 19 日要求的默认主动合入 develop、更新服务收尾已由本节的新流程替代；已交付且不再使用的工作树仍主动回收，保留分支与提交。历史方案见[开发流程方案](lifekernel/development/development-workflow-design.md)，资料依据见[调研](../topics/engineering/git-worktrees.md)。
 
@@ -81,7 +81,7 @@ develop 已退出常驻运行，其中的旧 Docker 测试改造未带入当前 
 
 ## 构建与启动固定入口
 
-当前只有明确要求组合验收、部署或更新服务时才使用下述共享实例入口。执行前确认两仓版本、集成范围和目标实例，并检查同项目活跃任务、业务任务、测试、构建或发布进程、现有锁及共享主工作区的未交付运行代码；可能打断其他工作或状态不明时暂缓并主动复查。检查在会停止服务的构建前完成；重启后核对进程、健康入口、必要业务行为及实际运行版本。纯说明文档无需重启。占用检查来自[10 月 15 日本人要求](conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1)，执行条件以当前[开发协作规则](../../.agents/development.md)为准。
+当前只有明确要求组合验收、部署或更新服务时才使用下述共享实例入口。执行前确认两仓版本、集成范围和目标实例，并检查同项目活跃任务、业务任务、测试、构建或发布进程、现有锁及共享主工作区的未交付运行代码；可能打断其他工作或状态不明时暂缓并主动复查。检查在会停止服务的构建前完成；重启后核对进程、健康入口、必要业务行为及实际运行版本。纯说明文档无需重启。占用检查来自[10 月 15 日本人要求](conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1)，执行条件见[通用开发协作原则](development.md)。
 
 在开发机 fullstack 主工作区按 `service/README.md` 执行：仅后端受影响用 `./service/backend-start.sh`；仅前端受影响用 `./service/frontend-build.sh && ./service/frontend-start.sh`；两端均受影响用 `./service/frontend-build.sh && ./service/run.sh`。前端构建会先停止脚本管理的正式前端，构建失败时后续启动停止执行。缺省前端 7000、后端 7006，同机 DATGS 的 6006 不属于 DARPA。日志、PID 与锁在受忽略的 `service/.run/`。
 
