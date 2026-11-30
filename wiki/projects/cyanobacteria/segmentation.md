@@ -123,7 +123,9 @@ sources:
 
 若纳入三专家自动路由，11月28日DINOv2整图MAE在相同43张原图上的补评为**严格五级61.98%、六类67.32%**；在387张三场景混合变体上则为六类59.64%。混合集当前最高的实测模型仍是当日DINOv2混合基线第360步Teacher，单次推理**严格五级57.99%、六类64.01%**。这些分别使用原图与场景变体，成绩按各自评测集保留。[路由结果](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-router.md)；[混合基线及逐场景对照](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md)。
 
-11月30日20:57完成同一过曝B组配方的四架构对照，各400次纯监督成功更新、43张原图验证：YOLO26m-sem严格五级55.11%、UNet51.35%、SegFormer47.56%、Mask2Former双头查询适配46.31%，均低于DINOv2 B的60.61%。Mask2Former该次最佳版本背景IoU为0、六类38.59%，适配训练的稳定性待单独排查；未额外重训。[完整成绩、适配边界及产物](../../journal/experiments/2026/11/30/cyanobacteria-v16-architecture-glint.md)。
+11月30日20:57完成同一过曝B组配方的四架构对照，各400次纯监督成功更新、43张原图验证：YOLO26m-sem严格五级55.11%、UNet51.35%、SegFormer47.56%、Mask2Former双头查询适配46.31%，均低于DINOv2 B的60.61%。随后CPU排查确认Mask2Former的查询同质化与归一化掩码融合抵消空间差异，四份最佳版本均43／43张整图单类，标为双头适配失败；尚未修改默认读出或重训。[完整成绩、故障机制及产物](../../journal/experiments/2026/11/30/cyanobacteria-v16-architecture-glint.md)。
+
+同日晚间复用DINOv2 B与YOLO26m-sem最佳权重做四向TTA，原43张矩阵与历史精确一致，430张推理约114秒。混合387张上DINO六类／五级54.95%／47.24%，YOLO35.44%／35.39%；指标A Oracle57.07%／49.87%，YOLO赢97张。0.7DINO＋0.3YOLO融合55.89%／48.42%，原图43张为67.45%／62.13%，为双模型融合分数；单模型最高仍为DINO60.61%。YOLO暗光五级仅6.40%，互补主要在低对比与反光；融合混合QWK略降。[完整异构对照与有序指标](../../journal/experiments/2026/11/30/cyanobacteria-dino-yolo-complementarity.md)。
 
 下表保留11月27日的历史单模型对照，各行采用各组独立选出的较高分版本。
 

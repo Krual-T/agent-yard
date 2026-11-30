@@ -57,6 +57,7 @@ sources:
 
 | 实验与问题 | 数据与评价对象 | 状态与主要结论 |
 | --- | --- | --- |
+| [DINOv2／YOLO26异构互补](../../../journal/experiments/2026/11/30/cyanobacteria-dino-yolo-complementarity.md) | v1.6 Fold0；冻结两模型、387场景变体＋43原图，四向TTA | 仅推理114秒；混合五级DINO47.24%、Oracle49.87%、0.7／0.3融合48.42%；YOLO暗光失稳，混合QWK略降 |
 | [早期基线与数据隔离](early-baselines.md) | 二值V1/V2；历史日期划分和E0 | 保存迁移、基础增强、数据重合与测试使用边界 |
 | [V1三场景专家](segmentation-experts-v1.md) | 二值V1，821／186／193原图；三场景三强度 | 完整轮次与机制版训练完成；pooled独立对照，三专家保持候选 |
 | [V1路由目标与泛化](segmentation-routing-v1.md) | 机制版固定专家；增强test1,737 | low_lr前景IoU75.71949%；并列背景对照75.73078%，基本持平；test已用于诊断 |
