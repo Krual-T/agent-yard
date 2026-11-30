@@ -100,6 +100,8 @@ sources:
 
 冻结387张混合验证图上，Pooled六类／水面五级为55.99／48.85%，较旧纯人标56.01／48.70%变化-0.02／+0.16点；同名专才较Pooled为+0.66／+0.75点，按指标A事后选三位专才为+2.86／+3.40点。Oracle六类与水面五级均越过2.5点，同名专才均未达到1.5点；按本人锁定的双门槛，本轮DeepLab六类MAE止损，不接OOF路由。[本轮完整配方、质量分布、成绩与验收](../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md)。
 
+11月30日仅用CPU补算两套已保存六类MAE预测的Macro-MAE与QWK，43张原图、387张变体逐图GT支持完全对齐；漏判水面统一施加最大等级误差，Oracle重新按单图Macro-MAE选专家。DeepLab同名专才在混合集小幅改善，DINOv2同名专才两项均退步；两套Oracle均改善混合集的有序指标。[完整对照、背景代价与复算验收](../../journal/experiments/2026/11/30/cyanobacteria-mae-ordinal-audit.md)。
+
 ## 二值分割
 
 | 实验 | 条件与已知结果 | 入口 |
