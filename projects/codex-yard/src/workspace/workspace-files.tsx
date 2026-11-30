@@ -1,10 +1,11 @@
-import { ChevronLeft, Files, Network, X } from 'lucide-react';
+import { ChevronLeft, Files, Network, Pencil, X } from 'lucide-react';
 import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { browserAtoms, writeAtom, type WorkspaceEntry } from './host.ts';
 import { FilePathBreadcrumb } from './file-path-breadcrumb.tsx';
 import { OutputPreview } from './output-preview.tsx';
 import { outputPreview, type OutputFile } from './output-types.ts';
 import { WorkspaceFileTree, workspaceRelativePath } from './workspace-file-tree.tsx';
+import { canEditWorkspaceFile, WorkspaceFileRename, WorkspaceTextEditor } from './workspace-file-edits.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import './document-network.css';
 import './workspace-files.css';
@@ -52,6 +53,9 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
   const container = useRef<HTMLDivElement>(null);
   const [selectedFile, setSelectedFile] = useState<OutputFile>();
   const file = controlledFile ?? selectedFile;
+  const [mutation, setMutation] = useState<{ type: 'edit' | 'rename'; file: OutputFile }>();
+  const [renamed, setRenamed] = useState<{ from: string; file: OutputFile }>();
+  const [previewVersion, refreshPreview] = useState(0);
   const [input, setInput] = useState(initialQuery), [query, setQuery] = useState(initialQuery);
   const [network, setNetwork] = useState(false), [networkDirectory, setNetworkDirectory] = useState<string>();
   const [directory, setDirectory] = useState('');
@@ -87,14 +91,17 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
     className={'_button_1465y_2 _controlSurface_1465y_2' + (treeVisible ? ' _selected_1465y_2' : '')}
     onClick={() => setTreeVisibility(!treeVisible)}><WorkspaceIcon name="fileTree" /></button>;
   const actions = <>{toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
+  const editable = file && workspaceRelativePath(root, file.path) && canEditWorkspaceFile(file);
   return <div ref={container} className="yard-file-browser" data-narrow={narrow} data-open-file={!!file}
     style={{ '--yard-file-tree-width': width + 'px' } as CSSProperties}>
     <div className="yard-file-browser-view" hidden={network} inert={network}>
     <div className="yard-file-browser-panes">
       {!file && <header className="yard-file-toolbar"><span title={root}>{root.split('/').filter(Boolean).at(-1) || '/'}</span>{actions}</header>}
       <div className="yard-file-browser-document">
-        {file ? <OutputPreview file={file} hostId={hostId} openFile={openLinkedFile ?? openFile} openPage={openPage} appendPrompt={appendPrompt}
-          actions={actions} navigation={<FilePathBreadcrumb root={root} file={file} hostId={hostId} openFile={openFile} />} /> :
+        {file ? <OutputPreview key={previewVersion} file={file} hostId={hostId} openFile={openLinkedFile ?? openFile} openPage={openPage} appendPrompt={appendPrompt}
+          actions={<>{editable && <button type="button" aria-label="Edit file" title="Edit file"
+            onClick={() => setMutation({ type: 'edit', file })}><Pencil size={16} aria-hidden="true" /></button>}{actions}</>}
+          navigation={<FilePathBreadcrumb root={root} file={file} hostId={hostId} openFile={openFile} />} /> :
           <div className="yard-file-empty"><Files size={24} aria-hidden="true" /><p>Select a file to open it</p></div>}
       </div>
       {narrow && file && treeVisible && <button type="button" className="yard-file-tree-backdrop" aria-label="Close file tree" onClick={() => setTreeVisibility(false)} />}
@@ -110,6 +117,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
           {query && <button type="button" aria-label="Clear file search" title="Clear file search" onClick={() => { setInput(''); setQuery(''); }}><X size={14} aria-hidden="true" /></button>}
         </form>
         <WorkspaceFileTree key={hostId + ':' + root} root={root} hostId={hostId} query={query} activePath={file?.path}
+          renamed={renamed} editFile={file => setMutation({ type: 'edit', file })} renameFile={file => setMutation({ type: 'rename', file })}
           openFile={activate} selectDirectory={path => { const relative = workspaceRelativePath(root, path); if (relative) setDirectory(relative); }} />
       </aside>
     </div>
@@ -119,5 +127,15 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
       {networkDirectory !== undefined && <Suspense fallback={<p role="status">Loading…</p>}><DocumentNetwork key={hostId + ':' + root}
         root={root} directory={networkDirectory} hostId={hostId} active={network} openFile={openFile} /></Suspense>}
     </div>
+    {mutation?.type === 'edit' && <WorkspaceTextEditor file={mutation.file} hostId={hostId} root={root} close={() => setMutation(undefined)} onSave={() => {
+      if (file?.path === mutation.file.path) refreshPreview(value => value + 1);
+      else openFile(mutation.file);
+      setMutation(undefined);
+    }} />}
+    {mutation?.type === 'rename' && <WorkspaceFileRename file={mutation.file} hostId={hostId} root={root} close={() => setMutation(undefined)} onRename={value => {
+      setRenamed({ from: mutation.file.path, file: value });
+      if (file?.path === mutation.file.path) openFile(value);
+      setMutation(undefined);
+    }} />}
   </div>;
 }

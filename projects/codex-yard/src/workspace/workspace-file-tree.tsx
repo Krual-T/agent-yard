@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { NativeTreeModel } from './native-file-tree-runtime.ts';
 import { readWorkspaceDirectory, searchWorkspaceFiles, type WorkspaceEntry } from './host.ts';
 import { useFileContextMenu } from './file-context-menu.tsx';
-import { outputPreview } from './output-types.ts';
+import { outputPreview, type OutputFile } from './output-types.ts';
+import { canEditWorkspaceFile } from './workspace-file-edits.tsx';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
 declare const __yardFileTreeUrl: string;
@@ -104,7 +105,7 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
     }
   }, [selectedPath, paths, ready]);
   function context(event: MouseEvent | KeyboardEvent) {
-    if ('key' in event && event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+    if ('key' in event && event.key !== 'F2' && event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
     const row = event.nativeEvent.composedPath().find((element): element is HTMLElement =>
       element instanceof HTMLElement && element.matches('[role="treeitem"][data-item-type="file"][data-item-path]'));
     if (row?.dataset.itemPath) onFileMenu(event, row.dataset.itemPath, row);
@@ -116,9 +117,11 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
   </div>;
 }
 
-export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, selectDirectory }: {
+export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, selectDirectory, editFile, renameFile, renamed }: {
   root: string; hostId: string; query: string; activePath?: string;
   openFile(entry: WorkspaceEntry): void; selectDirectory(path: string): void;
+  editFile?(file: OutputFile): void; renameFile?(file: OutputFile): void;
+  renamed?: { from: string; file: OutputFile };
 }) {
   const fileMenu = useFileContextMenu();
   const [directories, setDirectories] = useState<Record<string, WorkspaceEntry[]>>({});
@@ -155,7 +158,20 @@ export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, s
       }) });
     }, error => { if (active) setSearch({ query, error: error instanceof Error ? error.message : String(error) }); });
     return () => { active = false; };
-  }, [query, token, root, hostId]);
+  }, [query, token, root, hostId, renamed]);
+  useEffect(() => {
+    if (!renamed) return;
+    const from = workspaceRelativePath(root, renamed.from), to = workspaceRelativePath(root, renamed.file.path);
+    if (!from || !to) return;
+    const directory = from.slice(0, Math.max(0, from.lastIndexOf('/')));
+    setDirectories(value => {
+      if (!value[directory]) return value;
+      const entries = value[directory].flatMap(entry => entry.path !== from ? [entry] : renamed.file.name.startsWith('.') ? []
+        : [{ ...entry, name: renamed.file.name, path: to }]);
+      entries.sort((a, b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1);
+      return { ...value, [directory]: entries };
+    });
+  }, [renamed, root]);
   const entries = useMemo(() => query ? search?.query === query ? search.entries ?? [] : [] : Object.values(directories).flat(), [query, search, directories]);
   const paths = useMemo(() => [...new Set(entries.map(entry => entry.path + (entry.type === 'directory' ? '/' : '')))], [entries]);
   const revealFolders = useMemo(() => query ? [...new Set(entries.flatMap(entry => parentFolders(entry.path)))] : parents, [query, entries, parents]);
@@ -173,8 +189,14 @@ export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, s
         const relative = workspaceRelativePath(root, path);
         if (!relative) return;
         const entry = entryFor(relative);
-        fileMenu(event, { hostId, open: () => openFile(entry), file: { name: entry.name,
-          path: root.replace(/\/+$/, '') + '/' + relative, preview: outputPreview(entry.name) } }, row);
+        const file = { name: entry.name, path: root.replace(/\/+$/, '') + '/' + relative, preview: outputPreview(entry.name) };
+        if ('key' in event && event.key === 'F2') {
+          if (renameFile && !entry.isSymlink) { event.preventDefault(); event.stopPropagation(); renameFile(file); }
+          return;
+        }
+        fileMenu(event, { hostId, file, open: () => openFile(entry),
+          edit: editFile && !entry.isSymlink && canEditWorkspaceFile(file) ? () => editFile(file) : undefined,
+          rename: renameFile && !entry.isSymlink ? () => renameFile(file) : undefined }, row);
       }} />
   </>;
 }

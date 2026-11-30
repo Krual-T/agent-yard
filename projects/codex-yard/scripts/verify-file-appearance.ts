@@ -34,7 +34,7 @@ fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', p
 fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params) as object,
   turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
 const files = fileDaemonFixture();
-for (const method of ['fs/getMetadata', 'fs/readFile', 'fs/readDirectory']) fake.handlers.set(method, params => {
+for (const method of ['fs/getMetadata', 'fs/readFile', 'fs/readDirectory', 'fs/writeFile']) fake.handlers.set(method, params => {
   const target = typeof params.path === 'string' ? resolve(params.path) : '';
   if (target !== root && !target.startsWith(root + '/')) throw new Error('Fixture path is outside the test directory');
   return files(method, params);
@@ -198,6 +198,67 @@ try {
     await page.waitForFunction(expected => navigator.clipboard.readText().then(value => value === expected), join(root, 'report.md'));
     const originalWidth = (result.menuStyle as { menu: { width: number } }).menu.width;
     assert.ok(originalWidth >= 180 && originalWidth <= 210, 'menu matches original sizing');
+
+    const reportPath = join(root, 'report.md');
+    await treeFile.click({ button: 'right' });
+    await menu.getByRole('menuitem', { name: 'Edit file', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit file' });
+    const input = editor.getByRole('textbox', { name: 'File contents' });
+    await input.waitFor();
+    assert.equal(await input.inputValue(), markdown);
+    await input.fill('# Updated report\n\nSaved from the file tree.\n');
+    const editorBounds = (await editor.boundingBox())!, editorBody = (await input.boundingBox())!;
+    assert.ok(editorBounds.x > 20 && editorBounds.y > 20 && editorBody.height >= 350, 'the editor is centered and has room for source code');
+    await page.screenshot({ path: join(output, 'edit-file.png'), animations: 'disabled' });
+    await input.press('Control+s');
+    await editor.waitFor({ state: 'hidden' });
+    assert.equal(await readFile(reportPath, 'utf8'), '# Updated report\n\nSaved from the file tree.\n');
+    await page.getByRole('heading', { name: 'Updated report' }).waitFor();
+
+    await page.getByRole('button', { name: 'Edit file', exact: true }).click();
+    await input.fill('Local draft that must stay available.');
+    await writeFile(reportPath, '# Changed from outside the editor\n');
+    await editor.getByRole('button', { name: 'Save', exact: true }).click();
+    await editor.getByRole('alert').filter({ hasText: '源文件已变化' }).waitFor();
+    assert.equal(await input.inputValue(), 'Local draft that must stay available.');
+    assert.equal(await readFile(reportPath, 'utf8'), '# Changed from outside the editor\n');
+    const draftDownload = page.waitForEvent('download');
+    await editor.getByRole('button', { name: 'Save draft as…' }).click();
+    assert.equal(await readFile((await (await draftDownload).path())!, 'utf8'), 'Local draft that must stay available.');
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.keyboard.press('Escape');
+    await editor.waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await editor.waitFor({ state: 'hidden' });
+
+    const rename = page.getByRole('dialog', { name: 'Rename file' });
+    const filename = rename.getByRole('textbox', { name: 'File name' });
+    await treeFile.click({ button: 'right' });
+    await menu.getByRole('menuitem', { name: 'Rename…', exact: true }).click();
+    await filename.waitFor();
+    await filename.press('Escape');
+    await rename.waitFor({ state: 'hidden' });
+    await treeFile.click();
+    await treeFile.press('F2');
+    await filename.waitFor();
+    assert.deepEqual(await filename.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd]), [0, 6]);
+    await filename.fill('large.md');
+    await rename.getByRole('button', { name: 'Rename', exact: true }).click();
+    await rename.getByRole('alert').filter({ hasText: '已有同名' }).waitFor();
+    assert.equal(await readFile(reportPath, 'utf8'), '# Changed from outside the editor\n');
+    const renamed = 'report-renamed.md';
+    await filename.fill(renamed);
+    await page.screenshot({ path: join(output, 'rename-file.png'), animations: 'disabled' });
+    await filename.press('Enter');
+    await rename.waitFor({ state: 'hidden' });
+    await page.getByRole('treeitem', { name: renamed, exact: true }).first().waitFor();
+    await treeFile.waitFor({ state: 'detached' });
+    await page.getByRole('tab', { name: renamed, exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Changed from outside the editor' }).waitFor();
+    assert.equal(await readFile(join(root, renamed), 'utf8'), '# Changed from outside the editor\n');
+    await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
+    result.fileEdits = { saved: true, conflictAndDraft: true, existingTargetPreserved: true, renamed, updatedTreeAndTab: true };
 
     await page.getByText('Open large report', { exact: true }).first().click();
     const documentHeading = page.getByRole('heading', { name: 'Large Markdown fixture', exact: true });

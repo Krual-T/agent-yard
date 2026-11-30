@@ -1,4 +1,4 @@
-import { ClipboardCopy, Copy, File, FolderOpen, Save } from 'lucide-react';
+import { ClipboardCopy, Copy, File, FolderOpen, Pencil, Save, TextCursorInput } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { writeClipboardText } from '../native/browser-clipboard.ts';
 import { previewLimit } from '../native/file-limits.ts';
@@ -6,7 +6,7 @@ import { menuKeys, ToolMenuItem } from './new-tab-tools.tsx';
 import { outputFileUrl, type OutputFile } from './output-types.ts';
 import './file-context-menu.css';
 
-type FileActions = { file: OutputFile; hostId: string; open(): void; reveal?(): void };
+type FileActions = { file: OutputFile; hostId: string; open(): void; reveal?(): void; edit?(): void; rename?(): void };
 type MenuTarget = FileActions & { trigger: HTMLElement; x: number; y: number; keyboard: boolean };
 const FileMenu = createContext<((target: MenuTarget) => void) | undefined>(undefined);
 
@@ -75,6 +75,8 @@ export function FileContextMenuProvider({ children }: { children: ReactNode }) {
       }}>
       {target && <>
         <ToolMenuItem onSelect={target.open}><File size={16} aria-hidden="true" />Open file</ToolMenuItem>
+        {target.edit && <ToolMenuItem onSelect={target.edit}><Pencil size={16} aria-hidden="true" />Edit file</ToolMenuItem>}
+        {target.rename && <ToolMenuItem onSelect={target.rename}><TextCursorInput size={16} aria-hidden="true" />Rename…</ToolMenuItem>}
         <ToolMenuItem onSelect={() => {
           const link = document.createElement('a');
           link.href = outputFileUrl(target.file, 'download', target.hostId);
