@@ -13,12 +13,19 @@ sources:
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-27-v16-fold0-solar-glint
     author: agent:jarvis
     title: 两组各400次成功更新、保存权重复评和指定五张原图对比
+  - resource: command://ssh/hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-dinov2-fold0-glint-20261130/complete-results.json
+    author: agent:jarvis
+    title: 11月30日末步实际学习率为零的独立复跑，含八份权重、三日和五张强光图的复评
   - resource: s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-27/old-vs-A-diagnosis.json?versionId=9a930dd7-d136-49d2-b740-10d2a4a5d7cd
     author: agent:jarvis
     title: 固定旧权重与A组的同图新旧标签交叉复评；复盘整理时按指定版本回读并经cmp核对
 ---
 
 # v1.6 Fold 0：纯监督双头与水面过曝模拟
+
+**11月30日复跑。** 仍用相同的217张训练、43张验证及种子42的新建共同初值，只跑DINOv2双头；本轮第400次更新实际使用的学习率为零。A和B均完成400次成功更新，未标图为0。按全体43张的严格端到端五级mIoU选模，A为第180步Teacher单次推理 **56.65%**，B为第200步Teacher四向翻转 **60.61%**；旧v1.5权重在相同验证集上为59.66%。8月24日33张的A/B为33.31%/36.07%，指定五张合并为56.28%/59.03%，其中4张改善，275号下降13.43个百分点。两组各四份权重复评后与训练时保存的验证混淆矩阵完全一致。[11月30日完整结果](/home/Shaokun.Tang/Projects/LifeKernel/projects/lab/cyanobacteria_mae/experiments/v16-dinov2-fold0-glint-20261130/complete-results.json)。
+
+下列各节保留11月27日原实验的结果。
 
 ## 1. 三句结论
 
