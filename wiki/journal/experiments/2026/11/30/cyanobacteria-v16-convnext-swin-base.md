@@ -1,7 +1,7 @@
 ---
 type: Experiment
 title: v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照
-description: 复用最高单模型DINOv2 B的400步纯监督配方；两组试跑通过，11月30日22时26分在R740串行启动
+description: 固定DINOv2 B的400步配方；ConvNeXt已完成，最佳严格五级48.71%、六类55.97%，Swin于22时55分接续训练
 status: draft
 tags: [cyanobacteria, segmentation, architecture-comparison, fold0]
 generated:
@@ -19,7 +19,17 @@ sources:
 
 本人要求保持此前最高版本的训练方法，新增ConvNeXt-Base和Swin-Base。比较对象采用最高**单模型**DINOv2 B：第200步Teacher、四向翻转，43张原图严格五级mIoU60.61%、六类66.15%；三专家路由和异构融合另有自己的评价范围。
 
-2026年11月30日22:25:55，R740 GPU0启动串行队列：ConvNeXt-Base训练400步、四份最佳权重重载复评，再运行Swin-Base的相同步骤。启动时两组正式成绩尚未产生。
+2026年11月30日22:25:55，R740 GPU0启动串行队列。ConvNeXt-Base于22:54完成400次成功更新，随后四份最佳权重重载复评通过；Swin-Base于22:55接续正式训练。
+
+## 已完成成绩
+
+| 模型 | 最佳版本／步数 | 严格五级mIoU | 六类mIoU | 相对DINO五级 | 8月24日五级 | 同版本末步五级 |
+|---|---|---:|---:|---:|---:|---:|
+| DINOv2 B参考 | Teacher TTA／200 | 60.61% | 66.15% | — | 36.07% | 57.49% |
+| ConvNeXt-Base | Student TTA／200 | 48.71% | 55.97% | −11.89点 | 28.98% | 41.46% |
+| Swin-Base | 训练中 | — | — | — | — | — |
+
+ConvNeXt正式训练28分22秒，成功更新400、跳步0、实际有标曝光6,400、未标0、冻结参数0，末次实际LR为0。四份权重重新加载后，43张逐图混淆矩阵累加与训练记录逐像素一致；额外用CPU独立重算IoU相同。Student Raw／Teacher TTA／Teacher Raw最佳严格五级依次46.75%（200步）／44.66%（200步）／42.70%（180步）。最佳版本的水面内Macro-MAE0.440，按条件五级头计算，跳过水岸门控。
 
 ## 固定条件与模型适配
 
