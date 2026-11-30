@@ -8,6 +8,7 @@ generated:
   by: agent:jarvis
   at: '2026-11-26T22:20:00+08:00'
 sources:
+  - resource: ../../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md
   - resource: ../../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md
   - resource: ../classification.md
   - resource: ../segmentation.md
@@ -74,6 +75,7 @@ sources:
 | [v1.5 Fold0的3级误报诊断与400步对照](../../../journal/experiments/2026/11/26/cyanobacteria-v15-class3-400.md) | 同一217／43，A／B共用初值、batch16、400步、EMA0.97，B只关闭SORD类别权重 | 两组均已完成；Student TTA为55.67%／55.27%，原图为59.46%／56.03%；最高A原图比原800步最佳高0.61个百分点。原240步3级误报99.06%集中在8月24日；偏置探针60.10%仅作诊断 |
 | [自动五级标注试点](../annotation/auto-annotation-pilot.md) | 五图留出与DINOv2覆盖；原v1.3试点 | 历史预标、定级和涂鸦像素学习探索；自动预标与人工完成分别计量 |
 | [DeepLab V2域内预训练与离线伪标扩容终审](../../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md) | 日期与内容隔离3,061张；217金标＋843同日＋2,001跨日，固定387变体＋43原图验证 | 二值400步→六类G0 480步→四分支各200步；Pooled六类／五级49.89%／41.60%，同名专才低1.60／1.91点，Oracle高0.91／1.13点；未过OOF启动线，跨日伪标1／3级为零 |
+| [SORD修正伪标v2的DeepLab上限终审](../../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md) | 同一217金标＋843同日＋2,001跨日；复用二值400步，固定387变体＋43原图 | G0 480步＋四分支各200步；Pooled六类／五级55.99／48.85%，同名专才差+0.66／+0.75点、Oracle差+2.86／+3.40点；终审未全部通过，未启动OOF |
 
 二值V1路由的逐项试验包括预算、初始化、课程、代价、并列和收益监督；完整文档已按主题归入[二值分割研究记录](..)，[路由结论页](segmentation-routing-v1.md)集中维护各路线的结果和停止理由。
 
