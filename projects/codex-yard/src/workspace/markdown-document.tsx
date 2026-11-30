@@ -4,6 +4,7 @@ import type { Token } from 'marked';
 import { stringify } from 'yaml';
 import { MessageBody } from './message-body.tsx';
 import { MarkdownFileBlocks } from './message-markdown.tsx';
+import { splitMarkdownFrontmatter } from './markdown-frontmatter.ts';
 import type { MarkdownFileRequest, MarkdownFileResponse } from './markdown-file-worker.ts';
 
 declare const __yardMarkdownFileWorkerUrl: string;
@@ -21,6 +22,18 @@ function MetadataValue({ value, field, depth = 0 }: { value: unknown; field: str
   const link = /^(?:resource|path|url|link)$/i.test(field) && /^(?:https?:\/\/|file:\/\/|\.?\.?\/|[^\s]+\.m(?:d|arkdown)(?:#.*)?$)/i.test(value)
     && !/[\n<>]/.test(value);
   return <MessageBody text={link ? `[${value.replace(/[\\[\]]/g, '\\$&')}](<${value}>)` : value} />;
+}
+
+export function MarkdownMetadata({ text }: { text: string }) {
+  const metadata = splitMarkdownFrontmatter(text).metadata;
+  if (!metadata || !metadata.invalid && !metadata.fields.length) return null;
+  return <details className="yard-source-file-metadata">
+    <summary><ChevronDown size={14} aria-hidden="true" />元数据 <span>{metadata.invalid ? '格式待修正' : metadata.fields.length + ' 项'}</span></summary>
+    <section aria-label="Metadata">
+      {metadata.invalid ? <><p role="status">无法解析元数据，已保留原文。</p><pre>{metadata.raw}</pre></> :
+        <dl>{metadata.fields.map(({ key, value }, index) => <div key={index}><dt>{key}</dt><dd><MetadataValue value={value} field={key} /></dd></div>)}</dl>}
+    </section>
+  </details>;
 }
 
 export default function MarkdownDocument({ url }: { url: string }) {

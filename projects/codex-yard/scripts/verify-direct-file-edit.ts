@@ -1,0 +1,245 @@
+// Real browser/file round trips in a disposable workspace; no user chats/files.
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import { createNativeWorkbench } from '../src/native/server.ts';
+import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
+import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
+
+const reference = process.argv.includes('--reference');
+const output = resolve(process.env.YARD_DIRECT_EDIT_EVIDENCE ?? '.local/direct-edit', reference ? 'reference' : 'yard');
+await mkdir(output, { recursive: true });
+const root = await mkdtemp('/tmp/yard-direct-file-edit-');
+const reportPath = join(root, 'AGENTS.md');
+const original = '# LifeKernel 工作区约定\n\n## 活跃项目与服务器路由\n\n'
+  + '涉及以下项目时，动手前必须先读取对应的项目 **AGENTS.md**。编辑远端挂载文件前，先确认挂载正常。\n\n'
+  + '| 项目 | 开发主机 | 远端仓库路径 | 本机挂载入口 | 目标分支 | 项目规则入口 |\n'
+  + '| --- | --- | --- | --- | --- | --- |\n'
+  + '| LifeKernel | 本机 (ThinkPad) | `/home/Shaokun.Tang/Projects/LifeKernel` | — | `main` | 本文件 |\n'
+  + '| DATGS / AI4SS | `fayu-dev-tsk` | `/home/tsk/projects/datgs` | `projects/fayu/datgs` | `develop` | `fayu-dev-tsk:/home/tsk/projects/datgs/AGENTS.md` |\n\n'
+  + '1. First item\n2. Second item\n\n- [ ] Task\n\n> A quoted paragraph\n\n'
+  + '[Related file](./other.md)\n\n**Strong** and _emphasis_ and `inline code`.\n';
+await writeFile(reportPath, original);
+await writeFile(join(root, 'other.md'), '# Another file\n');
+const rich = '---\ntitle: Rich fixture\ntags: [alpha, beta]\n---\n\n# Rich document\n\n'
+  + 'Entity &amp; inline $x^2$ and \\(y^2\\).\n\n'
+  + '```mermaid\ngraph TD\n A[Start] --> B[Finish]\n```\n\n![Fixture](./picture.svg)\n';
+await writeFile(join(root, 'rich.md'), rich);
+await writeFile(join(root, 'picture.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><rect width="48" height="24" fill="green"/></svg>');
+await writeFile(join(root, 'picture.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6N8AAAAASUVORK5CYII=', 'base64'));
+const large = '# Large fixture\n\n' + Array.from({ length: 169_440 }, (_, index) => index % 2 ? '' : `Report row ${index + 3}: 正文 and **bold**.`).join('\n') + '\n';
+await writeFile(join(root, 'large.md'), large);
+const fake = await createFakeCodex(root);
+fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
+fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
+fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerAccountId: null, status: null, error: null }));
+fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params) as object, turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
+const files = fileDaemonFixture();
+for (const method of ['fs/getMetadata', 'fs/readFile', 'fs/readDirectory', 'fs/writeFile', 'fs/createDirectory']) fake.handlers.set(method, params => files(method, params));
+const id = '00000000-0000-4000-8000-000000000001';
+fake.threads.set(id, fixtureThread(id, root, { name: 'LifeKernel | 文件预览直接编辑',
+  turns: [fixtureTurn('first', [{ ...agentItem('answer', '[Open report](./AGENTS.md) · [Open rich](./rich.md) · [Open large](./large.md) · [Jump to report line](./large.md#L161878) · [Removed report](./removed.md)'), phase: 'final_answer' }])] }));
+const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
+  codexHome: join(root, 'codex'), sourceWorkspace: !reference,
+  hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??
+  join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, colorScheme: 'light', reducedMotion: 'reduce' });
+page.setDefaultTimeout(12_000);
+const checks: string[] = [], errors: string[] = [], result: Record<string, unknown> = { reference, checks, errors };
+page.on('pageerror', error => errors.push(error.stack ?? error.message));
+const reads: { range?: string; status: number; bytes: number }[] = [];
+page.on('response', response => {
+  if (response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/files/content' && new URL(response.url()).searchParams.get('path') === join(root, 'large.md'))
+    reads.push({ range: response.request().headers().range, status: response.status(), bytes: Number(response.headers()['content-length']) });
+});
+const editor = page.locator('.cm-content[contenteditable=true]:visible').last();
+const filePane = page.locator('.yard-file-browser-document:visible');
+const saved = () => page.locator('.yard-file-editor:visible').getByRole('status').filter({ hasText: /^Saved$/ }).waitFor();
+try {
+  await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id), { waitUntil: 'commit' });
+  await page.getByText('Open report', { exact: true }).first().click({ timeout: 40_000 });
+  await editor.waitFor({ timeout: 30_000 });
+  const dismiss = page.getByRole('button', { name: 'Dismiss Full access warning for this session', exact: true });
+  if (await dismiss.isVisible()) await dismiss.click();
+  await page.screenshot({ path: join(output, 'split-preview.png'), animations: 'disabled' });
+  result.preview = await editor.evaluate(node => {
+    const cm = node.closest('.cm-editor')!, scroll = cm.querySelector('.cm-scroller')!;
+    const styles = (element: Element) => { const s = getComputedStyle(element); return { font: s.font, padding: s.padding, lineHeight: s.lineHeight, color: s.color }; };
+    return { content: node.textContent, editor: cm.getBoundingClientRect().toJSON(), font: getComputedStyle(scroll).fontFamily,
+      styles: { content: styles(node), lines: [...cm.querySelectorAll('.cm-line')].slice(0, 5).map(styles) },
+      table: [...cm.querySelectorAll('[class*=table-cell]')].slice(0, 6).map(cell => ({ text: cell.textContent, rect: cell.getBoundingClientRect().toJSON() })) };
+  });
+  if (reference) {
+    await editor.click();
+    result.focus = await editor.evaluate(node => ({ outline: getComputedStyle(node.closest('.cm-editor')!).outline, editable: node.getAttribute('contenteditable') }));
+    result.buttons = await page.getByRole('button').allTextContents();
+    const full = page.getByRole('button', { name: /Enter full|Expand.*view|Toggle full/ }).last();
+    if (await full.count()) await full.click();
+    await page.screenshot({ path: join(output, 'full-preview.png'), animations: 'disabled' });
+    result.snapshot = await page.locator('body').ariaSnapshot();
+  } else {
+    assert.equal(await page.getByRole('button', { name: 'Edit file', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Show changes', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Done', exact: true }).count(), 0);
+    const title = filePane.getByRole('heading', { name: 'LifeKernel 工作区约定', exact: true });
+    await title.click(); await editor.press('End'); await page.keyboard.insertText('（已更新）');
+    assert.equal(await editor.evaluate(node => getComputedStyle(node.closest('.cm-editor')!).outlineStyle), 'none');
+    await saved();
+    assert.equal(await readFile(reportPath, 'utf8'), original.replace('工作区约定', '工作区约定（已更新）'));
+    checks.push('click the rendered heading to edit; no Edit/Done/Show changes button or blue frame; 3 second autosave preserves Markdown');
+    await filePane.getByText('本机 (ThinkPad)', { exact: true }).click();
+    await page.keyboard.insertText(' edited');
+    const editedCell = await filePane.locator('.yard-md-table-cell').filter({ hasText: 'edited' }).textContent();
+    assert.ok(editedCell?.includes('edited'));
+    await page.getByRole('button', { name: 'View source', exact: true }).click();
+    assert.ok((await editor.innerText()).includes(editedCell!));
+    await page.getByRole('button', { name: 'View preview', exact: true }).click();
+    await saved();
+    assert.ok((await readFile(reportPath, 'utf8')).includes(editedCell!));
+    checks.push('table cells edit directly and source/preview share the same document');
+    const breadcrumb = page.getByRole('navigation', { name: 'File path' });
+    assert.ok((await breadcrumb.boundingBox())!.width < 350, 'breadcrumb fits its contents');
+    const noHorizontalScroll = await filePane.locator('.cm-scroller').evaluate(node => node.scrollWidth <= node.clientWidth + 1);
+    assert.ok(noHorizontalScroll, 'long paths and table cells wrap inside the document');
+    const composer = page.locator('[data-codex-composer-root] [data-codex-composer][contenteditable=true]').first();
+    const draft = Array.from({ length: 14 }, (_, index) => `Draft line ${index + 1}: retain this text.`).join('\n');
+    await composer.fill(draft);
+    const draftHtml = await composer.innerHTML();
+    let finishUpload!: () => void;
+    const uploadGate = new Promise<void>(resolve => { finishUpload = resolve; });
+    await page.route(url => url.pathname === '/api/files/upload', async route => { await uploadGate; await route.continue(); });
+    await page.locator('[data-codex-composer-root] input[type=file]').first().setInputFiles(join(root, 'picture.png'));
+    const attachment = page.locator('[data-composer-attachments] .yard-source-image-attachment');
+    await attachment.locator('img[src^="blob:"]').waitFor();
+    assert.equal(await attachment.innerText(), '');
+    assert.deepEqual(await attachment.evaluate(node => [node.clientWidth, node.clientHeight]), [122, 122]);
+    finishUpload();
+    await attachment.locator('img[src^="/api/"]').evaluate(image => (image as HTMLImageElement).decode());
+    await page.unrouteAll({ behavior: 'wait' });
+    assert.equal(await attachment.innerText(), '');
+    await page.locator('[data-codex-composer-root]').screenshot({ path: join(output, 'composer-image-attachment.png') });
+    await attachment.getByRole('button', { name: 'picture.png', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Image preview', exact: true }).locator('img').evaluate(image => (image as HTMLImageElement).decode());
+    await page.getByRole('button', { name: 'Close image preview', exact: true }).click();
+    checks.push('image attachments are square thumbnails without filename text during and after upload; clicking opens their image preview');
+    await page.getByRole('button', { name: 'Enter full screen', exact: true }).click();
+    await page.getByRole('button', { name: 'Minimize floating chat', exact: true }).waitFor();
+    await page.screenshot({ path: join(output, 'full-preview-with-draft.png'), animations: 'disabled' });
+    const floating = page.locator('.yard-source-main > .yard-source-composer');
+    const floatingBounds = (await floating.boundingBox())!;
+    assert.ok(floatingBounds.height <= 320 && floatingBounds.width <= 565);
+    assert.equal(await composer.innerHTML(), draftHtml);
+    const controls = await floating.locator('.yard-source-add-context, .yard-source-model-trigger-group, .yard-source-send').evaluateAll(nodes =>
+      nodes.map(node => ({ class: node.className, rect: node.getBoundingClientRect().toJSON() })));
+    result.floating = { bounds: floatingBounds, controls };
+    for (let index = 1; index < controls.length; index++) assert.ok(controls[index]!.rect.x >= controls[index - 1]!.rect.right - 1, 'composer controls do not overlap');
+    await page.getByRole('button', { name: 'Minimize floating chat', exact: true }).click();
+    assert.equal(await composer.isVisible(), false);
+    await page.getByRole('button', { name: 'Expand floating chat', exact: true }).click();
+    assert.equal(await composer.innerHTML(), draftHtml);
+    await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
+    assert.equal(await composer.innerHTML(), draftHtml);
+    checks.push('full view has a compact titled floating chat; long draft and attachment stay intact; controls do not overlap; minimize/restore works');
+
+    // Continue typing while the first save is in flight, then close immediately.
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    let writes = 0;
+    await page.route('**/api/files/save', async route => { if (++writes === 1) await gate; await route.continue(); });
+    await page.getByRole('button', { name: 'View source', exact: true }).click();
+    await editor.click(); await editor.press('Control+End'); await page.keyboard.insertText('\nFirst write.');
+    await editor.press('Control+s');
+    await page.waitForFunction(() => document.querySelector('.yard-file-editor [role=status]')?.textContent === 'Saving…');
+    await page.keyboard.insertText('\nTyped during save.'); release();
+    await saved();
+    assert.ok((await readFile(reportPath, 'utf8')).endsWith('\nFirst write.\nTyped during save.'));
+    await page.unroute('**/api/files/save');
+    await editor.click(); await editor.press('Control+End'); await page.keyboard.insertText('\nFlushed on close.');
+    await page.getByRole('button', { name: 'Close AGENTS.md tab', exact: true }).click();
+    await editor.waitFor({ state: 'hidden' });
+    assert.ok((await readFile(reportPath, 'utf8')).endsWith('\nFlushed on close.'));
+    checks.push('typing during a save uses the next revision and remains editable; closing flushes the final draft');
+
+    await page.getByText('Open report', { exact: true }).first().click(); await editor.waitFor();
+    await writeFile(reportPath, '# Changed externally\n');
+    await editor.click(); await editor.press('Control+End'); await page.keyboard.insertText('\nLocal draft'); await editor.press('Control+s');
+    await page.locator('.yard-file-edit-error').getByText(/源文件已变化/).waitFor();
+    assert.equal(await readFile(reportPath, 'utf8'), '# Changed externally\n');
+    const downloadEvent = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save draft as…', exact: true }).click();
+    assert.ok((await readFile((await (await downloadEvent).path())!, 'utf8')).endsWith('\nLocal draft'));
+    const firstClose = page.waitForEvent('dialog');
+    await page.getByRole('button', { name: 'Close AGENTS.md tab', exact: true }).click();
+    await (await firstClose).dismiss();
+    assert.ok(await editor.isVisible());
+    const secondClose = page.waitForEvent('dialog');
+    await page.getByRole('button', { name: 'Close AGENTS.md tab', exact: true }).click();
+    await (await secondClose).accept();
+    await editor.waitFor({ state: 'hidden' });
+    checks.push('external changes are not overwritten; failed save retains/downloads the draft; dismissing close retains the editor');
+
+    await page.getByText('Open rich', { exact: true }).first().click(); await editor.waitFor();
+    await filePane.locator('summary').filter({ hasText: '元数据' }).waitFor();
+    await filePane.locator('.katex').first().waitFor();
+    await filePane.locator('.yard-source-mermaid svg').first().waitFor({ timeout: 40_000 });
+    await filePane.getByRole('img', { name: 'Fixture' }).waitFor();
+    await page.screenshot({ path: join(output, 'rich-preview.png'), animations: 'disabled' });
+    await editor.click(); await editor.press('Control+End'); await editor.press('Enter'); await page.keyboard.insertText('Rich tail.'); await editor.press('Control+s'); await saved();
+    assert.equal(await readFile(join(root, 'rich.md'), 'utf8'), rich + '\nRich tail.');
+    checks.push('metadata, math, Mermaid and images render while preserving their source during edits');
+    await page.getByRole('button', { name: 'Close rich.md tab', exact: true }).click();
+    await page.getByText('Open large', { exact: true }).first().click();
+    await filePane.getByRole('heading', { name: 'Large fixture', exact: true }).waitFor();
+    assert.equal(reads.length, 1); assert.equal(reads[0]!.status, 206); assert.equal(reads[0]!.bytes, 65_536);
+    assert.ok(await filePane.locator('.cm-line').count() < 1000);
+    assert.equal(await filePane.locator('.cm-content').getAttribute('contenteditable'), 'false', 'an incomplete prefix cannot be saved');
+    await page.screenshot({ path: join(output, 'large-prefix.png'), animations: 'disabled' });
+    await filePane.getByRole('heading', { name: 'Large fixture', exact: true }).click();
+    await editor.waitFor();
+    await editor.click(); await editor.press('Control+Home'); await editor.press('End'); await page.keyboard.insertText(' edited'); await editor.press('Control+s'); await saved();
+    assert.equal(await readFile(join(root, 'large.md'), 'utf8'), large.replace('Large fixture', 'Large fixture edited'));
+    assert.ok(await filePane.locator('.cm-line').count() < 1000);
+    await editor.press('Control+z'); await editor.press('Control+s'); await saved();
+    assert.equal(await readFile(join(root, 'large.md'), 'utf8'), large, 'undo never restores the incomplete prefix');
+    result.large = { reads, renderedLines: await filePane.locator('.cm-line').count(), lines: large.split('\n').length };
+    checks.push('169,442 line Markdown starts with a 64 KiB prefix and virtual DOM; first edit validates the whole file and saves without truncation');
+    await page.getByRole('button', { name: 'Close large.md tab', exact: true }).click();
+    await page.getByText('Jump to report line', { exact: true }).first().click(); await editor.waitFor();
+    await filePane.getByText(/Report row 161877/).waitFor();
+    assert.ok(await filePane.locator('.cm-line').count() < 1000);
+    checks.push('source line links jump directly through the virtual editor');
+    await page.getByRole('button', { name: 'Close large.md tab', exact: true }).click();
+    const outputs = page.locator('.yard-source-outputs:visible');
+    await outputs.getByRole('button', { name: 'rich.md', exact: true }).waitFor();
+    assert.equal(await outputs.getByRole('button', { name: 'removed.md', exact: true }).count(), 0);
+    assert.equal(await outputs.getByRole('alert').count(), 0);
+    assert.equal((await page.request.head(app.url + '/api/files/content?' + new URLSearchParams({ path: join(root, 'removed.md') }))).status(), 404);
+    let failCheck = true;
+    await page.route(url => url.pathname === '/api/files/content' && url.searchParams.get('path') === join(root, 'rich.md'), async route => {
+      if (route.request().method() === 'HEAD' && failCheck) await route.fulfill({ status: 503 }); else await route.continue();
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await outputs.getByRole('alert').waitFor();
+    await outputs.getByRole('button', { name: 'AGENTS.md', exact: true }).waitFor();
+    await page.screenshot({ path: join(output, 'summary-connection-failure.png'), animations: 'disabled' });
+    failCheck = false;
+    await outputs.getByRole('button', { name: 'Try again', exact: true }).click();
+    await outputs.getByRole('alert').waitFor({ state: 'hidden' });
+    await outputs.getByRole('button', { name: 'rich.md', exact: true }).waitFor();
+    await page.screenshot({ path: join(output, 'summary-loaded.png'), animations: 'disabled' });
+    checks.push('Summary skips moved/deleted files without a false failure; real connection failures preserve available files and Retry recovers');
+    assert.deepEqual(errors, []);
+  }
+} catch (error) {
+  result.failure = error instanceof Error ? error.stack : String(error);
+  await page.screenshot({ path: join(output, 'failure.png'), animations: 'disabled' }).catch(() => {});
+  await writeFile(join(output, 'failure-dom.txt'), await page.locator('body').ariaSnapshot());
+  throw error;
+} finally {
+  await writeFile(join(output, 'result.json'), JSON.stringify(result, null, 2));
+  await browser.close(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true });
+}
+console.log(JSON.stringify({ output, checks, errors }));

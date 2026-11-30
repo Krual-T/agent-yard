@@ -1,5 +1,5 @@
 import { decodeHTML } from 'entities';
-import { Lexer, Marked, walkTokens, type Token, type TokenizerExtension, type Tokens } from 'marked';
+import { Lexer, Marked, walkTokens, type Token, type TokenizerExtension, type Tokens, type TokensList } from 'marked';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import { outputFromLink, type OutputFile } from './output-types.ts';
 import { citationFile, legacyCitationExtension, messageDirectiveExtensions, type MessageDirective } from './message-directives.ts';
@@ -49,7 +49,13 @@ const fileParser = new Marked({ extensions: messageExtensions.map(extension => {
 }) });
 
 export function lexMessage(text: string) { return messageParser.lexer(text); }
-export function lexMarkdownFile(text: string) { return (text.length > 65_536 ? fileParser : messageParser).lexer(text); }
+export function lexMarkdownFile(text: string, references?: TokensList['links']) {
+  const parser = text.length > 65_536 ? fileParser : messageParser;
+  if (!references) return parser.lexer(text);
+  const lexer = new Lexer(parser.defaults);
+  lexer.tokens.links = { ...references };
+  return lexer.lex(text);
+}
 export function lexUserMessage(text: string) { return Lexer.lex(text, { gfm: true, breaks: true }); }
 
 export function nativeCitationOutputs(tokens: Token[], cwd: string) {

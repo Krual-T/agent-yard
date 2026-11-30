@@ -1,4 +1,5 @@
-import { AtSign, Bot, Diff, Folders, MessageSquare, MessageSquarePlus, SquareTerminal, Workflow } from 'lucide-react';
+import { AtSign, Bot, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus, Minus, Plus, SquareTerminal, Workflow } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -251,8 +252,8 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   const paneRatio = useRef<number>(undefined);
   const alive = useRef(false);
   const opening = useRef(new Map<string, symbol>());
-  const fileLeaveGuards = useRef(new Map<string, () => boolean>());
-  function registerFileLeave(id: string, guard: () => boolean) {
+  const fileLeaveGuards = useRef(new Map<string, () => boolean | Promise<boolean>>());
+  function registerFileLeave(id: string, guard: () => boolean | Promise<boolean>) {
     fileLeaveGuards.current.set(id, guard);
     return () => { if (fileLeaveGuards.current.get(id) === guard) fileLeaveGuards.current.delete(id); };
   }
@@ -309,6 +310,17 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   const renderTabs = closing && !tabs.some(row => row.id === closing.tab.id) ? [...tabs, closing.tab] : tabs;
   const keepMainComposer = expanded && !mainSelected && !!tab && !['chat', 'draft-chat', 'agent', 'terminal', 'image-preview', 'image-editor'].includes(tab.tool.kind);
   const preserveMainComposer = keepMainComposer || rightOpen && !mainSelected && tab?.tool.kind === 'image-editor' && !tab.tool.target.ownerTabId;
+  const [floatingComposer, setFloatingComposer] = useState<HTMLElement>();
+  const [floatingMinimized, setFloatingMinimized] = useState(false);
+  useLayoutEffect(() => {
+    const wrapper = workspace.current?.querySelector<HTMLElement>(':scope > .yard-source-main > .yard-source-composer');
+    if (!wrapper || !rightOpen || !keepMainComposer) { setFloatingComposer(undefined); return; }
+    setFloatingComposer(wrapper);
+    wrapper.dataset.floatingMinimized = String(floatingMinimized);
+    const form = wrapper.querySelector<HTMLElement>('[data-codex-composer-root]');
+    if (form) form.inert = floatingMinimized;
+    return () => { delete wrapper.dataset.floatingMinimized; if (form) form.inert = false; };
+  }, [workspace, rightOpen, keepMainComposer, floatingMinimized]);
   useEffect(() => {
     if (!closing) return;
     if (rightOpen) { setClosing(undefined); return; }
@@ -521,8 +533,8 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     setToolsExpanded(true);
   }
 
-  function closeTab(target = tab, restoreFocus = true) {
-    if (!target || fileLeaveGuards.current.get(target.id)?.() === false) return;
+  async function closeTab(target = tab, restoreFocus = true) {
+    if (!target || await fileLeaveGuards.current.get(target.id)?.() === false) return;
     opening.current.delete(target.id);
     const retained = (row: ToolTab) => row.id !== target.id &&
       !(row.tool.kind === 'image-editor' && row.tool.target.ownerTabId === target.id);
@@ -767,6 +779,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
             else setToolsExpanded(value => !value);
           }}>
           <WorkspaceIcon name={expanded ? 'panelCollapse' : 'panelExpand'} />
+          {expanded && <span>Exit full view</span>}
         </button>
       </div>
       {renderTabs.map(({ id, tool }) => {
@@ -814,5 +827,13 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
       })}
       </>}
     </aside>
+    {floatingComposer && createPortal(<div className="yard-floating-chat-header">
+      <button type="button" title={mainLabel} aria-label="Open main conversation" onClick={() => setActiveSurface('main')}>
+        <WorkspaceIcon name="tabChat" /><span>{mainLabel}</span><ChevronDown size={13} aria-hidden />
+      </button>
+      <button type="button" aria-label={floatingMinimized ? 'Expand floating chat' : 'Minimize floating chat'}
+        title={floatingMinimized ? 'Expand floating chat' : 'Minimize floating chat'} aria-expanded={!floatingMinimized}
+        onClick={() => setFloatingMinimized(value => !value)}>{floatingMinimized ? <Plus size={14} aria-hidden /> : <Minus size={14} aria-hidden />}</button>
+    </div>, floatingComposer)}
   </WorkspaceOutputLinks>;
 }

@@ -342,7 +342,8 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
         const root = path(url.searchParams.get('workspaceRoot'), hostId);
         editScope = { root, realPath: await workspaceFile(hostId, root, target) };
       }
-      const info = await metadata(hostId, target);
+      const info = await metadata(hostId, target).catch(error => { if (missing(error)) return null; throw error; });
+      if (!info) return fileJson(response, 404, { error: '文件不存在或已移动。' });
       const modified = info.mtimeMs > 0 && Number.isFinite(info.mtimeMs) ? { 'Last-Modified': new Date(info.mtimeMs).toUTCString() } : {};
       if (!info.isFile) throw new Error('路径不是普通文件');
       if (info.sizeBytes > maxBytes) {

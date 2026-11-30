@@ -78,7 +78,7 @@ page.on('response', response => {
 try {
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + id), { waitUntil: 'commit' });
   await page.getByText('Open report', { exact: true }).first().waitFor({ timeout: 40_000 });
-  const composer = page.locator('[contenteditable][role="textbox"]').last();
+  const composer = page.locator('[data-codex-composer-root] [data-codex-composer][contenteditable=true]').first();
   const formats: Record<string, string> = {};
   for (const value of ['**bold** ' + '\x60code_snippet\x60 ', '*italic* ', '_italic_ ', '__strong__ ', '~~strike~~ ',
     '# Heading', '### Heading', '###### Heading', '1. first', '7. start', '3) first',
@@ -202,10 +202,11 @@ try {
     const reportPath = join(root, 'report.md');
     await treeFile.click({ button: 'right' });
     await menu.getByRole('menuitem', { name: 'Edit file', exact: true }).click();
-    const editor = page.getByRole('form', { name: 'File source editor' });
-    const input = editor.getByRole('textbox', { name: 'File contents' });
+    const editor = page.locator('.yard-file-editor:visible');
+    const input = editor.locator('.cm-content[contenteditable=true]');
     await input.waitFor();
-    assert.equal(await input.inputValue(), markdown);
+    await input.press('Control+a'); await input.press('Control+c');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), markdown);
     await input.fill('# Updated report\n\nSaved from the file tree.\n');
     const pane = page.locator('.yard-file-browser-document:visible');
     const bounds = (await pane.boundingBox())!, editorBody = (await input.boundingBox())!;
@@ -216,36 +217,42 @@ try {
     const showPreview = page.getByRole('button', { name: 'View preview', exact: true });
     const showSource = page.getByRole('button', { name: 'View source', exact: true });
     await showPreview.click();
-    await editor.waitFor({ state: 'hidden' });
-    await page.getByRole('heading', { name: 'The report', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Updated report', exact: true }).waitFor();
+    assert.equal(await input.isVisible(), true);
     await showSource.click();
-    assert.equal(await input.inputValue(), '# Updated report\n\nSaved from the file tree.\n');
+    await input.press('Control+a'); await input.press('Control+c');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '# Updated report\n\nSaved from the file tree.\n');
     await input.press('Control+s');
     await editor.getByText('Saved', { exact: true }).waitFor();
     assert.equal(await readFile(reportPath, 'utf8'), '# Updated report\n\nSaved from the file tree.\n');
     await showPreview.click();
     await page.getByRole('heading', { name: 'Updated report' }).waitFor();
 
-    await page.getByRole('button', { name: 'Edit file', exact: true }).click();
-    await input.fill('Local draft that must stay available.');
-    page.once('dialog', dialog => dialog.dismiss());
-    await page.getByRole('button', { name: 'Close report.md tab', exact: true }).click();
-    assert.equal(await input.inputValue(), 'Local draft that must stay available.');
-    page.once('dialog', dialog => dialog.dismiss());
-    await page.getByRole('treeitem', { name: 'large.md', exact: true }).first().click();
-    assert.equal(await input.inputValue(), 'Local draft that must stay available.');
-    assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
+    await showSource.click();
     await writeFile(reportPath, '# Changed from outside the editor\n');
-    await editor.getByRole('button', { name: 'Save', exact: true }).click();
+    await input.fill('Local draft that must stay available.');
+    const cancelClose = page.waitForEvent('dialog');
+    await page.getByRole('button', { name: 'Close report.md tab', exact: true }).click();
+    await (await cancelClose).dismiss();
+    assert.equal(await input.innerText(), 'Local draft that must stay available.');
+    const cancelNavigation = page.waitForEvent('dialog');
+    await page.getByRole('treeitem', { name: 'large.md', exact: true }).first().click();
+    await (await cancelNavigation).dismiss();
+    assert.equal(await input.innerText(), 'Local draft that must stay available.');
+    assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
+    await input.press('Control+s');
     await editor.getByRole('alert').filter({ hasText: '源文件已变化' }).waitFor();
-    assert.equal(await input.inputValue(), 'Local draft that must stay available.');
+    assert.equal(await input.innerText(), 'Local draft that must stay available.');
     assert.equal(await readFile(reportPath, 'utf8'), '# Changed from outside the editor\n');
     const draftDownload = page.waitForEvent('download');
     await editor.getByRole('button', { name: 'Save draft as…' }).click();
     assert.equal(await readFile((await (await draftDownload).path())!, 'utf8'), 'Local draft that must stay available.');
-    page.once('dialog', dialog => dialog.accept());
-    await editor.getByRole('button', { name: 'Discard', exact: true }).click();
+    const discard = page.waitForEvent('dialog');
+    await page.getByRole('button', { name: 'Close report.md tab', exact: true }).click();
+    await (await discard).accept();
     await editor.waitFor({ state: 'hidden' });
+    await fileLink.click();
+    await page.getByRole('heading', { name: 'Changed from outside the editor', exact: true }).waitFor();
 
     const rename = page.getByRole('dialog', { name: 'Rename file' });
     const filename = rename.getByRole('textbox', { name: 'File name' });
@@ -279,13 +286,10 @@ try {
     await page.getByText('Open large report', { exact: true }).first().click();
     const documentHeading = page.getByRole('heading', { name: 'Large Markdown fixture', exact: true });
     await documentHeading.waitFor();
-    const more = page.getByRole('button', { name: 'Load more', exact: true });
-    await more.waitFor();
     assert.deepEqual(reads, [{ range: 'bytes=0-65535', status: 206, bytes: 65_536 }], 'first paint reads just the prefix');
-    const initialBlocks = await page.locator('.yard-source-file-markdown:visible p').count();
-    assert.ok(initialBlocks > 0 && initialBlocks < 200);
-    const visibleDocument = page.locator('.yard-source-file-markdown:visible');
-    const pages = visibleDocument.locator('.yard-source-markdown-page');
+    const visibleDocument = page.locator('.yard-file-editor:visible .cm-scroller');
+    const initialBlocks = await visibleDocument.locator('.cm-line').count();
+    assert.ok(initialBlocks > 0 && initialBlocks < 1000);
     result.scrollBefore = await visibleDocument.evaluate(node => ({
       top: node.scrollTop, height: node.clientHeight, total: node.scrollHeight,
     }));
@@ -294,22 +298,21 @@ try {
       return { top: node.scrollTop, height: node.clientHeight, total: node.scrollHeight };
     });
     const full = Buffer.byteLength(large);
-    try { await pages.nth(1).waitFor({ state: 'attached', timeout: 20_000 }); }
+    try { await visibleDocument.locator('.cm-content[contenteditable=true]').waitFor({ timeout: 20_000 }); }
     catch (error) {
       result.failedPreview = await visibleDocument.innerText().then(value => value.slice(-600));
       result.reads = reads;
       throw error;
     }
     assert.deepEqual(reads[1], { range: undefined, status: 200, bytes: full });
-    const continuedBlocks = await page.locator('.yard-source-file-markdown:visible p').count();
-    await more.press('Enter');
-    await pages.nth(2).waitFor({ state: 'attached' });
-    assert.equal(reads.length, 2, 'later pages reuse parsed document');
+    const continuedBlocks = await visibleDocument.locator('.cm-line').count();
+    assert.ok(continuedBlocks < 1000);
+    assert.equal(reads.length, 2, 'later scrolling reuses the document');
     await page.getByText('Jump to report line', { exact: true }).first().click();
-    await page.locator('[data-source-line="161878"][data-selected-line="true"]:visible').waitFor();
-    const rows = await page.locator('[data-source-line]:visible').count();
-    assert.equal(rows, 1_000);
-    assert.equal(await page.locator('[data-source-line="1"]:visible').count(), 0);
+    await visibleDocument.getByText(/Report row 161877/).waitFor();
+    const rows = await visibleDocument.locator('.cm-line').count();
+    assert.ok(rows < 1000);
+    assert.equal(await visibleDocument.getByText('Large Markdown fixture', { exact: true }).count(), 0);
     result.largeReport = { reportLines, reads, initialBlocks, continuedBlocks, sourceRows: rows };
     await page.screenshot({ path: join(output, 'large-report-source.png'), animations: 'disabled' });
 

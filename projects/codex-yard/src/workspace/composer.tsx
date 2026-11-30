@@ -1140,6 +1140,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout={layout} data-composer-body="">
         {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
+            source={row.source}
             error={row.error} retry={() => attachments.retry(row.id)}
             pastedText={row.pastedText ?? row.file?.pastedText}
             restoreText={status === 'idle' ? () => restorePastedText(row.id) : undefined}

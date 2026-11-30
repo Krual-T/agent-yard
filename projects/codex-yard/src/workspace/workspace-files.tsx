@@ -5,7 +5,7 @@ import { FilePathBreadcrumb } from './file-path-breadcrumb.tsx';
 import { OutputPreview } from './output-preview.tsx';
 import { outputPreview, type OutputFile } from './output-types.ts';
 import { WorkspaceFileTree, workspaceRelativePath } from './workspace-file-tree.tsx';
-import { canEditWorkspaceFile, WorkspaceFileRename, type FileDraftStatus } from './workspace-file-edits.tsx';
+import { canEditWorkspaceFile, WorkspaceFileRename, type FileDraftStatus, type FileSave } from './workspace-file-edits.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import './document-network.css';
 import './workspace-files.css';
@@ -49,7 +49,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
   root: string; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
   reveal?: number;
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
-  registerLeave?(guard: () => boolean): () => void;
+  registerLeave?(guard: () => boolean | Promise<boolean>): () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [selectedFile, setSelectedFile] = useState<OutputFile>();
@@ -58,9 +58,10 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
   const [renaming, setRenaming] = useState<OutputFile>();
   const [renamed, setRenamed] = useState<{ from: string; file: OutputFile }>();
   const status = useRef<FileDraftStatus>('clean');
-  const reportStatus = useCallback((value: FileDraftStatus) => { status.current = value; }, []);
-  const allowLeave = useCallback(() => status.current === 'clean'
-    || status.current === 'dirty' && window.confirm('Discard unsaved changes?'), []);
+  const save = useRef<FileSave>(undefined);
+  const reportStatus = useCallback((value: FileDraftStatus, flush?: FileSave) => { status.current = value; save.current = flush; }, []);
+  const allowLeave = useCallback(async () => status.current === 'clean' || await save.current?.()
+    || window.confirm('The file could not be saved. Discard unsaved changes?'), []);
   useLayoutEffect(() => registerLeave?.(allowLeave), [registerLeave, allowLeave]);
   const [input, setInput] = useState(initialQuery), [query, setQuery] = useState(initialQuery);
   const [network, setNetwork] = useState(false), [networkDirectory, setNetworkDirectory] = useState<string>();
@@ -87,9 +88,9 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
     setNetwork(false);
     if (narrow) setTreeVisibility(undefined);
   }
-  function openFile(value: OutputFile) {
+  async function openFile(value: OutputFile) {
     if (file?.path !== value.path) {
-      if (!allowLeave()) return false;
+      if (!await allowLeave()) return false;
       setEditRequest(undefined);
     }
     selectFile(value);
@@ -131,8 +132,8 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
           {query && <button type="button" aria-label="Clear file search" title="Clear file search" onClick={() => { setInput(''); setQuery(''); }}><X size={14} aria-hidden="true" /></button>}
         </form>
         <WorkspaceFileTree key={hostId + ':' + root} root={root} hostId={hostId} query={query} activePath={file?.path}
-          renamed={renamed} editFile={value => { if (openFile(value)) setEditRequest({ path: value.path }); }}
-          renameFile={value => { if (value.path !== file?.path || allowLeave()) setRenaming(value); }}
+          renamed={renamed} editFile={async value => { if (await openFile(value)) setEditRequest({ path: value.path }); }}
+          renameFile={async value => { if (value.path !== file?.path || await allowLeave()) setRenaming(value); }}
           openFile={activate} selectDirectory={path => { const relative = workspaceRelativePath(root, path); if (relative) setDirectory(relative); }} />
       </aside>
     </div>

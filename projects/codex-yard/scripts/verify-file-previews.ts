@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import type { Browser, FrameLocator, Page } from 'playwright-core';
+import type { Browser, Download, FrameLocator, Page } from 'playwright-core';
 import type { Page as RpcPage, TurnSummary } from '../lib/codex-protocol.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { networkScopeKey } from '../src/workspace/document-network-model.ts';
@@ -159,6 +159,7 @@ try {
   browser = process.env.AGENTS_TEST_BROWSER_WS ? await chromium.connect(process.env.AGENTS_TEST_BROWSER_WS)
     : await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   page = await browser.newPage({ viewport: process.argv.includes('--narrow') ? { width: 402, height: 874 } : { width: 1440, height: 1000 } });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   await page.addLocatorHandler(page.getByRole('button', { name: '继续使用当前模型', exact: true }), async button => { await button.click(); });
@@ -215,7 +216,7 @@ try {
       await frame.getByRole('button', { name: 'CLICK_OK' }).waitFor();
       assert.equal(await frame.locator('body').evaluate(() => { try { return !!parent.document; } catch { return false; } }), false);
       const modes = sourceWorkspace ? page.getByRole('region', { name: 'File preview', exact: true }).locator('.yard-file-toolbar') : page.getByRole('group', { name: 'HTML 显示方式' });
-      const editor = page.locator(sourceWorkspace ? '.yard-source-file-mode pre' : '[data-pierre-editor-surface]');
+      const editor = page.locator(sourceWorkspace ? '.yard-source-file-mode .cm-content' : '[data-pierre-editor-surface]');
       const mode = page.locator(sourceWorkspace ? '.yard-source-file-mode' : '.yard-html-mode');
       await modes.getByRole('button', { name: sourceWorkspace ? 'View source' : '源码', exact: true }).click();
       await editor.waitFor();
@@ -254,8 +255,9 @@ try {
         assert.deepEqual(await preview.locator('sup').allTextContents(), ['2', '3']);
         const modes = preview.locator('.yard-file-toolbar');
         await modes.getByRole('button', { name: sourceWorkspace ? 'View source' : '源码', exact: true }).click();
-        await preview.locator('.yard-source-file-text:visible').waitFor();
-        assert.equal((await preview.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').slice(0, -1), await readFile(join(files, name), 'utf8'));
+        const content = preview.locator('.cm-content[contenteditable=true]:visible');
+        await content.waitFor(); await content.press('Control+a'); await content.press('Control+c');
+        await page.waitForFunction(expected => navigator.clipboard.readText().then(value => value === expected), await readFile(join(files, name), 'utf8'));
         await modes.getByRole('button', { name: sourceWorkspace ? 'View preview' : '预览', exact: true }).click();
         checks.push('Markdown metadata and superscripts render through the real CLI; source retains original YAML');
         const embedded = preview.frameLocator('iframe[title="嵌入图解"]');
@@ -296,9 +298,11 @@ try {
         await formula.waitFor();
         assert.equal(await formula.inputValue(), 'name');
         await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some(canvas => canvas.width > 200 && canvas.height > 100));
-        const download = await page.getByRole('link', { name: 'Download file', exact: true }).getAttribute('href');
-        assert.ok(download);
-        assert.equal(await (await page.request.get(new URL(download, page.url()).href)).text(), await readFile(join(files, name), 'utf8'));
+        const downloading: Promise<Download> = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Download file', exact: true }).click();
+        const download = await downloading;
+        assert.equal(download.suggestedFilename(), name);
+        assert.equal(await readFile((await download.path())!, 'utf8'), await readFile(join(files, name), 'utf8'));
         checks.push('CSV renders in the native spreadsheet with the first cell selected and its original data available');
       } else {
         await page.locator('[data-pierre-editor-surface]').waitFor();

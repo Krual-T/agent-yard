@@ -74,6 +74,7 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
   join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: { width: viewportWidth, height: narrow ? 844 : 1000 },
   colorScheme: narrow ? 'dark' : 'light', reducedMotion: 'reduce' });
+await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 page.setDefaultTimeout(10_000);
 const errors: string[] = [], checks: string[] = [];
 const consoleErrors: string[] = [];
@@ -282,10 +283,12 @@ async function run() {
     }
     if (!reference) {
       await transcript.getByText('Open TS source', { exact: true }).click();
-      const source = page.getByRole('region', { name: 'example.ts source', exact: true });
-      await source.locator('.hljs-keyword').filter({ hasText: /^const$/ }).first().waitFor();
+      const source = page.getByRole('region', { name: 'File source editor', exact: true });
+      const keyword = source.locator('.cm-line span').filter({ hasText: /^const$/ }).first();
+      await keyword.waitFor();
+      assert.notEqual(await keyword.evaluate(node => getComputedStyle(node).color), await source.evaluate(node => getComputedStyle(node).color));
       await page.getByRole('button', { name: 'Close example.ts tab', exact: true }).click();
-      checks.push('Code blocks and the text file preview both use the standalone highlighter');
+      checks.push('Code blocks and the editable text file preview use standalone syntax highlighters');
       assert.deepEqual(await transcript.locator('sup').allTextContents(), ['2', '3']);
       assert.ok(await transcript.locator('sup').first().evaluate(element => {
         const style = getComputedStyle(element), parent = getComputedStyle(element.parentElement!);
@@ -382,17 +385,20 @@ async function run() {
       await transcript.getByRole('button', { name: label, exact: true }).click();
       const preview = page.getByRole('region', { name: 'File preview', exact: true });
       const modes = preview.locator('.yard-file-toolbar');
-      const selected = preview.locator('.yard-source-text-viewer:visible [data-selected-line="true"]');
-      await preview.locator(`.yard-source-text-viewer:visible [data-source-line="${line}"][data-selected-line="true"]`).waitFor();
-      assert.equal(await selected.count(), endLine - line + 1);
+      const content = preview.locator('.cm-content[contenteditable=true]:visible');
+      await content.waitFor();
+      const selectedText = markdownDocument.split('\n').slice(line - 1, endLine).join('\n');
+      await content.focus(); await content.press('Control+c');
+      await page.waitForFunction(expected => navigator.clipboard.readText().then(value => value === expected), selectedText);
       assert.equal(await modes.getByRole('button', { name: 'View preview', exact: true }).isVisible(), true);
       await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
       await preview.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
-      await preview.locator('strong').getByText('Preview bold', { exact: true }).waitFor();
-      assert.equal(await preview.locator('.yard-source-text-viewer:visible').count(), 0);
+      const bold = preview.getByText('Preview bold', { exact: true });
+      await bold.waitFor();
+      assert.equal(await bold.evaluate(node => getComputedStyle(node).fontWeight), '600');
       await modes.getByRole('button', { name: reference ? '源码' : 'View source', exact: true }).click();
-      await preview.locator(`.yard-source-text-viewer:visible [data-source-line="${line}"][data-selected-line="true"]`).waitFor();
-      assert.equal(await selected.count(), endLine - line + 1);
+      await content.focus(); await content.press('Control+c');
+      await page.waitForFunction(expected => navigator.clipboard.readText().then(value => value === expected), selectedText);
       await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
       await preview.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     }
@@ -421,8 +427,10 @@ async function run() {
     await page.getByRole('region', { name: 'File preview', exact: true }).getByRole('img', { name: 'Mermaid diagram', exact: true }).locator('svg').waitFor();
     const modes = page.getByRole('region', { name: 'File preview', exact: true }).locator('.yard-file-toolbar');
     await modes.getByRole('button', { name: reference ? '源码' : 'View source', exact: true }).click();
-    await page.locator('.yard-source-file-text:visible').getByText(/# Preview heading/).waitFor();
-    assert.equal((await page.locator('.yard-source-file-text:visible .yard-source-line-content').allTextContents()).join('').replace(/\n$/, ''), markdownDocument);
+    const content = page.locator('.yard-file-editor:visible .cm-content[contenteditable=true]');
+    await content.waitFor();
+    await content.press('Control+a'); await content.press('Control+c');
+    await page.waitForFunction(expected => navigator.clipboard.readText().then(value => value === expected), markdownDocument);
     await modes.getByRole('button', { name: reference ? '预览' : 'View preview', exact: true }).click();
     await page.getByRole('heading', { name: 'Preview heading', exact: true }).waitFor();
     checks.push('Files opened through the right-side file browser share rich Markdown and source modes');
@@ -459,7 +467,13 @@ async function run() {
     assert.deepEqual({ ...(report.fileTree as object), font: undefined }, { font: undefined, size: '13px', weight: '400', height: 28, gap: '5px', shadow: true });
     const toggle = page.getByRole('button', { name: 'Toggle file tree', exact: true });
     // Captured from the pinned App in light and dark appearance; dark blue is lighter.
-    assert.equal(await toggle.evaluate(element => getComputedStyle(element).color), narrow ? 'rgb(131, 195, 255)' : 'rgb(51, 156, 255)');
+    const selectedColor = await toggle.evaluate(element => {
+      // Chromium can serialize an equivalent mixed color as color(srgb ...).
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+      const context = canvas.getContext('2d')!; context.fillStyle = getComputedStyle(element).color;
+      context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    });
+    assert.deepEqual(selectedColor, narrow ? [131, 195, 255] : [51, 156, 255]);
     const directoryIcon = fileTree.getByRole('treeitem', { name: 'notes', exact: true }).locator('[data-item-section="icon"] svg');
     assert.deepEqual(await directoryIcon.evaluate(icon => ({ width: icon.getAttribute('width'), height: icon.getAttribute('height'),
       symbol: icon.querySelector('use')?.getAttribute('href') })), { width: '12', height: '12', symbol: '#chevron-down-md-light-12' });
