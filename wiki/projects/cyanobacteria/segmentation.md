@@ -127,6 +127,8 @@ sources:
 
 同日晚间复用DINOv2 B与YOLO26m-sem最佳权重做四向TTA，原43张矩阵与历史精确一致，430张推理约114秒。混合387张上DINO六类／五级54.95%／47.24%，YOLO35.44%／35.39%；指标A Oracle57.07%／49.87%，YOLO赢97张。0.7DINO＋0.3YOLO融合55.89%／48.42%，原图43张为67.45%／62.13%，为双模型融合分数；单模型最高仍为DINO60.61%。YOLO暗光五级仅6.40%，互补主要在低对比与反光；融合混合QWK略降。[完整异构对照与有序指标](../../journal/experiments/2026/11/30/cyanobacteria-dino-yolo-complementarity.md)。
 
+11月30日22:26，按本人要求补充ConvNeXt-Base和Swin-Base，固定沿用最高单模型DINOv2 B的400步纯监督配方；两组217／43日期隔离、实际batch16试跑通过，正式队列已在R740串行启动。[配置、进度与产物入口](../../journal/experiments/2026/11/30/cyanobacteria-v16-convnext-swin-base.md)。
+
 下表保留11月27日的历史单模型对照，各行采用各组独立选出的较高分版本。
 
 | 权重／推理方式 | 严格五级mIoU | 含背景六类mIoU | Macro-MAE（级，越低越好） |
