@@ -1,8 +1,9 @@
-import { BookOpen, CodeXml, Download } from 'lucide-react';
-import { lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 'react';
+import { BookOpen, CodeXml, Download, Pencil } from 'lucide-react';
+import { Fragment, lazy, Suspense, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { outputFileUrl, type OutputFile } from './output-types.ts';
 import { TextFileViewer } from './text-file-viewer.tsx';
+import { WorkspaceTextEditor, type FileDraftStatus } from './workspace-file-edits.tsx';
 import './output-preview.css';
 
 const DocumentPreview = lazy(() => import('./document-preview.tsx'));
@@ -40,21 +41,28 @@ function InlineFile({ file, preview, hostId }: { file: OutputFile; preview: 'ima
 }
 
 type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
-  actions?: ReactNode; navigation?: ReactNode };
+  actions?: ReactNode; navigation?: ReactNode;
+  edit?: { root: string; request?: { path: string }; onStatus(status: FileDraftStatus): void } };
 
 export function OutputPreview(props: FilePreviewProps) {
   return <FilePreview key={props.hostId + ':' + props.file.path} {...props} />;
 }
 
-function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, navigation }: FilePreviewProps) {
+function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, navigation, edit }: FilePreviewProps) {
   const links = useContext(WorkspaceOutputLinks);
   const [source, setSource] = useState(!!file.line);
   const [sourceVisited, setSourceVisited] = useState(!!file.line);
   const [previewVisited, setPreviewVisited] = useState(!file.line);
+  const [editing, setEditing] = useState(false), [savedVersion, setSavedVersion] = useState(0);
   useEffect(() => {
     if (file.line) { setSource(true); setSourceVisited(true); }
   }, [file.line, file.endLine]);
   const rich = file.preview === 'html' || /\.(md|markdown)$/i.test(file.name);
+  const request = edit?.request;
+  useLayoutEffect(() => {
+    if (request?.path === file.path) { setSource(true); setEditing(true); }
+  }, [request, file.path]);
+  const showEditor = !!edit && editing && (source || !rich);
   const content = !file.preview ? <p className="yard-source-file-status">Preview unavailable.</p> :
     file.preview === 'office' || file.preview === 'pdf' || file.preview === 'notebook' ? <Suspense fallback={<p role="status">Loading…</p>}>
     <DocumentPreview file={file} hostId={hostId} appendPrompt={appendPrompt ?? links?.appendPrompt} />
@@ -70,7 +78,7 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
           <MarkdownDocument url={outputFileUrl(file, 'content', hostId)} />
         </Suspense>}
     </div>}
-    {sourceVisited && <div className="yard-source-file-mode" hidden={!source} inert={!source}>
+    {sourceVisited && <div className="yard-source-file-mode" hidden={!source || showEditor} inert={!source || showEditor}>
       <InlineFile file={file} preview="text" hostId={hostId} />
     </div>}
   </>;
@@ -84,10 +92,16 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
           onClick={() => { if (source) setPreviewVisited(true); else setSourceVisited(true); setSource(!source); }}>
           {navigation ? source ? 'View preview' : 'View source' : source ? <BookOpen size={16} aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
         </button>}
+        {edit && <button type="button" aria-label="Edit file" title="Edit file" aria-pressed={showEditor}
+          onClick={() => { setSource(true); setEditing(true); }}><Pencil size={16} aria-hidden="true" /></button>}
         {actions}
         <a aria-label="Download file" title="Download file" href={outputFileUrl(file, 'download', hostId)}><Download size={16} aria-hidden="true" /></a>
       </header>
-      {content}
+      {rich ? <Fragment key={savedVersion}>{content}</Fragment> :
+        <div className="yard-source-file-mode" key={savedVersion} hidden={showEditor} inert={showEditor}>{content}</div>}
+      {edit && editing && <WorkspaceTextEditor file={file} hostId={hostId} root={edit.root} visible={showEditor}
+        close={() => { setEditing(false); if (source) setSourceVisited(true); }}
+        onSave={() => setSavedVersion(value => value + 1)} onStatus={edit.onStatus} />}
     </section>
   </WorkspaceOutputLinks>;
 }

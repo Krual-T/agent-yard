@@ -2,3 +2,22 @@
 .yard-source-tex-preview > p { flex: none; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 12px; }
 .yard-source-markdown-page { content-visibility: auto; contain-intrinsic-size: auto 1600px; }
 .yard-source-markdown-page + .yard-source-markdown-page { margin-block-start: 1lh; }
+.yard-file-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; border-top: 1px solid var(--color-border); }
+.yard-file-editor[hidden] { display: none; }
+.yard-file-edit-source {
+  flex: 1; min-height: 0; width: 100%; padding: 12px 16px; resize: none; overflow: auto; tab-size: 4;
+  color: var(--color-text-primary); background: var(--color-surface); font: var(--yard-code-size, 13px)/1.6 var(--font-mono-default), monospace;
+}
+.yard-file-edit-source:focus-visible { outline: 1px solid var(--color-ring); outline-offset: -1px; }
+.yard-file-editor > [role=alert] { margin: 0; padding: 8px 12px; overflow-wrap: anywhere; }
+.yard-file-editor footer {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px; flex: none;
+  padding: 5px 8px; border-top: 1px solid var(--color-border); font-size: 12px;
+}
+.yard-file-editor footer > span { margin-inline-end: auto; color: var(--color-text-secondary); }
+.yard-file-editor footer > button {
+  display: grid; place-items: center; min-width: 28px; min-height: 28px; padding-inline: 7px; border-radius: 6px;
+}
+.yard-file-editor footer > button:hover:not(:disabled) { background: var(--color-background-primary-ghost-hover); }
+.yard-file-editor footer > button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+.yard-file-editor footer > button:disabled { opacity: .45; }

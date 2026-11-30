@@ -251,6 +251,11 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   const paneRatio = useRef<number>(undefined);
   const alive = useRef(false);
   const opening = useRef(new Map<string, symbol>());
+  const fileLeaveGuards = useRef(new Map<string, () => boolean>());
+  function registerFileLeave(id: string, guard: () => boolean) {
+    fileLeaveGuards.current.set(id, guard);
+    return () => { if (fileLeaveGuards.current.get(id) === guard) fileLeaveGuards.current.delete(id); };
+  }
   const terminalNumber = useRef(0);
   const summaryTrigger = useRef<HTMLButtonElement>(null);
   const summarySurface = useRef<HTMLElement>(null);
@@ -517,7 +522,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   }
 
   function closeTab(target = tab, restoreFocus = true) {
-    if (!target) return;
+    if (!target || fileLeaveGuards.current.get(target.id)?.() === false) return;
     opening.current.delete(target.id);
     const retained = (row: ToolTab) => row.id !== target.id &&
       !(row.tool.kind === 'image-editor' && row.tool.target.ownerTabId === target.id);
@@ -788,6 +793,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
             tool.kind === 'mcp-app' ? <McpAppTabContent app={tool.app} /> :
             tool.kind === 'output' ? <WorkspaceFiles root={cwd && tool.file.path.startsWith(cwd.replace(/\/$/, '') + '/') ? cwd : tool.file.path.slice(0, tool.file.path.lastIndexOf('/')) || '/'}
               file={tool.file} hostId={hostId} onSelectFile={file => replaceTab(id, { kind: 'output', file })}
+              registerLeave={guard => registerFileLeave(id, guard)}
               reveal={tool.reveal} openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ?
             <DraftSidechat source={parentStream} promote={view => replaceTab(id, { kind: 'chat', view })} /> : tool.kind === 'chat' ?
             <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
@@ -795,6 +801,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
             tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :
             tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} file={tool.file}
+              registerLeave={guard => registerFileLeave(id, guard)}
               onSelectFile={file => replaceTab(id, { ...tool, file })} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?
             <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && stream ?

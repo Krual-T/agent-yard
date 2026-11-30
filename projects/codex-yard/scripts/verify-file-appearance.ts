@@ -202,21 +202,39 @@ try {
     const reportPath = join(root, 'report.md');
     await treeFile.click({ button: 'right' });
     await menu.getByRole('menuitem', { name: 'Edit file', exact: true }).click();
-    const editor = page.getByRole('dialog', { name: 'Edit file' });
+    const editor = page.getByRole('form', { name: 'File source editor' });
     const input = editor.getByRole('textbox', { name: 'File contents' });
     await input.waitFor();
     assert.equal(await input.inputValue(), markdown);
     await input.fill('# Updated report\n\nSaved from the file tree.\n');
-    const editorBounds = (await editor.boundingBox())!, editorBody = (await input.boundingBox())!;
-    assert.ok(editorBounds.x > 20 && editorBounds.y > 20 && editorBody.height >= 350, 'the editor is centered and has room for source code');
+    const pane = page.locator('.yard-file-browser-document:visible');
+    const bounds = (await pane.boundingBox())!, editorBody = (await input.boundingBox())!;
+    assert.ok(editorBody.x >= bounds.x && editorBody.x + editorBody.width <= bounds.x + bounds.width + 1 && editorBody.height >= 350);
+    assert.equal(await page.getByRole('dialog', { name: 'Edit file' }).count(), 0);
+    assert.ok(await treeFile.isVisible(), 'the file tree stays visible while editing');
     await page.screenshot({ path: join(output, 'edit-file.png'), animations: 'disabled' });
-    await input.press('Control+s');
+    const showPreview = page.getByRole('button', { name: 'View preview', exact: true });
+    const showSource = page.getByRole('button', { name: 'View source', exact: true });
+    await showPreview.click();
     await editor.waitFor({ state: 'hidden' });
+    await page.getByRole('heading', { name: 'The report', exact: true }).waitFor();
+    await showSource.click();
+    assert.equal(await input.inputValue(), '# Updated report\n\nSaved from the file tree.\n');
+    await input.press('Control+s');
+    await editor.getByText('Saved', { exact: true }).waitFor();
     assert.equal(await readFile(reportPath, 'utf8'), '# Updated report\n\nSaved from the file tree.\n');
+    await showPreview.click();
     await page.getByRole('heading', { name: 'Updated report' }).waitFor();
 
     await page.getByRole('button', { name: 'Edit file', exact: true }).click();
     await input.fill('Local draft that must stay available.');
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.getByRole('button', { name: 'Close report.md tab', exact: true }).click();
+    assert.equal(await input.inputValue(), 'Local draft that must stay available.');
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.getByRole('treeitem', { name: 'large.md', exact: true }).first().click();
+    assert.equal(await input.inputValue(), 'Local draft that must stay available.');
+    assert.equal(await treeFile.getAttribute('aria-selected'), 'true');
     await writeFile(reportPath, '# Changed from outside the editor\n');
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     await editor.getByRole('alert').filter({ hasText: '源文件已变化' }).waitFor();
@@ -225,11 +243,8 @@ try {
     const draftDownload = page.waitForEvent('download');
     await editor.getByRole('button', { name: 'Save draft as…' }).click();
     assert.equal(await readFile((await (await draftDownload).path())!, 'utf8'), 'Local draft that must stay available.');
-    page.once('dialog', dialog => dialog.dismiss());
-    await page.keyboard.press('Escape');
-    await editor.waitFor();
     page.once('dialog', dialog => dialog.accept());
-    await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await editor.getByRole('button', { name: 'Discard', exact: true }).click();
     await editor.waitFor({ state: 'hidden' });
 
     const rename = page.getByRole('dialog', { name: 'Rename file' });
@@ -258,7 +273,8 @@ try {
     await page.getByRole('heading', { name: 'Changed from outside the editor' }).waitFor();
     assert.equal(await readFile(join(root, renamed), 'utf8'), '# Changed from outside the editor\n');
     await assert.rejects(readFile(reportPath), { code: 'ENOENT' });
-    result.fileEdits = { saved: true, conflictAndDraft: true, existingTargetPreserved: true, renamed, updatedTreeAndTab: true };
+    result.fileEdits = { inline: true, previewToggleKeptDraft: true, navigationProtectedDraft: true, saved: true, conflictAndDraft: true,
+      existingTargetPreserved: true, renamed, updatedTreeAndTab: true };
 
     await page.getByText('Open large report', { exact: true }).first().click();
     const documentHeading = page.getByRole('heading', { name: 'Large Markdown fixture', exact: true });

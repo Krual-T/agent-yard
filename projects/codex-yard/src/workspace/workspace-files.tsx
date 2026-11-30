@@ -1,11 +1,11 @@
-import { ChevronLeft, Files, Network, Pencil, X } from 'lucide-react';
-import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { ChevronLeft, Files, Network, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { browserAtoms, writeAtom, type WorkspaceEntry } from './host.ts';
 import { FilePathBreadcrumb } from './file-path-breadcrumb.tsx';
 import { OutputPreview } from './output-preview.tsx';
 import { outputPreview, type OutputFile } from './output-types.ts';
 import { WorkspaceFileTree, workspaceRelativePath } from './workspace-file-tree.tsx';
-import { canEditWorkspaceFile, WorkspaceFileRename, WorkspaceTextEditor } from './workspace-file-edits.tsx';
+import { canEditWorkspaceFile, WorkspaceFileRename, type FileDraftStatus } from './workspace-file-edits.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import './document-network.css';
 import './workspace-files.css';
@@ -45,17 +45,23 @@ function FileTreeSplitter({ width, maximum, resize }: { width: number; maximum: 
     }} />;
 }
 
-export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt }: {
+export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave }: {
   root: string; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
   reveal?: number;
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
+  registerLeave?(guard: () => boolean): () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [selectedFile, setSelectedFile] = useState<OutputFile>();
   const file = controlledFile ?? selectedFile;
-  const [mutation, setMutation] = useState<{ type: 'edit' | 'rename'; file: OutputFile }>();
+  const [editRequest, setEditRequest] = useState<{ path: string }>();
+  const [renaming, setRenaming] = useState<OutputFile>();
   const [renamed, setRenamed] = useState<{ from: string; file: OutputFile }>();
-  const [previewVersion, refreshPreview] = useState(0);
+  const status = useRef<FileDraftStatus>('clean');
+  const reportStatus = useCallback((value: FileDraftStatus) => { status.current = value; }, []);
+  const allowLeave = useCallback(() => status.current === 'clean'
+    || status.current === 'dirty' && window.confirm('Discard unsaved changes?'), []);
+  useLayoutEffect(() => registerLeave?.(allowLeave), [registerLeave, allowLeave]);
   const [input, setInput] = useState(initialQuery), [query, setQuery] = useState(initialQuery);
   const [network, setNetwork] = useState(false), [networkDirectory, setNetworkDirectory] = useState<string>();
   const [directory, setDirectory] = useState('');
@@ -76,13 +82,21 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
     setAvailable(element.clientWidth); observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  function openFile(value: OutputFile) {
+  function selectFile(value: OutputFile) {
     if (onSelectFile) onSelectFile(value); else setSelectedFile(value);
     setNetwork(false);
     if (narrow) setTreeVisibility(undefined);
   }
+  function openFile(value: OutputFile) {
+    if (file?.path !== value.path) {
+      if (!allowLeave()) return false;
+      setEditRequest(undefined);
+    }
+    selectFile(value);
+    return true;
+  }
   function activate(entry: WorkspaceEntry) {
-    openFile({ path: root.replace(/\/+$/, '') + '/' + entry.path, name: entry.name, preview: outputPreview(entry.name) });
+    return openFile({ path: root.replace(/\/+$/, '') + '/' + entry.path, name: entry.name, preview: outputPreview(entry.name) });
   }
   function openNetwork() {
     setNetworkDirectory(directory); setNetwork(true);
@@ -98,9 +112,9 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
     <div className="yard-file-browser-panes">
       {!file && <header className="yard-file-toolbar"><span title={root}>{root.split('/').filter(Boolean).at(-1) || '/'}</span>{actions}</header>}
       <div className="yard-file-browser-document">
-        {file ? <OutputPreview key={previewVersion} file={file} hostId={hostId} openFile={openLinkedFile ?? openFile} openPage={openPage} appendPrompt={appendPrompt}
-          actions={<>{editable && <button type="button" aria-label="Edit file" title="Edit file"
-            onClick={() => setMutation({ type: 'edit', file })}><Pencil size={16} aria-hidden="true" /></button>}{actions}</>}
+        {file ? <OutputPreview file={file} hostId={hostId} openFile={openLinkedFile ?? openFile} openPage={openPage} appendPrompt={appendPrompt}
+          edit={editable ? { root, request: editRequest, onStatus: reportStatus } : undefined}
+          actions={actions}
           navigation={<FilePathBreadcrumb root={root} file={file} hostId={hostId} openFile={openFile} />} /> :
           <div className="yard-file-empty"><Files size={24} aria-hidden="true" /><p>Select a file to open it</p></div>}
       </div>
@@ -117,7 +131,8 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
           {query && <button type="button" aria-label="Clear file search" title="Clear file search" onClick={() => { setInput(''); setQuery(''); }}><X size={14} aria-hidden="true" /></button>}
         </form>
         <WorkspaceFileTree key={hostId + ':' + root} root={root} hostId={hostId} query={query} activePath={file?.path}
-          renamed={renamed} editFile={file => setMutation({ type: 'edit', file })} renameFile={file => setMutation({ type: 'rename', file })}
+          renamed={renamed} editFile={value => { if (openFile(value)) setEditRequest({ path: value.path }); }}
+          renameFile={value => { if (value.path !== file?.path || allowLeave()) setRenaming(value); }}
           openFile={activate} selectDirectory={path => { const relative = workspaceRelativePath(root, path); if (relative) setDirectory(relative); }} />
       </aside>
     </div>
@@ -127,15 +142,10 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
       {networkDirectory !== undefined && <Suspense fallback={<p role="status">Loading…</p>}><DocumentNetwork key={hostId + ':' + root}
         root={root} directory={networkDirectory} hostId={hostId} active={network} openFile={openFile} /></Suspense>}
     </div>
-    {mutation?.type === 'edit' && <WorkspaceTextEditor file={mutation.file} hostId={hostId} root={root} close={() => setMutation(undefined)} onSave={() => {
-      if (file?.path === mutation.file.path) refreshPreview(value => value + 1);
-      else openFile(mutation.file);
-      setMutation(undefined);
-    }} />}
-    {mutation?.type === 'rename' && <WorkspaceFileRename file={mutation.file} hostId={hostId} root={root} close={() => setMutation(undefined)} onRename={value => {
-      setRenamed({ from: mutation.file.path, file: value });
-      if (file?.path === mutation.file.path) openFile(value);
-      setMutation(undefined);
+    {renaming && <WorkspaceFileRename file={renaming} hostId={hostId} root={root} close={() => setRenaming(undefined)} onRename={value => {
+      setRenamed({ from: renaming.path, file: value });
+      if (file?.path === renaming.path) { setEditRequest(undefined); selectFile(value); }
+      setRenaming(undefined);
     }} />}
   </div>;
 }

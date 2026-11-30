@@ -53,7 +53,7 @@ function parentFolders(path?: string) {
 
 function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, onDirectory, onFileMenu }: {
   paths: readonly string[]; selectedPath?: string; revealFolders: readonly string[];
-  onOpen(path: string): void; onExpand(paths: string[]): void; onDirectory(path: string): void;
+  onOpen(path: string): boolean | void; onExpand(paths: string[]): void; onDirectory(path: string): void;
   onFileMenu(event: MouseEvent | KeyboardEvent, path: string, row: HTMLElement): void;
 }) {
   const container = useRef<HTMLDivElement>(null), model = useRef<NativeTreeModel>(undefined);
@@ -74,7 +74,10 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
           const path = selection[0];
           if (!path || !tree) return;
           if (tree.getItem(path)?.isDirectory()) latest.current.onDirectory(path);
-          else if (path !== latest.current.selectedPath) latest.current.onOpen(path);
+          else if (path !== latest.current.selectedPath && latest.current.onOpen(path) === false) {
+            tree.getItem(path)?.deselect();
+            if (latest.current.selectedPath) tree.getItem(latest.current.selectedPath)?.select();
+          }
         } });
       model.current = tree;
       unsubscribe = tree.subscribe(() => {
@@ -119,7 +122,7 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
 
 export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, selectDirectory, editFile, renameFile, renamed }: {
   root: string; hostId: string; query: string; activePath?: string;
-  openFile(entry: WorkspaceEntry): void; selectDirectory(path: string): void;
+  openFile(entry: WorkspaceEntry): boolean | void; selectDirectory(path: string): void;
   editFile?(file: OutputFile): void; renameFile?(file: OutputFile): void;
   renamed?: { from: string; file: OutputFile };
 }) {
