@@ -21,9 +21,11 @@ SSH 会话若未继承用户 bus，给 `systemctl` 命令设置 `XDG_RUNTIME_DIR
 
 ## 日常读取与更新
 
-本机 RustFS 保存个人记忆快照、收藏，以及 Wiki 正文直接引用的少数精读原件与核心证据。远端项目资产留在对应服务器或业务存储；一次性截图、诊断 JSON 和临时文件验收后清理。新的个人日快照归档优先按日聚合或打包，下面介绍的是脚本现行的逐对象归档流程。数据准入见[数据放置与 Git 策略](../../wiki/decisions/lifekernel-data-placement.md#rustfs-与任务暂存)。
+本机 RustFS 保存个人记忆快照、收藏，以及 Wiki 正文直接引用的少数精读原件与核心证据。远端项目资产留在对应服务器或业务存储；一次性截图、诊断 JSON 和临时文件验收后清理。新的个人日快照归档优先按日聚合或打包。数据准入见[数据放置与 Git 策略](../../wiki/decisions/lifekernel-data-placement.md#rustfs-与任务暂存)。
 
-已归档原件、运行记录和收藏直接通过 S3 读取，默认不在仓库保留副本或磁盘索引。日采集只在 `tmp/periodic-review/daily_log/YYYY/MM/DD/` 暂存工作材料，上传核验成功后自动清理；收藏程序位于 `scripts/favorites/`。本地已撤销 `data/daily_log/` 与 `data/favorites/`。RustFS 的持久卷在上方固定目录。S3 对象 key 的 `data/...` 是存储命名，与本地是否存在同名文件无关。
+已归档原件、运行记录和收藏直接通过 S3 读取，默认不在仓库保留副本或磁盘索引。收藏程序位于 `scripts/favorites/`。本地已撤销 `data/daily_log/` 与 `data/favorites/`。RustFS 的持久卷在上方固定目录。S3 对象 key 的 `data/...` 是存储命名，与本地是否存在同名文件无关。
+
+新周期只写 `data/daily_log/YYYY/MM/DD/summary.md`（日摘要）及 `data/weekly_review/YYYY/YYYY-Www/`（周简报和通知回执）。日采集材料只在私有临时目录使用，运行结束清理，不上传零散原件。正式周复盘本人收尾后写 Wiki。见[周复盘流程](../../.agents/skills/memory-pack/periodic-review/references/instance-automation.md)。
 
 Wiki 正文和 `sources[].resource` 对同一原件使用相同的 `s3://lifekernel/<key>`；需要固定历史版本时保留 `?versionId=...`。路径中的空格、`#`、`?` 等用 URI 编码，工具返回的地址可以直接复用。Wiki 页面之间继续使用相对链接。凭据与 endpoint 从本机配置读取，Wiki 不保存密码或短期签名链接，也不依赖额外的本机网页入口。
 
@@ -57,7 +59,7 @@ node scripts/favorites/sync.mjs query 'PDF'
 
 周期复盘按实例需要使用这些存取命令；来源已有可读入口时可直接引用，无需先归档。保留原件时，核实远端内容可回读后再按实例规则清理临时副本，上传命令成功不代表整个工作目录都可删除。存储失败需如实报告，不作为空来源或重采历史的依据。
 
-本实例已选择自动日报归档：只上传 facts、review 或 latest 实际引用的 sealed run，未完成 `.incomplete` 与没有消费者的重复实验不整包归档；此前一次性迁移补存了 11 个旧 sealed run，范围见[实施记录](../../wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。正文及个人复盘在 `wiki/journal/`，原件和运行记录在 S3 的 `data/daily_log/`。收藏的版本发布、离线使用与故障恢复见[收藏说明](../favorites/README.md)。
+以下归档契约仅用于回查既有封存报告，不是新的定时日摘要流程。旧流程只上传 facts、review 或 latest 实际引用的 sealed run；此前一次性迁移补存了 11 个旧 sealed run，范围见[实施记录](../../wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。旧正文和 S3 对象地址保留原样。收藏的版本发布、离线使用与故障恢复见[收藏说明](../favorites/README.md)。
 
 ## 本地工作材料与清理
 

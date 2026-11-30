@@ -1,8 +1,8 @@
 [Unit]
-Description=Generate the previous natural day's LifeKernel report at 03:00
+Description=Publish the closed LifeKernel day to RustFS without notification
 
 [Timer]
-OnCalendar=*-*-* 03:00:00
+OnCalendar=*-*-* 23:31:00 Asia/Shanghai
 Persistent=true
 AccuracySec=1min
 Unit=lifekernel-report@day.service

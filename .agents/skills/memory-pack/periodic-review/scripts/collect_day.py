@@ -284,6 +284,34 @@ def run_checked(command: list[str]) -> None:
         raise RuntimeError(f"command failed ({result.returncode}): {' '.join(command)}")
 
 
+def collect_feishu(raw_dir: Path, drafts_dir: Path, config_dir: Path, profile: str,
+                   start: datetime, end: datetime, *, friday_context: date | None = None) -> None:
+    sources = Path(__file__).resolve().parents[1] / "sources/feishu"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    run_checked([
+        sys.executable, str(sources / "export_raw.py"),
+        "--profile", profile, "--timezone", "Asia/Shanghai",
+        *[arg for kind in ("groups", "contacts", "docs", "tasks", "calendar", "meetings", "minutes")
+          for arg in ("--include", kind)],
+        "--start", start.isoformat(), "--end", end.isoformat(),
+        "--output-dir", str(raw_dir), "--config-dir", str(config_dir),
+    ])
+    if friday_context is not None:
+        context = json.loads((sources / "weekly-context.json").read_text(encoding="utf-8"))
+        run_checked([
+            sys.executable, str(sources / "fetch_weekly_context.py"), "--profile", profile,
+            "--weekly-report-doc", context["weekly_report_doc"],
+            "--release-query", context["release_query"],
+            "--release-keywords", context["release_keywords"],
+            "--release-offset-days", context["release_offset_days"],
+            "--week-start", (friday_context - timedelta(days=4)).isoformat(),
+            "--week-end", (friday_context + timedelta(days=1)).isoformat(),
+            "--output-dir", str(raw_dir),
+        ])
+    run_checked([sys.executable, str(sources / "extract_drafts.py"),
+                 "--raw-dir", str(raw_dir), "--output-dir", str(drafts_dir)])
+
+
 def copy_reused_feishu(project: Path, manifest_path: Path, manifest: dict, staging: Path) -> None:
     """Reuse only the original Feishu snapshot in the new collection transaction."""
     if not archived_resource(project, manifest_path):
@@ -494,50 +522,14 @@ def main() -> int:
     raw_dir = staging / "raw"
     drafts_dir = staging / "drafts"
     raw_dir.mkdir(parents=True)
-    feishu_sources = Path(__file__).resolve().parents[1] / "sources/feishu"
     started_at = now.isoformat()
 
     try:
         if reused is not None:
             copy_reused_feishu(project_root, reuse_path, reused, staging)
         else:
-            run_checked(
-                [
-                    sys.executable, str(feishu_sources / "export_raw.py"),
-                    "--profile", args.lark_profile,
-                    "--timezone", "Asia/Shanghai",
-                    *[argument for kind in ("groups", "contacts", "docs", "tasks", "calendar", "meetings", "minutes")
-                      for argument in ("--include", kind)],
-                    "--start", start.isoformat(), "--end", end.isoformat(),
-                    "--output-dir", str(raw_dir), "--config-dir", str(config_dir),
-                ]
-            )
-        if reused is None and target.weekday() == 4:
-            weekly_context = json.loads((feishu_sources / "weekly-context.json").read_text(encoding="utf-8"))
-            run_checked(
-                [
-                    sys.executable,
-                    str(feishu_sources / "fetch_weekly_context.py"),
-                    "--profile", args.lark_profile,
-                    "--weekly-report-doc", weekly_context["weekly_report_doc"],
-                    "--release-query", weekly_context["release_query"],
-                    "--release-keywords", weekly_context["release_keywords"],
-                    "--release-offset-days", weekly_context["release_offset_days"],
-                    "--week-start",
-                    (target - timedelta(days=4)).isoformat(),
-                    "--week-end",
-                    (target + timedelta(days=1)).isoformat(),
-                    "--output-dir",
-                    str(raw_dir),
-                ]
-            )
-        if reused is None:
-            run_checked(
-                [
-                    sys.executable, str(feishu_sources / "extract_drafts.py"),
-                    "--raw-dir", str(raw_dir), "--output-dir", str(drafts_dir),
-                ]
-            )
+            collect_feishu(raw_dir, drafts_dir, config_dir, args.lark_profile, start, end,
+                           friday_context=target if target.weekday() == 4 else None)
         supplemental_paths = stage_supplements(project_root, day_root, staging,
                                                reuse_path if reused is not None else None)
     except Exception as exc:

@@ -20,7 +20,6 @@ PERSONAL_QUERY_CASES = (
     ("bb 指谁", "people/deng-caifang.md"),
     ("我的生日习惯是什么", "identity/tang-shaokun.md"),
     ("Fayu 实习对谁保密", "decisions/fayu-internship-disclosure-boundary.md"),
-    ("蓝藻项目是什么，我负责什么", "projects/cyanobacteria-water-bloom-vision.md"),
 )
 
 GENERAL_QUERY_CASES = (
@@ -60,6 +59,13 @@ class WikiMemoryQueryTests(unittest.TestCase):
             with self.subTest(query=query):
                 result = self.top_result(query)
                 self.assertEqual(result["path"], expected_path)
+
+    def test_project_overview_and_responsibility_evidence_remain_retrievable(self) -> None:
+        payload = query_index(WIKI_ROOT, "蓝藻项目是什么，我负责什么", limit=2)
+        self.assertEqual({row["path"] for row in payload["results"]}, {
+            "projects/cyanobacteria-water-bloom-vision.md",
+            "projects/cyanobacteria/history/project-context-202608-202611.md",
+        })
 
     def test_unrelated_person_names_do_not_reuse_tang_shaokun_relationship(self) -> None:
         for query in THIRD_PARTY_RELATION_NEGATIVE_CASES:

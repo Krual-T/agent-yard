@@ -21,10 +21,21 @@ description: "使用 OKF Wiki 保存和检索长期、短期记忆，维护 AGEN
 wiki-retrieval query "需要回想的主题" --wiki-root wiki --include-draft --limit 3 --format text
 ```
 
+LifeKernel 默认检索常青知识层：`identity/`、`infrastructure/`、`projects/`、`topics/`、`decisions/`、`ideas/`、`people/`、`sources/`。项目过程证据优先沿 `projects/` 页的链接下钻；`journal/experiments/`、`investigations/`、`reviews/`、`delivery/` 仍保留完整索引。
+
+找周复盘、历史日报或证据时显式选范围。路径相对 `wiki/`；`--include-journal` 将整个 `journal/` 加到默认范围，`--path-prefix` 只搜索指定目录或页面：
+
+```bash
+wiki-retrieval query "项目交付" --wiki-root wiki --include-journal
+wiki-retrieval query "项目交付" --wiki-root wiki --path-prefix journal/weeks/2026/2026-W48
+```
+
+`wiki/log.md` 和 `wiki/journal/log.md` 是保留的历史流水，直接读文件即可，不参与检索或接收新条目。
+
 根据上下文选择候选，读取问题所需的原文。以下命令中的路径换成实际查询命中的页面：
 
 ```bash
-wiki-retrieval get notes/example.md --wiki-root wiki --level l2 --format text
+wiki-retrieval get projects/example.md --wiki-root wiki --level l2 --format text
 ```
 
 工具做本地词法检索，查询时自动同步派生索引；`--include-draft` 让未整理完的记忆也能被找到，追查废弃记录时另加 `--include-deprecated`。示例中的结果数量可按问题调整；候选用于定位，结论回到原文及其状态、日期和来源。必要时调整关键词、沿 `wiki/index.md` 浏览或用 `rg` 补查。
@@ -53,7 +64,7 @@ LifeKernel 按内容用途保存：`sources/` 是精读论文、技术书和深�
 
 ## 定期归档
 
-LifeKernel 复用[既有周期复盘](../periodic-review/AGENTS.md#wiki整理)：每天接续未完成材料；每周检查未完成 ingest、项目流水和实验结论；每月归档已有明确结项依据的项目。移动项目入口及专属正文到 `projects/archive/<项目>/`，修复入链、来源和导航，在当次 journal 记录范围与恢复入口。sources、topics、journal 各自保留权威位置。
+LifeKernel 在[每周人工复盘](../periodic-review/AGENTS.md#wiki整理)中接续未完成 ingest、提炼项目和实验结论。明确结项的项目按需归档：移动项目入口及专属正文到 `projects/archive/<项目>/`，修复入链、来源和导航，在相关复盘或项目页记录恢复入口。sources、topics、journal 各自保留权威位置。静默日摘要不触发 Wiki 整理。
 
 按日期定位候选，按完成依据决定归档；保留进行中、待聊和取证失败的现场。原件继续留在 RustFS，暂存清理以原件回读和正文保存成功为条件。对象版本保留政策另按已授权范围执行。
 

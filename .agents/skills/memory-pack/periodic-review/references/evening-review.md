@@ -1,10 +1,12 @@
-# 个人复盘与续聊
+# 历史个人复盘与续聊
+
+这里仅用于回读或经本人明确要求接续已有历史记录。常规日任务改用[静默日摘要](instance-day-automation.md)，新周复盘按[周流程](instance-automation.md)执行；不按本页新建日期或发送日邀请。
 
 ## 恢复记录
 
 先按当前对话和 Wiki 中的接续位置确定目标日期；用户指定日期优先，跨午夜继续原日期。用户只说“继续”时先找已有草稿和本人补充，不能用最新日期覆盖尚未聊完的日期。来源与日期仍无法区分时才澄清。
 
-在项目根用 `uv run .agents/skills/memory-pack/periodic-review/scripts/daily_review.py show --date D` 恢复日状态。返回 `document` 时读取该 Wiki 页；返回 `review.brief` 时按下方历史流程读取原 brief 和 reflection。尚无状态时用 `plan --date D` 取得日期、窗口和文档路径，按每日准备写草稿；普通手动跨日回顾可直接使用合适的 Wiki Note，无须补建逐日状态。
+在项目根用 `uv run .agents/skills/memory-pack/periodic-review/scripts/daily_review.py show --date D` 恢复日状态。返回 `document` 时读取该 Wiki 页；返回 `review.brief` 时按下方历史流程读取原 brief 和 reflection。没有历史状态时直接阅读已有材料，不补建逐日状态。
 
 ## 分析与交流
 
@@ -14,7 +16,7 @@
 
 新 Wiki 复盘在同一 `review.md` 中及时保存本人补充、更正和选择，保留实际陈述时间与真实 `conversation://` 来源。事实、助手分析、本人反馈和已采纳改进明确归因。记下下次接续位置，不把沉默或离开写成收尾。可复用的方法更新已有主题 Wiki，复盘页引用该处。
 
-## 新 Wiki 复盘的收尾
+## 已有历史 Wiki 草稿的收尾
 
 本人明确表示可以写、聊完了，或直接要求报告后执行：
 
@@ -46,6 +48,6 @@
 
 日待聊状态与通知回执仍在 S3 `review/manifest.json`，只读恢复失败时停止相关状态写入，不把不可读当成尚未准备。新 Wiki 复盘引用 `document`，历史模式引用 run 和 brief；两种模式都使用同一每日通知幂等键。
 
-通知沿用实际 AGENTS 中的既有授权，通过 `daily_review.py notify --date D` 向 work-report 身份表登记的本人发送。实际发送前读取 lark-suite 的对应说明。只发准备状态和返回提示，不发报告正文或原件；失败保留可重试状态，已成功的不重发。验证任务只 dry-run 或使用隔离存储，不触发真实通知。
+旧日通知回执按原路径回读。是否重发历史消息由本人逐次确认；新日任务不使用 `daily_review.py notify`。
 
 原件、run 与归档清单遵守 [存储入口](../../../../../scripts/rustfs/README.md)，正式 Wiki 内容与本人补充进入 Git。当前日期等待本人不阻塞新日期；不自动收尾、不循环等待。

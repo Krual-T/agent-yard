@@ -870,23 +870,19 @@ class AutomationContractTests(unittest.TestCase):
         self.assertIn("editorial review of Tang Shaokun's personal day", daily_prompt)
         self.assertIn("not required questions", daily_prompt)
 
-    def test_runner_serializes_and_requires_clean_report_scope(self) -> None:
+    def test_runner_routes_only_scheduled_summary_and_weekly_review(self) -> None:
         runner = (SCRIPTS / "run_codex_automation.sh").read_text(encoding="utf-8")
-        self.assertIn("lifekernel-report.lock", runner)
-        self.assertIn("flock 9", runner)
-        self.assertIn("git status --porcelain=v1 --untracked-files=all -- wiki/journal", runner)
-        self.assertNotIn("-- wiki/journal data/daily_log", runner)
-        self.assertIn("report Agent did not create a Git commit", runner)
-        self.assertIn("report Agent left uncommitted files", runner)
+        self.assertIn('review_cycle.py" "report-$PERIOD"', runner)
+        self.assertIn("month|year) exit 0", runner)
+        self.assertNotIn("git commit", runner)
+        self.assertNotIn("finalize_period.py", runner)
 
-    def test_systemd_service_allows_git_metadata_writes(self) -> None:
+    def test_systemd_service_keeps_wiki_and_git_read_only(self) -> None:
         service = (
             SCRIPTS.parent / "assets" / "systemd" / "lifekernel-report@.service"
         ).read_text(encoding="utf-8")
-        writable = [path for line in service.splitlines() if line.startswith("ReadWritePaths=")
-                    for path in line.split("=", 1)[1].split()]
-        git_path = "%h/Projects/LifeKernel/.git"
-        self.assertTrue(any(git_path == path or git_path.startswith(path.rstrip("/") + "/") for path in writable))
+        readonly = next(line.split("=", 1)[1].split() for line in service.splitlines() if line.startswith("ReadOnlyPaths="))
+        self.assertEqual(set(readonly), {"%h/Projects/LifeKernel/.git", "%h/Projects/LifeKernel/wiki"})
 
 
 class AggregationCleanupTests(unittest.TestCase):
@@ -906,6 +902,9 @@ class AggregationCleanupTests(unittest.TestCase):
                                           "analysis_output": str(self.analysis)}))
 
     def test_finalization_cleans_only_after_validation_succeeds(self):
+        logs = (self.project / "wiki/log.md", self.bundle / "log.md")
+        for path in logs:
+            path.write_bytes(b"# Historical log\n\n## 2026-10-01\n\n* Imported\n")
         argv = ["finalize_period.py", "--bundle", str(self.bundle), "--facts", str(self.facts),
                 "--analysis", str(self.analysis), "--inputs", str(self.inputs)]
         with patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO), \
@@ -915,10 +914,12 @@ class AggregationCleanupTests(unittest.TestCase):
         with patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO), \
                 patch.object(finalize_period, "validate_bundle", return_value=([], [])), \
                 patch.object(finalize_period, "render_report", return_value="synthetic.html"), \
-                patch.object(finalize_period, "update_log"), patch.object(finalize_period, "rebuild_indexes"):
+                patch.object(finalize_period, "rebuild_indexes"):
             self.assertEqual(finalize_period.main(), 0)
         self.assertFalse(self.inputs.exists())
         self.assertFalse(self.inputs.parent.exists())
+        for path in logs:
+            self.assertEqual(path.read_bytes(), b"# Historical log\n\n## 2026-10-01\n\n* Imported\n")
 
     def test_cleanup_preserves_a_newer_preparation_and_rejects_unrelated_inputs(self):
         newer = self.inputs.parent.parent / "newer/inputs.json"

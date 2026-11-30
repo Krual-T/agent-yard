@@ -32,12 +32,20 @@ instance's virtual environment instead of replacing a user-level command.
 The command and distribution are named `wiki-retrieval`; the source directory,
 Python module `okf_retrieval`, and existing configuration name are unchanged.
 
-An optional `.okf-retrieval.yaml` can add frontmatter dot paths to the search
-corpus or L1 overview:
+An optional `.okf-retrieval.yaml` can set the default query scope and add
+frontmatter dot paths to the search corpus or L1 overview:
 
 ```yaml
 searchable_frontmatter:
   - x-example.card.current
 l1_frontmatter:
   - x-example.card.current
+default_path_prefixes:
+  - projects
+  - topics
 ```
+
+Without `default_path_prefixes`, queries search all indexed concepts.
+`--include-journal` adds `journal/` to a configured scope; `--path-prefix journal/weeks`
+replaces it with an explicit directory or exact file. All concepts remain indexed
+and readable with `get`. Reserved logs and indexes are never search results.

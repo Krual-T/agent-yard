@@ -1,8 +1,8 @@
 [Unit]
-Description=Generate the LifeKernel work-week report on Saturday at 10:00
+Description=Prepare the Monday-through-Sunday LifeKernel review and invite the user once
 
 [Timer]
-OnCalendar=Sat *-*-* 10:00:00
+OnCalendar=Sun *-*-* 23:55:00 Asia/Shanghai
 Persistent=true
 AccuracySec=1min
 Unit=lifekernel-report@week.service

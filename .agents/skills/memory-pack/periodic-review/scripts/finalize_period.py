@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate generated period concepts, rebuild indexes, and update the OKF log."""
+"""Validate generated period concepts and rebuild indexes."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 
 from render_reports import render_report
-from report_common import (RESERVED_DIRECTORIES, RESERVED_MARKDOWN, load_json, now_local,
+from report_common import (RESERVED_DIRECTORIES, RESERVED_MARKDOWN, load_json,
                            parse_frontmatter, resolve_stored_path)
 from validate_bundle import validate_bundle
 from daily_storage import TMP_ROOT
@@ -83,23 +83,6 @@ def rebuild_indexes(bundle: Path) -> None:
         (directory / "index.md").write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
 
-def update_log(bundle: Path, facts: Path, analysis: Path) -> None:
-    log_path = bundle / "log.md"
-    heading = f"## {now_local().date().isoformat()}"
-    facts_link = facts.relative_to(bundle).as_posix()
-    analysis_link = analysis.relative_to(bundle).as_posix()
-    facts_data, _ = parse_frontmatter(facts)
-    entry = f"* **Update**: Generated [{facts_data.get('title', facts.stem)}]({facts_link}) and [analysis]({analysis_link})."
-    text = log_path.read_text(encoding="utf-8") if log_path.exists() else "# LifeKernel Knowledge Update Log\n"
-    if heading in text:
-        before, after = text.split(heading, 1)
-        text = before + heading + "\n" + entry + after
-    else:
-        first_line, _, rest = text.partition("\n")
-        text = first_line + "\n\n" + heading + "\n" + entry + "\n\n" + rest.lstrip()
-    log_path.write_text(text.rstrip() + "\n", encoding="utf-8")
-
-
 def checked_period_inputs(bundle: Path, facts: Path, analysis: Path, manifest: Path) -> Path:
     """Bind cleanup to the exact prepared input used by this report transaction."""
     project = bundle.parent.parent if bundle.name in {"journal", "logs"} and bundle.parent.name == "wiki" else bundle.parent
@@ -151,7 +134,6 @@ def main() -> int:
     for warning in warnings:
         print(f"WARNING: {warning}")
     visual = render_report(bundle, analysis)
-    update_log(bundle, facts, analysis)
     rebuild_indexes(bundle)
     all_errors, all_warnings = validate_bundle(bundle)
     for warning in all_warnings:

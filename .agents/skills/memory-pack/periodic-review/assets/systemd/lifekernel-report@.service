@@ -6,14 +6,12 @@ After=network-online.target
 [Service]
 Type=oneshot
 WorkingDirectory=%h/Projects/LifeKernel
-Environment=LIFEKERNEL_EXTERNAL_SANDBOX=systemd
 ExecStart=%h/Projects/LifeKernel/.agents/skills/memory-pack/periodic-review/scripts/run_codex_automation.sh %i
 TimeoutStartSec=3h
 Nice=10
 ProtectSystem=strict
-# Wiki navigation atomically replaces AGENTS.md through a temporary file in the repository root.
-# Reports, evidence, Git metadata and that root-level replacement require this repository to be writable.
 ReadWritePaths=%h/Projects/LifeKernel %h/.cache/uv %h/.codex
+ReadOnlyPaths=%h/Projects/LifeKernel/wiki %h/Projects/LifeKernel/.git
 PrivateTmp=true
 NoNewPrivileges=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

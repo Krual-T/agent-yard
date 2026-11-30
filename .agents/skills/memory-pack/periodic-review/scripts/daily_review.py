@@ -196,8 +196,30 @@ def notification_text(state: dict) -> str:
             "我们先聊聊这段经历，等你说聊完了，我再完成复盘记录。今晚没空也可以之后再聊。")
 
 
-def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -> dict:
+def send_invitation(project: Path, message: str, idempotency_key: str, *, dry_run=False) -> dict:
     from collect_day import periodic_report_account, verify_lark_identity
+    accounts = project / "feishu/身份/accounts.yaml"
+    _, account = periodic_report_account(accounts, None)
+    command = ["lark-cli", "--profile", account["lark_profile"], "im", "+messages-send",
+               "--as", "bot", "--user-id", account["open_id"], "--text", message,
+               "--idempotency-key", idempotency_key, "--format", "json"]
+    if dry_run:
+        return {"command": command, "recipient": account["display_name"], "sent": False}
+    verify_lark_identity(accounts, account["lark_profile"])
+    response = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    if response.returncode:
+        raise ValueError(f"Feishu invitation failed (exit {response.returncode}); notification remains unsent")
+    payload = json.loads(response.stdout)
+    if payload.get("ok") is False or payload.get("code", 0) != 0:
+        raise ValueError("Feishu invitation failed; notification remains unsent")
+    message_id = payload.get("data", payload).get("message_id")
+    if not message_id:
+        raise ValueError("Feishu response lacks message_id; retry with the same idempotency key")
+    return {"sent_at": now_local().isoformat(), "message_id": message_id,
+            "profile": account["lark_profile"], "recipient": account["open_id"], "as": "bot"}
+
+
+def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -> dict:
     with locked_review(bundle, target) as directory:
         state = read_review(bundle, target)
         if not state or state["state"] != "awaiting_user":
@@ -210,26 +232,11 @@ def notify_review(project: Path, bundle: Path, target: date, *, dry_run=False) -
         else:
             load_evidence(project, bundle, target, resolve_stored_path(project, state["evidence_manifest"]))
             read_brief(directory, state)
-        account_key, account = periodic_report_account(project / "feishu/身份/accounts.yaml", None)
-        command = ["lark-cli", "--profile", account["lark_profile"], "im", "+messages-send",
-                   "--as", "bot", "--user-id", account["open_id"],
-                   "--text", notification_text(state), "--idempotency-key", f"lk-review-{target.isoformat()}",
-                   "--format", "json"]
+        receipt = send_invitation(project, notification_text(state), f"lk-review-{target.isoformat()}",
+                                  dry_run=dry_run)
         if dry_run:
-            return {"command": command, "recipient": account["display_name"], "sent": False}
-        verify_lark_identity(project / "feishu/身份/accounts.yaml", account["lark_profile"])
-        response = subprocess.run(command, capture_output=True, text=True, timeout=60)
-        if response.returncode:
-            raise ValueError(f"Feishu invitation failed (exit {response.returncode}); notification remains unsent")
-        payload = json.loads(response.stdout)
-        if payload.get("ok") is False or payload.get("code", 0) != 0:
-            raise ValueError("Feishu invitation failed; notification remains unsent")
-        data = payload.get("data", payload)
-        message_id = data.get("message_id")
-        if not message_id:
-            raise ValueError("Feishu response lacks message_id; retry with the same idempotency key")
-        state["notification"] = {"sent_at": now_local().isoformat(), "message_id": message_id,
-                                 "profile": account["lark_profile"], "recipient": account["open_id"], "as": "bot"}
+            return receipt
+        state["notification"] = receipt
         save_review(directory, state)
         return state["notification"]
 

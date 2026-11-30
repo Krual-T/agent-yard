@@ -61,7 +61,9 @@ def build_parser() -> argparse.ArgumentParser:
     query_parser.add_argument("query")
     _add_wiki_root(query_parser)
     query_parser.add_argument("--limit", type=int, default=5)
-    query_parser.add_argument("--path-prefix")
+    query_parser.add_argument("--path-prefix", help="Search only this Wiki-relative path or directory")
+    query_parser.add_argument("--include-journal", action="store_true",
+                              help="Add journal/ to the configured default scope")
     query_parser.add_argument("--type", dest="concept_type")
     query_parser.add_argument("--include-draft", action="store_true")
     query_parser.add_argument("--include-deprecated", action="store_true")
@@ -96,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.query,
                 limit=args.limit,
                 path_prefix=args.path_prefix,
+                include_journal=args.include_journal,
                 concept_type=args.concept_type,
                 include_draft=args.include_draft,
                 include_deprecated=args.include_deprecated,

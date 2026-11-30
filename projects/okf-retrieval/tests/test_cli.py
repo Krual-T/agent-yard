@@ -82,6 +82,39 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("invalid Wiki path", error)
 
+    def test_configured_default_scope_keeps_journal_available_only_on_request(self) -> None:
+        evergreen = ("identity", "infrastructure", "projects", "topics",
+                     "decisions", "ideas", "people", "sources")
+        (self.wiki / ".okf-retrieval.yaml").write_text(
+            "default_path_prefixes:\n" + "".join(f"  - {part}\n" for part in evergreen),
+            encoding="utf-8",
+        )
+        evergreen_pages = {f"{part}/entry.md" for part in evergreen}
+        journal_pages = {f"journal/{part}/entry.md" for part in
+                         ("days", "weeks", "months", "experiments", "investigations", "reviews", "delivery")}
+        for name in evergreen_pages | journal_pages | {"projects-old/entry.md", "Projects/other.md"}:
+            path = self.wiki / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(PAGE, encoding="utf-8")
+        for path in ("log.md", "journal/log.md"):
+            (self.wiki / path).write_text("# 火星恢复\n\n## 2026-11-29\n\n火星恢复\n", encoding="utf-8")
+
+        def query(*flags):
+            code, stdout, error = self.invoke(["query", "火星恢复", "--limit", "50", *flags], cwd=self.project)
+            self.assertEqual((code, error), (0, ""))
+            result = json.loads(stdout)
+            return {item["path"] for item in result["results"]}, result["trace"][1]["candidate_count"]
+
+        self.assertEqual(query(), (evergreen_pages, len(evergreen_pages)))
+        self.assertEqual(query("--include-journal"),
+                         (evergreen_pages | journal_pages, len(evergreen_pages | journal_pages)))
+        self.assertEqual(query("--path-prefix", "journal/weeks"), ({"journal/weeks/entry.md"}, 1))
+        self.assertEqual(query("--include-journal", "--path-prefix", "journal/days/entry.md"),
+                         ({"journal/days/entry.md"}, 1))
+        code, stdout, _ = self.invoke(["get", "journal/experiments/entry.md", "--level", "l2"], cwd=self.project)
+        self.assertEqual(code, 0)
+        self.assertIn("恢复正文", stdout)
+
     def test_version(self) -> None:
         with self.assertRaises(SystemExit) as exit_context:
             self.invoke(["--version"])

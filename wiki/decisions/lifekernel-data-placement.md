@@ -80,7 +80,8 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 | --- | --- | --- |
 | 小型、持续有用、难以可靠重建、需要跨设备恢复或审计 | 对应业务目录 | 进入 |
 | 长期与短期记忆，包括知识、经历、感受、灵感和工作状态 | `wiki/` | 进入 |
-| 周期报告采用的原始证据、中间提取结果、运行清单与状态 | 对象存储 `data/daily_log/YYYY/MM/DD/`；上传前仅在 `tmp/periodic-review/daily_log/YYYY/MM/DD/` 暂存 | 不进入；Wiki facts/analysis/reflection 单独维护 |
+| 静默日摘要、每周复盘简报和通知回执 | RustFS `data/daily_log/YYYY/MM/DD/summary.md` 与 `data/weekly_review/YYYY/YYYY-Www/`；新日采集原件仅临时使用，不上传散件 | 不进入；本人收尾后的 `wiki/journal/weeks/YYYY/YYYY-Www/review.md` 和常青更新按 Wiki 规则处理 |
+| 历史封存报告的原始证据、运行清单与状态 | 保留对象存储 `data/daily_log/YYYY/MM/DD/` 下既有归档与引用 | 不进入；旧 facts/analysis/reflection 保留 |
 | 模块构建产物 | 所属模块的忽略目录，如 `dsh-extensions/.artifacts/` | 不进入 |
 | 实验室附件和外部项目材料 | `projects/lab/` 或对应外部事实源 | 不重复进入 |
 | 一次性任务工作区 | `tmp/` 或 `mktemp -d` | 不进入，任务结束清理 |
@@ -122,7 +123,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - `.venv/`、Python cache、测试 cache、IDE 和操作系统文件。
 - 通过安装或符号链接得到的 `.agents` / `.claude` 第三方 skills。
 - 飞书使用官方全局 `~/.agents/skills/lark-suite/`，入口及业务指南由官方安装与更新，第三方正文不复制进仓库；安装决定与恢复信息见[技能地图](../projects/lifekernel/skills-map.md)。
-- S3 `data/daily_log/` 下的 run manifest、latest、archive、review manifest 与提要，以及上传前在 `tmp/periodic-review/` 的暂存。review manifest 只保存状态、证据指针、对话来源和通知回执，不塞入原始聊天；本人有用补充及时进入 Wiki。
+- S3 中的日摘要、周简报和周通知回执，旧 `data/daily_log/` 中的 run manifest、latest、archive、review manifest，以及上传前的临时材料。正式周复盘中的本人补充按长期价值保存，原始聊天不复制到对象清单。
 - S3 `data/legacy/weekly_log/` 中的旧周报 raw、drafts、原始 JSON、图片和附件，以及日证据和旧 `feishu/logs/evidence/` 中的 raw-derived 内容。这些内容可能包含聊天中出现的凭据或连接串，私有仓库也不提交。旧周报证据仅供历史回查；未结束的 `.incomplete` 迁入 tmp 时保留一次性原路径链接，维持冻结原文与预算，正常 seal 后清链接。
 - 收藏平台文件、发布 manifest、旧日期快照和索引视图：已合并上传对象存储，旧快照从当前 Git 树退出，历史提交与本机迁移备份仍可恢复。
 - 生成的 HTML 看板、Codex 自动化日志和周期聚合临时输入。

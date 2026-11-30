@@ -1,3 +1,3 @@
-# 每日复盘准备定时入口
+# 静默日摘要定时入口
 
-使用 `$periodic-review`，读取该 Skill 的实际 `AGENTS.md` 和 `Registry.md`，执行其中已选择的每日复盘准备流程。时间由现有调度器触发，来源、个人要求及通知规则由 Skill 的实例文件维护。
+读取 [每日摘要流程](../skills/memory-pack/periodic-review/references/instance-day-automation.md)，在项目根执行 `bash .agents/skills/memory-pack/periodic-review/scripts/run_codex_automation.sh day`。结束后不生成到期提醒、不发飞书、不建待聊、不写 Wiki 或 Git；失败仅保留任务的错误状态。

@@ -50,8 +50,10 @@ class ClosingConnection(sqlite3.Connection):
 class Config:
     searchable_frontmatter: tuple[str, ...] = ()
     l1_frontmatter: tuple[str, ...] = ()
+    default_path_prefixes: tuple[str, ...] = ()
 
     def serialized(self) -> str:
+        # Only values that change indexed content belong in the index fingerprint.
         return json.dumps(
             {
                 "searchable_frontmatter": list(self.searchable_frontmatter),
@@ -371,10 +373,15 @@ def load_config(wiki_root: Path) -> Config:
         raise ValueError(f"{CONFIG_NAME} must contain a mapping")
     searchable = _validate_dot_paths(loaded.get("searchable_frontmatter"), "searchable_frontmatter")
     l1 = _validate_dot_paths(loaded.get("l1_frontmatter"), "l1_frontmatter")
-    unknown = sorted(set(loaded) - {"searchable_frontmatter", "l1_frontmatter"})
+    unknown = sorted(set(loaded) - {"searchable_frontmatter", "l1_frontmatter", "default_path_prefixes"})
     if unknown:
         raise ValueError(f"unknown {CONFIG_NAME} keys: {', '.join(unknown)}")
-    return Config(tuple(searchable), tuple(l1))
+    prefixes = loaded.get("default_path_prefixes", [])
+    if not isinstance(prefixes, list) or any(not isinstance(item, str) for item in prefixes):
+        raise ValueError("default_path_prefixes must be a list of Wiki-relative paths")
+    return Config(tuple(searchable), tuple(l1), tuple(dict.fromkeys(
+        _safe_filter_path(item, "default_path_prefixes") for item in prefixes
+    )))
 
 
 def _validate_dot_paths(value: Any, field: str) -> list[str]:
@@ -1010,7 +1017,7 @@ def _row_contains_subject(row: sqlite3.Row, subject: str) -> bool:
 def _safe_filter_path(value: str, field: str) -> str:
     normalized = value.replace("\\", "/").strip("/")
     path = PurePosixPath(normalized)
-    if not normalized or path.is_absolute() or ".." in path.parts:
+    if not path.parts or path.is_absolute() or ".." in path.parts:
         raise ValueError(f"invalid {field}: {value}")
     return path.as_posix()
 
@@ -1021,6 +1028,7 @@ def query_index(
     *,
     limit: int = 5,
     path_prefix: str | None = None,
+    include_journal: bool = False,
     concept_type: str | None = None,
     include_draft: bool = False,
     include_deprecated: bool = False,
@@ -1031,11 +1039,16 @@ def query_index(
         raise ValueError("limit must be at least 1")
     if trace_level not in {"summary", "full"}:
         raise ValueError("trace must be summary or full")
+    prefixes = load_config(root).default_path_prefixes
+    if path_prefix:
+        prefixes = (_safe_filter_path(path_prefix, "path-prefix"),)
+    elif include_journal and prefixes and "journal" not in prefixes:
+        prefixes += ("journal",)
     sync_index(root)
     _, database, _ = runtime_paths(root)
     tokens = query_tokens(query)
     required_relationship_subjects = relationship_subjects(query)
-    trace: list[dict[str, Any]] = [{"stage": "scope", "wiki_root": str(root)}]
+    trace: list[dict[str, Any]] = [{"stage": "scope", "wiki_root": str(root), "path_prefixes": list(prefixes)}]
     if not tokens:
         return {
             "schema_version": SCHEMA_VERSION,
@@ -1047,12 +1060,11 @@ def query_index(
         }
     filters = ["search MATCH ?"]
     parameters: list[Any] = [_fts_expression(tokens)]
-    normalized_prefix = None
-    if path_prefix:
-        normalized_prefix = _safe_filter_path(path_prefix, "path-prefix")
-        escaped_prefix = normalized_prefix.replace("!", "!!").replace("%", "!%").replace("_", "!_")
-        filters.append("(documents.path = ? OR documents.path LIKE ? ESCAPE '!')")
-        parameters.extend([normalized_prefix, escaped_prefix + "/%"])
+    if prefixes:
+        prefix_filter = "(documents.path = ? OR substr(documents.path, 1, ?) = ?)"
+        filters.append("(" + " OR ".join(prefix_filter for _ in prefixes) + ")")
+        for prefix in prefixes:
+            parameters.extend((prefix, len(prefix) + 1, prefix + "/"))
     if concept_type:
         filters.append("documents.concept_type = ?")
         parameters.append(concept_type)
@@ -1123,7 +1135,7 @@ def query_index(
             "stage": "lexical",
             "tokens": tokens,
             "candidate_count": len(rows),
-            "path_prefix": normalized_prefix,
+            "path_prefix": prefixes[0] if path_prefix else None,
             "type": concept_type,
         }
     )

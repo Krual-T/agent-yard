@@ -1,0 +1,9 @@
+default_path_prefixes:
+  - identity
+  - infrastructure
+  - projects
+  - topics
+  - decisions
+  - ideas
+  - people
+  - sources
