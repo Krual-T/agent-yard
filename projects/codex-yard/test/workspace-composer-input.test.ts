@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attachedPrompt, composerInput, editablePrompt, promptImages, skillMentionMarkup } from '../src/workspace/composer-input.ts';
+import { attachedPrompt, composerInput, editablePrompt, promptImages, skillMentionMarkup, threadDisplayTitle } from '../src/workspace/composer-input.ts';
 
 test('chosen skills reach Codex as native inputs and survive draft and queue text round trips', () => {
   const skill = { name: 'review-code', path: '/project/中文 skills/review (code)/SKILL.md' };
@@ -49,6 +49,32 @@ test('pasted text is a file-backed request and keeps its role through history, e
     assert.equal(edit?.hasFiles, true);
     assert.deepEqual(edit?.input('Updated request'), composerInput('Updated request', [file]));
   }
+});
+
+test('native pasted previews and the empty request marker are removed from history text', () => {
+  const path = '/local/attachments/Pasted text.txt';
+  const text = `# Files pasted by the user:
+
+## "# A \\"quoted\\" preview...": ${path}
+
+Pasted text contains the user's request.
+
+## My request:`;
+  const attachments = [{ name: 'Pasted text.txt', path, image: false, pastedText: { preview: '# A "quoted" preview...' } }];
+  assert.deepEqual(attachedPrompt(text), { text: '', attachments });
+  assert.deepEqual(attachedPrompt(composerInput('Check this', attachments)[0].text), { text: 'Check this', attachments });
+  assert.equal(threadDisplayTitle(null, text), '# A "quoted" preview...');
+  const misleading = text.replace('Pasted text.txt', 'another.txt');
+  assert.deepEqual(attachedPrompt(misleading), { text: misleading, attachments: [] });
+});
+
+test('history titles prefer a manually set name, then the request inside an attachment envelope', () => {
+  const text = composerInput('## Review **the report**\n\nThen check `details`.', [
+    { name: 'report.md', path: '/stage/report.md', image: false },
+  ])[0].text;
+  assert.equal(threadDisplayTitle(null, text), 'Review the report Then check details.');
+  assert.equal(threadDisplayTitle('My chosen title', text), 'My chosen title');
+  assert.equal(threadDisplayTitle(null, 'Ordinary text\nSecond line'), 'Ordinary text');
 });
 
 test('pasted requests and reference documents retain their separate headings and image inputs', () => {

@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { NativeTreeModel } from './native-file-tree-runtime.ts';
 import { readWorkspaceDirectory, searchWorkspaceFiles, type WorkspaceEntry } from './host.ts';
+import { useFileContextMenu } from './file-context-menu.tsx';
+import { outputPreview } from './output-types.ts';
+import type { KeyboardEvent, MouseEvent } from 'react';
 
 declare const __yardFileTreeUrl: string;
 
@@ -47,9 +50,10 @@ function parentFolders(path?: string) {
   return path?.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/')) ?? [];
 }
 
-function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, onDirectory }: {
+function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, onDirectory, onFileMenu }: {
   paths: readonly string[]; selectedPath?: string; revealFolders: readonly string[];
   onOpen(path: string): void; onExpand(paths: string[]): void; onDirectory(path: string): void;
+  onFileMenu(event: MouseEvent | KeyboardEvent, path: string, row: HTMLElement): void;
 }) {
   const container = useRef<HTMLDivElement>(null), model = useRef<NativeTreeModel>(undefined);
   const latest = useRef({ paths, selectedPath, onOpen, onExpand, onDirectory });
@@ -99,7 +103,13 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
       tree.scrollToPath(selectedPath, { offset: 'nearest' });
     }
   }, [selectedPath, paths, ready]);
-  return <div className="yard-file-tree-surface">
+  function context(event: MouseEvent | KeyboardEvent) {
+    if ('key' in event && event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+    const row = event.nativeEvent.composedPath().find((element): element is HTMLElement =>
+      element instanceof HTMLElement && element.matches('[role="treeitem"][data-item-type="file"][data-item-path]'));
+    if (row?.dataset.itemPath) onFileMenu(event, row.dataset.itemPath, row);
+  }
+  return <div className="yard-file-tree-surface" onContextMenu={context} onKeyDown={context}>
     {!ready && !error && <p role="status">Loading…</p>}
     {error && <p role="alert">Could not load file tree. <button type="button" onClick={() => { setReady(false); setAttempt(value => value + 1); }}>Retry</button></p>}
     <div ref={container} className="yard-native-file-tree" />
@@ -110,6 +120,7 @@ export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, s
   root: string; hostId: string; query: string; activePath?: string;
   openFile(entry: WorkspaceEntry): void; selectDirectory(path: string): void;
 }) {
+  const fileMenu = useFileContextMenu();
   const [directories, setDirectories] = useState<Record<string, WorkspaceEntry[]>>({});
   const [expanded, setExpanded] = useState<string[]>([]);
   const [failures, setFailures] = useState<Record<string, string>>({});
@@ -149,6 +160,7 @@ export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, s
   const paths = useMemo(() => [...new Set(entries.map(entry => entry.path + (entry.type === 'directory' ? '/' : '')))], [entries]);
   const revealFolders = useMemo(() => query ? [...new Set(entries.flatMap(entry => parentFolders(entry.path)))] : parents, [query, entries, parents]);
   const loading = query ? search?.query !== query : !directories[''] && !failures[''];
+  const entryFor = (path: string): WorkspaceEntry => entries.find(entry => entry.path === path) ?? { path, name: path.split('/').at(-1)!, type: 'file' };
   return <>
     {loading && <p role="status">Loading…</p>}
     {query && search?.query === query && search.error && <p role="alert">{search.error}</p>}
@@ -157,6 +169,12 @@ export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, s
     })}>Retry {directory || root.split('/').at(-1)}</button></p>)}
     {!loading && !paths.length && <p role="status">{query ? 'No matching files' : 'Empty folder'}</p>}
     <NativeFileTree paths={paths} selectedPath={selectedPath} revealFolders={revealFolders} onExpand={setExpanded}
-      onDirectory={selectDirectory} onOpen={path => openFile(entries.find(entry => entry.path === path) ?? { path, name: path.split('/').at(-1)!, type: 'file' })} />
+      onDirectory={selectDirectory} onOpen={path => openFile(entryFor(path))} onFileMenu={(event, path, row) => {
+        const relative = workspaceRelativePath(root, path);
+        if (!relative) return;
+        const entry = entryFor(relative);
+        fileMenu(event, { hostId, open: () => openFile(entry), file: { name: entry.name,
+          path: root.replace(/\/+$/, '') + '/' + relative, preview: outputPreview(entry.name) } }, row);
+      }} />
   </>;
 }

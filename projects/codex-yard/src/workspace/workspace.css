@@ -26,6 +26,21 @@
   --app-color-text-foreground-tertiary: rgb(255 255 255 / .498);
 }
 
+:root[data-theme="light"] { color-scheme: light; --yard-theme-base: #fff; --yard-theme-text: #1a1c1f; --yard-elevation: 0%; }
+:root[data-theme="dark"] { color-scheme: dark; --yard-theme-base: #181818; --yard-theme-text: #fff; --yard-elevation: 9%; }
+:root[data-theme][data-custom-theme-colors] {
+  --app-color-text-foreground: var(--yard-custom-foreground, var(--yard-theme-text));
+  --app-color-background-surface: var(--yard-custom-background, var(--yard-theme-base));
+  --app-color-background-surface-under: color-mix(in srgb, var(--app-color-background-surface), var(--app-color-text-foreground) 4%);
+  --color-background-composer-action-bar: var(--app-color-background-surface-under);
+  --color-background-control-opaque: color-mix(in srgb, var(--app-color-background-surface), var(--app-color-text-foreground) var(--yard-elevation, 0%));
+  --app-color-background-button-secondary-hover: color-mix(in srgb, var(--app-color-text-foreground) 8%, transparent);
+  --app-color-border: color-mix(in srgb, var(--app-color-text-foreground) 8%, transparent);
+  --app-color-border-light: color-mix(in srgb, var(--app-color-text-foreground) 5%, transparent);
+  --app-color-border-heavy: color-mix(in srgb, var(--app-color-text-foreground) 15%, transparent);
+  --app-color-text-foreground-tertiary: color-mix(in srgb, var(--app-color-text-foreground) 50%, transparent);
+}
+
 .yard-source-frame {
   --yard-sidebar-width: var(--yard-source-sidebar-width, 340px);
   display: flex;
@@ -43,25 +58,28 @@
 :root[data-theme="light"] .yard-source-frame { color-scheme: light; }
 :root[data-theme="dark"] .yard-source-frame { color-scheme: dark; }
 
-:root[data-theme="light"] .yard-source-nav { --yard-scrollbar-thumb: rgb(230 230 230); }
-:root[data-theme="light"] .yard-source-transcript { --yard-scrollbar-thumb: rgb(235 235 235); }
-:root[data-theme="light"] :is(.yard-source-nav, .yard-source-transcript) {
+:is(.yard-source-nav, .yard-source-transcript) {
+  --yard-scrollbar-active: #5a5a5a;
   scrollbar-color: var(--yard-scrollbar-thumb) transparent;
   scrollbar-width: thin;
 }
-/* Follow the pinned App's hover behavior for the entire scroll region. */
-@supports selector(::-webkit-scrollbar) {
-  :root[data-theme="light"] :is(.yard-source-nav, .yard-source-transcript) { scrollbar-color: auto; scrollbar-width: auto; }
-  :root[data-theme="light"] :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar { width: 8px; height: 8px; }
-  :root[data-theme="light"] :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar-track { background: transparent; }
-  :root[data-theme="light"] :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--yard-scrollbar-thumb); }
-  :root[data-theme="light"] :is(.yard-source-nav, .yard-source-transcript):hover::-webkit-scrollbar-thumb { background-color: rgb(90 90 90); }
-  /* Match the pinned App's thin scrollbar: a 6px thumb inside a 10px track. */
-  :root[data-theme="light"] .yard-source-nav::-webkit-scrollbar { width: 10px; height: 10px; }
-  :root[data-theme="light"] .yard-source-nav::-webkit-scrollbar-thumb { border: 2px solid transparent; background-clip: padding-box; }
+.yard-source-nav { --yard-scrollbar-thumb: #e6e6e6; }
+.yard-source-transcript { --yard-scrollbar-thumb: #ebebeb; }
+:root[data-theme="dark"] :is(.yard-source-nav, .yard-source-transcript) {
+  --yard-scrollbar-thumb: rgb(255 255 255 / 18%);
+  --yard-scrollbar-active: rgb(255 255 255 / 48%);
 }
-@supports not selector(::-webkit-scrollbar) {
-  :root[data-theme="light"] :is(.yard-source-nav, .yard-source-transcript):hover { scrollbar-color: rgb(90 90 90) transparent; }
+@supports selector(::-webkit-scrollbar) {
+  :is(.yard-source-nav, .yard-source-transcript) { scrollbar-color: auto; scrollbar-width: auto; }
+  :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar { width: 8px; height: 8px; }
+  :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar-track { background: transparent; }
+  :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--yard-scrollbar-thumb); }
+  /* Chromium resolves scrollbar states on the originating element. Keep theme ancestry out of the selector. */
+  :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar-thumb:hover,
+  :is(.yard-source-nav, .yard-source-transcript)::-webkit-scrollbar-thumb:active { background-color: var(--yard-scrollbar-active); }
+  /* Match the pinned App's thin scrollbar: a 6px thumb inside a 10px track. */
+  .yard-source-nav::-webkit-scrollbar { width: 10px; height: 10px; }
+  .yard-source-nav::-webkit-scrollbar-thumb { border: 2px solid transparent; background-clip: padding-box; }
 }
 
 .yard-source-titlebar { position: absolute; z-index: 30; height: 46px; inset: 0 0 auto; display: flex; align-items: center; gap: 2px; padding-inline: 5px; pointer-events: none; }
@@ -463,7 +481,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-activity-file { flex-wrap: wrap; }
 .yard-source-activity-search { color: var(--color-text-secondary); line-height: 1.5; }
 .yard-source-activity-search svg { flex: none; }
-.yard-source-activity-file-link { display: inline; text-decoration: underline dotted; text-underline-offset: 2px; color: var(--yard-workspace-muted); }
+.yard-source-activity-file-link { display: inline; text-decoration: underline dotted; text-underline-offset: 2px; color: inherit; cursor: pointer; }
 .yard-source-activity-file-link:is(:hover, :focus-visible) { color: var(--color-text-primary); }
 .yard-source-agent-task { display: grid; gap: 4px; min-width: 0; }
 .yard-source-agent-row { display: flex; min-width: 0; align-items: center; gap: 6px; color: var(--color-text-secondary); }
@@ -537,6 +555,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-message-markdown > :first-child { margin-block-start: 0; }
 .yard-source-message-markdown > :last-child { margin-block-end: 0; }
 .yard-source-message-markdown a { text-decoration: underline; text-underline-offset: 2px; }
+.yard-source-message-markdown :is(a, [data-file-reference]) { color: var(--yard-custom-accent, var(--color-text-info)); }
 .yard-source-code [data-code-block-source] code { white-space: pre; }
 .yard-source-code[data-wrap="true"] [data-code-block-source] code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .yard-source-table-scroll { max-width: 100%; overflow-x: auto; }

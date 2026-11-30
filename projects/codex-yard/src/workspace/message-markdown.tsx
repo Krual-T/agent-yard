@@ -5,7 +5,7 @@ import { createContext, createElement, Fragment, memo, useContext, useEffect, us
 import { createPortal } from 'react-dom';
 import type { highlightCode } from './code-highlighter.ts';
 import { MessageCopy } from './message-copy.tsx';
-import { fileFromLink, type OutputFile } from './output-types.ts';
+import { fileFromLink, validPluginId, type OutputFile } from './output-types.ts';
 import type { MessageDirective } from './message-directives.ts';
 import { messageLinkTarget } from './message-link-target.ts';
 import { NativeMessageDirective, NativeOutputCards, SpecialMessageLink } from './message-native-content.tsx';
@@ -16,8 +16,10 @@ import type { EditableImage } from './image-edit-model.ts';
 import { HtmlCodePreview, MathFormula, MermaidDiagram } from './markdown-rich-content.tsx';
 import { Visualization } from './visualization.tsx';
 import { ImagePreview } from './conversation-images.tsx';
+import { useFileContextMenu } from './file-context-menu.tsx';
 
 export const WorkspaceOutputLinks = createContext<{ cwd: string; hostId?: string; threadId?: string; open(file: OutputFile): void; openPage?(url: string): void;
+  reveal?(file: OutputFile): void;
   appendPrompt?(text: string): void;
   openImages?(images: readonly EditableImage[], selectedId: string): void } | null>(null);
 const StreamingMarkdown = createContext(false);
@@ -120,10 +122,17 @@ function markup(tokens: Token[]): ReactNode {
 
 function MessageLink({ token }: { token: Tokens.Link }) {
   const workspace = useContext(WorkspaceOutputLinks);
+  const fileMenu = useFileContextMenu();
   const special = messageLinkTarget(token.href, token.text);
   const href = special?.kind === 'external' ? special.href : externalLink(token.href);
   const file = !href && fileFromLink(token.href, workspace?.cwd ?? '');
   const text = <MarkdownLinkContent value>{markup(token.tokens)}</MarkdownLinkContent>;
+  if (token.href.startsWith('plugin://') && validPluginId(token.href.slice(9)) && token.text.startsWith('@')) {
+    return <span className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
+      data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={token.href}>
+      <span aria-hidden="true" />{decodeHTML(token.text.slice(1))}
+    </span>;
+  }
   if (special && special.kind !== 'external') return <SpecialMessageLink href={token.href} label={token.text}>{text}</SpecialMessageLink>;
   const mention = (image?: boolean) => <span className="_Mention_a4hbb_2" data-appearance="inline-mention"
     data-font-weight="medium" data-layout="inline-flow" data-tone="accent" data-underline-on-hover="">
@@ -141,12 +150,19 @@ function MessageLink({ token }: { token: Tokens.Link }) {
     }}>
     {mention()}
   </a>;
-  if (file && workspace) return <span role="button" tabIndex={0}
+  if (file && workspace) {
+    const open = () => workspace.open(file);
+    const actions = { file, hostId: workspace.hostId ?? 'local', open,
+      reveal: workspace.reveal ? () => workspace.reveal!(file) : undefined };
+    return <span role="button" tabIndex={0} aria-haspopup="menu"
     className="yard-source-message-file-link yard-source-message-link _InlineMentionFocusRing_1fgd0_2"
     data-inline-mention-interactive="" data-file-reference="true" title={file.name}
+    onContextMenu={event => fileMenu(event, actions)}
     onKeyDown={event => {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); workspace.open(file); }
-    }} onClick={() => workspace.open(file)}>{mention(file.preview === 'image')}</span>;
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+      else fileMenu(event, actions);
+    }} onClick={open}>{mention(file.preview === 'image')}</span>;
+  }
   return <span>{text}</span>;
 }
 
@@ -223,6 +239,12 @@ export const MessageMarkdown = memo(function MessageMarkdown({ text, lex, stream
 }) {
   const tokens = useMemo(() => lex(text), [lex, text]);
   return <StreamingMarkdown value={streaming}>{markup(tokens)}<NativeOutputCards tokens={tokens} /></StreamingMarkdown>;
+});
+
+export const MarkdownFileBlocks = memo(function MarkdownFileBlocks({ tokens, partial }: { tokens: Token[]; partial: boolean }) {
+  return <div className="yard-source-message-markdown _MarkdownRoot_1fgd0_2" data-markdown-text-style="assistant-message" dir="auto">
+    <StreamingMarkdown value={partial}>{markup(tokens)}<NativeOutputCards tokens={tokens} /></StreamingMarkdown>
+  </div>;
 });
 
 function MarkdownImage({ token }: { token: Tokens.Image }) {

@@ -7,6 +7,7 @@ import './text-file-viewer.css';
 
 type Run = { text: string; className?: string };
 declare const __yardCodeHighlighterUrl: string;
+const sourcePageSize = 1000;
 
 function syntaxLines(text: string, html: string): Run[][] | undefined {
   const template = document.createElement('template');
@@ -63,7 +64,7 @@ export function TextFileViewer({ text, name, line, endLine }: { text: string; na
   }, [matches]);
   const active = matches[matchIndex % (matches.length || 1)];
   const [target, setTarget] = useState(line), [goto, setGoto] = useState(String(line ?? ''));
-  const [limit, setLimit] = useState(Math.max(1000, line ?? 0));
+  const [pageStart, setPageStart] = useState(0);
   const [highlighted, setHighlighted] = useState<Run[][]>();
   const container = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null), location = useRef<HTMLInputElement>(null);
   const language = textFileLanguage(name);
@@ -78,14 +79,19 @@ export function TextFileViewer({ text, name, line, endLine }: { text: string; na
     return () => { active = false; };
   }, [text, language]);
   useEffect(() => { if (line) { setTarget(line); setGoto(String(line)); setQuery(''); } }, [line, endLine]);
-  const selected = active?.line ?? target;
-  const shown = Math.max(limit, selected ?? 0);
+  const selected = active?.line ?? (target ? Math.min(target, lines.length) : undefined);
+  const first = selected ? Math.max(0, Math.min(selected - 61, lines.length - sourcePageSize)) : pageStart;
+  const last = Math.min(first + sourcePageSize, lines.length);
   useLayoutEffect(() => {
     if (!selected) return;
     const target = active ? container.current?.querySelector('[data-active-match="true"]') : container.current?.querySelector(`[data-source-line="${selected}"]`);
     target?.scrollIntoView({ block: 'center', inline: 'center' });
-  }, [selected, active?.column, shown, text, highlighted]);
+  }, [selected, active?.column, first, text, highlighted]);
   const move = (direction: number) => setMatchIndex(value => (value + direction + matches.length) % (matches.length || 1));
+  const openPage = (start: number) => {
+    setTarget(undefined); setQuery(''); setPageStart(start);
+    container.current?.scrollTo(0, 0);
+  };
   return <section className="yard-source-text-viewer" aria-label={name + ' source'} onKeyDown={event => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && ['f', 'g'].includes(event.key.toLowerCase())) {
       event.preventDefault(); (event.key.toLowerCase() === 'f' ? search : location).current?.focus();
@@ -106,13 +112,18 @@ export function TextFileViewer({ text, name, line, endLine }: { text: string; na
       </form>
     </div>
     <div ref={container} className="yard-source-text-scroll">
-      <pre className="yard-source-file-text"><code className="yard-syntax">{lines.slice(0, shown).map((value, index) => <span key={index} className="yard-source-text-line"
-        data-source-line={index + 1} data-selected-line={active ? index + 1 === active.line : !!target && index + 1 >= target && index + 1 <= (target === line ? endLine ?? target : target)}>
-        <span className="yard-source-line-number" aria-hidden="true">{index + 1}</span><span className="yard-source-line-content">
-          <HighlightedLine runs={highlighted?.[index] ?? [{ text: value }]} matches={byLine.get(index + 1) ?? []} active={active} />{'\n'}</span>
-      </span>)}</code></pre>
-      {lines.length > shown && <button type="button" className="yard-source-text-more" onClick={() => setLimit(shown + 1000)}>
-        Show next {Math.min(1000, lines.length - shown)} lines ({lines.length.toLocaleString()} total)</button>}
+      {first > 0 && <button type="button" className="yard-source-text-more" onClick={() => openPage(Math.max(0, first - sourcePageSize))}>
+        Show previous {Math.min(sourcePageSize, first)} lines</button>}
+      <pre className="yard-source-file-text"><code className="yard-syntax">{lines.slice(first, last).map((value, offset) => {
+        const index = first + offset, number = index + 1;
+        return <span key={index} className="yard-source-text-line" data-source-line={number}
+          data-selected-line={active ? number === active.line : !!selected && number >= selected && number <= (target === line ? endLine ?? selected : selected)}>
+          <span className="yard-source-line-number" aria-hidden="true">{number}</span><span className="yard-source-line-content">
+            <HighlightedLine runs={highlighted?.[index] ?? [{ text: value }]} matches={byLine.get(number) ?? []} active={active} />{'\n'}</span>
+        </span>;
+      })}</code></pre>
+      {lines.length > last && <button type="button" className="yard-source-text-more" onClick={() => openPage(last)}>
+        Show next {Math.min(sourcePageSize, lines.length - last)} lines ({lines.length.toLocaleString()} total)</button>}
     </div>
   </section>;
 }

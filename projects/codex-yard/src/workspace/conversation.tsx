@@ -8,7 +8,6 @@ import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
 import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt } from './composer-input.ts';
 import { ConversationImages } from './conversation-images.tsx';
-import { pluginMentionPath, pluginMentionSegments } from './output-types.ts';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from './async-questions.tsx';
 import { questionReplies } from '../native/async-questions.ts';
@@ -129,11 +128,7 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
             {prompt.attachments.map((attachment, index) => <AttachmentCard key={index} name={attachment.name} file={attachment}
               hostId={hostId} preview={false} />)}
           </div>}
-          {prompt.text && <p className="_Paragraph_1fgd0_2" dir="auto">{pluginMentionSegments(prompt.text).map((segment, index) => typeof segment === 'string' ? segment :
-            <span key={index} className="_Mention_a4hbb_2 yard-source-output-mention" data-appearance="inline-mention"
-              data-tone="accent" data-font-weight="medium" data-layout="inline-flow" plugin-mention-path={pluginMentionPath(segment)}>
-              <span aria-hidden="true" />{segment.label}
-            </span>)}</p>}
+          {prompt.text && <MessageBody text={prompt.text} user />}
         </div>)}
       </div>}
     <MessageActions>

@@ -86,7 +86,7 @@ function ImageEditorTab({ tool, visible, select, openImage }: {
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'draft-chat' } | { kind: 'chat'; view: ConversationView; error?: string } |
   { kind: 'agent'; view: ConversationView; title: string } |
-  { kind: 'output'; file: OutputFile } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
+  { kind: 'output'; file: OutputFile; reveal?: number } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
   { kind: 'files'; cwd: string; query?: string; file?: OutputFile } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'iab' } |
   { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' } | { kind: 'mcp-app'; app: McpAppTab } |
   { kind: 'goal'; threadId: string; hostId: string } | { kind: 'image-preview'; image: EditableImage; hostId: string } | ImageEditorTool;
@@ -204,6 +204,7 @@ export type ConversationPanelsHandle = {
   createSidechat(): void;
   openQueuedSidechat(item: QueuedSubmission): Promise<void>;
   openOutput(file: OutputFile): void;
+  revealOutput(file: OutputFile): void;
   openPage(url: string): void;
   openSubagent: OpenSubagent;
   openChanges: OpenTurnChanges;
@@ -574,11 +575,13 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     }
   }
 
-  function openOutput(file: OutputFile) {
+  function openOutput(file: OutputFile, reveal?: number) {
     const existing = tabs.find(row => row.tool.kind === 'output' && row.tool.file.path === file.path);
-    if (existing) replaceTab(existing.id, { kind: 'output', file });
-    showTab({ kind: 'output', file }, existing);
+    const tool = { kind: 'output', file, reveal } as const;
+    if (existing) replaceTab(existing.id, tool);
+    showTab(tool, existing);
   }
+  function revealOutput(file: OutputFile) { openOutput(file, performance.now()); }
 
   function openSourceFile(file: PromptAttachment) { openOutput(attachmentOutput(file)); }
 
@@ -604,6 +607,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     createSidechat() { openDraftSidechat(); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
     openOutput,
+    revealOutput,
     openPage,
     openSubagent,
     openGoal,
@@ -670,7 +674,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     {summaryOpen && <aside className="yard-source-summary rounded-2xl bg-surface-elevated-secondary electron:elevation-prominent" id={summaryId} ref={summarySurface}
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
       <div data-plan-navigation-scope={JSON.stringify([hostId, parentId])} />
-      <Outputs create={createOutput} cwd={cwd} turns={turns} choose={openOutput} hostId={hostId} threadId={parentId} stream={stream} />
+      <Outputs create={createOutput} cwd={cwd} turns={turns} choose={openOutput} reveal={revealOutput} hostId={hostId} threadId={parentId} stream={stream} />
       {subagents.size > 0 && <SummarySection key={`${hostId}:${parentId}:subagents`} sectionKey="subagents"
         title="Subagents" itemCount={subagents.size} className="yard-source-subagent-list">
         {[...subagents].map(([id, child]) => <AgentLink key={id} id={id} name={subagentTitle(child)}
@@ -782,9 +786,9 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
           hidden={!visible && !ownsImageComposer} inert={!visible && !ownsImageComposer} data-image-composer-owner={ownsImageComposer ? '' : undefined}>
           {tool.kind === 'iab' ? visible && <IabBrowserPanel sessionId={parentId} request={requestIabBrowser} /> :
             tool.kind === 'mcp-app' ? <McpAppTabContent app={tool.app} /> :
-            tool.kind === 'output' ? <WorkspaceFiles root={cwd || tool.file.path.slice(0, tool.file.path.lastIndexOf('/'))}
+            tool.kind === 'output' ? <WorkspaceFiles root={cwd && tool.file.path.startsWith(cwd.replace(/\/$/, '') + '/') ? cwd : tool.file.path.slice(0, tool.file.path.lastIndexOf('/')) || '/'}
               file={tool.file} hostId={hostId} onSelectFile={file => replaceTab(id, { kind: 'output', file })}
-              openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ?
+              reveal={tool.reveal} openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ?
             <DraftSidechat source={parentStream} promote={view => replaceTab(id, { kind: 'chat', view })} /> : tool.kind === 'chat' ?
             <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :

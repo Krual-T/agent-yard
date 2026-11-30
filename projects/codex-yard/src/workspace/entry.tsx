@@ -6,6 +6,7 @@ import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visible
 import { installMobileInput } from '../native/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, moveComposerDraft, type ComposerHandle } from './composer.tsx';
+import { threadDisplayTitle } from './composer-input.ts';
 import { AsyncQuestionsProvider } from './async-questions.tsx';
 import { HomePendingMessages, Transcript, useConversation } from './conversation.tsx';
 import type { ConversationView } from './conversation.tsx';
@@ -25,6 +26,7 @@ import { startWorkspacePreferences } from './preferences.ts';
 import { type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
+import { FileContextMenuProvider } from './file-context-menu.tsx';
 import { WorkspaceMessageActions } from './message-native-content.tsx';
 import { SidebarSplitter } from './sidebar-splitter.tsx';
 import { useSidebarGesture } from './sidebar-gesture.ts';
@@ -399,7 +401,7 @@ function App() {
       if (stream.hostId === 'local') {
         const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? null,
           recencyAt: thread.recencyAt ?? thread.updatedAt ?? thread.createdAt,
-          title: (thread.name?.trim() || thread.preview?.trim().split('\n')[0] || 'New chat').slice(0, 240) };
+          title: threadDisplayTitle(thread.name, thread.preview).slice(0, 240) };
         unlistedThreads.current.set(thread.id, item);
         setData(data => recentThread(data, item));
       }
@@ -471,7 +473,8 @@ function App() {
   }
   const threadSidebar = hostId === 'local' ? data : snapshots.get(hostId)?.data;
   const selectedThread = threadSidebar?.threads.find(thread => thread.id === id);
-  const title = route ? names.get(route) ?? page?.thread?.name ?? selectedThread?.title : undefined;
+  const title = route ? names.get(route) ?? (page?.thread?.name?.trim() || selectedThread?.title ||
+    (page?.thread ? threadDisplayTitle(page.thread.name, page.thread.preview) : undefined)) : undefined;
   const threadProject = threadSidebar?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId));
   const localThreadProjectId = id && hostId === 'local' ? threadProject?.id : undefined;
   useEffect(() => {
@@ -565,6 +568,7 @@ function App() {
         {!id && data && !homeDestinationKnown && <p role="status">Choose a project for this chat.</p>}
         {stream ? <WorkspaceOutputLinks value={
           { cwd: page?.thread?.cwd ?? '', hostId, threadId: stream.threadId, open: file => panels.current?.openOutput(file), openPage: url => panels.current?.openPage(url),
+            reveal: file => panels.current?.revealOutput(file),
             appendPrompt: text => composer.current?.appendPrompt(text),
             openImages: (images, selectedId) => panels.current?.openImages(images, selectedId, { composer: () => composer.current, stream,
               turns: page?.turns, readHistory: () => imageHistory.current, title }) }}>
@@ -608,7 +612,8 @@ function App() {
                 if (stillComposing()) pendingMessages.move('new-conversation', conversationScope(thread.id, 'local'), clientUserMessageId, turn.id);
                 const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? projectId ?? null,
                   active: true, recencyAt: thread.recencyAt ?? thread.updatedAt ?? thread.createdAt,
-                  title: thread.name?.trim() || text.trim().split('\n')[0]!.slice(0, 240) || attachments[0]?.name || thread.preview?.trim() || 'New chat' };
+                  title: threadDisplayTitle(thread.name, thread.preview || text,
+                    attachments[0]?.pastedText?.preview || attachments[0]?.name).slice(0, 240) };
                 unlistedThreads.current.set(thread.id, item);
                 setData(data => recentThread(data, item));
                 return async () => {
@@ -663,4 +668,4 @@ const width = stored['sidebar-width'];
 if (typeof width === 'number' && Number.isFinite(width)) html.style.setProperty('--yard-source-sidebar-width', Math.max(240, Math.min(520, width)) + 'px');
 Object.assign(html.dataset, { codexWindowType: 'electron', windowType: 'electron', codexOs: 'linux', codexWindowChrome: 'application-menu' });
 startWorkspacePreferences();
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<FileContextMenuProvider><App /></FileContextMenuProvider>);

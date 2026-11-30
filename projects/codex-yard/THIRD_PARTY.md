@@ -47,6 +47,8 @@ changes. Neither runtime artifact starts or imports a desktop renderer.
 
 The npm dependencies are declared in `package.json` and locked in `package-lock.json`. They retain the licenses and notices distributed in their packages. `npm ci` installs them locally; `node_modules/` stays outside Git.
 
+`prosemirror-schema-list` 1.5.1 (MIT) supplies list editing commands for the workspace composer.
+
 Highlight.js 11.11.1, Mermaid 11.17.2 and KaTeX 0.16.45 supply code tokens, diagrams and math in the React workspace. The Mermaid ELK layout plugin (@mermaid-js/layout-elk 0.2.3) places flowchart nodes and edges; Yard applies the visual theme in TypeScript. The build serves these libraries as lazy local assets; KaTeX fonts use a Yard-specific family name to avoid the legacy CSS's identically named faces. No CDN is needed for these assets.
 
 `d3-force` 3.0.0 and its `d3-dispatch`, `d3-quadtree` and `d3-timer` dependencies (ISC, Copyright 2010-2021 Mike Bostock) provide the document graph's force simulation. They are bundled into a separate Web Worker, with the shared copyright and permission notice retained in `document-network-worker.ts` and its generated bundle. Layout and rendering integration are project-authored.

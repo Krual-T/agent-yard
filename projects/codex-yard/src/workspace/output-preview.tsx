@@ -8,7 +8,7 @@ import './output-preview.css';
 const DocumentPreview = lazy(() => import('./document-preview.tsx'));
 const MarkdownDocument = lazy(() => import('./markdown-document.tsx'));
 
-function InlineFile({ file, preview, hostId, source = false }: { file: OutputFile; preview: 'image' | 'text'; hostId: string; source?: boolean }) {
+function InlineFile({ file, preview, hostId }: { file: OutputFile; preview: 'image' | 'text'; hostId: string }) {
   const [result, setResult] = useState<string>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -36,11 +36,7 @@ function InlineFile({ file, preview, hostId, source = false }: { file: OutputFil
   if (failed) return <p className="yard-source-file-status" role="alert">Preview unavailable.</p>;
   if (result === undefined) return <p className="yard-source-file-status" role="status">Loading…</p>;
   if (preview === 'image') return <img className="yard-source-file-image" src={result} alt={file.name} onError={() => setFailed(true)} />;
-  return !source && /\.(md|markdown)$/i.test(file.name)
-    ? <div className="yard-source-file-markdown"><Suspense fallback={<p role="status">Loading…</p>}>
-      <MarkdownDocument text={result} />
-    </Suspense></div>
-    : <TextFileViewer text={result} name={file.name} line={file.line} endLine={file.endLine} />;
+  return <TextFileViewer text={result} name={file.name} line={file.line} endLine={file.endLine} />;
 }
 
 type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
@@ -54,6 +50,7 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
   const links = useContext(WorkspaceOutputLinks);
   const [source, setSource] = useState(!!file.line);
   const [sourceVisited, setSourceVisited] = useState(!!file.line);
+  const [previewVisited, setPreviewVisited] = useState(!file.line);
   useEffect(() => {
     if (file.line) { setSource(true); setSourceVisited(true); }
   }, [file.line, file.endLine]);
@@ -64,25 +61,27 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
   </Suspense> : file.preview === 'image' && file.url ? <img className="yard-source-file-image" src={outputFileUrl(file, 'content', hostId)} alt={file.name} /> :
     /\.tex$/i.test(file.name) ? <section className="yard-source-tex-preview" aria-label="TeX source">
     <p role="note">PDF preview is unavailable for TeX files. The source is shown below.</p>
-    <InlineFile file={file} preview="text" hostId={hostId} source />
+    <InlineFile file={file} preview="text" hostId={hostId} />
   </section> : !rich ? <InlineFile file={file} preview={file.preview as 'image' | 'text'} hostId={hostId} /> : <>
-    <div className="yard-source-file-mode" hidden={source} inert={source}>
+    {previewVisited && <div className="yard-source-file-mode" hidden={source} inert={source}>
       {file.preview === 'html' ? <iframe className="yard-source-file-frame" title={file.name}
         sandbox="allow-scripts" referrerPolicy="no-referrer" src={outputFileUrl(file, 'html-preview', hostId)} /> :
-        <InlineFile file={file} preview="text" hostId={hostId} />}
-    </div>
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <MarkdownDocument url={outputFileUrl(file, 'content', hostId)} />
+        </Suspense>}
+    </div>}
     {sourceVisited && <div className="yard-source-file-mode" hidden={!source} inert={!source}>
-      <InlineFile file={file} preview="text" hostId={hostId} source />
+      <InlineFile file={file} preview="text" hostId={hostId} />
     </div>}
   </>;
   return <WorkspaceOutputLinks value={{ cwd: file.path.slice(0, file.path.lastIndexOf('/')), hostId, threadId: links?.threadId,
-    appendPrompt: appendPrompt ?? links?.appendPrompt,
+    appendPrompt: appendPrompt ?? links?.appendPrompt, reveal: links?.reveal,
     open: openFile ?? links?.open ?? (() => {}), openPage: openPage ?? links?.openPage }}>
     <section className="yard-source-file-preview" aria-label="File preview">
       <header className="yard-file-toolbar">
         {navigation ?? <span dir="auto" title={file.path}>{file.name}</span>}
         {rich && <button type="button" aria-label={source ? 'View preview' : 'View source'} title={source ? 'View preview' : 'View source'}
-          onClick={() => { if (!source) setSourceVisited(true); setSource(!source); }}>
+          onClick={() => { if (source) setPreviewVisited(true); else setSourceVisited(true); setSource(!source); }}>
           {navigation ? source ? 'View preview' : 'View source' : source ? <BookOpen size={16} aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
         </button>}
         {actions}

@@ -44,8 +44,9 @@ function FileTreeSplitter({ width, maximum, resize }: { width: number; maximum: 
     }} />;
 }
 
-export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controlledFile, onSelectFile, openLinkedFile, openPage, appendPrompt }: {
+export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt }: {
   root: string; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
+  reveal?: number;
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -55,6 +56,9 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
   const [network, setNetwork] = useState(false), [networkDirectory, setNetworkDirectory] = useState<string>();
   const [directory, setDirectory] = useState('');
   const [available, setAvailable] = useState(0), [treeVisibility, setTreeVisibility] = useState<boolean>();
+  useLayoutEffect(() => {
+    if (reveal !== undefined) { setTreeVisibility(true); setNetwork(false); setQuery(''); setInput(''); }
+  }, [reveal]);
   const [treeWidth, setTreeWidth] = useState(() => {
     const saved = browserAtoms()[widthAtom];
     return typeof saved === 'number' && Number.isFinite(saved) ? Math.max(200, saved) : 240;

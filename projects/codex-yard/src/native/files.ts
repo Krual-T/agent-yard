@@ -297,6 +297,16 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       if (request.method === 'HEAD') {
         response.writeHead(200, { 'Content-Length': info.sizeBytes, 'Cache-Control': 'no-store', ...modified }); response.end(); return true;
       }
+      // The Markdown reader needs a bounded, genuine prefix read on both hosts.
+      const range = content && /\.(?:md|markdown)$/i.test(target) && /^bytes=0-(\d+)$/.exec(request.headers.range ?? '');
+      const end = range ? Number(range[1]) : -1;
+      if (Number.isSafeInteger(end) && end >= 0 && end < 64 * 1024 && end + 1 < info.sizeBytes) {
+        const data = await prefix(hostId, target, end + 1);
+        if (data.length !== end + 1) throw new Error('文件读取期间大小变化，请重新打开');
+        response.writeHead(206, { 'Content-Type': 'text/markdown; charset=utf-8', 'Content-Length': data.length,
+          'Content-Range': `bytes 0-${end}/${info.sizeBytes}`, 'Cache-Control': 'no-store', ...modified });
+        response.end(data); return true;
+      }
       const data = await bytes(hostId, target, maxBytes, info);
       if (html) new TextDecoder('utf-8', { fatal: true }).decode(data);
       response.writeHead(200, { 'Content-Type': html ? 'text/html; charset=utf-8' : mediaType(target, data), 'Content-Length': data.length,

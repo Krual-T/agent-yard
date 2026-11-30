@@ -138,9 +138,15 @@ Selecting a skill inserts a mention and sends Codex's native skill input, which
 survives drafts and queued messages. Skill and plugin discovery starts when the
 menu opens, and each list appears as soon as it is available.
 
+Type a Markdown marker followed by a space to start a heading, quote, list or task. Shift+Enter continues the current list. Fences, bold, italic, strikethrough and inline code have live shortcuts. Plain-text paste keeps its original content. History renders sent Markdown and uses the request or pasted excerpt for attachment-only titles.
+
+Settings → Appearance controls system, light or dark mode. Each palette has its own accent, background, foreground, interface font and code font. Font names refer to fonts available on the visiting device.
+
 ## File previews
 
 Files and opened file links share the pinned App's file-tree model. The resizable tree stays on the right while the selected document renders on the left. Folders expand in place, with native icons, keyboard navigation and virtual scrolling. Windows below 768px show documents at full width and expose the tree through the file toolbar. Desktop panes retain both columns when resized below 520px. The toolbar spans both columns, with a clickable file path and the pinned blue file-tree toggle; opening a file updates the tab title. Markdown and HTML start rendered; a single toolbar action switches to source, while links with line numbers initially reveal the source location.
+
+Right-click a file link, Outputs entry or file-tree row for Open file, Save as and Copy path. Text files also offer Copy file contents; links can reveal the file in Yard's tree. A large Markdown preview reads up to 64 KiB first. Scrolling or selecting Load more reads the rest and parses it off the main thread, then displays further sections in batches. Line links show a 1,000-line source window around the target.
 
 Both workspaces preview `.docx`, `.xlsx`, `.pptx` and PDF using checked-in rendering engines. The React workspace isolates Word content in a frame with scripts disabled, and provides PDF page navigation, selectable text and zoom. CSV, TSV and XLSM use the workbook renderer; saved notebook cells and outputs have a read-only preview. Markdown (`.md` and `.markdown`) and HTML provide Preview / Source controls. Code and text, including TeX source, support highlighting, find and line navigation. HTML opens in a sandboxed page; scripts can run inside that page while access to Yard's document, storage and host APIs stays isolated. HTML previews support self-contained UTF-8 files up to 64 MiB and the same public resource origins as visualizations. Relative sibling assets are not served by this endpoint.
 
@@ -251,6 +257,8 @@ Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend
 `npm run test:port-forwarding:ui` uses a disposable OpenSSH server and keys, an isolated CLI and browser to verify actual SSH forwarding, remote port conflicts, menu controls, tablet layout, page-independent tunnels and persisted rules after restart. It requires `ssh`, `ssh-keygen`, `sshd`, the CLI and Chromium. No personal account or external model requests are used. `AGENTS_TEST_SSHD` selects sshd; `AGENTS_TEST_BROWSER_WS` connects a separate test browser. Evidence stays under ignored `.local/port-forwarding/`; temporary keys are removed with the fixture.
 
 `npm run test:previews:ui` starts an isolated real CLI and a loopback scripted provider, then opens Word (including a file above 10 MiB), Excel, PowerPoint, PDF, HTML, Markdown and CSV from actual conversation links. It checks rendered content, embedded images, loaded slide counts, HTML interaction and isolation, source switching, and download byte preservation. It uses no personal account or external model requests. The executable and browser connection variables above also apply; provide a compatible anonymous bootstrap through `AGENTS_TEST_CONFIGURATION_SNAPSHOT` for this offline UI fixture. `AGENTS_PREVIEW_DOCX` and `AGENTS_PREVIEW_DOCX_TEXT` optionally select a private large Word file and expected text. Evidence stays under ignored `.local/file-previews/`; temporary inputs and the CLI data directory are removed afterward.
+
+After `npm run build:host`, run `node scripts/verify-file-appearance.ts` for browser checks of composer shortcuts, attachment titles, file menus, large Markdown reads and appearance settings. Add `--reference` to check the pinned renderer or `--serve` to explore the same synthetic conversation at `127.0.0.1:18765` without connecting to your Codex daemon.
 
 Use `AGENTS_PREVIEW_SSH=1 npm run test:previews:ui -- 说明.md` to verify Markdown image host routing with a loopback SSH transport fixture. Local and remote images have different dimensions, so the check detects reads from the wrong host.
 

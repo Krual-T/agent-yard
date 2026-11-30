@@ -1,11 +1,12 @@
 import { ArrowUp, Check, FolderClosed, Maximize2, Mic, Minimize2, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
-import { baseKeymap, splitBlock } from 'prosemirror-commands';
+import { baseKeymap, exitCode, liftEmptyBlock, newlineInCode, splitBlock, toggleMark } from 'prosemirror-commands';
 import { preference } from './preferences.ts';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
-import { Fragment, Schema, type Node } from 'prosemirror-model';
-import { EditorState, Plugin, Selection } from 'prosemirror-state';
+import { Fragment, Schema, type MarkSpec, type Node } from 'prosemirror-model';
+import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
+import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, type DirectEditorProps } from 'prosemirror-view';
 import type { TurnSummary } from '../../lib/codex-protocol.ts';
 import type { StartupProject } from '../native/startup-sidebar.ts';
@@ -37,10 +38,32 @@ const draftKey = 'composer-prompt-drafts-v1';
 const draftFilesKey = 'yard-recovered-composer-files-v1';
 const promptHistoryKey = 'prompt-history';
 const globalHistory = 'global';
+const inlineMarks = {
+  strong: ['**', 'strong'], em: ['*', 'em'], strike: ['~~', 's'], code: ['`', 'code'],
+} as const;
+const richDraftKey = (scope: string) => 'rich:' + scope;
 const schema = new Schema({
   nodes: {
-    doc: { content: 'paragraph+' },
-    paragraph: { content: 'inline*', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
+    doc: { content: 'block+' },
+    paragraph: { group: 'block', content: 'inline*', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
+    heading: { group: 'block', content: 'inline*', attrs: { level: { default: 1 } }, defining: true,
+      parseDOM: [1, 2, 3, 4, 5, 6].map(level => ({ tag: 'h' + level, attrs: { level } })),
+      toDOM: node => ['h' + (node.attrs.level >= 1 && node.attrs.level <= 6 ? node.attrs.level : 1), 0] },
+    blockquote: { group: 'block', content: 'block+', defining: true, parseDOM: [{ tag: 'blockquote' }], toDOM: () => ['blockquote', 0] },
+    code_block: { group: 'block', content: 'text*', marks: '', code: true, defining: true,
+      parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
+      toDOM: () => ['pre', { 'data-composer-code-block': '', dir: 'ltr' }, ['code', { spellcheck: 'false' }, 0]] },
+    ordered_list: { group: 'block', content: 'list_item+', attrs: { order: { default: 1 } },
+      parseDOM: [{ tag: 'ol', getAttrs: element => ({ order: Number(element.getAttribute('start')) || 1 }) }],
+      toDOM: node => ['ol', { start: node.attrs.order, 'data-spread': 'false' }, 0] },
+    bullet_list: { group: 'block', content: 'list_item+', parseDOM: [{ tag: 'ul' }], toDOM: () => ['ul', { 'data-spread': 'false' }, 0] },
+    list_item: { content: 'paragraph block*', defining: true, attrs: { checked: { default: null } },
+      parseDOM: [{ tag: 'li[data-task-list-item]', getAttrs: element => ({ checked: element.dataset.checked === 'true' }),
+        contentElement: '.task-list-item-content' }, { tag: 'li' }],
+      toDOM: node => node.attrs.checked == null ? ['li', 0] : ['li', { 'data-task-list-item': 'true', 'data-checked': String(node.attrs.checked) },
+        ['span', { class: 'task-list-item-checkbox', contenteditable: 'false' },
+          ['input', { type: 'checkbox', 'aria-label': 'Toggle task', checked: node.attrs.checked ? '' : null, tabindex: '-1' }]],
+        ['div', { class: 'task-list-item-content' }, 0]] },
     text: { group: 'inline' },
     skillMention: {
       inline: true, group: 'inline', atom: true, attrs: { name: {}, path: {} },
@@ -71,6 +94,10 @@ const schema = new Schema({
       } }],
     },
   },
+  marks: Object.fromEntries(Object.entries(inlineMarks).map(([name, [delimiter, tag]]): [string, MarkSpec] => [name, {
+    attrs: { delimiter: { default: delimiter } }, inclusive: false, ...(name === 'code' ? { code: true, excludes: '_' } : {}),
+    parseDOM: [{ tag }], toDOM: () => [tag, name === 'code' ? { dir: 'ltr' } : {}, 0],
+  }])),
 });
 
 function drafts() {
@@ -128,6 +155,8 @@ export async function moveComposerDraft(from: string, to: string) {
   const map = drafts(), files = draftFiles(from), before = draftFiles(to);
   const text = map[from];
   if (typeof text === 'string' && text) map[to] = [map[to], text].filter(part => typeof part === 'string' && part).join('\n\n');
+  if (typeof text === 'string' && map[to] === text && map[richDraftKey(from)]) map[richDraftKey(to)] = map[richDraftKey(from)];
+  delete map[richDraftKey(from)];
   delete map[from];
   await writeAtom(draftKey, map);
   if (files.length) {
@@ -159,7 +188,115 @@ function content(text: string) {
       : [pluginMention(segment)]) : undefined)));
 }
 
-function promptText(doc: Node) { return doc.textBetween(0, doc.content.size, '\n'); }
+function formatDelimiter(name: string, value: unknown) {
+  if (name === 'strong' && value === '__' || name === 'em' && value === '_') return value;
+  if (Object.hasOwn(inlineMarks, name)) return inlineMarks[name as keyof typeof inlineMarks][0];
+  return '';
+}
+
+function codeFence(value: string, minimum: number) {
+  let length = minimum;
+  for (const match of value.matchAll(/\x60+/g)) length = Math.max(length, match[0].length + 1);
+  return '\x60'.repeat(length);
+}
+
+function promptInline(block: Node) {
+  let text = '';
+  block.forEach(node => {
+    let value = node.text ?? node.type.spec.leafText?.(node) ?? '';
+    for (const mark of [...node.marks].reverse()) {
+      const code = mark.type.name === 'code';
+      const fence = code ? codeFence(value, 1) : formatDelimiter(mark.type.name, mark.attrs.delimiter);
+      const pad = code && /^(?:\x60| )|(?:\x60| )$/.test(value) ? ' ' : '';
+      value = fence + pad + value + pad + fence;
+    }
+    text += value;
+  });
+  return text;
+}
+
+function promptBlock(block: Node): string {
+  switch (block.type.name) {
+    case 'paragraph': return promptInline(block);
+    case 'heading': return '#'.repeat(Math.min(6, Math.max(1, Number(block.attrs.level) || 1))) + ' ' + promptInline(block);
+    case 'code_block': {
+      const code = block.textContent, fence = codeFence(code, 3);
+      return fence + '\n' + code + '\n' + fence;
+    }
+    case 'blockquote': return promptText(block).split('\n').map(line => '> ' + line).join('\n');
+    case 'ordered_list': case 'bullet_list': {
+      const rows: string[] = [];
+      block.forEach((item, _offset, index) => {
+        const marker = block.type.name === 'ordered_list' ? (Number(block.attrs.order) + index) + '. ' : '- ';
+        const task = item.attrs.checked == null ? '' : item.attrs.checked ? '[x] ' : '[ ] ';
+        const [first, ...rest] = promptText(item).split('\n');
+        rows.push(marker + task + first + rest.map(line => '\n' + ' '.repeat(marker.length) + line).join(''));
+      });
+      return rows.join('\n');
+    }
+    default: return block.textContent;
+  }
+}
+
+function promptText(doc: Node) {
+  let text = '';
+  let previous: Node | undefined;
+  doc.forEach(block => {
+    const paragraph = schema.nodes.paragraph;
+    if (previous) text += previous.type === paragraph && block.type === paragraph ? '\n' : '\n\n';
+    text += promptBlock(block);
+    previous = block;
+  });
+  return text;
+}
+
+function newline(view: EditorView) {
+  const { state, dispatch } = view;
+  const { $from } = state.selection;
+  const item = schema.nodes.list_item!;
+  if ($from.depth > 1 && $from.node(-1).type === item) {
+    if ($from.parent.content.size === 0 && liftListItem(item)(state, dispatch)) return true;
+    if (splitListItem(item, { checked: $from.node(-1).attrs.checked })(state, dispatch)) return true;
+  }
+  return newlineInCode(state, dispatch) || liftEmptyBlock(state, dispatch) || splitBlock(state, dispatch);
+}
+
+function replaceMarkdownPrefix(view: EditorView, from: number, char: string) {
+  const { state } = view, position = state.doc.resolve(from);
+  const { parent } = position;
+  if (parent.type !== schema.nodes.paragraph || position.parentOffset !== parent.content.size || parent.content.size > 10) return false;
+  const prefix = parent.textContent + char;
+  const item = schema.nodes.list_item!;
+  const task = /^\[([ xX])\] $/.exec(prefix);
+  if (task && position.depth >= 3 && position.node(-1).type === item && position.node(-2).type === schema.nodes.bullet_list) {
+    view.dispatch(state.tr.setNodeMarkup(position.before(-1), undefined, { checked: task[1]!.toLowerCase() === 'x' })
+      .delete(position.start(), from));
+    return true;
+  }
+  const marker = /^(#{1,6}|>|[-+*]|\d{1,9}\.) $/.exec(prefix)?.[1];
+  let node: Node;
+  if (prefix === '\x60\x60\x60') node = schema.node('code_block');
+  else if (!marker || position.depth !== 1) return false;
+  else if (marker.startsWith('#')) node = schema.node('heading', { level: marker.length });
+  else if (marker === '>') node = schema.node('blockquote', null, schema.node('paragraph'));
+  else node = schema.node(marker.endsWith('.') ? 'ordered_list' : 'bullet_list',
+    marker.endsWith('.') ? { order: Number(marker.slice(0, -1)) } : null, item.create(null, schema.node('paragraph')));
+  const start = position.before();
+  const tr = state.tr.replaceWith(start, position.after(), node);
+  view.dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(start + 1))).scrollIntoView());
+  return true;
+}
+
+function checkedPromptDocument(text: string, json: unknown) {
+  if (json != null) {
+    try {
+      const saved = schema.nodeFromJSON(json);
+      saved.check();
+      if (saved.type === schema.topNodeType && promptText(saved) === text) return saved;
+    } catch { /* Older editors may use a different schema. */ }
+  }
+  return content(text);
+}
 
 function promptHistory(): Record<string, unknown> {
   const saved = browserAtoms()[promptHistoryKey];
@@ -192,7 +329,7 @@ function placeholder(label: string) {
   return new Plugin({
     props: {
       decorations({ doc }) {
-        if (doc.childCount !== 1 || doc.firstChild?.content.size) return DecorationSet.empty;
+        if (doc.childCount !== 1 || doc.firstChild?.type !== schema.nodes.paragraph || doc.firstChild.content.size) return DecorationSet.empty;
         return DecorationSet.create(doc, [Decoration.node(0, doc.content.size, {
           class: 'placeholder', 'data-empty-paragraph': 'true', 'data-placeholder': label,
         })]);
@@ -203,12 +340,14 @@ function placeholder(label: string) {
 
 export function mountPromptEditor(mount: HTMLElement, text: string, label: string, onChange: (text: string) => void,
   attributes: NonNullable<DirectEditorProps['attributes']> = {}, historyScope?: string, onEnter?: (event: KeyboardEvent) => boolean,
-  suggestions?: { keyDown(view: EditorView, event: KeyboardEvent): boolean; update(view: EditorView): void }) {
+  suggestions?: { keyDown(view: EditorView, event: KeyboardEvent): boolean; update(view: EditorView): void }, savedDocument?: unknown) {
   let selection: { index: number; text: string } | undefined;
   const editor = new EditorView(mount, {
-    state: EditorState.create({ doc: content(text), schema,
+    state: EditorState.create({ doc: checkedPromptDocument(text, savedDocument), schema,
       plugins: [placeholder(label), history(), keymap({
-        'Mod-z': undo, 'Shift-Mod-z': redo, 'Mod-y': redo, 'Shift-Enter': splitBlock,
+        'Mod-z': undo, 'Shift-Mod-z': redo, 'Mod-y': redo,
+        'Mod-b': toggleMark(schema.marks.strong!), 'Mod-i': toggleMark(schema.marks.em!), 'Mod-e': toggleMark(schema.marks.code!),
+        Tab: sinkListItem(schema.nodes.list_item!), 'Shift-Tab': liftListItem(schema.nodes.list_item!),
       }), keymap(baseKeymap)] }),
     attributes: { enterkeyhint: 'send', ...attributes, 'aria-label': label, 'aria-multiline': 'true',
       'aria-placeholder': label, role: 'textbox', tabindex: '0', dir: 'auto' },
@@ -224,10 +363,36 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
           event.preventDefault(); event.stopPropagation(); return true;
         }
         if (event.shiftKey || event.altKey) {
-          event.preventDefault(); return splitBlock(view.state, view.dispatch);
+          event.preventDefault();
+          return event.altKey && (event.ctrlKey || event.metaKey) && exitCode(view.state, view.dispatch) || newline(view);
         }
         return false;
       },
+    },
+    handleTextInput(view, from, to, text) {
+      if (view.composing || text.length !== 1 || from !== to) return false;
+      if ((text === ' ' || text === '\x60') && replaceMarkdownPrefix(view, from, text)) return true;
+      if (!'*_~\x60 '.includes(text)) return false;
+      const { state } = view, start = state.doc.resolve(from);
+      const before = start.nodeBefore;
+      if (!before?.isText || before.marks.length || start.parent.type.spec.code) return false;
+      const afterSpace = text === ' ';
+      const value = before.text!.slice(-2048) + (afterSpace ? '' : text);
+      const match = /(?:^|[^\\\w\x60])(\x60)([^ \x60](?:[^\x60]*?[^ \x60])?)\x60$/.exec(value) ??
+        /(?:^|[^\\\w*_])(\*\*|__)([^\s*_](?:[^*_]*?[^\s*_])?)\1$/.exec(value) ??
+        (afterSpace ? /(?:^|[^\\\w*_~])(\*|_|~~)([^\s*_~](?:[^*_~]*?[^\s*_~])?)\1$/.exec(value) : null);
+      if (!match) return false;
+      const [, delimiter = '', body = ''] = match;
+      const name = delimiter === '\x60' ? 'code' : delimiter === '~~' ? 'strike' : delimiter.length === 1 ? 'em' : 'strong';
+      const pos = from - body.length - delimiter.length * 2 + (afterSpace ? 0 : text.length);
+      const node = schema.text(body, [schema.marks[name]!.create({ delimiter })]);
+      view.dispatch(state.tr.replaceWith(pos, to, afterSpace ? [node, schema.text(' ')] : node).setStoredMarks([]).scrollIntoView());
+      return true;
+    },
+    handleClickOn(view, _position, node, start, event) {
+      if (node.type !== schema.nodes.list_item || node.attrs.checked == null || !(event.target instanceof HTMLInputElement)) return false;
+      view.dispatch(view.state.tr.setNodeMarkup(start, undefined, { checked: !node.attrs.checked }));
+      return true;
     },
     handleKeyDown(view, event) {
       const { key } = event;
@@ -250,15 +415,7 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
       const end = key === 'ArrowDown' && selection?.index === entries.length - 1;
       const entry = end ? undefined : entries[index];
       const text = historyText(entry);
-      let restored = content(text);
-      const json = record(entry).document;
-      if (json != null) {
-        try {
-          const saved = state.schema.nodeFromJSON(json);
-          saved.check();
-          if (saved.type === state.schema.topNodeType && promptText(saved) === text) restored = saved;
-        } catch { /* Older editors may use a different rich-text schema. */ }
-      }
+      const restored = checkedPromptDocument(text, record(entry).document);
       selection = end ? undefined : { index, text };
       const transaction = state.tr.replaceWith(0, state.doc.content.size, restored.content);
       view.dispatch(transaction.setSelection(Selection.atEnd(transaction.doc)));
@@ -457,6 +614,11 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
     // allowing the user to type their next message in the cleared editor.
     const saved = [preparing.current?.text, text].filter(Boolean).join('\n\n');
     if (saved) current[scope] = saved; else delete current[scope];
+    const doc = view.current?.state.doc;
+    let rich = false;
+    doc?.descendants(node => { if (node.marks.length || node.isBlock && node.type !== schema.nodes.paragraph) rich = true; });
+    if (saved === text && rich) current[richDraftKey(scope)] = doc!.toJSON();
+    else delete current[richDraftKey(scope)];
     void writeAtom(draftKey, current).catch(console.error);
   }
   function releasePreparation(id: string) {
@@ -564,7 +726,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       persistDraft(text);
     }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event), {
       keyDown: (view, event) => suggestions.current.keyDown(view, event), update: view => suggestions.current.update(view),
-    });
+    }, drafts()[richDraftKey(scope)]);
     view.current = editor;
     stagedImages.current.clear();
     return () => { view.current = null; editor.destroy(); };
@@ -837,7 +999,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       return;
     }
     const { state } = editor;
-    const previous = state.doc.textBetween(0, state.doc.content.size, '\n');
+    const previous = promptText(state.doc);
     const next = content([previous, prompt.text].filter(Boolean).join('\n\n'));
     const transaction = closeHistory(state.tr).replaceWith(0, state.doc.content.size, next.content);
     editor.dispatch(transaction.setSelection(Selection.atEnd(transaction.doc)));
