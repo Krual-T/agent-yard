@@ -8,6 +8,10 @@ generated:
   by: agent:jarvis
   at: 2026-11-23T12:39:46+08:00
 sources:
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v2-deeplab-upper-bound-20261130/cleanup-receipt.json
+    title: 11月30日依授权仅删除78份已完成运行last.ckpt的实际回执
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/data_hub/annotations/sixclass_pseudo/v1/manifest.json
+    title: 2844张离线伪标签的教师、排除日期、两档阈值及像素分布
   - resource: command://ssh/hhu-lab-3090-tsk/2026-11-30-data-hub-and-worktree-maintenance
     title: 实际移除14个已合并干净工作树、建立data_hub并核验7个manifest与11条有效软链接
   - resource: s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-evidence-manifest.json?versionId=c0d5a39f-82cc-4031-b155-f1fd84c2eedb
@@ -44,7 +48,9 @@ sources:
 
 2026年11月30日起，R740统一版本入口为 `/data1/tsk/cyanobacteria_mae/data_hub/`，完整版本总表以其中的 `CATALOG.md` 为准。入口含二值原图v1/v2、二值标注v1/v2、六类标注v1.5/v1.6共6个数据版本，以及1个DINOv2 reg4预训练节点；每个节点采用README、manifest和指向原物理目录的data软链接，另提供4项冻结划分链接。7个manifest通过JSON Schema校验，11条软链接均有效；原数据、SQLite和冻结快照保持原路径与原内容。
 
-`annotations/sixclass_pseudo/` 当前仅保存规范说明，未来版本只用v1、v2等整数版本名；manifest必须包含 `excluded_dates`、`teacher_checkpoint`、`filter_rules`。二值v2的524张无JSON全背景样本按汤少坤本次明确确认登记为正常清水，本轮未改标注。同期移除14个指定的干净且已合并工作树，工作树由25个降至11个，全部本地分支保留，主目录原有11个修改和8个未追踪文件保持不变；数据盘checkpoint仅做空间统计，未删除任何权重。
+11月30日后续登记 `annotations/sixclass_pseudo/v1/`：2,844张静态六类伪标签，其中843张来自217张金标的19个训练日期，2,001张来自59个新日期；日期和原图内容均与43张验证图隔离。教师为v1.6组B DINOv2第200步Teacher，四向翻转复评水面五级60.61%、六类66.15%。两档有效像素保留率分别为36.89%和19.63%；跨日档保留像素中背景占89.66%，1级和3级为零，后续使用须同时查看类别分布。该版本直接保存掩码及图像索引，不向旧快照写入文件；总入口现有7个数据版本和1个预训练节点。后续伪标签版本只用v2、v3等整数版本名，manifest必须包含 `excluded_dates`、`teacher_checkpoint`、`filter_rules`。
+
+二值v2的524张无JSON全背景样本按汤少坤明确确认登记为正常清水，未改标注。data_hub初建时移除14个指定的干净且已合并工作树，工作树由25个降至11个，全部本地分支保留，主目录原有11个修改和8个未追踪文件保持不变；当时仅统计checkpoint空间。后续按本人明确授权，仅删除已核实完成的78份 `last.ckpt`，实际释放91.26 GiB，清理瞬间 `/data1` 可用空间55.60→146.86 GiB。最佳权重、日志、JSON、数据快照、中断或未确认运行的续训文件均保留；未结束 `cyano-v16-mae-ssl`。
 
 以下R740路径相对 `/data1/tsk/cyanobacteria_mae/`：
 
