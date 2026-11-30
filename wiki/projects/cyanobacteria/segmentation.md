@@ -1,13 +1,14 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: v1.6 六类 DeepLab 日期折外修复版在 387 张混合验证图上：质量路由 53.04%、纯场景探针 52.52%、混合基线 56.01%
+description: DeepLab V2域内预训练加3061张扩容终审未通过：Pooled六类49.89%、水面五级41.60%，同名专才落后1.60/1.91点，Oracle仅领先0.91/1.13点
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
   at: '2026-11-27T23:36:44+08:00'
 sources:
+  - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md
   - resource: experiments/segmentation-experts-v1.md
   - resource: experiments/segmentation-routing-v1.md
   - resource: experiments/mbaunet-v1.md
@@ -85,6 +86,12 @@ sources:
 11 月 29 日深夜另启 DeepLab 修复实验。按本人锁定的日期在 217 张有标图内留出 75／72／70 张，三个训练子集与留出子集均含 0–4 级；每折低对比增强的参考图也从该折训练日期重新选择。全程不加载未标图。原图 E0 固定 320 步，各专家和全量混合基线固定 240 步，统一取末步 EMA（上限 0.97），微调时每 16 张严格含 4 张未增强原图。1,953 行路由监督使用专家未训练过的日期；单图质量只平均真值实际出现的水面等级 IoU。11 月 29 日原有的 387 张验证变体、43 张原图继续单列比较。R740 [本轮进度](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/pipeline.json)；[划分与冻结配方](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/preflight.json)。
 
 11 月 30 日 02:18，17 个分割模型和两套路由完成。折外矩阵的暗光／低对比／反光赢家占比为 41.88%／29.70%／28.42%；旧同源矩阵按同一指标 A 重算，低对比占 39.68%（旧六类口径 44.24%）。387 张混合验证变体上，修复版质量路由六类／水面五级 mIoU 为 53.04%／45.12%，超过纯场景探针 52.52%／44.49%，低于混合基线 56.01%／48.70%。按 A 事后逐图选专家也只有 56.40%／49.16%。43 张原图上，质量路由和混合基线六类分数分别由旧版 53.32%、54.54% 升至 55.21%、59.04%；本轮 E0 为 52.49%。[完整五块报告、权重与复算数据入口](ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/report.md)。
+
+### V2域内预训练与离线伪标扩容终审
+
+11月30日13:50，按本人新锁定配方完成6个短分割阶段：3,061张真实V2二值图先训400步，217张金标＋843张同日伪标＋2,001张跨日伪标再训六类通才480步，随后同一G0分叉混合基线和三位专才，各200步。三场景387张冻结验证图上，混合基线六类／严格五级mIoU为49.89%／41.60%，比上一轮56.01%／48.70%下降6.12／7.10点；同名专才相对本轮混合基线低1.60／1.91点，按单图指标A事后选专家仅高0.91／1.13点。两种口径均未越过本人设定的“同名专才至少高1.5点且Oracle至少高2.5点”，本轮配方止损，未训练OOF或路由。
+
+扩容入口 `data_hub/annotations/sixclass_pseudo/v1` 已冻结2,844张静态伪标签，日期及原始图像内容均与43张验证图隔离。同日／跨日有效像素保留率为36.89%／19.63%；跨日有效像素89.66%是背景，1级、3级为零，2级仅出现在1张图。后续优先修正筛选后的等级覆盖。全部1,680次成功更新完成，独立像素复算与报告一致。[完整配方、质检、成绩和产物](../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md)。
 
 ## 二值分割
 

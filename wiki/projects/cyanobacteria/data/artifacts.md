@@ -46,7 +46,7 @@ sources:
 
 ## 图像、在线库与冻结标签
 
-2026年11月30日起，R740统一版本入口为 `/data1/tsk/cyanobacteria_mae/data_hub/`，完整版本总表以其中的 `CATALOG.md` 为准。入口含二值原图v1/v2、二值标注v1/v2、六类标注v1.5/v1.6共6个数据版本，以及1个DINOv2 reg4预训练节点；每个节点采用README、manifest和指向原物理目录的data软链接，另提供4项冻结划分链接。7个manifest通过JSON Schema校验，11条软链接均有效；原数据、SQLite和冻结快照保持原路径与原内容。
+2026年11月30日起，R740统一版本入口为 `/data1/tsk/cyanobacteria_mae/data_hub/`，完整版本总表以其中的 `CATALOG.md` 为准。入口初建时含二值原图v1/v2、二值标注v1/v2、六类标注v1.5/v1.6共6个数据版本，以及1个DINOv2 reg4预训练节点；每个节点采用README、manifest和指向原物理目录的data软链接，另提供4项冻结划分链接。初建的7个manifest通过JSON Schema校验，11条软链接均有效；原数据、SQLite和冻结快照保持原路径与原内容。
 
 11月30日后续登记 `annotations/sixclass_pseudo/v1/`：2,844张静态六类伪标签，其中843张来自217张金标的19个训练日期，2,001张来自59个新日期；日期和原图内容均与43张验证图隔离。教师为v1.6组B DINOv2第200步Teacher，四向翻转复评水面五级60.61%、六类66.15%。两档有效像素保留率分别为36.89%和19.63%；跨日档保留像素中背景占89.66%，1级和3级为零，后续使用须同时查看类别分布。该版本直接保存掩码及图像索引，不向旧快照写入文件；总入口现有7个数据版本和1个预训练节点。后续伪标签版本只用v2、v3等整数版本名，manifest必须包含 `excluded_dates`、`teacher_checkpoint`、`filter_rules`。
 
