@@ -8,6 +8,8 @@ generated:
   by: agent:jarvis
   at: 2026-11-23T12:39:46+08:00
 sources:
+  - resource: command://ssh/hhu-lab-3090-tsk/2026-11-30-data-hub-and-worktree-maintenance
+    title: 实际移除14个已合并干净工作树、建立data_hub并核验7个manifest与11条有效软链接
   - resource: s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-evidence-manifest.json?versionId=c0d5a39f-82cc-4031-b155-f1fd84c2eedb
     title: 旧同步进程停止后的最终证据版本；保留初次归档清单
   - resource: s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/cleanup-receipt.json?versionId=d4a4397d-3fa7-429b-bff7-dcd888eacf59
@@ -39,6 +41,10 @@ sources:
 本机前两项资料目录在初步盘点时分别有225份／约17.5MiB、179份／约244.3MiB文件，包含程序、缓存、图片和文稿；本次归类没有将它们整体改称Wiki，也未把大文件纳入Git。当前论文与专利版本由[学业页](../../hhu-masters-research-planning.md)和[专利研究资料](../patent)指向。
 
 ## 图像、在线库与冻结标签
+
+2026年11月30日起，R740统一版本入口为 `/data1/tsk/cyanobacteria_mae/data_hub/`，完整版本总表以其中的 `CATALOG.md` 为准。入口含二值原图v1/v2、二值标注v1/v2、六类标注v1.5/v1.6共6个数据版本，以及1个DINOv2 reg4预训练节点；每个节点采用README、manifest和指向原物理目录的data软链接，另提供4项冻结划分链接。7个manifest通过JSON Schema校验，11条软链接均有效；原数据、SQLite和冻结快照保持原路径与原内容。
+
+`annotations/sixclass_pseudo/` 当前仅保存规范说明，未来版本只用v1、v2等整数版本名；manifest必须包含 `excluded_dates`、`teacher_checkpoint`、`filter_rules`。二值v2的524张无JSON全背景样本按汤少坤本次明确确认登记为正常清水，本轮未改标注。同期移除14个指定的干净且已合并工作树，工作树由25个降至11个，全部本地分支保留，主目录原有11个修改和8个未追踪文件保持不变；数据盘checkpoint仅做空间统计，未删除任何权重。
 
 以下R740路径相对 `/data1/tsk/cyanobacteria_mae/`：
 
