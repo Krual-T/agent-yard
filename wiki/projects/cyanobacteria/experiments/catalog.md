@@ -57,6 +57,7 @@ sources:
 
 | 实验与问题 | 数据与评价对象 | 状态与主要结论 |
 | --- | --- | --- |
+| [四强异构互补体检](../../../journal/experiments/2026/12/01/cyanobacteria-four-model-complementarity.md) | v1.6 Fold0；DINO／Swin／修复M2F／YOLO冻结430张四向TTA | 原图全部精确复现；混合五级DINO47.24%、四强Oracle59.00%；三强最佳Oracle58.37%、软融合48.34%，没有启动新训练 |
 | [ConvNeXt-Base／Swin-Base固定配方对照](../../../journal/experiments/2026/11/30/cyanobacteria-v16-convnext-swin-base.md) | v1.6 Fold0，217人标／43原图，最高DINOv2 B的过曝400步配方 | 两组各400步、八份权重复评通过；Swin五级／六类57.44%／63.49%，ConvNeXt48.71%／55.97%，均低于DINO60.61%／66.15% |
 | [DINOv2／YOLO26异构互补](../../../journal/experiments/2026/11/30/cyanobacteria-dino-yolo-complementarity.md) | v1.6 Fold0；冻结两模型、387场景变体＋43原图，四向TTA | 仅推理114秒；混合五级DINO47.24%、Oracle49.87%、0.7／0.3融合48.42%；YOLO暗光失稳，混合QWK略降 |
 | [早期基线与数据隔离](early-baselines.md) | 二值V1/V2；历史日期划分和E0 | 保存迁移、基础增强、数据重合与测试使用边界 |

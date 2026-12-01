@@ -23,7 +23,7 @@
 ## 最近
 
 <!-- memory-recent:start -->
-- [蓝藻分割研究](wiki/projects/cyanobacteria/segmentation.md) — SORD修正伪标v2上限终审：Pooled六类／五级55.99／48.85%，同名专才差+0.66／+0.75点、Oracle差+2.86／+3.40点
+- [蓝藻分割研究](wiki/projects/cyanobacteria/segmentation.md) — Fold0四强冻结互补：DINO原图五级60.61%，混合四强Oracle59.00%，三强软融合48.34%，新权重与历史像素矩阵精确复现
 - [蓝藻分类研究](wiki/projects/cyanobacteria/classification.md) — 五级分类当前结论；连接标签版本、原图损失对照、NIMA专家与路由，旧形态分类独立回查
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 11月24日与陈泽明确分工：少坤优先社科知识构建并核查抽取、摘要与格式流程；陈泽负责检索、推理及索引进度显示
 - [LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](wiki/projects/lifekernel/wiki-organization-ingest.md) — Wiki 现行目录、RustFS 原件接收与回读、周期整理归档及迁移验收和回滚入口

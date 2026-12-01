@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: SORD修正伪标v2上限终审：Pooled六类／五级55.99／48.85%，同名专才差+0.66／+0.75点、Oracle差+2.86／+3.40点
+description: Fold0四强冻结互补：DINO原图五级60.61%，混合四强Oracle59.00%，三强软融合48.34%，新权重与历史像素矩阵精确复现
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
@@ -119,7 +119,7 @@ sources:
 
 ### 当前模型候选与评价范围
 
-截至11月30日，在v1.6 Fold0的43张未增强验证原图上，单模型最高为当日复跑的DINOv2双头过曝模拟B组：第200步Teacher四向翻转推理，**严格五级mIoU 60.61%、含背景六类66.15%**。A／B各跑400次成功更新，217张人标训练、0张未标，整图1024×768。[复跑成绩及完整结果入口](../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md)
+截至12月1日，在v1.6 Fold0的43张未增强验证原图上，单模型最高为11月30日复跑的DINOv2双头过曝模拟B组：第200步Teacher四向翻转推理，**严格五级mIoU 60.61%、含背景六类66.15%**。A／B各跑400次成功更新，217张人标训练、0张未标，整图1024×768。[复跑成绩及完整结果入口](../../journal/experiments/2026/11/27/cyanobacteria-v16-fold0-solar-glint.md)
 
 若纳入三专家自动路由，11月28日DINOv2整图MAE在相同43张原图上的补评为**严格五级61.98%、六类67.32%**；在387张三场景混合变体上则为六类59.64%。混合集当前最高的实测模型仍是当日DINOv2混合基线第360步Teacher，单次推理**严格五级57.99%、六类64.01%**。这些分别使用原图与场景变体，成绩按各自评测集保留。[路由结果](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-router.md)；[混合基线及逐场景对照](../../journal/experiments/2026/11/28/cyanobacteria-v16-mae-scene-ssl.md)。
 
@@ -128,6 +128,8 @@ sources:
 同日晚间复用DINOv2 B与YOLO26m-sem最佳权重做四向TTA，原43张矩阵与历史精确一致，430张推理约114秒。混合387张上DINO六类／五级54.95%／47.24%，YOLO35.44%／35.39%；指标A Oracle57.07%／49.87%，YOLO赢97张。0.7DINO＋0.3YOLO融合55.89%／48.42%，原图43张为67.45%／62.13%，为双模型融合分数；单模型最高仍为DINO60.61%。YOLO暗光五级仅6.40%，互补主要在低对比与反光；融合混合QWK略降。[完整异构对照与有序指标](../../journal/experiments/2026/11/30/cyanobacteria-dino-yolo-complementarity.md)。
 
 11月30日23:35，补充的ConvNeXt-Base与Swin-Base对照全部完成，固定沿用最高单模型DINOv2 B的400步纯监督配方，217／43日期隔离、实际batch16。ConvNeXt最佳Student TTA第200步严格五级48.71%、六类55.97%；Swin最佳Student TTA第240步57.44%／63.49%，五级分别低于DINO11.89／3.16点，当前单模型最高保持DINO60.61%。两组均400次成功更新、零跳步、零未标、全量微调，八份权重独立重载的像素计数和CPU重算一致。[完整对照与产物](../../journal/experiments/2026/11/30/cyanobacteria-v16-convnext-swin-base.md)。
+
+12月1日，冻结DINO／Swin／修复版M2F／YOLO完成430张四向TTA互补体检。修复版M2F第360步Student原图严格五级55.68%、六类62.14%；四模型原图及旧DINO／YOLO全部430张矩阵精确复现。混合集DINO单模型五级47.24%，四强Oracle59.00%；三模型中DINO＋Swin＋M2F的Oracle58.37%，DINO＋Swin＋YOLO的软融合48.34%，后者略低于旧双模型融合48.42%。助手建议先验证既有冻结模型的质量路由，再决定场景微调；本轮未训练新实验模型或路由。[四强单打、赢家与组合表](../../journal/experiments/2026/12/01/cyanobacteria-four-model-complementarity.md)。
 
 下表保留11月27日的历史单模型对照，各行采用各组独立选出的较高分版本。
 
