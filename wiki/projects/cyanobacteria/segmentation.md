@@ -1,13 +1,14 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: 三强OOF路由Soft混合五级49.74%、较DINO高2.50点，原图59.60%退步；单模型最高仍DINO原图60.61%
+description: 单模型最高仍DINO原图60.61%；补原图OOF后Hard原图58.79%、混合48.73%，均低于旧Hard，修复未达标
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
   at: '2026-11-27T23:36:44+08:00'
 sources:
+  - resource: ../../journal/experiments/2026/12/02/cyanobacteria-hard-router-original-repair.md
   - resource: ../../journal/experiments/2026/12/01/cyanobacteria-heterogeneous-oof-routing.md
   - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md
   - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md
@@ -133,6 +134,8 @@ sources:
 12月1日，冻结DINO／Swin／修复版M2F／YOLO完成430张四向TTA互补体检。修复版M2F第360步Student原图严格五级55.68%、六类62.14%；四模型原图及旧DINO／YOLO全部430张矩阵精确复现。混合集DINO单模型五级47.24%，四强Oracle59.00%；三模型中DINO＋Swin＋M2F的Oracle58.37%，DINO＋Swin＋YOLO的软融合48.34%，后者略低于旧双模型融合48.42%。助手建议先验证既有冻结模型的质量路由，再决定场景微调；本轮未训练新实验模型或路由。[四强单打、赢家与组合表](../../journal/experiments/2026/12/01/cyanobacteria-four-model-complementarity.md)。
 
 同日完成DINO／修复M2F／YOLO异构三强日期OOF质量路由。三折九模型各400步、0张未标，拼齐1,953行；指标A赢家占42.81%／42.14%／15.05%。SigLIP固定5＋12轮，温度0.05仅在OOF上选择；最终专家直接复用全量Fold0旧权重。混合387张Hard六类／五级56.35%／49.40%，Soft56.71%／49.74%，Soft较单DINO高2.50点、较固定0.5／0.25／0.25静态融合高1.03点；原图Soft65.35%／59.60%，低于DINO60.61%和静态62.96%。暗光Hard选DINO／M2F／YOLO为96／33／0；混合Macro-MAE由0.4664降至0.4395，QWK由0.7593微降至0.7577。最终30组全局成绩独立CPU复算通过，训练全程关闭在线半监督及last.ckpt。[完整协议、三折权重、探针与最终成绩](../../journal/experiments/2026/12/01/cyanobacteria-heterogeneous-oof-routing.md)。
+
+12月2日，为纯Hard补齐217张日期折外正常原图，复用九份OOF专家，新增分割更新为0。原图指标A赢家DINO／M2F／YOLO为71／104／42；正常原图重复三份后，四域各651条，共2,604条，仍从同一SigLIP初值固定训练5＋12轮。新版Hard原图六类／五级64.69%／58.79%，五级较旧Hard低0.68点、较DINO低1.82点；混合集55.77%／48.73%，低于旧Hard49.40%，与静态融合48.71%接近，修复未达标。暗光选人92／37／0，仍零选YOLO；混合Macro-MAE改善但QWK下降，原图两项均下降。25组全局成绩及430张选人经CPU复算，旧输入保持不变，未在最终验证集挑轮次或追加调参。[完整配方、原图OOF及失败结果](../../journal/experiments/2026/12/02/cyanobacteria-hard-router-original-repair.md)。
 
 下表保留11月27日的历史单模型对照，各行采用各组独立选出的较高分版本。
 
