@@ -27,11 +27,11 @@ sources:
 
 ## 日摘要与每周复盘
 
-- [静默日摘要](../../.agents/skills/memory-pack/periodic-review/references/instance-day-automation.md)自动采集登记来源，每天只写一份 RustFS Markdown。它不发送通知、不建待聊或 Wiki 日报。
+- [静默日摘要](../../.agents/skills/memory-pack/periodic-review/references/instance-day-automation.md)自动采集登记来源，每天写一份 RustFS Markdown；有易逝飞书原件时额外写一个同日快照。日任务结束即收尾。
 - [每周人工复盘](../../.agents/skills/memory-pack/periodic-review/references/instance-automation.md)汇总日摘要、标明缺失日期并邀请本人。收尾前用周简报和原对话接续，收尾后写入 `wiki/journal/weeks/YYYY/YYYY-Www/review.md`。
 - 先形成有证据、可纠正的变化解释，再围绕会改变判断或行动的未知交流。本人择时参与，明确收尾后成稿。效果继续以真实体验与改进后续证据判断。
 - 新调度配置待审阅上线：北京时间每日 23:31、每周日 23:55；月、年改为按需回顾。生产切换前保留 [Yard 的旧时间表](codex-yard/independent-scheduling.md)。
-- 历史补旧日报自10月20日起保持暂停；旧封存报告、run、来源与通知回执按原契约保留。历史完整采集与验收记录见[实施历史](lifekernel/periodic-review/implementation-history.md)。
+- 历史 Wiki 日报保留原文；需要原件时按[月包回查](lifekernel/evidence-storage.md#历史日证据回查)定位。旧采集与验收记录见[实施历史](lifekernel/periodic-review/implementation-history.md)。
 
 ## 分析质量与本人反馈
 

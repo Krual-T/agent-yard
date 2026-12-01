@@ -1,6 +1,6 @@
 # 初始化周期复盘
 
-这个 Skill 根据实例登记的阅读方式使用信源，支持日、周、月、年复盘。优先复用已有 Wiki、笔记与判断记录，再按影响分析的缺口回查登记的原始来源；每个来源的脚本按需使用。分析方法见 [从经历形成判断与改进](references/review-guide.md)，实际保存、交流和通知由实例 AGENTS 决定。
+LifeKernel 使用静默日摘要和每周人工复盘；月、年只按请求回顾。分析方法见[复盘分析办法](references/review-guide.md)，来源与权限由实例 AGENTS 和 Registry 决定。
 
 ```text
 periodic-review/
@@ -32,9 +32,8 @@ test -e "$review_skill/Registry.md" || cp "$review_skill/Registry.ini.md" "$revi
 
 需要更改路径时，将 `.env.example` 复制为同目录的 `.env`：
 
-- `PERIODIC_REVIEW_TMP_ROOT`：临时导出目录，默认 `tmp/periodic-review`。
-- `PERIODIC_REVIEW_OBJECT_CONFIG`：可选的对象存储配置文件路径；未填时不要求对象存储。
-- `PERIODIC_REVIEW_OBJECT_PREFIX`：选择归档时使用的对象 key 前缀，默认 `periodic-review`。
+- `PERIODIC_REVIEW_TMP_ROOT`：手动导出位置，默认 `tmp/periodic-review`。自动日摘要的独立工作目录随任务清理。
+- `PERIODIC_REVIEW_OBJECT_CONFIG`：自动化使用的对象存储配置，默认 `~/.config/lifekernel/object-storage.json`。
 
 这些值是数据，相对路径以当前仓库根为基准；不要用 shell `source` 执行 `.env`。Agent 读取所需路径后，把它们传给对应工具的输出或配置参数。不同工具保留各自接口；配置存储路径本身不代表要复制全部材料。
 
@@ -44,13 +43,9 @@ test -e "$review_skill/Registry.md" || cp "$review_skill/Registry.ini.md" "$revi
 
 ## 定时调用
 
-在自己的调度工具中填写执行项目、时间和提示词。例如：
+在自己的调度工具中绑定项目根与时间。日任务调用 [report-day](references/instance-day-automation.md)，周任务调用 [report-week](references/instance-automation.md)。调度器只提供触发时间，不复制账号或来源清单，也不授予通知权限。
 
-> 使用 $periodic-review，按照该 Skill 的 AGENTS.md 和 Registry.md，准备今天的复盘材料，并按我的通知规则执行。
-
-> 使用 $periodic-review，按照实例约定回顾上周，读取已启用信源中与这一周相关的材料，整理周复盘。
-
-月、年同样指定目标时期。定时器不复制账号、来源列表或长流程，也不会自动赋予通知权限。本仓库不注册定时任务；使用者可按需要设置。
+月、年按需阅读下级 `review.md`，不设置定时采集。
 
 ## 添加来源
 

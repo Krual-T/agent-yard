@@ -3,17 +3,12 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "sources/git"))
-sys.path.insert(0, str(SKILL / "scripts"))
 import pr_records
-import project_dialogues
-from source_day import make_source_jobs, job_records, record_text, validate_source_plan
-from datetime import date
 
 START, END = "2026-10-22T23:30:00+08:00", "2026-10-23T23:30:00+08:00"
 STAMP = "2026-10-23T12:00:00+08:00"
@@ -110,29 +105,6 @@ class PrRecordsTests(unittest.TestCase):
         result, calls = self.read(rows=[[row(createdAt="2026-10-24T00:00:00+08:00", updatedAt="2026-10-24T00:00:00+08:00")]])
         self.assertEqual(result["records"], [])
         self.assertFalse(any(c[2] == "diff" for c in calls))
-
-    def test_pr_patch_survives_planning_and_semantic_event_validation(self):
-        result, _ = self.read()
-        with tempfile.TemporaryDirectory() as tmp:
-            period = {"start": START, "end": END}
-            jobs = make_source_jobs(result["records"], "fixture", period, Path(tmp),
-                                    target=date(2026, 10, 23), git_scope=result["scope"])
-            validate_source_plan(Path(tmp), jobs)
-            job = jobs[0]
-            records = job_records(job)
-            self.assertEqual(job["component"], "git")
-            self.assertEqual(record_text(records[0], job), result["records"][0]["text"])
-            event = {"time": result["records"][0]["timestamp"], "actor": "third_party", "kind": "result",
-                     "claim": "Changed x", "evidence_level": "observed_git_change",
-                     "record_ids": [records[0]["record_id"]], "uncertainty": None}
-            Path(job["output_path"]).write_text(json.dumps({"job_id": job["job_id"], "events": [event], "context_gaps": []}))
-            self.assertEqual(len(project_dialogues.validate_events(job)["events"]), 1)
-
-    def test_new_contract_rejects_old_prepared_but_retains_historical_coverage(self):
-        status = {"components": {"git": {"status": "complete"}}}
-        self.assertTrue(project_dialogues.coverage_matches(status, {**SOURCE, "codex": {"enabled": False}}))
-        self.assertFalse(project_dialogues.coverage_matches(status, {**SOURCE, "codex": {"enabled": False}}, current_contract=True))
-
 
 if __name__ == "__main__":
     unittest.main()

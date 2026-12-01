@@ -49,21 +49,6 @@ python3 .agents/skills/memory-pack/periodic-review/sources/feishu/export_raw.py 
 
 工具输出 `raw_*.json`、`_meta.json` 和按需下载的图片；`_meta.json` 记录窗口和所选类型。原始响应可能包含个人内容，应放临时目录或用户选择的私人存储，不能提交到公共仓库。接口错误保留在响应中；发生可识别读取失败时返回非零退出码。还需检查分页、条数限制、`skipped`、图片下载失败等返回信息；脚本执行完成不等于所有历史材料均已读全。文档内容是读取时的当前快照，搜索命中不能证明精确编辑时间或每一处修改属于本人。
 
-## 可选：补充周期文档
-
-`fetch_weekly_context.py` 可读取指定周报文档，或按 `Release/MMDD` 标题寻找补充材料。没有内置文档链接或项目关键词：
-
-```bash
-python3 .agents/skills/memory-pack/periodic-review/sources/feishu/fetch_weekly_context.py \
-  --profile YOUR_PROFILE --week-start 2026-09-01 --week-end 2026-09-08 \
-  --weekly-report-doc 'https://example.feishu.cn/docx/DOCUMENT_TOKEN' \
-  --output-dir tmp/periodic-review/example/raw
-```
-
-只有传了 `--weekly-report-doc` 才读该固定文档；只有传了 `--release-query` 才搜索 Release，二者可独立选用。没有 `--release-keywords` 时只执行明确传入的查询，不额外使用日期做全域搜索。传入关键词后，先按 `Release/MMDD` 标题日期找匹配关键词的候选，无匹配再执行明确传入的查询；两者都没有匹配时不读取其他文档。多个逗号分隔关键词表示命中任意一个；把允许读取的项目条件写入查询或关键词。
-
-`--release-offset-days` 默认 `6,4`，表示相对开始日期的标题日期偏移。输出保留候选、选中项、正文和警告。标题与日期只帮助定位，复盘仍需结合正文判断材料对应的时期与事实。普通在线文档无须使用这个专门工具。
-
 ## 可选：转成阅读稿
 
 ```bash

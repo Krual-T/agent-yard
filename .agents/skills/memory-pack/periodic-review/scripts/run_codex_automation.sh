@@ -7,7 +7,6 @@ ARGS=()
 case "$PERIOD" in
   day) [[ -z "$TARGET" ]] || ARGS=(--date "$TARGET") ;;
   week) [[ -z "$TARGET" ]] || ARGS=(--week "$TARGET") ;;
-  month|year) exit 0 ;; # Obsolete installed timers must not start another review.
   *) echo "usage: $0 day [YYYY-MM-DD] | week [YYYY-Www]" >&2; exit 2 ;;
 esac
 

@@ -11,8 +11,9 @@ from botocore.exceptions import ClientError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from fake_storage import FakeS3
-from report_common import TIMEZONE, day_window
 import review_cycle as cycle
+from review_cycle import TIMEZONE, day_window
+import review_sources
 
 
 def model_output(title, sections, paragraphs=1):
@@ -141,32 +142,96 @@ sources:
         self.assertEqual(self.store.current, {})
 
     def test_collector_reuses_registered_readers_and_compacts_evidence(self):
-        def export(raw, drafts, config, profile, start, end):
+        def export(config, work, start, end):
             self.assertEqual((start, end), day_window(self.monday))
-            self.assertEqual((config, profile), (self.project / "feishu", "work-report"))
-            raw.mkdir()
-            (raw / "tasks.json").write_text('{"_error": "fixture"}')
-            drafts.mkdir()
-            (drafts / "activity.md").write_text("# Feishu fixture\n")
+            self.assertEqual(config, self.project / "feishu")
+            return ["raw_tasks.json"]
 
-        records = [
+        codex = [
             {"kind": "message", "role": "user", "thread_id": "t", "text": "确认验收"},
             {"kind": "tool_result", "role": "tool", "text": "not summarized"},
             {"kind": "message", "role": "user", "text": "background", "background": True},
-            {"kind": "git_pull_request", "role": "tool", "git": {"title": "PR 样本"},
+        ]
+        prs = [
+            {"kind": "git_pull_request", "role": "tool", "git": {"url": "https://fixture.test/pr/123?token=excluded"},
              "text": "PR description (participant statement, observed at collection time):\n变更说明"
                      "\n\nFinal merge-base-to-source text diff:\npatch content"},
         ]
-        with patch.object(cycle, "periodic_report_account", return_value=("fixture", {"lark_profile": "work-report"})), \
-                patch.object(cycle, "verify_lark_identity"), patch.object(cycle, "collect_feishu", side_effect=export), \
-                patch.object(cycle, "source_config", return_value=[{"id": "registered"}]), \
-                patch.object(cycle, "read_source", return_value={"records": records}) as source:
-            coverage = cycle.collect_activity(self.project, self.monday, self.project)
-        self.assertIn("飞书：部分来源未取得（tasks.json）", coverage)
-        self.assertIn("registered：Codex 1 条，PR/Git 1 条", coverage)
-        self.assertEqual(source.call_args.args[0], {"id": "registered"})
+        source = {"id": "registered", "git": {"enabled": True, "collection_mode": "pull_requests"}}
+        with patch.object(review_sources, "collect_feishu", side_effect=export), \
+                patch.object(review_sources, "source_config", return_value=[source]), \
+                patch.object(review_sources, "read_component", side_effect=[
+                    {"records": codex, "failures": [], "context_gaps": []},
+                    {"records": prs, "failures": [], "context_gaps": []},
+                ]) as read:
+            coverage = cycle.collect_activity(self.project, self.monday, self.project, *day_window(self.monday))
+        self.assertIn("飞书：部分来源未取得（raw_tasks.json）", coverage)
+        self.assertTrue(coverage[1].startswith("registered：Codex 1 条，PR/Git 1 条"))
+        self.assertIn("conversation://codex/t", coverage[1])
+        self.assertIn("https://fixture.test/pr/123", coverage[1])
+        self.assertNotIn("excluded", coverage[1])
+        self.assertEqual(read.call_args.args[0], source)
         rows = [json.loads(line) for line in (self.project / "registered.jsonl").read_text().splitlines()]
         self.assertEqual([row["text"] for row in rows], ["确认验收", "变更说明"])
+
+    def write_feishu_fixture(self, project, target, work, start, end):
+        raw = work / "feishu-raw"
+        (raw / "images").mkdir(parents=True)
+        fixtures = {
+            "_meta.json": "{}",
+            "raw_p2p_work.json": '{"ok": true, "messages": [{"message_id": "fixture", "text": "原始会话"}]}',
+            "raw_group_idle.json": '{"ok": true, "messages": []}',
+            "raw_group_failed.json": '{"ok": false, "error": "fixture"}',
+            "images/image.png": "image fixture",
+        }
+        for filename, value in fixtures.items():
+            (raw / filename).write_text(value, encoding="utf-8")
+        (work / "private-codex.jsonl").write_text("Codex fixture", encoding="utf-8")
+        return ["飞书：部分来源未取得（raw_group_failed.json）"]
+
+    def test_snapshot_is_one_versioned_object_and_daily_stays_silent(self):
+        target = self.monday
+        snapshot_key = cycle.date_key(target, "snapshot.tar.zst")
+        draft = model_output(f"# 日摘要 {target}", cycle.DAY_SECTIONS, paragraphs=5).strip()
+        with patch.object(cycle, "collect_activity", side_effect=self.write_feishu_fixture), \
+                patch.object(cycle, "synthesize", return_value=draft), patch.object(cycle, "send_invitation") as send:
+            result = cycle.run_day(self.project, target)
+        send.assert_not_called()
+        self.assertEqual(result["status"], "published")
+        self.assertEqual(set(self.store.current), {cycle.date_key(target), snapshot_key})
+        self.assertFalse((self.project / "wiki").exists())
+        self.assertFalse((self.project / "tmp").exists())
+        snapshot_version = self.store.current[snapshot_key]
+        self.assertIn((snapshot_key, snapshot_version), self.store.reads)
+        pack = self.project / "readback.tar.zst"
+        pack.write_bytes(self.store.versions[snapshot_key, snapshot_version])
+        members = subprocess.check_output(["tar", "--zstd", "-tf", str(pack)], text=True).splitlines()
+        self.assertEqual(members, ["images/image.png", "raw_p2p_work.json"])
+        summary = cycle.read_object(cycle.date_key(target))[0].decode()
+        self.assertIn(f"snapshot.tar.zst?versionId={snapshot_version}", summary)
+        self.assertNotIn("原始会话", summary)
+
+    def test_snapshot_readback_failure_blocks_summary_and_retry_reuses_the_pack(self):
+        target = self.monday
+        snapshot_key = cycle.date_key(target, "snapshot.tar.zst")
+        draft = model_output(f"# 日摘要 {target}", cycle.DAY_SECTIONS, paragraphs=5).strip()
+        get = cycle.object_store.get
+
+        def damaged(s3, bucket, key, destination, version):
+            result = get(s3, bucket, key, destination, version)
+            destination.write_bytes(b"invalid readback")
+            return result
+
+        with patch.object(cycle, "collect_activity", side_effect=self.write_feishu_fixture), \
+                patch.object(cycle, "synthesize", return_value=draft):
+            with patch.object(cycle.object_store, "get", side_effect=damaged):
+                with self.assertRaisesRegex(cycle.StorageError, "write not verified"):
+                    cycle.run_day(self.project, target)
+            self.assertNotIn(cycle.date_key(target), self.store.current)
+            version = self.store.current[snapshot_key]
+            self.assertEqual(cycle.run_day(self.project, target)["status"], "published")
+            self.assertEqual(self.store.current[snapshot_key], version)
+            self.assertEqual(len(self.store.versions), 2)
 
     def test_model_execution_is_read_only_and_ephemeral(self):
         def run(args, **kwargs):

@@ -10,12 +10,12 @@
 | DATGS 后端项目记录 | 已启用，按缺口回查 | [Codex](sources/codex/README.md)与 [PR](sources/git/README.md) | 项目配置中 `codex-datgs-backend`，使用其指定开发机、仓库与会话目录 |
 | DARPA 前端 PR | 已启用，按结果疑点回查 | [PR 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-frontend`；不读取 DARPA Codex 对话 |
 | DARPA 后端 PR | 已启用，按结果疑点回查 | [PR 阅读说明](sources/git/README.md) | 项目配置中 `git-darpa-backend`；不读取 DARPA Codex 对话 |
-| 日摘要、已归档日证据与既有复盘 | 已启用 | [对象存储直读](../../../../scripts/rustfs/README.md)及 Wiki 原文 | 新摘要按 `data/daily_log/YYYY/MM/DD/summary.md` 定位，历史引用照原 URI 读取；正式正文在 `wiki/journal/` |
+| 日摘要与既有复盘 | 已启用 | [对象存储直读](../../../../scripts/rustfs/README.md)及 Wiki 原文 | 日摘要按 `data/daily_log/YYYY/MM/DD/summary.md` 读取；正式周复盘在 `wiki/journal/weeks/` |
 
-项目参数以 `sources/projects.json` 的具体条目为准。读取本仓库 Wiki 的 Git 历史仅用于恢复笔记版本，不增加 LifeKernel 代码改动信源。后来新增来源不代表旧报告已经包含它；历史封存报告按其实际 run 解释覆盖，新复盘按实际阅读页面和回查范围说明缺口。
+项目参数以 `sources/projects.json` 的具体条目为准。读取本仓库 Wiki 的 Git 历史仅用于恢复笔记版本，不增加 LifeKernel 代码改动信源。每次按实际阅读页面与回查范围说明缺口。
 
 Codex 线程排除名单保存在本 Skill 的 `sources/codex/excluded-threads.json`。它是本机运行状态，继续排除既有复盘线程及当前采集线程；不能因迁移位置丢弃原名单。实际采集器显式传给读取脚本，手动阅读也遵守这些排除范围。
 
-飞书周五补充资料的地址与搜索条件在 `sources/feishu/weekly-context.json`。飞书身份、项目范围和通知授权各自保存；登记来源不授权发送消息。
+飞书身份、项目范围和通知授权各自保存；登记来源不授权发送消息。
 
 新增来源可以只在这里写明阅读入口和范围。已有自动程序需要固定参数时再给相应工具配置，不要求所有来源使用同一种文件格式或采集程序。

@@ -33,7 +33,15 @@ MinIO、RustFS 这类产品统称“对象存储系统”，本次采用的接�
 
 Jarvis 建议取消独立的 `backfills/` 与 `improvements/` 归档主题：有效日证据归所属日期，研究分析与正式结论归 Wiki，必要原件与实验数据由 Wiki 引用；可重建收藏索引、视图、旧看板、预览图、完成后的提要及无独有信息的重复尝试退出长期资料库。正在使用的进度和临时稿只作为运行状态。本轮已改造 facts 与发布校验，个人复盘正文统一引用 Wiki。具体去留见[范围分析](storage/2026-10-19/调研报告.md#目录纳入范围)；`improvements/` 已完成筛选和删除，其余未筛选的回补与实验材料继续按项判断。
 
-## 当前实施结果
+## 历史日证据回查
+
+2026 年 7 至 11 月的日证据按月保存在 `s3://lifekernel/data/legacy/daily_log_2026/`；11 月 30 日整天不在此次迁移范围。原 Wiki 页面保留当时的 URI 用于定位。
+
+1. 读取[归档清单](s3://lifekernel/data/legacy/daily_log_2026/manifest.json?versionId=ade75685-e26a-43b9-9d71-08e1acb1d030)。`months` 记录每月对象数、原体积、归档体积和 SHA-256；`previous_versions` 保存被替代版本的原 key、版本 ID、字节数、SHA-256 和 Base64 编码的原字节，`delete_markers` 记录原删除标记。
+2. 旧 URI 若指定 `versionId`，先用原 key 与 ID 查 `previous_versions`。命中时将对应 `base64` 解码，并用该条的 SHA-256 核验。
+3. 未指定版本或查的是迁移时的当前版本，按月下载 `2026-MM.tar.zst`，用清单校验 SHA-256，再执行 `tar --zstd -xOf <包路径> -- '<DD/原对象剩余路径>'` 读取指定成员。例如旧 key `data/daily_log/2026/08/17/runs/<run_id>/manifest.json` 对应 8 月包内的 `17/runs/<run_id>/manifest.json`。URI 中编码的空格和特殊字符先解码。
+
+## 2026 年 10 月实施记录
 
 - 原 `research/` 的 126 篇正文已进入 [Wiki 研究目录](../../topics/index.md)。两篇蓝藻稿的原有未提交修改先保存于 Git `c7a80f9`，再迁移：[路由审阅](../../journal/experiments/2026/10/05/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md)、[导师汇报](../cyanobacteria/delivery/advisor-report-20261009.md)。导师汇报导出入口已同步，实测仍可导出含 8 幅图的 PDF，Wiki 元数据不进入打印正文。收藏库原 `queues/pdf-parsing.md` 的研究分析另迁入 [Wiki](../../topics/document-processing/pdf-parsing.md)。
 - 正式日、周、月、年报告共 200 篇归入 [wiki/logs](../../journal/index.md)，16 篇已收尾的个人复盘全文归入对应日目录。状态机、聚合、自动化入口和引用同步改造；待聊日期不自动成稿。95 份原 sealed manifest 不改字节，读取时解析历史路径；首轮迁移时旧 `.incomplete` 保持原位，后续 tmp 迁移规则见下文。
@@ -77,7 +85,7 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 
 根目录余项仍按实际内容收尾：`feishu/` 的联系人与群组知识尚待迁入 Wiki，账号注册配置继续由采集使用；`research/` 剩实验代码、结果、原始资料和导出物，正文已迁 Wiki，但资料尚未全部归档。这些余项未因撤销本地日目录和删除 `improvements/` 而自动完成。
 
-日常用 `object_store.py read URI` 直接读原件，`daily_review.py plan/show` 从 S3 恢复状态与来源，`sync.mjs query/list/status` 在内存查询收藏。工具确需文件路径时临时下载，`get/restore/export` 只用于显式导出；存储不可用时明确报错，不使用旧副本冒充当前数据。
+收藏继续用 `sync.mjs query/list/status` 读取已发布清单。直接引用的原件用 `object_store.py read URI` 读取；已打包的历史日证据按[月包回查](#历史日证据回查)定位。现行复盘入口见[周期复盘实例](../../../.agents/skills/memory-pack/periodic-review/AGENTS.md)。
 
 存取命令、日常更新流程及清理边界集中在 [RustFS 使用与维护](../../../scripts/rustfs/README.md)。根 `AGENTS.md` 的记忆地图保留常驻入口，周期复盘和收藏沿用各自已有流程；这些上下文不依赖本次对话或“最近”入口继续存在。
 

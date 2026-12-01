@@ -4,34 +4,81 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date, datetime, timedelta
-import fcntl
+from datetime import date, datetime, time, timedelta
+from functools import lru_cache
+from hashlib import file_digest
 import io
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
+import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+from zoneinfo import ZoneInfo
 
 from botocore.exceptions import ClientError
+import yaml
 
-from collect_day import collect_feishu, periodic_report_account, raw_failures, verify_lark_identity
-from daily_review import send_invitation
-from daily_storage import OBJECT_ROOT, TMP_ROOT, StorageError, object_store, storage_client
-from project_dialogues import read_source, source_config
-from report_common import day_window, latest_completed_day, now_local, parse_frontmatter
-from source_day import GIT_KINDS, default_message
+from review_sources import collect_activity, ephemeral_files, periodic_report_account, verify_lark_identity
 
 
 SKILL = Path(__file__).resolve().parents[1]
+REPO = SKILL.parents[3]
+sys.path.insert(0, str(REPO / "scripts"))
+import object_store
+
+TIMEZONE = ZoneInfo("Asia/Shanghai")
+DAY_BOUNDARY = time(23, 30)
+DAILY_ROOT = "data/daily_log"
 WEEKLY_ROOT = "data/weekly_review"
 DAY_SECTIONS = ("项目推进", "关键结论", "卡点", "待办线索")
 WEEK_SECTIONS = ("本周进展", "时间分布", "卡点", "建议沉淀")
 
 
-def date_key(target: date) -> str:
-    return f"{OBJECT_ROOT}/{target:%Y/%m/%d}/summary.md"
+class StorageError(RuntimeError):
+    pass
+
+
+@lru_cache(maxsize=1)
+def storage_client():
+    name = "PERIODIC_REVIEW_OBJECT_CONFIG"
+    setting = os.environ.get(name)
+    env = SKILL / ".env"
+    if setting is None and env.is_file():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            key, separator, value = line.strip().removeprefix("export ").partition("=")
+            if separator and key.rstrip() == name:
+                words = shlex.split(value, comments=True)
+                if len(words) > 1:
+                    raise ValueError(f"quote paths containing spaces in {env}")
+                setting = words[0] if words else None
+                break
+    path = Path(setting or "~/.config/lifekernel/object-storage.json").expanduser()
+    try:
+        return object_store.client(REPO / path)
+    except Exception as exc:
+        raise StorageError("periodic review storage configuration is unavailable") from exc
+
+
+def now_local() -> datetime:
+    return datetime.now(TIMEZONE)
+
+
+def day_window(target: date) -> tuple[datetime, datetime]:
+    end = datetime.combine(target, DAY_BOUNDARY, TIMEZONE)
+    return end - timedelta(days=1), end
+
+
+def latest_completed_day(current: datetime) -> date:
+    current = current.astimezone(TIMEZONE) if current.tzinfo else current.replace(tzinfo=TIMEZONE)
+    target = current.date()
+    return target if current >= day_window(target)[1] else target - timedelta(days=1)
+
+
+def date_key(target: date, name: str = "summary.md") -> str:
+    return f"{DAILY_ROOT}/{target:%Y/%m/%d}/{name}"
 
 
 def week_id(monday: date) -> str:
@@ -74,75 +121,41 @@ def read_object(key: str, *, version: str | None = None) -> tuple[bytes, str] | 
         raise StorageError(f"cannot read {key}") from exc
     except Exception as exc:
         raise StorageError(f"cannot read {key}") from exc
-    if result["version_id"] in (None, "", "null"):
+    if result["version_id"] in (None, "", "null") or (version and result["version_id"] != version):
         raise StorageError(f"expected a versioned object: {key}")
     return stream.getvalue(), object_store.object_uri(bucket, key, result["version_id"])
+
+
+def existing_version(key: str) -> str | None:
+    s3, bucket = storage_client()
+    try:
+        result = object_store.stat(s3, bucket, key)
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] in {"NoSuchKey", "404", "NotFound"}:
+            return None
+        raise StorageError(f"cannot inspect {key}") from exc
+    if result["version_id"] in (None, "", "null"):
+        raise StorageError(f"expected a versioned object: {key}")
+    return result["version_id"]
+
+
+def digest(path: Path) -> bytes:
+    with path.open("rb") as stream:
+        return file_digest(stream, "sha256").digest()
 
 
 def put_verified(key: str, path: Path) -> str:
     s3, bucket = storage_client()
     result = object_store.put(s3, bucket, path, key, immutable=True)
     version = result["version_id"]
-    remote = read_object(key, version=version)
-    if not version or remote is None or remote[0] != path.read_bytes():
+    if version in (None, "", "null"):
         raise StorageError(f"write not verified: {key}")
-    return remote[1]
-
-
-def collect_activity(project: Path, target: date, work: Path) -> list[str]:
-    """Stage compact reader output for synthesis; nothing here is uploaded."""
-    start, end = day_window(target)
-    period = {"start": start.isoformat(), "end": end.isoformat()}
-    config = project / "feishu"
-    accounts = config / "身份/accounts.yaml"
-    raw, drafts = work / "feishu-raw", work / "feishu"
-    coverage = []
-    try:
-        _, account = periodic_report_account(accounts, None)
-        profile = account["lark_profile"]
-        verify_lark_identity(accounts, profile)
-        collect_feishu(raw, drafts, config, profile, start, end)
-        failures = sorted({Path(item["path"]).name for item in raw_failures(raw)})
-        coverage.append("飞书：" + ("部分来源未取得（" + "、".join(failures) + "）" if failures else "已读取"))
-    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
-        coverage.append(f"飞书：采集失败（{type(exc).__name__}），勿视为没有活动")
-
-    excluded_path = SKILL / "sources/codex/excluded-threads.json"
-    excluded = set(json.loads(excluded_path.read_text()).get("thread_ids", [])) if excluded_path.is_file() else set()
-    if os.environ.get("CODEX_THREAD_ID"):
-        excluded.add(os.environ["CODEX_THREAD_ID"])
-    sources = source_config(target)
-    for source in sources:
-        value = read_source(source, period, sorted(excluded))
-        counts = {"Codex": 0, "PR/Git": 0}
-        with (work / f"{source['id']}.jsonl").open("w", encoding="utf-8") as stream:
-            for record in value["records"]:
-                git = record["kind"] in GIT_KINDS
-                if record.get("background") or not (git or default_message(record)):
-                    continue
-                counts["PR/Git" if git else "Codex"] += 1
-                text = record["text"]
-                fields = ("record_id", "thread_id", "parent_thread_id", "timestamp", "kind", "role", "actor")
-                item = {field: record.get(field) for field in fields}
-                if git:
-                    meta = record.get("git") or {}
-                    item.update({name: meta.get(name) for name in ("url", "title", "author", "state_at_window_end")})
-                    if record["kind"] == "git_pull_request":
-                        # Retain PR context without copying full patchsets to the model input.
-                        _, _, text = text.partition("PR description (participant statement, observed at collection time):\n")
-                        text = text.partition("\n\nFinal merge-base-to-source text diff:")[0]
-                item["text"] = text[:4500]
-                if len(text) > 4500:
-                    item["truncated"] = True
-                stream.write(json.dumps(item, ensure_ascii=False) + "\n")
-        coverage.append(
-            f"{source['id']}：Codex {counts['Codex']} 条，PR/Git {counts['PR/Git']} 条"
-            + (f"；采集错误 {len(value['failures'])} 项" if value.get("failures") else "")
-            + (f"；上下文缺口 {len(value['context_gaps'])} 项" if value.get("context_gaps") else "")
-        )
-    if not sources:
-        coverage.append("Codex 与 PR/Git：此日期没有启用的项目来源配置")
-    return coverage
+    with TemporaryDirectory(dir=path.parent) as directory:
+        copy = Path(directory) / path.name
+        remote = object_store.get(s3, bucket, key, copy, version)
+        if remote["version_id"] != version or remote["bytes"] != path.stat().st_size or digest(copy) != digest(path):
+            raise StorageError(f"write not verified: {key}")
+    return object_store.object_uri(bucket, key, version)
 
 
 def synthesize(kind: str, work: Path, context: str) -> str:
@@ -186,16 +199,53 @@ def run_day(project: Path, target: date) -> dict:
     start, end = day_window(target)
     with TemporaryDirectory(prefix="lifekernel-day-") as directory:
         work = Path(directory)
-        coverage = collect_activity(project, target, work)
-        footer = "\n".join(["## 采集覆盖", f"- 窗口（北京时间）：[{start.isoformat()}, {end.isoformat()})",
-                            *(f"- {line}" for line in coverage)])
+        raw = work / "feishu-raw"
+        coverage = collect_activity(project, target, work, start, end)
+        snapshot_key = date_key(target, "snapshot.tar.zst")
+        version = existing_version(snapshot_key)
+        members = ephemeral_files(raw)
+        footer = ["## 采集覆盖", f"- 窗口（北京时间）：[{start.isoformat()}, {end.isoformat()})",
+                  *(f"- {line}" for line in coverage)]
+        if version or members:
+            footer.append("- 飞书易逝原件：当天快照")
         title = f"# 日摘要 {target}"
-        draft = synthesize("day", work, f"标题：{title}\n已登记来源覆盖：\n{footer}")
-        text = f"{draft}\n\n{footer}\n"
-        check_day_summary(text, target)
+        draft = synthesize("day", work, f"标题：{title}\n已登记来源覆盖：\n" + "\n".join(footer))
+        check_day_summary(draft + "\n\n" + "\n".join(footer) + "\n", target)
+        if version or members:
+            snapshot = work / "snapshot.tar.zst"
+            if version:
+                s3, bucket = storage_client()
+                remote = object_store.get(s3, bucket, snapshot_key, snapshot, version)
+                if remote["version_id"] != version:
+                    raise StorageError(f"unexpected snapshot version: {snapshot_key}")
+                subprocess.run(["tar", "--zstd", "-tf", str(snapshot)], stdout=subprocess.DEVNULL, check=True)
+                uri = object_store.object_uri(bucket, snapshot_key, version)
+            else:
+                subprocess.run(["tar", "--zstd", "-C", str(raw), "--no-recursion", "-cf", str(snapshot),
+                                "--", *(path.as_posix() for path in members)], check=True)
+                uri = put_verified(snapshot_key, snapshot)
+            footer[-1] = f"- 飞书易逝原件：[当天快照]({uri})"
         path = work / "summary.md"
-        path.write_text(text, encoding="utf-8")
+        path.write_text(draft + "\n\n" + "\n".join(footer) + "\n", encoding="utf-8")
         return {"status": "published", "uri": put_verified(key, path)}
+
+
+def send_invitation(project: Path, message: str, idempotency_key: str) -> dict:
+    account = periodic_report_account(project / "feishu/身份/accounts.yaml")
+    verify_lark_identity(account)
+    command = ["lark-cli", "--profile", account["lark_profile"], "im", "+messages-send",
+               "--as", "bot", "--user-id", account["open_id"], "--text", message,
+               "--idempotency-key", idempotency_key, "--format", "json"]
+    response = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    if response.returncode:
+        raise RuntimeError(f"Feishu invitation failed (exit {response.returncode})")
+    payload = json.loads(response.stdout)
+    if payload.get("ok") is False or payload.get("code", 0) != 0:
+        raise RuntimeError("Feishu invitation failed")
+    message_id = payload.get("data", payload).get("message_id")
+    if not message_id:
+        raise RuntimeError("Feishu response lacks message_id; retry with the same idempotency key")
+    return {"message_id": message_id}
 
 
 def run_week(project: Path, monday: date) -> dict:
@@ -261,7 +311,13 @@ def publish_week(project: Path, monday: date, document: Path, *, conversation: s
     if target.exists():
         raise FileExistsError(target)
     brief_uri = show_week(project, monday)["brief_uri"]
-    frontmatter, body = parse_frontmatter(document)
+    data = document.read_bytes()
+    match = re.fullmatch(r"---[ \t]*\n(.*?)\n---[ \t]*\n(.*)", data.decode("utf-8"), re.DOTALL)
+    if not match:
+        raise ValueError("weekly Note must have YAML frontmatter")
+    frontmatter, body = yaml.safe_load(match[1]), match[2]
+    if not isinstance(frontmatter, dict):
+        raise ValueError("weekly Note frontmatter must be a mapping")
     sources = frontmatter.get("sources")
     resources = [item.get("resource") for item in sources if isinstance(item, dict)] if isinstance(sources, list) else []
     title, description = frontmatter.get("title"), frontmatter.get("description")
@@ -272,7 +328,7 @@ def publish_week(project: Path, monday: date, document: Path, *, conversation: s
         raise ValueError("stable weekly Note must include the selected week, brief version and closing conversation")
     target.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=target.parent, prefix=".review-") as temporary:
-        temporary.write(document.read_bytes())
+        temporary.write(data)
         temporary.flush()
         os.link(temporary.name, target)  # Fail if another writer published, including a dangling symlink.
     return target
@@ -300,18 +356,13 @@ def main() -> int:
             result = {"status": "published",
                       "document": str(publish_week(project, monday, args.document,
                                                    conversation=args.conversation, closed=args.closed_by_user))}
+        elif args.command == "report-day":
+            latest = latest_completed_day(current)
+            if args.date and args.date > latest:
+                raise ValueError("the selected day has not closed")
+            result = run_day(project, args.date or latest)
         else:
-            lock_dir = project / TMP_ROOT
-            lock_dir.mkdir(parents=True, exist_ok=True)
-            with (lock_dir / "automation.lock").open("a") as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX)
-                if args.command == "report-day":
-                    latest = latest_completed_day(current)
-                    if args.date and args.date > latest:
-                        raise ValueError("the selected day has not closed")
-                    result = run_day(project, args.date or latest)
-                else:
-                    result = run_week(project, resolve_week(args.week, current))
+            result = run_week(project, resolve_week(args.week, current))
     except (OSError, ValueError, RuntimeError, ClientError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"{exc}\n")
     print(json.dumps(result, ensure_ascii=False))

@@ -1230,119 +1230,6 @@ def process_docs(raw_dir: Path, output_dir: Path):
     print(f"  共处理 {len(doc_actions)} 个云文档")
 
 
-def weekly_context_lines(content: str) -> list[str]:
-    """Normalize a weekly context snapshot without dropping document detail."""
-    lines = doc_html_to_lines(content)
-    result = []
-    previous = None
-    for line in lines:
-        if line == previous:
-            continue
-        result.append(line)
-        previous = line
-    return result
-
-
-def has_meaningful_weekly_content(lines: list[str]) -> bool:
-    """A bare Release heading is an entry page, not usable report context."""
-    for line in lines:
-        normalized = re.sub(r"^[#\s]+", "", line).strip().lower()
-        if normalized and normalized != "release":
-            return True
-    return False
-
-
-def generate_weekly_context_draft(
-    title: str,
-    source_name: str,
-    entry: dict,
-    url: str,
-    selected_meta: dict | None = None,
-) -> str:
-    """Render an explicitly selected context document as readable material."""
-    document = entry.get("document", {}) if isinstance(entry, dict) else {}
-    fetch = entry.get("fetch", {}) if isinstance(entry, dict) else {}
-    content = str(document.get("content") or "") if isinstance(document, dict) else ""
-    lines = weekly_context_lines(content)
-    meaningful = has_meaningful_weekly_content(lines)
-    selected_meta = selected_meta or {}
-    fetch_ok = fetch.get("ok") is not False and bool(content.strip())
-
-    output = [
-        f"# {title}",
-        "",
-        f"> 来源: `{source_name}`",
-        f"> URL: {url or '未采集'}",
-        f"> 文档 ID: {document.get('document_id') or '未采集'}",
-        f"> 修订版本: {document.get('revision_id') or '未采集'}",
-    ]
-    if selected_meta.get("owner_name"):
-        output.append(f"> 所有者: {selected_meta['owner_name']}")
-    if selected_meta.get("update_time_iso"):
-        output.append(f"> 更新时间: {selected_meta['update_time_iso']}")
-    output.extend([
-        f"> 获取状态: {'成功' if fetch_ok else '失败或缺失'}",
-        f"> 可读行数: {len(lines)}",
-        "",
-        "---",
-        "",
-        "## 覆盖判断",
-        "",
-    ])
-    if not fetch_ok:
-        error = fetch.get("_error") or fetch.get("error") or "未获取到文档正文"
-        output.append(f"- 文档获取失败: {error}")
-    elif not meaningful:
-        output.append("- 仅获取到入口标题，没有可用的周期正文；生成报告时必须记为覆盖缺口。")
-    else:
-        output.append("- 已获取可用正文；下方保留完整可读快照，未做主题抽样。")
-
-    output.extend(["", "## 正文快照", ""])
-    if lines:
-        output.extend(lines)
-    else:
-        output.append("- 无可读正文。")
-    return "\n".join(output) + "\n"
-
-
-def process_weekly_context(raw_dir: Path, output_dir: Path) -> None:
-    """Convert selected context snapshots to readable material."""
-    source_path = raw_dir / "raw_weekly_context.json"
-    if not source_path.exists():
-        return
-
-    print("\n[4/4] 处理选定的补充文档...")
-    data = load_json_file(source_path)
-    weekly_report = data.get("weekly_report", {})
-    release = data.get("release", {})
-    release_meta = (release.get("selected") or {}).get("result_meta", {})
-    drafts = [
-        (
-            "weekly_report.md",
-            "团队周报入口快照",
-            weekly_report,
-            weekly_report.get("url", ""),
-            {},
-        ),
-        (
-            "release.md",
-            release.get("selected_title") or "本周 Release 快照",
-            release,
-            release.get("selected_url", ""),
-            release_meta,
-        ),
-    ]
-    for filename, title, entry, url, meta in drafts:
-        if entry.get("enabled") is False:
-            continue
-        output_path = output_dir / filename
-        output_path.write_text(
-            generate_weekly_context_draft(title, source_path.name, entry, url, meta),
-            encoding="utf-8",
-        )
-        print(f"  -> 保存 {output_path.name}")
-
-
 def classify_draft(path: Path) -> tuple[str, str]:
     """Return stable type id and display label for a generated draft file."""
     name = path.name
@@ -1360,8 +1247,6 @@ def classify_draft(path: Path) -> tuple[str, str]:
         return "vc", "视频会议"
     if name == "minutes.md":
         return "minutes", "妙记"
-    if name in {"weekly_report.md", "release.md"}:
-        return "weekly-context", "团队周上下文"
     return "other", "其他"
 
 
@@ -2542,7 +2427,6 @@ def main(argv=None):
     process_messages(raw_dir, output_dir)
     process_activity_sources(raw_dir, output_dir)
     process_docs(raw_dir, output_dir)
-    process_weekly_context(raw_dir, output_dir)
     generate_html_index(output_dir, raw_dir)
 
     # 统计

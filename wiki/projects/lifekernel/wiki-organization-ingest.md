@@ -78,11 +78,11 @@ RustFS 健康入口返回200，bucket 版本控制为 `Enabled`；抽查10月19�
 | --- | --- |
 | [Using Wiki](../../../.agents/skills/memory-pack/using-wiki/SKILL.md) 已支持先查已有主题、合并、修复引用、导航生成与 OKF 校验 | 在该 Skill 中增加 ingest 和归档入口，保持一套记忆维护规则 |
 | [object_store.py](../../../scripts/object_store.py) 的 `put/read/stat/get`，包括按版本读取及同 key 字节一致的 immutable 重试 | 原件接收与恢复直接复用；沿用现有 bucket、凭据系统与 `data/wiki/` 边界 |
-| [archive_daily.py](../../../scripts/archive_daily.py) 只归档被正文、review 或 latest 引用的 sealed run，成功核验后清理暂存 | 保留这条日证据链；为 `journal/` 改路径消费者，不把它扩成任意文件清理器 |
-| [report_common.py](../../../.agents/skills/memory-pack/periodic-review/scripts/report_common.py) 的 `day_output_paths` 使用完整日期作为最后一级目录 | 日路径统一改为 `days/YYYY/MM/DD/`，由该函数生成，调用者共用 |
+| 当时的 [archive_daily.py](git://lifekernel/5ea290ff4bacb27ae455b6be9f9e8b00c0c4e28b/scripts/archive_daily.py) 只归档被正文、review 或 latest 引用的 sealed run，成功核验后清理暂存 | 当时仅为 `journal/` 改路径消费者 |
+| 当时的 [report_common.py](git://lifekernel/5ea290ff4bacb27ae455b6be9f9e8b00c0c4e28b/.agents/skills/memory-pack/periodic-review/scripts/report_common.py) 的 `day_output_paths` 使用完整日期作为最后一级目录 | 日路径统一改为 `days/YYYY/MM/DD/`，由该函数生成，调用者共用 |
 | 同文件 `daily_evidence_root/daily_evidence_dir` 以 `name == "logs"` 识别正式 Wiki | 同步改正式 bundle 判断；否则新目录会误用 `wiki/journal/evidence/daily/` 存原件 |
-| [daily_review.py](../../../.agents/skills/memory-pack/periodic-review/scripts/daily_review.py) 的 `read_review_document/mark_completed` 及已有 S3 review 文档指针依赖旧路径 | 新建指针写新路径；读取旧文档路径时复用 `resolve_stored_path` 解析，避免批量改写存量 review 状态 |
-| [validate_bundle.py](../../../.agents/skills/memory-pack/periodic-review/scripts/validate_bundle.py) 的 `validate_concept` 目前将所有 S3 来源交给日证据归档解析器 | 按文档契约区分普通 Wiki 与原封存报告，通用实验记录的 `data/wiki/` 来源使用通用对象读取 |
+| 当时的 [daily_review.py](git://lifekernel/5ea290ff4bacb27ae455b6be9f9e8b00c0c4e28b/.agents/skills/memory-pack/periodic-review/scripts/daily_review.py) 与 S3 review 文档指针依赖旧路径 | 新建指针写新路径；读取旧文档路径时复用 `resolve_stored_path` 解析 |
+| 当时的 [validate_bundle.py](git://lifekernel/5ea290ff4bacb27ae455b6be9f9e8b00c0c4e28b/.agents/skills/memory-pack/periodic-review/scripts/validate_bundle.py) 将 S3 来源交给日证据归档解析器 | 当时将通用实验记录的 `data/wiki/` 来源改为通用对象读取 |
 | [周期复盘实例约定](../../../.agents/skills/memory-pack/periodic-review/AGENTS.md) 已有每天、每周六、每月1日的触发点 | 把整理与归档接入已有周期，不新增调度服务或变更通知授权 |
 | [调研资料流程](../../../.agents/skills/research/references/systematic-research.md) 目前统一把有用正文放到 `wiki/research/` | 改为按来源摘要、复用知识、项目产物与调查流水分流 |
 
