@@ -1,13 +1,14 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: Fold0四强冻结互补：DINO原图五级60.61%，混合四强Oracle59.00%，三强软融合48.34%，新权重与历史像素矩阵精确复现
+description: 三强OOF路由Soft混合五级49.74%、较DINO高2.50点，原图59.60%退步；单模型最高仍DINO原图60.61%
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
   at: '2026-11-27T23:36:44+08:00'
 sources:
+  - resource: ../../journal/experiments/2026/12/01/cyanobacteria-heterogeneous-oof-routing.md
   - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md
   - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-v2-upper-bound.md
   - resource: experiments/segmentation-experts-v1.md
@@ -130,6 +131,8 @@ sources:
 11月30日23:35，补充的ConvNeXt-Base与Swin-Base对照全部完成，固定沿用最高单模型DINOv2 B的400步纯监督配方，217／43日期隔离、实际batch16。ConvNeXt最佳Student TTA第200步严格五级48.71%、六类55.97%；Swin最佳Student TTA第240步57.44%／63.49%，五级分别低于DINO11.89／3.16点，当前单模型最高保持DINO60.61%。两组均400次成功更新、零跳步、零未标、全量微调，八份权重独立重载的像素计数和CPU重算一致。[完整对照与产物](../../journal/experiments/2026/11/30/cyanobacteria-v16-convnext-swin-base.md)。
 
 12月1日，冻结DINO／Swin／修复版M2F／YOLO完成430张四向TTA互补体检。修复版M2F第360步Student原图严格五级55.68%、六类62.14%；四模型原图及旧DINO／YOLO全部430张矩阵精确复现。混合集DINO单模型五级47.24%，四强Oracle59.00%；三模型中DINO＋Swin＋M2F的Oracle58.37%，DINO＋Swin＋YOLO的软融合48.34%，后者略低于旧双模型融合48.42%。助手建议先验证既有冻结模型的质量路由，再决定场景微调；本轮未训练新实验模型或路由。[四强单打、赢家与组合表](../../journal/experiments/2026/12/01/cyanobacteria-four-model-complementarity.md)。
+
+同日完成DINO／修复M2F／YOLO异构三强日期OOF质量路由。三折九模型各400步、0张未标，拼齐1,953行；指标A赢家占42.81%／42.14%／15.05%。SigLIP固定5＋12轮，温度0.05仅在OOF上选择；最终专家直接复用全量Fold0旧权重。混合387张Hard六类／五级56.35%／49.40%，Soft56.71%／49.74%，Soft较单DINO高2.50点、较固定0.5／0.25／0.25静态融合高1.03点；原图Soft65.35%／59.60%，低于DINO60.61%和静态62.96%。暗光Hard选DINO／M2F／YOLO为96／33／0；混合Macro-MAE由0.4664降至0.4395，QWK由0.7593微降至0.7577。最终30组全局成绩独立CPU复算通过，训练全程关闭在线半监督及last.ckpt。[完整协议、三折权重、探针与最终成绩](../../journal/experiments/2026/12/01/cyanobacteria-heterogeneous-oof-routing.md)。
 
 下表保留11月27日的历史单模型对照，各行采用各组独立选出的较高分版本。
 
