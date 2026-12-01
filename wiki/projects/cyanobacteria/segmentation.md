@@ -1,13 +1,14 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: 单模型最高仍DINO原图60.61%；补原图OOF后Hard原图58.79%、混合48.73%，均低于旧Hard，修复未达标
+description: 三强Hard日期五折运行中，复用Fold0补1–4；单模型原图最高仍DINO60.61%，补原图路由未改善
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
   by: agent:jarvis
   at: '2026-11-27T23:36:44+08:00'
 sources:
+  - resource: ../../journal/experiments/2026/12/02/cyanobacteria-heterogeneous-hard-fivefold.md
   - resource: ../../journal/experiments/2026/12/02/cyanobacteria-hard-router-original-repair.md
   - resource: ../../journal/experiments/2026/12/01/cyanobacteria-heterogeneous-oof-routing.md
   - resource: ../../journal/experiments/2026/11/30/cyanobacteria-deeplab-pseudo-v2-upper-bound.md
@@ -136,6 +137,8 @@ sources:
 同日完成DINO／修复M2F／YOLO异构三强日期OOF质量路由。三折九模型各400步、0张未标，拼齐1,953行；指标A赢家占42.81%／42.14%／15.05%。SigLIP固定5＋12轮，温度0.05仅在OOF上选择；最终专家直接复用全量Fold0旧权重。混合387张Hard六类／五级56.35%／49.40%，Soft56.71%／49.74%，Soft较单DINO高2.50点、较固定0.5／0.25／0.25静态融合高1.03点；原图Soft65.35%／59.60%，低于DINO60.61%和静态62.96%。暗光Hard选DINO／M2F／YOLO为96／33／0；混合Macro-MAE由0.4664降至0.4395，QWK由0.7593微降至0.7577。最终30组全局成绩独立CPU复算通过，训练全程关闭在线半监督及last.ckpt。[完整协议、三折权重、探针与最终成绩](../../journal/experiments/2026/12/01/cyanobacteria-heterogeneous-oof-routing.md)。
 
 12月2日，为纯Hard补齐217张日期折外正常原图，复用九份OOF专家，新增分割更新为0。原图指标A赢家DINO／M2F／YOLO为71／104／42；正常原图重复三份后，四域各651条，共2,604条，仍从同一SigLIP初值固定训练5＋12轮。新版Hard原图六类／五级64.69%／58.79%，五级较旧Hard低0.68点、较DINO低1.82点；混合集55.77%／48.73%，低于旧Hard49.40%，与静态融合48.71%接近，修复未达标。暗光选人92／37／0，仍零选YOLO；混合Macro-MAE改善但QWK下降，原图两项均下降。25组全局成绩及430张选人经CPU复算，旧输入保持不变，未在最终验证集挑轮次或追加调参。[完整配方、原图OOF及失败结果](../../journal/experiments/2026/12/02/cyanobacteria-hard-router-original-repair.md)。
+
+随后按本人指令启动全量v1.6日期五折Hard交叉验证，复用12月1日Fold0（混合五级49.40%），串行补Fold1–4各3全量＋9内折专家、固定5＋12轮质量路由及5轮场景探针，共48个新分割模型。外折验证原图43／54／55／54／54张，合计2,340张三场景变体；路由仅使用退化OOF，不混正常图，不做动态Soft或温度搜索，分割全程纯监督、save_last=false，内折矩阵通过CPU核验才清九份权重。Fold0历史最终专家曾在43张验证原图上选best，本轮原样复用；补跑四折仅用训练侧24张图选模。12月2日01:14后台任务已启动，当前Fold1全量DINO运行中，全量成绩待完成。[冻结划分、运行状态与接续入口](../../journal/experiments/2026/12/02/cyanobacteria-heterogeneous-hard-fivefold.md)。
 
 下表保留11月27日的历史单模型对照，各行采用各组独立选出的较高分版本。
 
