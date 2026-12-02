@@ -1,7 +1,7 @@
 ---
 type: Project
 title: 蓝藻分割研究
-description: 三强Hard日期五折运行中，复用Fold0补1–4；单模型原图最高仍DINO60.61%，补原图路由未改善
+description: 三强Hard五折运行至Fold2；Fold1五级42.26%、较DINO高0.78点，暗光零选YOLO；原图单模型最高仍DINO60.61%
 tags: [cyanobacteria, segmentation, ordinal-segmentation]
 status: stable
 generated:
@@ -138,7 +138,7 @@ sources:
 
 12月2日，为纯Hard补齐217张日期折外正常原图，复用九份OOF专家，新增分割更新为0。原图指标A赢家DINO／M2F／YOLO为71／104／42；正常原图重复三份后，四域各651条，共2,604条，仍从同一SigLIP初值固定训练5＋12轮。新版Hard原图六类／五级64.69%／58.79%，五级较旧Hard低0.68点、较DINO低1.82点；混合集55.77%／48.73%，低于旧Hard49.40%，与静态融合48.71%接近，修复未达标。暗光选人92／37／0，仍零选YOLO；混合Macro-MAE改善但QWK下降，原图两项均下降。25组全局成绩及430张选人经CPU复算，旧输入保持不变，未在最终验证集挑轮次或追加调参。[完整配方、原图OOF及失败结果](../../journal/experiments/2026/12/02/cyanobacteria-hard-router-original-repair.md)。
 
-随后按本人指令启动全量v1.6日期五折Hard交叉验证，复用12月1日Fold0（混合五级49.40%），串行补Fold1–4各3全量＋9内折专家、固定5＋12轮质量路由及5轮场景探针，共48个新分割模型。外折验证原图43／54／55／54／54张，合计2,340张三场景变体；路由仅使用退化OOF，不混正常图，不做动态Soft或温度搜索，分割全程纯监督、save_last=false，内折矩阵通过CPU核验才清九份权重。Fold0历史最终专家曾在43张验证原图上选best，本轮原样复用；补跑四折仅用训练侧24张图选模。12月2日01:14后台任务已启动，当前Fold1全量DINO运行中，全量成绩待完成。[冻结划分、运行状态与接续入口](../../journal/experiments/2026/12/02/cyanobacteria-heterogeneous-hard-fivefold.md)。
+随后按本人指令启动全量v1.6日期五折Hard交叉验证，复用12月1日Fold0（混合五级49.40%），串行补Fold1–4各3全量＋9内折专家、固定5＋12轮质量路由及5轮场景探针，共48个新分割模型。外折验证原图43／54／55／54／54张，合计2,340张三场景变体；路由仅使用退化OOF，不混正常图，不做动态Soft或温度搜索，分割全程纯监督、save_last=false，内折矩阵通过CPU核验才清九份权重。Fold0历史最终专家曾在43张验证原图上选best，本轮原样复用；补跑四折仅用训练侧24张图选模。12月2日10:38已完成Fold1验收、22／48个新模型，Fold2第三内折M2F运行中。Fold1混合六类／五级50.19%／42.26%，五级较DINO高0.78点、较静态高0.72点，暗光零选YOLO；低对比及反光退步，混合Macro-MAE与QWK两项也均略退步。九份Fold1内折权重已清理，全量成绩待完成。[冻结划分、阶段结果与接续入口](../../journal/experiments/2026/12/02/cyanobacteria-heterogeneous-hard-fivefold.md)。
 
 下表保留11月27日的历史单模型对照，各行采用各组独立选出的较高分版本。
 

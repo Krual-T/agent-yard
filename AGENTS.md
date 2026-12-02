@@ -23,7 +23,7 @@
 ## 最近
 
 <!-- memory-recent:start -->
-- [蓝藻分割研究](wiki/projects/cyanobacteria/segmentation.md) — 三强Hard日期五折运行中，复用Fold0补1–4；单模型原图最高仍DINO60.61%，补原图路由未改善
+- [蓝藻分割研究](wiki/projects/cyanobacteria/segmentation.md) — 三强Hard五折运行至Fold2；Fold1五级42.26%、较DINO高0.78点，暗光零选YOLO；原图单模型最高仍DINO60.61%
 - [蓝藻分类研究](wiki/projects/cyanobacteria/classification.md) — 五级分类当前结论；连接标签版本、原图损失对照、NIMA专家与路由，旧形态分类独立回查
 - [DATGS 知识库 v2](wiki/projects/datgs/knowledge-base-v2.md) — 11月24日与陈泽明确分工：少坤优先社科知识构建并核查抽取、摘要与格式流程；陈泽负责检索、推理及索引进度显示
 - [LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](wiki/projects/lifekernel/wiki-organization-ingest.md) — Wiki 现行目录、RustFS 原件接收与回读、周期整理归档及迁移验收和回滚入口

@@ -1,7 +1,7 @@
 ---
 type: Experiment
 title: 异构三强Hard路由的v1.6全量日期五折交叉验证
-description: 五折Hard已启动：复用Fold0，补四折48个分割模型与固定5＋12轮路由；当前Fold1全量DINO运行中
+description: 五折Hard运行至Fold2末个内折；Fold1五级42.26%、较DINO高0.78点，暗光零选YOLO，22／48新模型完成
 tags: [cyanobacteria, segmentation, oof, cross-validation, hard-routing]
 status: draft
 sources:
@@ -15,6 +15,10 @@ sources:
     title: 371项完整CPU回归及15项最终定向检查通过
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/startup-check.json
     title: 首模型前60次更新、物理batch16与零未标暴露实跑核验
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/Fold1/complete-results.json
+    title: Fold1冻结486张退化图的系统成绩及选人分布
+  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/Fold1/cleanup-inner.json
+    title: Fold1九份内折权重已清理、释放1.89GiB
   - resource: ../01/cyanobacteria-heterogeneous-oof-routing.md
   - resource: ../../../../../projects/cyanobacteria/segmentation.md
 ---
@@ -23,7 +27,22 @@ sources:
 
 2026年12月2日，汤少坤要求对DINOv2-B、修复Mask2Former、YOLO26m-sem组成的纯Top-1质量路由做全量日期五折。Fold0直接复用12月1日已验收的退化OOF版，混合六类／严格五级56.35%／49.40%；其余Fold1→2→3→4后台串行补跑。12月2日补正常原图的四域均衡版保留为独立失败实验，本轮路由监督仅含三场景退化图。
 
-已完成划分、场景生成、48份配置自检、CPU回归与Fold0结果复现。北京时间12月2日01:14启动后台任务，Fold1全量DINO前60次更新loss有限、未出现OOM，实跑配置物理batch16、累积1、FP16混合精度、零未标暴露；GPU0总占用约14.2GiB，包含原有标注服务。Fold1–4及全量新成绩尚未完成。根据前一轮九模型耗时估算，本次48模型与四套路由／探针需约18–20小时，实际速度取决于共享GPU负载。
+北京时间12月2日01:14启动后台任务，10:38检查时仍正常运行：Fold0复用验收、Fold1完整验收已完成，新增模型22／48个均为400次成功更新、跳步0。当前训练Fold2第三内折的Mask2Former，日志到130／400步、loss有限；随后还需该内折YOLO、OOF核验／清理、路由和最终评测，再执行Fold3–4。物理batch16、累积1、FP16混合精度、在线半监督关闭；GPU0总占用约17.39GiB，含原有服务，/data1可用273.94GiB。
+
+按已完成模型均值DINO20.41分钟、M2F39.70分钟、YOLO6.08分钟，以及每折矩阵／路由开销估算，10:38起约剩10–11小时，预计12月2日晚21–22点完成，实际受共享负载影响。全量新成绩尚未产生。
+
+## 12月2日10:38阶段结果
+
+下表为混合退化图严格五级mIoU%，每一行均由该外折全局像素矩阵计算。
+
+| 外折 | 验证退化图 | DINO | 静态0.5／0.25／0.25 | Hard | Hard减DINO | Hard减静态 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fold0（复用） | 387 | 47.24 | 48.71 | 49.40 | +2.16 | +0.69 |
+| Fold1 | 486 | 41.48 | 41.54 | 42.26 | +0.78 | +0.72 |
+
+Fold1的Hard六类／五级为50.19%／42.26%，优势集中在暗光：暗光五级37.45%对DINO31.76%，高5.69点；低对比41.51%对43.51%，低2.00点；反光47.37%对49.08%，低1.70点。暗光选DINO／M2F／YOLO为105／57／0，与Fold0的96／33／0一致保持零选YOLO。Fold1混合Macro-MAE由DINO0.4054升为Hard0.4118，QWK由0.8436降为0.8370，两项均退步，阶段mIoU优势没有同时转为有序指标优势。
+
+Fold1全部486张Top-1矩阵与28组全局系统成绩通过CPU核验。九份内折权重已删除、释放1.89GiB；三份全量best、路由权重和探针权重保留，全任务目前没有`.ckpt`。Fold2尚未生成最终Hard分数，不把训练侧监控成绩作为验证成绩汇报。
 
 ## 冻结数据和日期划分
 

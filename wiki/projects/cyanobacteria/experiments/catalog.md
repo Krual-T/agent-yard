@@ -57,7 +57,7 @@ sources:
 
 | 实验与问题 | 数据与评价对象 | 状态与主要结论 |
 | --- | --- | --- |
-| [三强Hard全量日期五折交叉验证](../../../journal/experiments/2026/12/02/cyanobacteria-heterogeneous-hard-fivefold.md) | v1.6 260张／22日；复用Fold0，Fold1–4各3全量＋9内折专家，路由固定5＋12轮 | 已启动、结果待完成；外折43／54／55／54／54张，共2,340退化图；纯Hard、零正常图路由监督、零在线半监督，内折矩阵核验后清权重 |
+| [三强Hard全量日期五折交叉验证](../../../journal/experiments/2026/12/02/cyanobacteria-heterogeneous-hard-fivefold.md) | v1.6 260张／22日；复用Fold0，Fold1–4各3全量＋9内折专家，路由固定5＋12轮 | 运行至Fold2，22／48新模型完成；Fold1五级42.26%、较DINO+0.78点、暗光零选YOLO，有序指标略退步；九份内折权重已清，全量2,340图结果待完成 |
 | [补原图OOF的四域均衡Hard路由](../../../journal/experiments/2026/12/02/cyanobacteria-hard-router-original-repair.md) | 冻结九份旧OOF专家；新增217原图矩阵，原图三份配平2,604条，路由固定5＋12轮 | 分割更新0；Hard混合五级48.73%、原图58.79%，均低于旧Hard，原图较旧版再降0.68点；暗光零选YOLO，25组全局成绩CPU复算通过 |
 | [异构三强日期OOF质量路由](../../../journal/experiments/2026/12/01/cyanobacteria-heterogeneous-oof-routing.md) | DINO／修复M2F／YOLO；三折九模型各400步，1953行指标A，路由固定5＋12轮、温度仅按OOF选择 | 混合五级Hard49.40%、Soft49.74%，Soft较DINO+2.50、较静态+1.03点；原图59.60%退步，暗光Hard零选YOLO，全部CPU复算通过 |
 | [四强异构互补体检](../../../journal/experiments/2026/12/01/cyanobacteria-four-model-complementarity.md) | v1.6 Fold0；DINO／Swin／修复M2F／YOLO冻结430张四向TTA | 原图全部精确复现；混合五级DINO47.24%、四强Oracle59.00%；三强最佳Oracle58.37%、软融合48.34%，没有启动新训练 |
