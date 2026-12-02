@@ -21,12 +21,12 @@ const website = createServer((_request, response) => {
 await new Promise<void>(done => website.listen(0, '127.0.0.1', done));
 const websiteUrl = 'http://127.0.0.1:' + (website.address() as import('node:net').AddressInfo).port + '/fixture';
 const reportPath = join(root, 'AGENTS.md');
-const original = '# LifeKernel 工作区约定\n\n## 活跃项目与服务器路由\n\n'
+const original = '# 示例工作区约定\n\n## 活跃项目与服务器路由\n\n'
   + '涉及以下项目时，动手前必须先读取对应的项目 **AGENTS.md**。编辑远端挂载文件前，先确认挂载正常。\n\n'
   + '| 项目 | 开发主机 | 远端仓库路径 | 本机挂载入口 | 目标分支 | 项目规则入口 |\n'
   + '| --- | --- | --- | --- | --- | --- |\n'
-  + '| LifeKernel | 本机 (ThinkPad) | `/home/Shaokun.Tang/Projects/LifeKernel` | — | `main` | 本文件 |\n'
-  + '| DATGS / AI4SS | `fayu-dev-tsk` | `/home/tsk/projects/datgs` | `projects/fayu/datgs` | `develop` | `fayu-dev-tsk:/home/tsk/projects/datgs/AGENTS.md` |\n\n'
+  + '| Workspace | 本机 | `/workspaces/example` | — | `main` | 本文件 |\n'
+  + '| Demo service | `dev-host` | `/srv/projects/demo` | `remotes/dev-host/demo` | `develop` | `dev-host:/srv/projects/demo/AGENTS.md` |\n\n'
   + '1. First item\n2. Second item\n\n- [ ] Task\n\n> A quoted paragraph\n\n'
   + '[Related file](./other.md)\n\n**Strong** and _emphasis_ and `inline code`.\n';
 await writeFile(reportPath, original);
@@ -48,7 +48,7 @@ const files = fileDaemonFixture();
 for (const method of ['fs/getMetadata', 'fs/readFile', 'fs/readDirectory', 'fs/writeFile', 'fs/createDirectory']) fake.handlers.set(method, params => files(method, params));
 const id = '00000000-0000-4000-8000-000000000001';
 const otherId = '00000000-0000-4000-8000-000000000002';
-fake.threads.set(id, fixtureThread(id, root, { name: 'LifeKernel | 文件预览直接编辑',
+fake.threads.set(id, fixtureThread(id, root, { name: 'Workspace | 文件预览直接编辑',
   turns: [fixtureTurn('first', [{ ...agentItem('answer', '[Open report](./AGENTS.md) · [Open rich](./rich.md) · [Open large](./large.md) · [Jump to report line](./large.md#L161878) · [Removed report](./removed.md) · [Open web](' + websiteUrl + ')'), phase: 'final_answer' }])] }));
 fake.threads.set(otherId, fixtureThread(otherId, root, { name: 'Reference scope target',
   turns: [fixtureTurn('second', [{ ...agentItem('second-answer', 'Second conversation context fixture.'), phase: 'final_answer' }])] }));
@@ -191,13 +191,13 @@ try {
     assert.equal(await readFile(reportPath, 'utf8'), original);
     checks.push('an old file menu callback cannot insert into the composer after navigating to another conversation');
 
-    const title = filePane.getByRole('heading', { name: 'LifeKernel 工作区约定', exact: true });
+    const title = filePane.getByRole('heading', { name: '示例工作区约定', exact: true });
     await title.click(); await editor.press('End'); await page.keyboard.insertText('（已更新）');
     assert.equal(await editor.evaluate(node => getComputedStyle(node.closest('.cm-editor')!).outlineStyle), 'none');
     await saved();
     assert.equal(await readFile(reportPath, 'utf8'), original.replace('工作区约定', '工作区约定（已更新）'));
     checks.push('click the rendered heading to edit; no Edit/Done/Show changes button or blue frame; 3 second autosave preserves Markdown');
-    await filePane.getByText('本机 (ThinkPad)', { exact: true }).click();
+    await filePane.getByText('本机', { exact: true }).click();
     await page.keyboard.insertText(' edited');
     const editedCell = await filePane.locator('.yard-md-table-cell').filter({ hasText: 'edited' }).textContent();
     assert.ok(editedCell?.includes('edited'));
