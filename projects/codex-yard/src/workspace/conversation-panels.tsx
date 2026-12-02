@@ -38,6 +38,8 @@ import { SummarySection } from './summary-section.tsx';
 import { extractGeneratedImages, type EditableImage } from './image-edit-model.ts';
 import { FloatingChat, readFloatingChat } from './floating-chat.tsx';
 import { isBlockingRequest, useTurnRequest } from './turn-requests.tsx';
+import { ScopedComposerContext } from './composer-context.tsx';
+import type { ComposerReference } from './composer-references.ts';
 
 const GeneratedImageEditor = lazy(() => import('./generated-image-editor.tsx'));
 type ImageEditorTarget = { composer(): ComposerHandle | null; stream: TurnStream; turns?: readonly TurnSummary[];
@@ -177,6 +179,8 @@ function Sidechat({ view, transferError, openOutput, openSubagent, openPage, ope
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const { stream } = view;
   return <AsyncQuestionsProvider stream={stream} history={page?.turns}>
+    <ScopedComposerContext scope={conversationScope(stream.threadId, stream.hostId)} hostId={stream.hostId} threadId={stream.threadId}
+      insertReference={reference => composer.current?.insertReference(reference)} appendPrompt={text => composer.current?.appendPrompt(text)}>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
     <WorkspaceOutputLinks value={{ cwd: page?.thread?.cwd ?? '', hostId: stream.hostId, threadId: stream.threadId, open: openOutput, openPage,
       appendPrompt: text => composer.current?.appendPrompt(text),
@@ -194,6 +198,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent, openPage, ope
           if (alive.current) stream.acknowledge(turn);
         } : undefined} />
     </div>
+    </ScopedComposerContext>
   </AsyncQuestionsProvider>;
 }
 
@@ -215,7 +220,7 @@ export type ConversationPanelsHandle = {
   openGoal(threadId: string, hostId: string): void;
   openImages(images: readonly EditableImage[], selectedId: string, target: ImageEditorTarget): void;
 };
-export function ConversationPanels({ ref, parentId, hostId, title, workspace, createOutput, attachSource, insertPlugin, appendPrompt, cwd, turns, stream, subagents, openBottomTerminal }: {
+export function ConversationPanels({ ref, parentId, hostId, title, workspace, createOutput, attachSource, insertPlugin, appendPrompt, insertReference, cwd, turns, stream, subagents, openBottomTerminal }: {
   ref?: Ref<ConversationPanelsHandle>;
   parentId: string; hostId: string; workspace: RefObject<HTMLDivElement | null>;
   title?: string;
@@ -223,6 +228,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   attachSource(): void;
   insertPlugin(mention: PluginMention): void;
   appendPrompt(text: string): void;
+  insertReference?(reference: ComposerReference): void;
   cwd?: string;
   turns?: TurnSummary[];
   stream?: TurnStream;
@@ -679,7 +685,9 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     }
     return target.browserTabId;
   }
-  return <WorkspaceOutputLinks value={{ cwd: cwd ?? '', hostId, threadId: parentId, open: openOutput, openPage, appendPrompt }}>
+  return <ScopedComposerContext scope={conversationScope(parentId, hostId)} hostId={hostId} threadId={parentId}
+    insertReference={insertReference} appendPrompt={appendPrompt}>
+  <WorkspaceOutputLinks value={{ cwd: cwd ?? '', hostId, threadId: parentId, open: openOutput, openPage, appendPrompt }}>
     <div className="yard-source-right-controls">
       <button type="button" title="Summary" aria-label="Summary" ref={summaryTrigger} aria-controls={summaryId} aria-expanded={summaryOpen}
         onClick={() => {
@@ -837,5 +845,6 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     </aside>
     {floatingSurface && <FloatingChat surface={floatingSurface} scope={floatingScope} title={mainLabel} state={floatingState} change={setFloatingState}
       forceExpanded={forceFloatingExpanded} openMain={() => setActiveSurface('main')} />}
-  </WorkspaceOutputLinks>;
+  </WorkspaceOutputLinks>
+  </ScopedComposerContext>;
 }

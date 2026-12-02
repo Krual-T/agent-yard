@@ -6,7 +6,7 @@ import { createTurnProgressSurface } from '../native/turn-progress.ts';
 import { history, interruptTurn, markThreadRead, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, readTurnActivity, recoverConversation, replaceLatestMessage, retainThreadSubscription, resumeThread } from './host.ts';
 import type { RunMessageEdit } from './composer.tsx';
 import { AttachmentCard } from './composer-attachments.tsx';
-import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt } from './composer-input.ts';
+import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt, type PromptTextSpan } from './composer-input.ts';
 import { ConversationImages } from './conversation-images.tsx';
 import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
 import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from './async-questions.tsx';
@@ -327,7 +327,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     restoreEditFocus.current = true;
     setEdit(undefined);
   }
-  async function sendEdit() {
+  async function sendEdit(spans?: readonly PromptTextSpan[]) {
     if (!edit || !runMessageEdit || editStatus !== 'idle' || editSubmitting.current) return;
     if (last?.id !== edit.turnId || editItem?.id !== edit.itemId) {
       setEditError('The latest message changed. Review the conversation before editing.');
@@ -339,7 +339,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     setEditStatus('pending');
     try {
       await runMessageEdit(async current => {
-        const { turn } = await replaceLatestMessage(stream.threadId, edit.turnId, edit.prompt.input(editText.trim()), stream.hostId, current);
+        const { turn } = await replaceLatestMessage(stream.threadId, edit.turnId, edit.prompt.input(editText, spans), stream.hostId, current);
         if (current()) stream.acknowledge(turn);
       });
       setEditStatus('idle');
@@ -351,7 +351,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   }
   const editInPlace = edit && turns.some(turn => turn.id === edit.turnId && turn.items.some(item => item.id === edit.itemId));
   const inlineEdit = edit ? <PromptEdit prompt={edit.prompt} text={editText} change={setEditText}
-    cancel={closeEdit} send={() => void sendEdit()} pending={editStatus === 'pending'} locked={editStatus === 'locked'}
+    cancel={closeEdit} send={spans => void sendEdit(spans)} pending={editStatus === 'pending'} locked={editStatus === 'locked'}
     error={editError} hostId={stream.hostId} /> : undefined;
   const lastPreparation = pending.at(-1)?.id;
   useLayoutEffect(() => {

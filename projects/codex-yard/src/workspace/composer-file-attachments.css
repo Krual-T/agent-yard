@@ -1,6 +1,7 @@
 .yard-source-attachment-open { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .yard-source-attachment-open:hover { background: var(--alpha-5); }
 .yard-source-attachment-open:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+.yard-source-attachment > .yard-source-attachment-remove { z-index: 3; }
 .yard-source-attachment-file-download {
   position: absolute; z-index: 2; inset: auto 2px 2px auto; display: grid; place-items: center;
   width: 24px; height: 24px; border-radius: 6px; background: var(--color-surface); color: var(--color-text-secondary);

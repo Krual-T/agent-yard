@@ -8,12 +8,14 @@ import { drawSelection, EditorView, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { GFM, Subscript, Superscript } from '@lezer/markdown';
 import type { Token, TokensList } from 'marked';
-import { Copy } from 'lucide-react';
+import { Copy, MessageSquarePlus } from 'lucide-react';
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { previewLimit } from '../native/file-limits.ts';
 import { writeClipboardText } from '../native/browser-clipboard.ts';
 import { useFileContextMenu } from './file-context-menu.tsx';
+import { quoteFileSelection, useComposerContext } from './composer-context.tsx';
+import { referenceMarkup } from './composer-references.ts';
 import { fileMath, renderedMarkdown } from './markdown-file-editor.ts';
 import { MarkdownMetadata } from './markdown-document.tsx';
 import { MarkdownFileBlocks, WorkspaceOutputLinks } from './message-markdown.tsx';
@@ -22,6 +24,7 @@ import { fileFromLink, outputFileUrl, type OutputFile } from './output-types.ts'
 import { failureText } from './page-controls.tsx';
 import { downloadWorkspaceBytes, saveWorkspaceFile, workspaceBytesBase64 } from './save-workspace-file.ts';
 import type { FileDraftStatus, FileSave } from './workspace-file-edits.tsx';
+import './composer-context.css';
 
 type Source = { doc: Text; revision: string; bom: boolean; newline: string };
 type Preview = { node: HTMLElement; source: string; metadata: boolean; inline: boolean; active: boolean; host?: HTMLElement; references?: string; tokens: Token[] };
@@ -41,6 +44,8 @@ export default function EditableTextFile({ file, hostId, root, sourceMode, focus
   const mode = useRef(new Compartment()), language = useRef(new Compartment()), writable = useRef(new Compartment());
   const [loading, setLoading] = useState(true), [partial, setPartial] = useState(false), [uneditable, setUneditable] = useState(false);
   const [error, setError] = useState(''), [status, setStatus] = useState<FileDraftStatus>('clean');
+  const [hasSelection, setHasSelection] = useState(false);
+  const composer = useComposerContext();
   const [previews, setPreviews] = useState<Preview[]>([]);
   const previewCache = useRef<Preview[]>([]);
   const previewParking = useRef<HTMLDivElement>(null);
@@ -147,6 +152,7 @@ export default function EditableTextFile({ file, hostId, root, sourceMode, focus
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           EditorView.updateListener.of(update => {
             if (update.docChanged) { updateStatus(); schedule(); }
+            if (update.selectionSet || update.docChanged) setHasSelection(!update.state.selection.main.empty);
           }),
         ] }) });
         editor.current = view;
@@ -235,12 +241,29 @@ export default function EditableTextFile({ file, hostId, root, sourceMode, focus
       if (links?.openPage) links.openPage(href); else window.open(href, '_blank', 'noopener,noreferrer');
     }
   };
+  const selectionAction = () => {
+    const view = editor.current;
+    if (!view || composer?.hostId !== hostId || !composer.insertReference || !composer.appendPrompt) return;
+    const { from, to, empty } = view.state.selection.main;
+    if (empty) return;
+    const selection = { text: view.state.sliceDoc(from, to), startLine: view.state.doc.lineAt(from).number,
+      endLine: view.state.doc.lineAt(to - 1).number };
+    const lineRange = selection.startLine === selection.endLine ? String(selection.startLine) : selection.startLine + '–' + selection.endLine;
+    const appendPrompt = composer.appendPrompt;
+    return () => {
+      const reference = referenceMarkup({ kind: 'file', label: file.name + ':' + lineRange, hostId,
+        path: file.path + '#L' + selection.startLine + (selection.endLine === selection.startLine ? '' : '-L' + selection.endLine) });
+      appendPrompt(reference + '\n\n' + quoteFileSelection(selection));
+    };
+  };
+  const fileActions = () => ({ file, hostId, open: () => editor.current?.focus(), addSelection: selectionAction(),
+    reveal: links?.reveal ? () => links.reveal!(file) : undefined });
   if (uneditable) return <><p className="yard-source-file-status" role="note">This file exceeds the 10 MiB editing limit.</p>{fallback}</>;
   return <section className="yard-file-editor" aria-label={markdownFile && !sourceMode ? 'Markdown file editor' : 'File source editor'}
     data-mode={markdownFile && !sourceMode ? 'markdown' : 'source'} data-partial={partial || undefined}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) void save.current(); }}
     onMouseDownCapture={event => {
-      if (event.button !== 0 || !partial || hrefAt(event.target)) return;
+      if (event.button !== 0 || !partial || hrefAt(event.target) || event.target instanceof Element && event.target.closest('[data-file-selection-action]')) return;
       const view = editor.current, position = view?.posAtCoords({ x: event.clientX, y: event.clientY });
       if (view && position != null) view.dispatch({ selection: { anchor: position } });
       focusAfterLoad.current = true; void loadFull.current();
@@ -250,6 +273,10 @@ export default function EditableTextFile({ file, hostId, root, sourceMode, focus
       const link = hrefAt(event.target), file = link && fileFromLink(link.dataset.mdHref!, links?.cwd ?? '');
       if (file && links && link) contextMenu(event, { file, hostId, open: () => links.open(file),
         reveal: links.reveal ? () => links.reveal!(file) : undefined }, link);
+      else if (event.target instanceof Node && editor.current?.dom.contains(event.target)) contextMenu(event, fileActions());
+    }} onKeyDown={event => {
+      if ((event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10') &&
+          event.target instanceof Node && editor.current?.dom.contains(event.target)) contextMenu(event, fileActions());
     }} onScrollCapture={event => {
       if (!partial || !(event.target instanceof HTMLElement)) return;
       const { scrollTop, scrollHeight, clientHeight } = event.target;
@@ -257,6 +284,10 @@ export default function EditableTextFile({ file, hostId, root, sourceMode, focus
     }}>
     <div ref={mount} className="yard-file-editor-mount" />
     <div ref={previewParking} hidden inert />
+    {hasSelection && composer?.hostId === hostId && composer.insertReference && composer.appendPrompt &&
+      <button type="button" className="yard-file-copy yard-file-add-selection" aria-label="Add selection to chat" title="Add selection to chat"
+        data-file-selection-action
+        onMouseDown={event => event.preventDefault()} onClick={() => selectionAction()?.()}><MessageSquarePlus size={14} aria-hidden /></button>}
     {markdownFile && !sourceMode && <button type="button" className="yard-file-copy" aria-label="Copy Markdown" title="Copy Markdown"
       onClick={() => { void (async () => {
         await loadFull.current();

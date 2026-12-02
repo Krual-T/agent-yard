@@ -1,17 +1,20 @@
-import { ClipboardCopy, Copy, File, FolderOpen, Pencil, Save, TextCursorInput } from 'lucide-react';
+import { ClipboardCopy, Copy, File, FolderOpen, MessageSquarePlus, Pencil, Save, TextCursorInput } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { writeClipboardText } from '../native/browser-clipboard.ts';
 import { previewLimit } from '../native/file-limits.ts';
 import { menuKeys, ToolMenuItem } from './new-tab-tools.tsx';
 import { outputFileUrl, type OutputFile } from './output-types.ts';
+import { useComposerContext } from './composer-context.tsx';
 import './file-context-menu.css';
 
-type FileActions = { file: OutputFile; hostId: string; open(): void; reveal?(): void; edit?(): void; rename?(): void };
+type FileActions = { file: OutputFile; hostId: string; open(): void; reveal?(): void; edit?(): void; rename?(): void;
+  addToChat?(): void; addSelection?(): void };
 type MenuTarget = FileActions & { trigger: HTMLElement; x: number; y: number; keyboard: boolean };
 const FileMenu = createContext<((target: MenuTarget) => void) | undefined>(undefined);
 
 export function useFileContextMenu() {
   const show = useContext(FileMenu);
+  const composer = useComposerContext();
   return (event: MouseEvent | KeyboardEvent, actions: FileActions, anchor = event.currentTarget) => {
     const keyboard = 'key' in event;
     if (!show || !actions.file.path.startsWith('/') || actions.file.url || !(anchor instanceof HTMLElement) ||
@@ -19,7 +22,10 @@ export function useFileContextMenu() {
     event.preventDefault();
     event.stopPropagation();
     const bounds = anchor.getBoundingClientRect();
-    show({ ...actions, trigger: anchor, keyboard, x: keyboard ? bounds.left : event.clientX,
+    const insertReference = composer?.hostId === actions.hostId ? composer.insertReference : undefined;
+    const addToChat = actions.addToChat ?? (insertReference ? () => insertReference({ kind: 'file', label: actions.file.name,
+      path: actions.file.path, hostId: actions.hostId }) : undefined);
+    show({ ...actions, addToChat, trigger: anchor, keyboard, x: keyboard ? bounds.left : event.clientX,
       y: keyboard ? bounds.bottom : event.clientY });
   };
 }
@@ -74,6 +80,8 @@ export function FileContextMenuProvider({ children }: { children: ReactNode }) {
         } else menuKeys(event);
       }}>
       {target && <>
+        {target.addSelection && <ToolMenuItem onSelect={target.addSelection}><MessageSquarePlus size={16} aria-hidden="true" />Add selection to chat</ToolMenuItem>}
+        {target.addToChat && <ToolMenuItem onSelect={target.addToChat}><MessageSquarePlus size={16} aria-hidden="true" />Add to chat</ToolMenuItem>}
         <ToolMenuItem onSelect={target.open}><File size={16} aria-hidden="true" />Open file</ToolMenuItem>
         {target.edit && <ToolMenuItem onSelect={target.edit}><Pencil size={16} aria-hidden="true" />Edit file</ToolMenuItem>}
         {target.rename && <ToolMenuItem onSelect={target.rename}><TextCursorInput size={16} aria-hidden="true" />Rename…</ToolMenuItem>}

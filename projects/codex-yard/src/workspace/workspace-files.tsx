@@ -1,4 +1,4 @@
-import { ChevronLeft, Files, Network, X } from 'lucide-react';
+import { ChevronLeft, Files, MessageSquarePlus, Network, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { browserAtoms, writeAtom, type WorkspaceEntry } from './host.ts';
 import { FilePathBreadcrumb } from './file-path-breadcrumb.tsx';
@@ -7,6 +7,7 @@ import { outputPreview, type OutputFile } from './output-types.ts';
 import { WorkspaceFileTree, workspaceRelativePath } from './workspace-file-tree.tsx';
 import { canEditWorkspaceFile, WorkspaceFileRename, type FileDraftStatus, type FileSave } from './workspace-file-edits.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
+import { useComposerContext } from './composer-context.tsx';
 import './document-network.css';
 import './workspace-files.css';
 
@@ -51,6 +52,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
   registerLeave?(guard: () => boolean | Promise<boolean>): () => void;
 }) {
+  const composer = useComposerContext();
   const container = useRef<HTMLDivElement>(null);
   const [selectedFile, setSelectedFile] = useState<OutputFile>();
   const file = controlledFile ?? selectedFile;
@@ -105,7 +107,10 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
   const toggleTree = <button type="button" aria-label="Toggle file tree" title="Toggle file tree" aria-pressed={treeVisible}
     className={'_button_1465y_2 _controlSurface_1465y_2' + (treeVisible ? ' _selected_1465y_2' : '')}
     onClick={() => setTreeVisibility(!treeVisible)}><WorkspaceIcon name="fileTree" /></button>;
-  const actions = <>{toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
+  const actions = <>{file && composer?.hostId === hostId && composer.insertReference &&
+    <button type="button" aria-label="Add file to chat" title="Add to chat"
+      onClick={() => composer.insertReference!({ kind: 'file', label: file.name, path: file.path, hostId })}><MessageSquarePlus size={16} aria-hidden="true" /></button>}
+    {toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
   const editable = file && workspaceRelativePath(root, file.path) && canEditWorkspaceFile(file);
   return <div ref={container} className="yard-file-browser" data-narrow={narrow} data-open-file={!!file}
     style={{ '--yard-file-tree-width': width + 'px' } as CSSProperties}>

@@ -4,7 +4,9 @@ import { readWorkspaceDirectory, searchWorkspaceFiles, type WorkspaceEntry } fro
 import { useFileContextMenu } from './file-context-menu.tsx';
 import { outputPreview, type OutputFile } from './output-types.ts';
 import { canEditWorkspaceFile } from './workspace-file-edits.tsx';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import { composerReferenceMime, droppedComposerReference } from './composer-context.tsx';
+import { referenceMarkup } from './composer-references.ts';
+import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
 
 declare const __yardFileTreeUrl: string;
 
@@ -51,10 +53,11 @@ function parentFolders(path?: string) {
   return path?.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/')) ?? [];
 }
 
-function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, onDirectory, onFileMenu }: {
+function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, onDirectory, onFileMenu, onReferenceDrag }: {
   paths: readonly string[]; selectedPath?: string; revealFolders: readonly string[];
   onOpen(path: string): boolean | void | Promise<boolean | void>; onExpand(paths: string[]): void; onDirectory(path: string): void;
   onFileMenu(event: MouseEvent | KeyboardEvent, path: string, row: HTMLElement): void;
+  onReferenceDrag(event: DragEvent, path: string, directory: boolean): void;
 }) {
   const container = useRef<HTMLDivElement>(null), model = useRef<NativeTreeModel>(undefined);
   const latest = useRef({ paths, selectedPath, onOpen, onExpand, onDirectory });
@@ -115,7 +118,14 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
       element instanceof HTMLElement && element.matches('[role="treeitem"][data-item-type="file"][data-item-path]'));
     if (row?.dataset.itemPath) onFileMenu(event, row.dataset.itemPath, row);
   }
-  return <div className="yard-file-tree-surface" onContextMenu={context} onKeyDown={context}>
+  const dragRow = (event: { nativeEvent: Event }) => event.nativeEvent.composedPath().find((element): element is HTMLElement =>
+    element instanceof HTMLElement && element.matches('[role="treeitem"][data-item-path]'));
+  return <div className="yard-file-tree-surface" onContextMenu={context} onKeyDown={context}
+    onPointerDownCapture={event => { const row = dragRow(event); if (row) row.draggable = true; }}
+    onDragStartCapture={event => {
+      const row = dragRow(event);
+      if (row?.dataset.itemPath) onReferenceDrag(event, row.dataset.itemPath, row.dataset.itemType !== 'file');
+    }}>
     {!ready && !error && <p role="status">Loading…</p>}
     {error && <p role="alert">Could not load file tree. <button type="button" onClick={() => { setReady(false); setAttempt(value => value + 1); }}>Retry</button></p>}
     <div ref={container} className="yard-native-file-tree" />
@@ -190,6 +200,16 @@ export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, s
     })}>Retry {directory || root.split('/').at(-1)}</button></p>)}
     {!loading && !paths.length && <p role="status">{query ? 'No matching files' : 'Empty folder'}</p>}
     <NativeFileTree paths={paths} selectedPath={selectedPath} revealFolders={revealFolders} onExpand={setExpanded}
+      onReferenceDrag={(event, path, directory) => {
+        const relative = workspaceRelativePath(root, path.replace(/\/$/, ''));
+        if (!relative) { event.preventDefault(); return; }
+        const reference = { kind: directory ? 'directory' as const : 'file' as const,
+          label: relative.split('/').at(-1)!, path: root.replace(/\/+$/, '') + '/' + relative + (directory ? '/' : ''), hostId };
+        event.dataTransfer.setData(composerReferenceMime, droppedComposerReference(reference, hostId));
+        event.dataTransfer.setData('text/plain', referenceMarkup(reference));
+        event.dataTransfer.effectAllowed = 'copy';
+        event.stopPropagation();
+      }}
       onDirectory={selectDirectory} onOpen={path => openFile(entryFor(path))} onFileMenu={(event, path, row) => {
         const relative = workspaceRelativePath(root, path);
         if (!relative) return;

@@ -27,6 +27,7 @@ import { type WorkspaceCommand } from './workspace-search.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { FileContextMenuProvider } from './file-context-menu.tsx';
+import { ScopedComposerContext } from './composer-context.tsx';
 import { WorkspaceMessageActions } from './message-native-content.tsx';
 import { SidebarSplitter } from './sidebar-splitter.tsx';
 import { useSidebarGesture } from './sidebar-gesture.ts';
@@ -550,6 +551,8 @@ function App() {
         })()}
       </Suspense></div>}
       {chatMounted && <div className="yard-source-workspace" ref={workspace} hidden={toolPage} inert={toolPage || (mobile && sidebarOpen)} aria-hidden={toolPage || (mobile && sidebarOpen)}>
+      <ScopedComposerContext scope={id ? conversationScope(id, hostId) : 'new-conversation'} hostId={hostId} threadId={id}
+        insertReference={reference => composer.current?.insertReference(reference)} appendPrompt={text => composer.current?.appendPrompt(text)}>
       <WorkspaceMessageActions value={{ navigate, suggestTask: text => { navigate('/'); setSuggestedPrompt({ text }); } }}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
       {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
@@ -647,11 +650,13 @@ function App() {
         subagents={subagents}
         attachSource={() => composer.current?.openAttachmentPicker()}
         appendPrompt={text => composer.current?.appendPrompt(text)}
+        insertReference={reference => composer.current?.insertReference(reference)}
         insertPlugin={plugin => composer.current?.insertPlugin(plugin)}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
       </McpAppTabs>
       </WorkspaceMessageActions>
+      </ScopedComposerContext>
       </div>}
     </div>
     <button type="button" className="yard-source-sidebar-dismiss" aria-label="Close sidebar" tabIndex={-1}

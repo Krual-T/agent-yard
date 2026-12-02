@@ -1,17 +1,25 @@
 // Real browser/file round trips in a disposable workspace; no user chats/files.
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
+import { composerReferenceMime } from '../src/workspace/composer-context-model.ts';
 
 const reference = process.argv.includes('--reference');
 const output = resolve(process.env.YARD_DIRECT_EDIT_EVIDENCE ?? '.local/direct-edit', reference ? 'reference' : 'yard');
 await mkdir(output, { recursive: true });
 const root = await mkdtemp('/tmp/yard-direct-file-edit-');
+const website = createServer((_request, response) => {
+  response.setHeader('Content-Type', 'text/html; charset=utf-8');
+  response.end('<!doctype html><title>Context fixture</title><h1>Context fixture page</h1>');
+});
+await new Promise<void>(done => website.listen(0, '127.0.0.1', done));
+const websiteUrl = 'http://127.0.0.1:' + (website.address() as import('node:net').AddressInfo).port + '/fixture';
 const reportPath = join(root, 'AGENTS.md');
 const original = '# LifeKernel 工作区约定\n\n## 活跃项目与服务器路由\n\n'
   + '涉及以下项目时，动手前必须先读取对应的项目 **AGENTS.md**。编辑远端挂载文件前，先确认挂载正常。\n\n'
@@ -39,8 +47,11 @@ fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/re
 const files = fileDaemonFixture();
 for (const method of ['fs/getMetadata', 'fs/readFile', 'fs/readDirectory', 'fs/writeFile', 'fs/createDirectory']) fake.handlers.set(method, params => files(method, params));
 const id = '00000000-0000-4000-8000-000000000001';
+const otherId = '00000000-0000-4000-8000-000000000002';
 fake.threads.set(id, fixtureThread(id, root, { name: 'LifeKernel | 文件预览直接编辑',
-  turns: [fixtureTurn('first', [{ ...agentItem('answer', '[Open report](./AGENTS.md) · [Open rich](./rich.md) · [Open large](./large.md) · [Jump to report line](./large.md#L161878) · [Removed report](./removed.md)'), phase: 'final_answer' }])] }));
+  turns: [fixtureTurn('first', [{ ...agentItem('answer', '[Open report](./AGENTS.md) · [Open rich](./rich.md) · [Open large](./large.md) · [Jump to report line](./large.md#L161878) · [Removed report](./removed.md) · [Open web](' + websiteUrl + ')'), phase: 'final_answer' }])] }));
+fake.threads.set(otherId, fixtureThread(otherId, root, { name: 'Reference scope target',
+  turns: [fixtureTurn('second', [{ ...agentItem('second-answer', 'Second conversation context fixture.'), phase: 'final_answer' }])] }));
 const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: !reference,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
@@ -84,6 +95,102 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Edit file', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Show changes', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Done', exact: true }).count(), 0);
+    const composer = page.locator('[data-codex-composer-root] [data-codex-composer][contenteditable=true]').first();
+    const referenceTokens = composer.locator('[data-composer-reference-path]');
+    async function replaceComposer(text = '') {
+      await composer.focus(); await composer.press('Control+a'); await composer.press('Backspace');
+      assert.equal(await referenceTokens.count(), 0);
+      if (text) await page.keyboard.insertText(text);
+    }
+    await replaceComposer();
+    await page.getByRole('button', { name: 'Add file to chat', exact: true }).click();
+    assert.equal(await referenceTokens.count(), 1);
+    assert.equal(await referenceTokens.first().getAttribute('data-composer-reference-path'), reportPath);
+    assert.equal(await referenceTokens.first().getAttribute('data-composer-reference-host'), 'local');
+    assert.equal(await page.locator('[data-composer-attachments] .yard-source-file-attachment').count(), 0);
+    checks.push('file toolbar adds a rich path reference to its main composer without uploading an attachment');
+
+    await replaceComposer();
+    await page.getByRole('button', { name: 'View source', exact: true }).click();
+    await editor.press('Control+Home'); await editor.press('Control+Shift+End');
+    await page.getByRole('button', { name: 'Add selection to chat', exact: true }).click();
+    const lastSourceLine = original.split('\n').length - 1;
+    assert.equal(await referenceTokens.first().getAttribute('data-composer-reference-path'), reportPath + '#L1-L' + lastSourceLine);
+    const selectionPrompt = await composer.evaluate(node => [...node.children].map(paragraph => paragraph.textContent ?? '').join('\n'));
+    const selectionQuote = original.split('\n').map(line => '> ' + line).join('\n');
+    assert.equal(selectionPrompt, '@AGENTS.md:1–' + lastSourceLine + '\n\nLines 1–' + lastSourceLine + ':\n\n' + selectionQuote);
+    await page.screenshot({ path: join(output, 'file-selection-reference.png'), animations: 'disabled' });
+    checks.push('CodeMirror selection appends one file reference with exact #L bounds and a lossless quoted selection');
+
+    await replaceComposer();
+    await page.evaluate(mime => {
+      document.addEventListener('drop', event => {
+        const transfer = (event as DragEvent).dataTransfer;
+        if (transfer?.types.includes(mime)) (window as Window & { referenceDrop?: unknown }).referenceDrop = {
+          serialized: transfer.getData(mime), text: transfer.getData('text/plain'), types: [...transfer.types], files: transfer.files.length,
+        };
+      }, true);
+    }, composerReferenceMime);
+    const treeFile = page.getByRole('treeitem', { name: 'AGENTS.md', exact: true }).first();
+    await treeFile.waitFor();
+    await treeFile.dragTo(composer);
+    await referenceTokens.first().waitFor();
+    const drop = await page.evaluate(() => (window as Window & {
+      referenceDrop?: { serialized: string; text: string; types: string[]; files: number };
+    }).referenceDrop);
+    assert.ok(drop, 'real tree drag reaches the composer drop handler');
+    assert.deepEqual(JSON.parse(drop.serialized), { hostId: 'local', reference: { kind: 'file', label: 'AGENTS.md', path: reportPath, hostId: 'local' } });
+    assert.ok(drop.types.includes(composerReferenceMime)); assert.ok(!drop.types.includes('Files')); assert.equal(drop.files, 0);
+    assert.equal(await referenceTokens.first().getAttribute('data-composer-reference-path'), reportPath);
+    assert.equal(await page.locator('[data-composer-attachments] .yard-source-file-attachment').count(), 0);
+    result.referenceDrag = drop;
+    checks.push('actual file tree drag carries the dedicated reference MIME and drops as a reference with no uploaded file');
+
+    await replaceComposer('Preserve this local draft');
+    const foreignTransfer = await page.evaluateHandle(({ mime, path }) => {
+      const transfer = new DataTransfer();
+      transfer.setData(mime, JSON.stringify({ hostId: 'remote-fixture', reference: { kind: 'file', label: 'foreign.md', path, hostId: 'remote-fixture' } }));
+      transfer.setData('text/plain', '[@foreign.md](' + path + ')');
+      return transfer;
+    }, { mime: composerReferenceMime, path: join(root, 'foreign.md') });
+    await composer.dispatchEvent('drop', { dataTransfer: foreignTransfer });
+    await foreignTransfer.dispose();
+    await page.getByRole('alert').filter({ hasText: 'This file cannot be referenced in this conversation' }).waitFor();
+    assert.equal(await referenceTokens.count(), 0); assert.equal(await composer.innerText(), 'Preserve this local draft');
+    assert.equal(await page.locator('[data-composer-attachments] .yard-source-file-attachment').count(), 0);
+    checks.push('cross-host reference drop rejects both the custom MIME and its plain-text fallback while retaining the draft');
+
+    await replaceComposer();
+    await page.getByText('Open web', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Add page to chat', exact: true }).click();
+    assert.equal(await referenceTokens.first().getAttribute('data-composer-reference-path'), websiteUrl);
+    assert.equal(await referenceTokens.first().getAttribute('data-composer-reference-kind'), 'web');
+    await replaceComposer('@127');
+    await page.getByRole('listbox', { name: 'References', exact: true }).getByRole('option', { name: '127.0.0.1', exact: true }).click();
+    assert.equal(await referenceTokens.first().getAttribute('data-composer-reference-path'), websiteUrl);
+    await page.getByRole('button', { name: 'Close Browser tab', exact: true }).click();
+    await replaceComposer('@127');
+    await page.waitForFunction(() => !document.querySelector('[role="listbox"][aria-label="References"] [role="option"][aria-label="127.0.0.1"]'));
+    await composer.press('Escape'); await replaceComposer();
+    checks.push('ordinary webpage Add to chat and @ choices use its URL; closing the webpage removes that choice');
+
+    await page.getByText('Open report', { exact: true }).first().click({ button: 'right' });
+    const fileMenu = page.getByRole('menu', { name: 'File actions', exact: true });
+    await fileMenu.getByRole('menuitem', { name: 'Add to chat', exact: true }).waitFor();
+    // Programmatic click exercises normal React navigation without an outside
+    // pointerdown dismissing the old manual popover before its callback runs.
+    await page.locator('[data-app-action-sidebar-thread-id="local:' + otherId + '"]').evaluate(button => (button as HTMLButtonElement).click());
+    await page.getByText('Second conversation context fixture.', { exact: true }).waitFor();
+    await replaceComposer('Keep the destination scope');
+    await fileMenu.getByRole('menuitem', { name: 'Add to chat', exact: true }).click();
+    assert.equal(await referenceTokens.count(), 0); assert.equal(await composer.innerText(), 'Keep the destination scope');
+    await page.locator('[data-app-action-sidebar-thread-id="local:' + id + '"]').click();
+    await page.getByText('Open report', { exact: true }).first().click(); await editor.waitFor();
+    await replaceComposer();
+    if (await dismiss.isVisible()) await dismiss.click();
+    assert.equal(await readFile(reportPath, 'utf8'), original);
+    checks.push('an old file menu callback cannot insert into the composer after navigating to another conversation');
+
     const title = filePane.getByRole('heading', { name: 'LifeKernel 工作区约定', exact: true });
     await title.click(); await editor.press('End'); await page.keyboard.insertText('（已更新）');
     assert.equal(await editor.evaluate(node => getComputedStyle(node.closest('.cm-editor')!).outlineStyle), 'none');
@@ -104,7 +211,6 @@ try {
     assert.ok((await breadcrumb.boundingBox())!.width < 350, 'breadcrumb fits its contents');
     const noHorizontalScroll = await filePane.locator('.cm-scroller').evaluate(node => node.scrollWidth <= node.clientWidth + 1);
     assert.ok(noHorizontalScroll, 'long paths and table cells wrap inside the document');
-    const composer = page.locator('[data-codex-composer-root] [data-codex-composer][contenteditable=true]').first();
     const draft = Array.from({ length: 14 }, (_, index) => `Draft line ${index + 1}: retain this text.`).join('\n');
     await composer.fill(draft);
     const draftHtml = await composer.innerHTML();
@@ -327,6 +433,8 @@ try {
   throw error;
 } finally {
   await writeFile(join(output, 'result.json'), JSON.stringify(result, null, 2));
-  await browser.close(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true });
+  await browser.close(); await app.close(); await fake.close();
+  await new Promise<void>((done, reject) => website.close(error => error ? reject(error) : done()));
+  await rm(root, { recursive: true, force: true });
 }
 console.log(JSON.stringify({ output, checks, errors }));

@@ -138,6 +138,13 @@ Selecting a skill inserts a mention and sends Codex's native skill input, which
 survives drafts and queued messages. Skill and plugin discovery starts when the
 menu opens, and each list appears as soon as it is available.
 
+Type `$` to find skills or `@` to reference workspace files/folders, saved chats,
+Apps, plugins, MCP resources and open web pages. File previews and their selected
+text can be added to the chat, and Yard's file tree can drag references into the
+composer. The microphone inserts editable speech text using the visiting
+browser's recognition service. Audio uploads require a model that advertises
+audio input. See [references, editing and prerequisites](docs/composer-input.md).
+
 Type a Markdown marker followed by a space to start a heading, quote, list or task. Shift+Enter continues the current list. Fences, bold, italic, strikethrough and inline code have live shortcuts. Plain-text paste keeps its original content. History renders sent Markdown and uses the request or pasted excerpt for attachment-only titles.
 
 Settings → Appearance controls system, light or dark mode. Each palette has its own accent, background, foreground, interface font and code font. Font names refer to fonts available on the visiting device.
