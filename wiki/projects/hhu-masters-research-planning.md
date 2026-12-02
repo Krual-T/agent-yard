@@ -7,6 +7,10 @@ generated:
   by: process:codex
   at: 2026-11-23T15:45:05+08:00
 sources:
+  - id: proposal-title-direction-20261202
+    resource: conversation://lifekernel/2026-12-02-cyanobacteria-thesis-title
+    author: human:tang-shaokun
+    title: 本人确认原开题题名，要求按面向xxx的图像识别方法研究重拟，并回查导则对严重程度与局部覆盖程度的用词
   - id: proposal-revised-word-experiment-review-20261123
     resource: conversation://codex/01a20759-9721-7101-84a4-83603108b6cd
     author: human:tang-shaokun
@@ -150,6 +154,8 @@ sources:
 # 河海硕士学业与蓝藻项目规划
 
 ## 当前阶段
+
+**2026-12-02，本人确认此前开题题名已定为《基于无人机遥感影像的蓝藻水华视觉感知与分级方法研究》，现要求改为《面向xxx的图像识别方法研究》。** 场景关注蓝藻水华的严重程度与局部覆盖程度，希望寻找更合适的业务用语表达原“分级”目标，要求回查《蓝藻水华图像智能识别监测技术导则（征求意见稿）》。新题名尚未确定；原稿此前“题目尚未确认”的记录按当时状态理解。导则原文术语及归档版本见[公开行标核读](cyanobacteria/thesis/调研报告.md#公开行标提供的任务依据)。
 
 **2026-11-23，本人提交修改后的[《专业学位研究生论文计划及开题报告书-reviewing.docx》](../../projects/agents-workbench/.local/uploads/pick-dwf8cT/专业学位研究生论文计划及开题报告书-reviewing.docx)，要求结合已经完成的实验，独立判断实验设计是否过于简洁，并明确要求避免迎合。** 本轮评审以该附件为准。附件保留两项研究及4.3的四部分实验方案，已包含按日期或航次划分、场景选模对照、有序方法对照、消融、四组组合验证和效率评价；此处登记评审来源，不表示具体方法及后续实验已获批准。[本人本轮要求](conversation://codex/01a20759-9721-7101-84a4-83603108b6cd)
 
