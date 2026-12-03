@@ -6,6 +6,7 @@
 
 ## 文档
 
+* [Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案](antigravity-web.md) - 核查官方 Web 入口、远控命令和账号条件，比较三种社区方案，并记录本机 agy 1.5.21 的只读检查结果
 * [Codex 子智能体交互与 DARPA 异步改造调研](async-subagents.md) - 研究记录：Codex 子智能体交互与 DARPA 异步改造调研；适用日期与验证范围见正文
 * [Agent 引用来源如何交付给前端](citation-delivery.md) - Cohere、Gemini、Vercel AI SDK 与 Dify 的引用交付方式；HTTP 来源池建议适用于取消补全的历史候选
 * [上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA](context-compaction.md) - 研究记录：上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA；适用日期与验证范围见正文
