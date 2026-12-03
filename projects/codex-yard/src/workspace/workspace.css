@@ -967,8 +967,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   .yard-source-toolbar-start { padding-inline: 6px; }
   .yard-source-toolbar-start > span > :not(:first-child) { display: none; }
 }
-.yard-source-send { flex: none; margin-inline-start: auto; color: var(--color-surface); background: var(--color-text-primary); width: 28px; height: 28px; border-radius: 50%; display: grid; place-content: center; }
-.yard-source-dictate + .yard-source-send { margin-inline-start: 0; }
+.yard-source-send { flex: none; color: var(--color-surface); background: var(--color-text-primary); width: 28px; height: 28px; border-radius: 50%; display: grid; place-content: center; }
 .yard-source-send:disabled { opacity: .5; }
 .yard-source-composer-error { font-size: 13px; margin: 0 8px 8px; color: var(--color-text-danger); }
 
