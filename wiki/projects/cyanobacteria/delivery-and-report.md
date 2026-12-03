@@ -8,7 +8,7 @@ generated:
   at: '2026-12-03T11:14:54+08:00'
 sources:
   - resource: platform.md
-    title: 12月3日接收师兄面积算法与对接资料，创建3090业务工程及README草案
+    title: 12月3日接收历史交付，并在3090跑通MAE分割、面积、存储和结果消息
   - id: advisor-proposal-delivery-recording-ingested-20261203
     resource: delivery/proposal-and-delivery-meeting.md
     title: 12月2日本人与导师的一对一开题及项目交付交流，12月3日本人确认日期并接收录音与纪要
@@ -35,7 +35,7 @@ sources:
 
 会上仍按此前12月底交付的目标推进，少坤估计完整部署可能到次年1月，具体节点、接口鉴权及部署位置待项目方确认。项目接入进展见下文；开题题目、方法表述和签字安排沿[学业与开题规划](../hhu-masters-research-planning.md)继续处理。
 
-12月3日随后已收到本人提供的师兄历史交付和 ExifTool，解压到3090新业务工程的 `reference/` 目录，并找到面积算法。本人确认已有 MAE 模型和代码，业务工程复用研究成果；随后指定 MinIO 对象默认保留 7 天。业务流程、文件位置、既有实施方案交付章节及接入状态见[蓝藻业务平台](platform.md)；本轮只形成README方案，面积数值、模型接入和部署尚待验证。
+12月3日随后已收到本人提供的师兄历史交付和 ExifTool，解压到3090新业务工程的 `reference/` 目录，并找到面积算法。本人确认已有 MAE 模型和代码，业务工程复用研究成果；随后指定 MinIO 对象默认保留 7 天。业务流程、文件位置、既有实施方案交付章节及接入状态见[蓝藻业务平台](platform.md)；随后本人授权先跑通 worker：3090 上独立 Docker 后端已完成两次真实图片的 MAE → 分割 → 面积 → MinIO → Redis 结果消费/ACK，CPU 单任务耗时 39–43 秒，7 项自动检查通过，MinIO 七天生命周期已写入并读回。全图推理精度与现场面积标定、前端和真实平台对接仍待推进。
 
 ## 导师汇报
 
