@@ -54,7 +54,7 @@ sources:
 
 当前设计直接选用 [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/)：由 MLflow 生成数字 version、管理 aliases 和 description；完整精确 URI 为 `models:/cb-seg-binary-mae/1`，跟随正式版的 URI 为 `models:/cb-seg-binary-mae@champion`。champion 沿用官方示例，验证通过后更新指向；中文名称和用途放原生 description，训练运行与时间通过原生 Run/元数据追溯。取消自建注册表、系列字段、日期版本规则、display_name 扩展和裸名称自动补全。业务 model_ids 列表的每项填写完整 MLflow URI；业务任务内部保存已解析的精确 model_uri，MQ 若有 model_id 字段则保留该字段名并填写精确 URI。
 
-每批对每个不同选择项解析一次，全部校验后保存映射，整批图片/worker/重试固定具体版本；不同注册模型通过 SDK 独立查询，各模型的专家清单也固定组件 URI 和摘要。二值 MQ 通道不随 champion 自动换绑。目标架构增加 MLflow 注册服务、官方客户端、独立 SQLite 和本地持久化模型制品，仍走 uv/Docker；MinIO 的业务图片/结果保持默认七天过期，模型制品长期保存在 MLflow 的本地制品卷。该项仍是设计文档，尚未安装或部署 MLflow，也未改动研究资产或运行服务。
+每批对每个不同选择项解析一次，全部校验后保存映射，整批图片/worker/重试固定具体版本；不同注册模型通过 SDK 独立查询，各模型的专家清单也固定组件 URI 和摘要。worker 通过官方 download_artifacts() 获取精确 URI 的发布制品，核对清单/权重摘要，并使用其中固定的推理代码与依赖；缺失或不匹配则失败，不回退当前研究目录。二值 MQ 通道不随 champion 自动换绑。目标架构增加 MLflow 注册服务、官方客户端、独立 SQLite 和本地持久化模型制品，仍走 uv/Docker；MinIO 的业务图片/结果保持默认七天过期，模型制品长期保存在 MLflow 的本地制品卷。该项仍是设计文档，尚未安装或部署 MLflow，也未改动研究资产或运行服务。
 
 ## Worker 闭环实测（2026-12-03）
 
