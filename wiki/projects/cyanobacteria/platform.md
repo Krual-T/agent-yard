@@ -1,12 +1,14 @@
 ---
 type: Project Profile
 title: 蓝藻业务平台与师兄历史交付
-description: 3090 常驻 GPU worker 已上线；后处理优化 9.87→3.63 秒，真实 API 3.58 秒，20 项检查及七天文件保留
+description: 3090 二值 GPU 闭环已运行；三套 MAE 拟用 model_ids 目录，师兄 API 仅参考，MQ 按 v3 文档核对，后端迁移 uv
 tags: [cyanobacteria, delivery, fastapi, taskiq, area-estimation]
 status: draft
 sources:
   - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/README.md
     title: 业务平台 README，含当前实现、启动方法和两次真实 CPU 闭环结果
+  - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/docs/architecture.md
+    title: 模型目录与专家组、批量处理、MQ 对接结构及实施边界
   - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/runtime/sqlite/reports/worker-smoke-c77f8d3562b2/report.json
     title: 2026年12月3日最终应用镜像的完整处理报告
   - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/runtime/sqlite/diagnostics/worker-latency-20261203/
@@ -32,9 +34,19 @@ sources:
 
 按两份 PDF、配套 Markdown 和包内代码核对，旧业务链为 HTTP 提交图片 URL → MySQL 保存任务 → worker 轮询领取 → 模型/面积计算 → 结果文件及 Nginx 下载 → MesaMQ HTTP Proxy 通知业务端。当前后端采用 FastAPI、Taskiq/Redis、SQLite/SQLAlchemy 2.x、MinIO 和 Docker；React + TypeScript 前端待实施，具体边界以远端 README 为准。
 
-面积来源为 `reference/senior_delivery/engines/batch_inference_with_area.py`。新提取实现位于 `backend/app/infrastructure/area.py`，逐个蓝藻像素计算四角投影、每次处理 64 行，整幅图的有效性由四个边界角点验证；取消旧稀疏网格插值，消除了旧代码末行/末列未填充零值导致的面积低估；正射独立解析式和斜拍外边界投影基准均已通过。师兄包内没有模型权重，部分构建所需文件缺失；本人确认已有 MAE 模型与代码，模型成果复用原 `cyanobacteria_mae` 研究工程。坐标及错误字段在 PDF 与当前代码之间存在差异，README 已列出兼容草案和联调核对项。
+面积来源为 `reference/senior_delivery/engines/batch_inference_with_area.py`。新提取实现位于 `backend/app/infrastructure/area.py`，逐个蓝藻像素计算四角投影、每次处理 64 行，整幅图的有效性由四个边界角点验证；取消旧稀疏网格插值，消除了旧代码末行/末列未填充零值导致的面积低估；正射独立解析式和斜拍外边界投影基准均已通过。师兄包内没有模型权重，部分构建所需文件缺失；本人确认已有 MAE 模型与代码，模型成果复用原 `cyanobacteria_mae` 研究工程。坐标及错误字段在 PDF 与代码之间存在差异，README 与架构设计已记录 MQ 联调核对项。
 
 本人随后指定 **MinIO 对象默认保留 7 天，到期清理**。`backend/config/runtime.toml` 使用 `storage.object_retention_days = 7`；部署初始化已创建私有、未启用版本控制的任务 bucket，写入并读回 MinIO `Expiration.Days = 7`，覆盖原图、叠加图、mask 和烟测输入。签名链接有效期独立配置。七天实际删除尚待时间经过及后台扫描验证。
+
+## 批量、模型目录与 MQ（同日后续澄清）
+
+本人确认一般一批约 100 张，数量不设固定上限，图片 `img_id` 唯一；后端环境使用 **uv + pyproject.toml**。随后明确：**师兄交付用于参考，不要求兼容其 API；重点保持 MQ 消息结构一致。** 新 API 计划提供模型目录，以 `model_ids` 列表选择能力。
+
+- 三套能力分别为严重程度分类 MAE、二值分割 MAE、六类分割 MAE。建议每套 MAE 作为一个公开模型，组内路由器和专家各有内部 ID，发布清单固定权重、专家槽位、预处理与标签。100 张选择三套 MAE 产生 300 个业务任务；每组 hard top-1 选择一位专家，组内执行记录保存在结果中。分类和六类发布权重仍需冻结，平台目前仅接入二值 MAE。
+- 师兄 API 已支持批量接收。实际 Compose 中分割逐张原图处理；分类代码具备跨图组批能力，但部署为 batch size 1、等待 0 秒。滑窗 tile batch 和单图复核 probe batch 不等于多张原图组批。
+- 重点 PDF 为 `蓝藻识别架构对接文档_v3.pdf`（13 页），第 4—7 节定义 MQ；`项目交接报告.pdf`（20 页）补充流程。v3 分割坐标为 longitude/latitude 对象与具名角点，代码却使用数组；目标按文档写明结构，实际消费版本待联调核对。分类 MQ 结构有 model_id/pred_label，形态标签与我们的五级严重程度不同。v3 未规定六类 mask，也未在分割消息中定义 model_id，这两项不能擅自套用二值消息。
+- MesaMQ HTTP Proxy 使用表单 producer/topic/message/keys，keys=img_id；message 为业务 JSON 字符串，MU 头才做 base64。成功值 SUCCESS、UTC+8 时间和结构化整数错误码按文档序列化。真实平台适配尚未实施，当前 Redis 是模拟结果通道。
+- uv 环境、uv.lock 和离线 Docker 构建已完成；候选镜像 `cyanobacteria-platform-worker:uv-20261203` 容器内 20 项测试通过，100/1000 张提交 Schema 校验通过，未将这些验证请求投递 GPU。运行服务仍使用先前的 speedup 镜像。模型目录与多模型 API 本轮交付为设计文档。
 
 ## Worker 闭环实测（2026-12-03）
 
