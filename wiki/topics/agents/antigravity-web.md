@@ -1,7 +1,7 @@
 ---
 type: Research Report
 title: Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案
-description: 核查官方 Web 入口、远控命令和账号条件，比较三种社区方案，并记录本机 agy 1.5.21 的只读检查结果
+description: 核查官方 Web 入口和社区方案，记录本机 agy 1.5.21 的 dt-home 远控启用、代理配置与访问方式
 status: draft
 tags: [antigravity, agy, web, remote-control, acp]
 generated:
@@ -20,7 +20,7 @@ sources:
 
 # Antigravity（agy）的 Web 访问
 
-调研日期：2026-12-03。将用户所说的“agy 的 web”暂按 Google Antigravity CLI 的浏览器使用方式理解，同时核查同名社区项目。资料来自 Google 官方文档、更新记录和项目自己的 README；本机只读核对版本与命令，没有启动远控、安装第三方服务或完成浏览器登录验证。
+调研日期：2026-12-03。将用户所说的“agy 的 web”按 Google Antigravity CLI 的浏览器使用方式理解，同时核查同名社区项目。资料来自 Google 官方文档、更新记录和项目自己的 README。首次调研只读核对版本与命令，随后按用户要求在本机启用了名为 `dt-home` 的官方远控；未安装社区服务，尚未完成浏览器交互验证。
 
 **主要判断：使用自己机器上的 agy，先试官方 Remote Control；希望本机关机后任务继续，考虑 Remote Agents；需要自托管或统一接入多种编码 Agent，再评估社区项目。** 这三种需求对应不同的执行位置和维护成本。
 
@@ -38,7 +38,7 @@ Remote Control 保留主机的文件、工作区、构建工具和凭据环境�
 
 ## 官方 Remote Control 怎么用
 
-CLI 支持临时会话和常驻服务。以下是使用方式说明，本轮没有执行启动或停止命令。[CLI 命令参考](https://antigravity.google/docs/cli/reference/)
+CLI 支持临时会话和常驻服务。以下是使用方式说明，本机采用的常驻配置见文末。[CLI 命令参考](https://antigravity.google/docs/cli/reference/)
 
 ```bash
 # 新开一个可从网页访问的交互会话
@@ -77,9 +77,9 @@ CLI 的入口是 `agy --remote-agent`，官方要求 CLI 1.4.12 或更新版本�
 
 由接入机制判断：第一种适合做多 Agent 工作台；第二种侧重 Antigravity 历史聚合；第三种侧重原界面的自托管访问和手机适配。它们都增加了需要自行维护的组件。官方远控已能覆盖从浏览器访问自有主机的基本用途，初次尝试可以先从官方方式验证需求。
 
-## 本机检查结果与待验证项
+## 本机 dt-home 的启用与验证
 
-2026-12-03，在当前 LifeKernel 执行环境运行：
+2026-12-03，按用户要求在本机 `Shaokun.Tang-ThinkPad` 运行 `agy remote-control start --name "dt-home"`。当前 Codex 对话与 agy 是各自独立的程序和会话；`dt-home` 是这台 ThinkPad 在 Antigravity 官网中的实例名。
 
 | 检查 | 结果 |
 | --- | --- |
@@ -87,6 +87,18 @@ CLI 的入口是 `agy --remote-agent`，官方要求 CLI 1.4.12 或更新版本�
 | `agy --help` | 列出 `--remote-control`、`--remote-agent`、`acp` 和 `remote-control` 子命令；未列出独立 `agy web` 子命令 |
 | `agy help remote-control` | 列出 `start`、`status`、`stop` |
 | `agy remote-control start --help` | 确认 `--name` 和 `--session` 参数；后者用于随登录会话运行、退出登录后停止 |
-| `agy remote-control status` | 当前执行环境返回 `Failed to connect to bus: No medium found`，实例名尚未分配；无法由此确认主机用户服务的实际运行状态 |
+| `agy remote-control status` | 启用后返回 `Daemon status: active`、`Instance name: dt-home` |
+| systemd 状态 | `antigravity-cli-daemon.service` 为 `enabled`、`active/running`；代理配置生效后的检查显示 `NRestarts=0` |
+| 身份验证 | 服务日志显示 `Authenticated as ...`，沿用本机 CLI 已有 Google 账号；未修改登录身份 |
 
-还需验证的是：实际 Google 账号是否开放远控、主机到官方服务的网络是否可用，以及浏览器能否连入会话。最小验证可在普通用户终端打开 `agy --remote-control`，使用输出链接在同账号浏览器中测试一次消息和批准操作；成功后再决定是否需要后台常驻。当前资料中没有针对用户网络环境的延迟、稳定性或手机体验实测。
+首次检查用户服务时，当前 Codex 执行环境没有 `XDG_RUNTIME_DIR` 和 `DBUS_SESSION_BUS_ADDRESS`。在管理命令中补上 `/run/user/1000` 与 `unix:path=/run/user/1000/bus` 后即可访问已有的用户 systemd；用户原有 `Linger=yes`。
+
+网络直连测试超时，经本机 `http://127.0.0.1:7897` 代理访问官方入口返回 HTTP 200。后台服务初始没有继承终端代理，导致登录检查超时；已创建服务专属 drop-in，设置 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY` 为上述地址，`NO_PROXY=localhost,127.0.0.1,::1`，重载并重启后身份验证成功。
+
+运行配置留在用户环境，不进入 Git：
+
+- 服务文件：`~/.config/systemd/user/antigravity-cli-daemon.service`。
+- 代理配置：`~/.config/systemd/user/antigravity-cli-daemon.service.d/proxy.conf`。
+- 日志命令：`journalctl --user -u antigravity-cli-daemon -n 50`。
+
+访问时打开 [antigravity.google.com](https://antigravity.google.com)，登录与本机 CLI 一致的 Google 账号，在实例列表选择 `dt-home`。主机与本机代理需保持在线；关闭当前 Codex 对话不影响 systemd 后台服务。当前已验证进程、自动启动配置和 Google 身份验证，尚未从浏览器完成消息发送与工具批准测试，也没有延迟、稳定性或手机体验实测。
