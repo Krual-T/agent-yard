@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻业务平台与师兄历史交付
-description: 3090 worker 闭环与 CPU/GPU 分段实测；首次加载、面积及 PNG 耗时，连接运行报告与七天生命周期
+description: 3090 常驻 GPU worker 已上线；后处理优化 9.87→3.63 秒，真实 API 3.58 秒，20 项检查及七天文件保留
 tags: [cyanobacteria, delivery, fastapi, taskiq, area-estimation]
 status: draft
 sources:
@@ -17,7 +17,7 @@ sources:
 
 # 蓝藻业务平台与师兄历史交付
 
-2026年12月3日，本人提供 ExifTool 和师兄历史交付两个压缩包，要求解压到 3090，与原蓝藻研究项目放在一起，详细阅读其中 PDF 后先写流程 README。新工程暂名 `cyanobacteria_platform`，位于 `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_platform`，默认分支 `main`，与 `cyanobacteria_mae` 并列。本人随后授权先跑通整个 worker，已实现并完成两次真实图片处理，代码提交 `34f531c` 已集成到本地 `main`；仓库当前没有远端。
+2026年12月3日，本人提供 ExifTool 和师兄历史交付两个压缩包，要求解压到 3090，与原蓝藻研究项目放在一起，详细阅读其中 PDF 后先写流程 README。新工程暂名 `cyanobacteria_platform`，位于 `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_platform`，默认分支 `main`，与 `cyanobacteria_mae` 并列。本人随后授权先跑通整个 worker，已实现并完成两次真实图片处理，初版代码提交 `34f531c` 已集成到本地 `main`；随后按本人加速请求，GPU 与后处理优化代码 `9a9fa16` 已集成并部署；仓库当前没有远端。
 
 ## 当前恢复入口
 
@@ -26,13 +26,13 @@ sources:
 - **图片参数工具**：`reference/exiftool-13.38-windows-x64/`；本次提供的是 Windows x64 版。当前 Linux worker 使用 Debian ExifTool 12.57，已成功读取实测 M3TD 原图所需字段。
 - **原压缩包与完整性记录**：`reference/archives/`、`reference/intake-manifest.json`。共解压并核对 860 个文件，其中师兄交付 352 个、ExifTool 508 个；原始资料均不入 Git。
 
-项目路由与挂载名称见 LifeKernel 根 `AGENTS.md` 及 `scripts/devices/mounts.tsv`，项目内规则见新工程 `AGENTS.md`。Docker Compose 项目为 `cyanobacteria-worker`；API、worker、Redis、MinIO 已启动，initialize 一次性初始化完成后以 0 退出。API 仅监听服务器 `127.0.0.1:18780`，`/health` 和 `/docs` 可用；Redis、MinIO 没有宿主机端口映射。只操作本项目容器，不影响原研究与标注服务。
+项目路由与挂载名称见 LifeKernel 根 `AGENTS.md` 及 `scripts/devices/mounts.tsv`，项目内规则见新工程 `AGENTS.md`。Docker Compose 项目为 `cyanobacteria-worker`；API、GPU worker、Redis、MinIO 已启动，initialize 一次性初始化完成后以 0 退出。当前 worker 使用宿主机 GPU 0（由 `.env` 的 `CB_GPU_DEVICE_ID` 指定，默认 0），容器内 `cuda:0`；单任务并发，PyTorch 分配器额度为显卡 25%（3090 约 6 GiB，另有 CUDA 上下文开销）。路由模型在监听队列前加载，专家按 MAE 选择后加载并缓存最近一个。API 仅监听服务器 `127.0.0.1:18780`，`/health` 和 `/docs` 可用；Redis、MinIO 没有宿主机端口映射。只操作本项目容器，不影响原研究与标注服务。
 
 ## 流程核对与接入状态
 
 按两份 PDF、配套 Markdown 和包内代码核对，旧业务链为 HTTP 提交图片 URL → MySQL 保存任务 → worker 轮询领取 → 模型/面积计算 → 结果文件及 Nginx 下载 → MesaMQ HTTP Proxy 通知业务端。当前后端采用 FastAPI、Taskiq/Redis、SQLite/SQLAlchemy 2.x、MinIO 和 Docker；React + TypeScript 前端待实施，具体边界以远端 README 为准。
 
-面积来源为 `reference/senior_delivery/engines/batch_inference_with_area.py`。新提取实现位于 `backend/app/infrastructure/area.py`，逐像素四角投影、每次 64 行，取消旧稀疏网格插值，消除了旧代码末行/末列未填充零值导致的面积低估；正射独立解析式和斜拍外边界投影基准均已通过。师兄包内没有模型权重，部分构建所需文件缺失；本人确认已有 MAE 模型与代码，模型成果复用原 `cyanobacteria_mae` 研究工程。坐标及错误字段在 PDF 与当前代码之间存在差异，README 已列出兼容草案和联调核对项。
+面积来源为 `reference/senior_delivery/engines/batch_inference_with_area.py`。新提取实现位于 `backend/app/infrastructure/area.py`，逐个蓝藻像素计算四角投影、每次处理 64 行，整幅图的有效性由四个边界角点验证；取消旧稀疏网格插值，消除了旧代码末行/末列未填充零值导致的面积低估；正射独立解析式和斜拍外边界投影基准均已通过。师兄包内没有模型权重，部分构建所需文件缺失；本人确认已有 MAE 模型与代码，模型成果复用原 `cyanobacteria_mae` 研究工程。坐标及错误字段在 PDF 与当前代码之间存在差异，README 已列出兼容草案和联调核对项。
 
 本人随后指定 **MinIO 对象默认保留 7 天，到期清理**。`backend/config/runtime.toml` 使用 `storage.object_retention_days = 7`；部署初始化已创建私有、未启用版本控制的任务 bucket，写入并读回 MinIO `Expiration.Days = 7`，覆盖原图、叠加图、mask 和烟测输入。签名链接有效期独立配置。七天实际删除尚待时间经过及后台扫描验证。
 
@@ -71,7 +71,25 @@ sources:
 
 GPU 峰值 allocated 1540.7 MiB、reserved 2102 MiB；两组都只选 low_contrast。GPU 使用路由 BF16/分割 FP16，CPU 使用 FP32；同图 mask 相差 85/12,192,768 像素，前景 IoU 0.9998445，面积差 0.102268 m²（0.01116%）。这次是单图数值与性能对照，现场精度另行核验。
 
-证据保留在服务器 `runtime/sqlite/diagnostics/worker-latency-20261203/`：`cpu-7bba451244/report.json`、`cuda-0-37bbb11ac5/report.json`、`cpu-gpu-mask-comparison.json`、`profile_worker.py`。测试容器已退出，显存恢复原占用；常驻服务仍为先前 CPU 配置，业务代码和部署参数未调整。项目 README 已补充同一结论与后续优化方向。
+证据保留在服务器 `runtime/sqlite/diagnostics/worker-latency-20261203/`：`cpu-7bba451244/report.json`、`cuda-0-37bbb11ac5/report.json`、`cpu-gpu-mask-comparison.json`、`profile_worker.py`。该轮测试容器已退出；当时常驻服务仍为 CPU 配置。本人随后要求分析加速，已实施下节优化并切换常驻 GPU worker；项目 README 已补充当前实现与复跑方法。
+
+## 后处理加速与 GPU 上线（同日随后实施）
+
+本人要求分析耗时并加速后，已实现并部署：输入校验由全零 mask 的完整面积投影改为检查图像外边界四角射线；面积仅计算蓝藻像素的四角投影；PNG 压缩等级由默认 6 改为 1。射线世界 Z 对像素坐标是仿射函数，四角覆盖其极值，因此无蓝藻区域越过地平线仍会被拒绝。面积公式保持不变，PNG 仍无损。
+
+同一 M3TD 4032×3024 原图、同 GPU 0/精度、4 CPU/8 GiB 配额，前后各连续三次；预热后两次均值 **9.870 → 3.6275 秒，减少 63.25%，约快 2.72 倍**。三组原图字节、mask 和叠加图解码像素、面积与覆盖率均一致。几何校验约 1.67 → 0.0023 秒，正式面积约 1.60 → 0.111 秒，叠加 PNG 编码约 4.26 → 1.40 秒。此图覆盖率约 4.48%；高覆盖率图片跳过背景的收益会更小。
+
+PNG 独立编码实测 4.274 → 1.297 秒，文件从 10,910,818 → 12,508,319 字节，约增加 14.6%；等级 0 虽只用 0.694 秒，但文件达到 36,593,132 字节，未采用。当前 `storage.png_compress_level=1`，`model.device=cuda:0`、`model.cuda_memory_fraction=0.25`，并发仍为 1。20 项自动检查通过，新增稀疏斜拍 mask、非法几何及背景越过地平线等检查。
+
+应用镜像 `cyanobacteria-platform-worker:speedup-20261203` 已上线。路由器在监听队列前加载 **9.228 秒**；之后首张真实 API 任务（仍含专家加载）**10.823 秒**，同 worker 第二张 **3.582 秒**。面积 916.563560 m²、覆盖率 4.483838%，原图字节保留；成功与缺 EXIF 失败消息均 ACK，pending=0，MinIO 七天规则再次读回通过。Redis/MinIO 原容器与数据继续使用，GPU 1 上的训练未操作。
+
+证据位于服务器：
+
+- `runtime/sqlite/diagnostics/worker-speedup-20261203/comparison.json`：分段对照及九项图像字节/像素比较；同目录保留前后报告、脚本和 PNG 参数比较。
+- `runtime/sqlite/reports/worker-smoke-2d4988a36c3d/report.json`：新服务首张 API 处理。
+- `runtime/sqlite/reports/worker-smoke-48f4a92b878f/report.json`：新服务预热后 API 处理与消息 ACK。
+
+首次启动与首次专家加载成本仍在；切换专家时会重新加载。模型精度、尺寸、路由规则与已有 GPU 混合精度未调整；与 CPU FP32 的少量边界差异见上一节。后续验证更多覆盖率、不同专家和相机原图，再考虑并发与缓存策略。
 
 ## 我们自己的既有交付说明
 
