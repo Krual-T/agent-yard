@@ -48,11 +48,13 @@ sources:
 - MesaMQ HTTP Proxy 使用表单 producer/topic/message/keys，keys=img_id；message 为业务 JSON 字符串，MU 头才做 base64。成功值 SUCCESS、UTC+8 时间和结构化整数错误码按文档序列化。真实平台适配尚未实施，当前 Redis 是模拟结果通道。
 - uv 环境、uv.lock 和离线 Docker 构建已完成；候选镜像 `cyanobacteria-platform-worker:uv-20261203` 容器内 20 项测试通过，100/1000 张提交 Schema 校验通过，未将这些验证请求投递 GPU。运行服务仍使用先前的 speedup 镜像。模型目录与多模型 API 本轮交付为设计文档。
 
-### 模型命名与版本的规范调研（同日后续）
+### 模型命名与版本：直接采用 MLflow 原生机制（同日后续）
 
-本人强调“系列”只是表达同一模型持续迭代，要求按行业惯例调研，不以 series_id 作为预设。核对 [MLflow 注册概念](https://mlflow.org/docs/latest/ml/model-registry/)、[Google 模型资源 API](https://cloud.google.com/vertex-ai/docs/reference/rest/v1/projects.locations.models)、[Open Inference Protocol](https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/inference_rest.md) 与 [Triton 模型仓库](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/model_repository.html#model-versions)后，修订设计为稳定机器 name、独立递增数字 version、可变 alias，以及中文 display_name/description。MLflow 和 Google 的注册版本都采用递增数字，Triton 要求数字版本子目录；训练日期属于组件元数据，整组发布另记 released_at，不以训练日期或文件时间选择默认版本。
+本人说明“系列”只是在表达同一模型持续迭代，随后再次强调：**要行业通用的，不要自行创新。** 前一版混合参考 MLflow/Google 字段并提供无前缀引用与裸名称简写的方案已被替代。
 
-本工程拟用 `name/version` 表示精确 model_id，例如 `cb-seg-binary-mae/1`；`name@champion` 跟随通过验收的当前正式版，裸 name 为其简写。引用拼接格式属于项目约定；champion 沿用 MLflow 别名示例，可升级也可回滚，新注册版本不会自动承担正式流量。一次接收从同一目录快照解析整批，任务/缓存/重试/MQ 固定精确版本，MAE 清单也固定各组件版本和摘要；已有二值 MQ 通道绑定不随别名自动切换。模型注册信息用普通配置维护，当前不增加 MLflow 服务。该项仅为架构设计，运行 API 尚未实现模型目录和选择参数。
+当前设计直接选用 [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/)：由 MLflow 生成数字 version、管理 aliases 和 description；完整精确 URI 为 `models:/cb-seg-binary-mae/1`，跟随正式版的 URI 为 `models:/cb-seg-binary-mae@champion`。champion 沿用官方示例，验证通过后更新指向；中文名称和用途放原生 description，训练运行与时间通过原生 Run/元数据追溯。取消自建注册表、系列字段、日期版本规则、display_name 扩展和裸名称自动补全。业务 model_ids 列表的每项填写完整 MLflow URI；业务任务内部保存已解析的精确 model_uri，MQ 若有 model_id 字段则保留该字段名并填写精确 URI。
+
+每批对每个不同选择项解析一次，全部校验后保存映射，整批图片/worker/重试固定具体版本；不同注册模型通过 SDK 独立查询，各模型的专家清单也固定组件 URI 和摘要。二值 MQ 通道不随 champion 自动换绑。目标架构增加 MLflow 注册服务、官方客户端、独立 SQLite 和本地持久化模型制品，仍走 uv/Docker；MinIO 的业务图片/结果保持默认七天过期，模型制品长期保存在 MLflow 的本地制品卷。该项仍是设计文档，尚未安装或部署 MLflow，也未改动研究资产或运行服务。
 
 ## Worker 闭环实测（2026-12-03）
 
