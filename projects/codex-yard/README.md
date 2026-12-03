@@ -26,6 +26,8 @@ This is an experimental, independent project with a TypeScript host and React ex
 - Display interactive HTML visualizations and the app's Mini interface.
 - Preview Word, Excel, PowerPoint, PDF, Markdown and HTML files inside Yard.
 - Schedule recurring prompts from Scheduled, with persistent task and run history. Yard runs them while Codex App and all browser pages are closed.
+- View today's and this week's Feishu calendar in the React workspace. [Connect a Feishu account](docs/feishu.md).
+- Check which Codeup merge requests need your review and which open requests you authored. [Connect a Codeup account](docs/codeup.md).
 - Receive task completion, failure and approval/input reminders through browser Web Push, including while Yard tabs are closed. Enable each browser in Settings → General → Notifications.
 - Use original `node_repl`, Computer Use, file plugins and Browser/Chrome with independently installed runtimes. See [standalone plugin setup](docs/standalone-plugins.md) for installation and platform prerequisites.
 - Use twelve native conversation tools through a permanent host, with the original

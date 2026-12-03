@@ -82,6 +82,8 @@ import { adaptSidechatThreads } from './sidechat-thread-renderer.ts';
 import { supportsAttachedThreads } from '../../lib/codex-protocol.ts';
 import type { ThreadListResponse } from '../../lib/codex-protocol.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
+import { createFeishu, feishuCallback, feishuFromEnvironment, type FeishuConfiguration } from './feishu.ts';
+import { createCodeup } from './codeup.ts';
 import { ModelProviders } from './model-providers.ts';
 import { modelSelection } from './model-selection.ts';
 import { ProviderRouting } from './provider-routing.ts';
@@ -89,7 +91,7 @@ import { createPlugins } from './plugins.ts';
 import { deepseekCatalog, isDeepseekProvider } from './deepseek-models.ts';
 import { adaptModelProviders } from './model-provider-renderer.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; sourceWorkspace?: boolean; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection }
+interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; sourceWorkspace?: boolean; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -251,6 +253,9 @@ export async function createNativeWorkbench(options: Options = {}) {
     ? pinnedHtml.replace('<head>', '<head><meta name="yard-pinned-tool" content="true">') : pinnedHtml;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
+  const feishu = await createFeishu({ dataDir, configuration: options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment(),
+    fetch: options.feishuFetch });
+  const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
   // Opening Chromium remains lazy and requires an explicit independent binary.
   const iabOptions = process.env.YARD_BROWSER_EXECUTABLE ? {
@@ -626,6 +631,16 @@ export async function createNativeWorkbench(options: Options = {}) {
           response.writeHead(400, { 'Content-Type': mime['.json'] }); response.end(JSON.stringify({ error: (error as Error).message }));
         }
         return;
+      }
+      if (path === feishuCallback || path.startsWith('/api/feishu/')) {
+        if (path !== feishuCallback && request.method !== 'GET' && !allowed(request, true)) {
+          response.writeHead(403).end(); return;
+        }
+        await feishu(request, response, url, path); return;
+      }
+      if (path.startsWith('/api/codeup/')) {
+        if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }
+        await codeup(request, response, url, path); return;
       }
       if (path === '/api/local-html-preview') {
         await localHtmlPreview(request, response, url.searchParams, sandboxPolicy(request)); return;
@@ -1491,6 +1506,9 @@ export async function createNativeWorkbench(options: Options = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const feishu = feishuFromEnvironment() ?? false;
+  // Keep the application secret out of the Codex daemon and other child processes.
+  delete process.env.AGENTS_FEISHU_APP_SECRET;
   let socketPath = process.env.AGENTS_CODEX_SOCKET;
   if (!socketPath) {
     console.error('Starting or reusing the Codex CLI daemon…');
@@ -1500,7 +1518,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!daemon.socketPath) throw new Error('Codex CLI did not return a daemon socket. Check the supported CLI versions in README.md.');
     socketPath = daemon.socketPath;
   }
-  const app = await createNativeWorkbench({ socketPath, sourceWorkspace: process.env.AGENTS_SOURCE_WORKSPACE === '1' });
+  const app = await createNativeWorkbench({ socketPath, sourceWorkspace: process.env.AGENTS_SOURCE_WORKSPACE === '1', feishu });
   console.log(JSON.stringify({ url: app.url, rendererVersion, mode: 'Codex CLI daemon' }));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
 }

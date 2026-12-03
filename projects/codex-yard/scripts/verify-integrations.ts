@@ -1,0 +1,267 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import { createNativeWorkbench } from '../src/native/server.ts';
+import { createFakeCodex } from '../test/fake-codex.ts';
+
+const root = await mkdtemp(join(tmpdir(), 'yard-integrations-ui-'));
+const dataDir = join(root, 'data'), codexHome = join(root, 'codex');
+await mkdir(codexHome);
+const fake = await createFakeCodex(root);
+const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
+const granted = 'calendar:calendar:read calendar:calendar.event:read offline_access';
+const reply = (data: object) => Response.json({ code: 0, data });
+let revoked = false;
+const requests: { start: number; end: number }[] = [];
+const feishuFetch: typeof fetch = async (input, init) => {
+  const url = new URL(String(input));
+  if (url.pathname === '/oauth/v3/token') {
+    if (revoked) return Response.json({ code: 20073 }, { status: 400 });
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.code, 'feishu-fixture-code');
+    assert.equal(body.scope, granted);
+    return Response.json({ code: 0, scope: granted, access_token: 'feishu-fixture-token', expires_in: 7200,
+      refresh_token: 'feishu-fixture-refresh', refresh_token_expires_in: 86400 });
+  }
+  if (url.pathname.endsWith('/user_info')) return reply({ name: 'Lin Xiaoyu' });
+  if (revoked) return Response.json({ code: 99991668 }, { status: 401 });
+  if (url.pathname.endsWith('/primary')) return reply({ calendars: [{ calendar: { calendar_id: 'feishu-fixture' } }] });
+  assert.equal(url.pathname, '/open-apis/calendar/v4/calendars/feishu-fixture/events/instance_view');
+  const start = Number(url.searchParams.get('start_time')), end = Number(url.searchParams.get('end_time'));
+  requests.push({ start, end });
+  const week = end - start > 86_401;
+  const todayStart = week ? start + Math.max(0, Math.min(6, Math.floor((startOfDay + 36_000 - start) / 86_400))) * 86_400 : start;
+  const timed = (id: string, title: string, time: number) => ({ event_id: id, summary: title,
+    start_time: { timestamp: String(time) }, end_time: { timestamp: String(time + 2700) },
+    app_link: 'https://applink.feishu.cn/client/calendar/event' });
+  const today = new Date((todayStart + 43_200) * 1000).toISOString().slice(0, 10);
+  const tomorrow = new Date((todayStart + 129_600) * 1000).toISOString().slice(0, 10);
+  return reply({ items: [
+    { event_id: 'day', summary: 'Design sprint', start_time: { date: today }, end_time: { date: tomorrow } },
+    timed('one', 'Product standup', todayStart + 32_400),
+    timed('two', 'Calendar design review', todayStart + 50_400),
+    timed('three', 'Weekly planning', todayStart + 59_400),
+    ...(week ? [timed('week', 'Weekly handoff', (start < todayStart ? start : start + 86_400) + 36_000)] : []),
+  ] });
+};
+const organizationId = 'example-workspace', token = 'pt-codeup-fixture', userId = 'codeup-fixture-user';
+let codeupRevoked = false;
+const codeupFetch: typeof fetch = async (input, init) => {
+  const url = new URL(String(input));
+  assert.equal(url.origin, 'https://openapi-rdc.aliyuncs.com');
+  if (new Headers(init?.headers).get('x-yunxiao-token') !== token || codeupRevoked) return new Response(null, { status: 403 });
+  if (url.pathname === '/oapi/v1/platform/user') return Response.json({ id: userId, name: 'Lin Xiaoyu' });
+  assert.equal(url.pathname, '/oapi/v1/codeup/organizations/' + organizationId + '/changeRequests');
+  const entry = (localId: number, repo: string, title: string, branch: string, author: { userId: string; name: string }) => ({
+    localId, projectId: repo === 'yard' ? 18 : 19, title, author, sourceBranch: branch, targetBranch: 'main',
+    updatedAt: new Date((startOfDay + 32400 - localId * 120) * 1000).toISOString(),
+    detailUrl: 'https://codeup.aliyun.com/' + organizationId + '/' + repo + '/change/' + localId,
+    state: 'UNDER_REVIEW', reviewers: [{ userId, hasReviewed: false }],
+  });
+  const lin = { userId, name: 'Lin Xiaoyu' }, he = { userId: 'another-user', name: 'He Jun' }, chen = { userId: 'other-user', name: 'Chen Yun' };
+  if (url.searchParams.has('authorIds')) {
+    assert.equal(url.searchParams.get('authorIds'), userId);
+    return Response.json([
+      entry(11, 'yard', 'Add workspace health check', 'feat/workspace-health', lin),
+      { ...entry(12, 'yard', 'Draft: calendar preferences', 'draft/calendar-settings', lin), workInProgress: true },
+    ]);
+  }
+  assert.equal(url.searchParams.get('reviewerIds'), userId);
+  if (url.searchParams.get('page') === '2') return Response.json([entry(4, 'yard', 'Preview file attachments', 'feat/file-preview', chen)]);
+  return Response.json([
+    entry(7, 'yard', 'Make worktree search faster', 'fix/worktree-search', he),
+    entry(8, 'tools', 'Keep sidebar sections in sync', 'fix/sidebar-sync', chen),
+    { ...entry(9, 'yard', 'Already reviewed', 'fix/keyboard-nav', he), reviewers: [{ userId, hasReviewed: true }] },
+  ], { headers: { 'x-next-page': '2' } });
+};
+const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath: fake.socketPath,
+  sourceWorkspace: true, publicOrigin: '', hostCatalog: { hosts: [], projects: [], assignments: {} },
+  feishu: { appId: 'cli_feishu_fixture', appSecret: 'feishu-fixture-secret', organization: 'Example workspace' },
+  feishuFetch, codeupFetch, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
+
+function callback(authorization: URL, deny: boolean) {
+  assert.equal(authorization.searchParams.get('scope'), granted);
+  assert.equal(authorization.searchParams.get('code_challenge_method'), 'S256');
+  const url = new URL(authorization.searchParams.get('redirect_uri')!);
+  assert.equal(url.origin, app.url);
+  url.searchParams.set('state', authorization.searchParams.get('state')!);
+  url.searchParams.set(deny ? 'error' : 'code', deny ? 'access_denied' : 'feishu-fixture-code');
+  return url;
+}
+
+try {
+  if (process.argv.includes('--preview')) {
+    const authorization = await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: app.url } });
+    assert.equal(authorization.status, 200);
+    const url = callback(new URL((await authorization.json()).url), false);
+    const result = await fetch(url, { redirect: 'manual', headers: { Cookie: authorization.headers.get('set-cookie')!.split(';')[0]! } });
+    assert.equal(result.status, 303);
+    const codeup = await fetch(app.url + '/api/codeup/connection', { method: 'POST',
+      headers: { Origin: app.url, 'Content-Type': 'application/json' }, body: JSON.stringify({ organizationId, token }) });
+    assert.equal(codeup.status, 200);
+    console.log(app.url + '/feishu');
+    await new Promise<void>(resolve => { process.once('SIGTERM', () => resolve()); process.once('SIGINT', () => resolve()); });
+  } else {
+    const output = resolve(process.env.AGENTS_INTEGRATIONS_EVIDENCE ?? '.local/integrations');
+    await mkdir(output, { recursive: true });
+    const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? '/usr/bin/google-chrome',
+      headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, timezoneId: 'UTC' });
+    const errors: string[] = [], checks: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+    const link = sidebar.getByRole('link', { name: 'Feishu', exact: true });
+    const heading = page.getByRole('heading', { name: 'Feishu calendar', exact: true });
+    const avatar = sidebar.getByRole('button', { name: /^Feishu account: Lin Xiaoyu/ });
+    const codeupLink = sidebar.getByRole('link', { name: 'Codeup', exact: true });
+    const codeupHeading = page.getByRole('heading', { name: 'Codeup merge requests', exact: true });
+    let deny = true;
+    await page.route('https://accounts.feishu.cn/open-apis/authen/v1/authorize?**', route =>
+      route.fulfill({ status: 302, headers: { Location: callback(new URL(route.request().url()), deny).href } }));
+    await page.route(/\/assets\/(?:workbench-pinned-entry|app-initial-|settings-entry-).*\.js/, route => route.abort());
+    await page.clock.setFixedTime(new Date((startOfDay + 36_000) * 1000));
+    try {
+      assert.equal((await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);
+      assert.equal((await fetch(app.url + '/api/feishu/connection', { method: 'DELETE' })).status, 403);
+      assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);
+      assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'DELETE' })).status, 403);
+      await page.goto(app.url + '/settings/feishu');
+      const connect = page.getByRole('button', { name: 'Connect Feishu', exact: true });
+      await connect.waitFor();
+      const settings = page.getByRole('navigation', { name: 'Settings categories' });
+      assert.equal(await settings.getByRole('link', { name: 'Feishu', exact: true }).count(), 1);
+      assert.equal(await settings.getByRole('link', { name: 'Codeup', exact: true }).count(), 1);
+      assert.equal(await page.getByRole('combobox', { name: 'Host' }).count(), 0);
+      assert.equal(await link.count(), 0);
+      assert.equal(await avatar.count(), 0);
+      assert.equal(await codeupLink.count(), 0);
+      await connect.click();
+      await page.getByText('Feishu authorization was canceled.').waitFor();
+      deny = false;
+      await connect.click();
+      await heading.waitFor();
+      await page.getByText('Calendar design review', { exact: true }).waitFor();
+      assert.equal(await link.getAttribute('aria-current'), 'page');
+      assert.equal(await page.locator('.yard-feishu-event[data-next]').getByText('Calendar design review', { exact: true }).count(), 1);
+      assert.equal(await page.getByText('All day', { exact: true }).count(), 1);
+      await page.screenshot({ path: join(output, 'calendar-desktop.png') });
+      const week = page.getByRole('button', { name: 'This week' });
+      await week.click();
+      await page.getByText('Weekly handoff', { exact: true }).waitFor();
+      assert.equal(requests.at(-1)!.end - requests.at(-1)!.start, 604_800);
+      checks.push('Origin guard, canceled OAuth, successful OAuth, today/week, all-day and next event');
+      await avatar.click();
+      await page.getByRole('button', { name: 'Manage connection' }).click();
+      await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
+      await page.screenshot({ path: join(output, 'settings-desktop.png') });
+      await link.click();
+      await page.getByText('Calendar design review', { exact: true }).waitFor();
+      revoked = true;
+      await week.click();
+      const reconnect = page.getByRole('article', { name: 'Feishu calendar' }).getByRole('button', { name: 'Reconnect Feishu' });
+      await reconnect.waitFor();
+      await link.waitFor();
+      await avatar.waitFor();
+      await reconnect.click();
+      revoked = false;
+      await page.getByRole('article', { name: 'Settings' }).getByRole('button', { name: 'Reconnect Feishu' }).click();
+      await heading.waitFor();
+      checks.push('Sidebar avatar, manage connection, revoked token recovery without a disappearing sidebar');
+
+      await avatar.click();
+      await page.getByRole('button', { name: 'Manage connection' }).click();
+      await settings.getByRole('link', { name: 'Codeup', exact: true }).click();
+      const codeupConnect = page.getByRole('button', { name: 'Connect Codeup', exact: true });
+      const orgField = page.getByLabel('Organization ID', { exact: true });
+      const tokenField = page.getByLabel('Personal access token', { exact: true });
+      await orgField.fill(organizationId);
+      assert.equal(await tokenField.getAttribute('type'), 'password');
+      await page.screenshot({ path: join(output, 'codeup-settings-desktop.png') });
+      await tokenField.fill('pt-rejected');
+      await codeupConnect.click();
+      await page.getByText('Check the organization ID and token permissions.').waitFor();
+      assert.equal(await codeupLink.count(), 0);
+      await tokenField.fill(token);
+      await codeupConnect.click();
+      await codeupLink.waitFor();
+      assert.deepEqual(await sidebar.locator('.yard-integration-sidebar-link').allTextContents(), ['Feishu', 'Codeup']);
+      assert.equal(await tokenField.count(), 0);
+      await codeupLink.click();
+      await codeupHeading.waitFor();
+      const needReview = page.getByText('Make worktree search faster', { exact: true });
+      await needReview.waitFor();
+      assert.equal(await codeupLink.getAttribute('aria-current'), 'page');
+      assert.equal(await page.getByText('Already reviewed', { exact: true }).count(), 0);
+      const details = page.getByRole('link', { name: 'Open in Codeup: Make worktree search faster', exact: true });
+      assert.equal(await details.getAttribute('href'), 'https://codeup.aliyun.com/example-workspace/yard/change/7');
+      await page.screenshot({ path: join(output, 'codeup-desktop.png') });
+      await page.getByRole('button', { name: 'Next page', exact: true }).click();
+      await page.getByText('Preview file attachments', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Previous page', exact: true }).click();
+      await needReview.waitFor();
+      await page.getByRole('button', { name: 'Opened by me', exact: true }).click();
+      await page.getByText('Add workspace health check', { exact: true }).waitFor();
+      assert.equal(await needReview.count(), 0);
+      checks.push('Codeup credential validation, sibling navigation, pending review and author filters, pagination and provider link');
+      codeupRevoked = true;
+      await page.getByRole('button', { name: 'Refresh merge requests', exact: true }).click();
+      const codeupReconnect = page.getByRole('button', { name: 'Reconnect Codeup', exact: true });
+      await codeupReconnect.click();
+      await orgField.waitFor();
+      assert.equal(await orgField.inputValue(), organizationId);
+      codeupRevoked = false;
+      await tokenField.fill(token);
+      await codeupReconnect.click();
+      await page.getByRole('button', { name: 'Open merge requests', exact: true }).click();
+      await needReview.waitFor();
+
+      await page.setViewportSize({ width: 390, height: 780 });
+      await page.goto(app.url + '/codeup');
+      await codeupHeading.waitFor();
+      await needReview.waitFor();
+      assert.equal(await page.getByRole('article', { name: 'Codeup merge requests' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
+      await page.screenshot({ path: join(output, 'codeup-mobile.png') });
+      await page.goto(app.url + '/feishu');
+      await heading.waitFor();
+      await page.getByText('Calendar design review', { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await page.screenshot({ path: join(output, 'calendar-mobile.png') });
+      await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+      await avatar.click();
+      await page.getByRole('button', { name: 'Manage connection' }).click();
+      const disconnect = page.getByRole('article', { name: 'Settings' }).getByRole('button', { name: 'Disconnect', exact: true });
+      await disconnect.click();
+      await page.getByRole('dialog', { name: 'Disconnect Feishu?' }).getByRole('button', { name: 'Disconnect' }).click();
+      await connect.waitFor();
+      await page.reload();
+      await connect.waitFor();
+      assert.equal(await link.count(), 0);
+      assert.equal(await avatar.count(), 0);
+      const codeupStatus = await (await fetch(app.url + '/api/codeup/status')).json();
+      assert.equal(codeupStatus.state, 'connected');
+      await page.setViewportSize({ width: 1280, height: 850 });
+      await page.goto(app.url + '/settings/codeup');
+      await codeupLink.waitFor();
+      await disconnect.click();
+      await page.getByRole('dialog', { name: 'Disconnect Codeup?' }).getByRole('button', { name: 'Disconnect' }).click();
+      await codeupConnect.waitFor();
+      await page.reload();
+      await codeupConnect.waitFor();
+      assert.equal(await codeupLink.count(), 0);
+      checks.push('Narrow calendars and review lists, reconnect and independent disconnect after reload');
+      assert.deepEqual(errors, []);
+      await writeFile(join(output, 'result.json'), JSON.stringify({ ok: true, checks }, null, 2));
+      console.log(JSON.stringify({ ok: true, checks }));
+    } catch (error) {
+      await page.screenshot({ path: join(output, 'failure.png') });
+      await writeFile(join(output, 'failure.txt'), await page.locator('body').ariaSnapshot());
+      throw error;
+    } finally { await browser.close(); }
+  }
+} finally {
+  await app.close();
+  await fake.close();
+  await rm(root, { recursive: true, force: true });
+}

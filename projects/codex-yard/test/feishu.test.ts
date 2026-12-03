@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import { createFeishu, feishuCallback, type FeishuConfiguration } from '../src/native/feishu.ts';
+
+const app: FeishuConfiguration = { appId: 'cli_fixture', appSecret: 'synthetic-secret', organization: 'Fixture work' };
+const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
+const today = Date.parse('2026-12-04T00:00:00Z');
+const respond = (data: object) => Response.json({ code: 0, data });
+
+async function fixture(dataDir: string, configuration: FeishuConfiguration | undefined, fetch: typeof globalThis.fetch, now: () => number) {
+  const handle = await createFeishu({ dataDir, configuration, fetch, now });
+  const server = createServer((request, response) => {
+    const url = new URL(request.url!, 'http://local');
+    void handle(request, response, url, url.pathname);
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  const call = (path: string, init?: RequestInit) => globalThis.fetch(origin + path, { redirect: 'manual', ...init });
+  return { origin, call, close: () => new Promise<void>(resolve => server.close(() => resolve())) };
+}
+
+test('Feishu is disabled without deployment configuration and does not read the provider', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-unit-'));
+  const yard = await fixture(dataDir, undefined, async () => { assert.fail('Unexpected provider request'); }, () => today);
+  try {
+    assert.deepEqual(await (await yard.call('/api/feishu/status')).json(), { state: 'unconfigured' });
+    assert.equal((await yard.call('/api/feishu/authorize', { method: 'POST', headers: { Origin: yard.origin } })).status, 409);
+  } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
+
+test('Feishu binds this browser with PKCE, rotates read scopes, and keeps sensitive data server-side', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-unit-'));
+  let now = today, calls = 0, refreshes = 0;
+  let revoke = false, expectedChallenge = '', redirect = '';
+  const provider: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    const headers = new Headers(init?.headers);
+    calls++;
+    assert.equal(init?.redirect, 'error');
+    if (url.href === 'https://accounts.feishu.cn/oauth/v3/token') {
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.client_secret, app.appSecret);
+      assert.equal(body.client_id, app.appId);
+      assert.equal(body.scope, calendarScopes);
+      if (body.grant_type === 'authorization_code') {
+        assert.equal(body.code, 'fixture-code');
+        assert.equal(body.redirect_uri, redirect);
+        assert.equal(createHash('sha256').update(body.code_verifier).digest('base64url'), expectedChallenge);
+        return Response.json({ code: 0, scope: calendarScopes, access_token: 'fixture-first', expires_in: 120,
+          refresh_token: 'private-refresh-0', refresh_token_expires_in: 600 });
+      }
+      assert.equal(body.grant_type, 'refresh_token');
+      assert.equal(body.refresh_token, 'private-refresh-' + refreshes++);
+      if (revoke) return Response.json({ code: 20064, msg: 'Do not show provider contents' }, { status: 400 });
+      return Response.json({ code: 0, scope: calendarScopes, access_token: 'fixture-second', expires_in: 120,
+        refresh_token: 'private-refresh-1', refresh_token_expires_in: 600 });
+    }
+    if (url.pathname.endsWith('/user_info')) {
+      assert.equal(headers.get('authorization'), 'Bearer fixture-first');
+      return respond({ name: 'Fixture User', tenant_key: 'hidden', avatar_url: 'https://images.feishucdn.com/avatar.webp' });
+    }
+    if (url.hostname === 'images.feishucdn.com') {
+      assert.equal(headers.has('authorization'), false);
+      return new Response('synthetic-image', { headers: { 'Content-Type': 'image/webp' } });
+    }
+    assert.equal(headers.get('authorization'), 'Bearer fixture-second');
+    if (url.pathname.endsWith('/primary')) {
+      assert.equal(init?.method, 'POST');
+      return respond({ calendars: [{ calendar: { calendar_id: 'fixture@calendar' } }] });
+    }
+    assert.equal(url.pathname, '/open-apis/calendar/v4/calendars/fixture%40calendar/events/instance_view');
+    assert.equal(url.searchParams.get('start_time'), String(today / 1000));
+    assert.equal(url.searchParams.get('end_time'), String(today / 1000 + 86_400));
+    return respond({ items: [
+      { event_id: 'one', summary: 'Review', start_time: { timestamp: String(today / 1000 + 3600) },
+        end_time: { timestamp: String(today / 1000 + 7200) }, app_link: 'https://applink.feishu.cn/client/calendar/event' },
+      { event_id: 'all-day', description: 'Private notes', start_time: { date: '2026-12-04' },
+        end_time: { date: '2026-12-05' }, app_link: 'https://not-feishu.example/anything' },
+      { event_id: 'canceled', status: 'cancelled', start_time: { date: '2026-12-04' }, end_time: { date: '2026-12-05' } },
+    ] });
+  };
+  const yard = await fixture(dataDir, app, provider, () => now);
+  const status = async () => (await yard.call('/api/feishu/status')).json();
+  const agenda = '/api/feishu/agenda?start=' + today / 1000 + '&end=' + (today / 1000 + 86_400);
+  const filename = join(dataDir, 'feishu-connection.json');
+  try {
+    assert.deepEqual(await status(), { state: 'disconnected' });
+    const auth = await yard.call('/api/feishu/authorize', { method: 'POST', headers: { Origin: yard.origin } });
+    const grant = new URL((await auth.json()).url);
+    assert.equal(grant.origin, 'https://accounts.feishu.cn');
+    assert.equal(grant.searchParams.get('scope'), calendarScopes);
+    assert.equal(grant.searchParams.get('code_challenge_method'), 'S256');
+    expectedChallenge = grant.searchParams.get('code_challenge')!;
+    redirect = yard.origin + feishuCallback;
+    assert.equal(grant.searchParams.get('redirect_uri'), redirect);
+    const setCookie = auth.headers.get('set-cookie')!;
+    assert.match(setCookie, /Path=\/feishu\/callback; HttpOnly; SameSite=Lax/);
+    const callback = feishuCallback + '?state=' + grant.searchParams.get('state') + '&code=fixture-code';
+    const cookie = setCookie.split(';')[0]!;
+    assert.equal((await yard.call(callback)).status, 400);
+    assert.equal((await yard.call(callback, { headers: { cookie, 'sec-fetch-dest': 'iframe' } })).status, 400);
+    assert.equal(calls, 0);
+    const authorized = await yard.call(callback, { headers: { cookie } });
+    assert.equal(authorized.status, 303);
+    assert.match(authorized.headers.get('location')!, /initialRoute=\/feishu$/);
+    assert.equal((await yard.call(callback, { headers: { cookie } })).status, 400);
+    const account = { name: 'Fixture User', organization: app.organization, avatarUrl: '/api/feishu/avatar' };
+    assert.deepEqual(await status(), { state: 'connected', account });
+    assert.equal((await stat(filename)).mode & 0o777, 0o600);
+    assert.equal((await yard.call('/api/feishu/avatar')).headers.get('content-type'), 'image/webp');
+    assert.equal((await yard.call('/api/feishu/agenda?start=1&end=4')).status, 400);
+    now += 100_000;
+    const [first, second] = await Promise.all([yard.call(agenda), yard.call(agenda)]);
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
+    const rows = await first.json();
+    assert.deepEqual(rows, await second.json());
+    assert.deepEqual(rows.events, [
+      { id: 'one', title: 'Review', start: today + 3_600_000, end: today + 7_200_000, url: 'https://applink.feishu.cn/client/calendar/event' },
+      { id: 'all-day', title: 'Busy', start: '2026-12-04', end: '2026-12-05' },
+    ]);
+    assert.equal(refreshes, 1);
+    const persisted = await readFile(filename, 'utf8');
+    assert.match(persisted, /private-refresh-1/);
+    assert.doesNotMatch(persisted, /private-refresh-0|synthetic-secret|hidden/);
+    const restarted = await fixture(dataDir, app, provider, () => now);
+    try { assert.deepEqual(await (await restarted.call('/api/feishu/status')).json(), { state: 'connected', account }); }
+    finally { await restarted.close(); }
+    now += 110_000;
+    revoke = true;
+    const expired = await yard.call(agenda);
+    assert.equal(expired.status, 409);
+    assert.deepEqual(await expired.json(), { error: 'reconnect' });
+    assert.deepEqual(await status(), { state: 'reconnect', account });
+    assert.doesNotMatch(await readFile(filename, 'utf8'), /private-refresh|fixture-second/);
+    const disconnected = await yard.call('/api/feishu/connection', { method: 'DELETE', headers: { Origin: yard.origin } });
+    assert.deepEqual(await disconnected.json(), { state: 'disconnected' });
+    await assert.rejects(stat(filename), { code: 'ENOENT' });
+  } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
