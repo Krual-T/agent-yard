@@ -10,7 +10,7 @@
 
 ## 周复盘与长周期
 
-[report-week](references/instance-automation.md)读取最近闭合周的七个日期，备用定时配置在周日 23:55 触发。脚本标明缺失日期；有材料时生成简报并用 `work-report` bot 只邀请本人一次。邀请只含周次和接续方式。简报与成功回执存于 `data/weekly_review/YYYY/YYYY-Www/`，重试沿用同一周次幂等键。
+[report-week](references/instance-automation.md)读取最近闭合周的七个日期，备用定时配置在周日 23:55 触发。脚本标明缺失日期；有材料时生成简报并用 `fayu` 配置对应的 Jarvis 机器人只邀请本人一次。邀请只含周次和接续方式。简报与成功回执存于 `data/weekly_review/YYYY/YYYY-Www/`，重试沿用同一周次幂等键。
 
 开始或续聊时，先读周简报和本次对话，用相关项目页恢复背景，仅回查会改变解释的材料。聚焦 1–3 项值得保留、停止或新增的做法；对本人已采纳的改进写清触发条件与验证办法。等待本人明确收尾后才写 `wiki/journal/weeks/YYYY/YYYY-Www/review.md`，保留简报版本、收尾会话、证据缺口和归因。
 

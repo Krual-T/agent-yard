@@ -8,7 +8,7 @@ accounts:
     display_name: 汤少坤
     email: tangshaokun@fayutech.com
     purpose: LifeKernel 工作资料与周期汇报
-    lark_profile: work-report
+    lark_profile: fayu
     app_id: cli_a976dd219b8cdcd7
     open_id: ou_d87d4d7e6ed5e68f04f5cebc1f20bc75
   secondary:
@@ -22,5 +22,5 @@ accounts:
 
 rules:
   - open_id 只在对应 app_id 下有效，跨应用不能直接比较或复用。
-  - 周期汇报必须显式使用 work-report profile 和 user 身份。
+  - 周期汇报必须显式使用 fayu profile 和 user 身份。
   - 新的飞书自动化在未指定账号时必须先询问，不能沿用最近登录账号。
