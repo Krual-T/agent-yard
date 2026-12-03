@@ -38,6 +38,7 @@ sources:
 | 怎样使用标注工作台与分割编辑器 | [工作台](cyanobacteria/annotation/workspace.md)、[分割操作](cyanobacteria/annotation/segmentation-editor.md)、[判级参照](cyanobacteria/annotation/reference-stars.md) |
 | 相关论文、方法和原因分析 | [蓝藻研究资料](cyanobacteria)、[领域论文脉络](../topics/computer-vision/bloom-vision-literature.md) |
 | 开题、专利及合作项目汇报 | [学业与开题规划](hhu-masters-research-planning.md)、[专利资料](cyanobacteria/patent)、[交付与汇报](cyanobacteria/delivery-and-report.md) |
+| 师兄面积算法、旧交付资料与新业务流程 | [蓝藻业务平台](cyanobacteria/platform.md) |
 
 ## 当前研究状态
 

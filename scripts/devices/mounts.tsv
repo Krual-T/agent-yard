@@ -2,3 +2,4 @@ name	host	remote	local
 datgs	fayu-dev-tsk	/home/tsk/projects/datgs	remotes/fayu-dev-tsk/datgs
 darpa	fayu-dev-tsk	/home/tsk/projects/darpa_fullstack	remotes/fayu-dev-tsk/darpa_fullstack
 cyanobacteria	hhu-lab-3090-tsk	/home/tsk/projects/cyanobacteria_mae	remotes/hhu-lab-3090-tsk/cyanobacteria_mae
+cyanobacteria-platform	hhu-lab-3090-tsk	/home/tsk/projects/cyanobacteria_platform	remotes/hhu-lab-3090-tsk/cyanobacteria_platform
