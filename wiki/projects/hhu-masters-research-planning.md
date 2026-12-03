@@ -4,9 +4,12 @@ title: "河海硕士学业与蓝藻项目规划"
 description: "11月23日修订Word的独立评审入口；已整理零上下文实验资料，明确数据快照、权重、训练与评分条件及未完成事项"
 status: stable
 generated:
-  by: process:codex
-  at: 2026-11-23T15:45:05+08:00
+  by: agent:jarvis
+  at: '2026-12-03T11:04:09+08:00'
 sources:
+  - id: advisor-recording-ingested-20261203
+    resource: cyanobacteria/delivery/proposal-and-delivery-meeting.md
+    title: 本人与导师的开题及项目交付沟通，含问题方法验证的汇报建议和签字安排，实际对话日期未明确
   - id: proposal-title-direction-20261202
     resource: conversation://lifekernel/2026-12-02-cyanobacteria-thesis-title
     author: human:tang-shaokun
@@ -156,6 +159,8 @@ sources:
 ## 当前阶段
 
 **2026-12-02，本人确认此前开题题名已定为《基于无人机遥感影像的蓝藻水华视觉感知与分级方法研究》，现要求改为《面向xxx的图像识别方法研究》。** 场景关注蓝藻水华的严重程度与局部覆盖程度，希望寻找更合适的业务用语表达原“分级”目标，要求回查《蓝藻水华图像智能识别监测技术导则（征求意见稿）》。新题名尚未确定；原稿此前“题目尚未确认”的记录按当时状态理解。导则原文术语及归档版本见[公开行标核读](cyanobacteria/thesis/调研报告.md#公开行标提供的任务依据)。
+
+2026-12-03接收[本人与导师的录音纪要](cyanobacteria/delivery/proposal-and-delivery-meeting.md)，补齐题目收窄、“问题—方法—验证”的PPT组织、分类与分割关系，以及校外导师签字和盖章等建议与安排。实际对话日期未明确；报告中填写的11月25日13:00—17:00与正式开题通知分别保留，具体日期、楼名和评议小组仍待核实，未据此替换下方培养节点记录。完整行动项和原录音在纪要中维护，当前新题名仍未确定。
 
 **2026-11-23，本人提交修改后的[《专业学位研究生论文计划及开题报告书-reviewing.docx》](../../projects/agents-workbench/.local/uploads/pick-dwf8cT/专业学位研究生论文计划及开题报告书-reviewing.docx)，要求结合已经完成的实验，独立判断实验设计是否过于简洁，并明确要求避免迎合。** 本轮评审以该附件为准。附件保留两项研究及4.3的四部分实验方案，已包含按日期或航次划分、场景选模对照、有序方法对照、消融、四组组合验证和效率评价；此处登记评审来源，不表示具体方法及后续实验已获批准。[本人本轮要求](conversation://codex/01a20759-9721-7101-84a4-83603108b6cd)
 
