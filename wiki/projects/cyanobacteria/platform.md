@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻业务平台与师兄历史交付
-description: 3090 单 worker 闭环已实测；模型与面积结果、Docker 入口、报告和 MinIO 七天生命周期
+description: 3090 worker 闭环与 CPU/GPU 分段实测；首次加载、面积及 PNG 耗时，连接运行报告与七天生命周期
 tags: [cyanobacteria, delivery, fastapi, taskiq, area-estimation]
 status: draft
 sources:
@@ -9,6 +9,8 @@ sources:
     title: 业务平台 README，含当前实现、启动方法和两次真实 CPU 闭环结果
   - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/runtime/sqlite/reports/worker-smoke-c77f8d3562b2/report.json
     title: 2026年12月3日最终应用镜像的完整处理报告
+  - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/runtime/sqlite/diagnostics/worker-latency-20261203/
+    title: 同日 CPU 与 GPU 的首次加载、预热处理及分段计时，含 mask 数值比较
   - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/reference/intake-manifest.json
     title: 2026年12月3日两份 ZIP 传输与逐文件解压校验记录
 ---
@@ -47,7 +49,29 @@ sources:
 
 模型仍用原中心 ROI 做路由；专家采用全图按比例短边 896、补齐至 32 倍数、恢复原尺寸 mask 的新接入策略，历史中心 ROI 精度分数不能直接套用。面积使用水平水面与师兄相机参数，水面相对起飞点高差暂设 0 m，实际高度为 EXIF RelativeAltitude 减该高差；现场面积精度需已知面积参考核验。
 
-后续优先验证更多原图及已知面积参考，再接 React 演示页、真实平台 MQ 和鉴权。GPU 性能、Redis/MinIO 容器级故障及正式消费端超时回收待验证。研究实验入口见[蓝藻项目总览](../cyanobacteria-water-bloom-vision.md)，交付背景见[交付与导师汇报](delivery-and-report.md)。
+后续优先验证更多原图及已知面积参考，再接 React 演示页、真实平台 MQ 和鉴权。Redis/MinIO 容器级故障及正式消费端超时回收待验证。研究实验入口见[蓝藻项目总览](../cyanobacteria-water-bloom-vision.md)，交付背景见[交付与导师汇报](delivery-and-report.md)。
+
+## 耗时原因与 GPU 对照（同日随后核实）
+
+本人追问为什么处理需要 39–43 秒、为什么没有用显卡。前两次均为 CPU 4 线程、worker 重启后首张，包含模型导入与加载；这是先跑流程时选择的配置。随后检查 GPU 0 仍有约 20 GiB 空闲，进行了独立 GPU 对照；GPU 1 上的训练未操作。
+
+对照保持同图、4 CPU/8 GiB 容器限制，直接运行同一 `ProcessingService`，使用独立 SQLite、原私有 MinIO/Redis，逐设备连续两次。GPU 只映射卡 0，PyTorch 分配额度限为该卡 25%（约 6 GiB），计时使用 CUDA synchronize。直接管线对照绕过 Taskiq 调度；总处理计时不含排队与随后结果确认。另一次真实在线 Taskiq warm 任务为 26.506 秒，报告 `runtime/sqlite/reports/worker-smoke-eed8c6524465/report.json`。
+
+| 测量 | CPU | GPU 0 |
+| --- | --- | --- |
+| 首张完整处理 | 35.382 s | 28.686 s |
+| 模型已加载后完整处理 | 20.867 s | 9.585 s |
+| 已加载后 MAE 预测，含预处理和恢复 mask | 11.776 s | 0.474 s |
+| 已加载后路由与专家前向合计 | 11.202 s | 0.090 s |
+| 几何校验加正式面积，两遍投影 | 3.144 s | 3.185 s |
+| mask 与叠加 PNG 编码 | 4.455 s | 4.383 s |
+| 图片下载及三份文件上传 | 0.666 s | 0.630 s |
+
+首次加载带来导入、构造、读取约 874 MiB 权重及 SHA-256 校验开销。预热后的 CPU 计算较慢；GPU 模型本身很快，后处理占主要时间。输入校验目前用全零 mask 调用 `measure()`，完整投影一次全部像素，正式算面积时再投影一次；叠加图默认 PNG 压缩约 4.3 秒。后续可用边界射线校验替代第一次完整投影、实测 PNG 压缩参数，并配置常驻 GPU worker 与启动预热。
+
+GPU 峰值 allocated 1540.7 MiB、reserved 2102 MiB；两组都只选 low_contrast。GPU 使用路由 BF16/分割 FP16，CPU 使用 FP32；同图 mask 相差 85/12,192,768 像素，前景 IoU 0.9998445，面积差 0.102268 m²（0.01116%）。这次是单图数值与性能对照，现场精度另行核验。
+
+证据保留在服务器 `runtime/sqlite/diagnostics/worker-latency-20261203/`：`cpu-7bba451244/report.json`、`cuda-0-37bbb11ac5/report.json`、`cpu-gpu-mask-comparison.json`、`profile_worker.py`。测试容器已退出，显存恢复原占用；常驻服务仍为先前 CPU 配置，业务代码和部署参数未调整。项目 README 已补充同一结论与后续优化方向。
 
 ## 我们自己的既有交付说明
 
