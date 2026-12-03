@@ -6,15 +6,19 @@ tags: [cyanobacteria, thesis, advisor, meeting, delivery, api]
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-12-03T11:04:09+08:00'
+  at: '2026-12-03T11:14:54+08:00'
 sources:
+  - id: meeting-date-confirmation-20261203
+    resource: conversation://codex/01a235f7-d165-7083-96f6-e66ebf85b948
+    author: human:tang-shaokun
+    title: 2026年12月3日本人确认会议日期是昨天，即2026年12月2日
   - id: speaker-confirmation-and-ingest
     resource: conversation://codex/01a235f7-d165-7083-96f6-e66ebf85b948
     author: human:tang-shaokun
     title: 2026年12月3日本人确认录音是自己和老师的对话，并接续ingest
   - id: original-recording
     resource: 's3://lifekernel/data/wiki/cyanobacteria/recording-20261202/original.m4a?versionId=af4faa14-9fe5-49ed-ad48-e95d0a5657f2'
-    title: 从xiaoxin取回的New Recording 2.m4a，68分13秒，实际会议日期未明确
+    title: 2026年12月2日本人与导师的对话录音，New Recording 2.m4a，68分13秒
   - id: reviewed-transcript
     resource: 's3://lifekernel/data/wiki/cyanobacteria/recording-20261202/transcript-reviewed.txt?versionId=be9ce79c-e1f0-4942-93ca-d1e6b99ffe7d'
     author: process:qwen3-asr-1.7b
@@ -29,7 +33,7 @@ sources:
 
 - 录音：`New Recording 2.m4a`，约 68 分 13 秒。
 - 对话双方：汤少坤与自己的指导老师。本人于 2026 年 12 月 3 日确认这层关系；老师姓名未提供，录音提及的其他人员姓名仍待核。
-- 会议日期：录音内容未明确。录音于 2026 年 12 月 2 日取回并整理，12 月 3 日接收进 Wiki；两者均不作为实际会议日期。
+- 会议日期：**2026 年 12 月 2 日**，由本人于 12 月 3 日确认“会议日期就是昨天”。录音于 12 月 2 日取回并整理，12 月 3 日接收进 Wiki。
 - 阅读说明：时间戳对应原录音；“待确认”事项保留会议中的不确定性。
 
 ## 一、主要结论
