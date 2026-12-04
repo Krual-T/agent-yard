@@ -11,6 +11,8 @@ export class FeishuRequestError extends Error {
     super(kind === 'permissions' ? 'Feishu did not grant calendar read access. Check the application permissions and reconnect.'
       : kind === 'reconnect' ? 'Reconnect your Feishu account.'
       : kind === 'not-connected' ? 'No Feishu account is connected.'
+      : kind === 'denied' ? 'Feishu authorization was canceled.'
+      : kind === 'expired' ? 'Feishu sign-in expired. Start it again.'
       : 'Feishu is unavailable. Try again.');
     this.kind = kind;
   }
@@ -74,12 +76,6 @@ export function useFeishu() {
 
 export function boundFeishu(status: FeishuStatus | undefined) {
   return status?.state === 'connected' || status?.state === 'reconnect' ? status : undefined;
-}
-
-export async function connectFeishu() {
-  const { url } = await readFeishu<{ url: string }>('authorize', { method: 'POST' });
-  if (new URL(url).origin !== 'https://accounts.feishu.cn') throw new FeishuRequestError('unavailable');
-  location.assign(url);
 }
 
 export function FeishuAvatar({ account }: { account: FeishuAccount }) {

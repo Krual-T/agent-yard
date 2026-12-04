@@ -1,34 +1,69 @@
 import { CalendarDays, ExternalLink, LogIn, Unlink } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { boundFeishu, connectFeishu, FeishuAvatar, feishuRoute, useFeishu } from './feishu-connection.tsx';
+import type { FeishuAuthorization, FeishuAuthorizationResult } from '../../lib/feishu.ts';
+import { boundFeishu, FeishuAvatar, FeishuRequestError, feishuRoute, readFeishu, useFeishu } from './feishu-connection.tsx';
 import { failureText, PageDialog, PageError, PageSection, SettingRow } from './page-controls.tsx';
 
-function callbackMessage() {
-  const issue = new URLSearchParams(location.search).get('feishu');
-  if (issue === 'denied') return 'Feishu authorization was canceled.';
-  if (issue === 'permissions') return 'Feishu did not grant calendar read access. Check the application permissions and reconnect.';
-  return issue === 'failed' ? 'Could not finish Feishu authorization. Try again.' : '';
-}
+const attemptHeaders = (id: string) => ({ 'X-Yard-Feishu-Attempt': id });
 
 export function FeishuSettings({ navigate }: { navigate(route: string): void }) {
   const { status, error: statusError, reload, disconnect } = useFeishu();
-  const [error, setError] = useState(callbackMessage);
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [authorization, setAuthorization] = useState<FeishuAuthorization>();
   const connection = boundFeishu(status);
   const needsSetup = status?.state === 'unconfigured';
   useEffect(() => {
-    const url = new URL(location.href);
-    if (url.searchParams.has('feishu')) {
-      url.searchParams.delete('feishu');
-      history.replaceState(history.state, '', url);
+    if (!authorization) return;
+    const controller = new AbortController();
+    const headers = attemptHeaders(authorization.id);
+    let timer = window.setTimeout(poll, authorization.retryAfterMs);
+    async function poll() {
+      try {
+        const result = await readFeishu<FeishuAuthorizationResult>('authorize/poll', { method: 'POST', headers, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (result.state === 'pending') {
+          timer = window.setTimeout(poll, result.retryAfterMs);
+          return;
+        }
+        await reload();
+        if (controller.signal.aborted) return;
+        setAuthorization(undefined);
+        navigate(feishuRoute);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        setAuthorization(undefined);
+        setError(failureText(cause));
+      }
     }
-  }, []);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [authorization, navigate, reload]);
 
   async function authorize() {
     setBusy(true); setError('');
-    try { await connectFeishu(); }
-    catch (cause) { setError(failureText(cause)); setBusy(false); }
+    const tab = window.open('about:blank', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const next = await readFeishu<FeishuAuthorization>('authorize', { method: 'POST' });
+      if (new URL(next.url).origin !== 'https://accounts.feishu.cn') throw new FeishuRequestError('unavailable');
+      setAuthorization(next);
+      try { tab?.location.replace(next.url); } catch { /* The dialog still has the sign-in button. */ }
+    } catch (cause) {
+      tab?.close();
+      setError(failureText(cause));
+    } finally { setBusy(false); }
+  }
+
+  async function cancelAuthorization() {
+    if (!authorization) return;
+    setAuthorization(undefined);
+    setBusy(true);
+    try {
+      await readFeishu('authorize', { method: 'DELETE', headers: attemptHeaders(authorization.id) });
+      await reload();
+    } catch (cause) { setError(failureText(cause)); }
+    finally { setBusy(false); }
   }
 
   async function unlink() {
@@ -50,24 +85,29 @@ export function FeishuSettings({ navigate }: { navigate(route: string): void }) 
         description={needsSetup ? 'App ID and App Secret are missing from the Yard server configuration.' : undefined}
         control={connection?.state === 'connected'
           ? <button type="button" onClick={() => navigate(feishuRoute)}><CalendarDays size={14} />Open calendar</button>
-          : <button type="button" className="yard-page-primary" disabled={busy || needsSetup} onClick={() => void authorize()}>
+          : <button type="button" className="yard-page-primary" disabled={busy || needsSetup || !!authorization} onClick={() => void authorize()}>
             <LogIn size={14} aria-hidden="true" />{busy ? 'Opening Feishu...' : connection ? 'Reconnect Feishu' : 'Sign in with Feishu'}
           </button>} />}
     {status && <SettingRow label="Calendar access" control="Read only" />}
-    {status && (!connection || connection.state === 'reconnect') &&
+    {needsSetup &&
       <details className="yard-feishu-app-setup">
         <summary>Feishu app setup</summary>
-        <SettingRow label="OAuth redirect URL" description="Feishu Developer Console / Security Settings"
-          control={<code>{location.origin}/feishu/callback</code>} />
-        {needsSetup && <SettingRow label="Yard server environment" control={<>
+        <SettingRow label="Yard server environment" control={<>
           <code>AGENTS_FEISHU_APP_ID</code><br /><code>AGENTS_FEISHU_APP_SECRET</code>
-        </>} />}
+        </>} />
         <a href="https://open.feishu.cn/app" target="_blank" rel="noreferrer">
           Feishu Developer Console <ExternalLink size={13} aria-hidden="true" />
         </a>
       </details>}
     {connection && <SettingRow label="Remove this connection from Yard"
       control={<button type="button" disabled={busy} onClick={() => { setError(''); setConfirm(true); }}><Unlink size={14} />Disconnect</button>} />}
+    {authorization && <PageDialog title="Sign in with Feishu" close={() => void cancelAuthorization()}>
+      <p role="status">Waiting for Feishu authorization…</p>
+      <footer><button type="button" onClick={() => void cancelAuthorization()}>Cancel</button>
+        <button type="button" className="yard-page-primary" onClick={() => window.open(authorization.url, '_blank', 'noopener,noreferrer')}>
+          <ExternalLink size={14} aria-hidden="true" />Open Feishu
+        </button></footer>
+    </PageDialog>}
     {confirm && <PageDialog title="Disconnect Feishu?" close={() => { if (!busy) setConfirm(false); }}>
       <p>The Feishu calendar and account shortcut will be hidden in Yard.</p>
       <footer><button type="button" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>

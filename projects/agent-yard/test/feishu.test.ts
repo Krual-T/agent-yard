@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
-import { createFeishu, feishuCallback, type FeishuConfiguration } from '../src/native/feishu.ts';
+import type { FeishuAuthorization } from '../lib/feishu.ts';
+import { createFeishu, type FeishuConfiguration } from '../src/native/feishu.ts';
 
 const app: FeishuConfiguration = { appId: 'cli_fixture', appSecret: 'synthetic-secret', organization: 'Fixture work' };
 const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const today = Date.parse('2026-12-04T00:00:00Z');
 const respond = (data: object) => Response.json({ code: 0, data });
+const authorizePath = '/api/feishu/authorize';
+const devicePath = '/oauth/v1/device_authorization';
+const signIn = 'https://accounts.feishu.cn/oauth/v1/device/verify?user_code=TEST-CODE';
+const deviceResponse = () => Response.json({ device_code: 'private-device-code', verification_uri_complete: signIn, expires_in: 240, interval: 5 });
 
 async function fixture(dataDir: string, configuration: FeishuConfiguration | undefined, fetch: typeof globalThis.fetch, now: () => number) {
   const handle = await createFeishu({ dataDir, configuration, fetch, now });
@@ -22,7 +26,10 @@ async function fixture(dataDir: string, configuration: FeishuConfiguration | und
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const call = (path: string, init?: RequestInit) => globalThis.fetch(origin + path, { redirect: 'manual', ...init });
-  return { origin, call, close: () => new Promise<void>(resolve => server.close(() => resolve())) };
+  const authorize = () => call(authorizePath, { method: 'POST', headers: { Origin: origin } });
+  const poll = (id: string) => call(authorizePath + '/poll', { method: 'POST', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
+  const cancel = (id: string) => call(authorizePath, { method: 'DELETE', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
+  return { origin, call, authorize, poll, cancel, close: () => new Promise<void>(resolve => server.close(() => resolve())) };
 }
 
 test('Feishu is disabled without deployment configuration and does not read the provider', async () => {
@@ -34,15 +41,15 @@ test('Feishu is disabled without deployment configuration and does not read the 
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
 });
 
-test('Feishu callback logs only the failed stage and safe diagnostics', async t => {
+test('Feishu device authorization logs only the failed stage and safe diagnostics', async t => {
   const token = () => Response.json({ scope: calendarScopes, access_token: 'fixture-access', expires_in: 120 });
   const profile = () => respond({ name: 'Private profile name' });
   const cases = [
-    { label: 'PKCE rejected', token: () => Response.json({ code: 20049, error: 'invalid_grant',
-      error_description: 'private provider response referencing fixture-code' }, { status: 400 }),
-      diagnostic: { stage: 'token', kind: 'reconnect', httpStatus: 400, providerCode: 20049 } },
+    { label: 'device grant rejected', token: () => Response.json({ code: 20050, error: 'server_error',
+      error_description: 'private provider response referencing fixture-code' }, { status: 500, headers: { 'X-Tt-Logid': 'fixture-trace-54321' } }),
+      diagnostic: { stage: 'device-token', kind: 'unavailable', httpStatus: 500, providerCode: 20050, providerRequestId: 'fixture-trace-54321' } },
     { label: 'token request timed out', token: () => { throw new DOMException('private upstream error', 'TimeoutError'); },
-      diagnostic: { stage: 'token', kind: 'unavailable', reason: 'timeout' } },
+      diagnostic: { stage: 'device-token', kind: 'unavailable', reason: 'timeout' } },
     { label: 'unreadable profile', profile: () => new Response('private upstream body', { status: 502 }),
       diagnostic: { stage: 'profile', kind: 'unavailable', httpStatus: 502, reason: 'unreadable-response' } },
     { label: 'missing profile name', profile: () => respond({ open_id: 'private-id' }),
@@ -54,15 +61,15 @@ test('Feishu callback logs only the failed stage and safe diagnostics', async t 
     const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-unit-'));
     const connection = join(dataDir, 'feishu-connection.json');
     if (scenario.diagnostic.stage === 'storage') await mkdir(connection);
-    const yard = await fixture(dataDir, app, async input => String(input).endsWith('/oauth/v3/token')
-      ? (scenario.token ?? token)() : (scenario.profile ?? profile)(), () => today);
+    let now = today;
+    const yard = await fixture(dataDir, app, async input => String(input).endsWith(devicePath) ? deviceResponse()
+      : String(input).endsWith('/oauth/v3/token') ? (scenario.token ?? token)() : (scenario.profile ?? profile)(), () => now);
     try {
-      const auth = await yard.call('/api/feishu/authorize', { method: 'POST', headers: { Origin: yard.origin } });
-      const state = new URL((await auth.json()).url).searchParams.get('state');
-      const cookie = auth.headers.get('set-cookie')!.split(';')[0]!;
-      const callback = await yard.call(feishuCallback + '?state=' + state + '&code=fixture-code', { headers: { cookie } });
-      assert.equal(callback.status, 303);
-      assert.equal(callback.headers.get('location'), '/?initialRoute=/settings/feishu&feishu=failed');
+      const { id, retryAfterMs } = await (await yard.authorize()).json() as FeishuAuthorization;
+      now += retryAfterMs;
+      const failed = await yard.poll(id);
+      assert.equal(failed.status, 502);
+      assert.deepEqual(await failed.json(), { error: 'unavailable' });
       assert.deepEqual(warn.mock.calls.map(call => [call.arguments[0], JSON.parse(String(call.arguments[1]))]),
         [['[feishu] authorization failed', scenario.diagnostic]]);
       assert.deepEqual(await (await yard.call('/api/feishu/status')).json(), { state: 'disconnected' });
@@ -70,31 +77,43 @@ test('Feishu callback logs only the failed stage and safe diagnostics', async t 
   });
 });
 
-test('Feishu binds this browser with PKCE, rotates read scopes, and keeps sensitive data server-side', async () => {
+test('Feishu polls a separate verification tab, narrows grants, and keeps sensitive data server-side', async () => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-unit-'));
-  let now = today, calls = 0, refreshes = 0;
-  let revoke = false, expectedChallenge = '', redirect = '';
+  let now = today, polls = 0, refreshes = 0, narrowing = 0, starts = 0;
+  let revoke = false;
   const provider: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
     const headers = new Headers(init?.headers);
-    calls++;
     assert.equal(init?.redirect, 'error');
+    if (url.href === 'https://accounts.feishu.cn' + devicePath) {
+      starts++;
+      assert.equal(headers.get('authorization'), 'Basic ' + Buffer.from(app.appId + ':' + app.appSecret).toString('base64'));
+      assert.equal(headers.get('content-type'), 'application/x-www-form-urlencoded');
+      assert.deepEqual(Object.fromEntries(new URLSearchParams(String(init?.body))), { client_id: app.appId, scope: calendarScopes });
+      return deviceResponse();
+    }
     if (url.href === 'https://accounts.feishu.cn/oauth/v3/token') {
       assert.equal(headers.get('content-type'), 'application/x-www-form-urlencoded');
       const body = new URLSearchParams(String(init?.body));
       assert.equal(body.get('client_secret'), app.appSecret);
       assert.equal(body.get('client_id'), app.appId);
+      if (body.get('grant_type') === 'urn:ietf:params:oauth:grant-type:device_code') {
+        assert.equal(body.get('device_code'), 'private-device-code');
+        assert.equal(body.has('redirect_uri'), false);
+        assert.equal(body.has('code_verifier'), false);
+        assert.equal(body.has('scope'), false);
+        if (++polls === 1) return Response.json({ error: 'authorization_pending', code: 20094 }, { status: 400 });
+        if (polls === 2) return Response.json({ error: 'slow_down' }, { status: 400 });
+        return Response.json({ code: 0, scope: calendarScopes + ' drive:drive:readonly', access_token: 'private-broad-access', expires_in: 120,
+          refresh_token: 'private-broad-refresh' });
+      }
+      assert.equal(body.get('grant_type'), 'refresh_token');
       assert.equal(body.get('scope'), calendarScopes);
-      if (body.get('grant_type') === 'authorization_code') {
-        assert.equal(body.get('code'), 'fixture-code');
-        assert.equal(body.get('redirect_uri'), redirect);
-        const verifier = body.get('code_verifier') ?? '';
-        assert.match(verifier, /^[A-Za-z0-9_-]{43}$/);
-        assert.equal(createHash('sha256').update(verifier).digest('base64url'), expectedChallenge);
+      if (body.get('refresh_token') === 'private-broad-refresh') {
+        narrowing++;
         return Response.json({ code: 0, scope: calendarScopes, access_token: 'fixture-first', expires_in: 120,
           refresh_token: 'private-refresh-0', refresh_token_expires_in: 600 });
       }
-      assert.equal(body.get('grant_type'), 'refresh_token');
       assert.equal(body.get('refresh_token'), 'private-refresh-' + refreshes++);
       if (revoke) return Response.json({ code: 20064, msg: 'Do not show provider contents' }, { status: 400 });
       return Response.json({ code: 0, scope: calendarScopes, access_token: 'fixture-second', expires_in: 120,
@@ -130,25 +149,30 @@ test('Feishu binds this browser with PKCE, rotates read scopes, and keeps sensit
   const filename = join(dataDir, 'feishu-connection.json');
   try {
     assert.deepEqual(await status(), { state: 'disconnected' });
-    const auth = await yard.call('/api/feishu/authorize', { method: 'POST', headers: { Origin: yard.origin } });
-    const grant = new URL((await auth.json()).url);
-    assert.equal(grant.origin, 'https://accounts.feishu.cn');
-    assert.equal(grant.searchParams.get('scope'), calendarScopes);
-    assert.equal(grant.searchParams.get('code_challenge_method'), 'S256');
-    expectedChallenge = grant.searchParams.get('code_challenge')!;
-    redirect = yard.origin + feishuCallback;
-    assert.equal(grant.searchParams.get('redirect_uri'), redirect);
-    const setCookie = auth.headers.get('set-cookie')!;
-    assert.match(setCookie, /Path=\/feishu\/callback; HttpOnly; SameSite=Lax/);
-    const callback = feishuCallback + '?state=' + grant.searchParams.get('state') + '&code=fixture-code';
-    const cookie = setCookie.split(';')[0]!;
-    assert.equal((await yard.call(callback)).status, 400);
-    assert.equal((await yard.call(callback, { headers: { cookie, 'sec-fetch-dest': 'iframe' } })).status, 400);
-    assert.equal(calls, 0);
-    const authorized = await yard.call(callback, { headers: { cookie } });
-    assert.equal(authorized.status, 303);
-    assert.match(authorized.headers.get('location')!, /initialRoute=\/feishu$/);
-    assert.equal((await yard.call(callback, { headers: { cookie } })).status, 400);
+    assert.equal((await yard.call(authorizePath, { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);
+    assert.equal(starts, 0);
+    const auth = await yard.authorize();
+    assert.equal(auth.status, 200);
+    assert.equal(auth.headers.get('set-cookie'), null);
+    assert.equal(auth.headers.get('cache-control'), 'no-store');
+    const grant = await auth.json() as FeishuAuthorization;
+    assert.deepEqual(grant, { id: grant.id, url: signIn, retryAfterMs: 5000 });
+    assert.match(grant.id, /^[a-zA-Z0-9_-]{43}$/);
+    assert.equal((await yard.poll('wrong-id')).status, 409);
+    assert.equal((await yard.call(authorizePath + '/poll', { method: 'POST', headers: { 'X-Yard-Feishu-Attempt': grant.id } })).status, 403);
+    assert.deepEqual(await (await yard.poll(grant.id)).json(), { state: 'pending', retryAfterMs: 5000 });
+    assert.equal(polls, 0);
+    now += 5000;
+    assert.deepEqual(await (await yard.poll(grant.id)).json(), { state: 'pending', retryAfterMs: 5000 });
+    now += 5000;
+    assert.deepEqual(await (await yard.poll(grant.id)).json(), { state: 'pending', retryAfterMs: 10000 });
+    now += 10000;
+    const authorized = await yard.poll(grant.id);
+    assert.equal(authorized.status, 200);
+    assert.deepEqual(await authorized.json(), { state: 'connected' });
+    assert.equal((await yard.poll(grant.id)).status, 409);
+    assert.equal(polls, 3);
+    assert.equal(narrowing, 1);
     const account = { name: 'Fixture User', organization: app.organization, avatarUrl: '/api/feishu/avatar' };
     assert.deepEqual(await status(), { state: 'connected', account });
     assert.equal((await stat(filename)).mode & 0o777, 0o600);
@@ -167,7 +191,7 @@ test('Feishu binds this browser with PKCE, rotates read scopes, and keeps sensit
     assert.equal(refreshes, 1);
     const persisted = await readFile(filename, 'utf8');
     assert.match(persisted, /private-refresh-1/);
-    assert.doesNotMatch(persisted, /private-refresh-0|synthetic-secret|hidden/);
+    assert.doesNotMatch(persisted, /private-refresh-0|private-broad-|private-device-code|synthetic-secret|hidden/);
     const restarted = await fixture(dataDir, app, provider, () => now);
     try { assert.deepEqual(await (await restarted.call('/api/feishu/status')).json(), { state: 'connected', account }); }
     finally { await restarted.close(); }
@@ -181,5 +205,32 @@ test('Feishu binds this browser with PKCE, rotates read scopes, and keeps sensit
     const disconnected = await yard.call('/api/feishu/connection', { method: 'DELETE', headers: { Origin: yard.origin } });
     assert.deepEqual(await disconnected.json(), { state: 'disconnected' });
     await assert.rejects(stat(filename), { code: 'ENOENT' });
+  } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
+
+test('Feishu authorization can be canceled, denied or expired without a connection', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-unit-'));
+  let now = today;
+  let polls = 0;
+  const yard = await fixture(dataDir, app, async input => {
+    if (String(input).endsWith(devicePath)) return deviceResponse();
+    assert.equal(String(input), 'https://accounts.feishu.cn/oauth/v3/token');
+    polls++;
+    return Response.json({ error: 'access_denied' }, { status: 400 });
+  }, () => now);
+  try {
+    const start = async () => (await (await yard.authorize()).json() as FeishuAuthorization).id;
+    const canceled = await start();
+    assert.equal((await yard.cancel(canceled)).status, 200);
+    assert.deepEqual(await (await yard.poll(canceled)).json(), { error: 'expired' });
+    const expired = await start();
+    now += 240_000;
+    assert.deepEqual(await (await yard.poll(expired)).json(), { error: 'expired' });
+    assert.equal(polls, 0);
+    const denied = await start();
+    now += 5000;
+    assert.deepEqual(await (await yard.poll(denied)).json(), { error: 'denied' });
+    assert.equal(polls, 1);
+    assert.deepEqual(await (await yard.call('/api/feishu/status')).json(), { state: 'disconnected' });
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
 });

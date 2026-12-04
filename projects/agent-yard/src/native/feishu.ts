@@ -1,14 +1,13 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import type { FeishuAccount, FeishuEvent, FeishuStatus } from '../../lib/feishu.ts';
+import type { FeishuAccount, FeishuAuthorization, FeishuAuthorizationResult, FeishuEvent, FeishuStatus } from '../../lib/feishu.ts';
 
 const accounts = 'https://accounts.feishu.cn';
 const open = 'https://open.feishu.cn';
-export const feishuCallback = '/feishu/callback';
-const cookieName = 'yard_feishu_oauth';
-const authorizationLifetime = 600;
+const deviceGrant = 'urn:ietf:params:oauth:grant-type:device_code';
+const formHeaders = { 'Content-Type': 'application/x-www-form-urlencoded' };
 const calendarScopes = ['calendar:calendar:read', 'calendar:calendar.event:read'];
 const scope = [...calendarScopes, 'offline_access'].join(' ');
 const expiryMargin = 60_000;
@@ -40,7 +39,7 @@ interface Connection {
   token: Token | null;
 }
 
-interface Attempt { state: string; verifier: string; redirect: string; expiresAt: number }
+interface Attempt { id: string; deviceCode: string; expiresAt: number; intervalMs: number; nextPollAt: number }
 type Json = Record<string, unknown>;
 const object = (value: unknown): Json => value && typeof value === 'object' ? value as Json : {};
 const string = (value: unknown) => typeof value === 'string' ? value : '';
@@ -50,11 +49,12 @@ const opaque = () => randomBytes(32).toString('base64url');
 interface FeishuDiagnostic {
   httpStatus?: number;
   providerCode?: number;
-  reason?: 'timeout' | 'fetch-failed' | 'unreadable-response' | 'missing-token-fields' | 'missing-profile-name';
+  providerRequestId?: string;
+  reason?: 'timeout' | 'fetch-failed' | 'unreadable-response' | 'invalid-device-response' | 'missing-token-fields' | 'missing-profile-name';
 }
 
 class FeishuError extends Error {
-  readonly kind: 'permissions' | 'reconnect' | 'unavailable' | 'not-connected';
+  readonly kind: 'permissions' | 'reconnect' | 'unavailable' | 'not-connected' | 'pending' | 'slow-down' | 'denied' | 'expired';
   readonly diagnostic?: FeishuDiagnostic;
   constructor(kind: FeishuError['kind'], diagnostic?: FeishuDiagnostic) {
     super(kind);
@@ -132,7 +132,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     queue = result.catch(() => {});
     return result;
   }
-  const attempts = new Map<string, Attempt>();
+  let attempt: Attempt | undefined;
   const canRefresh = (token: Token | null) => Boolean(token?.refresh && (!token.refreshExpiresAt || token.refreshExpiresAt > now()));
 
   function status(): FeishuStatus {
@@ -143,19 +143,29 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     return { state: connection.token && (connection.token.expiresAt > now() || canRefresh(connection.token)) ? 'connected' : 'reconnect', account };
   }
 
-  async function provider(url: string, init: RequestInit, tokenRequest = false) {
+  async function provider(url: string, init: RequestInit, kind: 'api' | 'token' | 'device-token' = 'api') {
     let response: Response;
     try {
       response = await fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(8000) });
     } catch (error) {
       throw new FeishuError('unavailable', { reason: error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'fetch-failed' });
     }
+    const requestId = [response.headers.get('x-tt-logid'), response.headers.get('x-request-id')]
+      .find(value => value && /^[A-Za-z0-9_-]{8,128}$/.test(value));
+    const trace = { httpStatus: response.status, ...(requestId ? { providerRequestId: requestId } : {}) };
     let body: Json;
     try { body = object(await response.json()); }
-    catch { throw new FeishuError('unavailable', { httpStatus: response.status, reason: 'unreadable-response' }); }
+    catch { throw new FeishuError('unavailable', { ...trace, reason: 'unreadable-response' }); }
     const code = Number(body.code ?? 0);
     if (!response.ok || code !== 0 || body.error) {
-      const diagnostic = { httpStatus: response.status, ...(Number.isSafeInteger(code) && code > 0 ? { providerCode: code } : {}) };
+      const diagnostic = { ...trace, ...(Number.isSafeInteger(code) && code > 0 ? { providerCode: code } : {}) };
+      if (kind === 'device-token') {
+        if (body.error === 'authorization_pending') throw new FeishuError('pending', diagnostic);
+        if (body.error === 'slow_down') throw new FeishuError('slow-down', diagnostic);
+        if (body.error === 'access_denied') throw new FeishuError('denied', diagnostic);
+        if (body.error === 'expired_token' || body.error === 'invalid_grant') throw new FeishuError('expired', diagnostic);
+      }
+      const tokenRequest = kind !== 'api';
       if (code === 20068 || code === 99991672 || code === 99991679 || response.status === 403) throw new FeishuError('permissions', diagnostic);
       if (response.status === 401 && !tokenRequest || tokenRequest && ([20008, 20009, 20010, 20024, 20026, 20037, 20064, 20066, 20073].includes(code) || body.error === 'invalid_grant') ||
         !tokenRequest && [20005, 99991663, 99991668, 99991677].includes(code)) throw new FeishuError('reconnect', diagnostic);
@@ -164,23 +174,39 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     return body;
   }
 
-  async function exchange(grant: Record<string, string>): Promise<Token> {
+  async function requestToken(grant: Record<string, string>, device = false) {
     if (!configuration) throw new FeishuError('not-connected');
-    const result = await provider(accounts + '/oauth/v3/token', {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: configuration.appId, client_secret: configuration.appSecret, scope, ...grant }).toString(),
-    }, true);
+    return provider(accounts + '/oauth/v3/token', {
+      method: 'POST', headers: formHeaders,
+      body: new URLSearchParams({ client_id: configuration.appId, client_secret: configuration.appSecret, ...(device ? {} : { scope }), ...grant }).toString(),
+    }, device ? 'device-token' : 'token');
+  }
+
+  function grantedScopes(result: Json) {
+    const granted = string(result.scope).split(/\s+/).filter(Boolean);
+    if (!calendarScopes.every(item => granted.includes(item))) throw new FeishuError('permissions');
+    return granted;
+  }
+
+  const hasExtraScopes = (granted: string[]) =>
+    granted.some(item => ![...calendarScopes, 'offline_access', 'auth:user.id:read', 'user_profile'].includes(item));
+
+  function readToken(result: Json): Token {
     const access = string(result.access_token);
     const expires = Number(result.expires_in);
-    if (!access || !Number.isFinite(expires) || expires <= 0) throw new FeishuError('unavailable', { reason: 'missing-token-fields' });
-    const granted = string(result.scope).split(/\s+/).filter(Boolean);
-    if (!calendarScopes.every(item => granted.includes(item)) || granted.some(item => ![...calendarScopes, 'offline_access', 'auth:user.id:read', 'user_profile'].includes(item))) {
-      throw new FeishuError('permissions');
+    if (!access || !Number.isFinite(expires) || expires <= 0 ||
+      result.token_type && string(result.token_type).toLowerCase() !== 'bearer') {
+      throw new FeishuError('unavailable', { reason: 'missing-token-fields' });
     }
+    if (hasExtraScopes(grantedScopes(result))) throw new FeishuError('permissions');
     const refresh = string(result.refresh_token) || undefined;
     const refreshExpires = Number(result.refresh_token_expires_in);
     return { access, expiresAt: now() + 1000 * expires, refresh,
       refreshExpiresAt: refresh && Number.isFinite(refreshExpires) ? now() + 1000 * refreshExpires : undefined };
+  }
+
+  async function refreshToken(refresh: string) {
+    return readToken(await requestToken({ grant_type: 'refresh_token', refresh_token: refresh }));
   }
 
   async function accessToken(force = false) {
@@ -190,7 +216,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     if (token && !force && token.expiresAt - now() > (canRefresh(token) ? expiryMargin : 0)) return token.access;
     if (token?.refresh && canRefresh(token)) {
       try {
-        const replacement = await exchange({ grant_type: 'refresh_token', refresh_token: token.refresh });
+        const replacement = await refreshToken(token.refresh);
         await save({ ...current, token: replacement });
         return replacement.access;
       } catch (error) {
@@ -226,63 +252,84 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     });
   }
 
-  function authorizationCookie(value: string, redirect: string, seconds: number) {
-    return cookieName + '=' + value + '; Max-Age=' + seconds + '; Path=' + feishuCallback +
-      '; HttpOnly; SameSite=Lax' + (redirect.startsWith('https:') ? '; Secure' : '');
-  }
-  function startAuthorization(origin: string) {
+  async function startAuthorization(): Promise<FeishuAuthorization> {
     if (!configuration) throw new FeishuError('not-connected');
-    const redirect = origin + feishuCallback;
-    const attempt = { state: opaque(), verifier: opaque(), redirect, expiresAt: now() + authorizationLifetime * 1000 };
-    for (const [key, value] of attempts) if (value.expiresAt <= now()) attempts.delete(key);
-    if (attempts.size >= 8) attempts.delete(attempts.keys().next().value!);
-    attempts.set(attempt.state, attempt);
-    const query = new URLSearchParams({ client_id: configuration.appId, redirect_uri: redirect, response_type: 'code', scope,
-      state: attempt.state, code_challenge: createHash('sha256').update(attempt.verifier).digest('base64url'), code_challenge_method: 'S256' });
-    return { url: accounts + '/open-apis/authen/v1/authorize?' + query, cookie: authorizationCookie(attempt.state, redirect, authorizationLifetime) };
+    attempt = undefined;
+    try {
+      const result = await provider(accounts + '/oauth/v1/device_authorization', {
+        method: 'POST',
+        headers: { ...formHeaders, Authorization: 'Basic ' + Buffer.from(configuration.appId + ':' + configuration.appSecret).toString('base64') },
+        body: new URLSearchParams({ client_id: configuration.appId, scope }).toString(),
+      });
+      const deviceCode = string(result.device_code);
+      const url = trustedHttps(result.verification_uri_complete, ['accounts.feishu.cn']);
+      const expiresIn = Number(result.expires_in ?? 240);
+      const interval = Number(result.interval ?? 5);
+      if (!deviceCode || !url || new URL(url).origin !== accounts || !Number.isSafeInteger(expiresIn) || expiresIn <= 0 ||
+        !Number.isSafeInteger(interval) || interval <= 0 || interval >= expiresIn) {
+        throw new FeishuError('unavailable', { reason: 'invalid-device-response' });
+      }
+      const started = now();
+      const intervalMs = interval * 1000;
+      attempt = { id: opaque(), deviceCode, intervalMs, nextPollAt: started + intervalMs, expiresAt: started + Math.min(expiresIn, 600) * 1000 };
+      return { id: attempt.id, url, retryAfterMs: intervalMs };
+    } catch (error) {
+      logAuthorizationFailure('device', error);
+      throw error;
+    }
+  }
+
+  function logAuthorizationFailure(stage: string, error: unknown) {
+    const failure = error instanceof FeishuError ? error : undefined;
+    // Provider bodies and exceptions can include credentials.
+    console.warn('[feishu] authorization failed', JSON.stringify({ stage, kind: failure?.kind ?? 'unavailable', ...failure?.diagnostic }));
+  }
+
+  async function finishAuthorization(id: unknown): Promise<FeishuAuthorizationResult> {
+    const current = attempt;
+    if (!configuration || !current || current.id !== id) throw new FeishuError('expired');
+    if (current.expiresAt <= now()) {
+      attempt = undefined;
+      throw new FeishuError('expired');
+    }
+    const remaining = current.nextPollAt - now();
+    if (remaining > 0) return { state: 'pending', retryAfterMs: Math.min(remaining, current.expiresAt - now()) };
+    let stage = 'device-token';
+    try {
+      const result = await requestToken({ grant_type: deviceGrant, device_code: current.deviceCode }, true);
+      attempt = undefined;
+      // Feishu can include scopes approved earlier for this app. Never use or store a broader token.
+      let token: Token;
+      if (hasExtraScopes(grantedScopes(result))) {
+        stage = 'narrow-scopes';
+        const refresh = string(result.refresh_token);
+        if (!refresh) throw new FeishuError('permissions');
+        token = await refreshToken(refresh);
+      } else token = readToken(result);
+      stage = 'profile';
+      const info = object((await provider(open + '/open-apis/authen/v1/user_info', { headers: { Authorization: 'Bearer ' + token.access } })).data);
+      const name = string(info.name).trim().slice(0, 180);
+      if (!name) throw new FeishuError('unavailable', { reason: 'missing-profile-name' });
+      stage = 'storage';
+      await save({ appId: configuration.appId, account: { name, avatar: avatarUrl(info.avatar_url) }, token });
+      return { state: 'connected' };
+    } catch (error) {
+      if (stage === 'device-token' && error instanceof FeishuError && (error.kind === 'pending' || error.kind === 'slow-down')) {
+        if (error.kind === 'slow-down') current.intervalMs += 5000;
+        const checked = now();
+        current.nextPollAt = checked + current.intervalMs;
+        return { state: 'pending', retryAfterMs: Math.max(0, Math.min(current.intervalMs, current.expiresAt - checked)) };
+      }
+      attempt = undefined;
+      if (!(error instanceof FeishuError && error.kind === 'denied')) logAuthorizationFailure(stage, error);
+      throw error;
+    }
   }
 
   const json = (response: ServerResponse, statusCode: number, body: object) => {
-    response.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+    response.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     response.end(JSON.stringify(body));
   };
-
-  async function callback(request: IncomingMessage, response: ServerResponse, url: URL) {
-    if (request.method !== 'GET') { response.writeHead(405).end(); return; }
-    response.setHeader('Referrer-Policy', 'no-referrer');
-    const state = url.searchParams.get('state') ?? '';
-    const attempt = attempts.get(state);
-    const cookie = request.headers.cookie?.split(/;\s*/).find(value => value.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
-    if (!configuration || !attempt || cookie !== state || attempt.expiresAt <= now() || new URL(attempt.redirect).host !== request.headers.host ||
-      request.headers['sec-fetch-dest'] && request.headers['sec-fetch-dest'] !== 'document') {
-      json(response, 400, { error: 'invalid-state' }); return;
-    }
-    attempts.delete(state);
-    response.setHeader('Set-Cookie', authorizationCookie('', attempt.redirect, 0));
-    const code = url.searchParams.get('code');
-    let destination = '/?initialRoute=/settings/feishu&feishu=denied';
-    if (code && code.length <= 2048 && !url.searchParams.has('error')) {
-      let stage: 'token' | 'profile' | 'storage' = 'token';
-      try {
-        await serial(async () => {
-          const token = await exchange({ grant_type: 'authorization_code', code, redirect_uri: attempt.redirect, code_verifier: attempt.verifier });
-          stage = 'profile';
-          const info = object((await provider(open + '/open-apis/authen/v1/user_info', { headers: { Authorization: 'Bearer ' + token.access } })).data);
-          const name = string(info.name).trim().slice(0, 180);
-          if (!name) throw new FeishuError('unavailable', { reason: 'missing-profile-name' });
-          stage = 'storage';
-          await save({ appId: configuration.appId, account: { name, avatar: avatarUrl(info.avatar_url) }, token });
-        });
-        destination = '/?initialRoute=/feishu';
-      } catch (error) {
-        const failure = error instanceof FeishuError ? error : undefined;
-        // Never log the upstream body, callback URL or raw exception: they may contain credentials.
-        console.warn('[feishu] authorization failed', JSON.stringify({ stage, kind: failure?.kind ?? 'unavailable', ...failure?.diagnostic }));
-        destination = '/?initialRoute=/settings/feishu&feishu=' + (failure?.kind === 'permissions' ? 'permissions' : 'failed');
-      }
-    }
-    response.writeHead(303, { Location: destination }).end();
-  }
 
   async function photo(response: ServerResponse) {
     const url = avatarUrl(connection?.account.avatar);
@@ -309,18 +356,23 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
 
   return async function handle(request: IncomingMessage, response: ServerResponse, url: URL, path: string) {
     try {
-      if (path === feishuCallback) { await callback(request, response, url); return; }
       if (path === '/api/feishu/status' && request.method === 'GET') { json(response, 200, status()); return; }
-      if (path === '/api/feishu/authorize' && request.method === 'POST') {
+      if (request.method === 'POST' || request.method === 'DELETE') {
         const origin = request.headers.origin;
         if (!origin || new URL(origin).host !== request.headers.host) { response.writeHead(403).end(); return; }
-        const result = startAuthorization(origin);
-        response.setHeader('Set-Cookie', result.cookie);
-        json(response, 200, { url: result.url }); return;
+      }
+      if (path === '/api/feishu/authorize' && request.method === 'POST') {
+        json(response, 200, await serial(startAuthorization)); return;
+      }
+      if (path === '/api/feishu/authorize/poll' && request.method === 'POST') {
+        json(response, 200, await serial(() => finishAuthorization(request.headers['x-yard-feishu-attempt']))); return;
+      }
+      if (path === '/api/feishu/authorize' && request.method === 'DELETE') {
+        await serial(async () => { if (attempt?.id === request.headers['x-yard-feishu-attempt']) attempt = undefined; });
+        json(response, 200, {}); return;
       }
       if (path === '/api/feishu/connection' && request.method === 'DELETE') {
-        attempts.clear();
-        await serial(() => save(null));
+        await serial(async () => { attempt = undefined; await save(null); });
         json(response, 200, status()); return;
       }
       if (path === '/api/feishu/avatar' && request.method === 'GET') { await photo(response); return; }

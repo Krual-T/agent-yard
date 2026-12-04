@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
+import type { FeishuAuthorization } from '../lib/feishu.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createFakeCodex } from '../test/fake-codex.ts';
 
@@ -14,15 +16,28 @@ const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
 const granted = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const reply = (data: object) => Response.json({ code: 0, data });
 let revoked = false;
+let deviceNumber = 0;
+const decisions = new Map<string, 'pending' | 'denied' | 'approved'>();
+const verificationUrl = 'https://accounts.feishu.cn/oauth/v1/device/verify';
 const requests: { start: number; end: number }[] = [];
 const feishuFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
+  if (url.pathname === '/oauth/v1/device_authorization') {
+    const body = new URLSearchParams(String(init?.body));
+    assert.equal(body.get('scope'), granted);
+    assert.equal(body.has('redirect_uri'), false);
+    const id = 'fixture-device-' + ++deviceNumber;
+    decisions.set(id, 'pending');
+    return Response.json({ device_code: id, verification_uri_complete: verificationUrl + '?flow=' + id, expires_in: 240, interval: 1 });
+  }
   if (url.pathname === '/oauth/v3/token') {
     if (revoked) return Response.json({ code: 20073 }, { status: 400 });
     assert.equal(new Headers(init?.headers).get('content-type'), 'application/x-www-form-urlencoded');
     const body = new URLSearchParams(String(init?.body));
-    assert.equal(body.get('code'), 'feishu-fixture-code');
-    assert.equal(body.get('scope'), granted);
+    assert.equal(body.get('grant_type'), 'urn:ietf:params:oauth:grant-type:device_code');
+    const decision = decisions.get(body.get('device_code')!);
+    assert.ok(decision);
+    if (decision !== 'approved') return Response.json({ error: decision === 'pending' ? 'authorization_pending' : 'access_denied' }, { status: 400 });
     return Response.json({ code: 0, scope: granted, access_token: 'feishu-fixture-token', expires_in: 7200,
       refresh_token: 'feishu-fixture-refresh', refresh_token_expires_in: 86400 });
   }
@@ -82,23 +97,16 @@ const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace
   feishu: { appId: 'cli_feishu_fixture', appSecret: 'feishu-fixture-secret', organization: 'Example workspace' },
   feishuFetch, codeupFetch, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 
-function callback(authorization: URL, deny: boolean) {
-  assert.equal(authorization.searchParams.get('scope'), granted);
-  assert.equal(authorization.searchParams.get('code_challenge_method'), 'S256');
-  const url = new URL(authorization.searchParams.get('redirect_uri')!);
-  assert.equal(url.origin, app.url);
-  url.searchParams.set('state', authorization.searchParams.get('state')!);
-  url.searchParams.set(deny ? 'error' : 'code', deny ? 'access_denied' : 'feishu-fixture-code');
-  return url;
-}
-
 try {
   if (process.argv.includes('--preview')) {
     const authorization = await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: app.url } });
     assert.equal(authorization.status, 200);
-    const url = callback(new URL((await authorization.json()).url), false);
-    const result = await fetch(url, { redirect: 'manual', headers: { Cookie: authorization.headers.get('set-cookie')!.split(';')[0]! } });
-    assert.equal(result.status, 303);
+    const attempt = await authorization.json() as FeishuAuthorization;
+    decisions.set(new URL(attempt.url).searchParams.get('flow')!, 'approved');
+    await delay(attempt.retryAfterMs);
+    const result = await fetch(app.url + '/api/feishu/authorize/poll', { method: 'POST',
+      headers: { Origin: app.url, 'X-Yard-Feishu-Attempt': attempt.id } });
+    assert.deepEqual(await result.json(), { state: 'connected' });
     const codeup = await fetch(app.url + '/api/codeup/connection', { method: 'POST',
       headers: { Origin: app.url, 'Content-Type': 'application/json' }, body: JSON.stringify({ organizationId, token }) });
     assert.equal(codeup.status, 200);
@@ -118,9 +126,21 @@ try {
     const avatar = sidebar.getByRole('button', { name: /^Feishu account: Lin Xiaoyu/ });
     const codeupLink = sidebar.getByRole('link', { name: 'Codeup', exact: true });
     const codeupHeading = page.getByRole('heading', { name: 'Codeup merge requests', exact: true });
-    let deny = true;
-    await page.route('https://accounts.feishu.cn/open-apis/authen/v1/authorize?**', route =>
-      route.fulfill({ status: 302, headers: { Location: callback(new URL(route.request().url()), deny).href } }));
+    await page.context().route(verificationUrl + '?**', route => {
+      const flow = new URL(route.request().url()).searchParams.get('flow')!;
+      assert.match(flow, /^fixture-device-\d+$/);
+      return route.fulfill({ contentType: 'text/html', body: `<form action="/oauth/v1/device/fixture-consent">
+        <input type="hidden" name="flow" value="${flow}">
+        <button name="choice" value="approved">Allow</button>
+        <button name="choice" value="denied">Decline</button></form>` });
+    });
+    await page.context().route('https://accounts.feishu.cn/oauth/v1/device/fixture-consent?**', route => {
+      const url = new URL(route.request().url());
+      const flow = url.searchParams.get('flow')!, choice = url.searchParams.get('choice');
+      assert.ok(decisions.has(flow) && (choice === 'approved' || choice === 'denied'));
+      decisions.set(flow, choice);
+      return route.fulfill({ body: 'Authorization response received', contentType: 'text/plain' });
+    });
     await page.route(/\/assets\/(?:workbench-pinned-entry|app-initial-|settings-entry-).*\.js/, route => route.abort());
     await page.clock.setFixedTime(new Date((startOfDay + 36_000) * 1000));
     try {
@@ -129,27 +149,37 @@ try {
       assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);
       assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'DELETE' })).status, 403);
       const connect = page.getByRole('button', { name: 'Sign in with Feishu', exact: true });
-      const redirectUrl = page.getByText(app.url + '/feishu/callback', { exact: true });
+      const serverEnvironment = page.getByText('AGENTS_FEISHU_APP_ID', { exact: true });
+      const signInDialog = page.getByRole('dialog', { name: 'Sign in with Feishu' });
+      const signIn = async (button: typeof connect, choice: 'Allow' | 'Decline') => {
+        const popupEvent = page.waitForEvent('popup');
+        await button.click();
+        const popup = await popupEvent;
+        await signInDialog.getByRole('status').waitFor();
+        await popup.getByRole('button', { name: choice, exact: true }).click();
+        await popup.getByText('Authorization response received').waitFor();
+        await popup.close();
+      };
       await page.route('**/api/feishu/status', route => route.fulfill({ json: { state: 'unconfigured' } }));
       await page.setViewportSize({ width: 390, height: 780 });
       await page.goto(app.url + '/settings/feishu');
       await connect.waitFor();
       assert.equal(await connect.isDisabled(), true);
       await page.getByText('Feishu app setup required', { exact: true }).waitFor();
-      assert.equal(await redirectUrl.isVisible(), false);
+      assert.equal(await serverEnvironment.isVisible(), false);
       await page.screenshot({ path: join(output, 'feishu-setup-mobile.png') });
       await page.getByText('Feishu app setup', { exact: true }).click();
-      await redirectUrl.waitFor();
-      assert.equal(await redirectUrl.evaluate(el => el.tagName), 'CODE');
+      await serverEnvironment.waitFor();
+      assert.equal(await serverEnvironment.evaluate(el => el.tagName), 'CODE');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       await page.unroute('**/api/feishu/status');
       await page.setViewportSize({ width: 1280, height: 850 });
       await page.reload();
       await connect.waitFor();
       assert.equal(await connect.isEnabled(), true);
-      assert.equal(await redirectUrl.isVisible(), false);
+      assert.equal(await serverEnvironment.isVisible(), false);
       await page.screenshot({ path: join(output, 'feishu-sign-in-desktop.png') });
-      checks.push('Sign-in stays visible without app credentials; provider redirect is in the setup disclosure');
+      checks.push('Sign-in stays visible without app credentials; server environment is in the setup disclosure');
       assert.equal(await page.title(), 'Agent Yard');
       await sidebar.getByText('Agent Yard', { exact: true }).waitFor();
       const settings = page.getByRole('navigation', { name: 'Settings categories' });
@@ -159,10 +189,9 @@ try {
       assert.equal(await link.count(), 0);
       assert.equal(await avatar.count(), 0);
       assert.equal(await codeupLink.count(), 0);
-      await connect.click();
+      await signIn(connect, 'Decline');
       await page.getByText('Feishu authorization was canceled.').waitFor();
-      deny = false;
-      await connect.click();
+      await signIn(connect, 'Allow');
       await heading.waitFor();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
       assert.equal(await link.getAttribute('aria-current'), 'page');
@@ -173,7 +202,7 @@ try {
       await week.click();
       await page.getByText('Weekly handoff', { exact: true }).waitFor();
       assert.equal(requests.at(-1)!.end - requests.at(-1)!.start, 604_800);
-      checks.push('Origin guard, canceled OAuth, successful OAuth, today/week, all-day and next event');
+      checks.push('Origin guard, device consent in a separate tab, canceled and successful sign-in, today/week, all-day and next event');
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
       await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
@@ -188,7 +217,7 @@ try {
       await avatar.waitFor();
       await reconnect.click();
       revoked = false;
-      await page.getByRole('article', { name: 'Settings' }).getByRole('button', { name: 'Reconnect Feishu' }).click();
+      await signIn(page.getByRole('article', { name: 'Settings' }).getByRole('button', { name: 'Reconnect Feishu' }), 'Allow');
       await heading.waitFor();
       checks.push('Sidebar avatar, manage connection, revoked token recovery without a disappearing sidebar');
 

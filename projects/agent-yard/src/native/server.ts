@@ -82,7 +82,7 @@ import { adaptSidechatThreads } from './sidechat-thread-renderer.ts';
 import { supportsAttachedThreads } from '../../lib/codex-protocol.ts';
 import type { ThreadListResponse } from '../../lib/codex-protocol.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
-import { createFeishu, feishuCallback, feishuFromEnvironment, type FeishuConfiguration } from './feishu.ts';
+import { createFeishu, feishuFromEnvironment, type FeishuConfiguration } from './feishu.ts';
 import { createCodeup } from './codeup.ts';
 import { ModelProviders } from './model-providers.ts';
 import { modelSelection } from './model-selection.ts';
@@ -632,8 +632,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         }
         return;
       }
-      if (path === feishuCallback || path.startsWith('/api/feishu/')) {
-        if (path !== feishuCallback && request.method !== 'GET' && !allowed(request, true)) {
+      if (path.startsWith('/api/feishu/')) {
+        if (request.method !== 'GET' && !allowed(request, true)) {
           response.writeHead(403).end(); return;
         }
         await feishu(request, response, url, path); return;

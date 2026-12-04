@@ -8,6 +8,16 @@ export type FeishuStatus =
   | { state: 'unconfigured' | 'disconnected' }
   | { state: 'connected' | 'reconnect'; account: FeishuAccount };
 
+export interface FeishuAuthorization {
+  id: string;
+  url: string;
+  retryAfterMs: number;
+}
+
+export type FeishuAuthorizationResult =
+  | { state: 'pending'; retryAfterMs: number }
+  | { state: 'connected' };
+
 export interface FeishuEvent {
   id: string;
   title: string;
