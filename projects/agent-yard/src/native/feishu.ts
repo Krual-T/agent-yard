@@ -164,11 +164,11 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     return body;
   }
 
-  async function exchange(grant: Json): Promise<Token> {
+  async function exchange(grant: Record<string, string>): Promise<Token> {
     if (!configuration) throw new FeishuError('not-connected');
     const result = await provider(accounts + '/oauth/v3/token', {
-      method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ client_id: configuration.appId, client_secret: configuration.appSecret, scope, ...grant }),
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: configuration.appId, client_secret: configuration.appSecret, scope, ...grant }).toString(),
     }, true);
     const access = string(result.access_token);
     const expires = Number(result.expires_in);

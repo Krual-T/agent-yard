@@ -38,9 +38,9 @@ test('Feishu callback logs only the failed stage and safe diagnostics', async t 
   const token = () => Response.json({ scope: calendarScopes, access_token: 'fixture-access', expires_in: 120 });
   const profile = () => respond({ name: 'Private profile name' });
   const cases = [
-    { label: 'token rejected', token: () => Response.json({ code: 20003, error: 'invalid_grant',
+    { label: 'PKCE rejected', token: () => Response.json({ code: 20049, error: 'invalid_grant',
       error_description: 'private provider response referencing fixture-code' }, { status: 400 }),
-      diagnostic: { stage: 'token', kind: 'reconnect', httpStatus: 400, providerCode: 20003 } },
+      diagnostic: { stage: 'token', kind: 'reconnect', httpStatus: 400, providerCode: 20049 } },
     { label: 'token request timed out', token: () => { throw new DOMException('private upstream error', 'TimeoutError'); },
       diagnostic: { stage: 'token', kind: 'unavailable', reason: 'timeout' } },
     { label: 'unreadable profile', profile: () => new Response('private upstream body', { status: 502 }),
@@ -80,19 +80,22 @@ test('Feishu binds this browser with PKCE, rotates read scopes, and keeps sensit
     calls++;
     assert.equal(init?.redirect, 'error');
     if (url.href === 'https://accounts.feishu.cn/oauth/v3/token') {
-      const body = JSON.parse(String(init?.body));
-      assert.equal(body.client_secret, app.appSecret);
-      assert.equal(body.client_id, app.appId);
-      assert.equal(body.scope, calendarScopes);
-      if (body.grant_type === 'authorization_code') {
-        assert.equal(body.code, 'fixture-code');
-        assert.equal(body.redirect_uri, redirect);
-        assert.equal(createHash('sha256').update(body.code_verifier).digest('base64url'), expectedChallenge);
+      assert.equal(headers.get('content-type'), 'application/x-www-form-urlencoded');
+      const body = new URLSearchParams(String(init?.body));
+      assert.equal(body.get('client_secret'), app.appSecret);
+      assert.equal(body.get('client_id'), app.appId);
+      assert.equal(body.get('scope'), calendarScopes);
+      if (body.get('grant_type') === 'authorization_code') {
+        assert.equal(body.get('code'), 'fixture-code');
+        assert.equal(body.get('redirect_uri'), redirect);
+        const verifier = body.get('code_verifier') ?? '';
+        assert.match(verifier, /^[A-Za-z0-9_-]{43}$/);
+        assert.equal(createHash('sha256').update(verifier).digest('base64url'), expectedChallenge);
         return Response.json({ code: 0, scope: calendarScopes, access_token: 'fixture-first', expires_in: 120,
           refresh_token: 'private-refresh-0', refresh_token_expires_in: 600 });
       }
-      assert.equal(body.grant_type, 'refresh_token');
-      assert.equal(body.refresh_token, 'private-refresh-' + refreshes++);
+      assert.equal(body.get('grant_type'), 'refresh_token');
+      assert.equal(body.get('refresh_token'), 'private-refresh-' + refreshes++);
       if (revoke) return Response.json({ code: 20064, msg: 'Do not show provider contents' }, { status: 400 });
       return Response.json({ code: 0, scope: calendarScopes, access_token: 'fixture-second', expires_in: 120,
         refresh_token: 'private-refresh-1', refresh_token_expires_in: 600 });

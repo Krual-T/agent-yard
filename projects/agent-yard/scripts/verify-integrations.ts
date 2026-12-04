@@ -19,9 +19,10 @@ const feishuFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
   if (url.pathname === '/oauth/v3/token') {
     if (revoked) return Response.json({ code: 20073 }, { status: 400 });
-    const body = JSON.parse(String(init?.body));
-    assert.equal(body.code, 'feishu-fixture-code');
-    assert.equal(body.scope, granted);
+    assert.equal(new Headers(init?.headers).get('content-type'), 'application/x-www-form-urlencoded');
+    const body = new URLSearchParams(String(init?.body));
+    assert.equal(body.get('code'), 'feishu-fixture-code');
+    assert.equal(body.get('scope'), granted);
     return Response.json({ code: 0, scope: granted, access_token: 'feishu-fixture-token', expires_in: 7200,
       refresh_token: 'feishu-fixture-refresh', refresh_token_expires_in: 86400 });
   }
