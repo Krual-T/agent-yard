@@ -20,7 +20,8 @@ local projects, or SSH hosts.
    Keep the Yard tab open while approving the request in the Feishu tab.
    Yard uses the same [OAuth device authorization flow as the official CLI](https://github.com/larksuite/cli/blob/main/internal/auth/device_flow.go).
    No OAuth redirect URL is needed. If the browser blocks the new tab, select
-   **Open Feishu** in the waiting dialog.
+   **Open Feishu** in the waiting dialog. Yard completes sign-in on the
+   server even if you close the settings page before confirming in Feishu.
 
 The sidebar shows **Feishu** after you connect. It reads your primary calendar
 with the connected user's access, expands recurring events, and groups today

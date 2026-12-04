@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import type { FeishuAuthorization } from '../lib/feishu.ts';
 import { createFeishu, type FeishuConfiguration } from '../src/native/feishu.ts';
@@ -18,10 +19,10 @@ const signIn = 'https://accounts.feishu.cn/oauth/v1/device/verify?user_code=TEST
 const deviceResponse = () => Response.json({ device_code: 'private-device-code', verification_uri_complete: signIn, expires_in: 240, interval: 5 });
 
 async function fixture(dataDir: string, configuration: FeishuConfiguration | undefined, fetch: typeof globalThis.fetch, now: () => number) {
-  const handle = await createFeishu({ dataDir, configuration, fetch, now });
+  const feishu = await createFeishu({ dataDir, configuration, fetch, now });
   const server = createServer((request, response) => {
     const url = new URL(request.url!, 'http://local');
-    void handle(request, response, url, url.pathname);
+    void feishu.handle(request, response, url, url.pathname);
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
@@ -29,7 +30,10 @@ async function fixture(dataDir: string, configuration: FeishuConfiguration | und
   const authorize = () => call(authorizePath, { method: 'POST', headers: { Origin: origin } });
   const poll = (id: string) => call(authorizePath + '/poll', { method: 'POST', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
   const cancel = (id: string) => call(authorizePath, { method: 'DELETE', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
-  return { origin, call, authorize, poll, cancel, close: () => new Promise<void>(resolve => server.close(() => resolve())) };
+  return { origin, call, authorize, poll, cancel, async close() {
+    await feishu.close();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  } };
 }
 
 test('Feishu is disabled without deployment configuration and does not read the provider', async () => {
@@ -170,7 +174,7 @@ test('Feishu polls a separate verification tab, narrows grants, and keeps sensit
     const authorized = await yard.poll(grant.id);
     assert.equal(authorized.status, 200);
     assert.deepEqual(await authorized.json(), { state: 'connected' });
-    assert.equal((await yard.poll(grant.id)).status, 409);
+    assert.deepEqual(await (await yard.poll(grant.id)).json(), { state: 'connected' });
     assert.equal(polls, 3);
     assert.equal(narrowing, 1);
     const account = { name: 'Fixture User', organization: app.organization, avatarUrl: '/api/feishu/avatar' };
@@ -232,5 +236,42 @@ test('Feishu authorization can be canceled, denied or expired without a connecti
     assert.deepEqual(await (await yard.poll(denied)).json(), { error: 'denied' });
     assert.equal(polls, 1);
     assert.deepEqual(await (await yard.call('/api/feishu/status')).json(), { state: 'disconnected' });
+  } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
+
+test('Yard completes authorization without a settings page and still cancels scheduled polls', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-background-'));
+  let polls = 0;
+  const yard = await fixture(dataDir, app, async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === devicePath) return Response.json({
+      device_code: 'private-device-code', verification_uri_complete: signIn, expires_in: 240, interval: 1,
+    });
+    if (path === '/oauth/v3/token') {
+      polls++;
+      return Response.json({ scope: calendarScopes, access_token: 'background-access', expires_in: 7200 });
+    }
+    assert.equal(path, '/open-apis/authen/v1/user_info');
+    return respond({ name: 'Background Fixture' });
+  }, Date.now);
+  try {
+    const canceled = await (await yard.authorize()).json() as FeishuAuthorization;
+    assert.equal((await yard.cancel(canceled.id)).status, 200);
+    await delay(1100);
+    assert.equal(polls, 0);
+
+    const started = await (await yard.authorize()).json() as FeishuAuthorization;
+    const deadline = Date.now() + 5000;
+    let state: string | undefined;
+    // Reopening Yard reads only the connection. No browser calls the poll endpoint.
+    while (Date.now() < deadline) {
+      state = (await (await yard.call('/api/feishu/status')).json()).state;
+      if (state === 'connected') break;
+      await delay(100);
+    }
+    assert.equal(state, 'connected');
+    assert.equal(polls, 1);
+    assert.deepEqual(await (await yard.poll(started.id)).json(), { state: 'connected' });
+    assert.equal(polls, 1);
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
 });

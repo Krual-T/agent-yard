@@ -151,11 +151,12 @@ try {
       const connect = page.getByRole('button', { name: 'Sign in with Feishu', exact: true });
       const serverEnvironment = page.getByText('AGENTS_FEISHU_APP_ID', { exact: true });
       const signInDialog = page.getByRole('dialog', { name: 'Sign in with Feishu' });
-      const signIn = async (button: typeof connect, choice: 'Allow' | 'Decline') => {
+      const signIn = async (button: typeof connect, choice: 'Allow' | 'Decline', leaveYard = false) => {
         const popupEvent = page.waitForEvent('popup');
         await button.click();
         const popup = await popupEvent;
         await signInDialog.getByRole('status').waitFor();
+        if (leaveYard) await page.goto('about:blank');
         await popup.getByRole('button', { name: choice, exact: true }).click();
         await popup.getByText('Authorization response received').waitFor();
         await popup.close();
@@ -307,6 +308,18 @@ try {
       assert.equal(await codeupLink.count(), 0);
       checks.push('Narrow calendars and review lists, reconnect and independent disconnect after reload');
       checks.push('Agent Yard desktop sidebar and page title, compact Yard label on mobile');
+      await page.goto(app.url + '/settings/feishu');
+      await signIn(connect, 'Allow', true);
+      const deadline = Date.now() + 5000;
+      let connected = false;
+      while (!connected && Date.now() < deadline) {
+        connected = (await (await fetch(app.url + '/api/feishu/status')).json()).state === 'connected';
+        if (!connected) await delay(100);
+      }
+      assert.equal(connected, true, 'Feishu must connect without a Yard tab requesting results');
+      await page.goto(app.url + '/settings/feishu');
+      await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
+      checks.push('Feishu completes on the server after the user leaves Yard and confirms in the verification tab');
       assert.deepEqual(errors, []);
       await writeFile(join(output, 'result.json'), JSON.stringify({ ok: true, checks }, null, 2));
       console.log(JSON.stringify({ ok: true, checks }));

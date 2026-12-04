@@ -636,7 +636,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         if (request.method !== 'GET' && !allowed(request, true)) {
           response.writeHead(403).end(); return;
         }
-        await feishu(request, response, url, path); return;
+        await feishu.handle(request, response, url, path); return;
       }
       if (path.startsWith('/api/codeup/')) {
         if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }
@@ -1487,7 +1487,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       prewarmedThreads.close();
       await plugins.close();
       clearInterval(reconnectControl);
-      await Promise.all([portForwarding.close(), developmentPreviews.close()]);
+      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close()]);
       await automations.close();
       await notifications.close();
       await iab?.close(); await windowsChrome?.close();

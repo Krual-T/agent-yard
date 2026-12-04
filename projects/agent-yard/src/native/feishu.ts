@@ -39,7 +39,7 @@ interface Connection {
   token: Token | null;
 }
 
-interface Attempt { id: string; deviceCode: string; expiresAt: number; intervalMs: number; nextPollAt: number }
+interface Attempt { id: string; deviceCode: string; expiresAt: number; intervalMs: number; nextPollAt: number; timer?: NodeJS.Timeout }
 type Json = Record<string, unknown>;
 const object = (value: unknown): Json => value && typeof value === 'object' ? value as Json : {};
 const string = (value: unknown) => typeof value === 'string' ? value : '';
@@ -133,6 +133,31 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     return result;
   }
   let attempt: Attempt | undefined;
+  let completed: { id: string; expiresAt: number; error?: FeishuError['kind'] } | undefined;
+  let closed = false;
+
+  function clearAuthorization() {
+    clearTimeout(attempt?.timer);
+    attempt = undefined;
+    completed = undefined;
+  }
+
+  function completeAuthorization(current: Attempt, error?: FeishuError['kind']) {
+    clearAuthorization();
+    completed = { id: current.id, expiresAt: Math.max(current.expiresAt, now() + 60_000), error };
+  }
+
+  function scheduleAuthorization(current: Attempt) {
+    clearTimeout(current.timer);
+    const delay = Math.max(0, Math.min(current.nextPollAt, current.expiresAt) - now());
+    // The settings page may be suspended or closed while the user is in Feishu.
+    current.timer = setTimeout(() => {
+      current.timer = undefined;
+      void serial(async () => {
+        if (attempt === current) await finishAuthorization(current.id);
+      }).catch(() => { /* The authorization result and diagnostics are recorded by finishAuthorization. */ });
+    }, delay).unref();
+  }
   const canRefresh = (token: Token | null) => Boolean(token?.refresh && (!token.refreshExpiresAt || token.refreshExpiresAt > now()));
 
   function status(): FeishuStatus {
@@ -253,8 +278,8 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
   }
 
   async function startAuthorization(): Promise<FeishuAuthorization> {
-    if (!configuration) throw new FeishuError('not-connected');
-    attempt = undefined;
+    if (!configuration || closed) throw new FeishuError('not-connected');
+    clearAuthorization();
     try {
       const result = await provider(accounts + '/oauth/v1/device_authorization', {
         method: 'POST',
@@ -272,6 +297,8 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
       const started = now();
       const intervalMs = interval * 1000;
       attempt = { id: opaque(), deviceCode, intervalMs, nextPollAt: started + intervalMs, expiresAt: started + Math.min(expiresIn, 600) * 1000 };
+      scheduleAuthorization(attempt);
+      console.info('[feishu] authorization started');
       return { id: attempt.id, url, retryAfterMs: intervalMs };
     } catch (error) {
       logAuthorizationFailure('device', error);
@@ -286,18 +313,26 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
   }
 
   async function finishAuthorization(id: unknown): Promise<FeishuAuthorizationResult> {
+    if (completed && completed.id === id && completed.expiresAt > now()) {
+      if (completed.error) throw new FeishuError(completed.error);
+      return { state: 'connected' };
+    }
     const current = attempt;
     if (!configuration || !current || current.id !== id) throw new FeishuError('expired');
     if (current.expiresAt <= now()) {
-      attempt = undefined;
-      throw new FeishuError('expired');
+      const error = new FeishuError('expired');
+      completeAuthorization(current, error.kind);
+      logAuthorizationFailure('device-token', error);
+      throw error;
     }
     const remaining = current.nextPollAt - now();
-    if (remaining > 0) return { state: 'pending', retryAfterMs: Math.min(remaining, current.expiresAt - now()) };
+    if (remaining > 0) {
+      if (!current.timer) scheduleAuthorization(current);
+      return { state: 'pending', retryAfterMs: Math.min(remaining, current.expiresAt - now()) };
+    }
     let stage = 'device-token';
     try {
       const result = await requestToken({ grant_type: deviceGrant, device_code: current.deviceCode }, true);
-      attempt = undefined;
       // Feishu can include scopes approved earlier for this app. Never use or store a broader token.
       let token: Token;
       if (hasExtraScopes(grantedScopes(result))) {
@@ -312,16 +347,19 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
       if (!name) throw new FeishuError('unavailable', { reason: 'missing-profile-name' });
       stage = 'storage';
       await save({ appId: configuration.appId, account: { name, avatar: avatarUrl(info.avatar_url) }, token });
+      completeAuthorization(current);
+      console.info('[feishu] authorization connected');
       return { state: 'connected' };
     } catch (error) {
       if (stage === 'device-token' && error instanceof FeishuError && (error.kind === 'pending' || error.kind === 'slow-down')) {
         if (error.kind === 'slow-down') current.intervalMs += 5000;
         const checked = now();
         current.nextPollAt = checked + current.intervalMs;
+        scheduleAuthorization(current);
         return { state: 'pending', retryAfterMs: Math.max(0, Math.min(current.intervalMs, current.expiresAt - checked)) };
       }
-      attempt = undefined;
-      if (!(error instanceof FeishuError && error.kind === 'denied')) logAuthorizationFailure(stage, error);
+      completeAuthorization(current, error instanceof FeishuError ? error.kind : 'unavailable');
+      logAuthorizationFailure(stage, error);
       throw error;
     }
   }
@@ -354,7 +392,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     } catch { response.writeHead(404).end(); }
   }
 
-  return async function handle(request: IncomingMessage, response: ServerResponse, url: URL, path: string) {
+  async function handle(request: IncomingMessage, response: ServerResponse, url: URL, path: string) {
     try {
       if (path === '/api/feishu/status' && request.method === 'GET') { json(response, 200, status()); return; }
       if (request.method === 'POST' || request.method === 'DELETE') {
@@ -368,11 +406,14 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         json(response, 200, await serial(() => finishAuthorization(request.headers['x-yard-feishu-attempt']))); return;
       }
       if (path === '/api/feishu/authorize' && request.method === 'DELETE') {
-        await serial(async () => { if (attempt?.id === request.headers['x-yard-feishu-attempt']) attempt = undefined; });
+        await serial(async () => {
+          const id = request.headers['x-yard-feishu-attempt'];
+          if (id && id === (attempt?.id ?? completed?.id)) clearAuthorization();
+        });
         json(response, 200, {}); return;
       }
       if (path === '/api/feishu/connection' && request.method === 'DELETE') {
-        await serial(async () => { attempt = undefined; await save(null); });
+        await serial(async () => { clearAuthorization(); await save(null); });
         json(response, 200, status()); return;
       }
       if (path === '/api/feishu/avatar' && request.method === 'GET') { await photo(response); return; }
@@ -389,5 +430,6 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
       const kind = error instanceof FeishuError ? error.kind : 'unavailable';
       json(response, kind === 'permissions' ? 403 : kind === 'unavailable' ? 502 : 409, { error: kind });
     }
-  };
+  }
+  return { handle, close: () => serial(async () => { closed = true; clearAuthorization(); }) };
 }
