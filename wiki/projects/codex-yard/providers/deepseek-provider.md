@@ -105,7 +105,7 @@ DeepSeek 上游使用官方原生 Responses API。[官方 Codex 接入指南](ht
 
 开发来源为本机 `Shaokun.Tang-ThinkPad` 的 LifeKernel `main`，Yard 模块在 `projects/codex-yard/`。运行所需 Codex CLI 实查为 `0.164.0`；页面使用固定资源 `26.1013.40934`。项目入口见 [Yard 记录](../../agent-task-workbench.md)。
 
-接入代码提交为 `52497e8f`，发布前的 `bb041e23` 将不可变缓存资源路径更新为 `/web-renderer-v18`，使浏览器加载新版供应商菜单；正式部署来源为 `9242ec6c`。供应商与目录由 [model-providers.ts](../../../../projects/codex-yard/src/native/model-providers.ts) 读取，切换由 [provider-routing.ts](../../../../projects/codex-yard/src/native/provider-routing.ts) 协调，二级菜单和 Settings 复用现有 React 与原生控件。配置与兼容说明见 [model-providers.md](../../../../projects/codex-yard/docs/model-providers.md)。本机已新增 `DeepSeek` 定义，原 `OpenAI` 默认供应商及 `gpt-6.1-sol` 模型保留。
+接入代码提交为 `52497e8f`，发布前的 `bb041e23` 将不可变缓存资源路径更新为 `/web-renderer-v18`，使浏览器加载新版供应商菜单；正式部署来源为 `9242ec6c`。供应商与目录由 [model-providers.ts](../../../../projects/agent-yard/src/native/model-providers.ts) 读取，切换由 [provider-routing.ts](../../../../projects/agent-yard/src/native/provider-routing.ts) 协调，二级菜单和 Settings 复用现有 React 与原生控件。配置与兼容说明见 [model-providers.md](../../../../projects/agent-yard/docs/model-providers.md)。本机已新增 `DeepSeek` 定义，原 `OpenAI` 默认供应商及 `gpt-6.1-sol` 模型保留。
 
 从实际安装的 CLI 生成 TypeScript 协议后，确认：
 
@@ -150,7 +150,7 @@ Key 位于 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend/.env` 的 `DEEPS
 
 ## 验证与回滚
 
-2026-11-18 在独立工作树通过 `npm ci --offline --ignore-scripts`、类型检查及全部 253 项测试；同步最新 main 的侧栏与会话恢复改动后，全部 255 项测试再次通过。既有模型设置界面验证也通过。新增[可复现界面脚本](../../../../projects/codex-yard/scripts/verify-model-providers.ts)使用临时 Codex 配置、真实 CLI `0.164.0`、两个回环 Responses 供应商和固定 UI `26.1013.40934`；通过 bwrap 隐藏 `/usr/lib/chatgpt`，验证不依赖 App 安装。
+2026-11-18 在独立工作树通过 `npm ci --offline --ignore-scripts`、类型检查及全部 253 项测试；同步最新 main 的侧栏与会话恢复改动后，全部 255 项测试再次通过。既有模型设置界面验证也通过。新增[可复现界面脚本](../../../../projects/agent-yard/scripts/verify-model-providers.ts)使用临时 Codex 配置、真实 CLI `0.164.0`、两个回环 Responses 供应商和固定 UI `26.1013.40934`；通过 bwrap 隐藏 `/usr/lib/chatgpt`，验证不依赖 App 安装。
 
 验收覆盖 Settings 读取与启停持久化、启用后即时刷新、同名模型独立路由、原对话往返历史、多客户端订阅、权限与 Plan 保留、DeepSeek Max 保存及手机菜单宽度。DATGS Key 经真实 DeepSeek V4 Pro 完成一次 `printf YARD_DEEPSEEK_TOOL_OK` 命令工具调用，并回传最终答案。仅使用合成输入和临时目录，没有操作私人会话。通过报告与截图保存在[本地验收目录](../../../../projects/codex-yard/.local/model-providers-20261118)。发布前缓存修复后的类型检查、全部255项测试与固定界面验收再次通过。
 

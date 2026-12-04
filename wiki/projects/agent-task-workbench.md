@@ -264,13 +264,13 @@ generated:
 
 # Agent Yard
 
-2026-12-04，本人将产品名改为 **Agent Yard**，此前曾用 Codex Yard 和 AgentWorkbench。源码仍在 `projects/codex-yard/`，正式实例的数据目录由 `AGENTS_DATA_DIR` 指定，沿用 `projects/agents-workbench/.local/`。
+2026-12-04，本人将产品名改为 **Agent Yard**，源码目录同步改为 `projects/agent-yard/`，此前曾用 Codex Yard 和 AgentWorkbench。正式实例的数据目录由 `AGENTS_DATA_DIR` 指定，沿用 `projects/agents-workbench/.local/`。
 
-**产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/codex-yard/README.zh-CN.md)和[模块AGENTS](../../projects/codex-yard/AGENTS.md)。
+**产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/agent-yard/README.zh-CN.md)和[模块AGENTS](../../projects/agent-yard/AGENTS.md)。
 
-**界面独立实现与原版对齐（2026-11-28本人明确）：Yard 须同时做到无需安装或运行桌面 App、不依赖 `vendor/codex-app/`，且界面样式与原版 Codex App 1:1 对齐。** 原版用于对照；Yard 的界面构建、启动和日常使用不能依赖该快照或换路径保存的同一套旧界面。[项目开发约定](../../projects/codex-yard/AGENTS.md)定义验收条件。本地 `fd1e6cbb` 将代码高亮、Mermaid 和 KaTeX（含样式及字体）换成独立依赖；`0955fef4` 用独立的 ELK 布局和 Yard 的 TypeScript 样式对齐两节点流程图，对照 Codex App 26.1013.40934，在统一画布位置和底色后，1440px 浅色与 390px 深色均为 0 像素差异。`72fc4fb1` 对齐对话内 240px 透明画布与居中图形，自建浮动菜单并复用 Yard 图片预览，支持复制源码、导出 PNG、展开缩放。390px 深色默认图块截图还有 526 / 81,458 像素不同；1440px 浅色消息列宽为 Yard 736px、原版 691px。整套界面尚未通过 1:1 验收，未部署，其余旧包依赖见[依赖说明](../../projects/codex-yard/THIRD_PARTY.md)。
+**界面独立实现与原版对齐（2026-11-28本人明确）：Yard 须同时做到无需安装或运行桌面 App、不依赖 `vendor/codex-app/`，且界面样式与原版 Codex App 1:1 对齐。** 原版用于对照；Yard 的界面构建、启动和日常使用不能依赖该快照或换路径保存的同一套旧界面。[项目开发约定](../../projects/agent-yard/AGENTS.md)定义验收条件。本地 `fd1e6cbb` 将代码高亮、Mermaid 和 KaTeX（含样式及字体）换成独立依赖；`0955fef4` 用独立的 ELK 布局和 Yard 的 TypeScript 样式对齐两节点流程图，对照 Codex App 26.1013.40934，在统一画布位置和底色后，1440px 浅色与 390px 深色均为 0 像素差异。`72fc4fb1` 对齐对话内 240px 透明画布与居中图形，自建浮动菜单并复用 Yard 图片预览，支持复制源码、导出 PNG、展开缩放。390px 深色默认图块截图还有 526 / 81,458 像素不同；1440px 浅色消息列宽为 Yard 736px、原版 691px。整套界面尚未通过 1:1 验收，未部署，其余旧包依赖见[依赖说明](../../projects/agent-yard/THIRD_PARTY.md)。
 
-2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；开发在 DT-Home 进行，并要求沿用原工具和多个原始 Skill 的名称、优先复制现成程序。当前本机实现复制原版 `node_repl`、Sky 及其 Linux 助手，保留原 MCP 名称、描述和参数；文件插件拆回 `documents:documents`、`pdf:pdf`、`spreadsheets:Spreadsheets`、`presentations:Presentations`、`template-creator:template-creator`，保留原脚本并增加独立运行时接入段落。原版 Computer Use 通过 `node_repl` 中的 `@oai/sky` 提供。原 Browser/Chrome 包也已复制；标题继续用已有整理插件，通知沿用 Yard Web Push。[接入、迁移和回退说明](../../projects/codex-yard/docs/standalone-plugins.md)。
+2026-11-21，本人再次明确：缺少独立实现的能力应开发，已有能力的接入问题应写好 README；开发在 DT-Home 进行，并要求沿用原工具和多个原始 Skill 的名称、优先复制现成程序。当前本机实现复制原版 `node_repl`、Sky 及其 Linux 助手，保留原 MCP 名称、描述和参数；文件插件拆回 `documents:documents`、`pdf:pdf`、`spreadsheets:Spreadsheets`、`presentations:Presentations`、`template-creator:template-creator`，保留原脚本并增加独立运行时接入段落。原版 Computer Use 通过 `node_repl` 中的 `@oai/sky` 提供。原 Browser/Chrome 包也已复制；标题继续用已有整理插件，通知沿用 Yard Web Push。[接入、迁移和回退说明](../../projects/agent-yard/docs/standalone-plugins.md)。
 
 Yard 复用共享后端，在本地新建、派生、计划任务和冷恢复时读取目标目录的有效配置，按会话选择独立运行时及已安装原名插件，保留禁用、必需、审批和超时设置。启动过程不改全局 `config.toml`。原生安装会启用包；若只供 Yard 使用，先人工审核所需Hooks，再将新包设为全局默认关闭。会话开关使用原生嵌套 `plugins` 表；Yard 从原生插件详情取得Skill元数据，校对源码与缓存后使用实际安装路径，按原生User/SessionFlags层保留个人禁用设置。已经加载的会话沿用现有工具；双客户端竞争冷恢复时以先加载的配置为准，采用新工具应新建或派生。旧 `yard-*` 包退出新市场目录，源码保留给既有安装。
 
@@ -318,13 +318,13 @@ Yard 复用共享后端，在本地新建、派生、计划任务和冷恢复时
 
 首版于11月13日完成实现与隔离验收，随后按本人“更新正式服务”的指令上线。来源与接收端复用“设置 → 连接”里的SSH配置；浏览器首次手动关联“本设备”，首版新增规则默认使用该接收端。规则包含服务地址、服务端口和接收设备本地端口，提供保存、启停、编辑、删除、复制地址及打开网页。Yard运行主机也可显式选择。
 
-Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设备的回环地址监听。私钥保留在Yard；接收设备需运行SSH服务并授权Yard登录，两端都需能从Yard访问，无需安装Codex或Node。支持TCP；关闭网页继续运行，SSH断开后手动重连；Yard重启保留规则并停止转发，需要手动启动。修改SSH配置会停止相关转发。[使用与依赖](../../projects/codex-yard/README.zh-CN.md#端口转发)
+Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设备的回环地址监听。私钥保留在Yard；接收设备需运行SSH服务并授权Yard登录，两端都需能从Yard访问，无需安装Codex或Node。支持TCP；关闭网页继续运行，SSH断开后手动重连；Yard重启保留规则并停止转发，需要手动启动。修改SSH配置会停止相关转发。[使用与依赖](../../projects/agent-yard/README.zh-CN.md#端口转发)
 
 2026-11-16 17:27复查：小新“蓝藻标注”规则曾报 `remote port forwarding failed for listen port 7860`，失败发生在 `xiaoxin-wsl` 接收端申请监听时。通过Yard启动原规则后恢复，来源、WSL及Windows自身的 `127.0.0.1:7860` 均返回HTTP 200，规则配置保持原值。排查期间另有任务更新Yard网页服务，更新后已再次核对规则为运行中；Pad6规则仍为停止。故障时阻止监听的进程或条件未被捕获，旧SSH隧道残留仅作为待核实推测。[排查结果](../../projects/codex-yard/.local/forwarding-diagnosis-20261116/result.json)
 
 验证包含216项普通测试、实际CLI 0.164.0与临时OpenSSH服务下的电脑和平板尺寸界面；Yard进程看不到Codex App安装目录，页面异常与外部模型请求均为0。真实Pad6也已通过：来源为本机临时HTTP服务，Pad6通过自己的 `127.0.0.1` 端口读到标记，停止后端口释放；未更改平板配置或保留测试转发。[验收结果](../../projects/codex-yard/.local/port-forwarding-20261113/result.json)及[Pad6结果](../../projects/codex-yard/.local/port-forwarding-20261113/pad6.json)。设备与访问身份沿用[设备与访问](../infrastructure/devices-and-access.md)。
 
-2026-11-17，本人要求优化转发面板并按客户端机器筛选，补充“删掉不必要的小字，用布局解释内容”，随后指出层级和按钮过多。源码 `88526475` 已改成单层列表，以“来源 → 接收设备”呈现路径；每条规则只露出启停、打开与“⋯”，编辑、复制地址和删除收进更多菜单，本设备关联和SSH管理折叠在“设备设置”。默认显示本设备规则，可查看全部或指定接收设备；未关联时显示全部，新增规则默认使用当前筛选的接收端。每条规则仍仅在指定接收设备开放端口。类型检查、240项普通测试，以及隐藏App安装目录后真实CLI `0.164.0`、临时OpenSSH和1440/800/390px界面验收通过，页面异常与模型请求均为0。[使用说明](../../projects/codex-yard/README.zh-CN.md#端口转发)、[验收与预览](../../projects/codex-yard/.local/forwarding-flat-list-20261117/result.json)。
+2026-11-17，本人要求优化转发面板并按客户端机器筛选，补充“删掉不必要的小字，用布局解释内容”，随后指出层级和按钮过多。源码 `88526475` 已改成单层列表，以“来源 → 接收设备”呈现路径；每条规则只露出启停、打开与“⋯”，编辑、复制地址和删除收进更多菜单，本设备关联和SSH管理折叠在“设备设置”。默认显示本设备规则，可查看全部或指定接收设备；未关联时显示全部，新增规则默认使用当前筛选的接收端。每条规则仍仅在指定接收设备开放端口。类型检查、240项普通测试，以及隐藏App安装目录后真实CLI `0.164.0`、临时OpenSSH和1440/800/390px界面验收通过，页面异常与模型请求均为0。[使用说明](../../projects/agent-yard/README.zh-CN.md#端口转发)、[验收与预览](../../projects/codex-yard/.local/forwarding-flat-list-20261117/result.json)。
 
 本人随后要求“更新”，16:56正式8765已发布本次验收来源 `3ce87760`，网页进程为 `1576475`。共享CLI后端进程 `1870678`、固定数据目录和通知订阅保留；小新“蓝藻标注”转发已恢复，接收端 `127.0.0.1:7860` 返回HTTP 200，Pad6规则保持停止。部署脚本首次因中文构建转义误判而自动回退，修正检查后发布成功；旧源码保留供回滚。HTTP、HTTPS及14项脚本资源请求正常，线上验证了全部设备、指定接收端、本设备关联、更多菜单及1440/800/390px布局，页面异常为0。刷新Yard即可使用。[部署记录](../../projects/codex-yard/.local/forwarding-flat-list-20261117/deployment/deployment-result.json)、[线上验收](../../projects/codex-yard/.local/forwarding-flat-list-20261117/deployment/online-result.json)。
 
@@ -332,17 +332,17 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 本人要求电脑与Pad的Yard任务通知统一通过浏览器实现，并同意接入关闭网页后仍可接收的Web Push；Pad设备沿用已确认的安卓Pad6。
 
-已完成并上线浏览器通知：每台设备、每个浏览器分别手动允许权限，支持任务完成、执行失败、等待审批或回答三类提醒，点击通知回到对应对话。Yard常驻服务负责观察本机、SSH和定时任务，网页关闭后继续；浏览器通过Service Worker显示通知。设置可关闭本设备通知、选择类别及发送测试通知。跨设备访问需HTTPS，公网推送服务连通性和系统后台设置会影响接收。[使用与实现说明](../../projects/codex-yard/docs/browser-notifications.md)
+已完成并上线浏览器通知：每台设备、每个浏览器分别手动允许权限，支持任务完成、执行失败、等待审批或回答三类提醒，点击通知回到对应对话。Yard常驻服务负责观察本机、SSH和定时任务，网页关闭后继续；浏览器通过Service Worker显示通知。设置可关闭本设备通知、选择类别及发送测试通知。跨设备访问需HTTPS，公网推送服务连通性和系统后台设置会影响接收。[使用与实现说明](../../projects/agent-yard/docs/browser-notifications.md)
 
 类型检查与224项普通测试通过；从干净Git源码导出、屏蔽 `/usr/lib/chatgpt` 和 `/opt` 后，真实CLI `0.164.0` 和固定UI `26.1013.40934` 的隔离浏览器验证了开启、测试、类别保存、关闭与重新开启、平板布局，以及关闭全部Yard页面后的任务完成通知。测试使用本地加密接收端和Chromium推送注入，实体设备的公网通知接收需分别开启权限后测试。[私人验收结果](../../projects/codex-yard/.local/browser-notifications-20261116/result.json)。11月16日已按本人要求上线，部署与网络配置见下一节。
 
 本人随后反馈通知“可以了”，并建议复用Settings里已有的Notifications。源码已将设备启停、三类提醒与测试按钮统一接入 **Settings → General → Notifications（设置 → 常规 → 通知）**，复用原版设置行、开关和按钮，移除额外的“浏览器通知”菜单与独立弹窗；已开启的设备订阅继续保留。此次整合通过类型检查、226项普通测试，以及干净源码、无App安装环境下真实CLI `0.164.0`与固定UI `26.1013.40934`的完整界面验收：包含刷新后订阅和类别保留、800px平板布局、开启/测试/关闭/重新开启，以及全部Yard网页关闭后的实际通知显示，页面异常为0。[整合验收结果](../../projects/codex-yard/.local/notifications-settings-20261116/standalone/result.json)。**已按本人“更新”指令上线，刷新Yard后从上述Settings通知栏进入。**
 
-2026-11-17，本人反馈电脑点击通知会刷新 Yard，希望直接切到目标对话。源码 `8e01a70b` 已将点击处理改为优先聚焦已有顶层 Yard 页面，通过 Service Worker 消息复用原 `navigate-to-route`；页面尚在启动时排队，未打开 Yard 时新开目标地址。升级前的旧页面未响应消息时保留一次整页加载兼容。类型检查与237项普通测试通过；从干净Git源码导出、隐藏 `/usr/lib/chatgpt` 和 `/opt` 后，以真实CLI `0.164.0`、固定UI `26.1013.40934`及隔离Linux通知服务驱动系统点击，验证目标对话切换、重复点击、往返后中文草稿保留、主页面加载与宿主重连均为0，以及关闭全部Yard页面后重开目标对话；页面异常为0。[实现说明](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/notification-navigation-20261117/standalone/result.json)。
+2026-11-17，本人反馈电脑点击通知会刷新 Yard，希望直接切到目标对话。源码 `8e01a70b` 已将点击处理改为优先聚焦已有顶层 Yard 页面，通过 Service Worker 消息复用原 `navigate-to-route`；页面尚在启动时排队，未打开 Yard 时新开目标地址。升级前的旧页面未响应消息时保留一次整页加载兼容。类型检查与237项普通测试通过；从干净Git源码导出、隐藏 `/usr/lib/chatgpt` 和 `/opt` 后，以真实CLI `0.164.0`、固定UI `26.1013.40934`及隔离Linux通知服务驱动系统点击，验证目标对话切换、重复点击、往返后中文草稿保留、主页面加载与宿主重连均为0，以及关闭全部Yard页面后重开目标对话；页面异常为0。[实现说明](../../projects/agent-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/notification-navigation-20261117/standalone/result.json)。
 
 本人随后要求“更新”。核对发现正式服务12:19部署的 `1e9798fe` 已包含此次通知修复，运行文件与已合入 `main` 的修复一致。13:01使用独立浏览器、隔离Linux通知服务和隐藏App安装目录的环境复验正式HTTPS：系统通知点击能在已有页面往返切换两条对话，重复点击和两边未发送的中文草稿均保留；整页请求、宿主重连和页面异常均为0。关闭全部Yard页面后，通知能新开目标对话。HTTP与HTTPS均提供新版脚本；原设备订阅保留，小新“蓝藻标注”转发仍在运行。此次复验无需再次重启正式服务，用户刷新Yard一次即可加载新版。[线上验收](../../projects/codex-yard/.local/notification-navigation-20261117/online/result.json)。
 
-2026-11-18，本人确认 Pad Chrome 的设置与通知恢复后，补充反馈等待输入事件缺少提醒。排查确认 `request_user_input_async` 产生带 `questions`、`delivery: async` 的消息，线程保持运行且没有阻塞输入标记，原观察器漏掉了这类事件。源码已补接每条提问消息的提醒，并在关闭网页后增量补查；重复事件与重启保持去重，补查跳过问题均已回答的卡片，提醒类别仍由设备设置控制。类型检查与259项测试（并发2）通过；干净Git源码且隐藏App安装目录后，真实CLI `0.164.0`、固定UI `26.1013.40934` 验证了来源连接及全部网页关闭后的异步提问通知，页面异常为0。[实现与使用](../../projects/codex-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json)。正式8765尚未部署这次修复。
+2026-11-18，本人确认 Pad Chrome 的设置与通知恢复后，补充反馈等待输入事件缺少提醒。排查确认 `request_user_input_async` 产生带 `questions`、`delivery: async` 的消息，线程保持运行且没有阻塞输入标记，原观察器漏掉了这类事件。源码已补接每条提问消息的提醒，并在关闭网页后增量补查；重复事件与重启保持去重，补查跳过问题均已回答的卡片，提醒类别仍由设备设置控制。类型检查与259项测试（并发2）通过；干净Git源码且隐藏App安装目录后，真实CLI `0.164.0`、固定UI `26.1013.40934` 验证了来源连接及全部网页关闭后的异步提问通知，页面异常为0。[实现与使用](../../projects/agent-yard/docs/browser-notifications.md)、[独立验收](../../projects/codex-yard/.local/pad-settings-notifications-20261118/standalone/result.json)。正式8765尚未部署这次修复。
 
 ### Pad 静音横幅（2026-11-18）
 
@@ -378,7 +378,7 @@ Yard后台连接来源机器并中转流量，通过SSH反向转发在接收设�
 
 正式8765已启用Yard常驻服务提供的独立调度，接管日、周、月、年复盘；浏览器和Codex App关闭时仍可执行，机器与Yard服务需要保持运行。切换、运行记录及验证范围见[独立定时任务](codex-yard/independent-scheduling.md)。
 
-触屏键盘与气泡、手动compact、归档及远程项目可见性的处理统一见[11月交互与宿主修复](codex-yard/interaction-fixes-2026-11.md)。原版界面的宿主接口覆盖以[项目覆盖记录](../../projects/codex-yard/docs/host-interface-coverage.md)为准。
+触屏键盘与气泡、手动compact、归档及远程项目可见性的处理统一见[11月交互与宿主修复](codex-yard/interaction-fixes-2026-11.md)。原版界面的宿主接口覆盖以[项目覆盖记录](../../projects/agent-yard/docs/host-interface-coverage.md)为准。
 
 ## 专题与历史
 

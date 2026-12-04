@@ -68,8 +68,8 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 运行实例 PID 1342187 的工作目录为 `projects/codex-yard/.local/hook-stats-parity-20261125/deployment/next-source`，核对过的会话、流、传输及服务端相关源码与项目源码一致。
 
-- [`conversation.tsx`](../../../projects/codex-yard/src/workspace/conversation.tsx) 进入对话时调用 `stream.resume(resumeThread)`；[`host.ts`](../../../projects/codex-yard/src/workspace/host.ts) 的 `resumeThread` 发送 `thread/resume`，为当前连接订阅该会话。
-- 对话组件清理时调用的 `unsubscribe()` 是 `onConversationHistoryChanged` 返回的本地事件取消函数；[`turn-stream.ts`](../../../projects/codex-yard/src/workspace/turn-stream.ts) 的 `disconnect()` 只移除浏览器消息监听并取消动画帧。此处缺少 `thread/unsubscribe`，切换到其他对话后，原会话的后端订阅继续存在。
+- [`conversation.tsx`](../../../projects/agent-yard/src/workspace/conversation.tsx) 进入对话时调用 `stream.resume(resumeThread)`；[`host.ts`](../../../projects/agent-yard/src/workspace/host.ts) 的 `resumeThread` 发送 `thread/resume`，为当前连接订阅该会话。
+- 对话组件清理时调用的 `unsubscribe()` 是 `onConversationHistoryChanged` 返回的本地事件取消函数；[`turn-stream.ts`](../../../projects/agent-yard/src/workspace/turn-stream.ts) 的 `disconnect()` 只移除浏览器消息监听并取消动画帧。此处缺少 `thread/unsubscribe`，切换到其他对话后，原会话的后端订阅继续存在。
 - 项目中另有切换模型供应商时的取消订阅逻辑；该分支与页面切换清理分开，且当前后端版本会拒绝跨供应商原地切换。浏览器 WebSocket 真正关闭时服务端会关闭对应 Codex 连接，浏览器内切换对话继续复用连接。
 - 只读统计一轮得到后端加载 43 个会话，其中 38 个为空闲，26 个空闲会话超过 24 小时未更新。统计只保留数量与状态，没有保存会话 ID、名称或正文。`mcp_connection_sharing=false`、`mcp_lazy_stdio_startup=false`，会话工具连接的保留会增加资源占用。
 
@@ -87,7 +87,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 ### 原版 App 的两层回收策略
 
-16:09 继续核对[原始 App 快照](../../../projects/codex-yard/vendor/codex-app/README.md)，版本为 **26.1013.40934**。[打包代码](../../../projects/codex-yard/vendor/codex-app/26.1013.40934/webview/assets/app-initial-a68277f60b93.js)第 1776 行的 `O9t` 类负责空闲订阅回收，第 1830 行创建该管理器并将对话视图的引用计数变化接入。以下来自对原始 JavaScript 的定向静态查阅；本轮未执行原版 App 的交互场景，未将该快照的参数外推到其他版本。
+16:09 继续核对[原始 App 快照](../../../projects/agent-yard/vendor/codex-app/README.md)，版本为 **26.1013.40934**。[打包代码](../../../projects/agent-yard/vendor/codex-app/26.1013.40934/webview/assets/app-initial-a68277f60b93.js)第 1776 行的 `O9t` 类负责空闲订阅回收，第 1830 行创建该管理器并将对话视图的引用计数变化接入。以下来自对原始 JavaScript 的定向静态查阅；本轮未执行原版 App 的交互场景，未将该快照的参数外推到其他版本。
 
 - **订阅层：** `thread/resume` 等操作建立当前客户端连接与会话的实时事件订阅；`thread/unsubscribe` 移除这一连接的订阅。正常持久对话的磁盘历史保留，再次打开可重新加载。任务执行状态与订阅关系分别管理。
 - **App 客户端层：** 无活跃视图、没有其他跟随窗口依赖、由本窗口持有事件流的可回收会话进入空闲跟踪。普通空闲候选最多保留 **10 个**（`D9t=10`），超过时按最早进入空闲的顺序取消订阅；候选空闲达到 **3 小时**（`T9t=108e5` 毫秒）也取消订阅。正在运行、存在未完成发送等需要保留的会话被排除。取消失败约 **15 秒**后重试。取消成功会将本地状态改为 `needs_resume`，并在符合条件时释放前端历史缓存。
@@ -147,7 +147,7 @@ ThinkPad 多次发生全机内存耗尽，OOM 事件随后触发 `ssh.service` �
 
 ## 已部署的订阅修复
 
-汤少坤确认按前述原版策略修改后，完成实现提交 `8c2859f0` 和验证提交 `d7c6a9a3`，通过 `f25442fb` 集成到本地 `main`。[订阅管理器](../../../projects/codex-yard/src/workspace/thread-subscriptions.ts)复用 Yard 的请求通道；[会话视图](../../../projects/codex-yard/src/workspace/conversation.tsx)通过引用计数申明依赖，[流连接](../../../projects/codex-yard/src/workspace/turn-stream.ts)在退出后清除旧 attachment，保证再次打开会重新订阅。
+汤少坤确认按前述原版策略修改后，完成实现提交 `8c2859f0` 和验证提交 `d7c6a9a3`，通过 `f25442fb` 集成到本地 `main`。[订阅管理器](../../../projects/agent-yard/src/workspace/thread-subscriptions.ts)复用 Yard 的请求通道；[会话视图](../../../projects/agent-yard/src/workspace/conversation.tsx)通过引用计数申明依赖，[流连接](../../../projects/agent-yard/src/workspace/turn-stream.ts)在退出后清除旧 attachment，保证再次打开会重新订阅。
 
 | 条件 | 实现后的处理 |
 | --- | --- |

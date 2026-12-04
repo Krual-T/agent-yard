@@ -192,7 +192,7 @@ generated:
 
 在屏蔽 `/usr/lib/chatgpt` 和个人 `.codex` 的独立环境中，类型检查、构建与561项测试全部通过。真实 CLI `0.169.1` 和 `0.172.0` 的 React 工作区，以及 `0.169.1` 的固定参考界面均通过生命周期验收：18次侧聊模型请求保留身份与边界；首条消息标题、模型发出改名调用、关闭重开、嵌套侧聊后台改名及后端重启后再次改名均通过。首发失败重试保留用户改名的界面检查也通过。模型响应来自本机脚本化 Responses 服务，验证范围为协议、指令到达与界面生命周期；真实模型的遵循体验在实际使用中检查。
 
-实现提交 `2869e92c` 已通过 `1cf6b455` 集成到本地 `main`，验收产物见来源 `native-sidechat-verification-20261126`。使用与复现入口见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。
+实现提交 `2869e92c` 已通过 `1cf6b455` 集成到本地 `main`，验收产物见来源 `native-sidechat-verification-20261126`。使用与复现入口见[项目说明](../../../projects/agent-yard/docs/sidechat-threads.md)。
 
 **2026-11-26 10:41，本人要求部署后，正式8765从 `49f0f2fb` 更新为 `c318fc79`，网页服务PID为1852429。刷新页面后，新建侧聊按上述身份与命名流程运行；已有侧聊没有批量补写或改名。** 共享App Server PID 2220244、CLI `0.169.1` 保持运行，4个定时任务配置及24条运行记录保持一致，2台设备的通知密钥和订阅保留，3条原有转发规则均保持停止。本机HTTP与正式HTTPS的12项静态资源检查通过，发布源目录和回退入口记录在来源 `native-sidechat-deployment-20261126`。
 
@@ -256,7 +256,7 @@ generated:
 
 同步主分支的首屏图标与预热生命周期修复后，`f2c74b2b` 的干净归档再次通过类型检查、345 项测试和全部侧边对话流程。[完整证据](../../../projects/codex-yard/.local/sidechat-threads-20261118/verification.json)与[重启恢复后的界面](../../../projects/codex-yard/.local/sidechat-threads-20261118/merged-sidechat/05-restarted.png)保存在忽略目录。
 
-实现与命令见[项目说明](../../../projects/codex-yard/docs/sidechat-threads.md)。
+实现与命令见[项目说明](../../../projects/agent-yard/docs/sidechat-threads.md)。
 
 ## 首版部署（2026-11-18 13:54）
 

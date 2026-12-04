@@ -162,7 +162,7 @@ sources:
 
 正式 HTTP 明色桌面和 HTTPS 暗色触控模拟均从 Files 打开真实 Markdown 文件，完成相对 HTML 引用、按钮与滑杆、源码往返、展开关闭、重新打开后状态恢复及 402px 无横向溢出检查，共 12 项通过，页面异常、控制台错误和本站资源失败均为 0。交互值从默认 `20` 经按钮变为 `30`，滑杆设为 `7` 后显示 `70`，切换和重开后保留 `70`，窄屏再次操作变为 `80`。本次验收使用隔离浏览器，未发送模型请求；首次测试因文件浏览器隐藏 `.local` 而停在目录选择，已将夹具移至可见的 `tmp` 目录完成验收。发布首次尝试在停服前因健康请求连接关闭而退出，补充有限重试后完成切换。
 
-本轮已交付到 LifeKernel 本地 `main` 并部署本机。用法见[项目说明](../../../projects/codex-yard/README.zh-CN.md)，截图、原触发条件复现、验收日志、发布及回退来源见[交付目录](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/)；正式页面验证见[线上结果](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/deployment/live-smoke.json)。
+本轮已交付到 LifeKernel 本地 `main` 并部署本机。用法见[项目说明](../../../projects/agent-yard/README.zh-CN.md)，截图、原触发条件复现、验收日志、发布及回退来源见[交付目录](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/)；正式页面验证见[线上结果](../../../projects/codex-yard/.local/markdown-html-embeds-20261125/deployment/live-smoke.json)。
 
 ## 带行号的 Markdown 链接切预览仍显示源码（2026-11-25，已部署本机）
 
@@ -225,7 +225,7 @@ sources:
 
 根因集中在React迁移后的渲染入口：消息先经简化规则判断是否使用Markdown，省略首尾竖线的合法表格、部分标题、实体与转义会落入纯文本分支；代码块缺少Mermaid和HTML/SVG预览；文件预览把Markdown一律显示为源码；自有表格样式覆盖了原版字号、间距和列对齐。旧版和原先新版都能逐行显示带首尾竖线的标准表格，问题范围应按具体语法与入口判断。
 
-修复后，对话和Markdown文件共用解析与渲染组件。表格随表头和数据行到达而更新；Mermaid在围栏闭合后绘制，跟随明暗主题变化。文件和代码预览可切换源码，已打开的HTML页面保留交互状态。扩展排查同时修复了数学公式及本地字体、任务复选框、实体与换行、SVG附件和Markdown图片的文档目录及主机路由。实现与复验命令见项目[文件预览说明](../../../projects/codex-yard/README.md#file-previews)和[贡献指南](../../../projects/codex-yard/CONTRIBUTING.md)。
+修复后，对话和Markdown文件共用解析与渲染组件。表格随表头和数据行到达而更新；Mermaid在围栏闭合后绘制，跟随明暗主题变化。文件和代码预览可切换源码，已打开的HTML页面保留交互状态。扩展排查同时修复了数学公式及本地字体、任务复选框、实体与换行、SVG附件和Markdown图片的文档目录及主机路由。实现与复验命令见项目[文件预览说明](../../../projects/agent-yard/README.md#file-previews)和[贡献指南](../../../projects/agent-yard/CONTRIBUTING.md)。
 
 扩展排查发现的Office/PDF和特殊可视化引用也已接入React工作区。附件、产物链接和文件浏览器统一打开`.docx`、`.xlsx`、`.pptx`和PDF只读预览，并保留下载入口；PDF支持页码、缩放和文本选择，Word页面在窄栏按原版版式缩放。Excel与幻灯片复用仓库内固定版本的原版面板，Word与PDF复用同一批原版文档引擎。它们随源码独立运行。
 

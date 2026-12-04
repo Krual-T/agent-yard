@@ -99,7 +99,7 @@ flowchart TD
 
 输入分别记录是否投递、是否进入会话历史，以及随后是否产生报告或结束 turn。重启会保留未消费输入并附恢复提示，提醒执行器先核对已有外部操作。`ready` 表示成果可评审；关联 PR 尚未满足结束条件时，Ticket 会继续保留。[Assignments](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/assignments.ts)、[执行说明](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/003-execution.md)
 
-Yard 适配时还有一项具体约束：现有调度器对写入结果未知保存 `uncertain`，并通过原消息身份查找执行结果。新的编排必须继续处理这种不确定状态，不能因队列重试而重复发送启动请求。[现有调度恢复](../../../projects/codex-yard/docs/scheduled-tasks.md)
+Yard 适配时还有一项具体约束：现有调度器对写入结果未知保存 `uncertain`，并通过原消息身份查找执行结果。新的编排必须继续处理这种不确定状态，不能因队列重试而重复发送启动请求。[现有调度恢复](../../../projects/agent-yard/docs/scheduled-tasks.md)
 
 ## 设计文章与公开原型的差距
 
@@ -156,7 +156,7 @@ Router 单层压测使用真实模型与模拟 Worker；候选到达率约从每
 | 定时运行 | 独立任务库、到期调度与恢复 | 监测任务是否推进的控制循环及其权限 |
 | 跨任务连续性 | 可读取持久会话历史 | Router、任务关联、订阅及按引用找回上下文 |
 
-依据为 [Yard README](../../../projects/codex-yard/README.md)、[调度源码](../../../projects/codex-yard/src/native/automations.ts)、[主机目录](../../../projects/codex-yard/src/native/hosts.ts)、[通知观察器](../../../projects/codex-yard/src/native/notifications.ts)。本轮未发现 Yard 项目自有源码已经实现上述通用 Ticket 与订阅编排。
+依据为 [Yard README](../../../projects/agent-yard/README.md)、[调度源码](../../../projects/agent-yard/src/native/automations.ts)、[主机目录](../../../projects/agent-yard/src/native/hosts.ts)、[通知观察器](../../../projects/agent-yard/src/native/notifications.ts)。本轮未发现 Yard 项目自有源码已经实现上述通用 Ticket 与订阅编排。
 
 **建议复用 DS 的领域核心及 Router/Worker 协作语义，再用 Yard 的现有 Codex 连接实现宿主适配。** 原型 `src/core/` 共 15 个 TypeScript 文件、2,088 行；内部导入和 Node 内置模块即可加载。本轮回放已验证这一层能在无 DSH 环境运行。角色提示词、研判/订阅/报告/回复工具与资源读取仍需一并适配，并以完整协作闭环验收。[核心入口](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/index.ts)、[端口定义](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/ports.ts)
 

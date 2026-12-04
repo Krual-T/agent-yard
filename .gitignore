@@ -65,9 +65,9 @@ projects/agents-workbench/.local/
 projects/agents-workbench/test-results/
 projects/agents-workbench/public/assets/
 
-# Codex Yard is maintained as LifeKernel source; its own .gitignore owns runtime exclusions.
-!projects/codex-yard/
-!projects/codex-yard/**
+# Agent Yard is maintained as LifeKernel source; its own .gitignore owns runtime exclusions.
+!projects/agent-yard/
+!projects/agent-yard/**
 
 # Module-owned build artifacts. DSH profiles reference this directory directly.
 dsh-extensions/.artifacts/

@@ -11,7 +11,7 @@
 | DARPA | `fayu-dev-tsk` | `/home/tsk/projects/darpa_fullstack` | `remotes/fayu-dev-tsk/darpa_fullstack` | `main` | `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/AGENTS.md`（后端另读 `darpa_backend/AGENTS.md`） |
 | 蓝藻水华 (`cyanobacteria_mae`) | `hhu-lab-3090-tsk` | `/home/tsk/projects/cyanobacteria_mae` | `remotes/hhu-lab-3090-tsk/cyanobacteria_mae` | `main` | `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_mae/AGENTS.md` |
 | 蓝藻业务平台 (`cyanobacteria_platform`) | `hhu-lab-3090-tsk` | `/home/tsk/projects/cyanobacteria_platform` | `remotes/hhu-lab-3090-tsk/cyanobacteria_platform` | `main` | `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_platform/AGENTS.md` |
-| Agent Yard | 本机 (ThinkPad) | `projects/codex-yard` | — | `main` | `projects/codex-yard/AGENTS.md` |
+| Agent Yard | 本机 (ThinkPad) | `projects/agent-yard` | — | `main` | `projects/agent-yard/AGENTS.md` |
 
 > 新增或停用活跃项目时，只更新本表和 `scripts/devices/mounts.tsv`。
 

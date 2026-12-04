@@ -233,7 +233,7 @@ generated:
 
 该轮列表条目约6.97秒进入DOM，绘制探针在7.46秒完成；热启动第1轮对应3.41秒与3.76秒。冷启动首屏前累计长任务约5.18秒，热启动约2.13秒。CPU采样集中在原版主应用初始化和React/Jotai路径。
 
-本人随后追问初始化为何耗时。沿CPU采样回读正式服务返回的应用模块，确认[入口的application.Ag](../../../projects/codex-yard/src/native/browser-entry.ts:89)对应固定模块的 `CRu`：该调用树在首轮采样中累计约1.93秒，递归进入路由、根组件和工作区相关初始化。根组件初始化段 `uLu` 的源码包含175个零参数调用，体现其较宽的依赖范围；这个静态数量不等于175个组件实际挂载。共享模块采样还覆盖Zod结构创建。开始渲染后，采样明确出现 `runRecentConversationRefresh`、`notifyAnyConversationCallbacks`、`notifyHostField`、Jotai派生状态读取，以及输入框挂载与尺寸检查。列表、连接和配置更新因此会继续产生订阅和渲染工作。首轮浏览器指标中的LayoutDuration约0.077秒、RecalcStyleDuration约0.258秒，JavaScript堆约247 MB；这些指标和调用树支持优先减少首屏模块与状态工作。上述调用树采样包含子调用，时间不可相加；具体模块是否可延后仍需逐个验证。补充提取保存在[initialization-analysis.json](../../../projects/codex-yard/.local/sidebar-startup-20261117/initialization-analysis.json)，源码快照和CPU原件位于同一私人目录。
+本人随后追问初始化为何耗时。沿CPU采样回读正式服务返回的应用模块，确认[入口的application.Ag](../../../projects/agent-yard/src/native/browser-entry.ts:89)对应固定模块的 `CRu`：该调用树在首轮采样中累计约1.93秒，递归进入路由、根组件和工作区相关初始化。根组件初始化段 `uLu` 的源码包含175个零参数调用，体现其较宽的依赖范围；这个静态数量不等于175个组件实际挂载。共享模块采样还覆盖Zod结构创建。开始渲染后，采样明确出现 `runRecentConversationRefresh`、`notifyAnyConversationCallbacks`、`notifyHostField`、Jotai派生状态读取，以及输入框挂载与尺寸检查。列表、连接和配置更新因此会继续产生订阅和渲染工作。首轮浏览器指标中的LayoutDuration约0.077秒、RecalcStyleDuration约0.258秒，JavaScript堆约247 MB；这些指标和调用树支持优先减少首屏模块与状态工作。上述调用树采样包含子调用，时间不可相加；具体模块是否可延后仍需逐个验证。补充提取保存在[initialization-analysis.json](../../../projects/codex-yard/.local/sidebar-startup-20261117/initialization-analysis.json)，源码快照和CPU原件位于同一私人目录。
 
 首屏完成时约250个资源，冷启动传输约12 MB、解压约35.8 MB。较大的资源如下，使用十进制MB：
 
@@ -245,11 +245,11 @@ generated:
 | zh-CN语言JS | 0.75 MB | 2.72 MB |
 | 功能配置bootstrap | 1.50 MB | 5.83 MB |
 
-热启动多数带版本资源命中缓存，但仍需执行应用和状态初始化。三轮热启动均记录配置缓存未命中，再从本地bootstrap读取快照；每次总传输约1.64 MB，其中约1.50 MB来自bootstrap。命中条件和回退路径见[statsig-startup.ts](../../../projects/codex-yard/src/native/statsig-startup.ts:85)，本轮未继续确认缓存未命中的具体原因。
+热启动多数带版本资源命中缓存，但仍需执行应用和状态初始化。三轮热启动均记录配置缓存未命中，再从本地bootstrap读取快照；每次总传输约1.64 MB，其中约1.50 MB来自bootstrap。命中条件和回退路径见[statsig-startup.ts](../../../projects/agent-yard/src/native/statsig-startup.ts:85)，本轮未继续确认缓存未命中的具体原因。
 
 页面首批本机列表直到冷启动约5.15秒、热启动约1.89秒才发出。浏览器观察到的往返分别约67毫秒与236毫秒，这个时间包含主线程处理回执的等待。用独立WebSocket沿用界面的 `useStateDbOnly: true`、`sortKey: "updated_at"`、50条上限直接读取：五次本机RPC为7.5～10.4毫秒，新建网页宿主连接至列表返回共17.8～35.1毫秒，响应约76 KB。探查时另测过未传 `useStateDbOnly` 的默认接口，其耗时明显较高；评估现有页面应使用上述数据库查询结果。
 
-四台SSH主机各取一次50条，包含新建网页宿主连接和SSH初始化：Pad6约0.46秒、河海3090约0.93秒、小新约1.75秒、fayu约3.75秒。这些是单次观察，受网络与远端状态影响。页面初始还发出约160个宿主消息，包含40余次全局状态读取、多次连接状态与目录读取、列表深页和多主机初始化。既有[HistoryStartup](../../../projects/codex-yard/src/native/history-startup.ts:23)仅在明确打开某个会话时延后部分请求，普通首页进入不启用该等待。
+四台SSH主机各取一次50条，包含新建网页宿主连接和SSH初始化：Pad6约0.46秒、河海3090约0.93秒、小新约1.75秒、fayu约3.75秒。这些是单次观察，受网络与远端状态影响。页面初始还发出约160个宿主消息，包含40余次全局状态读取、多次连接状态与目录读取、列表深页和多主机初始化。既有[HistoryStartup](../../../projects/agent-yard/src/native/history-startup.ts:23)仅在明确打开某个会话时延后部分请求，普通首页进入不启用该等待。
 
 仅在独立浏览器里，把23个其他主机读取、列表深页、附件及模型/MCP等请求延后到首批列表绘制之后，单轮结果为冷启动6.69秒、热启动3.09秒，均无页面异常。资源体积基本相同，大块模块与界面初始化仍在首屏路径上。此试验用于确定优化优先级，尚未形成产品改动，也未覆盖延后期间的完整交互回归。
 
@@ -271,11 +271,11 @@ generated:
 | 功能配置bootstrap | 命中相同用户与兼容版本的缓存后先初始化，再后台刷新 | 已有IndexedDB缓存；先定位并修正反复回退快照的条件，保持用户和版本匹配 |
 | 带版本JS、CSS、字体和图片 | 必需资源优先，其他随功能加载 | 大部分已有一年immutable缓存；入口与适配资源采用明确版本边界，保持不变原版资源的URL稳定 |
 
-静态资源缓存和动态列表缓存解决不同开销。当前[server.ts](../../../projects/codex-yard/src/native/server.ts:443)已对带内容版本的资源设置一年immutable；同一文件又会在每次未命中请求时读盘、适配和gzip，可在构建或固定版本首次读取后复用处理结果。当前所有界面资源共用 `/web-renderer-v16` 前缀，前缀升级会改变不变资源的URL；后续需评估保留原版不变资源URL、仅更新变化适配模块的版本。原生入口脚本当前走默认no-store，可在资源引用与部署版本一致的前提下纳入版本缓存。
+静态资源缓存和动态列表缓存解决不同开销。当前[server.ts](../../../projects/agent-yard/src/native/server.ts:443)已对带内容版本的资源设置一年immutable；同一文件又会在每次未命中请求时读盘、适配和gzip，可在构建或固定版本首次读取后复用处理结果。当前所有界面资源共用 `/web-renderer-v16` 前缀，前缀升级会改变不变资源的URL；后续需评估保留原版不变资源URL、仅更新变化适配模块的版本。原生入口脚本当前走默认no-store，可在资源引用与部署版本一致的前提下纳入版本缓存。
 
-[Statsig存储](../../../projects/codex-yard/src/native/statsig-storage.ts:12)已经把IndexedDB里的值预读进内存，[启动适配](../../../projects/codex-yard/src/native/statsig-startup.ts:85)也已有缓存优先和后台刷新。现有探针显示热启动仍走快照回退，下一步应定位匹配失败或缓存写入的问题，并测量预读量。大块数据继续用IndexedDB或HTTP缓存；主题、布局等小值可沿用已有本地持久化。将5.8 MB配置或大历史放进同步localStorage，会把解析和恢复工作压到主线程。
+[Statsig存储](../../../projects/agent-yard/src/native/statsig-storage.ts:12)已经把IndexedDB里的值预读进内存，[启动适配](../../../projects/agent-yard/src/native/statsig-startup.ts:85)也已有缓存优先和后台刷新。现有探针显示热启动仍走快照回退，下一步应定位匹配失败或缓存写入的问题，并测量预读量。大块数据继续用IndexedDB或HTTP缓存；主题、布局等小值可沿用已有本地持久化。将5.8 MB配置或大历史放进同步localStorage，会把解析和恢复工作压到主线程。
 
-启动首屏前的40次 `get-global-state` 涉及不同键，适合在现有宿主初始化里一次同步首屏必需值；同键、同主机的并行只读请求可合并在途结果。`codex-home`、连接状态等应利用现有主机路径和连接事件复用。全局状态、置顶已有[变更通知](../../../projects/codex-yard/src/native/server.ts:778)，可据此校准客户端缓存；断线期间遗漏的变化在重连后补读。归档、删除、置顶等成功操作应同步更新本地列表，旧请求回包保留较新的本地修改。
+启动首屏前的40次 `get-global-state` 涉及不同键，适合在现有宿主初始化里一次同步首屏必需值；同键、同主机的并行只读请求可合并在途结果。`codex-home`、连接状态等应利用现有主机路径和连接事件复用。全局状态、置顶已有[变更通知](../../../projects/agent-yard/src/native/server.ts:778)，可据此校准客户端缓存；断线期间遗漏的变化在重连后补读。归档、删除、置顶等成功操作应同步更新本地列表，旧请求回包保留较新的本地修改。
 
 后台网络请求可以与首屏并行；组件挂载、Jotai订阅和DOM样式处理仍需主线程时间。把工作放进Promise或一个稍后的定时器，仍会在执行时占用主线程。优先按功能延后初始化，较长的可拆循环分批让出主线程；确有开销的纯排序、过滤或索引计算才考虑Worker。React渲染与DOM操作保留在主线程。用户点击应能打断后台准备，关闭页面后仍需持续的任务归属Yard服务。
 
@@ -356,7 +356,7 @@ CPU和网络模拟采用[Chrome DevTools协议](https://chromedevtools.github.io
 
 本人要求继续修复。实现提交为`8ec5003c`，同步已合入main的会话定位和运行中回复修复`6c1ade4c`后，以合并版本`cfa545a2`验收、部署。供应商菜单等其他任务的未交付代码未进入本次部署。
 
-启动入口在共享运行时就绪后，复用固定UI的React挂载[初始侧栏](../../../projects/codex-yard/src/native/startup-sidebar-view.tsx)，先显示当前真实本机列表，再导入完整主应用。服务端通过现有control连接调用`thread/list`，限定50条、未归档、`useStateDbOnly: true`；[投影](../../../projects/codex-yard/src/native/startup-sidebar.ts)只返回ID、标题、项目归属、项目标签和可用置顶，不预读正文或工具输出，也未新增跨刷新的会话持久缓存。完整工作区接管后，沿原流程更新、分页并补入SSH数据。
+启动入口在共享运行时就绪后，复用固定UI的React挂载[初始侧栏](../../../projects/agent-yard/src/native/startup-sidebar-view.tsx)，先显示当前真实本机列表，再导入完整主应用。服务端通过现有control连接调用`thread/list`，限定50条、未归档、`useStateDbOnly: true`；[投影](../../../projects/agent-yard/src/native/startup-sidebar.ts)只返回ID、标题、项目归属、项目标签和可用置顶，不预读正文或工具输出，也未新增跨刷新的会话持久缓存。完整工作区接管后，沿原流程更新、分页并补入SSH数据。
 
 用户可先选择会话，选择通过原宿主导航队列保留；接管时对齐会话别名与真实ID，并恢复原界面的输入、读屏和焦点。设置、插件等页面沿用原启动生命周期。还覆盖了直达链接、项目或整个分区全部折叠、空列表和手机侧栏关闭的情况，避免初始视图滞留。原版资源由同时交付的会话修复升级到`/web-renderer-v17`，固定UI仍为`26.1013.40934`。
 
@@ -411,7 +411,7 @@ flowchart LR
 
 其中`dEu`在持久状态恢复前返回占位，后面的子树暂不挂载；`jFl`发起身份读取并继续渲染子树；`bGl`同一轮读取应用版本`QO`、系统信息`sE`与配置查询`zC()`，等这些读取及身份完成后再挂载配置客户端。图中的Provider嵌套存在部分并发，前述3.63秒包含组件执行、异步等待、状态更新与绘制。打开空白工作区时也经过这些全局就绪条件，文件、插件、后台桥接和其他路由的共享注册同时进入应用初始化阶段。
 
-11月18日补充核对：持久状态请求在[浏览器宿主](../../../projects/codex-yard/src/native/browser-host.ts:165)读取本地`native-atoms`并通过`window.postMessage`发布。这个路径的等待包含主线程消息调度；应测解析、恢复及后续派生计算，按实际消费者拆分恢复范围。`bGl`的`zC()`读取的是`config/read`中的analytics配置，前述将此节点统称为能力读取的表述更正为配置读取。
+11月18日补充核对：持久状态请求在[浏览器宿主](../../../projects/agent-yard/src/native/browser-host.ts:165)读取本地`native-atoms`并通过`window.postMessage`发布。这个路径的等待包含主线程消息调度；应测解析、恢复及后续派生计算，按实际消费者拆分恢复范围。`bGl`的`zC()`读取的是`config/read`中的analytics配置，前述将此节点统称为能力读取的表述更正为配置读取。
 
 组件计数采样覆盖导航至首个自动输入动作完成，冷启动记录641个不同组件函数、8448次函数执行；刷新为656个、7097次。根`zIu`、查询Provider和身份作用域均执行1次，持久状态Provider执行2次，登录节点4次，宿主/配置等待节点5次，侧栏`Ofl`冷暖分别4次、3次。根和大量组件已有React Compiler缓存。主要工作继续分布在活动子树、首次初始化以及外部状态派生链上。
 
@@ -478,7 +478,7 @@ CPU采样还显示，列表刷新后的`notifyHostField`、`replaceThreadSummari
 
 ### 持久状态与后台分页：三轮真实按键对照
 
-11月18日续做“全部改好”请求，沿用`user/tangshaokun/yard-workspace-startup`隔离工作树。采用[工作区启动设计](../../../projects/codex-yard/docs/workspace-startup.md)：宿主服务就绪后提前调用原版持久状态恢复器，与路由和Provider准备并行；已恢复时直接挂载子树，React effect提交时再转交唯一订阅及清理权。特殊窗口和排除键的恢复保留原路径。独立结构审阅通过。
+11月18日续做“全部改好”请求，沿用`user/tangshaokun/yard-workspace-startup`隔离工作树。采用[工作区启动设计](../../../projects/agent-yard/docs/workspace-startup.md)：宿主服务就绪后提前调用原版持久状态恢复器，与路由和Provider准备并行；已恢复时直接挂载子树，React effect提交时再转交唯一订阅及清理权。特殊窗口和排除键的恢复保留原路径。独立结构审阅通过。
 
 首页首个列表页保持立即读取，后续游标页延至工作区绘制后1.5秒，侧栏操作可提前放行；编辑器点击和输入保留延迟。原有15秒上限继续兜底。直接进入历史会话的优先期仍由历史就绪事件及原交互规则结束。初始路由的meta、通知query和pathname读取统一，直接历史或设置路径不会误入首页策略。
 

@@ -190,7 +190,7 @@ NAT 解除 Windows 与 WSL 的同号端口占用。验证 App 时，SSH 在 Linu
 
 App 的实际对话执行了 Linux 命令，CLI 在同一 thread ID 接续回复并显示于 App，Yard 通过自身入口读到相同历史。App 再次上传并读取 27 字节文本附件，校验首行一致；一条切换前的 Moonguard 业务会话可读取 3 轮历史。Yard 新测试会话完成模型回复，独立 `node_repl` 实际输出校验值。关闭 App 后，Yard、daemon 和 12 项固定会话工具继续工作，独立工具能列出 Moonguard 项目。
 
-App 原生工具与 Yard 独立工具分别验收：该 App 测试会话未提供 `node_repl`，Yard 测试会话提供并执行成功。工具可用范围还取决于各客户端的插件选择和会话配置，网络切换没有统一这些选择。版本差异见[会话工具注册说明](../../projects/codex-yard/docs/native-app-tools.md#explicit-registration-for-app-and-yard)。
+App 原生工具与 Yard 独立工具分别验收：该 App 测试会话未提供 `node_repl`，Yard 测试会话提供并执行成功。工具可用范围还取决于各客户端的插件选择和会话配置，网络切换没有统一这些选择。版本差异见[会话工具注册说明](../../projects/agent-yard/docs/native-app-tools.md#explicit-registration-for-app-and-yard)。
 
 WSL 本地 HTTP、Windows `localhost:8765`、外部 Tailscale HTTPS 均通过，健康状态为 `connected=true`、`executionMode=shared-daemon`。Yard 保存的界面状态、通知密钥、设备和偏好与切换前一致，通知发送记录因本轮测试增长。两个测试会话已归档，调试启动已退出，正常入口已恢复。
 
@@ -216,7 +216,7 @@ App 的原 Moonguard 项目 ID、目录和名称保留，只迁移其主机绑�
 
 首次 SSH 切换后，App 原生桌面 MCP 在 mirrored 网络中与 Windows 同号端口冲突，日志为 `Address already in use`，随后回退到聊天连接；此问题已在上节 NAT 切换后恢复。没有修改 App 安装包或 daemon 版本，也没有通过 `ClearAllForwardings` 隐藏失败。显式点击 App 的“重启后台”可能影响共享 daemon，维护前仍须确认所有客户端空闲。
 
-备份、验收回执与回退步骤位于 `/home/clingmoon/.local/share/codex-yard/deployment-backups/native-ssh-20261125/`。回退时先确认空闲并关闭 App，再按 `rollback.md` 选择性恢复 SSH 别名与项目主机绑定；保留之后产生的会话、数据库和其他 App 状态。不要整体覆盖旧 `.codex-global-state.json` 或 SQLite。通用配置见[共享后台说明](../../projects/codex-yard/docs/shared-backend.md)。
+备份、验收回执与回退步骤位于 `/home/clingmoon/.local/share/codex-yard/deployment-backups/native-ssh-20261125/`。回退时先确认空闲并关闭 App，再按 `rollback.md` 选择性恢复 SSH 别名与项目主机绑定；保留之后产生的会话、数据库和其他 App 状态。不要整体覆盖旧 `.codex-global-state.json` 或 SQLite。通用配置见[共享后台说明](../../projects/agent-yard/docs/shared-backend.md)。
 
 ## 11 月 25 日 22:11：发布最新版并更新星曜
 
@@ -278,7 +278,7 @@ Tailscale HTTPS 仍为原 `8765` 入口，前后配置一致。此次按原已�
 
 在可丢弃 home 和仅指向 localhost 的模型配置中检查 CLI 参数：`exec` 可使用共享 endpoint；独立 `codex review` 在 `0.171.0` 会直接拒绝 `--remote`，当前公共入口保留这一错误，代码审查可从共享 TUI 的 `/review` 发起。该探测没有使用真实认证或向模型发送请求。
 
-11月21日的Windows桌面接入使用当时安装包支持的环境变量。静态检查同时覆盖已安装 `26.1117.3838.0` 的相同 WebSocket 覆盖入口，但没有切换到该版本运行；REA 证据 `ev_485a3735e5466b738834b8e7295722116dcbda9c7d6048e865fa20518f42ca95` 只覆盖选定的旧版传输模块，实际连接结论另由新进程、TCP 连接和初始化日志确认。该环境变量接入已于26日由原生SSH替代；通用接入说明见 [Yard 共享后端文档](../../projects/codex-yard/docs/shared-backend.md)。
+11月21日的Windows桌面接入使用当时安装包支持的环境变量。静态检查同时覆盖已安装 `26.1117.3838.0` 的相同 WebSocket 覆盖入口，但没有切换到该版本运行；REA 证据 `ev_485a3735e5466b738834b8e7295722116dcbda9c7d6048e865fa20518f42ca95` 只覆盖选定的旧版传输模块，实际连接结论另由新进程、TCP 连接和初始化日志确认。该环境变量接入已于26日由原生SSH替代；通用接入说明见 [Yard 共享后端文档](../../projects/agent-yard/docs/shared-backend.md)。
 
 ## 11 月 21 日：审阅对话缺少原始历史页
 
@@ -352,7 +352,7 @@ Windows 原版 App→同机 WSL 的兼容候选是在既有 18766 入口增加�
 
 ### 19:09：附件交接与网页重试已部署
 
-本人明确回复“ok 开始改吧”后，在本机独立工作树完成公共实现，主题提交 `d11d662e` 已合入 LifeKernel `main`。星曜只接收本主题的 13 个文件变更，在原 `1e0aaa04` 上形成 `62ca09002e2fbeeca161d638f5a7186d14ce78e9`，正式仓库已快进到该提交；没有携带其他本机主题或私人 Wiki。公共接入与边界见[共享后端说明](../../projects/codex-yard/docs/shared-backend.md)。
+本人明确回复“ok 开始改吧”后，在本机独立工作树完成公共实现，主题提交 `d11d662e` 已合入 LifeKernel `main`。星曜只接收本主题的 13 个文件变更，在原 `1e0aaa04` 上形成 `62ca09002e2fbeeca161d638f5a7186d14ce78e9`，正式仓库已快进到该提交；没有携带其他本机主题或私人 Wiki。公共接入与边界见[共享后端说明](../../projects/agent-yard/docs/shared-backend.md)。
 
 共享入口改由仓库 `scripts/forward-shared-backend.ts` 托管，使用现有 `ws` 依赖，一对一接原 Unix socket。启用同机 Windows/WSL 交接后，`turn/start`、`turn/steer` 和 `thread/queue/add` 中的 Windows 附件经 `wslpath` 定位，完整复制到 `CODEX_HOME/attachments/handoff-*/` 后才提交，并一致更新图片输入和生成的附件头；用户正文保留。普通文档同样处理，沿用 64 MiB 上限及 `0700` 目录、`0600` 文件。复制失败在入口返回原请求 ID 的错误，图片缺失的消息不交给模型。默认入口对只有 Windows 路径、没有传输方式的连接明确报错；跨物理主机继续使用源端上传。
 

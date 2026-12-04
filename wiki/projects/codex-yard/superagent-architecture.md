@@ -174,12 +174,12 @@ Watchdog 后续观察的是目标推进、待回答原因、依赖结果与预�
 
 | 现有位置 | 已核实能力与约束 | 架构选择 |
 | --- | --- | --- |
-| [`automations.ts`](../../../projects/codex-yard/src/native/automations.ts) 的 `createAutomations`、`launch`、`reconcile` | RRULE、时区、单运行、SQLite 事务、启动身份回查；当前按 turn 结束标记运行完成 | 保留计划定义、时间计算和历史；将到期调度接入核心，任务完成改由目标与报告决定 |
-| [`server.ts`](../../../projects/codex-yard/src/native/server.ts) 的 `taskHost`、`createAutomations` | 本机/SSH连接、项目目录、会话归属及常驻生命周期 | 组合核心与来源，复用现有 Host 能力；核心不持有 SSH 密钥或模型凭据 |
+| [`automations.ts`](../../../projects/agent-yard/src/native/automations.ts) 的 `createAutomations`、`launch`、`reconcile` | RRULE、时区、单运行、SQLite 事务、启动身份回查；当前按 turn 结束标记运行完成 | 保留计划定义、时间计算和历史；将到期调度接入核心，任务完成改由目标与报告决定 |
+| [`server.ts`](../../../projects/agent-yard/src/native/server.ts) 的 `taskHost`、`createAutomations` | 本机/SSH连接、项目目录、会话归属及常驻生命周期 | 组合核心与来源，复用现有 Host 能力；核心不持有 SSH 密钥或模型凭据 |
 | `server.ts` 的 `handle`、`native-app-tools.ts` 的 `submit` | 当前可直接发送 `turn/start`，绕过任务输入记录 | 按 host/thread 检查归属，受管会话与其输入控件改走任务入口；保留原 RPC 的成功语义 |
-| [`lib/codex.ts`](../../../projects/codex-yard/lib/codex.ts) 的 `CodexConnection` | RPC、事件游标、变更操作结果未知标记 | 实现 Executor，保留现有未知状态语义；不自行透明重试写请求 |
-| [`native-app-tools.ts`](../../../projects/codex-yard/lib/native-app-tools.ts)、[`app-tools.ts`](../../../projects/codex-yard/lib/app-tools.ts) | 显式工具目录与 handler，附 host/thread/turn/call 上下文 | 复用同一工具宿主，按实际 host/thread 校验 Router/Worker 角色并分派研判、订阅、报告、回复及引用读取工具；Worker 操作绑定有效 Assignment |
-| [`notifications.ts`](../../../projects/codex-yard/src/native/notifications.ts) 的 `observe`、`publish` | 无设备时跳过观察；发送前即标记已发，网络失败尽力处理 | 保留浏览器提醒；执行观察与任务事实由核心独立维护，渠道回传使用持久待发记录 |
+| [`lib/codex.ts`](../../../projects/agent-yard/lib/codex.ts) 的 `CodexConnection` | RPC、事件游标、变更操作结果未知标记 | 实现 Executor，保留现有未知状态语义；不自行透明重试写请求 |
+| [`native-app-tools.ts`](../../../projects/agent-yard/lib/native-app-tools.ts)、[`app-tools.ts`](../../../projects/agent-yard/lib/app-tools.ts) | 显式工具目录与 handler，附 host/thread/turn/call 上下文 | 复用同一工具宿主，按实际 host/thread 校验 Router/Worker 角色并分派研判、订阅、报告、回复及引用读取工具；Worker 操作绑定有效 Assignment |
+| [`notifications.ts`](../../../projects/agent-yard/src/native/notifications.ts) 的 `observe`、`publish` | 无设备时跳过观察；发送前即标记已发，网络失败尽力处理 | 保留浏览器提醒；执行观察与任务事实由核心独立维护，渠道回传使用持久待发记录 |
 
 迁移后由组合的单一任务服务统一持有现有 `automations.sqlite` 的锁与连接，调整当前 `createAutomations` 私有持有连接的边界。计划、核心 Repository、Executor 操作记录与待办动作共享存储和事务。到期时“保存事件 + 推进计划下次时间”原子提交，再异步分派。首轮只有一条实际启动路径，避免旧定时器与新核心同时创建执行。
 
