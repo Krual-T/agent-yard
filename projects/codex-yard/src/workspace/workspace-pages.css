@@ -23,6 +23,9 @@
 .yard-setting-row input[type=number] { width:90px; }
 .yard-setting-row code { white-space:normal; overflow-wrap:anywhere; }
 .yard-setting-row .yard-feishu-identity { padding:0; }
+.yard-feishu-app-setup { border-top:1px solid var(--color-border-light); padding-top:8px; }
+.yard-feishu-app-setup summary { cursor:pointer; padding:8px 0; }
+.yard-feishu-app-setup > a { display:inline-flex; align-items:center; gap:5px; margin-block:6px; font-size:12px; color:var(--app-color-text-accent); }
 .yard-integration-page > header { flex-wrap:wrap; gap:8px 16px; margin-bottom:16px; }
 .yard-integration-page > header, .yard-integration-content { max-width:920px; margin-inline:auto; }
 .yard-integration-context { color:var(--color-text-secondary); overflow-wrap:anywhere; }

@@ -13,14 +13,17 @@ local projects, or SSH hosts.
    `calendar:calendar.event:read`, and `offline_access`. Publish the required
    app configuration. Enable refresh of user access tokens in the app if it is
    disabled.
-3. Register the exact Yard OAuth redirect URL in the app's Security Settings,
-   for example `https://yard.example.com/feishu/callback`. Open Yard using that
-   same origin in a full browser tab. For HTTPS deployments, configure
-   `AGENTS_PUBLIC_ORIGIN` and preserve the external Host at the proxy.
+3. In Yard, open Settings → Integrations → Feishu → Feishu app setup. Register
+   the displayed OAuth redirect URL in the app's Security Settings, for example
+   `https://yard.example.com/feishu/callback`. Feishu returns the browser there
+   after authorization. Open Yard using that same origin in a full browser tab.
+   For HTTPS deployments, configure `AGENTS_PUBLIC_ORIGIN` and preserve the
+   external Host at the proxy.
 4. Set `AGENTS_FEISHU_APP_ID` and `AGENTS_FEISHU_APP_SECRET` in the Yard service
-   environment. Optionally set `AGENTS_FEISHU_ORGANIZATION` to display an
-   organization label. Restart the Yard instance and open Settings →
-   Integrations → Feishu to connect.
+   environment (the private `.env` at the project root when using `npm start`).
+   Optionally set `AGENTS_FEISHU_ORGANIZATION` to display an organization label.
+   Restart Yard, then select **Sign in with Feishu** in Feishu settings to grant
+   access. The button is disabled until the app credentials are loaded.
 
 The sidebar shows **Feishu** after you connect. It reads your primary calendar
 with the connected user's access, expands recurring events, and groups today
