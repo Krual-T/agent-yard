@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -32,6 +32,42 @@ test('Feishu is disabled without deployment configuration and does not read the 
     assert.deepEqual(await (await yard.call('/api/feishu/status')).json(), { state: 'unconfigured' });
     assert.equal((await yard.call('/api/feishu/authorize', { method: 'POST', headers: { Origin: yard.origin } })).status, 409);
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
+
+test('Feishu callback logs only the failed stage and safe diagnostics', async t => {
+  const token = () => Response.json({ scope: calendarScopes, access_token: 'fixture-access', expires_in: 120 });
+  const profile = () => respond({ name: 'Private profile name' });
+  const cases = [
+    { label: 'token rejected', token: () => Response.json({ code: 20003, error: 'invalid_grant',
+      error_description: 'private provider response referencing fixture-code' }, { status: 400 }),
+      diagnostic: { stage: 'token', kind: 'reconnect', httpStatus: 400, providerCode: 20003 } },
+    { label: 'token request timed out', token: () => { throw new DOMException('private upstream error', 'TimeoutError'); },
+      diagnostic: { stage: 'token', kind: 'unavailable', reason: 'timeout' } },
+    { label: 'unreadable profile', profile: () => new Response('private upstream body', { status: 502 }),
+      diagnostic: { stage: 'profile', kind: 'unavailable', httpStatus: 502, reason: 'unreadable-response' } },
+    { label: 'missing profile name', profile: () => respond({ open_id: 'private-id' }),
+      diagnostic: { stage: 'profile', kind: 'unavailable', reason: 'missing-profile-name' } },
+    { label: 'storage failed', diagnostic: { stage: 'storage', kind: 'unavailable' } },
+  ];
+  for (const scenario of cases) await t.test(scenario.label, async subtest => {
+    const warn = subtest.mock.method(console, 'warn', () => {});
+    const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-unit-'));
+    const connection = join(dataDir, 'feishu-connection.json');
+    if (scenario.diagnostic.stage === 'storage') await mkdir(connection);
+    const yard = await fixture(dataDir, app, async input => String(input).endsWith('/oauth/v3/token')
+      ? (scenario.token ?? token)() : (scenario.profile ?? profile)(), () => today);
+    try {
+      const auth = await yard.call('/api/feishu/authorize', { method: 'POST', headers: { Origin: yard.origin } });
+      const state = new URL((await auth.json()).url).searchParams.get('state');
+      const cookie = auth.headers.get('set-cookie')!.split(';')[0]!;
+      const callback = await yard.call(feishuCallback + '?state=' + state + '&code=fixture-code', { headers: { cookie } });
+      assert.equal(callback.status, 303);
+      assert.equal(callback.headers.get('location'), '/?initialRoute=/settings/feishu&feishu=failed');
+      assert.deepEqual(warn.mock.calls.map(call => [call.arguments[0], JSON.parse(String(call.arguments[1]))]),
+        [['[feishu] authorization failed', scenario.diagnostic]]);
+      assert.deepEqual(await (await yard.call('/api/feishu/status')).json(), { state: 'disconnected' });
+    } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+  });
 });
 
 test('Feishu binds this browser with PKCE, rotates read scopes, and keeps sensitive data server-side', async () => {

@@ -47,9 +47,20 @@ const string = (value: unknown) => typeof value === 'string' ? value : '';
 const array = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const opaque = () => randomBytes(32).toString('base64url');
 
+interface FeishuDiagnostic {
+  httpStatus?: number;
+  providerCode?: number;
+  reason?: 'timeout' | 'fetch-failed' | 'unreadable-response' | 'missing-token-fields' | 'missing-profile-name';
+}
+
 class FeishuError extends Error {
   readonly kind: 'permissions' | 'reconnect' | 'unavailable' | 'not-connected';
-  constructor(kind: FeishuError['kind']) { super(kind); this.kind = kind; }
+  readonly diagnostic?: FeishuDiagnostic;
+  constructor(kind: FeishuError['kind'], diagnostic?: FeishuDiagnostic) {
+    super(kind);
+    this.kind = kind;
+    this.diagnostic = diagnostic;
+  }
 }
 
 function trustedHttps(value: unknown, domains: readonly string[]) {
@@ -133,17 +144,22 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
   }
 
   async function provider(url: string, init: RequestInit, tokenRequest = false) {
-    let response: Response, body: Json;
+    let response: Response;
     try {
       response = await fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(8000) });
-      body = object(await response.json());
-    } catch { throw new FeishuError('unavailable'); }
+    } catch (error) {
+      throw new FeishuError('unavailable', { reason: error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'fetch-failed' });
+    }
+    let body: Json;
+    try { body = object(await response.json()); }
+    catch { throw new FeishuError('unavailable', { httpStatus: response.status, reason: 'unreadable-response' }); }
     const code = Number(body.code ?? 0);
     if (!response.ok || code !== 0 || body.error) {
-      if (code === 20068 || code === 99991672 || code === 99991679 || response.status === 403) throw new FeishuError('permissions');
+      const diagnostic = { httpStatus: response.status, ...(Number.isSafeInteger(code) && code > 0 ? { providerCode: code } : {}) };
+      if (code === 20068 || code === 99991672 || code === 99991679 || response.status === 403) throw new FeishuError('permissions', diagnostic);
       if (response.status === 401 && !tokenRequest || tokenRequest && ([20008, 20009, 20010, 20024, 20026, 20037, 20064, 20066, 20073].includes(code) || body.error === 'invalid_grant') ||
-        !tokenRequest && [20005, 99991663, 99991668, 99991677].includes(code)) throw new FeishuError('reconnect');
-      throw new FeishuError('unavailable');
+        !tokenRequest && [20005, 99991663, 99991668, 99991677].includes(code)) throw new FeishuError('reconnect', diagnostic);
+      throw new FeishuError('unavailable', diagnostic);
     }
     return body;
   }
@@ -156,7 +172,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     }, true);
     const access = string(result.access_token);
     const expires = Number(result.expires_in);
-    if (!access || !Number.isFinite(expires) || expires <= 0) throw new FeishuError('unavailable');
+    if (!access || !Number.isFinite(expires) || expires <= 0) throw new FeishuError('unavailable', { reason: 'missing-token-fields' });
     const granted = string(result.scope).split(/\s+/).filter(Boolean);
     if (!calendarScopes.every(item => granted.includes(item)) || granted.some(item => ![...calendarScopes, 'offline_access', 'auth:user.id:read', 'user_profile'].includes(item))) {
       throw new FeishuError('permissions');
@@ -246,17 +262,23 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     const code = url.searchParams.get('code');
     let destination = '/?initialRoute=/settings/feishu&feishu=denied';
     if (code && code.length <= 2048 && !url.searchParams.has('error')) {
+      let stage: 'token' | 'profile' | 'storage' = 'token';
       try {
         await serial(async () => {
           const token = await exchange({ grant_type: 'authorization_code', code, redirect_uri: attempt.redirect, code_verifier: attempt.verifier });
+          stage = 'profile';
           const info = object((await provider(open + '/open-apis/authen/v1/user_info', { headers: { Authorization: 'Bearer ' + token.access } })).data);
           const name = string(info.name).trim().slice(0, 180);
-          if (!name) throw new FeishuError('unavailable');
+          if (!name) throw new FeishuError('unavailable', { reason: 'missing-profile-name' });
+          stage = 'storage';
           await save({ appId: configuration.appId, account: { name, avatar: avatarUrl(info.avatar_url) }, token });
         });
         destination = '/?initialRoute=/feishu';
       } catch (error) {
-        destination = '/?initialRoute=/settings/feishu&feishu=' + (error instanceof FeishuError && error.kind === 'permissions' ? 'permissions' : 'failed');
+        const failure = error instanceof FeishuError ? error : undefined;
+        // Never log the upstream body, callback URL or raw exception: they may contain credentials.
+        console.warn('[feishu] authorization failed', JSON.stringify({ stage, kind: failure?.kind ?? 'unavailable', ...failure?.diagnostic }));
+        destination = '/?initialRoute=/settings/feishu&feishu=' + (failure?.kind === 'permissions' ? 'permissions' : 'failed');
       }
     }
     response.writeHead(303, { Location: destination }).end();
