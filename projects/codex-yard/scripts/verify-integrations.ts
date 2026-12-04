@@ -130,6 +130,8 @@ try {
       await page.goto(app.url + '/settings/feishu');
       const connect = page.getByRole('button', { name: 'Connect Feishu', exact: true });
       await connect.waitFor();
+      assert.equal(await page.title(), 'Agent Yard');
+      await sidebar.getByText('Agent Yard', { exact: true }).waitFor();
       const settings = page.getByRole('navigation', { name: 'Settings categories' });
       assert.equal(await settings.getByRole('link', { name: 'Feishu', exact: true }).count(), 1);
       assert.equal(await settings.getByRole('link', { name: 'Codeup', exact: true }).count(), 1);
@@ -229,6 +231,10 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       await page.screenshot({ path: join(output, 'calendar-mobile.png') });
       await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+      assert.equal(await page.title(), 'Agent Yard');
+      await sidebar.getByText('Yard', { exact: true }).waitFor();
+      await page.waitForFunction(() => Math.abs(document.querySelector('.yard-source-sidebar')?.getBoundingClientRect().left ?? 100) < 1);
+      await page.screenshot({ path: join(output, 'sidebar-mobile.png') });
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
       const disconnect = page.getByRole('article', { name: 'Settings' }).getByRole('button', { name: 'Disconnect', exact: true });
@@ -251,6 +257,7 @@ try {
       await codeupConnect.waitFor();
       assert.equal(await codeupLink.count(), 0);
       checks.push('Narrow calendars and review lists, reconnect and independent disconnect after reload');
+      checks.push('Agent Yard desktop sidebar and page title, compact Yard label on mobile');
       assert.deepEqual(errors, []);
       await writeFile(join(output, 'result.json'), JSON.stringify({ ok: true, checks }, null, 2));
       console.log(JSON.stringify({ ok: true, checks }));

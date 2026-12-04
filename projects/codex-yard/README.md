@@ -1,6 +1,6 @@
-<img src="public/brand/icon.svg" alt="Codex Yard" width="72" height="72">
+<img src="public/brand/icon.svg" alt="Agent Yard" width="72" height="72">
 
-# Codex Yard
+# Agent Yard
 
 [简体中文](README.zh-CN.md)
 
@@ -199,7 +199,7 @@ Legacy `.doc`, `.xls`, `.ppt` and OpenDocument formats currently download for op
 
 Automatic Tailscale website previews use the separate lifecycle described above. The controls in this section manage explicit device-to-device TCP forwarding.
 
-Open the top-left Codex Yard menu → 端口转发管理 (Port forwarding) and associate this browser with its receiving device once. Until association is complete, the panel shows setup. The service list then shows this client's forwarding status; select 转发到本机 (Forward to this device), Stop or the open-web icon. Device settings lets you correct the association. Devices reuse Settings → Connections; the Yard machine is also an explicit option.
+Open the top-left Agent Yard menu → 端口转发管理 (Port forwarding) and associate this browser with its receiving device once. Until association is complete, the panel shows setup. The service list then shows this client's forwarding status; select 转发到本机 (Forward to this device), Stop or the open-web icon. Device settings lets you correct the association. Devices reuse Settings → Connections; the Yard machine is also an explicit option.
 
 Add a service by entering its source device, address/port and local port. The receiver is fixed to the associated device. Existing rules with the same source device, address and service port appear as one service. Starting it on another client creates or reuses that client's own listener, preserving other clients' forwarding. Editing and deleting under “⋯” affect the current client's instance; copying gives its local address. Each receiving device uses `127.0.0.1:<local port>`. Existing saved rules remain compatible.
 

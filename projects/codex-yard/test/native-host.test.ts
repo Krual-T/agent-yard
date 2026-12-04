@@ -1159,7 +1159,8 @@ test('web branding resolves from both native routes and the default favicon requ
   const h = await fixture(t);
   for (const path of ['/', '/local/test-thread']) {
     const html = await (await fetch(h.app.url + path)).text();
-    assert.match(html, /<title>Codex Yard<\/title>/);
+    assert.match(html, /<title>Agent Yard<\/title>/);
+    assert.match(html, /name="apple-mobile-web-app-title" content="Agent Yard"/);
     assert.ok(html.includes(`rel="icon" type="image/png" sizes="192x192" href="${brandAssets.icon192}"`));
     assert.ok(html.includes(`rel="icon" type="image/svg+xml" sizes="any" href="${brandAssets.icon}"`));
     assert.ok(html.includes(`rel="apple-touch-icon" sizes="180x180" href="${brandAssets.apple}"`));
@@ -1169,7 +1170,8 @@ test('web branding resolves from both native routes and the default favicon requ
   const response = await fetch(h.app.url + '/site.webmanifest');
   assert.equal(response.headers.get('content-type'), 'application/manifest+json');
   const manifest = await response.json();
-  assert.equal(manifest.name, 'Codex Yard');
+  assert.equal(manifest.name, 'Agent Yard');
+  assert.equal(manifest.id, '/');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.display, 'standalone');
   for (const entry of manifest.icons) {
@@ -1180,7 +1182,7 @@ test('web branding resolves from both native routes and the default favicon requ
     if (entry.type === 'image/png') {
       assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
       assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, entry.sizes);
-    } else assert.match(bytes.toString(), /<title>Codex Yard<\/title>/);
+    } else assert.match(bytes.toString(), /<title>Agent Yard<\/title>/);
   }
   const favicon = await fetch(h.app.url + '/favicon.ico');
   assert.equal(favicon.url, h.app.url + brandAssets.icon192);

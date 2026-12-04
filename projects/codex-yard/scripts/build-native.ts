@@ -36,7 +36,7 @@ await build({
 const dependencies = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 await writeFile(join(clientDir, 'package.json'), JSON.stringify({
   name: 'codex-yard-chrome-client', version: '0.4.0', private: true, type: 'module',
-  description: 'Connect this computer’s existing Chrome to Codex Yard using official Chrome DevTools MCP',
+  description: 'Connect this computer’s existing Chrome to Agent Yard using official Chrome DevTools MCP',
   bin: { 'codex-yard-chrome': './client.mjs' }, engines: { node: '>=22.12' }, files: ['client.mjs'],
   dependencies: { 'chrome-devtools-mcp': dependencies.devDependencies['chrome-devtools-mcp'], ws: dependencies.dependencies.ws },
 }, null, 2) + '\n');

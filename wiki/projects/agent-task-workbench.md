@@ -1,8 +1,10 @@
 ---
 type: Product Idea
-title: Codex Yard（原 AgentWorkbench）
+title: Agent Yard
 description: 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 aliases:
+- Codex Yard
+- agent-yard
 - AgentWorkbench
 - AGENTS Web 工作台
 - agentworkbench
@@ -260,7 +262,9 @@ generated:
   at: '2026-11-21T14:06:55+08:00'
 ---
 
-# Codex Yard（原 AgentWorkbench）
+# Agent Yard
+
+2026-12-04，本人将产品名改为 **Agent Yard**，此前曾用 Codex Yard 和 AgentWorkbench。源码仍在 `projects/codex-yard/`，正式实例的数据目录由 `AGENTS_DATA_DIR` 指定，沿用 `projects/agents-workbench/.local/`。
 
 **产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/codex-yard/README.zh-CN.md)和[模块AGENTS](../../projects/codex-yard/AGENTS.md)。
 

@@ -15,7 +15,7 @@
 ## 文档
 
 * [Agent 开发能力与大厂实习匹配评估](agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
-* [Codex Yard（原 AgentWorkbench）](agent-task-workbench.md) - 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
+* [Agent Yard](agent-task-workbench.md) - 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
 * [Codex 对话标题插件：标题格式、侧栏主题与运行维护](codex-task-title-organizer.md) - 11月22日澄清短标题仅用于Side chats；主对话保留项目字段，本机0.5.9+local.20261122.1已热加载且三个Hook受信任
 * [Fayu Service Hub](company-dashboard.md) - 法雨服务工作台；88ef7a2已部署，按本人逐条确认重建目录
 * [蓝藻水华视觉识别项目总览](cyanobacteria-water-bloom-vision.md) - 蓝藻资料总入口；按数据版本、分类、分割、实验及交付查找当前结论与原始证据
