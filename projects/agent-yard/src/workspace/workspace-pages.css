@@ -38,6 +38,18 @@
 .yard-feishu-document-form label { grid-column:1/-1; font-weight:550; }
 .yard-workspace-page .yard-feishu-document-form button.yard-page-primary:hover { background:color-mix(in srgb,var(--color-text-primary) 87%,var(--color-surface)); }
 .yard-feishu-document-link { display:inline-flex; align-items:center; gap:5px; margin-block:12px; color:var(--app-color-text-accent); }
+.yard-feishu-document-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-top:10px; }
+.yard-feishu-link-entry { margin-block:14px; }
+.yard-feishu-link-entry summary { cursor:pointer; padding-block:6px; color:var(--color-text-secondary); }
+.yard-feishu-search-off { margin-block:12px; }
+.yard-feishu-search-results { padding:0; margin:14px 0 0; list-style:none; border-top:1px solid var(--color-border-light); }
+.yard-feishu-search-results li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px;
+  border-bottom:1px solid var(--color-border-light); padding-block:9px; }
+.yard-feishu-search-results li :is(a,button) { display:inline-flex; align-items:center; gap:6px; white-space:normal; overflow-wrap:anywhere; }
+.yard-feishu-search-results li svg { flex:none; }
+.yard-feishu-search-results li > a { display:grid; width:34px; height:34px; place-items:center; border-radius:6px; }
+.yard-feishu-search-results li > a:hover { background:var(--color-background-primary-ghost-hover); }
+.yard-feishu-search-results li p { margin:2px 0 2px 21px; color:var(--color-text-secondary); font-size:13px; overflow-wrap:anywhere; }
 .yard-feishu-document-frame { display:block; width:100%; height:clamp(430px,68svh,1100px); border:1px solid var(--color-border-light); border-radius:8px; }
 .yard-feishu-document-frame[data-ready="false"] { visibility:hidden; }
 .yard-feishu-day { margin-top:18px; }

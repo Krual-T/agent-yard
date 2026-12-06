@@ -56,6 +56,8 @@ const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
 const granted = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const taskGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read offline_access';
 const taskDocumentGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive offline_access';
+const taskSearchGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read search:docs:read offline_access';
+const taskFullDocumentGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive search:docs:read offline_access';
 const docLink = 'https://example.feishu.cn/docx/SyntheticPreview';
 let ticketReads = 0;
 const reply = (data: object) => Response.json({ code: 0, data });
@@ -72,7 +74,7 @@ const feishuFetch: typeof fetch = async (input, init) => {
   if (url.pathname === '/oauth/v1/device_authorization') {
     const body = new URLSearchParams(String(init?.body));
     const scope = body.get('scope');
-    assert.ok(scope === granted || scope === taskGrant || scope === taskDocumentGrant);
+    assert.ok(scope === granted || scope === taskGrant || scope === taskDocumentGrant || scope === taskSearchGrant || scope === taskFullDocumentGrant);
     assert.equal(body.has('redirect_uri'), false);
     const id = 'fixture-device-' + ++deviceNumber;
     decisions.set(id, 'pending');
@@ -98,6 +100,18 @@ const feishuFetch: typeof fetch = async (input, init) => {
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer feishu-fixture-token');
     ticketReads++;
     return reply({ ticket: 'not-sent-to-browser', expire_in: 7200 });
+  }
+  if (url.pathname === '/open-apis/search/v2/doc_wiki/search') {
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.page_size, 20);
+    if (body.query === '找不到') return reply({ res_units: [], has_more: false });
+    assert.equal(body.query, '项目交接');
+    return body.page_token === 'doc-page-two' ? reply({ has_more: false, res_units: [
+      { title: '项目交接（知识库）', result_meta: { url: 'https://example.feishu.cn/wiki/SyntheticSecondPage' } },
+    ] }) : reply({ has_more: true, page_token: 'doc-page-two', res_units: [
+      { title_highlighted: '<h>项目交接</h>清单', summary_highlighted: '包括<hb>上线验证</hb>和回退步骤。',
+        result_meta: { url: docLink } },
+    ] });
   }
   if (url.pathname === '/open-apis/task/v2/tasks') {
     taskReads++;
@@ -204,7 +218,7 @@ const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace
 
 try {
   if (process.argv.includes('--preview')) {
-    const authorization = await fetch(app.url + '/api/feishu/authorize?tasks=1&documents=1', { method: 'POST', headers: { Origin: app.url } });
+    const authorization = await fetch(app.url + '/api/feishu/authorize?tasks=1&documents=1&search=1', { method: 'POST', headers: { Origin: app.url } });
     assert.equal(authorization.status, 200);
     const attempt = await authorization.json() as FeishuAuthorization;
     decisions.set(new URL(attempt.url).searchParams.get('flow')!, 'approved');
@@ -385,19 +399,37 @@ try {
       await page.getByRole('button', { name: 'Documents', exact: true }).click();
       const documentHeading = page.getByRole('heading', { name: 'Feishu documents', exact: true });
       await documentHeading.waitFor();
-      await page.getByText('Document access is not authorized.').waitFor();
+      await page.getByText('Document search is not authorized.').waitFor();
       await page.getByRole('button', { name: 'Feishu settings', exact: true }).click();
-      await signIn(page.getByRole('button', { name: 'Enable document access', exact: true }), 'Allow');
+      await signIn(page.getByRole('button', { name: 'Enable document search', exact: true }), 'Allow');
+      const keyword = page.getByRole('searchbox', { name: 'Search documents' });
+      const search = async (text: string) => { await keyword.fill(text); await keyword.press('Enter'); };
+      await search('项目交接');
+      assert.equal(await page.getByRole('link', { name: '项目交接清单' }).getAttribute('href'), docLink);
+      await page.getByText('包括上线验证和回退步骤。').waitFor();
+      await page.getByRole('button', { name: 'Next page', exact: true }).click();
+      await page.getByRole('link', { name: '项目交接（知识库）' }).waitFor();
+      await page.getByRole('button', { name: 'Previous page', exact: true }).click();
+      await page.getByRole('link', { name: '项目交接清单' }).waitFor();
+      await search('找不到');
+      await page.getByText('No matching documents.', { exact: true }).waitFor();
+      await avatar.click();
+      await page.getByRole('button', { name: 'Manage connection' }).click();
+      await signIn(page.getByRole('button', { name: 'Enable document preview', exact: true }), 'Allow');
       await documentHeading.waitFor();
       const documentInput = page.getByLabel('Document link', { exact: true });
       const previewDocument = async (url: string) => {
+        if (!await documentInput.isVisible()) await page.getByText('Open a document link', { exact: true }).click();
         await documentInput.fill(url);
         await page.getByRole('button', { name: 'Preview', exact: true }).click();
       };
       await previewDocument('https://other.example/docx/SyntheticPreview');
       await page.getByText('Enter a Feishu document or wiki link.').waitFor();
       assert.equal(ticketReads, 0);
-      await previewDocument(docLink);
+      await search('项目交接');
+      await page.getByRole('button', { name: '项目交接清单' }).waitFor();
+      await page.screenshot({ path: join(output, 'feishu-search-desktop.png') });
+      await page.getByRole('button', { name: '项目交接清单' }).click();
       const embed = page.locator('iframe[title="Feishu document preview"]');
       await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
       assert.equal(await page.getByRole('link', { name: 'Open in Feishu', exact: true }).getAttribute('href'), docLink);
@@ -415,6 +447,8 @@ try {
         assert.equal(status, 404);
       }
       await page.screenshot({ path: join(output, 'feishu-documents-desktop.png') });
+      await page.getByRole('button', { name: 'Back to results', exact: true }).click();
+      await page.getByRole('button', { name: '项目交接清单' }).waitFor();
       await previewDocument('https://example.feishu.cn/wiki/Denied');
       await page.getByText('Feishu could not open this document here.', { exact: false }).waitFor();
       assert.equal(await embed.count(), 0);
@@ -422,6 +456,7 @@ try {
       await page.getByRole('button', { name: 'My tasks', exact: true }).click();
       await firstTask.waitFor();
       checks.push('Feishu documents retain task access, validate links, use a signed isolated read-only SDK frame, and handle per-document failures');
+      checks.push('Feishu document search works independently of preview, paginates Chinese keyword results, and opens the selected document in Yard when enabled');
 
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
@@ -520,6 +555,9 @@ try {
       assert.equal(await page.getByRole('article', { name: 'Feishu tasks' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'feishu-tasks-mobile.png') });
       await page.getByRole('button', { name: 'Documents', exact: true }).click();
+      await search('项目交接');
+      await page.getByRole('button', { name: '项目交接清单' }).waitFor();
+      await page.screenshot({ path: join(output, 'feishu-search-mobile.png') });
       await previewDocument(docLink);
       await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
       assert.equal(await page.getByRole('article', { name: 'Feishu documents' }).evaluate(el => el.scrollWidth > el.clientWidth), false);

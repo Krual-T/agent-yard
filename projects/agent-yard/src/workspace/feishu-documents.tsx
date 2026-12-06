@@ -1,8 +1,8 @@
-import { ExternalLink, FileText, Link } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { feishuDocumentUrl, type FeishuDocumentPreview } from '../../lib/feishu.ts';
+import { ArrowLeft, ArrowRight, ExternalLink, FileText, Link, Search } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { feishuDocumentUrl, feishuSearchQueryLimit, type FeishuDocumentPreview, type FeishuDocumentSearch } from '../../lib/feishu.ts';
 import { FeishuRequestError, feishuSettingsRoute, readFeishu, useFeishu } from './feishu-connection.tsx';
-import { failureText, PageError } from './page-controls.tsx';
+import { failureText, PageError, usePageData } from './page-controls.tsx';
 
 function DocumentFrame({ preview, fail }: { preview: FeishuDocumentPreview; fail(error: string): void }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -52,31 +52,100 @@ function DocumentPreview({ src }: { src: string }) {
     : preview ? <DocumentFrame preview={preview} fail={setError} /> : <p className="yard-page-muted" role="status">Opening Feishu document…</p>;
 }
 
-export function FeishuDocuments({ enabled, navigate }: { enabled: boolean; navigate(route: string): void }) {
+function SearchResults({ query, canPreview, select }: { query: string; canPreview: boolean; select(src: string): void }) {
+  const [pages, setPages] = useState<string[]>([]);
+  const pageToken = pages.at(-1);
+  const { reload } = useFeishu();
+  const read = useCallback(async () => {
+    const params = new URLSearchParams({ q: query });
+    if (pageToken) params.set('pageToken', pageToken);
+    try { return await readFeishu<FeishuDocumentSearch>('document-search?' + params); }
+    catch (error) {
+      if (error instanceof FeishuRequestError && (error.kind === 'not-connected' || error.kind === 'reconnect')) void reload();
+      throw error;
+    }
+  }, [pageToken, query, reload]);
+  const { value, error, refresh } = usePageData(read);
+  return <>
+    <PageError error={error} retry={refresh} />
+    {!value ? !error && <p className="yard-page-muted" role="status">Searching Feishu…</p>
+      : value.items.length ? <ul className="yard-feishu-search-results" aria-label="Document results">{value.items.map(item => {
+        const src = canPreview ? feishuDocumentUrl(item.url) : undefined;
+        return <li key={item.url}>
+          <div>
+            {src ? <button type="button" className="yard-page-text-button" onClick={() => select(src)}><FileText size={15} aria-hidden="true" />{item.title}</button>
+              : <a href={item.url} target="_blank" rel="noreferrer"><FileText size={15} aria-hidden="true" />{item.title}</a>}
+            {item.snippet && <p>{item.snippet}</p>}
+          </div>
+          {src && <a href={item.url} target="_blank" rel="noreferrer" aria-label={'Open in Feishu: ' + item.title} title="Open in Feishu">
+            <ExternalLink size={15} aria-hidden="true" />
+          </a>}
+        </li>;
+      })}</ul> : <p role="status">No matching documents{pages.length || value.nextPageToken ? ' on this page' : ''}.</p>}
+    {(pages.length > 0 || value?.nextPageToken) && <nav className="yard-integration-pagination" aria-label="Document result pages">
+      <button type="button" disabled={!pages.length} onClick={() => setPages(pages.slice(0, -1))} aria-label="Previous page"><ArrowLeft size={15} aria-hidden="true" /></button>
+      <span>Page {pages.length + 1}</span>
+      <button type="button" disabled={!value?.nextPageToken} onClick={() => {
+        if (value?.nextPageToken) setPages([...pages, value.nextPageToken]);
+      }} aria-label="Next page"><ArrowRight size={15} aria-hidden="true" /></button>
+    </nav>}
+  </>;
+}
+
+export function FeishuDocuments({ canPreview, canSearch, navigate }: { canPreview: boolean; canSearch: boolean; navigate(route: string): void }) {
+  const [keyword, setKeyword] = useState('');
+  const [search, setSearch] = useState<{ query: string; version: number }>();
+  const [searchError, setSearchError] = useState(false);
   const [link, setLink] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [request, setRequest] = useState<{ src: string; version: number }>();
-  if (!enabled) return <section className="yard-page-section yard-integration-content">
-    <p>Document access is not authorized.</p>
-    <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
-  </section>;
+  const showDocument = canPreview && request;
+  const select = (src: string) => setRequest(previous => ({ src, version: (previous?.version ?? 0) + 1 }));
   return <section className="yard-integration-content">
-    <form className="yard-feishu-document-form" onSubmit={event => {
-      event.preventDefault();
-      const src = feishuDocumentUrl(link.trim());
-      setInvalid(!src);
-      if (src) setRequest(previous => ({ src, version: (previous?.version ?? 0) + 1 }));
-    }}>
-      <label htmlFor="yard-feishu-document-link">Document link</label>
-      <input id="yard-feishu-document-link" type="text" inputMode="url" required maxLength={2048} autoComplete="off"
-        placeholder="https://…feishu.cn/docx/…" value={link} aria-invalid={invalid || undefined}
-        onChange={event => { setLink(event.target.value); setInvalid(false); }} />
-      <button type="submit" className="yard-page-primary"><FileText size={14} aria-hidden="true" />Preview</button>
-    </form>
-    <PageError error={invalid ? 'Enter a Feishu document or wiki link.' : undefined} />
-    {request && <>
-      <a className="yard-feishu-document-link" href={request.src} target="_blank" rel="noreferrer">Open in Feishu <ExternalLink size={13} aria-hidden="true" /></a>
-      <DocumentPreview key={request.version} src={request.src} />
+    {canSearch ? <>
+      <form role="search" aria-label="Feishu documents" className="yard-feishu-document-form" onSubmit={event => {
+        event.preventDefault();
+        const query = keyword.trim();
+        const valid = query.length > 0 && [...query].length <= feishuSearchQueryLimit;
+        setSearchError(!valid);
+        if (!valid) return;
+        setRequest(undefined);
+        setSearch(previous => ({ query, version: (previous?.version ?? 0) + 1 }));
+      }}>
+        <label htmlFor="yard-feishu-document-keyword">Search documents</label>
+        <input id="yard-feishu-document-keyword" type="search" autoComplete="off" maxLength={2 * feishuSearchQueryLimit}
+          value={keyword} placeholder="Title or content" aria-invalid={searchError || undefined}
+          onChange={event => { setKeyword(event.target.value); setSearchError(false); }} />
+        <button type="submit" className="yard-page-primary"><Search size={14} aria-hidden="true" />Search</button>
+      </form>
+      <PageError error={searchError ? 'Enter a search keyword of up to 30 characters.' : undefined} />
+    </> : <div className="yard-feishu-search-off">
+      <p>Document search is not authorized.</p>
+      <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
+    </div>}
+    {search && canSearch && <div hidden={Boolean(showDocument)}><SearchResults key={search.version} query={search.query} canPreview={canPreview} select={select} /></div>}
+    {showDocument && <>
+      <div className="yard-feishu-document-actions">
+        {search && canSearch && <button type="button" onClick={() => setRequest(undefined)}><ArrowLeft size={14} aria-hidden="true" />Back to results</button>}
+        <a className="yard-feishu-document-link" href={showDocument.src} target="_blank" rel="noreferrer">Open in Feishu <ExternalLink size={13} aria-hidden="true" /></a>
+      </div>
+      <DocumentPreview key={showDocument.version} src={showDocument.src} />
     </>}
+    {canPreview && <details className="yard-feishu-link-entry">
+      <summary>Open a document link</summary>
+      <form className="yard-feishu-document-form" onSubmit={event => {
+        event.preventDefault();
+        const src = feishuDocumentUrl(link.trim());
+        setInvalid(!src);
+        if (src) select(src);
+      }}>
+        <label htmlFor="yard-feishu-document-link">Document link</label>
+        <input id="yard-feishu-document-link" type="text" inputMode="url" required maxLength={2048} autoComplete="off"
+          placeholder="https://…feishu.cn/docx/…" value={link} aria-invalid={invalid || undefined}
+          onChange={event => { setLink(event.target.value); setInvalid(false); }} />
+        <button type="submit"><FileText size={14} aria-hidden="true" />Preview</button>
+      </form>
+      <PageError error={invalid ? 'Enter a Feishu document or wiki link.' : undefined} />
+    </details>}
   </section>;
 }

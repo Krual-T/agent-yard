@@ -5,7 +5,7 @@ import { boundFeishu, FeishuAvatar, feishuDocumentsRoute, FeishuRequestError, fe
 import { failureText, PageDialog, PageError, PageSection, SettingRow } from './page-controls.tsx';
 
 const attemptHeaders = (id: string) => ({ 'X-Yard-Feishu-Attempt': id });
-const authorizationRoutes = { calendar: feishuRoute, tasks: feishuTasksRoute, documents: feishuDocumentsRoute };
+const authorizationRoutes = { calendar: feishuRoute, tasks: feishuTasksRoute, documents: feishuDocumentsRoute, search: feishuDocumentsRoute };
 type Access = keyof typeof authorizationRoutes;
 
 export function FeishuSettings({ navigate }: { navigate(route: string): void }) {
@@ -97,10 +97,15 @@ export function FeishuSettings({ navigate }: { navigate(route: string): void }) 
       control={<button type="button" disabled={busy || !!authorization} onClick={() => void authorize('tasks')}>
         <LogIn size={14} aria-hidden="true" />{connection.account.taskAccess ? 'Renew task access' : 'Enable task access'}
       </button>} />}
-    {connection?.state === 'connected' && <SettingRow label="Document access"
+    {connection?.state === 'connected' && <SettingRow label="Document search"
+      description={connection.account.documentSearchAccess ? 'Authorized' : 'Not authorized'}
+      control={<button type="button" disabled={busy || !!authorization} onClick={() => void authorize('search')}>
+        <LogIn size={14} aria-hidden="true" />{connection.account.documentSearchAccess ? 'Renew document search' : 'Enable document search'}
+      </button>} />}
+    {connection?.state === 'connected' && <SettingRow label="Document preview"
       description={connection.account.documentAccess ? 'Authorized' : 'Not authorized'}
       control={<button type="button" disabled={busy || !!authorization} onClick={() => void authorize('documents')}>
-        <LogIn size={14} aria-hidden="true" />{connection.account.documentAccess ? 'Renew document access' : 'Enable document access'}
+        <LogIn size={14} aria-hidden="true" />{connection.account.documentAccess ? 'Renew document preview' : 'Enable document preview'}
       </button>} />}
     {needsSetup &&
       <details className="yard-feishu-app-setup">

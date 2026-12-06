@@ -4,6 +4,7 @@ export interface FeishuAccount {
   avatarUrl?: string;
   taskAccess?: true;
   documentAccess?: true;
+  documentSearchAccess?: true;
 }
 
 export type FeishuStatus =
@@ -54,13 +55,22 @@ export interface FeishuDocumentPreview {
   };
 }
 
-export function feishuDocumentUrl(input: string) {
+export interface FeishuDocumentSearch {
+  items: { title: string; url: string; snippet?: string }[];
+  nextPageToken?: string;
+}
+
+export const feishuSearchQueryLimit = 30;
+
+export function feishuDocumentUrl(input: string, includeLegacy = false) {
   if (input.length > 2048) return;
   try {
     const url = new URL(input);
+    const path = includeLegacy ? /^\/(?:docx|wiki|docs)\/[A-Za-z0-9_-]{1,128}\/?$/
+      : /^\/(?:docx|wiki)\/[A-Za-z0-9_-]{1,128}\/?$/;
     if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
       (url.hostname === 'feishu.cn' || url.hostname.endsWith('.feishu.cn')) &&
-      /^\/(?:docx|wiki)\/[A-Za-z0-9_-]{1,128}\/?$/.test(url.pathname)) {
+      path.test(url.pathname)) {
       return url.origin + url.pathname.replace(/\/$/, '');
     }
   } catch {}

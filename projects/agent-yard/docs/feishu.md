@@ -40,16 +40,25 @@ an available event link opens in Feishu. Scheduled still controls Yard tasks.
 
 ## Documents
 
+Under **Settings → Feishu**, choose **Enable document search**. The app
+needs the user scope `search:docs:read`. In **Feishu → Documents**, search by
+title or content with a keyword up to 30 characters. Yard uses the
+[same Feishu search API as the official CLI](https://github.com/larksuite/cli/blob/main/shortcuts/drive/drive_search.go).
+It searches visible documents and wiki entries as the connected user, shows
+matches and excerpts, and loads up to 20 results per page. Each result can
+open in Feishu; in-page preview is optional.
+
+To enable in-page preview:
+
 1. In the same Feishu enterprise custom app, enable the user scope
    `drive:drive` and publish it if the tenant requires approval.
    This is the scope required by the [official Docs Component](https://open.feishu.cn/document/uYjL24iN/uYDO3YjL2gzN24iN3cjN/introduction).
-2. In **Settings → Feishu**, choose **Enable document access** and authorize
-   the updated grant. Calendar and previously enabled tasks remain included.
-3. Open **Feishu → Documents**, paste a `feishu.cn` Docx or wiki document link
-   and select **Preview**. Yard embeds Feishu's component in read-only mode;
+2. In **Settings → Feishu**, choose **Enable document preview** and authorize
+   the updated grant. Existing calendar, task and search grants remain included.
+3. Open a Docx or wiki document in the results, or choose **Open a document
+   link** and paste its Feishu address. Yard embeds Feishu's component in read-only mode;
    **Open in Feishu** opens the original for editing or sharing. The signed-in
-   Feishu user must have access to the document. This view opens links;
-   it does not index or list your drive.
+   Feishu user must have access to the document.
 
 Local Yard pages on `127.0.0.1` or `localhost` use the browser's
 `feishu-preview.localhost` address on the same port. The server exposes

@@ -29,7 +29,7 @@ async function fixture(dataDir: string, configuration: FeishuConfiguration | und
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const call = (path: string, init?: RequestInit) => globalThis.fetch(origin + path, { redirect: 'manual', ...init });
-  const authorize = (access: boolean | 'documents' = false) => call(authorizePath + (access ? '?' + (access === true ? 'tasks' : access) + '=1' : ''),
+  const authorize = (access: boolean | 'documents' | 'search' = false) => call(authorizePath + (access ? '?' + (access === true ? 'tasks' : access) + '=1' : ''),
     { method: 'POST', headers: { Origin: origin } });
   const poll = (id: string) => call(authorizePath + '/poll', { method: 'POST', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
   const cancel = (id: string) => call(authorizePath, { method: 'DELETE', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
@@ -46,6 +46,72 @@ test('Feishu is disabled without deployment configuration and does not read the 
     assert.deepEqual(await (await yard.call('/api/feishu/status')).json(), { state: 'unconfigured' });
     assert.equal((await yard.call('/api/feishu/authorize', { method: 'POST', headers: { Origin: yard.origin } })).status, 409);
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
+
+test('Feishu searches visible documents and wiki entries with a separate user grant', async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-search-test-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const searchScopes = 'calendar:calendar:read calendar:calendar.event:read search:docs:read offline_access';
+  const token = 'private-search-token', cursor = 'page+2/=';
+  let now = today, asked = '', approve = false, searchCalls = 0, rejectSearch = false;
+  const provider: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === devicePath) {
+      asked = new URLSearchParams(String(init?.body)).get('scope')!;
+      return deviceResponse();
+    }
+    if (url.pathname === '/oauth/v3/token') {
+      return Response.json({ scope: approve ? asked : calendarScopes, access_token: token, expires_in: 7200 });
+    }
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ' + token);
+    if (url.pathname.endsWith('/user_info')) return respond({ name: 'Search fixture' });
+    assert.equal(url.href, 'https://open.feishu.cn/open-apis/search/v2/doc_wiki/search');
+    assert.equal(init?.method, 'POST');
+    const body = JSON.parse(String(init?.body));
+    assert.deepEqual(body, { query: '周报', page_size: 20, doc_filter: { doc_types: ['DOCX', 'DOC'] },
+      wiki_filter: { doc_types: ['DOCX', 'DOC', 'WIKI'] }, ...(searchCalls++ === 1 ? { page_token: cursor } : {}) });
+    if (rejectSearch) return Response.json({ code: 99991672 }, { status: 403 });
+    return body.page_token ? respond({ res_units: [{ title: 'Legacy doc', result_meta: { url: 'https://example.feishu.cn/docs/Old' } }], has_more: false })
+      : respond({ res_units: [
+        { title_highlighted: '<h>周报</h>模板', summary_highlighted: '<hb>内容</hb>示例', result_meta: { url: 'https://example.feishu.cn/docx/Example?data=ignored' } },
+        { title: 'Wiki', result_meta: { url: 'https://example.feishu.cn/wiki/Wiki' } },
+        { title: 'Duplicate', result_meta: { url: 'https://example.feishu.cn/docx/Example' } },
+        { title: 'External', result_meta: { url: 'https://bad.example/docx/Example' } },
+      ], has_more: true, page_token: cursor });
+  };
+  const yard = await fixture(dataDir, app, provider, () => now, 'http://feishu-preview.localhost:5432/preview');
+  t.after(() => yard.close());
+  const status = () => yard.call('/api/feishu/status').then(response => response.json());
+  const find = (query: string, page?: string) => yard.call('/api/feishu/document-search?' + new URLSearchParams({ q: query, ...(page ? { pageToken: page } : {}) }));
+  async function authorize(search = false) {
+    const { id } = await (await yard.authorize(search ? 'search' : false)).json() as FeishuAuthorization;
+    now += 5000;
+    return (await yard.poll(id)).json();
+  }
+  assert.deepEqual(await authorize(), { state: 'connected' });
+  assert.deepEqual(await (await find('周报')).json(), { error: 'search-permissions' });
+  assert.deepEqual(await authorize(true), { error: 'search-permissions' });
+  assert.equal(asked, searchScopes);
+  assert.equal((await status()).state, 'connected');
+  approve = true;
+  assert.deepEqual(await authorize(true), { state: 'connected' });
+  assert.equal((await status()).account.documentSearchAccess, true);
+  assert.equal((await status()).account.documentAccess, undefined);
+  assert.equal((await find('文'.repeat(31))).status, 400);
+  assert.equal((await find(' ')).status, 400);
+  assert.equal((await find('周报', 'invalid cursor')).status, 400);
+  assert.equal(searchCalls, 0);
+  const first = await find(' 周报 ');
+  assert.equal(first.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await first.json(), { items: [
+    { title: '周报模板', snippet: '内容示例', url: 'https://example.feishu.cn/docx/Example' },
+    { title: 'Wiki', url: 'https://example.feishu.cn/wiki/Wiki' },
+  ], nextPageToken: cursor });
+  const second = await (await find('周报', cursor)).json();
+  assert.deepEqual(second, { items: [{ title: 'Legacy doc', url: 'https://example.feishu.cn/docs/Old' }] });
+  rejectSearch = true;
+  assert.deepEqual(await (await find('周报')).json(), { error: 'search-permissions' });
+  assert.equal((await status()).state, 'connected');
 });
 
 test('Feishu document scope stays opt-in and yields a single-use signature for the isolated preview URL', async t => {

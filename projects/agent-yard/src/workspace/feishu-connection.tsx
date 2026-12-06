@@ -13,6 +13,8 @@ export class FeishuRequestError extends Error {
     super(kind === 'permissions' ? 'Feishu did not grant the requested read access. Check the app permissions and reconnect.'
       : kind === 'task-permissions' ? 'Feishu task access is missing. Enable task read access for the app and authorize it in Settings.'
       : kind === 'document-permissions' ? 'Feishu document access is missing. Enable drive:drive for the Feishu app and authorize it in Settings.'
+      : kind === 'search-permissions' ? 'Feishu document search is missing. Enable search:docs:read for the Feishu app and authorize it in Settings.'
+      : kind === 'invalid-search' ? 'Enter a search keyword of up to 30 characters.'
       : kind === 'document-preview-unconfigured' ? 'This Yard address does not have a document preview origin configured.'
       : kind === 'invalid-document' ? 'Enter a Feishu document or wiki link.'
       : kind === 'reconnect' ? 'Reconnect your Feishu account.'

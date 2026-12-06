@@ -162,7 +162,8 @@ export default function FeishuPage({ route, navigate }: { route: string; navigat
           : <section className="yard-page-section yard-integration-content">
             <p>Task access is not authorized.</p>
             <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
-          </section> : documents ? <FeishuDocuments key={status.account.name} enabled={status.account.documentAccess === true} navigate={navigate} /> : <Agenda />}
+          </section> : documents ? <FeishuDocuments key={status.account.name} canPreview={status.account.documentAccess === true}
+            canSearch={status.account.documentSearchAccess === true} navigate={navigate} /> : <Agenda />}
       </>
       : <section className="yard-page-section yard-integration-content">
         <p>{status.state === 'reconnect' ? 'Feishu authorization has expired.' : status.state === 'unconfigured'
