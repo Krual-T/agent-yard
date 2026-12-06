@@ -7,7 +7,8 @@ export type CodeupStatus =
   | { state: 'disconnected' }
   | { state: 'connected' | 'reconnect'; account: CodeupAccount };
 
-export type CodeupView = 'review' | 'opened';
+export type CodeupView = 'all' | 'review' | 'opened';
+export type CodeupStateFilter = 'opened' | 'merged' | 'closed';
 
 export interface CodeupChange {
   id: string;
@@ -17,6 +18,7 @@ export interface CodeupChange {
   target: string;
   author: string;
   updatedAt: string;
+  state: string;
   draft: boolean;
   url?: string;
 }

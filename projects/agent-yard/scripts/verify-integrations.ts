@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -54,6 +55,9 @@ if (process.env.AGENTS_TEST_MASKED_APP) assert.deepEqual(await readdir(process.e
 const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
 const granted = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const taskGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read offline_access';
+const taskDocumentGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive offline_access';
+const docLink = 'https://example.feishu.cn/docx/SyntheticPreview';
+let ticketReads = 0;
 const reply = (data: object) => Response.json({ code: 0, data });
 let revoked = false;
 let deviceNumber = 0;
@@ -68,7 +72,7 @@ const feishuFetch: typeof fetch = async (input, init) => {
   if (url.pathname === '/oauth/v1/device_authorization') {
     const body = new URLSearchParams(String(init?.body));
     const scope = body.get('scope');
-    assert.ok(scope === granted || scope === taskGrant);
+    assert.ok(scope === granted || scope === taskGrant || scope === taskDocumentGrant);
     assert.equal(body.has('redirect_uri'), false);
     const id = 'fixture-device-' + ++deviceNumber;
     decisions.set(id, 'pending');
@@ -87,8 +91,14 @@ const feishuFetch: typeof fetch = async (input, init) => {
     return Response.json({ code: 0, scope: scopes.get(id), access_token: 'feishu-fixture-token', expires_in: 7200,
       refresh_token: 'feishu-fixture-refresh', refresh_token_expires_in: 86400 });
   }
-  if (url.pathname.endsWith('/user_info')) return reply({ name: 'Lin Xiaoyu' });
+  if (url.pathname.endsWith('/user_info')) return reply({ name: 'Lin Xiaoyu', open_id: 'ou_fixture_reader' });
   if (revoked) return Response.json({ code: 99991668 }, { status: 401 });
+  if (url.pathname === '/open-apis/jssdk/ticket/get') {
+    assert.equal(init?.method, 'POST');
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer feishu-fixture-token');
+    ticketReads++;
+    return reply({ ticket: 'not-sent-to-browser', expire_in: 7200 });
+  }
   if (url.pathname === '/open-apis/task/v2/tasks') {
     taskReads++;
     assert.equal(url.searchParams.get('type'), 'my_tasks');
@@ -158,12 +168,28 @@ const codeupFetch: typeof fetch = async (input, init) => {
   const lin = { userId, name: 'Lin Xiaoyu' }, he = { userId: 'another-user', name: 'He Jun' }, chen = { userId: 'other-user', name: 'Chen Yun' };
   if (url.searchParams.has('authorIds')) {
     assert.equal(url.searchParams.get('authorIds'), userId);
+    assert.equal(url.searchParams.get('state'), 'opened');
     return Response.json([
       entry(11, 'yard', 'Add workspace health check', 'feat/workspace-health', lin),
       { ...entry(12, 'yard', 'Draft: calendar preferences', 'draft/calendar-settings', lin), workInProgress: true },
     ]);
   }
+  if (!url.searchParams.has('reviewerIds')) {
+    const merged = { ...entry(13, 'tools', 'Ship the log viewer', 'feat/log-viewer', chen), state: 'MERGED', reviewers: [] };
+    const closed = { ...entry(14, 'yard', 'Close the old sidebar experiment', 'exp/sidebar', he), state: 'CLOSED', reviewers: [] };
+    const open = [
+      entry(7, 'yard', 'Make worktree search faster', 'fix/worktree-search', he),
+      entry(8, 'tools', 'Keep sidebar sections in sync', 'fix/sidebar-sync', chen),
+      { ...entry(9, 'yard', 'Already reviewed', 'fix/keyboard-nav', he), reviewers: [{ userId, hasReviewed: true }] },
+      entry(11, 'yard', 'Add workspace health check', 'feat/workspace-health', lin),
+    ];
+    if (url.searchParams.get('page') === '2') return Response.json([entry(4, 'yard', 'Preview file attachments', 'feat/file-preview', chen)]);
+    const state = url.searchParams.get('state');
+    return state ? Response.json(state === 'merged' ? [merged] : state === 'closed' ? [closed] : open)
+      : Response.json([...open, merged, closed], { headers: { 'x-next-page': '2' } });
+  }
   assert.equal(url.searchParams.get('reviewerIds'), userId);
+  assert.equal(url.searchParams.get('state'), 'opened');
   if (url.searchParams.get('page') === '2') return Response.json([entry(4, 'yard', 'Preview file attachments', 'feat/file-preview', chen)]);
   return Response.json([
     entry(7, 'yard', 'Make worktree search faster', 'fix/worktree-search', he),
@@ -178,7 +204,7 @@ const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace
 
 try {
   if (process.argv.includes('--preview')) {
-    const authorization = await fetch(app.url + '/api/feishu/authorize?tasks=1', { method: 'POST', headers: { Origin: app.url } });
+    const authorization = await fetch(app.url + '/api/feishu/authorize?tasks=1&documents=1', { method: 'POST', headers: { Origin: app.url } });
     assert.equal(authorization.status, 200);
     const attempt = await authorization.json() as FeishuAuthorization;
     decisions.set(new URL(attempt.url).searchParams.get('flow')!, 'approved');
@@ -199,6 +225,31 @@ try {
     const browser = await chromium.launch({ executablePath,
       headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, timezoneId: 'UTC' });
+    await page.addInitScript(() => {
+      if (location.hostname !== 'feishu-preview.localhost' || location.pathname !== '/preview') return;
+      interface SdkOptions {
+        src: string; auth: { signature: string; openId: string; url: string };
+        mount: HTMLElement; config: { extensions: { content: { readonly: boolean } } };
+        onMountSuccess(): void; onError(): void;
+      }
+      Object.assign(window, { DocComponentSdk: class {
+        private options: SdkOptions;
+        constructor(options: SdkOptions) { this.options = options; }
+        start() {
+          const { auth, src, mount, config, onError, onMountSuccess } = this.options;
+          if (src.endsWith('/Denied')) { onError(); return; }
+          if (auth.url !== location.href || !/^[a-f0-9]{40}$/.test(auth.signature) || auth.openId !== 'ou_fixture_reader' ||
+            !config.extensions.content.readonly || Object.keys(auth).some(key => /ticket|token|secret/i.test(key))) throw new Error('Invalid SDK parameters');
+          mount.style.cssText = 'box-sizing:border-box;padding:clamp(20px,5vw,48px);background:#fff;color:#192941;font:16px system-ui';
+          const title = document.createElement('h2'), paragraph = document.createElement('p');
+          title.textContent = 'Release notes';
+          paragraph.textContent = 'Example cloud document rendered in the Feishu preview frame.';
+          mount.append(title, paragraph);
+          onMountSuccess();
+        }
+        destroy() { this.options.mount.replaceChildren(); }
+      } });
+    });
     const errors: string[] = [], checks: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
@@ -331,6 +382,47 @@ try {
       await page.getByText('Calendar design review', { exact: true }).waitFor();
       checks.push('Feishu task grant is opt-in, cancellation retains the calendar, and the pending list supports pagination and due dates');
 
+      await page.getByRole('button', { name: 'Documents', exact: true }).click();
+      const documentHeading = page.getByRole('heading', { name: 'Feishu documents', exact: true });
+      await documentHeading.waitFor();
+      await page.getByText('Document access is not authorized.').waitFor();
+      await page.getByRole('button', { name: 'Feishu settings', exact: true }).click();
+      await signIn(page.getByRole('button', { name: 'Enable document access', exact: true }), 'Allow');
+      await documentHeading.waitFor();
+      const documentInput = page.getByLabel('Document link', { exact: true });
+      const previewDocument = async (url: string) => {
+        await documentInput.fill(url);
+        await page.getByRole('button', { name: 'Preview', exact: true }).click();
+      };
+      await previewDocument('https://other.example/docx/SyntheticPreview');
+      await page.getByText('Enter a Feishu document or wiki link.').waitFor();
+      assert.equal(ticketReads, 0);
+      await previewDocument(docLink);
+      const embed = page.locator('iframe[title="Feishu document preview"]');
+      await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
+      assert.equal(await page.getByRole('link', { name: 'Open in Feishu', exact: true }).getAttribute('href'), docLink);
+      assert.equal(await embed.getAttribute('src'), 'http://feishu-preview.localhost:' + new URL(app.url).port + '/preview');
+      const isolated = await embed.contentFrame().locator('body').evaluate(() => {
+        try { void parent.document; return false; } catch { return true; }
+      });
+      assert.equal(isolated, true);
+      for (const path of ['/api/feishu/status', '/source-workspace.js', '/']) {
+        const status = await new Promise<number | undefined>((resolve, reject) => {
+          get(app.url + path, { headers: { Host: 'feishu-preview.localhost:' + new URL(app.url).port } }, response => {
+            response.resume(); resolve(response.statusCode);
+          }).once('error', reject);
+        });
+        assert.equal(status, 404);
+      }
+      await page.screenshot({ path: join(output, 'feishu-documents-desktop.png') });
+      await previewDocument('https://example.feishu.cn/wiki/Denied');
+      await page.getByText('Feishu could not open this document here.', { exact: false }).waitFor();
+      assert.equal(await embed.count(), 0);
+      assert.equal(ticketReads, 2);
+      await page.getByRole('button', { name: 'My tasks', exact: true }).click();
+      await firstTask.waitFor();
+      checks.push('Feishu documents retain task access, validate links, use a signed isolated read-only SDK frame, and handle per-document failures');
+
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
       await settings.getByRole('link', { name: 'Codeup', exact: true }).click();
@@ -354,7 +446,26 @@ try {
       const needReview = page.getByText('Make worktree search faster', { exact: true });
       await needReview.waitFor();
       assert.equal(await codeupLink.getAttribute('aria-current'), 'page');
+      assert.equal(await page.getByRole('button', { name: 'All', exact: true }).getAttribute('aria-pressed'), 'true');
+      await page.getByText('Already reviewed', { exact: true }).waitFor();
+      await page.getByText('Ship the log viewer', { exact: true }).waitFor();
+      await page.getByText('Close the old sidebar experiment', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Next page', exact: true }).click();
+      await page.getByText('Preview file attachments', { exact: true }).waitFor();
+      const statusFilter = page.getByRole('combobox', { name: 'Merge request status', exact: true });
+      await statusFilter.selectOption('merged');
+      await page.getByText('Ship the log viewer', { exact: true }).waitFor();
+      assert.equal(await page.getByText('Close the old sidebar experiment', { exact: true }).count(), 0);
+      await statusFilter.selectOption('closed');
+      await page.getByText('Close the old sidebar experiment', { exact: true }).waitFor();
+      assert.equal(await page.getByText('Ship the log viewer', { exact: true }).count(), 0);
+      await statusFilter.selectOption('');
+      await page.getByText('Already reviewed', { exact: true }).waitFor();
+      await page.screenshot({ path: join(output, 'codeup-all-desktop.png') });
+      await page.getByRole('button', { name: 'Needs my review', exact: true }).click();
+      await needReview.waitFor();
       assert.equal(await page.getByText('Already reviewed', { exact: true }).count(), 0);
+      checks.push('Codeup defaults to organization-wide requests, preserves colleagues and terminal statuses, and resets pagination after a state filter');
       const details = page.getByRole('link', { name: 'Open in Codeup: Make worktree search faster', exact: true });
       assert.equal(await details.getAttribute('href'), 'https://codeup.aliyun.com/example-workspace/yard/change/7');
       const expand = page.getByRole('button', { name: 'Make worktree search faster', exact: true });
@@ -408,6 +519,11 @@ try {
       await firstTask.waitFor();
       assert.equal(await page.getByRole('article', { name: 'Feishu tasks' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'feishu-tasks-mobile.png') });
+      await page.getByRole('button', { name: 'Documents', exact: true }).click();
+      await previewDocument(docLink);
+      await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
+      assert.equal(await page.getByRole('article', { name: 'Feishu documents' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
+      await page.screenshot({ path: join(output, 'feishu-documents-mobile.png') });
       await page.goto(app.url + '/feishu');
       await heading.waitFor();
       await page.getByText('Calendar design review', { exact: true }).waitFor();

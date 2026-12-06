@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import type { CodeupAccount, CodeupChange, CodeupChangeDetail, CodeupChangeFile, CodeupChangeFiles, CodeupChanges, CodeupStatus, CodeupView } from '../../lib/codeup.ts';
+import type { CodeupAccount, CodeupChange, CodeupChangeDetail, CodeupChangeFile, CodeupChangeFiles, CodeupChanges, CodeupStateFilter, CodeupStatus, CodeupView } from '../../lib/codeup.ts';
 import { record } from './protocol.ts';
 
 const api = 'https://openapi-rdc.aliyuncs.com/oapi/v1';
@@ -38,16 +38,19 @@ function changeLink(value: unknown) {
 function normalize(item: unknown, view: CodeupView, userId: string): CodeupChange | undefined {
   const value = record(item);
   const title = text(value.title).slice(0, 500);
-  if (!title || !Number.isSafeInteger(value.projectId) || !Number.isSafeInteger(value.localId) ||
-    value.state === 'CLOSED' || value.state === 'MERGED') return;
+  if (!title || typeof value.projectId !== 'number' || !validPage(value.projectId) ||
+    typeof value.localId !== 'number' || !validPage(value.localId)) return;
   const author = record(value.author);
-  const draft = value.workInProgress === true || value.state === 'UNDER_DEV';
+  const state = text(value.state).slice(0, 64);
+  const ended = state === 'CLOSED' || state === 'MERGED';
+  if (view !== 'all' && ended) return;
+  const draft = !ended && (value.workInProgress === true || state === 'UNDER_DEV');
   if (view === 'review') {
     const reviewers = Array.isArray(value.reviewers) ? value.reviewers.map(record) : [];
     const reviewer = reviewers.find(reviewer => reviewer.userId === userId);
     if (draft || !reviewer || reviewer.hasReviewed === true ||
       reviewer.reviewOpinionStatus === 'PASS' || reviewer.reviewOpinionStatus === 'NOT_PASS') return;
-  } else if (author.userId !== userId) return;
+  } else if (view === 'opened' && author.userId !== userId) return;
   const url = changeLink(value.detailUrl) ?? changeLink(value.webUrl);
   let repository = 'Repository #' + value.projectId;
   const path = url?.pathname.match(/^\/(.+)\/(?:change|merge_request|merge_requests)\/[^/]+\/?$/)?.[1];
@@ -57,7 +60,7 @@ function normalize(item: unknown, view: CodeupView, userId: string): CodeupChang
   return { id: value.projectId + ':' + value.localId, title, repository,
     source: text(value.sourceBranch).slice(0, 240), target: text(value.targetBranch).slice(0, 240),
     author: (text(author.name) || text(author.username)).slice(0, 180), updatedAt: text(value.updatedAt).slice(0, 60),
-    draft, ...(url ? { url: url.href } : {}) };
+    state, draft, ...(url ? { url: url.href } : {}) };
 }
 
 function changeDetail(body: unknown): CodeupChangeDetail {
@@ -175,9 +178,11 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch }: { dataDi
 
   const organizationPath = (current: Connection) => '/codeup/organizations/' + current.account.organizationId;
 
-  async function changes(current: ActiveConnection, view: CodeupView, page: number, checkingAccess = false): Promise<CodeupChanges> {
-    const query = new URLSearchParams({ page: String(page), perPage: String(pageSize), state: 'opened', orderBy: 'updated_at', sort: 'desc',
-      [view === 'review' ? 'reviewerIds' : 'authorIds']: current.userId });
+  async function changes(current: ActiveConnection, view: CodeupView, page: number, state?: CodeupStateFilter, checkingAccess = false): Promise<CodeupChanges> {
+    const query = new URLSearchParams({ page: String(page), perPage: String(pageSize), orderBy: 'updated_at', sort: 'desc' });
+    const filter = view === 'all' ? state : 'opened';
+    if (filter) query.set('state', filter);
+    if (view !== 'all') query.set(view === 'review' ? 'reviewerIds' : 'authorIds', current.userId);
     const path = organizationPath(current) + '/changeRequests?' + query;
     const { body, headers } = await get(path, current.token, checkingAccess ? 'connect' : 'list');
     if (!Array.isArray(body)) throw new CodeupError('unavailable', 502);
@@ -224,7 +229,7 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch }: { dataDi
             if (!/^[a-zA-Z0-9_-]+$/.test(userId)) throw new CodeupError('unavailable', 502);
             const account = { organizationId, name: (text(profile.name) || text(profile.nickName) || text(profile.username) || userId).slice(0, 180) };
             const next = { account, userId, token };
-            await changes(next, 'review', 1, true);
+            await changes(next, 'all', 1, undefined, true);
             await save(next);
           } catch (error) {
             if (error instanceof CodeupError && error.kind === 'reconnect') throw new CodeupError('invalid-connection', 403);
@@ -234,10 +239,14 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch }: { dataDi
         json(response, 200, status()); return;
       }
       if (path === '/api/codeup/changes' && request.method === 'GET') {
-        const view = url.searchParams.get('view') || 'review';
+        const view = url.searchParams.get('view') ?? 'all';
         const page = Number(url.searchParams.get('page') ?? 1);
-        if ((view !== 'review' && view !== 'opened') || !validPage(page)) throw new CodeupError('invalid-page', 400);
-        json(response, 200, await readConnected(current => changes(current, view, page))); return;
+        const state = url.searchParams.get('state');
+        if ((view !== 'all' && view !== 'review' && view !== 'opened') || !validPage(page) ||
+          (state !== null && (view !== 'all' || (state !== 'opened' && state !== 'merged' && state !== 'closed')))) {
+          throw new CodeupError('invalid-page', 400);
+        }
+        json(response, 200, await readConnected(current => changes(current, view, page, state ?? undefined))); return;
       }
       if ((path === '/api/codeup/change' || path === '/api/codeup/change/files') && request.method === 'GET') {
         const ids = /^([1-9]\d{0,15}):([1-9]\d{0,15})$/.exec(url.searchParams.get('id') ?? '');

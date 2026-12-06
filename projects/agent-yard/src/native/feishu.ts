@@ -1,8 +1,9 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import type { FeishuAccount, FeishuAuthorization, FeishuAuthorizationResult, FeishuEvent, FeishuStatus, FeishuTask, FeishuTasks } from '../../lib/feishu.ts';
+import { feishuDocumentUrl } from '../../lib/feishu.ts';
+import type { FeishuAccount, FeishuAuthorization, FeishuAuthorizationResult, FeishuDocumentPreview, FeishuEvent, FeishuStatus, FeishuTask, FeishuTasks } from '../../lib/feishu.ts';
 
 const accounts = 'https://accounts.feishu.cn';
 const open = 'https://open.feishu.cn';
@@ -10,8 +11,10 @@ const deviceGrant = 'urn:ietf:params:oauth:grant-type:device_code';
 const formHeaders = { 'Content-Type': 'application/x-www-form-urlencoded' };
 const calendarScopes = ['calendar:calendar:read', 'calendar:calendar.event:read'];
 const taskScope = 'task:task:read';
-const readScopes = (tasks: boolean) => tasks ? [...calendarScopes, taskScope] : calendarScopes;
-const oauthScope = (tasks: boolean) => [...readScopes(tasks), 'offline_access'].join(' ');
+const documentScope = 'drive:drive';
+interface Grants { tasks?: true; documents?: true }
+const scopes = (grants: Grants) => [...calendarScopes, ...(grants.tasks ? [taskScope] : []), ...(grants.documents ? [documentScope] : [])];
+const oauthScope = (grants: Grants) => [...scopes(grants), 'offline_access'].join(' ');
 const expiryMargin = 60_000;
 const day = 86_400;
 const maxAvatarSize = 512 * 1024;
@@ -36,29 +39,29 @@ interface Token {
   refreshExpiresAt?: number;
 }
 
-interface Connection {
+interface Connection extends Grants {
   appId: string;
-  account: { name: string; avatar?: string };
+  account: { name: string; avatar?: string; openId?: string };
   token: Token | null;
-  tasks?: true;
 }
 
-interface Attempt { id: string; deviceCode: string; tasks: boolean; expiresAt: number; intervalMs: number; nextPollAt: number; timer?: NodeJS.Timeout }
+interface Attempt { id: string; deviceCode: string; grants: Grants; expiresAt: number; intervalMs: number; nextPollAt: number; timer?: NodeJS.Timeout }
 type Json = Record<string, unknown>;
 const object = (value: unknown): Json => value && typeof value === 'object' ? value as Json : {};
 const string = (value: unknown) => typeof value === 'string' ? value : '';
 const array = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const opaque = () => randomBytes(32).toString('base64url');
+const openId = (value: unknown) => /^ou_[A-Za-z0-9_-]{1,124}$/.test(string(value)) ? string(value) : undefined;
 
 interface FeishuDiagnostic {
   httpStatus?: number;
   providerCode?: number;
   providerRequestId?: string;
-  reason?: 'timeout' | 'fetch-failed' | 'unreadable-response' | 'invalid-device-response' | 'missing-token-fields' | 'missing-profile-name';
+  reason?: 'timeout' | 'fetch-failed' | 'unreadable-response' | 'invalid-device-response' | 'missing-token-fields' | 'missing-profile-name' | 'missing-open-id';
 }
 
 class FeishuError extends Error {
-  readonly kind: 'permissions' | 'task-permissions' | 'reconnect' | 'unavailable' | 'not-connected' | 'pending' | 'slow-down' | 'denied' | 'expired';
+  readonly kind: 'permissions' | 'task-permissions' | 'document-permissions' | 'reconnect' | 'unavailable' | 'not-connected' | 'pending' | 'slow-down' | 'denied' | 'expired';
   readonly diagnostic?: FeishuDiagnostic;
   constructor(kind: FeishuError['kind'], diagnostic?: FeishuDiagnostic) {
     super(kind);
@@ -128,11 +131,12 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
       const account = object(saved.account);
       const token = object(saved.token);
       if (saved.appId === configuration.appId && typeof account.name === 'string' && account.name) {
-        connection = { appId: configuration.appId, account: { name: account.name, avatar: avatarUrl(account.avatar) },
+        const id = openId(account.openId);
+        connection = { appId: configuration.appId, account: { name: account.name, avatar: avatarUrl(account.avatar), openId: id },
           token: typeof token.access === 'string' && typeof token.expiresAt === 'number'
             ? { access: token.access, expiresAt: token.expiresAt, refresh: string(token.refresh) || undefined,
               refreshExpiresAt: typeof token.refreshExpiresAt === 'number' ? token.refreshExpiresAt : undefined } : null,
-          ...(saved.tasks === true ? { tasks: true } : {}) };
+          ...(saved.tasks === true ? { tasks: true } : {}), ...(saved.documents === true && id ? { documents: true } : {}) };
       }
     } catch {}
   }
@@ -191,7 +195,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     if (!connection) return { state: 'disconnected' };
     const account: FeishuAccount = { name: connection.account.name, organization: configuration.organization,
       ...(connection.account.avatar ? { avatarUrl: '/api/feishu/avatar' } : {}),
-      ...(connection.tasks ? { taskAccess: true } : {}) };
+      ...(connection.tasks ? { taskAccess: true } : {}), ...(connection.documents ? { documentAccess: true } : {}) };
     return { state: connection.token && (connection.token.expiresAt > now() || canRefresh(connection.token)) ? 'connected' : 'reconnect', account };
   }
 
@@ -226,43 +230,44 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     return body;
   }
 
-  async function requestToken(grant: Record<string, string>, tasks: boolean, device = false) {
+  async function requestToken(grant: Record<string, string>, grants: Grants, device = false) {
     if (!configuration) throw new FeishuError('not-connected');
     return provider(accounts + '/oauth/v3/token', {
       method: 'POST', headers: formHeaders,
       body: new URLSearchParams({ client_id: configuration.appId, client_secret: configuration.appSecret,
-        ...(device ? {} : { scope: oauthScope(tasks) }), ...grant }).toString(),
+        ...(device ? {} : { scope: oauthScope(grants) }), ...grant }).toString(),
     }, device ? 'device-token' : 'token');
   }
 
-  function grantedScopes(result: Json, tasks: boolean) {
+  function grantedScopes(result: Json, grants: Grants) {
     const granted = string(result.scope).split(/\s+/).filter(Boolean);
     if (!calendarScopes.every(item => granted.includes(item))) throw new FeishuError('permissions');
-    if (tasks && !granted.includes(taskScope)) throw new FeishuError('task-permissions');
+    if (grants.tasks && !granted.includes(taskScope)) throw new FeishuError('task-permissions');
+    if (grants.documents && !granted.includes(documentScope)) throw new FeishuError('document-permissions');
     return granted;
   }
 
-  const hasExtraScopes = (granted: string[], tasks: boolean) => {
-    const allowed = [...readScopes(tasks), 'offline_access', 'auth:user.id:read', 'user_profile'];
+  const hasExtraScopes = (granted: string[], grants: Grants) => {
+    const allowed = [...scopes(grants), 'offline_access', 'auth:user.id:read', 'user_profile'];
     return granted.some(item => !allowed.includes(item));
   };
 
-  function readToken(result: Json, tasks: boolean): Token {
+  function readToken(result: Json, grants: Grants): Token {
     const access = string(result.access_token);
     const expires = Number(result.expires_in);
     if (!access || !Number.isFinite(expires) || expires <= 0 ||
       result.token_type && string(result.token_type).toLowerCase() !== 'bearer') {
       throw new FeishuError('unavailable', { reason: 'missing-token-fields' });
     }
-    if (hasExtraScopes(grantedScopes(result, tasks), tasks)) throw new FeishuError('permissions');
+    if (hasExtraScopes(grantedScopes(result, grants), grants)) throw new FeishuError('permissions');
     const refresh = string(result.refresh_token) || undefined;
     const refreshExpires = Number(result.refresh_token_expires_in);
     return { access, expiresAt: now() + 1000 * expires, refresh,
       refreshExpiresAt: refresh && Number.isFinite(refreshExpires) ? now() + 1000 * refreshExpires : undefined };
   }
 
-  async function refreshToken(refresh: string, tasks: boolean) {
-    return readToken(await requestToken({ grant_type: 'refresh_token', refresh_token: refresh }, tasks), tasks);
+  async function refreshToken(refresh: string, grants: Grants) {
+    return readToken(await requestToken({ grant_type: 'refresh_token', refresh_token: refresh }, grants), grants);
   }
 
   async function accessToken(force = false) {
@@ -272,7 +277,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     if (token && !force && token.expiresAt - now() > (canRefresh(token) ? expiryMargin : 0)) return token.access;
     if (token?.refresh && canRefresh(token)) {
       try {
-        const replacement = await refreshToken(token.refresh, current.tasks === true);
+        const replacement = await refreshToken(token.refresh, current);
         await save({ ...current, token: replacement });
         return replacement.access;
       } catch (error) {
@@ -294,9 +299,9 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     return eventList(object(events.data).items);
   }
 
-  function readAuthorized<T>(read: (access: string) => Promise<T>, tasks = false) {
+  function readAuthorized<T>(read: (access: string) => Promise<T>, required?: keyof Grants) {
     return serial(async () => {
-      if (tasks && connection && !connection.tasks) throw new FeishuError('task-permissions');
+      if (required && connection && !connection[required]) throw new FeishuError(required === 'tasks' ? 'task-permissions' : 'document-permissions');
       const access = await accessToken();
       try { return await read(access); }
       catch (error) { if (!(error instanceof FeishuError) || error.kind !== 'reconnect') throw error; }
@@ -320,18 +325,38 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         if (error instanceof FeishuError && error.kind === 'permissions') throw new FeishuError('task-permissions');
         throw error;
       }
-    }, true);
+    }, 'tasks');
   }
 
-  async function startAuthorization(includeTasks: boolean): Promise<FeishuAuthorization> {
+  function documentPreview(src: string, frameUrl: string) {
+    return readAuthorized(async (access): Promise<FeishuDocumentPreview> => {
+      const id = connection?.account.openId;
+      if (!configuration || !id) throw new FeishuError('document-permissions');
+      let ticket: string;
+      try {
+        const result = await provider(open + '/open-apis/jssdk/ticket/get', { method: 'POST', headers: { Authorization: 'Bearer ' + access } });
+        ticket = string(object(result.data).ticket);
+      } catch (error) {
+        if (error instanceof FeishuError && error.kind === 'permissions') throw new FeishuError('document-permissions');
+        throw error;
+      }
+      if (!ticket) throw new FeishuError('unavailable');
+      const timestamp = now();
+      const nonceStr = randomBytes(16).toString('hex');
+      const signature = createHash('sha1').update('jsapi_ticket=' + ticket + '&noncestr=' + nonceStr + '&timestamp=' + timestamp + '&url=' + frameUrl).digest('hex');
+      return { src, auth: { openId: id, appId: configuration.appId, url: frameUrl, signature, nonceStr, timestamp, jsApiList: ['DocsComponent'] } };
+    }, 'documents');
+  }
+
+  async function startAuthorization(include: Grants): Promise<FeishuAuthorization> {
     if (!configuration || closed) throw new FeishuError('not-connected');
-    const tasks = includeTasks || connection?.tasks === true;
+    const grants: Grants = { tasks: include.tasks || connection?.tasks, documents: include.documents || connection?.documents };
     clearAuthorization();
     try {
       const result = await provider(accounts + '/oauth/v1/device_authorization', {
         method: 'POST',
         headers: { ...formHeaders, Authorization: 'Basic ' + Buffer.from(configuration.appId + ':' + configuration.appSecret).toString('base64') },
-        body: new URLSearchParams({ client_id: configuration.appId, scope: oauthScope(tasks) }).toString(),
+        body: new URLSearchParams({ client_id: configuration.appId, scope: oauthScope(grants) }).toString(),
       });
       const deviceCode = string(result.device_code);
       const url = trustedHttps(result.verification_uri_complete, ['accounts.feishu.cn']);
@@ -343,7 +368,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
       }
       const started = now();
       const intervalMs = interval * 1000;
-      attempt = { id: opaque(), deviceCode, tasks, intervalMs, nextPollAt: started + intervalMs, expiresAt: started + Math.min(expiresIn, 600) * 1000 };
+      attempt = { id: opaque(), deviceCode, grants, intervalMs, nextPollAt: started + intervalMs, expiresAt: started + Math.min(expiresIn, 600) * 1000 };
       scheduleAuthorization(attempt);
       console.info('[feishu] authorization started');
       return { id: attempt.id, url, retryAfterMs: intervalMs };
@@ -379,22 +404,24 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     }
     let stage = 'device-token';
     try {
-      const result = await requestToken({ grant_type: deviceGrant, device_code: current.deviceCode }, current.tasks, true);
+      const { grants } = current;
+      const result = await requestToken({ grant_type: deviceGrant, device_code: current.deviceCode }, grants, true);
       // Feishu can include scopes approved earlier for this app. Never use or store a broader token.
       let token: Token;
-      if (hasExtraScopes(grantedScopes(result, current.tasks), current.tasks)) {
+      if (hasExtraScopes(grantedScopes(result, grants), grants)) {
         stage = 'narrow-scopes';
         const refresh = string(result.refresh_token);
         if (!refresh) throw new FeishuError('permissions');
-        token = await refreshToken(refresh, current.tasks);
-      } else token = readToken(result, current.tasks);
+        token = await refreshToken(refresh, grants);
+      } else token = readToken(result, grants);
       stage = 'profile';
       const info = object((await provider(open + '/open-apis/authen/v1/user_info', { headers: { Authorization: 'Bearer ' + token.access } })).data);
       const name = string(info.name).trim().slice(0, 180);
       if (!name) throw new FeishuError('unavailable', { reason: 'missing-profile-name' });
+      const id = grants.documents ? openId(info.open_id) : undefined;
+      if (grants.documents && !id) throw new FeishuError('unavailable', { reason: 'missing-open-id' });
       stage = 'storage';
-      await save({ appId: configuration.appId, account: { name, avatar: avatarUrl(info.avatar_url) }, token,
-        ...(current.tasks ? { tasks: true } : {}) });
+      await save({ appId: configuration.appId, account: { name, avatar: avatarUrl(info.avatar_url), openId: id }, token, ...grants });
       completeAuthorization(current);
       console.info('[feishu] authorization connected');
       return { state: 'connected' };
@@ -440,7 +467,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     } catch { response.writeHead(404).end(); }
   }
 
-  async function handle(request: IncomingMessage, response: ServerResponse, url: URL, path: string) {
+  async function handle(request: IncomingMessage, response: ServerResponse, url: URL, path: string, frameUrl?: string) {
     try {
       if (path === '/api/feishu/status' && request.method === 'GET') { json(response, 200, status()); return; }
       if (request.method === 'POST' || request.method === 'DELETE') {
@@ -448,7 +475,9 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         if (!origin || new URL(origin).host !== request.headers.host) { response.writeHead(403).end(); return; }
       }
       if (path === '/api/feishu/authorize' && request.method === 'POST') {
-        json(response, 200, await serial(() => startAuthorization(url.searchParams.get('tasks') === '1'))); return;
+        json(response, 200, await serial(() => startAuthorization({
+          tasks: url.searchParams.get('tasks') === '1' || undefined, documents: url.searchParams.get('documents') === '1' || undefined,
+        }))); return;
       }
       if (path === '/api/feishu/authorize/poll' && request.method === 'POST') {
         json(response, 200, await serial(() => finishAuthorization(request.headers['x-yard-feishu-attempt']))); return;
@@ -478,10 +507,18 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         if (pageToken !== null && !validPageToken(pageToken)) { json(response, 400, { error: 'invalid-page' }); return; }
         json(response, 200, await tasks(pageToken)); return;
       }
+      if (path === '/api/feishu/document-preview' && request.method === 'POST') {
+        const input = request.headers['x-yard-feishu-document'];
+        const src = typeof input === 'string' ? feishuDocumentUrl(input) : undefined;
+        if (!src) { json(response, 400, { error: 'invalid-document' }); return; }
+        if (!frameUrl) { json(response, 409, { error: 'document-preview-unconfigured' }); return; }
+        json(response, 200, await documentPreview(src, frameUrl)); return;
+      }
       response.writeHead(404).end();
     } catch (error) {
       const kind = error instanceof FeishuError ? error.kind : 'unavailable';
-      json(response, kind === 'permissions' || kind === 'task-permissions' ? 403 : kind === 'unavailable' ? 502 : 409, { error: kind });
+      json(response, kind === 'permissions' || kind === 'task-permissions' || kind === 'document-permissions' ? 403
+        : kind === 'unavailable' ? 502 : 409, { error: kind });
     }
   }
   return { handle, close: () => serial(async () => { closed = true; clearAuthorization(); }) };

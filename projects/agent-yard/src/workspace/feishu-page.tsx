@@ -1,7 +1,8 @@
-import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, Link, ListTodo, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, FileText, Link, ListTodo, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FeishuEvent, FeishuTasks } from '../../lib/feishu.ts';
-import { boundFeishu, feishuRoute, feishuSettingsRoute, feishuTasksRoute, FeishuRequestError, readFeishu, useFeishu } from './feishu-connection.tsx';
+import { boundFeishu, feishuDocumentsRoute, feishuRoute, feishuSettingsRoute, feishuTasksRoute, FeishuRequestError, readFeishu, useFeishu } from './feishu-connection.tsx';
+import { FeishuDocuments } from './feishu-documents.tsx';
 import { PageError, usePageData } from './page-controls.tsx';
 
 const calendarDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -141,8 +142,9 @@ export default function FeishuPage({ route, navigate }: { route: string; navigat
   const { status, error, reload } = useFeishu();
   const connection = boundFeishu(status);
   const tasks = route === feishuTasksRoute;
-  const title = tasks ? 'Feishu tasks' : 'Feishu calendar';
-  const Icon = tasks ? ListTodo : CalendarDays;
+  const documents = route === feishuDocumentsRoute;
+  const title = documents ? 'Feishu documents' : tasks ? 'Feishu tasks' : 'Feishu calendar';
+  const Icon = documents ? FileText : tasks ? ListTodo : CalendarDays;
   return <article className="yard-workspace-page yard-integration-page" aria-label={title}>
     <header><h1><Icon size={21} aria-hidden="true" />{title}</h1>
       {connection?.account.organization && <span className="yard-integration-context">{connection.account.organization}</span>}
@@ -151,15 +153,16 @@ export default function FeishuPage({ route, navigate }: { route: string; navigat
       : status.state === 'connected' ? <>
         <div className="yard-integration-content yard-feishu-views">
           <div className="yard-page-segments" role="group" aria-label="Feishu views">
-            <button type="button" aria-pressed={!tasks} onClick={() => navigate(feishuRoute)}>Calendar</button>
+            <button type="button" aria-pressed={!tasks && !documents} onClick={() => navigate(feishuRoute)}>Calendar</button>
             <button type="button" aria-pressed={tasks} onClick={() => navigate(feishuTasksRoute)}>My tasks</button>
+            <button type="button" aria-pressed={documents} onClick={() => navigate(feishuDocumentsRoute)}>Documents</button>
           </div>
         </div>
         {tasks ? status.account.taskAccess ? <MyTasks key={status.account.name} navigate={navigate} />
           : <section className="yard-page-section yard-integration-content">
             <p>Task access is not authorized.</p>
             <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
-          </section> : <Agenda />}
+          </section> : documents ? <FeishuDocuments key={status.account.name} enabled={status.account.documentAccess === true} navigate={navigate} /> : <Agenda />}
       </>
       : <section className="yard-page-section yard-integration-content">
         <p>{status.state === 'reconnect' ? 'Feishu authorization has expired.' : status.state === 'unconfigured'

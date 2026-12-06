@@ -61,6 +61,13 @@ The Chrome companion bundles this project's transport and declares dependencies 
 
 Codex and OpenAI names identify the products with which this independent project interoperates. No affiliation or endorsement is claimed.
 
+## Feishu document preview
+
+The optional document view loads Feishu's [Docs Component SDK](https://open.feishu.cn/document/uYjL24iN/uYDO3YjL2gzN24iN3cjN/introduction)
+version 1.0.13 from Feishu's CDN, with an integrity hash. It runs on the separate
+preview origin, is not bundled or redistributed by Yard, and remains subject
+to Feishu's terms.
+
 ## Original Node REPL and Sky runtime
 
 `vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64` retains the original Linux x64 `node_repl` executable and upstream manifest from the Codex App CUA runtime (archive version `0.0.30/20261014203459-0849368674e2`). It also contains original `@oai/sky` 0.7.8, the Linux helper, and shipped `@statsig/js-client` / `@statsig/client-core` 3.33.3. The upstream Node notice is retained as `UPSTREAM-NODE-LICENSE`; package notices remain alongside their files. That Node notice does not relicense other components. No executable is translated or patched; standalone Node launches it through Yard's project-authored configuration. `lib/sky-service.ts` adds turn-owned input cleanup around the original RPC service.

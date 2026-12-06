@@ -83,6 +83,7 @@ import { supportsAttachedThreads } from '../../lib/codex-protocol.ts';
 import type { ThreadListResponse } from '../../lib/codex-protocol.ts';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { createFeishu, feishuFromEnvironment, type FeishuConfiguration } from './feishu.ts';
+import { feishuDocumentLocalHost, feishuDocumentPath, serveFeishuDocumentFrame } from './feishu-document-frame.ts';
 import { createCodeup } from './codeup.ts';
 import { ModelProviders } from './model-providers.ts';
 import { modelSelection } from './model-selection.ts';
@@ -193,6 +194,14 @@ export async function createNativeWorkbench(options: Options = {}) {
       throw new Error('AGENTS_PUBLIC_ORIGIN 必须是精确 HTTPS 来源');
     }
   }
+  const documentOrigin = process.env.AGENTS_FEISHU_DOCUMENT_ORIGIN?.trim() || '';
+  const documentHost = documentOrigin ? new URL(documentOrigin) : null;
+  if (documentHost && (documentHost.protocol !== 'https:' || documentOrigin !== documentHost.origin ||
+    documentHost.hostname.includes('*') || documentHost.hostname === '127.0.0.1' ||
+    documentHost.hostname === 'localhost' || documentHost.hostname.endsWith('.localhost') ||
+    (publicOrigin && new URL(publicOrigin).host === documentHost.host))) {
+    throw new Error('AGENTS_FEISHU_DOCUMENT_ORIGIN must be a separate HTTPS origin');
+  }
   const metadata = JSON.parse(await readFile(join(renderer, 'renderer.json'), 'utf8'));
   if (metadata.version !== rendererVersion) throw new Error('仓库内的 App 资源版本不匹配，请核对 vendor/codex-app 与当前代码版本');
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
@@ -253,7 +262,8 @@ export async function createNativeWorkbench(options: Options = {}) {
     ? pinnedHtml.replace('<head>', '<head><meta name="yard-pinned-tool" content="true">') : pinnedHtml;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
-  const feishu = await createFeishu({ dataDir, configuration: options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment(),
+  const feishuConfiguration = options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment();
+  const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
     fetch: options.feishuFetch });
   const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
@@ -592,11 +602,24 @@ export async function createNativeWorkbench(options: Options = {}) {
       (!request.headers.origin ? !requireOrigin : allowedOrigins.includes(request.headers.origin)
         || embeddedNavigation && embeddingOrigins.includes(request.headers.origin));
   }
+  function localPort() {
+    const address = server.address();
+    return typeof address === 'object' && address ? address.port : port;
+  }
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: http: https:; frame-ancestors 'self'" + (embeddingOrigins.length ? ' ' + embeddingOrigins.join(' ') : ''));
     try {
+      const actualPort = localPort();
+      const localDocumentHost = feishuDocumentLocalHost(actualPort);
+      const isLocalDocument = request.headers.host === localDocumentHost;
+      if (isLocalDocument || (documentHost && request.headers.host === documentHost.host)) {
+        const parents = isLocalDocument ? ['http://127.0.0.1:' + actualPort, 'http://localhost:' + actualPort] : [publicOrigin].filter(Boolean);
+        if (!options.sourceWorkspace || !feishuConfiguration || !parents.length) { response.writeHead(404).end(); return; }
+        serveFeishuDocumentFrame(request, response, parents, embeddingOrigins);
+        return;
+      }
       const url = new URL(request.url!, 'http://local');
       let path = decodeURIComponent(url.pathname);
       const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
@@ -636,7 +659,9 @@ export async function createNativeWorkbench(options: Options = {}) {
         if (request.method !== 'GET' && !allowed(request, true)) {
           response.writeHead(403).end(); return;
         }
-        await feishu.handle(request, response, url, path); return;
+        const local = request.headers.host === '127.0.0.1:' + actualPort || request.headers.host === 'localhost:' + actualPort;
+        const frameOrigin = !options.sourceWorkspace ? '' : local ? 'http://' + localDocumentHost : documentOrigin;
+        await feishu.handle(request, response, url, path, frameOrigin ? frameOrigin + feishuDocumentPath : undefined); return;
       }
       if (path.startsWith('/api/codeup/')) {
         if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }

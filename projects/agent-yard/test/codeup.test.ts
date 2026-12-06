@@ -43,7 +43,6 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
     assert.equal(url.pathname, '/oapi/v1/codeup/organizations/test-organization/changeRequests');
     if (resultStatus !== 200) return new Response('temporary provider response', { status: resultStatus });
     assert.equal(url.searchParams.get('perPage'), '20');
-    assert.equal(url.searchParams.get('state'), 'opened');
     assert.equal(url.searchParams.get('orderBy'), 'updated_at');
     assert.equal(url.searchParams.get('sort'), 'desc');
     const base = { localId: 37, projectId: 3, title: 'Improve keyboard shortcuts', author: { name: 'Reviewer colleague', userId: 'someone-else' },
@@ -51,11 +50,26 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
       detailUrl: 'https://codeup.aliyun.com/test-organization/yard/change/37', state: 'UNDER_REVIEW',
       reviewers: [{ userId: 'codeup-test-user', hasReviewed: false, hasCommented: true }] };
     if (url.searchParams.get('authorIds')) {
+      assert.equal(url.searchParams.get('state'), 'opened');
       assert.equal(url.searchParams.get('authorIds'), 'codeup-test-user');
       assert.equal(url.searchParams.has('reviewerIds'), false);
       return Response.json([{ ...base, localId: 38, author: { userId: 'codeup-test-user', name: 'Test Account' },
         detailUrl: 'javascript:alert(1)', webUrl: 'https://codeup.aliyun.com.other.example/change/38', workInProgress: true }, base]);
     }
+    if (!url.searchParams.has('reviewerIds')) {
+      assert.deepEqual([...url.searchParams.keys()].sort(), [
+        'orderBy', 'page', 'perPage', 'sort', ...(url.searchParams.has('state') ? ['state'] : []),
+      ]);
+      const merged = { ...base, projectId: 4, title: 'A colleague merged a fix', state: 'MERGED', reviewers: [] };
+      const closed = { ...base, projectId: 5, title: 'A colleague closed a draft', state: 'CLOSED', workInProgress: true, reviewers: [] };
+      const state = url.searchParams.get('state');
+      if (!state) return url.searchParams.get('page') === '1'
+        ? Response.json([base, merged, closed], { headers: { 'x-total-pages': '2' } })
+        : Response.json([{ ...closed, localId: 39 }]);
+      assert.ok(['opened', 'merged', 'closed'].includes(state));
+      return Response.json([state === 'merged' ? merged : state === 'closed' ? closed : base]);
+    }
+    assert.equal(url.searchParams.get('state'), 'opened');
     assert.equal(url.searchParams.get('reviewerIds'), 'codeup-test-user');
     const items = [
       { ...base, localId: 1, reviewers: [{ userId: 'codeup-test-user', reviewOpinionStatus: 'NOT_PASS' }] },
@@ -95,11 +109,20 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
 
   handle = await createCodeup({ dataDir, fetch: provider });
   assert.deepEqual(await (await request('status')).json(), connected);
+  const all = await (await request('changes')).json();
+  assert.equal(all.nextPage, 2);
+  assert.deepEqual(all.items.map(({ id, state, draft }: { id: string; state: string; draft: boolean }) => [id, state, draft]),
+    [['3:37', 'UNDER_REVIEW', false], ['4:37', 'MERGED', false], ['5:37', 'CLOSED', false]]);
+  assert.equal((await (await request('changes?view=all&page=2')).json()).items[0].id, '5:39');
+  for (const [filter, state] of [['opened', 'UNDER_REVIEW'], ['merged', 'MERGED'], ['closed', 'CLOSED']]) {
+    const result = await (await request('changes?view=all&state=' + filter)).json();
+    assert.deepEqual(result.items.map((item: { state: string }) => item.state), [state]);
+  }
   assert.deepEqual(await (await request('changes?view=review')).json(), { items: [], nextPage: 2 });
   assert.deepEqual(await (await request('changes?view=review&page=2')).json(), { items: [{
     id: '3:37', title: 'Improve keyboard shortcuts', repository: 'test-organization/yard',
     source: 'work/shortcuts', target: 'main', author: 'Reviewer colleague', updatedAt: '2026-12-04T08:00:00Z', draft: false,
-    url: 'https://codeup.aliyun.com/test-organization/yard/change/37',
+    url: 'https://codeup.aliyun.com/test-organization/yard/change/37', state: 'UNDER_REVIEW',
   }] });
   const opened = await (await request('changes?view=opened')).json();
   assert.equal(opened.items.length, 1);
@@ -108,6 +131,8 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
   assert.equal((await request('changes?view=review&page=-1')).status, 400);
   assert.equal((await request('changes?view=unknown')).status, 400);
   const beforeInvalid = calls;
+  assert.equal((await request('changes?view=all&state=other')).status, 400);
+  assert.equal((await request('changes?view=review&state=merged')).status, 400);
   assert.equal((await request('change?id=3:../37')).status, 400);
   assert.equal((await request('change/files?id=9007199254740992:37')).status, 400);
   assert.equal((await request('change?id=3:37', { method: 'POST' })).status, 404);

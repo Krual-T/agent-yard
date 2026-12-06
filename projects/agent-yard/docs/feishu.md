@@ -1,14 +1,15 @@
-# Feishu calendar and tasks
+# Feishu calendar, tasks and documents
 
 Feishu is optional and available in the React workspace (`AGENTS_SOURCE_WORKSPACE=1`).
 One Feishu account is connected per Yard instance. Anyone who can use that
-instance can see the connected calendar and enabled tasks, so keep Yard private or behind an
+instance can see the connected calendar, enabled tasks and documents the
+account can access, so keep Yard private or behind an
 authenticated HTTPS proxy. The connection does not change the Codex account,
 local projects, or SSH hosts.
 
 1. In [Feishu Developer Console](https://open.feishu.cn/app), create or select
    an app available to the accounts that will use this instance. A dedicated
-   read-only app keeps the integration independent from other automations.
+   app keeps the integration independent from other automations.
 2. Enable the user scopes `calendar:calendar:read`,
    `calendar:calendar.event:read`, and `offline_access`. Publish the required
    app configuration. Enable refresh of user access tokens in the app if it is
@@ -37,9 +38,31 @@ an available event link opens in Feishu. Scheduled still controls Yard tasks.
    shows due dates and overdue items, loads up to 50 tasks per page, and links
    back to Feishu for editing or completion.
 
-Default sign-in requests calendar read access and token renewal. Task access
-adds one read scope. Yard narrows previously granted extra scopes before use.
-Tokens stay in `AGENTS_DATA_DIR/feishu-connection.json` (mode `0600`) and are
-not passed to Codex or other hosts. Disconnect removes the local credentials;
-revoke the app's grant in Feishu to remove its authorization there as well.
+## Documents
+
+1. In the same Feishu enterprise custom app, enable the user scope
+   `drive:drive` and publish it if the tenant requires approval.
+   This is the scope required by the [official Docs Component](https://open.feishu.cn/document/uYjL24iN/uYDO3YjL2gzN24iN3cjN/introduction).
+2. In **Settings → Feishu**, choose **Enable document access** and authorize
+   the updated grant. Calendar and previously enabled tasks remain included.
+3. Open **Feishu → Documents**, paste a `feishu.cn` Docx or wiki document link
+   and select **Preview**. Yard embeds Feishu's component in read-only mode;
+   **Open in Feishu** opens the original for editing or sharing. The signed-in
+   Feishu user must have access to the document. This view opens links;
+   it does not index or list your drive.
+
+Local Yard pages on `127.0.0.1` or `localhost` use the browser's
+`feishu-preview.localhost` address on the same port. The server exposes
+only the preview frame on that host, with no Yard API or session transport.
+For remote Yard, configure `AGENTS_FEISHU_DOCUMENT_ORIGIN` with a separate
+HTTPS origin and forward it to the same Yard server, preserving the Host
+header. The browser should be able to reach both origins. The preview
+loads Feishu's pinned web SDK and sends a one-time signature bound to the
+frame URL; the Feishu token and signing ticket stay on the server.
+
+Default sign-in requests calendar read access and token renewal. Yard
+narrows previously granted extra scopes before use. Tokens stay in
+`AGENTS_DATA_DIR/feishu-connection.json` (mode `0600`) and are not passed to
+Codex or other hosts. Disconnect removes the local credentials; revoke
+the app's grant in Feishu to remove its authorization there as well.
 The integration does not require a Feishu CLI login, MCP server, or desktop app.

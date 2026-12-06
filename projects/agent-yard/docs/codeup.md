@@ -15,9 +15,11 @@ HTTPS proxy; anyone with access to the same instance can view its integrations.
    or CLI login is needed.
 
 The **Codeup** sidebar entry appears after connection, next to **Feishu**
-when both accounts are connected. **Needs my review** shows open requests
-assigned to you, excluding drafts and requests you have already reviewed.
-**Opened by me** shows open requests you authored, including drafts.
+when both accounts are connected. **All** shows merge requests the connected
+token can see across the organization, including open, merged and closed
+requests. Pick a status to narrow the list. **Needs my review** shows open
+requests assigned to you, excluding drafts and requests you have already
+reviewed. **Opened by me** shows open requests you authored, including drafts.
 Select a request title to see its description, reviewer decisions, merge
 checks, comment counts, and changed files with line counts. The file list
 compares the latest available target and source versions and shows up to

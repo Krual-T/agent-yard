@@ -1,9 +1,10 @@
-import { CalendarDays, Link, Settings } from 'lucide-react';
+import { CalendarDays, FileText, Link, Settings } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { FeishuAccount, FeishuStatus } from '../../lib/feishu.ts';
 
 export const feishuRoute = '/feishu';
 export const feishuTasksRoute = '/feishu/tasks';
+export const feishuDocumentsRoute = '/feishu/documents';
 export const feishuSettingsRoute = '/settings/feishu';
 
 export class FeishuRequestError extends Error {
@@ -11,6 +12,9 @@ export class FeishuRequestError extends Error {
   constructor(kind: string) {
     super(kind === 'permissions' ? 'Feishu did not grant the requested read access. Check the app permissions and reconnect.'
       : kind === 'task-permissions' ? 'Feishu task access is missing. Enable task read access for the app and authorize it in Settings.'
+      : kind === 'document-permissions' ? 'Feishu document access is missing. Enable drive:drive for the Feishu app and authorize it in Settings.'
+      : kind === 'document-preview-unconfigured' ? 'This Yard address does not have a document preview origin configured.'
+      : kind === 'invalid-document' ? 'Enter a Feishu document or wiki link.'
       : kind === 'reconnect' ? 'Reconnect your Feishu account.'
       : kind === 'not-connected' ? 'No Feishu account is connected.'
       : kind === 'denied' ? 'Feishu authorization was canceled.'
@@ -122,6 +126,7 @@ export function FeishuSidebarAccount({ navigate }: { navigate(route: string): vo
       </div>
       {reconnect ? <button type="button" onClick={() => go(feishuSettingsRoute)}><Link size={14} />Reconnect Feishu</button>
         : <button type="button" onClick={() => go(feishuRoute)}><CalendarDays size={14} />Open Feishu calendar</button>}
+      {!reconnect && <button type="button" onClick={() => go(feishuDocumentsRoute)}><FileText size={14} />Open Feishu documents</button>}
       <button type="button" onClick={() => go(feishuSettingsRoute)}><Settings size={14} />Manage connection</button>
     </div>
   </>;

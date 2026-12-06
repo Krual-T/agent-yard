@@ -34,6 +34,12 @@
 .yard-workspace-page .yard-page-segments button[aria-pressed="true"] { background:var(--color-background-primary-ghost-hover); }
 .yard-workspace-page .yard-page-segments button:not([aria-pressed="true"]) { color:var(--color-text-secondary); }
 .yard-feishu-views { margin-bottom:16px; }
+.yard-feishu-document-form { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:6px 8px; }
+.yard-feishu-document-form label { grid-column:1/-1; font-weight:550; }
+.yard-workspace-page .yard-feishu-document-form button.yard-page-primary:hover { background:color-mix(in srgb,var(--color-text-primary) 87%,var(--color-surface)); }
+.yard-feishu-document-link { display:inline-flex; align-items:center; gap:5px; margin-block:12px; color:var(--app-color-text-accent); }
+.yard-feishu-document-frame { display:block; width:100%; height:clamp(430px,68svh,1100px); border:1px solid var(--color-border-light); border-radius:8px; }
+.yard-feishu-document-frame[data-ready="false"] { visibility:hidden; }
 .yard-feishu-day { margin-top:18px; }
 .yard-feishu-day h2 { margin:0; padding:7px 0; border-bottom:1px solid var(--color-border-light); }
 .yard-feishu-day ul { list-style:none; margin:0; padding:0; }
@@ -47,6 +53,7 @@
 .yard-integration-content :is(.yard-feishu-event,.yard-feishu-task,.yard-codeup-change) > a:hover { background:var(--color-background-primary-ghost-hover); }
 .yard-integration-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
 .yard-integration-toolbar h2 { margin:0; }
+.yard-codeup-status-filter { margin-inline-start:auto; }
 .yard-workspace-page .yard-integration-refresh { width:34px; padding:0; }
 .yard-feishu-tasks,.yard-codeup-changes { list-style:none; margin:0; padding:0; border-top:1px solid var(--color-border-light); }
 .yard-feishu-task { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,144px) auto; align-items:center; gap:4px 18px;
