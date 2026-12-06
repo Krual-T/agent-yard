@@ -61,12 +61,13 @@ The Chrome companion bundles this project's transport and declares dependencies 
 
 Codex and OpenAI names identify the products with which this independent project interoperates. No affiliation or endorsement is claimed.
 
-## Feishu document preview
+## Feishu web components
 
-The optional document view loads Feishu's [Docs Component SDK](https://open.feishu.cn/document/uYjL24iN/uYDO3YjL2gzN24iN3cjN/introduction)
-version 1.0.13 from Feishu's CDN, with an integrity hash. It runs on the separate
-preview origin, is not bundled or redistributed by Yard, and remains subject
-to Feishu's terms.
+The optional Feishu integration loads the [Docs Component SDK](https://open.feishu.cn/document/uYjL24iN/uYDO3YjL2gzN24iN3cjN/introduction)
+1.0.13 and the [web component SDK](https://open.feishu.cn/document/common-capabilities/web-components/selector)
+1.2.21 for Selector and UserProfile. Both load from Feishu's CDNs with integrity
+hashes, run on the separate preview origin, and are not bundled or redistributed
+by Yard. Feishu's terms apply.
 
 ## Original Node REPL and Sky runtime
 

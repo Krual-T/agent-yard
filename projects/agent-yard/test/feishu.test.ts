@@ -13,6 +13,7 @@ import { createFeishu, type FeishuConfiguration } from '../src/native/feishu.ts'
 const app: FeishuConfiguration = { appId: 'cli_fixture', appSecret: 'synthetic-secret', organization: 'Fixture work' };
 const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const taskScopes = 'calendar:calendar:read calendar:calendar.event:read task:task:read offline_access';
+const allScopes = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive search:docs:read component:selector component:user_profile offline_access';
 const today = Date.parse('2026-12-04T00:00:00Z');
 const respond = (data: object) => Response.json({ code: 0, data });
 const authorizePath = '/api/feishu/authorize';
@@ -29,8 +30,7 @@ async function fixture(dataDir: string, configuration: FeishuConfiguration | und
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const call = (path: string, init?: RequestInit) => globalThis.fetch(origin + path, { redirect: 'manual', ...init });
-  const authorize = (access: boolean | 'documents' | 'search' = false) => call(authorizePath + (access ? '?' + (access === true ? 'tasks' : access) + '=1' : ''),
-    { method: 'POST', headers: { Origin: origin } });
+  const authorize = () => call(authorizePath, { method: 'POST', headers: { Origin: origin } });
   const poll = (id: string) => call(authorizePath + '/poll', { method: 'POST', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
   const cancel = (id: string) => call(authorizePath, { method: 'DELETE', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
   return { origin, call, authorize, poll, cancel, async close() {
@@ -48,7 +48,7 @@ test('Feishu is disabled without deployment configuration and does not read the 
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
 });
 
-test('Feishu searches visible documents and wiki entries with a separate user grant', async t => {
+test('Feishu full search respects the granted user scopes and returns visible documents and wiki entries', async t => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-search-test-'));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
   const searchScopes = 'calendar:calendar:read calendar:calendar.event:read search:docs:read offline_access';
@@ -61,7 +61,7 @@ test('Feishu searches visible documents and wiki entries with a separate user gr
       return deviceResponse();
     }
     if (url.pathname === '/oauth/v3/token') {
-      return Response.json({ scope: approve ? asked : calendarScopes, access_token: token, expires_in: 7200 });
+      return Response.json({ scope: approve ? searchScopes : calendarScopes, access_token: token, expires_in: 7200 });
     }
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ' + token);
     if (url.pathname.endsWith('/user_info')) return respond({ name: 'Search fixture' });
@@ -83,18 +83,17 @@ test('Feishu searches visible documents and wiki entries with a separate user gr
   t.after(() => yard.close());
   const status = () => yard.call('/api/feishu/status').then(response => response.json());
   const find = (query: string, page?: string) => yard.call('/api/feishu/document-search?' + new URLSearchParams({ q: query, ...(page ? { pageToken: page } : {}) }));
-  async function authorize(search = false) {
-    const { id } = await (await yard.authorize(search ? 'search' : false)).json() as FeishuAuthorization;
+  async function authorize() {
+    const { id } = await (await yard.authorize()).json() as FeishuAuthorization;
     now += 5000;
     return (await yard.poll(id)).json();
   }
   assert.deepEqual(await authorize(), { state: 'connected' });
   assert.deepEqual(await (await find('周报')).json(), { error: 'search-permissions' });
-  assert.deepEqual(await authorize(true), { error: 'search-permissions' });
-  assert.equal(asked, searchScopes);
+  assert.equal(asked, allScopes);
   assert.equal((await status()).state, 'connected');
   approve = true;
-  assert.deepEqual(await authorize(true), { state: 'connected' });
+  assert.deepEqual(await authorize(), { state: 'connected' });
   assert.equal((await status()).account.documentSearchAccess, true);
   assert.equal((await status()).account.documentAccess, undefined);
   assert.equal((await find('文'.repeat(31))).status, 400);
@@ -114,31 +113,30 @@ test('Feishu searches visible documents and wiki entries with a separate user gr
   assert.equal((await status()).state, 'connected');
 });
 
-test('Feishu document scope stays opt-in and yields a single-use signature for the isolated preview URL', async t => {
+test('A single Feishu approval grants all components and signs only the isolated preview URL', async t => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-document-test-'));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
-  const documents = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive offline_access';
   const frameUrl = 'http://feishu-preview.localhost:5432/preview';
-  let requested = '', allowDocuments = false, ticketCalls = 0, denyTicket = false;
+  let requested = '', granted = taskScopes, ticketCalls = 0, denyTicket = false, rejectScopes = false;
   let now = today, expectedAccess = '';
   const provider: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
     assert.equal(init?.redirect, 'error');
     if (url.pathname === devicePath) {
       requested = new URLSearchParams(String(init?.body)).get('scope')!;
+      if (rejectScopes) return Response.json({ error: 'invalid_scope' }, { status: 400 });
       return deviceResponse();
     }
     if (url.pathname === '/oauth/v3/token') {
       const body = new URLSearchParams(String(init?.body));
       if (body.get('grant_type') === 'refresh_token') {
-        assert.equal(body.get('scope'), requested);
+        assert.equal(body.get('scope'), allScopes);
         assert.equal(body.get('refresh_token'), 'private-refresh');
         expectedAccess = 'narrow-access';
-        return Response.json({ scope: requested, access_token: expectedAccess, expires_in: 120, refresh_token: 'private-refresh' });
+        return Response.json({ scope: allScopes, access_token: expectedAccess, expires_in: 120, refresh_token: 'private-refresh' });
       }
-      const scope = !allowDocuments && requested === documents ? taskScopes : requested;
       expectedAccess = 'private-access';
-      return Response.json({ scope: requested === documents && allowDocuments ? scope + ' task:task:write' : scope,
+      return Response.json({ scope: granted === allScopes ? granted + ' task:task:write' : granted,
         access_token: expectedAccess, expires_in: 120, refresh_token: 'private-refresh' });
     }
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ' + expectedAccess);
@@ -151,20 +149,32 @@ test('Feishu document scope stays opt-in and yields a single-use signature for t
   const yard = await fixture(dataDir, app, provider, () => now, frameUrl);
   t.after(() => yard.close());
   const status = async () => (await yard.call('/api/feishu/status')).json();
-  const authorize = async (access: true | 'documents') => {
-    const { id } = await (await yard.authorize(access)).json() as FeishuAuthorization;
+  const authorize = async () => {
+    const { id } = await (await yard.authorize()).json() as FeishuAuthorization;
     now += 5000;
     return (await yard.poll(id)).json();
   };
   const preview = (link: string, origin = yard.origin) => yard.call('/api/feishu/document-preview', {
     method: 'POST', headers: { Origin: origin, 'X-Yard-Feishu-Document': link, 'X-Yard-Feishu-Frame': 'https://example.com' },
   });
-  assert.deepEqual(await authorize(true), { state: 'connected' });
-  assert.equal(requested, taskScopes);
+  const component = (kind: string, member?: string, origin = yard.origin) => yard.call('/api/feishu/web-component?kind=' + kind, {
+    method: 'POST', headers: { Origin: origin, ...(member ? { 'X-Yard-Feishu-Member': member } : {}) },
+  });
+  assert.deepEqual(await authorize(), { state: 'connected' });
+  assert.equal(requested, allScopes);
   const link = 'https://workspace.feishu.cn/docx/FakePreview/#anchor';
   assert.deepEqual(await (await preview(link)).json(), { error: 'document-permissions' });
-  assert.deepEqual(await authorize('documents'), { error: 'document-permissions' });
-  assert.equal(requested, documents);
+  assert.deepEqual(await (await component('selector')).json(), { error: 'selector-permissions' });
+  assert.deepEqual(await (await component('profile')).json(), { error: 'profile-permissions' });
+  assert.equal((await component('profile', 'https://bad.example')).status, 400);
+  assert.equal((await component('arbitrary')).status, 400);
+  assert.equal((await component('selector', 'ou_someone')).status, 400);
+  assert.equal((await component('selector', undefined, 'https://outside.example')).status, 403);
+  rejectScopes = true;
+  assert.deepEqual(await (await yard.authorize()).json(), { error: 'permissions' });
+  rejectScopes = false;
+  granted = calendarScopes;
+  assert.deepEqual(await authorize(), { error: 'task-permissions' });
   assert.deepEqual(await status(), { state: 'connected', account: { name: 'Document reader', organization: 'Fixture work', taskAccess: true } });
   for (const invalid of ['https://feishu.cn.bad.test/docx/Test', 'http://workspace.feishu.cn/docx/Test',
     'https://user@workspace.feishu.cn/docx/Test', 'https://workspace.feishu.cn:8443/docx/Test', 'https://workspace.feishu.cn/sheets/Test',
@@ -173,10 +183,10 @@ test('Feishu document scope stays opt-in and yields a single-use signature for t
   }
   assert.equal((await preview(link, 'https://untrusted.example')).status, 403);
   assert.equal(ticketCalls, 0);
-  allowDocuments = true;
-  assert.deepEqual(await authorize('documents'), { state: 'connected' });
+  granted = allScopes;
+  assert.deepEqual(await authorize(), { state: 'connected' });
   assert.deepEqual(await status(), { state: 'connected', account: { name: 'Document reader', organization: 'Fixture work',
-    taskAccess: true, documentAccess: true } });
+    taskAccess: true, documentAccess: true, documentSearchAccess: true, selectorAccess: true, memberProfileAccess: true } });
   now += 90_000;
   const response = await preview(link);
   assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -193,6 +203,19 @@ test('Feishu document scope stays opt-in and yields a single-use signature for t
   const second = await (await preview('https://workspace.feishu.cn/wiki/NodeToken')).json();
   assert.equal(second.src, 'https://workspace.feishu.cn/wiki/NodeToken');
   assert.notEqual(second.auth.signature, value.auth.signature);
+  const selector = await (await component('selector')).json();
+  assert.deepEqual(selector.auth.jsApiList, ['selector']);
+  assert.equal(selector.auth.url, frameUrl);
+  assert.equal(selector.auth.openId, 'ou_test_user');
+  assert.equal(selector.member, undefined);
+  assert.doesNotMatch(JSON.stringify(selector), /secret-ticket|narrow-access|private-refresh/);
+  const profile = await (await component('profile')).json();
+  assert.deepEqual(profile.auth.jsApiList, ['user_profile']);
+  assert.equal(profile.member, 'ou_test_user');
+  const owner = await (await component('profile', 'ou_document_owner')).json();
+  assert.equal(owner.member, 'ou_document_owner');
+  assert.equal(owner.auth.openId, 'ou_test_user');
+  assert.notEqual(owner.auth.signature, profile.auth.signature);
   denyTicket = true;
   assert.deepEqual(await (await preview(link)).json(), { error: 'document-permissions' });
   assert.equal((await status()).state, 'connected');
@@ -246,7 +269,7 @@ test('Feishu polls a separate verification tab, narrows grants, and keeps sensit
       starts++;
       assert.equal(headers.get('authorization'), 'Basic ' + Buffer.from(app.appId + ':' + app.appSecret).toString('base64'));
       assert.equal(headers.get('content-type'), 'application/x-www-form-urlencoded');
-      assert.deepEqual(Object.fromEntries(new URLSearchParams(String(init?.body))), { client_id: app.appId, scope: calendarScopes });
+      assert.deepEqual(Object.fromEntries(new URLSearchParams(String(init?.body))), { client_id: app.appId, scope: allScopes });
       return deviceResponse();
     }
     if (url.href === 'https://accounts.feishu.cn/oauth/v3/token') {
@@ -429,7 +452,7 @@ test('Yard completes authorization without a settings page and still cancels sch
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
 });
 
-test('Feishu task access is opt-in, survives refresh, and does not interrupt calendar access when denied', async () => {
+test('Feishu task access follows the grant, survives refresh, and does not interrupt calendar access when denied', async () => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-task-test-'));
   let now = today, allowTasks = false, denyList = false;
   let requestedScope = '', access = '', sequence = 0, taskCalls = 0;
@@ -456,9 +479,8 @@ test('Feishu task access is opt-in, survives refresh, and does not interrupt cal
         return token(scope);
       }
       // The device grant can include access approved for this app in the past.
-      if (requestedScope === calendarScopes) return token(taskScopes, false);
-      assert.equal(requestedScope, taskScopes);
-      return allowTasks ? token(taskScopes + ' task:task:write', false) : token(calendarScopes, false);
+      assert.equal(requestedScope, allScopes);
+      return allowTasks ? token(taskScopes + ' task:task:write', false) : token(calendarScopes + ' task:task:write', false);
     }
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ' + access);
     if (url.pathname.endsWith('/user_info')) return respond({ name: 'Task Fixture' });
@@ -485,8 +507,8 @@ test('Feishu task access is opt-in, survives refresh, and does not interrupt cal
   const yard = await fixture(dataDir, app, provider, () => now);
   const agenda = '/api/feishu/agenda?start=' + today / 1000 + '&end=' + (today / 1000 + 86400);
   const tasks = '/api/feishu/tasks';
-  async function authorize(includeTasks = false) {
-    const { id } = await (await yard.authorize(includeTasks)).json() as FeishuAuthorization;
+  async function authorize() {
+    const { id } = await (await yard.authorize()).json() as FeishuAuthorization;
     now += 5000;
     return yard.poll(id);
   }
@@ -496,11 +518,10 @@ test('Feishu task access is opt-in, survives refresh, and does not interrupt cal
     assert.deepEqual(refreshScopes, [calendarScopes]);
     assert.deepEqual(await (await yard.call(tasks)).json(), { error: 'task-permissions' });
     assert.equal(taskCalls, 0);
-    assert.deepEqual(await (await authorize(true)).json(), { error: 'task-permissions' });
     assert.equal((await yard.call(agenda)).status, 200);
     assert.equal((await (await yard.call('/api/feishu/status')).json()).account.taskAccess, undefined);
     allowTasks = true;
-    assert.deepEqual(await (await authorize(true)).json(), { state: 'connected' });
+    assert.deepEqual(await (await authorize()).json(), { state: 'connected' });
     assert.equal((await yard.call(tasks + '?pageToken=')).status, 400);
     now += 100_000;
     const [list, calendar] = await Promise.all([yard.call(tasks), yard.call(agenda)]);

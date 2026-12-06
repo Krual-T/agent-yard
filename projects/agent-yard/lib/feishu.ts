@@ -5,6 +5,8 @@ export interface FeishuAccount {
   taskAccess?: true;
   documentAccess?: true;
   documentSearchAccess?: true;
+  selectorAccess?: true;
+  memberProfileAccess?: true;
 }
 
 export type FeishuStatus =
@@ -42,17 +44,26 @@ export interface FeishuTasks {
   nextPageToken?: string;
 }
 
+export type FeishuWebComponentKind = 'selector' | 'profile';
+
+export interface FeishuComponentSignature<T extends string> {
+  openId: string;
+  appId: string;
+  timestamp: number;
+  nonceStr: string;
+  url: string;
+  signature: string;
+  jsApiList: [T];
+}
+
 export interface FeishuDocumentPreview {
   src: string;
-  auth: {
-    openId: string;
-    appId: string;
-    timestamp: number;
-    nonceStr: string;
-    url: string;
-    signature: string;
-    jsApiList: ['DocsComponent'];
-  };
+  auth: FeishuComponentSignature<'DocsComponent'>;
+}
+
+export interface FeishuWebComponent {
+  auth: FeishuComponentSignature<'selector' | 'user_profile'>;
+  member?: string;
 }
 
 export interface FeishuDocumentSearch {
@@ -61,6 +72,10 @@ export interface FeishuDocumentSearch {
 }
 
 export const feishuSearchQueryLimit = 30;
+
+export function feishuMemberId(value: unknown): string | undefined {
+  if (typeof value === 'string' && /^ou_[A-Za-z0-9_-]{1,124}$/.test(value)) return value;
+}
 
 export function feishuDocumentUrl(input: string, includeLegacy = false) {
   if (input.length > 2048) return;

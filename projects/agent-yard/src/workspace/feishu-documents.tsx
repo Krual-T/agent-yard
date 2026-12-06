@@ -1,8 +1,11 @@
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, Link, Search } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ExternalLink, FileText, Link, Search, UserRound } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { feishuDocumentUrl, feishuSearchQueryLimit, type FeishuDocumentPreview, type FeishuDocumentSearch } from '../../lib/feishu.ts';
 import { FeishuRequestError, feishuSettingsRoute, readFeishu, useFeishu } from './feishu-connection.tsx';
+import type { FeishuPickedDocument } from './feishu-web-dialog.tsx';
 import { failureText, PageError, usePageData } from './page-controls.tsx';
+
+const FeishuWebDialog = lazy(() => import('./feishu-web-dialog.tsx'));
 
 function DocumentFrame({ preview, fail }: { preview: FeishuDocumentPreview; fail(error: string): void }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -52,7 +55,7 @@ function DocumentPreview({ src }: { src: string }) {
     : preview ? <DocumentFrame preview={preview} fail={setError} /> : <p className="yard-page-muted" role="status">Opening Feishu document…</p>;
 }
 
-function SearchResults({ query, canPreview, select }: { query: string; canPreview: boolean; select(src: string): void }) {
+function SearchResults({ query, canPreview, select }: { query: string; canPreview: boolean; select(document: FeishuPickedDocument): void }) {
   const [pages, setPages] = useState<string[]>([]);
   const pageToken = pages.at(-1);
   const { reload } = useFeishu();
@@ -73,7 +76,7 @@ function SearchResults({ query, canPreview, select }: { query: string; canPrevie
         const src = canPreview ? feishuDocumentUrl(item.url) : undefined;
         return <li key={item.url}>
           <div>
-            {src ? <button type="button" className="yard-page-text-button" onClick={() => select(src)}><FileText size={15} aria-hidden="true" />{item.title}</button>
+            {src ? <button type="button" className="yard-page-text-button" onClick={() => select({ url: src, title: item.title })}><FileText size={15} aria-hidden="true" />{item.title}</button>
               : <a href={item.url} target="_blank" rel="noreferrer"><FileText size={15} aria-hidden="true" />{item.title}</a>}
             {item.snippet && <p>{item.snippet}</p>}
           </div>
@@ -92,17 +95,34 @@ function SearchResults({ query, canPreview, select }: { query: string; canPrevie
   </>;
 }
 
-export function FeishuDocuments({ canPreview, canSearch, navigate }: { canPreview: boolean; canSearch: boolean; navigate(route: string): void }) {
+export function FeishuDocuments({ canPreview, canSearch, canSelect, canShowMember, navigate }: {
+  canPreview: boolean; canSearch: boolean; canSelect: boolean; canShowMember: boolean; navigate(route: string): void;
+}) {
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState<{ query: string; version: number }>();
   const [searchError, setSearchError] = useState(false);
   const [link, setLink] = useState('');
   const [invalid, setInvalid] = useState(false);
-  const [request, setRequest] = useState<{ src: string; version: number }>();
-  const showDocument = canPreview && request;
-  const select = (src: string) => setRequest(previous => ({ src, version: (previous?.version ?? 0) + 1 }));
+  const [request, setRequest] = useState<(FeishuPickedDocument & { version: number })>();
+  const [dialog, setDialog] = useState<'selector' | 'profile'>();
+  const [fullSearch, setFullSearch] = useState(false);
+  const fullSearchVisible = canSearch && (!canSelect || fullSearch);
+  const showDocument = canPreview || canSelect ? request : undefined;
+  const previewUrl = showDocument && canPreview ? feishuDocumentUrl(showDocument.url) : undefined;
+  const close = useCallback(() => setDialog(undefined), []);
+  const select = useCallback((document: FeishuPickedDocument) => {
+    setDialog(undefined);
+    setRequest(previous => ({ ...document, version: (previous?.version ?? 0) + 1 }));
+  }, []);
+  const openFullSearch = () => { close(); setFullSearch(true); };
   return <section className="yard-integration-content">
-    {canSearch ? <>
+    {!showDocument && canSelect && <div className="yard-feishu-document-toolbar">
+      <button type="button" className="yard-page-primary" onClick={() => setDialog('selector')}>
+        <Search size={15} aria-hidden="true" />Search Feishu
+      </button>
+      {canSearch && <button type="button" aria-expanded={fullSearch} onClick={() => setFullSearch(!fullSearch)}>Full search</button>}
+    </div>}
+    {!showDocument && (fullSearchVisible ? <>
       <form role="search" aria-label="Feishu documents" className="yard-feishu-document-form" onSubmit={event => {
         event.preventDefault();
         const query = keyword.trim();
@@ -119,25 +139,32 @@ export function FeishuDocuments({ canPreview, canSearch, navigate }: { canPrevie
         <button type="submit" className="yard-page-primary"><Search size={14} aria-hidden="true" />Search</button>
       </form>
       <PageError error={searchError ? 'Enter a search keyword of up to 30 characters.' : undefined} />
-    </> : <div className="yard-feishu-search-off">
+    </> : !canSelect && <div className="yard-feishu-search-off">
       <p>Document search is not authorized.</p>
       <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
-    </div>}
-    {search && canSearch && <div hidden={Boolean(showDocument)}><SearchResults key={search.version} query={search.query} canPreview={canPreview} select={select} /></div>}
+    </div>)}
+    {search && fullSearchVisible && <div hidden={Boolean(showDocument)}><SearchResults key={search.version} query={search.query} canPreview={canPreview} select={select} /></div>}
     {showDocument && <>
       <div className="yard-feishu-document-actions">
-        {search && canSearch && <button type="button" onClick={() => setRequest(undefined)}><ArrowLeft size={14} aria-hidden="true" />Back to results</button>}
-        <a className="yard-feishu-document-link" href={showDocument.src} target="_blank" rel="noreferrer">Open in Feishu <ExternalLink size={13} aria-hidden="true" /></a>
+        <button type="button" onClick={() => setRequest(undefined)}>
+          <ArrowLeft size={14} aria-hidden="true" />{search && fullSearchVisible ? 'Back to results' : 'Back to documents'}
+        </button>
+        <a className="yard-feishu-document-link" href={showDocument.url} target="_blank" rel="noreferrer">Open in Feishu <ExternalLink size={13} aria-hidden="true" /></a>
       </div>
-      <DocumentPreview key={showDocument.version} src={showDocument.src} />
+      {showDocument.title && <h2 className="yard-feishu-document-title">{showDocument.title}</h2>}
+      {showDocument.owner && canShowMember && <button type="button" className="yard-feishu-owner" onClick={() => setDialog('profile')}>
+        <UserRound size={14} aria-hidden="true" />{showDocument.owner.name}
+      </button>}
+      {previewUrl ? <DocumentPreview key={showDocument.version} src={previewUrl} />
+        : <p className="yard-page-muted">{canPreview ? 'Open this document type in Feishu.' : 'Enable Feishu document previews in Settings.'}</p>}
     </>}
-    {canPreview && <details className="yard-feishu-link-entry">
+    {canPreview && !showDocument && <details className="yard-feishu-link-entry">
       <summary>Open a document link</summary>
       <form className="yard-feishu-document-form" onSubmit={event => {
         event.preventDefault();
         const src = feishuDocumentUrl(link.trim());
         setInvalid(!src);
-        if (src) select(src);
+        if (src) select({ url: src });
       }}>
         <label htmlFor="yard-feishu-document-link">Document link</label>
         <input id="yard-feishu-document-link" type="text" inputMode="url" required maxLength={2048} autoComplete="off"
@@ -147,5 +174,11 @@ export function FeishuDocuments({ canPreview, canSearch, navigate }: { canPrevie
       </form>
       <PageError error={invalid ? 'Enter a Feishu document or wiki link.' : undefined} />
     </details>}
+    <Suspense fallback={null}>
+      {dialog === 'selector' && canSelect && <FeishuWebDialog kind="selector" close={close} select={select}
+        fullSearch={canSearch ? openFullSearch : undefined} />}
+      {dialog === 'profile' && showDocument && showDocument.owner && canShowMember &&
+        <FeishuWebDialog kind="profile" member={showDocument.owner.id} close={close} />}
+    </Suspense>
   </section>;
 }

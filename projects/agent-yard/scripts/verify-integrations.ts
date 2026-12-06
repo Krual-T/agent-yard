@@ -53,18 +53,15 @@ const useCli = process.argv.includes('--cli');
 const backend = useCli ? await standaloneCli() : await createFakeCodex(root);
 if (process.env.AGENTS_TEST_MASKED_APP) assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
 const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
-const granted = 'calendar:calendar:read calendar:calendar.event:read offline_access';
-const taskGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read offline_access';
-const taskDocumentGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive offline_access';
-const taskSearchGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read search:docs:read offline_access';
-const taskFullDocumentGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive search:docs:read offline_access';
+const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
+const allScopes = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive search:docs:read component:selector component:user_profile offline_access';
+let granted = calendarScopes;
 const docLink = 'https://example.feishu.cn/docx/SyntheticPreview';
 let ticketReads = 0;
 const reply = (data: object) => Response.json({ code: 0, data });
 let revoked = false;
 let deviceNumber = 0;
 const decisions = new Map<string, 'pending' | 'denied' | 'approved'>();
-const scopes = new Map<string, string>();
 const verificationUrl = 'https://accounts.feishu.cn/oauth/v1/device/verify';
 const requests: { start: number; end: number }[] = [];
 const taskPageToken = 'fixture+2/=';
@@ -73,12 +70,10 @@ const feishuFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
   if (url.pathname === '/oauth/v1/device_authorization') {
     const body = new URLSearchParams(String(init?.body));
-    const scope = body.get('scope');
-    assert.ok(scope === granted || scope === taskGrant || scope === taskDocumentGrant || scope === taskSearchGrant || scope === taskFullDocumentGrant);
+    assert.equal(body.get('scope'), allScopes);
     assert.equal(body.has('redirect_uri'), false);
     const id = 'fixture-device-' + ++deviceNumber;
     decisions.set(id, 'pending');
-    scopes.set(id, scope);
     return Response.json({ device_code: id, verification_uri_complete: verificationUrl + '?flow=' + id, expires_in: 240, interval: 1 });
   }
   if (url.pathname === '/oauth/v3/token') {
@@ -90,7 +85,7 @@ const feishuFetch: typeof fetch = async (input, init) => {
     const decision = decisions.get(id);
     assert.ok(decision);
     if (decision !== 'approved') return Response.json({ error: decision === 'pending' ? 'authorization_pending' : 'access_denied' }, { status: 400 });
-    return Response.json({ code: 0, scope: scopes.get(id), access_token: 'feishu-fixture-token', expires_in: 7200,
+    return Response.json({ code: 0, scope: granted, access_token: 'feishu-fixture-token', expires_in: 7200,
       refresh_token: 'feishu-fixture-refresh', refresh_token_expires_in: 86400 });
   }
   if (url.pathname.endsWith('/user_info')) return reply({ name: 'Lin Xiaoyu', open_id: 'ou_fixture_reader' });
@@ -218,7 +213,8 @@ const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace
 
 try {
   if (process.argv.includes('--preview')) {
-    const authorization = await fetch(app.url + '/api/feishu/authorize?tasks=1&documents=1&search=1', { method: 'POST', headers: { Origin: app.url } });
+    granted = allScopes;
+    const authorization = await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: app.url } });
     assert.equal(authorization.status, 200);
     const attempt = await authorization.json() as FeishuAuthorization;
     decisions.set(new URL(attempt.url).searchParams.get('flow')!, 'approved');
@@ -241,6 +237,48 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, timezoneId: 'UTC' });
     await page.addInitScript(() => {
       if (location.hostname !== 'feishu-preview.localhost' || location.pathname !== '/preview') return;
+      const mode = new URLSearchParams(location.search).get('component');
+      if (mode === 'selector' || mode === 'profile') {
+        interface Config { url: string; signature: string; openId: string; jsApiList: string[] }
+        interface Options { openId: string; triggerWidth: number; searchEntityTypes: number[]; searchFilter: { docFilter: { onlyTitle: boolean } };
+          onSelect(result: { type: string; title: string; entity: { url: string; ownerId?: string; ownerName?: string } }): void }
+        Object.assign(window, { webComponent: {
+          onError() {}, onAuthError() {},
+          async config(auth: Config) {
+            if (auth.url !== location.origin + location.pathname || auth.openId !== 'ou_fixture_reader' || !/^[a-f0-9]{40}$/.test(auth.signature) ||
+              auth.jsApiList.join() !== (mode === 'selector' ? 'selector' : 'user_profile') ||
+              Object.keys(auth).some(key => /ticket|token|secret/i.test(key))) throw new Error('Invalid web component signature');
+          },
+          render(name: string, options: Options, mount: HTMLElement) {
+            mount.style.cssText = 'color:#263551;font:15px system-ui;padding:3px';
+            if (name === 'Selector' && mode === 'selector') {
+              if (options.searchEntityTypes.join() !== '7' || options.searchFilter.docFilter.onlyTitle !== false ||
+                options.triggerWidth < 280 || options.triggerWidth > innerWidth) throw new Error('Invalid Selector filters or size');
+              const input = document.createElement('input');
+              input.type = 'search';
+              input.setAttribute('aria-label', 'Search Feishu fixture');
+              input.placeholder = 'Search documents and wiki';
+              input.style.cssText = 'box-sizing:border-box;width:100%;padding:10px;border:1px solid #b0b9c5;border-radius:6px';
+              const result = document.createElement('button');
+              result.type = 'button';
+              result.textContent = '项目交接（飞书组件）';
+              result.style.cssText = 'margin-top:10px;background:#eef4ff;border:0;padding:8px;border-radius:6px';
+              result.hidden = true;
+              input.oninput = () => { result.hidden = !['项目交接', 'external'].includes(input.value); };
+              result.onclick = () => options.onSelect({ type: 'wiki', title: '<h>项目交接</h>（飞书组件）',
+                entity: { url: input.value === 'external' ? 'https://invalid.example/docx/NotFeishu' : 'https://example.feishu.cn/wiki/OfficialResult',
+                  ownerId: 'ou_fixture_owner', ownerName: 'Gu Yu' } });
+              mount.append(input, result);
+            } else if (name === 'UserProfile' && mode === 'profile' && /^ou_fixture_(owner|reader)$/.test(options.openId)) {
+              const card = document.createElement('h2');
+              card.textContent = options.openId === 'ou_fixture_owner' ? 'Gu Yu' : 'Lin Xiaoyu';
+              mount.append(card);
+            } else throw new Error('Invalid web component');
+            return { unmount() { mount.replaceChildren(); } };
+          },
+        } });
+        return;
+      }
       interface SdkOptions {
         src: string; auth: { signature: string; openId: string; url: string };
         mount: HTMLElement; config: { extensions: { content: { readonly: boolean } } };
@@ -297,6 +335,7 @@ try {
       assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);
       assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'DELETE' })).status, 403);
       const connect = page.getByRole('button', { name: 'Sign in with Feishu', exact: true });
+      const updateAccess = page.getByRole('button', { name: 'Update Feishu access', exact: true });
       const serverEnvironment = page.getByText('AGENTS_FEISHU_APP_ID', { exact: true });
       const signInDialog = page.getByRole('dialog', { name: 'Sign in with Feishu' });
       const signIn = async (button: typeof connect, choice: 'Allow' | 'Decline', leaveYard = false) => {
@@ -354,7 +393,8 @@ try {
       checks.push('Origin guard, device consent in a separate tab, canceled and successful sign-in, today/week, all-day and next event');
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
-      await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
+      await updateAccess.waitFor();
+      await page.getByText('Partially authorized', { exact: true }).waitFor();
       await page.screenshot({ path: join(output, 'settings-desktop.png') });
       await link.click();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
@@ -376,11 +416,21 @@ try {
       assert.equal(taskReads, 0);
       assert.equal(await link.getAttribute('aria-current'), 'page');
       await page.getByRole('button', { name: 'Feishu settings', exact: true }).click();
-      const enableTasks = page.getByRole('button', { name: 'Enable task access', exact: true });
-      await signIn(enableTasks, 'Decline');
+      await signIn(updateAccess, 'Decline');
       await page.getByText('Feishu authorization was canceled.').waitFor();
-      await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
-      await signIn(enableTasks, 'Allow');
+      await page.getByText('Partially authorized', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: /^(Enable|Renew) (task|document|components)/ }).count(), 0);
+      const before = deviceNumber;
+      granted = allScopes;
+      await signIn(updateAccess, 'Allow');
+      await heading.waitFor();
+      assert.equal(deviceNumber, before + 1);
+      await avatar.click();
+      await page.getByRole('button', { name: 'Manage connection' }).click();
+      await page.getByText('All features authorized', { exact: true }).waitFor();
+      await page.screenshot({ path: join(output, 'feishu-authorization-desktop.png') });
+      await link.click();
+      await page.getByRole('button', { name: 'My tasks', exact: true }).click();
       await taskHeading.waitFor();
       await firstTask.waitFor();
       assert.equal(await page.getByText('Already completed', { exact: true }).count(), 0);
@@ -394,29 +444,26 @@ try {
       await firstTask.waitFor();
       await page.getByRole('button', { name: 'Calendar', exact: true }).click();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
-      checks.push('Feishu task grant is opt-in, cancellation retains the calendar, and the pending list supports pagination and due dates');
+      checks.push('One Feishu approval requests all features; cancellation preserves existing access and tasks support pagination');
 
       await page.getByRole('button', { name: 'Documents', exact: true }).click();
       const documentHeading = page.getByRole('heading', { name: 'Feishu documents', exact: true });
       await documentHeading.waitFor();
-      await page.getByText('Document search is not authorized.').waitFor();
-      await page.getByRole('button', { name: 'Feishu settings', exact: true }).click();
-      await signIn(page.getByRole('button', { name: 'Enable document search', exact: true }), 'Allow');
+      const officialSearch = page.getByRole('button', { name: 'Search Feishu', exact: true });
+      const fullSearch = page.getByRole('button', { name: 'Full search', exact: true });
       const keyword = page.getByRole('searchbox', { name: 'Search documents' });
       const search = async (text: string) => { await keyword.fill(text); await keyword.press('Enter'); };
+      await officialSearch.waitFor();
+      await fullSearch.click();
       await search('项目交接');
-      assert.equal(await page.getByRole('link', { name: '项目交接清单' }).getAttribute('href'), docLink);
+      await page.getByRole('button', { name: '项目交接清单' }).waitFor();
       await page.getByText('包括上线验证和回退步骤。').waitFor();
       await page.getByRole('button', { name: 'Next page', exact: true }).click();
-      await page.getByRole('link', { name: '项目交接（知识库）' }).waitFor();
+      await page.getByRole('button', { name: '项目交接（知识库）' }).waitFor();
       await page.getByRole('button', { name: 'Previous page', exact: true }).click();
-      await page.getByRole('link', { name: '项目交接清单' }).waitFor();
+      await page.getByRole('button', { name: '项目交接清单' }).waitFor();
       await search('找不到');
       await page.getByText('No matching documents.', { exact: true }).waitFor();
-      await avatar.click();
-      await page.getByRole('button', { name: 'Manage connection' }).click();
-      await signIn(page.getByRole('button', { name: 'Enable document preview', exact: true }), 'Allow');
-      await documentHeading.waitFor();
       const documentInput = page.getByLabel('Document link', { exact: true });
       const previewDocument = async (url: string) => {
         if (!await documentInput.isVisible()) await page.getByText('Open a document link', { exact: true }).click();
@@ -438,7 +485,7 @@ try {
         try { void parent.document; return false; } catch { return true; }
       });
       assert.equal(isolated, true);
-      for (const path of ['/api/feishu/status', '/source-workspace.js', '/']) {
+      for (const path of ['/api/feishu/status', '/source-workspace.js', '/preview?component=invalid', '/']) {
         const status = await new Promise<number | undefined>((resolve, reject) => {
           get(app.url + path, { headers: { Host: 'feishu-preview.localhost:' + new URL(app.url).port } }, response => {
             response.resume(); resolve(response.statusCode);
@@ -456,7 +503,39 @@ try {
       await page.getByRole('button', { name: 'My tasks', exact: true }).click();
       await firstTask.waitFor();
       checks.push('Feishu documents retain task access, validate links, use a signed isolated read-only SDK frame, and handle per-document failures');
-      checks.push('Feishu document search works independently of preview, paginates Chinese keyword results, and opens the selected document in Yard when enabled');
+      checks.push('Full search paginates Chinese keyword results and opens the selected document in Yard');
+
+      const selectorDialog = page.getByRole('dialog', { name: 'Search Feishu documents', exact: true });
+      const selectorFrame = selectorDialog.locator('iframe').contentFrame();
+      const selectorInput = selectorFrame.getByRole('searchbox', { name: 'Search Feishu fixture' });
+      const selectorResult = selectorFrame.getByRole('button', { name: '项目交接（飞书组件）', exact: true });
+      const cardDialog = page.getByRole('dialog', { name: 'Feishu member card', exact: true });
+      const cardFrame = cardDialog.locator('iframe').contentFrame();
+      await page.getByRole('button', { name: 'Documents', exact: true }).click();
+      await officialSearch.click();
+      await selectorInput.fill('external');
+      await selectorResult.click();
+      await selectorDialog.getByText('Feishu did not return a document link for this result.').waitFor();
+      await selectorInput.fill('项目交接');
+      await page.screenshot({ path: join(output, 'feishu-selector-desktop.png') });
+      await selectorResult.click();
+      await selectorDialog.waitFor({ state: 'hidden' });
+      await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
+      await page.getByRole('heading', { name: '项目交接（飞书组件）', exact: true }).waitFor();
+      assert.equal(await page.getByRole('link', { name: 'Open in Feishu', exact: true }).getAttribute('href'), 'https://example.feishu.cn/wiki/OfficialResult');
+      await page.getByRole('button', { name: 'Gu Yu', exact: true }).click();
+      await cardFrame.getByRole('heading', { name: 'Gu Yu', exact: true }).waitFor();
+      await page.screenshot({ path: join(output, 'feishu-owner-desktop.png') });
+      await cardDialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await avatar.click();
+      await page.getByRole('button', { name: 'Member card', exact: true }).click();
+      await cardFrame.getByRole('heading', { name: 'Lin Xiaoyu', exact: true }).waitFor();
+      await cardDialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('button', { name: 'Back to documents', exact: true }).click();
+      await officialSearch.click();
+      await selectorInput.press('Escape');
+      await selectorDialog.waitFor({ state: 'hidden' });
+      checks.push('Official Selector opens a Wiki in the read-only reader, rejects non-Feishu URLs, and opens the document owner and connected member cards');
 
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
@@ -555,6 +634,7 @@ try {
       assert.equal(await page.getByRole('article', { name: 'Feishu tasks' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'feishu-tasks-mobile.png') });
       await page.getByRole('button', { name: 'Documents', exact: true }).click();
+      await fullSearch.click();
       await search('项目交接');
       await page.getByRole('button', { name: '项目交接清单' }).waitFor();
       await page.screenshot({ path: join(output, 'feishu-search-mobile.png') });
@@ -562,6 +642,19 @@ try {
       await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
       assert.equal(await page.getByRole('article', { name: 'Feishu documents' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'feishu-documents-mobile.png') });
+      await page.getByRole('button', { name: 'Back to results', exact: true }).click();
+      await officialSearch.click();
+      await selectorInput.fill('项目交接');
+      await selectorResult.waitFor();
+      assert.equal(await selectorDialog.evaluate(el => el.scrollWidth > el.clientWidth), false);
+      assert.ok(await selectorDialog.evaluate(el => {
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        return Math.abs(left - (innerWidth - right)) < 2 && Math.abs(top - (innerHeight - bottom)) < 2;
+      }));
+      await page.screenshot({ path: join(output, 'feishu-selector-mobile.png') });
+      await selectorResult.click();
+      await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
+      checks.push('Official Selector and document body fit the mobile viewport');
       await page.goto(app.url + '/feishu');
       await heading.waitFor();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
@@ -605,7 +698,7 @@ try {
       }
       assert.equal(connected, true, 'Feishu must connect without a Yard tab requesting results');
       await page.goto(app.url + '/settings/feishu');
-      await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
+      await updateAccess.waitFor();
       checks.push('Feishu completes on the server after the user leaves Yard and confirms in the verification tab');
       assert.deepEqual(errors, []);
       const report = { ok: true, backend: useCli ? app.control.server?.userAgent : 'protocol fixture',

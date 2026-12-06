@@ -1,6 +1,8 @@
-import { CalendarDays, FileText, Link, Settings } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { CalendarDays, ContactRound, FileText, Link, Settings } from 'lucide-react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { FeishuAccount, FeishuStatus } from '../../lib/feishu.ts';
+
+const FeishuWebDialog = lazy(() => import('./feishu-web-dialog.tsx'));
 
 export const feishuRoute = '/feishu';
 export const feishuTasksRoute = '/feishu/tasks';
@@ -10,12 +12,14 @@ export const feishuSettingsRoute = '/settings/feishu';
 export class FeishuRequestError extends Error {
   readonly kind: string;
   constructor(kind: string) {
-    super(kind === 'permissions' ? 'Feishu did not grant the requested read access. Check the app permissions and reconnect.'
-      : kind === 'task-permissions' ? 'Feishu task access is missing. Enable task read access for the app and authorize it in Settings.'
-      : kind === 'document-permissions' ? 'Feishu document access is missing. Enable drive:drive for the Feishu app and authorize it in Settings.'
-      : kind === 'search-permissions' ? 'Feishu document search is missing. Enable search:docs:read for the Feishu app and authorize it in Settings.'
+    super(kind === 'permissions' ? 'Feishu did not grant access. Check the user scopes in Feishu Developer Console and try again.'
+      : kind === 'task-permissions' ? 'Feishu task access is missing. Check task:task:read in Feishu Developer Console and update access in Settings.'
+      : kind === 'document-permissions' ? 'Feishu document access is missing. Check drive:drive in Feishu Developer Console and update access in Settings.'
+      : kind === 'search-permissions' ? 'Feishu document search is missing. Check search:docs:read in Feishu Developer Console and update access in Settings.'
+      : kind === 'selector-permissions' ? 'Check component:selector in Feishu Developer Console and update access in Settings.'
+      : kind === 'profile-permissions' ? 'Check component:user_profile in Feishu Developer Console and update access in Settings.'
       : kind === 'invalid-search' ? 'Enter a search keyword of up to 30 characters.'
-      : kind === 'document-preview-unconfigured' ? 'This Yard address does not have a document preview origin configured.'
+      : kind === 'document-preview-unconfigured' ? 'This Yard address does not have a Feishu component origin configured.'
       : kind === 'invalid-document' ? 'Enter a Feishu document or wiki link.'
       : kind === 'reconnect' ? 'Reconnect your Feishu account.'
       : kind === 'not-connected' ? 'No Feishu account is connected.'
@@ -99,6 +103,8 @@ export function FeishuSidebarAccount({ navigate }: { navigate(route: string): vo
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const closeProfile = useCallback(() => setShowProfile(false), []);
   if (!connection) return null;
   const { account, state } = connection;
   const reconnect = state === 'reconnect';
@@ -129,7 +135,14 @@ export function FeishuSidebarAccount({ navigate }: { navigate(route: string): vo
       {reconnect ? <button type="button" onClick={() => go(feishuSettingsRoute)}><Link size={14} />Reconnect Feishu</button>
         : <button type="button" onClick={() => go(feishuRoute)}><CalendarDays size={14} />Open Feishu calendar</button>}
       {!reconnect && <button type="button" onClick={() => go(feishuDocumentsRoute)}><FileText size={14} />Open Feishu documents</button>}
+      {!reconnect && account.memberProfileAccess && <button type="button" onClick={() => {
+        menu.current?.hidePopover();
+        setShowProfile(true);
+      }}><ContactRound size={14} />Member card</button>}
       <button type="button" onClick={() => go(feishuSettingsRoute)}><Settings size={14} />Manage connection</button>
     </div>
+    {!reconnect && account.memberProfileAccess && showProfile && <Suspense fallback={null}>
+      <FeishuWebDialog kind="profile" close={closeProfile} />
+    </Suspense>}
   </>;
 }
