@@ -692,7 +692,7 @@ function IntegrationSidebarLinks({ active, select }: { active?: string; select(r
     { route: codeupRoute, label: 'Codeup', Icon: GitPullRequest, bound: !!codeup && codeup.state !== 'disconnected' },
   ];
   return items.filter(item => item.bound).map(({ route, label, Icon }) => <a key={route}
-    href={'/?initialRoute=' + route} aria-current={active === route ? 'page' : undefined}
+    href={'/?initialRoute=' + route} aria-current={active === route || active?.startsWith(route + '/') ? 'page' : undefined}
     onClick={event => {
       if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); select(route); }
     }} className="yard-source-action yard-integration-sidebar-link sidebar-item hover:bg-primary-ghost-hover">

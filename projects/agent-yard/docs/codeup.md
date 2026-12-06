@@ -18,10 +18,17 @@ The **Codeup** sidebar entry appears after connection, next to **Feishu**
 when both accounts are connected. **Needs my review** shows open requests
 assigned to you, excluding drafts and requests you have already reviewed.
 **Opened by me** shows open requests you authored, including drafts.
-The detail link opens Codeup for reviewing, commenting, or merging.
+Select a request title to see its description, reviewer decisions, merge
+checks, comment counts, and changed files with line counts. The file list
+compares the latest available target and source versions and shows up to
+200 files. Use the external-link button to open Codeup for the full diff,
+comment threads, approval, or merging.
 
 Yard checks the token with the [user API](https://help.aliyun.com/zh/yunxiao/developer-reference/getuserbytoken)
 and reads the [organization's merge requests](https://help.aliyun.com/zh/yunxiao/developer-reference/listchangerequests-query-the-list-of-merge-requests).
+[Request details](https://help.aliyun.com/zh/yunxiao/developer-reference/getchangerequest-query-merge-request)
+and [changed files](https://help.aliyun.com/zh/yunxiao/developer-reference/getchangerequesttree-queries-the-change-file-tree-for-merge-requests)
+reuse the same read-only Merge Requests permission.
 It stores the token in `AGENTS_DATA_DIR/codeup-connection.json` (mode `0600`).
 The browser submits the token when you connect or replace it; status and list
 responses never include it. **Disconnect** removes the stored token. Revoke
@@ -29,4 +36,9 @@ the token in Yunxiao if you also want to disable it at the source.
 
 To try both pages with sample data and no real accounts, run `npm run build`
 and then `node scripts/verify-integrations.ts --preview`. The preview uses a
-separate loopback port and temporary Yard profile.
+separate loopback port and temporary Yard profile. For a browser regression
+check against an isolated installed Codex CLI, run
+`flock /tmp/agents-workbench-heavy.lock node scripts/verify-integrations.ts --cli`
+after building. It uses a loopback model fixture and writes screenshots and
+results to `.local/integrations/`. Set `AGENTS_TEST_CHROMIUM` to select a
+standalone Chromium binary if the default browser cannot run the check.

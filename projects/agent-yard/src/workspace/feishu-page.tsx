@@ -1,7 +1,7 @@
-import { CalendarDays, ExternalLink, Link } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, Link, ListTodo, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FeishuEvent } from '../../lib/feishu.ts';
-import { boundFeishu, feishuSettingsRoute, FeishuRequestError, readFeishu, useFeishu } from './feishu-connection.tsx';
+import type { FeishuEvent, FeishuTasks } from '../../lib/feishu.ts';
+import { boundFeishu, feishuRoute, feishuSettingsRoute, feishuTasksRoute, FeishuRequestError, readFeishu, useFeishu } from './feishu-connection.tsx';
 import { PageError, usePageData } from './page-controls.tsx';
 
 const calendarDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -80,15 +80,87 @@ function Agenda() {
   </div>;
 }
 
-export default function FeishuPage({ navigate }: { navigate(route: string): void }) {
+function MyTasks({ navigate }: { navigate(route: string): void }) {
+  const [pages, setPages] = useState<(string | null)[]>([null]);
+  const pageToken = pages.at(-1);
+  const { reload } = useFeishu();
+  const read = useCallback(async () => {
+    const path = pageToken ? 'tasks?' + new URLSearchParams({ pageToken }) : 'tasks';
+    try { return await readFeishu<FeishuTasks>(path); }
+    catch (error) {
+      if (error instanceof FeishuRequestError && (error.kind === 'not-connected' || error.kind === 'reconnect')) void reload();
+      throw error;
+    }
+  }, [pageToken, reload]);
+  const { value, error, refresh } = usePageData(read);
+  const now = Date.now();
+  const today = dayKey(now);
+  const tasks = value && [...value.items].sort((a, b) =>
+    (a.due === undefined ? Infinity : sortTime(a.due)) - (b.due === undefined ? Infinity : sortTime(b.due)));
+  return <div className="yard-integration-content">
+    <div className="yard-integration-toolbar">
+      <h2>Assigned to me</h2>
+      <button type="button" className="yard-integration-refresh" onClick={refresh} aria-label="Refresh tasks" title="Refresh tasks">
+        <RefreshCw size={15} aria-hidden="true" />
+      </button>
+    </div>
+    <PageError error={error} retry={refresh} />
+    {error && <button type="button" onClick={() => navigate(feishuSettingsRoute)}>Feishu settings</button>}
+    {!tasks ? !error && <p className="yard-page-muted" role="status">Loading tasks...</p>
+      : !tasks.length ? <p>{pages.length > 1 || value?.nextPageToken ? 'No pending tasks on this page.' : 'No pending tasks assigned to you.'}</p>
+      : <ul className="yard-feishu-tasks" aria-label="Pending Feishu tasks">{tasks.map(task => {
+        const due = task.due;
+        const overdue = typeof due === 'string' ? due < today : typeof due === 'number' && due < now;
+        return <li key={task.id} className="yard-feishu-task">
+          <div>
+            <strong>{task.title}</strong>
+            {task.description && <p>{task.description}</p>}
+          </div>
+          <div className="yard-feishu-task-due" data-overdue={overdue || undefined}>
+            {overdue && <strong>Overdue</strong>}
+            {typeof due === 'number' ? <time dateTime={new Date(due).toISOString()}>{calendarDate.format(due)}, {calendarTime.format(due)}</time>
+              : due ? <time dateTime={due}>{calendarDate.format(localDate(due))}</time> : <span>No due date</span>}
+          </div>
+          <a href={task.url} target="_blank" rel="noreferrer" aria-label={'Open in Feishu: ' + task.title} title="Open in Feishu">
+            <ExternalLink size={15} aria-hidden="true" />
+          </a>
+        </li>;
+      })}</ul>}
+    {(pages.length > 1 || value?.nextPageToken) && <nav className="yard-integration-pagination" aria-label="Task pages">
+      <button type="button" disabled={pages.length <= 1} onClick={() => setPages(pages.slice(0, -1))}
+        aria-label="Previous page" title="Previous page"><ArrowLeft size={15} aria-hidden="true" /></button>
+      <span>Page {pages.length}</span>
+      <button type="button" disabled={!value?.nextPageToken} onClick={() => {
+        if (value?.nextPageToken) setPages([...pages, value.nextPageToken]);
+      }} aria-label="Next page" title="Next page"><ArrowRight size={15} aria-hidden="true" /></button>
+    </nav>}
+  </div>;
+}
+
+export default function FeishuPage({ route, navigate }: { route: string; navigate(route: string): void }) {
   const { status, error, reload } = useFeishu();
   const connection = boundFeishu(status);
-  return <article className="yard-workspace-page yard-integration-page" aria-label="Feishu calendar">
-    <header><h1><CalendarDays size={21} aria-hidden="true" />Feishu calendar</h1>
+  const tasks = route === feishuTasksRoute;
+  const title = tasks ? 'Feishu tasks' : 'Feishu calendar';
+  const Icon = tasks ? ListTodo : CalendarDays;
+  return <article className="yard-workspace-page yard-integration-page" aria-label={title}>
+    <header><h1><Icon size={21} aria-hidden="true" />{title}</h1>
       {connection?.account.organization && <span className="yard-integration-context">{connection.account.organization}</span>}
     </header>
     {!status ? error ? <PageError error={error} retry={() => { void reload(); }} /> : <p role="status">Checking connection...</p>
-      : status.state === 'connected' ? <Agenda />
+      : status.state === 'connected' ? <>
+        <div className="yard-integration-content yard-feishu-views">
+          <div className="yard-page-segments" role="group" aria-label="Feishu views">
+            <button type="button" aria-pressed={!tasks} onClick={() => navigate(feishuRoute)}>Calendar</button>
+            <button type="button" aria-pressed={tasks} onClick={() => navigate(feishuTasksRoute)}>My tasks</button>
+          </div>
+        </div>
+        {tasks ? status.account.taskAccess ? <MyTasks key={status.account.name} navigate={navigate} />
+          : <section className="yard-page-section yard-integration-content">
+            <p>Task access is not authorized.</p>
+            <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
+          </section> : <Agenda />}
+      </>
       : <section className="yard-page-section yard-integration-content">
         <p>{status.state === 'reconnect' ? 'Feishu authorization has expired.' : status.state === 'unconfigured'
           ? 'Feishu is not enabled on this Yard server.' : 'No Feishu account is connected.'}</p>

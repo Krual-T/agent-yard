@@ -11,6 +11,7 @@ import { createFeishu, type FeishuConfiguration } from '../src/native/feishu.ts'
 
 const app: FeishuConfiguration = { appId: 'cli_fixture', appSecret: 'synthetic-secret', organization: 'Fixture work' };
 const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
+const taskScopes = 'calendar:calendar:read calendar:calendar.event:read task:task:read offline_access';
 const today = Date.parse('2026-12-04T00:00:00Z');
 const respond = (data: object) => Response.json({ code: 0, data });
 const authorizePath = '/api/feishu/authorize';
@@ -27,7 +28,7 @@ async function fixture(dataDir: string, configuration: FeishuConfiguration | und
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const call = (path: string, init?: RequestInit) => globalThis.fetch(origin + path, { redirect: 'manual', ...init });
-  const authorize = () => call(authorizePath, { method: 'POST', headers: { Origin: origin } });
+  const authorize = (tasks = false) => call(authorizePath + (tasks ? '?tasks=1' : ''), { method: 'POST', headers: { Origin: origin } });
   const poll = (id: string) => call(authorizePath + '/poll', { method: 'POST', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
   const cancel = (id: string) => call(authorizePath, { method: 'DELETE', headers: { Origin: origin, 'X-Yard-Feishu-Attempt': id } });
   return { origin, call, authorize, poll, cancel, async close() {
@@ -273,5 +274,100 @@ test('Yard completes authorization without a settings page and still cancels sch
     assert.equal(polls, 1);
     assert.deepEqual(await (await yard.poll(started.id)).json(), { state: 'connected' });
     assert.equal(polls, 1);
+  } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
+
+test('Feishu task access is opt-in, survives refresh, and does not interrupt calendar access when denied', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-task-test-'));
+  let now = today, allowTasks = false, denyList = false;
+  let requestedScope = '', access = '', sequence = 0, taskCalls = 0;
+  const refreshScopes: string[] = [];
+  const cursor = 'page+2/=';
+  const provider: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    assert.equal(init?.redirect, 'error');
+    const token = (scope: string, usable = true) => {
+      const value = 'fixture-access-' + ++sequence;
+      if (usable) access = value;
+      return Response.json({ scope, access_token: value, expires_in: 120,
+        refresh_token: 'fixture-refresh-' + sequence, refresh_token_expires_in: 86400 });
+    };
+    if (url.pathname === devicePath) {
+      requestedScope = new URLSearchParams(String(init?.body)).get('scope')!;
+      return deviceResponse();
+    }
+    if (url.pathname === '/oauth/v3/token') {
+      const body = new URLSearchParams(String(init?.body));
+      if (body.get('grant_type') === 'refresh_token') {
+        const scope = body.get('scope')!;
+        refreshScopes.push(scope);
+        return token(scope);
+      }
+      // The device grant can include access approved for this app in the past.
+      if (requestedScope === calendarScopes) return token(taskScopes, false);
+      assert.equal(requestedScope, taskScopes);
+      return allowTasks ? token(taskScopes + ' task:task:write', false) : token(calendarScopes, false);
+    }
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ' + access);
+    if (url.pathname.endsWith('/user_info')) return respond({ name: 'Task Fixture' });
+    if (url.pathname.endsWith('/primary')) return respond({ calendars: [{ calendar: { calendar_id: 'calendar-fixture' } }] });
+    if (url.pathname.endsWith('/instance_view')) return respond({ items: [] });
+    assert.equal(url.pathname, '/open-apis/task/v2/tasks');
+    assert.equal(url.searchParams.get('type'), 'my_tasks');
+    assert.equal(url.searchParams.get('completed'), 'false');
+    assert.equal(url.searchParams.get('page_size'), '50');
+    taskCalls++;
+    if (denyList) return Response.json({ code: 99991672 }, { status: 403 });
+    if (url.searchParams.has('page_token')) {
+      assert.equal(url.searchParams.get('page_token'), cursor);
+      return respond({ items: [{ guid: 'second-page', summary: 'Read test notes' }], has_more: false });
+    }
+    return respond({ has_more: true, page_token: cursor, items: [
+      { guid: 'first-task', summary: 'Review results', description: 'Check the fixture outputs.', due: { timestamp: String(today), is_all_day: true },
+        url: 'https://example.feishu.cn/task/detail/example?guid=first-task', members: [{ id: 'not-exposed' }] },
+      { guid: 'second-task', summary: 'Check the build', due: { timestamp: String(today + 3600000) }, url: 'https://feishu.cn.example.com/fake' },
+      { guid: 'done-task', summary: 'Old task', completed_at: String(today) },
+      { guid: 'first-task', summary: 'Duplicate' },
+    ] });
+  };
+  const yard = await fixture(dataDir, app, provider, () => now);
+  const agenda = '/api/feishu/agenda?start=' + today / 1000 + '&end=' + (today / 1000 + 86400);
+  const tasks = '/api/feishu/tasks';
+  async function authorize(includeTasks = false) {
+    const { id } = await (await yard.authorize(includeTasks)).json() as FeishuAuthorization;
+    now += 5000;
+    return yard.poll(id);
+  }
+  try {
+    assert.equal((await yard.call(tasks)).status, 409);
+    assert.deepEqual(await (await authorize()).json(), { state: 'connected' });
+    assert.deepEqual(refreshScopes, [calendarScopes]);
+    assert.deepEqual(await (await yard.call(tasks)).json(), { error: 'task-permissions' });
+    assert.equal(taskCalls, 0);
+    assert.deepEqual(await (await authorize(true)).json(), { error: 'task-permissions' });
+    assert.equal((await yard.call(agenda)).status, 200);
+    assert.equal((await (await yard.call('/api/feishu/status')).json()).account.taskAccess, undefined);
+    allowTasks = true;
+    assert.deepEqual(await (await authorize(true)).json(), { state: 'connected' });
+    assert.equal((await yard.call(tasks + '?pageToken=')).status, 400);
+    now += 100_000;
+    const [list, calendar] = await Promise.all([yard.call(tasks), yard.call(agenda)]);
+    assert.deepEqual(await list.json(), { items: [
+      { id: 'first-task', title: 'Review results', description: 'Check the fixture outputs.', due: '2026-12-04',
+        url: 'https://example.feishu.cn/task/detail/example?guid=first-task' },
+      { id: 'second-task', title: 'Check the build', description: '', due: today + 3600000, url: 'https://applink.feishu.cn/client/todo/detail?guid=second-task' },
+    ], nextPageToken: cursor });
+    assert.equal(list.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await calendar.json(), { events: [] });
+    assert.deepEqual(refreshScopes, [calendarScopes, taskScopes, taskScopes]);
+    const reopened = await fixture(dataDir, app, provider, () => now);
+    try {
+      assert.equal((await (await reopened.call('/api/feishu/status')).json()).account.taskAccess, true);
+      const nextPage = await reopened.call(tasks + '?' + new URLSearchParams({ pageToken: cursor }));
+      assert.equal((await nextPage.json()).items[0].id, 'second-page');
+      denyList = true;
+      assert.deepEqual(await (await reopened.call(tasks)).json(), { error: 'task-permissions' });
+      assert.equal((await reopened.call(agenda)).status, 200);
+    } finally { await reopened.close(); }
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
 });

@@ -3,12 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import type { FeishuAccount, FeishuStatus } from '../../lib/feishu.ts';
 
 export const feishuRoute = '/feishu';
+export const feishuTasksRoute = '/feishu/tasks';
 export const feishuSettingsRoute = '/settings/feishu';
 
 export class FeishuRequestError extends Error {
   readonly kind: string;
   constructor(kind: string) {
-    super(kind === 'permissions' ? 'Feishu did not grant calendar read access. Check the application permissions and reconnect.'
+    super(kind === 'permissions' ? 'Feishu did not grant the requested read access. Check the app permissions and reconnect.'
+      : kind === 'task-permissions' ? 'Feishu task access is missing. Enable task read access for the app and authorize it in Settings.'
       : kind === 'reconnect' ? 'Reconnect your Feishu account.'
       : kind === 'not-connected' ? 'No Feishu account is connected.'
       : kind === 'denied' ? 'Feishu authorization was canceled.'

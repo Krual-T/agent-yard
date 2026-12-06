@@ -2,6 +2,7 @@ export interface FeishuAccount {
   name: string;
   organization?: string;
   avatarUrl?: string;
+  taskAccess?: true;
 }
 
 export type FeishuStatus =
@@ -24,4 +25,17 @@ export interface FeishuEvent {
   start: number | string;
   end: number | string;
   url?: string;
+}
+
+export interface FeishuTask {
+  id: string;
+  title: string;
+  description: string;
+  due?: number | string;
+  url: string;
+}
+
+export interface FeishuTasks {
+  items: FeishuTask[];
+  nextPageToken?: string;
 }

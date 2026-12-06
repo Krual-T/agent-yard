@@ -25,3 +25,29 @@ export interface CodeupChanges {
   items: CodeupChange[];
   nextPage?: number;
 }
+
+export interface CodeupChangeDetail {
+  description: string;
+  status: string;
+  conflictStatus: string;
+  requirementsPass?: boolean;
+  reviewers: { name: string; status: 'approved' | 'not-approved' | 'reviewed' | 'pending' }[];
+  totalComments?: number;
+  unresolvedComments?: number;
+}
+
+export interface CodeupChangeFile {
+  path: string;
+  previousPath?: string;
+  kind: 'added' | 'deleted' | 'renamed' | 'modified';
+  binary: boolean;
+  additions?: number;
+  deletions?: number;
+}
+
+export interface CodeupChangeFiles {
+  files: CodeupChangeFile[];
+  total: number;
+  additions?: number;
+  deletions?: number;
+}

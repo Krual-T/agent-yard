@@ -9,6 +9,7 @@ export class CodeupRequestError extends Error {
   constructor(kind: string) {
     super(kind === 'invalid-connection' ? 'Check the organization ID and token permissions.'
       : kind === 'reconnect' ? 'Codeup access was denied. Replace the token in Settings.'
+      : kind === 'change-unavailable' ? 'This merge request is unavailable or your account cannot access it.'
       : kind === 'not-connected' ? 'No Codeup account is connected.' : 'Could not reach Codeup. Try again.');
     this.kind = kind;
   }

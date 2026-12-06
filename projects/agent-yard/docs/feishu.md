@@ -1,8 +1,8 @@
-# Feishu calendar
+# Feishu calendar and tasks
 
 Feishu is optional and available in the React workspace (`AGENTS_SOURCE_WORKSPACE=1`).
 One Feishu account is connected per Yard instance. Anyone who can use that
-instance can see the connected calendar, so keep Yard private or behind an
+instance can see the connected calendar and enabled tasks, so keep Yard private or behind an
 authenticated HTTPS proxy. The connection does not change the Codex account,
 local projects, or SSH hosts.
 
@@ -17,7 +17,6 @@ local projects, or SSH hosts.
    environment (the private `.env` at the project root when using `npm start`).
    Optionally set `AGENTS_FEISHU_ORGANIZATION` to display an organization label.
 4. Restart Yard, open Settings → Feishu and select **Sign in with Feishu**.
-   Keep the Yard tab open while approving the request in the Feishu tab.
    Yard uses the same [OAuth device authorization flow as the official CLI](https://github.com/larksuite/cli/blob/main/internal/auth/device_flow.go).
    No OAuth redirect URL is needed. If the browser blocks the new tab, select
    **Open Feishu** in the waiting dialog. Yard completes sign-in on the
@@ -28,10 +27,19 @@ with the connected user's access, expands recurring events, and groups today
 and this week in the visiting browser's time zone. The calendar is read-only;
 an available event link opens in Feishu. Scheduled still controls Yard tasks.
 
-Yard requests only calendar read access and token renewal. If the app was
-previously granted additional permissions, Yard narrows the token before use.
-Tokens stay in
-`AGENTS_DATA_DIR/feishu-connection.json` (mode `0600`) and are not passed to
-Codex or other hosts. Disconnect removes the local credentials; revoke the
-app's grant in Feishu to remove its authorization there as well. No CLI login,
-MCP server, or desktop app is needed for the Feishu integration.
+## My tasks
+
+1. In the same Feishu app, enable and publish the user permission
+   `task:task:read` ([Feishu task API](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/task-v2/task/list)).
+2. In **Settings → Feishu**, choose **Enable task access** and approve it in
+   Feishu. The existing calendar connection stays in place if you decline.
+3. Open **Feishu → My tasks** for unfinished tasks assigned to you. The page
+   shows due dates and overdue items, loads up to 50 tasks per page, and links
+   back to Feishu for editing or completion.
+
+Default sign-in requests calendar read access and token renewal. Task access
+adds one read scope. Yard narrows previously granted extra scopes before use.
+Tokens stay in `AGENTS_DATA_DIR/feishu-connection.json` (mode `0600`) and are
+not passed to Codex or other hosts. Disconnect removes the local credentials;
+revoke the app's grant in Feishu to remove its authorization there as well.
+The integration does not require a Feishu CLI login, MCP server, or desktop app.

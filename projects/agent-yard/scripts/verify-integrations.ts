@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -7,27 +9,70 @@ import { chromium } from 'playwright-core';
 import type { FeishuAuthorization } from '../lib/feishu.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createFakeCodex } from '../test/fake-codex.ts';
+import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp(join(tmpdir(), 'yard-integrations-ui-'));
 const dataDir = join(root, 'data'), codexHome = join(root, 'codex');
 await mkdir(codexHome);
-const fake = await createFakeCodex(root);
+async function standaloneCli() {
+  const provider = await createCliResponsesFixture(() => ({ text: 'Integration fixture response' }));
+  await writeFile(join(codexHome, 'config.toml'), `model = "gpt-5.2-codex"
+model_provider = "fixture"
+[model_providers.fixture]
+name = "Integration fixture"
+base_url = "http://127.0.0.1:${provider.port}/v1"
+wire_api = "responses"
+requires_openai_auth = false
+`, { mode: 0o600 });
+  const socketPath = join(root, 'backend.sock');
+  const cli = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
+    cwd: root, env: { PATH: process.env.PATH, CODEX_HOME: codexHome, HOME: root, LANG: 'C.UTF-8' }, stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let log = '', error: unknown;
+  cli.stderr.on('data', chunk => { log = (log + chunk).slice(-16_000); });
+  cli.on('error', cause => { error = cause; });
+  const closed = once(cli, 'close').catch(() => {});
+  const close = async () => {
+    cli.kill();
+    await closed;
+    await new Promise<void>(resolve => provider.server.close(() => resolve()));
+  };
+  try {
+    for (let i = 0; i < 200 && !error && cli.exitCode === null; i++) {
+      if (await access(socketPath).then(() => true, () => false)) return { socketPath, close };
+      await delay(100);
+    }
+    throw new Error('Could not start the isolated Codex CLI: ' + String(error ?? log));
+  } catch (cause) {
+    await close();
+    throw cause;
+  }
+}
+const useCli = process.argv.includes('--cli');
+const backend = useCli ? await standaloneCli() : await createFakeCodex(root);
+if (process.env.AGENTS_TEST_MASKED_APP) assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
 const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
 const granted = 'calendar:calendar:read calendar:calendar.event:read offline_access';
+const taskGrant = 'calendar:calendar:read calendar:calendar.event:read task:task:read offline_access';
 const reply = (data: object) => Response.json({ code: 0, data });
 let revoked = false;
 let deviceNumber = 0;
 const decisions = new Map<string, 'pending' | 'denied' | 'approved'>();
+const scopes = new Map<string, string>();
 const verificationUrl = 'https://accounts.feishu.cn/oauth/v1/device/verify';
 const requests: { start: number; end: number }[] = [];
+const taskPageToken = 'fixture+2/=';
+let taskReads = 0;
 const feishuFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
   if (url.pathname === '/oauth/v1/device_authorization') {
     const body = new URLSearchParams(String(init?.body));
-    assert.equal(body.get('scope'), granted);
+    const scope = body.get('scope');
+    assert.ok(scope === granted || scope === taskGrant);
     assert.equal(body.has('redirect_uri'), false);
     const id = 'fixture-device-' + ++deviceNumber;
     decisions.set(id, 'pending');
+    scopes.set(id, scope);
     return Response.json({ device_code: id, verification_uri_complete: verificationUrl + '?flow=' + id, expires_in: 240, interval: 1 });
   }
   if (url.pathname === '/oauth/v3/token') {
@@ -35,14 +80,30 @@ const feishuFetch: typeof fetch = async (input, init) => {
     assert.equal(new Headers(init?.headers).get('content-type'), 'application/x-www-form-urlencoded');
     const body = new URLSearchParams(String(init?.body));
     assert.equal(body.get('grant_type'), 'urn:ietf:params:oauth:grant-type:device_code');
-    const decision = decisions.get(body.get('device_code')!);
+    const id = body.get('device_code')!;
+    const decision = decisions.get(id);
     assert.ok(decision);
     if (decision !== 'approved') return Response.json({ error: decision === 'pending' ? 'authorization_pending' : 'access_denied' }, { status: 400 });
-    return Response.json({ code: 0, scope: granted, access_token: 'feishu-fixture-token', expires_in: 7200,
+    return Response.json({ code: 0, scope: scopes.get(id), access_token: 'feishu-fixture-token', expires_in: 7200,
       refresh_token: 'feishu-fixture-refresh', refresh_token_expires_in: 86400 });
   }
   if (url.pathname.endsWith('/user_info')) return reply({ name: 'Lin Xiaoyu' });
   if (revoked) return Response.json({ code: 99991668 }, { status: 401 });
+  if (url.pathname === '/open-apis/task/v2/tasks') {
+    taskReads++;
+    assert.equal(url.searchParams.get('type'), 'my_tasks');
+    assert.equal(url.searchParams.get('completed'), 'false');
+    if (url.searchParams.has('page_token')) {
+      assert.equal(url.searchParams.get('page_token'), taskPageToken);
+      return reply({ items: [{ guid: 'task-three', summary: 'Send weekly handoff notes' }], has_more: false });
+    }
+    return reply({ items: [
+      { guid: 'task-one', summary: 'Review the handoff checklist', description: 'Confirm the test results with the project owner.',
+        due: { timestamp: String((startOfDay - 86400) * 1000), is_all_day: true } },
+      { guid: 'task-two', summary: 'Read the design notes' },
+      { guid: 'task-complete', summary: 'Already completed', status: 'done' },
+    ], has_more: true, page_token: taskPageToken });
+  }
   if (url.pathname.endsWith('/primary')) return reply({ calendars: [{ calendar: { calendar_id: 'feishu-fixture' } }] });
   assert.equal(url.pathname, '/open-apis/calendar/v4/calendars/feishu-fixture/events/instance_view');
   const start = Number(url.searchParams.get('start_time')), end = Number(url.searchParams.get('end_time'));
@@ -64,12 +125,30 @@ const feishuFetch: typeof fetch = async (input, init) => {
 };
 const organizationId = 'example-workspace', token = 'pt-codeup-fixture', userId = 'codeup-fixture-user';
 let codeupRevoked = false;
+let treeUnavailable = false;
 const codeupFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
   assert.equal(url.origin, 'https://openapi-rdc.aliyuncs.com');
   if (new Headers(init?.headers).get('x-yunxiao-token') !== token || codeupRevoked) return new Response(null, { status: 403 });
   if (url.pathname === '/oapi/v1/platform/user') return Response.json({ id: userId, name: 'Lin Xiaoyu' });
-  assert.equal(url.pathname, '/oapi/v1/codeup/organizations/' + organizationId + '/changeRequests');
+  const org = '/oapi/v1/codeup/organizations/' + organizationId;
+  const detail = org + '/repositories/18/changeRequests/7';
+  if (url.pathname === detail) return Response.json({ title: 'Make worktree search faster', description: 'Reuse the worktree index across searches.',
+    status: 'UNDER_REVIEW', conflictCheckStatus: 'NO_CONFLICT', allRequirementsPass: true, totalCommentCount: 4, unResolvedCommentCount: 1,
+    reviewers: [{ name: 'Lin Xiaoyu' }, { name: 'Chen Yun', reviewOpinionStatus: 'PASS' }] });
+  if (url.pathname === detail + '/diffs/patches') return Response.json([
+    { relatedMergeItemType: 'MERGE_SOURCE', patchSetBizId: 'right', versionNo: 2 },
+    { relatedMergeItemType: 'MERGE_TARGET', patchSetBizId: 'left', versionNo: 1 },
+  ]);
+  if (url.pathname === detail + '/diffs/changeTree') {
+    assert.deepEqual(Object.fromEntries(url.searchParams), { fromPatchSetId: 'left', toPatchSetId: 'right' });
+    return treeUnavailable ? new Response(null, { status: 503 }) : Response.json({ count: 2, totalAddLines: 44, totalDelLines: 8, changedTreeItems: [
+      { newPath: 'src/worktree/search.ts', addLines: 12, delLines: 8 },
+      { newPath: 'test/repository/workspace/worktree-search-matches-renamed-projects.test.ts', newFile: true, addLines: 32, delLines: 0 },
+    ] });
+  }
+  if (url.pathname.startsWith(org + '/repositories/19/changeRequests/8')) return new Response(null, { status: 403 });
+  assert.equal(url.pathname, org + '/changeRequests');
   const entry = (localId: number, repo: string, title: string, branch: string, author: { userId: string; name: string }) => ({
     localId, projectId: repo === 'yard' ? 18 : 19, title, author, sourceBranch: branch, targetBranch: 'main',
     updatedAt: new Date((startOfDay + 32400 - localId * 120) * 1000).toISOString(),
@@ -92,14 +171,14 @@ const codeupFetch: typeof fetch = async (input, init) => {
     { ...entry(9, 'yard', 'Already reviewed', 'fix/keyboard-nav', he), reviewers: [{ userId, hasReviewed: true }] },
   ], { headers: { 'x-next-page': '2' } });
 };
-const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath: fake.socketPath,
+const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath: backend.socketPath,
   sourceWorkspace: true, publicOrigin: '', hostCatalog: { hosts: [], projects: [], assignments: {} },
   feishu: { appId: 'cli_feishu_fixture', appSecret: 'feishu-fixture-secret', organization: 'Example workspace' },
   feishuFetch, codeupFetch, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 
 try {
   if (process.argv.includes('--preview')) {
-    const authorization = await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: app.url } });
+    const authorization = await fetch(app.url + '/api/feishu/authorize?tasks=1', { method: 'POST', headers: { Origin: app.url } });
     assert.equal(authorization.status, 200);
     const attempt = await authorization.json() as FeishuAuthorization;
     decisions.set(new URL(attempt.url).searchParams.get('flow')!, 'approved');
@@ -110,12 +189,14 @@ try {
     const codeup = await fetch(app.url + '/api/codeup/connection', { method: 'POST',
       headers: { Origin: app.url, 'Content-Type': 'application/json' }, body: JSON.stringify({ organizationId, token }) });
     assert.equal(codeup.status, 200);
-    console.log(app.url + '/feishu');
+    console.log(app.url + '/feishu/tasks');
     await new Promise<void>(resolve => { process.once('SIGTERM', () => resolve()); process.once('SIGINT', () => resolve()); });
   } else {
     const output = resolve(process.env.AGENTS_INTEGRATIONS_EVIDENCE ?? '.local/integrations');
     await mkdir(output, { recursive: true });
-    const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? '/usr/bin/google-chrome',
+    const bundled = chromium.executablePath();
+    const executablePath = process.env.AGENTS_TEST_CHROMIUM ?? (await access(bundled).then(() => true, () => false) ? bundled : '/usr/bin/google-chrome');
+    const browser = await chromium.launch({ executablePath,
       headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, timezoneId: 'UTC' });
     const errors: string[] = [], checks: string[] = [];
@@ -126,6 +207,8 @@ try {
     const avatar = sidebar.getByRole('button', { name: /^Feishu account: Lin Xiaoyu/ });
     const codeupLink = sidebar.getByRole('link', { name: 'Codeup', exact: true });
     const codeupHeading = page.getByRole('heading', { name: 'Codeup merge requests', exact: true });
+    const taskHeading = page.getByRole('heading', { name: 'Feishu tasks', exact: true });
+    const firstTask = page.getByText('Review the handoff checklist', { exact: true });
     await page.context().route(verificationUrl + '?**', route => {
       const flow = new URL(route.request().url()).searchParams.get('flow')!;
       assert.match(flow, /^fixture-device-\d+$/);
@@ -222,6 +305,32 @@ try {
       await heading.waitFor();
       checks.push('Sidebar avatar, manage connection, revoked token recovery without a disappearing sidebar');
 
+      await page.getByRole('button', { name: 'My tasks', exact: true }).click();
+      await taskHeading.waitFor();
+      await page.getByText('Task access is not authorized.').waitFor();
+      assert.equal(taskReads, 0);
+      assert.equal(await link.getAttribute('aria-current'), 'page');
+      await page.getByRole('button', { name: 'Feishu settings', exact: true }).click();
+      const enableTasks = page.getByRole('button', { name: 'Enable task access', exact: true });
+      await signIn(enableTasks, 'Decline');
+      await page.getByText('Feishu authorization was canceled.').waitFor();
+      await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
+      await signIn(enableTasks, 'Allow');
+      await taskHeading.waitFor();
+      await firstTask.waitFor();
+      assert.equal(await page.getByText('Already completed', { exact: true }).count(), 0);
+      assert.equal(await page.getByText('Overdue', { exact: true }).count(), 1);
+      assert.equal(await page.getByRole('link', { name: 'Open in Feishu: Review the handoff checklist' }).getAttribute('href'),
+        'https://applink.feishu.cn/client/todo/detail?guid=task-one');
+      await page.screenshot({ path: join(output, 'feishu-tasks-desktop.png') });
+      await page.getByRole('button', { name: 'Next page', exact: true }).click();
+      await page.getByText('Send weekly handoff notes', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Previous page', exact: true }).click();
+      await firstTask.waitFor();
+      await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+      await page.getByText('Calendar design review', { exact: true }).waitFor();
+      checks.push('Feishu task grant is opt-in, cancellation retains the calendar, and the pending list supports pagination and due dates');
+
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
       await settings.getByRole('link', { name: 'Codeup', exact: true }).click();
@@ -248,7 +357,24 @@ try {
       assert.equal(await page.getByText('Already reviewed', { exact: true }).count(), 0);
       const details = page.getByRole('link', { name: 'Open in Codeup: Make worktree search faster', exact: true });
       assert.equal(await details.getAttribute('href'), 'https://codeup.aliyun.com/example-workspace/yard/change/7');
+      const expand = page.getByRole('button', { name: 'Make worktree search faster', exact: true });
+      treeUnavailable = true;
+      await expand.press('Enter');
+      assert.equal(await expand.getAttribute('aria-expanded'), 'true');
+      await page.getByText('Reuse the worktree index across searches.').waitFor();
+      await page.getByText('Approved', { exact: true }).waitFor();
+      await page.getByText('1 unresolved', { exact: true }).waitFor();
+      await page.getByText('Could not reach Codeup. Try again.').waitFor();
+      treeUnavailable = false;
+      await page.getByRole('button', { name: 'Retry', exact: true }).click();
+      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Changed files (2)', exact: true }).waitFor();
       await page.screenshot({ path: join(output, 'codeup-desktop.png') });
+      await page.getByRole('button', { name: 'Keep sidebar sections in sync', exact: true }).click();
+      await page.getByText('This merge request is unavailable or your account cannot access it.').first().waitFor();
+      assert.equal(await expand.getAttribute('aria-expanded'), 'false');
+      assert.deepEqual((await (await fetch(app.url + '/api/codeup/status')).json()).state, 'connected');
+      checks.push('Codeup request details expand in place, failed file comparisons retry, and repository denial leaves the connection usable');
       await page.getByRole('button', { name: 'Next page', exact: true }).click();
       await page.getByText('Preview file attachments', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Previous page', exact: true }).click();
@@ -273,8 +399,15 @@ try {
       await page.goto(app.url + '/codeup');
       await codeupHeading.waitFor();
       await needReview.waitFor();
+      await expand.click();
+      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
       assert.equal(await page.getByRole('article', { name: 'Codeup merge requests' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'codeup-mobile.png') });
+      await page.goto(app.url + '/feishu/tasks');
+      await taskHeading.waitFor();
+      await firstTask.waitFor();
+      assert.equal(await page.getByRole('article', { name: 'Feishu tasks' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
+      await page.screenshot({ path: join(output, 'feishu-tasks-mobile.png') });
       await page.goto(app.url + '/feishu');
       await heading.waitFor();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
@@ -321,8 +454,10 @@ try {
       await page.getByRole('button', { name: 'Open calendar', exact: true }).waitFor();
       checks.push('Feishu completes on the server after the user leaves Yard and confirms in the verification tab');
       assert.deepEqual(errors, []);
-      await writeFile(join(output, 'result.json'), JSON.stringify({ ok: true, checks }, null, 2));
-      console.log(JSON.stringify({ ok: true, checks }));
+      const report = { ok: true, backend: useCli ? app.control.server?.userAgent : 'protocol fixture',
+        desktopInstallMasked: Boolean(process.env.AGENTS_TEST_MASKED_APP), checks };
+      await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
+      console.log(JSON.stringify(report));
     } catch (error) {
       await page.screenshot({ path: join(output, 'failure.png') });
       await writeFile(join(output, 'failure.txt'), await page.locator('body').ariaSnapshot());
@@ -331,6 +466,6 @@ try {
   }
 } finally {
   await app.close();
-  await fake.close();
+  await backend.close();
   await rm(root, { recursive: true, force: true });
 }

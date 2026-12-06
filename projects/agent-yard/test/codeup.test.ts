@@ -12,6 +12,7 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
   const stored = join(dataDir, 'codeup-connection.json');
   let calls = 0;
   let resultStatus = 200;
+  let changeStatus = 200, withTarget = true;
   const provider: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
     const token = new Headers(init?.headers).get('x-yunxiao-token');
@@ -21,6 +22,24 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
     assert.equal(init?.redirect, 'error');
     if (token !== 'pt-fixture') return Response.json({ error: token }, { status: 401 });
     if (url.pathname === '/oapi/v1/platform/user') return Response.json({ id: 'codeup-test-user', name: 'Test Account', email: 'private@example.com' });
+    const detail = '/oapi/v1/codeup/organizations/test-organization/repositories/3/changeRequests/37';
+    if (url.pathname.startsWith(detail)) {
+      if (changeStatus !== 200) return new Response(null, { status: changeStatus });
+      if (url.pathname === detail) return Response.json({ title: 'Improve keyboard shortcuts', description: 'Explain what changed.',
+        status: 'UNDER_REVIEW', conflictCheckStatus: 'NO_CONFLICT', allRequirementsPass: false, totalCommentCount: 3, unResolvedCommentCount: 1,
+        reviewers: [{ name: 'Anna', reviewOpinionStatus: 'PASS', email: 'private@example.com' }, { name: 'Sean', hasReviewed: false }] });
+      if (url.pathname === detail + '/diffs/patches') return Response.json([
+        { relatedMergeItemType: 'MERGE_SOURCE', versionNo: 3, patchSetBizId: 'source-3' },
+        { relatedMergeItemType: 'MERGE_SOURCE', versionNo: 2, patchSetBizId: 'source-2' },
+        ...(withTarget ? [{ relatedMergeItemType: 'MERGE_TARGET', versionNo: 1, patchSetBizId: 'target-1' }] : []),
+      ]);
+      assert.equal(url.pathname, detail + '/diffs/changeTree');
+      assert.deepEqual(Object.fromEntries(url.searchParams), { fromPatchSetId: 'target-1', toPatchSetId: 'source-3' });
+      return Response.json({ count: 2, totalAddLines: 7, totalDelLines: 1, changedTreeItems: [
+        { oldPath: 'old.ts', newPath: 'new.ts', renamedFile: 'true', addLines: 7, delLines: 1 },
+        { oldPath: 'image.png', newPath: '/dev/null', deletedFile: 'true', isBinary: true },
+      ] });
+    }
     assert.equal(url.pathname, '/oapi/v1/codeup/organizations/test-organization/changeRequests');
     if (resultStatus !== 200) return new Response('temporary provider response', { status: resultStatus });
     assert.equal(url.searchParams.get('perPage'), '20');
@@ -65,6 +84,7 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
 
   assert.deepEqual(await (await request('status')).json(), disconnected);
   assert.equal((await request('changes')).status, 409);
+  assert.equal((await request('change?id=3:37')).status, 409);
   assert.equal((await bind('../other-path', 'pt-fixture')).status, 400);
   assert.equal((await bind('test-organization', 'z'.repeat(8192))).status, 400);
   assert.equal(calls, 0);
@@ -87,6 +107,28 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
   assert.equal(opened.items[0].url, undefined);
   assert.equal((await request('changes?view=review&page=-1')).status, 400);
   assert.equal((await request('changes?view=unknown')).status, 400);
+  const beforeInvalid = calls;
+  assert.equal((await request('change?id=3:../37')).status, 400);
+  assert.equal((await request('change/files?id=9007199254740992:37')).status, 400);
+  assert.equal((await request('change?id=3:37', { method: 'POST' })).status, 404);
+  assert.equal(calls, beforeInvalid);
+  const detail = await request('change?id=3:37');
+  assert.equal(detail.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await detail.json(), { description: 'Explain what changed.', status: 'UNDER_REVIEW',
+    conflictStatus: 'NO_CONFLICT', requirementsPass: false, reviewers: [{ name: 'Anna', status: 'approved' }, { name: 'Sean', status: 'pending' }],
+    totalComments: 3, unresolvedComments: 1 });
+  assert.deepEqual(await (await request('change/files?id=3:37')).json(), { comparison: { total: 2, additions: 7, deletions: 1, files: [
+    { path: 'new.ts', previousPath: 'old.ts', kind: 'renamed', binary: false, additions: 7, deletions: 1 },
+    { path: 'image.png', kind: 'deleted', binary: true },
+  ] } });
+  withTarget = false;
+  assert.deepEqual(await (await request('change/files?id=3:37')).json(), { comparison: null });
+  changeStatus = 403;
+  assert.deepEqual(await (await request('change?id=3:37')).json(), { error: 'change-unavailable' });
+  assert.deepEqual(await (await request('status')).json(), connected);
+  changeStatus = 404;
+  assert.equal((await request('change/files?id=3:37')).status, 404);
+  assert.deepEqual(await (await request('status')).json(), connected);
 
   resultStatus = 503;
   assert.equal((await request('changes')).status, 502);
