@@ -10,7 +10,7 @@ sources:
   - id: proposal-title-confirmation-20261206
     resource: conversation://codex/01a24a51-7379-7033-bf34-f2efebd60124
     author: human:tang-shaokun
-    title: 本人于12月6日确认开题题目，并明确答辩应交代合作项目与术语出处
+    title: 本人于12月6日确认开题题目，并明确开场从实际监测需求引出分割和分类
   - id: advisor-recording-ingested-20261203
     resource: cyanobacteria/delivery/proposal-and-delivery-meeting.md
     title: 12月2日本人与导师的开题及项目交付沟通，含问题方法验证的汇报建议和签字安排，日期由本人确认
@@ -164,7 +164,7 @@ sources:
 
 **2026-12-06，本人确认开题题目为《面向蓝藻水华表观严重程度监测的图像识别方法研究》。** [本人确认](conversation://codex/01a24a51-7379-7033-bf34-f2efebd60124)
 
-同日，本人明确开题答辩先介绍与水利部方面合作的[《蓝藻水华图像自适应智能识别模型库及水华面积算法研发》](cyanobacteria-water-bloom-vision.md)项目，再说明题目中的“表观严重程度”取自水利部水文司公开征求意见的《蓝藻水华图像智能识别监测技术导则》。按征求意见稿区分整图的水华表观严重程度和水面局部的水华覆盖程度，分别引出整图分类和分级分割。稿件及相关条款见[公开行标核读](cyanobacteria/thesis/调研报告.md#公开行标提供的任务依据)。
+同日，本人明确开题答辩从[太湖蓝藻水华监测合作项目](cyanobacteria-water-bloom-vision.md)的实际应用需求讲起，说明为什么需要监测水华表观严重程度，再参照水利行业技术导则征求意见稿，引出分级分割和整图分类两项任务。口播省去项目全称和术语出处的单独说明。稿件及相关条款见[公开行标核读](cyanobacteria/thesis/调研报告.md#公开行标提供的任务依据)。
 
 2026-12-02，本人说明原题为《基于无人机遥感影像的蓝藻水华视觉感知与分级方法研究》，提出改用《面向xxx的图像识别方法研究》的形式，并回查《蓝藻水华图像智能识别监测技术导则（征求意见稿）》对严重程度和局部覆盖程度的用词。导则原文术语及归档版本见[公开行标核读](cyanobacteria/thesis/调研报告.md#公开行标提供的任务依据)。
 
