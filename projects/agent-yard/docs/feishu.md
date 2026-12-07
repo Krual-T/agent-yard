@@ -49,6 +49,10 @@ Open **Feishu → My tasks** for unfinished tasks assigned to you. The page
 shows due dates and overdue items, loads up to 50 tasks per page, and links
 back to Feishu for editing or completion.
 
+Yard reuses the same calendar range or task page for up to 20 seconds. Use
+**Refresh calendar** or **Refresh tasks** to fetch the current list immediately.
+List results stay in the Yard process; they are not stored in the browser.
+
 ## Documents
 
 In **Feishu → Documents**, **Search Feishu** opens the
@@ -86,3 +90,10 @@ Yard narrows previously granted extra scopes before use. Tokens stay in
 Codex or other hosts. Disconnect removes the local credentials; revoke
 the app's grant in Feishu to remove its authorization there as well.
 The integration does not require a Feishu CLI login, MCP server, or desktop app.
+
+If Calendar, My tasks and Full search fail together while Settings still
+shows a connection, check the Yard log for `stage: token-refresh`. A
+`connection-reset` while using an HTTPS proxy points to the network path
+to `accounts.feishu.cn`. If that host works directly and your network
+permits it, append `accounts.feishu.cn` to the Yard service's existing
+`NO_PROXY` list and restart Yard. Keep any other exclusions in the list.

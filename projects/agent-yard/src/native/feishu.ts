@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { feishuDocumentUrl, feishuMemberId, feishuSearchQueryLimit } from '../../lib/feishu.ts';
 import type { FeishuAccount, FeishuAuthorization, FeishuAuthorizationResult, FeishuComponentSignature, FeishuDocumentPreview, FeishuDocumentSearch, FeishuEvent, FeishuStatus, FeishuTask, FeishuTasks, FeishuWebComponent, FeishuWebComponentKind } from '../../lib/feishu.ts';
+import { IntegrationReadCache } from './integration-read-cache.ts';
 
 const accounts = 'https://accounts.feishu.cn';
 const open = 'https://open.feishu.cn';
@@ -54,6 +55,10 @@ interface Connection extends Grants {
   token: Token | null;
 }
 
+interface Renewal { token: Token; attempt?: Promise<void>; failed?: true }
+interface ReadCredentials { account: Connection['account']; token: Token; renewal: Renewal }
+interface CachedRead<T> { cache: IntegrationReadCache<T>; key: string; fresh: boolean }
+
 interface Attempt { id: string; deviceCode: string; expiresAt: number; intervalMs: number; nextPollAt: number; timer?: NodeJS.Timeout }
 type Json = Record<string, unknown>;
 const object = (value: unknown): Json => value && typeof value === 'object' ? value as Json : {};
@@ -65,7 +70,7 @@ interface FeishuDiagnostic {
   httpStatus?: number;
   providerCode?: number;
   providerRequestId?: string;
-  reason?: 'timeout' | 'fetch-failed' | 'unreadable-response' | 'invalid-device-response' | 'missing-token-fields' | 'missing-profile-name' | 'missing-open-id';
+  reason?: 'timeout' | 'connection-reset' | 'fetch-failed' | 'unreadable-response' | 'invalid-device-response' | 'missing-token-fields' | 'missing-profile-name' | 'missing-open-id';
 }
 
 class FeishuError extends Error {
@@ -148,7 +153,12 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
   dataDir: string; configuration?: FeishuConfiguration; fetch?: typeof fetch; now?: () => number;
 }) {
   const file = join(dataDir, 'feishu-connection.json');
+  const calendarId = new IntegrationReadCache<string>(1, 5 * 60_000, now);
+  const agendaReads = new IntegrationReadCache<FeishuEvent[]>(16, 20_000, now);
+  const taskReads = new IntegrationReadCache<FeishuTasks>(16, 20_000, now);
   let connection: Connection | null = null;
+  let rejectedToken: Token | undefined;
+  let renewal: Renewal | undefined;
   if (configuration) {
     try {
       const saved = object(JSON.parse(await readFile(file, 'utf8')));
@@ -179,10 +189,21 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         await rm(tmp, { force: true }).catch(() => {});
       }
     }
+    if (next?.account !== connection?.account || !next?.token) {
+      clearReads();
+      renewal = undefined;
+      rejectedToken = undefined;
+    }
     connection = next;
   }
 
-  // A refresh token is single-use; serialize credential changes and reads.
+  function clearReads() {
+    calendarId.clear();
+    agendaReads.clear();
+    taskReads.clear();
+  }
+
+  // A refresh token is single-use. Keep credential changes serialized.
   let queue: Promise<unknown> = Promise.resolve();
   function serial<T>(run: () => Promise<T>) {
     const result = queue.then(run);
@@ -226,7 +247,8 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
       ...(connection.search ? { documentSearchAccess: true } : {}),
       ...(connection.selector ? { selectorAccess: true } : {}),
       ...(connection.profile ? { memberProfileAccess: true } : {}) };
-    return { state: connection.token && (connection.token.expiresAt > now() || canRefresh(connection.token)) ? 'connected' : 'reconnect', account };
+    const token = connection.token;
+    return { state: token && (token !== rejectedToken && token.expiresAt > now() || canRefresh(token)) ? 'connected' : 'reconnect', account };
   }
 
   async function provider(url: string, init: RequestInit, kind: 'api' | 'token' | 'device-token' = 'api') {
@@ -234,7 +256,10 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     try {
       response = await fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(8000) });
     } catch (error) {
-      throw new FeishuError('unavailable', { reason: error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'fetch-failed' });
+      const code = object(error instanceof Error ? error.cause : undefined).code;
+      const reason = error instanceof Error && error.name === 'TimeoutError' ? 'timeout'
+        : code === 'ECONNRESET' ? 'connection-reset' : 'fetch-failed';
+      throw new FeishuError('unavailable', { reason });
     }
     const requestId = [response.headers.get('x-tt-logid'), response.headers.get('x-request-id')]
       .find(value => value && /^[A-Za-z0-9_-]{8,128}$/.test(value));
@@ -304,70 +329,147 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     return readToken(await requestToken({ grant_type: 'refresh_token', refresh_token: refresh }, grants), grants);
   }
 
-  async function accessToken(force = false) {
-    if (!connection) throw new FeishuError('not-connected');
+  function active(required?: keyof Grants, account?: Connection['account']) {
     const current = connection;
+    if (closed) throw new FeishuError('unavailable');
+    if (!current) throw new FeishuError('not-connected');
+    if (account && current.account !== account) throw new FeishuError('unavailable');
+    if (required && !current[required]) throw new FeishuError(grantScopes[required][1]);
     const token = current.token;
-    if (token && !force && token.expiresAt - now() > (canRefresh(token) ? expiryMargin : 0)) return token.access;
-    if (token?.refresh && canRefresh(token)) {
-      try {
-        const replacement = await refreshToken(token.refresh, current);
-        await save({ ...current, token: replacement });
-        return replacement.access;
-      } catch (error) {
-        if (!(error instanceof FeishuError) || error.kind !== 'reconnect') throw error;
-      }
+    if (!token) throw new FeishuError('reconnect');
+    return { ...current, token };
+  }
+
+  function usable(required: keyof Grants | undefined, account: Connection['account']) {
+    const current = active(required, account);
+    if (current.token === rejectedToken || current.token.expiresAt <= now()) {
+      throw new FeishuError(canRefresh(current.token) ? 'unavailable' : 'reconnect');
     }
-    if (token) await save({ ...current, token: null });
-    throw new FeishuError('reconnect');
+    return current;
   }
 
-  async function calendar(access: string, start: number, end: number) {
-    const headers = { Authorization: 'Bearer ' + access };
-    const primary = await provider(open + '/open-apis/calendar/v4/calendars/primary', { method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' }, body: '{}' });
-    const id = string(object(object(array(object(primary.data).calendars)[0]).calendar).calendar_id);
-    if (!id) throw new FeishuError('unavailable');
-    const query = new URLSearchParams({ start_time: String(start), end_time: String(end) });
-    const events = await provider(open + '/open-apis/calendar/v4/calendars/' + encodeURIComponent(id) + '/events/instance_view?' + query, { headers });
-    return eventList(object(events.data).items);
+  function credentials({ account, token }: { account: Connection['account']; token: Token }): ReadCredentials {
+    if (renewal?.token !== token || renewal.failed) renewal = { token };
+    return { account, token, renewal };
   }
 
-  function readAuthorized<T>(read: (access: string) => Promise<T>, required?: keyof Grants) {
-    return serial(async () => {
-      if (required && connection && !connection[required]) throw new FeishuError(grantScopes[required][1]);
-      const access = await accessToken();
-      try { return await read(access); }
-      catch (error) { if (!(error instanceof FeishuError) || error.kind !== 'reconnect') throw error; }
-      const replacement = await accessToken(true);
-      try { return await read(replacement); }
-      catch (error) {
-        if (error instanceof FeishuError && error.kind === 'reconnect' && connection) await save({ ...connection, token: null });
-        throw error;
+  function rejectToken({ account, token }: ReadCredentials) {
+    if (connection?.account === account && connection.token === token && token !== rejectedToken) {
+      rejectedToken = token;
+      clearReads();
+    }
+  }
+
+  function renew({ account, token, renewal: batch }: ReadCredentials) {
+    // Reads already started with this token share even a failed renewal.
+    return batch.attempt ??= serial(async () => {
+      const current = active(undefined, account);
+      if (current.token !== token) return;
+      if (token.refresh && canRefresh(token)) {
+        try {
+          const replacement = await refreshToken(token.refresh, current);
+          await save({ ...current, token: replacement });
+          return;
+        } catch (error) {
+          logAuthorizationFailure('token-refresh', error);
+          if (!(error instanceof FeishuError) || error.kind !== 'reconnect') throw error;
+        }
       }
+      await save({ ...current, token: null });
+      throw new FeishuError('reconnect');
+    }).catch(error => {
+      batch.failed = true;
+      throw error;
     });
   }
 
-  function tasks(pageToken: string | null) {
-    return readAuthorized(async access => {
+  async function readAuthorized<T>(read: (snapshot: ReadCredentials) => Promise<T>, required?: keyof Grants, cached?: CachedRead<T>) {
+    let snapshot = credentials(active(required));
+    const { account, token } = snapshot;
+    if (token === rejectedToken || token.expiresAt - now() <= (canRefresh(token) ? expiryMargin : 0)) {
+      await renew(snapshot);
+      snapshot = credentials(usable(required, account));
+    }
+    async function request() {
+      try { return await read(snapshot); }
+      catch (error) {
+        if (!(error instanceof FeishuError) || error.kind !== 'reconnect') throw error;
+        rejectToken(snapshot);
+      }
+      await renew(snapshot);
+      const replacement = credentials(usable(required, account));
+      try { return await read(replacement); }
+      catch (error) {
+        if (error instanceof FeishuError && error.kind === 'reconnect') {
+          rejectToken(replacement);
+          await serial(async () => {
+            if (connection?.account === account && connection.token === replacement.token) await save({ ...connection, token: null });
+          });
+        }
+        throw error;
+      }
+    }
+    const load = async () => {
+      usable(required, account);
+      try {
+        const value = await request();
+        usable(required, account);
+        return value;
+      } catch (error) {
+        if (error instanceof FeishuError && error.kind.endsWith('permissions') && connection?.account === account) cached?.cache.clear();
+        throw error;
+      }
+    };
+    const value = await (cached ? cached.cache.read(cached.key, cached.fresh, load) : load());
+    usable(required, account);
+    return value;
+  }
+
+  async function calendar({ account, token }: ReadCredentials, start: number, end: number) {
+    const headers = { Authorization: 'Bearer ' + token.access };
+    const primary = () => calendarId.read('primary', false, async () => {
+      const result = await provider(open + '/open-apis/calendar/v4/calendars/primary', { method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' }, body: '{}' });
+      const id = string(object(object(array(object(result.data).calendars)[0]).calendar).calendar_id);
+      if (!id) throw new FeishuError('unavailable');
+      return id;
+    });
+    const query = new URLSearchParams({ start_time: String(start), end_time: String(end) });
+    const events = async (id: string) => {
+      active(undefined, account);
+      return eventList(object((await provider(open + '/open-apis/calendar/v4/calendars/' +
+        encodeURIComponent(id) + '/events/instance_view?' + query, { headers })).data).items);
+    };
+    const id = await primary();
+    try { return await events(id); }
+    catch (error) {
+      if (!(error instanceof FeishuError) || ![191000, 191001].includes(error.diagnostic?.providerCode ?? 0)) throw error;
+      usable(undefined, account);
+      calendarId.removeValue('primary', id);
+      return events(await primary());
+    }
+  }
+
+  function tasks(pageToken: string | null, fresh: boolean) {
+    return readAuthorized(async ({ token }) => {
       const query = new URLSearchParams({ type: 'my_tasks', completed: 'false', page_size: String(taskPageSize) });
       if (pageToken) query.set('page_token', pageToken);
       try {
-        const result = await provider(open + '/open-apis/task/v2/tasks?' + query, { headers: { Authorization: 'Bearer ' + access } });
+        const result = await provider(open + '/open-apis/task/v2/tasks?' + query, { headers: { Authorization: 'Bearer ' + token.access } });
         return taskPage(object(result.data), pageToken);
       } catch (error) {
         if (error instanceof FeishuError && error.kind === 'permissions') throw new FeishuError('task-permissions');
         throw error;
       }
-    }, 'tasks');
+    }, 'tasks', { cache: taskReads, key: pageToken ?? '', fresh });
   }
 
-  async function componentSignature<T extends string>(access: string, frameUrl: string, api: T, scopeError: ScopeError): Promise<FeishuComponentSignature<T>> {
-    const id = connection?.account.openId;
+  async function componentSignature<T extends string>({ account, token }: ReadCredentials, frameUrl: string, api: T, scopeError: ScopeError): Promise<FeishuComponentSignature<T>> {
+    const id = account.openId;
     if (!configuration || !id) throw new FeishuError(scopeError);
     let ticket: string;
     try {
-      const result = await provider(open + '/open-apis/jssdk/ticket/get', { method: 'POST', headers: { Authorization: 'Bearer ' + access } });
+      const result = await provider(open + '/open-apis/jssdk/ticket/get', { method: 'POST', headers: { Authorization: 'Bearer ' + token.access } });
       ticket = string(object(result.data).ticket);
     } catch (error) {
       if (error instanceof FeishuError && error.kind === 'permissions') throw new FeishuError(scopeError);
@@ -381,21 +483,21 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
   }
 
   function documentPreview(src: string, frameUrl: string): Promise<FeishuDocumentPreview> {
-    return readAuthorized(async access => ({ src, auth: await componentSignature(access, frameUrl, 'DocsComponent', 'document-permissions') }), 'documents');
+    return readAuthorized(async snapshot => ({ src, auth: await componentSignature(snapshot, frameUrl, 'DocsComponent', 'document-permissions') }), 'documents');
   }
 
   function webComponent(kind: FeishuWebComponentKind, frameUrl: string, requestedMember?: string): Promise<FeishuWebComponent> {
-    return readAuthorized(async access => {
-      const auth = await componentSignature(access, frameUrl, kind === 'selector' ? 'selector' : 'user_profile', grantScopes[kind][1]);
+    return readAuthorized(async snapshot => {
+      const auth = await componentSignature(snapshot, frameUrl, kind === 'selector' ? 'selector' : 'user_profile', grantScopes[kind][1]);
       return kind === 'profile' ? { auth, member: requestedMember ?? auth.openId } : { auth };
     }, kind);
   }
 
   function searchDocuments(query: string, pageToken: string | null) {
-    return readAuthorized(async access => {
+    return readAuthorized(async ({ token }) => {
       try {
         const result = await provider(open + '/open-apis/search/v2/doc_wiki/search', {
-          method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json; charset=utf-8' },
+          method: 'POST', headers: { Authorization: 'Bearer ' + token.access, 'Content-Type': 'application/json; charset=utf-8' },
           body: JSON.stringify({ query, page_size: searchPageSize, ...(pageToken ? { page_token: pageToken } : {}),
             doc_filter: { doc_types: ['DOCX', 'DOC'] }, wiki_filter: { doc_types: ['DOCX', 'DOC', 'WIKI'] } }),
         });
@@ -560,12 +662,13 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         const current = now() / 1000;
         if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start || end - start > 8 * day ||
           start < current - 9 * day || end > current + 9 * day) { json(response, 400, { error: 'invalid-range' }); return; }
-        json(response, 200, { events: await readAuthorized(access => calendar(access, start, end)) }); return;
+        const cached = { cache: agendaReads, key: start + ':' + end, fresh: url.searchParams.get('fresh') === '1' };
+        json(response, 200, { events: await readAuthorized(snapshot => calendar(snapshot, start, end), undefined, cached) }); return;
       }
       if (path === '/api/feishu/tasks' && request.method === 'GET') {
         const pageToken = url.searchParams.get('pageToken');
         if (pageToken !== null && !validPageToken(pageToken)) { json(response, 400, { error: 'invalid-page' }); return; }
-        json(response, 200, await tasks(pageToken)); return;
+        json(response, 200, await tasks(pageToken, url.searchParams.get('fresh') === '1')); return;
       }
       if (path === '/api/feishu/document-preview' && request.method === 'POST') {
         const input = request.headers['x-yard-feishu-document'];
@@ -599,5 +702,5 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         : kind === 'unavailable' ? 502 : 409, { error: kind });
     }
   }
-  return { handle, close: () => serial(async () => { closed = true; clearAuthorization(); }) };
+  return { handle, close: () => serial(async () => { closed = true; clearAuthorization(); clearReads(); }) };
 }

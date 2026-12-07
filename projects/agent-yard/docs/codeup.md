@@ -21,10 +21,13 @@ requests. Pick a status to narrow the list. **Needs my review** shows open
 requests assigned to you, excluding drafts and requests you have already
 reviewed. **Opened by me** shows open requests you authored, including drafts.
 Select a request title to see its description, reviewer decisions, merge
-checks, comment counts, and changed files with line counts. The file list
-compares the latest available target and source versions and shows up to
-200 files. Use the external-link button to open Codeup for the full diff,
-comment threads, approval, or merging.
+checks, and comment counts. Select **Changed files** to load the comparison
+between the latest available target and source versions. Yard shows line
+counts for up to 200 files. Use the external-link button to open Codeup for
+the full diff, comment threads, approval, or merging.
+
+Yard reuses a successful list page and its filters for up to 20 seconds.
+Use **Refresh merge requests** to fetch the current list immediately.
 
 Yard checks the token with the [user API](https://help.aliyun.com/zh/yunxiao/developer-reference/getuserbytoken)
 and reads the [organization's merge requests](https://help.aliyun.com/zh/yunxiao/developer-reference/listchangerequests-query-the-list-of-merge-requests).
@@ -44,3 +47,5 @@ check against an isolated installed Codex CLI, run
 after building. It uses a loopback model fixture and writes screenshots and
 results to `.local/integrations/`. Set `AGENTS_TEST_CHROMIUM` to select a
 standalone Chromium binary if the default browser cannot run the check.
+Add `--measure` to record 30 warm browser revisits per integration list
+with 250 ms of simulated upstream delay.

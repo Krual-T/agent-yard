@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -20,6 +20,19 @@ const authorizePath = '/api/feishu/authorize';
 const devicePath = '/oauth/v1/device_authorization';
 const signIn = 'https://accounts.feishu.cn/oauth/v1/device/verify?user_code=TEST-CODE';
 const deviceResponse = () => Response.json({ device_code: 'private-device-code', verification_uri_complete: signIn, expires_in: 240, interval: 5 });
+
+function gate() {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  return { pending, release };
+}
+
+async function savedConnection(dataDir: string) {
+  await writeFile(join(dataDir, 'feishu-connection.json'), JSON.stringify({
+    appId: app.appId, account: { name: 'Fixture' }, tasks: true,
+    token: { access: 'fixture-old', expiresAt: today + 3_600_000, refresh: 'fixture-refresh' },
+  }), { mode: 0o600 });
+}
 
 async function fixture(dataDir: string, configuration: FeishuConfiguration | undefined, fetch: typeof globalThis.fetch, now: () => number, frameUrl?: string) {
   const feishu = await createFeishu({ dataDir, configuration, fetch, now });
@@ -543,4 +556,130 @@ test('Feishu task access follows the grant, survives refresh, and does not inter
       assert.equal((await reopened.call(agenda)).status, 200);
     } finally { await reopened.close(); }
   } finally { await yard.close(); await rm(dataDir, { recursive: true, force: true }); }
+});
+
+test('Feishu reads run independently and cache only successful results for the current binding and query', { timeout: 8000 }, async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-reads-'));
+  await savedConnection(dataDir);
+  let now = today, primaryCalls = 0, eventCalls = 0, taskCalls = 0, invalidCalendar = false, denyTasks = false;
+  const calendarEntered = gate(), calendarAnswer = gate(), lateTaskEntered = gate(), lateTaskAnswer = gate();
+  const yard = await fixture(dataDir, app, async input => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith('/primary')) {
+      if (++primaryCalls === 1) {
+        calendarEntered.release();
+        await calendarAnswer.pending;
+      }
+      return respond({ calendars: [{ calendar: { calendar_id: 'fixture-calendar-' + primaryCalls } }] });
+    }
+    if (url.pathname.endsWith('/instance_view')) {
+      eventCalls++;
+      if (invalidCalendar && url.pathname.includes('/fixture-calendar-1/')) return Response.json({ code: 191001 });
+      return respond({ items: [] });
+    }
+    assert.equal(url.pathname, '/open-apis/task/v2/tasks');
+    taskCalls++;
+    if (denyTasks) return Response.json({ code: 99991672 }, { status: 403 });
+    if (url.searchParams.get('page_token') === 'late-task') {
+      lateTaskEntered.release();
+      await lateTaskAnswer.pending;
+    }
+    return respond({ items: [] });
+  }, () => now);
+  t.after(async () => {
+    calendarAnswer.release();
+    lateTaskAnswer.release();
+    await yard.close();
+    await rm(dataDir, { recursive: true, force: true });
+  });
+
+  const start = today / 1000;
+  const agenda = '/api/feishu/agenda?start=' + start + '&end=' + (start + 3600);
+  const tomorrow = '/api/feishu/agenda?start=' + (start + 86400) + '&end=' + (start + 90000);
+  const tasks = '/api/feishu/tasks';
+  const secondPage = tasks + '?pageToken=page%2B2';
+  const firstCalendar = yard.call(agenda).then(response => response.status);
+  await calendarEntered.pending;
+  assert.equal((await yard.call(tasks, { signal: AbortSignal.timeout(1500) })).status, 200);
+  assert.equal(eventCalls, 0);
+  calendarAnswer.release();
+  assert.equal(await firstCalendar, 200);
+  now += 19_999;
+  assert.equal((await yard.call(agenda)).headers.get('cache-control'), 'no-store');
+  assert.equal((await yard.call(tasks)).status, 200);
+  assert.deepEqual([primaryCalls, eventCalls, taskCalls], [1, 1, 1]);
+  assert.equal((await yard.call(secondPage)).status, 200);
+  assert.equal(taskCalls, 2);
+
+  now++;
+  assert.equal((await yard.call(tasks)).status, 200);
+  assert.equal(taskCalls, 3);
+  denyTasks = true;
+  const denied = await yard.call(tasks + '?fresh=1');
+  assert.equal(denied.status, 403);
+  assert.deepEqual(await denied.json(), { error: 'task-permissions' });
+  assert.equal((await yard.call(secondPage)).status, 403);
+  assert.equal(taskCalls, 5);
+  denyTasks = false;
+
+  assert.equal((await yard.call(agenda)).status, 200);
+  assert.deepEqual([primaryCalls, eventCalls], [1, 2]);
+  assert.equal((await yard.call(tomorrow)).status, 200);
+  assert.deepEqual([primaryCalls, eventCalls], [1, 3]);
+  invalidCalendar = true;
+  assert.equal((await yard.call(tomorrow + '&fresh=1')).status, 200);
+  assert.deepEqual([primaryCalls, eventCalls], [2, 5]);
+  now += 300_000;
+  assert.equal((await yard.call(agenda)).status, 200);
+  assert.deepEqual([primaryCalls, eventCalls], [3, 6]);
+
+  const late = yard.call(tasks + '?pageToken=late-task').then(response => response.json());
+  await lateTaskEntered.pending;
+  const disconnected = await yard.call('/api/feishu/connection', { method: 'DELETE', headers: { Origin: yard.origin } });
+  assert.deepEqual(await disconnected.json(), { state: 'disconnected' });
+  lateTaskAnswer.release();
+  assert.deepEqual(await late, { error: 'not-connected' });
+  assert.equal((await yard.call(agenda)).status, 409);
+});
+
+test('Feishu shares failed OAuth renewal across late responses and retries on a new read', { timeout: 8000 }, async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-renewal-'));
+  await savedConnection(dataDir);
+  const first = gate(), second = gate(), bothEntered = gate();
+  let oldReads = 0, refreshCalls = 0;
+  const warn = t.mock.method(console, 'warn', () => {});
+  const yard = await fixture(dataDir, app, async (input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === '/oauth/v3/token') {
+      if (++refreshCalls === 1) throw new TypeError('fixture containing sensitive request context', { cause: { code: 'ECONNRESET' } });
+      return Response.json({ scope: taskScopes, access_token: 'fixture-fresh', expires_in: 120 });
+    }
+    assert.equal(url.pathname, '/open-apis/task/v2/tasks');
+    const authorization = new Headers(init?.headers).get('Authorization');
+    if (authorization === 'Bearer fixture-fresh') return respond({ items: [] });
+    assert.equal(authorization, 'Bearer fixture-old');
+    if (++oldReads === 2) bothEntered.release();
+    await (url.searchParams.has('page_token') ? second : first).pending;
+    return Response.json({ code: 99991668 }, { status: 401 });
+  }, () => today);
+  t.after(async () => {
+    first.release();
+    second.release();
+    await yard.close();
+    await rm(dataDir, { recursive: true, force: true });
+  });
+
+  const tasks = '/api/feishu/tasks';
+  const requests = [yard.call(tasks), yard.call(tasks + '?pageToken=second')];
+  await bothEntered.pending;
+  first.release();
+  assert.equal((await requests[0]).status, 502);
+  second.release();
+  assert.equal((await requests[1]).status, 502);
+  assert.equal(refreshCalls, 1);
+  assert.deepEqual(warn.mock.calls.map(call => [call.arguments[0], JSON.parse(String(call.arguments[1]))]),
+    [['[feishu] authorization failed', { stage: 'token-refresh', kind: 'unavailable', reason: 'connection-reset' }]]);
+  assert.equal((await (await yard.call('/api/feishu/status')).json()).state, 'connected');
+  assert.equal((await yard.call(tasks)).status, 200);
+  assert.equal(refreshCalls, 2);
 });

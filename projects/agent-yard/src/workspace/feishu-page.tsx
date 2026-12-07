@@ -34,16 +34,17 @@ function Agenda() {
     return () => clearInterval(timer);
   }, []);
   const { start, end } = dateRange(now, week);
-  const read = useCallback(async () => {
+  const read = useCallback(async (fresh: boolean) => {
     try {
       const query = new URLSearchParams({ start: String(start / 1000), end: String(end / 1000) });
+      if (fresh) query.set('fresh', '1');
       return (await readFeishu<{ events: FeishuEvent[] }>('agenda?' + query)).events;
     } catch (error) {
       if (error instanceof FeishuRequestError && (error.kind === 'not-connected' || error.kind === 'reconnect')) void reload();
       throw error;
     }
   }, [start, end, reload]);
-  const data = usePageData(read);
+  const data = usePageData(read, { freshOnRefresh: true });
   const groups = useMemo(() => {
     const days = new Map<string, FeishuEvent[]>();
     const firstDay = dayKey(start);
@@ -58,9 +59,14 @@ function Agenda() {
   const next = groups.flatMap(([, events]) => events).find(event => typeof event.start === 'number' && event.start >= now);
 
   return <div className="yard-integration-content">
-    <div className="yard-page-segments" role="group" aria-label="Calendar range">
-      <button type="button" aria-pressed={!week} onClick={() => setWeek(false)}>Today</button>
-      <button type="button" aria-pressed={week} onClick={() => setWeek(true)}>This week</button>
+    <div className="yard-integration-toolbar">
+      <div className="yard-page-segments" role="group" aria-label="Calendar range">
+        <button type="button" aria-pressed={!week} onClick={() => setWeek(false)}>Today</button>
+        <button type="button" aria-pressed={week} onClick={() => setWeek(true)}>This week</button>
+      </div>
+      <button type="button" className="yard-integration-refresh" onClick={data.refresh} aria-label="Refresh calendar" title="Refresh calendar">
+        <RefreshCw size={15} aria-hidden="true" />
+      </button>
     </div>
     <PageError error={data.error} retry={data.refresh} />
     {!data.value ? !data.error && <p role="status" className="yard-page-muted">Loading events...</p>
@@ -85,15 +91,18 @@ function MyTasks({ navigate }: { navigate(route: string): void }) {
   const [pages, setPages] = useState<(string | null)[]>([null]);
   const pageToken = pages.at(-1);
   const { reload } = useFeishu();
-  const read = useCallback(async () => {
-    const path = pageToken ? 'tasks?' + new URLSearchParams({ pageToken }) : 'tasks';
+  const read = useCallback(async (fresh: boolean) => {
+    const query = new URLSearchParams();
+    if (pageToken) query.set('pageToken', pageToken);
+    if (fresh) query.set('fresh', '1');
+    const path = query.size ? 'tasks?' + query : 'tasks';
     try { return await readFeishu<FeishuTasks>(path); }
     catch (error) {
       if (error instanceof FeishuRequestError && (error.kind === 'not-connected' || error.kind === 'reconnect')) void reload();
       throw error;
     }
   }, [pageToken, reload]);
-  const { value, error, refresh } = usePageData(read);
+  const { value, error, refresh } = usePageData(read, { freshOnRefresh: true });
   const now = Date.now();
   const today = dayKey(now);
   const tasks = value && [...value.items].sort((a, b) =>

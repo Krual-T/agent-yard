@@ -6,7 +6,7 @@ import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { chromium } from 'playwright-core';
+import { chromium, type Locator } from 'playwright-core';
 import type { FeishuAuthorization } from '../lib/feishu.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createFakeCodex } from '../test/fake-codex.ts';
@@ -66,6 +66,7 @@ const verificationUrl = 'https://accounts.feishu.cn/oauth/v1/device/verify';
 const requests: { start: number; end: number }[] = [];
 const taskPageToken = 'fixture+2/=';
 let taskReads = 0;
+let readDelayMs = 0;
 const feishuFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
   if (url.pathname === '/oauth/v1/device_authorization') {
@@ -110,6 +111,7 @@ const feishuFetch: typeof fetch = async (input, init) => {
   }
   if (url.pathname === '/open-apis/task/v2/tasks') {
     taskReads++;
+    if (readDelayMs) await delay(readDelayMs);
     assert.equal(url.searchParams.get('type'), 'my_tasks');
     assert.equal(url.searchParams.get('completed'), 'false');
     if (url.searchParams.has('page_token')) {
@@ -127,6 +129,7 @@ const feishuFetch: typeof fetch = async (input, init) => {
   assert.equal(url.pathname, '/open-apis/calendar/v4/calendars/feishu-fixture/events/instance_view');
   const start = Number(url.searchParams.get('start_time')), end = Number(url.searchParams.get('end_time'));
   requests.push({ start, end });
+  if (readDelayMs) await delay(readDelayMs);
   const week = end - start > 86_401;
   const todayStart = week ? start + Math.max(0, Math.min(6, Math.floor((startOfDay + 36_000 - start) / 86_400))) * 86_400 : start;
   const timed = (id: string, title: string, time: number) => ({ event_id: id, summary: title,
@@ -145,6 +148,7 @@ const feishuFetch: typeof fetch = async (input, init) => {
 const organizationId = 'example-workspace', token = 'pt-codeup-fixture', userId = 'codeup-fixture-user';
 let codeupRevoked = false;
 let treeUnavailable = false;
+let patchReads = 0, codeupListReads = 0;
 const codeupFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
   assert.equal(url.origin, 'https://openapi-rdc.aliyuncs.com');
@@ -155,10 +159,13 @@ const codeupFetch: typeof fetch = async (input, init) => {
   if (url.pathname === detail) return Response.json({ title: 'Make worktree search faster', description: 'Reuse the worktree index across searches.',
     status: 'UNDER_REVIEW', conflictCheckStatus: 'NO_CONFLICT', allRequirementsPass: true, totalCommentCount: 4, unResolvedCommentCount: 1,
     reviewers: [{ name: 'Lin Xiaoyu' }, { name: 'Chen Yun', reviewOpinionStatus: 'PASS' }] });
-  if (url.pathname === detail + '/diffs/patches') return Response.json([
-    { relatedMergeItemType: 'MERGE_SOURCE', patchSetBizId: 'right', versionNo: 2 },
-    { relatedMergeItemType: 'MERGE_TARGET', patchSetBizId: 'left', versionNo: 1 },
-  ]);
+  if (url.pathname === detail + '/diffs/patches') {
+    patchReads++;
+    return Response.json([
+      { relatedMergeItemType: 'MERGE_SOURCE', patchSetBizId: 'right', versionNo: 2 },
+      { relatedMergeItemType: 'MERGE_TARGET', patchSetBizId: 'left', versionNo: 1 },
+    ]);
+  }
   if (url.pathname === detail + '/diffs/changeTree') {
     assert.deepEqual(Object.fromEntries(url.searchParams), { fromPatchSetId: 'left', toPatchSetId: 'right' });
     return treeUnavailable ? new Response(null, { status: 503 }) : Response.json({ count: 2, totalAddLines: 44, totalDelLines: 8, changedTreeItems: [
@@ -168,6 +175,8 @@ const codeupFetch: typeof fetch = async (input, init) => {
   }
   if (url.pathname.startsWith(org + '/repositories/19/changeRequests/8')) return new Response(null, { status: 403 });
   assert.equal(url.pathname, org + '/changeRequests');
+  codeupListReads++;
+  if (readDelayMs) await delay(readDelayMs);
   const entry = (localId: number, repo: string, title: string, branch: string, author: { userId: string; name: string }) => ({
     localId, projectId: repo === 'yard' ? 18 : 19, title, author, sourceBranch: branch, targetBranch: 'main',
     updatedAt: new Date((startOfDay + 32400 - localId * 120) * 1000).toISOString(),
@@ -303,6 +312,7 @@ try {
       } });
     });
     const errors: string[] = [], checks: string[] = [];
+    const revisits: Record<string, { samples: number; p95Ms: number; providerReads: number }> = {};
     page.on('pageerror', error => errors.push(error.message));
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
     const link = sidebar.getByRole('link', { name: 'Feishu', exact: true });
@@ -399,7 +409,7 @@ try {
       await link.click();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
       revoked = true;
-      await week.click();
+      await page.getByRole('button', { name: 'Refresh calendar', exact: true }).click();
       const reconnect = page.getByRole('article', { name: 'Feishu calendar' }).getByRole('button', { name: 'Reconnect Feishu' });
       await reconnect.waitFor();
       await link.waitFor();
@@ -564,6 +574,45 @@ try {
       await page.getByText('Already reviewed', { exact: true }).waitFor();
       await page.getByText('Ship the log viewer', { exact: true }).waitFor();
       await page.getByText('Close the old sidebar experiment', { exact: true }).waitFor();
+      if (process.argv.includes('--measure')) {
+        // Add deterministic upstream latency and use real sidebar clicks for the measurement.
+        readDelayMs = 250;
+        const calendar = page.getByText('Calendar design review', { exact: true });
+        const groups = [
+          { name: 'feishuCalendar', open: [link], result: calendar, refresh: 'Refresh calendar', reads: () => requests.length },
+          { name: 'feishuTasks', open: [link, page.getByRole('button', { name: 'My tasks', exact: true })],
+            result: firstTask, refresh: 'Refresh tasks', reads: () => taskReads },
+          { name: 'codeupChanges', open: [codeupLink], result: needReview, refresh: 'Refresh merge requests', reads: () => codeupListReads },
+        ];
+        const clickAll = async (locators: Locator[]) => { for (const locator of locators) await locator.click(); };
+        for (const group of groups) {
+          const times: number[] = [];
+          let providerReads = 0;
+          const leave = group.name === 'codeupChanges' ? link : codeupLink;
+          for (let batch = 0; batch < 3; batch++) {
+            await clickAll(group.open);
+            await group.result.waitFor();
+            const beforeRefresh = group.reads();
+            await page.getByRole('button', { name: group.refresh, exact: true }).click();
+            await group.result.waitFor({ state: 'hidden' });
+            await group.result.waitFor();
+            assert.equal(group.reads(), beforeRefresh + 1);
+            for (let index = 0; index < 10; index++) {
+              await leave.click();
+              await group.result.waitFor({ state: 'hidden' });
+              const start = performance.now();
+              await clickAll(group.open);
+              await group.result.waitFor();
+              times.push(performance.now() - start);
+            }
+            providerReads += group.reads() - beforeRefresh - 1;
+          }
+          assert.equal(providerReads, 0, group.name + ' must reuse a warm result');
+          times.sort((a, b) => a - b);
+          revisits[group.name] = { samples: times.length, p95Ms: Math.round(times[Math.ceil(times.length * 0.95) - 1]), providerReads };
+        }
+        readDelayMs = 0;
+      }
       await page.getByRole('button', { name: 'Next page', exact: true }).click();
       await page.getByText('Preview file attachments', { exact: true }).waitFor();
       const statusFilter = page.getByRole('combobox', { name: 'Merge request status', exact: true });
@@ -583,23 +632,35 @@ try {
       const details = page.getByRole('link', { name: 'Open in Codeup: Make worktree search faster', exact: true });
       assert.equal(await details.getAttribute('href'), 'https://codeup.aliyun.com/example-workspace/yard/change/7');
       const expand = page.getByRole('button', { name: 'Make worktree search faster', exact: true });
+      const changedFiles = page.getByRole('button', { name: 'Changed files', exact: true });
       treeUnavailable = true;
+      const readsBeforeExpand = patchReads;
       await expand.press('Enter');
       assert.equal(await expand.getAttribute('aria-expanded'), 'true');
       await page.getByText('Reuse the worktree index across searches.').waitFor();
       await page.getByText('Approved', { exact: true }).waitFor();
       await page.getByText('1 unresolved', { exact: true }).waitFor();
+      assert.equal(await changedFiles.getAttribute('aria-expanded'), 'false');
+      assert.equal(patchReads, readsBeforeExpand);
+      await changedFiles.click();
       await page.getByText('Could not reach Codeup. Try again.').waitFor();
+      assert.equal(patchReads, readsBeforeExpand + 1);
       treeUnavailable = false;
       await page.getByRole('button', { name: 'Retry', exact: true }).click();
       await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
-      await page.getByRole('heading', { name: 'Changed files (2)', exact: true }).waitFor();
+      await page.getByText('2 changed files', { exact: true }).waitFor();
+      assert.equal(patchReads, readsBeforeExpand + 2);
+      await changedFiles.click();
+      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor({ state: 'hidden' });
+      await changedFiles.click();
+      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
+      assert.equal(patchReads, readsBeforeExpand + 2);
       await page.screenshot({ path: join(output, 'codeup-desktop.png') });
       await page.getByRole('button', { name: 'Keep sidebar sections in sync', exact: true }).click();
       await page.getByText('This merge request is unavailable or your account cannot access it.').first().waitFor();
       assert.equal(await expand.getAttribute('aria-expanded'), 'false');
       assert.deepEqual((await (await fetch(app.url + '/api/codeup/status')).json()).state, 'connected');
-      checks.push('Codeup request details expand in place, failed file comparisons retry, and repository denial leaves the connection usable');
+      checks.push('Codeup overview starts no file reads; changed files load on demand and retry; repository denial leaves the connection usable');
       await page.getByRole('button', { name: 'Next page', exact: true }).click();
       await page.getByText('Preview file attachments', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Previous page', exact: true }).click();
@@ -625,6 +686,7 @@ try {
       await codeupHeading.waitFor();
       await needReview.waitFor();
       await expand.click();
+      await changedFiles.click();
       await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
       assert.equal(await page.getByRole('article', { name: 'Codeup merge requests' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'codeup-mobile.png') });
@@ -702,7 +764,8 @@ try {
       checks.push('Feishu completes on the server after the user leaves Yard and confirms in the verification tab');
       assert.deepEqual(errors, []);
       const report = { ok: true, backend: useCli ? app.control.server?.userAgent : 'protocol fixture',
-        desktopInstallMasked: Boolean(process.env.AGENTS_TEST_MASKED_APP), checks };
+        desktopInstallMasked: Boolean(process.env.AGENTS_TEST_MASKED_APP), checks,
+        ...(Object.keys(revisits).length ? { warmRevisits: revisits } : {}) };
       await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
       console.log(JSON.stringify(report));
     } catch (error) {

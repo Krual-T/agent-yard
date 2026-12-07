@@ -4,13 +4,14 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createCodeup } from '../src/native/codeup.ts';
 
 test('Codeup validates and privately persists a read-only PAT, filters changes and recovers from revocation', async t => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-codeup-test-'));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
   const stored = join(dataDir, 'codeup-connection.json');
-  let calls = 0;
+  let calls = 0, now = 0, holdList = false;
   let resultStatus = 200;
   let changeStatus = 200, withTarget = true;
   const provider: typeof fetch = async (input, init) => {
@@ -41,6 +42,7 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
       ] });
     }
     assert.equal(url.pathname, '/oapi/v1/codeup/organizations/test-organization/changeRequests');
+    if (holdList) await delay(80);
     if (resultStatus !== 200) return new Response('temporary provider response', { status: resultStatus });
     assert.equal(url.searchParams.get('perPage'), '20');
     assert.equal(url.searchParams.get('orderBy'), 'updated_at');
@@ -79,7 +81,7 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
     ];
     return url.searchParams.get('page') === '1' ? Response.json(items, { headers: { 'x-next-page': '2' } }) : Response.json([base]);
   };
-  let handle = await createCodeup({ dataDir, fetch: provider });
+  let handle = await createCodeup({ dataDir, fetch: provider, now: () => now });
   const server = createServer((request, response) => {
     const url = new URL(request.url!, 'http://localhost');
     void handle(request, response, url, url.pathname);
@@ -107,12 +109,27 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
   assert.deepEqual(await (await bind('test-organization', 'pt-fixture')).json(), connected);
   assert.equal((await stat(stored)).mode & 0o777, 0o600);
 
-  handle = await createCodeup({ dataDir, fetch: provider });
+  handle = await createCodeup({ dataDir, fetch: provider, now: () => now });
   assert.deepEqual(await (await request('status')).json(), connected);
   const all = await (await request('changes')).json();
   assert.equal(all.nextPage, 2);
   assert.deepEqual(all.items.map(({ id, state, draft }: { id: string; state: string; draft: boolean }) => [id, state, draft]),
     [['3:37', 'UNDER_REVIEW', false], ['4:37', 'MERGED', false], ['5:37', 'CLOSED', false]]);
+  const beforeCache = calls;
+  now += 19_999;
+  const hit = await request('changes?view=all&page=1');
+  assert.equal(hit.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await hit.json(), all);
+  assert.equal(calls, beforeCache);
+  now++;
+  assert.deepEqual(await (await request('changes')).json(), all);
+  assert.equal(calls, beforeCache + 1);
+  holdList = true;
+  const [fresh, joined] = await Promise.all([request('changes?fresh=1'), request('changes?view=all&page=1&fresh=1')]);
+  holdList = false;
+  assert.deepEqual(await fresh.json(), all);
+  assert.deepEqual(await joined.json(), all);
+  assert.equal(calls, beforeCache + 2);
   assert.equal((await (await request('changes?view=all&page=2')).json()).items[0].id, '5:39');
   for (const [filter, state] of [['opened', 'UNDER_REVIEW'], ['merged', 'MERGED'], ['closed', 'CLOSED']]) {
     const result = await (await request('changes?view=all&state=' + filter)).json();
@@ -156,10 +173,11 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
   assert.deepEqual(await (await request('status')).json(), connected);
 
   resultStatus = 503;
-  assert.equal((await request('changes')).status, 502);
+  assert.equal((await request('changes?fresh=1')).status, 502);
   assert.deepEqual(await (await request('status')).json(), connected);
   resultStatus = 403;
-  assert.deepEqual(await (await request('changes')).json(), { error: 'reconnect' });
+  assert.deepEqual(await (await request('changes?fresh=1')).json(), { error: 'reconnect' });
+  assert.equal((await request('changes?view=review')).status, 403);
   assert.deepEqual(await (await request('status')).json(), { state: 'reconnect', account });
   assert.equal(JSON.parse(await readFile(stored, 'utf8')).token, null);
   resultStatus = 200;

@@ -29,13 +29,13 @@ function useChangeData<T>(id: string, path: 'change' | 'change/files') {
 function ChangeFiles({ id }: { id: string }) {
   const { value, error, refresh } = useChangeData<{ comparison: CodeupChangeFiles | null }>(id, 'change/files');
   const comparison = value?.comparison;
-  return <div className="yard-codeup-detail-section">
-    <h3>Changed files{comparison ? ' (' + comparison.total + ')' : ''}</h3>
+  return <>
     <PageError error={error} retry={refresh} />
     {!value ? !error && <p className="yard-page-muted" role="status">Loading changed files...</p>
       : !comparison ? <p className="yard-page-muted">No comparison available for this request.</p>
       : !comparison.files.length ? <p className="yard-page-muted">No file changes to display.</p>
       : <>
+        <p className="yard-page-muted">{comparison.total} changed {comparison.total === 1 ? 'file' : 'files'}</p>
         <div className="yard-codeup-line-count">
           {comparison.additions !== undefined && <span aria-label={comparison.additions + ' lines added'}>+{comparison.additions}</span>}
           {comparison.deletions !== undefined && <span aria-label={comparison.deletions + ' lines deleted'}>−{comparison.deletions}</span>}
@@ -51,11 +51,14 @@ function ChangeFiles({ id }: { id: string }) {
           </li>)}</ul>
         {comparison.total > comparison.files.length && <p className="yard-page-muted">Showing {comparison.files.length} of {comparison.total} files.</p>}
       </>}
-  </div>;
+  </>;
 }
 
 function ChangeDetail({ id, change }: { id: string; change: CodeupChange }) {
   const { value, error, refresh } = useChangeData<CodeupChangeDetail>(change.id, 'change');
+  const [files, setFiles] = useState<'unopened' | 'open' | 'collapsed'>('unopened');
+  const filesId = useId();
+  const FilesChevron = files === 'open' ? ChevronDown : ChevronRight;
   return <section id={id} className="yard-codeup-detail" aria-label={'Details for ' + change.title}>
     <div className="yard-codeup-detail-section">
       <h3>Overview</h3>
@@ -74,7 +77,13 @@ function ChangeDetail({ id, change }: { id: string; change: CodeupChange }) {
           : <p className="yard-page-muted">No reviewers assigned.</p>}
       </>}
     </div>
-    <ChangeFiles id={change.id} />
+    <div className="yard-codeup-detail-section">
+      <h3><button type="button" className="yard-page-text-button" aria-expanded={files === 'open'} aria-controls={filesId}
+        onClick={() => setFiles(files === 'open' ? 'collapsed' : 'open')}>
+        <FilesChevron size={14} aria-hidden="true" />Changed files
+      </button></h3>
+      <div id={filesId} hidden={files !== 'open'}>{files !== 'unopened' && <ChangeFiles id={change.id} />}</div>
+    </div>
   </section>;
 }
 
@@ -112,16 +121,17 @@ function ChangeRequests() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string>();
   const { reload } = useCodeup();
-  const read = useCallback(async () => {
+  const read = useCallback(async (fresh: boolean) => {
     const query = new URLSearchParams({ view, page: String(page) });
     if (view === 'all' && state) query.set('state', state);
+    if (fresh) query.set('fresh', '1');
     try { return await readCodeup<CodeupChanges>('changes?' + query); }
     catch (error) {
       if (error instanceof CodeupRequestError && (error.kind === 'reconnect' || error.kind === 'not-connected')) void reload();
       throw error;
     }
   }, [view, state, page, reload]);
-  const { value, error, refresh } = usePageData(read);
+  const { value, error, refresh } = usePageData(read, { freshOnRefresh: true });
   const select = (next: CodeupView) => { if (view !== next) { setView(next); goto(1); } };
   const goto = (next: number) => { setPage(next); setSelected(undefined); };
   return <div className="yard-integration-content">

@@ -3,6 +3,7 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { CodeupAccount, CodeupChange, CodeupChangeDetail, CodeupChangeFile, CodeupChangeFiles, CodeupChanges, CodeupStateFilter, CodeupStatus, CodeupView } from '../../lib/codeup.ts';
+import { IntegrationReadCache } from './integration-read-cache.ts';
 import { record } from './protocol.ts';
 
 const api = 'https://openapi-rdc.aliyuncs.com/oapi/v1';
@@ -123,9 +124,11 @@ async function credentials(request: IncomingMessage) {
   return { organizationId, token };
 }
 
-export async function createCodeup({ dataDir, fetch: fetcher = fetch }: { dataDir: string; fetch?: typeof fetch }) {
+export async function createCodeup({ dataDir, fetch: fetcher = fetch, now = Date.now }: { dataDir: string; fetch?: typeof fetch; now?: () => number }) {
   const file = join(dataDir, 'codeup-connection.json');
+  const lists = new IntegrationReadCache<CodeupChanges>(32, 20_000, now);
   let connection: Connection | null = null;
+  let rejected: Connection | undefined;
   try {
     const saved = record(JSON.parse(await readFile(file, 'utf8')));
     const account = record(saved.account);
@@ -153,10 +156,12 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch }: { dataDi
       }
     }
     connection = next;
+    rejected = undefined;
+    lists.clear();
   }
 
   function status(): CodeupStatus {
-    return connection ? { state: connection.token ? 'connected' : 'reconnect', account: connection.account } : { state: 'disconnected' };
+    return connection ? { state: connection.token && connection !== rejected ? 'connected' : 'reconnect', account: connection.account } : { state: 'disconnected' };
   }
 
   async function get(path: string, token: string, scope: 'list' | 'connect' | 'change' = 'list') {
@@ -196,16 +201,19 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch }: { dataDi
   async function readConnected<T>(read: (current: ActiveConnection) => Promise<T>) {
     const current = connection;
     if (!current) throw new CodeupError('not-connected', 409);
-    if (!current.token) throw new CodeupError('reconnect', 403);
+    if (!current.token || current === rejected) throw new CodeupError('reconnect', 403);
     let result;
     try { result = await read({ ...current, token: current.token }); }
     catch (error) {
-      if (error instanceof CodeupError && error.kind === 'reconnect') {
+      if (error instanceof CodeupError && error.kind === 'reconnect' && connection === current && current !== rejected) {
+        rejected = current;
+        lists.clear();
         await update(async () => { if (connection === current) await save({ ...current, token: null }); });
       }
       throw error;
     }
     if (connection !== current) throw new CodeupError('unavailable', 502);
+    if (current === rejected) throw new CodeupError('reconnect', 403);
     return result;
   }
 
@@ -246,7 +254,9 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch }: { dataDi
           (state !== null && (view !== 'all' || (state !== 'opened' && state !== 'merged' && state !== 'closed')))) {
           throw new CodeupError('invalid-page', 400);
         }
-        json(response, 200, await readConnected(current => changes(current, view, page, state ?? undefined))); return;
+        const key = JSON.stringify([view, page, state]);
+        json(response, 200, await readConnected(current =>
+          lists.read(key, url.searchParams.get('fresh') === '1', () => changes(current, view, page, state ?? undefined)))); return;
       }
       if ((path === '/api/codeup/change' || path === '/api/codeup/change/files') && request.method === 'GET') {
         const ids = /^([1-9]\d{0,15}):([1-9]\d{0,15})$/.exec(url.searchParams.get('id') ?? '');
