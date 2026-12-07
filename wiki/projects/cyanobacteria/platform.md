@@ -15,11 +15,21 @@ sources:
     title: 同日 CPU 与 GPU 的首次加载、预热处理及分段计时，含 mask 数值比较
   - resource: ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform/reference/intake-manifest.json
     title: 2026年12月3日两份 ZIP 传输与逐文件解压校验记录
+  - resource: https://github.com/HHU-Qi-Lab/cyanobacteria-platform/pull/1
+    title: GitHub CI 与 3090 镜像发布
+  - resource: https://github.com/HHU-Qi-Lab/cyanobacteria-platform/actions/runs/47771419029
+    title: 首轮 GitHub 托管 CI 与业务镜像构建记录
 ---
 
 # 蓝藻业务平台与师兄历史交付
 
-2026年12月3日，本人提供 ExifTool 和师兄历史交付两个压缩包，要求解压到 3090，与原蓝藻研究项目放在一起，详细阅读其中 PDF 后先写流程 README。新工程暂名 `cyanobacteria_platform`，位于 `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_platform`，默认分支 `main`，与 `cyanobacteria_mae` 并列。本人随后授权先跑通整个 worker，已实现并完成两次真实图片处理，初版代码提交 `34f531c` 已集成到本地 `main`；随后按本人加速请求，GPU 与后处理优化代码 `9a9fa16` 已集成并部署；仓库当前没有远端。
+2026年12月3日，本人提供 ExifTool 和师兄历史交付两个压缩包，要求解压到 3090，与原蓝藻研究项目放在一起，详细阅读其中 PDF 后先写流程 README。新工程 `cyanobacteria_platform` 位于 `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_platform`，默认分支 `main`，与 `cyanobacteria_mae` 并列。本人随后授权先跑通整个 worker，已实现并完成两次真实图片处理，初版代码提交 `34f531c` 已集成到本地 `main`；随后按本人加速请求，GPU 与后处理优化代码 `9a9fa16` 已集成并部署。
+
+## GitHub 协作与发布（2026-12-07）
+
+本人建立了 **HHU Qi Lab** 组织，`Krual-T` 为所有者。[蓝藻业务平台的私有仓库](https://github.com/HHU-Qi-Lab/cyanobacteria-platform)已迁入组织；3090 的 `origin` 已更新并验证可拉取，`main` 仍是 `908aca5`。已核对上库历史，真实原图、模型权重、凭据和原始交付包留在 3090。
+
+[PR #1](https://github.com/HHU-Qi-Lab/cyanobacteria-platform/pull/1) 接入 GitHub 托管 CI 和私有 GHCR 发布。首轮 PR 已通过后端测试、Compose 配置校验和业务镜像构建。合入 `main` 后才会发布镜像；3090 在本地按确认的摘要更新 API 与 worker，模型权重继续只读挂载。合并、私有镜像拉取和 GPU 实图及回滚演练均待进行。组织暂用 GitHub Free，私有 `main` 没有强制 PR 审核。
 
 ## 当前恢复入口
 
@@ -28,7 +38,7 @@ sources:
 - **图片参数工具**：`reference/exiftool-13.38-windows-x64/`；本次提供的是 Windows x64 版。当前 Linux worker 使用 Debian ExifTool 12.57，已成功读取实测 M3TD 原图所需字段。
 - **原压缩包与完整性记录**：`reference/archives/`、`reference/intake-manifest.json`。共解压并核对 860 个文件，其中师兄交付 352 个、ExifTool 508 个；原始资料均不入 Git。
 
-项目路由与挂载名称见 LifeKernel 根 `AGENTS.md` 及 `scripts/devices/mounts.tsv`，项目内规则见新工程 `AGENTS.md`。Docker Compose 项目为 `cyanobacteria-worker`；API、GPU worker、Redis、MinIO 已启动，initialize 一次性初始化完成后以 0 退出。当前 worker 使用宿主机 GPU 0（由 `.env` 的 `CB_GPU_DEVICE_ID` 指定，默认 0），容器内 `cuda:0`；单任务并发，PyTorch 分配器额度为显卡 25%（3090 约 6 GiB，另有 CUDA 上下文开销）。路由模型在监听队列前加载，专家按 MAE 选择后加载并缓存最近一个。API 仅监听服务器 `127.0.0.1:18780`，`/health` 和 `/docs` 可用；Redis、MinIO 没有宿主机端口映射。只操作本项目容器，不影响原研究与标注服务。
+项目路由与挂载名称见 LifeKernel 根 `AGENTS.md` 及 `scripts/devices/mounts.tsv`，项目内规则见新工程 `AGENTS.md`。Docker Compose 项目为 `cyanobacteria-worker`。12 月 7 日接入 GitHub 时核实 API、GPU worker、Redis、MinIO 都已停止，迁移没有重启服务。上次实测配置为宿主机 GPU 0（由 `.env` 的 `CB_GPU_DEVICE_ID` 指定，默认 0），容器内 `cuda:0`；单任务并发，PyTorch 分配器额度为显卡 25%（3090 约 6 GiB，另有 CUDA 上下文开销）。路由模型在监听队列前加载，专家按 MAE 选择后加载并缓存最近一个。运行时 API 仅监听服务器 `127.0.0.1:18780`，可通过 `/health` 和 `/docs` 检查；Redis、MinIO 没有宿主机端口映射。
 
 ## 流程核对与接入状态
 
