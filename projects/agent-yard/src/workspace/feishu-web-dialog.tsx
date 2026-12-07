@@ -89,7 +89,6 @@ export default function FeishuWebDialog({ kind, member, close, select, fullSearc
   return <PageDialog title={title} close={close} className={'yard-feishu-sdk-dialog yard-feishu-sdk-dialog-' + kind}>
     <div className="yard-feishu-sdk-content" data-state={state}>
       <PageError error={error} retry={state === 'error' ? retry : undefined} />
-      {state === 'error' && fullSearch && <button type="button" onClick={fullSearch}>Full search</button>}
       {state === 'loading' && <p className="yard-page-muted" role="status">Loading Feishu…</p>}
       {state !== 'error' && component && <iframe ref={frame} className="yard-feishu-sdk-frame" data-ready={state === 'ready'}
         src={component.auth.url + '?component=' + kind} title={title + ' component'} referrerPolicy="no-referrer"
@@ -102,5 +101,6 @@ export default function FeishuWebDialog({ kind, member, close, select, fullSearc
           }, origin);
         }} />}
     </div>
+    {fullSearch && <footer><button type="button" className="yard-page-text-button" onClick={fullSearch}>Use full search</button></footer>}
   </PageDialog>;
 }

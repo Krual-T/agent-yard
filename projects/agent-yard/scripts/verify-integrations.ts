@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
 import type { FeishuAuthorization } from '../lib/feishu.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
+import { webRendererPrefix } from '../src/native/visualizations.ts';
 import { createFakeCodex } from '../test/fake-codex.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
@@ -50,11 +51,13 @@ requires_openai_auth = false
   }
 }
 const useCli = process.argv.includes('--cli');
+const preview = process.argv.includes('--preview');
 const backend = useCli ? await standaloneCli() : await createFakeCodex(root);
 if (process.env.AGENTS_TEST_MASKED_APP) assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
 const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
 const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const allScopes = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive search:docs:read component:selector component:user_profile offline_access';
+const scopesWithoutSelector = allScopes.replace(' component:selector', '');
 let granted = calendarScopes;
 const docLink = 'https://example.feishu.cn/docx/SyntheticPreview';
 let ticketReads = 0;
@@ -100,8 +103,8 @@ const feishuFetch: typeof fetch = async (input, init) => {
   if (url.pathname === '/open-apis/search/v2/doc_wiki/search') {
     const body = JSON.parse(String(init?.body));
     assert.equal(body.page_size, 20);
-    if (body.query === '找不到') return reply({ res_units: [], has_more: false });
-    assert.equal(body.query, '项目交接');
+    if (preview ? !/handoff|release|checklist|项目|交接/.test(body.query.toLowerCase()) : body.query === '找不到') return reply({ res_units: [], has_more: false });
+    if (!preview) assert.equal(body.query, '项目交接');
     return body.page_token === 'doc-page-two' ? reply({ has_more: false, res_units: [
       { title: '项目交接（知识库）', result_meta: { url: 'https://example.feishu.cn/wiki/SyntheticSecondPage' } },
     ] }) : reply({ has_more: true, page_token: 'doc-page-two', res_units: [
@@ -130,19 +133,20 @@ const feishuFetch: typeof fetch = async (input, init) => {
   const start = Number(url.searchParams.get('start_time')), end = Number(url.searchParams.get('end_time'));
   requests.push({ start, end });
   if (readDelayMs) await delay(readDelayMs);
-  const week = end - start > 86_401;
-  const todayStart = week ? start + Math.max(0, Math.min(6, Math.floor((startOfDay + 36_000 - start) / 86_400))) * 86_400 : start;
-  const timed = (id: string, title: string, time: number) => ({ event_id: id, summary: title,
-    start_time: { timestamp: String(time) }, end_time: { timestamp: String(time + 2700) },
+  const todayStart = start + Math.max(0, Math.min(6, Math.floor((startOfDay + 36_000 - start) / 86_400))) * 86_400;
+  const timed = (id: string, title: string, time: number, duration = 2700) => ({ event_id: id, summary: title,
+    start_time: { timestamp: String(time) }, end_time: { timestamp: String(time + duration) },
     app_link: 'https://applink.feishu.cn/client/calendar/event' });
-  const today = new Date((todayStart + 43_200) * 1000).toISOString().slice(0, 10);
-  const tomorrow = new Date((todayStart + 129_600) * 1000).toISOString().slice(0, 10);
+  const date = (seconds: number) => new Date((seconds + 43_200) * 1000).toISOString().slice(0, 10);
   return reply({ items: [
-    { event_id: 'day', summary: 'Design sprint', start_time: { date: today }, end_time: { date: tomorrow } },
+    { event_id: 'day', summary: 'Design sprint', start_time: { date: date(todayStart) }, end_time: { date: date(todayStart + 86_400) } },
+    { event_id: 'travel', summary: 'Partner workshop', start_time: { date: date(start) }, end_time: { date: date(start + 3 * 86_400) } },
     timed('one', 'Product standup', todayStart + 32_400),
     timed('two', 'Calendar design review', todayStart + 50_400),
+    timed('overlap', 'Release sync', todayStart + 51_300),
     timed('three', 'Weekly planning', todayStart + 59_400),
-    ...(week ? [timed('week', 'Weekly handoff', (start < todayStart ? start : start + 86_400) + 36_000)] : []),
+    timed('week', 'Weekly handoff', (start < todayStart ? start : start + 86_400) + 36_000),
+    timed('overnight', 'Overnight rollout', start + 86_400 + 82_800, 7200),
   ] });
 };
 const organizationId = 'example-workspace', token = 'pt-codeup-fixture', userId = 'codeup-fixture-user';
@@ -221,8 +225,8 @@ const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace
   feishuFetch, codeupFetch, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 
 try {
-  if (process.argv.includes('--preview')) {
-    granted = allScopes;
+  if (preview) {
+    granted = scopesWithoutSelector;
     const authorization = await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: app.url } });
     assert.equal(authorization.status, 200);
     const attempt = await authorization.json() as FeishuAuthorization;
@@ -234,7 +238,7 @@ try {
     const codeup = await fetch(app.url + '/api/codeup/connection', { method: 'POST',
       headers: { Origin: app.url, 'Content-Type': 'application/json' }, body: JSON.stringify({ organizationId, token }) });
     assert.equal(codeup.status, 200);
-    console.log(app.url + '/feishu/tasks');
+    console.log(app.url + '/feishu');
     await new Promise<void>(resolve => { process.once('SIGTERM', () => resolve()); process.once('SIGINT', () => resolve()); });
   } else {
     const output = resolve(process.env.AGENTS_INTEGRATIONS_EVIDENCE ?? '.local/integrations');
@@ -311,16 +315,18 @@ try {
         destroy() { this.options.mount.replaceChildren(); }
       } });
     });
-    const errors: string[] = [], checks: string[] = [];
+    const errors: string[] = [], checks: string[] = [], weekRequests: string[] = [];
     const revisits: Record<string, { samples: number; p95Ms: number; providerReads: number }> = {};
     page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => { if (/\/source-chunks\/feishu-week-/.test(request.url())) weekRequests.push(request.url()); });
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
     const link = sidebar.getByRole('link', { name: 'Feishu', exact: true });
-    const heading = page.getByRole('heading', { name: 'Feishu calendar', exact: true });
+    const feishuHeading = (view: string) => page.getByRole('article', { name: 'Feishu ' + view, exact: true }).getByRole('heading', { name: 'Feishu', exact: true });
+    const heading = feishuHeading('calendar');
     const avatar = sidebar.getByRole('button', { name: /^Feishu account: Lin Xiaoyu/ });
     const codeupLink = sidebar.getByRole('link', { name: 'Codeup', exact: true });
     const codeupHeading = page.getByRole('heading', { name: 'Codeup merge requests', exact: true });
-    const taskHeading = page.getByRole('heading', { name: 'Feishu tasks', exact: true });
+    const taskHeading = feishuHeading('tasks');
     const firstTask = page.getByText('Review the handoff checklist', { exact: true });
     await page.context().route(verificationUrl + '?**', route => {
       const flow = new URL(route.request().url()).searchParams.get('flow')!;
@@ -337,7 +343,7 @@ try {
       decisions.set(flow, choice);
       return route.fulfill({ body: 'Authorization response received', contentType: 'text/plain' });
     });
-    await page.route(/\/assets\/(?:workbench-pinned-entry|app-initial-|settings-entry-).*\.js/, route => route.abort());
+    await page.route(app.url + webRendererPrefix + '/assets/**/*.js', route => route.abort());
     await page.clock.setFixedTime(new Date((startOfDay + 36_000) * 1000));
     try {
       assert.equal((await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);
@@ -393,14 +399,50 @@ try {
       await heading.waitFor();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
       assert.equal(await link.getAttribute('aria-current'), 'page');
-      assert.equal(await page.locator('.yard-feishu-event[data-next]').getByText('Calendar design review', { exact: true }).count(), 1);
+      const grid = page.getByRole('region', { name: 'Calendar week', exact: true });
+      assert.equal(await grid.locator('.fc-col-header-cell').count(), 7);
       assert.equal(await page.getByText('All day', { exact: true }).count(), 1);
-      await page.screenshot({ path: join(output, 'calendar-desktop.png') });
-      const week = page.getByRole('button', { name: 'This week' });
-      await week.click();
       await page.getByText('Weekly handoff', { exact: true }).waitFor();
+      assert.equal(requests.length, 1, 'The initial week view requires one instance request');
       assert.equal(requests.at(-1)!.end - requests.at(-1)!.start, 604_800);
-      checks.push('Origin guard, device consent in a separate tab, canceled and successful sign-in, today/week, all-day and next event');
+      assert.equal(new Date(requests.at(-1)!.start * 1000).getUTCDay(), 1);
+      assert.equal(weekRequests.length, 1);
+      const dayCells = grid.locator('.fc-col-header-cell');
+      const workshop = grid.getByTitle('Partner workshop', { exact: true });
+      const dayWidth = (await dayCells.first().boundingBox())!.width;
+      assert.ok(Math.abs((await workshop.boundingBox())!.width / dayWidth - 3) < 0.15, 'Three-day all-day block');
+      const review = grid.getByRole('link', { name: 'Open in Feishu: Calendar design review', exact: true });
+      const sync = grid.getByRole('link', { name: 'Open in Feishu: Release sync', exact: true });
+      assert.equal(await review.getAttribute('href'), 'https://applink.feishu.cn/client/calendar/event');
+      assert.equal(await review.getAttribute('target'), '_blank');
+      const a = (await review.boundingBox())!, b = (await sync.boundingBox())!;
+      assert.ok(a.y < b.y + b.height && b.y < a.y + a.height);
+      assert.ok(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1, 'Simultaneous meetings should not cover each other');
+      await grid.locator('.fc-timegrid-now-indicator-line').waitFor();
+      const gridBox = (await grid.boundingBox())!;
+      assert.ok(gridBox.y + gridBox.height <= (page.viewportSize()!.height), 'The week grid should fit the desktop pane');
+      await page.screenshot({ path: join(output, 'calendar-desktop.png') });
+      const modes = page.getByRole('group', { name: 'Calendar view' });
+      await modes.getByRole('button', { name: 'Agenda', exact: true }).click();
+      const dates = page.getByRole('group', { name: 'Choose a day' });
+      assert.equal(await page.locator('.yard-feishu-event[data-next]').getByText('Calendar design review', { exact: true }).count(), 1);
+      await dates.getByRole('button').nth(1).click();
+      await page.getByText('Overnight rollout', { exact: true }).waitFor();
+      await page.getByText('Continues', { exact: true }).waitFor();
+      await dates.getByRole('button').nth(2).click();
+      await page.getByText('Overnight rollout', { exact: true }).waitFor();
+      await page.getByText('Ongoing', { exact: true }).waitFor();
+      await page.getByText('Partner workshop', { exact: true }).waitFor();
+      await dates.getByRole('button').nth(3).click();
+      assert.equal(await page.getByText('Partner workshop', { exact: true }).count(), 0, 'All-day end date is exclusive');
+      await modes.getByRole('button', { name: 'Week', exact: true }).click();
+      await review.waitFor();
+      assert.equal(requests.length, 1, 'Mode and day changes reuse the same week');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.locator('html[data-theme="dark"]').waitFor({ state: 'attached' });
+      await page.screenshot({ path: join(output, 'calendar-desktop-dark.png') });
+      await page.emulateMedia({ colorScheme: 'light' });
+      checks.push('Origin guard, separate device consent tab, canceled and successful sign-in; one shared week read, overlapping meetings and multi-day events');
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
       await updateAccess.waitFor();
@@ -457,13 +499,20 @@ try {
       checks.push('One Feishu approval requests all features; cancellation preserves existing access and tasks support pagination');
 
       await page.getByRole('button', { name: 'Documents', exact: true }).click();
-      const documentHeading = page.getByRole('heading', { name: 'Feishu documents', exact: true });
+      const documentHeading = feishuHeading('documents');
       await documentHeading.waitFor();
-      const officialSearch = page.getByRole('button', { name: 'Search Feishu', exact: true });
-      const fullSearch = page.getByRole('button', { name: 'Full search', exact: true });
-      const keyword = page.getByRole('searchbox', { name: 'Search documents' });
+      const officialSearch = page.getByRole('button', { name: 'Search documents and wiki', exact: true });
+      const selectorDialog = page.getByRole('dialog', { name: 'Search Feishu documents', exact: true });
+      const fullSearch = selectorDialog.getByRole('button', { name: 'Use full search', exact: true });
+      const selectorFrame = selectorDialog.locator('iframe').contentFrame();
+      const selectorInput = selectorFrame.getByRole('searchbox', { name: 'Search Feishu fixture' });
+      const keyword = page.getByRole('searchbox', { name: 'Search documents and wiki', exact: true });
       const search = async (text: string) => { await keyword.fill(text); await keyword.press('Enter'); };
       await officialSearch.waitFor();
+      assert.equal(await keyword.count(), 0);
+      assert.equal(await fullSearch.isVisible(), false);
+      await officialSearch.click();
+      await selectorInput.waitFor();
       await fullSearch.click();
       await search('项目交接');
       await page.getByRole('button', { name: '项目交接清单' }).waitFor();
@@ -480,15 +529,17 @@ try {
         await documentInput.fill(url);
         await page.getByRole('button', { name: 'Preview', exact: true }).click();
       };
+      const ticketsBeforePreview = ticketReads;
       await previewDocument('https://other.example/docx/SyntheticPreview');
       await page.getByText('Enter a Feishu document or wiki link.').waitFor();
-      assert.equal(ticketReads, 0);
+      assert.equal(ticketReads, ticketsBeforePreview);
       await search('项目交接');
       await page.getByRole('button', { name: '项目交接清单' }).waitFor();
       await page.screenshot({ path: join(output, 'feishu-search-desktop.png') });
       await page.getByRole('button', { name: '项目交接清单' }).click();
       const embed = page.locator('iframe[title="Feishu document preview"]');
       await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
+      await page.getByText('Read only', { exact: true }).waitFor();
       assert.equal(await page.getByRole('link', { name: 'Open in Feishu', exact: true }).getAttribute('href'), docLink);
       assert.equal(await embed.getAttribute('src'), 'http://feishu-preview.localhost:' + new URL(app.url).port + '/preview');
       const isolated = await embed.contentFrame().locator('body').evaluate(() => {
@@ -506,18 +557,19 @@ try {
       await page.screenshot({ path: join(output, 'feishu-documents-desktop.png') });
       await page.getByRole('button', { name: 'Back to results', exact: true }).click();
       await page.getByRole('button', { name: '项目交接清单' }).waitFor();
+      assert.equal(await keyword.inputValue(), '项目交接');
       await previewDocument('https://example.feishu.cn/wiki/Denied');
       await page.getByText('Feishu could not open this document here.', { exact: false }).waitFor();
       assert.equal(await embed.count(), 0);
-      assert.equal(ticketReads, 2);
+      assert.equal(ticketReads, ticketsBeforePreview + 2);
+      await page.getByRole('button', { name: 'Retry', exact: true }).click();
+      await page.getByText('Feishu could not open this document here.', { exact: false }).waitFor();
+      assert.equal(ticketReads, ticketsBeforePreview + 3);
       await page.getByRole('button', { name: 'My tasks', exact: true }).click();
       await firstTask.waitFor();
       checks.push('Feishu documents retain task access, validate links, use a signed isolated read-only SDK frame, and handle per-document failures');
       checks.push('Full search paginates Chinese keyword results and opens the selected document in Yard');
 
-      const selectorDialog = page.getByRole('dialog', { name: 'Search Feishu documents', exact: true });
-      const selectorFrame = selectorDialog.locator('iframe').contentFrame();
-      const selectorInput = selectorFrame.getByRole('searchbox', { name: 'Search Feishu fixture' });
       const selectorResult = selectorFrame.getByRole('button', { name: '项目交接（飞书组件）', exact: true });
       const cardDialog = page.getByRole('dialog', { name: 'Feishu member card', exact: true });
       const cardFrame = cardDialog.locator('iframe').contentFrame();
@@ -546,6 +598,14 @@ try {
       await selectorInput.press('Escape');
       await selectorDialog.waitFor({ state: 'hidden' });
       checks.push('Official Selector opens a Wiki in the read-only reader, rejects non-Feishu URLs, and opens the document owner and connected member cards');
+      await page.route('**/api/feishu/web-component?kind=selector', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+      await officialSearch.click();
+      await selectorDialog.getByRole('alert').waitFor();
+      await fullSearch.click();
+      await search('项目交接');
+      await page.getByRole('button', { name: '项目交接清单' }).waitFor();
+      await page.unroute('**/api/feishu/web-component?kind=selector');
+      checks.push('The single search entry can fall back to full search if the official picker fails');
 
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
@@ -696,6 +756,7 @@ try {
       assert.equal(await page.getByRole('article', { name: 'Feishu tasks' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'feishu-tasks-mobile.png') });
       await page.getByRole('button', { name: 'Documents', exact: true }).click();
+      await officialSearch.click();
       await fullSearch.click();
       await search('项目交接');
       await page.getByRole('button', { name: '项目交接清单' }).waitFor();
@@ -705,6 +766,7 @@ try {
       assert.equal(await page.getByRole('article', { name: 'Feishu documents' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
       await page.screenshot({ path: join(output, 'feishu-documents-mobile.png') });
       await page.getByRole('button', { name: 'Back to results', exact: true }).click();
+      await page.getByRole('button', { name: 'Use Feishu picker', exact: true }).click();
       await officialSearch.click();
       await selectorInput.fill('项目交接');
       await selectorResult.waitFor();
@@ -717,11 +779,18 @@ try {
       await selectorResult.click();
       await embed.contentFrame().getByRole('heading', { name: 'Release notes' }).waitFor();
       checks.push('Official Selector and document body fit the mobile viewport');
+      const beforeMobile = weekRequests.length;
       await page.goto(app.url + '/feishu');
       await heading.waitFor();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
+      assert.equal(await grid.count(), 0);
+      assert.equal(weekRequests.length, beforeMobile, 'Narrow pages must not download the grid runtime');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       await page.screenshot({ path: join(output, 'calendar-mobile.png') });
+      await page.setViewportSize({ width: 320, height: 740 });
+      assert.equal(await dates.evaluate(el => el.scrollWidth > el.clientWidth), false);
+      assert.equal(await page.getByRole('article', { name: 'Feishu calendar' }).evaluate(el => el.scrollWidth > el.clientWidth), false);
+      await page.setViewportSize({ width: 390, height: 780 });
       await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
       assert.equal(await page.title(), 'Agent Yard');
       await sidebar.getByText('Yard', { exact: true }).waitFor();
@@ -751,6 +820,7 @@ try {
       checks.push('Narrow calendars and review lists, reconnect and independent disconnect after reload');
       checks.push('Agent Yard desktop sidebar and page title, compact Yard label on mobile');
       await page.goto(app.url + '/settings/feishu');
+      granted = scopesWithoutSelector;
       await signIn(connect, 'Allow', true);
       const deadline = Date.now() + 5000;
       let connected = false;
@@ -762,6 +832,15 @@ try {
       await page.goto(app.url + '/settings/feishu');
       await updateAccess.waitFor();
       checks.push('Feishu completes on the server after the user leaves Yard and confirms in the verification tab');
+      const beforeFallback = ticketReads;
+      await page.goto(app.url + '/feishu/documents');
+      await keyword.waitFor();
+      assert.equal(await officialSearch.count(), 0);
+      await search('项目交接');
+      await page.getByRole('button', { name: '项目交接清单' }).waitFor();
+      assert.equal(ticketReads, beforeFallback, 'No component authentication is needed for the ordinary search');
+      await page.screenshot({ path: join(output, 'feishu-search-no-selector.png') });
+      checks.push('Without Selector permission, the same Documents entry opens the API-backed search directly');
       assert.deepEqual(errors, []);
       const report = { ok: true, backend: useCli ? app.control.server?.userAgent : 'protocol fixture',
         desktopInstallMasked: Boolean(process.env.AGENTS_TEST_MASKED_APP), checks,

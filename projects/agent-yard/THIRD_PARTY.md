@@ -61,7 +61,12 @@ The Chrome companion bundles this project's transport and declares dependencies 
 
 Codex and OpenAI names identify the products with which this independent project interoperates. No affiliation or endorsement is claimed.
 
-## Feishu web components
+## Feishu calendar and web components
+
+FullCalendar `@fullcalendar/core`, `@fullcalendar/daygrid` and `@fullcalendar/timegrid` 6.1.22
+(MIT, Adam Shaw) and Preact 10.12.1 (MIT, Jason Miller) provide the read-only week grid.
+They are built into a standalone chunk loaded only when that grid is rendered. Their
+license notices are retained in `feishu-week-runtime.ts` and the generated bundle.
 
 The optional Feishu integration loads the [Docs Component SDK](https://open.feishu.cn/document/uYjL24iN/uYDO3YjL2gzN24iN3cjN/introduction)
 1.0.13 and the [web component SDK](https://open.feishu.cn/document/common-capabilities/web-components/selector)
