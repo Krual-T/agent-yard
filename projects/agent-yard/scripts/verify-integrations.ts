@@ -54,7 +54,7 @@ const useCli = process.argv.includes('--cli');
 const preview = process.argv.includes('--preview');
 const backend = useCli ? await standaloneCli() : await createFakeCodex(root);
 if (process.env.AGENTS_TEST_MASKED_APP) assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
-const startOfDay = Math.floor(Date.now() / 86_400_000) * 86_400;
+const startOfDay = (preview ? Math.floor(Date.now() / 86_400_000) * 86_400_000 : Date.UTC(2026, 11, 7)) / 1000;
 const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const allScopes = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive search:docs:read component:selector component:user_profile offline_access';
 const scopesWithoutSelector = allScopes.replace(' component:selector', '');
@@ -103,6 +103,14 @@ const feishuFetch: typeof fetch = async (input, init) => {
   if (url.pathname === '/open-apis/search/v2/doc_wiki/search') {
     const body = JSON.parse(String(init?.body));
     assert.equal(body.page_size, 20);
+    if (body.query === '') {
+      assert.equal(body.doc_filter.sort_type, 'OPEN_TIME');
+      assert.equal(body.wiki_filter.open_time.end - body.wiki_filter.open_time.start, 30 * 86_400);
+      return reply({ res_units: [
+        { title: 'Workspace handoff', result_meta: { url: docLink } },
+        { title: 'Team wiki', result_meta: { url: 'https://example.feishu.cn/wiki/RecentWiki' } },
+      ] });
+    }
     if (preview ? !/handoff|release|checklist|项目|交接/.test(body.query.toLowerCase()) : body.query === '找不到') return reply({ res_units: [], has_more: false });
     if (!preview) assert.equal(body.query, '项目交接');
     return body.page_token === 'doc-page-two' ? reply({ has_more: false, res_units: [
@@ -143,7 +151,7 @@ const feishuFetch: typeof fetch = async (input, init) => {
     { event_id: 'travel', summary: 'Partner workshop', start_time: { date: date(start) }, end_time: { date: date(start + 3 * 86_400) } },
     timed('one', 'Product standup', todayStart + 32_400),
     timed('two', 'Calendar design review', todayStart + 50_400),
-    timed('overlap', 'Release sync', todayStart + 51_300),
+    timed('overlap', 'Release sync', todayStart + 51_300, 1800),
     timed('three', 'Weekly planning', todayStart + 59_400),
     timed('week', 'Weekly handoff', (start < todayStart ? start : start + 86_400) + 36_000),
     timed('overnight', 'Overnight rollout', start + 86_400 + 82_800, 7200),
@@ -246,8 +254,10 @@ try {
     const bundled = chromium.executablePath();
     const executablePath = process.env.AGENTS_TEST_CHROMIUM ?? (await access(bundled).then(() => true, () => false) ? bundled : '/usr/bin/google-chrome');
     const browser = await chromium.launch({ executablePath,
-      headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage({ viewport: { width: 1280, height: 850 }, timezoneId: 'UTC' });
+      headless: true, ignoreDefaultArgs: ['--hide-scrollbars'],
+      args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-features=OverlayScrollbar'] });
+    const desktop = { width: 1440, height: 824 };
+    const page = await browser.newPage({ viewport: desktop, deviceScaleFactor: 2, locale: 'zh-CN', timezoneId: 'UTC' });
     await page.addInitScript(() => {
       if (location.hostname !== 'feishu-preview.localhost' || location.pathname !== '/preview') return;
       const mode = new URLSearchParams(location.search).get('component');
@@ -377,7 +387,7 @@ try {
       assert.equal(await serverEnvironment.evaluate(el => el.tagName), 'CODE');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       await page.unroute('**/api/feishu/status');
-      await page.setViewportSize({ width: 1280, height: 850 });
+      await page.setViewportSize(desktop);
       await page.reload();
       await connect.waitFor();
       assert.equal(await connect.isEnabled(), true);
@@ -408,6 +418,14 @@ try {
       assert.equal(new Date(requests.at(-1)!.start * 1000).getUTCDay(), 1);
       assert.equal(weekRequests.length, 1);
       const dayCells = grid.locator('.fc-col-header-cell');
+      assert.deepEqual(await dayCells.locator('.yard-feishu-day-number').allTextContents(), ['7', '8', '9', '10', '11', '12', '13']);
+      assert.deepEqual(await dayCells.locator('.yard-feishu-weekday').first().textContent(), '周一');
+      assert.deepEqual(await grid.locator('.fc-scroller').evaluateAll(scrollers => scrollers.map(scroller =>
+        getComputedStyle(scroller).overflowY === 'hidden' ? 'fixed' : scroller.scrollHeight > scroller.clientHeight ? 'scrolling' : 'unneeded')),
+      ['fixed', 'fixed', 'scrolling']);
+      const dateColumn = await dayCells.last().boundingBox();
+      const timeColumn = await grid.locator('.fc-timegrid-col').last().boundingBox();
+      assert.ok(dateColumn && timeColumn && Math.abs(dateColumn.x - timeColumn.x) < 1, 'The date header aligns with the scrollable hours');
       const workshop = grid.getByTitle('Partner workshop', { exact: true });
       const dayWidth = (await dayCells.first().boundingBox())!.width;
       assert.ok(Math.abs((await workshop.boundingBox())!.width / dayWidth - 3) < 0.15, 'Three-day all-day block');
@@ -416,6 +434,13 @@ try {
       assert.equal(await review.getAttribute('href'), 'https://applink.feishu.cn/client/calendar/event');
       assert.equal(await review.getAttribute('target'), '_blank');
       const a = (await review.boundingBox())!, b = (await sync.boundingBox())!;
+      assert.ok(await sync.evaluate(el => {
+        const title = el.querySelector<HTMLElement>('.fc-event-title')!;
+        const time = el.querySelector<HTMLElement>('.fc-event-time')!;
+        const box = el.getBoundingClientRect();
+        return getComputedStyle(title).whiteSpace === 'nowrap' && title.scrollHeight <= title.clientHeight + 1 &&
+          time.getBoundingClientRect().top >= box.top && title.getBoundingClientRect().bottom <= box.bottom + 1;
+      }), 'The narrow 30-minute event shows one complete line');
       assert.ok(a.y < b.y + b.height && b.y < a.y + a.height);
       assert.ok(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1, 'Simultaneous meetings should not cover each other');
       await grid.locator('.fc-timegrid-now-indicator-line').waitFor();
@@ -509,13 +534,18 @@ try {
       const keyword = page.getByRole('searchbox', { name: 'Search documents and wiki', exact: true });
       const search = async (text: string) => { await keyword.fill(text); await keyword.press('Enter'); };
       await officialSearch.waitFor();
+      const recents = page.getByRole('list', { name: 'Recently opened documents', exact: true });
+      assert.deepEqual(await recents.getByRole('button').allTextContents(), ['Workspace handoff', 'Team wiki']);
+      await page.screenshot({ path: join(output, 'feishu-recent-documents-desktop.png') });
       assert.equal(await keyword.count(), 0);
       assert.equal(await fullSearch.isVisible(), false);
       await officialSearch.click();
       await selectorInput.waitFor();
       await fullSearch.click();
+      await recents.waitFor();
       await search('项目交接');
       await page.getByRole('button', { name: '项目交接清单' }).waitFor();
+      assert.equal(await recents.count(), 0);
       await page.getByText('包括上线验证和回退步骤。').waitFor();
       await page.getByRole('button', { name: 'Next page', exact: true }).click();
       await page.getByRole('button', { name: '项目交接（知识库）' }).waitFor();
@@ -523,6 +553,8 @@ try {
       await page.getByRole('button', { name: '项目交接清单' }).waitFor();
       await search('找不到');
       await page.getByText('No matching documents.', { exact: true }).waitFor();
+      await keyword.fill('');
+      await recents.waitFor();
       const documentInput = page.getByLabel('Document link', { exact: true });
       const previewDocument = async (url: string) => {
         if (!await documentInput.isVisible()) await page.getByText('Open a document link', { exact: true }).click();
@@ -568,7 +600,7 @@ try {
       await page.getByRole('button', { name: 'My tasks', exact: true }).click();
       await firstTask.waitFor();
       checks.push('Feishu documents retain task access, validate links, use a signed isolated read-only SDK frame, and handle per-document failures');
-      checks.push('Full search paginates Chinese keyword results and opens the selected document in Yard');
+      checks.push('Recently opened documents appear before search and after clearing the keyword; full search paginates Chinese results');
 
       const selectorResult = selectorFrame.getByRole('button', { name: '项目交接（飞书组件）', exact: true });
       const cardDialog = page.getByRole('dialog', { name: 'Feishu member card', exact: true });
@@ -808,7 +840,7 @@ try {
       assert.equal(await avatar.count(), 0);
       const codeupStatus = await (await fetch(app.url + '/api/codeup/status')).json();
       assert.equal(codeupStatus.state, 'connected');
-      await page.setViewportSize({ width: 1280, height: 850 });
+      await page.setViewportSize(desktop);
       await page.goto(app.url + '/settings/codeup');
       await codeupLink.waitFor();
       await disconnect.click();

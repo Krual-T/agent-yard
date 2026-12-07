@@ -55,7 +55,7 @@ export function mountFeishuWeek(element: HTMLElement, date: string) {
       day.textContent = weekday.format(date);
       const number = document.createElement('strong');
       number.className = 'yard-feishu-day-number';
-      number.textContent = dayNumber.format(date);
+      number.textContent = dayNumber.formatToParts(date).find(part => part.type === 'day')?.value ?? String(date.getDate());
       return { domNodes: [day, number] };
     },
     eventDidMount({ event, el }) {

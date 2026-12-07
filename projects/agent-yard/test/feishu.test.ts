@@ -66,7 +66,7 @@ test('Feishu full search respects the granted user scopes and returns visible do
   t.after(() => rm(dataDir, { recursive: true, force: true }));
   const searchScopes = 'calendar:calendar:read calendar:calendar.event:read search:docs:read offline_access';
   const token = 'private-search-token', cursor = 'page+2/=';
-  let now = today, asked = '', approve = false, searchCalls = 0, rejectSearch = false;
+  let now = today, asked = '', approve = false, searchCalls = 0, recentCalls = 0, rejectSearch = false;
   const provider: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
     if (url.pathname === devicePath) {
@@ -81,6 +81,17 @@ test('Feishu full search respects the granted user scopes and returns visible do
     assert.equal(url.href, 'https://open.feishu.cn/open-apis/search/v2/doc_wiki/search');
     assert.equal(init?.method, 'POST');
     const body = JSON.parse(String(init?.body));
+    if (body.query === '') {
+      recentCalls++;
+      const end = now / 1000;
+      const recent = { open_time: { start: end - 30 * 86_400, end }, sort_type: 'OPEN_TIME' };
+      assert.deepEqual(body, { query: '', page_size: 20, doc_filter: { doc_types: ['DOCX', 'DOC'], ...recent },
+        wiki_filter: { doc_types: ['DOCX', 'DOC', 'WIKI'], ...recent } });
+      return respond({ res_units: [
+        { title: 'Recently opened Wiki', result_meta: { url: 'https://example.feishu.cn/wiki/Recent' } },
+        { title: 'Recently opened doc', result_meta: { url: 'https://example.feishu.cn/docx/Recent' } },
+      ], has_more: true, page_token: cursor });
+    }
     assert.deepEqual(body, { query: '周报', page_size: 20, doc_filter: { doc_types: ['DOCX', 'DOC'] },
       wiki_filter: { doc_types: ['DOCX', 'DOC', 'WIKI'] }, ...(searchCalls++ === 1 ? { page_token: cursor } : {}) });
     if (rejectSearch) return Response.json({ code: 99991672 }, { status: 403 });
@@ -96,6 +107,7 @@ test('Feishu full search respects the granted user scopes and returns visible do
   t.after(() => yard.close());
   const status = () => yard.call('/api/feishu/status').then(response => response.json());
   const find = (query: string, page?: string) => yard.call('/api/feishu/document-search?' + new URLSearchParams({ q: query, ...(page ? { pageToken: page } : {}) }));
+  const recent = () => yard.call('/api/feishu/document-recent');
   async function authorize() {
     const { id } = await (await yard.authorize()).json() as FeishuAuthorization;
     now += 5000;
@@ -103,12 +115,21 @@ test('Feishu full search respects the granted user scopes and returns visible do
   }
   assert.deepEqual(await authorize(), { state: 'connected' });
   assert.deepEqual(await (await find('周报')).json(), { error: 'search-permissions' });
+  assert.deepEqual(await (await recent()).json(), { error: 'search-permissions' });
+  assert.equal(recentCalls, 0);
   assert.equal(asked, allScopes);
   assert.equal((await status()).state, 'connected');
   approve = true;
   assert.deepEqual(await authorize(), { state: 'connected' });
   assert.equal((await status()).account.documentSearchAccess, true);
   assert.equal((await status()).account.documentAccess, undefined);
+  const opened = await recent();
+  assert.equal(opened.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await opened.json(), { items: [
+    { title: 'Recently opened Wiki', url: 'https://example.feishu.cn/wiki/Recent' },
+    { title: 'Recently opened doc', url: 'https://example.feishu.cn/docx/Recent' },
+  ] });
+  assert.equal(recentCalls, 1);
   assert.equal((await find('文'.repeat(31))).status, 400);
   assert.equal((await find(' ')).status, 400);
   assert.equal((await find('周报', 'invalid cursor')).status, 400);

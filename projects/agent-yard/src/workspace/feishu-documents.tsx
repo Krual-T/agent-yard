@@ -56,14 +56,18 @@ function DocumentPreview({ src, retry }: { src: string; retry(): void }) {
   </div>;
 }
 
-function SearchResults({ query, canPreview, select }: { query: string; canPreview: boolean; select(document: FeishuPickedDocument): void }) {
+function SearchResults({ query, canPreview, select }: { query?: string; canPreview: boolean; select(document: FeishuPickedDocument): void }) {
   const [pages, setPages] = useState<string[]>([]);
   const pageToken = pages.at(-1);
+  const recent = query === undefined;
   const { reload } = useFeishu();
   const read = useCallback(async () => {
-    const params = new URLSearchParams({ q: query });
-    if (pageToken) params.set('pageToken', pageToken);
-    try { return await readFeishu<FeishuDocumentSearch>('document-search?' + params); }
+    try {
+      if (query === undefined) return await readFeishu<FeishuDocumentSearch>('document-recent');
+      const params = new URLSearchParams({ q: query });
+      if (pageToken) params.set('pageToken', pageToken);
+      return await readFeishu<FeishuDocumentSearch>('document-search?' + params);
+    }
     catch (error) {
       if (error instanceof FeishuRequestError && (error.kind === 'not-connected' || error.kind === 'reconnect')) void reload();
       throw error;
@@ -72,8 +76,8 @@ function SearchResults({ query, canPreview, select }: { query: string; canPrevie
   const { value, error, refresh } = usePageData(read);
   return <>
     <PageError error={error} retry={refresh} />
-    {!value ? !error && <p className="yard-page-muted" role="status">Searching Feishu…</p>
-      : value.items.length ? <ul className="yard-feishu-search-results" aria-label="Document results">{value.items.map(item => {
+    {!value ? !error && <p className="yard-page-muted" role="status">{recent ? 'Loading recently opened documents…' : 'Searching Feishu…'}</p>
+      : value.items.length ? <ul className="yard-feishu-search-results" aria-label={recent ? 'Recently opened documents' : 'Document results'}>{value.items.map(item => {
         const src = canPreview ? feishuDocumentUrl(item.url) : undefined;
         return <li key={item.url}>
           <div>
@@ -85,7 +89,8 @@ function SearchResults({ query, canPreview, select }: { query: string; canPrevie
             <ExternalLink size={15} aria-hidden="true" />
           </a>}
         </li>;
-      })}</ul> : <p role="status">No matching documents{pages.length || value.nextPageToken ? ' on this page' : ''}.</p>}
+      })}</ul> : <p className="yard-page-muted" role="status">{recent ? 'No documents opened in the last 30 days.'
+        : 'No matching documents' + (pages.length || value.nextPageToken ? ' on this page.' : '.')}</p>}
     {(pages.length > 0 || value?.nextPageToken) && <nav className="yard-integration-pagination" aria-label="Document result pages">
       <button type="button" disabled={!pages.length} onClick={() => setPages(pages.slice(0, -1))} aria-label="Previous page"><ArrowLeft size={15} aria-hidden="true" /></button>
       <span>Page {pages.length + 1}</span>
@@ -155,7 +160,12 @@ export function FeishuDocuments({ canPreview, canSearch, canSelect, canShowMembe
           <Search size={17} aria-hidden="true" />
           <input ref={searchInput} id="yard-feishu-document-keyword" type="search" autoComplete="off" maxLength={2 * feishuSearchQueryLimit}
             value={keyword} placeholder="Title or content" aria-invalid={searchError || undefined}
-            onChange={event => { setKeyword(event.target.value); setSearchError(false); }} />
+            onChange={event => {
+              const value = event.target.value;
+              setKeyword(value);
+              setSearchError(false);
+              if (!value.trim()) setSearch(undefined);
+            }} />
         </div>
         <button type="submit" className="yard-page-primary">Search</button>
       </form>
@@ -165,6 +175,10 @@ export function FeishuDocuments({ canPreview, canSearch, canSelect, canShowMembe
       <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
     </div>)}
     {search && canSearch && <div hidden={reading || !fullSearchVisible}><SearchResults key={search.version} query={search.query} canPreview={canPreview} select={select} /></div>}
+    {canSearch && (!search || !fullSearchVisible) && <section hidden={reading} aria-labelledby="yard-feishu-recent-heading">
+      <h2 id="yard-feishu-recent-heading" className="yard-feishu-recent-heading">Recently opened</h2>
+      <SearchResults canPreview={canPreview} select={select} />
+    </section>}
     {showDocument && <>
       <div className="yard-feishu-document-actions">
         <button ref={readerBack} type="button" onClick={back}>

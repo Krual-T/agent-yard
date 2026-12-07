@@ -493,15 +493,18 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     }, kind);
   }
 
-  function searchDocuments(query: string, pageToken: string | null) {
+  function searchDocuments(query: string, pageToken: string | null, recent = false) {
     return readAuthorized(async ({ token }) => {
       try {
+        const end = Math.floor(now() / 1000);
+        const filter = recent ? { open_time: { start: end - 30 * 86_400, end }, sort_type: 'OPEN_TIME' } : {};
         const result = await provider(open + '/open-apis/search/v2/doc_wiki/search', {
           method: 'POST', headers: { Authorization: 'Bearer ' + token.access, 'Content-Type': 'application/json; charset=utf-8' },
           body: JSON.stringify({ query, page_size: searchPageSize, ...(pageToken ? { page_token: pageToken } : {}),
-            doc_filter: { doc_types: ['DOCX', 'DOC'] }, wiki_filter: { doc_types: ['DOCX', 'DOC', 'WIKI'] } }),
+            doc_filter: { doc_types: ['DOCX', 'DOC'], ...filter }, wiki_filter: { doc_types: ['DOCX', 'DOC', 'WIKI'], ...filter } }),
         });
-        return searchPage(object(result.data), pageToken);
+        const page = searchPage(object(result.data), pageToken);
+        return recent ? { items: page.items } : page;
       } catch (error) {
         if (error instanceof FeishuError && error.kind === 'permissions') throw new FeishuError('search-permissions');
         throw error;
@@ -694,6 +697,9 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         }
         if (pageToken !== null && !validPageToken(pageToken)) { json(response, 400, { error: 'invalid-page' }); return; }
         json(response, 200, await searchDocuments(query, pageToken)); return;
+      }
+      if (path === '/api/feishu/document-recent' && request.method === 'GET') {
+        json(response, 200, await searchDocuments('', null, true)); return;
       }
       response.writeHead(404).end();
     } catch (error) {

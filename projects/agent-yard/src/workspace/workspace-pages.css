@@ -68,6 +68,7 @@
 .yard-feishu-link-entry form { margin-top:6px; }
 .yard-feishu-link-entry input { min-width:0; }
 .yard-feishu-search-off { margin-block:12px; }
+.yard-workspace-page .yard-feishu-recent-heading { margin:14px 0 0; font-size:14px; }
 .yard-feishu-search-results { padding:0; margin:14px 0 0; list-style:none; border-top:1px solid var(--color-border-light); }
 .yard-feishu-search-results li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px;
   border-bottom:1px solid var(--color-border-light); padding-block:9px; }
@@ -113,9 +114,13 @@
   --fc-more-link-bg-color:transparent; --fc-more-link-text-color:var(--yard-feishu-accent);
 }
 .yard-feishu-week .fc-theme-standard .fc-scrollgrid { border:0; }
+/* Keep the columns aligned without drawing extra scrollbars on the fixed rows. */
+.yard-feishu-week .fc .fc-scroller { scrollbar-gutter:stable; }
+.yard-feishu-week .fc .fc-scroller-harness:not(.fc-scroller-harness-liquid) > .fc-scroller { overflow-y:hidden !important; }
 .yard-feishu-week .fc .fc-col-header-cell-cushion { display:grid; gap:2px; justify-items:center; padding-block:7px; }
 .yard-feishu-week .yard-feishu-weekday { color:var(--color-text-secondary); font-size:11px; font-weight:500; }
-.yard-feishu-week .yard-feishu-day-number { display:grid; place-items:center; width:25px; height:25px; font-size:15px; }
+.yard-feishu-week .yard-feishu-day-number { display:grid; place-items:center; width:25px; height:25px;
+  font-size:15px; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .yard-feishu-week .fc-day-today .yard-feishu-day-number { color:var(--color-surface); background:var(--yard-feishu-accent); border-radius:50%; }
 .yard-feishu-week .fc .fc-timegrid-slot { height:26px; }
 .yard-feishu-week .fc :is(.fc-timegrid-slot-label-cushion,.fc-timegrid-axis-cushion) { padding-inline:7px; color:var(--color-text-secondary);
@@ -125,6 +130,10 @@
 .yard-feishu-week .fc .fc-timegrid-event .fc-event-main { padding:2px 4px; }
 .yard-feishu-week .fc .fc-event-time { font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; }
 .yard-feishu-week .fc .fc-event-title { overflow:hidden; text-overflow:ellipsis; font-weight:550; }
+.yard-feishu-week .fc .fc-timegrid-event-short .fc-event-main-frame { align-items:center; }
+.yard-feishu-week .fc .fc-timegrid-event-short .fc-event-time { flex:none; white-space:nowrap; }
+.yard-feishu-week .fc .fc-timegrid-event-short .fc-event-title-container { min-width:0; }
+.yard-feishu-week .fc .fc-timegrid-event-short .fc-event-title { white-space:nowrap; }
 .yard-feishu-week .fc .fc-daygrid-block-event { border-width:0; border-inline-start:2px solid var(--fc-event-border-color); border-radius:4px; }
 .yard-feishu-week .fc .fc-daygrid-block-event .fc-event-main { padding:1px 4px; }
 .yard-feishu-week .fc a.fc-event[href]:hover .fc-event-title { text-decoration:underline; }
