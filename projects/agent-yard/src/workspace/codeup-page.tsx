@@ -1,58 +1,14 @@
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ExternalLink, GitPullRequest, Link, RefreshCw } from 'lucide-react';
-import { useCallback, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import type { CodeupChange, CodeupChangeDetail, CodeupChangeFiles, CodeupChanges, CodeupStateFilter, CodeupView } from '../../lib/codeup.ts';
+import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink, GitPullRequest, Link, RefreshCw } from 'lucide-react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import type { CodeupChange, CodeupChanges, CodeupStateFilter, CodeupView } from '../../lib/codeup.ts';
 import { CodeupRequestError, codeupSettingsRoute, readCodeup, useCodeup } from './codeup-connection.tsx';
+import ChangeReview from './codeup-review.tsx';
 import { PageError, usePageData } from './page-controls.tsx';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const states: ReadonlyMap<string, string> = new Map([
   ['UNDER_DEV', 'Draft'], ['UNDER_REVIEW', 'In review'], ['TO_BE_MERGED', 'Ready to merge'], ['CLOSED', 'Closed'], ['MERGED', 'Merged'],
 ]);
-const conflicts: ReadonlyMap<string, string> = new Map([
-  ['CHECKING', 'Checking for conflicts'], ['HAS_CONFLICT', 'Merge conflict'], ['NO_CONFLICT', 'No merge conflicts'], ['FAILED', 'Conflict check failed'],
-]);
-const opinions = { approved: 'Approved', 'not-approved': 'Not approved', reviewed: 'Reviewed', pending: 'Pending' };
-const fileKinds = { added: 'Added', deleted: 'Deleted', renamed: 'Renamed', modified: 'Modified' };
-
-function useChangeData<T>(id: string, path: 'change' | 'change/files') {
-  const { reload } = useCodeup();
-  const read = useCallback(async () => {
-    try { return await readCodeup<T>(path + '?' + new URLSearchParams({ id })); }
-    catch (error) {
-      if (error instanceof CodeupRequestError && (error.kind === 'reconnect' || error.kind === 'not-connected')) void reload();
-      throw error;
-    }
-  }, [id, path, reload]);
-  return usePageData(read);
-}
-
-function ChangeFiles({ id }: { id: string }) {
-  const { value, error, refresh } = useChangeData<{ comparison: CodeupChangeFiles | null }>(id, 'change/files');
-  const comparison = value?.comparison;
-  return <>
-    <PageError error={error} retry={refresh} />
-    {!value ? !error && <p className="yard-page-muted" role="status">Loading changed files...</p>
-      : !comparison ? <p className="yard-page-muted">No comparison available for this request.</p>
-      : !comparison.files.length ? <p className="yard-page-muted">No file changes to display.</p>
-      : <>
-        <p className="yard-page-muted">{comparison.total} changed {comparison.total === 1 ? 'file' : 'files'}</p>
-        <div className="yard-codeup-line-count">
-          {comparison.additions !== undefined && <span aria-label={comparison.additions + ' lines added'}>+{comparison.additions}</span>}
-          {comparison.deletions !== undefined && <span aria-label={comparison.deletions + ' lines deleted'}>−{comparison.deletions}</span>}
-        </div>
-        <ul className="yard-codeup-detail-list" aria-label="Changed files">{comparison.files.map(file =>
-          <li key={file.path + '\n' + (file.previousPath ?? '') + '\n' + file.kind}>
-            <code>{file.previousPath && <>{file.previousPath} → </>}{file.path}</code>
-            <small>{fileKinds[file.kind]}{file.binary ? ' · Binary' : ''}</small>
-            {!file.binary && <div className="yard-codeup-line-count">
-              {file.additions !== undefined && <span aria-label={file.additions + ' lines added'}>+{file.additions}</span>}
-              {file.deletions !== undefined && <span aria-label={file.deletions + ' lines deleted'}>−{file.deletions}</span>}
-            </div>}
-          </li>)}</ul>
-        {comparison.total > comparison.files.length && <p className="yard-page-muted">Showing {comparison.files.length} of {comparison.total} files.</p>}
-      </>}
-  </>;
-}
 
 function ChangeBranches({ change: { source, target } }: { change: CodeupChange }) {
   return (source || target) && <div className="yard-codeup-branches">
@@ -64,53 +20,6 @@ function ChangeByline({ change }: { change: CodeupChange }) {
   const updated = Date.parse(change.updatedAt);
   return <div className="yard-codeup-change-meta">{change.author && <span>{change.author}</span>}
     {Number.isFinite(updated) && <time dateTime={change.updatedAt}>{dateFormat.format(updated)}</time>}</div>;
-}
-
-function ChangeDetail({ change, backRef, back }: { change: CodeupChange; backRef: RefObject<HTMLButtonElement | null>; back(): void }) {
-  const { value, error, refresh } = useChangeData<CodeupChangeDetail>(change.id, 'change');
-  const [files, setFiles] = useState<'unopened' | 'open' | 'collapsed'>('unopened');
-  const filesId = useId();
-  const FilesChevron = files === 'open' ? ChevronDown : ChevronRight;
-  return <section className="yard-integration-content" aria-label="Merge request details">
-    <div className="yard-codeup-detail-actions">
-      <button ref={backRef} type="button" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to merge requests</button>
-      {change.url && <a href={change.url} target="_blank" rel="noreferrer">Open in Codeup <ExternalLink size={15} aria-hidden="true" /></a>}
-    </div>
-    <header className="yard-codeup-detail-heading">
-      <h2>{change.title}</h2>
-      <div className="yard-codeup-change-details">
-        <small>{change.repository}</small>
-        <ChangeBranches change={change} />
-        <ChangeByline change={change} />
-      </div>
-    </header>
-    <div className="yard-codeup-detail">
-      <div className="yard-codeup-detail-section">
-        <h3>Overview</h3>
-        <PageError error={error} retry={refresh} />
-        {!value ? !error && <p className="yard-page-muted" role="status">Loading details...</p> : <>
-          <ul className="yard-codeup-detail-meta">
-            {[states.get(value.status), conflicts.get(value.conflictStatus), value.requirementsPass === undefined ? undefined
-              : value.requirementsPass ? 'Merge requirements passed' : 'Merge requirements not met',
-            value.totalComments === undefined ? undefined : value.totalComments + (value.totalComments === 1 ? ' comment' : ' comments'),
-            value.unresolvedComments === undefined ? undefined : value.unresolvedComments + ' unresolved'].filter(Boolean).map(label => <li key={label}>{label}</li>)}
-          </ul>
-          <p className="yard-codeup-description">{value.description || 'No description.'}</p>
-          <h3>Reviewers</h3>
-          {value.reviewers.length ? <ul className="yard-codeup-detail-list" aria-label="Reviewers">{value.reviewers.map((reviewer, index) =>
-            <li key={reviewer.name + ':' + index}><span>{reviewer.name}</span><small>{opinions[reviewer.status]}</small></li>)}</ul>
-            : <p className="yard-page-muted">No reviewers assigned.</p>}
-        </>}
-      </div>
-      <div className="yard-codeup-detail-section">
-        <h3><button type="button" className="yard-page-text-button" aria-expanded={files === 'open'} aria-controls={filesId}
-          onClick={() => setFiles(files === 'open' ? 'collapsed' : 'open')}>
-          <FilesChevron size={14} aria-hidden="true" />Changed files
-        </button></h3>
-        <div id={filesId} hidden={files !== 'open'}>{files !== 'unopened' && <ChangeFiles id={change.id} />}</div>
-      </div>
-    </div>
-  </section>;
 }
 
 function ChangeRow({ change, showState, open }: { change: CodeupChange; showState: boolean; open(button: HTMLButtonElement): void }) {
@@ -203,7 +112,7 @@ function ChangeRequests({ scrollRef }: { scrollRef: RefObject<HTMLElement | null
           aria-label="Next page" title="Next page"><ArrowRight size={15} /></button>
       </nav>}
     </div>
-    {selected && <ChangeDetail change={selected} backRef={backRef} back={() => setSelected(undefined)} />}
+    {selected && <ChangeReview change={selected} backRef={backRef} back={() => setSelected(undefined)} />}
   </>;
 }
 

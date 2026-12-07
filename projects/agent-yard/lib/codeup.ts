@@ -17,6 +17,7 @@ export interface CodeupChange {
   source: string;
   target: string;
   author: string;
+  createdAt?: string;
   updatedAt: string;
   state: string;
   draft: boolean;
@@ -36,6 +37,16 @@ export interface CodeupChangeDetail {
   reviewers: { name: string; status: 'approved' | 'not-approved' | 'reviewed' | 'pending' }[];
   totalComments?: number;
   unresolvedComments?: number;
+  comments?: CodeupComment[];
+}
+
+export interface CodeupComment {
+  id: string;
+  author: string;
+  date: string;
+  content: string;
+  location?: string;
+  outdated?: boolean;
 }
 
 export interface CodeupChangeFile {
@@ -45,6 +56,7 @@ export interface CodeupChangeFile {
   binary: boolean;
   additions?: number;
   deletions?: number;
+  patch?: string;
 }
 
 export interface CodeupChangeFiles {
@@ -52,4 +64,25 @@ export interface CodeupChangeFiles {
   total: number;
   additions?: number;
   deletions?: number;
+}
+
+export interface CodeupCommit {
+  id: string;
+  title: string;
+  author: string;
+  date: string;
+  url?: string;
+}
+
+export interface CodeupComparison {
+  comparison: CodeupChangeFiles | null;
+  commits?: CodeupCommit[];
+  commitCount?: number;
+  compareError?: 'permission' | 'unavailable';
+}
+
+export interface CodeupChecks {
+  total: number;
+  status: string;
+  items: { name: string; status: string; required: boolean; url?: string }[];
 }

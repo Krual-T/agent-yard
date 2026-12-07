@@ -160,7 +160,21 @@ const feishuFetch: typeof fetch = async (input, init) => {
 const organizationId = 'example-workspace', token = 'pt-codeup-fixture', userId = 'codeup-fixture-user';
 let codeupRevoked = false;
 let treeUnavailable = false;
-let patchReads = 0, codeupListReads = 0;
+let patchReads = 0, codeupListReads = 0, compareReads = 0, checkReads = 0;
+const baseCommit = 'a'.repeat(40), headCommit = 'b'.repeat(40);
+const worktreeTest = 'test/repository/workspace/worktree-search-matches-renamed-projects.test.ts';
+const worktreePatch = [
+  '--- a/src/worktree/search.ts', '+++ b/src/worktree/search.ts',
+  '@@ -17,5 +17,6 @@',
+  ' const index = new Map<string, Entry[]>();',
+  ' ', ' export function search(root: string, query: string) {',
+  '-  const entries = scanWorktree(root);',
+  '+  const entries = index.get(root) ?? scanWorktree(root);',
+  '+  index.set(root, entries);',
+  '   return rank(entries, query);',
+  '@@ -28,3 +29,3 @@', ' export function invalidate(root: string) {',
+  '-  scanWorktree(root);', '+  index.delete(root);', ' }', '',
+].join('\n');
 const codeupFetch: typeof fetch = async (input, init) => {
   const url = new URL(String(input));
   assert.equal(url.origin, 'https://openapi-rdc.aliyuncs.com');
@@ -168,25 +182,57 @@ const codeupFetch: typeof fetch = async (input, init) => {
   if (url.pathname === '/oapi/v1/platform/user') return Response.json({ id: userId, name: 'Lin Xiaoyu' });
   const org = '/oapi/v1/codeup/organizations/' + organizationId;
   const detail = org + '/repositories/18/changeRequests/7';
-  if (url.pathname === detail) return Response.json({ title: 'Make worktree search faster', description: 'Reuse the worktree index across searches.',
-    status: 'UNDER_REVIEW', conflictCheckStatus: 'NO_CONFLICT', allRequirementsPass: true, totalCommentCount: 4, unResolvedCommentCount: 1,
+  if (url.pathname === detail) return Response.json({ title: 'Make worktree search faster',
+    description: '## Summary\n\nReuse the worktree index across searches.\n\n- Cache the entries for each worktree.\n- Clear the index when a project is renamed.\n\n## Test plan\n\nRun `npm test` and repeat a search after renaming a project.',
+    status: 'UNDER_REVIEW', conflictCheckStatus: 'NO_CONFLICT', allRequirementsPass: true, totalCommentCount: 2, unResolvedCommentCount: 1,
     reviewers: [{ name: 'Lin Xiaoyu' }, { name: 'Chen Yun', reviewOpinionStatus: 'PASS' }] });
+  if (url.pathname === detail + '/comments/list') {
+    assert.equal(init?.method, 'POST');
+    assert.deepEqual(JSON.parse(String(init?.body)), { state: 'OPENED' });
+    return Response.json([
+      { state: 'OPENED', comment_biz_id: '1', author: { name: 'Chen Yun' }, content: 'Could we cover **renamed projects** in this test?',
+        comment_time: '2026-12-01T03:12:00Z', filePath: 'src/worktree/search.ts', line_number: 29 },
+      { state: 'OPENED', comment_biz_id: '2', author: { name: 'He Jun' }, content: 'Added a regression test for the rename case.',
+        comment_time: '2026-12-01T03:24:00Z' },
+      { state: 'DRAFT', comment_biz_id: '3', content: 'Draft should not be published.' },
+    ]);
+  }
   if (url.pathname === org + '/repositories/18/changeRequests/4') return Response.json({
-    title: 'Preview file attachments', description: 'Show attachments in the preview pane.', status: 'UNDER_REVIEW',
+    title: 'Preview file attachments',
+    description: 'Show attachments in the preview pane.\n\n[Unsafe link](javascript:alert(1))\n\n<img src="https://invalid.example/tracker" />\n\n![Remote image](https://invalid.example/tracker2)',
+    status: 'UNDER_REVIEW', totalCommentCount: 0,
   });
   if (url.pathname === detail + '/diffs/patches') {
     patchReads++;
     return Response.json([
-      { relatedMergeItemType: 'MERGE_SOURCE', patchSetBizId: 'right', versionNo: 2 },
-      { relatedMergeItemType: 'MERGE_TARGET', patchSetBizId: 'left', versionNo: 1 },
+      { relatedMergeItemType: 'MERGE_SOURCE', patchSetBizId: 'right', versionNo: 2, commitId: headCommit },
+      { relatedMergeItemType: 'MERGE_TARGET', patchSetBizId: 'left', versionNo: 1, commitId: baseCommit },
     ]);
   }
   if (url.pathname === detail + '/diffs/changeTree') {
     assert.deepEqual(Object.fromEntries(url.searchParams), { fromPatchSetId: 'left', toPatchSetId: 'right' });
-    return treeUnavailable ? new Response(null, { status: 503 }) : Response.json({ count: 2, totalAddLines: 44, totalDelLines: 8, changedTreeItems: [
-      { newPath: 'src/worktree/search.ts', addLines: 12, delLines: 8 },
-      { newPath: 'test/repository/workspace/worktree-search-matches-renamed-projects.test.ts', newFile: true, addLines: 32, delLines: 0 },
+    return treeUnavailable ? new Response(null, { status: 503 }) : Response.json({ count: 2, totalAddLines: 6, totalDelLines: 2, changedTreeItems: [
+      { oldPath: 'src/worktree/search.ts', newPath: 'src/worktree/search.ts', addLines: 3, delLines: 2 },
+      { oldPath: '/dev/null', newPath: worktreeTest, newFile: true, addLines: 3, delLines: 0 },
     ] });
+  }
+  if (url.pathname === org + '/repositories/18/compares') {
+    compareReads++;
+    assert.deepEqual(Object.fromEntries(url.searchParams), { from: baseCommit, to: headCommit, straight: 'false' });
+    return Response.json({ commits: [
+      { id: headCommit, title: 'Cache worktree search results', authorName: 'He Jun', authoredDate: '2026-12-01T03:00:00Z' },
+      { id: 'c'.repeat(40), title: 'Cover renamed projects', authorName: 'He Jun', authoredDate: '2026-12-01T03:23:00Z' },
+    ], diffs: [
+      { oldPath: 'src/worktree/search.ts', newPath: 'src/worktree/search.ts', diff: worktreePatch },
+      { oldPath: '/dev/null', newPath: worktreeTest,
+        diff: '--- /dev/null\n+++ b/' + worktreeTest + '\n@@ -0,0 +1,3 @@\n+test("matches renamed projects", () => {\n+  assert.ok(searchProject("renamed"));\n+});\n' },
+    ] });
+  }
+  if (url.pathname === detail + '/ciCheckList') {
+    checkReads++;
+    assert.equal(url.searchParams.get('patchSetBizId'), 'right');
+    return Response.json({ item_count: 2, status: 'PASS',
+      check_list: [{ task_name: 'Type check', state: 'PASS', required: true }, { task_name: 'Unit tests', state: 'PASS' }] });
   }
   if (url.pathname.startsWith(org + '/repositories/19/changeRequests/8')) return new Response(null, { status: 403 });
   assert.equal(url.pathname, org + '/changeRequests');
@@ -194,7 +240,7 @@ const codeupFetch: typeof fetch = async (input, init) => {
   if (readDelayMs) await delay(readDelayMs);
   const entry = (localId: number, repo: string, title: string, branch: string, author: { userId: string; name: string }) => ({
     localId, projectId: repo === 'yard' ? 18 : 19, title, author, sourceBranch: branch, targetBranch: 'main',
-    updatedAt: new Date((startOfDay + 32400 - localId * 120) * 1000).toISOString(),
+    updatedAt: new Date((startOfDay + 32400 - localId * 120) * 1000).toISOString(), createdAt: '2026-12-01T03:05:00Z',
     detailUrl: 'https://codeup.aliyun.com/' + organizationId + '/' + repo + '/change/' + localId,
     state: 'UNDER_REVIEW', reviewers: [{ userId, hasReviewed: false }],
   });
@@ -737,36 +783,82 @@ try {
       checks.push('Codeup defaults to organization-wide requests, preserves colleagues and terminal statuses, and resets pagination after a state filter');
       const providerUrl = 'https://codeup.aliyun.com/example-workspace/yard/change/7';
       assert.equal(await mergeRequests.getByRole('link', { name: 'Open in Codeup: Make worktree search faster', exact: true }).getAttribute('href'), providerUrl);
-      const changedFiles = requestDetails.getByRole('button', { name: 'Changed files', exact: true });
+      const changedFiles = requestDetails.getByRole('tab', { name: /^Files changed/ });
+      const conversation = requestDetails.getByRole('tab', { name: /^Conversation/ });
+      const commits = requestDetails.getByRole('tab', { name: /^Commits/ });
+      const ci = requestDetails.getByRole('tab', { name: /^Checks/ });
       treeUnavailable = true;
       const readsBeforeDetail = patchReads;
+      const comparesBeforeDetail = compareReads;
+      const checksBeforeDetail = checkReads;
       const listRequestsBeforeDetail = codeupListRequests;
       await openReview.press('Enter');
-      await requestDetails.getByRole('heading', { name: 'Make worktree search faster', exact: true }).waitFor();
+      await requestDetails.getByRole('heading', { name: 'Make worktree search faster #7', exact: true }).waitFor();
+      await codeupHeading.waitFor({ state: 'hidden' });
       await mergeRequests.waitFor({ state: 'hidden' });
       assert.equal(await page.getByRole('group', { name: 'Merge request filter', exact: true }).count(), 0);
       assert.equal(await codeupLink.getAttribute('aria-current'), 'page');
       assert.equal(await backToRequests.evaluate(el => document.activeElement === el), true);
       assert.equal(await requestDetails.getByRole('link', { name: 'Open in Codeup', exact: true }).getAttribute('href'), providerUrl);
+      await requestDetails.getByRole('heading', { name: 'Summary', exact: true }).waitFor();
       await page.getByText('Reuse the worktree index across searches.').waitFor();
-      await page.getByText('Approved', { exact: true }).waitFor();
+      await requestDetails.getByRole('img', { name: 'Approved', exact: true }).waitFor();
+      await requestDetails.getByText('renamed projects', { exact: true }).waitFor();
+      await requestDetails.getByText('src/worktree/search.ts:29', { exact: true }).waitFor();
+      assert.equal(await requestDetails.getByText('Draft should not be published.').count(), 0);
       await page.getByText('1 unresolved', { exact: true }).waitFor();
-      assert.equal(await changedFiles.getAttribute('aria-expanded'), 'false');
+      assert.equal(await conversation.getAttribute('aria-selected'), 'true');
+      assert.equal(await changedFiles.getAttribute('aria-selected'), 'false');
       assert.equal(patchReads, readsBeforeDetail);
+      assert.equal(compareReads, comparesBeforeDetail);
+      assert.equal(checkReads, checksBeforeDetail);
+      await page.screenshot({ path: join(output, 'codeup-conversation-desktop.png') });
       await changedFiles.click();
-      await page.getByText('Could not reach Codeup. Try again.').waitFor();
+      const filesPanel = requestDetails.getByRole('tabpanel', { name: /^Files changed/ });
+      await filesPanel.getByRole('alert').getByText('Could not reach Codeup. Try again.').waitFor();
       assert.equal(patchReads, readsBeforeDetail + 1);
       treeUnavailable = false;
-      await page.getByRole('button', { name: 'Retry', exact: true }).click();
-      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
-      await page.getByText('2 changed files', { exact: true }).waitFor();
+      await filesPanel.getByRole('button', { name: 'Retry', exact: true }).click();
+      const sourceFile = requestDetails.getByRole('region', { name: 'src/worktree/search.ts', exact: true });
+      const addedLine = sourceFile.locator('[data-diff-line="added"]').getByText('const entries = index.get(root) ?? scanWorktree(root);', { exact: true });
+      await addedLine.waitFor();
+      await sourceFile.getByText('@@ -17,5 +17,6 @@', { exact: true }).waitFor();
+      await requestDetails.getByText('2 files changed', { exact: true }).waitFor();
       assert.equal(patchReads, readsBeforeDetail + 2);
-      await changedFiles.click();
-      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor({ state: 'hidden' });
-      await changedFiles.click();
-      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
+      assert.equal(compareReads, comparesBeforeDetail + 2);
+      const changedTree = requestDetails.getByRole('navigation', { name: 'Changed files', exact: true });
+      const treeFilter = changedTree.getByRole('searchbox', { name: 'Filter changed files' });
+      const renamedPath = changedTree.getByRole('button', { name: worktreeTest, exact: true });
+      const renamedFile = requestDetails.getByRole('region', { name: worktreeTest, exact: true });
+      const diffHeader = renamedFile.getByRole('button');
+      await page.screenshot({ path: join(output, 'codeup-diff-desktop.png') });
+      await diffHeader.click();
+      assert.equal(await diffHeader.getAttribute('aria-expanded'), 'false');
+      await treeFilter.fill('renamed-projects');
+      assert.equal(await changedTree.getByRole('button', { name: 'src/worktree/search.ts', exact: true }).count(), 0);
+      await renamedPath.click();
+      assert.equal(await diffHeader.getAttribute('aria-expanded'), 'true');
+      assert.equal(await diffHeader.evaluate(el => document.activeElement === el), true);
+      await requestDetails.getByRole('button', { name: 'Split', exact: true }).click();
+      assert.equal(await sourceFile.locator('.yard-source-change-patch').getAttribute('data-split'), 'true');
+      await treeFilter.fill('');
+      await requestDetails.getByRole('button', { name: 'Unified', exact: true }).click();
+      assert.deepEqual(await addedLine.locator('..').locator('.yard-source-diff-number').allTextContents(), ['', '20']);
+      await changedFiles.press('Home');
+      await addedLine.waitFor({ state: 'hidden' });
+      assert.equal(await conversation.evaluate(el => document.activeElement === el), true);
+      await conversation.press('ArrowRight');
+      await requestDetails.getByText('Cache worktree search results', { exact: true }).waitFor();
+      assert.equal(await commits.getAttribute('aria-selected'), 'true');
+      await page.screenshot({ path: join(output, 'codeup-commits-desktop.png') });
       assert.equal(patchReads, readsBeforeDetail + 2);
-      await page.screenshot({ path: join(output, 'codeup-desktop.png') });
+      await ci.click();
+      await requestDetails.getByText('Unit tests', { exact: true }).waitFor();
+      assert.equal(checkReads, checksBeforeDetail + 1);
+      await page.screenshot({ path: join(output, 'codeup-checks-desktop.png') });
+      await changedFiles.click();
+      await addedLine.waitFor();
+      assert.equal(compareReads, comparesBeforeDetail + 2);
       await backToRequests.press('Enter');
       await openReview.waitFor();
       await requestDetails.waitFor({ state: 'hidden' });
@@ -777,11 +869,14 @@ try {
       await requestDetails.getByText('This merge request is unavailable or your account cannot access it.').waitFor();
       assert.deepEqual((await (await fetch(app.url + '/api/codeup/status')).json()).state, 'connected');
       await backToRequests.click();
-      checks.push('Codeup overview starts no file reads; changed files load on demand and retry; repository denial leaves the connection usable');
+      checks.push('Codeup PR tabs render safe Markdown, published comments, commits, checks, and exact line diffs; comparison loads lazily with retry and file tree, line numbers and split mode work');
       await page.getByRole('button', { name: 'Next page', exact: true }).click();
       const pageTwoRequest = mergeRequests.getByRole('button', { name: 'Preview file attachments', exact: true });
       await pageTwoRequest.click();
       await requestDetails.getByText('Show attachments in the preview pane.', { exact: true }).waitFor();
+      await requestDetails.getByText('Remote image', { exact: true }).waitFor();
+      assert.equal(await requestDetails.getByRole('link', { name: 'Unsafe link' }).count(), 0);
+      assert.equal(await requestDetails.locator('img[src*="invalid.example"]').count(), 0);
       await backToRequests.click();
       await pageTwoRequest.waitFor();
       await page.getByText('Page 2', { exact: true }).waitFor();
@@ -815,9 +910,12 @@ try {
       await backToRequests.waitFor();
       assert.equal(await codeupPage.evaluate(el => el.scrollTop), 0);
       await changedFiles.click();
-      await page.getByText('src/worktree/search.ts', { exact: true }).waitFor();
+      await addedLine.waitFor();
       assert.equal(await codeupPage.evaluate(el => el.scrollWidth > el.clientWidth), false);
-      await page.screenshot({ path: join(output, 'codeup-mobile.png') });
+      await requestDetails.getByRole('button', { name: 'File tree', exact: true }).click();
+      await changedTree.waitFor({ state: 'hidden' });
+      await addedLine.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(output, 'codeup-diff-mobile.png') });
       await backToRequests.click();
       assert.equal(await codeupPage.evaluate(el => el.scrollTop), listTop);
       checks.push('Narrow Codeup details fit without horizontal scrolling and restore the list scroll position');

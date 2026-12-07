@@ -10,6 +10,8 @@ HTTPS proxy; anyone with access to the same instance can view its integrations.
    with two read-only permissions: **Organization Management / Users** and
    **Code Management / Merge Requests**. The Users permission identifies the
    token owner; the Merge Requests permission lists requests in the organization.
+   Enable **Code Management / Code Comparison** (read-only) to read commits
+   and line-by-line changes.
 3. In Yard, open **Settings / Integrations / Codeup**. Enter the organization
    ID and token, then select **Connect Codeup**. No Yard application registration
    or CLI login is needed.
@@ -20,12 +22,17 @@ token can see across the organization, including open, merged and closed
 requests. Pick a status to narrow the list. **Needs my review** shows open
 requests assigned to you, excluding drafts and requests you have already
 reviewed. **Opened by me** shows open requests you authored, including drafts.
-Select a request title to open its detail screen with the description, reviewer
-decisions, merge checks, and comment counts. **Back to merge requests** restores
-the same filters, page, and scroll position. Select **Changed files** to load
-the comparison between the latest available target and source versions. Yard
-shows line counts for up to 200 files. Select **Open in Codeup** for the full
-diff, comment threads, approval, or merging.
+Select a request title to open its review page. **Conversation** shows the
+rendered description, published comments, and reviewers. **Commits** and
+**Checks** show the commits and CI results for the request. **Files changed**
+has a searchable file tree and supports unified and split diffs. Comparisons
+use the request's recorded target and source commits, even after the source
+branch is deleted. **Back to merge requests** restores the filters, page, and
+scroll position.
+
+Yard lists up to 200 files. It keeps the file list and counts when Codeup does
+not return a comparison, and skips inline diffs for binary or large changes.
+Use **Open in Codeup** to see the rest, post comments, approve, or merge.
 
 Yard reuses a successful list page and its filters for up to 20 seconds.
 Use **Refresh merge requests** to fetch the current list immediately.

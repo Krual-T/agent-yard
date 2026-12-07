@@ -713,6 +713,8 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-diff-cell code { min-width: 0; padding-inline: 8px; overflow-x: auto; white-space: pre; }
 .yard-source-change-patch[data-wrap="true"] code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .yard-source-diff-number { flex: none; width: 3.4em; padding-inline-end: 6px; color: var(--color-text-tertiary); text-align: end; user-select: none; }
+.yard-source-diff-marker { width: 1ch; flex: none; margin-inline-start: 4px; user-select: none; white-space: pre; }
+.yard-source-diff-hunk { padding-inline: 12px; color: var(--color-text-secondary); background: color-mix(in srgb, var(--app-color-text-accent, #0969da) 10%, transparent); }
 .yard-source-change-patch [data-diff-line="added"] { background: color-mix(in srgb, var(--color-text-success, #008a41) 12%, transparent); }
 .yard-source-change-patch [data-diff-line="removed"] { background: color-mix(in srgb, var(--color-text-danger, #d9212b) 12%, transparent); }
 .yard-source-change-patch [data-diff-line="added"] { border-inline-start-color: var(--color-text-success, #008a41); }

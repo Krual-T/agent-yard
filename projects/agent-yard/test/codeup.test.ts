@@ -13,32 +13,66 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
   const stored = join(dataDir, 'codeup-connection.json');
   let calls = 0, now = 0, holdList = false;
   let resultStatus = 200;
-  let changeStatus = 200, withTarget = true;
+  let changeStatus = 200, compareStatus = 200, withTarget = true, bigComparison = false;
+  const baseCommit = 'a'.repeat(40), headCommit = 'b'.repeat(40);
+  const oldBlob = 'c'.repeat(40), newBlob = 'd'.repeat(40);
+  const patch = '--- a/old.ts\n+++ b/new.ts\n@@ -1 +1 @@\n-old\n+new\n';
   const provider: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
     const token = new Headers(init?.headers).get('x-yunxiao-token');
     calls++;
     assert.equal(url.origin, 'https://openapi-rdc.aliyuncs.com');
-    assert.equal(init?.method ?? 'GET', 'GET');
     assert.equal(init?.redirect, 'error');
     if (token !== 'pt-fixture') return Response.json({ error: token }, { status: 401 });
     if (url.pathname === '/oapi/v1/platform/user') return Response.json({ id: 'codeup-test-user', name: 'Test Account', email: 'private@example.com' });
     const detail = '/oapi/v1/codeup/organizations/test-organization/repositories/3/changeRequests/37';
+    assert.equal(init?.method ?? 'GET', url.pathname === detail + '/comments/list' ? 'POST' : 'GET');
+    if (url.pathname.endsWith('/3/compares')) {
+      assert.deepEqual(Object.fromEntries(url.searchParams), { from: baseCommit, to: headCommit, straight: 'false' });
+      if (compareStatus !== 200) return new Response(null, { status: compareStatus });
+      if (bigComparison) return new Response('z'.repeat(4 * 1024 * 1024 + 1));
+      return Response.json({ commits: [
+        { id: headCommit, title: 'Fix shortcuts', authorName: 'Anna', authoredDate: '2026-12-04T08:01:00Z',
+          webUrl: 'https://codeup.aliyun.com/test-organization/yard/commit/' + headCommit, authorEmail: 'private@example.com' },
+      ], diffs: [
+        { oldPath: 'old.ts', newPath: 'new.ts', oldId: oldBlob, newId: newBlob, diff: patch },
+        { oldPath: 'src/conflict.ts', newPath: 'src/conflict.ts', oldId: oldBlob, newId: 'e'.repeat(40), diff: patch },
+        { oldPath: 'image.png', newPath: '/dev/null', isBinary: true, diff: patch },
+      ] });
+    }
     if (url.pathname.startsWith(detail)) {
       if (changeStatus !== 200) return new Response(null, { status: changeStatus });
       if (url.pathname === detail) return Response.json({ title: 'Improve keyboard shortcuts', description: 'Explain what changed.',
         status: 'UNDER_REVIEW', conflictCheckStatus: 'NO_CONFLICT', allRequirementsPass: false, totalCommentCount: 3, unResolvedCommentCount: 1,
         reviewers: [{ name: 'Anna', reviewOpinionStatus: 'PASS', email: 'private@example.com' }, { name: 'Sean', hasReviewed: false }] });
+      if (url.pathname === detail + '/comments/list') {
+        assert.deepEqual(JSON.parse(String(init?.body)), { state: 'OPENED' });
+        return Response.json([
+          { comment_biz_id: '1', state: 'OPENED', content: 'Nice change.', author: { name: 'Anna', email: 'private@example.com' },
+            comment_time: '2026-12-04T09:01:00Z', filePath: 'new.ts', line_number: 4, child_comments_list: [
+              { comment_biz_id: '2', state: 'OPENED', content: 'Thanks!', author: { name: 'Sean' }, comment_time: '2026-12-04T09:05:00Z' },
+            ] },
+          { comment_biz_id: '3', state: 'DRAFT', content: 'Unpublished.' },
+          { comment_biz_id: '4', state: 'OPENED', content: 'Deleted.', is_deleted: true },
+        ]);
+      }
       if (url.pathname === detail + '/diffs/patches') return Response.json([
-        { relatedMergeItemType: 'MERGE_SOURCE', versionNo: 3, patchSetBizId: 'source-3' },
-        { relatedMergeItemType: 'MERGE_SOURCE', versionNo: 2, patchSetBizId: 'source-2' },
-        ...(withTarget ? [{ relatedMergeItemType: 'MERGE_TARGET', versionNo: 1, patchSetBizId: 'target-1' }] : []),
+        { relatedMergeItemType: 'MERGE_SOURCE', versionNo: 3, patchSetBizId: 'source-3', commitId: headCommit },
+        { relatedMergeItemType: 'MERGE_SOURCE', versionNo: 2, patchSetBizId: 'source-2', commitId: '0'.repeat(40) },
+        ...(withTarget ? [{ relatedMergeItemType: 'MERGE_TARGET', versionNo: 1, patchSetBizId: 'target-1', commitId: baseCommit }] : []),
       ]);
+      if (url.pathname === detail + '/ciCheckList') {
+        assert.deepEqual(Object.fromEntries(url.searchParams), { patchSetBizId: 'source-3' });
+        return Response.json({ status: 'PASS', item_count: 2, check_list: [
+          { task_name: 'Unit tests', state: 'PASS', required: true, build_url: 'https://flow.aliyun.com/build/42' },
+        ], commit_statuses: [{ context: 'lint', state: 'success', target_url: 'javascript:alert(1)' }] });
+      }
       assert.equal(url.pathname, detail + '/diffs/changeTree');
       assert.deepEqual(Object.fromEntries(url.searchParams), { fromPatchSetId: 'target-1', toPatchSetId: 'source-3' });
-      return Response.json({ count: 2, totalAddLines: 7, totalDelLines: 1, changedTreeItems: [
-        { oldPath: 'old.ts', newPath: 'new.ts', renamedFile: 'true', addLines: 7, delLines: 1 },
+      return Response.json({ count: 3, totalAddLines: 2, totalDelLines: 2, changedTreeItems: [
+        { oldPath: 'old.ts', newPath: 'new.ts', oldObjectId: oldBlob, newObjectId: newBlob, renamedFile: 'true', addLines: 1, delLines: 1 },
         { oldPath: 'image.png', newPath: '/dev/null', deletedFile: 'true', isBinary: true },
+        { oldPath: 'src/conflict.ts', newPath: 'src/conflict.ts', oldObjectId: oldBlob, newObjectId: newBlob, addLines: 1, delLines: 1 },
       ] });
     }
     assert.equal(url.pathname, '/oapi/v1/codeup/organizations/test-organization/changeRequests');
@@ -158,11 +192,31 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
   assert.equal(detail.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await detail.json(), { description: 'Explain what changed.', status: 'UNDER_REVIEW',
     conflictStatus: 'NO_CONFLICT', requirementsPass: false, reviewers: [{ name: 'Anna', status: 'approved' }, { name: 'Sean', status: 'pending' }],
-    totalComments: 3, unresolvedComments: 1 });
-  assert.deepEqual(await (await request('change/files?id=3:37')).json(), { comparison: { total: 2, additions: 7, deletions: 1, files: [
-    { path: 'new.ts', previousPath: 'old.ts', kind: 'renamed', binary: false, additions: 7, deletions: 1 },
+    totalComments: 3, unresolvedComments: 1, comments: [
+      { id: '1', author: 'Anna', date: '2026-12-04T09:01:00Z', content: 'Nice change.', location: 'new.ts:4' },
+      { id: '2', author: 'Sean', date: '2026-12-04T09:05:00Z', content: 'Thanks!' },
+    ] });
+  const compared = await (await request('change/files?id=3:37')).json();
+  assert.deepEqual(compared, { comparison: { total: 3, additions: 2, deletions: 2, files: [
+    { path: 'new.ts', previousPath: 'old.ts', kind: 'renamed', binary: false, additions: 1, deletions: 1, patch },
     { path: 'image.png', kind: 'deleted', binary: true },
-  ] } });
+    { path: 'src/conflict.ts', kind: 'modified', binary: false, additions: 1, deletions: 1 },
+  ] }, commits: [{ id: headCommit, title: 'Fix shortcuts', author: 'Anna', date: '2026-12-04T08:01:00Z',
+    url: 'https://codeup.aliyun.com/test-organization/yard/commit/' + headCommit }], commitCount: 1 });
+  assert.deepEqual(await (await request('change/checks?id=3:37')).json(), { total: 2, status: 'PASS', items: [
+    { name: 'Unit tests', status: 'PASS', required: true, url: 'https://flow.aliyun.com/build/42' },
+    { name: 'lint', status: 'success', required: false },
+  ] });
+  compareStatus = 403;
+  const denied = await (await request('change/files?id=3:37')).json();
+  assert.equal(denied.compareError, 'permission');
+  assert.equal(denied.comparison.files.length, 3);
+  assert.equal(denied.comparison.files[0].patch, undefined);
+  assert.deepEqual(await (await request('status')).json(), connected);
+  compareStatus = 200;
+  bigComparison = true;
+  assert.equal((await (await request('change/files?id=3:37')).json()).compareError, 'unavailable');
+  bigComparison = false;
   withTarget = false;
   assert.deepEqual(await (await request('change/files?id=3:37')).json(), { comparison: null });
   changeStatus = 403;
