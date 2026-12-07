@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻业务平台与师兄历史交付
-description: 3090 二值 GPU 闭环已运行；三套 MAE 拟用 model_ids 目录，师兄 API 仅参考，MQ 按 v3 文档核对，后端迁移 uv
+description: 二值 GPU 闭环已验证；首轮先出 API 与异步任务设计，模型目录按 MLflow，真实 MQ 按 v3 联调
 tags: [cyanobacteria, delivery, fastapi, taskiq, area-estimation]
 status: draft
 sources:
@@ -30,6 +30,10 @@ sources:
 本人建立了 **HHU Qi Lab** 组织，`Krual-T` 为所有者。[蓝藻业务平台的私有仓库](https://github.com/HHU-Qi-Lab/cyanobacteria-platform)已迁入组织；3090 的 `origin` 已更新并验证可拉取，`main` 仍是 `908aca5`。已核对上库历史，真实原图、模型权重、凭据和原始交付包留在 3090。
 
 [PR #1](https://github.com/HHU-Qi-Lab/cyanobacteria-platform/pull/1) 接入 GitHub 托管 CI 和私有 GHCR 发布。首轮 PR 已通过后端测试、Compose 配置校验和业务镜像构建。合入 `main` 后才会发布镜像；3090 在本地按确认的摘要更新 API 与 worker，模型权重继续只读挂载。合并、私有镜像拉取和 GPU 实图及回滚演练均待进行。组织暂用 GitHub Free，私有 `main` 没有强制 PR 审核。
+
+## 首轮设计协作（2026-12-07）
+
+[协作启动会](delivery/platform-kickoff-20261207.md)明确先梳理需求和后端设计，前端先用于演示和自测，按 12 月底目标倒排。建议孔星雨负责 API 与结果契约、杜欣宇负责任务状态与异步执行；个人分工、初稿时间及对接未决事项仍待少坤确认，详见会议页。河海项目飞书协作使用本机 `hhu-lab` 配置（读取本人资源时显式指定 `--profile hhu-lab --as user`），不切换本机默认的 `fayu` 配置。
 
 ## 当前恢复入口
 
