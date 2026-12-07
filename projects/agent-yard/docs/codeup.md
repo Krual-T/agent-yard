@@ -20,11 +20,12 @@ token can see across the organization, including open, merged and closed
 requests. Pick a status to narrow the list. **Needs my review** shows open
 requests assigned to you, excluding drafts and requests you have already
 reviewed. **Opened by me** shows open requests you authored, including drafts.
-Select a request title to see its description, reviewer decisions, merge
-checks, and comment counts. Select **Changed files** to load the comparison
-between the latest available target and source versions. Yard shows line
-counts for up to 200 files. Use the external-link button to open Codeup for
-the full diff, comment threads, approval, or merging.
+Select a request title to open its detail screen with the description, reviewer
+decisions, merge checks, and comment counts. **Back to merge requests** restores
+the same filters, page, and scroll position. Select **Changed files** to load
+the comparison between the latest available target and source versions. Yard
+shows line counts for up to 200 files. Select **Open in Codeup** for the full
+diff, comment threads, approval, or merging.
 
 Yard reuses a successful list page and its filters for up to 20 seconds.
 Use **Refresh merge requests** to fetch the current list immediately.
