@@ -32,6 +32,14 @@ sources:
     resource: conversation://codex/01a1cedb-a43f-7c63-bf7e-d59a14e8dc17
     author: human:tang-shaokun
     title: 修订直接依据审读记录或用户反馈，在开发机原目录修改
+  - id: special-report-intent-trim-20261112
+    resource: conversation://codex/01a1cab0-1892-7bf2-a3af-b6d617450411
+    author: human:tang-shaokun
+    title: 删除专报三个意图字段和旧neican_brief，数据库不动，当前无人使用写作模块
+  - id: special-report-intent-validation-20261112
+    resource: conversation://codex/01a1cab0-1892-7bf2-a3af-b6d617450411
+    author: process:codex
+    title: 专报Schema精简、六体裁注册及前后端相关验证
   - id: writing-skill-cleanup-20261111
     resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs/datgs-backend?ref=14745ee4567ea2eece39e59150994faa248ab1dc
     author: process:codex
@@ -77,22 +85,33 @@ sources:
 - 修改已落到开发机原目录 `/home/tsk/projects/datgs/datgs-backend`，分支 `develop@6f77d7c2`。皮书与通用修订 Prompt、主控交接及审读阶段提示已对齐：主控读取记录，有待办就派发修订，无待办直接提交；修订角色只修改 `草稿/文章.md`。保留一次审验、至多一次返修及用户反馈候选逐项决定机制。皮书修订 Skill 与当前开发文档同步；代码未暂存、提交、推送或重启服务，原有修改与暂存内容保留。
 - 117项相关测试通过，最终交接措辞调整后定向1项通过。当前配置模型 `deepseek-v4-pro-0813` 的5个受控场景均通过：直接处理记录中的两条意见、自然语言反馈、开放批注、主控有待办派发、无待办直接提交。回放中主控曾额外要求勾选审读记录，阶段交接据此明确唯一可改正文文件。模型验证使用合成材料与隔离文件工具，本轮没有执行完整业务任务或数据库正文版本链路。
 
+## 专报意图精简与旧体裁移除（2026-11-12）
+
+- 本人要求从专报写作意图中删除“成果类型”“核心决策问题”“期望决策动作”，随后明确移除旧体裁 `neican_brief`。当前四个专报体裁共用 `SpecialReportWritingIntentArtifact`，保留研究对象与问题、报送对象、研究任务、时间关系和补充要求五项。研究任务及时间关系的嵌套合同保持原样。
+- 旧体裁已从后端注册、Skill 映射、意图映射以及前端类型、默认值白名单移除；当前六体裁为通用长文、皮书文章、对策建议、比较分析、形势研判、产业研究。原 `NeicanBrief*` 共享类型改为 `SpecialReport*`，没有增加研究任务类别。
+- 本人在11月12日明确当前无人使用写作模块，数据库没有必要改动。本轮仅只读核查数据库，保留原数据；历史任务兼容扩展未实施。该使用状态以本次说明日期为准。
+- 修改仍在开发机原目录供检查：后端 `/home/tsk/projects/datgs/datgs-backend` 的 `develop@6f77d7c2`，前端 `/home/tsk/projects/datgs/datgs-frontend` 的部署快照 `60a8d1b7`（detached HEAD）。未暂存、提交、推送、构建或重启服务，已有暂存及环境文件保留。
+- 后端10个相关测试文件共191个不同用例通过：首轮187通过、4项因本轮误改HTTP 422常量触发弃用警告而失败，恢复原常量后定向5项通过，其中4项为原失败用例。前端4组相关测试95项通过；`typecheck:write` 当前有42条诊断，没有命中本轮修改文件，未逐条对照基线。没有运行真实模型成文回归。临时备份与测试日志已按本人要求删除。
+- 关于两个研究字段，助手的分析是：研究对象与问题保存具体对象、范围及待回答的问题，研究任务把这些问题归纳为主要和辅助研究类别。建议后者由系统从前者提炼，减少用户重复填写；这项建议尚未落实为字段或交互修改。
+
 ## 通用写作意图迁移讨论（2026-11-11）
 
 - 汤少坤要求从此前重点优化的皮书 `写作意图.json` Schema 出发，逐项判断可迁移到通用写作的设计，再讨论 planner 等子智能体的 Prompt。
 - 本人明确通用写作均独立成篇，通用 Schema 不引入“篇章角色”；皮书的篇章分工按其专属场景处理。
 - 本人同意修改通用 Schema：成果用途保留必填，“成果类型”收窄并更名为“文章体裁”，未指定时允许 `null` 或省略。交付情境沿用皮书的定义，一并记录发布主体、主要读者及发布或使用场景；完整合同共七项，另外四项为研究对象与问题、研究任务、时间关系和补充要求。
-- 修改最初形成 Schema 提交 `a4f0fca5` 和[后端 PR1056](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1056)。随后本人要求通过 VS Code 查看原项目、直接修改 `develop`；两项原提交已快进到开发机 `/home/tsk/projects/datgs/datgs-backend` 的本地 `develop`，并在同一原目录提交 Skill 清理 `14745ee4`。当前本地相对 `origin/develop@6f77d7c2` 共三项提交，尚未推送或重启服务；PR1056 实读仍为 `UNDER_REVIEW`，目标 `develop`。Schema 位于 `app/modules/agent/applications/write/schemas.py:115`，类名为 `GeneralLongFormWritingIntentArtifact`；`写作意图.json` 是运行产物，没有同名独立 Schema 文件。原地修改约定见[开发流程](development-workflow.md#prompt-原地修改)。
+- 业务代码实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend`，分支 `develop`。修改最初形成 Schema 提交 `a4f0fca5`、附件样例提交 `29812111` 和 Skill 清理提交 `14745ee4`。随后本人要求“取消提交，我要检查”；已在开发机原目录撤销这三项提交，`develop` 的 HEAD 回到原基线 `6f77d7c2`，全部修改和删除以未暂存工作区差异保留，新增资源和配套测试保持未跟踪，原目录四份已有 Prompt 改动保持原样。待本人检查完成再提交，不自动推送或重启服务。此前的[后端 PR1056](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1056) 未在本次操作中修改。Schema 位于 `app/modules/agent/applications/write/schemas.py:115`，类名为 `GeneralLongFormWritingIntentArtifact`；`写作意图.json` 是运行产物，没有同名独立 Schema 文件。本机 LifeKernel 保存协作规则、项目记录和审阅报告；原地修改约定见[开发流程](development-workflow.md#prompt-原地修改)。
 - 本轮相关单元测试 51 项与意图阶段集成用例 5 项通过，正常 pre-commit 门禁通过。另以独立提交 `29812111` 修正基线 DOCX 测试样例的四处私有成员访问，原嵌套内容控件用例 1 项通过；解析实现与断言保持原样。未运行真实模型生成回归。
-- 对策建议、比较分析、形势研判、产业研究的 Schema 仍在讨论，当前代码继续复用旧专报意图合同。本人指出四类已经是具体体裁；助手据此撤回直接照搬通用七字段的建议，建议四类不重复收集“文章体裁”，围绕具体任务逐项敲定其余字段、描述和必填性。该建议尚未落实为四类代码修改，具体事前判断及修正见[讨论记录](../lifekernel-pre-question-judgments.md#2026-11-11--datgs-新增四体裁的写作意图边界)。
+- 11月11日讨论时，对策建议、比较分析、形势研判、产业研究仍复用旧专报意图合同。本人指出四类已经是具体体裁；助手据此撤回直接照搬通用七字段的建议，建议四类不重复收集“文章体裁”，围绕具体任务逐项敲定其余字段、描述和必填性。11月12日已按上节所述精简为五字段；原讨论的事前判断及修正见[讨论记录](../lifekernel-pre-question-judgments.md#2026-11-11--datgs-新增四体裁的写作意图边界)。
 
 ### 写作 Skill 清理与审阅入口
 
-本人要求删除 Write 体裁 Skill 中除 `pishu-report-writing` 外的六个包，已在上述原目录完成：`general-content-blueprint`、`general-writing`、`general-writing-review`、`special-report-judgement`、`special-report-review`、`special-report-writing`。同步移除 Write 和 Chat 的挂载与资源引用；公共可见字数脚本迁至已有 harness 工具目录，继续支持皮书及 Chat 的 `check_markdown_length`。Chat 的报送版交付改为通过已有 Bash 编写临时脚本，尚未做真实模型执行回归。本轮稳定版本的相关测试共 89 项通过，正常提交门禁通过；原目录已有四份通用调研、方案、证据评估 Prompt 的未提交改动原样保留。
+本人最初要求 Write 体裁 Skill 只保留皮书；查看 GZ 改动后，进一步要求恢复仍被使用的 Skill 并迁至 Chat。最终范围为：删除未挂载使用的 `general-content-blueprint`、`general-writing`、`general-writing-review`、`special-report-judgement`、`special-report-review`；将仍被 Chat 消费的 `special-report-writing` 原样迁至 `app/modules/agent/applications/chat/skills/special-report-writing/`。Write 的体裁映射与角色候选仍只保留 `pishu-report-writing`，不重新挂载专报包。
+
+`gz_survey` 属于 Chat，主控位于 `chat/assistants/main/gz_survey/`，子角色位于 `chat/assistants/subagent/gz_survey/`。Chat 专业版、政研、调查及 GZ 等现用消费者的 21 份定义和 Prompt 已恢复原文；迁移包 11 文件、Skill ID、中文公开名、双语资源和两个固定脚本均沿用原版本。公共 `check_markdown_length` 恢复通过原 Skill ID 使用包内计数脚本，报送版继续调用原固定转换脚本；此前临时编写脚本的改动已撤回。16 个相关测试入口共 101 项通过，四份已有通用 Prompt 改动经原 diff 比对保持原样；本轮未提交、未推送、未重启服务，未运行真实模型写作质量回归。
 
 Git 历史核对：六个简版均由 `LeonLiu2020` 于 2026-07-24 登记引入，提交 `e2782e6e`；专报完整规则于 07-31 由陈泽在 `5637ec14` 引入旧 `neican-report-writing`，09-08 经 `66a4aad3` 合入现包。保留的皮书包于 09-01 由 `Shaokun.Tang` 在 `3d976ece` 引入。人员为 Git 登记作者；双语化和目录迁移日期另计。逐包历史及可核对的提交证据保存在 [Skill 历史报告](../../../tmp/writing-prompt-diff-20261111/skill-history-review.md)及相邻 JSON 中。
 
-基线 `6f77d7c2` 至当前提交的 76 文件审阅快照已生成 [HTML Diff](../../../tmp/writing-prompt-diff-20261111/current-changes.html)，含原行号、现行号、完整源码快照及原始 diff；其中不包含上述四份已有改动。该 HTML、原始 diff 和历史报告也放在开发机工作区的 `.dev/writing-skill-cleanup-20261111/`。
+基线 `6f77d7c2` 至当前未提交工作区的 [HTML Diff](../../../tmp/writing-prompt-diff-20261111/current-changes.html) 包含迁至 Chat 的新资源、原行号、现行号、源码快照及原始 diff；其中不包含上述四份已有改动。可直接在开发机 VS Code 的源代码管理中审阅。该 HTML、原始 diff 和历史报告也放在开发机工作区的 `.dev/writing-skill-cleanup-20261111/`，本次迁移的事前用例和实际日志分别为同目录 `chat-migration-validation.md`、`chat-migration-tests.log`。
 
 已按清理要求回收 6 个无用工作树：开发机后端 `general-writing-intent`、`zhuanbao-writing-teams`，前端 `zhuanbao-writing-genres`；本机 LifeKernel 的 `cyanobacteria-sample-inventory`、`wiki-maintenance`、`writing-schema-discussion`。分支和提交保留，原 Schema 工作树日志已转存；其余 12 个因未交付改动、运行占用或资料归属待核对而保留，详见[盘点与回收记录](../../../tmp/writing-prompt-diff-20261111/worktree-inventory.md)。
 
