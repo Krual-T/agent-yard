@@ -59,8 +59,7 @@ sources:
 - FastAPI Users 数据库会话 + Secure/HttpOnly/SameSite=Strict Cookie，8 小时有效；退出撤销当前会话，改密撤销全部会话。密码由 pwdlib 用 Argon2id 哈希；会话令牌数据库仅存 SHA-256 摘要。未采用 JWT 登录。
 - SQLAlchemy/SQLite 保存用户、会话、Key 和审计；SQLAdmin 提供只读审计页，复用管理员鉴权。starlette-csrf 加 Origin 校验保护后台，limits 提供限流。
 - Key 为高熵随机值，校验查摘要；可恢复副本用 cryptography.Fernet 加密。查看与撤销要求再次验证管理员密码。主密钥在独立 secrets.json，目录 0700、文件 0600，不进入 Git。
-- 本机独立代码仓库：`/home/Shaokun.Tang/Projects/LifeKernel/projects/fayu/paddleocr-gateway`；不并入 LifeKernel Git。
-- 远端代码：`/root/autodl-tmp/paddleocr-gateway`，独立 Python 3.12 `.venv`；运行数据：`/root/autodl-tmp/paddleocr-gateway-data`。部署说明见代码仓库 README.md。
+- 远端代码：`/root/autodl-tmp/paddleocr-gateway`（已直接部署并演进至此目录，含 `hps/` 与异步任务代码；原本地 2026-09-24 初版 Git 副本 `projects/fayu/paddleocr-gateway` 已于 2026-12-08 按本人确认清理），独立 Python 3.12 `.venv`；运行数据：`/root/autodl-tmp/paddleocr-gateway-data`。部署说明见远端代码目录 README.md。
 - 管理员账号：`admin@fayu.local`。初始随机密码在本机受限文件 `/home/Shaokun.Tang/.local/share/lifekernel/credentials/fayu-paddleocr-admin.txt`；服务器数据目录有 bootstrap-credentials.txt。首次登录强制修改，改密后初始密码失效。Wiki 只记录位置，不保存凭据。
 - 每个 Key 30 次/分钟，GPU 同时 1 个请求，超限返回 429；请求体 48 MiB、读取上游超时 300 秒。必须保持单 worker，不能直接多进程扩容内存限流器。
 

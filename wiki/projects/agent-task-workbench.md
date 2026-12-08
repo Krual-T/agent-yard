@@ -264,7 +264,7 @@ generated:
 
 # Agent Yard
 
-2026-12-04，本人将产品名改为 **Agent Yard**，源码目录同步改为 `projects/agent-yard/`，此前曾用 Codex Yard 和 AgentWorkbench。正式实例的数据目录由 `AGENTS_DATA_DIR` 指定，沿用 `projects/agents-workbench/.local/`。
+2026-12-04，本人将产品名改为 **Agent Yard**，源码目录同步改为 `projects/agent-yard/`，此前曾用 Codex Yard 和 AgentWorkbench。2026-12-08 已完成运行数据收敛，正式实例的 `AGENTS_DATA_DIR` 迁至 `projects/agent-yard/.local/data/`，并移除历史目录 `projects/agents-workbench/`、`projects/agents-workbench-prototype/` 及 `codex-yard` 软链。
 
 **产品基本定位（2026-11-08本人明确）：Yard 独立运行，即使未安装或已关闭 Codex App，也能正常使用已支持的能力。** 本人在请求接入插件系统与 Computer Use 时，要求将此定位写入 Yard 的 README 和 AGENTS。该要求适用于功能所需的运行时与宿主服务，后续接入按无 App 环境验收；Codex CLI、模型提供方和具体功能明确列出的系统依赖仍需准备。产品与开发约定分别见[README](../../projects/agent-yard/README.zh-CN.md)和[模块AGENTS](../../projects/agent-yard/AGENTS.md)。
 
