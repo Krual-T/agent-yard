@@ -77,7 +77,7 @@ HLD 解释边界、职责、协作策略和关键取舍；LLD 明确操作语义
 
 ### 5. 独立审阅与修订
 
-审阅角色的唯一行为定义是 [technical_design_reviewer](../../../../.codex/agents/technical_design_reviewer.toml) 中的 `developer_instructions`；`agents/openai.yaml` 只是本 Skill 的 UI 元数据，不是子 agent 配置。
+审阅角色以当前工作区配置的独立只读审阅角色（如 `.codex/agents/technical_design_reviewer.toml` 中的 `developer_instructions`）为准；若工作区未配置，直接按下方协议向独立子 agent 传递只读审阅要求。`agents/openai.yaml` 只是本 Skill 的 UI 元数据，不是子 agent 配置。
 
 1. 保存可读取的文档快照，或向子 agent 提供完整待审文本；审阅期间主 agent 不同时修改该快照。
 2. 若当前宿主支持选择命名角色，调用 `technical_design_reviewer`。如果派生工具没有角色参数，读取上述 TOML，将 `developer_instructions` 原文与必要输入交给新的独立子 agent；如实说明这是协议委派，而非已验证原生角色加载。

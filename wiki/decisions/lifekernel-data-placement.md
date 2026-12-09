@@ -59,8 +59,9 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 | 正式日、周、月、年事实、分析及个人复盘内容 | `wiki/journal/` 管理完整正文，日目录为 `days/YYYY/MM/DD/`；有用的本人纠正、感受与决定保留陈述时间和会话来源 |
 | 每日原文、附件、被采用的提取稿、会议转写等补充原件及有用的历史回补证据 | 自控设备上的对象存储，Wiki 通过稳定引用访问；复盘正文不再复制一份进入对象存储 |
 | `data/` 中的业务数据，包括收藏数据、来源清单和仍有用途的队列 | 纳入对象存储；收藏采用 `data/favorites/<平台>/`，不加日期层，日期与覆盖信息保存在元数据中 |
-| `research/` 中的研究报告、分析与结论 | 按用途归入 `wiki/topics/`（复用知识）、`wiki/projects/`（设计与交付）或 `wiki/journal/`（过程），精读外部输入摘要进入 `wiki/sources/`；Wiki 保存正文和来源 |
-| 研究原文快照、附件、实验数据等依据 | 由 Wiki 页面引用，目标为对象存储 `data/wiki/<主题>/`；活跃实验代码继续按代码维护 |
+| 研究报告、分析、结论与技术交接笔记 | 统一进入 `wiki/`（`topics/`、`projects/`、`journal/`），精读外部输入摘要进入 `wiki/sources/`；需要单文件外发的副本放 `tmp/`。`research/` 与 `reports/` 已退役禁入 |
+| 研究原文快照、附件、大型/冻结实验证据包 | 由 Wiki 页面以版本 URI 引用，大件或历史冻结快照进对象存储 `data/wiki/<主题>/`；常翻阅的轻量文本与笔记直接留在 `wiki/`，本地实验留档按需留 `projects/lab/`（不入 Git） |
+| 演示视频、临时交互网页及一次性脚本工程（含做着玩的源码） | 一律放 `tmp/`（不入 Git）；值得长期复用的文字结论沉淀到 `wiki/` |
 | 旧周报仍有用的独有证据 | 归入 `data/legacy/weekly_log/<周>/`，只作历史回查，停止新增周报 raw |
 | 旧 `improvements/` 历史评估材料 | 本地目录已按本人要求删除；信源观察归 Wiki，保留的评估依据归 `data/wiki/lifekernel-evolution/`，其余退出长期资料库；去向与恢复位置见[归档记录](../projects/lifekernel/evidence-storage.md#improvements-清理) |
 
@@ -104,7 +105,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - Agent Yard 源码、测试、说明与运行必需的固定界面和工具适配器快照：`projects/agent-yard/`。2026-10-30 按本人要求迁回 LifeKernel 统一维护，独立仓库 `main` 历史随源码导入；模块 `.local/`、依赖、凭据与私人验收材料继续忽略。[维护位置决定](../projects/agent-task-workbench.md)
 - 项目级 Codex 配置、固定上游模型目录与 Jarvis 指令资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。实际指令固定为 `Jarvis.md`，由项目配置直接加载；`CHANGELOG.md` 记录变化，Git 保存精确历史，`baseline/` 保存注明来源的上游比较材料。维护约定见 [Jarvis 指令说明](../../.codex/model-instructions/README.md)，当前状态见 [Jarvis 演进记录](../projects/lifekernel/jarvis-assistant.md)。
 - 有明确消费者且不含密钥的共享配置，放在消费者所属模块并进入 Git；无消费者的配置直接删除，不为保留目录而保留。
-- 有持续用途的研究报告、分析和结论按用途进入 `wiki/topics/`、`wiki/projects/` 或 `wiki/journal/`；保留来源、适用日期与验证边界，不因迁移自动升级为已人工复核。`research/` 当前仍保存活跃实验代码和配套资料，原始资料的对象存储迁移另行筛选实施。
+- 有持续用途的笔记、研究报告、分析结论与交接说明统一进入 `wiki/topics/`、`wiki/projects/` 或 `wiki/journal/`；保留来源、适用日期与验证边界，不因迁移自动升级为已人工复核。原 `research/` 与 `reports/` 已于 2026-12-09 退役，目录清空后不再接收新文件。
 - 项目级技术设计审阅角色：`.codex/agents/technical_design_reviewer.toml`；只保存角色说明与只读设置，不保存运行会话或鉴权信息。
 - 飞书知识：`feishu/身份/`、`feishu/联系人/`、`feishu/群组/`。
 - 日、周、月、年的 OKF 事实、分析、本人复盘、索引和最终日志：`wiki/journal/`（包括历史周报最终事实、分析和简报）。原始证据不进入 Wiki。
@@ -162,7 +163,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - AnyDoc 安装迁入 XDG cache，DATGS Wiki 镜像迁入 XDG data，蓝藻论文导入暂存迁入对应 `projects/lab/` 目录。
 - 旧总控简报、运行日志、草稿、验证截图和一次性 DATGS Wiki 工作副本集中到 `tmp/legacy-lifekernel/`，明确为待清理材料，不再继续增长。
 - DSH 构建包迁入 `dsh-extensions/.artifacts/`；2026 年 9 月 8 日通过仓库安装器重写当前 Web profile，使其直接引用模块 artifact，随后删除兼容链接和 `.lifekernel/`。历史 DSH 切换备份改为引用备份自带的 `profile-artifacts/`，不再依赖项目目录。
-- 根目录 `output/` 中可长期审计的系统提示词重建稿迁入 `research/system-prompts/`，空的 ImageGen 输出目录随之删除；无项目消费者的 `config/mcporter.json` 直接删除，不迁入 `tmp/`。
+- 根目录 `output/` 中可长期审计的系统提示词重建稿当时先迁入 `research/system-prompts/`（该目录已于 2026-12-09 随 `research/` 一并拆解归并至 `wiki/` 与 RustFS），空的 ImageGen 输出目录随之删除；无项目消费者的 `config/mcporter.json` 直接删除，不迁入 `tmp/`。
 
 ### 2026 年 10 月 19 日：策略统一纳入 Wiki
 

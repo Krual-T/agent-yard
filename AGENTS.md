@@ -15,11 +15,18 @@
 
 > 新增或停用活跃项目时，只更新本表和 `scripts/devices/mounts.tsv`。
 
-## 记忆与操作底线
+## 仓库内容落位与操作底线
 
+- **仓库目录边界（禁止再向 `research/`、`reports/` 写入内容，两目录已退役）**：
+  - **笔记、调研、项目状态与交接说明**：统一进入 `wiki/`（`sources/`、`topics/`、`projects/`、`journal/`），遵守 `using-wiki`；需要单文件外发或离线阅读的导出副本放 `tmp/`。
+  - **做着玩的视频、临时交互演示与一次性脚本/截图**：源码和成片一律放 `tmp/`，不入 Git；值得复用的文字经验沉淀进 `wiki/`。
+  - **外部合作代码与实验室资料**：在各自开发主机维护（按上方路由表），本机查阅/暂存放 `.gitignore` 忽略的 `projects/lab/` 或按需挂载目录，不在本库重复跟踪源码。
+  - **本库自有代码与大件附件**：程序和配置放 `scripts/`、`projects/okf-retrieval/`、`projects/agent-yard/`、`.agents/`、`.codex/`；大体积二进制原件（PDF 原文、录音、快照包与冻结实验存档）按不可变版本上传本机 RustFS，在 `wiki/` 留 `s3://` 指针（详则见 [`数据放置与 Git 策略`](wiki/decisions/lifekernel-data-placement.md)）。
 - **记忆读写与检索**：查/写个人记忆、设备/飞书/收藏/RustFS 等专题信息，统一通过 `using-wiki` 按需检索或直读原文；稳定身份见 [`wiki/identity/tang-shaokun.md`](wiki/identity/tang-shaokun.md)，全量设备与服务器访问见 [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md)。用户明确陈述或纠正、以后仍需回想的信息可直接写入或更新 Wiki，当轮新说法优先于旧记忆。
-- **操作边界**：已授权范围内的读取、整理、草稿和本地可逆操作直接推进；对外发送消息、代用户表态、修改外部共享状态或高风险/不可逆操作必须先确认。密钥、token、raw 附件和运行环境禁止入 Git（详则见 [`数据放置与 Git 策略`](wiki/decisions/lifekernel-data-placement.md)）。
-- **对话标题图标偏好**：生成或整理 Codex 对话标题时，开头统一加一个语义图标和一个空格（优先于插件默认颜色方块，除非当轮另有指定）：分析/诊断 `🤔`、修复/实现 `🛠️`、验证/测试 `🩺`、交付/同步 `🚀`、审查/评审 `📝`、文档/汇报 `🖊️`、环境/工具/自动化 `⚙️`。
+- **操作边界**：已授权范围内的读取、整理、草稿和本地可逆操作直接推进；对外发送消息、代用户表态、修改外部共享状态或高风险/不可逆操作必须先确认。密钥、token、raw 附件和运行环境禁止入 Git。
+- **个人习惯与偏好**：
+  - **本地正式汇报 PDF 字体**：在本工作区使用 `markdown-to-pdf` 导出正式中文汇报时，显式传入 `--song-font SimSun --hei-font SimHei --latin-font 'Times New Roman'` 对应本机原版 `simsun.ttc`、`SimHei.ttf`、`Times New Roman.ttf`，不使用思源字体替代。
+  - **Codex 对话标题图标**：在 Codex 会话生成或整理对话标题时，开头统一加一个语义图标和一个空格（优先于插件默认颜色方块，除非当轮另有指定）：分析/诊断 `🤔`、修复/实现 `🛠️`、验证/测试 `🩺`、交付/同步 `🚀`、审查/评审 `📝`、文档/汇报 `🖊️`、环境/工具/自动化 `⚙️`。
 
 ## 最近
 
