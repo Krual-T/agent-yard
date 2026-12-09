@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨服务工作台；88ef7a2已部署，按本人逐条确认重建目录
+description: 法雨服务工作台；开发机目录已改为 fayu-service-hub，旧服务及 Redis 已停，重写分支未部署
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -98,7 +98,8 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main。[PR #8](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8) 交付多环境工作台，快进合入 main 并发布前端 **202e1bd**。[PR #9](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/9) 完成应用与运行组件分层，快进合入 main 并发布前端 **b4488ac**。[PR #10](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/10) 重建目录及字段来源，已快进合入 main 并部署 **88ef7a2**。
 
-- 开发与运行主机：`fayu-dev-tsk`；固定仓库`/home/tsk/projects/company-dashboard`，最终分支main。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
+- 开发与运行主机：`fayu-dev-tsk`；主仓库 `/home/tsk/projects/fayu-service-hub`，目标分支 `main`。2026-12-09 从 `/home/tsk/projects/company-dashboard` 迁入，旧路径暂保留软链接供原 Docker 容器和虚拟环境使用。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
+- 重写工作树：`/home/tsk/projects/worktrees/fayu-service-hub/service-hub-rewrite`，分支 `user/tangshaokun/service-hub-rewrite`，尚未合并和部署。
 - SSH远端：`git@codeup.aliyun.com:650e8d2192108620057189c1/fayu-service-hub.git`。API仅绑定`127.0.0.1:8129`，只信任回环代理；systemd用户服务为`fayu-service-hub-api`和`fayu-service-hub-worker`，tsk已有linger。
 - Docker gateway在开发机监听HTTPS7006，以host网络转发到回环API。Redis保持原容器、回环16389/DB1和持久数据。
 - SQLite固定为Git外`var/dashboard.db`；运行目录0700，`.env`、数据库和私钥0600。配置统一为 **`FAYU_HUB_`**；迁移保留原密码、会话密钥、Fernet主密钥、Token及原连接，另加实际共享资源的采集别名。
@@ -106,6 +107,8 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 - 全链补录前另备份数据库到`var/backups/20261110-full-chain/`。前端发布按`var/deploy.lock`串行，保留旧哈希资源并原子替换入口；发布前后产物在`var/frontend-releases/`。此前仅前端发布保持 API、Worker、Redis 及网关原进程/容器；PR #10 涉及后端与迁移，已优雅重启 API、Worker，Redis 和网关保持原容器。
 
 ## 当前访问入口
+
+2026-12-09 按本人要求停止旧 API、Worker、HTTPS 网关和专用 Redis，`8129`、`7006`、`16389` 均不再监听。Redis 数据保留在主仓库下的 `var/redis/`。以下为停服前的入口与部署记录。
 
 浏览器直连 **[Fayu Service Hub](https://182.92.185.42:7006/)**，使用具名账号登录。7006 公网 TLS 校验及 HTTPS 200 已验证。2026-11-11 20:09 已部署新版 **88ef7a2**，使用前端/后端导航、环境标签和字段来源。目录在旧版清空后迁移到新结构，现已按本人逐条确认录入开发机；新增条目继续先确认具体字段及来源。
 
