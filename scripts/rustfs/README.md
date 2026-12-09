@@ -33,4 +33,12 @@ uv run scripts/object_store.py list data/wiki/topic
 
 首次安装用 `python3 scripts/rustfs/setup_local.py <RustFS 发布包>`；然后启用用户服务，运行 `uv run scripts/object_store.py init` 初始化桶和版本控制。部署包版本以[本机安装脚本](setup_local.py)为准。
 
-`systemctl --user status lifekernel-rustfs.service` 核对进程；`verify_local.py` 可验证版本、不可变写入和失败下载，使用独立测试前缀。只有确认无活跃同步、采集或上传任务才显式传 `--restart-local-service` 检查重启持久性。对象删除走 S3，不直接操作卷内文件。独立设备备份尚未落实。
+`systemctl --user status lifekernel-rustfs.service` 核对进程；`verify_local.py` 可验证版本、不可变写入和失败下载，使用独立测试前缀。只有确认无活跃同步、采集或上传任务才显式传 `--restart-local-service` 检查重启持久性。对象删除走 S3，不直接操作卷内文件。
+
+独立设备备份工具已提供 `scripts/rustfs/backup.py`（支持按 `(key, version_id)` 增量同步全部历史版本与删除标记、SHA-256 全量核验，以及按 `s3://...?versionId=...` 或前缀恢复），待选定独立存储设备后执行首轮异机同步：
+
+```bash
+uv run scripts/rustfs/backup.py sync --dest /path/to/offsite-backup
+uv run scripts/rustfs/backup.py verify --dest /path/to/offsite-backup
+uv run scripts/rustfs/backup.py restore --dest /path/to/offsite-backup --out /tmp/restore-check --target 's3://lifekernel/data/wiki/topic/file?versionId=具体版本'
+```

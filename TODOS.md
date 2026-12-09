@@ -17,17 +17,16 @@
 
 - [ ] **Wiki Hook 的真实 App 工具事件验收**
 
-  同步入口、Hook 和规则迁移已实现，40 项测试通过，项目配置已确认启用且受信任。最后一次真实会话核查仍未加载新 Hook；待重新加载后验证 `apply_patch`、Bash 非零退出、长命令完成及 code mode 反馈。在验收完成前显式执行 `wiki-index ensure`。实现与部署状态统一见 [Wiki 运行层](wiki/projects/lifekernel/wiki-retrieval-runtime.md#当前状态)。
-
-- [ ] **飞书人物与群组知识迁移收尾**
-
-  `feishu/` 的联系人与群组知识仍需按用途归并进 Wiki；账号注册配置继续由采集使用。原 `research/` 中的研究原件与实验结果已于 2026-12-09 完成归并至 `wiki/`、`tmp/`、`projects/lab/` 与 RustFS，现状统一见[证据存储](wiki/projects/lifekernel/evidence-storage.md#本地副本与后续使用)。
+  同步入口、Hook 和规则迁移已实现，测试通过，项目配置已确认启用且受信任。待在真实 Codex App 会话中验收 `apply_patch`、Bash 非零退出、长命令完成及 code mode 反馈；非 Codex 宿主或跨工作树修改提交前，显式执行 `wiki-index ensure`。实现与部署状态统一见 [Wiki 运行层](wiki/projects/lifekernel/wiki-retrieval-runtime.md#当前状态)。
 
 - [ ] **RustFS 的独立设备备份**
 
-  本机仍为单机单盘，服务健康与历史版本不替代独立设备备份。确定设备、范围和恢复办法后再实施；现行边界见 [RustFS 维护说明](scripts/rustfs/README.md#运维与恢复边界)。
+  本机仍为单机单盘，服务健康与历史版本不替代独立设备备份。增量版本备份与 SHA-256 核验/恢复工具 [backup.py](scripts/rustfs/backup.py) 已就绪并完成验证；待确认独立物理目标设备或远端自控主机（如 `xiaoxin-wsl` / 外接硬盘）后执行首轮异机同步。现行边界见 [RustFS 维护说明](scripts/rustfs/README.md#运维与恢复边界)。
 
 ## 已完成的基础工作
+
+- **Prompt 与规则治理标准沉淀（2026-12-09）**：在 [prompt-writing.md](.agents/skills/writing-pack/ai-writing-rules/references/prompt-writing.md) 沉淀 Prompt 编写原则并接入 `AGENTS.md`、`ai-writing-rules`、模板与 `.codex/model-instructions/README.md`；同步精简重构 `using-wiki`、`write-technical-design`、`Assistant.ini.md`、`AGENTS.ini.md`、`review-guide.md`，清理部分可恢复历史 `tmp/` 临时产物。
+- **飞书联系人与群组知识迁移（2026-12-09）**：将原 `feishu/联系人/*/PROFILE.md` 及群组协作上下文并入 [wiki/people/](wiki/people/index.md)；`feishu/` 仅保留账号、群组和联系人 `meta.yaml` 采集识别配置。
 
 - Wiki 的导航、OKF 校验和检索已统一到 `wiki-index ensure`；Hook 的真实事件验收单列在上方。[设计与实施](wiki/projects/lifekernel/wiki-index-sync-design.md)
 - 研究正文、正式报告与已收尾的本人复盘已归 Wiki；已发布日证据、旧周报和收藏迁入 RustFS，撤销旧 `data/` 常驻副本。上传核验成功后清理工作原件，失败保留。迁移批次、测试与恢复记录见[证据存储](wiki/projects/lifekernel/evidence-storage.md)，策略见[数据放置](wiki/decisions/lifekernel-data-placement.md)。

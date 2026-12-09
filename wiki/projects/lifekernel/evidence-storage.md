@@ -55,7 +55,7 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 
 首次部署已验证版本覆盖后可读旧版、服务重启后数据保留、immutable 对象拒绝变更及失败下载不破坏原文件，10-17 和 08-17 的完整导出也与原 sealed 清单一致。直读改造后，在没有本地原件的任务工作树中验证了这两日来源与原件读取：10-17 返回 23 份来源，08-17 返回 12 份并能读回外置补充的固定版本，未生成持久原件，轻元数据字节保持不变。收藏另外验证并发互斥、半途上传和发布响应丢失后的确认。
 
-**独立备份设备尚未落实**，同盘服务和恢复副本不能应对整盘损坏；本轮未宣称完成异机灾备。后续待办是研究原件、人物知识及历史实验材料筛选和独立备份，不再把已完成的部署与核心迁移列为未开始。
+**独立备份设备尚未落实**，同盘服务和恢复副本不能应对整盘损坏；本轮未宣称完成异机灾备。增量版本化备份工具 `scripts/rustfs/backup.py` 已于 2026-12-09 就绪，待选定独立物理盘或自控远端设备后执行首轮异机同步。
 
 ## 本地副本与后续使用
 
@@ -83,7 +83,7 @@ RustFS 1.0.3 运行于个人 ThinkPad 的用户服务 `lifekernel-rustfs.service
 
 本人实质补充及时写入 Wiki draft `reflection.md`，取代本地 dialogue 交接；状态仍须本人明确收尾才进入成稿。brief 在证据归档后由 `ready` 上传 S3 并清本地 tmp，报告 completed 后删除远端 brief 当前版本。Wiki facts、analysis、reflection 进入 Git。收藏程序、测试与说明已迁至 `scripts/favorites/`，本地 `data/favorites/` 退出当前结构；新入口真实查询仍返回 708 条收藏，`PDF` 命中 6 条，9 项收藏测试通过。
 
-根目录余项仍按实际内容收尾：`feishu/` 的联系人与群组知识尚待迁入 Wiki，账号注册配置继续由采集使用；`research/` 剩实验代码、结果、原始资料和导出物，正文已迁 Wiki，但资料尚未全部归档。这些余项未因撤销本地日目录和删除 `improvements/` 而自动完成。
+根目录遗留项已于 2026-12-09 完成收口：`feishu/` 联系人画像与群组协作知识已并入 `wiki/people/`，目录仅保留账号、群组和联系人 `meta.yaml` 运行配置；原 `research/` 资产已按用途归并至 `wiki/`、`tmp/`、`projects/lab/` 与 RustFS，旧目录退役。
 
 收藏继续用 `sync.mjs query/list/status` 读取已发布清单。直接引用的原件用 `object_store.py read URI` 读取；已打包的历史日证据按[月包回查](#历史日证据回查)定位。现行复盘入口见[周期复盘实例](../../../.agents/skills/memory-pack/periodic-review/AGENTS.md)。
 

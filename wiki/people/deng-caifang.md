@@ -25,9 +25,10 @@ sources:
   - id: relationship-current-confirmation
     resource: conversation://lifekernel/2026-08-26-deng-caifang-relationship
     author: human:tang-shaokun
-  - id: feishu-profile
-    resource: ../../feishu/联系人/蛋炒饭/PROFILE.md
+  - id: feishu-contact-archive-2026w24
+    resource: ../journal/weeks/2026/2026-W24/facts.md
     author: process:lifekernel
+    title: 2026-W24 周报事实与飞书联系人工作协作归档（2026-06）
 ---
 
 # 邓采方
@@ -40,4 +41,4 @@ sources:
 
 关系状态带最后确认日期理解。后续没有新说明时，不永久推定状态不变；只有汤少坤主动说明变化时才更新，也不主动追踪两人的私人相处细节。
 
-汤少坤的规范身份见 [`汤少坤`](../identity/tang-shaokun.md)。飞书联系人资料承担账号和工作侧身份映射，不在本页复制 `open_id`、邮箱或低置信度互动画像。[联系人资料](../../feishu/联系人/蛋炒饭/PROFILE.md)
+汤少坤的规范身份见 [`汤少坤`](../identity/tang-shaokun.md)。工作侧交集上（截至 2026-06 / `2026-W24` 周报归档），邓采方同属法雨工程技术中心二组协作者，曾参与工具链、研发环境、SSH 与云效资料对接（见 [2026-W24 周报](../journal/weeks/2026/2026-W24/facts.md)）。飞书账号 ID 映射保留在 [联系人配置](../../feishu/联系人/蛋炒饭/meta.yaml)，不在本页复制 `open_id`、邮箱或低置信度互动画像。
