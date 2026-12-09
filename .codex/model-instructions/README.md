@@ -14,7 +14,7 @@ The prompt keeps the fixed filename `Jarvis.md`. Git preserves earlier contents 
 
 ## Edit workflow
 
-1. Discuss a proposed prompt change and obtain explicit approval before changing the active file.
+1. Read [the prompt writing standard](../../.agents/skills/writing-pack/ai-writing-rules/references/prompt-writing.md) and obtain explicit approval before changing `Jarvis.md`. Keep positive mechanisms crisp and avoid defensive disclaimers.
 2. Edit `Jarvis.md` directly and prepend a dated summary to `CHANGELOG.md`. Keep the filename and configuration path stable.
 3. Keep the prompt, related configuration and changelog changes in one focused Git commit.
 4. To restore historical content, apply it to `Jarvis.md` and record its source Git revision in the changelog.

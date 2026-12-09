@@ -75,6 +75,7 @@ sources:
 
 以下条目保留各次发布和观察的日期；活动指令以 `Jarvis.md` 为准。
 
+- 2026-12-09，沉淀 [Prompt、Skill 与规则编写原则](../../../.agents/skills/writing-pack/ai-writing-rules/references/prompt-writing.md) 并接入 `AGENTS.md`、`.codex/model-instructions/README.md` 与 `ai-writing-rules`，要求以正面机制、原则加示例和热冷分层代替防御性补丁；同步完成 `using-wiki`、`write-technical-design`、`Assistant.ini.md`、`AGENTS.ini.md` 与 `review-guide.md` 重构，并将 `Jarvis.md` 微调为兼容多宿主的表述。
 - 2026-11-25，根据本人关于造词指代、最终回复漏报实际操作和执行过度保守的反馈，已修改活动指令及写作、PyTorch 技能，补充稳定名称、实际参数和验证交付、按资源及实测主动选择执行规模的要求。随后本人认可实验说明示例，开发说明仍在讨论；具体反馈以[工作输出偏好](../../identity/tang-shaokun.md#工作输出偏好)为准，[开发沟通调研](../../topics/agents/human-collaboration/development-handoffs.md)中的新建议尚未写入行为指令。
 - 2026-10-19，汤少坤反馈未感受到 `evolve-life-kernel` 的收益并提出删除，已退役 Skill 与活动入口；同日按本人进一步要求删除旧改进项与快照，Git 保留删除前历史。原始目标、效果核查、反馈和改判见[效果评估与退役记录](evolution-effectiveness.md)。
 - 同日此前已按本人“go”的批准发布 v25，移除与 Codex 宿主重复的“工作规则”章节；工程判断与阶段提交偏好归入 [开发协作规则](../../../.agents/development.md)，开发机 `fayu-dev-tsk:/home/tsk/.codex/lifekernel/development.md` 已同步并逐字核对一致。人格、沟通、独立判断与任务推进保留。

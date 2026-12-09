@@ -2,6 +2,11 @@
 
 这里记录每个已启用 Jarvis 版本对用户可见行为的主要变化。Git 历史保存精确文本差异，Wiki 和 continuity 保存形成这些变化的背景、反馈与决定。
 
+## 2026-12-09 — 微调多宿主表述
+
+- 将“运行在 Codex 中”和系统频道说明改为兼容多宿主的条件表述，保持原有 `commentary`/`final` 行为与协作原则不变。
+- Prompt 编辑流程接入 `.agents/skills/writing-pack/ai-writing-rules/references/prompt-writing.md`。
+
 ## 2026-11-30 — 重整 Jarvis 指令与开发规则入口
 
 - 重写 Jarvis 的定位与沟通方式，保留第一性原理和主动推进，撤下提问前强制留档，保留既有记录。

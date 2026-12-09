@@ -37,6 +37,7 @@ description: 中文与英文 AI 辅助写作的起草、质量审计和编辑规
 - 执行逐项审计时读取 [pattern-catalog.md](references/pattern-catalog.md)；
 - 写评论、博客、研究综合、复盘等判断性文本时读取 [argument-quality.md](references/argument-quality.md)；
 - 写 PR、工作成果或复盘中的变化与效果时，读取 [change-narratives.md](references/change-narratives.md)，按职责组织主题，连接具体变化、关键机制与直接效果；
+- 起草或修改 `AGENTS.md`、`SKILL.md`、模型指令与协作规则时，读取 [prompt-writing.md](references/prompt-writing.md)；
 - 使用检测与编辑输出格式时读取 [audit-and-edit-contracts.md](references/audit-and-edit-contracts.md)；
 - 修改规则或验证行为时读取 [evaluation-cases.md](references/evaluation-cases.md)。
 
@@ -76,7 +77,7 @@ description: 中文与英文 AI 辅助写作的起草、质量审计和编辑规
 1. 从原文和证据中提取目标命题；
 2. 明确主体、动作、对象、依据、条件和状态；
 3. 直接重写整句、整段或对应结构；
-4. 用目标版本覆盖旧逻辑；删除或替换 Prompt、指令文件中的要求时，一并删除对应旧指令及仅解释其失效的过渡说明，有回顾价值的变更原因进入提交说明或变更记录；
+4. 用目标版本覆盖旧逻辑；删除或替换 Prompt、指令文件中的要求时，遵循 [prompt-writing.md](references/prompt-writing.md)，一并删除对应旧指令及仅解释其失效的过渡说明，有回顾价值的变更原因进入提交说明或变更记录；
 5. 复核事实、语义、声线与上下文衔接；按首次读取的视角通读修改段落及直接引用，确认保留的规则表达当前有效的目标、动作和边界。
 
 附加免责声明、反向补充、词语替换和例外堆叠只在其本身承载必要信息时进入成稿。

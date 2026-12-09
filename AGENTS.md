@@ -24,6 +24,7 @@
   - **本库自有代码与大件附件**：程序和配置放 `scripts/`、`projects/okf-retrieval/`、`projects/agent-yard/`、`.agents/`、`.codex/`；大体积二进制原件（PDF 原文、录音、快照包与冻结实验存档）按不可变版本上传本机 RustFS，在 `wiki/` 留 `s3://` 指针（详则见 [`数据放置与 Git 策略`](wiki/decisions/lifekernel-data-placement.md)）。
 - **记忆读写与检索**：查/写个人记忆、设备/飞书/收藏/RustFS 等专题信息，统一通过 `using-wiki` 按需检索或直读原文；稳定身份见 [`wiki/identity/tang-shaokun.md`](wiki/identity/tang-shaokun.md)，全量设备与服务器访问见 [`wiki/infrastructure/devices-and-access.md`](wiki/infrastructure/devices-and-access.md)。用户明确陈述或纠正、以后仍需回想的信息可直接写入或更新 Wiki，当轮新说法优先于旧记忆。
 - **操作边界**：已授权范围内的读取、整理、草稿和本地可逆操作直接推进；对外发送消息、代用户表态、修改外部共享状态或高风险/不可逆操作必须先确认。密钥、token、raw 附件和运行环境禁止入 Git。
+- **Prompt 与规则编辑**：新增或修改 `AGENTS.md`、`SKILL.md`、模型指令及协作规则前，先读 [Prompt 编写原则](.agents/skills/writing-pack/ai-writing-rules/references/prompt-writing.md)（正面机制优先、原则加示例、热路径极简、不堆防御性禁令）。
 - **个人习惯与偏好**：
   - **本地正式汇报 PDF 字体**：在本工作区使用 `markdown-to-pdf` 导出正式中文汇报时，显式传入 `--song-font SimSun --hei-font SimHei --latin-font 'Times New Roman'` 对应本机原版 `simsun.ttc`、`SimHei.ttf`、`Times New Roman.ttf`，不使用思源字体替代。
   - **Codex 对话标题图标**：在 Codex 会话生成或整理对话标题时，开头统一加一个语义图标和一个空格（优先于插件默认颜色方块，除非当轮另有指定）：分析/诊断 `🤔`、修复/实现 `🛠️`、验证/测试 `🩺`、交付/同步 `🚀`、审查/评审 `📝`、文档/汇报 `🖊️`、环境/工具/自动化 `⚙️`。
