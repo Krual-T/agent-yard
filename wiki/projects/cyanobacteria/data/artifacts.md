@@ -40,7 +40,7 @@ sources:
 | R740：`/data1/tsk/cyanobacteria_mae/` | 分类／分割原始资产、独立数据集、实验运行根和发布证据 |
 | A100：`/home/zhoujunyu/tsk-*/` | 各训练及诊断独立目录，名称与R740对应实验关联 |
 | A100：`/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/` | 当前A100 batch24日期折外教师、矩阵、路由和正式结果 |
-| 本机：`research/cyanobacteria-scene-augmentation/` | 早期实验配套程序和机器生成结果，Wiki正文已迁入研究目录 |
+| 本机：`projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/` | 2026-10 早期场景增强实验程序与生成结果本地副本（原 `research/` 目录已退役；`MAE_V16_SIX_CLASS_HANDOFF.md` 迁入 Wiki，其余归档于下方 RustFS） |
 | 本机：`projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/` | 实施方案、论文与开题文稿、专利文稿、文献和部分评测材料 |
 | RustFS：`s3://lifekernel/data/wiki/cyanobacteria/` | Wiki采用的长期实验及诊断证据；按返回的固定版本URI读取 |
 
@@ -117,3 +117,5 @@ Wiki正文与来源已改用固定版本URI，按[对象存储约定](../../../.
 ## 继续保存结果
 
 为每个独立实验保留冻结协议与来源清单、代码提交、配置、训练CSV、所选checkpoint及选模规则、逐图预测、汇总报告和必要复现脚本。Wiki链接其实际位置，摘要进入[实验总表](../experiments/catalog.md)。短测、诊断、正式训练、评测、发布备份分别沿已有目录识别，不按文件年龄或目录体积直接删除。
+
+- 2026-12-09 退役原根目录 `research/`：将 `research/cyanobacteria-scene-augmentation/MAE_V16_SIX_CLASS_HANDOFF.md` 迁入 [mae-v16-six-class-handoff.md](../mae-v16-six-class-handoff.md)，其余 207 份 2026-10 实验脚本、结果与汇报资源打包上传为 [scene-augmentation-202610 完整包](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/archive.tar.zst?versionId=3189f980-1c81-4daf-b9aa-61929909ae95) 并保留逐文件不可变 URI 与本地 `projects/lab/` 副本；[全量迁移清单](s3://lifekernel/data/wiki/lifekernel-maintenance/2026-12-09-research-archive-manifest.json?versionId=50a885ba-1a77-4d23-ae83-0ccbd2a8a44d)。

@@ -23,7 +23,7 @@ sources:
 
 ## 描述更新（2026-10-17 22:54）
 
-本人要求简化表述并确认修改后，已更新前端 #11 和后端 #32：前端修改 5 条，后端修改 3 条、新增 2 条评测说明。最终文案以本目录的 [fullstack.md](../../../../../../../../research/darpa/pr-20261017/fullstack.md) 和 [backend.md](../../../../../../../../research/darpa/pr-20261017/backend.md) 为准，保留原有功能细节及一级分类。两份云效正文已读回并逐字核对，除首尾空白外与本地文案一致；标题、源分支、目标分支、审阅人及待合并状态保持一致。本次只更新 PR 描述和本地记录。
+本人要求简化表述并确认修改后，已更新前端 #11 和后端 #32：前端修改 5 条，后端修改 3 条、新增 2 条评测说明。最终文案以本目录的 [fullstack.md](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/fullstack.md?versionId=26262a79-66e3-4dc7-b0d6-bb13bee644a8) 和 [backend.md](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/backend.md?versionId=bae0dc1c-5285-4a45-b998-cd16aa4bb8a2) 为准，保留原有功能细节及一级分类。两份云效正文已读回并逐字核对，除首尾空白外与本地文案一致；标题、源分支、目标分支、审阅人及待合并状态保持一致。本次只更新 PR 描述和本地记录。
 
 ## 结论
 

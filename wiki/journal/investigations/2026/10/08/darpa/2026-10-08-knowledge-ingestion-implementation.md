@@ -22,7 +22,7 @@ sources:
 - 统一默认配置、父子分段修复与0048迁移提交：`1998a7bc7c1b6621d848a21cbf909e6572ab90d9`，开发机工作树干净，未推送或部署。
 - 创建时复制、整库共用配置提交：`edc2b7b98d7eb39aca85ee82971bb2bd258519f6`（2026-10-09），后端工作树干净，未推送或部署。
 - 操作说明：上述工作树内 `docs/darpa-delivery-ingestion.md`。
-- 原交付协议：[准备模板 README](../../../../../../../research/darpa/delivery-contract-v1/template/README.md)、[后端接入约定](../../../../../../projects/darpa/2026-09-30-delivery-spec.md)，此次没有改变准备方协议。
+- 原交付协议：[准备模板 README](s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa)、[后端接入约定](../../../../../../projects/darpa/2026-09-30-delivery-spec.md)，此次没有改变准备方协议。
 
 工作树共用原项目 `.venv`。其 editable `app` 映射应保持指向原后端。在新工作树使用 `uv run --no-sync`；包含再次调用 uv 的测试还需 `UV_NO_SYNC=1`，使子进程沿用相同环境。临时文件使用工作树 `.test-impact/tmp`。
 

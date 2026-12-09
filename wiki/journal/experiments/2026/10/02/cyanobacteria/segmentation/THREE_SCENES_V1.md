@@ -11,7 +11,7 @@ sources:
 
 # 三场景完整训练数据集与专家训练
 
-2026-10-03 已补齐四模型在 V1 validation/test 三场景固定增强上的交叉评测，当前结果见[场景评测记录](../../../03/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md)及[完整矩阵](../../../../../../../../research/cyanobacteria-scene-augmentation/results-heldout-20261003/report.md)。下文“test 未使用”描述的是此前训练与原图 validation 评测阶段；本次场景评测后 test 已使用。
+2026-10-03 已补齐四模型在 V1 validation/test 三场景固定增强上的交叉评测，当前结果见[场景评测记录](../../../03/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md)及[完整矩阵](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-heldout-20261003/report.md?versionId=8513cbd2-8f6f-4fe0-a195-87bed3784dd4)。下文“test 未使用”描述的是此前训练与原图 validation 评测阶段；本次场景评测后 test 已使用。
 
 2026-10-02，用户明确要求先按第一性原理选定三个场景，直接完成整套数据集，再训练专家；不再以小规模增益、样图逼真或逐项视觉复核作为前置。此前 8-epoch 小试队列已停止，已保存的权重保留，训练 manifest 标为 `superseded`。
 

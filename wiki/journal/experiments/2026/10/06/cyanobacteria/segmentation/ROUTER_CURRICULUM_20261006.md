@@ -35,7 +35,7 @@ sources:
 
 ## 代码与运行
 
-- 本地代码：[train_curriculum_router.py](../../../../../../../../research/cyanobacteria-scene-augmentation/train_curriculum_router.py)，复用[train_rgb_router.py](../../../../../../../../research/cyanobacteria-scene-augmentation/train_rgb_router.py)的模型、矩阵、指标和部署入口。
+- 本地代码：[train_curriculum_router.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/train_curriculum_router.py?versionId=05659ccf-9125-4617-a985-f9cfb7d85fde)，复用[train_rgb_router.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/train_rgb_router.py?versionId=3b0e63b3-5a7d-4133-aa08-4826108c7455)的模型、矩阵、指标和部署入口。
 - 服务器：`hhu-lab-3090-tsk`，项目根`/home/tsk/projects/cyanobacteria_mae`。
 - 本轮代码：`experiments/router-curriculum-code-20261006/`。
 - 运行产物：`experiments/router-curriculum-20261006/`，日志为同前缀`.log`。
@@ -60,7 +60,7 @@ sources:
 
 下一步建议是在相同课程与监督下微调ResNet-18后层，让特征适应专家选择任务；该建议尚未执行，本轮没有继续扫阈值、换骨干或打开test。当前单次实验同时改变课程、监督及选模，不据此报告单模块因果结论。
 
-完整[结果表](../../../../../../../../research/cyanobacteria-scene-augmentation/results-curriculum-20261006/report.md)、[逐折训练与指标](../../../../../../../../research/cyanobacteria-scene-augmentation/results-curriculum-20261006/summary.json)、[配置](../../../../../../../../research/cyanobacteria-scene-augmentation/results-curriculum-20261006/protocol.json)已保存。
+完整[结果表](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-curriculum-20261006/report.md?versionId=2a6c2e17-fd7c-4d5d-a14b-2aca5e7e4be0)、[逐折训练与指标](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-curriculum-20261006/summary.json?versionId=714f3f97-fc62-420f-81f3-552c716311a3)、[配置](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-curriculum-20261006/protocol.json?versionId=c7a9df5a-d31a-4c88-94a7-5c550256c83e)已保存。
 
 ## 验证
 

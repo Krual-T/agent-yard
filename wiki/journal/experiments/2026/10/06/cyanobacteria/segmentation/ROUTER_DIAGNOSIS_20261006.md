@@ -21,7 +21,7 @@ sources:
 
 ## 可重复的证据
 
-代码：[diagnose_rgb_router.py](../../../../../../../../research/cyanobacteria-scene-augmentation/diagnose_rgb_router.py)。输入为既有`performance_matrix.jsonl`、`cv_predictions.csv`和冻结ResNet-18的`features.pt`。结构化结果：[diagnosis.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-router-20261006/diagnosis.json)。
+代码：[diagnose_rgb_router.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/diagnose_rgb_router.py?versionId=748bc0a5-5849-4ac4-9c24-09e946e5b6c4)。输入为既有`performance_matrix.jsonl`、`cv_predictions.csv`和冻结ResNet-18的`features.pt`。结构化结果：[diagnosis.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-20261006/diagnosis.json?versionId=5ebba766-e5e3-4336-8bdf-f0c992f1ff70)。
 
 | 策略，开发数据 | 前景IoU | 背景IoU | mIoU |
 | --- | ---: | ---: | ---: |

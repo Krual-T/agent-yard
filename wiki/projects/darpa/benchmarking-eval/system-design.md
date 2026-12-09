@@ -63,7 +63,7 @@ flowchart LR
 
 S01 的首问只说小设备跑AI耗电，并提到数据搬移。当前已核对的 OPTIMA FAQ 可以支持一项候选关联和该项目的测量条件、目标指标；这些资料还不能证明它是唯一或最适合的路线，也不能证明指标已实现。
 
-S01已有包含相邻路线的[新版评审包](s01/review-pack-v2.md)，可用于开发评审；业务审阅、完整候选覆盖与固定语料仍未完成。[case-format.example.json](../../../../research/darpa/benchmarking-eval/case-format.example.json)是更新后的结构例子，内嵌OPTIMA FAQ用于说明来源字段，完整开发评审须同时读取其review_pack，发布时把经过审阅的实际证据内容绑定到不可变题目版本。该示例保持draft。
+S01已有包含相邻路线的[新版评审包](s01/review-pack-v2.md)，可用于开发评审；业务审阅、完整候选覆盖与固定语料仍未完成。[case-format.example.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49)是更新后的结构例子，内嵌OPTIMA FAQ用于说明来源字段，完整开发评审须同时读取其review_pack，发布时把经过审阅的实际证据内容绑定到不可变题目版本。该示例保持draft。
 
 ### 参考答案怎样取得
 

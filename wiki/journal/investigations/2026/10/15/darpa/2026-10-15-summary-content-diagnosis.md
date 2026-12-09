@@ -76,7 +76,7 @@ sources:
 
 ## 398 条第一人称英文摘要的逐条核验
 
-2026-10-15 00:33:06 的只读一致快照，按原文摘要前缀 `^I( |['’](../../../../../../research/darpa/m|ve|d|ll))` 固定 398 份文档。这里排除了 `In`、`It` 等仅以字母 I 开头的普通句子。此前 391 使用更窄的明确拒答开头规则；新增 7 条中，6 条以 `I can summarize ...` 起句后说明缺材料，1 条以 `I'd be happy to help ...` 起句后索要材料，语义上同样异常。此前中英文拒答并集 399 与本轮英文第一人称集合 398 使用不同口径，不能直接相减理解为修复或减少。
+2026-10-15 00:33:06 的只读一致快照，按原文摘要前缀 `^I( |['’](m|ve|d|ll))` 固定 398 份文档。这里排除了 `In`、`It` 等仅以字母 I 开头的普通句子。此前 391 使用更窄的明确拒答开头规则；新增 7 条中，6 条以 `I can summarize ...` 起句后说明缺材料，1 条以 `I'd be happy to help ...` 起句后索要材料，语义上同样异常。此前中英文拒答并集 399 与本轮英文第一人称集合 398 使用不同口径，不能直接相减理解为修复或减少。
 
 两名 `gpt-6-luna` 子智能体各审阅 199 条完整正文、英文摘要、中文摘要，主智能体核对了 398 个 ID 和两批判定的完整覆盖，逐组复核全部 207 种英文开场句，并阅读全文复核混合输出、最长输出及两批指出的边界项。当前库的正文和两种摘要与固定审阅集逐条相同。本轮没有重新调用业务摘要生成接口，没有重新下载全部附件。
 
@@ -94,7 +94,7 @@ sources:
 | 有同公告其他活动附件的记录 | 356（322 个页面、34 个附件） |
 | 未关联同公告其他活动附件的记录 | 42（均为页面） |
 
-398 个 document ID、对应 summary chunk ID、判定与开头证据已保存为[逐条英文摘要审计清单](../../../../../../../research/darpa/2026-10-15-summary-review-398.jsonl)。这是摘要异常清单，不是停用文档清单；本轮没有更改任何启用状态。398 条均为解析和摘要 completed，但这个状态仅证明流程完成。356 条的附件关系存在不等于这些附件都已验证包含完整有效正文；42 条也不能直接解释为下载遗漏。
+398 个 document ID、对应 summary chunk ID、判定与开头证据已保存为[逐条英文摘要审计清单](s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-review-398.jsonl?versionId=9690eee9-3e22-4f75-81cb-bbe23beb857a)。这是摘要异常清单，不是停用文档清单；本轮没有更改任何启用状态。398 条均为解析和摘要 completed，但这个状态仅证明流程完成。356 条的附件关系存在不等于这些附件都已验证包含完整有效正文；42 条也不能直接解释为下载遗漏。
 
 34 个附件类文档全部是导航性质：30 个 `Links.txt`、2 个 PDF、2 个 DOCX。已实读当前解析正文，内容是 SAM.gov 链接、说明会录像链接或“去某公告查看幻灯片”。因此，文件后缀是 PDF／Word 或类型是 attachment，并不能保证它有可概括的实质技术内容。此结论基于当前解析正文，没有对这 34 份全部重新下载原件。
 
@@ -167,7 +167,7 @@ SAM.gov 的 Contract Opportunities 是美国联邦采购公告平台，公开的
 | 新增摘要生成异常合计 | **17** |
 | 上述 17 份中，中文也存在异常 | 9（8 条索材、1 条无关内容） |
 
-17 个 ID 均不在排除集合，均有英文异常；这轮新增范围包括 16 个公告正文文档和 1 个附件文档。已有 405 个问题文档与新增 17 个的并集为 422；这个数字仍是当前已确认集合，不是全库异常总数。逐条判定、摘要证据、相关正文片段和检索排名见[新增 17 份审计清单](../../../../../../../research/darpa/2026-10-15-summary-semantic-new-17.json)。
+17 个 ID 均不在排除集合，均有英文异常；这轮新增范围包括 16 个公告正文文档和 1 个附件文档。已有 405 个问题文档与新增 17 个的并集为 422；这个数字仍是当前已确认集合，不是全库异常总数。逐条判定、摘要证据、相关正文片段和检索排名见[新增 17 份审计清单](s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-semantic-new-17.json?versionId=c4ea687d-c791-4ce9-a065-59de2083baa1)。
 
 | 样本 | 摘要中的问题 | 对照结果 |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ SAM.gov 的 Contract Opportunities 是美国联邦采购公告平台，公开的
 
 ## 脚本全量覆盖补查
 
-2026-10-15 10:04:49，北京时间，按本人要求扩大数量并由脚本一次执行全库扫描。完整统计与新增证据见[全量覆盖清单](../../../../../../../research/darpa/2026-10-15-summary-full-coverage.json)，可运行脚本为[audit_summary_coverage.py](../../../../../../../research/darpa/audit_summary_coverage.py)。
+2026-10-15 10:04:49，北京时间，按本人要求扩大数量并由脚本一次执行全库扫描。完整统计与新增证据见[全量覆盖清单](s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-full-coverage.json?versionId=ab132b52-599d-49a4-b9ce-d4e23c6fa292)，可运行脚本为[audit_summary_coverage.py](s3://lifekernel/data/wiki/darpa/research-202610/audit_summary_coverage.py?versionId=9631d7b4-899b-4d0a-a19b-ccecc30d90cc)。
 
 | 扫描范围 | 数量 |
 | --- | ---: |
@@ -227,9 +227,10 @@ SAM.gov 的 Contract Opportunities 是美国联邦采购公告平台，公开的
 复用已保存的查询和问题ID，可一次运行脚本继续扫描；下列命令将本轮新增8份也加入排除集合。输出文件须为尚不存在的新路径，运行结果包含完整摘要及候选正文，应放在忽略的tmp目录：
 
 ```bash
-python3 research/darpa/audit_summary_coverage.py \
-  --prior-audit research/darpa/2026-10-15-summary-full-coverage.json \
-  --confirmed research/darpa/2026-10-15-summary-full-coverage.json \
+# 脚本与基线 JSON 已按不可变版本归档至 RustFS `data/wiki/darpa/research-202610/`：
+python3 audit_summary_coverage.py \
+  --prior-audit 2026-10-15-summary-full-coverage.json \
+  --confirmed 2026-10-15-summary-full-coverage.json \
   --output tmp/darpa-summary-next-coverage.json
 ```
 
@@ -287,7 +288,7 @@ python3 research/darpa/audit_summary_coverage.py \
 
 这些结果也说明，已确认的生成异常不止一种原因。拒答的证据链见本文开头；条款错配可能受到解析顺序影响；长输出中还有大量逐段翻译及句中截断。当前只确认入库摘要确实在中途结束，**没有取得各条历史请求的结束原因，不能断言都是token上限、流中断或保存层裁切所致**。
 
-完整结果见[统计与确认项证据](../../../../../../../research/darpa/2026-10-15-summary-semantic-review-results.json)和[908份逐条判定](../../../../../../../research/darpa/2026-10-15-summary-semantic-review-908.jsonl)。两份文件仅保存轻量判定、ID和必要证据，不重复归档全部原始摘要。全部候选已完成本轮目标语义审阅，不代表全库13,921份摘要已逐项核实事实；仍未修改正式数据或启用状态，停用范围留待后续讨论。
+完整结果见[统计与确认项证据](s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-semantic-review-results.json?versionId=c55654e0-b7a8-49c3-9b72-c953b2515424)和[908份逐条判定](s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-semantic-review-908.jsonl?versionId=3b1e582e-d2e1-4944-8f4d-f7270e3809f9)。两份文件仅保存轻量判定、ID和必要证据，不重复归档全部原始摘要。全部候选已完成本轮目标语义审阅，不代表全库13,921份摘要已逐项核实事实；仍未修改正式数据或启用状态，停用范围留待后续讨论。
 
 ## 证据位置
 

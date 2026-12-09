@@ -15,7 +15,7 @@ sources:
 
 ## 实现
 
-[train_adapted_router.py](../../../../../../../../research/cyanobacteria-scene-augmentation/train_adapted_router.py)复用既有矩阵、收益权重、裁剪、oracle与混淆计数汇总函数。两条路线共享训练代码，差异只有编码器、对应预处理和解冻范围。
+[train_adapted_router.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/train_adapted_router.py?versionId=3c2c13a7-2d9d-446f-8b80-bdd31742329c)复用既有矩阵、收益权重、裁剪、oracle与混淆计数汇总函数。两条路线共享训练代码，差异只有编码器、对应预处理和解冻范围。
 
 | 项目 | SigLIP 2 | 领域MiT-B3 |
 | --- | --- | --- |
@@ -56,9 +56,9 @@ sources:
 
 ## 执行状态
 
-MiT已完成六折、最终头和单图部署烟测，最终阶段轮次4+1。前景／背景／mIoU为74.83/84.79/79.81%，低于ResNet课程路由75.31/85.02/80.17%。暗光75.22/85.65/80.43%，弱分离73.87/83.56/78.71%，反光75.44/85.15/80.29%。单张预处理后tensor经过完整路由器的GPU中位耗时36.78ms，不含I/O与分割专家耗时。结果见[MiT报告](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mit-adapted-20261006/report.md)、[完整历史](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mit-adapted-20261006/summary.json)。
+MiT已完成六折、最终头和单图部署烟测，最终阶段轮次4+1。前景／背景／mIoU为74.83/84.79/79.81%，低于ResNet课程路由75.31/85.02/80.17%。暗光75.22/85.65/80.43%，弱分离73.87/83.56/78.71%，反光75.44/85.15/80.29%。单张预处理后tensor经过完整路由器的GPU中位耗时36.78ms，不含I/O与分割专家耗时。结果见[MiT报告](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mit-adapted-20261006/report.md?versionId=6d132721-bbb1-4907-a81a-0efbfa200f17)、[完整历史](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mit-adapted-20261006/summary.json?versionId=09d604ea-d038-42b9-a469-ea54bfe1da5b)。
 
-SigLIP已完成六折、最终9+7轮和单图部署烟测，protocol为success。前景／背景／mIoU为75.78/85.17/80.48%。视觉特征768维；固定prefix为N×576×768，末端可训练21,264,384参数。各折阶段轮次3/2、11/8、8/2、11/6、2/23、9/7。最终第一阶段815视图、第二阶段1674视图，仍仅186独立源图。结果见[SigLIP报告](../../../../../../../../research/cyanobacteria-scene-augmentation/results-siglip2-adapted-20261006/report.md)、[完整历史](../../../../../../../../research/cyanobacteria-scene-augmentation/results-siglip2-adapted-20261006/summary.json)。
+SigLIP已完成六折、最终9+7轮和单图部署烟测，protocol为success。前景／背景／mIoU为75.78/85.17/80.48%。视觉特征768维；固定prefix为N×576×768，末端可训练21,264,384参数。各折阶段轮次3/2、11/8、8/2、11/6、2/23、9/7。最终第一阶段815视图、第二阶段1674视图，仍仅186独立源图。结果见[SigLIP报告](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-siglip2-adapted-20261006/report.md?versionId=364c7869-c201-4d91-979a-da7405cc4fd8)、[完整历史](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-siglip2-adapted-20261006/summary.json?versionId=587f71b6-2bfc-4035-9346-c7e33c0fda90)。
 
 Hugging Face及镜像权重下载连接异常，最终从Google官方`https://storage.googleapis.com/big_vision/siglip2/siglip2_b16_384.npz`取得原始checkpoint，使用timm自带load_pretrained仅读入params/img视觉权重。未改用初代SigLIP，未新装transformers或替换项目环境。服务器已装timm1.0.28、torch2.5.1+cu121。失败的重复下载进程已停止，残留部分下载不是可用权重。
 

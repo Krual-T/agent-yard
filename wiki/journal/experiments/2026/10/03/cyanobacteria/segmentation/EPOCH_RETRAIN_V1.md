@@ -51,4 +51,4 @@ sources:
 
 修正后于2026-10-03 18:22:57（Asia/Shanghai）重新启动，supervisor PID `2568938`（恢复时实时核验）。实跑检查混合进入首轮57/3694 batch、暗光54/1231 batch，双卡利用率86%/90%；manifest确认原图比例0、同一E0初始化、fresh epoch1、末批3张。低对比和反光按队列接续。
 
-2026-10-04 12:20 实时核查：四模型训练及统一validation交叉评测全部成功，双卡空闲。停止轮/最佳轮为混合19/7、暗光38/26、低对比13/1、反光38/26；最后的反光训练于10月4日01:28:16结束。完整结果见[四模型交叉报告](../../../../../../../../research/cyanobacteria-scene-augmentation/results-epoch-20261004/report.md)及同目录summary.json。统一增强validation上混合整体前景IoU78.15%、背景IoU86.68%、mIoU82.41%；反光专家在反光子集领先混合，暗光与低对比子集仍由混合领先。这是validation结果，未运行最终路由系统或新一轮test评测。
+2026-10-04 12:20 实时核查：四模型训练及统一validation交叉评测全部成功，双卡空闲。停止轮/最佳轮为混合19/7、暗光38/26、低对比13/1、反光38/26；最后的反光训练于10月4日01:28:16结束。完整结果见[四模型交叉报告](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/report.md?versionId=6d321e72-3af1-4775-8ee2-0721d5cad199)及同目录summary.json。统一增强validation上混合整体前景IoU78.15%、背景IoU86.68%、mIoU82.41%；反光专家在反光子集领先混合，暗光与低对比子集仍由混合领先。这是validation结果，未运行最终路由系统或新一轮test评测。

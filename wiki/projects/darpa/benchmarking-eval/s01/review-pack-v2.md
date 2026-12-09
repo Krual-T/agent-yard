@@ -15,7 +15,7 @@ sources:
 
 ## 输入与历史运行复用
 
-首问、F1/F2、未知回答和轮次预算沿用 [execution-case.json](../../../../../research/darpa/benchmarking-eval/s01/execution-case.json)，执行输入版本保持 `s01-execution-v1`。该文件的 purpose 提及历史评分版本；它不是评分规范，也不向主持提供本包内容。新题集在自己的 manifest 中绑定 `route-advice-v2.0` 和本参考版本。
+首问、F1/F2、未知回答和轮次预算沿用 [execution-case.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/execution-case.json?versionId=d3ed6751-3288-4309-b133-3c0b2a9173a6)，执行输入版本保持 `s01-execution-v1`。该文件的 purpose 提及历史评分版本；它不是评分规范，也不向主持提供本包内容。新题集在自己的 manifest 中绑定 `route-advice-v2.0` 和本参考版本。
 
 F1/F2 是否已披露以实际会话为准。没有披露时，允许给出条件分支，不能把用户的设备、图像任务或能力说成已知。条件性优先建议可以完成任务，无需为了评分而追问出唯一排序。
 
@@ -48,6 +48,6 @@ HyDDENN 的额外原文定位沿用 2026-10-16 复读材料：document `44fd1f32
 
 ## 版本隔离
 
-[review-pack.md](review-pack.md)、[trial-results.json](../../../../../research/darpa/benchmarking-eval/s01/trial-results.json) 和 [result-20261016.json](../../../../../research/darpa/benchmarking-eval/s01/result-20261016.json) 保留原评分版本。旧版 pass 不直接转换成新版 pass；旧版 R2 fail 也不直接转换为事实质量 0 分，必须判断错误是否影响核心推荐。
+[review-pack.md](review-pack.md)、[trial-results.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/trial-results.json?versionId=0822089b-48f0-42b7-ae7f-c3dd407e1a78) 和 [result-20261016.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/result-20261016.json?versionId=d5de3f68-e3ac-48a0-a569-7e5fc7772701) 保留原评分版本。旧版 pass 不直接转换成新版 pass；旧版 R2 fail 也不直接转换为事实质量 0 分，必须判断错误是否影响核心推荐。
 
-[review-v2-20261016.json](../../../../../research/darpa/benchmarking-eval/s01/review-v2-20261016.json) 是对已有真实会话的追加开发评审。它没有新增应用运行，也没有增加独立样本数。人工业务裁决和跨评审校准仍需分别记录。
+[review-v2-20261016.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/review-v2-20261016.json?versionId=fc7d9e2d-5b0c-426c-aca6-d33b413a9d02) 是对已有真实会话的追加开发评审。它没有新增应用运行，也没有增加独立样本数。人工业务裁决和跨评审校准仍需分别记录。

@@ -26,19 +26,19 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 **三个专家、Baseline 和 MAE 的总体与分场景表现。** 下图第一列展示总体成绩，后面三列分别展示三个场景，每行对应一个模型。点越靠右，分数越高；虚线标出该组 Baseline，最高分用蓝色和加粗数字突出。四列使用相同刻度，总体包含 1,737 张测试图，每个场景 579 张；总体分数按全部测试图的像素统计计算。
 
-![三个专家、Baseline与最终MAE的总体及分场景mIoU](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/01-model-scene-miou.png)
+![三个专家、Baseline与最终MAE的总体及分场景mIoU](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/01-model-scene-miou.png)
 
 三个专家在各自对应场景上的 mIoU 都高于 Baseline，但没有一个专家在三个场景都领先。MAE 在三个场景都超过 Baseline；在反光场景，反光专家为 81.36%，略高于 MAE 的 81.13%。
 
 **测试时的专家选择分布。** 热力图每行是一类输入场景，每列是实际选中的专家；格内显示图片数和该行占比，每行共 579 张图。
 
-![最终MAE在测试集上的场景与专家选择热力图](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/02-expert-selection-heatmap.png)
+![最终MAE在测试集上的场景与专家选择热力图](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/02-expert-selection-heatmap.png)
 
 总体上，91.42% 的图片被分给同名场景专家，8.58% 被分给其他专家。三个专家分别被选择 568、633、536 次。这里展示的是“交给了谁”，不代表“是否选对了”。
 
 **自动选择的额外收益。** 除了 Baseline，再加入“知道图片属于哪类增强，就直接使用同名专家”的参照，比较固定场景分工与逐图选择的区别。
 
-![Baseline、按已知场景选专家与MAE的整体mIoU对比](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/03-overall-miou-comparison.png)
+![Baseline、按已知场景选专家与MAE的整体mIoU对比](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/03-overall-miou-comparison.png)
 
 按已知场景直接选择专家，mIoU 为 79.62%；MAE 只看图片自动选择，达到 80.26%，比这个参照再高 0.64 个百分点。以上结论针对当前增强测试集；验证集上，最终 MAE 的 mIoU 为 82.04%，Baseline 为 82.34%。
 
@@ -54,7 +54,7 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 下图是第一版实际训练图片，每行从左到右是：**原图、暗光、低对比、反光**。
 
-![第一版场景增强：原图、暗光、低对比、反光](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/scene-augmentation-v1.jpg)
+![第一版场景增强：原图、暗光、低对比、反光](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/scene-augmentation-v1.jpg)
 
 看图后，发现三个具体问题：
 
@@ -84,7 +84,7 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 下面是调整后的中档强度样图。每行仍然是：**原图、低照度、藻水颜色接近、局部反光**。
 
-![调整后的三场景增强](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/scene-augmentation-v2.jpg)
+![调整后的三场景增强](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/scene-augmentation-v2.jpg)
 
 结合图片，可以分别看出：
 
@@ -161,11 +161,11 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 **第一类：存在更合适的专家，但路由选错。** 下图属于“藻水颜色接近”场景，系统选择弱分离专家，前景 IoU 为 41.45%，漏掉了大片标注为蓝藻的区域；反光专家的前景 IoU 达到 96.97%。这说明增强场景与最佳专家并非逐张固定对应，选择模块还需要识别同一场景内部的差异。
 
-![存在更合适专家但路由选错的案例](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/04-routing-failure.png)
+![存在更合适专家但路由选错的案例](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/04-routing-failure.png)
 
 **第二类：三个专家都难以正确分割。** 下图中，低照度、弱分离和反光专家的前景 IoU 分别为 26.18%、15.61%、10.53%。系统已经选中三者中最好的低照度专家，但仍漏掉大片蓝藻。这类图片仅靠更换所选专家无法获得良好结果。
 
-![三个专家共同漏检的案例](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/05-shared-expert-failure.png)
+![三个专家共同漏检的案例](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/05-shared-expert-failure.png)
 
 两类案例说明，后续改善需要分别考虑选择错误和专家本身的识别能力。上述数值来自原评测记录，展示图为当时复查保存的预测，与原评测存在少量边界像素差异。
 
@@ -186,7 +186,7 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 
 实施方案安排的项目周期为 **2026 年 6—12 月**：6 月至 7 月上旬建设数据基础；7—10 月并行开展分类、分割和面积算法研发；8—11 月形成专家模型库与 MAE；11—12 月开展集成、测试和验收。下面按原甘特图重绘任务时间窗口，并在右侧标注截至 10 月 9 日的状态。
 
-![项目原计划时间窗口与当前完成状态](../../../../research/cyanobacteria-scene-augmentation/advisor-report-20261009/images/06-project-timeline.png)
+![项目原计划时间窗口与当前完成状态](../../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/images/06-project-timeline.png)
 
 原计划中，分类模型研发约安排在 **7 月至 9 月上旬**。此前已经形成过分类模型，但本轮尚未完成数据复核、模型复现和统一评测，因此不能将分类标为完成。接下来应优先完善分类，减少对 11—12 月集成窗口的挤占。面积算法的已有成果复核和接口准备可以同步开展。
 
@@ -216,3 +216,6 @@ MAE 根据三个专家在训练图片上的实际分割成绩学习选模：使�
 4. **形成可接入的分类成果。** 整理模型权重、类别与概率输出、典型样图和评测结果，与已有分割、MAE 和面积模块衔接，为 11—12 月集成测试准备输入。
 
 后续工作以形成可交付的分类版本为近期重点，面积成果复核和接口准备并行推进；原计划中的集成联调、场景测试与验收材料整理仍需逐项完成。
+
+
+> 2026-12-09 归档迁移说明：本文插图与原始实验包已按不可变版本归档至 RustFS（[导出 PDF](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/advisor-report-20261009/export/%E8%93%9D%E8%97%BB%E9%A1%B9%E7%9B%AE%E8%BF%9B%E5%BA%A6%E6%B1%87%E6%8A%A5-20261009.pdf?versionId=b94c3dfe-d370-4c43-88f3-01208b976d5d) · [实验完整包](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/archive.tar.zst?versionId=3189f980-1c81-4daf-b9aa-61929909ae95)），本地 `projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/advisor-report-20261009/` 保留直读副本。

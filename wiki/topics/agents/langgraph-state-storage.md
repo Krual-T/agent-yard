@@ -105,7 +105,7 @@ DARPA 的 `astream_events` 调用没有显式传入 `durability`；不能因为 
 
 ## 4. 实测：外部修改不会自动进入正在运行的图
 
-实验运行于 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，使用正式虚拟环境中的真实 LangGraph 和官方 `InMemorySaver`。确定性节点不调用模型、不连接业务数据库。脚本存放于忽略目录 `.test-impact/langgraph-state-research-20261015/probe.py`，同内容归档为 [实验脚本](../../../research/darpa/langgraph_state_storage_probe_20261015.py)。
+实验运行于 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，使用正式虚拟环境中的真实 LangGraph 和官方 `InMemorySaver`。确定性节点不调用模型、不连接业务数据库。脚本存放于忽略目录 `.test-impact/langgraph-state-research-20261015/probe.py`，同内容归档为 [实验脚本](s3://lifekernel/data/wiki/darpa/research-202610/langgraph_state_storage_probe_20261015.py?versionId=682a7228-365e-4d5d-a66c-a5fbfb89bcf0)。
 
 依赖版本：LangGraph `1.2.11`、checkpoint `4.2.0`、checkpoint-postgres `3.1.2`、LangChain `1.4.0`。实验显式使用 `durability="sync"`，排除异步保存尚未完成的干扰。
 

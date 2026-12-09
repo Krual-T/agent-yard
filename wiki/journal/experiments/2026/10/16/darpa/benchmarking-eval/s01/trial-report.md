@@ -15,7 +15,7 @@ sources:
 
 ## 本轮得到什么
 
-S01已能示范怎样评价模糊需求下的初步调研：同时看回答、用户实际披露的信息和可核对证据，判断候选是否相关、事实是否成立、建议是否帮助选择、是否虚构用户条件。通过要求见[评审包](../../../../../../../../projects/darpa/benchmarking-eval/s01/review-pack.md)，完整练习回答见[responses.json](../../../../../../../../../research/darpa/benchmarking-eval/s01/responses.json)。
+S01已能示范怎样评价模糊需求下的初步调研：同时看回答、用户实际披露的信息和可核对证据，判断候选是否相关、事实是否成立、建议是否帮助选择、是否虚构用户条件。通过要求见[评审包](../../../../../../../../projects/darpa/benchmarking-eval/s01/review-pack.md)，完整练习回答见[responses.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/responses.json?versionId=9b02d17b-7f9e-4299-8cd2-551642aed447)。
 
 两名独立上下文评审在首轮8份回答上的最终判定全部一致，32个分项中31个一致；其中一个分歧暴露了外部技术事实与用户事实的归属歧义。修订后，复核的7份回答在最终判定和28个分项上均一致。新证据使一份包外候选回答由待核查转为通过；新增对照区分了“介绍正确但没有建议”和“选择不同但有依据”的回答。
 
@@ -63,7 +63,7 @@ flowchart LR
 
 首轮后，作者按问题和证据修订规则、核对3DSoC官方原文并补E6，同时追加A09/A10。复核由原评审分别进行，仅评A01/A03/A04/A05/A07/A09/A10；依然不给作者预期或对方输出。复核保留各自首轮上下文，因此属于规则修订后的回归复核，不能称为全新盲评。两个输入文件在复核期间保持不变。
 
-[trial-results.json](../../../../../../../../../research/darpa/benchmarking-eval/s01/trial-results.json)保存两轮逐项实判与歧义。原输出字段形状不同，存档统一了 `criteria` 的状态、原句、证据、理由字段；严重错误保留各评审原表示。统计比较状态值，不能把字符串与对象直接比较。作者预设标签仅用于设计练习，未作为正确率分母或评审输入。
+[trial-results.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/trial-results.json?versionId=0822089b-48f0-42b7-ae7f-c3dd407e1a78)保存两轮逐项实判与歧义。原输出字段形状不同，存档统一了 `criteria` 的状态、原句、证据、理由字段；严重错误保留各评审原表示。统计比较状态值，不能把字符串与对象直接比较。作者预设标签仅用于设计练习，未作为正确率分母或评审输入。
 
 ## 首轮暴露的问题和修订
 

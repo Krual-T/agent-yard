@@ -57,7 +57,7 @@ oracle背景／mIoU为前景最优选择的同次结果。此次最好前景距�
 
 原lr从epoch0到12，同目标train loss 0.1648→0.0111，val loss 0.4923→1.1269；train平均错选损失0.6565→0.0417点，val 2.8920→2.8074点，第4轮val最低附近为2.7068点。表现为训练拟合持续加强，但验证选择未同步改善；早停并非只训练了4轮。低lr的val loss仅涨至0.6153，最好前景推迟至第12轮，但仍未超过原lr，因此降低学习率缓和了验证损失恶化，没有解决主要泛化差距。低lr在窗口末尾最佳，不能据12轮认定已收敛。
 
-下一步建议利用已保存预测，优先比较弱对比场景三组共同错选图的专家IoU差距、增强RGB／GT／专家mask与日期分布，确定是特征丢失还是训练／验证专家优势关系变化；本次状态查询未启动额外训练。精确分组结果见[comparison.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-router-diagnostic-20261007/comparison.json)，曲线本地`tmp/router-diagnostic-full-20261007/diagnostic_curves.png`。
+下一步建议利用已保存预测，优先比较弱对比场景三组共同错选图的专家IoU差距、增强RGB／GT／专家mask与日期分布，确定是特征丢失还是训练／验证专家优势关系变化；本次状态查询未启动额外训练。精确分组结果见[comparison.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-diagnostic-20261007/comparison.json?versionId=cb710ace-aace-40bc-8641-ff80187d94cc)，曲线本地`tmp/router-diagnostic-full-20261007/diagnostic_curves.png`。
 
 ## 启动记录
 

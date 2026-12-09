@@ -67,7 +67,7 @@ V2 的固定 test 与 V1 的划分并不相互独立：502 张中有 141 张源�
 | V1 标注 | 88.27% | 91.28% |
 | V2 标注 | 59.11% | 63.60% |
 
-前景 IoU 相差 29.16 点，直接量化了这一重叠子集的标注版本影响。这 178 张包含 141 张 V1 训练、32 张验证和 5 张旧测试图，所以 V1 标注下的 88.27% 不是独立泛化成绩，也不能据此推算其余 324 张使用另一版标注会有多高。精确对照见 [fixed_prediction_label_comparison.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-v2-original-20261015/fixed_prediction_label_comparison.json)。
+前景 IoU 相差 29.16 点，直接量化了这一重叠子集的标注版本影响。这 178 张包含 141 张 V1 训练、32 张验证和 5 张旧测试图，所以 V1 标注下的 88.27% 不是独立泛化成绩，也不能据此推算其余 324 张使用另一版标注会有多高。精确对照见 [fixed_prediction_label_comparison.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-v2-original-20261015/fixed_prediction_label_comparison.json?versionId=44273079-2457-4c31-8ee8-e318b9b7715e)。
 
 当前证据支持“现有 MAE 对当前 V2 标注的成绩偏低且没有优于 pooled”，不足以把全部下降归因于路由或图像域变化。下一步应先确认两版对绿色水面、可见漂浮水华的标注标准，再决定训练或模型调整。
 
@@ -80,7 +80,7 @@ V2 的固定 test 与 V1 的划分并不相互独立：502 张中有 141 张源�
 - 三专家及 pooled 使用原 `scripts/evaluate_segmentation.py`，batch 2、FP16、固定列表；MAE 使用最终编码器和头读取 RGB，batch 8、BF16。离线将每图所选专家的混淆计数汇总为 MAE，候选只含三个专家，pooled 仅为对照。
 - 已验证完整 502 张覆盖、四模型标注像素计数一致、路由／分割预处理区域一致、权重严格加载、训练来源一致。四个分割运行 manifest 及路由 protocol 均成功。
 - 抽查四张大漏检样本的原图、GT 和预测；单张重推理与正式 batch 2 的混淆计数最大差 36 像素，符合不同 batch 的数值差异，本报告主成绩始终使用正式全量矩阵。图见[失败样例](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/mae-v2-original-test-20261015/failure_examples.png?versionId=95b7e683-3a97-4e6e-80bc-019f3ca4968c)。
-- 远端本轮目录：`experiments/mae-v2-original-test-20261015/`；本地[精确结果与运行代码](../../../../../../../../research/cyanobacteria-scene-augmentation/results-v2-original-20261015)保留 summary、逐图矩阵、路由选择、数据审计、标注审计和四组原评测结果。可重建图片保留在忽略的 `tmp/mae-v2-original-test-20261015/`。
+- 远端本轮目录：`experiments/mae-v2-original-test-20261015/`；本地[精确结果与运行代码归档](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/archive.tar.zst?versionId=3189f980-1c81-4daf-b9aa-61929909ae95)（对应包内 `results-v2-original-20261015/` 及本地 `projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/results-v2-original-20261015/`）保留 summary、逐图矩阵、路由选择、数据审计、标注审计和四组原评测结果。可重建图片保留在忽略的 `tmp/mae-v2-original-test-20261015/`。
 
 ## 实际效果样图
 
@@ -127,6 +127,6 @@ V2 的固定 test 与 V1 的划分并不相互独立：502 张中有 141 张源�
 
 旧模型为 `checkpoints/refine-v2/best.pt`，checkpoint epoch 47、MiT-B3、V2 `masks_v2` 训练配置；严格加载后实际推理了四张图。与其旧 502 张探索性评测中对应逐图前景 IoU 的最大差约 0.0062 个百分点。该模型采用旧图像级随机划分，在 V2 上训练过，因此上述表仅比较固定样本的实际分割，不能作为日期隔离的泛化优劣证据。第三张两模型都漏掉大块标注区域，旧模型反而更低；第四张差异最大，MAE 未检出而旧模型接近当前标注。
 
-完整复现记录与脚本为 [overlay_examples_manifest.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-v2-original-20261015/overlay_examples_manifest.json) 和 [visualize_overlays.py](../../../../../../../../research/cyanobacteria-scene-augmentation/results-v2-original-20261015/visualize_overlays.py)。远端 `overlay_examples/` 同时保留单幅叠加图、二值掩膜和横排五联图；本地 `tmp/mae-v2-original-test-20261015/overlay_examples/` 保留聊天可读的两行五联图及 `*-horizontal.png` 横排版。
+完整复现记录与脚本为 [overlay_examples_manifest.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-v2-original-20261015/overlay_examples_manifest.json?versionId=4e406ebb-4dfe-4ca8-94ce-36aa75e22c06) 和 [visualize_overlays.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-v2-original-20261015/visualize_overlays.py?versionId=430ad2f7-5b93-4103-991b-39640fac0388)。远端 `overlay_examples/` 同时保留单幅叠加图、二值掩膜和横排五联图；本地 `tmp/mae-v2-original-test-20261015/overlay_examples/` 保留聊天可读的两行五联图及 `*-horizontal.png` 横排版。
 
 此次 V2 测试已被用于标注差异排查。后续如果据此修改方案，应把它视为已打开的开发证据。

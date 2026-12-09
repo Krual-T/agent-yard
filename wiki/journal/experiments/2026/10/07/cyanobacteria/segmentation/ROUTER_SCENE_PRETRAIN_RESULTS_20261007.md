@@ -64,10 +64,10 @@ sources:
 
 ## 产物与恢复
 
-- [场景预训练](../../../../../../../../research/cyanobacteria-scene-augmentation/results-scene-pretrain-20261007/summary.json)：远端`experiments/router-scene-pretrain-20261007/scene_encoder.pt`，包含encoder和scene head。
-- [性能路由](../../../../../../../../research/cyanobacteria-scene-augmentation/results-siglip2-scene-pairwise-20261007/report.md)：远端`experiments/router-siglip2-scene-pairwise-20261007/router.pt`；完整六折、最终6+0轮，RGB→单专家→896²掩膜烟测成功，路由GPU计算中位10.61ms。
-- [直接场景路由](../../../../../../../../research/cyanobacteria-scene-augmentation/results-scene-direct-20261007/summary.json)：远端`experiments/router-scene-direct-20261007/`保存开发预测；部署权重为上面的scene_encoder.pt。本次状态查询另完成其RGB→单专家→896²掩膜烟测，成功选暗光专家，结果在同目录smoke-predict。
-- [性能路由选择统计](../../../../../../../../research/cyanobacteria-scene-augmentation/results-selection-20261007/scene-pairwise/selection_analysis.md)、[场景路由选择统计](../../../../../../../../research/cyanobacteria-scene-augmentation/results-selection-20261007/scene-direct/selection_analysis.md)：远端`experiments/router-selection-20261007/`。
+- [场景预训练](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-scene-pretrain-20261007/summary.json?versionId=a58112f4-98e9-40cf-b792-134ce33bddd4)：远端`experiments/router-scene-pretrain-20261007/scene_encoder.pt`，包含encoder和scene head。
+- [性能路由](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-siglip2-scene-pairwise-20261007/report.md?versionId=7332b2d7-af6d-44a7-8357-87ce4e21c786)：远端`experiments/router-siglip2-scene-pairwise-20261007/router.pt`；完整六折、最终6+0轮，RGB→单专家→896²掩膜烟测成功，路由GPU计算中位10.61ms。
+- [直接场景路由](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-scene-direct-20261007/summary.json?versionId=e8b11a85-449f-464a-b13c-fd2406b4205a)：远端`experiments/router-scene-direct-20261007/`保存开发预测；部署权重为上面的scene_encoder.pt。本次状态查询另完成其RGB→单专家→896²掩膜烟测，成功选暗光专家，结果在同目录smoke-predict。
+- [性能路由选择统计](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261007/scene-pairwise/selection_analysis.md?versionId=012dc621-15a3-4573-9539-5caf7a8662de)、[场景路由选择统计](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261007/scene-direct/selection_analysis.md?versionId=57519f67-bf1c-4434-b615-31d64294e1e3)：远端`experiments/router-selection-20261007/`。
 - 代码快照`experiments/router-scene-recovery-code-20261007`；预训练日志`experiments/router-scene-pretrain-20261007.log`，后续日志`experiments/router-scene-followup-20261007.log`。
 
 旧失败运行与成功运行分开保留，不恢复10月6日失败的预训练，不重复启动已完成的10月7日流水线。

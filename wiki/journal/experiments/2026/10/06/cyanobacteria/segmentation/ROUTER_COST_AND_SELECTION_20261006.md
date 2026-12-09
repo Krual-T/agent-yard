@@ -48,7 +48,7 @@ sources:
 | 弱分离 | 74.90/84.36/79.63% | 74.75/84.39/79.57% |
 | 反光 | 75.84/85.27/80.55% | 76.50/85.72/81.11% |
 
-修复选模前景增加0.36点；进一步换pairwise增加0.11点，并减少31张高代价错选，但暗光、弱分离没有同步改善。此次loss改变不足以解决主要差距。详细[修复CE历史](../../../../../../../../research/cyanobacteria-scene-augmentation/results-siglip2-selection-fixed-20261006/summary.json)、[pairwise历史](../../../../../../../../research/cyanobacteria-scene-augmentation/results-siglip2-pairwise-20261006/summary.json)。
+修复选模前景增加0.36点；进一步换pairwise增加0.11点，并减少31张高代价错选，但暗光、弱分离没有同步改善。此次loss改变不足以解决主要差距。详细[修复CE历史](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-siglip2-selection-fixed-20261006/summary.json?versionId=8a4854a3-64a4-42bb-8292-680824b819b0)、[pairwise历史](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-siglip2-pairwise-20261006/summary.json?versionId=b3e53598-84aa-4ba1-ac5a-31d39ae76fd4)。
 
 ## 选择方差与置乱结果
 
@@ -72,13 +72,13 @@ pairwise有18/186源图在九视图中始终选同一专家，95源图选过两�
 
 同强度跨场景，pairwise有957/1674配对发生选择切换，其中717正收益、211负收益、29零收益，实际切换的对称G均值7.08点；但同样的切换结构置乱后均值7.77点。因此“约75%的切换有正收益”也不足以确认学会了精细优势路由。
 
-选择统计代码[analyze_router_selection.py](../../../../../../../../research/cyanobacteria-scene-augmentation/analyze_router_selection.py)输出整体、场景、日期及日期×场景×强度内的方差。原版完整[统计与自检](../../../../../../../../research/cyanobacteria-scene-augmentation/results-selection-20261006/original/selection_analysis.md)已本地保存；修复CE与pairwise完整JSON／MD在远端`experiments/router-selection-analysis-20261006/{selection-fixed,pairwise}/`，上表为本轮实读结果，服务器连接恢复后补齐本地归档。
+选择统计代码[analyze_router_selection.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/analyze_router_selection.py?versionId=869deaff-3878-4fc8-b983-ff051c47da3b)输出整体、场景、日期及日期×场景×强度内的方差。原版完整[统计与自检](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261006/original/selection_analysis.md?versionId=ed7144db-7cb2-4e5a-b64b-0bad8bca9602)已本地保存；修复CE与pairwise完整JSON／MD在远端`experiments/router-selection-analysis-20261006/{selection-fixed,pairwise}/`，上表为本轮实读结果，服务器连接恢复后补齐本地归档。
 
 ## 验证与剩余工作
 
-2026-10-07恢复查询：服务器可连接，旧进程已消失、缓存未生成，日志最后7368/7389。系统10月6日23:38:21 OOM杀死tsk账号python PID3014779，anon-rss约31.45GiB；未保存旧启动PID，不能严格确认该PID身份。已在新目录`experiments/router-scene-pretrain-20261007`用逐batch finite修复版恢复原协议。新代码`experiments/router-scene-recovery-code-20261007`；[后续流水线](../../../../../../../../research/cyanobacteria-scene-augmentation/run_scene_router_followup.sh)等待本次预训练进程退出并确认成功，自动运行场景初始化pairwise六折、选择置乱、scene head直接路由及RGB烟测，日志`experiments/router-scene-followup-20261007.log`。第三组结果尚待完成。昨日修复CE／pairwise完整选择统计已取回[修复CE](../../../../../../../../research/cyanobacteria-scene-augmentation/results-selection-20261006/selection-fixed/selection_analysis.md)和[pairwise](../../../../../../../../research/cyanobacteria-scene-augmentation/results-selection-20261006/pairwise/selection_analysis.md)。
+2026-10-07恢复查询：服务器可连接，旧进程已消失、缓存未生成，日志最后7368/7389。系统10月6日23:38:21 OOM杀死tsk账号python PID3014779，anon-rss约31.45GiB；未保存旧启动PID，不能严格确认该PID身份。已在新目录`experiments/router-scene-pretrain-20261007`用逐batch finite修复版恢复原协议。新代码`experiments/router-scene-recovery-code-20261007`；[后续流水线](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/run_scene_router_followup.sh?versionId=b16ffa24-a7c3-4553-b3f6-e697f1283506)等待本次预训练进程退出并确认成功，自动运行场景初始化pairwise六折、选择置乱、scene head直接路由及RGB烟测，日志`experiments/router-scene-followup-20261007.log`。第三组结果尚待完成。昨日修复CE／pairwise完整选择统计已取回[修复CE](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261006/selection-fixed/selection_analysis.md?versionId=76b056b2-124b-445e-82e7-60f3a8688824)和[pairwise](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261006/pairwise/selection_analysis.md?versionId=f7e8f9a8-5c6b-41b4-8e79-8250328f3dfb)。
 
-[check_router_cost.py](../../../../../../../../research/cyanobacteria-scene-augmentation/check_router_cost.py)已在服务器通过：并列零梯度、好选择损失低于坏选择、logit平移和专家重排等价、IoU统一缩放后归一化loss不变、不整除microbatch累加与整batch梯度一致。置乱自检通过源图块／频次保持、混淆计数独立重算、三个恒选策略置乱结果严格不变和切换收益方向检查。旧版分层统计在本地复跑1000次通过。
+[check_router_cost.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/check_router_cost.py?versionId=4904015f-1774-44f5-9ff6-48b50f4ab504)已在服务器通过：并列零梯度、好选择损失低于坏选择、logit平移和专家重排等价、IoU统一缩放后归一化loss不变、不整除microbatch累加与整batch梯度一致。置乱自检通过源图块／频次保持、混淆计数独立重算、三个恒选策略置乱结果严格不变和切换收益方向检查。旧版分层统计在本地复跑1000次通过。
 
 场景预训练于22:35左右启动，根`experiments/router-scene-pretrain-20261006`，代码`experiments/router-scene-pretrain-code-20261006`，日志为输出根加`.log`。最后可见提取进度6408/7389。22:39后SSH开始无响应；22:43普通账号、root只读诊断与代理重试均在banner阶段超时，但ping仍正常。**第三组是否继续推进尚未确认，没有重启服务器、没有重复启动预训练或下游路由。** 启动前机器92Gi RAM、可用29Gi、swap已满；大缓存可能带来内存压力，但没有取得运行时证据，不认定为根因。
 

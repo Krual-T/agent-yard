@@ -11,7 +11,7 @@ sources:
 
 # DARPA 资料交付约定与后端接入
 
-2026-09-30。面向数据准备人员和导入脚本开发者。[交付 README](../../../research/darpa/delivery-contract-v1/template/README.md) 是目录、字段来源、ID 和校验规则的统一入口；本文保留数据依据和后端接入要求。当前仅实现本地预导出，完整导入、材料解析和向量业务过滤尚未实施。
+2026-09-30。面向数据准备人员和导入脚本开发者。[交付 README](s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa) 是目录、字段来源、ID 和校验规则的统一入口；本文保留数据依据和后端接入要求。当前仅实现本地预导出，完整导入、材料解析和向量业务过滤尚未实施。
 
 ## 数据范围与组织
 

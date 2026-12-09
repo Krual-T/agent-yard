@@ -63,7 +63,7 @@ sources:
 
 **结果：** 完整epoch版本训练和评测完成。反光专家在反光validation前景IoU为78.44%，超过混合77.77%；暗光和低对比仍未领先对应混合表现。
 
-**状态说明：** 统一步数版是启动后停止的实现路线；纯增强完整epoch版才是已完成实验。去掉原图与恢复完整epoch是本人纠正实现设定，未做成“原图比例”和“预算方式”各自独立的因果消融。[停止记录](../../../03/cyanobacteria/segmentation/MATCHED_RUN_STOPPED.md)、[重训协议](../../../03/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md)、[结果](../../../../../../../../research/cyanobacteria-scene-augmentation/results-epoch-20261004/report.md)
+**状态说明：** 统一步数版是启动后停止的实现路线；纯增强完整epoch版才是已完成实验。去掉原图与恢复完整epoch是本人纠正实现设定，未做成“原图比例”和“预算方式”各自独立的因果消融。[停止记录](../../../03/cyanobacteria/segmentation/MATCHED_RUN_STOPPED.md)、[重训协议](../../../03/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md)、[结果](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/report.md?versionId=6d321e72-3af1-4775-8ee2-0721d5cad199)
 
 ### 6. 删除专家、相关性与训练曲线分析（10月4日，完成分析）
 
@@ -71,7 +71,7 @@ sources:
 
 **具体尝试：** 用已有逐图预测计算三专家理想选择；分别从候选池删除一个专家，计算上限变化；比较逐图IoU及相对混合收益的相关性；读取低对比训练与验证曲线。
 
-**发现：** 三专家全局前景最优参照为80.42%，删暗光或低对比分别损失约1.53、1.49个百分点，说明均有独立贡献。低对比训练loss下降，validation未同步改善。因此保留三专家，转而分析增强机制和路由，不凭平均分直接合并专家。[分析](../../../04/cyanobacteria/segmentation/results-epoch-20261004/diagnosis.md)、[删除对照](../../../../../../../../research/cyanobacteria-scene-augmentation/results-epoch-20261004/pool_ablation.md)
+**发现：** 三专家全局前景最优参照为80.42%，删暗光或低对比分别损失约1.53、1.49个百分点，说明均有独立贡献。低对比训练loss下降，validation未同步改善。因此保留三专家，转而分析增强机制和路由，不凭平均分直接合并专家。[分析](../../../04/cyanobacteria/segmentation/results-epoch-20261004/diagnosis.md)、[删除对照](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/pool_ablation.md?versionId=2b5808fe-c3c7-4435-bdb8-91cd56fb2955)
 
 ### 7. 查看真实训练增强图，再重构增强机制（10月4—5日，完成）
 
@@ -79,7 +79,7 @@ sources:
 
 **具体尝试：** 检查四张来源图的实际增强文件及弱中强对照；查阅低照度、真实参考颜色迁移、水面耀斑等研究。将单纯压暗改为曝光衰减加噪声，将全图对比压缩改为真实训练参考颜色统计迁移与细节保留，将程序波纹改为局部细碎随机耀斑。重新构建10,800张完整增强数据，重训三专家与混合模型。
 
-**发现与去向：** 低照度、反光专家在自身validation略高于混合，弱分离仍略低；按场景选同名专家为77.96%，混合77.91%，三专家全局理想选择80.77%。选定这组专家后转入实际路由。新增强改变了评测图片，不能把新旧总体分数差直接解释成增强方法提升。[机制与训练](../../../04/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md)、[结果](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/report.md)
+**发现与去向：** 低照度、反光专家在自身validation略高于混合，弱分离仍略低；按场景选同名专家为77.96%，混合77.91%，三专家全局理想选择80.77%。选定这组专家后转入实际路由。新增强改变了评测图片，不能把新旧总体分数差直接解释成增强方法提升。[机制与训练](../../../04/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md)、[结果](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/report.md?versionId=00dfd406-1b44-44a6-83c7-8399d1f61c49)
 
 ## 四、路由初步尝试：从软监督到课程、特征与错选代价
 
@@ -187,4 +187,4 @@ test前景分别75.47%、75.36%、75.72%。低学习率减缓验证loss恶化，
 
 正文包含新旧增强配方与实图、训练及比较规则的纠正、删除专家对照、路由网络及教法尝试、90/89/80交互例子与313张样本遗漏、完整训练集转向、学习率对照、真实错选图、最后两轮监督实验，以及最终训练和使用流程。五阶段20项记录移入附录。不同评测口径分开，未完成实验保留实际状态。图片内置，可离线单文件打开，打印时自动展开附录。
 
-源模板为 `exploration-story.html.in`，生成入口为 `build_exploration_story.mjs`。在项目根运行 `node research/cyanobacteria-scene-augmentation/build_exploration_story.mjs` 可重建；需要保留脚本中列出的三张增强样图与四张错误案例图片。生成的HTML及浏览器检查截图放在忽略的 `tmp/cyanobacteria-process-20261009/`，不把可重建图片副本加入Git。
+源模板为 `exploration-story.html.in`，生成入口为 `build_exploration_story.mjs`。在项目根运行 `node projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/build_exploration_story.mjs` 可重建；需要保留脚本中列出的三张增强样图与四张错误案例图片。生成的HTML及浏览器检查截图放在忽略的 `tmp/cyanobacteria-process-20261009/`，不把可重建图片副本加入Git。

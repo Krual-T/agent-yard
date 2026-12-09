@@ -25,7 +25,7 @@ generated:
 
 2026 年 11 月 19 日，汤少坤要求用 HTML、CSS、TypeScript 制作 Agent 演示视频：从原生模型调用、工具调用和 ReAct 讲到框架，之后因任务中的具体问题逐项加入 sandbox、Skill、子智能体，最后用控制循环生命周期的需求引出中间件。另要求减少小字、明确每镜布局与配色转场，并使用 `ai-writing-rules` 修改整体表述。
 
-对第一版的反馈是：开头没有表达主题，执行代码过于简略，字幕偏慢，环节联系不足，动画需要更有电影感。第二版据此改为《从一次调用，到可控 Agent》：30 镜、56 段旁白、约 8 分 32 秒；先充分展开原生实现，再逐步减少重复的编排细节。源码和可运行例子位于 `research/langgraph-agent-film/`。第一版的 23 镜浅色方案作为历史产物保留。
+对第一版的反馈是：开头没有表达主题，执行代码过于简略，字幕偏慢，环节联系不足，动画需要更有电影感。第二版据此改为《从一次调用，到可控 Agent》：30 镜、56 段旁白、约 8 分 32 秒；先充分展开原生实现，再逐步减少重复的编排细节。源码和可运行例子位于 `tmp/langgraph-agent-film/`（做着玩的演示工程，已于 2026-12-09 清理 `node_modules/` 并按临时产物规则迁出 Git）。第一版的 23 镜浅色方案作为历史产物保留。
 
 ## 故事怎样连续推进
 
@@ -87,7 +87,7 @@ Skill 提供方法和可选脚本，sandbox 提供执行环境，子智能体运
 
 ## 实现入口
 
-- 源码与操作说明：`research/langgraph-agent-film/README.md`。
+- 源码与操作说明：`tmp/langgraph-agent-film/README.md`。
 - 画面制作约定：同目录 `制作规范.md`。
 - 旁白、步骤代码和运行状态：`src/story.ts`；画面与动画：`src/visuals.ts`、`src/style.css`。
 - 实际 HTTP 事件记录：`examples/05-execution.ts`，运行 `npm run trace` 生成。

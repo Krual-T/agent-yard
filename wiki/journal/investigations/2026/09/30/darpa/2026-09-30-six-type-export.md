@@ -96,6 +96,6 @@ sources:
 
 当前实际目录：tmp/darpa-delivery-export-20260930-145721-acceptance/；交付压缩包为 tmp/DARPA数据准备清单与交付规范_2026-09-30.zip，沿用同一数据库快照。六张业务 CSV 内容保持不变；issues/ 三张表统一字段为 entity_type,entity_id,status,details,owner，其中关联记录不存在.csv 有 18 行，全部 open，涉及 19 条源关系。warnings/ 两张表分别保存 102 个项目和 2,635 条公告的未关联提醒。
 
-源查询快照及生成脚本保存在 tmp，原始记录不进入 Git。脚本将导出数量、关系对数、双方缺关联数与同一数据库事务中的独立 SQL 计数对照，并回读 CSV 检查值及 ZIP 完整性。正式交付规范见 [README 模板](../../../../../../../research/darpa/delivery-contract-v1/template/README.md) 和 [字段约定](../../../../../../projects/darpa/2026-09-30-delivery-spec.md)。
+源查询快照及生成脚本保存在 tmp，原始记录不进入 Git。脚本将导出数量、关系对数、双方缺关联数与同一数据库事务中的独立 SQL 计数对照，并回读 CSV 检查值及 ZIP 完整性。正式交付规范见 [README 模板](s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa) 和 [字段约定](../../../../../../projects/darpa/2026-09-30-delivery-spec.md)。
 
 README 先列“已发现的问题”，说明具体数量、对应 CSV 或源字段、处理动作；文末提供“数据准备与交付 checklist”。准备人员需处理异常、准备正文、逐公告确认有无附件、下载齐附件并登记所属公告，最后核对材料、文件与关系。无法取得或无法确认的情况按对象说明原因并由验收人确认。现有 18 条关联问题尚待排查，材料尚未准备，checklist 保持未勾选。解析、embedding 与向量查询由开发侧后续验收。

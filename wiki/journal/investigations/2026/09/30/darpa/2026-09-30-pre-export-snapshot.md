@@ -43,7 +43,7 @@ PS、SOL、SN、SS 分别为 1,746、530、2,055、158 条。源映射总计 7,6
 
 issues.csv 共 7,071 行：154 个 PROGRAM_WITHOUT_NOTICE、2,335 个 NOTICE_WITHOUT_PROGRAM、75 个 SOURCE_FIELD_MISSING、4,489 个 ATTACHMENT_INVENTORY_UNCHECKED、18 个 RELATION_UNRESOLVED。全部为本次生成的 open 问题。附件尚未盘点，附件缺公告数量尚未统计；材料表为空表示未准备，不代表源库没有材料。
 
-本地生成目录：`tmp/darpa-delivery-export-20260930-134833/`，可分享 ZIP：`tmp/darpa-delivery-export-20260930-134833.zip`。包内 README 含快照范围、数量、缺口和完整字段约定。生成原料与脚本位于本地忽略目录 `tmp/darpa-delivery-export-20260930-134833-source.json`、`tmp/export_darpa_delivery.py`；带时间快照可用脚本的 `--source` 参数重新生成，不必重新查询数据库。空白模板继续保存在 `research/darpa/delivery-contract-v1/template/`。
+本地生成目录：`tmp/darpa-delivery-export-20260930-134833/`，可分享 ZIP：`tmp/darpa-delivery-export-20260930-134833.zip`。包内 README 含快照范围、数量、缺口和完整字段约定。生成原料与脚本位于本地忽略目录 `tmp/darpa-delivery-export-20260930-134833-source.json`、`tmp/export_darpa_delivery.py`；带时间快照可用脚本的 `--source` 参数重新生成，不必重新查询数据库。空白模板包已归档至 [delivery-contract-v1-template.tar.zst](s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1-template.tar.zst?versionId=5a42aa82-f680-4d31-bc09-e3e23cb9e77a)。
 
 生成时将 darpa_program.view_node 的相对路径与 `https://www.darpa.mil/` 组合；空值留空。公告源 ID 加 sam: 前缀。所有源标题、名称和编号保留原值；未补采 URL、编号或业务关系。
 

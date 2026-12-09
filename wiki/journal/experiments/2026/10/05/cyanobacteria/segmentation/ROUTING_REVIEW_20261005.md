@@ -18,7 +18,7 @@ sources:
 
 ## 已有空间与矩阵
 
-统一 1,674 张增强 validation 上，混合模型前景／背景／二类 mIoU 为 77.91%／86.77%／82.34%；按场景选同名专家为 77.96%／86.79%／82.37%；三专家全局前景最优 oracle 为 80.77%／88.62%／84.70%。当前关键是学习场景内部的相对优势。完整结果见[互补分析](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/complementarity.md)。
+统一 1,674 张增强 validation 上，混合模型前景／背景／二类 mIoU 为 77.91%／86.77%／82.34%；按场景选同名专家为 77.96%／86.79%／82.37%；三专家全局前景最优 oracle 为 80.77%／88.62%／84.70%。当前关键是学习场景内部的相对优势。完整结果见[互补分析](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/complementarity.md?versionId=730049eb-fc91-4f3b-a955-a06379b38038)。
 
 性能矩阵是路由的监督数据，不是与路由方法二选一。已用四份现有逐图 confusion 构建 1,674×4 的质量表：三专家为选择候选，pooled 列用于比较。每行保存源图、日期、增强场景与强度、各模型 TP/FP/FN/TN、前景 IoU、背景 IoU、mIoU、三专家 winner、前两名差距、两两差值及相对 pooled 收益。
 
@@ -32,10 +32,10 @@ sources:
 | 场景同名专家严格不是最优 | 768（45.9%） | 场景分类不足以替代收益路由 |
 | 选同名专家比单图最优低超过 5 个点 | 259（15.5%） | 有值得重点减少的高代价错选 |
 
-可重建矩阵位于 `tmp/router-matrix-20261005/performance_matrix.jsonl`，统计为同目录 `summary.json`。生成代码 [build_router_matrix.py](../../../../../../../../research/cyanobacteria-scene-augmentation/build_router_matrix.py)；无需新推理：
+可重建矩阵位于 `tmp/router-matrix-20261005/performance_matrix.jsonl`，统计为同目录 `summary.json`。生成代码 [build_router_matrix.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/build_router_matrix.py?versionId=13e75e7b-5c88-4f06-99dd-18d6a92186b5)；无需新推理：
 
 ```bash
-python3 research/cyanobacteria-scene-augmentation/build_router_matrix.py \
+python3 projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/build_router_matrix.py \
   --input-dir tmp/mechanism-results-20261005-uVavyV \
   --output-dir tmp/router-matrix-20261005
 ```

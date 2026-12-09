@@ -22,8 +22,8 @@ sources:
 
 两者都不存在跨版本、跨项目、跨工具配置恒定不变的单一系统提示词。运行时输入由基础提示、工具定义、项目说明、用户配置、模式、扩展和会话状态拼装。因此本目录交付的是两份**固定版本、固定范围的语义完整重建稿**：
 
-1. `claude-code-v2.1.261-system-prompt.cleanroom.md`
-2. `pi-v0.85.0-system-prompt.cleanroom.md`
+1. [claude-code-v2.1.261-system-prompt.cleanroom.md](s3://lifekernel/data/wiki/system-prompts/2026-09-05/claude-code-v2.1.261-system-prompt.cleanroom.md?versionId=9f745647-bf66-4d55-9a03-5cc02b428f1f)
+2. [pi-v0.85.0-system-prompt.cleanroom.md](s3://lifekernel/data/wiki/system-prompts/2026-09-05/pi-v0.85.0-system-prompt.cleanroom.md?versionId=1bdf6707-83eb-4237-a8e3-66a76d4c4a7b)
 
 它们覆盖相应默认主智能体在正常编码会话中承担的全部主要约束，但不是厂商原文逐字转载。若研究目标是逐字比较，应直接查看下列原始来源；若研究目标是改造 LifeKernel/Jarvis，这两份重建稿更适合做结构分析和实验。
 

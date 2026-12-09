@@ -19,10 +19,10 @@ sources:
 
 | 材料 | 数量 | 当前用途与成熟度 |
 | --- | --- | --- |
-| [主场景候选 S01–S06](../../../../research/darpa/benchmarking-eval/discovery-scenarios.json) | 6 道 | 模糊需求下的完整任务；均为助手编写、待业务审阅；仅 S01 已有较完整参考材料和一次真实完整试评 |
-| [辅助诊断 B01–B18](../../../../research/darpa/benchmarking-eval/cases.json) | 18 道 | 少量项目上的检索、比较、数值、缺失信息与多轮等局部检查；gold 仍待独立业务审阅 |
-| [S01 判分练习回答](../../../../research/darpa/benchmarking-eval/s01/responses.json) | 10 份回答 | 同一题的不同回答／信息披露对照，用于研究判分；沿用 v1.1，使用 v2 时须重新标注 |
-| [表达质量开发样本](../../../../research/darpa/benchmarking-eval/presentation-cases.json) | 3 段会话、4 份答复 | 来自实际应用，其中两份答复属于同一会话；不能计为 4 道独立任务 |
+| [主场景候选 S01–S06](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218) | 6 道 | 模糊需求下的完整任务；均为助手编写、待业务审阅；仅 S01 已有较完整参考材料和一次真实完整试评 |
+| [辅助诊断 B01–B18](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/cases.json?versionId=476476f5-40fb-4b50-b713-4cdf9b0bf444) | 18 道 | 少量项目上的检索、比较、数值、缺失信息与多轮等局部检查；gold 仍待独立业务审阅 |
+| [S01 判分练习回答](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/responses.json?versionId=9b02d17b-7f9e-4299-8cd2-551642aed447) | 10 份回答 | 同一题的不同回答／信息披露对照，用于研究判分；沿用 v1.1，使用 v2 时须重新标注 |
+| [表达质量开发样本](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/presentation-cases.json?versionId=99ec8819-e37e-4ede-9757-23f442c10d7c) | 3 段会话、4 份答复 | 来自实际应用，其中两份答复属于同一会话；不能计为 4 道独立任务 |
 
 按题目条目计是 **24 道草案，其中 6 道主场景、18 道辅助题**。这不表示有 24 道独立、已验收的完整能力测试。知识库文档数、一次题目的重复运行数、追加评分数都不增加独立题数。
 
@@ -72,7 +72,7 @@ sources:
 
 ## 每条 item 需要哪些结构元素
 
-沿用 [case-format.example.json](../../../../research/darpa/benchmarking-eval/case-format.example.json) 的公开输入、用户状态与私有参考分离。下表描述逻辑字段组；新增标签等尚未写入现有 JSON 契约。
+沿用 [case-format.example.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49) 的公开输入、用户状态与私有参考分离。下表描述逻辑字段组；新增标签等尚未写入现有 JSON 契约。
 
 | 字段组 | 至少保存什么 | 必要性与可见范围 |
 | --- | --- | --- |

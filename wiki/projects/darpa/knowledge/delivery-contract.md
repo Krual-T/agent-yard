@@ -15,7 +15,7 @@ sources:
 
 # DARPA 材料交付契约与身份映射
 
-此页维护 2026-09-30 确认、后续接入继续采用的身份与交付约定。[交付 README](../../../../research/darpa/delivery-contract-v1/template/README.md)是字段和校验入口，[后端接入说明](../2026-09-30-delivery-spec.md)保存实现依据。实际材料已交付、接入器已实现并完成正式批次处理；早期“材料为空、未开发导入器”的状态已由[导入结果](import-status.md)替代。
+此页维护 2026-09-30 确认、后续接入继续采用的身份与交付约定。[交付 README](s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa)是字段和校验入口，[后端接入说明](../2026-09-30-delivery-spec.md)保存实现依据。实际材料已交付、接入器已实现并完成正式批次处理；早期“材料为空、未开发导入器”的状态已由[导入结果](import-status.md)替代。
 
 ## 身份、正文与关系
 

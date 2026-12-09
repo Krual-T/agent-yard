@@ -1,3 +1,16 @@
+---
+type: Project Note
+title: 蓝藻分割的 MAE：从二值方案到六类整图训练
+description: 二值方案、DINOv2 与 DeepLabV3+ 六类整图路由及四组微调实验交接说明（数据版本 v1.6）
+tags: [cyanobacteria, segmentation, mae, router, handoff]
+status: stable
+sources:
+  - resource: segmentation.md
+    title: 蓝藻分割研究主入口
+  - resource: git://lifekernel/248f4d6c575b6ff92897ee7c3ba4f68ff6effdbc/research/cyanobacteria-scene-augmentation/MAE_V16_SIX_CLASS_HANDOFF.md
+    title: 原独立交接说明归档提交
+---
+
 # 蓝藻分割的 MAE：从二值方案到六类整图训练
 
 **独立交接说明｜实验日期：2026 年 11 月 28–29 日｜数据版本：v1.6**

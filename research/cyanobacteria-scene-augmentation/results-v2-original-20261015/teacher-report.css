@@ -1,7 +1,0 @@
-/* Keep each illustrated sample on its own page. */
-h1 + h2 { margin-top: 0; }
-h3:has(+ p + p > img) { break-before: page; margin-top: 0; }
-h3:has(+ p + p > img) + p { text-indent: 0; margin-bottom: 6pt; }
-p:has(> img) { margin: 6pt 0 8pt; }
-img[src$="-full.jpg"] { max-height: 60mm; }
-img[src$="-comparison.png"] { width: 100%; max-height: none; }

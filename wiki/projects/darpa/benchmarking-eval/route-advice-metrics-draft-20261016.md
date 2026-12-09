@@ -54,7 +54,7 @@ sources:
 
 ## 评分记录与确定性检查
 
-沿用 `benchmark_reviews` 的 `verdict`、`rubric_version` 和 `findings`。`findings` 保存以下内容，不新增评分表或独立指标服务。实际结构例子见 [S01 新版评审记录](../../../../research/darpa/benchmarking-eval/s01/review-v2-20261016.json)。
+沿用 `benchmark_reviews` 的 `verdict`、`rubric_version` 和 `findings`。`findings` 保存以下内容，不新增评分表或独立指标服务。实际结构例子见 [S01 新版评审记录](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/review-v2-20261016.json?versionId=fc7d9e2d-5b0c-426c-aca6-d33b413a9d02)。
 
 | 字段 | 含义与允许值 |
 | --- | --- |

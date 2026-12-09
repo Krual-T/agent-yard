@@ -170,4 +170,4 @@ OPTIMA 的 `program_nid` 为 `3493`。实际材料关系服务返回三个公告
 | `frontend/lib/agent/citations.ts:28` | 聊天引用通过已展开的 HTTP(S) URL 形成链接 |
 | `frontend/components/knowledge/knowledge-bases-manager.tsx:556` | 管理页面已有命中片段及上下文详情入口 |
 
-已有业务范围与评测边界见[评测草案](../../../../../../../projects/darpa/benchmarking-eval/README.md)和[场景候选](../../../../../../../../research/darpa/benchmarking-eval/discovery-scenarios.json)。
+已有业务范围与评测边界见[评测草案](../../../../../../../projects/darpa/benchmarking-eval/README.md)和[场景候选](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218)。

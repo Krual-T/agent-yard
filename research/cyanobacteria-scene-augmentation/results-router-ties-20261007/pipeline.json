@@ -1,6 +1,0 @@
-{
-  "status": "success",
-  "smoke": false,
-  "scope": "V1 augmented data only, three fixed experts. Pairwise foreground IoU gaps; background IoU gaps only for exact foreground ties. Equivalent pairs have zero loss. Official SigLIP initialization, fresh head, unchanged foreground range curriculum, fixed five stage-one epochs then twelve low-LR stage-two epochs. Validation global fgIoU selects stage two, original fg-winner CE breaks checkpoint ties. Test after selection; test was previously used for exploratory error analysis.",
-  "test_evaluated": true
-}

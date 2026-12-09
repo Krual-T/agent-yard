@@ -82,6 +82,6 @@ bash experiments/mechanism-scenes-code-20261004/run_mechanism_training.sh \
 | low_contrast | 29／17 | 10月5日03:40 |
 | glare_wave | 27／15 | 10月5日00:15 |
 
-完整跨场景前景IoU、背景IoU及mIoU见[四模型报告](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/report.md)，复用既有逐图混淆计数计算的[互补分析](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/complementarity.md)也已完成。统一1,674张增强validation上，混合前景／背景／mIoU为77.91%／86.77%／82.34%，按场景选同名专家为77.96%／86.79%／82.37%，三专家全局前景最优oracle为80.77%／88.62%／84.70%，混合加三专家oracle为81.59%／89.10%／85.34%。三专家上限相对混合前景提升2.86个百分点；当前尚未训练实际路由。
+完整跨场景前景IoU、背景IoU及mIoU见[四模型报告](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/report.md?versionId=00dfd406-1b44-44a6-83c7-8399d1f61c49)，复用既有逐图混淆计数计算的[互补分析](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/complementarity.md?versionId=730049eb-fc91-4f3b-a955-a06379b38038)也已完成。统一1,674张增强validation上，混合前景／背景／mIoU为77.91%／86.77%／82.34%，按场景选同名专家为77.96%／86.79%／82.37%，三专家全局前景最优oracle为80.77%／88.62%／84.70%，混合加三专家oracle为81.59%／89.10%／85.34%。三专家上限相对混合前景提升2.86个百分点；当前尚未训练实际路由。
 
 低照度、反光专家在自身场景前景IoU分别领先混合约0.09、0.56个百分点，弱分离落后0.49个百分点。各专家跨场景分数下降明显，下一步优先利用逐图相对优势训练路由；现有结果不触发自动改配方、换架构或额外seed。此次状态查询未重训或推理test。原始逐图CSV保留服务器evals目录，本地临时副本在`tmp/mechanism-results-20261005-uVavyV/`，聚合报告进入Git。

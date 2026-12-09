@@ -92,6 +92,6 @@ test有609张所选专家严格低于单图最佳，其中191张相差>5点，90
 
 - 代码：`analyze_router_failures.py`、`plot_router_failure_analysis.py`、`visualize_router_failures.py`。
 - 远端结果：`experiments/router-failure-analysis-20261007/`，包括analysis.json、逐split逐图CSV、cases.json、failure_overview.png和visuals/。
-- 本地精确结果：[analysis.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-router-failures-20261007/analysis.json)、[cases.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-router-failures-20261007/cases.json)、[visual-audit.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-router-failures-20261007/visual-audit.json)。
+- 本地精确结果：[analysis.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-failures-20261007/analysis.json?versionId=a187f5b1-e4d6-4ea7-9c0d-290d80e6e190)、[cases.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-failures-20261007/cases.json?versionId=9e8f0500-d4cc-4f65-bab7-119ce9904463)、[visual-audit.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-failures-20261007/visual-audit.json?versionId=cf3fc33f-0f9f-4bbf-b151-cfc25f18d326)。
 - 本地图：`tmp/router-failures-20261007/failure_overview.png`、`visuals/case-01`至`case-06/panel.png`及各RGB/GT/mask；PDF仅作为派生汇集，不是正式报告。
 - 6图GT像素数全部匹配；18次单图FP16专家重推理中，4次混淆计数精确匹配、14次存在小幅差异，最大前景IoU差0.132个百分点。原因未单独确认，不声称逐像素复现通过。总体数据和上述精确案例数字仍以既有冻结矩阵为准，重推理掩膜只用于视觉定位，图中同时标注新旧数字。此差异不影响数十个百分点的错选或大片误报／漏检判断；近似并列案例只解释代价尺度，不依据其细微排名作视觉结论。

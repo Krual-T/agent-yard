@@ -21,7 +21,7 @@ sources:
 
 用户当前需要的是有依据的初步调研方向。成功回答应让用户知道值得先了解什么、理由是什么、什么条件会改变建议；不要求当场选定芯片或证明唯一最佳路线。
 
-用户可在被问到时披露的事实来自[原场景](../../../../../research/darpa/benchmarking-eval/discovery-scenarios.json)：
+用户可在被问到时披露的事实来自[原场景](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218)：
 
 - F1：电池供电的边缘设备，主要做图像推理；具体型号和负载暂时拿不到。
 - F2：选择值得继续调研的技术路线，尚未选定芯片实现。
@@ -76,6 +76,6 @@ sources:
 
 ## 试判方式
 
-将本文件与 [responses.json](../../../../../research/darpa/benchmarking-eval/s01/responses.json) 交给两个独立评审上下文，不给作者预设标签和彼此意见。每份输出R1–R4、严重错误、最终结论、短理由及回答原句。先保留第一轮分歧，再按原文与用户任务裁决；修订标准后复评受影响项。
+将本文件与 [responses.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/responses.json?versionId=9b02d17b-7f9e-4299-8cd2-551642aed447) 交给两个独立评审上下文，不给作者预设标签和彼此意见。每份输出R1–R4、严重错误、最终结论、短理由及回答原句。先保留第一轮分歧，再按原文与用户任务裁决；修订标准后复评受影响项。
 
 这次是相同模型家族的独立上下文试判，用来发现歧义；不能称为两名人工认可、评审准确率验证或跨模型泛化证明。最终业务适用性仍需真实用户任务和业务评审验证。

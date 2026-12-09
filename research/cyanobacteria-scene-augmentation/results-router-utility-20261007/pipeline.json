@@ -1,7 +1,0 @@
-{
-  "status": "success",
-  "smoke": false,
-  "scope": "V1 augmented data only. Same common stage-one checkpoint and low-LR 12-epoch stage two; only pairwise quality changes from per-image fgIoU to (TP-lambda*FP)/802816. Lambda is fixed from the previous low_lr selected checkpoint's train predictions. Validation global fgIoU selects, original fg-winner CE breaks ties. Test only after selection.",
-  "test_evaluated": true,
-  "coefficient": 0.940567313775123
-}

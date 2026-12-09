@@ -199,7 +199,7 @@ tmux socket 为后端 `.test-impact/darpa-readiness-20261010/import.tmux`，启�
 
 ## 对照的交付约定
 
-沿用 2026-09-30 的[准备说明](../../../../../../../research/darpa/delivery-contract-v1/template/README.md)和[后端接入要求](../../../../../../projects/darpa/2026-09-30-delivery-spec.md)。现有后端 `docs/darpa-delivery-ingestion.md` 及 `app/modules/knowledge/ingestion/package.py` 实现固定六张业务 CSV、三张 issues CSV、两张 warnings CSV、项目／公告原件目录的只读校验。
+沿用 2026-09-30 的[准备说明](s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa)和[后端接入要求](../../../../../../projects/darpa/2026-09-30-delivery-spec.md)。现有后端 `docs/darpa-delivery-ingestion.md` 及 `app/modules/knowledge/ingestion/package.py` 实现固定六张业务 CSV、三张 issues CSV、两张 warnings CSV、项目／公告原件目录的只读校验。
 
 | 文件 | 原约定列数 | 本次根目录列数 | 实际行数 |
 | --- | ---: | ---: | ---: |

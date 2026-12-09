@@ -85,7 +85,7 @@ ResearchRubrics的[公开仓库](https://github.com/scaleapi/researchrubrics)则
 
 ## 我们的数据最少需要保存什么
 
-沿用已有[case-format示例](../../../research/darpa/benchmarking-eval/case-format.example.json)的“公开问题、用户事实、私有参考”分离思路。下面是逻辑内容分组，不意味着需要新增五张数据库表。
+沿用已有[case-format示例](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49)的“公开问题、用户事实、私有参考”分离思路。下面是逻辑内容分组，不意味着需要新增五张数据库表。
 
 | 内容 | 至少保留什么 | 谁能看到 |
 | --- | --- | --- |

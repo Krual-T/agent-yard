@@ -263,7 +263,7 @@ sources:
 
 ## 领域方法与主角色
 
-2026-10-15，汤少坤要求 `benchmarking`、`test` 和 `persona` 的主助手积极使用 Skill，把选择、读取和使用方法放入共享提示词，并参考此前调研的 Codex prompt；通用指引不得绑定具体 Skill 名称。参考原文为[Codex 的 Using skills](../../../../research/system-prompts/darpa-harness-comparison/main.codex.md#using-skills)。方法依据当前可用清单的描述及任务收益选择，支持用户明确指定、按需组合与读取引用资源、沿用有效上下文；名称与可用范围由运行配置提供。[本人要求](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d)
+2026-10-15，汤少坤要求 `benchmarking`、`test` 和 `persona` 的主助手积极使用 Skill，把选择、读取和使用方法放入共享提示词，并参考此前调研的 Codex prompt；通用指引不得绑定具体 Skill 名称。参考原文为[Codex 的 Using skills](s3://lifekernel/data/wiki/system-prompts/darpa-harness-comparison/main.codex.md?versionId=86278dce-aedf-4712-be4e-584eb3bb7abf)。方法依据当前可用清单的描述及任务收益选择，支持用户明确指定、按需组合与读取引用资源、沿用有效上下文；名称与可用范围由运行配置提供。[本人要求](conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d)
 
 共享方法保存在 `harness/prompts/shared/zh/using_skills.md`，通过现有 Skill 清单装配入口提供给拥有 Skill 的角色，并参与启动校验。`persona/default` 增加通用调研和编排能力，角色正文维护人物判断、证据与表达责任。最终版本的真实模型首次决策抽样中，benchmarking 与 test 的调研请求都发起 Skill 读取；persona 同一请求三次中只有一次读取，另外两次直接查阅人物资料或委派，尚不能认为它稳定遵循指引。简单改写直接交付。抽样未执行工具或完整协作流程。[实施与模型观察](command://ssh/fayu-dev-tsk/2026-10-15-shared-skill-usage)
 

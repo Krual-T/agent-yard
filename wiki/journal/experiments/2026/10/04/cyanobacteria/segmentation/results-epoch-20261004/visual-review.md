@@ -31,7 +31,7 @@ sources:
 复现入口：
 
 ```bash
-python3 -B research/cyanobacteria-scene-augmentation/show_training_augmentations.py \
+python3 -B projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/场景增强与路由归档-202610/show_training_augmentations.py \
   --output tmp/cyanobacteria-training-visuals-new \
   --scene-index tmp/cyanobacteria-scenes-20261002-wAQq7f/scene_index.csv
 ```

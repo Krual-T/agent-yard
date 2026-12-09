@@ -34,7 +34,7 @@ sources:
 
 ## 执行与产物
 
-代码：[train_rgb_router.py](../../../../../../../../research/cyanobacteria-scene-augmentation/train_rgb_router.py)。服务器项目根`/home/tsk/projects/cyanobacteria_mae`，执行目录为该项目根。
+代码：[train_rgb_router.py](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/train_rgb_router.py?versionId=3b0e63b3-5a7d-4133-aa08-4826108c7455)。服务器项目根`/home/tsk/projects/cyanobacteria_mae`，执行目录为该项目根。
 
 - 代码与输入快照：`experiments/router-resnet18-code-20261006/`。
 - 训练产物：`experiments/router-resnet18-kl-20261006/`。
@@ -64,7 +64,7 @@ NO_ALBUMENTATIONS_UPDATE=1 CUDA_VISIBLE_DEVICES=0 .venv/bin/python -B -u \
 
 六折与最终头训练已完成，protocol为success。内部选中轮次依次11、4、5、25、5、1；最终全部开发数据训练5轮，完整权重为服务器产物目录下`router.pt`。
 
-实际路由整体前景／背景／mIoU为75.11%／85.00%／80.05%，混合模型为77.91%／86.77%／82.34%，前景下降2.81个百分点。按已知场景选同名专家为77.96%／86.79%／82.37%。各场景路由相对混合的前景差为暗光−2.55、弱分离−3.15、反光−2.67个百分点。完整[评估报告](../../../../../../../../research/cyanobacteria-scene-augmentation/results-router-20261006/report.md)、[逐日期与训练历史](../../../../../../../../research/cyanobacteria-scene-augmentation/results-router-20261006/summary.json)已归档。
+实际路由整体前景／背景／mIoU为75.11%／85.00%／80.05%，混合模型为77.91%／86.77%／82.34%，前景下降2.81个百分点。按已知场景选同名专家为77.96%／86.79%／82.37%。各场景路由相对混合的前景差为暗光−2.55、弱分离−3.15、反光−2.67个百分点。完整[评估报告](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-20261006/report.md?versionId=a63745a7-f319-4df3-bb6c-2aec146b3a4d)、[逐日期与训练历史](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-20261006/summary.json?versionId=5260a0af-b76b-40c8-b919-478f0269cf82)已归档。
 
 路由选择暗光683张、弱分离552张、反光439张，未塌缩为单一专家；与固定平局顺序的逐图最佳专家一致率43.67%，逐图前景平均regret为4.31个百分点，382张损失超过5个百分点。六个日期的前景均低于pooled，不能把总体下降解释成单一日期偶发。弱分离558张中仅240张选同名专家，反光558张中仅227张选同名专家；场景同名标签不是最优真值，这些数量只解释路由行为。
 

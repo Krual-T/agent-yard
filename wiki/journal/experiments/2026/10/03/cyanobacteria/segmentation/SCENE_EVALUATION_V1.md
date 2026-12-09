@@ -51,7 +51,7 @@ test 像素已因本次获授权的评测被读取。此次模型和配方在读
 
 空前景统计针对评测裁剪视图：validation 原图虽然没有整图纯负样本，但中心裁剪后有 4 个空前景视图；test 原图中心裁剪后有 44 个。不能将视图计数与原始整图标签统计混用。
 
-完整数值保存于[场景与强度报告](../../../../../../../../research/cyanobacteria-scene-augmentation/results-heldout-20261003/report.md)，机器可读聚合指标见 [matrix.csv](../../../../../../../../research/cyanobacteria-scene-augmentation/results-heldout-20261003/matrix.csv)。逐图结果和源参数留在服务器运行／数据目录，没有下载图片或权重。
+完整数值保存于[场景与强度报告](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-heldout-20261003/report.md?versionId=8513cbd2-8f6f-4fe0-a195-87bed3784dd4)，机器可读聚合指标见 [matrix.csv](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-heldout-20261003/matrix.csv?versionId=880d9616-fed0-4350-8420-1a6d41a06a24)。逐图结果和源参数留在服务器运行／数据目录，没有下载图片或权重。
 
 当前配置下，混合模型在 validation 三个增强场景均领先。test 上低对比专家在低对比场景为 76.96%，高于混合模型 76.16% 约 0.80 个百分点，三档分别领先 0.98、0.81、0.62 个百分点；暗光和反光专家在对应场景均低于混合模型。test 整体混合 76.14% 也高于三专家 72.73%、73.99%、74.58%。因此不支持按三个场景名称直接硬路由；低对比专家有值得继续利用的局部优势，但 validation 的同场景结果没有领先，不能外推为稳定泛化结论。混合模型与专家训练数据量、原图比例及总训练步数不同，不将差值单独归因于模型组织形式。
 

@@ -107,4 +107,4 @@ sources:
 
 已创建[前端 PR #11](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)和[后端 PR #32](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)，云效标题和正文读回后与本地确认稿逐字一致。完整文案及实际链接已发送本人飞书；本任务未执行 PR 合并、构建或服务重启。
 
-完整标题和正文见 [前端文案](../../../../../../../../research/darpa/pr-20261017/fullstack.md)、[后端文案](../../../../../../../../research/darpa/pr-20261017/backend.md)；其功能描述以代码范围为依据，验证与发布结果以 [准备记录](README.md#本次检查与发布状态) 为准。
+完整标题和正文见 [前端文案](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/fullstack.md?versionId=26262a79-66e3-4dc7-b0d6-bb13bee644a8)、[后端文案](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/backend.md?versionId=bae0dc1c-5285-4a45-b998-cd16aa4bb8a2)；其功能描述以代码范围为依据，验证与发布结果以 [准备记录](README.md#本次检查与发布状态) 为准。

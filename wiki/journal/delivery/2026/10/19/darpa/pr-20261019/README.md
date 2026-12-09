@@ -40,7 +40,7 @@ sources:
 | 来源 HEAD | `e6f3777300dde2d01c68162c4fa98db8265252a0` | `e207d482e6f4cbd938fe75b8cb1cf3556209993c` |
 | PR | [#12](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/12) | [#33](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/33) |
 | PR 差异 | 15 个文件，325 行新增、94 行删除 | 5 个文件，21 行新增、12 行删除 |
-| 中文正文 | [fullstack.md](../../../../../../../../research/darpa/pr-20261019/fullstack.md) | [backend.md](../../../../../../../../research/darpa/pr-20261019/backend.md) |
+| 中文正文 | [fullstack.md](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261019/fullstack.md?versionId=6c1df436-057b-4ee6-8889-075b11eb4702) | [backend.md](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261019/backend.md?versionId=5397c8fe-b446-4f5c-8327-1f6353506cfe) |
 
 两个来源分支合入各自当前 `origin/main`，提交后的文件内容与原 `develop` 完全一致。合并提交用于接续此前挑选提交形成的两条历史，PR 三点差异只包含未发布内容。主目录的 `develop` 未移动，前端已有 `.vscode/settings.json` 修改保留。
 

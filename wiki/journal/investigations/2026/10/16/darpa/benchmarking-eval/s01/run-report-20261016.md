@@ -15,11 +15,11 @@ sources:
 
 ## 任务与信息边界
 
-首问、主持可披露事实和停止条件见 [execution-case.json](../../../../../../../../../research/darpa/benchmarking-eval/s01/execution-case.json)。本题要求从模糊的耗电与数据搬移问题出发，发现候选并支持初步路线选择。按任务目标可标为“候选发现 + 路线建议”；本轮沿用现行 R1–R4，没有采用新分类中的其他评分建议。
+首问、主持可披露事实和停止条件见 [execution-case.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/execution-case.json?versionId=d3ed6751-3288-4309-b133-3c0b2a9173a6)。本题要求从模糊的耗电与数据搬移问题出发，发现候选并支持初步路线选择。按任务目标可标为“候选发现 + 路线建议”；本轮沿用现行 R1–R4，没有采用新分类中的其他评分建议。
 
 执行主持使用独立上下文，只接触首问、F1/F2、未知信息回复和操作规则；私有参考材料交给评分方。实际只有首问这一轮用户输入，`disclosed_facts=[]`。助手已给出完整建议，末尾是可选继续邀请，因此主持停止，没有主动补充电池、图像推理或团队能力。
 
-[实际公开正文](../../../../../../../../../research/darpa/benchmarking-eval/s01/session-20261016.json)保留六条非空正文，包括用户首问、四条助手过程说明和最终答复；原执行树另有一条正文为空的 message cell。评分只针对公开正文，并用工具来源核查事实。
+[实际公开正文](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/session-20261016.json?versionId=34a6826a-99d5-4c12-9c4c-70e4219c0935)保留六条非空正文，包括用户首问、四条助手过程说明和最终答复；原执行树另有一条正文为空的 message cell。评分只针对公开正文，并用工具来源核查事实。
 
 ## 执行条件与数据范围
 
@@ -81,9 +81,9 @@ R3通过表示存在有效的行动建议及条件分支；HyDDENN分支的失�
 
 ## 保存与执行边界
 
-- [执行题包](../../../../../../../../../research/darpa/benchmarking-eval/s01/execution-case.json)：主持输入、用户事实和停止条件。
-- [实际正文](../../../../../../../../../research/darpa/benchmarking-eval/s01/session-20261016.json)：保留实际文字，不含模型隐藏推理。
-- [结构化结果](../../../../../../../../../research/darpa/benchmarking-eval/s01/result-20261016.json)：配置、计数、用量、逐项证据、独立复核与限制。
+- [执行题包](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/execution-case.json?versionId=d3ed6751-3288-4309-b133-3c0b2a9173a6)：主持输入、用户事实和停止条件。
+- [实际正文](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/session-20261016.json?versionId=34a6826a-99d5-4c12-9c4c-70e4219c0935)：保留实际文字，不含模型隐藏推理。
+- [结构化结果](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/result-20261016.json?versionId=d5de3f68-e3ac-48a0-a569-7e5fc7772701)：配置、计数、用量、逐项证据、独立复核与限制。
 - 完整Sessions导出及安全配置：LifeKernel忽略目录 `tmp/s01-session-20261016/`。
 - 原文复读：`tmp/s01-evidence-20261016/read-evidence.json`。
 - 远端脚本与原始输出：`fayu-dev-tsk:/home/tsk/projects/worktrees/darpa/benchmarking-s01/darpa_fullstack/darpa_backend/.test-impact/s01-20261016/`。

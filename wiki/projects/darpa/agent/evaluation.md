@@ -278,7 +278,7 @@ DARPA 的 `/agent/evaluation` 提供上述阅读顺序和入口。题目、参�
 
 同日，汤少坤接受事实质量与证据可核查性使用0/1/2三档，以各档比例和核心推荐错误率为主、约定均分为辅，不把均分换算为准确率；随后要求按此设计开始修改。现行路线建议评分为[route-advice-v2.0](../benchmarking-eval/route-advice-metrics-draft-20261016.md)，数据格式、系统设计、[S01新版评审包](../benchmarking-eval/s01/review-pack-v2.md)及本轮代码已据此更新。规则采纳不等于业务人工验收或判分者校准完成。
 
-Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/darpa/benchmarking-eval/s01/review-v2-20261016.json)：needs_review，事实质量待核查，证据可核查性0；HyDDENN的无硬件概括有误，但项目同时包含算法研究，尚未证明该错误会改变初步研究选择；其他关键推荐依据也未完成裁决。最终正文没有对应来源。该记录为模型开发评审，没有新增应用运行或独立样本，未改变下方v1.1历史记录；旧版失败不能机械转换为新版事实质量0分。
+Jarvis对同一份真实输出保存了[v2追加评审](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/review-v2-20261016.json?versionId=fc7d9e2d-5b0c-426c-aca6-d33b413a9d02)：needs_review，事实质量待核查，证据可核查性0；HyDDENN的无硬件概括有误，但项目同时包含算法研究，尚未证明该错误会改变初步研究选择；其他关键推荐依据也未完成裁决。最终正文没有对应来源。该记录为模型开发评审，没有新增应用运行或独立样本，未改变下方v1.1历史记录；旧版失败不能机械转换为新版事实质量0分。
 
 ## 外部评测建议的核查（2026-10-17）
 
@@ -306,9 +306,9 @@ Jarvis对同一份真实输出保存了[v2追加评审](../../../../research/dar
 
 汤少坤要求为未来的 `benchmarking` 应用构建 benchmark 和测试集，并明确优先评估端到端对标能力：找资料、比较差距、形成结论。Jarvis 已在 LifeKernel 保存[评测草案与18道开发种子题](../benchmarking-eval/README.md)，使用四个项目的五份历史资料，部分己方指标明确标为评测设定。题集覆盖项目发现、条件比较、目标与成果区分、信息缺失、多轮纠正和完整报告；包含来源定位、必需判断、严重错误和执行判分方法。
 
-同日，汤少坤质疑场景是否为测试而测试，并明确主要难度包括用户不知道对标项目、不了解具体情况，甚至描述模糊，要求题目不能过于简单。评测据此将 18 题定位为辅助局部能力检查，新增[6 个模糊需求主场景](../../../../research/darpa/benchmarking-eval/discovery-scenarios.json)。场景要求 Agent 理解需求、按需澄清、发现与区分候选、核对证据并形成判断，不预先限定唯一正确项目。完整参考答案与原文审阅保存在开发机 fullstack 的 `evaluation/benchmarking/`，本目录保留设计原稿。
+同日，汤少坤质疑场景是否为测试而测试，并明确主要难度包括用户不知道对标项目、不了解具体情况，甚至描述模糊，要求题目不能过于简单。评测据此将 18 题定位为辅助局部能力检查，新增[6 个模糊需求主场景](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218)。场景要求 Agent 理解需求、按需澄清、发现与区分候选、核对证据并形成判断，不预先限定唯一正确项目。完整参考答案与原文审阅保存在开发机 fullstack 的 `evaluation/benchmarking/`，本目录保留设计原稿。
 
-汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。当前评测针对 `benchmarking`，管理页集中维护题目、来源、证据与结果，暂不测试页面操作；页面边界遵循上方本人确认的独立入口要求。已保存[专项技术设计](../benchmarking-eval/system-design.md)及[S01 结构示例](../../../../research/darpa/benchmarking-eval/case-format.example.json)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
+汤少坤随后认可该query风格，并要求继续考虑答案、数据结构、数据扩充、运行、结果验证、判分和前端管理。当前评测针对 `benchmarking`，管理页集中维护题目、来源、证据与结果，暂不测试页面操作；页面边界遵循上方本人确认的独立入口要求。已保存[专项技术设计](../benchmarking-eval/system-design.md)及[S01 结构示例](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49)。设计以参考证据包容纳合理替代候选，分开公开问题、用户可披露事实与私有判分依据；样本、题集、运行和审阅均保留版本。技术设计的审阅状态以文档为准；用户认可题目风格不等于验收参考答案或批准全部实现细节。
 
 同日本人进一步提出：使用Codex Skill操作这套评测，制作便于Codex与DARPA系统交流的工具，包括发起会话、回复模型提问等动作。专项设计据此改为Codex主持、工具执行动作、系统运行benchmarking并保存记录；前端继续管理同一套数据。薄CLI与执行、评审上下文分离已纳入实现；Skill随fullstack仓库维护，未安装为全局Skill。
 

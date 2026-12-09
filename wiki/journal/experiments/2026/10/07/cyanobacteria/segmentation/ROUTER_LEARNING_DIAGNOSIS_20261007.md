@@ -78,6 +78,6 @@ train有1,305/7,389张无蓝藻（17.66%），validation有36/1,674张（2.15%�
 ## 可复现产物与参考
 
 - 分析入口：`diagnose_split_learning.py --project <server-project> --output <new-directory>`，仅CPU读取train/validation产物，无训练或test读取。
-- 精确数据：[diagnosis.json](../../../../../../../../research/cyanobacteria-scene-augmentation/results-learning-diagnosis-20261007/diagnosis.json)。曲线和场景差距图同远端输出目录，本地预览在`tmp/router-learning-diagnosis-20261007/`。
+- 精确数据：[diagnosis.json](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-learning-diagnosis-20261007/diagnosis.json?versionId=1e25863c-03ad-4faa-8754-096dc03a0602)。曲线和场景差距图同远端输出目录，本地预览在`tmp/router-learning-diagnosis-20261007/`。
 - 训练曲线、泛化差距与更新幅度的诊断参考：[Stanford CS231n — Babysitting the learning process](https://cs231n.github.io/neural-networks-3/)。这里只借鉴诊断方式，不照搬其更新幅度经验阈值。
 - patience与恢复最好权重的语义参考：[Keras EarlyStopping](https://keras.io/api/callbacks/early_stopping/)。项目实际实现仍以`train_adapted_router.fit`核对为准。

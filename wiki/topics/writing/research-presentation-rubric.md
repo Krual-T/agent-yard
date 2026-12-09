@@ -36,7 +36,7 @@ P1不禁止“结论”“建议”等常规标题，也不要求全部标题采
 
 ## 本轮样本与使用方式
 
-[presentation-cases.json](../../../research/darpa/benchmarking-eval/presentation-cases.json)保存三段真实业务对话的四份最终答复及相关用户消息、消息身份、原文片段和作者试评。P03与P04来自同一对话，P04引用P03作为前文。它们都是公开开发样本，不能作为未见过的盲测题或四个独立任务统计。原始模型思考和工具结果没有纳入该文件。
+[presentation-cases.json](s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/presentation-cases.json?versionId=99ec8819-e37e-4ede-9757-23f442c10d7c)保存三段真实业务对话的四份最终答复及相关用户消息、消息身份、原文片段和作者试评。P03与P04来自同一对话，P04引用P03作为前文。它们都是公开开发样本，不能作为未见过的盲测题或四个独立任务统计。原始模型思考和工具结果没有纳入该文件。
 
 本轮试评由Jarvis完成；用户反馈是制定要求和发现问题的来源，不等于用户逐条审核了这些标签。尚未做独立评审一致性校准。复评时先把 `review` 字段从输入剥离，再给评审完整用户上下文与answer；不能把作者意见当作待评文本的一部分。
 

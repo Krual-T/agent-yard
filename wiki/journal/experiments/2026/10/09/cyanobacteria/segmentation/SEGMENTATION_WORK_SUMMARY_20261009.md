@@ -59,7 +59,7 @@ sources:
 
 pooled 是主要比较基线；最终路由候选仅包含三个专家。E0 承担初始化与历史参照。
 
-依据：[四模型结果](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/report.md)、[互补性分析](../../../../../../../../research/cyanobacteria-scene-augmentation/results-mechanism-20261005/complementarity.md)。
+依据：[四模型结果](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/report.md?versionId=00dfd406-1b44-44a6-83c7-8399d1f61c49)、[互补性分析](s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/complementarity.md?versionId=730049eb-fc91-4f3b-a955-a06379b38038)。
 
 ## 4. 逐图性能真值与 MAE 动态路由
 

@@ -13,7 +13,7 @@ sources:
 
 2026-10-17（Asia/Shanghai）。依据开发机当前 `generate-pr` Skill、重新抓取的远程 `main`、完整提交范围、现有 worktree 和最终文件差异生成。
 
-已按本人确认的文案创建[前端 PR #11](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)和[后端 PR #32](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)，均以 `main` 为目标，读回状态为 `TO_BE_MERGED`，本任务未执行合并。两份正文采用“系统职责＋该职责下的具体变更”两层无序列表，第一行作为标题，其余列表作为云效 description。文案分别见 [fullstack.md](../../../../../../../../research/darpa/pr-20261017/fullstack.md) 和 [backend.md](../../../../../../../../research/darpa/pr-20261017/backend.md)；云效标题与正文均已逐字核对一致。前端为 7 个、后端为 8 个主题；覆盖依据、职责边界及保留现场见 [内容覆盖审阅](review.md)。
+已按本人确认的文案创建[前端 PR #11](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11)和[后端 PR #32](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32)，均以 `main` 为目标，读回状态为 `TO_BE_MERGED`，本任务未执行合并。两份正文采用“系统职责＋该职责下的具体变更”两层无序列表，第一行作为标题，其余列表作为云效 description。文案分别见 [fullstack.md](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/fullstack.md?versionId=26262a79-66e3-4dc7-b0d6-bb13bee644a8) 和 [backend.md](s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/backend.md?versionId=bae0dc1c-5285-4a45-b998-cd16aa4bb8a2)；云效标题与正文均已逐字核对一致。前端为 7 个、后端为 8 个主题；覆盖依据、职责边界及保留现场见 [内容覆盖审阅](review.md)。
 
 2026-10-18，汤少坤要求将评测界面改动加入现有 PR，并修改文案。本轮复用原 PR 工作树和来源分支，将评测 UI 提交 `b8c87acb` 通过 `cherry-pick -x` 应用为前端 `b7315793`，已推送至 #11；仅增加该提交的 16 个文件，评测相关文件与已部署版本一致。后端 #32 保持 `6d55497d`，配套评测与评分接口已包含在该版本中。应用选择菜单、通用应用改名及其他独立任务的提交不在本次更新范围内。
 
