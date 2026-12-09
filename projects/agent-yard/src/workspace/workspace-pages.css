@@ -160,21 +160,44 @@
 .yard-integration-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
 .yard-integration-toolbar h2 { margin:0; }
 .yard-codeup-status-filter { margin-inline-start:auto; }
+.yard-workspace-page .yard-codeup-author-filter { min-width:0; max-width:100%; }
+.yard-codeup-author-filter > svg { flex:none; }
+.yard-codeup-author-filter > span { overflow:hidden; text-overflow:ellipsis; }
+.yard-codeup-author-picker form { display:flex; gap:6px; margin-block:12px; }
+.yard-codeup-author-picker input { flex:1; min-width:0; }
+.yard-codeup-author-picker ul { list-style:none; margin:0; padding:0; }
+.yard-workspace-page .yard-codeup-author-picker li button { width:100%; justify-content:space-between; flex-wrap:wrap;
+  text-align:start; white-space:normal; overflow-wrap:anywhere; border-color:transparent; }
+.yard-codeup-author-picker li small { color:var(--color-text-secondary); overflow-wrap:anywhere; }
 .yard-workspace-page .yard-integration-refresh { width:34px; padding:0; }
-.yard-feishu-tasks,.yard-codeup-changes { list-style:none; margin:0; padding:0; border-top:1px solid var(--color-border-light); }
+.yard-feishu-tasks,.yard-codeup-repositories { list-style:none; margin:0; padding:0; border-top:1px solid var(--color-border-light); }
+.yard-codeup-repository { border-bottom:1px solid var(--color-border-light); }
+.yard-codeup-repository > summary { display:flex; align-items:center; gap:8px; min-height:44px; padding:7px 6px;
+  cursor:pointer; font-weight:600; overflow-wrap:anywhere; }
+.yard-codeup-repository > summary::-webkit-details-marker { display:none; }
+.yard-codeup-repository > summary:hover { background:var(--color-background-primary-ghost-hover); }
+.yard-codeup-repository > summary:focus-visible { outline:2px solid var(--color-text-primary); outline-offset:-2px; }
+.yard-codeup-repository > summary > svg { flex:none; color:var(--color-text-secondary); }
+.yard-codeup-repository > summary > span { min-width:0; }
+.yard-codeup-repository > summary > small { margin-inline-start:auto; color:var(--color-text-secondary); font-variant-numeric:tabular-nums; }
+.yard-codeup-repository[open] > summary > .yard-codeup-repository-chevron { transform:rotate(90deg); }
+.yard-codeup-repository[open] > summary > .yard-codeup-folder-closed,
+.yard-codeup-repository:not([open]) > summary > .yard-codeup-folder-open { display:none; }
+.yard-codeup-changes { list-style:none; margin:0 0 0 22px; margin-inline:22px 0; padding:0; border-inline-start:1px solid var(--color-border-light); }
+.yard-codeup-load-more { display:flex; justify-content:flex-end; margin-top:14px; }
 .yard-feishu-task { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,144px) auto; align-items:center; gap:4px 18px;
   padding:10px 6px; min-height:62px; border-bottom:1px solid var(--color-border-light); overflow-wrap:anywhere; }
 .yard-feishu-task p { margin:3px 0 0; color:var(--color-text-secondary); font-size:13px; white-space:pre-line; }
 .yard-feishu-task-due { display:grid; gap:2px; color:var(--color-text-secondary); font-size:12px; }
 .yard-feishu-task-due[data-overdue] strong { color:var(--color-text-danger,#c33); }
 .yard-codeup-change { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,140px) auto; align-items:center; gap:8px 18px;
-  min-height:80px; padding:12px 6px; border-bottom:1px solid var(--color-border-light); }
+  min-height:64px; padding:8px 6px 8px 10px; border-top:1px solid var(--color-border-light); }
 .yard-codeup-change-details { display:grid; gap:2px; overflow-wrap:anywhere; }
 .yard-codeup-change-title { display:flex; align-items:center; gap:8px; }
 .yard-codeup-change-title svg { flex:none; }
 .yard-workspace-page .yard-codeup-change-title button { min-width:0; min-height:30px; padding:2px 5px; margin-inline-start:-5px;
   justify-content:flex-start; border:0; background:transparent; font-weight:600; text-align:start; white-space:normal; overflow-wrap:anywhere; }
-.yard-codeup-change-details > small,.yard-codeup-change-meta,.yard-codeup-branches { color:var(--color-text-secondary); font-size:12px; }
+.yard-codeup-change-meta,.yard-codeup-branches { color:var(--color-text-secondary); font-size:12px; }
 .yard-codeup-branches { display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding-top:2px; }
 .yard-codeup-branches > code { overflow-wrap:anywhere; }
 .yard-codeup-draft { color:var(--color-text-secondary); font-size:12px; font-weight:400; }
@@ -196,7 +219,8 @@
 @media(pointer:coarse) {
   .yard-integration-content :is(.yard-feishu-event,.yard-feishu-task,.yard-codeup-change) > a,
   .yard-workspace-page :is(.yard-integration-refresh,.yard-integration-pagination button) { width:44px; height:44px; }
-  .yard-workspace-page :is(.yard-page-segments button,.yard-codeup-change-title button) { min-height:44px; }
+  .yard-workspace-page :is(.yard-page-segments button,.yard-codeup-change-title button,.yard-codeup-author-filter,
+    .yard-codeup-author-picker button,.yard-codeup-load-more button) { min-height:44px; }
   .yard-feishu-page :is(.yard-feishu-views button,.yard-feishu-document-actions button,.yard-feishu-document-link) { min-height:44px; }
 }
 .yard-theme-palettes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:16px; margin-block:12px; }

@@ -17,18 +17,23 @@ HTTPS proxy; anyone with access to the same instance can view its integrations.
    or CLI login is needed.
 
 The **Codeup** sidebar entry appears after connection, next to **Feishu**
-when both accounts are connected. **All** shows merge requests the connected
-token can see across the organization, including open, merged and closed
-requests. Pick a status to narrow the list. **Needs my review** shows open
+when both accounts are connected. **All** starts with open merge requests
+from all creators. Combine the status and creator filters to narrow the list,
+or choose **Any status** to include merged and closed requests. The creator
+picker lists authors from the first batch of results. To search for other
+creators by name, give the token read-only **Organization Management /
+Organization Members** access. **Needs my review** shows open
 requests assigned to you, excluding drafts and requests you have already
 reviewed. **Opened by me** shows open requests you authored, including drafts.
+Each repository has a collapsible folder. **Load more merge requests** adds
+results to their folders; folder counts reflect the requests loaded so far.
 Select a request title to open its review page. **Conversation** shows the
 rendered description, published comments, and reviewers. **Commits** and
 **Checks** show the commits and CI results for the request. **Files changed**
 has a searchable file tree and supports unified and split diffs. Comparisons
 use the request's recorded target and source commits, even after the source
-branch is deleted. **Back to merge requests** restores the filters, page, and
-scroll position.
+branch is deleted. **Back to merge requests** restores the filters, loaded
+results, folder state, and scroll position.
 
 Yard lists up to 200 files. It keeps the file list and counts when Codeup does
 not return a comparison, and skips inline diffs for binary or large changes.

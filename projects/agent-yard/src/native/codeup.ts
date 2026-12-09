@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import type { CodeupAccount, CodeupChange, CodeupChangeDetail, CodeupChangeFile, CodeupChangeFiles, CodeupChanges, CodeupChecks, CodeupComment, CodeupCommit, CodeupComparison, CodeupStateFilter, CodeupStatus, CodeupView } from '../../lib/codeup.ts';
+import type { CodeupAccount, CodeupAuthor, CodeupChange, CodeupChangeDetail, CodeupChangeFile, CodeupChangeFiles, CodeupChanges, CodeupChecks, CodeupComment, CodeupCommit, CodeupComparison, CodeupStateFilter, CodeupStatus, CodeupView } from '../../lib/codeup.ts';
 import { IntegrationReadCache } from './integration-read-cache.ts';
 import { record } from './protocol.ts';
 
@@ -12,6 +12,7 @@ const maxBodySize = 8192;
 const maxReadBytes = 4 * 1024 * 1024;
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 const validOrganization = (value: string) => /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+const validUserId = validOrganization;
 const validToken = (value: string) => /^[!-~]{1,2048}$/.test(value);
 const validPage = (value: number) => Number.isSafeInteger(value) && value >= 1;
 const count = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
@@ -27,7 +28,7 @@ interface Connection {
 type ActiveConnection = Connection & { token: string };
 
 class CodeupError extends Error {
-  readonly kind: 'invalid-connection' | 'invalid-page' | 'invalid-change' | 'not-connected' | 'reconnect' | 'change-unavailable' | 'unavailable';
+  readonly kind: 'invalid-connection' | 'invalid-page' | 'invalid-change' | 'invalid-author' | 'not-connected' | 'reconnect' | 'change-unavailable' | 'author-search-denied' | 'unavailable';
   readonly status: number;
   constructor(kind: CodeupError['kind'], status: number) { super(kind); this.kind = kind; this.status = status; }
 }
@@ -45,6 +46,7 @@ function normalize(item: unknown, view: CodeupView, userId: string): CodeupChang
   if (!title || typeof value.projectId !== 'number' || !validPage(value.projectId) ||
     typeof value.localId !== 'number' || !validPage(value.localId)) return;
   const author = record(value.author);
+  const authorId = text(author.userId);
   const state = text(value.state).slice(0, 64);
   const ended = state === 'CLOSED' || state === 'MERGED';
   if (view !== 'all' && ended) return;
@@ -63,7 +65,8 @@ function normalize(item: unknown, view: CodeupView, userId: string): CodeupChang
   }
   return { id: value.projectId + ':' + value.localId, title, repository,
     source: text(value.sourceBranch).slice(0, 240), target: text(value.targetBranch).slice(0, 240),
-    author: personName(author), createdAt: text(value.createdAt).slice(0, 60) || undefined, updatedAt: text(value.updatedAt).slice(0, 60),
+    author: personName(author), ...(validUserId(authorId) ? { authorId } : {}),
+    createdAt: text(value.createdAt).slice(0, 60) || undefined, updatedAt: text(value.updatedAt).slice(0, 60),
     state, draft, ...(url ? { url: url.href } : {}) };
 }
 
@@ -260,18 +263,19 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch, now = Date
     return connection ? { state: connection.token && connection !== rejected ? 'connected' : 'reconnect', account: connection.account } : { state: 'disconnected' };
   }
 
-  async function get(path: string, token: string, scope: 'list' | 'connect' | 'change' | 'review' = 'list', commentQuery?: { state: 'OPENED' }) {
+  async function get(path: string, token: string, scope: 'list' | 'connect' | 'change' | 'review' | 'authors' = 'list', body?: object) {
     const unavailable = new CodeupError('unavailable', 502);
     let response;
     try {
       response = await fetcher(api + path, {
-        headers: { Accept: 'application/json', 'x-yunxiao-token': token, ...(commentQuery ? { 'Content-Type': 'application/json' } : {}) },
+        headers: { Accept: 'application/json', 'x-yunxiao-token': token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         redirect: 'error', signal: AbortSignal.timeout(10_000),
-        ...(commentQuery ? { method: 'POST', body: JSON.stringify(commentQuery) } : {}),
+        ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
       });
     } catch { throw unavailable; }
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
+      if (scope === 'authors' && [401, 403].includes(response.status)) throw new CodeupError('author-search-denied', 403);
       // Repository-level denial should not invalidate an organization token.
       if ((scope === 'change' || scope === 'review') && [403, 404].includes(response.status) ||
         scope === 'review' && response.status === 401) throw new CodeupError('change-unavailable', response.status);
@@ -283,11 +287,16 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch, now = Date
 
   const organizationPath = (current: Connection) => '/codeup/organizations/' + current.account.organizationId;
 
-  async function changes(current: ActiveConnection, view: CodeupView, page: number, state?: CodeupStateFilter, checkingAccess = false): Promise<CodeupChanges> {
+  async function changes(current: ActiveConnection, view: CodeupView, page: number, { state, author, checkingAccess }: {
+    state?: CodeupStateFilter;
+    author?: string;
+    checkingAccess?: boolean;
+  } = {}): Promise<CodeupChanges> {
     const query = new URLSearchParams({ page: String(page), perPage: String(pageSize), orderBy: 'updated_at', sort: 'desc' });
     const filter = view === 'all' ? state : 'opened';
     if (filter) query.set('state', filter);
     if (view !== 'all') query.set(view === 'review' ? 'reviewerIds' : 'authorIds', current.userId);
+    else if (author) query.set('authorIds', author);
     const path = organizationPath(current) + '/changeRequests?' + query;
     const { body, headers } = await get(path, current.token, checkingAccess ? 'connect' : 'list');
     if (!Array.isArray(body)) throw new CodeupError('unavailable', 502);
@@ -337,7 +346,7 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch, now = Date
             if (!/^[a-zA-Z0-9_-]+$/.test(userId)) throw new CodeupError('unavailable', 502);
             const account = { organizationId, name: (text(profile.name) || text(profile.nickName) || text(profile.username) || userId).slice(0, 180) };
             const next = { account, userId, token };
-            await changes(next, 'all', 1, undefined, true);
+            await changes(next, 'all', 1, { checkingAccess: true });
             await save(next);
           } catch (error) {
             if (error instanceof CodeupError && error.kind === 'reconnect') throw new CodeupError('invalid-connection', 403);
@@ -350,13 +359,30 @@ export async function createCodeup({ dataDir, fetch: fetcher = fetch, now = Date
         const view = url.searchParams.get('view') ?? 'all';
         const page = Number(url.searchParams.get('page') ?? 1);
         const state = url.searchParams.get('state');
+        const author = url.searchParams.get('author');
         if ((view !== 'all' && view !== 'review' && view !== 'opened') || !validPage(page) ||
           (state !== null && (view !== 'all' || (state !== 'opened' && state !== 'merged' && state !== 'closed')))) {
           throw new CodeupError('invalid-page', 400);
         }
-        const key = JSON.stringify([view, page, state]);
+        if (author !== null && (view !== 'all' || !validUserId(author))) throw new CodeupError('invalid-author', 400);
+        const key = JSON.stringify([view, page, state, author]);
         json(response, 200, await readConnected(current =>
-          lists.read(key, url.searchParams.get('fresh') === '1', () => changes(current, view, page, state ?? undefined)))); return;
+          lists.read(key, url.searchParams.get('fresh') === '1', () => changes(current, view, page,
+            { state: state ?? undefined, author: author ?? undefined })))); return;
+      }
+      if (path === '/api/codeup/authors' && request.method === 'GET') {
+        const query = text(url.searchParams.get('q'));
+        if (!query || query.length > 180) throw new CodeupError('invalid-author', 400);
+        const authors = await readConnected(async current => {
+          const path = '/platform/organizations/' + current.account.organizationId + '/members:search';
+          const { body } = await get(path, current.token, 'authors', { query, perPage: pageSize, statuses: ['UNDELETED'] });
+          if (!Array.isArray(body)) throw new CodeupError('unavailable', 502);
+          return body.slice(0, pageSize).flatMap((member): CodeupAuthor[] => {
+            const id = text(record(member).userId), name = personName(member);
+            return validUserId(id) && name ? [{ id, name }] : [];
+          });
+        });
+        json(response, 200, authors); return;
       }
       if ((path === '/api/codeup/change' || path === '/api/codeup/change/files' || path === '/api/codeup/change/checks') && request.method === 'GET') {
         const ids = /^([1-9]\d{0,15}):([1-9]\d{0,15})$/.exec(url.searchParams.get('id') ?? '');

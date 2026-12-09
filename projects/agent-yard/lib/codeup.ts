@@ -10,6 +10,11 @@ export type CodeupStatus =
 export type CodeupView = 'all' | 'review' | 'opened';
 export type CodeupStateFilter = 'opened' | 'merged' | 'closed';
 
+export interface CodeupAuthor {
+  id: string;
+  name: string;
+}
+
 export interface CodeupChange {
   id: string;
   title: string;
@@ -17,6 +22,7 @@ export interface CodeupChange {
   source: string;
   target: string;
   author: string;
+  authorId?: string;
   createdAt?: string;
   updatedAt: string;
   state: string;

@@ -180,6 +180,15 @@ const codeupFetch: typeof fetch = async (input, init) => {
   assert.equal(url.origin, 'https://openapi-rdc.aliyuncs.com');
   if (new Headers(init?.headers).get('x-yunxiao-token') !== token || codeupRevoked) return new Response(null, { status: 403 });
   if (url.pathname === '/oapi/v1/platform/user') return Response.json({ id: userId, name: 'Lin Xiaoyu' });
+  if (url.pathname === '/oapi/v1/platform/organizations/' + organizationId + '/members:search') {
+    assert.equal(init?.method, 'POST');
+    const { query } = JSON.parse(String(init?.body));
+    if (!preview) assert.equal(query, 'Wei');
+    return Response.json([
+      { userId, name: 'Lin Xiaoyu' }, { userId: 'another-user', name: 'He Jun' },
+      { userId: 'other-user', name: 'Chen Yun' }, { userId: 'wei-user', name: 'Wei Li' },
+    ].filter(author => author.name.toLowerCase().includes(query.toLowerCase())));
+  }
   const org = '/oapi/v1/codeup/organizations/' + organizationId;
   const detail = org + '/repositories/18/changeRequests/7';
   if (url.pathname === detail) return Response.json({ title: 'Make worktree search faster',
@@ -245,16 +254,15 @@ const codeupFetch: typeof fetch = async (input, init) => {
     state: 'UNDER_REVIEW', reviewers: [{ userId, hasReviewed: false }],
   });
   const lin = { userId, name: 'Lin Xiaoyu' }, he = { userId: 'another-user', name: 'He Jun' }, chen = { userId: 'other-user', name: 'Chen Yun' };
-  if (url.searchParams.has('authorIds')) {
-    assert.equal(url.searchParams.get('authorIds'), userId);
-    assert.equal(url.searchParams.get('state'), 'opened');
+  const wei = { userId: 'wei-user', name: 'Wei Li' };
+  if (url.searchParams.get('authorIds') === userId && url.searchParams.get('state') === 'opened') {
     return Response.json([
       entry(11, 'yard', 'Add workspace health check', 'feat/workspace-health', lin),
       { ...entry(12, 'yard', 'Draft: calendar preferences', 'draft/calendar-settings', lin), workInProgress: true },
     ]);
   }
   if (!url.searchParams.has('reviewerIds')) {
-    const merged = { ...entry(13, 'tools', 'Ship the log viewer', 'feat/log-viewer', chen), state: 'MERGED', reviewers: [] };
+    const merged = { ...entry(13, 'tools', 'Ship the log viewer', 'feat/log-viewer', wei), state: 'MERGED', reviewers: [] };
     const closed = { ...entry(14, 'yard', 'Close the old sidebar experiment', 'exp/sidebar', he), state: 'CLOSED', reviewers: [] };
     const open = [
       entry(7, 'yard', 'Make worktree search faster', 'fix/worktree-search', he),
@@ -264,8 +272,10 @@ const codeupFetch: typeof fetch = async (input, init) => {
     ];
     if (url.searchParams.get('page') === '2') return Response.json([entry(4, 'yard', 'Preview file attachments', 'feat/file-preview', chen)]);
     const state = url.searchParams.get('state');
-    return state ? Response.json(state === 'merged' ? [merged] : state === 'closed' ? [closed] : open)
-      : Response.json([...open, merged, closed], { headers: { 'x-next-page': '2' } });
+    const author = url.searchParams.get('authorIds');
+    const items = state === 'merged' ? [merged] : state === 'closed' ? [closed] : state === 'opened' ? open : [...open, merged, closed];
+    return Response.json(author ? items.filter(item => item.author.userId === author) : items,
+      { headers: !author && (!state || state === 'opened') ? { 'x-next-page': '2' } : {} });
   }
   assert.equal(url.searchParams.get('reviewerIds'), userId);
   assert.equal(url.searchParams.get('state'), 'opened');
@@ -720,8 +730,11 @@ try {
       assert.equal(await codeupLink.getAttribute('aria-current'), 'page');
       assert.equal(await page.getByRole('button', { name: 'All', exact: true }).getAttribute('aria-pressed'), 'true');
       await page.getByText('Already reviewed', { exact: true }).waitFor();
-      await page.getByText('Ship the log viewer', { exact: true }).waitFor();
-      await page.getByText('Close the old sidebar experiment', { exact: true }).waitFor();
+      const statusFilter = codeupPage.getByRole('combobox', { name: 'Merge request status', exact: true });
+      assert.equal(await statusFilter.inputValue(), 'opened');
+      assert.equal(await codeupPage.getByRole('button', { name: 'Merge request creator: All creators', exact: true }).count(), 1);
+      assert.equal(await page.getByText('Ship the log viewer', { exact: true }).count(), 0);
+      assert.equal(await page.getByText('Close the old sidebar experiment', { exact: true }).count(), 0);
       if (process.argv.includes('--measure')) {
         // Add deterministic upstream latency and use real sidebar clicks for the measurement.
         readDelayMs = 250;
@@ -761,12 +774,31 @@ try {
         }
         readDelayMs = 0;
       }
-      await page.getByRole('button', { name: 'Next page', exact: true }).click();
-      await page.getByText('Preview file attachments', { exact: true }).waitFor();
-      const statusFilter = page.getByRole('combobox', { name: 'Merge request status', exact: true });
+      const loadMore = codeupPage.getByRole('button', { name: 'Load more merge requests', exact: true });
+      const yardFolder = mergeRequests.locator('details').filter({ has: page.locator('summary').getByText('example-workspace/yard', { exact: true }) });
+      const toolsFolder = mergeRequests.locator('details').filter({ has: page.locator('summary').getByText('example-workspace/tools', { exact: true }) });
+      assert.equal(await yardFolder.getByRole('listitem').count(), 3);
+      assert.equal(await toolsFolder.getByRole('listitem').count(), 1);
+      await yardFolder.locator('summary').press('Space');
+      await needReview.waitFor({ state: 'hidden' });
+      await loadMore.click();
+      await yardFolder.locator('summary').getByText('4', { exact: true }).waitFor();
+      assert.equal(await yardFolder.getAttribute('open'), null);
+      await yardFolder.locator('summary').press('Enter');
+      await yardFolder.getByRole('button', { name: 'Preview file attachments', exact: true }).waitFor();
+      await needReview.waitFor();
+      await codeupPage.getByRole('button', { name: 'Merge request creator: All creators', exact: true }).click();
+      const creatorPicker = codeupPage.getByRole('dialog', { name: 'Merge request creator', exact: true });
+      const creatorSearch = creatorPicker.getByRole('searchbox', { name: 'Creator name' });
+      await creatorSearch.fill('Wei');
+      await creatorSearch.press('Enter');
+      await creatorPicker.getByRole('button', { name: /Wei Li/ }).click();
+      await codeupPage.getByText('No merge requests match this filter.', { exact: true }).waitFor();
       await statusFilter.selectOption('merged');
       await page.getByText('Ship the log viewer', { exact: true }).waitFor();
       assert.equal(await page.getByText('Close the old sidebar experiment', { exact: true }).count(), 0);
+      await codeupPage.getByRole('button', { name: 'Merge request creator: Wei Li', exact: true }).click();
+      await creatorPicker.getByRole('button', { name: 'All creators', exact: true }).click();
       await statusFilter.selectOption('closed');
       await page.getByText('Close the old sidebar experiment', { exact: true }).waitFor();
       assert.equal(await page.getByText('Ship the log viewer', { exact: true }).count(), 0);
@@ -780,7 +812,7 @@ try {
       await page.getByRole('button', { name: 'Needs my review', exact: true }).click();
       await needReview.waitFor();
       assert.equal(await page.getByText('Already reviewed', { exact: true }).count(), 0);
-      checks.push('Codeup defaults to organization-wide requests, preserves colleagues and terminal statuses, and resets pagination after a state filter');
+      checks.push('Codeup defaults to open requests by all authors, filters by organization member and status together, and appends later requests into collapsible repository folders');
       const providerUrl = 'https://codeup.aliyun.com/example-workspace/yard/change/7';
       assert.equal(await mergeRequests.getByRole('link', { name: 'Open in Codeup: Make worktree search faster', exact: true }).getAttribute('href'), providerUrl);
       const changedFiles = requestDetails.getByRole('tab', { name: /^Files changed/ });
@@ -870,7 +902,7 @@ try {
       assert.deepEqual((await (await fetch(app.url + '/api/codeup/status')).json()).state, 'connected');
       await backToRequests.click();
       checks.push('Codeup PR tabs render safe Markdown, published comments, commits, checks, and exact line diffs; comparison loads lazily with retry and file tree, line numbers and split mode work');
-      await page.getByRole('button', { name: 'Next page', exact: true }).click();
+      await loadMore.click();
       const pageTwoRequest = mergeRequests.getByRole('button', { name: 'Preview file attachments', exact: true });
       await pageTwoRequest.click();
       await requestDetails.getByText('Show attachments in the preview pane.', { exact: true }).waitFor();
@@ -879,13 +911,12 @@ try {
       assert.equal(await requestDetails.locator('img[src*="invalid.example"]').count(), 0);
       await backToRequests.click();
       await pageTwoRequest.waitFor();
-      await page.getByText('Page 2', { exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Previous page', exact: true }).click();
+      assert.equal(await pageTwoRequest.evaluate(el => document.activeElement === el), true);
       await needReview.waitFor();
       await page.getByRole('button', { name: 'Opened by me', exact: true }).click();
       await page.getByText('Add workspace health check', { exact: true }).waitFor();
       assert.equal(await needReview.count(), 0);
-      checks.push('Codeup opens a dedicated request detail view and returns to the same filters, page and focused row without a list request');
+      checks.push('Codeup opens a dedicated request detail view and returns to the same filters, loaded results and focused row without a list request');
       checks.push('Codeup credential validation, sibling navigation, pending review and author filters, pagination and provider link');
       codeupRevoked = true;
       await page.getByRole('button', { name: 'Refresh merge requests', exact: true }).click();
