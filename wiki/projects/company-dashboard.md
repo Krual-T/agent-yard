@@ -1,7 +1,7 @@
 ---
 type: Project
 title: Fayu Service Hub
-description: 法雨服务工作台；开发机目录已改为 fayu-service-hub，旧服务及 Redis 已停，重写分支未部署
+description: 法雨服务工作台；重写已合入 main，开发机主检出为 fayu-service-hub，暂未部署
 tags: [fayu, dashboard, service-catalog]
 status: stable
 sources:
@@ -98,8 +98,8 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 公司私有[代码库](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub)，repo ID **7678850**，组织ID `650e8d2192108620057189c1`。PR #1～#3完成初版；[PR #4](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4)统一配置命名、公司展示、共享环境与HTTPS网关，[PR #5](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5)先验证4000入口，[PR #6](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6)按本人选择改为7006，[PR #7](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7)交付交互式服务网络。均快进合入main。[PR #8](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8) 交付多环境工作台，快进合入 main 并发布前端 **202e1bd**。[PR #9](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/9) 完成应用与运行组件分层，快进合入 main 并发布前端 **b4488ac**。[PR #10](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/10) 重建目录及字段来源，已快进合入 main 并部署 **88ef7a2**。
 
-- 开发与运行主机：`fayu-dev-tsk`；主仓库 `/home/tsk/projects/fayu-service-hub`，目标分支 `main`。2026-12-09 从 `/home/tsk/projects/company-dashboard` 迁入，旧路径暂保留软链接供原 Docker 容器和虚拟环境使用。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
-- 重写工作树：`/home/tsk/projects/worktrees/fayu-service-hub/service-hub-rewrite`，分支 `user/tangshaokun/service-hub-rewrite`，尚未合并和部署。
+- 开发与运行主机：`fayu-dev-tsk`；主仓库 `/home/tsk/projects/fayu-service-hub`，目标分支 `main`。2026-12-09 从 `/home/tsk/projects/company-dashboard` 迁入，旧名软链接已移除。主机身份见[设备记录](../infrastructure/devices-and-access.md)。
+- 2026-12-09，[PR #11](https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/11) 快进合入 `main@9887b64`，开发机主检出已同步。重写工作树已回收，来源分支 `user/tangshaokun/service-hub-rewrite` 保留。新版未部署；旧容器仍记录旧路径，不能直接用于新版启动。
 - SSH远端：`git@codeup.aliyun.com:650e8d2192108620057189c1/fayu-service-hub.git`。API仅绑定`127.0.0.1:8129`，只信任回环代理；systemd用户服务为`fayu-service-hub-api`和`fayu-service-hub-worker`，tsk已有linger。
 - Docker gateway在开发机监听HTTPS7006，以host网络转发到回环API。Redis保持原容器、回环16389/DB1和持久数据。
 - SQLite固定为Git外`var/dashboard.db`；运行目录0700，`.env`、数据库和私钥0600。配置统一为 **`FAYU_HUB_`**；迁移保留原密码、会话密钥、Fernet主密钥、Token及原连接，另加实际共享资源的采集别名。
