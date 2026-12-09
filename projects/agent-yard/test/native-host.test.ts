@@ -345,6 +345,8 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   const data = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 255]);
   await writeFile(binary, data);
   await writeFile(join(root, '.hidden'), 'hidden');
+  await mkdir(join(root, '.github'));
+  await writeFile(join(root, '.github', 'workflow.yml'), 'name: CI');
   await symlink(h.root, join(root, 'outside'), 'dir');
   let sequence = 0;
   async function host(endpoint: string, params: Record<string, unknown>) {
@@ -355,8 +357,10 @@ test('the renderer file endpoints browse and read real bytes, preserve empty dir
   const listed = await host('workspace-directory-entries', { workspaceRoot: root });
   assert.equal(listed.responseType, 'success');
   assert.equal(listed.body.parentPath, null);
-  assert.equal(listed.body.entries[0].name, '空目录');
-  assert.deepEqual(listed.body.entries.map((entry: any) => entry.path).sort(), ['binary', '中文.txt', '空目录'].sort());
+  assert.deepEqual(listed.body.entries.slice(0, 2).map((entry: any) => entry.type), ['directory', 'directory']);
+  assert.deepEqual(listed.body.entries.map((entry: any) => entry.path).sort(), ['.github', 'binary', '中文.txt', '空目录'].sort());
+  assert.deepEqual((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath: '.github' })).body.entries,
+    [{ name: 'workflow.yml', path: '.github/workflow.yml', type: 'file', isSymlink: false }]);
   assert.deepEqual((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath: '空目录' })).body,
     { workspaceRoot: root, directoryPath: '空目录', parentPath: '', entries: [] });
   for (const directoryPath of ['..', 'outside']) assert.equal((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath })).responseType, 'error');
@@ -500,6 +504,8 @@ test('SSH file routing reads the selected host even when an identical local path
   });
   root = join(h.root, 'local'); remoteRoot = join(h.root, 'remote');
   await mkdir(root); await mkdir(remoteRoot); await mkdir(join(remoteRoot, '空目录'));
+  await mkdir(join(remoteRoot, '.agents'));
+  await writeFile(join(remoteRoot, '.agents', 'remote.txt'), 'REMOTE');
   await writeFile(join(root, '中文.txt'), 'LOCAL');
   await writeFile(join(remoteRoot, '中文.txt'), 'REMOTE_中文');
   const client = await h.connect();
@@ -511,7 +517,10 @@ test('SSH file routing reads the selected host even when an identical local path
   }
   assert.equal((await host('read-file', { path: join(root, '中文.txt') })).body.contents, 'REMOTE_中文');
   const result = await host('workspace-directory-entries', { workspaceRoot: root });
-  assert.equal(result.body.entries[0].name, '空目录');
+  assert.deepEqual(result.body.entries.find((entry: any) => entry.path === '.agents'),
+    { name: '.agents', path: '.agents', type: 'directory', isSymlink: false });
+  assert.deepEqual((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath: '.agents' })).body.entries,
+    [{ name: 'remote.txt', path: '.agents/remote.txt', type: 'file', isSymlink: false }]);
   assert.deepEqual((await host('workspace-directory-entries', { workspaceRoot: root, directoryPath: '空目录' })).body.entries, []);
   const download = await fetch(h.app.url + '/api/files/download?' + new URLSearchParams({ hostId, path: join(root, '中文.txt') }));
   assert.equal(await download.text(), 'REMOTE_中文');
