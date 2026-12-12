@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react';
 import type { ChromeWindow } from '../browser-reuse/browser-bridge.ts';
 import type { ChromeConnections } from '../browser-reuse/client-protocol.ts';
 import { installModelProviders } from '../native/model-provider-view.tsx';
-import { installBrowserNotifications } from '../native/notification-view.tsx';
 import { workspaceThreadRoute } from '../native/history-startup.ts';
 import { request, sendHostMessage, writeAtom } from './host.ts';
 import { failureText, fetchHost, PageDialog, PageError, PageSection, SettingRow, Toggle, usePageData, type WorkspacePageProps } from './page-controls.tsx';
@@ -13,12 +12,12 @@ import { defaultTheme, fontFamilyValue, themePalette, themeSetting, usePreferenc
 import { threadDisplayTitle } from './composer-input.ts';
 import { FeishuSettings } from './feishu-settings.tsx';
 import { CodeupSettings } from './codeup-settings.tsx';
+import { NotificationSettings } from './notification-settings.tsx';
+import { PortForwardingSettings } from './port-forwarding-settings.tsx';
 
 installModelProviders(React);
-installBrowserNotifications(React);
 const nativeSettings = window as unknown as Window & {
   workbenchModelProviderSettings(ui: unknown): React.ReactNode;
-  workbenchNotificationSettings(ui: unknown): React.ReactNode;
 };
 const Section = Object.assign(({ children }: { children: React.ReactNode }) => <section className="yard-page-section">{children}</section>, {
   Header: ({ title }: { title: string }) => <h2>{title}</h2>, Content: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -61,7 +60,7 @@ function GeneralSettings({ hostId }: { hostId: string }) {
       options={['queue', 'steer'].map(value => [value, value === 'queue' ? 'Queue' : 'Steer'])} />
     <PreferenceRow label="Show context window usage" setting="show-context-window-usage" fallback={false} />
   </PageSection>
-    <PageSection title="Browser notifications">{nativeSettings.workbenchNotificationSettings({ Row: SettingRow, Toggle, Button: NotificationButton })}</PageSection>
+    <PageSection title="Browser notifications"><NotificationSettings Row={SettingRow} Toggle={Toggle} Button={NotificationButton} /></PageSection>
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}
   </>;
 }
@@ -197,7 +196,7 @@ function ConnectionsSettings() {
     try { await fetchHost('save-codex-managed-remote-ssh-connections', { remoteConnections: connections }); setEditor(undefined); setDeleting(undefined); data.refresh(); }
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
-  return <PageSection title="SSH connections"><div className="yard-page-section-heading"><p>Connect to Codex on another host using your SSH configuration.</p>
+  return <><PageSection title="SSH connections"><div className="yard-page-section-heading"><p>Connect to Codex on another host using your SSH configuration.</p>
     <button type="button" disabled={!data.value || busy} onClick={() => setEditor({ hostId: 'remote-ssh-' + crypto.randomUUID(), displayName: '', sshHost: '', sshAlias: null, sshPort: null, identity: null, autoConnect: false })}>Add SSH host</button></div>
     <PageError error={error || data.error} retry={data.refresh} />
     {data.value?.remoteConnections.length === 0 && <p>No SSH hosts configured.</p>}
@@ -216,7 +215,7 @@ function ConnectionsSettings() {
     {deleting && <PageDialog title="Remove SSH host?" close={() => setDeleting(undefined)}><p>Remove {deleting.displayName}? Active connections to this host will close.</p>
       <PageError error={error} /><footer><button type="button" onClick={() => setDeleting(undefined)}>Cancel</button><button type="button" disabled={busy}
         onClick={() => void save(data.value!.remoteConnections.filter(connection => connection.hostId !== deleting.hostId))}>Remove</button></footer></PageDialog>}
-  </PageSection>;
+  </PageSection><PortForwardingSettings /></>;
 }
 
 function BrowserSettings() {

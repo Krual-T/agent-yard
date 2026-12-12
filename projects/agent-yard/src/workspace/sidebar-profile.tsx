@@ -1,10 +1,8 @@
 import { ChevronRight, Ghost, LifeBuoy, Settings } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import * as React from 'react';
-import { createRoot } from 'react-dom/client';
-import { mountBrowserPet } from '../native/browser-pet.ts';
 import type { HostMessage } from '@agent-yard/protocol';
-import { profileLabel, sendHostMessage } from './host.ts';
+import { profileLabel } from './host.ts';
 import { AccountUsageSummary, useConversationUsage } from './conversation-usage.tsx';
 import { rateLimitBuckets } from './conversation-metrics.ts';
 import { FeishuSidebarAccount } from './feishu-connection.tsx';
@@ -15,18 +13,18 @@ export function scheduledTasksUrl(returnRoute?: string) {
   if (returnRoute) query.set('workspaceReturn', returnRoute);
   return '/?' + query;
 }
-let petMounted = false;
+export interface MiniCapability {
+  isAvailable(): boolean;
+  isOpen?(): boolean;
+  toggle(): Promise<void>;
+}
+let miniCapability: MiniCapability = { isAvailable: () => false, toggle: async () => {} };
+export function registerMiniCapability(capability: MiniCapability) { miniCapability = capability; }
 
 export function settingsUrl(section: string, returnRoute?: string) {
   const query = new URLSearchParams({ initialRoute: '/settings/' + section });
   if (returnRoute) query.set('workspaceReturn', returnRoute);
   return '/?' + query;
-}
-
-function mountPet() {
-  if (petMounted) return;
-  mountBrowserPet(React, { createRoot }, sendHostMessage);
-  petMounted = true;
 }
 
 export function SidebarProfile({ navigate }: { navigate(route: string): void }) {
@@ -41,7 +39,6 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
   const [label, setLabel] = React.useState('Settings');
   const [showProfile, setShowProfile] = React.useState(false);
   const [showHelp, setShowHelp] = React.useState(false);
-  const [petOpen, setPetOpen] = React.useState(false);
   const [error, setError] = React.useState<string>();
 
   React.useEffect(() => {
@@ -53,17 +50,12 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
     const receive = (event: MessageEvent<HostMessage>) => {
       if (event.source !== window || event.origin !== location.origin) return;
       const message = event.data;
-      if (message?.type === 'workbench-pet-state') {
-        const visible = (message.state as { isOpen?: boolean } | null)?.isOpen === true;
-        setPetOpen(visible);
-        if (visible) mountPet();
-      } else if (message?.type === 'mcp-notification' && message.hostId === 'local' &&
+      if (message?.type === 'mcp-notification' && message.hostId === 'local' &&
           (message.method === 'account/updated' || message.method === 'account/gatewayOAuth/changed')) refresh();
     };
     let paint = requestAnimationFrame(() => {
       paint = requestAnimationFrame(() => {
         refresh();
-        void sendHostMessage({ type: 'avatar-overlay-open-state-request' }).catch(console.error);
       });
     });
     window.addEventListener('message', receive);
@@ -82,17 +74,17 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         navigate('/settings/general-settings');
       } else if (event.code === 'KeyP' && event.altKey && event.metaKey && !event.ctrlKey && !event.shiftKey) {
         event.preventDefault();
-        togglePet();
+        void toggleMini();
       }
     };
     window.addEventListener('keydown', shortcuts);
     return () => window.removeEventListener('keydown', shortcuts);
   }, [navigate]);
 
-  function togglePet() {
+  async function toggleMini() {
     setError(undefined);
-    mountPet();
-    void sendHostMessage({ type: 'avatar-overlay-open' }).catch(() => setError('Unable to change Mini visibility.'));
+    if (!miniCapability.isAvailable()) return;
+    try { await miniCapability.toggle(); } catch { setError('Unable to change Mini visibility.'); }
   }
   function selectHelp(keyboard: boolean) {
     const parent = surface.current, submenu = helpSurface.current, button = helpTrigger.current;
@@ -160,9 +152,9 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         <div role="group" aria-label="Usage remaining"><AccountUsageSummary rateLimits={usage.rateLimits} /></div>
         <div role="separator" />
       </>}
-      <button type="button" role="menuitem" tabIndex={-1} onClick={() => { closeProfile(); togglePet(); }}>
-        <Ghost size={14} aria-hidden="true" />{petOpen ? 'Hide Pet' : 'Show Pet'}<kbd>Alt+Super+P</kbd>
-      </button>
+      {miniCapability.isAvailable() ? <button type="button" role="menuitem" tabIndex={-1} onClick={() => { closeProfile(); void toggleMini(); }}>
+        <Ghost size={14} aria-hidden="true" />{miniCapability.isOpen?.() ? 'Hide Mini' : 'Show Mini'}<kbd>Alt+Super+P</kbd>
+      </button> : <div role="menuitem" aria-disabled="true"><Ghost size={14} aria-hidden="true" />Mini unavailable</div>}
       <a role="menuitem" tabIndex={-1} href={settingsUrl('general-settings')} onClick={event => {
         if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); closeProfile(); navigate('/settings/general-settings'); }
       }}>

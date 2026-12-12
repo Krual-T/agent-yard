@@ -100,7 +100,7 @@ const mime: Record<string, string> = {
   '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg',
 };
 const compress = promisify(gzip);
-const sourceChunkPath = /^\/source-chunks\/(?:(?:output-files|port-forwarding-view|document-network-worker|markdown-file-worker|native-file-tree|feishu-week)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i;
+const sourceChunkPath = /^\/source-chunks\/(?:(?:output-files|document-network-worker|markdown-file-worker|native-file-tree|feishu-week)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i;
 const markdownAssetPath = /^\/source-markdown\/(?:(?:code-highlight|mermaid|katex|chunk)-[a-z0-9]+\.js|katex-style-[a-z0-9]+\.css|fonts\/KaTeX_[\w-]+-[a-z0-9]+\.(?:woff2?|ttf))$/i;
 const defaultAppLocale = 'zh-CN';
 function workspaceLocale(override: unknown) {
@@ -1403,6 +1403,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         return files.uploadLocalFileAttachments(params, hostId, paths.codexHome);
       }
       case 'port-forwarding': return portForwarding.request(params);
+      case 'notifications': return notifications.request(params);
       case 'chrome-browser': return browsers.get(client)!.request(params as unknown as ChromeRequest);
       case 'chrome-connections': return chromeClients.connections(params as unknown as ConnectionRequest);
       case 'refresh-remote-connections': return { remoteConnections: remoteProfiles() };

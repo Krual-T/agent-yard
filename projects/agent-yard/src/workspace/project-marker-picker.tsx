@@ -3,17 +3,11 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { defaultProjectAppearance, projectColors, projectIconCatalog, type ProjectAppearance, type ProjectIcon } from '../native/project-appearance.ts';
 import { ProjectMarker } from './project-marker.tsx';
 
-declare const __yardProjectEmojiUrl: string;
+import { projectEmojiGroups } from './assets/project-emojis.ts';
 
 type Emoji = [symbol: string, keywords: string[]];
 type EmojiGroup = [name: string, entries: Emoji[]];
-let cachedEmojis: Promise<EmojiGroup[]> | undefined;
-function loadEmojis() {
-  return cachedEmojis ??= fetch(__yardProjectEmojiUrl).then(response => {
-    if (!response.ok) throw new Error('Could not load symbols');
-    return response.json() as Promise<EmojiGroup[]>;
-  }).catch(error => { cachedEmojis = undefined; throw error; });
-}
+  const loadEmojis = async () => projectEmojiGroups.map(group => [group[0], group[1].map(entry => [entry[0], [...entry[1]]] as [string, string[]])] as [string, [string, string[]][]]);
 
 const iconOptions = Object.entries(projectIconCatalog) as [ProjectIcon, readonly [label: string, svg: string | null]][];
 const suggested: Emoji[] = [['😄', ['grinning face with smiling eyes']], ['👍', ['thumbs up']], ['❤️', ['red heart']],

@@ -1,10 +1,8 @@
 import { build } from 'esbuild';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
-import { readPinnedProjectEmojis, readPinnedWorkspaceIcons } from './build-workspace-icons.ts';
 import { webRendererPrefix } from '../src/native/visualizations.ts';
 const project = fileURLToPath(new URL('..', import.meta.url));
 const workspaceNodeModules = join(project, 'node_modules');
@@ -54,7 +52,6 @@ const workspaceChunks = await build({
   absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: {
     'output-files': 'src/workspace/output-files.ts',
     'terminal-runtime': 'src/workspace/terminal-runtime.ts',
-    'port-forwarding-view': 'src/native/port-forwarding-view.tsx',
     'document-network-worker': 'src/workspace/document-network-worker.ts',
     'markdown-file-worker': 'src/workspace/markdown-file-worker.ts',
     'native-file-tree': 'src/workspace/native-file-tree-runtime.ts',
@@ -104,16 +101,12 @@ function markdownEntry(name: string) {
   return path.slice('.local'.length);
 }
 const terminalEntry = workspaceEntry('src/workspace/terminal-runtime.ts');
-const projectEmojis = JSON.stringify(await readPinnedProjectEmojis());
-const projectEmojiUrl = '/source-chunks/project-emojis-' + createHash('sha256').update(projectEmojis).digest('hex').slice(0, 12) + '.json';
-await writeFile(join(project, '.local', projectEmojiUrl), projectEmojis);
 await build({
   absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: ['src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
   bundle: true, format: 'esm', target: ['safari17', 'chrome120'], minify: true, logLevel: 'info',
   external: ['/source-chunks/*', '/source-markdown/*'],
   define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('src/workspace/output-files.ts').js),
     __yardTerminalUrl: JSON.stringify(terminalEntry.js), __yardTerminalCss: JSON.stringify(terminalEntry.css),
-    __yardPortForwardingUrl: JSON.stringify(workspaceEntry('src/native/port-forwarding-view.tsx').js),
     __yardDocumentNetworkWorkerUrl: JSON.stringify(workspaceEntry('src/workspace/document-network-worker.ts').js),
     __yardMarkdownFileWorkerUrl: JSON.stringify(workspaceEntry('src/workspace/markdown-file-worker.ts').js),
     __yardFileTreeUrl: JSON.stringify(workspaceEntry('src/workspace/native-file-tree-runtime.ts').js),
@@ -122,8 +115,7 @@ await build({
     __yardMermaidUrl: JSON.stringify(markdownEntry('mermaid')),
     __yardKatexUrl: JSON.stringify(markdownEntry('katex')),
     __yardKatexCss: JSON.stringify(markdownEntry('katex-style')),
-    __yardProjectEmojiUrl: JSON.stringify(projectEmojiUrl),
-    __yardWorkspaceIcons: JSON.stringify(await readPinnedWorkspaceIcons()) },
+    },
 });
 if (process.env.AGENTS_SOURCE_ONLY !== '1') {
   execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
