@@ -1,8 +1,11 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { MessageDelivery } from './message-state-machine.ts';
 
 export type PendingMessage = {
   id: string; input: readonly unknown[]; turnId?: string; after?: string; afterTurnId?: string; startedAt: number;
+  delivery?: MessageDelivery;
+  /** Retained for diagnostics shown by the host when an RPC outcome is unknown. */
   deliveryUnknown?: 'creation' | 'delivery';
 };
 const empty: readonly PendingMessage[] = [];
@@ -24,13 +27,23 @@ export class PendingMessages {
     if (messages.length) this.messages.set(scope, messages); else this.messages.delete(scope);
     for (const listener of this.listeners.get(scope) ?? []) listener();
   }
-  add(scope: string, message: PendingMessage) { this.write(scope, [...this.read(scope), message]); }
+  add(scope: string, message: PendingMessage) {
+    this.write(scope, [...this.read(scope), message.delivery ? message : { ...message, delivery: 'preparing' }]);
+  }
+  queue(scope: string, id: string) {
+    this.write(scope, this.read(scope).map(message => message.id === id ? { ...message, delivery: 'queued' } : message));
+  }
+  accept(scope: string, id: string, turnId?: string) {
+    this.write(scope, this.read(scope).map(message => message.id === id ? {
+      ...message, delivery: 'accepted', ...(turnId ? { turnId } : {}),
+    } : message));
+  }
   remove(scope: string, id: string) {
     const before = this.read(scope), after = before.filter(message => message.id !== id);
     if (before.length !== after.length) this.write(scope, after);
   }
   markUnknown(scope: string, id: string, deliveryUnknown: 'creation' | 'delivery') {
-    this.write(scope, this.read(scope).map(message => message.id === id ? { ...message, deliveryUnknown } : message));
+    this.write(scope, this.read(scope).map(message => message.id === id ? { ...message, delivery: 'unknown', deliveryUnknown } : message));
   }
   move(from: string, to: string, id: string, turnId?: string) {
     const message = this.read(from).find(message => message.id === id);
@@ -59,6 +72,7 @@ export function withPendingMessages<T extends TurnSummary>(turns: readonly T[], 
     item.type === 'userMessage' && typeof item.clientId === 'string' ? [item.clientId] : [])));
   const result: (T | TurnSummary)[] = [...turns];
   for (const message of pending) {
+    if (message.delivery === 'rejected' || message.delivery === 'cancelled') continue;
     if (confirmed.has(message.id)) continue;
     const item: ThreadItemSummary = { id: 'preparing:' + message.id, type: 'userMessage', clientId: message.id,
       content: message.input, preparing: true };

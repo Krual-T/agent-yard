@@ -1007,14 +1007,15 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
             ...(activeTurn ? { turnId: activeTurn, after: latest?.items.at(-1)?.id } : { afterTurnId: latest?.id }) });
         }
         if (stream && activeTurn) {
-          if (queued) await enqueueMessage(stream.threadId, text, files, hostId);
-          else await steerTurn(stream.threadId, activeTurn, composerInput(text, files), hostId, id);
+          if (queued) { await enqueueMessage(stream.threadId, text, files, hostId); pendingMessages.queue(scope, id); }
+          else { await steerTurn(stream.threadId, activeTurn, composerInput(text, files), hostId, id); pendingMessages.accept(scope, id, activeTurn); }
           queue.refresh();
-        } else { const accepted = await onSend(text, options.draftPermission?.id, files, id, { turnTrigger: 'image_edit' }); await accepted?.(); }
+        } else { const accepted = await onSend(text, options.draftPermission?.id, files, id, { turnTrigger: 'image_edit' }); await accepted?.(); pendingMessages.accept(scope, id); }
         releasePreparation(id);
         setStatus('idle'); busy.current = false;
       } catch (error) {
         if (error instanceof WorkspaceRequestError && error.uncertain) {
+          pendingMessages.markUnknown(scope, id, 'delivery');
           setStatus('uncertain'); setFailure('Delivery is unknown. Check the conversation before trying again.');
         } else {
           pendingMessages.remove(scope, id);
@@ -1090,11 +1091,11 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
     try {
       let accepted: void | (() => void | Promise<void>) = undefined;
       if (stream && (activeTurn || editingQueued)) {
-        if (queued) await enqueueMessage(stream.threadId, submittedText, files, hostId);
-        else await steerTurn(stream.threadId, activeTurn!, composerInput(submittedText, files), hostId, clientUserMessageId);
+        if (queued) { await enqueueMessage(stream.threadId, submittedText, files, hostId); pendingMessages.queue(scope, clientUserMessageId); }
+        else { await steerTurn(stream.threadId, activeTurn!, composerInput(submittedText, files), hostId, clientUserMessageId); pendingMessages.accept(scope, clientUserMessageId, activeTurn ?? undefined); }
         queue.refresh();
         setEditingQueued(false);
-      } else accepted = await onSend(submittedText, options.draftPermission?.id, files, clientUserMessageId, submissionOptions);
+      } else { accepted = await onSend(submittedText, options.draftPermission?.id, files, clientUserMessageId, submissionOptions); pendingMessages.accept(scope, clientUserMessageId); }
       rememberPrompt(historyScope, doc);
       // A later edit or a different workspace must not be cleared by this reply.
       if (queued && view.current === editor && editor.state.doc.eq(doc)) editor.dispatch(editor.state.tr.delete(0, doc.content.size));
@@ -1109,6 +1110,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       return true;
     } catch (error) {
       if (error instanceof WorkspaceRequestError && error.uncertain) {
+        pendingMessages.markUnknown(scope, clientUserMessageId, 'delivery');
         setStatus('uncertain');
         setFailure('Delivery is unknown. Check the conversation before trying again.');
       } else {
