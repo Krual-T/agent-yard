@@ -169,6 +169,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   const socketPath = options.socketPath || process.env.AGENTS_CODEX_SOCKET || join(codexHome, 'app-server-control', 'app-server-control.sock');
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
   const renderer = options.renderer || rendererRoot;
+  const sourceOnly = options.sourceWorkspace === true && process.env.AGENTS_SOURCE_ONLY === '1';
   function loadWebResource(file: string, path: string, webRenderer: boolean) {
     const staged = !options.renderer && webRenderer && path === '/assets/' + startupApplicationFile;
     return readRendererAsset(staged ? join(projectRoot, '.local', startupApplicationFile) : file, path, webRenderer);
@@ -202,8 +203,10 @@ export async function createNativeWorkbench(options: Options = {}) {
     (publicOrigin && new URL(publicOrigin).host === documentHost.host))) {
     throw new Error('AGENTS_FEISHU_DOCUMENT_ORIGIN must be a separate HTTPS origin');
   }
-  const metadata = JSON.parse(await readFile(join(renderer, 'renderer.json'), 'utf8'));
-  if (metadata.version !== rendererVersion) throw new Error('仓库内的 App 资源版本不匹配，请核对 vendor/codex-app 与当前代码版本');
+  if (!sourceOnly) {
+    const metadata = JSON.parse(await readFile(join(renderer, 'renderer.json'), 'utf8'));
+    if (metadata.version !== rendererVersion) throw new Error('仓库内的 App 资源版本不匹配，请核对 vendor/codex-app 与当前代码版本');
+  }
   const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
   const browserEntry = await readFile(join(projectRoot, '.local', options.sourceWorkspace ? 'source-workspace.js' : 'workbench-entry.js'));
   const sourceStyle = options.sourceWorkspace ? await readFile(join(projectRoot, '.local', 'source-workspace.css')) : null;
@@ -238,12 +241,11 @@ export async function createNativeWorkbench(options: Options = {}) {
     // Start the independent host connection while the browser fetches CSS.
     '<script src="/native-host.js"></script>',
     '<style>@layer theme, base, components, utilities;</style>',
-    ...[assets.sharedStyle, assets.applicationStyle, assets.userMessageStyle, '/source-workspace.css']
-      .map(path => '<link rel="stylesheet" href="' + path + '">'),
+    '<link rel="stylesheet" href="/source-workspace.css">',
     '<script type="module" src="/workbench-entry.js"></script>',
     '</head><body><div id="root"></div></body></html>',
   ].join('')) : null;
-  const pinnedHtml = withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
+  const pinnedHtml = sourceOnly ? null : withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
     // Both the desktop document policy and our response policy apply to frames.
     .replace('frame-src &#39;self&#39; blob:', 'frame-src &#39;self&#39; blob: http: https:')
     .replace('./assets/index-acf264e41d60.js', options.sourceWorkspace ? '/workbench-pinned-entry.js' : '/workbench-entry.js')
@@ -258,7 +260,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     // that view; the browser entry enables and awaits them before root.render.
     .replaceAll('<link rel="stylesheet"', '<link rel="preload" as="style" data-yard-workspace-style')
     .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"'));
-  const pinnedToolHtml = options.sourceWorkspace
+  const pinnedToolHtml = pinnedHtml && options.sourceWorkspace
     ? pinnedHtml.replace('<head>', '<head><meta name="yard-pinned-tool" content="true">') : pinnedHtml;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
@@ -803,6 +805,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         const html = sourceHtml && !usesPinnedToolRenderer(route)
           ? sourceHtml.replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">')
           : pinnedToolHtml;
+        if (!html) { response.writeHead(404); response.end(); return; }
         response.writeHead(200, { 'Content-Type': mime['.html'] });
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
         return;
@@ -1586,7 +1589,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!daemon.socketPath) throw new Error('Codex CLI did not return a daemon socket. Check the supported CLI versions in README.md.');
     socketPath = daemon.socketPath;
   }
-  const app = await createNativeWorkbench({ socketPath, sourceWorkspace: process.env.AGENTS_SOURCE_WORKSPACE === '1', feishu });
+  // Yard's React/TypeScript workspace is the normal product surface. The
+  // pinned renderer remains an explicit compatibility fallback while the
+  // remaining tool pages finish their migration.
+  const app = await createNativeWorkbench({ socketPath, sourceWorkspace: process.env.AGENTS_SOURCE_WORKSPACE !== '0', feishu });
   console.log(JSON.stringify({ url: app.url, rendererVersion, mode: 'Codex CLI daemon' }));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
 }

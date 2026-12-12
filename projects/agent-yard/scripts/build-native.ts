@@ -124,6 +124,8 @@ await build({
     __yardProjectEmojiUrl: JSON.stringify(projectEmojiUrl),
     __yardWorkspaceIcons: JSON.stringify(await readPinnedWorkspaceIcons()) },
 });
-execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
-  cwd: project, stdio: 'inherit',
-});
+if (process.env.AGENTS_SOURCE_ONLY !== '1') {
+  execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
+    cwd: project, stdio: 'inherit',
+  });
+}
