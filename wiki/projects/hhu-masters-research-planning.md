@@ -7,6 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-03T11:14:54+08:00'
 sources:
+  - id: thesis-title-confirmation-20261210
+    resource: conversation://lifekernel/2026-12-10-cyanobacteria-thesis-title-confirmation
+    author: human:tang-shaokun
+    title: 本人说明已与导师敲定无人机图像分割方向的毕设题目
   - id: proposal-title-confirmation-20261206
     resource: conversation://codex/01a24a51-7379-7033-bf34-f2efebd60124
     author: human:tang-shaokun
@@ -162,7 +166,9 @@ sources:
 
 ## 当前阶段
 
-**2026-12-06，本人确认开题题目为《面向蓝藻水华表观严重程度监测的图像识别方法研究》。** [本人确认](conversation://codex/01a24a51-7379-7033-bf34-f2efebd60124)
+**2026-12-10，本人确认与导师敲定毕设题目为《面向蓝藻水华表观严重程度监测的无人机图像分割方法研究》，并明确毕设不再做整图分类。** [本人确认](conversation://lifekernel/2026-12-10-cyanobacteria-thesis-title-confirmation) 当轮提供的最新 Word 仍是分类与分割并列的旧范围，本人要求先盘点正文、文献与路线图如何修改。
+
+2026-12-06，本人此前确认的开题题目为《面向蓝藻水华表观严重程度监测的图像识别方法研究》。[本人确认](conversation://codex/01a24a51-7379-7033-bf34-f2efebd60124)
 
 同日，本人明确开题答辩从[太湖蓝藻水华监测合作项目](cyanobacteria-water-bloom-vision.md)的实际应用需求讲起，说明为什么需要监测水华表观严重程度，再参照水利行业技术导则征求意见稿，引出分级分割和整图分类两项任务。口播省去项目全称和术语出处的单独说明。稿件及相关条款见[公开行标核读](cyanobacteria/thesis/调研报告.md#公开行标提供的任务依据)。
 

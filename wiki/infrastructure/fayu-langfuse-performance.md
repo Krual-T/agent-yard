@@ -85,7 +85,15 @@ sources:
 
 # Langfuse 部署、DARPA 轨迹观察与数据保留
 
-本页按日期保存开发机与 DATGS 生产机的 Langfuse 部署、观测和保留策略。各节数据均为当次现场快照，后续操作前重新核对；两台主机的保留规则分别适用。
+## 当前统一入口
+
+2026-12-09，汤少坤确认 Langfuse 统一使用 `http://59.110.116.189:2649/`。当天从 LifeKernel 直连 `/api/public/health`，返回 `OK`，版本 `4.59.0`。
+
+- DATGS 生产机当日迁移记录 `/root/langfuse/.migration-20261209/README.md` 确认：Langfuse 迁到公网 `59.110.116.189`、内网 `172.26.232.149` 的主机，Compose 位于 `/root/langfuse/compose.yaml`。旧生产机 `172.26.232.148:2649` 由 `langfuse-relay.socket` / `langfuse-relay.service` 转发到新机。复查时三个入口返回相同的登录回调地址，迁移记录也确认旧入口写入的验收 trace 能从新实例读到。
+- DATGS 和箴研生产的 `.env` 均指向新机内网，并使用同一对项目 Key；两者测试部署仍指向旧生产机的兼容入口。迁移后首次排查抽取的最新 100 条根观测记录均属于 `default`。随后 DATGS 后端测试、生产的 `.env` 分别写入 `LANGFUSE_ENVIRONMENT=test`、`prod`，当时未重启；箴研配置未改。
+- `darpa-test` 的 `darpa-backend.service` 已从开发机 `172.31.254.224:2222` 切换到新机内网 `172.26.232.149:2649`，使用新实例的 `darpa` 项目；环境仍为 `test`。发布版本 `2dee7cfd0fed-20261123T133321Z` 未变，重启后 OpenAPI 返回 HTTP 200；从测试机用部署配置发送的验收记录 `936db36db99ebcfd28b1dcd0005c6321` 已在新项目读回。切换范围为测试后端，旧记录及独立评测配置未迁移。
+
+下文保存旧部署的观测和保留策略快照。引用其中的旧地址、主机或清理规则前，应先核对实际部署。
 
 ## 2026-11-12 南网培训磁盘告警与采集粒度排查
 

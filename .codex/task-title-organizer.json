@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "checkpoints": [2, 4, 10],
+  "markerStyle": {
+    "mode": "custom",
+    "markers": {
+      "analysis": "🤔",
+      "implementation": "🛠️",
+      "validation": "🩺",
+      "delivery": "🚀",
+      "review": "📝",
+      "documentation": "🖊️",
+      "environment": "⚙️"
+    }
+  }
+}
