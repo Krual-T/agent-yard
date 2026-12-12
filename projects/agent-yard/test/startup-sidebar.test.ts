@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, startupProjectSelection, startupSidebar, visibleSidebarThreads } from '../src/native/startup-sidebar.ts';
 import type { StartupThread } from '../src/native/startup-sidebar.ts';
-import type { ThreadResponse } from '../lib/codex-protocol.ts';
+import type { ThreadResponse } from '@agent-yard/protocol';
 
 test('startup navigation metadata respects memberships and full titles without exposing history', () => {
   const globals = {

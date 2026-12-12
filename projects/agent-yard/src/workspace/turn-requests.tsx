@@ -1,7 +1,7 @@
 import { ChevronDown, CornerDownLeft, Folder, Globe, Hand, Pencil, ShieldAlert, SquareTerminal } from 'lucide-react';
 import { useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import type { RpcId, ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { RpcId, ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { respondToServerRequest } from './host.ts';
 import { InputRequestCard, parseQuestions, type Question, type Answers } from './turn-input.tsx';
 import { fileChangeSummary } from './turn-activity.tsx';

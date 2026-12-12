@@ -1,8 +1,8 @@
 import { Maximize2, Workflow } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { callMcpAppTool, readMcpAppResource, readMcpAppTools, type McpAppScope } from './host.ts';
 import { McpCallOutput, McpRawOutput } from './mcp-call-output.tsx';
 import { isAppReadTool, mcpAppResource } from './mcp-app-model.ts';

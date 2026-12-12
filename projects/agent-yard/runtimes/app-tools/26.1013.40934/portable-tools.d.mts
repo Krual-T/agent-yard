@@ -1,5 +1,5 @@
 import type { AppToolDescriptor } from '../../../lib/app-tools.ts';
-import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '../../../lib/codex-protocol.ts';
+import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
 
 export interface WaitTarget { threadId: string; hostId?: string; afterCursor?: string }
 export interface NativeArguments {

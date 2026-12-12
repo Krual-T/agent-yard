@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import { asyncQuestions, questionReplies, questionReplyText, type AsyncQuestion } from '../native/async-questions.ts';
 import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
 import { composerInput } from './composer-input.ts';

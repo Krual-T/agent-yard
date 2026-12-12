@@ -6,18 +6,20 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { readPinnedProjectEmojis, readPinnedWorkspaceIcons } from './build-workspace-icons.ts';
 import { webRendererPrefix } from '../src/native/visualizations.ts';
+const project = fileURLToPath(new URL('..', import.meta.url));
+const workspaceNodeModules = join(project, 'node_modules');
 await build({
-  absWorkingDir: fileURLToPath(new URL('..', import.meta.url)),
+  absWorkingDir: project, nodePaths: [workspaceNodeModules],
   entryPoints: ['src/native/visualization-sandbox.ts'], outfile: '.local/visualization-sandbox.js',
   bundle: true, format: 'iife', target: ['safari17', 'chrome120'], logLevel: 'info',
 });
 await build({
-  absWorkingDir: fileURLToPath(new URL('..', import.meta.url)),
+  absWorkingDir: project, nodePaths: [workspaceNodeModules],
   entryPoints: ['src/native/notification-worker.ts'], outfile: '.local/notification-worker.js',
   bundle: true, format: 'iife', target: ['safari17', 'chrome120'], logLevel: 'info',
 });
 await build({
-  absWorkingDir: fileURLToPath(new URL('..', import.meta.url)),
+  absWorkingDir: project, nodePaths: [workspaceNodeModules],
   entryPoints: ['src/native/browser-host.ts'], outfile: '.local/native-host.js',
   bundle: true, format: 'iife', target: ['safari17', 'chrome120'], sourcemap: true,
   logLevel: 'info',
@@ -26,11 +28,10 @@ await build({
 // A downloadable Node companion, containing our compiled TypeScript transport.
 // npm installs the same pinned official MCP on the access computer; no Chrome
 // executable, custom CDP client, or browser profile is included.
-const project = fileURLToPath(new URL('..', import.meta.url));
 const clientDir = fileURLToPath(new URL('../.local/chrome-client/', import.meta.url));
 await mkdir(clientDir, { recursive: true });
 await build({
-  absWorkingDir: project, entryPoints: ['src/browser-reuse/client.ts'], outfile: '.local/chrome-client/client.mjs',
+  absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: ['src/browser-reuse/client.ts'], outfile: '.local/chrome-client/client.mjs',
   bundle: true, packages: 'external', platform: 'node', format: 'esm', target: 'node22', logLevel: 'info',
 });
 const dependencies = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
@@ -43,14 +44,14 @@ await writeFile(join(clientDir, 'package.json'), JSON.stringify({
 const packed = JSON.parse(execFileSync('npm', ['pack', './.local/chrome-client', '--pack-destination', '.local', '--ignore-scripts', '--json'], { cwd: project, encoding: 'utf8' }));
 await rename(new URL('../.local/' + packed[0].filename, import.meta.url), new URL('../.local/chrome-client.tgz', import.meta.url));
 await build({
-  absWorkingDir: fileURLToPath(new URL('..', import.meta.url)),
+  absWorkingDir: project, nodePaths: [workspaceNodeModules],
   entryPoints: ['src/native/browser-entry.ts'], outfile: '.local/workbench-entry.js',
   bundle: true, format: 'esm', target: ['safari17', 'chrome120'], sourcemap: true,
   minify: true, define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 });
 const workspaceChunks = await build({
-  absWorkingDir: project, entryPoints: {
+  absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: {
     'output-files': 'src/workspace/output-files.ts',
     'terminal-runtime': 'src/workspace/terminal-runtime.ts',
     'port-forwarding-view': 'src/native/port-forwarding-view.tsx',
@@ -70,7 +71,7 @@ const workspaceChunks = await build({
 // Keep the standalone Markdown engines off the workspace entry. Mermaid can
 // then fetch just the renderer for the diagram type it was asked to draw.
 const markdownChunks = await build({
-  absWorkingDir: project, entryPoints: {
+  absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: {
     'code-highlight': 'src/workspace/code-highlighter.ts',
     'mermaid': 'src/workspace/mermaid-renderer.ts',
     'katex': 'katex',
@@ -107,7 +108,7 @@ const projectEmojis = JSON.stringify(await readPinnedProjectEmojis());
 const projectEmojiUrl = '/source-chunks/project-emojis-' + createHash('sha256').update(projectEmojis).digest('hex').slice(0, 12) + '.json';
 await writeFile(join(project, '.local', projectEmojiUrl), projectEmojis);
 await build({
-  absWorkingDir: project, entryPoints: ['src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
+  absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: ['src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
   bundle: true, format: 'esm', target: ['safari17', 'chrome120'], minify: true, logLevel: 'info',
   external: ['/source-chunks/*', '/source-markdown/*'],
   define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('src/workspace/output-files.ts').js),

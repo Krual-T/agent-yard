@@ -1,5 +1,5 @@
-import { record, updatedAtom } from './protocol.ts';
-import type { HostMessage, ObjectValue, SidebarBootstrap } from './protocol.ts';
+import { record, updatedAtom } from '@agent-yard/protocol';
+import type { HostMessage, ObjectValue, SidebarBootstrap } from '@agent-yard/protocol';
 import { BrowserHttpFetch } from './browser-http-fetch.ts';
 import { BrowserFiles } from './browser-files.ts';
 import { BrowserClipboard, writeClipboardText } from './browser-clipboard.ts';

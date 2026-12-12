@@ -1,13 +1,13 @@
 import { mkdir, mkdtemp } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 import { CodexConnection } from './codex.ts';
-import { errorMessage, isRecord } from './codex-protocol.ts';
-import type { Page, RpcMessage, ThreadSummary, TurnSummary } from './codex-protocol.ts';
+import { errorMessage, isRecord } from '@agent-yard/protocol';
+import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
 import type { AppToolCall, AppToolDescriptor } from './app-tools.ts';
 import { catalog, schemas, ThreadWaiter, readHistory, success, failure, invalidArguments,
-  validateModel, formatAssistantMessage, nativeParentThread, delegationTurnInput } from '../vendor/native-app-tools/26.1013.40934/portable-tools.mjs';
+  validateModel, formatAssistantMessage, nativeParentThread, delegationTurnInput } from '../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
 import type { AvailableModel, NativeArguments, NativeManager, NativeReadOptions,
-  ToolResult } from '../vendor/native-app-tools/26.1013.40934/portable-tools.mjs';
+  ToolResult } from '../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
 
 export interface NativeProject {
   projectId: string; projectKind: 'local' | 'remote'; label: string; path: string;

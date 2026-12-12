@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
-import type { ThreadItemSummary } from '../lib/codex-protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { attachedPrompt } from '../src/workspace/composer-input.ts';
 import { attachmentUrl } from '../src/workspace/output-types.ts';

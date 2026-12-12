@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 
 function gate() {

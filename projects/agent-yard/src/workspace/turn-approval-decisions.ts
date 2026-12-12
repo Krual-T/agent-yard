@@ -1,4 +1,4 @@
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 export const decisionLabels = { decline: 'Deny', cancel: 'Cancel', acceptForSession: 'Allow for this session', accept: 'Allow once' } as const;
 export type BasicDecision = keyof typeof decisionLabels;

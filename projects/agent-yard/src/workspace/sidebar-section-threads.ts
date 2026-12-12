@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { ThreadListResponse } from '../../lib/codex-protocol.ts';
+import type { ThreadListResponse } from '@agent-yard/protocol';
 import type { ProjectSection } from '../native/browser-sidebar-sections.ts';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { startupSidebar, type StartupSidebar, type StartupThread } from '../native/startup-sidebar.ts';
 
 type Source = { hostId: string; data: StartupSidebar };

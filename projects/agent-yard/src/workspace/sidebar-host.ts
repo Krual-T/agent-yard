@@ -1,6 +1,6 @@
-import type { ThreadResponse } from '../../lib/codex-protocol.ts';
+import type { ThreadResponse } from '@agent-yard/protocol';
 import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { request, sendHostMessage } from './host.ts';
 
 const fetch = <T,>(method: string, params: Record<string, unknown>) =>

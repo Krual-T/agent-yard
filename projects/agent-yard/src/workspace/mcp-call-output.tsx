@@ -1,7 +1,7 @@
 import { CodeXml, LoaderCircle, X } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { MessageCopy } from './message-copy.tsx';
 
 function rawResult(item: ThreadItemSummary) {

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, open, rm } from 'node:fs/promises';
 import { release } from 'node:os';
 import { join, win32 } from 'node:path';
 import { promisify } from 'node:util';
-import { isRecord } from '../../lib/codex-protocol.ts';
+import { isRecord } from '@agent-yard/protocol';
 import { attachedPrompt, composerInput } from '../workspace/composer-input.ts';
 import { referenceTextElements } from '../workspace/composer-references.ts';
 import { fileTransferLimit } from './file-limits.ts';

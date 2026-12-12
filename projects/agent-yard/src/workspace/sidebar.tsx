@@ -17,7 +17,7 @@ import { AddProjectButton, SidebarOptions, SidebarSectionDialog, SidebarSectionH
 import { chatItemKey, chatOrderKey, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
 import { markSidebarThread, moveSidebarThreadProject, permanentlyDeleteSidebarThread, reorderSidebarPins, reorderSidebarProjectChats, reorderSidebarProjects } from './sidebar-host.ts';
 import { copyChat } from './thread-copy.ts';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { sectionAtom, type ProjectSection } from '../native/browser-sidebar-sections.ts';
 import { useSidebarSectionThreads } from './sidebar-section-threads.ts';
 import './sidebar.css';

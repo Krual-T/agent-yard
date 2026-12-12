@@ -1,4 +1,4 @@
-import type { ObjectValue } from './protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 // A distinct URL namespace prevents immutable Electron assets cached by an
 // existing browser from being mixed with the Web transport adapters.

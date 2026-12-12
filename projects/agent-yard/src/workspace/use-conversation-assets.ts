@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import type { Page, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { Page, TurnSummary } from '@agent-yard/protocol';
 import { ConversationAssets } from './conversation-assets.ts';
 import { onConversationHistoryChanged, readTurnActivity, request } from './host.ts';
 import { loadMessageReader } from './load-message-reader.ts';

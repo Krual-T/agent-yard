@@ -1,4 +1,4 @@
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 export type GoalStatus = 'active' | 'paused' | 'blocked' | 'usageLimited' | 'budgetLimited' | 'complete';
 export interface ThreadGoal {

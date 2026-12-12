@@ -1,4 +1,4 @@
-import type { TurnSummary } from '../../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 
 export type PlanStep = { step: string; status: 'pending' | 'inProgress' | 'completed' };
 export type TurnPlan = { explanation: string | null; steps: readonly PlanStep[] };

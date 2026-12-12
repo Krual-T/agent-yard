@@ -4,7 +4,7 @@ import { createBackendSidebarState, PINNED_SECTION_ID, sidebarMetadata } from '.
 import type { BackendSidebarState, SidebarProject, SidebarSection } from '../src/native/backend-sidebar-state.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { projectService } from '../src/native/browser-projects.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 interface Thread { id: string; projectId: string | null; section: SidebarSection | null; cwd: string; archived?: boolean }
 function project(id: string, path: string, metadata: Record<string, string> = {}): SidebarProject {

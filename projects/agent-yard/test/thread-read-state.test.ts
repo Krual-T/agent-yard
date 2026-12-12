@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { BrowserThreadReadState } from '../src/native/browser-thread-read-state.ts';
 import { startupSidebar } from '../src/native/startup-sidebar.ts';
 import { adaptThreadReadState } from '../src/native/thread-read-state-renderer.ts';
-import type { ThreadReadState } from '../lib/codex-protocol.ts';
-import type { HostMessage } from '../src/native/protocol.ts';
+import type { ThreadReadState } from '@agent-yard/protocol';
+import type { HostMessage } from '@agent-yard/protocol';
 
 const read: ThreadReadState = { firstUnread: null, revision: 'read-1' };
 const unread: ThreadReadState = { firstUnread: { type: 'turn', turnId: 'turn-1' }, revision: 'unread-1' };

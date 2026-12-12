@@ -1,5 +1,5 @@
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 export type ProjectAssignment =
   | { projectKind: 'local'; projectId: string; projectOrigin?: 'chatgpt' }

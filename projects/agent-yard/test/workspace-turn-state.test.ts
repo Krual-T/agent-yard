@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { TurnSummary } from '../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 import { commandApprovalChoices } from '../src/workspace/turn-approval-decisions.ts';
 import { applyTurnItemEvent } from '../src/workspace/turn-item-events.ts';
 import { latestPlanProposal, readHookRun, readTurnPlan, reviewEvent, upsertHookRun } from '../src/workspace/turn-state-events.ts';

@@ -8,7 +8,7 @@ import { sidebarActivity, startupSidebar, visibleSidebarThreads } from '../src/n
 import { chatItemKey, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../src/workspace/sidebar-preferences.ts';
 import { loadSidebarSectionThreads } from '../src/workspace/sidebar-section-threads.ts';
 import { createFakeCodex, fixtureThread } from './fake-codex.ts';
-import type { ThreadSummary } from '../lib/codex-protocol.ts';
+import type { ThreadSummary } from '@agent-yard/protocol';
 
 function storage() {
   const values = new Map<string, string>();

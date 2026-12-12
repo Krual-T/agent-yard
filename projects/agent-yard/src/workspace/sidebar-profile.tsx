@@ -3,7 +3,7 @@ import { WorkspaceIcon } from './workspace-icon.tsx';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { mountBrowserPet } from '../native/browser-pet.ts';
-import type { HostMessage } from '../native/protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 import { profileLabel, sendHostMessage } from './host.ts';
 import { AccountUsageSummary, useConversationUsage } from './conversation-usage.tsx';
 import { rateLimitBuckets } from './conversation-metrics.ts';

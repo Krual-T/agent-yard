@@ -1,4 +1,4 @@
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import type { ComposerReference } from './composer-references.ts';
 
 type Rpc = (method: string, params: Record<string, unknown>) => Promise<unknown>;

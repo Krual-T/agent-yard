@@ -1,4 +1,4 @@
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { compareStartupThreads, type StartupThread } from '../native/startup-sidebar.ts';
 
 export type SidebarOrganization = 'project' | 'connection' | 'list';

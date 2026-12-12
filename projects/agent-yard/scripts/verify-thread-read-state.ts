@@ -9,8 +9,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
-import type { Page as RpcPage, RpcMessage, ThreadReadState, ThreadSummary, TurnSummary } from '../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { Page as RpcPage, RpcMessage, ThreadReadState, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const source = process.argv.includes('--source');

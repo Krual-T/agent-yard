@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { request, sendHostMessage } from './host.ts';
 import { goalDuration, goalElapsedSeconds, goalLabels, nextGoalStatus, readThreadGoal, type ThreadGoal } from './conversation-metrics.ts';
 import { GoalIcon } from './conversation-goal-icons.tsx';

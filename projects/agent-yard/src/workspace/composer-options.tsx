@@ -1,7 +1,7 @@
 import { Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Hand, ShieldAlert, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref, type RefObject } from 'react';
-import type { SessionConfig, SessionSettings } from '../../lib/codex-protocol.ts';
+import type { SessionConfig, SessionSettings } from '@agent-yard/protocol';
 import { sessionSettings, threadSettings } from '../../lib/session-settings.ts';
 import { modelIdentity, modelSelection } from '../native/model-selection.ts';
 import { browserAtoms, composerModelPage, composerModels, composerPermissions, onThreadSettings, projectRoot, readComposerConfig, resumeThread,

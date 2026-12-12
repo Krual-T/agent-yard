@@ -1,6 +1,6 @@
 import type { CodexConnection } from '../../lib/codex.ts';
-import { record, publicConfig } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record, publicConfig } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 import { deepseekModels, isDeepseekProvider } from './deepseek-models.ts';
 import { modelIdentity, modelSelection } from './model-selection.ts';
 import type { ModelSelection, ProviderSnapshot } from './model-selection.ts';

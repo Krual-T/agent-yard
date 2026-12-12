@@ -1,5 +1,5 @@
-import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { attachedPrompt, type PromptAttachment } from './composer-input.ts';
 
 type SourceCall = { id: string; item: ThreadItemSummary };

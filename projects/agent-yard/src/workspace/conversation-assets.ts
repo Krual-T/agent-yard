@@ -1,4 +1,4 @@
-import type { Page, ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { Page, ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import { conversationSources, isSourceItem, type ConversationSources, type SourceItemsByTurn } from './conversation-sources-model.ts';
 import type { OutputFile } from './output-types.ts';
 

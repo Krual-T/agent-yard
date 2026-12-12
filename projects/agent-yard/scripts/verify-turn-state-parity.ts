@@ -5,8 +5,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import type { ThreadItemSummary } from '../lib/codex-protocol.ts';
-import { record } from '../src/native/protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 

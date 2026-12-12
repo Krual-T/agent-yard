@@ -3,8 +3,8 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
-import { record } from '../src/native/protocol.ts';
-import type { RpcId, ThreadItemSummary, ThreadReadState, TurnSummary } from '../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { RpcId, ThreadItemSummary, ThreadReadState, TurnSummary } from '@agent-yard/protocol';
 
 interface FixtureTurn extends TurnSummary { [key: string]: unknown }
 interface FixtureThread {

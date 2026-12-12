@@ -1,4 +1,4 @@
-import type { HostMessage } from '../native/protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 import { targetKey, chromeSnapshot } from './protocol.ts';
 import type { BrowserTarget, ChromeElementComment, ChromePanelState, ChromeRequest, ChromeTransport } from './protocol.ts';
 import type { ChromeConnections, ConnectionRequest } from './client-protocol.ts';

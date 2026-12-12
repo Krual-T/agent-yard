@@ -6,7 +6,7 @@ import { transform } from 'esbuild';
 import { BrowserStateConvergence } from '../src/native/browser-state-convergence.ts';
 import type { QueueConvergence, QueuedIntent } from '../src/native/browser-state-convergence.ts';
 import { adaptStateConvergence } from '../src/native/state-convergence-renderer.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 function storage(entries: Record<string, string> = {}): Storage {
   const value = Object.assign(Object.create(null), entries);

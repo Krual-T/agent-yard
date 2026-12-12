@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HistoryStartup, initialWorkspaceRoute, isWorkspacePageRoute, parseWorkspaceThreadRoute, usesPinnedToolRenderer } from '../src/native/history-startup.ts';
-import type { HostMessage } from '../src/native/protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 import { readWorkspaceHistory } from '../src/native/browser-workspace-rpc.ts';
 
 const list = (cursor: string | null): HostMessage => ({ type: 'mcp-request', hostId: 'local', request: {

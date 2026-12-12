@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Locator } from 'playwright-core';
-import type { ThreadItemSummary } from '../lib/codex-protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { questionReplies } from '../src/native/async-questions.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';

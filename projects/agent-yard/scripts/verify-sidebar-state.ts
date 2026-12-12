@@ -7,12 +7,12 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { CodexConnection } from '../lib/codex.ts';
-import type { RequestOptions, RpcMessage, RpcResult, ThreadSummary } from '../lib/codex-protocol.ts';
+import type { RequestOptions, RpcMessage, RpcResult, ThreadSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { PINNED_SECTION_ID, sidebarMetadata } from '../src/native/backend-sidebar-state.ts';
 import type { SidebarProject, SidebarSection, SidebarSectionInput } from '../src/native/backend-sidebar-state.ts';
-import { record } from '../src/native/protocol.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 import { projectService } from '../src/native/browser-projects.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 

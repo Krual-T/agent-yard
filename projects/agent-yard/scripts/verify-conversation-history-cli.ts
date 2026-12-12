@@ -9,8 +9,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
-import type { ThreadSummary, TurnSummary, Page, RpcMessage } from '../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ThreadSummary, TurnSummary, Page, RpcMessage } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-history-cli-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data');

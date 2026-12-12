@@ -1,5 +1,5 @@
-import type { Page, ThreadResponse, TurnSummary } from '../../lib/codex-protocol.ts';
-import type { HostMessage, RpcReply } from './protocol.ts';
+import type { Page, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
+import type { HostMessage, RpcReply } from '@agent-yard/protocol';
 
 type Send = (message: HostMessage) => Promise<void>;
 

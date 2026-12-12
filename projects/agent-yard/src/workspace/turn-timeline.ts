@@ -1,4 +1,4 @@
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 
 export type TurnBlock = { kind: 'prompt' | 'answer' | 'question' | 'plan'; key: string; item: ThreadItemSummary } |
   { kind: 'images'; key: string; items: ThreadItemSummary[] } |

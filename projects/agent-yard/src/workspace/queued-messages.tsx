@@ -1,6 +1,6 @@
 import { CornerDownRight, ListEnd, MessageSquarePlus, Pencil, Play, Send, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { recoverableQueuedPrompt } from './composer-input.ts';
 import { followUpMode, listQueuedSubmissions, type FollowUpMode, type QueuedSubmission } from './host.ts';
 import { ToolMenu, ToolMenuItem } from './new-tab-tools.tsx';

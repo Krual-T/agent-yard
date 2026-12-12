@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import { CodexConnection } from '../lib/codex.ts';
 import type { RpcMessage } from '../lib/codex.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { projectRoot } from '../lib/app-resources.ts';
 

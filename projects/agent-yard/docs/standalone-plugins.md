@@ -64,7 +64,7 @@ Review the installed `computer-use` / browser hooks and allow the selected hooks
 
 ## Original Node REPL
 
-The pinned snapshot is `vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64`. It includes the original `node_repl`, Sky 0.7.8, its helper and shipped Statsig dependencies. Yard uses its own Node executable (`process.execPath`), or `YARD_NODE_REPL_NODE`, and the standalone Codex CLI from `AGENTS_CODEX_BIN` / `PATH`. It does not use `--disable-sandbox`.
+The pinned snapshot is `runtimes/computer-use/0.0.30-20261014203459-0849368674e2/linux-x64`. It includes the original `node_repl`, Sky 0.7.8, its helper and shipped Statsig dependencies. Yard uses its own Node executable (`process.execPath`), or `YARD_NODE_REPL_NODE`, and the standalone Codex CLI from `AGENTS_CODEX_BIN` / `PATH`. It does not use `--disable-sandbox`.
 
 Set `YARD_NODE_REPL_ROOT` only for an independently prepared matching runtime root containing `bin/node_repl` (`.exe` on Windows) and `lib/node_modules`. Do not point it at a versioned App installation. Yard explicitly forwards its selected `CODEX_HOME` to Node REPL so the Browser service's auxiliary CLI reads the same configuration, including when Yard uses a custom home. CLI and runtime sandbox protocols must be compatible; Linux validation used **Codex CLI 0.169.1**, Node **24.16.0**, original runtime **0.0.30/20261014203459-0849368674e2**. These versions are separate from the pinned Yard UI.
 
@@ -176,7 +176,7 @@ import { install } from '/absolute/installed/chrome/scripts/installManifest.mjs'
 await install({ appServerRuntimePaths: {
   codexCliPath: '/absolute/path/to/standalone/codex',
   nodePath: '/absolute/path/to/standalone/node',
-  nodeReplPath: '/absolute/yard/vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64/bin/node_repl',
+  nodeReplPath: '/absolute/yard/runtimes/computer-use/0.0.30-20261014203459-0849368674e2/linux-x64/bin/node_repl',
 } });
 ```
 

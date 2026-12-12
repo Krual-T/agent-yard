@@ -1,7 +1,7 @@
 import { lstat, mkdir, rm } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { dirname } from 'node:path';
-import { isRecord } from './codex-protocol.ts';
+import { isRecord } from '@agent-yard/protocol';
 
 /** Recover a crashed host's socket without replacing a live host or other file. */
 export async function preparePrivateSocket(socketPath: string, label: string): Promise<void> {

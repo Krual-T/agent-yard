@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import type { ThreadResponse } from '../lib/codex-protocol.ts';
+import type { ThreadResponse } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { referenceTextElements } from '../src/workspace/composer-references.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';

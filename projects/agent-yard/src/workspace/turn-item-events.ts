@@ -1,5 +1,5 @@
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 
 const textDeltas = {
   'item/agentMessage/delta': ['agentMessage', 'text'],

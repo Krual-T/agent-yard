@@ -1,5 +1,5 @@
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import type { HookEntry, HookRun, ObservedHookRun, PlanStep, TurnPlan, WorkspaceTurn } from './turn-types.ts';
 
 export function lastMatching<T>(values: Iterable<T>, match: (value: T) => boolean): T | undefined {

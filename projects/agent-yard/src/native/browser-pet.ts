@@ -1,6 +1,6 @@
 import type { Root } from 'react-dom/client';
-import type { HostMessage } from './protocol.ts';
-import { record } from './protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import type { PetPosition, WebPetState } from './pet-overlay.ts';
 import { rendererAssets } from './renderer-assets.ts';
 

@@ -24,11 +24,11 @@ fixed upstream snapshot remains unchanged.
 
 ## Native conversation tool adapter and derived kernel
 
-`vendor/native-app-tools/26.1013.40934/server.mjs` is the unmodified official
+`runtimes/app-tools/26.1013.40934/server.mjs` is the unmodified official
 `codex-app-tools/server.mjs` from the same package. The tool host uses this copy
 so that its runtime does not depend on the old renderer snapshot directory.
 
-`vendor/native-app-tools/26.1013.40934/portable-tools.mjs` contains a bounded subset
+`runtimes/app-tools/26.1013.40934/portable-tools.mjs` contains a bounded subset
 of the same App snapshot: its twelve conversation-tool descriptors, strict argument
 schemas, history projection, passive wait kernel, Markdown formatting, model
 validation, ancestry helper and delegation-input constructor, including their
@@ -38,7 +38,7 @@ original snapshot is unchanged. The browser HTML entity decoder is the sole
 platform port inside the copied kernel and uses `entities.decodeHTMLStrict`.
 
 This derived code retains the upstream copyrights and terms and is excluded from
-the project's MIT grant. See its [notice](vendor/native-app-tools/LICENSE).
+the project's MIT grant. See its [notice](runtimes/app-tools/LICENSE).
 The declaration file, extraction script and daemon/Yard I/O adapter are
 project-authored. The extraction script also copies the official adapter without
 changes. Neither runtime artifact starts or imports a desktop renderer.
@@ -76,9 +76,9 @@ by Yard. Feishu's terms apply.
 
 ## Original Node REPL and Sky runtime
 
-`vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64` retains the original Linux x64 `node_repl` executable and upstream manifest from the Codex App CUA runtime (archive version `0.0.30/20261014203459-0849368674e2`). It also contains original `@oai/sky` 0.7.8, the Linux helper, and shipped `@statsig/js-client` / `@statsig/client-core` 3.33.3. The upstream Node notice is retained as `UPSTREAM-NODE-LICENSE`; package notices remain alongside their files. That Node notice does not relicense other components. No executable is translated or patched; standalone Node launches it through Yard's project-authored configuration. `lib/sky-service.ts` adds turn-owned input cleanup around the original RPC service.
+`runtimes/computer-use/0.0.30-20261014203459-0849368674e2/linux-x64` retains the original Linux x64 `node_repl` executable and upstream manifest from the Codex App CUA runtime (archive version `0.0.30/20261014203459-0849368674e2`). It also contains original `@oai/sky` 0.7.8, the Linux helper, and shipped `@statsig/js-client` / `@statsig/client-core` 3.33.3. The upstream Node notice is retained as `UPSTREAM-NODE-LICENSE`; package notices remain alongside their files. That Node notice does not relicense other components. No executable is translated or patched; standalone Node launches it through Yard's project-authored configuration. `lib/sky-service.ts` adds turn-owned input cleanup around the original RPC service.
 
-`vendor/node-repl/app-26.1117.3838.0/win32-x64` contains the original Windows `node_repl.exe`, Sky **0.7.24** with its original native/Swift helpers and DLLs, Statsig dependencies and upstream manifest from App **26.1117.3838.0**. Its original `bin/node_modules` tree is stored under `lib/node_modules` to match the independent runtime layout; file contents are unchanged. Windows Node and Codex CLI remain separately installed prerequisites. The WSL input/pipe transports are project-authored TypeScript and do not modify upstream resources.
+`runtimes/computer-use/app-26.1117.3838.0/win32-x64` contains the original Windows `node_repl.exe`, Sky **0.7.24** with its original native/Swift helpers and DLLs, Statsig dependencies and upstream manifest from App **26.1117.3838.0**. Its original `bin/node_modules` tree is stored under `lib/node_modules` to match the independent runtime layout; file contents are unchanged. Windows Node and Codex CLI remain separately installed prerequisites. The WSL input/pipe transports are project-authored TypeScript and do not modify upstream resources.
 
 ## Original plugin resources and file runtime
 

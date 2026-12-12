@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ThreadItemSummary } from '../lib/codex-protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { extractGeneratedImages, generatedImageId, imageCommentPrompt, imageEditPrompt,
   type EditableImage, type ImageEditAction } from '../src/workspace/image-edit-model.ts';
 

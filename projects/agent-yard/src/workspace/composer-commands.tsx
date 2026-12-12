@@ -3,7 +3,7 @@ import type { EditorView } from 'prosemirror-view';
 import { closeHistory } from 'prosemirror-history';
 import { Slice, type Fragment } from 'prosemirror-model';
 import { listComposerPlugins, readWorkspaceDirectory, request } from './host.ts';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { pluginMentionMarkup } from './output-types.ts';
 import { skillMentionMarkup, type ComposerSkill } from './composer-input.ts';
 import { referenceMarkup } from './composer-references.ts';

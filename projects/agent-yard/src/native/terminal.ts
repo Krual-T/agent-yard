@@ -1,7 +1,7 @@
 import { basename, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 import type { ProcessSpawnParams, TerminalConnection, TerminalCreate, TerminalEvent, TerminalOperation, TerminalSnapshot } from './terminal-protocol.ts';
 
 function dimension(value: unknown, fallback: number) {

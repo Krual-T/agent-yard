@@ -1,5 +1,5 @@
-import type { HostMessage } from './protocol.ts';
-import { record } from './protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 
 export const isMiniWindow = typeof location !== 'undefined' && location.pathname === '/avatar-overlay';
 export interface MiniRect { left: number; top: number; width: number; height: number }

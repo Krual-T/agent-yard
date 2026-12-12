@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.ts';
 import { nativeFixture } from './native-fixture.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 async function fixture(t: import('node:test').TestContext, cloudEnabled = true) {
   const root = await mkdtemp('/tmp/yard-plugins-');

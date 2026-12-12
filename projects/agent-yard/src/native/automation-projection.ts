@@ -1,6 +1,6 @@
 import type { CodexConnection } from '../../lib/codex.ts';
-import { errorMessage, isRecord } from '../../lib/codex-protocol.ts';
-import type { Page, ThreadReadState, ThreadResponse, TurnSummary } from '../../lib/codex-protocol.ts';
+import { errorMessage, isRecord } from '@agent-yard/protocol';
+import type { Page, ThreadReadState, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
 
 export interface AutomationThread {
   thread: ThreadResponse['thread'];

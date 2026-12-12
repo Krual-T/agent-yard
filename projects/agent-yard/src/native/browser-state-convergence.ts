@@ -1,5 +1,5 @@
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 const attachmentKey = 'pull-request-attachment-records-v3';
 const legacyPrefix = 'codex:persisted-atom:';

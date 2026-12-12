@@ -1,7 +1,7 @@
 import { glob, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 import type { SshHost } from './ssh.ts';
 
 export interface RemoteProject { id: string; hostId: string; label: string; remotePath: string }

@@ -1,4 +1,4 @@
-import type { RpcId, ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import type { RpcId, ThreadItemSummary } from '@agent-yard/protocol';
 import type { Answers, Question } from './turn-input.tsx';
 
 type McpOutcome = 'accept' | 'decline' | 'cancel' | 'resolved';

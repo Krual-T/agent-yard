@@ -1,4 +1,4 @@
-import type { ThreadReadState } from '../../lib/codex-protocol.ts';
+import type { ThreadReadState } from '@agent-yard/protocol';
 
 export interface PriorityThread {
   id: string;

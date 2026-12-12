@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createPetOverlay } from '../src/native/pet-overlay.ts';
 import { createPetAssets } from '../src/native/pet-assets.ts';
-import type { HostMessage, ObjectValue } from '../src/native/protocol.ts';
+import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
 
 test('Mini toggle, close, selection, visibility and position survive a host restart', async t => {
   const root = await mkdtemp('/tmp/aw-pet-state-');

@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import type { MessageDelivery } from './message-state-machine.ts';
 
 export type PendingMessage = {

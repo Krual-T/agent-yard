@@ -2,7 +2,7 @@ import { AtSign, Bot, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePl
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
-import type { ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadSummary, TurnSummary } from '@agent-yard/protocol';
 import { mergeSidechats } from '../native/sidechat-thread-view.ts';
 import { Composer, moveComposerDraft, persistUnknownDelivery, recoverQueuedDraft, type ComposerHandle, type ComposerImageAttachments } from './composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';

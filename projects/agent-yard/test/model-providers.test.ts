@@ -8,7 +8,7 @@ import { ModelProviders } from '../src/native/model-providers.ts';
 import { ProviderRouting } from '../src/native/provider-routing.ts';
 import { modelIdentity } from '../src/native/model-selection.ts';
 import { adaptModelProviders } from '../src/native/model-provider-renderer.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { createFakeCodex, fixtureThread } from './fake-codex.ts';
 
 test('configured catalogs isolate duplicate names, persist host-specific enablement, and withhold secrets', async t => {

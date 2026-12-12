@@ -1,30 +1,12 @@
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
-import type { ThreadReadState, ThreadResponse } from '../../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
+import type { ThreadReadState, ThreadResponse, StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread, SidebarProjectDetails } from '@agent-yard/protocol';
+export type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread, SidebarProjectDetails } from '@agent-yard/protocol';
 import { comparePriorityThreads, threadRecency } from './thread-priority.ts';
 import type { PriorityThread } from './thread-priority.ts';
 import { readProjectAppearance, type ProjectAppearance } from './project-appearance.ts';
 import { threadDisplayTitle } from '../workspace/composer-input.ts';
 
-export interface StartupThread {
-  id: string; title: string; projectId: string | null; active?: true; unread?: true; recencyAt?: number;
-  createdAt?: number; cwd?: string; error?: string;
-  attention?: 'approval' | 'input';
-}
-export interface StartupProject { id: string; label: string; pinned?: true; appearance?: ProjectAppearance; threadOrder?: string[] }
-export interface SidebarProjectDetails { roots: string[]; count: number; active: number; partial: boolean }
-export interface StartupHost { hostId: string; displayName: string; autoConnect: boolean; projects: StartupProject[] }
-export type StartupProjectSelection = { type: 'local'; projectId: string } | { type: 'unavailable' };
-export interface StartupSidebar {
-  threads: StartupThread[];
-  projects: StartupProject[];
-  pinnedIds: string[];
-  pinnedThreads?: StartupThread[];
-  selectedProjectId: string | null;
-  locale: string;
-  selectedProject?: StartupProjectSelection | null;
-  nextCursor?: string | null;
-}
 
 /** Re-sort all loaded pages using the same backend-derived priority as startup. */
 export function compareStartupThreads(a: StartupThread, b: StartupThread) {

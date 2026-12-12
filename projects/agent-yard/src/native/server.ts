@@ -22,8 +22,8 @@ import { createHostToolHandler } from '../../lib/host-tools.ts';
 import { createNativeAppToolHost } from '../../lib/native-app-tools.ts';
 import type { NativeProject } from '../../lib/native-app-tools.ts';
 import { projectRoot, rendererRoot, rendererVersion } from '../../lib/app-resources.ts';
-import { record, readMethods, writeMethods } from './protocol.ts';
-import type { HostMessage, ObjectValue } from './protocol.ts';
+import { record, readMethods, writeMethods } from '@agent-yard/protocol';
+import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
 import { createThreadProjects } from './thread-projects.ts';
 import { createThreadPins } from './thread-pins.ts';
 import { createBackendSidebarState, PINNED_SECTION_ID } from './backend-sidebar-state.ts';
@@ -79,8 +79,8 @@ import { adaptStateConvergence } from './state-convergence-renderer.ts';
 import { adaptSidebarState } from './sidebar-state-renderer.ts';
 import { adaptSidebarLayout } from './sidebar-layout-renderer.ts';
 import { adaptSidechatThreads } from './sidechat-thread-renderer.ts';
-import { supportsAttachedThreads } from '../../lib/codex-protocol.ts';
-import type { ThreadListResponse } from '../../lib/codex-protocol.ts';
+import { supportsAttachedThreads } from '@agent-yard/protocol';
+import type { ThreadListResponse } from '@agent-yard/protocol';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
 import { createFeishu, feishuFromEnvironment, type FeishuConfiguration } from './feishu.ts';
 import { feishuDocumentLocalHost, feishuDocumentPath, serveFeishuDocumentFrame } from './feishu-document-frame.ts';
@@ -511,7 +511,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       }));
       return [...local, ...remote];
   }
-  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: import('../../lib/codex-protocol.ts').ThreadSummary) {
+  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: import('@agent-yard/protocol').ThreadSummary) {
     if (startedThread) await sidebar.observeResponse(hostId, 'thread/start', { thread: startedThread });
     await threadProjects('setMembership', { threadId, hostId, projectless: project === null, assignment: project === null ? null :
       project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });

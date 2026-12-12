@@ -13,7 +13,7 @@ import { WebSocketServer } from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { serveLoopback } from '../src/native/development-previews.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
-import type { Page as RpcPage, TurnSummary } from '../lib/codex-protocol.ts';
+import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-embedded-');
 const sourceWorkspace = process.argv.includes('--source');

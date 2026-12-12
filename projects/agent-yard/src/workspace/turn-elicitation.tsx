@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Link2, Shield, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 type Value = string | number | boolean | string[];
 type Choice = { value: string; label: string };

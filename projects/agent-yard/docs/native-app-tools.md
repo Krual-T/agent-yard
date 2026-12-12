@@ -13,13 +13,13 @@ UI testing and migration of production conversations remain release checks.
 ## Execution and copied-code boundary
 
 The unmodified official adapter, copied to
-`vendor/native-app-tools/26.1013.40934/server.mjs`, connects to the private
+`runtimes/app-tools/26.1013.40934/server.mjs`, connects to the private
 `${dataDir}/app-tools.sock` pipe supplied by `lib/app-tools.ts`. The permanent
 `lib/native-app-tools.ts` host routes business I/O through existing
 `CodexConnection` transports and Yard project/state services. Browser pages do
 not own tool calls.
 
-`vendor/native-app-tools/26.1013.40934/portable-tools.mjs` is a bounded generated
+`runtimes/app-tools/26.1013.40934/portable-tools.mjs` is a bounded generated
 closure from App 26.1013.40934's original compiled modules. It imports no renderer
 and runs without a desktop installation or DOM. The sole platform substitution
 inside the closure replaces the browser HTML-entity decoder with

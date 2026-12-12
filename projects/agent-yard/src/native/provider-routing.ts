@@ -1,6 +1,6 @@
 import type { CodexConnection, RequestOptions } from '../../lib/codex.ts';
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 import type { ModelProviders } from './model-providers.ts';
 import { modelIdentity, modelSelection } from './model-selection.ts';
 import type { ModelSelection } from './model-selection.ts';

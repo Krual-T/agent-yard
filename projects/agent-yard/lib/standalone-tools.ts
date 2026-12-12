@@ -2,7 +2,7 @@ import { constants, accessSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { projectRoot } from './app-resources.ts';
-import { isRecord } from './codex-protocol.ts';
+import { isRecord } from '@agent-yard/protocol';
 
 export const nodeRuntimeVersion = '0.0.30-20261014203459-0849368674e2';
 export const filePluginNames = ['documents', 'pdf', 'spreadsheets', 'presentations', 'template-creator'] as const;
@@ -21,7 +21,7 @@ function codexExecutable(env: NodeJS.ProcessEnv): string {
 /** Replace the transport as one table, preserving the effective backend policy.
  * In particular, a disabled/required server and per-tool approvals stay so. */
 export function nodeReplConfig(effective: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env, installedIds: readonly string[] = []): Record<string, Record<string, unknown> & { env: Record<string, string> }> {
-  const root = resolve(env.YARD_NODE_REPL_ROOT || join(projectRoot, 'vendor/node-repl', process.platform === 'win32' ? 'app-26.1117.3838.0' : nodeRuntimeVersion, process.platform + '-' + process.arch));
+  const root = resolve(env.YARD_NODE_REPL_ROOT || join(projectRoot, 'runtimes/computer-use', process.platform === 'win32' ? 'app-26.1117.3838.0' : nodeRuntimeVersion, process.platform + '-' + process.arch));
   const executable = join(root, 'bin', process.platform === 'win32' ? 'node_repl.exe' : 'node_repl');
   const previous = object(object(effective.mcp_servers).node_repl);
   const { command: _command, args: _args, cwd: _cwd, url: _url, http_headers: _headers,
@@ -58,7 +58,7 @@ export function nodeReplConfig(effective: Record<string, unknown>, env: NodeJS.P
       ...(windows ? {
         OAI_SKY_CONFIG_PATH: join(projectRoot, 'lib/sky-windows-options.json'),
         OAI_SKY_WINDOWS_BIN: join(projectRoot, 'lib/sky-windows-helper.ts'),
-        YARD_SKY_WINDOWS_BINARY: join(projectRoot, 'vendor/node-repl/app-26.1117.3838.0', 'win32-' + process.arch, 'lib/node_modules/@oai/sky/bin/windows/codex-computer-use.exe'),
+        YARD_SKY_WINDOWS_BINARY: join(projectRoot, 'runtimes/computer-use/app-26.1117.3838.0', 'win32-' + process.arch, 'lib/node_modules/@oai/sky/bin/windows/codex-computer-use.exe'),
         ...(env.YARD_WINDOWS_NODE || env.YARD_COMPUTER_WINDOWS_NODE ? { YARD_WINDOWS_NODE: env.YARD_WINDOWS_NODE || env.YARD_COMPUTER_WINDOWS_NODE! } : {}),
         ...(env.YARD_WINDOWS_CODEX_BIN ? { YARD_WINDOWS_CODEX_BIN: env.YARD_WINDOWS_CODEX_BIN } : {}),
         ...(env.YARD_WINDOWS_CODEX_HOME ? { YARD_WINDOWS_CODEX_HOME: env.YARD_WINDOWS_CODEX_HOME } : {}),

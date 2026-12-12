@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { appToolCatalog } from '../lib/host-tools.ts';
 
 // Hold /tmp/agents-workbench-heavy.lock for this process's full lifetime.

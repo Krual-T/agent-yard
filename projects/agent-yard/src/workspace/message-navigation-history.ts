@@ -1,5 +1,5 @@
-import type { Page, TurnSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { Page, TurnSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { attachedPrompt } from './composer-input.ts';
 import { questionReplies } from '../native/async-questions.ts';
 

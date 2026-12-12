@@ -1,7 +1,7 @@
 import { ChevronRight, CircleAlert, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useId } from 'react';
-import { record } from '../native/protocol.ts';
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { PageDialog } from './page-controls.tsx';
 import type { ObservedHookRun, WorkspaceTurn } from './turn-types.ts';
 import './turn-state.css';

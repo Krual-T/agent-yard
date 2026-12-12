@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { ThreadItemSummary, TurnSummary } from '../lib/codex-protocol.ts';
+import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import { ConversationAssets } from '../src/workspace/conversation-assets.ts';
 import { linkedWorkspaceOutputs } from '../src/workspace/output-files.ts';
 import { composerInput } from '../src/workspace/composer-input.ts';

@@ -1,5 +1,7 @@
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
+import type { ProjectSection, ProjectSectionDestination, SidebarSectionItem, SidebarSectionsBridge, SidebarThreadReference } from '@agent-yard/protocol';
+export type { ProjectSection, ProjectSectionDestination, SidebarSectionItem, SidebarSectionsBridge, SidebarThreadReference } from '@agent-yard/protocol';
 
 export const sectionAtom = 'sidebar-custom-sections-v3';
 const preferencesKey = 'yard-sidebar-section-preferences-v1';
@@ -13,22 +15,6 @@ interface Link { id: string; hostSectionIds: Record<string, string>; mixedItemKe
   pendingDeletionHostIdsByItemKey?: Record<string, string[]>; legacyHostIds?: string[]; itemHostSlots?: (string | null)[] }
 interface Preferences { links: Link[]; collapsedSectionIds: string[]; sectionOrder: string[] }
 interface NativeSection { id: string; name: string; appearance: unknown; threadIds: string[] }
-export interface SidebarThreadReference { id: string; hostId: string }
-export type SidebarSectionItem = { type: 'project'; id: string } | ({ type: 'thread' } & SidebarThreadReference);
-export interface ProjectSection { id: string; name: string; projectIds: string[];
-  threads?: SidebarThreadReference[]; items?: SidebarSectionItem[]; hostSectionIds?: Record<string, string>; collapsed?: boolean }
-export type ProjectSectionDestination = { id: string } | { name: string } | null;
-export interface SidebarSectionsBridge {
-  snapshot(): ProjectSection[];
-  load(): Promise<ProjectSection[]>;
-  move(id: string, destination: ProjectSectionDestination): Promise<ProjectSection[]>;
-  create(name: string, hostId?: string): Promise<ProjectSection[]>;
-  rename(id: string, name: string): Promise<ProjectSection[]>;
-  remove(id: string): Promise<ProjectSection[]>;
-  collapse(id: string, collapsed: boolean): Promise<ProjectSection[]>;
-  reorder(ids: string[]): Promise<ProjectSection[]>;
-  moveThread(threadId: string, hostId: string, destination: ProjectSectionDestination, beforeThreadId?: string): Promise<ProjectSection[]>;
-}
 const projectKeyPrefix = 'codex:project:';
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { ApprovalPolicy, ApprovalsReviewer, PermissionProfile, PermissionRequirements,
-  SandboxMode, SandboxPolicy, SessionConfig, SessionSettings } from './codex-protocol.ts';
+  SandboxMode, SandboxPolicy, SessionConfig, SessionSettings } from '@agent-yard/protocol';
 
 const granular: ApprovalPolicy = { granular: { sandbox_approval: false, rules: false, skill_approval: false,
   request_permissions: true, mcp_elicitations: true } };

@@ -1,4 +1,4 @@
-import type { ModelSummary, SessionConfig, SessionSettings, ThreadSettingsResponse } from './codex-protocol.ts';
+import type { ModelSummary, SessionConfig, SessionSettings, ThreadSettingsResponse } from '@agent-yard/protocol';
 
 export function sessionSettings(config: SessionConfig, models: readonly ModelSummary[] = []): SessionSettings {
   return {

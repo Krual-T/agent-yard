@@ -15,7 +15,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, CDPSession, Page } from 'playwright-core';
 import { CodexConnection } from '../lib/codex.ts';
-import type { Page as RpcPage, TurnSummary } from '../lib/codex-protocol.ts';
+import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { deepseekModels } from '../src/native/deepseek-models.ts';
 import type { BrowserNotification } from '../src/native/notifications.ts';

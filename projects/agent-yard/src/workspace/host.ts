@@ -1,12 +1,9 @@
-import { record, type HostMessage } from '../native/protocol.ts';
+import { record, type HostMessage, type ProjectAppearance, type SidebarProject, type SidebarProjectDetails,
+  type SidebarSectionsBridge, type StartupHost, type StartupSidebar } from '@agent-yard/protocol';
 import { readWorkspaceHistory, requestWorkspaceRpc, requestWorkspaceFetch, WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
 import type { IabPanelRequest, IabPanelState } from '../browser-reuse/iab-protocol.ts';
-import type { SidebarProjectDetails, StartupHost, StartupSidebar } from '../native/startup-sidebar.ts';
-import type { ProjectAppearance } from '../native/project-appearance.ts';
-import type { SidebarProject } from '../native/backend-sidebar-state.ts';
-import type { SidebarSectionsBridge } from '../native/browser-sidebar-sections.ts';
 import { sidechatInstructions, type BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
-import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
 import type { publicPermissions } from '../../lib/permissions.ts';
 import { modelIdentity, modelSelection, type ProviderSnapshot } from '../native/model-selection.ts';
 import { composerInput, type PromptAttachment } from './composer-input.ts';

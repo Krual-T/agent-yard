@@ -15,10 +15,10 @@ import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { CodexConnection } from '../lib/codex.ts';
 import { projectRoot } from '../lib/app-resources.ts';
-import type { RpcMessage } from '../lib/codex-protocol.ts';
+import type { RpcMessage } from '@agent-yard/protocol';
 import type { DesktopAction } from '../plugins/yard-computer/desktop.ts';
 import { X11Desktop } from '../plugins/yard-computer/desktop.ts';
 

@@ -5,8 +5,8 @@ import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { CodexConnection } from '../lib/codex.ts';
-import type { RpcMessage, ThreadSummary } from '../lib/codex-protocol.ts';
-import { record } from '../src/native/protocol.ts';
+import type { RpcMessage, ThreadSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { readHookRun } from '../src/workspace/turn-state-events.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 

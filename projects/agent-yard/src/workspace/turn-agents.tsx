@@ -1,8 +1,8 @@
 import { Bot, Check, CircleAlert, LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
-import type { HostMessage } from '../native/protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary, ThreadSummary } from '@agent-yard/protocol';
+import type { HostMessage } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { listSubagents } from './host.ts';
 
 export const emptySubagents: ReadonlyMap<string, ThreadSummary> = new Map();

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { activityRange, turnTimeline } from '../src/workspace/turn-timeline.ts';
 import { mergeLiveTurns, TurnStream } from '../src/workspace/turn-stream.ts';
 import { isActivity } from '../src/workspace/turn-item-events.ts';
-import type { ThreadItemSummary, TurnSummary } from '../lib/codex-protocol.ts';
+import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 
 const prompt = (id: string): ThreadItemSummary => ({ id, type: 'userMessage' });
 const progress = (id: string): ThreadItemSummary => ({ id, type: 'agentMessage', phase: 'commentary', text: id });

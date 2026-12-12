@@ -1,5 +1,5 @@
 import { parsePatch, type StructuredPatch, type StructuredPatchHunk } from 'diff';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import type { WorkspaceTurn } from './turn-stream.ts';
 
 export type ChangedPatch = { hunks: StructuredPatchHunk[]; raw?: string; isBinary?: boolean };

@@ -9,7 +9,7 @@ import { createDictationBuffer } from '../src/workspace/dictation-buffer.ts';
 import { InputRequestCard } from '../src/workspace/turn-input.tsx';
 import { AsyncQuestionPanel, AsyncQuestionsProvider } from '../src/workspace/async-questions.tsx';
 import type { DictationRecognition, DictationResultEvent } from '../src/workspace/dictation-session.ts';
-import type { TurnSummary } from '../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 import '../src/workspace/workspace.css';
 
 class Recognition implements DictationRecognition {

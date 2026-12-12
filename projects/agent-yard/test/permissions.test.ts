@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sessionSettings, threadSettings } from '../lib/codex.ts';
 import { nonFullAccessChoice, permissionCatalog, permissionStart, publicPermissions } from '../lib/permissions.ts';
-import type { PermissionProfile, SessionConfig } from '../lib/codex-protocol.ts';
+import type { PermissionProfile, SessionConfig } from '@agent-yard/protocol';
 
 const profiles: PermissionProfile[] = [':read-only', ':workspace', ':danger-full-access', 'team'].map(id => ({ id, allowed: true }));
 

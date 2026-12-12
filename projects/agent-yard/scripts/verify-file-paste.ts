@@ -15,9 +15,9 @@ import type { Page } from 'playwright-core';
 import { CodexConnection } from '../lib/codex.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { parseWorkspaceThreadRoute } from '../src/native/history-startup.ts';
-import { record } from '../src/native/protocol.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
-import type { Page as RpcPage, TurnSummary } from '../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
+import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
 import { fileTransferLimit } from '../src/native/file-limits.ts';
 import { attachedPrompt } from '../src/workspace/composer-input.ts';
 

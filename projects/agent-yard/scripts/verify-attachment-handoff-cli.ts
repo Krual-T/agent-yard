@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 import WebSocket from 'ws';
 import { copyAttachment, windowsWslAttachmentStager } from '../src/native/attachment-handoff.ts';
 import { createSharedBackendForwarder } from '../src/native/shared-backend.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { composerInput } from '../src/workspace/composer-input.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 

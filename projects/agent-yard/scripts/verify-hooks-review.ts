@@ -8,8 +8,8 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import type { RpcMessage, ThreadSummary } from '../lib/codex-protocol.ts';
-import { record } from '../src/native/protocol.ts';
+import type { RpcMessage, ThreadSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 

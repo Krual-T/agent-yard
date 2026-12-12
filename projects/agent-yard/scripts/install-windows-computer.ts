@@ -68,7 +68,7 @@ async function install(): Promise<void> {
   await mkdir(join(destination, 'lib'), { recursive: true });
   for (const name of ['sky-windows-host.ts', 'sky-windows-helper.ts', 'windows-paths.ts']) await cp(join(root, 'lib', name), join(destination, 'lib', name));
   await writeFile(join(destination, 'package.json'), '{"type":"module"}\n');
-  await cp(join(root, 'vendor/node-repl/app-26.1117.3838.0/win32-x64'), runtime, { recursive: true, verbatimSymlinks: true });
+  await cp(join(root, 'runtimes/computer-use/app-26.1117.3838.0/win32-x64'), runtime, { recursive: true, verbatimSymlinks: true });
   await mkdir(codexHome, { recursive: true, mode: 0o700 });
   await writeFile(join(codexHome, 'auth.json'), auth, { mode: 0o600 });
   await writeFile(configPath, JSON.stringify(config, null, 2) + '\n');

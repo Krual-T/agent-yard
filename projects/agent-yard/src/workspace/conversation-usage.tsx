@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useRef, useSyncExternalStore } from 'react';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { browserAtoms, request } from './host.ts';
 import { usePreference } from './preferences.ts';
 import { ToolMenu, ToolSubmenu } from './new-tab-tools.tsx';

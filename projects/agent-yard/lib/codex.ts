@@ -4,12 +4,12 @@ import type { Duplex } from 'node:stream';
 import WebSocket from 'ws';
 import { permissionCatalog } from './permissions.ts';
 import type { PermissionCatalogOptions } from './permissions.ts';
-import { errorMessage, isRecord } from './codex-protocol.ts';
+import { errorMessage, isRecord } from '@agent-yard/protocol';
 import type { InitializeResponse, ModelSummary, PermissionProfile, RequestOptions, RpcId, RpcMessage, RpcResponses,
-  RpcResult } from './codex-protocol.ts';
+  RpcResult } from '@agent-yard/protocol';
 import { sessionSettings } from './session-settings.ts';
 export { sessionSettings, threadSettings } from './session-settings.ts';
-export type { RequestOptions, RpcMessage, RpcResponses, RpcResult } from './codex-protocol.ts';
+export type { RequestOptions, RpcMessage, RpcResponses, RpcResult } from '@agent-yard/protocol';
 
 interface RpcErrorOptions { code?: string | number; data?: unknown; status?: number; uncertain?: boolean }
 export class RpcError extends Error {

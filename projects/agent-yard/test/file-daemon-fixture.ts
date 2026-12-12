@@ -1,6 +1,6 @@
 import { lstat, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ObjectValue } from '../src/native/protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 // The real daemon wire shapes, deliberately without size in getMetadata.
 // A path mapper lets tests put identical host paths on separate filesystems.

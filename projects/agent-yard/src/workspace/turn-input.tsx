@@ -1,6 +1,6 @@
 import { ArrowRight, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import { useId, useState, type KeyboardEvent } from 'react';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { appendDictatedText, DictationButton } from './dictation.tsx';
 
 type Option = { label: string; description: string };

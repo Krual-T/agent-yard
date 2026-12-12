@@ -1,6 +1,6 @@
 import { RpcError } from './codex.ts';
-import { errorMessage, isRecord } from './codex-protocol.ts';
-import type { RequestOptions } from './codex-protocol.ts';
+import { errorMessage, isRecord } from '@agent-yard/protocol';
+import type { RequestOptions } from '@agent-yard/protocol';
 import type { AppToolCall, AppToolDescriptor } from './app-tools.ts';
 
 interface TitleConnection {

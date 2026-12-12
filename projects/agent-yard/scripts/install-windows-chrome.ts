@@ -25,7 +25,7 @@ async function install(): Promise<void> {
   const destination = resolve(option('--destination') || join(process.env.LOCALAPPDATA || join(process.env.USERPROFILE!, 'AppData/Local'), 'CodexYard/Standalone/chrome-26.1103.60933'));
   const paths = {
     codexCliPath: option('--codex'), nodePath: option('--node') || process.execPath,
-    nodeReplPath: option('--node-repl') || join(root, 'vendor/node-repl/app-26.1117.3838.0/win32-x64/bin/node_repl.exe'),
+    nodeReplPath: option('--node-repl') || join(root, 'runtimes/computer-use/app-26.1117.3838.0/win32-x64/bin/node_repl.exe'),
   };
   if (!paths.codexCliPath) throw new Error('--codex must select the standalone Windows Codex executable (.exe).');
   for (const [name, path] of Object.entries(paths)) if (!path || !(await stat(path)).isFile()) throw new Error(name + ' is not an installed independent executable.');

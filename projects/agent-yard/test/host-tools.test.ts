@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { isRecord } from '../lib/codex-protocol.ts';
+import { isRecord } from '@agent-yard/protocol';
 import { createFakeCodex, fixtureThread, NO_REPLY } from './fake-codex.ts';
 
 const run = promisify(execFile);

@@ -1,6 +1,6 @@
 import { readFile, readdir, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 export interface CustomPetAvatar {
   id: string;

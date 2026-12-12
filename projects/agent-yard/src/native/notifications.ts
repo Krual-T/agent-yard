@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { generateRequestDetails, generateVAPIDKeys } from 'web-push';
 import type { PushSubscription, VapidKeys } from 'web-push';
 import type { CodexConnection } from '../../lib/codex.ts';
-import type { RpcMessage, ThreadItemSummary, TurnSummary, Page } from '../../lib/codex-protocol.ts';
-import { record } from './protocol.ts';
+import type { RpcMessage, ThreadItemSummary, TurnSummary, Page } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 
 export type NotificationKind = 'completed' | 'failed' | 'waiting';
 export type NotificationPreferences = Record<NotificationKind, boolean>;

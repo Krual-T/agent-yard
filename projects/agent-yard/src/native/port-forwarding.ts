@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { sshArguments } from './ssh.ts';
 import type { SshHost } from './ssh.ts';
 

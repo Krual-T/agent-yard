@@ -10,10 +10,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
-import type { Page as RpcPage, RpcMessage, ThreadSummary } from '../lib/codex-protocol.ts';
-import { supportsAttachedThreads } from '../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
+import type { Page as RpcPage, RpcMessage, ThreadSummary } from '@agent-yard/protocol';
+import { supportsAttachedThreads } from '@agent-yard/protocol';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 import { sidechatBoundary, sidechatInstructions } from '../src/native/browser-sidechat-threads.ts';
 

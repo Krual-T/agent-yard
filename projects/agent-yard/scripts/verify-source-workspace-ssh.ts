@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { PINNED_SECTION_ID } from '../src/native/backend-sidebar-state.ts';
 import { parseWorkspaceThreadRoute, workspaceThreadRoute } from '../src/native/history-startup.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { composerInput } from '../src/workspace/composer-input.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 

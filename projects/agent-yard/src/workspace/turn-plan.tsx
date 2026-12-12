@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Circle, ClipboardList, Download, LoaderCircle, Maximize2, X } from 'lucide-react';
 import { useId, useRef, useState, useSyncExternalStore } from 'react';
-import type { ThreadItemSummary, TurnSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import { MessageBody } from './message-body.tsx';
 import { MessageCopy } from './message-copy.tsx';
 import { downloadWorkspaceBytes } from './save-workspace-file.ts';

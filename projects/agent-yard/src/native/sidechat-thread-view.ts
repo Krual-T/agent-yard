@@ -1,5 +1,5 @@
 import type * as ReactRuntime from 'react';
-import type { ThreadSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadSummary } from '@agent-yard/protocol';
 import type { BrowserSidechatThreads, ListSidechats } from './browser-sidechat-threads.ts';
 
 export interface NativeSidechat {

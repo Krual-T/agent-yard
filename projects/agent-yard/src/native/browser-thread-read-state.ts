@@ -1,6 +1,6 @@
-import type { ThreadReadState } from '../../lib/codex-protocol.ts';
-import { record } from './protocol.ts';
-import type { HostMessage, ObjectValue } from './protocol.ts';
+import type { ThreadReadState } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
+import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
 import { threadPriority } from './thread-priority.ts';
 import type { PriorityThread } from './thread-priority.ts';
 

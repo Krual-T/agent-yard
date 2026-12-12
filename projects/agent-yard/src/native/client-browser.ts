@@ -1,4 +1,4 @@
-import type { HostMessage } from './protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 
 // Run in the renderer's click handler, before a WebSocket round trip loses
 // transient user activation. Conversation links use the renderer's existing

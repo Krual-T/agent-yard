@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserSidebarSections } from '../src/native/browser-sidebar-sections.ts';
 import type { StartupSidebar } from '../src/native/startup-sidebar.ts';
-import type { HostMessage } from '../src/native/protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 import '../src/workspace/workspace.css';
 import '../src/workspace/activity-style.css';
 

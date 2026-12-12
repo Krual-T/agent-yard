@@ -10,8 +10,8 @@ import { createNativeWorkbench } from '../src/native/server.ts';
 import { remoteFileCommand } from '../src/native/files.ts';
 import { loadHostCatalog } from '../src/native/hosts.ts';
 import { createSshProxyStream } from '../src/native/ssh.ts';
-import type { HostMessage, ObjectValue } from '../src/native/protocol.ts';
-import { record } from '../src/native/protocol.ts';
+import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 
 // Run the ENTIRE process under /tmp/agents-workbench-heavy.lock. No Agent turn,
 // App/daemon lifecycle, existing project mutation or personal browser is used.

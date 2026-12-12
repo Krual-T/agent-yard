@@ -8,7 +8,7 @@ import { BrowserSidebarSections, sectionAtom } from '../src/native/browser-sideb
 import { BrowserSidebarOrders } from '../src/native/browser-sidebar-orders.ts';
 import { adaptSidebarState } from '../src/native/sidebar-state-renderer.ts';
 import { createFakeCodex, fixtureThread } from './fake-codex.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 function storage(initial: Record<string, unknown>) {
   const values = new Map(Object.entries(initial).map(([key, value]) => [key, JSON.stringify(value)]));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TurnProgress, continuationPrompt, progressWaitMs } from '../src/native/turn-progress.ts';
-import type { HostMessage } from '../src/native/protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 
 const event = (method: string, params: Record<string, unknown> = {}, hostId = 'local'): HostMessage => ({
   type: 'mcp-notification', hostId, method, params: { threadId: 'chat', turnId: 'turn', ...params },

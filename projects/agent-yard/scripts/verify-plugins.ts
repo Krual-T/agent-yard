@@ -12,7 +12,7 @@ import { promisify } from 'node:util';
 import WebSocket from 'ws';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { filePluginNames } from '../lib/standalone-tools.ts';
 import { createPlugins } from '../src/native/plugins.ts';
 const packages = [...filePluginNames, 'computer-use', 'browser', 'chrome'];

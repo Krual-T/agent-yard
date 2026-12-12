@@ -3,8 +3,8 @@ import { access, chmod, mkdtemp, rm, stat } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
-import { errorMessage, isRecord } from './codex-protocol.ts';
-import type { RpcId } from './codex-protocol.ts';
+import { errorMessage, isRecord } from '@agent-yard/protocol';
+import type { RpcId } from '@agent-yard/protocol';
 import { bundledAppToolsAdapter } from './app-resources.ts';
 import { preparePrivateSocket } from './private-socket.ts';
 

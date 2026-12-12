@@ -309,4 +309,4 @@ Runtime state, host build output, and generated Chrome companion packages live i
 
 ## License
 
-Project-authored source is supplied under the [MIT license](LICENSE). Files under `vendor/codex-app/` and `vendor/native-app-tools/` are third-party compiled resources and are excluded from that MIT grant; their existing copyrights, notices and terms remain applicable. See [third-party components](THIRD_PARTY.md). This project is not affiliated with or endorsed by OpenAI.
+Project-authored source is supplied under the [MIT license](LICENSE). Files under `vendor/codex-app/` and `runtimes/app-tools/` are third-party compiled resources and are excluded from that MIT grant; their existing copyrights, notices and terms remain applicable. See [third-party components](THIRD_PARTY.md). This project is not affiliated with or endorsed by OpenAI.

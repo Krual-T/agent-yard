@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { transform } from 'esbuild';
 import { rendererRoot } from '../lib/app-resources.ts';
-import { supportsAttachedThreads } from '../lib/codex-protocol.ts';
-import type { ThreadSummary } from '../lib/codex-protocol.ts';
+import { supportsAttachedThreads } from '@agent-yard/protocol';
+import type { ThreadSummary } from '@agent-yard/protocol';
 import { BrowserSidechatThreads, savedSidechatInstructions, sidechatInstructions } from '../src/native/browser-sidechat-threads.ts';
 import { adaptSidechatThreads } from '../src/native/sidechat-thread-renderer.ts';
 import { mergeSidechats } from '../src/native/sidechat-thread-view.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 const child = (id: string, attachedToThreadId = 'parent'): ThreadSummary => ({ id, attachedToThreadId,
   name: id, cwd: '/fixture', status: { type: 'idle' }, turns: [] });

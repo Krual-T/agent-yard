@@ -2,7 +2,7 @@ import { Maximize2, Minimize2 } from 'lucide-react';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { webRendererPrefix } from '../native/visualizations.ts';
 import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { browserAtoms, sendExistingThread, sendHostMessage, writeAtom } from './host.ts';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
 import { VisualizationFrame } from './visualization-frame.tsx';

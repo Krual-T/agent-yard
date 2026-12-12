@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem, NO_REPLY } from '../test/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-new-chat-');

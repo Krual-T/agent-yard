@@ -1,4 +1,4 @@
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 type RequestHost = (endpoint: string, body: unknown) => Promise<unknown>;
 interface LocalProjectInput { projectId: string; name: string; sources: string[] }

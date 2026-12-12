@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
-import { record } from './protocol.ts';
-import type { HostMessage } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { HostMessage } from '@agent-yard/protocol';
 import { writeClipboardText } from './browser-clipboard.ts';
 
 export const progressWaitMs = 120_000;

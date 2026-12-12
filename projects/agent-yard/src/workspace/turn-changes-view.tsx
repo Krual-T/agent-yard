@@ -1,6 +1,6 @@
 import { ChevronsUpDown, ChevronRight, Columns2, Diff, FileSearch, PanelRight, Rows2, Undo2, WrapText } from 'lucide-react';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { TurnSummary } from '../../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 import { changeName, turnChanges, type ChangedPatch } from './turn-changes.ts';
 import { mergeLiveTurns, type TurnStream, type WorkspaceTurn } from './turn-stream.ts';
 

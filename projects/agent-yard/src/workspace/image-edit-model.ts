@@ -1,4 +1,4 @@
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 import type { PromptImage } from './composer-input.ts';
 
 export type EditableImage = { id: string; image: PromptImage; label: string; turnId?: string; startedAt?: number };

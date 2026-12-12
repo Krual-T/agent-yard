@@ -2,7 +2,8 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, Pan
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, usesPinnedToolRenderer, workspaceThreadRoute } from '../native/history-startup.ts';
-import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupProject, type StartupProjectSelection, type StartupSidebar, type StartupThread } from '../native/startup-sidebar.ts';
+import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads } from '../native/startup-sidebar.ts';
+import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
 import { installMobileInput } from '../native/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, moveComposerDraft, type ComposerHandle } from './composer.tsx';

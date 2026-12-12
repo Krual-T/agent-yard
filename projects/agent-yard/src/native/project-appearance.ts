@@ -1,4 +1,6 @@
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ProjectAppearance, ProjectColor, ProjectIcon } from '@agent-yard/protocol';
+export type { ProjectAppearance, ProjectColor, ProjectIcon } from '@agent-yard/protocol';
 
 // The project marker vocabulary is shared by the renderer and native metadata.
 export const projectIconCatalog = {
@@ -35,12 +37,6 @@ export const projectIconCatalog = {
 } as const;
 
 export const projectColors = ['black', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'] as const;
-export type ProjectIcon = keyof typeof projectIconCatalog;
-export type ProjectColor = typeof projectColors[number];
-export interface ProjectAppearance {
-  color: ProjectColor;
-  marker: { kind: 'icon'; icon: ProjectIcon } | { kind: 'emoji'; emoji: string };
-}
 export const defaultProjectAppearance: ProjectAppearance = { color: 'black', marker: { kind: 'icon', icon: 'folder' } };
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });

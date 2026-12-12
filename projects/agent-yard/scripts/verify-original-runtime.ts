@@ -11,9 +11,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { CodexConnection } from '../lib/codex.ts';
 import { nodeReplConfig } from '../lib/standalone-tools.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { projectRoot } from '../lib/app-resources.ts';
-import type { RpcMessage } from '../lib/codex-protocol.ts';
+import type { RpcMessage } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-original-runtime-');
 const forbidden = join(projectRoot, '.local', 'read-only-denial-' + root.split('/').at(-1));
@@ -170,7 +170,7 @@ print(json.dumps({'shift':bool(keys.raw[q//8]&(1<<(q%8))),'mouse':bool(m.value&(
   const browserOutput = JSON.stringify(report.lastModelInput);
   assert.ok(!/Error:|is not defined|not allowed|not trusted/.test(browserOutput), browserOutput);
   checks.push('Original Chrome client bootstraps from the installed plugin cache through the trusted Browser service; discovery is restricted to an empty fixture socket');
-  const rawHelper = spawn(join(projectRoot, 'vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64/lib/node_modules/@oai/sky/bin/linux/sky_linux_x64'), ['server'], { env: selectedEnv, stdio: ['pipe', 'pipe', 'pipe'] });
+  const rawHelper = spawn(join(projectRoot, 'runtimes/computer-use/0.0.30-20261014203459-0849368674e2/linux-x64/lib/node_modules/@oai/sky/bin/linux/sky_linux_x64'), ['server'], { env: selectedEnv, stdio: ['pipe', 'pipe', 'pipe'] });
   processes.push(rawHelper);
   let rawOutput = '';
   rawHelper.stdout.on('data', value => { rawOutput += String(value); });

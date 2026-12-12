@@ -1,5 +1,5 @@
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 const keys = ['unified-sidebar-project-order-v1', 'app-server-pinned-thread-order-v1', 'unified-sidebar-pinned-order-v1'];
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

@@ -1,5 +1,5 @@
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { record } from './protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 
 export type AsyncQuestion = { id: string; title: string; options: string[] };
 export type QuestionReply = { questionItemId: string; question: string; answer: string };

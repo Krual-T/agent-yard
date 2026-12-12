@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { CodeupAccount, CodeupAuthor, CodeupChange, CodeupChangeDetail, CodeupChangeFile, CodeupChangeFiles, CodeupChanges, CodeupChecks, CodeupComment, CodeupCommit, CodeupComparison, CodeupStateFilter, CodeupStatus, CodeupView } from '../../lib/codeup.ts';
 import { IntegrationReadCache } from './integration-read-cache.ts';
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 const api = 'https://openapi-rdc.aliyuncs.com/oapi/v1';
 const pageSize = 20;

@@ -6,7 +6,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import type { ThreadItemSummary } from '../lib/codex-protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { appDetails, appResource, appResult, appTools, appUri } from './mcp-app-fixture.ts';
 

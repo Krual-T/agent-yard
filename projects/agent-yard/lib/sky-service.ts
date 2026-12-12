@@ -1,7 +1,7 @@
 // Keep the original Sky RPC implementation; attach held input to the Codex turn.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isRecord } from './codex-protocol.ts';
+import { isRecord } from '@agent-yard/protocol';
 const object = (value: unknown): Record<string, unknown> => isRecord(value) ? value : {};
 const upstream = await import(pathToFileURL(join(process.env.YARD_NODE_REPL_ROOT!, 'lib/node_modules/@oai/sky/dist/project/cua/sky_js/src/service.js')).href) as { handleRpc(input: unknown): Promise<unknown> };
 interface Turn { session_id?: string; turn_id?: string }

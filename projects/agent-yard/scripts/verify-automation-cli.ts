@@ -10,8 +10,8 @@ import { once } from 'node:events';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import type { AutomationRun } from '../src/native/automations.ts';
 import { CodexConnection } from '../lib/codex.ts';
-import type { RpcMessage, TurnSummary, Page } from '../lib/codex-protocol.ts';
-import { record } from '../src/native/protocol.ts';
+import type { RpcMessage, TurnSummary, Page } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-schedule-cli-'), codexHome = join(root, 'codex'), dataDir = join(root, 'data');
 const output = resolve(process.env.AGENTS_AUTOMATIONS_CLI_EVIDENCE ?? '.local/automations-cli');

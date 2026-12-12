@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record, updatedAtom } from '../src/native/protocol.ts';
+import { record, updatedAtom } from '@agent-yard/protocol';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { PINNED_SECTION_ID, sidebarMetadata } from '../src/native/backend-sidebar-state.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';

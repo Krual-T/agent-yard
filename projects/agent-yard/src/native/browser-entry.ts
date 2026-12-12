@@ -9,7 +9,7 @@ import type { StatsigStartupConstructor, StatsigStartupCore, StatsigConfiguratio
 import { rendererAssets as assets } from './renderer-assets.ts';
 import { mountBrowserPet } from './browser-pet.ts';
 import { isMiniWindow } from './mini-host.ts';
-import type { HostMessage } from './protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 import { installChromeWebviews } from '../browser-reuse/webview.tsx';
 import type { BrowserRenderer } from '../browser-reuse/webview.tsx';
 import type { ChromeElementComment } from '../browser-reuse/protocol.ts';

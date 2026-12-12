@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { CodexConnection } from '../lib/codex.ts';
 import { createAppTools } from '../lib/app-tools.ts';
-import type { Page, RpcMessage, TurnSummary } from '../lib/codex-protocol.ts';
-import { isRecord } from '../lib/codex-protocol.ts';
+import type { Page, RpcMessage, TurnSummary } from '@agent-yard/protocol';
+import { isRecord } from '@agent-yard/protocol';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 

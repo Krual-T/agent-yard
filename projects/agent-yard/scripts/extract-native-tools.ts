@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 // Only the App's initialization calls and its I/O ports are replaced. Never run
 // the renderer initialization or manufacture an AppScope in the Node host.
 const root = resolve(process.argv[2] ?? 'vendor/codex-app/26.1013.40934/webview/assets');
-const output = resolve('vendor/native-app-tools/26.1013.40934/portable-tools.mjs');
+const output = resolve('runtimes/app-tools/26.1013.40934/portable-tools.mjs');
 const executionPath = resolve(root, 'execution-1c8c4b717459.js');
 const initialPath = resolve(root, 'app-initial-a68277f60b93.js');
 const execution = await readFile(executionPath, 'utf8');

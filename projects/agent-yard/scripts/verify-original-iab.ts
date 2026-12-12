@@ -13,8 +13,8 @@ import { CodexConnection } from '../lib/codex.ts';
 import { nodeReplConfig, standalonePluginConfig } from '../lib/standalone-tools.ts';
 import { projectRoot } from '../lib/app-resources.ts';
 import { startIabHost } from '../lib/browser-iab.ts';
-import { record } from '../src/native/protocol.ts';
-import type { RpcMessage } from '../lib/codex-protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { RpcMessage } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-iab-'), home = join(root, 'home'), workspace = join(root, 'workspace'), socket = join(root, 'codex.sock');
 const codex = process.env.AGENTS_TEST_CODEX_BIN || process.env.AGENTS_CODEX_BIN || 'codex';

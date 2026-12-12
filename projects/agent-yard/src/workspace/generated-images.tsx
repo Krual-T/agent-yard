@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { imageSrc, ImagePreview } from './conversation-images.tsx';
 import { ImageGenerationLoading } from './image-generation-loading.tsx';
 import './generated-images.css';

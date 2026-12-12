@@ -9,7 +9,7 @@ import { CodexConnection } from '../lib/codex.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { loadHostCatalog } from '../src/native/hosts.ts';
 import { createSshProxyStream } from '../src/native/ssh.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 // Build first, then hold /tmp/agents-workbench-heavy.lock for this entire process.
 // Uses a private dataDir/port/profile. It attaches to existing daemons only.

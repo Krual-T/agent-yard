@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { CodexConnection } from '../../lib/codex.ts';
 import { filePluginNames, installedPluginIds, standalonePluginConfig } from '../../lib/standalone-tools.ts';
-import { record, type ObjectValue } from './protocol.ts';
+import { record, type ObjectValue } from '@agent-yard/protocol';
 
 export interface PluginNetwork { cloudEnabled: boolean; proxyUrl: string }
 interface Options {

@@ -5,9 +5,9 @@ import { setImmediate } from 'node:timers/promises';
 import { join } from 'node:path';
 import { CodexConnection } from '../lib/codex.ts';
 import { createNativeAppToolHost, type NativeAppToolsOptions } from '../lib/native-app-tools.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { createBackendSidebarState, PINNED_SECTION_ID } from '../src/native/backend-sidebar-state.ts';
-import { catalog, schemas } from '../vendor/native-app-tools/26.1013.40934/portable-tools.mjs';
+import { catalog, schemas } from '../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from './fake-codex.ts';
 
 async function fixture(t: TestContext, overrides: Partial<NativeAppToolsOptions> = {}) {

@@ -1,5 +1,7 @@
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
+import type { SidebarProject, SidebarSection, SidebarSectionInput } from '@agent-yard/protocol';
+export type { SidebarProject, SidebarSection, SidebarSectionInput } from '@agent-yard/protocol';
 import type { ProjectAssignment } from './thread-projects.ts';
 import { createThreadPins } from './thread-pins.ts';
 
@@ -10,12 +12,6 @@ export const sidebarMetadata = {
   threadOrder: 'yard.projectThreadOrder', pinned: 'yard.projectPinned',
 } as const;
 
-export interface SidebarProject {
-  id: string; name: string; roots: { path: string }[]; metadata: Record<string, string>;
-  position: number; createdAt: number; updatedAt: number; recencyAt?: number | null;
-}
-export interface SidebarSection { id: string; name: string; appearance: { icon: string | null; color: string | null } | null }
-export interface SidebarSectionInput extends SidebarSection { threadIds: string[] }
 interface SidebarThread { id: string; projectId: string | null; section: SidebarSection | null; cwd?: string }
 interface HostState {
   ready: boolean; refreshing: boolean; projects: SidebarProject[]; sections: SidebarSection[];

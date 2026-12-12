@@ -1,6 +1,6 @@
 import { ArrowDown, ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
-import type { ThreadItemSummary, ThreadSummary } from '../../lib/codex-protocol.ts';
+import type { ThreadItemSummary, ThreadSummary } from '@agent-yard/protocol';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../native/turn-progress.ts';
 import { history, interruptTurn, markThreadRead, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, readTurnActivity, recoverConversation, replaceLatestMessage, retainThreadSubscription, resumeThread } from './host.ts';

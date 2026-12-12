@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { applyTurnItemEvent } from '../src/workspace/turn-item-events.ts';
 import { mergeLiveTurns, TurnStream, type WorkspaceTurn } from '../src/workspace/turn-stream.ts';
 import { turnChanges } from '../src/workspace/turn-changes.ts';
-import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '../lib/codex-protocol.ts';
+import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
 
 test('history and composer share one attachment through completion; refreshes join and failures can retry', async () => {
   const stream = new TurnStream('thread', 'remote');

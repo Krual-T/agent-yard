@@ -8,7 +8,7 @@ import { createAutomations } from '../src/native/automations.ts';
 import type { Automation, AutomationRun } from '../src/native/automations.ts';
 import { nextOccurrence } from '../src/native/automation-recurrence.ts';
 import { CodexConnection } from '../lib/codex.ts';
-import type { ThreadReadState } from '../lib/codex-protocol.ts';
+import type { ThreadReadState } from '@agent-yard/protocol';
 import { createFakeCodex, NO_REPLY, fixtureTurn, agentItem } from './fake-codex.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { nativeFixture } from './native-fixture.ts';

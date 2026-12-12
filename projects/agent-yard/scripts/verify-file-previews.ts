@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Download, FrameLocator, Page } from 'playwright-core';
-import type { Page as RpcPage, TurnSummary } from '../lib/codex-protocol.ts';
+import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { networkScopeKey } from '../src/workspace/document-network-model.ts';
 

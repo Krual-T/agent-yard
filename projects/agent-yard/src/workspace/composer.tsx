@@ -8,9 +8,9 @@ import { Fragment, Schema, Slice, type MarkSpec, type Node } from 'prosemirror-m
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, type DirectEditorProps } from 'prosemirror-view';
-import type { TurnSummary } from '../../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 import type { StartupProject } from '../native/startup-sidebar.ts';
-import { record } from '../native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { browserAtoms, deleteQueuedSubmission, enqueueMessage, interruptTurn, reorderQueuedSubmissions, startQueuedSubmission, steerTurn,
   request as requestCommand, setConversationMode, stageComposerFile, WorkspaceRequestError, writeAtom, type QueuedSubmission, type SubmissionOptions } from './host.ts';
 import { ComposerToolbar, FullAccessNotice, useComposerOptions, type ComposerToolbarHandle } from './composer-options.tsx';

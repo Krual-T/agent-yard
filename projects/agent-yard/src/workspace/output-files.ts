@@ -1,6 +1,6 @@
 import { decodeHTML } from 'entities';
 import { Lexer, Marked, walkTokens, type Token, type TokenizerExtension, type Tokens, type TokensList } from 'marked';
-import type { TurnSummary } from '../../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 import { outputFromLink, type OutputFile } from './output-types.ts';
 import { citationFile, legacyCitationExtension, messageDirectiveExtensions, type MessageDirective } from './message-directives.ts';
 import { messageLinkTarget } from './message-link-target.ts';

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Lightbulb } from 'lucide-react';
-import type { TurnSummary } from '../../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 import { onConversationHistoryChanged, request } from './host.ts';
 import { messageNavigationHistory, NavigationTargetChanged, messageMarkers, type MessageMarker, type NavigationWindow } from './message-navigation-history.ts';
 import './message-navigation.css';

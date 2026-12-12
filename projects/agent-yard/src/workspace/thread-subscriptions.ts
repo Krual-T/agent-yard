@@ -1,4 +1,4 @@
-import { record, writeMethods } from '../native/protocol.ts';
+import { record, writeMethods } from '@agent-yard/protocol';
 
 // Match the pinned App's ordinary inactive-thread cache, per client and host.
 const idleLimit = 10;

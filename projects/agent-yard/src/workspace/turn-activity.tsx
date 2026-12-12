@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Check, LoaderCircle } from 'lucide-react';
-import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { readTurnActivity } from './host.ts';
 import { MessageBody } from './message-body.tsx';
 import { MessageCopy } from './message-copy.tsx';

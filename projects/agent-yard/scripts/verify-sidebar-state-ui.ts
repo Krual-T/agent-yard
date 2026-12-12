@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-sidebar-state-');
 const output = resolve(process.env.AGENTS_SIDEBAR_STATE_UI_EVIDENCE ?? '.local/sidebar-state-ui-verification');

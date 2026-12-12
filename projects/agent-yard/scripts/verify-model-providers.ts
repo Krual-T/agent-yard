@@ -14,7 +14,7 @@ import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { deepseekModels } from '../src/native/deepseek-models.ts';
 import { modelIdentity } from '../src/native/model-selection.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 
 const live = process.argv.includes('--live-deepseek');
 if (live && !process.env.YARD_TEST_DEEPSEEK_KEY) throw new Error('YARD_TEST_DEEPSEEK_KEY is required');

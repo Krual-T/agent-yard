@@ -1,4 +1,4 @@
-import type { TurnSummary } from '../../lib/codex-protocol.ts';
+import type { TurnSummary } from '@agent-yard/protocol';
 import { writeClipboardText } from '../native/browser-clipboard.ts';
 import { workspaceThreadRoute } from '../native/history-startup.ts';
 import { readTranscriptTurns } from './host.ts';

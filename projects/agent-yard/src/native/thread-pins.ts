@@ -1,5 +1,5 @@
-import { record } from './protocol.ts';
-import type { ObjectValue } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 import type { BackendSidebarState } from './backend-sidebar-state.ts';
 
 /** The production host supplies the backend shared with native conversation tools.

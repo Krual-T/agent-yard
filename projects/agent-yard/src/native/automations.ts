@@ -3,19 +3,19 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdir, mkdtemp } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodexConnection } from '../../lib/codex.ts';
-import { errorMessage, isRecord } from '../../lib/codex-protocol.ts';
-import type { Page, RpcMessage, ThreadResponse, TurnSummary } from '../../lib/codex-protocol.ts';
+import { errorMessage, isRecord } from '@agent-yard/protocol';
+import type { Page, RpcMessage, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
 import type { NativeAppToolsOptions, NativeProject } from '../../lib/native-app-tools.ts';
-import { validateModel } from '../../vendor/native-app-tools/26.1013.40934/portable-tools.mjs';
-import type { AvailableModel } from '../../vendor/native-app-tools/26.1013.40934/portable-tools.mjs';
+import { validateModel } from '../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
+import type { AvailableModel } from '../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
 import { nextOccurrence } from './automation-recurrence.ts';
 import type { Recurrence } from './automation-recurrence.ts';
 import { archivedAutomationThreads, automationThreadMissing, automationTurnIsRead, automationTurnResult, readAutomationThread } from './automation-projection.ts';
 import type { AutomationThread } from './automation-projection.ts';
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { modelSelection } from './model-selection.ts';
 import type { ProviderRouting } from './provider-routing.ts';
-import type { ObjectValue } from './protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 export interface Automation extends Recurrence {
   id: string; kind: 'cron'; name: string; prompt: string; status: 'ACTIVE' | 'PAUSED' | 'DELETED';

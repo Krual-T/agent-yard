@@ -1,5 +1,5 @@
-import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { applyTurnItemEvent, isActivity } from './turn-item-events.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
 import { placeRequestActivity } from './turn-request-activity.ts';

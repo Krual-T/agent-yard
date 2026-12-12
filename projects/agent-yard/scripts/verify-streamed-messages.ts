@@ -10,8 +10,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page as BrowserPage } from 'playwright-core';
 import { CodexConnection } from '../lib/codex.ts';
-import type { Page, RpcMessage, ThreadItemSummary, ThreadSummary, TurnSummary } from '../lib/codex-protocol.ts';
-import { record } from '../src/native/protocol.ts';
+import type { Page, RpcMessage, ThreadItemSummary, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 

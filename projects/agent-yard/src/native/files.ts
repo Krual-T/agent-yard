@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { SshHost } from './ssh.ts';
-import type { ObjectValue } from './protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 import { fileTransferLimit, previewLimit } from './file-limits.ts';
-import { record } from './protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { visualizationSandboxPolicy } from './visualizations.ts';
 
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";

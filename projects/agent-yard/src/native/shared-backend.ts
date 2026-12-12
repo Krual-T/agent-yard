@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createConnection } from 'node:net';
 import WebSocket, { WebSocketServer } from 'ws';
-import { isRecord } from '../../lib/codex-protocol.ts';
+import { isRecord } from '@agent-yard/protocol';
 import { handoffAttachments, type StageAttachment } from './attachment-handoff.ts';
 
 /** A one-to-one transport: the desktop still owns initialization, request IDs and approvals. */

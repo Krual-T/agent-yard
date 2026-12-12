@@ -1,4 +1,4 @@
-import type { HostMessage } from './protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 
 export function initialWorkspaceRoute(metadata: string | null | undefined, search: string, pathname: string) {
   return metadata?.trim() || new URLSearchParams(search).get('initialRoute')?.trim() || pathname || '/';

@@ -12,7 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { projectRoot } from '../lib/app-resources.ts';
 
 const root = await mkdtemp('/tmp/yard-iab-ui-'), codexHome = join(root, 'home'), workspace = join(root, 'workspace'), dataDir = join(root, 'data');

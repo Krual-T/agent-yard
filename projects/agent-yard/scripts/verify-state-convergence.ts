@@ -7,8 +7,8 @@ import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
-import { record } from '../src/native/protocol.ts';
-import type { ObjectValue } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-state-ui-');
 const output = resolve(process.env.AGENTS_STATE_CONVERGENCE_EVIDENCE ?? '.local/state-convergence-verification');

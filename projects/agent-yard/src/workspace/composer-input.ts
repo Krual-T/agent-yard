@@ -1,5 +1,5 @@
-import type { ThreadItemSummary } from '../../lib/codex-protocol.ts';
-import { record } from '../native/protocol.ts';
+import type { ThreadItemSummary } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import type { ImageComment } from './image-edit-model.ts';
 import { diffChars } from 'diff';
 import { composerReferences, referenceTextElements } from './composer-references.ts';

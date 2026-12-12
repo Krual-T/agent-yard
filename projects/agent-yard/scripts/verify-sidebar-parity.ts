@@ -10,7 +10,7 @@ import type { Page } from 'playwright-core';
 import { CodexConnection } from '../lib/codex.ts';
 import { rendererRoot } from '../lib/app-resources.ts';
 import { createBackendSidebarState } from '../src/native/backend-sidebar-state.ts';
-import { record } from '../src/native/protocol.ts';
+import { record } from '@agent-yard/protocol';
 import { rendererAssets } from '../src/native/renderer-assets.ts';
 import { startupSidebar } from '../src/native/startup-sidebar.ts';
 import { createThreadProjects } from '../src/native/thread-projects.ts';

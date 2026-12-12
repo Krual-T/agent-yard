@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 import { CodexConnection } from '../lib/codex.ts';
-import { errorMessage, isRecord } from '../lib/codex-protocol.ts';
+import { errorMessage, isRecord } from '@agent-yard/protocol';
 import { setThreadTitle } from '../lib/host-tools.ts';
 
 // Explicit administrative entry; never a fallback for a missing host MCP tool.

@@ -1,5 +1,5 @@
-import type { HostMessage, ObjectValue } from './protocol.ts';
-import { record } from './protocol.ts';
+import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
+import { record } from '@agent-yard/protocol';
 import { fileTransferLimit } from './file-limits.ts';
 
 type RequestHost = (endpoint: string, params: ObjectValue) => Promise<unknown>;

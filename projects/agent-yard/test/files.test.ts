@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { contentKind, createFiles } from '../src/native/files.ts';
 import { fileDaemonFixture } from './file-daemon-fixture.ts';
 import { BrowserFiles } from '../src/native/browser-files.ts';
-import type { HostMessage } from '../src/native/protocol.ts';
+import type { HostMessage } from '@agent-yard/protocol';
 
 test('visualizations read bounded UTF-8 HTML from the specified local or SSH host', async t => {
   const root = await mkdtemp('/tmp/aw-viz-read-');

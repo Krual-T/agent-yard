@@ -1,4 +1,4 @@
-import type { ObjectValue } from './protocol.ts';
+import type { ObjectValue } from '@agent-yard/protocol';
 
 interface HistoryItem { id: string }
 interface HistoryTurn { id: string; items: HistoryItem[]; itemsView: string }
