@@ -1,8 +1,8 @@
 import { record, type HostMessage, type ProjectAppearance, type SidebarProject, type SidebarProjectDetails,
-  type SidebarSectionsBridge, type StartupHost, type StartupSidebar } from '@agent-yard/protocol';
-import { readWorkspaceHistory, requestWorkspaceRpc, requestWorkspaceFetch, WorkspaceRequestError } from '../native/browser-workspace-rpc.ts';
+  type StartupHost, type StartupSidebar } from '@agent-yard/protocol';
+import { HostRequestError } from '@agent-yard/agent-core';
 import type { IabPanelRequest, IabPanelState } from '../browser-reuse/iab-protocol.ts';
-import { sidechatInstructions, type BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
+import { sidechatInstructions, BrowserSidechatThreads } from '../native/browser-sidechat-threads.ts';
 import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
 import type { publicPermissions } from '../../lib/permissions.ts';
 import { modelIdentity, modelSelection, type ProviderSnapshot } from '../native/model-selection.ts';
@@ -10,49 +10,30 @@ import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { validPluginId, type PluginMention } from './output-types.ts';
 import { ThreadSubscriptions } from './thread-subscriptions.ts';
 import { conversationScope, pendingMessages } from './pending-messages.ts';
+import { browserFiles, hostClient, projectSections } from './host-transport-browser.ts';
+export { projectSections } from './host-transport-browser.ts';
 
-type Bridge = { sendMessageFromView(message: HostMessage): Promise<void>; getPathForFile(file: File): string | null };
+type WorkspaceHistory = { thread?: ThreadResponse['thread']; turns: TurnSummary[]; nextCursor: string | null; readState?: ThreadResponse['readState'] };
 export type FollowUpMode = 'queue' | 'steer';
-export interface QueuedSubmission {
-  id: string; clientUserMessageId: string; input: unknown[];
-  responsesapiClientMetadata?: Record<string, string> | null;
-}
-type WorkspaceWindow = Window & {
-  electronBridge: Bridge;
-  workbenchTakeSourceHistory(threadId: string, hostId: string): ReturnType<typeof readWorkspaceHistory> | undefined;
-  workbenchStartupSidebar: { load(hostId?: string, searchTerm?: string, cursor?: string): Promise<StartupSidebar>; hosts(): Promise<StartupHost[]> };
-  workbenchSetThreadPinned(threadId: string, pinned: boolean, hostId?: string): Promise<{ success: boolean }>;
-  workbenchRespondToServerRequest(id: RpcId, result: unknown, hostId?: string): void;
-  workbenchProjectlessThreadCwd(): Promise<{ cwd: string }>;
-  workbenchReadWorkspaceDirectory(workspaceRoot: string, directoryPath: string, hostId: string): Promise<{
-    parentPath: string | null; entries: WorkspaceEntry[];
-  }>;
-  workbenchSelectLocalProject(projectId?: string): Promise<{ success: boolean }>;
-  workbenchSidebarProject(hostId: string, projectId: string | undefined, fields: Record<string, unknown>): Promise<unknown>;
-  workbenchFollowUpMode(value?: FollowUpMode): Promise<{ value?: unknown }>;
-  workbenchProjectSections: SidebarSectionsBridge;
-  workbenchBrowseProjectFolders(hostId: string, directoryPath?: string): Promise<{
-    directoryPath: string; parentPath: string | null; entries: WorkspaceEntry[];
-  }>;
-  workbenchSidechatThreads: BrowserSidechatThreads;
-  workbenchStageFiles(files: File[]): Promise<void>;
-  workbenchUploadLocalFileAttachments(hostId: string, files: Array<{ fsPath: string }>): Promise<Array<{ fsPath: string }>>;
-  workbenchComposerPermissions(params: unknown): Promise<ComposerPermission[]>;
-  workbenchModelProviders(params: unknown): Promise<ProviderSnapshot>;
+export interface QueuedSubmission { id: string; clientUserMessageId: string; input: unknown[]; responsesapiClientMetadata?: Record<string, string> | null; }
+export class WorkspaceRequestError extends HostRequestError {}
+
+const sidechatThreads = new BrowserSidechatThreads();
+const startupSidebar = {
+  load: (hostId = 'local', searchTerm?: string, cursor?: string) => hostClient.fetch<StartupSidebar>('startup-sidebar', { hostId, ...(searchTerm ? { searchTerm } : {}), ...(cursor !== undefined ? { cursor } : {}) }, hostId),
+  hosts: () => hostClient.fetch<StartupHost[]>('source-workspace-hosts', {}, 'local'),
 };
-const host = window as unknown as WorkspaceWindow;
 const subscriptions = new Map<string, ThreadSubscriptions>();
 function threadSubscriptions(hostId: string) {
   let value = subscriptions.get(hostId);
   if (!value) {
     value = new ThreadSubscriptions({
-      read: threadId => requestWorkspaceRpc(sendHostMessage, 'thread/read', { threadId, includeTurns: false }, { hostId }),
-      unsubscribe: threadId => requestWorkspaceRpc(sendHostMessage, 'thread/unsubscribe', { threadId }, { hostId }),
+      read: threadId => hostClient.request('thread/read', { threadId, includeTurns: false }, { hostId }),
+      unsubscribe: threadId => hostClient.request('thread/unsubscribe', { threadId }, { hostId }),
       hasUnsentInput: threadId => {
         const scope = conversationScope(threadId, hostId), atoms = browserAtoms();
         const drafts = record(atoms['composer-prompt-drafts-v1']), files = record(atoms['yard-recovered-composer-files-v1'])[scope];
-        return !!String(drafts[scope] ?? '').trim() || !!drafts['unknown-delivery:' + scope] ||
-          Array.isArray(files) && files.length > 0 || pendingMessages.read(scope).length > 0;
+        return !!String(drafts[scope] ?? '').trim() || !!drafts['unknown-delivery:' + scope] || Array.isArray(files) && files.length > 0 || pendingMessages.read(scope).length > 0;
       },
       onError: error => console.warn('Inactive conversation cleanup will retry.', error),
     });
@@ -61,9 +42,8 @@ function threadSubscriptions(hostId: string) {
   return value;
 }
 export const retainThreadSubscription = (threadId: string, hostId: string) => threadSubscriptions(hostId).retain(threadId);
-window.addEventListener('message', event => {
-  if (event.source !== window || event.origin !== location.origin) return;
-  const message = record(event.data), hostId = typeof message.hostId === 'string' ? message.hostId : 'local';
+const eventUnsubscribe = hostClient.subscribe(message => {
+  const hostId = typeof message.hostId === 'string' ? message.hostId : 'local';
   const value = subscriptions.get(hostId);
   if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected') value?.reset();
   if (message.type === 'mcp-notification') value?.observe(message);
@@ -71,36 +51,37 @@ window.addEventListener('message', event => {
   if (message.type === 'persisted-atom-updated' && ['composer-prompt-drafts-v1', 'yard-recovered-composer-files-v1'].includes(String(message.key))) {
     for (const cache of subscriptions.values()) cache.refresh();
   }
+  sidechatThreads.observe(message);
 });
+void eventUnsubscribe;
 
 export function sidebar(hostId = 'local', searchTerm?: string) {
-  return host.workbenchStartupSidebar.load(hostId, searchTerm);
+  return startupSidebar.load(hostId, searchTerm);
 }
 
-export const olderSidebar = (hostId: string, cursor: string) => host.workbenchStartupSidebar.load(hostId, undefined, cursor);
+export const olderSidebar = (hostId: string, cursor: string) => startupSidebar.load(hostId, undefined, cursor);
 export const readSidebarThread = (threadId: string, hostId: string) =>
   request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId });
-export const remoteHosts = () => host.workbenchStartupSidebar.hosts();
-export const selectLocalProject = (projectId?: string) => host.workbenchSelectLocalProject(projectId);
+export const remoteHosts = () => startupSidebar.hosts();
+export const selectLocalProject = (projectId?: string) => hostClient.fetch('set-global-state', { key: 'selected-project', value: projectId ? { type: 'local', projectId } : null });
 export const readSidebarProject = (hostId: string, id: string) =>
-  host.workbenchSidebarProject(hostId, id, { operation: 'read' }) as Promise<SidebarProjectDetails>;
+  hostClient.fetch('source-sidebar-project', { hostId, projectId: id, operation: 'read' }) as Promise<SidebarProjectDetails>;
 export const readProjectFolders = (hostId: string, id: string) =>
-  host.workbenchSidebarProject(hostId, id, { operation: 'folders' }) as Promise<{ roots: string[] }>;
+  hostClient.fetch('source-sidebar-project', { hostId, projectId: id, operation: 'folders' }) as Promise<{ roots: string[] }>;
 export const archiveProjectTargets = (hostId: string, id: string) =>
-  host.workbenchSidebarProject(hostId, id, { operation: 'archive-targets' }) as Promise<string[]>;
-export const browseProjectFolders = (hostId: string, path?: string) => host.workbenchBrowseProjectFolders(hostId, path);
+  hostClient.fetch('source-sidebar-project', { hostId, projectId: id, operation: 'archive-targets' }) as Promise<string[]>;
+export const browseProjectFolders = (hostId: string, path?: string) => hostClient.fetch<{ directoryPath: string; parentPath: string | null; entries: WorkspaceEntry[] }>('remote-workspace-directory-entries', { hostId, directoryPath: path, directoriesOnly: true }, hostId);
 export const addSidebarProject = (hostId: string, path: string, key: string) =>
-  host.workbenchSidebarProject(hostId, undefined, { operation: 'create', path, key });
+  hostClient.fetch('source-sidebar-project', { hostId, operation: 'create', path, key });
 export type ProjectAction = { operation: 'pin'; pinned: boolean } | { operation: 'edit'; name: string; roots?: string[] }
   | { operation: 'appearance'; appearance: ProjectAppearance | null } | { operation: 'remove' };
 export const updateSidebarProject = (hostId: string, id: string, action: ProjectAction) =>
-  host.workbenchSidebarProject(hostId, id, action);
-export const projectSections = host.workbenchProjectSections;
-export const sendHostMessage = (message: HostMessage) => host.electronBridge.sendMessageFromView(message);
-export const requestIabBrowser = (params: IabPanelRequest) => requestWorkspaceFetch<IabPanelState>(sendHostMessage, 'iab-browser', { ...params });
+  hostClient.fetch('source-sidebar-project', { ...action, hostId, projectId: id });
+export const sendHostMessage = (message: HostMessage) => hostClient.send(message);
+export const requestIabBrowser = (params: IabPanelRequest) => hostClient.fetch<IabPanelState>('iab-browser', { ...params });
 
 export type WorkspaceEntry = { name: string; path: string; type: 'directory' | 'file'; isSymlink?: boolean };
-export const readWorkspaceDirectory = (root: string, directory: string, hostId: string) => host.workbenchReadWorkspaceDirectory(root, directory, hostId);
+export const readWorkspaceDirectory = (root: string, directory: string, hostId: string) => hostClient.fetch<{ entries: WorkspaceEntry[] }>('workspace-directory-entries', { workspaceRoot: root, directoryPath: directory, hostId }, hostId);
 
 export function searchWorkspaceFiles(root: string, query: string, cancellationToken: string, hostId: string) {
   return request<{ files: { root: string; path: string; match_type: 'directory' | 'file' }[] }>('fuzzyFileSearch', {
@@ -108,7 +89,7 @@ export function searchWorkspaceFiles(root: string, query: string, cancellationTo
   }, { hostId });
 }
 
-export const sidechats = host.workbenchSidechatThreads;
+export const sidechats = sidechatThreads;
 
 export function listSidechats(params: Record<string, unknown>, hostId = 'local') {
   return request<Page<ThreadSummary>>('thread/list', params, { hostId });
@@ -131,11 +112,10 @@ export async function listSubagents(parentId: string, hostId: string) {
   return rows;
 }
 
-export { WorkspaceRequestError };
 
 export function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
   const pending = threadSubscriptions(options?.hostId ?? 'local').request(method, params,
-    () => requestWorkspaceRpc<T>(sendHostMessage, method, params, options));
+    () => hostClient.request<T>(method, params, options));
   if (method !== 'fs/writeFile') return pending;
   return pending.then(value => {
     if (typeof params.path === 'string') window.dispatchEvent(new CustomEvent('yard-workspace-file-saved', { detail: { path: params.path, hostId: options?.hostId ?? 'local' } }));
@@ -170,7 +150,7 @@ export async function listComposerPlugins(cwd: string | undefined, hostId: strin
 }
 
 export function history(threadId: string, cursor: string | null = null, hostId = 'local') {
-  return readWorkspaceHistory(sendHostMessage, threadId, cursor, hostId);
+  return Promise.all([cursor ? Promise.resolve(undefined) : hostClient.request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId }), hostClient.request<Page<TurnSummary>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }, { hostId })]).then(([thread, page]) => ({ thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor, ...(thread?.readState ? { readState: thread.readState } : {}) }));
 }
 
 export function markThreadRead(threadId: string, expectedRevision: string, hostId: string) {
@@ -178,8 +158,7 @@ export function markThreadRead(threadId: string, expectedRevision: string, hostI
 }
 
 export function initialHistory(threadId: string, hostId: string) {
-  return host.workbenchTakeSourceHistory(threadId, hostId)?.catch(() => history(threadId, null, hostId))
-    ?? history(threadId, null, hostId);
+  return history(threadId, null, hostId);
 }
 
 export async function readTranscriptTurns(threadId: string, hostId: string) {
@@ -279,7 +258,7 @@ export function composerModelPage(hostId: string, refresh = false) {
 export async function composerModels(hostId = 'local') {
   const [firstPage, providers] = await Promise.all([
     composerModelPage(hostId, true),
-    host.workbenchModelProviders({ hostId }).catch((): ProviderSnapshot => ({ providers: [] })),
+    hostClient.fetch<ProviderSnapshot>('model-providers', { hostId }).catch((): ProviderSnapshot => ({ providers: [] })),
   ]);
   const models = [...firstPage.data];
   const seen = new Set<string>();
@@ -293,7 +272,7 @@ export async function composerModels(hostId = 'local') {
 }
 
 export function composerPermissions(params: { hostId?: string; cwd?: string; model?: string | null; projectless: boolean; automaticReview: boolean }) {
-  return host.workbenchComposerPermissions(params);
+  return hostClient.fetch<ComposerPermission[]>('source-workspace-permissions', params, params.hostId ?? 'local');
 }
 
 export function saveComposerModel(config: SessionConfig, model: string, effort?: string, hostId = 'local') {
@@ -308,13 +287,11 @@ export function updateComposerThread(threadId: string, settings: { model?: strin
 }
 
 export function onThreadSettings(threadId: string, update: (settings: ThreadSettingsResponse) => void, hostId = 'local') {
-  const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string; threadSettings?: ThreadSettingsResponse } }>) => {
-    if (event.source === window && event.origin === location.origin && event.data?.type === 'mcp-notification' &&
-        event.data.hostId === hostId && event.data.method === 'thread/settings/updated' &&
-        event.data.params?.threadId === threadId && event.data.params.threadSettings) update(event.data.params.threadSettings);
-  };
-  window.addEventListener('message', receive);
-  return () => window.removeEventListener('message', receive);
+  return hostClient.subscribe(message => {
+    const params = record(message.params);
+    if (message.type === 'mcp-notification' && message.hostId === hostId && message.method === 'thread/settings/updated' &&
+        params.threadId === threadId && params.threadSettings) update(params.threadSettings as ThreadSettingsResponse);
+  });
 }
 
 async function ensureSignedIn(hostId = 'local') {
@@ -323,11 +300,11 @@ async function ensureSignedIn(hostId = 'local') {
 }
 
 export async function stageComposerFile(file: File, hostId = 'local'): Promise<PromptAttachment> {
-  await host.workbenchStageFiles([file]);
-  let path = host.electronBridge.getPathForFile(file);
+  await browserFiles.stageFiles([file]);
+  let path = browserFiles.getPathForFile(file);
   if (!path) throw new Error('Unable to attach file.');
   if (hostId !== 'local') {
-    const [uploaded] = await host.workbenchUploadLocalFileAttachments(hostId, [{ fsPath: path }]);
+    const [uploaded] = await hostClient.fetch<Array<{ fsPath: string }>>('upload-local-file-attachments', { hostId, attachments: [{ fsPath: path }] }, hostId);
     if (!uploaded?.fsPath) throw new Error('Unable to transfer file to the conversation host.');
     path = uploaded.fsPath;
   }
@@ -464,7 +441,7 @@ export const readContinuationTurns = (threadId: string, hostId: string) => reque
   threadId, limit: 5, sortDirection: 'desc', itemsView: 'summary',
 }, { hostId });
 
-export const followUpMode = (mode?: FollowUpMode) => host.workbenchFollowUpMode(mode);
+export const followUpMode = (mode?: FollowUpMode) => hostClient.fetch('set-setting', { key: 'followUpQueueMode', ...(mode ? { value: mode } : {}) });
 
 export async function listQueuedSubmissions(threadId: string, hostId: string) {
   const entries: QueuedSubmission[] = [];
@@ -525,7 +502,7 @@ export function renameThread(threadId: string, name: string, hostId = 'local') {
 }
 
 export async function setThreadPinned(threadId: string, pinned: boolean, hostId = 'local') {
-  const result = await host.workbenchSetThreadPinned(threadId, pinned, hostId);
+  const result = await hostClient.fetch<{ success: boolean }>('set-thread-pinned', { threadId, pinned, hostId }, hostId);
   if (!result.success) throw new Error('The host did not save the pin.');
 }
 
@@ -545,18 +522,15 @@ export async function activeTurnBeforeArchive(threadId: string, hostId: string) 
 }
 
 export function respondToServerRequest(id: RpcId, result: unknown, hostId = 'local') {
-  host.workbenchRespondToServerRequest(id, result, hostId);
+  void hostClient.send({ type: 'mcp-response', hostId, response: { id, result } });
 }
 
 export function onThreadName(update: (threadId: string, name: string, hostId: string) => void) {
-  const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string; threadName?: string } }>) => {
-    if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'mcp-notification' ||
-        typeof event.data.hostId !== 'string' || event.data.method !== 'thread/name/updated') return;
-    const { threadId, threadName } = event.data.params ?? {};
-    if (threadId && threadName) update(threadId, threadName, event.data.hostId);
-  };
-  window.addEventListener('message', receive);
-  return () => window.removeEventListener('message', receive);
+  return hostClient.subscribe(message => {
+    const params = record(message.params);
+    if (message.type === 'mcp-notification' && typeof message.hostId === 'string' && message.method === 'thread/name/updated' &&
+        typeof params.threadId === 'string' && typeof params.threadName === 'string') update(params.threadId, params.threadName, message.hostId);
+  });
 }
 
 export type SidebarChange = { hostId?: string; threadId?: string; removed?: boolean; active?: boolean; reconcile?: boolean; disconnected?: boolean };
@@ -566,9 +540,7 @@ export function onSidebarChanged(update: (change: SidebarChange) => void) {
     'project/changed', 'turn/started', 'turn/completed', 'serverRequest/resolved', 'thread/closed']);
   const keys = new Set(['local-projects', 'remote-projects', 'project-order', 'project-appearances',
     'sidebar-project-thread-orders', 'pinned-project-ids', 'pinned-thread-ids', 'thread-project-assignments']);
-  const receive = (event: MessageEvent) => {
-    if (event.source !== window || event.origin !== location.origin) return;
-    const message = record(event.data);
+  return hostClient.subscribe(message => {
     if (message.type === 'mcp-notification' && typeof message.hostId === 'string' && methods.has(String(message.method))) {
       const params = record(message.params);
       update({ hostId: message.hostId, threadId: typeof params.threadId === 'string' ? params.threadId : undefined,
@@ -587,9 +559,7 @@ export function onSidebarChanged(update: (change: SidebarChange) => void) {
       update({ hostId: typeof message.hostId === 'string' ? message.hostId : undefined, disconnected: message.state !== 'connected' });
     } else if (message.type === 'pinned-threads-updated' || message.type === 'thread-project-memberships-updated' ||
         message.type === 'global-state-updated' && Array.isArray(message.keys) && message.keys.some(key => keys.has(String(key)))) update({});
-  };
-  window.addEventListener('message', receive);
-  return () => window.removeEventListener('message', receive);
+  });
 }
 
 export async function sendNewThread(projectId: string | undefined, hostId: string, text: string,
@@ -597,7 +567,7 @@ export async function sendNewThread(projectId: string | undefined, hostId: strin
   options?: SubmissionOptions) {
   if (!projectId && hostId !== 'local') throw new Error('Choose a project on the remote host.');
   await ensureSignedIn(hostId);
-  const cwd = projectId ? await projectRoot(projectId, hostId) : (await host.workbenchProjectlessThreadCwd()).cwd;
+  const cwd = projectId ? await projectRoot(projectId, hostId) : (await hostClient.fetch<{ cwd: string }>('projectless-thread-cwd', {}, hostId)).cwd;
   // The first send owns the chosen destination even if the user leaves the
   // composer. Keep the new thread private until it has a turn to send.
   const started = await request<ThreadResponse & ThreadSettingsResponse>('thread/start', { cwd, historyMode: 'paginated',
@@ -609,14 +579,12 @@ export async function sendNewThread(projectId: string | undefined, hostId: strin
 }
 
 export function onConversationHistoryChanged(threadId: string, refresh: (reverted: boolean, reattach?: boolean) => void, hostId = 'local') {
-  const receive = (event: MessageEvent<HostMessage & { params?: { threadId?: string } }>) => {
-    if (event.source !== window || event.origin !== location.origin || event.data?.hostId !== hostId) return;
-    if (event.data.type === 'codex-app-server-connection-changed' && event.data.state === 'connected') refresh(false, true);
-    if (event.data.type === 'mcp-notification' && event.data.params?.threadId === threadId &&
-        ['turn/started', 'turn/completed', 'thread/reverted'].includes(String(event.data.method))) refresh(event.data.method === 'thread/reverted');
-  };
-  window.addEventListener('message', receive);
-  return () => window.removeEventListener('message', receive);
+  return hostClient.subscribe(message => {
+    const params = record(message.params);
+    if (message.hostId !== hostId) return;
+    if (message.type === 'codex-app-server-connection-changed' && message.state === 'connected') refresh(false, true);
+    if (message.type === 'mcp-notification' && params.threadId === threadId && ['turn/started', 'turn/completed', 'thread/reverted'].includes(String(message.method))) refresh(message.method === 'thread/reverted');
+  });
 }
 
 export function browserAtoms(): Record<string, unknown> {
@@ -629,5 +597,5 @@ export function browserAtoms(): Record<string, unknown> {
 }
 
 export function writeAtom(key: string, value: unknown) {
-  return host.electronBridge.sendMessageFromView({ type: 'persisted-atom-update', key, value });
+  return hostClient.send({ type: 'persisted-atom-update', key, value });
 }

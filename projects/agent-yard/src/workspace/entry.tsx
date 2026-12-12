@@ -167,7 +167,7 @@ function App() {
     const key = workspaceThreadRoute(hostId, id);
     setNames(previous => previous.get(key) === name ? previous : new Map(previous).set(key, name));
   }, []);
-  useEffect(() => onThreadName(rememberName), [rememberName]);
+  useEffect(() => { const unsubscribe = onThreadName(rememberName); return () => { unsubscribe(); }; }, [rememberName]);
   useEffect(() => {
     const update = () => {
       if (usesPinnedToolRenderer(currentRoute())) { location.replace(location.href); return; }

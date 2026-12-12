@@ -1,10 +1,10 @@
 import type { ThreadResponse } from '@agent-yard/protocol';
-import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
+import { requestHostFetch } from './host-transport-browser.ts';
 import { record } from '@agent-yard/protocol';
 import { request, sendHostMessage } from './host.ts';
 
 const fetch = <T,>(method: string, params: Record<string, unknown>) =>
-  requestWorkspaceFetch<T>(sendHostMessage, method, params, typeof params.hostId === 'string' ? params.hostId : 'local');
+  requestHostFetch<T>(method, params, typeof params.hostId === 'string' ? params.hostId : 'local');
 
 export async function markSidebarThread(threadId: string, hostId: string, unread: boolean) {
   const { thread, readState } = await request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId });

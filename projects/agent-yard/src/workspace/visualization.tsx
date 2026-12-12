@@ -1,7 +1,7 @@
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { webRendererPrefix } from '../native/visualizations.ts';
-import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
+import { requestHostFetch } from './host-transport-browser.ts';
 import { record } from '@agent-yard/protocol';
 import { browserAtoms, sendExistingThread, sendHostMessage, writeAtom } from './host.ts';
 import { WorkspaceOutputLinks } from './message-markdown.tsx';
@@ -31,7 +31,7 @@ export function Visualization({ path, wide, title }: { path: string; wide: boole
   useEffect(() => {
     let current = true;
     if (threadId) void Promise.all([
-      requestWorkspaceFetch<{ contents: string }>(sendHostMessage, 'visualization-read', { path, threadId }, hostId), loadKit(),
+      requestHostFetch<{ contents: string }>('visualization-read', { path, threadId }, hostId), loadKit(),
     ]).then(([file, kit]) => {
       if (current) setHtml(kit.getVisualizationSandboxHtml(file.contents, { syncHostStyles: false }));
     }).catch(() => { if (current) setFailed(true); });

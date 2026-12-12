@@ -1,4 +1,5 @@
 import { TurnStream, type FrameScheduler, type StreamMessage } from '@agent-yard/agent-core';
+import { hostClient } from './host-transport-browser.ts';
 
 type BrowserTarget = Window & { requestAnimationFrame?: typeof requestAnimationFrame; cancelAnimationFrame?: typeof cancelAnimationFrame };
 function schedulerFor(target: BrowserTarget): FrameScheduler {
@@ -16,11 +17,14 @@ function schedulerFor(target: BrowserTarget): FrameScheduler {
 }
 
 export function connectTurnStream(stream: TurnStream, target: BrowserTarget = window) {
-  const subscribe = (receive: (message: StreamMessage) => void) => {
+  const subscribeFromWindow = (receive: (message: StreamMessage) => void) => {
     const listener = (event: MessageEvent) => receive({ source: event.source, origin: event.origin, data: event.data });
     target.addEventListener('message', listener);
     return () => target.removeEventListener('message', listener);
   };
+  const subscribe = typeof document !== 'undefined' && target === window
+    ? (receive: (message: StreamMessage) => void) => hostClient.subscribe(message => receive({ data: message }))
+    : subscribeFromWindow;
   const origin = typeof location === 'undefined' ? undefined : location.origin;
-  stream.connect(subscribe, schedulerFor(target), target, origin);
+  stream.connect(subscribe, schedulerFor(target), typeof document !== 'undefined' && target === window ? undefined : target, origin);
 }

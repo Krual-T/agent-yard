@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
+import { requestHostFetch } from './host-transport-browser.ts';
 import { sendHostMessage } from './host.ts';
 
 let values: Record<string, unknown> = {};
@@ -15,7 +15,7 @@ function changed(next: Record<string, unknown>) {
   for (const listener of listeners) listener();
 }
 export async function writePreference(key: string, value: unknown) {
-  await requestWorkspaceFetch(sendHostMessage, 'set-setting', { key, value });
+  await requestHostFetch('set-setting', { key, value });
   changed({ ...values, [key]: value });
 }
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
@@ -73,7 +73,7 @@ export function startWorkspacePreferences() {
   applyAppearance();
   systemTheme.addEventListener('change', applyAppearance);
   systemMotion.addEventListener('change', applyAppearance);
-  const load = () => { void requestWorkspaceFetch<{ values: Record<string, unknown> }>(sendHostMessage, 'get-settings', {})
+  const load = () => { void requestHostFetch<{ values: Record<string, unknown> }>('get-settings', {})
     .then(result => changed(result.values)).catch(console.error); };
   window.addEventListener('message', event => {
     if (event.source === window && event.origin === location.origin && event.data?.type === 'settings-updated') load();

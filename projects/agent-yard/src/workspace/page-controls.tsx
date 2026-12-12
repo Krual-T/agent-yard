@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
+import { requestHostFetch } from './host-transport-browser.ts';
 import { sendHostMessage } from './host.ts';
 import './workspace-pages.css';
 
 export const fetchHost = <T,>(endpoint: string, params: Record<string, unknown> = {}, hostId = 'local') =>
-  requestWorkspaceFetch<T>(sendHostMessage, endpoint, params, hostId);
+  requestHostFetch<T>(endpoint, params, hostId);
 export const failureText = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 export function usePageData<T>(read: (fresh: boolean) => Promise<T>, { freshOnRefresh = false } = {}) {

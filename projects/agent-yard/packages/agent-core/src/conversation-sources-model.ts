@@ -1,7 +1,7 @@
 import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 export type PastedText = { characterCount?: number; preview?: string };
-export type PromptAttachment = { name: string; path: string; image: boolean; audio?: boolean; pastedText?: PastedText; generatedImage?: unknown };
+export type PromptAttachment = { name: string; path: string; image: boolean; audio?: boolean; pastedText?: PastedText; generatedImage?: { id: string; label: string; comments: readonly { id: string; x: number; y: number; text: string }[] } };
 
 type SourceCall = { id: string; item: ThreadItemSummary };
 export type SourceIntegration = {
@@ -29,15 +29,15 @@ function attachments(item: ThreadItemSummary): PromptAttachment[] {
     if (value.type === 'text' && typeof value.text === 'string') {
       const matches = value.text.match(/(?:^|\n)(?:# Files mentioned by the user:|# Files pasted by the user:)[\s\S]*/);
       if (!matches) return [];
-      return [...matches[0].matchAll(/(?:^|\n)## (?:\"([^\"]+)\"|([^:]+)): (\/[^\n]+)(?: \((image|audio)\))?/g)].flatMap(match => {
+      return [...matches[0].matchAll(/(?:^|\n)## (?:\"([^\"]+)\"|([^:]+)): ((?:\/|[A-Za-z]:[\\/]|\\\\)[^\n]+)(?:\n(Image|Audio) attachment: true)?/g)].flatMap(match => {
         const path = match[3]?.trim();
         if (!path) return [];
-        return [{ path, name: (match[1] ?? match[2] ?? path.split('/').at(-1) ?? path).trim(), image: match[4] === 'image', audio: match[4] === 'audio' }];
+        return [{ path, name: (match[1] ?? match[2] ?? path.split('/').at(-1) ?? path).trim(), image: match[4] === 'Image', ...(match[4] === 'Audio' ? { audio: true } : {}) }];
       });
     }
     if (value.type === 'localImage' && typeof value.path === 'string' && value.path.startsWith('/')) {
       const name = value.path.split('/').at(-1);
-      if (name) return [{ path: value.path, name, image: true, audio: false }];
+      if (name) return [{ path: value.path, name, image: true }];
     }
     return [];
   });

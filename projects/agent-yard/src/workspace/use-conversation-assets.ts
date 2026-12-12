@@ -55,10 +55,11 @@ export function useConversationAssets(turns: readonly TurnSummary[] | undefined,
   }, [cache, reader, enabled, snapshot.loading, snapshot.complete, snapshot.error]);
   useEffect(() => {
     if (!enabled) return;
-    return onConversationHistoryChanged(threadId, reverted => {
+    const unsubscribe = onConversationHistoryChanged(threadId, reverted => {
       if (reverted) cache.invalidate();
       void cache.load(reader, true);
     }, hostId);
+    return () => { unsubscribe(); };
   }, [cache, reader, hostId, threadId, enabled]);
   return { ...snapshot, retry };
 }

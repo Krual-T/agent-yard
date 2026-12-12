@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { requestWorkspaceFetch } from '../native/browser-workspace-rpc.ts';
+import { requestHostFetch } from './host-transport-browser.ts';
 import { record } from '@agent-yard/protocol';
 import { request, sendHostMessage } from './host.ts';
 import { goalDuration, goalElapsedSeconds, goalLabels, nextGoalStatus, readThreadGoal, type ThreadGoal } from './conversation-metrics.ts';
@@ -83,7 +83,7 @@ export function useConversationGoal(threadId: string | null | undefined, hostId 
       if (params.status === 'active') await beforeActivate?.();
       let objective = params.objective;
       if (typeof objective === 'string' && Array.from(objective).length > 4_000) {
-        objective = (await requestWorkspaceFetch<{ objective: string }>(sendHostMessage, 'thread-goal-objective', {
+        objective = (await requestHostFetch<{ objective: string }>('thread-goal-objective', {
           operation: 'create', objective,
         }, hostId)).objective;
       }
@@ -113,7 +113,7 @@ export function useConversationGoal(threadId: string | null | undefined, hostId 
     save: (objective: string) => objective.trim() ? mutate('save', { objective: objective.trim(), status: 'active' }) : Promise.resolve(false),
     readObjective: async (objective: string) => {
       if (!objective.startsWith('Read the Codex goal objective file at ') || !objective.endsWith(' before continuing.')) return objective;
-      return (await requestWorkspaceFetch<{ objective: string }>(sendHostMessage, 'thread-goal-objective', { operation: 'read', objective }, hostId)).objective;
+      return (await requestHostFetch<{ objective: string }>('thread-goal-objective', { operation: 'read', objective }, hostId)).objective;
     },
   };
 }

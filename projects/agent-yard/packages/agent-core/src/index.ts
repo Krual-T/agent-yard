@@ -10,3 +10,4 @@ export * from './message-state-machine.ts';
 export * from './pending-messages-store.ts';
 export * from './conversation-sources-model.ts';
 export * from './mcp-app-model.ts';
+export * from './transport/host-client.ts';
