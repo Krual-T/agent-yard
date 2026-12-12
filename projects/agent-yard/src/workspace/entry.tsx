@@ -13,7 +13,8 @@ import { HomePendingMessages, Transcript, useConversation } from './conversation
 import type { ConversationView } from './conversation.tsx';
 import { ConversationPanels } from './conversation-panels.tsx';
 import { McpAppTabs } from './mcp-app.tsx';
-import { TurnStream } from './turn-stream.ts';
+import { TurnStream } from '@agent-yard/agent-core';
+import { connectTurnStream } from './turn-stream-runtime.ts';
 import { conversationScope, pendingMessages } from './pending-messages.ts';
 import { useSubagentDirectory } from './turn-agents.tsx';
 import { ArchiveConfirmation, HeaderChatActions } from './sidebar-thread-menu.tsx';
@@ -654,7 +655,7 @@ function App() {
                 const { thread, turn } = await sendNewThread(projectId, homeHostId, text, id => {
                   if (!stillComposing()) return;
                   prepared = new TurnStream(id, homeHostId);
-                  prepared.connect();
+                  connectTurnStream(prepared);
                 }, permissionChoice, attachments, clientUserMessageId, options);
                 prepared?.acknowledge(turn);
                 const threadScope = conversationScope(thread.id, homeHostId);

@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { record } from '@agent-yard/protocol';
 import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { PageDialog } from './page-controls.tsx';
-import type { ObservedHookRun, WorkspaceTurn } from './turn-types.ts';
+import type { ObservedHookRun, WorkspaceTurn } from '@agent-yard/agent-core';
 import './turn-state.css';
 
 const hookStatuses: Record<string, string> = { completed: 'Completed', blocked: 'Blocked', failed: 'Failed', stopped: 'Stopped' };

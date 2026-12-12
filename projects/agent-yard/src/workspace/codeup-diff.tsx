@@ -1,7 +1,7 @@
 import { ChevronRight, Columns2, FileDiff, Folder, PanelLeft, Rows2, Search } from 'lucide-react';
 import { memo, useId, useMemo, useState } from 'react';
 import type { CodeupChangeFile, CodeupComparison } from '../../lib/codeup.ts';
-import { readPatches } from './turn-changes.ts';
+import { readPatches } from '@agent-yard/agent-core';
 import { PatchLines } from './turn-changes-view.tsx';
 
 export function ComparisonNotice({ error }: { error?: CodeupComparison['compareError'] }) {

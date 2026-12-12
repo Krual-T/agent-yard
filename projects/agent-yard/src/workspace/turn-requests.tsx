@@ -8,8 +8,8 @@ import { fileChangeSummary } from './turn-activity.tsx';
 import { ToolMenu } from './new-tab-tools.tsx';
 import { ElicitationCard, readElicitation, type Elicitation, type ElicitationReply } from './turn-elicitation.tsx';
 import { clearRequestActivity, readDisplayAnswers, recordRequestActivity, settleRequestActivity,
-  type DisplayAnswers } from './turn-request-activity.ts';
-import { commandApprovalChoices, type ApprovalChoice, type BasicDecision, type CommandDecision } from './turn-approval-decisions.ts';
+  type DisplayAnswers } from '@agent-yard/agent-core';
+import { commandApprovalChoices, type ApprovalChoice, type BasicDecision, type CommandDecision } from '@agent-yard/agent-core';
 
 type Decision = BasicDecision;
 type RequestScope = {

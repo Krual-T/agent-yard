@@ -4,7 +4,7 @@ import { ConversationAssets } from './conversation-assets.ts';
 import { onConversationHistoryChanged, readTurnActivity, request } from './host.ts';
 import { loadMessageReader } from './load-message-reader.ts';
 import { outputFileUrl } from './output-types.ts';
-import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
+import { mergeLiveTurns, type TurnStream } from '@agent-yard/agent-core';
 import type { SourceItemsByTurn } from './conversation-sources-model.ts';
 
 export type ConversationAssetsScope = { hostId: string; threadId: string; cwd?: string; enabled?: boolean };

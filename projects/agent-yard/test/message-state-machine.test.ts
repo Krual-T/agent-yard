@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reduceMessage, reduceMessages, type MessageState } from '../src/workspace/message-state-machine.ts';
+import { PendingMessagesStore, reduceMessage, reduceMessages, type MessageState } from '@agent-yard/agent-core';
 
 const initial: MessageState = { id: 'm1', delivery: 'preparing', turnId: undefined, updatedAt: 1 };
 
@@ -29,4 +29,16 @@ test('multiple messages keep their own delivery state', () => {
   const accepted = reduceMessages(both, { type: 'accepted', id: 'm2', turnId: 't2', at: 3 });
   assert.equal(accepted.find(message => message.id === 'm1')?.delivery, 'preparing');
   assert.equal(accepted.find(message => message.id === 'm2')?.delivery, 'accepted');
+});
+
+test('PendingMessagesStore applies reducer-driven delivery transitions and confirmations', () => {
+  const store = new PendingMessagesStore();
+  const message = { id: 'm1', input: [{ type: 'text', text: 'hello' }], startedAt: 10 };
+  store.add('thread', message);
+  assert.equal(store.getSnapshot('thread')[0]?.delivery, 'preparing');
+  store.queue('thread', 'm1');
+  store.accept('thread', 'm1', 'turn-1');
+  assert.deepEqual(store.getSnapshot('thread')[0], { ...message, delivery: 'accepted', turnId: 'turn-1', updatedAt: store.getSnapshot('thread')[0]!.updatedAt });
+  store.confirm('thread', [{ id: 'turn-1', status: 'completed', items: [{ id: 'item', type: 'userMessage', clientId: 'm1' }] }]);
+  assert.equal(store.getSnapshot('thread').length, 0);
 });

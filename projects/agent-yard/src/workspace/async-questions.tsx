@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import { asyncQuestions, questionReplies, questionReplyText, type AsyncQuestion } from '../native/async-questions.ts';
-import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
+import { mergeLiveTurns, type TurnStream } from '@agent-yard/agent-core';
 import { composerInput } from './composer-input.ts';
 import { sendExistingThread, steerTurn } from './host.ts';
 import { MessageBody } from './message-body.tsx';

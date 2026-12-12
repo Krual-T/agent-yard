@@ -7,7 +7,7 @@ import { modelIdentity, modelSelection } from '../native/model-selection.ts';
 import { browserAtoms, composerModelPage, composerModels, composerPermissions, onThreadSettings, projectRoot, readComposerConfig, resumeThread,
   saveComposerModel, setConversationMode, updateComposerThread, WorkspaceRequestError, writeAtom, type ComposerModel, type ComposerPermission } from './host.ts';
 import { ContextUsageIndicator, type ConversationUsageController } from './conversation-usage.tsx';
-import type { TurnStream } from './turn-stream.ts';
+import type { TurnStream } from '@agent-yard/agent-core';
 
 type Settings = {
   key: string;

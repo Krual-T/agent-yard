@@ -193,7 +193,13 @@ export function updatedAtom(previous: unknown, message: ObjectValue): unknown {
   if (typeof update.maxBytes === 'number') {
     let bytes = 2;
     for (const [key, entry] of Object.entries(value).reverse()) {
-      const size = new TextEncoder().encode(JSON.stringify({ [key]: entry })).length - 2;
+      const serialized = JSON.stringify({ [key]: entry });
+      let utf8Bytes = 0;
+      for (const character of serialized) {
+        const code = character.codePointAt(0)!;
+        utf8Bytes += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
+      }
+      const size = utf8Bytes - 2;
       const total = bytes + size + Number(bytes > 2 && size > 0);
       if (total > update.maxBytes) delete value[key]; else bytes = total;
     }

@@ -14,14 +14,14 @@ import { citationFile } from './message-directives.ts';
 import { useFileContextMenu } from './file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { insertRequestActivity, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from './turn-request-activity.ts';
-import { isActivity } from './turn-item-events.ts';
-import type { TurnStream, WorkspaceTurn } from './turn-stream.ts';
+import { insertRequestActivity, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from '@agent-yard/agent-core';
+import { isActivity } from '@agent-yard/agent-core';
+import type { TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from './activity-shimmer.tsx';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { loadMessageReader } from './load-message-reader.ts';
 import { ConversationImages } from './conversation-images.tsx';
-import { activityRange } from './turn-timeline.ts';
+import { activityRange } from '@agent-yard/agent-core';
 import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 
 function activityLabel(turn: TurnSummary) {

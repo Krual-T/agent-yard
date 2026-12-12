@@ -17,7 +17,7 @@ import { ComposerToolbar, FullAccessNotice, useComposerOptions, type ComposerToo
 import { AttachmentCard, AttachmentPicker, useComposerAttachments } from './composer-attachments.tsx';
 import { composerInput, pastedTextThreshold, skillMentionMarkup, skillMentionSegments, type PromptAttachment, type PromptTextSpan } from './composer-input.ts';
 import { pluginMentionMarkup, pluginMentionPath, pluginMentionSegments, validPluginId, type OutputType, type PluginMention } from './output-types.ts';
-import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
+import { mergeLiveTurns, type TurnStream } from '@agent-yard/agent-core';
 import { AsyncQuestionPanel, useAsyncQuestionOpen } from './async-questions.tsx';
 import { ComposerChanges, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } from './turn-requests.tsx';

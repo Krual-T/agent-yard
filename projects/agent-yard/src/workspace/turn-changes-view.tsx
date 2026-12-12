@@ -1,8 +1,8 @@
 import { ChevronsUpDown, ChevronRight, Columns2, Diff, FileSearch, PanelRight, Rows2, Undo2, WrapText } from 'lucide-react';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { TurnSummary } from '@agent-yard/protocol';
-import { changeName, turnChanges, type ChangedPatch } from './turn-changes.ts';
-import { mergeLiveTurns, type TurnStream, type WorkspaceTurn } from './turn-stream.ts';
+import { changeName, turnChanges, type ChangedPatch } from '@agent-yard/agent-core';
+import { mergeLiveTurns, type TurnStream, type WorkspaceTurn } from '@agent-yard/agent-core';
 
 export type OpenTurnChanges = (turnId: string) => void;
 const subscribeEmpty = () => () => {};

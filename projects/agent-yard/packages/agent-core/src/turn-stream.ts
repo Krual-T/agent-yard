@@ -4,12 +4,16 @@ import { applyTurnItemEvent, isActivity } from './turn-item-events.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
 import { placeRequestActivity } from './turn-request-activity.ts';
 import { mcpAppUri } from './mcp-app-model.ts';
-import { conversationScope, pendingMessages } from './pending-messages.ts';
+import { conversationScope, pendingMessages } from './pending-messages-store.ts';
 import { lastMatching, notificationStateItem, readHookRun, readTurnPlan, retainedStateItem, reviewEvent, upsertHookRun } from './turn-state-events.ts';
 import type { WorkspaceTurn } from './turn-types.ts';
 export type { WorkspaceTurn } from './turn-types.ts';
 
 const empty: readonly WorkspaceTurn[] = [];
+export interface FrameScheduler { schedule(callback: () => void): () => void; }
+export type StreamMessage = { source?: unknown; origin?: string; data: unknown };
+type MessageSubscription = (receive: (message: StreamMessage) => void) => () => void;
+const defaultScheduler: FrameScheduler = { schedule(callback) { let active = true; Promise.resolve().then(() => { if (active) callback(); }); return () => { active = false; }; } };
 function observedState(turn: WorkspaceTurn) {
   return { ...(turn.plan !== undefined ? { plan: turn.plan } : {}),
     ...(turn.planResolved !== undefined ? { planResolved: turn.planResolved } : {}),
@@ -105,7 +109,8 @@ export class TurnStream {
   private historyRevision = 0;
   private readonly activityReads = new Map<string, Promise<ThreadItemSummary[]>>();
   private attachment?: { result: Promise<ThreadResponse>; pending: boolean };
-  private frame: number | undefined;
+  private cancelFrame?: () => void;
+  private unsubscribe?: () => void;
   private listening = false;
   constructor(threadId: string, hostId = 'local') { this.threadId = threadId; this.hostId = hostId; }
 
@@ -129,10 +134,13 @@ export class TurnStream {
     return entry.result;
   }
 
-  connect() {
+  connect(subscribe?: MessageSubscription, scheduler: FrameScheduler = defaultScheduler, source?: unknown, origin?: string) {
     if (this.listening) return;
     this.listening = true;
-    window.addEventListener('message', this.receive);
+    if (subscribe) this.unsubscribe = subscribe(this.receive);
+    this.scheduler = scheduler;
+    this.messageSource = source;
+    this.messageOrigin = origin;
     if (this.turns.size || this.sourceSnapshot !== this.sourceItems) this.schedule();
   }
 
@@ -140,9 +148,10 @@ export class TurnStream {
     if (!this.listening) return;
     this.listening = false;
     this.attachment = undefined;
-    window.removeEventListener('message', this.receive);
-    if (this.frame !== undefined) window.cancelAnimationFrame(this.frame);
-    this.frame = undefined;
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    this.cancelFrame?.();
+    this.cancelFrame = undefined;
   }
 
   inspectTool(turnId: string) {
@@ -154,8 +163,12 @@ export class TurnStream {
     this.schedule();
   }
 
-  private receive = (event: MessageEvent) => {
-    if (event.source !== window || event.origin !== location.origin) return;
+  private scheduler: FrameScheduler = defaultScheduler;
+  private messageSource?: unknown;
+  private messageOrigin?: string;
+  private receive = (event: StreamMessage) => {
+    if (this.messageSource !== undefined && event.source !== this.messageSource) return;
+    if (this.messageOrigin !== undefined && event.origin !== this.messageOrigin) return;
     const message = record(event.data);
     if (message.hostId !== this.hostId) return;
     if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') this.attachment = undefined;
@@ -392,9 +405,9 @@ export class TurnStream {
   }
 
   private schedule() {
-    if (!this.listening || this.frame !== undefined) return;
-    this.frame = window.requestAnimationFrame(() => {
-      this.frame = undefined;
+    if (!this.listening || this.cancelFrame) return;
+    this.cancelFrame = this.scheduler.schedule(() => {
+      this.cancelFrame = undefined;
       this.snapshot = [...this.turns.values()];
       this.sourceSnapshot = this.sourceItems;
       pendingMessages.confirm(conversationScope(this.threadId, this.hostId), this.snapshot);

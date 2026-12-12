@@ -18,7 +18,8 @@ import { useConversationAssets } from './use-conversation-assets.ts';
 import { composerInput, type PromptAttachment } from './composer-input.ts';
 import { conversationScope, pendingMessages } from './pending-messages.ts';
 import { FileTypeIcon } from './file-type-icon.tsx';
-import { mergeLiveTurns, TurnStream } from './turn-stream.ts';
+import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
+import { connectTurnStream } from './turn-stream-runtime.ts';
 import { AgentLink, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import { TurnChangesPanel, type OpenTurnChanges } from './turn-changes-view.tsx';
 import { NewTab, newTabMenu } from './new-tab-tools.tsx';
@@ -133,7 +134,7 @@ function DraftSidechat({ source, promote }: { source: TurnStream; promote(view: 
             if (!child.current) {
               const thread = await forkSidechat(source.threadId, () => true, source.hostId);
               child.current = { stream: new TurnStream(thread.id, source.hostId), seed: { thread, turns: [], nextCursor: null } };
-              child.current.stream.connect();
+              connectTurnStream(child.current.stream);
               // A fork can inherit its parent's name. Initialize only on creation,
               // so a failed first send never overwrites a later user/model title.
               const title = text.trim().split('\n')[0]!.slice(0, 240) || attachments[0]?.name;

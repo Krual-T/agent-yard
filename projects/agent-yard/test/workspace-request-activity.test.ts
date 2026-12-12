@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   clearRequestActivity, insertRequestActivity, isPendingActivity, placeRequestActivity, readDisplayAnswers,
   readRequestActivity, recordRequestActivity, settleRequestActivity,
-} from '../src/workspace/turn-request-activity.ts';
+} from '@agent-yard/agent-core';
 
 test('an MCP request keeps its original place between tool calls and its first recorded outcome', () => {
   const request = { hostId: 'local', threadId: 'receipt-thread', turnId: 'turn', id: 7 };

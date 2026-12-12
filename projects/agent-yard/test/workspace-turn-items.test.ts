@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyTurnItemEvent } from '../src/workspace/turn-item-events.ts';
-import { mergeLiveTurns, TurnStream, type WorkspaceTurn } from '../src/workspace/turn-stream.ts';
-import { turnChanges } from '../src/workspace/turn-changes.ts';
+import { applyTurnItemEvent } from '@agent-yard/agent-core';
+import { connectTurnStream } from '../src/workspace/turn-stream-runtime.ts';
+import { mergeLiveTurns, TurnStream, type WorkspaceTurn } from '@agent-yard/agent-core';
+import { turnChanges } from '@agent-yard/agent-core';
 import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
 
 test('history and composer share one attachment through completion; refreshes join and failures can retry', async () => {
@@ -41,9 +42,9 @@ test('reentering a disconnected view creates a fresh attachment after its idle s
   const stream = new TurnStream('thread');
   let calls = 0;
   const load = async () => { calls++; return { thread: { id: 'thread' } } as ThreadResponse; };
-  stream.connect();
+  connectTurnStream(stream);
   const previous = stream.resume(load); await previous;
-  stream.disconnect(); stream.connect();
+  stream.disconnect(); connectTurnStream(stream);
   const resumed = stream.resume(load); await resumed;
   assert.notEqual(resumed, previous);
   assert.equal(calls, 2);
@@ -92,7 +93,7 @@ test('reconnection restores ordered activity and canonical timing without losing
     Object.defineProperty(globalThis, key, { configurable: true, value });
     context.after(() => { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); });
   }
-  stream.connect();
+  connectTurnStream(stream);
   const flush = () => { const callback = frame; frame = undefined; callback?.(0); };
   function notify(method: string, params: Record<string, unknown>) {
     const event = new MessageEvent('message', { origin: 'http://workspace.test', data: {
@@ -183,7 +184,7 @@ test('multiple streamed reply blocks survive sparse refreshes, completion and Wo
     Object.defineProperty(globalThis, key, { configurable: true, value });
     context.after(() => { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); });
   }
-  stream.connect();
+  connectTurnStream(stream);
   const flush = () => { const callback = frame; frame = undefined; callback?.(0); };
   function notify(method: string, params: Record<string, unknown>) {
     const event = new MessageEvent('message', { origin: 'http://workspace.test', data: {

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { TurnSummary } from '@agent-yard/protocol';
-import { commandApprovalChoices } from '../src/workspace/turn-approval-decisions.ts';
-import { applyTurnItemEvent } from '../src/workspace/turn-item-events.ts';
-import { latestPlanProposal, readHookRun, readTurnPlan, reviewEvent, upsertHookRun } from '../src/workspace/turn-state-events.ts';
-import { mergeLiveTurns, TurnStream } from '../src/workspace/turn-stream.ts';
-import { turnTimeline } from '../src/workspace/turn-timeline.ts';
+import { commandApprovalChoices } from '@agent-yard/agent-core';
+import { applyTurnItemEvent } from '@agent-yard/agent-core';
+import { latestPlanProposal, readHookRun, readTurnPlan, reviewEvent, upsertHookRun } from '@agent-yard/agent-core';
+import { connectTurnStream } from '../src/workspace/turn-stream-runtime.ts';
+import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
+import { turnTimeline } from '@agent-yard/agent-core';
 
 function fixture(context: TestContext, hostId = 'local') {
   const browser = new EventTarget();
@@ -19,7 +20,7 @@ function fixture(context: TestContext, hostId = 'local') {
     Object.defineProperty(globalThis, key, { configurable: true, value });
     context.after(() => { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); });
   }
-  stream.connect();
+  connectTurnStream(stream);
   return { stream, flush() { const callback = frame; frame = undefined; callback?.(0); },
     notify(method: string, params: Record<string, unknown>, sourceHost = hostId) {
       const event = new MessageEvent('message', { origin: 'http://workspace.test', data: {

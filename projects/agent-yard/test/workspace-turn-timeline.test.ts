@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activityRange, turnTimeline } from '../src/workspace/turn-timeline.ts';
-import { mergeLiveTurns, TurnStream } from '../src/workspace/turn-stream.ts';
-import { isActivity } from '../src/workspace/turn-item-events.ts';
+import { activityRange, turnTimeline } from '@agent-yard/agent-core';
+import { connectTurnStream } from '../src/workspace/turn-stream-runtime.ts';
+import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
+import { isActivity } from '@agent-yard/agent-core';
 import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 
 const prompt = (id: string): ThreadItemSummary => ({ id, type: 'userMessage' });

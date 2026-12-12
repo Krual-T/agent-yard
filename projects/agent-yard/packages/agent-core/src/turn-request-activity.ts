@@ -1,5 +1,6 @@
 import type { RpcId, ThreadItemSummary } from '@agent-yard/protocol';
-import type { Answers, Question } from './turn-input.tsx';
+export type Question = { id: string; question: string; secret: boolean };
+export type Answers = Record<string, { answers: string[] }>;
 
 type McpOutcome = 'accept' | 'decline' | 'cancel' | 'resolved';
 type Prompt = Pick<Question, 'id' | 'question' | 'secret'>;

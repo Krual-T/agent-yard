@@ -6,10 +6,10 @@ import { MessageCopy } from './message-copy.tsx';
 import { downloadWorkspaceBytes } from './save-workspace-file.ts';
 import { conversationScope, usePendingMessages } from './pending-messages.ts';
 import { WorkspaceRequestError } from './host.ts';
-import { mergeLiveTurns, type TurnStream } from './turn-stream.ts';
-import { latestPlanProposal } from './turn-state-events.ts';
-import type { TurnPlan } from './turn-types.ts';
-export { latestPlanProposal } from './turn-state-events.ts';
+import { mergeLiveTurns, type TurnStream } from '@agent-yard/agent-core';
+import { latestPlanProposal } from '@agent-yard/agent-core';
+import type { TurnPlan } from '@agent-yard/agent-core';
+export { latestPlanProposal } from '@agent-yard/agent-core';
 import './turn-state.css';
 const unknownPlanDelivery = 'Delivery is unknown. Check the conversation before sending again.';
 

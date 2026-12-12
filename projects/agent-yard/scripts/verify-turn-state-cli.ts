@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { CodexConnection } from '../lib/codex.ts';
 import type { RpcMessage, ThreadSummary } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import { readHookRun } from '../src/workspace/turn-state-events.ts';
+import { readHookRun } from '@agent-yard/agent-core';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-turn-state-cli-'), codexHome = join(root, 'codex');
