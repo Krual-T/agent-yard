@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, GalleryVerticalEnd, LayoutGrid, Table2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, GalleryVerticalEnd, LayoutGrid, Table2 } from 'lucide-react';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { outputTypes, type OutputFile, type OutputType } from './output-types.ts';
@@ -91,7 +91,7 @@ export function Outputs({ create, choose, reveal, hostId, assets }: {
             {type.kind === 'site' ? <LayoutGrid size={16} className="yard-source-site-icon" /> :
               type.kind === 'presentation' ? <GalleryVerticalEnd size={14} /> :
               type.kind === 'spreadsheet' ? <Table2 size={14} /> :
-              <img alt="" width="16" height="16" src="/images/ecosystem/apps/documents/icon.png" />}
+              <FileText size={16} />}
           </span>
           <span className="truncate">Create {type.kind}</span>
         </span>

@@ -1,0 +1,254 @@
+/* Yard theme inputs and shared semantic roles. Component values may override the defaults. */
+:root {
+  --app-color-background-surface: #fff;
+  --app-color-background-surface-under: #f6f6f6;
+  --app-color-background-button-secondary-hover: rgb(26 28 31 / .053);
+  --app-color-background-button-secondary-active: rgb(26 28 31 / .039);
+  --color-background-control-opaque: #fff;
+  --color-background-composer-action-bar: #f6f6f6;
+  --app-color-border: rgb(26 28 31 / .078);
+  --app-color-border-light: rgb(26 28 31 / .049);
+  --app-color-border-heavy: rgb(26 28 31 / .117);
+  --app-color-text-foreground-tertiary: rgb(26 28 31 / .495);
+}
+
+:root[data-theme="dark"] {
+  --app-color-background-surface: #181818;
+  --app-color-background-surface-under: #141414;
+  --app-color-background-button-secondary-hover: rgb(255 255 255 / .078);
+  --app-color-background-button-secondary-active: rgb(255 255 255 / .12);
+  --color-background-control-opaque: #2d2d2d;
+  --color-background-composer-action-bar: #282828;
+  --app-color-border: rgb(255 255 255 / .084);
+  --app-color-border-light: rgb(255 255 255 / .042);
+  --app-color-border-heavy: rgb(255 255 255 / .156);
+  --app-color-text-foreground-tertiary: rgb(255 255 255 / .498);
+}
+
+:root { color-scheme: light; --yard-theme-base: #fff; --yard-theme-text: #1a1c1f; --yard-elevation: 0%; }
+:root[data-theme="dark"] { color-scheme: dark; --yard-theme-base: #181818; --yard-theme-text: #fff; --yard-elevation: 9%; }
+:root[data-theme][data-custom-theme-colors] {
+  --app-color-text-foreground: var(--yard-custom-foreground);
+  --app-color-background-surface: var(--yard-custom-background);
+  --app-color-background-surface-under: color-mix(in srgb, var(--app-color-background-surface), var(--app-color-text-foreground) 4%);
+  --color-background-composer-action-bar: var(--app-color-background-surface-under);
+  --color-background-control-opaque: color-mix(in srgb, var(--app-color-background-surface), var(--app-color-text-foreground) var(--yard-elevation, 0%));
+  --app-color-background-button-secondary-hover: color-mix(in srgb, var(--app-color-text-foreground) 8%, transparent);
+  --app-color-border: color-mix(in srgb, var(--app-color-text-foreground) 8%, transparent);
+  --app-color-border-light: color-mix(in srgb, var(--app-color-text-foreground) 5%, transparent);
+  --app-color-border-heavy: color-mix(in srgb, var(--app-color-text-foreground) 15%, transparent);
+  --app-color-text-foreground-tertiary: color-mix(in srgb, var(--app-color-text-foreground) 50%, transparent);
+}
+
+:root {
+  --app-color-text-foreground: var(--yard-theme-text);
+  --app-color-text-accent: #339cff;
+  --app-color-accent-blue: #339cff;
+  --app-color-background-button-secondary: color-mix(in oklab, var(--color-text) 5%, transparent);
+  --color-surface: var(--app-color-background-surface);
+  --color-surface-secondary: var(--app-color-background-surface-under);
+  --color-surface-tertiary: light-dark(#f3f3f3, #2d2d2d);
+  --color-surface-elevated: light-dark(#fff, #363636);
+  --color-surface-elevated-secondary: var(--color-background-control-opaque);
+  --color-surface-canvas: var(--color-surface);
+  --color-surface-hover: var(--color-background-primary-ghost-hover);
+  --color-background-secondary: var(--color-surface-secondary);
+  --color-background-elevated-primary: var(--color-surface-elevated);
+  --color-background-primary-ghost-hover: var(--app-color-background-button-secondary-hover);
+  --color-background-primary-soft: var(--color-background-control-opaque);
+  --color-background-primary-soft-active: var(--app-color-background-button-secondary);
+  --color-primary-ghost-hover: var(--color-background-primary-ghost-hover);
+  --color-primary-soft-active: var(--color-background-primary-soft-active);
+  --color-background-primary-solid: var(--app-color-text-foreground);
+  --color-background-primary-soft-alpha: var(--alpha-08);
+  --color-background-secondary-soft-alpha: light-dark(var(--alpha-08), var(--alpha-12));
+  --color-background-accent: color-mix(in oklab, var(--color-text-accent) 12%, transparent);
+  --color-background-info: var(--color-background-accent);
+  --color-background-user-message: color-mix(in oklab, var(--color-text) 5%, transparent);
+  --color-text-user-message: var(--color-text);
+  --color-border: var(--app-color-border);
+  --color-border-subtle: var(--app-color-border-light);
+  --color-border-light: var(--color-border-subtle);
+  --color-border-strong: var(--app-color-border-heavy);
+  --color-border-heavy: var(--color-border-strong);
+  --color-border-overlay: var(--color-border);
+  --color-primary-outline: var(--color-border-strong);
+  --color-text: var(--app-color-text-foreground);
+  --color-text-emphasis: var(--color-text);
+  --color-text-primary: var(--color-text-emphasis);
+  --color-text-default: var(--color-text-primary);
+  --color-text-primary-solid: var(--color-background-control-opaque);
+  --color-text-secondary: color-mix(in oklab, var(--color-text) 70%, transparent);
+  --color-text-tertiary: var(--app-color-text-foreground-tertiary);
+  --color-text-quaternary: color-mix(in oklab, var(--color-text) 35%, transparent);
+  --color-text-accent: var(--app-color-text-accent);
+  --color-text-info: var(--app-color-text-accent);
+  --color-text-link: var(--color-text-info);
+  --color-text-danger: light-dark(#e02e2a, #ff6764);
+  --color-text-warning: light-dark(#e25507, #ff8549);
+  --color-text-success: light-dark(#00a240, #40c977);
+  --color-chart-blue: var(--app-color-accent-blue);
+  --color-chart-red: var(--color-text-danger);
+  --color-ring: light-dark(var(--app-color-accent-blue), color-mix(in oklab, var(--app-color-accent-blue) 70%, transparent));
+  --color-dialog-overlay: #0002;
+  --dialog-backdrop-fade-filter: none;
+  --conversation-accent: var(--color-text-accent);
+  --conversation-accent-text: var(--color-text-accent);
+  --alpha-base: var(--color-text);
+  --alpha-04: color-mix(in oklab, var(--alpha-base) 4%, transparent);
+  --alpha-5: color-mix(in oklab, var(--alpha-base) 5%, transparent);
+  --alpha-08: color-mix(in oklab, var(--alpha-base) 8%, transparent);
+  --alpha-10: color-mix(in oklab, var(--alpha-base) 10%, transparent);
+  --alpha-12: color-mix(in oklab, var(--alpha-base) 12%, transparent);
+  --font-sans-default: -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI", "Helvetica", "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+  --font-mono-default: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-ui-family: var(--font-sans-default);
+  --font-code-family: var(--font-mono-default);
+  --font-mono-family: var(--font-code-family);
+  --font-mono: var(--font-mono-family);
+  --text-base: 14px;
+  --text-sm: 13px;
+  --text-sm--line-height: calc(1.25 / .875);
+  --text-xs: 12px;
+  --text-heading-lg: 24px;
+  --text-heading-md: 20px;
+  --text-heading-sm: 18px;
+  --font-ui-size: var(--text-base);
+  --codex-chat-font-size: var(--font-ui-size);
+  --codex-chat-code-font-size: var(--yard-code-size);
+  --text-size-chat: var(--codex-chat-font-size);
+  --yard-code-size: 12px;
+  --leading-dense: calc(7 / 6);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl-base: 16px;
+  --radius-2xl: var(--radius-2xl-base);
+  --radius-3xl-base: 24px;
+  --radius-full: 9999px;
+  --radius-button-toolbar: var(--radius-lg);
+  --radius-suggestion-menu: 20px;
+  --message-bubble-radius: 22px;
+  --composer-layout-surface-background: var(--color-surface-elevated);
+  --composer-layout-surface-shadow: var(--elevation-composer);
+  --composer-border-radius: 28px;
+  --composer-corner-shape: superellipse(1.1);
+  --composer-editor-line-height: 1.625;
+  --composer-editor-min-height: 40px;
+  --composer-editor-max-height: 25dvh;
+  --height-token-button-composer: 28px;
+  --h-token-button-composer: var(--height-token-button-composer);
+  --elevation-composer: 0 0 0 1px #0000000a, 0 2px 8px #0000000a, 0 4px 80px 8px #00000006;
+  --elevation-composer-dark: inset 0 0 1px #fff3;
+  --shadow-sm: 0 1px 2px -1px #00000014;
+  --shadow-md: 0 2px 4px -1px #00000014;
+  --shadow-lg: 0 4px 8px -2px #0000001a;
+  --shadow-xl-spread: 0 0 0 .5px var(--color-border), 0 8px 16px -4px #0000001f;
+  --shadow-dropdown-overlay: var(--shadow-xl-spread);
+  --shadow-dialog: var(--shadow-dropdown-overlay);
+  --shadow-tooltip: 0 8px 18px #0f172a33;
+  --dropdown-overlay-ring-width: .5px;
+  --spacing: 4px;
+  --spacing-panel: 8px;
+  --spacing-menu-row-content: 8px;
+  --spacing-menu-item-content: 6px;
+  --app-menu-gutter: 4px;
+  --app-menu-item-height: 32px;
+  --app-menu-item-padding: 6px 8px;
+  --suggestion-menu-gutter: 8px;
+  --suggestion-menu-border-width: .5px;
+  --suggestion-menu-item-padding: 6px 8px;
+  --suggestion-menu-item-radius: calc(var(--radius-suggestion-menu) - var(--suggestion-menu-gutter));
+  --suggestion-menu-shadow: var(--shadow-dropdown-overlay);
+  --padding-row-x: 8px;
+  --padding-row-y: 5px;
+  --trees-icon-width: 16px;
+  --trees-item-row-gap: 6px;
+  --cursor-interaction: pointer;
+  --duration-basic: 150ms;
+  --yard-motion-fast: 100ms;
+  --yard-motion-ease: cubic-bezier(.2, 0, .2, 1);
+  --codex-base-contrast: 60;
+}
+
+:root[data-theme="dark"] { --composer-layout-surface-shadow: var(--elevation-composer-dark); }
+
+/* Defaults for scoped layout and feature values, overridden on their owners. */
+:root {
+  --diagram-surface: var(--color-surface);
+  --diagram-menu-surface: var(--color-surface-elevated-secondary);
+  --diagram-foreground: var(--color-text);
+  --diagram-muted: var(--color-text-tertiary);
+  --diagram-border: var(--color-border);
+  --diagram-hover: var(--color-background-primary-ghost-hover);
+  --diagram-preview-surface: var(--color-surface-elevated-secondary);
+  --diagram-preview-controls: light-dark(#fff, #282828);
+  --network-accent: light-dark(#7653b5, #b5a0e2);
+  --network-accent-text: light-dark(#fff, #221c30);
+  --network-panel: var(--color-background-control-opaque);
+  --pr-border: light-dark(#d1d9e0, #3d444d);
+  --pr-subtle: light-dark(#f6f8fa, #151b23);
+  --pr-link: light-dark(#0969da, #58a6ff);
+  --pr-muted: var(--color-text-secondary);
+  --yard-feishu-accent: light-dark(#1456f0, #a4bcff);
+  --yard-feishu-sdk-height: min(410px, 62dvh);
+  --fc-event-border-color: color-mix(in srgb, var(--yard-feishu-accent) 37%, var(--color-surface));
+  --tree-inset: 20px;
+  --viewer-selected-dark-text: var(--color-chart-blue);
+  --right-panel-composer-overlay-reserve: 118px;
+  --right-panel-composer-overlay-top-reserve: 0px;
+  --yard-composer-expanded-limit: 100dvh;
+  --yard-floating-input-limit: 100dvh;
+  --yard-composer-muted: var(--color-text-tertiary);
+  --yard-composer-rail-background: var(--color-background-composer-action-bar);
+  --yard-connection-icon: var(--app-color-text-accent);
+  --yard-custom-accent: var(--app-color-text-accent);
+  --yard-custom-background: var(--yard-theme-base);
+  --yard-custom-foreground: var(--yard-theme-text);
+  --yard-file-tree-width: 240px;
+  --yard-generated-ratio: 1;
+  --yard-header-content-left: 0px;
+  --yard-image-editor-blue: var(--color-text-accent);
+  --yard-navigation-marker-progress: 0;
+  --yard-new-tab-card-background: light-dark(#f3f3f3, var(--alpha-04));
+  --yard-pane-ratio: .75;
+  --yard-project-control-surface: var(--color-background-control-opaque);
+  --yard-scrollbar-active: light-dark(#5a5a5a, rgb(255 255 255 / 48%));
+  --yard-scrollbar-thumb: light-dark(#e6e6e6, rgb(255 255 255 / 18%));
+  --yard-side-panel-width: 320px;
+  --yard-sidebar-duration: 200ms;
+  --yard-sidebar-label: color-mix(in oklab, var(--color-text-primary) 85%, transparent);
+  --yard-sidebar-offset: 0px;
+  --yard-sidebar-section: var(--color-text-tertiary);
+  --yard-sidebar-width: var(--yard-source-sidebar-width);
+  --yard-source-sidebar-width: 340px;
+  --yard-thread-header-divider: light-dark(#e4e4e5, #3c3c3c);
+  --yard-thread-inset: 16px;
+  --yard-thread-overlay: 0px;
+  --yard-title-overflow: 0px;
+  --yard-workspace-muted: var(--color-text-tertiary);
+}
+
+/* Code syntax colors are available before the Markdown chunk is loaded. */
+:root {
+  --yard-syntax-comment: #4f4f4f;
+  --yard-syntax-keyword: #ab4f7a;
+  --yard-syntax-literal: #ac4f23;
+  --yard-syntax-string: #3a843f;
+  --yard-syntax-variable: #643cae;
+  --yard-syntax-attribute: #b8802b;
+  --yard-syntax-name: #1f4e94;
+  --yard-syntax-deletion: #ba2623;
+}
+
+:root[data-theme="dark"] {
+  --yard-syntax-comment: #b9b9b9;
+  --yard-syntax-keyword: #f8a6c8;
+  --yard-syntax-literal: #f1a275;
+  --yard-syntax-string: #83d197;
+  --yard-syntax-variable: #b897f4;
+  --yard-syntax-attribute: #f9dc78;
+  --yard-syntax-name: #63a8f8;
+  --yard-syntax-deletion: #ff8583;
+}

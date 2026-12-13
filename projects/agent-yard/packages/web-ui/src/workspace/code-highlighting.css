@@ -1,25 +1,3 @@
-.yard-syntax {
-  --yard-syntax-comment: #4f4f4f;
-  --yard-syntax-keyword: #ab4f7a;
-  --yard-syntax-literal: #ac4f23;
-  --yard-syntax-string: #3a843f;
-  --yard-syntax-variable: #643cae;
-  --yard-syntax-attribute: #b8802b;
-  --yard-syntax-name: #1f4e94;
-  --yard-syntax-deletion: #ba2623;
-}
-
-[data-theme="dark"] .yard-syntax {
-  --yard-syntax-comment: #b9b9b9;
-  --yard-syntax-keyword: #f8a6c8;
-  --yard-syntax-literal: #f1a275;
-  --yard-syntax-string: #83d197;
-  --yard-syntax-variable: #b897f4;
-  --yard-syntax-attribute: #f9dc78;
-  --yard-syntax-name: #63a8f8;
-  --yard-syntax-deletion: #ff8583;
-}
-
 .yard-syntax :is(.hljs-comment, .hljs-quote) {
   color: var(--yard-syntax-comment);
   font-style: italic;

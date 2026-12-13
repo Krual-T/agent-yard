@@ -72,7 +72,7 @@ export function NativeFileCitation({ attributes }: { attributes: Record<string, 
 function NativeOutputCard({ file }: { file: OutputFile }) {
   const workspace = useContext(WorkspaceOutputLinks), menuId = useId(), menu = useRef<HTMLDivElement>(null);
   const kind = /\.docx?$/i.test(file.name) ? 'Word' : /\.xlsx?$/i.test(file.name) ? 'Excel' : /\.pptx?$/i.test(file.name) ? 'PowerPoint' : /\.pdf$/i.test(file.name) ? 'PDF' : 'File';
-  return <div className="yard-reply-output-card flex flex-col overflow-hidden font-sans text-default electron:elevation-stroke bg-surface-elevated-secondary/50 rounded-lg" data-native-output={file.path}>
+  return <div className="yard-reply-output-card flex flex-col overflow-hidden font-sans text-default bg-surface-elevated-secondary/50 rounded-lg" data-native-output={file.path}>
     <div className="group/resource-card relative">
       <button type="button" className="yard-reply-output-open absolute inset-0 rounded-[inherit] hover:bg-primary-ghost-hover/30 focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={'Open ' + file.name} onClick={() => workspace?.open(file)} />

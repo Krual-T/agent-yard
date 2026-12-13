@@ -13,7 +13,7 @@
 .yard-reply-details > div > :first-child { margin-top: 0; }
 .yard-reply-details > div > :last-child { margin-bottom: 0; }
 .yard-reply-task > div { overflow-wrap: anywhere; }
-.yard-reply-output-card { font-size: 16px; line-height: 1.5; }
+.yard-reply-output-card { box-shadow: 0 0 0 1px var(--color-border-subtle); font-size: 16px; line-height: 1.5; }
 .yard-reply-output-open { border: 0; background: transparent; cursor: pointer; }
 .yard-reply-output-menu { position: fixed; inset: auto; margin: 0; min-width: 180px; padding: 4px; box-shadow: var(--shadow-lg); }
 .yard-reply-output-menu > :is(button, a) { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--radius-lg); background: transparent; color: inherit; text-align: start; text-decoration: none; cursor: pointer; }

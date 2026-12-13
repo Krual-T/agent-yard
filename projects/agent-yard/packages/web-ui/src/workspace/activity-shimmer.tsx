@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-// The fixed renderer's CSS module in app-initial-e7c27dd40beb.css supplies
-// the mask and keyframes. Match its visibility gate and sweep cadence.
+// Only sweep while the label is in view and motion is allowed.
 export function ActivityShimmer({ text, active = true }: { text: string; active?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -9,7 +8,7 @@ export function ActivityShimmer({ text, active = true }: { text: string; active?
     if (!active || !element) return;
     const root = document.documentElement;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const sweep = '_cadencedShimmerActive_wne66_71';
+    const sweep = 'yard-activity-shimmer-sweeping';
     let visible = false, playing = false;
     let first = 0, interval = 0, end = 0;
     const stop = () => {
@@ -45,9 +44,5 @@ export function ActivityShimmer({ text, active = true }: { text: string; active?
       document.removeEventListener('visibilitychange', sync);
     };
   }, [active]);
-  return active ? <span ref={ref} className="relative inline-block align-top _cadencedShimmer_wne66_2">
-    {text}<span aria-hidden="true" className="_cadencedShimmerSweep_wne66_35">
-      <span className="_cadencedShimmerHighlight_wne66_30">{text}</span>
-    </span>
-  </span> : <span>{text}</span>;
+  return <span ref={ref} className={active ? 'yard-activity-shimmer' : undefined}>{text}</span>;
 }
