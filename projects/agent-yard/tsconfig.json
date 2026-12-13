@@ -18,11 +18,9 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "lib",
-    "src",
     "scripts",
     "plugins/**/*.ts",
-    "test/*.ts",
+    "test",
     "packages/*/src"
   ]
 }

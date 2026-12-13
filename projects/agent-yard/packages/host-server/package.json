@@ -1,0 +1,16 @@
+{
+  "name": "@agent-yard/host-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/server.ts"
+  },
+  "dependencies": {
+    "@agent-yard/protocol": "0.1.0",
+    "@agent-yard/agent-core": "0.1.0",
+    "rrule": "2.8.1",
+    "ws": "8.21.3",
+    "web-push": "4.0.0"
+  }
+}

@@ -257,7 +257,7 @@ npm test
 npm run test:app-tools
 ```
 
-Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend and may create real test conversations or execute commands. Inspect a script's configuration before running it against your own account. GitHub CI runs the portable tests, not these live checks.
+Full UI validation scripts in `scripts/verify/verify-*.ts` use a configured CLI backend and may create real test conversations or execute commands. Inspect a script's configuration before running it against your own account. GitHub CI runs the portable tests, not these live checks.
 
 `npm run test:read-state:cli` uses a disposable CLI `0.164.0`, a scripted loopback model provider and two independent Chromium contexts. It checks priority order, automatic and manual read marks, synchronization, reloads and legacy marker removal. It needs no personal account or external model requests. Evidence stays in ignored `.local/thread-read-state/`; `AGENTS_READ_STATE_EVIDENCE` selects its output directory.
 
@@ -269,7 +269,7 @@ Full UI validation scripts in `scripts/verify-*.ts` use a configured CLI backend
 
 `npm run test:previews:ui` starts an isolated real CLI and a loopback scripted provider, then opens Word (including a file above 10 MiB), Excel, PowerPoint, PDF, HTML, Markdown and CSV from actual conversation links. It checks rendered content, embedded images, loaded slide counts, HTML interaction and isolation, source switching, and download byte preservation. It uses no personal account or external model requests. The executable and browser connection variables above also apply; provide a compatible anonymous bootstrap through `AGENTS_TEST_CONFIGURATION_SNAPSHOT` for this offline UI fixture. `AGENTS_PREVIEW_DOCX` and `AGENTS_PREVIEW_DOCX_TEXT` optionally select a private large Word file and expected text. Evidence stays under ignored `.local/file-previews/`; temporary inputs and the CLI data directory are removed afterward.
 
-After `npm run build:host`, run `node scripts/verify-file-appearance.ts` for browser checks of composer shortcuts, attachment titles, file actions (including text editing and rename), large Markdown reads and appearance settings. Add `--reference` to check the pinned renderer or `--serve` to explore the same synthetic conversation at `127.0.0.1:18765` without connecting to your Codex daemon.
+After `npm run build:host`, run `node scripts/verify/verify-file-appearance.ts` for browser checks of composer shortcuts, attachment titles, file actions (including text editing and rename), large Markdown reads and appearance settings. Add `--reference` to check the pinned renderer or `--serve` to explore the same synthetic conversation at `127.0.0.1:18765` without connecting to your Codex daemon.
 
 Use `AGENTS_PREVIEW_SSH=1 npm run test:previews:ui -- 说明.md` to verify Markdown image host routing with a loopback SSH transport fixture. Local and remote images have different dimensions, so the check detects reads from the wrong host.
 
@@ -289,12 +289,12 @@ Add `AGENTS_EMBEDDED_TAILSCALE=1` to exercise actual temporary HTTPS Serve entri
 
 | Directory | Purpose |
 | --- | --- |
-| `src/native/` | Browser bridge, HTTP/WebSocket host, files, terminals, preferences, visualizations |
-| `src/browser-reuse/` | Chrome pairing, panel integration, element references |
-| `lib/` | Codex transport, host tools, permissions, protocol types |
-| `scripts/` | Build and optional live validation |
-| `test/` | Portable tests, including the vendored official adapter |
-| `src/workspace/` | Standalone React workspace and browser transport |
+| `packages/protocol/` | Cross-runtime contracts |
+| `packages/agent-core/` | Turn, sidebar and delivery logic |
+| `packages/web-ui/` | React, browser APIs and workers |
+| `packages/host-server/` | Node host, HTTP, WebSocket, RPC and tools |
+| `scripts/` | Build, development and browser checks |
+| `test/` | Unit and integration tests, fixtures and helpers |
 
 Runtime state, host build output, and generated Chrome companion packages live in ignored `.local/`. Conversations remain in Codex; browser drafts remain in the browser's storage. No account data or configuration snapshot is supplied with this repository.
 

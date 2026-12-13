@@ -1,7 +1,8 @@
+import { initialRoute } from '@agent-yard/agent-core';
 import type { HostMessage } from '@agent-yard/protocol';
 
 export function initialWorkspaceRoute(metadata: string | null | undefined, search: string, pathname: string) {
-  return metadata?.trim() || new URLSearchParams(search).get('initialRoute')?.trim() || pathname || '/';
+  return initialRoute(metadata, new URLSearchParams(search).get('initialRoute'), pathname);
 }
 
 export function sourceWorkspaceRoute({ pathname, search }: Pick<Location, 'pathname' | 'search'>) {

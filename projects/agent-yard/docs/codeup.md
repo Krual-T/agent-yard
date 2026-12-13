@@ -62,10 +62,10 @@ responses never include it. **Disconnect** removes the stored token. Revoke
 the token in Yunxiao if you also want to disable it at the source.
 
 To try both pages with sample data and no real accounts, run `npm run build`
-and then `node scripts/verify-integrations.ts --preview`. The preview uses a
+and then `node scripts/verify/verify-integrations.ts --preview`. The preview uses a
 separate loopback port and temporary Yard profile. For a browser regression
 check against an isolated installed Codex CLI, run
-`flock /tmp/agents-workbench-heavy.lock node scripts/verify-integrations.ts --cli`
+`flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-integrations.ts --cli`
 after building. It uses a loopback model fixture and writes screenshots and
 results to `.local/integrations/`. Set `AGENTS_TEST_CHROMIUM` to select a
 standalone Chromium binary if the default browser cannot run the check.

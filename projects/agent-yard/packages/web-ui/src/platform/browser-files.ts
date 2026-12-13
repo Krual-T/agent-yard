@@ -1,6 +1,6 @@
 import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import { fileTransferLimit } from './file-limits.ts';
+import { fileTransferLimit } from '@agent-yard/protocol';
 
 type RequestHost = (endpoint: string, params: ObjectValue) => Promise<unknown>;
 interface SelectedFile { label: string; path: string; fsPath: string }

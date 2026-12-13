@@ -14,8 +14,8 @@ UI testing and migration of production conversations remain release checks.
 
 The unmodified official adapter, copied to
 `runtimes/app-tools/26.1013.40934/server.mjs`, connects to the private
-`${dataDir}/app-tools.sock` pipe supplied by `lib/app-tools.ts`. The permanent
-`lib/native-app-tools.ts` host routes business I/O through existing
+`${dataDir}/app-tools.sock` pipe supplied by `packages/host-server/src/tools/app-tools.ts`. The permanent
+`packages/host-server/src/tools/native-app-tools.ts` host routes business I/O through existing
 `CodexConnection` transports and Yard project/state services. Browser pages do
 not own tool calls.
 
@@ -187,7 +187,7 @@ limits, paginated history, wait cursors, commentary/cancellation, destination
 settings, business-call deduplication, offline-host isolation, cold-target
 injection, model validation and read-state conflicts.
 
-`node scripts/verify-app-tool-reload.ts` starts an isolated real CLI daemon with a
+`node scripts/verify/verify-app-tool-reload.ts` starts an isolated real CLI daemon with a
 private temporary Codex home and local synthetic Responses endpoint. It exercises
 all twelve tools through the official adapter, cross-client continuation, closed
 Yard pages, preservation of a healthy native mount and the old-mount lifecycle.

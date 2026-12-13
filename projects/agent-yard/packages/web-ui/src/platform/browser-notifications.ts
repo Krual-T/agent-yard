@@ -1,4 +1,4 @@
-import type { NotificationPreferences } from './notifications-types.ts';
+import type { NotificationPreferences } from '@agent-yard/protocol';
 
 interface Status {
   publicKey: string; subscribed: boolean; preferences: NotificationPreferences;

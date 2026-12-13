@@ -28,7 +28,7 @@ Yard generates its own VAPID keys on startup. `YARD_WEB_PUSH_SUBJECT` can overri
 
 ## Verification
 
-The React workspace registers its current route after installing the navigation listener. Notifications queued while its JavaScript loads are then delivered through the same host bridge; navigating an existing page preserves its composer drafts. `node scripts/verify-workspace-mobile-notifications.ts` covers startup delivery and switching between source-workspace conversations without reloading the document.
+The React workspace registers its current route after installing the navigation listener. Notifications queued while its JavaScript loads are then delivered through the same host bridge; navigating an existing page preserves its composer drafts. `node scripts/verify/verify-workspace-mobile-notifications.ts` covers startup delivery and switching between source-workspace conversations without reloading the document.
 
 `npm run typecheck` and `npm test` cover encrypted request/receiver round trips, VAPID headers, persisted keys, cross-origin rejection, page-independent observations, duplicate events, restart recovery, waiting episodes, category choices, queued turns, interrupted turns, expired subscriptions and scheduled runs.
 

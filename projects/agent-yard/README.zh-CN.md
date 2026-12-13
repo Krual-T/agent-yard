@@ -188,7 +188,7 @@ npm test
 npm run test:app-tools
 ```
 
-`scripts/verify-*.ts` 中的完整界面验收脚本需要 CLI 后端，部分会创建真实测试对话或执行命令，运行前应检查其配置。CI 只执行普通测试。
+`scripts/verify/verify-*.ts` 中的完整界面验收脚本需要 CLI 后端，部分会创建真实测试对话或执行命令，运行前应检查其配置。CI 只执行普通测试。
 
 `npm run test:read-state:cli` 使用独立 CLI `0.164.0`、本机脚本模型服务和两个独立 Chromium context，验证列表排序、自动已读、手动未读、跨浏览器同步、刷新保留及旧标记清理；无需个人账号或外部模型请求。证据保存在忽略的 `.local/thread-read-state/`，可通过 `AGENTS_READ_STATE_EVIDENCE` 修改目录。
 

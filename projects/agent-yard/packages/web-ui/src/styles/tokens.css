@@ -163,8 +163,21 @@
   --suggestion-menu-shadow: var(--shadow-dropdown-overlay);
   --padding-row-x: 8px;
   --padding-row-y: 5px;
+  /* PDF text layer defaults. Each page and span override these at render time. */
+  --total-scale-factor: 1;
+  --min-font-size: 1;
+  --min-font-size-inv: 1;
+  --font-height: 0px;
+  --rotate: 0deg;
+  --scale-x: 1;
   --trees-icon-width: 16px;
-  --trees-item-row-gap: 6px;
+  --trees-item-row-gap: 5px;
+  --trees-item-row-gap-override: 5px;
+  --trees-font-size-override: 13px;
+  --trees-bg-muted-override: var(--color-background-primary-ghost-hover);
+  --trees-selected-bg-override: var(--color-background-primary-soft-active);
+  --trees-selected-fg-override: var(--color-text-emphasis);
+  --trees-focus-ring-color-override: var(--color-ring);
   --cursor-interaction: pointer;
   --duration-basic: 150ms;
   --yard-motion-fast: 100ms;

@@ -48,7 +48,7 @@ export class HostClient {
   }
 
   get isConnected() { return this.connected; }
-  subscribe(listener: HostEventListener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
+  subscribe(listener: HostEventListener) { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   getSharedObjectSnapshotValue(key: string) { return this.shared.has(key) ? this.shared.get(key) : this.transport.getSharedObjectSnapshotValue?.(key); }
 
   async send(message: HostMessage) { await this.transport.send(message); }

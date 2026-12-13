@@ -1,4 +1,4 @@
-import { previewLimit } from './file-limits.ts';
+import { previewLimit } from '@agent-yard/protocol';
 
 /** Codex 26.1013.40934 AppHost.fileAttachments contract. The official editor
  * already reads paste/drop File bytes and owns thumbnails and send payloads. */

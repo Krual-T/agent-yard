@@ -93,8 +93,8 @@ Summary 的 Outputs 创建菜单会把带插件引用的请求追加到当前草
 ```sh
 npm run build
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --exercise-send
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-source-workspace-cli.ts
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-source-workspace-ssh.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-source-workspace-cli.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-source-workspace-ssh.ts
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-outputs
 flock /tmp/agents-workbench-heavy.lock node scripts/verify-workspace-style.ts --probe-toolbar
@@ -187,7 +187,7 @@ React 富文本复用固定版本的标题、列表和代码块样式，以及�
 
 `--source-direct-history` 单独测冷缓存直达会话，等待左栏、编辑器和实际回复都可命中并经过两帧，随后在保留网络限制的同一页按键。10 Mbps、50 ms 下的起始对照为同屏可用 715–730 ms、输入绘制 870–944 ms，见 `.local/source-startup-direct-history/result.json`。把第一页历史读取移到宿主脚本后，三轮在导航起 228–231 ms 发起、325–330 ms 收到，React 在 546–572 ms 取用。同屏可用为 661–726 ms，输入绘制为 869–942 ms。每轮断言同一会话第一页只读一次；报告见 `.local/source-startup-direct-history-prefetch/result.json`。
 
-本机试用用 `node scripts/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
+本机试用用 `node scripts/verify/verify-source-workspace-cli.ts --preview`。它显示临时会话的本地链接，使用隔离的 CLI 和脚本化响应，45 分钟后清理。
 
 项目行在悬停、键盘聚焦或触屏操作时显示更多和新建对话。详情卡支持移入、Escape 关闭和回焦；打开才读取项目会话数和运行状态。置顶、改名和来源文件夹复用相同宿主状态。`--probe-project-hover`、`--probe-project-touch` 通过，真实 CLI 0.169.1 复测见 `.local/workspace-source-cli-project-hover/report.json`。对照 `.local/workspace-style-project-aligned/report.json`，浅色和深色的项目悬停分别有 12,408 和 13,006 个差异像素。项目分组、批量归档和文件管理入口待接入。
 
@@ -315,7 +315,7 @@ Work 标题的点击区只包文字和箭头，分隔线仍占满正文宽度。
 
 用户消息直接渲染结构化图片。随消息保存的图片读取原数据，磁盘图片按会话主机走现有文件通道。发送时附带的文字说明和结构化图片指向同一路径时，消息里只显示一张缩略图。文件消失时显示错误，方框尺寸保持不变。
 
-点击缩略图打开全屏预览，支持按键切图、缩放和下载原图；关闭后回到触发缩略图。焦点限制在原生 [modal dialog](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element) 内。`node scripts/verify-workspace-message-images.ts --source` 验证 React 版，省略 `--source` 跑固定原版。桌面与 390 px 两种宽度、浅色与深色均有对照截图。缩略图为 80 px，间距 8 px；预览的起始尺寸、位置和首个缩放档位一致，缩略图在整页里的纵向位置差 1.25–1.5 px。原图下载的字节、磁盘文件消失和刷新恢复都有断言，证据见 `.local/workspace-message-images/`。
+点击缩略图打开全屏预览，支持按键切图、缩放和下载原图；关闭后回到触发缩略图。焦点限制在原生 [modal dialog](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element) 内。`node scripts/verify/verify-workspace-message-images.ts --source` 验证 React 版，省略 `--source` 跑固定原版。桌面与 390 px 两种宽度、浅色与深色均有对照截图。缩略图为 80 px，间距 8 px；预览的起始尺寸、位置和首个缩放档位一致，缩略图在整页里的纵向位置差 1.25–1.5 px。原图下载的字节、磁盘文件消失和刷新恢复都有断言，证据见 `.local/workspace-message-images/`。
 
 本轮覆盖用户上传的图片。原版图片编辑、触屏捏合缩放、助手生成的图片和真实 SSH 对照留待验收。原版隔离样本中，缺失文件仍留在加载态；React 版显示失败。关闭回焦行为也有差异。
 
@@ -335,9 +335,9 @@ Work 和 Sources 共用原始输出弹窗。成功和失败 JSON 保留各自的
 
 卡片使用 [MCP Apps 消息协议](https://apps.extensions.modelcontextprotocol.io/api/documents/overview.html) 和 [Codex App Server 的 UI 资源读取接口](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md#mcp-app-ui)。卡片运行在独立沙箱，不能直接访问父页面或网络。按钮通过会话所属宿主调用同一 MCP 服务中允许卡片使用的只读工具。
 
-`node scripts/verify-workspace-tool-groups.ts --source --probe-mcp-app` 可重跑 React 版；省略 `--source` 运行固定原版，加 `--narrow` 或 `--dark` 切换视口和主题。桌面、390 px 和浅深色共记录 32 张 React 版截图及 16 张原版对照截图，交互断言通过。固定原版仅在隔离测试档开启 MCP Apps；记录了卡片外框、加载、Work 开合和右栏入口，原版卡片内容未完成握手。卡片内容和整页样式还未通过 1:1 验收。
+`node scripts/verify/verify-workspace-tool-groups.ts --source --probe-mcp-app` 可重跑 React 版；省略 `--source` 运行固定原版，加 `--narrow` 或 `--dark` 切换视口和主题。桌面、390 px 和浅深色共记录 32 张 React 版截图及 16 张原版对照截图，交互断言通过。固定原版仅在隔离测试档开启 MCP Apps；记录了卡片外框、加载、Work 开合和右栏入口，原版卡片内容未完成握手。卡片内容和整页样式还未通过 1:1 验收。
 
-`node scripts/verify-source-workspace-cli.ts --mcp-app-only` 用真实 CLI 0.169.1、独立 MCP 进程和本地脚本化模型响应验证了模型调用、UI 资源读取、卡片按钮回包及保存历史；普通真实 CLI 回归和 367 项测试也通过。证据见 `.local/workspace-mcp-app/`。
+`node scripts/verify/verify-source-workspace-cli.ts --mcp-app-only` 用真实 CLI 0.169.1、独立 MCP 进程和本地脚本化模型响应验证了模型调用、UI 资源读取、卡片按钮回包及保存历史；普通真实 CLI 回归和 367 项测试也通过。证据见 `.local/workspace-mcp-app/`。
 
 ### 交互式工具的右栏标签
 
@@ -365,7 +365,7 @@ SSH 会话现在渲染同一个右栏组件。Summary 中的侧边对话和子�
 
 Outputs 的存在检查、文件预览、下载、目录浏览、模糊搜索，以及 Sources 的附件和插件列表都显式传入宿主，复用现有文件服务和 Codex RPC。文件组件和调用接口要求提供宿主参数，类型检查可以发现漏传的入口。排队消息转移若被后端明确拒绝，恢复到目标侧边对话的草稿和附件；未知提交结果保留检查提示，避免自动重发。
 
-`node scripts/verify-source-workspace-ssh.ts` 使用两个独立协议后端，刻意共用主会话、侧边对话、轮次及审批 ID。验证了草稿隔离、右栏打开与关闭、远程分支创建和发送、Outputs 与文件工具、Sources、排队消息转移及拒绝后的刷新恢复，也继续覆盖远程附件、审批、重命名、固定和归档。证据见 `.local/source-ssh-panels/report.json`。这是隔离协议验收；真实 SSH 的图片与 MCP 右栏对照仍需补齐。
+`node scripts/verify/verify-source-workspace-ssh.ts` 使用两个独立协议后端，刻意共用主会话、侧边对话、轮次及审批 ID。验证了草稿隔离、右栏打开与关闭、远程分支创建和发送、Outputs 与文件工具、Sources、排队消息转移及拒绝后的刷新恢复，也继续覆盖远程附件、审批、重命名、固定和归档。证据见 `.local/source-ssh-panels/report.json`。这是隔离协议验收；真实 SSH 的图片与 MCP 右栏对照仍需补齐。
 
 372 项测试与隔离真实 CLI 0.169.1 常规回归通过；后者覆盖本机终端、右栏工具、文件操作、发送与流式消息、输入法、停止及侧边对话，记录见 `.local/source-cli-ssh-panels/report.json`。本节修复宿主请求与状态归属，整页视觉和其他功能的待验收范围仍按前文记录。
 
