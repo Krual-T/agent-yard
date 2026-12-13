@@ -14,7 +14,7 @@ test('a fresh host serves the checked-in interface, JavaScript, stylesheet and f
   let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
   t.after(async () => { await app?.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
   app = await createNativeWorkbench({ port: 0, socketPath: fake.socketPath, workspace: root,
-    dataDir: join(root, 'data'), codexHome: join(root, 'codex') });
+    dataDir: join(root, 'data'), codexHome: join(root, 'codex'), sourceWorkspace: false });
   const index = await fetch(app.url);
   assert.equal(index.status, 200);
   assert.match(await index.text(), /Agent Yard/);

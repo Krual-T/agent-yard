@@ -211,7 +211,7 @@ async function finish(id: string, text: string) {
 }
 try {
   app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
-    codexHome: join(root, 'codex'), hostCatalog: { hosts: [], projects: [], assignments: {} },
+    codexHome: join(root, 'codex'), sourceWorkspace: false, hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });

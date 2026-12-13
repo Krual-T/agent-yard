@@ -150,6 +150,6 @@ function matchesAnonymousProfile(snapshot: StatsigConfigurationSnapshot, user: S
     return targeting;
   }
   const captured = profile(snapshot.user), current = profile(user);
-  return snapshot.rendererVersion === user.appVersion && captured !== null && current !== null &&
+  return (!snapshot.rendererVersion || snapshot.rendererVersion === user.appVersion) && captured !== null && current !== null &&
     core._getFullUserHash(captured) === core._getFullUserHash(current);
 }

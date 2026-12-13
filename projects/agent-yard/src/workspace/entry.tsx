@@ -1,10 +1,10 @@
 import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { isWorkspacePageRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, usesPinnedToolRenderer, workspaceThreadRoute } from '../native/history-startup.ts';
-import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads } from '../native/startup-sidebar.ts';
+import { isWorkspacePageRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from './routing.ts';
+import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads } from './startup-sidebar.ts';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
-import { installMobileInput } from '../native/mobile-input.ts';
+import { installMobileInput } from './mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from './host.ts';
 import { Composer, moveComposerDraft, type ComposerHandle } from './composer.tsx';
 import { threadDisplayTitle } from './composer-input.ts';
@@ -62,7 +62,6 @@ const canGoForward = () => browserNavigation?.canGoForward ?? true;
 const initialRoute = currentRoute();
 const recent = sidebar();
 function openRoute(route: string): ConversationView | undefined {
-  if (usesPinnedToolRenderer(route)) return;
   const thread = parseWorkspaceThreadRoute(route);
   if (!thread) return;
   const { threadId, hostId } = thread;
@@ -170,7 +169,6 @@ function App() {
   useEffect(() => { const unsubscribe = onThreadName(rememberName); return () => { unsubscribe(); }; }, [rememberName]);
   useEffect(() => {
     const update = () => {
-      if (usesPinnedToolRenderer(currentRoute())) { location.replace(location.href); return; }
       const to = currentRoute();
       generation.current++; setFault(undefined); setPageRoute(to);
       if (!isWorkspacePageRoute(to)) { setChatMounted(true); setView(previous => routedView(previous, to)); }
@@ -383,11 +381,6 @@ function App() {
   const navigate = useCallback((to: string, prepared?: ConversationView) => {
     const url = new URL('/', location.href);
     if (to !== '/') url.searchParams.set('initialRoute', to);
-    if (usesPinnedToolRenderer(to)) {
-      url.searchParams.set('workspaceReturn', currentRoute());
-      location.assign(url);
-      return;
-    }
     generation.current++;
     window.history.pushState(null, '', url);
     if (matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
@@ -403,7 +396,7 @@ function App() {
     const receive = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'navigate-to-route' ||
           typeof event.data.path !== 'string') return;
-      if (event.data.path === '/' || isWorkspacePageRoute(event.data.path) || usesPinnedToolRenderer(event.data.path) || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
+      if (event.data.path === '/' || isWorkspacePageRoute(event.data.path) || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);

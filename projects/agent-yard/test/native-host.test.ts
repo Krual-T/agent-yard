@@ -577,7 +577,7 @@ test('the local bootstrap serves the exact downloaded evaluations with their cap
   const user = { appVersion: '26.1013.40934', custom: { auth_status: 'logged_out' }, customIDs: { stableID: 'captured-browser' } };
   const capturedAt = '2026-10-26T08:22:03.255Z';
   const h = await fixture(t, async () => { requests++; throw Error('Upstream should not be called'); },
-    { data, metadata: { rendererVersion: user.appVersion, capturedAt, client: { user } } });
+    { data, metadata: { rendererVersion: user.appVersion, capturedAt, client: { user } } }, { sourceWorkspace: false });
   const response = await fetch(h.app.url + '/api/configuration/bootstrap');
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'private, no-cache');
@@ -1152,7 +1152,7 @@ test('a failed membership save rejects, restores memory and allows a later save'
 });
 
 test('native bridge serves unchanged assets and native routes with an injected TypeScript host', async t => {
-  const h = await fixture(t);
+  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
   const page = await fetch(h.app.url + '/local/test-thread');
   const html = await page.text();
   assert.match(html, /src="\/native-host.js"/);
@@ -1167,7 +1167,7 @@ test('native bridge serves unchanged assets and native routes with an injected T
 });
 
 test('hashed renderer assets are compressed and reusable while the HTML and owned entry stay fresh', async t => {
-  const h = await fixture(t);
+  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
   await mkdir(join(h.root, 'renderer', 'assets'));
   const source = '// ' + 'large renderer module '.repeat(400);
   await writeFile(join(h.root, 'renderer', 'assets', 'module-0123456789ab.js'), source);
@@ -1217,7 +1217,7 @@ test('startup assets negotiate Brotli while preserving gzip and identity', async
 });
 
 test('web branding resolves from both native routes and the default favicon request', async t => {
-  const h = await fixture(t);
+  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
   for (const path of ['/', '/local/test-thread']) {
     const html = await (await fetch(h.app.url + path)).text();
     assert.match(html, /<title>Agent Yard<\/title>/);
@@ -1358,7 +1358,7 @@ test('native bridge restricts Host and Origin including the HTTPS port before op
 });
 
 test('external main-document links load while cross-site API, iframe, script and bridge requests remain blocked', async t => {
-  const h = await fixture(t);
+  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
   const headers = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' };
   // Fetch sets its own sec-fetch-mode; use HTTP to reproduce a browser navigation.
   const navigation = (path: string, requestHeaders = headers) => new Promise<{ status: number | undefined; type: string | undefined; body: string }>((resolve, reject) => {

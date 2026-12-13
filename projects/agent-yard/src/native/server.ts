@@ -34,7 +34,7 @@ import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
 import { rendererAssets as assets, startupApplicationFile } from './renderer-assets.ts';
 import { RendererCache } from './renderer-cache.ts';
-import { initialWorkspaceRoute, usesPinnedToolRenderer } from './history-startup.ts';
+import { initialWorkspaceRoute } from './history-startup.ts';
 import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
 import { discoverSshAliases, loadHostCatalog, publicHost, savedSshHosts } from './hosts.ts';
 import type { HostCatalog } from './hosts.ts';
@@ -163,13 +163,14 @@ async function readRendererAsset(file: string, path: string, webRenderer: boolea
 }
 
 export async function createNativeWorkbench(options: Options = {}) {
+  options.sourceWorkspace ??= true;
   const port = options.port ?? Number(process.env.PORT || 8765);
   const codexHome = options.codexHome || process.env.CODEX_HOME || join(homedir(), '.codex');
   const workspace = await realpath(options.workspace || process.env.AGENTS_WORKSPACE || homedir());
   const socketPath = options.socketPath || process.env.AGENTS_CODEX_SOCKET || join(codexHome, 'app-server-control', 'app-server-control.sock');
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
-  const renderer = options.renderer || rendererRoot;
-  const sourceOnly = options.sourceWorkspace === true && process.env.AGENTS_SOURCE_ONLY === '1';
+  const renderer = options.renderer ?? (options.sourceWorkspace ? '' : rendererRoot);
+  const sourceOnly = options.sourceWorkspace === true || process.env.AGENTS_SOURCE_ONLY === '1';
   function loadWebResource(file: string, path: string, webRenderer: boolean) {
     const staged = !options.renderer && webRenderer && path === '/assets/' + startupApplicationFile;
     return readRendererAsset(staged ? join(projectRoot, '.local', startupApplicationFile) : file, path, webRenderer);
@@ -203,22 +204,22 @@ export async function createNativeWorkbench(options: Options = {}) {
     (publicOrigin && new URL(publicOrigin).host === documentHost.host))) {
     throw new Error('AGENTS_FEISHU_DOCUMENT_ORIGIN must be a separate HTTPS origin');
   }
-  if (!sourceOnly) {
+  if (!options.sourceWorkspace && !sourceOnly) {
     const metadata = JSON.parse(await readFile(join(renderer, 'renderer.json'), 'utf8'));
-    if (metadata.version !== rendererVersion) throw new Error('仓库内的 App 资源版本不匹配，请核对 vendor/codex-app 与当前代码版本');
+    if (metadata.version !== rendererVersion) throw new Error('Renderer version mismatch');
   }
-  const browserHost = await readFile(join(projectRoot, '.local', 'native-host.js'));
+  const browserHost = options.sourceWorkspace ? null : await readFile(join(projectRoot, '.local', 'native-host.js'));
   const browserEntry = await readFile(join(projectRoot, '.local', options.sourceWorkspace ? 'source-workspace.js' : 'workbench-entry.js'));
   const sourceStyle = options.sourceWorkspace ? await readFile(join(projectRoot, '.local', 'source-workspace.css')) : null;
   const [compressedBrowserHost, compressedBrowserEntry, compressedSourceStyle] = await Promise.all([
-    compress(browserHost, { level: 6 }), compress(browserEntry, { level: 6 }),
+    browserHost ? compress(browserHost, { level: 6 }) : null, compress(browserEntry, { level: 6 }),
     sourceStyle ? compress(sourceStyle, { level: 6 }) : null,
   ]);
   const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
   const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
   const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
     sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
-  const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), rendererVersion);
+  const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), options.sourceWorkspace ? 'yard-source' : rendererVersion);
   const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
   // The snapshot is fixed for this process. Revalidation avoids transferring
   // megabytes on each reload while a changed capture gets a different tag.
@@ -238,11 +239,11 @@ export async function createNativeWorkbench(options: Options = {}) {
     '<!doctype html><html lang="' + defaultAppLocale + '"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent Yard</title>',
     '<meta name="yard-source-workspace" content="true">',
+    '<script type="application/json" data-yard-sidebar-bootstrap>{}</script>',
     // Start the independent host connection while the browser fetches CSS.
-    '<script src="/native-host.js"></script>',
     '<style>@layer theme, base, components, utilities;</style>',
     '<link rel="stylesheet" href="/source-workspace.css">',
-    '<script type="module" src="/workbench-entry.js"></script>',
+    '<script type="module" src="/source-workspace.js"></script>',
     '</head><body><div id="root"></div></body></html>',
   ].join('')) : null;
   const pinnedHtml = sourceOnly ? null : withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
@@ -747,7 +748,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       if (path === '/api/status') {
         response.writeHead(200, { 'Content-Type': mime['.json'] });
-        response.end(JSON.stringify({ connected: control.connected, rendererVersion, workspace, clients: clients.size,
+        response.end(JSON.stringify({ connected: control.connected, rendererVersion: options.sourceWorkspace ? 'yard-source' : rendererVersion, workspace, clients: clients.size,
           appServerVersion: serverVersion(control),
           executionMode: 'shared-daemon',
           scheduler: automations.status(),
@@ -765,8 +766,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(request.method === 'HEAD' ? undefined : useGzip ? compressedSourceStyle : sourceStyle);
         return;
       }
-      if (path === '/workbench-pinned-entry.js' && sourceHtml && (request.method === 'GET' || request.method === 'HEAD')) {
-        const entry = await rendererCache.load('pinned-tool-entry', () => readFile(join(projectRoot, '.local', 'workbench-entry.js')), true);
+      if (path === '/source-workspace.js' && sourceHtml && (request.method === 'GET' || request.method === 'HEAD')) {
+        const entry = await rendererCache.load('source-workspace-entry', () => readFile(join(projectRoot, '.local', 'source-workspace.js')), true);
         const useGzip = entry.compressed && acceptsGzip(request.headers['accept-encoding']);
         response.setHeader('Vary', 'Accept-Encoding');
         if (useGzip) response.setHeader('Content-Encoding', 'gzip');
@@ -785,10 +786,10 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(request.method === 'HEAD' ? undefined : useGzip ? cached.compressed : cached.content);
         return;
       }
-      if (path === '/native-host.js' || path === '/workbench-entry.js') {
+      if (!options.sourceWorkspace && (path === '/native-host.js' || path === '/workbench-entry.js')) {
         const useGzip = acceptsGzip(request.headers['accept-encoding']);
-        const content = path === '/native-host.js' ? browserHost : browserEntry;
-        const compressed = path === '/native-host.js' ? compressedBrowserHost : compressedBrowserEntry;
+        const content = path === '/native-host.js' ? browserHost! : browserEntry;
+        const compressed = path === '/native-host.js' ? compressedBrowserHost! : compressedBrowserEntry;
         response.setHeader('Vary', 'Accept-Encoding');
         if (useGzip) response.setHeader('Content-Encoding', 'gzip');
         response.writeHead(200, { 'Content-Type': mime['.js'] });
@@ -802,9 +803,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
         const route = initialWorkspaceRoute(null, url.search, path);
-        const html = sourceHtml && !usesPinnedToolRenderer(route)
-          ? sourceHtml.replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">')
-          : pinnedToolHtml;
+        const baseHtml = options.sourceWorkspace ? sourceHtml : pinnedHtml;
+        if (!baseHtml) { response.writeHead(404); response.end(); return; }
+        const html = baseHtml.replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">');
         if (!html) { response.writeHead(404); response.end(); return; }
         response.writeHead(200, { 'Content-Type': mime['.html'] });
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
@@ -1594,6 +1595,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // pinned renderer remains an explicit compatibility fallback while the
   // remaining tool pages finish their migration.
   const app = await createNativeWorkbench({ socketPath, sourceWorkspace: process.env.AGENTS_SOURCE_WORKSPACE !== '0', feishu });
-  console.log(JSON.stringify({ url: app.url, rendererVersion, mode: 'Codex CLI daemon' }));
+  console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon' }));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
 }
