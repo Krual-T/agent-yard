@@ -9,6 +9,11 @@
     "node": ">=24.5"
   },
   "scripts": {
+    "check:version": "node scripts/release.ts",
+    "check:commits": "node scripts/release.ts",
+    "release": "node scripts/release.ts --apply",
+    "service": "node scripts/service.ts",
+    "check": "npm run check:version && npm run typecheck && npm test",
     "build": "npm run build:host",
     "build:host": "node scripts/build-native.ts",
     "typecheck": "tsc -p packages/protocol/tsconfig.json --noEmit && tsc -p packages/agent-core/tsconfig.json --noEmit && tsc -p packages/web-ui/tsconfig.json --noEmit && tsc --noEmit",

@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
+import { createServer as createInstanceLock } from 'node:net';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -1475,6 +1476,18 @@ export async function createNativeWorkbench(options: Options = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Linux abstract sockets disappear on process exit, including after a crash.
+  if (process.platform === 'linux') {
+    const directory = process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const key = createHash('sha256').update(await realpath(directory)).digest('hex');
+    const lock = createInstanceLock(socket => socket.destroy());
+    await new Promise<void>((ready, fail) => {
+      lock.once('error', err => fail(new Error('Cannot claim Yard data directory ' + directory, {cause: err})));
+      lock.listen('\0yard-' + key, ready);
+    });
+    lock.unref();
+  }
   const feishu = feishuFromEnvironment() ?? false;
   // Keep the application secret out of the Codex daemon and other child processes.
   delete process.env.AGENTS_FEISHU_APP_SECRET;
