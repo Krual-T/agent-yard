@@ -27,13 +27,25 @@ if ('${mode}' -eq 'external') {
   return
 }
 if (!$task -and '${mode}' -eq 'auto') {
-  $others = @($tasks.Actions | Where-Object { $_.Execute -match '(^|[\\\\/])wsl(\\.exe)?$' })
+  $distro = [regex]::Escape('${distro}')
+  $selector = '(?:^|\\s)(?:-d|--distribution)[=\\s]+"?' + $distro + '"?(?:\\s|$)'
+  $others = @($tasks | Where-Object { $_.State -ne 'Disabled' -and
+    ($_.Triggers.CimClass.CimClassName -match 'LogonTrigger|BootTrigger') } | ForEach-Object { $_.Actions } |
+    Where-Object { ($_.Execute + ' ' + $_.Arguments) -match '\\bwsl(\\.exe)?\\b' })
   $startup = @(Get-CimInstance Win32_StartupCommand | Where-Object { $_.Command -match '\\bwsl(\\.exe)?\\b' })
+  foreach ($candidate in $others) {
+    if ($candidate.Execute -match '(^|[\\\\/])wsl(\\.exe)?$' -and $candidate.Arguments -match $selector -and
+        $candidate.Arguments -match '\\s(?:--exec|-e)\\s+(?:/usr/bin/|/bin/)?sleep\\s+infinity\\s*$') {
+      Write-Output 'Reusing existing WSL keepalive'
+      return
+    }
+  }
   if ($others.Count -or $startup.Count) { throw 'Existing WSL startup detected. Choose --wsl-mode external or managed.' }
 }
 $arguments = '${args}'
 $exe = Join-Path $env:SystemRoot 'System32\\wsl.exe'
-if (!$task -or $task.Actions[0].Arguments -ne $arguments -or $task.Actions[0].Execute -ne $exe) {
+if ($task -and $task.State -eq 'Disabled') { Enable-ScheduledTask -InputObject $task | Out-Null }
+if (!$task -or $task.Settings.MultipleInstances -ne 'IgnoreNew' -or $task.Actions[0].Arguments -ne $arguments -or $task.Actions[0].Execute -ne $exe) {
   $action = New-ScheduledTaskAction -Execute $exe -Argument $arguments
   $trigger = New-ScheduledTaskTrigger -AtLogOn -User $owner.Name
   $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries

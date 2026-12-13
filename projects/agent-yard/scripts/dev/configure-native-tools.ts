@@ -53,7 +53,7 @@ let backupPath: string | undefined;
 let writeState = 'notAttempted';
 try {
   const { values } = parseArgs({ options: {
-    socket: { type: 'string' }, 'data-dir': { type: 'string' }, adapter: { type: 'string' }, apply: { type: 'boolean' },
+    socket: { type: 'string' }, 'data-dir': { type: 'string' }, adapter: { type: 'string' }, apply: { type: 'boolean' }, repair: { type: 'boolean' },
   } });
   const codexHome = process.env.CODEX_HOME || join(homedir(), '.codex');
   const dataDir = resolve(values['data-dir'] || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local'));
@@ -75,14 +75,26 @@ try {
     throw new Error('Daemon did not return the base user configuration and its version.');
   }
   const previous = isRecord(user.config) && isRecord(user.config.mcp_servers) ? user.config.mcp_servers.codex_app : undefined;
+  let canRepair = false;
+  // Only migrate a local Yard adapter bound to this same private socket.
+  if (values.repair && isRecord(previous) && isRecord(previous.env) &&
+      previous.env.CODEX_APP_TOOLS_PIPE_PATH === definition.env.CODEX_APP_TOOLS_PIPE_PATH &&
+      previous.env.CODEX_APP_TOOLS_CALLER_HOST_ID === 'local' && !previous.url &&
+      Array.isArray(previous.args) && previous.args.length === 1 && typeof previous.args[0] === 'string' &&
+      /\/(?:vendor\/native-app-tools|runtimes\/app-tools)\/[^/]+\/server\.mjs$/.test(previous.args[0])) {
+    const paths = { command: definition.command, args: definition.args, cwd: definition.cwd };
+    Object.assign(definition, previous, paths);
+    canRepair = true;
+  }
   const alreadyInstalled = isDeepStrictEqual(previous, definition);
   const plan = { server: 'codex_app', configPath: user.name.file, definition, hostReady, tools, hostError,
     existingDefinition: previous === undefined ? 'absent' : alreadyInstalled ? 'same' : 'different',
     migration: 'New and cold-resumed threads read the saved definition. Loaded per-thread definitions remain until an idle unload and resume. No thread or daemon is restarted.' };
   if (!values.apply) console.log(JSON.stringify({ success: true, mode: 'plan', ...plan }));
   else {
+    if (values.repair && !previous) throw Error('Missing registration: run tools:configure explicitly');
     if (!hostReady) throw new Error('Start the twelve-tool host before applying this plan.');
-    if (previous !== undefined && !alreadyInstalled) throw new Error('An explicit codex_app definition already exists; it was not replaced. Review it before migrating.');
+    if (previous !== undefined && !alreadyInstalled && !canRepair) throw new Error('An explicit codex_app definition already exists; it was not replaced. Review it before migrating.');
     if (!alreadyInstalled) {
       const backupDir = join(codexHome, 'backups');
       await mkdir(backupDir, { recursive: true, mode: 0o700 });

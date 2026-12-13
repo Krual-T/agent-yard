@@ -107,3 +107,14 @@ await build({
     __yardKatexCss: JSON.stringify(markdownEntry('katex-style')),
     },
 });
+
+// A deployed archive has no .git directory. Preserve its package version.
+const pkg = JSON.parse(await readFile(join(project, 'package.json'), 'utf8'));
+let display = pkg.version;
+if (!process.env.YARD_RELEASE_BUILD) {
+  try {
+    const { plan } = await import('../release.ts');
+    display = plan().display;
+  } catch { /* A source archive can still build without Git metadata. */ }
+}
+await writeFile(join(project, '.local/version.json'), JSON.stringify({version:display}));

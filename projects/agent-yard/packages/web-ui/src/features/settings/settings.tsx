@@ -52,6 +52,13 @@ function PreferenceRow({ label, description, setting, fallback, options, numeric
 }
 
 function GeneralSettings({ hostId }: { hostId: string }) {
+  const [version, setVersion] = useState('');
+  React.useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/yard/version', { signal: controller.signal }).then(r => r.json())
+      .then(info => setVersion(info.version)).catch(() => {});
+    return () => controller.abort();
+  }, []);
   return <><PageSection title="Composer">
     <PreferenceRow label="Enter behavior" setting="composerEnterBehavior" fallback="enter" options={[
       ['enter', 'Enter to send'], ['cmdIfMultiline', 'Ctrl/Cmd+Enter for multiline messages'], ['cmdAlways', 'Ctrl/Cmd+Enter to send'],
@@ -61,6 +68,7 @@ function GeneralSettings({ hostId }: { hostId: string }) {
     <PreferenceRow label="Show context window usage" setting="show-context-window-usage" fallback={false} />
   </PageSection>
     <PageSection title="Browser notifications"><NotificationSettings Row={SettingRow} Toggle={Toggle} Button={NotificationButton} /></PageSection>
+    {version && <PageSection title="About"><SettingRow label="Agent Yard" control={<code>{version}</code>} /></PageSection>}
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}
   </>;
 }

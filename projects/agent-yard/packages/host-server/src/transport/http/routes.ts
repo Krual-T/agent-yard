@@ -86,6 +86,12 @@ export function createHttpServer({
       let path = decodeURIComponent(url.pathname);
       const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
       if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
+      if (path === '/api/yard/version' && request.method === 'GET') {
+        const info = await readFile(join(projectRoot, '.local/version.json'));
+        response.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
+        response.end(info);
+        return;
+      }
       if (path === '/' && url.searchParams.get('app') === 'skybridge') {
         if (request.method !== 'GET') { response.writeHead(405); response.end(); return; }
         response.setHeader('Content-Security-Policy', sandboxPolicy(request));
