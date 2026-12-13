@@ -11,7 +11,7 @@
   "scripts": {
     "build": "npm run build:host",
     "build:host": "node scripts/build-native.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p packages/protocol/tsconfig.json --noEmit && tsc -p packages/agent-core/tsconfig.json --noEmit && tsc -p packages/web-ui/tsconfig.json --noEmit && tsc --noEmit",
     "backend:forward": "node scripts/forward-shared-backend.ts",
     "pretest:attachments:ui": "npm run build:host",
     "test:attachments:ui": "node scripts/verify-attachment-handoff.ts",
