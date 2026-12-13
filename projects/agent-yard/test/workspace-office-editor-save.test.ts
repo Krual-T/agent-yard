@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { saveWorkspaceFile, WorkspaceFileSaveError, workspaceBytesBase64 } from '../src/workspace/save-workspace-file.ts';
-import { documentCommentPrompt } from '../src/workspace/document-comment.ts';
-import { lexMessage, linkedWorkspaceOutputs } from '../src/workspace/output-files.ts';
-import { citationFile, type MessageDirective } from '../src/workspace/message-directives.ts';
+import { saveWorkspaceFile, WorkspaceFileSaveError, workspaceBytesBase64 } from '../packages/web-ui/src/workspace/save-workspace-file.ts';
+import { documentCommentPrompt } from '../packages/web-ui/src/workspace/document-comment.ts';
+import { lexMessage, linkedWorkspaceOutputs } from '../packages/web-ui/src/workspace/output-files.ts';
+import { citationFile, type MessageDirective } from '../packages/web-ui/src/workspace/message-directives.ts';
 import { walkTokens } from 'marked';
 
 test('An explicit editor save binds the exported bytes to the original host, path and revision', async t => {

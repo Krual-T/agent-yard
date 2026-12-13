@@ -15,7 +15,7 @@ import { chromium } from 'playwright-core';
 import type { Browser, Download, FrameLocator, Page } from 'playwright-core';
 import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { networkScopeKey } from '../src/workspace/document-network-model.ts';
+import { networkScopeKey } from '../packages/web-ui/src/workspace/document-network-model.ts';
 
 const root = await mkdtemp('/tmp/yard-file-preview-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data'), files = join(root, 'files');

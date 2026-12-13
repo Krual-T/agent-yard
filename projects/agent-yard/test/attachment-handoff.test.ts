@@ -8,8 +8,8 @@ import { test } from 'node:test';
 import WebSocket, { WebSocketServer } from 'ws';
 import { copyAttachment, handoffAttachments } from '../src/native/attachment-handoff.ts';
 import { createSharedBackendForwarder } from '../src/native/shared-backend.ts';
-import { attachedPrompt, composerInput } from '../src/workspace/composer-input.ts';
-import { referenceTextElements } from '../src/workspace/composer-references.ts';
+import { attachedPrompt, composerInput } from '../packages/web-ui/src/workspace/composer-input.ts';
+import { referenceTextElements } from '../packages/web-ui/src/workspace/composer-references.ts';
 
 test('audio handoff preserves native bytes paths and rebases reference annotations after the envelope changes', async () => {
   const file = { name: '录音.wav', path: 'C:\\Temp\\录音.wav', image: false, audio: true };

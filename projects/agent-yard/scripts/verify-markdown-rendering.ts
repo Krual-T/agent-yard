@@ -8,7 +8,7 @@ import { chromium, type Locator } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
-import { networkScopeKey } from '../src/workspace/document-network-model.ts';
+import { networkScopeKey } from '../packages/web-ui/src/workspace/document-network-model.ts';
 
 const reference = process.argv.includes('--reference');
 const probe = process.argv.includes('--probe');

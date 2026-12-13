@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyTurnItemEvent } from '@agent-yard/agent-core';
-import { connectTurnStream } from '../src/workspace/turn-stream-runtime.ts';
+import { connectTurnStream } from '../packages/web-ui/src/workspace/turn-stream-runtime.ts';
 import { mergeLiveTurns, TurnStream, type WorkspaceTurn } from '@agent-yard/agent-core';
 import { turnChanges } from '@agent-yard/agent-core';
 import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '@agent-yard/protocol';

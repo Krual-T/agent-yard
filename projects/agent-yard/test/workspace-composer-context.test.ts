@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   droppedComposerReference, quoteFileSelection, readComposerWebReferences, readDroppedComposerReference,
   registerComposerWebReference, subscribeComposerWebReferences,
-} from '../src/workspace/composer-context-model.ts';
+} from '../packages/web-ui/src/workspace/composer-context-model.ts';
 
 test('file tree references retain host and directory meaning without becoming uploads', () => {
   const file = { kind: 'file' as const, label: 'notes [draft].md', path: '/repo/notes [draft].md', hostId: 'local' };

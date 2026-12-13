@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contextUsage, goalDuration, goalElapsedSeconds, nextGoalStatus, rateLimitBuckets, rateLimitLabel,
-  readThreadGoal, type ThreadGoal, type ThreadTokenUsage } from '../src/workspace/conversation-metrics.ts';
+  readThreadGoal, type ThreadGoal, type ThreadTokenUsage } from '../packages/web-ui/src/workspace/conversation-metrics.ts';
 
 const goal: ThreadGoal = { threadId: 'fixture', objective: 'Finish the fixture', status: 'active', tokenBudget: 100_000,
   tokensUsed: 12_500, timeUsedSeconds: 70, createdAt: 100, updatedAt: 200 };

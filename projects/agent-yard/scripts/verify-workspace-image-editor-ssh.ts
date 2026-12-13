@@ -17,7 +17,7 @@ import { workspaceThreadRoute, parseWorkspaceThreadRoute } from '../src/native/h
 import { record, type ObjectValue } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { sshArguments } from '../src/native/ssh.ts';
-import { attachedPrompt } from '../src/workspace/composer-input.ts';
+import { attachedPrompt } from '../packages/web-ui/src/workspace/composer-input.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
 

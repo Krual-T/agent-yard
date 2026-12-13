@@ -5,7 +5,7 @@ export type { StartupHost, StartupProject, StartupProjectSelection, StartupSideb
 import { comparePriorityThreads, threadRecency } from './thread-priority.ts';
 import type { PriorityThread } from './thread-priority.ts';
 import { readProjectAppearance, type ProjectAppearance } from './project-appearance.ts';
-import { threadDisplayTitle } from '../workspace/composer-input.ts';
+import { threadDisplayTitle } from '../../packages/web-ui/src/workspace/composer-input.ts';
 
 
 /** Re-sort all loaded pages using the same backend-derived priority as startup. */

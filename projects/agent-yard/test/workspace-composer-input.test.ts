@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { attachedPrompt, composerInput, editablePrompt, promptImages, recoverableQueuedPrompt, skillMentionMarkup,
-  threadDisplayTitle } from '../src/workspace/composer-input.ts';
-import { referenceMarkup, referenceTextElements } from '../src/workspace/composer-references.ts';
+  threadDisplayTitle } from '../packages/web-ui/src/workspace/composer-input.ts';
+import { referenceMarkup, referenceTextElements } from '../packages/web-ui/src/workspace/composer-references.ts';
 
 test('chosen skills reach Codex as native inputs and survive draft and queue text round trips', () => {
   const skill = { name: 'review-code', path: '/project/中文 skills/review (code)/SKILL.md' };

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { iabTabReference } from '../src/browser-reuse/iab-references.ts';
-import { messageLinkTarget } from '../src/workspace/message-link-target.ts';
-import { referenceMarkup, referenceSegments, referenceTextElements } from '../src/workspace/composer-references.ts';
+import { messageLinkTarget } from '../packages/web-ui/src/workspace/message-link-target.ts';
+import { referenceMarkup, referenceSegments, referenceTextElements } from '../packages/web-ui/src/workspace/composer-references.ts';
 
 test('IAB references use real session and tab IDs with the accepted title and URL snapshot', () => {
   const tab = { id: 37, title: '中文 [标签页]🙂 & value', url: 'https://example.test/中文?q=a%26b&part=two#段落', active: true };

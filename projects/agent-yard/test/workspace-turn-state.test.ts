@@ -4,7 +4,7 @@ import type { TurnSummary } from '@agent-yard/protocol';
 import { commandApprovalChoices } from '@agent-yard/agent-core';
 import { applyTurnItemEvent } from '@agent-yard/agent-core';
 import { latestPlanProposal, readHookRun, readTurnPlan, reviewEvent, upsertHookRun } from '@agent-yard/agent-core';
-import { connectTurnStream } from '../src/workspace/turn-stream-runtime.ts';
+import { connectTurnStream } from '../packages/web-ui/src/workspace/turn-stream-runtime.ts';
 import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { turnTimeline } from '@agent-yard/agent-core';
 

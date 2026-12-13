@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { record } from '@agent-yard/protocol';
-import { composerInput } from '../src/workspace/composer-input.ts';
+import { composerInput } from '../packages/web-ui/src/workspace/composer-input.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../test/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/aw-queue-ui-');

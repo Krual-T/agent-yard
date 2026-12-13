@@ -5,8 +5,8 @@ import { release } from 'node:os';
 import { join, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { isRecord } from '@agent-yard/protocol';
-import { attachedPrompt, composerInput } from '../workspace/composer-input.ts';
-import { referenceTextElements } from '../workspace/composer-references.ts';
+import { attachedPrompt, composerInput } from '../../packages/web-ui/src/workspace/composer-input.ts';
+import { referenceTextElements } from '../../packages/web-ui/src/workspace/composer-references.ts';
 import { fileTransferLimit } from './file-limits.ts';
 
 const execute = promisify(execFile);

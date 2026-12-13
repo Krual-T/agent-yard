@@ -11,7 +11,7 @@ import WebSocket from 'ws';
 import { copyAttachment, windowsWslAttachmentStager } from '../src/native/attachment-handoff.ts';
 import { createSharedBackendForwarder } from '../src/native/shared-backend.ts';
 import { record } from '@agent-yard/protocol';
-import { composerInput } from '../src/workspace/composer-input.ts';
+import { composerInput } from '../packages/web-ui/src/workspace/composer-input.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp(join(tmpdir(), 'yard-attachment-cli-'));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { appendDictatedText, DictationSession, dictationSupport, type DictationRecognition,
-  type DictationResult, type DictationResultEvent } from '../src/workspace/dictation-session.ts';
+  type DictationResult, type DictationResultEvent } from '../packages/web-ui/src/workspace/dictation-session.ts';
 
 class Recognition implements DictationRecognition {
   lang = '';

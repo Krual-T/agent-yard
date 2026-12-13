@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { goalDocument, goalMarkdown } from '../src/workspace/goal-editor.ts';
+import { goalDocument, goalMarkdown } from '../packages/web-ui/src/workspace/goal-editor.ts';
 
 test('Goal rich text preserves formatted objectives through Markdown editing', () => {
   const text = '# Goal\n\nFinish **bold** and *italic* with ~~old~~ and `code`.\n\n' +

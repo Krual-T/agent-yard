@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { composerTrigger } from '../src/workspace/composer-trigger.ts';
+import { composerTrigger } from '../packages/web-ui/src/workspace/composer-trigger.ts';
 
 test('composer markers work at the caret after text and Unicode punctuation', () => {
   assert.deepEqual(composerTrigger('$review-code'), { source: 'dollar', query: 'review-code', from: 0 });

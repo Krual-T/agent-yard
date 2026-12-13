@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { composerReferences, referenceFromPath, referenceMarkup, referenceSegments, referenceTextElements,
-  type ComposerReference } from '../src/workspace/composer-references.ts';
-import { messageLinkTarget } from '../src/workspace/message-link-target.ts';
+  type ComposerReference } from '../packages/web-ui/src/workspace/composer-references.ts';
+import { messageLinkTarget } from '../packages/web-ui/src/workspace/message-link-target.ts';
 
 test('explicit references retain Chinese paths, labels, line selections and remote conversation identity', () => {
   const file: ComposerReference = { kind: 'file', label: '中文 [计划] (v2).md', path: '/project/中文 空格/100% #?.md:27' };

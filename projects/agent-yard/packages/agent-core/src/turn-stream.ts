@@ -89,7 +89,7 @@ export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: re
     if (position < 0) continue;
     const [observed] = ordered.splice(position, 1);
     const before = ordered.findIndex(turn => turn.id === admission.hookAdmissionBeforeTurnId);
-    // A historical admission belongs to its window, not after newer work.
+    // A historical admission belongs to its original position, not after newer work.
     if (before >= 0) ordered.splice(before, 0, observed!);
   }
   return ordered;

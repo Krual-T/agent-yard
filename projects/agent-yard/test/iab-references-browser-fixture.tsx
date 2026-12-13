@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { IabBrowserPanel } from '../src/browser-reuse/iab-panel.tsx';
 import type { IabPanelRequest, IabPanelState } from '../src/browser-reuse/iab-protocol.ts';
-import { ScopedComposerContext, useComposerWebReferences } from '../src/workspace/composer-context.tsx';
-import { readComposerWebReferences } from '../src/workspace/composer-context-model.ts';
-import type { ComposerReference } from '../src/workspace/composer-references.ts';
+import { ScopedComposerContext, useComposerWebReferences } from '../packages/web-ui/src/workspace/composer-context.tsx';
+import { readComposerWebReferences } from '../packages/web-ui/src/workspace/composer-context-model.ts';
+import type { ComposerReference } from '../packages/web-ui/src/workspace/composer-references.ts';
 
 const sessions = new Map<string, IabPanelState>([
   ['fixture-session', { tabs: [

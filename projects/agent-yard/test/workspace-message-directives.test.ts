@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { walkTokens, type Tokens } from 'marked';
-import { citationFile, hiddenMessageDirectives, type MessageDirective } from '../src/workspace/message-directives.ts';
-import { lexMessage, linkedWorkspaceOutputs } from '../src/workspace/output-files.ts';
-import { messageLinkTarget } from '../src/workspace/message-link-target.ts';
-import { fileFromLink } from '../src/workspace/output-types.ts';
+import { citationFile, hiddenMessageDirectives, type MessageDirective } from '../packages/web-ui/src/workspace/message-directives.ts';
+import { lexMessage, linkedWorkspaceOutputs } from '../packages/web-ui/src/workspace/output-files.ts';
+import { messageLinkTarget } from '../packages/web-ui/src/workspace/message-link-target.ts';
+import { fileFromLink } from '../packages/web-ui/src/workspace/output-types.ts';
 import { agentItem, fixtureTurn } from './fake-codex.ts';
 
 function directives(text: string) {

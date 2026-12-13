@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { composerInput } from '../src/workspace/composer-input.ts';
+import { composerInput } from '../packages/web-ui/src/workspace/composer-input.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 
 const reference = process.argv.includes('--reference');

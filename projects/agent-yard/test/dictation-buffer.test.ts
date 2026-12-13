@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createDictationBuffer } from '../src/workspace/dictation-buffer.ts';
-import { appendDictatedText } from '../src/workspace/dictation-session.ts';
+import { createDictationBuffer } from '../packages/web-ui/src/workspace/dictation-buffer.ts';
+import { appendDictatedText } from '../packages/web-ui/src/workspace/dictation-session.ts';
 
 const editor = () => ({ dom: new EventTarget(), composing: false, isDestroyed: false });
 

@@ -1,4 +1,4 @@
-import type { ComposerReference } from '../workspace/composer-references.ts';
+import type { ComposerReference } from '../../packages/web-ui/src/workspace/composer-references.ts';
 import type { IabPanelState } from './iab-protocol.ts';
 
 /** browserId names the session in Browser discovery metadata, not its `iab` selector. */

@@ -35,12 +35,12 @@ const packed = JSON.parse(execFileSync('npm', ['pack', './.local/chrome-client',
 await rename(new URL('../.local/' + packed[0].filename, import.meta.url), new URL('../.local/chrome-client.tgz', import.meta.url));
 const workspaceChunks = await build({
   absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: {
-    'output-files': 'src/workspace/output-files.ts',
-    'terminal-runtime': 'src/workspace/terminal-runtime.ts',
-    'document-network-worker': 'src/workspace/document-network-worker.ts',
-    'markdown-file-worker': 'src/workspace/markdown-file-worker.ts',
-    'native-file-tree': 'src/workspace/native-file-tree-runtime.ts',
-    'feishu-week': 'src/workspace/feishu-week-runtime.ts',
+    'output-files': 'packages/web-ui/src/workspace/output-files.ts',
+    'terminal-runtime': 'packages/web-ui/src/workspace/terminal-runtime.ts',
+    'document-network-worker': 'packages/web-ui/src/workspace/document-network-worker.ts',
+    'markdown-file-worker': 'packages/web-ui/src/workspace/markdown-file-worker.ts',
+    'native-file-tree': 'packages/web-ui/src/workspace/native-file-tree-runtime.ts',
+    'feishu-week': 'packages/web-ui/src/workspace/feishu-week-runtime.ts',
   }, outdir: '.local/source-chunks',
   entryNames: '[name]-[hash]', metafile: true, bundle: true, format: 'esm', target: ['safari17', 'chrome120'],
   minify: true, logLevel: 'info',
@@ -49,8 +49,8 @@ const workspaceChunks = await build({
 // then fetch just the renderer for the diagram type it was asked to draw.
 const markdownChunks = await build({
   absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: {
-    'code-highlight': 'src/workspace/code-highlighter.ts',
-    'mermaid': 'src/workspace/mermaid-renderer.ts',
+    'code-highlight': 'packages/web-ui/src/workspace/code-highlighter.ts',
+    'mermaid': 'packages/web-ui/src/workspace/mermaid-renderer.ts',
     'katex': 'katex',
     'katex-style': 'katex/dist/katex.min.css',
   }, outdir: '.local/source-markdown',
@@ -80,17 +80,17 @@ function markdownEntry(name: string) {
   if (!path) throw new Error('Missing Markdown build entry: ' + name);
   return path.slice('.local'.length);
 }
-const terminalEntry = workspaceEntry('src/workspace/terminal-runtime.ts');
+const terminalEntry = workspaceEntry('packages/web-ui/src/workspace/terminal-runtime.ts');
 await build({
-  absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: ['src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
+  absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: ['packages/web-ui/src/workspace/entry.tsx'], outfile: '.local/source-workspace.js',
   bundle: true, format: 'esm', target: ['safari17', 'chrome120'], minify: true, logLevel: 'info',
   external: ['/source-chunks/*', '/source-markdown/*'],
-  define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('src/workspace/output-files.ts').js),
+  define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('packages/web-ui/src/workspace/output-files.ts').js),
     __yardTerminalUrl: JSON.stringify(terminalEntry.js), __yardTerminalCss: JSON.stringify(terminalEntry.css),
-    __yardDocumentNetworkWorkerUrl: JSON.stringify(workspaceEntry('src/workspace/document-network-worker.ts').js),
-    __yardMarkdownFileWorkerUrl: JSON.stringify(workspaceEntry('src/workspace/markdown-file-worker.ts').js),
-    __yardFileTreeUrl: JSON.stringify(workspaceEntry('src/workspace/native-file-tree-runtime.ts').js),
-    __yardFeishuWeekUrl: JSON.stringify(workspaceEntry('src/workspace/feishu-week-runtime.ts').js),
+    __yardDocumentNetworkWorkerUrl: JSON.stringify(workspaceEntry('packages/web-ui/src/workspace/document-network-worker.ts').js),
+    __yardMarkdownFileWorkerUrl: JSON.stringify(workspaceEntry('packages/web-ui/src/workspace/markdown-file-worker.ts').js),
+    __yardFileTreeUrl: JSON.stringify(workspaceEntry('packages/web-ui/src/workspace/native-file-tree-runtime.ts').js),
+    __yardFeishuWeekUrl: JSON.stringify(workspaceEntry('packages/web-ui/src/workspace/feishu-week-runtime.ts').js),
     __yardCodeHighlighterUrl: JSON.stringify(markdownEntry('code-highlight')),
     __yardMermaidUrl: JSON.stringify(markdownEntry('mermaid')),
     __yardKatexUrl: JSON.stringify(markdownEntry('katex')),

@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import type { ThreadResponse } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { referenceTextElements } from '../src/workspace/composer-references.ts';
+import { referenceTextElements } from '../packages/web-ui/src/workspace/composer-references.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-composer-references-'), codexHome = join(root, 'codex'), dataDir = join(root, 'data');

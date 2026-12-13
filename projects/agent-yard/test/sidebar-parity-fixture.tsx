@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserSidebarSections } from '../src/native/browser-sidebar-sections.ts';
 import type { StartupSidebar } from '../src/native/startup-sidebar.ts';
 import type { HostMessage } from '@agent-yard/protocol';
-import '../src/workspace/workspace.css';
-import '../src/workspace/activity-style.css';
+import '../packages/web-ui/src/workspace/workspace.css';
+import '../packages/web-ui/src/workspace/activity-style.css';
 
 async function hostCommand(endpoint: string, params: Record<string, unknown>) {
   const response = await fetch('/host', { method: 'POST', body: JSON.stringify({ endpoint, params }) });
@@ -45,7 +45,7 @@ Object.assign(window, {
 });
 
 const [{ Sidebar }, { ArchiveConfirmation }, host] = await Promise.all([
-  import('../src/workspace/sidebar.tsx'), import('../src/workspace/sidebar-thread-menu.tsx'), import('../src/workspace/host.ts'),
+  import('../packages/web-ui/src/workspace/sidebar.tsx'), import('../packages/web-ui/src/workspace/sidebar-thread-menu.tsx'), import('../packages/web-ui/src/workspace/host.ts'),
 ]);
 
 function Fixture() {

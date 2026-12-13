@@ -11,8 +11,8 @@ import { CodexConnection } from '../lib/codex.ts';
 import type { ThreadResponse } from '@agent-yard/protocol';
 import { deepseekModels } from '../src/native/deepseek-models.ts';
 import { record } from '@agent-yard/protocol';
-import { attachedPrompt, composerInput } from '../src/workspace/composer-input.ts';
-import { referenceMarkup } from '../src/workspace/composer-references.ts';
+import { attachedPrompt, composerInput } from '../packages/web-ui/src/workspace/composer-input.ts';
+import { referenceMarkup } from '../packages/web-ui/src/workspace/composer-references.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
 type Observation = { texts: string[]; audio: { mime: string; bytes: Buffer }[] };

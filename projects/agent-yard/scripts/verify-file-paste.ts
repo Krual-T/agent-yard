@@ -19,7 +19,7 @@ import { record } from '@agent-yard/protocol';
 import type { ObjectValue } from '@agent-yard/protocol';
 import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
 import { fileTransferLimit } from '../src/native/file-limits.ts';
-import { attachedPrompt } from '../src/workspace/composer-input.ts';
+import { attachedPrompt } from '../packages/web-ui/src/workspace/composer-input.ts';
 
 const root = await mkdtemp('/tmp/yard-paste-'), dataDir = join(root, 'data');
 const pastedTextOnly = process.argv.includes('--pasted-text-only');

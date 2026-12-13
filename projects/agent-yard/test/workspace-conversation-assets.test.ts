@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
-import { ConversationAssets } from '../src/workspace/conversation-assets.ts';
-import { linkedWorkspaceOutputs } from '../src/workspace/output-files.ts';
-import { composerInput } from '../src/workspace/composer-input.ts';
+import { ConversationAssets } from '../packages/web-ui/src/workspace/conversation-assets.ts';
+import { linkedWorkspaceOutputs } from '../packages/web-ui/src/workspace/output-files.ts';
+import { composerInput } from '../packages/web-ui/src/workspace/composer-input.ts';
 
 const turn = (id: string, items: ThreadItemSummary[] = [], itemsView = 'summary'): TurnSummary => ({ id, status: 'completed', items, itemsView });
 const answer = (name: string): ThreadItemSummary => ({ id: 'answer-' + name, type: 'agentMessage', text: `[${name}](./${name})` });

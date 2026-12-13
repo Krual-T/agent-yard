@@ -5,8 +5,8 @@ import { CodexConnection } from '../lib/codex.ts';
 import { BrowserSidebarSections } from '../src/native/browser-sidebar-sections.ts';
 import { createBackendSidebarState } from '../src/native/backend-sidebar-state.ts';
 import { sidebarActivity, startupSidebar, visibleSidebarThreads } from '../src/native/startup-sidebar.ts';
-import { chatItemKey, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../src/workspace/sidebar-preferences.ts';
-import { loadSidebarSectionThreads } from '../src/workspace/sidebar-section-threads.ts';
+import { chatItemKey, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../packages/web-ui/src/workspace/sidebar-preferences.ts';
+import { loadSidebarSectionThreads } from '../packages/web-ui/src/workspace/sidebar-section-threads.ts';
 import { createFakeCodex, fixtureThread } from './fake-codex.ts';
 import type { ThreadSummary } from '@agent-yard/protocol';
 

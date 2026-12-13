@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { extractGeneratedImages, generatedImageId, imageCommentPrompt, imageEditPrompt,
-  type EditableImage, type ImageEditAction } from '../src/workspace/image-edit-model.ts';
+  type EditableImage, type ImageEditAction } from '../packages/web-ui/src/workspace/image-edit-model.ts';
 
 const first: EditableImage = { id: 'image-1', image: { path: '/fixture/first.png', name: 'first.png' }, label: 'Generated image 1' };
 const second: EditableImage = { id: 'image-2', image: { url: 'data:image/png;base64,aW1hZ2U=', name: 'second.png' }, label: 'Generated image 2' };

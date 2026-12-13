@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
-import { composerReferenceMime } from '../src/workspace/composer-context-model.ts';
+import { composerReferenceMime } from '../packages/web-ui/src/workspace/composer-context-model.ts';
 
 const reference = process.argv.includes('--reference');
 const output = resolve(process.env.YARD_DIRECT_EDIT_EVIDENCE ?? '.local/direct-edit', reference ? 'reference' : 'yard');

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { connectDocuments, networkConnections, networkDocument, networkNeighborhood, networkScopeDirectory, networkScopeKey, scanDocumentNetwork } from '../src/workspace/document-network-model.ts';
-import { networkSimulation } from '../src/workspace/document-network-layout.ts';
-import { networkLabels } from '../src/workspace/document-network-geometry.ts';
+import { connectDocuments, networkConnections, networkDocument, networkNeighborhood, networkScopeDirectory, networkScopeKey, scanDocumentNetwork } from '../packages/web-ui/src/workspace/document-network-model.ts';
+import { networkSimulation } from '../packages/web-ui/src/workspace/document-network-layout.ts';
+import { networkLabels } from '../packages/web-ui/src/workspace/document-network-geometry.ts';
 
 test('Document relationships use Markdown, reference links, aliases, double links and optional nested properties without a wiki directory', () => {
   const root = '/project/notes';

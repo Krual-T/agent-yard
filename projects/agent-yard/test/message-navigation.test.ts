@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TurnSummary } from '@agent-yard/protocol';
-import { MessageNavigationHistory, messageNavigationHistory, NavigationTargetChanged, messageMarkers, messageNavigationId, turnMessageMarkers } from '../src/workspace/message-navigation-history.ts';
+import { MessageNavigationHistory, messageNavigationHistory, NavigationTargetChanged, messageMarkers, messageNavigationId, turnMessageMarkers } from '../packages/web-ui/src/workspace/message-navigation-history.ts';
 import { agentItem, fixtureTurn } from './fake-codex.ts';
 
 const user = (id: string, text = id) => ({ id, type: 'userMessage', content: [{ type: 'text', text }] });

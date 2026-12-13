@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fileType, textFileLanguage } from '../src/workspace/file-type.ts';
-import { outputPreview } from '../src/workspace/output-types.ts';
-import { findTextMatches, sourceLine } from '../src/workspace/text-file-model.ts';
+import { fileType, textFileLanguage } from '../packages/web-ui/src/workspace/file-type.ts';
+import { outputPreview } from '../packages/web-ui/src/workspace/output-types.ts';
+import { findTextMatches, sourceLine } from '../packages/web-ui/src/workspace/text-file-model.ts';
 
 test('Workspace, attachment and output dispatch agree on tabular, notebook and conventional source files', () => {
   for (const name of ['data.CSV', 'data.tsv', 'book.XLSM']) {

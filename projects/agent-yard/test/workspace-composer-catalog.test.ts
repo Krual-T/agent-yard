@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { composerAppChoices, composerFileChoices, composerResourceChoices, composerThreadChoices } from '../src/workspace/composer-catalog.ts';
-import { messageLinkTarget } from '../src/workspace/message-link-target.ts';
+import { composerAppChoices, composerFileChoices, composerResourceChoices, composerThreadChoices } from '../packages/web-ui/src/workspace/composer-catalog.ts';
+import { messageLinkTarget } from '../packages/web-ui/src/workspace/message-link-target.ts';
 
 test('reference discovery reads all app/resource pages on the selected thread and keeps URI encoding intact', async () => {
   const calls: { method: string; params: Record<string, unknown> }[] = [];

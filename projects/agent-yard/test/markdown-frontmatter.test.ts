@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitMarkdownFrontmatter } from '../src/workspace/markdown-frontmatter.ts';
+import { splitMarkdownFrontmatter } from '../packages/web-ui/src/workspace/markdown-frontmatter.ts';
 
 test('File frontmatter separates YAML mappings from Markdown with nested and multiline values intact', () => {
   const { body, metadata } = splitMarkdownFrontmatter('---\ntitle: "A: report"\ntags: [one, two]\ndraft: false\n'

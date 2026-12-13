@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TurnSummary } from '@agent-yard/protocol';
-import { conversationScope, PendingMessages, withPendingMessages } from '../src/workspace/pending-messages.ts';
+import { conversationScope, PendingMessages, withPendingMessages } from '../packages/web-ui/src/workspace/pending-messages.ts';
 
 const turn: TurnSummary = { id: 'active', status: 'inProgress', itemsView: 'full', items: [
   { id: 'first', type: 'userMessage', content: [] },

@@ -156,17 +156,7 @@ export async function createNativeWorkbench(options: Options = {}) {
   // megabytes on each reload while a changed capture gets a different tag.
   const snapshotTag = snapshotBody ? 'W/"' + createHash('sha256').update(snapshotBody).digest('base64url') + '"' : null;
   const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
-  const sourceHtml = withVisualFeedback([
-    '<!doctype html><html lang="' + defaultAppLocale + '"><head><meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent Yard</title>',
-    '<meta name="yard-source-workspace" content="true">',
-    '<script type="application/json" data-yard-sidebar-bootstrap>{}</script>',
-    // Start the independent host connection while the browser fetches CSS.
-    '<style>@layer theme, base, components, utilities;</style>',
-    '<link rel="stylesheet" href="/source-workspace.css">',
-    '<script type="module" src="/source-workspace.js"></script>',
-    '</head><body><div id="root"></div></body></html>',
-  ].join(''));
+  let sourceHtml: string;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
   const feishuConfiguration = options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment();
@@ -227,6 +217,37 @@ export async function createNativeWorkbench(options: Options = {}) {
     }]));
     globals['yard-legacy-catalog-imported'] = true;
   }
+  const bootstrapRoots = Object.values(record(globals['local-projects'])).flatMap(value => {
+    const paths = record(value).rootPaths;
+    return Array.isArray(paths) ? paths.filter((path): path is string => typeof path === 'string') : [];
+  });
+  const bootstrap = {
+    catalogEntries: catalog.projects.map(project => ({ path: project.remotePath, name: project.label })),
+    globalStateEntries: ['local-projects', 'remote-projects', 'selected-project', 'selected-remote-host-id',
+      'sidebar-project-thread-orders', 'thread-project-assignments', 'projectless-thread-ids',
+      'thread-projectless-output-directories', 'thread-workspace-root-hints', 'pinned-thread-ids',
+      'remote-connection-auto-connect-by-host-id', 'codex-managed-remote-connections']
+      .map(key => ({ key, value: globals[key] })),
+    workspaceRootOptions: { roots: bootstrapRoots, canonicalPathByRoot: Object.fromEntries(bootstrapRoots.map(path => [path, path])) },
+    projectlessWorkspaceRoot: { workspaceRoot: join(dataDir, 'workspaces') },
+  };
+  const bootstrapPlaceholder = '__YARD_SIDEBAR_BOOTSTRAP__';
+  const encodeBootstrap = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
+  function currentSidebarBootstrap() {
+    const pins = sidebar.cachedSectionSnapshot('local').pinnedThreadIds;
+    return { ...bootstrap, globalStateEntries: bootstrap.globalStateEntries.map(entry => entry.key === 'pinned-thread-ids' ? { ...entry, value: pins } : entry) };
+  }
+  sourceHtml = withVisualFeedback([
+    '<!doctype html><html lang="' + defaultAppLocale + '"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent Yard</title>',
+    '<meta name="yard-source-workspace" content="true">',
+    '<script type="application/json" data-yard-sidebar-bootstrap>' + bootstrapPlaceholder + '</script>',
+    // Start the independent host connection while the browser fetches CSS.
+    '<style>@layer theme, base, components, utilities;</style>',
+    '<link rel="stylesheet" href="/source-workspace.css">',
+    '<script type="module" src="/source-workspace.js"></script>',
+    '</head><body><div id="root"></div></body></html>',
+  ].join(''));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
   const terminals = new Map<WebSocket, TerminalHost>();
   const browsers = new Map<WebSocket, ChromePanelRouter>();
@@ -697,7 +718,9 @@ export async function createNativeWorkbench(options: Options = {}) {
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
         const route = initialWorkspaceRoute(null, url.search, path);
-        const html = sourceHtml.replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">');
+        const html = sourceHtml
+          .replace(bootstrapPlaceholder, encodeBootstrap(currentSidebarBootstrap()))
+          .replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">');
         if (!html) { response.writeHead(404); response.end(); return; }
         response.writeHead(200, { 'Content-Type': mime['.html'] });
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
@@ -746,17 +769,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     clients.set(client, connections);
     // Seed the pinned renderer's existing query-cache bootstrap before its
     // modules mount, avoiding a separate request/update for each sidebar key.
-    send(client, { type: 'yard-sidebar-bootstrap', value: {
-      catalogEntries: [],
-      globalStateEntries: ['local-projects', 'remote-projects', 'selected-project', 'selected-remote-host-id',
-        'sidebar-project-thread-orders', 'thread-project-assignments', 'projectless-thread-ids',
-        'thread-projectless-output-directories', 'thread-workspace-root-hints', 'pinned-thread-ids',
-        'remote-connection-auto-connect-by-host-id', 'codex-managed-remote-connections']
-        .map(key => ({ key, value: globals[key] })),
-      workspaceRootOptions: { roots: projectRoots(),
-        canonicalPathByRoot: Object.fromEntries(projectRoots().map(path => [path, path])) },
-      projectlessWorkspaceRoot: { workspaceRoot: join(dataDir, 'workspaces') },
-    } });
+    send(client, { type: 'yard-sidebar-bootstrap', value: currentSidebarBootstrap() });
     const address = server.address() as import('node:net').AddressInfo;
     const browser = new ChromePanelRouter(chromeConnection, chromeClients, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
     browsers.set(client, browser);

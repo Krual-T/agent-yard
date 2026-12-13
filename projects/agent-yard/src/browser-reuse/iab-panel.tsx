@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageSquarePlus } from 'lucide-react';
-import { registerComposerWebReference, useComposerContext } from '../workspace/composer-context.tsx';
+import { registerComposerWebReference, useComposerContext } from '../../packages/web-ui/src/workspace/composer-context.tsx';
 import type { IabPanelRequest, IabPanelState } from './iab-protocol.ts';
 import { iabTabReference } from './iab-references.ts';
 

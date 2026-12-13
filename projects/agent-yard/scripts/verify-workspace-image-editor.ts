@@ -8,8 +8,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
 import type { ThreadItemSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { attachedPrompt } from '../src/workspace/composer-input.ts';
-import { attachmentUrl } from '../src/workspace/output-types.ts';
+import { attachedPrompt } from '../packages/web-ui/src/workspace/composer-input.ts';
+import { attachmentUrl } from '../packages/web-ui/src/workspace/output-types.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
 

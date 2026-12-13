@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { latestReasoningHeading, lexMessage, linkedWorkspaceOutputs } from '../src/workspace/output-files.ts';
-import { attachmentOutput, outputFromLink } from '../src/workspace/output-types.ts';
+import { latestReasoningHeading, lexMessage, linkedWorkspaceOutputs } from '../packages/web-ui/src/workspace/output-files.ts';
+import { attachmentOutput, outputFromLink } from '../packages/web-ui/src/workspace/output-types.ts';
 import { fixtureTurn } from './fake-codex.ts';
 import { walkTokens, type Tokens } from 'marked';
 

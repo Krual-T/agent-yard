@@ -13,7 +13,7 @@ import { record } from '@agent-yard/protocol';
 import { deepseekModels } from '../src/native/deepseek-models.ts';
 import { savedSidechatInstructions } from '../src/native/browser-sidechat-threads.ts';
 import type { SidebarProject } from '../src/native/backend-sidebar-state.ts';
-import { composerInput } from '../src/workspace/composer-input.ts';
+import { composerInput } from '../packages/web-ui/src/workspace/composer-input.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 import { appDetails, appResource, appResult, appTools, appUri } from './mcp-app-fixture.ts';
 

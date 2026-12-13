@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { highlightCode } from '../src/workspace/code-highlighter.ts';
+import { highlightCode } from '../packages/web-ui/src/workspace/code-highlighter.ts';
 
 test('standalone highlighter retains supported languages and aliases', () => {
   assert.match(highlightCode('const answer = 42;', ' TS ').html, /hljs-keyword">const<.*hljs-number">42</);

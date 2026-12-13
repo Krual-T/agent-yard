@@ -4,13 +4,13 @@ import { createRoot } from 'react-dom/client';
 import { Schema } from 'prosemirror-model';
 import { EditorState, Selection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { appendDictatedText, DictationButton } from '../src/workspace/dictation.tsx';
-import { createDictationBuffer } from '../src/workspace/dictation-buffer.ts';
-import { InputRequestCard } from '../src/workspace/turn-input.tsx';
-import { AsyncQuestionPanel, AsyncQuestionsProvider } from '../src/workspace/async-questions.tsx';
-import type { DictationRecognition, DictationResultEvent } from '../src/workspace/dictation-session.ts';
+import { appendDictatedText, DictationButton } from '../packages/web-ui/src/workspace/dictation.tsx';
+import { createDictationBuffer } from '../packages/web-ui/src/workspace/dictation-buffer.ts';
+import { InputRequestCard } from '../packages/web-ui/src/workspace/turn-input.tsx';
+import { AsyncQuestionPanel, AsyncQuestionsProvider } from '../packages/web-ui/src/workspace/async-questions.tsx';
+import type { DictationRecognition, DictationResultEvent } from '../packages/web-ui/src/workspace/dictation-session.ts';
 import type { TurnSummary } from '@agent-yard/protocol';
-import '../src/workspace/workspace.css';
+import '../packages/web-ui/src/workspace/workspace.css';
 
 class Recognition implements DictationRecognition {
   lang = ''; continuous = false; interimResults = false;

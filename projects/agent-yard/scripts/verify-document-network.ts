@@ -8,8 +8,8 @@ import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 import { fileDaemonFixture } from '../test/file-daemon-fixture.ts';
-import { scanDocumentNetwork } from '../src/workspace/document-network-model.ts';
-import type { NetworkLayoutRequest } from '../src/workspace/document-network-layout.ts';
+import { scanDocumentNetwork } from '../packages/web-ui/src/workspace/document-network-model.ts';
+import type { NetworkLayoutRequest } from '../packages/web-ui/src/workspace/document-network-layout.ts';
 
 type Circle = { x: number; y: number; radius: number };
 type Label = { x: number; y: number; width: number; height: number };

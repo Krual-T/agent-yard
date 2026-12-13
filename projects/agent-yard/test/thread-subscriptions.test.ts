@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
-import { ThreadSubscriptions } from '../src/workspace/thread-subscriptions.ts';
+import { ThreadSubscriptions } from '../packages/web-ui/src/workspace/thread-subscriptions.ts';
 
 const ttl = 3 * 60 * 60 * 1000;
 function gate<T>() {
