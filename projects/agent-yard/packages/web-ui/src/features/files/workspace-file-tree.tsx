@@ -99,16 +99,21 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
     return () => { active = false; model.current = undefined; unsubscribe?.(); tree?.cleanUp(); target.replaceChildren(); };
   }, [attempt]);
   useEffect(() => {
-    if (!ready || !model.current) return;
     expanded.current = [...new Set([...expanded.current, ...revealFolders])];
+  }, [revealFolders]);
+  useEffect(() => {
+    if (!ready || !model.current) return;
     model.current.resetPaths(paths, { initialExpandedPaths: expanded.current });
   }, [paths, revealFolders, ready]);
+  const revealed = useRef<string | undefined>(undefined);
   useEffect(() => {
     const tree = model.current;
     if (!ready || !tree) return;
     for (const path of tree.getSelectedPaths()) if (path !== selectedPath) tree.getItem(path)?.deselect();
-    if (selectedPath && tree.getItem(selectedPath)) {
-      tree.getItem(selectedPath)?.select();
+    if (!selectedPath || !tree.getItem(selectedPath)) { revealed.current = undefined; return; }
+    if (!tree.getSelectedPaths().includes(selectedPath)) tree.getItem(selectedPath)?.select();
+    if (revealed.current !== selectedPath) {
+      revealed.current = selectedPath;
       tree.scrollToPath(selectedPath, { offset: 'nearest' });
     }
   }, [selectedPath, paths, ready]);

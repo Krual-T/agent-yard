@@ -19,18 +19,31 @@
 .yard-source-activity-summary[data-grouped] .yard-source-activity-caret { opacity: 1; }
 .yard-source-activity-summary:focus-visible { box-shadow: inset 0 0 0 2px var(--color-ring); outline: none; }
 .yard-source-thinking, .yard-source-reasoning-title { color: color-mix(in oklab, var(--color-text) 60%, transparent); line-height: 1.5; }
-.yard-activity-shimmer { display: inline-block; vertical-align: top; }
+.yard-activity-shimmer {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  color: color-mix(in srgb, var(--color-text-tertiary) 55%, transparent);
+}
+.yard-source-activity-summary[data-activity-status="running"] .yard-activity-shimmer { color: inherit; }
+.yard-source-activity-summary:is(:hover, :focus-visible) .yard-activity-shimmer { color: inherit; }
+/* A double-width gradient lets background-position travel from -50% to
+   +125% of the label. Clip a single text run so ellipsis and speech agree. */
 .yard-activity-shimmer-sweeping {
-  background-image: linear-gradient(110deg, currentColor 38%, var(--color-text-primary) 50%, currentColor 62%);
-  background-size: 300% 100%;
+  background-color: currentColor;
+  background-image: linear-gradient(90deg, transparent, #ffffffbf 10% 15%, transparent 25%);
+  background-size: 200% 100%;
   background-repeat: no-repeat;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: yard-activity-sweep 1s ease-in-out both;
+  animation: yard-activity-sweep 1s steps(48, end) both;
 }
 @keyframes yard-activity-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: 0 0; }
+  from { background-position: 50% 0; }
+  to { background-position: -125% 0; }
+}
+@media (forced-colors: active) {
+  .yard-activity-shimmer-sweeping { animation: none; -webkit-text-fill-color: currentColor; }
 }
 .yard-source-turn[data-turn-status] .yard-source-turn-activity-toggle[aria-expanded] { color: var(--color-text-tertiary); }
 .yard-source-turn[data-turn-status] .yard-source-turn-activity-toggle:is(:hover, :focus-visible) { color: var(--color-text-primary); }

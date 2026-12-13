@@ -37,8 +37,7 @@ function activityLabel(turn: TurnSummary) {
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
 }
 
-const elapsedUnits = [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]] as const;
-const elapsedFormats = new Map<string, Intl.NumberFormat>();
+const elapsedUnits = [['d', 86400], ['h', 3600], ['m', 60], ['s', 1]] as const;
 function WorkingLabel({ startedAt }: { startedAt: number }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -59,19 +58,12 @@ function WorkingLabel({ startedAt }: { startedAt: number }) {
   }, []);
   let seconds = Math.floor(now / 1000 - startedAt);
   if (seconds < 1) return 'Working';
-  const locale = document.documentElement.lang || 'en';
   const parts: string[] = [];
   for (const [unit, scale] of elapsedUnits) {
     const count = Math.floor(seconds / scale);
     if (!count) continue;
     seconds %= scale;
-    const key = locale + ':' + unit;
-    let formatter = elapsedFormats.get(key);
-    if (!formatter) {
-      formatter = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow' });
-      elapsedFormats.set(key, formatter);
-    }
-    parts.push(formatter.format(count));
+    parts.push(count + unit);
   }
   return 'Working for ' + parts.join(' ');
 }
@@ -195,7 +187,7 @@ function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHea
         icon: <WorkspaceIcon name="toolFind" />, status };
     }
     return { title: verb + item.command, openTitle: verb + 'command',
-      icon: <WorkspaceIcon name={status === 'interrupted' ? 'toolStop' : 'project:terminal'} />, status };
+      icon: <WorkspaceIcon name={status === 'interrupted' ? 'toolStop' : 'toolCommand'} />, status };
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -469,7 +461,7 @@ function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
       item.commandActions.some(action => ['read', 'listFiles', 'search'].includes(String(record(action).type))))
     : ran ? items.find(item => item.type === 'commandExecution')
     : searched ? items.find(item => item.type === 'webSearch') : undefined;
-  return { title: sentence(labels.join(', ') || 'used tools'), icon: iconItem && toolHeading(iconItem).icon };
+  return { title: sentence(labels.join(', ') || 'used tools'), icon: read && !edited && !providers.size ? <WorkspaceIcon name="toolRead" /> : iconItem && toolHeading(iconItem).icon };
 }
 
 export function TurnActivity({ stream, turn, range, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,

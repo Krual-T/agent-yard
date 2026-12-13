@@ -95,7 +95,22 @@ try {
           await thinking.first().waitFor();
           await thinking.first().scrollIntoViewIfNeeded();
           assert.ok((await thinking.allTextContents()).every(text => text === 'Thinking'));
-          await page.waitForFunction(() => !!document.querySelector('.yard-activity-shimmer-sweeping'));
+          const sweep = await page.waitForFunction(() => {
+            const label = document.querySelector('.yard-activity-shimmer-sweeping');
+            if (!label) return;
+            const style = getComputedStyle(label);
+            return [style.animationDuration, style.animationTimingFunction, style.backgroundSize, style.backgroundImage, style.color];
+          });
+          const sample = await sweep.jsonValue();
+          assert.ok(sample);
+          const [duration, timing, size, gradient, base] = sample;
+          assert.deepEqual([duration, timing, size], ['1s', 'steps(48)', '200% 100%']);
+          assert.match(gradient!, /90deg.*255, 255, 255, 0.75/);
+          console.log(theme, { base, gradient });
+          const controls = await page.locator('.yard-source-header-actions, .yard-source-terminal-toggle, .yard-source-right-controls button')
+            .evaluateAll(buttons => buttons.map(button => ({ x: button.getBoundingClientRect().x,
+              icon: button.querySelector('svg')?.getAttribute('data-yard-icon') })).sort((a, b) => a.x - b.x));
+          assert.deepEqual(controls.map(button => button.icon), ['more', 'summary', 'dock', 'sidebarClosed']);
           await page.locator('.katex').waitFor();
           await page.evaluate(() => document.fonts.ready);
           assert.ok(fonts.size > 0, 'No KaTeX fonts fetched');

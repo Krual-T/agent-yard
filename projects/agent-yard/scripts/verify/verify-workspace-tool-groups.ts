@@ -621,6 +621,9 @@ async function verifyTimeline(url: string) {
     notify('item/started', { item: { ...command, status: 'inProgress', exitCode: null, aggregatedOutput: null }, startedAtMs: Date.now() });
     const running = transcript.getByRole('button', { name: 'Running fixture-typecheck', exact: true }).first();
     await running.waitFor();
+    assert.equal(await running.locator('svg').first().getAttribute('data-yard-icon'), 'toolCommand');
+    assert.equal(await running.evaluate(row => getComputedStyle(row.querySelector('svg')!).color ===
+      getComputedStyle(row.querySelector('.yard-activity-shimmer')!).color), true);
     await surface('command-live');
     if (!narrow) {
       await running.hover();
@@ -632,6 +635,7 @@ async function verifyTimeline(url: string) {
     await transcript.getByText('The first two checks finished.', { exact: true }).waitFor();
     const group = transcript.getByRole('button', { name: /^Read files,?\s*ran a command$/i });
     await group.waitFor();
+    assert.equal(await group.locator('svg').first().getAttribute('data-yard-icon'), 'toolRead');
     await surface('read-run-group');
     if (await group.getAttribute('aria-expanded') !== 'true') await group.click();
     await transcript.getByText(/Read README.md/).first().waitFor();
@@ -1120,7 +1124,7 @@ async function verifyTimeline(url: string) {
     const thinking = transcript.getByRole('button', { name: 'Thinking', exact: true });
     await thinking.waitFor();
     assert.equal(await thinking.getAttribute('aria-expanded'), 'true');
-    await transcript.getByRole('button', { name: /^Working for \d+秒$/ }).waitFor();
+    await transcript.getByRole('button', { name: /^Working for \d+s$/ }).waitFor();
     await firstOutput.waitFor();
     await assertOrder([firstOutput, summary]);
     await snapshot('activity-stage-commentary');

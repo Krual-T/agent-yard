@@ -481,6 +481,15 @@ async function run() {
     }
     await page.getByRole('treeitem', { name: 'notes', exact: true }).click();
     await fileTree.getByRole('treeitem', { name: 'intro.md', exact: true }).waitFor();
+    const notes = fileTree.getByRole('treeitem', { name: 'notes', exact: true });
+    assert.equal(await notes.evaluate(row => row.nextElementSibling?.getAttribute('data-item-path')), 'notes/intro.md');
+    await notes.press('ArrowLeft');
+    assert.equal(await notes.getAttribute('aria-expanded'), 'false');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await notes.evaluate(row => (row.getRootNode() as ShadowRoot).activeElement?.getAttribute('data-item-path')), 'notes/intro.md');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await notes.evaluate(row => row.matches(':focus')), true);
     assert.equal(await directoryIcon.evaluate(icon => getComputedStyle(icon).transform), 'matrix(0, 1, -1, 0, 0, 0)');
     await fileTree.getByRole('treeitem', { name: 'intro.md', exact: true }).click();
     await page.getByRole('heading', { name: 'Entry note', exact: true }).waitFor();
