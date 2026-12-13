@@ -8,7 +8,7 @@ A self-hosted browser workspace for Codex. Continue local and SSH-hosted convers
 
 **Yard is an independent Codex client and capability host.** Building, starting, chatting, managing plugins and using supported Computer Use must work when Codex App is absent or closed. Yard owns the required runtime services and documents each feature's system dependencies. The Codex CLI and configured model provider remain prerequisites.
 
-Install Node.js and Codex CLI, sign in, and start the workspace. The fixed web interface and Node tool adapter are checked into Git under `vendor/codex-app/26.1013.40934/`. A normal clone contains the runtime resources, with no desktop App installation or App package download during build or startup.
+Install Node.js and Codex CLI, sign in, and start the workspace. The standalone React workspace and Yard runtime tools are built from this repository. A normal clone contains the source needed for build and startup.
 
 This is an experimental, independent project with a TypeScript host and React extensions. Its current interface is based on **Codex App 26.1013.40934**. The vendored interface is compiled upstream JavaScript, CSS, fonts and assets; the App's original TypeScript/TSX source is not included. See [third-party components](THIRD_PARTY.md).
 
@@ -294,7 +294,7 @@ Add `AGENTS_EMBEDDED_TAILSCALE=1` to exercise actual temporary HTTPS Serve entri
 | `lib/` | Codex transport, host tools, permissions, protocol types |
 | `scripts/` | Build and optional live validation |
 | `test/` | Portable tests, including the vendored official adapter |
-| `vendor/codex-app/` | Fixed upstream compiled interface, assets, notices, and Node tool adapter |
+| `src/workspace/` | Standalone React workspace and browser transport |
 
 Runtime state, host build output, and generated Chrome companion packages live in ignored `.local/`. Conversations remain in Codex; browser drafts remain in the browser's storage. No account data or configuration snapshot is supplied with this repository.
 
@@ -309,4 +309,4 @@ Runtime state, host build output, and generated Chrome companion packages live i
 
 ## License
 
-Project-authored source is supplied under the [MIT license](LICENSE). Files under `vendor/codex-app/` and `runtimes/app-tools/` are third-party compiled resources and are excluded from that MIT grant; their existing copyrights, notices and terms remain applicable. See [third-party components](THIRD_PARTY.md). This project is not affiliated with or endorsed by OpenAI.
+Project-authored source is supplied under the [MIT license](LICENSE). Files under `runtimes/app-tools/` are third-party runtime resources and retain their existing copyrights, notices and terms. See [third-party components](THIRD_PARTY.md). This project is not affiliated with or endorsed by OpenAI.

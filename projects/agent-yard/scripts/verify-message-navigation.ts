@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { webRendererPrefix } from '../src/native/visualizations.ts';
+import { sourceRendererPrefix } from '../src/native/visualizations.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../test/fake-codex.ts';
 
 const reference = process.argv.includes('--reference');
@@ -101,7 +101,7 @@ async function layout(name: string) {
     const original = await import(prefix + '/assets/floating-navigation-rail-25670fbf45eb.js');
     return { gap: (content.left - scroll.left) / (scroll.width / node.offsetWidth || 1), width: scroll.width,
       originalVisible: original.i(node, body) as boolean };
-  }, webRendererPrefix);
+  }, sourceRendererPrefix);
   const visible = await markers().count() > 0 && await markers().first().isVisible();
   layouts.push({ name, ...geometry, visible });
   assert.equal(visible, geometry.gap >= 48, name + ': visibility follows the actual 48 CSS px gutter');

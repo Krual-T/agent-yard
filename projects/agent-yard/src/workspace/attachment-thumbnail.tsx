@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { webRendererPrefix } from '../native/visualizations.ts';
+import { sourceRendererPrefix } from '../native/visualizations.ts';
 import type { PromptAttachment } from './composer-input.ts';
 import { outputFileUrl } from './output-types.ts';
 import { FileTypeIcon } from './file-type-icon.tsx';
@@ -22,7 +22,7 @@ export function AttachmentThumbnail({ file, hostId }: { file: PromptAttachment; 
   useEffect(() => {
     if (!kind || ready.has(key)) return;
     const controller = new AbortController();
-    void (import(webRendererPrefix + '/assets/portable-attachment-thumbnail-8453616c6dfd.js') as Promise<PortableThumbnail>)
+    void (import(sourceRendererPrefix + '/assets/portable-attachment-thumbnail-8453616c6dfd.js') as Promise<PortableThumbnail>)
       .then(module => module.renderPortableAttachmentThumbnail({ importKind: kind, signal: controller.signal,
         readBytes: async signal => {
           const response = await fetch(outputFileUrl({ ...file, preview: 'office' }, 'content', hostId, 40 * 1024 * 1024),

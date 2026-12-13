@@ -8,7 +8,7 @@
 
 **Yard 是独立运行的 Codex 客户端与能力宿主。即使未安装或已关闭 Codex App，构建、启动、对话、插件管理与已支持的 Computer Use 都应正常使用。** Yard 自己提供所需运行服务，各项功能明确列出系统依赖；Codex CLI 和已配置的模型提供方仍是运行前提。这是 Yard 的产品基本定位，也是新增功能的验收要求。
 
-部署机准备好 Node.js 和 Codex CLI，完成登录后即可启动。固定版本的网页界面与 Node 工具适配器已纳入 Git，位于 `vendor/codex-app/26.1013.40934/`；普通 clone 即可取得，构建和启动无需安装桌面 App 或另行下载 App 资源包。
+部署机准备好 Node.js 和 Codex CLI，完成登录后即可启动。独立 React 工作区与 Yard 运行时工具均由本仓库源码构建；普通 clone 即可取得构建和启动所需源码。
 
 这是一个实验阶段的独立项目。当前界面对标 **Codex App 26.1013.40934**，自有宿主和扩展采用 TypeScript + React。仓库内的原版界面是编译后的 JS、CSS、字体和其他资源，不包含 App 原始 TypeScript / TSX 源码。[第三方组件说明](THIRD_PARTY.md)
 
@@ -206,8 +206,8 @@ npm run test:app-tools
 
 加上 `AGENTS_EMBEDDED_TAILSCALE=1` 可验证真正的临时 HTTPS Serve 入口、Yard 重启后的原始地址恢复、根路径 CSS／脚本／API／WebSocket，以及未配置嵌入来源的第二个 Yard 实例。需要本机 Tailscale 已连接并具备 HTTPS 和 Serve 权限，结束时会比较既有 Serve 配置。`AGENTS_EMBEDDED_CREATE_THREAD=1` 可通过指定测试 socket 创建临时 CLI 会话，其本机脚本提供方需按输入的回环地址返回夹具链接；`AGENTS_EMBEDDED_EVIDENCE` 指定独立证据目录。
 
-会话历史由 Codex 保存；网页草稿保存在浏览器；运行状态与自有宿主的构建产物位于 Git 忽略的 `.local/`。固定 App 资源位于 Git 跟踪的 `vendor/codex-app/`。仓库不附带个人账号数据或功能配置快照。
+会话历史由 Codex 保存；网页草稿保存在浏览器；运行状态与自有宿主的构建产物位于 Git 忽略的 `.local/`。界面资源由 Yard 自有构建产物提供。仓库不附带个人账号数据或功能配置快照。
 
 当前仍受指定界面版本约束，Git/工作树操作与通用自动化尚未完整接通；两台实体 iPhone、Windows Chrome 配对和 2 秒启动目标仍需继续验证或实现。[宿主接口覆盖记录](docs/host-interface-coverage.md)列出了已接入的会话、搜索和设置操作，以及仍缺少实现的原生宿主功能。
 
-自有项目源码采用 [MIT](LICENSE)。`vendor/codex-app/` 和 `runtimes/app-tools/` 下的第三方编译资源不在此 MIT 授权范围内，保留原有版权、声明与适用条款，详见[第三方组件说明](THIRD_PARTY.md)。本项目与 OpenAI 无隶属或背书关系。
+自有项目源码采用 [MIT](LICENSE)。`runtimes/app-tools/` 下的第三方运行时资源不在此 MIT 授权范围内，保留原有版权、声明与适用条款，详见[第三方组件说明](THIRD_PARTY.md)。本项目与 OpenAI 无隶属或背书关系。

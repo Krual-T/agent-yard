@@ -1,9 +1,8 @@
 import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
-import { webRendererPrefix } from '../src/native/visualizations.ts';
 const project = fileURLToPath(new URL('..', import.meta.url));
 const workspaceNodeModules = join(project, 'node_modules');
 await build({
@@ -16,13 +15,6 @@ await build({
   entryPoints: ['src/native/notification-worker.ts'], outfile: '.local/notification-worker.js',
   bundle: true, format: 'iife', target: ['safari17', 'chrome120'], logLevel: 'info',
 });
-await build({
-  absWorkingDir: project, nodePaths: [workspaceNodeModules],
-  entryPoints: ['src/native/browser-host.ts'], outfile: '.local/native-host.js',
-  bundle: true, format: 'iife', target: ['safari17', 'chrome120'], sourcemap: true,
-  logLevel: 'info',
-});
-
 // A downloadable Node companion, containing our compiled TypeScript transport.
 // npm installs the same pinned official MCP on the access computer; no Chrome
 // executable, custom CDP client, or browser profile is included.
@@ -41,13 +33,6 @@ await writeFile(join(clientDir, 'package.json'), JSON.stringify({
 }, null, 2) + '\n');
 const packed = JSON.parse(execFileSync('npm', ['pack', './.local/chrome-client', '--pack-destination', '.local', '--ignore-scripts', '--json'], { cwd: project, encoding: 'utf8' }));
 await rename(new URL('../.local/' + packed[0].filename, import.meta.url), new URL('../.local/chrome-client.tgz', import.meta.url));
-await build({
-  absWorkingDir: project, nodePaths: [workspaceNodeModules],
-  entryPoints: ['src/native/browser-entry.ts'], outfile: '.local/workbench-entry.js',
-  bundle: true, format: 'esm', target: ['safari17', 'chrome120'], sourcemap: true,
-  minify: true, define: { 'process.env.NODE_ENV': '"production"' },
-  logLevel: 'info',
-});
 const workspaceChunks = await build({
   absWorkingDir: project, nodePaths: [workspaceNodeModules], entryPoints: {
     'output-files': 'src/workspace/output-files.ts',
@@ -59,11 +44,6 @@ const workspaceChunks = await build({
   }, outdir: '.local/source-chunks',
   entryNames: '[name]-[hash]', metafile: true, bundle: true, format: 'esm', target: ['safari17', 'chrome120'],
   minify: true, logLevel: 'info',
-  plugins: [{ name: 'pinned-tree-lazy-assets', setup(build) {
-    // Keep the App's unrelated lazy pages out of the standalone tree bundle.
-    build.onResolve({ filter: /^\.\// }, args => args.kind === 'dynamic-import' && args.importer.includes('/vendor/codex-app/')
-      ? { path: webRendererPrefix + '/assets/' + args.path.slice(2), external: true } : undefined);
-  } }],
 });
 // Keep the standalone Markdown engines off the workspace entry. Mermaid can
 // then fetch just the renderer for the diagram type it was asked to draw.
@@ -117,8 +97,3 @@ await build({
     __yardKatexCss: JSON.stringify(markdownEntry('katex-style')),
     },
 });
-if (process.env.AGENTS_SOURCE_ONLY !== '1') {
-  execFileSync(process.execPath, ['--max-old-space-size=1400', 'scripts/build-startup-application.ts'], {
-    cwd: project, stdio: 'inherit',
-  });
-}

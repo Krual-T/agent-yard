@@ -80,20 +80,7 @@ const errors: string[] = [], checks: string[] = [];
 const consoleErrors: string[] = [];
 const navigations: string[] = [];
 const report: Record<string, unknown> = { reference, narrow, viewportWidth, errors, checks, consoleErrors };
-const legacyMarkdownRequests: string[] = [];
 const markdownResponses = new Map<string, number>();
-if (!reference) {
-  await page.route(url => url.origin === app.url &&
-    /^\/web-renderer-v\d+\/assets\/(?:highlight-code-|mermaid[.-]|chatgpt-mermaid-preview-actions-|katex-|KaTeX_)/i.test(url.pathname), async route => {
-    legacyMarkdownRequests.push(new URL(route.request().url()).pathname);
-    await route.abort('blockedbyclient');
-  });
-  page.on('response', response => {
-    const url = new URL(response.url());
-    if (url.origin === app.url && url.pathname.startsWith('/source-markdown/')) markdownResponses.set(url.pathname, response.status());
-  });
-  report.legacyMarkdownRequests = legacyMarkdownRequests;
-}
 page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1000)); });
 page.on('framenavigated', frame => { if (frame !== page.mainFrame()) navigations.push(frame.url()); });
@@ -216,7 +203,6 @@ async function run() {
     assert.deepEqual(errors, []);
     if (!reference) {
       assert.deepEqual(consoleErrors, []);
-      assert.deepEqual(legacyMarkdownRequests, []);
     }
     checks.push('The conversation flowchart renders with its node and edge styles');
     return;
@@ -662,7 +648,6 @@ async function run() {
     if (!reference) assert.deepEqual(consoleErrors, []);
   }
   if (!reference && !probe) {
-    assert.deepEqual(legacyMarkdownRequests, []);
     for (const pattern of [/\/code-highlight-/, /\/katex-[a-z\d]+\.js$/i, /\/katex-style-/, /\/fonts\/KaTeX_/, /\/mermaid-/]) {
       assert.ok([...markdownResponses].some(([path, status]) => pattern.test(path) && status === 200), 'Missing published Markdown asset: ' + pattern);
     }

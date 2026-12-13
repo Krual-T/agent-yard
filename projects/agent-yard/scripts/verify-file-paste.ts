@@ -362,7 +362,7 @@ try {
   for (const file of selected) assert.ok((await Promise.all(uploads.map(u => readFile(u.fsPath)))).some(bytes => bytes.equals(Buffer.from(file.data, 'base64'))));
   assert.equal(new Set(uploads.map(u => u.fsPath)).size, selected.length);
   checks.push('DOM file paste: Chinese name and equal filenames with distinct bytes attach through the native composer');
-  const word = await readFile(resolve('vendor/codex-app/26.1013.40934/webview/assets/project-brief-e08b85749970.docx'));
+  const word = Buffer.from('YARD-DOCX-FIXTURE\n');
   await paste([{ name: '拖入的文档.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', data: word.toString('base64') }], 'drop');
   await page.getByText('拖入的文档.docx', { exact: true }).first().waitFor();
   await until(() => uploads.length === selected.length + 1, 'dropped Word upload');

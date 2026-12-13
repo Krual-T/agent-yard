@@ -2,13 +2,13 @@
 
 ## Codex App resources
 
-The current interface is based on Codex App **26.1013.40934**. Its compiled `webview/` resources and `codex-app-tools/` Node adapter are tracked as ordinary Git files under `vendor/codex-app/26.1013.40934/`. Build and startup read that snapshot directly. A desktop app installation and a separate App package download are not required.
+The interface is Yard-owned TypeScript and React code. The separate `runtimes/app-tools/` Node adapter remains an explicitly tracked runtime dependency.
 
 The snapshot was extracted from [OpenAI's versioned Linux package](https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst). The web files and adapter are preserved byte-for-byte, including bundled copyright and license notices. The repository does not contain the package archive, desktop executable, original App TypeScript/TSX sources, account data, or downloaded configuration responses.
 
-The project's MIT license applies to project-authored source and excludes `vendor/codex-app/`. The compiled App code and its bundled dependencies retain their existing copyrights and terms; this repository does not relicense them. See the [vendor notice](vendor/codex-app/LICENSE), retained upstream notices, and [OpenAI's applicable terms](https://openai.com/policies/service-terms/).
+The project's MIT license applies to project-authored source. The retained runtime adapter keeps its upstream copyrights and terms. See the runtime notices and applicable OpenAI terms.
 
-Changes to Codex App's private module exports or host contracts can require updates to the version boundary in `src/native/renderer-assets.ts` and the corresponding host code. Compatibility with other renderer versions is not assumed. The CLI/daemon versions and the separate UI reference version are documented in README.md.
+Yard follows the public Codex CLI and App Server contracts. The UI and host transport are versioned with this repository.
 
 The React workspace build reads named SVG shapes from the pinned renderer for its chrome icons. The icon artwork retains its upstream terms. The extraction reads literals at build time and does not run or serve the icon catalog's JavaScript to the workspace.
 

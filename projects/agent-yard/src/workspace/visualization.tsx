@@ -1,6 +1,6 @@
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { webRendererPrefix } from '../native/visualizations.ts';
+import { sourceRendererPrefix } from '../native/visualizations.ts';
 import { requestHostFetch } from './host-transport-browser.ts';
 import { record } from '@agent-yard/protocol';
 import { browserAtoms, sendExistingThread, sendHostMessage, writeAtom } from './host.ts';
@@ -10,7 +10,7 @@ import { VisualizationFrame } from './visualization-frame.tsx';
 type HtmlKit = { getVisualizationSandboxHtml(fragment: string, options?: Record<string, unknown>): string };
 let kit: Promise<HtmlKit> | undefined;
 function loadKit() {
-  return kit ??= import(webRendererPrefix + '/assets/visualization-sandbox-html-40e5bd259ff9.js') as Promise<HtmlKit>;
+  return kit ??= import(sourceRendererPrefix + '/assets/visualization-sandbox-html-40e5bd259ff9.js') as Promise<HtmlKit>;
 }
 
 export function Visualization({ path, wide, title }: { path: string; wide: boolean; title?: string }) {

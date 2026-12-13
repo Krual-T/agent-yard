@@ -6,6 +6,7 @@ import { mkdtemp, mkdir, readFile, writeFile, rm, symlink, truncate } from 'node
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../src/native/server.ts';
@@ -13,7 +14,6 @@ import { record, updatedAtom } from '@agent-yard/protocol';
 import { createThreadProjects } from '../src/native/thread-projects.ts';
 import { PINNED_SECTION_ID, sidebarMetadata } from '../src/native/backend-sidebar-state.ts';
 import { BrowserHttpFetch } from '../src/native/browser-http-fetch.ts';
-import { rendererAssets } from '../src/native/renderer-assets.ts';
 import { brandAssets } from '../src/native/visual-feedback.ts';
 import type { HostCatalog } from '../src/native/hosts.ts';
 import type { createSshProxyStream } from '../src/native/ssh.ts';
@@ -21,7 +21,6 @@ import type { RemoteFileCommand } from '../src/native/files.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, NO_REPLY } from './fake-codex.ts';
 import { fileDaemonFixture } from './file-daemon-fixture.ts';
 import { fileMethods } from '../src/native/files.ts';
-import { nativeFixture } from './native-fixture.ts';
 import { sidechatBoundary, sidechatInstructions } from '../src/native/browser-sidechat-threads.ts';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
@@ -30,8 +29,9 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
   const fake = await createFakeCodex(root);
   const fileRpc = fileDaemonFixture();
   for (const method of fileMethods) fake.handlers.set(method, params => fileRpc(method, record(params)));
-  const { renderer, adapterPath } = await nativeFixture(root);
+  const renderer = join(root, 'renderer'); const adapterPath = fileURLToPath(import.meta.url); await mkdir(renderer);
   await writeFile(join(renderer, 'original.js'), 'const original = true;');
+  await writeFile(join(renderer, 'renderer.json'), '{}');
   if (snapshot) {
     const directory = join(root, 'data', 'configuration-snapshot');
     await mkdir(directory, { recursive: true });
@@ -574,15 +574,15 @@ test('native Mini messages reach both Web pages and persist the original pet set
 test('the local bootstrap serves the exact downloaded evaluations with their capture profile and no upstream call', async t => {
   let requests = 0;
   const data = JSON.stringify({ has_updates: true, feature_gates: { gate: { value: true } }, dynamic_configs: {}, layer_configs: {} });
-  const user = { appVersion: '26.1013.40934', custom: { auth_status: 'logged_out' }, customIDs: { stableID: 'captured-browser' } };
+  const user = { appVersion: 'yard-source', custom: { auth_status: 'logged_out' }, customIDs: { stableID: 'captured-browser' } };
   const capturedAt = '2026-10-26T08:22:03.255Z';
   const h = await fixture(t, async () => { requests++; throw Error('Upstream should not be called'); },
-    { data, metadata: { rendererVersion: user.appVersion, capturedAt, client: { user } } }, { sourceWorkspace: false });
+    { data, metadata: { rendererVersion: user.appVersion, capturedAt, client: { user } } }, {});
   const response = await fetch(h.app.url + '/api/configuration/bootstrap');
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'private, no-cache');
   assert.equal(response.headers.get('content-encoding'), 'gzip');
-  assert.deepEqual(await response.json(), { rendererVersion: user.appVersion, capturedAt, user, data });
+  assert.deepEqual(await response.json(), { rendererVersion: 'yard-source', capturedAt, user, data });
   const tag = response.headers.get('etag')!;
   assert.ok(tag);
   const cached = await fetch(h.app.url + '/api/configuration/bootstrap', { headers: { 'If-None-Match': tag } });
@@ -1151,73 +1151,8 @@ test('a failed membership save rejects, restores memory and allows a later save'
   assert.ok(events.length);
 });
 
-test('native bridge serves unchanged assets and native routes with an injected TypeScript host', async t => {
-  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
-  const page = await fetch(h.app.url + '/local/test-thread');
-  const html = await page.text();
-  assert.match(html, /src="\/native-host.js"/);
-  assert.match(html, /src="\/workbench-entry.js"/);
-  assert.doesNotMatch(html, /index-acf264e41d60/);
-  for (const path of [rendererAssets.application, rendererAssets.primary, rendererAssets.locale]) {
-    assert.ok(html.includes(`rel="modulepreload" crossorigin href="${path}"`));
-  }
-  assert.equal((await fetch(h.app.url + '/workbench-entry.js')).status, 200);
-  assert.equal(await (await fetch(h.app.url + '/original.js')).text(), 'const original = true;');
-  assert.equal((await fetch(h.app.url + '/original.js')).headers.get('content-type'), 'text/javascript');
-});
-
-test('hashed renderer assets are compressed and reusable while the HTML and owned entry stay fresh', async t => {
-  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
-  await mkdir(join(h.root, 'renderer', 'assets'));
-  const source = '// ' + 'large renderer module '.repeat(400);
-  await writeFile(join(h.root, 'renderer', 'assets', 'module-0123456789ab.js'), source);
-  const asset = await fetch(h.app.url + '/assets/module-0123456789ab.js', { headers: { 'Accept-Encoding': 'gzip' } });
-  assert.equal(asset.headers.get('content-encoding'), 'gzip');
-  assert.equal(asset.headers.get('vary'), 'Accept-Encoding');
-  assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable');
-  assert.equal(await asset.text(), source);
-  const raw = await fetch(h.app.url + '/assets/module-0123456789ab.js', { headers: { 'Accept-Encoding': 'gzip;q=0, identity' } });
-  assert.equal(raw.headers.get('content-encoding'), null);
-  assert.equal(await raw.text(), source);
-  for (const path of ['/', '/workbench-entry.js', '/native-host.js', '/api/status']) {
-    assert.equal((await fetch(h.app.url + path)).headers.get('cache-control'), 'no-store');
-  }
-  for (const name of ['workbench-entry.js', 'native-host.js']) {
-    const original = await readFile(new URL('../.local/' + name, import.meta.url), 'utf8');
-    const compressed = await fetch(h.app.url + '/' + name, { headers: { 'Accept-Encoding': 'gzip' } });
-    assert.equal(compressed.headers.get('content-encoding'), 'gzip');
-    assert.equal(compressed.headers.get('vary'), 'Accept-Encoding');
-    assert.equal(await compressed.text(), original);
-    const identity = await fetch(h.app.url + '/' + name, { headers: { 'Accept-Encoding': 'gzip;q=0, identity' } });
-    assert.equal(identity.headers.get('content-encoding'), null);
-    assert.equal(await identity.text(), original);
-    assert.equal(await (await fetch(h.app.url + '/' + name, { method: 'HEAD' })).text(), '');
-  }
-});
-
-test('startup assets negotiate Brotli while preserving gzip and identity', async t => {
-  const h = await fixture(t);
-  await mkdir(join(h.root, 'renderer', 'assets'));
-  const source = 'export const fixture = ' + JSON.stringify('startup translations '.repeat(400)) + ';';
-  await writeFile(join(h.root, 'renderer', 'assets', new URL(rendererAssets.locale, h.app.url).pathname.split('/').at(-1)!), source);
-  for (const [accept, expected] of [
-    ['gzip, br', 'br'],
-    ['gzip;q=0.3, BR;q=0.7', 'br'],
-    ['gzip;q=0.8, br;q=0.3', 'gzip'],
-    ['gzip, br;q=0', 'gzip'],
-    ['gzip;q=0, br;q=0, identity', null],
-  ] as const) {
-    const response = await fetch(h.app.url + rendererAssets.locale, { headers: { 'Accept-Encoding': accept } });
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('content-encoding'), expected);
-    assert.equal(response.headers.get('vary'), 'Accept-Encoding');
-    assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
-    assert.equal(await response.text(), source);
-  }
-});
-
 test('web branding resolves from both native routes and the default favicon request', async t => {
-  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
+  const h = await fixture(t, undefined, undefined, {});
   for (const path of ['/', '/local/test-thread']) {
     const html = await (await fetch(h.app.url + path)).text();
     assert.match(html, /<title>Agent Yard<\/title>/);
@@ -1226,7 +1161,7 @@ test('web branding resolves from both native routes and the default favicon requ
     assert.ok(html.includes(`rel="icon" type="image/svg+xml" sizes="any" href="${brandAssets.icon}"`));
     assert.ok(html.includes(`rel="apple-touch-icon" sizes="180x180" href="${brandAssets.apple}"`));
     assert.match(html, /rel="manifest" href="\/site.webmanifest"/);
-    assert.match(html, /content="manifest-src &#39;self&#39;; default-src &#39;none&#39;;"/);
+    assert.match(html, /src="\/source-workspace\.js"/);
   }
   const response = await fetch(h.app.url + '/site.webmanifest');
   assert.equal(response.headers.get('content-type'), 'application/manifest+json');
@@ -1358,7 +1293,7 @@ test('native bridge restricts Host and Origin including the HTTPS port before op
 });
 
 test('external main-document links load while cross-site API, iframe, script and bridge requests remain blocked', async t => {
-  const h = await fixture(t, undefined, undefined, { sourceWorkspace: false });
+  const h = await fixture(t, undefined, undefined, {});
   const headers = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' };
   // Fetch sets its own sec-fetch-mode; use HTTP to reproduce a browser navigation.
   const navigation = (path: string, requestHeaders = headers) => new Promise<{ status: number | undefined; type: string | undefined; body: string }>((resolve, reject) => {
@@ -1373,7 +1308,7 @@ test('external main-document links load while cross-site API, iframe, script and
     const response = await navigation(path);
     assert.equal(response.status, 200, path);
     assert.match(response.type!, /text\/html/);
-    assert.match(response.body, /native-host\.js/);
+    assert.match(response.body, /source-workspace\.js/);
   }
   for (const path of ['/api/status', '/%61pi/status', '/api/configuration/bootstrap', '/original.js']) {
     assert.equal((await navigation(path)).status, 403, path);

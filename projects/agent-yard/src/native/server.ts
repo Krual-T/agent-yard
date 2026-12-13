@@ -7,7 +7,7 @@ import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { readFile, readdir, writeFile, mkdir, mkdtemp, rename, realpath, chmod } from 'node:fs/promises';
 import { homedir, hostname } from 'node:os';
-import { basename, dirname, extname, isAbsolute, join, resolve, sep } from 'node:path';
+import { basename, extname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { CodexConnection, RpcError } from '../../lib/codex.ts';
@@ -21,7 +21,7 @@ import type { IabPanelRequest } from '../browser-reuse/iab-protocol.ts';
 import { createHostToolHandler } from '../../lib/host-tools.ts';
 import { createNativeAppToolHost } from '../../lib/native-app-tools.ts';
 import type { NativeProject } from '../../lib/native-app-tools.ts';
-import { projectRoot, rendererRoot, rendererVersion } from '../../lib/app-resources.ts';
+import { projectRoot } from '../../lib/app-resources.ts';
 import { record, readMethods, writeMethods } from '@agent-yard/protocol';
 import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
 import { createThreadProjects } from './thread-projects.ts';
@@ -32,8 +32,6 @@ import { sidechatBoundary, sidechatInstructions } from './browser-sidechat-threa
 import type { ThreadProjectOperation } from './thread-projects.ts';
 import { configurationRequest, httpFailure } from './http-fetch.ts';
 import type { HttpWireRequest } from './http-fetch.ts';
-import { rendererAssets as assets, startupApplicationFile } from './renderer-assets.ts';
-import { RendererCache } from './renderer-cache.ts';
 import { initialWorkspaceRoute } from './history-startup.ts';
 import { loadConfigurationSnapshot } from './configuration-snapshot.ts';
 import { discoverSshAliases, loadHostCatalog, publicHost, savedSshHosts } from './hosts.ts';
@@ -55,30 +53,15 @@ import { clientChromePath, clientChromePackagePath } from '../browser-reuse/clie
 import type { ConnectionRequest } from '../browser-reuse/client-protocol.ts';
 import type { ChromeConnection } from '../browser-reuse/chrome-mcp.ts';
 import type { ChromeRequest } from '../browser-reuse/protocol.ts';
-import { adaptVisualizationModule, visualizationSandboxPolicy, webRendererPrefix } from './visualizations.ts';
+import { visualizationSandboxPolicy } from './visualizations.ts';
 import { mcpAppSandboxHtml, mcpAppSandboxPath, mcpAppSandboxPolicy } from './mcp-app-sandbox.ts';
-import { adaptThreadArchiveModule } from './thread-archives.ts';
 import { automationEndpoints, createAutomations } from './automations.ts';
-import { adaptAutomationModule } from './automation-renderer.ts';
 import { PortForwarding } from './port-forwarding.ts';
 import { DevelopmentPreviews } from './development-previews.ts';
-import { adaptYardMenu } from './app-menu-renderer.ts';
-import { adaptNotificationSettings } from './notification-renderer.ts';
-import { adaptFilePreviewModule } from './file-preview-renderer.ts';
-import { adaptFileAttachmentModule } from './file-attachment-renderer.ts';
 import { localHtmlPreview } from './local-html-preview.ts';
-import { adaptNewTabModule } from './new-tab-renderer.ts';
-import { adaptConversationHistory } from './conversation-history-renderer.ts';
-import { adaptStartupModule } from './startup-renderer.ts';
-import { adaptMessageSubmission } from './message-submission-renderer.ts';
 import { sidebarProjectRoots, sidebarThreadProject, startupProjectSelection, startupSidebar, startupSidebarProjects } from './startup-sidebar.ts';
 import type { SidebarProjectDetails } from './startup-sidebar.ts';
 import { readProjectAppearance } from './project-appearance.ts';
-import { adaptThreadReadState } from './thread-read-state-renderer.ts';
-import { adaptStateConvergence } from './state-convergence-renderer.ts';
-import { adaptSidebarState } from './sidebar-state-renderer.ts';
-import { adaptSidebarLayout } from './sidebar-layout-renderer.ts';
-import { adaptSidechatThreads } from './sidechat-thread-renderer.ts';
 import { supportsAttachedThreads } from '@agent-yard/protocol';
 import type { ThreadListResponse } from '@agent-yard/protocol';
 import { createBrowserNotifications, notificationRoute } from './notifications.ts';
@@ -90,9 +73,8 @@ import { modelSelection } from './model-selection.ts';
 import { ProviderRouting } from './provider-routing.ts';
 import { createPlugins } from './plugins.ts';
 import { deepseekCatalog, isDeepseekProvider } from './deepseek-models.ts';
-import { adaptModelProviders } from './model-provider-renderer.ts';
 
-interface Options { port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; renderer?: string; sourceWorkspace?: boolean; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch }
+interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -124,57 +106,12 @@ function encodingQuality(value: string | undefined, coding: 'gzip' | 'br') {
   return 0;
 }
 const acceptsGzip = (value?: string) => encodingQuality(value, 'gzip') > 0;
-const brotliStartupBundles = new Set<string>([assets.shared, assets.application, assets.primary, assets.locale]);
-
-async function readRendererAsset(file: string, path: string, webRenderer: boolean) {
-  let content: Buffer = await readFile(file);
-  if (webRenderer && path === '/assets/katex-8f59025a783b.css') {
-    const fonts = new Map<string, string>();
-    for (const name of await readdir(dirname(file))) {
-      const match = /^(KaTeX_[\w-]+)-[a-f\d]+\.woff2?$/.exec(name);
-      if (match && (!fonts.has(match[1]!) || name.endsWith('.woff2'))) fonts.set(match[1]!, name);
-    }
-    content = Buffer.from(content.toString('utf8').replace(/url\(https:\/\/cdn\.openai\.com\/common\/fonts\/katex\/(KaTeX_[\w-]+)\.woff2\)format\("woff2"\)/g, (_url, name: string) => {
-      const font = fonts.get(name);
-      if (!font) throw new Error('Missing checked-in math font: ' + name);
-      return `url(./${font})format("${font.endsWith('.woff2') ? 'woff2' : 'woff'}")`;
-    }));
-  }
-  if (webRenderer && path.endsWith('.js')) {
-    content = adaptVisualizationModule(path, content);
-    content = adaptThreadArchiveModule(path, content);
-    content = adaptAutomationModule(path, content);
-    content = adaptYardMenu(path, content);
-    content = adaptNotificationSettings(path, content);
-    content = adaptModelProviders(path, content);
-    content = adaptFilePreviewModule(path, content);
-    content = adaptFileAttachmentModule(path, content);
-    content = adaptNewTabModule(path, content);
-    content = adaptConversationHistory(path, content);
-    content = adaptThreadReadState(path, content);
-    content = adaptStateConvergence(path, content);
-    content = adaptSidebarState(path, content);
-    content = adaptSidechatThreads(path, content);
-    content = adaptSidebarLayout(path, content);
-    content = adaptStartupModule(path, content);
-    content = adaptMessageSubmission(path, content);
-  }
-  return content;
-}
-
 export async function createNativeWorkbench(options: Options = {}) {
-  options.sourceWorkspace ??= true;
   const port = options.port ?? Number(process.env.PORT || 8765);
   const codexHome = options.codexHome || process.env.CODEX_HOME || join(homedir(), '.codex');
   const workspace = await realpath(options.workspace || process.env.AGENTS_WORKSPACE || homedir());
   const socketPath = options.socketPath || process.env.AGENTS_CODEX_SOCKET || join(codexHome, 'app-server-control', 'app-server-control.sock');
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
-  const renderer = options.renderer ?? (options.sourceWorkspace ? '' : rendererRoot);
-  const sourceOnly = options.sourceWorkspace === true || process.env.AGENTS_SOURCE_ONLY === '1';
-  function loadWebResource(file: string, path: string, webRenderer: boolean) {
-    const staged = !options.renderer && webRenderer && path === '/assets/' + startupApplicationFile;
-    return readRendererAsset(staged ? join(projectRoot, '.local', startupApplicationFile) : file, path, webRenderer);
-  }
   const publicOrigin = options.publicOrigin ?? process.env.AGENTS_PUBLIC_ORIGIN ?? '';
   const developmentPreviews = new DevelopmentPreviews({ publicOrigin, localOrigin: () => {
     const address = server.address() as import('node:net').AddressInfo;
@@ -204,38 +141,22 @@ export async function createNativeWorkbench(options: Options = {}) {
     (publicOrigin && new URL(publicOrigin).host === documentHost.host))) {
     throw new Error('AGENTS_FEISHU_DOCUMENT_ORIGIN must be a separate HTTPS origin');
   }
-  if (!options.sourceWorkspace && !sourceOnly) {
-    const metadata = JSON.parse(await readFile(join(renderer, 'renderer.json'), 'utf8'));
-    if (metadata.version !== rendererVersion) throw new Error('Renderer version mismatch');
-  }
-  const browserHost = options.sourceWorkspace ? null : await readFile(join(projectRoot, '.local', 'native-host.js'));
-  const browserEntry = await readFile(join(projectRoot, '.local', options.sourceWorkspace ? 'source-workspace.js' : 'workbench-entry.js'));
-  const sourceStyle = options.sourceWorkspace ? await readFile(join(projectRoot, '.local', 'source-workspace.css')) : null;
-  const [compressedBrowserHost, compressedBrowserEntry, compressedSourceStyle] = await Promise.all([
-    browserHost ? compress(browserHost, { level: 6 }) : null, compress(browserEntry, { level: 6 }),
-    sourceStyle ? compress(sourceStyle, { level: 6 }) : null,
+  const browserEntry = await readFile(join(projectRoot, '.local', 'source-workspace.js'));
+  const sourceStyle = await readFile(join(projectRoot, '.local', 'source-workspace.css'));
+  const [compressedBrowserEntry, compressedSourceStyle] = await Promise.all([
+    compress(browserEntry, { level: 6 }), compress(sourceStyle, { level: 6 }),
   ]);
   const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
   const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
   const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
     sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
-  const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'), options.sourceWorkspace ? 'yard-source' : rendererVersion);
+  const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'));
   const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
   // The snapshot is fixed for this process. Revalidation avoids transferring
   // megabytes on each reload while a changed capture gets a different tag.
   const snapshotTag = snapshotBody ? 'W/"' + createHash('sha256').update(snapshotBody).digest('base64url') + '"' : null;
   const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
-  const rendererCache = new RendererCache();
-  // Adapt and compress the first modules once, before accepting page loads.
-  // Custom test renderers may intentionally contain no application modules.
-  if (!options.renderer && !options.sourceWorkspace) await Promise.all([
-    assets.client, assets.shared, assets.rpc, assets.application, assets.primary,
-    assets.locale, assets.applicationStyle, assets.userMessageStyle,
-  ].map(url => {
-    const path = url.slice(webRendererPrefix.length), file = resolve(renderer, '.' + path);
-    return rendererCache.load('web:' + file, () => loadWebResource(file, path, true), true, brotliStartupBundles.has(url));
-  }));
-  const sourceHtml = options.sourceWorkspace ? withVisualFeedback([
+  const sourceHtml = withVisualFeedback([
     '<!doctype html><html lang="' + defaultAppLocale + '"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent Yard</title>',
     '<meta name="yard-source-workspace" content="true">',
@@ -245,24 +166,7 @@ export async function createNativeWorkbench(options: Options = {}) {
     '<link rel="stylesheet" href="/source-workspace.css">',
     '<script type="module" src="/source-workspace.js"></script>',
     '</head><body><div id="root"></div></body></html>',
-  ].join('')) : null;
-  const pinnedHtml = sourceOnly ? null : withVisualFeedback((await readFile(join(renderer, 'index.html'), 'utf8'))
-    // Both the desktop document policy and our response policy apply to frames.
-    .replace('frame-src &#39;self&#39; blob:', 'frame-src &#39;self&#39; blob: http: https:')
-    .replace('./assets/index-acf264e41d60.js', options.sourceWorkspace ? '/workbench-pinned-entry.js' : '/workbench-entry.js')
-    .replaceAll('./assets/', webRendererPrefix + '/assets/')
-    .replace('</head>', [assets.application, assets.rpc, assets.primary, assets.locale]
-      .map(path => `<link rel="modulepreload" crossorigin href="${path}">`).join('') +
-      // Bubble padding, radius and width are CSS-module variables. Load them
-      // before the first user message, including optimistic/new conversations.
-      [assets.applicationStyle, assets.userMessageStyle]
-        .map(path => `<link rel="stylesheet" crossorigin href="${path}">`).join('') + '</head>')
-    // The initial view owns its CSS. Download workspace styles without blocking
-    // that view; the browser entry enables and awaits them before root.render.
-    .replaceAll('<link rel="stylesheet"', '<link rel="preload" as="style" data-yard-workspace-style')
-    .replace('<script type="module"', '<script src="/native-host.js"></script><script type="module"'));
-  const pinnedToolHtml = pinnedHtml && options.sourceWorkspace
-    ? pinnedHtml.replace('<head>', '<head><meta name="yard-pinned-tool" content="true">') : pinnedHtml;
+  ].join(''));
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
   const feishuConfiguration = options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment();
@@ -619,7 +523,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       const isLocalDocument = request.headers.host === localDocumentHost;
       if (isLocalDocument || (documentHost && request.headers.host === documentHost.host)) {
         const parents = isLocalDocument ? ['http://127.0.0.1:' + actualPort, 'http://localhost:' + actualPort] : [publicOrigin].filter(Boolean);
-        if (!options.sourceWorkspace || !feishuConfiguration || !parents.length) { response.writeHead(404).end(); return; }
+        if (!feishuConfiguration || !parents.length) { response.writeHead(404).end(); return; }
         serveFeishuDocumentFrame(request, response, parents, embeddingOrigins);
         return;
       }
@@ -663,7 +567,7 @@ export async function createNativeWorkbench(options: Options = {}) {
           response.writeHead(403).end(); return;
         }
         const local = request.headers.host === '127.0.0.1:' + actualPort || request.headers.host === 'localhost:' + actualPort;
-        const frameOrigin = !options.sourceWorkspace ? '' : local ? 'http://' + localDocumentHost : documentOrigin;
+        const frameOrigin = local ? 'http://' + localDocumentHost : documentOrigin;
         await feishu.handle(request, response, url, path, frameOrigin ? frameOrigin + feishuDocumentPath : undefined); return;
       }
       if (path.startsWith('/api/codeup/')) {
@@ -748,7 +652,7 @@ export async function createNativeWorkbench(options: Options = {}) {
       }
       if (path === '/api/status') {
         response.writeHead(200, { 'Content-Type': mime['.json'] });
-        response.end(JSON.stringify({ connected: control.connected, rendererVersion: options.sourceWorkspace ? 'yard-source' : rendererVersion, workspace, clients: clients.size,
+        response.end(JSON.stringify({ connected: control.connected, rendererVersion: 'yard-source', workspace, clients: clients.size,
           appServerVersion: serverVersion(control),
           executionMode: 'shared-daemon',
           scheduler: automations.status(),
@@ -767,7 +671,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         return;
       }
       if (path === '/source-workspace.js' && sourceHtml && (request.method === 'GET' || request.method === 'HEAD')) {
-        const entry = await rendererCache.load('source-workspace-entry', () => readFile(join(projectRoot, '.local', 'source-workspace.js')), true);
+        const entry = { content: browserEntry, compressed: compressedBrowserEntry };
         const useGzip = entry.compressed && acceptsGzip(request.headers['accept-encoding']);
         response.setHeader('Vary', 'Accept-Encoding');
         if (useGzip) response.setHeader('Content-Encoding', 'gzip');
@@ -775,25 +679,15 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.end(request.method === 'HEAD' ? undefined : useGzip ? entry.compressed : entry.content);
         return;
       }
-      if (options.sourceWorkspace && (sourceChunkPath.test(path) || markdownAssetPath.test(path)) &&
+      if ((sourceChunkPath.test(path) || markdownAssetPath.test(path)) &&
           (request.method === 'GET' || request.method === 'HEAD')) {
         const chunk = join(projectRoot, '.local', path.slice(1));
-        const cached = await rendererCache.load('source:' + chunk, () => readFile(chunk), true);
+        const content = await readFile(chunk); const cached = { content, compressed: await compress(content, { level: 6 }) };
         const useGzip = cached.compressed && acceptsGzip(request.headers['accept-encoding']);
         response.setHeader('Vary', 'Accept-Encoding');
         if (useGzip) response.setHeader('Content-Encoding', 'gzip');
         response.writeHead(200, { 'Content-Type': mime[extname(path)]!, 'Cache-Control': 'public, max-age=31536000, immutable' });
         response.end(request.method === 'HEAD' ? undefined : useGzip ? cached.compressed : cached.content);
-        return;
-      }
-      if (!options.sourceWorkspace && (path === '/native-host.js' || path === '/workbench-entry.js')) {
-        const useGzip = acceptsGzip(request.headers['accept-encoding']);
-        const content = path === '/native-host.js' ? browserHost! : browserEntry;
-        const compressed = path === '/native-host.js' ? compressedBrowserHost! : compressedBrowserEntry;
-        response.setHeader('Vary', 'Accept-Encoding');
-        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
-        response.writeHead(200, { 'Content-Type': mime['.js'] });
-        response.end(request.method === 'HEAD' ? undefined : useGzip ? compressed : content);
         return;
       }
       if (path === '/notification-worker.js') {
@@ -803,25 +697,19 @@ export async function createNativeWorkbench(options: Options = {}) {
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
         const route = initialWorkspaceRoute(null, url.search, path);
-        const baseHtml = options.sourceWorkspace ? sourceHtml : pinnedHtml;
-        if (!baseHtml) { response.writeHead(404); response.end(); return; }
-        const html = baseHtml.replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">');
+        const html = sourceHtml.replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">');
         if (!html) { response.writeHead(404); response.end(); return; }
         response.writeHead(200, { 'Content-Type': mime['.html'] });
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
         return;
       }
-      const webRenderer = path.startsWith(webRendererPrefix + '/');
-      if (webRenderer) path = path.slice(webRendererPrefix.length);
-      const assetRoot = path.startsWith('/brand/') ? join(projectRoot, 'public') : renderer;
+      const assetRoot = join(projectRoot, 'public');
       const file = resolve(assetRoot, '.' + path);
       if (!file.startsWith(assetRoot + sep)) { response.writeHead(404); response.end(); return; }
-      const readAsset = () => loadWebResource(file, path, webRenderer);
       const immutable = path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path);
       const compressible = /\.(js|mjs|css|svg|json|wasm)$/.test(path);
-      const cached = immutable ? await rendererCache.load((webRenderer ? 'web:' : 'original:') + file, readAsset, compressible,
-        webRenderer && brotliStartupBundles.has(webRendererPrefix + path)) : null;
-      let content = cached?.content ?? await readAsset();
+      const cached: { content: Buffer; compressed: Buffer } | null = null;
+      let content = await readFile(file);
       if (immutable) {
         response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
@@ -829,12 +717,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         response.setHeader('Vary', 'Accept-Encoding');
         const accept = request.headers['accept-encoding'];
         const gzipQuality = encodingQuality(accept, 'gzip');
-        const brotliQuality = cached?.brotli ? encodingQuality(accept, 'br') : 0;
-        if (cached?.brotli && brotliQuality > 0 && brotliQuality >= gzipQuality) {
-          content = cached.brotli;
-          response.setHeader('Content-Encoding', 'br');
-        } else if (content.length > 1024 && gzipQuality > 0) {
-          content = cached?.compressed ?? await compress(content, { level: 1 });
+        if (content.length > 1024 && gzipQuality > 0) {
+          content = await compress(content, { level: 1 });
           response.setHeader('Content-Encoding', 'gzip');
         }
       }
@@ -1036,7 +920,7 @@ export async function createNativeWorkbench(options: Options = {}) {
           requestParams = params;
         } else await guardPrewarmDelete(hostId, String(params.threadId), connection);
       }
-      if (options.sourceWorkspace && (method === 'thread/start' || method === 'thread/settings/update') &&
+      if ((method === 'thread/start' || method === 'thread/settings/update') &&
           typeof params.yardPermissionChoice === 'string') {
         const starting = method === 'thread/start';
         const current = starting ? null : await connection.request('thread/resume', { threadId: params.threadId, excludeTurns: true });
@@ -1168,7 +1052,7 @@ export async function createNativeWorkbench(options: Options = {}) {
         return developmentPreviews.open(params.url, hostId);
       }
       case 'source-workspace-permissions': {
-        if (!options.sourceWorkspace) throw new Error('The source workspace is disabled.');
+        
         const connection = await connectedFor(client, connections, hostId);
         const model = typeof params.model === 'string' ? modelSelection(params.model)?.model ?? params.model : undefined;
         return publicPermissions(await connection.permissionCatalog(typeof params.cwd === 'string' ? params.cwd : workspace, {
@@ -1187,9 +1071,8 @@ export async function createNativeWorkbench(options: Options = {}) {
         return modelProviders.snapshot(hostId, connection);
       }
       case 'startup-sidebar': {
-        if (hostId !== 'local' && !options.sourceWorkspace) throw new Error('The source workspace is disabled.');
-        const searchTerm = options.sourceWorkspace && typeof params.searchTerm === 'string' ? params.searchTerm.trim().slice(0, 240) : '';
-        const cursor = options.sourceWorkspace && !searchTerm && typeof params.cursor === 'string' ? params.cursor : undefined;
+        const searchTerm = typeof params.searchTerm === 'string' ? params.searchTerm.trim().slice(0, 240) : '';
+        const cursor = !searchTerm && typeof params.cursor === 'string' ? params.cursor : undefined;
         const connection = hostId === 'local' ? control : await connectedFor(client, connections, hostId);
         const result = prewarmedThreads.filterList(hostId, await connection.request('thread/list', { limit: 50, sortKey: 'recency_at',
           archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true,
@@ -1226,20 +1109,20 @@ export async function createNativeWorkbench(options: Options = {}) {
             snapshot.pinnedThreads = pinnedThreads;
           }
         }
-        if (options.sourceWorkspace && !searchTerm) {
+        if (!searchTerm) {
           snapshot.nextCursor = result.nextCursor;
           if (hostId === 'local' && cursor === undefined) snapshot.selectedProject = startupProjectSelection(globals['selected-project']);
         }
         return snapshot;
       }
       case 'source-workspace-hosts': {
-        if (!options.sourceWorkspace) throw new Error('The source workspace is disabled.');
+        
         return remoteProfiles().map(({ hostId, displayName, autoConnect }) => ({
           hostId, displayName, autoConnect, projects: startupSidebarProjects(globals, hostId),
         }));
       }
       case 'source-sidebar-project': {
-        if (!options.sourceWorkspace) throw new Error('Invalid workspace project.');
+        
         if (params.operation === 'create') {
           const { path, key } = params;
           if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0') ||
@@ -1594,7 +1477,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // Yard's React/TypeScript workspace is the normal product surface. The
   // pinned renderer remains an explicit compatibility fallback while the
   // remaining tool pages finish their migration.
-  const app = await createNativeWorkbench({ socketPath, sourceWorkspace: process.env.AGENTS_SOURCE_WORKSPACE !== '0', feishu });
+  const app = await createNativeWorkbench({ socketPath, feishu });
   console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon' }));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
 }

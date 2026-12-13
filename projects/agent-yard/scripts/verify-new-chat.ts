@@ -69,7 +69,6 @@ let page: Page | undefined;
 let fixtureBridge: WebSocket | undefined;
 async function verifySource(page: Page) {
   const previous = '/local/' + id;
-  await page.route(/\/workbench-pinned-entry\.js|\/web-renderer-v\d+\/assets\/.*\.js$/, route => route.abort());
   const firstTurns: Record<string, unknown>[] = [];
   let holdStart: ((start: { id: string; release(): void }) => void) | undefined;
   await page.routeWebSocket('**/native-host', socket => {

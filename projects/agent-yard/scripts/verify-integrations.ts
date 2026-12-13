@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
 import type { FeishuAuthorization } from '../lib/feishu.ts';
 import { createNativeWorkbench } from '../src/native/server.ts';
-import { webRendererPrefix } from '../src/native/visualizations.ts';
+import { sourceRendererPrefix } from '../src/native/visualizations.ts';
 import { createFakeCodex } from '../test/fake-codex.ts';
 import { createCliResponsesFixture } from './cli-responses-fixture.ts';
 
@@ -420,7 +420,7 @@ try {
       decisions.set(flow, choice);
       return route.fulfill({ body: 'Authorization response received', contentType: 'text/plain' });
     });
-    await page.route(app.url + webRendererPrefix + '/assets/**/*.js', route => route.abort());
+    await page.route(app.url + sourceRendererPrefix + '/assets/**/*.js', route => route.abort());
     await page.clock.setFixedTime(new Date((startOfDay + 36_000) * 1000));
     try {
       assert.equal((await fetch(app.url + '/api/feishu/authorize', { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);

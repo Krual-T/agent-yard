@@ -15,7 +15,7 @@ Yard 在自己的 `AGENTS_DATA_DIR` 保存任务和运行记录。启动不读�
 | `src/native/automations.ts` | 任务校验、SQLite 持久化、到期领取、执行与状态恢复；一个服务拥有上述流程，避免再分调度框架和执行插件。 |
 | `src/native/automation-recurrence.ts` 及 worker | 使用 `rrule` 计算下一时刻。独立 worker 限制计算时间并固定 UTC 环境，任务保存 IANA 时区和固定 DTSTART，避免服务器时区、重启或编辑名称改变周期锚点。 |
 | 原 Scheduled 页面、`src/native/automation-renderer.ts` | 保留固定页面的布局、路由和操作，补齐 `list-automations`、`automation-create/update/delete/run-now` 及 `inbox-items` 宿主接口。自有适配将新建默认设为原生 cron 表单，并以 Yard 的本地调度能力替代 App 账户能力判断；vendor 原件不修改。 |
-| `src/native/browser-automation-recovery.ts` | 在原运行记录下显示异常说明及核查后的解除操作，共用原页面 React runtime；不新增管理页。资源前缀升至 `/web-renderer-v3`，使浏览器重新取得适配后的资源。 |
+| `src/native/browser-automation-recovery.ts` | 在原运行记录下显示异常说明及核查后的解除操作，共用原页面 React runtime；不新增管理页。资源前缀升至 `/source-workspace`，使浏览器重新取得适配后的资源。 |
 
 历史独立仓库 `react-ts-settings-sections` 分支的 automation-service/scheduler 主要处理 App 文件接管、账户归属、heartbeat、租约和云缓存。本次任务的数据归 Yard 所有，复用其 RRULE 独立计算思路；不引入这些无当前消费者的接管层。原 Scheduled 页面已有独立的本地任务分支，继续复用它。
 

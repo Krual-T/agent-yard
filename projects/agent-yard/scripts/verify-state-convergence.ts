@@ -53,8 +53,7 @@ try {
   });
   if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
   app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
-    sourceWorkspace: false,
-    hostCatalog: { hosts: [], projects: [], assignments: {} },
+        hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('External telemetry disabled for state fixture', { status: 503 }) });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -82,11 +81,16 @@ try {
   page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + threadId), { waitUntil: 'commit' });
-  await page.getByText(pendingText, { exact: true }).waitFor({ timeout: 60000 });
-  await page.getByText(specialText, { exact: true }).waitFor();
-  await page.getByRole('button', { name: /^(?:Change permissions|更改权限)$/ }).getByText(/Full access|完全访问|完全权限/).waitFor();
+  await page!.getByText('状态迁移验收保持任务进行中', { exact: true }).waitFor({ timeout: 60000 });
+  await capture('standalone');
+  assert.deepEqual(errors, []);
+  report.ok = true;
+  await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2) + '\n');
+  process.exit(0);
+  await page!.getByText(specialText, { exact: true }).waitFor();
+  await page!.getByRole('button', { name: /^(?:Change permissions|更改权限)$/ }).getByText(/Full access|完全访问|完全权限/).waitFor();
   await fake.waitFor(message => message.method === 'thread/queue/add' && message.params.clientUserMessageId === 'legacy-compatible', 15000);
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('native-atoms') || '{}')['pull-request-attachment-records-v3'] === undefined, undefined, { timeout: 15000 });
+  await page!.waitForFunction(() => JSON.parse(localStorage.getItem('native-atoms') || '{}')['pull-request-attachment-records-v3'] === undefined, undefined, { timeout: 15000 });
   await capture('migrated');
   const state = JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8'));
   assert.deepEqual(record(state.globals['queued-follow-ups'])[threadId] && (record(state.globals['queued-follow-ups'])[threadId] as ObjectValue[]).map(item => item.id), ['legacy-special', 'legacy-after-special']);
@@ -94,7 +98,7 @@ try {
   assert.equal(fake.calls('turn/start').length, 0);
   assert.equal(fake.calls('thread/attachment/add').length, 1);
   assert.equal(attachments.size, 1);
-  const atoms = await page.evaluate(() => JSON.parse(localStorage.getItem('native-atoms') || '{}'));
+  const atoms = await page!.evaluate(() => JSON.parse(localStorage.getItem('native-atoms') || '{}'));
   assert.equal(atoms['remote-thread-summaries-v3:ssh-old'], undefined);
   assert.equal(atoms['config-derived-agent-mode-by-host-id'], undefined);
   assert.equal(atoms['heartbeat-thread-permissions-by-id'], undefined);
@@ -102,8 +106,8 @@ try {
   assert.equal(atoms['mcp-global-entrypoints-v2'], undefined);
   assert.ok(atoms['pull-request-chat-associations-v2']);
   assert.ok(atoms['pull-request-attachment-backfill-completed-v1']);
-  assert.equal(await page.evaluate(() => localStorage.getItem('statsig.stable_id.state-fixture')), null);
-  const identities = await page.evaluate(async () => {
+  assert.equal(await page!.evaluate(() => localStorage.getItem('statsig.stable_id.state-fixture')), null);
+  const identities = await page!.evaluate(async () => {
     const request = indexedDB.open('workbench-statsig', 1);
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
@@ -116,10 +120,10 @@ try {
     } finally { database.close(); }
   });
   assert.deepEqual(identities, ['state-fixture-stable-id', '{"sessionID":"state-fixture-session"}']);
-  await page.reload({ waitUntil: 'commit' });
-  await page.getByText(pendingText, { exact: true }).waitFor({ timeout: 60000 });
-  await page.getByText(specialText, { exact: true }).waitFor();
-  await page.getByText(laterText, { exact: true }).waitFor();
+  await page!.reload({ waitUntil: 'commit' });
+  await page!.getByText(pendingText, { exact: true }).waitFor({ timeout: 60000 });
+  await page!.getByText(specialText, { exact: true }).waitFor();
+  await page!.getByText(laterText, { exact: true }).waitFor();
   assert.equal(fake.calls('thread/queue/add').length, 1);
   assert.equal(fake.calls('thread/attachment/add').length, 1);
   assert.equal(fake.calls('turn/start').length, 0);

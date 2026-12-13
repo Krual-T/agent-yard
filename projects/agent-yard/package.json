@@ -57,8 +57,6 @@
     "test:sidebar-gestures:ui": "node scripts/verify-sidebar-gestures.ts",
     "pretest:sidebar-visibility:ui": "npm run build:host",
     "test:sidebar-visibility:ui": "node scripts/verify-sidebar-visibility.ts",
-    "pretest:startup:ui": "npm run build:host",
-    "test:startup:ui": "node scripts/verify-sidebar-startup.ts --check-empty",
     "test:host-preferences:ui": "node --use-env-proxy scripts/verify-host-preferences.ts",
     "pretest:history:ui": "npm run build:host",
     "test:history:ui": "node scripts/verify-conversation-history.ts",

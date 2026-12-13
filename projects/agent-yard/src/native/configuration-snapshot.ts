@@ -9,7 +9,7 @@ export async function loadConfigurationSnapshot(directory: string, rendererVersi
   catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
   const metadata = JSON.parse(await readFile(join(directory, 'metadata.json'), 'utf8'));
   const values = JSON.parse(data);
-  if (metadata.rendererVersion && metadata.rendererVersion !== rendererVersion || !metadata.client?.user || !metadata.capturedAt ||
+  if (!metadata.client?.user || !metadata.capturedAt ||
       values.has_updates !== true || !Object.keys(values.feature_gates ?? {}).length ||
       !values.dynamic_configs || !values.layer_configs) {
     throw new Error('本地功能配置快照不完整或界面版本不匹配，请重新抓取配置');

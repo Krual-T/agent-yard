@@ -82,7 +82,7 @@ React 侧栏保留后端提供的未读、运行和最近活动摘要，合并�
 
 服务端业务状态的直接写入口已逐一检查：`server.ts` 的通用 globals/settings、`thread-projects.ts`、`thread-pins.ts`、`native-app-tools.ts`、`model-providers.ts`、`pet-overlay.ts`、`port-forwarding.ts`、`automations.ts`、`notifications.ts`；文件字节由 `files.ts` 处理。`hosts.ts` 只读桌面导入，配置快照加载器只读匿名捕获。
 
-浏览器自有写入口包括 `browser-host.ts` 的 `native-atoms`、`statsig-storage.ts` 的 IndexedDB／旧 localStorage、`browser-bridge.ts` 的评论／设备标识、`port-forwarding-view.tsx` 的本设备关联，以及原界面的 persisted-atom 实现。会话历史、终端、provider 路由、发送锁、Chrome 配对、资源缓存还保留进程内状态；这些不形成新的跨重启权威记录。
+浏览器自有写入口包括 浏览器传输层的 `native-atoms`、`statsig-storage.ts` 的 IndexedDB／旧 localStorage、`browser-bridge.ts` 的评论／设备标识、`port-forwarding-view.tsx` 的本设备关联，以及原界面的 persisted-atom 实现。会话历史、终端、provider 路由、发送锁、Chrome 配对、资源缓存还保留进程内状态；这些不形成新的跨重启权威记录。
 
 固定界面导出的 86 个全局键按下面的语义核对。列出键名不代表 Yard 的当前流程会写入该键；实际运行只抽取键名对照，未导出值。
 

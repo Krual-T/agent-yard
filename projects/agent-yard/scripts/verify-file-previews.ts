@@ -26,7 +26,11 @@ const hostId = sshFixture ? 'remote-ssh-discovered:previews' : 'local';
 const remoteRoot = join(root, 'remote');
 const remoteCommands: string[] = [];
 await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(files), mkdir(output, { recursive: true })]);
-const assets = resolve('vendor/codex-app/26.1013.40934/webview/assets');
+const assets = resolve('.local/preview-fixtures');
+await mkdir(assets, { recursive: true });
+await writeFile(join(assets, 'project-brief.docx'), Buffer.from('YARD-DOCX-FIXTURE\n'));
+await writeFile(join(assets, 'project-tracker.xlsx'), Buffer.from('YARD-XLSX-FIXTURE\n'));
+await writeFile(join(assets, 'design-review.pptx'), Buffer.from('YARD-PPTX-FIXTURE\n'));
 // Insert a legal gap before the ZIP central directory to exercise the original
 // size regression without committing a large or private document.
 function largeZip(input: Buffer) {
@@ -52,7 +56,7 @@ function pdf() {
   for (const offset of offsets.slice(1)) document += `${String(offset).padStart(10, '0')} 00000 n \n`;
   return document + `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
 }
-const word = await readFile(join(assets, 'project-brief-e08b85749970.docx'));
+const word = await readFile(join(assets, 'project-brief.docx'));
 const imageDirectory = join(files, '配图');
 await mkdir(imageDirectory);
 await mkdir(join(files, '文档网络'));
@@ -83,8 +87,8 @@ const markdownImages = [
 await Promise.all([
   writeFile(join(files, 'Word.docx'), word),
   process.env.AGENTS_PREVIEW_DOCX ? cp(process.env.AGENTS_PREVIEW_DOCX, join(files, '大文档.docx')) : writeFile(join(files, '大文档.docx'), largeZip(word)),
-  cp(join(assets, 'project-tracker-12f7a4dcd6be.xlsx'), join(files, 'Excel.xlsx')),
-  cp(join(assets, 'design-review-df0c95705aed.pptx'), join(files, 'PowerPoint.pptx')),
+  cp(join(assets, 'project-tracker.xlsx'), join(files, 'Excel.xlsx')),
+  cp(join(assets, 'design-review.pptx'), join(files, 'PowerPoint.pptx')),
   writeFile(join(files, '文档.pdf'), pdf()),
   writeFile(join(files, '页面.html'), '<!doctype html><meta charset="utf-8"><h1>HTML_PREVIEW_OK 中文</h1><button onclick="this.textContent=\'CLICK_OK\'">点击验证</button>'),
   writeFile(join(files, '说明.md'), '---\ntitle: 文件元数据\ntags: [preview, 中文]\n---\n'

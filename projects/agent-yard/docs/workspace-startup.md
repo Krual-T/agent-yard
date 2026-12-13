@@ -46,7 +46,7 @@ flock /tmp/agents-workbench-heavy.lock sh -c 'npm run build && node scripts/veri
 
 预加载器持有原版订阅及最近一次真实 hydration 状态，effect setup 接管后成为唯一清理者。重复 host-sync 继续通知同一个 provider；提前收到 updated 事件的合并规则仍由 `iEu` 负责。失败及超时走原版恢复逻辑，不伪造 hydration 成功。
 
-分页等待仅存在于 browser-host 的请求发出前，释放后按原有 RPC 请求、错误和断线规则处理；不缓存分页结果、不重试写操作、不吞掉错误。页面关闭后使用原来的 transport 生命周期。
+分页等待仅存在于 browser transport 的请求发出前，释放后按原有 RPC 请求、错误和断线规则处理；不缓存分页结果、不重试写操作、不吞掉错误。页面关闭后使用原来的 transport 生命周期。
 
 ## 验证及交付
 
