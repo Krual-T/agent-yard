@@ -5,7 +5,7 @@ import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSy
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { bump } from '../../scripts/release.ts';
-import { wslTask } from '../../scripts/wsl-service.ts';
+import { wslTask, systemdGuide } from '../../scripts/wsl-service.ts';
 
 test('release levels, invalid messages and WSL policy', () => {
   assert.deepEqual(['docs: notes', 'perf(ui): faster', 'feat: API', 'fix!: incompatible',
@@ -127,4 +127,15 @@ fi`
   }
   write('package.json',readFileSync(join(cwd,'package.json'),'utf8').replace('0.3.1','0.4.0'));
   assert.throws(()=>release(), /lockfile version/);
+});
+
+test('WSL setup distinguishes missing, disabled and pending systemd without stopping WSL', () => {
+  const guide = (text:string) => systemdGuide(text, 'Ubuntu 24.04', 'yard install');
+  assert.match(guide(''), /\[boot\]\nsystemd=true/);
+  assert.match(guide('[boot]\nsystemd=false\n[user]\nsystemd=true'), /现有/);
+  assert.match(guide('[boot]\n# systemd=true'), /sudoedit/);
+  const pending = guide('[boot]\r\nsystemd = true # enabled\r\n[user]\ndefault=test');
+  assert.doesNotMatch(pending, /sudoedit|--shutdown/);
+  assert.match(pending, /--terminate 'Ubuntu 24.04'/);
+  assert.match(pending, /yard install/);
 });

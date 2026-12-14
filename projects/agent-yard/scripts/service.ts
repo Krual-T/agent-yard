@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
 import { setTimeout as wait } from 'node:timers/promises';
 import { git, plan, prefix, tags, versionAt } from './release.ts';
-import { configureWsl } from './wsl-service.ts';
+import { configureWsl, readyForService } from './wsl-service.ts';
 
 const source = process.cwd();
 const root = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'agent-yard');
@@ -123,6 +123,7 @@ async function main() {
   } });
   const [requested = 'status'] = positionals;
   const action = requested === 'update' ? 'deploy' : requested;
+  if (!readyForService(action, 'npm run service -- install')) return;
   if (opts.port !== undefined) port = Number(opts.port);
   if (opts.fix && action !== 'doctor') throw Error('--fix is for doctor');
   const dry = opts['dry-run'];
