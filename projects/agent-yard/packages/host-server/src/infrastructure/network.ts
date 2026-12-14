@@ -2,7 +2,7 @@ import { Agent } from 'undici';
 import { join } from 'node:path';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
-const defaults = { feishu: false, codeup: false, push: false };
+const defaults = { feishu: false, codeup: false, push: true };
 function parse(value: unknown) {
   if (!value || typeof value !== 'object' ||
       Object.keys(defaults).some(key => typeof Reflect.get(value, key) !== 'boolean')) throw Error('Invalid network settings');
