@@ -3,8 +3,8 @@ import { ChevronRight, Ghost, LifeBuoy, Settings } from 'lucide-react';
 import * as React from 'react';
 import type { HostMessage } from '@agent-yard/protocol';
 import { profileLabel } from '../../platform/host.ts';
-import { AccountUsageSummary, useConversationUsage } from '../conversation/conversation-usage.tsx';
-import { rateLimitBuckets } from '../conversation/conversation-metrics.ts';
+import { AccountUsageSummary, remaining, validWindow, useConversationUsage } from '../conversation/conversation-usage.tsx';
+import { rateLimitBuckets, rateLimitLabel } from '../conversation/conversation-metrics.ts';
 import { FeishuSidebarAccount } from '../integrations/feishu/feishu-connection.tsx';
 
 export const workspacePlugins = '/?initialRoute=/plugins';
@@ -120,18 +120,31 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
     entries[next]?.focus();
   }
 
+  const windows = rateLimitBuckets(usage.rateLimits).flatMap(({ snapshot }) =>
+    [snapshot.primary, snapshot.secondary]).filter(validWindow);
+  const limiting = windows.sort((a, b) => b.usedPercent - a.usedPercent)[0];
+  const percent = limiting ? remaining(limiting) : undefined;
+  const description = limiting ? rateLimitLabel(limiting.windowDurationMins) + ' · ' + Math.round(percent!) + '% remaining'
+    : usage.loading ? 'Loading usage' : 'Usage unavailable';
+  const tooltip = label + ' · ' + description;
   return <footer className="yard-source-profile">
     <div className="yard-source-profile-row">
     <button ref={trigger} type="button" className="yard-source-profile-trigger sidebar-item hover:bg-primary-ghost-hover"
-      aria-haspopup="menu" aria-expanded={showProfile} popoverTarget={id} onClick={event => {
+      title={tooltip} aria-label={tooltip} aria-haspopup="menu" aria-expanded={showProfile} popoverTarget={id} onClick={event => {
         const menu = surface.current;
         if (!menu) return;
         const bounds = event.currentTarget.getBoundingClientRect();
         menu.style.left = (bounds.left + 1) + 'px';
         menu.style.bottom = (innerHeight - bounds.top + 7) + 'px';
-        menu.style.width = bounds.width + 'px';
+        menu.style.width = '288px';
       }}>
-      <span>{label}</span>
+      <svg className="yard-quota" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" opacity={limiting ? .18 : .6}
+          strokeWidth="2.5" strokeDasharray={limiting ? undefined : '3 3'} />
+        {percent !== undefined && <circle cx="12" cy="12" r="9" pathLength="100" transform="rotate(-90 12 12)"
+          stroke={percent <= 10 ? 'var(--color-text-danger, #dc563e)' : 'currentColor'}
+          strokeWidth="2.5" strokeDasharray={percent + ' 100'} />}
+      </svg>
     </button>
     <FeishuSidebarAccount navigate={navigate} />
     </div>
@@ -147,7 +160,7 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
       }}>
       <div role="menuitem" aria-disabled="true">{label}</div>
       <div role="separator" />
-      {rateLimitBuckets(usage.rateLimits).length > 0 && <>
+      {!limiting ? <div role="menuitem" aria-disabled="true">{description}</div> : <>
         <div role="group" aria-label="Usage remaining"><AccountUsageSummary rateLimits={usage.rateLimits} /></div>
         <div role="separator" />
       </>}

@@ -129,8 +129,8 @@ export function ContextUsageIndicator({ usage, enabled: override }: { usage: Con
   </>;
 }
 
-function remaining(window: RateLimitWindow) { return Math.max(0, Math.min(100, 100 - window.usedPercent)); }
-function validWindow(window: RateLimitWindow | null): window is RateLimitWindow {
+export function remaining(window: RateLimitWindow) { return Math.max(0, Math.min(100, 100 - window.usedPercent)); }
+export function validWindow(window: RateLimitWindow | null): window is RateLimitWindow {
   return !!window && window.windowDurationMins != null && window.windowDurationMins > 0 && Number.isFinite(window.usedPercent);
 }
 function resetLabel(seconds: number | null) {

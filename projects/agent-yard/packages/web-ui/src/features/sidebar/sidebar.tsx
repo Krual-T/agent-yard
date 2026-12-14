@@ -6,7 +6,6 @@ import { sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupP
 import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { isBlockingRequest, isInputRequest, useTurnRequests } from '../tools/turn-requests.tsx';
-import { SidebarProfile } from './sidebar-profile.tsx';
 import { SidebarFold } from './sidebar-fold.tsx';
 import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from '../search/workspace-search.tsx';
@@ -670,7 +669,6 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       {sectionThreads.error && <p role="alert" className="yard-source-sidebar-error">{sectionThreads.error} <button type="button" onClick={sectionThreads.retry}>Retry loading section chats</button></p>}
       {navigationSections()}
     </nav>
-    <SidebarProfile navigate={select} />
     {menu && <SidebarThreadMenu key={menu.key} x={menu.x} y={menu.y} trigger={menu.trigger} pinned={menu.pinned}
       unread={menu.unread} running={!!menu.active || !!menu.attention} hasDirectory={!!menu.cwd}
       projects={sources.find(source => source.hostId === menu.hostId)?.data.projects} projectId={menu.projectId}
