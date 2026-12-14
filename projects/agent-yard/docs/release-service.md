@@ -38,3 +38,9 @@ YARD_FEED may instead name an HTTPS directory containing latest.json. Setup save
 ### WSL startup preflight
 
 Both installers check PID 1 before downloading or changing services. Exit code 2 means setup needs attention. If /etc/wsl.conf already requests systemd, wait until the distribution can safely restart. Otherwise use sudoedit to set systemd=true in its [boot] section. The installer prints distribution-specific PowerShell commands and never terminates WSL itself. Restarting Windows alone does not register Yard. Reopen the distribution as its usual user and rerun the install command with the original options. If systemd is running but the user manager is unreachable, check the user session instead of editing wsl.conf again.
+
+## GitHub Releases
+
+After a stable vX.Y.Z tag is pushed to the standalone GitHub repository, CI checks the matching version and runs the tests before building a Linux x64 archive. The release job uploads the archive and latest.json together. Local commits never upload or install anything. The public download links are at https://github.com/Krual-T/agent-yard/releases/latest.
+
+New clients default to GitHub. Extract the verified distribution and run `node yard/scripts/yard.ts setup`, followed by `yard install`. Do not set YARD_FEED unless using a mirror. A saved feed or YARD_FEED overrides GitHub. Settings → General checks for releases on open and hourly while open. Manual checks bypass the 15-minute cache. `yard check` requests a fresh manifest. Upgrade on the host with `yard update` when a restart is convenient. The package URL is pinned to the reported version and the SHA-256 and package identity are checked before activation.
