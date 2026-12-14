@@ -1,6 +1,5 @@
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { ChevronRight, Ghost, LifeBuoy, Settings } from 'lucide-react';
-import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import * as React from 'react';
 import type { HostMessage } from '@agent-yard/protocol';
 import { profileLabel } from '../../platform/host.ts';
@@ -132,7 +131,7 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         menu.style.bottom = (innerHeight - bounds.top + 7) + 'px';
         menu.style.width = bounds.width + 'px';
       }}>
-      <WorkspaceIcon name="gear" /><span>{label}</span>
+      <span>{label}</span>
     </button>
     <FeishuSidebarAccount navigate={navigate} />
     </div>

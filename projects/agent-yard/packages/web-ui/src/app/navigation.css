@@ -1,0 +1,53 @@
+.yard-source-frame { --rail: 48px; background: var(--color-surface-secondary); }
+.yard-source-sidebar { display: flex; }
+#app-shell-sidebar { min-width: 0; flex: 1; }
+.yard-rail { flex: none; width: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 0 9px; overflow-y: auto; scrollbar-width: none; }
+.yard-rail a { display: grid; place-items: center; position: relative; flex: none; width: 34px; height: 34px; color: var(--color-text-secondary); border-radius: 9px; }
+.yard-rail a:first-child { margin-bottom: 9px; }
+.yard-rail a:last-child { margin-top: auto; }
+.yard-rail a:hover, .yard-rail a[aria-current]:not(:first-child) { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
+.yard-rail a[aria-current]::before { content: ''; position: absolute; left: -6px; width: 3px; height: 18px; border-radius: 3px; background: var(--color-text-primary); }
+.yard-source-frame[data-module=true] :is(#app-shell-sidebar,.yard-source-sidebar-splitter) { display: none; }
+@media (min-width: 768px) {
+  .yard-source-frame[data-module=true] { --yard-sidebar-width: var(--rail); }
+  .yard-source-frame[data-module=true] .yard-source-titlebar button:not([data-app-shell-sidebar-trigger]) { display: none; }
+  .yard-source-frame .yard-source-workspace { background: var(--color-surface); }
+  .yard-source-frame[data-app-shell-sidebar-open=true] .yard-source-workspace { border-inline-start: none; border-start-start-radius: 16px; overflow: clip; }
+}
+@media (max-width: 767px) {
+  .yard-source-frame[data-module=true] { --yard-sidebar-width: var(--rail); }
+}
+.yard-source-titlebar[data-source-chat]::after { display: none; }
+.yard-source-titlebar:has(.yard-tabs) { padding-inline-end: 154px; }
+.yard-tabs { display: flex; min-width: 0; align-items: center; gap: 4px; margin-inline-start: max(0px,calc(var(--yard-header-content-left, 0px) - 98px)); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+.yard-tab { display: flex; align-items: center; flex: none; padding: 0 5px 0 8px; height: 32px; gap: 3px; border-radius: 9px; color: var(--color-text-secondary); }
+.yard-tab:hover, .yard-tab button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-tab[data-current=true] { background: var(--color-surface-secondary); color: var(--color-text-primary); }
+.yard-tab .yard-source-tab { margin: 0; padding: 0; }
+.yard-tab .yard-source-chat-title { max-width: none; }
+.yard-tab-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 185px; font-size: var(--text-base); }
+.yard-tab[data-preview=true] .yard-tab-label { font-style: italic; }
+.yard-tab button { border-radius: 6px; }
+.yard-tab-close { display: grid; place-items: center; width: 21px; height: 22px; }
+.yard-tab-close > * { grid-area: 1/1; }
+.yard-tab-close > svg { opacity: 0; }
+.yard-tab-close i { width: 7px; height: 7px; background: #368af6; border-radius: 50%; }
+.yard-tab-close i[data-status="Needs attention"] { background: #e99b25; }
+.yard-tab-close i[data-status="Running"] { background: none; border: 2px solid currentColor; width: 12px; height: 12px; border-block-start-color: transparent; }
+.yard-tab:is(:hover,:focus-within) i { opacity: 0; }
+.yard-tab:is(:hover,:focus-within) .yard-tab-close svg, .yard-tab[data-current=true] .yard-tab-close:not(:has(i)) svg { opacity: 1; }
+.yard-document:not([hidden]) { display: flex; position: absolute; inset: 46px 0 0; background: var(--color-surface); z-index: 24; }
+.yard-source-frame[data-document=true] .yard-source-workspace:not(.yard-source-tool-workspace) > :not(.yard-document) { visibility: hidden; pointer-events: none; }
+@media (max-width: 767px) {
+  .yard-tab .yard-source-chat-title { max-width: 40vw; }
+  .yard-tab-close svg { opacity: 1; }
+  .yard-tab-close:has(i) svg { opacity: 0; }
+  .yard-source-titlebar:has(.yard-tabs) { padding-inline-end: 110px; }
+}
+@keyframes yard-working { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion=true]) .yard-rail a { transition: background-color 90ms, color 90ms; }
+  :root:not([data-reduced-motion=true]) .yard-tab { transition: background-color 110ms; }
+  :root:not([data-reduced-motion=true]) .yard-tab-close i[data-status="Running"] { animation: yard-working .85s linear infinite; }
+  :root:not([data-reduced-motion=true]) .yard-source-workspace { transition: border-start-start-radius 190ms; }
+}

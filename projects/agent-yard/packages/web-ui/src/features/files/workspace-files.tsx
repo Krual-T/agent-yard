@@ -46,10 +46,11 @@ function FileTreeSplitter({ width, maximum, resize }: { width: number; maximum: 
     }} />;
 }
 
-export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave }: {
+export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave, onDirty }: {
   root: string; previewOnly?: boolean; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
   reveal?: number;
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
+  onDirty?(): void;
   registerLeave?(guard: () => boolean | Promise<boolean>): () => void;
 }) {
   const composer = useComposerContext();
@@ -61,7 +62,7 @@ export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', h
   const [renamed, setRenamed] = useState<{ from: string; file: OutputFile }>();
   const status = useRef<FileDraftStatus>('clean');
   const save = useRef<FileSave>(undefined);
-  const reportStatus = useCallback((value: FileDraftStatus, flush?: FileSave) => { status.current = value; save.current = flush; }, []);
+  const reportStatus = useCallback((value: FileDraftStatus, flush?: FileSave) => { if (value !== 'clean' && status.current === 'clean') onDirty?.(); status.current = value; save.current = flush; }, [onDirty]);
   const allowLeave = useCallback(async () => status.current === 'clean' || await save.current?.()
     || window.confirm('The file could not be saved. Discard unsaved changes?'), []);
   useLayoutEffect(() => registerLeave?.(allowLeave), [registerLeave, allowLeave]);

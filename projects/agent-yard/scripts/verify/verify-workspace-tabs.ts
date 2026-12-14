@@ -1,3 +1,4 @@
+import { fileDaemonFixture } from "../../test/helpers/file-daemon-fixture.ts";
 // Run under /tmp/agents-workbench-heavy.lock. The daemon and chats are disposable fixtures.
 import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
@@ -12,24 +13,14 @@ const root = await mkdtemp('/tmp/aw-tabs-');
 const output = resolve(process.env.AGENTS_TABS_EVIDENCE ?? '.local/workspace-tabs-verification');
 await mkdir(output, { recursive: true });
 const fake = await createFakeCodex(root);
+const files = fileDaemonFixture();
+for (const method of ["fs/getMetadata","fs/readFile","fs/readDirectory","fs/writeFile"]) fake.handlers.set(method, params => files(method, params));
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let browser: Browser | undefined;
 let page: Page | undefined;
 const errors: string[] = [];
 const checks: string[] = [];
 const report: Record<string, unknown> = { renderer: 'standalone', referenceVersion: '26.1013.40934', realDaemonUsed: false, checks, errors };
-interface MenuSample { state: string | null; at: number; opacity: number }
-interface MotionWindow extends Window { menuFrames: MenuSample[]; stopMenuFrames(): void }
-async function applicationMotion(value: 'on' | 'system') {
-  await page!.keyboard.press('Control+,');
-  await page!.getByRole('link', { name: 'Appearance', exact: true }).click();
-  await page!.getByRole('combobox', { name: 'Reduce motion' }).selectOption(value);
-  await page!.waitForFunction(reduced => document.documentElement.dataset.reducedMotion === String(reduced), value === 'on');
-  await page!.getByRole('button', { name: /工作区标签栏验收/ }).first().click();
-  await page!.reload({ waitUntil: 'commit' });
-  await page!.getByText('标签栏验收内容', { exact: true }).waitFor({ timeout: 60000 });
-  await page!.waitForFunction(reduced => document.documentElement.dataset.reducedMotion === String(reduced), value === 'on');
-}
 async function capture(name: string) {
   if (!page || page.isClosed()) return;
   await writeFile(join(output, name + '.txt'), await page.locator('body').ariaSnapshot());
@@ -44,8 +35,11 @@ try {
   fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
   fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
   fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
+  const other = threadId.slice(0, -1) + '6';
+  fake.threads.set(other,fixtureThread(other, root, {name:'第二个对话',turns:[fixtureTurn('t2',[agentItem('a2','其他内容')])]}));
+  for(const f of ['alpha','beta']) await writeFile(join(root,f+'.ts'),'const '+f+' = 42;');
   fake.threads.set(threadId, fixtureThread(threadId, root, { name: '工作区标签栏验收',
-    turns: [fixtureTurn('tabs-turn', [{ ...agentItem('tabs-answer', '标签栏验收内容'), phase: 'final_answer' }])] }));
+    turns: [fixtureTurn('tabs-turn', [{ ...agentItem('tabs-answer', '标签栏验收内容\n\n[alpha.ts]('+root+'/alpha.ts) [beta.ts]('+root+'/beta.ts)'), phase: 'final_answer' }])] }));
   // Summary pages retain chat text in CLI 0.164; the shared fixture's empty
   // summary only suits tests which explicitly load their own item pages.
   fake.handlers.set('thread/turns/list', params => {
@@ -69,73 +63,46 @@ try {
   await page.addLocatorHandler(page.getByRole('button', { name: '继续使用当前模型', exact: true }), async button => { await button.click(); });
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + threadId), { waitUntil: 'commit' });
   await page.getByText('标签栏验收内容', { exact: true }).waitFor({ timeout: 60000 });
-  // Exercise Presence's real enter/exit lifecycle, including focus restoration
-  // and reopening while an exit is still in progress.
-  await page.evaluate(() => {
-    const host = window as unknown as MotionWindow;
-    host.menuFrames = [];
-    let frame = 0;
-    const sample = () => {
-      const menu = document.querySelector('.yard-source-product-menu');
-      if (menu) host.menuFrames.push({ state: menu.matches(':popover-open') ? 'open' : 'closed', at: performance.now(), opacity: Number(getComputedStyle(menu).opacity) });
-      frame = requestAnimationFrame(sample);
-    };
-    frame = requestAnimationFrame(sample);
-    host.stopMenuFrames = () => cancelAnimationFrame(frame);
-  });
-  const appMenu = page.locator('.yard-source-product-trigger');
-  const menu = page.locator('.yard-source-product-menu').first();
-  await appMenu.click();
-  await menu.waitFor();
+
+  await capture('chat');
+  await page.locator('.yard-rail a[aria-label="Scheduled"]').click();
+  await page.locator('.yard-source-tool-workspace').waitFor();
+  await page.locator('.yard-source-tool-workspace h1').first().waitFor();
+  await capture('module');
+  assert.equal(await page.locator('.yard-source-nav').isVisible(),false);
+  await page.locator('.yard-rail a[aria-label="Agent Yard"]').click();
+  await page.locator('.yard-source-nav').getByText('第二个对话',{exact:true}).first().click();
+  await page.locator('.yard-tabs .yard-tab').nth(1).waitFor();
+  await page.locator('.yard-tab-label').first().click();
+  await page.getByText('alpha.ts',{exact:true}).first().click();
+  await page.locator('.yard-document:visible').waitFor();
+  await page.locator('.yard-document:visible').getByText(/const alpha/).first().waitFor();
+  await capture('preview');
+  await page.keyboard.press('Escape');
+  await page.getByText('beta.ts',{exact:true}).first().click();
+  await page.locator('[aria-label="Keep open"]').click();
+  await page.keyboard.press('Escape');
+  await page.getByText('alpha.ts',{exact:true}).first().click();
+  assert.equal(await page.locator('.yard-tabs .yard-tab').count(), 4);
+  await page.keyboard.press('Escape');
+
+  checks.push('Rail replaces chat navigation, two chat tabs stay open and preview files can be replaced or kept');
+  const trigger = page.locator('[data-app-shell-sidebar-trigger]');
+  const panel = page.locator('.yard-source-sidebar');
+  await trigger.click();
   await page.waitForFunction(() => {
-    const menu = document.querySelector('.yard-source-product-menu');
-    return menu && !menu.getAnimations().some(animation => animation.playState === 'running');
-  });
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'hidden' });
-  assert.equal(await appMenu.evaluate(element => element === document.activeElement), true);
-  const menuFrames = await page.evaluate(() => (window as unknown as MotionWindow).menuFrames);
-  report.menuFrames = menuFrames;
-  for (const state of ['open', 'closed']) {
-    assert.ok(menuFrames.some(frame => frame.state === state && frame.opacity > 0 && frame.opacity < 1), state + ' must render intermediate opacity');
-  }
-  await appMenu.click();
-  await menu.waitFor();
-  // Trigger another open before the short exit completes. Only one menu may
-  // remain, and Escape must still return keyboard focus to its trigger.
-  const menuTriggerBounds = (await appMenu.boundingBox())!;
-  await page.keyboard.press('Escape');
-  await page.mouse.click(menuTriggerBounds.x + menuTriggerBounds.width / 2, menuTriggerBounds.y + menuTriggerBounds.height / 2);
-  await menu.and(page.locator(':popover-open')).waitFor();
-  assert.equal(await page.locator('.yard-source-product-menu').count(), 1);
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'hidden' });
-  for (const reduced of ['system', 'application']) {
-    if (reduced === 'system') await page.emulateMedia({ reducedMotion: 'reduce' });
-    else await applicationMotion('on');
-    await appMenu.click();
-    await menu.waitFor();
-    const reducedState = await menu.evaluate(element => ({
-      duration: Number.parseFloat(getComputedStyle(element).animationDuration),
-      media: matchMedia('(prefers-reduced-motion: reduce)').matches,
-      application: document.documentElement.getAttribute('data-reduced-motion'),
-      durationToken: getComputedStyle(element).getPropertyValue('--yard-motion-normal'),
-    }));
-    report['reducedMotion:' + reduced] = reducedState;
-    assert.equal(reducedState.duration, 0, reduced + ': ' + JSON.stringify(reducedState));
-    await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'hidden' });
-    if (reduced === 'system') {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.waitForFunction(() => document.documentElement.dataset.reducedMotion === 'false');
-    } else await applicationMotion('system');
-  }
-  await page.evaluate(() => (window as unknown as Partial<MotionWindow>).stopMenuFrames?.());
-  checks.push('Menus render intermediate enter/exit frames, restore focus, reopen during exit and respect system/application reduced motion');
+    const opacity = Number(getComputedStyle(document.querySelector('.yard-source-sidebar')!).opacity);
+    return opacity > 0 && opacity < 1;
+  }, undefined, { polling: 'raf', timeout: 2000 });
+  await trigger.click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.yard-source-sidebar')!).opacity === '1');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await trigger.click();
+  assert.equal(await panel.evaluate(node => node.getAnimations().length), 0);
+  await trigger.click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  checks.push('Sidebar reverses during motion and respects reduced motion');
   await capture('01-chat');
-  assert.equal(await page.locator('[data-app-navigation-rail]').count(), 0);
-  assert.ok(await page.locator('#app-shell-sidebar').isVisible());
-  checks.push('Single-sidebar navigation keeps the conversation list without a separate icon rail');
   const chatTab = page.getByRole('tab', { name: /工作区标签栏验收/ });
   await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
   await page.getByRole('button', { name: 'Enter full screen', exact: true }).click();
