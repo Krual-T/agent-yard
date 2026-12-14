@@ -27,6 +27,10 @@ test('scoped release, local tags, deployment reuse and rollback', {timeout: 6000
     GIT_CONFIG_NOSYSTEM:'1', GIT_CONFIG_GLOBAL:'/dev/null'};
   for (const key of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_PREFIX','GIT_COMMON_DIR']) Reflect.deleteProperty(env,key);
   for (const key of ['YARD_RELEASING','YARD_FEED','YARD_DIST','YARD_CLIENT_LOCK','YARD_BUNDLE','YARD_DEPLOY_LOCKED']) Reflect.deleteProperty(env,key);
+  Object.assign(env,{YARD_FEED:join(root,'data/agent-yard-dist')});
+  const updates = 'packages/host-server/src/infrastructure/updates.ts';
+  mkdirSync(join(cwd,'packages/host-server/src/infrastructure'),{recursive:true});
+  copyFileSync(resolve(updates),join(cwd,updates));
   const run = (cmd:string,...args:string[]) => execFileSync(cmd,args,{cwd,env,encoding:'utf8',stdio:'pipe'});
   const git = (...args:string[]) => run('git',...args).trim();
   const release = (...args:string[]) => run(process.execPath, 'scripts/release.ts', ...args);
@@ -138,4 +142,20 @@ test('WSL setup distinguishes missing, disabled and pending systemd without stop
   assert.doesNotMatch(pending, /sudoedit|--shutdown/);
   assert.match(pending, /--terminate 'Ubuntu 24.04'/);
   assert.match(pending, /yard install/);
+});
+
+test('GitHub latest redirects to release assets and package requests pin version', async t => {
+  const {github,download,manifest} = await import('../../packages/host-server/src/infrastructure/updates.ts');
+  const urls:string[]=[];
+  t.mock.method(globalThis,'fetch',async (url:URL)=>{
+    urls.push(url.href);
+    if (url.hostname==='github.com') return Response.redirect('https://release-assets.githubusercontent.com/bundle',302);
+    return Response.json({version:'1.2.3',file:'yard-1.2.3-linux-x64.tar.gz',arch:'x64',platform:'linux',node:'v24.5.0',sha256:'0'.repeat(64),commit:'a'.repeat(40)});
+  });
+  assert.equal((await manifest(github)).version,'1.2.3');
+  await download(github,'package.tar.gz','1.2.3');
+  assert.equal(urls[0],github+'/latest.json');
+  assert.match(urls[2],/download\/v1\.2\.3\/package.tar.gz$/);
+  t.mock.method(globalThis,'fetch',async()=>Response.redirect('https://invalid.example/'));
+  await assert.rejects(manifest(github),/Unexpected release redirect/);
 });

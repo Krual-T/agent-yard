@@ -7,8 +7,11 @@ import { git, plan } from './release.ts';
 
 const output = process.env.YARD_DIST || join(process.env.XDG_DATA_HOME || join(homedir(),'.local/share'),'agent-yard-dist');
 function publish() {
-  if (git('branch','--show-current') !== 'main') return;
+  const tagged = process.argv.includes('--tagged');
+  if (!tagged && git('branch','--show-current') !== 'main') return;
   const before = plan();
+  if (tagged && (before.pending || !before.last || git('rev-parse','refs/tags/'+before.last+'^{commit}') !== before.head))
+    throw Error('Package only an exact release tag');
   if (before.pending) {
     execFileSync('npm',['run','release'],{stdio:'inherit',env:{...process.env,YARD_RELEASING:'1'}});
   }
@@ -48,5 +51,5 @@ function publish() {
 if (!process.env.YARD_RELEASING) {
   mkdirSync(output,{recursive:true});
   if (process.argv.includes('--locked')) publish();
-  else execFileSync('flock',[join(output,'.lock'),process.execPath,process.argv[1],'--locked'],{stdio:'inherit'});
+  else execFileSync('flock',[join(output,'.lock'),process.execPath,process.argv[1],'--locked',...process.argv.slice(2)],{stdio:'inherit'});
 }

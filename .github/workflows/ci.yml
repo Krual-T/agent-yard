@@ -22,3 +22,29 @@ jobs:
       - run: npm run check:version
       - run: npm run typecheck
       - run: npm test
+
+  release:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Build tagged Linux distribution
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          YARD_DIST="$RUNNER_TEMP/dist" node scripts/publish.ts --tagged
+      - name: Publish checked assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/dist"
+          node -p 'require("./latest.json").notes' > notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Agent Yard $GITHUB_REF_NAME" --notes-file notes.md latest.json yard-*.tar.gz

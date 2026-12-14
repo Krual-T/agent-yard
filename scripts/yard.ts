@@ -1,3 +1,4 @@
+import { source, manifest, download } from '../packages/host-server/src/infrastructure/updates.ts';
 import { readyForService } from './wsl-service.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -11,15 +12,8 @@ const home = process.env.XDG_DATA_HOME || join(homedir(),'.local/share');
 const root = join(home,'agent-yard');
 const here = dirname(fileURLToPath(import.meta.url));
 const config = join(root,'config');
-const feed = process.env.YARD_FEED || readFileFeed();
-function readFileFeed() { return existsSync(join(root,'feed')) ? readFileSync(join(root,'feed'),'utf8').trim() : join(home,'agent-yard-dist'); }
+const feed = source();
 const read = (p:string) => existsSync(p) ? readFileSync(p,'utf8').trim() : '';
-async function download(name:string) {
-  if (!feed.startsWith('https://')) return readFileSync(join(resolve(feed),name));
-  const response = await fetch(new URL(name,feed.replace(/\/?$/,'/')),{redirect:'error',signal:AbortSignal.timeout(120000)});
-  if (!response.ok) throw Error('Download failed: '+response.status);
-  return Buffer.from(await response.arrayBuffer());
-}
 export function compare(a:string,b:string) {
   if (!stable.test(a) || !stable.test(b)) throw Error('Invalid version');
   const right = b.split('.').map(Number);
@@ -31,11 +25,13 @@ function setup() {
   if (existsSync(bin) && !read(bin).startsWith('#!/bin/sh\n# Agent Yard CLI\n')) throw Error('Existing yard command retained');
   mkdirSync(dirname(bin),{recursive:true});
   mkdirSync(destination,{recursive:true});
+  const updates = '../packages/host-server/src/infrastructure/updates.ts';
+  cpSync(join(here,updates),join(destination,updates));
   for (const file of ['yard.ts','release.ts','service.ts','wsl-service.ts'])
     cpSync(join(here,file),join(destination,file));
   writeFileSync(join(root,'package.json'),'{"type":"module","private":true}');
   const entry = join(destination,'yard.ts').replaceAll("'","'\\''");
-  writeFileSync(bin,"#!/bin/sh\n# Agent Yard CLI\nexec node '"+entry+"' \"$@\"\n",{mode:0o755});
+  writeFileSync(bin,"#!/bin/sh\n# Agent Yard CLI\nexec node --use-env-proxy '"+entry+"' \"$@\"\n",{mode:0o755});
   if (process.env.YARD_FEED) writeFileSync(join(root,'feed'),feed.startsWith('https://')?feed:resolve(feed));
   console.log('Installed',bin);
 }
@@ -52,15 +48,12 @@ async function main() {
   const env:NodeJS.ProcessEnv = {...process.env,YARD_CLIENT:'1'};
   if (['status','doctor','check','update','install','versions'].includes(command)) {
     try {
-      const latest = JSON.parse((await download('latest.json')).toString());
-      if (!stable.test(latest.version) || latest.platform!==process.platform || latest.arch!==process.arch ||
-          latest.file!=='yard-'+latest.version+'-'+process.platform+'-'+process.arch+'.tar.gz' ||
-          !/^[0-9a-f]{40,64}$/.test(latest.commit)) throw Error('Invalid release or incompatible platform');
+      const latest = await manifest(feed);
       const delta = version && stable.test(version) ? compare(latest.version,version) : 1;
       console.log({installed:version,latest:latest.version,updateAvailable:delta>0,notes:latest.notes});
       if (!dry) {
         mkdirSync(root,{recursive:true,mode:0o700});
-        writeFileSync(join(root,'checked.json'),JSON.stringify({version:latest.version,notes:latest.notes}));
+        writeFileSync(join(root,'checked.json'),JSON.stringify({feed,version:latest.version,notes:latest.notes}));
       }
       if (command==='check') return;
       if ((command==='update' || command==='install') && !(command==='install' && version)) {
@@ -78,12 +71,12 @@ async function main() {
         if (!existsSync(target)) {
           const stage = mkdtempSync(join(root,'.download-'));
           try {
-            const data = await download(latest.file);
+            const data = await download(feed,latest.file,latest.version);
             if (createHash('sha256').update(data).digest('hex')!==latest.sha256) throw Error('Checksum mismatch');
             writeFileSync(join(stage,'package.tgz'),data);
             execFileSync('tar',['-xzf','package.tgz'],{cwd:stage});
-            const manifest = JSON.parse(read(join(stage,'yard/manifest.json')));
-            if (manifest.commit!==latest.commit || manifest.version!==latest.version) throw Error('Manifest mismatch');
+            const bundled = JSON.parse(read(join(stage,'yard/manifest.json')));
+            if (bundled.commit!==latest.commit || bundled.version!==latest.version) throw Error('Manifest mismatch');
             renameSync(join(stage,'yard'),target);
           } finally { rmSync(stage,{recursive:true,force:true}); }
         }

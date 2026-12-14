@@ -53,13 +53,25 @@ function PreferenceRow({ label, description, setting, fallback, options, numeric
 
 function GeneralSettings({ hostId }: { hostId: string }) {
   const [version, setVersion] = useState('');
-  const [latest, setLatest] = useState('');
+  const [update, setUpdate] = useState<{latest?:string; url?:string; offline?:boolean; notes?:string}>({});
+  const [checking, setChecking] = useState(true);
+  const check = useCallback(async (refresh:boolean, signal?:AbortSignal) => {
+    setChecking(true);
+    try {
+      const response = await fetch('/api/yard/version' + (refresh ? '?refresh=1' : ''),{signal});
+      if (!response.ok) throw Error('Update check failed');
+      const info = await response.json();
+      if (!signal?.aborted) { setVersion(info.version); setUpdate(info); }
+    } catch { if (!signal?.aborted) setUpdate({offline:true}); }
+    finally { if (!signal?.aborted) setChecking(false); }
+  },[]);
   React.useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/yard/version', { signal: controller.signal }).then(r => r.json())
-      .then(info => { setVersion(info.version); setLatest(info.latest || ''); }).catch(() => {});
-    return () => controller.abort();
-  }, []);
+    void check(false,controller.signal);
+    const timer = setInterval(()=>void check(false,controller.signal), 3600000);
+    return () => { controller.abort(); clearInterval(timer); };
+  }, [check]);
+  const newer = update.latest && update.latest.localeCompare(version,'en',{numeric:true}) > 0;
   return <><PageSection title="Composer">
     <PreferenceRow label="Enter behavior" setting="composerEnterBehavior" fallback="enter" options={[
       ['enter', 'Enter to send'], ['cmdIfMultiline', 'Ctrl/Cmd+Enter for multiline messages'], ['cmdAlways', 'Ctrl/Cmd+Enter to send'],
@@ -69,7 +81,14 @@ function GeneralSettings({ hostId }: { hostId: string }) {
     <PreferenceRow label="Show context window usage" setting="show-context-window-usage" fallback={false} />
   </PageSection>
     <PageSection title="Browser notifications"><NotificationSettings Row={SettingRow} Toggle={Toggle} Button={NotificationButton} /></PageSection>
-    {version && <PageSection title="About"><SettingRow label="Agent Yard" description={latest && latest.localeCompare(version, 'en', {numeric:true}) > 0 ? 'Version ' + latest + ' available. Run yard update on the server to upgrade.' : undefined} control={<code>{version}</code>} /></PageSection>}
+    <PageSection title="About">
+      <SettingRow label={'Agent Yard ' + version}
+        description={checking ? 'Checking for updates…' : update.offline ? 'Update check unavailable. Try again later.' :
+          newer ? 'Version ' + update.latest + ' available. Run yard update on the server when ready.' : 'Up to date'}
+        control={<button type="button" disabled={checking} onClick={()=>void check(true)}>Check for updates</button>} />
+      {newer && <SettingRow label="Release notes" description={update.notes}
+        control={update.url ? <a href={update.url} target="_blank" rel="noreferrer">View release</a> : <code>yard update</code>} />}
+    </PageSection>
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}
   </>;
 }
