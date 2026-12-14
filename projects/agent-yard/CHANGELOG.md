@@ -1,3 +1,7 @@
+## agent-yard/v0.14.3
+
+- fix(conversation): restore steered prompts omitted by CLI history summaries
+
 ## agent-yard/v0.14.2
 
 - fix(yard): remove the header terminal toggle and reclaim tab space
