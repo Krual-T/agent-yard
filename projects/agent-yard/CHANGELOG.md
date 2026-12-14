@@ -1,3 +1,7 @@
+## agent-yard/v0.4.0
+
+- feat(yard): publish checked main changes automatically and let users upgrade independently
+
 ## agent-yard/v0.3.2
 
 - fix(yard): restore Markdown lists, file icons and preview pane layout
