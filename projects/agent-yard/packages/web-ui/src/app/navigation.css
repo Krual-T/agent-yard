@@ -36,10 +36,10 @@
 .yard-source-titlebar:has(.yard-tabs) { padding-inline-end: 154px; }
 .yard-tabs { display: flex; min-width: 0; align-items: center; gap: 4px; margin-inline-start: max(0px,calc(var(--yard-header-content-left, 0px) - 98px)); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
 .yard-tab { display: flex; align-items: center; flex: none; padding: 0 5px 0 8px; height: 32px; gap: 3px; border-radius: 9px; color: var(--color-text-secondary); }
-.yard-tab:hover, .yard-tab button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-tab:hover, .yard-tab .yard-tab-close:hover { background: var(--color-background-primary-ghost-hover); }
 .yard-tab[data-current=true] { background: var(--color-surface-secondary); color: var(--color-text-primary); }
 .yard-tab .yard-source-tab { margin: 0; padding: 0; }
-.yard-tab .yard-source-chat-title { max-width: none; }
+.yard-tab .yard-source-chat-title { padding-inline: 0; max-width: none; }
 .yard-tab-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 185px; font-size: var(--text-base); }
 .yard-tab[data-preview=true] .yard-tab-label { font-style: italic; }
 .yard-tab button { border-radius: 6px; }

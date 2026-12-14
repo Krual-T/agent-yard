@@ -1,4 +1,3 @@
-import { FolderClosed } from 'lucide-react';
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 
 export function ThreadTitle({ ref, name, project, rename }: {
@@ -7,11 +6,8 @@ export function ThreadTitle({ ref, name, project, rename }: {
   const [editing, setEditing] = useState(false);
   useImperativeHandle(ref, () => ({ edit: () => setEditing(true) }), []);
   return <div className="yard-source-tab" data-source-thread-title="">
-    {project && <span className="yard-source-tab-project" role="img" aria-label={'Project: ' + project} title={project}>
-      <FolderClosed size={14} aria-hidden="true" />
-    </span>}
     {editing ? <ThreadNameEditor name={name} rename={rename} finish={() => setEditing(false)} /> :
-      <button type="button" className="yard-source-chat-title" title={name} onClick={() => setEditing(true)}>{name}</button>}
+      <button type="button" className="yard-source-chat-title" title={project ? project + ' · ' + name : name} onClick={() => setEditing(true)}>{name}</button>}
   </div>;
 }
 

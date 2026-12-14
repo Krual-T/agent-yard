@@ -25,7 +25,7 @@ export function WorkspaceSplitter({ workspace, pane, ratio }: {
   const [size, setSize] = useState(minimum);
   const [dragging, setDragging] = useState(false);
   const available = useRef(0);
-  const drag = useRef<{ pointer: number; origin: number; width: number; ratio: number } | null>(null);
+  const drag = useRef<{ pointer: number; origin: number; scale: number; width: number; ratio: number } | null>(null);
 
   useLayoutEffect(() => {
     const element = workspace.current;
@@ -83,19 +83,21 @@ export function WorkspaceSplitter({ workspace, pane, ratio }: {
       event.preventDefault();
       event.currentTarget.focus({ preventScroll: true });
       event.currentTarget.setPointerCapture(event.pointerId);
-      drag.current = { pointer: event.pointerId, origin: event.clientX, width: size, ratio: ratio.current };
+      const container = workspace.current!;
+      const scale = container.getBoundingClientRect().width / container.offsetWidth || 1;
+      drag.current = { pointer: event.pointerId, scale, origin: event.clientX, width: size, ratio: ratio.current };
       setDragging(true);
     }} onPointerMove={event => {
       const active = drag.current;
       if (active?.pointer !== event.pointerId) return;
-      resize(active.width + (active.origin - event.clientX) * (document.dir === 'rtl' ? -1 : 1), false);
+      resize(active.width + (active.origin - event.clientX) / active.scale * (document.dir === 'rtl' ? -1 : 1), false);
     }} onPointerUp={event => {
       const active = drag.current;
       if (active?.pointer !== event.pointerId) return;
       drag.current = null;
       setDragging(false);
       if (event.clientX !== active.origin || ratio.current !== active.ratio) {
-        resize(active.width + (active.origin - event.clientX) * (document.dir === 'rtl' ? -1 : 1), true);
+        resize(active.width + (active.origin - event.clientX) / active.scale * (document.dir === 'rtl' ? -1 : 1), true);
       }
     }} onLostPointerCapture={event => {
       const active = drag.current;

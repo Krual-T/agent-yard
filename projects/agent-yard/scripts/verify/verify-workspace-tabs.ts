@@ -81,6 +81,55 @@ try {
   await page.screenshot({ path: join(output, 'home.png'), clip: { x: 0, y: 0, width: 340, height: 130 } });
   assert.equal(await page.locator('.yard-source-main').evaluate(node => getComputedStyle(node, '::before').backdropFilter), 'blur(7px)');
   await capture('chat');
+  const selectedTitle = page.locator('.yard-tabs .yard-source-chat-title');
+  await selectedTitle.hover();
+  assert.equal(await selectedTitle.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('.yard-source-tab-project').count(), 0);
+  await page.screenshot({ path: join(output, 'selected-title.png'), clip: { x: 320, y: 0, width: 620, height: 55 } });
+  await selectedTitle.click();
+  await page.getByRole('textbox', { name: 'Chat title' }).waitFor();
+  await page.keyboard.press('Escape');
+  checks.push('One tab surface, no project icon and inline rename still opens');
+  const edges = await page.evaluate(async () => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    const samples: number[] = [];
+    for (const selector of ['[data-app-shell-sidebar-trigger]', '.yard-source-right-controls button:last-child']) {
+      for (let i = 0; i < 2; ++i) {
+        document.querySelector<HTMLElement>(selector)!.click();
+        const start = performance.now();
+        do {
+          await new Promise(requestAnimationFrame);
+          const edge = Math.min(innerWidth, box('.yard-source-sidechat').left);
+          samples.push(Math.abs(box('.yard-source-main > .yard-source-transcript').right - edge));
+        } while (performance.now() - start < 350);
+      }
+    }
+    return Math.max(...samples);
+  });
+  report.maximumScrollEdgeError = edges;
+  assert.ok(edges < 2, 'scrollbar detached from the pane by ' + edges);
+  checks.push('Transcript scrollbar tracks the workspace edge during both panel transitions');
+  for (const side of ['left', 'right']) {
+    if (side === 'right') await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click();
+    const splitter: import('playwright-core').Locator = page.locator(side === 'left' ? '.yard-source-sidebar-splitter' : '.yard-source-splitter');
+    await splitter.waitFor();
+    await page.waitForTimeout(300);
+    const start = (await splitter.boundingBox())!;
+    const dx = side === 'left' ? 72 : -72;
+    await page.mouse.move(start.x + 3, start.y + 70);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 3 + dx, start.y + 70, { steps: 12 });
+    const beforeRelease: number = (await splitter.boundingBox())!.x;
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    const settled = (await splitter.boundingBox())!.x;
+    assert.ok(Math.abs(beforeRelease - start.x - dx) < 2 && Math.abs(settled - beforeRelease) < 2,
+      JSON.stringify({ side, start, beforeRelease, settled }));
+    await splitter.dblclick();
+    if (side === 'right') await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
+  }
+  checks.push('Both splitters follow the mouse and stay in place after release');
+
   await quota.click();
   const summary = page.getByRole('group', { name: 'Usage remaining' });
   await summary.getByText('88%').waitFor();

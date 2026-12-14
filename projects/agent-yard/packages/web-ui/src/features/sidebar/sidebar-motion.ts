@@ -6,7 +6,7 @@ export function useDesktopSidebar(frame: RefObject<HTMLDivElement | null>, open:
   const panelStart = useRef<Keyframe>(undefined);
   const previous = useRef(open);
   const before = useRef<number>(undefined);
-  const anchor = () => frame.current?.querySelector<HTMLElement>('.yard-source-workspace:not([hidden]) [data-codex-composer]');
+  const workspace = () => frame.current?.querySelector<HTMLElement>('.yard-source-workspace:not([hidden])');
   const cancelPeek = () => window.clearTimeout(pending.current);
   function hover(show: boolean) {
     cancelPeek();
@@ -22,7 +22,7 @@ export function useDesktopSidebar(frame: RefObject<HTMLDivElement | null>, open:
     const changed = previous.current !== open;
     previous.current = open;
     const panel = frame.current?.querySelector<HTMLElement>('.yard-source-sidebar');
-    const main = frame.current?.querySelector<HTMLElement>('.yard-source-workspace:not([hidden]) main');
+    const row = workspace();
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const start = before.current;
     before.current = undefined;
@@ -31,13 +31,19 @@ export function useDesktopSidebar(frame: RefObject<HTMLDivElement | null>, open:
     const frames = [{ transform: 'translateX(-100%)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }];
     const animations = [panel.animate([panelStart.current ?? frames[open ? 0 : 1], frames[open ? 1 : 0]], options)];
     panelStart.current = undefined;
-    const editor = anchor();
-    if (main && editor && start !== undefined) {
-      const zoom = frame.current!.getBoundingClientRect().width / frame.current!.offsetWidth;
-      const distance = (start - editor.getBoundingClientRect().left) / zoom;
-      animations.push(main.animate([{ transform: 'translateX(' + distance + 'px)' }, { transform: 'none' }], options));
+    if (row && start !== undefined) {
+      // Animate only the leading edge. The transcript's trailing edge stays anchored.
+      const zoom = row.getBoundingClientRect().width / row.offsetWidth || 1;
+      const distance = (start - row.getBoundingClientRect().left) / zoom;
+      row.dataset.sidebarMoving = '';
+      const move = row.animate([{ marginLeft: distance + 'px' }, { marginLeft: '0px' }], options);
+      move.onfinish = () => { delete row.dataset.sidebarMoving; };
+      animations.push(move);
     }
-    const stop = () => animations.forEach(animation => animation.cancel());
+    const stop = () => {
+      animations.forEach(animation => animation.cancel());
+      if (row) delete row.dataset.sidebarMoving;
+    };
     window.addEventListener('resize', stop);
     motion.addEventListener('change', stop);
     return () => {
@@ -54,6 +60,6 @@ export function useDesktopSidebar(frame: RefObject<HTMLDivElement | null>, open:
       const style = getComputedStyle(panel);
       panelStart.current = { transform: style.transform, opacity: style.opacity };
     }
-    before.current = anchor()?.getBoundingClientRect().left;
+    before.current = workspace()?.getBoundingClientRect().left;
   } };
 }
