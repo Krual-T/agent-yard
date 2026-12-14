@@ -1,3 +1,9 @@
+## agent-yard/v0.3.2
+
+- fix(yard): restore Markdown lists, file icons and preview pane layout
+- fix(yard): keep recovered activity above streaming replies
+- fix(yard): preserve consecutive follow-up order and contain mobile pane scrolling
+
 ## agent-yard/v0.3.1
 
 - fix(yard): keep streamed work before the final reply during history merges
