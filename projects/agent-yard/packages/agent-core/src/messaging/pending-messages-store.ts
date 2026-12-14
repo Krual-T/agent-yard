@@ -70,7 +70,9 @@ export function withPendingMessages<T extends TurnSummary>(turns: readonly T[], 
   const confirmed = new Set(turns.flatMap(turn => turn.items.flatMap(item =>
     item.type === 'userMessage' && typeof item.clientId === 'string' ? [item.clientId] : [])));
   const result: (T | TurnSummary)[] = [...turns];
+  const remaining = new Set(pending.map(message => message.id));
   for (const message of pending) {
+    remaining.delete(message.id);
     if (message.delivery === 'rejected' || message.delivery === 'cancelled' || confirmed.has(message.id)) continue;
     const item: ThreadItemSummary = { id: 'preparing:' + message.id, type: 'userMessage', clientId: message.id,
       content: message.input, preparing: true };
@@ -79,7 +81,15 @@ export function withPendingMessages<T extends TurnSummary>(turns: readonly T[], 
     if (turn) {
       const items = [...turn.items];
       const anchor = message.after === undefined ? items.length - 1 : items.findIndex(item => item.id === message.after);
-      items.splice(anchor < 0 ? items.length : anchor + 1, 0, item);
+      // Several sends can share the same last observed tool. Keep earlier
+      // local prompts in front, including ones already replaced by receipts.
+      let at = anchor < 0 ? items.length : anchor + 1;
+      while (items[at]?.type === 'userMessage') {
+        const receipt = items[at]?.clientId;
+        if (typeof receipt !== 'string' || remaining.has(receipt)) break;
+        at++;
+      }
+      items.splice(at, 0, item);
       result[index] = { ...turn, items };
     } else {
       const anchor = message.afterTurnId === undefined ? -1 : turns.findIndex(turn => turn.id === message.afterTurnId);

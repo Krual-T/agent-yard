@@ -1248,10 +1248,12 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   .yard-source-main:has(~ .yard-source-sidechat[data-expanded="true"][data-panel-open="true"][data-active-surface="main"]) { padding-block-start: 104px; }
 }
 @media (max-width: 767px) {
-  :root:has(.yard-source-frame) { overscroll-behavior-x: none; }
+  /* Keep native bounce inside each pane without pulling the whole shell. */
+  :root:has(.yard-source-frame) { overscroll-behavior: none; }
+  .yard-source-transcript, .yard-source-nav { overscroll-behavior-y: contain; }
   .yard-source-frame { container: yard-mobile-shell / inline-size; --yard-sidebar-width: 82cqw; --yard-sidebar-offset: 0px; --yard-sidebar-duration: 200ms; }
   .yard-source-frame[data-app-shell-sidebar-open="true"] { --yard-sidebar-offset: var(--yard-sidebar-width); --yard-sidebar-duration: 240ms; }
-  .yard-source-body { position: relative; }
+  .yard-source-body { position: relative; background: var(--color-surface-secondary); }
   /* Both surfaces retain their full width. Translation reveals the sidebar
      without reflowing messages, the composer, or the right-hand panels. */
   .yard-source-sidebar {

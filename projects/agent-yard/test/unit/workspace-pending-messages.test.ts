@@ -94,3 +94,17 @@ test('an unknown child delivery retains its input and lock until the matching ca
   store.confirm(target, [{ ...turn, items: [{ id: 'saved', type: 'userMessage', clientId: pending.id }] }]);
   assert.equal(store.read(target).length, 0);
 });
+
+test('consecutive follow-ups keep send order at one tool boundary through receipts', () => {
+  const store = new PendingMessages();
+  const next = { ...pending, id: 'next' };
+  store.add('thread', pending);
+  store.add('thread', next);
+  const receipt = { id: 'saved', type: 'userMessage', clientId: pending.id };
+  for (const receipts of [[], [receipt], [receipt, { ...receipt, id: 'saved-next', clientId: next.id }]]) {
+    const updated = { ...turn, items: [...turn.items, ...receipts, { id: 'later', type: 'commandExecution' }] };
+    store.confirm('thread', [updated]);
+    const shown = withPendingMessages([updated], store.read('thread'));
+    assert.deepEqual(shown[0]?.items.map(item => item.clientId ?? item.id), ['first', 'before', pending.id, next.id, 'later']);
+  }
+});

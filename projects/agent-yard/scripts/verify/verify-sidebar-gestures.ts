@@ -117,6 +117,16 @@ try {
     }
     await settled(true);
     const opened = await metrics();
+    const surfaces = await page.evaluate(() => {
+      const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+      return {
+        backdrop: style('.yard-source-body').backgroundColor,
+        sidebar: style('.yard-source-sidebar').backgroundColor,
+        overscroll: ['html', '.yard-source-transcript', '.yard-source-nav'].map(s => style(s).overscrollBehaviorY),
+      };
+    });
+    assert.equal(surfaces.backdrop, surfaces.sidebar);
+    assert.deepEqual(surfaces.overscroll, ['none', 'contain', 'contain']);
     assert.ok(Math.abs(opened.offset - initial.sidebar) < .5 && Math.abs(opened.main - initial.main) < .5);
     assert.equal(opened.height, initial.height, 'message wrapping stays unchanged');
     assert.ok(Math.abs(opened.scroll - initial.scroll) < 1, 'opening retains the reading position');
