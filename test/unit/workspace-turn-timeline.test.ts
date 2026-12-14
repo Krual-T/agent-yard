@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activityRange, turnTimeline } from '@agent-yard/agent-core';
+import { activityRange, foldTurnPrompts, turnTimeline } from '@agent-yard/agent-core';
 import { connectTurnStream } from '../../packages/web-ui/src/features/tools/turn-stream-runtime.ts';
 import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { isActivity } from '@agent-yard/agent-core';
@@ -29,6 +29,19 @@ test('follow-ups split activity at their actual position and retain independent 
     [['before', 'command-before'], ['after', 'command-after']]);
   const extended = turnTimeline([...items.slice(0, -1), prompt('second-follow-up')], true);
   assert.equal(extended[1]?.key, blocks[1]?.key, 'Streaming appends preserve the existing disclosure identity.');
+});
+
+test('folding Work hides only follow-up prompts and keeps ranges intact for reopening', () => {
+  const items = [prompt('first'), progress('before'), prompt('second'), command('after'), prompt('third')];
+  for (const timeline of [turnTimeline(items, true), turnTimeline([...items, answer], false),
+    turnTimeline([items[0]!, items[2]!, items[4]!, answer], false, true)]) {
+    const folded = foldTurnPrompts(timeline);
+    assert.deepEqual(folded.filter(b => b.kind === 'prompt').map(b => b.key), ['first']);
+    assert.deepEqual(folded.filter(b => b.kind !== 'prompt'), timeline.filter(b => b.kind !== 'prompt'));
+    assert.equal(timeline.filter(b => b.kind === 'prompt').length, 3);
+  }
+  const noWork = turnTimeline([prompt('first'), prompt('second'), answer], false);
+  assert.deepEqual(foldTurnPrompts(noWork), noWork);
 });
 
 test('saved summaries keep range boundaries for later full Work reads', () => {

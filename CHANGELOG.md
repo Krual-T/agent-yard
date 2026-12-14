@@ -1,3 +1,7 @@
+## agent-yard/v0.8.1
+
+- fix(conversation): fold mid-turn user messages with Work
+
 ## agent-yard/v0.8.0
 
 - feat(yard): choose visible sidebar projects, group pinned projects and respect Recents filters
