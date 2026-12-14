@@ -70,3 +70,28 @@
 }
 @keyframes yard-project-shift { from { transform: translateX(-23px); } }
 @keyframes yard-project-check { from { opacity: 0; } }
+
+.yard-source-nav h2 > button.yard-project-count { width: auto; padding: 2px 5px; border-radius: 6px; opacity: 0; pointer-events: none; }
+.yard-source-nav h2:has(button.yard-project-count) .yard-source-projects-toggle { flex: 0 1 auto; width: auto; }
+.yard-source-nav h2 > button.yard-project-count { margin-inline-end: auto; }
+@media (hover: hover) {
+  .yard-source-nav h2:is(:hover, :focus-within) > button.yard-project-count { opacity: 1; pointer-events: auto; }
+  button.yard-project-count:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+}
+@media (hover: none) {
+  .yard-source-nav h2 > button.yard-project-count { display: none; }
+  .yard-source-nav h2:has(button.yard-project-count) .yard-source-projects-toggle { flex: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.yard-project-count { transition: opacity 120ms ease; }
+  [data-leaving] .yard-project-choice > span:not(.yard-choice-check) { animation: yard-project-return 140ms ease-out both; }
+  [data-leaving] .yard-choice-check, [data-leaving] .yard-choice-action { animation: yard-choice-fade 100ms ease-out both; }
+  [data-leaving] .yard-project-choice:has(input:not(:checked)) { overflow: hidden; min-height: 0; animation: yard-choice-hide 140ms ease-in-out both; }
+  @starting-style {
+    #yard-sidebar-projects .yard-source-thread-group { opacity: 0; transform: translateY(-4px); }
+  }
+  #yard-sidebar-projects .yard-source-thread-group { transition: opacity 80ms ease-out, transform 80ms ease-out; }
+}
+@keyframes yard-choice-hide { from { height: 30px; } to { height: 0; opacity: 0; } }
+@keyframes yard-project-return { to { transform: translateX(-23px); } }
+@keyframes yard-choice-fade { to { opacity: 0; } }
