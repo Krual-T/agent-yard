@@ -1,3 +1,4 @@
+import { refreshFonts } from './fonts.ts';
 import { hostClient as events } from './host-transport-browser.ts';
 import { useSyncExternalStore } from 'react';
 import { requestHostFetch } from './host-transport-browser.ts';
@@ -71,6 +72,7 @@ function applyAppearance() {
   html.style.setProperty('--yard-code-size', codeSize + 'px');
 }
 export function startWorkspacePreferences() {
+  void refreshFonts().catch(console.error);
   applyAppearance();
   systemTheme.addEventListener('change', applyAppearance);
   systemMotion.addEventListener('change', applyAppearance);

@@ -1,3 +1,4 @@
+import { FontLibrary, FontPicker } from './font-library.tsx';
 import * as React from 'react';
 import { useCallback, useState } from 'react';
 import type { ChromeWindow } from '../browser/browser-bridge.ts';
@@ -197,6 +198,7 @@ function AppearanceSettings() {
     <PreferenceRow label="Theme" setting="appearanceTheme" fallback="system" options={[
       ['system', 'System'], ['light', 'Light'], ['dark', 'Dark'],
     ]} />
+    <FontLibrary />
     <div className="yard-theme-palettes"><ThemeEditor theme="light" /><ThemeEditor theme="dark" /></div>
     <PreferenceRow label="UI font size" setting="sansFontSize" fallback={14} numeric={{ min: 11, max: 24 }} />
     <PreferenceRow label="Code font size" setting="codeFontSize" fallback={12} numeric={{ min: 10, max: 24 }} />
@@ -217,7 +219,7 @@ function ThemeEditor({ theme }: { theme: ThemeVariant }) {
     catch (error) { setError(failureText(error)); }
     finally { setBusy(false); }
   }
-  const fonts = [['uiFontFamily', 'UI font', 'inherit'], ['codeFontFamily', 'Code font', 'monospace']] as const;
+  const fonts = [['uiFontFamily', 'UI font'], ['codeFontFamily', 'Code font']] as const;
   return <fieldset className="yard-theme-palette" aria-label={title} disabled={busy}>
     <legend>{title}</legend>
     <div className="yard-theme-preview" style={{ backgroundColor: value.background, color: value.foreground,
@@ -228,17 +230,13 @@ function ThemeEditor({ theme }: { theme: ThemeVariant }) {
     {([['accent', 'Accent'], ['background', 'Background'], ['foreground', 'Foreground']] as const).map(([key, label]) =>
       <label key={key}>{label}<span><input aria-label={title + ' ' + label} type="color" value={value[key]}
         onChange={event => void save({ ...value, [key]: event.currentTarget.value })} /><code>{value[key].toUpperCase()}</code></span></label>)}
-    {fonts.map(([key, label, fallback]) => <label key={key}>{label}<input aria-label={title + ' ' + label}
-      key={value[key]} type="text" maxLength={240} defaultValue={value[key]} placeholder="System"
-      style={{ fontFamily: value[key] || fallback }} list={setting + '-' + key} onBlur={event => {
-        const raw = event.currentTarget.value.trim(), font = fontFamilyValue(raw);
+    {fonts.map(([key, label]) => <label key={key}>{label}
+      <FontPicker code={key === 'codeFontFamily'} label={title + ' ' + label} value={value[key]} save={raw => {
+        const font = fontFamilyValue(raw);
         if (raw && !font) { setError('Enter one or more font family names.'); return; }
         if (font !== value[key]) void save({ ...value, [key]: font });
-      }} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />
-      <datalist id={setting + '-' + key}>{(key === 'uiFontFamily'
-        ? ['Segoe UI', 'Arial', 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC']
-        : ['SF Mono', 'Cascadia Code', 'JetBrains Mono', 'Consolas', 'Menlo', 'Liberation Mono'])
-        .map(font => <option key={font} value={font} />)}</datalist></label>)}
+      }} />
+    </label>)}
     <button type="button" disabled={Object.keys(value).every(key => value[key as keyof ThemePalette] === defaultTheme[theme][key as keyof ThemePalette])}
       onClick={() => void save(null)}>Reset {title.toLowerCase()}</button>
     <PageError error={error} />

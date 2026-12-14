@@ -1,3 +1,11 @@
+## agent-yard/v0.9.1
+
+- fix(yard): save project visibility immediately and animate leaving selection
+
+## agent-yard/v0.9.0
+
+- feat(yard): add bundled and uploaded fonts and migrate preferences to yard-state.json
+
 ## agent-yard/v0.8.2
 
 - fix(yard): show pinned chats first and align project visibility controls with sidebar

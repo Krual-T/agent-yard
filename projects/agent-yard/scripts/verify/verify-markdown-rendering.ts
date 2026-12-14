@@ -656,7 +656,7 @@ async function run() {
     await reopenNetwork();
     await page.waitForFunction(() => document.querySelector('.yard-source-network-stats')?.textContent?.startsWith('文档3'));
     const { readFile } = await import('node:fs/promises');
-    const persisted = JSON.parse(await readFile(join(root, 'data', 'native-state.json'), 'utf8'));
+    const persisted = JSON.parse(await readFile(join(root, 'data', 'yard-state.json'), 'utf8'));
     assert.equal(persisted.settings[networkScopeKey('local', root)], 'notes');
     assert.equal(persisted.settings[networkScopeKey('local', otherRoot)], '');
     checks.push('Directory choice is persisted per project through Yard settings; cold page restores it and a temporary override preserves the saved choice');

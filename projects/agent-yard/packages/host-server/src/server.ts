@@ -164,7 +164,13 @@ async function createServices(options: Options, getServer: () => import('node:ht
     try { return JSON.parse(await readFile(join(dataDir, name), 'utf8')); }
     catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return fallback; throw error; }
   }
-  const state = record(await load('native-state.json', {}));
+  const current = await load('yard-state.json', undefined);
+  const legacy = current === undefined ? await load('native-state.json', undefined) : undefined;
+  if (legacy !== undefined) {
+    await writeFile(join(dataDir, 'yard-state.json.tmp'), JSON.stringify(legacy, null, 2) + '\n', { mode: 0o600 });
+    await rename(join(dataDir, 'yard-state.json.tmp'), join(dataDir, 'yard-state.json'));
+  }
+  const state = record(current ?? legacy ?? {});
   const globals = record(state.globals), settings = record(state.settings);
   // Full workspace view presents the official chat/content tab strip.
   settings['default-workspace-full-view'] ??= true;
@@ -263,8 +269,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
   function persist() {
     const snapshot = JSON.stringify({ globals: sidebar.persistenceGlobals(), settings }, null, 2) + '\n';
     persistQueue = persistQueue.catch(() => {}).then(async () => {
-      await writeFile(join(dataDir, 'native-state.json.tmp'), snapshot, { mode: 0o600 });
-      await rename(join(dataDir, 'native-state.json.tmp'), join(dataDir, 'native-state.json'));
+      await writeFile(join(dataDir, 'yard-state.json.tmp'), snapshot, { mode: 0o600 });
+      await rename(join(dataDir, 'yard-state.json.tmp'), join(dataDir, 'yard-state.json'));
     });
     return persistQueue;
   }

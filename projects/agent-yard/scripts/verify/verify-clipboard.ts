@@ -83,7 +83,7 @@ try {
       throw error;
     }
   }
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: {
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'thread-project-assignments': Object.fromEntries(fixtures.map(f => [f.threadId, f.hostId === 'local'
       ? { projectKind: 'local', projectId: f.projectId }
       : { projectKind: 'remote', projectId: f.projectId, hostId: f.hostId }])),

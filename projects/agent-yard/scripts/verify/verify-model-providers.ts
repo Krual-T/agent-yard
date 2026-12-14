@@ -148,7 +148,7 @@ try {
   await settings.getByRole('switch', { name: '启用 DeepSeek', exact: true }).waitFor({ timeout: 60_000 });
   await settings.getByRole('switch', { name: '启用 DeepSeek', exact: true }).click();
   await until(async () => {
-    try { return JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8')).globals['model-provider-enabled-by-host-id']?.local?.DeepSeek === false; }
+    try { return JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8')).globals['model-provider-enabled-by-host-id']?.local?.DeepSeek === false; }
     catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false; throw error; }
   }, 'Disable was not persisted');
   await capture('settings-disabled');

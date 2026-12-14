@@ -49,7 +49,7 @@ async function legacySections() {
   return (Array.isArray(account.sections) ? account.sections : []).map(record);
 }
 async function persistedPins() {
-  const state = record(JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8')));
+  const state = record(JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8')));
   const pins = record(state.globals)['pinned-thread-ids'];
   // The persistence contract omits an empty legacy array entirely.
   return Array.isArray(pins) ? pins : [];
@@ -76,7 +76,7 @@ try {
   old.threads.set(oldId, fixtureThread(oldId, root, { name: 'Old host mixed member' }));
   old.threads.set(movingId, fixtureThread(movingId, root, { name: 'Old host moving member' }));
   await mkdir(dataDir);
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: {
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': { [oldHost]: true },
   } }));
   app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: local.socketPath, codexHome: join(root, 'codex'),

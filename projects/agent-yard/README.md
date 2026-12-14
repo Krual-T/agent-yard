@@ -92,7 +92,7 @@ For remote access, set `AGENTS_PUBLIC_ORIGIN` to the exact HTTPS origin and use 
 
 The original interface contacts external configuration and event services. Normal Codex requests also use your configured model provider. A private network does not make model execution offline. Set standard proxy variables only if your network requires them.
 
-SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles remain in Yard's `native-state.json`; chat pins and their order live in the selected host's app-server Pinned section. The sidebar and conversation tools share that backend state. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
+SSH discovery reads explicit aliases from the server's `~/.ssh/config` and its `Include` files. Manual profiles remain in Yard's `yard-state.json`; chat pins and their order live in the selected host's app-server Pinned section. The sidebar and conversation tools share that backend state. Yard initially reads registered desktop SSH profiles; edits made in Yard stay in Yard's data directory.
 
 ## Web pages in the side panel
 
@@ -149,7 +149,7 @@ audio input. See [references, editing and prerequisites](docs/composer-input.md)
 
 Type a Markdown marker followed by a space to start a heading, quote, list or task. Shift+Enter continues the current list. Fences, bold, italic, strikethrough and inline code have live shortcuts. Plain-text paste keeps its original content. History renders sent Markdown and uses the request or pasted excerpt for attachment-only titles.
 
-Settings → Appearance controls system, light or dark mode. Each palette has its own accent, background, foreground, interface font and code font. Font names refer to fonts available on the visiting device.
+Settings → Appearance controls system, light or dark mode. Each palette has its own accent, background, foreground, interface font and code font. The font library includes Inter and JetBrains Mono (Latin). Add licensed fonts under public/fonts and restart Yard, or upload TTF, OTF, WOFF or WOFF2 files up to 32 MiB each. Uploads live under AGENTS_DATA_DIR/fonts, shared by devices on this instance. Custom names reference device fonts. Yard copies native-state.json to yard-state.json on first launch if the new file is absent.
 
 ## File previews
 
