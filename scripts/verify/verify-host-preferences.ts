@@ -52,7 +52,7 @@ const checks: string[] = [], errors: string[] = [];
 const report: Record<string, unknown> = { checks, errors, renderer: '26.1013.40934', realDaemonUsed: !!process.env.AGENTS_TEST_CODEX_SOCKET, sshTransport: 'loopback test stream' };
 let page: Page | undefined;
 async function pins() {
-  try { return JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8')).globals['pinned-thread-ids'] ?? []; }
+  try { return JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8')).globals['pinned-thread-ids'] ?? []; }
   catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []; throw error; }
 }
 try {

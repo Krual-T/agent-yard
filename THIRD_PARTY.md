@@ -81,3 +81,10 @@ The packages `plugins/documents`, `pdf`, `spreadsheets`, `presentations` and `te
 The copied upstream files retain their individual copyrights and terms and are excluded from this project's MIT grant. A package manifest's license label does not override a more specific retained file notice. The public Yard snapshot retains these notices and does not relicense copied resources.
 
 `artifacts:prepare` explicitly copies an already available original primary-runtime dependency tree to a private directory outside the App/cache. The validated bundle is **26.909.61513**, including `@oai/artifact-tool` **2.8.59** and its original dependency/notices tree. That runtime, user files, accounts and validation outputs are not committed. Preparation and verification scripts are project-authored. Local copying preserves the upstream declarations; any separate distribution must follow each resource's applicable terms.
+
+### Font library
+
+Latin WOFF2 assets at weights 400 and 700 come from @fontsource/inter 5.3.2
+and @fontsource/jetbrains-mono 5.3.1. Both use SIL OFL 1.1. Copyright and
+license texts are in public/fonts/inter/LICENSE and public/fonts/jetbrains-mono/LICENSE.
+The host reads font metadata with fontkit (MIT).

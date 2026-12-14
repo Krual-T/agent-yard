@@ -122,7 +122,7 @@ async function restartBackend() {
   child = startBackend(); external = new CodexConnection(socketPath, { cwd: root });
   await connectBackend();
 }
-async function savedGlobals() { return record(record(JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8'))).globals); }
+async function savedGlobals() { return record(record(JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8'))).globals); }
 
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) {
@@ -149,7 +149,7 @@ try {
     record(error).code === -32600 && error instanceof Error && error.message === 'thread not loaded: ' + deletedId);
   report.backendRestart = { loadedThreadCount: 0, historicalThreadReadable: true, staleIdError: 'thread not loaded: ' + deletedId };
   await writeFile(join(dataDir, 'projects.json'), JSON.stringify(roots.slice(0, 2).map((path, index) => ({ path, name: 'Old project ' + index }))));
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ settings: {}, globals: {
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ settings: {}, globals: {
     'yard-legacy-catalog-imported': true,
     'local-projects': Object.fromEntries(roots.slice(0, 2).map(path => [path, { name: 'Legacy name', rootPaths: [path] }])),
     'thread-project-assignments': { [ids[0]]: { projectKind: 'local', projectId: roots[1] }, [ids[1]]: { projectKind: 'local', projectId: roots[1] },

@@ -47,7 +47,7 @@ try {
   await page.reload();
   await profile.waitFor({ timeout: 60000 });
   assert.equal(await iframe.count(), 0);
-  assert.equal(JSON.parse(await readFile(join(root, 'data/native-state.json'), 'utf8')).globals['electron-avatar-overlay-open'], false);
+  assert.equal(JSON.parse(await readFile(join(root, 'data/yard-state.json'), 'utf8')).globals['electron-avatar-overlay-open'], false);
   await page.screenshot({ path: join(output, 'profile-menu-closed.png') });
   checks.push('official profile menu hides Mini, releases its connection and persists closed state after refresh');
   assert.deepEqual(errors, []);

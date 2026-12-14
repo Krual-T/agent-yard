@@ -2,7 +2,7 @@
 
 Settings → General → 模型供应商 reads the selected execution host's Codex configuration. Each provider has a Yard enable/disable switch. The composer model list opens providers first, then that provider's models. The existing Power control adjusts the selected model's supported efforts. DeepSeek Flash and V4 Pro offer Low, High and Max; Flash accepts images.
 
-Enablement is stored per host in Yard's `native-state.json`. Disabling a provider hides its models and prevents subsequent selections; an executing turn continues. Re-enabling refreshes the model menu without reloading the page. New-chat model choices save the model and provider together in the existing default/profile configuration. Existing-chat choices apply to that chat.
+Enablement is stored per host in Yard's `yard-state.json`. Disabling a provider hides its models and prevents subsequent selections; an executing turn continues. Re-enabling refreshes the model menu without reloading the page. New-chat model choices save the model and provider together in the existing default/profile configuration. Existing-chat choices apply to that chat.
 
 ## Configuration and catalogs
 

@@ -84,7 +84,8 @@ npm start
 
 原版界面会访问外部配置和事件服务，模型请求仍使用 Codex 中配置的提供方。网络需要代理时，可设置标准 `HTTPS_PROXY` 与 `NO_PROXY`。
 
-在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接配置保存在 Yard 的 `native-state.json`；聊天置顶与顺序保存在对应执行主机的原生 Pinned section，侧栏与对话工具共用同一后端状态。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
+在“设置 → 连接”添加 SSH：发现功能读取服务器的 `~/.ssh/config` 及其 `Include` 文件，也可以手动填写。连接配置保存在 Yard 的 `yard-state.json`；聊天置顶与顺序保存在对应执行主机的原生 Pinned section，侧栏与对话工具共用同一后端状态。Yard 首次读取桌面端已登记的 SSH 连接，随后在 Yard 中的编辑保存在自己的数据目录。
+在「设置 → 外观」选择内置字体或上传 TTF、OTF、WOFF、WOFF2 文件，单个不超过 32 MiB。内置 Inter 和 JetBrains Mono 为拉丁字符子集。新增内置字体放入 `public/fonts/` 并随附许可证，重启服务后可选。上传文件保存在 `AGENTS_DATA_DIR/fonts/`，同一实例的设备共享，刷新后可见。首次启动若缺少 `yard-state.json`，会自动从 `native-state.json` 迁移并保留旧文件。
 
 ## 右栏网页
 

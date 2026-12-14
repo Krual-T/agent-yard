@@ -115,7 +115,7 @@ if (sshFixture) {
     writeFile(join(remoteRoot, 'files', '配图', '空格 #1%.svg'), remoteImage),
     writeFile(join(remoteRoot, 'files', '配图', htmlImageName), htmlImage.replace('LOCAL_HTML_EMBED', 'REMOTE_HTML_EMBED')),
     writeFile(join(remoteRoot, '外部图片.svg'), remoteImage),
-    writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [hostId]: true } } })),
+    writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [hostId]: true } } })),
   ]);
 }
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
@@ -391,7 +391,7 @@ try {
     await openNetwork();
     await network.getByText('已记住', { exact: true }).waitFor();
     await graph.locator('canvas[data-layout="ready"][data-nodes="2"]').waitFor();
-    assert.equal(JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8')).settings[networkScopeKey(hostId, files)], '文档网络');
+    assert.equal(JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8')).settings[networkScopeKey(hostId, files)], '文档网络');
     await page.screenshot({ path: join(output, 'document-network.png') });
     checks.push('Document network reads Markdown and double links through the selected real CLI host, opens originals and restores its saved folder');
   }

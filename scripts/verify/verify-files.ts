@@ -96,7 +96,7 @@ try {
   }
   await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ path: fixtures[0]!.path, name: fixtures[0]!.name }]));
   const projects = fixtures.slice(1).map(fixture => ({ hostId: fixture.hostId, id: fixture.name, remotePath: fixture.path, label: fixture.name }));
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: {
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': Object.fromEntries(catalog.hosts.map(host => [host.hostId, true])),
   } }));
   app = await createNativeWorkbench({ port: 0, dataDir, workspace: fixtures[0]!.path,

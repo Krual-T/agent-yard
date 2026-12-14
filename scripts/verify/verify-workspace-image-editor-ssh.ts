@@ -294,7 +294,7 @@ sys.exit(result.returncode)
   await until(() => { if (sshd!.exitCode !== null) throw new Error(sshLog || 'private sshd exited'); return sshLog.includes('Server listening'); }, 'private loopback sshd did not start');
   await writeFile(join(root, 'bin', 'ssh'), `#!/bin/sh\nexec /usr/bin/ssh -F /dev/null -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${root}/known_hosts -o IdentitiesOnly=yes "$@"\n`, { mode: 0o700 });
   process.env.PATH = join(root, 'bin') + ':' + (originalPath ?? '/usr/bin:/bin');
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' }, globals: {
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' }, globals: {
     'remote-connection-auto-connect-by-host-id': { [hostId]: true },
   } }));
   app = await createNativeWorkbench({ port: 0, sourceWorkspace: true, dataDir, workspace: localDir, codexHome: localDir, socketPath: local.socketPath,

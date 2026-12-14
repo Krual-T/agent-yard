@@ -38,7 +38,7 @@ try {
     ...intent('legacy-special', specialText), submissionOptions: { executionHostId: 'local', shouldSendPermissionOverrides: true,
       permissionProfileId: null, serviceTier: null },
   }, intent('legacy-after-special', laterText)];
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: { 'queued-follow-ups': { [threadId]: localQueue } }, settings: {} }));
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: { 'queued-follow-ups': { [threadId]: localQueue } }, settings: {} }));
   fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
   fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
   fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params), approvalsReviewer: 'user',
@@ -92,7 +92,7 @@ try {
   await fake.waitFor(message => message.method === 'thread/queue/add' && message.params.clientUserMessageId === 'legacy-compatible', 15000);
   await page!.waitForFunction(() => JSON.parse(localStorage.getItem('native-atoms') || '{}')['pull-request-attachment-records-v3'] === undefined, undefined, { timeout: 15000 });
   await capture('migrated');
-  const state = JSON.parse(await readFile(join(dataDir, 'native-state.json'), 'utf8'));
+  const state = JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8'));
   assert.deepEqual(record(state.globals['queued-follow-ups'])[threadId] && (record(state.globals['queued-follow-ups'])[threadId] as ObjectValue[]).map(item => item.id), ['legacy-special', 'legacy-after-special']);
   assert.equal(fake.calls('thread/queue/add').length, 1);
   assert.equal(fake.calls('turn/start').length, 0);
