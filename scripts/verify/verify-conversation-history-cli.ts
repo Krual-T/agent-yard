@@ -18,6 +18,14 @@ const output = resolve(process.env.AGENTS_HISTORY_CLI_EVIDENCE ?? '.local/conver
 await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(output, { recursive: true })]);
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'CLI history fixture', path: root }]));
 let responses = 0;
+function gate() {
+  let resolve!: () => void;
+  const promise = new Promise<void>(done => { resolve = done; });
+  return { resolve, promise };
+}
+const middle = gate();
+const suffix = gate();
+const finish = gate();
 let releaseActiveResponse!: () => void;
 const activeResponseGate = new Promise<void>(resolve => { releaseActiveResponse = resolve; });
 let markActiveWaiting!: () => void;
@@ -51,10 +59,18 @@ const provider = createServer(async (request, response) => {
     event('response.output_item.done', { output_index: 0, item: commentary });
   }
   const outputIndex = command ? 1 : 0;
-  event('response.output_item.added', { output_index: outputIndex, item: { ...item, status: 'in_progress' } });
+  event('response.output_item.added', { output_index: outputIndex, item: { ...item, status: 'in_progress', ...(reentry && !command ? { content: [] } : {}) } });
   if (!command) {
     event('response.content_part.added', { output_index: 0, item_id: item.id, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } });
-    event('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta: marker });
+    const emit = (delta: string) => event('response.output_text.delta', { output_index: 0, item_id: item.id, content_index: 0, delta });
+    if (reentry) {
+      emit('CLI reentered ');
+      await middle.promise;
+      emit('final ');
+      await suffix.promise;
+      emit('reply');
+      await finish.promise;
+    } else emit(marker);
     if (marker === 'HISTORY_LIVE_OK') await delay(500);
   }
   event('response.output_item.done', { output_index: outputIndex, item });
@@ -116,7 +132,8 @@ try {
   checks.push('Real CLI returns two paginated summaries with messages/timing and defers command output');
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
+  // Keep the independent desktop Summary index closed during lazy Work assertions.
+  const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, locale: 'zh-CN' });
   page.on('pageerror', error => errors.push(error.message));
   const itemReads: Record<string, unknown>[] = [];
   page.on('websocket', socket => socket.on('framesent', frame => {
@@ -192,7 +209,37 @@ try {
   await page.getByText('CLI completed progress before reentry', { exact: true }).waitFor();
   checks.push('Reentering a real running CLI turn recovers completed commentary omitted by summary; Work remains expandable');
   await page.screenshot({ path: join(output, 'active-reentered.png') });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const expectText = (text: string) => page.getByText(text, { exact: true }).waitFor({ timeout: 5000 });
+  const switchTo = (title: string) => page.locator('[data-app-action-sidebar-thread-row]').filter({ hasText: title }).first().click();
   releaseActiveResponse();
+  await expectText('CLI reentered');
+  await switchTo('CLI switch fixture');
+  await expectText('CLI response 1/3');
+  const received = new Promise<void>(resolve => {
+    app!.control.on('message', function listener(message: RpcMessage) {
+      if (message.method !== 'item/agentMessage/delta' || record(message.params).delta !== 'final ') return;
+      app!.control.off('message', listener);
+      resolve();
+    });
+  });
+  middle.resolve();
+  await Promise.race([received, delay(5000, undefined, { ref: false }).then(() => { throw new Error('Missing background delta'); })]);
+  await switchTo('CLI history fixture');
+  await expectText('CLI reentered final');
+  await expectText('CLI completed progress before reentry');
+  suffix.resolve();
+  await expectText('CLI reentered final reply');
+  checks.push('Switching during final preserves the prefix and background delta before completion');
+  const completedReply = new Promise<void>(resolve => {
+    app!.control.on('message', function listener(message: RpcMessage) {
+      if (message.method !== 'turn/completed' || record(message.params).threadId !== ids[0]) return;
+      app!.control.off('message', listener);
+      resolve();
+    });
+  });
+  finish.resolve();
+  await Promise.race([completedReply, delay(10000, undefined, { ref: false }).then(() => { throw new Error('Missing completion'); })]);
   await page.getByText('CLI reentered final reply', { exact: true }).waitFor({ timeout: 10000 });
   assert.equal(await page.getByText('CLI reentered final reply', { exact: true }).count(), 1);
   checks.push('The reentered CLI turn receives its final streamed reply once');
@@ -202,6 +249,7 @@ try {
 } catch (error) {
   report.ok = false; report.failure = String(error); throw error;
 } finally {
+  middle.resolve(); suffix.resolve(); finish.resolve();
   releaseActiveResponse();
   await writeFile(join(output, 'result.json'), JSON.stringify(report, null, 2));
   await writeFile(join(output, 'daemon.log'), log);

@@ -17,7 +17,7 @@ import type { ConversationView } from '../features/conversation/conversation.tsx
 import { ConversationPanels } from '../features/conversation/conversation-panels.tsx';
 import { McpAppTabs } from '../features/tools/mcp-app.tsx';
 import { TurnStream } from '@agent-yard/agent-core';
-import { connectTurnStream } from '../features/tools/turn-stream-runtime.ts';
+import { conversationStream, prepareStream } from '../platform/host.ts';
 import { conversationScope, pendingMessages } from '../features/composer/pending-messages.ts';
 import { useSubagentDirectory } from '../features/tools/turn-agents.tsx';
 import { ArchiveConfirmation, HeaderChatActions } from '../features/sidebar/sidebar-thread-menu.tsx';
@@ -71,7 +71,7 @@ function openRoute(route: string): ConversationView | undefined {
   const { threadId, hostId } = thread;
   const pending = initialHistory(threadId, hostId);
   void pending.catch(() => {});
-  return { stream: new TurnStream(threadId, hostId), pending };
+  return { stream: conversationStream(threadId, hostId), pending };
 }
 const initialView = openRoute(initialRoute);
 function routedView(previous: ConversationView | undefined, route: string) {
@@ -654,9 +654,7 @@ function App() {
               let prepared: TurnStream | undefined;
               try {
                 const { thread, turn } = await sendNewThread(projectId, homeHostId, text, id => {
-                  if (!stillComposing()) return;
-                  prepared = new TurnStream(id, homeHostId);
-                  connectTurnStream(prepared);
+                  prepared = prepareStream(id, homeHostId);
                 }, permissionChoice, attachments, clientUserMessageId, options);
                 prepared?.acknowledge(turn);
                 const threadScope = conversationScope(thread.id, homeHostId);
@@ -677,12 +675,10 @@ function App() {
                     navigate(workspaceThreadRoute(homeHostId, thread.id), { stream: prepared, seed: { thread, turns: [], nextCursor: null } });
                     prepared = undefined;
                   } finally {
-                    prepared?.disconnect();
                     setNewChatSend(undefined);
                   }
                 };
               } catch (error) {
-                prepared?.disconnect();
                 setNewChatSend(undefined);
                 if (!stillComposing()) setFault(error instanceof WorkspaceRequestError && error.uncertain
                   ? 'Yard did not confirm the new chat. Check the sidebar before sending again.'

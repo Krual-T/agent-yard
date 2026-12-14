@@ -2,7 +2,7 @@ import { TurnStream, type FrameScheduler, type StreamMessage } from '@agent-yard
 import { hostClient } from '../../platform/host-transport-browser.ts';
 
 type BrowserTarget = Window & { requestAnimationFrame?: typeof requestAnimationFrame; cancelAnimationFrame?: typeof cancelAnimationFrame };
-function schedulerFor(target: BrowserTarget): FrameScheduler {
+export function schedulerFor(target: BrowserTarget): FrameScheduler {
   return {
   schedule(callback) {
     if (typeof target.requestAnimationFrame === 'function') {

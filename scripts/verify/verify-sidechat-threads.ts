@@ -18,7 +18,7 @@ import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixt
 import { sidechatBoundary, sidechatInstructions } from '@agent-yard/agent-core';
 
 const root = await mkdtemp('/tmp/yard-sidechat-'), codexHome = join(root, 'codex'), dataDir = join(root, 'data');
-const sourceWorkspace = process.argv.includes('--source-workspace');
+const sourceWorkspace = !process.argv.includes('--reference');
 const output = resolve(process.env.AGENTS_SIDECHAT_EVIDENCE ?? '.local/sidechat-threads');
 await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(output, { recursive: true })]);
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT,
@@ -138,6 +138,10 @@ async function openSummary(id: string) {
   if (!await summary().isVisible()) await trigger.click();
   await summary().waitFor();
   await page!.waitForFunction(summaryPainted, true);
+  if (sourceWorkspace) {
+    await summary().getByRole('button', { name: 'New side chat', exact: true }).waitFor();
+    return;
+  }
   await page!.waitForFunction(id => (window as unknown as {
     workbenchSidechatThreads: { snapshot(host: string, id: string): { loaded: boolean } }
   }).workbenchSidechatThreads.snapshot('local', id).loaded, id);

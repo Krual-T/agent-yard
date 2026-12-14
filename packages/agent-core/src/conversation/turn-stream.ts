@@ -160,15 +160,43 @@ export class TurnStream {
 
   private buffer?: ResumeBuffer;
 
-  beginRecovery() { this.buffer ??= new ResumeBuffer(); }
+  private recoveryOwner?: object;
+  beginRecovery(owner?: object) {
+    if (this.buffer && this.recoveryOwner !== owner) return;
+    this.buffer ??= new ResumeBuffer();
+    this.recoveryOwner = owner;
+  }
 
-  finishRecovery(history: readonly TurnSummary[] = []) {
+  finishRecovery(history: readonly TurnSummary[] = [], owner?: object) {
+    if (owner && this.recoveryOwner !== owner) return;
+    this.recoveryOwner = undefined;
     const buffered = this.buffer;
     this.buffer = undefined;
     buffered?.replay(history, message => this.applyMessage(message));
   }
 
+  // A view can leave during its history read. Its pending callback is
+  // cancelled, so drain queued events now and keep consuming live deltas.
+  releaseRecovery(owner: object) {
+    this.finishRecovery([], owner);
+  }
+
+  leaveView() {
+    this.finishRecovery();
+    // Saved turns reopen from paginated history with Work folded. Keeping
+    // their old live blocks here would render them outside Work on reentry.
+    this.inspectedTurnId = undefined;
+    for (const [id, turn] of this.turns) {
+      if (turn.status === 'inProgress') continue;
+      this.turns.delete(id);
+      this.finishedItems.delete(id);
+    }
+    this.schedule();
+    this.attachment = undefined;
+  }
+
   disconnect() {
+    this.recoveryOwner = undefined;
     this.buffer = undefined;
     if (!this.listening) return;
     this.listening = false;
@@ -191,7 +219,7 @@ export class TurnStream {
   private scheduler: FrameScheduler = defaultScheduler;
   private messageSource?: unknown;
   private messageOrigin?: string;
-  private receive = (event: StreamMessage) => {
+  readonly receive = (event: StreamMessage) => {
     if (this.messageSource !== undefined && event.source !== this.messageSource) return;
     if (this.messageOrigin !== undefined && event.origin !== this.messageOrigin) return;
     const message = record(event.data);
@@ -199,7 +227,7 @@ export class TurnStream {
     if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') this.attachment = undefined;
     const params = record(message.type === 'mcp-request' ? record(message.request).params : message.params);
     if (params.threadId !== this.threadId) return;
-    if (message.method === 'thread/reverted') this.buffer = undefined;
+    if (message.method === 'thread/reverted') { this.buffer = undefined; this.recoveryOwner = undefined; }
     if (this.buffer && (message.type === 'mcp-request' || message.type === 'mcp-notification')) {
       this.buffer.push(message);
       return;

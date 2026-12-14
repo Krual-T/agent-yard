@@ -1,3 +1,5 @@
+import { TurnStreams } from '@agent-yard/agent-core';
+import { schedulerFor } from '../features/tools/turn-stream-runtime.ts';
 import { record, type HostMessage, type ProjectAppearance, type SidebarProject, type SidebarProjectDetails,
   type StartupHost, type StartupSidebar } from '@agent-yard/protocol';
 import { HostRequestError as WorkspaceRequestError } from '@agent-yard/agent-core';
@@ -23,11 +25,25 @@ const startupSidebar = {
   load: (hostId = 'local', searchTerm?: string, cursor?: string) => hostClient.fetch<StartupSidebar>('startup-sidebar', { hostId, ...(searchTerm ? { searchTerm } : {}), ...(cursor !== undefined ? { cursor } : {}) }, hostId),
   hosts: () => hostClient.fetch<StartupHost[]>('source-workspace-hosts', {}, 'local'),
 };
+const streams = new Map<string, TurnStreams>();
+function hostStreams(hostId: string) {
+  let pool = streams.get(hostId);
+  if (!pool) {
+    pool = new TurnStreams(hostId, schedulerFor(window));
+    streams.set(hostId, pool);
+  }
+  return pool;
+}
+export const conversationStream = (id: string, hostId: string) => hostStreams(hostId).get(id);
+export const prepareStream = (id: string, hostId: string) => hostStreams(hostId).attach(id);
+
 const subscriptions = new Map<string, ThreadSubscriptions>();
 function threadSubscriptions(hostId: string) {
   let value = subscriptions.get(hostId);
   if (!value) {
     value = new ThreadSubscriptions({
+      onEvict: id => streams.get(hostId)?.evict(id),
+      onLastView: id => streams.get(hostId)?.get(id).leaveView(),
       read: threadId => hostClient.request('thread/read', { threadId, includeTurns: false }, { hostId }),
       unsubscribe: threadId => hostClient.request('thread/unsubscribe', { threadId }, { hostId }),
       hasUnsentInput: threadId => {
@@ -44,8 +60,19 @@ function threadSubscriptions(hostId: string) {
 export const retainThreadSubscription = (threadId: string, hostId: string) => threadSubscriptions(hostId).retain(threadId);
 const eventUnsubscribe = hostClient.subscribe(message => {
   const hostId = typeof message.hostId === 'string' ? message.hostId : 'local';
+  if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected' && !message.hostId) {
+    for (const [host, cache] of subscriptions) {
+      streams.get(host)?.deliver({ ...message, hostId: host });
+      cache.reset();
+    }
+    return;
+  }
+  streams.get(hostId)?.deliver(message);
   const value = subscriptions.get(hostId);
   if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected') value?.reset();
+  if (message.type === 'codex-app-server-connection-changed' && message.state === 'connected') {
+    value?.reconnect(id => resumeThread(id, hostId));
+  }
   if (message.type === 'mcp-notification') value?.observe(message);
   if (message.type === 'mcp-request') value?.observe(record(message.request));
   if (message.type === 'persisted-atom-updated' && ['composer-prompt-drafts-v1', 'yard-recovered-composer-files-v1'].includes(String(message.key))) {
@@ -116,6 +143,10 @@ export async function listSubagents(parentId: string, hostId: string) {
 export function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
   const pending = threadSubscriptions(options?.hostId ?? 'local').request(method, params,
     () => hostClient.request<T>(method, params, options));
+  if (method.startsWith('thread/')) return pending.then(result => {
+    sidechatThreads.observeResult(options?.hostId ?? 'local', method, params, result);
+    return result;
+  });
   if (method !== 'fs/writeFile') return pending;
   return pending.then(value => {
     if (typeof params.path === 'string') window.dispatchEvent(new CustomEvent('yard-workspace-file-saved', { detail: { path: params.path, hostId: options?.hostId ?? 'local' } }));
