@@ -1,3 +1,7 @@
+## agent-yard/v0.5.0
+
+- feat(yard): guide WSL users through systemd setup before installing
+
 ## agent-yard/v0.4.1
 
 - fix(yard): discover Codex in remote nvm installations over noninteractive SSH
