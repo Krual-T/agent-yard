@@ -1,3 +1,8 @@
+## agent-yard/v0.13.1
+
+- fix(yard): open explorer files in the workspace strip and reveal overflowing tabs
+- fix(yard): anchor transcript edges while resizing panes and flatten chat titles
+
 ## agent-yard/v0.13.0
 
 - feat(yard): preview themes and pair font choices with sizes in Appearance
