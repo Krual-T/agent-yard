@@ -33,15 +33,28 @@ test('follow-ups split activity at their actual position and retain independent 
 
 test('folding Work hides only follow-up prompts and keeps ranges intact for reopening', () => {
   const items = [prompt('first'), progress('before'), prompt('second'), command('after'), prompt('third')];
-  for (const timeline of [turnTimeline(items, true), turnTimeline([...items, answer], false),
+  for (const timeline of [turnTimeline([...items, answer], false),
     turnTimeline([items[0]!, items[2]!, items[4]!, answer], false, true)]) {
     const folded = foldTurnPrompts(timeline);
     assert.deepEqual(folded.filter(b => b.kind === 'prompt').map(b => b.key), ['first']);
     assert.deepEqual(folded.filter(b => b.kind !== 'prompt'), timeline.filter(b => b.kind !== 'prompt'));
     assert.equal(timeline.filter(b => b.kind === 'prompt').length, 3);
   }
-  const noWork = turnTimeline([prompt('first'), prompt('second'), answer], false);
-  assert.deepEqual(foldTurnPrompts(noWork), noWork);
+  const consecutive = turnTimeline([prompt('first'), prompt('second'), answer], false);
+  assert.deepEqual(foldTurnPrompts(consecutive).map(b => b.key), ['first', 'answer']);
+});
+
+test('Work keeps unacknowledged prompts, hook feedback and prompts without a later final answer', () => {
+  const items = [prompt('first'), progress('checking'), prompt('second')];
+  for (const active of [true, false]) {
+    const timeline = turnTimeline([...items, { ...answer, phase: 'partial_answer' }], active);
+    assert.deepEqual(foldTurnPrompts(timeline), timeline);
+  }
+  const timeline = turnTimeline([...items, { ...prompt('local'), preparing: true },
+    { ...prompt('pending'), steeringStatus: 'pending' }, { ...prompt('failed'), deliveryStatus: 'not-sent' },
+    { ...prompt('feedback'), hookFeedback: true }, answer, prompt('later')], false);
+  assert.deepEqual(foldTurnPrompts(timeline).filter(b => b.kind === 'prompt').map(b => b.key),
+    ['first', 'local', 'pending', 'failed', 'feedback', 'later']);
 });
 
 test('saved summaries keep range boundaries for later full Work reads', () => {

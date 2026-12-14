@@ -1,8 +1,8 @@
-import { Agent } from 'undici';
+import { Agent, EnvHttpProxyAgent } from 'undici';
 import { join } from 'node:path';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
-const defaults = { feishu: false, codeup: false, push: false };
+const defaults = { feishu: false, codeup: false, push: true };
 function parse(value: unknown) {
   if (!value || typeof value !== 'object' ||
       Object.keys(defaults).some(key => typeof Reflect.get(value, key) !== 'boolean')) throw Error('Invalid network settings');
@@ -14,10 +14,12 @@ export function createNetwork(dataDir: string) {
   const path = join(dataDir, 'service-network.json');
   let settings = existsSync(path) ? parse(JSON.parse(readFileSync(path, 'utf8'))) : defaults;
   const direct = new Agent();
-  function route(service: keyof typeof defaults): typeof fetch {
+  let system: EnvHttpProxyAgent | undefined;
+  function route(service: keyof typeof defaults | 'updates'): typeof fetch {
     return (url, init) => {
-      if (settings[service]) return fetch(url, init);
-      const options = { ...init, dispatcher: direct };
+      const useSystem = service === 'updates' || settings[service];
+      const dispatcher = useSystem ? (system ??= new EnvHttpProxyAgent()) : direct;
+      const options = { ...init, dispatcher };
       // Node 24 ships the v7 dispatcher ABI. @types/node 26 models v8.
       return fetch(url, options as RequestInit);
     };
@@ -30,6 +32,6 @@ export function createNetwork(dataDir: string) {
       renameSync(path + '.tmp', path);
       settings = next;
     },
-    close: () => direct.destroy(),
+    close: () => Promise.all([direct.destroy(), system?.destroy()]),
   };
 }

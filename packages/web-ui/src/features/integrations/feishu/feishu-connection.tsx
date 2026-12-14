@@ -121,7 +121,7 @@ export function FeishuSidebarAccount({ navigate }: { navigate(route: string): vo
         const bounds = event.currentTarget.parentElement!.getBoundingClientRect();
         menu.current.style.left = bounds.left + 'px';
         menu.current.style.bottom = (innerHeight - bounds.top + 7) + 'px';
-        menu.current.style.width = bounds.width + 'px';
+        menu.current.style.width = '288px';
       }}>
       <FeishuAvatar key={account.name} account={account} />
       <span className="yard-feishu-avatar-badge" aria-hidden="true"><Link size={8} /></span>

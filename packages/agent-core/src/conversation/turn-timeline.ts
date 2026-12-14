@@ -45,9 +45,15 @@ export function turnTimeline(items: readonly ThreadItemSummary[], active: boolea
 
 // Keep the original range boundaries so expanding restores each item in place.
 export function foldTurnPrompts(blocks: TurnBlock[]) {
-  if (!blocks.some(block => block.kind === 'activity')) return blocks;
+  const final = blocks.reduce((last, block, index) =>
+    block.kind === 'answer' && block.item.phase !== 'partial_answer' ? index : last, -1);
+  if (final < 0) return blocks;
   const first = blocks.find(block => block.kind === 'prompt');
-  return blocks.filter(block => block.kind !== 'prompt' || block === first);
+  return blocks.filter((block, index) => {
+    if (block.kind !== 'prompt' || block === first || index >= final) return true;
+    const { preparing, steeringStatus, deliveryStatus, hookFeedback } = block.item;
+    return preparing === true || steeringStatus === 'pending' || deliveryStatus === 'not-sent' || hookFeedback === true;
+  });
 }
 
 /** Resolve a range against the full read, rather than filtering its tool IDs:

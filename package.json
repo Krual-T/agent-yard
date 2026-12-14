@@ -1,6 +1,6 @@
 {
   "name": "agent-yard",
-  "version": "0.10.2",
+  "version": "0.13.0",
   "private": true,
   "description": "A browser workspace for local and SSH Codex sessions",
   "license": "MIT",
@@ -26,7 +26,7 @@
     "thread:title": "node scripts/dev/set-thread-title.ts",
     "tools:configure": "node --env-file-if-exists=.env scripts/dev/configure-native-tools.ts",
     "prestart": "npm run build",
-    "start": "node --env-file-if-exists=.env --env-file-if-exists=.local/chrome.env --use-env-proxy packages/host-server/src/server.ts",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.local/chrome.env packages/host-server/src/server.ts",
     "pretest": "npm run build:host",
     "test": "node --test --test-concurrency=2 test/*/*.test.mjs test/*/*.test.ts",
     "test:app-tools": "node --test test/integration/app-tools.test.mjs",

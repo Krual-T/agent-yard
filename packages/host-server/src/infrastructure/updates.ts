@@ -50,9 +50,9 @@ export function saveProxy(setting:ProxySetting) {
   } finally { rmSync(tmp,{force:true}); }
 }
 
-async function requestUpdate(url:URL, proxy:ProxySetting, signal:AbortSignal, bundle:boolean) {
+async function requestUpdate(url:URL, proxy:ProxySetting, signal:AbortSignal, bundle:boolean, systemFetch:typeof fetch) {
   if (proxy.mode === 'system') {
-    const response = await fetch(url,{redirect:'manual',signal});
+    const response = await systemFetch(url,{redirect:'manual',signal});
     const data = response.ok ? Buffer.from(await response.arrayBuffer()) : undefined;
     if (!response.ok) await response.body?.cancel();
     return {status:response.status,location:response.headers.get('location'),data};
@@ -75,14 +75,14 @@ async function requestUpdate(url:URL, proxy:ProxySetting, signal:AbortSignal, bu
   }
 }
 
-export async function download(feed:string, name:string, version?:string, setting?:ProxySetting) {
+export async function download(feed:string, name:string, version?:string, setting?:ProxySetting, systemFetch:typeof fetch=fetch) {
   if (!feed.startsWith('https://')) return readFileSync(join(resolve(feed),name));
   const proxy = setting ?? readProxy();
   const base = feed === github && version ? upstream + '/download/v' + version : feed;
   let url = new URL(name, base.replace(/\/?$/,'/'));
   const signal = AbortSignal.timeout(version ? 30 * 60 * 1000 : 10000);
   for (let i=0; i<5; i++) {
-    const {status,location,data} = await requestUpdate(url,proxy,signal,!!version);
+    const {status,location,data} = await requestUpdate(url,proxy,signal,!!version,systemFetch);
     if (data) return data;
     if (!location || status < 300 || status >= 400) throw Error('Update server HTTP '+status);
     url = new URL(location,url);
@@ -92,8 +92,8 @@ export async function download(feed:string, name:string, version?:string, settin
   throw Error('Too many release redirects');
 }
 
-export async function manifest(feed=source(), setting?:ProxySetting) {
-  const value = JSON.parse((await download(feed,'latest.json',undefined,setting)).toString());
+export async function manifest(feed=source(), setting?:ProxySetting, systemFetch:typeof fetch=fetch) {
+  const value = JSON.parse((await download(feed,'latest.json',undefined,setting,systemFetch)).toString());
   if (typeof value.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(value.version) ||
       value.platform !== process.platform || value.arch !== process.arch ||
       value.file !== 'yard-'+value.version+'-'+process.platform+'-'+process.arch+'.tar.gz' ||
@@ -104,10 +104,10 @@ export async function manifest(feed=source(), setting?:ProxySetting) {
 
 type Result = { latest?:string; notes?:string; offline?:boolean; url?:string };
 let cache: { feed:string; expires:number; result:Promise<Result> } | undefined;
-export function checkUpdates(refresh=false) {
+export function checkUpdates(refresh=false, systemFetch:typeof fetch=fetch) {
   const feed = source();
   if (cache?.feed === feed && cache.expires > Date.now() && !refresh) return cache.result;
-  const result = manifest(feed).then(({version,notes})=>({
+  const result = manifest(feed,undefined,systemFetch).then(({version,notes})=>({
     latest:version, notes:typeof notes==='string' ? notes : '', url:feed===github ? upstream+'/tag/v'+version : undefined
   })).catch(() => {
     try {

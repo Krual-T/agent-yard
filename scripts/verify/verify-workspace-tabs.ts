@@ -32,6 +32,10 @@ try {
     report.desktopInstallationUnavailable = true;
   }
   const threadId = '00000000-0000-4000-8000-000000000175';
+  fake.handlers.set('account/rateLimits/read', () => ({ rateLimits: {
+    primary: { usedPercent: 34, windowDurationMins: 300, resetsAt: null },
+    secondary: { usedPercent: 12, windowDurationMins: 10080, resetsAt: null },
+  } }));
   fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux)' }));
   fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
   fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
@@ -61,10 +65,29 @@ try {
   page.setDefaultTimeout(15000);
   page.on('pageerror', error => errors.push(error.message));
   await page.addLocatorHandler(page.getByRole('button', { name: '继续使用当前模型', exact: true }), async button => { await button.click(); });
+  await page.route('**/api/feishu/status', route => route.fulfill({ json: { state: 'connected', account: { name: '林', organization: 'Demo' } } }));
   await page.goto(app.url + '/?initialRoute=' + encodeURIComponent('/local/' + threadId), { waitUntil: 'commit' });
   await page.getByText('标签栏验收内容', { exact: true }).waitFor({ timeout: 60000 });
 
+  const rail = page.locator('.yard-rail');
+  await rail.locator('.yard-feishu-avatar-button').waitFor();
+  const quota = rail.locator('.yard-source-profile-trigger');
+  await rail.locator('[title*="66% remaining"]').waitFor();
+  const home = rail.locator('a[aria-current] .yard-home-filled path');
+  assert.deepEqual(await home.evaluate(path => {
+    const shape = path as SVGPathElement;
+    return [6, 12, 18].map(x => shape.isPointInFill(new DOMPoint(x, 18)));
+  }), [true, false, true]);
+  await page.screenshot({ path: join(output, 'home.png'), clip: { x: 0, y: 0, width: 340, height: 130 } });
+  assert.equal(await page.locator('.yard-source-main').evaluate(node => getComputedStyle(node, '::before').backdropFilter), 'blur(7px)');
   await capture('chat');
+  await quota.click();
+  const summary = page.getByRole('group', { name: 'Usage remaining' });
+  await summary.getByText('88%').waitFor();
+  await summary.getByText('66%').waitFor();
+  await capture('usage');
+  await page.keyboard.press('Escape');
+  checks.push('Home selection, blur, Feishu avatar and limiting account window with both balances');
   await page.locator('.yard-rail a[aria-label="Scheduled"]').click();
   await page.locator('.yard-source-tool-workspace').waitFor();
   await page.locator('.yard-source-tool-workspace h1').first().waitFor();

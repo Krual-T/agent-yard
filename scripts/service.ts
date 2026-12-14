@@ -62,7 +62,7 @@ function toolsDoctor(fix: boolean) {
 export function definition() {
   const quote = (s: string) => JSON.stringify(s.replaceAll('%', '%%'));
   const args = [process.execPath, '--env-file-if-exists=' + join(source, '.env'),
-    '--env-file-if-exists=' + join(source, '.local/chrome.env'), '--use-env-proxy', 'packages/host-server/src/server.ts'];
+    '--env-file-if-exists=' + join(source, '.local/chrome.env'), 'packages/host-server/src/server.ts'];
   const path = process.env.PATH!.split(':').filter(p => p.startsWith('/') && !p.includes('/node_modules/')).join(':');
   return marker + `[Unit]
 Description=Agent Yard

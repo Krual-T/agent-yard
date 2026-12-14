@@ -1,3 +1,27 @@
+## agent-yard/v0.13.0
+
+- feat(yard): preview themes and pair font choices with sizes in Appearance
+
+## agent-yard/v0.12.1
+
+- fix(conversation): count folded follow-ups and keep unanswered prompts visible
+
+## agent-yard/v0.12.0
+
+- feat(yard): show account quota, avatar and filled icons on the navigation rail
+
+## agent-yard/v0.11.1
+
+- fix(network): scope environment proxy to opted-in services and update checks
+
+## agent-yard/v0.11.0
+
+- feat(yard): animate sidebar folds and show more with interruptible transitions
+
+## agent-yard/v0.10.3
+
+- fix(network): use system proxy settings for browser push by default
+
 ## agent-yard/v0.10.2
 
 - fix(yard): expose upload and searchable previews in each font picker
