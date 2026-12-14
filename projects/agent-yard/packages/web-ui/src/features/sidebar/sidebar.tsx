@@ -7,6 +7,7 @@ import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserA
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { isBlockingRequest, isInputRequest, useTurnRequests } from '../tools/turn-requests.tsx';
 import { SidebarProfile } from './sidebar-profile.tsx';
+import { SidebarFold } from './sidebar-fold.tsx';
 import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from '../search/workspace-search.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -491,13 +492,13 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           start={canManage ? () => newChat(project) : undefined} update={action => updateProject(hostId, project.id, action)}
           sections={customSections} setSections={setCustomSections} onArchived={(ids, failed) => projectArchived(hostId, ids, failed)}
           reorder={direction => void reorderProject(project.id, direction)} />
-        {open && <>
+        <SidebarFold open={open} limit={projectLimits.get(key)}>{() => <>
           {rows(view.rows, 'project')}
           {view.hidden > 0 && <button type="button" className="yard-source-project-more"
             onClick={() => setProjectLimits(previous => new Map(previous).set(key, (previous.get(key) ?? projectPreviewRows) + 10))}>
             Show more
           </button>}
-        </>}
+        </>}</SidebarFold>
       </div>;
     }
     function recentRows(threads: HostedThread[], group: string, displayedSources: typeof sources) {
@@ -539,7 +540,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       {(pinned.length > 0 || pinnedProjects.length > 0) && <section data-app-action-sidebar-section-heading="Pinned">
         <GroupHeading label="Pinned" id="yard-sidebar-pinned" open={pinnedOpen} toggle={() => toggleGroup('pinned')}
           activity={pinnedOpen ? '' : activity([...pinned, ...pinnedProjects.flatMap(projectRows)])} />
-        <div id="yard-sidebar-pinned" hidden={!pinnedOpen}>{pinnedOpen && <>{rows(pinned, 'pinned')}{pinnedProjects.map(projectNode)}</>}</div>
+        <SidebarFold id="yard-sidebar-pinned" open={pinnedOpen}>{() => <>{rows(pinned, 'pinned')}{pinnedProjects.map(projectNode)}</>}</SidebarFold>
       </section>}
       {customSections.map(section => {
         const id = 'custom:' + section.id, open = !section.collapsed;
@@ -570,7 +571,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
             edit={() => setSectionDialog({ mode: 'rename', section })} remove={() => setSectionDialog({ mode: 'remove', section })}
             markRead={() => void markSectionRead(section)} archive={() => setSectionDialog({ mode: 'archive', section })}
             reorder={direction => void reorderSection(section.id, direction)} />
-          <div id={id} hidden={!open}>{open && <>
+          <SidebarFold id={id} open={open} limit={limit}>{() => <>
             {content}
             {rows(view.rows, `custom:${section.id}`)}
             {byProject && [...visibleProjects.values()].map(projectNode)}
@@ -578,7 +579,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
               onClick={() => setProjectLimits(previous => new Map(previous).set(id, limit + 10))}>Show more ({view.hidden})</button>}
             {!projects.length && !members.length && !section.projectIds.length && !section.threads?.length &&
               <p className="yard-source-sidebar-empty">Move chats here from their menu or drop projects here</p>}
-          </>}</div>
+          </>}</SidebarFold>
         </section>;
       })}
       {byProject && <section ref={projectSection} data-app-action-sidebar-section-heading="Projects"
@@ -595,7 +596,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
             {addProject}
           </>}
         </GroupHeading>
-        <div id="yard-sidebar-projects" hidden={!projectsOpen} inert={leaving}>{choosing ? catalog.map(project => {
+        <SidebarFold id="yard-sidebar-projects" open={projectsOpen} inert={leaving}>{() => choosing ? catalog.map(project => {
           const key = sidebarIdentity(project);
           const remote = remotes.find(host => host.hostId === project.hostId);
           return <label key={key} className="yard-project-choice yard-source-project-row sidebar-item hover:bg-primary-ghost-hover">
@@ -608,12 +609,12 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
             <span className="yard-source-project-label" dir="auto">{project.label}</span>
             {remote && <small>{remote.displayName}</small>}
           </label>;
-        }) : projectsOpen && <>
+        }) : <>
           {projects.map(projectNode)}
           {projectConnectControls.map(remote =>
             <div key={remote.hostId} data-source-sidebar-host={remote.hostId}>{connectionControl(remote, true)}</div>)}
           {!catalog.length && !projectConnectControls.length && <p className="yard-source-sidebar-empty">No projects</p>}
-        </>}</div>
+        </>}</SidebarFold>
       </section>}
       {byConnection ? <section data-app-action-sidebar-section-heading="Connections">
         <GroupHeading label="Connections" id="yard-sidebar-connections" open={connectionsOpen} activity={connectionsActivity}
@@ -621,7 +622,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           <SidebarOptions kind="connection" preferences={preferences} change={changePreference} create={createSection} />
           {addProject}
         </GroupHeading>
-        <div id="yard-sidebar-connections" hidden={!connectionsOpen}>{connectionsOpen &&
+        <SidebarFold id="yard-sidebar-connections" open={connectionsOpen}>{() =>
           [...(data ? [{ hostId: 'local', displayName: 'Local', autoConnect: false, data }] : []), ...remotes].map(host => {
             const group = 'connection:' + host.hostId, open = preferences.collapsed[group] !== true;
             const threads = recents.filter(thread => thread.hostId === host.hostId);
@@ -634,20 +635,22 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
                 <Monitor size={16} aria-hidden="true" /><span dir="auto">{host.displayName}</span>
                 <SidebarActivity text={summary} /><ChevronDown size={13} aria-hidden="true" className="yard-sidebar-host-chevron" />
               </button>
-              <div id={'yard-sidebar-' + group} className="yard-sidebar-host-body" hidden={!open}>{open && <>
+              <SidebarFold id={'yard-sidebar-' + group} className="yard-sidebar-host-body" open={open} limit={recentLimits.get(group)}>{() => <>
                 {source && recentRows(threads, group, [source])}
                 {connectionControl(host)}
-              </>}</div>
+              </>}</SidebarFold>
             </div>;
           })}
-        </div>
+        </SidebarFold>
       </section> : <>
         {(sources.length > 0 || !byProject) && <section data-app-action-sidebar-section-heading="Recents">
           <GroupHeading label="Recents" id="yard-sidebar-recents" open={recentsOpen} activity={recentsActivity}
             toggle={() => toggleGroup('threads')}>
             <SidebarOptions kind="chat" preferences={preferences} change={changePreference} create={createSection} />
           </GroupHeading>
-          <div id="yard-sidebar-recents" hidden={!recentsOpen}>{recentsOpen && recentRows(recents, 'recents', sources)}</div>
+          <SidebarFold id="yard-sidebar-recents" open={recentsOpen} limit={recentLimits.get('recents')}>
+            {() => recentRows(recents, 'recents', sources)}
+          </SidebarFold>
         </section>}
         {!byProject && needsConnect.map(remote =>
           <div key={remote.hostId} data-source-sidebar-host={remote.hostId}>{connectionControl(remote, true)}</div>)}
