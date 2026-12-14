@@ -1,5 +1,5 @@
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
-import { Check, X, ChevronDown, Monitor } from 'lucide-react';
+import { Check, ChevronDown, Monitor } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
@@ -35,15 +35,17 @@ function SidebarActivity({ text }: { text: string }) {
   return text ? <span className="yard-source-sidebar-activity" title={'Loaded chats: ' + text} aria-hidden="true">{text}</span> : null;
 }
 
-function GroupHeading({ label, count, id, open, toggle, activity, children }: {
-  label: string; count?: string; id: string; open: boolean; toggle(): void; activity: string; children?: ReactNode;
+function GroupHeading({ label, count, editCount, id, open, toggle, activity, children }: {
+  label: string; count?: string; editCount?(): void; id: string; open: boolean; toggle(): void; activity: string; children?: ReactNode;
 }) {
   return <h2 className="yard-sidebar-section-heading">
     <button type="button" className="yard-source-projects-toggle" aria-label={label}
       aria-expanded={open} aria-controls={id} aria-description={activity ? 'Loaded chats: ' + activity : undefined}
       onClick={toggle}>
-      <span>{label}</span>{count && <small className="yard-project-count">{count}</small>}<ChevronDown size={13} aria-hidden="true" /><SidebarActivity text={activity} />
+      <span>{label}</span>{count && !editCount && <small className="yard-project-count">{count}</small>}<ChevronDown size={13} aria-hidden="true" /><SidebarActivity text={activity} />
     </button>
+    {count && editCount && <button type="button" className="yard-project-count" title="Project visibility"
+      aria-label={'Project visibility ' + count} onClick={editCount}>{count}</button>}
     {children}
   </h2>;
 }
@@ -70,8 +72,40 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
 }) {
   const [atoms, setAtoms] = useState(browserAtoms);
   const preferences = sidebarPreferences(atoms);
-  const [draft, setDraft] = useState<Set<string>>();
-  const choosing = !!draft && preferences.organize === 'project';
+  const [beforeEdit, setBeforeEdit] = useState<Set<string>>();
+  const [leaving, setLeaving] = useState(false);
+  const choosing = !!beforeEdit && preferences.organize === 'project';
+  const projectSection = useRef<HTMLElement>(null);
+  const finishChoosing = useCallback(() => {
+    if (document.documentElement.dataset.reducedMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setBeforeEdit(undefined);
+    } else setLeaving(true);
+  }, []);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => { setBeforeEdit(undefined); setLeaving(false); }, 140);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+  useEffect(() => {
+    if (!beforeEdit || leaving) return;
+    const outside = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('.yard-source-sidebar') &&
+          !projectSection.current?.contains(event.target)) finishChoosing();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      changePreference(hiddenProjectsKey, [...beforeEdit]);
+      finishChoosing();
+    };
+    document.addEventListener('click', outside, true);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      document.removeEventListener('click', outside, true);
+      document.removeEventListener('keydown', escape, true);
+    };
+  }, [beforeEdit, leaving, finishChoosing]);
   const [customSections, setCustomSections] = useState(projectSections.snapshot);
   const [projectLimits, setProjectLimits] = useState<Map<string, number>>(() => new Map());
   const [recentLimits, setRecentLimits] = useState(() => new Map<string, number>());
@@ -546,36 +580,28 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           </>}</div>
         </section>;
       })}
-      {byProject && <section data-app-action-sidebar-section-heading="Projects">
+      {byProject && <section ref={projectSection} data-app-action-sidebar-section-heading="Projects"
+        data-choosing={choosing || undefined} data-leaving={leaving || undefined}>
         <GroupHeading label="Projects"
-          count={draft ? catalog.filter(p => !draft.has(sidebarIdentity(p))).length + '/' + catalog.length
-            : shown.length < catalog.length ? shown.length + '/' + catalog.length : undefined}
+          count={choosing || shown.length < catalog.length ? shown.length + '/' + catalog.length : undefined}
+          editCount={choosing ? undefined : () => setBeforeEdit(visibility.hidden)}
           id="yard-sidebar-projects" open={projectsOpen} activity={projectActivity}
-          toggle={() => choosing ? setDraft(undefined) : changePreference('sidebar-project-list-expanded-v1', !projectsOpen)}>
-          {draft ? <>
-            <button type="button" className="yard-sidebar-heading-action yard-choice-action" aria-label="Cancel" title="Cancel"
-              onClick={() => setDraft(undefined)}><X size={16} /></button>
-            <button type="button" className="yard-sidebar-heading-action yard-choice-action" aria-label="Apply project visibility"
-              title="Apply project visibility" onClick={() => {
-                changePreference(hiddenProjectsKey, [...draft]);
-                setDraft(undefined);
-              }}><Check size={17} /></button>
-          </> : <>
+          toggle={() => choosing ? finishChoosing() : changePreference('sidebar-project-list-expanded-v1', !projectsOpen)}>
+          {choosing ? <button type="button" className="yard-sidebar-heading-action yard-choice-action"
+            aria-label="Finish project selection" title="Finish project selection" onClick={finishChoosing}><Check size={17} /></button> : <>
             <SidebarOptions kind="project" preferences={preferences} change={changePreference}
-              chooseProjects={() => setDraft(new Set(visibility.hidden))} />
+              chooseProjects={() => setBeforeEdit(visibility.hidden)} />
             {addProject}
           </>}
         </GroupHeading>
-        <div id="yard-sidebar-projects" hidden={!projectsOpen} onKeyDown={event => {
-          if (draft && event.key === 'Escape') setDraft(undefined);
-        }}>{draft ? catalog.map(project => {
+        <div id="yard-sidebar-projects" hidden={!projectsOpen} inert={leaving}>{choosing ? catalog.map(project => {
           const key = sidebarIdentity(project);
           const remote = remotes.find(host => host.hostId === project.hostId);
           return <label key={key} className="yard-project-choice yard-source-project-row sidebar-item hover:bg-primary-ghost-hover">
-            <span className="yard-choice-check"><input type="checkbox" checked={!draft.has(key)} onChange={event => {
-              const next = new Set(draft);
+            <span className="yard-choice-check"><input type="checkbox" checked={!visibility.hidden.has(key)} onChange={event => {
+              const next = new Set(visibility.hidden);
               if (event.target.checked) next.delete(key); else next.add(key);
-              setDraft(next);
+              changePreference(hiddenProjectsKey, [...next]);
             }} /><Check size={12} strokeWidth={2.6} aria-hidden="true" /></span>
             <ProjectMarker appearance={project.appearance} variant="closed" />
             <span className="yard-source-project-label" dir="auto">{project.label}</span>

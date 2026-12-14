@@ -77,7 +77,7 @@ try {
     assert.ok(expectedHost && expectedCwd, 'The selected host must resolve its project directory');
     fixtures.push({ ...target, expectedHost, expectedCwd });
   }
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: {
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': Object.fromEntries(fixtures.filter(fixture => fixture.hostId !== 'local').map(fixture => [fixture.hostId, true])) } }));
   app = await createNativeWorkbench({ dataDir, port: 0, workspace });
   browser = await chromium.launch({ headless: true, ...(process.env.AGENTS_TEST_CHROMIUM ? { executablePath: process.env.AGENTS_TEST_CHROMIUM } : {}) });

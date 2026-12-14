@@ -19,7 +19,7 @@ async function fixture(t: import('node:test').TestContext, cloudEnabled = true) 
   t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
   const { renderer, adapterPath } = await nativeFixture(root);
   await mkdir(join(root, 'data'));
-  await writeFile(join(root, 'data/native-state.json'), JSON.stringify({ globals: { 'yard-plugin-network': { cloudEnabled, proxyUrl: '' } } }));
+  await writeFile(join(root, 'data/yard-state.json'), JSON.stringify({ globals: { 'yard-plugin-network': { cloudEnabled, proxyUrl: '' } } }));
   const hostId = 'remote-ssh:plugin-fixture';
   const app = await createNativeWorkbench({ socketPath: local.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'),
     workspace: root, renderer, adapterPath, port: 0,
@@ -80,7 +80,7 @@ test('cloud inventory is off by default and cold resume/start never wait for plu
   assert.match(denied.error.message, /Cloud plugin access is off/);
   const saved = await h.network({ operation: 'save', cloudEnabled: true, proxyUrl: '7897' });
   assert.deepEqual(saved.body, { cloudEnabled: true, proxyUrl: 'http://127.0.0.1:7897' });
-  const state = JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8'));
+  const state = JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8'));
   assert.deepEqual(state.globals['yard-plugin-network'], saved.body);
   await h.network({ operation: 'save', cloudEnabled: true, proxyUrl: '' });
   h.local.handlers.set('plugin/installed', () => ({ marketplaces: [{ name: 'cloud', plugins: [] }] }));

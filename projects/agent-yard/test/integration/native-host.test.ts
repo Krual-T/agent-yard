@@ -24,8 +24,12 @@ import { fileMethods } from '../../packages/host-server/src/features/files/files
 import { sidechatBoundary, sidechatInstructions } from '@agent-yard/agent-core';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
-  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; embeddingOrigins?: string[]; sourceWorkspace?: boolean } = {}) {
+  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; embeddingOrigins?: string[]; sourceWorkspace?: boolean } = {}, legacy?: object) {
   const root = await mkdtemp('/tmp/aw-native-test-');
+  if (legacy) {
+    await mkdir(join(root, 'data'));
+    await writeFile(join(root, 'data/native-state.json'), JSON.stringify(legacy));
+  }
   const fake = await createFakeCodex(root);
   const fileRpc = fileDaemonFixture();
   for (const method of fileMethods) fake.handlers.set(method, params => fileRpc(method, record(params)));
@@ -214,7 +218,7 @@ test('SSH settings save new hosts, publish them to other pages, route connection
   assert.equal((await host('set-remote-connection-auto-connect', { hostId: profile.hostId, autoConnect: true })).body.state, 'connected');
   assert.deepEqual(seen, ['user@fixture.example']);
   assert.equal((await host('save-codex-managed-remote-ssh-connections', { remoteConnections: saved.body.remoteConnections })).responseType, 'success');
-  assert.equal(JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals['codex-managed-remote-connections'][0].identity, '/server-only/key');
+  assert.equal(JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals['codex-managed-remote-connections'][0].identity, '/server-only/key');
   for (const bad of [{ ...profile, hostname: '-Fbad' }, { ...profile, sshPort: 0 }]) {
     assert.equal((await host('save-codex-managed-remote-ssh-connections', { remoteConnections: [bad] })).responseType, 'error');
   }
@@ -259,7 +263,7 @@ test('sidebar pins persist in the backend, notify other pages, preserve concurre
   await host('set-thread-pinned', { threadId: 'a', pinned: false });
   assert.deepEqual(h.fake.sectionMembers.get(PINNED_SECTION_ID), ['b', 'new']);
   assert.deepEqual((await host('list-pinned-threads')).body.threadIds, ['b', 'new']);
-  assert.equal(JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals['pinned-thread-ids'], undefined);
+  assert.equal(JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals['pinned-thread-ids'], undefined);
 });
 
 test('startup sidebar isolates local and SSH pins even when thread IDs match', async t => {
@@ -564,7 +568,7 @@ test('native Mini messages reach both Web pages and persist the original pet set
   a.messages.length = b.messages.length = 0;
   b.send({ type: 'avatar-overlay-close' });
   await Promise.all([a, b].map(client => client.until(message => message.type === 'workbench-pet-state' && message.state.isOpen === false)));
-  const saved = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
+  const saved = JSON.parse(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8'));
   assert.equal(saved.globals['electron-avatar-overlay-open'], false);
   assert.equal(saved.settings['selected-avatar-id'], 'hoots');
   const status = await (await fetch(h.app.url + '/api/status')).json();
@@ -889,7 +893,7 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   const assignment = { projectKind: 'remote', projectId: 'remote-project' };
   const saved = await projectRequest(client, 'remote-assignment', 'setAssignment', { threadId: ssh.result.thread.id, hostId, assignment });
   assert.equal(saved.responseType, 'success');
-  const persisted = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
+  const persisted = JSON.parse(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8'));
   const nativeRemoteProject = [...remote.projects.values()].find(project => record(project.metadata)[sidebarMetadata.legacyIds] === JSON.stringify(['remote-project']))!;
   assert.equal(remote.threads.get(ssh.result.thread.id)!.projectId, nativeRemoteProject.id);
   assert.equal(h.fake.threads.get(local.result.thread.id)!.projectId, null);
@@ -913,7 +917,7 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   assert.equal(connected.body.remoteConnections[0].autoConnect, true);
   assert.equal((await toggle('remote-disconnect', false)).body.state, 'disconnected');
   assert.equal((await other.rpc(2, 'thread/loaded/list', {}, hostId)).result.data.includes(ssh.result.thread.id), true);
-  assert.equal(JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals['remote-connection-auto-connect-by-host-id'][hostId], false);
+  assert.equal(JSON.parse(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8')).globals['remote-connection-auto-connect-by-host-id'][hostId], false);
   assert.equal((await toggle('remote-reconnect', true)).body.state, 'connected');
   assert.equal(remote.calls('thread/start').length, 1);
 });
@@ -992,7 +996,7 @@ test('an old SSH backend retains ordinary RPCs and legacy membership and pins, t
   assert.equal((await projectRequest(client, 'old-membership', 'setMembership', { threadId: 'old-chat', hostId, assignment, projectless: false })).responseType, 'success');
   client.send({ type: 'fetch', requestId: 'old-pin', url: 'vscode://codex/set-thread-pinned', body: JSON.stringify({ threadId: 'old-chat', hostId, pinned: true }) });
   assert.equal((await client.until(message => message.requestId === 'old-pin')).responseType, 'success');
-  const persisted = JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals;
+  const persisted = JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals;
   assert.deepEqual(persisted['thread-project-assignments'], { 'old-chat': assignment });
   assert.deepEqual(persisted['pinned-thread-ids'], ['old-chat']);
   assert.equal(persisted['remote-projects'][0].id, 'old-project');
@@ -1010,7 +1014,7 @@ test('an old SSH backend retains ordinary RPCs and legacy membership and pins, t
   assert.deepEqual(remote.sectionMembers.get(PINNED_SECTION_ID), ['old-chat']);
   assert.equal((await client.until(message => client.messages.indexOf(message) >= reconnectStart &&
     message.type === 'codex-app-server-initialized' && message.hostId === hostId)).yardSidebarStateAvailable, true);
-  const migrated = JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals;
+  const migrated = JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals;
   for (const key of ['remote-projects', 'thread-project-assignments', 'pinned-thread-ids']) assert.equal(migrated[key], undefined, key);
 });
 
@@ -1055,7 +1059,7 @@ test('native create_thread resolves a cold remote legacy project before start an
     const created = JSON.parse(reply.result.contentItems[0].text);
     assert.equal(created.hostId, hostId); assert.equal(connections, 1);
     const starts = remote.calls('thread/start'); assert.equal(starts.length, 1);
-    const saved = JSON.parse(await readFile(join(h.root, 'data/native-state.json'), 'utf8')).globals;
+    const saved = JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals;
     if (version === '0.164.0') {
       const project = [...remote.projects.values()][0]!;
       assert.notEqual(project.id, 'legacy-project'); assert.equal(starts[0]!.params.projectId, project.id);
@@ -1084,7 +1088,7 @@ test('a project chat saves backend membership before its first turn and notifies
   assert.equal(saved.responseType, 'success');
   const event = await other.until(message => message.type === 'thread-project-memberships-updated');
   assert.deepEqual(event.memberships[thread.id], { assignment: canonicalAssignment, projectless: false });
-  const persisted = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'));
+  const persisted = JSON.parse(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8'));
   assert.equal(h.fake.threads.get(thread.id)!.projectId, project.id);
   assert.equal(h.fake.calls('thread/metadata/update').length, 0, 'thread/start already owns first-turn membership');
   assert.equal(persisted.globals['thread-project-assignments'], undefined);
@@ -1106,7 +1110,7 @@ test('concurrent membership writes retain both chats and invalid restore batches
     projectRequest(b, 'b', 'setMembership', { threadId: 'chat-b', assignment: null, projectless: true }),
   ]);
   assert.ok(writes.every(reply => reply.responseType === 'success'));
-  const before = await readFile(join(h.root, 'data', 'native-state.json'), 'utf8');
+  const before = await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8');
   const state = JSON.parse(before).globals;
   assert.equal(h.fake.threads.get('chat-a')!.projectId, project.id);
   assert.equal(h.fake.threads.get('chat-b')!.projectId, null);
@@ -1117,7 +1121,7 @@ test('concurrent membership writes retain both chats and invalid restore batches
     { threadId: 'chat-b', assignment: { projectKind: 'invalid' }, projectless: false },
   ]);
   assert.equal(invalid.responseType, 'error');
-  assert.equal(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8'), before);
+  assert.equal(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8'), before);
   const remote = await projectRequest(a, 'remote', 'setAssignment', { threadId: 'chat-a', hostId: 'another-host', assignment: null });
   assert.equal(remote.responseType, 'error');
 });
@@ -1126,12 +1130,12 @@ test('projectless hints persist and stale hint writes cannot resurrect removed m
   const h = await fixture(t), client = await h.connect();
   const value = { threadId: 'projectless', projectless: true, outputDirectory: '/outputs', workspaceRoot: '/workspace' };
   assert.equal((await projectRequest(client, 'create', 'updateProjectlessThread', value)).responseType, 'success');
-  let state = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals;
+  let state = JSON.parse(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8')).globals;
   assert.deepEqual(state['projectless-thread-ids'], ['projectless']);
   assert.equal(state['thread-workspace-root-hints'].projectless, '/workspace');
   await projectRequest(client, 'remove', 'updateProjectlessThread', { threadId: 'projectless', projectless: false, outputDirectory: null });
   await projectRequest(client, 'stale', 'updateProjectlessThread', value);
-  state = JSON.parse(await readFile(join(h.root, 'data', 'native-state.json'), 'utf8')).globals;
+  state = JSON.parse(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8')).globals;
   assert.deepEqual(state['projectless-thread-ids'], []);
   assert.equal(state['thread-projectless-output-directories'], undefined);
   assert.equal(state['thread-workspace-root-hints'], undefined);
@@ -1817,4 +1821,21 @@ test('new, forked and cold-resumed Yard threads read the target cwd policy; load
   const starts = h.fake.calls('thread/start').length;
   const failed = await client.rpc(106, 'thread/start', { cwd: first });
   assert.match(failed.error.message, /Policy read failed/); assert.equal(h.fake.calls('thread/start').length, starts);
+});
+
+test('Yard copies legacy state and protects built-in font faces', async t => {
+  const legacy = { settings: { appearanceTheme: 'dark' }, globals: {} };
+  const { root, app } = await fixture(t, undefined, undefined, {}, legacy);
+  for (const file of ['native-state.json', 'yard-state.json']) {
+    assert.equal(JSON.parse(await readFile(join(root, 'data', file), 'utf8')).settings.appearanceTheme, 'dark');
+  }
+  const url = app.url + '/api/fonts';
+  const faces = await (await fetch(url)).json() as { id: string; family: string; mono: boolean; weight: number }[];
+  const mono = faces.find(face => face.family === 'JetBrains Mono' && face.weight === 400);
+  assert.ok(mono?.mono);
+  const headers = { origin: app.url };
+  assert.equal((await fetch(url + '/' + mono.id, { method: 'DELETE', headers })).status, 404);
+  assert.equal((await fetch(url, { method: 'POST', headers, body: 'invalid' })).status, 400);
+  const body = await (await fetch(url + '/' + mono.id)).arrayBuffer();
+  assert.equal((await fetch(url, { method: 'POST', headers, body })).status, 409);
 });

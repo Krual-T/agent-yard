@@ -24,7 +24,7 @@ await Promise.all([mkdir(codexHome), mkdir(dataDir), mkdir(output, { recursive: 
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT,
   join(dataDir, 'configuration-snapshot'), { recursive: true });
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Sidechat project', path: root }]));
-await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
+await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
 let release!: () => void;
 const gate = new Promise<void>(resolve => { release = resolve; });
 let releaseInitialTitle!: () => void;

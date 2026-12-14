@@ -40,7 +40,7 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let offlineAttempts = 0;
 
 async function verify() {
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: {
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': { [hostId]: true },
   } }));
   for (const [peer, cwd, name] of [[local, localDir, 'Local'], [remote, remoteDir, 'Remote']] as const) {

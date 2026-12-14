@@ -20,7 +20,7 @@ await mkdir(dataDir);
 await mkdir(evidence, { recursive: true });
 await mkdir(join(root, 'codex'));
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Image editor fixture', path: root }]));
-await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
+await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
 const fake = await createFakeCodex(root);
 type Call = ReturnType<typeof fake.calls>[number];
 type Fixture = { id: string; imageIds: readonly [string, string]; answer: string; activeTurn?: string };
