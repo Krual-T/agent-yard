@@ -1,3 +1,7 @@
+## agent-yard/v0.12.1
+
+- fix(conversation): count folded follow-ups and keep unanswered prompts visible
+
 ## agent-yard/v0.12.0
 
 - feat(yard): show account quota, avatar and filled icons on the navigation rail
