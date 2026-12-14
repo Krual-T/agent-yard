@@ -1,3 +1,7 @@
+## agent-yard/v0.9.1
+
+- fix(yard): save project visibility immediately and animate leaving selection
+
 ## agent-yard/v0.9.0
 
 - feat(yard): add bundled and uploaded fonts and migrate preferences to yard-state.json
