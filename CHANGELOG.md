@@ -1,3 +1,7 @@
+## agent-yard/v0.14.2
+
+- fix(yard): remove the header terminal toggle and reclaim tab space
+
 ## agent-yard/v0.14.1
 
 - fix(yard): replace tab scroll arrows with a hidden tabs menu
