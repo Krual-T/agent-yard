@@ -1,3 +1,7 @@
+## agent-yard/v0.12.0
+
+- feat(yard): show account quota, avatar and filled icons on the navigation rail
+
 ## agent-yard/v0.11.1
 
 - fix(network): scope environment proxy to opted-in services and update checks
