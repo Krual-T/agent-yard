@@ -1,3 +1,7 @@
+## agent-yard/v0.11.0
+
+- feat(yard): animate sidebar folds and show more with interruptible transitions
+
 ## agent-yard/v0.10.3
 
 - fix(network): use system proxy settings for browser push by default
