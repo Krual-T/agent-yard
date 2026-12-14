@@ -1,3 +1,7 @@
+## agent-yard/v0.11.1
+
+- fix(network): scope environment proxy to opted-in services and update checks
+
 ## agent-yard/v0.11.0
 
 - feat(yard): animate sidebar folds and show more with interruptible transitions
