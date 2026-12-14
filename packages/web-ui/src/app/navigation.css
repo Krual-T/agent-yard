@@ -39,8 +39,10 @@
 .yard-tab-items { width: max-content; display: flex; align-items: center; gap: 4px; }
 .yard-tab-strip > button { flex: none; width: 22px; height: 28px; display: grid; place-items: center; border-radius: 6px; }
 .yard-tab-strip[data-overflow=false] > button { display: none; }
-.yard-tab-strip > button:disabled { visibility: hidden; }
-.yard-tab-strip > button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-hidden-tabs.yard-source-thread-menu { max-height: min(420px, 70vh); overflow-y: auto; overscroll-behavior: contain; }
+.yard-hidden-tabs svg { flex: none; color: var(--color-text-secondary); }
+.yard-hidden-tabs span { overflow-wrap: anywhere; white-space: normal; padding-block: 5px; }
+.yard-tab-strip:has(:popover-open) > button, .yard-tab-strip > button:hover { background: var(--color-background-primary-ghost-hover); }
 .yard-tab-strip[data-overflow=true] .yard-tabs::before {
   content: ""; position: sticky; display: block; left: 0; width: 100%; height: 2px; margin-top: -4px; margin-bottom: 2px;
   background: linear-gradient(to right, transparent var(--tab-offset), currentColor var(--tab-offset) calc(var(--tab-offset) + var(--tab-span)), transparent 0);

@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, FileCode, Pin, X } from 'lucide-react';
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, MessageSquare, FileCode, Pin, X } from 'lucide-react';
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { OutputFile } from '../features/outputs/output-types.ts';
 import type { StartupThread } from '@agent-yard/protocol';
 import { parseWorkspaceThreadRoute } from './routing.ts';
@@ -8,38 +8,77 @@ const Files = lazy(() => import('../features/files/workspace-files.tsx').then(mo
 type DocumentTab = { key: string; owner: string; hostId: string; root: string; file: OutputFile; kept: boolean };
 type Guard = () => boolean | Promise<boolean>;
 
-function TabStrip({ children }: { children: ReactNode }) {
+type TabChoice = { label: string; path?: string; activate(): void };
+
+function TabStrip({ children, choices }: { children: ReactNode; choices: TabChoice[] }) {
   const strip = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ left: false, right: false });
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const [overflow, setOverflow] = useState(false);
+  const [hidden, setHidden] = useState<number[]>([]);
   useLayoutEffect(() => {
     const node = strip.current!;
+    const items = node.firstElementChild!;
     function update() {
       const { scrollWidth, clientWidth, scrollLeft } = node;
       if (!clientWidth) return;
+      // Compare against the full strip so the button never creates its own overflow.
+      const clipped = items.getBoundingClientRect().width > node.parentElement!.getBoundingClientRect().width + 1;
+      setOverflow(clipped);
+      if (!clipped) menu.current?.hidePopover();
       const start = getComputedStyle(node).direction === 'rtl' ? scrollWidth - clientWidth + scrollLeft : scrollLeft;
-      const left = start > 1, right = scrollWidth - clientWidth - start > 1;
-      setEdge(old => old.left === left && old.right === right ? old : { left, right });
       node.style.setProperty('--tab-offset', 100 * start / scrollWidth + '%');
       node.style.setProperty('--tab-span', 100 * clientWidth / scrollWidth + '%');
     }
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(() => { menu.current?.hidePopover(); update(); });
     observer.observe(node);
-    observer.observe(node.firstElementChild!);
+    observer.observe(items);
     node.addEventListener('scroll', update);
     update();
     return () => { observer.disconnect(); node.removeEventListener('scroll', update); };
   }, []);
-  function move(direction: number) {
+  function prepare() {
     const node = strip.current!;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reducedMotion === 'true';
-    node.scrollBy({ left: direction * node.clientWidth * .75, behavior: reduced ? 'instant' : 'smooth' });
+    const bounds = node.getBoundingClientRect();
+    const anchor = trigger.current!.getBoundingClientRect();
+    const width = Math.min(340, innerWidth - 16);
+    Object.assign(menu.current!.style, {
+      width: width + 'px', left: Math.max(8, anchor.right - width) + 'px', top: anchor.bottom + 5 + 'px',
+    });
+    setHidden(Array.from(node.firstElementChild!.children).flatMap((tab, index) => {
+      const rect = tab.getBoundingClientRect();
+      return rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ? [index] : [];
+    }));
   }
-  return <nav className="yard-tab-strip" aria-label="Open tabs" data-overflow={edge.left || edge.right}>
-    <button type="button" aria-label="Scroll tabs left" disabled={!edge.left} onClick={() => move(-1)}><ChevronLeft size={15} /></button>
+  return <nav className="yard-tab-strip" aria-label="Open tabs" data-overflow={overflow}>
     <div className="yard-tabs" ref={strip} onWheel={event => {
       if (!event.ctrlKey && !event.deltaX) event.currentTarget.scrollLeft += event.deltaY;
     }}><div className="yard-tab-items">{children}</div></div>
-    <button type="button" aria-label="Scroll tabs right" disabled={!edge.right} onClick={() => move(1)}><ChevronRight size={15} /></button>
+    <button type="button" ref={trigger} aria-label="Hidden tabs" title="Hidden tabs" aria-haspopup="menu"
+      popoverTarget={id} onClick={prepare}><ChevronDown size={16} /></button>
+    <div ref={menu} id={id} className="yard-source-thread-menu yard-hidden-tabs" role="menu" aria-label="Hidden tabs"
+      popover="auto" onToggle={event => {
+        if (event.newState === 'open') menu.current?.querySelector('button')?.focus({ preventScroll: true });
+      }} onKeyDown={event => {
+        if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+        const index = buttons.findIndex(button => button === document.activeElement);
+        buttons[(index + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length]?.focus();
+      }}>
+      {hidden.map(index => {
+        const choice = choices[index];
+        return choice && <button key={index} type="button" role="menuitem" title={choice.path ?? choice.label}
+          onClick={() => {
+            menu.current?.hidePopover();
+            strip.current?.firstElementChild?.children[index]?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+            choice.activate();
+          }}>
+          {choice.path ? <FileCode size={15} /> : <MessageSquare size={15} />}<span>{choice.label}</span>
+        </button>;
+      })}
+    </div>
   </nav>;
 }
 
@@ -110,33 +149,38 @@ export function useWorkspaceTabs(route: string | undefined, title: string | unde
       forget([owner]);
       if (owner === route) navigate(recent.current[0] ?? '/');
     }
-    return chats.length > 0 && <TabStrip>
-      {chats.map(owner => {
+    const choices: TabChoice[] = [];
+    const tabs = chats.map(owner => {
         const target = parseWorkspaceThreadRoute(owner)!;
         const row = lookup(target.hostId, target.threadId);
         const label = names.get(owner) ?? row?.title ?? labels.current.get(owner) ?? target.threadId;
         const current = owner === route && !active;
         const status = row?.attention ? 'Needs attention' : row?.active ? 'Running' : row?.unread ? 'Unread' : undefined;
+        const activate = () => { select(undefined); if (owner !== route) navigate(owner); };
+        choices.push({ label, activate });
         return <Fragment key={owner}>
           <div className="yard-tab" data-current={current} onAuxClick={e => { if (e.button === 1) void closeChat(owner); }}>
             {current && currentTitle ? currentTitle : <button type="button" className="yard-tab-label" title={label}
-              onClick={() => { select(undefined); if (owner !== route) navigate(owner); }}>{label}</button>}
+              onClick={activate}>{label}</button>}
             <button className="yard-tab-close" type="button" aria-label={'Close ' + label} onClick={() => void closeChat(owner)}>
               {status && <i title={status} aria-label={status} data-status={status} />}<X size={14} />
             </button>
           </div>
-          {documents.filter(doc => doc.owner === owner).map(doc =>
-            <div key={doc.key} className="yard-tab" data-current={active === doc} data-preview={!doc.kept}
+          {documents.filter(doc => doc.owner === owner).map(doc => {
+            const open = () => { if (owner !== route) navigate(owner); select(doc.key); };
+            choices.push({ label: doc.file.name, path: doc.file.path, activate: open });
+            return <div key={doc.key} className="yard-tab" data-current={active === doc} data-preview={!doc.kept}
               onAuxClick={e => { if (e.button === 1) void closeFile(doc.key); }}>
               <FileCode size={14} />
               <button className="yard-tab-label" type="button" title={doc.file.path} onDoubleClick={() => keep(doc.key)}
-                onClick={() => { if (owner !== route) navigate(owner); select(doc.key); }}>{doc.file.name}</button>
+                onClick={open}>{doc.file.name}</button>
               {!doc.kept && <button type="button" title="Keep open" aria-label="Keep open" onClick={() => keep(doc.key)}><Pin size={13} /></button>}
               <button type="button" className="yard-tab-close" aria-label={'Close ' + doc.file.name} onClick={() => void closeFile(doc.key)}><X size={14} /></button>
-            </div>)}
+            </div>;
+          })}
         </Fragment>;
-      })}
-    </TabStrip>;
+      });
+    return chats.length > 0 && <TabStrip choices={choices}>{tabs}</TabStrip>;
   }
   function panes(openPage: (url: string) => void, append: (text: string) => void) {
     return documents.map(doc => <div key={doc.key} className="yard-document" hidden={doc !== active}>
