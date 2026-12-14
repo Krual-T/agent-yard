@@ -161,3 +161,21 @@ test('GitHub latest redirects to release assets and package requests pin version
   t.mock.method(globalThis,'fetch',async()=>Response.redirect('https://invalid.example/'));
   await assert.rejects(manifest(github),/Unexpected release redirect/);
 });
+
+test('update proxy validates plain endpoints and persists only on save across clients', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'yard-proxy-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const run = (code:string) => execFileSync(process.execPath,['--input-type=module','-e',
+    "import * as u from './packages/host-server/src/infrastructure/updates.ts';"+code],
+    {env:{...process.env,XDG_DATA_HOME:dir},encoding:'utf8'}).trim();
+  const {parseProxy} = await import('../../packages/host-server/src/infrastructure/updates.ts');
+  const manual = {mode:'manual',location:'local',address:'http://[::1]:8080'};
+  for (const address of ['http://u:p@host:23','file:///tmp','http://host:0','http://host:70000','https://host:42/q'])
+    assert.throws(()=>parseProxy({...manual,address}));
+  const draft = 'const draft=u.parseProxy('+JSON.stringify(manual)+');';
+  assert.equal(run(draft+'console.log(u.readProxy().mode)'), 'system');
+  run(draft+'u.saveProxy(draft)');
+  assert.deepEqual(JSON.parse(run('console.log(JSON.stringify(u.readProxy()))')),manual);
+  run("u.saveProxy({mode:'direct'})");
+  assert.equal(run('console.log(u.readProxy().mode)'),'direct');
+});
