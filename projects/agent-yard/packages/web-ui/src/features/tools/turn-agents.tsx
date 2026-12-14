@@ -1,5 +1,6 @@
+import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
-import { Bot, Check, CircleAlert, LoaderCircle } from 'lucide-react';
+import { CircleAlert, LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '@agent-yard/protocol';
 import type { HostMessage } from '@agent-yard/protocol';
@@ -71,10 +72,10 @@ export function AgentLink({ id, name, status, open, showStatus = true }: {
   const ended = status === 'interrupted' || status === 'shutdown';
   const label = active ? 'working' : done ? 'finished' : failed ? 'failed' : ended ? 'stopped' : undefined;
   return <div className="yard-source-agent-row" data-agent-thread-id={id}>
-    {open ? <button type="button" title={name} onClick={() => open(id, name)}><Bot size={14} aria-hidden="true" /><span dir="auto">{name}</span></button> :
-      <span><Bot size={14} aria-hidden="true" />{name}</span>}
+    {open ? <button type="button" title={name} onClick={() => open(id, name)}><WorkspaceIcon name="toolAgent" size={14} /><span dir="auto">{name}</span></button> :
+      <span><WorkspaceIcon name="toolAgent" size={14} />{name}</span>}
     {showStatus && label && <span className="yard-source-agent-status" data-running={active || undefined}>{active ?
       <LoaderCircle size={12} aria-hidden="true" /> : failed ? <CircleAlert size={12} aria-hidden="true" /> :
-      done ? <Check size={12} aria-hidden="true" /> : null}{label}</span>}
+      done ? <WorkspaceIcon name="toolSuccess" size={12} /> : null}{label}</span>}
   </div>;
 }

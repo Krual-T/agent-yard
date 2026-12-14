@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, Check, ChevronDown, List, MailOpen, Monitor, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Check, ChevronDown, List, MailOpen, Monitor, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type DragEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectSection } from '../../platform/browser-sidebar-sections.ts';
 import type { StartupHost } from '@agent-yard/agent-core';
@@ -12,7 +12,7 @@ export function SidebarOptions({ kind, preferences, change, create }: {
 }) {
   const label = (kind === 'project' ? 'Project' : kind === 'connection' ? 'Connection' : 'Chat') + ' sidebar options';
   return <ToolMenu label={label} align="end" deferContent className="yard-source-project-actions"
-      triggerButton={<button type="button" className="yard-sidebar-heading-action" aria-label={label} title={label}><SlidersHorizontal size={15} aria-hidden="true" /></button>}>
+      triggerButton={<button type="button" className="yard-sidebar-heading-action" aria-label={label} title={label}><WorkspaceIcon name="more" /></button>}>
       <ToolSubmenu label="Organize sidebar" icon={<List size={15} />}>
         {([['project', 'By project'], ['connection', 'By connection'], ['list', 'In one list']] as const).map(([value, label]) =>
           <ToolMenuItem key={value} onSelect={() => change('sidebar-organize-mode-v1', value)}>{label}{preferences.organize === value && <Check size={14} />}</ToolMenuItem>)}
@@ -31,7 +31,7 @@ export function AddProjectButton({ localReady, remotes, add }: {
   localReady: boolean; remotes: readonly StartupHost[]; add(hostId: string): void;
 }) {
   const label = 'Add new project';
-  const icon = <Plus size={16} aria-hidden="true" />;
+  const icon = <WorkspaceIcon name="projectAdd" />;
   const props = { type: 'button' as const, className: 'yard-sidebar-heading-action', title: label, 'aria-label': label };
   if (!remotes.length) return <button {...props} disabled={!localReady} onClick={() => add('local')}>{icon}</button>;
   return <ToolMenu label={label} deferContent className="yard-source-project-actions" triggerButton={<button {...props}>{icon}</button>}>

@@ -134,8 +134,8 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
           if (canOpen && event.key === 'ArrowRight') { event.preventDefault(); clear(); setCard('keyboard'); }
         }}>
         {connection ? <span className="yard-sidebar-remote-mark">
-          <ProjectMarker appearance={project.appearance} /><Globe className="yard-sidebar-remote-icon" size={9} aria-hidden="true" />
-        </span> : <ProjectMarker appearance={project.appearance} />}
+          <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} /><Globe className="yard-sidebar-remote-icon" size={9} aria-hidden="true" />
+        </span> : <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} />}
         <span dir="auto" className="yard-source-project-label">{project.label}</span>
         {activity && <span className="yard-source-sidebar-activity" title={'Loaded chats: ' + activity} aria-hidden="true">{activity}</span>}
         {connection && <>
@@ -146,7 +146,7 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
       {canOpen && <div className="yard-source-project-quick">
         <ToolMenu align="start" className="yard-source-project-actions" label={project.label} deferContent
           triggerButton={<button type="button" title="Project actions" aria-label={'Project actions for ' + project.label}
-            onClick={dismiss}><WorkspaceIcon name="more" size={14} /></button>}>
+            onClick={dismiss}><WorkspaceIcon name="more" /></button>}>
           <ToolMenuItem onSelect={() => void pin()}><PinIcon size={15} aria-hidden="true" />{pinLabel}</ToolMenuItem>
           <ToolMenuItem onSelect={() => openSettings('edit')}><WorkspaceIcon name="gear" />Edit</ToolMenuItem>
           {reorder && <><ToolMenuItem onSelect={() => reorder(-1)}><ArrowUp size={15} />Move up</ToolMenuItem>
@@ -169,7 +169,7 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
           <ToolMenuItem onSelect={() => openSettings('remove')}><WorkspaceIcon name="close" />Remove project</ToolMenuItem>
         </ToolMenu>
         {start && <button type="button" title="New chat" aria-label={'Start new chat in ' + project.label}
-          onClick={() => { dismiss(); start(); }}><WorkspaceIcon name="edit" size={15} /></button>}
+          onClick={() => { dismiss(); start(); }}><WorkspaceIcon name="projectChat" /></button>}
       </div>}
       {canOpen && card && <ProjectCard id={detailsId} reference={panel} project={project} hostId={hostId}
         enter={clear} leave={leave} edit={() => openSettings('edit', toggleButton.current ?? undefined)} pin={() => void pin()}

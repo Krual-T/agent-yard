@@ -1,4 +1,4 @@
-import { AtSign, ChevronDown, ChevronRight, Globe, Link, Paperclip, Search, Workflow } from 'lucide-react';
+import { AtSign, ChevronDown, ChevronRight, Link, Paperclip, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ConversationSources } from '@agent-yard/agent-core';
 import { McpCallOutput } from '../tools/mcp-call-output.tsx';
@@ -121,11 +121,11 @@ export function SourcesSummary({ data, openDetails, openFile, attach, insertPlug
     actions={<SourceMenu attach={attach} cwd={cwd} insertPlugin={insertPlugin} hostId={hostId} />}>
     <ul aria-label="Sources" className="yard-source-sources-list">
       <SourcesFiles files={data.files} openFile={openFile} />
-      {data.integrations.map(integration => <li key={integration.id}><Workflow size={14} aria-hidden="true" /><span>{integration.name}</span></li>)}
-      {hasWeb && <li><Globe size={14} aria-hidden="true" /><span>Web search</span></li>}
+      {data.integrations.map(integration => <li key={integration.id}><WorkspaceIcon name="toolMcp" size={14} /><span>{integration.name}</span></li>)}
+      {hasWeb && <li><WorkspaceIcon name="project:globe" size={14} /><span>Web search</span></li>}
     </ul>
     <SourcesHistoryError history={data.history} />
-    {itemCount > 0 && <button type="button" className="yard-source-sources-view" onClick={openDetails}><Workflow size={14} aria-hidden="true" />View all</button>}
+    {itemCount > 0 && <button type="button" className="yard-source-sources-view" onClick={openDetails}><WorkspaceIcon name="toolMcp" size={14} />View all</button>}
   </SummarySection>;
 }
 
@@ -150,7 +150,7 @@ export function SourcesPanel({ data, openFile, openPage }: SourceActions & {
     <ul aria-label="Sources">
       <SourcesFiles files={data.files} openFile={openFile} />
       {data.integrations.map(integration => <li key={integration.id} className="yard-source-sources-group">
-        <div><Workflow size={16} aria-hidden="true" /><span>{integration.name}</span></div>
+        <div><WorkspaceIcon name="toolMcp" size={16} /><span>{integration.name}</span></div>
         <ul>
           {integration.tools.map(tool => <SourceDisclosure key={tool.id}
             label={tool.name + (tool.calls.length === 1 ? '' : ' ' + tool.calls.length + ' times')}>
@@ -159,7 +159,7 @@ export function SourcesPanel({ data, openFile, openPage }: SourceActions & {
         </ul>
       </li>)}
       {(searchCount > 0 || pages.length > 0) && <li className="yard-source-sources-group yard-source-sources-web">
-        <div><Globe size={16} aria-hidden="true" /><span>Web search</span></div>
+        <div><WorkspaceIcon name="project:globe" size={16} /><span>Web search</span></div>
         <ul>
           {searchCount > 0 && <SourceDisclosure label={searchCount === 1 ? 'Searched once' : 'Searched ' + searchCount + ' times'}>
             {queries.map(query => <li key={query}>{query}</li>)}

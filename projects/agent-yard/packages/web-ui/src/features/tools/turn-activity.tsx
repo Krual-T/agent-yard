@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Check, LoaderCircle } from 'lucide-react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { readTurnActivity } from '../../platform/host.ts';
@@ -278,7 +278,7 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent }:
     const title = complete ? item.source === 'manual' ? 'Context compacted' : 'Context automatically compacted'
       : live ? 'Compacting context' : 'Context compaction interrupted';
     return <p className="yard-source-waiting-activity" role="status" data-source-context-compaction="">
-      {complete ? <Check size={14} aria-hidden="true" /> : <LoaderCircle size={14} className={live ? 'yard-source-state-spinner' : undefined} aria-hidden="true" />}{title}
+      {complete ? <WorkspaceIcon name="toolSuccess" size={14} /> : <LoaderCircle size={14} className={live ? 'yard-source-state-spinner' : undefined} aria-hidden="true" />}{title}
     </p>;
   }
   if (item.type === 'automaticApprovalReview') return <ApprovalReviewActivity item={item} active={live} />;
@@ -464,6 +464,43 @@ function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
   return { title: sentence(labels.join(', ') || 'used tools'), icon: read && !edited && !providers.size ? <WorkspaceIcon name="toolRead" /> : iconItem && toolHeading(iconItem).icon };
 }
 
+// Keep the live subtree mounted during exit. A second click cancels the exit
+// before it can unmount the reopened tools. Never hide persistent app frames.
+function useWorkTransition(open: boolean, manual: boolean, persistent: boolean) {
+  const body = useRef<HTMLDivElement>(null);
+  const previous = useRef(open);
+  const [closing, setClosing] = useState(false);
+  useLayoutEffect(() => {
+    const changed = previous.current !== open;
+    previous.current = open;
+    const element = body.current;
+    if (!changed || !element || persistent || (open && !manual)) {
+      setClosing(false);
+      return;
+    }
+    const preference = document.documentElement.dataset.reducedMotion;
+    const reduced = preference == null ? matchMedia('(prefers-reduced-motion: reduce)').matches : preference === 'true';
+    const hidden = reduced ? { opacity: 0 } : { opacity: 0, height: '0px', transform: 'translateY(-8px)' };
+    const visible = reduced ? { opacity: 1 } : { opacity: 1, height: element.scrollHeight + 'px', transform: 'translateY(0)' };
+    const animation = element.animate(open ? [hidden, visible] : [visible, hidden], {
+      duration: open && !reduced ? 300 : 150,
+      easing: open ? 'cubic-bezier(.19,1,.22,1)' : 'cubic-bezier(.23,1,.32,1)',
+    });
+    if (!reduced) element.style.overflow = 'hidden';
+    animation.onfinish = () => {
+      element.style.overflow = '';
+      setClosing(false);
+    };
+    if (open) setClosing(false);
+    return () => {
+      animation.onfinish = null;
+      animation.cancel();
+      element.style.overflow = '';
+    };
+  }, [open, manual, persistent]);
+  return { body, visible: open || (!persistent && closing), beginClose: () => setClosing(true) };
+}
+
 export function TurnActivity({ stream, turn, range, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
   subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
@@ -552,9 +589,16 @@ export function TurnActivity({ stream, turn, range, disclosure, showHeader = tru
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
   const open = failed || (expanded ?? (ongoing ? !!waitingForInput || hasActivity || !!turn.retryMessage
     : toolInspected || stopped && hasActivity));
+  const persistent = hasApp || persistentReplies.size > 0 || pendingActivity.length > 0 || !!waitingForInput;
+  const transition = useWorkTransition(open, expanded !== undefined, persistent);
+  const toggle = () => {
+    if (open && !persistent) transition.beginClose();
+    if (disclosure) disclosure.change(!open);
+    else setExpanded(!open);
+  };
   const inspectTool = () => stream.inspectTool(turn.id);
   const thinking = live && !hasActivity && !pendingRequest;
-  const foldedProgress = live && !open && !hasAnswer
+  const foldedProgress = live && !transition.visible && !hasAnswer
     ? items.filter(item => item.type === 'agentMessage' && item.phase === 'commentary').at(-1) : undefined;
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || ongoing) return;
@@ -578,7 +622,8 @@ export function TurnActivity({ stream, turn, range, disclosure, showHeader = tru
       }
       // Native Work keeps earlier final answers visible after its full read,
       // including when commentary and tool details are folded again.
-      if (!open && !('item' in block && persistentReplies.has(block.item.id))) return null;
+      if (!transition.visible && !('item' in block && (persistentReplies.has(block.item.id) ||
+        isRequestActivity(block.item) && isPendingActivity(block.item)))) return null;
       return 'tools' in block ?
         <ActivityGroup key={block.key} items={block.tools} thinkingCaption={index === blocks.length - 1 ? toolThought : undefined}
           onInspect={inspectTool} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
@@ -600,11 +645,11 @@ export function TurnActivity({ stream, turn, range, disclosure, showHeader = tru
   const label = ongoing ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
     ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn);
   const header = thinking && !turn.retryMessage ? null
-    : stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
+    : failed || stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
     : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
       turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{label}</span>
     : <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open}
-        className="yard-source-turn-activity-toggle" onClick={() => disclosure ? disclosure.change(!open) : setExpanded(!open)}>
+        className="yard-source-turn-activity-toggle" onClick={toggle}>
         {label} <WorkspaceIcon name="toolChevron" size={14} />
       </button>;
   return <div className="yard-source-turn-activity">
@@ -614,10 +659,11 @@ export function TurnActivity({ stream, turn, range, disclosure, showHeader = tru
       <ActivityItem item={foldedProgress} live={live} threadId={threadId} hostId={stream.hostId} subagents={subagents} />
       {!pendingRequest && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     </div>}
-    {(open || hasApp || persistentReplies.size > 0) && <div id={bodyId} className="yard-source-turn-activity-body" aria-busy={pending}>
+    {(transition.visible || persistent) && <div ref={transition.body} id={bodyId} className="yard-source-turn-activity-body"
+      inert={!open && !persistent} aria-busy={pending}>
       {body}
       {open && thinking && turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
-      {open && waitingForInput && <>
+      {waitingForInput && <>
         {externalInput === undefined
           ? !hasPendingInput && <p className="yard-source-waiting-activity">Asking questions</p>
           : !hasPendingMcp && <p className="yard-source-waiting-activity" dir="auto">{externalInput.mode === 'unsupportedForm'

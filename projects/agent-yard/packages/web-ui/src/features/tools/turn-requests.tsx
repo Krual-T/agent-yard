@@ -1,5 +1,6 @@
+import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
-import { ChevronDown, CornerDownLeft, Folder, Globe, Hand, Pencil, ShieldAlert, SquareTerminal } from 'lucide-react';
+import { ChevronDown, CornerDownLeft, ShieldAlert } from 'lucide-react';
 import { useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { RpcId, ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
@@ -217,7 +218,7 @@ function reply(request: TurnRequest, result: { decision: CommandDecision } | { a
 }
 
 function CommandApprovalCard({ approval }: { approval: Command }) {
-  const Icon = approval.label === 'Terminal' ? SquareTerminal : Globe;
+  const icon = approval.label === 'Terminal' ? 'toolCommand' : 'project:globe';
   const scoped = approval.decisions.filter(choice => choice.scoped);
   return <section className="yard-source-approval" aria-label={approval.label + ' approval'} data-source-command-approval=""
     tabIndex={-1} onKeyDown={approvalKeys(() => {
@@ -225,7 +226,7 @@ function CommandApprovalCard({ approval }: { approval: Command }) {
       if (deny) reply(approval, { decision: deny.decision });
     })}>
     <div role="alert">
-      <div className="yard-source-approval-kind"><Icon size={14} aria-hidden="true" />{approval.label}</div>
+      <div className="yard-source-approval-kind"><WorkspaceIcon name={icon} size={14} />{approval.label}</div>
       <h3>{approval.question}</h3>
     </div>
     {approval.target && <pre>{approval.target}</pre>}
@@ -295,12 +296,12 @@ function PermissionApprovalCard({ request }: { request: Permission }) {
   return <section className="yard-source-approval yard-source-permission-approval" aria-label="Permissions approval"
     tabIndex={-1} onKeyDown={approvalKeys(() => decide('decline'))}>
     <div role="alert">
-      <div className="yard-source-approval-kind"><Hand size={14} aria-hidden="true" />
+      <div className="yard-source-approval-kind"><WorkspaceIcon name="toolHand" size={14} />
         {profile?.network?.enabled && !paths.length ? 'Internet access' : 'Permissions'}
       </div>
       <h3>{profile?.network?.enabled ? 'Allow ChatGPT to connect to the internet?' : single ?
         <>Allow ChatGPT to {single.access === 'write' ? 'edit' : 'read'} the contents of <span title={single.path} className="yard-source-permission-path">
-          <Folder size={13} aria-hidden="true" />{cwd && single.path.startsWith(cwd + '/') ? single.path.slice(cwd.length + 1) : single.path}
+          <WorkspaceIcon name="project:folder" size={13} />{cwd && single.path.startsWith(cwd + '/') ? single.path.slice(cwd.length + 1) : single.path}
         </span>?</> : 'Allow ChatGPT to access additional files?'}</h3>
       {reason && <p dir="auto">{reason}</p>}
       {!single && paths.length > 0 && <ul className="yard-source-permission-paths">{paths.map(target =>
@@ -325,7 +326,7 @@ function FileApprovalCard({ request, item }: { request: FileEdit; item?: ThreadI
   return <section className="yard-source-approval" aria-label="File edit approval" data-source-file-approval=""
     tabIndex={-1} onKeyDown={approvalKeys(() => decide('decline'))}>
     <div role="alert">
-      <div className="yard-source-approval-kind"><Pencil size={14} aria-hidden="true" />Edit files</div>
+      <div className="yard-source-approval-kind"><WorkspaceIcon name="pencil" size={14} />Edit files</div>
       <h3>{changes.length > 1 ? 'Allow ChatGPT to edit the following files?' : 'Allow ChatGPT to edit the following file?'}</h3>
     </div>
     {canAccept ? <div className="yard-source-file-approval-paths">{changes.map(({ path, diff }, index) => {

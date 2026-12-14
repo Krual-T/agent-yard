@@ -1,4 +1,4 @@
-import { AlertCircle, Archive, Globe, Pin, PinOff } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { StartupThread } from '@agent-yard/agent-core';
 import { ThreadNameEditor } from './thread-title.tsx';
@@ -78,15 +78,15 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
           {needsInput && running && <span className="yard-source-pinned-spinner text-text/70" role="status" aria-label="Working">
             <WorkspaceIcon name="runningSpinner" className="motion-safe:animate-spin" /></span>}
           {!inProject && hostId !== 'local' && <span className="yard-sidebar-remote-icon" title={hostLabel}>
-            <Globe size={12} aria-hidden="true" />
+            <WorkspaceIcon name="project:globe" size={12} />
           </span>}
         </span>
       </button>
       <div className="yard-source-thread-quick" data-menu-open={menuOpen || undefined}>
         <button type="button" title={pinned ? 'Unpin chat' : 'Pin chat'} aria-label={pinned ? 'Unpin chat' : 'Pin chat'}
-          disabled={pending} onClick={event => { dismiss(); pin(event.currentTarget); }}>{pinned ? <PinOff size={13} /> : <Pin size={13} />}</button>
+          disabled={pending} onClick={event => { dismiss(); pin(event.currentTarget); }}><WorkspaceIcon name={pinned ? 'unpin' : 'pin'} /></button>
         <button type="button" title="Archive chat" aria-label="Archive chat" disabled={pending}
-          onClick={event => { dismiss(); archive(event.currentTarget); }}><Archive size={13} /></button>
+          onClick={event => { dismiss(); archive(event.currentTarget); }}><WorkspaceIcon name="archive" /></button>
       </div>
     </>}
     {card && !menuOpen && !editing && <section ref={panel} id={cardId} popover="manual" role="tooltip"

@@ -1,4 +1,4 @@
-import { AtSign, Bot, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus, SquareTerminal, Workflow } from 'lucide-react';
+import { AtSign, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus } from 'lucide-react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
@@ -784,11 +784,11 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
             title={tool.kind === 'browser' ? undefined : toolTitle(tool)} onClick={() => { setSelected(id); setActiveSurface('tool'); }}
             onAuxClick={event => { if (event.button === 1) { event.preventDefault(); closeTab(row); } }}
             onMouseDown={event => { if (event.button === 1) event.preventDefault(); }}>
-            {tool.kind === 'agent' ? <Bot className="yard-source-subagent-icon" size={14} aria-hidden="true" /> :
+            {tool.kind === 'agent' ? <WorkspaceIcon name="toolAgent" className="yard-source-subagent-icon" size={14} /> :
               tool.kind === 'terminal' ? <WorkspaceIcon name="tabTerminal" /> : tool.kind === 'browser' || tool.kind === 'iab' || tool.kind === 'new' ? <WorkspaceIcon name="tabBrowser" /> :
               tool.kind === 'chat' || tool.kind === 'draft-chat' ? <WorkspaceIcon name="tabChat" /> : tool.kind === 'output' ? <FileTypeIcon name={tool.file.name} size={14} /> :
               tool.kind === 'files' ? tool.file ? <FileTypeIcon name={tool.file.name} size={14} /> : <WorkspaceIcon name="tabFiles" /> :
-              tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : tool.kind === 'sources' ? <Workflow size={13} aria-hidden="true" /> :
+              tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : tool.kind === 'sources' ? <WorkspaceIcon name="toolMcp" size={13} /> :
               tool.kind === 'mcp-app' ? <AtSign size={14} aria-hidden="true" /> : tool.kind === 'goal' ? <GoalIcon name="goal" size={16} /> :
               tool.kind === 'image-editor' || tool.kind === 'image-preview' ? <WorkspaceIcon name="toolImage" /> : null}
             <span className="yard-source-tool-tab-title">{tool.kind === 'browser' ? <BrowserTabTitle view={tool.view} /> : toolTitle(tool)}</span>
@@ -826,7 +826,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
         if (tool.kind === 'terminal') return <TerminalPanel key={id} session={tool.session} visible={visible} tab={panel} />;
         const newTools = (tool.kind === 'new' || tool.kind === 'browser') && <NewTab menu={newTabMenu} actions={[
               ...(cwd ? [{ id: 'open-file', title: 'Files', keyboardShortcut: mac ? '⌘P' : 'Ctrl+P', icon: <Folders size={16} aria-hidden="true" /> },
-                { id: 'terminal', title: 'Terminal', keyboardShortcut: mac ? '⌘`' : 'Ctrl+`', icon: <SquareTerminal size={16} aria-hidden="true" /> }] : []),
+                { id: 'terminal', title: 'Terminal', keyboardShortcut: mac ? '⌘`' : 'Ctrl+`', icon: <WorkspaceIcon name="toolCommand" size={16} /> }] : []),
               ...(stream ? [{ id: 'review', title: 'Changes', keyboardShortcut: mac ? '⌘⇧G' : 'Ctrl+Shift+G', icon: <Diff size={16} aria-hidden="true" /> }] : []),
               ...(supported ? [{ id: 'side-chat', title: 'Side chat', icon: <MessageSquarePlus size={16} aria-hidden="true" /> }] : []),
               ...(hostId === 'local' ? [{ id: 'agent-browser', title: 'Agent Browser', icon: <WorkspaceIcon name="tabBrowser" /> }] : []),

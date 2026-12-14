@@ -14,12 +14,12 @@
 .yard-sidebar-thread-card dt { color: var(--color-text-secondary); }
 .yard-sidebar-thread-card dd { margin: 0; }
 .yard-sidebar-thread-card p { margin-top: 10px; }
-.yard-source-nav h2.yard-sidebar-section-heading { margin-inline-end: 8px; gap: 4px; }
+.yard-source-nav h2.yard-sidebar-section-heading { margin-inline-end: 2px; gap: 4px; }
 .yard-sidebar-section-heading > .yard-sidebar-heading-action { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px; }
 .yard-sidebar-heading-action:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); }
 .yard-sidebar-heading-action:disabled { opacity: .45; }
 @media (hover: hover) {
-  .yard-sidebar-section-heading:not(:hover, :focus-within) > .yard-sidebar-heading-action:not([aria-expanded="true"]) { opacity: 0; }
+  .yard-sidebar-section-heading:not(:hover, :focus-within) > .yard-sidebar-heading-action:not([aria-expanded="true"]) { opacity: 0; pointer-events: none; }
 }
 .yard-sidebar-section-heading .yard-source-projects-toggle { flex: 1; min-width: 0; }
 .yard-sidebar-section-heading .yard-source-projects-toggle > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

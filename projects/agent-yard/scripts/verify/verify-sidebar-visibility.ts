@@ -115,6 +115,23 @@ try {
   assert.equal(await page.locator(selector(ids[25])).getAttribute('aria-current'), 'page', 'read current chat stays in the project');
   checks.push('Two pages retain more than five active/unread/waiting chats despite a saved manual order; current read chat remains selected.');
   const project = page.getByRole('button', { name: 'Visibility project', exact: true });
+  const heading = page.getByRole('button', { name: 'Projects', exact: true });
+  const actionCenters = async (selector: string) => page.locator(selector).first().evaluate(row =>
+    [...row.querySelectorAll('button svg[data-yard-icon]')].slice(-2).map(icon => {
+      const box = icon.getBoundingClientRect();
+      return [icon.getAttribute('data-yard-icon'), box.width, box.x + box.width / 2];
+    }));
+  await heading.hover();
+  const headingActions = await actionCenters('.yard-sidebar-section-heading:has([aria-label="Projects"])');
+  await project.hover();
+  const projectActions = await actionCenters('.yard-source-project-quick');
+  await projectRows(page).first().hover();
+  const threadActions = await actionCenters('[data-in-project] .yard-source-thread-quick');
+  console.log({ headingActions, projectActions, threadActions });
+  assert.deepEqual(headingActions.map(action => action[0]), ['more', 'projectAdd']);
+  assert.deepEqual(projectActions.map(action => action[0]), ['more', 'projectChat']);
+  assert.deepEqual(headingActions.map(action => action.slice(1)), projectActions.map(action => action.slice(1)));
+  assert.deepEqual(threadActions.map(action => action.slice(1)), projectActions.map(action => action.slice(1)));
   await project.click();
   assert.match(await project.getAttribute('aria-description') ?? '', /7 working.*2 need attention.*1 unread/);
   assert.equal(await projectRows(page).count(), 0);
@@ -261,6 +278,11 @@ try {
     const actions = element.closest('.yard-source-thread-group')!.querySelector('.yard-source-thread-quick')!;
     return getComputedStyle(actions).opacity === '1' && element.getBoundingClientRect().right <= actions.getBoundingClientRect().left;
   }), true, 'the spinner must not overlap the visible quick actions');
+  assert.deepEqual(await runningRow.evaluate(row => {
+    const center = (el: Element) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+    return [...row.closest('.yard-source-thread-group')!.querySelectorAll('.yard-source-thread-quick svg')]
+      .map(icon => [icon.getAttribute('data-yard-icon'), icon.getBoundingClientRect().width, center(icon) - center(row)]);
+  }), [['pin', 16, 0], ['archive', 16, 0]]);
   await runningRow.screenshot({ path: join(output, 'working-selected.png') });
   checks.push('Opening a running chat keeps its spinner visible on hover and while the sidebar row retains focus.');
 

@@ -1,4 +1,4 @@
-import { ArrowDown, ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
+import { ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '@agent-yard/protocol';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
@@ -525,7 +525,8 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     {!editInPlace && inlineEdit}
     </div>
     {navigation.status}
-    {(canScrollToEnd || navigation.past) && <div className="yard-source-scroll-end">
+    <div className="yard-source-scroll-end" data-visible={canScrollToEnd || !!navigation.past}
+      aria-hidden={!canScrollToEnd && !navigation.past} inert={!canScrollToEnd && !navigation.past}>
       <button type="button" aria-label={navigation.past ? 'Back to latest messages' : 'Scroll to bottom'} title={navigation.past ? 'Back to latest messages' : 'Scroll to bottom'} onClick={() => {
         navigation.latest();
         const node = scroller.current;
@@ -533,7 +534,14 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
         follow.current = true;
         node.scrollTop = node.scrollHeight - node.clientHeight;
         setCanScrollToEnd(false);
-      }}><ArrowDown size={16} aria-hidden="true" /></button>
-    </div>}
+      }}>
+        {last?.status === 'inProgress' && canScrollToEnd && !navigation.past &&
+          <span aria-hidden="true" className="yard-scroll-wave"><i /><i /><i /></span>}
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10 3.32v13.19M4.15 10.8 10 16.51l5.85-5.71" />
+        </svg>
+      </button>
+    </div>
   </div>;
 }

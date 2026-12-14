@@ -4,15 +4,9 @@
 
 The interface is Yard-owned TypeScript and React code. The separate `runtimes/app-tools/` Node adapter remains an explicitly tracked runtime dependency.
 
-The snapshot was extracted from [OpenAI's versioned Linux package](https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst). The web files and adapter are preserved byte-for-byte, including bundled copyright and license notices. The repository does not contain the package archive, desktop executable, original App TypeScript/TSX sources, account data, or downloaded configuration responses.
+The toolbar, sidebar and activity glyphs in `packages/web-ui/src/assets/activity-icons.tsx` adapt vector contours from [Codex App 26.1013.40934](https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst). The artwork and runtime adapter retain upstream copyrights and terms. The project license covers Yard-authored code. See the runtime notices and applicable OpenAI terms.
 
-The project's MIT license applies to project-authored source. The retained runtime adapter keeps its upstream copyrights and terms. See the runtime notices and applicable OpenAI terms.
-
-Yard follows the public Codex CLI and App Server contracts. The UI and host transport are versioned with this repository.
-
-The React workspace build reads named SVG shapes from the pinned renderer for its chrome icons. The icon artwork retains its upstream terms. The extraction reads literals at build time and does not run or serve the icon catalog's JavaScript to the workspace.
-
-This snapshot is transitional. The React workspace no longer loads the snapshot's syntax highlighter, Mermaid renderer, or KaTeX engine, stylesheet and fonts. The host still requires the snapshot metadata and HTML. Global styling, icon/emoji extraction, the file tree, document previews, attachment thumbnails, interactive visualization HTML and the legacy renderer (including Mini) still use its resources. The removal and visual acceptance requirements are in [AGENTS.md](AGENTS.md).
+Yard renders the glyphs with React. Neither the build nor the client reads a renderer snapshot or an installed desktop application.
 
 The project-authored New tab surface in `src/native/new-tab-view.tsx` follows the
 layout and action composition inspected in App **26.1111.21308** (Windows package

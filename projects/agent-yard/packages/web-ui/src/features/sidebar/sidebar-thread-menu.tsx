@@ -1,4 +1,4 @@
-import { Archive, Check, ChevronLeft, ChevronRight, Copy, Folder, GitFork, List, Mail, MailOpen, MessageSquarePlus, Pencil, Pin, PinOff, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Folder, GitFork, List, Mail, MailOpen, MessageSquarePlus, Pencil, Trash2 } from 'lucide-react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { ChatCopy } from './thread-copy.ts';
@@ -98,7 +98,7 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasD
     </> : <>
     <button type="button" role="menuitem" onClick={() => choose('rename')}><Pencil size={16} />Rename</button>
     <button type="button" role="menuitem" onClick={() => choose('pin')}>
-      {pinned ? <PinOff size={16} /> : <Pin size={16} />}{pinned ? 'Unpin' : 'Pin'}
+      <WorkspaceIcon name={pinned ? 'unpin' : 'pin'} />{pinned ? 'Unpin' : 'Pin'}
     </button>
     <button type="button" role="menuitem" onClick={() => choose(unread ? 'read' : 'unread')}>
       {unread ? <MailOpen size={16} /> : <Mail size={16} />}{unread ? 'Mark as read' : 'Mark as unread'}
@@ -109,7 +109,7 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasD
     <button type="button" role="menuitem" onClick={() => choose('fork')}><GitFork size={16} />Fork chat</button>
     <button type="button" role="menuitem" aria-haspopup="menu" onClick={() => setSubview('copy')}><Copy size={16} />Copy<ChevronRight size={14} className="yard-source-submenu-caret" /></button>
     <div role="separator" />
-    <button type="button" role="menuitem" onClick={() => choose('archive')}><Archive size={16} />Archive</button>
+    <button type="button" role="menuitem" onClick={() => choose('archive')}><WorkspaceIcon name="archive" />Archive</button>
     <button type="button" role="menuitem" disabled={running} title={running ? 'Stop this chat before permanently deleting it.' : undefined}
       className="yard-sidebar-danger" onClick={() => choose('delete')}><Trash2 size={16} />Permanently delete</button>
     </>}
@@ -197,7 +197,7 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
       }}>
       <button type="button" role="menuitem" autoFocus onClick={() => choose(rename)}><Pencil size={16} />Rename</button>
       <button type="button" role="menuitem" disabled={pending} onClick={() => choose(pin)}>
-        {pinned ? <PinOff size={16} /> : <Pin size={16} />}{pinned ? 'Unpin' : 'Pin'}
+        <WorkspaceIcon name={pinned ? 'unpin' : 'pin'} />{pinned ? 'Unpin' : 'Pin'}
       </button>
       <div role="separator" />
       {sidechat && <button type="button" role="menuitem" onClick={() => choose(sidechat)}><MessageSquarePlus size={16} />New side chat</button>}
@@ -234,7 +234,7 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
       </div>}
       <div role="separator" />
       <button type="button" role="menuitem" disabled={pending} onClick={() => choose(() => archive(trigger.current!))}>
-        <Archive size={16} />Archive
+        <WorkspaceIcon name="archive" />Archive
       </button>
     </div>
   </>;

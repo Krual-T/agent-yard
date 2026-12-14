@@ -678,7 +678,7 @@ async function verifyTimeline(url: string) {
       await group.click();
       assert.equal(await group.getAttribute('aria-expanded'), 'true');
     }
-    const note = 'Read the current result. '.repeat(36).trimEnd();
+    const note = 'Read the current result. '.repeat(scenario === 'read-earlier' ? 160 : 36).trimEnd();
     say('settle-progress', note, 'commentary');
     const working = transcript.getByRole('button', { name: /^Working/ }).last();
     const progress = transcript.getByText(note, { exact: true });
@@ -690,8 +690,25 @@ async function verifyTimeline(url: string) {
       await transcript.getByRole('button', { name: /^Working/, expanded: false }).last().waitFor();
     }
     if (scenario === 'read-earlier') {
+      assert.ok(await transcript.evaluate(element => element.scrollHeight - element.clientHeight > 180));
       await transcript.evaluate(element => { element.scrollTop -= 180; });
-      await transcript.getByRole('button', { name: 'Scroll to bottom', exact: true }).waitFor();
+      const latest = transcript.getByRole('button', { name: 'Scroll to bottom', exact: true });
+      await latest.waitFor();
+      await page.mouse.move(1, 1);
+      await latest.locator('.yard-scroll-wave').waitFor();
+      assert.deepEqual(await latest.evaluate(el => {
+        const box = el.getBoundingClientRect(), pane = el.closest('[role=region]')!.getBoundingClientRect();
+        return [box.width, box.height, Math.round(pane.bottom - box.bottom), el.querySelectorAll('i').length];
+      }), [32, 32, 24, 3]);
+      await snapshot('scroll-working');
+      await latest.hover();
+      await latest.locator('svg').waitFor();
+      await snapshot('scroll-hover');
+      await latest.click();
+      await latest.waitFor({ state: 'hidden' });
+      assert.ok(await transcript.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop < 2));
+      await transcript.evaluate(element => { element.scrollTop -= 180; });
+      await latest.waitFor();
     }
     const before = await working.getAttribute('aria-expanded');
     const liveProgress = await progress.isVisible();
@@ -724,7 +741,7 @@ async function verifyTimeline(url: string) {
     notify('turn/completed', { turn });
     // The summary's final reply is distinct from the notification's live copy.
     // Wait for that reply to prove that the summary was applied with details still held.
-    const savedReply = holdDetails && expectOpen ? 'Reply from the saved summary.' : answer;
+    const savedReply = holdDetails && expectOpen ? answer + ' from the saved summary.' : answer;
     turn.items.find(item => item.id === 'settle-answer')!.text = savedReply;
     notify('thread/status/changed', { status: thread.status });
     try {

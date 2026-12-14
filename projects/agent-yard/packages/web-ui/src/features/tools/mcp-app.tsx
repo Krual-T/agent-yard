@@ -1,4 +1,5 @@
-import { Maximize2, Workflow } from 'lucide-react';
+import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import { Maximize2 } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ThreadItemSummary } from '@agent-yard/protocol';
@@ -208,7 +209,7 @@ export function McpAppCard({ uri, item, threadId, hostId }: { uri: string; item:
     <div className="yard-source-mcp-app-card" data-mcp-app-card="true" data-docked={docked}
       data-bordered={load.status !== 'failed' && (load.status !== 'loaded' || load.value.bordered)}>
       <div className="yard-source-mcp-app-heading">
-        <Workflow size={14} aria-hidden="true" />
+        <WorkspaceIcon name="toolMcp" size={14} />
         <span role={opening ? 'status' : undefined} dir="auto">{opening ? 'Opening ' + name : name}</span>
         {tabs && canFullscreen && load.status !== 'failed' && <button ref={trigger} type="button"
           aria-label="Open app in tab" title="Open app in tab" onClick={() => tabs.open(tab)}>
