@@ -45,9 +45,9 @@
 .yard-source-titlebar > button:not(:disabled):hover { background: var(--color-background-primary-ghost-hover); }
 .yard-source-titlebar > button:disabled { opacity: .4; }
 .yard-source-titlebar[data-source-chat]::after { content: ""; position: absolute; inset: 100% 0 auto var(--yard-header-content-left, 0px); height: 1px; background: var(--yard-thread-header-divider, #e4e4e5); }
-.yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 124px; }
+.yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 90px; }
 .yard-source-frame:has(.yard-source-sidechat[data-panel-open="true"]) > .yard-source-titlebar:has(.yard-source-tab) {
-  padding-inline-end: max(124px, calc(var(--yard-header-panel, 0px) + 56px));
+  padding-inline-end: max(90px, calc(var(--yard-header-panel, 0px) + 56px));
 }
 .yard-source-tab { display: flex; align-items: center; gap: 2px; min-width: 0; margin-inline-start: max(0px, calc(var(--yard-header-content-left, 0px) - 106px)); padding-inline-start: 14px; }
 .yard-source-chat-title { min-width: 0; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 24px; padding-inline: 6px; border-radius: 10px; text-align: start; font-size: var(--text-base); font-weight: 500; line-height: 24px; pointer-events: auto; }
@@ -1020,19 +1020,15 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-composer-error { font-size: 13px; margin: 0 8px 8px; color: var(--color-text-danger); }
 
 .yard-source-right-controls { position: absolute; z-index: 31; inset: 0 8px auto auto; height: 46px; display: flex; align-items: center; gap: 6px; }
-.yard-source-right-controls button, .yard-source-sidechat-tabbar button, .yard-source-terminal-toggle,
+.yard-source-right-controls button, .yard-source-sidechat-tabbar button,
 .yard-source-home-side-toggle, .yard-source-home-side-exit { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 12.5px; color: var(--yard-workspace-muted); }
 .yard-source-right-controls button:hover, .yard-source-right-controls button[aria-expanded="true"], .yard-source-sidechat-tabbar button:hover,
-.yard-source-terminal-toggle:not(:disabled):hover, .yard-source-terminal-toggle[aria-pressed="true"],
 .yard-source-home-side-toggle:not(:disabled):hover, .yard-source-home-side-toggle[aria-pressed="true"], .yard-source-home-side-exit:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
 .yard-source-right-controls > button:first-child { position: relative; }
 .yard-source-right-controls > button:first-child::before {
   content: ""; position: absolute; pointer-events: none; inset-inline-start: -10px; top: 50%;
   width: 1px; height: 18px; transform: translateY(-50%); background: var(--color-border);
 }
-.yard-source-right-controls button + button { margin-inline-start: 34px; }
-.yard-source-terminal-toggle { position: absolute; z-index: 32; inset: 9px 42px auto auto; }
-.yard-source-terminal-toggle:disabled { opacity: .4; }
 .yard-source-home-side-toggle { position: absolute; z-index: 32; inset: 9px 8px auto auto; }
 .yard-source-home-side-toggle:disabled { opacity: .4; }
 .yard-source-workspace:has(> .yard-source-home-side:not([hidden])) > .yard-source-main { visibility: hidden; }
@@ -1169,7 +1165,6 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   .yard-source-frame[data-app-shell-sidebar-open="false"] .yard-source-sidechat[data-expanded="true"] .yard-source-sidechat-tabbar { padding-inline-start: 124px; }
   .yard-source-main:has(~ .yard-source-sidechat[data-panel-open="true"]:not([data-expanded="true"])) { margin-inline-end: var(--yard-side-panel-width); }
   .yard-source-right-controls:has(~ .yard-source-sidechat[data-panel-open="true"]) > button:first-child { position: absolute; inset-inline-end: calc(var(--yard-side-panel-width) - 2px); }
-  .yard-source-right-controls:has(~ .yard-source-sidechat[data-panel-open="true"]) > button + button { margin-inline-start: 0; }
 }
 .yard-source-sidechat[data-expanded="true"] { width: 100%; border-inline-start: 0; }
 .yard-source-frame:has(> .yard-source-body .yard-source-sidechat[data-expanded="true"][data-panel-open="true"]) > .yard-source-titlebar > :not([data-app-shell-sidebar-trigger]) { visibility: hidden; }

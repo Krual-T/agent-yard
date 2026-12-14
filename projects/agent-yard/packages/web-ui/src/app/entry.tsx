@@ -623,10 +623,6 @@ function App() {
         copy={action => void copyChat(action, id, hostId, title, page?.thread?.cwd).catch(reportFault)} hasDirectory={!!page?.thread?.cwd}
         archive={trigger => void requestArchive({ id, hostId, title }, trigger).catch(reportFault)}
         sidechat={sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
-      <button type="button" className="yard-source-terminal-toggle" title="Toggle terminal" aria-label="Toggle terminal"
-        aria-pressed={terminalSessions.has(terminalKey)} disabled={!terminalAvailable} onClick={toggleTerminal}>
-        <WorkspaceIcon name="dock" />
-      </button>
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         <AsyncQuestionsProvider key={route ?? '/'} stream={stream} history={page?.turns}>
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
