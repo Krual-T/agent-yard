@@ -1,3 +1,8 @@
+## agent-yard/v0.15.0
+
+- fix(yard): reopen the project hover card after sidebar pin changes
+- feat(yard): resume interrupted tasks from the empty composer
+
 ## agent-yard/v0.14.3
 
 - fix(conversation): restore steered prompts omitted by CLI history summaries
