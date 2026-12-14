@@ -43,6 +43,13 @@ export function turnTimeline(items: readonly ThreadItemSummary[], active: boolea
   return blocks;
 }
 
+// Keep the original range boundaries so expanding restores each item in place.
+export function foldTurnPrompts(blocks: TurnBlock[]) {
+  if (!blocks.some(block => block.kind === 'activity')) return blocks;
+  const first = blocks.find(block => block.kind === 'prompt');
+  return blocks.filter(block => block.kind !== 'prompt' || block === first);
+}
+
 /** Resolve a range against the full read, rather than filtering its tool IDs:
  * a saved summary deliberately contains none of those IDs yet. */
 export function activityRange(items: readonly ThreadItemSummary[], after?: string, before?: string) {
