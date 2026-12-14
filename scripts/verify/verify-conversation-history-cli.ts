@@ -118,8 +118,12 @@ try {
         };
         app!.control.on('message', listener);
       });
-      await app.control.request('turn/start', { threadId: thread.id,
+      const started = await app.control.request<{ turn: TurnSummary }>('turn/start', { threadId: thread.id,
         input: [{ type: 'text', text: `HISTORY_COMMAND. Then reply CLI response ${index}/${turn}`, text_elements: [] }] }, { mutating: true });
+      if (index === 0 && turn === 3) {
+        await app.control.request('turn/steer', { threadId: thread.id, expectedTurnId: started.turn.id,
+          input: [{ type: 'text', text: 'HISTORY_COMMAND follow up CLI response 0/3', text_elements: [] }] }, { mutating: true });
+      }
       await completed;
     }
   }
@@ -151,6 +155,14 @@ try {
   const worked = page.getByRole('button', { name: /^(Worked for|工作了|耗时)/ }).last();
   await worked.click();
   await page.getByText('CLI investigation', { exact: true }).waitFor({ timeout: 10000 });
+  const followUp = page.getByText('HISTORY_COMMAND follow up CLI response 0/3', { exact: true });
+  await followUp.waitFor({ timeout: 5000 });
+  await worked.click();
+  await followUp.waitFor({ state: 'hidden', timeout: 5000 });
+  await worked.click();
+  await followUp.waitFor({ timeout: 5000 });
+  assert.equal(await followUp.count(), 1);
+  checks.push('Work restores a real steered message exactly once after reopening');
   assert.ok(itemReads.length > 0);
   assert.ok(itemReads.every(params => params.threadId === ids[0] && params.turnId === summary.data[0].id));
   report.expandedTurnReads = [...itemReads];
