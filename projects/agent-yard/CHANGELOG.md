@@ -1,3 +1,7 @@
+## agent-yard/v0.13.3
+
+- fix(yard): separate workspace controls and move chat actions to the active tab menu
+
 ## agent-yard/v0.13.2
 
 - fix(yard): share the open-door home silhouette across rail states

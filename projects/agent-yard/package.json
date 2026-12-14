@@ -1,6 +1,6 @@
 {
   "name": "agent-yard",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "private": true,
   "description": "A browser workspace for local and SSH Codex sessions",
   "license": "MIT",
