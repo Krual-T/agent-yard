@@ -101,3 +101,8 @@
 @keyframes yard-choice-hide { from { height: 30px; } to { height: 0; opacity: 0; } }
 @keyframes yard-project-return { to { transform: translateX(-23px); } }
 @keyframes yard-choice-fade { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .yard-source-projects-toggle > svg, .yard-sidebar-host-chevron { transition: transform 150ms ease-out; }
+}
+.yard-sidebar-project-container > [data-sidebar-fold] > .yard-source-thread-group:first-child { margin-block-start: 1px; }
