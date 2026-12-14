@@ -19,7 +19,7 @@
 .yard-sidebar-heading-action:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); }
 .yard-sidebar-heading-action:disabled { opacity: .45; }
 @media (hover: hover) {
-  .yard-sidebar-section-heading:not(:hover, :focus-within) > .yard-sidebar-heading-action:not([aria-expanded="true"]) { opacity: 0; pointer-events: none; }
+  .yard-sidebar-section-heading:not(:hover, :focus-within) > .yard-sidebar-heading-action:not(.yard-choice-action, [aria-expanded="true"]) { opacity: 0; pointer-events: none; }
 }
 .yard-sidebar-section-heading .yard-source-projects-toggle { flex: 1; min-width: 0; }
 .yard-sidebar-section-heading .yard-source-projects-toggle > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -52,14 +52,21 @@
 }
 [data-reduced-motion="true"] .yard-sidebar-thread-title > span { animation: none !important; }
 
-.yard-source-nav h2 > button.yard-visibility-done { width: auto; padding: 3px 6px; color: var(--color-text-primary); }
-.yard-project-choice { display: flex; align-items: center; gap: 8px; padding: 0 8px; min-height: 32px; border-radius: 8px; cursor: pointer; }
-.yard-project-choice input { flex: none; width: 15px; height: 15px; cursor: pointer; }
+.yard-project-count { font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 400; color: var(--color-text-tertiary); }
+.yard-choice-action:is(:last-child, :hover, :focus-visible) { color: var(--color-text-primary); }
+.yard-project-choice { display: flex; align-items: center; gap: 8px; padding-inline: 8px; cursor: pointer; }
+.yard-choice-check { display: grid; flex: none; place-items: center; }
+.yard-choice-check > * { grid-area: 1 / 1; }
+.yard-choice-check input { appearance: none; cursor: pointer; width: 15px; height: 15px; margin: 0; border-radius: 5px; border: 1px solid var(--color-text-tertiary); }
+.yard-choice-check input:checked { background: var(--color-text-primary); border-color: transparent; }
+.yard-choice-check svg { pointer-events: none; color: var(--color-surface-elevated-secondary); }
+.yard-choice-check input:not(:checked) + svg { visibility: hidden; }
+.yard-project-choice:has(input:not(:checked)) { color: var(--color-text-tertiary); }
 .yard-project-choice > span[dir], .yard-project-choice small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yard-project-choice small { margin-inline-start: auto; max-width: 43%; color: var(--color-text-tertiary); }
 @media (prefers-reduced-motion: no-preference) {
-  .yard-project-choice > span { animation: yard-project-shift 160ms ease-out; }
-  .yard-project-choice input { animation: yard-project-check 160ms ease-out; }
+  .yard-project-choice > span:not(.yard-choice-check) { animation: yard-project-shift 160ms ease-out; }
+  .yard-choice-check { animation: yard-project-check 160ms ease-out; }
 }
 @keyframes yard-project-shift { from { transform: translateX(-23px); } }
 @keyframes yard-project-check { from { opacity: 0; } }
