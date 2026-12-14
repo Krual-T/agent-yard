@@ -33,7 +33,7 @@ React 侧栏按已有排序保留项目的前 5 条、Recents 的前 20 条，�
 | MCP 工具目录 | live `mcp-global-entrypoints-v2` 改内存；清理五个仅出现在固定快照退出清单的退休目录族 | 后端插件／MCP 配置仍由原生接口负责；不增设插件数据库 |
 | Statsig 遗留缓存 | IndexedDB 接收旧 localStorage 缓存后删除旧键，验证迁移确认再清理 | 外部配置缓存与 stable ID／session 身份；其权威源属于功能配置服务 |
 
-关键实现：[backend-sidebar-state.ts](../src/native/backend-sidebar-state.ts)、[thread-projects.ts](../src/native/thread-projects.ts)、[native-app-tools.ts](../lib/native-app-tools.ts)、[browser-sidebar-sections.ts](../src/native/browser-sidebar-sections.ts)、[browser-sidebar-orders.ts](../src/native/browser-sidebar-orders.ts)、[browser-state-convergence.ts](../src/native/browser-state-convergence.ts)、[automation-projection.ts](../src/native/automation-projection.ts)。自有 renderer 适配器保持版本匹配检查，上游 vendor 文件未修改。
+关键实现：[backend-sidebar-state.ts](../packages/host-server/src/features/sidebar/backend-sidebar-state.ts)、[thread-projects.ts](../packages/host-server/src/features/sidebar/thread-projects.ts)、[native-app-tools.ts](../packages/host-server/src/tools/native-app-tools.ts)、[browser-sidebar-sections.ts](../packages/web-ui/src/platform/browser-sidebar-sections.ts)、[browser-sidebar-orders.ts](../packages/web-ui/src/platform/browser-sidebar-orders.ts)、[browser-state-convergence.ts](../packages/web-ui/src/platform/browser-state-convergence.ts)、[automation-projection.ts](../packages/host-server/src/features/automations/automation-projection.ts)。自有 renderer 适配器保持版本匹配检查，上游 vendor 文件未修改。
 
 ## 迁移、刷新与排序
 
@@ -47,7 +47,7 @@ React 侧栏按已有排序保留项目的前 5 条、Recents 的前 20 条，�
 
 `thread/list` 单次只接受一个 `sortKey`（`created_at`、`updated_at`、`recency_at`、`section_position`）和 `asc/desc`；位置排序要求指定 section。普通首屏仍取最近 50 条，Yard 在已加载结果中按“非运行中的未读、进行中、其余”分档，档内最近时间倒序；完整界面沿用原分页。置顶、自定义分组和显式手动顺序按各自语义排列。迁移旧引用、读取 section 成员和收件箱归档校准有定向查询；普通列表没有新增全历史扫描。
 
-React 侧栏保留后端提供的未读、运行和最近活动摘要，合并分页后重新排序；项目手动顺序读取后端项目 metadata。点击、悬停和恢复待回答问题都会保留正在运行的圆圈。`node scripts/verify-thread-read-state.ts --source` 使用真实隔离 CLI 和两个浏览器验证已读同步、排序及运行状态；`node scripts/verify-workspace-mobile-notifications.ts` 覆盖分页、移动输入及通知路由。
+React 侧栏保留后端提供的未读、运行和最近活动摘要，合并分页后重新排序；项目手动顺序读取后端项目 metadata。点击、悬停和恢复待回答问题都会保留正在运行的圆圈。`node scripts/verify/verify-thread-read-state.ts --source` 使用真实隔离 CLI 和两个浏览器验证已读同步、排序及运行状态；`node scripts/verify/verify-workspace-mobile-notifications.ts` 覆盖分页、移动输入及通知路由。
 
 原生分组也支持 API key 模式。适配只给侧栏分组记录提供 `yard-app-server` 本地范围标识，不改变全局账号或登录状态。
 
@@ -82,7 +82,7 @@ React 侧栏保留后端提供的未读、运行和最近活动摘要，合并�
 
 服务端业务状态的直接写入口已逐一检查：`server.ts` 的通用 globals/settings、`thread-projects.ts`、`thread-pins.ts`、`native-app-tools.ts`、`model-providers.ts`、`pet-overlay.ts`、`port-forwarding.ts`、`automations.ts`、`notifications.ts`；文件字节由 `files.ts` 处理。`hosts.ts` 只读桌面导入，配置快照加载器只读匿名捕获。
 
-浏览器自有写入口包括 `browser-host.ts` 的 `native-atoms`、`statsig-storage.ts` 的 IndexedDB／旧 localStorage、`browser-bridge.ts` 的评论／设备标识、`port-forwarding-view.tsx` 的本设备关联，以及原界面的 persisted-atom 实现。会话历史、终端、provider 路由、发送锁、Chrome 配对、资源缓存还保留进程内状态；这些不形成新的跨重启权威记录。
+浏览器自有写入口包括 浏览器传输层的 `native-atoms`、`statsig-storage.ts` 的 IndexedDB／旧 localStorage、`browser-bridge.ts` 的评论／设备标识、`port-forwarding-view.tsx` 的本设备关联，以及原界面的 persisted-atom 实现。会话历史、终端、provider 路由、发送锁、Chrome 配对、资源缓存还保留进程内状态；这些不形成新的跨重启权威记录。
 
 固定界面导出的 86 个全局键按下面的语义核对。列出键名不代表 Yard 的当前流程会写入该键；实际运行只抽取键名对照，未导出值。
 

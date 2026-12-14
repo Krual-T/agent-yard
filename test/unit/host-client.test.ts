@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { HostMessage } from '@agent-yard/protocol';
+import { HostClient, type HostTransport } from '@agent-yard/agent-core';
+
+class MockTransport implements HostTransport {
+  sent: HostMessage[] = [];
+  listeners = new Set<(message: HostMessage) => void>();
+  send(message: HostMessage) { this.sent.push(message); return Promise.resolve(); }
+  subscribe(listener: (message: HostMessage) => void) { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
+  setTimeout(callback: () => void, ms: number) { return setTimeout(callback, ms); }
+  clearTimeout(handle: unknown) { clearTimeout(handle as NodeJS.Timeout); }
+  receive(message: HostMessage) { for (const listener of this.listeners) listener(message); }
+}
+
+test('HostClient correlates RPC replies and dispatches events', async () => {
+  const transport = new MockTransport(), client = new HostClient(transport, { id: () => 'rpc-1' });
+  const events: HostMessage[] = [];
+  client.subscribe(message => events.push(message));
+  const pending = client.request<{ ok: boolean }>('thread/read', { threadId: 't' }, { hostId: 'local' });
+  assert.equal(transport.sent[0]?.request?.id, 'rpc-1');
+  transport.receive({ type: 'mcp-response', hostId: 'local', message: { id: 'rpc-1', result: { ok: true } } });
+  assert.deepEqual(await pending, { ok: true });
+  transport.receive({ type: 'mcp-notification', hostId: 'local', method: 'turn/completed', params: { threadId: 't' } });
+  assert.equal(events.at(-1)?.type, 'mcp-notification');
+});
+
+test('HostClient rejects uncertain writes on timeout and resolves fetch replies', async () => {
+  const transport = new MockTransport(), ids = ['write-1', 'fetch-1'];
+  const client = new HostClient(transport, { id: () => ids.shift()!, timeoutMs: 10 });
+  await assert.rejects(client.request('turn/start', { threadId: 't' }), error => error instanceof Error && 'uncertain' in error && error.uncertain === true);
+  const pending = client.fetch<{ value: number }>('get-setting', { key: 'x' });
+  assert.equal(transport.sent.at(-1)?.requestId, 'fetch-1');
+  transport.receive({ type: 'fetch-response', requestId: 'fetch-1', responseType: 'success', body: { value: 7 } });
+  assert.deepEqual(await pending, { value: 7 });
+});
+
+test('HostClient keeps shared object snapshots and closes pending requests', async () => {
+  const transport = new MockTransport(), client = new HostClient(transport, { id: () => 'rpc-1' });
+  transport.receive({ type: 'shared-object-updated', key: 'host_config', value: { id: 'local' } });
+  assert.deepEqual(client.getSharedObjectSnapshotValue('host_config'), { id: 'local' });
+  const pending = client.request('thread/read', { threadId: 't' });
+  client.close();
+  await assert.rejects(pending, /connection closed/i);
+});

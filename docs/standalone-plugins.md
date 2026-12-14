@@ -64,7 +64,7 @@ Review the installed `computer-use` / browser hooks and allow the selected hooks
 
 ## Original Node REPL
 
-The pinned snapshot is `vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64`. It includes the original `node_repl`, Sky 0.7.8, its helper and shipped Statsig dependencies. Yard uses its own Node executable (`process.execPath`), or `YARD_NODE_REPL_NODE`, and the standalone Codex CLI from `AGENTS_CODEX_BIN` / `PATH`. It does not use `--disable-sandbox`.
+The pinned snapshot is `runtimes/computer-use/0.0.30-20261014203459-0849368674e2/linux-x64`. It includes the original `node_repl`, Sky 0.7.8, its helper and shipped Statsig dependencies. Yard uses its own Node executable (`process.execPath`), or `YARD_NODE_REPL_NODE`, and the standalone Codex CLI from `AGENTS_CODEX_BIN` / `PATH`. It does not use `--disable-sandbox`.
 
 Set `YARD_NODE_REPL_ROOT` only for an independently prepared matching runtime root containing `bin/node_repl` (`.exe` on Windows) and `lib/node_modules`. Do not point it at a versioned App installation. Yard explicitly forwards its selected `CODEX_HOME` to Node REPL so the Browser service's auxiliary CLI reads the same configuration, including when Yard uses a custom home. CLI and runtime sandbox protocols must be compatible; Linux validation used **Codex CLI 0.169.1**, Node **24.16.0**, original runtime **0.0.30/20261014203459-0849368674e2**. These versions are separate from the pinned Yard UI.
 
@@ -102,7 +102,7 @@ Alternatively set `YARD_ARTIFACT_RUNTIME_MANIFEST` in the **actual execution pro
 
 The validated original Linux bundle is **26.909.61513**, `@oai/artifact-tool` **2.8.59**, with its Node/Python, LibreOffice and Poppler. The original document renderer locates the copied LibreOffice relative to its Python interpreter. Cloud Docs/Slides/Sheets exports and `spreadsheets:excel-live-control` require their authorized connectors; their presence in package metadata does not supply an account. Local files and the original personal-template generator work independently. The generator writes only to the chosen `CODEX_HOME/skills`; test it with a disposable home before personal installation.
 
-Run `node scripts/verify-artifact-runtime.ts` on the destination host after preparation. Matching Linux/x64 alone does not ensure matching system libraries: on Ubuntu 22.04, the copied LibreOffice and Poppler from this bundle report missing `GLIBC_2.38` / `GLIBCXX_3.4.31`. Its Python and artifact-tool work there. For that host, install the distribution's compatible `libreoffice-writer` and `poppler-utils`, then explicitly select those tools in the **private runtime copy**. This keeps the original renderer and its runtime-relative discovery working:
+Run `node scripts/verify/verify-artifact-runtime.ts` on the destination host after preparation. Matching Linux/x64 alone does not ensure matching system libraries: on Ubuntu 22.04, the copied LibreOffice and Poppler from this bundle report missing `GLIBC_2.38` / `GLIBCXX_3.4.31`. Its Python and artifact-tool work there. For that host, install the distribution's compatible `libreoffice-writer` and `poppler-utils`, then explicitly select those tools in the **private runtime copy**. This keeps the original renderer and its runtime-relative discovery working:
 
 ```bash
 # Install through your host's normal package-management process first:
@@ -117,7 +117,7 @@ for yard_tool in soffice libreoffice pdfinfo pdftoppm pdftocairo pdftotext pdffo
   fi
   ln -s "/usr/bin/$yard_tool" "$yard_runtime_override/$yard_tool"
 done
-node scripts/verify-artifact-runtime.ts
+node scripts/verify/verify-artifact-runtime.ts
 ```
 
 Choose a new backup directory for a later change. To undo this selection, remove only these new links and move the saved entries back. The destination still needs compatible fonts and the libraries required by its selected tools; keep their package versions with the deployment record. The preparation command performs no OS package installation or system-library upgrade.
@@ -145,8 +145,8 @@ Install independent Windows Node.js (24.5 or later) and a native Windows Codex C
 Run the setup with standalone Node from this checkout. It previews changes first; `--apply` prepares the copied runtime, backs up the previous host/task configuration and registers the current user's **interactive**, limited-privilege logon task:
 
 ```powershell
-node scripts/install-windows-computer.ts --codex C:\standalone\codex.exe
-node scripts/install-windows-computer.ts --codex C:\standalone\codex.exe --apply
+node scripts/dev/install-windows-computer.ts --codex C:\standalone\codex.exe
+node scripts/dev/install-windows-computer.ts --codex C:\standalone\codex.exe --apply
 ```
 
 `--auth-source` selects an existing authorized `auth.json`; the default is the Windows user's `.codex/auth.json`. The private helper home receives that file without the old App's config, model catalog or MCP paths. `--destination`, `--codex-home`, `--task-name` and `--pipe` select explicit locations. Keep the generated backups private. Windows must be signed in with its desktop unlocked. SSH-created processes normally run in Session 0 and cannot substitute for this interactive host.
@@ -176,13 +176,13 @@ import { install } from '/absolute/installed/chrome/scripts/installManifest.mjs'
 await install({ appServerRuntimePaths: {
   codexCliPath: '/absolute/path/to/standalone/codex',
   nodePath: '/absolute/path/to/standalone/node',
-  nodeReplPath: '/absolute/yard/vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64/bin/node_repl',
+  nodeReplPath: '/absolute/yard/runtimes/computer-use/0.0.30-20261014203459-0849368674e2/linux-x64/bin/node_repl',
 } });
 ```
 
 This is an administrative setup command: on Linux it writes NativeMessagingHosts manifests for supported browsers, and on Windows the original installer also writes HKCU registration. It is not run by Yard startup or tests against a personal profile. Use the host binary matching the browser's OS/architecture; a WSL Linux host cannot replace the Windows native host. Retain existing manifests for rollback and validate with the installed extension's diagnostics. Account/browser authorization remains with the original extension.
 
-For Windows Chrome from WSL, use the Windows native host and standalone Windows executables. `node scripts/install-windows-chrome.ts --codex C:\standalone\codex.exe` previews registration; `--apply` backs up the original manifest/registry registration and copies the Chrome package to a stable Windows directory. Reconnect the official extension afterwards. Set `YARD_CHROME_WINDOWS=true` and `YARD_WINDOWS_NODE` in WSL Yard. Yard bridges only extension backends, excluding an App-owned `iab`. Multiple connected Chrome profiles require an explicit `YARD_CHROME_WINDOWS_PIPE` selector. A missing extension remains a browser installation prerequisite; package installation alone does not establish a working Chrome connection.
+For Windows Chrome from WSL, use the Windows native host and standalone Windows executables. `node scripts/dev/install-windows-chrome.ts --codex C:\standalone\codex.exe` previews registration; `--apply` backs up the original manifest/registry registration and copies the Chrome package to a stable Windows directory. Reconnect the official extension afterwards. Set `YARD_CHROME_WINDOWS=true` and `YARD_WINDOWS_NODE` in WSL Yard. Yard bridges only extension backends, excluding an App-owned `iab`. Multiple connected Chrome profiles require an explicit `YARD_CHROME_WINDOWS_PIPE` selector. A missing extension remains a browser installation prerequisite; package installation alone does not establish a working Chrome connection.
 
 `YARD_BROWSER_BACKEND_PATHS` supplies compatible socket paths, separated by the execution platform's path-list delimiter. This explicit list replaces the original service's default socket discovery. Yard adds its configured IAB and Windows Chrome bridge sockets to the list. When combining Yard IAB with Linux Chrome, also put the actual independent extension socket in `YARD_BROWSER_BACKEND_PATHS`; otherwise only IAB will be discovered. Retain existing manifests for rollback and validate with the installed extension's diagnostics. Chrome's platform registration and framing are described in the [official native-messaging documentation](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging); WSL path/argument handling follows [Microsoft's interoperability documentation](https://learn.microsoft.com/en-us/windows/wsl/filesystems).
 
@@ -219,7 +219,7 @@ Keep each execution host's configuration and prerequisites explicit. Updating Ya
 
 ## Validation and rollback
 
-Run `npm run typecheck` and `npm test`. `node scripts/verify-plugins.ts --ui` uses a disposable CLI home to install/uninstall all eight packages, check exact original descriptors, render Plugins and test disconnect/reset. `dbus-run-session -- node scripts/verify-original-runtime.ts` additionally needs Xvfb (`AGENTS_TEST_XVFB` or the test fixture path) and disposable Chromium; it exercises the actual model/tool path, default MCP approval denial and an explicit per-tool-approved write without an external model. `node scripts/verify-artifact-runtime.ts` exercises original file generation/rendering and template create/update against the prepared manifest. `node scripts/verify-original-iab.ts` runs the original Browser client/service through native Node REPL and a disposable CLI/model loopback, including shared panel state, lifecycle, reset and rejection of restricted network policy.
+Run `npm run typecheck` and `npm test`. `node scripts/verify/verify-plugins.ts --ui` uses a disposable CLI home to install/uninstall all eight packages, check exact original descriptors, render Plugins and test disconnect/reset. `dbus-run-session -- node scripts/verify/verify-original-runtime.ts` additionally needs Xvfb (`AGENTS_TEST_XVFB` or the test fixture path) and disposable Chromium; it exercises the actual model/tool path, default MCP approval denial and an explicit per-tool-approved write without an external model. `node scripts/verify/verify-artifact-runtime.ts` exercises original file generation/rendering and template create/update against the prepared manifest. `node scripts/verify/verify-original-iab.ts` runs the original Browser client/service through native Node REPL and a disposable CLI/model loopback, including shared panel state, lifecycle, reset and rejection of restricted network policy.
 
 For standalone acceptance, mask the App installation and the original primary-runtime cache while those probes run. Evidence, runtime copies and outputs remain private under `.local/`; no account or conversation data belongs in Git. Upstream provenance and retained terms are listed in [THIRD_PARTY.md](../THIRD_PARTY.md).
 

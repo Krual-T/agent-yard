@@ -2,17 +2,11 @@
 
 ## Codex App resources
 
-The current interface is based on Codex App **26.1013.40934**. Its compiled `webview/` resources and `codex-app-tools/` Node adapter are tracked as ordinary Git files under `vendor/codex-app/26.1013.40934/`. Build and startup read that snapshot directly. A desktop app installation and a separate App package download are not required.
+The interface is Yard-owned TypeScript and React code. The separate `runtimes/app-tools/` Node adapter remains an explicitly tracked runtime dependency.
 
-The snapshot was extracted from [OpenAI's versioned Linux package](https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst). The web files and adapter are preserved byte-for-byte, including bundled copyright and license notices. The repository does not contain the package archive, desktop executable, original App TypeScript/TSX sources, account data, or downloaded configuration responses.
+The toolbar, sidebar and activity glyphs in `packages/web-ui/src/assets/activity-icons.tsx` adapt vector contours from [Codex App 26.1013.40934](https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst). The artwork and runtime adapter retain upstream copyrights and terms. The project license covers Yard-authored code. See the runtime notices and applicable OpenAI terms.
 
-The project's MIT license applies to project-authored source and excludes `vendor/codex-app/`. The compiled App code and its bundled dependencies retain their existing copyrights and terms; this repository does not relicense them. See the [vendor notice](vendor/codex-app/LICENSE), retained upstream notices, and [OpenAI's applicable terms](https://openai.com/policies/service-terms/).
-
-Changes to Codex App's private module exports or host contracts can require updates to the version boundary in `src/native/renderer-assets.ts` and the corresponding host code. Compatibility with other renderer versions is not assumed. The CLI/daemon versions and the separate UI reference version are documented in README.md.
-
-The React workspace build reads named SVG shapes from the pinned renderer for its chrome icons. The icon artwork retains its upstream terms. The extraction reads literals at build time and does not run or serve the icon catalog's JavaScript to the workspace.
-
-This snapshot is transitional. The React workspace no longer loads the snapshot's syntax highlighter, Mermaid renderer, or KaTeX engine, stylesheet and fonts. The host still requires the snapshot metadata and HTML. Global styling, icon/emoji extraction, the file tree, document previews, attachment thumbnails, interactive visualization HTML and the legacy renderer (including Mini) still use its resources. The removal and visual acceptance requirements are in [AGENTS.md](AGENTS.md).
+Yard renders the glyphs with React. Neither the build nor the client reads a renderer snapshot or an installed desktop application.
 
 The project-authored New tab surface in `src/native/new-tab-view.tsx` follows the
 layout and action composition inspected in App **26.1111.21308** (Windows package
@@ -24,11 +18,11 @@ fixed upstream snapshot remains unchanged.
 
 ## Native conversation tool adapter and derived kernel
 
-`vendor/native-app-tools/26.1013.40934/server.mjs` is the unmodified official
+`runtimes/app-tools/26.1013.40934/server.mjs` is the unmodified official
 `codex-app-tools/server.mjs` from the same package. The tool host uses this copy
 so that its runtime does not depend on the old renderer snapshot directory.
 
-`vendor/native-app-tools/26.1013.40934/portable-tools.mjs` contains a bounded subset
+`runtimes/app-tools/26.1013.40934/portable-tools.mjs` contains a bounded subset
 of the same App snapshot: its twelve conversation-tool descriptors, strict argument
 schemas, history projection, passive wait kernel, Markdown formatting, model
 validation, ancestry helper and delegation-input constructor, including their
@@ -38,7 +32,7 @@ original snapshot is unchanged. The browser HTML entity decoder is the sole
 platform port inside the copied kernel and uses `entities.decodeHTMLStrict`.
 
 This derived code retains the upstream copyrights and terms and is excluded from
-the project's MIT grant. See its [notice](vendor/native-app-tools/LICENSE).
+the project's MIT grant. See its [notice](runtimes/app-tools/LICENSE).
 The declaration file, extraction script and daemon/Yard I/O adapter are
 project-authored. The extraction script also copies the official adapter without
 changes. Neither runtime artifact starts or imports a desktop renderer.
@@ -76,9 +70,9 @@ by Yard. Feishu's terms apply.
 
 ## Original Node REPL and Sky runtime
 
-`vendor/node-repl/0.0.30-20261014203459-0849368674e2/linux-x64` retains the original Linux x64 `node_repl` executable and upstream manifest from the Codex App CUA runtime (archive version `0.0.30/20261014203459-0849368674e2`). It also contains original `@oai/sky` 0.7.8, the Linux helper, and shipped `@statsig/js-client` / `@statsig/client-core` 3.33.3. The upstream Node notice is retained as `UPSTREAM-NODE-LICENSE`; package notices remain alongside their files. That Node notice does not relicense other components. No executable is translated or patched; standalone Node launches it through Yard's project-authored configuration. `lib/sky-service.ts` adds turn-owned input cleanup around the original RPC service.
+`runtimes/computer-use/0.0.30-20261014203459-0849368674e2/linux-x64` retains the original Linux x64 `node_repl` executable and upstream manifest from the Codex App CUA runtime (archive version `0.0.30/20261014203459-0849368674e2`). It also contains original `@oai/sky` 0.7.8, the Linux helper, and shipped `@statsig/js-client` / `@statsig/client-core` 3.33.3. The upstream Node notice is retained as `UPSTREAM-NODE-LICENSE`; package notices remain alongside their files. That Node notice does not relicense other components. No executable is translated or patched; standalone Node launches it through Yard's project-authored configuration. `lib/sky-service.ts` adds turn-owned input cleanup around the original RPC service.
 
-`vendor/node-repl/app-26.1117.3838.0/win32-x64` contains the original Windows `node_repl.exe`, Sky **0.7.24** with its original native/Swift helpers and DLLs, Statsig dependencies and upstream manifest from App **26.1117.3838.0**. Its original `bin/node_modules` tree is stored under `lib/node_modules` to match the independent runtime layout; file contents are unchanged. Windows Node and Codex CLI remain separately installed prerequisites. The WSL input/pipe transports are project-authored TypeScript and do not modify upstream resources.
+`runtimes/computer-use/app-26.1117.3838.0/win32-x64` contains the original Windows `node_repl.exe`, Sky **0.7.24** with its original native/Swift helpers and DLLs, Statsig dependencies and upstream manifest from App **26.1117.3838.0**. Its original `bin/node_modules` tree is stored under `lib/node_modules` to match the independent runtime layout; file contents are unchanged. Windows Node and Codex CLI remain separately installed prerequisites. The WSL input/pipe transports are project-authored TypeScript and do not modify upstream resources.
 
 ## Original plugin resources and file runtime
 

@@ -24,12 +24,12 @@ The microphone uses [browser dictation](dictation.md) and inserts editable text.
 After building, run these checks under the shared heavy-test lock:
 
 ```sh
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-composer-references.ts
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-composer-commands.ts
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-direct-file-edit.ts
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-dictation.ts
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-iab-references.ts
-node scripts/verify-composer-input-cli.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-composer-references.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-composer-commands.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-direct-file-edit.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-dictation.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-iab-references.ts
+node scripts/verify/verify-composer-input-cli.ts
 ```
 
 Reference validation uses an isolated Codex CLI and loopback Responses provider. It tests actual workspace files, chats, skills, sends and saved annotations, with synthetic App/MCP catalogs for discovery. It blocks original App JavaScript asset requests. The dictation fixture bundles the React components directly and uses a fake recognition service, including a real ProseMirror input-method interaction. The IAB fixture uses the actual React panel with an in-memory backend to check tab references, navigation, closing, scope changes and retaining backend tabs after unmount. No check starts a real microphone or uses a personal account. Evidence stays in ignored `.local/` directories.

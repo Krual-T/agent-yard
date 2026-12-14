@@ -1,0 +1,3 @@
+export const feishuSearchQueryLimit = 30;
+export function feishuMemberId(value: unknown): string | undefined { if (typeof value === 'string' && /^ou_[A-Za-z0-9_-]{1,124}$/.test(value)) return value }
+export function feishuDocumentUrl(input: string, includeLegacy = false) { if (input.length > 2048) return; try { const url = new URL(input); const path = includeLegacy ? /^\/(?:docx|wiki|docs)\/[A-Za-z0-9_-]{1,128}\/?$/ : /^\/(?:docx|wiki)\/[A-Za-z0-9_-]{1,128}\/?$/; if (url.protocol === 'https:' && !url.username && !url.password && !url.port && (url.hostname === 'feishu.cn' || url.hostname.endsWith('.feishu.cn')) && path.test(url.pathname)) return url.origin + url.pathname.replace(/\/$/, '') } catch {} }

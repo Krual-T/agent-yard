@@ -1,0 +1,17 @@
+{
+  "name": "@agent-yard/agent-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@agent-yard/protocol": "0.1.0",
+    "diff": "9.0.0"
+  }
+}

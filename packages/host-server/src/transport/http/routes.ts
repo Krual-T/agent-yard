@@ -1,0 +1,316 @@
+import { homedir } from 'node:os';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { readFile } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
+import { projectRoot } from '../../infrastructure/app-resources.ts';
+import { configurationRequest, httpFailure } from '../../transport/http/http-fetch.ts';
+import type { HttpWireRequest } from '../../transport/http/http-fetch.ts';
+import { initialRoute } from '@agent-yard/agent-core';
+import { webManifest, brandAssets } from '../../visual-feedback.ts';
+import { clientChromePackagePath } from '@agent-yard/protocol';
+import { visualizationSandboxPolicy } from '../../features/previews/visualizations.ts';
+import { mcpAppSandboxHtml, mcpAppSandboxPath, mcpAppSandboxPolicy } from '../../features/previews/mcp-app-sandbox.ts';
+import { localHtmlPreview } from '../../features/previews/local-html-preview.ts';
+import { feishuDocumentLocalHost, feishuDocumentPath, serveFeishuDocumentFrame } from '../../integrations/feishu/feishu-document-frame.ts';
+import type { HostServices } from '../../server.ts';
+
+type Dependencies = Pick<HostServices,
+  'publicOrigin' | 'embeddingOrigins' | 'port' | 'documentHost' | 'feishuConfiguration' |
+  'mime' | 'sandboxHtml' | 'notifications' | 'documentOrigin' | 'feishu' |
+  'codeup' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
+  'snapshotTag' | 'acceptsGzip' | 'compressedSnapshot' | 'control' | 'workspace' |
+  'clients' | 'serverVersion' | 'automations' | 'catalog' | 'chromeClients' |
+  'fileConnections' | 'configurationSnapshot' | 'unsupported' | 'sourceStyle' | 'compressedSourceStyle' |
+  'sourceHtml' | 'browserEntry' | 'compressedBrowserEntry' | 'sourceChunkPath' | 'markdownAssetPath' |
+  'compress' | 'notificationWorker' | 'bootstrapPlaceholder' | 'encodeBootstrap' | 'currentSidebarBootstrap' |
+  'defaultAppLocale' | 'workspaceLocale' | 'settings' | 'encodingQuality'>;
+
+export function createHttpServer({
+  publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
+  mime, sandboxHtml, notifications, documentOrigin, feishu,
+  codeup, files, httpRequests, options, snapshotBody,
+  snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
+  clients, serverVersion, automations, catalog, chromeClients,
+  fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
+  sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
+  compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
+  defaultAppLocale, workspaceLocale, settings, encodingQuality
+}: Dependencies) {
+  function sandboxPolicy(request: import('node:http').IncomingMessage) {
+    // Use the configured HTTPS parent explicitly for opaque-origin frames.
+    // Loopback pages retain their existing same-origin framing policy.
+    const policy = publicOrigin && request.headers.host === new URL(publicOrigin).host
+      ? visualizationSandboxPolicy.replace("frame-ancestors 'self'", 'frame-ancestors ' + publicOrigin)
+      : visualizationSandboxPolicy;
+    return policy + (embeddingOrigins.length ? ' ' + embeddingOrigins.join(' ') : '');
+  }
+  function allowed(request: import('node:http').IncomingMessage, requireOrigin = false, pageRoute = false) {
+    const address = server.address();
+    const actualPort = typeof address === 'object' && address ? address.port : port;
+    const localOrigins = [`http://127.0.0.1:${actualPort}`, `http://localhost:${actualPort}`];
+    const allowedOrigins = [...localOrigins, ...(publicOrigin ? [publicOrigin] : [])];
+    const hosts = allowedOrigins.map(origin => new URL(origin).host);
+    const documentNavigation = pageRoute && !requireOrigin && request.method === 'GET' &&
+      request.headers['sec-fetch-mode'] === 'navigate' && request.headers['sec-fetch-dest'] === 'document';
+    let embeddedNavigation = false;
+    if (pageRoute && !requireOrigin && request.method === 'GET' && request.headers['sec-fetch-mode'] === 'navigate'
+      && request.headers['sec-fetch-dest'] === 'iframe' && request.headers.referer) {
+      try { embeddedNavigation = embeddingOrigins.includes(new URL(request.headers.referer).origin); } catch {}
+    }
+    return hosts.includes(request.headers.host || '') &&
+      (request.headers['sec-fetch-site'] !== 'cross-site' || documentNavigation || embeddedNavigation) &&
+      (!request.headers.origin ? !requireOrigin : allowedOrigins.includes(request.headers.origin)
+        || embeddedNavigation && embeddingOrigins.includes(request.headers.origin));
+  }
+  function localPort() {
+    const address = server.address();
+    return typeof address === 'object' && address ? address.port : port;
+  }
+  const server = createServer(async (request, response) => {
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: http: https:; frame-ancestors 'self'" + (embeddingOrigins.length ? ' ' + embeddingOrigins.join(' ') : ''));
+    try {
+      const actualPort = localPort();
+      const localDocumentHost = feishuDocumentLocalHost(actualPort);
+      const isLocalDocument = request.headers.host === localDocumentHost;
+      if (isLocalDocument || (documentHost && request.headers.host === documentHost.host)) {
+        const parents = isLocalDocument ? ['http://127.0.0.1:' + actualPort, 'http://localhost:' + actualPort] : [publicOrigin].filter(Boolean);
+        if (!feishuConfiguration || !parents.length) { response.writeHead(404).end(); return; }
+        serveFeishuDocumentFrame(request, response, parents, embeddingOrigins);
+        return;
+      }
+      const url = new URL(request.url!, 'http://local');
+      let path = decodeURIComponent(url.pathname);
+      const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
+      if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
+      if (path === '/api/yard/version' && request.method === 'GET') {
+        const info = await readFile(join(projectRoot, '.local/version.json'));
+        response.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
+        const home = process.env.XDG_DATA_HOME || join(homedir(),'.local/share');
+        let latest: string | undefined;
+        for (const file of ['agent-yard-dist/latest.json','agent-yard/checked.json']) {
+          try {
+            const meta = JSON.parse(await readFile(join(home,file),'utf8'));
+            if (/^\d+\.\d+\.\d+$/.test(meta.version)) { latest = meta.version; break; }
+          } catch { /* Optional local release index. */ }
+        }
+        response.end(JSON.stringify({...JSON.parse(info.toString()),latest}));
+        return;
+      }
+      if (path === '/' && url.searchParams.get('app') === 'skybridge') {
+        if (request.method !== 'GET') { response.writeHead(405); response.end(); return; }
+        response.setHeader('Content-Security-Policy', sandboxPolicy(request));
+        response.setHeader('Referrer-Policy', 'no-referrer');
+        response.writeHead(200, { 'Content-Type': mime['.html'] }); response.end(sandboxHtml);
+        return;
+      }
+      if (path === mcpAppSandboxPath) {
+        if (request.method !== 'GET') { response.writeHead(405); response.end(); return; }
+        response.setHeader('Content-Security-Policy', mcpAppSandboxPolicy);
+        response.setHeader('Referrer-Policy', 'no-referrer');
+        response.writeHead(200, { 'Content-Type': mime['.html'] }); response.end(mcpAppSandboxHtml);
+        return;
+      }
+      if (path === '/api/notifications') {
+        if (request.method !== 'POST' || !allowed(request, true) || !request.headers['content-type']?.startsWith('application/json')) {
+          response.writeHead(403); response.end(); return;
+        }
+        try {
+          let body = '';
+          for await (const chunk of request) {
+            body += chunk;
+            if (Buffer.byteLength(body) > 16384) throw new Error('通知设置请求过大。');
+          }
+          const result = await notifications.request(JSON.parse(body));
+          response.writeHead(200, { 'Content-Type': mime['.json'] }); response.end(JSON.stringify(result));
+        } catch (error) {
+          response.writeHead(400, { 'Content-Type': mime['.json'] }); response.end(JSON.stringify({ error: (error as Error).message }));
+        }
+        return;
+      }
+      if (path.startsWith('/api/feishu/')) {
+        if (request.method !== 'GET' && !allowed(request, true)) {
+          response.writeHead(403).end(); return;
+        }
+        const local = request.headers.host === '127.0.0.1:' + actualPort || request.headers.host === 'localhost:' + actualPort;
+        const frameOrigin = local ? 'http://' + localDocumentHost : documentOrigin;
+        await feishu.handle(request, response, url, path, frameOrigin ? frameOrigin + feishuDocumentPath : undefined); return;
+      }
+      if (path.startsWith('/api/codeup/')) {
+        if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }
+        await codeup(request, response, url, path); return;
+      }
+      if (path === '/api/local-html-preview') {
+        await localHtmlPreview(request, response, url.searchParams, sandboxPolicy(request)); return;
+      }
+      if (path.startsWith('/api/files/')) {
+        if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403); response.end(); return; }
+        try {
+          if (await files.http(request, response, new URL(request.url!, 'http://local'), sandboxPolicy(request))) return;
+        } catch (error) {
+          response.writeHead(400, { 'Content-Type': mime['.json'] });
+          response.end(JSON.stringify({ error: (error as Error).message })); return;
+        }
+        response.writeHead(404); response.end(); return;
+      }
+      if (path === '/api/http-fetch') {
+        if (request.method !== 'POST' || !allowed(request, true)) { response.writeHead(403); response.end(); return; }
+        const controller = new AbortController();
+        httpRequests.add(controller);
+        request.once('aborted', () => controller.abort());
+        response.once('close', () => { if (!response.writableEnded) controller.abort(); });
+        try {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          for await (const chunk of request) {
+            size += chunk.length;
+            if (size > 16 * 1024 * 1024) throw new Error('HTTP 请求正文过大');
+            chunks.push(chunk);
+          }
+          const { url, init } = configurationRequest(JSON.parse(Buffer.concat(chunks).toString()) as HttpWireRequest);
+          const upstream = await (options.httpFetch ?? fetch)(url, { ...init, signal: controller.signal });
+          for (const name of ['content-type', 'retry-after', 'x-request-id']) {
+            const value = upstream.headers.get(name);
+            if (value) response.setHeader(name, value);
+          }
+          response.writeHead(upstream.status, upstream.statusText);
+          if (upstream.body) await pipeline(Readable.fromWeb(upstream.body as import('node:stream/web').ReadableStream), response, { signal: controller.signal });
+          else response.end();
+        } catch (error) {
+          if (!response.headersSent && !controller.signal.aborted) {
+            response.writeHead(502, { 'Content-Type': mime['.json'], 'X-Workbench-Fetch-Error': '1' });
+            response.end(JSON.stringify(httpFailure(error)));
+          } else response.destroy();
+        } finally { httpRequests.delete(controller); }
+        return;
+      }
+      if (!['GET', 'HEAD'].includes(request.method || '')) { response.writeHead(403); response.end(); return; }
+      if (path === clientChromePackagePath) {
+        const content = await readFile(join(projectRoot, '.local', 'chrome-client.tgz'));
+        response.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="chrome-client.tgz"' });
+        response.end(request.method === 'HEAD' ? undefined : content);
+        return;
+      }
+      if (path === '/site.webmanifest') {
+        response.writeHead(200, { 'Content-Type': 'application/manifest+json' });
+        response.end(request.method === 'HEAD' ? undefined : JSON.stringify(webManifest));
+        return;
+      }
+      if (path === '/favicon.ico') {
+        response.writeHead(302, { Location: brandAssets.icon192 });
+        response.end();
+        return;
+      }
+      if (path === '/api/configuration/bootstrap') {
+        if (!snapshotBody) { response.writeHead(404); response.end(); return; }
+        response.setHeader('Cache-Control', 'private, no-cache');
+        response.setHeader('ETag', snapshotTag!);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (request.headers['if-none-match']?.split(',').some(tag =>
+          tag.trim() === snapshotTag || tag.trim() === snapshotTag!.slice(2) || tag.trim() === '*')) {
+          response.writeHead(304); response.end(); return;
+        }
+        const useGzip = acceptsGzip(request.headers['accept-encoding']);
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime['.json'] });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? compressedSnapshot : snapshotBody);
+        return;
+      }
+      if (path === '/api/status') {
+        response.writeHead(200, { 'Content-Type': mime['.json'] });
+        response.end(JSON.stringify({ connected: control.connected, rendererVersion: 'yard-source', workspace, clients: clients.size,
+          appServerVersion: serverVersion(control),
+          executionMode: 'shared-daemon',
+          scheduler: automations.status(),
+          notifications: notifications.status(),
+          hosts: [{ hostId: 'local', transport: 'websocket' }, ...catalog.hosts.map(host => ({ hostId: host.hostId, transport: 'ssh-websocket' }))],
+          pendingRequests: chromeClients.pendingRequests + httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),
+          configurationSnapshot: configurationSnapshot ? { capturedAt: configurationSnapshot.capturedAt, bytes: Buffer.byteLength(configurationSnapshot.data) } : null,
+          unsupported: [...unsupported], error: control.lastError })); return;
+      }
+      if (path === '/source-workspace.css' && sourceStyle) {
+        const useGzip = compressedSourceStyle && acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime['.css'] });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? compressedSourceStyle : sourceStyle);
+        return;
+      }
+      if (path === '/source-workspace.js' && sourceHtml && (request.method === 'GET' || request.method === 'HEAD')) {
+        const entry = { content: browserEntry, compressed: compressedBrowserEntry };
+        const useGzip = entry.compressed && acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime['.js'] });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? entry.compressed : entry.content);
+        return;
+      }
+      if ((sourceChunkPath.test(path) || markdownAssetPath.test(path)) &&
+          (request.method === 'GET' || request.method === 'HEAD')) {
+        if (path.startsWith('/source-chunks/office-reader-') && url.searchParams.get('preview') === '1') {
+          const script = await readFile(join(projectRoot, '.local', path.slice(1)), 'utf8');
+          const hash = createHash('sha256').update(script).digest('base64');
+          response.setHeader('Content-Security-Policy', `sandbox allow-scripts; default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; frame-ancestors 'self'`);
+          response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          response.end(`<!doctype html><meta charset="utf-8"><style>body{margin:0;height:100vh;display:flex;flex-direction:column;background:#eee;font:14px system-ui}
+      main{overflow:auto;flex:1;min-height:0}nav:not(:empty){padding:6px;overflow:auto;white-space:nowrap}
+      button{background:white;border:1px solid #ddd;border-radius:6px;padding:6px;margin:2px}
+      table{border-collapse:collapse;background:white}td{padding:5px 10px;border:1px solid #ddd;white-space:pre}
+      tr:first-child{position:sticky;top:0;background:#f8f8f8;font-weight:600}
+      .docx-wrapper{padding:10px!important}</style><nav aria-label="Table of contents"></nav><main></main>
+      <script>${script}</script>`);
+          return;
+        }
+        const chunk = join(projectRoot, '.local', path.slice(1));
+        const content = await readFile(chunk); const cached = { content, compressed: await compress(content, { level: 6 }) };
+        const useGzip = cached.compressed && acceptsGzip(request.headers['accept-encoding']);
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (useGzip) response.setHeader('Content-Encoding', 'gzip');
+        response.writeHead(200, { 'Content-Type': mime[extname(path)]!, 'Cache-Control': 'public, max-age=31536000, immutable' });
+        response.end(request.method === 'HEAD' ? undefined : useGzip ? cached.compressed : cached.content);
+        return;
+      }
+      if (path === '/notification-worker.js') {
+        response.writeHead(200, { 'Content-Type': mime['.js'], 'Service-Worker-Allowed': '/' });
+        response.end(request.method === 'HEAD' ? undefined : notificationWorker); return;
+      }
+      // Native route names are extensionless. Preserve the original asset tree.
+      if (!extname(path) && !path.startsWith('/api/')) {
+        const route = initialRoute(null, url.searchParams.get('initialRoute'), path);
+        const html = sourceHtml
+          .replace(bootstrapPlaceholder, encodeBootstrap(currentSidebarBootstrap()))
+          .replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">');
+        if (!html) { response.writeHead(404); response.end(); return; }
+        response.writeHead(200, { 'Content-Type': mime['.html'] });
+        response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
+        return;
+      }
+      const assetRoot = join(projectRoot, 'public');
+      const file = resolve(assetRoot, '.' + path);
+      if (!file.startsWith(assetRoot + sep)) { response.writeHead(404); response.end(); return; }
+      const immutable = path.startsWith('/assets/') && /-[a-f0-9]{8,}\.[^.]+$/.test(path);
+      const compressible = /\.(js|mjs|css|svg|json|wasm)$/.test(path);
+      const cached: { content: Buffer; compressed: Buffer } | null = null;
+      let content = await readFile(file);
+      if (immutable) {
+        response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+      if (compressible) {
+        response.setHeader('Vary', 'Accept-Encoding');
+        const accept = request.headers['accept-encoding'];
+        const gzipQuality = encodingQuality(accept, 'gzip');
+        if (content.length > 1024 && gzipQuality > 0) {
+          content = await compress(content, { level: 1 });
+          response.setHeader('Content-Encoding', 'gzip');
+        }
+      }
+      response.writeHead(200, { 'Content-Type': mime[extname(path)] || 'application/octet-stream' });
+      response.end(request.method === 'HEAD' ? undefined : content);
+    } catch { response.writeHead(404); response.end(); }
+  });
+  return { server, allowed };
+}

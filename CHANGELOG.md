@@ -1,0 +1,21 @@
+## agent-yard/v0.4.0
+
+- feat(yard): publish checked main changes automatically and let users upgrade independently
+
+## agent-yard/v0.3.2
+
+- fix(yard): restore Markdown lists, file icons and preview pane layout
+- fix(yard): keep recovered activity above streaming replies
+- fix(yard): preserve consecutive follow-up order and contain mobile pane scrolling
+
+## agent-yard/v0.3.1
+
+- fix(yard): keep streamed work before the final reply during history merges
+- fix(yard): align activity icons, sidebar controls and work disclosure
+- fix(yard): preserve file tree hierarchy and align toolbar icons and activity shimmer
+
+## agent-yard/v0.3.0
+
+- feat(yard): add release retention, startup reuse, MCP repair and version reporting
+- feat(yard): split host and web workspaces and add document readers
+

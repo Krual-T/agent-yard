@@ -1,0 +1,592 @@
+import { createServer as createInstanceLock } from 'node:net';
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
+import { readFile, readdir, writeFile, mkdir, rename, realpath, chmod } from 'node:fs/promises';
+import { homedir, hostname } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocket } from 'ws';
+import { CodexConnection, RpcError } from './codex/codex.ts';
+import type { RpcMessage } from './codex/codex.ts';
+import { createAppTools } from './tools/app-tools.ts';
+import { installedPluginIds, nodeReplConfig, nodeReplOverrides, standalonePluginConfig } from './tools/standalone-tools.ts';
+import { startIabHost } from './tools/browser/browser-iab.ts';
+import { startWindowsChromeBridge } from './tools/browser/browser-windows-pipe.ts';
+import { createHostToolHandler } from './tools/host-tools.ts';
+import { createNativeAppToolHost } from './tools/native-app-tools.ts';
+import type { NativeProject } from './tools/native-app-tools.ts';
+import { projectRoot } from './infrastructure/app-resources.ts';
+import { record, writeMethods } from '@agent-yard/protocol';
+import type { ObjectValue } from '@agent-yard/protocol';
+import { createThreadProjects } from './features/sidebar/thread-projects.ts';
+import { createThreadPins } from './features/sidebar/thread-pins.ts';
+import { createBackendSidebarState } from './features/sidebar/backend-sidebar-state.ts';
+import { PrewarmedThreads } from './codex/prewarmed-threads.ts';
+import { loadConfigurationSnapshot } from './infrastructure/configuration-snapshot.ts';
+import { loadHostCatalog, publicHost, savedSshHosts } from './hosts/hosts.ts';
+import type { HostCatalog } from './hosts/hosts.ts';
+import { createSshProxyStream } from './hosts/ssh.ts';
+import type { HostPaths } from './hosts/ssh.ts';
+import { createQueuedSendLocks } from './features/threads/queued-send-locks.ts';
+import { createFiles } from './features/files/files.ts';
+import type { RemoteFileCommand } from './features/files/files.ts';
+import { createPetOverlay } from './features/mini/pet-overlay.ts';
+import { createPetAssets } from './features/mini/pet-assets.ts';
+import { withVisualFeedback } from './visual-feedback.ts';
+import { TerminalHost } from './features/terminal/terminal.ts';
+import { chromeConnectionFromEnv } from './tools/browser/panel-host.ts';
+import { ChromePanelRouter } from './tools/browser/panel-router.ts';
+import { ClientChromeBroker } from './tools/browser/client-broker.ts';
+import type { ChromeConnection } from './tools/browser/chrome-mcp.ts';
+import { createAutomations } from './features/automations/automations.ts';
+import { PortForwarding } from './hosts/port-forwarding.ts';
+import { DevelopmentPreviews } from './features/previews/development-previews.ts';
+import { createBrowserNotifications, notificationRoute } from './features/notifications/notifications.ts';
+import { createFeishu, feishuFromEnvironment, type FeishuConfiguration } from './integrations/feishu/feishu.ts';
+import { createCodeup } from './integrations/codeup/codeup.ts';
+import { ModelProviders } from './features/providers/model-providers.ts';
+import { ProviderRouting } from './features/providers/provider-routing.ts';
+import { createPlugins } from './features/plugins/plugins.ts';
+import { deepseekCatalog, isDeepseekProvider } from './features/providers/deepseek-models.ts';
+import { createHttpServer } from './transport/http/routes.ts';
+import { createConnections } from './transport/websocket/connections.ts';
+import { createEndpoints } from './transport/rpc/endpoints.ts';
+import { createDispatch } from './transport/rpc/dispatch.ts';
+import { registerSessions } from './transport/websocket/sessions.ts';
+
+interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch }
+const mime: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg',
+};
+const compress = promisify(gzip);
+const sourceChunkPath = /^\/source-chunks\/(?:(?:office-reader|pdf-reader|pdf-worker|output-files|document-network-worker|markdown-file-worker|native-file-tree|feishu-week)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i;
+const markdownAssetPath = /^\/source-markdown\/(?:(?:code-highlight|mermaid|katex|chunk)-[a-z0-9]+\.js|katex-style-[a-z0-9]+\.css|fonts\/KaTeX_[\w-]+-[a-z0-9]+\.(?:woff2?|ttf))$/i;
+const defaultAppLocale = 'zh-CN';
+function workspaceLocale(override: unknown) {
+  if (typeof override === 'string') {
+    try { return Intl.getCanonicalLocales(override.trim().replaceAll('_', '-'))[0] ?? defaultAppLocale; }
+    catch { /* Use the same default as locale-info. */ }
+  }
+  return defaultAppLocale;
+}
+function serverVersion(connection: CodexConnection) {
+  return connection.server?.userAgent.match(/^[^/]+\/(\S+)/)?.[1] ?? null;
+}
+function encodingQuality(value: string | undefined, coding: 'gzip' | 'br') {
+  for (const encoding of value?.split(',') ?? []) {
+    const [name, ...parameters] = encoding.split(';');
+    if (name?.trim().toLowerCase() !== coding) continue;
+    const quality = parameters.find(parameter => /^\s*q\s*=/i.test(parameter));
+    const q = quality === undefined ? 1 : Number(quality.split('=')[1]?.trim());
+    return q > 0 && q <= 1 ? q : 0;
+  }
+  return 0;
+}
+const acceptsGzip = (value?: string) => encodingQuality(value, 'gzip') > 0;
+export type HostServices = Awaited<ReturnType<typeof createServices>>['services'];
+async function createServices(options: Options, getServer: () => import('node:http').Server) {
+  const port = options.port ?? Number(process.env.PORT || 8765);
+  const codexHome = options.codexHome || process.env.CODEX_HOME || join(homedir(), '.codex');
+  const workspace = await realpath(options.workspace || process.env.AGENTS_WORKSPACE || homedir());
+  const socketPath = options.socketPath || process.env.AGENTS_CODEX_SOCKET || join(codexHome, 'app-server-control', 'app-server-control.sock');
+  const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
+  const publicOrigin = options.publicOrigin ?? process.env.AGENTS_PUBLIC_ORIGIN ?? '';
+  const developmentPreviews = new DevelopmentPreviews({ publicOrigin, localOrigin: () => {
+    const address = getServer().address() as import('node:net').AddressInfo;
+    return 'http://127.0.0.1:' + address.port;
+  } });
+  const embeddingOrigins = options.embeddingOrigins ?? (process.env.AGENTS_EMBEDDING_ORIGINS ?? '').split(/\s+/).filter(Boolean);
+  for (const origin of embeddingOrigins) {
+    let url: URL;
+    try { url = new URL(origin); } catch { throw new Error('AGENTS_EMBEDDING_ORIGINS 必须是精确 HTTP 或 HTTPS 来源，以空格分隔'); }
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== origin || url.username || url.password || url.hostname.includes('*')) {
+      throw new Error('AGENTS_EMBEDDING_ORIGINS 必须是精确 HTTP 或 HTTPS 来源，以空格分隔');
+    }
+  }
+  const chromeConnection = options.chromeConnection ?? chromeConnectionFromEnv();
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT');
+  if (publicOrigin) {
+    const url = new URL(publicOrigin);
+    if (url.protocol !== 'https:' || url.origin !== publicOrigin || url.username || url.password || url.hostname.includes('*')) {
+      throw new Error('AGENTS_PUBLIC_ORIGIN 必须是精确 HTTPS 来源');
+    }
+  }
+  const documentOrigin = process.env.AGENTS_FEISHU_DOCUMENT_ORIGIN?.trim() || '';
+  const documentHost = documentOrigin ? new URL(documentOrigin) : null;
+  if (documentHost && (documentHost.protocol !== 'https:' || documentOrigin !== documentHost.origin ||
+    documentHost.hostname.includes('*') || documentHost.hostname === '127.0.0.1' ||
+    documentHost.hostname === 'localhost' || documentHost.hostname.endsWith('.localhost') ||
+    (publicOrigin && new URL(publicOrigin).host === documentHost.host))) {
+    throw new Error('AGENTS_FEISHU_DOCUMENT_ORIGIN must be a separate HTTPS origin');
+  }
+  const browserEntry = await readFile(join(projectRoot, '.local', 'source-workspace.js'));
+  const sourceStyle = await readFile(join(projectRoot, '.local', 'source-workspace.css'));
+  const [compressedBrowserEntry, compressedSourceStyle] = await Promise.all([
+    compress(browserEntry, { level: 6 }), compress(sourceStyle, { level: 6 }),
+  ]);
+  const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
+  const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
+  const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
+    sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
+  const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'));
+  const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
+  // The snapshot is fixed for this process. Revalidation avoids transferring
+  // megabytes on each reload while a changed capture gets a different tag.
+  const snapshotTag = snapshotBody ? 'W/"' + createHash('sha256').update(snapshotBody).digest('base64url') + '"' : null;
+  const compressedSnapshot = snapshotBody ? await compress(snapshotBody, { level: 1 }) : null;
+  let sourceHtml: string;
+  await mkdir(dataDir, { recursive: true, mode: 0o700 });
+  await chmod(dataDir, 0o700);
+  const feishuConfiguration = options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment();
+  const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
+    fetch: options.feishuFetch });
+  const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch });
+  // Browser processes belong to Yard, independently of a page or REPL kernel.
+  // Opening Chromium remains lazy and requires an explicit independent binary.
+  const iabOptions = process.env.YARD_BROWSER_EXECUTABLE ? {
+    socketPath: join(dataDir, 'browser.sock'), dataDirectory: join(dataDir, 'browser'),
+    executablePath: process.env.YARD_BROWSER_EXECUTABLE, headless: process.env.YARD_BROWSER_HEADLESS !== 'false',
+  } : undefined;
+  const windowsChromePath = process.platform === 'linux' && process.env.YARD_CHROME_WINDOWS === 'true' ? join(dataDir, 'chrome-windows.sock') : undefined;
+  let iab: Awaited<ReturnType<typeof startIabHost>> | undefined;
+  let windowsChrome: Awaited<ReturnType<typeof startWindowsChromeBridge>> | undefined;
+  const browserPaths = [iabOptions?.socketPath, windowsChromePath, process.env.YARD_BROWSER_BACKEND_PATHS].filter(Boolean).join(process.platform === 'win32' ? ';' : ':');
+  const sessionEnvironment = { ...process.env, CODEX_HOME: codexHome, ...(iabOptions ? { YARD_IAB_SOCKET: iabOptions.socketPath } : {}),
+    ...(browserPaths ? { YARD_BROWSER_BACKEND_PATHS: browserPaths } : {}) };
+  async function load(name: string, fallback: unknown) {
+    try { return JSON.parse(await readFile(join(dataDir, name), 'utf8')); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return fallback; throw error; }
+  }
+  const state = record(await load('native-state.json', {}));
+  const globals = record(state.globals), settings = record(state.settings);
+  // Full workspace view presents the official chat/content tab strip.
+  settings['default-workspace-full-view'] ??= true;
+  const catalog = options.hostCatalog ?? await loadHostCatalog(codexHome);
+  const sshHosts = new Map(catalog.hosts.map(host => [host.hostId, host]));
+  if (Object.hasOwn(globals, 'codex-managed-remote-connections')) {
+    catalog.hosts = savedSshHosts(globals['codex-managed-remote-connections'], sshHosts);
+    sshHosts.clear();
+    for (const host of catalog.hosts) sshHosts.set(host.hostId, host);
+  }
+  const hostPaths = new Map<string, HostPaths>([['local', { homeDirectory: homedir(), codexHome }]]);
+  const fileConnections = new Map<string, CodexConnection>();
+  const files = createFiles({ dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand,
+    async request(hostId, method, params, mutating = false) {
+      validHost(hostId);
+      let connection = hostId === 'local' ? control : fileConnections.get(hostId);
+      if (!connection) {
+        connection = new CodexConnection('', { createConnection: () => (options.sshStream ?? createSshProxyStream)(sshHosts.get(hostId)!, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000 });
+        connection.on('message', message => observeBackend(hostId, message));
+        fileConnections.set(hostId, connection);
+      }
+      await connection.connect();
+      return connection.request(method, params, { mutating });
+    },
+  });
+  function validHost(hostId: string) { if (hostId !== 'local' && !sshHosts.has(hostId)) throw new Error('未登记的执行主机：' + hostId); }
+  // The desktop catalog and old projects file are migration input once. A
+  // later backend deletion must survive a restart of Yard.
+  if (globals['yard-legacy-catalog-imported'] !== true) {
+    globals['remote-projects'] ??= catalog.projects;
+    globals['thread-project-assignments'] = { ...catalog.assignments, ...record(globals['thread-project-assignments']) };
+    const projects = await load('projects.json', []) as { path: string; name: string }[];
+    globals['local-projects'] ??= Object.fromEntries(projects.map(project => [project.path, {
+      id: project.path, name: project.name, rootPaths: [project.path], createdAt: Date.now(), updatedAt: Date.now(),
+    }]));
+    globals['yard-legacy-catalog-imported'] = true;
+  }
+  const bootstrapRoots = Object.values(record(globals['local-projects'])).flatMap(value => {
+    const paths = record(value).rootPaths;
+    return Array.isArray(paths) ? paths.filter((path): path is string => typeof path === 'string') : [];
+  });
+  const bootstrap = {
+    catalogEntries: catalog.projects.map(project => ({ path: project.remotePath, name: project.label })),
+    globalStateEntries: ['local-projects', 'remote-projects', 'selected-project', 'selected-remote-host-id',
+      'sidebar-project-thread-orders', 'thread-project-assignments', 'projectless-thread-ids',
+      'thread-projectless-output-directories', 'thread-workspace-root-hints', 'pinned-thread-ids',
+      'remote-connection-auto-connect-by-host-id', 'codex-managed-remote-connections']
+      .map(key => ({ key, value: globals[key] })),
+    workspaceRootOptions: { roots: bootstrapRoots, canonicalPathByRoot: Object.fromEntries(bootstrapRoots.map(path => [path, path])) },
+    projectlessWorkspaceRoot: { workspaceRoot: join(dataDir, 'workspaces') },
+  };
+  const bootstrapPlaceholder = '__YARD_SIDEBAR_BOOTSTRAP__';
+  const encodeBootstrap = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
+  function currentSidebarBootstrap() {
+    const pins = sidebar.cachedSectionSnapshot('local').pinnedThreadIds;
+    return { ...bootstrap, globalStateEntries: bootstrap.globalStateEntries.map(entry => entry.key === 'pinned-thread-ids' ? { ...entry, value: pins } : entry) };
+  }
+  sourceHtml = withVisualFeedback([
+    '<!doctype html><html lang="' + defaultAppLocale + '"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent Yard</title>',
+    '<meta name="yard-source-workspace" content="true">',
+    '<script type="application/json" data-yard-sidebar-bootstrap>' + bootstrapPlaceholder + '</script>',
+    // Start the independent host connection while the browser fetches CSS.
+    '<style>@layer theme, base, components, utilities;</style>',
+    '<link rel="stylesheet" href="/source-workspace.css">',
+    '<script type="module" src="/source-workspace.js"></script>',
+    '</head><body><div id="root"></div></body></html>',
+  ].join(''));
+  const clients = new Map<WebSocket, Map<string, CodexConnection>>();
+  const terminals = new Map<WebSocket, TerminalHost>();
+  const browsers = new Map<WebSocket, ChromePanelRouter>();
+  const chromeClients = new ClientChromeBroker({ configured: !!chromeConnection, label:
+    chromeConnection && 'autoConnect' in chromeConnection && chromeConnection.windowsSsh
+      ? chromeConnection.windowsSsh.host : hostname() });
+  const queuedSendLocks = createQueuedSendLocks();
+  const prewarmedThreads = new PrewarmedThreads({
+    publish(hostId, thread) {
+      const message = { method: 'thread/started', params: { thread } };
+      observeVisibleBackend(hostId, message);
+      for (const [client, connections] of clients) if (connections.has(hostId)) {
+        send(client, { type: 'mcp-notification', hostId, ...message });
+      }
+    },
+    async expire(hostId, threadId) {
+      const connection = await toolConnection(hostId);
+      await guardPrewarmDelete(hostId, threadId, connection);
+      await connection.request('thread/delete', { threadId }, { mutating: true });
+      prewarmedThreads.forget(hostId, threadId);
+    },
+    onError: error => console.error('Prewarm cleanup:', error instanceof Error ? error.message : error),
+  });
+  const unsupported = new Set<string>();
+  const httpRequests = new Set<AbortController>();
+  const control = new CodexConnection(socketPath, { cwd: workspace });
+  let persistQueue = Promise.resolve();
+  function persist() {
+    const snapshot = JSON.stringify({ globals: sidebar.persistenceGlobals(), settings }, null, 2) + '\n';
+    persistQueue = persistQueue.catch(() => {}).then(async () => {
+      await writeFile(join(dataDir, 'native-state.json.tmp'), snapshot, { mode: 0o600 });
+      await rename(join(dataDir, 'native-state.json.tmp'), join(dataDir, 'native-state.json'));
+    });
+    return persistQueue;
+  }
+  function send(client: WebSocket, message: unknown) {
+    if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
+  }
+  function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
+  function observeBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>, forward?: () => void) {
+    const params = record(message.params);
+    const deliver = () => { observeVisibleBackend(hostId, message); forward?.(); };
+    if (message.method === 'thread/started') { prewarmedThreads.started(hostId, params.thread, deliver); return; }
+    if (message.method === 'turn/started' && typeof params.threadId === 'string') prewarmedThreads.publish(hostId, params.threadId);
+    if (message.method === 'thread/deleted' && typeof params.threadId === 'string') prewarmedThreads.forget(hostId, params.threadId);
+    deliver();
+  }
+  function observeVisibleBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
+    notifications.observe(hostId, message);
+    automations.observe(hostId, message);
+    void sidebar.observeBackend(hostId, message).catch(error => console.error('Sidebar refresh:', error.message));
+    if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') {
+      for (const [client, connections] of clients) if (connections.has(hostId)) {
+        send(client, { type: 'mcp-notification', hostId, method: message.method, params: message.params });
+      }
+    }
+  }
+  const modelProviders = new ModelProviders({ globals, persist });
+  const writtenCatalogs = new Set<string>();
+  const providerRouting = new ProviderRouting({
+    providers: modelProviders,
+    connections: hostId => [...(hostId === 'local' ? [control] : fileConnections.has(hostId) ? [fileConnections.get(hostId)!] : []), ...[...clients.values()].flatMap(connections => {
+      const connection = connections.get(hostId); return connection ? [connection] : [];
+    })],
+    async sessionConfig(hostId, provider, connection, cwd) {
+      const config = await sessionToolsConfig(hostId, cwd || workspace);
+      const catalog = await modelProviders.catalogPath(hostId, connection, provider);
+      if (catalog) return { ...config, model_catalog_json: catalog };
+      if (!isDeepseekProvider(await modelProviders.definition(hostId, connection, provider))) return config;
+      const path = hostId === 'local' ? join(dataDir, 'deepseek-models.json') : join(hostPaths.get(hostId)!.codexHome, 'yard-deepseek-models.json');
+      if (!writtenCatalogs.has(hostId)) {
+        if (hostId === 'local') await writeFile(path, deepseekCatalog, { mode: 0o600 });
+        else await connection.request('fs/writeFile', { path, dataBase64: Buffer.from(deepseekCatalog).toString('base64') }, { mutating: true });
+        writtenCatalogs.add(hostId);
+      }
+      return { ...config, model_catalog_json: path };
+    },
+  });
+  const portForwarding = new PortForwarding({ hosts: sshHosts, rules: globals['port-forwarding-rules'], async save(rules) {
+    const previous = globals['port-forwarding-rules'];
+    globals['port-forwarding-rules'] = rules;
+    try { await persist(); }
+    catch (error) { globals['port-forwarding-rules'] = previous; throw error; }
+  } });
+  const sidebar = createBackendSidebarState({ globals, persist, publish: broadcast, validHost,
+    isThreadVisible: (hostId, threadId) => !prewarmedThreads.isHidden(hostId, threadId),
+    supportsHost(hostId) {
+      const connection = hostId === 'local' ? control : [...clients.values()].map(connections => connections.get(hostId))
+        .find(connection => connection?.connected) ?? fileConnections.get(hostId) ?? [...clients.values()].map(connections => connections.get(hostId))
+        .find(connection => connection?.server);
+      const [major, minor] = (connection ? serverVersion(connection) ?? '' : '').split('.').map(Number);
+      return major! > 0 || major === 0 && minor! >= 156;
+    },
+    knownHostIds: () => ['local', ...sshHosts.keys()],
+    hostIds: () => [...new Set(['local', ...[...fileConnections].filter(([, connection]) => connection.connected).map(([id]) => id),
+      ...[...clients.values()].flatMap(connections => [...connections].filter(([, connection]) => connection.connected).map(([id]) => id))])],
+    async request(hostId, method, params, mutating) {
+      const page = [...clients.values()].map(connections => connections.get(hostId)).find(connection => connection?.connected);
+      const result = await (page ?? await toolConnection(hostId)).request(method, params, { mutating });
+      return method === 'thread/list' ? prewarmedThreads.filterList(hostId, result) : result;
+    } });
+  const threadProjects = createThreadProjects(globals, persist, broadcast, validHost, sidebar);
+  const threadPins = createThreadPins(globals, persist, broadcast, sidebar);
+  const petOverlay = createPetOverlay(globals, settings, persist, broadcast);
+  const petAssets = createPetAssets(codexHome);
+  function remoteProfiles() {
+    const preferences = record(globals['remote-connection-auto-connect-by-host-id']);
+    return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true }));
+  }
+  function projectRoots(hostId = 'local') {
+    if (sidebar.supportsHost(hostId)) return sidebar.projects(hostId).flatMap(project => project.roots.map(root => root.path));
+    if (hostId === 'local') return Object.values(record(globals['local-projects'])).flatMap(value => {
+      const paths = record(value).rootPaths; return Array.isArray(paths) ? paths.filter((path): path is string => typeof path === 'string') : [];
+    });
+    return (Array.isArray(globals['remote-projects']) ? globals['remote-projects'] as ObjectValue[] : [])
+      .filter(project => project.hostId === hostId && typeof project.remotePath === 'string').map(project => String(project.remotePath));
+  }
+  function sharedObject(key: string) {
+    if (key === 'host_config') return { id: 'local', kind: 'local' };
+    if (key === 'remote_ssh_connections') return remoteProfiles();
+    if (key === 'remote_wsl_connections' || key === 'remote_control_connections') return [];
+    return undefined;
+  }
+  const callHostTool = createHostToolHandler({
+    connection: control,
+    knownThread: async (id: string) => control.request('thread/read', { threadId: id, includeTurns: false }),
+    listProjects: async () => ({ projects: (await listNativeProjects()).map(project => ({ path: project.path, name: project.label })), workspace }),
+    listThreads: async params => control.request('thread/list', { ...params, archived: false }),
+    readThread: async params => control.request('thread/read', { threadId: params.threadId, includeTurns: true }),
+  });
+  async function toolConnection(hostId: string) {
+    validHost(hostId);
+    let connection = hostId === 'local' ? control : fileConnections.get(hostId);
+    if (!connection) {
+      connection = new CodexConnection('', { createConnection: () => (options.sshStream ?? createSshProxyStream)(sshHosts.get(hostId)!, paths => hostPaths.set(hostId, paths)), connectTimeout: 20_000 });
+      connection.on('message', message => observeBackend(hostId, message));
+      fileConnections.set(hostId, connection);
+    }
+    await connection.connect();
+    return connection;
+  }
+  async function guardPrewarmDelete(hostId: string, threadId: string, connection: CodexConnection) {
+    const assertUnused = () => {
+      if (!prewarmedThreads.isHidden(hostId, threadId)) throw new Error('仅清理本次宿主创建且未使用的空预热对话');
+    };
+    assertUnused();
+    const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
+    let hasTurns: boolean;
+    if (record(thread).historyMode === 'paginated') {
+      try {
+        const history = record(await connection.request('thread/turns/list', { threadId, limit: 1, itemsView: 'notLoaded' }));
+        if (!Array.isArray(history.data)) throw new Error('无法核对预热对话历史，保留当前数据');
+        hasTurns = history.data.length > 0;
+      } catch (error) {
+        // The CLI keeps unused prewarms in memory and explicitly reports that
+        // history is unavailable until the first user message materializes it.
+        if (!(error instanceof RpcError && error.code === -32600 && error.message ===
+            `thread ${threadId} is not materialized yet; thread/turns/list is unavailable before first user message`)) throw error;
+        hasTurns = false;
+      }
+    } else hasTurns = (await connection.request('thread/read', { threadId, includeTurns: true })).thread.turns.length > 0;
+    if (hasTurns || thread.status.type !== 'idle') {
+      prewarmedThreads.publish(hostId, threadId);
+      throw new Error('对话已有内容或正在运行，保留当前数据');
+    }
+    assertUnused();
+    await automations.beforeThreadDelete(hostId, threadId);
+    assertUnused();
+  }
+  async function listNativeProjects() {
+      await sidebar.ensureHost('local');
+      const local: NativeProject[] = Object.entries(record(globals['local-projects'])).flatMap(([id, value]) => {
+        const project = record(value), roots = Array.isArray(project.rootPaths) ? project.rootPaths : [];
+        const path = typeof roots[0] === 'string' ? roots[0] : id;
+        return [{ projectId: id, projectKind: 'local', label: typeof project.name === 'string' ? project.name : basename(path),
+          path, hostId: 'local', hostDisplayName: null, isGitRepository: false }];
+      });
+      const remote: NativeProject[] = (Array.isArray(globals['remote-projects']) ? globals['remote-projects'] : []).flatMap(value => {
+        const project = record(value), host = typeof project.hostId === 'string' ? sshHosts.get(project.hostId) : undefined;
+        if (!host || typeof project.id !== 'string' || typeof project.remotePath !== 'string') return [];
+        return [{ projectId: project.id, projectKind: 'remote', label: typeof project.label === 'string' ? project.label : basename(project.remotePath),
+          path: project.remotePath, hostId: host.hostId, hostDisplayName: host.displayName, isGitRepository: false }];
+      });
+      await Promise.all(local.map(async project => {
+        try { await promisify(execFile)('git', ['-C', project.path, 'rev-parse', '--is-inside-work-tree'], { timeout: 5000 }); project.isGitRepository = true; }
+        catch { /* A saved folder may be unavailable or outside Git. */ }
+      }));
+      return [...local, ...remote];
+  }
+  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: import('@agent-yard/protocol').ThreadSummary) {
+    if (startedThread) await sidebar.observeResponse(hostId, 'thread/start', { thread: startedThread });
+    await threadProjects('setMembership', { threadId, hostId, projectless: project === null, assignment: project === null ? null :
+      project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });
+    if (!project) await threadProjects('updateProjectlessThread', { threadId, hostId, outputDirectory: cwd, workspaceRoot: join(dataDir, 'workspaces') });
+  }
+  const taskHost = { connectionFor: toolConnection, listProjects: listNativeProjects,
+    supportsSidebarState: sidebar.supportsHost,
+    projectIdForStart: async (project: NativeProject, hostId: string) => await threadProjects('getThreadStartProjectId', {
+      projectKind: project.projectKind, projectId: project.projectId, ...(project.projectKind === 'remote' ? { hostId } : {}) }) as string | null,
+    projectlessRoot: join(dataDir, 'workspaces'), configFor: sessionToolsConfig,
+    setMembership: setNativeMembership };
+  // Acquire scheduler ownership before opening the shared tools socket.
+  const automations = createAutomations({ ...taskHost, dataDir, changed: () => broadcast({ type: 'automation-runs-updated' }),
+    request: providerRouting.request.bind(providerRouting),
+    async resolveProjectId(hostId, projectId) {
+      await sidebar.ensureHost(hostId);
+      return sidebar.supportsHost(hostId) ? sidebar.resolveProjectId(hostId, projectId) : projectId;
+    },
+    runChanged(run) {
+      if (run.threadId && run.turnId) notifications.watch(run.hostId, run.threadId, run.turnId);
+      else if (run.status === 'failed') void notifications.publish({ id: 'automation-failed:' + run.id, kind: 'failed',
+        title: 'Yard · 定时任务启动失败', body: run.automationName.slice(0, 160),
+        url: run.threadId ? notificationRoute(run.hostId, run.threadId) : '/?initialRoute=%2Fautomations' }).catch(() => {});
+    },
+  });
+  const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals, pins: sidebar.pins });
+  const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
+    tools: nativeTools.tools, callTool: nativeTools.callTool,
+  }).catch(async error => { await automations.close(); throw error; });
+  const plugins = createPlugins({ globals, persist, codexHome,
+    home: hostId => hostPaths.get(hostId)!.codexHome,
+    async request(hostId, method, params) {
+      return (await toolConnection(hostId)).request(method, params, { mutating: writeMethods.has(method), timeoutMs: 30_000 });
+    },
+    async file(hostId, path) {
+      if (hostId === 'local') return readFile(path, 'utf8');
+      const result = record(await files.rpc('fs/readFile', { path }, hostId, hostPaths.get(hostId)?.codexHome));
+      return Buffer.from(String(result.dataBase64), 'base64').toString('utf8');
+    },
+    async directory(hostId, path) {
+      if (hostId === 'local') return (await readdir(path, { withFileTypes: true })).map(entry => ({ fileName: entry.name, isDirectory: entry.isDirectory() }));
+      const result = record(await files.rpc('fs/readDirectory', { path }, hostId, hostPaths.get(hostId)?.codexHome));
+      return result.entries as { fileName: string; isDirectory: boolean }[];
+    },
+  });
+  async function sessionToolsConfig(hostId: string, cwd: string, overrides: Record<string, unknown> = {}) {
+    if (hostId !== 'local') return overrides;
+    const { config } = await control.request('config/read', { includeLayers: false, cwd });
+    const installed = record(record(config).features).plugins === false ? [] : installedPluginIds(await plugins.installedForSession(hostId, cwd, record(config)));
+    const folded = nodeReplOverrides(record(config), overrides);
+    return { ...hostTools.config, ...standalonePluginConfig(installed, folded.remaining),
+      ...nodeReplConfig(folded.effective, sessionEnvironment, installed) };
+  }
+  const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
+    hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
+    fetch: options.notificationFetch, intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
+    .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
+  control.on('message', message => observeBackend('local', message));
+  // A daemon request is broadcast to every page subscribed to its thread.
+  // Retain each result through the turn so another page or a replay only replies.
+  const legacyTitleCalls = new Map<string, Map<string, ReturnType<typeof callHostTool>>>();
+  const reconnectControl = setInterval(() => {
+    if (!control.connected) void control.connect().catch(() => {});
+  }, 2000);
+  reconnectControl.unref();
+
+  const services = {
+    publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
+    mime, sandboxHtml, notifications, documentOrigin, feishu,
+    codeup, files, httpRequests, options, snapshotBody,
+    snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
+    clients, serverVersion, automations, catalog, chromeClients,
+    fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
+    sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
+    compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
+    defaultAppLocale, workspaceLocale, settings, encodingQuality, send,
+    sidebar, validHost, sshHosts, socketPath, hostPaths,
+    observeBackend, legacyTitleCalls, callHostTool, providerRouting, plugins,
+    broadcast, developmentPreviews, modelProviders, prewarmedThreads, globals,
+    remoteProfiles, persist, toolConnection, portForwarding, browsers,
+    terminals, threadProjects, threadPins, petAssets, getBrowser: () => iab,
+    queuedSendLocks, petOverlay, dataDir, projectRoots, sharedObject,
+    guardPrewarmDelete, sessionToolsConfig, chromeConnection
+  };
+  async function start(server: import('node:http').Server) {
+    try {
+      if (iabOptions) iab = await startIabHost(iabOptions);
+      if (windowsChromePath) windowsChrome = await startWindowsChromeBridge(windowsChromePath);
+      await control.connect();
+      await sidebar.ensureHost('local');
+      await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+      automations.start();
+      notifications.start();
+    } catch (error) { prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await automations.close(); control.close(); await hostTools.close(); throw error; }
+  }
+  return { services, start, control, automations, notifications,
+    async close() {
+      prewarmedThreads.close();
+      await plugins.close();
+      clearInterval(reconnectControl);
+      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close()]);
+      await automations.close();
+      await notifications.close();
+      await iab?.close(); await windowsChrome?.close();
+      chromeClients.close();
+      files.close();
+      await Promise.all([...browsers.values()].map(browser => browser.close()));
+      await Promise.all([...terminals.values()].map(terminal => terminal.dispose()));
+      for (const connection of fileConnections.values()) connection.close();
+      for (const controller of httpRequests) controller.abort();
+      for (const [client, connections] of clients) { client.terminate(); for (const connection of connections.values()) connection.close(); }
+      control.close();
+    },
+    async flush() {
+      await hostTools.close(); await nativeTools.close(); await threadProjects('flush', undefined); await persistQueue;
+    },
+  };
+}
+
+export async function createNativeWorkbench(options: Options = {}) {
+  const host = await createServices(options, () => server);
+  const { services, control, automations, notifications } = host;
+  const { server, allowed } = createHttpServer(services);
+  const { notifyConnection, connectionFor, connectedFor } = createConnections(services);
+  const { fetchHost } = createEndpoints({ ...services, connectedFor, connectionFor, notifyConnection });
+  const { handle } = createDispatch({ ...services, connectedFor, notifyConnection, fetchHost });
+  const { webSockets, chromeSockets } = registerSessions({ ...services, server, allowed, connectedFor, handle });
+  await host.start(server);
+  return {
+    server, control, automations, notifications,
+    url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
+    async close() {
+      await host.close();
+      webSockets.close(); chromeSockets.close();
+      await new Promise<void>(resolve => server.close(() => resolve()));
+      await host.flush();
+    },
+  };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Linux abstract sockets disappear on process exit, including after a crash.
+  if (process.platform === 'linux') {
+    const directory = process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const key = createHash('sha256').update(await realpath(directory)).digest('hex');
+    const lock = createInstanceLock(socket => socket.destroy());
+    await new Promise<void>((ready, fail) => {
+      lock.once('error', err => fail(new Error('Cannot claim Yard data directory ' + directory, {cause: err})));
+      lock.listen('\0yard-' + key, ready);
+    });
+    lock.unref();
+  }
+  const feishu = feishuFromEnvironment() ?? false;
+  // Keep the application secret out of the Codex daemon and other child processes.
+  delete process.env.AGENTS_FEISHU_APP_SECRET;
+  let socketPath = process.env.AGENTS_CODEX_SOCKET;
+  if (!socketPath) {
+    console.error('Starting or reusing the Codex CLI daemon…');
+    const { stdout } = await promisify(execFile)(process.env.AGENTS_CODEX_BIN || 'codex', ['app-server', 'daemon', 'start'],
+      { timeout: 60_000, maxBuffer: 2 * 1024 * 1024 });
+    const daemon = JSON.parse(stdout) as { socketPath?: string };
+    if (!daemon.socketPath) throw new Error('Codex CLI did not return a daemon socket. Check the supported CLI versions in README.md.');
+    socketPath = daemon.socketPath;
+  }
+  const app = await createNativeWorkbench({ socketPath, feishu });
+  console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon' }));
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
+}

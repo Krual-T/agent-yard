@@ -39,7 +39,7 @@
 ```sh
 npm run typecheck
 npm test
-flock /tmp/agents-workbench-heavy.lock node scripts/verify-ui-parity.ts
+flock /tmp/agents-workbench-heavy.lock node scripts/verify/verify-ui-parity.ts
 flock /tmp/agents-workbench-heavy.lock npm run test:sidechat:cli
 flock /tmp/agents-workbench-heavy.lock npm run test:sidechat:cli -- --source-workspace
 ```
@@ -50,4 +50,4 @@ flock /tmp/agents-workbench-heavy.lock npm run test:sidechat:cli -- --source-wor
 
 `--source-workspace` 验证当前React工作区，默认模式验证固定参考界面。`AGENTS_TEST_CODEX_BIN`、`AGENTS_TEST_CHROMIUM` 可选择独立依赖；固定界面离线验收时，`AGENTS_TEST_CONFIGURATION_SNAPSHOT` 应提供包含工作区标签能力的匿名配置快照。证据写入忽略目录 `.local/sidechat-threads/`，`AGENTS_SIDECHAT_EVIDENCE` 可调整输出位置。`AGENTS_TEST_MASKED_APP` 用于验收时确认被隔离的 App 安装目录为空。
 
-布局变更另外执行 `test:sidebar-toggle:ui` 与 `scripts/verify-conversation-history-cli.ts`，使用同一个重型浏览器锁。固定界面为 `26.1013.40934`；自有适配位于 `sidechat-thread-renderer.ts`、`sidechat-thread-view.ts` 与 `browser-sidechat-threads.ts`，上游 vendor 原文件保持原样。
+布局变更另外执行 `test:sidebar-toggle:ui` 与 `scripts/verify/verify-conversation-history-cli.ts`，使用同一个重型浏览器锁。固定界面为 `26.1013.40934`；自有适配位于 `sidechat-thread-renderer.ts`、`sidechat-thread-view.ts` 与 `browser-sidechat-threads.ts`，上游 vendor 原文件保持原样。
