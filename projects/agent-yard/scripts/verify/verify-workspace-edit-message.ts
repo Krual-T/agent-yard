@@ -18,7 +18,7 @@ const root = await mkdtemp('/tmp/yard-edit-message-');
 await mkdir(output, { recursive: true });
 await mkdir(join(root, 'data'));
 await writeFile(join(root, 'data/projects.json'), JSON.stringify([{ name: 'Revision fixture', path: root }]));
-if (english) await writeFile(join(root, 'data/native-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
+if (english) await writeFile(join(root, 'data/yard-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' } }));
 const fake = await createFakeCodex(root);
 const threadId = '00000000-0000-4000-8000-000000000001';
 const inputs = [

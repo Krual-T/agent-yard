@@ -1,3 +1,4 @@
+import { fontLibrary } from '../../features/fonts.ts';
 import { checkUpdates, github, manifest, parseProxy, readProxy, saveProxy, source, windowsHost } from '../../infrastructure/updates.ts';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -18,7 +19,7 @@ import { feishuDocumentLocalHost, feishuDocumentPath, serveFeishuDocumentFrame }
 import type { HostServices } from '../../server.ts';
 
 type Dependencies = Pick<HostServices,
-  'publicOrigin' | 'embeddingOrigins' | 'port' | 'documentHost' | 'feishuConfiguration' |
+  'dataDir' | 'publicOrigin' | 'embeddingOrigins' | 'port' | 'documentHost' | 'feishuConfiguration' |
   'mime' | 'sandboxHtml' | 'notifications' | 'documentOrigin' | 'feishu' |
   'codeup' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
   'snapshotTag' | 'acceptsGzip' | 'compressedSnapshot' | 'control' | 'workspace' |
@@ -29,7 +30,7 @@ type Dependencies = Pick<HostServices,
   'defaultAppLocale' | 'workspaceLocale' | 'settings' | 'encodingQuality'>;
 
 export function createHttpServer({
-  publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
+  dataDir, publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
   mime, sandboxHtml, notifications, documentOrigin, feishu,
   codeup, files, httpRequests, options, snapshotBody,
   snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
@@ -39,6 +40,7 @@ export function createHttpServer({
   compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
   defaultAppLocale, workspaceLocale, settings, encodingQuality
 }: Dependencies) {
+  const fonts = fontLibrary(join(projectRoot, 'public', 'fonts'), join(dataDir, 'fonts'));
   function sandboxPolicy(request: import('node:http').IncomingMessage) {
     // Use the configured HTTPS parent explicitly for opaque-origin frames.
     // Loopback pages retain their existing same-origin framing policy.
@@ -169,6 +171,10 @@ export function createHttpServer({
       }
       if (path === '/api/local-html-preview') {
         await localHtmlPreview(request, response, url.searchParams, sandboxPolicy(request)); return;
+      }
+      if (path === '/api/fonts' || path.startsWith('/api/fonts/')) {
+        if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }
+        await fonts(request, response, path); return;
       }
       if (path.startsWith('/api/files/')) {
         if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403); response.end(); return; }

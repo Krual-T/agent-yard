@@ -108,7 +108,7 @@ try {
   await mkdir(join(root, 'bin'));
   await writeFile(join(root, 'bin', 'ssh'), `#!/bin/sh\nexec /usr/bin/ssh -F /dev/null -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${root}/known_hosts -o IdentitiesOnly=yes "$@"\n`, { mode: 0o700 });
   process.env.PATH = join(root, 'bin') + ':' + originalPath;
-  await writeFile(join(dataDir, 'native-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [remoteId]: true } } }));
+  await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [remoteId]: true } } }));
   if (pastedTextOnly) await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Paste draft project', path: root }]));
   app = await createNativeWorkbench({ port: 0, sourceWorkspace, dataDir, codexHome: local.home, socketPath: local.socket, workspace: root,
     hostCatalog: { hosts: [{ hostId: remoteId, displayName: 'Paste SSH fixture', sshAlias: null, sshHost: userInfo().username + '@127.0.0.1', sshPort, identity: clientKey }], projects: [], assignments: {} },

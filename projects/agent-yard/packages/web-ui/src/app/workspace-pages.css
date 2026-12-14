@@ -324,3 +324,12 @@
   .yard-setting-row { gap:15px; flex-wrap:wrap; } .yard-setting-row > :last-child { max-width:100%; } .yard-workspace-page > header { align-items:flex-start; flex-wrap:wrap; }
 }
 .yard-workspace-page,.yard-page-dialog,.yard-settings-layout { --color-border-light:var(--app-color-border-light); --color-border-heavy:var(--app-color-border-heavy); }
+
+.yard-font-library { margin-block:16px; display:grid; gap:6px; }
+.yard-font-library header, .yard-font-library details > div { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.yard-font-library header, .yard-font-library details > div { justify-content:space-between; }
+.yard-font-library details > div { padding-block:6px; border-bottom:1px solid var(--color-border); overflow-wrap:anywhere; }
+.yard-font-library small { opacity:.75; }
+.yard-font-library summary { cursor:pointer; font-size:13px; }
+.yard-theme-palette > label > .yard-font-picker { display:grid; width:min(175px,65%); min-width:0; }
+.yard-font-picker select, .yard-theme-palette .yard-font-picker input[type=text] { width:100%; min-width:0; }
