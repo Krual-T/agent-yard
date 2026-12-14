@@ -1,5 +1,5 @@
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
-import { AtSign, CalendarClock, CalendarDays, Check, ChevronDown, GitPullRequest, Monitor } from 'lucide-react';
+import { Check, ChevronDown, LoaderCircle, Monitor } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
@@ -7,9 +7,6 @@ import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserA
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { isBlockingRequest, isInputRequest, useTurnRequests } from '../tools/turn-requests.tsx';
 import { SidebarProfile } from './sidebar-profile.tsx';
-import { boundFeishu, feishuRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
-import { codeupRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
-import { SidebarProduct } from './sidebar-product.tsx';
 import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from '../search/workspace-search.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -431,15 +428,15 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   }
   function connectionControl(remote: Pick<StartupHost, 'hostId' | 'displayName'> & RemoteSidebar, compact = false) {
     if (remote.data && !remote.error) return null;
-    const verb = remote.pending ? 'Connecting' : remote.error ? 'Retry' : 'Connect';
+    const verb = remote.pending ? remote.error ? 'Reconnecting' : 'Connecting' : remote.error ? 'Retry' : 'Connect';
     return <>
       <button type="button" className="yard-source-action yard-sidebar-connect sidebar-item hover:bg-primary-ghost-hover"
         disabled={remote.pending} onClick={() => connect(remote.hostId)}>
-        {compact && <Monitor size={16} aria-hidden="true" />}
+        {remote.pending ? <LoaderCircle size={14} className="yard-host-spinner" aria-hidden="true" /> : compact && <Monitor size={16} aria-hidden="true" />}
         <span>{compact ? verb + (remote.error ? ' ' : ' to ') + remote.displayName
-          : remote.pending ? 'Connecting…' : remote.error ? 'Try again' : 'Connect'}</span>
+          : remote.pending ? verb + '…' : remote.error ? 'Try again' : 'Connect'}</span>
       </button>
-      {remote.error && <p className="yard-source-sidebar-error" role="alert">{remote.error}</p>}
+      {!remote.pending && remote.error && <p className="yard-source-sidebar-error" role="alert">{remote.error}</p>}
     </>;
   }
   function navigationSections() {
@@ -479,7 +476,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       const open = atoms[projectExpandedKey(project.id)] !== false;
       const view = projectView(project);
       const remote = remotes.find(remote => remote.hostId === hostId);
-      const state = remote?.pending ? 'connecting' : remote?.data && !remote.disconnected ? 'connected' : 'offline';
+      const state = remote?.pending ? remote.error || remote.disconnected ? 'reconnecting' : 'connecting'
+        : remote?.data && !remote.disconnected ? 'connected' : remote?.error ? 'error' : 'offline';
       const canManage = !remote || state === 'connected';
       const connection = remote && { label: remote.displayName, state, error: remote.error, connect: () => connect(hostId) } as const;
       return <div key={key} className="yard-sidebar-project-container"
@@ -658,27 +656,13 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   }
   return <div id="app-shell-sidebar" className="select-none relative box-border flex h-full w-full isolate flex-col">
     <div className="yard-source-brand">
-      <SidebarProduct navigate={select} />
+      <span>Agent Yard</span>
       <button type="button" className="yard-source-search" title="Search" aria-label="Search" aria-haspopup="dialog"
         aria-expanded={searchOpen} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearchOpen(true)}><WorkspaceIcon name="search" /></button>
     </div>
-    <button type="button" className="yard-source-action sidebar-item hover:bg-primary-ghost-hover" onClick={() => newChat()}>
-      <WorkspaceIcon name="edit" />New chat
-    </button>
     <nav className="yard-source-nav" data-app-action-sidebar-scroll=""
       onScroll={event => revealNearEnd(event.currentTarget)}
       onWheel={event => { if (event.deltaY > 0) revealNearEnd(event.currentTarget); }}>
-      <a href="/?initialRoute=/automations" aria-current={active === '/automations' ? 'page' : undefined}
-        onClick={event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); select('/automations'); } }}
-        className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
-        <CalendarClock size={16} aria-hidden="true" />Scheduled
-      </a>
-      <a href="/?initialRoute=/plugins" aria-current={active?.startsWith('/plugins') ? 'page' : undefined}
-        onClick={event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); select('/plugins'); } }}
-        className="yard-source-action sidebar-item hover:bg-primary-ghost-hover">
-        <AtSign size={16} aria-hidden="true" />Plugins
-      </a>
-      <IntegrationSidebarLinks active={active} select={select} />
       {syncError && <p role="status" className="yard-source-sidebar-error">{syncError}</p>}
       {sectionThreads.error && <p role="alert" className="yard-source-sidebar-error">{sectionThreads.error} <button type="button" onClick={sectionThreads.retry}>Retry loading section chats</button></p>}
       {navigationSections()}
@@ -708,20 +692,4 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     </div>}
     {actionError && <p className="yard-source-sidebar-error" role="alert">{actionError}</p>}
   </div>;
-}
-
-function IntegrationSidebarLinks({ active, select }: { active?: string; select(route: string): void }) {
-  const feishu = boundFeishu(useFeishu().status);
-  const { status: codeup } = useCodeup();
-  const items = [
-    { route: feishuRoute, label: 'Feishu', Icon: CalendarDays, bound: !!feishu },
-    { route: codeupRoute, label: 'Codeup', Icon: GitPullRequest, bound: !!codeup && codeup.state !== 'disconnected' },
-  ];
-  return items.filter(item => item.bound).map(({ route, label, Icon }) => <a key={route}
-    href={'/?initialRoute=' + route} aria-current={active === route || active?.startsWith(route + '/') ? 'page' : undefined}
-    onClick={event => {
-      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); select(route); }
-    }} className="yard-source-action yard-integration-sidebar-link sidebar-item hover:bg-primary-ghost-hover">
-    <Icon size={16} aria-hidden="true" />{label}
-  </a>);
 }

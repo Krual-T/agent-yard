@@ -93,6 +93,10 @@ try {
   await page.keyboard.press('Control+,');
   await content.getByRole('heading', { name: 'General', exact: true }).waitFor();
   assert.equal(documents, 1);
+  await settings.getByRole('link',{name:'Network',exact:true}).click();
+  await content.getByLabel('Use system proxy for Feishu').check();
+  await content.getByRole('button',{name:'Save routes'}).click();
+  await content.getByText('Saved. New requests use these routes.').waitFor();
   const updateProxy = content.getByLabel('Update proxy',{exact:true});
   await page.waitForFunction(()=>document.querySelector<HTMLSelectElement>('[aria-label="Update proxy"]')?.value === 'system');
   await updateProxy.selectOption('manual');
@@ -105,6 +109,8 @@ try {
   await content.getByText('Saved. New update requests use this setting.').waitFor();
   await settings.getByRole('link',{name:'Appearance',exact:true}).click();
   await settings.getByRole('link',{name:'General',exact:true}).click();
+  await settings.getByRole('link',{name:'Network',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('[aria-label="Use system proxy for Feishu"]')?.checked);
   await address.waitFor();
   assert.equal(await address.inputValue(),'http://127.0.0.1:1');
   checks.push('Update proxy rejects invalid input and restores saved settings');
@@ -117,22 +123,31 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.reducedMotion === 'true');
   const ui = content.getByLabel('Dark theme UI font', { exact: true });
   const code = content.getByLabel('Dark theme Code font', { exact: true });
-  await ui.selectOption({ label: 'Inter' });
+  const picker = page.locator('dialog.yard-font-dialog[open]');
+  const pick = (name: string) => picker.getByRole('button', {name, exact:true}).click();
+  await ui.click();
+  await pick('Inter');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-ui-family').includes('Inter'));
-  assert.equal(await code.locator('option').filter({ hasText: 'Inter' }).count(), 0);
-  await code.selectOption({ label: 'JetBrains Mono' });
+  await code.click();
+  assert.equal(await picker.getByRole('button',{name:'Inter',exact:true}).count(), 0);
+  await pick('JetBrains Mono');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-code-family').includes('JetBrains Mono'));
   for (const name of ['Inter', 'JetBrains Mono']) {
     assert.ok(await page.evaluate(async family => (await document.fonts.load('14px "' + family + '"')).length, name));
   }
   if (process.env.YARD_TEST_DEJAVU_SANS) {
-    await content.getByLabel('Font file').setInputFiles(process.env.YARD_TEST_DEJAVU_SANS);
+    await ui.click();
+    const chooser = page.waitForEvent('filechooser');
+    await pick('Upload font');
+    await (await chooser).setFiles(process.env.YARD_TEST_DEJAVU_SANS);
+    await picker.getByRole('button',{name:'DejaVu Sans'}).waitFor();
+    await picker.screenshot({path: join(output,'font-picker.png')});
+    await pick('DejaVu Sans');
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-ui-family').includes('DejaVu Sans'));
+    await ui.click();
+    await pick('Inter');
     await content.locator('.yard-font-library summary').click();
     const remove = content.locator('.yard-font-library details button').first();
-    await remove.waitFor();
-    await ui.selectOption({ label: 'DejaVu Sans' });
-    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-ui-family').includes('DejaVu Sans'));
-    await ui.selectOption({ label: 'Inter' });
     page.once('dialog', dialog => void dialog.accept());
     await remove.click();
     await remove.waitFor({ state: 'detached' });
@@ -210,7 +225,7 @@ try {
   checks.push('Plugin enable, details, uninstall, install and skill enable all complete through native RPCs');
   assert.equal(terminalOperations.filter(operation => operation === 'create').length, 1);
   assert.equal(terminalOperations.filter(operation => operation === 'close').length, 0);
-  await page.getByRole('button', { name: 'Fixture chat', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Agent Yard', exact: true }).first().click();
   await editor.waitFor();
   assert.equal(await originalEditor?.evaluate(node => node.isConnected && node === document.querySelector('[data-codex-composer]')), true);
   assert.equal(await editor.textContent(), 'A draft survives every settings page');

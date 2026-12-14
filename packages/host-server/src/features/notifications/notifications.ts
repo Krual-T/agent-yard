@@ -109,7 +109,6 @@ export async function createBrowserNotifications(options: NotificationOptions) {
         vapidDetails: { ...state.keys, subject: options.subject ?? 'https://github.com/Krual-T/codex-yard' },
         TTL: 3600, urgency: payload.kind === 'waiting' ? 'high' : 'normal',
       });
-      // Use the same Node fetch/proxy configuration as the rest of Yard.
       const response = await (options.fetch ?? fetch)(request.endpoint, { method: request.method,
         headers: request.headers as Record<string, string>, body: new Uint8Array(request.body!),
         redirect: 'error', signal: AbortSignal.timeout(10000) });

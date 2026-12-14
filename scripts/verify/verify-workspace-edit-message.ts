@@ -47,6 +47,12 @@ fake.handlers.set('thread/turns/list', params => {
   })), nextCursor: offset + limit < turns.length ? String(offset + limit) : null, backwardsCursor: null };
 });
 if (rejectStart) fake.handlers.set('turn/start', () => { throw new Error('Fixture denies the replacement turn'); });
+let releaseReceipt!: () => void;
+const receipt = new Promise<void>(resolve => { releaseReceipt = resolve; });
+if (source && !rejectStart && !race) fake.handlers.set('turn/start', async params => {
+  await receipt;
+  return fake.defaultResult('turn/start', params);
+});
 const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root,
   socketPath: fake.socketPath, codexHome: join(root, 'codex'), sourceWorkspace: source,
   hostCatalog: { hosts: [], projects: [], assignments: {} },
@@ -156,7 +162,17 @@ try {
       assert.equal(await conversation.getByRole('textbox', { name: 'Edit message', exact: true }).count(), 0);
       assert.deepEqual(thread.turns.map(turn => turn.id), ['retained', 'edit-here']);
     } else if (source) {
-      await page.getByText(replacement, { exact: true }).waitFor();
+      await changed.waitFor({ state: 'hidden' });
+      const optimistic = conversation.getByText(replacement, { exact: true });
+      await optimistic.waitFor({ timeout: 3000 });
+      assert.equal(await optimistic.count(), 1);
+      assert.equal(await conversation.getByText(inputs[2][2], { exact: true }).count(), 0);
+      assert.equal(await conversation.getByText(inputs[1][2], { exact: true }).count(), 1);
+      await snapshot('pending');
+      releaseReceipt();
+      await optimistic.waitFor();
+      await page.waitForFunction(() => document.querySelector('[data-message-navigation-id*="fixture-turn-"]'));
+      assert.equal(await optimistic.count(), 1);
       await page.getByText(inputs[2][2], { exact: true }).waitFor({ state: 'hidden' });
       await page.getByText(inputs[1][2], { exact: true }).waitFor();
       assert.deepEqual(thread.turns.map(turn => turn.id), ['retained', 'edit-here', 'fixture-turn-1']);
@@ -173,6 +189,7 @@ try {
   await writeFile(join(output, 'result.json'), JSON.stringify({ renderer: source ? 'React/TypeScript' : '26.1013.40934',
     thread: thread.turns.map(turn => turn.id), mutations: mutations().map(call => call.params),
     historyRequests: fake.calls('thread/turns/list').map(call => call.params), errors }, null, 2) + '\n');
+  releaseReceipt();
   await browser.close();
   await app.close();
   await fake.close();

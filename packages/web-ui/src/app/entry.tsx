@@ -40,6 +40,9 @@ import { SidebarSplitter } from '../features/sidebar/sidebar-splitter.tsx';
 import { useDesktopSidebar } from '../features/sidebar/sidebar-motion.ts';
 import { useSidebarGesture } from '../features/sidebar/sidebar-gesture.ts';
 import './workspace.css';
+import { useWorkspaceTabs } from './workspace-tabs.tsx';
+import { ActivityRail } from '../features/sidebar/sidebar-product.tsx';
+import './navigation.css';
 import '../ui/activity-style.css';
 
 installMobileInput();
@@ -133,6 +136,7 @@ function App() {
   const workspace = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
   const [suggestedPrompt, setSuggestedPrompt] = useState<{ text: string }>();
+  const positions = useRef(new Map<string, number>());
   const titleControl = useRef<{ edit(): void }>(null);
   const panels = useRef<import('../features/conversation/conversation-panels.tsx').ConversationPanelsHandle>(null);
   const mcpAppTabs = useMemo<NonNullable<React.ContextType<typeof McpAppTabs>>>(() => ({
@@ -157,6 +161,17 @@ function App() {
   const { frame, mobile } = useSidebarGesture(sidebarOpen, setSidebarOpen);
   const desktop = useDesktopSidebar(frame, sidebarOpen, mobile);
   const toggleSidebar = () => { desktop.prepare(); setSidebarOpen(value => !value); };
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'b' ||
+        (event.target instanceof Element && event.target.closest('input,textarea,[contenteditable=true],.xterm')) || document.querySelector('dialog:modal')) return;
+      event.preventDefault();
+      toggleSidebar();
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  });
   useEffect(() => {
     const revision = sidebarRevisions.current.get('local') ?? 0;
     recent.then(data => {
@@ -465,6 +480,7 @@ function App() {
   function archiveRows(hostId: string, ids: string[], failed: number) {
     if (failed) setFault(`${failed} ${failed === 1 ? 'chat was' : 'chats were'} not archived. Reopen the project menu to review the remaining chats.`);
     if (!ids.length) return;
+    tabs.forget(ids.map(id => workspaceThreadRoute(hostId, id)));
     const archived = new Set(ids);
     const removeThread = (previous?: StartupSidebar) => previous && { ...previous, threads: previous.threads.filter(thread => !archived.has(thread.id)),
       pinnedThreads: previous.pinnedThreads?.filter(thread => !archived.has(thread.id)),
@@ -500,6 +516,7 @@ function App() {
   const selectedThread = threadSidebar?.threads.find(thread => thread.id === id) ?? threadSidebar?.pinnedThreads?.find(thread => thread.id === id);
   const title = route ? names.get(route) ?? (page?.thread?.name?.trim() || selectedThread?.title ||
     (page?.thread ? threadDisplayTitle(page.thread.name, page.thread.preview) : undefined)) : undefined;
+  const tabs = useWorkspaceTabs(route, title);
   const threadProject = threadSidebar?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId));
   const localThreadProjectId = id && hostId === 'local' ? threadProject?.id : undefined;
   useEffect(() => {
@@ -546,24 +563,28 @@ function App() {
       { key: 'settings', label: 'Open settings', group: 'Navigation', run: () => navigate('/settings/general-settings') },
     ];
   }
-  return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true"
+  return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true" data-module={toolPage} data-document={!!tabs.active && !toolPage}
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && id ? '' : undefined}>
-      <button type="button" title="Back" aria-label="Back" disabled={!backEnabled}
-        onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
-      <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
-        onClick={() => window.history.forward()}><WorkspaceIcon name="back" className="rotate-180" /></button>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onPointerMove={() => desktop.hover(true)} onPointerLeave={() => desktop.hover(false)}
         onClick={toggleSidebar}><WorkspaceIcon name={sidebarOpen ? 'sidebar' : 'sidebarClosed'} /></button>
-      {!toolPage && id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
-        rename={name => rename(id, name, hostId)} />}
+      <button type="button" title="Back" aria-label="Back" disabled={!backEnabled}
+        onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
+      <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
+        onClick={() => window.history.forward()}><WorkspaceIcon name="back" className="rotate-180" /></button>
+      {!toolPage && tabs.bar(id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
+        rename={name => rename(id, name, hostId)} />, (owner, threadId) => {
+          const source = owner === 'local' ? data : snapshots.get(owner)?.data;
+          return source?.threads.find(row => row.id === threadId) ?? source?.pinnedThreads?.find(row => row.id === threadId);
+        }, navigate, names)}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside inert={!sidebarOpen && !desktop.peek} aria-hidden={!sidebarOpen && !desktop.peek} className="yard-source-sidebar" aria-label="Sidebar"
         data-testid={desktop.peek ? 'app-shell-floating-left-panel' : undefined}
         onPointerEnter={() => { if (desktop.peek) desktop.hover(true); }} onPointerLeave={() => desktop.hover(false)}>
+        <ActivityRail page={toolPage ? pageRoute : undefined} chat={route ?? '/'} navigate={navigate} />
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={pageRoute}
           selectedHomeProject={!id && projectId ? { id: projectId, hostId: homeHostId } : undefined} syncError={sidebarError}
           currentThread={page?.thread ? { id: page.thread.id, hostId, latestTurn: page.turns.at(-1) } : undefined}
@@ -573,7 +594,7 @@ function App() {
               current?.type === 'local' && current.projectId === projectId ? null : current);
             await refreshSidebar(owner);
           }}
-          pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={navigate} loadOlder={loadOlder} commands={commands}
+          pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={to => { tabs.select(undefined); navigate(to); }} loadOlder={loadOlder} commands={commands}
           refresh={refreshSidebar} deleted={(owner, ids) => {
             archiveRows(owner, ids, 0);
             if (owner === hostId && id && ids.includes(id)) navigate('/');
@@ -614,12 +635,12 @@ function App() {
             : 'Choose a project for this chat.'}
         </p>}
         {stream ? <WorkspaceOutputLinks value={
-          { cwd: page?.thread?.cwd ?? '', hostId, threadId: stream.threadId, open: file => panels.current?.openOutput(file), openPage: url => panels.current?.openPage(url),
+          { cwd: page?.thread?.cwd ?? '', hostId, threadId: stream.threadId, open: file => tabs.open(route!, hostId, page?.thread?.cwd, file), openPage: url => panels.current?.openPage(url),
             reveal: file => panels.current?.revealOutput(file),
             appendPrompt: text => composer.current?.appendPrompt(text),
             openImages: (images, selectedId) => panels.current?.openImages(images, selectedId, { composer: () => composer.current, stream,
               turns: page?.turns, readHistory: () => imageHistory.current, title }) }}>
-          <Transcript key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
+          <Transcript positions={positions.current} key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
             onFollowup={text => composer.current?.appendPrompt(text, 'followup')}
             subagents={subagents} openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
@@ -693,13 +714,14 @@ function App() {
       </main>
       <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} hostId={homeHostId} ready={homeDestinationKnown} />
       {id && <ConversationPanels key={route} ref={panels} parentId={id} hostId={hostId} title={title} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
-        subagents={subagents}
+        subagents={subagents} openDocument={file => tabs.open(route!, hostId, page?.thread?.cwd, file)}
         attachSource={() => composer.current?.openAttachmentPicker()}
         appendPrompt={text => composer.current?.appendPrompt(text)}
         insertReference={reference => composer.current?.insertReference(reference)}
         insertPlugin={plugin => composer.current?.insertPlugin(plugin)}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => composer.current?.appendOutput(type)} />}
+      {tabs.panes(url => panels.current?.openPage(url), text => composer.current?.appendPrompt(text))}
       </McpAppTabs>
       </WorkspaceMessageActions>
       </ScopedComposerContext>

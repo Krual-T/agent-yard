@@ -210,7 +210,13 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       });
     };
     const refresh = async (reverted = false, attach = false) => {
-      replace ||= reverted;
+      const removed = reverted && stream.editingTurnId;
+      if (removed) {
+        setSelected(current => current?.view !== view ? current : { view, page: { ...current.page,
+          turns: current.page.turns.filter(turn => turn.id !== removed) } });
+        anchor = undefined;
+      }
+      replace ||= reverted && !removed;
       if (reverted) restored.clear();
       if (attach) {
         const next = stream.resume(resumeThread, true);
@@ -291,7 +297,8 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
-export function Transcript({ page, stream, more, branch, openChanges, stop, runMessageEdit, subagents, openSubagent, onFollowup, label = 'Conversation' }: {
+export function Transcript({ positions, page, stream, more, branch, openChanges, stop, runMessageEdit, subagents, openSubagent, onFollowup, label = 'Conversation' }: {
+  positions?: Map<string, number>;
   page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges;
   stop?(turnId: string): Promise<void>; runMessageEdit?: RunMessageEdit; subagents?: ReadonlyMap<string, ThreadSummary>;
   openSubagent?: OpenSubagent; label?: string; onFollowup?(text: string): void;
@@ -306,7 +313,23 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
   const recent = useMemo(() => withPendingMessages(mergeLiveTurns(page?.turns, live, inspectedTurnId), pending), [page?.turns, live, inspectedTurnId, pending]);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const follow = useRef(true);
+  const positionKey = conversationScope(stream.threadId, stream.hostId);
+  const resume = useRef(positions?.get(positionKey));
+  const follow = useRef(resume.current === undefined);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (!node || !page || resume.current === undefined) return;
+    node.scrollTop = resume.current;
+    resume.current = undefined;
+  }, [page]);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    return () => {
+      if (!node || !positions || resume.current !== undefined) return;
+      if (follow.current) positions.delete(positionKey);
+      else positions.set(positionKey, node.scrollTop);
+    };
+  }, [positions, positionKey]);
   const navigation = useMessageNavigation({ threadId: stream.threadId, hostId: stream.hostId, recent, scroller, content, follow });
   const turns = navigation.turns;
   const [openedAt] = useState(() => Date.now() / 1000);
@@ -338,17 +361,31 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
       setEditStatus('locked');
       return;
     }
+    const id = crypto.randomUUID();
+    const input = edit.prompt.input(editText, spans);
     editSubmitting.current = true;
     setEditError(undefined);
     setEditStatus('pending');
     try {
       await runMessageEdit(async current => {
-        const { turn } = await replaceLatestMessage(stream.threadId, edit.turnId, edit.prompt.input(editText, spans), stream.hostId, current);
-        if (current()) stream.acknowledge(turn);
+        try {
+          const { turn } = await replaceLatestMessage(stream.threadId, edit.turnId, input, stream.hostId, current, id,
+            () => { stream.editingTurnId = edit.turnId; },
+            () => {
+              stream.editingTurnId = undefined;
+              setEdit(undefined);
+              pendingMessages.add(positionKey, { id, input, startedAt: Date.now() / 1000,
+                afterTurnId: recent.at(-2)?.id });
+            });
+          pendingMessages.accept(positionKey, id, turn.id);
+          if (current()) stream.acknowledge(turn);
+        } finally { stream.editingTurnId = undefined; }
       });
       setEditStatus('idle');
       setEdit(undefined);
     } catch (error) {
+      pendingMessages.remove(positionKey, id);
+      setEdit(edit);
       setEditError(error instanceof Error ? error.message : String(error));
       setEditStatus(error instanceof MessageEditStopped ? 'locked' : 'idle');
     } finally { editSubmitting.current = false; }
@@ -374,7 +411,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
     if (acknowledged.current === key) return;
     const acknowledge = () => {
       const node = scroller.current;
-      if (document.hidden || !document.hasFocus() || !node?.getClientRects().length ||
+      if (document.hidden || !document.hasFocus() || !node?.getClientRects().length || node.closest('[data-document="true"]') ||
           node.scrollHeight - node.scrollTop - node.clientHeight > 12 || acknowledged.current === key) return;
       acknowledged.current = key;
       // Reaching the latest page also reads earlier unread turns outside it.

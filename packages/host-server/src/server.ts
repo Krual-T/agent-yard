@@ -1,3 +1,4 @@
+import { createNetwork } from './infrastructure/network.ts';
 import { createServer as createInstanceLock } from 'node:net';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -142,10 +143,11 @@ async function createServices(options: Options, getServer: () => import('node:ht
   let sourceHtml: string;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
+  const network = createNetwork(dataDir);
   const feishuConfiguration = options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment();
   const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
-    fetch: options.feishuFetch });
-  const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch });
+    fetch: options.feishuFetch ?? network.route('feishu') });
+  const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch ?? network.route('codeup') });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
   // Opening Chromium remains lazy and requires an explicit independent binary.
   const iabOptions = process.env.YARD_BROWSER_EXECUTABLE ? {
@@ -482,7 +484,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   }
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
-    fetch: options.notificationFetch, intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
+    fetch: options.notificationFetch ?? network.route('push'), intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
     .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
   control.on('message', message => observeBackend('local', message));
   // A daemon request is broadcast to every page subscribed to its thread.
@@ -496,7 +498,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const services = {
     publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
     mime, sandboxHtml, notifications, documentOrigin, feishu,
-    codeup, files, httpRequests, options, snapshotBody,
+    network, codeup, files, httpRequests, options, snapshotBody,
     snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
     clients, serverVersion, automations, catalog, chromeClients,
     fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
@@ -530,6 +532,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close()]);
       await automations.close();
       await notifications.close();
+      await network.close();
       await iab?.close(); await windowsChrome?.close();
       chromeClients.close();
       files.close();

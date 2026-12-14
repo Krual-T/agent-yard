@@ -21,7 +21,7 @@ import type { HostServices } from '../../server.ts';
 type Dependencies = Pick<HostServices,
   'dataDir' | 'publicOrigin' | 'embeddingOrigins' | 'port' | 'documentHost' | 'feishuConfiguration' |
   'mime' | 'sandboxHtml' | 'notifications' | 'documentOrigin' | 'feishu' |
-  'codeup' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
+  'network' | 'codeup' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
   'snapshotTag' | 'acceptsGzip' | 'compressedSnapshot' | 'control' | 'workspace' |
   'clients' | 'serverVersion' | 'automations' | 'catalog' | 'chromeClients' |
   'fileConnections' | 'configurationSnapshot' | 'unsupported' | 'sourceStyle' | 'compressedSourceStyle' |
@@ -32,7 +32,7 @@ type Dependencies = Pick<HostServices,
 export function createHttpServer({
   dataDir, publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
   mime, sandboxHtml, notifications, documentOrigin, feishu,
-  codeup, files, httpRequests, options, snapshotBody,
+  network, codeup, files, httpRequests, options, snapshotBody,
   snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
   clients, serverVersion, automations, catalog, chromeClients,
   fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
@@ -89,10 +89,12 @@ export function createHttpServer({
       let path = decodeURIComponent(url.pathname);
       const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
       if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
-      if (path === '/api/yard/update-proxy') {
+      if (path === '/api/yard/update-proxy' || path === '/api/yard/network') {
+        const services = path === '/api/yard/network';
+        response.setHeader('Cache-Control', 'no-store');
         response.setHeader('Content-Type',mime['.json']);
         if (request.method === 'GET') {
-          response.end(JSON.stringify({setting:readProxy(),windowsHost}));
+          response.end(JSON.stringify(services ? network.read() : {setting:readProxy(),windowsHost}));
           return;
         }
         if (request.method !== 'POST' || !allowed(request,true) || !request.headers['content-type']?.startsWith('application/json')) {
@@ -103,6 +105,12 @@ export function createHttpServer({
           for await (const chunk of request) {
             body += chunk;
             if (Buffer.byteLength(body) > 4096) throw Error('Request too large.');
+          }
+          if (services) {
+            try { network.save(JSON.parse(body)); }
+            catch { response.writeHead(400).end(JSON.stringify({error:'Cannot save network settings.'})); return; }
+            response.end(JSON.stringify(network.read()));
+            return;
           }
           const {action,setting} = JSON.parse(body);
           const proxy = parseProxy(setting);
