@@ -116,7 +116,7 @@ export function createHttpServer({
           const proxy = parseProxy(setting);
           if (action === 'test') {
             const feed = source();
-            const info = await manifest(feed.startsWith('https://') ? feed : github,proxy);
+            const info = await manifest(feed.startsWith('https://') ? feed : github,proxy,network.route('updates'));
             response.end(JSON.stringify({version:info.version}));
           } else if (action === 'save') {
             saveProxy(proxy);
@@ -130,7 +130,7 @@ export function createHttpServer({
       if (path === '/api/yard/version' && request.method === 'GET') {
         const info = await readFile(join(projectRoot, '.local/version.json'));
         response.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
-        const result = await checkUpdates(url.searchParams.has('refresh'));
+        const result = await checkUpdates(url.searchParams.has('refresh'),network.route('updates'));
         response.end(JSON.stringify({...JSON.parse(info.toString()),...result}));
         return;
       }
