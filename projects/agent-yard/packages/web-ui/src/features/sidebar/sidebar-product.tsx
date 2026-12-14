@@ -26,7 +26,8 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
         event.preventDefault();
         navigate(route);
       }}>
-      {current && Icon === House ? <svg className="yard-home-filled" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {Icon === House ? <svg className="yard-home" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"
+        fill={current ? 'currentColor' : 'none'} stroke={current ? 'none' : 'currentColor'} strokeWidth={1.7} strokeLinejoin="round">
         <path d="M2 10.2a2 2 0 0 1 .7-1.52l8-6.85a2 2 0 0 1 2.6 0l8 6.85a2 2 0 0 1 .7 1.52V19a3 3 0 0 1-3 3h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8H5a3 3 0 0 1-3-3Z" />
       </svg> : current && Icon === CalendarClock ? <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M4 3h3V1h2v2h6V1h2v2h2q3 0 3 3v4a8 8 0 0 0-12 12H5q-3 0-3-3V6q0-3 2-3Z" />

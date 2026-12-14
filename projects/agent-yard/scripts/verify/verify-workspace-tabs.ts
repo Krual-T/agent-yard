@@ -73,11 +73,12 @@ try {
   await rail.locator('.yard-feishu-avatar-button').waitFor();
   const quota = rail.locator('.yard-source-profile-trigger');
   await rail.locator('[title*="66% remaining"]').waitFor();
-  const home = rail.locator('a[aria-current] .yard-home-filled path');
+  const home = rail.locator('a[aria-current] .yard-home path');
   assert.deepEqual(await home.evaluate(path => {
     const shape = path as SVGPathElement;
     return [6, 12, 18].map(x => shape.isPointInFill(new DOMPoint(x, 18)));
   }), [true, false, true]);
+  const homeShape = await home.getAttribute('d');
   await page.screenshot({ path: join(output, 'home.png'), clip: { x: 0, y: 0, width: 340, height: 130 } });
   assert.equal(await page.locator('.yard-source-main').evaluate(node => getComputedStyle(node, '::before').backdropFilter), 'blur(7px)');
   await capture('chat');
@@ -140,6 +141,14 @@ try {
   await page.locator('.yard-rail a[aria-label="Scheduled"]').click();
   await page.locator('.yard-source-tool-workspace').waitFor();
   await page.locator('.yard-source-tool-workspace h1').first().waitFor();
+  const outline = rail.locator('a:not([aria-current]) .yard-home path');
+  assert.equal(await outline.getAttribute('d'), homeShape);
+  assert.deepEqual(await outline.evaluate(node => {
+    const shape = node as SVGPathElement;
+    return [getComputedStyle(shape).fill, shape.isPointInStroke(new DOMPoint(12, 22)), shape.isPointInStroke(new DOMPoint(6, 22))];
+  }), ['none', false, true]);
+  await page.screenshot({ path: join(output, 'outline.png'), clip: { x: 0, y: 42, width: 48, height: 44 } });
+  checks.push('Both home states share the same path with an open doorway');
   await capture('module');
   assert.equal(await page.locator('.yard-source-nav').isVisible(),false);
   await page.locator('.yard-rail a[aria-label="Agent Yard"]').click();
