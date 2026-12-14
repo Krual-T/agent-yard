@@ -6,13 +6,14 @@ import type { sidebarPreferences } from './sidebar-preferences.ts';
 import { ToolMenu, ToolMenuItem, ToolSubmenu } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 
-export function SidebarOptions({ kind, preferences, change, create }: {
-  kind: 'project' | 'connection' | 'chat';
+export function SidebarOptions({ kind, preferences, change, chooseProjects, create }: {
+  chooseProjects?(): void; kind: 'project' | 'connection' | 'chat';
   preferences: ReturnType<typeof sidebarPreferences>; change(key: string, value: unknown): void; create?(): void;
 }) {
   const label = (kind === 'project' ? 'Project' : kind === 'connection' ? 'Connection' : 'Chat') + ' sidebar options';
   return <ToolMenu label={label} align="end" deferContent className="yard-source-project-actions"
       triggerButton={<button type="button" className="yard-sidebar-heading-action" aria-label={label} title={label}><WorkspaceIcon name="more" /></button>}>
+      {chooseProjects && <ToolMenuItem onSelect={chooseProjects}><Check size={15} />Choose visible projects…</ToolMenuItem>}
       <ToolSubmenu label="Organize sidebar" icon={<List size={15} />}>
         {([['project', 'By project'], ['connection', 'By connection'], ['list', 'In one list']] as const).map(([value, label]) =>
           <ToolMenuItem key={value} onSelect={() => change('sidebar-organize-mode-v1', value)}>{label}{preferences.organize === value && <Check size={14} />}</ToolMenuItem>)}

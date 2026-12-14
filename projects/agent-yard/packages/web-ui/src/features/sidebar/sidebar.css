@@ -51,3 +51,15 @@
   .yard-source-thread-group:hover .yard-sidebar-thread-title[data-overflow="true"] > span { animation: yard-sidebar-title-scroll 7s linear infinite alternate; }
 }
 [data-reduced-motion="true"] .yard-sidebar-thread-title > span { animation: none !important; }
+
+.yard-source-nav h2 > button.yard-visibility-done { width: auto; padding: 3px 6px; color: var(--color-text-primary); }
+.yard-project-choice { display: flex; align-items: center; gap: 8px; padding: 0 8px; min-height: 32px; border-radius: 8px; cursor: pointer; }
+.yard-project-choice input { flex: none; width: 15px; height: 15px; cursor: pointer; }
+.yard-project-choice > span[dir], .yard-project-choice small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yard-project-choice small { margin-inline-start: auto; max-width: 43%; color: var(--color-text-tertiary); }
+@media (prefers-reduced-motion: no-preference) {
+  .yard-project-choice > span { animation: yard-project-shift 160ms ease-out; }
+  .yard-project-choice input { animation: yard-project-check 160ms ease-out; }
+}
+@keyframes yard-project-shift { from { transform: translateX(-23px); } }
+@keyframes yard-project-check { from { opacity: 0; } }

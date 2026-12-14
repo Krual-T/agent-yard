@@ -5,7 +5,7 @@ import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { BrowserSidebarSections } from '../../packages/web-ui/src/platform/browser-sidebar-sections.ts';
 import { createBackendSidebarState } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
 import { sidebarActivity, startupSidebar, visibleSidebarThreads } from '@agent-yard/agent-core';
-import { projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-preferences.ts';
+import { hiddenProjectsKey, projectVisibility, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-preferences.ts';
 import { loadSidebarSectionThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-section-threads.ts';
 import { createFakeCodex, fixtureThread } from '../helpers/fake-codex.ts';
 import type { ThreadSummary } from '@agent-yard/protocol';
@@ -123,4 +123,25 @@ test('off-page section metadata uses filtered list pages, excludes ephemeral row
   assert.equal(calls.length, 2);
   assert.ok(calls.every(params => params.sectionId === 'section' && params.archived === false && params.useStateDbOnly === true));
   assert.equal(calls[1]?.cursor, 'next');
+});
+
+test('remote project chats follow Projects in Recents and host-scoped visibility, including cwd matches', () => {
+  const hostId = 'remote:fixture';
+  const projects = [{ hostId, id: 'shared', remotePath: '/projects/app' }];
+  const data = startupSidebar([
+    { id: 'native', projectId: 'shared' }, { id: 'child', cwd: '/projects/app/src' },
+    { id: 'other', cwd: '/projects/app2' },
+  ], { 'remote-projects': projects }, {}, hostId);
+  const rows = data.threads.map(row => ({ ...row, hostId }));
+  const recent = (atoms: Record<string, unknown>) => rows.filter(projectVisibility(atoms, projects).inRecents).map(row => row.id);
+  assert.equal(recent({}).length, 3);
+  for (const mode of ['project', 'list', 'connection']) {
+    assert.deepEqual(recent({ 'sidebar-keep-projects-in-recent-v1': false, 'sidebar-organize-mode-v1': mode }), ['other']);
+  }
+  const hidden = projectVisibility({ [hiddenProjectsKey]: ['/remote%3Afixture/shared'] }, projects);
+  assert.equal(hidden.visible(hostId, 'shared'), false);
+  assert.equal(hidden.visible('local', 'shared'), true);
+  assert.deepEqual(rows.filter(hidden.inRecents).map(row => row.id), ['other']);
+  const pinned = projectVisibility({}, [{ hostId, id: 'shared', pinned: true }]);
+  assert.deepEqual(rows.filter(pinned.inRecents).map(row => row.id), ['other']);
 });
