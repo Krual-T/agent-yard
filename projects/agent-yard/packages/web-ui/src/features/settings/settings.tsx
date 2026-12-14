@@ -193,19 +193,54 @@ function GeneralSettings({ hostId }: { hostId: string }) {
   </>;
 }
 
+function ThemeSample({ theme }: { theme: ThemeVariant }) {
+  const palette = themePalette(theme, usePreference<Partial<ThemePalette> | null>(themeSetting(theme), null));
+  return <span className="yard-sample" style={{ background: palette.background, color: palette.foreground }}>
+    <span><i /><i /><i /></span>
+    <span><b style={{ background: palette.accent }} /><i /><i /><i />
+      <em><b style={{ background: palette.accent }} /></em></span>
+  </span>;
+}
+
 function AppearanceSettings() {
-  return <PageSection title="Appearance">
-    <PreferenceRow label="Theme" setting="appearanceTheme" fallback="system" options={[
-      ['system', 'System'], ['light', 'Light'], ['dark', 'Dark'],
-    ]} />
+  const mode = usePreference<string>('appearanceTheme', 'system');
+  const motion = usePreference<string>('reduced-motion-preference', 'system');
+  const [error, setError] = useState('');
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  React.useEffect(() => {
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const sync = () => setDark(system.matches);
+    system.addEventListener('change', sync);
+    return () => system.removeEventListener('change', sync);
+  }, []);
+  const active = mode === 'system' ? dark ? 'dark' : 'light' : mode === 'dark' ? 'dark' : 'light';
+  async function select(key: string, next: string) {
+    setError('');
+    try { await writePreference(key, next); } catch (cause) { setError(failureText(cause)); }
+  }
+  return <section className="yard-appearance">
+    <div className="yard-modes" role="group" aria-label="Theme">
+      {(['light','dark','system'] as const).map(choice =>
+        <button key={choice} type="button" aria-pressed={mode === choice}
+          onClick={() => void select('appearanceTheme', choice)}>
+          <span aria-hidden="true" className="yard-window">
+            {choice !== 'dark' && <ThemeSample theme="light" />}
+            {choice !== 'light' && <ThemeSample theme="dark" />}
+          </span>
+          <span>{choice === 'system' ? 'System' : choice === 'dark' ? 'Dark' : 'Light'}</span>
+        </button>)}
+    </div>
+    <PageError error={error} />
+    <ThemeEditor key={active} theme={active} />
     <FontLibrary />
-    <div className="yard-theme-palettes"><ThemeEditor theme="light" /><ThemeEditor theme="dark" /></div>
-    <PreferenceRow label="UI font size" setting="sansFontSize" fallback={14} numeric={{ min: 11, max: 24 }} />
-    <PreferenceRow label="Code font size" setting="codeFontSize" fallback={12} numeric={{ min: 10, max: 24 }} />
-    <PreferenceRow label="Reduce motion" setting="reduced-motion-preference" fallback="system" options={[
-      ['system', 'Follow system'], ['on', 'Reduce motion'], ['off', 'Off'],
-    ]} />
-  </PageSection>;
+    <div className="yard-motion">Reduce motion
+      <div role="group" aria-label="Reduce motion">
+        {([['system','System'],['on','On'],['off','Off']] as const).map(([key,name]) =>
+          <button key={key} type="button" aria-pressed={motion === key}
+            onClick={() => void select('reduced-motion-preference', key)}>{name}</button>)}
+      </div>
+    </div>
+  </section>;
 }
 
 function ThemeEditor({ theme }: { theme: ThemeVariant }) {
@@ -221,24 +256,26 @@ function ThemeEditor({ theme }: { theme: ThemeVariant }) {
   }
   const fonts = [['uiFontFamily', 'UI font'], ['codeFontFamily', 'Code font']] as const;
   return <fieldset className="yard-theme-palette" aria-label={title} disabled={busy}>
-    <legend>{title}</legend>
-    <div className="yard-theme-preview" style={{ backgroundColor: value.background, color: value.foreground,
-      fontFamily: value.uiFontFamily || 'var(--font-sans-default)' }}>
-      <span style={{ color: value.accent }}>Aa</span> Codex
-      <code style={{ fontFamily: value.codeFontFamily || 'var(--font-mono-default)' }}>code</code>
+    <div className="yard-palette-title"><strong>{title}</strong>
+      <button type="button" aria-label={'Reset ' + title} disabled={Object.keys(value).every(key =>
+        value[key as keyof ThemePalette] === defaultTheme[theme][key as keyof ThemePalette])}
+        onClick={() => void save(null)}>Reset</button>
     </div>
-    {([['accent', 'Accent'], ['background', 'Background'], ['foreground', 'Foreground']] as const).map(([key, label]) =>
-      <label key={key}>{label}<span><input aria-label={title + ' ' + label} type="color" value={value[key]}
-        onChange={event => void save({ ...value, [key]: event.currentTarget.value })} /><code>{value[key].toUpperCase()}</code></span></label>)}
+    <div className="yard-swatches">
+      {([['accent', 'Accent'], ['background', 'Background'], ['foreground', 'Text']] as const).map(([key, label]) =>
+        <label key={key}><input aria-label={title + ' ' + label} type="color" value={value[key]}
+          onChange={event => void save({ ...value, [key]: event.currentTarget.value })} />
+          <span>{label}<small>{value[key].toUpperCase()}</small></span></label>)}
+    </div>
     {fonts.map(([key, label]) => <div className="yard-font-row" key={key}>{label}
       <FontPicker code={key === 'codeFontFamily'} label={title + ' ' + label} value={value[key]} save={raw => {
         const font = fontFamilyValue(raw);
         if (raw && !font) { setError('Enter one or more font family names.'); return; }
         if (font !== value[key]) void save({ ...value, [key]: font });
       }} />
+      <PreferenceRow label={label + ' size'} setting={key === 'uiFontFamily' ? 'sansFontSize' : 'codeFontSize'}
+        fallback={key === 'uiFontFamily' ? 14 : 12} numeric={{ min: key === 'uiFontFamily' ? 11 : 10, max: 24 }} />
     </div>)}
-    <button type="button" disabled={Object.keys(value).every(key => value[key as keyof ThemePalette] === defaultTheme[theme][key as keyof ThemePalette])}
-      onClick={() => void save(null)}>Reset {title.toLowerCase()}</button>
     <PageError error={error} />
   </fieldset>;
 }
@@ -396,7 +433,7 @@ export default function SettingsPage({ route, navigate, projects, hosts }: Works
   const section = route.split(/[?#]/)[0]!.split('/')[2] || 'general-settings';
   const title = groups.flatMap(group => group.tabs).find(([id]) => id === section)?.[1] ?? 'Settings';
   const [hostId, setHostId] = useState('local'), [projectId, setProjectId] = useState('');
-  const instanceSettings = section === 'network' || section === 'feishu' || section === 'codeup';
+  const instanceSettings = section === 'appearance' || section === 'network' || section === 'feishu' || section === 'codeup';
   const project = !instanceSettings ? projects.find(project => project.id === projectId && project.hostId === hostId) : undefined;
   const readRoot = useCallback(async () => project ? (await import('../../platform/host.ts')).projectRoot(project.id, project.hostId) : undefined, [project?.id, project?.hostId]);
   const root = usePageData(readRoot);

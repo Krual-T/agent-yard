@@ -115,11 +115,15 @@ try {
   assert.equal(await address.inputValue(),'http://127.0.0.1:1');
   checks.push('Update proxy rejects invalid input and restores saved settings');
   await settings.getByRole('link', { name: 'Appearance', exact: true }).click();
-  await content.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('dark');
+  const appearance = content.locator('.yard-appearance');
+  await appearance.getByRole('button', { name: 'Light', exact: true }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await appearance.screenshot({ path: join(output, 'light.png') });
+  await appearance.getByRole('button', { name: 'Dark', exact: true }).click();
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   await content.getByRole('spinbutton', { name: 'UI font size', exact: true }).fill('16');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-ui-size') === '16px');
-  await content.getByRole('combobox', { name: 'Reduce motion', exact: true }).selectOption('on');
+  await appearance.getByRole('button', {name:'On',exact:true}).click();
   await page.waitForFunction(() => document.documentElement.dataset.reducedMotion === 'true');
   const ui = content.getByLabel('Dark theme UI font', { exact: true });
   const code = content.getByLabel('Dark theme Code font', { exact: true });
@@ -152,6 +156,7 @@ try {
     await remove.click();
     await remove.waitFor({ state: 'detached' });
   }
+  await appearance.screenshot({ path: join(output, 'dark.png') });
   await page.screenshot({ path: join(output, 'appearance-dark.png') });
   checks.push('Appearance changes persist through the existing host and immediately affect the source workspace');
   await settings.getByRole('link', { name: 'Configuration', exact: true }).click();

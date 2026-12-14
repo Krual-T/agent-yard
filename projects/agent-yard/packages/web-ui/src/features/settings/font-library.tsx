@@ -42,15 +42,13 @@ export function FontLibrary() {
     finally { setBusy(false); }
   }
   return <section className="yard-font-library">
-    <header><strong>Font library</strong><UploadFont />
-    </header>
-    <small>TTF, OTF, WOFF or WOFF2 · Up to 32 MiB · Shared across this Yard instance</small>
+    <UploadFont />
     {error && <div role="alert">{error}</div>}
-    <details><summary>Preview and manage fonts ({faces.length})</summary>
+    <details><summary>Font library <small>{new Set(faces.map(face => face.family)).size}</small></summary>
       {faces.map(face => <div key={face.id}>
         <span style={{ fontFamily: '"' + face.family + '"', fontWeight: face.weight, fontStyle: face.style }}>
-          {face.family} · Aa 文字 0123</span>
-        <small>{face.weight} {face.style} {face.mono && '· Mono'}</small>
+          {face.family}</span>
+        <small>{face.weight === 400 ? 'Regular' : face.weight === 700 ? 'Bold' : face.weight} {face.style === 'italic' && 'Italic'}</small>
         {face.builtin ? <small>Built-in</small> :
           <button type="button" disabled={busy} aria-label={'Delete ' + face.family + ' ' + face.weight + ' ' + face.style}
             onClick={() => {
@@ -70,15 +68,23 @@ export function FontPicker({ code, label, value, save }: {
   const current = value.replace(/^"([^"]+)"$/, '$1');
   const faces = useFonts().filter(face => !code || face.mono);
   const families = [...new Set(faces.map(face => face.family))];
-  const local = current && !families.includes(current) ? [current] : [];
+  const [device, setDevice] = React.useState<string[]>([]);
+  const local = [...new Set([current, ...device].filter(name => name && !families.includes(name)))];
   function choose(next: string) {
     dialog.current?.close();
     save(next);
   }
   return <>
     <button type="button" className="yard-font-trigger" aria-label={label} aria-haspopup="dialog"
-      onClick={() => { setQuery(''); dialog.current?.showModal(); }}>
-      <span>{current || 'System default'}</span>
+      onClick={() => { setQuery(''); dialog.current?.showModal();
+        if (!code) {
+          const fonts = [['SF Pro Text','SFProText-Regular'], ['PingFang SC','PingFangSC-Regular']];
+          void Promise.all(fonts.map(async ([name, source]) => {
+            try { await new FontFace('LocalPreview', 'local("' + source + '")').load(); return name; }
+            catch { return ''; }
+          })).then(setDevice);
+        } }}>
+      <span style={{ fontFamily: value || undefined }}>{current || 'System default'}</span>
       <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.5"/></svg>
     </button>
     <dialog ref={dialog} className="yard-font-dialog" aria-label={'Choose ' + label}>
@@ -101,8 +107,8 @@ export function FontPicker({ code, label, value, save }: {
           return options.length > 0 && <React.Fragment key={group}>
             <small>{group}</small>
             {options.map(name => <button type="button" key={name} aria-label={name} aria-pressed={current === name}
-              onClick={() => choose(group === 'On this device' ? value : '"' + name + '"')}>
-              <span style={{ fontFamily: group === 'On this device' ? value : '"' + name + '"' }}>{name}</span>
+              onClick={() => choose(name === current ? value : '"' + name + '"')}>
+              <span style={{ fontFamily: name === current ? value : '"' + name + '"' }}>{name}</span>
               <span aria-hidden="true" style={{ fontFamily: '"' + name + '"' }}>Aa 0123</span>
             </button>)}
           </React.Fragment>;
