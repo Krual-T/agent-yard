@@ -29,7 +29,7 @@ const diagram = 'flowchart LR\n  A[Start] --> B[Finish]';
 const table = '| Name | Count |\n| :--- | ---: |\n| Alpha | 42 |';
 const superscripts = 'HTML exponent: x<sup>2</sup>; caret exponent: y^3^; literal: `z^4^ <sup>5</sup>`.';
 const markdownDocument = '---\ntitle: Metadata fixture\ntags: [one, two]\nauthor:\n  name: Ada\ndescription: "**Rich property**"\nsources:\n  - resource: ./linked.md\n    title: Linked source\n---\n'
-  + '# Preview heading\n\n**Preview bold**\n\n' + superscripts + '\n\n' + table + '\n\n![Local picture](./picture.svg)\n\n```mermaid\n' + diagram + '\n```';
+  + '# Preview heading\n\n**Preview bold**\n\n- [x] Done\n- [ ] Pending\n- Bullet\n\n' + superscripts + '\n\n' + table + '\n\n![Local picture](./picture.svg)\n\n```mermaid\n' + diagram + '\n```';
 await writeFile(join(root, 'report.md'), markdownDocument);
 await writeFile(join(root, 'linked.md'), '# Linked document\n\n[Back](./report.md)');
 await writeFile(join(root, 'example.ts'), 'const answer = 42;\n');
@@ -340,6 +340,29 @@ async function run() {
   await openChat();
   await transcript.getByText('Open Markdown', { exact: true }).click();
   await page.getByText('Preview heading', { exact: true }).waitFor({ timeout: probe ? 1500 : 15_000 }).catch(error => { if (!probe) throw error; });
+  if (!reference && !probe) {
+    const editor = page.locator('.yard-file-editor:visible');
+    await editor.locator('li input[type=checkbox]:checked').waitFor();
+    assert.equal(await editor.locator('li input[type=checkbox]:not(:checked)').count(), 1);
+    assert.equal(await editor.locator('ul li').filter({ hasText: 'Bullet' }).evaluate(el => getComputedStyle(el).listStyleType), 'disc');
+    assert.equal(await page.getByRole('button', { name: 'Toggle file tree' }).getAttribute('aria-pressed'), 'false');
+  }
+  if (!reference && !probe && !narrow) {
+    const splitter = page.getByRole('separator', { name: 'Resize workspace panes', exact: true });
+    const box = await splitter.boundingBox();
+    assert.ok(box);
+    await page.mouse.move(box.x + 4, box.y + 100);
+    await page.mouse.down();
+    for (const distance of [70, 250, 0]) {
+      await page.mouse.move(box.x + 4 - distance, box.y + 100, { steps: 4 });
+      assert.ok(await page.evaluate(() => {
+        const title = document.querySelector('.yard-source-tab .yard-source-chat-title')!.getBoundingClientRect();
+        const actions = document.querySelector('.yard-source-header-actions')!.getBoundingClientRect();
+        return title.width > 0 && title.right <= actions.left;
+      }), 'title stays clear of actions while dragging');
+    }
+    await page.mouse.up();
+  }
   report.markdown = await page.getByText('Preview heading', { exact: true }).count();
   await page.screenshot({ path: join(output, 'markdown.png') });
   if (!probe) {
@@ -450,6 +473,8 @@ async function run() {
       checks.push('Expanding a mobile viewport restores the desktop tree after automatic collapse; shrinking restores the mobile document view');
     }
     const fileRow = fileTree.getByRole('treeitem', { name: 'report.md', exact: true });
+    assert.ok(await fileRow.locator('svg use').evaluate(node =>
+      node.getAttribute('href') === '#file-tree-builtin-markdown' && (node as SVGUseElement).getBBox().width > 0));
     report.fileTree = await fileRow.evaluate(element => {
       const style = getComputedStyle(element), box = element.getBoundingClientRect();
       return { font: style.fontFamily, size: style.fontSize, weight: style.fontWeight, height: box.height,
@@ -633,6 +658,10 @@ async function run() {
     checks.push('Folders with no Markdown have a normal empty state');
   }
   // Return to the transcript before reload because the Files tab now persists.
+  if (narrow && !reference) {
+    await page.getByRole("button", { name: "Close right sidebar", exact: true }).click();
+    await transcript.waitFor();
+  }
   if (await page.getByRole('tab', { name: 'Markdown rendering fixture', exact: true }).isVisible()) {
     await page.getByRole('tab', { name: 'Markdown rendering fixture', exact: true }).click();
   }

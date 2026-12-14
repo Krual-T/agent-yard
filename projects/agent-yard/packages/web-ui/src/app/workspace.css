@@ -46,6 +46,9 @@
 .yard-source-titlebar > button:disabled { opacity: .4; }
 .yard-source-titlebar[data-source-chat]::after { content: ""; position: absolute; inset: 100% 0 auto var(--yard-header-content-left, 0px); height: 1px; background: var(--yard-thread-header-divider, #e4e4e5); }
 .yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 154px; }
+.yard-source-frame:has(.yard-source-sidechat[data-panel-open="true"]) > .yard-source-titlebar:has(.yard-source-tab) {
+  padding-inline-end: max(154px, calc(var(--yard-header-panel, 0px) + 86px));
+}
 .yard-source-tab { display: flex; align-items: center; gap: 2px; min-width: 0; margin-inline-start: max(0px, calc(var(--yard-header-content-left, 0px) - 106px)); padding-inline-start: 14px; }
 .yard-source-tab-project { flex: none; display: grid; place-items: center; width: 28px; height: 28px; pointer-events: auto; }
 .yard-source-chat-title { min-width: 0; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 24px; padding-inline: 6px; border-radius: 10px; text-align: start; font-size: var(--text-base); font-weight: 500; line-height: 24px; pointer-events: auto; }
@@ -1101,7 +1104,8 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-splitter { display: none; position: absolute; z-index: 2; inset-block: 0; inset-inline-start: -1px; width: 16px; cursor: col-resize; touch-action: none; }
 .yard-source-splitter::after { content: ""; display: block; width: 1px; height: 100%; background: linear-gradient(transparent, var(--color-text-tertiary), transparent); opacity: 0; pointer-events: none; }
 .yard-source-splitter:is(:hover, :focus-visible, [data-dragging="true"])::after { opacity: 1; }
-.yard-source-splitter:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+.yard-source-splitter:focus-visible { outline: none; }
+.yard-source-splitter:is(:focus-visible, [data-dragging="true"])::after { background: var(--color-ring); width: 2px; }
 .yard-source-sidechat > .yard-source-terminal { flex: 1; height: auto; margin: 0; border: 0; }
 .yard-source-tool-panel { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .yard-source-tool-panel[hidden], .yard-source-tool-tabs[hidden] { display: none; }

@@ -89,6 +89,9 @@ function decorate(state: EditorState, from: number, to: number, focused: boolean
   syntaxTree(state).iterate({ from, to, enter(reference) {
     const node = reference.node, name = node.name, parent = node.parent;
     if (frontEnd && !frontActive && node.to <= frontEnd) return false;
+    if ((name === 'BulletList' || name === 'OrderedList') && !intersectsSelection(state, node, focused)) {
+      widget(node, true, false, references(doc)); return false;
+    }
     if (name === 'HTMLBlock' && !intersectsSelection(state, node, focused)) { widget(node, true); return false; }
     if (name === 'FencedCode') {
       const info = node.getChild('CodeInfo'), language = info ? state.sliceDoc(info.from, info.to).trim().split(/\s/)[0] : '';

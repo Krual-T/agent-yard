@@ -36,10 +36,13 @@ export function WorkspaceSplitter({ workspace, pane, ratio }: {
     ratio.current ??= typeof saved === 'number' && Number.isFinite(saved)
       ? saved <= 1 ? clampRatio(saved) : toRatio(saved, initial)
       : toRatio(defaultWidth(initial, element.clientHeight), initial);
+    const frame = element.closest<HTMLElement>('.yard-source-frame');
     const sync = (width: number) => {
       available.current = width;
       setMax(maxPaneWidth(width));
-      setSize(fromRatio(ratio.current!, width));
+      const panel = fromRatio(ratio.current!, width);
+      frame?.style.setProperty('--yard-header-panel', width >= 768 ? panel + 'px' : '0px');
+      setSize(panel);
     };
     element.style.setProperty('--yard-pane-ratio', String(ratio.current));
     sync(element.clientWidth);
@@ -47,6 +50,7 @@ export function WorkspaceSplitter({ workspace, pane, ratio }: {
     observer.observe(element);
     return () => {
       observer.disconnect();
+      frame?.style.removeProperty('--yard-header-panel');
       element.style.removeProperty('--yard-pane-ratio');
       if (drag.current) ratio.current = drag.current.ratio;
     };
@@ -55,7 +59,9 @@ export function WorkspaceSplitter({ workspace, pane, ratio }: {
   function resize(width: number, commit: boolean) {
     ratio.current = toRatio(width, available.current);
     workspace.current?.style.setProperty('--yard-pane-ratio', String(ratio.current));
-    setSize(fromRatio(ratio.current, available.current));
+    const panel = fromRatio(ratio.current, available.current);
+    workspace.current?.closest<HTMLElement>('.yard-source-frame')?.style.setProperty('--yard-header-panel', panel + 'px');
+    setSize(panel);
     if (commit) void writeAtom(widthAtom, ratio.current).catch(console.error);
   }
 

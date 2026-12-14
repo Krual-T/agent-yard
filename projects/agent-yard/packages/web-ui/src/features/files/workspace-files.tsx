@@ -46,8 +46,8 @@ function FileTreeSplitter({ width, maximum, resize }: { width: number; maximum: 
     }} />;
 }
 
-export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave }: {
-  root: string; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
+export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave }: {
+  root: string; previewOnly?: boolean; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
   reveal?: number;
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
   registerLeave?(guard: () => boolean | Promise<boolean>): () => void;
@@ -77,7 +77,7 @@ export function WorkspaceFiles({ root, initialQuery = '', hostId, file: controll
     return typeof saved === 'number' && Number.isFinite(saved) ? Math.max(200, saved) : 240;
   });
   const narrow = useSyncExternalStore(subscribeViewport, isNarrowViewport);
-  const treeVisible = treeVisibility ?? (!narrow || !file);
+  const treeVisible = treeVisibility ?? (!file || (!narrow && !previewOnly));
   const maximum = Math.max(200, available * .6), width = Math.min(treeWidth, maximum);
   useLayoutEffect(() => {
     const element = container.current!;

@@ -1,3 +1,5 @@
+import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
+
 export interface NativeTreeItem {
   isDirectory(): boolean;
   isExpanded(): boolean;
@@ -67,11 +69,15 @@ class YardFileTree implements NativeTreeModel {
       [role=treeitem]:focus-visible { outline: 2px solid var(--trees-focus-ring-color-override); outline-offset: -2px; }
       [data-item-section=icon] { display: flex; flex: none; }
       [aria-expanded=true] svg { transform: rotate(90deg); }
+      [aria-expanded] use { transform: rotate(-90deg); transform-origin: center; }
+      [data-icon-sprite] { position: absolute; }
       [data-item-section=content] { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
     `;
     this.root = document.createElement('div');
     this.root.setAttribute('role', 'tree');
-    shadow.append(style, this.root);
+    const sprite = document.createElement('template');
+    sprite.innerHTML = getBuiltInSpriteSheet('complete');
+    shadow.append(style, sprite.content, this.root);
     containerWrapper.replaceChildren(host);
     this.renderRows();
   }
@@ -102,16 +108,12 @@ class YardFileTree implements NativeTreeModel {
       icon.dataset.itemSection = 'icon';
       icon.setAttribute('aria-hidden', 'true');
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('width', '12');
-      svg.setAttribute('height', '12');
-      svg.setAttribute('viewBox', '0 0 12 12');
-      const shape = document.createElementNS(svg.namespaceURI, 'path');
-      shape.setAttribute('d', directory ? 'M4 2.5 7.5 6 4 9.5' : 'M2 1h5l3 3v7H2z M7 1v3h3');
-      shape.setAttribute('stroke', 'currentColor');
-      shape.setAttribute('stroke-linecap', 'round');
-      shape.setAttribute('stroke-linejoin', 'round');
-      shape.setAttribute('fill', 'none');
-      svg.append(shape);
+      const glyph = this.options.icons.resolveIcon(directory ? 'file-tree-icon-chevron' : 'file-tree-icon-file', clean);
+      svg.setAttribute('width', directory ? '12' : '16');
+      svg.setAttribute('height', directory ? '12' : '16');
+      const use = document.createElementNS(svg.namespaceURI, 'use');
+      use.setAttribute('href', '#' + glyph.name);
+      svg.append(use);
       icon.append(svg);
       label.dataset.itemSection = 'content';
       label.textContent = clean.split('/').at(-1) || clean;
@@ -145,5 +147,5 @@ class YardFileTree implements NativeTreeModel {
   private rowFor(path: string) { return this.root?.querySelector<HTMLElement>(`[data-item-path="${CSS.escape(path)}"]`); }
   private isVisible(path: string) { const clean = path.endsWith('/') ? path.slice(0, -1) : path, parts = clean.split('/'); for (let index = 1; index < parts.length; index++) if (!this.expanded.has(parts.slice(0, index).join('/'))) return false; return true; }
 }
-export const icons = { set: 'yard', spriteSheet: '', remap: {} };
+export const icons = createFileTreeIconResolver({ set: 'complete' });
 export const FileTree = YardFileTree;
