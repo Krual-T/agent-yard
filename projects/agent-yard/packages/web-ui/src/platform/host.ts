@@ -343,7 +343,7 @@ export async function stageComposerFile(file: File, hostId = 'local'): Promise<P
     ...(/^audio\//i.test(file.type) || !file.type && /\.(?:wav|mp3|m4a|ogg|oga|flac|aac|opus|webm)$/i.test(file.name) ? { audio: true } : {}) };
 }
 
-export type SubmissionOptions = { turnTrigger?: 'image_edit' | 'send_user_message_async_question' | 'plan_implementation' | 'plan_feedback';
+export type SubmissionOptions = { turnTrigger?: 'resume_interrupted_task' | 'image_edit' | 'send_user_message_async_question' | 'plan_implementation' | 'plan_feedback';
   collaborationMode?: 'default' | 'plan' };
 
 function collaborationMode(mode: 'default' | 'plan', settings: ThreadSettingsResponse) {
@@ -377,7 +377,8 @@ async function requireAudioModel(input: readonly unknown[], threadId: string, ho
 
 async function startTurn(threadId: string, text: string, attachments: readonly PromptAttachment[], hostId = 'local', clientUserMessageId = crypto.randomUUID() as string,
   options?: SubmissionOptions, settings?: ThreadSettingsResponse) {
-  const input = composerInput(text, attachments);
+  const resume = options?.turnTrigger === 'resume_interrupted_task';
+  const input = resume ? [] : composerInput(text, attachments);
   await requireAudioModel(input, threadId, hostId);
   return request<{ turn: TurnSummary }>('turn/start', {
     threadId, clientUserMessageId,
@@ -436,6 +437,7 @@ export async function sendExistingThread(threadId: string, text: string, stillSe
   if (!stillSelected()) throw new Error('The conversation changed before the message was sent.');
   const resumed = await resumeThread(threadId, hostId);
   if (resumed.thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
+  if (options?.turnTrigger === 'resume_interrupted_task' && resumed.thread.status?.type === 'active') throw new Error('This conversation is already running.');
   // Send on the resumed native session, leaving its permissions and model
   // configuration in the daemon. Do not retry a turn whose outcome is unknown.
   return startTurn(threadId, text, attachments, hostId, clientUserMessageId, options, resumed);
