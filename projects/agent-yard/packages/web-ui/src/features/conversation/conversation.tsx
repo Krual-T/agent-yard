@@ -23,7 +23,7 @@ import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { isInputRequest, useTurnRequest } from '../tools/turn-requests.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
-import { turnTimeline } from '@agent-yard/agent-core';
+import { foldTurnPrompts, turnTimeline } from '@agent-yard/agent-core';
 import { conversationScope, pendingMessages, usePendingMessages, withPendingMessages } from '../composer/pending-messages.ts';
 import { useMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
@@ -463,7 +463,10 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
         item.type === 'agentMessage' && !(Array.isArray(item.questions) && item.questions.length) && typeof item.text === 'string' && !!item.text.trim() && !isActivity(item));
       const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;
       const firstPrompt = turn.items.find(item => item.type === 'userMessage');
-      const blocks = turnTimeline(turn.items, active, turn.itemsView !== 'full');
+      const timeline = turnTimeline(turn.items, active, turn.itemsView !== 'full');
+      const expanded = workOpen.get(turn.id);
+      const folded = expanded === undefined ? turn.status === 'completed' && inspectedTurnId !== turn.id : !expanded;
+      const blocks = folded && turn.status !== 'failed' ? foldTurnPrompts(timeline) : timeline;
       const lastAnswer = answers.at(-1);
       const lastActivity = blocks.filter(block => block.kind === 'activity').at(-1);
       const firstActivity = blocks.find(block => block.kind === 'activity');
@@ -483,7 +486,7 @@ export function Transcript({ page, stream, more, branch, openChanges, stop, runM
               interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
               read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
             <TurnActivity stream={stream} turn={turn} range={block}
-              showHeader={block === firstActivity} disclosure={{ expanded: workOpen.get(turn.id),
+              showHeader={block === firstActivity} disclosure={{ expanded,
                 change: expanded => setWorkOpen(previous => new Map(previous).set(turn.id, expanded)) }}
               toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
               pendingRequest={block === lastActivity && !!waiting} subagents={subagents} openSubagent={openSubagent}
