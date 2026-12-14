@@ -1,3 +1,7 @@
+## agent-yard/v0.7.1
+
+- fix(yard): retain active conversation streams across navigation and sync side chat state
+
 ## agent-yard/v0.7.0
 
 - feat(yard): configure and test an update-only proxy for Linux and Windows hosts in WSL
