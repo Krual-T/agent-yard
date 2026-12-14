@@ -13,19 +13,26 @@ export interface SshHost {
 export interface HostPaths { homeDirectory: string; codexHome: string }
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 
-// Some registered hosts install Node/Codex under ~/.nodejs without exporting
+// Some registered hosts install Node/Codex under ~/.nodejs or nvm without exporting
 // that bin directory to noninteractive login shells. Keep PATH authoritative;
 // only accept an unambiguous existing installation when codex is absent.
 export const codexProxyEnvironment = [
   'PATH="${CODEX_INSTALL_DIR:-$HOME/.local/bin}:$PATH"; export PATH',
   'if ! command -v codex >/dev/null 2>&1; then',
-  '  codex_proxy_bin=""',
-  '  for codex_proxy_candidate in "$HOME"/.nodejs/*/bin; do',
-  '    if [ -x "$codex_proxy_candidate/codex" ] && [ -x "$codex_proxy_candidate/node" ]; then',
-  '      if [ -n "$codex_proxy_bin" ]; then printf "%s\\n" "多个 ~/.nodejs Codex 安装；请通过 PATH 或 CODEX_INSTALL_DIR 选择版本" >&2; exit 127; fi',
-  '      codex_proxy_bin="$codex_proxy_candidate"',
-  '    fi',
+  '  codex_proxy_bin="" multiple="" preferred="" ambiguous="" default=""',
+  '  nvm_root="${NVM_DIR:-$HOME/.nvm}"',
+  '  if [ -r "$nvm_root/alias/default" ]; then IFS= read -r default < "$nvm_root/alias/default" || :; fi',
+  '  default=${default#v}',
+  '  for bin in "$HOME"/.nodejs/*/bin "$nvm_root"/versions/node/*/bin; do',
+  '    [ -x "$bin/codex" ] && [ -x "$bin/node" ] || continue',
+  '    if [ -n "$codex_proxy_bin" ]; then multiple=yes; fi',
+  '    codex_proxy_bin="$bin"',
+  '    case "$bin" in "$nvm_root"/versions/node/v"$default"/bin|"$nvm_root"/versions/node/v"$default".*/bin)',
+  '      if [ -n "$preferred" ]; then ambiguous=yes; fi',
+  '      preferred="$bin";; esac',
   '  done',
+  '  if [ -n "$preferred" ] && [ -z "$ambiguous" ]; then codex_proxy_bin="$preferred"',
+  '  elif [ -n "$multiple" ]; then printf "%s\\n" "多个 Codex 安装；请通过 PATH 或 CODEX_INSTALL_DIR 选择版本" >&2; exit 127; fi',
   '  if [ -n "$codex_proxy_bin" ]; then PATH="$codex_proxy_bin:$PATH"; export PATH; fi',
   'fi',
   'command -v codex >/dev/null 2>&1 || { printf "%s\\n" "未找到已有 Codex CLI，请检查远端 PATH 或 CODEX_INSTALL_DIR" >&2; exit 127; }',
