@@ -62,7 +62,7 @@ export class HostClient {
     });
   }
 
-  fetch<T = any>(endpoint: string, params: Record<string, unknown>, hostId = 'local') {
+  fetch<T = any>(endpoint: string, params: Record<string, unknown>, hostId = typeof params.hostId === 'string' ? params.hostId : 'local') {
     const requestId = this.id();
     return new Promise<T>((resolve, reject) => {
       const timer = this.transport.setTimeout?.(() => this.fail(this.fetchPending, requestId, new HostRequestError('The host did not respond.', params.operation === 'create')), this.timeoutMs);

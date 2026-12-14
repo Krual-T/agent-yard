@@ -1,3 +1,7 @@
+## agent-yard/v0.7.2
+
+- fix(yard): preserve remote host when fetching sidebar projects
+
 ## agent-yard/v0.7.1
 
 - fix(yard): retain active conversation streams across navigation and sync side chat state

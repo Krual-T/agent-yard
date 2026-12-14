@@ -43,3 +43,16 @@ test('HostClient keeps shared object snapshots and closes pending requests', asy
   client.close();
   await assert.rejects(pending, /connection closed/i);
 });
+
+test('sidebar project fetch routes the envelope and body to the project owner', async () => {
+  const transport = new MockTransport(), client = new HostClient(transport);
+  for (const pinned of [true, false]) {
+    const params = { hostId: 'fayu-dev-tsk', projectId: 'datgs', operation: 'pin', pinned };
+    const pending = client.fetch('source-sidebar-project', params);
+    const sent = transport.sent.at(-1)!;
+    transport.receive({ type: 'fetch-response', requestId: sent.requestId, responseType: 'success', body: {} });
+    await pending;
+    assert.deepEqual(JSON.parse(String(sent.body)), params);
+    assert.equal(sent.hostId, params.hostId);
+  }
+});
