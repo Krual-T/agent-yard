@@ -503,7 +503,15 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const timeline = turnTimeline(turn.items, active, turn.itemsView !== 'full');
       const expanded = workOpen.get(turn.id);
       const folded = expanded === undefined ? turn.status === 'completed' && inspectedTurnId !== turn.id : !expanded;
-      const blocks = folded && turn.status !== 'failed' ? foldTurnPrompts(timeline) : timeline;
+      const collapsed = turn.status === 'failed' ? timeline : foldTurnPrompts(timeline);
+      const foldedPrompts = timeline.length - collapsed.length;
+      const blocks = folded ? collapsed : timeline;
+      // Consecutive prompts can be the only contents of Work in a full turn.
+      if (foldedPrompts && !blocks.some(block => block.kind === 'activity')) {
+        const first = blocks.findIndex(block => block.kind === 'prompt');
+        blocks.splice(first + 1, 0, { kind: 'activity', key: 'work:' + firstPrompt!.id,
+          after: firstPrompt!.id, before: blocks[first + 1]?.key });
+      }
       const lastAnswer = answers.at(-1);
       const lastActivity = blocks.filter(block => block.kind === 'activity').at(-1);
       const firstActivity = blocks.find(block => block.kind === 'activity');
@@ -523,7 +531,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
               interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
               read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
             <TurnActivity stream={stream} turn={turn} range={block}
-              showHeader={block === firstActivity} disclosure={{ expanded,
+              foldedPrompts={foldedPrompts} showHeader={block === firstActivity} disclosure={{ expanded,
                 change: expanded => setWorkOpen(previous => new Map(previous).set(turn.id, expanded)) }}
               toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
               pendingRequest={block === lastActivity && !!waiting} subagents={subagents} openSubagent={openSubagent}

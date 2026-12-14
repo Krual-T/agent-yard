@@ -24,7 +24,7 @@ import { ConversationImages } from '../conversation/conversation-images.tsx';
 import { activityRange } from '@agent-yard/agent-core';
 import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 
-function activityLabel(turn: TurnSummary) {
+function activityLabel(turn: TurnSummary, foldedPrompts: number) {
   const stopped = turn.status === 'interrupted';
   if (typeof turn.durationMs === 'number' && Number.isFinite(turn.durationMs) && (turn.durationMs > 0 || stopped)) {
     const seconds = Math.max(stopped ? 0 : 1, Math.round(turn.durationMs / 1000));
@@ -33,7 +33,10 @@ function activityLabel(turn: TurnSummary) {
       (minutes ? minutes + 'm' + (seconds % 60 ? ' ' + seconds % 60 + 's' : '') : seconds + 's');
   }
   if (stopped) return 'You stopped';
-  const messages = turn.items.filter(isActivity).filter(item => item.type === 'agentMessage').length;
+  const messages = foldedPrompts + turn.items.filter(item => isActivity(item) &&
+    !['reasoning', 'imageGeneration', 'plan', 'modelRerouted'].includes(item.type) &&
+    !(item.type === 'automaticApprovalReview' && item.status === 'approved')).length;
+  if (!messages) return 'Work';
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
 }
 
@@ -501,11 +504,11 @@ function useWorkTransition(open: boolean, manual: boolean, persistent: boolean) 
   return { body, visible: open || (!persistent && closing), beginClose: () => setClosing(true) };
 }
 
-export function TurnActivity({ stream, turn, range, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
+export function TurnActivity({ stream, turn, range, disclosure, foldedPrompts = 0, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
   subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
   range?: { after?: string; before?: string };
-  disclosure?: { expanded?: boolean; change(expanded: boolean): void }; showHeader?: boolean;
+  disclosure?: { expanded?: boolean; change(expanded: boolean): void }; foldedPrompts?: number; showHeader?: boolean;
   waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
 }) {
   const { threadId } = stream;
@@ -643,7 +646,7 @@ export function TurnActivity({ stream, turn, range, disclosure, showHeader = tru
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
   const label = ongoing ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
-    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn);
+    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn, foldedPrompts);
   const header = thinking && !turn.retryMessage ? null
     : failed || stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
     : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
