@@ -1,3 +1,7 @@
+## agent-yard/v0.13.2
+
+- fix(yard): share the open-door home silhouette across rail states
+
 ## agent-yard/v0.13.1
 
 - fix(yard): open explorer files in the workspace strip and reveal overflowing tabs
