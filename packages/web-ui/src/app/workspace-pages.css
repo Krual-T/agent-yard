@@ -385,3 +385,12 @@ dialog.yard-font-dialog { margin:auto; padding:16px; width:min(400px,94vw); max-
   .yard-appearance .yard-motion button { padding-inline:8px; }
   .yard-motion { flex-wrap:wrap; gap:8px; }
 }
+.yard-stack-preview { font-size:18px; line-height:1.5; text-align:center; background:#8881; padding:14px 6px; border-radius:10px; }
+.yard-font-stack { overflow:auto; max-height:26dvh; flex-shrink:0; }
+.yard-font-stack > div { display:grid; grid-template-columns:32px minmax(0,1fr) repeat(3,32px); align-items:center; padding:3px 0; border-radius:7px; font-size:14px; }
+.yard-font-stack > div[data-dragging=true] { background:color-mix(in srgb,var(--app-color-text-accent) 12%,transparent); }
+.yard-font-stack > div > span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.yard-stack-grip { touch-action:none; user-select:none; cursor:grab; text-align:center; color:var(--color-text-secondary); font-size:19px; line-height:34px; }
+.yard-font-dialog .yard-font-stack button { padding:0; font-size:16px; border:none; background:none; }
+.yard-font-dialog footer button.yard-page-primary:first-of-type { background:none; color:inherit; }
+.yard-font-dialog footer button.yard-page-primary:last-of-type { padding-inline:22px; }

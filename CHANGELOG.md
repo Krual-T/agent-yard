@@ -1,3 +1,7 @@
+## agent-yard/v0.14.0
+
+- feat(yard): compose and reorder UI and code font fallbacks with live preview
+
 ## agent-yard/v0.13.3
 
 - fix(yard): separate workspace controls and move chat actions to the active tab menu

@@ -131,10 +131,18 @@ try {
   const pick = (name: string) => picker.getByRole('button', {name, exact:true}).click();
   await ui.click();
   await pick('Inter');
+  await pick('JetBrains Mono');
+  const handles = picker.locator('.yard-stack-grip');
+  await handles.first().dragTo(handles.last());
+  assert.match(await picker.locator('.yard-font-stack > div').first().innerText(), /JetBrains Mono/);
+  await pick('Move up Inter');
+  await pick('Apply');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-ui-family').includes('Inter'));
   await code.click();
-  assert.equal(await picker.getByRole('button',{name:'Inter',exact:true}).count(), 0);
+
   await pick('JetBrains Mono');
+  await pick('Inter');
+  await pick('Apply');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-code-family').includes('JetBrains Mono'));
   for (const name of ['Inter', 'JetBrains Mono']) {
     assert.ok(await page.evaluate(async family => (await document.fonts.load('14px "' + family + '"')).length, name));
@@ -147,9 +155,11 @@ try {
     await picker.getByRole('button',{name:'DejaVu Sans'}).waitFor();
     await picker.screenshot({path: join(output,'font-picker.png')});
     await pick('DejaVu Sans');
+    await pick('Apply');
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-ui-family').includes('DejaVu Sans'));
     await ui.click();
-    await pick('Inter');
+    await pick('Remove DejaVu Sans');
+    await pick('Apply');
     await content.locator('.yard-font-library summary').click();
     const remove = content.locator('.yard-font-library details button').first();
     page.once('dialog', dialog => void dialog.accept());
@@ -242,6 +252,12 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.reducedMotion === 'true');
   assert.equal(await content.getByRole('spinbutton', { name: 'UI font size', exact: true }).inputValue(), '16');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-code-family').includes('JetBrains Mono'));
+  assert.equal(await ui.getAttribute('title'), 'Inter → JetBrains Mono');
+  assert.equal(await code.getAttribute('title'), 'JetBrains Mono → Inter');
+  await ui.click();
+  await pick('Remove Inter');
+  await pick('Close');
+  assert.equal(await ui.getAttribute('title'), 'Inter → JetBrains Mono');
   checks.push('A direct settings reload starts the source renderer and restores saved preferences');
   await page.setViewportSize({ width: 430, height: 932 });
   await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
