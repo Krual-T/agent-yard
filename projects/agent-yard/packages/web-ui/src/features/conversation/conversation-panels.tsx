@@ -851,7 +851,12 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
               openImages={openImages} tabId={id} /> :
             tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} file={tool.file}
               registerLeave={guard => registerFileLeave(id, guard)}
-              onSelectFile={file => replaceTab(id, { ...tool, file })} /> : tool.kind === 'browser' ?
+              explorerOnly={!!openDocument}
+              onSelectFile={file => {
+                if (!openDocument) return replaceTab(id, { ...tool, file });
+                setToolsExpanded(false);
+                openDocument(file);
+              }} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?
             <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && stream ?
             <TurnChangesPanel key={tool.turnId} turnId={tool.turnId} stream={stream} turns={turns} cwd={cwd} /> :

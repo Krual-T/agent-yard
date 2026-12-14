@@ -1,4 +1,4 @@
-import { FileCode, Pin, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileCode, Pin, X } from 'lucide-react';
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { OutputFile } from '../features/outputs/output-types.ts';
 import type { StartupThread } from '@agent-yard/protocol';
@@ -7,6 +7,41 @@ import { parseWorkspaceThreadRoute } from './routing.ts';
 const Files = lazy(() => import('../features/files/workspace-files.tsx').then(module => ({ default: module.WorkspaceFiles })));
 type DocumentTab = { key: string; owner: string; hostId: string; root: string; file: OutputFile; kept: boolean };
 type Guard = () => boolean | Promise<boolean>;
+
+function TabStrip({ children }: { children: ReactNode }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  useLayoutEffect(() => {
+    const node = strip.current!;
+    function update() {
+      const { scrollWidth, clientWidth, scrollLeft } = node;
+      if (!clientWidth) return;
+      const start = getComputedStyle(node).direction === 'rtl' ? scrollWidth - clientWidth + scrollLeft : scrollLeft;
+      const left = start > 1, right = scrollWidth - clientWidth - start > 1;
+      setEdge(old => old.left === left && old.right === right ? old : { left, right });
+      node.style.setProperty('--tab-offset', 100 * start / scrollWidth + '%');
+      node.style.setProperty('--tab-span', 100 * clientWidth / scrollWidth + '%');
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    observer.observe(node.firstElementChild!);
+    node.addEventListener('scroll', update);
+    update();
+    return () => { observer.disconnect(); node.removeEventListener('scroll', update); };
+  }, []);
+  function move(direction: number) {
+    const node = strip.current!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reducedMotion === 'true';
+    node.scrollBy({ left: direction * node.clientWidth * .75, behavior: reduced ? 'instant' : 'smooth' });
+  }
+  return <nav className="yard-tab-strip" aria-label="Open tabs" data-overflow={edge.left || edge.right}>
+    <button type="button" aria-label="Scroll tabs left" disabled={!edge.left} onClick={() => move(-1)}><ChevronLeft size={15} /></button>
+    <div className="yard-tabs" ref={strip} onWheel={event => {
+      if (!event.ctrlKey && !event.deltaX) event.currentTarget.scrollLeft += event.deltaY;
+    }}><div className="yard-tab-items">{children}</div></div>
+    <button type="button" aria-label="Scroll tabs right" disabled={!edge.right} onClick={() => move(1)}><ChevronRight size={15} /></button>
+  </nav>;
+}
 
 export function useWorkspaceTabs(route: string | undefined, title: string | undefined) {
   const [chats, setChats] = useState<string[]>([]);
@@ -23,7 +58,13 @@ export function useWorkspaceTabs(route: string | undefined, title: string | unde
     recent.current = [route, ...recent.current.filter(row => row !== route)];
   }, [route, title]);
   useLayoutEffect(() => {
-    document.querySelector('.yard-tabs [data-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const strip = document.querySelector<HTMLElement>('.yard-tabs');
+    const tab = strip?.querySelector<HTMLElement>('[data-current="true"]');
+    if (!strip || !tab) return;
+    const bounds = strip.getBoundingClientRect(), item = tab.getBoundingClientRect();
+    const offset = item.left < bounds.left || item.width > bounds.width
+      ? item.left - bounds.left : Math.max(0, item.right - bounds.right);
+    strip.scrollLeft += offset * strip.offsetWidth / (bounds.width || 1);
   }, [route, selected, chats, title]);
   useEffect(() => {
     if (!active) return;
@@ -69,8 +110,7 @@ export function useWorkspaceTabs(route: string | undefined, title: string | unde
       forget([owner]);
       if (owner === route) navigate(recent.current[0] ?? '/');
     }
-    return chats.length > 0 && <nav className="yard-tabs" aria-label="Open tabs"
-      onWheel={event => { if (!event.ctrlKey && !event.deltaX) event.currentTarget.scrollLeft += event.deltaY; }}>
+    return chats.length > 0 && <TabStrip>
       {chats.map(owner => {
         const target = parseWorkspaceThreadRoute(owner)!;
         const row = lookup(target.hostId, target.threadId);
@@ -96,7 +136,7 @@ export function useWorkspaceTabs(route: string | undefined, title: string | unde
             </div>)}
         </Fragment>;
       })}
-    </nav>;
+    </TabStrip>;
   }
   function panes(openPage: (url: string) => void, append: (text: string) => void) {
     return documents.map(doc => <div key={doc.key} className="yard-document" hidden={doc !== active}>

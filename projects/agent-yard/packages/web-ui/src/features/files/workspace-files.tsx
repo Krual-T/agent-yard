@@ -46,8 +46,8 @@ function FileTreeSplitter({ width, maximum, resize }: { width: number; maximum: 
     }} />;
 }
 
-export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave, onDirty }: {
-  root: string; previewOnly?: boolean; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
+export function WorkspaceFiles({ root, explorerOnly, previewOnly = false, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave, onDirty }: {
+  root: string; explorerOnly?: boolean; previewOnly?: boolean; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
   reveal?: number;
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
   onDirty?(): void;
@@ -111,9 +111,9 @@ export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', h
   const actions = <>{file && composer?.hostId === hostId && composer.insertReference &&
     <button type="button" aria-label="Add file to chat" title="Add to chat"
       onClick={() => composer.insertReference!({ kind: 'file', label: file.name, path: file.path, hostId })}><MessageSquarePlus size={16} aria-hidden="true" /></button>}
-    {toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
+    {!explorerOnly && toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
   const editable = file && workspaceRelativePath(root, file.path) && canEditWorkspaceFile(file);
-  return <div ref={container} className="yard-file-browser" data-narrow={narrow} data-open-file={!!file}
+  return <div ref={container} className="yard-file-browser" data-narrow={narrow || explorerOnly} data-open-file={!!file}
     style={{ '--yard-file-tree-width': width + 'px' } as CSSProperties}>
     <div className="yard-file-browser-view" hidden={network} inert={network}>
     <div className="yard-file-browser-panes">
@@ -127,7 +127,7 @@ export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', h
       </div>
       {narrow && file && treeVisible && <button type="button" className="yard-file-tree-backdrop" aria-label="Close file tree" onClick={() => setTreeVisibility(false)} />}
       <aside className="yard-file-tree-pane" aria-label="Workspace files" hidden={!treeVisible} inert={!treeVisible}>
-        {!narrow && <FileTreeSplitter width={width} maximum={maximum} resize={(value, commit) => {
+        {!narrow && !explorerOnly && <FileTreeSplitter width={width} maximum={maximum} resize={(value, commit) => {
           const next = Math.min(maximum, Math.max(200, value)); setTreeWidth(next);
           if (commit) void writeAtom(widthAtom, next).catch(console.error);
         }} />}

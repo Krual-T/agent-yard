@@ -158,6 +158,19 @@ try {
   assert.equal(await page.locator('.yard-tabs .yard-tab').count(), 4);
   await page.keyboard.press('Escape');
 
+  await page.locator('[data-app-shell-sidebar-trigger]').click();
+  await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 500, height: 874 });
+  const rightArrow = page.getByRole('button', { name: 'Scroll tabs right' });
+  await rightArrow.click();
+  await page.getByRole('button', { name: 'Scroll tabs left' }).waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.scrollX), 0);
+  await page.screenshot({ path: join(output, 'overflow.png'), clip: { x: 0, y: 0, width: 500, height: 70 } });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator('[data-app-shell-sidebar-trigger][aria-expanded=false]').click();
+  await page.waitForTimeout(300);
+  checks.push('Overflow reveals directional navigation');
   checks.push('Rail replaces chat navigation, two chat tabs stay open and preview files can be replaced or kept');
   const trigger = page.locator('[data-app-shell-sidebar-trigger]');
   const panel = page.locator('.yard-source-sidebar');
@@ -236,6 +249,15 @@ try {
   await page.locator('.yard-new-tab-card').filter({ hasText: /^Files$/ }).click();
   await page.getByRole('tab', { name: /Files/ }).waitFor();
   await capture('03-files');
+  await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
+  await page.getByRole('treeitem', { name: 'alpha.ts', exact: true }).first().click();
+  await page.locator('.yard-document:visible').getByText(/const alpha/).first().waitFor();
+  await page.locator('.yard-tabs [data-current=true]').getByText('alpha.ts').waitFor();
+  await capture('explorer-preview');
+  await page.keyboard.press('Escape');
+  await page.getByRole('treeitem', { name: 'beta.ts', exact: true }).first().waitFor();
+  await page.getByRole('button', { name: 'Enter full screen', exact: true }).click();
+  checks.push('Explorer files use the main strip and Escape restores the tree');
   checks.push('The + button opens New tab and its Files card opens the existing Files tab without a Changes card');
   await page.keyboard.press('Control+1');
   await chatTab.and(page.locator('[aria-selected="true"]')).waitFor({ timeout: 3000 });
