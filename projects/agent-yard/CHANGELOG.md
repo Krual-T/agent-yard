@@ -1,3 +1,8 @@
+## agent-yard/v0.10.0
+
+- feat(network): choose service proxies and show SSH connection progress
+- feat(yard): add workspace rail, persistent chat tabs and inline file previews
+
 ## agent-yard/v0.9.1
 
 - fix(yard): save project visibility immediately and animate leaving selection
