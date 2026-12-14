@@ -230,13 +230,13 @@ function ThemeEditor({ theme }: { theme: ThemeVariant }) {
     {([['accent', 'Accent'], ['background', 'Background'], ['foreground', 'Foreground']] as const).map(([key, label]) =>
       <label key={key}>{label}<span><input aria-label={title + ' ' + label} type="color" value={value[key]}
         onChange={event => void save({ ...value, [key]: event.currentTarget.value })} /><code>{value[key].toUpperCase()}</code></span></label>)}
-    {fonts.map(([key, label]) => <label key={key}>{label}
+    {fonts.map(([key, label]) => <div className="yard-font-row" key={key}>{label}
       <FontPicker code={key === 'codeFontFamily'} label={title + ' ' + label} value={value[key]} save={raw => {
         const font = fontFamilyValue(raw);
         if (raw && !font) { setError('Enter one or more font family names.'); return; }
         if (font !== value[key]) void save({ ...value, [key]: font });
       }} />
-    </label>)}
+    </div>)}
     <button type="button" disabled={Object.keys(value).every(key => value[key as keyof ThemePalette] === defaultTheme[theme][key as keyof ThemePalette])}
       onClick={() => void save(null)}>Reset {title.toLowerCase()}</button>
     <PageError error={error} />
