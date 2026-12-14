@@ -1,3 +1,8 @@
+## agent-yard/v0.10.1
+
+- fix(conversation): keep earlier turns and show optimistic prompts during edits
+- test(settings): return via workspace rail after checking routes
+
 ## agent-yard/v0.10.0
 
 - feat(network): choose service proxies and show SSH connection progress
