@@ -107,7 +107,7 @@ try {
           assert.deepEqual([duration, timing, size], ['1s', 'steps(48)', '200% 100%']);
           assert.match(gradient!, /90deg.*255, 255, 255, 0.75/);
           console.log(theme, { base, gradient });
-          const controls = await page.locator('.yard-source-terminal-toggle, .yard-source-right-controls button')
+          const controls = await page.locator('.yard-source-right-controls button')
             .evaluateAll(buttons => buttons.map(button => ({ x: button.getBoundingClientRect().x,
               icon: button.querySelector('svg')?.getAttribute('data-yard-icon') })).sort((a, b) => a.x - b.x));
           assert.deepEqual(controls.map(button => button.icon), ['more', 'summary', 'dock', 'sidebarClosed']);

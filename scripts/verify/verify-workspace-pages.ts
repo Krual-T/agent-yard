@@ -86,7 +86,7 @@ try {
   }
   await page.goto(app.url + '/local/' + threadId, { waitUntil: 'commit' });
   await editor.fill('A draft survives every settings page');
-  await page.getByRole('button', { name: 'Toggle terminal', exact: true }).click();
+  await page.keyboard.press('Control+Backquote');
   await page.locator('[data-codex-terminal] .xterm-screen').waitFor();
   await page.waitForFunction(() => !document.querySelector('[data-codex-terminal] [role=alert]'));
   const originalEditor = await editor.elementHandle();

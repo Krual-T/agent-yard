@@ -82,6 +82,7 @@ try {
   await page.screenshot({ path: join(output, 'home.png'), clip: { x: 0, y: 0, width: 340, height: 130 } });
   assert.equal(await page.locator('.yard-source-main').evaluate(node => getComputedStyle(node, '::before').backdropFilter), 'blur(7px)');
   await capture('chat');
+  assert.equal(await page.getByRole('button', { name: 'Toggle terminal' }).count(), 0);
   const selectedTitle = page.locator('.yard-tabs .yard-source-chat-title');
   await selectedTitle.hover();
   assert.equal(await selectedTitle.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');

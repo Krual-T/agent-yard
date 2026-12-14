@@ -573,7 +573,7 @@ for await (const line of createInterface({input: process.stdin})) {
             assert.deepEqual(terminalAssets(), []);
             assert.equal(terminalCalls.length, 0);
             const terminal = main.getByRole('region', { name: 'Terminal', exact: true });
-            await page.getByRole('button', { name: 'Toggle terminal', exact: true }).click();
+            await page.keyboard.press('Control+Backquote');
             const keyboard = terminal.locator('.xterm-helper-textarea');
             await keyboard.waitFor({ state: 'attached' });
             await keyboard.evaluate(element => {
