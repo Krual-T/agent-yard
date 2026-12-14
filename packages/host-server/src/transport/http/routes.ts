@@ -1,4 +1,4 @@
-import { checkUpdates } from '../../infrastructure/updates.ts';
+import { checkUpdates, github, manifest, parseProxy, readProxy, saveProxy, source, windowsHost } from '../../infrastructure/updates.ts';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
@@ -87,6 +87,36 @@ export function createHttpServer({
       let path = decodeURIComponent(url.pathname);
       const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
       if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
+      if (path === '/api/yard/update-proxy') {
+        response.setHeader('Content-Type',mime['.json']);
+        if (request.method === 'GET') {
+          response.end(JSON.stringify({setting:readProxy(),windowsHost}));
+          return;
+        }
+        if (request.method !== 'POST' || !allowed(request,true) || !request.headers['content-type']?.startsWith('application/json')) {
+          response.writeHead(403).end(); return;
+        }
+        try {
+          let body = '';
+          for await (const chunk of request) {
+            body += chunk;
+            if (Buffer.byteLength(body) > 4096) throw Error('Request too large.');
+          }
+          const {action,setting} = JSON.parse(body);
+          const proxy = parseProxy(setting);
+          if (action === 'test') {
+            const feed = source();
+            const info = await manifest(feed.startsWith('https://') ? feed : github,proxy);
+            response.end(JSON.stringify({version:info.version}));
+          } else if (action === 'save') {
+            saveProxy(proxy);
+            response.end(JSON.stringify({setting:proxy}));
+          } else throw Error('Invalid action.');
+        } catch (error) {
+          response.writeHead(400).end(JSON.stringify({error:(error as Error).message}));
+        }
+        return;
+      }
       if (path === '/api/yard/version' && request.method === 'GET') {
         const info = await readFile(join(projectRoot, '.local/version.json'));
         response.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });

@@ -1,5 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { promisify } from 'node:util';
+import { existsSync, readFileSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { homedir, release } from 'node:os';
 import { join, resolve } from 'node:path';
 
 export const upstream = 'https://github.com/Krual-T/agent-yard/releases';
@@ -11,17 +14,77 @@ export function source() {
   return process.env.YARD_FEED || (existsSync(preference) ? readFileSync(preference,'utf8').trim() : '') || github;
 }
 
-export async function download(feed:string, name:string, version?:string) {
+type ProxySetting = {mode:'system'|'direct'} | {mode:'manual'; location:'local'|'windows'; address:string};
+const proxyFile = join(root,'update-proxy.json');
+export const windowsHost = /microsoft/i.test(release());
+
+export function parseProxy(value:unknown):ProxySetting {
+  if (value && typeof value === 'object' && 'mode' in value) {
+    const {mode} = value;
+    if (mode === 'system' || mode === 'direct') return {mode};
+    if (mode === 'manual' && 'location' in value && 'address' in value && typeof value.address === 'string') {
+      const {location} = value;
+      if (location === 'windows' && !windowsHost) throw Error('Windows host requires WSL.');
+      const address = value.address.trim();
+      if ((location === 'local' || location === 'windows') &&
+          /^https?:\/\/(?:[a-z0-9._-]+|\[[a-f\d:]+\]):[0-9]{1,5}\/?$/i.test(address) && URL.canParse(address)) {
+        const url = new URL(address);
+        if (url.port !== '0') return {mode,location,address:address.replace(/\/$/,'')};
+      }
+    }
+  }
+  throw Error('Enter an HTTP or HTTPS proxy URL with a port and no credentials.');
+}
+
+export function readProxy():ProxySetting {
+  return existsSync(proxyFile) ? parseProxy(JSON.parse(readFileSync(proxyFile,'utf8'))) : {mode:'system'};
+}
+
+export function saveProxy(setting:ProxySetting) {
+  mkdirSync(root,{recursive:true,mode:0o700});
+  const tmp = proxyFile + '.' + randomUUID();
+  try {
+    writeFileSync(tmp,JSON.stringify(setting),{mode:0o600});
+    renameSync(tmp,proxyFile);
+    cache = undefined;
+  } finally { rmSync(tmp,{force:true}); }
+}
+
+async function requestUpdate(url:URL, proxy:ProxySetting, signal:AbortSignal, bundle:boolean) {
+  if (proxy.mode === 'system') {
+    const response = await fetch(url,{redirect:'manual',signal});
+    const data = response.ok ? Buffer.from(await response.arrayBuffer()) : undefined;
+    if (!response.ok) await response.body?.cancel();
+    return {status:response.status,location:response.headers.get('location'),data};
+  }
+  // Keep redirects in the shared allowlist loop. Binary stdout must contain only the package.
+  const windows = proxy.mode === 'manual' && proxy.location === 'windows';
+  const command = windows ? 'curl.exe' : 'curl';
+  const args = proxy.mode === 'manual' ? ['--proxy',proxy.address,'--noproxy',''] : ['--noproxy','*'];
+  try {
+    const {stdout,stderr} = await promisify(execFile)(command,[
+      '-q','--silent','--globoff','--proto','=https',...args,
+      '--write-out','%{stderr}YARD:%{http_code}:%{redirect_url}',url.href
+    ],{signal,encoding:'buffer',windowsHide:true,maxBuffer:bundle ? 512*1024*1024 : 1024*1024});
+    const match = /YARD:(\d{3}):(.*)$/.exec(stderr.toString().trim());
+    if (!match) throw Error();
+    const status = Number(match[1]);
+    return {status,location:match[2],data:status === 200 ? stdout : undefined};
+  } catch {
+    throw Error('Cannot reach the update server. Check ' + command + ' and the proxy settings.');
+  }
+}
+
+export async function download(feed:string, name:string, version?:string, setting?:ProxySetting) {
   if (!feed.startsWith('https://')) return readFileSync(join(resolve(feed),name));
+  const proxy = setting ?? readProxy();
   const base = feed === github && version ? upstream + '/download/v' + version : feed;
   let url = new URL(name, base.replace(/\/?$/,'/'));
   const signal = AbortSignal.timeout(version ? 30 * 60 * 1000 : 10000);
   for (let i=0; i<5; i++) {
-    const response = await fetch(url,{redirect:'manual', signal});
-    if (response.ok) return Buffer.from(await response.arrayBuffer());
-    const location = response.headers.get('location');
-    await response.body?.cancel();
-    if (!location || response.status < 300 || response.status >= 400) throw Error('Update server HTTP '+response.status);
+    const {status,location,data} = await requestUpdate(url,proxy,signal,!!version);
+    if (data) return data;
+    if (!location || status < 300 || status >= 400) throw Error('Update server HTTP '+status);
     url = new URL(location,url);
     if (url.protocol !== 'https:' || (feed === github && !['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(url.hostname)))
       throw Error('Unexpected release redirect');
@@ -29,8 +92,8 @@ export async function download(feed:string, name:string, version?:string) {
   throw Error('Too many release redirects');
 }
 
-export async function manifest(feed=source()) {
-  const value = JSON.parse((await download(feed,'latest.json')).toString());
+export async function manifest(feed=source(), setting?:ProxySetting) {
+  const value = JSON.parse((await download(feed,'latest.json',undefined,setting)).toString());
   if (typeof value.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(value.version) ||
       value.platform !== process.platform || value.arch !== process.arch ||
       value.file !== 'yard-'+value.version+'-'+process.platform+'-'+process.arch+'.tar.gz' ||

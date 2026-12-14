@@ -1,3 +1,7 @@
+## agent-yard/v0.7.0
+
+- feat(yard): configure and test an update-only proxy for Linux and Windows hosts in WSL
+
 ## agent-yard/v0.6.1
 
 - fix(yard): start scheduled WSL reliably and preserve proxies during slow updates

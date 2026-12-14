@@ -44,3 +44,9 @@ Both installers check PID 1 before downloading or changing services. Exit code 2
 After a stable vX.Y.Z tag is pushed to the standalone GitHub repository, CI checks the matching version and runs the tests before building a Linux x64 archive. The release job uploads the archive and latest.json together. Local commits never upload or install anything. The public download links are at https://github.com/Krual-T/agent-yard/releases/latest.
 
 New clients default to GitHub. Extract the verified distribution and run `node yard/scripts/yard.ts setup`, followed by `yard install`. Do not set YARD_FEED unless using a mirror. A saved feed or YARD_FEED overrides GitHub. Settings → General checks for releases on open and hourly while open. Manual checks bypass the 15-minute cache. `yard check` requests a fresh manifest. Upgrade on the host with `yard update` when a restart is convenient. The package URL is pinned to the reported version and the SHA-256 and package identity are checked before activation.
+
+### Update proxy
+
+In Settings → General → Software updates choose System environment (default), No proxy or Manual. For Manual enter an HTTP(S) address including its port without credentials. On WSL choose Windows host to use the Windows loopback proxy through curl.exe. Current system and No proxy use curl. The executables must be available on the server PATH. Test connection reads the release manifest without saving. Save proxy applies to future checks and packages, without a service restart. Local filesystem feeds bypass proxies; the test uses GitHub for a local feed.
+
+The server and CLI share `$XDG_DATA_HOME/agent-yard/update-proxy.json` (default `~/.local/share/agent-yard/update-proxy.json`). Refresh a pre-feature CLI once with `node ~/.local/share/agent-yard/current/scripts/yard.ts setup` after upgrading. No other process environment is changed.

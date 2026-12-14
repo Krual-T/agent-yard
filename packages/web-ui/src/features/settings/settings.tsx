@@ -51,19 +51,76 @@ function PreferenceRow({ label, description, setting, fallback, options, numeric
     <PageError error={error} /></>;
 }
 
+function UpdateProxy({onSave}:{onSave:()=>void}) {
+  const [mode,setMode] = useState('');
+  const [address,setAddress] = useState('');
+  const [location,setLocation] = useState('local');
+  const [windows,setWindows] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  const endpoint = '/api/yard/update-proxy';
+  React.useEffect(()=>{
+    const controller = new AbortController();
+    void fetch(endpoint,{signal:controller.signal}).then(async response=>{
+      const {setting,windowsHost} = await response.json();
+      setWindows(windowsHost);
+      setAddress(setting.address || '');
+      setLocation(setting.location || 'local');
+      setMode(setting.mode);
+    }).catch(()=>{ if (!controller.signal.aborted) setMessage('Could not load update proxy.'); });
+    return ()=>controller.abort();
+  },[]);
+  async function submit(action:'test'|'save') {
+    setBusy(true);
+    setMessage(action === 'test' ? 'Testing connection…' : 'Saving…');
+    try {
+      const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action,setting:{mode,location,address}})});
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error);
+      if (action === 'save') {
+        setMessage('Saved. New update requests use this setting.');
+        onSave();
+      } else setMessage('Connected. Latest release: ' + result.version);
+    } catch (error) { setMessage((error as Error).message); }
+    finally { setBusy(false); }
+  }
+  const disabled = busy || !mode || (mode === 'manual' && !address.trim());
+  return <PageSection title="Software updates">
+    <SettingRow label="Update proxy" description="Only affects Yard update checks and downloads on this server."
+      control={<select aria-label="Update proxy" disabled={busy || !mode} value={mode}
+        onChange={event=>{setMode(event.target.value);setMessage('');}}>
+        <option value="system">System environment</option><option value="direct">No proxy</option>
+        <option value="manual">Manual</option></select>} />
+    {mode === 'manual' && <>
+      {windows && <SettingRow label="Proxy location" control={<select aria-label="Proxy location" disabled={busy}
+        value={location} onChange={event=>{setLocation(event.target.value);setMessage('');}}>
+        <option value="local">Current system</option><option value="windows">Windows host</option></select>} />}
+      <SettingRow label="Proxy address" description="HTTP or HTTPS with a port. Omit credentials."
+        control={<input aria-label="Proxy address" type="url" autoComplete="off" disabled={busy}
+          placeholder="http://host:port" value={address} onChange={event=>{setAddress(event.target.value);setMessage('');}} />} />
+    </>}
+    <SettingRow label={<span role="status">{message}</span>} control={<>
+      <button type="button" disabled={disabled} onClick={()=>void submit('test')}>Test connection</button>
+      <button type="button" disabled={disabled} onClick={()=>void submit('save')}>Save proxy</button></>} />
+  </PageSection>;
+}
+
 function GeneralSettings({ hostId }: { hostId: string }) {
   const [version, setVersion] = useState('');
   const [update, setUpdate] = useState<{latest?:string; url?:string; offline?:boolean; notes?:string}>({});
   const [checking, setChecking] = useState(true);
+  const requestId = React.useRef(0);
   const check = useCallback(async (refresh:boolean, signal?:AbortSignal) => {
+    const id = ++requestId.current;
     setChecking(true);
     try {
       const response = await fetch('/api/yard/version' + (refresh ? '?refresh=1' : ''),{signal});
       if (!response.ok) throw Error('Update check failed');
       const info = await response.json();
-      if (!signal?.aborted) { setVersion(info.version); setUpdate(info); }
-    } catch { if (!signal?.aborted) setUpdate({offline:true}); }
-    finally { if (!signal?.aborted) setChecking(false); }
+      if (requestId.current === id && !signal?.aborted) { setVersion(info.version); setUpdate(info); }
+    } catch { if (requestId.current === id && !signal?.aborted) setUpdate({offline:true}); }
+    finally { if (requestId.current === id && !signal?.aborted) setChecking(false); }
   },[]);
   React.useEffect(() => {
     const controller = new AbortController();
@@ -89,6 +146,7 @@ function GeneralSettings({ hostId }: { hostId: string }) {
       {newer && <SettingRow label="Release notes" description={update.notes}
         control={update.url ? <a href={update.url} target="_blank" rel="noreferrer">View release</a> : <code>yard update</code>} />}
     </PageSection>
+    <UpdateProxy onSave={()=>void check(true)} />
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}
   </>;
 }
