@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attachedPrompt, composerInput, editablePrompt, promptImages, recoverableQueuedPrompt, skillMentionMarkup,
+import { attachedPrompt, composerInput, editablePrompt, promptPresentation, promptImages, recoverableQueuedPrompt, skillMentionMarkup,
   threadDisplayTitle } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { referenceMarkup, referenceTextElements } from '../../packages/web-ui/src/features/composer/composer-references.ts';
 
@@ -282,4 +282,19 @@ test('editor positions distinguish a native token from identical text inserted b
   assert.throws(() => edit.input(value, [{ ...moved[0]!, from: -1 }]), /protected references/);
   assert.throws(() => edit.input(value, [{ ...moved[0]!, from: 0.5 }]), /protected references/);
   assert.equal(edit.spans[0]!.from, from);
+});
+
+test('image envelopes do not duplicate base64 previews or hide unrelated files', () => {
+  const image = { path: '/upload/image.png', name: 'image.png', image: true };
+  const file = { path: '/docs/note.md', name: 'note.md', image: false };
+  const [text] = composerInput('Inspect', [image, file]);
+  for (const part of [{ type: 'image', url: 'data:image/png;base64,AAAA' },
+    { type: 'localImage', path: '/upload/image.png' }]) {
+    const view = promptPresentation([text, part]);
+    assert.equal(view.images.length, 1);
+    assert.deepEqual(view.parts, [{ text: 'Inspect', attachments: [file] }]);
+  }
+  assert.deepEqual(promptPresentation([text]).parts[0]?.attachments, [image, file]);
+  const [alias] = composerInput('Inspect', [{ ...image, image: false }]);
+  assert.deepEqual(promptPresentation([alias, { type: 'localImage', path: '/UPLOAD/Image.png' }]).parts[0]?.attachments, []);
 });

@@ -6,7 +6,7 @@ import { createTurnProgressSurface } from '../../platform/turn-progress.ts';
 import { history, interruptTurn, markThreadRead, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, readTurnActivity, recoverConversation, replaceLatestMessage, retainThreadSubscription, resumeThread } from '../../platform/host.ts';
 import type { RunMessageEdit } from '../composer/composer.tsx';
 import { AttachmentCard } from '../composer/composer-attachments.tsx';
-import { attachedPrompt, editablePrompt, promptImages, type EditablePrompt, type PromptTextSpan } from '../composer/composer-input.ts';
+import { editablePrompt, promptPresentation, type EditablePrompt, type PromptTextSpan } from '../composer/composer-input.ts';
 import { ConversationImages } from './conversation-images.tsx';
 import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { connectTurnStream } from '../tools/turn-stream-runtime.ts';
@@ -109,13 +109,7 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
 }) {
   if (!Array.isArray(item.content)) return null;
   const sent = startedAt && startedAt > 0 ? new Date(startedAt * 1000) : undefined;
-  const images = promptImages(item.content);
-  const imagePaths = new Set(images.flatMap(image => image.path ? [image.path] : []));
-  const parts = item.content.flatMap(part => {
-    if (part?.type !== 'text' || typeof part.text !== 'string') return [];
-    const { text, attachments } = attachedPrompt(part.text);
-    return [{ text, attachments: attachments.filter(file => !imagePaths.has(file.path)) }];
-  });
+  const { images, parts } = promptPresentation(item.content);
   const replies = questionReplies(item);
   if (replies.length) return <div data-message-navigation-id={navigationId}><AsyncQuestionReplyMessage item={item} /></div>;
   const copyText = parts.map(part => part.text).join('\n');
@@ -163,6 +157,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     if (!view) return;
     const { stream } = view, { threadId: id, hostId } = stream;
     const releaseSubscription = retainThreadSubscription(id, hostId);
+    stream.beginRecovery();
     connectTurnStream(stream);
     let current = true;
     let revision = 0;
@@ -195,8 +190,8 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       }, error => { if (observed === attachment) report(error); });
     };
     const hydrate = (turns: History['turns'], requested: number) => {
-      // Subscribe first, then repair saved progress in the background. Neither
-      // restoration nor a slow item page delays the visible summaries.
+      // Keep the summary visible while loading Work. Only the latest read
+      // owns the buffer; a superseded read must not drain a newer attachment.
       void attachment.catch(() => {}).then(async () => {
         if (!current || requested !== revision) return;
         const active = turns.filter(turn => turn.status === 'inProgress' && turn.itemsView !== 'full' && !restored.has(turn.id));
@@ -205,7 +200,13 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
         if (!current || requested !== revision) return;
         if (recovered.length) stream.recover(recovered);
         for (const turn of recovered) restored.add(turn.id);
-      }).catch(report);
+        stream.finishRecovery([...turns, ...recovered]);
+      }).catch(error => {
+        if (current && requested === revision) {
+          stream.finishRecovery(turns);
+          report(error);
+        }
+      });
     };
     const refresh = async (reverted = false, attach = false) => {
       replace ||= reverted;
@@ -213,6 +214,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       if (attach) {
         const next = stream.resume(resumeThread, true);
         if (next === attachment && !reverted) return;
+        stream.beginRecovery();
         attachment = next;
         attachedThread = undefined;
         attachmentChecked = false;
@@ -251,7 +253,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
         setFailure(undefined);
         onPersisted?.(id, hostId);
         reconcileAttachment();
-      } } catch (error) { report(error); }
+      } } catch (error) { if (current && !dirty) stream.finishRecovery(); report(error); }
       finally {
         reading = false;
         if (current && dirty) void refresh();

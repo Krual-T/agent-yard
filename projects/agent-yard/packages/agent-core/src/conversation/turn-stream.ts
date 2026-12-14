@@ -1,4 +1,5 @@
 import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
+import { ResumeBuffer } from './resume-buffer.ts';
 import { record } from '@agent-yard/protocol';
 import { applyTurnItemEvent, isActivity } from './turn-item-events.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
@@ -20,7 +21,8 @@ function observedState(turn: WorkspaceTurn) {
     ...(turn.hookRuns !== undefined ? { hookRuns: turn.hookRuns } : {}) };
 }
 const hasObservedState = (turn: WorkspaceTurn) => turn.plan !== undefined || turn.planResolved !== undefined || !!turn.hookRuns?.length;
-function items(previous: readonly ThreadItemSummary[], incoming: readonly ThreadItemSummary[], mode?: 'history-first' | 'prefer-live') {
+const unanchoredDeltas = new WeakSet<ThreadItemSummary>();
+function items(previous: readonly ThreadItemSummary[], incoming: readonly ThreadItemSummary[], mode?: 'history-first' | 'prefer-live' | 'recover') {
   if (mode === 'prefer-live') {
     const observed = new Map(previous.map(item => [item.id, item]));
     incoming = incoming.map(item => {
@@ -45,13 +47,17 @@ function items(previous: readonly ThreadItemSummary[], incoming: readonly Thread
       cursor = at + 1;
     }
   }
-  // A history read may already include the final while the last live frame
-  // still ends in Work. Only splice that unmatched activity tail before a
-  // history-only final. A later prompt or a shared answer fixes its own order.
+  // During reconnect a delta can arrive before the history page, with no
+  // item/started or phase. The page may even contain the missing prompt.
+  // Never move a shared reply, a partial answer or an async question.
   const tail = incoming.slice(cursor);
   const last = merged.at(-1);
-  if (mode === 'history-first' && last?.type === 'agentMessage' && last.phase === 'final_answer' && last.delivery !== 'async' &&
-      !positions.has(last.id) && tail.length && tail.every(isActivity)) {
+  const recoveringDelta = mode === 'recover' && last && unanchoredDeltas.has(last) &&
+    (cursor === 0 || tail.every(isActivity));
+  const finalAhead = (mode === 'history-first' || mode === 'recover') &&
+    last?.phase === 'final_answer' && tail.every(isActivity);
+  if (tail.length && last?.type === 'agentMessage' && last.delivery !== 'async' &&
+      !positions.has(last.id) && (recoveringDelta || finalAhead)) {
     merged.splice(merged.length - 1, 0, ...tail);
   } else merged.push(...tail);
   return merged;
@@ -152,7 +158,18 @@ export class TurnStream {
     if (this.turns.size || this.sourceSnapshot !== this.sourceItems) this.schedule();
   }
 
+  private buffer?: ResumeBuffer;
+
+  beginRecovery() { this.buffer ??= new ResumeBuffer(); }
+
+  finishRecovery(history: readonly TurnSummary[] = []) {
+    const buffered = this.buffer;
+    this.buffer = undefined;
+    buffered?.replay(history, message => this.applyMessage(message));
+  }
+
   disconnect() {
+    this.buffer = undefined;
     if (!this.listening) return;
     this.listening = false;
     this.attachment = undefined;
@@ -180,6 +197,17 @@ export class TurnStream {
     const message = record(event.data);
     if (message.hostId !== this.hostId) return;
     if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') this.attachment = undefined;
+    const params = record(message.type === 'mcp-request' ? record(message.request).params : message.params);
+    if (params.threadId !== this.threadId) return;
+    if (message.method === 'thread/reverted') this.buffer = undefined;
+    if (this.buffer && (message.type === 'mcp-request' || message.type === 'mcp-notification')) {
+      this.buffer.push(message);
+      return;
+    }
+    this.applyMessage(message);
+  };
+
+  private applyMessage(message: Record<string, unknown>) {
     if (message.type === 'mcp-request') {
       const request = record(message.request), { threadId, turnId } = record(request.params), { id } = request;
       if ((request.method === 'mcpServer/elicitation/request' || request.method === 'item/tool/requestUserInput') &&
@@ -282,8 +310,13 @@ export class TurnStream {
     if (typeof itemId !== 'string') return;
     const finished = this.finishedItems.get(params.turnId);
     if (finished?.has(itemId) && message.method !== 'item/completed') return;
-    const item = applyTurnItemEvent(message.method, params, current?.items.find(item => item.id === itemId));
+    const prior = current?.items.find(item => item.id === itemId);
+    const item = applyTurnItemEvent(message.method, params, prior);
     if (!item) return;
+    // A lifecycle record replaces the provisional item and supplies its own ordering.
+    if (message.method === 'item/agentMessage/delta' && (!prior || unanchoredDeltas.has(prior))) {
+      unanchoredDeltas.add(item);
+    }
     if (message.method === 'item/completed') {
       const set = finished ?? new Set<string>();
       set.add(item.id);
@@ -358,7 +391,7 @@ export class TurnStream {
         });
         return next;
       });
-      this.patchTurn({ ...turn, items: items(previous?.items ?? [], restored, 'history-first'),
+      this.patchTurn({ ...turn, items: items(previous?.items ?? [], restored, 'recover'),
         startedAt: typeof turn.startedAt === 'number' ? turn.startedAt : previous?.startedAt }, true);
     }
   }

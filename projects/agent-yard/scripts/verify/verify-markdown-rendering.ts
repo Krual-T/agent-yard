@@ -31,6 +31,8 @@ const superscripts = 'HTML exponent: x<sup>2</sup>; caret exponent: y^3^; litera
 const markdownDocument = '---\ntitle: Metadata fixture\ntags: [one, two]\nauthor:\n  name: Ada\ndescription: "**Rich property**"\nsources:\n  - resource: ./linked.md\n    title: Linked source\n---\n'
   + '# Preview heading\n\n**Preview bold**\n\n- [x] Done\n- [ ] Pending\n- Bullet\n\n' + superscripts + '\n\n' + table + '\n\n![Local picture](./picture.svg)\n\n```mermaid\n' + diagram + '\n```';
 await writeFile(join(root, 'report.md'), markdownDocument);
+const iconSamples = ['AGENTS.md', 'README.md', 'TODOS.md', 'LICENSE', 'pyproject.toml', 'uv.lock'];
+for (const name of iconSamples) await writeFile(join(root, name), 'sample');
 await writeFile(join(root, 'linked.md'), '# Linked document\n\n[Back](./report.md)');
 await writeFile(join(root, 'example.ts'), 'const answer = 42;\n');
 await mkdir(join(root, 'notes'));
@@ -475,6 +477,17 @@ async function run() {
     const fileRow = fileTree.getByRole('treeitem', { name: 'report.md', exact: true });
     assert.ok(await fileRow.locator('svg use').evaluate(node =>
       node.getAttribute('href') === '#file-tree-builtin-markdown' && (node as SVGUseElement).getBBox().width > 0));
+    for (const name of iconSamples) {
+      const row = fileTree.getByRole('treeitem', { name, exact: true });
+      const markdown = name.endsWith('.md');
+      const glyph = await row.locator('svg').evaluate(svg => ({
+        symbol: svg.querySelector('use')?.getAttribute('href'), color: getComputedStyle(svg).color,
+        width: svg.getBoundingClientRect().width, column: svg.parentElement!.getBoundingClientRect().width,
+      }));
+      assert.deepEqual(glyph, { symbol: '#file-tree-builtin-' + (markdown ? 'markdown' : 'default'),
+        color: markdown ? (narrow ? 'rgb(94, 204, 113)' : 'rgb(25, 159, 67)')
+          : (narrow ? 'rgb(173, 173, 177)' : 'rgb(132, 132, 138)'), width: 16, column: 16 }, name);
+    }
     report.fileTree = await fileRow.evaluate(element => {
       const style = getComputedStyle(element), box = element.getBoundingClientRect();
       return { font: style.fontFamily, size: style.fontSize, weight: style.fontWeight, height: box.height,
@@ -527,6 +540,7 @@ async function run() {
     if (narrow) await page.getByRole('button', { name: 'Toggle file tree', exact: true }).click();
     assert.equal(await fileTree.getByRole('treeitem', { name: 'notes', exact: true }).getAttribute('aria-expanded'), 'true');
     await page.screenshot({ path: join(output, 'file-tree.png') });
+    for (const name of iconSamples) await rm(join(root, name));
     checks.push('Pinned shadow-DOM tree keeps the right pane, lazy folder expansion, keyboard resizing and native 13px/400/28px/5px metrics');
     await page.getByRole('button', { name: '文档网络', exact: true }).click();
     const network = page.getByRole('region', { name: '文档网络', exact: true });

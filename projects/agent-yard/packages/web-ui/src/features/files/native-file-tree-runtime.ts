@@ -67,9 +67,21 @@ class YardFileTree implements NativeTreeModel {
       [role=treeitem]:hover { background: var(--trees-bg-muted-override); }
       [aria-selected=true] { background: var(--trees-selected-bg-override); color: var(--trees-selected-fg-override); }
       [role=treeitem]:focus-visible { outline: 2px solid var(--trees-focus-ring-color-override); outline-offset: -2px; }
-      [data-item-section=icon] { display: flex; flex: none; }
+      [data-item-section=icon] { display: grid; place-items: center; flex: none; width: 16px; color: #84848a; }
+      [aria-selected=true] [data-item-section=icon] { color: var(--trees-selected-fg-override); }
+      :is([data-icon-token=default], [data-icon-token=text]) { color: light-dark(#84848a, #adadb1); }
+      :is([data-icon-token=npm], [data-icon-token=postcss], [data-icon-token=ruby], [data-icon-token=svelte], [data-icon-token=yml]) { color: light-dark(#d52c36, #ff6762); }
+      :is([data-icon-token=claude], [data-icon-token=html], [data-icon-token=json], [data-icon-token=rust], [data-icon-token=svg], [data-icon-token=swift], [data-icon-token=zig], [data-icon-token=zip]) { color: light-dark(#d47628, #ffa359); }
+      :is([data-icon-token=babel], [data-icon-token=browserslist], [data-icon-token=javascript]) { color: light-dark(#d5a910, #ffd452); }
+      :is([data-icon-token=bash], [data-icon-token=markdown], [data-icon-token=svgo], [data-icon-token=vue]) { color: light-dark(#199f43, #5ecc71); }
+      :is([data-icon-token=mcp], [data-icon-token=prettier], [data-icon-token=table]) { color: light-dark(#17a5af, #64d1db); }
+      :is([data-icon-token=go], [data-icon-token=react], [data-icon-token=tailwind]) { color: light-dark(#1ca1c7, #68cdf2); }
+      :is([data-icon-token=biome], [data-icon-token=c], [data-icon-token=cpp], [data-icon-token=docker], [data-icon-token=python], [data-icon-token=typescript], [data-icon-token=vscode], [data-icon-token=webpack]) { color: light-dark(#1a85d4, #69b1ff); }
+      :is([data-icon-token=bootstrap], [data-icon-token=css], [data-icon-token=eslint], [data-icon-token=terraform], [data-icon-token=wasm]) { color: light-dark(#693acf, #9d6afb); }
+      :is([data-icon-token=astro], [data-icon-token=database], [data-icon-token=vite]) { color: light-dark(#a631be, #d568ea); }
+      :is([data-icon-token=graphql], [data-icon-token=image], [data-icon-token=sass]) { color: light-dark(#d32a61, #ff678d); }
+      :is([data-icon-token=bun]) { color: light-dark(#594c5b, #79697b); }
       [aria-expanded=true] svg { transform: rotate(90deg); }
-      [aria-expanded] use { transform: rotate(-90deg); transform-origin: center; }
       [data-icon-sprite] { position: absolute; }
       [data-item-section=content] { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
     `;
@@ -108,12 +120,25 @@ class YardFileTree implements NativeTreeModel {
       icon.dataset.itemSection = 'icon';
       icon.setAttribute('aria-hidden', 'true');
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      const glyph = this.options.icons.resolveIcon(directory ? 'file-tree-icon-chevron' : 'file-tree-icon-file', clean);
-      svg.setAttribute('width', directory ? '12' : '16');
-      svg.setAttribute('height', directory ? '12' : '16');
-      const use = document.createElementNS(svg.namespaceURI, 'use');
-      use.setAttribute('href', '#' + glyph.name);
-      svg.append(use);
+      const size = directory ? '12' : '16';
+      svg.setAttribute('width', size);
+      svg.setAttribute('height', size);
+      if (directory) {
+        svg.setAttribute('viewBox', '0 0 12 12');
+        const arrow = document.createElementNS(svg.namespaceURI, 'path');
+        arrow.setAttribute('d', 'M5 9 7.82 6.18Q8 6 7.82 5.82L5 3');
+        arrow.setAttribute('stroke', 'currentColor');
+        arrow.setAttribute('stroke-width', '.8');
+        arrow.setAttribute('stroke-linecap', 'round');
+        arrow.setAttribute('fill', 'none');
+        svg.append(arrow);
+      } else {
+        const glyph = this.options.icons.resolveIcon('file-tree-icon-file', clean);
+        if (glyph.token) svg.dataset.iconToken = glyph.token;
+        const use = document.createElementNS(svg.namespaceURI, 'use');
+        use.setAttribute('href', '#' + glyph.name);
+        svg.append(use);
+      }
       icon.append(svg);
       label.dataset.itemSection = 'content';
       label.textContent = clean.split('/').at(-1) || clean;

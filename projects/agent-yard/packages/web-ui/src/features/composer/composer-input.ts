@@ -54,6 +54,26 @@ export function promptImages(content: unknown[]): PromptImage[] {
   });
 }
 
+// Only remove cards from the presentation. Editing must retain the original envelope.
+export function promptPresentation(content: unknown[]) {
+  const images = promptImages(content);
+  const parts = content.map(record).flatMap(part =>
+    part.type === 'text' && typeof part.text === 'string' ? [attachedPrompt(part.text)] : []);
+  const key = (path: string) => path.replaceAll('\\', '/').replace(/\/+/g, '/').toLowerCase();
+  const covered = new Set(images.flatMap(image => image.path ? [key(image.path)] : []));
+  const seen = new Set<string>();
+  if (images.length) for (const part of parts) {
+    for (const file of part.attachments) if (file.image) covered.add(key(file.path));
+  }
+  for (const part of parts) part.attachments = part.attachments.filter(file => {
+    const id = JSON.stringify([file.name, file.path]);
+    if (covered.has(key(file.path)) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  return { images, parts };
+}
+
 /** UTF-16 positions in the visible request, for the editor's protected atoms. */
 export type PromptTextSpan = { from: number; to: number; text: string; placeholder: string | null };
 type StoredTextElement = PromptTextSpan & { element: Record<string, unknown>; opaque: boolean };

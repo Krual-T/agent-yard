@@ -1,6 +1,5 @@
 import type { Page, TurnSummary } from '@agent-yard/protocol';
-import { record } from '@agent-yard/protocol';
-import { attachedPrompt } from '../composer/composer-input.ts';
+import { promptPresentation } from '../composer/composer-input.ts';
 import { questionReplies } from '@agent-yard/agent-core';
 
 export type MessageLocation = { turnId: string; pageCursor: string | null; offset: number };
@@ -36,14 +35,13 @@ export function turnMessageMarkers(turn: TurnSummary): MessageMarker[] {
       const attachments: string[] = [], text: string[] = [];
       const answers = questionReplies(item);
       if (answers.length) text.push(...answers.map(answer => answer.answer));
-      else for (const part of Array.isArray(item.content) ? item.content.map(record) : []) {
-        if (part.type === 'text' && typeof part.text === 'string') {
-          const prompt = attachedPrompt(part.text);
-          text.push(prompt.text);
-          attachments.push(...prompt.attachments.map(file => file.name));
-        } else if (part.type === 'localImage' || part.type === 'image') {
-          attachments.push(typeof part.path === 'string' ? part.path.split(/[\\/]/).at(-1) || 'Image' : 'Image');
+      else {
+        const { images, parts } = promptPresentation(Array.isArray(item.content) ? item.content : []);
+        for (const part of parts) {
+          text.push(part.text);
+          attachments.push(...part.attachments.map(file => file.name));
         }
+        attachments.push(...images.map(image => image.name));
       }
       prompt = { id: messageNavigationId(turn.id, prompt ? item.id : undefined), turnId: turn.id,
         itemId: item.id, prompt: clip(text.join('\n')), response: '', attachments: [...new Set(attachments)] };
