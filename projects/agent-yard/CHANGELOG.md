@@ -1,3 +1,7 @@
+## agent-yard/v0.6.0
+
+- feat(yard): publish GitHub Releases and check for verified upgrades in Settings and CLI
+
 ## agent-yard/v0.5.1
 
 - fix(yard): replay buffered events on resume, deduplicate image cards and align tree icons
