@@ -77,6 +77,7 @@ async function main() {
   if (versionAt() !== next) throw Error('Version update failed');
   writeFileSync(files[2], ['## ' + tag, '', ...(changes.length ? changes : ['Initial release']).map(s => '- ' + s), '', old].join('\n'));
   git('add', '--', ...files);
+  process.env.YARD_RELEASING = '1';
   git('commit', '--only', '-m', 'chore(release): ' + tag, '--', ...files);
   git('tag', '-a', tag, '-m', tag, 'HEAD');
   console.log('Created local tag ' + tag);

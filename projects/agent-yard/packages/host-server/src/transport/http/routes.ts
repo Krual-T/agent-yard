@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
@@ -89,7 +90,15 @@ export function createHttpServer({
       if (path === '/api/yard/version' && request.method === 'GET') {
         const info = await readFile(join(projectRoot, '.local/version.json'));
         response.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
-        response.end(info);
+        const home = process.env.XDG_DATA_HOME || join(homedir(),'.local/share');
+        let latest: string | undefined;
+        for (const file of ['agent-yard-dist/latest.json','agent-yard/checked.json']) {
+          try {
+            const meta = JSON.parse(await readFile(join(home,file),'utf8'));
+            if (/^\d+\.\d+\.\d+$/.test(meta.version)) { latest = meta.version; break; }
+          } catch { /* Optional local release index. */ }
+        }
+        response.end(JSON.stringify({...JSON.parse(info.toString()),latest}));
         return;
       }
       if (path === '/' && url.searchParams.get('app') === 'skybridge') {

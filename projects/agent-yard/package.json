@@ -12,6 +12,7 @@
     "check:version": "node scripts/release.ts",
     "check:commits": "node scripts/release.ts",
     "hooks:install": "node scripts/install-hook.ts",
+    "release:auto": "node scripts/publish.ts",
     "release": "node scripts/release.ts --apply",
     "service": "node scripts/service.ts",
     "check": "npm run check:version && npm run typecheck && npm test",

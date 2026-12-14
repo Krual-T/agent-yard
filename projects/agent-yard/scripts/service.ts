@@ -98,6 +98,7 @@ function build(commit: string, target: string, tag: string) {
     rmSync(archive);
     run('npm', ['ci', '--no-audit'], stage);
     execFileSync('npm',['run','build'],{cwd:stage,stdio:'inherit',env:{...process.env,YARD_RELEASE_BUILD:'1'}});
+    if (!tag) writeFileSync(join(stage,'.local/version.json'),JSON.stringify({version:plan().display}));
     writeFileSync(join(stage, 'manifest.json'), JSON.stringify({ tag, commit, node: process.version }));
     renameSync(stage, target);
   } finally { rmSync(stage, { force: true, recursive: true }); }
@@ -127,7 +128,7 @@ async function main() {
   const dry = opts['dry-run'];
   if (positionals.length > 1 || [opts.head, opts.tag !== undefined, opts.latest].filter(Boolean).length > 1)
     throw Error('Choose a single target');
-  if (action === 'versions') return console.log({available:tags(),installed:installed()});
+  if (action === 'versions') return console.log({available:process.env.YARD_CLIENT ? [] : tags(),installed:installed()});
   if (action === 'logs') return run('journalctl', ['--user', '-u', name, '-n', '80']);
   const info = () => ({ unit: show('FragmentPath'), state: show('ActiveState'), enabled: show('UnitFileState'),
     release: read(join(current, 'manifest.json')), data, port, wsl: process.env.WSL_DISTRO_NAME });
@@ -136,7 +137,7 @@ async function main() {
     if (existsSync(current)) console.log('Healthy:',await healthy(realpathSync(current)));
     console.log('Previous:',read(join(previous,'manifest.json')) || 'none');
     if (action === 'doctor') {
-      console.log('Checkout:', plan().display);
+      if (!process.env.YARD_CLIENT) console.log('Checkout:', plan().display);
       console.log('Linger:', execFileSync('loginctl', ['show-user', userInfo().username, '-p', 'Linger', '--value'], {encoding:'utf8'}).trim());
       run(env.AGENTS_CODEX_BIN || 'codex', ['--version']);
       toolsDoctor(Boolean(opts.fix && !dry));
@@ -157,11 +158,7 @@ async function main() {
   const fragment = show('FragmentPath');
   if ((fragment && fragment !== unit && action !== 'prepare') || (existsSync(unit) && !oldUnit.startsWith(marker)))
     throw Error('Unmanaged or transient service detected: ' + fragment + '. Arrange an idle migration first.');
-  if (action === 'install' && !opts.head && !opts.tag && !opts.latest && existsSync(current)) {
-    const saved = JSON.parse(read(join(current, 'manifest.json')));
-    if (saved.tag) opts.tag = saved.tag.split('/').pop();
-    else throw Error('HEAD installation: specify --head or a release tag');
-  }
+  const reuse = action === 'install' && !opts.head && !opts.tag && !opts.latest && existsSync(current);
   const modeFile = join(root, 'wsl-mode');
   const mode = opts['wsl-mode'] ?? (read(modeFile) || 'auto');
   if (!['managed','external','auto'].includes(mode)) throw Error('Invalid WSL mode');
@@ -180,7 +177,10 @@ async function main() {
   const old = existsSync(current) ? realpathSync(current) : '';
   let target: string;
   let tag = '', commit = '';
-  if (action === 'rollback') {
+  if (reuse || process.env.YARD_BUNDLE) {
+    target = reuse ? old : realpathSync(process.env.YARD_BUNDLE!);
+    if (dirname(target) !== releases || !read(join(target,'manifest.json'))) throw Error('Invalid bundle');
+  } else if (action === 'rollback') {
     target = realpathSync(previous);
     if (dirname(target) !== releases || !read(join(target,'manifest.json'))) throw Error('Invalid previous release');
   } else {
@@ -229,6 +229,7 @@ async function main() {
     for (let i = 0; i < 75; i++) {
       if (await healthy(target)) {
         if (old && old !== target) link(previous, old);
+        writeFileSync(join(root,'config-source'),source);
         if (opts.port !== undefined) writeFileSync(settings,String(port));
         try { prune(false); } catch (err) { console.warn('Prune failed',err); }
         return;

@@ -22,3 +22,25 @@ if (existsSync(hook)) {
   writeFileSync(hook,script,{flag:'wx',mode:0o755});
 }
 console.log(hook);
+
+if (process.argv.includes('--automatic')) {
+  if (git('config','--local','--list').includes('core.hookspath=')) throw Error('Use the existing hooks manager');
+  const body = `#!/bin/sh
+# Agent Yard release
+set -eu
+[ -z "\${YARD_RELEASING:-}" ] || exit 0
+[ "$(git branch --show-current)" = main ] || exit 0
+cd '${prefix.replaceAll("'", "'\\''") || "."}'
+test -f scripts/publish.ts || exit 0
+unset GIT_INDEX_FILE GIT_PREFIX GIT_DIR GIT_WORK_TREE
+if [ "$(basename "$0")" = post-merge ]; then base=ORIG_HEAD; else base=HEAD^; fi
+git diff --quiet "$base" HEAD -- . && exit 0
+node scripts/publish.ts || { echo 'Yard release failed. Retry with npm run release:auto.' >&2; exit 1; }
+`;
+  for (const name of ['post-merge','post-commit']) {
+    const file = resolve(dirname(hook),name);
+    if (existsSync(file)) {
+      if (readFileSync(file,'utf8') !== body) throw Error('Existing hook retained: '+file);
+    } else writeFileSync(file,body,{flag:'wx',mode:0o755});
+  }
+}

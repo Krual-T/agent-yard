@@ -21,3 +21,16 @@ Use Linux with systemd user sessions, loginctl, flock, tar and Codex on PATH. On
 Run `npm run hooks:install` once in a checkout to validate staged Yard commit subjects. Existing commit-msg hooks are never overwritten. `npm run service -- prepare --latest` builds an archive without switching a running instance. `update` is a deploy alias. Set a persistent port with `--port`, or rebuild with `--force`. Successful switches keep three releases including current and previous. Use `prune --dry-run` to inspect cleanup.
 
 The Settings page and GET /api/yard/version show the build version. `doctor --fix` uses the daemon's versioned configuration API and private backup to repair known local Yard adapter paths for the same socket. It leaves custom servers and absent registrations alone. WSL auto reuses an explicit startup task running sleep infinity for the selected distro and prompts for a policy for ambiguous commands.
+
+## Automatic publishing and independent upgrades
+
+Maintainers run `npm run hooks:install -- --automatic` once in a trusted development checkout. Local commits and merges on main that change Yard run the release check. Fixes and features produce a release commit, annotated tag, Linux archive and latest.json in the user data home under agent-yard-dist. Builds run synchronously. A failing hook leaves the original commit intact. Review its output and run `npm run release:auto` to retry. Git hooks are local to this clone. Copy the archive first and latest.json last to a trusted HTTPS directory to distribute a release. Publishing never invokes service management.
+
+For a new machine use the matching Linux architecture, Node 24.5 or later, tar, flock, systemd user sessions and a signed-in Codex CLI. Obtain the archive and latest.json from a trusted source and verify the SHA-256 before extracting it. From the directory containing both files, run the following after extraction.
+
+```sh
+YARD_FEED="$PWD" node yard/scripts/yard.ts setup
+~/.local/bin/yard install
+```
+
+YARD_FEED may instead name an HTTPS directory containing latest.json. Setup saves that choice. Keep local feeds available or refresh them with a newer pair of files. Add ~/.local/bin to PATH. Use `yard check`, `yard status`, `yard update --dry-run`, `yard update` and `yard rollback`. The Settings view reads locally available release metadata including the last check. Updates restart the service only when needed. No Git checkout or npm install is required by the consumer. Git-based development deployments remain under npm run service.

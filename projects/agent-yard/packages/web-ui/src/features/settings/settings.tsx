@@ -53,10 +53,11 @@ function PreferenceRow({ label, description, setting, fallback, options, numeric
 
 function GeneralSettings({ hostId }: { hostId: string }) {
   const [version, setVersion] = useState('');
+  const [latest, setLatest] = useState('');
   React.useEffect(() => {
     const controller = new AbortController();
     fetch('/api/yard/version', { signal: controller.signal }).then(r => r.json())
-      .then(info => setVersion(info.version)).catch(() => {});
+      .then(info => { setVersion(info.version); setLatest(info.latest || ''); }).catch(() => {});
     return () => controller.abort();
   }, []);
   return <><PageSection title="Composer">
@@ -68,7 +69,7 @@ function GeneralSettings({ hostId }: { hostId: string }) {
     <PreferenceRow label="Show context window usage" setting="show-context-window-usage" fallback={false} />
   </PageSection>
     <PageSection title="Browser notifications"><NotificationSettings Row={SettingRow} Toggle={Toggle} Button={NotificationButton} /></PageSection>
-    {version && <PageSection title="About"><SettingRow label="Agent Yard" control={<code>{version}</code>} /></PageSection>}
+    {version && <PageSection title="About"><SettingRow label="Agent Yard" description={latest && latest.localeCompare(version, 'en', {numeric:true}) > 0 ? 'Version ' + latest + ' available. Run yard update on the server to upgrade.' : undefined} control={<code>{version}</code>} /></PageSection>}
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}
   </>;
 }
