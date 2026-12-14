@@ -210,7 +210,13 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       });
     };
     const refresh = async (reverted = false, attach = false) => {
-      replace ||= reverted;
+      const removed = reverted && stream.editingTurnId;
+      if (removed) {
+        setSelected(current => current?.view !== view ? current : { view, page: { ...current.page,
+          turns: current.page.turns.filter(turn => turn.id !== removed) } });
+        anchor = undefined;
+      }
+      replace ||= reverted && !removed;
       if (reverted) restored.clear();
       if (attach) {
         const next = stream.resume(resumeThread, true);
@@ -355,17 +361,31 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       setEditStatus('locked');
       return;
     }
+    const id = crypto.randomUUID();
+    const input = edit.prompt.input(editText, spans);
     editSubmitting.current = true;
     setEditError(undefined);
     setEditStatus('pending');
     try {
       await runMessageEdit(async current => {
-        const { turn } = await replaceLatestMessage(stream.threadId, edit.turnId, edit.prompt.input(editText, spans), stream.hostId, current);
-        if (current()) stream.acknowledge(turn);
+        try {
+          const { turn } = await replaceLatestMessage(stream.threadId, edit.turnId, input, stream.hostId, current, id,
+            () => { stream.editingTurnId = edit.turnId; },
+            () => {
+              stream.editingTurnId = undefined;
+              setEdit(undefined);
+              pendingMessages.add(positionKey, { id, input, startedAt: Date.now() / 1000,
+                afterTurnId: recent.at(-2)?.id });
+            });
+          pendingMessages.accept(positionKey, id, turn.id);
+          if (current()) stream.acknowledge(turn);
+        } finally { stream.editingTurnId = undefined; }
       });
       setEditStatus('idle');
       setEdit(undefined);
     } catch (error) {
+      pendingMessages.remove(positionKey, id);
+      setEdit(edit);
       setEditError(error instanceof Error ? error.message : String(error));
       setEditStatus(error instanceof MessageEditStopped ? 'locked' : 'idle');
     } finally { editSubmitting.current = false; }

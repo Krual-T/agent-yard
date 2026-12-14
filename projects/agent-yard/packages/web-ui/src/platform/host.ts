@@ -389,7 +389,8 @@ async function startTurn(threadId: string, text: string, attachments: readonly P
 
 export class MessageEditStopped extends Error {}
 
-export async function replaceLatestMessage(threadId: string, turnId: string, input: readonly unknown[], hostId: string, stillSelected: () => boolean) {
+export async function replaceLatestMessage(threadId: string, turnId: string, input: readonly unknown[], hostId: string,
+  stillSelected: () => boolean, clientUserMessageId: string, onReverting: () => void, onReverted: () => void) {
   const check = () => { if (!stillSelected()) throw new Error('The conversation changed before the edit was submitted.'); };
   await ensureSignedIn(hostId);
   await requireAudioModel(input, threadId, hostId);
@@ -406,6 +407,7 @@ export async function replaceLatestMessage(threadId: string, turnId: string, inp
     throw new Error('The latest message changed. Review the conversation before editing.');
   }
   try {
+    onReverting();
     const reverted = await request<ThreadResponse>('thread/revert', { threadId, beforeTurnId: turnId }, { hostId });
     if (reverted.thread?.id !== threadId) throw new MessageEditStopped('The host did not confirm which history was reverted.');
   } catch (error) {
@@ -414,11 +416,12 @@ export async function replaceLatestMessage(threadId: string, turnId: string, inp
     }
     throw error;
   }
+  onReverted();
   // Finish the explicitly submitted edit on the same resumed thread, even if
   // the page navigates after the revert. The daemon owns model and permissions.
   try {
     return await request<{ turn: TurnSummary }>('turn/start', {
-      threadId, input, clientUserMessageId: crypto.randomUUID(), turnTrigger: 'edit_user_message',
+      threadId, input, clientUserMessageId, turnTrigger: 'edit_user_message',
     }, { hostId });
   } catch (error) {
     throw new MessageEditStopped('The previous turn was removed. ' +

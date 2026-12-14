@@ -120,6 +120,10 @@ export class TurnStream {
   private snapshot: readonly WorkspaceTurn[] = empty;
   private sourceItems: SourceItemsByTurn = new Map();
   private sourceSnapshot = this.sourceItems;
+  // A revert notification carries no turn id. Only narrow its scope while
+  // this client is reverting a validated latest turn.
+  editingTurnId?: string;
+
   private historyRevision = 0;
   private readonly activityReads = new Map<string, Promise<ThreadItemSummary[]>>();
   private attachment?: { result: Promise<ThreadResponse>; pending: boolean };
@@ -251,11 +255,21 @@ export class TurnStream {
     const params = record(message.params);
     if (params.threadId !== this.threadId) return;
     if (message.method === 'thread/reverted') {
-      this.turns.clear();
-      this.inspectedTurnId = undefined;
-      this.finishedItems.clear();
+      const id = this.editingTurnId;
+      if (id) {
+        this.turns.delete(id);
+        this.finishedItems.delete(id);
+        if (this.inspectedTurnId === id) this.inspectedTurnId = undefined;
+        const remaining = new Map(this.sourceItems);
+        remaining.delete(id);
+        this.sourceItems = remaining;
+      } else {
+        this.turns.clear();
+        this.inspectedTurnId = undefined;
+        this.finishedItems.clear();
+        this.sourceItems = new Map();
+      }
       this.activeHistoryAnchor = undefined;
-      this.sourceItems = new Map();
       this.historyRevision++;
       this.schedule();
       return;
