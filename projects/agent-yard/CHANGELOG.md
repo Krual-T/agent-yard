@@ -1,3 +1,7 @@
+## agent-yard/v0.13.0
+
+- feat(yard): preview themes and pair font choices with sizes in Appearance
+
 ## agent-yard/v0.12.1
 
 - fix(conversation): count folded follow-ups and keep unanswered prompts visible
