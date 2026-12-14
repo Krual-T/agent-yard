@@ -1,3 +1,7 @@
+## agent-yard/v0.10.3
+
+- fix(network): use system proxy settings for browser push by default
+
 ## agent-yard/v0.10.2
 
 - fix(yard): expose upload and searchable previews in each font picker
