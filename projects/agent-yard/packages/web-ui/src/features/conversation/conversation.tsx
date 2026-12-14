@@ -9,7 +9,7 @@ import { AttachmentCard } from '../composer/composer-attachments.tsx';
 import { editablePrompt, promptPresentation, type EditablePrompt, type PromptTextSpan } from '../composer/composer-input.ts';
 import { ConversationImages } from './conversation-images.tsx';
 import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
-import { connectTurnStream } from '../tools/turn-stream-runtime.ts';
+import { prepareStream } from '../../platform/host.ts';
 import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from '../tools/async-questions.tsx';
 import { questionReplies } from '@agent-yard/agent-core';
 import { MessageCopy } from '../messages/message-copy.tsx';
@@ -156,9 +156,10 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   useEffect(() => {
     if (!view) return;
     const { stream } = view, { threadId: id, hostId } = stream;
+    const owner = {};
     const releaseSubscription = retainThreadSubscription(id, hostId);
-    stream.beginRecovery();
-    connectTurnStream(stream);
+    stream.beginRecovery(owner);
+    prepareStream(id, hostId);
     let current = true;
     let revision = 0;
     let replace = false;
@@ -200,10 +201,10 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
         if (!current || requested !== revision) return;
         if (recovered.length) stream.recover(recovered);
         for (const turn of recovered) restored.add(turn.id);
-        stream.finishRecovery([...turns, ...recovered]);
+        stream.finishRecovery([...turns, ...recovered], owner);
       }).catch(error => {
         if (current && requested === revision) {
-          stream.finishRecovery(turns);
+          stream.finishRecovery(turns, owner);
           report(error);
         }
       });
@@ -214,7 +215,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       if (attach) {
         const next = stream.resume(resumeThread, true);
         if (next === attachment && !reverted) return;
-        stream.beginRecovery();
+        stream.beginRecovery(owner);
         attachment = next;
         attachedThread = undefined;
         attachmentChecked = false;
@@ -253,7 +254,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
         setFailure(undefined);
         onPersisted?.(id, hostId);
         reconcileAttachment();
-      } } catch (error) { if (current && !dirty) stream.finishRecovery(); report(error); }
+      } } catch (error) { if (current && !dirty) stream.releaseRecovery(owner); report(error); }
       finally {
         reading = false;
         if (current && dirty) void refresh();
@@ -271,7 +272,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     observeAttachment();
     void refresh();
     return () => {
-      current = false; unsubscribe(); stream.disconnect(); releaseSubscription(); window.clearInterval(timer);
+      current = false; unsubscribe(); stream.releaseRecovery(owner); releaseSubscription(); window.clearInterval(timer);
       window.removeEventListener('focus', foreground);
       window.removeEventListener('pageshow', foreground);
       window.removeEventListener('online', foreground);

@@ -20,3 +20,4 @@ export * from './sidebar/project-appearance.ts';
 export * from './sidebar/startup-sidebar.ts';
 export * from './sidebar/thread-priority.ts';
 export * from './initial-route.ts';
+export * from './conversation/turn-streams.ts';

@@ -187,3 +187,32 @@ test('resume replays interleaved events after history once, including command an
   assert.equal(stream.read()[0]?.items.at(-1)?.text, 'after failure');
   stream.disconnect();
 });
+
+test('background streams isolate hosts, drain abandoned reads, and stop on eviction', async () => {
+  const { TurnStreams } = await import('@agent-yard/agent-core');
+  const pool = new TurnStreams('remote', { schedule(run) { void Promise.resolve().then(run); return () => {}; } });
+  const stream = pool.attach('chat');
+  const send = (delta: string, hostId = 'remote', threadId = 'chat') => pool.deliver({
+    type: 'mcp-notification', hostId, method: 'item/agentMessage/delta',
+    params: { threadId, turnId: 'one', itemId: 'answer', delta },
+  });
+  const first = {}, second = {};
+  stream.beginRecovery(first);
+  send('prefix ');
+  stream.beginRecovery(second);
+  stream.releaseRecovery(second);
+  await Promise.resolve();
+  assert.equal(stream.read().length, 0);
+  stream.releaseRecovery(first);
+  stream.leaveView();
+  send('wrong host', 'local');
+  send('wrong id', 'remote', 'other');
+  send('middle');
+  await Promise.resolve();
+  assert.equal(pool.attach('chat'), stream);
+  assert.equal(stream.read()[0]?.items[0]?.text, 'prefix middle');
+  pool.evict('chat');
+  send('unsubscribed');
+  await Promise.resolve();
+  assert.equal(stream.read()[0]?.items[0]?.text, 'prefix middle');
+});

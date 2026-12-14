@@ -20,6 +20,8 @@ interface Options {
   now?: () => number;
   schedule?: (run: () => void, delay: number) => () => void;
   hasUnsentInput?: (id: string) => boolean;
+  onEvict?: (id: string) => void;
+  onLastView?: (id: string) => void;
   onError?: (error: unknown) => void;
 }
 
@@ -32,6 +34,7 @@ export class ThreadSubscriptions {
   private readonly now: () => number;
   private readonly schedule: NonNullable<Options['schedule']>;
   private cancel?: () => void;
+  private readonly interrupted = new Set<string>();
   private generation = 0;
   private flushing = false;
   private disposed = false;
@@ -45,6 +48,7 @@ export class ThreadSubscriptions {
   }
 
   retain(id: string) {
+    this.interrupted.delete(id);
     this.views.set(id, (this.views.get(id) ?? 0) + 1);
     this.changed(id);
     let retained = true;
@@ -53,6 +57,10 @@ export class ThreadSubscriptions {
       retained = false;
       const count = (this.views.get(id) ?? 1) - 1;
       if (count) this.views.set(id, count); else this.views.delete(id);
+      if (!count) {
+        this.options.onLastView?.(id);
+        this.releaseOrphan(id);
+      }
       this.changed(id);
     };
   }
@@ -77,7 +85,7 @@ export class ThreadSubscriptions {
           this.changed(thread.id);
         }
       } else if (id && ['thread/unsubscribe', 'thread/archive', 'thread/delete'].includes(method)) {
-        this.entries.delete(id);
+        this.remove(id);
         this.reschedule();
       }
       return result;
@@ -85,6 +93,7 @@ export class ThreadSubscriptions {
       if (id && generation === this.generation && !this.disposed) {
         const count = (this.pending.get(id) ?? 1) - 1;
         if (count) this.pending.set(id, count); else this.pending.delete(id);
+        this.releaseOrphan(id);
         this.changed(id);
       }
     }
@@ -96,7 +105,7 @@ export class ThreadSubscriptions {
     const entry = this.entries.get(id);
     if (!entry) return; // A global notification doesn't subscribe this client.
     if (message.method === 'thread/closed' || message.method === 'thread/deleted') {
-      this.entries.delete(id);
+      this.remove(id);
     } else {
       if (message.method === 'thread/status/changed') entry.status = String(record(params.status).type ?? 'unknown');
       if (message.method === 'turn/started' || message.method === 'turn/completed') {
@@ -117,11 +126,39 @@ export class ThreadSubscriptions {
   reset() {
     this.generation++;
     this.cancel?.(); this.cancel = undefined;
+    for (const entry of this.entries.values()) {
+      if (entry.status === 'active' && !this.views.has(entry.id)) this.interrupted.add(entry.id);
+    }
+    const ids = new Set([...this.entries.keys(), ...this.pending.keys()]);
     this.entries.clear(); this.pending.clear();
+    for (const id of ids) this.releaseOrphan(id);
   }
-  dispose() { this.reset(); this.views.clear(); this.disposed = true; }
+  reconnect(resume: (id: string) => Promise<unknown>) {
+    for (const id of this.interrupted) {
+      this.interrupted.delete(id);
+      if (!this.views.has(id)) void resume(id).catch(error => this.options.onError?.(error));
+    }
+  }
+
+  dispose() {
+    this.reset();
+    for (const id of [...this.views.keys(), ...this.interrupted]) this.options.onEvict?.(id);
+    this.interrupted.clear();
+    this.views.clear();
+    this.disposed = true;
+  }
 
   refresh() { for (const id of this.entries.keys()) this.changed(id); }
+
+  private remove(id: string) {
+    this.interrupted.delete(id);
+    this.entries.delete(id);
+    this.releaseOrphan(id);
+  }
+
+  private releaseOrphan(id: string) {
+    if (!this.interrupted.has(id) && !this.views.has(id) && !this.entries.has(id) && !this.pending.has(id)) this.options.onEvict?.(id);
+  }
 
   private eligible(entry: Entry) {
     return !this.views.has(entry.id) && !this.pending.has(entry.id) && !entry.provisional &&
@@ -174,7 +211,7 @@ export class ThreadSubscriptions {
           const { thread } = record(await this.options.read(entry.id));
           if (this.entries.get(entry.id) !== entry || revision !== entry.revision || !this.eligible(entry)) continue;
           const status = record(record(thread).status).type;
-          if (status === 'notLoaded') { this.entries.delete(entry.id); continue; }
+          if (status === 'notLoaded') { this.remove(entry.id); continue; }
           if (status !== 'idle' && status !== 'systemError') {
             if (status === 'active') { entry.status = status; entry.idleSince = undefined; }
             else throw new Error('Cannot confirm that the inactive thread is idle.');
@@ -184,7 +221,7 @@ export class ThreadSubscriptions {
           // Its newer entry must survive a late unsubscribe response.
           const reply = record(await this.options.unsubscribe(entry.id));
           if (!['unsubscribed', 'notSubscribed', 'notLoaded'].includes(String(reply.status))) throw new Error('Thread unsubscribe was not confirmed.');
-          if (this.entries.get(entry.id) === entry && revision === entry.revision) this.entries.delete(entry.id);
+          if (this.entries.get(entry.id) === entry && revision === entry.revision) this.remove(entry.id);
         } catch (error) {
           if (this.entries.get(entry.id) === entry) entry.retryAt = this.now() + retryDelay;
           this.options.onError?.(error);

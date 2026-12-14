@@ -19,7 +19,7 @@ import { composerInput, type PromptAttachment } from '../composer/composer-input
 import { conversationScope, pendingMessages } from '../composer/pending-messages.ts';
 import { FileTypeIcon } from '../../ui/file-type-icon.tsx';
 import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
-import { connectTurnStream } from '../tools/turn-stream-runtime.ts';
+import { conversationStream, prepareStream } from '../../platform/host.ts';
 import { AgentLink, subagentTitle, type OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangesPanel, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { NewTab, newTabMenu } from '../../ui/new-tab-tools.tsx';
@@ -114,12 +114,11 @@ function DraftSidechat({ source, promote }: { source: TurnStream; promote(view: 
       alive.current = false;
       window.removeEventListener('yard-sidechat-draft-promoted', promoted);
       if (child.current && !sending.current) void moveComposerDraft(scope, conversationScope(child.current.stream.threadId, source.hostId)).catch(console.error);
-      child.current?.stream.disconnect();
     };
   }, []);
   async function handoff(view: ConversationView) {
     try { await moveComposerDraft(scope, conversationScope(view.stream.threadId, source.hostId)); }
-    finally { sending.current = false; if (!alive.current) view.stream.disconnect(); }
+    finally { sending.current = false; }
     // A draft may have been reopened while its original first send was pending.
     // The stable parent scope lets that new surface receive the same child.
     window.dispatchEvent(new CustomEvent('yard-sidechat-draft-promoted', { detail: { scope, view } }));
@@ -133,8 +132,7 @@ function DraftSidechat({ source, promote }: { source: TurnStream; promote(view: 
           try {
             if (!child.current) {
               const thread = await forkSidechat(source.threadId, () => true, source.hostId);
-              child.current = { stream: new TurnStream(thread.id, source.hostId), seed: { thread, turns: [], nextCursor: null } };
-              connectTurnStream(child.current.stream);
+              child.current = { stream: prepareStream(thread.id, source.hostId), seed: { thread, turns: [], nextCursor: null } };
               // A fork can inherit its parent's name. Initialize only on creation,
               // so a failed first send never overwrites a later user/model title.
               const title = text.trim().split('\n')[0]!.slice(0, 240) || attachments[0]?.name;
@@ -160,7 +158,6 @@ function DraftSidechat({ source, promote }: { source: TurnStream; promote(view: 
               await handoff(child.current);
             }
             sending.current = false;
-            if (!alive.current) child.current?.stream.disconnect();
             throw error;
           }
         }} />
@@ -323,7 +320,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   const subscribe = useCallback((listener: () => void) => sidechats.subscribe(hostId, parentId, listener), [hostId, parentId]);
   const read = useCallback(() => sidechats.snapshot(hostId, parentId), [hostId, parentId]);
   const branch = useSyncExternalStore(subscribe, read);
-  const parentStream = useMemo(() => stream ?? new TurnStream(parentId, hostId), [stream, parentId, hostId]);
+  const parentStream = useMemo(() => stream ?? conversationStream(parentId, hostId), [stream, parentId, hostId]);
   const supported = sidechats.supportsHost(hostId);
   const activeTab = tabs.find(row => row.id === selected) ?? tabs.at(-1);
   const tab = activeTab ?? closing?.tab;
@@ -536,12 +533,12 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
 
   function openChild(id: string) {
     const existing = tabs.find(row => row.tool.kind === 'chat' && row.tool.view.stream.threadId === id);
-    showTab({ kind: 'chat', view: { stream: new TurnStream(id, hostId) } }, existing);
+    showTab({ kind: 'chat', view: { stream: conversationStream(id, hostId) } }, existing);
   }
 
   function openSubagent(id: string, title: string) {
     const existing = tabs.find(row => row.tool.kind === 'agent' && row.tool.view.stream.threadId === id);
-    showTab({ kind: 'agent', view: { stream: new TurnStream(id, hostId) }, title }, existing);
+    showTab({ kind: 'agent', view: { stream: conversationStream(id, hostId) }, title }, existing);
     setToolsExpanded(true);
   }
 
@@ -601,7 +598,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
     try {
       const thread = await forkSidechat(parentId, current, hostId);
       if (!current()) return;
-      stream = new TurnStream(thread.id, hostId);
+      stream = prepareStream(thread.id, hostId);
       if (queued) {
         const { thread: resumed } = await resumeThread(thread.id, hostId);
         if (resumed.id !== thread.id || !current()) return;

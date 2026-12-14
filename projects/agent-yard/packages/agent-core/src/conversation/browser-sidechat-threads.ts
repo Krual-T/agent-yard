@@ -125,11 +125,7 @@ export class BrowserSidechatThreads {
     }
     if (message.type === 'mcp-response' && request?.request && !record(message.message).error) {
       const { method, params } = request.request, result = record(record(message.message).result);
-      if (['thread/fork', 'thread/read', 'thread/resume', 'thread/unarchive'].includes(method)) {
-        this.receive(hostId, result.thread);
-      }
-      if (method === 'thread/name/set' && typeof params?.threadId === 'string') this.rename(hostId, params.threadId, String(params.name ?? ''));
-      if (method === 'thread/archive' || method === 'thread/delete') this.remove(hostId, String(params?.threadId));
+      this.observeResult(hostId, method, params ?? {}, result);
     }
     if (message.type !== 'mcp-notification') return;
     const params = record(message.params);
@@ -141,6 +137,14 @@ export class BrowserSidechatThreads {
       const child = parent && this.entry(hostId, parent).value.children.find(child => child.id === params.threadId);
       if (child) this.receive(hostId, message.method === 'thread/status/changed' ? { ...child, status: params.status } : child);
     }
+  }
+
+  observeResult(hostId: string, method: string, params: Record<string, unknown>, result: unknown) {
+    if (['thread/fork', 'thread/read', 'thread/resume', 'thread/unarchive'].includes(method)) {
+      this.receive(hostId, record(result).thread);
+    }
+    if (method === 'thread/name/set' && typeof params?.threadId === 'string') this.rename(hostId, params.threadId, String(params.name ?? ''));
+    if (method === 'thread/archive' || method === 'thread/delete') this.remove(hostId, String(params?.threadId));
   }
 
   private entry(hostId: string, id: string) {

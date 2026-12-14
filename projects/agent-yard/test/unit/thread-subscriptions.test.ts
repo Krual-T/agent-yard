@@ -185,3 +185,24 @@ test('each client owns its own subscription and has its own ten-thread budget', 
   assert.deepEqual(first.unsubscribed, ['shared']);
   release();
 });
+
+test('reconnect only resumes hidden active conversations once and releases idle streams', async t => {
+  const evicted: string[] = [], resumed: string[] = [];
+  const cache = new ThreadSubscriptions({ read: async () => ({}), unsubscribe: async () => ({}),
+    onEvict: id => evicted.push(id) });
+  t.after(() => cache.dispose());
+  for (const id of ['first', 'visible', 'idle']) {
+    await cache.request('thread/resume', { threadId: id }, async () => ({
+      thread: { id, path: '/fixture', status: { type: id === 'idle' ? 'idle' : 'active' } },
+    }));
+  }
+  cache.reset();
+  cache.reset();
+  const release = cache.retain('visible');
+  assert.deepEqual(evicted, ['idle']);
+  cache.reconnect(async id => resumed.push(id));
+  cache.reconnect(async id => resumed.push(id));
+  assert.deepEqual(resumed, ['first']);
+  release();
+  assert.deepEqual(evicted, ['idle', 'visible']);
+});
