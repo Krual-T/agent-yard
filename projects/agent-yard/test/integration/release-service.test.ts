@@ -12,6 +12,8 @@ test('release levels, invalid messages and WSL policy', () => {
     'refactor: split\n\nBREAKING CHANGE: removed'].map(bump), [0, 1, 2, 3, 3]);
   assert.throws(() => bump('update'));
   const script = wslTask('Ubuntu 24.04', 'yard', 'auto');
+  assert.ok(script.includes('--distribution "Ubuntu 24.04" --user yard --exec'));
+  assert.ok(wslTask('Ubuntu', 'yard', 'managed').includes('--distribution Ubuntu --user yard --exec'));
   for (const expected of ['IgnoreNew', 'flock -n', 'Existing WSL startup', 'AtLogOn', 'Get-ScheduledTask'])
     assert.ok(script.includes(expected));
   assert.throws(() => wslTask("bad'", 'yard', 'auto'));

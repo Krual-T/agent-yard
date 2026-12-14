@@ -15,7 +15,7 @@ export async function download(feed:string, name:string, version?:string) {
   if (!feed.startsWith('https://')) return readFileSync(join(resolve(feed),name));
   const base = feed === github && version ? upstream + '/download/v' + version : feed;
   let url = new URL(name, base.replace(/\/?$/,'/'));
-  const signal = AbortSignal.timeout(version ? 300000 : 10000);
+  const signal = AbortSignal.timeout(version ? 30 * 60 * 1000 : 10000);
   for (let i=0; i<5; i++) {
     const response = await fetch(url,{redirect:'manual', signal});
     if (response.ok) return Buffer.from(await response.arrayBuffer());
