@@ -1,3 +1,7 @@
+## agent-yard/v0.14.1
+
+- fix(yard): replace tab scroll arrows with a hidden tabs menu
+
 ## agent-yard/v0.14.0
 
 - feat(yard): compose and reorder UI and code font fallbacks with live preview
