@@ -333,6 +333,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
   const navigation = useMessageNavigation({ threadId: stream.threadId, hostId: stream.hostId, recent, scroller, content, follow });
   const turns = navigation.turns;
   const [openedAt] = useState(() => Date.now() / 1000);
+  const [restoredTurns, setRestoredTurns] = useState(new Map<string, ThreadItemSummary[]>());
   const [workOpen, setWorkOpen] = useState(new Map<string, boolean>());
   const last = recent.at(-1);
   const latestMessages = last?.items.filter(item => item.type === 'userMessage');
@@ -489,7 +490,9 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       onClick={() => loadEarlier(false)}>
       Load earlier messages <ChevronRight size={14} aria-hidden="true" />
     </button> : null}
-    {turns.map((turn, index) => {
+    {turns.map((summary, index) => {
+      const restored = summary.itemsView !== 'full' && summary.status !== 'inProgress' && restoredTurns.get(summary.id);
+      const turn = restored ? { ...summary, itemsView: 'full' as const, items: restored } : summary;
       const active = turn.status === 'inProgress' && !turn.id.startsWith('preparing:');
       // Match the pinned turn: publish stats only after the turn ends and
       // exclude unfinished invocations, including hooks still cleaning up.
@@ -531,6 +534,8 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
               interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
               read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
             <TurnActivity stream={stream} turn={turn} range={block}
+              restorePrompts={block === firstActivity ? items =>
+                setRestoredTurns(previous => new Map(previous).set(turn.id, items)) : undefined}
               foldedPrompts={foldedPrompts} showHeader={block === firstActivity} disclosure={{ expanded,
                 change: expanded => setWorkOpen(previous => new Map(previous).set(turn.id, expanded)) }}
               toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}

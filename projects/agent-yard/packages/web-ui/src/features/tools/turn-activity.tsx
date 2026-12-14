@@ -504,9 +504,10 @@ function useWorkTransition(open: boolean, manual: boolean, persistent: boolean) 
   return { body, visible: open || (!persistent && closing), beginClose: () => setClosing(true) };
 }
 
-export function TurnActivity({ stream, turn, range, disclosure, foldedPrompts = 0, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
+export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, foldedPrompts = 0, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
   subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
+  restorePrompts?(items: ThreadItemSummary[]): void;
   range?: { after?: string; before?: string };
   disclosure?: { expanded?: boolean; change(expanded: boolean): void }; foldedPrompts?: number; showHeader?: boolean;
   waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
@@ -607,10 +608,17 @@ export function TurnActivity({ stream, turn, range, disclosure, foldedPrompts = 
     if (loading.current || snapshot || full || ongoing) return;
     loading.current = true;
     setPending(true); setError(undefined);
-    try { setSnapshot(await stream.readActivity(turn.id, readTurnActivity)); }
+    try {
+      const saved = await stream.readActivity(turn.id, readTurnActivity);
+      // A paginated summary can omit steers. Only the transcript can restore
+      // their bubbles and split Work at their original positions.
+      if (restorePrompts && saved.some(item => item.type === 'userMessage' && !turn.items.some(old => old.id === item.id))) {
+        restorePrompts(saved);
+      } else setSnapshot(saved);
+    }
     catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { loading.current = false; setPending(false); }
-  }, [snapshot, full, ongoing, stream, turn.id]);
+  }, [snapshot, full, ongoing, stream, turn.id, turn.items, restorePrompts]);
   useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
   const retry = range?.before === undefined && turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
     <WorkspaceIcon name="toolRetry" />{turn.retryMessage}
