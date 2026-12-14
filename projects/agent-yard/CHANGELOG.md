@@ -1,3 +1,7 @@
+## agent-yard/v0.8.2
+
+- fix(yard): show pinned chats first and align project visibility controls with sidebar
+
 ## agent-yard/v0.8.1
 
 - fix(conversation): fold mid-turn user messages with Work
