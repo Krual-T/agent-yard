@@ -34,3 +34,7 @@ YARD_FEED="$PWD" node yard/scripts/yard.ts setup
 ```
 
 YARD_FEED may instead name an HTTPS directory containing latest.json. Setup saves that choice. Keep local feeds available or refresh them with a newer pair of files. Add ~/.local/bin to PATH. Use `yard check`, `yard status`, `yard update --dry-run`, `yard update` and `yard rollback`. The Settings view reads locally available release metadata including the last check. Updates restart the service only when needed. No Git checkout or npm install is required by the consumer. Git-based development deployments remain under npm run service.
+
+### WSL startup preflight
+
+Both installers check PID 1 before downloading or changing services. Exit code 2 means setup needs attention. If /etc/wsl.conf already requests systemd, wait until the distribution can safely restart. Otherwise use sudoedit to set systemd=true in its [boot] section. The installer prints distribution-specific PowerShell commands and never terminates WSL itself. Restarting Windows alone does not register Yard. Reopen the distribution as its usual user and rerun the install command with the original options. If systemd is running but the user manager is unreachable, check the user session instead of editing wsl.conf again.

@@ -1,3 +1,4 @@
+import { readyForService } from './wsl-service.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, cpSync } from 'node:fs';
@@ -41,6 +42,7 @@ function setup() {
 async function main() {
   const [command='status',...args] = process.argv.slice(2);
   if (command === 'setup') return setup();
+  if (!readyForService(command, 'yard install')) return;
   const dry = args.includes('--dry-run');
   const cwd = read(join(root,'config-source')) || config;
   if (!['status','check','doctor','versions','logs','install','start','stop','restart','update','uninstall','rollback','prune'].includes(command))
