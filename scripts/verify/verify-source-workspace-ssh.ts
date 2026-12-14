@@ -455,7 +455,7 @@ async function verify() {
   await page.keyboard.press('Escape');
   report.checks.push('SSH Sources open remote attachments and read enabled plugins from the same remote host');
   assert.equal(await editor.innerText(), 'remote draft kept');
-  await page.getByRole('button', { name: 'Chat actions', exact: true }).click();
+  await page.locator('.yard-tabs .yard-source-chat-title').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
   await childEditor.waitFor();
   const fork = await remote.waitForCall('thread/fork');

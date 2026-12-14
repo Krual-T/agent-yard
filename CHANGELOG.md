@@ -1,3 +1,16 @@
+## agent-yard/v0.13.3
+
+- fix(yard): separate workspace controls and move chat actions to the active tab menu
+
+## agent-yard/v0.13.2
+
+- fix(yard): share the open-door home silhouette across rail states
+
+## agent-yard/v0.13.1
+
+- fix(yard): open explorer files in the workspace strip and reveal overflowing tabs
+- fix(yard): anchor transcript edges while resizing panes and flatten chat titles
+
 ## agent-yard/v0.13.0
 
 - feat(yard): preview themes and pair font choices with sizes in Appearance

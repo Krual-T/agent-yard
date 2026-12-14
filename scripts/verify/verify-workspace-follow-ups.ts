@@ -250,7 +250,7 @@ try {
     await panel.waitFor({ state: 'detached' });
     assert.deepEqual(questionReplies(turn.items.at(-1)!).map(reply => [reply.question, reply.answer]), [['Keep earlier answers?', 'Keep']]);
     checks.push('Dismissed questions can reopen, submitted answers can update, skipping keeps earlier answers');
-    await page.getByRole('button', { name: 'Chat actions', exact: true }).click();
+    await page.locator('.yard-tabs .yard-source-chat-title').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
     const tabs = page.getByRole('tablist', { name: 'Chat tabs', exact: true });
     const selected = tabs.getByRole('tab', { selected: true });

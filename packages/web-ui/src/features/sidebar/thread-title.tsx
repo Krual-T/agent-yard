@@ -1,17 +1,14 @@
-import { FolderClosed } from 'lucide-react';
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 
-export function ThreadTitle({ ref, name, project, rename }: {
-  ref?: Ref<{ edit(): void }>; name: string; project?: string; rename(name: string): Promise<void>;
+export function ThreadTitle({ ref, name, project, actions, rename }: {
+  ref?: Ref<{ edit(): void }>; name: string; project?: string; actions(button: HTMLButtonElement): void; rename(name: string): Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   useImperativeHandle(ref, () => ({ edit: () => setEditing(true) }), []);
   return <div className="yard-source-tab" data-source-thread-title="">
-    {project && <span className="yard-source-tab-project" role="img" aria-label={'Project: ' + project} title={project}>
-      <FolderClosed size={14} aria-hidden="true" />
-    </span>}
     {editing ? <ThreadNameEditor name={name} rename={rename} finish={() => setEditing(false)} /> :
-      <button type="button" className="yard-source-chat-title" title={name} onClick={() => setEditing(true)}>{name}</button>}
+      <button type="button" className="yard-source-chat-title" title={project ? project + ' · ' + name : name} aria-haspopup="menu"
+        onContextMenu={event => { event.preventDefault(); actions(event.currentTarget); }} onClick={() => setEditing(true)}>{name}</button>}
   </div>;
 }
 

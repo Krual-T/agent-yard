@@ -826,8 +826,8 @@ for await (const line of createInterface({input: process.stdin})) {
             ]);
             await filesPanel.locator('.yard-source-labeled-tab[data-active="true"] > [data-app-shell-tab-close-button]').click();
             assert.equal(await editor.textContent(), 'Keep the parent draft.');
-            const chatActions = page.getByRole('button', { name: 'Chat actions', exact: true });
-            await chatActions.click();
+            const chatActions = page.locator('.yard-tabs .yard-source-chat-title');
+            await chatActions.click({ button: 'right' });
             await page.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
             const child = page.getByRole('complementary', { name: 'Side chat', exact: true });
             const childEditor = child.locator(editorSelector);
@@ -1121,7 +1121,7 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.getByRole('button', { name: 'Back', exact: true }).click();
             await header.getByRole('button', { name: rowTitle, exact: true }).waitFor();
             assert.equal(await editor.textContent(), branchDraft);
-            await chatActions.click();
+            await chatActions.click({ button: 'right' });
             await page.getByRole('menuitem', { name: 'Fork', exact: true }).press('ArrowRight');
             await page.getByRole('menu', { name: 'Fork', exact: true }).getByRole('menuitem', { name: 'Fork chat', exact: true }).click();
             await page.waitForURL(url => {
@@ -1137,7 +1137,7 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.getByRole('button', { name: 'Back', exact: true }).click();
             await header.getByRole('button', { name: rowTitle, exact: true }).waitFor();
             assert.equal(await editor.textContent(), branchDraft);
-            await chatActions.click();
+            await chatActions.click({ button: 'right' });
             await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
             await page.waitForURL(url => url.pathname === '/' && !url.searchParams.has('initialRoute'));
             await chatRow.first().waitFor({ state: 'detached' });

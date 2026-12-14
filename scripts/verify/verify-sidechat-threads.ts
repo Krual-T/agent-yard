@@ -160,7 +160,7 @@ function summaryPainted(wanted: boolean) {
 }
 async function openSidechat() {
   if (sourceWorkspace) {
-    await page!.getByRole('button', { name: 'Chat actions', exact: true }).click();
+    await page!.locator('.yard-tabs .yard-source-chat-title').click({ button: 'right' });
     await page!.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
     await page!.getByRole('complementary', { name: 'Side chat', exact: true }).getByRole('textbox').waitFor();
     return;

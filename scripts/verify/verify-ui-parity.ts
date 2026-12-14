@@ -220,7 +220,7 @@ try {
     await summary.locator('[data-attached-thread-id="' + id + '"]').click();
   }
   async function headerSidechat() {
-    await page.getByRole('button', { name: 'Chat actions', exact: true }).click();
+    await page.locator('.yard-tabs .yard-source-chat-title').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
   }
   const draftScope = 'sidechat-draft:local:' + parentId;
