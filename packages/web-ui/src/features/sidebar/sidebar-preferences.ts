@@ -1,6 +1,20 @@
 import { record } from '@agent-yard/protocol';
 import { compareStartupThreads, type StartupThread } from '@agent-yard/agent-core';
 
+import { workspaceThreadRoute } from '../../platform/history-startup.ts';
+
+export const hiddenProjectsKey = 'sidebar-hidden-projects-v1';
+export function projectVisibility(atoms: Record<string, unknown>, projects: readonly {hostId: string; id: string; pinned?: boolean}[]) {
+  const saved = atoms[hiddenProjectsKey];
+  const hidden = new Set(Array.isArray(saved) ? saved.filter((key): key is string => typeof key === 'string') : []);
+  const pinned = new Set(projects.filter(p => p.pinned).map(p => workspaceThreadRoute(p.hostId, p.id)));
+  const visible = (hostId: string, id: string | null) => !id || !hidden.has(workspaceThreadRoute(hostId, id));
+  const inRecents = ({ hostId, projectId }: { hostId: string; projectId: string | null }) =>
+    !projectId || (visible(hostId, projectId) && atoms['sidebar-keep-projects-in-recent-v1'] !== false &&
+      !pinned.has(workspaceThreadRoute(hostId, projectId)));
+  return { hidden, visible, inRecents };
+}
+
 export type SidebarOrganization = 'project' | 'connection' | 'list';
 export const projectExpandedKey = (id: string) => 'sidebar-project-expanded-v1-codex:' + id;
 

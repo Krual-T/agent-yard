@@ -15,7 +15,8 @@ import { WorkspaceSearch, type WorkspaceCommand } from '../search/workspace-sear
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { SidebarThreadRow } from './sidebar-thread-row.tsx';
 import { AddProjectButton, SidebarOptions, SidebarSectionDialog, SidebarSectionHeading } from './sidebar-controls.tsx';
-import { projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
+import { ProjectMarker } from './project-marker.tsx';
+import { hiddenProjectsKey, projectVisibility, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
 import { markSidebarThread, moveSidebarThreadProject, permanentlyDeleteSidebarThread, reorderSidebarProjects } from './sidebar-host.ts';
 import { copyChat } from './thread-copy.ts';
 import { record } from '@agent-yard/protocol';
@@ -72,6 +73,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
 }) {
   const [atoms, setAtoms] = useState(browserAtoms);
   const preferences = sidebarPreferences(atoms);
+  const [draft, setDraft] = useState<Set<string>>();
+  const choosing = !!draft && preferences.organize === 'project';
   const [customSections, setCustomSections] = useState(projectSections.snapshot);
   const [projectLimits, setProjectLimits] = useState<Map<string, number>>(() => new Map());
   const [recentLimits, setRecentLimits] = useState(() => new Map<string, number>());
@@ -108,11 +111,12 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const byProject = preferences.organize === 'project', byConnection = preferences.organize === 'connection';
   const allProjects = sources.flatMap(source => source.data.projects.map(project => ({ ...project, hostId: source.hostId })))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
-  const allThreads = sortSidebarThreads(sources.flatMap(source => source.data.threads.map(thread => ({ ...thread, hostId: source.hostId }))));
+  const visibility = projectVisibility(atoms, allProjects);
+  const allThreads = sortSidebarThreads(sources.flatMap(source => source.data.threads.map(thread => ({ ...thread, hostId: source.hostId }))).filter(t => visibility.visible(t.hostId, t.projectId)));
   const threadsByKey = new Map(allThreads.map(thread => [sidebarIdentity(thread), thread]));
   for (const source of sources) for (const thread of source.data.pinnedThreads ?? []) {
     const key = workspaceThreadRoute(source.hostId, thread.id);
-    if (!threadsByKey.has(key) && source.data.pinnedIds.includes(thread.id)) {
+    if (visibility.visible(source.hostId, thread.projectId) && !threadsByKey.has(key) && source.data.pinnedIds.includes(thread.id)) {
       threadsByKey.set(key, { ...decorateThread(thread, source.hostId), hostId: source.hostId });
     }
   }
@@ -123,7 +127,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const unpinned = allThreads.filter(thread => !pinnedKeys.has(sidebarIdentity(thread)));
   const unfiled = unpinned.filter(thread => !sectionByThread.has(sidebarIdentity(thread)));
   const recents = unfiled.filter(thread => !thread.projectId ||
-    !sectionByProject.has(thread.projectId) && (!byProject || preferences.keepProjectsInRecents));
+    !sectionByProject.has(thread.projectId) && visibility.inRecents(thread));
   const pendingIds = new Set(turnRequests.map(request => workspaceThreadRoute(request.hostId, request.threadId)));
   const showError = (error: unknown) => setActionError(error instanceof Error ? error.message : String(error));
   function changePreference(key: string, value: unknown) {
@@ -418,14 +422,18 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       const rows = projectRows(project);
       return preview(rows, projectLimits.get(sidebarIdentity(project)) ?? projectPreviewRows);
     };
-    const listedProjects = [...allProjects, ...remotes.flatMap(remote => remote.data ? [] :
+    const catalog = [...allProjects, ...remotes.flatMap(remote => remote.data ? [] :
       remote.projects.map(project => ({ ...project, hostId: remote.hostId })))];
+    const shown = catalog.filter(p => visibility.visible(p.hostId, p.id));
+    const pinnedProjects = choosing ? [] : shown.filter(p => p.pinned);
+    const listedProjects = choosing ? [] : shown.filter(p => !p.pinned);
     const selected = active ? threadsByKey.get(active) : undefined;
-    const selectedProject = byProject && selected?.projectId ? allProjects.find(project =>
-      project.id === selected.projectId && project.hostId === selected.hostId) : undefined;
+    const selectedProject = selected?.projectId ? allProjects.find(project =>
+      (byProject || project.pinned) && project.id === selected.projectId && project.hostId === selected.hostId) : undefined;
     const selectedProjectSection = selectedProject ? sectionByProject.get(selectedProject.id) : undefined;
     const selectedSection = !selected ? 'recent' : pinnedKeys.has(sidebarIdentity(selected)) ? 'pinned'
       : sectionByThread.has(sidebarIdentity(selected)) ? 'custom:' + sectionByThread.get(sidebarIdentity(selected))
+      : selectedProject?.pinned ? atoms[projectExpandedKey(selectedProject.id)] !== false ? 'project' : 'pinned'
       : !byProject && selected.projectId && sectionByProject.has(selected.projectId) ? 'custom:' + sectionByProject.get(selected.projectId)
       : selectedProject && atoms[projectExpandedKey(selectedProject.id)] !== false &&
         (selectedProjectSection ? !customSections.find(section => section.id === selectedProjectSection)?.collapsed : preferences.projectsExpanded)
@@ -483,11 +491,11 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     }
     const pinnedOpen = preferences.collapsed.pinned !== true;
     const recentsOpen = preferences.collapsed.threads !== true;
-    const projectsOpen = preferences.projectsExpanded;
+    const projectsOpen = choosing || preferences.projectsExpanded;
     const connectionsOpen = preferences.collapsed.connections !== true;
     const projects = listedProjects.filter(project => !sectionByProject.has(project.id));
     const needsConnect = remotes.filter(remote => !remote.data || remote.error);
-    const projectConnectControls = needsConnect.filter(remote => !listedProjects.some(project => project.hostId === remote.hostId) ||
+    const projectConnectControls = needsConnect.filter(remote => !catalog.some(project => project.hostId === remote.hostId) ||
       remote.data && !remote.disconnected);
     const projectActivity = projectsOpen ? '' : activity(projects.flatMap(projectRows));
     const recentsActivity = recentsOpen ? '' : activity(recents);
@@ -496,17 +504,17 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     const addProject = <AddProjectButton localReady={!!data}
       remotes={remotes.filter(remote => remote.data && !remote.disconnected)} add={setAddingProject} />;
     return <>
-      {pinned.length > 0 && <section data-app-action-sidebar-section-heading="Pinned">
+      {(pinned.length > 0 || pinnedProjects.length > 0) && <section data-app-action-sidebar-section-heading="Pinned">
         <GroupHeading label="Pinned" id="yard-sidebar-pinned" open={pinnedOpen} toggle={() => toggleGroup('pinned')}
-          activity={pinnedOpen ? '' : activity(pinned)} />
-        <div id="yard-sidebar-pinned" hidden={!pinnedOpen}>{pinnedOpen && rows(pinned, 'pinned')}</div>
+          activity={pinnedOpen ? '' : activity([...pinned, ...pinnedProjects.flatMap(projectRows)])} />
+        <div id="yard-sidebar-pinned" hidden={!pinnedOpen}>{pinnedOpen && <>{pinnedProjects.map(projectNode)}{rows(pinned, 'pinned')}</>}</div>
       </section>}
       {customSections.map(section => {
         const id = 'custom:' + section.id, open = !section.collapsed;
         const projects = listedProjects.filter(project => sectionByProject.get(project.id) === section.id);
         const members = unpinned.filter(thread => {
           const owner = sectionByThread.get(sidebarIdentity(thread));
-          return owner != null ? owner === section.id : !byProject && thread.projectId != null && sectionByProject.get(thread.projectId) === section.id;
+          return owner != null ? owner === section.id : !byProject && !pinnedProjects.some(p => p.hostId === thread.hostId && p.id === thread.projectId) && thread.projectId != null && sectionByProject.get(thread.projectId) === section.id;
         });
         const limit = projectLimits.get(id) ?? projectPreviewRows;
         const view = preview(members, limit);
@@ -543,15 +551,37 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       })}
       {byProject && <section data-app-action-sidebar-section-heading="Projects">
         <GroupHeading label="Projects" id="yard-sidebar-projects" open={projectsOpen} activity={projectActivity}
-          toggle={() => changePreference('sidebar-project-list-expanded-v1', !projectsOpen)}>
-          <SidebarOptions kind="project" preferences={preferences} change={changePreference} />
-          {addProject}
+          toggle={() => choosing ? setDraft(undefined) : changePreference('sidebar-project-list-expanded-v1', !projectsOpen)}>
+          {draft ? <button type="button" className="yard-visibility-done" onClick={() => {
+            changePreference(hiddenProjectsKey, [...draft]);
+            setDraft(undefined);
+          }}>Done</button> : <>
+            {shown.length !== catalog.length && <small>{shown.length}/{catalog.length}</small>}
+            <SidebarOptions kind="project" preferences={preferences} change={changePreference}
+              chooseProjects={() => setDraft(new Set(visibility.hidden))} />
+            {addProject}
+          </>}
         </GroupHeading>
-        <div id="yard-sidebar-projects" hidden={!projectsOpen}>{projectsOpen && <>
+        <div id="yard-sidebar-projects" hidden={!projectsOpen} onKeyDown={event => {
+          if (draft && event.key === 'Escape') setDraft(undefined);
+        }}>{draft ? catalog.map(project => {
+          const key = sidebarIdentity(project);
+          const remote = remotes.find(host => host.hostId === project.hostId);
+          return <label key={key} className="yard-project-choice sidebar-item hover:bg-primary-ghost-hover">
+            <input type="checkbox" checked={!draft.has(key)} onChange={event => {
+              const next = new Set(draft);
+              if (event.target.checked) next.delete(key); else next.add(key);
+              setDraft(next);
+            }} />
+            <ProjectMarker appearance={project.appearance} variant="closed" />
+            <span dir="auto">{project.label}</span>
+            {remote && <small>{remote.displayName}</small>}
+          </label>;
+        }) : projectsOpen && <>
           {projects.map(projectNode)}
           {projectConnectControls.map(remote =>
             <div key={remote.hostId} data-source-sidebar-host={remote.hostId}>{connectionControl(remote, true)}</div>)}
-          {!projects.length && !projectConnectControls.length && <p className="yard-source-sidebar-empty">No projects</p>}
+          {!catalog.length && !projectConnectControls.length && <p className="yard-source-sidebar-empty">No projects</p>}
         </>}</div>
       </section>}
       {byConnection ? <section data-app-action-sidebar-section-heading="Connections">

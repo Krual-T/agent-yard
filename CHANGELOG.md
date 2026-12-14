@@ -1,3 +1,7 @@
+## agent-yard/v0.8.0
+
+- feat(yard): choose visible sidebar projects, group pinned projects and respect Recents filters
+
 ## agent-yard/v0.7.2
 
 - fix(yard): preserve remote host when fetching sidebar projects
