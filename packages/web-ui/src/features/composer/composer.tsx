@@ -1,4 +1,4 @@
-import { ArrowUp, Check, FolderClosed, Maximize2, Minimize2, Square, X } from 'lucide-react';
+import { ArrowUp, Check, FolderClosed, Maximize2, Minimize2, Play, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, exitCode, liftEmptyBlock, newlineInCode, splitBlock, toggleMark } from 'prosemirror-commands';
 import { preference } from '../../platform/preferences.ts';
@@ -1177,6 +1177,20 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
     editor.focus();
   }
 
+  async function resumeInterrupted() {
+    if (!onSend || busy.current || queueBusy.current || status !== 'idle') return;
+    busy.current = true;
+    setStatus('sending'); setFailure(undefined);
+    try {
+      const accepted = await onSend('', undefined, [], crypto.randomUUID(), {
+        turnTrigger: 'resume_interrupted_task', collaborationMode: options.mode === 'plan' ? 'plan' : 'default',
+      });
+      await accepted?.();
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : String(error));
+    } finally { busy.current = false; setStatus('idle'); }
+  }
+
   async function respondToPlan(text?: string, collaborationMode?: 'plan' | 'default') {
     if (!stream || !onSend || status !== 'idle' || busy.current || queueBusy.current || blocked || options.pending) {
       throw new Error('Wait for the current message operation to finish.');
@@ -1217,6 +1231,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   }
 
   const hasInput = populated || attachments.items.length > 0;
+  const canResume = latestStatus === 'interrupted' && !hasInput && !editingQueued && !blocked && !queue.items.length;
   const followUp = stream && (activeTurn || editingQueued) ? editingQueued || queue.mode === 'queue' ? 'Queue' : 'Steer' : 'Send message';
   return <form ref={form} className="min-w-0 w-full" data-codex-composer-root="" data-composer-placement={home ? 'home' : 'thread'}
     data-composer-expanded={!compact && expanded || undefined}
@@ -1345,6 +1360,10 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
             disabled={stopping === activeTurn} onClick={() => void stop(activeTurn).catch(error =>
               setFailure(error instanceof Error ? error.message : String(error)))}>
             <Square size={10} fill="currentColor" aria-hidden="true" />
+          </button> : canResume ? <button type="button" title="Resume" aria-label="Resume" className="yard-source-send"
+            disabled={!onSend || queuePending || status !== 'idle' || options.pending || attachments.pending}
+            aria-busy={status === 'sending'} onClick={() => void resumeInterrupted()}>
+            <Play size={14} fill="currentColor" aria-hidden="true" />
           </button> : <button type="submit" title={followUp} aria-label={followUp} className="yard-source-send"
             disabled={!onSend || !hasInput || queuePending || status !== 'idle' || options.pending || attachments.pending}
             aria-busy={status === 'sending'}>

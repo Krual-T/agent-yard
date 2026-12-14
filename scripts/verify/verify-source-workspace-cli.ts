@@ -71,6 +71,7 @@ function responseGate() {
 }
 const existingStream = responseGate();
 const projectStream = responseGate();
+let resuming = false;
 const interruptStream = responseGate();
 const reentryStart = responseGate();
 const reentryEnd = responseGate();
@@ -115,6 +116,7 @@ try {
       split: { offset: sidechatPrefix.length, wait: sidechatEnd.promise } };
     if (body.includes(reentryPrompt)) return { text: reentryAnswer, wait: reentryStart.promise,
       split: { offset: reentryPrefix.length, wait: reentryEnd.promise } };
+    if (resuming) return { text: "Resumed after interruption." };
     if (body.includes(interruptPrompt)) return { text: interruptPrefix + ' that must not complete.',
       split: { offset: interruptPrefix.length, wait: interruptStream.promise } };
     if (body.includes(projectPrompt)) return { text: projectAnswer, split: { offset: firstProjectAnswer.length, wait: projectStream.promise } };
@@ -456,6 +458,30 @@ for await (const line of createInterface({input: process.stdin})) {
           const editorSelector = '[data-codex-composer="true"][contenteditable="true"]';
           const editor = main.locator(editorSelector);
           const send = main.getByRole('button', { name: 'Send message' });
+          if (process.argv.includes('--resume-only')) {
+            await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
+            await main.getByText(seedAnswer, { exact: true }).waitFor();
+            await editor.fill(interruptPrompt);
+            await send.click();
+            await main.getByText(interruptPrefix, { exact: true }).waitFor();
+            await main.getByRole('button', { name: 'Stop generating' }).click();
+            await main.locator('[data-turn-status="interrupted"]').waitFor();
+            await editor.fill('Send a new message instead');
+            await main.getByRole('button', { name: 'Send message', exact: true }).waitFor();
+            await editor.fill('');
+            interruptStream.release();
+            resuming = true;
+            await main.getByRole('button', { name: 'Resume', exact: true }).click();
+            await page.locator('[data-turn-status="completed"]').getByText('Resumed after interruption.', { exact: true }).waitFor({ timeout: 12_000 });
+            resuming = false;
+            assert.equal(submitted.length, 2);
+            assert.equal(submitted.at(-1)?.threadId, interrupted[0]?.threadId);
+            assert.equal(submitted.at(-1)?.turnTrigger, 'resume_interrupted_task');
+            assert.deepEqual(submitted.at(-1)?.input, []);
+            assert.deepEqual(errors, []);
+            console.log('Interrupted and resumed', app.control.server?.userAgent);
+            break session;
+          }
           if (queueOnly) {
             await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
             await main.getByText(seedAnswer, { exact: true }).waitFor();
