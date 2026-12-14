@@ -1,3 +1,7 @@
+## agent-yard/v0.10.2
+
+- fix(yard): expose upload and searchable previews in each font picker
+
 ## agent-yard/v0.10.1
 
 - fix(conversation): keep earlier turns and show optimistic prompts during edits
