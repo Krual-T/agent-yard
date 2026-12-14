@@ -1,4 +1,5 @@
 // Disposable App Server fixture; run under /tmp/agents-workbench-heavy.lock.
+import { attachmentText } from '@agent-yard/agent-core';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -44,6 +45,12 @@ let tabToolReply: Promise<unknown> | undefined;
 const earlier = { ...agentItem('seed-answer', seedAnswer), phase: 'final_answer' };
 const thread = fixtureThread(mainId, root, { name: 'Mixed tool fixture', path: join(root, mainId + '.jsonl'),
   turns: [fixtureTurn('fixture-seed', [earlier])] });
+if (process.argv.includes('--probe-mid-answer')) {
+  thread.turns[0]!.items.unshift({ type: 'userMessage', id: 'image-user', content: [
+    { type: 'text', text: attachmentText('Check the picture', [{ path: '/sample/image.png', name: 'image.png', image: true }]) },
+    { type: 'image', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' },
+  ] });
+}
 fake.threads.set(mainId, thread);
 const child = fixtureThread(childId, root, { name: 'Atlas', parentThreadId: mainId, agentNickname: 'Atlas', agentRole: 'explorer',
   source: { subAgent: { thread_spawn: { parent_thread_id: mainId } } },
@@ -209,6 +216,35 @@ async function verifyTimeline(url: string) {
   const say = (id: string, text: string, phase: string) => finish({ ...agentItem(id, text), phase });
   await page.locator('[data-user-message-bubble]').getByText('Inspect the tool fixture.', { exact: true }).waitFor();
   notify('thread/status/changed', { status: thread.status });
+
+  if (process.argv.includes('--probe-mid-answer')) {
+    const opening = 'Checking the earlier records.';
+    turn.items.push({ ...agentItem('opening', opening), phase: 'commentary' });
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const reads = fake.calls('thread/items/list').length;
+    fake.handlers.set('thread/items/list', async params => {
+      if (params.turnId === turnId) await held;
+      return fake.defaultResult('thread/items/list', params);
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await fake.waitForCall('thread/items/list', reads + 1);
+    const text = 'Middle of the streaming answer';
+    notify('item/agentMessage/delta', { itemId: 'reply', delta: text });
+    const reply = transcript.getByText(text, { exact: true });
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    assert.equal(await reply.count(), 0, 'resume holds the mid-answer fragment until history arrives');
+    release();
+    await reply.waitFor();
+    const progress = transcript.getByText(opening, { exact: true });
+    await progress.waitFor();
+    const imageTurn = transcript.locator('.yard-source-user-turn').filter({ hasText: 'Check the picture' });
+    await imageTurn.locator('.yard-source-message-thumbnail img').evaluate(node => (node as HTMLImageElement).decode());
+    assert.equal(await imageTurn.locator('.yard-source-attachment-row').count(), 0);
+    await snapshot('mid-answer');
+    await assertOrder([progress, reply]);
+    return;
+  }
 
   if (probeLiveOperation) {
     async function state(name: string, label?: string) {

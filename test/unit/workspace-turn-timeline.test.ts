@@ -116,3 +116,74 @@ test('a delayed activity read cannot move Work below an already streaming final'
   assert.deepEqual(merged.items.map(item => item.id), ['first', 'opening', 'tool', 'answer']);
   assert.deepEqual(turnTimeline(merged.items, true).map(block => block.kind), ['prompt', 'activity', 'answer']);
 });
+
+test('resuming mid-answer puts delayed history before the first delta even without item/started', async () => {
+  for (const summaryFirst of [true, false]) {
+    const stream = new TurnStream('thread');
+    let delta!: (text: string) => void;
+    stream.connect(receive => {
+      delta = text => receive({ data: { type: 'mcp-notification', hostId: 'local', method: 'item/agentMessage/delta',
+        params: { threadId: 'thread', turnId: 'turn', itemId: answer.id, delta: text } } });
+      return () => {};
+    });
+    const first = prompt('first');
+    const active: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first] };
+    if (summaryFirst) stream.recover([active]);
+    delta('mid-table');
+    if (!summaryFirst) stream.recover([active]);
+    stream.recover([{ ...active, itemsView: 'full', items: [first, progress('opening'), command('tool')] }]);
+    delta(' continued');
+    await Promise.resolve();
+    const items = mergeLiveTurns([active], stream.read())[0]!.items;
+    assert.deepEqual(items.map(item => item.id), ['first', 'opening', 'tool', 'answer']);
+    assert.equal(items.at(-1)?.text, 'mid-table continued');
+    stream.disconnect();
+  }
+});
+
+test('an ordinary phase-less reply stays before subsequent history', async () => {
+  const stream = new TurnStream('thread');
+  stream.connect();
+  const first = prompt('first');
+  const active: TurnSummary = { id: 'turn', status: 'inProgress', items: [first, { ...answer, phase: null }] };
+  stream.recover([active]);
+  stream.recover([{ ...active, items: [first, prompt('next'), progress('later')] }]);
+  await Promise.resolve();
+  assert.deepEqual(stream.read()[0]?.items.map(item => item.id), ['first', 'answer', 'next', 'later']);
+  stream.disconnect();
+});
+
+test('resume replays interleaved events after history once, including command and assistant suffixes', async () => {
+  const stream = new TurnStream('thread');
+  let send!: (method: string, params: Record<string, unknown>) => void;
+  stream.connect(receive => {
+    send = (method, params) => receive({ data: { type: 'mcp-notification', hostId: 'local', method,
+      params: { threadId: 'thread', turnId: 'turn', ...params } } });
+    return () => {};
+  });
+  stream.beginRecovery();
+  send('item/agentMessage/delta', { itemId: 'answer', delta: 'Do' });
+  stream.beginRecovery();
+  send('item/commandExecution/outputDelta', { itemId: 'cmd', delta: 'out' });
+  send('item/agentMessage/delta', { itemId: 'answer', delta: 'ne.' });
+  send('item/agentMessage/delta', { itemId: 'next', delta: 'after' });
+  await Promise.resolve();
+  assert.equal(stream.read().length, 0);
+  const history: TurnSummary[] = [{ id: 'turn', status: 'inProgress', items: [
+    prompt('user'), progress('work'), { ...command('cmd'), aggregatedOutput: 'log: out' }, answer] }];
+  stream.recover(history);
+  stream.finishRecovery(history);
+  stream.finishRecovery(history);
+  await Promise.resolve();
+  const items = stream.read()[0]!.items;
+  assert.deepEqual(items.map(item => item.id), ['user', 'work', 'cmd', 'answer', 'next']);
+  assert.equal(items[2]?.aggregatedOutput, 'log: out');
+  assert.equal(items[3]?.text, 'Done.');
+  assert.equal(items[4]?.text, 'after');
+  stream.beginRecovery();
+  send('item/agentMessage/delta', { itemId: 'next', delta: ' failure' });
+  stream.finishRecovery();
+  await Promise.resolve();
+  assert.equal(stream.read()[0]?.items.at(-1)?.text, 'after failure');
+  stream.disconnect();
+});

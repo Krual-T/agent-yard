@@ -1,3 +1,7 @@
+## agent-yard/v0.5.1
+
+- fix(yard): replay buffered events on resume, deduplicate image cards and align tree icons
+
 ## agent-yard/v0.5.0
 
 - feat(yard): guide WSL users through systemd setup before installing
