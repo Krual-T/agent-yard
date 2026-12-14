@@ -220,8 +220,9 @@ export type ConversationPanelsHandle = {
   openGoal(threadId: string, hostId: string): void;
   openImages(images: readonly EditableImage[], selectedId: string, target: ImageEditorTarget): void;
 };
-export function ConversationPanels({ ref, parentId, hostId, title, workspace, createOutput, attachSource, insertPlugin, appendPrompt, insertReference, cwd, turns, stream, subagents, openBottomTerminal }: {
+export function ConversationPanels({ openDocument, ref, parentId, hostId, title, workspace, createOutput, attachSource, insertPlugin, appendPrompt, insertReference, cwd, turns, stream, subagents, openBottomTerminal }: {
   ref?: Ref<ConversationPanelsHandle>;
+  openDocument?(file: OutputFile): void;
   parentId: string; hostId: string; workspace: RefObject<HTMLDivElement | null>;
   title?: string;
   createOutput(type: OutputType): void;
@@ -624,6 +625,7 @@ export function ConversationPanels({ ref, parentId, hostId, title, workspace, cr
   }
 
   function openOutput(file: OutputFile, reveal?: number) {
+    if (openDocument && reveal === undefined && !expanded) return openDocument(file);
     const existing = tabs.find(row => row.tool.kind === 'output' && row.tool.file.path === file.path);
     const tool = { kind: 'output', file, reveal } as const;
     if (existing) replaceTab(existing.id, tool);

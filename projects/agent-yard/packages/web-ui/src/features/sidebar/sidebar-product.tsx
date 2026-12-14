@@ -1,20 +1,28 @@
-import { Check, ChevronDown } from 'lucide-react';
-import * as React from 'react';
-import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
+import { Blocks, CalendarClock, GitPullRequest, Network, Send, Settings } from 'lucide-react';
+import { boundFeishu, feishuRoute, feishuSettingsRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
+import { codeupRoute, codeupSettingsRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
 
-export function SidebarProduct({ navigate }: { navigate(route: string): void }) {
-  const id = React.useId();
-
-  return <>
-    <ToolMenu align="start" label="Switch mode" className="yard-source-product-menu" triggerButton={
-      <button type="button" id={id} className="yard-source-product-trigger" aria-label="Switch mode, current mode: Codex">
-        <img alt="" width="22" height="22" src="/brand/icon.svg" />
-        <span className="yard-source-brand-wide">Agent Yard</span><span className="yard-source-brand-compact">Yard</span>
-        <ChevronDown size={12} className="text-tertiary" aria-hidden="true" />
-      </button>
-    }>
-      <ToolMenuItem onSelect={() => navigate('/settings/connections')}><span>端口转发管理</span><small>连接远程服务到你的设备</small></ToolMenuItem>
-      <ToolMenuItem onSelect={() => {}}><span className="font-openai-sans">Codex</span><small>Build, debug, and ship</small><Check size={14} aria-label="Current mode" /></ToolMenuItem>
-    </ToolMenu>
-  </>;
+export function ActivityRail({ page, chat, navigate }: { page?: string; chat: string; navigate(route: string): void }) {
+  const feishu = boundFeishu(useFeishu().status);
+  const codeup = useCodeup().status;
+  const items = [
+    { label: 'Agent Yard', route: chat, Icon: null, current: !page },
+    { label: 'Feishu', route: feishu ? feishuRoute : feishuSettingsRoute, Icon: Send, current: page?.startsWith(feishuRoute) },
+    { label: 'Codeup', route: codeup && codeup.state !== 'disconnected' ? codeupRoute : codeupSettingsRoute, Icon: GitPullRequest, current: page?.startsWith(codeupRoute) },
+    { label: 'Plugins', route: '/plugins', Icon: Blocks, current: /^\/(plugins|skills)/.test(page ?? '') },
+    { label: 'Scheduled', route: '/automations', Icon: CalendarClock, current: page?.startsWith('/automations') },
+    { label: '端口转发管理', route: '/settings/connections', Icon: Network, current: page?.startsWith('/settings/connections') },
+    { label: 'Settings', route: '/settings/general-settings', Icon: Settings, current: page?.startsWith('/settings') && !page.startsWith('/settings/connections') },
+  ];
+  return <nav className="yard-rail" data-app-navigation-rail="" aria-label="Workspace navigation">
+    {items.map(({ label, route, Icon, current }) => <a key={label} aria-label={label} title={label}
+      href={'/?initialRoute=' + encodeURIComponent(route)} aria-current={current ? 'page' : undefined}
+      onClick={event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+        event.preventDefault();
+        navigate(route);
+      }}>
+      {Icon ? <Icon size={19} strokeWidth={1.65} /> : <img src="/brand/icon.svg" alt="" width={24} height={24} />}
+    </a>)}
+  </nav>;
 }
