@@ -20,8 +20,8 @@ function observedState(turn: WorkspaceTurn) {
     ...(turn.hookRuns !== undefined ? { hookRuns: turn.hookRuns } : {}) };
 }
 const hasObservedState = (turn: WorkspaceTurn) => turn.plan !== undefined || turn.planResolved !== undefined || !!turn.hookRuns?.length;
-function items(previous: readonly ThreadItemSummary[], incoming: readonly ThreadItemSummary[], preferPrevious = false) {
-  if (preferPrevious) {
+function items(previous: readonly ThreadItemSummary[], incoming: readonly ThreadItemSummary[], mode?: 'history-first' | 'prefer-live') {
+  if (mode === 'prefer-live') {
     const observed = new Map(previous.map(item => [item.id, item]));
     incoming = incoming.map(item => {
       const previous = observed.get(item.id);
@@ -45,7 +45,15 @@ function items(previous: readonly ThreadItemSummary[], incoming: readonly Thread
       cursor = at + 1;
     }
   }
-  merged.push(...incoming.slice(cursor));
+  // A history read may already include the final while the last live frame
+  // still ends in Work. Only splice that unmatched activity tail before a
+  // history-only final. A later prompt or a shared answer fixes its own order.
+  const tail = incoming.slice(cursor);
+  const last = merged.at(-1);
+  if (mode === 'history-first' && last?.type === 'agentMessage' && last.phase === 'final_answer' && last.delivery !== 'async' &&
+      !positions.has(last.id) && tail.length && tail.every(isActivity)) {
+    merged.splice(merged.length - 1, 0, ...tail);
+  } else merged.push(...tail);
   return merged;
 }
 
@@ -74,13 +82,13 @@ export function mergeLiveTurns(history: readonly TurnSummary[] = empty, live: re
       const activity = retainedActivity(saved, turn.items, inspectedTurnId);
       if (activity.length || turn.diff !== undefined || turn.retryMessage !== undefined || hasObservedState(turn)) {
         merged.set(turn.id, { ...saved, ...observedState(turn),
-          items: activity.length ? items(activity, saved.items, saved.itemsView !== 'full') : saved.items,
+          items: activity.length ? items(activity, saved.items, saved.itemsView === 'full' ? undefined : 'prefer-live') : saved.items,
           ...(turn.diff !== undefined ? { diff: turn.diff } : {}),
           ...(turn.retryMessage !== undefined ? { retryMessage: turn.retryMessage } : {}) });
       }
       continue;
     }
-    merged.set(turn.id, saved ? { ...turn, items: items(saved.items, turn.items) } : turn);
+    merged.set(turn.id, saved ? { ...turn, items: items(saved.items, turn.items, 'history-first') } : turn);
   }
   const ordered = [...merged.values()];
   for (const admission of live) {
@@ -289,7 +297,7 @@ export class TurnStream {
     if (existing) {
       // The RPC reply can arrive later than notifications, including the last
       // delta or the terminal status. Use it only to fill missing items.
-      const combined = items(turn.items, existing.items);
+      const combined = items(turn.items, existing.items, 'history-first');
       this.turns.set(turn.id, { ...existing, items: combined });
       this.rememberSources(turn.id, combined);
       this.schedule();

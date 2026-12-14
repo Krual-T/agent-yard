@@ -87,3 +87,19 @@ test('Work ranges share an in-flight full read and a later explicit read can ref
   finish([command('new-command')]);
   assert.equal((await refresh)[0]?.id, 'new-command');
 });
+
+test('a summary ahead of the live stream keeps final after the current Work range', () => {
+  const first = prompt('first'), next = prompt('next');
+  const saved: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, next, answer] };
+  const live: TurnSummary = { ...saved, itemsView: 'full',
+    items: [first, progress('before'), next, progress('checking'), command('check')] };
+  for (const status of ['inProgress', 'completed'] as const) {
+    const merged = mergeLiveTurns([{ ...saved, status }], [live], 'turn')[0]!;
+    assert.deepEqual(merged.items.map(item => item.id), ['first', 'before', 'next', 'checking', 'check', 'answer']);
+    assert.deepEqual(turnTimeline(merged.items, status === 'inProgress', true).map(block => block.key),
+      ['first', 'work:first', 'next', 'work:next', 'answer']);
+  }
+  const later = prompt('later');
+  const continued = { ...live, items: [...live.items, answer, later, progress('later-work')] };
+  assert.deepEqual(mergeLiveTurns([saved], [continued])[0]?.items, continued.items);
+});

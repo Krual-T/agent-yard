@@ -1186,6 +1186,10 @@ async function verifyTimeline(url: string) {
     notify('item/agentMessage/delta', { itemId: 'stage-final', delta: final });
     const finalAnswer = transcript.getByText(final, { exact: true });
     await finalAnswer.waitFor();
+    const note = transcript.getByText(followupNote, { exact: true });
+    const noteBox = await note.boundingBox(), answerBox = await finalAnswer.boundingBox();
+    assert.ok(noteBox && answerBox && noteBox.y + noteBox.height <= answerBox.y,
+      'The last progress message must stay above the streaming final answer.');
     await snapshot('activity-stage-streamed-answer');
 
     const opening = 'const sample = "' + 'fixture'.repeat(55) + '";';
