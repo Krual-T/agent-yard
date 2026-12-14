@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, Check, Folder, Globe, List, MessageCircle, Pin, PinOff } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Check, Folder, Globe, LoaderCircle, List, MessageCircle, Pin, PinOff } from 'lucide-react';
 import { type DragEvent, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectSection, ProjectSectionDestination } from '../../platform/browser-sidebar-sections.ts';
 import type { SidebarProjectDetails, StartupProject } from '@agent-yard/agent-core';
@@ -15,7 +15,7 @@ type ProjectDialog = 'edit' | 'remove' | 'section' | 'files' | 'archive';
 export function SidebarProjectRow({ project, hostId, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, reorder, drag }: {
   drag?(event: DragEvent): void;
   project: StartupProject; hostId: string; expanded: boolean; selected: boolean;
-  connection?: { label: string; state: 'connected' | 'connecting' | 'offline'; error?: string; connect(): void };
+  connection?: { label: string; state: 'connected' | 'connecting' | 'reconnecting' | 'error' | 'offline'; error?: string; connect(): void };
   activity?: string;
   toggle(): void; start?: () => void; update(action: ProjectAction): Promise<void>;
   sections: ProjectSection[]; setSections(next: ProjectSection[]): void;
@@ -32,7 +32,8 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const restore = useRef<HTMLElement | null>(null);
   const detailsId = useId();
-  const offline = connection?.state === 'offline', connecting = connection?.state === 'connecting';
+  const offline = connection?.state === 'offline' || connection?.state === 'error';
+  const connecting = connection?.state === 'connecting' || connection?.state === 'reconnecting';
   const canOpen = !offline && !connecting;
   const clear = () => clearTimeout(timer.current);
   function dismiss() { clear(); setCard(undefined); }
@@ -129,7 +130,7 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
         aria-label={project.label} aria-description={description || undefined}
         aria-expanded={canOpen ? expanded : undefined} aria-current={selected ? 'true' : undefined}
         aria-controls={canOpen && card ? detailsId : undefined} aria-keyshortcuts={canOpen ? 'ArrowRight' : undefined}
-        disabled={connecting} title={offline ? 'Connect to ' + connection.label + (connection.error ? ': ' + connection.error : '') : connectionLabel}
+        disabled={connecting} title={offline ? (connection.state === 'error' ? 'Retry connection to ' : 'Connect to ') + connection.label + (connection.error ? ': ' + connection.error : '') : connectionLabel}
         onClick={() => { dismiss(); if (offline) connection.connect(); else toggle(); }} onKeyDown={event => {
           if (canOpen && event.key === 'ArrowRight') { event.preventDefault(); clear(); setCard('keyboard'); }
         }}>
@@ -140,7 +141,9 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
         {activity && <span className="yard-source-sidebar-activity" title={'Loaded chats: ' + activity} aria-hidden="true">{activity}</span>}
         {connection && <>
           <span dir="auto" className="yard-sidebar-remote-label" aria-hidden="true">{connection.label}</span>
-          <span className="yard-sidebar-remote-status" data-state={connection.state} aria-hidden="true" />
+          <span className="yard-sidebar-remote-status" data-state={connection.state} aria-hidden="true">
+            {connecting && <LoaderCircle size={12} className="yard-host-spinner" />}
+          </span>
         </>}
       </button>
       {canOpen && <div className="yard-source-project-quick">

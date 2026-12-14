@@ -93,6 +93,10 @@ try {
   await page.keyboard.press('Control+,');
   await content.getByRole('heading', { name: 'General', exact: true }).waitFor();
   assert.equal(documents, 1);
+  await settings.getByRole('link',{name:'Network',exact:true}).click();
+  await content.getByLabel('Use system proxy for Feishu').check();
+  await content.getByRole('button',{name:'Save routes'}).click();
+  await content.getByText('Saved. New requests use these routes.').waitFor();
   const updateProxy = content.getByLabel('Update proxy',{exact:true});
   await page.waitForFunction(()=>document.querySelector<HTMLSelectElement>('[aria-label="Update proxy"]')?.value === 'system');
   await updateProxy.selectOption('manual');
@@ -105,6 +109,8 @@ try {
   await content.getByText('Saved. New update requests use this setting.').waitFor();
   await settings.getByRole('link',{name:'Appearance',exact:true}).click();
   await settings.getByRole('link',{name:'General',exact:true}).click();
+  await settings.getByRole('link',{name:'Network',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('[aria-label="Use system proxy for Feishu"]')?.checked);
   await address.waitFor();
   assert.equal(await address.inputValue(),'http://127.0.0.1:1');
   checks.push('Update proxy rejects invalid input and restores saved settings');

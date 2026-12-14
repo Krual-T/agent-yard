@@ -1,5 +1,5 @@
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
-import { AtSign, CalendarClock, CalendarDays, Check, X, ChevronDown, GitPullRequest, Monitor } from 'lucide-react';
+import { AtSign, CalendarClock, CalendarDays, Check, X, ChevronDown, GitPullRequest, LoaderCircle, Monitor } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
@@ -397,15 +397,15 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   }
   function connectionControl(remote: Pick<StartupHost, 'hostId' | 'displayName'> & RemoteSidebar, compact = false) {
     if (remote.data && !remote.error) return null;
-    const verb = remote.pending ? 'Connecting' : remote.error ? 'Retry' : 'Connect';
+    const verb = remote.pending ? remote.error ? 'Reconnecting' : 'Connecting' : remote.error ? 'Retry' : 'Connect';
     return <>
       <button type="button" className="yard-source-action yard-sidebar-connect sidebar-item hover:bg-primary-ghost-hover"
         disabled={remote.pending} onClick={() => connect(remote.hostId)}>
-        {compact && <Monitor size={16} aria-hidden="true" />}
+        {remote.pending ? <LoaderCircle size={14} className="yard-host-spinner" aria-hidden="true" /> : compact && <Monitor size={16} aria-hidden="true" />}
         <span>{compact ? verb + (remote.error ? ' ' : ' to ') + remote.displayName
-          : remote.pending ? 'Connecting…' : remote.error ? 'Try again' : 'Connect'}</span>
+          : remote.pending ? verb + '…' : remote.error ? 'Try again' : 'Connect'}</span>
       </button>
-      {remote.error && <p className="yard-source-sidebar-error" role="alert">{remote.error}</p>}
+      {!remote.pending && remote.error && <p className="yard-source-sidebar-error" role="alert">{remote.error}</p>}
     </>;
   }
   function navigationSections() {
@@ -445,7 +445,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       const open = atoms[projectExpandedKey(project.id)] !== false;
       const view = projectView(project);
       const remote = remotes.find(remote => remote.hostId === hostId);
-      const state = remote?.pending ? 'connecting' : remote?.data && !remote.disconnected ? 'connected' : 'offline';
+      const state = remote?.pending ? remote.error || remote.disconnected ? 'reconnecting' : 'connecting'
+        : remote?.data && !remote.disconnected ? 'connected' : remote?.error ? 'error' : 'offline';
       const canManage = !remote || state === 'connected';
       const connection = remote && { label: remote.displayName, state, error: remote.error, connect: () => connect(hostId) } as const;
       return <div key={key} className="yard-sidebar-project-container"

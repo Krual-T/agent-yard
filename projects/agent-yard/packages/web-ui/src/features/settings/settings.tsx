@@ -27,7 +27,7 @@ const NotificationButton = ({ children, onClick, disabled }: { children: React.R
 const groups: { name: string; tabs: [string, string][] }[] = [
   { name: 'Personal', tabs: [['general-settings', 'General'], ['appearance', 'Appearance'], ['archived-chats', 'Archived chats'],
     ['agent', 'Configuration'], ['personalization', 'Personalization'], ['pets', 'Mini & Pets'], ['keyboard-shortcuts', 'Keyboard shortcuts']] },
-  { name: 'Integrations', tabs: [['plugins-settings', 'Plugins'], ['computer-use', 'Computer use'], ['browser-use', 'Browser'], ['feishu', 'Feishu'], ['codeup', 'Codeup']] },
+  { name: 'Integrations', tabs: [['plugins-settings', 'Plugins'], ['computer-use', 'Computer use'], ['browser-use', 'Browser'], ['feishu', 'Feishu'], ['codeup', 'Codeup'], ['network', 'Network']] },
   { name: 'Coding', tabs: [['hooks-settings', 'Hooks'], ['connections', 'Connections'], ['git-settings', 'Git'], ['local-environments', 'Environments'], ['worktrees', 'Worktrees']] },
 ];
 
@@ -51,7 +51,48 @@ function PreferenceRow({ label, description, setting, fallback, options, numeric
     <PageError error={error} /></>;
 }
 
-function UpdateProxy({onSave}:{onSave:()=>void}) {
+const services = [
+  ['feishu', 'Feishu', 'open.feishu.cn · accounts.feishu.cn'],
+  ['codeup', 'Codeup', 'openapi-rdc.aliyuncs.com'],
+  ['push', 'Browser push', 'Notification delivery to subscribed browsers'],
+] as const;
+
+function NetworkSettings() {
+  const [routes, setRoutes] = useState<Record<string, boolean>>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const endpoint = '/api/yard/network';
+  React.useEffect(() => {
+    const controller = new AbortController();
+    fetch(endpoint, { signal: controller.signal }).then(response => {
+      if (!response.ok) throw Error();
+      return response.json();
+    }).then(setRoutes).catch(() => { if (!controller.signal.aborted) setMessage('Cannot load network settings.'); });
+    return () => controller.abort();
+  }, []);
+  async function save() {
+    setBusy(true);
+    try {
+      const result = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(routes) });
+      if (!result.ok) throw Error();
+      setMessage('Saved. New requests use these routes.');
+    } catch { setMessage('Cannot save network settings.'); }
+    finally { setBusy(false); }
+  }
+  return <>
+    <PageSection title="Service routing">
+      <p className="yard-page-muted">Selected services use the Yard server’s system proxy settings. Others connect directly.</p>
+      {services.map(([key, label, description]) => <SettingRow key={key} label={label} description={description}
+        control={<input type="checkbox" aria-label={'Use system proxy for ' + label} disabled={!routes || busy}
+          checked={routes?.[key] ?? false} onChange={event => { setRoutes({ ...routes, [key]: event.target.checked }); setMessage(''); }} />} />)}
+      <SettingRow label={<span role="status">{message}</span>} control={<button type="button" disabled={!routes || busy}
+        onClick={() => void save()}>Save routes</button>} />
+    </PageSection>
+    <UpdateProxy />
+  </>;
+}
+
+function UpdateProxy() {
   const [mode,setMode] = useState('');
   const [address,setAddress] = useState('');
   const [location,setLocation] = useState('local');
@@ -80,14 +121,14 @@ function UpdateProxy({onSave}:{onSave:()=>void}) {
       if (!response.ok) throw Error(result.error);
       if (action === 'save') {
         setMessage('Saved. New update requests use this setting.');
-        onSave();
+
       } else setMessage('Connected. Latest release: ' + result.version);
     } catch (error) { setMessage((error as Error).message); }
     finally { setBusy(false); }
   }
   const disabled = busy || !mode || (mode === 'manual' && !address.trim());
   return <PageSection title="Software updates">
-    <SettingRow label="Update proxy" description="Only affects Yard update checks and downloads on this server."
+    <SettingRow label="Update proxy" description="Yard update checks and downloads (GitHub by default). Git commands keep their own settings."
       control={<select aria-label="Update proxy" disabled={busy || !mode} value={mode}
         onChange={event=>{setMode(event.target.value);setMessage('');}}>
         <option value="system">System environment</option><option value="direct">No proxy</option>
@@ -146,7 +187,7 @@ function GeneralSettings({ hostId }: { hostId: string }) {
       {newer && <SettingRow label="Release notes" description={update.notes}
         control={update.url ? <a href={update.url} target="_blank" rel="noreferrer">View release</a> : <code>yard update</code>} />}
     </PageSection>
-    <UpdateProxy onSave={()=>void check(true)} />
+
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}
   </>;
 }
@@ -357,7 +398,7 @@ export default function SettingsPage({ route, navigate, projects, hosts }: Works
   const section = route.split(/[?#]/)[0]!.split('/')[2] || 'general-settings';
   const title = groups.flatMap(group => group.tabs).find(([id]) => id === section)?.[1] ?? 'Settings';
   const [hostId, setHostId] = useState('local'), [projectId, setProjectId] = useState('');
-  const instanceSettings = section === 'feishu' || section === 'codeup';
+  const instanceSettings = section === 'network' || section === 'feishu' || section === 'codeup';
   const project = !instanceSettings ? projects.find(project => project.id === projectId && project.hostId === hostId) : undefined;
   const readRoot = useCallback(async () => project ? (await import('../../platform/host.ts')).projectRoot(project.id, project.hostId) : undefined, [project?.id, project?.hostId]);
   const root = usePageData(readRoot);
@@ -378,6 +419,7 @@ export default function SettingsPage({ route, navigate, projects, hosts }: Works
         section === 'archived-chats' ? <ArchivedSettings hostId={hostId} navigate={navigate} /> : section === 'pets' ? <PetsSettings /> :
         section === 'connections' ? <ConnectionsSettings /> : section === 'browser-use' ? <BrowserSettings /> :
         section === 'feishu' ? <FeishuSettings navigate={navigate} /> :
+        section === 'network' ? <NetworkSettings /> :
         section === 'codeup' ? <CodeupSettings navigate={navigate} /> :
         section === 'plugins-settings' ? <><PluginInventory hostId={hostId} cwd={cwd} /><McpSettings hostId={hostId} /></> :
         section === 'computer-use' ? <PluginInventory hostId={hostId} cwd={cwd} computerOnly /> :
