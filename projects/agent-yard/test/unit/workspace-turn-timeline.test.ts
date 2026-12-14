@@ -103,3 +103,16 @@ test('a summary ahead of the live stream keeps final after the current Work rang
   const continued = { ...live, items: [...live.items, answer, later, progress('later-work')] };
   assert.deepEqual(mergeLiveTurns([saved], [continued])[0]?.items, continued.items);
 });
+
+test('a delayed activity read cannot move Work below an already streaming final', async () => {
+  const stream = new TurnStream('thread');
+  stream.connect();
+  const first = prompt('first');
+  const active: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, answer] };
+  stream.recover([active]);
+  stream.recover([{ ...active, itemsView: 'full', items: [first, progress('opening'), command('tool')] }]);
+  await Promise.resolve();
+  const merged = mergeLiveTurns([active], stream.read())[0]!;
+  assert.deepEqual(merged.items.map(item => item.id), ['first', 'opening', 'tool', 'answer']);
+  assert.deepEqual(turnTimeline(merged.items, true).map(block => block.kind), ['prompt', 'activity', 'answer']);
+});

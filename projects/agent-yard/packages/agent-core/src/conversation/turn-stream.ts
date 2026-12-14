@@ -358,7 +358,7 @@ export class TurnStream {
         });
         return next;
       });
-      this.patchTurn({ ...turn, items: items(previous?.items ?? [], restored),
+      this.patchTurn({ ...turn, items: items(previous?.items ?? [], restored, 'history-first'),
         startedAt: typeof turn.startedAt === 'number' ? turn.startedAt : previous?.startedAt }, true);
     }
   }
