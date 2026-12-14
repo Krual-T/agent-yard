@@ -560,14 +560,18 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.goto(app.url + '/local/' + thread.id, { waitUntil: 'commit' });
             await page.getByText(seedAnswer, { exact: true }).waitFor({ timeout: 10000 });
             const projectRow = page.locator('[data-app-action-sidebar-project-row][data-app-action-sidebar-project-id="' + project.id + '"]');
-            await projectRow.getByRole('button', { name: projectName, exact: true }).hover();
+            // Pinning moves the project between groups and dismisses its hover card.
+            const hoverProject = () => projectRow.locator('button.yard-source-project-row').hover();
+            await hoverProject();
             const projectCard = page.getByRole('region', { name: projectName, exact: true });
             await projectCard.getByText('1 chat', { exact: true }).waitFor();
             await projectCard.getByRole('button', { name: 'Pin project', exact: true }).click();
+            await hoverProject();
             await projectCard.getByRole('button', { name: 'Unpin project', exact: true }).waitFor();
             const persistedProject = () => app.control.request<{ project: SidebarProject }>('project/read', { projectId: project.id });
             assert.equal((await persistedProject()).project.metadata['yard.projectPinned'], 'true');
             await projectCard.getByRole('button', { name: 'Unpin project', exact: true }).click();
+            await hoverProject();
             await projectCard.getByRole('button', { name: 'Pin project', exact: true }).waitFor();
             await projectCard.getByRole('button', { name: 'Edit project', exact: true }).click();
             const projectSettings = page.getByRole('dialog', { name: 'Edit project', exact: true });
@@ -595,6 +599,11 @@ for await (const line of createInterface({input: process.stdin})) {
             assert.deepEqual((await persistedProject()).project.roots.map(root => root.path), [workspace, join(workspace, fileFolder)]);
             assert.equal(provider.requests, 1);
             assert.equal(new URL(page.url()).pathname, '/local/' + thread.id);
+            if (process.argv.includes('--project-only')) {
+              assert.deepEqual(errors, []);
+              console.log('Project pin, unpin, marker and roots verified', app.control.server?.userAgent);
+              break session;
+            }
             const terminalAssets = () => outputRequests.filter(row => row.pathname.startsWith('/source-chunks/terminal-runtime-'));
             assert.deepEqual(terminalAssets(), []);
             assert.equal(terminalCalls.length, 0);
