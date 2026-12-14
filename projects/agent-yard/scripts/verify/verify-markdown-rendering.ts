@@ -359,7 +359,7 @@ async function run() {
       await page.mouse.move(box.x + 4 - distance, box.y + 100, { steps: 4 });
       assert.ok(await page.evaluate(() => {
         const title = document.querySelector('.yard-source-tab .yard-source-chat-title')!.getBoundingClientRect();
-        const actions = document.querySelector('.yard-source-header-actions')!.getBoundingClientRect();
+        const actions = document.querySelector('.yard-source-right-controls > button:first-child')!.getBoundingClientRect();
         return title.width > 0 && title.right <= actions.left;
       }), 'title stays clear of actions while dragging');
     }

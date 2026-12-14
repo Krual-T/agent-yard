@@ -87,6 +87,10 @@ try {
   assert.equal(await selectedTitle.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
   assert.equal(await page.locator('.yard-source-tab-project').count(), 0);
   await page.screenshot({ path: join(output, 'selected-title.png'), clip: { x: 320, y: 0, width: 620, height: 55 } });
+  assert.equal(await page.getByRole('button', { name: 'Chat actions' }).count(), 0);
+  await selectedTitle.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
   await selectedTitle.click();
   await page.getByRole('textbox', { name: 'Chat title' }).waitFor();
   await page.keyboard.press('Escape');

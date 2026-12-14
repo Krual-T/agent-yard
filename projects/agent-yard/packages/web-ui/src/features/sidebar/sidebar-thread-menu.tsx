@@ -1,6 +1,6 @@
 import { Check, ChevronLeft, ChevronRight, Copy, Folder, GitFork, List, Mail, MailOpen, MessageSquarePlus, Pencil, Trash2 } from 'lucide-react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { type Ref, useImperativeHandle, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { ChatCopy } from './thread-copy.ts';
 
 function moveMenuFocus(event: KeyboardEvent<HTMLDivElement>) {
@@ -132,8 +132,8 @@ export function DeleteChatConfirmation({ title, pending, error, cancel, accept }
   </dialog>;
 }
 
-export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive, sidechat, copy, hasDirectory }: {
-  pinned: boolean; pending: boolean;
+export function HeaderChatActions({ ref, pinned, pending, rename, pin, fork, archive, sidechat, copy, hasDirectory }: {
+  ref: Ref<{ show(button: HTMLButtonElement): void }>; pinned: boolean; pending: boolean;
   rename(): void; pin(): void; fork(): void; archive(trigger: HTMLButtonElement): void; sidechat?(): void;
   copy(action: ChatCopy): void; hasDirectory: boolean;
 }) {
@@ -143,7 +143,6 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
   const copyTrigger = useRef<HTMLButtonElement>(null);
   const forkTrigger = useRef<HTMLButtonElement>(null);
   const submenu = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
   const [subview, setSubview] = useState<'copy' | 'fork'>();
   const subtrigger = subview === 'copy' ? copyTrigger : forkTrigger;
   function close() {
@@ -176,16 +175,32 @@ export function HeaderChatActions({ pinned, pending, rename, pin, fork, archive,
     event.preventDefault();
     setSubview(target);
   }
+  // Chromium can dispatch pointerup after contextmenu and dismiss an auto popover.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !menu.current?.contains(event.target) && !submenu.current?.contains(event.target)) {
+        menu.current?.hidePopover();
+      }
+    }
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  }, [open]);
+  useImperativeHandle(ref, () => ({
+    show(button) {
+      if (!menu.current) return;
+      trigger.current = button;
+      const rect = button.getBoundingClientRect();
+      const width = Math.min(220, innerWidth - 16);
+      Object.assign(menu.current.style, {
+        width: width + 'px', left: Math.max(8, Math.min(rect.left, innerWidth - width - 8)) + 'px', top: rect.bottom + 2 + 'px',
+      });
+      menu.current.showPopover();
+    },
+  }), []);
   return <>
-    <button type="button" ref={trigger} title="Chat actions" aria-label="Chat actions" aria-haspopup="menu" aria-expanded={open}
-      className="yard-source-header-actions" popoverTarget={id} onClick={event => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const width = Math.min(220, innerWidth - 16);
-        Object.assign(menu.current!.style, {
-          width: width + 'px', left: Math.max(8, Math.min(rect.left, innerWidth - width - 7)) + 'px', top: rect.bottom + 2 + 'px',
-        });
-      }}><WorkspaceIcon name="more" /></button>
-    <div id={id} ref={menu} popover="auto" role="menu" aria-label="Chat actions" className="yard-source-thread-menu yard-source-header-menu"
+    <div ref={menu} popover="manual" role="menu" aria-label="Chat actions" className="yard-source-thread-menu yard-source-header-menu"
       onToggle={event => {
         setOpen(event.newState === 'open');
         if (event.newState === 'closed') setSubview(undefined);

@@ -137,6 +137,7 @@ function App() {
   const composer = useRef<ComposerHandle>(null);
   const [suggestedPrompt, setSuggestedPrompt] = useState<{ text: string }>();
   const positions = useRef(new Map<string, number>());
+  const chatActions = useRef<{ show(button: HTMLButtonElement): void }>(null);
   const titleControl = useRef<{ edit(): void }>(null);
   const panels = useRef<import('../features/conversation/conversation-panels.tsx').ConversationPanelsHandle>(null);
   const mcpAppTabs = useMemo<NonNullable<React.ContextType<typeof McpAppTabs>>>(() => ({
@@ -574,7 +575,7 @@ function App() {
         onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
       <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
         onClick={() => window.history.forward()}><WorkspaceIcon name="back" className="rotate-180" /></button>
-      {!toolPage && tabs.bar(id && title && <ThreadTitle key={route} ref={titleControl} name={title} project={threadProject?.label}
+      {!toolPage && tabs.bar(id && title && <ThreadTitle key={route} ref={titleControl} actions={button => chatActions.current?.show(button)} name={title} project={threadProject?.label}
         rename={name => rename(id, name, hostId)} />, (owner, threadId) => {
           const source = owner === 'local' ? data : snapshots.get(owner)?.data;
           return source?.threads.find(row => row.id === threadId) ?? source?.pinnedThreads?.find(row => row.id === threadId);
@@ -616,7 +617,7 @@ function App() {
         insertReference={reference => composer.current?.insertReference(reference)} appendPrompt={text => composer.current?.appendPrompt(text)}>
       <WorkspaceMessageActions value={{ navigate, suggestTask: text => { navigate('/'); setSuggestedPrompt({ text }); } }}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
-      {id && title && <HeaderChatActions key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
+      {id && title && <HeaderChatActions ref={chatActions} key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
         pending={!!confirmation} rename={() => titleControl.current?.edit()}
         pin={() => void pin(id, !threadSidebar?.pinnedIds.includes(id), hostId).catch(reportFault)} fork={() => void branch()}
         copy={action => void copyChat(action, id, hostId, title, page?.thread?.cwd).catch(reportFault)} hasDirectory={!!page?.thread?.cwd}
