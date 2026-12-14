@@ -216,7 +216,7 @@ try {
   checks.push('Plugin enable, details, uninstall, install and skill enable all complete through native RPCs');
   assert.equal(terminalOperations.filter(operation => operation === 'create').length, 1);
   assert.equal(terminalOperations.filter(operation => operation === 'close').length, 0);
-  await page.getByRole('button', { name: 'Fixture chat', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Agent Yard', exact: true }).first().click();
   await editor.waitFor();
   assert.equal(await originalEditor?.evaluate(node => node.isConnected && node === document.querySelector('[data-codex-composer]')), true);
   assert.equal(await editor.textContent(), 'A draft survives every settings page');
