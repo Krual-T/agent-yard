@@ -61,7 +61,7 @@ async function main() {
         if (dry) return;
         if (!process.env.YARD_CLIENT_LOCK) {
           mkdirSync(root,{recursive:true,mode:0o700});
-          execFileSync('flock',[join(root,'client.lock'),process.execPath,...process.argv.slice(1)],{stdio:'inherit',env:{...process.env,YARD_CLIENT_LOCK:'1'}});
+          execFileSync('flock',[join(root,'client.lock'),process.execPath,'--use-env-proxy',...process.argv.slice(1)],{stdio:'inherit',env:{...process.env,YARD_CLIENT_LOCK:'1'}});
           return;
         }
         const parent = join(root,'releases');

@@ -1,3 +1,7 @@
+## agent-yard/v0.6.1
+
+- fix(yard): start scheduled WSL reliably and preserve proxies during slow updates
+
 ## agent-yard/v0.6.0
 
 - feat(yard): publish GitHub Releases and check for verified upgrades in Settings and CLI

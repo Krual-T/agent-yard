@@ -6,7 +6,9 @@ import { createHash } from 'node:crypto';
 export function wslTask(distro: string, user: string, mode: string, remove = false) {
   if (!/^[\w. -]+$/.test(distro) || !/^[\w.-]+$/.test(user)) throw Error('Unsupported WSL account or distribution name');
   const id = createHash('sha256').update(JSON.stringify([distro,user])).digest('hex').slice(0,16);
-  const args = '--distribution "' + distro + '" --user "' + user + '" --exec flock -n -E 0 /run/user/' +
+  // Some WSL builds treat redundant quotes in scheduled task arguments as literal characters.
+  const distribution = distro.includes(' ') ? '"' + distro + '"' : distro;
+  const args = '--distribution ' + distribution + ' --user ' + user + ' --exec flock -n -E 0 /run/user/' +
     process.getuid!() + '/yard-keepalive.lock sleep infinity';
   return `
 $ErrorActionPreference = 'Stop'
