@@ -1,7 +1,7 @@
 ---
 type: Project Profile
 title: 蓝藻业务平台与师兄历史交付
-description: 二值 GPU 闭环已验证；首轮先出 API 与异步任务设计，模型目录按 MLflow，真实 MQ 按 v3 联调
+description: 3090 已部署 React 工作台、二值与六类 DINO 单模型、MLflow 和鉴权，当前用 Redis，外部 MQ 待联调
 tags: [cyanobacteria, delivery, fastapi, taskiq, area-estimation]
 status: draft
 sources:
@@ -25,6 +25,13 @@ generated:
 ---
 
 # 蓝藻业务平台与师兄历史交付
+
+## 2026-12-15 运行版
+
+[PR 2](https://github.com/HHU-Qi-Lab/cyanobacteria-platform/pull/2) 的 9cb0d51 已部署在 3090，尚未合并。Docker 操作用已有 hhu-lab-3090-root，开发仍用 tsk。API 仅绑定 127.0.0.1:18780，本机 SSH 转发同端口，原 19973 测试环境已关闭。浏览器使用项目私有 .env 中的 CB_API_KEY 登录，有效期 8 小时。React + TypeScript 实现批量提交、左右对比和下载。GPU 1 单 Worker，Redis 调度及结果通知，MinIO 7 天过期已读回，MLflow 3.10.1 独立 SQLite 与本地只读制品。二值 cb-seg-binary-mae 和六类 cb-seg-sixclass-dino 均为 v1，别名 champion。六类使用单个 DINOv2 B Teacher step 200 四向推理，输出全图像素占比。分类未部署。本人要求对方 MQ 尚未跑通时保留 Redis。
+
+25 项容器测试、React 浏览器和真实 GPU 流程通过，二值 916.56 平方米、4.48%，六类掩膜与迁移前字节一致。批次 051167d3-bae2-49c2-ab63-8f1dbaac4ea6，报告 runtime/sqlite/reports/worker-smoke-be3d924ff7d7/report.json。部署说明见服务器项目 README。以下为前期讨论和历史记录。
+
 
 2026年12月3日，本人提供 ExifTool 和师兄历史交付两个压缩包，要求解压到 3090，与原蓝藻研究项目放在一起，详细阅读其中 PDF 后先写流程 README。新工程 `cyanobacteria_platform` 位于 `hhu-lab-3090-tsk:/home/tsk/projects/cyanobacteria_platform`，默认分支 `main`，与 `cyanobacteria_mae` 并列。本人随后授权先跑通整个 worker，已实现并完成两次真实图片处理，初版代码提交 `34f531c` 已集成到本地 `main`；随后按本人加速请求，GPU 与后处理优化代码 `9a9fa16` 已集成并部署。
 
@@ -133,3 +140,21 @@ PNG 独立编码实测 4.274 → 1.297 秒，文件从 10,910,818 → 12,508,319
 - [项目实施方案](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)：第 3.3.4 节为 MAE 动态选择，第 3.4 节为面积测算，第 3.5 节为集成、接口、部署及测试，第 5 章列交付成果。模型成果包括权重、配置、输入输出规范及版本记录；模块成果包括 MAE、推理、面积程序与接口说明，另有部署和测试材料。原第 3.5 节采用 Vue3/TDesign、MLflow、PostgreSQL；本轮按本人新指定的 React/TS、SQLite、Taskiq/Redis 选型编写 README，原文描述的基础模型回退规则亦需按实际研究版本核对。
 - [12 月 2 日导师交付沟通](/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)：先取得面积与接口资料，把分割及面积封装为同一 API，复用到外部平台和自己的简版演示系统，之后推进 Docker 联调。导师提到“系统加模型”；纪要仍待本人审阅，正式合同指标需回查原文。
 - [10 月 9 日导师进度汇报](/archive/records/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md)：第 4 节按实施方案梳理研发、交付整理和后续集成事项；是当时进度记录，最新模型结果应回查研究项目页。
+
+## 2026-12-15 首版范围建议
+
+[导师会议](/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)转写 01:02:26–01:04:53 要求优先封装分割和面积给已有平台，自己留初版系统。01:06:12 起还要求挑好坏样例。以下为建议，协议以项目方联调为准。代码基线为平台 main 908aca5。
+
+独立草案包含提交原图、查任务、下载结果、按掩膜重算面积。对照师兄 task_api.py、前端对接文档和本工程 docs/architecture.md 后，首版删除单独重算（未见人工修图需求），补批次与异步通知。
+
+|目标接口|首版行为|与师兄差异|
+|---|---|---|
+|POST /api/tasks|一批 img_id、image_url，默认正式二值版本。202 返回 batch_id 和逐图 task_id、创建或复用标记|师兄用 analysis_types，暂不接正射和全景分类。多版本选择沿用既定 model_ids 设计|
+|GET /api/batches/{batch_id}|总数、各状态计数和逐项任务引用|保留整批查询，允许部分失败|
+|GET /api/tasks/{task_id}|返回 img_id、状态、精确模型版本、结果或错误|师兄按 img_id 查，改为按任务区分同图多个模型|
+|GET /api/tasks/{task_id}/artifacts/{kind}|original、mask、overlay，默认七天，过期文件返回 410|显式支持演示下载，师兄通过消息给 URL|
+|GET /health|存活检查|暂缓全局及各 worker 状态面板|
+
+当前 backend/app/api/tasks.py 使用 /v1/tasks，已支持列表提交、单任务查询和文件读取。目标路径迁移随调用方一起验证。GET /api/models 待 MLflow 注册完成再开放。重推测试覆盖重复提交、失败后同图重提、旧结果不覆盖新任务。演示页先使用预置未训练样例 URL，展示原图、叠加图、覆盖率、平方米面积和失败原因。
+
+仅正式二值 MAE 向 v3 消息队列发送成功或失败。对接验证用一张有效原图和一张缺 EXIF 图，核对具名角点、经纬度、面积、覆盖率、错误映射、结果链接可达性和消费确认。六类 MAE 冻结后仅 API 展示，清水与背景分开，分级面积待定。分类暂缓。内网部署位置、鉴权、实际坐标格式与合同指标待核对。
