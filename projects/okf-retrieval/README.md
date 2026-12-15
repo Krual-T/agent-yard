@@ -137,7 +137,7 @@ A 保存原页。B 合并试用包和改过路径的原页。蓝藻分类试用�
 
 #### 复验中文稿与历史
 
-在同一预演目录将 B 复制为 C，跳过派生的 .okf。每次通读后在 reviews.json 中以原 Wiki 相对路径为键，记录 source_hash、before、after 三个文件的 SHA-256，以及 decision 和 note。decision 选“保留”“已改”或“待核实”，note 说明原意、关键改动和需要保留的限定。建议同时保存 diff 供复核。用下面的命令检查已登记的审校稿和原始版本。脚本使用临时 Git 索引复原原文，当前工作树和暂存区不变。
+在同一预演目录将 B 复制为 C，跳过派生的 .okf。每次通读后在 reviews.json 中以原 Wiki 相对路径为键，记录 source_hash、before、after 三个文件的 SHA-256，以及 decision 和 note。decision 选“保留”“已改”或“待核实”，note 说明原意、关键改动和需要保留的限定。diff 按顺序保存每一对原文和改文，例如 `[["这一项的结果", "测试结果"]]`。每处原文在当步只能匹配一次。保留和待核实的页面填空数组，正文和元数据保持原样。验证时逐项重放，单独检查生成记录。用下面的命令检查已登记的审校稿和原始版本。脚本使用临时 Git 索引复原原文，当前工作树和暂存区不变。
 
 ```bash
 "$PY" scripts/mneme_verify.py "$OUT/shadow" --repo "$PWD" > "$OUT/review-check.json"
