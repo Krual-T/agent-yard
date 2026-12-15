@@ -41,7 +41,7 @@ def make_server(root: Path, *, writable: bool = False):
 
     @server.tool(annotations=read_only)
     def mneme_read_page(path: str, level: Literal["l0", "l1", "l2"] = "l2") -> dict[str, Any]:
-        """Read one concept by bundle path, including historical evidence. l2 returns the original page."""
+        """Use a bundle path starting with /, e.g. /semantic/entities/you.md. Includes historical evidence. l2 returns the original page."""
         check_root()
         result = core.get_document(root, path, level)
         result["path"] = uri(result["path"])
@@ -59,7 +59,7 @@ def make_server(root: Path, *, writable: bool = False):
 
         @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False))
         def mneme_save_pages(edits: list[changes.PageEdit]) -> dict[str, Any]:
-            """Save complete pages together. Use the mneme_read_page revision as expected, null to create."""
+            """Save complete pages together. Every path must start with /, e.g. /episodic/2026/12/15.md. Use the mneme_read_page revision as expected, null to create."""
             check_root()
             return changes.save_pages(root, edits)
 

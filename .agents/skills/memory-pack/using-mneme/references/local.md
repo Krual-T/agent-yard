@@ -4,6 +4,8 @@
 
 ## 通过 Mneme 工具读
 
+工具中的 `path` 一律从包根的斜杠开始，例如 `/semantic/entities/you.md` 和 `/episodic/2026/12/15.md`。用检索返回的路径直接读写。新建时也保留开头的斜杠，省去磁盘目录名 `memory`。
+
 由宿主把服务绑定到指定的绝对路径。核对服务和样例是否对应。服务不可用或范围不明时，先用已提供的材料推演，说明缺少的能力。
 
 - `mneme_search` 默认在 semantic 和 episodic 查三条现用结果，`limit` 可取 1 到 20。按需指定单个空间。辨认同名人物、查重或接续未读完的笔记时，显式传 `include_draft=true`。找回旧事用 `scope="archive"`。草稿和过期记录用来回查依据。
