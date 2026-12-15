@@ -36,15 +36,22 @@ async function display(bytes: Uint8Array, extension: string, page: number, sheet
   if (extension === 'docx') {
     await renderAsync(bytes, view, undefined, { renderAltChunks: false, useBase64URL: true });
     const wrapper = view.querySelector<HTMLElement>('.docx-wrapper')!;
+    let zoom = 'fit';
     const fit = () => {
       const style = getComputedStyle(wrapper);
-      const available = wrapper.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const available = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       if (available <= 0) return;
       for (const section of view.querySelectorAll<HTMLElement>('section.docx')) {
-        section.style.zoom = String(Math.min(1, available / section.offsetWidth));
+        section.style.zoom = String(zoom === 'fit' ? Math.min(1, Math.round(available / section.offsetWidth * 100) / 100) : Number(zoom));
       }
     };
+    window.addEventListener('message', event => {
+      if (event.source !== parent || !event.data?.zoom) return;
+      zoom = event.data.zoom;
+      fit();
+    });
     fit();
+    if (page > 1) view.querySelectorAll('section.docx')[page - 1]?.scrollIntoView();
     new ResizeObserver(fit).observe(view);
   } else if (extension === 'pptx') {
     const viewer = await PptxViewer.open(bytes.slice().buffer, view, { zipLimits: RECOMMENDED_ZIP_LIMITS });
@@ -70,7 +77,8 @@ async function display(bytes: Uint8Array, extension: string, page: number, sheet
 
 window.addEventListener('message', event => {
   if (event.source !== parent || !event.data?.bytes) return;
-  const { bytes, extension, page, sheet } = event.data;
+  const { bytes, extension, page, sheet, language } = event.data;
+  if (extension === 'docx') document.documentElement.lang = language;
   void display(bytes, extension, page, sheet).catch(() => parent.postMessage('preview-error', '*'));
 });
 parent.postMessage('preview-ready', '*');
