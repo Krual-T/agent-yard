@@ -1,13 +1,15 @@
 ---
 type: Note
 title: DATGS 南网独立开发环境
-description: 开发机已回收10个后端旧工作树，新增nanwang-develop跟踪7f984e34；PR958主笔Pro已部署4536
+description: 南网后端工作树 nanwang-develop 已于 11 月 1 日回收。12 月 15 日复查分支仍在，4536 位于独立测试机。
 tags: [work, datgs, nanwang, worktree]
 status: stable
 generated:
   by: agent:jarvis
-  at: 2026-11-01T00:15:00+08:00
+  at: 2026-12-15T17:26:00+08:00
 sources:
+  - resource: ../ai4ss/ui/files-and-previews.md
+    title: 11 月 1 日回收记录
   - id: backend-unpushed-changes-verification
     resource: command://ssh/fayu-dev-tsk/2026-11-01-unpushed-backend-documents
     author: agent:jarvis
@@ -63,9 +65,17 @@ sources:
 
 # DATGS 南网独立开发环境
 
-当前进度：主笔V4 Pro的PR958已合入7f984e34，并于17:18部署4536。本人本轮改为授权直接中断，在途9条研究通过原生接口取消后切换，API、五个工作进程与运行文件核对通过。新会话e6059cf1沿用原请求及确认条件，于17:55:38完成；初稿、返修均实调Pro，Prompt保持原样。32页原生最终DOCX与内容比较已于18:06—18:07飞书交付。当前选择仍以原1稿作规划底稿，本轮Pro优于上轮Flash，返修后的限制与核心因果问题仍在。完整结论、配置差异、运行与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+## 2026-12-15 开发入口复查
 
-## 2026-10-31 后端工作树清理与当前南网入口
+[11 月 1 日的清理记录](../ai4ss/ui/files-and-previews.md#11月1日5006部署与图片复验)确认已回收 `worktrees/datgs-backend/nanwang-develop`，保留分支和提交。今天在 `fayu-dev-tsk` 复查，旧目录已不存在，后端 `git worktree list` 也没有该入口。本地 `nanwang/develop` 落后上次获取的 `origin/nanwang/develop` 27 个提交。再次开发前先查现有工作树和最新远端基线。
+
+研究写作测试入口在 `datgs-nanwang-policy-test`。今天 17:25 核对 4536 监听进程与容器 PID，均指向 `nanwang-pgsql-20261021-frontend-1`。操作前另查当前运行版本、服务占用和授权。
+
+## 2026-10-31 发布记录
+
+主笔V4 Pro的PR958已合入7f984e34，并于17:18部署4536。本人本轮改为授权直接中断，在途9条研究通过原生接口取消后切换，API、五个工作进程与运行文件核对通过。新会话e6059cf1沿用原请求及确认条件，于17:55:38完成；初稿、返修均实调Pro，Prompt保持原样。32页原生最终DOCX与内容比较已于18:06—18:07飞书交付。当前选择仍以原1稿作规划底稿，本轮Pro优于上轮Flash，返修后的限制与核心因果问题仍在。完整结论、配置差异、运行与交付凭据统一维护在[南网研究智能体专业职责重构](research-agent-responsibilities.md)。
+
+## 2026-10-31 后端工作树清理与当时的南网入口
 
 本人要求清理开发机后端工作树，并建立当前南网 develop 的工作树。新入口为 `fayu-dev-tsk:/home/tsk/projects/datgs/worktrees/datgs-backend/nanwang-develop`，检出本地 `nanwang/develop`、跟踪 `origin/nanwang/develop`。完成时两者均为 `7f984e3464c2de544706f8aaba93c09db3d2bc08`，源码干净，领先与落后提交数均为 0。本轮准备了源码检出；新树的 `.env`、依赖与运行服务尚未配置。
 
