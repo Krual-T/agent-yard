@@ -164,7 +164,20 @@ function MessageNavigationRail({ scope, markers, scroller, content, preview, rev
   const latest = useRef({ markers, reveal }); latest.current = { markers, reveal };
   const plans = markers.filter(marker => marker.kind === 'plan');
   const railMarkers = planHost ? markers.filter(marker => marker.kind !== 'plan') : markers;
-  const visible = room && (railMarkers.length >= 4 || railMarkers.some(marker => marker.kind === 'plan'));
+  const singleId = railMarkers.length === 1 && railMarkers[0]!.kind !== 'plan' ? railMarkers[0]!.id : undefined;
+  const [offscreen, setOffscreen] = useState(false);
+  const visible = room && (singleId !== undefined ? offscreen : railMarkers.length > 0);
+
+  useLayoutEffect(() => {
+    setOffscreen(false);
+    const root = scroller.current;
+    if (!root || singleId === undefined) return;
+    const prompt = anchorFor(content.current, singleId);
+    if (!prompt) return;
+    const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry!.isIntersecting), { root });
+    observer.observe(prompt);
+    return () => observer.disconnect();
+  }, [scope, singleId, scroller, content]);
   const selected = markers.find(marker => marker.id === (hover ?? focused));
   const previewMarker = markers.find(marker => marker.id === tooltip);
   const targetIndex = railMarkers.findIndex(marker => marker.id === hover);

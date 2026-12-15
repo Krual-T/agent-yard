@@ -21,8 +21,12 @@ const turns = Array.from({ length: 132 }, (_, index) => fixtureTurn('turn-' + in
 turns[15]!.items.push(user('steer-15', 'Steered question 15'), agentItem('steer-answer-15', 'Steered answer 15'));
 fake.threads.set(threadId, fixtureThread(threadId, root, { name: 'Navigation fixture', path: join(root, threadId + '.jsonl'), turns }));
 const otherId = '00000000-0000-4000-8000-000000000310';
-fake.threads.set(otherId, fixtureThread(otherId, root, { name: 'Short navigation fixture', turns: Array.from({ length: 3 }, (_, i) =>
+fake.threads.set(otherId, fixtureThread(otherId, root, { name: 'Short navigation fixture', turns: Array.from({ length: 2 }, (_, i) =>
   fixtureTurn('other-' + i, [user('other-prompt-' + i, 'Other question ' + i), agentItem('other-reply-' + i, 'Other reply ' + i)])) }));
+const singleId = '00000000-0000-4000-8000-000000000311';
+fake.threads.set(singleId, fixtureThread(singleId, root, { name: 'Single navigation fixture', turns: [
+  fixtureTurn('single', [user('single-prompt', 'Only question'), agentItem('single-reply', 'Long answer paragraph.\n\n'.repeat(80))]),
+] }));
 let failTarget = false, delayedTarget = false;
 fake.handlers.set('thread/turns/list', async params => {
   const descending = (fake.threads.get(String(params.threadId))?.turns ?? []).slice().reverse();
@@ -198,9 +202,23 @@ try {
     delayedTarget = true;
     await (await marker(61)).click();
     await page.getByRole('complementary', { name: 'Sidebar', exact: true }).getByRole('button', { name: 'Short navigation fixture', exact: true }).click();
-    await visiblePrompt('Other question 2'); await page.waitForTimeout(700);
-    await visiblePrompt('Other question 2'); assert.equal(await markers().count(), 0);
-    checks.push('Loaded-message drag, incoming completion while reading history, thread-switch cancellation and fewer-than-four hiding');
+    await visiblePrompt('Other question 1'); await page.waitForTimeout(700);
+    await visiblePrompt('Other question 1'); assert.equal(await markers().count(), 2);
+    checks.push('Loaded-message drag, incoming completion while reading history, thread-switch cancellation and two-message rail');
+    await page.getByRole('complementary', { name: 'Sidebar', exact: true }).getByRole('button', { name: 'Single navigation fixture', exact: true }).click();
+    const transcript = page.locator('.yard-source-transcript');
+    await transcript.getByText('Only question', { exact: true }).waitFor();
+    await transcript.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await markers().first().waitFor();
+    assert.equal(await markers().count(), 1);
+    await markers().first().click();
+    await visiblePrompt('Only question');
+    await markers().first().waitFor({ state: 'detached' });
+    await transcript.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await markers().first().waitFor();
+    await transcript.evaluate(node => { node.scrollTop = 0; });
+    await markers().first().waitFor({ state: 'detached' });
+    checks.push('Single-message rail follows prompt visibility on click and scroll');
     const calls = fake.messages.filter(message => message.method === 'thread/turns/list').map(message => message.params);
     assert.ok(!calls.some(call => call.itemsView === 'full'), 'Navigation never loads full tool output');
     await writeFile(join(output, 'requests.json'), JSON.stringify(calls, null, 2));
