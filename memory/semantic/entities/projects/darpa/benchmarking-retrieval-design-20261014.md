@@ -43,8 +43,8 @@ WeKnora 的参照价值在于按文档组织结果、分开搜索与阅读、由
 
 `program_nids` 只查文档直接归属，与 `notice_ids` 同传取交集。查公告附件应先用 `list_related` 展开项目与公告，反查时合并直接和经公告到达的同一项目，保留两种路径。每组独立分页，默认 10、最多 20 项。摘要最多 400 字符，公告只取正文摘要，缺失返回 `null`。基本版核查的 13,921 份可读文档均有中文摘要，其中项目页 825、公告页 4,712、附件 8,384。摘要用于选材，成果归属仍需读原文。
 
-延伸阅读　[Benchmarking 代码结构与接口设计](/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md) · [Benchmarking：应用策略与知识库工具现状](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/benchmarking-tool-interfaces-20261014.md)
+延伸阅读　[Benchmarking 代码结构与接口设计](/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md) · [Benchmarking：应用策略与知识库工具现状](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/benchmarking-tool-interfaces-20261014.md)
 
 [《Benchmarking 检索工具：字段取舍与实现参照》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-retrieval-design-20261014.md)
 
-在后端 acd4c934 基线上，OPTIMA 的 FAQ 可能因不含查询词而落在相关度截取范围之外，管理目录又包含未解析或停用文档且不接收 Thread 范围，因此 Agent 的关联查询应先筛出会话获授权的可读文档，再生成双向关系、摘要和计数。 [Benchmarking：应用策略与知识库工具现状（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/benchmarking-tool-interfaces-20261014.md)
+在后端 acd4c934 基线上，OPTIMA 的 FAQ 可能因不含查询词而落在相关度截取范围之外，管理目录又包含未解析或停用文档且不接收 Thread 范围，因此 Agent 的关联查询应先筛出会话获授权的可读文档，再生成双向关系、摘要和计数。 [Benchmarking：应用策略与知识库工具现状（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/benchmarking-tool-interfaces-20261014.md)

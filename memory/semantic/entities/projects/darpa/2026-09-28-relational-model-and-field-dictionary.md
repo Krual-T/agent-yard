@@ -71,4 +71,4 @@ USAspending 授予按来源表和完整原生键连接。运行库两类交易�
 
 [《DARPA 全域关系模型、表结构与字段来源》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md)
 
-9月28日核读Smart-RBC官网直链FAQ时，首页所列DARPA-PS-26-02是对应征集，第1问提及的HR001126S0003是替代征集，第16问明确RBC-Factory是独立项目，SAM动态页当时未能提供完整附件清单和版本历史。 [DARPA 原始材料解析清单与关联 ID（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/2026-09-28-parsing-materials-and-ids.md)
+9月28日核读Smart-RBC官网直链FAQ时，首页所列DARPA-PS-26-02是对应征集，第1问提及的HR001126S0003是替代征集，第16问明确RBC-Factory是独立项目，SAM动态页当时未能提供完整附件清单和版本历史。 [DARPA 原始材料解析清单与关联 ID（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/2026-09-28-parsing-materials-and-ids.md)

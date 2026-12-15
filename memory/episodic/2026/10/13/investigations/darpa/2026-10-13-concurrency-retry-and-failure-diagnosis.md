@@ -39,4 +39,4 @@ sources:
 
 [《DARPA 并发等待重试与剩余失败诊断》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)
 
-据《DARPA 导入进度与失败分类》，完成12,766份时，六份不足1 MiB的文件在五分钟内集中失败，三份转换超时、三份清理目录报非空，附近采样显示I/O等待63%–83%，串行复测全部成功，支持资源争用的解释。 [DARPA 导入进度与失败分类（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/10/13/darpa-import.md)
+据《DARPA 导入进度与失败分类》，完成12,766份时，六份不足1 MiB的文件在五分钟内集中失败，三份转换超时、三份清理目录报非空，附近采样显示I/O等待63%–83%，串行复测全部成功，支持资源争用的解释。 [DARPA 导入进度与失败分类（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/10/13/darpa-import.md)

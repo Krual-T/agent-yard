@@ -65,6 +65,6 @@ sources:
 
 [《LifeKernel 对象存储与知识归档》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/evidence-storage.md)
 
-2026 年 10 月 19 日的接入方案要求先发布归档回执，再按完成时间和批次号单向更新最新指针，复盘始终绑定原证据批次，当时并发重试仍待验证。 [LifeKernel 对象存储接入与正文归并（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/lifekernel/storage/2026-10-19/%E5%AE%9E%E6%96%BD%E6%96%B9%E6%A1%88.md)
+2026 年 10 月 19 日的接入方案要求先发布归档回执，再按完成时间和批次号单向更新最新指针，复盘始终绑定原证据批次，当时并发重试仍待验证。 [LifeKernel 对象存储接入与正文归并（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/lifekernel/storage/2026-10-19/%E5%AE%9E%E6%96%BD%E6%96%B9%E6%A1%88.md)
 
-迁移前的《LifeKernel 证据目录盘点》显示，95 个封存日批次中有 94 个采集完整、1 个为 partial，该批已有文件即使全部归档，仍须标明缺失信源。 [LifeKernel 证据目录盘点（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/lifekernel/storage/2026-10-19/%E8%B0%83%E7%A0%94%E8%B5%84%E6%96%99/%E7%9B%AE%E5%BD%95%E7%9B%98%E7%82%B9.md)
+迁移前的《LifeKernel 证据目录盘点》显示，95 个封存日批次中有 94 个采集完整、1 个为 partial，该批已有文件即使全部归档，仍须标明缺失信源。 [LifeKernel 证据目录盘点（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/lifekernel/storage/2026-10-19/%E8%B0%83%E7%A0%94%E8%B5%84%E6%96%99/%E7%9B%AE%E5%BD%95%E7%9B%98%E7%82%B9.md)

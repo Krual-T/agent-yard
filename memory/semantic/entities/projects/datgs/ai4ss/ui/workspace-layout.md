@@ -75,4 +75,4 @@ PR1307首版桌面空间栏采用280／88px，窄屏200／72px，画布顶留12p
 
 [《AI4SS 工作区布局与首轮修订》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/ui/workspace-layout.md)
 
-少坤的首轮截图中，图1—7记录边界细线、Logo变化、返回空帧和两列关系，图8—11及14标注任务入口、切换箭头和项目图标，图12—13及15—16用于复验暂停反馈、聚焦样式、首页输入框和长对话滚动。 [AI4SS UI 截图依据（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/datgs/ai4ss/ui/visual-evidence.md)
+少坤的首轮截图中，图1—7记录边界细线、Logo变化、返回空帧和两列关系，图8—11及14标注任务入口、切换箭头和项目图标，图12—13及15—16用于复验暂停反馈、聚焦样式、首页输入框和长对话滚动。 [AI4SS UI 截图依据（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/datgs/ai4ss/ui/visual-evidence.md)

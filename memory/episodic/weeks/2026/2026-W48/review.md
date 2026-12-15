@@ -30,7 +30,7 @@ sources:
   title: "2026-11-25 复盘准备：五折结果、交付理解与内存故障"
 - resource: "/episodic/2026/11/26/days/review.md"
   title: "2026-11-26 复盘准备：实验比较、区域判级与协作边界"
-- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/11/27/days/review.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/11/27/days/review.md"
   title: "2026-11-27 复盘准备：重标后的判断依据、过曝对照与预算纠正"
 - resource: "/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md"
   title: "185张五级分割的日期分组五折测试"
@@ -96,4 +96,4 @@ sources:
 
 [《2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W48/review.md)
 
-11月27日对照显示，按8像素半径划分，85.09%的水面错分发生在单一等级内部，放宽交界判错条件后严格五级mIoU从51.72%降至51.61%，而过曝组相较旧权重的0级召回也从85.60%降至66.80%。 [2026-11-27 复盘准备：重标后的判断依据、过曝对照与预算纠正（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/11/27/days/review.md)
+11月27日对照显示，按8像素半径划分，85.09%的水面错分发生在单一等级内部，放宽交界判错条件后严格五级mIoU从51.72%降至51.61%，而过曝组相较旧权重的0级召回也从85.60%降至66.80%。 [2026-11-27 复盘准备：重标后的判断依据、过曝对照与预算纠正（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/11/27/days/review.md)
