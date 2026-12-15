@@ -1,3 +1,7 @@
+## agent-yard/v0.20.2
+
+- fix(yard): clear retry notice after progress
+
 ## agent-yard/v0.20.1
 
 - fix(yard): align thinking activity state
