@@ -36,6 +36,10 @@ INLINE = re.compile(r"(\x60+).*?\1", re.DOTALL)
 
 
 def destination(path):
+    if Path(path).name == "AGENTS.md":
+        return "archive/wiki-rules/" + posixpath.join(
+            posixpath.dirname(path), "maintenance.md"
+        )
     if path == "projects/cyanobacteria/classification.md":
         return "semantic/entities/projects/cyanobacteria/classification/overview.md"
     if path == "identity/tang-shaokun.md":

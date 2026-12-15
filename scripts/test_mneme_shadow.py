@@ -48,6 +48,10 @@ sources:
 
     def test_routing(self):
         self.assertEqual(
+            destination("journal/AGENTS.md"),
+            "archive/wiki-rules/journal/maintenance.md",
+        )
+        self.assertEqual(
             destination("journal/days/2026/12/15/test.md"),
             "episodic/2026/12/15/days/test.md",
         )
