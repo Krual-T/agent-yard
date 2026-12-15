@@ -152,3 +152,14 @@ A 保存原页。B 合并试用包和改过路径的原页。蓝藻分类试用�
 ```bash
 PYTHONPATH="$PWD/projects/okf-retrieval/src" "$VECTOR_PY" scripts/probe_mneme_vectors.py "$OUT/shadow/B" "$MODEL_DIR" > "$OUT/vectors.json"
 ```
+
+### 在副本中演练切换和回退
+
+在仓库根目录使用检索项目的 Python 环境。选择一篇已审、没有引用疑点且原文未变化的页面。下例的 `SHADOW` 指向含 A、B、C 和两份清单的目录。
+
+```bash
+python scripts/mneme_rehearse.py "${SHADOW:?}" --repo . \
+  --source ideas/ai-backend-design-explanation.md --query 'AI 如何讲清后端开发方案'
+```
+
+脚本在临时目录复制 A 和 C，以本地文件模拟唯一写入入口。它先查询原文，切换后复查新页，再通过保存接口写入一行测试内容。回退检查应拦住尚未处理的改动。脚本按版本撤销自己追加的测试行，确认候选包与切换时一致，再恢复旧入口，复查检索排名与所有旧文件的摘要值。演练不改变实际宿主、定时任务或 Wiki。实际回退前应暂停两端写入，核对切换后的增量，逐条合并到旧库，遇到冲突先保留两版。

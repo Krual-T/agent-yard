@@ -72,3 +72,28 @@ class ReviewTest(unittest.TestCase):
                 self.assertIsNotNone(
                     compare_page(before, after.replace(word, "changed"))
                 )
+
+
+class RetreatTest(unittest.TestCase):
+    def test_late_write_blocks_retreat(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from mneme_rehearse import inventory, retreat, switch
+
+        with TemporaryDirectory() as tmp:
+            pointer = Path(tmp) / "writer"
+            package = Path(tmp) / "memory"
+            package.mkdir()
+            switch(pointer, "memory")
+            empty = inventory(package)
+            (package / "new.md").write_text("new")
+            with self.assertRaises(ValueError):
+                retreat(pointer, package, empty)
+            self.assertEqual(pointer.read_text(), "memory")
+            self.assertEqual((package / "new.md").read_text(), "new")
+            approved = inventory(package)
+            (package / ".okf").mkdir()
+            (package / ".okf/index.sqlite3").touch()
+            retreat(pointer, package, approved)
+            self.assertEqual(pointer.read_text(), "wiki")
