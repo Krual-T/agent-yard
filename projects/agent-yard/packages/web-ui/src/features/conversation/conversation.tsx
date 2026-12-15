@@ -1,3 +1,4 @@
+import { ResponseSelection, type ResponseQuote } from './response-selection.tsx';
 import { hostClient } from '../../platform/host-transport-browser.ts';
 import { resumeDelay } from './thread-subscriptions.ts';
 import { ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
@@ -88,13 +89,13 @@ function ReplyTime({ seconds }: { seconds: number }) {
   return <time className="yard-source-reply-time" dateTime={time.toISOString()}>{replyTime.format(time)}</time>;
 }
 
-const AssistantMessage = memo(function AssistantMessage({ text, active, turnId, branch, changes, completedAt, hookRuns, onFollowup }: {
-  text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode; completedAt?: number | null;
+const AssistantMessage = memo(function AssistantMessage({ messageId, text, active, turnId, branch, changes, completedAt, hookRuns, onFollowup }: {
+  messageId: string; text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode; completedAt?: number | null;
   hookRuns?: readonly ObservedHookRun[]; onFollowup?(text: string): void;
 }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
-  return <article className="yard-source-agent-message">
+  return <article className="yard-source-agent-message" data-response-id={messageId}>
     <h4 className="sr-only">ChatGPT said:</h4>
     <MessageBody text={content} streaming={active} onFollowup={onFollowup} />
     {changes}
@@ -352,10 +353,11 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
   return { page, more, fault: failure?.view === view ? failure?.message : undefined };
 }
 
-export function Transcript({ positions, page, stream, more, branch, openChanges, stop, runMessageEdit, subagents, openSubagent, onFollowup, label = 'Conversation' }: {
+export function Transcript({ positions, page, stream, more, branch, openChanges, stop, runMessageEdit, subagents, openSubagent, onFollowup, onQuote, onSideQuote, label = 'Conversation' }: {
   positions?: Map<string, number>;
   page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges;
   stop?(turnId: string): Promise<void>; runMessageEdit?: RunMessageEdit; subagents?: ReadonlyMap<string, ThreadSummary>;
+  onQuote?(quote: ResponseQuote): void; onSideQuote?(quote: ResponseQuote): void;
   openSubagent?: OpenSubagent; label?: string; onFollowup?(text: string): void;
 }) {
   const request = useTurnRequest(stream.threadId, stream.hostId);
@@ -539,6 +541,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       setCanScrollToEnd(!follow.current);
       if (!wasNearEnd && node.scrollTop <= 32) loadEarlier(true);
     }}>
+    {onQuote && <ResponseSelection key={stream.threadId} root={scroller} add={onQuote} side={onSideQuote} />}
     {navigation.rail}
     <div className="yard-source-transcript-content" ref={content} data-thread-user-message-navigation-content="true">
     {(navigation.past ? navigation.past.before : page?.nextCursor) ? <button type="button" disabled={earlierLoading || navigation.busy} className="yard-source-earlier-messages"
@@ -604,7 +607,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
           const { item } = block;
           if (block.kind === 'plan') return <PlanCard key={block.key} item={item} active={active} navigationId={messageNavigationId(turn.id, item.id)} />;
           if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
-          if (block.kind === 'answer') return <AssistantMessage key={block.key} text={String(item.text ?? '')} active={active} turnId={turn.id}
+          if (block.kind === 'answer') return <AssistantMessage messageId={item.id} key={block.key} text={String(item.text ?? '')} active={active} turnId={turn.id}
             onFollowup={active ? undefined : onFollowup}
             completedAt={item === lastAnswer ? turn.completedAt : undefined}
             hookRuns={item === lastAnswer ? hookRuns : undefined}

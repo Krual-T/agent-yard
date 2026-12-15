@@ -1,3 +1,4 @@
+import type { ResponseQuote } from '../conversation/response-selection.tsx';
 import { ArrowUp, Check, FolderClosed, Maximize2, Minimize2, Play, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, exitCode, liftEmptyBlock, newlineInCode, splitBlock, toggleMark } from 'prosemirror-commands';
@@ -53,13 +54,22 @@ const schema = new Schema({
     heading: { group: 'block', content: 'inline*', attrs: { level: { default: 1 } }, defining: true,
       parseDOM: [1, 2, 3, 4, 5, 6].map(level => ({ tag: 'h' + level, attrs: { level } })),
       toDOM: node => ['h' + (node.attrs.level >= 1 && node.attrs.level <= 6 ? node.attrs.level : 1), 0] },
+    responseQuote: {
+      group: 'block', atom: true, selectable: true,
+      attrs: { text: {}, messageId: {}, start: {}, end: {}, comment: { default: '' } },
+      leafText: node => node.attrs.text,
+      toDOM: node => ['div', { class: 'yard-response-card', contenteditable: 'false' },
+        ['blockquote', { 'data-response-quote': node.attrs.messageId }, node.attrs.text],
+        ['button', { type: 'button', 'data-edit-quote': '', 'aria-label': '编辑引用评论' }, node.attrs.comment || '评论'],
+        ['button', { type: 'button', 'data-remove-quote': '', 'aria-label': '移除引用' }, '×']],
+    },
     blockquote: { group: 'block', content: 'block+', defining: true, parseDOM: [{ tag: 'blockquote' }], toDOM: () => ['blockquote', 0] },
     code_block: { group: 'block', content: 'text*', marks: '', code: true, defining: true,
       parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
       toDOM: () => ['pre', { 'data-composer-code-block': '', dir: 'ltr' }, ['code', { spellcheck: 'false' }, 0]] },
     ordered_list: { group: 'block', content: 'list_item+', attrs: { order: { default: 1 } },
       parseDOM: [{ tag: 'ol', getAttrs: element => ({ order: Number(element.getAttribute('start')) || 1 }) }],
-      toDOM: node => ['ol', { start: node.attrs.order, 'data-spread': 'false' }, 0] },
+      toDOM: node => ['ol', { start: node.attrs.order, style: '--rich-text-list-marker-width:' + String(Number(node.attrs.order) + node.childCount - 1).length + 'ch', 'data-spread': 'false' }, 0] },
     bullet_list: { group: 'block', content: 'list_item+', parseDOM: [{ tag: 'ul' }], toDOM: () => ['ul', { 'data-spread': 'false' }, 0] },
     list_item: { content: 'paragraph block*', defining: true, attrs: { checked: { default: null } },
       parseDOM: [{ tag: 'li[data-task-list-item]', getAttrs: element => ({ checked: element.dataset.checked === 'true' }),
@@ -216,7 +226,7 @@ function referenceFromNode(node: Node): ComposerReference {
   return { kind: node.attrs.kind, label: node.attrs.label, path: node.attrs.path,
     ...(node.attrs.hostId ? { hostId: node.attrs.hostId } : {}) };
 }
-type PromptEditorOptions = { hostId?: string; spans?: readonly PromptTextSpan[] };
+type PromptEditorOptions = { editQuote?(node: Node, start: number): void; hostId?: string; spans?: readonly PromptTextSpan[] };
 function referenceNode(reference: ComposerReference, hostId?: string) {
   referenceMarkup(reference);
   return schema.node('referenceMention', { ...reference, hostId: reference.hostId ??
@@ -284,6 +294,10 @@ function promptBlock(block: Node, native?: (node: Node) => string): string {
     case 'code_block': {
       const code = block.textContent, fence = codeFence(code, 3);
       return fence + '\n' + code + '\n' + fence;
+    }
+    case 'responseQuote': {
+      const quote = String(block.attrs.text).split('\n').map(line => '> ' + line).join('\n');
+      return block.attrs.comment ? quote + '\n\n' + block.attrs.comment : quote;
     }
     case 'blockquote': return promptText(block, native).split('\n').map(line => '> ' + line).join('\n');
     case 'ordered_list': case 'bullet_list': {
@@ -439,6 +453,7 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
         'Mod-b': toggleMark(schema.marks.strong!), 'Mod-i': toggleMark(schema.marks.em!), 'Mod-e': toggleMark(schema.marks.code!),
         Tab: sinkListItem(schema.nodes.list_item!), 'Shift-Tab': liftListItem(schema.nodes.list_item!),
       }), keymap(baseKeymap)] }),
+    scrollThreshold: 5, scrollMargin: 5,
     attributes: { enterkeyhint: 'send', spellcheck: 'false', ...attributes, 'aria-label': label, 'aria-multiline': 'true',
       'aria-placeholder': label, role: 'textbox', tabindex: '0', dir: 'auto' },
     handleDOMEvents: {
@@ -487,6 +502,11 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
       return true;
     },
     handleClickOn(view, _position, node, start, event) {
+      if (node.type === schema.nodes.responseQuote && event.target instanceof HTMLButtonElement) {
+        if (event.target.hasAttribute('data-remove-quote')) view.dispatch(closeHistory(view.state.tr).delete(start, start + node.nodeSize));
+        else options.editQuote?.(node, start);
+        return true;
+      }
       if (node.type !== schema.nodes.list_item || node.attrs.checked == null || !(event.target instanceof HTMLInputElement)) return false;
       view.dispatch(view.state.tr.setNodeMarkup(start, undefined, { checked: !node.attrs.checked }));
       return true;
@@ -574,6 +594,7 @@ export type ComposerImageAttachments = { images: readonly string[]; comments: re
 const emptyImageAttachments: ComposerImageAttachments = { images: [], comments: [] };
 export type ComposerHandle = { appendOutput(type: OutputType): void; insertPlugin(mention: PluginMention): void;
   insertReference(reference: ComposerReference): void;
+  addQuote(quote: ResponseQuote): void;
   appendPrompt(text: string, kind?: 'followup'): void;
   openAttachmentPicker(): void; focus(): void; stop(turnId: string): Promise<void>;
   imageEdit(action: ImageEditAction): Promise<void>;
@@ -677,6 +698,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const unknownDelivery = preparations.find(message => message.deliveryUnknown);
   const status = unknownDelivery ? 'uncertain' : draftSource && preparations.length ? 'sending' : operationStatus;
   const [failure, setFailure] = useState<string>();
+  const [editing, setEditing] = useState<{ node: Node; start: number; comment: string }>();
   const commandDisabled = status !== 'idle' || !!blocked || options.pending || !destinationKnown;
   const settingsDisabled = !options.settings || !!draftSource && !stream;
   const commandItems: ComposerCommand[] = [
@@ -775,6 +797,20 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   }
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
+    addQuote(quote) {
+      const editor = view.current;
+      if (!editor || editor.composing || !editor.editable) return;
+      const { state } = editor;
+      const end = state.doc.content.size;
+      const last = state.doc.lastChild;
+      const from = last?.type === schema.nodes.paragraph && !last.content.size ? end - last.nodeSize : end;
+      const transaction = closeHistory(state.tr).replaceWith(from, end, [
+        schema.node('responseQuote', quote), schema.node('paragraph'),
+      ]);
+      transaction.setSelection(Selection.atEnd(transaction.doc));
+      editor.dispatch(transaction.scrollIntoView());
+      editor.focus();
+    },
     appendPrompt(text, kind) {
       const editor = view.current;
       if (kind === 'followup' && (!editor || editor.composing || !editor.editable || !editor.dom.getClientRects().length ||
@@ -868,7 +904,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       persistDraft(text);
     }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event), {
       keyDown: (view, event) => suggestions.current.keyDown(view, event), update: view => suggestions.current.update(view),
-    }, drafts()[richDraftKey(scope)], { hostId });
+    }, drafts()[richDraftKey(scope)], { hostId, editQuote: (node, start) => setEditing({ node, start, comment: node.attrs.comment }) });
     view.current = editor;
     const buffer = createDictationBuffer(editor, text => {
       if (view.current !== editor || editor.isDestroyed) return;
@@ -1317,6 +1353,18 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       }} />}
     <AsyncQuestionPanel hidden={!!blocked} />
     {commandMenu.menu}
+    {editing && <PageDialog title="编辑引用评论" close={() => setEditing(undefined)} className="yard-quote-dialog">
+      <blockquote>{editing.node.attrs.text}</blockquote>
+      <textarea aria-label="用户评论" value={editing.comment} onChange={event => setEditing({ ...editing, comment: event.target.value })} />
+      <button type="button" onClick={() => {
+        const editor = view.current;
+        if (editor && editing.start < editor.state.doc.content.size && editor.state.doc.nodeAt(editing.start) === editing.node) {
+          editor.dispatch(closeHistory(editor.state.tr).setNodeMarkup(editing.start, undefined,
+            { ...editing.node.attrs, comment: editing.comment.trim() }));
+        }
+        setEditing(undefined);
+      }}>保存</button>
+    </PageDialog>}
     {commandDialog && <PageDialog title={commandDialog === 'mcp' ? 'MCP servers' : 'Conversation status'} close={() => setCommandDialog(undefined)}>
       {commandDialog === 'mcp' ? <Suspense fallback={<p role="status">Loading MCP servers…</p>}><ComposerMcp hostId={hostId} /></Suspense> : <>
         <p>Chat ID: {stream?.threadId ?? 'New chat'}</p><p>Host: {hostId}</p>

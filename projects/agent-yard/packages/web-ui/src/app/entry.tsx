@@ -638,6 +638,8 @@ function App() {
             openImages: (images, selectedId) => panels.current?.openImages(images, selectedId, { composer: () => composer.current, stream,
               turns: page?.turns, readHistory: () => imageHistory.current, title }) }}>
           <Transcript positions={positions.current} key={route} page={page} stream={stream} more={more} branch={branch} openChanges={hostId === 'local' ? openChanges : undefined}
+            onQuote={quote => composer.current?.addQuote(quote)}
+            onSideQuote={sidechats.supportsHost(hostId) ? quote => panels.current?.createSidechat(quote) : undefined}
             onFollowup={text => composer.current?.appendPrompt(text, 'followup')}
             subagents={subagents} openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}

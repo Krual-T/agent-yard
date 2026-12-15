@@ -223,11 +223,43 @@ try {
   await page.getByText('Composer fixture response 1', { exact: true }).waitFor();
   checks.push('A real CLI loads the selected skill, including a path with spaces, parentheses and Chinese characters.');
 
+  const reply = page.locator('.yard-source-agent-message p').filter({ hasText: 'Composer fixture response 1' }).first();
+  await reply.click({ clickCount: 3 });
+  await page.getByRole('button', { name: '添加到对话', exact: true }).click({ timeout: 5000 });
+  const quote = editor().locator('[data-response-quote]');
+  await quote.waitFor({ timeout: 5000 });
+  assert.equal(await quote.textContent(), 'Composer fixture response 1');
+  assert.equal(await quote.evaluate(node => getComputedStyle(node).paddingInlineStart), '12px');
+  await page.keyboard.insertText('Follow-up text');
+  await editor().getByRole('button', { name: '编辑引用评论' }).click();
+  await page.getByRole('textbox', { name: '用户评论' }).fill('Explain this');
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await editor().screenshot({ path: join(evidence, 'response-quote.png') });
+  await page.reload();
+  await quote.waitFor({ timeout: 5000 });
+  assert.match(await editor().innerText(), /Follow-up text/);
+  await editor().press('Enter');
+  await waitFor(() => bodies.length >= 2, 'quote request');
+  assert.match(bodies.at(-1)!, /> Composer fixture response 1/);
+  assert.match(bodies.at(-1)!, /Follow-up text/);
+  assert.match(bodies.at(-1)!, /Explain this/);
+  await page.getByText('Composer fixture response 2', { exact: true }).waitFor();
+  checks.push('Select a response, add to chat, continue typing and restore the rich draft after reload.');
+
+  await reply.dblclick({ position: { x: 20, y: 10 } });
+  await page.getByRole('button', { name: '在侧边聊天中提问', exact: true }).click({ timeout: 5000 });
+  const sideQuote = page.locator('.yard-source-sidechat [data-response-quote]');
+  await sideQuote.waitFor({ timeout: 5000 });
+  assert.ok((await sideQuote.textContent())?.trim());
+  assert.equal(await quote.count(), 0);
+  await page.locator('.yard-source-sidechat [data-remove-quote]').click();
+  await sideQuote.waitFor({ state: 'detached', timeout: 5000 });
+  checks.push('A partial response selection opens a separate side chat draft.');
   deferConfig = true;
   await page.goto(app.url + '/', { waitUntil: 'commit' });
   await editor().waitFor();
-  await replaceDraft('/status'); await option('Status').waitFor();
   await waitFor(() => heldConfig.length > 0, 'delayed composer settings');
+  await replaceDraft('/status'); await option('Status').waitFor({ timeout: 5000 });
   deferConfig = false; heldConfig.splice(0).forEach(release => release()); configIds.clear();
   await waitFor(() => page!.locator('.yard-source-model-trigger-group button[aria-haspopup="menu"]').isEnabled(), 'loaded model settings');
   await option('Status').click();
@@ -238,10 +270,10 @@ try {
   await replaceDraft('Plan the composer fixture task.');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await page.waitForURL(url => (url.searchParams.get('initialRoute') ?? url.pathname).startsWith('/local/'));
-  await waitFor(() => bodies.length >= 2, 'new plan request');
+  await waitFor(() => bodies.length >= 3, 'new plan request');
   const location = new URL(page.url());
   const planId = (location.searchParams.get('initialRoute') ?? location.pathname).split('/local/')[1]!;
-  await page.getByText('Composer fixture response 2', { exact: true }).waitFor();
+  await page.getByText('Composer fixture response 3', { exact: true }).waitFor();
   const planned = await app.control.request<ThreadSettingsResponse>('thread/resume', { threadId: planId, historyMode: 'paginated' });
   assert.equal(typeof planned.collaborationMode === 'string' ? planned.collaborationMode : planned.collaborationMode?.mode, 'plan');
   await choose('chat', 'Chat mode');
@@ -252,7 +284,7 @@ try {
   checks.push('Plan mode reaches the first turn of a new real CLI chat; Chat mode changes the existing conversation back to default.');
 
   await choose('compact', 'Compact');
-  await waitFor(() => bodies.length >= 3, 'context compaction');
+  await waitFor(() => bodies.length >= 4, 'context compaction');
   await waitFor(async () => {
     const result = await app!.control.request<ThreadResponse>('thread/read', { threadId: planId, includeTurns: true });
     return result.thread.turns?.some(turn => turn.items.some(item => item.type === 'contextCompaction')) ?? false;

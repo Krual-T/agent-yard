@@ -1,3 +1,4 @@
+import type { ResponseQuote } from './response-selection.tsx';
 import { AtSign, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus } from 'lucide-react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -98,7 +99,16 @@ type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: str
   { kind: 'goal'; threadId: string; hostId: string } | { kind: 'image-preview'; image: EditableImage; hostId: string } | ImageEditorTool;
 type ToolTab = { id: string; tool: Tool };
 
-function DraftSidechat({ source, promote }: { source: TurnStream; promote(view: ConversationView): void }) {
+function DraftSidechat({ source, promote, quote, consumed }: { quote?: ResponseQuote; consumed(): void; source: TurnStream; promote(view: ConversationView): void }) {
+  const composer = useRef<ComposerHandle>(null);
+  const applied = useRef<ResponseQuote | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (quote && quote !== applied.current && composer.current) {
+      applied.current = quote;
+      composer.current.addQuote(quote);
+      consumed();
+    }
+  }, [quote, consumed]);
   const scope = 'sidechat-draft:' + source.hostId + ':' + source.threadId;
   const child = useRef<ConversationView | undefined>(undefined);
   const sending = useRef(false);
@@ -126,7 +136,7 @@ function DraftSidechat({ source, promote }: { source: TurnStream; promote(view: 
   return <>
     <div className="yard-source-sidechat-draft"><p>Start a side chat</p></div>
     <div className="yard-source-composer">
-      <Composer scope={scope} label="Work with Codex" draftSource={source}
+      <Composer ref={composer} scope={scope} label="Work with Codex" draftSource={source}
         onSend={async (text, _permission, attachments, clientUserMessageId, options) => {
           sending.current = true;
           try {
@@ -186,6 +196,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent, openPage, ope
       openImages: (images, selectedId) => openImages(images, selectedId, { composer: () => composer.current, stream, turns: page?.turns,
         readHistory: () => imageHistory.current, title: page?.thread?.name ?? undefined, ownerTabId: tabId }) }}>
     <Transcript page={page} stream={stream} more={more} label="Side chat conversation" openSubagent={openSubagent}
+      onQuote={quote => composer.current?.addQuote(quote)}
       onFollowup={text => composer.current?.appendPrompt(text, 'followup')}
       stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
       runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
@@ -208,7 +219,7 @@ function GoalTab({ threadId, hostId }: { threadId: string; hostId: string }) {
 }
 
 export type ConversationPanelsHandle = {
-  createSidechat(): void;
+  createSidechat(quote?: ResponseQuote): void;
   openQueuedSidechat(item: QueuedSubmission): Promise<void>;
   openOutput(file: OutputFile): void;
   revealOutput(file: OutputFile): void;
@@ -640,6 +651,7 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
     setToolsExpanded(true);
   }
 
+  const [sideQuote, setSideQuote] = useState<ResponseQuote>();
   function openDraftSidechat(replaceId?: string) {
     const existing = tabs.find(row => row.tool.kind === 'draft-chat') ?? (closing?.tab.tool.kind === 'draft-chat' ? closing.tab : undefined);
     if (existing) {
@@ -654,7 +666,7 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
   }
 
   useImperativeHandle(ref, () => ({
-    createSidechat() { openDraftSidechat(); },
+    createSidechat(quote) { setSideQuote(quote); openDraftSidechat(); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
     openOutput,
     revealOutput,
@@ -844,7 +856,7 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
               file={tool.file} hostId={hostId} onSelectFile={file => replaceTab(id, { kind: 'output', file })}
               registerLeave={guard => registerFileLeave(id, guard)}
               reveal={tool.reveal} openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ?
-            <DraftSidechat source={parentStream} promote={view => replaceTab(id, { kind: 'chat', view })} /> : tool.kind === 'chat' ?
+            <DraftSidechat quote={sideQuote} consumed={() => setSideQuote(undefined)} source={parentStream} promote={view => replaceTab(id, { kind: 'chat', view })} /> : tool.kind === 'chat' ?
             <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :
             tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
