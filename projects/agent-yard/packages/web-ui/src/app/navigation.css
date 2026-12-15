@@ -17,8 +17,7 @@
 }
 .yard-rail > a:not([aria-current]):hover { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
 .yard-rail > a[aria-current] { color: var(--color-text-primary); }
-.yard-rail > a[aria-current] :is(.lucide-settings path, .lucide-send path:first-child, rect, .lucide-git-pull-request circle) { fill: currentColor; }
-.yard-rail > a[aria-current] .lucide-settings circle { fill: var(--color-surface-secondary); }
+.yard-rail > a[aria-current] :is(.lucide-send path:first-child, rect, .lucide-git-pull-request circle) { fill: currentColor; }
 .yard-rail > a[aria-current] .lucide-send path:last-child { stroke: var(--color-surface-secondary); }
 .yard-rail > a[aria-current] .lucide-blocks path { fill: currentColor; fill-rule: evenodd; }
 
@@ -77,4 +76,11 @@
   :root:not([data-reduced-motion=true]) .yard-tab { transition: background-color 110ms; }
   :root:not([data-reduced-motion=true]) .yard-tab-close i[data-status="Running"] { animation: yard-working .85s linear infinite; }
   :root:not([data-reduced-motion=true]) .yard-source-workspace { transition: border-start-start-radius 190ms; }
+}
+
+.yard-rail :is(.yard-source-profile-trigger, .yard-feishu-avatar-button) { position: relative; border-radius: 9px; }
+.yard-rail .yard-quota { position: absolute; inset: 3px; }
+.yard-rail :is(.yard-source-profile-trigger, .yard-feishu-avatar-button):hover {
+  background: var(--color-background-primary-ghost-hover);
+  color: var(--color-text-primary);
 }

@@ -1,6 +1,5 @@
-import { Fragment } from 'react';
 import { SidebarProfile } from './sidebar-profile.tsx';
-import { Blocks, CalendarClock, GitPullRequest, House, Network, Send, Settings } from 'lucide-react';
+import { Blocks, CalendarClock, GitPullRequest, House, Network, Send } from 'lucide-react';
 import { boundFeishu, feishuRoute, feishuSettingsRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
 import { codeupRoute, codeupSettingsRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
 
@@ -14,12 +13,9 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
     { label: 'Plugins', route: '/plugins', Icon: Blocks, current: /^\/(plugins|skills)/.test(page ?? '') },
     { label: 'Scheduled', route: '/automations', Icon: CalendarClock, current: page?.startsWith('/automations') },
     { label: '端口转发管理', route: '/settings/connections', Icon: Network, current: page?.startsWith('/settings/connections') },
-    { label: 'Settings', route: '/settings/general-settings', Icon: Settings, current: page?.startsWith('/settings') && !page.startsWith('/settings/connections') && page !== codeupSettingsRoute && page !== feishuSettingsRoute },
   ];
   return <nav className="yard-rail" data-app-navigation-rail="" aria-label="Workspace navigation">
-    {items.map(({ label, route, Icon, current }) => <Fragment key={label}>
-      {Icon === Settings && <SidebarProfile navigate={navigate} />}
-      <a aria-label={label} title={label}
+    {items.map(({ label, route, Icon, current }) => <a key={label} aria-label={label} title={label}
       href={'/?initialRoute=' + encodeURIComponent(route)} aria-current={current ? 'page' : undefined}
       onClick={event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
@@ -34,6 +30,7 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
         <circle cx="16" cy="16" r="6.5" />
         <path d="M16 12v4l2.5 2M3 8h14" stroke="var(--color-surface-secondary)" strokeWidth="1.6" fill="none" />
       </svg> : <Icon size={20} strokeWidth={1.7} aria-hidden="true" />}
-    </a></Fragment>)}
+    </a>)}
+    <SidebarProfile navigate={navigate} />
   </nav>;
 }

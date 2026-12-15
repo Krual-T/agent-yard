@@ -15,9 +15,9 @@ export function createNetwork(dataDir: string) {
   let settings = existsSync(path) ? parse(JSON.parse(readFileSync(path, 'utf8'))) : defaults;
   const direct = new Agent();
   let system: EnvHttpProxyAgent | undefined;
-  function route(service: keyof typeof defaults | 'updates'): typeof fetch {
+  function route(service: keyof typeof defaults | 'updates' | 'usage'): typeof fetch {
     return (url, init) => {
-      const useSystem = service === 'updates' || settings[service];
+      const useSystem = service === 'updates' || service === 'usage' || settings[service];
       const dispatcher = useSystem ? (system ??= new EnvHttpProxyAgent()) : direct;
       const options = { ...init, dispatcher };
       // Node 24 ships the v7 dispatcher ABI. @types/node 26 models v8.
