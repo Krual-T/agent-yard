@@ -51,7 +51,7 @@ def destination(path):
     return PREFIXES[group] + "/" + tail if tail else "semantic/entities/" + path
 
 
-def relocate(raw, source, mapping, revision, tracked):
+def relocate(raw, source, mapping, revision, tracked, historical=None):
     """Patch destinations only. Any disagreement with the parsed link graph blocks release."""
     issues = set()
 
@@ -73,6 +73,10 @@ def relocate(raw, source, mapping, revision, tracked):
             outside = original[3:]
             if outside in tracked:
                 return f"git://lifekernel/{revision}/" + quote(outside) + tail
+            if historical and outside in historical:
+                return (
+                    f"git://lifekernel/{historical[outside]}/" + quote(outside) + tail
+                )
         issues.add("check original reference: " + value)
         return value
 
@@ -141,6 +145,22 @@ def build(repo, out):
         .decode()
         .split("\0")
     )
+    # Last snapshots before these paths were moved or removed. Never infer a current route.
+    historical = {}
+    for prefix, commit in [
+        ("projects/codex-yard", "b490487e3140411c9dd2328c371e11b57057670a"),
+        ("projects/agents-workbench", "0e8ed4599044f4035d4ade2a9d0f90ae366d988c"),
+        (".agents/development.md", "be48e26e6e905d2317c4d4f7e5f8f56a3059ab36"),
+    ]:
+        files = subprocess.run(
+            ["git", "-C", repo, "ls-tree", "-rz", "--name-only", commit, "--", prefix],
+            capture_output=True,
+            check=False,
+        )
+        if files.returncode == 0:
+            historical.update(
+                {name: commit for name in files.stdout.decode().split("\0") if name}
+            )
     archive = subprocess.check_output(
         ["git", "-C", repo, "archive", revision, "wiki", "memory"]
     )
@@ -182,7 +202,9 @@ def build(repo, out):
             raw = original.decode()
             if src == "index.md":
                 raw = core.FRONTMATTER_RE.sub("", raw, count=1)
-            relocated, issues = relocate(raw, src, mapping, revision, tracked)
+            relocated, issues = relocate(
+                raw, src, mapping, revision, tracked, historical
+            )
             data = relocated.encode()
             if re.findall(r"s3://[^\s)]+", raw) != re.findall(
                 r"s3://[^\s)]+", relocated

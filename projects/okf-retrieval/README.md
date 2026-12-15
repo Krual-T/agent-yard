@@ -134,3 +134,21 @@ A 保存原页。B 合并试用包和改过路径的原页。蓝藻分类试用�
 宿主实验需要 Python 3.14 和本机 Codex。脚本在 OUT 内创建独立 HOME 与 CODEX_HOME，使用本机模拟模型，向两个线程发送合成消息。检查 probe-*/call-result.json 中的启动标记、改期标记和 MCP 返回值。真实全局配置保持原样。
 
 试用时只在获准读取整个包的独立配置中，将 SessionStart 和 UserPromptSubmit 的命令设为 `mneme-context --root <包的绝对路径> --workspace <工作目录绝对路径>`。只有工作目录完全相同才注入。新线程加载 self、you、collaboration 和 recent。每次输入重新读取 semantic/recent.md，另取前三个现用候选中词法得分至少 0.75 的来源。此阈值用于试验。人审有效的页面附标题和摘要，其他页面只提供路径和版本。只对可信包启用，核验标记由包维护者负责。删除或撤回后已进入历史的内容仍可见，敏感场合换独立配置和新线程。
+
+#### 复验中文稿与历史
+
+在同一预演目录将 B 复制为 C，跳过派生的 .okf。每次通读后在 reviews.json 中以原 Wiki 相对路径为键，记录 source_hash、before、after 三个文件的 SHA-256，以及 decision 和 note。decision 选“保留”“已改”或“待核实”，note 说明原意、关键改动和需要保留的限定。建议同时保存 diff 供复核。用下面的命令检查已登记的审校稿和原始版本。脚本使用临时 Git 索引复原原文，当前工作树和暂存区不变。
+
+```bash
+"$PY" scripts/mneme_verify.py "$OUT/shadow" --repo "$PWD" > "$OUT/review-check.json"
+```
+
+有待审页面、引用疑点或来源变化时退出码为 1。原链接缺少历史依据时先保留，不用现有目录猜测。正式切换还需核对试用页、现用入口、调度和增量写入。
+
+#### 向量召回对照
+
+只在隔离环境安装 numpy、tokenizers 和 onnxruntime。使用本地模型目录中的 tokenizer.json 和 model.onnx。2026 年 12 月 15 日试用 Xenova/bge-small-zh-v1.5 的 75c43b069aac4d136ba6bc1122f995fedcfd2781 版，model.onnx 取自 onnx/model_quantized.onnx。脚本在本机编码 256 个 token 以内的页面摘要，CPU 使用 3 个线程。输出的 ranks 按关键词、向量、两组排名倒数求和、弱匹配时补充候选的顺序列出名次。没有明确答案的两题另看返回的页面。测试结果只用于比较检索方式。
+
+```bash
+PYTHONPATH="$PWD/projects/okf-retrieval/src" "$VECTOR_PY" scripts/probe_mneme_vectors.py "$OUT/shadow/B" "$MODEL_DIR" > "$OUT/vectors.json"
+```
