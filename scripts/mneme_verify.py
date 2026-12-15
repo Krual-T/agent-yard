@@ -94,6 +94,40 @@ def compare_page(before, after):
     return None
 
 
+def replay(before, after, edits):
+    """Every text change must be reproducible, including edits in the summary."""
+    if not isinstance(edits, list):
+        return "missing edit list"
+    text = before
+    for pair in edits:
+        if (
+            not isinstance(pair, list)
+            or len(pair) != 2
+            or not all(isinstance(v, str) for v in pair)
+        ):
+            return "invalid edit"
+        old, new = pair
+        if not old or text.count(old) != 1 or old == new:
+            return "ambiguous edit"
+        text = text.replace(old, new)
+
+    def without_generation(raw):
+        header, sep, body = raw.partition("\n---\n")
+        if not header.startswith("---\n") or not sep:
+            return raw
+        return (
+            re.sub(
+                r"(?m)^generated:[^\n]*\n(?:  [^\n]*\n)*", "", header + "\n", count=1
+            )
+            + "---\n"
+            + body
+        )
+
+    if without_generation(text) != without_generation(after):
+        return "unlisted change"
+    return None
+
+
 def check_inventory(root, targets):
     # Trial pages and configuration carried over from memory/ must stay intact.
     def extras(package):
@@ -170,13 +204,21 @@ def verify(repo, root):
         ):
             report["errors"].append([src, "receipt"])
             continue
+        if r["kind"] != "page":
+            report["errors"].append([src, "unexpected receipt"])
+            continue
+        before, after = b.read_text(), c.read_text()
+        err = replay(before, after, receipt.get("diff"))
+        if err or (changed and receipt["decision"] == "待核实"):
+            report["errors"].append([src, err or "changed unresolved page"])
+            continue
         if receipt["decision"] == "待核实":
             report["pending"].append(src)
             continue
         if receipt["decision"] != ("已改" if changed else "保留"):
             report["errors"].append([src, "decision"])
             continue
-        err = compare_page(b.read_text(), c.read_text())
+        err = compare_page(before, after)
         if err:
             report["errors"].append([src, err])
         else:

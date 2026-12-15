@@ -129,3 +129,20 @@ class CoverageTest(unittest.TestCase):
         )
         for old, new in [("2026", "2027"), ("1.2%", "1.2"), ("1.2%", "1、2%")]:
             self.assertIsNotNone(compare_page(raw, revised.replace(old, new)))
+
+    def test_replay_with_generated_metadata(self):
+        from mneme_verify import replay
+
+        raw = "---\ntitle: 原稿\n---\ngenerated: 正文\n原句"
+        updated = raw.replace(
+            "原稿", "改稿\ngenerated:\n  by: agent:jarvis\n  at: today"
+        )
+        edits = [["原稿", "改稿"]]
+        self.assertIsNone(replay(raw, updated, edits))
+        for new in [
+            updated + "增补",
+            updated.replace("正文", "改动"),
+            updated.replace("改稿", "新标题"),
+        ]:
+            self.assertEqual(replay(raw, new, edits), "unlisted change")
+        self.assertEqual(replay(raw, updated, [["原", "新"]]), "ambiguous edit")
