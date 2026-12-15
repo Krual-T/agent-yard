@@ -1,292 +1,38 @@
 ---
 type: Technical Reference
 title: App 工具返回样本与证据范围
-description: 保留原只读实测、已有授权样本与返回编码边界
-tags: [lifekernel, reference, curation]
+description: Codex App 工具、MCP 调用回执和底层 App Server RPC 使用不同的返回结构。实测中，发送回执只有 threadId，轮次是否启动或接收补充需要通过 read 和 wait 判断，完成唤醒还可能附带截断的答复。
+tags:
+- lifekernel
+- reference
+- curation
 status: draft
 generated:
   by: agent:jarvis
-  at: "2026-12-15T20:14:31+08:00"
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: original-record
-    resource: git://lifekernel/6ebf7279fe18c0cf689ccd5dd94a1489c9b20698/wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md
-    author: project:lifekernel
+- resource: /archive/records/episodic/2026/10/27/experiments/codex-tools/response-samples.md
+  title: App 工具返回样本与证据范围（重写前全文）
 ---
 
 # App 工具返回样本与证据范围
 
-本页分拆自[研究概览](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)，保留原研究的版本、时间和证据边界；2026-11-06 仅整理文档位置。
+我在研究 Codex 跨对话工具时，把主控转交的实际调用与自己读取的 daemon 结果分开比较。六个 App 只读工具成功时传回 JSON 字符串，需要先解析；动态入口失效时也可能返回普通迁移提示，处理程序应先辨认返回内容。
 
-## 4. 实际返回样本及适用范围
+### 从列表追到实际轮次
 
-### 4.1 六个 App 只读工具
+`list_projects` 返回项目、路径、宿主和 Git 属性。`list_threads` 的样本为 schemaVersion 4，置顶与普通会话分列，带侧栏偏好、未读状态和不可用来源。归档列表另有分页游标。`list_artifacts` 当时返回空数组。
 
-以下是主控本轮转交的**实际返回的脱敏类型结构**，外层传输为 string，正文需 JSON.parse。为便于阅读，list/read/wait同时保留本对话此前已观测的schemaVersion和状态取值；字符串标记表示脱敏类型，不是服务器返回的字面值。示例没有声称完整schema，出现过的字段也没有被提升为必填。空数组和null保留原样，其他分支待查。
+`read_thread` 的 schemaVersion 1 样本按 `newest_first` 分页。线程可以处于 `active`，最新轮次同时为 `inProgress`，完成时间和耗时均为 null。另一份样本中轮次为 `interrupted`，两项时间已有数字，且 `nextCursor` 为 null、`hasMore` 为 false。
 
-#### list_projects
+`wait_threads` 超时时仍可返回带游标、修订号、最新消息及工具标记的 `polls`。主控曾同时等待两个目标，设置 45000 毫秒后提前收到 `turnCompleted`。该次只返回完成目标的一个 poll，线程已空闲，轮次耗时 527881 毫秒。最终答复原长 3284 字符，摘要标记 `truncated:true`，需要完整内容时应继续读取。
 
-```json
-{
-  "schemaVersion": "<number>",
-  "projects": [
-    {
-      "projectId": "<string>",
-      "projectKind": "<string>",
-      "label": "<string>",
-      "path": "<string>",
-      "hostId": "<string>",
-      "hostDisplayName": null,
-      "isGitRepository": "<boolean>"
-    }
-  ]
-}
-```
+### 回执与实际执行
 
-#### list_threads
+主控已有授权发送的 MCP 回执中，`content[].text` 解开后只有 `threadId`。后续读取确认，目标空闲时启动了新轮，运行中补充资料仍由同一轮接收。等待审批、压缩、交接等状态尚缺样本。四次历史 `create_thread` 成功调用均属本地项目就绪分支，返回内容含 `threadId` 和 `hostId`，未观察到排队分支。
 
-```json
-{
-  "schemaVersion": 4,
-  "sidebarPreferences": {
-    "grouping": {
-      "mode": "project",
-      "surface": "<string>"
-    },
-    "sorting": {
-      "chats": "<string>",
-      "pinned": "<string>",
-      "projects": "<string>"
-    }
-  },
-  "untrustedDataNotice": "<string>",
-  "pinnedThreads": [
-    {
-      "id": "<string>",
-      "kind": "codex",
-      "projectId": null,
-      "hostId": "<string>",
-      "status": "idle",
-      "cwd": "<string>",
-      "updatedAt": "<number>",
-      "title": "<string>",
-      "summary": "<string>",
-      "isUnread": false,
-      "pinnedIndex": 1
-    }
-  ],
-  "threads": [
-    {
-      "id": "<string>",
-      "kind": "codex",
-      "projectId": "<string>",
-      "hostId": "<string>",
-      "status": "active",
-      "cwd": "<string>",
-      "updatedAt": "<number>",
-      "title": "<string>",
-      "summary": "<string>",
-      "isUnread": false
-    }
-  ],
-  "unavailableHosts": [],
-  "unavailableSources": []
-}
-```
+我通过现有 0.163.0 daemon 只读查询时，RPC 直接返回 result 对象。`includeTurns:false` 和 `itemsView:"notLoaded"` 会分别留下空的轮次或条目数组，实际内容尚未加载。当时队列为空，智能体树只有运行中的 `/root`。此次没有为采样新建会话、发送消息或创建子智能体。
 
-#### list_archived_threads
+延伸阅读　[Codex 跨对话与子智能体工具全景及调用契约](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-```json
-{
-  "threads": [
-    {
-      "id": "<string>",
-      "kind": "<string>",
-      "projectId": null,
-      "hostId": "<string>",
-      "status": "<string>",
-      "cwd": "<string>",
-      "updatedAt": "<number>",
-      "title": "<string>",
-      "summary": "<string>"
-    }
-  ],
-  "nextCursor": "<string>"
-}
-```
-
-#### read_thread
-
-```json
-{
-  "schemaVersion": 1,
-  "thread": {
-    "id": "<string>",
-    "kind": "codex",
-    "hostId": "<string>",
-    "title": "<string>",
-    "preview": "<string>",
-    "status": {
-      "type": "active",
-      "activeFlags": []
-    },
-    "cwd": "<string>",
-    "createdAt": "<number>",
-    "updatedAt": "<number>"
-  },
-  "page": {
-    "order": "newest_first",
-    "limit": 1,
-    "nextCursor": "<string>",
-    "hasMore": true
-  },
-  "turns": [
-    {
-      "id": "<string>",
-      "status": "inProgress",
-      "error": null,
-      "startedAt": "<number>",
-      "completedAt": null,
-      "durationMs": null,
-      "items": [
-        {
-          "type": "<string>",
-          "id": "<string>",
-          "name": "<string>",
-          "namespace": "<string>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-#### wait_threads
-
-```json
-{
-  "timedOut": true,
-  "wake": null,
-  "polls": [
-    {
-      "schemaVersion": 1,
-      "cursor": "<string>",
-      "revision": 1,
-      "changed": true,
-      "thread": {
-        "id": "<string>",
-        "hostId": "<string>",
-        "status": {
-          "type": "active",
-          "activeFlags": []
-        }
-      },
-      "latestTurn": {
-        "id": "<string>",
-        "status": "inProgress",
-        "error": null,
-        "startedAt": "<number>",
-        "completedAt": null,
-        "durationMs": null
-      },
-      "latestAssistantMessageId": "<string>",
-      "latestAssistantMessage": {
-        "id": "<string>",
-        "turnId": "<string>",
-        "phase": "commentary",
-        "text": "<string>"
-      },
-      "latestToolMarkerId": "<string>",
-      "latestToolMarker": {
-        "id": "<string>",
-        "turnId": "<string>",
-        "type": "<string>",
-        "name": "<string>",
-        "status": null
-      }
-    }
-  ]
-}
-```
-
-#### list_artifacts
-
-```json
-{
-  "artifacts": []
-}
-```
-
-主控提供的read样本存在nextCursor字符串；本对话此前实际样本为 `nextCursor:null, hasMore:false`，最新turn为 `interrupted`，completedAt和durationMs为数字。wait此前样本中的latestToolMarker.status为 `completed`，主控补充样本中的该字段为null。它们说明字段确实存在不同值；不会由此推断所有null分支、错误字段结构或全量item变体。
-
-### 4.2 已授权发送的既有实例
-
-主控本轮既有授权发送得到的**原始成功返回**如下，未增加采样发送：
-
-```json
-{"content":[{"type":"text","text":"{\"threadId\":\"01a17b49-3156-71c0-806e-452460e5b35b\"}"}],"isError":false}
-```
-
-text解析后只有 `threadId`。回执没有turnId或messageId。主控通过后续read/wait确认：目标空闲时首次发送启动了turn `01a17b69-019a-7132-846a-25e7334e7388`；在本轮运行中补充资料被同一turn接收，latestTurn.id保持不变，本对话已据此继续研究。这是**空闲发送启动新轮、该运行中实例继续接收补充**的实例证据；等待用户输入、审批、压缩、交接中和其他busy分支未采样。
-
-主控随后还实际观测到一次**完成唤醒与截断**。targets同时包含本对话和架构对话，timeoutMs=45000的有界等待提前返回，以下摘录真实顶层的timedOut/wake字段，原返回还包含polls：
-
-```json
-{
-  "timedOut": false,
-  "wake": {
-    "reason": "turnCompleted",
-    "turnId": "01a17b6e-f492-7223-b1fc-5d5be3367e6f",
-    "threadId": "01a17b49-fed4-7d30-8cb6-70f1285845fa",
-    "hostId": "remote-ssh-discovered:fayu-personal_tsk"
-  }
-}
-```
-
-原返回的polls只含完成目标的一个poll。该poll.thread.status={type:"idle"}，latestTurn.status="completed"、error=null，startedAt=1793072232、completedAt=1793072759、durationMs=527881。latestAssistantMessage含id/turnId/phase:"final_answer"/text/**truncated:true/originalChars:3284**；latestToolMarker含id/turnId/type:"commandExecution"/name:"commandExecution"/status:"completed"。没有据此补齐其他wake.reason或error变体，没有把本次只有winner的结果外推为所有唤醒都只返回一个poll。
-
-此外，主控的动态wait_threads入口在成功样本之后也返回过第1.2节的普通迁移提示。成功与后续不可用是不同时间的实际记录，互不覆盖。
-
-主控通过本机0.163.0的thread/items/list回看自己初始轮 `01a17b42-d50a-7fc3-ad0e-c35c321b9cc4`，恢复四个已授权的 `mcpToolCall server=codex_app, tool=create_thread` 成功投影；均completed、error=null，都是project/local就绪分支。其中创建本对话的item id=`exec-6f486bbf-80c1-45ab-be76-617ca685d78e`、durationMs=11962，**item.result原样**为：
-
-```json
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "{\"threadId\":\"01a17b49-3156-71c0-806e-452460e5b35b\",\"hostId\":\"remote-ssh-discovered:DT-Home\"}"
-    }
-  ],
-  "structuredContent": null,
-  "_meta": null
-}
-```
-
-这是历史调用经App Server item投影恢复的成功内容，structuredContent/_meta不据此规定为原App工具返回外壳。没有新建对话，也没有clientThreadId排队分支样本。
-
-### 4.3 当前 daemon 的只读实测
-
-本研究仅连接现有control socket，完成initialize后读取当前thread；未resume、订阅会话或启动turn，随后关闭本研究自己的连接。initialize.userAgent确认 `codex-tui/0.163.0`。其下层返回为JSON-RPC result对象，和上面的App工具摘要分开：
-
-| RPC及入参 | 真实返回要点（脱敏） |
-| --- | --- |
-| `thread/read {threadId:当前ID, includeTurns:false}` | `{thread:{id,…,historyMode:"paginated",cliVersion:"0.163.0",status:{type:"active",activeFlags:[]},canAcceptDirectInput:true,turns:[]},readState:null}`；thread同时包含sessionId、environments、section、projectId、source、forkedFromId、parentThreadId、path、gitInfo等schema字段 |
-| `thread/turns/list {threadId:当前ID,limit:1,itemsView:"notLoaded"}` | `{data:[{id,rootTurnId,items:[],itemsView,status:"inProgress",error:null,startedAt,completedAt:null,durationMs:null}],nextCursor:字符串,backwardsCursor:字符串}` |
-| `thread/queue/list {threadId:当前ID,limit:1}` | `{data:[],nextCursor:null}`；仅证明当时队列为空 |
-
-`items:[]` 在 `notLoaded` 请求下表示没有装载items，不能理解为该轮没有内容。thread.readState:null也不直接等同“所有用户、所有窗口都已读”。
-
-### 4.4 当前子智能体树实测
-
-`collaboration.list_agents({})` 的真实返回为：
-
-```json
-{"agents":[{"agent_name":"/root","agent_status":"running"}]}
-```
-
-`collaboration.list_agents({path_prefix:"/root/codex_contract_probe"})` 的真实返回为：
-
-```json
-{"agents":[]}
-```
-
-这两次都是只读调用，没有创建名为codex_contract_probe的Agent。其他修改型工具没有在本轮为采样执行。
+[《App 工具返回样本与证据范围》的完整记录与原始材料](/archive/records/episodic/2026/10/27/experiments/codex-tools/response-samples.md)

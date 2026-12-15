@@ -1,232 +1,36 @@
 ---
 type: Note
 title: Codex Yard 10月部署与迁移历史
-description: 早期发布、宿主实现、部署、回退及原验收安排，保留日期与限制
+description: Codex Yard 从 LifeKernel 中的 AgentWorkbench 独立发布，采用固定的官方编译界面、TypeScript 网页宿主和共享 Codex daemon。10 月的交付实现了仅安装 CLI 即可部署，并在迁移版回退时保住了真实会话、工具和个人数据。
 tags:
 - wiki-curation
 status: draft
 generated:
   by: agent:jarvis
-  at: '2026-11-06T23:04:13+08:00'
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-- id: original-record-1
-  resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md
-  author: project:lifekernel
+- resource: /archive/records/semantic/entities/projects/codex-yard/deployment-history-2026-10.md
+  title: Codex Yard 10月部署与迁移历史（重写前全文）
 ---
 
 # Codex Yard 10月部署与迁移历史
 
-本页保存带日期的历史记录；其中“当前”“下一步”和运行信息均按原记录日期理解。最新进展从主题入口读取。
+## 独立发布与部署约定
 
-相关入口：[Codex Yard（原 AgentWorkbench）](/semantic/entities/projects/agent-task-workbench.md)。
+少坤选定 Codex Yard 这个名字，希望保留与 Codex 的联系，也给新增功能留出空间。项目以 LifeKernel `dfe5bc8a` 的源码快照另起历史，公开发布到 `Krual-T/codex-yard`。自有代码采用 MIT。我设计的双色 Y 标识用两条汇合的分支表现协作。产品先做好基本对话，再考虑需求分配、生产者—消费者队列和 Agent 状态总览。早期三页原型尚未实现真实调度。
 
-## 原版快照恢复与工作树清理（2026-10-30，迁址前）
+少坤要求只有 CLI 的机器也能直接部署。首发后，固定 App `26.1013.40934` 的 `webview/` 和工具适配器共 20,206 个文件、约 531.2 MiB 原样纳入 Git，保留上游许可，普通 clone 即可取得。CLI `0.163.0` 通过本机、SSH、文件、终端和浏览器验收，`0.164.0` 在 Linux x64、Node.js `24.16.0`、屏蔽桌面 App 的环境完成自动启动和真实模型往返。
 
-[PR #6](https://github.com/Krual-T/codex-yard/pull/6) 已关闭，最终远端来源为 `5ac300415e4d1b8f92cb7896c992b418effea3a8`，分支与提交保留；关联 CI `41017091032` 已取消。清理前停止了原迁移对话正在等待 CI 的这一轮，其 Goal 已为空。
+## 网页怎样接续桌面对话
 
-正式8765从迁移版b9恢复至 `bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c`，进程为2096312，回退时运行目录为独立仓库主目录，随后迁址见上节。重建前后均核对固定数据目录、工具socket及共享daemon1870678；daemon、真实会话历史与个人数据保留。原版源码类型检查及构建通过，HTTP与Tailscale HTTPS正常，本地及两个已登记SSH host正常，12工具目录与只读调用正常。隔离无头Chrome实开正式HTTPS页面，确认原版JS模块加载、输入区可见，页面异常及失败资源均为0；未提交模型输入。
+宿主使用严格 TypeScript，自有界面用 React。每页按主机独立连接，本机走 Unix socket，远端经 SSH 接入同一用户、同一 `CODEX_HOME` 的 daemon。停止一轮后原实例仍可能持有写锁，独立 stdio 旧会话需由原实例释放或转发。网页退出只关闭自身连接，回执丢失时不自动重发写请求。
 
-独立仓库的23个附加Git工作树均已正常回收，当前仅保留主检出，各主题分支与提交仍可恢复。六组非构建验证材料移入主仓库 `.local/snapshot-rollback-20261030/evidence/`。存量会话保存了迁移版工具适配器路径，其进程仅依赖已加载的Node内置模块；适配器源码及正在使用的lib目录已迁到该归档下的独立运行目录，并以原路径的符号链接支持这些会话后续启动工具。该别名为本机Git exclude精确忽略项，未保留完整工作树或依赖目录。
+正式 8765 接通了官方终端、文件、临时侧聊、Mini、图片粘贴、交互可视化和 Chrome 元素引用。旧会话改名另补本机动态工具入口。平板侧栏经过触屏模拟，个人 Windows Chrome 和 iPhone 真机仍缺验收。配置快照引导后 HTTP 首开 5.65 秒、刷新约 2.9 秒，未达到可输入的 2 秒目标。
 
-用户配置的 `codex_app` args/cwd 已恢复为主仓库内固定的 `vendor/native-app-tools/26.1013.40934/server.mjs`，其余环境与审批设置保留；备份在Codex home的backups目录。未全局reload MCP或重启daemon。回退、浏览器及清理证据分别在归档内的 `deployment-result.json`、`browser-result.json`、`worktree-recovery.json`；迁址后运行版本权威记录为 `projects/codex-yard/.local/deployment.json`。
+## 迁移版回退
 
-## 2026-10-28 侧栏状态、代码复制与模型列表
+PR #6 关闭后，正式服务从迁移版 b9 恢复到 `bf1ac091`，沿用 `projects/agents-workbench/.local`、固定工具 socket 和共享 daemon。23 个附加工作树已回收，旧会话依赖的适配器另存并保留原路径符号链接。HTTP、Tailscale HTTPS、两台 SSH 主机、12 项工具目录及只读调用通过复验，浏览器原有数据未改写。迁址后的运行提交和进程记在 `projects/codex-yard/.local/deployment.json`。
 
-本人反馈：项目有正在运行的对话时，loading 图标与新建对话按钮重合；代码块复制按钮失败；模型列表缺少 6.1 系列。[本次反馈](conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e)
+延伸阅读　[Codex 基本对话体验拆解与 AGENTS 实施顺序](/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
 
-Jarvis 复现并修复了三处问题：触屏下项目动作常显，但折叠项目的状态与动作仍占同一个网格单元，现改为并排；代码块调用的 `AppHost.clipboard.writeText` 未实现，现接入访问端浏览器剪贴板，并处理旧 API 回退和失败通知；固定界面的模型配置使用了旧白名单，现按后端 `model/list` 的 `hidden` 字段决定可见性，原始配置响应和上游编译资源保持原样。
-
-真实 `0.163.0` daemon 已返回可见的 `gpt-6.1-sol`、`gpt-6.1-terra`；旧网页菜单将它们过滤掉，旧配置白名单中确实没有这两个名称。修复不需要升级后端。独立分支 `user/tangshaokun/sidebar-copy-models` 从 `origin/main@2586e412` 开始，提交 `d1520747` 已推送并交付 [PR #3](https://github.com/Krual-T/codex-yard/pull/3)，PR 与 push CI 均通过。类型检查、140 项普通测试通过；固定 App `26.1013.40934` 的隔离 Chromium 页面完成 9 项验收，包括平板横竖屏布局、实际剪贴板内容及失败提示、两款 6.1 模型可选及刷新后保留选择。随后在独立浏览器中替换修复后的入口 bundle，连接现有 daemon，确认真实账号菜单同时显示两款 6.1 模型。平板检查为触屏模拟。
-
-实际账号验收中，自动化曾误点“试用 6.1”引导按钮，把默认模型改为 `gpt-6.1-sol/low`；已通过官方配置接口恢复原来的 `gpt-6-astra/max` 并重新读取确认。后续菜单复查拦截配置写入。证据归档到独立仓库忽略目录 `.local/sidebar-copy-models-delivery/`；开发任务工作树已正常回收，主题分支与远端提交保留。
-
-本人随后明确要求“合并 更新服务”。2026-10-28 09:38（北京时间），PR #3 以普通 merge 合入 `main@8fd428bf`，合并树与已验收的 `d1520747` 一致，[main CI](https://github.com/Krual-T/codex-yard/actions/runs/40616291772) 也通过。09:41 正式 8765 从 `2586e412` 更新到 `8fd428bf`，网页 PID 为 `1552212`。操作前确认无其他活跃 Yard 任务、待处理业务请求或交互终端，在既有重型锁与重启锁内准备旧版回退工作树、离线安装锁定依赖并构建，只替换网页进程；原数据目录、Chrome 配置、代理与两台 SSH 主机登记保留，共享 daemon `847336` 及工具宿主 `847944` 的启动标识不变。
-
-正式 HTTP、Tailscale HTTPS 的健康入口、首页修复样式和两份宿主 bundle 均核对通过。隔离 Chromium 直接加载正式 HTTPS 页面，实际菜单显示 `6.1 Sol`、`6.1 Terra`，无页面异常；本次复验拦截对话与配置写入，前后读取确认默认模型仍为 `gpt-6-astra/max`。部署版本与进程保存在独立仓库 `.local/deployment.json`，上线证据与菜单截图归档到上述验收目录。
-
-## 2026-10-28 旧会话标题与平板侧栏
-
-本人在平板上反馈三项问题：标题整理再次提示工具不可用，左侧对话列表无法上下滑动，项目旁看不到新建对话入口。[本次反馈与排查](conversation://codex/01a17e1c-9a26-7421-b21f-c5bcad85f40d)
-
-Jarvis 核对目标 AI4SS 会话的真实工具回执和运行时状态：旧动态标题调用被界面拒绝；该已加载会话的 `codex_app` MCP 又因缺少 `CODEX_APP_TOOLS_PIPE_PATH` 启动失败。此前修复在新建或尚未加载的会话恢复时注入 MCP 配置，保留已加载会话的原配置，验收也未覆盖这类旧会话的真实改名。因此此前修复遗漏了本次触发的路径。
-
-平板侧栏同时受两项机制影响：项目拖拽容器禁止原生触摸滚动，行拖拽处理又会抢占手势；项目新建按钮已经存在，但依赖鼠标悬停显示。修复让触摸行正文优先滚动，在触屏设备常显项目动作，并保留点击打开会话、实际按钮和桌面鼠标操作。
-
-本次代码在独立仓库分支 `user/tangshaokun/tablet-host-recovery`，基线 `749c3ef`，提交 `2968d27` 恢复本机旧标题调用，`d65c7e9` 修复平板侧栏。标题调用复用现有当前会话 handler，多页面和重放共用结果；此改动没有重载已加载会话的 MCP 配置，也未扩展远端旧工具。类型检查、135 项普通测试、9 项适配器测试通过；普通测试跳过的 2 项官方集成已在适配器入口通过。固定界面的 Chromium 触屏模拟通过横竖屏滑动、最近列表、点击会话、项目内发送新对话及桌面滚轮等 12 项检查。
-
-本人随后批准发布 PR、合入及更新正式服务。[PR #2](https://github.com/Krual-T/codex-yard/pull/2) 已通过 CI，以普通 merge 合入 `main` 的 `39d27d9`，合并后 [main CI](https://github.com/Krual-T/codex-yard/actions/runs/40584954818) 也通过。2026-10-28 05:15（北京时间）正式 8765 切换到该版本，网页 PID `1509413`；共享 daemon `847336` 与工具宿主 `847944` 保持原进程。HTTP、Tailscale HTTPS 和固定资源健康检查通过，沿用原数据目录、Chrome 配置、代理及两台 SSH 主机。
-
-上线后，在正式 HTTPS 页面以 1280×800、800×1280 触屏模拟复查，项目新建按钮常显，两种视口均实际滚动 135 像素，无页面异常。另建立临时真实会话，禁用其 MCP 标题接口，先完成一轮使历史落盘，再经正式网页宿主恢复：真实模型成功调用一次旧动态标题工具，重新读取确认标题已保存；调用未送入会拒绝它的界面处理器。临时测试会话已通过官方删除接口清理。真实平板仍待本人刷新后确认。交付证据保留在独立仓库忽略目录 `.local/tablet-host-recovery/`，运行记录为 `.local/deployment.json`。本任务开发工作树及临时回滚工作树已正常回收，主题分支和提交保留，可从 Git 恢复。
-
-## 2026-10-28 CLI 独立部署与版本约定
-
-本人进一步明确，部署机器即使没有 Codex App、只有 Codex CLI，也应能够直接部署运行；README 需要标明已经适配的 CLI 版本，以及对标复刻的 App 版本。随后明确要求“App 的编译 JS、CSS、字体等也纳入 git 而不是下载缓存”。资源分发方式由本人确认，后续不得默认恢复启动时下载或要求用户提供桌面 App 文件。[本人澄清](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
-
-独立仓库已将固定 App `26.1013.40934` 的全部 `webview/` 与 `codex-app-tools/` 适配器纳入 `vendor/codex-app/26.1013.40934/`，共 20,206 个上游文件、约 531.2 MiB，逐字节保持原样。普通 Git clone 即可取得，无需 LFS；资源解析入口直接读取该目录，下载脚本及解包依赖已删除。`npm start` 构建自有宿主并调用 CLI 启动或复用 daemon，退出网页保留共享 daemon。npm 依赖安装和模型请求仍需各自的网络连接。
-
-仓库保留上游声明与来源，自有代码使用 MIT，`vendor/codex-app/` 不纳入自有 MIT 授权。这里保存的是编译产物，没有 App 原始 TypeScript/TSX 源码、桌面可执行程序或用户账号数据。此前 `afe23cd` 的首次启动下载方案已被本次实现替代。
-
-版本记录分为 Codex 执行后端与 App 界面基准：CLI 及其全新 daemon 同为 `0.164.0`，已在屏蔽 `/usr/lib/chatgpt`、隔离 Codex home 和全新浏览器 profile 的环境中完成自动启动、页面加载与真实模型回复；App 复刻与资源基准固定为 `26.1013.40934`。已有 `0.163.0` 后端的本机、SSH、文件、终端和浏览器验收保留为历史兼容记录。本轮环境为 Linux x64、Node.js `24.16.0`。`/api/status` 返回后端和界面资源版本。实际验收发现并修复了 `0.164.0` 初始化 user-agent 前缀变化导致网页卡在启动画面的问题。
-
-2026-10-28，本人明确 README 的版本说明只需列出已验证的 Codex 版本及对应范围，不需要解释我们本机 CLI 与 daemon 的版本差异。中英文 README 按此要求分别记录 `0.163.0` 的功能验收与 `0.164.0` 的无 App 部署验收，删除托管包、运行中后端及本机版本查询的展开说明。本次只调整文档，未更新或重启共享 daemon。[本人纠正](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
-
-资源提交 `9c7aec7` 经普通 merge 同步 `origin/main@39d27d9`，功能验收来源为 `ff097a0`；随后完成 README 修订，最终来源为 `01ab53ce`，通过分支 `user/tangshaokun/cli-standalone` 交付 [PR #1](https://github.com/Krual-T/codex-yard/pull/1)。类型检查及 139 项测试全部通过、无跳过，官方适配器集成检查已纳入普通测试。全新 clone 安装锁定依赖后，在断网且屏蔽 `/usr/lib/chatgpt` 的环境成功构建，未生成或使用 App 资源缓存；随后在隔离 Codex home、全新浏览器 profile 中自动启动 CLI daemon、加载固定界面并完成真实模型回复，无页面异常。中英文 README 已同步 Git 资源目录、版本、部署入口与第三方许可边界。
-
-最终来源 `01ab53ce` 的 [PR CI](https://github.com/Krual-T/codex-yard/actions/runs/40589202826) 与 [push CI](https://github.com/Krual-T/codex-yard/actions/runs/40589186671) 均通过。本人批准合并后，2026-10-28 05:51（北京时间）PR #1 以普通 merge 合入 `main@2586e412`，[main CI](https://github.com/Krual-T/codex-yard/actions/runs/40590163158) 也通过，本地主仓库已同步。
-
-本人随后要求更新服务。2026-10-28 06:07（北京时间），正式 8765 从 `39d27d9` 更新到 `2586e412`，新网页 PID `1522233`。操作前核对同项目活跃任务、业务请求、终端、构建和未提交代码，在现有重型锁与重启锁内离线安装锁定依赖、构建并替换已核对的旧网页进程。沿用既定数据目录、Chrome 配置、代理与 SSH 项目；共享 daemon `847336` 及工具进程 `847944` 的启动标识保持不变。正式服务直接读取 Git 中的固定界面和工具适配器。
-
-本机 HTTP 与 Tailscale HTTPS 的首页、样式、字体和版本元数据检查通过；本机后端已连接，两台 SSH 主机登记保留。隔离浏览器实测正式 HTTPS 页面侧栏显示和输入框输入通过，无页面异常；测试未发送模型对话，临时浏览器已关闭。上线记录保存在独立仓库 `.local/deployment.json`，部署过程、健康结果、页面检查与截图保存在 `.local/cli-standalone/`。
-
-隔离测试 daemon 和凭据临时目录已清理。验收结果、截图、脚本与构建日志已归档到独立仓库的忽略目录 `.local/cli-standalone/`，其中 `.local/cli-standalone/vendor-verification/` 保存 Git 资源交付的最终验收。确认代码已合入、没有运行占用且证据已保存后，开发工作树 `worktrees/codex-yard/cli-standalone` 已正常回收，主题分支和提交保留；可从 Git 恢复源码，依赖和构建产物可重建。
-
-## 2026-10-27 独立发布与品牌
-
-本人要求准备将 AgentWorkbench 独立为仓库并发布到 GitHub；先选择更有辨识度的独立品牌，随后明确希望与 Codex 有关联，并保留自行新增功能的空间。最终选择 **Codex Yard**，仓库名 **`codex-yard`**。[本人选择](conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df)
-
-后续功能继续围绕三个本人明确的目标：协助理清和分配需求、生产者—消费者任务队列、Agent 工作状态总览。先做好 Codex 基本对话、再做任务 dashboard 的顺序沿用原决定。早期三页原型展示过队列领取、等待补充和产物验收，但真实调度仍未实现；“集中管理与验收”整体产品定位保留 Jarvis 判断归属。
-
-本人随后要求定制 logo 并替换网页，并明确确认“公开发布，使用 MIT”。独立仓库已发布到 [Krual-T/codex-yard](https://github.com/Krual-T/codex-yard)，默认分支 `main`，许可为 MIT。首提交 `1d27d9b` 从 LifeKernel `dfe5bc8a` 的已提交源码快照开始新历史；品牌提交 `0204073` 和 PNG favicon 兼容补丁 `749c3ef` 已推送到 `origin/main`。公开内容包含自有源码、测试、锁定依赖、中英文README、配置样例、CI和第三方边界说明；私人Wiki、内部交付文档、运行状态、账号材料及原版编译资源未纳入。
-
-独立化修复了测试对本机安装包的隐式依赖：普通测试使用临时界面和适配器路径fixture，执行真实官方MCP的两项检查改为显式入口；宿主支持 `AGENTS_APP_TOOLS_ADAPTER` 和 `.env`，网页名称、PWA及Chrome配对命令使用新品牌。132项普通测试、9项适配器文件测试（包含那两项真实集成）、严格类型检查、完整资源构建和独立服务路由检查通过。凭据与私人上下文模式检查无命中。
-
-GitHub [CI](https://github.com/Krual-T/codex-yard/actions/runs/40531764346) 已在最终发布提交 `749c3ef` 上成功完成，验证公开仓库可独立安装、类型检查和运行普通测试。
-
-Jarvis 制作了双色 Y 矢量标识，以两条工作分支汇合呼应 Yard 的协作场所含义；深蓝底为 `#193B65`，浅蓝分支为 `#85B5FF`。已替换网页侧栏、首页、两阶段启动画面、favicon、Apple 主屏幕图标及 PWA 图标；窄屏侧栏使用简称 Yard。原始 SVG 与 PNG 位于独立仓库 `public/brand/`。真实账号的隔离网页验证通过菜单交互、深浅主题、启动动效与减少动态效果，390像素宽度也已检查；截图展示使用虚构项目。设计是本轮实施方案，不将配色写成本人的长期审美偏好。
-
-正式8765于本地时间2026-10-27 23:31更新到独立仓库 `749c3ef`，PID `1463507`；HTTP与Tailscale HTTPS入口及新图标返回200，本机和两台SSH主机连接正常。操作前核对活跃任务、业务请求、终端、构建及锁，在既有重启锁与重型锁内切换；旧源码可用于回滚。运行数据继续使用 `/home/Shaokun.Tang/Projects/LifeKernel/projects/agents-workbench/.local`，Chrome配置仍从该目录的 `chrome.env` 读取；未来更新服务时同时保留这两个路径。运行记录保存在独立仓库忽略目录 `.local/deployment.json`，品牌预览及验证结果也保存在 `.local/`。
-
-首发 `749c3ef` 未附带 App 资源，运行完整 UI 要求用户本机提供 Codex App `26.1013.40934` 的资源和官方适配器；后续已将编译资源直接纳入 Git，独立部署方式见上节。后续开发与 PR 在独立仓库进行；旧 LifeKernel 源码作为历史副本，避免两处继续演进。
-
-## 当前成果：官方界面与 TypeScript 宿主
-
-2026-10-27，本人反馈网页体验与 Codex App 不同，随后澄清关注的是官方内置浏览器及选中元素添加上下文的体验，要求先查清机制。确认普通网页的跨标签访问边界后，授权接通现有 Chrome 的原生元素选取与工作台引用。[本人反馈与授权](codex://threads/01a177f5-0b1c-7240-ab06-794d8a7a0427)
-
-当前自有运行模块与验收脚本已迁为严格 TypeScript，新增 UI 使用 React + TypeScript。固定原版 React 编译资源保持原样。终端复用各主机的官方 process 接口，文件目录与元数据复用官方 fs 接口，保留有界读取和 Web 上传下载适配；侧聊恢复官方临时 fork，Mini 接入完整官方 `/avatar-overlay` 页面，Chrome 接入原版右侧面板及官方 MCP。各项来源、真实验收、main 合入、正式运行提交与工作树回收状态统一见[整改交付](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/official-repair-delivery.md)。
-
-2026-10-27，本人反馈回答中的交互可视化没有渲染。定位到 Web 宿主缺少原版可视化读取服务及浏览器沙盒传输，现已补齐并合入main；继续复用原版组件、展开预览、交互状态保存和后续消息确认。按钮、滑块、刷新恢复、隔离及文件失效提示等10项浏览器验收通过。本人随后授权更新，16:45从`bbadc2a7`部署正式8765，本机与HTTPS均验通已有AI4SS原型的显示与页面切换，daemon及工具宿主保持运行。完整范围与证据见[可视化说明](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/visualizations.md)。
-
-2026-10-27，顶部工作区标签栏已通过官方完整视图偏好接入，并补齐快捷键状态接口；聊天与文件标签切换、Ctrl+1、按住Ctrl显示提示、刷新保留草稿和402px布局已验通。源码已合入main，并随模型设置修复部署正式8765服务，本机HTTP与Tailscale HTTPS入口的标签栏、快捷键提示及菜单均验通。新版`26.1021.22027`的普通本地侧聊仍默认临时；已确认的持久创建入口是“分享可视化”独立任务，其会话及恢复描述信息分层保存。接入范围、包内机制与部署状态见[标签栏与侧聊说明](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/workspace-tabs.md)。
-
-同日修复新建对话的模型设置保存失败：宿主补接官方 `config/batchWrite`，保留当前profile名称和后端错误详情，继续复用原版React选择器及daemon配置保存。默认配置与profile的切模型、调整强度、刷新及失败重试已在隔离原版页面验通，个人配置未改；与顶部标签栏组合后，严格类型检查、131项测试与构建通过。修复已合入main，11:47正式8765从`045a0480`更新，本机和HTTPS健康、正式菜单可打开。[模型设置修复](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/model-settings.md)
-
-图片粘贴的直接原因是 Web AppHost 未注册 `fileAttachments.persistImageFileToTemp`，已补服务并继续复用原版编辑器、附件管理、发送与历史显示。本机、fayu、hhu 的可信 Ctrl+V、真实模型识图和刷新恢复均通过；hhu 补验为新建测试会话选择可用模型，没有修改个人模型配置。[图片证据](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/clipboard-validation.md)
-
-截图中的失败针对改名：旧动态 App Tools 入口已迁到官方 MCP，原生旧会话的实际目录存在启动失败或缺少改名工具。工作台自身创建的会话通过官方 adapter 显式注册并通过真实只读调用验收；已加载原生会话仍保留所属宿主，未改个人配置或 App/daemon 生命周期。[工具诊断](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/host-tools-availability.md)
-
-Chrome 复用已安装浏览器，在原版面板内显示截图并传递坐标、按键和已完成组合的中文文本。“对话右上角新建标签页按钮右键 → Browser”，输入网址后可见连接区域。2026-10-27 11:13，正式8765已更新为默认配对“当前访问电脑”，DT-Home保留为明确可选的“工作台电脑”。首次在访问电脑运行面板生成的一次性 Node companion 命令，并在 `chrome://inspect/#remote-debugging` 开启、允许官方MCP；不捆绑Chrome、不暴露客户端调试端口。两个隔离Chromium与实际安装包已通过身份和输入隔离、中文、导航、刷新配对及断线清画面；个人Chrome原生许可与Windows auto-connect仍待实机验收。[正式交付](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/official-repair-delivery.md#2026-10-27-访问电脑-chrome-与待发消息) · [浏览器配置](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/browser-reuse.md)
-
-同日18:25，正式8765从 `f2c0eb68` 更新，接通“Chrome 原生选取 → 引用所选元素 → 当前输入框原版注释附件”。继续复用官方 MCP、原版注释转换、草稿归属、编辑、删除和发送；自有适配采用 React + TypeScript。现有对话与新草稿、刷新保留、其他对话草稿隔离、实际发送 URL/选择器/文字/根文档样式均在隔离 Chrome 验通；严格类型检查、134项回归和构建通过，本机与HTTPS健康。无需扩展或Electron；使用 `Ctrl+Shift+C` 选取后保留开发者工具，再返回工作台引用。旧 companion 需从最新面板重新配对为0.4.0。完整范围、验收与原生许可边界见[元素引用说明](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/browser-reuse.md#将-chrome-所选元素添加到对话)。
-
-同批修复待发消息删除、编辑：宿主漏接官方 `thread/queue/delete`，已补齐并接通 `start`，继续使用原版队列及编辑器。原版界面的中文恢复、改写后重新排队、删除和刷新均通过；严格类型检查、128项测试及构建通过。实现已合入main，当次11:13正式运行来源为`28a1d4e9`，项目内容等同已验证的`c5c79411`。[队列修复](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/queue-messages.md)
-
-旧plugin-catalog与react-requirements工作树已回收，历史验收材料保留；codex-parity尚有未提交内容，继续保留。Mini保留官方quick-chat gate，本轮没有实际提交quick-chat。[Mini验收](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/official-mini.md)
-
-## 2026-10-26 原版迁移与部署历史
-
-2026-10-26，本机 Codex App `26.1013.40934` 的 `webview/` 已复制：20,201 个文件、556,021,197 字节，包含编译后的 React JavaScript、CSS、字体与资源。安装包没有原始 TS/TSX 或 source map；完整原始类型与组件接口仍需重新建立。固定副本保存在被 Git 忽略的 `.local/renderer-26.1013.40934/`，后续桌面更新不会自动覆盖。
-
-新增 TypeScript 宿主在 `src/native/`：浏览器适配原版 Electron bridge，WebSocket 转发真实 Codex RPC、事件和审批/提问回传；复用既有连接、权限依赖和官方 App Tools。配置与鉴权响应过滤凭据，私有工具 socket 留在服务端；连接中断后提示核对结果，写请求不自动重发。网页只管理自己的连接，daemon 与桌面 App 生命周期保持独立。
-
-首个迁出模块为 `src/native/thread-projects.ts` 的项目归属服务。原版 React 在提交首条项目消息前调用宿主服务保存归属，缺失该服务会在会话已创建后中断发送。现已接入带类型的原版 RPC 接口，复用既有状态文件保存归属和无项目目录提示，持久化成功后通知已打开的页面。此模块属于 TypeScript 宿主逻辑，React 界面组件继续复用原版。源码提交 `bc693b4f` 经 `b642a74f` 普通合入本地 `main`，未推送。
-
-自有 TypeScript 已进一步接管原版 index/app-main 的启动职责，补齐 `AppHost.services.httpFetch`。功能配置初始化从页面内缺失服务报错恢复为真实200；同时修复配置超出 localStorage 容量和刷新204无正文响应的处理，使用IndexedDB保留原版SDK缓存规则。原版React组件继续复用。完整根因、调用链、性能样本和证据统一见 [PARITY启动修复](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-启动入口与配置传输修复)。源码 `c1764c66`、`772f7bf5` 经 `9da31216` 合入本地main，未推送。
-
-前一轮启动优化中，`statsig-startup.ts` 接管配置就绪：SDK校验且完整用户属性一致的缓存同步生效，再真实请求并应用新配置；当时首次进入和身份变化仍等待网络。连接层移除协议握手后的重复模型、账号及默认配置预加载，界面自行查询；提前下载主界面和中文资源。源码 `456a016c`、`05a8ef11` 经 `1dc4515a` 合入本地main。正式复测还发现网页进程缺少 `HTTPS_PROXY`，配置直连超时导致缓存一直为空，现已补齐代理环境，README的主启动命令也明确带上代理。随后 `afeef930` 经 `ab28789f` 合入，省去Web宿主未消费的约5.4MB配置副本同步。2秒目标尚未达成，计时口径、样本和剩余阻塞统一见 [PARITY缓存启动优化](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-缓存启动与连接就绪优化)。
-
-随后按本人要求下载原版初始化200响应：5,443,438字节、926个功能开关、1,984项动态配置及323个实验层。原件与匿名抓取属性保留在正式运行数据目录的 `configuration-snapshot/`，已通过SDK引导接口接入首次访问。个人有效缓存优先；新浏览器在除随机设备ID外的匿名目标属性一致时，可先用本地快照，再真实更新配置。账号、plan、locale及界面版本变化继续获取对应配置。源码 `729b3797` 经 `d5c0489b` 合入main并运行；完整范围、原件位置及实测见 [PARITY本地配置引导](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-本地匿名配置引导)。
-
-旧手写界面及其专用后端、构建与测试共222个文件已从当前源码移除，忽略目录中的旧前端构建产物也已清理。旧源码和未交付的 Markdown 迁移保存在本地提交 `d6699e8d`；此前八十多批过程在该提交的 PARITY 与本页历史中。旧项目登记和用户对话数据保留。源码 `ebff1f92`、固定工具 socket 修复 `5993edca` 已普通合入本地 `main` 的 `c6ba5986`，未推送。
-
-2026-10-26，正式8765已更新六项成果及外部导航修复。原共享daemon、SSH会话、本地配置引导和后台更新代理继续使用，桌面App与常驻工具宿主保持运行，切换沿用私有数据目录中的固定`app-tools.sock`。旧8766演示保持关闭。实际运行源码、进程、交付验证与边界统一见[PARITY本批交付](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-六项修复合入与部署)。
-
-已验证的真实场景：
-
-- 读取已有会话列表，独立新建对话、发送消息，真实模型回复 `NATIVE_BRIDGE_OK`，原版界面显示问题和回答。
-- 打开自己的测试历史，刷新后恢复同一对话；中文草稿 `中文草稿测试。` 刷新恢复。
-- 402px Chromium 内容宽度等于视口宽度，未捕获页面异常为空。
-- 正式8765重新通过历史打开、刷新与中文草稿验收；HTTP与Tailscale HTTPS均返回固定界面版本与正常后端连接，8766已无监听。截图与实际字体检查已查看，原版字体样式生效。
-- 22项自动检查覆盖静态资源、路由、Host/Origin端口、凭据隔离、预热、事件、审批回传、回执丢失不重发、空预热清理与草稿，并回归官方工具适配器；严格类型检查和构建通过。
-- 本批共26项自动检查通过，新增项目首条消息、并发归属写入、无项目目录清理和持久化失败恢复。正式8765项目对话 `01a176c4-ad91-78a0-aeaf-9285d6e02059` 的归属已保存，首条消息仅发送一次，模型回复 `PROJECT_CHAT_OK`；刷新后问答恢复，页面未捕获异常。HTTP与Tailscale HTTPS状态正常，8766保持关闭。
-- 缓存启动优化后49项检查、类型检查和构建通过，独立审阅未发现可落实的回归。真实浏览器挂住配置更新时仍可输入，926个功能开关可用，释放请求后新配置正常应用。隔离实例项目对话 `01a17725-c0f1-7f71-8396-5042fcbde9b7` 首条消息仅发送一次，模型回复 `PROJECT_CHAT_OK`，归属持久化和刷新恢复通过。
-- 本地配置引导后62项检查、类型检查和构建通过。两个新浏览器均在外网配置挂起时可用，真实200更新及刷新缓存通过。正式HTTP首次界面5.65秒、两次刷新2.89/2.96秒；Tailscale HTTPS首次6.06秒。后台更新后的匿名ID与当前浏览器一致，中文草稿恢复及无页面异常通过，2秒目标仍未达到。全部计时及范围见PARITY。
-- 前批提交 `2caab24e` 已验证原版主页、`/` 与 `$` 候选说明、键盘插入技能 mention，以及 Markdown 和 TypeScript 高亮。
-
-该阶段桌面外部服务、原有远端插件和遥测仍有告警。首批实现了本机持久侧聊、文件/附件选择、终端、宠物及图标动效，后续官方整改恢复临时侧聊并接通图片全链路。完整消息控制、SSH双聊和真实手机继续验收。
-
-前批 REA Evidence：`ev_2d3cc6b7317314de73c86d3ed92dca2d36358110bb89ef207d20f9e301ac4583`，confidence为derived，覆盖11个原样片段/模块。工作树忽略目录 `tmp/agents-round85-conversation-Bcur20/`、`tmp/native-current.json` 和截图保留实验记录；正式入口复验另存 `tmp/native-formal-current.json` 与同前缀截图。交互及渲染机制另见[Codex 对话体验拆解](/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md)。
-
-项目归属的静态依据为原版主进程两个模块的 REA Evidence `ev_0f8819fa792423e9e1f2ace3d10d4a16514d20b1635e2072a6fb58d3c1e07985`，confidence为derived，覆盖范围与限制见 PARITY。正式入口的操作结果、截图和压缩证据保存在主工作区的忽略目录 `tmp/agents-project-chat/`。
-
-## 会话锁机制（2026-10-26）
-
-本轮分析确认两层归属：后端以 `thread-writer-locks/<threadId>.lock` 的系统排他锁保留单个写入者；App界面通过owner/follower及 `clientCoordination` 转发操作和同步状态。停止一个turn后，对话运行实例仍可能保留写锁。旧网页的 `DesktopThreads` 使用原App的owner发现与follower命令代发消息，保留原锁，历史实现可从 `d6699e8d` 恢复。
-
-只读探查确认两种实际拓扑：当前对话在 managed daemon 中运行；另一个空闲旧对话由独立 stdio 进程持锁，在共享 daemon 中显示 `notLoaded`，通过 App IPC 可以找到原 owner。两者分别处理，原版位置、REA及锁证据见 [PARITY会话锁调查](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-会话锁机制调查)。
-
-本人随后批准 App、网页共用 daemon 及同一会话运行实例，并要求考虑 SSH 项目。现已实现每页每 host 独立连接：本地走 Unix socket，远端走 SSH `codex app-server proxy`，连接远端同一用户、同一 `CODEX_HOME` 的 daemon。已加载会话恢复时保留原配置；网页退出只关闭自己的通道。只读导入 App 登记的 SSH 主机、项目及归属，身份文件留在服务端，网页连接偏好单独保存。完整范围及验证见 [PARITY共享会话](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-共享-daemon-与-ssh-会话)。
-
-验证包括本机三客户端共享一个写入者、跨端引导与中断、两个原版页面同时收到回复、单条网页消息只提交一次，以及一端退出后另一端刷新续聊。另一台机器 Fayu 的 daemon `0.156.0` 同样通过原版双页面收发、刷新和退出续聊，远端只保留一个写入者。本批构建、严格类型检查和69项自动检查通过。真实验收修复了版本事件早于 React 订阅造成加载停留、缺少队列发送锁导致提交失败，以及远端可视化目录创建；按真实缺口补齐必要适配，`thread/unsubscribe` 已接通。
-
-源码 `9e3eaba7`、`d2cd76be`、`a89f96d9` 经 `7a79892d` 普通合入本地 main，未推送。正式8765的 HTTP 与 Tailscale HTTPS 均通过 Fayu 会话历史显示及刷新恢复，无页面异常；状态返回 `executionMode:shared-daemon`，远端传输为 `ssh-websocket`。正式更新及复验结果保存在主工作区忽略目录 `tmp/agents-shared-runtime/formal-service.json`、`formal-smoke.json` 及同前缀截图。
-
-原 App 的 SSH 入口已使用共享 daemon；本地入口在自定义 CLI、配置覆盖等条件下仍可能选择独立 stdio 后端。本轮保留独立 CLI 偏好及已有后台，不抢锁、不停止 App 或 daemon。此类旧会话需要安全结束原运行实例后恢复，或后续接 owner 转发。完整 `clientCoordination` 尚未实现，其范围继续由实际队列、审批和状态同步验收决定。
-
-## 继续开发与验收
-
-### 2026-10-26 六个独立开发对话
-
-本人反馈网页图标丢失，终端、文件、侧边聊天和宠物无法使用，并要求拆为聊天记录中可见的独立 Codex 对话，各用 worktree 推进；浏览器另需核实能否复用客户端 Chrome 及如何显示。随后补充侧栏会话列表的运行圆圈静止，希望进入页面时中央 Logo 有动效。截图中的侧栏列表运行圈与右侧可输入的独立聊天面板分别归入视觉任务和侧聊任务。
-
-六个任务通过现有共享 daemon 的官方 `thread/start`、`turn/start` 启动为持久主对话，`ephemeral=false`，未使用子 Agent。工作树均从本地 `main` 的 `3b5e3082` 创建，目录位于 DT-Home 的 `/home/Shaokun.Tang/Projects/LifeKernel/worktrees/agents-workbench/`。2026-10-26协调复查时，六个对话均已完成，全部来源分支均已进入 main；六个开发工作树已正常回收，分支与提交保留。
-
-| Codex 对话 | 原工作树目录与保留主题分支 | 验收范围 |
-| --- | --- | --- |
-| [🛠️ AgentWorkbench｜LifeKernel｜修复｜图标与动效：恢复标识和运行反馈](codex://threads/01a17801-89c1-7580-a8da-57dd83fac478) | `visual-feedback/`；`user/tangshaokun/agents-visual-feedback` | 网页/主屏幕图标、侧栏运行圈真实转动与结束状态、进入 Logo 轻量动效及减少动态效果设置 |
-| [🛠️ AgentWorkbench｜LifeKernel｜修复｜终端：接通项目交互式命令行](codex://threads/01a17804-c4a9-7090-9823-07cf7b58a084) | `terminal/`；`user/tangshaokun/agents-terminal` | 本机与 SSH 项目真实输入输出、host/cwd、Ctrl+C、调整大小、关闭及生命周期 |
-| [🛠️ AgentWorkbench｜LifeKernel｜修复｜文件：接通项目浏览与预览](codex://threads/01a17804-dd1b-7790-b607-b75b5b8b9943) | `files/`；`user/tangshaokun/agents-files` | 项目目录、文本/图片预览、聊天产物链接及下载、可达文件选择；区分本机与 SSH 文件 |
-| [🛠️ AgentWorkbench｜LifeKernel｜修复｜侧边聊天：并排继续独立对话](codex://threads/01a17804-f160-7f53-bdcf-1191305b99da) | `side-chat/`；`user/tangshaokun/agents-side-chat` | 主对话保留，右侧创建/打开真实对话，双边草稿、执行、阅读位置和刷新恢复独立 |
-| [🛠️ AgentWorkbench｜LifeKernel｜修复｜宠物：接通网页显示与交互](codex://threads/01a17804-f60c-7383-9150-0ff1167c5bd5) | `pet/`；`user/tangshaokun/agents-pet` | 复用原版资源，接通网页内开启、显示、交互、关闭及偏好保存，明确桌面窗口能力边界 |
-| [🤔 AgentWorkbench｜LifeKernel｜方案与验证｜浏览器：复用客户端 Chrome](codex://threads/01a17804-fac8-7850-9e61-be34ae585bc7) | `browser-reuse/`；`user/tangshaokun/agents-browser-reuse` | 核实真实客户端 Chrome 连接、标签页及登录态复用、工作台内画面与输入链路，交付方案和隔离 PoC |
-
-各任务分别完成隔离环境、针对性真实行为验收、构建、类型检查和测试。本人后续在任务中要求合入并清理，各任务已依次集成 main；最后的 Chrome 分支同步其余五项后再次通过全部90项测试及真实浏览器回归。合并提交和行为范围统一保存在[PARITY本批交付](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-六项修复合入与部署)，侧聊及浏览器另有仓库内详细验证记录。
-
-协调收尾时，终端树仍被验收期间启动的 REPL/stdio进程占用。确认其对话 idle、没有会话写锁，且证据已完整归档后，结束精确的旧进程组并正常移除工作树。其他五项此前已回收；早期 `codex-parity`、`plugin-catalog`、`react-requirements` 属于其他现场，继续保留。
-
-正式更新前通过共享 daemon 只读查询任务及当前会话状态，确认无其他活跃项目任务、无待处理业务请求或并行构建，持 `.local/restart.lock` 与重型锁安装锁定依赖并构建，随后只更新网页进程。首次后台启动随 shell 退出，已改用独立 detached session；跨调用复查持续存活，HTTP与Tailscale HTTPS均正常。正式页面还发现原有“减少动态效果=开启”主动暂停动效，现按本人要求通过原版“设置 → 外观 → 高级”改为跟随系统，保留系统减少动态效果的行为。
-
-本轮发现 DT-Home 约7.6 GiB内存、2 GiB交换空间在多任务同时准备资源和浏览器验收时接近耗尽。已向六个进行中的对话补充调度：轻量代码工作继续并行，构建、完整测试、全量资源解析与浏览器验收通过临时锁 `/tmp/agents-workbench-heavy.lock` 排队，各任务释放自己的闲置浏览器和解析资源。该约定只协调本轮运行，不增加常驻服务或全局配置。
-
-首批浏览器交付客户端普通链接修复和独立 React PoC，以隔离 profile 验证已有标签、测试会话、截图和中文输入往返。其后整改已接通原版右侧面板、坐标与中文提交；个人 Windows Chrome 的实际连接仍需原生调试授权及验收。当前配置与边界见[浏览器设计](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/browser-reuse.md)。
-
-协调收尾补修外部页面进入工作台时的403：按页面路由及Fetch Metadata放行主文档导航，保留API和WebSocket来源限制，源码 `a4bcf587` 经 `2e85ee42` 进入main。23:29已更新正式8765，91项检查通过，HTTP/HTTPS图标和动效、本机终端与文件预览复验通过，真实客户端Chrome恢复进入。最终运行版本、进程及证据统一见PARITY交付记录。
-
-### 2026-10-26 官方复用与技术栈审查
-
-本人要求 review 六项改动是否遵循官方实现，避免自行重写逻辑，再次明确采用 React + TypeScript。原始审查发现四个旧 `.mjs` 运行模块、重复的终端/部分文件后端、未接完整 Mini，以及改变临时语义的持久侧聊。原始位置与证据保存在[官方复用审查](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/official-reuse-review.md)。本人随后要求全部整改，六个独立主对话继续各自 worktree；图片和工具新增反馈追加两个主对话。八个任务的具体入口与交付状态见[整改记录](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/official-repair-delivery.md)。
-
-### 既有共享会话与后续验收
-
-2026-10-26，本人暂缓启动提速，改为共享会话并补充 SSH 项目；实现、验证与旧后台边界见上节。此前启动已接管有效配置缓存、消除连接层重复预加载并补齐代理，2秒目标仍未达到，恢复时继续减少原版首屏执行与React挂载。修复、正式计时及边界见 [PARITY缓存启动优化](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/PARITY.md#2026-10-26-缓存启动与连接就绪优化)。手机真机耗时仍待测量。
-
-| 顺序 | 真实使用场景 |
-| --- | --- |
-| 1 | 继续验收共享会话的运行中队列、审批 UI 及状态同步；独立 stdio 旧会话另定兼容方式 |
-| 2 | 原版界面的运行中引导、排队、中断、继续、编辑和长历史；审批与提问通过完整 UI 操作 |
-| 3 | 三台图片粘贴、识图和刷新恢复已通过；继续验收模型输出图片、目标计时及其他附件类型 |
-| 4 | 官方临时侧聊已完成独立输入、并行执行、草稿、停止和关闭；补充SSH双聊与手机验收 |
-| 5 | iPhone 17、iPhone 15，iOS27，Safari及主屏幕；安全区、中文键盘反复开合、上翻加载、后台恢复和发送结果核对 |
-| 6 | 官方文件、终端、Mini及原版浏览器面板已接通；个人Chrome授权后实测，Git worker业务仍明确未支持 |
-| 7 | 本人恢复启动提速后，继续减少原版模块执行与React挂载，向实际可输入的2秒目标推进 |
-
-Chromium 手机尺寸检查作为布局证据保留，两台 iPhone 真机尚未通过。Git 写入、分支与工作树管理、自动化及完整远程主机管理为本阶段非目标；本轮按本人补充接入已有 SSH 项目的共享会话。每次压缩恢复后重读 PARITY 中的目标、技术栈和真实验收状态。
-
-逐模块替换已经从项目归属宿主服务开始；后续核实项目/侧栏、输入候选、对话渲染、右侧会话的稳定边界。每个自有 UI 模块使用 React + TypeScript，与原版按同场景验收后接管。
-
-## 访问与数据
-
-正式入口为 [本机8765](http://127.0.0.1:8765/) 与 [Tailscale HTTPS8765](https://shaokun.taildeb999.ts.net:8765/)。最新运行提交与进程保存在独立仓库 `.local/deployment.json`，本轮回退结果见上节；拆分前记录保存在[整改交付](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/docs/official-repair-delivery.md)。当前前端恢复使用 `26.1013.40934` 原版编译资源，宿主与扩展由项目TypeScript源码提供；实际部署同时核对来源提交、进程及功能。启动与配置见[当前部署来源的 README](https://github.com/Krual-T/codex-yard/blob/bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c/README.zh-CN.md)。
-
-工作台只监听回环地址，沿用已有 Tailscale 转发。旧 `.local/projects.json` 恢复项目入口；宿主状态存于 `.local/native-state.json`，无项目对话目录位于 `.local/workspaces/`，真实历史由Codex保存。浏览器原版快照使用原有存储；迁移版建立的IndexedDB数据仍保留，回退时未改写用户浏览器存储。服务更新保留用户数据、现有daemon和桌面App，工具宿主与Web进程同步切换并使用原固定socket。
-
-任务工作树 `worktrees/agents-workbench/plugin-catalog` 保留供继续对齐和本地验收证据使用。独立的[三页 UI 原型](../../../projects/agents-workbench-prototype/README.md)只保留为任务分发与 Agent 观察的早期构想，不代表实际调度已实现。
+[《Codex Yard 10月部署与迁移历史》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/deployment-history-2026-10.md)

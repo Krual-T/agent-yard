@@ -1,41 +1,33 @@
 ---
 type: Note
 title: Codex Context Management Notes 架构与缓存研究
-description: 恢复 API Key 模式下的 notes 实测、0.153.4 源码研究、飞书报告及尚未授权的后续改造边界
-tags: [codex, context-management, notes, prompt-cache]
+description: Codex 的 notes/history 用于跨上下文窗口保留语义状态，与传输增量和 Prompt/KV 缓存各有不同职责。少坤的两台 API Key 环境临时启用实验开关后仍未获得相关工具，机制研究已写成飞书报告交付。
+tags:
+- codex
+- context-management
+- notes
+- prompt-cache
 status: stable
 generated:
   by: agent:jarvis
-  at: "2026-12-15T19:27:04+08:00"
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: owner-research-request
-    resource: conversation://lifekernel/2026-09-06/codex-context-notes
-    author: human:tang-shaokun
-  - id: delivered-research-report
-    resource: https://lawftech.feishu.cn/docx/LNOZd2MKSoPCZ2xkYqKcQXDlnIf
-    author: process:codex
-  - id: codex-versioned-source
-    resource: https://github.com/openai/codex/tree/rust-v0.153.4
-    author: organization:openai
+- resource: /archive/records/semantic/concepts/codex/context-notes.md
+  title: Codex Context Management Notes 架构与缓存研究（重写前全文）
 ---
 
 # Codex Context Management Notes 架构与缓存研究
 
-## 用户意图与当前成果
+少坤的本机和开发机都使用 API Key。他关心 Codex 如何保存 notes、切换上下文窗口，以及切换后还能复用哪些缓存。我对照官方 `rust-v0.153.4` 源码和测试研究了这套机制，并在两台机器临时启用 `features.context_management.experimental_mode=true`。普通模型请求成功，notes/history 工具均未出现。该版本启动时会检查登录方式和后端配置，条件不满足时会静默跳过功能，所以 feature list 显示 true 仍需核对实际工具。
 
-2026-09-06，汤少坤明确说明本机与开发机使用 API Key 方式。他希望研究 `context_management` notes 功能是什么、如何实现、架构如何组织以及如何处理缓存问题，重点已从“怎样打开”转为机制研究，并要求写成飞书云文档发给本人。
+理解窗口切换时要分清三件事。
 
-已完成并交付[《Codex Context Management Notes：架构、上下文切换与缓存机制》](https://lawftech.feishu.cn/docx/LNOZd2MKSoPCZ2xkYqKcQXDlnIf)。报告包含八章、架构图、窗口切换流程、缓存分析、九个工具的协议、任务示例与版本化源码引用。已回读文档、检查画板预览，并于 2026-09-06 17:06 通过 `work-report` 对应机器人私信本人；消息 ID 为 `om_x100b66e68156cca4ddbf9180f356b97`。
+- **语义状态**由窗口外的 notes/history 保存。构建完整上下文时获取 hint，窗口内的常规更新以追加为主。
+- **传输增量**通过 `previous_response_id` 利用前一次响应。rollover 会重建 active history，原有的增量前缀关系随之失效。
+- **Prompt/KV 缓存**由服务端管理。客户端重建历史后，服务端具体保留或淘汰了哪些 KV，公开源码没有说明。
 
-## 已核对的研究边界
+客户端工具契约能说明一致性、容量、作用域和字面搜索行为。服务端物理存储、索引与保留周期仍未知，也缺少成功启用 notes 后的缓存命中率、成本和任务准确率数据。
 
-- 代码基线为官方 `rust-v0.153.4`，提交 `3d2ee51ca2d5db578f328aa75e20aa22c0197c9a`；只读研究实现及测试，没有编译或执行整套源码测试。
-- 两台机器临时启用 `features.context_management.experimental_mode=true` 后，普通模型请求成功，但没有可用 notes/history 工具。持久配置、登录方式和服务未因本次实验改变。从源码看，如果登录方式或后端配置不符合条件，程序会在启动时跳过该功能，且不给出提示。即使 feature list 显示 true，工具也可能不可用。
-- 报告区分语义状态、`previous_response_id` 传输增量和 Prompt/KV 缓存。源码观察表明：notes/history 为跨窗口的外部语义状态；full-context 构建获取 hint，窗口内常规更新以追加为主；rollover 重建 active history，旧增量前缀关系失效，但不能据此声称服务器清空全部 KV。
-- Notes 的一致性、容量、作用域和字面搜索属于客户端工具契约；服务端物理存储、索引实现、保留周期和 KV 淘汰机制未公开。本次未得到真实 notes 成功环境下的命中率、成本或任务准确率数据。
+八章飞书报告《Codex Context Management Notes：架构、上下文切换与缓存机制》已交付少坤，含架构图、切换流程、九个工具的协议和任务示例。此次未改变持久配置、登录方式或服务。若另行设计 API Key 环境的类似能力，需要分别确定存储、历史检索、窗口控制和评测方案，少坤当时委托的工作止于机制研究。
 
-## 后续边界
-
-当前请求已完成，没有实施替代方案、修改权限校验或更换登录方式的授权。若继续研究 API Key runtime 的类似能力，先以飞书报告恢复上下文，再明确需要实现的存储、历史回查、窗口控制与评测范围，不把“翻转开关”当作完整方案。
-
-另有独立问题：本机实测出现 `gpt-6-astra` 的 `fallback metadata` 警告，已定位到仍固定旧模型目录；本次只报告，没有顺带修复。飞书 CLI 在交付时提示 `1.0.81 → 1.0.93` 可升级，本次没有升级。
+[《Codex Context Management Notes 架构与缓存研究》的完整记录和引用](/archive/records/semantic/concepts/codex/context-notes.md)

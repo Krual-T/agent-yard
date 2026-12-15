@@ -1,70 +1,42 @@
 ---
 type: Experiment
 title: 四强异构分割模型的三场景互补体检
-description: 冻结430张四向TTA；四强Oracle混合五级59.00%，三强软融合最高48.34%，DINO单模型47.24%，原图全部精确复现
-tags: [cyanobacteria, segmentation, ensemble, oracle]
+description: 四模型按验证真值逐图选优，混合严格五级mIoU可达59.00%，比DINOv2单模高11.76个百分点。实际固定融合最高48.34%，略低于此前DINO与YOLO双模型的48.42%。
+tags:
+- cyanobacteria
+- segmentation
+- ensemble
+- oracle
 status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-four-model-complementarity-20261201/complete-results.json
-    title: R740冻结推理的完整结果与运行清单
-  - resource: /semantic/entities/projects/cyanobacteria/segmentation.md
-  - resource: /episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md
+- resource: /archive/records/episodic/2026/12/01/experiments/cyanobacteria-four-model-complementarity.md
+  title: 四强异构分割模型的三场景互补体检（重写前全文）
 ---
 
 # 四强异构分割模型的三场景互补体检
 
-2026年12月1日在R740完成430张冻结图像的四模型推理，耗时445.52秒。没有启动分割训练、路由训练或新场景微调。43张原图的四份全局混淆矩阵与各自历史记录精确一致；DINO与YOLO在全部430张上的逐图矩阵也与上一轮精确一致。CPU独立复算检查了95份分组系统全局矩阵及指标A、赢家、Oracle和融合选档。
+四个模型各自擅长哪些图，固定比例融合又能拿到多少收益，是这轮冻结推理要分开的两个问题。少坤授权重新推理，因为此前DINO和YOLO只保存了混淆矩阵，无法直接重做概率融合。
 
-## 输入、权重与计分
+R740用445.52秒跑完43张原图和387张三场景变体。四个模型都只用v1.6 Fold0的217张人标训练，统一1024×768整图、四向翻转TTA。先以总水面概率0.5区分水岸，再选水面等级。四份原图矩阵均复现历史结果。
 
-数据为v1.6 Fold0，217张训练来源、43张验证来源，验证日期为20250416、20250420、20250824，四份训练清单均零验证日期重叠、零未标暴露。387张三场景图直接使用既有冻结变体，每场景129张。43张未增强原图单列。
+| 冻结模型 | 原图五级 | 混合五级 | 混合赢图数 |
+|---|---:|---:|---:|
+| DINOv2-B，第200步Teacher | 60.61% | 47.24% | 189 |
+| Swin-Base，第240步Student | 57.44% | 43.08% | 49 |
+| Mask2Former修复版，第360步Student | 55.68% | 45.07% | 87 |
+| YOLO26m-sem，第180步Student | 55.11% | 35.39% | 62 |
 
-| 模型 | 本次冻结权重 | 历史原图严格五级／六类mIoU |
-|---|---|---:|
-| DINOv2-B | 过曝B组，第200步Teacher | 60.61%／66.15% |
-| Swin-Base | 固定过曝配方，第240步Student | 57.44%／63.49% |
-| Mask2Former修复版 | class-query＋独立像素投影，第360步Student | 55.68%／62.14% |
-| YOLO26m-sem | 固定过曝配方，第180步Student | 55.11%／61.29% |
+修复版Mask2Former用了类别查询和独立像素投影。按单图真值出现的水面等级平均IoU选赢家，暗光129张中DINO赢90张、YOLO只赢2张，低对比则由YOLO赢45张、Mask2Former赢38张。即使一个模型的场景总分较低，仍可能在相当多的单图上占优。
 
-推理统一1024×768整图无裁剪、四向翻转TTA、FP16前向及FP32六类联合概率平均。各适配器按自身结构补齐和还原，最终保持768×1024。联合概率先按总水面概率0.5门控，再取水面五级最大概率，沿用历史双头解码。旧DINO／YOLO没有概率缓存，因此按本人授权四模型重推，概率在显存中即时融合，保存所有逐图混淆矩阵。
+Oracle借助真值逐图选模型，再合并像素矩阵。四模型混合／原图五级达到59.00%／69.70%，三模型中DINO＋Swin＋Mask2Former最高，为58.37%／69.35%。此前场景专训混合基线57.99%是实际推理成绩，Oracle还需要解决如何自动选图。
 
-赢家及Oracle均使用单图指标A：只平均真值实际出现的0–4水面等级IoU，分母包括水面漏判背景和背景误判水面。Oracle逐图选择模型，再累加像素矩阵计分；没有平均逐图mIoU。完全同分按DINO、Swin、M2F、YOLO顺序选择，混合集有3张第一名同分，均在低对比场景。
+11档固定融合按混合集选权重。DINO＋Swin＋YOLO按0.5／0.25／0.25取得48.34%，原图62.66%。四模型融合为48.32%／62.39%。此前DINO＋YOLO为48.42%／62.13%，增加模型没提高混合成绩。执行助手当时建议先试DINO＋Swin＋Mask2Former质量路由，这轮尚未训练路由或微调场景模型。
 
-融合预先固定11档：双模型等权／DINO占0.7；每组三模型等权／DINO占0.5／DINO占0.7，余下均分；四模型同样三档。每个组合按混合387张的全局严格五级mIoU选一档，并将同一档用于原图。这是当前验证集上的候选比较，尚未形成新日期独立测试成绩。
+[现场记录《R740冻结推理的完整结果与运行清单》](ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-four-model-complementarity-20261201/complete-results.json)
 
-## 四强单打与赢家
+延伸阅读　[DINOv2-B与YOLO26m-sem的三场景异构互补推理](/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-每格为六类／严格五级mIoU%。赢家顺序D/S/M/Y；次数后括号为百分比。
-
-| 验证集 | DINOv2-B | Swin-Base | Mask2Former | YOLO26 | 赢图数D/S/M/Y |
-|---|---:|---:|---:|---:|---|
-| 混合387 | 54.95／47.24 | 51.07／43.08 | 52.09／45.07 | 35.44／35.39 | 189/49/87/62（48.8/12.7/22.5/16.0%） |
-| 暗光129 | 43.54／33.69 | 38.62／29.03 | 40.20／33.01 | 8.06／6.40 | 90/16/21/2（69.8/12.4/16.3/1.6%） |
-| 低对比129 | 54.26／46.32 | 52.26／44.04 | 52.68／44.42 | 51.33／43.14 | 33/13/38/45（25.6/10.1/29.5/34.9%） |
-| 反光129 | 65.34／59.66 | 64.24／58.39 | 63.73／57.59 | 58.83／52.20 | 66/20/28/15（51.2/15.5/21.7/11.6%） |
-| 原图43 | 66.15／60.61 | 63.49／57.44 | 62.14／55.68 | 61.29／55.11 | 21/7/8/7（48.8/16.3/18.6/16.3%） |
-
-## 异构组合
-
-每格为严格五级mIoU%，括号为相对同一验证集DINO的百分点差。Oracle使用验证真值，属于事后上限。
-
-| 组合 | 混合Oracle | 原图Oracle | 混合最佳软融合 | 原图同权重软融合 |
-|---|---:|---:|---:|---:|
-| DINO＋Swin | 56.01（+8.77） | 66.98（+6.37） | 47.43（+0.19） | 60.67（+0.07） |
-| DINO＋Swin＋M2F | 58.37（+11.13） | 69.35（+8.74） | 47.69（+0.45） | 60.77（+0.16） |
-| DINO＋Swin＋YOLO | 57.12（+9.88） | 68.05（+7.44） | 48.34（+1.10） | 62.66（+2.06） |
-| 四强全池 | 59.00（+11.76） | 69.70（+9.09） | 48.32（+1.08） | 62.39（+1.78） |
-
-入选融合权重按组合名称顺序分别为0.7/0.3、0.5/0.25/0.25、0.5/0.25/0.25、0.5/1⁄6/1⁄6/1⁄6。
-
-## 当时判断
-
-三场景DINO仍是单模型最高。M2F在暗光、低对比的五级分数高于Swin，Swin在反光更高；三场景均有异构逐图赢家。三模型中DINO＋Swin＋M2F的Oracle最高，DINO＋Swin＋YOLO的简单融合最高。后者混合48.34%略低于[此前DINO＋YOLO融合的48.42%](/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md)，原图62.66%则高于此前62.13%。增加模型没有在混合集上带来更高的固定融合成绩。
-
-助手建议先用DINO＋Swin＋M2F验证质量路由能否取得实际收益，再决定是否做针对性场景微调；这项建议未获后续执行指令，本轮没有训练新模型或路由。四强Oracle59.00%也不替代此前场景专训混合基线57.99%的实测系统成绩，训练方法、推理及是否使用真值选择均须随结果区分。
-
-## 产物
-
-- R740结果：`/data1/tsk/cyanobacteria_mae/segmentation-four-model-complementarity-20261201/`；完整结果`complete-results.json`、逐图`per-image.jsonl`、`original-gate.json`、`cpu-verification.json`及`source-verification.json`。
-- 正式脚本：`/home/tsk/projects/cyanobacteria_mae/scripts/evaluate_four_model_complementarity.py`。源版本、依赖、权重标识及校验细节只记JSON。
-- CPU回归357项通过、2项跳过、6项GPU用例未运行；检查使用合成临时样本，未训练实验数据或改写任何已有权重。源码已集成本地主仓库，原有19项无关修改及暂存状态保持原样。
+[《四强异构分割模型的三场景互补体检》的完整记录与原始材料](/archive/records/episodic/2026/12/01/experiments/cyanobacteria-four-model-complementarity.md)

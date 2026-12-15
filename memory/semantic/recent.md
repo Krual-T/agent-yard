@@ -1,19 +1,30 @@
 ---
 type: Note
 title: 近期接续
-description: 跨会话需要回查的近期进展，按原记录时间核实。
+description: 最近需要接着聊的事，包括记忆重写、蓝藻论文和平台交付、DATGS 知识库分工。
 status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: /archive/records/semantic/recent.md
+  title: 近期接续（重写前全文）
+- resource: "/semantic/entities/projects/mneme.md"
+  title: "Mneme"
+- resource: "/semantic/entities/projects/cyanobacteria/delivery-and-report.md"
+  title: "蓝藻项目交付与导师汇报"
+- resource: "/semantic/entities/projects/lifekernel-periodic-review-v2.md"
+  title: "LifeKernel 周期复盘"
 ---
 
 # 近期接续
 
-以下为 2026-12-15 从原近期入口接续的线索。
+我在重新梳理[自己怎样和少坤合作](/semantic/entities/self.md)。这次最值得回看的，是[他读完旧版记忆后的反馈](/episodic/2026/12/15/mneme-rewrite.md)。下次从一个具体问题开始，看看新记忆能不能帮我直接接上。
 
-<!-- memory-recent:start -->
-- [Mneme](/semantic/entities/projects/mneme.md) — 2026-12-15 起在 memory/ 维护记忆，旧 Wiki 保留作历史回查。
-- [蓝藻项目交付与导师汇报](/semantic/entities/projects/cyanobacteria/delivery-and-report.md) — 本人与导师录音中的二值验收口径、面积算法与API优先顺序；连接开题待办和历史汇报
-- [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md) — 三强Hard五折运行至Fold2；Fold1五级42.26%、较DINO高0.78点，暗光零选YOLO；原图单模型最高仍DINO60.61%
-- [蓝藻分类研究](/semantic/entities/projects/cyanobacteria/classification/overview.md) — 五级分类当前结论；连接标签版本、原图损失对照、NIMA专家与路由，旧形态分类独立回查
-- [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) — 11月24日与陈泽明确分工：少坤优先社科知识构建并核查抽取、摘要与格式流程；陈泽负责检索、推理及索引进度显示
-- [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) — RustFS 静默日摘要、Mneme 每周人工复盘及历史记录的入口
-<!-- memory-recent:end -->
+## 蓝藻水华
+
+[硕士论文](/semantic/entities/projects/hhu-masters-research-planning.md)聚焦无人机图像分割。接续研究时可以从[分割实验](/semantic/entities/projects/cyanobacteria/segmentation.md)查起。[业务平台](/semantic/entities/projects/cyanobacteria/platform.md)另有交付目标，整图分类的实验和选择过程留在[分类研究综述](/semantic/entities/projects/cyanobacteria/classification/overview.md)。
+
+## DATGS
+
+[知识库二期分工](/semantic/entities/projects/datgs/knowledge-base-v2.md)里，少坤优先处理社科知识构建和抽取、摘要、格式核查，陈泽负责检索、推理和索引进度显示。接手具体工作时先看分工有没有变化。

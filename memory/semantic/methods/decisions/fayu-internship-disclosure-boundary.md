@@ -1,40 +1,40 @@
 ---
 type: Decision Record
 title: Fayu 实习披露边界
-description: 汤少坤对 Fayu 线上实习信息在 LifeKernel、Fayu、导师和学校语境中的使用边界
-tags: [decision, privacy, disclosure, work, education]
-aliases: [Fayu 实习保密边界]
-keywords: [Fayu, 实习, 线上实习, 保密, 导师, 学校, 披露]
+description: 少坤读研一期间在 Fayu 线上实习，这段经历主要对导师和学校保密。凡导师或学校可能看到的内容，提及这段经历前都要取得少坤针对当次内容的明确授权。
+aliases:
+- Fayu 实习保密边界
+tags:
+- decision
+- privacy
+- disclosure
+- work
+- education
+keywords:
+- Fayu
+- 实习
+- 线上实习
+- 保密
+- 导师
+- 学校
+- 披露
 status: stable
 generated:
-  by: lifekernel-wiki/1
-  at: 2026-08-26T11:34:23+08:00
-verified:
-  by: human:tang-shaokun
-  at: 2026-08-26T11:34:23+08:00
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: internship-disclosure-boundary
-    resource: conversation://lifekernel/2026-08-13-internship-disclosure-boundary
-    author: human:tang-shaokun
-  - id: open-memory-plan-approval
-    resource: conversation://lifekernel/2026-08-26-open-long-term-memory
-    author: human:tang-shaokun
+- resource: /archive/records/semantic/methods/decisions/fayu-internship-disclosure-boundary.md
+  title: Fayu 实习披露边界（重写前全文）
 ---
 
 # Fayu 实习披露边界
 
-汤少坤在河海大学硕士研究生一年级期间于 Fayu 进行线上实习，Fayu 岗位是大模型应用开发工程师。[身份资料](/semantic/entities/you.md)
+少坤在河海大学读硕士一年级期间，曾以大模型应用开发工程师的身份在 Fayu 线上实习。我可以在 LifeKernel 私人分析、周期复盘、Fayu 工作讨论和 Fayu 侧飞书事实整理中使用这段经历。
 
-这段实习经历主要对导师和学校保密。LifeKernel 私人分析、Fayu 工作语境、Fayu 侧飞书事实和周期复盘可以使用该信息，不构成向导师或学校披露。[来源](conversation://lifekernel/2026-08-13-internship-disclosure-boundary)
+材料要离开这些场合时，先看用途和谁能看到。给导师的消息、课程作业与汇报、奖助评定材料、校方申请，以及其他导师或学校可见的文档，都要隐去 Fayu、线上实习和足以让人认出这段经历的细节。只有少坤明确授权当次具体内容后，才可以写入。
 
-未经汤少坤对当次内容明确授权，不得在以下材料中提及 Fayu、线上实习或足以暴露该经历的细节：
+少坤提出的保密要求主要针对导师和学校。对邓采方、家人或其他人是否需要保密，不能一概而论。他们是否已经知情也没有确定信息。
 
-- 导师沟通；
-- 课程与学校汇报；
-- 奖助评定；
-- 校方申请；
-- 其他导师或学校可见的消息、文档和材料。
+延伸阅读　[汤少坤](/semantic/entities/you.md)
 
-现有说明不表示需要对 Fayu 工作环境、邓采方、家人或所有其他对象保密，也不能反向推断这些对象已经知情。内容可能离开 LifeKernel 或 Fayu 工作语境时，先识别接收方和用途；如果会进入导师或学校可见范围，必须取得当次明确授权。
-
-本页只记录已确认的披露边界，不推断保密原因、潜在后果或其他人的知情状态。
+[《Fayu 实习披露边界》的完整记录和引用](/archive/records/semantic/methods/decisions/fayu-internship-disclosure-boundary.md)

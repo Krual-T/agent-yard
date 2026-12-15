@@ -1,40 +1,28 @@
 ---
 type: Note
-title: "DARPA 测试与提交门禁"
-description: "变更影响选测、Git 环境隔离和开发规则入口"
+title: DARPA 测试与提交门禁
+description: DARPA 的本地门禁按改动影响选测，commit 检查暂存差异，push 检查全部引用的累计差异，ci 执行完整回归。少坤想减少重复运行，并提出让独立测试智能体设计用例，与业务实现进行代码对抗。
 status: stable
 generated:
-  by: process:codex
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: testing-policy-audit-20261014
-    resource: /episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md
-    author: system:jarvis
-  - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
-    author: process:codex
-  - id: test-gate-repair-20261017
-    resource: conversation://codex/01a1475e-d495-7011-82f8-8910e70fd187
-    author: process:codex
-  - id: owner-independent-testing-proposal-20261018
-    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
-    author: human:tang-shaokun
+- resource: /archive/records/semantic/entities/projects/darpa/testing-governance.md
+  title: DARPA 测试与提交门禁（重写前全文）
 ---
 
 # DARPA 测试与提交门禁
 
-## 2026-10-18 复盘提出的改进方向
+少坤希望测试回答两个问题，改动本身是否有效，受它影响的行为是否仍然成立。他说测试太死板，想省掉的是“反复跑同一批测试”。当时 commit 和 push 之间没有跨调用结果缓存，两次选测可能重叠。他还提出让独立于业务开发的智能体从测试行业专家的角度设计用例，再“用代码进行对抗”。角色如何组织、怎样裁决结果和复用已有验证，当时都还没实施。
 
-回顾 16 日关于跳过测试的提问时，本人澄清想省掉的是“反复跑同一批测试”，并表示总觉得测试太死板。这是对重复运行和现有测试方式的体验反馈，不是要求仅凭预计通过就跳过未验证的受影响行为。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+### 已落地的门禁
 
-同轮本人进一步提出：需要专门的智能体，以测试行业专家的视角分析应有哪些测试用例；它必须与写业务代码的智能体分开，再“用代码进行对抗”。这里记录本人明确提出的独立测试方向；具体角色载体、用例设计与裁决流程、重复结果复用机制尚未实施，不倒写成 16 日已经存在的机制，也不将本次复盘当作修改开发机门禁的执行指令。后续讨论的判断与依据见[第 14 条回答区](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md#2026-10-18--14--预计测试会过是否足以跳过验证)。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+当时远端没有 CI。后端 `AGENTS.md` 引用 fullstack 仓库里的测试 Skill，模块保留架构约束。Skill 集中说明执行时机、自动与人工分工、何时扩大范围或停止。commit 按暂存变更选测，push 按所有引用的累计差异选测，完整回归留给本地 ci。测试 Git Hook 时要清除指向真实仓库的环境变量，否则临时仓库里的操作可能写回真实仓库。PostgreSQL fixture 可共用定义，各测试数据库独立。
 
-## 已实施规则与历史验证
+前端 `4f8bd86c` 把 5 项模拟 API 测试换成真实后端集成场景。`npm run test:agent` 的 95 项本地测试和 5 项集成测试全部通过，覆盖取消、编辑与回答的迟到响应隔离、人物会话管理和发送目标。恢复校验需要 DeepSeek 配置，可用 `DARPA_FRONTEND_TEST_ENV` 指向已有配置文件。数据库锁暂停了后台执行，验证集中在请求受理与会话状态，未评估模型生成质量。
 
-2026-10-14，本人明确测试用于验证改动及其影响范围；AGENTS.md 承载开发规则或习惯，不重复 Skill；当前远程没有 CI，CI 仅在本地。本人授权“开始”后已实施：后端入口统一引用测试 Skill，模块保留架构约束；commit 保留暂存选测，push 按全部引用的累计差异选测，ci 保留本地完整回归。Skill 在 fullstack 原路径纳入版本管理，集中维护执行时机、自动／人工分工、范围扩大与停止条件。后端 `559d6a8`、`c33604a` 已合入默认工作区；fullstack `8fa2de1`、`51f5b1a` 保存规则与 Skill。真实提交门禁治理 44 passed、自动选中业务 5 passed；推送测试仅使用隔离的本地 bare 仓库。Git 环境隔离修复已保留并验证，异常测试工作区未合并。没有外部推送、部署或重启，没有跨调用结果缓存，commit／push 仍可能重叠执行。行业依据、恢复经过与实际验证边界见[测试指导与门禁修改记录](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md)。
+后端补齐迁移、资源和脚本的测试关联，worker 回归改用真实 Taskiq 启停。`319b7f70..b00a4169` 累计门禁通过 48 项治理和 1,748 项业务测试，1 项因缺少真实 PaddleOCR 配置跳过，33 项外部测试按规则排除。改动已合入开发机 `develop`，未向远端推送或重启开发服务。
 
-此前 10 月 13 日“push 执行完整回归”的安排已被上述累计引用差异选测替代。公共 PostgreSQL fixture 复用定义，各测试数据库保持独立；commit 与 push 仍可能有重叠检查，没有跨调用结果缓存。
+延伸阅读　[DARPA 测试指导与门禁修改记录](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md) · [DARPA 开发环境历史与提交映射](/semantic/entities/projects/darpa/development-history.md) · [提问前判断记录：2026-W42](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md)
 
-Git Hook 测试必须清除真实仓库定位环境变量，否则临时仓库测试可能写到真实仓库；相关修复和身份配置残留处理见[历史修复与映射](/semantic/entities/projects/darpa/development-history.md)。实际开发按开发机 AGENTS.md 与测试 Skill 执行。
-
-2026-10-17，本人确认将前端 5 项旧模拟 API 测试改为真实后端集成测试，遵循项目禁止 mock 的规则。Fullstack `4f8bd86c` 已合入开发机 `develop`：统一入口 `npm run test:agent` 包含 95 项本地测试和 5 项真实后端场景，本轮全部通过；后者使用正式 FastAPI、JWT、PostgreSQL、Redis、React 和 JSDOM，覆盖会话取消、编辑与回答迟到响应隔离、人物会话管理及发送目标。恢复校验需要 DeepSeek 配置，可通过 `DARPA_FRONTEND_TEST_ENV` 指定已有后端配置文件；仅使用其中的 DeepSeek 凭据，数据库等资源均独立。通过数据库锁暂停后台执行，证明范围为请求受理与会话状态，不包含模型生成质量。环境准备及命令以远程 `frontend/README.md` 为准，完整依赖使用 `uv sync --frozen --all-extras` 安装到独立测试环境。
-
-后端 `9b35c638`、`b00a4169` 均已合入开发机 `develop`：修复 Alembic、测试资源、Git 忽略规则和脚本的测试关联，移除 4 个无人调用的旧 Celery 测试辅助脚本，worker 配置回归使用真实 Taskiq 启动与关闭，并补齐评测后续执行测试依赖的 `application_deployment` fixture。正式提交 Hook 与累计推送门禁均通过；累计检查范围为 `319b7f70..b00a4169`，结果为 48 项治理测试、1,748 项业务测试通过，1 项因缺少真实 PaddleOCR endpoint 和 API Key 跳过，33 项外部测试按规则排除。本轮没有执行远端推送；改动仅涉及测试、门禁和说明，没有重启开发服务。移除的辅助脚本可从 Git 历史恢复。
+[《DARPA 测试与提交门禁》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/testing-governance.md)

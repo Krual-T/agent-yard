@@ -1,23 +1,22 @@
 ---
 type: Research Record
-title: "步数实验已停止"
-description: "固定步数采样实验已停止。训练器 manifest 中的 running 是停止前的状态。"
+title: 步数实验已停止
+description: 少坤改用完整轮次训练后，V1 固定步数队列已终止，两张 GPU 均已释放。旧 manifest 残留的 `running` 是停机前的状态。
 status: draft
 generated:
   by: agent:jarvis
-  at: "2026-12-15T19:46:10+08:00"
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: original-research-record
-    resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/MATCHED_RUN_STOPPED.md"
-    author: project:lifekernel
+- resource: /archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/MATCHED_RUN_STOPPED.md
+  title: 步数实验已停止（重写前全文）
 ---
 
 # 步数实验已停止
 
-2026-10-03，用户明确要求按完整数据集的轮次训练，不采用固定步数采样。向核验过的进程组 2459877 发送 SIGTERM 后，已确认所有相关进程都已退出，两张 GPU 均已释放。
+10月3日，少坤决定让每个模型每轮遍历自己的全部训练数据。我核对了 `v1-matched-scenes-20261003` 对应的进程组2459877，发送 `SIGTERM` 后确认相关进程全部退出，两张 GPU 都已释放。
 
-旧运行根：`/home/tsk/projects/cyanobacteria_mae/experiments/v1-matched-scenes-20261003/`。
+训练器退出时没有刷新 manifest，所以旧目录里仍显示 `running`。已写入的日志、`protocol.json` 和 checkpoint 保留，最后未完成的训练段没有保存，队列到此结束。
 
-已有日志、protocol 和 checkpoint 均保留。发送 SIGTERM 后，训练器 manifest 没有更新。其中的 `running` 是停止前的状态，不能据此判断实验仍在运行。最后一段未完成的训练不保留。本轮不计入已完成的结果，这轮实验的队列不再继续。
+后继实验 `v1-epoch-scenes-20261003` 让四个模型都从同一份 E0 权重起步，重新建立优化器，按完整轮次训练、验证和早停。
 
-后继实验使用 `v1-epoch-scenes-20261003`，所有训练都从相同的 E0 权重开始，使用新优化器，按完整 epoch 训练、验证和早停。
+[《步数实验已停止》的完整记录与原始材料](/archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/MATCHED_RUN_STOPPED.md)

@@ -1,54 +1,45 @@
 ---
 type: Note
 title: LifeKernel 周期复盘
-description: RustFS 静默日摘要、Wiki 每周人工复盘及历史记录的入口
-aliases: [每日Wiki整理, 日常Wiki整理, Wiki维护]
+description: 少坤觉得跨期比较能带来新理解，逐项概括却很难让他参与。LifeKernel 旧流程因此把日常采集与每周交流分开，现行长期记忆由 Mneme 维护。
+aliases:
+- 每日Wiki整理
+- 日常Wiki整理
+- Wiki维护
 tags:
 - lifekernel
 - periodic-report
 status: stable
 generated:
   by: agent:jarvis
-  at: "2026-12-15T19:37:10+08:00"
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-- id: before-organization-20261106
-  resource: git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/lifekernel-periodic-review-v2.md
-  author: project:lifekernel
-  title: 拆分前原文及完整来源
-- id: owner-daily-wiki-maintenance-20261106
-  resource: conversation://codex/01a1b155-7cc1-7981-bad7-efb5d08df86d
-  author: human:tang-shaokun
-  title: 要求每日复盘整理Wiki，并立即检查篇幅、过期内容与目录拆分
+- resource: /archive/records/semantic/entities/projects/lifekernel-periodic-review-v2.md
+  title: LifeKernel 周期复盘（重写前全文）
+- resource: "/episodic/2026/11/05/days/review.md"
+  title: "2026-11-05 复盘：问题导向选题与交付验收"
+- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+  title: "提问前判断记录"
 ---
 
 # LifeKernel 周期复盘
 
-周期复盘围绕本人的经历与变化，将经历转化为可复用的判断力、行动改进和组织记忆。当前流程、来源与通知授权分别由[实例约定](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/AGENTS.md)和[信源登记](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/Registry.md)维护。
+## 怎样让复盘产生新理解
 
-## 日摘要与每周复盘
+少坤认可跨期比较带来的理解，也指出逐项概括留给他的回应空间太少。重复读取全部材料消耗很大，如果仍说不清发生了什么变化，复盘就很难给他新的收获。一次日复盘结束后，他直接说没有获得新增理解，后续补充分析的效果还未得到他的评价。
 
-- [静默日摘要](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/references/instance-day-automation.md)自动采集登记来源，每天写一份 RustFS Markdown；有易逝飞书原件时额外写一个同日快照。日任务结束即收尾。
-- [每周人工复盘](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/references/instance-automation.md)汇总日摘要、标明缺失日期并邀请本人。收尾前用周简报和原对话接续，收尾后写入 `wiki/journal/weeks/YYYY/YYYY-Www/review.md`。
-- 先形成有证据、可纠正的变化解释，再围绕会改变判断或行动的未知交流。本人择时参与，明确收尾后成稿。效果继续以真实体验与改进后续证据判断。
-- 新调度配置待审阅上线：北京时间每日 23:31、每周日 23:55；月、年改为按需回顾。生产切换前保留 [Yard 的旧时间表](/semantic/entities/projects/codex-yard/independent-scheduling.md)。
-- 历史 Wiki 日报保留原文；需要原件时按[月包回查](/semantic/entities/projects/lifekernel/evidence-storage.md#历史日证据回查)定位。旧采集与验收记录见[实施历史](/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md)。
+我准备复盘时，应先把前后几段经历放在一起，指出哪里变了、哪些事实支持这种解释、还有什么说不通。交流时优先问那些答案会改变判断或行动的问题，让少坤有机会修正我的理解。复盘有没有用，要看他的实际体验，以及后来是否出现了改进的证据。
 
-## 分析质量与本人反馈
+## 旧 Wiki 流程怎样分工
 
-本人在10月21日认可跨期比较带来的理解；10月26日反馈逐项概括缺少回应空间；11月5日指出重复全量取材、消耗大和变化分析不足；11月6日对5日复盘明确反馈没有获得新增理解。这些反馈的原话、适用范围、六层收获要求和后续助手分析集中在[体验与分析反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md)。
+当时的日任务静默采集已登记来源，每天在 RustFS 写一份 Markdown 摘要，遇到容易消失的飞书原件再留同日快照。周复盘汇总日摘要、标明缺失日期后邀请少坤参与。少坤自行选择交流时间，收尾前靠周简报和原对话接续，等他说可以收尾后才写成周复盘。
 
-11月5日复盘已经本人明确收尾并成稿，见[当日记录](/episodic/2026/11/05/days/review.md)。本人尚未评价补充分析的效果。
+旧 Wiki 的整理也从每天移到周复盘收尾时进行，将核实过的结论、少坤确认的长期偏好和项目状态合入主题页，必要时拆分长文、清理过期内容并调整导航。现行记忆已由 Mneme 维护。
 
-## 每周整理 Wiki
+当时拟将调度改为北京时间每日23:31、周日23:55，月度和年度按需回顾。该配置尚待审阅上线，切换前仍沿用 Yard 的旧时间表。
 
-周复盘收尾时，把已核实的结论、本人确认的长期偏好和项目状态合入相关常青页，按需要调整篇幅及结构，并更新引用和导航。原先随每日人工复盘进行的 Wiki 整理转到每周；日期较早的经历和历史证据照原入口回看。见[实例约定的 Wiki 整理](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/AGENTS.md#wiki整理)。
+[对话《要求每日复盘整理Wiki，并立即检查篇幅、过期内容与目录拆分》](conversation://codex/01a1b155-7cc1-7981-bad7-efb5d08df86d)
 
-## 继续回看
+延伸阅读　[Codex Yard 独立定时任务](/semantic/entities/projects/codex-yard/independent-scheduling.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md) · [周期复盘实施与旧采集流程历史](/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md) · [周期复盘体验与分析反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md)
 
-| 需要恢复什么 | 入口 |
-| --- | --- |
-| 准备、交流、成稿及通知的现行约定 | [周期复盘实例](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/AGENTS.md) |
-| 本人对复盘价值、分析及交互的具体反馈 | [体验与分析反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md) |
-| 旧采集事务、覆盖问题、验收和暂停决定 | [实施历史](/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md) |
-| 周简报、已完成周复盘及历史日报 | [周复盘流程](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/references/instance-automation.md#人工复盘和成稿)及[周期日志](/episodic/index.md) |
-| 提问前判断与回答后的变化 | [判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md) |
+[《LifeKernel 周期复盘》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel-periodic-review-v2.md)

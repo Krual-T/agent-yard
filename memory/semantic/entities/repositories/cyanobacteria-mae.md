@@ -1,14 +1,20 @@
 ---
 type: Repository
 title: 蓝藻研究仓库
-description: 已核对R740上的 Git 根 /home/tsk/projects/cyanobacteria_mae。
+description: 蓝藻研究仓库 `cyanobacteria_mae` 在 R740 上，交付目标为 `main`。
+status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - resource: /episodic/2026/12/15/projects.md
-  - resource: git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/AGENTS.md
+- resource: /archive/records/semantic/entities/repositories/cyanobacteria-mae.md
+  title: 蓝藻研究仓库（重写前全文）
 ---
 
 # 蓝藻研究仓库
 
-## R740 副本
+在 R740 上处理蓝藻研究代码时，Git 根目录是 `/home/tsk/projects/cyanobacteria_mae`，交付到 `main` 分支。蓝藻业务平台另有独立仓库 `cyanobacteria_platform`。
 
-[R740](/semantic/entities/devices/r740.md) 上的 Git 根是 `/home/tsk/projects/cyanobacteria_mae`。交付目标为 main。
+延伸阅读　[R740](/semantic/entities/devices/r740.md) · [跨项目开发位置核对](/episodic/2026/12/15/projects.md)
+
+[《蓝藻研究仓库》的完整记录和引用](/archive/records/semantic/entities/repositories/cyanobacteria-mae.md)

@@ -1,19 +1,27 @@
 ---
 type: Note
 title: 法雨团队采用 OKR 的成本收益判断
-description: 本人关注 OKR 的维护责任、当前团队管理成本与尚待判断的收益
-tags: [fayu, team-management, OKR, personal-reflection]
+description: 少坤考虑法雨是否采用 OKR 时，最关心谁来持续维护，以及管理投入能否换来足够的收益。他当时还没有决定采用或放弃。
+tags:
+- fayu
+- team-management
+- OKR
+- personal-reflection
 status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: owner-okr-reflection-20261018
-    resource: conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1
-    author: human:tang-shaokun
+- resource: /archive/records/semantic/entities/projects/fayu/okr-assessment.md
+  title: 法雨团队采用 OKR 的成本收益判断（重写前全文）
 ---
 
 # 法雨团队采用 OKR 的成本收益判断
 
-2026-10-18 回顾 14 日与揭熔阳的交流时，汤少坤明确纠正：自己本来就知道 OKR 需要本土化，并用马克思主义中国化作类比；不能把这次交流写成由对方提醒后才理解本土化。[本人说明](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+少坤早就认为 OKR 需要结合团队实际做本土化，曾用马克思主义中国化作类比。这是他与揭熔阳交流前已有的认识。
 
-本人认为 OKR 需要专门有人负责，对当前团队而言成本可能很高，担心“还没成为大厂就有了大厂病”；其收益仍有待考量。这里记录的是本人对维护责任和投入产出的判断，不把“专门有人负责”改写为必须新增一个全职岗位，也不把可能的成本与风险写成已经发生的组织问题。[本人判断](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+让他犹豫的是法雨当时的团队规模和管理成本。OKR 要持续运转，得有专人负责维护；这份责任如何分配，是否需要增加人手，还要看实际工作量。他担心“还没成为大厂就有了大厂病”，团队先承担了一套复杂的管理流程，却未必能得到相称的收益。
 
-截至这次复盘，没有明确的采用或放弃决定，也没有成本测算或成效数据；不据此写成 OKR 普遍无效、本人反对目标管理或已经决定启动试点。[讨论边界](conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1)
+再讨论法雨是否适合采用 OKR，值得先弄清现有目标管理遇到了什么困难、谁能承担维护工作，以及预期改善是否值得这份投入。当时还缺少成本测算和成效数据。
+
+[《法雨团队采用 OKR 的成本收益判断》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/okr-assessment.md)

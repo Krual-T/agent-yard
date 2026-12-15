@@ -1,64 +1,46 @@
 ---
 type: Daily Fact Record
 title: 2026-10-05 当日事实记录
-description: 相近论文触发毕设定位复核，明确两个实质模块要求并保存事后开题认识
-tags: [report, daily, personal]
+description: 少坤发现裂缝分割已有高度相似的专家路由工作，要求按两个实质技术模块重新评估毕设。当天没有定下新题目，后续复盘进一步说清了毕业优先与开题受阻的原因。
+tags:
+- report
+- daily
+- personal
 status: stable
-generated:
-  by: agent:jarvis
-  at: "2026-12-15T20:07:14+08:00"
-sources:
-  - id: manifest
-    resource: s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/manifest.json?versionId=4e82d817-39f4-4eac-bef9-4a491f2b2ce2
-  - id: project-dialogue
-    resource: s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md
-  - id: calendar
-    resource: s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/drafts/calendar.md
-  - id: personal-reflection
-    resource: /episodic/2026/10/05/days/reflection.md
 x-lifekernel:
   period: day
-  period_id: "2026-10-05"
-  start: "2026-10-04T23:30:00+08:00"
-  end: "2026-10-05T23:30:00+08:00"
+  period_id: '2026-10-05'
+  start: '2026-10-04T23:30:00+08:00'
+  end: '2026-10-05T23:30:00+08:00'
   coverage: complete
   profile: periodic-review/v2
-  evidence_run: "guided-review-20261009"
+  evidence_run: guided-review-20261009
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: /archive/records/episodic/2026/10/05/days/facts.md
+  title: 2026-10-05 当日事实记录（重写前全文）
 ---
 
 # 2026-10-05 当日事实记录
 
-> 时间范围：2026-10-04 23:30 ~ 2026-10-05 23:30（不含结束时刻，Asia/Shanghai）。
+## 从比较路由到重新判断选题
 
-## 主题: 从路由方法比较转向毕业论文定位
+下午查到的裂缝分割论文用五折折外预测生成逐图前景 IoU，归一化为软标签，用 KL 损失训练只看 RGB 的路由器，再融合 Top-2 专家。完整实现、折外微调的初始化来源和部分表格数值差异仍待查清。
 
-### 时间线
+当时有两种建议。一种把混合模型也放进候选池，比较 Top-1、Top-2、Top-4；另一种冻结三位专家，用性能差加权两两排序，每图只执行一位，混合模型单独作对照。已有验证集参与过专家选模，用它交叉验证路由器，得到的是路由器的折外预测。
 
-- **14:47—14:52**，助手开展裂缝 Top-K 专家路由论文与 RGB 质量监督路由研究。论文核查报告称，相关工作用五折 OOF 前景 IoU 软标签、KL 监督 RGB 路由和 Top-2 融合；同时指出官方代码未找到、OOF 初始化信息不足及表格数值不一致等复现疑点。这些为助手研究报告，未在复盘中独立核验论文。[论文与候选方法](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md)
-- 两路研究给出不同建议：一路将三专家与混合模型一并纳入候选，比较 Top-1/2/4；另一路保留三位冻结专家、混合模型独立对照，尝试性能差加权两两排序与 Top-1 执行。助手还提示路由器交叉验证不等于专家 OOF、已有验证集曾参与专家选模。建议尚未成为本人决定，本日没有相应训练结果。[并存建议及评估边界](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md)
-- **18:24**，汤少坤提出“idea好像和我的一模一样”，要求直接分析是否还能作为毕设、继续还是换向、两项贡献与工作量、盲审答辩风险，以及是否应向导师如实说明相近论文。他要求助手给出明确判断。[本人提问](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md)
-- **18:29**，本人强调学校严格要求两个模块的改动，且不能只是小改动。这里记录本人说明，不冒充已核验的学校规定原文。[毕业约束](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md)
-- **18:30—18:36**，助手把研究转向专家分工构造与混合条件下的空间路由，随后纠正此前乐观判断：技术流程有专家构造和路由两个环节，并不能证明两个实质贡献已经成立；现有场景增强加性能监督路由不能原样包装为两项主要贡献。[判断修正](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md)
-- 助手建议保留蓝藻任务与已有资产，研究有效专家分工、混合干扰下的空间计算分配，并向导师如实报告和引用相近论文；已有互补学习、图块选择等研究意味着新颖性仍需验证。若简单方法足以解决问题或专家系统无实际价值，MoE 方法线也可以放弃。上述为建议，未见本人采纳、对外报告或启动新方案训练；助手称已保存定位材料和两模块要求，保存结果未在本次复盘独立核查。[后续候选与边界](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md)
+18:24，少坤说“idea好像和我的一模一样”，要求我直说能否继续、工作量与盲审答辩风险，以及如何向导师说明。他补充说学校严格要求两个模块都有实质改动。我重新评估后认为，现有场景增强加性能监督路由原样做完，仍缺两项足够扎实的贡献。
 
-### 当前状态
+我建议如实向导师介绍并引用相近论文，保留蓝藻数据和模型，研究专家互补如何形成、混合干扰下如何按区域分配计算。互补学习和图块选择已有先例，若简单方法就能解决问题，也可以放下 MoE。当晚没有定题或启动新训练，也没有向导师汇报的后续消息。
 
-当天已经明确需要两个实质技术模块，并纠正了“流程两段等于贡献两项”的判断。论文具体选题、两模块方案与评审可行性仍未确定；待继续判断现有积累能支撑哪些研究问题。没有依据将任何候选方法写成已批准的下一轮实验。[本人要求与助手纠正](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-05.md)
+## 假期与开题的后续补充
 
-## 主题: 假期回述与10月10日的开题认识
+日历原定10:00至10:30开 DATGS & RAG 同步会。10月8日少坤回忆自己正在放假，“应该是没开会的”。
 
-### 时间线
+10月10日，他说我此前的乐观判断“或多或少有一点点”影响。当时主要精力仍在 Fayu，他希望逐渐转向毕业论文开题。蓝藻项目积累让他倾向继续做 CV 蓝藻，最大的阻力是“不知道该干什么事，没定好方向”。他还希望我在复盘中主动接续话题。谈完后，4日至7日的复盘一并收尾。
 
-- 日历列有本日10:00—10:30的 DATGS & RAG 同步会；本人于10月8日回述“我这个时候在放假，应该是没开会的”，又表示2—7日“好像都没开会”。保留其不确定表述，日历仅证明原安排，不写成实际参会。[日历安排](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/drafts/calendar.md) [本人纠正](/episodic/2026/10/05/days/reflection.md)
-- **10月10日回看时**，本人回应此前助手的乐观判断对自己选路线或投入的影响：“或多或少有一点点”。没有进一步量化损失或表达相关情绪，不能扩大该影响。[本人回述](/episodic/2026/10/05/days/reflection.md)
-- 同一次复盘中，本人明确当前主要精力仍在 Fayu，希望逐渐转向毕业论文开题，并表示“最终还是要以毕业为主，兼职只是辅助，是次要矛盾”。“开庭”已由本人确认指毕业论文开题。[当前优先级](/episodic/2026/10/05/days/reflection.md)
-- 本人说明转向开题的最大阻力是“不知道该干什么事，没定好方向”；整体倾向于在 CV 蓝藻上做研究，认可该方向的依据是已有很多工作积累，包括蓝藻项目。具体研究问题、论文题目和两个模块仍未确定，也没有声明已调整兼职工作量。[阻力与方向依据](/episodic/2026/10/05/days/reflection.md)
-- 本人反馈助手应主动衔接复盘话题，避免每题之后都要他指定下一题；讨论后表示4—7日可以标记结束，完成四日收尾。[交互反馈与收尾](/episodic/2026/10/05/days/reflection.md)
+延伸阅读　[2026-10-05 本人复盘补充](/episodic/2026/10/05/days/reflection.md)
 
-### 当前状态
-
-这些事后认识保存其10月10日的陈述时间，不倒算为5日已经作出的优先级调整。已有项目积累是方向判断的依据，不等于本人承诺沿用现有路由方案，也不证明毕设创新要求已满足。[本人补充](/episodic/2026/10/05/days/reflection.md)
-
-## 数据覆盖与缺口
-
-本日飞书未取得消息、任务、妙记、实际视频会议或可比较云文档活动，日历安排已与本人回述区分。限定范围内的 DATGS 后端对话与 Git 提交记录均已成功查询，结果为空；LifeKernel 三份消息材料完成提取，论文、评测与保存结论主要来自助手声明，早期派发对应的本人原始请求不在本日入口内。封存时没有上一日稳定基线，不能据此恢复所有跨日状态；压缩上下文与 Drive 小时粒度限制保留。[证据清单](s3://lifekernel/data/daily_log/2026/10/05/runs/guided-review-20261009/manifest.json?versionId=4e82d817-39f4-4eac-bef9-4a491f2b2ce2)
+[《2026-10-05 当日事实记录》的完整记录与原始材料](/archive/records/episodic/2026/10/05/days/facts.md)

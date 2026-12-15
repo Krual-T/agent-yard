@@ -1,76 +1,32 @@
 ---
 type: Research Record
-title: "DARPA 统一启动、停止与沙箱依赖"
-description: "研究记录：DARPA 统一启动、停止与沙箱依赖；适用日期与验证范围见正文"
+title: DARPA 统一启动、停止与沙箱依赖
+description: DARPA 曾因共享沙箱网络和代理缺失而无法执行命令，普通文件读写仍然正常。统一启动改造把 Docker、沙箱依赖、API、两类 worker 和调度器纳入同一套就绪检查与进程管理。
 status: draft
-sources:
-  - id: original-research-record
-    resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-16-unified-startup.md"
-    author: project:lifekernel
 generated:
   by: agent:jarvis
-  at: "2026-12-15T19:49:01+08:00"
+  at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: /archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md
+  title: DARPA 统一启动、停止与沙箱依赖（重写前全文）
 ---
 
 # DARPA 统一启动、停止与沙箱依赖
 
-2026-10-16，汤少坤要求修复沙箱启动依赖，将启动和停止提示改为中文并增加颜色、图标，同时统一管理 API 和 worker。实现沿用现有 `app.sh`、`startup.py` 与 `app/core/process_manager.py`，fullstack 的 `service/` 继续作为日常入口。
+DARPA 对话验收时，沙箱在创建容器前就返回 `sandbox_network_unavailable`。开发机已有镜像，Docker 也能正常查询，缺的是 `sandbox_network` 和 `sandbox-squid-proxy`。普通文件读写走主机目录，所以写稿和稿件检查仍能成功。
 
-## 实施与运行版本
+旧停止流程可能通过 Compose down 删除闲置网络和代理，启动流程却没有对应的恢复步骤，API 和 Taskiq 就绪检查也没覆盖沙箱。日志没能定位具体是哪次停止删除了资源。DARPA 和 DATGS 共用这套网络与代理，停止单个项目时应保留它们。
 
-开发主机为 `fayu-dev-tsk`，任务工作树为 `/home/tsk/projects/worktrees/darpa/unified-startup/darpa_fullstack`，后端位于其独立 `darpa_backend` 仓库；两个任务分支均为 `dev/unified-startup`。
+### 统一启停
 
-fullstack `73962e1b`、backend `67ae6f33` 已分别快进合入主工作区 `/home/tsk/projects/darpa_fullstack` 及其后端仓库的 `develop`。后端已通过 `./service/backend-start.sh` 重启，2026-10-16 14:12 的主 PID 为 `830946`；API、业务任务 worker、维护任务 worker、调度器均就绪，管理进程下共 10 个子进程。前端代码未变，本次未重建前端。
+少坤要求统一管理 API 和 worker，并用中文、颜色和图标显示进度。改造沿用 `app.sh`、`startup.py` 和 `process_manager.py`。先检查 Docker 引擎及 `agent-harness/sandbox:latest`，再按 Compose 配置创建或复用网络与代理，验证 Squid 健康和地址。依赖就绪后才启动 API、业务与维护两类 Taskiq worker 及调度器，全部通过检查后发布 `.tmp/app.pid`。
 
-重启前核对了同项目任务、运行进程、服务锁、主工作区修改、数据库任务状态和 Redis 队列。当时没有正在进行的对话或资料解析，任务队列也没有积压，Agent 运行租约为零；4 个历史等待输入的轮次没有运行租约。其他活跃 DARPA 任务当时在制作独立评测原型，没有使用该实例。fullstack 原有 `.vscode/settings.json` 修改保留。
+任一受管服务意外退出，主进程停止其余服务并返回失败。正常停止先发 `SIGTERM`，默认等待 60 秒后清理残留进程组和后代。按项目目录识别主进程，PID 文件丢失也能查找，嵌套工作树互不接管。
 
-## 启动与停止规则
+在开发机 `/home/tsk/projects/darpa_fullstack`，前后端启停用 `./service/run.sh`，仅后端用 `./service/backend-start.sh`，停止时追加 `stop`。`./darpa_backend/app.sh status` 查看状态，完整日志在 `darpa_backend/logs/app.log`。service 停止入口使用 `--keep-docker` 保留沙箱容器，普通 `app.sh stop` 只清理项目、用户及组件标签均匹配的容器。
 
-启动依次完成：
+fullstack `73962e1b` 和后端 `67ae6f33` 已合入开发机 `develop`。该次启动耗时 18 秒，管理进程下 10 个子进程就绪。真实沙箱成功执行 Python 并连接 `172.28.0.2:3128`，外网站点可达性未测。后端治理检查 44 项通过，相关测试 895 项通过、1 项跳过。
 
-1. 检查 Docker 引擎和 `agent-harness/sandbox:latest` 镜像。
-2. 读取既有 Compose 配置，创建缺失的网络和代理，或者复用已有代理；验证 Squid 健康状态和配置中的网络地址。
-3. 启动 API、两类 Taskiq worker 和调度器。
-4. 等待全部 worker 就绪及 API HTTP 检查通过，再发布 `.tmp/app.pid` 并报告成功。
+延伸阅读　[DARPA Agent 对话与工具展示改造记录](/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md)
 
-依赖失败会阻止应用子进程启动；服务启动失败会清理已创建的进程。API 或其他受管理服务运行中意外退出，管理进程停止其余服务并返回失败。启动期间持续显示本次管理进程的中文进度，后台入口使用管理进程的阶段超时，不另设固定的 65 秒总期限。
-
-每个进程拥有自己的 PID，统一管理对象是主进程。各服务有独立进程组，由主进程发送 `SIGTERM`、等待正常收尾；默认 60 秒后清理剩余进程组与后代进程。服务主进程退出后遗留的 worker 仍能被清理。按项目工作目录识别主进程，停止外层项目不会接管嵌套工作树。PID 文件丢失时仍可找到当前项目的管理进程。
-
-`kill <主 PID>` 默认发送 `SIGTERM`，支持上述收尾流程。`kill -9` 无法触发程序清理，因此日常使用统一停止入口。生产环境进一步需要宿主机或容器平台托管异常恢复时，沿现有 README 的 systemd、Compose 或 Kubernetes 部署方式管理；本次没有额外安装服务管理器。
-
-共享 Squid、网络和 Docker 引擎始终保留。`app.sh stop` 只清理同时符合当前项目路径、用户和组件标签的沙箱容器；`--keep-docker` 保留这些容器，fullstack 的 service 停止入口使用该选项。直接向主 PID 发送 `SIGTERM` 停止后端子进程，不执行额外 Docker 容器清理。
-
-## 日常命令与日志
-
-在开发机 `/home/tsk/projects/darpa_fullstack` 执行：
-
-| 目的 | 命令 |
-| --- | --- |
-| 启动或重启前后端 | `./service/run.sh` |
-| 停止前后端 | `./service/run.sh stop` |
-| 仅启动或重启后端 | `./service/backend-start.sh` |
-| 仅停止后端 | `./service/backend-start.sh stop` |
-| 查看后端状态和主 PID | `./darpa_backend/app.sh status` |
-
-管理提示采用中文，`◷` 表示进行中，`✓` 表示成功，`⚠` 表示警告，`✗` 表示失败。脚本进度在终端使用颜色，重定向或设置 `NO_COLOR=1` 时输出纯文本；第三方框架原始日志及异常详情仍保留，供定位故障。
-
-完整后端日志位于 `darpa_backend/logs/app.log`；本次真实启动输出保存为开发机 `service/.run/backend-startup-20261016.log`，包含四个阶段、服务 PID、健康检查及耗时。运行日志不进入 Git。实际启动成功输出为：
-
-```text
-✓ 沙箱网络与代理已就绪，耗时 0.5 秒
-✓ API 健康检查通过：http://127.0.0.1:7006/docs，耗时 11.9 秒
-✓ 后端全部就绪，主 PID=830946，总耗时 18 秒
-```
-
-## 验证证据与范围
-
-- 后端提交门禁：治理检查 44 passed；相关测试 895 passed、1 skipped。跳过项不计为通过。验证环境使用独立 Python 3.12 虚拟环境、可丢弃 PostgreSQL、Redis 和文件目录，安装项目已有的 `knowledge-parsers` 可选依赖。
-- 正式 `startup.py` 的真实跨进程验证覆盖 API、两类 Taskiq worker、调度器、认证 HTTP 附件上传、异步解析和主 PID 停止后的进程退出。
-- 生命周期覆盖重复启动拒绝、PID 文件丢失、API 意外退出、忽略终止信号的进程、服务退出后遗留的 fork 后代，以及嵌套工作树隔离。
-- Docker 验证使用真实 Compose、Squid 和独立测试网络，覆盖依赖创建、健康代理复用、健康检查失败阻止应用启动、按项目及用户清理容器和 Docker 不可连接时明确失败。
-- fullstack 的 4 项真实 Next.js 停止回归通过，覆盖普通停止、持续 SSE、重复停止及错误身份或目录的拒绝；Shell 语法与差异检查通过。
-- 开发环境共享代理 `running/healthy`，配置挂载来自主工作区。真实沙箱镜像在 `sandbox_network` 中执行 Python 命令成功，并连接 `172.28.0.2:3128`；该检查不等同于外网站点可达性验证。
-- 重启后 `7000/login`、`7006/docs`、`7006/openapi.json` 均返回 HTTP 200。后端主 PID 及四个直属服务进程的父子关系符合设计。
-
-本次没有推送中央远程、修改业务数据库或重置会话。此前沙箱网络缺失的调查依据见[工具界面验收中的沙箱排查](/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md#沙箱不可用原因排查2026-10-16)。
+[《DARPA 统一启动、停止与沙箱依赖》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md)

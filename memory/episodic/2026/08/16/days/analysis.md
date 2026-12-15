@@ -1,29 +1,34 @@
 ---
 type: Daily Analysis
 title: 2026-08-16 日分析
-description: 基于 2026-08-16 当日事实记录形成的个人复盘
-tags: [report, daily, personal, analysis]
+description: 连续第二个日报窗口没有飞书个人活动条目。补跑仍按预定的 08:05 起止时间取数，53 项遗留没有新进展可供判断。
+tags:
+- report
+- daily
+- personal
+- analysis
 status: stable
-generated:
-  by: agent:jarvis
-  at: "2026-12-15T19:04:18+08:00"
-sources:
-  - id: period-facts
-    resource: /episodic/2026/08/16/days/facts.md
-    title: 2026-08-16 当日事实记录
 x-lifekernel:
   period: day
   period_id: 2026-08-16
-  start: 2026-08-16T08:05:00+08:00
-  end: 2026-08-17T08:05:00+08:00
+  start: 2026-08-16 08:05:00+08:00
+  end: 2026-08-17 08:05:00+08:00
   coverage: complete
   profile: periodic-review/v2
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: /archive/records/episodic/2026/08/16/days/analysis.md
+  title: 2026-08-16 日分析（重写前全文）
 ---
 
 # 2026-08-16 日分析
 
-飞书连续两天没有留下可用于复盘的个人活动记录。采集本身完整且没有接口失败，但日历、任务、会议和妙记仍为空，也没有形成可用于恢复个人行动、决定或产出的其他草稿。[事实](/episodic/2026/08/16/days/facts.md) 连续性提高了“当前信源没有记录”的确定性，却仍不足以解释原因，更不能推断这两天没有实际活动。
+8 月 16 日的日报虽在稍后补跑，取数时段仍固定在上海时间 8 月 16 日 08:05 至 17 日 08:05，与前一天首尾相接。两次采集都正常完成，日历、任务、视频会议和妙记也都为空。连续两天为什么没有留下飞书活动，现有材料解释不了，少坤这两天的实际安排也无从还原。
 
-上一日遗留的 53 项都没有新的进展记录，继续标为待确认。[事实](/episodic/2026/08/16/days/facts.md)
+我把此前的 53 项遗留继续列为待确认。若后来需要判断某次文档编辑或评论属于哪一天，要留意 Drive 按小时汇总的限制。日报本身的起止时间没有随补跑时间移动。
 
-从自动化本身看，第二个窗口再次验证了固定边界没有随补跑时间漂移：本期只覆盖 `2026-08-16 08:05` 至 `2026-08-17 08:05`。目前剩余的时间精度限制仍集中在 Drive 编辑与评论的小时级聚合，而不是日报窗口计算。[事实](/episodic/2026/08/16/days/facts.md)
+延伸阅读　[当日事实记录](/episodic/2026/08/16/days/facts.md)
+
+[《2026-08-16 日分析》的完整记录与原始材料](/archive/records/episodic/2026/08/16/days/analysis.md)

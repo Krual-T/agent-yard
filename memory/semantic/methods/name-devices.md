@@ -1,13 +1,22 @@
 ---
 type: Method
 title: 给多用途设备命名
-description: 少坤希望设备名称不受单一用途限制。设备昵称、访问入口和项目角色分开记录。
+description: 少坤希望设备昵称能沿用到不同项目。设备身份、登录入口和项目角色分开维护，项目迁移时只需调整对应关系。
+status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - resource: /episodic/2026/12/15/device-names.md
+- resource: /archive/records/semantic/methods/name-devices.md
+  title: 给多用途设备命名（重写前全文）
 ---
 
 # 给多用途设备命名
 
-沿用稳定昵称。把 SSH 别名和账号写进设备页，把角色写在各自的项目实例里。项目迁出时更新实例关系，保留同一台设备的页面。
+少坤给多用途设备取名时，希望名字不受某一项用途限制。讨论命名时，松风同时承载 DATGS 和 DARPA。用其中一个项目给机器命名，容易让人忽略另一项用途，项目搬走后名字也会过时。
 
-例如[松风](/semantic/entities/devices/songfeng.md)同时承载 [DATGS](/semantic/entities/projects/datgs.md) 和 [DARPA](/semantic/entities/projects/darpa.md)。[当时的讨论](/episodic/2026/12/15/device-names.md)记录了少坤的顾虑和昵称的由来。
+我用稳定昵称识别同一台设备，在设备页维护 SSH 别名和登录账号，在各项目实例中说明它承担的角色。项目迁出时更新实例与设备的关系，保留原设备页和昵称。
+
+延伸阅读　[DATGS / AI4SS](/semantic/entities/projects/datgs.md) · [DARPA](/semantic/entities/projects/darpa.md) · [为什么重新命名设备页](/episodic/2026/12/15/device-names.md) · [松风](/semantic/entities/devices/songfeng.md)
+
+[《给多用途设备命名》的完整记录和引用](/archive/records/semantic/methods/name-devices.md)

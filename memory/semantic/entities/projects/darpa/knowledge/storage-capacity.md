@@ -1,34 +1,24 @@
 ---
 type: Note
-title: "DARPA Elasticsearch 容量与迁移"
-description: "独立 ES 应用、索引限制与历史共享配额故障"
+title: DARPA Elasticsearch 容量与迁移
+description: DARPA 曾因共享 Elasticsearch 应用达到 Serverless 容量限制而无法写入，随后迁到独立的 `algorag-prod-6ys`。排查容量时要区分索引限制、应用额度、向量内存估算和实际磁盘占用。
 status: stable
 generated:
   by: agent:jarvis
-  at: "2026-12-15T19:23:07+08:00"
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: prod-es-capacity-20261014
-    resource: /episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md
-    author: system:jarvis
-  - id: delivery-package-audit
-    resource: /episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md
-    author: system:jarvis
-  - resource: git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md
-    author: process:codex
+- resource: /archive/records/semantic/entities/projects/darpa/knowledge/storage-capacity.md
+  title: DARPA Elasticsearch 容量与迁移（重写前全文）
 ---
 
 # DARPA Elasticsearch 容量与迁移
 
-## 2026-10-14 最后容量核查
+共享 ES 出现只读故障时，共有 2,838,984 条向量，DARPA 占 157,851 条，约 5.56%，其余业务约 268 万条。少坤当次授权暂停处理，清空指定 DARPA 索引与库内数据，保留知识库本身，不做备份。后端切到独立 RAG prod 应用 `algorag-prod-6ys`，出口放行和认证通过，随后重新导入并完成该批处理。清空数据的授权限于这次迁移。
 
-2026-10-14 14:32，继续只读复查两个 ES 应用：确认 prod 的 RAG 在原始 JSON 中保留向量及多份文本字段，而 DARPA 排除原始 JSON 中的 embedding；旧应用实际有约 268 万有效向量。全量 settings 证实 DARPA 的 1 GB 属于索引限制，prod 其他索引各有 1／2 GB 上限；这里的 1 GB 限制与旧应用历史上的 3 GB 应用额度分别适用于不同范围，没有证据表明它们在应用之间分配。本人选择先完成 API 可查部分，控制台订购配置仍未取得。磁盘组成、查询缓存与向量估算的区别、样本和接口边界见[容量核查的后续分析](/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md#1432-两个应用磁盘组成与配额范围复查)。
+迁移后的 API 核查显示，DARPA 的 1 GB 是单索引限制，prod 其他索引分别有 1 GB 或 2 GB 限制。旧共享应用曾有 3 GB 应用额度，两者作用范围不同。核查时未发现索引只读标记，控制台的订购配置、计费内存、CU 配额和应用内存上限尚未取得。
 
-2026-10-14 14:09—14:10，按本人要求只读核查 `algorag-prod-6ys`，取得全部索引的主分片／副本向量内存估算、磁盘占用、有效向量数量和 DARPA 独立的索引限制；当前未发现索引只读标记。阿里云控制台要求登录，应用计费内存、CU 配额和应用内存上限仍未取得。完整数字、计算公式及证据边界见[prod ES 容量核查](/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md)；不能把 ES 估算值直接当作云端账单，或沿用旧应用的 3 GB 上限。
+估算扩容需求时，先分别读取有效向量数、主分片及副本的向量内存估算、磁盘和索引 settings。prod 的 RAG 在原始 JSON 中保留向量及多份文本，DARPA 排除了原始 JSON 中的 embedding，即便向量数接近，磁盘组成也会不同。实时写权限和剩余额度需重新查询，云端计费还需核对控制台。
 
-## 10 月 11 日共享额度故障与迁移
+延伸阅读　[DARPA 交付材料导入与验收](/semantic/entities/projects/darpa/knowledge/import-status.md) · [范浩良 DARPA 交付包检查](/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md) · [prod ES 容量与资源计量核查](/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md)
 
-旧共享 ES 应用当时有 2,838,984 条向量，DARPA 占 157,851 条、约 5.56%，其余约 268 万。正式索引曾因 Serverless 容量限制进入只读，用户要求暂停后，又明确授权清空精确 DARPA 索引和知识库数据、保留知识库本身且不备份；该操作属于当次授权，不能外推为今后可自动清空。
-
-当晚已把 DARPA 后端切换到独立 RAG prod ES 应用 `algorag-prod-6ys`，出口放行及认证验证通过；随后重新导入并最终完成处理。旧“ES 拒写、队列暂停”的状态已由后续迁移和[导入结果](/semantic/entities/projects/darpa/knowledge/import-status.md)替代。
-
-实时占用、配额和写入权限需要重新读取 API 或控制台；不能把历史向量数、磁盘容量、向量内存估计或应用计费额度互相替代。具体参数与证据见[容量核查](/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md)及[交付包记录](/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md)。
+[《DARPA Elasticsearch 容量与迁移》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/storage-capacity.md)

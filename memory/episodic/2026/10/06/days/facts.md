@@ -1,91 +1,46 @@
 ---
 type: Daily Fact Record
 title: 2026-10-06 当日事实记录
-description: 项目交付与毕设分开，恢复三专家路由目标及课程训练，记录选模修复和预训练阻塞
-tags: [report, daily, personal]
+description: 10月6日，少坤确定蓝藻合作项目继续交付，论文方向另议。三专家路由经过课程恢复、骨干对照、选模修复和代价监督，开发前景 IoU 达到76.25%，逐图选择收益仍未得到验证，场景预训练进度因失联中断了查询。
+tags:
+- report
+- daily
+- personal
 status: stable
-generated:
-  by: agent:jarvis
-  at: "2026-12-15T20:19:14+08:00"
-sources:
-  - id: manifest
-    resource: s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/manifest.json?versionId=83d3d59f-fb84-4310-9857-41509d500ecc
-  - id: project-dialogue-1
-    resource: s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md
-  - id: project-dialogue-2
-    resource: s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md
-  - id: personal-reflection
-    resource: /episodic/2026/10/06/days/reflection.md
 x-lifekernel:
   period: day
-  period_id: "2026-10-06"
-  start: "2026-10-05T23:30:00+08:00"
-  end: "2026-10-06T23:30:00+08:00"
+  period_id: '2026-10-06'
+  start: '2026-10-05T23:30:00+08:00'
+  end: '2026-10-06T23:30:00+08:00'
   coverage: complete
   profile: periodic-review/v2
-  evidence_run: "guided-review-20261009"
+  evidence_run: guided-review-20261009
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: /archive/records/episodic/2026/10/06/days/facts.md
+  title: 2026-10-06 当日事实记录（重写前全文）
 ---
 
 # 2026-10-06 当日事实记录
 
-> 时间范围：2026-10-05 23:30 ~ 2026-10-06 23:30（不含结束时刻，Asia/Shanghai）。
+## 项目要交付，论文方向可以调整
 
-## 主题: 把项目交付与毕业论文分别判断
+下午少坤要求继续项目。我起初仍把跑通项目与发展两个论文模块放在一起考虑。傍晚他说明，蓝藻项目与水利部方面合作，需要向对方交付。模型库、路由和集成应按实际效果推进，毕业论文题目还可以改。他同意先用 ResNet-18 加小型分类头，从既有暗光、弱分离、反光三个专家中选一个。
 
-### 时间线
+## 从试运行追到选模代码
 
-- **15:46**，汤少坤要求项目继续、回到主线。助手起初仍将跑通项目和发展两个论文模块绑定。[继续项目](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **18:40—18:41**，本人明确纠正：蓝藻项目是与水利部方面合作、需要向对方交付的工作，可以改变的是毕业论文方向。助手承认混同目标，改为按效果和交付需求推进模型库、路由及集成，不将两个论文模块作为项目继续的门槛。[本人纠正](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **18:47**，本人在讨论特征提取器后，批准先试 ResNet-18 加小头。[试运行选择](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+冻结 ResNet-18、单阶段 KL 软监督的六日期开发前景 IoU 为75.11%。部分图上三个专家都输给混合模型，我建议默认用混合模型，再预测切换收益。少坤否决了这个方案，要求逼近三专家自身的理论上限，并提醒我找回原来的训练策略。
 
-### 当前状态
+补回简单样本起步、全量低学习率精调和收益差加权后，前景 IoU 为75.31%。少坤提出适配特征提取器，随后同意比较部分解冻的 SigLIP 2 和 MiT-B3，两者分别为75.78%和74.83%。重放发现 SigLIP 在训练日期和留出日期之间有明显落差，第二阶段选模还强制至少微调一轮。允许保留第一阶段模型后升至76.14%，再用三对专家的完整代价监督达到76.25%，背景 IoU 85.67%，mIoU 80.96%。混合模型对照为77.91%、86.77%、82.34%。这些都是开发成绩，最终测试未打开。
 
-项目继续推进，论文方向可另行调整；这项区分不表示毕业选题已经定下。当天先尝试三位固定专家的选择，沿用已有数据和专家权重。[主线与实施选择](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
+## 换专家有没有用
 
-## 主题: 从简化训练回到原方案，再排查路由效果
+少坤要求统计选择方差。完整代价组对三位专家分别选择625、717、332次，186张源图里168张换过专家。保留日期、场景、强度频次和同源关联，整组置乱1000次后，平均前景 IoU 为76.56%，高于实际的76.25%。还看不出选择与具体源图匹配带来的额外收益。
 
-### 时间线
+晚间启动了用821张训练原图、7389个增强视图学习场景表征的实验。最后看到6408个视图完成特征提取，随后 SSH 握手超时，文件传输也挂起。远端仍在用整缓存有限值检查，本地已改成逐批检查。当晚缺少进程和缓存状态，内存压力与网络故障都还有可能，没有重复启动。
 
-- **18:57**，助手报告冻结 ResNet-18、单阶段 KL 软监督的六日期开发交叉验证成绩低于混合模型，已保存权重和选专家推理入口，最终测试尚未使用。[初次结果](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **20:58—21:09**，本人要求从第一性原理分析未达目标的原因。助手报告部分图上三专家都弱于混合模型、错误选择的损失较大，提出默认使用混合模型并预测切换收益；本人否定该方案，明确项目主线是选对已有专家、逼近理论上限。[目标纠偏](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **21:11—21:18**，本人指出训练被简化，要求回忆原方案。助手承认遗漏简单样本第一阶段、全量低学习率第二阶段及收益差加权监督，先前成绩只能代表简化配置。本人随后批准恢复课程和收益感知训练，混合模型保留为对照。[方案恢复](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **21:26—21:30**，助手报告恢复课程后的改善有限；本人提出 SigLIP 解冻适配或 DeepLab 编码器候选，并批准 SigLIP 2 部分解冻与 MiT-B3 对照，仍保持三位固定专家和两阶段训练。[特征适配选择](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **21:58—22:23**，助手报告两路结果仍不理想。本人要求继续查原因；助手重放后报告跨日期泛化落差，且发现第二阶段选模强制至少微调一轮、未保留微调前模型。修复后允许选择阶段一，并提出完整错选代价监督和场景表征预训练，本人批准推进。[诊断与修复](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- 审阅助手指出阶段切换同时改变样本、学习率、解冻和精度，不能单独归因于解冻；旧部署一致性检查只看单图 logits 容差，尚未覆盖完整路径的专家 Top-1 一致。提出补诊断与完整路径核对，未将这些建议写成已完成。[审阅限制](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
+延伸阅读　[2026-10-06 本人复盘补充](/episodic/2026/10/06/days/reflection.md)
 
-助手当时报告的开发成绩如下；均为其完成声明，本次复盘没有独立重跑，不能与最终测试混用。[开发结果](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-
-| 方案 | 前景 IoU | 背景 IoU | mIoU |
-| --- | ---: | ---: | ---: |
-| 简化 ResNet-18 KL | 75.11% | 85.00% | 80.05% |
-| 恢复两阶段收益加权 CE | 75.31% | 85.02% | 80.17% |
-| SigLIP 2 适配，选模修复前 | 75.78% | 85.17% | 80.48% |
-| MiT-B3 对照 | 74.83% | 84.79% | 79.81% |
-| 纳入微调前模型后 | 76.14% | 85.52% | 80.83% |
-| 再加完整错选代价监督 | 76.25% | 85.67% | 80.96% |
-| 混合模型对照 | 77.91% | 86.77% | 82.34% |
-
-### 当前状态
-
-课程遗漏与选模缺陷分别得到识别并报告修复，开发成绩逐步变化但仍低于混合模型。跨日期泛化是材料支持的一部分解释，不能把全部差距归于特征、解冻或单一实现错误，也不能用简化配置否定原方案。[结果与边界](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [审查](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
-
-## 主题: 判断是否学会选择，以及预训练中断
-
-### 时间线
-
-- **22:23**，本人要求统计专家选择方差，判断路由是否真正学会选。助手随后安排条件置乱、对照和选择分布分析，强调切换率不能独立证明有效学习。[本人要求](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- **22:48**，助手报告完整代价组对三位专家的选择次数为625、717、332，186张源图中168张在增强条件改变时换过专家；但保留条件频次和同源关联的1000次整组置乱平均前景 IoU 为76.56%，实际为76.25%，未检出可靠逐图匹配的额外收益。该参考分布不是性能置信区间，也不证明路由绝对没有学习能力。[选择分析](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md)
-- 晚间助手准备基于训练集821张原图、7389个增强视图的场景预训练，训练集内作日期拆分，后续只给路由加载编码器。实现过程中报告缓存预分配以降低内存峰值，审阅又发现全缓存有限值检查仍可能产生大临时张量；本地改为逐批检查，远端运行仍是旧检查方式。[预训练与内存问题](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
-- **22:41—22:48**，助手报告特征提取最后可见进度6408/7389，随后 SSH 握手超时、小文件传输挂起，第三组没有结果。内存压力和网络均为可能原因；未取得现场，不能确定 OOM、进程退出或缓存完成。记录保留恢复建议，未证明恢复已执行，也未重复启动。[阻塞](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [恢复边界](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
-
-### 当前状态
-
-选择分散尚未转化为可靠的逐图匹配收益；场景预训练已报告启动，但当天可见记录停在连接异常。继续前需要确认旧进程、缓存和连接状态，不能将启动计为完成或直接重开任务。[选择结果](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0001.md) [阻塞现场](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-06-dialogue-0002.md)
-
-## 本人对协作经历的回述
-
-10月10日回看这些纠偏时，本人说明发现模型“很容易进入一些死结”，所以不断要求使用第一性原理、回到最初目的思考。这里记录其反复提醒的原因，不推断情绪或时间损失。同次复盘明确的毕业优先和CV蓝藻倾向属于10月10日的认识，不倒算为本日选题决定。本人最后同意4—7日收尾成稿。[本人回述](/episodic/2026/10/06/days/reflection.md)
-
-## 数据覆盖与缺口
-
-飞书日历、任务、妙记、视频会议未取得本日活动，DATGS 后端限定对话与 Git 采集成功，结果为空。LifeKernel 两片材料已提取，第二片全部为内部子线程，转述授权不自动归为本人决定；实验、实现与审阅结论均保留助手声明，部分工具详情超出该片读取边界，未提升证据等级。封存时没有上一日稳定基线，保留压缩上下文和Drive小时粒度限制。本人此前回忆2—7日“好像都没开会”，空记录不等于完整生活记录。[证据清单](s3://lifekernel/data/daily_log/2026/10/06/runs/guided-review-20261009/manifest.json?versionId=83d3d59f-fb84-4310-9857-41509d500ecc) [本人回忆](/episodic/2026/10/06/days/reflection.md)
+[《2026-10-06 当日事实记录》的完整记录与原始材料](/archive/records/episodic/2026/10/06/days/facts.md)

@@ -1,23 +1,24 @@
 ---
 type: Observation
 title: 跨项目开发位置核对
-description: 12 月 15 日只读核对 DARPA、Agent Yard 和蓝藻的 Git 根与实际检出。
+description: 12 月 15 日核对发现，松风上的 DARPA 前端归外层仓库，后端有独立 Git 根，ThinkPad 上的 Agent Yard 则归 LifeKernel。R740 上两个蓝藻仓库当时检出了不同分支。
+status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - resource: git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/AGENTS.md
-  - resource: ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/AGENTS.md
-  - resource: git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/projects/agent-yard/AGENTS.md
+- resource: /archive/records/episodic/2026/12/15/projects.md
+  title: 跨项目开发位置核对（重写前全文）
 ---
 
 # 跨项目开发位置核对
 
-Jarvis 在各项目目录运行 git rev-parse --show-toplevel，并核对当前分支。以下是当时的观察，操作前还要核对实时状态。
+我在各项目目录用 `git rev-parse --show-toplevel` 核对了实际仓库，再看当前分支。接续开发时，最容易混淆的是目录层级与提交归属。
 
-| 设备 | 检查目录 | Git 根 | 分支 |
-| --- | --- | --- | --- |
-| 松风 | darpa_fullstack/frontend | /home/tsk/projects/darpa_fullstack | main |
-| 松风 | darpa_fullstack/darpa_backend | /home/tsk/projects/darpa_fullstack/darpa_backend | main |
-| ThinkPad | projects/agent-yard | /home/Shaokun.Tang/Projects/LifeKernel | main |
-| R740 | cyanobacteria_mae | /home/tsk/projects/cyanobacteria_mae | main |
-| R740 | cyanobacteria_platform | /home/tsk/projects/cyanobacteria_platform | user/tangshaokun/result-mq |
+- **松风上的 DARPA**。`darpa_fullstack/frontend` 的 Git 根是 `/home/tsk/projects/darpa_fullstack`。同级的 `darpa_backend` 自己就是仓库，根为 `/home/tsk/projects/darpa_fullstack/darpa_backend`。两仓当时都在 `main`。
+- **ThinkPad 上的 Agent Yard**。`projects/agent-yard` 属于 `/home/Shaokun.Tang/Projects/LifeKernel`，当时检出 `main`。
+- **R740 上的蓝藻项目**。`/home/tsk/projects/cyanobacteria_mae` 和 `/home/tsk/projects/cyanobacteria_platform` 各自独立，前者在 `main`，后者在 `user/tangshaokun/result-mq`。
 
-本轮只读远端规则和 Git 状态。没有切换分支或修改服务。
+这次只读了项目规则和 Git 状态，没有切换分支或改动服务。下次提交前还要在实际改动目录核对仓库根和当时检出的分支。
+
+[《跨项目开发位置核对》的完整记录与原始材料](/archive/records/episodic/2026/12/15/projects.md)

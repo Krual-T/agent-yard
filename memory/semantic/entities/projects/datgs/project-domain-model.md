@@ -1,61 +1,34 @@
 ---
 type: Note
 title: DATGS 项目制领域模型收口
-description: 恢复 Research Field、Project、Thread、Task 与 Sandbox 的已确认目标关系，以及当前 AI4SS 实现的偏差
-tags: [work, datgs, project, sandbox, domain-model]
+description: 少坤确定的 DATGS 项目模型由 Research Field 归类 Project，项目内的 Thread 共享工作区，Task 保存共享任务状态与上下文。只有用户显式点击开始才启动 Task。
+tags:
+- work
+- datgs
+- project
+- sandbox
+- domain-model
 status: stable
 generated:
   by: agent:jarvis
-  at: "2026-12-15T19:32:57+08:00"
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: datgs-project-domain-model-decision
-    resource: conversation://lifekernel/2026-09-04-datgs-project-domain-model
-    author: human:tang-shaokun
-    last_modified: 2026-09-04T17:18:18+08:00
-  - id: datgs-origin-develop-audit
-    resource: ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=2d7bd1a61da6cb52931b15167eb3cc7850268279
-    author: project:datgs-backend
-    last_modified: 2026-09-04T11:18:48+08:00
+- resource: /archive/records/semantic/entities/projects/datgs/project-domain-model.md
+  title: DATGS 项目制领域模型收口（重写前全文）
 ---
 
 # DATGS 项目制领域模型收口
 
-## 已确认目标模型
+## 项目决定工作区，用户决定任务何时开始
 
-汤少坤在 2026-09-04 明确 DATGS 项目制的目标关系：
+一个 Research Field 可以包含多个 Project，每个 Project 归属一个 Research Field。用独立的 `research_field` 表和 Project 上的 `research_field_id` 外键即可表达这层关系。若以后确认一个项目能归属多个领域，再引入关系表。
 
-```text
-Research Field 1 ── N Project 1 ── N Thread
-                         └─────── 1 ── N Task
-```
+Project 下分别有多条 Thread 和多个 Task。Thread 始终表示对话，项目内统一取 `sandbox_id = project_id`，独立对话取 `sandbox_id = thread_id`。Task 保存项目共享的任务状态与上下文，Agent 可通过工具读取。关联任务不切分工作区，创建对话、建立关联或 Agent 提议都保留任务原状态，只有用户点击开始才进入进行中。
 
-- `Research Field` 是 Project 的上层归类；Project 归属于一个 Research Field。
-- `Thread` 始终是对话，归属于 Project；普通独立 Thread 可以没有 Project。
-- `Task` 是 Project 内共享的任务状态与上下文，不是 Thread，也不是 Thread 的父级。Project 内 Agent 可以通过工具读取 Task 信息。
-- Task 只有在用户显式点击开始时才进入开启或进行中状态。创建 Thread、关联 Thread、Agent 建议或普通对话均不得自动启动 Task。
-- 有 Project 归属的 Thread 统一使用 `project_id` 作为 `sandbox_id`，从而共享 Project Workspace；独立 Thread 使用自身 `thread_id`。Task 不决定或切分 Sandbox。
-- 若一个 Project 只能归属于一个 Research Field，优先新增 `research_field` 表并在 Project 上保存 `research_field_id` 外键；只有确认需要 Project 与 Research Field 多对多时才引入关系表。
+## AI4SS 曾有的实现偏差
 
-## 当前实现偏差
+我检查 `origin/develop@2d7bd1a6` 时，带 `project_type_key` 的 `project_task` 被当作 `ResearchProject`，带 `research_project_id` 的 `agent_sessions_thread` 被当作 `ResearchTask`。沙箱优先取 `research_project_id`，同一项目的材料因此分散在不同工作区。普通 Task 与 Thread 的多对多关系也仍存在，创建关联对话会把 `not_started` 自动推进到 `in_progress`。
 
-2026-09-04 对 `origin/develop@2d7bd1a61da6cb52931b15167eb3cc7850268279` 的只读审计确认，当前 AI4SS 改动复用了既有表表达另一套三层模型：
+当时只完成了设计确认和代码核对。迁移需要处理既有身份映射、分散的工作区及数据回退，明确显式启动任务的 API、状态迁移与操作记录。Task 与 Thread 是否保留可选的来源或聚焦关系仍待决定。
 
-- 带 `project_type_key` 的 `project_task` 被解释为 `ResearchProject`；
-- 带 `research_project_id` 的 `agent_sessions_thread` 被解释为 `ResearchTask`；
-- Sandbox 优先使用 `research_project_id`，导致同一顶层 Project 下不同所谓 ResearchProject 使用不同 Workspace；
-- 旧普通 Task 与 Thread 的多对多关系仍同时保留；
-- 创建关联普通 Task 的 Project Thread 时，服务会把 `not_started` Task 自动推进到 `in_progress`。
-
-这些行为与已确认目标冲突：Task 和 Thread 的领域身份被混合，Project 级 Sandbox 被下沉到特殊 Task，即使用户没有明确点击开始，服务也可能启动 Task。
-
-## 后续整改边界
-
-后续设计或改造应以已确认目标模型为准，优先处理：
-
-1. 撤销 `ProjectTask = ResearchProject`、`Thread = ResearchTask` 的概念映射；
-2. 恢复 Project Thread 的 `sandbox_id = project_id`；
-3. 新增独立 Research Field 领域实体，并使用 Project 外键表达一对多归属；
-4. 将 Task 保持为 Project 共享上下文，移除创建 Thread 或建立关联时自动启动 Task 的副作用；
-5. 明确用户显式启动 Task 的 API、状态迁移和审计记录，再决定是否保留 Task 与 Thread 的可选来源或聚焦关系。
-
-当前尚未授权修改 DATGS 代码；下一步应先形成最小迁移方案、兼容和数据回退路径，再实施。
+[《DATGS 项目制领域模型收口》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/project-domain-model.md)

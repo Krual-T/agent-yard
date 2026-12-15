@@ -1,23 +1,28 @@
 ---
 type: Note
 title: 解题 Prompt 学习记录
-description: 记录本人新学到的解题提示词，包括识别当前问题属于哪类经典问题的变体并寻找解法
-tags: [learning, prompt, problem-solving]
+description: 少坤学到一句解题提示词，先辨认眼前的问题属于哪类经典问题的变体，再寻找已有解法。
+tags:
+- learning
+- prompt
+- problem-solving
 status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - id: classic-problem-prompt-20261022
-    resource: conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e
-    author: human:tang-shaokun
+- resource: /archive/records/semantic/entities/life/problem-solving-prompts.md
+  title: 解题 Prompt 学习记录（重写前全文）
 ---
 
 # 解题 Prompt 学习记录
 
-## 2026-10-22：寻找经典问题与已有解法
-
-汤少坤分享最近学到的一句新 Prompt：[本人陈述](conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e)
+少坤分享过一句解题 Prompt：
 
 > 我碰到的问题是什么经典问题的变体，并且有什么解法
 
-本条记录学习经历与原话；具体学习日期、来源和使用案例尚未说明。
+遇到陌生问题、一时想不到从哪里入手时，可以先把目标、约束和已知条件讲清楚，再用这句话寻找相似的经典问题。拿到候选解法后，最值得追问的是两者究竟差在哪些条件上，原解法依赖的假设是否仍然成立。少坤还没讲过实际使用这句提示词的案例。
 
-相关学习经历见 [DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md)。
+延伸阅读　[DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md)
+
+[《解题 Prompt 学习记录》的完整记录和引用](/archive/records/semantic/entities/life/problem-solving-prompts.md)

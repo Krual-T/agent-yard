@@ -1,11 +1,20 @@
 ---
 type: Clone
 title: datgs-backend 开发机副本
-description: 位于松风的后端主检出。
+description: 松风上的 DATGS 后端主检出位于 `/home/tsk/projects/datgs/datgs-backend`。
+status: stable
+generated:
+  by: agent:jarvis
+  at: '2026-12-15T22:05:11+08:00'
 sources:
-  - resource: /episodic/2026/12/15/datgs.md
+- resource: /archive/records/semantic/entities/repositories/datgs-backend/fayu.md
+  title: datgs-backend 开发机副本（重写前全文）
 ---
 
 # datgs-backend 开发机副本
 
-[所属仓库](/semantic/entities/repositories/datgs-backend.md)在[松风](/semantic/entities/devices/songfeng.md)的 Git 根是 /home/tsk/projects/datgs/datgs-backend。工作树有各自的检出位置。
+`datgs-backend` 在松风上的主检出以 `/home/tsk/projects/datgs/datgs-backend` 为 Git 根目录。另建的工作树各有检出路径，接续具体分支的开发时，需要找到该分支所在的工作树。
+
+延伸阅读　[DATGS 后端仓库 datgs-backend](/semantic/entities/repositories/datgs-backend.md) · [DATGS 开发与部署核对记录](/episodic/2026/12/15/datgs.md) · [松风](/semantic/entities/devices/songfeng.md)
+
+[《datgs-backend 开发机副本》的完整记录和引用](/archive/records/semantic/entities/repositories/datgs-backend/fayu.md)
